@@ -1,0 +1,17 @@
+{
+  "problem_idx": 19,
+  "key": "PALOMAR-2026-10-11-000007-v1",
+  "model_name": "GPT-6.3 Astra (max)",
+  "model_id": "gpt-63-astra-max",
+  "harness": "Codex 0.177.1",
+  "status": "verified",
+  "verified": true,
+  "failure_label": null,
+  "verification_note": "Final verification passed.",
+  "baseline_tokens": 145127,
+  "final_tokens": 12262,
+  "compression_percent": 91.55084856711707,
+  "credited_compression_percent": 91.55084856711707,
+  "cost": 92.3404984,
+  "elapsed_seconds": 9386.62773847
+}
