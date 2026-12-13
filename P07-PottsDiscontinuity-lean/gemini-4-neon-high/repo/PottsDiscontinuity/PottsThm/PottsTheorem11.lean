@@ -4,7 +4,6 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Topology.Homotopy.Lifting
 public import Mathlib.Topology.Homotopy.Path
 public import PottsDiscontinuity.Infra.Lambda
-public import PottsDiscontinuity.PottsThm.ColoringPushforward
 public import PottsDiscontinuity.PottsThm.CriticalLimits
 public import PottsDiscontinuity.PottsThm.Distinctness
 public import PottsDiscontinuity.PottsThm.MixtureSeparation
@@ -23,16 +22,6 @@ open PottsDiscontinuity.FK
 open PottsDiscontinuity.Potts
 open PottsDiscontinuity.Duality
 open PottsDiscontinuity.RCInfinite
-
-private theorem probabilityMeasure_eq_of_spinCylinder_real (q : ℕ) (hq : 2 ≤ q)
-    (μ ν : ProbabilityMeasure (SpinSpace q))
-    (h : ∀ A ξ, μ.toMeasure.real (spinCylinder q A ξ) =
-      ν.toMeasure.real (spinCylinder q A ξ)) : μ = ν := by
-  apply spinCylinderCoordinates_injective q hq
-  funext i
-  apply NNReal.coe_injective
-  simpa only [spinCylinderCoordinates,
-    ProbabilityMeasure.measureReal_eq_coe_coeFn] using h i.1 i.2
 
 /-- Theorem 1.1 follows from the stated random-cluster rate input at every
 positive solution of `cosh λ = √q / 2`. -/
@@ -151,50 +140,11 @@ theorem potts_theorem_1_1_of_rc_rate (q : ℕ) (hq : 4 < q)
     hRC₀ hμ₀ hRCp hμp (lam₀ + 2 * S₀) hpositive₀ hrate₀
   have hnotAverage := critical_potts_free_measure_ne_wired_average q hq μP φ₀ φp
     hRC₀ hμ₀ hRCp hμp (lam₀ + 2 * S₀) hpositive₀ hrate₀
-  have herg₀ : IsTranslationErgodic (μ 0) := by
-    have hsampler := freeColoringMap_isFreeESC q hq φ₀ hno
-    let samplerMeasure : Measure (SpinSpace q) :=
-      (φ₀.toMeasure.prod (iidFieldMeasure
-        (ProbabilityTheory.uniformOn (Set.univ : Set (Set.Icc 1 q))))).map
-          (clusterColoring (⟨1, le_rfl, by omega⟩ : Set.Icc 1 q))
-    have : IsProbabilityMeasure samplerMeasure := hsampler.1
-    let samplerPM : ProbabilityMeasure (SpinSpace q) := ⟨samplerMeasure, inferInstance⟩
-    have hreal (A : Finset Vertex) (ξ : SpinSpace q) :
-        samplerPM.toMeasure.real (spinCylinder q A ξ) =
-          (μP 0).toMeasure.real (spinCylinder q A ξ) := by
-      simpa [samplerPM, samplerMeasure] using
-        (hsampler.2 A ξ).trans (hES₀.2 A ξ).symm
-    have hPM := probabilityMeasure_eq_of_spinCylinder_real q hq2 samplerPM (μP 0) hreal
-    have hfactor := clusterColoring_map_ergodic_of_RCmixing
-      (criticalFKParameters q hq) 0 φ₀.toMeasure hRC₀
-      (⟨1, le_rfl, by omega⟩ : Set.Icc 1 q)
-    have hmeasure : samplerPM.toMeasure = μ 0 := by
-      simpa [μ] using congrArg ProbabilityMeasure.toMeasure hPM
-    rw [← hmeasure]
-    simpa [samplerPM, samplerMeasure] using hfactor
-  have hergp (k : Fin q) : IsTranslationErgodic (μ k.succ) := by
-    have hi : 1 ≤ (k.succ : ℕ) := by simp
-    have hsampler := wiredColoringMap_isWiredESC q hq (φp k) k.succ hi
-    let c₀ : Set.Icc 1 q := boundaryColor q k.succ hi
-    let samplerMeasure : Measure (SpinSpace q) :=
-      (φp k).toMeasure.prod (iidFieldMeasure
-        (ProbabilityTheory.uniformOn (Set.univ : Set (Set.Icc 1 q)))) |>.map
-          (clusterColoring c₀)
-    have : IsProbabilityMeasure samplerMeasure := hsampler.1
-    let samplerPM : ProbabilityMeasure (SpinSpace q) := ⟨samplerMeasure, inferInstance⟩
-    have hreal (A : Finset Vertex) (ξ : SpinSpace q) :
-        samplerPM.toMeasure.real (spinCylinder q A ξ) =
-          (μP k.succ).toMeasure.real (spinCylinder q A ξ) := by
-      simpa [samplerPM, samplerMeasure, c₀] using
-        (hsampler.2 A ξ).trans ((hESp k).2 A ξ).symm
-    have hPM := probabilityMeasure_eq_of_spinCylinder_real q hq2 samplerPM
-      (μP k.succ) hreal
-    have hfactor := clusterColoring_map_ergodic_of_RCmixing
-      (criticalFKParameters q hq) 1 (φp k).toMeasure (hRCp k) c₀
-    have hmeasure : samplerPM.toMeasure = μ k.succ := by
-      simpa [μ] using congrArg ProbabilityMeasure.toMeasure hPM
-    rw [← hmeasure]
-    simpa [samplerPM, samplerMeasure, c₀] using hfactor
+  have herg₀ : IsTranslationErgodic (μ 0) :=
+    freeESC_translationErgodic hq2 (criticalFKParameters q hq) φ₀.toMeasure hRC₀ hno (μ 0) hES₀
+  have hergp (k : Fin q) : IsTranslationErgodic (μ k.succ) :=
+    wiredESC_translationErgodic hq2 (criticalFKParameters q hq) (φp k).toMeasure (hRCp k)
+      k.succ (by simp) (μ k.succ) (hESp k)
   have hErgodic (i : Fin (q + 1)) : IsTranslationErgodic (μ i) := by
     cases i using Fin.cases with
     | zero => exact herg₀

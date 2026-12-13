@@ -1,6 +1,6 @@
 module
 
-public import PottsDiscontinuity.Bethe.AsymptoticPartition
+public import PottsDiscontinuity.Bethe.AsymptoticQuadrature
 public import PottsDiscontinuity.Bethe.DiscreteJacobian
 
 /-! # The half-root partition and its endpoints -/

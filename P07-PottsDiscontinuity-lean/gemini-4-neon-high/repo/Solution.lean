@@ -1,5 +1,4 @@
 module
-import FixedPointTheorems.cubical_sperner_prep
 import PottsDiscontinuity.Bethe.Theorem23Coordinates
 import PottsDiscontinuity.BetheAnsatz.Defs
 import PottsDiscontinuity.BetheAnsatz.GapGeometric
@@ -7,12 +6,6 @@ import PottsDiscontinuity.BetheAnsatz.GapGeometry
 import PottsDiscontinuity.BetheAnsatz.GapReindex
 import PottsDiscontinuity.BetheAnsatz.OneParticle
 import PottsDiscontinuity.BetheAnsatz.OrderedPositions
-import PottsDiscontinuity.BetheAnsatz.Perturbation
-import PottsDiscontinuity.BetheAnsatz.ZeroRootT1FinitePairs
-import PottsDiscontinuity.BetheAnsatz.ZeroRootT1OutputEquivalence
-import PottsDiscontinuity.BetheAnsatz.ZeroRootT1OutputIndex
-import PottsDiscontinuity.BetheAnsatz.ZeroRootWordGoodFiberSum
-import PottsDiscontinuity.BetheAnsatz.ZeroRootWordPartition
 import PottsDiscontinuity.CorrLength.ConnectionEvents
 import PottsDiscontinuity.CorrLength.RotatedFreeLimit
 import PottsDiscontinuity.CorrLength.RotatedLattice
@@ -24,16 +17,9 @@ import PottsDiscontinuity.Duality.LatticeEmbedding
 import PottsDiscontinuity.Duality.LatticePorts
 import PottsDiscontinuity.Duality.PlanarConnectionAlternative
 import PottsDiscontinuity.Duality.Rectangle
-import PottsDiscontinuity.Duality.RectangleCurl
-import PottsDiscontinuity.Duality.RectangleDualBoundaryParity
 import PottsDiscontinuity.Duality.RectangleDualCarrier
 import PottsDiscontinuity.Duality.RectangleDualConfiguration
 import PottsDiscontinuity.Duality.RectangleDualCrossing
-import PottsDiscontinuity.Duality.RectangleDualCutParity
-import PottsDiscontinuity.Duality.RectangleDualPotential
-import PottsDiscontinuity.Duality.RectangleLabelCut
-import PottsDiscontinuity.Duality.RectangleOpenFlow
-import PottsDiscontinuity.Duality.SignedFlowDimension
 import PottsDiscontinuity.Duality.WholePlaneDualConfiguration
 import PottsDiscontinuity.Duality.WholePlaneDualGraph
 import PottsDiscontinuity.Duality.WiredDomainComparison
@@ -109,7 +95,6 @@ import PottsDiscontinuity.RCInfinite.FiniteConditioning
 import PottsDiscontinuity.RCInfinite.FiniteEnergy
 import PottsDiscontinuity.RCInfinite.FiniteModification
 import PottsDiscontinuity.RCInfinite.SpatialComparison
-import PottsDiscontinuity.SixVertex.Cor34BetheWave
 import PottsDiscontinuity.SixVertex.Defs
 import PottsDiscontinuity.SixVertex.InfinityChoices
 import PottsDiscontinuity.SixVertex.InfinityDefectMotion
@@ -151,11 +136,6 @@ import PottsDiscontinuity.Torus.RibbonHalfFlow
 import PottsDiscontinuity.Torus.RibbonHandleMonotone
 import PottsDiscontinuity.Torus.RibbonInvariantSpace
 import PottsDiscontinuity.Torus.SmoothingSum
-import PottsDiscontinuity.TorusCrossing.Lattice
-import PottsDiscontinuity.TorusCrossing.SelfDual
-import PottsDiscontinuity.TorusCrossing.Square
-import PottsDiscontinuity.TorusCrossing.TwoBoard
-import PottsDiscontinuity.TorusCrossing.WiringCompare
 import PottsDiscontinuity.TorusExploration.AdaptiveDomainMarkov
 import PottsDiscontinuity.TorusExploration.ClosedSubgraphLaw
 import PottsDiscontinuity.TorusExploration.ClusterComplementFreeLaw
@@ -213,15 +193,6 @@ import PottsDiscontinuity.TorusRC.SquareBoxComparison
 import PottsDiscontinuity.TorusTopology.CompassWordTurning
 import PottsDiscontinuity.TorusTopology.LatticeSequenceWalk
 import PottsDiscontinuity.TorusTopology.LatticeStraightWalk
-import PottsDiscontinuity.TorusTopology.PlanarFiniteEvenTriangularElimination
-import PottsDiscontinuity.TorusTopology.PlanarLattice
-import PottsDiscontinuity.TorusTopology.PlanarParafermionicCoverCycleCompassTurn
-import PottsDiscontinuity.TorusTopology.PlanarParafermionicCoverFaceBoundaryGraph
-import PottsDiscontinuity.TorusTopology.PlanarParafermionicCoverFaceChainDecomposition
-import PottsDiscontinuity.TorusTopology.PlanarParafermionicCoverFaceCorners
-import PottsDiscontinuity.TorusTopology.PlanarParafermionicCoverFaceSetBoundary
-import PottsDiscontinuity.TorusTopology.PlanarParafermionicCoverFiniteFaces
-import PottsDiscontinuity.TorusTopology.PlanarParafermionicCoverGraph
 
 
 /-!

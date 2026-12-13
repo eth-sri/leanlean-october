@@ -127,7 +127,8 @@ theorem planar_long_connection_alternative (ω : LatticeConfiguration)
         (fun e he => (mem_rectangleRestriction a n n ω e).1 he)
       exact hconn.map f
   · right
-    obtain ⟨b, hb, t, ht, hconn⟩ := (rectangle_crossing_duality a n n A).1 hc
+    obtain ⟨b, hb, t, ht, hconn⟩ :=
+      rectangleHorizontalNoncrossing_subset_dualBottomTopCrossing_preimage a n n hc
     refine ⟨b.val, b.property, t.val, t.property, ?_, ?_⟩
     · obtain ⟨i, hi, rfl⟩ := Finset.mem_image.1 hb
       obtain ⟨j, hj, rfl⟩ := Finset.mem_image.1 ht

@@ -1,11 +1,17 @@
 module
 
 public import Mathlib
-public import PottsDiscontinuity.TorusTopology.PlanarFiniteCompassFan
 
 /-! Algebra of the signed turn of finite compass words. -/
 
 @[expose] public section
+
+namespace PottsDiscontinuity.TorusTopology.Planar.Medial
+
+def primalCompassQuarterTurn (a b : Fin 4) : ℤ :=
+  if b = a + 1 then 1 else if b = a + 3 then -1 else if b = a + 2 then 2 else 0
+
+end PottsDiscontinuity.TorusTopology.Planar.Medial
 
 namespace PottsDiscontinuity.TorusTopology
 open Planar.Medial

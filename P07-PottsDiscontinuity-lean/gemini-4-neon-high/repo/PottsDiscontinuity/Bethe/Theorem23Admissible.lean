@@ -1,6 +1,6 @@
 module
 
-public import PottsDiscontinuity.Bethe.AsymptoticPartition
+public import PottsDiscontinuity.Bethe.AsymptoticQuadrature
 public import PottsDiscontinuity.Bethe.Theorem23Coordinates
 
 /-! # Compact regions of separated symmetric configurations -/

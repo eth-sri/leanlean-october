@@ -1,252 +1,247 @@
-/- Adapted from an earlier, unpublished formalization of the planar FK model by the same author.
-Namespaces/imports adapted to the shared FK library. -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import PottsDiscontinuity.Duality.FiniteGraphBoundaryParity
-public import PottsDiscontinuity.Duality.ReachabilityLabels
-public import PottsDiscontinuity.Duality.RectangleDualBoundaryParity
-public import PottsDiscontinuity.Duality.RectangleDualCutParity
+public import PottsDiscontinuity.Duality.RectangleDualConfiguration
 public import PottsDiscontinuity.Duality.RectangleEvents
+
+/-! Direct discrete parity proof that the absence of a primal horizontal crossing
+forces a complementary dual bottom-to-top crossing. -/
 
 @[expose] public section
 
 namespace PottsDiscontinuity.FK
 
-
-open PottsDiscontinuity.FK PottsDiscontinuity.FK.Medial
-open scoped BigOperators
+open PottsDiscontinuity.FK.Medial
+open scoped BigOperators Classical
 
 noncomputable section
 
-local instance crossingDualFintype (a : LatticeVertex) (w h : ℕ) :
-    Fintype (RectangleDualVertex a w h) := Fintype.ofFinite _
-
-local instance crossingDualAdjDecidable (a : LatticeVertex) (w h : ℕ)
-    (σ : RectangleVertex a w h → Bool) :
-    DecidableRel (rectangleLabelCutDualGraph a w h σ).Adj := Classical.decRel _
-
-
-private theorem rectangleDual_mem_expanded_iff (a : LatticeVertex) (w h : ℕ)
-    (z : LatticeVertex) :
+private lemma mem_dualExpanded_iff {a : LatticeVertex} {w h : ℕ} {z : LatticeVertex} :
     z ∈ rectangleDualExpanded a w h ↔
-      a.1 - 1 ≤ z.1 ∧ z.1 ≤ a.1 + (w : ℤ) ∧
-      a.2 - 1 ≤ z.2 ∧ z.2 ≤ a.2 + (h : ℤ) := by
-  rw [rectangleDualExpanded, mem_latticeRectangle]
-  constructor <;> intro hz <;> omega
+      a.1 - 1 ≤ z.1 ∧ z.1 ≤ a.1 + (w : ℤ) ∧ a.2 - 1 ≤ z.2 ∧ z.2 ≤ a.2 + (h : ℤ) := by
+  rw [rectangleDualExpanded, mem_latticeRectangle]; constructor <;> intro hz <;> omega
 
-private theorem bottomPort_mem_of_coords (a : LatticeVertex) (w h : ℕ)
-    (z : RectangleDualVertex a w h)
-    (hx : a.1 ≤ z.1.1) (hxw : z.1.1 < a.1 + (w : ℤ))
-    (hy : z.1.2 = a.2 - 1) :
-    z ∈ rectangleDualBottomPorts a w h := by
-  let i := (z.1.1 - a.1).toNat
-  have hi0 : 0 ≤ z.1.1 - a.1 := by omega
-  have hcast : (i : ℤ) = z.1.1 - a.1 := by
-    simp [i, Int.toNat_of_nonneg hi0]
-  have hi : i < w := by omega
-  have hval : (rectangleDualBottomPortVertex a w h i).1 = z.1 := by
-    apply Prod.ext <;> simp [rectangleDualBottomPortVertex, Nat.min_eq_left (Nat.le_of_lt hi)] <;> omega
-  have heq : rectangleDualBottomPortVertex a w h i = z := by
-    apply Subtype.ext
-    exact hval
-  rw [← heq]
-  exact Finset.mem_image.mpr ⟨i, Finset.mem_range.mpr hi, rfl⟩
+def rectangleDualBottomPortVertex (a : LatticeVertex) (w h : ℕ) (i : ℕ) :
+    RectangleDualVertex a w h :=
+  ⟨(a.1 + ((min i w : ℕ) : ℤ), a.2 - 1), by
+    have hmin : min i w ≤ w := Nat.min_le_right i w
+    rw [mem_dualExpanded_iff]; dsimp; omega⟩
 
-private theorem topPort_mem_of_coords (a : LatticeVertex) (w h : ℕ)
-    (z : RectangleDualVertex a w h)
-    (hx : a.1 ≤ z.1.1) (hxw : z.1.1 < a.1 + (w : ℤ))
-    (hy : z.1.2 = a.2 + (h : ℤ)) :
-    z ∈ rectangleDualTopPorts a w h := by
-  let i := (z.1.1 - a.1).toNat
-  have hi0 : 0 ≤ z.1.1 - a.1 := by omega
-  have hcast : (i : ℤ) = z.1.1 - a.1 := by
-    simp [i, Int.toNat_of_nonneg hi0]
-  have hi : i < w := by omega
-  have hval : (rectangleDualTopPortVertex a w h i).1 = z.1 := by
-    apply Prod.ext <;> simp [rectangleDualTopPortVertex, Nat.min_eq_left (Nat.le_of_lt hi)] <;> omega
-  have heq : rectangleDualTopPortVertex a w h i = z := by
-    apply Subtype.ext
-    exact hval
-  rw [← heq]
-  exact Finset.mem_image.mpr ⟨i, Finset.mem_range.mpr hi, rfl⟩
+def rectangleDualTopPortVertex (a : LatticeVertex) (w h : ℕ) (i : ℕ) :
+    RectangleDualVertex a w h :=
+  ⟨(a.1 + ((min i w : ℕ) : ℤ), a.2 + (h : ℤ)), by
+    have hmin : min i w ≤ w := Nat.min_le_right i w
+    rw [mem_dualExpanded_iff]; dsimp; omega⟩
 
-theorem exists_reachable_between_of_odd_ncard_neighbor_sum
-    {V : Type*} [Fintype V] (G : SimpleGraph V) [DecidableEq V] [DecidableRel G.Adj]
-    (B T : Finset V) (hdisj : Disjoint B T)
-    (heven : ∀ v, v ∉ B → v ∉ T → Even ((G.neighborSet v).ncard))
-    (hodd : Odd (∑ v ∈ B, (G.neighborSet v).ncard)) :
-    ∃ b ∈ B, ∃ t ∈ T, G.Reachable b t := by
-  have heven' : ∀ v, v ∉ B ∪ T → Even (G.degree v) := by
-    intro v hv
-    have hvB : v ∉ B := by
-      intro hb
-      exact hv (Finset.mem_union_left T hb)
-    have hvT : v ∉ T := by
-      intro ht
-      exact hv (Finset.mem_union_right B ht)
-    have hncard := heven v hvB hvT
-    simpa only [← SimpleGraph.ncard_neighborSet] using hncard
-  have hodd' : Odd (∑ v ∈ B, G.degree v) := by
-    simpa only [SimpleGraph.ncard_neighborSet] using hodd
-  exact exists_reachable_between_of_odd_degree_sum G B T hdisj heven' hodd'
+def rectangleDualBottomPorts (a : LatticeVertex) (w h : ℕ) :
+    Finset (RectangleDualVertex a w h) :=
+  (Finset.range w).image (rectangleDualBottomPortVertex a w h)
 
-theorem rectangleLabelCutDual_outside_ports_degree_even
-    (a : LatticeVertex) (w h : ℕ) (σ : RectangleVertex a w h → Bool)
-    (hleft : ∀ v : RectangleVertex a w h, v.1.1 = a.1 → σ v = true)
-    (hright : ∀ v : RectangleVertex a w h,
-      v.1.1 = a.1 + (w : ℤ) → σ v = false)
-    (v : RectangleDualVertex a w h)
-    (hvB : v ∉ rectangleDualBottomPorts a w h)
-    (hvT : v ∉ rectangleDualTopPorts a w h) :
-    Even (((rectangleLabelCutDualGraph a w h σ).neighborSet v).ncard) := by
-  rcases v with ⟨⟨x,y⟩, hvv⟩
-  have hv' : (x,y) ∈ rectangleDualExpanded a w h := hvv
-  rcases (rectangleDual_mem_expanded_iff a w h (x,y)).mp hv' with ⟨hxl, hxr, hyl, hyr⟩
-  by_cases hxleft : x = a.1 - 1
-  · have hz := (rectangleDualLeftColumn_isolated a w h σ hleft ⟨(x,y),hvv⟩ hxleft).degree_eq_zero
-    rw [← SimpleGraph.ncard_neighborSet] at hz
-    rw [hz]
-    exact ⟨0, rfl⟩
-  · by_cases hxright : x = a.1 + (w : ℤ)
-    · have hz := (rectangleDualRightColumn_isolated a w h σ hright ⟨(x,y),hvv⟩ hxright).degree_eq_zero
-      rw [← SimpleGraph.ncard_neighborSet] at hz
-      rw [hz]
-      exact ⟨0, rfl⟩
-    · have hx : a.1 ≤ x := by omega
-      have hxw : x < a.1 + (w : ℤ) := by omega
-      by_cases hybottom : y = a.2 - 1
-      · have hmem := bottomPort_mem_of_coords a w h ⟨(x,y),hvv⟩ hx hxw hybottom
-        have hnot : (⟨(x,y),hvv⟩ : RectangleDualVertex a w h) ∉ rectangleDualBottomPorts a w h :=
-          fun hm => hvB hm
-        exact False.elim (hnot hmem)
-      · by_cases hytop : y = a.2 + (h : ℤ)
-        · have hmem := topPort_mem_of_coords a w h ⟨(x,y),hvv⟩ hx hxw hytop
-          have hnot : (⟨(x,y),hvv⟩ : RectangleDualVertex a w h) ∉ rectangleDualTopPorts a w h :=
-            fun hm => hvT hm
-          exact False.elim (hnot hmem)
-        · have hy : a.2 ≤ y := by omega
-          have hyh : y < a.2 + (h : ℤ) := by omega
-          have hpar := rectangleLabelCutDual_interior_degree_even a w h σ x y hx hxw hy hyh
-          rw [← SimpleGraph.ncard_neighborSet] at hpar
-          change Even (((rectangleLabelCutDualGraph a w h σ).neighborSet
-            (⟨(x,y),hvv⟩ : RectangleDualVertex a w h)).ncard) at hpar
-          exact hpar
+def rectangleDualTopPorts (a : LatticeVertex) (w h : ℕ) :
+    Finset (RectangleDualVertex a w h) :=
+  (Finset.range w).image (rectangleDualTopPortVertex a w h)
 
-theorem rectangleLabelCutDual_bottom_ports_ncard_odd
-    (a : LatticeVertex) (w h : ℕ) (σ : RectangleVertex a w h → Bool)
-    (hleft : ∀ v : RectangleVertex a w h, v.1.1 = a.1 → σ v = true)
-    (hright : ∀ v : RectangleVertex a w h,
-      v.1.1 = a.1 + (w : ℤ) → σ v = false) :
-    Odd (∑ v ∈ rectangleDualBottomPorts a w h,
-      ((rectangleLabelCutDualGraph a w h σ).neighborSet v).ncard) := by
-  let vl : RectangleVertex a w h := ⟨(a.1, a.2), by rw [mem_latticeRectangle]; constructor <;> constructor <;> omega⟩
-  let vr : RectangleVertex a w h := ⟨(a.1 + (w : ℤ), a.2), by rw [mem_latticeRectangle]; constructor <;> constructor <;> omega⟩
-  have hL : σ vl = true := hleft vl rfl
-  have hR : σ vr = false := hright vr rfl
-  have hends : σ vl != σ vr := by simp [hL, hR]
-  have hoddDegree := rectangleDualBottomPortsDegreeSum_odd a w h σ
-    (by simpa [vl, vr] using hends)
-  simp_rw [← SimpleGraph.ncard_neighborSet] at hoddDegree
-  exact hoddDegree
+private lemma dual_adj_iff_primal {a : LatticeVertex} {w h : ℕ}
+    (A : Configuration (rectangleGraph a w h)) (u v : RectangleDualVertex a w h) :
+    (openGraph (rectangleDualGraph a w h) (rectangleDualConfiguration a w h A)).Adj u v ↔
+      ∃ d : LatticeBond, d.toSym2 = s(u.1, v.1) ∧
+        ∃ hb : (primalBondOfDual d).source ∈ latticeRectangle a w h ∧
+               (primalBondOfDual d).target ∈ latticeRectangle a w h,
+          rectanglePrimalBondToEdge a w h ⟨primalBondOfDual d, hb⟩ ∉ A := by
+  rw [openGraph_adj, openEdges]
+  constructor
+  · rintro ⟨g, hg, hgv⟩
+    obtain ⟨e, rfl⟩ := (rectangleDualGraphEdgeEquiv a w h).surjective g
+    have heA : e.primalEdge ∉ A := (mem_rectangleDualConfiguration a w h A e).mp hg
+    have hb : (primalBondOfDual e.crossingBond).source ∈ latticeRectangle a w h ∧
+        (primalBondOfDual e.crossingBond).target ∈ latticeRectangle a w h := by
+      rw [rectangleDualEdge_crossedPrimalBond]
+      exact rectanglePrimalEdgeBond_endpoints_mem_public a w h e.primalEdge
+    refine ⟨e.crossingBond, ?_, hb, ?_⟩
+    · have := congrArg (Sym2.map (fun z : RectangleDualVertex a w h => z.1)) hgv
+      simpa [rectangleDualGraphEdgeEquiv, rectangleDualCarrierPair, LatticeBond.toSym2] using this
+    · have h1 : (⟨primalBondOfDual e.crossingBond, hb⟩ : RectanglePrimalBond a w h) =
+          rectanglePrimalEdgeBondEquiv a w h e.primalEdge := by
+        apply Subtype.ext; exact rectangleDualEdge_crossedPrimalBond a w h e
+      rw [h1, show rectanglePrimalBondToEdge a w h (rectanglePrimalEdgeBondEquiv a w h e.primalEdge) =
+          e.primalEdge from (rectanglePrimalEdgeBondEquiv a w h).left_inv e.primalEdge]
+      exact heA
+  · rintro ⟨d, hd, hb, hnotA⟩
+    let pe : rectanglePrimalEdgeCarrier a w h := rectanglePrimalBondToEdge a w h ⟨primalBondOfDual d, hb⟩
+    let de : RectangleDualEdgeCarrier a w h := rectanglePrimalDualEdgeEquiv a w h pe
+    have hpe : rectanglePrimalEdgeBond a w h pe = primalBondOfDual d :=
+      congrArg Subtype.val ((rectanglePrimalEdgeBondEquiv a w h).right_inv ⟨primalBondOfDual d, hb⟩)
+    have hcross : de.crossingBond = d := by
+      change dualBondOfPrimal (rectanglePrimalEdgeBond a w h pe) = d
+      rw [hpe, dualBondOfPrimal_primalBondOfDual]
+    refine ⟨rectangleDualGraphEdgeEquiv a w h de, (mem_rectangleDualConfiguration a w h A de).mpr hnotA, ?_⟩
+    apply Sym2.map.injective Subtype.val_injective
+    simpa [rectangleDualGraphEdgeEquiv, rectangleDualCarrierPair, LatticeBond.toSym2, hcross] using hd
 
-theorem rectangleLabelCutDual_bottom_top_reachable
-    (a : LatticeVertex) (w h : ℕ) (σ : RectangleVertex a w h → Bool)
-    (hleft : ∀ v : RectangleVertex a w h, v.1.1 = a.1 → σ v = true)
-    (hright : ∀ v : RectangleVertex a w h,
-      v.1.1 = a.1 + (w : ℤ) → σ v = false) :
-    ∃ b ∈ rectangleDualBottomPorts a w h,
-      ∃ t ∈ rectangleDualTopPorts a w h,
-        (rectangleLabelCutDualGraph a w h σ).Reachable b t := by
-  have hodd := rectangleLabelCutDual_bottom_ports_ncard_odd a w h σ hleft hright
-  have heven : ∀ v, v ∉ rectangleDualBottomPorts a w h →
-      v ∉ rectangleDualTopPorts a w h →
-      Even (((rectangleLabelCutDualGraph a w h σ).neighborSet v).ncard) := by
-    intro v hb ht
-    exact rectangleLabelCutDual_outside_ports_degree_even a w h σ hleft hright v hb ht
-  exact @exists_reachable_between_of_odd_ncard_neighbor_sum
-    (RectangleDualVertex a w h) (crossingDualFintype a w h)
-    (rectangleLabelCutDualGraph a w h σ) (Classical.decEq _)
-    (crossingDualAdjDecidable a w h σ)
-    (rectangleDualBottomPorts a w h) (rectangleDualTopPorts a w h)
-    (rectangleDualBottomTopPorts_disjoint a w h) heven hodd
+private def cutGraph (a : LatticeVertex) (w h : ℕ) (σ : LatticeVertex → Bool) :
+    SimpleGraph (RectangleDualVertex a w h) where
+  Adj u v := ∃ d : LatticeBond, d.toSym2 = s(u.1, v.1) ∧
+    (primalBondOfDual d).source ∈ latticeRectangle a w h ∧
+    (primalBondOfDual d).target ∈ latticeRectangle a w h ∧
+    σ (primalBondOfDual d).source ≠ σ (primalBondOfDual d).target
+  symm := ⟨fun _ _ ⟨d, hd, h1, h2, h3⟩ => ⟨d, hd.trans Sym2.eq_swap, h1, h2, h3⟩⟩
+  loopless := ⟨fun u ⟨d, hd, _⟩ => by
+    rcases Sym2.eq_iff.mp hd with ⟨h1, h2⟩ | ⟨h1, h2⟩
+    · exact d.source_ne_target (h1.trans h2.symm)
+    · exact d.source_ne_target (h1.trans h2.symm)⟩
 
+private lemma cutGraph_adj_coord {a : LatticeVertex} {w h : ℕ} {σ : LatticeVertex → Bool}
+    (u v : RectangleDualVertex a w h) :
+    (cutGraph a w h σ).Adj u v ↔
+      (v.1 = (u.1.1, u.1.2 - 1) ∧ a.1 ≤ u.1.1 ∧ u.1.1 < a.1 + (w : ℤ) ∧ a.2 ≤ u.1.2 ∧ u.1.2 ≤ a.2 + (h : ℤ) ∧
+        σ (u.1.1, u.1.2) ≠ σ (u.1.1 + 1, u.1.2)) ∨
+      (v.1 = (u.1.1, u.1.2 + 1) ∧ a.1 ≤ u.1.1 ∧ u.1.1 < a.1 + (w : ℤ) ∧ a.2 ≤ u.1.2 + 1 ∧ u.1.2 + 1 ≤ a.2 + (h : ℤ) ∧
+        σ (u.1.1, u.1.2 + 1) ≠ σ (u.1.1 + 1, u.1.2 + 1)) ∨
+      (v.1 = (u.1.1 - 1, u.1.2) ∧ a.1 ≤ u.1.1 ∧ u.1.1 ≤ a.1 + (w : ℤ) ∧ a.2 ≤ u.1.2 ∧ u.1.2 < a.2 + (h : ℤ) ∧
+        σ (u.1.1, u.1.2) ≠ σ (u.1.1, u.1.2 + 1)) ∨
+      (v.1 = (u.1.1 + 1, u.1.2) ∧ a.1 ≤ u.1.1 + 1 ∧ u.1.1 + 1 ≤ a.1 + (w : ℤ) ∧ a.2 ≤ u.1.2 ∧ u.1.2 < a.2 + (h : ℤ) ∧
+        σ (u.1.1 + 1, u.1.2) ≠ σ (u.1.1 + 1, u.1.2 + 1)) := by
+  constructor
+  · rintro ⟨⟨⟨x, y⟩, ax⟩, hd, hs, ht, hne⟩
+    cases ax <;> simp only [LatticeBond.toSym2, LatticeBond.source, LatticeBond.target,
+      primalBondOfDual, mem_latticeRectangle, Sym2.eq_iff] at hd hs ht hne
+    · rcases hd with ⟨h1, h2⟩ | ⟨h1, h2⟩
+      · right; right; right; rw [← h2, ← h1]; exact ⟨rfl, by omega, by omega, by omega, by omega, hne⟩
+      · right; right; left; rw [← h2, ← h1]
+        refine ⟨by ext <;> simp, by omega, by omega, by omega, by omega, ?_⟩
+        simpa [show x + 1 - 1 = x by omega] using hne
+    · rcases hd with ⟨h1, h2⟩ | ⟨h1, h2⟩
+      · right; left; rw [← h2, ← h1]; exact ⟨rfl, by omega, by omega, by omega, by omega, hne⟩
+      · left; rw [← h2, ← h1]
+        refine ⟨by ext <;> simp, by omega, by omega, by omega, by omega, ?_⟩
+        simpa [show y + 1 - 1 = y by omega] using hne
+  · rintro (⟨hv, h1, h2, h3, h4, hne⟩ | ⟨hv, h1, h2, h3, h4, hne⟩ |
+            ⟨hv, h1, h2, h3, h4, hne⟩ | ⟨hv, h1, h2, h3, h4, hne⟩)
+    · refine ⟨⟨(u.1.1, u.1.2 - 1), .vertical⟩, ?_, ?_, ?_, ?_⟩
+      · rw [hv]; simp [LatticeBond.toSym2, LatticeBond.source, LatticeBond.target, Sym2.eq_swap]
+      · simp [primalBondOfDual, LatticeBond.source, mem_latticeRectangle]; omega
+      · simp [primalBondOfDual, LatticeBond.target, mem_latticeRectangle]; omega
+      · simpa [primalBondOfDual, LatticeBond.source, LatticeBond.target] using hne
+    · refine ⟨⟨(u.1.1, u.1.2), .vertical⟩, ?_, ?_, ?_, ?_⟩
+      · rw [hv]; rfl
+      · simp [primalBondOfDual, LatticeBond.source, mem_latticeRectangle]; omega
+      · simp [primalBondOfDual, LatticeBond.target, mem_latticeRectangle]; omega
+      · simpa [primalBondOfDual, LatticeBond.source, LatticeBond.target] using hne
+    · refine ⟨⟨(u.1.1 - 1, u.1.2), .horizontal⟩, ?_, ?_, ?_, ?_⟩
+      · rw [hv]; simp [LatticeBond.toSym2, LatticeBond.source, LatticeBond.target, Sym2.eq_swap]
+      · simp [primalBondOfDual, LatticeBond.source, mem_latticeRectangle]; omega
+      · simp [primalBondOfDual, LatticeBond.target, mem_latticeRectangle]; omega
+      · simpa [primalBondOfDual, LatticeBond.source, LatticeBond.target] using hne
+    · refine ⟨⟨(u.1.1, u.1.2), .horizontal⟩, ?_, ?_, ?_, ?_⟩
+      · rw [hv]; rfl
+      · simp [primalBondOfDual, LatticeBond.source, mem_latticeRectangle]; omega
+      · simp [primalBondOfDual, LatticeBond.target, mem_latticeRectangle]; omega
+      · simpa [primalBondOfDual, LatticeBond.source, LatticeBond.target] using hne
 
-def rectanglePrimalLeftVertices (a : LatticeVertex) (w h : ℕ) : Finset (RectangleVertex a w h) :=
-  Finset.univ.filter fun v => v.1.1 = a.1
+private lemma card_filter_four {α : Type*} [DecidableEq α] (P : α → Prop) [DecidablePred P]
+    {x₁ x₂ x₃ x₄ : α} (h1 : x₁ ∉ ({x₂, x₃, x₄} : Finset α))
+    (h2 : x₂ ∉ ({x₃, x₄} : Finset α)) (h3 : x₃ ≠ x₄) :
+    (({x₁, x₂, x₃, x₄} : Finset α).filter P).card =
+      (if P x₁ then 1 else 0) + (if P x₂ then 1 else 0) +
+      (if P x₃ then 1 else 0) + (if P x₄ then 1 else 0) := by
+  rw [Finset.card_filter, Finset.sum_insert h1, Finset.sum_insert h2,
+      Finset.sum_insert (Finset.notMem_singleton.mpr h3), Finset.sum_singleton]; omega
 
-def rectanglePrimalRightVertices (a : LatticeVertex) (w h : ℕ) : Finset (RectangleVertex a w h) :=
-  Finset.univ.filter fun v => v.1.1 = a.1 + (w : ℤ)
-
-private theorem rectangle_labelCutEdge_closed_of_actualReachability
-    (a : LatticeVertex) (w h : ℕ)
-    (A : Configuration (rectangleGraph a w h))
-    (L : Finset (RectangleVertex a w h))
-    (e : rectanglePrimalEdgeCarrier a w h)
-    (he : e ∈ rectangleLabelCutEdgeCarrier a w h (actualReachabilityLabel
-      (rectangleGraph a w h) A L)) : e ∉ A := by
-  have hstates := (mem_rectangleLabelCutEdgeCarrier a w h
-    (actualReachabilityLabel (rectangleGraph a w h) A L) e).mp he
-  let b := rectanglePrimalEdgeBond a w h e
-  have hends := rectanglePrimalEdgeBond_endpoints_mem_public a w h e
-  let p := e.1.out
-  have hrepr : s(p.1,p.2) = e.1 := Quot.out_eq _
-  have hG : s(p.1,p.2) ∈ (rectangleGraph a w h).edgeSet := by rw [hrepr]; exact e.2
-  intro hA
-  have hpq : (⟨s(p.1,p.2),hG⟩ : (rectangleGraph a w h).edgeSet) ∈ A := by
-    have heq : (⟨s(p.1,p.2),hG⟩ : (rectangleGraph a w h).edgeSet) = e := by
-      apply Subtype.ext
-      exact hrepr
-    rw [heq]
-    exact hA
-  have hlabels := actualEdge_mem_configuration_implies_labels_eq
-    (rectangleGraph a w h) A L hG hpq
-  have hbpair : b.toSym2 = s(p.1.val,p.2.val) := by
-    dsimp [b]
-    rw [rectanglePrimalEdgeBond_toSym2_public]
-    rw [← hrepr]
-    rfl
-  rcases Sym2.eq_iff.mp hbpair with ⟨hs,ht⟩ | ⟨hs,ht⟩
-  · have hneq : actualReachabilityLabel (rectangleGraph a w h) A L p.1 !=
-        actualReachabilityLabel (rectangleGraph a w h) A L p.2 := by
-      simpa [rectangleLabelCutEndpointStates, b, hs, ht] using hstates
-    simp [hlabels] at hneq
-  · have hneq : actualReachabilityLabel (rectangleGraph a w h) A L p.2 !=
-        actualReachabilityLabel (rectangleGraph a w h) A L p.1 := by
-      simpa [rectangleLabelCutEndpointStates, b, hs, ht] using hstates
-    simp [hlabels] at hneq
-
-private theorem rectangleLabelCutDualConfiguration_subset_actualDual
-    (a : LatticeVertex) (w h : ℕ)
-    (A : Configuration (rectangleGraph a w h))
-    (hclosed : ∀ e ∈ rectangleLabelCutEdgeCarrier a w h
-      (actualReachabilityLabel (rectangleGraph a w h) A
-        (rectanglePrimalLeftVertices a w h)), e ∉ A) :
-    rectangleLabelCutDualConfiguration a w h
-      (actualReachabilityLabel (rectangleGraph a w h) A
-        (rectanglePrimalLeftVertices a w h)) ⊆
-      rectangleDualConfiguration a w h A := by
-  classical
-  change Finset.map (rectangleDualGraphEdgeEquiv a w h).toEmbedding
-      (rectangleDualComplementEquiv a w h (Finset.univ \ rectangleLabelCutEdgeCarrier a w h
-        (actualReachabilityLabel (rectangleGraph a w h) A
-          (rectanglePrimalLeftVertices a w h)))) ⊆
-    Finset.map (rectangleDualGraphEdgeEquiv a w h).toEmbedding
-      (rectangleDualComplementEquiv a w h A)
-  apply Finset.map_subset_map.mpr
-  intro d hd
-  have hdclosed : d.primalEdge ∈ rectangleLabelCutEdgeCarrier a w h
-      (actualReachabilityLabel (rectangleGraph a w h) A
-        (rectanglePrimalLeftVertices a w h)) := by
-    have hnot := (mem_rectangleDualComplementEquiv a w h
-      (Finset.univ \ rectangleLabelCutEdgeCarrier a w h
-        (actualReachabilityLabel (rectangleGraph a w h) A
-          (rectanglePrimalLeftVertices a w h))) d).mp hd
-    simp only [Finset.mem_sdiff, Finset.mem_univ, true_and] at hnot
-    exact Classical.byContradiction (fun hmem => hnot hmem)
-  have hdnotA := hclosed d.primalEdge hdclosed
-  exact (mem_rectangleDualComplementEquiv a w h A d).mpr hdnotA
-
+private lemma degree_eq_card_four {a : LatticeVertex} {w h : ℕ} {σ : LatticeVertex → Bool}
+    (u : RectangleDualVertex a w h) :
+    (cutGraph a w h σ).degree u =
+      (if a.1 ≤ u.1.1 ∧ u.1.1 < a.1 + (w : ℤ) ∧ a.2 ≤ u.1.2 ∧ u.1.2 ≤ a.2 + (h : ℤ) ∧
+          σ (u.1.1, u.1.2) ≠ σ (u.1.1 + 1, u.1.2) then 1 else 0) +
+      (if a.1 ≤ u.1.1 ∧ u.1.1 < a.1 + (w : ℤ) ∧ a.2 ≤ u.1.2 + 1 ∧ u.1.2 + 1 ≤ a.2 + (h : ℤ) ∧
+          σ (u.1.1, u.1.2 + 1) ≠ σ (u.1.1 + 1, u.1.2 + 1) then 1 else 0) +
+      (if a.1 ≤ u.1.1 ∧ u.1.1 ≤ a.1 + (w : ℤ) ∧ a.2 ≤ u.1.2 ∧ u.1.2 < a.2 + (h : ℤ) ∧
+          σ (u.1.1, u.1.2) ≠ σ (u.1.1, u.1.2 + 1) then 1 else 0) +
+      (if a.1 ≤ u.1.1 + 1 ∧ u.1.1 + 1 ≤ a.1 + (w : ℤ) ∧ a.2 ≤ u.1.2 ∧ u.1.2 < a.2 + (h : ℤ) ∧
+          σ (u.1.1 + 1, u.1.2) ≠ σ (u.1.1 + 1, u.1.2 + 1) then 1 else 0) := by
+  let S : Finset LatticeVertex :=
+    {(u.1.1, u.1.2 - 1), (u.1.1, u.1.2 + 1), (u.1.1 - 1, u.1.2), (u.1.1 + 1, u.1.2)}
+  have hcard : (cutGraph a w h σ).degree u =
+      (S.filter fun p => ∃ hp : p ∈ rectangleDualExpanded a w h,
+        (cutGraph a w h σ).Adj u ⟨p, hp⟩).card := by
+    rw [SimpleGraph.degree]
+    refine Finset.card_bij (fun v _ => v.1) ?_ ?_ ?_
+    · intro v hv
+      simp only [SimpleGraph.mem_neighborFinset] at hv
+      simp only [Finset.mem_filter, S, Finset.mem_insert, Finset.mem_singleton]
+      refine ⟨?_, v.2, hv⟩
+      rcases (cutGraph_adj_coord u v).mp hv with ⟨h1, _⟩ | ⟨h1, _⟩ | ⟨h1, _⟩ | ⟨h1, _⟩ <;> simp [h1]
+    · intro v₁ _ v₂ _ h; exact Subtype.ext h
+    · intro p hp
+      simp only [Finset.mem_filter] at hp
+      rcases hp.2 with ⟨hp', hadj⟩
+      exact ⟨⟨p, hp'⟩, (SimpleGraph.mem_neighborFinset _ _ _).mpr hadj, rfl⟩
+  rw [hcard]
+  have hd1 : (u.1.1, u.1.2 - 1) ∉ ({(u.1.1, u.1.2 + 1), (u.1.1 - 1, u.1.2), (u.1.1 + 1, u.1.2)} : Finset LatticeVertex) := by
+    simp only [Finset.mem_insert, Finset.mem_singleton, Prod.mk.injEq]; omega
+  have hd2 : (u.1.1, u.1.2 + 1) ∉ ({(u.1.1 - 1, u.1.2), (u.1.1 + 1, u.1.2)} : Finset LatticeVertex) := by
+    simp only [Finset.mem_insert, Finset.mem_singleton, Prod.mk.injEq]; omega
+  have hd3 : (u.1.1 - 1, u.1.2) ≠ (u.1.1 + 1, u.1.2) := by
+    simp only [ne_eq, Prod.mk.injEq]; omega
+  rw [show S = {(u.1.1, u.1.2 - 1), (u.1.1, u.1.2 + 1), (u.1.1 - 1, u.1.2), (u.1.1 + 1, u.1.2)} from rfl,
+      card_filter_four _ hd1 hd2 hd3]
+  have hP1 : (∃ hp : (u.1.1, u.1.2 - 1) ∈ rectangleDualExpanded a w h,
+      (cutGraph a w h σ).Adj u ⟨(u.1.1, u.1.2 - 1), hp⟩) ↔
+      a.1 ≤ u.1.1 ∧ u.1.1 < a.1 + (w : ℤ) ∧ a.2 ≤ u.1.2 ∧ u.1.2 ≤ a.2 + (h : ℤ) ∧
+      σ (u.1.1, u.1.2) ≠ σ (u.1.1 + 1, u.1.2) := by
+    constructor
+    · rintro ⟨_, hadj⟩
+      rcases (cutGraph_adj_coord u _).mp hadj with ⟨_, h⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩
+      · exact h
+      all_goals simp only [Prod.mk.injEq] at h; omega
+    · intro hh
+      have hp : (u.1.1, u.1.2 - 1) ∈ rectangleDualExpanded a w h := by
+        rw [mem_dualExpanded_iff]; dsimp; omega
+      exact ⟨hp, (cutGraph_adj_coord u ⟨_, hp⟩).mpr (Or.inl ⟨rfl, hh⟩)⟩
+  have hP2 : (∃ hp : (u.1.1, u.1.2 + 1) ∈ rectangleDualExpanded a w h,
+      (cutGraph a w h σ).Adj u ⟨(u.1.1, u.1.2 + 1), hp⟩) ↔
+      a.1 ≤ u.1.1 ∧ u.1.1 < a.1 + (w : ℤ) ∧ a.2 ≤ u.1.2 + 1 ∧ u.1.2 + 1 ≤ a.2 + (h : ℤ) ∧
+      σ (u.1.1, u.1.2 + 1) ≠ σ (u.1.1 + 1, u.1.2 + 1) := by
+    constructor
+    · rintro ⟨_, hadj⟩
+      rcases (cutGraph_adj_coord u _).mp hadj with ⟨h, _⟩ | ⟨_, h⟩ | ⟨h, _⟩ | ⟨h, _⟩
+      · simp only [Prod.mk.injEq] at h; omega
+      · exact h
+      all_goals simp only [Prod.mk.injEq] at h; omega
+    · intro hh
+      have hp : (u.1.1, u.1.2 + 1) ∈ rectangleDualExpanded a w h := by
+        rw [mem_dualExpanded_iff]; dsimp; omega
+      exact ⟨hp, (cutGraph_adj_coord u ⟨_, hp⟩).mpr (Or.inr (Or.inl ⟨rfl, hh⟩))⟩
+  have hP3 : (∃ hp : (u.1.1 - 1, u.1.2) ∈ rectangleDualExpanded a w h,
+      (cutGraph a w h σ).Adj u ⟨(u.1.1 - 1, u.1.2), hp⟩) ↔
+      a.1 ≤ u.1.1 ∧ u.1.1 ≤ a.1 + (w : ℤ) ∧ a.2 ≤ u.1.2 ∧ u.1.2 < a.2 + (h : ℤ) ∧
+      σ (u.1.1, u.1.2) ≠ σ (u.1.1, u.1.2 + 1) := by
+    constructor
+    · rintro ⟨_, hadj⟩
+      rcases (cutGraph_adj_coord u _).mp hadj with ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, h⟩ | ⟨h, _⟩
+      · simp only [Prod.mk.injEq] at h; omega
+      · simp only [Prod.mk.injEq] at h; omega
+      · exact h
+      · simp only [Prod.mk.injEq] at h; omega
+    · intro hh
+      have hp : (u.1.1 - 1, u.1.2) ∈ rectangleDualExpanded a w h := by
+        rw [mem_dualExpanded_iff]; dsimp; omega
+      exact ⟨hp, (cutGraph_adj_coord u ⟨_, hp⟩).mpr (Or.inr (Or.inr (Or.inl ⟨rfl, hh⟩)))⟩
+  have hP4 : (∃ hp : (u.1.1 + 1, u.1.2) ∈ rectangleDualExpanded a w h,
+      (cutGraph a w h σ).Adj u ⟨(u.1.1 + 1, u.1.2), hp⟩) ↔
+      a.1 ≤ u.1.1 + 1 ∧ u.1.1 + 1 ≤ a.1 + (w : ℤ) ∧ a.2 ≤ u.1.2 ∧ u.1.2 < a.2 + (h : ℤ) ∧
+      σ (u.1.1 + 1, u.1.2) ≠ σ (u.1.1 + 1, u.1.2 + 1) := by
+    constructor
+    · rintro ⟨_, hadj⟩
+      rcases (cutGraph_adj_coord u _).mp hadj with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, h⟩
+      · simp only [Prod.mk.injEq] at h; omega
+      · simp only [Prod.mk.injEq] at h; omega
+      · simp only [Prod.mk.injEq] at h; omega
+      · exact h
+    · intro hh
+      have hp : (u.1.1 + 1, u.1.2) ∈ rectangleDualExpanded a w h := by
+        rw [mem_dualExpanded_iff]; dsimp; omega
+      exact ⟨hp, (cutGraph_adj_coord u ⟨_, hp⟩).mpr (Or.inr (Or.inr (Or.inr ⟨rfl, hh⟩)))⟩
+  simp only [hP1, hP2, hP3, hP4]
 
 theorem rectangleDualBottomTop_of_no_primal_horizontal_crossing
     (a : LatticeVertex) (w h : ℕ)
@@ -256,41 +251,153 @@ theorem rectangleDualBottomTop_of_no_primal_horizontal_crossing
       ∃ t ∈ rectangleDualTopPorts a w h,
         ActualConnected (rectangleDualGraph a w h)
           (rectangleDualConfiguration a w h A) b t := by
-  let L := rectanglePrimalLeftVertices a w h
-  let R := rectanglePrimalRightVertices a w h
-  have hno : ∀ u, u ∈ L → ∀ v, v ∈ R →
-      ¬ ActualConnected (rectangleGraph a w h) A u v := by
-    intro u hu v hv huv
-    apply hnoCross
-    refine ⟨u, v, ?_, ?_, huv⟩
-    · apply Finset.mem_filter.mpr
-      exact ⟨u.property, (Finset.mem_filter.mp hu).2⟩
-    · apply Finset.mem_filter.mpr
-      exact ⟨v.property, (Finset.mem_filter.mp hv).2⟩
-  have hleft : ∀ v : RectangleVertex a w h, v.1.1 = a.1 →
-      actualReachabilityLabel (rectangleGraph a w h) A L v = true := by
-    intro v hx
-    apply actualReachabilityLabel_eq_true_of_mem
-    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩
-  have hright : ∀ v : RectangleVertex a w h,
-      v.1.1 = a.1 + (w : ℤ) →
-      actualReachabilityLabel (rectangleGraph a w h) A L v = false := by
-    intro v hx
-    apply actualReachabilityLabel_eq_false_of_no_seed_path
-      (rectangleGraph a w h) A L R hno
-    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩
-  obtain ⟨b, hb, t, ht, hcut⟩ :=
-    rectangleLabelCutDual_bottom_top_reachable a w h
-      (actualReachabilityLabel (rectangleGraph a w h) A L) hleft hright
-  have hclosed : ∀ e ∈ rectangleLabelCutEdgeCarrier a w h
-      (actualReachabilityLabel (rectangleGraph a w h) A L), e ∉ A := by
-    intro e he
-    exact rectangle_labelCutEdge_closed_of_actualReachability a w h A L e he
-  have hconfig := rectangleLabelCutDualConfiguration_subset_actualDual a w h A hclosed
-  have hactual : ActualConnected (rectangleDualGraph a w h)
-      (rectangleDualConfiguration a w h A) b t :=
-    actualConnected_mono hconfig hcut
-  exact ⟨b, hb, t, ht, hactual⟩
+  let σ : LatticeVertex → Bool := fun p =>
+    if hp : p ∈ latticeRectangle a w h then
+      decide (∃ u : RectangleVertex a w h, u.1.1 = a.1 ∧ ActualConnected (rectangleGraph a w h) A u ⟨p, hp⟩)
+    else false
+  have hL : ∀ y, a.2 ≤ y → y ≤ a.2 + (h : ℤ) → σ (a.1, y) = true := by
+    intro y hy1 hy2
+    have hm : (a.1, y) ∈ latticeRectangle a w h := by rw [mem_latticeRectangle]; dsimp; omega
+    simp only [σ, hm, ↓reduceDIte, decide_eq_true_eq]
+    exact ⟨⟨(a.1, y), hm⟩, rfl, SimpleGraph.Reachable.refl _⟩
+  have hR : ∀ y, a.2 ≤ y → y ≤ a.2 + (h : ℤ) → σ (a.1 + (w : ℤ), y) = false := by
+    intro y hy1 hy2
+    have hm : (a.1 + (w : ℤ), y) ∈ latticeRectangle a w h := by rw [mem_latticeRectangle]; dsimp; omega
+    simp only [σ, hm, ↓reduceDIte, decide_eq_false_iff_not]
+    rintro ⟨u, hu, hconn⟩
+    exact hnoCross ⟨u, ⟨(a.1 + (w : ℤ), y), hm⟩,
+      Finset.mem_filter.mpr ⟨u.2, hu⟩, Finset.mem_filter.mpr ⟨hm, rfl⟩, hconn⟩
+  have hsub : cutGraph a w h σ ≤ openGraph (rectangleDualGraph a w h) (rectangleDualConfiguration a w h A) := by
+    intro u v ⟨d, hd, hs, ht, hne⟩
+    rw [dual_adj_iff_primal]
+    refine ⟨d, hd, ⟨hs, ht⟩, fun hmem => hne ?_⟩
+    have hadj : (openGraph (rectangleGraph a w h) A).Adj
+        ⟨(primalBondOfDual d).source, hs⟩ ⟨(primalBondOfDual d).target, ht⟩ := by
+      rw [openGraph_adj, openEdges]
+      exact ⟨rectanglePrimalBondToEdge a w h ⟨primalBondOfDual d, ⟨hs, ht⟩⟩, hmem, rfl⟩
+    simp only [σ, hs, ht, ↓reduceDIte]
+    congr 1; apply propext
+    exact ⟨fun ⟨u₀, hu₀, hc⟩ => ⟨u₀, hu₀, hc.trans hadj.reachable⟩,
+      fun ⟨u₀, hu₀, hc⟩ => ⟨u₀, hu₀, hc.trans hadj.symm.reachable⟩⟩
+  have hdisj : Disjoint (rectangleDualBottomPorts a w h) (rectangleDualTopPorts a w h) := by
+    rw [Finset.disjoint_left]
+    intro v hb ht
+    rcases Finset.mem_image.mp hb with ⟨i, _, rfl⟩
+    rcases Finset.mem_image.mp ht with ⟨j, _, heq⟩
+    have := congrArg (fun z : RectangleDualVertex a w h => z.1.2) heq
+    simp only [rectangleDualBottomPortVertex, rectangleDualTopPortVertex] at this; omega
+  have heven : ∀ v, v ∉ rectangleDualBottomPorts a w h ∪ rectangleDualTopPorts a w h →
+      Even ((cutGraph a w h σ).degree v) := by
+    intro v hv
+    rw [Finset.mem_union, not_or] at hv
+    have hcoord := mem_dualExpanded_iff.mp v.2
+    rw [degree_eq_card_four]
+    by_cases hxl : v.1.1 = a.1 - 1
+    · have h4 : ¬ (a.1 ≤ v.1.1 + 1 ∧ v.1.1 + 1 ≤ a.1 + (w : ℤ) ∧ a.2 ≤ v.1.2 ∧ v.1.2 < a.2 + (h : ℤ) ∧
+          σ (v.1.1 + 1, v.1.2) ≠ σ (v.1.1 + 1, v.1.2 + 1)) := by
+        rintro ⟨_, _, hy1, hy2, hne⟩
+        rw [show v.1.1 + 1 = a.1 by omega, hL _ hy1 (by omega), hL _ (by omega) (by omega)] at hne
+        exact hne rfl
+      have h1 : ¬ (a.1 ≤ v.1.1 ∧ v.1.1 < a.1 + (w : ℤ) ∧ a.2 ≤ v.1.2 ∧ v.1.2 ≤ a.2 + (h : ℤ) ∧
+          σ (v.1.1, v.1.2) ≠ σ (v.1.1 + 1, v.1.2)) := by omega
+      have h2 : ¬ (a.1 ≤ v.1.1 ∧ v.1.1 < a.1 + (w : ℤ) ∧ a.2 ≤ v.1.2 + 1 ∧ v.1.2 + 1 ≤ a.2 + (h : ℤ) ∧
+          σ (v.1.1, v.1.2 + 1) ≠ σ (v.1.1 + 1, v.1.2 + 1)) := by omega
+      have h3 : ¬ (a.1 ≤ v.1.1 ∧ v.1.1 ≤ a.1 + (w : ℤ) ∧ a.2 ≤ v.1.2 ∧ v.1.2 < a.2 + (h : ℤ) ∧
+          σ (v.1.1, v.1.2) ≠ σ (v.1.1, v.1.2 + 1)) := by omega
+      simp only [h1, h2, h3, h4, ↓reduceIte, add_zero, Even.zero]
+    · by_cases hxr : v.1.1 = a.1 + (w : ℤ)
+      · have h3 : ¬ (a.1 ≤ v.1.1 ∧ v.1.1 ≤ a.1 + (w : ℤ) ∧ a.2 ≤ v.1.2 ∧ v.1.2 < a.2 + (h : ℤ) ∧
+            σ (v.1.1, v.1.2) ≠ σ (v.1.1, v.1.2 + 1)) := by
+          rintro ⟨_, _, hy1, hy2, hne⟩
+          rw [hxr, hR _ hy1 (by omega), hR _ (by omega) (by omega)] at hne
+          exact hne rfl
+        have h1 : ¬ (a.1 ≤ v.1.1 ∧ v.1.1 < a.1 + (w : ℤ) ∧ a.2 ≤ v.1.2 ∧ v.1.2 ≤ a.2 + (h : ℤ) ∧
+            σ (v.1.1, v.1.2) ≠ σ (v.1.1 + 1, v.1.2)) := by omega
+        have h2 : ¬ (a.1 ≤ v.1.1 ∧ v.1.1 < a.1 + (w : ℤ) ∧ a.2 ≤ v.1.2 + 1 ∧ v.1.2 + 1 ≤ a.2 + (h : ℤ) ∧
+            σ (v.1.1, v.1.2 + 1) ≠ σ (v.1.1 + 1, v.1.2 + 1)) := by omega
+        have h4 : ¬ (a.1 ≤ v.1.1 + 1 ∧ v.1.1 + 1 ≤ a.1 + (w : ℤ) ∧ a.2 ≤ v.1.2 ∧ v.1.2 < a.2 + (h : ℤ) ∧
+            σ (v.1.1 + 1, v.1.2) ≠ σ (v.1.1 + 1, v.1.2 + 1)) := by omega
+        simp only [h1, h2, h3, h4, ↓reduceIte, add_zero, Even.zero]
+      · have hxb : a.1 ≤ v.1.1 ∧ v.1.1 < a.1 + (w : ℤ) := by omega
+        have hyb : v.1.2 ≠ a.2 - 1 := by
+          intro hy
+          apply hv.1
+          refine Finset.mem_image.mpr ⟨(v.1.1 - a.1).toNat, Finset.mem_range.mpr (by omega), ?_⟩
+          apply Subtype.ext; apply Prod.ext
+          · simp [rectangleDualBottomPortVertex, Nat.min_eq_left (by omega : (v.1.1 - a.1).toNat ≤ w)]; omega
+          · exact hy.symm
+        have hyt : v.1.2 ≠ a.2 + (h : ℤ) := by
+          intro hy
+          apply hv.2
+          refine Finset.mem_image.mpr ⟨(v.1.1 - a.1).toNat, Finset.mem_range.mpr (by omega), ?_⟩
+          apply Subtype.ext; apply Prod.ext
+          · simp [rectangleDualTopPortVertex, Nat.min_eq_left (by omega : (v.1.1 - a.1).toNat ≤ w)]; omega
+          · exact hy.symm
+        have hy : a.2 ≤ v.1.2 ∧ v.1.2 < a.2 + (h : ℤ) := by omega
+        have h4bool : ∀ b₁ b₂ b₃ b₄ : Bool,
+            Even ((if b₁ ≠ b₂ then 1 else 0) + (if b₄ ≠ b₃ then 1 else 0) +
+                  (if b₁ ≠ b₄ then 1 else 0) + (if b₂ ≠ b₃ then 1 else 0)) := by
+          intro b₁ b₂ b₃ b₄; cases b₁ <;> cases b₂ <;> cases b₃ <;> cases b₄ <;> decide
+        have hb1 : (a.1 ≤ v.1.1 ∧ v.1.1 < a.1 + (w : ℤ) ∧ a.2 ≤ v.1.2 ∧ v.1.2 ≤ a.2 + (h : ℤ) ∧
+            σ (v.1.1, v.1.2) ≠ σ (v.1.1 + 1, v.1.2)) ↔ σ (v.1.1, v.1.2) ≠ σ (v.1.1 + 1, v.1.2) := by
+          exact ⟨fun t => t.2.2.2.2, fun t => ⟨hxb.1, hxb.2, hy.1, by omega, t⟩⟩
+        have hb2 : (a.1 ≤ v.1.1 ∧ v.1.1 < a.1 + (w : ℤ) ∧ a.2 ≤ v.1.2 + 1 ∧ v.1.2 + 1 ≤ a.2 + (h : ℤ) ∧
+            σ (v.1.1, v.1.2 + 1) ≠ σ (v.1.1 + 1, v.1.2 + 1)) ↔ σ (v.1.1, v.1.2 + 1) ≠ σ (v.1.1 + 1, v.1.2 + 1) := by
+          exact ⟨fun t => t.2.2.2.2, fun t => ⟨hxb.1, hxb.2, by omega, by omega, t⟩⟩
+        have hb3 : (a.1 ≤ v.1.1 ∧ v.1.1 ≤ a.1 + (w : ℤ) ∧ a.2 ≤ v.1.2 ∧ v.1.2 < a.2 + (h : ℤ) ∧
+            σ (v.1.1, v.1.2) ≠ σ (v.1.1, v.1.2 + 1)) ↔ σ (v.1.1, v.1.2) ≠ σ (v.1.1, v.1.2 + 1) := by
+          exact ⟨fun t => t.2.2.2.2, fun t => ⟨hxb.1, by omega, hy.1, hy.2, t⟩⟩
+        have hb4 : (a.1 ≤ v.1.1 + 1 ∧ v.1.1 + 1 ≤ a.1 + (w : ℤ) ∧ a.2 ≤ v.1.2 ∧ v.1.2 < a.2 + (h : ℤ) ∧
+            σ (v.1.1 + 1, v.1.2) ≠ σ (v.1.1 + 1, v.1.2 + 1)) ↔ σ (v.1.1 + 1, v.1.2) ≠ σ (v.1.1 + 1, v.1.2 + 1) := by
+          exact ⟨fun t => t.2.2.2.2, fun t => ⟨by omega, by omega, hy.1, hy.2, t⟩⟩
+        simp only [hb1, hb2, hb3, hb4]
+        exact h4bool _ _ _ _
+  have hodd : Odd (∑ v ∈ rectangleDualBottomPorts a w h, (cutGraph a w h σ).degree v) := by
+    have hinj : Set.InjOn (rectangleDualBottomPortVertex a w h) (Finset.range w) := by
+      intro i hi j hj heq
+      simp only [Finset.coe_range, Set.mem_Iio] at hi hj
+      have := congrArg (fun z : RectangleDualVertex a w h => z.1.1) heq
+      simp only [rectangleDualBottomPortVertex, Nat.min_eq_left hi.le, Nat.min_eq_left hj.le] at this
+      omega
+    rw [rectangleDualBottomPorts, Finset.sum_image hinj]
+    have hdeg : ∀ i ∈ Finset.range w, (cutGraph a w h σ).degree (rectangleDualBottomPortVertex a w h i) =
+        if σ (a.1 + (i : ℤ), a.2) ≠ σ (a.1 + ((i + 1 : ℕ) : ℤ), a.2) then 1 else 0 := by
+      intro i hi; simp only [Finset.mem_range] at hi
+      rw [degree_eq_card_four]
+      have hx : (rectangleDualBottomPortVertex a w h i).1 = (a.1 + (i : ℤ), a.2 - 1) := by
+        simp [rectangleDualBottomPortVertex, Nat.min_eq_left hi.le]
+      rw [hx]
+      have h1 : ¬ (a.1 ≤ a.1 + (i : ℤ) ∧ a.1 + (i : ℤ) < a.1 + (w : ℤ) ∧ a.2 ≤ a.2 - 1 ∧ a.2 - 1 ≤ a.2 + (h : ℤ) ∧
+          σ (a.1 + (i : ℤ), a.2 - 1) ≠ σ (a.1 + (i : ℤ) + 1, a.2 - 1)) := by omega
+      have h3 : ¬ (a.1 ≤ a.1 + (i : ℤ) ∧ a.1 + (i : ℤ) ≤ a.1 + (w : ℤ) ∧ a.2 ≤ a.2 - 1 ∧ a.2 - 1 < a.2 + (h : ℤ) ∧
+          σ (a.1 + (i : ℤ), a.2 - 1) ≠ σ (a.1 + (i : ℤ), a.2 - 1 + 1)) := by omega
+      have h4 : ¬ (a.1 ≤ a.1 + (i : ℤ) + 1 ∧ a.1 + (i : ℤ) + 1 ≤ a.1 + (w : ℤ) ∧ a.2 ≤ a.2 - 1 ∧ a.2 - 1 < a.2 + (h : ℤ) ∧
+          σ (a.1 + (i : ℤ) + 1, a.2 - 1) ≠ σ (a.1 + (i : ℤ) + 1, a.2 - 1 + 1)) := by omega
+      have h2 : (a.1 ≤ a.1 + (i : ℤ) ∧ a.1 + (i : ℤ) < a.1 + (w : ℤ) ∧ a.2 ≤ a.2 - 1 + 1 ∧ a.2 - 1 + 1 ≤ a.2 + (h : ℤ) ∧
+          σ (a.1 + (i : ℤ), a.2 - 1 + 1) ≠ σ (a.1 + (i : ℤ) + 1, a.2 - 1 + 1)) ↔
+          σ (a.1 + (i : ℤ), a.2) ≠ σ (a.1 + ((i + 1 : ℕ) : ℤ), a.2) := by
+        have hy0 : a.2 - 1 + 1 = a.2 := by omega
+        have hx0 : a.1 + (i : ℤ) + 1 = a.1 + ((i + 1 : ℕ) : ℤ) := by push_cast; ring
+        rw [hy0, hx0]
+        exact ⟨fun t => t.2.2.2.2, fun t => ⟨by omega, by omega, by omega, by omega, t⟩⟩
+      simp only [h1, h2, h3, h4, ↓reduceIte, zero_add, add_zero]
+    rw [Finset.sum_congr rfl hdeg]
+    let f : ℕ → Bool := fun i => σ (a.1 + (i : ℤ), a.2)
+    have htele : ∀ k, (∑ i ∈ Finset.range k, (if f i ≠ f (i + 1) then 1 else 0)) % 2 =
+        if f 0 ≠ f k then 1 else 0 := by
+      intro k; induction k with
+      | zero => simp
+      | succ k ih =>
+        rw [Finset.sum_range_succ, Nat.add_mod, ih]
+        cases f 0 <;> cases f k <;> cases f (k + 1) <;> decide
+    have hne0w : f 0 ≠ f w := by
+      simp only [f, Nat.cast_zero, add_zero, hL a.2 le_rfl (by omega), hR a.2 le_rfl (by omega)]
+      decide
+    rw [Nat.odd_iff, htele w, ite_eq_left_iff.mpr (fun h => absurd hne0w h)]
+  obtain ⟨b, hb, t, ht, hreach⟩ :=
+    exists_reachable_between_of_odd_degree_sum (cutGraph a w h σ)
+      (rectangleDualBottomPorts a w h) (rectangleDualTopPorts a w h) hdisj heven hodd
+  exact ⟨b, hb, t, ht, hreach.mono hsub⟩
 
 end
 end PottsDiscontinuity.FK

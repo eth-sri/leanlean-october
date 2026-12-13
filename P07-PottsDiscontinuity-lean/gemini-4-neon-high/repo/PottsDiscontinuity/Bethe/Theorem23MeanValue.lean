@@ -1,6 +1,6 @@
 module
 
-public import PottsDiscontinuity.Bethe.AsymptoticPartition
+public import PottsDiscontinuity.Bethe.AsymptoticQuadrature
 public import PottsDiscontinuity.Bethe.Theorem23Counting
 
 /-! # Exact counting increments and cell mean values for Bethe solutions -/

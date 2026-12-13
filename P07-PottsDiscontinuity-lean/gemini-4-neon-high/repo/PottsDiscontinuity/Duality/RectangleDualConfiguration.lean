@@ -2,13 +2,27 @@
 Namespaces/imports adapted to the shared FK library. -/
 module
 
-public import PottsDiscontinuity.Duality.RectangleDualPotential
+public import PottsDiscontinuity.Duality.RectangleDualCarrier
 
 @[expose] public section
 
 namespace PottsDiscontinuity.FK
 
 open PottsDiscontinuity.FK PottsDiscontinuity.FK.Medial
+
+noncomputable def rectangleDualConfiguration (a : LatticeVertex) (w h : ℕ)
+    (A : Finset (rectanglePrimalEdgeCarrier a w h)) :
+    Configuration (rectangleDualGraph a w h) :=
+  Finset.map (rectangleDualGraphEdgeEquiv a w h).toEmbedding
+    (rectangleDualComplementEquiv a w h A)
+
+@[simp] theorem mem_rectangleDualConfiguration (a : LatticeVertex) (w h : ℕ)
+    (A : Finset (rectanglePrimalEdgeCarrier a w h))
+    (e : RectangleDualEdgeCarrier a w h) :
+    rectangleDualGraphEdgeEquiv a w h e ∈ rectangleDualConfiguration a w h A ↔
+      e.primalEdge ∉ A := by
+  classical
+  simp [rectangleDualConfiguration, mem_rectangleDualComplementEquiv]
 
 /-- The actual finite dual configuration is the open complement of the primal
 configuration, transported across the true labelled-edge/graph-edge bijection. -/

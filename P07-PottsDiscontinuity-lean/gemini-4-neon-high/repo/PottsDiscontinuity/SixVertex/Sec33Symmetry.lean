@@ -1,6 +1,6 @@
 module
 
-public import PottsDiscontinuity.SixVertex.Cor34Spectral
+public import PottsDiscontinuity.SixVertex.BlockPerronFrobenius
 
 /-!
 # Arrow-flip symmetry of the six-vertex blocks

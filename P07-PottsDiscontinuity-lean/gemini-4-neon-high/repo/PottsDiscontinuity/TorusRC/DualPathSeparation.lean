@@ -1,6 +1,5 @@
 module
 
-public import FixedPointTheorems.brouwer
 public import PottsDiscontinuity.Torus.DiamondDualTranslation
 public import PottsDiscontinuity.TorusRC.DiagonalIntersection
 public import PottsDiscontinuity.TorusTopology.LiftedEdgeCover

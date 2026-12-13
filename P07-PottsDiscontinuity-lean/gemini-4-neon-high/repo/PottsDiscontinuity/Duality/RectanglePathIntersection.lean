@@ -1,90 +1,98 @@
-/- Adapted from an earlier, unpublished formalization of the planar FK model by the same author.
-Namespaces/imports adapted to the shared FK library. -/
 module
 
-public import FixedPointTheorems.brouwer
+public import Mathlib
 
 @[expose] public section
 
-open Set Topology unitInterval
+open Set Topology Filter unitInterval Finset
 
 namespace PottsDiscontinuity.FK.Curves
 
-noncomputable section
+private def edge01 (a b : Fin 3) : ZMod 2 :=
+  if (a = 0 ∧ b = 1) ∨ (a = 1 ∧ b = 0) then 1 else 0
 
-def unitClamp (x : ℝ) : ℝ := max 0 (min 1 x)
+private lemma edge01_symm : ∀ a b, edge01 a b = edge01 b a := by decide
 
-lemma unitClamp_mem (x : ℝ) : unitClamp x ∈ Set.Icc (0 : ℝ) 1 := by
-  constructor
-  · exact le_max_left _ _
-  · apply max_le
-    · norm_num
-    · exact min_le_left _ _
+private lemma zmod2_telescope (f : ℕ → ZMod 2) (n : ℕ) :
+    ∑ i ∈ range n, (f i + f (i + 1)) = f 0 + f n := by
+  induction n with
+  | zero => simp [CharTwo.add_self_eq_zero]
+  | succ k ih =>
+    rw [sum_range_succ, ih, add_assoc, ← add_assoc (f k), CharTwo.add_self_eq_zero, zero_add]
 
-lemma unitClamp_eq_zero_iff (x : ℝ) : unitClamp x = 0 ↔ x ≤ 0 := by
-  simp [unitClamp, min_le_iff]
+private lemma sq_panchromatic : ∀ a b d f : Fin 3,
+    edge01 a b + edge01 b d + edge01 d f + edge01 f a = 1 →
+    (a = 0 ∨ b = 0 ∨ d = 0 ∨ f = 0) ∧
+    (a = 1 ∨ b = 1 ∨ d = 1 ∨ f = 1) ∧
+    (a = 2 ∨ b = 2 ∨ d = 2 ∨ f = 2) := by
+  decide
 
-lemma unitClamp_eq_one_iff (x : ℝ) : unitClamp x = 1 ↔ 1 ≤ x := by
-  constructor
-  · intro h
-    by_cases hx0 : x ≤ 0
-    · have hz := (unitClamp_eq_zero_iff x).2 hx0
-      rw [hz] at h
-      norm_num at h
-    · by_cases hx1 : x < 1
-      · have hx0' : 0 < x := lt_of_not_ge hx0
-        have hc : unitClamp x = x := by
-          simp [unitClamp, max_eq_right (le_of_lt hx0'), min_eq_right (le_of_lt hx1)]
-        rw [hc] at h
-        linarith
-      · exact le_of_not_gt hx1
-  · intro hx
-    simp [unitClamp, min_eq_left hx]
+private lemma edge01_of_ne_two : ∀ a b : Fin 3, a ≠ 2 → b ≠ 2 →
+    edge01 a b = (if a = 1 then 1 else 0) + (if b = 1 then 1 else 0) := by
+  decide
 
-lemma unitClamp_eq_self_of_mem (x y : ℝ) (hx : x ∈ Set.Ioo (0 : ℝ) 1)
-    (h : unitClamp y = x) : y = x := by
-  rcases hx with ⟨hx0, hx1⟩
-  by_cases hy0 : y ≤ 0
-  · have : unitClamp y = 0 := (unitClamp_eq_zero_iff y).2 hy0
-    rw [this] at h
-    linarith
-  by_cases hy1 : 1 ≤ y
-  · have : unitClamp y = 1 := (unitClamp_eq_one_iff y).2 hy1
-    rw [this] at h
-    linarith
-  · have hy0' : 0 < y := lt_of_not_ge hy0
-    have hy1' : y < 1 := lt_of_not_ge hy1
-    have hc : unitClamp y = y := by
-      simp [unitClamp, max_eq_right (le_of_lt hy0'), min_eq_right (le_of_lt hy1')]
-    rw [hc] at h
-    exact h
-
-
-lemma continuous_unitClamp : Continuous unitClamp := by
-  unfold unitClamp
-  fun_prop
-
-lemma unitClamp_fixed_zero_of_signs (x y : ℝ) (hx : x ∈ Set.Icc (0 : ℝ) 1)
-    (h : unitClamp (x - y) = x)
-    (hzero : x = 0 → y ≤ 0) (hone : x = 1 → 0 ≤ y) : y = 0 := by
-  rcases hx with ⟨hx0, hx1⟩
-  by_cases hxz : x = 0
-  · subst x
-    have hy : unitClamp (0 - y) = 0 := h
-    have hneg : 0 - y ≤ 0 := (unitClamp_eq_zero_iff _).mp hy
-    have hsign := hzero rfl
-    linarith
-  by_cases hxo : x = 1
-  · subst x
-    have hy : unitClamp (1 - y) = 1 := h
-    have hone' := hone rfl
-    have hpos : 1 ≤ 1 - y := (unitClamp_eq_one_iff _).mp hy
-    linarith
-  · have hxIoo : x ∈ Set.Ioo (0 : ℝ) 1 := by
-      exact ⟨lt_of_le_of_ne hx0 (Ne.symm hxz),
-        lt_of_le_of_ne hx1 hxo⟩
-    have heq := unitClamp_eq_self_of_mem x (x - y) hxIoo h
-    linarith
+private lemma grid_sperner {n : ℕ} (c : ℕ → ℕ → Fin 3)
+    (hL : ∀ j ≤ n, c 0 j = 0) (hR : ∀ j ≤ n, c n j ≠ 0)
+    (hT : ∀ i ≤ n, c i n ≠ 1) (hB : ∀ i ≤ n, c i 0 ≠ 2) :
+    ∃ i < n, ∃ j < n,
+      let S : Finset (ℕ × ℕ) := {(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)}
+      (∃ u ∈ S, c u.1 u.2 = 0) ∧ (∃ u ∈ S, c u.1 u.2 = 1) ∧ (∃ u ∈ S, c u.1 u.2 = 2) := by
+  let H (i j : ℕ) := edge01 (c i j) (c (i + 1) j)
+  let V (i j : ℕ) := edge01 (c i j) (c i (j + 1))
+  let sq (i j : ℕ) := H i j + V (i + 1) j + H i (j + 1) + V i j
+  have hsum : ∑ i ∈ range n, ∑ j ∈ range n, sq i j = 1 := by
+    have hsplit : ∑ i ∈ range n, ∑ j ∈ range n, sq i j =
+        (∑ i ∈ range n, ∑ j ∈ range n, (H i j + H i (j + 1))) +
+        (∑ j ∈ range n, ∑ i ∈ range n, (V i j + V (i + 1) j)) := by
+      rw [sum_comm (s := range n) (t := range n) (f := fun j i => V i j + V (i + 1) j),
+        ← sum_add_distrib]
+      refine sum_congr rfl fun i _ => ?_
+      rw [← sum_add_distrib]
+      exact sum_congr rfl fun j _ => by simp only [sq]; ring
+    rw [hsplit, sum_congr rfl fun i _ => zmod2_telescope (H i) n,
+      sum_congr rfl fun j _ => zmod2_telescope (fun i => V i j) n]
+    have hV0 : ∀ j ∈ range n, V 0 j + V n j = 0 := fun j hj => by
+      have hj' := mem_range.mp hj
+      simp [V, edge01, hL j (by omega), hL (j + 1) (by omega),
+        hR j (by omega), hR (j + 1) (by omega)]
+    have hHn : ∀ i ∈ range n, H i n = 0 := fun i hi => by
+      have hi' := mem_range.mp hi
+      simp [H, edge01, hT i (by omega), hT (i + 1) (by omega)]
+    have hH0 : ∑ i ∈ range n, H i 0 = 1 := by
+      rw [sum_congr rfl fun i hi =>
+          edge01_of_ne_two _ _ (hB i (by have := mem_range.mp hi; omega))
+            (hB (i + 1) (by have := mem_range.mp hi; omega)),
+        zmod2_telescope (fun i => if c i 0 = 1 then (1 : ZMod 2) else 0) n]
+      have h0 : c 0 0 = 0 := hL 0 (Nat.zero_le n)
+      have hn : c n 0 = 1 := by
+        have h1 := hR 0 (Nat.zero_le n); have h2 := hB n le_rfl
+        generalize c n 0 = x at h1 h2 ⊢; fin_cases x <;> simp_all
+      simp [h0, hn]
+    simp [sum_add_distrib, sum_eq_zero hV0, sum_eq_zero hHn, hH0]
+  have hex : ∃ i ∈ range n, ∃ j ∈ range n, sq i j ≠ 0 := by
+    by_contra h; push Not at h
+    exact one_ne_zero (hsum.symm.trans (sum_eq_zero fun i hi => sum_eq_zero fun j hj => h i hi j hj))
+  obtain ⟨i, hi, j, hj, hsq⟩ := hex
+  have hsq1 : sq i j = 1 := by generalize sq i j = x at hsq ⊢; fin_cases x <;> first | exact absurd rfl hsq | rfl
+  have hpan := sq_panchromatic (c i j) (c (i + 1) j) (c (i + 1) (j + 1)) (c i (j + 1)) (by
+    rw [← hsq1]; dsimp only [sq, H, V]
+    rw [edge01_symm (c (i + 1) (j + 1)), edge01_symm (c i (j + 1)) (c i j)])
+  refine ⟨i, mem_range.mp hi, j, mem_range.mp hj, ?_, ?_, ?_⟩
+  · rcases hpan.1 with h | h | h | h
+    · exact ⟨(i, j), by simp, h⟩
+    · exact ⟨(i + 1, j), by simp, h⟩
+    · exact ⟨(i + 1, j + 1), by simp, h⟩
+    · exact ⟨(i, j + 1), by simp, h⟩
+  · rcases hpan.2.1 with h | h | h | h
+    · exact ⟨(i, j), by simp, h⟩
+    · exact ⟨(i + 1, j), by simp, h⟩
+    · exact ⟨(i + 1, j + 1), by simp, h⟩
+    · exact ⟨(i, j + 1), by simp, h⟩
+  · rcases hpan.2.2 with h | h | h | h
+    · exact ⟨(i, j), by simp, h⟩
+    · exact ⟨(i + 1, j), by simp, h⟩
+    · exact ⟨(i + 1, j + 1), by simp, h⟩
+    · exact ⟨(i, j + 1), by simp, h⟩
 
 /-- Two continuous paths joining opposite sides of a closed rectangle intersect.
 No simplicity, genericity, or nondegeneracy of the rectangle is required. -/
@@ -98,95 +106,108 @@ theorem pathRectangle_crossing_intersection
     (hPleft : (P 0).1 = a.1) (hPright : (P 1).1 = b.1)
     (hQbottom : (Q 0).2 = a.2) (hQtop : (Q 1).2 = b.2) :
     ∃ s t : I, P s = Q t := by
-  let K : Set (ℝ × ℝ) := Set.Icc (0, 0) (1, 1)
-  let fstI : C(K, I) := ⟨fun z => ⟨z.1.1, by
-      have hz := z.property
-      change (0, 0) ≤ (z : ℝ × ℝ) ∧ (z : ℝ × ℝ) ≤ (1, 1) at hz
-      exact ⟨hz.1.1, hz.2.1⟩⟩,
-    Continuous.subtype_mk (continuous_fst.comp continuous_subtype_val) (by
-      intro z
-      have hz := z.property
-      change (0, 0) ≤ (z : ℝ × ℝ) ∧ (z : ℝ × ℝ) ≤ (1, 1) at hz
-      exact ⟨hz.1.1, hz.2.1⟩)⟩
-  let sndI : C(K, I) := ⟨fun z => ⟨z.1.2, by
-      have hz := z.property
-      change (0, 0) ≤ (z : ℝ × ℝ) ∧ (z : ℝ × ℝ) ≤ (1, 1) at hz
-      exact ⟨hz.1.2, hz.2.2⟩⟩,
-    Continuous.subtype_mk (continuous_snd.comp continuous_subtype_val) (by
-      intro z
-      have hz := z.property
-      change (0, 0) ≤ (z : ℝ × ℝ) ∧ (z : ℝ × ℝ) ≤ (1, 1) at hz
-      exact ⟨hz.1.2, hz.2.2⟩)⟩
-  let ι : C(K, I × I) := fstI.prodMk sndI
-  let f₁ : C(K, ℝ) := ⟨fun z => (P (ι z).1).1 - (Q (ι z).2).1, by fun_prop⟩
-  let f₂ : C(K, ℝ) := ⟨fun z => (Q (ι z).2).2 - (P (ι z).1).2, by fun_prop⟩
-  have hclamp : Continuous unitClamp := continuous_unitClamp
-  let T : C(K, K) :=
-    ⟨fun z => ⟨(unitClamp (z.1.1 - f₁ z), unitClamp (z.1.2 - f₂ z)), by
-      change (0, 0) ≤ (unitClamp (z.1.1 - f₁ z), unitClamp (z.1.2 - f₂ z)) ∧
-        (unitClamp (z.1.1 - f₁ z), unitClamp (z.1.2 - f₂ z)) ≤ (1, 1)
-      exact ⟨⟨(unitClamp_mem _).1, (unitClamp_mem _).1⟩,
-        ⟨(unitClamp_mem _).2, (unitClamp_mem _).2⟩⟩⟩,
-      by fun_prop⟩
-  obtain ⟨z, hzfix⟩ := brouwer_fixed_point K (convex_Icc (0, 0) (1, 1))
-    isCompact_Icc ⟨(0, 0), by norm_num [K]⟩ T
-  have hzcoord : (unitClamp (z.1.1 - f₁ z), unitClamp (z.1.2 - f₂ z)) = z.1 := by
-    exact congrArg Subtype.val hzfix
-  have hf₁ : f₁ z = 0 := by
-    apply unitClamp_fixed_zero_of_signs z.1.1 (f₁ z) (ι z).1.property
-      (congrArg Prod.fst hzcoord)
-    · intro hs
-      have hs' : (ι z).1 = 0 := Subtype.ext hs
-      change (P (ι z).1).1 - (Q (ι z).2).1 ≤ 0
-      have hp0 : P (ι z).1 = p₀ := by simp [hs']
-      rw [hp0]
-      have hq := (hQbox (ι z).2).1
-      have hsrc : p₀.1 = a.1 := by
-        have hpath : (P 0).1 = p₀.1 := congrArg Prod.fst P.source'
-        linarith
-      linarith
-    · intro hs
-      have hs' : (ι z).1 = 1 := Subtype.ext hs
-      change 0 ≤ (P (ι z).1).1 - (Q (ι z).2).1
-      have hp1 : P (ι z).1 = p₁ := by simp [hs']
-      rw [hp1]
-      have hq := (hQbox (ι z).2).2.1
-      have htarget : p₁.1 = b.1 := by
-        have hpath : (P 1).1 = p₁.1 := congrArg Prod.fst P.target'
-        linarith
-      linarith
-  have hf₂ : f₂ z = 0 := by
-    apply unitClamp_fixed_zero_of_signs z.1.2 (f₂ z) (ι z).2.property
-      (congrArg Prod.snd hzcoord)
-    · intro ht
-      have ht' : (ι z).2 = 0 := Subtype.ext ht
-      change (Q (ι z).2).2 - (P (ι z).1).2 ≤ 0
-      have hq0 : Q (ι z).2 = q₀ := by simp [ht']
-      rw [hq0]
-      have hp := (hPbox (ι z).1).2.2.1
-      have hsrc : q₀.2 = a.2 := by
-        have hpath : (Q 0).2 = q₀.2 := congrArg Prod.snd Q.source'
-        linarith
-      linarith
-    · intro ht
-      have ht' : (ι z).2 = 1 := Subtype.ext ht
-      change 0 ≤ (Q (ι z).2).2 - (P (ι z).1).2
-      have hq1 : Q (ι z).2 = q₁ := by simp [ht']
-      rw [hq1]
-      have hp := (hPbox (ι z).1).2.2.2
-      have htarget : q₁.2 = b.2 := by
-        have hpath : (Q 1).2 = q₁.2 := congrArg Prod.snd Q.target'
-        linarith
-      linarith
-  refine ⟨(ι z).1, (ι z).2, ?_⟩
-  apply Prod.ext
-  · have := congrArg (fun x : ℝ => x) hf₁
-    dsimp [f₁] at this
-    exact sub_eq_zero.mp this
-  · have := congrArg (fun x : ℝ => x) hf₂
-    dsimp [f₂] at this
-    exact (sub_eq_zero.mp this).symm
-
-end
+  let f₁ (z : I × I) : ℝ := (P z.1).1 - (Q z.2).1
+  let f₂ (z : I × I) : ℝ := (Q z.2).2 - (P z.1).2
+  have hf₁ : Continuous f₁ := by fun_prop
+  have hf₂ : Continuous f₂ := by fun_prop
+  have hstep : ∀ n : ℕ, ∃ z₀ z₁ z₂ : I × I,
+      f₁ z₀ ≤ 0 ∧ 0 ≤ f₁ z₁ ∧ f₂ z₁ ≤ 0 ∧ 0 ≤ f₂ z₂ ∧
+      |(z₁.1 : ℝ) - z₀.1| ≤ 1 / ((n + 1 : ℕ) : ℝ) ∧ |(z₁.2 : ℝ) - z₀.2| ≤ 1 / ((n + 1 : ℕ) : ℝ) ∧
+      |(z₂.1 : ℝ) - z₀.1| ≤ 1 / ((n + 1 : ℕ) : ℝ) ∧ |(z₂.2 : ℝ) - z₀.2| ≤ 1 / ((n + 1 : ℕ) : ℝ) := by
+    intro n
+    let N := n + 1
+    let pt (k : ℕ) : I := ⟨min 1 ((k : ℝ) / N), by positivity, min_le_left _ _⟩
+    have hpt_le : ∀ {k}, k ≤ N → (pt k : ℝ) = (k : ℝ) / N := fun hk =>
+      min_eq_right ((div_le_one (by positivity)).2 (by exact_mod_cast hk))
+    have hpt0 : pt 0 = 0 := Subtype.ext (by simp [pt])
+    have hptN : pt N = 1 := Subtype.ext (by rw [hpt_le le_rfl, div_self (by positivity)]; rfl)
+    let c (i j : ℕ) : Fin 3 :=
+      if i = 0 ∨ (i < N ∧ f₁ (pt i, pt j) < 0) then 0
+      else if j = 0 ∨ (j < N ∧ f₂ (pt i, pt j) < 0) then 1
+      else 2
+    obtain ⟨i, hi, j, hj, ⟨u₀, hu₀, hc₀⟩, ⟨u₁, hu₁, hc₁⟩, ⟨u₂, hu₂, hc₂⟩⟩ :=
+      grid_sperner (n := N) c
+        (fun j _ => by simp [c])
+        (fun j _ => by simp [c]; split_ifs <;> decide)
+        (fun i _ => by simp [c]; split_ifs <;> decide)
+        (fun i _ => by simp [c]; split_ifs <;> decide)
+    have hmem : ∀ {u : ℕ × ℕ},
+        u ∈ ({(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)} : Finset (ℕ × ℕ)) →
+        u.1 ≤ N ∧ u.2 ≤ N ∧ (u.1 = i ∨ u.1 = i + 1) ∧ (u.2 = j ∨ u.2 = j + 1) := by
+      intro u hu; simp only [Finset.mem_insert, Finset.mem_singleton] at hu
+      rcases hu with rfl | rfl | rfl | rfl <;> omega
+    have hdist1 : ∀ {k l m : ℕ}, k ≤ N → l ≤ N → (k = m ∨ k = m + 1) → (l = m ∨ l = m + 1) →
+        |(pt k : ℝ) - pt l| ≤ 1 / (N : ℝ) := by
+      intro k l m hk hl hkm hlm
+      rw [hpt_le hk, hpt_le hl, ← sub_div, abs_div, abs_of_pos (by positivity : (0 : ℝ) < N)]
+      rcases hkm with rfl | rfl <;> rcases hlm with rfl | rfl <;> simp
+    have hdist : ∀ {u v : ℕ × ℕ},
+        u ∈ ({(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)} : Finset (ℕ × ℕ)) →
+        v ∈ ({(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)} : Finset (ℕ × ℕ)) →
+        |(pt u.1 : ℝ) - pt v.1| ≤ 1 / (N : ℝ) ∧ |(pt u.2 : ℝ) - pt v.2| ≤ 1 / (N : ℝ) :=
+      fun hu hv =>
+        ⟨hdist1 (hmem hu).1 (hmem hv).1 (hmem hu).2.2.1 (hmem hv).2.2.1,
+         hdist1 (hmem hu).2.1 (hmem hv).2.1 (hmem hu).2.2.2 (hmem hv).2.2.2⟩
+    refine ⟨(pt u₀.1, pt u₀.2), (pt u₁.1, pt u₁.2), (pt u₂.1, pt u₂.2),
+      ?_, ?_, ?_, ?_, (hdist hu₁ hu₀).1, (hdist hu₁ hu₀).2, (hdist hu₂ hu₀).1, (hdist hu₂ hu₀).2⟩
+    · simp only [c] at hc₀
+      split_ifs at hc₀ with h0
+      · rcases h0 with h0 | ⟨_, h0⟩
+        · rw [h0, hpt0]; change (P 0).1 - (Q _).1 ≤ 0; linarith [hPleft, (hQbox (pt u₀.2)).1]
+        · exact le_of_lt h0
+      · exact absurd hc₀ (by decide)
+      · exact absurd hc₀ (by decide)
+    · simp only [c] at hc₁
+      split_ifs at hc₁ with h0 h1
+      · exact absurd hc₁ (by decide)
+      · push Not at h0
+        rcases lt_or_eq_of_le (hmem hu₁).1 with hlt | heq
+        · exact h0.2 hlt
+        · rw [heq, hptN]; change 0 ≤ (P 1).1 - (Q _).1; linarith [hPright, (hQbox (pt u₁.2)).2.1]
+      · exact absurd hc₁ (by decide)
+    · simp only [c] at hc₁
+      split_ifs at hc₁ with h0 h1
+      · exact absurd hc₁ (by decide)
+      · rcases h1 with h1 | ⟨_, h1⟩
+        · rw [h1, hpt0]; change (Q 0).2 - (P _).2 ≤ 0; linarith [hQbottom, (hPbox (pt u₁.1)).2.2.1]
+        · exact le_of_lt h1
+      · exact absurd hc₁ (by decide)
+    · simp only [c] at hc₂
+      split_ifs at hc₂ with h0 h1
+      · exact absurd hc₂ (by decide)
+      · exact absurd hc₂ (by decide)
+      · push Not at h1
+        rcases lt_or_eq_of_le (hmem hu₂).2.1 with hlt | heq
+        · exact h1.2 hlt
+        · rw [heq, hptN]; change 0 ≤ (Q 1).2 - (P _).2; linarith [hQtop, (hPbox (pt u₂.1)).2.2.2]
+  choose z₀ z₁ z₂ hz using hstep
+  obtain ⟨z, _, φ, hφ, hlim₀⟩ := isCompact_univ.tendsto_subseq (fun n => mem_univ (z₀ n))
+  have hclose : ∀ w : ℕ → I × I,
+      (∀ n, |((w n).1 : ℝ) - (z₀ n).1| ≤ 1 / ((n + 1 : ℕ) : ℝ) ∧
+            |((w n).2 : ℝ) - (z₀ n).2| ≤ 1 / ((n + 1 : ℕ) : ℝ)) →
+      Tendsto (w ∘ φ) atTop (𝓝 z) := by
+    intro w hw
+    have h0 : Tendsto (fun n : ℕ => (1 : ℝ) / (((φ n + 1 : ℕ) : ℝ))) atTop (𝓝 0) := by
+      simpa [Function.comp_def, Nat.cast_add, Nat.cast_one] using
+        (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).comp hφ.tendsto_atTop
+    have hcoord : ∀ (p : I × I → I), Continuous p →
+        (∀ n, |(p (w n) : ℝ) - p (z₀ n)| ≤ 1 / ((n + 1 : ℕ) : ℝ)) →
+        Tendsto (fun n => p (w (φ n))) atTop (𝓝 (p z)) := by
+      intro p hp_cont hp
+      rw [tendsto_subtype_rng]
+      have hdiff : Tendsto (fun n => (p (w (φ n)) : ℝ) - p (z₀ (φ n))) atTop (𝓝 0) :=
+        squeeze_zero_norm (fun n => by simpa [Real.norm_eq_abs] using hp (φ n)) h0
+      have hlimp : Tendsto (fun n => (p (z₀ (φ n)) : ℝ)) atTop (𝓝 (p z : ℝ)) :=
+        ((continuous_subtype_val.comp hp_cont).tendsto z).comp hlim₀
+      simpa using hdiff.add hlimp
+    exact (hcoord Prod.fst continuous_fst fun n => (hw n).1).prodMk_nhds
+      (hcoord Prod.snd continuous_snd fun n => (hw n).2)
+  have hlim₁ := hclose z₁ fun n => ⟨(hz n).2.2.2.2.1, (hz n).2.2.2.2.2.1⟩
+  have hlim₂ := hclose z₂ fun n => ⟨(hz n).2.2.2.2.2.2.1, (hz n).2.2.2.2.2.2.2⟩
+  have h1le : f₁ z ≤ 0 := le_of_tendsto ((hf₁.tendsto z).comp hlim₀) (Eventually.of_forall fun n => (hz (φ n)).1)
+  have h1ge : 0 ≤ f₁ z := ge_of_tendsto ((hf₁.tendsto z).comp hlim₁) (Eventually.of_forall fun n => (hz (φ n)).2.1)
+  have h2le : f₂ z ≤ 0 := le_of_tendsto ((hf₂.tendsto z).comp hlim₁) (Eventually.of_forall fun n => (hz (φ n)).2.2.1)
+  have h2ge : 0 ≤ f₂ z := ge_of_tendsto ((hf₂.tendsto z).comp hlim₂) (Eventually.of_forall fun n => (hz (φ n)).2.2.2.1)
+  exact ⟨z.1, z.2, Prod.ext (by linarith) (by linarith)⟩
 
 end PottsDiscontinuity.FK.Curves

@@ -1,7 +1,7 @@
 module
 
 public import Mathlib
-public import PottsDiscontinuity.Bethe.AsymptoticDefs
+public import PottsDiscontinuity.Bethe.AsymptoticQuadrature
 public import PottsDiscontinuity.Bethe.Prop21Positivity
 
 /-!

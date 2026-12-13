@@ -61,7 +61,7 @@ abbrev RectanglePrimalBond (a : LatticeVertex) (w h : ℕ) :=
     b.target ∈ latticeRectangle a w h}
 
 /-- The finite carrier of original primal edges in the rectangle. -/
-def rectanglePrimalEdgeCarrier (a : LatticeVertex) (w h : ℕ) :=
+abbrev rectanglePrimalEdgeCarrier (a : LatticeVertex) (w h : ℕ) :=
   (rectangleGraph a w h).edgeSet
 
 /-- Embed an actual induced-rectangle edge into the whole-plane edge carrier. -/
@@ -88,28 +88,26 @@ noncomputable def rectanglePrimalEdgeBond (a : LatticeVertex) (w h : ℕ)
     (e : rectanglePrimalEdgeCarrier a w h) : LatticeBond :=
   wholePlaneBondEdgeEquiv.symm (rectanglePrimalEdgeToSquareEdge a w h e)
 
-private theorem rectanglePrimalEdgeBond_edge (a : LatticeVertex) (w h : ℕ)
+theorem rectanglePrimalEdgeBond_edge (a : LatticeVertex) (w h : ℕ)
     (e : rectanglePrimalEdgeCarrier a w h) :
     latticeBondEdge (rectanglePrimalEdgeBond a w h e) =
       rectanglePrimalEdgeToSquareEdge a w h e := by
   exact Equiv.apply_symm_apply wholePlaneBondEdgeEquiv
     (rectanglePrimalEdgeToSquareEdge a w h e)
 
-private theorem rectanglePrimalEdgeBond_toSym2 (a : LatticeVertex) (w h : ℕ)
+theorem rectanglePrimalEdgeBond_toSym2_public (a : LatticeVertex) (w h : ℕ)
     (e : rectanglePrimalEdgeCarrier a w h) :
     (rectanglePrimalEdgeBond a w h e).toSym2 =
       Sym2.map (fun z : RectangleVertex a w h => z.val) e.1 := by
-  have heq := congrArg Subtype.val (rectanglePrimalEdgeBond_edge a w h e)
-  change (rectanglePrimalEdgeBond a w h e).toSym2 = _ at heq
-  exact heq
+  exact congrArg Subtype.val (rectanglePrimalEdgeBond_edge a w h e)
 
-private theorem rectanglePrimalEdgeBond_endpoints_mem (a : LatticeVertex) (w h : ℕ)
+theorem rectanglePrimalEdgeBond_endpoints_mem_public (a : LatticeVertex) (w h : ℕ)
     (e : rectanglePrimalEdgeCarrier a w h) :
     (rectanglePrimalEdgeBond a w h e).source ∈ latticeRectangle a w h ∧
     (rectanglePrimalEdgeBond a w h e).target ∈ latticeRectangle a w h := by
   let p := e.1.out
   have hrepr : s(p.1, p.2) = e.1 := Quot.out_eq _
-  have hb := rectanglePrimalEdgeBond_toSym2 a w h e
+  have hb := rectanglePrimalEdgeBond_toSym2_public a w h e
   have hm : Sym2.map (fun z : RectangleVertex a w h => z.val) e.1 =
       s(p.1.val, p.2.val) := by
     rw [← hrepr]
@@ -121,6 +119,26 @@ private theorem rectanglePrimalEdgeBond_endpoints_mem (a : LatticeVertex) (w h :
   · exact ⟨by simp [hs], by simp [ht]⟩
   · rw [hs, ht]
     exact ⟨p.2.property, p.1.property⟩
+
+def rectanglePrimalBondToEdge (a : LatticeVertex) (w h : ℕ)
+    (b : RectanglePrimalBond a w h) : rectanglePrimalEdgeCarrier a w h :=
+  ⟨s(⟨b.1.source, b.2.1⟩, ⟨b.1.target, b.2.2⟩),
+    (rectangleGraph_adj_iff a w h _ _).2 b.1.adjacent⟩
+
+noncomputable def rectanglePrimalEdgeBondEquiv (a : LatticeVertex) (w h : ℕ) :
+    rectanglePrimalEdgeCarrier a w h ≃ RectanglePrimalBond a w h where
+  toFun e := ⟨rectanglePrimalEdgeBond a w h e,
+    rectanglePrimalEdgeBond_endpoints_mem_public a w h e⟩
+  invFun := rectanglePrimalBondToEdge a w h
+  left_inv e := by
+    apply Subtype.ext
+    apply Sym2.map.injective Subtype.val_injective
+    simpa [rectanglePrimalBondToEdge, LatticeBond.toSym2] using
+      rectanglePrimalEdgeBond_toSym2_public a w h e
+  right_inv b := by
+    apply Subtype.ext
+    apply LatticeBond.toSym2_injective
+    exact rectanglePrimalEdgeBond_toSym2_public a w h (rectanglePrimalBondToEdge a w h b)
 
 /-- The true dual bond crossing a rectangle edge, indexed by that original edge. -/
 noncomputable def rectangleCrossingDualBond (a : LatticeVertex) (w h : ℕ)
@@ -152,8 +170,8 @@ private theorem dualBondOfPrimal_endpoints_expanded
     (rectangleCrossingDualBond a w h e).target ∈ rectangleDualExpanded a w h := by
   exact dualBondOfPrimal_endpoints_expanded a w h
     (rectanglePrimalEdgeBond a w h e)
-    (rectanglePrimalEdgeBond_endpoints_mem a w h e).1
-    (rectanglePrimalEdgeBond_endpoints_mem a w h e).2
+    (rectanglePrimalEdgeBond_endpoints_mem_public a w h e).1
+    (rectanglePrimalEdgeBond_endpoints_mem_public a w h e).2
 
 /-- A dual edge retains its actual original-edge label and crossing bond. This
 carrier is a multigraph edge type: endpoint coincidence after wiring never
