@@ -92,9 +92,7 @@ theorem window_holder_room {γ η δ : ℝ} (hγ : 0 < γ) (hγ2 : γ < 2)
     rw [ha]
     field_simp
   rw [hγa, div_le_iff₀ (by linarith)]
-  have hexp : p * (1 - 1 / a) * (1 + a) = p * a - p / a := by
-    field_simp
-    ring
+  have hexp : p * (1 - 1 / a) * (1 + a) = p * a - p / a := by grind
   rw [hexp]
   have : p / a ≤ 1 := by
     rw [div_le_one (by linarith)]

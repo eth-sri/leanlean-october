@@ -27,8 +27,8 @@ private theorem ordinaryHypergeometric_state_hasDerivAt (a b c : ℂ)
       (deriv (ordinaryHypergeometric a b c) z,
         deriv (deriv (ordinaryHypergeometric a b c)) z) z := by
   let p : FormalMultilinearSeries ℂ ℂ ℂ := ordinaryHypergeometricSeries ℂ a b c
-  have hpPos : 0 < p.radius := ordinaryHypergeometricSeries_radius_pos a b c hc
-  have hpLe : (1 : ENNReal) ≤ p.radius := ordinaryHypergeometricSeries_one_le_radius a b c hc
+  have hpPos := ordinaryHypergeometricSeries_radius_pos a b c hc
+  have hpLe := ordinaryHypergeometricSeries_one_le_radius a b c hc
   have hsum : ordinaryHypergeometric a b c = p.sum := by
     funext z
     rw [ordinaryHypergeometric_eq_tsum]
@@ -54,8 +54,7 @@ private theorem ordinaryHypergeometric_state_hasDerivAt (a b c : ℂ)
       (evalOne.compFormalMultilinearSeries p.derivSeries) 0 1 := by
     convert hfprimeComp using 1
     exact hfprime_eq
-  have hsecond : HasDerivAt (deriv (ordinaryHypergeometric a b c))
-      (deriv (deriv (ordinaryHypergeometric a b c)) z) z :=
+  have hsecond :=
     hfprime.analyticAt_of_mem hzball |>.differentiableAt.hasDerivAt
   exact hfirst.prodMk hsecond
 

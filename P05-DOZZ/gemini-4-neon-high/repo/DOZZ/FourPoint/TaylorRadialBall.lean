@@ -60,7 +60,7 @@ theorem planar_radial_ball_scale (a ρ : ℝ) (hρ : 0 < ρ) :
 theorem planar_radial_ball_bound (a : ℝ) (ha : -2 < a) :
     ∃ C : ℝ, 0 < C ∧ ∀ z : ℂ, ∀ ρ : ℝ, 0 < ρ →
       (∫⁻ x : ℂ in Metric.ball z ρ, ENNReal.ofReal (‖x - z‖ ^ a)) ≤ ENNReal.ofReal (C * ρ ^ (a + 2)) := by
-  let J : ℝ≥0∞ := ∫⁻ x : ℂ in Metric.ball 0 1, ENNReal.ofReal (‖x‖ ^ a)
+  let J := ∫⁻ x : ℂ in Metric.ball 0 1, ENNReal.ofReal (‖x‖ ^ a)
   have hJ : J < ⊤ := by
     have h := (integrableOn_norm_rpow_ball_iff a 1 zero_lt_one).mpr ha
     simpa only [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)] using

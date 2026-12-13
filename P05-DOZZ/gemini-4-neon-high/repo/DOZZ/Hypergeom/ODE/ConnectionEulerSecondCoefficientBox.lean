@@ -126,12 +126,12 @@ theorem connectionMinusSecondCramer_eq_gamma_on_open_box
             gaussConnectionMinusGammaCoefficient₂ (gaussConnectionCoordinates c δ a) := by
   let SC : Set ℂ := Metric.ball (3 / 4 : ℂ) (1 / 8 : ℝ)
   let TC : Set ℂ := Metric.ball (-(1 / 4 : ℂ)) (1 / 16 : ℝ)
-  let VC : Set ℂ := Metric.ball (1 / 2 : ℂ) (1 / 16 : ℝ)
-  let SR : Set ℝ := Ioo (11 / 16 : ℝ) (13 / 16 : ℝ)
-  let TR : Set ℝ := Ioo (-(5 / 16 : ℝ)) (-(3 / 16 : ℝ))
-  let VR : Set ℝ := Ioo (7 / 16 : ℝ) (9 / 16 : ℝ)
+  let VC := Metric.ball (1 / 2 : ℂ) (1 / 16 : ℝ)
+  let SR := Ioo (11 / 16 : ℝ) (13 / 16 : ℝ)
+  let TR := Ioo (-(5 / 16 : ℝ)) (-(3 / 16 : ℝ))
+  let VR := Ioo (7 / 16 : ℝ) (9 / 16 : ℝ)
   let f : ℂ × ℂ × ℂ → ℂ := connectionMinusSecondCramerCoefficient H
-  let g : ℂ × ℂ × ℂ → ℂ := gaussConnectionMinusGammaCoefficient₂
+  let g := gaussConnectionMinusGammaCoefficient₂
   have hSCInt : SC ⊆ gaussConnectionIntegerRangeᶜ := by
     simpa [SC, Complex.ofReal_div] using
       (secondCoefficient_ofReal_ball_subset_integerRange_compl (3 / 4) (1 / 8)

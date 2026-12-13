@@ -56,20 +56,10 @@ theorem laplace_order_resolvent
   let ν : Measure ℝ := volume.restrict (Ioi (0 : ℝ))
   let f : Ω → ℝ → ℝ≥0∞ := fun ω s =>
     ENNReal.ofReal (Real.exp (-(s * (t + m ω))))
-  let f' : Ω' → ℝ → ℝ≥0∞ := fun ω s =>
+  let f' := fun ω s =>
     ENNReal.ofReal (Real.exp (-(s * (t + m' ω))))
-  have hf : AEMeasurable (Function.uncurry f) (P.prod ν) := by
-    have hpair : AEMeasurable (fun z : Ω × ℝ => (z.2, t + m z.1)) (P.prod ν) := by
-      exact measurable_snd.aemeasurable.prodMk <|
-        (continuous_const_add t).measurable.comp_aemeasurable hm.comp_fst
-    have hkernel : Measurable (fun z : ℝ × ℝ => Real.exp (-(z.1 * z.2))) := by fun_prop
-    exact (hkernel.comp_aemeasurable hpair).ennreal_ofReal
-  have hf' : AEMeasurable (Function.uncurry f') (P'.prod ν) := by
-    have hpair : AEMeasurable (fun z : Ω' × ℝ => (z.2, t + m' z.1)) (P'.prod ν) := by
-      exact measurable_snd.aemeasurable.prodMk <|
-        (continuous_const_add t).measurable.comp_aemeasurable hm'.comp_fst
-    have hkernel : Measurable (fun z : ℝ × ℝ => Real.exp (-(z.1 * z.2))) := by fun_prop
-    exact (hkernel.comp_aemeasurable hpair).ennreal_ofReal
+  have hf : AEMeasurable (Function.uncurry f) (P.prod ν) := by fun_prop
+  have hf' : AEMeasurable (Function.uncurry f') (P'.prod ν) := by fun_prop
   have hpoint (ω : Ω) :
       ENNReal.ofReal ((t + m ω)⁻¹) = ∫⁻ s, f ω s ∂ν := by
     simpa [f, ν, mul_comm] using ofReal_inv_eq_lintegral_exp_neg_mul (u := t + m ω)
@@ -89,7 +79,7 @@ theorem laplace_order_resolvent
   rw [lintegral_lintegral_swap hf, lintegral_lintegral_swap hf']
   apply lintegral_mono_ae
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
-  have hs0 : 0 ≤ s := le_of_lt hs
+  have hs0 := le_of_lt hs
   have hfactor : (∫⁻ ω, f ω s ∂P) =
       ENNReal.ofReal (Real.exp (-(s * t))) *
         (∫⁻ ω, ENNReal.ofReal (Real.exp (-(s * m ω))) ∂P) := by
@@ -124,22 +114,16 @@ theorem resolvent_fraction_integrable
     (m : Ω → ℝ) (hm : AEMeasurable m P) (hm0 : ∀ ω, 0 ≤ m ω)
     (t : ℝ) (ht : 0 < t) :
     Integrable (fun ω => m ω / (t + m ω)) P := by
-  have hinvMeas : AEMeasurable (fun ω => (t + m ω)⁻¹) P := by
-    have hfun : Measurable (fun x : ℝ => (t + x)⁻¹) := by fun_prop
-    exact hfun.comp_aemeasurable hm
+  have hinvMeas : AEMeasurable (fun ω => (t + m ω)⁻¹) P := by fun_prop
   have hinvBound (ω : Ω) : ‖(t + m ω)⁻¹‖ ≤ t⁻¹ := by
     rw [Real.norm_of_nonneg (inv_nonneg.mpr (by linarith [ht, hm0 ω]))]
     simpa [one_div] using
       one_div_le_one_div_of_le ht (show t ≤ t + m ω by linarith [hm0 ω])
-  have hinvInt : Integrable (fun ω => (t + m ω)⁻¹) P :=
+  have hinvInt :=
     (integrable_const (t⁻¹)).mono' hinvMeas.aestronglyMeasurable
       (Filter.Eventually.of_forall hinvBound)
   have heq : (fun ω => m ω / (t + m ω)) =
-      fun ω => 1 - t * (t + m ω)⁻¹ := by
-    funext ω
-    have hden : t + m ω ≠ 0 := ne_of_gt (by linarith [ht, hm0 ω])
-    field_simp [hden]
-    ring
+      fun ω => 1 - t * (t + m ω)⁻¹ := by grind
   rw [heq]
   exact (integrable_const (1 : ℝ)).sub (hinvInt.const_mul t)
 
@@ -156,12 +140,8 @@ theorem laplace_order_fraction_expectation
         ∫⁻ ω', ENNReal.ofReal (Real.exp (-(s * m' ω'))) ∂P')
     (t : ℝ) (ht : 0 < t) :
     ∫ ω, m ω / (t + m ω) ∂P ≥ ∫ ω', m' ω' / (t + m' ω') ∂P' := by
-  have hinvMeas : AEMeasurable (fun ω => (t + m ω)⁻¹) P := by
-    have hfun : Measurable (fun x : ℝ => (t + x)⁻¹) := by fun_prop
-    exact hfun.comp_aemeasurable hm
-  have hinvMeas' : AEMeasurable (fun ω' => (t + m' ω')⁻¹) P' := by
-    have hfun : Measurable (fun x : ℝ => (t + x)⁻¹) := by fun_prop
-    exact hfun.comp_aemeasurable hm'
+  have hinvMeas : AEMeasurable (fun ω => (t + m ω)⁻¹) P := by fun_prop
+  have hinvMeas' : AEMeasurable (fun ω' => (t + m' ω')⁻¹) P' := by fun_prop
   have hinvBound (ω : Ω) : ‖(t + m ω)⁻¹‖ ≤ t⁻¹ := by
     rw [Real.norm_of_nonneg (inv_nonneg.mpr (by linarith [ht, hm0 ω]))]
     simpa [one_div] using

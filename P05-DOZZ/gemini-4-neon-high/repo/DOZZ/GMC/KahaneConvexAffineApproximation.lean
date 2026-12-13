@@ -65,7 +65,7 @@ theorem convex_positive_countable_affine_minorants
   obtain ⟨A', hsub, hcount, hlub⟩ := exists_countable_lowerSemicontinuous_isLUB hAcont hAlub
   have hnonempty : A'.Nonempty := by
     by_contra hempty
-    have heq : A' = ∅ := Set.not_nonempty_iff_eq_empty.mp hempty
+    have heq := Set.not_nonempty_iff_eq_empty.mp hempty
     have hbound : (fun x : S => G x - 1) ∈ upperBounds A' := by simp [heq]
     have h := hlub.2 hbound (⟨1, by change (0 : ℝ) < 1; norm_num⟩ : S)
     linarith
@@ -77,7 +77,6 @@ theorem convex_positive_countable_affine_minorants
   let b : ℕ → ℝ := fun n => F (r n) - a n * r n
   have hline (n : ℕ) (x : S) : f n x = a n * x.val + b n := by
     rw [hfr n]
-    dsimp [L, a, b]
     ring
   have hsup : (⨆ n, f n) = G := by
     rw [← sSup_range, ← hf]

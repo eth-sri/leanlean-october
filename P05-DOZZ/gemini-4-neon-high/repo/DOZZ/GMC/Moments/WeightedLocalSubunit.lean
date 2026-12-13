@@ -79,11 +79,9 @@ theorem weightedGmcBallMass_le_inner_add_total
     _ = weightedGmcBallMass γ μ α z ρ +
           ENNReal.ofReal (ρ ^ (-γ * α)) * μ (Metric.ball z r) := by
       have hinnerInt : ∫⁻ x, inner x ∂μ = weightedGmcBallMass γ μ α z ρ := by
-        dsimp [inner, D]
         rw [weightedGmcBallMass, ← lintegral_indicator Metric.isOpen_ball.measurableSet]
       have houterInt : ∫⁻ x, outer x ∂μ =
           ENNReal.ofReal (ρ ^ (-γ * α)) * μ (Metric.ball z r) := by
-        dsimp [outer, B]
         rw [lintegral_indicator_const Metric.isOpen_ball.measurableSet]
       rw [hinnerInt, houterInt]
 

@@ -29,16 +29,16 @@ theorem reflected_buffer_weight_bound {Ω : Type*} [MeasurableSpace Ω]
           (-((α₁+α₂+α₃-γ/2-2*Q γ)/γ+1)) ∂P) ≤
       ENNReal.ofReal (C*(‖z‖^(1-ξ))^
         (γ*(Q γ-α₁)+(α₁+γ/2-Q γ)^2/2)) := by
-  let q : ℝ := (α₁+α₂+α₃-γ/2-2*Q γ)/γ+1
-  let e : ℝ := γ*(Q γ-α₁)+(α₁+γ/2-Q γ)^2/2
-  let c : ℝ := (1+R)^(γ^2/2)*(1/4 : ℝ)^(-q)
-  have hq : 0 < q := (reflected_freezing_margins γ α₁ α₂ α₃ hγ hα₁ hreflect hs).2.1
+  let q := (α₁+α₂+α₃-γ/2-2*Q γ)/γ+1
+  let e := γ*(Q γ-α₁)+(α₁+γ/2-Q γ)^2/2
+  let c := (1+R)^(γ^2/2)*(1/4 : ℝ)^(-q)
+  have hq := (reflected_freezing_margins γ α₁ α₂ α₃ hγ hα₁ hreflect hs).2.1
   have hc : 0 < c := by dsimp only [c]; positivity
   obtain ⟨C, ε₀, hC, hε₀, hb⟩ := reflected_deleted_disk_weight_bound
     P X M γ α₁ α₂ α₃ hγ hγ₂ hα₁ hreflect hs hX hM
   refine ⟨c*C, ε₀, mul_pos hc hC, hε₀, ?_⟩
   intro z ξ U hU hball hsep hr hr₀ hz
-  let r : ℝ := ‖z‖^(1-ξ)
+  let r := ‖z‖^(1-ξ)
   have hpoint : ∀ᵐ ω ∂P,
       (∫⁻ x in U, ENNReal.ofReal (gammaHalfKernel γ α₁ α₂ α₃ z x) ∂M ω)*
         gammaHalfOuterMass γ α₁ α₂ α₃ (M ω) z ξ ^(-q) ≤
@@ -57,7 +57,6 @@ theorem reflected_buffer_weight_bound {Ω : Type*} [MeasurableSpace Ω]
     calc
       _ ≤ _ := hh
       _ = _ := by
-        dsimp only [c]
         rw [ENNReal.ofReal_mul (Real.rpow_nonneg (by linarith only [hR]) _)]
         ring
   calc

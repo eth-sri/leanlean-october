@@ -37,7 +37,6 @@ theorem symmetry_weighted_total_eq_integral (μ : Measure ℂ) [IsFiniteMeasure 
   rw [h]
   apply integral_congr_ae
   exact ae_of_all _ (fun z => by
-    change (ENNReal.ofReal (w z)).toReal = w z
     exact ENNReal.toReal_ofReal (hw z))
 
 /-- Uniformly convergent nonnegative weights give convergence of actual real integrals. -/

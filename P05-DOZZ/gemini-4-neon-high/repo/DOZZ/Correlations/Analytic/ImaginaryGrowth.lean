@@ -28,7 +28,7 @@ theorem normalized_imaginary_growth
         C * (r + 1) * ∑ i, (β i).im ^ 2 := by
   classical
   obtain ⟨C, hC, hv⟩ := mixed_vertex_variance_growth P X Xc hX hc z
-  let B : ℝ := 1 + ∑ i, (Real.log (normPlus (z i)) + 1)
+  let B := 1 + ∑ i, (Real.log (normPlus (z i)) + 1)
   have hB : 0 < B := by
     dsimp only [B]
     have := Finset.sum_nonneg (s := Finset.univ)

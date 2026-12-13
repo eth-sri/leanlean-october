@@ -58,22 +58,20 @@ theorem dual_source_pareto_increment_error
     nlinarith only [hγ,hγ₂]
   have hS1 := reflected_reflection_real_moment P γ α₁ 1 B Z hα₁ hData h4
   have hSa := reflected_reflection_real_moment P γ α₁ a B Z hα₁ hData (ha1.trans h4)
-  have hSp : ∀ᵐ ω ∂P, 0 < S ω :=
+  have hSp :=
     (reflected_reflection_mass_positive_finite_ae P γ α₁ B Z hγ hγ₂ hα₁ hData).mono
       fun ω hω => ENNReal.toReal_pos hω.1.ne' hω.2.ne
-  have hSm : AEMeasurable S P :=
+  have hSm :=
     (twoSidedReflectionMass_aemeasurable_of_lateral P γ B Z
       (conditionedPair_aemeasurable P B ν hData.1) hData.2.1).ennreal_toReal
-  have hAm : AEMeasurable A P :=
+  have hAm :=
     ((dual_outerMass_measure_measurable γ α₁ α₂ α₃ ξ z).comp_aemeasurable
       (equatorGFF_GMC_aemeasurable P X hX γ hγ hγ₂ M hM)).ennreal_toReal
-  have hcoord : AEMeasurable (fun ω => Xc ω 0 (-Real.log ‖z‖+h)) P :=
+  have hcoord :=
     (hc.2.1 0 (-Real.log ‖z‖+h)).aemeasurable
   have hbm : AEMeasurable b P := by
-    dsimp only [b,dual_radial_scale]
     exact ((hcoord.const_mul γ).sub aemeasurable_const).sub aemeasurable_const |>.exp
   have hbp (ω : Ω) : 0 < b ω := by
-    dsimp only [b,dual_radial_scale]
     exact Real.exp_pos _
   obtain ⟨hAp,hF0,hF1⟩ := dual_source_pareto_weights_integrable P X hX γ hγ hγ₂ M hM
     Xc hc ν h p α₁ α₂ α₃ ξ hν hh hp hξ hξ1 hα₁ hα₂ hα₃ z hz0 hz1 hz

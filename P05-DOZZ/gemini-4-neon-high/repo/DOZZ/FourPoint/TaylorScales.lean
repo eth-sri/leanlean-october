@@ -27,12 +27,12 @@ theorem taylor_small_scales (δ ε : ℝ) (hδ : 0 < δ) (hδ1 : δ < 1) (hε : 
       with r h1 h2 h3
     exact ⟨h1, h2, h3⟩
   obtain ⟨R, hR, hsmall⟩ := Metric.eventually_nhds_iff.mp hs
-  let r₀ : ℝ := min (R / 2) (1 / 4)
+  let r₀ := min (R / 2) (1 / 4)
   refine ⟨r₀, lt_min (by positivity) (by norm_num), min_le_right _ _, ?_⟩
   intro r hr hrr
   have hrR : dist r 0 < R := by
     rw [Real.dist_eq, sub_zero, abs_of_pos hr]
-    have hh : r ≤ R / 2 := hrr.trans (min_le_left _ _)
+    have hh := hrr.trans (min_le_left _ _)
     linarith only [hh, hR]
   obtain ⟨h1, h2, h3⟩ := hsmall hrR
   have hρ : 0 < r ^ (1 - δ) := Real.rpow_pos_of_pos hr _

@@ -17,14 +17,14 @@ theorem rpow_between_mass_envelope (L x U lo p hi : ℝ)
     (hL : 0 < L) (hLx : L ≤ x) (hxU : x ≤ U)
     (hlo : lo ≤ 0) (hhi : 0 ≤ hi) (hlop : lo ≤ p) (hphi : p ≤ hi) :
     x ^ p ≤ L ^ lo + U ^ hi := by
-  have hx : 0 < x := hL.trans_le hLx
-  have hU : 0 < U := hx.trans_le hxU
+  have hx := hL.trans_le hLx
+  have hU := hx.trans_le hxU
   rcases le_total x 1 with hx1 | hx1
   · have hp : x ^ p ≤ x ^ lo := Real.rpow_le_rpow_of_exponent_ge hx hx1 hlop
-    have hm : x ^ lo ≤ L ^ lo := Real.rpow_le_rpow_of_nonpos hL hLx hlo
+    have hm := Real.rpow_le_rpow_of_nonpos hL hLx hlo
     exact (hp.trans hm).trans (le_add_of_nonneg_right (Real.rpow_nonneg hU.le _))
   · have hp : x ^ p ≤ x ^ hi := Real.rpow_le_rpow_of_exponent_le hx1 hphi
-    have hm : x ^ hi ≤ U ^ hi := Real.rpow_le_rpow hx.le hxU hhi
+    have hm := Real.rpow_le_rpow hx.le hxU hhi
     exact (hp.trans hm).trans (le_add_of_nonneg_left (Real.rpow_nonneg hL.le _))
 
 /-- A single mass envelope controls both the derivative and the absolute value bounds of a

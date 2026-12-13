@@ -21,11 +21,10 @@ theorem reflected_common_scalar_moment
       (Real.exp (γ*c*u.2-γ^2/2*c^2) * Z u.1) ^ p ∂P.prod (gaussianReal 0 1)) =
       ENNReal.ofReal (Real.exp (γ^2*c^2/2*(p^2-p))) *
         ∫⁻ ω, ENNReal.ofReal (Z ω) ^ p ∂P := by
-  let Q : Measure ℝ := gaussianReal 0 1
-  let G : ℝ → ℝ := fun z => Real.exp (γ*c*z-γ^2/2*c^2)
+  let Q := gaussianReal 0 1
+  let G := fun z => Real.exp (γ*c*z-γ^2/2*c^2)
   have hGp (z : ℝ) : G z ^ p =
       Real.exp (-(p*(γ^2/2*c^2))) * Real.exp ((p*γ*c)*z) := by
-    dsimp only [G]
     rw [Real.rpow_def_of_pos (Real.exp_pos _), Real.log_exp, ← Real.exp_add]
     congr 1
     ring
@@ -49,7 +48,7 @@ theorem reflected_common_scalar_moment
       exact ENNReal.ofReal_rpow_of_pos (Real.exp_pos _)]
     rw [← ofReal_integral_eq_lintegral_ofReal hGi
       (ae_of_all _ fun z => Real.rpow_nonneg (Real.exp_pos _).le p), hGmean]
-  have hF : AEMeasurable (fun ω => ENNReal.ofReal (Z ω) ^ p) P :=
+  have hF :=
     hZ.ennreal_ofReal.pow_const p
   have hGm : AEMeasurable (fun z => ENNReal.ofReal (G z) ^ p) Q := by
     have hm : Measurable G := by dsimp only [G]; fun_prop

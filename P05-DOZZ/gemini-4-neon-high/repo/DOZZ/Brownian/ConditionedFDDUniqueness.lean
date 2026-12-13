@@ -88,7 +88,7 @@ private theorem conditionedEvalRect_measure_eq
   classical
   by_cases h0 : (0 : ℝ≥0) ∈ I
   · let J := I.erase 0
-    let T : ℝ≥0 → Set ℝ := S
+    let T := S
     have hJpos : ∀ t ∈ J, t ≠ 0 := by
       intro t ht
       exact (Finset.mem_erase.mp ht).1
@@ -164,17 +164,13 @@ private theorem conditionedEvalRectangles_isPiSystem :
     rcases Finset.mem_union.mp ht with ht | ht
     · have hfirst : p t ∈ (if t ∈ I then S t else Set.univ) := by
         simpa [ht] using hI t ht
-      have hsecond : p t ∈ (if t ∈ J then T t else Set.univ) := by
-        by_cases htJ : t ∈ J
-        · simpa [htJ] using hJ t htJ
-        · simp [htJ]
+      have hsecond : p t ∈ (if t ∈ J then T t else Set.univ) := by grind
       exact ⟨hfirst, hsecond⟩
     · have hfirst : p t ∈ (if t ∈ I then S t else Set.univ) := by
         by_cases htI : t ∈ I
         · simpa [htI] using hI t htI
         · simp [htI]
-      have hsecond : p t ∈ (if t ∈ J then T t else Set.univ) := by
-        simpa [ht] using hJ t ht
+      have hsecond : p t ∈ (if t ∈ J then T t else Set.univ) := by grind
       exact ⟨hfirst, hsecond⟩
   · intro h
     constructor
@@ -198,7 +194,6 @@ theorem isNegativeConditionedBrownianLaw_eq
       intro t
       rw [MeasurableSpace.le_def]
       intro s hs
-      change (∃ u, MeasurableSet u ∧ (fun p : BrownianPath => p t) ⁻¹' u = s) at hs
       rcases hs with ⟨u, hu, rfl⟩
       refine MeasurableSpace.measurableSet_generateFrom ⟨{t}, fun _ => u, (fun _ => hu), ?_⟩
       ext p

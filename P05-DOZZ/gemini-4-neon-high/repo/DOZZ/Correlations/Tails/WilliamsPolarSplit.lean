@@ -86,8 +86,6 @@ theorem williams_polar_split (γ ν : ℝ) (p : BrownianPath)
     simp only [ite_eq_left ht, ite_eq_left hcut]
     have hvalue := williams_split_value ν p (Real.toNNReal t)
     rw [Real.coe_toNNReal t ht.le] at hvalue
-    change twoSidedConditionedValue (fun _ : Unit => B) () (t - (σ : ℝ)) =
-      p (Real.toNNReal t) - ν * t - m at hvalue
     rw [hvalue, ← ENNReal.ofReal_mul (Real.exp_nonneg _), ← Real.exp_add]
     congr 2
     ring

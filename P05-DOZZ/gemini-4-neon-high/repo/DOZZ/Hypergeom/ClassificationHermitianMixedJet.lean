@@ -61,8 +61,8 @@ theorem hermitianQuadraticTensor_mixed
     wirtingerBar (fun w => wirtingerZ (hermitianQuadraticTensor f g A B C D) w) z =
       A * deriv f z * star (deriv f z) + B * deriv f z * star (deriv g z) +
         C * deriv g z * star (deriv f z) + D * deriv g z * star (deriv g z) := by
-  let t₁ : ℂ → ℂ := fun w => A * deriv f w * star (f w)
-  let t₂ : ℂ → ℂ := fun w => B * deriv f w * star (g w)
+  let t₁ := fun w => A * deriv f w * star (f w)
+  let t₂ := fun w => B * deriv f w * star (g w)
   let t₃ : ℂ → ℂ := fun w => C * deriv g w * star (f w)
   let t₄ : ℂ → ℂ := fun w => D * deriv g w * star (g w)
   have hqAt := hermitianQuadraticTensor_contDiffAt_two hf hg A B C D hz
@@ -71,7 +71,7 @@ theorem hermitianQuadraticTensor_mixed
       hermitianQuadraticTensorZ f g A B C D := by
     filter_upwards [hU.mem_nhds hz] with w hw
     exact hermitianQuadraticTensor_wirtingerZ hf hg A B C D hw
-  have hZtensorDiff : DifferentiableAt ℝ (hermitianQuadraticTensorZ f g A B C D) z :=
+  have hZtensorDiff :=
     hZdiff.congr_of_eventuallyEq hfirstNear.symm
   have hbar := wirtingerBar_congr_of_eventuallyEq hZdiff hZtensorDiff hfirstNear
   have hterm₁ := wirtingerBar_deriv_term hf hf A hz
@@ -131,9 +131,9 @@ theorem hermitianTensor_coefficients_eq_of_eqOn
   have hnear : Q₁ =ᶠ[𝓝 z] Q₂ := by
     filter_upwards [hU.mem_nhds hz] with w hw
     exact hEq w hw
-  have hvalue : Q₁ z = Q₂ z := hEq z hz
-  have hQ₁diff : DifferentiableAt ℝ Q₁ z := hQ₁At.differentiableAt (by norm_num)
-  have hQ₂diff : DifferentiableAt ℝ Q₂ z := hQ₂At.differentiableAt (by norm_num)
+  have hvalue := hEq z hz
+  have hQ₁diff := hQ₁At.differentiableAt (by norm_num)
+  have hQ₂diff := hQ₂At.differentiableAt (by norm_num)
   have hZeq := wirtingerZ_congr_of_eventuallyEq hQ₁diff hQ₂diff hnear
   have hbareq := wirtingerBar_congr_of_eventuallyEq hQ₁diff hQ₂diff hnear
   have hZ₁diff := differentiableAt_wirtingerZ_of_contDiffAt_two hQ₁At
@@ -181,13 +181,7 @@ theorem hermitianTensor_coefficients_eq_of_eqOn
     hermitianQuadraticTensor_wirtingerBar hf hg A' B' C' D' hz] at h₀₁raw
   have h₀₁ :
       (A - A') * f z * star (deriv f z) + (B - B') * f z * star (deriv g z) +
-        (C - C') * g z * star (deriv f z) + (D - D') * g z * star (deriv g z) = 0 := by
-    calc
-      _ = (A * f z * star (deriv f z) + B * f z * star (deriv g z) +
-          C * g z * star (deriv f z) + D * g z * star (deriv g z)) -
-        (A' * f z * star (deriv f z) + B' * f z * star (deriv g z) +
-          C' * g z * star (deriv f z) + D' * g z * star (deriv g z)) := by ring
-      _ = 0 := sub_eq_zero.mpr h₀₁raw
+        (C - C') * g z * star (deriv f z) + (D - D') * g z * star (deriv g z) = 0 := by grind
   have h₁₁raw := hmixeq
   rw [hermitianQuadraticTensor_mixed hU hf hg A B C D hz,
     hermitianQuadraticTensor_mixed hU hf hg A' B' C' D' hz] at h₁₁raw
@@ -195,13 +189,7 @@ theorem hermitianTensor_coefficients_eq_of_eqOn
       (A - A') * deriv f z * star (deriv f z) +
         (B - B') * deriv f z * star (deriv g z) +
         (C - C') * deriv g z * star (deriv f z) +
-        (D - D') * deriv g z * star (deriv g z) = 0 := by
-    calc
-      _ = (A * deriv f z * star (deriv f z) + B * deriv f z * star (deriv g z) +
-          C * deriv g z * star (deriv f z) + D * deriv g z * star (deriv g z)) -
-        (A' * deriv f z * star (deriv f z) + B' * deriv f z * star (deriv g z) +
-          C' * deriv g z * star (deriv f z) + D' * deriv g z * star (deriv g z)) := by ring
-      _ = 0 := sub_eq_zero.mpr h₁₁raw
+        (D - D') * deriv g z * star (deriv g z) = 0 := by grind
   have hcoeff := hermitianTensor_coefficients_eq_of_wirtinger_jet
     (f z) (g z) (deriv f z) (deriv g z)
     (A - A') (B - B') (C - C') (D - D') hW h₀₀ h₁₀ h₀₁ h₁₁

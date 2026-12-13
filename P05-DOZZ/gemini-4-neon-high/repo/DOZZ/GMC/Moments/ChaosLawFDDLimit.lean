@@ -48,12 +48,9 @@ theorem map_eq_of_seq_map_eq_of_tendstoInMeasure
       exact hmap (ns (ms n))
     have hfseq : ∀ᵐ ω ∂P, Tendsto (fun n => fs n ω) atTop (𝓝 (fLimit ω)) := by
       filter_upwards [hfae] with ω hω
-      have hcomp := hω.comp hms.tendsto_atTop
-      change Tendsto (fun n => f (ns (ms n)) ω) atTop (𝓝 (fLimit ω)) at hcomp
-      exact hcomp
+      exact hω.comp hms.tendsto_atTop
     have hgseq : ∀ᵐ ω ∂P', Tendsto (fun n => gs n ω) atTop (𝓝 (gLimit ω)) := by
       filter_upwards [hgae] with ω hω
-      change Tendsto (fun n => g (ns (ms n)) ω) atTop (𝓝 (gLimit ω)) at hω
       exact hω
     exact integral_bcf_eq_of_map_eq_of_ae_tendsto fs gs fLimit gLimit
       hfs hgs hmaps hfseq hgseq φ
@@ -78,14 +75,13 @@ theorem tendstoInMeasure_pi_finite
   have hsubset (n : ℕ) : {ω | ε ≤ ‖f n ω - g ω‖} ⊆
       ⋃ i, {ω | ε ≤ ‖f n ω i - g ω i‖} := by
     intro ω hω
-    change ε ≤ ‖f n ω - g ω‖ at hω
     by_contra hnot
     have hcoord : ∀ i, ‖(f n ω - g ω) i‖ < ε := by
       intro i
       apply lt_of_not_ge
       intro h
       exact hnot (Set.mem_iUnion.2 ⟨i, by simpa using h⟩)
-    have hnorm : ‖f n ω - g ω‖ < ε :=
+    have hnorm :=
       (pi_norm_lt_iff hε).2 (by simpa only [Pi.sub_apply] using hcoord)
     exact (not_le_of_gt hnorm) hω
   have hsum : Tendsto (fun n => ∑ i : ι, μ {ω | ε ≤ ‖f n ω i - g ω i‖})

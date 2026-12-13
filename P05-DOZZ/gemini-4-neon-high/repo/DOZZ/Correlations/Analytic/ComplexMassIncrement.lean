@@ -28,8 +28,7 @@ theorem cpow_mass_increment_le (Z Y : ℝ) (hZ : 0 < Z) (hY : 0 ≤ Y) (p : ℂ)
       (Complex.ofReal_mem_slitPlane.mpr hp)).hasDerivAt.comp_ofReal
   have hb (x : ℝ) (hx : x ∈ Ico Z (Z + Y)) :
       ‖D x‖ ≤ ‖p‖ * (Z ^ (p.re - 1) + (Z + Y) ^ (p.re - 1)) := by
-    have hp : 0 < x := hZ.trans_le hx.1
-    dsimp [D]
+    have hp := hZ.trans_le hx.1
     rw [norm_mul, norm_cpow_positive x hp, Complex.sub_re, Complex.one_re]
     apply mul_le_mul_of_nonneg_left _ (norm_nonneg p)
     rcases le_or_gt 0 (p.re - 1) with he | he

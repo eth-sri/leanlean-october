@@ -36,15 +36,15 @@ theorem kahane_finite_smooth_convex
   let : IsProbabilityMeasure PX := hX.1
   let : IsProbabilityMeasure PY := hY.1
   let μ := PX.prod PY
-  let vX : ι → ℝ := fun i => DOZZ.gaussianVariance PX (fun ω => X ω i)
-  let vY : ι → ℝ := fun i => DOZZ.gaussianVariance PY (fun ω => Y ω i)
+  let vX := fun i => DOZZ.gaussianVariance PX (fun ω => X ω i)
+  let vY := fun i => DOZZ.gaussianVariance PY (fun ω => Y ω i)
   let M : ℝ → ΩX × ΩY → ℝ := kahaneInterpolatedMass X Y vX vY a γ
   let T : ℝ → ΩX × ΩY → ℝ := fun t ω => F (M t ω)
   let D : ℝ → ΩX × ΩY → ℝ := kahaneInterpolatedTestDerivative X Y vX vY a γ F'
   let φ : ℝ → ℝ := fun t => ∫ ω, T t ω ∂μ
-  have hFcont : Continuous F := continuous_iff_continuousAt.mpr fun x => (hF x).continuousAt
-  have hF'cont : Continuous F' := continuous_iff_continuousAt.mpr fun x => (hF' x).continuousAt
-  have hB₁nonneg : 0 ≤ B₁ := (norm_nonneg (F' 0)).trans (hB₁ 0)
+  have hFcont := continuous_iff_continuousAt.mpr fun x => (hF x).continuousAt
+  have hF'cont := continuous_iff_continuousAt.mpr fun x => (hF' x).continuousAt
+  have hB₁nonneg := (norm_nonneg (F' 0)).trans (hB₁ 0)
   have hvX (i : ι) : 0 ≤ vX i := by
     exact integral_nonneg fun ω => mul_self_nonneg (X ω i)
   have hvY (i : ι) : 0 ≤ vY i := by

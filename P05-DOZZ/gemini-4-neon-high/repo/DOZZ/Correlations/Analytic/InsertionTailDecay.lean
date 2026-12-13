@@ -33,9 +33,8 @@ theorem weighted_mass_charge_gap (μ : Measure ℂ) (γ a δ : ℝ)
         (ENNReal.ofReal ‖x - z‖ ^ (-γ * (a + δ))) ∂μ := by
       apply setLIntegral_mono_ae' Metric.isOpen_ball.measurableSet
       filter_upwards [hne] with x hx hball
-      have hd : 0 < ‖x - z‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hx)
-      have hr : ‖x - z‖ ≤ ρ := by
-        exact (show ‖x - z‖ < ρ by simpa only [Metric.mem_ball, dist_eq_norm] using hball).le
+      have hd := norm_pos_iff.mpr (sub_ne_zero.mpr hx)
+      have hr := (show ‖x - z‖ < ρ by simpa only [Metric.mem_ball, dist_eq_norm] using hball).le
       rw [ENNReal.rpow_eq_pow, ENNReal.ofReal_rpow_of_pos hd,
         ENNReal.ofReal_rpow_of_pos hd, ← ENNReal.ofReal_mul (Real.rpow_nonneg hρ.le _)]
       apply ENNReal.ofReal_le_ofReal
@@ -67,7 +66,7 @@ theorem weighted_small_ball_moment_decay
     ∃ C : ℝ≥0∞, C < ⊤ ∧ ∀ α ≤ a, ∀ ρ : ℝ, 0 < ρ → ρ ≤ min R 1 →
       weightedGmcBallMoment P M γ α z ρ m ≤ ENNReal.ofReal (ρ ^ (γ * δ * m)) * C := by
   let C := weightedGmcBallMoment P M γ (a + δ) z R m
-  have hC : C < ⊤ := (equatorGFF_GMC_weighted_local_moment_range
+  have hC := (equatorGFF_GMC_weighted_local_moment_range
     P X hX γ hγ hγ2 M hM (a + δ) ha m hm z R hR).mpr hms
   refine ⟨C, hC, fun α hα ρ hρ hρR => ?_⟩
   have hatom := gmc_singleton_mass_eq_zero_ae P X hX γ hγ hγ2 M hM z

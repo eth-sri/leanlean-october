@@ -47,9 +47,7 @@ theorem planarDifferenceKernel_real_scale (k β : ℝ) (hk : 0 < k) (hβ : k < �
     have hpowerDen : (r * ‖v‖) ^ β = r ^ β * ‖v‖ ^ β :=
       Real.mul_rpow hr.le (norm_nonneg v)
     have hnum : ‖r • v - (r : ℂ)‖ ^ k - ‖r • v‖ ^ k =
-        r ^ k * (‖v - 1‖ ^ k - ‖v‖ ^ k) := by
-      rw [hnormshift, hnormv, hpowerShift, hpowerV]
-      ring
+        r ^ k * (‖v - 1‖ ^ k - ‖v‖ ^ k) := by grind
     change (‖r • v - (r : ℂ)‖ ^ k - ‖r • v‖ ^ k) / ‖r • v‖ ^ β =
       r ^ (k - β) * ((‖v - 1‖ ^ k - ‖v‖ ^ k) / ‖v‖ ^ β)
     rw [hnum, hnormv, hpowerDen]
@@ -115,7 +113,7 @@ theorem planarDifferenceKernel_integral_scale (k β : ℝ) (hk : 0 < k) (hβ : k
   have hright : r ^ 2 * ((r ^ 2)⁻¹ *
       (∫ u : ℂ, DOZZ.planarDifferenceKernel k β z u)) =
       (∫ u : ℂ, DOZZ.planarDifferenceKernel k β z u) := by
-    have hr2 : r ^ 2 ≠ 0 := pow_ne_zero 2 hr.ne'
+    have hr2 := pow_ne_zero 2 hr.ne'
     field_simp [hr2]
   calc
     (∫ u : ℂ, DOZZ.planarDifferenceKernel k β z u) =

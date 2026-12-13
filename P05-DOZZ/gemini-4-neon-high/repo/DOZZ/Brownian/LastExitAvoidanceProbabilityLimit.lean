@@ -35,8 +35,6 @@ theorem conditionedPositiveFutureRationalAvoidance_realMeasure_eq_integral_facto
   let : IsProbabilityMeasure P := hP.2.1
   let E := conditionedPositiveFutureRationalAvoidance t c
   have hE : MeasurableSet E := by
-    change MeasurableSet (⋂ q : ℚ,
-      conditionedPositiveFutureAvoidanceCoordinate t c q)
     exact MeasurableSet.iInter fun q =>
       measurableSet_conditionedPositiveFutureAvoidanceCoordinate t c q
   have hfactorization := conditionedPositiveHistory_avoidance_shift_setIntegral

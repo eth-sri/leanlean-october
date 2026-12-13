@@ -83,9 +83,9 @@ theorem convex_comparison_of_affine_max_order
       integral_add (hMY.const_mul _) (integrable_const _), integral_const_mul,
       integral_const_mul, hmean]
     simp
-  let GX : ℕ → ΩX → ℝ := fun n ω => initialAffineMax a b n (MX ω) - LX ω
+  let GX := fun n ω => initialAffineMax a b n (MX ω) - LX ω
   let GY : ℕ → ΩY → ℝ := fun n ω => initialAffineMax a b n (MY ω) - LY ω
-  let GXlim : ΩX → ℝ := fun ω => F (MX ω) - LX ω
+  let GXlim := fun ω => F (MX ω) - LX ω
   let GYlim : ΩY → ℝ := fun ω => F (MY ω) - LY ω
   have hGXint (n : ℕ) : Integrable (GX n) PX :=
     (affineMax_comp_integrable PX MX hMX (fun i : Fin (n + 1) => a i.val)

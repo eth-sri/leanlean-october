@@ -15,14 +15,14 @@ namespace DOZZ.Proofs
 /-- The scale-one Pareto measure has the literal power tail above its lower endpoint. -/
 theorem reflected_pareto_tail (a v : ℝ) (ha : 0 < a) (hv : 1 ≤ v) :
     paretoMeasure 1 a (Ioi v) = ENNReal.ofReal (v ^ (-a)) := by
-  have hp : 0 < v := zero_lt_one.trans_le hv
+  have hp := zero_lt_one.trans_le hv
   rw [paretoMeasure, withDensity_apply _ measurableSet_Ioi]
   have hid : (∫⁻ y in Ioi v, paretoPDF 1 a y) =
       ∫⁻ y in Ioi v, ENNReal.ofReal (a * y ^ (-(a + 1))) := by
     apply setLIntegral_congr_fun measurableSet_Ioi
     intro y hy
     rw [paretoPDF_of_le (hv.trans hy.le), Real.one_rpow, mul_one]
-  have hi : IntegrableOn (fun y : ℝ => a * y ^ (-(a + 1))) (Ioi v) :=
+  have hi :=
     (integrableOn_Ioi_rpow_of_lt (by linarith only [ha] : -(a + 1) < -1) hp).const_mul a
   have hb : ∀ᵐ y ∂volume.restrict (Ioi v), 0 ≤ a * y ^ (-(a + 1)) := by
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with y hy
@@ -52,7 +52,7 @@ theorem reflected_brownian_maximum_pareto_law
   have ha : 0 < 2 * ν / γ := div_pos (mul_pos (by norm_num) hν) hγ
   let _ := isProbabilityMeasure_paretoMeasure zero_lt_one ha
   have hmax := aemeasurable_driftedBrownianMaximum P hB ν hν
-  have hm : AEMeasurable (fun p => Real.exp (γ * driftedBrownianMaximum ν p)) P :=
+  have hm :=
     (hmax.const_mul γ).exp
   let _ : IsProbabilityMeasure (P.map (fun p => Real.exp (γ * driftedBrownianMaximum ν p))) :=
     (Measure.isProbabilityMeasure_map_iff hm).mpr inferInstance
@@ -82,7 +82,7 @@ theorem reflected_brownian_maximum_pareto_law
       have hl : P ((fun p => Real.exp (γ * driftedBrownianMaximum ν p)) ⁻¹' Ioi v) = 1 :=
         (measure_congr (he.mono fun p hp => propext ⟨fun _ => mem_univ p, fun _ => hp⟩)).trans
           (measure_univ)
-      have hr : paretoMeasure 1 (2 * ν / γ) (Ioi v) = 1 :=
+      have hr :=
         (measure_congr (hy.mono fun y hy => propext ⟨fun _ => mem_univ y, fun _ => hy⟩)).trans
           (measure_univ)
       exact hl.trans hr.symm

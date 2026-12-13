@@ -20,7 +20,7 @@ theorem polynomial_pin_envelope_le (D d s : ℝ)
     (hD : 0 ≤ D) (hd : 0 ≤ d) (hs : 0 ≤ s) :
     (d+s*(D+4))*Real.exp (D+4) ≤
       ((d+5*s)*Real.exp 4)*Real.exp (2*D) := by
-  have he : 1 ≤ Real.exp D := Real.one_le_exp hD
+  have he := Real.one_le_exp hD
   have hDe : D ≤ Real.exp D := by linarith [Real.add_one_le_exp D]
   have hc : d+s*(D+4) ≤ (d+5*s)*Real.exp D := by
     have h1 := mul_le_mul_of_nonneg_left he hd

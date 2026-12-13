@@ -49,8 +49,7 @@ theorem tendsto_iSup_lintegral_abs_sub_of_uniform_l1_cauchy
         (η.toReal / 2)
       intro s hs
       exact (hR r hr s hs i).le
-    have hsup : (⨆ i, ∫⁻ ω, ENNReal.ofReal |F r i ω - G i ω| ∂P) ≤
-        ENNReal.ofReal (η.toReal / 2) := iSup_le hbound
+    have hsup := iSup_le hbound
     exact lt_of_le_of_lt hsup (lt_of_lt_of_le hsmall (min_le_left _ _))
   filter_upwards [hEventually] with r hr
   exact hr.le

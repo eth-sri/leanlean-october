@@ -30,9 +30,9 @@ namespace DOZZ.Proofs
 /-- The complex Gamma function is analytic away from the poles `-m`, `m : ℕ`. -/
 theorem bpz_analyticAt_complex_Gamma {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m : ℂ)) :
     AnalyticAt ℂ Complex.Gamma s := by
-  have h1 : AnalyticAt ℂ (fun z : ℂ => (Complex.Gamma z)⁻¹) s :=
+  have h1 :=
     Complex.differentiable_one_div_Gamma.analyticAt s
-  have h2 : (Complex.Gamma s)⁻¹ ≠ 0 := inv_ne_zero (Complex.Gamma_ne_zero hs)
+  have h2 := inv_ne_zero (Complex.Gamma_ne_zero hs)
   simpa only [inv_inv] using h1.fun_inv h2
 
 /-- The real Gamma function is real analytic away from the poles `-m`, `m : ℕ`. -/
@@ -75,8 +75,7 @@ theorem bpz_analyticAt_gaussCoefficientRatio {a b c : ℝ → ℝ} {x₀ : ℝ}
   have k8 := bpzGA_analyticAt_real_Gamma_comp (hc.fun_sub hb) h8
   have k9 := bpzGA_analyticAt_real_Gamma_comp ha h9
   have k10 := bpzGA_analyticAt_real_Gamma_comp hb h10
-  have hden : Real.Gamma (2 - c x₀) ^ 2 * Real.Gamma (c x₀ - a x₀) * Real.Gamma (c x₀ - b x₀) *
-      Real.Gamma (a x₀) * Real.Gamma (b x₀) ≠ 0 :=
+  have hden :=
     mul_ne_zero (mul_ne_zero (mul_ne_zero (mul_ne_zero
       (pow_ne_zero 2 (Real.Gamma_pos_of_pos h6).ne') (Real.Gamma_pos_of_pos h7).ne')
       (Real.Gamma_pos_of_pos h8).ne') (Real.Gamma_pos_of_pos h9).ne')
@@ -110,10 +109,10 @@ theorem bpzGA_analyticAt_Gamma_comp {g : ℝ → ℂ} {x₀ : ℝ} (hg : Analyti
 /-- `x ↦ lFun (f x)` is real analytic where `f` is real analytic and avoids the integers. -/
 theorem bpzGA_analyticAt_lFun {f : ℝ → ℝ} {x₀ : ℝ} (hf : AnalyticAt ℝ f x₀)
     (h : ∀ n : ℤ, f x₀ ≠ n) : AnalyticAt ℝ (fun x => lFun (f x : ℂ)) x₀ := by
-  have hg : AnalyticAt ℝ (fun x : ℝ => (f x : ℂ)) x₀ := (Complex.ofRealCLM.analyticAt _).comp hf
-  have e1 : AnalyticAt ℝ (fun x => Complex.Gamma (f x : ℂ)) x₀ :=
+  have hg := (Complex.ofRealCLM.analyticAt _).comp hf
+  have e1 :=
     bpzGA_analyticAt_Gamma_comp hg (bpzGA_ne_neg_nat h)
-  have e2 : AnalyticAt ℝ (fun x => Complex.Gamma (1 - (f x : ℂ))) x₀ :=
+  have e2 :=
     bpzGA_analyticAt_Gamma_comp (analyticAt_const.fun_sub hg) (bpzGA_one_sub_ne_neg_nat h)
   exact e1.fun_div e2 (Complex.Gamma_ne_zero (bpzGA_one_sub_ne_neg_nat h))
 

@@ -64,17 +64,8 @@ theorem aestronglyMeasurable_abkScaleProductSection {d : Nat}
   have hφ :
       AEStronglyMeasurable (abkLogKernelProd 1 ζ φ) μ :=
     aestronglyMeasurable_abkLogKernelProd 1 ζ φ μ
-  have hprod :
-      AEStronglyMeasurable
-        (fun p : ℝ × Vec d =>
-          abkLogKernelProd 1 ζ ψ p * abkLogKernelProd 1 ζ φ p) μ :=
+  have hprod :=
     hψ.mul hφ
-  change AEStronglyMeasurable
-    (fun r : ℝ =>
-      ∫ y : Vec d,
-        abkLogKernelProd 1 ζ ψ (r, y) * abkLogKernelProd 1 ζ φ (r, y)
-        ∂(volume : Measure (Vec d)))
-    (volume : Measure ℝ)
   exact hprod.integral_prod_right'
 
 /-- The Abel-regularized product section is a.e. strongly measurable for nonzero `α`. -/
@@ -89,10 +80,7 @@ theorem aestronglyMeasurable_abkRegularizedScaleProductSection_of_ne {d : Nat}
     aestronglyMeasurable_abkScaleProductSection ζ ψ φ
   have hpow :
       AEStronglyMeasurable (fun r : ℝ => r ^ (-α))
-        ((volume : Measure ℝ).restrict S) := by
-    refine ContinuousOn.aestronglyMeasurable ?_ hS
-    exact continuous_id.continuousOn.rpow_const fun r hr =>
-      Or.inl (ne_of_gt hr)
+        ((volume : Measure ℝ).restrict S) := by fun_prop
   have hpos :
       AEStronglyMeasurable
         (fun r : ℝ => r ^ (-α) * abkScaleProductSection ζ ψ φ r)
@@ -173,7 +161,7 @@ theorem ae_tendsto_abkRegularizedScaleProductSection {d : Nat}
 theorem continuous_abkLogKernelProd_section_of_pos {d : Nat} (normalization : ℝ)
     (ζ : ABKCutoff d) (ψ : MeanZeroTestFunction d) {r : ℝ} (hr : 0 < r) :
     Continuous (fun y : Vec d => abkLogKernelProd normalization ζ ψ (r, y)) := by
-  let c : ℝ := normalization * r ^ (-(((d : ℝ) + 1) / 2))
+  let c := normalization * r ^ (-(((d : ℝ) + 1) / 2))
   have hfun :
       (fun y : Vec d => abkLogKernelProd normalization ζ ψ (r, y)) =
         fun y : Vec d => c * abkSpatialConvolution ζ ψ r y := by
@@ -186,7 +174,7 @@ theorem continuous_abkLogKernelProd_section_of_pos {d : Nat} (normalization : �
 theorem hasCompactSupport_abkLogKernelProd_section_of_pos {d : Nat} (normalization : ℝ)
     (ζ : ABKCutoff d) (ψ : MeanZeroTestFunction d) {r : ℝ} (hr : 0 < r) :
     HasCompactSupport (fun y : Vec d => abkLogKernelProd normalization ζ ψ (r, y)) := by
-  let c : ℝ := normalization * r ^ (-(((d : ℝ) + 1) / 2))
+  let c := normalization * r ^ (-(((d : ℝ) + 1) / 2))
   have hfun :
       (fun y : Vec d => abkLogKernelProd normalization ζ ψ (r, y)) =
         fun y : Vec d => c * abkSpatialConvolution ζ ψ r y := by
@@ -298,13 +286,11 @@ theorem abkScaledCutoffSelfConvolution_eq_zero_of_two_mul_lt_norm {d : Nat}
     (ζ : ABKCutoff d) {r : ℝ} (hr : 0 < r) {x : Vec d}
     (hx : 2 * r < euclideanNorm x) :
     abkScaledCutoffSelfConvolution ζ r x = 0 := by
-  rw [abkScaledCutoffSelfConvolution_eq_pow_mul ζ hr x]
-  rw [abkCutoffSelfConvolution_eq_zero_of_two_lt_norm ζ]
+  rw [abkScaledCutoffSelfConvolution_eq_pow_mul ζ hr x, abkCutoffSelfConvolution_eq_zero_of_two_lt_norm ζ]
   · simp
   · have hnorm : euclideanNorm (r⁻¹ • x) = r⁻¹ * euclideanNorm x := by
       rw [euclideanNorm_smul, abs_of_pos (inv_pos.mpr hr)]
-    rw [hnorm]
-    rw [lt_inv_mul_iff₀ hr]
+    rw [hnorm, lt_inv_mul_iff₀ hr]
     simpa [mul_comm, mul_left_comm, mul_assoc] using hx
 
 /-- The scaled self-convolution is bounded by the volume of the scaled cutoff support. -/
@@ -397,9 +383,7 @@ theorem integrable_indicator_Ici_rpow_neg_one_sub {α c : ℝ}
     Integrable
       ((Set.Ici c).indicator (fun r : ℝ => r ^ (-(1 + α))))
       (volume : Measure ℝ) := by
-  have htail :
-      IntegrableOn (fun r : ℝ => r ^ (-(1 + α))) (Set.Ioi c)
-        (volume : Measure ℝ) :=
+  have htail :=
     integrableOn_Ioi_rpow_of_lt (by linarith : -(1 + α) < -1) hc
   exact (htail.congr_set_ae Ioi_ae_eq_Ici.symm).integrable_indicator measurableSet_Ici
 
@@ -410,14 +394,7 @@ theorem integral_indicator_Ici_rpow_neg_one_sub {α c : ℝ}
         (Set.Ici c).indicator (fun r : ℝ => r ^ (-(1 + α))) r
         ∂(volume : Measure ℝ)) =
       c ^ (-α) / α := by
-  have htail :
-      IntegrableOn (fun r : ℝ => r ^ (-(1 + α))) (Set.Ici c)
-    (volume : Measure ℝ) :=
-    (integrableOn_Ioi_rpow_of_lt (by linarith : -(1 + α) < -1) hc).congr_set_ae
-      Ioi_ae_eq_Ici.symm
-  rw [integral_indicator measurableSet_Ici]
-  rw [integral_Ici_eq_integral_Ioi]
-  rw [integral_Ioi_rpow_of_lt (by linarith : -(1 + α) < -1) hc]
+  rw [integral_indicator measurableSet_Ici, integral_Ici_eq_integral_Ioi, integral_Ioi_rpow_of_lt (by linarith : -(1 + α) < -1) hc]
   field_simp [hα.ne']
   ring_nf
 

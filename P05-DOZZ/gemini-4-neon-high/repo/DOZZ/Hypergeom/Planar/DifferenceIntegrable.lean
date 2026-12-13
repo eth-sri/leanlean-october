@@ -40,8 +40,6 @@ private theorem measurable_complex_norm_rpow (p : ℝ) :
 
 private theorem measurable_planarDifferenceKernel (k β : ℝ) (z : ℂ) :
     Measurable (DOZZ.planarDifferenceKernel k β z) := by
-  change Measurable (fun u : ℂ =>
-    (‖u - z‖ ^ k - ‖u‖ ^ k) / ‖u‖ ^ β)
   apply Measurable.div
   · exact (measurable_nonneg_rpow (by fun_prop)
       (fun u => norm_nonneg (u - z)) k).sub (measurable_complex_norm_rpow k)
@@ -63,7 +61,7 @@ private theorem abs_planarDifferenceKernel_local_le (k β : ℝ)
       calc
         ‖u - z‖ ≤ ‖u‖ + ‖z‖ := norm_sub_le _ _
         _ ≤ 3 * ‖z‖ := by linarith
-    have hpow : ‖u - z‖ ^ k ≤ (3 * ‖z‖) ^ k :=
+    have hpow :=
       Real.rpow_le_rpow (norm_nonneg _) hshift hk.le
     have hnum : |‖u - z‖ ^ k - ‖u‖ ^ k| ≤
         (3 * ‖z‖) ^ k + ‖u‖ ^ k := by
@@ -91,21 +89,19 @@ private theorem abs_planarDifferenceKernel_tail_le (k β : ℝ)
       (k + (k * (1 + (15 / 4) *
         ((1 - k / 2) * (1 / 4 : ℝ) ^ (k / 2 - 2))) / 2)) * ‖z‖ *
         ‖u‖ ^ (k - 1 - β) := by
-  have hr : 0 < ‖u‖ := norm_pos_iff.mpr hu
+  have hr := norm_pos_iff.mpr hu
   let w : ℂ := z / u
   have hw : ‖w‖ ≤ 1 / 2 := by
-    dsimp [w]
     rw [norm_div]
     apply (div_le_iff₀ hr).2
     nlinarith [norm_nonneg z]
-  let T : ℝ := k * (1 + (15 / 4) *
+  let T := k * (1 + (15 / 4) *
     ((1 - k / 2) * (1 / 4 : ℝ) ^ (k / 2 - 2)))
   have hT : 0 ≤ T := by
-    dsimp [T]
     have hfactor : 0 ≤ 1 - k / 2 := by linarith
     positivity
   have hTaylor := norm_unit_taylor_remainder_le k hk hk₂ w hw
-  have hRe : |w.re| ≤ ‖w‖ := Complex.abs_re_le_norm w
+  have hRe := Complex.abs_re_le_norm w
   have hfirst : |‖(1 : ℂ) - w‖ ^ k - 1| ≤ (k + T / 2) * ‖w‖ := by
     calc
       |‖(1 : ℂ) - w‖ ^ k - 1| =
@@ -132,7 +128,7 @@ private theorem abs_planarDifferenceKernel_tail_le (k β : ℝ)
   have hnum : |‖u - z‖ ^ k - ‖u‖ ^ k| ≤
       (k + T / 2) * ‖u‖ ^ k * ‖w‖ := by
     rw [hfactor]
-    have hpow : 0 ≤ ‖u‖ ^ k := Real.rpow_nonneg (norm_nonneg u) k
+    have hpow := Real.rpow_nonneg (norm_nonneg u) k
     calc
       |‖u‖ ^ k * ‖(1 : ℂ) - w‖ ^ k - ‖u‖ ^ k| =
           ‖u‖ ^ k * |‖(1 : ℂ) - w‖ ^ k - 1| := by
@@ -166,27 +162,23 @@ theorem integrableOn_planarDifferenceKernel_ball (k β : ℝ)
     (hk : 0 < k) (hβ : k < β) (hβ₂ : β < 2) (z : ℂ) (hz : z ≠ 0) :
     IntegrableOn (DOZZ.planarDifferenceKernel k β z)
       (ball (0 : ℂ) (2 * ‖z‖)) volume := by
-  let R : ℝ := 2 * ‖z‖
-  let A : ℝ := (3 * ‖z‖) ^ k
+  let R := 2 * ‖z‖
+  let A := (3 * ‖z‖) ^ k
   have hR : 0 < R := by dsimp [R]; positivity
   have hA : 0 ≤ A := by dsimp [A]; positivity
   have hp₀ : -2 < -β := by linarith
   have hp₁ : -2 < k - β := by linarith
-  have h₀ : IntegrableOn (fun u : ℂ => A * ‖u‖ ^ (-β)) (ball 0 R) volume :=
+  have h₀ :=
     ((integrableOn_norm_rpow_ball_iff (-β) R hR).2 hp₀).const_mul A
-  have h₁ : IntegrableOn (fun u : ℂ => ‖u‖ ^ (k - β)) (ball 0 R) volume :=
+  have h₁ :=
     (integrableOn_norm_rpow_ball_iff (k - β) R hR).2 hp₁
-  have hmajor : IntegrableOn (fun u : ℂ => A * ‖u‖ ^ (-β) + ‖u‖ ^ (k - β))
-      (ball 0 R) volume := h₀.add h₁
-  change Integrable (DOZZ.planarDifferenceKernel k β z) (volume.restrict (ball 0 R))
+  have hmajor := h₀.add h₁
   apply hmajor.mono' (measurable_planarDifferenceKernel k β z).aestronglyMeasurable
   filter_upwards [ae_restrict_mem Metric.isOpen_ball.measurableSet] with u hu
   have hball : ‖u‖ < 2 * ‖z‖ := by
-    dsimp [R] at hu
     simpa [Metric.mem_ball, dist_zero_right] using hu
   have hpoint := abs_planarDifferenceKernel_local_le k β hk hβ z u hball
   rw [Real.norm_eq_abs]
-  change |DOZZ.planarDifferenceKernel k β z u| ≤ _
   simpa [A, mul_assoc] using hpoint
 
 theorem integrableOn_planarDifferenceKernel_tail (k β : ℝ)
@@ -194,7 +186,7 @@ theorem integrableOn_planarDifferenceKernel_tail (k β : ℝ)
     (z : ℂ) (hz : z ≠ 0) :
     IntegrableOn (DOZZ.planarDifferenceKernel k β z)
       (ball (0 : ℂ) (2 * ‖z‖))ᶜ volume := by
-  let R : ℝ := 2 * ‖z‖
+  let R := 2 * ‖z‖
   let p : ℝ := k - 1 - β
   let T : ℝ := k * (1 + (15 / 4) *
     ((1 - k / 2) * (1 / 4 : ℝ) ^ (k / 2 - 2)))
@@ -210,10 +202,7 @@ theorem integrableOn_planarDifferenceKernel_tail (k β : ℝ)
   have hrad : IntegrableOn (fun u : ℂ => ‖u‖ ^ p)
       (ball (0 : ℂ) R)ᶜ volume :=
     (integrableOn_norm_rpow_ball_compl_iff p R hR).2 hp
-  have hmajor : IntegrableOn (fun u : ℂ => A * ‖u‖ ^ p)
-      (ball (0 : ℂ) R)ᶜ volume := hrad.const_mul A
-  change Integrable (DOZZ.planarDifferenceKernel k β z)
-      (volume.restrict (ball (0 : ℂ) R)ᶜ)
+  have hmajor := hrad.const_mul A
   apply hmajor.mono' (measurable_planarDifferenceKernel k β z).aestronglyMeasurable
   filter_upwards [ae_restrict_mem Metric.isOpen_ball.measurableSet.compl] with u hu
   have hlarge : 2 * ‖z‖ ≤ ‖u‖ := by
@@ -228,7 +217,6 @@ theorem integrableOn_planarDifferenceKernel_tail (k β : ℝ)
     exact hu h0ball
   have hpoint := abs_planarDifferenceKernel_tail_le k β hk hk₂ z u hu hlarge
   rw [Real.norm_eq_abs]
-  change |DOZZ.planarDifferenceKernel k β z u| ≤ A * ‖u‖ ^ p
   simpa [A, p, T, mul_assoc] using hpoint
 
 theorem integrable_planarDifferenceKernel (k β : ℝ)

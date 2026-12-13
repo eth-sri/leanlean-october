@@ -31,11 +31,11 @@ theorem negativeLastExitTime_le_iff_no_future_visit
     (hbounded : BddAbove {u : ℝ≥0 | p u = -c}) :
     negativeLastExitTime p c ≤ t ↔ ∀ u : ℝ≥0, t < u → p u ≠ -c := by
   rw [negativeLastExitTime]
-  let A : Set ℝ≥0 := {u | p u = -c}
+  let A := {u | p u = -c}
   by_cases hA : A.Nonempty
   · constructor
     · intro hlast u htu hu
-      have hu_le : u ≤ sSup A := le_csSup hbounded hu
+      have hu_le := le_csSup hbounded hu
       exact (not_lt_of_ge (hu_le.trans hlast)) htu
     · intro havoid
       apply csSup_le hA

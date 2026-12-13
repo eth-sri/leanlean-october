@@ -23,7 +23,7 @@ theorem fusion_localDifference_normalized_tendsto {Ω : Type*} [MeasurableSpace 
       (nhds (gammaHalfRootedCoefficient P M γ α₁ α₂ α₃ p)) := by
   obtain ⟨hk, hβ, hβ2, _, _⟩ := fusion_difference_parameters γ α₁ hγ hlo hα₁
   let K := planarDifferenceKernel (γ ^ 2 / 2) (γ * α₁) 1
-  have hK : Integrable K volume := (planar_difference_integral _ _ hk hβ hβ2 1).1
+  have hK := (planar_difference_integral _ _ hk hβ hβ2 1).1
   have hm : Measurable K := by
     unfold K planarDifferenceKernel
     exact (((measurable_id.sub_const (1 : ℂ)).norm.pow_const _).sub

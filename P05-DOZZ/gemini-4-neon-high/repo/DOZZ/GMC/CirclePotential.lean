@@ -47,9 +47,9 @@ theorem abs_log_sub_log_le {p q b : ℝ} (hb : 0 < b) (hp : b ≤ p) (hq : b ≤
   wlog hpq : q ≤ p generalizing p q
   · rw [abs_sub_comm, abs_sub_comm p q]
     exact this hq hp (le_of_not_ge hpq)
-  have hq0 : 0 < q := lt_of_lt_of_le hb hq
-  have hp0 : 0 < p := lt_of_lt_of_le hb hp
-  have h1 : 0 ≤ Real.log p - Real.log q := sub_nonneg.2 (Real.log_le_log hq0 hpq)
+  have hq0 := lt_of_lt_of_le hb hq
+  have hp0 := lt_of_lt_of_le hb hp
+  have h1 := sub_nonneg.2 (Real.log_le_log hq0 hpq)
   rw [abs_of_nonneg h1, abs_of_nonneg (sub_nonneg.2 hpq), ← Real.log_div hp0.ne' hq0.ne']
   calc Real.log (p / q) ≤ p / q - 1 := Real.log_le_sub_one_of_pos (div_pos hp0 hq0)
     _ = (p - q) / q := by field_simp
@@ -161,7 +161,7 @@ theorem integral_gffKernel_circleMeasure (u y : ℂ) (s : ℝ) :
 
 theorem circleKernel_eq (x y : ℂ) (r s : ℝ) :
     circleKernel x r y s = circleAverage (innerPot y s) x (Real.exp (-r)) := by
-  have h : (fun u => ∫ v, gffKernel u v ∂circleMeasure y s) = innerPot y s :=
+  have h :=
     funext fun u => integral_gffKernel_circleMeasure u y s
   unfold circleKernel
   rw [h, integral_circleMeasure_eq_circleAverage (continuous_innerPot y s).measurable]

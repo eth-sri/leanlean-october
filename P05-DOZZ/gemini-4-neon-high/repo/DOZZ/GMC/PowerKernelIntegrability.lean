@@ -71,7 +71,7 @@ theorem complex_norm_sub_neg_rpow_lintegral_uniform_compacts
   refine ⟨C, hC, ?_⟩
   intro u hu
   let e : ℂ → ℂ := fun z => z + u
-  have he : MeasurePreserving e volume volume :=
+  have he :=
     MeasureTheory.measurePreserving_add_right volume u
   have hchange :
       ∫⁻ z in L, ENNReal.ofReal (‖z - u‖ ^ (-α)) ∂volume =
@@ -87,7 +87,7 @@ theorem complex_norm_sub_neg_rpow_lintegral_uniform_compacts
             intro z hz
             simp [f]
   have hsubset (z : ℂ) (hz : z ∈ e ⁻¹' L) : z ∈ B := by
-    have hzu : z + u ∈ L := hz
+    have hzu := hz
     have hnorm : ‖z‖ = ‖(z + u) - u‖ := by rw [add_sub_cancel_right]
     have h1 := hLnorm (z + u) hzu
     have h2 := hKnorm u hu
@@ -119,9 +119,7 @@ theorem complex_norm_pair_neg_rpow_lintegral_isCompact
   have hnorm : Measurable (fun p : ℂ × ℂ => ‖p.1 - p.2‖) := by fun_prop
   have hpow : Measurable (fun p : ℂ × ℂ => ‖p.1 - p.2‖ ^ α) :=
     (Real.continuous_rpow_const hαpos.le).measurable.comp hnorm
-  have hf : Measurable f := by
-    dsimp [f]
-    exact ENNReal.measurable_ofReal.comp (measurable_inv.comp hpow)
+  have hf : Measurable f := by fun_prop
   have hpair :
       ∫⁻ p in K ×ˢ K, f p ∂(volume.prod volume) =
         ∫⁻ x in K, ∫⁻ y in K, f (x, y) ∂volume ∂volume :=
@@ -131,7 +129,6 @@ theorem complex_norm_pair_neg_rpow_lintegral_isCompact
     have hfun : (fun y : ℂ => f (x, y)) =
         fun y => ENNReal.ofReal (‖y - x‖ ^ (-α)) := by
       funext y
-      dsimp [f]
       rw [Real.rpow_neg (norm_nonneg (y - x)), norm_sub_rev]
     rw [hfun]
     exact huniform x hx
@@ -144,7 +141,6 @@ theorem complex_norm_pair_neg_rpow_lintegral_isCompact
       _ = C * volume K := by simp [lintegral_const]
   have hkernel : (fun p : ℂ × ℂ => ENNReal.ofReal (‖p.1 - p.2‖ ^ (-α))) = f := by
     funext p
-    dsimp [f]
     rw [Real.rpow_neg (norm_nonneg (p.1 - p.2))]
   refine ⟨C * volume K, ENNReal.mul_ne_top hC hK.measure_ne_top, ?_⟩
   rw [hkernel, hpair]

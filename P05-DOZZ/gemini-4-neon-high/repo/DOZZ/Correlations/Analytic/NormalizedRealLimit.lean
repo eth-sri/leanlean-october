@@ -61,7 +61,7 @@ theorem normalized_vertex_real_limit
     (1 + 2 * ∑ j, ‖z j‖) (by norm_num)] with n hn
   have hball := exterior_ball_subset_retainedRegion z _ hR hzR (n : ℝ)
     (Nat.cast_nonneg _) hn.2.2.2
-  have hne : (retainedRegion z (n : ℝ)).Nonempty :=
+  have hne :=
     (Metric.nonempty_ball.mpr (by norm_num : (0 : ℝ) < 1 / 8)).mono hball
   exact (normalized_vertex_moment_ofReal P X hX γ hγ hγ2 M hM Xc hc α z (n : ℝ)
     (Nat.cast_nonneg _) (retainedRegion z (n : ℝ)) (retainedRegion_isOpen z _)

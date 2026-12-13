@@ -46,14 +46,7 @@ theorem gaussParameterSeriesTerm_differentiableOn
   have hCinv := hC.inv hCne
   have hcoeff : DifferentiableOn ℂ
       (fun p : ℂ × ℂ × ℂ => ordinaryHypergeometricCoefficient p.1 p.2.1 p.2.2 n) U := by
-    change DifferentiableOn ℂ
-      (fun p : ℂ × ℂ × ℂ => (n !⁻¹ : ℂ) *
-        (ascPochhammer ℂ n).eval p.1 * (ascPochhammer ℂ n).eval p.2.1 *
-          ((ascPochhammer ℂ n).eval p.2.2)⁻¹) U
     exact (((differentiableOn_const _).mul hA).mul hB).mul hCinv
-  change DifferentiableOn ℂ
-    (fun p : ℂ × ℂ × ℂ =>
-      ordinaryHypergeometricCoefficient p.1 p.2.1 p.2.2 n * z ^ n) U
   exact hcoeff.mul_const _
 
 /-- Successive parameterized terms obey the pointwise Gauss coefficient recurrence. -/

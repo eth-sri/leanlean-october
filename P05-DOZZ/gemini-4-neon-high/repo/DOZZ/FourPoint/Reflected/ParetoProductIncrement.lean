@@ -39,9 +39,7 @@ theorem reflected_pareto_increment_aestronglyMeasurable
   change AEMeasurable (fun v : (Ω × Λ) × ℝ => S v.1.2)
     ((P.prod R).prod (paretoMeasure 1 a)) at hSS
   have hpow : Measurable (fun x : ℝ => x^(-p)) := by fun_prop
-  have hK : AEMeasurable (fun v : (Ω × Λ) × ℝ =>
-      (A v.1.1+b v.1.1*S v.1.2*v.2)^(-p)-(A v.1.1)^(-p))
-        ((P.prod R).prod (paretoMeasure 1 a)) :=
+  have hK :=
     (hpow.comp_aemeasurable (hAA.add ((hbb.mul hSS).mul measurable_snd.aemeasurable))).sub
       (hpow.comp_aemeasurable hAA)
   exact hK.aestronglyMeasurable.integral_prod_right'

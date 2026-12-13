@@ -39,15 +39,10 @@ theorem tendsto_measureReal_dyadicLastExitEndpointExcess_ge
       (fun n => P.real {p | δ ≤ dyadicLastExitEndpointExcess n c p})
       atTop (𝓝 0) := by
   have : IsProbabilityMeasure P := hP.2.1
-  let E : ℕ → Set BrownianPath := fun n =>
+  let E := fun n =>
     {p | δ ≤ dyadicLastExitEndpointExcess n c p}
-  have hstateJoint : Measurable (fun z : ℝ≥0 × BrownianPath =>
-      conditionedPositiveStateAt z.1 z.2) := by
-    change Measurable (fun z : ℝ≥0 × BrownianPath => -(z.2 z.1))
-    exact measurable_brownianPath_evaluation.neg
+  have hstateJoint := measurable_brownianPath_evaluation.neg
   have hY (n : ℕ) : Measurable (dyadicLastExitEndpointExcess n c) := by
-    change Measurable (fun p => conditionedPositiveStateAt
-      (dyadicLastExitCeilingTime n (negativeLastExitTime p (c : ℝ))) p - (c : ℝ))
     exact (hstateJoint.comp
       (((measurable_dyadicLastExitCeilingTime n).comp
         (measurable_negativeLastExitTime_joint.comp
@@ -63,7 +58,7 @@ theorem tendsto_measureReal_dyadicLastExitEndpointExcess_ge
   have hflim : ∀ᵐ p ∂P, Tendsto
       (fun n => (E n).indicator (fun _ => (1 : ℝ)) p) atTop (𝓝 0) := by
     filter_upwards [hYlim] with p hp
-    have hlt : ∀ᶠ n : ℕ in atTop, dyadicLastExitEndpointExcess n c p < δ :=
+    have hlt :=
       hp.eventually (Iio_mem_nhds hδ)
     have heq : (fun n : ℕ => (E n).indicator (fun _ => (1 : ℝ)) p) =ᶠ[atTop]
         fun _ => (0 : ℝ) := by
@@ -126,8 +121,6 @@ theorem tendsto_measureReal_dyadicPositiveLastExitRationalEvent_zero_eval_ge
     Tendsto
       (fun n => P.real (dyadicPositiveLastExitRationalEvent n (c : ℝ)
         {y | δ ≤ y 0})) atTop (𝓝 0) := by
-  have hC : MeasurableSet {y : ℚ → ℝ | δ ≤ y 0} :=
-    measurableSet_le measurable_const (measurable_pi_apply 0)
   have hset (n : ℕ) :
       dyadicPositiveLastExitRationalEvent n (c : ℝ) {y | δ ≤ y 0} =
         {p | δ ≤ dyadicLastExitEndpointExcess n c p} := by

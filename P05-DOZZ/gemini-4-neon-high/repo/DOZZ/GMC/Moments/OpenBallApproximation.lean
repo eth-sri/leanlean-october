@@ -63,7 +63,7 @@ theorem openBallApproxFun_tendsto (z : ℂ) (R : ℝ) (x : ℂ) :
         have := (div_lt_iff₀ hgap).mp hn'
         nlinarith
       simp [openBallApproxFun, min_eq_left hprod]
-    have hT : Tendsto (fun n : ℕ => openBallApproxFun z R n x) atTop (𝓝 1) :=
+    have hT :=
       Tendsto.congr' hEventually tendsto_const_nhds
     convert hT using 1
     simpa [dist_eq_norm] using hx

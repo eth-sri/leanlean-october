@@ -135,15 +135,12 @@ theorem planar_mixed_integral (k β : ℝ) (hk : 0 < k)
               (Real.Gamma (β / 2) * Real.Gamma (1 - k / 2) *
                 Real.Gamma (1 + (k - β) / 2))) : ℝ) : ℂ) := by
             apply congrArg Complex.ofReal
-            dsimp [q, C]
             ring
       _ = DOZZ.planarGaussConstant k β :=
             positive_riesz_coefficient_eq_planarGaussConstant k β hk hβ hβ₂
   have halg : (k / 2) ^ 2 * C * N = (q ^ 2 * N) * ((k / 2) ^ 2 / q ^ 2 * C) := by
     field_simp [ne_of_gt hq]
   refine ⟨hkernelInt, ?_⟩
-  change Complex.ofReal ((k / 2) ^ 2 * (∫ u : ℂ, DOZZ.planarMixedKernel k β z u)) =
-    Complex.ofReal (q ^ 2 * N) * DOZZ.planarGaussConstant k β
   calc
     _ = Complex.ofReal ((k / 2) ^ 2 * C * N) := by
       rw [hconv]

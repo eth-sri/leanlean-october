@@ -21,12 +21,10 @@ theorem fusion_difference_exterior_kernel_bound (γ α₁ α₂ α₃ : ℝ) (z 
       (‖x - z‖ ^ (γ ^ 2 / 2) - ‖x‖ ^ (γ ^ 2 / 2)) * F := by
     unfold fusionDifferenceKernel gammaHalfKernel
     simp only [sub_zero]
-    dsimp only [F]
     ring
   have hk : gammaHalfKernel γ α₁ α₂ α₃ 0 x = ‖x‖ ^ (γ ^ 2 / 2) * F := by
     unfold gammaHalfKernel
     simp only [sub_zero]
-    dsimp only [F]
     ring
   rw [he, abs_mul, abs_of_nonneg hF, hk]
   exact (mul_le_mul_of_nonneg_right (fusion_difference_exterior_numerator (γ ^ 2 / 2) z x hz hx) hF).trans_eq (by ring)

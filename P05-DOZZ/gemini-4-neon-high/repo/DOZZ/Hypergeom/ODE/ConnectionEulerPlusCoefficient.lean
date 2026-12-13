@@ -37,8 +37,8 @@ theorem connectionPlusFirstCramer_eq_gamma_of_real
     (hδInt : ((c - a - b : ℝ) : ℂ) ∈ gaussConnectionIntegerRangeᶜ) :
     connectionPlusFirstCramerCoefficient H (a, b, c) =
       gaussConnectionPlusGammaCoefficient₁ (a, b, c) := by
-  let A : ℝ := a - c + 1
-  let B : ℝ := b - c + 1
+  let A := a - c + 1
+  let B := b - c + 1
   let C : ℝ := 2 - c
   let p : ℂ × ℂ × ℂ := (a, b, c)
   have hδ' : C - A - B = c - a - b := by dsimp [A, B, C]; ring
@@ -62,9 +62,9 @@ theorem connectionPlusFirstCramer_eq_gamma_of_real
       calc
         (n : ℂ) = (c : ℂ) - (a : ℂ) - (b : ℂ) := hn.symm
         _ = ((c - a - b : ℝ) : ℂ) := by push_cast; ring
-  let K : ℝ → ℝ := realGaussEulerKernelIntegral A B C
-  let N : ℝ := Real.Gamma C / (Real.Gamma B * Real.Gamma (C - B))
-  let L : ℝ := Real.Gamma C * Real.Gamma (C - A - B) /
+  let K := realGaussEulerKernelIntegral A B C
+  let N := Real.Gamma C / (Real.Gamma B * Real.Gamma (C - B))
+  let L := Real.Gamma C * Real.Gamma (C - A - B) /
     (Real.Gamma (C - A) * Real.Gamma (C - B))
   have hEuler := realGaussEulerKernelIntegral_tendsto_gauss_value A B C hA hB
     (by rw [hδ']; exact hδ)
@@ -100,8 +100,7 @@ theorem connectionPlusFirstCramer_eq_gamma_of_real
           simp only [gaussFPlus]
           rw [show (1 : ℂ) - (c : ℂ) = ((1 - c : ℝ) : ℂ) by push_cast; ring,
             hAc, hBc, hCc]]
-    rw [← hEulerFamily']
-    rw [← Complex.ofReal_mul]
+    rw [← hEulerFamily', ← Complex.ofReal_mul]
   have hF := hFvalue.congr' hEulerEq.symm
   have hδre : 0 < (((c : ℂ) - (a : ℂ) - (b : ℂ)).re) := by
     rw [show (c : ℂ) - (a : ℂ) - (b : ℂ) = ((c - a - b : ℝ) : ℂ) by push_cast; ring]

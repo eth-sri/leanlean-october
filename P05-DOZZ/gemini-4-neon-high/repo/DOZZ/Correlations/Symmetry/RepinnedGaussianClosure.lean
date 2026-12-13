@@ -19,7 +19,7 @@ theorem reflection_normalization_in_repinned_closure
       (fun ω => Xc ω 1 0) := by
   let : IsProbabilityMeasure P := hX.1
   let L := fun ω => Xc ω 1 0
-  have hL : MemLp L 2 P := hXc.2.1 1 0
+  have hL := hXc.2.1 1 0
   obtain ⟨f, hgap, hint⟩ := exists_testFn_circleEnergyGap_and_integral_tendsto 0 0
   have hmass : Tendsto (fun n => testMass (f n)) atTop (𝓝 1) := by
     have h := hint (fun _ => (1 : ℝ)) continuous_const

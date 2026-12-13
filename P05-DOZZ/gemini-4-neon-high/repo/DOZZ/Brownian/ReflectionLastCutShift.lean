@@ -38,7 +38,7 @@ theorem twoSidedReflectionMass_eq_cut_add_tail {Ω : Type*}
     twoSidedReflectionMass γ B Z ω =
       twoSidedReflectionCutMass γ c B Z ω + twoSidedReflectionTailMass γ c B Z ω := by
   let b := -((negativeLastExitTime (B ω).2 c : ℝ))
-  let f : ℝ → ℝ≥0∞ := fun s =>
+  let f := fun s =>
     ENNReal.ofReal (Real.exp (γ * twoSidedConditionedValue B ω s))
   have hcut : twoSidedReflectionCutMass γ c B Z ω = ∫⁻ s in Ici b, f s ∂Z ω := by
     unfold twoSidedReflectionCutMass
@@ -79,10 +79,7 @@ theorem lastExitReflectedMeasure_law_independent
   have hD : AEMeasurable D P := hB
   have hτ : Measurable (fun p : BrownianPath => negativeLastExitTime p c) :=
     measurable_negativeLastExitTime_joint.comp (measurable_const.prodMk measurable_id)
-  have hT : Measurable T := by
-    change Measurable (fun p : BrownianPath =>
-      (negativeLastExitTime p c : ℝ))
-    exact NNReal.continuous_coe.measurable.comp hτ
+  have hT : Measurable T := by fun_prop
   have hDZ : IndepFun D Z P := hInd
   have hY := lateralGMC_random_translation P γ Z hZ D hD hDZ T hT
   have hR : Measurable R := Measure.measurable_map _ (by fun_prop)
@@ -95,7 +92,7 @@ theorem lastExitReflectedMeasure_law_independent
     funext s
     simp only [Function.comp_apply]
     ring_nf
-  have hZA : AEMeasurable Z P := hZ.2.2.2.1
+  have hZA := hZ.2.2.2.1
   have hsymm : (P.map Z).map R = P.map Z := by
     calc
       (P.map Z).map R = P.map (R ∘ Z) := by
@@ -132,30 +129,28 @@ theorem postLastExit_reflectedJointLaw_eq
     P.map (fun ω =>
       (negativeConditionedPostLastExitPath c (B ω).2, lastExitReflectedMeasure c B Z ω)) =
       P.map (fun ω => ((B ω).2, Z ω)) := by
-  let D : Ω → BrownianPath := fun ω => (B ω).2
-  let U : Ω → BrownianPath := fun ω => negativeConditionedPostLastExitPath c (D ω)
-  let M : Ω → Measure ℝ := fun ω => lastExitReflectedMeasure c B Z ω
+  let D := fun ω => (B ω).2
+  let U := fun ω => negativeConditionedPostLastExitPath c (D ω)
+  let M := fun ω => lastExitReflectedMeasure c B Z ω
   let : IsProbabilityMeasure P := hZ.2.2.1
-  have hD : AEMeasurable D P := hB.1
-  have hU : AEMeasurable U P := by
-    exact (measurable_negativeConditionedPostLastExitPath c).comp_aemeasurable hD
+  have hD := hB.1
+  have hU := (measurable_negativeConditionedPostLastExitPath c).comp_aemeasurable hD
   have hPathShift := negativeConditioned_postLastExit_law ν c hν hc (P.map D) hB.2
   have hUlaw : P.map U = P.map D := by
-    change P.map (negativeConditionedPostLastExitPath c ∘ D) = P.map D
     calc
       P.map (negativeConditionedPostLastExitPath c ∘ D) =
           (P.map D).map (negativeConditionedPostLastExitPath c) :=
         (AEMeasurable.map_map_of_aemeasurable
           (measurable_negativeConditionedPostLastExitPath c).aemeasurable hD).symm
       _ = P.map D := hPathShift.2
-  have hIndDZ : IndepFun D Z P := hInd.comp measurable_snd measurable_id
+  have hIndDZ := hInd.comp measurable_snd measurable_id
   have hTrans := lastExitReflectedMeasure_law_independent P γ c B Z hD hZ hIndDZ
-  have hM : AEMeasurable M P := hTrans.1
-  have hUIndM : IndepFun U M P :=
+  have hM := hTrans.1
+  have hUIndM :=
     hTrans.2.2.comp (measurable_negativeConditionedPostLastExitPath c) measurable_id
-  have hPairUM : P.map (fun ω => (U ω, M ω)) = (P.map U).prod (P.map M) :=
+  have hPairUM :=
     (indepFun_iff_map_prod_eq_prod_map_map hU hM).1 hUIndM
-  have hPairDZ : P.map (fun ω => (D ω, Z ω)) = (P.map D).prod (P.map Z) :=
+  have hPairDZ :=
     (indepFun_iff_map_prod_eq_prod_map_map hD hZ.2.2.2.1).1 hIndDZ
   calc
     P.map (fun ω => (negativeConditionedPostLastExitPath c (B ω).2,
@@ -229,8 +224,6 @@ theorem twoSidedReflectionTailMass_eq_postLastExit_entranceMass {Ω : Type*}
       _ = ∫⁻ s in g ⁻¹' Ioi (0 : ℝ), φ (g s) ∂Z ω :=
         setLIntegral_map measurableSet_Ioi hφ hg
       _ = _ := by rw [hpre]
-  change ∫⁻ s in Iio (-τ),
-      ENNReal.ofReal (Real.exp (γ * twoSidedConditionedValue B ω s)) ∂Z ω = _
   calc
     _ = ∫⁻ s in Iio (-τ),
         ENNReal.ofReal (Real.exp (-γ * c)) * φ (g s) ∂Z ω := by

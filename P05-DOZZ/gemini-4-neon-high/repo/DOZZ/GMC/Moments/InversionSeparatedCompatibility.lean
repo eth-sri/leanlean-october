@@ -66,8 +66,8 @@ theorem inversion_separated_kernel_uniform {m R d η : ℝ}
     (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_left _ _))
   have hδη : δ ≤ η / 8 :=
     (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_right _ _))
-  have hx : x ≠ 0 := norm_pos_iff.mp (by linarith only [hxlo, hm])
-  have hy : y ≠ 0 := norm_pos_iff.mp (by linarith only [hylo, hm])
+  have hx := norm_pos_iff.mp (by linarith only [hxlo, hm])
+  have hy := norm_pos_iff.mp (by linarith only [hylo, hm])
   have hxy : x ≠ y := by
     intro h
     have hz : ‖x - y‖ = 0 := by simp only [h, sub_self, norm_zero]
@@ -80,7 +80,6 @@ theorem inversion_separated_kernel_uniform {m R d η : ℝ}
     linarith only [hr, hs, ht, hδA, hdist]
   have hnorms : ‖x‖ * ‖y‖ ≤ A := by
     have hp := mul_le_mul hxhi hyhi (norm_nonneg _) hR
-    dsimp [A]
     nlinarith only [hp, hR]
   have hsource : Real.exp (-r) + Real.exp (-s) ≤ ‖x⁻¹ - y⁻¹‖ := by
     rw [complexInv_distance_of_ne_zero hx hy]
@@ -91,7 +90,6 @@ theorem inversion_separated_kernel_uniform {m R d η : ℝ}
       _ ≤ ‖x - y‖ := hδA.trans hdist
   have hproduct : (‖x‖ + Real.exp (-r)) * ‖y‖ ≤ A - 1 := by
     have hp := mul_le_mul (add_le_add hxhi (hr.trans hδ1)) hyhi (norm_nonneg _) (by positivity)
-    dsimp [A]
     nlinarith only [hp, hR]
   have hmixed : Real.exp (-s) * ((‖x‖ + Real.exp (-r)) * ‖y‖) ≤
       ‖x - y‖ - Real.exp (-r) := by
@@ -100,8 +98,7 @@ theorem inversion_separated_kernel_uniform {m R d η : ℝ}
     nlinarith only [hp, hbig, hr, hdist]
   have ht := inversion_mixed_kernel_difference_le hx hy hxy
     (by linarith only [hr, hδm, hxlo, hm]) hmixed htarget hsource
-  have hsum : 2 * (Real.exp (-r) + Real.exp (-s)) < η := by
-    linarith only [hr, hs, hδη, hη]
+  have hsum : 2 * (Real.exp (-r) + Real.exp (-s)) < η := by linarith
   exact ⟨ht.1.trans_lt hsum, ht.2.trans_lt hsum⟩
 
 end DOZZ.Proofs

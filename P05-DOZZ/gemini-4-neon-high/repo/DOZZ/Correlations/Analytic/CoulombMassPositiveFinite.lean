@@ -37,10 +37,9 @@ theorem coulomb_mass_pos_finite_ae
   have hfin := coulombMass_moment_lt_top_of_pos P X hX γ hγ hγ2 M hM z hz α αinf t
     ht.1.1 ht.1.2 (fun k => (ht.2.2 k).2) ht.2.1.2
   obtain ⟨hR, hzR⟩ := coulomb_exterior_radius_bounds z
-  let c : ℝ≥0∞ := ENNReal.ofReal ((2 : ℝ) ^ (-∑ j, |γ * α j|)) *
+  let c := ENNReal.ofReal ((2 : ℝ) ^ (-∑ j, |γ * α j|)) *
     ENNReal.ofReal ((1 + 2 * ∑ j, ‖z j‖ + 2) ^ (-|γ * αinf|))
   have hc : c ≠ 0 := by
-    have hs : 0 ≤ ∑ j, ‖z j‖ := Finset.sum_nonneg fun j _ => norm_nonneg _
     exact mul_ne_zero
       (ENNReal.ofReal_pos.mpr (Real.rpow_pos_of_pos (by norm_num) _)).ne'
       (ENNReal.ofReal_pos.mpr (Real.rpow_pos_of_pos (by linarith) _)).ne'

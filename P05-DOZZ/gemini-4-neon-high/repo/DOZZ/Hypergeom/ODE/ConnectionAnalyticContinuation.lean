@@ -24,7 +24,7 @@ def gaussConnectionIntegerRange : Set ℂ := Set.range fun n : ℤ => (n : ℂ)
 
 private theorem gaussConnectionIntegerRange_isClosed :
     IsClosed gaussConnectionIntegerRange := by
-  have hIso : Isometry (fun n : ℤ => (n : ℂ)) := Complex.isometry_intCast
+  have hIso := Complex.isometry_intCast
   exact hIso.isClosedEmbedding.isClosed_range
 
 private theorem gaussNonintegerDomain_isOpen :
@@ -33,9 +33,9 @@ private theorem gaussNonintegerDomain_isOpen :
 
 private theorem gaussNonintegerDomain_isPreconnected :
     IsPreconnected gaussConnectionIntegerRangeᶜ := by
-  have hcount : gaussConnectionIntegerRange.Countable :=
+  have hcount :=
     Set.countable_range fun n : ℤ => (n : ℂ)
-  have hpath : IsPathConnected gaussConnectionIntegerRangeᶜ :=
+  have hpath :=
     Set.Countable.isPathConnected_compl_of_one_lt_rank
       (E := ℂ) (by rw [Complex.rank_real_complex]; norm_num) hcount
   exact hpath.isConnected.isPreconnected
@@ -60,9 +60,9 @@ theorem eq_of_eq_on_open_gaussConnection_box
       f (gaussConnectionCoordinates c δ a) = g (gaussConnectionCoordinates c δ a))
     {a b c : ℂ} (hp : (a, b, c) ∈ gaussConnectionParameterDomain) :
     f (a, b, c) = g (a, b, c) := by
-  let F : ℂ → ℂ → ℂ → ℂ := fun c δ a =>
+  let F := fun c δ a =>
     f (gaussConnectionCoordinates c δ a)
-  let G : ℂ → ℂ → ℂ → ℂ := fun c δ a =>
+  let G := fun c δ a =>
     g (gaussConnectionCoordinates c δ a)
   have hFdiff (c δ a : ℂ) (hc : c ∈ gaussConnectionIntegerRangeᶜ)
       (hδ : δ ∈ gaussConnectionIntegerRangeᶜ) :

@@ -46,7 +46,6 @@ theorem unitBoxSecondDerivativeCLM_apply (L : ℝ) (v : ℂ) (f : TestFn) :
   let D : TestFn →L[ℝ] TestFn := TestFunction.lineDerivCLM ℝ v
   have hunit (g : TestFn) : unitBoxDirectionalDerivativeTest L g v = L • D g := by
     rw [unitBoxDirectionalDerivativeTest, ← lineDerivCLM_eq_directionalDerivativeTest]
-  change L ^ 2 • (D (D f)) = _
   calc
     L ^ 2 • (D (D f)) = L • (L • D (D f)) := by
       rw [smul_smul, pow_two]
@@ -76,7 +75,7 @@ It is continuous in the test-function topology because the weight is represented
 noncomputable def torusH2WeightedFourierCoeffCLM (L : ℝ) :
     TestFn →L[ℝ] lp (fun _ : Fin 2 → ℤ => ℂ) (2 : ℝ≥0∞) := by
   let raw := torusRawFourierCoeffCLM L
-  let c : ℝ := (4 * Real.pi ^ 2)⁻¹
+  let c := (4 * Real.pi ^ 2)⁻¹
   exact raw - c • (raw.comp (unitBoxSecondDerivativeCLM L 1)) -
     c • (raw.comp (unitBoxSecondDerivativeCLM L Complex.I))
 

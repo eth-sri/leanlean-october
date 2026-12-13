@@ -47,7 +47,6 @@ theorem exists_finite_holomorphic_disk_chain
     | zero => simp [D, Dzero, holomorphicDiskSolutionOfBound]
     | succ i ih =>
         have hi' : i < N := by omega
-        have hi_le : i ≤ N := by omega
         simp [D, hi', extendHolomorphicDiskSolution, holomorphicDiskSolutionOfBound]
   refine ⟨D, hcenter 0 (by omega), ?_, ?_, ?_⟩
   · simp [D, Dzero, holomorphicDiskSolutionOfBound]
@@ -122,8 +121,7 @@ theorem exists_path_holomorphic_disk_chain
     have hstep := hDstep i hi
     simpa [centers] using hstep.2.1
   · intro i hi t ht
-    have hcenter := hDcenters i (Nat.le_of_lt hi)
-    rw [hcenter]
+    rw [hDcenters i (Nat.le_of_lt hi)]
     exact Metric.mem_ball.mpr (by simpa [centers] using hcover i hi t ht)
   · intro i hi z hz
     have hstep := hDstep i hi

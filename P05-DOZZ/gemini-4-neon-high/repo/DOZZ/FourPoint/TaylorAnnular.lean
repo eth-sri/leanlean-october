@@ -68,7 +68,6 @@ theorem twoRooted_annular_bound
     _ = _ := by
       rw [← ENNReal.ofReal_mul (by dsimp only [k]; positivity), ← ENNReal.ofReal_mul hC₀.le]
       congr 1
-      dsimp only [C, a]
       rw [show γ * (Q γ - α₁) - 4 + 2 = γ * (Q γ - α₁) - 2 by ring]
       ring
 

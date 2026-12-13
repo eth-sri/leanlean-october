@@ -35,7 +35,7 @@ theorem crossing_collision_mass_ae {Ω : Type*} [MeasurableSpace Ω]
     fin_cases j
     · exact ha
     · exact hb
-  have hn : ∀ᵐ ω ∂P, ∀ n, M ω {z n} = 0 :=
+  have hn :=
     ae_all_iff.mpr fun n => gmc_singleton_mass_eq_zero_ae P X hX γ hγ hγ2 M hM (z n)
   filter_upwards [coulomb_mass_pos_finite_ae P X hX γ hγ hγ2 M hM
     ![0, 1] hi ![a, b] c hq hc,

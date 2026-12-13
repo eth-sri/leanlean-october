@@ -74,7 +74,6 @@ theorem inversionCircle_compatible_of_coupled_limits
     have h1 := Real.log_nonneg (show 1 ≤ R + 1 by linarith only [hR])
     have h2 := Real.log_nonneg (show 1 ≤ 1 + R by linarith only [hR])
     have h3 := Real.log_nonneg (by norm_num : (1 : ℝ) ≤ 3)
-    dsimp [C]
     linarith only [h1, h2, h3, abs_nonneg (Real.log m)]
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro n q _hq
@@ -99,8 +98,7 @@ theorem inversionCircle_compatible_of_coupled_limits
     intro k _hk ε hε hεb x hx
     have hεe := hεb.trans (min_le_left _ _)
     rw [hmix (Real.exp_pos _) hε hεe x x (hKU hx)]
-    have hlogk : Real.log (1 / Real.exp (-(k : ℝ))) = k := log_one_div_exp_neg_eq _
-    rw [hlogk]
+    rw [log_one_div_exp_neg_eq _]
     have ht := inversion_mixed_coarse_center_bound_on_annulus hm hR
       (hU x (hKU hx)).1 (hU x (hKU hx)).2 (Nat.cast_nonneg k)
       (hlog hε (hεe.trans he1))
@@ -128,10 +126,7 @@ theorem inversionCircle_compatible_of_coupled_limits
     refine ⟨δ, hδ, ?_⟩
     intro ε hε hεb x hx y hy
     have hεe : ε ≤ e := hεb.trans ((min_le_right _ _).trans (min_le_right _ _))
-    rw [DOZZ.Assembly.gaussianCovariance_comm P (fun ω => Z ω x (Real.log (1 / ε)))]
-    rw [hmix (Real.exp_pos _) hε hεe y x (hKU hx), hsrc]
-    have hlogk : Real.log (1 / Real.exp (-(k : ℝ))) = k := log_one_div_exp_neg_eq _
-    rw [hlogk]
+    rw [DOZZ.Assembly.gaussianCovariance_comm P (fun ω => Z ω x (Real.log (1 / ε))), hmix (Real.exp_pos _) hε hεe y x (hKU hx), hsrc, log_one_div_exp_neg_eq _]
     exact hb ε hε (hεb.trans (min_le_left _ _)) x (hU x (hKU hx)).1 y⁻¹
 
 end DOZZ.Proofs

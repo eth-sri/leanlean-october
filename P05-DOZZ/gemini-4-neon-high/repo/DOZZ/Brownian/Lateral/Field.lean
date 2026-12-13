@@ -35,7 +35,7 @@ noncomputable def originRadialCovariance (s : ℝ) (w : ℂ) : ℝ :=
 /-- The plane potential of one origin circle is precisely the radial covariance. -/
 theorem origin_circleKernelPotential_eq (s : ℝ) (w : ℂ) (hw : w ≠ 0) :
     (∫ v, gffKernel w v ∂circleMeasure 0 s) = originRadialCovariance s w := by
-  have hnorm : 0 < ‖w‖ := norm_pos_iff.mpr hw
+  have hnorm := norm_pos_iff.mpr hw
   rw [integral_gffKernel_circleMeasure, integral_log_normPlus_circleMeasure_origin_eq_max,
     zero_sub, norm_neg, neg_log_max_exp_eq_min hnorm]
   unfold originRadialCovariance
@@ -66,7 +66,7 @@ end
 /-- The equator pin terms are the positive parts of the logarithmic radius. -/
 theorem log_normPlus_eq_max_log {w : ℂ} (hw : w ≠ 0) :
     Real.log (normPlus w) = max 0 (Real.log ‖w‖) := by
-  have hnorm : 0 < ‖w‖ := norm_pos_iff.mpr hw
+  have hnorm := norm_pos_iff.mpr hw
   unfold normPlus
   rcases le_total 1 ‖w‖ with hn | hn
   · rw [max_eq_right hn, max_eq_right (Real.log_nonneg hn)]
@@ -112,9 +112,7 @@ theorem origin_lateralKernel_dilation
     gffKernel (c * w) (c * v) -
       originRadialCovariance (-Real.log ‖c * w‖) (c * v) =
         gffKernel w v - originRadialCovariance (-Real.log ‖w‖) v := by
-  have hsep' : c * w ≠ c * v := by
-    intro h
-    exact hsep (mul_left_cancel₀ hc h)
+  have hsep' : c * w ≠ c * v := by grind
   rw [origin_lateralKernel_normalized (mul_ne_zero hc hw) (mul_ne_zero hc hv) hsep',
     origin_lateralKernel_normalized hw hv hsep,
     origin_lateral_normalized_separation_dilation c w v hc]

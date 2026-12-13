@@ -107,7 +107,7 @@ theorem real_gauss_solution_physical_normalization
       (fun x : ℝ => H ((a : ℂ) - (c : ℂ) + 1)
         ((b : ℂ) - (c : ℂ) + 1) (2 - (c : ℂ)) (x : ℂ)) F (nhds 1) := by
     exact (gaussFamily_tendsto_one_at_zero hH _ _ _ hcplus).comp hrealCast
-  have hpower : Tendsto (fun x : ℝ => (x : ℂ) ^ (1 - (c : ℂ))) F (nhds 0) :=
+  have hpower :=
     tendsto_real_positive_cpow_zero c hc1
   have hplus : Tendsto
       (fun x : ℝ => gaussFPlus H (a : ℂ) (b : ℂ) (c : ℂ) (x : ℂ)) F (nhds 0) := by
@@ -134,14 +134,13 @@ theorem real_gauss_solution_physical_normalization
         gaussCoefficientRatio a b c *
           ‖gaussFPlus H (a : ℂ) (b : ℂ) (c : ℂ) (x : ℂ)‖ ^ 2)) F (nhds coeff) := by
     simpa using tendsto_const_nhds.mul hbracket
-  have hTlim : Tendsto (fun x : ℝ => T (x : ℂ)) F (nhds (T 0)) :=
+  have hTlim :=
     hcont.tendsto.comp hrealCast
   have hcut : ∀ᶠ x : ℝ in F, (x : ℂ) ∈ gaussCutPlane := by
     have hlt : ∀ᶠ x : ℝ in F, x < 1 := by
       exact Filter.Eventually.filter_mono nhdsWithin_le_nhds
         (eventually_lt_nhds (show (0 : ℝ) < 1 by norm_num))
     filter_upwards [self_mem_nhdsWithin, hlt] with x hx hxlt
-    change (x : ℂ).im ≠ 0 ∨ (0 < (x : ℂ).re ∧ (x : ℂ).re < 1)
     right
     simp only [Complex.ofReal_re]
     exact ⟨hx, hxlt⟩
@@ -151,19 +150,11 @@ theorem real_gauss_solution_physical_normalization
           ‖gaussFPlus H (a : ℂ) (b : ℂ) (c : ℂ) (x : ℂ)‖ ^ 2)) := by
     filter_upwards [hcut] with x hx
     exact hcoeff (x : ℂ) hx
-  have hRHS' : Tendsto
-      (fun x : ℝ => coeff * (‖gaussFMinus H (a : ℂ) (b : ℂ) (c : ℂ) (x : ℂ)‖ ^ 2 +
-        gaussCoefficientRatio a b c *
-          ‖gaussFPlus H (a : ℂ) (b : ℂ) (c : ℂ) (x : ℂ)‖ ^ 2)) F (nhds (T 0)) :=
+  have hRHS' :=
     hTlim.congr' hEq
-  have hFne : NeBot F := by
-    dsimp [F]
-    exact (isGLB_Ioi : IsGLB (Ioi (0 : ℝ)) 0).nhdsWithin_neBot ⟨1, by norm_num⟩
-  have hcoeff0 : coeff = T 0 := tendsto_nhds_unique' hFne hRHS hRHS'
+  have hFne := (isGLB_Ioi : IsGLB (Ioi (0 : ℝ)) 0).nhdsWithin_neBot ⟨1, by norm_num⟩
+  have hcoeff0 := tendsto_nhds_unique' hFne hRHS hRHS'
   intro z hz
-  change T z = T 0 * (‖gaussFMinus H (a : ℂ) (b : ℂ) (c : ℂ) z‖ ^ 2 +
-    gaussCoefficientRatio a b c *
-      ‖gaussFPlus H (a : ℂ) (b : ℂ) (c : ℂ) z‖ ^ 2)
   rw [← hcoeff0]
   exact hcoeff z hz
 

@@ -82,13 +82,8 @@ theorem planarTaylor_constant_from_discrete_laplacian (k β : ℝ)
   have hRealCoeff : k ^ 2 * G = α ^ 2 * A := by
     simpa [hRieszVal] using hCoeff
   have hαsq : α ^ 2 ≠ 0 := pow_ne_zero 2 hα.ne'
-  have hA : A = (k ^ 2 / α ^ 2) * G := by
-    calc
-      A = α ^ 2 * A / α ^ 2 := by field_simp [hαsq]
-      _ = k ^ 2 * G / α ^ 2 := by rw [hRealCoeff]
-      _ = (k ^ 2 / α ^ 2) * G := by ring
-  have hratio : k ^ 2 / α ^ 2 = (k / 2) ^ 2 / (α / 2) ^ 2 := by
-    field_simp [hαsq]
+  have hA : A = (k ^ 2 / α ^ 2) * G := by grind
+  have hratio : k ^ 2 / α ^ 2 = (k / 2) ^ 2 / (α / 2) ^ 2 := by grind
   have hconst := positive_riesz_coefficient_eq_planarGaussConstant k β hk hβ hβ₂
   calc
     (A : ℂ) = (((k ^ 2 / α ^ 2) * G : ℝ) : ℂ) := by exact congrArg Complex.ofReal hA
@@ -108,8 +103,7 @@ theorem planar_taylor_integral (k β : ℝ) (hk : 0 < k)
   have hscale := planarTaylorRemainder_integral_scale_norm k β hk hβ hβ₂
   intro z
   refine ⟨hInt z, ?_⟩
-  have hval : (∫ u : ℂ, DOZZ.planarTaylorRemainder k β z u) =
-      ‖z‖ ^ (2 + k - β) * (∫ u : ℂ, DOZZ.planarTaylorRemainder k β 1 u) := hscale z
+  have hval := hscale z
   rw [integral_complex_ofReal]
   calc
     ((∫ u : ℂ, DOZZ.planarTaylorRemainder k β z u : ℝ) : ℂ) =

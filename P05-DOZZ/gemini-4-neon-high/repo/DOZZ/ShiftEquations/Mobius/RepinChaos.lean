@@ -116,7 +116,7 @@ theorem integral_sub_sq_eq {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {U
 theorem measurable_integral_sq_section {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω)
     [SFinite P] (Y : Ω → ℂ → ℝ) (hY : Measurable fun p : Ω × ℂ => Y p.1 p.2) :
     Measurable fun x => ∫ ω, Y ω x ^ 2 ∂P := by
-  have hq : Measurable (fun p : ℂ × Ω => Y p.2 p.1 ^ 2) :=
+  have hq :=
     (hY.comp measurable_swap).pow_const 2
   exact hq.stronglyMeasurable.integral_prod_right.measurable
 

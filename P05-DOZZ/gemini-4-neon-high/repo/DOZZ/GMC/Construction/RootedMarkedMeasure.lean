@@ -77,9 +77,7 @@ theorem bind_markedMeasure_apply_prod
     ext u
     simp only [Set.mem_preimage, Set.mem_prod, hω, and_true]
   · rw [Set.indicator_of_notMem (show ω ∉ q ⁻¹' D from hω)]
-    have he : (fun u => (u, q ω)) ⁻¹' (A ×ˢ D) = ∅ := by
-      ext u
-      simp only [Set.mem_preimage, Set.mem_prod, hω, and_false, Set.mem_empty_iff_false]
+    have he : (fun u => (u, q ω)) ⁻¹' (A ×ˢ D) = ∅ := by grind
     rw [he, measure_empty]
 
 end DOZZ.Proofs

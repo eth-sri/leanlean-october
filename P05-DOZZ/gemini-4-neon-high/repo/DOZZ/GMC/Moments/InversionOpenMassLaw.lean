@@ -23,7 +23,7 @@ theorem gmc_inversion_open_mass_fintype_law
   let : IsProbabilityMeasure P := hX.1
   let e : Fin (Fintype.card ι) ≃ ι := (Fintype.equivFin ι).symm
   let N := fun ω => (M ω).map (fun z : ℂ => z⁻¹)
-  have hNmeas : Measurable N := (Measure.measurable_map _ measurable_inv).comp hmeas
+  have hNmeas := (Measure.measurable_map _ measurable_inv).comp hmeas
   have hNfin : ∀ ω, IsFiniteMeasure (N ω) := by
     intro ω
     let := hM.1 ω

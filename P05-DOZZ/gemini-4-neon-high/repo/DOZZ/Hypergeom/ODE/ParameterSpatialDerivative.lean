@@ -22,9 +22,7 @@ private theorem gaussParameterPoleFreeDomain_shift_add_one
     (p.1 + 1, p.2.1 + 1, p.2.2 + 1) ∈ gaussParameterPoleFreeDomain := by
   intro n hn
   apply hp (n + 1)
-  have h' : p.2.2 = -((n + 1 : ℕ) : ℂ) := by
-    push_cast at hn ⊢
-    linear_combination hn
+  have h' : p.2.2 = -((n + 1 : ℕ) : ℂ) := by grind
   exact h'
 
 /-- The spatial derivative of any characterized family is the shifted-series value on the unit

@@ -68,7 +68,7 @@ theorem regularizedGMC_lintegral_eq_reference
       ∫⁻ ω, ENNReal.ofReal (Real.exp
         (γ * Xc ω x r - γ ^ 2 / 2 * V x)) ∂P = 1 := by
     let p : Fin 1 → ℂ × ℝ := fun _ => (x, r)
-    let Z : Ω → Fin 1 → ℝ := fun ω i => Xc ω (p i).1 (p i).2
+    let Z := fun ω i => Xc ω (p i).1 (p i).2
     have hZ : IsCenteredJointlyGaussian P Z := by
       simpa [Z, p] using circleAverage_finite_family_jointly_gaussian P X hX Xc hXc p
     have hbase := wick_exponential_lintegral_expectation P Z hZ 0 γ
@@ -81,8 +81,6 @@ theorem regularizedGMC_lintegral_eq_reference
     by_cases hx : x ∈ A <;> simp [G, hx]
   have hdensityIntegral (x : ℂ) :
       ∫⁻ ω, density (ω, x) ∂P = ENNReal.ofReal (normPlus x ^ (-4 : ℝ)) := by
-    change ∫⁻ ω, ENNReal.ofReal
-      (Real.exp (γ * Xc ω x r - γ ^ 2 / 2 * V x) * normPlus x ^ (-4 : ℝ)) ∂P = _
     calc
       ∫⁻ ω, ENNReal.ofReal
           (Real.exp (γ * Xc ω x r - γ ^ 2 / 2 * V x) * normPlus x ^ (-4 : ℝ)) ∂P

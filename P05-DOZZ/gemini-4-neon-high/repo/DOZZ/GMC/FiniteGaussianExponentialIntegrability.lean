@@ -51,8 +51,7 @@ theorem centeredJointlyGaussian_abs_linear_exp_integrable
   have hG (s : ι → Bool) : Integrable (G s) P := by
     simpa [G] using centeredJointlyGaussian_linear_exp_integrable P Z hZ
       (fun i => if s i then c i else -c i) 1
-  have hsum : Integrable (fun ω => ∑ s : ι → Bool, G s ω) P := by
-    exact integrable_finsetSum Finset.univ (fun s hs => hG s)
+  have hsum := integrable_finsetSum Finset.univ (fun s hs => hG s)
   have hpoint (ω : Ω) : Real.exp (∑ i, c i * |Z ω i|) ≤ ∑ s : ι → Bool, G s ω := by
     let sω : ι → Bool := fun i => decide (0 ≤ Z ω i)
     have hlinear : (∑ i, c i * |Z ω i|) =
@@ -76,12 +75,8 @@ theorem centeredJointlyGaussian_abs_linear_exp_integrable
     exact (continuous_abs.comp_aestronglyMeasurable
       (hZ.2.1 i).aestronglyMeasurable).const_mul (c i)
   have harg : AEStronglyMeasurable
-      (fun ω => ∑ i, c i * |Z ω i|) P := by
-    simpa only [Finset.sum_apply] using
-      (Finset.univ.aestronglyMeasurable_fun_sum (fun i hi => hterm i))
-  have hf : AEStronglyMeasurable
-      (fun ω => Real.exp (∑ i, c i * |Z ω i|)) P := by
-    exact Real.continuous_exp.comp_aestronglyMeasurable harg
+      (fun ω => ∑ i, c i * |Z ω i|) P := by fun_prop
+  have hf := Real.continuous_exp.comp_aestronglyMeasurable harg
   have hpointNorm (ω : Ω) :
       ‖Real.exp (∑ i, c i * |Z ω i|)‖ ≤ ∑ s : ι → Bool, G s ω := by
     rw [Real.norm_eq_abs, abs_of_nonneg (Real.exp_nonneg _)]
@@ -103,8 +98,7 @@ theorem centeredJointlyGaussian_coordinate_mul_abs_linear_exp_integrable
         (hZ.2.1 j).aestronglyMeasurable).const_mul (c j)
     simpa only [Finset.sum_apply] using
       (Finset.univ.aestronglyMeasurable_fun_sum (fun j hj => hterm j))
-  have hExpMeas : AEStronglyMeasurable
-      (fun ω => Real.exp (∑ j, c j * |Z ω j|)) P :=
+  have hExpMeas :=
     Real.continuous_exp.comp_aestronglyMeasurable hArg
   have hExpSq : Integrable
       (fun ω => Real.exp (2 * ∑ j, c j * |Z ω j|)) P := by

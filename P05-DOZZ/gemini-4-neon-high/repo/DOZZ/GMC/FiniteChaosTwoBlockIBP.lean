@@ -142,10 +142,10 @@ theorem finiteChaos_laplace_X_block_ibp_on_product_of_measurable_shift
   classical
   let μ := standardGaussianFinMeasure n
   let V := finiteChaosTwoBlockField A c t
-  let scoreField : (Fin (n + 1) → ℝ) → ℝ := fun x =>
+  let scoreField := fun x =>
     finiteChaosVectorWeight a v γ x i *
       (-s * Real.exp (-s * finiteChaosVectorMass a v γ x))
-  let derivField : Fin (n + 1) → (Fin (n + 1) → ℝ) → ℝ := fun j x =>
+  let derivField := fun j x =>
     γ * (if i = j then
         finiteChaosVectorWeight a v γ x i *
           (-s * Real.exp (-s * finiteChaosVectorMass a v γ x)) else 0) +
@@ -194,10 +194,7 @@ theorem finiteChaos_laplace_X_block_ibp_on_product_of_measurable_shift
       simp only [finiteChaosVectorMass]
       exact continuous_finsetSum Finset.univ (fun j hj => hweight j)
     have hcont : Continuous scoreField := by
-      dsimp [scoreField]
       fun_prop
-    change Measurable (fun z : (Fin (n + 1) → ℝ) × (Fin (n + 1) → ℝ) =>
-      scoreField (V z.2 z.1))
     exact hcont.measurable.comp hVmeas
   have hderivMeas : ∀ j : Fin (n + 1), Measurable
       (fun z : (Fin (n + 1) → ℝ) × (Fin (n + 1) → ℝ) => deriv j z.2 z.1) := by

@@ -110,7 +110,7 @@ theorem negativeConditionedBrownianProcess_comp_measurePreserving
     (hG : MeasurePreserving G Q P) {F : Ω → BrownianPath} {a : ℝ}
     (hF : IsNegativeConditionedBrownianProcess P F a) :
     IsNegativeConditionedBrownianProcess Q (fun ω => F (G ω)) a := by
-  have hmeas : AEMeasurable (fun ω => F (G ω)) Q :=
+  have hmeas :=
     hF.1.comp_quasiMeasurePreserving hG.quasiMeasurePreserving
   refine ⟨hmeas, ?_⟩
   have hcomp : Q.map (fun ω => F (G ω)) = P.map F := by

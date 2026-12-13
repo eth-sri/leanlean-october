@@ -80,10 +80,10 @@ theorem hermitianQuadraticTensor_wirtingerZ
       hermitianQuadraticTensorZ f g A B C D z := by
   have hfAt := (hf z hz).differentiableAt
   have hgAt := (hg z hz).differentiableAt
-  let t₁ : ℂ → ℂ := fun w => A * f w * star (f w)
-  let t₂ : ℂ → ℂ := fun w => B * f w * star (g w)
-  let t₃ : ℂ → ℂ := fun w => C * g w * star (f w)
-  let t₄ : ℂ → ℂ := fun w => D * g w * star (g w)
+  let t₁ := fun w => A * f w * star (f w)
+  let t₂ := fun w => B * f w * star (g w)
+  let t₃ := fun w => C * g w * star (f w)
+  let t₄ := fun w => D * g w * star (g w)
   have hfun : hermitianQuadraticTensor f g A B C D = (t₁ + t₂) + (t₃ + t₄) := by
     funext w
     simp [hermitianQuadraticTensor, t₁, t₂, t₃, t₄]; ring
@@ -129,10 +129,10 @@ theorem hermitianQuadraticTensor_wirtingerBar
       C * g z * star (deriv f z) + D * g z * star (deriv g z) := by
   have hfAt := (hf z hz).differentiableAt
   have hgAt := (hg z hz).differentiableAt
-  let t₁ : ℂ → ℂ := fun w => A * f w * star (f w)
-  let t₂ : ℂ → ℂ := fun w => B * f w * star (g w)
-  let t₃ : ℂ → ℂ := fun w => C * g w * star (f w)
-  let t₄ : ℂ → ℂ := fun w => D * g w * star (g w)
+  let t₁ := fun w => A * f w * star (f w)
+  let t₂ := fun w => B * f w * star (g w)
+  let t₃ := fun w => C * g w * star (f w)
+  let t₄ := fun w => D * g w * star (g w)
   have hfun : hermitianQuadraticTensor f g A B C D = (t₁ + t₂) + (t₃ + t₄) := by
     funext w
     simp [hermitianQuadraticTensor, t₁, t₂, t₃, t₄]; ring

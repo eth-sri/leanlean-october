@@ -62,7 +62,6 @@ theorem gaussian_regression_indep {Ω I : Type*} [MeasurableSpace Ω]
     have hY := (hZ.hasGaussianLaw_eval (some i)).memLp_two
     rw [covariance_comm, covariance_fun_sub_left hY (hN.const_mul (a i)) hN,
       covariance_const_mul_left, hvar]
-    dsimp [a]
     rw [div_mul_cancel₀ _ hv, sub_self]
 
 end DOZZ.Proofs

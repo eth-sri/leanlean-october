@@ -21,9 +21,9 @@ theorem reflected_open_compact_cutoffs (U : Set ℂ) (hU : IsOpen U)
       (∀ n x, f n x ∈ Icc 0 1) ∧
       (∀ x ∈ U, ∀ᶠ n in atTop, f n x = 1) ∧
       (∀ n x, x ∉ U → f n x = 0) := by
-  let _ : LocallyCompactSpace U := hU.locallyCompactSpace
+  let _ := hU.locallyCompactSpace
   let E := CompactExhaustion.choice U
-  let K : ℕ → Set ℂ := fun n => Subtype.val '' E n
+  let K := fun n => Subtype.val '' E n
   have hK (n : ℕ) : IsCompact (K n) := (E.isCompact n).image continuous_subtype_val
   have hKU (n : ℕ) : K n ⊆ U := by
     rintro x ⟨y, _, rfl⟩
@@ -31,7 +31,7 @@ theorem reflected_open_compact_cutoffs (U : Set ℂ) (hU : IsOpen U)
   have hex (n : ℕ) := exists_continuousMap_one_of_isCompact_subset_isOpen ((hK n).union hD) hU
     (union_subset (hKU n) hDU)
   choose g hgK hgc hgU hgb using hex
-  let f : ℕ → BoundedContinuousFunction ℂ ℝ := fun n =>
+  let f := fun n =>
     BoundedContinuousFunction.mkOfBound (g n) 1 (fun x y => by
       rw [Real.dist_eq]
       exact abs_le.mpr ⟨by linarith [(hgb n x).1, (hgb n y).2],

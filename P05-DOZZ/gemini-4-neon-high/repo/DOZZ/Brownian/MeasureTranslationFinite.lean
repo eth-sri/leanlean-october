@@ -66,8 +66,7 @@ theorem measurable_lintegral_finiteMeasure_parameter
       change ∫⁻ y, (Prod.mk x ⁻¹' s).indicator (fun _ => c) y ∂(μ : Measure β) = _
       rw [lintegral_indicator_const (hsec x) c, hprodSection]
     have hmeas : Measurable (fun z : X × FiniteMeasure β =>
-        c * ((Measure.dirac z.1).prod (z.2 : Measure β) s)) := by
-      exact measurable_const.mul (hprodEval s hs)
+        c * ((Measure.dirac z.1).prod (z.2 : Measure β) s)) := by fun_prop
     simpa only [hformula] using hmeas
   · rintro g k - hg hk hgm hkm
     simp only [Pi.add_apply]
@@ -193,17 +192,9 @@ noncomputable def finiteRestrictionOnSet (A : Set ℝ) (μ : Measure ℝ) : Fini
 
 theorem measurable_finiteRestrictionOnSet (A : Set ℝ) (hA : MeasurableSet A) :
     Measurable (finiteRestrictionOnSet A) := by
-  have hgood : MeasurableSet {μ : Measure ℝ | μ A < ⊤} :=
+  have hgood :=
     (measurableSet_Iio : MeasurableSet (Set.Iio (⊤ : ℝ≥0∞))).preimage
       (Measure.measurable_coe hA)
-  have hrestricted : Measurable (fun μ : Measure ℝ => μ.restrict A) := by
-    apply Measure.measurable_of_measurable_coe
-    intro s hs
-    have heq : (fun μ : Measure ℝ => μ.restrict A s) = fun μ => μ (s ∩ A) := by
-      funext μ
-      exact Measure.restrict_apply hs
-    rw [heq]
-    exact Measure.measurable_coe (hs.inter hA)
   have hbase : Measurable (fun μ : Measure ℝ => (finiteRestrictionOnSet A μ : Measure ℝ)) := by
     apply Measure.measurable_of_measurable_coe
     intro s hs
@@ -252,10 +243,10 @@ theorem locallyFiniteTranslation_eq_map
     (t : ℝ) (μ : Measure ℝ) (hμ : LocallyFiniteOnTranslationWindows μ) :
     locallyFiniteTranslation (t, μ) = μ.map (fun s => s + t) := by
   classical
-  let D : ℕ → Set ℝ := translationShell
-  have hDmeas : ∀ n, MeasurableSet (D n) := fun n => measurableSet_translationShell n
-  have hDdisj : Pairwise (Disjoint on D) := translationShell_pairwise_disjoint
-  have hDunion : (⋃ n, D n) = Set.univ := translationShell_iUnion
+  let D := translationShell
+  have hDmeas := fun n => measurableSet_translationShell n
+  have hDdisj := translationShell_pairwise_disjoint
+  have hDunion := translationShell_iUnion
   have hfinite (n : ℕ) : μ (D n) < ⊤ := by
     apply lt_of_le_of_lt (measure_mono (translationShell_subset_window n))
     exact hμ n

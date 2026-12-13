@@ -22,13 +22,13 @@ theorem differentiableAt_wirtingerBar_of_analytic_conjugate
     (hf : AnalyticOnNhd ℂ (fun w => star (f w)) U)
     {z : ℂ} (hz : z ∈ U) :
     DifferentiableAt ℝ (fun w => wirtingerBar f w) z := by
-  let h : ℂ → ℂ := fun w => star (f w)
+  let h := fun w => star (f w)
   have hderiv : AnalyticOnNhd ℂ (deriv h) U := by
     simpa [h] using hf.deriv
-  have hderivAt : DifferentiableAt ℂ (deriv h) z := (hderiv z hz).differentiableAt
-  have hclm : DifferentiableAt ℝ (starRingEnd ℂ) (deriv h z) :=
+  have hderivAt := (hderiv z hz).differentiableAt
+  have hclm :=
     Complex.differentiable_conj.differentiableAt (x := deriv h z)
-  have hstarAt : DifferentiableAt ℝ (fun w => star (deriv h w)) z :=
+  have hstarAt :=
     hclm.comp z (hderivAt.restrictScalars ℝ)
   have hEq : (fun w => wirtingerBar f w) =ᶠ[𝓝 z]
       (fun w => star (deriv h w)) := by
@@ -49,14 +49,14 @@ theorem wirtingerBar_wirtingerBar_eq_star_deriv_deriv_of_analytic_conjugate
   have hderiv : AnalyticOnNhd ℂ (deriv h) U := by
     simpa [h] using hf.deriv
   have hderivAt : DifferentiableAt ℂ (deriv h) z := (hderiv z hz).differentiableAt
-  have hbarAt : DifferentiableAt ℝ (fun w => wirtingerBar f w) z :=
+  have hbarAt :=
     differentiableAt_wirtingerBar_of_analytic_conjugate hU hf hz
   have hstarBarAt : DifferentiableAt ℝ
       (fun w => star (wirtingerBar f w)) z := by
-    have hclm : DifferentiableAt ℝ (starRingEnd ℂ) (wirtingerBar f z) :=
+    have hclm :=
       Complex.differentiable_conj.differentiableAt (x := wirtingerBar f z)
     exact hclm.comp z hbarAt
-  have hderivRealAt : DifferentiableAt ℝ (deriv h) z := hderivAt.restrictScalars ℝ
+  have hderivRealAt := hderivAt.restrictScalars ℝ
   have heq : (fun w => star (wirtingerBar f w)) =ᶠ[𝓝 z] deriv h := by
     filter_upwards [hU.mem_nhds hz] with w hw
     have hwEq := wirtingerBar_eq_star_deriv_of_star_differentiableAt
@@ -74,15 +74,15 @@ theorem wirtingerZ_wirtingerBar_eq_zero_of_analytic_conjugate
     (hf : AnalyticOnNhd ℂ (fun w => star (f w)) U)
     {z : ℂ} (hz : z ∈ U) :
     wirtingerZ (fun w => wirtingerBar f w) z = 0 := by
-  let h : ℂ → ℂ := fun w => star (f w)
+  let h := fun w => star (f w)
   have hderiv : AnalyticOnNhd ℂ (deriv h) U := by
     simpa [h] using hf.deriv
-  have hderivAt : DifferentiableAt ℂ (deriv h) z := (hderiv z hz).differentiableAt
-  have hderivRealAt : DifferentiableAt ℝ (deriv h) z := hderivAt.restrictScalars ℝ
+  have hderivAt := (hderiv z hz).differentiableAt
+  have hderivRealAt := hderivAt.restrictScalars ℝ
   have hstarAt : DifferentiableAt ℝ (fun w => star (deriv h w)) z := by
     have hclm := Complex.differentiable_conj.differentiableAt (x := deriv h z)
     exact hclm.comp z hderivRealAt
-  have hbarAt : DifferentiableAt ℝ (fun w => wirtingerBar f w) z :=
+  have hbarAt :=
     differentiableAt_wirtingerBar_of_analytic_conjugate hU hf hz
   have heq : (fun w => wirtingerBar f w) =ᶠ[𝓝 z]
       (fun w => star (deriv h w)) := by
@@ -102,14 +102,14 @@ theorem differentiableAt_wirtingerBar_wirtingerBar_of_analytic_conjugate
     (hf : AnalyticOnNhd ℂ (fun w => star (f w)) U)
     {z : ℂ} (hz : z ∈ U) :
     DifferentiableAt ℝ (fun w => wirtingerBar (fun u => wirtingerBar f u) w) z := by
-  let h : ℂ → ℂ := fun w => star (f w)
+  let h := fun w => star (f w)
   have hderiv2 : AnalyticOnNhd ℂ (deriv (deriv h)) U := by
     have hderiv : AnalyticOnNhd ℂ (deriv h) U := by
       simpa [h] using hf.deriv
     exact hderiv.deriv
-  have hderiv2At : DifferentiableAt ℂ (deriv (deriv h)) z :=
+  have hderiv2At :=
     (hderiv2 z hz).differentiableAt
-  have hderiv2RealAt : DifferentiableAt ℝ (deriv (deriv h)) z :=
+  have hderiv2RealAt :=
     hderiv2At.restrictScalars ℝ
   have hstarAt : DifferentiableAt ℝ
       (fun w => star (deriv (deriv h) w)) z := by
@@ -130,16 +130,16 @@ theorem wirtingerZ_wirtingerBar_wirtingerBar_eq_zero_of_analytic_conjugate
     (hf : AnalyticOnNhd ℂ (fun w => star (f w)) U)
     {z : ℂ} (hz : z ∈ U) :
     wirtingerZ (fun w => wirtingerBar (fun u => wirtingerBar f u) w) z = 0 := by
-  let h : ℂ → ℂ := fun w => star (f w)
+  let h := fun w => star (f w)
   have hderiv2 : AnalyticOnNhd ℂ (deriv (deriv h)) U := by
     have hderiv : AnalyticOnNhd ℂ (deriv h) U := by
       simpa [h] using hf.deriv
     exact hderiv.deriv
-  have hderiv2At : DifferentiableAt ℂ (deriv (deriv h)) z :=
+  have hderiv2At :=
     (hderiv2 z hz).differentiableAt
   have hstarAt : DifferentiableAt ℝ
       (fun w => star (deriv (deriv h) w)) z := by
-    have hderiv2RealAt : DifferentiableAt ℝ (deriv (deriv h)) z :=
+    have hderiv2RealAt :=
       hderiv2At.restrictScalars ℝ
     have hclm := Complex.differentiable_conj.differentiableAt
       (x := deriv (deriv h) z)
@@ -149,9 +149,7 @@ theorem wirtingerZ_wirtingerBar_wirtingerBar_eq_zero_of_analytic_conjugate
     filter_upwards [hU.mem_nhds hz] with w hw
     exact wirtingerBar_wirtingerBar_eq_star_deriv_deriv_of_analytic_conjugate
       hU hf hw
-  have hbarbarAt : DifferentiableAt ℝ
-      (fun w => wirtingerBar (fun u => wirtingerBar f u) w) z := by
-    exact differentiableAt_wirtingerBar_wirtingerBar_of_analytic_conjugate hU hf hz
+  have hbarbarAt := differentiableAt_wirtingerBar_wirtingerBar_of_analytic_conjugate hU hf hz
   calc
     wirtingerZ (fun w => wirtingerBar (fun u => wirtingerBar f u) w) z =
         wirtingerZ (fun w => star (deriv (deriv h) w)) z :=

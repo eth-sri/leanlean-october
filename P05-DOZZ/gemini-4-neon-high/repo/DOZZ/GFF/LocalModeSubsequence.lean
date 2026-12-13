@@ -69,15 +69,15 @@ theorem ae_summable_equatorWhiteNoiseSq_of_summable_energy {ι : Type*} [Countab
       Summable fun i =>
         (GaussianFields.scalarWhiteNoiseL2 3 (equatorKernelLimitMap (t i)) ω) ^ 2 := by
   let μ := GaussianFields.scalarWhiteNoiseMeasure 3
-  let W : ι → Lp ℝ 2 μ := fun i =>
+  let W := fun i =>
     GaussianFields.scalarWhiteNoiseL2 3 (equatorKernelLimitMap (t i))
-  let eNN : ι → ℝ≥0 := fun i => ‖equatorKernelLimitMap (t i)‖₊ ^ 2
+  let eNN := fun i => ‖equatorKernelLimitMap (t i)‖₊ ^ 2
   have hNN : Summable eNN := by
     apply NNReal.summable_coe.1
     convert henergy using 1
     ext i
     simp [eNN]
-  have hfiniteNN : (∑' i, (eNN i : ℝ≥0∞)) ≠ ∞ :=
+  have hfiniteNN :=
     ENNReal.tsum_coe_ne_top_iff_summable_coe.mpr (NNReal.summable_coe.2 hNN)
   have hnorm (i : ι) : eLpNorm (W i) 2 μ = ENNReal.ofReal
       ‖equatorKernelLimitMap (t i)‖ := by
@@ -93,10 +93,7 @@ theorem ae_summable_equatorWhiteNoiseSq_of_summable_energy {ι : Type*} [Countab
       (Lp.aestronglyMeasurable (W i)), hnorm]
     simp [eNN, enorm_eq_nnnorm]
   have hfinite :
-      ∑' i, eLpNorm (fun ω => (W i ω) ^ 2) 1 μ ≠ ∞ := by
-    rw [show (∑' i, eLpNorm (fun ω => (W i ω) ^ 2) 1 μ) =
-      ∑' i, (eNN i : ℝ≥0∞) from tsum_congr hmoment]
-    exact hfiniteNN
+      ∑' i, eLpNorm (fun ω => (W i ω) ^ 2) 1 μ ≠ ∞ := by grind
   have hae := ae_summable_sq_of_tsum_eLpNorm_sq_ne_top
     (fun i ω => W i ω) hfinite
   simpa [W] using hae
@@ -144,12 +141,12 @@ theorem equatorHaarPartial_exists_common_localMode_subseq :
               (equatorKernelLimitMap (gffLocalSobolevModeTest i)) ω)) := by
   let μ := GaussianFields.gaussianSequenceMeasure
     (GaussianFields.HaarBasisIndex 3)
-  let F : ℕ → ℕ → GaussianFields.ScaleSpaceWhiteNoiseSpace 2 → ℝ := fun n j ω =>
+  let F := fun n j ω =>
     equatorHaarPartialDistribution
       (GaussianFields.gaussianIndexTruncation
         (GaussianFields.HaarBasisIndex 3) n)
       ω (gffLocalSobolevModeTest (gffLocalModeIndexOfNat j))
-  let g : ℕ → GaussianFields.ScaleSpaceWhiteNoiseSpace 2 → ℝ := fun j ω =>
+  let g := fun j ω =>
     GaussianFields.scalarWhiteNoiseL2 3
       (equatorKernelLimitMap (gffLocalSobolevModeTest (gffLocalModeIndexOfNat j))) ω
   have hF : ∀ j, TendstoInMeasure μ (fun n ω => F n j ω) atTop (g j) := by

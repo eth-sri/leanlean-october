@@ -50,8 +50,8 @@ theorem kahane_field_normalized_affine_max
     fun n p => (n : ℝ)⁻¹ * ∑ i : Fin n, fY p.1 (p.2 i.val)
   have hfX := (fieldWickDensity_integrable_mean PX Φ hΦ ν h hh hhb γ).1
   have hfY := (fieldWickDensity_integrable_mean PY Ψ hΨ ν h hh hhb γ).1
-  have hmX : Integrable mX PX := hfX.integral_prod_left
-  have hmY : Integrable mY PY := hfY.integral_prod_left
+  have hmX := hfX.integral_prod_left
+  have hmY := hfY.integral_prod_left
   have havgX (n : ℕ) : Integrable (avgX n) (PX.prod Q) :=
     spatial_empirical_average_integrable PX ρ fX hfX n
   have havgY (n : ℕ) : Integrable (avgY n) (PY.prod Q) :=

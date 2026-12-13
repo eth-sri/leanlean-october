@@ -20,7 +20,7 @@ theorem dual_zero_kernel_local_bound (γ α₁ α₂ α₃ : ℝ) (x : ℂ) (hx 
   · subst x
     simp [dualFusionKernel]
     positivity
-  have hp : 0 < ‖x‖ := norm_pos_iff.mpr hx0
+  have hp := norm_pos_iff.mpr hx0
   have hdlo : (1 / 2 : ℝ) ≤ ‖x - 1‖ := by
     have h := norm_sub_norm_le (1 : ℂ) x
     rw [norm_one, norm_sub_rev] at h

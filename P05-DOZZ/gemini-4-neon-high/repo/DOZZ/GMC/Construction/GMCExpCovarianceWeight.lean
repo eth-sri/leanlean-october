@@ -60,10 +60,9 @@ theorem equatorGFF_circleCovariance_exp_weight_family
   let covCont (r : ℝ) : C(ℂ, ℝ) :=
     ⟨cov r, continuous_gaussianCovariance_circle_of_IsGaussianL2Limit
       P X hX Xc hXc L hL r⟩
-  have hnear : ∀ᶠ r : ℝ in atTop, ∀ x : ℂ, dist (c x) (cov r x) < 1 := by
-    exact (Metric.tendstoUniformly_iff.mp hc) 1 zero_lt_one
+  have hnear := (Metric.tendstoUniformly_iff.mp hc) 1 zero_lt_one
   obtain ⟨R, hR⟩ := Filter.eventually_atTop.mp hnear
-  let K : ℝ := ‖c‖ + 1
+  let K := ‖c‖ + 1
   have hK : 0 ≤ K := by dsimp [K]; positivity
   have hcBound (x : ℂ) : |c x| ≤ K := by
     calc
@@ -131,7 +130,7 @@ theorem equatorGFF_circleCovariance_exp_weight_family
     rw [Metric.tendstoUniformly_iff]
     intro ε hε
     obtain ⟨δ, hδ, hcontrol⟩ := (Metric.uniformContinuousOn_iff.mp huc) ε hε
-    have hclose : ∀ᶠ r : ℝ in atTop, ∀ x : ℂ, dist (c x) (cov r x) < δ :=
+    have hclose :=
       (Metric.tendstoUniformly_iff.mp hc) δ hδ
     filter_upwards [hclose, heventR] with r hclose hr x
     rw [hwEq, huEq r hr x]

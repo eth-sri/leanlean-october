@@ -28,8 +28,8 @@ theorem gffKernel_ge_neg_log_two (u x : ℂ) : -Real.log 2 ≤ gffKernel u x := 
   unfold gffKernel
   have hu := bpz_one_le_normPlus u
   have hx := bpz_one_le_normPlus x
-  have hu0 : 0 < normPlus u := bpz_normPlus_pos u
-  have hx0 : 0 < normPlus x := bpz_normPlus_pos x
+  have hu0 := bpz_normPlus_pos u
+  have hx0 := bpz_normPlus_pos x
   rcases eq_or_ne u x with h | h
   · subst h
     simp only [sub_self, norm_zero, Real.log_zero, neg_zero, zero_add]
@@ -134,7 +134,6 @@ theorem bpz_rooted_bound
       ring_nf
     rw [hpow] at h
     exact h
-  change ∫⁻ ω, F (M ω) * ∫⁻ x, f x ∂M ω ∂P ≤ _
   rw [hlhs, hid]
   calc ∫⁻ u, ∫⁻ ω, f u * F (gmcRootedMeasure γ u (M ω)) ∂P ∂gmcReferenceMeasure
       ≤ ∫⁻ u, ∫⁻ ω, f u * (ENNReal.ofReal ((2 : ℝ) ^ (γ ^ 2 * q)) * F (M ω)) ∂P

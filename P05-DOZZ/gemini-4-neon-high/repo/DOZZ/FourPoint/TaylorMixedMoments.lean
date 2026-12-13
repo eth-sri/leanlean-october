@@ -66,7 +66,6 @@ theorem weighted_ball_coulomb_mixed_bound
         ← ENNReal.ofReal_mul (Real.rpow_pos_of_pos hscale _).le,
         Real.mul_rpow hCA.le (Real.rpow_nonneg hρ.le _), ← Real.rpow_mul hρ.le]
       congr 1
-      dsimp only [C]
       rw [show E * (1 / q) = E / q by ring]
       ring
 

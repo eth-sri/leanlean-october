@@ -36,7 +36,7 @@ theorem cdfGeneralizedQuantile_pos_of_cdf_zero_nonpos
     0 < cdfGeneralizedQuantile (ProbabilityTheory.cdf μ) u := by
   let S : Set ℝ := {x | u ≤ ProbabilityTheory.cdf μ x}
   have hnonempty : S.Nonempty := by
-    have hev : ∀ᶠ x : ℝ in atTop, u < ProbabilityTheory.cdf μ x :=
+    have hev :=
       (ProbabilityTheory.tendsto_cdf_atTop μ).eventually (isOpen_Ioi.mem_nhds hu1)
     obtain ⟨x, hx⟩ := Filter.eventually_atTop.1 hev
     refine ⟨max x 0, ?_⟩
@@ -64,11 +64,9 @@ theorem cdfGeneralizedQuantile_pos_of_cdf_zero_nonpos
     have h := hright.comp hseq
     rw [hzero 0 le_rfl] at h
     exact h.congr' (Filter.Eventually.of_forall fun n => rfl)
-  have hlt : ∀ᶠ n : ℕ in atTop,
-      ProbabilityTheory.cdf μ (1 / ((n : ℝ) + 1)) < u := by
-    exact hcdf.eventually (isOpen_Iio.mem_nhds hu)
+  have hlt := hcdf.eventually (isOpen_Iio.mem_nhds hu)
   obtain ⟨N, hN⟩ := Filter.eventually_atTop.1 hlt
-  let x₀ : ℝ := 1 / ((N : ℝ) + 1)
+  let x₀ := 1 / ((N : ℝ) + 1)
   have hx₀ : 0 < x₀ := by
     dsimp [x₀]
     positivity

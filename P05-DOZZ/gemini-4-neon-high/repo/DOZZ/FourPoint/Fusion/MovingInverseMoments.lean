@@ -52,7 +52,7 @@ theorem fusionMovingMass_inverse_expectation_seq {Ω : Type*} [MeasurableSpace �
     (s : ℝ) (hs : s < 0) :
     Tendsto (fun n => ∫⁻ ω, fusionMovingMass γ α₁ α₂ α₃ y (z n) (M ω) ^ s ∂P)
       atTop (nhds (∫⁻ ω, fusionMovingMass γ α₁ α₂ α₃ y 0 (M ω) ^ s ∂P)) := by
-  let _ : IsProbabilityMeasure P := hX.1
+  let _ := hX.1
   obtain ⟨C, hC, hbound⟩ := fusionMovingMass_inverse_moment_uniform P X hX γ hγ hγ2 M hM
     α₁ α₂ α₃ (2 * s) (by linarith)
   have hn : ∀ᶠ n in atTop, ‖z n‖ ≤ 1 := by
@@ -60,24 +60,24 @@ theorem fusionMovingMass_inverse_expectation_seq {Ω : Type*} [MeasurableSpace �
       simpa only [Function.comp_def, norm_zero] using continuous_norm.continuousAt.tendsto.comp hz
     exact (h.eventually_lt_const zero_lt_one).mono fun _ h => h.le
   obtain ⟨N, hN⟩ := eventually_atTop.mp hn
-  let f : ℕ → Ω → ℝ≥0∞ := fun n ω => fusionMovingMass γ α₁ α₂ α₃ y (z (n + N)) (M ω)
-  let g : Ω → ℝ≥0∞ := fun ω => fusionMovingMass γ α₁ α₂ α₃ y 0 (M ω)
-  have hf : ∀ n, AEMeasurable (f n) P := fun n =>
+  let f := fun n ω => fusionMovingMass γ α₁ α₂ α₃ y (z (n + N)) (M ω)
+  let g := fun ω => fusionMovingMass γ α₁ α₂ α₃ y 0 (M ω)
+  have hf := fun n =>
     fusionMovingMass_aemeasurable P X hX γ hγ hγ2 M hM α₁ α₂ α₃ y (z (n + N))
-  have hg : AEMeasurable g P := fusionMovingMass_aemeasurable P X hX γ hγ hγ2 M hM α₁ α₂ α₃ y 0
-  have hgb : ∫⁻ ω, g ω ^ (2 * s) ∂P ≤ C := hbound y 0 (by simp)
+  have hg := fusionMovingMass_aemeasurable P X hX γ hγ hγ2 M hM α₁ α₂ α₃ y 0
+  have hgb := hbound y 0 (by simp)
   have hgfin : ∀ᵐ ω ∂P, g ω ≠ ⊤ := by
     simpa only [g, fusionMovingMass, fusionMovingKernel, mul_zero] using
       (fusion_limitingRootedKernel_finite_ae P X hX γ hγ hγ2 M hM α₁ α₂ α₃ hα₁ hα₂ hα₃).mono
         fun _ h => h.ne
-  have hfb : ∀ n, ∫⁻ ω, f n ω ^ (2 * s) ∂P ≤ C := fun n =>
+  have hfb := fun n =>
     hbound y (z (n + N)) (hN _ (Nat.le_add_left N n))
   have hconv := fusionMovingMass_tendstoInMeasure_seq P X hX γ hγ hγ2 M hM α₁ α₂ α₃ p
     hα hα₁ hα₂ hα₃ hp hp1 hpRange y hy (fun n => z (n + N))
     (hz.comp (tendsto_add_atTop_nat N))
-  have hfp : ∀ n, ∀ᵐ ω ∂P, f n ω ^ s ≠ ⊤ := fun n =>
+  have hfp := fun n =>
     momentConv_ae_rpow_ne_top_of_neg P (f n) (hf n) hs (by linarith) hC.ne (hfb n)
-  have hgp : ∀ᵐ ω ∂P, g ω ^ s ≠ ⊤ :=
+  have hgp :=
     momentConv_ae_rpow_ne_top_of_neg P g hg hs (by linarith) hC.ne hgb
   have hratio : 1 < (2 * s) / s := by rw [mul_div_cancel_right₀ _ hs.ne]; norm_num
   have hlim := momentConv_tendsto_of_rpow_ne_top P f g hf hgfin hconv hs.ne hratio hC.ne hfb hfp hgp

@@ -70,7 +70,6 @@ theorem lastone_brownian_smallPower_limit
     Tendsto (fun ν : ℝ =>
       (∫⁻ ω, ENNReal.rpow (twoSidedReflectionMass γ (B ν) Z ω) (ν / γ) ∂P).toReal)
       (𝓝[>] 0) (𝓝 1) := by
-  have _consumed := hγ2
   exact lastone_brownian_smallPower_limit_of_ne_zero P γ hγ Z B hB hZ hInd
     (lateralGMC_ne_zero_ae P γ Z hZ)
 

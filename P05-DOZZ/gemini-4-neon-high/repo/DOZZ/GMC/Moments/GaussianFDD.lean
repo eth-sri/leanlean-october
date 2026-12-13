@@ -100,8 +100,8 @@ theorem map_eq_of_centeredJointlyGaussian_of_covariance_eq
   have hS : SX = SY := by
     ext i j
     rw [hXEntry, hYEntry, hcov]
-  let Xe : Ω → EuclideanSpace ℝ ι := fun ω => WithLp.toLp 2 (X ω)
-  let Ye : Ω' → EuclideanSpace ℝ ι := fun ω => WithLp.toLp 2 (Y ω)
+  let Xe := fun ω => WithLp.toLp 2 (X ω)
+  let Ye := fun ω => WithLp.toLp 2 (Y ω)
   have hXeu : Measure.map Xe P = multivariateGaussian 0 SX := by
     simpa only [Xe] using hXLaw
   have hYeu : Measure.map Ye P' = multivariateGaussian 0 SY := by

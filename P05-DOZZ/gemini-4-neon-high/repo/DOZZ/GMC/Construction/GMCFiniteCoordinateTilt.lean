@@ -54,8 +54,6 @@ theorem measurable_gmcTiltFiniteCoordinatePath (s : Finset gmcTiltCoordinateInde
       gmcTiltFiniteCoordinatePath s p.1 p.2) := by
   rw [measurable_pi_iff]
   intro i
-  change Measurable (fun p : (TestFn → ℝ) × Measure ℂ =>
-    gmcTiltCoordinatePath p.1 p.2 i.1)
   exact (measurable_pi_apply i.1).comp measurable_gmcTiltCoordinatePath
 
 /-- At each fixed cutoff, the finite real coordinates of the test field and cutoff GMC have
@@ -77,12 +75,12 @@ theorem equatorGFF_tilted_finiteGmcCoordinate_law_at_cutoff
   classical
   let density : Ω → ℝ≥0∞ := fun ω => ENNReal.ofReal
     (Real.exp (L ω - gaussianVariance P L / 2))
-  let field : Ω → TestFn → ℝ := fun ω f => X ω f
-  let fieldShift : Ω → TestFn → ℝ := fun ω f => X ω f +
+  let field := fun ω f => X ω f
+  let fieldShift := fun ω f => X ω f +
     gaussianCovariance P (fun ω' => X ω' f) L
-  let leftPath : Ω → (∀ i : {i // i ∈ s}, ℝ) := fun ω =>
+  let leftPath := fun ω =>
     gmcTiltFiniteCoordinatePath s (field ω) (regularizedGMC P Xc γ r ω)
-  let rightPath : Ω → (∀ i : {i // i ∈ s}, ℝ) := fun ω =>
+  let rightPath := fun ω =>
     gmcTiltFiniteCoordinatePath s (fieldShift ω)
       ((regularizedGMC P Xc γ r ω).withDensity (fun z => ENNReal.ofReal
         (Real.exp (γ * gaussianCovariance P (fun ω' => Xc ω' z r) L))))
@@ -134,12 +132,11 @@ theorem equatorGFF_tilted_finiteGmcCoordinate_law_at_cutoff
   let F : (TestFn → ℝ) → Measure ℂ → ℝ≥0∞ := fun q μ =>
     if gmcTiltFiniteCoordinatePath s q μ ∈ A then 1 else 0
   have hF : Measurable (fun p : (TestFn → ℝ) × Measure ℂ => F p.1 p.2) := by
-    dsimp [F]
     exact Measurable.ite (hA.preimage hObs) measurable_const measurable_const
   have hEqInt := equatorGFF_tilted_test_regularizedGMC_cutoff_lintegral
     P X hX Xc hXc γ r L hL F hF
-  have hPreLeft : MeasurableSet (leftPath ⁻¹' A) := hA.preimage hleft
-  have hPreRight : MeasurableSet (rightPath ⁻¹' A) := hA.preimage hright
+  have hPreLeft := hA.preimage hleft
+  have hPreRight := hA.preimage hright
   have hleftInt : (∫⁻ ω in leftPath ⁻¹' A, density ω ∂P) =
       ∫⁻ ω, density ω * F (field ω) (regularizedGMC P Xc γ r ω) ∂P := by
     rw [← lintegral_indicator hPreLeft]

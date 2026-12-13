@@ -68,9 +68,8 @@ theorem sumtail_uniform_variable_rate
   have hrate : -p a-η i ≤ -p a-e a+d := by
     have hh := (abs_le.mp hui.le).2
     have hhδ := min_le_left (d/4) (e i/4)
-    dsimp [η,δ] at *
     linarith only [hh,hhδ,hd]
-  have hCi : C i ≤ ∑ j ∈ I, C j := Finset.single_le_sum (fun j _ => hC j) hiI
+  have hCi := Finset.single_le_sum (fun j _ => hC j) hiI
   exact (hCb i a hla s x hx).trans (mul_le_mul
     hCi (Real.rpow_le_rpow_of_exponent_le hx hrate)
     (Real.rpow_nonneg (by linarith only [hx]) _) (Finset.sum_nonneg (fun j _ => hC j)))

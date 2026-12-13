@@ -59,7 +59,7 @@ theorem brownianPath_past_event_restart_lintegral {E : Type*} [MeasurableSpace E
     (hF.comp ((measurable_fst.comp measurable_fst).prodMk measurable_snd))
   have hh := brownianPath_deterministic_restart_lintegral P hB s (fun p => (X p,I p))
     (hX.prodMk (measurable_const.indicator hA)) J hJ
-  have hAg : MeasurableSet A := (brownianRawFiltration _ _).le s A hA
+  have hAg := (brownianRawFiltration _ _).le s A hA
   have he (p : BrownianPath) (q : BrownianPath) : J ((X p,I p),q) = A.indicator (fun p => F (X p,q)) p := by
     by_cases hp : p ∈ A <;> simp only [J,I,Set.indicator_apply,hp,ite_true,ite_false,one_mul,zero_mul]
   have hl : (fun p => J ((X p,I p),brownianShiftPath s p)) = A.indicator

@@ -24,7 +24,7 @@ theorem realGaussSolution_conjugate_pde
         star (((c : ℂ) - z * ((a : ℂ) + b + 1)) / (z * (1 - z))) *
           wirtingerBar (fun w => (T w : ℂ)) z -
         star ((a : ℂ) * b / (z * (1 - z))) * (T z : ℂ) = 0 := by
-  let t : ℂ → ℂ := fun w => (T w : ℂ)
+  let t := fun w => (T w : ℂ)
   have hself : (fun w => star (t w)) = t := by
     funext w
     simp [t]
@@ -59,13 +59,11 @@ theorem realGaussCramer_wirtingerBar_expansion
         f z * wirtingerBar (gaussCramerCoefficient₁ T f g) z +
           g z * wirtingerBar (gaussCramerCoefficient₂ T f g) z := by
   intro z hz
-  have hzReg : z ∈ gaussRegularPlane := gaussCutPlane_subset_regularPlane hz
-  have hTAtReal : ContDiffAt ℝ 2 T z :=
+  have hzReg := gaussCutPlane_subset_regularPlane hz
+  have hTAtReal :=
     (hT.1 z hzReg).contDiffAt (gaussRegularPlane_isOpen.mem_nhds hzReg)
-  have hTAt : ContDiffAt ℝ 2 (fun w => (T w : ℂ)) z := by
-    change ContDiffAt ℝ 2 (fun w => Complex.ofRealCLM (T w)) z
-    exact Complex.ofRealCLM.contDiff.contDiffAt.comp z hTAtReal
-  have ht0 : DifferentiableAt ℝ (fun w => (T w : ℂ)) z :=
+  have hTAt := Complex.ofRealCLM.contDiff.contDiffAt.comp z hTAtReal
+  have ht0 :=
     hTAt.differentiableAt (by norm_num)
   have hcoeff := realGaussCramerCoefficients_wirtingerZ_eq_zero
     a b c T hT hf hg hODEf hODEg hW
@@ -121,14 +119,12 @@ theorem realGaussCramer_wirtingerBar_second_expansion
         g z * wirtingerBar (fun w => wirtingerBar
           (gaussCramerCoefficient₂ T f g) w) z := by
   intro z hz
-  have hzReg : z ∈ gaussRegularPlane := gaussCutPlane_subset_regularPlane hz
-  have hTAtReal : ContDiffAt ℝ 2 T z :=
+  have hzReg := gaussCutPlane_subset_regularPlane hz
+  have hTAtReal :=
     (hT.1 z hzReg).contDiffAt (gaussRegularPlane_isOpen.mem_nhds hzReg)
-  have hTAt : ContDiffAt ℝ 2 (fun w => (T w : ℂ)) z := by
-    change ContDiffAt ℝ 2 (fun w => Complex.ofRealCLM (T w)) z
-    exact Complex.ofRealCLM.contDiff.contDiffAt.comp z hTAtReal
-  let t0 : ℂ → ℂ := fun w => (T w : ℂ)
-  have ht1At : DifferentiableAt ℝ (fun w => wirtingerZ t0 w) z :=
+  have hTAt := Complex.ofRealCLM.contDiff.contDiffAt.comp z hTAtReal
+  let t0 := fun w => (T w : ℂ)
+  have ht1At :=
     differentiableAt_wirtingerZ_of_contDiffAt_two hTAt
   have hself : (fun w => star (t0 w)) = t0 := by
     funext w
@@ -138,7 +134,7 @@ theorem realGaussCramer_wirtingerBar_second_expansion
     funext w
     unfold wirtingerBar
     rw [hself]
-  have hclmT : DifferentiableAt ℝ (starRingEnd ℂ) (wirtingerZ t0 z) :=
+  have hclmT :=
     Complex.differentiable_conj.differentiableAt (x := wirtingerZ t0 z)
   have hbarTAt : DifferentiableAt ℝ (fun w => wirtingerBar t0 w) z := by
     rw [hbarTfun]
@@ -154,18 +150,14 @@ theorem realGaussCramer_wirtingerBar_second_expansion
     gaussCutPlane_isOpen hconjAnalytic.2 hz
   have hfAt := (hf z hz).differentiableAt
   have hgAt := (hg z hz).differentiableAt
-  let S : ℂ → ℂ := fun w =>
+  let S := fun w =>
     f w * wirtingerBar (gaussCramerCoefficient₁ T f g) w +
       g w * wirtingerBar (gaussCramerCoefficient₂ T f g) w
-  have hS₁At : DifferentiableAt ℝ
-      (fun w => f w * wirtingerBar (gaussCramerCoefficient₁ T f g) w) z :=
+  have hS₁At :=
     (hfAt.restrictScalars ℝ).mul hαBarAt
-  have hS₂At : DifferentiableAt ℝ
-      (fun w => g w * wirtingerBar (gaussCramerCoefficient₂ T f g) w) z :=
+  have hS₂At :=
     (hgAt.restrictScalars ℝ).mul hβBarAt
-  have hSAt : DifferentiableAt ℝ S z := by
-    dsimp [S]
-    exact hS₁At.add hS₂At
+  have hSAt := hS₁At.add hS₂At
   have hfirst : (fun w => wirtingerBar t0 w) =ᶠ[𝓝 z] S := by
     filter_upwards [gaussCutPlane_isOpen.mem_nhds hz] with w hw
     exact realGaussCramer_wirtingerBar_expansion
@@ -175,10 +167,8 @@ theorem realGaussCramer_wirtingerBar_second_expansion
           (gaussCramerCoefficient₁ T f g) w) z +
         g z * wirtingerBar (fun w => wirtingerBar
           (gaussCramerCoefficient₂ T f g) w) z := by
-    have hprod₁ : DifferentiableAt ℝ
-        (fun w => f w * wirtingerBar (gaussCramerCoefficient₁ T f g) w) z := hS₁At
-    have hprod₂ : DifferentiableAt ℝ
-        (fun w => g w * wirtingerBar (gaussCramerCoefficient₂ T f g) w) z := hS₂At
+    have hprod₁ := hS₁At
+    have hprod₂ := hS₂At
     calc
       wirtingerBar S z =
           wirtingerBar (fun w => f w * wirtingerBar

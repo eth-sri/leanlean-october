@@ -45,9 +45,7 @@ theorem equatorGFF_GMC_weighted_cutoff_bound_uniform_gamma
   have hC : 0 < C := hCs.trans_le (le_max_left _ _)
   refine ⟨C, hC, ?_⟩
   intro γ hγ t ht z hz δ R hδ hδR hR₀
-  have hR : 0 < R := hδ.trans_le hδR
-  change (∫⁻ ω, cutoffWeightedGmcBallMass P Xc γ t.1 z R δ ω ^ t.2 ∂P) ≤
-    ENNReal.ofReal (C * R ^ weightedCutoffMomentScaleExponent γ t.1 t.2)
+  have hR := hδ.trans_le hδR
   by_cases hRsmall : R ≤ 1 / 2
   · apply (hsmall γ hγ t ht z hz R δ hR hRsmall hδ hδR).trans
     exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right

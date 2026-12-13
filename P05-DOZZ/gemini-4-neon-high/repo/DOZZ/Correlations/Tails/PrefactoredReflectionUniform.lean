@@ -44,7 +44,6 @@ theorem prefactored_reflection_moment_uniform
   have hJm := twoSidedReflectionMass_aemeasurable_of_lateral P γ B Z
     (aemeasurable_of_twoSidedConditioned hB) hZ
   have hJbound := hRef ν hνlo hνhi r hr.le hrR B hB hInd
-  change (∫⁻ ω, twoSidedReflectionMass γ B Z ω ^ r ∂P) ≤ D at hJbound
   calc
     _ = ∫⁻ q : Ω × Ω, twoSidedReflectionMass γ B Z q.1 ^ r * S q.2 ^ r ∂P.prod P := by
       apply lintegral_congr

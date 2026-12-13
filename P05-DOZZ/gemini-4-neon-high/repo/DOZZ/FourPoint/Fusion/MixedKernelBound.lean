@@ -29,7 +29,7 @@ theorem fusion_mixed_power_bound (a b c L k β : ℝ) (ha : 0 < a) (hb : 0 < b)
       exact Real.rpow_le_rpow hc (by simpa [max_eq_right hab] using hcb) hk
     have hb2 : b ^ (2 * k) = b ^ k * b ^ k := by
       rw [show 2 * k = k + k by ring, Real.rpow_add hb]
-    have hbk' : a ^ k ≤ b ^ k := Real.rpow_le_rpow ha.le hab hk
+    have hbk' := Real.rpow_le_rpow ha.le hab hk
     have hs : b ^ k / (a ^ β * b ^ (2 * k)) ≤ a ^ (-(β + k)) := by
       rw [hb2, Real.rpow_neg ha.le, Real.rpow_add ha]
       apply (div_le_iff₀ (mul_pos haβ (mul_pos hbk hbk))).mpr
@@ -54,7 +54,7 @@ theorem fusion_mixed_power_bound (a b c L k β : ℝ) (ha : 0 < a) (hb : 0 < b)
       rw [← Real.rpow_add hb]
       congr 1
       ring
-    have hpow : b ^ (β - k) ≤ a ^ (β - k) :=
+    have hpow :=
       Real.rpow_le_rpow hb.le hba (sub_nonneg.mpr hβ)
     have hs : a ^ k / (a ^ β * b ^ (2 * k)) ≤ b ^ (-(β + k)) := by
       rw [Real.rpow_neg hb.le, hbβ']

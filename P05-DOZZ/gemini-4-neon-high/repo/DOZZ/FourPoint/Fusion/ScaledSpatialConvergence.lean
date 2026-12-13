@@ -66,8 +66,7 @@ theorem fusionScaledIntegral_measurable {Ω : Type*} [MeasurableSpace Ω]
     Measurable (fun z : ℂ => ∫ y : ℂ, K y *
       (fusionScaledFactor P M γ α₁ α₂ α₃ s y z : ℂ)) := by
   have hmeas := fusionScaledFactor_measurable P X hX γ hγ hγ2 M hM α₁ α₂ α₃ s
-  have h : Measurable (fun q : ℂ × ℂ => K q.1 *
-      (fusionScaledFactor P M γ α₁ α₂ α₃ s q.1 q.2 : ℂ)) :=
+  have h :=
     (hK.comp measurable_fst).mul (Complex.measurable_ofReal.comp hmeas)
   exact h.stronglyMeasurable.integral_prod_left'.measurable
 

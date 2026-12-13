@@ -26,7 +26,7 @@ theorem twoRooted_term_power_bound {Ω : Type*} [MeasurableSpace Ω]
   let F₁ : ℂ → ℂ := fun w => ∫ ω,
     ((coulombMass γ (M ω) ![-γ / 2, α₁, α₂] ![w, 0, 1] α₃ ^ (-p - 2)).toReal : ℂ) *
       gammaHalfRootKernelZ M γ α₁ α₂ α₃ ω w ^ 2 ∂P
-  let F₂ : ℂ → ℂ := fun w => ∫ ω,
+  let F₂ := fun w => ∫ ω,
     ((coulombMass γ (M ω) ![-γ / 2, α₁, α₂] ![w, 0, 1] α₃ ^ (-p - 2)).toReal : ℂ) *
       gammaHalfRootKernelZ M γ α₁ α₂ α₃ ω w * gammaHalfRootKernelBar M γ α₁ α₂ α₃ ω w ∂P
   have hF₁ : ∀ w : ℂ, w ≠ 0 → ‖w‖ ≤ r → ‖F₁ w‖ ≤ C * ‖w‖ ^ e := by

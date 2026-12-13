@@ -60,7 +60,6 @@ theorem finiteChaosVectorWeight_absExp_bound
         |a i| * Real.exp (|γ| * ∑ j, |z j| + |γ ^ 2 / 2 * v i|) :=
       mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr harg) (abs_nonneg _)
     _ = b i * Real.exp (|γ| * ∑ j, |z j|) := by
-      dsimp [b]
       rw [Real.exp_add]
       ring
     _ ≤ B * Real.exp (|γ| * ∑ j, |z j|) :=
@@ -115,7 +114,6 @@ theorem finiteChaosVectorTestScore_exp_growth_bounds
                   mul_le_mul_of_nonneg_left (hExp z) (mul_nonneg hB hB₁)
         _ ≤ M * E z := by
               apply mul_le_mul_of_nonneg_right _ (Real.exp_nonneg _)
-              dsimp [M]
               exact le_add_of_nonneg_right
                 (mul_nonneg (abs_nonneg γ) (by positivity))
     · rw [finiteChaosVectorTestScoreDerivative]
@@ -219,7 +217,6 @@ theorem finiteChaosVectorTestScore_exp_growth_bounds
         _ ≤ |γ| * (B * B₁ + B ^ 2 * B₂) * E z := hsum
         _ ≤ M * E z := by
           apply mul_le_mul_of_nonneg_right _ (Real.exp_nonneg _)
-          dsimp [M]
           calc
             |γ| * (B * B₁ + B ^ 2 * B₂) ≤
                 |γ| * (B * B₁ + B ^ 2 * B₂) + B * B₁ :=

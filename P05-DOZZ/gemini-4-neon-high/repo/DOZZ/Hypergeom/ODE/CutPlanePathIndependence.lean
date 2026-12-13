@@ -25,7 +25,6 @@ noncomputable def subtypePathFunction {U : Set ℂ} {x y : U} (p : Path x y) : �
 /-- The real-parameter projection of a subtype path is continuous. -/
 theorem subtypePathFunction_continuous {U : Set ℂ} {x y : U} (p : Path x y) :
     Continuous (subtypePathFunction p) := by
-  change Continuous (fun t => (p (Set.projIcc 0 1 zero_le_one t) : ℂ))
   exact continuous_subtype_val.comp (p.continuous.comp continuous_projIcc)
 
 /-- Every projected value of a subtype path remains in its subtype. -/

@@ -57,7 +57,7 @@ theorem kahaneSumVectorScore_directional_hasDerivAt
         (fun k => z k + s * d k) i k) s := by
   classical
   let x : ι → ℝ := kahaneSumVectorField t z
-  let d' : ι → ℝ := fun j =>
+  let d' := fun j =>
     Real.sqrt t * d (Sum.inl j) + Real.sqrt (1 - t) * d (Sum.inr j)
   have hpath : (fun r => kahaneSumVectorField t (fun k => z k + r * d k)) =
       fun r j => x j + r * d' j := by

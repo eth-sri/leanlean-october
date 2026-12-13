@@ -189,9 +189,9 @@ theorem analyticAt_Gamma_ofReal_neg_one_lt {r : ℝ} (h1 : -1 < r) (h2 : r < 0) 
 /-- `l ∘ f` is analytic where `f` is and `Γ` is analytic at the value. -/
 theorem analyticAt_lFun_comp {f : ℂ → ℂ} {t : ℂ} (hf : AnalyticAt ℂ f t)
     (hΓ : AnalyticAt ℂ Complex.Gamma (f t)) : AnalyticAt ℂ (fun s => lFun (f s)) t := by
-  have h1 : AnalyticAt ℂ (fun s => Complex.Gamma (f s)) t :=
+  have h1 :=
     AnalyticAt.comp_of_eq (g := Complex.Gamma) (f := f) hΓ hf rfl
-  have h2 : AnalyticAt ℂ (fun s => (Complex.Gamma (1 - f s))⁻¹) t :=
+  have h2 :=
     AnalyticAt.comp_of_eq (g := fun u => (Complex.Gamma u)⁻¹) (f := fun s => 1 - f s)
       (Complex.differentiable_one_div_Gamma.analyticAt _) (analyticAt_const.sub hf) rfl
   have hfun : (fun s => lFun (f s)) = fun s => Complex.Gamma (f s) * (Complex.Gamma (1 - f s))⁻¹ := by
@@ -205,10 +205,10 @@ theorem analyticAt_lFun_comp {f : ℂ → ℂ} {t : ℂ} (hf : AnalyticAt ℂ f 
 theorem analyticAt_inv_lFun_comp {f : ℂ → ℂ} {t : ℂ} (hf : AnalyticAt ℂ f t)
     (hΓ : AnalyticAt ℂ Complex.Gamma (1 - f t)) :
     AnalyticAt ℂ (fun s => (lFun (f s))⁻¹) t := by
-  have h1 : AnalyticAt ℂ (fun s => Complex.Gamma (1 - f s)) t :=
+  have h1 :=
     AnalyticAt.comp_of_eq (g := Complex.Gamma) (f := fun s => 1 - f s) hΓ
       (analyticAt_const.sub hf) rfl
-  have h2 : AnalyticAt ℂ (fun s => (Complex.Gamma (f s))⁻¹) t :=
+  have h2 :=
     AnalyticAt.comp_of_eq (g := fun u => (Complex.Gamma u)⁻¹) (f := f)
       (Complex.differentiable_one_div_Gamma.analyticAt _) hf rfl
   have hfun : (fun s => (lFun (f s))⁻¹) =
@@ -222,9 +222,9 @@ theorem analyticAt_inv_lFun_comp {f : ℂ → ℂ} {t : ℂ} (hf : AnalyticAt �
 /-- `l ∘ f` is meromorphic where `f` is analytic. -/
 theorem meromorphicAt_lFun_comp' {f : ℂ → ℂ} {t : ℂ} (hf : AnalyticAt ℂ f t) :
     MeromorphicAt (fun s => lFun (f s)) t := by
-  have h1 : MeromorphicAt (fun s => Complex.Gamma (f s)) t :=
+  have h1 :=
     (Meromorphic.Gamma _).comp_analyticAt (g := f) hf
-  have h2 : MeromorphicAt (fun s => Complex.Gamma (1 - f s)) t :=
+  have h2 :=
     (Meromorphic.Gamma _).comp_analyticAt (g := fun s => 1 - f s) (analyticAt_const.sub hf)
   unfold lFun
   exact h1.fun_div h2
@@ -238,21 +238,21 @@ theorem analyticAt_structureConstantH_comp' {f : (Fin 3 → ℂ) → ℂ} {V : S
     {ℓ : ℂ → Fin 3 → ℂ} (hℓ : Differentiable ℂ ℓ) {t : ℂ} (ht : ℓ t ∈ V)
     (hs : AnalyticAt ℂ Complex.Gamma (sExpC γ (ℓ t))) :
     AnalyticAt ℂ (fun t => structureConstantH f γ μ (ℓ t)) t := by
-  have hUo : IsOpen (ℓ ⁻¹' V) := hV.preimage hℓ.continuous
+  have hUo := hV.preimage hℓ.continuous
   have hfℓ : DifferentiableOn ℂ (fun t => f (ℓ t)) (ℓ ⁻¹' V) :=
     hf.comp hℓ.differentiableOn fun _ hx => hx
-  have hfa : AnalyticAt ℂ (fun t => f (ℓ t)) t := hfℓ.analyticAt (hUo.mem_nhds ht)
+  have hfa := hfℓ.analyticAt (hUo.mem_nhds ht)
   have hsa : AnalyticAt ℂ (fun t => sExpC γ (ℓ t)) t := by
     unfold sExpC
-    have h0 : AnalyticAt ℂ (fun t => ℓ t 0) t :=
+    have h0 :=
       ((differentiable_pi.mp hℓ) 0).analyticAt t
-    have h1 : AnalyticAt ℂ (fun t => ℓ t 1) t :=
+    have h1 :=
       ((differentiable_pi.mp hℓ) 1).analyticAt t
-    have h2 : AnalyticAt ℂ (fun t => ℓ t 2) t :=
+    have h2 :=
       ((differentiable_pi.mp hℓ) 2).analyticAt t
     exact (((h0.add h1).add h2).sub analyticAt_const).div_const
   have hμs : (μ : ℂ) ∈ Complex.slitPlane := Complex.ofReal_mem_slitPlane.mpr hμ
-  have hpow : AnalyticAt ℂ (fun t => (μ : ℂ) ^ (-sExpC γ (ℓ t))) t :=
+  have hpow :=
     analyticAt_const.cpow hsa.neg hμs
   have hΓ : AnalyticAt ℂ (fun t => Complex.Gamma (sExpC γ (ℓ t))) t :=
     AnalyticAt.comp_of_eq hs hsa rfl

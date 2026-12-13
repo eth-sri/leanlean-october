@@ -50,11 +50,11 @@ theorem realGaussCramerCoefficients_wirtingerZ_eq_zero
         wirtingerZ (gaussCramerCoefficient₂ T f g) z = 0 := by
   intro z hz
   have hzReg : z ∈ gaussRegularPlane := gaussCutPlane_subset_regularPlane hz
-  let den : ℂ := z * (1 - z)
+  let den := z * (1 - z)
   have hden : den ≠ 0 := by
     dsimp [den]
     exact mul_ne_zero hzReg.1 (sub_ne_zero.mpr (Ne.symm hzReg.2))
-  have hTAtReal : ContDiffAt ℝ 2 T z :=
+  have hTAtReal :=
     (hT.1 z hzReg).contDiffAt (gaussRegularPlane_isOpen.mem_nhds hzReg)
   have hTAt : ContDiffAt ℝ 2 (fun w => (T w : ℂ)) z := by
     change ContDiffAt ℝ 2 (fun w => Complex.ofRealCLM (T w)) z
@@ -122,7 +122,7 @@ theorem realGaussCramerCoefficients_wirtingerZ_eq_zero
       _ = den * (pz * deriv g z + qz * g z) := hscaled.symm
   let A : ℂ → ℂ := gaussCramerNumerator₁ T g
   let B : ℂ → ℂ := gaussCramerNumerator₂ T f
-  let W : ℂ → ℂ := gaussCramerWronskian f g
+  let W := gaussCramerWronskian f g
   have hAAt : DifferentiableAt ℝ A z := by
     dsimp [A, gaussCramerNumerator₁, t₀, t₁]
     exact (ht₀.mul (hg₁At.restrictScalars ℝ)).sub

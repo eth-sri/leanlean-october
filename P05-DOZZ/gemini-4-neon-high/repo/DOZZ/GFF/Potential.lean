@@ -25,8 +25,7 @@ namespace DOZZ
 /-- The probability measure on the unit circle centered at the origin. -/
 theorem circleMeasure_zero_isProbability : IsProbabilityMeasure (circleMeasure 0 0) := by
   refine ⟨?_⟩
-  rw [circleMeasure, neg_zero, Real.exp_zero, Measure.smul_apply]
-  rw [Measure.map_apply (measurable_circleMap 0 1) MeasurableSet.univ]
+  rw [circleMeasure, neg_zero, Real.exp_zero, Measure.smul_apply, Measure.map_apply (measurable_circleMap 0 1) MeasurableSet.univ]
   simp only [preimage_univ, Measure.restrict_apply_univ]
   rw [Real.volume_Ioc]
   simp only [sub_zero]
@@ -106,7 +105,6 @@ theorem circleIntegrable_log_normPlus :
 theorem integrable_log_normPlus_circleMeasure :
     Integrable (fun z : ℂ => Real.log (normPlus z)) (circleMeasure 0 0) := by
   have hm : Measurable (fun z : ℂ => normPlus z) := by
-    change Measurable (fun z : ℂ => max 1 ‖z‖)
     exact measurable_const.max continuous_norm.measurable
   exact integrable_circleMeasure_of_circleIntegrable (Real.measurable_log.comp hm)
     circleIntegrable_log_normPlus
@@ -126,7 +124,6 @@ theorem integral_gffKernel_circleMeasure (x : ℂ) :
   have hplusInt :
       ∫ z : ℂ, Real.log (normPlus z) ∂circleMeasure 0 0 = 0 := by
     have hm : Measurable (fun z : ℂ => Real.log (normPlus z)) := by
-      change Measurable (fun z : ℂ => Real.log (max 1 ‖z‖))
       exact Real.measurable_log.comp
         (measurable_const.max continuous_norm.measurable)
     rw [integral_circleMeasure_zero_eq_circleAverage _ hm]

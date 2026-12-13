@@ -67,7 +67,7 @@ theorem dual_deleted_disk_rooted_littleO {Ω : Type*} [MeasurableSpace Ω]
         ENNReal.ofReal (dualFusionKernel γ α₁ α₂ α₃ 0 x) ∂M ω) *
           dualOuterMass γ α₁ α₂ α₃ (M ω) z ξ ^ (-q) ∂P).toReal / ‖z‖ ^ κ)
       (nhdsWithin 0 {z : ℂ | z ≠ 0}) (nhds 0) := by
-  let F : ℂ → ℝ := fun z =>
+  let F := fun z =>
     (∫⁻ ω, (∫⁻ x in Metric.ball (0 : ℂ) (‖z‖ ^ (1 - ξ)),
       ENNReal.ofReal (dualFusionKernel γ α₁ α₂ α₃ 0 x) ∂M ω) *
         dualOuterMass γ α₁ α₂ α₃ (M ω) z ξ ^ (-q) ∂P).toReal

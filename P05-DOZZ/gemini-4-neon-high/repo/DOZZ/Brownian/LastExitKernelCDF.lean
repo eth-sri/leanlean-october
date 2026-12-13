@@ -51,7 +51,7 @@ theorem conditionedTransition_avoidance_gaussian_expansion (ν c x t y : ℝ)
         Real.exp (-2*ν*x) * brownianHeatDensity t (y-(-x+ν*t)) -
         Real.exp (2*ν*(c-x)) * brownianHeatDensity t (y-(x-ν*t)) +
         Real.exp (2*ν*c) * brownianHeatDensity t (y-(-x-ν*t))) / conditionedH ν x := by
-  have hy0 : 0 < y := hc.trans hy
+  have hy0 := hc.trans hy
   have hcancel : conditionedPositiveTransitionDensity ν t x y * lastExitAvoidanceFactor ν c y =
       (Real.exp (ν*(y-x)-ν^2*t/2) *
         (brownianHeatDensity t (y-x)-brownianHeatDensity t (y+x)) *
@@ -69,14 +69,12 @@ theorem conditionedTransition_avoidance_gaussian_expansion (ν c x t y : ℝ)
       Real.exp_add, mul_assoc, brownianHeatDensity_tilt ht]
   have hcross1 : brownianHeatDensity t (y-x-ν*t) * Real.exp (-2*ν*(y-c)) =
       Real.exp (2*ν*(c-x)) * brownianHeatDensity t (y-x+ν*t) := by
-    rw [← brownianHeatDensity_opposite_drift ν (y-x) t ht]
-    rw [mul_right_comm, ← Real.exp_add]
+    rw [← brownianHeatDensity_opposite_drift ν (y-x) t ht, mul_right_comm, ← Real.exp_add]
     congr 2
     ring
   have hcross2 : Real.exp (-2*ν*x) * brownianHeatDensity t (y+x-ν*t) *
       Real.exp (-2*ν*(y-c)) = Real.exp (2*ν*c) * brownianHeatDensity t (y+x+ν*t) := by
-    rw [← brownianHeatDensity_opposite_drift ν (y+x) t ht]
-    rw [← mul_assoc, ← Real.exp_add]
+    rw [← brownianHeatDensity_opposite_drift ν (y+x) t ht, ← mul_assoc, ← Real.exp_add]
     rw [mul_assoc, mul_comm (brownianHeatDensity t (y+x+ν*t)), ← mul_assoc,
       ← Real.exp_add]
     congr 2
@@ -222,8 +220,6 @@ theorem integral_lastExit_boundaryDensity_shifted_Ioc (ν c x s a b : ℝ)
     (∫ u in Ioc a b, conditionedPositiveTransitionDensity ν (u-s) x c * ν / conditionedH ν c) =
       lastExitGaussianKernelCDF ν c x (b-s) - lastExitGaussianKernelCDF ν c x (a-s) := by
   rw [← intervalIntegral.integral_of_le hab]
-  change (∫ u in a..b, (fun v => conditionedPositiveTransitionDensity ν v x c * ν /
-    conditionedH ν c) (u-s)) = _
   rw [intervalIntegral.integral_comp_sub_right
       (fun v => conditionedPositiveTransitionDensity ν v x c * ν / conditionedH ν c) s,
     intervalIntegral.integral_of_le (sub_le_sub_right hab s)]

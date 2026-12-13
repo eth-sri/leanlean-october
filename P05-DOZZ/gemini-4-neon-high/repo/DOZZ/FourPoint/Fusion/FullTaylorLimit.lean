@@ -50,10 +50,7 @@ theorem fusionFullOneRooted_normalized_tendsto {Ω : Type*} [MeasurableSpace Ω]
   have hz0 : z ≠ 0 := by simpa only [mem_compl_iff, mem_singleton_iff] using hz
   have hs1 := fusionRootedR1_split P X hX γ hγ hγ2 M hM α₁ α₂ α₃ hlo hsq hα₁ hα₂ hα₃ p hp z hz0 hz4
   have hs2 := fusionRootedR2_split P X hX γ hγ hγ2 M hM α₁ α₂ α₃ hlo hsq hα₁ hα₂ hα₃ p hp z hz0 hz4
-  change gammaHalfRootedR1 P M γ α₁ α₂ α₃ p z = fusionLocalR1 P M γ α₁ α₂ α₃ p z + R1 z at hs1
-  change gammaHalfRootedR2 P M γ α₁ α₂ α₃ p z = fusionLocalR2 P M γ α₁ α₂ α₃ p z + R2 z at hs2
   have hreal (r : ℝ) : star (r : ℂ) = (r : ℂ) := by simp
-  dsimp only [κ]
   simp only [gammaHalfOneRootedTerm, gammaHalfRootedR3, hs1, hs2, star_add,
     star_div₀, hreal]
   ring

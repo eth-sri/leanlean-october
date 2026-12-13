@@ -34,14 +34,13 @@ theorem reflectionR_tendsto_Q_of_reflectionBarR
       (𝓝[<] (Q γ)) (𝓝 1)) :
     Tendsto (fun α : ℝ => reflectionR P γ μ α (B α) Z)
       (𝓝[<] (Q γ)) (𝓝 (-1)) := by
-  let p : ℝ → ℝ := fun α => reflectionExponent γ α
+  let p := fun α => reflectionExponent γ α
   have hp0 : Tendsto p (𝓝[<] (Q γ)) (𝓝 0) := by
     simpa [p] using
       (tendsto_reflectionExponent_at_Q γ).mono_left nhdsWithin_le_nhds
   have hpPos : ∀ᶠ α : ℝ in 𝓝[<] (Q γ), 0 < p α := by
     filter_upwards [self_mem_nhdsWithin] with α hα
     have hαQ : α < Q γ := by simpa using hα
-    dsimp [p, reflectionExponent]
     exact div_pos (mul_pos (by norm_num) (sub_pos.mpr hαQ)) hγ
   have hnegp : Tendsto (fun α : ℝ => ((-p α : ℝ) : ℂ))
       (𝓝[<] (Q γ)) (𝓝[≠] (0 : ℂ)) := by
@@ -55,9 +54,7 @@ theorem reflectionR_tendsto_Q_of_reflectionBarR
     · filter_upwards [hpPos] with α hα
       simp only [mem_compl_iff, mem_singleton_iff]
       exact Complex.ofReal_ne_zero.mpr (neg_ne_zero.mpr hα.ne')
-  have hgammaComplex : Tendsto
-      (fun α : ℝ => ((-p α : ℝ) : ℂ) * Complex.Gamma ((-p α : ℝ) : ℂ))
-      (𝓝[<] (Q γ)) (𝓝 1) :=
+  have hgammaComplex :=
     Complex.tendsto_self_mul_Gamma_nhds_zero.comp hnegp
   have hgammaNegReal : Tendsto
       (fun α : ℝ => -(p α * Real.Gamma (-p α)))

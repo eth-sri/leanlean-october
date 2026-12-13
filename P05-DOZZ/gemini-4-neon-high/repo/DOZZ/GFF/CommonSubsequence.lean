@@ -79,8 +79,7 @@ private theorem gffSubsequenceStages_succ {Ω : Type*} [MeasurableSpace Ω]
     (hF : ∀ i, TendstoInMeasure μ (fun n ω => F n i ω) atTop (g i)) (m : ℕ) :
       (gffSubsequenceStages μ F g hF (m + 1)).seq =
         (gffSubsequenceStages μ F g hF m).seq ∘
-          (gffSubsequenceStages μ F g hF m).next := by
-  rfl
+          (gffSubsequenceStages μ F g hF m).next := rfl
 
 private theorem gffSubsequenceStages_range_mono {Ω : Type*} [MeasurableSpace Ω]
     (μ : Measure Ω) (F : ℕ → ℕ → Ω → ℝ) (g : ℕ → Ω → ℝ)
@@ -149,7 +148,7 @@ theorem exists_common_subseq_tendsto_ae {Ω : Type*} [MeasurableSpace Ω]
     have hmem (n : ℕ) (hn : i < n) : diag n ∈ Set.range φ := by
       have hsubset := gffSubsequenceStages_range_le μ F g hF (i + 1) n (by omega)
       exact hsubset ⟨n, rfl⟩
-    let idx : ℕ → ℕ := fun n =>
+    let idx := fun n =>
       if hn : i < n then Classical.choose (hmem n hn) else 0
     have hidx_eq : ∀ᶠ n in atTop, φ (idx n) = diag n := by
       filter_upwards [Filter.eventually_gt_atTop i] with n hn
@@ -171,8 +170,7 @@ theorem exists_common_subseq_tendsto_ae {Ω : Type*} [MeasurableSpace Ω]
       filter_upwards [hidx_eq] with n hn
       rw [hn]
     exact hcomp.congr' hEq
-  have hae : ∀ᵐ ω ∂μ, ∀ i, Tendsto (fun n => F (diag n) i ω) atTop
-      (𝓝 (g i ω)) := ae_all_iff.mpr hconv
+  have hae := ae_all_iff.mpr hconv
   exact ⟨diag, hdiag, hae⟩
 
 end DOZZ

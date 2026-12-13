@@ -5,7 +5,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import DOZZ.GFF.TorusH2CoefficientCLM
-public import DOZZ.GFF.LocalModeFunctional
+public import DOZZ.GFF.HaarCommonLimit
+import Mathlib.Analysis.Normed.Lp.lpSpace
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 
@@ -41,7 +42,7 @@ noncomputable def equatorHaarCommonComplexEvalLp (R : ℕ)
     (hsin : Summable fun k : Fin 2 → ℤ =>
       (equatorHaarCommonEval (gffLocalSinSobolevModeTest R k) ω) ^ 2) :
     lp (fun _ : Fin 2 → ℤ => ℂ) (2 : ℝ≥0∞) := by
-  let b : (Fin 2 → ℤ) → ℂ := fun k =>
+  let b := fun k =>
     (equatorHaarCommonEval (gffLocalCosSobolevModeTest R k) ω : ℂ) -
       Complex.I * (equatorHaarCommonEval (gffLocalSinSobolevModeTest R k) ω : ℂ)
   have hpoint (k : Fin 2 → ℤ) : ‖b k‖ ^ 2 =
@@ -157,8 +158,7 @@ theorem measurable_equatorLocalFourierPartialEval (R : ℕ) (f : TestFn)
 
 theorem measurable_equatorLocalFourierEval (R : ℕ) (f : TestFn) :
     Measurable (equatorLocalFourierEval R f) := by
-  have hstrong : ∀ s : Finset (Fin 2 → ℤ),
-      StronglyMeasurable (equatorLocalFourierPartialEval R f s) :=
+  have hstrong :=
     fun s => (measurable_equatorLocalFourierPartialEval R f s).stronglyMeasurable
   exact (StronglyMeasurable.limUnder (l := atTop) hstrong).measurable
 
@@ -288,18 +288,11 @@ theorem equatorHaarCommonSinEnergyTsum_ne_top_of_summable (R : ℕ)
 theorem ae_equatorHaarCommonGood :
     ∀ᵐ ω ∂GaussianFields.scaleSpaceWhiteNoiseMeasure 2,
       equatorHaarCommonGood ω := by
-  have hcos : ∀ᵐ ω ∂GaussianFields.scaleSpaceWhiteNoiseMeasure 2,
-      ∀ R : ℕ, Summable fun k : Fin 2 → ℤ =>
-        (equatorHaarCommonEval (gffLocalCosSobolevModeTest R k) ω) ^ 2 :=
+  have hcos :=
     ae_all_iff.mpr ae_summable_equatorHaarCommonCosEval
-  have hsin : ∀ᵐ ω ∂GaussianFields.scaleSpaceWhiteNoiseMeasure 2,
-      ∀ R : ℕ, Summable fun k : Fin 2 → ℤ =>
-        (equatorHaarCommonEval (gffLocalSinSobolevModeTest R k) ω) ^ 2 :=
+  have hsin :=
     ae_all_iff.mpr ae_summable_equatorHaarCommonSinEval
   filter_upwards [hcos, hsin] with ω hcos hsin
-  change ∀ R : ℕ,
-    equatorHaarCommonCosEnergyTsum R ω ≠ ∞ ∧
-      equatorHaarCommonSinEnergyTsum R ω ≠ ∞
   intro R
   constructor
   · exact equatorHaarCommonCosEnergyTsum_ne_top_of_summable R ω (hcos R)
@@ -310,9 +303,6 @@ theorem equatorHaarCommonCosEval_summable_of_good (R : ℕ)
     (hω : equatorHaarCommonGood ω) :
     Summable fun k : Fin 2 → ℤ =>
       (equatorHaarCommonEval (gffLocalCosSobolevModeTest R k) ω) ^ 2 := by
-  change ∀ R : ℕ,
-    equatorHaarCommonCosEnergyTsum R ω ≠ ∞ ∧
-      equatorHaarCommonSinEnergyTsum R ω ≠ ∞ at hω
   have h := ENNReal.summable_toReal (hω R).1
   simpa only [equatorHaarCommonCosEnergyTsum, ENNReal.toReal_ofReal (sq_nonneg _)] using h
 
@@ -321,9 +311,6 @@ theorem equatorHaarCommonSinEval_summable_of_good (R : ℕ)
     (hω : equatorHaarCommonGood ω) :
     Summable fun k : Fin 2 → ℤ =>
       (equatorHaarCommonEval (gffLocalSinSobolevModeTest R k) ω) ^ 2 := by
-  change ∀ R : ℕ,
-    equatorHaarCommonCosEnergyTsum R ω ≠ ∞ ∧
-      equatorHaarCommonSinEnergyTsum R ω ≠ ∞ at hω
   have h := ENNReal.summable_toReal (hω R).2
   simpa only [equatorHaarCommonSinEnergyTsum, ENNReal.toReal_ofReal (sq_nonneg _)] using h
 

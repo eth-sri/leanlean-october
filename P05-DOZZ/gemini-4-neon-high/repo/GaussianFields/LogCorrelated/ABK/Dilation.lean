@@ -47,7 +47,7 @@ theorem abkScaledCutoffSelfConvolution_eq_pow_mul {d : Nat} (ζ : ABKCutoff d)
     {r : ℝ} (hr : 0 < r) (x : Vec d) :
     abkScaledCutoffSelfConvolution ζ r x =
       r ^ d * abkCutoffSelfConvolution ζ (r⁻¹ • x) := by
-  let F : Vec d → ℝ := fun u => ζ u * ζ (r⁻¹ • x - u)
+  let F := fun u => ζ u * ζ (r⁻¹ • x - u)
   have hscale := integral_comp_inv_smul_vec (d := d) F hr.le
   unfold abkScaledCutoffSelfConvolution abkCutoffSelfConvolution abkScaledCutoff
   rw [← hscale]
@@ -77,7 +77,7 @@ theorem integral_abkScaledCutoff_mul_abkScaledCutoff_sub_eq_selfConvolution {d :
         abkScaledCutoff ζ r (x - y) * abkScaledCutoff ζ r (z - y)
         ∂(volume : Measure (Vec d))) =
       abkScaledCutoffSelfConvolution ζ r (x - z) := by
-  let F : Vec d → ℝ := fun u =>
+  let F := fun u =>
     abkScaledCutoff ζ r u * abkScaledCutoff ζ r (z - x + u)
   have hneg :
       (∫ y : Vec d, F (-y) ∂(volume : Measure (Vec d))) =
@@ -100,10 +100,7 @@ theorem integral_abkScaledCutoff_mul_abkScaledCutoff_sub_eq_selfConvolution {d :
             refine integral_congr_ae ?_
             filter_upwards with y
             dsimp [F]
-            have harg : z - x + (x - y) = z - y := by
-              ext i
-              simp only [Pi.add_apply, Pi.sub_apply]
-              ring
+            have harg : z - x + (x - y) = z - y := by grind
             rw [harg]
     _ = ∫ y : Vec d, F y ∂(volume : Measure (Vec d)) := by
           rw [htrans, hneg]
@@ -112,10 +109,7 @@ theorem integral_abkScaledCutoff_mul_abkScaledCutoff_sub_eq_selfConvolution {d :
           refine integral_congr_ae ?_
           filter_upwards with y
           dsimp [F]
-          have harg : z - x + y = -(x - z - y) := by
-            ext i
-            simp only [Pi.add_apply, Pi.sub_apply, Pi.neg_apply]
-            ring
+          have harg : z - x + y = -(x - z - y) := by grind
           rw [harg, abkScaledCutoff_neg]
 
 end GaussianFields

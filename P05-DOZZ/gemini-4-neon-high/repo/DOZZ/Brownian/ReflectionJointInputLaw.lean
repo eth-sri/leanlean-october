@@ -41,9 +41,9 @@ theorem twoSidedConditionedPathPair_law_eq
     (Measure.isProbabilityMeasure_map_iff hB₁m).1 hB₁law.2.1
   let : IsProbabilityMeasure P' :=
     (Measure.isProbabilityMeasure_map_iff hB₁'m).1 hB₁'law.2.1
-  have hMarg₁ : P.map (fun ω => (B ω).1) = P'.map (fun ω => (B' ω).1) :=
+  have hMarg₁ :=
     isNegativeConditionedBrownianLaw_eq ν hB₁law hB₁'law
-  have hMarg₂ : P.map (fun ω => (B ω).2) = P'.map (fun ω => (B' ω).2) :=
+  have hMarg₂ :=
     isNegativeConditionedBrownianLaw_eq ν hB₂law hB₂'law
   have hPair : P.map B =
       (P.map (fun ω => (B ω).1)).prod (P.map (fun ω => (B ω).2)) := by
@@ -87,11 +87,11 @@ theorem reflection_jointInputLaw_eq_of_lateralLaw_eq
   have hB'm : AEMeasurable B' P' := by
     have hm := hB₁'m.prodMk hB₂'m
     simpa only [Prod.eta] using hm
-  have hZm : AEMeasurable Z P := hZ.2.2.2.1
-  have hZ'm : AEMeasurable Z' P' := hZ'.2.2.2.1
-  have hJoint : P.map (fun ω => (B ω, Z ω)) = (P.map B).prod (P.map Z) :=
+  have hZm := hZ.2.2.2.1
+  have hZ'm := hZ'.2.2.2.1
+  have hJoint :=
     (indepFun_iff_map_prod_eq_prod_map_map hBm hZm).1 hBInd
-  have hJoint' : P'.map (fun ω => (B' ω, Z' ω)) = (P'.map B').prod (P'.map Z') :=
+  have hJoint' :=
     (indepFun_iff_map_prod_eq_prod_map_map hB'm hZ'm).1 hB'Ind
   calc
     P.map (fun ω => (B ω, Z ω)) = (P.map B).prod (P.map Z) := hJoint

@@ -39,14 +39,14 @@ theorem complex_charge_budget_neighborhood {N : ℕ} (γ : ℝ) (α : Fin N → 
   have hre (i : Fin N) : Continuous (fun β : Fin N → ℂ => (β i).re) :=
     Complex.continuous_re.comp (continuous_apply i)
   have hp := complexMomentPower_continuous (N := N) γ
-  have hpr : Continuous (fun β : Fin N → ℂ => (complexMomentPower γ β).re) :=
+  have hpr :=
     Complex.continuous_re.comp hp
   have hU : IsOpen U := by
     rw [isOpen_iff_mem_nhds]
     intro β hβ
-    have h1 : ∀ᶠ v in 𝓝 β, ∀ i, |(v i).re| < A :=
+    have h1 :=
       eventually_all.mpr (fun i => (hre i).abs.continuousAt.eventually_lt_const (hβ.1 i))
-    have h2 : ∀ᶠ v in 𝓝 β, ∀ i, (v i).re < a :=
+    have h2 :=
       eventually_all.mpr (fun i => (hre i).continuousAt.eventually_lt_const (hβ.2.1 i))
     have h3 : ∀ᶠ v in 𝓝 β, lo < (complexMomentPower γ v).re - 1 :=
       continuousAt_const.eventually_lt

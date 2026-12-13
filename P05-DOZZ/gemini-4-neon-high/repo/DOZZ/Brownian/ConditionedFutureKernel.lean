@@ -36,7 +36,7 @@ theorem measure_eq_of_cylinder_rectangles
     (hrect : ∀ s ∈ MeasureTheory.measurableCylinders α,
       ∀ t ∈ MeasureTheory.measurableCylinders β, μ (s ×ˢ t) = ν (s ×ˢ t))
     (huniv : μ Set.univ = ν Set.univ) : μ = ν := by
-  let C : Set (Set ((∀ i, α i) × (∀ j, β j))) :=
+  let C :=
     Set.image2 (· ×ˢ ·) (MeasureTheory.measurableCylinders α)
       (MeasureTheory.measurableCylinders β)
   have hgen : (inferInstance : MeasurableSpace ((∀ i, α i) × (∀ j, β j))) =
@@ -102,8 +102,6 @@ theorem measurable_conditionedPositiveHistory (t : ℝ≥0) :
 theorem conditionedPositiveHistory_sigma_eq (t : ℝ≥0) :
     MeasurableSpace.comap (conditionedPositiveHistory t) inferInstance =
       conditionedPositiveNaturalFiltration t := by
-  change MeasurableSpace.comap
-      (fun p (s : Set.Iic t) => conditionedPositiveProcessValue s.1 p) inferInstance = _
   rw [MeasurableSpace.comap_process_pi]
   apply le_antisymm
   · refine iSup_le fun s => ?_
@@ -129,8 +127,6 @@ theorem measurable_conditionedPositiveFutureRationalEvals (t : ℝ≥0) :
     Measurable (conditionedPositiveFutureRationalEvals t) := by
   apply measurable_pi_iff.mpr
   intro q
-  change Measurable (fun p : BrownianPath =>
-    conditionedPositiveFuturePath t p ⟨max (q : ℝ) 0, le_max_right _ _⟩)
   exact (ContinuousMap.measurable_eval _).comp
     (by
       apply ContinuousMap.measurable_iff_eval.mpr
@@ -243,19 +239,13 @@ theorem conditionedPositiveFutureKernel_finite_projection (t : ℝ≥0)
         (conditionedPositiveStateAt t) P =ᵐ[P.map (conditionedPositiveStateAt t)]
       (conditionedPositiveFutureKernel t P).map (fun x i => x (times i)) := by
   let project : (ℚ → ℝ) → (Fin n → ℝ) := fun x i => x (times i)
-  have hproject : Measurable project := by
-    apply measurable_pi_iff.mpr
-    intro i
-    exact measurable_pi_apply (times i)
+  have hproject : Measurable project := by fun_prop
   have h := condDistrib_comp (μ := P)
     (hX := (measurable_conditionedPositiveStateAt t).aemeasurable)
     (hY := (measurable_conditionedPositiveFutureRationalEvals t).aemeasurable)
     (f := project) hproject
   have hfun : (fun p i => conditionedPositiveFutureRationalEvals t p (times i)) =
-      project ∘ conditionedPositiveFutureRationalEvals t := by
-    funext p
-    funext i
-    rfl
+      project ∘ conditionedPositiveFutureRationalEvals t := by grind
   rw [hfun]
   simpa [conditionedPositiveFutureKernel, project] using h
 

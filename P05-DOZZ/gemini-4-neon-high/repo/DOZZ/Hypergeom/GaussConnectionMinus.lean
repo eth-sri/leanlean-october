@@ -68,7 +68,6 @@ theorem gauss_connection_minus {H : ℂ → ℂ → ℂ → ℂ → ℂ}
     hT := secondCoefficient_negativeQuarter_ball_avoids_integers
   }
   have hp : (a, b, c) ∈ gaussConnectionParameterDomain := by
-    change (∀ n : ℤ, c ≠ (n : ℂ)) ∧ ∀ n : ℤ, c - a - b ≠ (n : ℂ)
     exact ⟨hc, hδ⟩
   exact gauss_connection_minus_of_box_coefficients hH firstBox secondBox
     (connectionMinusFirstCramer_eq_gamma_on_open_box hH)

@@ -45,7 +45,7 @@ theorem reflected_inverse_increment_scale_large (p A t c : ℝ)
     (hp : 0 ≤ p) (hA : 0 < A) (ht : 0 ≤ t) (hc : 1 ≤ c) :
     c*((A+t)^(-p)-A^(-p)) ≤ (A+c*t)^(-p)-A^(-p) ∧
     (A+c*t)^(-p)-A^(-p) ≤ (A+t)^(-p)-A^(-p) := by
-  have hc0 : 0 < c := lt_of_lt_of_le zero_lt_one hc
+  have hc0 := lt_of_lt_of_le zero_lt_one hc
   have hb := reflected_inverse_increment_scale_small p A (c*t) c⁻¹ hp hA
     (mul_nonneg hc0.le ht) (inv_nonneg.mpr hc0.le) ((inv_le_one₀ hc0).mpr hc)
   rw [inv_mul_cancel_left₀ hc0.ne'] at hb

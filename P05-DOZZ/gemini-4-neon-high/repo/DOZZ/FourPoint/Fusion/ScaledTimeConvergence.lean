@@ -24,7 +24,7 @@ theorem fusion_time_weight_integral (e : ℝ) (he : -1 < e) :
       (fun t => (1 - t) * t ^ e) := by
     filter_upwards [ae_restrict_mem measurableSet_Icc,
       ae_restrict_of_ae (Measure.ae_ne volume (0 : ℝ))] with t ht ht0
-    have htpos : 0 < t := lt_of_le_of_ne ht.1 (Ne.symm ht0)
+    have htpos := lt_of_le_of_ne ht.1 (Ne.symm ht0)
     rw [Real.rpow_add htpos, Real.rpow_one]
     ring
   refine ⟨(h1.sub h2).congr heq, ?_⟩

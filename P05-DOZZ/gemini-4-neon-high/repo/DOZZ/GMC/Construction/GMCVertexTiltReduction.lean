@@ -46,7 +46,7 @@ theorem equatorGFF_GMC_vertex_tilt_of_general_tilt
         ((M ω).withDensity (fun x => ENNReal.ofReal (Real.exp
           (γ * ∑ k, α k * ∫ v, gffKernel x v ∂circleMeasure (z k) r)))) ∂P := by
   classical
-  let L : Ω → ℝ := fun ω => ∑ k, α k * Xc ω (z k) r
+  let L := fun ω => ∑ k, α k * Xc ω (z k) r
   have hL : IsGaussianL2Limit P X L := by
     simpa only [L] using
       circleAverage_sum_isGaussianL2Limit P X hX Xc hXc α z r
@@ -65,9 +65,7 @@ theorem equatorGFF_GMC_vertex_tilt_of_general_tilt
   have hdensity :
       (fun x => ENNReal.ofReal (Real.exp (γ * c x))) =
         (fun x => ENNReal.ofReal (Real.exp
-          (γ * ∑ k, α k * ∫ v, gffKernel x v ∂circleMeasure (z k) r))) := by
-    funext x
-    rw [hpotential x]
+          (γ * ∑ k, α k * ∫ v, gffKernel x v ∂circleMeasure (z k) r))) := by grind
   have hmeasure (ω : Ω) :
       (M ω).withDensity (fun x => ENNReal.ofReal (Real.exp (γ * c x))) =
         (M ω).withDensity (fun x => ENNReal.ofReal (Real.exp

@@ -46,15 +46,12 @@ theorem measurableSet_dyadicLastExitCellFutureEvent
     (n k : ℕ) (c : ℝ≥0) (C : Set (ℚ → ℝ)) (hC : MeasurableSet C) :
     MeasurableSet (dyadicLastExitCellFutureEvent n k c C) := by
   let b := dyadicLastExitCellEndTime n k
-  have hEval : Measurable (conditionedPositiveFutureRationalEvals b) :=
+  have hEval :=
     measurable_conditionedPositiveFutureRationalEvals b
   have hShift : Measurable (fun y : ℚ → ℝ => lastExitRationalShift (c : ℝ) y) := by
     apply measurable_pi_iff.mpr
     intro r
     exact (measurable_pi_apply r).sub measurable_const
-  change MeasurableSet
-    ((fun p => lastExitRationalShift (c : ℝ)
-      (conditionedPositiveFutureRationalEvals b p)) ⁻¹' C)
   exact hC.preimage (hShift.comp hEval)
 
 /-- The test integrand in the last-exit cell formula is the indicator of the corresponding
@@ -88,11 +85,11 @@ theorem negativeConditionedDyadicLastExitCell_test_measure
   let b := dyadicLastExitCellEndTime n k
   let L := negativeConditionedLastExitTimeCell a b c
   let E := dyadicLastExitCellFutureEvent n k c C
-  have hb : 0 < (b : ℝ) := dyadicLastExitCellEndTime_pos n k
+  have hb := dyadicLastExitCellEndTime_pos n k
   have hcell := negativeConditionedLastExitCell_avoidance_shift_setIntegral
     hP hB a b c hb hν hc C hC
-  have hE : MeasurableSet E := measurableSet_dyadicLastExitCellFutureEvent n k c C hC
-  have hL : MeasurableSet L := measurableSet_negativeConditionedLastExitTimeCell a b c
+  have hE := measurableSet_dyadicLastExitCellFutureEvent n k c C hC
+  have hL := measurableSet_negativeConditionedLastExitTimeCell a b c
   have hprob : P.real (L ∩ E) = ∫ p in L ∩ E, (1 : ℝ) ∂P := by
     calc
       P.real (L ∩ E) =

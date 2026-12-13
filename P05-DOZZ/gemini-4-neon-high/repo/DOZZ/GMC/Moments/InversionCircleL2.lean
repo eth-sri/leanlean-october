@@ -62,7 +62,7 @@ theorem exists_equatorGFF_inversion_circle_test_L2_limit_all
             (fun ω => X ω (inversionTest (f n) (hf n)))) atTop (𝓝 W) := by
   let : IsProbabilityMeasure P := hX.1
   obtain ⟨f, hf, hgap⟩ := exists_testFn_circleEnergyGap_punctured x r
-  let U : ℕ → Lp ℝ 2 P := fun n =>
+  let U := fun n =>
     (equatorGFF_test_memLp X hX (inversionTest (f n) (hf n))).toLp
       (fun ω => X ω (inversionTest (f n) (hf n)))
   have hC := equatorGFF_testL2_cauchy_of_circleEnergyGap X hX x r f hgap
@@ -71,9 +71,6 @@ theorem exists_equatorGFF_inversion_circle_test_L2_limit_all
     intro ε hε
     obtain ⟨N, hN⟩ := hC ε hε
     refine ⟨N, fun m hm n hn => ?_⟩
-    change dist
-      ((equatorGFF_test_memLp X hX (inversionTest (f m) (hf m))).toLp _)
-      ((equatorGFF_test_memLp X hX (inversionTest (f n) (hf n))).toLp _) < ε
     rw [equatorGFF_inversion_testL2_dist X hX]
     exact hN m hm n hn
   obtain ⟨W, hW⟩ := cauchySeq_tendsto_of_complete hCU
@@ -100,7 +97,7 @@ theorem equatorGFF_inversion_testL2_tendsto_to_circle_limit
   let η := ε / 4
   have hη : 0 < η := by dsimp [η]; positivity
   have hδ : 0 < η ^ 2 / 8 := by positivity
-  have hq0 : ∀ᶠ m in atTop, circleEnergyGap x r (f₀ m) < η ^ 2 / 8 :=
+  have hq0 :=
     hgap₀.eventually (gt_mem_nhds hδ)
   have hnear : ∀ᶠ m in atTop, dist (V m) W < ε / 2 := by
     exact hW.eventually (Metric.ball_mem_nhds W (by positivity))

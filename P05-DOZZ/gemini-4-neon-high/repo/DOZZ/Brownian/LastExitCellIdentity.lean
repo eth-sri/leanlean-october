@@ -57,8 +57,7 @@ theorem negativeConditionedLastExitTimeCell_ae_eq_historyAvoidance
   have hneq := ae_conditionedPositiveStateAt_ne hP b hb (c : ℝ)
   have htouch := conditionedPositiveFutureAvoidanceTouchEvent_measure_zero
     hP hB hν b hb c hc
-  have hnotouch : ∀ᵐ p ∂P,
-      p ∉ conditionedPositiveFutureAvoidanceTouchEvent b c :=
+  have hnotouch :=
     measure_eq_zero_iff_ae_notMem.mp htouch
   filter_upwards [hgood, habove, hneq, hnotouch] with p hp hafter hpneq hpnotouch
   rcases hp with ⟨hnonempty, hbounded⟩
@@ -71,7 +70,7 @@ theorem negativeConditionedLastExitTimeCell_ae_eq_historyAvoidance
     intro hcell
     have hvisit := hcelliff.mp hcell
     rcases hvisit with ⟨⟨u, hau, hpu⟩, hnohit⟩
-    have hub : u < b := lt_of_not_ge (fun hbu => hnohit u hbu hpu)
+    have hub := lt_of_not_ge (fun hbu => hnohit u hbu hpu)
     have hhistory : p ∈ conditionedPositiveHistoryHitsOnInterval a b c := by
       refine ⟨u, hau, hub.le, ?_⟩
       simpa [conditionedPositiveStateAt] using congrArg Neg.neg hpu
@@ -84,11 +83,10 @@ theorem negativeConditionedLastExitTimeCell_ae_eq_historyAvoidance
         let qTime : ℝ≥0 := ⟨(q : ℝ), hq.le⟩
         let t : ℝ≥0 := b + qTime
         have hLt : negativeLastExitTime p (c : ℝ) < t := by
-          have hLb : negativeLastExitTime p (c : ℝ) < b := hcell.2
+          have hLb := hcell.2
           have hqpos : 0 < qTime := by
-            change (0 : ℝ) < (q : ℝ)
             exact hq
-          have hbt : b < t := lt_add_of_pos_right b hqpos
+          have hbt := lt_add_of_pos_right b hqpos
           exact hLb.trans hbt
         have hstate := hafter t hLt
         have heval : conditionedPositiveFutureRationalEvals b p q =
@@ -113,7 +111,7 @@ theorem negativeConditionedLastExitTimeCell_ae_eq_historyAvoidance
           simpa [conditionedPositiveStateAt] using congrArg Neg.neg hpu
         exact hpneq hstate
       · have hbu : b < u := lt_of_le_of_ne hub (fun hbu => hEq hbu.symm)
-        have hHit : p ∈ conditionedPositiveFutureAvoidanceTouchEvent b c :=
+        have hHit :=
           conditionedPositiveFutureAvoidance_hit_implies_touch b c p havoid
             ⟨u, hbu, hpu⟩
         exact hpnotouch hHit
@@ -121,8 +119,7 @@ theorem negativeConditionedLastExitTimeCell_ae_eq_historyAvoidance
     have hpu : p u = -(c : ℝ) := by
       have h := congrArg Neg.neg hu
       simpa [conditionedPositiveStateAt] using h
-    have hlastiff := hcelliff.mpr ⟨⟨u, hau, hpu⟩, hnohit⟩
-    exact hlastiff
+    exact hcelliff.mpr ⟨⟨u, hau, hpu⟩, hnohit⟩
   apply propext
   constructor
   · exact hcellToHitAvoid
@@ -146,13 +143,11 @@ theorem negativeConditionedLastExitCell_avoidance_shift_setIntegral
             (conditionedPositiveStateAt b p - c)).real C ∂P) := by
   let H := conditionedPositiveHistoryHitsOnInterval a b c
   let E := conditionedPositiveFutureRationalAvoidance b c
-  let T : BrownianPath → ℝ := fun p => lastExitShiftedFutureTest (c : ℝ) C
+  let T := fun p => lastExitShiftedFutureTest (c : ℝ) C
     (conditionedPositiveFutureRationalEvals b p)
   have hcell := negativeConditionedLastExitTimeCell_ae_eq_historyAvoidance
     hP hB hν a b c hb hc
   have hE : MeasurableSet E := by
-    change MeasurableSet (⋂ q : ℚ,
-      conditionedPositiveFutureAvoidanceCoordinate b c q)
     exact MeasurableSet.iInter fun q =>
       measurableSet_conditionedPositiveFutureAvoidanceCoordinate b c q
   calc

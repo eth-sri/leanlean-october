@@ -27,7 +27,7 @@ theorem first_order_singular_weight_le (γ α C : ℝ) (hγ : γ ≠ 0)
     rw [he0, ENNReal.ofReal_zero, zero_mul]
     exact zero_le
   · have hn : 0 < ‖x‖ := norm_pos_iff.mpr hx
-    have hne : ENNReal.ofReal ‖x‖ ≠ 0 := ne_of_gt (ENNReal.ofReal_pos.mpr hn)
+    have hne := ne_of_gt (ENNReal.ofReal_pos.mpr hn)
     calc
       _ ≤ ENNReal.ofReal (C * ‖x‖) * (ENNReal.ofReal ‖x‖)^(-γ*α) :=
         mul_le_mul' (ENNReal.ofReal_le_ofReal he) le_rfl

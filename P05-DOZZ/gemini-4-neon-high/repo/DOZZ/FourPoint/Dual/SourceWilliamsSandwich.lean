@@ -36,7 +36,7 @@ theorem dual_source_williams_expectation_sandwich
       (∫ v, E (fun q => (twoSidedReflectionCutMass γ c B Z q.2).toReal) v ∂P.prod R) +
       p*Real.exp (γ*c)*(∫ ω, b ω*(A ω)^(-p-1) ∂P)*
         (∫ ω, (twoSidedReflectionMass γ B Z ω).toReal ∂P) := by
-  let _ : IsProbabilityMeasure P := hX.1
+  let _ := hX.1
   let _ := isProbabilityMeasure_brownianMaximumReferenceLaw (sub_pos.mpr hα₁)
   let A := fun ω => (dualOuterMass γ α₁ α₂ α₃ (M ω) z ξ).toReal
   let b := dual_radial_scale γ (Q γ-α₁) h Xc z
@@ -44,16 +44,15 @@ theorem dual_source_williams_expectation_sandwich
   have hr : ‖z‖^(1-ξ) ≤ 1 := by
     simpa only [Real.one_rpow] using Real.rpow_le_rpow (norm_nonneg z) hz
       (sub_nonneg.mpr hξ1.le)
-  have hA : ∀ᵐ ω ∂P, 0 < A ω :=
+  have hA :=
     (dual_source_outerMass_positive_finite_ae P X hX γ hγ hγ₂ M hM
       α₁ α₂ α₃ ξ hα₁ hα₂ hα₃ z hz0 hz1 hz hr).mono
         (fun ω hω => ENNReal.toReal_pos hω.1.ne' hω.2.ne)
-  have hAm : AEMeasurable A P :=
+  have hAm :=
     ((dual_outerMass_measure_measurable γ α₁ α₂ α₃ ξ z).comp_aemeasurable
       (equatorGFF_GMC_aemeasurable P X hX γ hγ hγ₂ M hM)).ennreal_toReal
   have hcoord := (hc.2.1 0 (-Real.log ‖z‖+h)).aemeasurable
   have hbm : AEMeasurable b P := by
-    dsimp only [b, dual_radial_scale]
     exact ((hcoord.const_mul γ).sub aemeasurable_const).sub aemeasurable_const |>.exp
   have hInv : Integrable (fun ω => (A ω)^(-p)) P := by
     have hi := (dual_radial_scale_real_expectation P X hX γ hγ hγ₂ M hM Xc hc
@@ -99,7 +98,6 @@ theorem dual_source_williams_expectation_sandwich
     simpa only [probReal_univ, one_smul] using
       (integral_fun_snd (μ := brownianMaximumReferenceLaw (Q γ-α₁)) (ν := P)
         (fun ω => (twoSidedReflectionMass γ B Z ω).toReal))
-  dsimp only at hs ⊢
   rw [he] at hs
   exact hs
 

@@ -77,7 +77,7 @@ theorem gmc_integral_limit_of_higher_moment
   have hUI : UniformIntegrable F 1 P := by
     refine ⟨hui, ?_⟩
     let B := (C ^ (1 / q)).toNNReal
-    have hB : (B : ℝ≥0∞) = C ^ (1 / q) := ENNReal.coe_toNNReal
+    have hB := ENNReal.coe_toNNReal
       (ENNReal.rpow_lt_top_of_nonneg (by positivity : 0 ≤ 1 / q) hC.ne).ne
     refine ⟨B, fun n => ?_⟩
     rw [hB]
@@ -135,7 +135,7 @@ theorem gmc_reference_ball_approx_expected_mass
     exact regularizedGMC_test_integral_aemeasurable P X hX Xc hXc γ n
       (Metric.closedBall 0 R) Metric.isClosed_closedBall.measurableSet hunit
         f f.continuous.measurable hzero
-  have hconv : TendstoInMeasure P F atTop G :=
+  have hconv :=
     (hlimit f).comp tendsto_natCast_atTop_atTop
   have hmoment (n : ℕ) : (∫⁻ ω, ‖F n ω‖ₑ ^ q ∂P) ≤ C := by
     calc
@@ -178,7 +178,7 @@ theorem gmc_reference_ball_approx_expected_mass
     rw [hE n] at h
     have ht := congrArg ENNReal.toReal h
     simpa only [ENNReal.toReal_ofReal (integral_nonneg (hF0 n))] using ht
-  have hGmean : (∫ ω, G ω ∂P) = a.toReal :=
+  have hGmean :=
     tendsto_nhds_unique hmeans (by simpa only [hmeanEq] using
       (tendsto_const_nhds : Tendsto (fun _ : ℕ => a.toReal) atTop (𝓝 a.toReal)))
   rw [← ofReal_integral_eq_lintegral_ofReal hGint (ae_of_all _ hG0), hGmean]
@@ -259,7 +259,7 @@ theorem gmc_reference_ball_intensity_pos {R : ℝ} (hR : 0 < R) (hR1 : R ≤ 1) 
   have hv := congrArg (fun μ : Measure ℂ => μ Set.univ) he
   simp only [Measure.restrict_apply_univ] at hv
   rw [hv, Complex.volume_ball]
-  have hr : 0 < ENNReal.ofReal R := ENNReal.ofReal_pos.mpr hR
+  have hr := ENNReal.ofReal_pos.mpr hR
   exact ENNReal.mul_pos (pow_ne_zero 2 hr.ne') (ENNReal.coe_pos.mpr NNReal.pi_pos).ne'
 
 /-- Every positive power of a reference ball has positive expectation. The argument requires

@@ -146,10 +146,9 @@ private theorem hasFPowerSeriesOnBall_ordinaryHypergeometric (a b c : ℂ)
     HasFPowerSeriesOnBall (ordinaryHypergeometric a b c)
       (gaussSeriesAtZero a b c) 0 1 := by
   let p := gaussSeriesAtZero a b c
-  have hpos : 0 < p.radius :=
+  have hpos :=
     ordinaryHypergeometricSeries_radius_pos a b c hc
-  have hle : (1 : ENNReal) ≤ p.radius := by
-    exact ordinaryHypergeometricSeries_one_le_radius a b c hc
+  have hle := ordinaryHypergeometricSeries_one_le_radius a b c hc
   have hsum : ordinaryHypergeometric a b c = p.sum := by
     funext z
     rw [ordinaryHypergeometric_eq_tsum]

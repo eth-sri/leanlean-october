@@ -68,8 +68,8 @@ theorem brownian_firstHit_reversal_finite_marked_law
     exact NNReal.coe_lt_coe.mpr hp
   apply measure_eq_of_prod_Ioc_above μ η (ss (Fin.last n) : ℝ) hsμ hsη
   intro A hA a b ha hab
-  have ha0 : 0 ≤ a := (NNReal.coe_nonneg _).trans ha.le
-  have hb0 : 0 ≤ b := ha0.trans hab.le
+  have ha0 := (NNReal.coe_nonneg _).trans ha.le
+  have hb0 := ha0.trans hab.le
   let u := Real.toNNReal a
   let v := Real.toNNReal b
   let cN := Real.toNNReal c
@@ -89,8 +89,8 @@ theorem brownian_firstHit_reversal_finite_marked_law
         {p | ss (Fin.last n) < L p} =
         {p : BrownianPath | (fun i => -(p (ss i))) ∈ A ∧ negativeLastExitTime p c ∈ Ioc u v} := by
       ext p
-      have hau : (u : ℝ) = a := Real.coe_toNNReal _ ha0
-      have hbv : (v : ℝ) = b := Real.coe_toNNReal _ hb0
+      have hau := Real.coe_toNNReal _ ha0
+      have hbv := Real.coe_toNNReal _ hb0
       rw [← hau, ← hbv]
       simp only [mem_inter_iff, mem_preimage, mem_prod, mem_Ioc,
         conditionedLastExitMarkedObservation, mem_ofPred_eq, NNReal.coe_lt_coe,
@@ -101,8 +101,6 @@ theorem brownian_firstHit_reversal_finite_marked_law
       · rintro ⟨hp, hlow, hhigh⟩
         exact ⟨⟨hp, hlow, hhigh⟩, hu.trans hlow⟩
     unfold Measure.real
-    change ((Q.restrict {p | ss (Fin.last n) < L p}).map
-      (conditionedLastExitMarkedObservation c n ss) (A ×ˢ Ioc a b)).toReal = _
     rw [Measure.map_apply hmη (hA.prod measurableSet_Ioc), Measure.restrict_apply hE, he]
   have hlast := negativeConditionedLaw_finitePast_lastExit_Ioc hQ hB hν cN hcN n ss htimes hss u v hu huv A hA
   simp only [cN, Real.coe_toNNReal _ hc.le, u, v, Real.coe_toNNReal _ ha0,

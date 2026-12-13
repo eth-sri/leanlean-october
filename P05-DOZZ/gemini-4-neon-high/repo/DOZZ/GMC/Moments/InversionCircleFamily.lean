@@ -110,10 +110,10 @@ theorem exists_equatorGFF_inversion_circle_joint_version
     (fun ω x => V r x ω) (ae_of_all P (hVc r))
     (fun x => ⟨Y (x, r), (hY (x, r)).1, (hVeq r x).symm⟩)
   choose G hGj hGae using hjoint
-  let Z : Ω → ℂ → ℝ → ℝ := fun ω x r => G r ω x
-  have hmap : Measurable[mΩ] (fun ω => fun g : TestFn => X ω g) :=
+  let Z := fun ω x r => G r ω x
+  have hmap :=
     measurable_pi_iff.mpr (fun g => (hX.2 g).1)
-  have hm0 : equatorGFFRawDistributionSigma X ≤ mΩ := hmap.comap_le
+  have hm0 := hmap.comap_le
   have hprod : (equatorGFFRawDistributionSigma X).prod (borel ℂ) ≤
       mΩ.prod (borel ℂ) := by
     rw [MeasurableSpace.prod, MeasurableSpace.prod]

@@ -25,13 +25,12 @@ theorem exists_fixed_charge_robust_barrier_parameters
   have hκ₀κ : κ₀ < κ := by dsimp [κ]; linarith
   have hκpos : 0 < κ := by dsimp [κ]; linarith
   have hκlt : κ < 2 := by dsimp [κ]; linarith
-  let b : ℝ := 2 * γ - a
+  let b := 2 * γ - a
   have hb : 0 < b := by dsimp [b]; linarith
-  let gap : ℝ := κ - κ₀
+  let gap := κ - κ₀
   have hgap : 0 < gap := by dsimp [gap]; linarith
   let η : ℝ := min (1 / 2) (gap / (3 * b ^ 2))
   have hηpos : 0 < η := by
-    dsimp [η]
     exact lt_min (by norm_num) (div_pos hgap (by positivity))
   have hηhalf : η ≤ 1 / 2 := min_le_left _ _
   have hηgap : η ≤ gap / (3 * b ^ 2) := min_le_right _ _
@@ -44,19 +43,12 @@ theorem exists_fixed_charge_robust_barrier_parameters
       η * (3 * b ^ 2 / 2) ≤ (gap / (3 * b ^ 2)) * (3 * b ^ 2 / 2) :=
         mul_le_mul_of_nonneg_right hηgap (by positivity)
       _ = gap / 2 := by
-        have hb2 : b ^ 2 ≠ 0 := ne_of_gt (sq_pos_of_pos hb)
         field_simp
   have hidentity : γ ^ 2 -
       ((1 - η) ^ 2 * b ^ 2 / (2 * (1 + η))) =
-        κ₀ + b ^ 2 * ((3 * η - η ^ 2) / (2 * (1 + η))) := by
-    have hden : 1 + η ≠ 0 := ne_of_gt (by positivity)
-    rw [hκeq]
-    dsimp [b]
-    field_simp
-    ring
+        κ₀ + b ^ 2 * ((3 * η - η ^ 2) / (2 * (1 + η))) := by grind
   refine ⟨a, κ, η, hγa, ha2, hκpos, hκlt, hηpos, hηlt, ?_⟩
-  rw [show (2 * γ - a) ^ 2 = b ^ 2 by rfl]
-  rw [hidentity]
+  rw [show (2 * γ - a) ^ 2 = b ^ 2 by rfl, hidentity]
   calc
     κ₀ + b ^ 2 * ((3 * η - η ^ 2) / (2 * (1 + η))) ≤
         κ₀ + b ^ 2 * (3 * η / 2) := by
@@ -87,9 +79,7 @@ theorem exists_natural_scale_after_covariance_errors
     le_trans (le_max_left _ _) hT₃
   have hlog : Real.log (1 / cutoff) ≤ T :=
     le_trans (le_max_right _ _) (le_trans (le_max_right _ _) hT₃)
-  have hTnonneg : 0 ≤ T := by
-    exact le_trans (le_max_left _ _) (le_trans (le_max_right _ _) hT₃)
-  have hkreal : T < (k₀ : ℝ) := hk₀
+  have hkreal := hk₀
   have hkC : C < (k₀ : ℝ) := by linarith
   have hkCrate : C / η < (k₀ : ℝ) := by linarith
   have hkoffset : (2 * γ * C + 1) / (η * b) < (k₀ : ℝ) := by linarith
@@ -98,8 +88,6 @@ theorem exists_natural_scale_after_covariance_errors
     · have hdiv : 1 < 1 / cutoff := by
         rw [one_lt_div₀ hcutoff]
         exact hcutoff1
-      have hlogpos : 0 < Real.log (1 / cutoff) := Real.log_pos hdiv
-      have hklog : Real.log (1 / cutoff) < (k₀ : ℝ) := lt_of_le_of_lt hlog hkreal
       have hexp : Real.exp (-Real.log (1 / cutoff)) = cutoff := by
         rw [Real.exp_neg, Real.exp_log (by positivity : 0 < (1 / cutoff : ℝ))]
         field_simp
@@ -117,11 +105,7 @@ theorem exists_natural_scale_after_covariance_errors
   · have hmul := mul_lt_mul_of_pos_left hkoffset (mul_pos hη hb)
     have hcancel : (η * b) * ((2 * γ * C + 1) / (η * b)) = 2 * γ * C + 1 := by
       field_simp
-    have hstrict : 2 * γ * C + 1 < η * b * (k₀ : ℝ) := by
-      calc
-        2 * γ * C + 1 = (η * b) * ((2 * γ * C + 1) / (η * b)) := hcancel.symm
-        _ < (η * b) * (k₀ : ℝ) := hmul
-        _ = η * b * (k₀ : ℝ) := by ring
+    have hstrict : 2 * γ * C + 1 < η * b * (k₀ : ℝ) := by linarith
     exact le_of_lt hstrict
 
 

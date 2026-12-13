@@ -62,8 +62,7 @@ theorem integral_abkSpatialConvolution_mul_eq_integral_integral {d : Nat}
       continuous_fst.sub continuous_snd
     have hscaled : Continuous (fun p : Vec d × Vec d => r⁻¹ • (p.1 - p.2)) :=
       (continuous_const_smul (r⁻¹)).comp hsub
-    have hcut : Continuous (fun p : Vec d × Vec d => abkScaledCutoff ζ r (p.1 - p.2)) := by
-      exact ζ.continuous.comp hscaled
+    have hcut := ζ.continuous.comp hscaled
     exact (hcut.mul (ψ.continuous.comp continuous_snd)).mul (hF_cont.comp continuous_fst)
   have hG_cs : HasCompactSupport (Function.uncurry G) := by
     simpa [G] using
@@ -90,7 +89,6 @@ theorem integral_abkSpatialConvolution_mul_eq_integral_integral {d : Nat}
           rw [← integral_const_mul]
           refine integral_congr_ae ?_
           filter_upwards with y
-          dsimp [G]
           ring
 
 /-- Pairing a translated scaled cutoff against a fixed-scale ABK spatial convolution collapses to
@@ -104,12 +102,11 @@ theorem integral_abkScaledCutoff_mul_abkSpatialConvolution_eq_selfConvolution_in
       ∫ z : Vec d,
         φ z * abkScaledCutoffSelfConvolution ζ r (x - z)
         ∂(volume : Measure (Vec d)) := by
-  let F : Vec d → ℝ := fun y => abkScaledCutoff ζ r (y - x)
+  let F := fun y => abkScaledCutoff ζ r (y - x)
   have hF_cont : Continuous F := by
-    dsimp [F]
     exact (continuous_abkScaledCutoff ζ r).comp (continuous_id.sub continuous_const)
   have hF_cs : HasCompactSupport F := by
-    have hbase : HasCompactSupport (abkScaledCutoff ζ r) :=
+    have hbase :=
       hasCompactSupport_abkScaledCutoff ζ hr
     simpa [F, Function.comp_def] using hbase.comp_homeomorph (Homeomorph.subRight x)
   have hswap :=
@@ -123,7 +120,6 @@ theorem integral_abkScaledCutoff_mul_abkSpatialConvolution_eq_selfConvolution_in
             ∂(volume : Measure (Vec d)) := by
           refine integral_congr_ae ?_
           filter_upwards with y
-          dsimp [F]
           ring
     _ = ∫ z : Vec d,
           φ z *
@@ -136,7 +132,6 @@ theorem integral_abkScaledCutoff_mul_abkSpatialConvolution_eq_selfConvolution_in
           refine integral_congr_ae ?_
           filter_upwards with z
           congr 1
-          dsimp [F]
           calc
             (∫ y : Vec d,
                 abkScaledCutoff ζ r (y - z) * abkScaledCutoff ζ r (y - x)
@@ -146,14 +141,8 @@ theorem integral_abkScaledCutoff_mul_abkSpatialConvolution_eq_selfConvolution_in
                     ∂(volume : Measure (Vec d)) := by
                   refine integral_congr_ae ?_
                   filter_upwards with y
-                  have hyz : y - z = -(z - y) := by
-                    ext i
-                    simp only [Pi.sub_apply, Pi.neg_apply]
-                    ring
-                  have hyx : y - x = -(x - y) := by
-                    ext i
-                    simp only [Pi.sub_apply, Pi.neg_apply]
-                    ring
+                  have hyz : y - z = -(z - y) := by grind
+                  have hyx : y - x = -(x - y) := by grind
                   rw [hyz, hyx, abkScaledCutoff_neg, abkScaledCutoff_neg]
                   ring
             _ = abkScaledCutoffSelfConvolution ζ r (x - z) := by
@@ -174,9 +163,9 @@ theorem integral_abkSpatialConvolution_mul_abkSpatialConvolution_eq_selfConvolut
             φ z * abkScaledCutoffSelfConvolution ζ r (x - z)
             ∂(volume : Measure (Vec d)))
         ∂(volume : Measure (Vec d)) := by
-  have hF_cont : Continuous (fun y : Vec d => abkSpatialConvolution ζ φ r y) :=
+  have hF_cont :=
     continuous_abkSpatialConvolution ζ φ hr.ne'
-  have hF_cs : HasCompactSupport (fun y : Vec d => abkSpatialConvolution ζ φ r y) :=
+  have hF_cs :=
     hasCompactSupport_abkSpatialConvolution ζ φ hr
   have hswap :=
     integral_abkSpatialConvolution_mul_eq_integral_integral

@@ -33,7 +33,7 @@ namespace DOZZ.Proofs
 /-- `lFun` composed with an analytic function is meromorphic. -/
 theorem meromorphicAt_lFun_comp {f : ℂ → ℂ} {z : ℂ} (hf : AnalyticAt ℂ f z) :
     MeromorphicAt (fun w => lFun (f w)) z := by
-  have h1 : MeromorphicAt (fun w => Complex.Gamma (f w)) z :=
+  have h1 :=
     (meromorphicAt_complexGamma (f z)).comp_analyticAt (g := f) hf
   have h2 : MeromorphicAt (fun w => Complex.Gamma (1 - f w)) z :=
     (meromorphicAt_complexGamma (1 - f z)).comp_analyticAt (g := fun w => 1 - f w)

@@ -29,7 +29,7 @@ theorem circleAverage_finite_family_jointly_gaussian
   · intro i
     exact hProcess.aemeasurable (p i)
   · intro a
-    let S : Ω → ℝ := fun ω => ∑ i, a i * Xc ω (p i).1 (p i).2
+    let S := fun ω => ∑ i, a i * Xc ω (p i).1 (p i).2
     have hWeighted : IsGaussianProcess
         (fun i => fun ω => a i * Xc ω (p i).1 (p i).2) P := by
       have hParam : IsGaussianProcess
@@ -40,7 +40,6 @@ theorem circleAverage_finite_family_jointly_gaussian
       simpa only [S, smul_eq_mul] using
         hWeighted.hasGaussianLaw_fun_sum (I := Finset.univ)
     have hMeanS : (∫ ω, S ω ∂P) = 0 := by
-      dsimp [S]
       rw [integral_finsetSum]
       · simp only [integral_const_mul, hMean, mul_zero, Finset.sum_const_zero]
       · intro i hi

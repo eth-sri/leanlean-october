@@ -29,9 +29,9 @@ theorem fusion_rootOnlyKernel_exterior_tendsto (γ α₁ α₂ α₃ : ℝ) (y :
       (nhds (∫⁻ x in {x : ℂ | δ ≤ ‖x‖},
         ENNReal.ofReal (gammaHalfKernel γ α₁ α₂ α₃ 0 x *
           Real.exp (γ ^ 2 * gffKernel 0 x)) ∂μ)) := by
-  let F : ℂ → ℂ → ℝ≥0∞ := fun z x => ENNReal.ofReal
+  let F := fun z x => ENNReal.ofReal
     (gammaHalfKernel γ α₁ α₂ α₃ 0 x * Real.exp (γ ^ 2 * gffKernel (y * z) x))
-  let C : ℝ≥0∞ := ENNReal.ofReal ((2 : ℝ) ^ (3 * (γ ^ 2 / 2)))
+  let C := ENNReal.ofReal ((2 : ℝ) ^ (3 * (γ ^ 2 / 2)))
   have hm : ∀ z, Measurable (F z) := by
     intro z
     apply ENNReal.measurable_ofReal.comp
@@ -45,7 +45,7 @@ theorem fusion_rootOnlyKernel_exterior_tendsto (γ α₁ α₂ α₃ : ℝ) (y :
   have hulim : Tendsto (fun z : ℂ => ‖y * z‖) (nhds 0) (nhds 0) := by
     have hc : Continuous (fun z : ℂ => ‖y * z‖) := by fun_prop
     simpa only [mul_zero, norm_zero] using (hc.continuousAt (x := (0 : ℂ))).tendsto
-  have hev : ∀ᶠ z : ℂ in nhds 0, ‖z‖ < δ ∧ ‖y * z‖ < δ / 2 ∧ ‖y * z‖ < 1 :=
+  have hev :=
     (hzlim.eventually_lt_const hδ).and
       ((hulim.eventually_lt_const (half_pos hδ)).and (hulim.eventually_lt_const zero_lt_one))
   apply tendsto_lintegral_filter_of_dominated_convergence (fun x => C * F 0 x)
@@ -63,7 +63,7 @@ theorem fusion_rootOnlyKernel_exterior_tendsto (γ α₁ α₂ α₃ : ℝ) (y :
     exact (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
       (lt_of_le_of_lt (setLIntegral_le_lintegral _ _) hfin)).ne
   · filter_upwards [ae_restrict_mem (measurableSet_le measurable_const measurable_norm)] with x hx
-    have hx0 : x ≠ 0 := norm_ne_zero_iff.mp (ne_of_gt (lt_of_lt_of_le hδ hx))
+    have hx0 := norm_ne_zero_iff.mp (ne_of_gt (lt_of_lt_of_le hδ hx))
     have hg : ContinuousAt (fun z : ℂ => gffKernel (y * z) x) 0 := by
       unfold gffKernel normPlus
       apply ContinuousAt.add

@@ -25,7 +25,7 @@ theorem dual_reflection_cut_positive_finite_ae
   have hBm := conditionedPair_aemeasurable P B (Q γ-α) hData.1
   have hZm := hZ.2.2.2.1
   have hm := twoSidedReflectionCutMass_aemeasurable P γ c B Z hBm hZm hZ.2.2.2.2.1
-  have hi : IndepFun (fun ω => (B ω).1) Z P :=
+  have hi :=
     hData.2.2.comp₀ hBm hZm measurable_fst.aemeasurable measurable_id.aemeasurable
   obtain ⟨C, hC, hb⟩ := initialUnitBlockMass_inverse_moment_le P γ (Q γ-α) 1 hγ
     zero_lt_one Z hZm hZ.2.2.2.2.1

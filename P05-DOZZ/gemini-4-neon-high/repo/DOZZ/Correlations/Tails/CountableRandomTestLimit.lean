@@ -32,7 +32,7 @@ theorem tendstoInMeasure_countable_selection
     tendstoInMeasure_finite_selection P
       (fun n ω (i : Fin (k+1)) => f n ω i) (fun ω (i : Fin (k+1)) => g ω i)
       (select k) (fun i => hcoord i)
-  let S : ℕ → Set Ω := fun k => {ω | k < choice ω}
+  let S := fun k => {ω | k < choice ω}
   have hS (k : ℕ) : MeasurableSet (S k) := measurableSet_lt measurable_const hc
   have hanti : Antitone S := by
     intro i j hij ω hω

@@ -41,16 +41,11 @@ theorem circleEnergyGap_mixed_error_bound (x : ℂ) (r a : ℝ) (ha : 0 < a)
   have hplus := circleEnergyGap_nonneg x r (f + a • g)
   have hminus := circleEnergyGap_nonneg x r (f + (-a) • g)
   rw [circleEnergyGap_add_smul] at hplus hminus
-  have hA : 0 ≤ circleEnergyGap x r f + a ^ 2 * gffCov g g := by
-    have hgap := circleEnergyGap_nonneg x r f
-    have henergy : 0 ≤ gffCov g g := DOZZ.gffCov_self_nonneg g
-    positivity
   have hlower : -(circleEnergyGap x r f + a ^ 2 * gffCov g g) ≤
       2 * a * (gffCov f g - circleCross x r g) := by nlinarith
   have hupper : 2 * a * (gffCov f g - circleCross x r g) ≤
       circleEnergyGap x r f + a ^ 2 * gffCov g g := by nlinarith
-  have habs : |2 * a * (gffCov f g - circleCross x r g)| ≤
-      circleEnergyGap x r f + a ^ 2 * gffCov g g := abs_le.mpr ⟨hlower, hupper⟩
+  have habs := abs_le.mpr ⟨hlower, hupper⟩
   rw [abs_mul, abs_of_pos (by positivity)] at habs
   nlinarith
 

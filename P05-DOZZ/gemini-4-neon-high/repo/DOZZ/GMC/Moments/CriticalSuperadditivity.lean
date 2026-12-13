@@ -63,12 +63,12 @@ theorem rpow_add_gt_add_rpow_of_pos {x y p : ℝ}
 theorem rpow_four_sum_gt_sum_of_pos {a b c d p : ℝ}
     (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) (hd : 0 < d) (hp : 1 < p) :
     a ^ p + b ^ p + c ^ p + d ^ p < (a + b + c + d) ^ p := by
-  have hab : a ^ p + b ^ p < (a + b) ^ p :=
+  have hab :=
     rpow_add_gt_add_rpow_of_pos ha hb hp
-  have hcd : c ^ p + d ^ p < (c + d) ^ p :=
+  have hcd :=
     rpow_add_gt_add_rpow_of_pos hc hd hp
   have hsum : 0 < a + b ∧ 0 < c + d := by constructor <;> positivity
-  have hpair : (a + b) ^ p + (c + d) ^ p < ((a + b) + (c + d)) ^ p :=
+  have hpair :=
     rpow_add_gt_add_rpow_of_pos hsum.1 hsum.2 hp
   calc
     a ^ p + b ^ p + c ^ p + d ^ p =

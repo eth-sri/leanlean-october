@@ -72,8 +72,8 @@ theorem wick_exponential_integrable_expectation
       (∫ ω, Real.exp (γ * Z ω i - γ ^ 2 / 2 *
         gaussianVariance P (fun ω => Z ω i)) ∂P) = 1 := by
   obtain ⟨v, hmap, _, hvar⟩ := coordinate_mean_variance P Z hZ i
-  let Zi : Ω → ℝ := fun ω => Z ω i
-  have hZi : AEMeasurable Zi P := hZ.2.1 i
+  let Zi := fun ω => Z ω i
+  have hZi := hZ.2.1 i
   have hExpMap : Integrable (fun x : ℝ => Real.exp (γ * x)) (P.map Zi) := by
     rw [hmap]
     exact integrable_exp_mul_gaussianReal γ
@@ -93,7 +93,6 @@ theorem wick_exponential_integrable_expectation
       ∫ ω, Real.exp (γ * Zi ω) ∂P = mgf Zi P γ := rfl
       _ = mgf id (P.map Zi) γ := (congrFun (mgf_id_map hZi) γ).symm
       _ = Real.exp ((v : ℝ) * γ ^ 2 / 2) := by
-        change P.map Zi = gaussianReal (0 : ℝ) v at hmap
         rw [hmap, mgf_id_gaussianReal]
         simp
   refine ⟨hWick, ?_⟩
@@ -137,14 +136,13 @@ theorem finiteChaosMass_integral {Ω ι : Type*} [MeasurableSpace Ω] [Fintype �
     Integrable (fun ω => finiteChaosMass P Z a γ ω) P ∧
       (∫ ω, finiteChaosMass P Z a γ ω ∂P) = ∑ i, a i := by
   classical
-  let term : ι → Ω → ℝ := fun i ω => a i * Real.exp
+  let term := fun i ω => a i * Real.exp
     (γ * Z ω i - γ ^ 2 / 2 * gaussianVariance P (fun ω => Z ω i))
   have hterm : ∀ i, Integrable (term i) P := by
     intro i
     have h := (wick_exponential_integrable_expectation P Z hZ i γ).1
     exact h.const_mul (a i)
-  have hsumInt : Integrable (fun ω => ∑ i, term i ω) P := by
-    exact integrable_finsetSum Finset.univ fun i hi => hterm i
+  have hsumInt := integrable_finsetSum Finset.univ fun i hi => hterm i
   have hmass : finiteChaosMass P Z a γ = fun ω => ∑ i, term i ω := by
     funext ω
     simp [finiteChaosMass, term]

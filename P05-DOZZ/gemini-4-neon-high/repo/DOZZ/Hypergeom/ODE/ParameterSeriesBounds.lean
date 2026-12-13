@@ -26,7 +26,7 @@ theorem gaussParameterSeriesTerm_norm_succ_le
   have hn0 : 0 < (n : ℝ) := lt_of_le_of_lt hR hRn
   have hnc : (n : ℂ) + p.2.2 ≠ 0 := by
     intro h
-    have hcEq : p.2.2 = -((n : ℂ)) :=
+    have hcEq :=
       eq_neg_iff_add_eq_zero.mpr (by simpa [add_comm] using h)
     have hnorm : (n : ℝ) = ‖p.2.2‖ := by
       rw [hcEq, norm_neg, Complex.norm_natCast]
@@ -115,7 +115,7 @@ theorem exists_nat_uniform_gaussParameterSeries_ratio_bound
   intro n hNn
   have hNreal : max (R / ε) R < (N : ℝ) := by exact_mod_cast hN
   have hnreal : (N : ℝ) ≤ (n : ℝ) := by exact_mod_cast hNn
-  have hnR : R < (n : ℝ) := lt_of_lt_of_le (lt_of_le_of_lt (le_max_right _ _) hNreal) hnreal
+  have hnR := lt_of_lt_of_le (lt_of_le_of_lt (le_max_right _ _) hNreal) hnreal
   have hnpos : 0 < (n : ℝ) := by linarith
   have hRat : R / ε < (n : ℝ) :=
     lt_of_lt_of_le (lt_of_le_of_lt (le_max_left _ _) hNreal) hnreal
@@ -144,7 +144,6 @@ theorem exists_nat_uniform_gaussParameterSeries_ratio_bound
       ‖z‖ * (1 + R / (n : ℝ)) ^ 2 /
           ((1 + 1 / (n : ℝ)) * (1 - R / (n : ℝ))) ≤
         g (R / (n : ℝ)) := by
-    dsimp [g]
     exact div_le_div_of_nonneg_left hnumNonneg hdenpos hdenlarger
   have hratioEq :
       ‖z‖ * ((n : ℝ) + R) ^ 2 /
@@ -166,22 +165,20 @@ theorem exists_finite_prefix_uniform_gaussParameterSeriesTerm_bound
   have hb : ∀ n : ℕ, ∃ B : ℝ, 0 ≤ B ∧ ∀ p ∈ K,
       ‖gaussParameterSeriesTerm p z n‖ ≤ B := by
     intro n
-    let f : ℂ × ℂ × ℂ → ℝ := fun p => ‖gaussParameterSeriesTerm p z n‖
-    have hf : ContinuousOn f K := by
-      exact (gaussParameterSeriesTerm_differentiableOn hc z n).continuousOn.norm
+    let f := fun p => ‖gaussParameterSeriesTerm p z n‖
+    have hf := (gaussParameterSeriesTerm_differentiableOn hc z n).continuousOn.norm
     obtain ⟨B, hB⟩ := bddAbove_def.mp (hK.bddAbove_image hf)
     refine ⟨max B 0, le_max_right _ _, ?_⟩
     intro p hp
     have hle := hB (f p) ⟨p, hp, rfl⟩
     exact le_trans hle (le_max_left _ _)
   choose B hBnonneg hB using hb
-  let C : ℝ := ∑ n ∈ Finset.range (N + 1), B n
+  let C := ∑ n ∈ Finset.range (N + 1), B n
   have hC : 0 ≤ C := by
-    dsimp [C]
     exact Finset.sum_nonneg fun k hk => hBnonneg k
   refine ⟨C, hC, ?_⟩
   intro n hn p hp
-  have hnmem : n ∈ Finset.range (N + 1) :=
+  have hnmem :=
     Finset.mem_range.mpr (Nat.lt_succ_of_le hn)
   calc
     ‖gaussParameterSeriesTerm p z n‖ ≤ B n := hB n p hp

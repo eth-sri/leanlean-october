@@ -106,7 +106,6 @@ theorem continuousCircleCutoffMeasure_measurable
       fun F => ∫⁻ x, G (F, x) ∂volume := by
     funext F
     rw [withDensity_apply _ hA]
-    change (∫⁻ x in A, density (F, x) ∂volume) = _
     exact hsection F
   rw [hEval]
   exact hG.lintegral_prod_right'

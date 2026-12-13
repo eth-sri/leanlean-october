@@ -62,7 +62,7 @@ theorem exists_homotopy_picard_grid
     (hleft : ∀ s ∈ Icc (0 : ℝ) 1, Γ (0, s) = z₀)
     (hright : ∀ s ∈ Icc (0 : ℝ) 1, Γ (1, s) = z₁)
     (y : E) : Nonempty (HomotopyPicardGrid Γ U H y) := by
-  let K : Set (ℝ × ℝ) := Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1
+  let K := Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1
   have hK : IsCompact K := by dsimp [K]; exact isCompact_Icc.prod isCompact_Icc
   obtain ⟨r, M, hr, hM, hlocal⟩ :=
     exists_uniform_holomorphic_disks_on_compact hK Γ hΓ U hU H hH

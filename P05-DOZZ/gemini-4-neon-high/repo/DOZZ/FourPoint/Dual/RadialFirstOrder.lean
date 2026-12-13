@@ -84,7 +84,7 @@ theorem dual_radial_first_order_littleO {Ω : Type*} [MeasurableSpace Ω]
           (Q γ - α₁) * (-Real.log ‖z‖ + h)))) *
           dualOuterMass γ α₁ α₂ α₃ (M ω) z ξ ^ (-q) ∂P).toReal / ‖z‖ ^ κ)
       (nhdsWithin 0 {z : ℂ | z ≠ 0}) (nhds 0) := by
-  let F : ℂ → ℝ := fun z =>
+  let F := fun z =>
     (∫⁻ ω, ENNReal.ofReal (‖z‖ ^ (2 : ℝ) * Real.exp
       (γ * (Xc ω 0 (-Real.log ‖z‖ + h) -
         (Q γ - α₁) * (-Real.log ‖z‖ + h)))) *

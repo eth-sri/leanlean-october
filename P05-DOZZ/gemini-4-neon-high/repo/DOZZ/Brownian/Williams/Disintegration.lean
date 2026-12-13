@@ -249,7 +249,7 @@ private theorem weightedFuture_law (P : Measure BrownianPath)
   let _ := prefix_finite P hB ν hν
   let _ := weightedFuture_finite P hB ν F KF hKF hFb
   let c := ∫⁻ z, F z ∂brownianWilliamsPrefixLaw P ν
-  have hc : c ≠ ∞ := ne_top_of_le_ne_top
+  have hc := ne_top_of_le_ne_top
     (ENNReal.mul_ne_top hKF (measure_ne_top (brownianWilliamsPrefixLaw P ν) univ)) ((lintegral_mono hFb).trans_eq (lintegral_const KF))
   let _ := Measure.smul_finite Q hc
   have hpost := aemeasurable_brownianPostMaximumPath P hB ν hν
@@ -288,8 +288,8 @@ theorem brownianPath_williams_joint_map (P : Measure BrownianPath)
   have hp := aemeasurable_brownianPostMaximumPath P hB ν hν
   apply Measure.ext_prod
   intro A B hA hBset
-  let S : Set BrownianPath := (brownianPostMaximumPath ν) ⁻¹' B
-  have hS : NullMeasurableSet S P := hp.nullMeasurableSet_preimage hBset
+  let S := (brownianPostMaximumPath ν) ⁻¹' B
+  have hS := hp.nullMeasurableSet_preimage hBset
   let μB := (P.restrict S).map (williamsMark ν)
   have hμB : μB = (Q B) • brownianWilliamsPrefixLaw P ν := by
     apply ext_of_forall_lintegral_eq_of_IsFiniteMeasure
@@ -309,7 +309,6 @@ theorem brownianPath_williams_joint_map (P : Measure BrownianPath)
   have heA := congrArg (fun μ : Measure (ℝ × StoppedBrownianPath) => μ A) hμB
   rw [Measure.map_apply_of_aemeasurable hm.restrict hA,Measure.restrict_apply₀ (hm.restrict.nullMeasurableSet_preimage hA),
     Measure.smul_apply,smul_eq_mul] at heA
-  change P (((williamsMark ν) ⁻¹' A) ∩ S) = (brownianWilliamsPrefixLaw P ν) A*Q B
   exact heA.trans (mul_comm _ _)
 
 /-- The full measurable source identity follows from the actual product split law. -/
@@ -326,7 +325,7 @@ theorem brownianPath_williams_measurable_lintegral (P : Measure BrownianPath)
   let _ := (hB.hasLaw_eval 0).isProbabilityMeasure
   let _ := hQ.2.1
   have hmap := (aemeasurable_mark P hB ν hν).prodMk (aemeasurable_brownianPostMaximumPath P hB ν hν)
-  have htest : Measurable (fun z : (ℝ × StoppedBrownianPath) × BrownianPath => F z.1*G z.2) :=
+  have htest :=
     (hF.comp measurable_fst).mul (hG.comp measurable_snd)
   calc
     _ = ∫⁻ z, F z.1*G z.2 ∂P.map (fun p => ((driftedBrownianMaximum ν p,brownianPreMaximumSegment ν p),

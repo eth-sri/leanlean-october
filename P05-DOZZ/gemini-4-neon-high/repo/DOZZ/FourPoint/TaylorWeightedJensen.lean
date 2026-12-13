@@ -20,7 +20,7 @@ theorem weighted_jensen_square (μ : Measure ℂ) (k f : ℂ → ℝ≥0∞)
     (∫⁻ x, k x * f x ∂μ) ^ 2 ≤
       (∫⁻ x, k x * f x ^ 2 ∂μ) * ∫⁻ x, k x ∂μ := by
   have h := lintegral_square_le_mass (μ.withDensity k) f hf
-  have hsq : Measurable (fun x : ℂ => f x ^ 2) := hf.pow_const 2
+  have hsq := hf.pow_const 2
   rw [lintegral_withDensity_eq_lintegral_mul μ hk hf,
     lintegral_withDensity_eq_lintegral_mul μ hk hsq,
     withDensity_apply _ MeasurableSet.univ, setLIntegral_univ] at h
@@ -41,10 +41,10 @@ theorem gammaHalf_annular_jensen_bound (γ α₁ α₂ α₃ : ℝ) (z : ℂ)
     (∫⁻ x in B, ENNReal.ofReal (gammaHalfKernel γ α₁ α₂ α₃ z x / ‖x - z‖) ∂μ) ^ 2 ≤
       (∫⁻ x in B, ENNReal.ofReal (gammaHalfKernel γ α₁ α₂ α₃ z x / ‖x - z‖ ^ 2) ∂μ) *
         ∫⁻ x in B, ENNReal.ofReal (gammaHalfKernel γ α₁ α₂ α₃ z x) ∂μ := by
-  let k : ℂ → ℝ≥0∞ := fun x => ENNReal.ofReal (gammaHalfKernel γ α₁ α₂ α₃ z x)
-  let f : ℂ → ℝ≥0∞ := fun x => ENNReal.ofReal (‖x - z‖⁻¹)
-  have hk : Measurable k := ENNReal.measurable_ofReal.comp (gammaHalfKernel_measurable γ α₁ α₂ α₃ z)
-  have hf : Measurable f := ENNReal.measurable_ofReal.comp ((measurable_id.sub_const z).norm.inv)
+  let k := fun x => ENNReal.ofReal (gammaHalfKernel γ α₁ α₂ α₃ z x)
+  let f := fun x => ENNReal.ofReal (‖x - z‖⁻¹)
+  have hk := ENNReal.measurable_ofReal.comp (gammaHalfKernel_measurable γ α₁ α₂ α₃ z)
+  have hf := ENNReal.measurable_ofReal.comp ((measurable_id.sub_const z).norm.inv)
   have hprod (x : ℂ) : k x * f x = ENNReal.ofReal (gammaHalfKernel γ α₁ α₂ α₃ z x / ‖x - z‖) := by
     rw [← ENNReal.ofReal_mul (gammaHalfKernel_nonneg γ α₁ α₂ α₃ z x)]
     congr 1

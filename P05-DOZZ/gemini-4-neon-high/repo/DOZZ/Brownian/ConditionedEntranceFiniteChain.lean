@@ -108,8 +108,6 @@ theorem conditionedPositiveTransitionSubtypeMeasure_map_coe
   rw [conditionedPositiveTransitionSubtypeMeasure,
     Measure.map_map measurable_subtype_coe
       hq']
-  change (volume : Measure ConditionedUnitInput).map
-      (fun u => conditionedTransitionQuantile ν t x.1 u.1) = _
   exact conditionedPositiveTransitionQuantile_map_uniformSubtype hν ht x
 
 /-- Add the next transition state to a finite positive path. -/
@@ -251,14 +249,12 @@ theorem conditionedPositiveEntranceGridMeasure_markov_rect
   let : IsProbabilityMeasure U := isProbabilityMeasure_unitInput
   let f : ConditionedEntranceGridPath n × ConditionedUnitInput → ConditionedPositiveState := fun z =>
     conditionedPositiveEntranceGridStep ν dt hν hdt n z.1 z.2
-  have hf : Measurable f := measurable_conditionedPositiveEntranceGridStep ν dt hν hdt n
+  have hf := measurable_conditionedPositiveEntranceGridStep ν dt hν hdt n
   have hinit : Measurable (fun p : ConditionedEntranceGridPath (n + 1) => Fin.init p) := by
     apply measurable_pi_iff.mpr
     intro i
     exact measurable_pi_apply i.castSucc
-  have hpair : Measurable (fun p : ConditionedEntranceGridPath (n + 1) =>
-      (Fin.init p, p (Fin.last (n + 1)))) := by
-    exact hinit.prodMk (measurable_pi_apply (Fin.last (n + 1)))
+  have hpair := hinit.prodMk (measurable_pi_apply (Fin.last (n + 1)))
   have hcomp :
       (fun z : ConditionedEntranceGridPath n × ConditionedUnitInput =>
         (Fin.init (conditionedPositiveEntranceGridAppend ν dt hν hdt n z),
@@ -267,7 +263,6 @@ theorem conditionedPositiveEntranceGridMeasure_markov_rect
     funext z
     apply Prod.ext
     · funext i
-      change conditionedPositiveEntranceGridAppend ν dt hν hdt n z i.castSucc = z.1 i
       exact conditionedPositiveEntranceGridAppend_castSucc ν dt hν hdt n z i
     · simpa [f] using conditionedPositiveEntranceGridAppend_last ν dt hν hdt n z
   have hmap :

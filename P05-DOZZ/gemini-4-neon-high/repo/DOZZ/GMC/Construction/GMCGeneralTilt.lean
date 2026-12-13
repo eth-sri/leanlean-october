@@ -225,10 +225,10 @@ theorem equatorGFF_tilted_test_circle_law
       Measure.map (fun ω c => testCircleCoordinate X Xc r c ω +
         t * gaussianCovariance P (fun ω => testCircleCoordinate X Xc r c ω) L) P := by
   classical
-  let eval : Ω → ℂ ⊕ TestFn → ℝ := fun ω c => testCircleCoordinate X Xc r c ω
-  let evalShift : Ω → ℂ ⊕ TestFn → ℝ := fun ω c => eval ω c +
+  let eval := fun ω c => testCircleCoordinate X Xc r c ω
+  let evalShift := fun ω c => eval ω c +
     t * gaussianCovariance P (fun ω => eval ω c) L
-  let density : Ω → ℝ≥0∞ := fun ω => ENNReal.ofReal (Real.exp
+  let density := fun ω => ENNReal.ofReal (Real.exp
     (t * L ω - t ^ 2 / 2 * gaussianVariance P L))
   let μ : Measure (ℂ ⊕ TestFn → ℝ) := Measure.map eval (P.withDensity density)
   let ν : Measure (ℂ ⊕ TestFn → ℝ) := Measure.map evalShift P
@@ -258,37 +258,16 @@ theorem equatorGFF_tilted_test_circle_law
     let project : (Option s → ℝ) → (∀ i : s, ℝ) := fun y i => y (some i)
     let F : (Option s → ℝ) → ℝ≥0∞ := S.indicator (fun _ => 1) ∘ project
     have hProject : Measurable project := by fun_prop
-    have hF : Measurable F := by
-      dsimp [F]
-      exact (measurable_const.indicator hS).comp hProject
+    have hF : Measurable F := by fun_prop
     have hTilt := equatorGFF_finite_test_circle_tilt P X hX Xc hXc r L hL
       coord t F hF
-    have hFinite :
-        (∫⁻ ω, density ω * F (family ω) ∂P) =
-          ∫⁻ ω, F (fun i => family ω i + match i with
-            | none => t * gaussianVariance P L
-            | some j => t * gaussianCovariance P (fun ω => eval ω (coord j)) L) ∂P := by
-      change (∫⁻ ω, ENNReal.ofReal (Real.exp
-          (t * L ω - t ^ 2 / 2 * gaussianVariance P L)) *
-          F (fun i => match i with
-            | none => L ω
-            | some j => testCircleCoordinate X Xc r (coord j) ω) ∂P) =
-        ∫⁻ ω, F (fun i =>
-          (match i with
-            | none => L ω
-            | some j => testCircleCoordinate X Xc r (coord j) ω) +
-          match i with
-            | none => t * gaussianVariance P L
-            | some j => t * gaussianCovariance P
-                (fun ω => testCircleCoordinate X Xc r (coord j) ω) L) ∂P
-      exact hTilt
-    have hPreEval : MeasurableSet (eval ⁻¹' MeasureTheory.cylinder s S) :=
+    have hFinite := hTilt
+    have hPreEval :=
       (hS.cylinder).preimage hEval
-    have hPreShift : MeasurableSet (evalShift ⁻¹' MeasureTheory.cylinder s S) :=
+    have hPreShift :=
       (hS.cylinder).preimage hEvalShift
     have hLeft : μ (MeasureTheory.cylinder s S) =
         ∫⁻ ω, density ω * F (family ω) ∂P := by
-      dsimp [μ]
       rw [Measure.map_apply hEval (hS.cylinder), withDensity_apply density hPreEval,
         ← lintegral_indicator hPreEval]
       apply lintegral_congr_ae
@@ -305,7 +284,6 @@ theorem equatorGFF_tilted_test_circle_law
         ∫⁻ ω, F (fun i => family ω i + match i with
           | none => t * gaussianVariance P L
           | some j => t * gaussianCovariance P (fun ω => eval ω (coord j)) L) ∂P := by
-      dsimp [ν]
       rw [Measure.map_apply hEvalShift (hS.cylinder)]
       calc
         P (evalShift ⁻¹' MeasureTheory.cylinder s S) =
@@ -342,7 +320,7 @@ theorem equatorGFF_tilted_test_circle_law
     obtain ⟨s, S, hS, rfl⟩ :=
       (MeasureTheory.mem_measurableCylinders (α := fun _ : ℂ ⊕ TestFn => ℝ) A).mp hA
     exact hCylinder s S hS
-  have hUnivC : Set.univ ∈ C :=
+  have hUnivC :=
     MeasureTheory.univ_mem_measurableCylinders (fun _ : ℂ ⊕ TestFn => ℝ)
   have hνUniv : ν Set.univ = 1 := by
     rw [Measure.map_apply hEvalShift MeasurableSet.univ]

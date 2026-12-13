@@ -34,8 +34,7 @@ theorem inversionCircle_source_covariance
   let : IsProbabilityMeasure P := hX.1
   obtain ⟨g, hg, hggap, hweak⟩ := exists_inversionChart_circle_weak_approximation x r hsmall
   have hfLp n := equatorGFF_test_memLp X hX (inversionTest (f n) (hf n))
-  have ht : Tendsto (fun n => (hfLp n).toLp
-      (fun ω => X ω (inversionTest (f n) (hf n)))) atTop (𝓝 (hZ.toLp Z)) :=
+  have ht :=
     (Lp.tendsto_Lp_iff_tendsto_eLpNorm'' _ hfLp Z hZ).mpr hlim
   have hgt := equatorGFF_inversion_testL2_tendsto_to_circle_limit X hX x r
     f hgap hf (hZ.toLp Z) ht g hggap hg
@@ -85,7 +84,7 @@ theorem inversionCircle_source_gaussianCovariance
     gaussianCovariance P (fun ω => Xc ω y s) Z =
       Real.circleAverage (fun u => CirclePotential.innerPot y s u⁻¹) x (Real.exp (-r)) := by
   let : IsProbabilityMeasure P := hX.1
-  have hmeanZ : (∫ ω, Z ω ∂P) = 0 :=
+  have hmeanZ :=
     integral_eq_zero_of_eLpNorm_sub
       (fun n => equatorGFF_test_memLp X hX (inversionTest (f n) (hf n))) hZ
       (fun n => equatorGFF_test_integral X hX _) hlim

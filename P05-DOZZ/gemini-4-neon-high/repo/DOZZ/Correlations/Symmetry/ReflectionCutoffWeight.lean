@@ -82,11 +82,7 @@ theorem symmetryReflectionCutoffWeight_uniform (γ : ℝ) :
     rw [heq, symmetryCirclePotentialMean_apply]
     exact (mul_le_mul_of_nonneg_left (symmetryReflection_circle_potential_error x r)
       (sq_nonneg γ)).trans_lt hr
-  have he := UniformContinuousOn.comp_tendstoUniformly (s := Icc (-B) B) (g := Real.exp)
+  exact UniformContinuousOn.comp_tendstoUniformly (s := Icc (-B) B) (g := Real.exp)
     (fun r x => abs_le.mp (hb r x)) (fun x => abs_le.mp (hv x))
     (isCompact_Icc.uniformContinuousOn_of_continuous Real.continuous_exp.continuousOn) h
-  change TendstoUniformly (fun r x => Real.exp (γ ^ 2 * symmetryCirclePotentialMean r x +
-    4 * symmetryReflectionPotential x))
-    (fun x => Real.exp ((γ ^ 2 + 4) * symmetryReflectionPotential x)) atTop
-  exact he
 end DOZZ.Proofs

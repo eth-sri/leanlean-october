@@ -50,7 +50,6 @@ theorem copied_error_mass_aemeasurable
           F z*Real.exp (-4*Real.log ‖z‖)| * (ENNReal.ofReal ‖x‖)^(-γ*α) ∂N q.1) (P.prod P) := by
     convert hm using 1
     funext q
-    change (∫⁻ x in Metric.ball (0 : ℂ) ρ, k (θ q,x) ∂N q.1) = _
     rw [← lintegral_indicator Metric.isOpen_ball.measurableSet]
     rfl
   exact ((((hpin.comp measurable_snd).const_mul γ).sub_const _).exp.ennreal_ofReal).aemeasurable.mul hmass

@@ -38,7 +38,7 @@ theorem reflected_separated_region_geometry (s r : ℝ) (_hs : 0 < s) (hr : 0 < 
   · exact (isOpen_lt continuous_const continuous_norm).inter
       (isClosed_singleton.union isClosed_singleton).isOpen_compl
   · intro x hx
-    have hx0 : x ≠ 0 := norm_pos_iff.mp hx.1
+    have hx0 := norm_pos_iff.mp hx.1
     have hx1 : x ≠ 1 := by
       intro hh
       have h := hx.2
@@ -62,7 +62,7 @@ theorem reflected_separated_region_geometry (s r : ℝ) (_hs : 0 < s) (hr : 0 < 
     rw [h3] at hn
     have hxnorm : 1 < ‖x‖ := by linarith only [hn, hd]
     refine ⟨hr1.trans_lt hxnorm, ?_⟩
-    have hx0 : x ≠ 0 := norm_pos_iff.mp (zero_lt_one.trans hxnorm)
+    have hx0 := norm_pos_iff.mp (zero_lt_one.trans hxnorm)
     have hx1 : x ≠ 1 := by intro hh; simp [hh] at hxnorm
     simp [hx0, hx1]
 

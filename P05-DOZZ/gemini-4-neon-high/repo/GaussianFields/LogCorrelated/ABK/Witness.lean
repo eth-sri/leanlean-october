@@ -94,7 +94,7 @@ theorem abkStandardCutoffFun_support_subset (d : Nat) :
     Function.support (abkStandardCutoffFun d) ⊆ {x | euclideanNorm x ≤ 1} := by
   intro x hx
   by_contra h
-  have h1 : 1 ≤ euclideanNorm x := le_of_lt (by simpa using h)
+  have h1 := le_of_lt (by simpa using h)
   exact hx (abkStandardProfile_of_one_le h1)
 
 theorem hasCompactSupport_abkStandardCutoffFun (d : Nat) :

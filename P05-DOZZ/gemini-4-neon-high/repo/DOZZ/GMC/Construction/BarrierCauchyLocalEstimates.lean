@@ -62,10 +62,8 @@ theorem compatible_two_root_wick_pair_good_barrier_power_bound_BarrierCauchyLoca
   obtain ⟨Cyy, hCyy, hcovYY⟩ := hY.covarianceBound K hK hKU
   obtain ⟨Czz, hCzz, hcovZZ⟩ := hZ.covarianceBound K hK hKU
   obtain ⟨Cyz, hCyz, hcovYZ⟩ := hCov K hK hKU
-  let C₀ : ℝ := Cv + CmY + CmZ + Cyy + Czz + Cyz
-  have hC₀nonneg : 0 ≤ C₀ := by
-    dsimp [C₀]
-    positivity
+  let C₀ := Cv + CmY + CmZ + Cyy + Czz + Cyz
+  have hC₀nonneg : 0 ≤ C₀ := by positivity
   have hCvC : Cv ≤ C₀ := by dsimp [C₀]; linarith [hCmY, hCmZ, hCyy, hCzz, hCyz]
   have hCmYC : CmY ≤ C₀ := by dsimp [C₀]; linarith [hCv, hCmZ, hCyy, hCzz, hCyz]
   have hCmZC : CmZ ≤ C₀ := by dsimp [C₀]; linarith [hCv, hCmY, hCyy, hCzz, hCyz]
@@ -82,7 +80,7 @@ theorem compatible_two_root_wick_pair_good_barrier_power_bound_BarrierCauchyLoca
     rw [hρdef]
     have hεδ : 0 < max ε δ := lt_of_lt_of_le hε (le_max_left _ _)
     exact lt_of_lt_of_le hεδ (le_max_right _ _)
-  have hrhoLeOne : ρ ≤ 1 :=
+  have hrhoLeOne :=
     hrhoCut.trans (Real.exp_le_one_iff.mpr (neg_nonpos.mpr (Nat.cast_nonneg k)))
   have hdistLeRho : ‖x - y‖ ≤ ρ := by
     rw [hρdef]

@@ -95,8 +95,8 @@ theorem rooted_coulomb_inverse_uniform
     ∃ C : ℝ, 0 < C ∧ ∀ u : ℂ, ‖u‖ ≤ 1 / 2 →
       ∀ y : Fin N → ℂ, (∀ i, ‖y i‖ ≤ 1) →
         (∫⁻ ω, (coulombMass γ (gmcRootedMeasure γ u (M ω)) α y αinf) ^ (-q) ∂P) ≤ ENNReal.ofReal C := by
-  let w₀ : ℝ := (2 : ℝ) ^ (-∑ i, |γ * α i|) * (4 : ℝ) ^ (-|γ * αinf|)
-  let w : ℝ := w₀ * (5 : ℝ) ^ (-(γ ^ 2))
+  let w₀ := (2 : ℝ) ^ (-∑ i, |γ * α i|) * (4 : ℝ) ^ (-|γ * αinf|)
+  let w := w₀ * (5 : ℝ) ^ (-(γ ^ 2))
   have hw : 0 < w := by dsimp only [w, w₀]; positivity
   obtain ⟨C, hC, hbound⟩ := inverse_fixed_disk_uniform P X hX γ hγ hγ2 M hM w q hw hq
   refine ⟨C, hC, ?_⟩

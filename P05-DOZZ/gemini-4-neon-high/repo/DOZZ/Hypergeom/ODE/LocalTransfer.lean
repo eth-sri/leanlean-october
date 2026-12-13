@@ -36,7 +36,7 @@ theorem localPicardTransfer_comp_eq
         (localPicardTransfer r M H Dc y d) e =
       localPicardTransfer r M H Dc y e := by
   have hde : dist e d < r / 2 := by
-    have htri : dist e d ≤ dist e c + dist c d := dist_triangle e c d
+    have htri := dist_triangle e c d
     rw [dist_comm c d] at htri
     linarith
   have hballSubset : Metric.ball d (r / 2) ⊆ Metric.ball c r := by

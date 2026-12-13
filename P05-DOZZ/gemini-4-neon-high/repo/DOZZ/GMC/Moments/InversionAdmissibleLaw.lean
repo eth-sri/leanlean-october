@@ -49,15 +49,14 @@ theorem admissibleLogChaos_cutoff_vector_law_of_fdd
     rw [integral_map hMY.aemeasurable ((measurable_pi_apply 0).pow_const 2).aestronglyMeasurable,
       integral_map hMZ.aemeasurable ((measurable_pi_apply 0).pow_const 2).aestronglyMeasurable] at ht
     exact ht
-  let variance : ℂ → ℝ := fun x => ∫ ω, Y ω ε x ^ 2 ∂P
+  let variance := fun x => ∫ ω, Y ω ε x ^ 2 ∂P
   have hvariance : Measurable variance := by
     have ht := admissibleLogRegularization_variance_measurable P U dens ε₀ Y hY ε
     simpa only [variance, gaussianVariance, gaussianCovariance, pow_two] using ht
   let ν : FiniteMeasure ℂ := ⟨logRegularizationReference U dens, inferInstance⟩
-  let z : Fin m → ℂ → ℝ → ℝ := fun j x t => f j x *
+  let z := fun j x t => f j x *
     Real.exp (γ * t - γ ^ 2 / 2 * variance x)
   have hz j : Measurable (fun p : ℂ × ℝ => z j p.1 p.2) := by
-    dsimp [z]
     exact ((f j).continuous.measurable.comp measurable_fst).mul
       ((measurable_const.mul measurable_snd).sub
         (measurable_const.mul (hvariance.comp measurable_fst))).exp
@@ -101,7 +100,7 @@ theorem admissibleLogChaos_limit_vector_law_of_fdd
   have hT : Tendsto (fun n : ℕ => (n : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
   have heps : Tendsto (fun n : ℕ => Real.exp (-(n : ℝ))) atTop (𝓝 (0 : ℝ)) :=
     Real.tendsto_exp_neg_atTop_nhds_zero.comp hT
-  have hmin : 0 < min ε₀ ε₁ := lt_min hY.cutoffPositive hZ.cutoffPositive
+  have hmin := lt_min hY.cutoffPositive hZ.cutoffPositive
   obtain ⟨L, hL⟩ := eventually_atTop.mp (heps.eventually (gt_mem_nhds hmin))
   let t : ℕ → ℝ := fun n => ((L + n : ℕ) : ℝ)
   have ht : Tendsto t atTop atTop := by

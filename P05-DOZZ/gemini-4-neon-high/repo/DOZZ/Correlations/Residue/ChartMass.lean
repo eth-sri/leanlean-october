@@ -20,8 +20,8 @@ theorem residue_rho_coulombWeight (γ a b c : ℝ) (x : ℂ) (hx0 : x ≠ 0) (hx
       (‖x‖ ^ (γ * a) * ‖x - 1‖ ^ (γ * b))) =
       coulombWeight γ ![a, b] ![0, 1] c x := by
   have hn := normPlus_pos' x
-  have h0 : 0 < ‖x‖ := norm_pos_iff.mpr hx0
-  have h1 : 0 < ‖x - 1‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hx1)
+  have h0 := norm_pos_iff.mpr hx0
+  have h1 := norm_pos_iff.mpr (sub_ne_zero.mpr hx1)
   unfold coulombWeight
   simp only [Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
     sub_zero, ENNReal.rpow_eq_pow]
@@ -72,7 +72,7 @@ theorem residue_unitVolume_finite_chart
   rw [hroots, residueTotalSExp_two] at hchart
   simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one] at hchart
   norm_num only [Complex.norm_ofNat] at hchart
-  have hatoms : ∀ᵐ ω ∂P, M ω {0} = 0 ∧ M ω {1} = 0 :=
+  have hatoms :=
     (gmc_atomless_at_root_of_isGMCOf P X hX γ hγ hγ2 M hM 0).and
       (gmc_atomless_at_root_of_isGMCOf P X hX γ hγ hγ2 M hM 1)
   have hrho : (∫⁻ ω, ENNReal.rpow (rho γ (M ω) a b c) (-sExp γ a b c) ∂P) =

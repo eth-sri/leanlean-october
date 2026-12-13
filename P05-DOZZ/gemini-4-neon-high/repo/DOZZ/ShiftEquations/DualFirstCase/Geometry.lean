@@ -25,10 +25,8 @@ theorem dualFirstCase_shrink (γ η a₂ a₃ : ℝ) (hη : 0 < η ∧ γ < Q γ
     by linarith only [hdη, hsmall], by linarith only [hdη, hη.2],
     ⟨?_, h₂.2⟩, ⟨?_, h₃.2⟩⟩
   · have := le_max_left (Q γ - a₂) (Q γ - a₃)
-    change Q γ - a₂ ≤ d at this
     linarith only [this, hdη]
   · have := le_max_right (Q γ - a₂) (Q γ - a₃)
-    change Q γ - a₃ ≤ d at this
     linarith only [this, hdη]
 /-- A nonempty interval near Q simultaneously supports the dual fusion and both physical
 shifted charges. -/

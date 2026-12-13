@@ -34,10 +34,8 @@ theorem realGaussSolution_canonical_hermitian_representation
     apply hc n
     exact_mod_cast hn
   have hzero := gauss_local_basis_zero hH (a : ℂ) (b : ℂ) (c : ℂ) hcC
-  have hFanalytic : AnalyticOnNhd ℂ (gaussFMinus H (a : ℂ) (b : ℂ) (c : ℂ))
-      gaussCutPlane := hzero.1.analyticOnNhd gaussCutPlane_isOpen
-  have hGanalytic : AnalyticOnNhd ℂ (gaussFPlus H (a : ℂ) (b : ℂ) (c : ℂ))
-      gaussCutPlane := hzero.2.1.analyticOnNhd gaussCutPlane_isOpen
+  have hFanalytic := hzero.1.analyticOnNhd gaussCutPlane_isOpen
+  have hGanalytic := hzero.2.1.analyticOnNhd gaussCutPlane_isOpen
   have hFode : ∀ z ∈ gaussCutPlane,
       gaussHolomorphicOperator (a : ℂ) (b : ℂ) (c : ℂ)
         (gaussFMinus H (a : ℂ) (b : ℂ) (c : ℂ)) z = 0 := by

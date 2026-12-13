@@ -130,9 +130,7 @@ theorem compatibleAdmissibleSelectedMixedGrowingBarrierPairKernel_measurable
       P U dens ε₀ ε₁ Y Z hY hZ b₂ γ (Real.exp (-s))
     exact h.comp (f := fun q : Ω × (ℂ × ℂ) => (q.1, q.2.2))
       (measurable_fst.prodMk (measurable_snd.comp measurable_snd))
-  have hF : Measurable F := by
-    dsimp [F]
-    exact ((hwick₁.mul hwick₂).mul hbar₁).mul hbar₂
+  have hF := ((hwick₁.mul hwick₂).mul hbar₁).mul hbar₂
   let μ : Measure ℂ := logRegularizationReference U dens
   have hEq : (fun p : ℂ × ℂ =>
       compatibleAdmissibleSelectedMixedGrowingBarrierPairKernel

@@ -50,8 +50,7 @@ theorem integral_sq_localTest_le_seminorm (K : TopologicalSpace.Compacts ℂ)
     · simp [hC]
     · exact (integrable_const_iff_isFiniteMeasure hC).2
         (MeasureTheory.isFiniteMeasure_restrict.mpr hfinite.ne)
-  have hmono :
-      (∫ z in B, ‖f z‖ ^ 2) ≤ ∫ z in B, C ^ 2 :=
+  have hmono :=
     integral_mono_ae hfint hconst (ae_of_all _ hpoint)
   calc
     (∫ z in ball (0 : ℂ) R, ‖f z‖ ^ 2) = ∫ z in B, ‖f z‖ ^ 2 := by rfl
@@ -101,14 +100,13 @@ noncomputable def equatorKernelLimitMapCLM :
     have hbound : ∃ (s : Finset ℕ) (C : ℝ), 0 ≤ C ∧ ∀ f,
         ‖A f‖ ≤ C * ((s.sup fun j =>
           ContDiffMapSupportedIn.seminorm ℝ ℂ ℝ (↑(⊤ : ENat)) K j) f) := by
-      let Q : ℝ := (∫ p : ℂ × ℂ in ball (0 : ℂ) R ×ˢ ball (0 : ℂ) R,
+      let Q := (∫ p : ℂ × ℂ in ball (0 : ℂ) R ×ˢ ball (0 : ℂ) R,
         ‖gffKernel p.1 p.2‖ ^ 2) ^ (1 / 2 : ℝ)
-      let V : ℝ := (volume (ball (0 : ℂ) R)).toReal
+      let V := (volume (ball (0 : ℂ) R)).toReal
       let C : ℝ := Real.sqrt (Q * V)
       have hC : 0 ≤ C := by positivity
       refine ⟨{0}, C, hC, fun f => ?_⟩
-      have hsupp : Function.support (TestFunction.ofSupportedIn hK f) ⊆ ball (0 : ℂ) R := by
-        exact (subset_closure.trans (f.tsupport_subset.trans hKR))
+      have hsupp := (subset_closure.trans (f.tsupport_subset.trans hKR))
       have hsq := norm_sq_equatorKernelLimitMap_le_localL2 R
         (TestFunction.ofSupportedIn hK f) hsupp
       have hL2 := integral_sq_localTest_le_seminorm K f R

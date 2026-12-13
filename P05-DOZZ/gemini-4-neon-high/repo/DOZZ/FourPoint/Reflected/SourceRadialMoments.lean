@@ -77,7 +77,7 @@ theorem reflected_radial_scale_real_expectation
       gammaHalfOuterMass γ α₁ α₂ α₃ (M ω) z ξ ^(-q) ∂P).toReal := by
   have hf := reflected_radial_scale_moment_finite P X hX γ hγ hγ₂ M hM Xc hc
     ν h s α₁ α₂ α₃ ξ q hh hξ hξ1 hq z hz0 hz
-  have hcoord : AEMeasurable (fun ω => Xc ω 0 (-Real.log ‖z‖+h)) P :=
+  have hcoord :=
     (hc.2.1 0 (-Real.log ‖z‖+h)).aemeasurable
   have hβ : AEMeasurable (fun ω => reflected_radial_scale γ ν h Xc z ω) P := by
     dsimp only [reflected_radial_scale]

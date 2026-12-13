@@ -79,9 +79,9 @@ theorem gammaHalf_crossing_of_diagonal_and_unreflected {Ω : Type*} [MeasurableS
     DOZZ.gauss_physical_parameter_range γ (γ / 2) α' ε α hγ hγ2 (Or.inl rfl)
       hsum hα' hεQ hα
   obtain ⟨hcn, hδn, _⟩ := crossing_gammaHalf_parameter_guards γ α' ε α hγ hγ2 hεhi hα' hα hs
-  have hb : 0 < b := lt_trans ha hab
-  have hc : 0 < c := lt_trans hb hbc
-  have ha1 : a < 1 := lt_trans (lt_trans hab hbc) hc1
+  have hb := lt_trans ha hab
+  have hc := lt_trans hb hbc
+  have ha1 := lt_trans (lt_trans hab hbc) hc1
   have hb1 : b < 1 := lt_trans hbc hc1
   have hratio := gaussCoefficientRatio_mul_K₂_add_K₁_eq_zero a b c hK₂.ne'
   have hconstraint : gaussK₁ a b c * d₀ + gaussK₂ a b c * d₁ = 0 := by
@@ -106,7 +106,6 @@ theorem gammaHalf_crossing_of_diagonal_and_unreflected {Ω : Type*} [MeasurableS
         (htransfer z hz).symm
       _ = fourPointT P M γ μ (-γ / 2) α' ε α z := by
         rw [hdiagonal z hz]
-        dsimp [d₁, d₀, a, b, c]
         ring
       _ = _ := hone z hz
   have hE := (crossing_one_channel_coefficients_unique hH a b c

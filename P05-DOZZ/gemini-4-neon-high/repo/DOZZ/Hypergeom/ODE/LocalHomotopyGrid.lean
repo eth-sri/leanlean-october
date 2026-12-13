@@ -34,14 +34,13 @@ theorem localPicard_homotopy_grid_endpoint_eq
         else v
       else v
     finiteGridHorizontal right 0 0 N y = finiteGridHorizontal right 0 N N y := by
-  dsimp
-  let right : ℕ → ℕ → E → E := fun i j v =>
+  let right := fun i j v =>
     if hi : i < N then
       if hj : j ≤ N then
         localPicardTransfer r M H (data i (Nat.le_of_lt hi) j hj) v (node (i + 1) j)
       else v
     else v
-  let up : ℕ → ℕ → E → E := fun i j v =>
+  let up := fun i j v =>
     if hi : i ≤ N then
       if hj : j < N then
         localPicardTransfer r M H (data i hi j (Nat.le_of_lt hj)) v (node i (j + 1))
@@ -50,8 +49,8 @@ theorem localPicard_homotopy_grid_endpoint_eq
   have hsquare : ∀ i < N, ∀ j < N, ∀ v,
       up (i + 1) j (right i j v) = right i (j + 1) (up i j v) := by
     intro i hi j hj v
-    have hiN : i + 1 ≤ N := Nat.succ_le_iff.mpr hi
-    have hjN : j + 1 ≤ N := Nat.succ_le_iff.mpr hj
+    have hiN := Nat.succ_le_iff.mpr hi
+    have hjN := Nat.succ_le_iff.mpr hj
     have h := localPicardTransfer_square_commutes r M hr hM H
       (data i (by omega) j (by omega))
       (data (i + 1) hiN j (by omega))

@@ -38,15 +38,12 @@ theorem gaussCutPlaneContinuationState_midpoint_eq_seriesState
       gaussCutPlanePathFunction (Path.refl gaussCutPlaneMidpoint) t =
         (gaussCutPlaneMidpoint : ℂ) := by
     intro t ht
-    change ((Path.refl gaussCutPlaneMidpoint)
-      (Set.projIcc 0 1 zero_le_one t) : ℂ) = _
     rfl
   let Q := path_continuation_lift_congr Q₀ hrefl
   let A := gaussCutPlaneCanonicalContinuationLift a b c gaussCutPlaneMidpoint
   have hendpoint := gauss_cut_plane_path_lifts_endpoint_eq a b c
     (gaussCutPlaneCanonicalPath gaussCutPlaneMidpoint)
     (Path.refl gaussCutPlaneMidpoint) y A Q
-  change (gaussCutPlaneCanonicalContinuationLift a b c gaussCutPlaneMidpoint).value 1 = y
   calc
     (gaussCutPlaneCanonicalContinuationLift a b c gaussCutPlaneMidpoint).value 1 =
         A.value 1 := rfl
@@ -69,9 +66,7 @@ theorem gaussCutPlaneScalarState_eq_ordinary_eventually
       D₀.center = (1 / 2 : ℂ) := hD₀center
       _ = (gaussCutPlaneMidpoint : ℂ) := hcenter.symm
   let y := ordinaryHypergeometricState a b c (1 / 2 : ℂ)
-  have hstateMid :
-      gaussCutPlaneContinuationState a b c gaussCutPlaneMidpoint = y := by
-    exact gaussCutPlaneContinuationState_midpoint_eq_seriesState a b c hc
+  have hstateMid := gaussCutPlaneContinuationState_midpoint_eq_seriesState a b c hc
   have hDmid : D.solution (gaussCutPlaneMidpoint : ℂ) = y := by
     calc
       D.solution (gaussCutPlaneMidpoint : ℂ) =
@@ -90,7 +85,7 @@ theorem gaussCutPlaneScalarState_eq_ordinary_eventually
             exact hD₀series (gaussCutPlaneMidpoint : ℂ) hmidball
       _ = y := rfl
   let H : ℂ → ℂ × ℂ →L[ℂ] ℂ × ℂ := gaussSystemOperator a b c
-  have hbaseRegular : (gaussCutPlaneMidpoint : ℂ) ∈ gaussRegularPlane :=
+  have hbaseRegular :=
     gaussCutPlane_subset_regularPlane gaussCutPlaneMidpoint.property
   obtain ⟨rU, MU, hrU, hMU, hlocalU⟩ :=
     exists_uniform_holomorphic_disks_on_compact

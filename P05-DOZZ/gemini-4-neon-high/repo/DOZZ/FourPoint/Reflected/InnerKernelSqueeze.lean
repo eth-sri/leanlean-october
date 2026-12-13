@@ -39,7 +39,7 @@ theorem reflected_inner_kernel_squeeze (γ α₁ α₂ α₃ R η : ℝ) (z x : 
     rw [← one_div]
     apply (le_div_iff₀ hηp).mpr
     nlinarith [sq_nonneg η]
-  have hbase : 0 < ‖x - 1‖ := hηp.trans_le hd1
+  have hbase := hηp.trans_le hd1
   have hlo := coulombWeight_le_rpow hL (by simpa only [inv_inv] using hd1) hd2
     (-(γ * α₂))
   have hup := coulombWeight_rpow_le hL (by simpa only [inv_inv] using hd1) hd2

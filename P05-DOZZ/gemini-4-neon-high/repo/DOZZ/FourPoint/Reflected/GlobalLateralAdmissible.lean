@@ -31,7 +31,7 @@ theorem reflected_global_lateral_admissible
   refine ⟨N, hN, hi, hfin, heq, ?_⟩
   intro ρ hρ
   let U := originLateralChart ρ
-  have hU : MeasurableSet U := (isOpen_originLateralChart ρ).measurableSet
+  have hU := (isOpen_originLateralChart ρ).measurableSet
   obtain ⟨Nc, hNc, _, hcEq⟩ := exists_originLateralChartGMC_radial_removed_identity
     P X Xc hX hc hm hcont ρ γ hρ hγ hγ₂ M hM
   have hEq : Nc =ᵐ[P] (fun ω => (N ω).restrict U) := by

@@ -51,7 +51,7 @@ theorem diagonal_bpzMass_continuousAt_zero
     (γ χ a b c : ℝ) (hγχ : 0 ≤ γ * χ) (m : Measure ℂ)
     (hfinite : bpzMass γ χ a b c 1 m (1 / 2) < ⊤) :
     ContinuousAt (fun z : ℂ => bpzMass γ χ a b c 0 m z) 0 := by
-  let bound : ℂ → ℝ≥0∞ := fun x => ENNReal.ofReal (4 ^ |γ * χ / 2|) *
+  let bound := fun x => ENNReal.ofReal (4 ^ |γ * χ / 2|) *
     ENNReal.ofReal (bpzSoftWeight γ χ a b c 1 (1 / 2) x)
   have hfin : ∫⁻ x, bound x ∂m ≠ ⊤ := by
     rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]

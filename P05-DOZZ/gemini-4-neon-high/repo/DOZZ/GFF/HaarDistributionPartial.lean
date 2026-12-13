@@ -91,12 +91,6 @@ theorem equatorHaarPartialEvaluation_tendsto_Lp (f : TestFn) :
         GaussianFields.gaussianPartialSumLp s
           (equatorHaarBasis.repr (equatorKernelLimitMap f)))
       atTop (𝓝 (equatorFieldL2 f)) := by
-  change Tendsto
-    (fun s : Finset (GaussianFields.HaarBasisIndex 3) =>
-      GaussianFields.gaussianPartialSumLp s
-        (equatorHaarBasis.repr (equatorKernelLimitMap f)))
-    atTop (𝓝 (GaussianFields.gaussianL2Isometry
-      (equatorHaarBasis.repr (equatorKernelLimitMap f))))
   exact GaussianFields.tendsto_gaussianPartialSumLp
     (equatorHaarBasis.repr (equatorKernelLimitMap f))
 
@@ -112,22 +106,16 @@ theorem equatorHaarPartialEvaluation_tendstoInMeasure (f : TestFn) :
   let μ := GaussianFields.gaussianSequenceMeasure
     (GaussianFields.HaarBasisIndex 3)
   let c := equatorHaarBasis.repr (equatorKernelLimitMap f)
-  let F : ℕ → Lp ℝ 2 μ := fun n =>
+  let F := fun n =>
     GaussianFields.gaussianPartialSumLp
       (GaussianFields.gaussianIndexTruncation
         (GaussianFields.HaarBasisIndex 3) n) c
   have hLp : Tendsto F atTop
       (𝓝 (GaussianFields.scalarWhiteNoiseL2 3 (equatorKernelLimitMap f))) := by
-    change Tendsto
-      (fun n => GaussianFields.gaussianPartialSumLp
-        (GaussianFields.gaussianIndexTruncation
-          (GaussianFields.HaarBasisIndex 3) n) c) atTop
-      (𝓝 (equatorFieldL2 f))
     exact (equatorHaarPartialEvaluation_tendsto_Lp f).comp
       (GaussianFields.tendsto_gaussianIndexTruncation
         (GaussianFields.HaarBasisIndex 3))
-  have hInMeasure : TendstoInMeasure μ (fun n => ⇑(F n)) atTop
-      (GaussianFields.scalarWhiteNoiseL2 3 (equatorKernelLimitMap f)) :=
+  have hInMeasure :=
     tendstoInMeasure_of_tendsto_Lp (p := (2 : ℝ≥0∞)) hLp
   have hpartial : ∀ n,
       (fun ω => equatorHaarPartialDistribution

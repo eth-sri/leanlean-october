@@ -145,34 +145,27 @@ theorem reflectionBarR_pos_of_reflectionData_of_moment_finite
   rcases hBrownian with ⟨⟨hB₁, _hLaw₁⟩, ⟨hB₂, _hLaw₂⟩, _hIndependentSides⟩
   rcases hLateral with ⟨_hγpos, _hγlt, _hP, hZ, hZlocal, _hTranslation,
     _hReflection, hIntensity, _hSource⟩
-  have hB : AEMeasurable B P := hB₁.prodMk hB₂
-  have hPair : AEMeasurable (fun ω => (B ω, Z ω)) P := hB.prodMk hZ
+  have hB := hB₁.prodMk hB₂
+  have hPair := hB.prodMk hZ
   have hLocal : ∀ᵐ ω ∂P, LocallyFiniteOnTranslationWindows (Z ω) := by
     filter_upwards [hZlocal] with ω hω
     intro n
     simpa [LocallyFiniteOnTranslationWindows, translationWindow] using
       hω (-(n : ℝ)) (n : ℝ)
-  have hMassInput : AEMeasurable (twoSidedReflectionMassInput γ)
-      (P.map fun ω => (B ω, Z ω)) :=
+  have hMassInput :=
     aemeasurable_reflectionMassInput_map_of_locallyFinite P γ
       (fun ω => (B ω, Z ω)) hPair hLocal
-  have hMass : AEMeasurable (fun ω => twoSidedReflectionMass γ B Z ω) P := by
-    change AEMeasurable (fun ω => twoSidedReflectionMassInput γ (B ω, Z ω)) P
-    exact hMassInput.comp_aemeasurable hPair
+  have hMass := hMassInput.comp_aemeasurable hPair
   have hνhp := reflectionExponent_in_subcritical_range γ α hγ hα
   have hIntensityPos : 0 < ∫⁻ ω, Z ω (Set.Ioc 0 1) ∂P := by
     rw [hIntensity 0 1 (by norm_num)]
     exact ENNReal.ofReal_pos.mpr (by positivity)
   have hMomentPos := twoSidedReflectionMoment_pos_of_lateralIntensity
     P γ (reflectionExponent γ α) B Z hZ hMass hIntensityPos hνhp.2.1
-  have hMomentNe :
-      (∫⁻ ω, ENNReal.rpow (twoSidedReflectionMass γ B Z ω)
-        (reflectionExponent γ α) ∂P) ≠ 0 := ne_of_gt hMomentPos
-  have htoRealPos : 0 < (∫⁻ ω, ENNReal.rpow (twoSidedReflectionMass γ B Z ω)
-      (reflectionExponent γ α) ∂P).toReal :=
+  have hMomentNe := ne_of_gt hMomentPos
+  have htoRealPos :=
     ENNReal.toReal_pos hMomentNe hMoment.ne
-  have hbar : 0 < reflectionBarR P γ α B Z := by
-    simpa [reflectionBarR] using htoRealPos
+  have hbar : 0 < reflectionBarR P γ α B Z := by positivity
   exact ⟨hbar, hMoment⟩
 
 end DOZZ.Proofs

@@ -113,7 +113,7 @@ theorem conditionedKernelScoreParameterSlope_bounds
       linarith
     have hcsMul := congrArg (fun z => Real.sinh u * z) hcs
     nlinarith [hcsMul, hbound]
-  have hden : 0 < Real.sinh u ^ 2 := sq_pos_of_pos hs
+  have hden := sq_pos_of_pos hs
   constructor
   · dsimp [conditionedKernelScoreParameterSlope, u]
     exact div_nonneg hlow (le_of_lt hden)
@@ -163,13 +163,13 @@ theorem conditionedKernelScore_increment_bounds
   by_cases hEq : a = b
   · subst b
     simp
-  have hablt : a < b := lt_of_le_of_ne hab hEq
-  let f : ℝ → ℝ := fun x => conditionedKernelScore x y
-  let f' : ℝ → ℝ := fun x => conditionedKernelScoreParameterSlope x y
+  have hablt := lt_of_le_of_ne hab hEq
+  let f := fun x => conditionedKernelScore x y
+  let f' := fun x => conditionedKernelScoreParameterSlope x y
   have hfc : ContinuousOn f (Set.Icc a b) := by
     intro x hx
-    have hxpos : 0 < x := lt_of_lt_of_le ha hx.1
-    have hsne : Real.sinh (x * y) ≠ 0 :=
+    have hxpos := lt_of_lt_of_le ha hx.1
+    have hsne :=
       Real.sinh_ne_zero.mpr (mul_ne_zero hxpos.ne' hy.ne')
     have hnum : ContinuousAt (fun z : ℝ => z * Real.cosh (z * y)) x := by fun_prop
     have hden : ContinuousAt (fun z : ℝ => Real.sinh (z * y)) x := by fun_prop
@@ -177,7 +177,7 @@ theorem conditionedKernelScore_increment_bounds
     simpa [f, conditionedKernelScore, Pi.div_def] using hcont.continuousWithinAt
   have hderiv : ∀ x ∈ Set.Ioo a b, HasDerivAt f (f' x) x := by
     intro x hx
-    have hxpos : 0 < x := lt_trans ha hx.1
+    have hxpos := lt_trans ha hx.1
     simpa [f, f'] using hasDerivAt_conditionedKernelScore_parameter hxpos hy
   obtain ⟨x, hx, hmean⟩ :=
     exists_hasDerivAt_eq_slope f f' hablt hfc hderiv
@@ -189,7 +189,7 @@ theorem conditionedKernelScore_increment_bounds
   have hquotHi : (conditionedKernelScore b y - conditionedKernelScore a y) / (b - a) ≤ 1 := by
     rw [← hmean]
     exact hbounds.2
-  have hba : 0 < b - a := sub_pos.mpr hablt
+  have hba := sub_pos.mpr hablt
   have hdiffLo : 0 ≤ conditionedKernelScore b y - conditionedKernelScore a y := by
     rcases (div_nonneg_iff.mp hquotLo) with ⟨hn, _⟩ | ⟨_, hd⟩
     · exact hn

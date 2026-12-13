@@ -31,10 +31,7 @@ theorem oneInsertionErrorCeiling_pos {γ α : ℝ} (hγ : 0 < γ)
   have h2γ : 0 < 2 / γ ^ 2 := by positivity
   have h1 : reflectionExponent γ α < min (reflectionExponent γ α + 2 / γ ^ 2) (4 / γ ^ 2) :=
     lt_min (by linarith) hp
-  have h2 : 0 < 1 + min (reflectionExponent γ α + 2 / γ ^ 2) (4 / γ ^ 2) := by
-    have : 0 < min (reflectionExponent γ α + 2 / γ ^ 2) (4 / γ ^ 2) :=
-      lt_of_le_of_lt hp0 h1
-    linarith
+  have h2 : 0 < 1 + min (reflectionExponent γ α + 2 / γ ^ 2) (4 / γ ^ 2) := by positivity
   exact div_pos (by linarith) h2
 
 /-- The one-insertion error ceiling is bounded below uniformly for exponents in `[0, 1]`. -/
@@ -62,9 +59,7 @@ theorem exists_twoPoleWindow {γ : ℝ} (hγ : 0 < γ) (hγ2 : γ < 2) :
   have hγh : γ / 2 < 2 / γ := by
     rw [div_lt_div_iff₀ (by norm_num) hγ]
     nlinarith
-  have hsq : (2 / γ - γ / 2) * (2 / γ) = 4 / γ ^ 2 - 1 := by
-    field_simp
-    ring
+  have hsq : (2 / γ - γ / 2) * (2 / γ) = 4 / γ ^ 2 - 1 := by grind
   set e₀ := min (2 / γ ^ 2) (4 / γ ^ 2 - 1) / (1 + 4 / γ ^ 2) with he₀
   have he₀pos : 0 < e₀ := div_pos (lt_min (by positivity) (by linarith)) (by positivity)
   have hmin0 : 0 < min (2 / γ - γ / 2) (min (γ / 4) (1 / (2 * γ))) :=

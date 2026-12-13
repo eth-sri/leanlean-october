@@ -39,7 +39,7 @@ theorem gmc_inversion_test_vector_law
       P.map (fun ω j => ∫ x, f j x ∂M ω) := by
   let : IsProbabilityMeasure P := hX.1
   let N := fun ω => (M ω).map (fun z : ℂ => z⁻¹)
-  have hNmeas : Measurable N := (Measure.measurable_map _ measurable_inv).comp hmeas
+  have hNmeas := (Measure.measurable_map _ measurable_inv).comp hmeas
   have hNfin : ∀ ω, IsFiniteMeasure (N ω) := by
     intro ω
     let := hM.1 ω
@@ -50,7 +50,6 @@ theorem gmc_inversion_test_vector_law
   have hzero := gmc_atomless_at_zero_of_isGMCOf P X hX γ hγ hγ2 M hM
   have hNzero : ∀ᵐ ω ∂P, N ω {0} = 0 := by
     filter_upwards [hzero] with ω hω
-    change (M ω).map (fun z : ℂ => z⁻¹) {0} = 0
     rw [Measure.map_apply measurable_inv (measurableSet_singleton 0)]
     simpa only [preimage, mem_singleton_iff, inv_eq_zero, ofPred_eq_eq_singleton] using hω
   apply gmc_limit_test_vector_law

@@ -42,7 +42,7 @@ theorem exists_everywhere_finite_measure_version
     · have hzero : IsFiniteMeasure (0 : Measure ℂ) := ⟨by simp⟩
       simpa [N, hω] using hzero
   · filter_upwards [hfinite] with ω hω
-    have hmass : M ω Set.univ < ∞ := hω.measure_univ_lt_top
+    have hmass := hω.measure_univ_lt_top
     simp [N, good, hmass]
 
 /-- Compact-test convergence in measure is unchanged when the limiting random measure is modified

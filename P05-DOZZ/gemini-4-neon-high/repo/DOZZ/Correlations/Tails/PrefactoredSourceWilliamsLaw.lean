@@ -28,8 +28,7 @@ theorem prefactored_source_williams_mass_aemeasurable
         ENNReal.ofReal (Real.exp (γ*q.1))) (μ.prod (P.prod P)) := by
   have hProj := (measurePreserving_fst (μ := P) (ν := P)).comp
     (measurePreserving_snd (μ := μ) (ν := P.prod P))
-  have hInp : AEMeasurable (fun q : ℝ × (Ω × Ω) => (q.1,(B q.2.1,Z q.2.1)))
-      (μ.prod (P.prod P)) := measurable_fst.aemeasurable.prodMk
+  have hInp := measurable_fst.aemeasurable.prodMk
     ((hB.prodMk hZ).comp_quasiMeasurePreserving hProj.quasiMeasurePreserving)
   have hCut : AEMeasurable (fun q : ℝ × (Ω × Ω) =>
       twoSidedReflectionCutMass γ q.1 B Z q.2.1) (μ.prod (P.prod P)) := by
@@ -65,10 +64,10 @@ theorem prefactored_canonical_source_williams_law
   have hB := aemeasurable_of_twoSidedConditioned hData.1
   have hZ := hData.2.1.2.2.2.1
   have hfin := hData.2.1.2.2.2.2.1
-  have hg : AEMeasurable g (μ.prod P) :=
+  have hg :=
     ((measurable_fst.const_mul γ).exp.ennreal_ofReal).aemeasurable.mul
       (actual_cut_mass_joint_aemeasurable P μ γ B Z hB hZ hfin)
-  have hmass : AEMeasurable mass P := localSingularMass_aemeasurable P
+  have hmass := localSingularMass_aemeasurable P
     (translatedField X Xc z) (translated_field_isEquatorGFF P X Xc hX hc z)
     γ hγ hγ2 N hN (fun _ => 1) measurable_const 0 α
   have hl := translated_canonical_source_williams_law P X Xc hX hc hm hcont
@@ -78,8 +77,7 @@ theorem prefactored_canonical_source_williams_law
     ENNReal.ofReal (Real.exp (γ*q.1))
   have hProj := (measurePreserving_fst (μ := P) (ν := P)).comp
     (measurePreserving_snd (μ := μ) (ν := P.prod P))
-  have hInp : AEMeasurable (fun q : ℝ × (Ω × Ω) => (q.1,(B q.2.1,Z q.2.1)))
-      (μ.prod (P.prod P)) := measurable_fst.aemeasurable.prodMk
+  have hInp := measurable_fst.aemeasurable.prodMk
     ((hB.prodMk hZ).comp_quasiMeasurePreserving hProj.quasiMeasurePreserving)
   have hCut : AEMeasurable (fun q : ℝ × (Ω × Ω) =>
       twoSidedReflectionCutMass γ q.1 B Z q.2.1) (μ.prod (P.prod P)) := by

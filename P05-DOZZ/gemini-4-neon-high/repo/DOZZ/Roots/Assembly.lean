@@ -30,8 +30,8 @@ theorem dozz_unitVolume (γ μ : ℝ) (hγ : 0 < γ) (hγ2 : γ < 2) (hμ : 0 < 
           dozzFormula γ μ U a.1 a.2.1 a.2.2)
       (𝓝[{a | ExtendedSeiberg3 γ a.1 a.2.1 a.2.2 ∧
               ∀ n : ℕ, sExp γ a.1 a.2.1 a.2.2 ≠ -(n : ℝ)}] (α₁, α₂, α₃))
-      (𝓝 (unitVolumeStructureConstant P M γ α₁ α₂ α₃ : ℂ)) := by
-  exact dozz_unitVolume_of_residual_factor γ μ hγ hγ2 hμ α₁ α₂ α₃ hα U hU P X M hX hM
+      (𝓝 (unitVolumeStructureConstant P M γ α₁ α₂ α₃ : ℂ)) :=
+  dozz_unitVolume_of_residual_factor γ μ hγ hγ2 hμ α₁ α₂ α₃ hα U hU P X M hX hM
     DOZZ.Proofs.unitVolume_residual_factor_eq_one
 
 

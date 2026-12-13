@@ -23,7 +23,7 @@ theorem fusion_measurable_real_integral_finite_family
   let J := fun u => ∫⁻ x, ENNReal.ofReal |f (u, x)| ∂μ u
   let L := fun u => ∫⁻ x, ENNReal.ofReal (f (u, x)) ∂μ u
   let R := fun u => ∫⁻ x, ENNReal.ofReal (-f (u, x)) ∂μ u
-  have hJ : Measurable J := measurable_lintegral_finite_family μ hμ hfinite _
+  have hJ := measurable_lintegral_finite_family μ hμ hfinite _
     (by simpa only [Real.norm_eq_abs] using ENNReal.measurable_ofReal.comp hf.norm)
   have hL : Measurable L := measurable_lintegral_finite_family μ hμ hfinite _
     (ENNReal.measurable_ofReal.comp hf)

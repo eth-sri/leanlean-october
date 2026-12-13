@@ -38,7 +38,6 @@ theorem continuous_abkScaledCutoff {d : Nat} (ζ : ABKCutoff d) (r : ℝ) :
 theorem hasCompactSupport_abkScaledCutoff {d : Nat} (ζ : ABKCutoff d) {r : ℝ}
     (hr : r ≠ 0) :
     HasCompactSupport (abkScaledCutoff ζ r) := by
-  change HasCompactSupport (fun x : Vec d => ζ (r⁻¹ • x))
   exact ζ.hasCompactSupport.comp_smul (c := r⁻¹) (inv_ne_zero hr)
 
 /-- Compact support of `ψ` gives integrability of the first radial moment `|x| |ψ x|`. -/
@@ -155,10 +154,7 @@ theorem abkSpatialConvolution_eq_convolution {d : Nat} (ζ : ABKCutoff d)
 theorem continuous_abkSpatialConvolution {d : Nat} (ζ : ABKCutoff d)
     (ψ : MeanZeroTestFunction d) {r : ℝ} (hr : r ≠ 0) :
     Continuous (fun y : Vec d => abkSpatialConvolution ζ ψ r y) := by
-  have hconv :
-      Continuous
-        (((ψ : Vec d → ℝ) ⋆[ContinuousLinearMap.mul ℝ ℝ, (volume : Measure (Vec d))]
-          abkScaledCutoff ζ r)) :=
+  have hconv :=
     (hasCompactSupport_abkScaledCutoff ζ hr).continuous_convolution_right
       (ContinuousLinearMap.mul ℝ ℝ) ψ.integrable.locallyIntegrable
       (continuous_abkScaledCutoff ζ r)
@@ -201,19 +197,16 @@ theorem abkSpatialConvolution_eq_integral_sub_scaledCutoff {d : Nat} (ζ : ABKCu
     abkSpatialConvolution ζ ψ r y =
       ∫ x : Vec d,
         (abkScaledCutoff ζ r (y - x) - abkScaledCutoff ζ r y) * ψ x := by
-  let A : Vec d → ℝ := fun x => abkScaledCutoff ζ r (y - x) * ψ x
-  let B : Vec d → ℝ := fun x => abkScaledCutoff ζ r y * ψ x
-  have hA : Integrable A (volume : Measure (Vec d)) :=
+  let A := fun x => abkScaledCutoff ζ r (y - x) * ψ x
+  let B := fun x => abkScaledCutoff ζ r y * ψ x
+  have hA :=
     integrable_abkSpatialConvolution_integrand ζ ψ r y
-  have hB : Integrable B (volume : Measure (Vec d)) :=
+  have hB :=
     ψ.integrable.const_mul (abkScaledCutoff ζ r y)
   have hrewrite :
       (fun x : Vec d =>
         (abkScaledCutoff ζ r (y - x) - abkScaledCutoff ζ r y) * ψ x) =
-        fun x => A x - B x := by
-    funext x
-    simp [A, B]
-    ring
+        fun x => A x - B x := by grind
   calc
     abkSpatialConvolution ζ ψ r y = ∫ x : Vec d, A x := rfl
     _ = ∫ x : Vec d, A x - B x := by
@@ -229,19 +222,16 @@ theorem integrable_abkSpatialConvolution_cancellation_integrand {d : Nat}
       (fun x : Vec d =>
         (abkScaledCutoff ζ r (y - x) - abkScaledCutoff ζ r y) * ψ x)
       (volume : Measure (Vec d)) := by
-  let A : Vec d → ℝ := fun x => abkScaledCutoff ζ r (y - x) * ψ x
-  let B : Vec d → ℝ := fun x => abkScaledCutoff ζ r y * ψ x
-  have hA : Integrable A (volume : Measure (Vec d)) :=
+  let A := fun x => abkScaledCutoff ζ r (y - x) * ψ x
+  let B := fun x => abkScaledCutoff ζ r y * ψ x
+  have hA :=
     integrable_abkSpatialConvolution_integrand ζ ψ r y
-  have hB : Integrable B (volume : Measure (Vec d)) :=
+  have hB :=
     ψ.integrable.const_mul (abkScaledCutoff ζ r y)
   have hrewrite :
       (fun x : Vec d =>
         (abkScaledCutoff ζ r (y - x) - abkScaledCutoff ζ r y) * ψ x) =
-        fun x => A x - B x := by
-    funext x
-    simp [A, B]
-    ring
+        fun x => A x - B x := by grind
   rw [hrewrite]
   exact hA.sub hB
 
@@ -255,16 +245,12 @@ theorem abs_abkSpatialConvolution_le_scaled_moment {d : Nat}
   rcases abkScaledCutoff_lipschitz_bound ζ with ⟨L, hL_nonneg, hL⟩
   refine ⟨L, hL_nonneg, ?_⟩
   intro r y
-  let F : Vec d → ℝ :=
+  let F :=
     fun x => (abkScaledCutoff ζ r (y - x) - abkScaledCutoff ζ r y) * ψ x
-  have hF_int : Integrable F (volume : Measure (Vec d)) :=
+  have hF_int :=
     integrable_abkSpatialConvolution_cancellation_integrand ζ ψ r y
-  have hmoment_int :
-      Integrable (fun x : Vec d => euclideanNorm x * |ψ x|)
-        (volume : Measure (Vec d)) :=
+  have hmoment_int :=
     integrable_euclideanNorm_mul_abs_meanZeroTestFunction ψ
-  have hconst_nonneg : 0 ≤ L * |r|⁻¹ :=
-    mul_nonneg hL_nonneg (inv_nonneg.mpr (abs_nonneg r))
   have hpoint :
       ∀ x : Vec d,
         ‖F x‖ ≤ L * |r|⁻¹ * (euclideanNorm x * |ψ x|) := by
@@ -287,11 +273,7 @@ theorem abs_abkSpatialConvolution_le_scaled_moment {d : Nat}
       _ = L * |r|⁻¹ * (euclideanNorm x * |ψ x|) := by
             rw [hnorm]
             ring
-  have hintegral_bound :
-      ∫ x : Vec d, ‖F x‖ ∂(volume : Measure (Vec d)) ≤
-        ∫ x : Vec d, L * |r|⁻¹ * (euclideanNorm x * |ψ x|)
-          ∂(volume : Measure (Vec d)) := by
-    exact integral_mono hF_int.norm (hmoment_int.const_mul (L * |r|⁻¹)) hpoint
+  have hintegral_bound := integral_mono hF_int.norm (hmoment_int.const_mul (L * |r|⁻¹)) hpoint
   calc
     |abkSpatialConvolution ζ ψ r y|
         = ‖abkSpatialConvolution ζ ψ r y‖ := by rw [Real.norm_eq_abs]
@@ -321,9 +303,9 @@ theorem abkSpatialConvolution_eq_zero_of_euclideanNorm_gt {d : Nat}
   · simp [hψx]
   · have hcut_zero : abkScaledCutoff ζ r (y - x) = 0 := by
       by_contra hcut
-      have hx_support : x ∈ Function.support ψ := hψx
-      have hx_norm : euclideanNorm x ≤ R := hψ_support hx_support
-      have hcut_norm : euclideanNorm (y - x) ≤ r :=
+      have hx_support := hψx
+      have hx_norm := hψ_support hx_support
+      have hcut_norm :=
         euclideanNorm_le_of_abkScaledCutoff_ne_zero ζ hr hcut
       have hy_decomp : x + (y - x) = y := by
         ext i
@@ -364,7 +346,7 @@ theorem volume_euclideanClosedBall_le {d : Nat} {A : ℝ} (hA_nonneg : 0 ≤ A) 
   have hsubset :
       {y : Vec d | euclideanNorm y ≤ A} ⊆ Metric.closedBall (0 : Vec d) A := by
     intro y hy
-    have hynorm : ‖y‖ ≤ A := (norm_le_euclideanNorm y).trans hy
+    have hynorm := (norm_le_euclideanNorm y).trans hy
     simpa [Metric.mem_closedBall, dist_eq_norm] using hynorm
   calc
     volume {y : Vec d | euclideanNorm y ≤ A}
@@ -385,7 +367,7 @@ theorem isCompact_euclideanClosedBall {d : Nat} (A : ℝ) :
   have hsubset :
       {y : Vec d | euclideanNorm y ≤ A} ⊆ Metric.closedBall (0 : Vec d) A := by
     intro y hy
-    have hynorm : ‖y‖ ≤ A := (norm_le_euclideanNorm y).trans hy
+    have hynorm := (norm_le_euclideanNorm y).trans hy
     simpa [Metric.mem_closedBall, dist_eq_norm] using hynorm
   exact (isCompact_closedBall (0 : Vec d) A).of_isClosed_subset hclosed hsubset
 
@@ -395,7 +377,7 @@ theorem hasCompactSupport_abkSpatialConvolution {d : Nat}
     HasCompactSupport (fun y : Vec d => abkSpatialConvolution ζ ψ r y) := by
   rcases exists_support_subset_euclideanClosedBall_meanZeroTestFunction ψ with
     ⟨R, _hR_nonneg, hψ_support⟩
-  let A : ℝ := (d : ℝ) * (R + r)
+  let A := (d : ℝ) * (R + r)
   refine HasCompactSupport.of_support_subset_isCompact
     (isCompact_euclideanClosedBall (d := d) A) ?_
   simpa [A] using

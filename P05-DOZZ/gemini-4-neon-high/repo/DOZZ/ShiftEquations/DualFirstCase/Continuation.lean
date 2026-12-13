@@ -10,6 +10,9 @@ import DOZZ.Complex.Identity
 public section
 open Filter Topology Set
 namespace DOZZ.Proofs
+private lemma add_real_mem_horizontalStrip (H : ℝ) (z : ℂ) (t : ℝ) :
+    z + (t : ℂ) ∈ horizontalStrip H ↔ z ∈ horizontalStrip H := by
+  simp [horizontalStrip]
 /-- A real interval determines a meromorphic identity on its horizontal strip. -/
 theorem dualFirstCase_continue_interval {F G : ℂ → ℂ} {H lo hi : ℝ}
     (hH : 0 < H) (hlohi : lo < hi)

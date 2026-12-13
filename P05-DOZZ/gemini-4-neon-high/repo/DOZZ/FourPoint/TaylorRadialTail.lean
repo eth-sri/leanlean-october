@@ -61,7 +61,7 @@ theorem planar_radial_tail_scale (a ρ : ℝ) (hρ : 0 < ρ) :
 theorem planar_radial_tail_bound (a : ℝ) (ha : a < -2) :
     ∃ C : ℝ, 0 < C ∧ ∀ ρ : ℝ, 0 < ρ →
       (∫⁻ x : ℂ in (Metric.ball 0 ρ)ᶜ, ENNReal.ofReal (‖x‖ ^ a)) ≤ ENNReal.ofReal (C * ρ ^ (a + 2)) := by
-  let J : ℝ≥0∞ := ∫⁻ x : ℂ in (Metric.ball 0 1)ᶜ, ENNReal.ofReal (‖x‖ ^ a)
+  let J := ∫⁻ x : ℂ in (Metric.ball 0 1)ᶜ, ENNReal.ofReal (‖x‖ ^ a)
   have hJ : J < ⊤ := by
     have h := (integrableOn_norm_rpow_ball_compl_iff a 1 zero_lt_one).mpr ha
     simpa only [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)] using

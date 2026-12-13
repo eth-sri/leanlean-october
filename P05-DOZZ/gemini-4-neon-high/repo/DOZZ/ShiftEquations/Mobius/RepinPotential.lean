@@ -125,7 +125,7 @@ theorem abs_log_max_sub_log_max_le {m p q : ℝ} (hm : 0 < m) :
     have hnn : 0 ≤ Real.log (max m p) - Real.log (max m q) :=
       sub_nonneg.mpr (Real.log_le_log ht hle)
     rw [abs_of_nonneg hnn, ← Real.log_div hs.ne' ht.ne']
-    have h1 : Real.log (max m p / max m q) ≤ max m p / max m q - 1 :=
+    have h1 :=
       Real.log_le_sub_one_of_pos (div_pos hs ht)
     have h2 : max m p / max m q - 1 = (max m p - max m q) / max m q := by
       field_simp
@@ -144,14 +144,14 @@ theorem abs_log_max_sub_log_max_le {m p q : ℝ} (hm : 0 < m) :
 /-- The repinning potential is Lipschitz. -/
 theorem abs_repinPotential_sub_le (a b : ℂ) (ha : a ≠ 0) (x x' : ℂ) :
     |repinPotential a b x - repinPotential a b x'| ≤ (‖a‖⁻¹ + 1) * ‖x - x'‖ := by
-  have hapos : 0 < ‖a‖ := norm_pos_iff.mpr ha
+  have hapos := norm_pos_iff.mpr ha
   rw [repinPotential_eq a b ha, repinPotential_eq a b ha]
   have h1 := abs_log_max_sub_log_max_le (p := ‖b - x'‖) (q := ‖b - x‖) hapos
   have h2 := abs_log_max_sub_log_max_le (p := ‖x‖) (q := ‖x'‖) one_pos
   have h3 : |‖b - x'‖ - ‖b - x‖| ≤ ‖x - x'‖ := by
     have := abs_norm_sub_norm_le (b - x') (b - x)
     rwa [show b - x' - (b - x) = x - x' by ring] at this
-  have h4 : |‖x‖ - ‖x'‖| ≤ ‖x - x'‖ := abs_norm_sub_norm_le x x'
+  have h4 := abs_norm_sub_norm_le x x'
   unfold normPlus
   calc |(-Real.log (max ‖a‖ ‖b - x‖) + Real.log (max 1 ‖x‖) + repinConst a b) -
           (-Real.log (max ‖a‖ ‖b - x'‖) + Real.log (max 1 ‖x'‖) + repinConst a b)|

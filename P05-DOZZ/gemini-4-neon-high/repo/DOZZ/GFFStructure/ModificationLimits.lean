@@ -146,7 +146,6 @@ lemma measurable_pair_indicatorProcess {T₁ T₂ : Type*}
     refine Measurable.comp ?_ (hX₁ _)
     fun_prop
   · refine Measurable.ite hA₂ ?_ measurable_const
-    change Measurable ((fun x : E ↦ (hE.some, x)) ∘ X₂ t)
     refine Measurable.comp ?_ (hX₂ _)
     clear hX₁₂
     fun_prop
@@ -172,7 +171,6 @@ lemma IsLimitOfIndicator.measurable [MeasurableSpace E] [BorelSpace E] {Y X : T 
     (hX : ∀ t, Measurable (X t)) (hY : IsLimitOfIndicator Y X P U) (t : T) :
     Measurable (Y t) := by
   obtain ⟨A, hA, hA_ae, hY_tendsto, hYU, hYUc⟩ := hY
-  change Measurable (fun ω ↦ Y t ω)
   by_cases htU : t ∈ U
   · specialize hYU t htU
     refine Measurable.of_edist_eq_zero ?_ hYU

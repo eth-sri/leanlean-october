@@ -35,7 +35,7 @@ theorem brownianUpperConditionedReferenceFutureKernel_finite_projection_doob
         (brownianFirstHitElapsed n (fun i => Real.toNNReal (offsets i))) x) := by
   classical
   let ts : Fin n → ℝ≥0 := fun i => Real.toNNReal (offsets i)
-  let ds : Fin n → ℝ≥0 := brownianFirstHitElapsed n ts
+  let ds := brownianFirstHitElapsed n ts
   have hts0 : ∀ i, 0 < ts i := by
     intro i
     exact Real.toNNReal_pos.mpr (hoff i)
@@ -150,8 +150,8 @@ theorem brownianUpperConditionedReferenceFutureKernel_finite_projection_tendsto_
       atTop
       (𝓝 ((volume.withDensity (brownianEntranceFinitePDF ν n
         (brownianFirstHitElapsed n (fun i => Real.toNNReal (offsets i))))) A)) := by
-  let ts : Fin n → ℝ≥0 := fun i => Real.toNNReal (offsets i)
-  let ds : Fin n → ℝ≥0 := brownianFirstHitElapsed n ts
+  let ts := fun i => Real.toNNReal (offsets i)
+  let ds := brownianFirstHitElapsed n ts
   have hts0 : ∀ i, 0 < ts i := by
     intro i
     exact Real.toNNReal_pos.mpr (hoff i)
@@ -175,9 +175,7 @@ theorem brownianUpperConditionedReferenceFutureKernel_finite_projection_tendsto_
   have hfun : (fun k =>
       (brownianUpperConditionedReferenceFutureKernel B ν hν (xs k)).map
         (fun y i => y (offsets i)) A) =
-      fun k => (volume.withDensity (brownianDoobFinitePDF ν n ds (xs k))) A := by
-    funext k
-    rw [heq k]
+      fun k => (volume.withDensity (brownianDoobFinitePDF ν n ds (xs k))) A := by grind
   have hdsEq : ds = brownianFirstHitElapsed n
       (fun i => Real.toNNReal (offsets i)) := by
     rfl

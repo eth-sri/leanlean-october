@@ -35,7 +35,7 @@ theorem gmc_open_mass_aemeasurable
     AEMeasurable (fun ω => M ω U) P := by
   classical
   rcases hM with ⟨hfinite, Xc, hXc, hconv⟩
-  let f : ℕ → BoundedContinuousFunction ℂ ℝ := fun n => gmcOpenApprox U hU n
+  let f := fun n => gmcOpenApprox U hU n
   have hf : ∀ n, AEMeasurable (fun ω => ∫ x, f n x ∂M ω) P := by
     intro n
     exact gmc_test_integral_aemeasurable_of_IsGMCOf P X hX γ M ⟨hfinite, Xc, hXc, hconv⟩ (f n)
@@ -46,7 +46,7 @@ theorem gmc_open_mass_aemeasurable
     exact gmcOpenApprox_integral_tendsto (M ω) U hU
   have hreal : AEMeasurable (fun ω => (M ω U).toReal) P := by
     simpa [f] using aemeasurable_of_tendsto_metrizable_ae atTop hf hlim
-  have hfiniteU : ∀ ω, M ω U ≠ ∞ := fun ω => measure_ne_top (M ω) U
+  have hfiniteU := fun ω => measure_ne_top (M ω) U
   have hEq : (fun ω => M ω U) = fun ω => ENNReal.ofReal (M ω U).toReal := by
     funext ω
     exact (ENNReal.ofReal_toReal (hfiniteU ω)).symm
@@ -85,8 +85,7 @@ theorem equatorGFF_GMC_open_mass_test_fintype_law
     let rawX : Ω → (Fin (Fintype.card ι) → ℝ) ×
         (Fin (Fintype.card κ) → ℝ≥0∞) := fun ω =>
           (fun i => X ω (tests (eι i)), fun j => M ω (U (eκ j)))
-    let rawY : Ω' → (Fin (Fintype.card ι) → ℝ) ×
-        (Fin (Fintype.card κ) → ℝ≥0∞) := fun ω =>
+    let rawY := fun ω =>
           (fun i => X' ω (tests (eι i)), fun j => M' ω (U (eκ j)))
     have hrawX : AEMeasurable rawX P := by
       apply (measurable_pi_iff.mpr fun i => (hX.2 (tests (eι i))).1).aemeasurable.prodMk

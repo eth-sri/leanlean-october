@@ -39,10 +39,8 @@ theorem exists_uniform_holomorphic_disks_along_path
     Metric.exists_isOpen_isBounded_image_of_isCompact_of_continuousOn
       hK hU hKU hH.continuousOn
   let W := V ∩ U
-  have hWopen : IsOpen W := hVopen.inter hU
-  have hKW : K ⊆ W := by
-    intro z hz
-    exact ⟨hKV hz, hKU hz⟩
+  have hWopen := hVopen.inter hU
+  have hKW : K ⊆ W := by grind
   obtain ⟨δ, hδ, hδW⟩ := hK.exists_cthickening_subset_open hWopen hKW
   let r := δ / 2
   obtain ⟨B, hB⟩ := hVbounded.subset_closedBall (H (γ 0))

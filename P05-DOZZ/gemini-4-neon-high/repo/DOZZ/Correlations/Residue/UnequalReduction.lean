@@ -40,7 +40,7 @@ theorem residue_unit_unequal_of_oneInsertion_estimate
   obtain ⟨dR, ρ, hdR, hρ, K, hK, hKb⟩ := residue_unequal_complement_moment_uniform
     P X M γ α2 α3 hγ hγ2 hX hM hα2 hα23 hα3 hα3Q
   let d₀ := min dT (min dR (γ * p))
-  have hd₀ : 0 < d₀ := lt_min hdT (lt_min hdR (mul_pos hγ hp))
+  have hd₀ := lt_min hdT (lt_min hdR (mul_pos hγ hp))
   have hdT' : d₀ ≤ dT := min_le_left _ _
   have hdR' : d₀ ≤ dR := (min_le_right _ _).trans (min_le_left _ _)
   have hdβ : d₀ ≤ γ * p := (min_le_right _ _).trans (min_le_right _ _)

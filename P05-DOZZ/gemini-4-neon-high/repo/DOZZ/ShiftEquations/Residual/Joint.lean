@@ -69,9 +69,7 @@ theorem cutoff_relation_codiscrete {F m : ℂ → ℂ} {h : ℝ} (hh : 0 < h) (t
     · exact hzero z hzk
   · have hopen : IsOpen {w : ℂ | h / 2 < |w.im|} :=
       isOpen_lt continuous_const Complex.continuous_im.abs
-    have hxo : h / 2 < |x.im| := by
-      have := not_lt.mp hx
-      linarith
+    have hxo : h / 2 < |x.im| := by linarith
     filter_upwards [nhdsWithin_le_nhds (hopen.mem_nhds hxo)] with z hz
     exact hzero z (not_lt.mpr (le_of_lt hz))
 

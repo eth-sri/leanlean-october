@@ -29,11 +29,10 @@ theorem twoRooted_near_bound
   obtain ⟨C₀, hC₀, hsp⟩ := twoRooted_annular_spatial_bound P X hX γ hγ hγ2 M hM α₁ α₂ α₃ p hp
   obtain ⟨C₁, hC₁, hball⟩ := planar_radial_ball_bound (γ ^ 2 / 2 - 2)
     (by nlinarith only [sq_pos_of_pos hγ])
-  let k : ℝ := (2 : ℝ) ^ (|γ * α₁| + |γ * α₂|)
-  let C : ℝ := C₀ * k * C₁
+  let k := (2 : ℝ) ^ (|γ * α₁| + |γ * α₂|)
+  let C := C₀ * k * C₁
   refine ⟨C, by dsimp only [C, k]; positivity, ?_⟩
   intro z hz hz4 d hd hdsmall
-  have hzpos : 0 < ‖z‖ := norm_pos_iff.mpr hz
   have hnear (x : ℂ) (hx : x ∈ Metric.ball z d) : ‖x - z‖ ≤ ‖z‖ / 2 :=
     (show ‖x - z‖ < d by simpa only [Metric.mem_ball, dist_eq_norm] using hx).le.trans hdsmall
   have hunit (x : ℂ) (hx : x ∈ Metric.ball z d) : ‖x‖ ≤ 1 / 2 := by
@@ -58,7 +57,6 @@ theorem twoRooted_near_bound
     _ = _ := by
       rw [← ENNReal.ofReal_mul (by dsimp only [k]; positivity), ← ENNReal.ofReal_mul hC₀.le]
       congr 1
-      dsimp only [C]
       ring
 
 end DOZZ.Proofs

@@ -42,7 +42,7 @@ theorem gmc_twoSided_radius_extend
       hup.trans (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right hCC₀
         (Real.rpow_nonneg hr.le _)))⟩
   · have har := (le_of_not_ge hra)
-    have hrd : d ≤ r ^ ξ :=
+    have hrd :=
       (Real.rpow_le_rpow ha.le har (abs_nonneg ξ)).trans
         (Real.rpow_le_rpow_of_exponent_ge hr hr1 (le_abs_self ξ))
     have hrD : r ^ ξ ≤ D :=
@@ -55,7 +55,7 @@ theorem gmc_twoSided_radius_extend
       have hh : r ^ ξ / C ≤ l := (div_le_iff₀ hC).mpr (by nlinarith only [hrD, hDl])
       simpa only [div_eq_mul_inv, mul_comm] using hh
     · apply hup.trans (ENNReal.ofReal_le_ofReal ?_)
-      have huc : u ≤ C*d := (div_le_iff₀ hd).mp huC
+      have huc := (div_le_iff₀ hd).mp huC
       exact huc.trans (mul_le_mul_of_nonneg_left hrd hC.le)
 
 end DOZZ.Proofs

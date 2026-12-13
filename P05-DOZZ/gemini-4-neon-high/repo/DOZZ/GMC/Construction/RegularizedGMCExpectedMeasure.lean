@@ -70,7 +70,6 @@ theorem regularizedGMC_measurable
       fun ω => ∫⁻ x, G (ω, x) ∂volume := by
     funext ω
     rw [regularizedGMC, withDensity_apply _ hA]
-    change (∫⁻ x in A, density (ω, x) ∂volume) = _
     exact hsection ω
   rw [hEval]
   exact hG.lintegral_prod_right'
@@ -115,7 +114,7 @@ theorem regularizedGMC_finite_ae
   have hfinite : ∫⁻ ω, μ ω Set.univ ∂P ≠ ∞ := by
     rw [htotal]
     exact gmcReferenceMeasure_univ_ne_top
-  have hmassMeas : Measurable (fun ω => μ ω Set.univ) :=
+  have hmassMeas :=
     (Measure.measurable_coe MeasurableSet.univ).comp hμ
   filter_upwards [ae_lt_top hmassMeas hfinite] with ω hω
   exact ⟨hω⟩

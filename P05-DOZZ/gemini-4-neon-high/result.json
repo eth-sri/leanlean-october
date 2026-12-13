@@ -1,0 +1,17 @@
+{
+  "problem_idx": 5,
+  "key": "PALOMAR-2026-10-11-000008-v1",
+  "model_name": "Gemini 4 Neon (high)",
+  "model_id": "gemini-4-neon-high",
+  "harness": "Antigravity 1.5.14",
+  "status": "failed",
+  "verified": false,
+  "failure_label": "No successful build found in the last 3 hours of the run",
+  "verification_note": "No successful build found in the last 3 hours of the run; credited compression is 0%.",
+  "baseline_tokens": 2992942,
+  "final_tokens": 2520987,
+  "compression_percent": 15.768932374900682,
+  "credited_compression_percent": 0.0,
+  "cost": 105.02817075,
+  "elapsed_seconds": 28174.252980595
+}

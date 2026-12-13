@@ -197,9 +197,7 @@ theorem zeroTilt_zero (γ : ℝ) (x : ℂ) : zeroTilt γ 0 x = 1 := by
 
 theorem zeroTilt_of_one_le_norm (γ a : ℝ) {x : ℂ} (hx : 1 ≤ ‖x‖) : zeroTilt γ a x = 1 := by
   have h1 : normPlus x = ‖x‖ := max_eq_right hx
-  have h0 : ENNReal.ofReal ‖x‖ ≠ 0 := by
-    rw [ne_eq, ENNReal.ofReal_eq_zero, not_le]
-    linarith
+  have h0 : ENNReal.ofReal ‖x‖ ≠ 0 := by positivity
   unfold zeroTilt
   rw [h1, ENNReal.div_self h0 ENNReal.ofReal_ne_top, ENNReal.rpow_eq_pow, ENNReal.one_rpow]
 
@@ -317,7 +315,7 @@ theorem circleTiltDensity_eq_zeroTilt (γ a : ℝ) {n m : ℕ} (hnm : n ≤ m) {
 
 theorem circleTiltDensity_of_one_le_norm (γ a : ℝ) (m : ℕ) {x : ℂ} (hx : 1 ≤ ‖x‖) :
     circleTiltDensity γ a m x = 1 := by
-  have h1 : Real.exp (-(m : ℝ)) ≤ ‖x‖ := (exp_neg_natCast_le_one m).trans hx
+  have h1 := (exp_neg_natCast_le_one m).trans hx
   unfold circleTiltDensity
   rw [max_eq_right h1, show normPlus x = ‖x‖ from max_eq_right hx]
   simp
@@ -442,7 +440,7 @@ theorem zeroTilt_le_one {γ a : ℝ} (hγ : 0 < γ) (ha : a ≤ 0) (x : ℂ) : z
 /-- On `C_n` a nonnegative zero charge gives a tilt at most `e^{γ a n}`. -/
 theorem zeroTilt_le_of_mem_cutoffRegion {γ a : ℝ} (hγ : 0 < γ) (ha : 0 ≤ a) {n : ℕ} {x : ℂ}
     (hx : x ∈ cutoffRegion n) : zeroTilt γ a x ≤ ENNReal.ofReal (Real.exp (γ * a * n)) := by
-  have hxn : Real.exp (-(n : ℝ)) ≤ ‖x‖ := hx
+  have hxn := hx
   have hpos : 0 < ‖x‖ := norm_pos_of_mem_cutoffRegion hx
   have hn1 : 1 ≤ Real.exp n := Real.one_le_exp (Nat.cast_nonneg n)
   have hratio : ENNReal.ofReal (normPlus x) / ENNReal.ofReal ‖x‖ ≤

@@ -124,7 +124,7 @@ theorem brownianFirstHitFiniteIntegral_eq_density (a c : ℝ) (n : ℕ) (ds : Fi
       have hK (y : ℝ) : Measurable (K y) := measurable_brownianFirstHitFinitePDF_fixed a y n (Fin.tail ds)
       have hJ (y : ℝ) : Measurable (J y) :=
         ((hH.comp (measurable_brownianFirstHit_prepend n (ds 0))).comp (measurable_const.prodMk measurable_id))
-      have hD : Measurable (fun z : (Fin (n+1) → ℝ) × ℝ => brownianFirstHitFinitePDF a (n+1) ds c z.1 z.2*H z) :=
+      have hD :=
         (measurable_brownianFirstHitFinitePDF_fixed a c (n+1) ds).mul hH
       calc
         _ = ∫⁻ y, W y*∫⁻ z : (Fin n → ℝ) × ℝ, K y z*J y z ∂volume.prod volume := by
@@ -202,7 +202,6 @@ theorem brownianFirstHitTimes_step (n : ℕ) (ds : Fin (n+1) → ℝ≥0) (i : F
       · change ds 0+brownianFirstHitTimes (n+1) (Fin.tail ds) j.succ =
           (ds 0+brownianFirstHitTimes (n+1) (Fin.tail ds) j.castSucc)+ds j.succ.succ
         rw [ih]
-        change ds 0+(brownianFirstHitTimes (n+1) (Fin.tail ds) j.castSucc+ds j.succ.succ) = _
         exact (add_assoc _ _ _).symm
 
 /-- Reconstructing cumulative times from the elapsed times recovers every monotone absolute time tuple. -/
@@ -212,7 +211,6 @@ theorem brownianFirstHitTimes_elapsed (n : ℕ) (ts : Fin (n+1) → ℝ≥0) (ht
   refine Fin.induction ?_ (fun j hj => ?_) i
   · rfl
   · rw [brownianFirstHitTimes_step,hj]
-    change ts j.castSucc+(ts j.succ-ts j.castSucc) = ts j.succ
     exact add_tsub_cancel_of_le (hts (Fin.castSucc_le_succ j))
 
 /-- Strictly ordered positive absolute times have strictly positive elapsed times. -/
@@ -223,7 +221,6 @@ theorem brownianFirstHitElapsed_pos (n : ℕ) (ts : Fin n → ℝ≥0)
   | zero => exact Fin.elim0 i
   | succ n =>
       refine Fin.cases (ht0 0) (fun j => ?_) i
-      change 0 < ts j.succ-ts j.castSucc
       exact tsub_pos_iff_lt.mpr (hts (show j.castSucc < j.succ from Fin.castSucc_lt_succ))
 
 /-- The final horizon reconstructed from ordered absolute times is their last observation time. -/
@@ -292,7 +289,6 @@ theorem measurable_brownianKilledTransitionPDF_time (a : ℝ) :
 /-- The Gaussian heat density is jointly continuous in positive elapsed time and state. -/
 theorem continuousAt_brownian_heatPDF (T : ℝ≥0) (x : ℝ) (hT : T ≠ 0) :
     ContinuousAt (fun z : ℝ≥0 × ℝ => gaussianPDFReal 0 z.1 z.2) (T,x) := by
-  have hpos : 0 < (T : ℝ) := NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hT)
   unfold gaussianPDFReal
   fun_prop (disch := positivity)
 
@@ -306,7 +302,6 @@ theorem continuousAt_brownianFirstHitDensity_joint (a c t : ℝ) (ht : 0 < t) :
       (fun z : ℝ × ℝ => z.1/z.2*(Real.sqrt (2*Real.pi*z.2))⁻¹*
         Real.exp (-z.1^2/(2*z.2)+a*z.1-a^2*z.2/2)) := by
     filter_upwards [(continuous_snd.tendsto (c,t)).eventually (Ioi_mem_nhds ht)] with z hz
-    change 0 < z.2 at hz
     simp only [brownianFirstHitDensity,ite_eq_left hz]
   exact hc.congr_of_eventuallyEq he
 

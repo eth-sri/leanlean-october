@@ -70,9 +70,9 @@ theorem normalized_vertex_moment_holomorphic
     DifferentiableOn ℂ (normalizedVertexMoment P Xc M O γ z r)
       {β | (complexMomentPower γ β).re < 4 / γ ^ 2} := by
   let := hX.1
-  let A : Ω → ℝ := fun ω => (M ω O).toReal
+  let A := fun ω => (M ω O).toReal
   have hm := gmc_set_mass_aemeasurable_of_isGMCOf P X hX γ hγ hγ2 M hM O ho.measurableSet
-  have hA : AEMeasurable A P := ENNReal.measurable_toReal.comp_aemeasurable hm
+  have hA := ENNReal.measurable_toReal.comp_aemeasurable hm
   have hpos : ∀ᵐ ω ∂P, 0 < A ω := by
     filter_upwards [open_mass_pos_finite_ae P X hX γ hγ hγ2 M hM O ho hb hn] with ω hω
     exact ENNReal.toReal_pos hω.1 hω.2

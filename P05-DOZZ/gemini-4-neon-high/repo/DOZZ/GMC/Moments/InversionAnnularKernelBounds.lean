@@ -40,7 +40,7 @@ theorem inversion_mixed_log_bound_on_annulus
       Real.log (1 / max ‖x - y‖ (max (Real.exp (-r)) (Real.exp (-s))))| ≤
       (2 * (|Real.log m| + Real.log (R + 1)) + 2) +
         (Real.log 3 + 2 * Real.log (1 + R)) := by
-  have hy : y ≠ 0 := norm_pos_iff.mp (by linarith only [hm, hylo])
+  have hy := norm_pos_iff.mp (by linarith only [hm, hylo])
   have hylog := inversion_log_norm_bound_on_annulus hm hR
     (show m ≤ ‖y‖ by linarith only [hm, hylo])
     (hyhi.trans (le_add_of_nonneg_right zero_le_one))

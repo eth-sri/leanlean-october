@@ -145,8 +145,8 @@ theorem measurable_circleRootedMeasure_family
 /-- A circle-root covariance with a test is measurable in the root. -/
 theorem measurable_circleCross_center (r : ℝ) (f : TestFn) :
     Measurable (fun u : ℂ => circleCross u r f) := by
-  let k : ℂ → ℝ := fun u => gffRootCovariance u f
-  have hk : Measurable k := (gffRootCovariance_continuous f).measurable
+  let k := fun u => gffRootCovariance u f
+  have hk := (gffRootCovariance_continuous f).measurable
   have heq : (fun u : ℂ => circleCross u r f) =
       fun u => Real.circleAverage k u (Real.exp (-r)) := by
     funext u

@@ -72,11 +72,11 @@ theorem regularizedGMC_varyingWithDensity_univ_mass_tendstoInMeasure
         (fun z => ENNReal.ofReal (u r z))) Set.univ).toReal) atTop
       (fun ω => ((M ω).withDensity
         (fun z => ENNReal.ofReal (v z)) Set.univ).toReal) := by
-  let f : ℝ → Ω → ℝ := fun r ω => (((regularizedGMC P Xc γ r ω).withDensity
+  let f := fun r ω => (((regularizedGMC P Xc γ r ω).withDensity
     (fun z => ENNReal.ofReal (u r z))) Set.univ).toReal
-  let g : ℝ → Ω → ℝ := fun r ω => (((regularizedGMC P Xc γ r ω).withDensity
+  let g := fun r ω => (((regularizedGMC P Xc γ r ω).withDensity
     (fun z => ENNReal.ofReal (v z))) Set.univ).toReal
-  let y : Ω → ℝ := fun ω => ((M ω).withDensity
+  let y := fun ω => ((M ω).withDensity
     (fun z => ENNReal.ofReal (v z)) Set.univ).toReal
   have hdiff : TendstoInMeasure P (fun r ω => f r ω - g r ω) atTop (fun _ => 0) := by
     simpa [f, g] using

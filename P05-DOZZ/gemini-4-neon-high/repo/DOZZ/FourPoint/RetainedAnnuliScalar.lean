@@ -75,11 +75,10 @@ theorem retained_masses_common_scalar_factor
         ((∑ k, p k * c k) ^ 2 - ∑ k, p k * c k ^ 2))) *
           ∫⁻ ω, ∏ k, F k ω ^ p k ∂P := by
   classical
-  let A : Ω → ℝ≥0∞ := fun ω => ∏ k, F k ω ^ p k
-  let W : ℝ → ℝ≥0∞ := fun z => ENNReal.ofReal (Real.exp
+  let A := fun ω => ∏ k, F k ω ^ p k
+  let W := fun z => ENNReal.ofReal (Real.exp
     (γ * (∑ k, p k * c k) * z - γ ^ 2 / 2 * ∑ k, p k * c k ^ 2))
-  have hA : AEMeasurable A P := by
-    exact Finset.aemeasurable_fun_prod Finset.univ (fun k _ => (hF k).pow_const (p k))
+  have hA := Finset.aemeasurable_fun_prod Finset.univ (fun k _ => (hF k).pow_const (p k))
   have hW : Measurable W := by dsimp [W]; fun_prop
   have he : ∀ᵐ w ∂P.prod (gaussianReal 0 1),
       (∏ k, (ENNReal.ofReal (Real.exp (γ * c k * w.2 - γ ^ 2 * c k ^ 2 / 2)) *
@@ -90,9 +89,7 @@ theorem retained_masses_common_scalar_factor
     simp_rw [ENNReal.mul_rpow_of_ne_top ENNReal.ofReal_ne_top (hw _)]
     rw [Finset.prod_mul_distrib, wick_scalar_product]
     exact mul_comm _ _
-  rw [lintegral_congr_ae he, lintegral_prod_mul hA hW.aemeasurable]
-  dsimp only [W]
-  rw [lintegral_gaussian_exp]
+  rw [lintegral_congr_ae he, lintegral_prod_mul hA hW.aemeasurable, lintegral_gaussian_exp]
   have hx : (γ * (∑ k, p k * c k)) ^ 2 / 2 - γ ^ 2 / 2 * (∑ k, p k * c k ^ 2) =
       γ ^ 2 / 2 * ((∑ k, p k * c k) ^ 2 - ∑ k, p k * c k ^ 2) := by ring
   rw [hx]

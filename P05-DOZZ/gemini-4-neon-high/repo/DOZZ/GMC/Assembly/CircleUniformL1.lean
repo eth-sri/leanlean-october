@@ -211,10 +211,9 @@ theorem admissible_wick_weight_L1_continuous
           Real.exp (γ₀ * Y ω ε x - γ₀ ^ 2 / 2 * ∫ ω', Y ω' ε x ^ 2 ∂P)| ∂P)
       (𝓝 γ₀) (𝓝 0) := by
   set v : ℝ := ∫ ω', Y ω' ε x ^ 2 ∂P with hvdef
-  have hv : 0 ≤ v := integral_nonneg fun ω => sq_nonneg _
   set c : ℝ := |γ₀| + 1 with hcdef
-  have hZ : Measurable (fun ω => Y ω ε x) := admissible_field_measurable_sample P U dens ε₀ Y hY ε x
-  let bound : Ω → ℝ≥0∞ := fun ω => 2 * (ENNReal.ofReal (Real.exp (c * Y ω ε x)) +
+  have hZ := admissible_field_measurable_sample P U dens ε₀ Y hY ε x
+  let bound := fun ω => 2 * (ENNReal.ofReal (Real.exp (c * Y ω ε x)) +
     ENNReal.ofReal (Real.exp (-c * Y ω ε x)))
   have hexp_le (t z : ℝ) (ht : |t| ≤ c) :
       Real.exp (t * z) ≤ Real.exp (c * z) + Real.exp (-c * z) := by

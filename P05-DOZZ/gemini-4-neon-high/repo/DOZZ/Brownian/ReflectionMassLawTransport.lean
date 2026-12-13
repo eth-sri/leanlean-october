@@ -43,20 +43,16 @@ theorem reflectionBarR_eq_of_joint_input_law_of_reflectionData
   rcases hB₂' with ⟨hB₂'m, _⟩
   rcases hZ with ⟨_, _, _, hZm, hZlocal, _, _, _, _⟩
   rcases hZ' with ⟨_, _, _, hZ'm, _, _, _, _, _⟩
-  let pair : Ω → (BrownianPath × BrownianPath) × Measure ℝ := fun ω => (B ω, Z ω)
-  let pair' : Ω' → (BrownianPath × BrownianPath) × Measure ℝ := fun ω => (B' ω, Z' ω)
+  let pair := fun ω => (B ω, Z ω)
+  let pair' := fun ω => (B' ω, Z' ω)
   have hBm : AEMeasurable B P := by
     have hp := hB₁m.prodMk hB₂m
     exact hp.congr (Eventually.of_forall fun ω => rfl)
   have hB'm : AEMeasurable B' P' := by
     have hp := hB₁'m.prodMk hB₂'m
     exact hp.congr (Eventually.of_forall fun ω => rfl)
-  have hpair : AEMeasurable pair P := by
-    change AEMeasurable (fun ω => (B ω, Z ω)) P
-    exact hBm.prodMk hZm
-  have hpair' : AEMeasurable pair' P' := by
-    change AEMeasurable (fun ω => (B' ω, Z' ω)) P'
-    exact hB'm.prodMk hZ'm
+  have hpair := hBm.prodMk hZm
+  have hpair' := hB'm.prodMk hZ'm
   have hLocal : ∀ᵐ ω ∂P, LocallyFiniteOnTranslationWindows (Z ω) := by
     filter_upwards [hZlocal] with ω hω
     intro n

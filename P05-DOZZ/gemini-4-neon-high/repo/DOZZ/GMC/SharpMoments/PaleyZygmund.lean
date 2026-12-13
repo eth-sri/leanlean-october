@@ -82,9 +82,9 @@ theorem paleyZygmund_sub_le {θ m : ℝ} (hθ1 : θ < 1) (hθ0 : 0 ≤ θ) (hm :
 theorem paleyZygmund_rpow_step {p a K : ℝ} (hp : 1 < p) (ha : 0 ≤ a) (hK : 0 ≤ K) {y : ℝ≥0∞}
     (h : ENNReal.ofReal a ≤ (ENNReal.ofReal K) ^ (1 / p) * y ^ (1 / (p / (p - 1)))) :
     ENNReal.ofReal (a ^ (p / (p - 1))) ≤ ENNReal.ofReal (K ^ (1 / (p - 1))) * y := by
-  have hp0 : 0 < p := lt_trans zero_lt_one hp
-  have hp1 : 0 < p - 1 := sub_pos.2 hp
-  have hq : 0 < p / (p - 1) := div_pos hp0 hp1
+  have hp0 := lt_trans zero_lt_one hp
+  have hp1 := sub_pos.2 hp
+  have hq := div_pos hp0 hp1
   have e1 : 1 / p * (p / (p - 1)) = 1 / (p - 1) := by
     field_simp
   have e2 : 1 / (p / (p - 1)) * (p / (p - 1)) = 1 := by

@@ -25,7 +25,7 @@ theorem equatorGFF_GMC_inversion_law
       (hMN.mono fun _ h => h.symm) (hconv f)
   let : IsProbabilityMeasure P := hX.1
   let A := fun ω => (N ω).map (fun z : ℂ => z⁻¹)
-  have hAmeas : Measurable A := (Measure.measurable_map _ measurable_inv).comp hNmeas
+  have hAmeas := (Measure.measurable_map _ measurable_inv).comp hNmeas
   have hAfin : ∀ ω, IsFiniteMeasure (A ω) := by
     intro ω
     let := hNfin ω

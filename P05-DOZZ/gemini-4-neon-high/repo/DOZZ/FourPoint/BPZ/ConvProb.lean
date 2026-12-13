@@ -97,7 +97,7 @@ theorem bpz_tendstoInMeasure_of_approx {Z : ℕ → Ω → ℝ} {Z₀ : Ω → �
   rw [ENNReal.tendsto_nhds_zero]
   intro δ hδ
   obtain ⟨r, -, hr0, hrδ⟩ := ENNReal.lt_iff_exists_real_btwn.1 hδ
-  have hr : 0 < r := ENNReal.ofReal_pos.1 hr0
+  have hr := ENNReal.ofReal_pos.1 hr0
   have hε' : 0 < min (ε / 3) (r / 3) := lt_min (by positivity) (by positivity)
   obtain ⟨A, A₀, hA, hZA, hZA₀⟩ := h _ hε'
   have hAc := ENNReal.tendsto_nhds_zero.1 ((tendstoInMeasure_iff_norm.1 hA) _ hε') _
@@ -145,7 +145,7 @@ theorem bpz_eventually_measure_le_of_le_tendstoInMeasure {E B : ℕ → Ω → �
     (hB : TendstoInMeasure P B atTop B₀) (hEB : ∀ n, ∀ᵐ ω ∂P, |E n ω| ≤ B n ω) {ε : ℝ}
     (hε : 0 < ε) (hB₀ : P {ω | ε / 2 ≤ B₀ ω} < ENNReal.ofReal ε) :
     ∀ᶠ n in atTop, P {ω | ε ≤ |E n ω|} ≤ ENNReal.ofReal ε := by
-  have hg : 0 < ENNReal.ofReal ε - P {ω | ε / 2 ≤ B₀ ω} := tsub_pos_of_lt hB₀
+  have hg := tsub_pos_of_lt hB₀
   have hBc := ENNReal.tendsto_nhds_zero.1 ((tendstoInMeasure_iff_norm.1 hB) (ε / 2) (half_pos hε))
     _ hg
   filter_upwards [hBc] with n hn

@@ -45,9 +45,7 @@ private theorem exists_measurable_unweighted_path_proxy
     cases i with
     | inl f => rfl
     | inr j =>
-      change (M ω (gmcTiltCoordinateSet j)).toReal = (E (eval ω) j).toReal
       have hcoord := congrFun hω j
-      change M ω (gmcTiltCoordinateSet j) = E (eval ω) j at hcoord
       exact congrArg ENNReal.toReal hcoord
   exact ⟨G, hG, hEq⟩
 
@@ -64,7 +62,7 @@ private theorem exists_measurable_weighted_path_proxy
   have heval : Measurable (fun ω f => X ω f) := by
     rw [measurable_pi_iff]
     exact fun f => (hX.2 f).1
-  have hW : Measurable (fun z : ℂ => ENNReal.ofReal (w z)) :=
+  have hW :=
     ENNReal.measurable_ofReal.comp w.continuous.measurable
   have hcoord : ∀ j : Option (ℚ × ℚ),
       ∃ g : (TestFn → ℝ) → ℝ, Measurable g ∧
@@ -93,7 +91,7 @@ private theorem exists_measurable_weighted_path_proxy
     obtain ⟨gE, hgE, hEq⟩ :=
       equatorGFF_GMC_function_field_proxy P X hX γ M hM H hH
     let g : (TestFn → ℝ) → ℝ := fun q => (gE q).toReal
-    have hg : Measurable g := ENNReal.measurable_toReal.comp hgE
+    have hg := ENNReal.measurable_toReal.comp hgE
     refine ⟨g, hg, ?_⟩
     filter_upwards [hEq] with ω hω
     change ((M ω).withDensity (fun z => ENNReal.ofReal (w z)) B).toReal = _
@@ -113,9 +111,7 @@ private theorem exists_measurable_weighted_path_proxy
   have hEqAll : (fun ω => gmcTiltCoordinatePath
       (fun f => X ω f + shift f)
       ((M ω).withDensity (fun z => ENNReal.ofReal (w z)))) =ᵐ[P] G := by
-    have hpoint : ∀ᵐ ω ∂P, ∀ j : Option (ℚ × ℚ),
-        ((M ω).withDensity (fun z => ENNReal.ofReal (w z))
-          (gmcTiltCoordinateSet j)).toReal = g j (eval ω) :=
+    have hpoint :=
       ae_all_iff.mpr hEq
     filter_upwards [hpoint] with ω hω
     funext i
@@ -178,9 +174,9 @@ theorem equatorGFF_GMC_tilt
   have _ := hγ
   have _ := hγ2
   classical
-  let density : Ω → ℝ≥0∞ := fun ω => ENNReal.ofReal
+  let density := fun ω => ENNReal.ofReal
     (Real.exp (L ω - gaussianVariance P L / 2))
-  let Q : Measure Ω := P.withDensity density
+  let Q := P.withDensity density
   let eval : Ω → TestFn → ℝ := fun ω f => X ω f
   let shift : TestFn → ℝ := fun f => gaussianCovariance P (fun ω => X ω f) L
   let leftPath : Ω → gmcTiltCoordinateIndex → ℝ := fun ω =>
@@ -201,8 +197,8 @@ theorem equatorGFF_GMC_tilt
       intro j
       exact ENNReal.measurable_ofReal.comp
         (measurable_pi_apply (Sum.inr j : gmcTiltCoordinateIndex))
-  let K : (gmcTiltCoordinateIndex → ℝ) → ℝ≥0∞ := fun v => G (decode v)
-  have hK : Measurable K := hG.comp hdecode
+  let K := fun v => G (decode v)
+  have hK := hG.comp hdecode
   obtain ⟨u, w, -, hw, hconv, heventual, -⟩ :=
     equatorGFF_expCovariance_finiteCoordinate_tendstoInMeasure
       P X hX Xc hXc γ M hM L hL c hc (∅ : Finset gmcTiltCoordinateIndex)
@@ -214,16 +210,15 @@ theorem equatorGFF_GMC_tilt
     exists_measurable_unweighted_path_proxy P X hX γ M hM
   have hleftAE_P : leftPath =ᵐ[P] leftProxy := by
     simpa [leftPath, eval] using hleftProxyAE
-  have hleftAEMeasP : AEMeasurable leftPath P :=
+  have hleftAEMeasP :=
     hleftProxyMeas.aemeasurable.congr hleftAE_P.symm
   have hdenData := gmcTilt_density_aemeasurable P X L hL
   have hdenAEMeas : AEMeasurable density P := by
     simpa [density] using hdenData.1
   have hdenNe : ∀ᵐ ω ∂P, density ω ≠ 0 := by
     simpa [density] using hdenData.2
-  have hleftAE_Q : leftPath =ᵐ[Q] leftProxy := by
-    exact (withDensity_ae_eq hdenAEMeas hdenNe).2 hleftAE_P
-  have hleftAEMeasQ : AEMeasurable leftPath Q :=
+  have hleftAE_Q := (withDensity_ae_eq hdenAEMeas hdenNe).2 hleftAE_P
+  have hleftAEMeasQ :=
     hleftProxyMeas.aemeasurable.congr hleftAE_Q.symm
   obtain ⟨rightProxy, hrightProxyMeas, hrightProxyAE⟩ :=
     exists_measurable_weighted_path_proxy P X hX γ M hM shift w
@@ -233,13 +228,8 @@ theorem equatorGFF_GMC_tilt
     congr 1
     funext z
     rw [hwEq z]
-  have hrightAE_P : rightPath =ᵐ[P] rightProxy := by
-    have hEq : (fun ω => gmcTiltCoordinatePath (fun f => eval ω f + shift f)
-        ((M ω).withDensity (fun z => ENNReal.ofReal (w z)))) = rightPath := by
-      funext ω
-      rw [hweightEq ω]
-    exact hEq.symm ▸ hrightProxyAE
-  have hrightAEMeasP : AEMeasurable rightPath P :=
+  have hrightAE_P : rightPath =ᵐ[P] rightProxy := by grind
+  have hrightAEMeasP :=
     hrightProxyMeas.aemeasurable.congr hrightAE_P.symm
   have hjoint := equatorGFF_GMC_fullCoordinate_limit_law
     P X hX γ M hM Xc hXc L hL c hc
@@ -299,12 +289,8 @@ theorem equatorGFF_GMC_tilt
           G ((fun f => eval ω f + shift f), gmcFiniteMeasureEval ⟨μω, hFiniteRight ω⟩) := hfactor'
       _ = G (decode (rightPath ω)) := by rw [hDecodeRight]
       _ = K (rightPath ω) := rfl
-  have hObsLeftAEMeas : AEMeasurable (fun ω => K (leftPath ω)) P :=
+  have hObsLeftAEMeas :=
     hK.aemeasurable.comp_aemeasurable hleftAEMeasP
-  have hObsRightAEMeas : AEMeasurable (fun ω => K (rightPath ω)) P :=
-    hK.aemeasurable.comp_aemeasurable hrightAEMeasP
-  have hObsLeftAEMeasQ : AEMeasurable (fun ω => K (leftPath ω)) Q :=
-    hK.aemeasurable.comp_aemeasurable hleftAEMeasQ
   calc
     (∫⁻ ω, density ω * H (eval ω) (M ω) ∂P) =
         ∫⁻ ω, density ω * K (leftPath ω) ∂P := by

@@ -61,7 +61,7 @@ theorem bpzSoft_rpow_pred_le_norm_rpow {a ε : ℝ} (ha1 : a ≤ 1) {x z : ℂ} 
 theorem norm_bpzSoftDeriv_le_uniform {a ε : ℝ} (ha : 0 < a) (ha1 : a ≤ 1) {x z : ℂ}
     (hxz : x ≠ z) :
     ‖bpzSoftDeriv a ε x z‖ ≤ 2 * a * ‖x - z‖ ^ (2 * a - 1) := by
-  have hu : 0 < ‖x - z‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hxz)
+  have hu := norm_pos_iff.mpr (sub_ne_zero.mpr hxz)
   refine (norm_bpzSoftDeriv_le a ε x z).trans ?_
   rw [abs_of_pos ha]
   have h := bpzSoft_rpow_pred_le_norm_rpow (ε := ε) ha1 hxz
@@ -82,14 +82,10 @@ theorem norm_bpzSoftDeriv2_le_uniform {a ε : ℝ} (ha : 0 < a) (ha1 : a ≤ 1) 
   have hN : 0 < Complex.normSq (x - z) + ε ^ 2 :=
     lt_of_lt_of_le (by positivity) (bpzSoft_norm_sq_le_base ε x z)
   refine (norm_bpzSoftDeriv2_le a ε x z hN).trans ?_
-  have habs : |a * (a - 1)| = a * (1 - a) := by
-    rw [abs_of_nonpos (mul_nonpos_of_nonneg_of_nonpos ha.le (by linarith))]
-    ring
+  have habs : |a * (a - 1)| = a * (1 - a) := by grind
   rw [habs, abs_of_pos ha]
   have h := bpzSoft_rpow_pred_le_norm_rpow (ε := ε) ha1 hxz
-  have hc : 0 ≤ 4 * (a * (1 - a)) + 2 * a := by
-    have : 0 ≤ a * (1 - a) := mul_nonneg ha.le (by linarith)
-    positivity
+  have hc : 0 ≤ 4 * (a * (1 - a)) + 2 * a := by positivity
   calc (4 * (a * (1 - a)) + 2 * a) * (Complex.normSq (x - z) + ε ^ 2) ^ (a - 1)
       ≤ (4 * (a * (1 - a)) + 2 * a) * ‖x - z‖ ^ (2 * a - 2) :=
         mul_le_mul_of_nonneg_left h hc
@@ -99,7 +95,7 @@ theorem norm_bpzSoftDeriv2_le_uniform {a ε : ℝ} (ha : 0 < a) (ha1 : a ≤ 1) 
 theorem norm_bpzSoftDeriv_le_far {a ε r : ℝ} (ha : 0 < a) (hr : 0 < r) {x z : ℂ}
     (hxz : r ≤ ‖x - z‖) :
     ‖bpzSoftDeriv a ε x z‖ ≤ 2 * a / r * (Complex.normSq (x - z) + ε ^ 2) ^ a := by
-  have hu0 : 0 < ‖x - z‖ := lt_of_lt_of_le hr hxz
+  have hu0 := lt_of_lt_of_le hr hxz
   have hNu : ‖x - z‖ ^ 2 ≤ Complex.normSq (x - z) + ε ^ 2 := bpzSoft_norm_sq_le_base ε x z
   have hN0 : 0 < Complex.normSq (x - z) + ε ^ 2 := lt_of_lt_of_le (by positivity) hNu
   refine (norm_bpzSoftDeriv_le a ε x z).trans ?_
@@ -124,18 +120,10 @@ theorem norm_bpzSoftDeriv2_le_far {a ε r : ℝ} (ha : 0 < a) (ha1 : a ≤ 1) (h
   have hNu : ‖x - z‖ ^ 2 ≤ Complex.normSq (x - z) + ε ^ 2 := bpzSoft_norm_sq_le_base ε x z
   have hN0 : 0 < Complex.normSq (x - z) + ε ^ 2 := lt_of_lt_of_le (by positivity) hNu
   refine (norm_bpzSoftDeriv2_le a ε x z hN0).trans ?_
-  have habs : |a * (a - 1)| = a * (1 - a) := by
-    rw [abs_of_nonpos (mul_nonpos_of_nonneg_of_nonpos ha.le (by linarith))]
-    ring
+  have habs : |a * (a - 1)| = a * (1 - a) := by grind
   rw [habs, abs_of_pos ha, Real.rpow_sub_one hN0.ne']
-  have hc : 0 ≤ 4 * (a * (1 - a)) + 2 * a := by
-    have : 0 ≤ a * (1 - a) := mul_nonneg ha.le (by linarith)
-    positivity
-  have hNa : 0 ≤ (Complex.normSq (x - z) + ε ^ 2) ^ a := Real.rpow_nonneg hN0.le a
-  have hr2 : r ^ 2 ≤ Complex.normSq (x - z) + ε ^ 2 :=
+  have hr2 :=
     le_trans (pow_le_pow_left₀ hr.le hxz 2) hNu
-  have key : 1 / (Complex.normSq (x - z) + ε ^ 2) ≤ 1 / r ^ 2 :=
-    one_div_le_one_div_of_le (by positivity) hr2
   calc (4 * (a * (1 - a)) + 2 * a) *
         ((Complex.normSq (x - z) + ε ^ 2) ^ a / (Complex.normSq (x - z) + ε ^ 2))
       = (4 * (a * (1 - a)) + 2 * a) * (Complex.normSq (x - z) + ε ^ 2) ^ a *

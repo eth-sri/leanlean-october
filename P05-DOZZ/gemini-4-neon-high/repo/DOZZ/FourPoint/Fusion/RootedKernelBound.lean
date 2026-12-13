@@ -128,10 +128,6 @@ theorem fusion_rootedKernel_smallBall_le (γ α₁ α₂ α₃ : ℝ) (hγ : 0 <
     _ ≤ _ := by
       apply mul_le_mul' le_rfl
       simp only [weightedGmcBallMass, sub_zero]
-      change (∫⁻ x in Metric.ball (0 : ℂ) δ, w x ∂μ) +
-          (∫⁻ x in Metric.ball (0 : ℂ) δ, v x ∂μ) ≤
-        (∫⁻ x in Metric.ball (0 : ℂ) δ, w x ∂μ) +
-          (∫⁻ x in Metric.ball (y * z) (2 * δ), v x ∂μ)
       apply add_le_add le_rfl
       exact lintegral_mono' (Measure.restrict_mono hsub le_rfl) le_rfl
 

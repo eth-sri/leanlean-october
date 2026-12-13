@@ -50,7 +50,7 @@ theorem IsComplexLittleOAtZero.const_mul {κ : ℝ} {f : ℂ → ℂ}
 theorem reflected_radius_power_ratio_tendsto (κ η : ℝ) (hη : κ < η) :
     Tendsto (fun z : ℂ => ‖z‖ ^ η / ‖z‖ ^ κ)
       (nhdsWithin (0 : ℂ) {z : ℂ | z ≠ 0}) (nhds 0) := by
-  have he : 0 < η - κ := sub_pos.mpr hη
+  have he := sub_pos.mpr hη
   have hpow := ((Real.continuous_rpow_const he.le).comp continuous_norm).tendsto
     (0 : ℂ)
   have ht : Tendsto (fun z : ℂ => ‖z‖ ^ (η - κ))

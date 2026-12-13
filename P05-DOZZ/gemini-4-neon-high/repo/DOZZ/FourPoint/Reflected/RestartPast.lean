@@ -91,7 +91,7 @@ theorem reflected_radial_future_indep_full_past_lateral
   have hfull := reflected_independence_regroup P
     (fun ω => F (A ω)) (fun ω => H (A ω)) (fun ω => radialNegativeHalf (A ω))
     (hF.comp_aemeasurable hA) (hH.comp_aemeasurable hA) hminus hfp hpair
-  have hfullN : IndepFun (fun ω => (F (A ω), (H (A ω), radialNegativeHalf (A ω)))) N P :=
+  have hfullN :=
     hi.comp₀ hA hN (hF.prodMk (hH.prodMk continuous_radialNegativeHalf.measurable)).aemeasurable
       measurable_id.aemeasurable
   exact reflected_independence_regroup P (fun ω => F (A ω))

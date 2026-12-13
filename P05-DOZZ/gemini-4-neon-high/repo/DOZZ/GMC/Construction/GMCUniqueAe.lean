@@ -57,8 +57,6 @@ theorem regularizedGMC_ae_eq_of_circleAverage
     simp only [dX, dY]
     rw [hVariance x, hx]
   filter_upwards [hDensity] with ω hω
-  change volume.withDensity (fun x => dX (ω, x)) =
-    volume.withDensity (fun x => dY (ω, x))
   exact withDensity_congr_ae hω
 
 /-- Two finite random measures with the circle-average GMC convergence property agree a.e. -/

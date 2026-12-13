@@ -99,7 +99,7 @@ theorem brownianUpperConditionedReferenceFutureKernel_avoidance_shift_lintegral
   let R : Set BrownianPath := E ⁻¹' A
   let S : Set BrownianPath := brownianPathStrictlyBelow (x - c)
   have hEval : Measurable E := measurable_brownianReferenceRationalEvalMap x
-  have hA : MeasurableSet A := measurableSet_brownianRationalFutureAbove c
+  have hA := measurableSet_brownianRationalFutureAbove c
   have hR : MeasurableSet R := hA.preimage hEval
   have hS : MeasurableSet S := measurableSet_brownianPath_below (x - c)
   have hH : Measurable H := by

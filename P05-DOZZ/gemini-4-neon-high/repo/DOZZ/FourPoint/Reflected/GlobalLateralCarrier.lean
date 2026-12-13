@@ -20,8 +20,8 @@ theorem reflected_removed_mass_compact_finite (γ : ℝ) (A : TwoSidedPath)
   let f : ℂ → ℝ := fun x => Real.exp (-γ*A (-Real.log ‖x‖)+γ*Q γ*|Real.log ‖x‖|)
   have hc : ContinuousOn f K := by
     intro x hx
-    have hx0 : ‖x‖ ≠ 0 := norm_ne_zero_iff.mpr (by simpa using hK0 hx)
-    have hl : ContinuousAt (fun x : ℂ => Real.log ‖x‖) x :=
+    have hx0 := norm_ne_zero_iff.mpr (by simpa using hK0 hx)
+    have hl :=
       continuous_norm.continuousAt.log hx0
     exact ((continuousAt_const.mul (A.continuous.continuousAt.comp hl.neg)).add
       (continuousAt_const.mul hl.abs)).rexp.continuousWithinAt
@@ -30,7 +30,7 @@ theorem reflected_removed_mass_compact_finite (γ : ℝ) (A : TwoSidedPath)
       ∫⁻ x in K, ENNReal.ofReal (f x) ∂μ := by
     apply setLIntegral_congr_fun hK.measurableSet
     intro x hx
-    have hx0 : ‖x‖ ≠ 0 := norm_ne_zero_iff.mpr (by simpa using hK0 hx)
+    have hx0 := norm_ne_zero_iff.mpr (by simpa using hK0 hx)
     simp only [lateralRadialWeight, ite_eq_right hx0]
     rfl
   rw [withDensity_apply _ hK.measurableSet, he,

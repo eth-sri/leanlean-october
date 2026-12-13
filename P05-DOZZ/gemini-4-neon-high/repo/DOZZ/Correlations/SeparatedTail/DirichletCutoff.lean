@@ -74,11 +74,7 @@ theorem separatedTail_dirichletChaosMass_comap_measurable
       ((separatedTail_diskPoint_measurable c).comp measurable_snd |>.prodMk measurable_const))
   have hvInt : Measurable (fun x => ∫ ω, Dc ω (separatedTail_diskPoint c x) r ^ 2 ∂P) := by
     simpa only [gaussianVariance, gaussianCovariance, pow_two] using hv
-  have hlog : @Measurable (Ω × ℂ) ℝ≥0∞
-      ((MeasurableSpace.comap (fun ω => fun f : TestFn => D ω f) MeasurableSpace.pi).prod
-        inferInstance) _ (fun q => (w q.2 : ℝ≥0∞) * ENNReal.ofReal
-          (Real.exp (γ*Dc q.1 (separatedTail_diskPoint c q.2) r - γ^2/2*
-            ∫ ω, Dc ω (separatedTail_diskPoint c q.2) r ^ 2 ∂P))) :=
+  have hlog :=
     (hw.coe_nnreal_ennreal.comp measurable_snd).mul
       (((hωx.const_mul γ).sub ((hvInt.comp measurable_snd).const_mul (γ^2/2))).exp.ennreal_ofReal)
   exact @Measurable.lintegral_prod_right' Ω ℂ

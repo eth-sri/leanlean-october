@@ -38,8 +38,6 @@ theorem gaussNegativeCutPlaneContinuationState_basepoint_eq_seriesState
       subtypePathFunction (Path.refl gaussNegativeCutPlaneBasepoint) t =
         (gaussNegativeCutPlaneBasepoint : ℂ) := by
     intro t ht
-    change ((Path.refl gaussNegativeCutPlaneBasepoint)
-      (Set.projIcc 0 1 zero_le_one t) : ℂ) = _
     rfl
   let Q := path_continuation_lift_congr Q₀ hrefl
   let A := gaussNegativeCutPlaneCanonicalContinuationLift a b c gaussNegativeCutPlaneBasepoint
@@ -47,7 +45,6 @@ theorem gaussNegativeCutPlaneContinuationState_basepoint_eq_seriesState
     gaussNegativeCutPlane_subset_regularPlane a b c
     (gaussNegativeCutPlaneCanonicalPath gaussNegativeCutPlaneBasepoint)
     (Path.refl gaussNegativeCutPlaneBasepoint) y A Q
-  change (gaussNegativeCutPlaneCanonicalContinuationLift a b c gaussNegativeCutPlaneBasepoint).value 1 = y
   calc
     (gaussNegativeCutPlaneCanonicalContinuationLift a b c gaussNegativeCutPlaneBasepoint).value 1 =
         A.value 1 := rfl
@@ -70,9 +67,7 @@ theorem gaussNegativeCutPlaneScalarState_eq_ordinary_eventually
       D₀.center = (-1 / 2 : ℂ) := hD₀center
       _ = (gaussNegativeCutPlaneBasepoint : ℂ) := hcenter.symm
   let y := ordinaryHypergeometricState a b c (-1 / 2 : ℂ)
-  have hstateMid :
-      gaussNegativeCutPlaneContinuationState a b c gaussNegativeCutPlaneBasepoint = y := by
-    exact gaussNegativeCutPlaneContinuationState_basepoint_eq_seriesState a b c hc
+  have hstateMid := gaussNegativeCutPlaneContinuationState_basepoint_eq_seriesState a b c hc
   have hDmid : D.solution (gaussNegativeCutPlaneBasepoint : ℂ) = y := by
     calc
       D.solution (gaussNegativeCutPlaneBasepoint : ℂ) =
@@ -91,7 +86,7 @@ theorem gaussNegativeCutPlaneScalarState_eq_ordinary_eventually
             exact hD₀series (gaussNegativeCutPlaneBasepoint : ℂ) hmidball
       _ = y := rfl
   let H : ℂ → ℂ × ℂ →L[ℂ] ℂ × ℂ := gaussSystemOperator a b c
-  have hbaseRegular : (gaussNegativeCutPlaneBasepoint : ℂ) ∈ gaussRegularPlane :=
+  have hbaseRegular :=
     gaussNegativeCutPlane_subset_regularPlane gaussNegativeCutPlaneBasepoint.property
   obtain ⟨rU, MU, hrU, hMU, hlocalU⟩ :=
     exists_uniform_holomorphic_disks_on_compact

@@ -59,10 +59,10 @@ theorem gaussianReal_pi_coordinate_stein_of_bounded
       rw [hfst.map_eq]
       exact hid
     exact hmap.comp_measurable measurable_fst
-  have hfirstAbs : Integrable (fun p : ℝ × (Fin n → ℝ) => ‖p.1‖) μprod := hfirst.norm
+  have hfirstAbs := hfirst.norm
   have hleft : Integrable (fun p : ℝ × (Fin n → ℝ) =>
       p.1 * g (e.symm p)) μprod := by
-    have hdom : Integrable (fun p : ℝ × (Fin n → ℝ) => B₁ * ‖p.1‖) μprod :=
+    have hdom :=
       hfirstAbs.const_mul B₁
     apply hdom.mono'
     · exact (measurable_fst.mul (hgMeas.comp e.symm.measurable)).aestronglyMeasurable
@@ -79,7 +79,7 @@ theorem gaussianReal_pi_coordinate_stein_of_bounded
   have hgp : ∀ y : Fin n → ℝ, Integrable (fun r : ℝ =>
       g (e.symm (r, y)) * (-r * gaussianPDFReal 0 1 r)) volume := by
     intro y
-    have hdom : Integrable (fun r : ℝ => B₁ * (|r| * gaussianPDFReal 0 1 r)) volume :=
+    have hdom :=
       integrable_abs_mul_gaussianPDFReal_standard.const_mul B₁
     apply hdom.mono'
     · exact ((hgMeas.comp (by fun_prop)).mul
@@ -95,7 +95,7 @@ theorem gaussianReal_pi_coordinate_stein_of_bounded
   have hDp : ∀ y : Fin n → ℝ, Integrable (fun r : ℝ =>
       D (e.symm (r, y)) i * gaussianPDFReal 0 1 r) volume := by
     intro y
-    have hdom : Integrable (fun r : ℝ => B₂ * gaussianPDFReal 0 1 r) volume :=
+    have hdom :=
       (integrable_gaussianPDFReal 0 1).const_mul B₂
     apply hdom.mono'
     · have hDsec : Measurable (fun r : ℝ => D (e.symm (r, y))) :=
@@ -113,7 +113,7 @@ theorem gaussianReal_pi_coordinate_stein_of_bounded
   have hprod : ∀ y : Fin n → ℝ, Integrable (fun r : ℝ =>
       g (e.symm (r, y)) * gaussianPDFReal 0 1 r) volume := by
     intro y
-    have hdom : Integrable (fun r : ℝ => B₁ * gaussianPDFReal 0 1 r) volume :=
+    have hdom :=
       (integrable_gaussianPDFReal 0 1).const_mul B₁
     apply hdom.mono'
     · exact (hgMeas.comp (by fun_prop)).aestronglyMeasurable.mul
@@ -169,8 +169,7 @@ theorem gaussianLinearImage_pi_integration_by_parts_of_bounded
   let Dstd : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ := fun x k =>
     ∑ j, A j k * D (T x) j
   have hTMeas : Measurable T := by fun_prop
-  have hGstdMeas : Measurable Gstd := by
-    exact hGMeas.comp hTMeas
+  have hGstdMeas : Measurable Gstd := by fun_prop
   have hDstdMeas : Measurable Dstd := by
     fun_prop
   have hDstdBound (k : Fin (n + 1)) (x : Fin (n + 1) → ℝ) :

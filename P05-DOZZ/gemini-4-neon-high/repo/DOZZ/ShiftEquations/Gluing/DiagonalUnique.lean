@@ -84,10 +84,10 @@ theorem diagonal_gauss_coefficients_unique {H : ℂ → ℂ → ℂ → ℂ → 
     (h₂ : ∀ z ∈ gaussCutPlane, T z =
       A₂ * ‖gaussFMinus H a b c z‖ ^ 2 + D₂ * ‖gaussFPlus H a b c z‖ ^ 2) :
     A₁ = A₂ ∧ D₁ = D₂ := by
-  have hF : AnalyticOnNhd ℂ (gaussFMinus H (a : ℂ) (b : ℂ) (c : ℂ)) gaussCutPlane :=
+  have hF :=
     (gaussFMinus_differentiableOn_cutPlane hH (a : ℂ) (b : ℂ) (c : ℂ) hc).analyticOnNhd
       gaussCutPlane_isOpen
-  have hG : AnalyticOnNhd ℂ (gaussFPlus H (a : ℂ) (b : ℂ) (c : ℂ)) gaussCutPlane :=
+  have hG :=
     (gaussFPlus_differentiableOn_cutPlane hH (a : ℂ) (b : ℂ) (c : ℂ) hc).analyticOnNhd
       gaussCutPlane_isOpen
   have hmid : (1 / 2 : ℂ) ∈ gaussCutPlane := by norm_num [gaussCutPlane]

@@ -21,7 +21,7 @@ private lemma invGamma_reflection_pair (z : ℂ) :
       Complex.sin (Real.pi * z) / (Real.pi : ℂ) := by
   by_cases hz : z ∈ Complex.integerComplement
   · have hsin : Complex.sin (Real.pi * z) ≠ 0 := sin_pi_mul_ne_zero hz
-    have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_pos.ne'
+    have hpi := Complex.ofReal_ne_zero.mpr Real.pi_pos.ne'
     have hΓz : Complex.Gamma z ≠ 0 := by
       apply Complex.Gamma_ne_zero
       intro m hm
@@ -59,7 +59,6 @@ private lemma invGamma_reflection_pair (z : ℂ) :
         rw [Int.toNat_of_nonneg (by omega : 0 ≤ -n)]
         omega
       · right
-        have hn1 : 1 ≤ n := by omega
         refine ⟨(n - 1).toNat, ?_⟩
         rw [Int.toNat_of_nonneg (by omega : 0 ≤ n - 1)]
         omega
@@ -117,7 +116,7 @@ theorem gauss_connection_det (a b c : ℂ)
     rintro ⟨n, hn⟩
     apply hδ n
     exact hn.symm
-  have hsC : Complex.sin (Real.pi * c) ≠ 0 := sin_pi_mul_ne_zero hcInt
+  have hsC := sin_pi_mul_ne_zero hcInt
   have hsδ : Complex.sin (Real.pi * δ) ≠ 0 := sin_pi_mul_ne_zero hδInt
   have hπ : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_pos.ne'
   have hδ0 : δ ≠ 0 := by
@@ -125,7 +124,7 @@ theorem gauss_connection_det (a b c : ℂ)
     apply hδ 0
     simpa [δ] using hz
   have hc1 : c ≠ 1 := by simpa using hc 1
-  have h1c : (1 : ℂ) - c ≠ 0 := sub_ne_zero.mpr (Ne.symm hc1)
+  have h1c := sub_ne_zero.mpr (Ne.symm hc1)
   have hΓc : Complex.Gamma c * Complex.Gamma (2 - c) =
       (1 - c) * ((Real.pi : ℂ) / Complex.sin (Real.pi * c)) := by
     calc
@@ -157,10 +156,8 @@ theorem gauss_connection_det (a b c : ℂ)
         (Complex.Gamma (b - c + 1))⁻¹ = Complex.sin (Real.pi * (c - b)) / (Real.pi : ℂ) := by
     rw [show b - c + 1 = 1 - (c - b) by ring]
     exact invGamma_reflection_pair (c - b)
-  have hpairA : (Complex.Gamma a)⁻¹ * (Complex.Gamma (1 - a))⁻¹ =
-      Complex.sin (Real.pi * a) / (Real.pi : ℂ) := invGamma_reflection_pair a
-  have hpairB : (Complex.Gamma b)⁻¹ * (Complex.Gamma (1 - b))⁻¹ =
-      Complex.sin (Real.pi * b) / (Real.pi : ℂ) := invGamma_reflection_pair b
+  have hpairA := invGamma_reflection_pair a
+  have hpairB := invGamma_reflection_pair b
   have hterm₁ :
       (Complex.Gamma c * Complex.Gamma (c - a - b) *
           (Complex.Gamma (c - a))⁻¹ * (Complex.Gamma (c - b))⁻¹) *
@@ -169,15 +166,7 @@ theorem gauss_connection_det (a b c : ℂ)
       ((1 - c) * ((Real.pi : ℂ) / Complex.sin (Real.pi * c))) *
         (-(((Real.pi : ℂ) / Complex.sin (Real.pi * δ)) / δ)) *
         (Complex.sin (Real.pi * (c - a)) / (Real.pi : ℂ)) *
-        (Complex.sin (Real.pi * (c - b)) / (Real.pi : ℂ)) := by
-    calc
-      _ = (Complex.Gamma c * Complex.Gamma (2 - c)) *
-          (Complex.Gamma δ * Complex.Gamma (-δ)) *
-          ((Complex.Gamma (c - a))⁻¹ * (Complex.Gamma (a - c + 1))⁻¹) *
-          ((Complex.Gamma (c - b))⁻¹ * (Complex.Gamma (b - c + 1))⁻¹) := by
-            dsimp [δ]
-            ring_nf
-      _ = _ := by rw [hΓc, hΓδ, hpairCA, hpairCB]
+        (Complex.sin (Real.pi * (c - b)) / (Real.pi : ℂ)) := by grind
   have hterm₂ :
       (Complex.Gamma c * Complex.Gamma (a + b - c) *
           (Complex.Gamma a)⁻¹ * (Complex.Gamma b)⁻¹) *
@@ -196,32 +185,8 @@ theorem gauss_connection_det (a b c : ℂ)
             ring_nf
       _ = _ := by rw [hΓc, hΓδ, hpairA, hpairB]
   have htrig := gauss_connection_sine_identity a b c
-  have hratio :
-      Complex.sin (Real.pi * (c - a)) * Complex.sin (Real.pi * (c - b)) /
-          (Complex.sin (Real.pi * c) * Complex.sin (Real.pi * δ)) -
-        Complex.sin (Real.pi * a) * Complex.sin (Real.pi * b) /
-          (Complex.sin (Real.pi * c) * Complex.sin (Real.pi * δ)) = 1 := by
-    rw [← sub_div, htrig, div_self (mul_ne_zero hsC hsδ)]
   rw [show c - a - b = δ by rfl] at *
   rw [hterm₁, hterm₂]
-  have hfinish :
-      ((1 - c) * ((Real.pi : ℂ) / Complex.sin (Real.pi * c))) *
-          (-(((Real.pi : ℂ) / Complex.sin (Real.pi * δ)) / δ)) *
-          (Complex.sin (Real.pi * (c - a)) / (Real.pi : ℂ)) *
-          (Complex.sin (Real.pi * (c - b)) / (Real.pi : ℂ)) -
-        ((1 - c) * ((Real.pi : ℂ) / Complex.sin (Real.pi * c))) *
-          (-(((Real.pi : ℂ) / Complex.sin (Real.pi * δ)) / δ)) *
-          (Complex.sin (Real.pi * a) / (Real.pi : ℂ)) *
-          (Complex.sin (Real.pi * b) / (Real.pi : ℂ)) = (c - 1) / δ := by
-    calc
-      _ = (c - 1) / δ *
-          (Complex.sin (Real.pi * (c - a)) * Complex.sin (Real.pi * (c - b)) /
-              (Complex.sin (Real.pi * c) * Complex.sin (Real.pi * δ)) -
-            Complex.sin (Real.pi * a) * Complex.sin (Real.pi * b) /
-              (Complex.sin (Real.pi * c) * Complex.sin (Real.pi * δ))) := by
-            field_simp [hsC, hsδ, hπ, hδ0]
-            ring
-      _ = (c - 1) / δ := by rw [hratio, mul_one]
-  exact hfinish
+  grind
 
 end DOZZ.Proofs

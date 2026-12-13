@@ -42,7 +42,7 @@ theorem bpz_measurable_double_integral {μ ν : Ω → Measure ℂ} (hμ : Measu
     (hνfin : ∀ ω, IsFiniteMeasure (ν ω)) (g : ℂ → ℂ → ℝ)
     (hg : Measurable (Function.uncurry g)) :
     Measurable (fun ω => ∫ x, ∫ y, g x y ∂ν ω ∂μ ω) := by
-  have hin : Measurable (fun p : Ω × ℂ => ∫ y, g p.2 y ∂ν p.1) :=
+  have hin :=
     measurable_integral_finite_family ν hν hνfin g hg
   have hout := measurable_integral_finite_family μ hμ hμfin
     (fun ω' x => ∫ y, g x y ∂ν ω') hin
@@ -109,7 +109,7 @@ theorem bpz_inner_integral_bdd {μ : Measure ℂ} [IsFiniteMeasure μ] {g : ℂ 
 
 theorem bpzNearDiag_mono {ρ ρ' t t' : ℝ} (hρ : ρ ≤ ρ') (ht : t ≤ t') (μ : Measure ℂ)
     [IsFiniteMeasure μ] : bpzNearDiag ρ t μ ≤ bpzNearDiag ρ' t' μ := by
-  have hmeas : ∀ ρ t, Measurable fun x => ∫ y, bpzNearKernel ρ t x y ∂μ := fun ρ t =>
+  have hmeas := fun ρ t =>
     ((measurable_bpzNearKernel ρ t).stronglyMeasurable.integral_prod_right' (ν := μ)).measurable
   refine integral_mono (integrable_of_bdd_finite (hmeas ρ t) (C := μ.real Set.univ) ?_)
     (integrable_of_bdd_finite (hmeas ρ' t') (C := μ.real Set.univ) ?_) fun x => ?_

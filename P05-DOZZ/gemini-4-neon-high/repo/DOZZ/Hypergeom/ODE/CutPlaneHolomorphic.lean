@@ -34,7 +34,7 @@ private theorem gaussCutPlaneScalarState_eq_picard_near
   obtain ⟨ε, hε, hεball⟩ := Metric.mem_nhds_iff.mp
     (gaussCutPlane_isOpen.mem_nhds z.property)
   let r := min δ ε
-  have hr : 0 < r := lt_min hδ hε
+  have hr := lt_min hδ hε
   have hrδ : r ≤ δ := min_le_left _ _
   have hrε : r ≤ ε := min_le_right _ _
   have hball : Metric.ball (z : ℂ) r ⊆ gaussCutPlane := by
@@ -61,8 +61,8 @@ theorem gaussCutPlaneScalarState_differentiableOn
   have hDmem : z ∈ Metric.ball D.center R := by
     rw [hcenter]
     exact Metric.mem_ball_self hR
-  have hDAt : DifferentiableAt ℂ D.solution z := (D.derivative z hDmem).differentiableAt
-  have hDat : DifferentiableAt ℂ (fun w => (D.solution w).1) z := hDAt.fst
+  have hDAt := (D.derivative z hDmem).differentiableAt
+  have hDat := hDAt.fst
   have hnear : gaussCutPlaneScalarState a b c =ᶠ[𝓝 z]
       (fun w => (D.solution w).1) := by
     filter_upwards [Metric.ball_mem_nhds z hr] with w hw

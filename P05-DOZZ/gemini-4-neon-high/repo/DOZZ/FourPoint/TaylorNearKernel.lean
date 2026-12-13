@@ -43,7 +43,7 @@ theorem gammaHalf_near_kernel_bound
   by_cases hxz : x = z
   · subst x
     simp only [sub_self, norm_zero, zero_pow (by decide : 2 ≠ 0), div_zero, ENNReal.ofReal_zero, zero_le]
-  have hdpos : 0 < ‖x - z‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hxz)
+  have hdpos := norm_pos_iff.mpr (sub_ne_zero.mpr hxz)
   have heq : gammaHalfKernel γ α₁ α₂ α₃ z x / ‖x - z‖ ^ 2 =
       ‖x - z‖ ^ (γ ^ 2 / 2 - 2) * ‖x‖ ^ (-γ * α₁) * ‖x - 1‖ ^ (-γ * α₂) := by
     unfold gammaHalfKernel

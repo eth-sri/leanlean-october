@@ -89,8 +89,7 @@ theorem retained_fields_multi_negative_compare
         ∏ k, (ENNReal.ofReal (Real.exp (γ * c * w.2 - γ ^ 2 * c ^ 2 / 2)) * F k w.1) ^ (-q k) := by
     apply Finset.prod_congr rfl
     intro k _
-    rw [fieldChaosMass_independent_common_scalar_factor PY Ψ hΨ ν (h k) γ c w.1 w.2]
-    rw [show γ ^ 2 / 2 * c ^ 2 = γ ^ 2 * c ^ 2 / 2 by ring]
+    rw [fieldChaosMass_independent_common_scalar_factor PY Ψ hΨ ν (h k) γ c w.1 w.2, show γ ^ 2 / 2 * c ^ 2 = γ ^ 2 * c ^ 2 / 2 by ring]
   rw [lintegral_congr (hident), hfactor] at hk
   have hsum : (∑ k, -q k * c) = -(∑ k, q k) * c := by
     rw [← Finset.sum_mul, Finset.sum_neg_distrib]

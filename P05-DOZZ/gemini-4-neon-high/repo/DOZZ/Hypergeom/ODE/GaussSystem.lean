@@ -26,9 +26,9 @@ noncomputable def gaussSystemCoeff₂ (a b c : ℂ) (z : ℂ) : ℂ :=
 /-- Coefficient operator for the Gauss first-order system on `ℂ × ℂ`. -/
 noncomputable def gaussSystemOperator (a b c z : ℂ) :
     ℂ × ℂ →L[ℂ] ℂ × ℂ :=
-  let firstOutput : ℂ →L[ℂ] ℂ × ℂ :=
+  let firstOutput :=
     (ContinuousLinearMap.id ℂ ℂ).smulRight (1, 0)
-  let secondOutput : ℂ →L[ℂ] ℂ × ℂ :=
+  let secondOutput :=
     (ContinuousLinearMap.id ℂ ℂ).smulRight (0, 1)
   (firstOutput.comp (ContinuousLinearMap.snd ℂ ℂ ℂ)) +
     ((gaussSystemCoeff₁ a b z) • (secondOutput.comp (ContinuousLinearMap.fst ℂ ℂ ℂ)) +
@@ -50,8 +50,8 @@ theorem gaussSystemCoeff₁_differentiableOn (a b : ℂ) :
     exact differentiableOn_id.mul ((differentiableOn_const 1).sub differentiableOn_id)
   have hden_ne : ∀ z ∈ gaussRegularPlane, z * (1 - z) ≠ 0 := by
     intro z hz
-    have hz0 : z ≠ 0 := hz.1
-    have hz1 : z ≠ 1 := hz.2
+    have hz0 := hz.1
+    have hz1 := hz.2
     apply mul_ne_zero hz0
     intro hz'
     apply hz1
@@ -67,17 +67,15 @@ theorem gaussSystemCoeff₂_differentiableOn (a b c : ℂ) :
     exact differentiableOn_id.mul ((differentiableOn_const 1).sub differentiableOn_id)
   have hden_ne : ∀ z ∈ gaussRegularPlane, z * (1 - z) ≠ 0 := by
     intro z hz
-    have hz0 : z ≠ 0 := hz.1
-    have hz1 : z ≠ 1 := hz.2
+    have hz0 := hz.1
+    have hz1 := hz.2
     apply mul_ne_zero hz0
     intro hz'
     apply hz1
     linear_combination -hz'
   have hinv : DifferentiableOn ℂ (fun z : ℂ => (z * (1 - z))⁻¹) gaussRegularPlane :=
     hden.inv hden_ne
-  have hlin : DifferentiableOn ℂ (fun z : ℂ => (a + b + 1) * z - c) gaussRegularPlane := by
-    exact (differentiableOn_const (a + b + 1)).mul differentiableOn_id |>.sub
-      (differentiableOn_const c)
+  have hlin : DifferentiableOn ℂ (fun z : ℂ => (a + b + 1) * z - c) gaussRegularPlane := by fun_prop
   change DifferentiableOn ℂ
     (fun z : ℂ => (z * (1 - z))⁻¹ * ((a + b + 1) * z - c)) gaussRegularPlane
   exact hinv.mul hlin
@@ -121,7 +119,6 @@ theorem gaussHolomorphicOperator_eq_mul_system_residual
     gaussHolomorphicOperator a b c f z =
       z * (1 - z) * (deriv (deriv f) z -
         (gaussSystemCoeff₁ a b z * f z + gaussSystemCoeff₂ a b c z * deriv f z)) := by
-  have hden : z * (1 - z) ≠ 0 := mul_ne_zero hz0 (sub_ne_zero.mpr (Ne.symm hz1))
   simp only [gaussHolomorphicOperator, gaussSystemCoeff₁, gaussSystemCoeff₂]
   field_simp
   ring
@@ -133,7 +130,7 @@ theorem gaussHolomorphicOperator_eq_zero_iff_system_residual_eq_zero
       deriv (deriv f) z =
         gaussSystemCoeff₁ a b z * f z + gaussSystemCoeff₂ a b c z * deriv f z := by
   rw [gaussHolomorphicOperator_eq_mul_system_residual a b c f hz0 hz1]
-  have hden : z * (1 - z) ≠ 0 := mul_ne_zero hz0 (sub_ne_zero.mpr (Ne.symm hz1))
+  have hden := mul_ne_zero hz0 (sub_ne_zero.mpr (Ne.symm hz1))
   constructor
   · intro h
     have hres := (mul_eq_zero.mp h).resolve_left hden

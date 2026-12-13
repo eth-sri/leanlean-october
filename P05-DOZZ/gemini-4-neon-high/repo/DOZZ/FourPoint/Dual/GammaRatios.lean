@@ -23,8 +23,8 @@ theorem dual_connection_first_multiplier (A B c δ : ℝ)
     (-δ / (c - 1)) * (Real.Gamma (2 - c) / Real.Gamma c) *
       (Real.Gamma δ / Real.Gamma (-δ)) * lR A * lR B =
         lR A * lR B / (lR c * lR (-δ)) := by
-  have hGc : Real.Gamma c ≠ 0 := (Real.Gamma_pos_of_pos hc).ne'
-  have hG1c : Real.Gamma (1 - c) ≠ 0 := (Real.Gamma_pos_of_pos (sub_pos.mpr hc₁)).ne'
+  have hGc := (Real.Gamma_pos_of_pos hc).ne'
+  have hG1c := (Real.Gamma_pos_of_pos (sub_pos.mpr hc₁)).ne'
   have hGδ : Real.Gamma δ ≠ 0 := (Real.Gamma_pos_of_pos hδ).ne'
   have hGnegδ : Real.Gamma (-δ) ≠ 0 := Real.Gamma_ne_zero
     (real_ne_neg_nat_of_frac (k := -1) (by push_cast; linarith only [hδ₁])
@@ -61,8 +61,7 @@ theorem dual_connection_second_multiplier_base (c δ : ℝ)
     (real_ne_neg_nat_of_frac (k := -1) (by push_cast; linarith only [hδ₁])
       (by push_cast; linarith only [hδ]))
   unfold lR
-  rw [hrecδ, show 1 - (2 - c) = c - 1 by ring]
-  rw [hrecC]
+  rw [hrecδ, show 1 - (2 - c) = c - 1 by ring, hrecC]
   have hcm : c - 1 ≠ 0 := by linarith only [hc₁]
   field_simp [hGc, hGδ, hGcm, hδ.ne', hcm, hGnegδ]
 

@@ -62,7 +62,7 @@ theorem residue_extended_addition_preserves_limit
   apply hadd.congr'
   filter_upwards [hnear] with d hd
   congr 1
-  have hfin : ∀ᵐ ω ∂P, A d ω + R d ω ≠ ⊤ :=
+  have hfin :=
     (hAfin d hd.1 hd.2).and (hRp d hd.1 hd.2).1 |>.mono (fun _ hh => ENNReal.add_ne_top.mpr hh)
   rw [← residue_integral_toReal_rpow P (fun ω => A d ω + R d ω)
     ((hA d hd.1 hd.2).add (hR d hd.1 hd.2)) hfin (β - d / γ) (hq d hd.1 hd.2).1.le]

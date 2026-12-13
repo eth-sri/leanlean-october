@@ -26,7 +26,7 @@ namespace DOZZ.Proofs
 private theorem cdf_superlevel_nonempty {μ : Measure ℝ} [IsProbabilityMeasure μ]
     {u : ℝ} (hu : u < 1) :
     {x : ℝ | u ≤ ProbabilityTheory.cdf μ x}.Nonempty := by
-  have hev : ∀ᶠ x : ℝ in atTop, u < ProbabilityTheory.cdf μ x :=
+  have hev :=
     (ProbabilityTheory.tendsto_cdf_atTop μ).eventually
       (isOpen_Ioi.mem_nhds hu)
   obtain ⟨x, hx⟩ := Filter.eventually_atTop.1 hev
@@ -35,14 +35,14 @@ private theorem cdf_superlevel_nonempty {μ : Measure ℝ} [IsProbabilityMeasure
 private theorem cdf_superlevel_bddBelow {μ : Measure ℝ} [IsProbabilityMeasure μ]
     {u : ℝ} (hu : 0 < u) :
     BddBelow {x : ℝ | u ≤ ProbabilityTheory.cdf μ x} := by
-  have hev : ∀ᶠ x : ℝ in atBot, ProbabilityTheory.cdf μ x < u :=
+  have hev :=
     (ProbabilityTheory.tendsto_cdf_atBot μ).eventually
       (isOpen_Iio.mem_nhds hu)
   obtain ⟨a, ha⟩ := Filter.eventually_atBot.1 hev
   refine ⟨a, ?_⟩
   intro x hx
   by_contra hnot
-  have hxa : x ≤ a := (lt_of_not_ge hnot).le
+  have hxa := (lt_of_not_ge hnot).le
   exact (not_lt_of_ge hx) (ha x hxa)
 
 /-- The generalized quantile is monotone as a function of the uniform level on `(0,1)`. -/

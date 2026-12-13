@@ -75,7 +75,7 @@ theorem regularizedGMC_bounded_mass_mark_integral_tendsto
     Tendsto (fun n : ℕ => ∫ ω, φ ω *
       (regularizedGMC P Xc γ (n : ℝ) ω A).toReal ∂P) atTop
       (𝓝 (∫ ω, φ ω * (M ω A).toReal ∂P)) := by
-  have href : gmcReferenceMeasure A < ⊤ :=
+  have href :=
     lt_of_le_of_lt (measure_mono (Set.subset_univ A)) gmcReferenceMeasure_univ_ne_top.lt_top
   have hcut (n : ℕ) : Integrable (fun ω =>
       (regularizedGMC P Xc γ (n : ℝ) ω A).toReal) P := by
@@ -111,7 +111,7 @@ theorem regularizedGMC_bounded_mass_mark_lintegral_tendsto
     Tendsto (fun n : ℕ => ∫⁻ ω, ENNReal.ofReal (φ ω) *
       regularizedGMC P Xc γ (n : ℝ) ω A ∂P) atTop
       (𝓝 (∫⁻ ω, ENNReal.ofReal (φ ω) * M ω A ∂P)) := by
-  have href : gmcReferenceMeasure A < ⊤ :=
+  have href :=
     lt_of_le_of_lt (measure_mono (Set.subset_univ A)) gmcReferenceMeasure_univ_ne_top.lt_top
   have hmark (a : Ω → ℝ≥0∞) (ha : AEMeasurable a P)
       (hafin : ∀ᵐ ω ∂P, a ω ≠ ⊤) (hmean : (∫⁻ ω, a ω ∂P) < ⊤) :

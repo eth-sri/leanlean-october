@@ -87,9 +87,9 @@ theorem ofReal_sub_mul_rpow_add_rpow {T L : ℝ≥0∞} (hL : 0 < L) (hLT : L �
     (s : ℝ) :
     ENNReal.ofReal ((T.toReal - L.toReal) * (T.toReal ^ s + L.toReal ^ s)) =
       (T - L) * (T ^ s + L ^ s) := by
-  have hL' : L ≠ ⊤ := ne_top_of_le_ne_top hT hLT
-  have hLr : 0 < L.toReal := ENNReal.toReal_pos hL.ne' hL'
-  have hTr : 0 < T.toReal := ENNReal.toReal_pos (hL.trans_le hLT).ne' hT
+  have hL' := ne_top_of_le_ne_top hT hLT
+  have hLr := ENNReal.toReal_pos hL.ne' hL'
+  have hTr := ENNReal.toReal_pos (hL.trans_le hLT).ne' hT
   rw [ENNReal.ofReal_mul (sub_nonneg.2 (ENNReal.toReal_mono hT hLT)),
     ENNReal.ofReal_sub _ ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hT,
     ENNReal.ofReal_toReal hL', ENNReal.ofReal_add (by positivity) (by positivity),
@@ -105,7 +105,7 @@ theorem measurable_circleAverage_origin {P : Measure Ω} {X : Ω → Distr} {Xc 
 theorem aemeasurable_baseMassReal (P : Measure Ω) (X : Ω → Distr) (hX : IsEquatorGFF P X)
     (γ : ℝ) (hγ : 0 < γ) (hγ2 : γ < 2) (M : Ω → Measure ℂ) (hM : IsGMCOf P X γ M) (η : ℝ)
     (n : ℕ) : AEMeasurable (baseMassReal M γ η n) P := by
-  have h : AEMeasurable (fun ω => (cutoffTiltedMass γ η 0 n (M ω)).toReal) P :=
+  have h :=
     (aemeasurable_measure_functional P X hX γ hγ hγ2 M hM
       (measurable_cutoffTiltedMass γ η 0 n)).ennreal_toReal
   exact h.congr (Eventually.of_forall fun ω => (baseMassReal_eq M γ η n ω).symm)

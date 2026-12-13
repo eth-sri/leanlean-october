@@ -49,11 +49,6 @@ theorem regularizedGMC_eq_reference_withDensity
         (Real.exp (γ * Xc ω x r - γ ^ 2 / 2 * ∫ ω', Xc ω' x r ^ 2 ∂P))) := by
   apply Measure.ext
   intro s hs
-  change (volume.withDensity (fun x : ℂ => ENNReal.ofReal
-      (Real.exp (γ * Xc ω x r - γ ^ 2 / 2 * ∫ ω', Xc ω' x r ^ 2 ∂P) *
-        normPlus x ^ (-4 : ℝ)))) s =
-    (gmcReferenceMeasure.withDensity (fun x : ℂ => ENNReal.ofReal
-      (Real.exp (γ * Xc ω x r - γ ^ 2 / 2 * ∫ ω', Xc ω' x r ^ 2 ∂P)))) s
   calc
     _ = ∫⁻ x in s, ENNReal.ofReal
         (Real.exp (γ * Xc ω x r - γ ^ 2 / 2 * ∫ ω', Xc ω' x r ^ 2 ∂P) *
@@ -105,10 +100,7 @@ theorem regularizedGMC_map_complexInv
     ⟨hmeas, by simpa [φ] using gmcReferenceMeasure_map_complexInv⟩
   let w : ℂ → ℝ≥0∞ := fun x => ENNReal.ofReal
     (Real.exp (γ * Xc ω x r - γ ^ 2 / 2 * ∫ ω', Xc ω' x r ^ 2 ∂P))
-  have hwickInv : Measurable (fun y : ℂ => ENNReal.ofReal
-      (Real.exp (γ * Xc ω y⁻¹ r - γ ^ 2 / 2 * ∫ ω', Xc ω' y⁻¹ r ^ 2 ∂P))) := by
-    change Measurable (w ∘ φ)
-    exact hwick.comp hmeas
+  have hwickInv := hwick.comp hmeas
   rw [regularizedGMC_eq_reference_withDensity P Xc γ r ω hwick,
     regularizedGMC_eq_reference_withDensity P (fun ω y s => Xc ω y⁻¹ s) γ r ω hwickInv,
     measurePreserving_involutive_map_withDensity φ gmcReferenceMeasure hp hinv w hwick]

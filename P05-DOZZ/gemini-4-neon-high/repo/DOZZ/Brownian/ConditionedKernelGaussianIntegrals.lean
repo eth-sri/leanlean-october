@@ -51,8 +51,7 @@ theorem integral_brownianHeatDensity {t : ℝ} (ht : 0 < t) :
     rw [ite_eq_left ht, div_eq_mul_inv]
     congr 1
     field_simp [ht.ne', hsqrt.ne']
-  rw [hfun, integral_mul_const]
-  rw [integral_gaussian]
+  rw [hfun, integral_mul_const, integral_gaussian]
   have hroot : Real.sqrt (Real.pi / (1 / (2 * t))) = Real.sqrt (2 * Real.pi * t) := by
     congr 1
     field_simp [ht.ne']
@@ -66,8 +65,8 @@ private theorem volume_map_add_right (a : ℝ) :
 /-- Translating a heat density does not change its full-line integral. -/
 theorem integral_brownianHeatDensity_translate {t a : ℝ} (ht : 0 < t) :
     ∫ x : ℝ, brownianHeatDensity t (x + a) = 1 := by
-  let e : ℝ ≃ᵐ ℝ := (Homeomorph.addRight a).toMeasurableEquiv
-  have he : MeasurableEmbedding (fun x : ℝ => x + a) :=
+  let e := (Homeomorph.addRight a).toMeasurableEquiv
+  have he :=
     (Homeomorph.addRight a).isClosedEmbedding.measurableEmbedding
   calc
     ∫ x : ℝ, brownianHeatDensity t (x + a) =
@@ -85,9 +84,9 @@ theorem integral_brownianHeatDensity_halfline_pair {t a : ℝ} (ht : 0 < t) :
       ∫ y in Set.Ioi 0, brownianHeatDensity t (y + a) ∂(volume : Measure ℝ) = 1 := by
   have hshiftInt : Integrable (fun y : ℝ => brownianHeatDensity t (y - a))
       (volume : Measure ℝ) := by
-    have he : MeasurableEmbedding (fun y : ℝ => y + -a) :=
+    have he :=
       (Homeomorph.addRight (-a)).isClosedEmbedding.measurableEmbedding
-    have hmap : (volume : Measure ℝ).map (fun y : ℝ => y + -a) = volume :=
+    have hmap :=
       volume_map_add_right (-a)
     have hmapInt : Integrable (brownianHeatDensity t)
         ((volume : Measure ℝ).map (fun y : ℝ => y + -a)) := by

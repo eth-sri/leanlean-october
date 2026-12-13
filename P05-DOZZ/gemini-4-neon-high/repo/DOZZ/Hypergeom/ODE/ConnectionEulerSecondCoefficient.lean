@@ -132,12 +132,7 @@ theorem connectionMinusSecondCramer_eq_gamma_of_real
           (realGaussEulerKernelIntegral (c - a) (c - b) c x : ℂ) := by
         simpa [realGaussEulerKernelIntegral, Complex.ofReal_div,
           Complex.ofReal_mul] using hfamily.symm
-  have hscaled : Tendsto
-      (fun x : ℝ => (1 - (x : ℂ)) ^
-        (-((c : ℂ) - (a : ℂ) - (b : ℂ))) *
-          gaussFMinus H (a : ℂ) (b : ℂ) (c : ℂ) (x : ℂ))
-      F (𝓝 ((Real.Gamma c * Real.Gamma η /
-        (Real.Gamma a * Real.Gamma b) : ℝ) : ℂ)) :=
+  have hscaled :=
     hEulerValueC.congr' hEulerEq.symm
   have hcastEta : p.1 + p.2.1 - p.2.2 = ((a + b - c : ℝ) : ℂ) := by
     change (a : ℂ) + (b : ℂ) - (c : ℂ) = ((a + b - c : ℝ) : ℂ)

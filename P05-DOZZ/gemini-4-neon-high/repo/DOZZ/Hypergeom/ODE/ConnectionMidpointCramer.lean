@@ -32,11 +32,6 @@ private theorem connectionMidpointOneWronskian_differentiableAt
   have hGm' := gaussGMinus_midpoint_deriv_differentiableAt_params hH hp
   have hGp := gaussGPlus_midpoint_differentiableAt_params hH hp
   have hGp' := gaussGPlus_midpoint_deriv_differentiableAt_params hH hp
-  change DifferentiableAt ℂ (fun q : ℂ × ℂ × ℂ =>
-    gaussGMinus H q.1 q.2.1 q.2.2 (1 / 2 : ℂ) *
-        deriv (gaussGPlus H q.1 q.2.1 q.2.2) (1 / 2 : ℂ) -
-      deriv (gaussGMinus H q.1 q.2.1 q.2.2) (1 / 2 : ℂ) *
-        gaussGPlus H q.1 q.2.1 q.2.2 (1 / 2 : ℂ)) p
   exact (hGm.mul hGp').sub (hGm'.mul hGp)
 
 private theorem connectionMidpointOneWronskian_ne_zero
@@ -90,20 +85,10 @@ theorem connectionMinusFirstCramerCoefficient_differentiableAt
   have hFm' := gaussFMinus_midpoint_deriv_differentiableAt_params hH hp
   have hGp := gaussGPlus_midpoint_differentiableAt_params hH hp
   have hGp' := gaussGPlus_midpoint_deriv_differentiableAt_params hH hp
-  have hnum : DifferentiableAt ℂ (fun q : ℂ × ℂ × ℂ =>
-      gaussFMinus H q.1 q.2.1 q.2.2 (1 / 2 : ℂ) *
-          deriv (gaussGPlus H q.1 q.2.1 q.2.2) (1 / 2 : ℂ) -
-        deriv (gaussFMinus H q.1 q.2.1 q.2.2) (1 / 2 : ℂ) *
-          gaussGPlus H q.1 q.2.1 q.2.2 (1 / 2 : ℂ)) p :=
+  have hnum :=
     (hFm.mul hGp').sub (hFm'.mul hGp)
   have hden := connectionMidpointOneWronskian_differentiableAt hH hp
   have hinv := hden.inv (connectionMidpointOneWronskian_ne_zero hH hp)
-  change DifferentiableAt ℂ (fun q : ℂ × ℂ × ℂ =>
-    (gaussFMinus H q.1 q.2.1 q.2.2 (1 / 2 : ℂ) *
-        deriv (gaussGPlus H q.1 q.2.1 q.2.2) (1 / 2 : ℂ) -
-      deriv (gaussFMinus H q.1 q.2.1 q.2.2) (1 / 2 : ℂ) *
-        gaussGPlus H q.1 q.2.1 q.2.2 (1 / 2 : ℂ)) *
-      (connectionMidpointOneWronskian H q)⁻¹) p
   exact hnum.mul hinv
 
 /-- The second Cramer coefficient in the expansion of the zero-basis solution in the one-basis
@@ -116,20 +101,10 @@ theorem connectionMinusSecondCramerCoefficient_differentiableAt
   have hGm' := gaussGMinus_midpoint_deriv_differentiableAt_params hH hp
   have hFm := gaussFMinus_midpoint_differentiableAt_params hH hp
   have hFm' := gaussFMinus_midpoint_deriv_differentiableAt_params hH hp
-  have hnum : DifferentiableAt ℂ (fun q : ℂ × ℂ × ℂ =>
-      gaussGMinus H q.1 q.2.1 q.2.2 (1 / 2 : ℂ) *
-          deriv (gaussFMinus H q.1 q.2.1 q.2.2) (1 / 2 : ℂ) -
-        deriv (gaussGMinus H q.1 q.2.1 q.2.2) (1 / 2 : ℂ) *
-          gaussFMinus H q.1 q.2.1 q.2.2 (1 / 2 : ℂ)) p :=
+  have hnum :=
     (hGm.mul hFm').sub (hGm'.mul hFm)
   have hden := connectionMidpointOneWronskian_differentiableAt hH hp
   have hinv := hden.inv (connectionMidpointOneWronskian_ne_zero hH hp)
-  change DifferentiableAt ℂ (fun q : ℂ × ℂ × ℂ =>
-    (gaussGMinus H q.1 q.2.1 q.2.2 (1 / 2 : ℂ) *
-        deriv (gaussFMinus H q.1 q.2.1 q.2.2) (1 / 2 : ℂ) -
-      deriv (gaussGMinus H q.1 q.2.1 q.2.2) (1 / 2 : ℂ) *
-        gaussFMinus H q.1 q.2.1 q.2.2 (1 / 2 : ℂ)) *
-      (connectionMidpointOneWronskian H q)⁻¹) p
   exact hnum.mul hinv
 
 /-- The first midpoint Cramer quotient for expanding `FPlus` in the one-end basis. -/
@@ -160,20 +135,10 @@ theorem connectionPlusFirstCramerCoefficient_differentiableAt
   have hFp' := gaussFPlus_midpoint_deriv_differentiableAt_params hH hp
   have hGp := gaussGPlus_midpoint_differentiableAt_params hH hp
   have hGp' := gaussGPlus_midpoint_deriv_differentiableAt_params hH hp
-  have hnum : DifferentiableAt ℂ (fun q : ℂ × ℂ × ℂ =>
-      gaussFPlus H q.1 q.2.1 q.2.2 (1 / 2 : ℂ) *
-          deriv (gaussGPlus H q.1 q.2.1 q.2.2) (1 / 2 : ℂ) -
-        deriv (gaussFPlus H q.1 q.2.1 q.2.2) (1 / 2 : ℂ) *
-          gaussGPlus H q.1 q.2.1 q.2.2 (1 / 2 : ℂ)) p :=
+  have hnum :=
     (hFp.mul hGp').sub (hFp'.mul hGp)
   have hinv := (connectionMidpointOneWronskian_differentiableAt hH hp).inv
     (connectionMidpointOneWronskian_ne_zero hH hp)
-  change DifferentiableAt ℂ (fun q : ℂ × ℂ × ℂ =>
-    (gaussFPlus H q.1 q.2.1 q.2.2 (1 / 2 : ℂ) *
-        deriv (gaussGPlus H q.1 q.2.1 q.2.2) (1 / 2 : ℂ) -
-      deriv (gaussFPlus H q.1 q.2.1 q.2.2) (1 / 2 : ℂ) *
-        gaussGPlus H q.1 q.2.1 q.2.2 (1 / 2 : ℂ)) *
-      (connectionMidpointOneWronskian H q)⁻¹) p
   exact hnum.mul hinv
 
 /-- The second Cramer coefficient for expanding the second zero-basis function in the one-basis
@@ -186,20 +151,10 @@ theorem connectionPlusSecondCramerCoefficient_differentiableAt
   have hGm' := gaussGMinus_midpoint_deriv_differentiableAt_params hH hp
   have hFp := gaussFPlus_midpoint_differentiableAt_params hH hp
   have hFp' := gaussFPlus_midpoint_deriv_differentiableAt_params hH hp
-  have hnum : DifferentiableAt ℂ (fun q : ℂ × ℂ × ℂ =>
-      gaussGMinus H q.1 q.2.1 q.2.2 (1 / 2 : ℂ) *
-          deriv (gaussFPlus H q.1 q.2.1 q.2.2) (1 / 2 : ℂ) -
-        deriv (gaussGMinus H q.1 q.2.1 q.2.2) (1 / 2 : ℂ) *
-          gaussFPlus H q.1 q.2.1 q.2.2 (1 / 2 : ℂ)) p :=
+  have hnum :=
     (hGm.mul hFp').sub (hGm'.mul hFp)
   have hinv := (connectionMidpointOneWronskian_differentiableAt hH hp).inv
     (connectionMidpointOneWronskian_ne_zero hH hp)
-  change DifferentiableAt ℂ (fun q : ℂ × ℂ × ℂ =>
-    (gaussGMinus H q.1 q.2.1 q.2.2 (1 / 2 : ℂ) *
-        deriv (gaussFPlus H q.1 q.2.1 q.2.2) (1 / 2 : ℂ) -
-      deriv (gaussGMinus H q.1 q.2.1 q.2.2) (1 / 2 : ℂ) *
-        gaussFPlus H q.1 q.2.1 q.2.2 (1 / 2 : ℂ)) *
-      (connectionMidpointOneWronskian H q)⁻¹) p
   exact hnum.mul hinv
 
 /-- On the cut plane, the zero-basis solution has its midpoint Cramer expansion in the one-basis.
@@ -217,13 +172,11 @@ theorem gaussFMinus_eq_connectionMidpointCramer
     (fun z hz => (hZero.2.2.1 z hz).1)
   obtain ⟨v, hv, hvuniq⟩ := hspan
   have hmid : (1 / 2 : ℂ) ∈ gaussCutPlane := by norm_num [gaussCutPlane]
-  have hFmid : gaussFMinus H p.1 p.2.1 p.2.2 (1 / 2 : ℂ) =
-      v.1 * gaussGMinus H p.1 p.2.1 p.2.2 (1 / 2 : ℂ) +
-        v.2 * gaussGPlus H p.1 p.2.1 p.2.2 (1 / 2 : ℂ) := hv _ hmid
-  have hGmAt : DifferentiableAt ℂ (gaussGMinus H p.1 p.2.1 p.2.2) (1 / 2 : ℂ) :=
+  have hFmid := hv _ hmid
+  have hGmAt :=
     (hOne.1 (1 / 2 : ℂ) hmid).differentiableAt
       (gaussCutPlane_isOpen.mem_nhds hmid)
-  have hGpAt : DifferentiableAt ℂ (gaussGPlus H p.1 p.2.1 p.2.2) (1 / 2 : ℂ) :=
+  have hGpAt :=
     (hOne.2.1 (1 / 2 : ℂ) hmid).differentiableAt
       (gaussCutPlane_isOpen.mem_nhds hmid)
   have hsum := (hGmAt.hasDerivAt.const_mul v.1).add (hGpAt.hasDerivAt.const_mul v.2)
@@ -260,14 +213,12 @@ theorem gaussFMinus_eq_connectionMidpointCramer
     convert hWne using 1; ring
   have hcoeff₁ : connectionMinusFirstCramerCoefficient H p = v.1 := by
     unfold connectionMinusFirstCramerCoefficient
-    rw [hFmid, hFmid']
-    rw [hW]
+    rw [hFmid, hFmid', hW]
     field_simp [hWneComm]
     ring_nf
   have hcoeff₂ : connectionMinusSecondCramerCoefficient H p = v.2 := by
     unfold connectionMinusSecondCramerCoefficient
-    rw [hFmid, hFmid']
-    rw [hW]
+    rw [hFmid, hFmid', hW]
     field_simp [hWneComm]
     ring_nf
   intro z hz
@@ -289,13 +240,11 @@ theorem gaussFPlus_eq_connectionMidpointCramer
     (fun z hz => (hZero.2.2.1 z hz).2.1)
   obtain ⟨v, hv, hvuniq⟩ := hspan
   have hmid : (1 / 2 : ℂ) ∈ gaussCutPlane := by norm_num [gaussCutPlane]
-  have hFmid : gaussFPlus H p.1 p.2.1 p.2.2 (1 / 2 : ℂ) =
-      v.1 * gaussGMinus H p.1 p.2.1 p.2.2 (1 / 2 : ℂ) +
-        v.2 * gaussGPlus H p.1 p.2.1 p.2.2 (1 / 2 : ℂ) := hv _ hmid
-  have hGmAt : DifferentiableAt ℂ (gaussGMinus H p.1 p.2.1 p.2.2) (1 / 2 : ℂ) :=
+  have hFmid := hv _ hmid
+  have hGmAt :=
     (hOne.1 (1 / 2 : ℂ) hmid).differentiableAt
       (gaussCutPlane_isOpen.mem_nhds hmid)
-  have hGpAt : DifferentiableAt ℂ (gaussGPlus H p.1 p.2.1 p.2.2) (1 / 2 : ℂ) :=
+  have hGpAt :=
     (hOne.2.1 (1 / 2 : ℂ) hmid).differentiableAt
       (gaussCutPlane_isOpen.mem_nhds hmid)
   have hsum := (hGmAt.hasDerivAt.const_mul v.1).add (hGpAt.hasDerivAt.const_mul v.2)

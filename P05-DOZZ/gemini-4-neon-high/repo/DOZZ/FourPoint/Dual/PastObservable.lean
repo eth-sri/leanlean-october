@@ -34,9 +34,7 @@ theorem dual_past_exterior_mass_measurable (γ α₁ α₂ α₃ : ℝ) (z : ℂ
     (fun p => (reflected_outerRegion r).indicator
       (fun x => ENNReal.ofReal (dualFusionKernel γ α₁ α₂ α₃ z x) *
         ENNReal.ofReal (dualPastReinsertionWeight γ p.1 x)) p.2)
-  have hm : Measurable (fun p : (BrownianPath × BrownianPath) × ℂ =>
-      ENNReal.ofReal (dualFusionKernel γ α₁ α₂ α₃ z p.2) *
-      ENNReal.ofReal (dualPastReinsertionWeight γ p.1 p.2)) :=
+  have hm :=
     ((dual_kernel_measurable γ α₁ α₂ α₃ z).comp measurable_snd).ennreal_ofReal.mul
       (dual_past_reinsertion_weight_measurable γ).ennreal_ofReal
   have hr : MeasurableSet (reflected_outerRegion r) := by

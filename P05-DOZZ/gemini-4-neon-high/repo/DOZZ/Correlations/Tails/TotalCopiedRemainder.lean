@@ -69,13 +69,10 @@ theorem total_copied_remainder_uniform
   have hE₁ := copied_error_mass_aemeasurable P X Xc hX hc γ hγ hγ2 z N hN F hFm α ρ
   have hE₂ := prefactored_annular_remainder_aemeasurable P X Xc hX hc
     γ hγ hγ2 z (F z) α (ρ/4) N hN
-  change AEMeasurable E₁ (P.prod P) at hE₁
-  change AEMeasurable E₂ (P.prod P) at hE₂
-  change AEMeasurable (fun q => E₁ q+E₂ q) (P.prod P) ∧ _
   refine ⟨hE₁.add hE₂,?_⟩
-  have h₁ : (∫⁻ q, E₁ q^r ∂P.prod P) ≤ D := hError z hzk F hF N hN α r hαmax hr hbulk hins
+  have h₁ := hError z hzk F hF N hN α r hαmax hr hbulk hins
     (mul_le_mul_of_nonneg_right hrR hpq.pos.le)
-  have h₂ : (∫⁻ q, E₂ q^r ∂P.prod P) ≤ L := hAnn z hzk (F z) hFz.1 hFz.2 N hN α r hα hαA hr hrR
+  have h₂ := hAnn z hzk (F z) hFz.1 hFz.2 N hN α r hα hαA hr hrR
   calc _ ≤ ∫⁻ q, (2 : ℝ≥0∞)^R*(E₁ q^r+E₂ q^r) ∂P.prod P :=
         lintegral_mono fun q => ennreal_rpow_add_le_uniform_order_cap _ _ r R hr.le hrR
     _ = (2 : ℝ≥0∞)^R*((∫⁻ q, E₁ q^r ∂P.prod P)+(∫⁻ q, E₂ q^r ∂P.prod P)) := by

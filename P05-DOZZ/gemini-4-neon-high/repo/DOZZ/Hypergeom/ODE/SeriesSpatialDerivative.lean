@@ -125,7 +125,7 @@ theorem ordinaryHypergeometric_hasDerivAt_unitDisk (a b c z : ℂ)
         rw [← FormalMultilinearSeries.const_smul_sum_apply]
         simp only [smul_eq_mul]
         rfl
-  have hAt : DifferentiableAt ℂ (ordinaryHypergeometric a b c) z :=
+  have hAt :=
     hpower.analyticAt_of_mem hz' |>.differentiableAt
   have hresult := hAt.hasDerivAt
   rw [hderivValue] at hresult

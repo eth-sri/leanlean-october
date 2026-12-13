@@ -78,12 +78,9 @@ private theorem familyParameterValue_comp_differentiableAt
     (hSDiff : DifferentiableAt ℂ S p) (z : ℂ) (hz : ‖z‖ < 1) :
     DifferentiableAt ℂ (fun q : ℂ × ℂ × ℂ => H (S q).1 (S q).2.1 (S q).2.2 z) p := by
   have hOn := IsGaussHypergeometricFamily.differentiableOn_params_unitDisk hH hz
-  have hAt : DifferentiableAt ℂ
-      (fun q : ℂ × ℂ × ℂ => H q.1 q.2.1 q.2.2 z) (S p) :=
+  have hAt :=
     (hOn (S p) hS).differentiableAt
       (gaussParameterPoleFreeDomain_isOpen.mem_nhds hS)
-  change DifferentiableAt ℂ
-    ((fun q : ℂ × ℂ × ℂ => H q.1 q.2.1 q.2.2 z) ∘ S) p
   exact hAt.comp p hSDiff
 
 /-- The first zero-basis value at `1/2` varies holomorphically with the parameters on the
@@ -114,9 +111,6 @@ theorem gaussFPlus_midpoint_differentiableAt_params
     have hExponent : DifferentiableAt ℂ (fun q : ℂ × ℂ × ℂ => 1 - q.2.2) p := by
       fun_prop
     exact hExponent.const_cpow (Or.inl (by norm_num))
-  change DifferentiableAt ℂ
-    (fun q => (1 / 2 : ℂ) ^ (1 - q.2.2) *
-      H (q.1 - q.2.2 + 1) (q.2.1 - q.2.2 + 1) (2 - q.2.2) (1 / 2 : ℂ)) p
   exact hpower.mul hvalue
 
 /-- The first one-basis value at `1/2` varies holomorphically with the parameters. -/

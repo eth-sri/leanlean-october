@@ -13,7 +13,6 @@ public import DOZZ.Hypergeom.BasisEquationSource
 namespace DOZZ.Proofs
 
 private theorem gaussSlitPlane_isOpen_for_basis : IsOpen gaussSlitPlane := by
-  change IsOpen ({z : ℂ | z.im ≠ 0} ∪ {z | z.re < 1})
   exact (isOpen_compl_singleton.preimage Complex.continuous_im).union
     (isOpen_Iio.preimage Complex.continuous_re)
 
@@ -32,7 +31,7 @@ theorem gaussGMinus_holomorphicOperator_eq_zero
     have hchar := hH a b c' hc'
     simpa [g] using hchar.1.analyticOnNhd gaussSlitPlane_isOpen_for_basis
   have hAnal' : AnalyticOnNhd ℂ (deriv g) gaussSlitPlane := hAnal.deriv
-  have hAnal'' : AnalyticOnNhd ℂ (deriv (deriv g)) gaussSlitPlane := hAnal'.deriv
+  have hAnal'' := hAnal'.deriv
   have hmap (z : ℂ) : HasDerivAt (fun w : ℂ => 1 - w) (-1) z := by
     simpa using (hasDerivAt_id z).const_sub (1 : ℂ)
   have hderivEq : gaussCutPlane.EqOn (deriv f) (fun z => -deriv g (1 - z)) := by
@@ -46,8 +45,8 @@ theorem gaussGMinus_holomorphicOperator_eq_zero
       (fun z => deriv (deriv g) (1 - z)) := by
     intro z hz
     have hfirst := hderivEq.deriv gaussCutPlane_isOpen hz
-    have hw : 1 - z ∈ gaussCutPlane := one_sub_gaussCutPlane_subset_gaussCutPlane hz
-    have hwslit : 1 - z ∈ gaussSlitPlane := gaussCutPlane_subset_gaussSlitPlane hw
+    have hw := one_sub_gaussCutPlane_subset_gaussCutPlane hz
+    have hwslit := gaussCutPlane_subset_gaussSlitPlane hw
     have hcomp := (hAnal' (1 - z) hwslit).differentiableAt.hasDerivAt.comp z (hmap z)
     have hneg := hcomp.neg
     calc
@@ -87,7 +86,7 @@ theorem gaussFPlus_holomorphicOperator_eq_zero
   have hGanalytic : AnalyticOnNhd ℂ G gaussSlitPlane := by
     have hchar := hH A B C hCfree
     simpa [G] using hchar.1.analyticOnNhd gaussSlitPlane_isOpen_for_basis
-  have hGanalytic₁ : AnalyticOnNhd ℂ (deriv G) gaussSlitPlane := hGanalytic.deriv
+  have hGanalytic₁ := hGanalytic.deriv
   have hGanalytic₂ : AnalyticOnNhd ℂ (deriv (deriv G)) gaussSlitPlane :=
     hGanalytic₁.deriv
   have hPdiff : DifferentiableOn ℂ P gaussCutPlane := by
@@ -109,10 +108,8 @@ theorem gaussFPlus_holomorphicOperator_eq_zero
     change deriv (fun w => δ * w ^ (δ - 1)) z = δ * (δ - 1) * z ^ (δ - 2)
     rw [deriv_const_mul_field δ, hpow, hexp]
     ring
-  have hGdiff : DifferentiableOn ℂ G gaussCutPlane := by
-    exact hGanalytic.differentiableOn.mono gaussCutPlane_subset_gaussSlitPlane
-  have hG₁diff : DifferentiableOn ℂ (deriv G) gaussCutPlane := by
-    exact hGanalytic₁.differentiableOn.mono gaussCutPlane_subset_gaussSlitPlane
+  have hGdiff := hGanalytic.differentiableOn.mono gaussCutPlane_subset_gaussSlitPlane
+  have hG₁diff := hGanalytic₁.differentiableOn.mono gaussCutPlane_subset_gaussSlitPlane
   have hF₁eq : gaussCutPlane.EqOn (deriv F)
       (fun z => P₁ z * G z + P z * deriv G z) := by
     intro z hz
@@ -130,7 +127,7 @@ theorem gaussFPlus_holomorphicOperator_eq_zero
       (fun z => deriv (fun w => P₁ w * G w + P w * deriv G w) z) :=
     hF₁eq.deriv gaussCutPlane_isOpen
   intro z hz
-  have hz0 : z ≠ 0 := (gaussCutPlane_subset_regularPlane hz).1
+  have hz0 := (gaussCutPlane_subset_regularPlane hz).1
   have hzslit := gaussCutPlane_subset_gaussSlitPlane hz
   have hPAt := (hPdiff z hz).differentiableAt (gaussCutPlane_isOpen.mem_nhds hz)
   have hP₁At := (hP₁diff z hz).differentiableAt (gaussCutPlane_isOpen.mem_nhds hz)
@@ -149,8 +146,7 @@ theorem gaussFPlus_holomorphicOperator_eq_zero
       change P₁ w * G w + P w * deriv G w =
         P w * deriv G w + P₁ w * G w
       ring
-    rw [hfun]
-    rw [add_comm (P * deriv G) (P₁ * G), hleft']
+    rw [hfun, add_comm (P * deriv G) (P₁ * G), hleft']
     ring
   have hpow₁ : z ^ (δ - 1) = z ^ δ / z := by
     simpa using Complex.cpow_sub δ 1 hz0
@@ -218,7 +214,7 @@ theorem gaussGPlus_holomorphicOperator_eq_zero
   have hganalytic : AnalyticOnNhd ℂ g gaussCutPlane := by
     change AnalyticOnNhd ℂ (fun z => P z * G z) gaussCutPlane
     exact hPanalytic.mul hGanalytic
-  have hganalytic₁ : AnalyticOnNhd ℂ (deriv g) gaussCutPlane := hganalytic.deriv
+  have hganalytic₁ := hganalytic.deriv
   have hmap (z : ℂ) : HasDerivAt (fun w : ℂ => 1 - w) (-1) z := by
     simpa using (hasDerivAt_id z).const_sub (1 : ℂ)
   have hident : f = (fun z => g (1 - z)) := by
@@ -232,7 +228,7 @@ theorem gaussGPlus_holomorphicOperator_eq_zero
     rw [he, ha, hb, hc]
   have hderivEq : gaussCutPlane.EqOn (deriv f) (fun z => -deriv g (1 - z)) := by
     intro z hz
-    have hw : 1 - z ∈ gaussCutPlane := one_sub_gaussCutPlane_subset_gaussCutPlane hz
+    have hw := one_sub_gaussCutPlane_subset_gaussCutPlane hz
     have hcomp := (hganalytic (1 - z) hw).differentiableAt.hasDerivAt.comp z (hmap z)
     calc
       deriv f z = deriv (fun w => g (1 - w)) z := by rw [hident]
@@ -242,7 +238,7 @@ theorem gaussGPlus_holomorphicOperator_eq_zero
       (fun z => deriv (deriv g) (1 - z)) := by
     intro z hz
     have hfirst := hderivEq.deriv gaussCutPlane_isOpen hz
-    have hw : 1 - z ∈ gaussCutPlane := one_sub_gaussCutPlane_subset_gaussCutPlane hz
+    have hw := one_sub_gaussCutPlane_subset_gaussCutPlane hz
     have hcomp := (hganalytic₁ (1 - z) hw).differentiableAt.hasDerivAt.comp z (hmap z)
     have hneg := hcomp.neg
     calc
@@ -258,7 +254,6 @@ theorem gaussGPlus_holomorphicOperator_eq_zero
       gaussHolomorphicOperator a b c₀ g w := by
     rw [gaussHolomorphicOperator, gaussHolomorphicOperator,
       hderiv₂Eq hz, hderivEq hz, hident]
-    dsimp [w, c₀]
     ring
   rw [hEqOp]
   simpa [g] using hsource w hw

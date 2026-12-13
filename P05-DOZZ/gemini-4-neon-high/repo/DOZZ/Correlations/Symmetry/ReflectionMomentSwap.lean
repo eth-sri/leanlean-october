@@ -28,10 +28,10 @@ theorem rho_moment_swap12
   let t := -γ * s
   let A := γ ^ 2 * s ^ 2 * symmetryReflectionKappa
   let E := ENNReal.ofReal (Real.exp (-A))
-  have hY : IsEquatorGFF P Y := isEquatorGFF_symmetryRepinnedField P X hX Xc hXc
-  have hN : IsGMCOf P Y γ N := isGMCOf_symmetryRepinnedChaos P X hX Xc hXc γ M hM
-  have hZ : IsCircleAverage P Y Z := isCircleAverage_symmetryRepinned P X hX Xc hXc
-  have hL : IsGaussianL2Limit P Y (fun ω => t * L ω) :=
+  have hY := isEquatorGFF_symmetryRepinnedField P X hX Xc hXc
+  have hN := isGMCOf_symmetryRepinnedChaos P X hX Xc hXc γ M hM
+  have hZ := isCircleAverage_symmetryRepinned P X hX Xc hXc
+  have hL :=
     IsGaussianL2Limit_const_mul_symmetry P Y L
       (reflection_normalization_in_repinned_closure P X hX Xc hXc) t
   have hV : gaussianVariance P (fun ω => t * L ω) / 2 = A := by

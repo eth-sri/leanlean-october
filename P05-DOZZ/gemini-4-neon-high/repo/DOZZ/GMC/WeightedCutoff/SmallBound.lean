@@ -34,7 +34,6 @@ theorem cutoffWeightedGmcBallMoment_compact_gamma_small_bound
   have hEC : E ≤ ENNReal.ofReal C := by
     rw [← ENNReal.ofReal_toReal hE.ne]
     apply ENNReal.ofReal_le_ofReal
-    dsimp [C]
     linarith
   refine ⟨C, hC, ?_⟩
   intro γ hγ t ht z hz R δ hR hRhalf hδ hδR

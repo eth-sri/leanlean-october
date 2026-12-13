@@ -44,10 +44,6 @@ theorem isGMCOf_inversion_chart_transport
     fun_prop
   have hY : IsAdmissibleLogRegularization P U dens 1 Y :=
     isCircleAverage_admissible P X hX Xc hXc U isOpen_compl_singleton
-  have hYinv : IsAdmissibleLogRegularization P U dens 1
-      (fun ω ε x => Y ω ε (φ x)) := by
-    simpa [Y, φ, U, dens, complexInvOpenPartialHomeomorph] using
-      isAdmissibleLogRegularization_complexInv P dens 1 Y hY
   obtain ⟨Mchart, hMchart, hMchartFinite, hMrestrict⟩ :=
     isGMCOf_restrict_admissible_version P X hX γ hγ hγ2 M hM Xc hXc U
       isOpen_compl_singleton
@@ -66,16 +62,13 @@ theorem isGMCOf_inversion_chart_transport
   have hNsupport : ∀ ω, N ω Uᶜ = 0 := by
     intro ω
     have hUcomp : MeasurableSet (Uᶜ) := by
-      have hUmeas : MeasurableSet U := by
-        change MeasurableSet (({0} : Set ℂ)ᶜ)
-        exact (isOpen_compl_singleton : IsOpen (({0} : Set ℂ)ᶜ)).measurableSet
+      have hUmeas := (isOpen_compl_singleton : IsOpen (({0} : Set ℂ)ᶜ)).measurableSet
       exact hUmeas.compl
     have hpre : φ ⁻¹' Uᶜ ⊆ Uᶜ := by
       intro x hx
       by_contra hxU
       have hx0 : x ≠ 0 := by simpa [U, inversionChart] using hxU
       have hφx : φ x ≠ 0 := by
-        change x⁻¹ ≠ 0
         exact inv_ne_zero hx0
       exact hx (by simpa [U, inversionChart] using hφx)
     apply le_antisymm
@@ -108,7 +101,6 @@ theorem isGMCOf_inversion_chart_transport
         exact hMchart.2.1 ω
       calc
         ∫ x, f x ∂N ω = ∫ x, f (φ x) ∂Mchart ω := by
-          dsimp [N]
           exact integral_map hφ.aemeasurable f.continuous.aestronglyMeasurable
         _ = ∫ x, g x ∂Mchart ω := by
           apply integral_congr_ae
@@ -131,7 +123,7 @@ theorem isGMCOf_inversion_chart_transport
     have hUae : ∀ᵐ x ∂M ω, x ∈ U := by
       rw [ae_iff]
       simpa [U, inversionChart] using hωAtom
-    have hMself : (M ω).restrict U = M ω :=
+    have hMself :=
       Measure.restrict_eq_self_of_ae_mem hUae
     calc
       (M ω).map (fun x : ℂ => x⁻¹) = ((M ω).restrict U).map (fun x : ℂ => x⁻¹) :=

@@ -45,7 +45,7 @@ theorem mixed_circle_covariance_uniform
     simpa using circleAverage_sum_covariance_uniform P X hX Xc hXc
       (fun _ : Fin 1 => α i) (fun _ : Fin 1 => z i) (r i)
   choose c hc hconv using hsingle
-  let C : BoundedContinuousFunction ℂ ℝ := ∑ i, c i
+  let C := ∑ i, c i
   have hC (x : ℂ) : C x = ∑ i, c i x := by simp [C]
   have hcov (s : ℝ) (x : ℂ) : gaussianCovariance P (fun ω => Xc ω x s)
       (fun ω => ∑ i, α i * Xc ω (z i) (r i)) =

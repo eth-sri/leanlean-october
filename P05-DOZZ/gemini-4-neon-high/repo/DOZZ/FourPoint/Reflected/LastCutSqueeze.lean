@@ -34,7 +34,7 @@ theorem reflected_conditioned_lastExit_mono_ae
     (hB : IsBrownianReal (fun t p => p t) B) (hν : 0 < ν)
     (H m : ℝ≥0) (hH : 0 < (H : ℝ)) (hHm : H ≤ m) :
     ∀ᵐ p ∂Qν, negativeLastExitTime p H ≤ negativeLastExitTime p m := by
-  have hm : 0 < (m : ℝ) := lt_of_lt_of_le hH (by exact_mod_cast hHm)
+  have hm := lt_of_lt_of_le hH (by exact_mod_cast hHm)
   filter_upwards [ae_negativeConditionedLevelHitSet_nonempty_bddAbove hQν hB hν H hH,
     ae_negativeConditionedLevelHitSet_nonempty_bddAbove hQν hB hν m hm,
     ae_negativeConditionedPath_above_after_lastExit hQν hB hν m hm] with p hpH hpm hpafter

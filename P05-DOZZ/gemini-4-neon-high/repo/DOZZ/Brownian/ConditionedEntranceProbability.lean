@@ -112,7 +112,7 @@ private theorem integral_sq_mul_brownianHeatDensity_Ioi {t : ℝ} (ht : 0 < t) :
     ∫ x in Set.Ioi 0, x ^ 2 * brownianHeatDensity t x = t / 2 := by
   have hInt := integrable_sq_mul_brownianHeatDensity ht
   have hfull := integral_sq_mul_brownianHeatDensity ht
-  let f : ℝ → ℝ := fun x => x ^ 2 * brownianHeatDensity t x
+  let f := fun x => x ^ 2 * brownianHeatDensity t x
   have hreflect : ∫ x in Set.Ioi 0, f x = ∫ x in Set.Iic 0, f x := by
     calc
       ∫ x in Set.Ioi 0, f x = ∫ x in Set.Ioi 0, f (-x) := by
@@ -135,7 +135,7 @@ theorem conditionedPositiveEntranceDensity_eq_zeroDriftTransition
     {ν t y : ℝ} (hν : 0 < ν) (ht : 0 < t) (hy : 0 < y) :
     conditionedPositiveEntranceDensity ν t y =
       conditionedPositiveTransitionDensity 0 t (ν * t) y := by
-  have hx : 0 < ν * t := mul_pos hν ht
+  have hx := mul_pos hν ht
   have hdiff : brownianHeatDensity t (y - ν * t) -
       brownianHeatDensity t (y + ν * t) =
         Real.exp (-(y ^ 2) / (2 * t) - ν ^ 2 * t / 2) *
@@ -155,20 +155,16 @@ theorem conditionedPositiveEntranceDensity_eq_zeroDriftTransition
     ring
   rw [htransition, hdiff, conditionedPositiveEntranceDensity]
   simp only [hν.le, ht, hy, and_self, ite_true, hν.ne']
-  let G : ℝ := y * Real.sinh (ν * y) *
+  let G := y * Real.sinh (ν * y) *
     Real.exp (-(y ^ 2) / (2 * t) - ν ^ 2 * t / 2)
   have hleft : Real.sqrt (2 / Real.pi) * t ^ (-(3 / 2 : ℝ)) *
       (y * Real.sinh (ν * y) / ν) *
         Real.exp (-(y ^ 2) / (2 * t) - ν ^ 2 * t / 2) =
-      (Real.sqrt (2 / Real.pi) * t ^ (-(3 / 2 : ℝ)) / ν) * G := by
-    dsimp [G]
-    field_simp [hν.ne']
+      (Real.sqrt (2 / Real.pi) * t ^ (-(3 / 2 : ℝ)) / ν) * G := by grind
   have hright : y / (ν * t) *
       (Real.exp (-(y ^ 2) / (2 * t) - ν ^ 2 * t / 2) *
         (2 * Real.sinh (ν * y) / Real.sqrt (2 * Real.pi * t))) =
-      (2 / (Real.sqrt (2 * Real.pi * t) * (ν * t))) * G := by
-    dsimp [G]
-    field_simp [hν.ne', ht.ne', Real.sqrt_ne_zero'.mpr (by positivity)]
+      (2 / (Real.sqrt (2 * Real.pi * t) * (ν * t))) * G := by grind
   calc
     _ = (Real.sqrt (2 / Real.pi) * t ^ (-(3 / 2 : ℝ)) / ν) * G := hleft
     _ = (2 / (Real.sqrt (2 * Real.pi * t) * (ν * t))) * G := by
@@ -190,8 +186,7 @@ theorem conditionedPositiveEntranceDensity_zero_eq_heat
       Real.exp (-(y ^ 2) / (2 * t)) =
       (Real.sqrt (2 / Real.pi) * t ^ (-(3 / 2 : ℝ))) *
         (y ^ 2 * Real.exp (-(y ^ 2) / (2 * t))) := by
-    rw [div_eq_mul_inv]
-    rw [← Real.rpow_neg (le_of_lt ht)]
+    rw [div_eq_mul_inv, ← Real.rpow_neg (le_of_lt ht)]
     ring
   have hR : (2 / t) * y ^ 2 * brownianHeatDensity t y =
       (2 / (t * Real.sqrt (2 * Real.pi * t))) *
@@ -240,13 +235,11 @@ theorem integrable_conditionedPositiveEntranceDensity
     filter_upwards [] with y
     by_cases hy : 0 < y
     · rw [Set.indicator_of_mem (Set.mem_Ioi.mpr hy)]
-      dsimp [f]
       rw [conditionedPositiveEntranceDensity_zero_eq_heat ht hy]
       ring
     · have hy' : y ≤ 0 := le_of_not_gt hy
       have hnot : y ∉ Set.Ioi (0 : ℝ) := by simpa using hy
-      rw [Set.indicator_of_notMem hnot]
-      rw [conditionedPositiveEntranceDensity_eq_zero_of_nonpos (by norm_num) ht hy']
+      rw [Set.indicator_of_notMem hnot, conditionedPositiveEntranceDensity_eq_zero_of_nonpos (by norm_num) ht hy']
   · have hνpos : 0 < ν := lt_of_le_of_ne hν (Ne.symm hνzero)
     have hx : 0 < ν * t := mul_pos hνpos ht
     have htransition := integrable_conditionedPositiveTransitionDensity
@@ -292,7 +285,7 @@ theorem conditionedPositiveEntranceDensity_integral_eq_one
               simpa [Set.compl_Iic] using hsplit.symm
       _ = 1 := by rw [hIic, hIoi]; norm_num
   · have hνpos : 0 < ν := lt_of_le_of_ne hν (Ne.symm hνzero)
-    have hx : 0 < ν * t := mul_pos hνpos ht
+    have hx := mul_pos hνpos ht
     have hEq := conditionedPositiveEntranceDensity_eq_zeroDriftTransition_all hνpos ht
     calc
       ∫ y : ℝ, conditionedPositiveEntranceDensity ν t y =
@@ -442,11 +435,10 @@ theorem conditionedPositiveEntranceDensity_drift_cdf_le
 private theorem entrance_cdf_superlevel_nonempty
     {μ : Measure ℝ} [IsProbabilityMeasure μ] {u : ℝ} (hu : u < 1) :
     {x | u ≤ ProbabilityTheory.cdf μ x}.Nonempty := by
-  have hev : ∀ᶠ x : ℝ in atTop, u < ProbabilityTheory.cdf μ x :=
+  have hev :=
     (ProbabilityTheory.tendsto_cdf_atTop μ).eventually (Ioi_mem_nhds hu)
   obtain ⟨a, ha⟩ := Filter.eventually_atTop.1 hev
   refine ⟨max a 0, ?_⟩
-  change u ≤ ProbabilityTheory.cdf μ (max a 0)
   exact le_of_lt (ha (max a 0) (le_max_left _ _))
 
 private theorem entrance_cdf_superlevel_bddBelow
@@ -504,7 +496,7 @@ theorem conditionedPositiveEntranceQuantile_drift_le
       conditionedPositiveEntranceMeasure_cdf_eq_integral hν ht]
     exact conditionedPositiveEntranceDensity_drift_cdf_le hν hνν' ht z
   have hF := @entrance_cdf_superlevel_nonempty μhigh hμhigh u hu1
-  have hG : BddBelow {z | u ≤ ProbabilityTheory.cdf μlow z} :=
+  have hG :=
     @entrance_cdf_superlevel_bddBelow μlow hμlow u hu
       (fun z hz => conditionedPositiveEntranceMeasure_cdf_eq_zero_of_nonpos hν ht hz)
   exact cdfGeneralizedQuantile_antitone horder hF hG

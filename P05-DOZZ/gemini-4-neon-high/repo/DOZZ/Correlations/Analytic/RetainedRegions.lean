@@ -46,12 +46,12 @@ theorem retainedRegion_mono {N : ℕ} (z : Fin N → ℂ) :
 /-- Every point other than an insertion eventually belongs to every retained region. -/
 theorem eventually_mem_retainedRegion {N : ℕ} (z : Fin N → ℂ) (x : ℂ)
     (hx : ∀ i, x ≠ z i) : ∀ᶠ n : ℕ in atTop, x ∈ retainedRegion z n := by
-  have hout : ∀ᶠ n : ℕ in atTop, ‖x‖ < Real.exp (n : ℝ) :=
+  have hout :=
     (Real.tendsto_exp_atTop.comp tendsto_natCast_atTop_atTop).eventually_gt_atTop ‖x‖
   have hin : ∀ᶠ n : ℕ in atTop, ∀ i, Real.exp (-(n : ℝ)) < ‖x - z i‖ := by
     rw [eventually_all]
     intro i
-    have hpos : 0 < ‖x - z i‖ := norm_pos_iff.mpr (sub_ne_zero.mpr (hx i))
+    have hpos := norm_pos_iff.mpr (sub_ne_zero.mpr (hx i))
     exact (Real.tendsto_exp_neg_atTop_nhds_zero.comp tendsto_natCast_atTop_atTop).eventually
       (gt_mem_nhds hpos)
   filter_upwards [hout, hin] with n ho hi

@@ -42,7 +42,7 @@ theorem bpzPin_eq_interval (r : ℝ) (x : ℂ) :
     bpzPin r x = (2 * Real.pi)⁻¹ *
       ∫ θ in (0 : ℝ)..2 * Real.pi,
         Real.log (normPlus (x + Real.exp (-r) * Complex.exp (θ * Complex.I))) := by
-  have hm : Measurable fun a : ℂ => Real.log (normPlus a) :=
+  have hm :=
     Real.measurable_log.comp bpz_measurable_normPlus
   rw [bpzPin, bpz_integral_circleMeasure_eq x r (fun a => Real.log (normPlus a)) hm]
   rfl

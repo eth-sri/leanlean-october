@@ -52,7 +52,7 @@ theorem dual_williams_cut_real_bounds
     (sub_pos.mpr hα) (fun ω => (B ω).2) hData.1.2.1
   filter_upwards [horder, measurePreserving_snd.quasiMeasurePreserving.ae hJfin] with q hq hf
   have hcut := twoSidedReflectionCutMass_le_mass γ q.1 B Z q.2
-  have hcutfin : twoSidedReflectionCutMass γ q.1 B Z q.2 ≠ ⊤ :=
+  have hcutfin :=
     (hcut.trans_lt hf).ne
   refine ⟨ENNReal.toReal_nonneg, ENNReal.toReal_mono hf.ne hcut, ?_⟩
   intro hc

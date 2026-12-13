@@ -67,7 +67,7 @@ theorem weightedGmcBallMoment_lt_top_of_pos_charge_small
     (α : ℝ) (hα : 0 < α) (z : ℂ) (r : ℝ) (hr : 0 < r) (hr8 : r ≤ 1 / 8) (p : ℝ) (hp : 0 < p)
     (hpRange : p < min (4 / γ ^ 2) (2 / γ * (Q γ - α))) :
     weightedGmcBallMoment P M γ α z r p < ⊤ := by
-  let _ : IsProbabilityMeasure P := hX.1
+  let _ := hX.1
   obtain ⟨C, -, hC⟩ := gmc_ball_moment_sharp_upper_center P X hX γ hγ hγ2 M hM z p
     (lt_min_iff.mp hpRange).1
   have he : 0 < 2 * p + γ ^ 2 * p / 2 - γ ^ 2 * p ^ 2 / 2 - γ * α * p := by

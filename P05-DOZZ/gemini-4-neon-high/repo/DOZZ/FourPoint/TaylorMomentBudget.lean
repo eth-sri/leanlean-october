@@ -23,7 +23,7 @@ theorem twoRooted_optimized_order (γ α q : ℝ)
       q * r < min (4 / γ ^ 2) (2 / γ * (Q γ - α)) ∧
         γ * (Q γ - α + γ / 2) * r - γ ^ 2 * q * r ^ 2 / 2 =
           (γ / 2 + Q γ - α) ^ 2 / (2 * q) := by
-  have hqpos : 0 < q := zero_lt_one.trans hq
+  have hqpos := zero_lt_one.trans hq
   have hγsqpos : 0 < γ ^ 2 := sq_pos_of_pos hγ
   have hQmult : γ * Q γ = 2 + γ ^ 2 / 2 := by unfold Q; field_simp
   have hαmult : γ * α > γ ^ 2 / 2 := by
@@ -31,7 +31,7 @@ theorem twoRooted_optimized_order (γ α q : ℝ)
     nlinarith only [hh]
   have hαupper : γ * α < 2 := by simpa only [mul_comm] using (lt_div_iff₀ hγ).mp hα2
   have ha : 0 < γ / 2 + Q γ - α := by unfold Q; linarith only [hα2, hγ]
-  have hrpos : 0 < (γ / 2 + Q γ - α) / (γ * q) := div_pos ha (mul_pos hγ hqpos)
+  have hrpos := div_pos ha (mul_pos hγ hqpos)
   have horder : q * ((γ / 2 + Q γ - α) / (γ * q)) = (γ / 2 + Q γ - α) / γ := by
     field_simp
   have hbulk : (γ / 2 + Q γ - α) / γ < 4 / γ ^ 2 := by
@@ -64,21 +64,20 @@ theorem taylor_region_margins (κ W d n : ℝ)
     ∃ q δ ε η : ℝ, 1 < q ∧ 0 < δ ∧ δ < 1 ∧ 0 < ε ∧ 0 < η ∧ η < 2 - κ ∧
       η ≤ δ * d ∧ η ≤ n ∧
         κ - 2 + η ≤ -2 - 2 * ε + (1 - δ) * W / (2 * q) := by
-  let q : ℝ := (W + 2 * κ) / (4 * κ)
+  let q := (W + 2 * κ) / (4 * κ)
   have hq : 1 < q := by
-    dsimp only [q]
     apply (lt_div_iff₀ (by positivity : 0 < 4 * κ)).mpr
     linarith only [hW]
-  have hqpos : 0 < q := zero_lt_one.trans hq
+  have hqpos := zero_lt_one.trans hq
   let E : ℝ := W / (2 * q)
   have hE : κ < E := by
     apply (lt_div_iff₀ (mul_pos (by norm_num) hqpos)).mpr
     have heq : κ * (2 * q) = (W + 2 * κ) / 2 := by dsimp only [q]; field_simp; ring
     rw [heq]
     linarith only [hW]
-  have hEpos : 0 < E := hκ.trans hE
+  have hEpos := hκ.trans hE
   let g : ℝ := E - κ
-  have hg : 0 < g := sub_pos.mpr hE
+  have hg := sub_pos.mpr hE
   let δ : ℝ := min (1 / 2) (g / (4 * E))
   have hδ : 0 < δ := lt_min (by norm_num) (div_pos hg (by positivity))
   have hδ1 : δ < 1 := (min_le_left _ _).trans_lt (by norm_num)

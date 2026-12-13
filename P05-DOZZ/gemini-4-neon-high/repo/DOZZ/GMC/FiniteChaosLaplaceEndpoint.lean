@@ -200,13 +200,13 @@ theorem finiteChaosMatrixLaplaceInterpolationExpectation_endpoint_eq
     rw [Real.norm_eq_abs, abs_of_nonneg (Real.exp_nonneg _)]
     apply Real.exp_le_one_iff.mpr
     nlinarith [hs, hmass]
-  have hgAint : Integrable gA μ :=
+  have hgAint :=
     Integrable.of_bound hgAcont.aestronglyMeasurable 1 (ae_of_all μ hboundA)
-  have hgBint : Integrable gB μ :=
+  have hgBint :=
     Integrable.of_bound hgBcont.aestronglyMeasurable 1 (ae_of_all μ hboundB)
-  have hprodA : Integrable (fun z : (Fin (n + 1) → ℝ) × (Fin (n + 1) → ℝ) => gA z.1) ν :=
+  have hprodA :=
     hgAint.comp_fst μ
-  have hprodB : Integrable (fun z : (Fin (n + 1) → ℝ) × (Fin (n + 1) → ℝ) => gB z.2) ν :=
+  have hprodB :=
     hgBint.comp_snd μ
   have hfieldA (z : (Fin (n + 1) → ℝ) × (Fin (n + 1) → ℝ)) :
       kahaneInterpolatedMass
@@ -234,9 +234,7 @@ theorem finiteChaosMatrixLaplaceInterpolationExpectation_endpoint_eq
         Real.exp (-s * kahaneInterpolatedMass
           (finiteChaosLinearImageVector A) (finiteChaosLinearImageVector B)
           (finiteChaosMatrixRowVariance A) (finiteChaosMatrixRowVariance B) a γ 1 z)) =
-        fun z => gA z.1 := by
-      funext z
-      rw [hfieldA]
+        fun z => gA z.1 := by grind
     rw [hfun, integral_prod _ hprodA]
     simp [gA, μ]
   · change (∫ z, Real.exp (-s * kahaneInterpolatedMass
@@ -246,9 +244,7 @@ theorem finiteChaosMatrixLaplaceInterpolationExpectation_endpoint_eq
         Real.exp (-s * kahaneInterpolatedMass
           (finiteChaosLinearImageVector A) (finiteChaosLinearImageVector B)
           (finiteChaosMatrixRowVariance A) (finiteChaosMatrixRowVariance B) a γ 0 z)) =
-        fun z => gB z.2 := by
-      funext z
-      rw [hfieldB]
+        fun z => gB z.2 := by grind
     rw [hfun, integral_prod _ hprodB]
     simp [gB, μ]
 

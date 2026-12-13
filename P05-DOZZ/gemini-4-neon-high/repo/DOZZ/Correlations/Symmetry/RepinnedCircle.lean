@@ -36,7 +36,7 @@ theorem isCircleAverage_symmetryRepinned
   have hm : Tendsto (fun n => testMass (f n)) atTop (𝓝 1) := by
     let := circleMeasure_isProbability x r
     simpa [testMass] using hint (fun _ => (1 : ℝ)) continuous_const
-  have hd : Tendsto (fun n => ∫ z, f n z * symmetryReflectionPotential z) atTop (𝓝 D) :=
+  have hd :=
     hint _ symmetryReflectionPotential_continuous
   have hg : Tendsto (fun n => circleEnergyGap (1 - x) r (symmetryReflectionTest (f n)))
       atTop (𝓝 0) := by
@@ -77,10 +77,10 @@ theorem isCircleAverage_symmetryRepinned
     rw [he]
     exact eLpNorm_add_le (by norm_num)
   have hcanon := hYc.2.2 x r f hgap
-  have hzm : TendstoInMeasure P (fun n ω => Y ω (f n)) atTop (fun ω => Z ω x r) :=
+  have hzm :=
     tendstoInMeasure_of_tendsto_eLpNorm (by norm_num : (2 : ℝ≥0∞) ≠ 0)
       (by simpa only [Pi.sub_def] using hz)
-  have hym : TendstoInMeasure P (fun n ω => Y ω (f n)) atTop (fun ω => Yc ω x r) :=
+  have hym :=
     tendstoInMeasure_of_tendsto_eLpNorm (by norm_num : (2 : ℝ≥0∞) ≠ 0)
       (by simpa only [Pi.sub_def] using hcanon)
   exact tendstoInMeasure_ae_unique hzm hym

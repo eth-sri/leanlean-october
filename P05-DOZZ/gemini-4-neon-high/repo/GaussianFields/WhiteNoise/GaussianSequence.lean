@@ -56,9 +56,8 @@ def gaussianCoordinate {ι : Type*} (i : ι) : GaussianSequenceSpace ι → ℝ 
 
 @[fun_prop]
 theorem measurable_gaussianCoordinate {ι : Type*} (i : ι) :
-    Measurable (gaussianCoordinate i) := by
-  change Measurable (fun ω : GaussianSequenceSpace ι => ω i)
-  exact measurable_pi_apply i
+    Measurable (gaussianCoordinate i) :=
+  measurable_pi_apply i
 
 theorem aemeasurable_gaussianCoordinate {ι : Type*} (i : ι) :
     AEMeasurable (gaussianCoordinate i) (gaussianSequenceMeasure ι) :=
@@ -116,9 +115,7 @@ theorem map_const_mul_gaussianCoordinate {ι : Type*} (i : ι) (c : ℝ) :
     ProbabilityTheory.gaussianReal 0 (Real.toNNReal (c ^ (2 : Nat)))
   have hmul_meas :
       AEMeasurable (fun x : ℝ => c * x)
-        (Measure.map (gaussianCoordinate i) (gaussianSequenceMeasure ι)) := by
-    rw [(gaussianCoordinate_hasLaw i).map_eq]
-    fun_prop
+        (Measure.map (gaussianCoordinate i) (gaussianSequenceMeasure ι)) := by fun_prop
   rw [← AEMeasurable.map_map_of_aemeasurable
     hmul_meas (aemeasurable_gaussianCoordinate i)]
   rw [(gaussianCoordinate_hasLaw i).map_eq, standardGaussianReal,
@@ -199,10 +196,7 @@ theorem indepFun_gaussianCoordinate_gaussianLinearCombination {ι : Type*} [Deci
     intro j hj hjs
     have hji : j = i := by simpa [S] using hj
     exact his (hji ▸ hjs)
-  have htuple :
-      (fun ω (j : S) => gaussianCoordinate (j : ι) ω)
-        ⟂ᵢ[gaussianSequenceMeasure ι]
-      (fun ω (j : s) => gaussianCoordinate (j : ι) ω) :=
+  have htuple :=
     iIndepFun_gaussianCoordinate.indepFun_finset S s hdisjoint
       (fun j => measurable_gaussianCoordinate j)
   let φ : ((j : S) → ℝ) → ℝ := fun x => x ⟨i, by simp [S]⟩

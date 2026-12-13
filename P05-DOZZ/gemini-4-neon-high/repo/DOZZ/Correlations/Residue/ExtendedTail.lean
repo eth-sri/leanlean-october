@@ -34,10 +34,9 @@ theorem residue_ae_finite_of_tail
     have hmr := ENNReal.toReal_mono (measure_ne_top P _) hm
     have herr := (abs_le.mp (htail t ht)).2
     linarith only [hmr, herr]
-  have hz : (P {ω | Y ω = ⊤}).toReal ≤ 0 :=
+  have hz :=
     le_of_tendsto_of_tendsto tendsto_const_nhds hb hbound
-  have hmzero : P {ω | Y ω = ⊤} = 0 := by
-    exact (ENNReal.toReal_eq_zero_iff _).mp (le_antisymm hz ENNReal.toReal_nonneg) |>.resolve_right (measure_ne_top P _)
+  have hmzero := (ENNReal.toReal_eq_zero_iff _).mp (le_antisymm hz ENNReal.toReal_nonneg) |>.resolve_right (measure_ne_top P _)
   exact measure_eq_zero_iff_ae_notMem.mp hmzero
 
 /-- Extended masses with the uniform tail remainder have the real moment residue used in the

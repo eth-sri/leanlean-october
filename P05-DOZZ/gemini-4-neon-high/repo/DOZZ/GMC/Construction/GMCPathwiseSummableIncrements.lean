@@ -23,20 +23,19 @@ theorem ae_tendsto_of_summable_lintegral_abs_increments
     (hF : ∀ n, Measurable (F n))
     (hsum : (∑' n, ∫⁻ ω, ENNReal.ofReal |F n.succ ω - F n ω| ∂P) ≠ ∞) :
     ∀ᵐ ω ∂P, ∃ L : ℝ, Tendsto (fun n => F n ω) atTop (𝓝 L) := by
-  let Q : ℕ → Ω → ℝ≥0∞ := fun n ω => ENNReal.ofReal |F n.succ ω - F n ω|
+  let Q := fun n ω => ENNReal.ofReal |F n.succ ω - F n ω|
   have hQ (n : ℕ) : Measurable (Q n) := by
     exact ENNReal.measurable_ofReal.comp
       (continuous_abs.measurable.comp ((hF n.succ).sub (hF n)))
   have htotal : (∫⁻ ω, ∑' n, Q n ω ∂P) ≠ ∞ := by
     rw [lintegral_tsum (fun n => (hQ n).aemeasurable)]
     simpa only [Q] using hsum
-  have hfinite : ∀ᵐ ω ∂P, (∑' n, Q n ω) < ∞ :=
+  have hfinite :=
     ae_lt_top' (AEMeasurable.tsum fun n => (hQ n).aemeasurable) htotal
   filter_upwards [hfinite] with ω hω
   have hCauchy : CauchySeq (fun n => F n ω) := by
     apply cauchySeq_of_edist_le_of_tsum_ne_top (fun n => Q n ω)
     · intro n
-      dsimp [Q]
       rw [edist_dist, Real.dist_eq]
       exact le_of_eq (by rw [abs_sub_comm])
     · exact hω.ne

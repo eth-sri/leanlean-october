@@ -31,7 +31,6 @@ theorem cutoffWeightedGmcBallMass_le_inner_add_outer
     have hn := norm_add_le (x - z) z
     rw [sub_add_cancel] at hn
     simpa using lt_of_le_of_lt hn (by linarith)
-  change (∫⁻ x in Metric.ball z R, w x ∂μ) ≤ _
   calc
     _ ≤ ∫⁻ x in Metric.ball z R, (Metric.ball z a).indicator w x + ENNReal.ofReal W ∂μ := by
       apply setLIntegral_mono' Metric.isOpen_ball.measurableSet

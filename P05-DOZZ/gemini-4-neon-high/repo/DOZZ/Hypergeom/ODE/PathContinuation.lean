@@ -99,7 +99,7 @@ theorem pathContinuationSegment_mem_unitInterval {N i : ℕ} (hN : 0 < N)
     (ht : t ∈ Icc ((i : ℝ) / (N : ℝ)) (((i + 1 : ℕ) : ℝ) / (N : ℝ))) :
     t ∈ Icc (0 : ℝ) 1 := by
   have hNreal : 0 < (N : ℝ) := by exact_mod_cast hN
-  have hi1 : i + 1 ≤ N := Nat.succ_le_iff.mpr hi
+  have hi1 := Nat.succ_le_iff.mpr hi
   have hupper : ((i + 1 : ℕ) : ℝ) / (N : ℝ) ≤ 1 := by
     apply (div_le_one hNreal).2
     exact_mod_cast hi1
@@ -223,8 +223,6 @@ theorem path_continuation_lift_value_one_eq_final_disk
   let i := A.subdivision - 1
   have hi : i < A.subdivision := by have hpos := A.subdivision_pos; dsimp [i]; omega
   have hsucc : i + 1 = A.subdivision := by
-    have hpos := A.subdivision_pos
-    dsimp [i]
     omega
   have hNreal : 0 < (A.subdivision : ℝ) := by exact_mod_cast A.subdivision_pos
   have hseg : (1 : ℝ) ∈ Icc ((i : ℝ) / (A.subdivision : ℝ))
@@ -237,9 +235,7 @@ theorem path_continuation_lift_value_one_eq_final_disk
   have hcenter := A.centers A.subdivision le_rfl
   have hNdiv : (A.subdivision : ℝ) / (A.subdivision : ℝ) = 1 :=
     div_self hNreal.ne'
-  have hfinalCenter : (A.disks (i + 1)).center = γ 1 := by
-    rw [hsucc]
-    simpa [hNdiv] using hcenter
+  have hfinalCenter : (A.disks (i + 1)).center = γ 1 := by grind
   have hover := A.overlap i hi (γ 1) (by
     rw [← hfinalCenter]
     exact Metric.mem_ball_self (by linarith [A.radius_pos]))
@@ -285,7 +281,6 @@ theorem exists_path_continuation_lift_affine_reparam [CompleteSpace E]
     B.value_continuous hFchart hBchart hstart
   refine ⟨B, ?_⟩
   have hlast := hEq 1 (by norm_num)
-  change A.value (φ 1) = B.value 1 at hlast
   calc
     B.value 1 = A.value (φ 1) := hlast.symm
     _ = A.value (a + c) := by congr 1; simp [φ]

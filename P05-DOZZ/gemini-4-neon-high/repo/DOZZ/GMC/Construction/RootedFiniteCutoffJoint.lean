@@ -38,13 +38,13 @@ theorem regularizedGMC_joint_circle_tilt
             (fun ω' => γ * Xc ω' u r))))) ∂P := by
   classical
   let _ : IsProbabilityMeasure P := hX.1
-  let L : Ω → ℝ := fun ω => γ * Xc ω u r
-  let V : ℂ → ℝ := fun x => ∫ ω', Xc ω' x r ^ 2 ∂P
+  let L := fun ω => γ * Xc ω u r
+  let V := fun x => ∫ ω', Xc ω' x r ^ 2 ∂P
   let wick : Ω → ℝ≥0∞ := fun ω => ENNReal.ofReal
     (Real.exp (γ * Xc ω u r - γ ^ 2 / 2 * V u))
-  let field : Ω → TestFn → ℝ := fun ω f => X ω f
-  let fieldShift : Ω → TestFn → ℝ := fun ω f => X ω f + γ * circleCross u r f
-  let covCircle : ℂ → ℝ := fun x =>
+  let field := fun ω f => X ω f
+  let fieldShift := fun ω f => X ω f + γ * circleCross u r f
+  let covCircle := fun x =>
     gaussianCovariance P (fun ω' => Xc ω' x r) L
   have hL : IsGaussianL2Limit P X L := by
     simpa [L] using
@@ -78,8 +78,8 @@ theorem regularizedGMC_joint_circle_tilt
             rw [isCircleAverage_cross_covariance P X hX Xc hXc]
   obtain ⟨Z, hZcoord, hZae, hZmeas⟩ :=
     exists_measurable_continuousCircleProfile P X hX Xc hXc r
-  let Hroot : (TestFn → ℝ) → Measure ℂ → ℝ≥0∞ := H
-  have hHroot : Measurable (fun q : (TestFn → ℝ) × Measure ℂ => Hroot q.1 q.2) := hH
+  let Hroot := H
+  have hHroot := hH
   have hTransport := equatorGFF_tilted_test_continuousCircle_cutoff_lintegral
     P X hX Xc hXc r 1 γ L hL Z hZmeas hZae hcovCont Hroot hHroot
   have hProfileAE := continuousCircleCutoffMeasure_ae_eq_regularizedGMC

@@ -67,7 +67,7 @@ theorem firstResidue_eq {γ : ℝ} (hγ : 0 < γ) (η R : ℝ) :
   have hA0 : (2 : ℝ) ^ (-(4 * (1 - 2 * η / γ))) ≠ 0 := by positivity
   generalize (2 : ℝ) ^ (-(4 * (1 - 2 * η / γ))) = A at h hA0 ⊢
   generalize (2 : ℝ) ^ (4 * (1 - 2 * η / γ)) = B at h ⊢
-  have hB : B = A⁻¹ := eq_inv_of_mul_eq_one_right h
+  have hB := eq_inv_of_mul_eq_one_right h
   subst hB
   rw [Q]
   field_simp
@@ -83,7 +83,7 @@ theorem secondResidue_eq {γ : ℝ} (hγ : 0 < γ) (η R : ℝ) :
   have hA0 : (2 : ℝ) ^ (-(4 * (1 + 2 * η / γ))) ≠ 0 := by positivity
   generalize (2 : ℝ) ^ (-(4 * (1 + 2 * η / γ))) = A at h hA0 ⊢
   generalize (2 : ℝ) ^ (4 * (1 + 2 * η / γ)) = B at h ⊢
-  have hB : B = A⁻¹ := eq_inv_of_mul_eq_one_right h
+  have hB := eq_inv_of_mul_eq_one_right h
   subst hB
   field_simp
   ring

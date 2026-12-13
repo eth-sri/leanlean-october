@@ -65,7 +65,7 @@ theorem ennreal_root_mul_ofReal_rpow_eq
     (C : ℝ≥0∞) (hC : C < ⊤) (a xi p : ℝ) (ha : 0 < a) (hp : 0 < p) :
     (C * ENNReal.ofReal (a ^ xi)) ^ (1 / p) =
       C ^ (1 / p) * ENNReal.ofReal (a ^ (xi / p)) := by
-  have hreal : 0 < a ^ xi := Real.rpow_pos_of_pos ha xi
+  have hreal := Real.rpow_pos_of_pos ha xi
   calc
     _ = C ^ (1 / p) * ENNReal.rpow (ENNReal.ofReal (a ^ xi)) (1 / p) :=
       ENNReal.mul_rpow_of_ne_top hC.ne ENNReal.ofReal_ne_top _
@@ -94,8 +94,7 @@ theorem weighted_cutoff_core_rpow_identity
         δ ^ (weightedCutoffMomentScaleExponent γ α p / p) := by
   have hδbase : 0 ≤ δ := hδ.le
   have hrecip : 0 ≤ (1 / 8 : ℝ)⁻¹ := by positivity
-  rw [show δ / (1 / 8 : ℝ) = δ * (1 / 8 : ℝ)⁻¹ by field_simp]
-  rw [Real.mul_rpow hδbase hrecip]
+  rw [show δ / (1 / 8 : ℝ) = δ * (1 / 8 : ℝ)⁻¹ by field_simp, Real.mul_rpow hδbase hrecip]
   calc
     _ = (δ ^ (-γ * α) * δ ^
           ((2 * p + γ ^ 2 * p / 2 - γ ^ 2 * p ^ 2 / 2) / p)) *
@@ -195,18 +194,16 @@ theorem cutoffWeightedGmcBallMoment_positive_lp_shell_bound
   let shell : ℕ → Ω → ℝ≥0∞ := fun n ω => cutoffDyadicBallWeight γ α R N n *
     regularizedGMC P Xc γ (Real.log (1 / δ)) ω
       (Metric.ball z (cutoffDyadicBallRadius R n))
-  let term : Option ℕ → Ω → ℝ≥0∞ := fun i ω =>
+  let term := fun i ω =>
     match i with
     | none => core ω
     | some n => shell n ω
-  let indices : Finset (Option ℕ) :=
+  let indices :=
     insert none ((Finset.range (N + 1)).image some)
   have hcoreMeas : AEMeasurable core P := by
-    dsimp [core]
     exact aemeasurable_const.mul (regularizedGMC_mass_aemeasurable P X hX Xc hXc γ
       (Real.log (1 / δ)) (Metric.ball z δ) Metric.isOpen_ball.measurableSet)
   have hshellMeas (n : ℕ) : AEMeasurable (shell n) P := by
-    dsimp [shell]
     exact aemeasurable_const.mul (regularizedGMC_mass_aemeasurable P X hX Xc hXc γ
       (Real.log (1 / δ)) (Metric.ball z (cutoffDyadicBallRadius R n))
       Metric.isOpen_ball.measurableSet)

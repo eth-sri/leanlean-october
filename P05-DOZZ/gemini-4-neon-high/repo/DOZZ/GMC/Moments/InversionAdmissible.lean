@@ -149,7 +149,6 @@ private theorem exists_abs_log_norm_bound {K : Set ℂ} (hK : IsCompact K)
   by_cases hne : K.Nonempty
   · let f : ℂ → ℝ := fun x => |Real.log ‖x‖|
     have hf : ContinuousOn f K := by
-      dsimp [f]
       apply ContinuousOn.abs
       apply Real.continuousOn_log.comp continuous_norm.continuousOn
       intro x hx

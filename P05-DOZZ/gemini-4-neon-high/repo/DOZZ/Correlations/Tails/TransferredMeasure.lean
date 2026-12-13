@@ -44,9 +44,9 @@ theorem transferred_measure_density_bound (z : ℂ) (γ N : ℝ) :
 /-- Translating and removing the pin preserves finiteness of the source measure. -/
 theorem transferred_measure_finite (μ : Measure ℂ) [IsFiniteMeasure μ]
     (z : ℂ) (γ N : ℝ) : IsFiniteMeasure (transferredMeasure μ z γ N) := by
-  let d : ℂ → ℝ≥0∞ := fun w => ENNReal.ofReal
+  let d := fun w => ENNReal.ofReal
     (Real.exp (-γ * N) * Real.exp ((γ ^ 2 + 4) * Real.log (normPlus w)))
-  let C : ℝ≥0∞ := ENNReal.ofReal
+  let C := ENNReal.ofReal
     (Real.exp (-γ * N) * Real.exp ((γ ^ 2 + 4) * Real.log (normPlus z + 1)))
   have hb : ∫⁻ w, d w ∂μ.restrict (Metric.ball z 1) ≤
       C * μ (Metric.ball z 1) := by
@@ -102,7 +102,7 @@ theorem transferred_measure_test_integral (μ : Measure ℂ) (z : ℂ) (γ N : �
   apply integral_restrict_eq_integral_of_zero_on_compl μ _ Metric.isOpen_ball.measurableSet
   intro w hw
   rw [hg w]
-  have hfw : f (w-z) = 0 := image_eq_zero_of_notMem_tsupport (fun h => hw (by
+  have hfw := image_eq_zero_of_notMem_tsupport (fun h => hw (by
     have hh := hfU h
     simpa only [Metric.mem_ball, dist_eq_norm, sub_zero] using hh))
   rw [hfw, zero_mul]

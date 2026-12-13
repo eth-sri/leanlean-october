@@ -47,10 +47,7 @@ theorem continuous_abkCutoffSelfConvolution {d : Nat} (ζ : ABKCutoff d) :
     Continuous (abkCutoffSelfConvolution ζ) := by
   have hζ_int : Integrable ζ (volume : Measure (Vec d)) :=
     ζ.continuous.integrable_of_hasCompactSupport ζ.hasCompactSupport
-  have hconv :
-      Continuous
-        (((ζ : Vec d → ℝ) ⋆[ContinuousLinearMap.mul ℝ ℝ, (volume : Measure (Vec d))]
-          ζ)) :=
+  have hconv :=
     ζ.hasCompactSupport.continuous_convolution_right
       (ContinuousLinearMap.mul ℝ ℝ) hζ_int.locallyIntegrable ζ.continuous
   refine hconv.congr ?_
@@ -68,8 +65,8 @@ theorem abkCutoffSelfConvolution_eq_zero_of_two_lt_norm {d : Nat}
   · simp [hy]
   by_cases hxy : ζ (x - y) = 0
   · simp [hxy]
-  have hy_norm : euclideanNorm y ≤ 1 := ζ.support_subset_unitBall hy
-  have hxy_norm : euclideanNorm (x - y) ≤ 1 := ζ.support_subset_unitBall hxy
+  have hy_norm := ζ.support_subset_unitBall hy
+  have hxy_norm := ζ.support_subset_unitBall hxy
   have hdecomp : y + (x - y) = x := by
     ext i
     simp only [Pi.add_apply, Pi.sub_apply]
@@ -126,8 +123,8 @@ theorem abkCutoffSelfConvolution_radial_eq_zero_of_two_lt {d : Nat} (hd : 0 < d)
 theorem abkCutoffSelfConvolution_radial {d : Nat} (ζ : ABKCutoff d) {x y : Vec d}
     (h : euclideanNorm x = euclideanNorm y) :
     abkCutoffSelfConvolution ζ x = abkCutoffSelfConvolution ζ y := by
-  let xE : EuclideanSpace ℝ (Fin d) := WithLp.toLp 2 x
-  let yE : EuclideanSpace ℝ (Fin d) := WithLp.toLp 2 y
+  let xE := WithLp.toLp 2 x
+  let yE := WithLp.toLp 2 y
   have hnorm : ‖xE‖ = ‖yE‖ := by
     simpa [xE, yE, norm_toLp_two_eq_euclideanNorm] using h
   let R : EuclideanSpace ℝ (Fin d) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin d) :=

@@ -74,7 +74,6 @@ theorem dual_source_decoupling_bound
     rw [ENNReal.rpow_neg, ENNReal.rpow_neg]
     exact ENNReal.inv_le_inv.mpr (ENNReal.rpow_le_rpow hb hq.le)
   have hex : γ^2*(3*(s/r))/2*(q^2+q) = d*(s/r) := by dsimp only [d]; ring
-  dsimp only at hcmp
   rw [hex] at hcmp
   have hb := dual_lateral_comparison_real_bound
     (dualSeparatedInverseMoment P M γ α₁ α₂ α₃ q z s r)

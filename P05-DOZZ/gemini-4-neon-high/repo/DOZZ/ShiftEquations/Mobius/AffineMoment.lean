@@ -37,7 +37,6 @@ theorem repinWeight_affine (a b : ℂ) (ha : a ≠ 0) (y : ℂ) :
     repinWeight a b (a * y + b) = Real.exp (4 * affineDefect a b y) := by
   have hy := normPlus_pos' y
   have hψ := normPlus_pos' (a * y + b)
-  have hapos : 0 < ‖a‖ := norm_pos_iff.mpr ha
   unfold repinWeight affineDefect
   rw [affineInv_affine a b ha y,
     show 4 * (Real.log (normPlus (a * y + b)) - Real.log (normPlus y) - Real.log ‖a‖ / 2) =

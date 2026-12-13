@@ -141,9 +141,7 @@ theorem euclideanNormSq_smul {d : Nat} (c : ℝ) (x : Vec d) :
 
 theorem euclideanNorm_smul {d : Nat} (c : ℝ) (x : Vec d) :
     euclideanNorm (c • x) = |c| * euclideanNorm x := by
-  rw [euclideanNorm, euclideanNorm, euclideanNormSq_smul]
-  rw [Real.sqrt_mul (sq_nonneg c)]
-  rw [Real.sqrt_sq_eq_abs]
+  rw [euclideanNorm, euclideanNorm, euclideanNormSq_smul, Real.sqrt_mul (sq_nonneg c), Real.sqrt_sq_eq_abs]
 
 theorem euclideanNormSq_neg {d : Nat} (x : Vec d) :
     euclideanNormSq (-x) = euclideanNormSq x := by
@@ -156,10 +154,7 @@ theorem euclideanNorm_neg {d : Nat} (x : Vec d) :
 
 theorem euclideanNormSq_sub_comm {d : Nat} (x y : Vec d) :
     euclideanNormSq (x - y) = euclideanNormSq (y - x) := by
-  have hxy : x - y = -(y - x) := by
-    ext i
-    simp only [Pi.sub_apply, Pi.neg_apply]
-    ring
+  have hxy : x - y = -(y - x) := by grind
   rw [hxy, euclideanNormSq_neg]
 
 theorem euclideanNorm_sub_comm {d : Nat} (x y : Vec d) :

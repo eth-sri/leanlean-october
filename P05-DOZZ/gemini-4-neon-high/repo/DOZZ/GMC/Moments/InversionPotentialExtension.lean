@@ -39,7 +39,7 @@ theorem continuous_inversionCirclePotential (y : ℂ) (s : ℝ) :
 /-- Away from zero the continuous extension is the literal inverted circle potential. -/
 theorem inversionCirclePotential_eq_innerPot (y : ℂ) (s : ℝ) {x : ℂ} (hx : x ≠ 0) :
     inversionCirclePotential y s x = innerPot y s x⁻¹ := by
-  have hn : 0 < ‖x‖ := norm_pos_iff.mpr hx
+  have hn := norm_pos_iff.mpr hx
   have hdist : ‖x⁻¹ - y‖ = ‖1 - x * y‖ / ‖x‖ := by
     have hm : x * (x⁻¹ - y) = 1 - x * y := by
       rw [mul_sub, mul_inv_cancel₀ hx]

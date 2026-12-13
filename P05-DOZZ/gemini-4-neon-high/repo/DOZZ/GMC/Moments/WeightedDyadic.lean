@@ -142,7 +142,7 @@ theorem exists_subunit_order_below_gamma_insertion {γ : ℝ}
     have hγsq : γ ^ 2 < 4 := by linarith only [mul_lt_mul'' hγ2 hγ2 hγ.le hγ.le]
     rw [one_lt_div (sq_pos_of_pos hγ)]
     linarith only [hγsq]
-  have hpbulk : p < 4 / γ ^ 2 := lt_of_le_of_lt hp1 hbulk
+  have hpbulk := lt_of_le_of_lt hp1 hbulk
   refine ⟨p, hp, hp1, ?_⟩
   rw [lt_min_iff]
   exact ⟨hpbulk, by simpa [s] using hpin⟩
@@ -259,9 +259,6 @@ theorem weightedGmcBallMass_translate
   rw [weightedGmcBallMass, weightedGmcBallMass,
     ← lintegral_indicator Metric.isOpen_ball.measurableSet,
     ← lintegral_indicator Metric.isOpen_ball.measurableSet]
-  change (∫⁻ x, (Metric.ball z R).indicator
-      (fun y => ENNReal.rpow (ENNReal.ofReal ‖y - z‖) (-γ * α)) x ∂μ) =
-    ∫⁻ x, (Metric.ball 0 R).indicator f x ∂Measure.map (fun x : ℂ => x - z) μ
   rw [lintegral_map' (by
     exact (hf.indicator Metric.isOpen_ball.measurableSet).aemeasurable)
     htranslate.aemeasurable]
@@ -281,7 +278,7 @@ theorem weightedGmcBallMass_translate
 theorem measure_sub_pushforward_ball
     (μ : Measure ℂ) (z : ℂ) (R : ℝ) :
     Measure.map (fun x : ℂ => x - z) μ (Metric.ball 0 R) = μ (Metric.ball z R) := by
-  have hf : Measurable (fun x : ℂ => x - z) := measurable_sub_const z
+  have hf := measurable_sub_const z
   rw [Measure.map_apply hf Metric.isOpen_ball.measurableSet]
   congr 1
   ext x

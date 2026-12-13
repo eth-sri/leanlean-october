@@ -80,7 +80,6 @@ theorem cutoffWeightedGmcBallMoment_nonpos_subunit_scale_formula
         _ = _ := by rw [hpowProd]
     _ = ENNReal.ofReal (2 ^ η) * base * ENNReal.ofReal (R ^ η) := by
       have h2R : s ^ η = (2 : ℝ) ^ η * R ^ η := by
-        dsimp [s]
         rw [Real.mul_rpow (by norm_num : (0 : ℝ) ≤ 2) hR.le]
       rw [h2R]
       calc

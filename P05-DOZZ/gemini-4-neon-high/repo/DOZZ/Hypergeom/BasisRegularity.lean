@@ -17,8 +17,6 @@ namespace DOZZ.Proofs
 theorem gaussCutPlane_subset_gaussSlitPlane :
     gaussCutPlane ⊆ gaussSlitPlane := by
   intro z hz
-  change z.im ≠ 0 ∨ z.re < 1
-  change z.im ≠ 0 ∨ (0 < z.re ∧ z.re < 1) at hz
   rcases hz with him | ⟨_, hlt⟩
   · exact Or.inl him
   · exact Or.inr hlt
@@ -27,7 +25,6 @@ theorem gaussCutPlane_subset_Complex_slitPlane :
     gaussCutPlane ⊆ Complex.slitPlane := by
   intro z hz
   rw [Complex.mem_slitPlane_iff]
-  change z.im ≠ 0 ∨ (0 < z.re ∧ z.re < 1) at hz
   rcases hz with him | ⟨hpos, _⟩
   · exact Or.inr him
   · exact Or.inl hpos
@@ -35,8 +32,6 @@ theorem gaussCutPlane_subset_Complex_slitPlane :
 private theorem one_sub_gaussCutPlane_subset_gaussSlitPlane :
     (fun z : ℂ => 1 - z) ⁻¹' gaussSlitPlane ⊇ gaussCutPlane := by
   intro z hz
-  change (1 - z).im ≠ 0 ∨ (1 - z).re < 1
-  change z.im ≠ 0 ∨ (0 < z.re ∧ z.re < 1) at hz
   rcases hz with him | ⟨_, hlt⟩
   · left
     have him' : (1 - z).im = -z.im := by simp
@@ -64,8 +59,6 @@ private theorem one_sub_gaussCutPlane_subset_Complex_slitPlane :
 theorem one_sub_gaussCutPlane_subset_gaussCutPlane :
     (fun z : ℂ => 1 - z) ⁻¹' gaussCutPlane ⊇ gaussCutPlane := by
   intro z hz
-  change 1 - z ∈ gaussCutPlane
-  change z.im ≠ 0 ∨ (0 < z.re ∧ z.re < 1) at hz
   rcases hz with him | ⟨hpos, hlt⟩
   · left
     have him' : (1 - z).im = -z.im := by simp
@@ -86,11 +79,7 @@ theorem two_sub_parameter_ne_nat_neg {c : ℂ}
     (hc : ∀ n : ℤ, c ≠ (n : ℂ)) : ∀ n : ℕ, 2 - c ≠ -(n : ℂ) := by
   intro n heq
   apply hc (n + 2)
-  have hcast : c = (n : ℂ) + 2 := by
-    calc
-      c = 2 - (2 - c) := by ring
-      _ = 2 - (-(n : ℂ)) := by rw [heq]
-      _ = (n : ℂ) + 2 := by ring
+  have hcast : c = (n : ℂ) + 2 := by grind
   exact_mod_cast hcast
 
 theorem one_add_a_add_b_sub_c_ne_nat_neg {a b c : ℂ}
@@ -98,11 +87,7 @@ theorem one_add_a_add_b_sub_c_ne_nat_neg {a b c : ℂ}
     ∀ n : ℕ, 1 + a + b - c ≠ -(n : ℂ) := by
   intro n heq
   apply hδ (n + 1)
-  have hcast : c - a - b = (n : ℂ) + 1 := by
-    calc
-      c - a - b = 1 - (1 + a + b - c) := by ring
-      _ = 1 - (-(n : ℂ)) := by rw [heq]
-      _ = (n : ℂ) + 1 := by ring
+  have hcast : c - a - b = (n : ℂ) + 1 := by grind
   exact_mod_cast hcast
 
 private theorem one_add_c_sub_a_sub_b_ne_nat_neg {a b c : ℂ}
@@ -110,11 +95,7 @@ private theorem one_add_c_sub_a_sub_b_ne_nat_neg {a b c : ℂ}
     ∀ n : ℕ, 1 + c - a - b ≠ -(n : ℂ) := by
   intro n heq
   apply hδ (-(n + 1))
-  have hcast : c - a - b = -((n : ℂ) + 1) := by
-    calc
-      c - a - b = (1 + c - a - b) - 1 := by ring
-      _ = -(n : ℂ) - 1 := by rw [heq]
-      _ = -((n : ℂ) + 1) := by ring
+  have hcast : c - a - b = -((n : ℂ) + 1) := by grind
   exact_mod_cast hcast
 
 /-- The first local solution at zero inherits holomorphy from the defining family. -/
@@ -122,7 +103,6 @@ theorem gaussFMinus_differentiableOn_cutPlane
     {H : ℂ → ℂ → ℂ → ℂ → ℂ} (hH : IsGaussHypergeometricFamily H)
     (a b c : ℂ) (hc : ∀ n : ℤ, c ≠ (n : ℂ)) :
     DifferentiableOn ℂ (gaussFMinus H a b c) gaussCutPlane := by
-  change DifferentiableOn ℂ (H a b c) gaussCutPlane
   exact ((hH a b c (parameter_ne_nat_neg_of_ne_int hc)).1).mono
     gaussCutPlane_subset_gaussSlitPlane
 
@@ -138,8 +118,6 @@ theorem gaussFPlus_differentiableOn_cutPlane
   have htransOn : DifferentiableOn ℂ
       (H (a - c + 1) (b - c + 1) (2 - c)) gaussCutPlane :=
     htrans.1.mono gaussCutPlane_subset_gaussSlitPlane
-  change DifferentiableOn ℂ
-    (fun z : ℂ => z ^ (1 - c) * H (a - c + 1) (b - c + 1) (2 - c) z) gaussCutPlane
   exact hpow.mul htransOn
 
 /-- The first local solution at one is holomorphic on the common cut plane. -/
@@ -172,9 +150,6 @@ theorem gaussGPlus_differentiableOn_cutPlane
   have htransOn : DifferentiableOn ℂ
       (fun z : ℂ => H (c - b) (c - a) (1 + c - a - b) (1 - z)) gaussCutPlane :=
     htrans.1.comp harg one_sub_gaussCutPlane_subset_gaussSlitPlane
-  change DifferentiableOn ℂ
-    (fun z : ℂ => (1 - z) ^ (c - a - b) *
-      H (c - b) (c - a) (1 + c - a - b) (1 - z)) gaussCutPlane
   exact hpow.mul htransOn
 
 end DOZZ.Proofs

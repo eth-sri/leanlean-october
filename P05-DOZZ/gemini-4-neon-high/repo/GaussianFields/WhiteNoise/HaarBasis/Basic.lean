@@ -187,17 +187,17 @@ noncomputable def haarBasisSubmodule (d : Nat) :
     (Set.range (haarBasisLp : HaarBasisIndex d → Lp ℝ 2 (volume : Measure (Vec d))))
 
 theorem haarBasisLp_mem_haarBasisSubmodule {d : Nat} (idx : HaarBasisIndex d) :
-    haarBasisLp idx ∈ haarBasisSubmodule d := by
-  exact Submodule.subset_span ⟨idx, rfl⟩
+    haarBasisLp idx ∈ haarBasisSubmodule d :=
+  Submodule.subset_span ⟨idx, rfl⟩
 
 theorem haarFatherPacketLp_mem_haarBasisSubmodule {d : Nat} (cell : Fin d → ℤ) :
-    haarFatherPacketLp cell ∈ haarBasisSubmodule d := by
-  exact haarBasisLp_mem_haarBasisSubmodule (HaarBasisIndex.father cell)
+    haarFatherPacketLp cell ∈ haarBasisSubmodule d :=
+  haarBasisLp_mem_haarBasisSubmodule (HaarBasisIndex.father cell)
 
 theorem haarWaveletPacketLp_mem_haarBasisSubmodule_of_nonnegative {d : Nat}
     (idx : HaarWaveletIndex d) (hscale : 0 ≤ idx.scale) :
-    haarWaveletPacketLp idx ∈ haarBasisSubmodule d := by
-  exact haarBasisLp_mem_haarBasisSubmodule
+    haarWaveletPacketLp idx ∈ haarBasisSubmodule d :=
+  haarBasisLp_mem_haarBasisSubmodule
     (HaarBasisIndex.wavelet ⟨idx, hscale⟩)
 
 theorem haarPacketLp_mem_haarBasisSubmodule_of_signature
@@ -273,10 +273,7 @@ theorem haarPacketLp_father_mem_haarBasisSubmodule_nat_scale
       intro cell
       let parent := haarParentCell cell
       let side := haarCellSide cell
-      have hparent :
-          haarPacketLp
-              { scale := (n : ℤ), cell := parent, signature := fun _ => false } ∈
-            haarBasisSubmodule d :=
+      have hparent :=
         ih parent
       have hchild := haarPacketLp_child_father_mem_haarBasisSubmodule
         (d := d) (j := (n : ℤ)) (by exact_mod_cast Nat.zero_le n)
@@ -289,8 +286,7 @@ theorem haarPacketLp_father_mem_haarBasisSubmodule_of_nonnegative
     {d : Nat} {j : ℤ} (hj : 0 ≤ j) (cell : Fin d → ℤ) :
     haarPacketLp { scale := j, cell := cell, signature := fun _ => false } ∈
       haarBasisSubmodule d := by
-  have hjcast : j = (j.toNat : ℤ) := (Int.eq_natCast_toNat).2 hj
-  rw [hjcast]
+  rw [(Int.eq_natCast_toNat).2 hj]
   exact haarPacketLp_father_mem_haarBasisSubmodule_nat_scale j.toNat cell
 
 end GaussianFields

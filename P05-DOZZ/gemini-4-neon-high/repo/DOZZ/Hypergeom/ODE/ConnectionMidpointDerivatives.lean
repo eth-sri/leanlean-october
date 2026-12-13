@@ -75,12 +75,9 @@ private theorem familyParameterValue_comp_differentiableAt
     (hSDiff : DifferentiableAt ℂ S p) (z : ℂ) (hz : ‖z‖ < 1) :
     DifferentiableAt ℂ (fun q : ℂ × ℂ × ℂ => H (S q).1 (S q).2.1 (S q).2.2 z) p := by
   have hOn := IsGaussHypergeometricFamily.differentiableOn_params_unitDisk hH hz
-  have hAt : DifferentiableAt ℂ
-      (fun q : ℂ × ℂ × ℂ => H q.1 q.2.1 q.2.2 z) (S p) :=
+  have hAt :=
     (hOn (S p) hS).differentiableAt
       (gaussParameterPoleFreeDomain_isOpen.mem_nhds hS)
-  change DifferentiableAt ℂ
-    ((fun q : ℂ × ℂ × ℂ => H q.1 q.2.1 q.2.2 z) ∘ S) p
   exact hAt.comp p hSDiff
 
 private theorem familyParameterDeriv_comp_differentiableAt
@@ -92,15 +89,11 @@ private theorem familyParameterDeriv_comp_differentiableAt
     DifferentiableAt ℂ
       (fun q : ℂ × ℂ × ℂ => deriv (fun w => H (S q).1 (S q).2.1 (S q).2.2 w) z) p := by
   have hOn := IsGaussHypergeometricFamily.differentiableAt_params_deriv_unitDisk hH hS hz
-  have hAt : DifferentiableAt ℂ
-      (fun q : ℂ × ℂ × ℂ => deriv (fun w => H q.1 q.2.1 q.2.2 w) z) (S p) := hOn
-  change DifferentiableAt ℂ
-    ((fun q : ℂ × ℂ × ℂ => deriv (fun w => H q.1 q.2.1 q.2.2 w) z) ∘ S) p
+  have hAt := hOn
   exact hAt.comp p hSDiff
 
-private theorem gaussSlitPlane_isOpen_for_connection : IsOpen gaussSlitPlane := by
-  change IsOpen ({z : ℂ | z.im ≠ 0} ∪ {z | z.re < 1})
-  exact (isOpen_compl_singleton.preimage Complex.continuous_im).union
+private theorem gaussSlitPlane_isOpen_for_connection : IsOpen gaussSlitPlane :=
+  (isOpen_compl_singleton.preimage Complex.continuous_im).union
     (isOpen_Iio.preimage Complex.continuous_re)
 
 private theorem gaussFPlus_deriv_midpoint_formula
@@ -151,11 +144,8 @@ theorem gaussFMinus_midpoint_deriv_differentiableAt_params
       (fun q => deriv (gaussFMinus H q.1 q.2.1 q.2.2) (1 / 2 : ℂ)) p := by
   have hp0 := connectionDomain_subset_poleFree hp
   have hmap : DifferentiableAt ℂ (fun q : ℂ × ℂ × ℂ => q) p := by fun_prop
-  have h := familyParameterDeriv_comp_differentiableAt hH p id hp0 hmap
+  exact familyParameterDeriv_comp_differentiableAt hH p id hp0 hmap
     (1 / 2 : ℂ) (by norm_num)
-  change DifferentiableAt ℂ
-    (fun q : ℂ × ℂ × ℂ => deriv (fun z => H q.1 q.2.1 q.2.2 z) (1 / 2 : ℂ)) p
-  exact h
 
 /-- The derivative of the second zero-basis function at the midpoint varies holomorphically in
 the connection parameters. -/
@@ -182,12 +172,7 @@ theorem gaussFPlus_midpoint_deriv_differentiableAt_params
   have hcoefPow := hcoeff.mul hpowNeg
   have hfirst := hcoefPow.mul hval
   have hsecond := hpow.mul hder
-  have hsum : DifferentiableAt ℂ (fun q : ℂ × ℂ × ℂ =>
-      (1 - q.2.2) * (1 / 2 : ℂ) ^ (-q.2.2) *
-          H (q.1 - q.2.2 + 1) (q.2.1 - q.2.2 + 1) (2 - q.2.2) (1 / 2 : ℂ) +
-        (1 / 2 : ℂ) ^ (1 - q.2.2) *
-          deriv (H (q.1 - q.2.2 + 1) (q.2.1 - q.2.2 + 1) (2 - q.2.2)) (1 / 2 : ℂ)) p := by
-    exact hfirst.add hsecond
+  have hsum := hfirst.add hsecond
   have hlocal : (fun q : ℂ × ℂ × ℂ =>
       deriv (gaussFPlus H q.1 q.2.1 q.2.2) (1 / 2 : ℂ)) =ᶠ[𝓝 p]
       (fun q => (1 - q.2.2) * (1 / 2 : ℂ) ^ (-q.2.2) *
@@ -242,8 +227,6 @@ theorem gaussGMinus_midpoint_deriv_differentiableAt_params
       (fun q => deriv (gaussGMinus H q.1 q.2.1 q.2.2) (1 / 2 : ℂ)) p := by
   have hSdiff : DifferentiableAt ℂ midpointGMinusParameters p := by
     fun_prop [midpointGMinusParameters]
-  have hder := familyParameterDeriv_comp_differentiableAt hH p midpointGMinusParameters
-    (midpointGMinusParameters_mem hp) hSdiff (1 / 2 : ℂ) (by norm_num)
   have hlocal : (fun q : ℂ × ℂ × ℂ =>
       deriv (gaussGMinus H q.1 q.2.1 q.2.2) (1 / 2 : ℂ)) =ᶠ[𝓝 p]
       (fun q => -deriv (H q.1 q.2.1 (1 + q.1 + q.2.1 - q.2.2)) (1 / 2 : ℂ)) := by
@@ -252,7 +235,7 @@ theorem gaussGMinus_midpoint_deriv_differentiableAt_params
   have hright : DifferentiableAt ℂ
       (fun q : ℂ × ℂ × ℂ =>
         -deriv (H q.1 q.2.1 (1 + q.1 + q.2.1 - q.2.2)) (1 / 2 : ℂ)) p := by
-    have hmap : DifferentiableAt ℂ midpointGMinusParameters p := hSdiff
+    have hmap := hSdiff
     have hcomp := familyParameterDeriv_comp_differentiableAt hH p midpointGMinusParameters
       (midpointGMinusParameters_mem hp) hmap (1 / 2 : ℂ) (by norm_num)
     simpa [midpointGMinusParameters] using hcomp.neg
@@ -350,14 +333,9 @@ theorem gaussGPlus_midpoint_deriv_differentiableAt_params
     hdeltaSub.const_cpow (Or.inl (by norm_num))
   have hcoeff : DifferentiableAt ℂ
       (fun q : ℂ × ℂ × ℂ => -(q.2.2 - q.1 - q.2.1)) p := by fun_prop
-  have hfirst : DifferentiableAt ℂ (fun q : ℂ × ℂ × ℂ =>
-      -(q.2.2 - q.1 - q.2.1) * (1 / 2 : ℂ) ^ (q.2.2 - q.1 - q.2.1 - 1) *
-        H (q.2.2 - q.2.1) (q.2.2 - q.1) (1 + q.2.2 - q.1 - q.2.1) (1 / 2 : ℂ)) p :=
+  have hfirst :=
     (hcoeff.mul hpowSub).mul hval
-  have hsecond : DifferentiableAt ℂ (fun q : ℂ × ℂ × ℂ =>
-      (1 / 2 : ℂ) ^ (q.2.2 - q.1 - q.2.1) *
-        deriv (H (q.2.2 - q.2.1) (q.2.2 - q.1)
-          (1 + q.2.2 - q.1 - q.2.1)) (1 / 2 : ℂ)) p := hpow.mul hder
+  have hsecond := hpow.mul hder
   have hsum := hfirst.sub hsecond
   have hlocal : (fun q : ℂ × ℂ × ℂ =>
       deriv (gaussGPlus H q.1 q.2.1 q.2.2) (1 / 2 : ℂ)) =ᶠ[𝓝 p]

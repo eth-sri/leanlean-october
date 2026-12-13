@@ -65,14 +65,14 @@ theorem reflected_pareto_lower_cut_bound (p a ε : ℝ) (hp : 0 < p) (ha : 0 < a
       p * ε ^ (1 - a) / (1 - a) := by
   have hf := (reflected_pareto_integral p a hp ha ha₁).1.mono_set
     (show Ioc 0 ε ⊆ Ioi (0 : ℝ) from fun _ hw => hw.1)
-  have hi : IntegrableOn (fun w : ℝ => w ^ (-a)) (Ioc 0 ε) :=
+  have hi :=
     (intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := ε)
       (by linarith only [ha₁] : -1 < -a)).1
-  have hg : IntegrableOn (fun w : ℝ => p * w ^ (-a)) (Ioc 0 ε) := hi.const_mul p
+  have hg := hi.const_mul p
   have hb : ∀ᵐ w ∂(volume.restrict (Ioc 0 ε)),
       ‖((1 + w) ^ (-p) - 1) * w ^ (-a - 1)‖ ≤ p * w ^ (-a) := by
     filter_upwards [ae_restrict_mem measurableSet_Ioc] with w hw
-    have hwpos : 0 < w := hw.1
+    have hwpos := hw.1
     rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.rpow_pos_of_pos hwpos _)]
     calc
       |(1 + w) ^ (-p) - 1| * w ^ (-a - 1) ≤ (p * w) * w ^ (-a - 1) :=
@@ -109,9 +109,7 @@ theorem reflected_pareto_tail_coefficient_bound (p a ε : ℝ) (hp : 0 < p)
   rw [intervalIntegral.integral_of_le hε] at hid
   have he : (∫ w : ℝ in Ioi ε, ((1 + w) ^ (-p) - 1) * w ^ (-a - 1)) -
       Real.Gamma (-a) * Real.Gamma (p + a) / Real.Gamma p =
-      -(∫ w : ℝ in Ioc 0 ε, ((1 + w) ^ (-p) - 1) * w ^ (-a - 1)) := by
-    rw [← hfull, ← hid]
-    ring
+      -(∫ w : ℝ in Ioc 0 ε, ((1 + w) ^ (-p) - 1) * w ^ (-a - 1)) := by grind
   rw [he, abs_neg]
   exact reflected_pareto_lower_cut_bound p a ε hp ha ha₁ hε
 

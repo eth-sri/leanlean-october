@@ -51,7 +51,6 @@ theorem open_mass_real_power_integrable
     simpa only [← ENNReal.toReal_rpow, Function.comp_def] using
       ENNReal.measurable_toReal.comp_aemeasurable (hm.pow_const p)
   refine ⟨hmeas.aestronglyMeasurable, ?_⟩
-  change (∫⁻ ω, ‖(M ω O).toReal ^ p‖ₑ ∂P) < ⊤
   calc
     _ = ∫⁻ ω, M ω O ^ p ∂P := by
       apply lintegral_congr_ae

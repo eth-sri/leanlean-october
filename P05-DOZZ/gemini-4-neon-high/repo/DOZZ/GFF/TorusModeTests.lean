@@ -106,7 +106,6 @@ theorem localTorusSinTest_apply (R L : ℝ) (hR : 0 < R) (k : Fin 2 → ℤ) (z 
 
 theorem localTorusCosTest_support_subset (R L : ℝ) (hR : 0 < R) (k : Fin 2 → ℤ) :
     Function.support (localTorusCosTest R L hR k) ⊆ ball (0 : ℂ) (R + 3) := by
-  change Function.support (localTorusCosFunction R L hR k) ⊆ ball (0 : ℂ) (R + 3)
   calc
     Function.support (localTorusCosTest R L hR k) ⊆
         tsupport (localTorusCosFunction R L hR k) := subset_tsupport _
@@ -116,7 +115,6 @@ theorem localTorusCosTest_support_subset (R L : ℝ) (hR : 0 < R) (k : Fin 2 →
 
 theorem localTorusSinTest_support_subset (R L : ℝ) (hR : 0 < R) (k : Fin 2 → ℤ) :
     Function.support (localTorusSinTest R L hR k) ⊆ ball (0 : ℂ) (R + 3) := by
-  change Function.support (localTorusSinFunction R L hR k) ⊆ ball (0 : ℂ) (R + 3)
   calc
     Function.support (localTorusSinTest R L hR k) ⊆
         tsupport (localTorusSinFunction R L hR k) := subset_tsupport _
@@ -211,7 +209,6 @@ theorem localTorusSinTest_integral_sq_le_volume (R L : ℝ) (hR : 0 < R)
         ∫ z, (localTorusSinTest R L hR k z) ^ 2 ∂μ := by
       apply integral_congr_ae
       exact ae_of_all _ fun z => by
-        change |localTorusSinTest R L hR k z| ^ 2 = _
         exact sq_abs _
     _ ≤ ∫ z, (1 : ℝ) ∂μ := h
     _ = (volume B).toReal := by

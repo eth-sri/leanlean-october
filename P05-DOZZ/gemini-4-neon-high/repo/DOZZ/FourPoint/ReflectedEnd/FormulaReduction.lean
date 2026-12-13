@@ -74,7 +74,7 @@ theorem gammaHalf_reflected_formula_of_fusion_and_classification {Ω : Type*} [M
   let κ : ℝ := γ * (Q γ - α₁)
   let D : ℝ := reflectionR P γ μ α₁ (B α₁) Z *
     structureConstant P M γ μ (2 * Q γ - α₁ - γ / 2) α₂ α₃
-  let C₀ : ℝ := structureConstant P M γ μ (α₁ - γ / 2) α₂ α₃
+  let C₀ := structureConstant P M γ μ (α₁ - γ / 2) α₂ α₃
   change (∀ z, fourPointT P M γ μ (-γ / 2) α₁ α₂ α₃ z = C₀ + D * ‖z‖ ^ κ + r z) at hr
   change Tendsto (fun z => r z / ‖z‖ ^ κ)
     (nhdsWithin (0 : ℂ) {z : ℂ | z ≠ 0}) (nhds 0) at hlim
@@ -98,15 +98,14 @@ theorem gammaHalf_reflected_formula_of_fusion_and_classification {Ω : Type*} [M
     simp only [add_zero] at ht
     apply ht.congr'
     filter_upwards [self_mem_nhdsWithin] with t ht
-    rw [hr (t : ℂ)]
-    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos ht]
+    rw [hr (t : ℂ), Complex.norm_real, Real.norm_eq_abs, abs_of_pos ht]
     have hn : t ^ κ ≠ 0 := (Real.rpow_pos_of_pos ht _).ne'
     field_simp
     ring
   dsimp only at hclassification ⊢
   obtain ⟨hA, hAB, hBC, hC, _, _, _, _⟩ := DOZZ.gauss_physical_parameter_range
     γ (γ / 2) α₁ α₂ α₃ hγ hγ₂ (Or.inl rfl) hs hα₁ hα₂ hα₃
-  have hc : 0 < gaussParameterC γ (γ / 2) α₁ := hA.trans (hAB.trans hBC)
+  have hc := hA.trans (hAB.trans hBC)
   have he : 2 * (1 - gaussParameterC γ (γ / 2) α₁) = κ := by
     unfold gaussParameterC
     dsimp only [κ]

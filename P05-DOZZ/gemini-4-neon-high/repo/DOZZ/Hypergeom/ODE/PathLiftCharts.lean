@@ -119,9 +119,7 @@ theorem disk_chain_lift_has_path_solution_charts
               rw [hjSucc]
               exact hprevSeg
             have hprev := hformula j hjlt s (by simpa [τ] using hprevSeg')
-            have hnextCenter : (D (j + 1)).center = γ lo := by
-              rw [hjSucc]
-              simpa [lo] using hcenters i (Nat.le_of_lt hi)
+            have hnextCenter : (D (j + 1)).center = γ lo := by grind
             have hγball : γ s ∈ Metric.ball (D (j + 1)).center (r / 2) := by
               rw [Metric.mem_ball, hnextCenter]
               exact hγs

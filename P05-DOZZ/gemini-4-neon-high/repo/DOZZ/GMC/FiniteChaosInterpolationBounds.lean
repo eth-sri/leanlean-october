@@ -104,7 +104,7 @@ theorem kahaneInterpolatedScore_abs_le
     rw [abs_div, abs_of_pos hst']
     exact div_le_div_of_nonneg_left (abs_nonneg _) hsε
       (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt ht') (by norm_num))
-  have hcoord : |x i| + |y i| ≤ ∑ j, (|x j| + |y j|) :=
+  have hcoord :=
     Finset.single_le_sum (f := fun j => |x j| + |y j|)
       (fun j _ => add_nonneg (abs_nonneg _) (abs_nonneg _))
       (Finset.mem_univ i)

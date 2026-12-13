@@ -22,7 +22,6 @@ def gaussNegativeCutPlane : Set ℂ := {z | z.im ≠ 0 ∨ z.re < 0}
 
 /-- The negative cut plane is open. -/
 theorem gaussNegativeCutPlane_isOpen : IsOpen gaussNegativeCutPlane := by
-  change IsOpen ({z : ℂ | z.im ≠ 0} ∪ {z | z.re < 0})
   exact (isOpen_compl_singleton.preimage Complex.continuous_im).union
     (isOpen_Iio.preimage Complex.continuous_re)
 
@@ -30,8 +29,6 @@ theorem gaussNegativeCutPlane_isOpen : IsOpen gaussNegativeCutPlane := by
 theorem gaussNegativeCutPlane_subset_regularPlane :
     gaussNegativeCutPlane ⊆ gaussRegularPlane := by
   intro z hz
-  change z ≠ 0 ∧ z ≠ 1
-  change z.im ≠ 0 ∨ z.re < 0 at hz
   rcases hz with him | hnegative
   · constructor
     · intro h
@@ -54,9 +51,6 @@ theorem gaussNegativeCutPlane_subset_regularPlane :
 theorem gaussNegativeCutPlane_starConvex :
     StarConvex ℝ (-1 / 2 : ℂ) gaussNegativeCutPlane := by
   intro z hz s t hs ht hst
-  change z.im ≠ 0 ∨ z.re < 0 at hz
-  change (s • (-1 / 2 : ℂ) + t • z).im ≠ 0 ∨
-    (s • (-1 / 2 : ℂ) + t • z).re < 0
   rcases hz with him | hreal
   · by_cases ht0 : t = 0
     · right
@@ -69,7 +63,7 @@ theorem gaussNegativeCutPlane_starConvex :
       rw [himag]
       have htpos : 0 < t := by
         by_contra hnot
-        have htneg : t ≤ 0 := le_of_not_gt hnot
+        have htneg := le_of_not_gt hnot
         exact ht0 (le_antisymm htneg ht)
       exact mul_ne_zero htpos.ne' him
   · right

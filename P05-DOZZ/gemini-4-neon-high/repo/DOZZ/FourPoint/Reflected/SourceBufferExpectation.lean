@@ -41,7 +41,7 @@ theorem reflected_source_buffer_inverse_error
   have hI : AEMeasurable I P := by
     simpa only [lintegral_indicator hU] using gmc_lintegral_aemeasurable
       P X hX γ hγ hγ₂ M hM _ (hK.indicator hU)
-  have hF : AEMeasurable F P := gmc_coulombMass_aemeasurable P X hX γ hγ hγ₂ M hM
+  have hF := gmc_coulombMass_aemeasurable P X hX γ hγ hγ₂ M hM
     ![-γ/2,α₁,α₂] ![z,0,1] α₃
   have hO : AEMeasurable O P :=
     (reflected_outerMass_measure_measurable γ α₁ α₂ α₃ ξ z).comp_aemeasurable
@@ -69,7 +69,7 @@ theorem reflected_source_buffer_inverse_error
       linarith only [hγ,hQ]
     · exact hα₁
     · exact hα₂
-  have hFf : ∀ᵐ ω ∂P, F ω ≠ ⊤ :=
+  have hFf :=
     (reflected_coulombMass_ae_finite P X hX γ hγ hγ₂ M hM ![z,0,1] hinj
       ![-γ/2,α₁,α₂] α₃ hcharges hα₃).mono fun _ hω => hω.ne
   obtain ⟨C,_,hC⟩ := reflected_outerMass_inverse_moment_uniform P X hX γ hγ hγ₂ M hM α₁ α₂ α₃ p hp.le

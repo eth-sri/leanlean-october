@@ -130,7 +130,7 @@ theorem cappedBrownianFirstPassage_value (β : ℝ) (T : ℝ≥0) (p : BrownianP
     (f := fun v : ℝ≥0 => p v) zero_le p.continuous.continuousOn ⟨h0.le,hβ⟩
   have hτu : τ ≤ u := csInf_le (s := {u : ℝ≥0 | u ≤ T ∧ β ≤ p u} ∪ {T})
     (OrderBot.bddBelow _) (Or.inl ⟨hu.2.trans hτT,hpu ▸ le_rfl⟩)
-  have he : u = τ := le_antisymm hu.2 hτu
+  have he := le_antisymm hu.2 hτu
   simpa only [he] using hpu
 
 /-- A strict terminal crossing forces the capped hit strictly before the cap. -/
@@ -343,8 +343,8 @@ theorem brownianPath_crossing_ae_firstHit (P : Measure BrownianPath)
     · exact hτT
     · have he : cappedBrownianFirstPassage β T p = T :=
         le_antisymm (cappedBrownianFirstPassage_le β T p) (le_of_not_gt hτT)
-      have huT : u = T := le_antisymm hu (he ▸ hτu)
-      have hbT : β < p T := lt_of_le_of_ne (huT ▸ hβu) hn.symm
+      have huT := le_antisymm hu (he ▸ hτu)
+      have hbT := lt_of_le_of_ne (huT ▸ hβu) hn.symm
       exact cappedBrownianFirstPassage_lt_of_terminal β T p (hp ▸ hβ) hbT
   · intro hτ
     refine ⟨_,(cappedBrownianFirstPassage_le β T p),?_⟩

@@ -29,8 +29,7 @@ namespace DOZZ.Proofs
 theorem circleMeasure_isProbability (x : ℂ) (r : ℝ) :
     IsProbabilityMeasure (circleMeasure x r) := by
   refine ⟨?_⟩
-  rw [circleMeasure, Measure.smul_apply]
-  rw [Measure.map_apply (measurable_circleMap x (Real.exp (-r))) MeasurableSet.univ]
+  rw [circleMeasure, Measure.smul_apply, Measure.map_apply (measurable_circleMap x (Real.exp (-r))) MeasurableSet.univ]
   simp only [preimage_univ, Measure.restrict_apply_univ, Real.volume_Ioc, sub_zero, smul_eq_mul]
   rw [← ENNReal.ofReal_mul (by positivity : 0 ≤ (2 * Real.pi)⁻¹),
     inv_mul_cancel₀ (by positivity : 2 * Real.pi ≠ 0)]
@@ -143,7 +142,6 @@ theorem circleLogPotential_of_le_abs_sub {d : ℝ≥0} (a b : {r : ℝ // 0 < r}
 
 /-- The equator pinning potential is continuous on the plane. -/
 theorem continuous_log_normPlus : Continuous (fun z : ℂ => Real.log (normPlus z)) := by
-  change Continuous (fun z : ℂ => Real.log (max 1 ‖z‖))
   exact (continuous_const.max continuous_norm).log fun z =>
     ne_of_gt (lt_of_lt_of_le zero_lt_one (le_max_left _ _))
 
@@ -288,9 +286,9 @@ theorem circleLogPotential_concentric (r s : ℝ) :
 theorem circleLogPotential_of_radii_le_distance {d : ℝ≥0}
     (a b : {r : ℝ // 0 < r}) (hsep : (a : ℝ) + b ≤ d) :
     circleLogPotential d a b = Real.log d := by
-  have hd : 0 < (d : ℝ) := lt_of_lt_of_le (add_pos a.2 b.2) hsep
-  have ha : (a : ℝ) ≤ d := le_trans (le_add_of_nonneg_right b.2.le) hsep
-  have hsub : 0 ≤ (d : ℝ) - a := sub_nonneg.mpr ha
+  have hd := lt_of_lt_of_le (add_pos a.2 b.2) hsep
+  have ha := le_trans (le_add_of_nonneg_right b.2.le) hsep
+  have hsub := sub_nonneg.mpr ha
   have hb : (b : ℝ) ≤ |(d : ℝ) - a| := by
     rw [abs_of_nonneg hsub]
     linarith only [hsep]
@@ -389,8 +387,7 @@ theorem integral_circleAnnularDensity (x : ℂ) (r : ℝ) (n : ℕ) :
     (∫ z, circleAnnularDensity x r n z) = 1 := by
   unfold circleAnnularDensity
   rw [integral_const_mul]
-  have ht : (∫ z : ℂ, DOZZ.annularProbabilityDensity n ((Real.exp (-r))⁻¹ • (z - x))) =
-      ∫ z : ℂ, DOZZ.annularProbabilityDensity n ((Real.exp (-r))⁻¹ • z) :=
+  have ht :=
     integral_sub_right_eq_self (μ := (volume : Measure ℂ))
       (fun z : ℂ => DOZZ.annularProbabilityDensity n ((Real.exp (-r))⁻¹ • z)) x
   rw [ht, Measure.integral_comp_inv_smul_of_nonneg (μ := (volume : Measure ℂ))

@@ -58,7 +58,7 @@ theorem lateralWindowBound_nonneg (γ a b : ℝ) (A : TwoSidedPath) :
 theorem abs_lateralForwardExponent_le (γ a b : ℝ) (A : TwoSidedPath)
     (s : ℝ) (hs : s ∈ Icc a b) :
     abs (γ * A s - γ * Q γ * |s|) ≤ lateralWindowBound γ a b A := by
-  have hA : |A s| ≤ ‖A.restrict (Icc a b)‖ :=
+  have hA :=
     (A.restrict (Icc a b)).norm_coe_le_norm ⟨s, hs⟩
   have hsabs : |s| ≤ max |a| |b| := by
     apply abs_le.mpr
@@ -318,14 +318,14 @@ theorem mem_lateralLogAnnulus_iff (a b : ℝ) (x : ℂ) :
     x ∈ lateralLogAnnulus a b ↔ Real.exp (-b) ≤ ‖x‖ ∧ ‖x‖ < Real.exp (-a) := by
   constructor
   · rintro ⟨hx, hleft, hright⟩
-    have hn : 0 < ‖x‖ := norm_pos_iff.mpr hx
+    have hn := norm_pos_iff.mpr hx
     constructor
     · rw [← Real.exp_log hn]
       exact Real.exp_le_exp.mpr (by linarith)
     · rw [← Real.exp_log hn]
       exact Real.exp_lt_exp.mpr (by linarith)
   · rintro ⟨hleft, hright⟩
-    have hn : 0 < ‖x‖ := (Real.exp_pos _).trans_le hleft
+    have hn := (Real.exp_pos _).trans_le hleft
     refine ⟨norm_ne_zero_iff.mp hn.ne', ?_, ?_⟩
     · have hlog := Real.log_lt_log hn hright
       rw [Real.log_exp] at hlog

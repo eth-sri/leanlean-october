@@ -12,7 +12,7 @@ namespace DOZZ.Proofs
 theorem normPlus_inv_identity {u : ℂ} (hu : u ≠ 0) :
     normPlus u⁻¹ = normPlus u / ‖u‖ := by
   have hρ : 0 < ‖u‖ := norm_pos_iff.mpr hu
-  have hnorm : ‖u⁻¹‖ = ‖u‖⁻¹ := norm_inv u
+  have hnorm := norm_inv u
   unfold normPlus
   by_cases h : ‖u‖ ≤ 1
   · rw [hnorm, max_eq_right ((one_le_inv₀ hρ).2 h), max_eq_left h]
@@ -28,10 +28,7 @@ theorem normPlus_inv_mul_jacobian {u : ℂ} (hu : u ≠ 0) :
   have hnpu : 0 < normPlus u := by
     unfold normPlus
     exact lt_of_lt_of_le zero_lt_one (le_max_left 1 ‖u‖)
-  have hnpinv : 0 < normPlus u⁻¹ := by
-    unfold normPlus
-    exact lt_of_lt_of_le zero_lt_one (le_max_left 1 ‖u⁻¹‖)
-  have hinv : normPlus u⁻¹ = normPlus u / ‖u‖ := normPlus_inv_identity hu
+  have hinv := normPlus_inv_identity hu
   rw [hinv, Real.div_rpow hnpu.le hρ.le (-4)]
   exact div_mul_cancel₀ _ (ne_of_gt (Real.rpow_pos_of_pos hρ (-4)))
 
@@ -48,7 +45,7 @@ theorem gffKernel_inv {u v : ℂ} (hu : u ≠ 0) (hv : v ≠ 0) (huv : u ≠ v) 
     gffKernel u⁻¹ v⁻¹ = gffKernel u v := by
   have hρu : 0 < ‖u‖ := norm_pos_iff.mpr hu
   have hρv : 0 < ‖v‖ := norm_pos_iff.mpr hv
-  have hd : 0 < ‖u - v‖ := norm_pos_iff.mpr (sub_ne_zero.mpr huv)
+  have hd := norm_pos_iff.mpr (sub_ne_zero.mpr huv)
   have hρ : 0 < ‖u‖ * ‖v‖ := mul_pos hρu hρv
   have hdiff : u⁻¹ - v⁻¹ = (v - u) / (u * v) := by
     field_simp [hu, hv]

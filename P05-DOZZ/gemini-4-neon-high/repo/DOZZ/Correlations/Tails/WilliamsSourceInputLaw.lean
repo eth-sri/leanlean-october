@@ -43,8 +43,8 @@ theorem lateral_law_locally_finite
   obtain ⟨n,hn⟩ := exists_nat_ge (max |a| |b|)
   apply lt_of_le_of_lt (measure_mono ?_) (hμ n)
   intro t ht
-  have ha : |a| ≤ n := (le_max_left _ _).trans hn
-  have hb : |b| ≤ n := (le_max_right _ _).trans hn
+  have ha := (le_max_left _ _).trans hn
+  have hb := (le_max_right _ _).trans hn
   exact ⟨by linarith only [ht.1,ha,neg_abs_le a],
     by linarith only [ht.2,hb,le_abs_self b]⟩
 

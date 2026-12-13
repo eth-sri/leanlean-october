@@ -36,7 +36,7 @@ theorem lastone_origin_williams_law
   let : IsProbabilityMeasure P := hZ.2.2.1
   let : IsProbabilityMeasure (brownianMaximumReferenceLaw ν) :=
     isProbabilityMeasure_brownianMaximumReferenceLaw hν
-  let D : Ω → BrownianPath := fun ω => radialPositiveHalf (A ω)
+  let D := fun ω => radialPositiveHalf (A ω)
   have hD : AEMeasurable D P := continuous_radialPositiveHalf.measurable.comp_aemeasurable hA
   have hDB := radialPositiveHalf_map_isBrownian P A hA hBp
   have hDZ : IndepFun D Z P := hAZ.comp continuous_radialPositiveHalf.measurable measurable_id

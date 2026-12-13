@@ -25,7 +25,7 @@ theorem ae_integrable_wick_finite
     (hLaw : ∀ x, HasLaw (fun ω => W ω x) (gaussianReal 0 (v x)) P)
     (hw0 : ∀ x, 0 ≤ w x) (hwi : Integrable w (ν : Measure S)) :
     ∀ᵐ ω ∂P, Integrable (fun x => w x * Real.exp (γ*W ω x-γ^2/2*v x)) (ν : Measure S) := by
-  have hmeasure : (ν : Measure S) = (ν.mass : ℝ≥0) • (ν.normalize : Measure S) :=
+  have hmeasure :=
     congrArg (fun μ : FiniteMeasure S => (μ : Measure S)) ν.self_eq_mass_smul_normalize
   by_cases hm : ν.mass = 0
   · rw [hmeasure, hm, zero_smul]

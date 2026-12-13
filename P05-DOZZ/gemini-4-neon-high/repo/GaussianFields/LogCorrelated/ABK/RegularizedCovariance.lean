@@ -39,7 +39,7 @@ theorem integral_abkPowerDecomposition_kernel_eq_riesz_pairing {d : Nat}
           ∂(volume : Measure (Vec d))) := by
   have : Nonempty (Fin d) := Fin.pos_iff_nonempty.mp hd
   have hzne : ∀ᵐ z : Vec d ∂(volume : Measure (Vec d)), z ≠ x := by
-    have hsingle : {x}ᶜ ∈ ae (volume : Measure (Vec d)) :=
+    have hsingle :=
       compl_mem_ae_iff.mpr (measure_singleton (μ := (volume : Measure (Vec d))) x)
     filter_upwards [hsingle] with z hz
     simpa using hz
@@ -56,9 +56,7 @@ theorem integral_abkPowerDecomposition_kernel_eq_riesz_pairing {d : Nat}
             ∂(volume : Measure (Vec d)) := by
           refine integral_congr_ae ?_
           filter_upwards [hzne] with z hz_ne
-          have hdiff : x - z ≠ 0 := by
-            intro hzero
-            exact hz_ne (Eq.symm (sub_eq_zero.mp hzero))
+          have hdiff : x - z ≠ 0 := by positivity
           rw [abk_powerDecomposition_integral_eq hd ζ α
             (abkEuclideanNorm_pos_of_ne_zero hdiff)]
     _ = ∫ z : Vec d,

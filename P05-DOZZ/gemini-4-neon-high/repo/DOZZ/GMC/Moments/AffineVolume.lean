@@ -30,9 +30,7 @@ theorem complexVolume_map_affine {a : ℂ} {c : ℝ} (hc : c ≠ 0) :
     Measure.map (fun z : ℂ => a + c • z) (volume : Measure ℂ) =
       ENNReal.ofReal (|(c ^ 2)⁻¹|) • volume := by
   have hcomp : (fun z : ℂ => a + c • z) =
-      (fun z => a + z) ∘ (fun z : ℂ => c • z) := by
-    funext z
-    rfl
+      (fun z => a + z) ∘ (fun z : ℂ => c • z) := by grind
   calc
     Measure.map (fun z : ℂ => a + c • z) volume =
         (Measure.map (fun z : ℂ => c • z) volume).map (fun z => a + z) := by
@@ -64,7 +62,6 @@ theorem complex_affine_image_closedBall {a : ℂ} {c R : ℝ} (hc : 0 < c) :
     have hy' : dist y a ≤ c * R := by simpa [Metric.mem_closedBall] using hy
     let x : ℂ := (c⁻¹ : ℝ) • (y - a)
     have hdistInv : dist x 0 = c⁻¹ * dist y a := by
-      dsimp [x]
       calc
         dist ((c⁻¹ : ℝ) • (y - a)) 0 = ‖(c⁻¹ : ℝ) • (y - a)‖ := by
           rw [dist_eq_norm, sub_zero]
@@ -78,7 +75,6 @@ theorem complex_affine_image_closedBall {a : ℂ} {c R : ℝ} (hc : 0 < c) :
           mul_le_mul_of_nonneg_left hy' (le_of_lt (inv_pos.mpr hc))
         _ = R := by field_simp [hc.ne']
     refine ⟨x, hx, ?_⟩
-    dsimp [x]
     calc
       a + c • ((c⁻¹ : ℝ) • (y - a)) = a + (y - a) := by
         rw [smul_smul]
@@ -93,11 +89,11 @@ theorem complexVolume_map_affine_restrict
     Measure.map (fun z : ℂ => a + c • z) (volume.restrict K) =
       ENNReal.ofReal (|(c ^ 2)⁻¹|) •
         volume.restrict ((fun z : ℂ => a + c • z) '' K) := by
-  let f : ℂ → ℂ := fun z => a + c • z
+  let f := fun z => a + c • z
   have hf : Measurable f := by fun_prop
   have hinj : Function.Injective f := by
     intro x y hxy
-    have hsmul : c • x = c • y := add_left_cancel hxy
+    have hsmul := add_left_cancel hxy
     exact (smul_right_injective ℂ hc) hsmul
   calc
     Measure.map f (volume.restrict K) = (Measure.map f volume).restrict (f '' K) := by
@@ -138,7 +134,6 @@ theorem complex_integral_affine_restrict
     rw [hcoef, smul_eq_mul] at hint
     exact hint
   have hJabs : J = |(c ^ 2)⁻¹| := by
-    dsimp [J]
     exact (abs_of_pos (inv_pos.mpr hc2)).symm
   calc
     (∫ y, g y ∂volume.restrict ((fun z : ℂ => a + c • z) '' K)) =

@@ -57,7 +57,6 @@ theorem regularized_mass_envelope_uniform
   · have hmass := gmc_set_mass_aemeasurable_of_isGMCOf P X hX γ hγ hγ2 M hM
       (Metric.closedBall 0 R) Metric.isClosed_closedBall.measurableSet
     have h := ENNReal.lintegral_mul_le_Lp_mul_Lq P hpq hE hmass
-    change (∫⁻ ω, E ω * M ω (Metric.closedBall 0 R) ∂P) ≤ A * D ^ (1/q) at h
     exact h.trans (le_add_left le_rfl)
 
 

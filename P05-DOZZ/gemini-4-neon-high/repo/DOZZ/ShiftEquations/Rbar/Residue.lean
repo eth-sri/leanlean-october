@@ -50,7 +50,7 @@ theorem continuousAt_realGamma {r : ℝ} (h : ∀ m : ℕ, r ≠ -m) : Continuou
 /-- `l` is continuous on `(0, 1)`. -/
 theorem continuousAt_lR {r : ℝ} (h0 : 0 < r) (h1 : r < 1) : ContinuousAt lR r := by
   unfold lR
-  have hr : ∀ m : ℕ, r ≠ -m := real_ne_neg_nat_of_frac (k := 0) (by simpa using h0)
+  have hr := real_ne_neg_nat_of_frac (k := 0) (by simpa using h0)
     (by simpa using h1)
   have h1r : ∀ m : ℕ, 1 - r ≠ -m := real_ne_neg_nat_of_frac (k := 0) (by push_cast; linarith)
     (by push_cast; linarith)

@@ -34,8 +34,7 @@ theorem reflected_exterior_integral_open (μ : Measure ℂ) (r : ℝ)
     (∫⁻ x in {x : ℂ | r ≤ ‖x‖}, f x ∂μ) =
       ∫⁻ x in {x : ℂ | r < ‖x‖}, f x ∂μ := by
   have he : ({x : ℂ | r ≤ ‖x‖} : Set ℂ) =ᵐ[μ] {x : ℂ | r < ‖x‖} := by
-    have hn : ∀ᵐ x ∂μ, x ∉ Metric.sphere (0 : ℂ) r := by
-      exact measure_eq_zero_iff_ae_notMem.mp hcircle
+    have hn := measure_eq_zero_iff_ae_notMem.mp hcircle
     filter_upwards [hn] with x hx
     have hne : ‖x‖ ≠ r := by simpa only [Metric.mem_sphere, dist_zero_right] using hx
     exact propext ⟨fun h => lt_of_le_of_ne h hne.symm, fun h => h.le⟩
@@ -57,7 +56,7 @@ theorem reflected_open_exterior_remove_roots (μ : Measure ℂ) (r : ℝ) (hr : 
     (h1 : μ {1} = 0) (f : ℂ → ℝ≥0∞) :
     (∫⁻ x in {x : ℂ | r < ‖x‖}, f x ∂μ) =
       ∫⁻ x in {x : ℂ | r < ‖x‖} ∩ ({0, 1} : Set ℂ)ᶜ, f x ∂μ := by
-  have hn : ∀ᵐ x ∂μ, x ∉ ({1} : Set ℂ) := measure_eq_zero_iff_ae_notMem.mp h1
+  have hn := measure_eq_zero_iff_ae_notMem.mp h1
   have he : ({x : ℂ | r < ‖x‖} : Set ℂ) =ᵐ[μ]
       {x : ℂ | r < ‖x‖} ∩ ({0, 1} : Set ℂ)ᶜ := by
     filter_upwards [hn] with x hx

@@ -46,33 +46,21 @@ theorem finite_gaussian_tilt_signed
     (∑ i, ∑ j, a i * DOZZ.gaussianCovariance P (fun ω => Z ω i)
       (fun ω => Z ω j) * a j) / 2)
   let G : Ω → ℝ := fun ω => tiltExp ω * F (Z ω)
-  let pos : (ι → ℝ) → ℝ≥0∞ := fun y => ENNReal.ofReal (max (F y) 0)
-  let neg : (ι → ℝ) → ℝ≥0∞ := fun y => ENNReal.ofReal (max (-F y) 0)
-  let absF : (ι → ℝ) → ℝ≥0∞ := fun y => ENNReal.ofReal (|F y|)
+  let pos := fun y => ENNReal.ofReal (max (F y) 0)
+  let neg := fun y => ENNReal.ofReal (max (-F y) 0)
+  let absF := fun y => ENNReal.ofReal (|F y|)
   have hZae : AEMeasurable Z P := by
     apply AEMeasurable.of_eval
     intro i
     exact hZ.2.1 i
-  have hFZ : AEMeasurable (fun ω => F (Z ω)) P := hF.aemeasurable.comp_aemeasurable hZae
+  have hFZ := hF.aemeasurable.comp_aemeasurable hZae
   have hlinAE : AEMeasurable (fun ω => ∑ i, a i * Z ω i) P := by
     have hcoord : ∀ i, AEMeasurable (fun ω => Z ω i) P := hZ.2.1
     fun_prop
-  have hTiltExp : AEMeasurable tiltExp P := by
-    have hlog : AEMeasurable (fun ω => (∑ i, a i * Z ω i) -
-        (∑ i, ∑ j, a i * DOZZ.gaussianCovariance P (fun ω => Z ω i)
-          (fun ω => Z ω j) * a j) / 2) P := by
-      exact measurable_sub.comp_aemeasurable
-        (hlinAE.prodMk (measurable_const.aemeasurable))
-    simpa [Function.comp_def, tiltExp] using Real.measurable_exp.comp_aemeasurable hlog
-  have hGmeas : AEStronglyMeasurable G P := by
-    have hpair := hTiltExp.prodMk hFZ
-    exact (measurable_mul.comp_aemeasurable hpair).aestronglyMeasurable
-  have hPosMeas : Measurable pos := by
-    dsimp [pos]
-    fun_prop
-  have hNegMeas : Measurable neg := by
-    dsimp [neg]
-    fun_prop
+  have hTiltExp : AEMeasurable tiltExp P := by fun_prop
+  have hGmeas : AEStronglyMeasurable G P := by fun_prop
+  have hPosMeas : Measurable pos := by fun_prop
+  have hNegMeas : Measurable neg := by fun_prop
   have hAbsMeas : Measurable absF := by
     dsimp [absF]
     fun_prop
@@ -81,7 +69,7 @@ theorem finite_gaussian_tilt_signed
   have hAbsTilt := finite_gaussian_tilt P Z hZ a absF hAbsMeas
   have hIShift : Integrable (fun ω => F (shift (Z ω))) P := by
     simpa [shift] using hI
-  have hAbsShift : Integrable (fun ω => |F (shift (Z ω))|) P := hIShift.norm
+  have hAbsShift := hIShift.norm
   have hAbsShiftFinite :
       ∫⁻ ω, ENNReal.ofReal (|F (shift (Z ω))|) ∂P ≠ ∞ := by
     exact (lintegral_ofReal_ne_top_iff_integrable
@@ -139,14 +127,12 @@ theorem finite_gaussian_tilt_signed
         ∫⁻ ω, ENNReal.ofReal (F (shift (Z ω))) ∂P := by
     apply lintegral_congr_ae
     exact ae_of_all _ (fun ω => by
-      change ENNReal.ofReal (max (F (shift (Z ω))) 0) = _
       exact ennreal_ofReal_max_zero _)
   have hRightNeg :
     ∫⁻ ω, neg (shift (Z ω)) ∂P =
         ∫⁻ ω, ENNReal.ofReal (-F (shift (Z ω))) ∂P := by
     apply lintegral_congr_ae
     exact ae_of_all _ (fun ω => by
-      change ENNReal.ofReal (max (-F (shift (Z ω))) 0) = _
       exact ennreal_ofReal_max_zero _)
   rw [integral_eq_lintegral_pos_part_sub_lintegral_neg_part hGInt,
     integral_eq_lintegral_pos_part_sub_lintegral_neg_part hIShift,

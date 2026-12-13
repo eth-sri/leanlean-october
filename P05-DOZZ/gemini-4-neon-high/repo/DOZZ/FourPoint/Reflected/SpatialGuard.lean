@@ -52,7 +52,7 @@ theorem reflected_spatial_guard_inverse_finite
     (z : ℂ) (hz : ‖z‖ ≤ 1) :
     (∫⁻ ω, (∫⁻ x in Metric.closedBall (3 : ℂ) (1/8),
       ENNReal.ofReal (gammaHalfKernel γ α₁ α₂ α₃ z x) ∂M ω)^(-q) ∂P) < ⊤ := by
-  let w : ℝ := (2 : ℝ)^(-∑ i : Fin 3, |γ*(![-γ/2, α₁, α₂] : Fin 3 → ℝ) i|)*
+  let w := (2 : ℝ)^(-∑ i : Fin 3, |γ*(![-γ/2, α₁, α₂] : Fin 3 → ℝ) i|)*
     (4 : ℝ)^(-|γ*α₃|)
   have hw : 0 < w := by dsimp only [w]; positivity
   obtain ⟨C, _, hb⟩ := equatorGFF_GMC_ball_moment_bound P X hX γ hγ hγ₂ M hM

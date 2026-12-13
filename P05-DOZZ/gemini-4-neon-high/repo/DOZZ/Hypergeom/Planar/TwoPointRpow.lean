@@ -52,8 +52,8 @@ private theorem measurable_rpow_of_nonneg {f : ℂ → ℝ} (hf : Measurable f)
 
 private theorem continuousOn_norm_comp_rpow {s : Set ℂ} (f : ℂ → ℂ)
     (hf : Continuous f) (hs : ∀ u ∈ s, f u ≠ 0) (p : ℝ) :
-    ContinuousOn (fun u => ‖f u‖ ^ p) s := by
-  exact (continuous_norm.comp hf).continuousOn.rpow_const fun u hu =>
+    ContinuousOn (fun u => ‖f u‖ ^ p) s :=
+  (continuous_norm.comp hf).continuousOn.rpow_const fun u hu =>
     Or.inl (norm_ne_zero_iff.mpr (hs u hu))
 
 private theorem integrableOn_mul_factor_iff {s : Set ℂ} (hs : MeasurableSet s)
@@ -61,8 +61,6 @@ private theorem integrableOn_mul_factor_iff {s : Set ℂ} (hs : MeasurableSet s)
     (hnf : ∀ x, 0 ≤ f x) {c C : ℝ} (hc : 0 < c)
     (hlower : ∀ x ∈ s, c ≤ g x) (hupper : ∀ x ∈ s, g x ≤ C) :
     IntegrableOn (fun x => f x * g x) s volume ↔ IntegrableOn f s volume := by
-  change Integrable (fun x => f x * g x) (volume.restrict s) ↔
-    Integrable f (volume.restrict s)
   constructor
   · intro hfg
     apply (hfg.const_mul c⁻¹).mono' hf.aestronglyMeasurable
@@ -234,7 +232,6 @@ private theorem integrableOn_two_point_rpow_tail_iff (a b : ℝ) (z : ℂ)
 theorem integrableOn_two_point_rpow_ball_zero_iff (a b : ℝ) (z : ℂ) (hz : z ≠ 0)
     (R : ℝ) (hR : 0 < R) (hRz : R < ‖z‖) :
     IntegrableOn (fun u : ℂ => ‖u‖ ^ a * ‖u - z‖ ^ b) (ball 0 R) volume ↔ -2 < a := by
-  have hzpos : 0 < ‖z‖ := norm_pos_iff.mpr hz
   have hAB : ‖z‖ - R ≤ ‖z‖ + R := by linarith
   obtain ⟨c, C, hc, hC, hbounds⟩ :=
     exists_rpow_interval_bounds (s := b) (sub_pos.mpr hRz) hAB
@@ -252,7 +249,6 @@ theorem integrableOn_two_point_rpow_ball_zero_iff (a b : ℝ) (z : ℂ) (hz : z 
 theorem integrableOn_two_point_rpow_ball_z_iff (a b : ℝ) (z : ℂ) (hz : z ≠ 0)
     (R : ℝ) (hR : 0 < R) (hRz : R < ‖z‖) :
     IntegrableOn (fun u : ℂ => ‖u‖ ^ a * ‖u - z‖ ^ b) (ball z R) volume ↔ -2 < b := by
-  have hzpos : 0 < ‖z‖ := norm_pos_iff.mpr hz
   have hAB : ‖z‖ - R ≤ ‖z‖ + R := by linarith
   obtain ⟨c, C, hc, hC, hbounds⟩ :=
     exists_rpow_interval_bounds (s := a) (sub_pos.mpr hRz) hAB

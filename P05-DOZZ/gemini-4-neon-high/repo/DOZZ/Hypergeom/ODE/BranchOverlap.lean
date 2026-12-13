@@ -21,7 +21,7 @@ private theorem gaussBranches_eq_on_upperHalfPlane
     EqOn (gaussCutPlaneScalarState a b c)
       (gaussNegativeCutPlaneScalarState a b c) {z : ℂ | 0 < z.im} := by
   let U : Set ℂ := {z : ℂ | 0 < z.im}
-  have hpre : IsPreconnected U :=
+  have hpre :=
     (Complex.isConnected_of_upperHalfPlane (r := (0 : ℝ)) (s := U)
       (by intro z hz; change 0 < z.im at hz; exact hz)
       (by intro z hz; change 0 < z.im at hz; exact le_of_lt hz)).isPreconnected
@@ -75,7 +75,7 @@ private theorem gaussBranches_eq_on_lowerHalfPlane
     EqOn (gaussCutPlaneScalarState a b c)
       (gaussNegativeCutPlaneScalarState a b c) {z : ℂ | z.im < 0} := by
   let U : Set ℂ := {z : ℂ | z.im < 0}
-  have hpre : IsPreconnected U :=
+  have hpre :=
     (Complex.isConnected_of_lowerHalfPlane (r := (0 : ℝ)) (s := U)
       (by intro z hz; change z.im < 0 at hz; exact hz)
       (by intro z hz; change z.im < 0 at hz; exact le_of_lt hz)).isPreconnected

@@ -123,9 +123,7 @@ theorem abkCenteredRieszDifferencePairing_eq_rieszPairing {d : Nat}
     abkCenteredRieszDifferencePairing ψ φ α = abkRieszPairing ψ φ α := by
   let μ : Measure (Vec d × Vec d) :=
     (volume : Measure (Vec d)).prod (volume : Measure (Vec d))
-  have hconst :
-      Integrable
-        (fun p : Vec d × Vec d => ψ p.1 * φ p.2 * (1 : ℝ)) μ :=
+  have hconst :=
     integrable_abkKernelPairing_const_one ψ φ
   have hzero :
       (∫ p : Vec d × Vec d, ψ p.1 * φ p.2 * (1 : ℝ) ∂μ) = 0 := by
@@ -161,7 +159,7 @@ theorem ae_fst_ne_snd_volume_prod {d : Nat} (hd : 0 < d) :
   rw [Measure.ae_prod_iff_ae_ae hmeas]
   refine Filter.Eventually.of_forall ?_
   intro x
-  have hnull : μ {x} = 0 := measure_singleton (μ := μ) x
+  have hnull := measure_singleton (μ := μ) x
   filter_upwards [compl_mem_ae_iff.mpr hnull] with y hy
   exact fun hxy => hy hxy.symm
 

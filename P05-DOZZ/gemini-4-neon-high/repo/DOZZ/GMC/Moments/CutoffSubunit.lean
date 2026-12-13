@@ -63,9 +63,7 @@ theorem regularizedGMC_mass_aemeasurable
   have hmass : Measurable (fun ω => ∫⁻ x, G (ω, x) ∂volume) :=
     hG.lintegral_prod_right'
   have heq : (fun ω => regularizedGMC P Xc γ r ω A) =
-      fun ω => ∫⁻ x, G (ω, x) ∂volume := by
-    funext ω
-    exact hsection ω
+      fun ω => ∫⁻ x, G (ω, x) ∂volume := by grind
   rw [heq]
   exact hmass.aemeasurable
 

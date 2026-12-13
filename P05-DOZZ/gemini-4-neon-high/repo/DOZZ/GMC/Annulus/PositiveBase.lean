@@ -70,7 +70,7 @@ theorem gmcRootSubunitReference_lt_top (R : ℝ) : gmcRootSubunitReference R < �
 theorem gmcRootDyadicConstant_lt_top
     (γ q R : ℝ) (hγ : 0 < γ) (hq : 0 < q) (hcrit : q + 1 < 4 / γ ^ 2) :
     gmcRootDyadicConstant γ q R < ∞ := by
-  have ha : ENNReal.ofReal ((2 : ℝ) ^ (-gmcRootAnnularExponent γ q)) < 1 :=
+  have ha :=
     gmc_clipped_dyadic_ratio_lt_one γ q hγ hq hcrit
   have hd : 1 - ENNReal.ofReal ((2 : ℝ) ^ (-gmcRootAnnularExponent γ q)) ≠ 0 := by
     intro h
@@ -100,7 +100,7 @@ theorem regularizedGMC_root_inner_moment_uniform
         gmcRootInnerConstant γ q R * gmcRootSubunitReference R := by
   have h := regularizedGMC_inner_clipped_subunit_moment_bound P X hX Xc hXc γ q hq hq1
     hR hRsmall hcut u hu
-  have hp : (Real.exp (-t)) ^ (gmcRootAnnularExponent γ q) ≤ 1 :=
+  have hp :=
     Real.rpow_le_one (Real.exp_nonneg _) (by linarith)
       (gmcRootAnnularExponent_pos γ q hγ hq hcrit).le
   have hcoef : ((2 : ℝ) ^ (gmcRootOrderExponent γ q) * R ^ (-gmcRootOrderExponent γ q)) *
@@ -208,7 +208,6 @@ theorem regularizedGMC_reference_positive_moment_fine_upto_two
     exact (show ‖x‖ < R by simpa only [Metric.mem_ball, dist_zero_right] using hx).le
   have h := regularizedGMC_positive_moment_le_clipped P X hX Xc hXc γ R t p hR.le ht hp
     (Metric.ball 0 R) Metric.isOpen_ball.measurableSet hchart
-  change gmcMassMoment P (regularizedGMC P Xc γ t) (Metric.ball 0 R) p ≤ _ at h
   have hbound : (∫⁻ u in Metric.ball (0 : ℂ) R, ∫⁻ ω,
       (∫⁻ x in Metric.ball (0 : ℂ) R, ENNReal.ofReal
         ((max ‖x - u‖ (Real.exp (-t))) ^ (-γ ^ 2)) ∂regularizedGMC P Xc γ t ω) ^ (p - 1)

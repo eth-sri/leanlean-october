@@ -124,7 +124,7 @@ theorem norm_cutoffIntegrand_le_endpoints (Xc : Ω → ℂ → ℝ → ℝ) (M :
             cutoffWeight γ (Xc ω 0 m) (baseMassReal M γ η n ω) (localMassReal M γ η ω) a₂)) := by
   set B := baseMassReal M γ η n ω
   set L := localMassReal M γ η ω
-  have hB : 0 < B := hL.trans_le hLB
+  have hB := hL.trans_le hLB
   have hBL : 0 ≤ B - L := sub_nonneg.2 hLB
   refine (norm_cutoffIntegrand_le Xc M η m n z ω hL hLB).trans ?_
   have him : Real.exp (m * z.im ^ 2 / 2) ≤ Real.exp (m * b₀ ^ 2 / 2) := by
@@ -150,7 +150,7 @@ theorem norm_cutoffIntegrand_le_endpoints (Xc : Ω → ℂ → ℝ → ℝ) (M :
           unfold cutoffWeight
           ring
       _ ≤ _ := mul_le_mul_of_nonneg_left hweight hBL
-  have hW0 : ‖1 - z / γ‖ ≤ W := hW
+  have hW0 := hW
   calc Real.exp (m * z.im ^ 2 / 2) * ‖1 - z / γ‖ *
         (Real.exp (z.re * Xc ω 0 m - m * z.re ^ 2 / 2) *
           ((B - L) * (B ^ (-z.re / γ) + L ^ (-z.re / γ))))
@@ -165,7 +165,7 @@ theorem differentiable_cutoffIntegrand (Xc : Ω → ℂ → ℝ → ℝ) (M : Ω
     (m n : ℕ) (ω : Ω) (hL : 0 < localMassReal M γ η ω)
     (hLB : localMassReal M γ η ω ≤ baseMassReal M γ η n ω) :
     Differentiable ℂ fun z => cutoffIntegrand Xc M γ η m n z ω := by
-  have hB : (baseMassReal M γ η n ω : ℂ) ≠ 0 :=
+  have hB :=
     Complex.ofReal_ne_zero.2 (hL.trans_le hLB).ne'
   have hL' : (localMassReal M γ η ω : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hL.ne'
   intro z

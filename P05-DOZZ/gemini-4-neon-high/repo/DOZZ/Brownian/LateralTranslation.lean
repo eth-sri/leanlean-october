@@ -77,9 +77,7 @@ private theorem product_randomTranslation_invariant
     · have hshift : Measurable (fun b : Measure ℝ => locallyFiniteTranslation (T a, b)) :=
         measurable_fixedLocallyFiniteTranslation (T a)
       have hsection_eq : (Prod.mk a) ⁻¹' G ⁻¹' (S ×ˢ U) =
-          (fun b : Measure ℝ => locallyFiniteTranslation (T a, b)) ⁻¹' U := by
-        ext b
-        simp [G, ha]
+          (fun b : Measure ℝ => locallyFiniteTranslation (T a, b)) ⁻¹' U := by grind
       rw [hsection_eq, ← Measure.map_apply hshift hU, hstat (T a), Set.indicator_of_mem ha]
     · have hsection_eq : (Prod.mk a) ⁻¹' G ⁻¹' (S ×ˢ U) = ∅ := by
         ext b
@@ -100,10 +98,10 @@ theorem lateralGMC_randomTranslation_aemeasurable
     (hZ : IsLateralGMCOf P γ Z) (D : Ω → BrownianPath) (hD : AEMeasurable D P)
     (T : BrownianPath → ℝ) (hT : Measurable T) :
     AEMeasurable (fun ω => (Z ω).map (fun s => s + T (D ω))) P := by
-  have hZA : AEMeasurable Z P := hZ.2.2.2.1
-  have hparam : AEMeasurable (fun ω => (T (D ω), Z ω)) P :=
+  have hZA := hZ.2.2.2.1
+  have hparam :=
     AEMeasurable.prodMk (hT.comp_aemeasurable hD) hZA
-  have hsurrogate : AEMeasurable (fun ω => locallyFiniteTranslation (T (D ω), Z ω)) P :=
+  have hsurrogate :=
     measurable_locallyFiniteTranslation.comp_aemeasurable hparam
   have htranslate : (fun ω => (Z ω).map (fun s => s + T (D ω))) =ᵐ[P]
       fun ω => locallyFiniteTranslation (T (D ω), Z ω) := by
@@ -126,8 +124,8 @@ theorem lateralGMC_random_translation
   let Y : Ω → Measure ℝ := fun ω => (Z ω).map (fun s => s + T (D ω))
   let μD : Measure BrownianPath := P.map D
   let μZ : Measure (Measure ℝ) := P.map Z
-  have hZA : AEMeasurable Z P := hZ.2.2.2.1
-  have hY : AEMeasurable Y P := lateralGMC_randomTranslation_aemeasurable P γ Z hZ D hD T hT
+  have hZA := hZ.2.2.2.1
+  have hY := lateralGMC_randomTranslation_aemeasurable P γ Z hZ D hD T hT
   have : IsProbabilityMeasure P := hZ.2.2.1
   have : IsProbabilityMeasure μD := (Measure.isProbabilityMeasure_map_iff hD).2 inferInstance
   have : IsProbabilityMeasure μZ := (Measure.isProbabilityMeasure_map_iff hZA).2 inferInstance
@@ -141,15 +139,15 @@ theorem lateralGMC_random_translation
     (z.1, locallyFiniteTranslation (T z.1, z.2))
   have hTprod : Measurable (fun z : BrownianPath × Measure ℝ => (T z.1, z.2)) :=
     (hT.comp measurable_fst).prodMk measurable_snd
-  have hG : Measurable G := measurable_fst.prodMk
+  have hG := measurable_fst.prodMk
     (measurable_locallyFiniteTranslation.comp hTprod)
-  have hpairDZ : AEMeasurable (fun ω => (D ω, Z ω)) P := hD.prodMk hZA
+  have hpairDZ := hD.prodMk hZA
   have htranslate : Y =ᵐ[P] fun ω => locallyFiniteTranslation (T (D ω), Z ω) := by
     filter_upwards [hZ.2.2.2.2.1] with ω hloc
     exact (locallyFiniteTranslation_eq_map (T (D ω)) (Z ω) (by
       intro n
       exact hloc (-(n : ℝ)) (n : ℝ))).symm
-  have hpairY : AEMeasurable (fun ω => (D ω, Y ω)) P := hD.prodMk hY
+  have hpairY := hD.prodMk hY
   have hpairLaw : P.map (fun ω => (D ω, Y ω)) = μD.prod μZ := by
     calc
       P.map (fun ω => (D ω, Y ω)) = P.map (fun ω => G (D ω, Z ω)) :=

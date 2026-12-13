@@ -26,11 +26,11 @@ theorem reflected_ennreal_inverse_relative_comparison (p d : ℝ) (hp : 0 < p) (
       ENNReal.ofReal (p * (1 / 4 : ℝ) ^ (-(p + 1)) * d) * S ^ (-p) := by
   let L : ℝ := p * (1 / 4 : ℝ) ^ (-(p + 1)) * d
   have hL : 0 ≤ L := by dsimp only [L]; positivity
-  have hT : T ≠ 0 := ne_zero_of_lt ((ENNReal.mul_pos
+  have hT := ne_zero_of_lt ((ENNReal.mul_pos
     (ENNReal.ofReal_pos.mpr (by norm_num : (0 : ℝ) < 1 / 4)).ne' hS).trans_le hl)
-  have hTt : T ≠ ⊤ := ne_top_of_le_ne_top
+  have hTt := ne_top_of_le_ne_top
     (ENNReal.add_ne_top.mpr ⟨hSt, ENNReal.mul_ne_top ENNReal.ofReal_ne_top hSt⟩) hu
-  have hs : 0 < S.toReal := ENNReal.toReal_pos hS hSt
+  have hs := ENNReal.toReal_pos hS hSt
   have hlow : S.toReal / 4 ≤ T.toReal := by
     have hh := ENNReal.toReal_mono hTt hl
     rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (by norm_num : (0 : ℝ) ≤ 1 / 4)] at hh

@@ -83,11 +83,11 @@ private theorem integrableOn_mul_brownianHeatDensity_translate {t a : ℝ} (ht :
 private theorem integral_brownianHeatDensity_linear_tail {t a : ℝ} (ht : 0 < t) :
     ∫ y in Set.Ioi 0, (y + a) * brownianHeatDensity t (y + a)
       ∂(volume : Measure ℝ) = t * brownianHeatDensity t a := by
-  let F : ℝ → ℝ := fun y => -t * brownianHeatDensity t (y + a)
+  let F := fun y => -t * brownianHeatDensity t (y + a)
   have hderiv : ∀ y ∈ Set.Ici 0,
       HasDerivAt F ((y + a) * brownianHeatDensity t (y + a)) y := by
     intro y hy
-    have hshift : HasDerivAt (fun z : ℝ => z + a) 1 y := (hasDerivAt_id y).add_const a
+    have hshift := (hasDerivAt_id y).add_const a
     have hq := (brownianHeatDensity_hasDerivAt (t := t) (z := y + a) ht).comp y hshift
     have hF := hq.const_mul (-t)
     convert hF using 1
@@ -111,7 +111,6 @@ private theorem integral_brownianHeatDensity_linear_tail {t a : ℝ} (ht : 0 < t
     field_simp [ht.ne']
   have hqtendsto : Tendsto (fun y : ℝ => brownianHeatDensity t (y + a)) atTop (𝓝 0) := by
     have hexp := Real.tendsto_exp_atBot.comp harg
-    have hsqrt : 0 < Real.sqrt (2 * Real.pi * t) := by positivity
     simpa [brownianHeatDensity, ht, div_eq_mul_inv, mul_comm] using
       hexp.const_mul ((Real.sqrt (2 * Real.pi * t))⁻¹)
   have hF_tendsto : Tendsto F atTop (𝓝 0) := by
@@ -165,12 +164,8 @@ theorem conditionedPositiveTransitionDensity_integral_eq_one_zero
         simpa only [sub_eq_add_neg] using
           integrableOn_brownianHeatDensity_translate (t := t) (a := -x) ht
       have hqB := integrableOn_brownianHeatDensity_translate (t := t) (a := x) ht
-      have hsumInt : IntegrableOn (fun y : ℝ =>
-          brownianHeatDensity t (y - x) + brownianHeatDensity t (y + x))
-          (Set.Ioi 0) (volume : Measure ℝ) := hqA.add hqB
-      have hsumMul : IntegrableOn (fun y : ℝ => x *
-          (brownianHeatDensity t (y - x) + brownianHeatDensity t (y + x)))
-          (Set.Ioi 0) (volume : Measure ℝ) :=
+      have hsumInt := hqA.add hqB
+      have hsumMul :=
         hsumInt.integrable.const_mul x
       have hleft' :
           ∫ y in Set.Ioi 0, (y - x) * brownianHeatDensity t (y - x)
@@ -210,33 +205,6 @@ theorem conditionedPositiveTransitionDensity_integral_eq_one_zero
               simp [brownianHeatDensity, ht]
             rw [heven]
             ring
-    have hA : IntegrableOn (fun y : ℝ => y *
-        (brownianHeatDensity t (y - x) - brownianHeatDensity t (y + x)))
-        (Set.Ioi 0) (volume : Measure ℝ) := by
-      have hterm : IntegrableOn (fun y : ℝ =>
-          ((y - x) * brownianHeatDensity t (y - x) -
-            (y + x) * brownianHeatDensity t (y + x) +
-            x * (brownianHeatDensity t (y - x) + brownianHeatDensity t (y + x))))
-          (Set.Ioi 0) (volume : Measure ℝ) := by
-        have hsum : IntegrableOn (fun y : ℝ =>
-            brownianHeatDensity t (y - x) + brownianHeatDensity t (y + x))
-            (Set.Ioi 0) (volume : Measure ℝ) := by
-          have hqA : IntegrableOn (fun y : ℝ => brownianHeatDensity t (y - x))
-              (Set.Ioi 0) (volume : Measure ℝ) := by
-            simpa only [sub_eq_add_neg] using
-              integrableOn_brownianHeatDensity_translate (t := t) (a := -x) ht
-          exact hqA.add (integrableOn_brownianHeatDensity_translate (t := t) (a := x) ht)
-        have hsumMul : IntegrableOn (fun y : ℝ => x *
-            (brownianHeatDensity t (y - x) + brownianHeatDensity t (y + x)))
-            (Set.Ioi 0) (volume : Measure ℝ) :=
-          hsum.integrable.const_mul x
-        have hMomA : IntegrableOn (fun y : ℝ => (y - x) * brownianHeatDensity t (y - x))
-            (Set.Ioi 0) (volume : Measure ℝ) := by
-          simpa only [sub_eq_add_neg] using
-            integrableOn_mul_brownianHeatDensity_translate (t := t) (a := -x) ht
-        have hMomB := integrableOn_mul_brownianHeatDensity_translate (t := t) (a := x) ht
-        exact (hMomA.sub hMomB).add hsumMul
-      exact hterm.congr_fun_ae (ae_of_all _ fun y => by ring)
     calc
       _ = ∫ y in Set.Ioi 0,
           ((y - x) * brownianHeatDensity t (y - x) -

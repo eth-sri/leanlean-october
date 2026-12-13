@@ -48,7 +48,6 @@ theorem reflected_source_outerMass_pastCode_ae
       funext fun _ => mul_comm _ _]
   have hw := setLIntegral_withDensity_eq_setLIntegral_mul (N ω) hW hF hU
   simp only [Pi.mul_apply] at hw
-  rw [← hw]
-  rw [hω,reflected_global_reinsertion_measure,Measure.restrict_restrict hU,inter_eq_left.mpr hU0]
+  rw [← hw, hω,reflected_global_reinsertion_measure,Measure.restrict_restrict hU,inter_eq_left.mpr hU0]
 
 end DOZZ.Proofs

@@ -90,13 +90,10 @@ theorem conditionedPositiveEntranceQuantileWalkOn_initial_law
         hν ht₀ hdt 0).1) =
         conditionedPositiveEntranceMeasure ν t₀ := by
   let μ := conditionedPositiveEntranceMeasure ν t₀
-  let q : ℝ → ℝ := fun u =>
+  let q := fun u =>
     cdfGeneralizedQuantile (ProbabilityTheory.cdf μ) u
   let : IsProbabilityMeasure μ :=
     isProbabilityMeasure_conditionedPositiveEntranceMeasure ν t₀ hν ht₀
-  have hqSubtype : Measurable (fun u : Set.Ioo (0 : ℝ) 1 => q u.1) := by
-    dsimp [q, μ]
-    exact measurable_conditionedPositiveEntranceQuantile hν ht₀
   have hqUniform : AEMeasurable q uniformOpenUnit := by
     simpa [q, μ, uniformOpenUnit] using
       (aemeasurable_cdfGeneralizedQuantile_Ioo μ)
@@ -117,7 +114,6 @@ theorem conditionedPositiveEntranceQuantileWalkOn_initial_law
             (AEMeasurable.map_map_of_aemeasurable hqMap hval).symm
       _ = uniformOpenUnit.map q := by rw [hcoe]
       _ = μ := by
-        dsimp [q, μ]
         exact conditionedPositiveEntranceQuantile_map_uniformOpenUnit hν ht₀
   calc
     (volume : Measure (Set.Ioo (0 : ℝ) 1)).map

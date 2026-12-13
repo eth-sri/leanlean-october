@@ -76,7 +76,7 @@ theorem tsupport_poissonCollarDensity_subset (ε : ℝ) (hε : 0 < ε) (k : ℕ)
 /-- Radial normalization maps every nonzero displacement to the boundary circle. -/
 theorem norm_poissonBoundaryDirection (c w : ℂ) (ρ : ℝ) (hρ : 0 < ρ) (hw : w ≠ c) :
     ‖(ρ : ℂ)*(w-c)/(‖w-c‖ : ℂ)‖ = ρ := by
-  have hn : ‖w-c‖ ≠ 0 := norm_ne_zero_iff.mpr (sub_ne_zero.mpr hw)
+  have hn := norm_ne_zero_iff.mpr (sub_ne_zero.mpr hw)
   rw [norm_div, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hρ,
     Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (norm_nonneg _), mul_div_cancel_right₀ _ hn]
 
@@ -170,7 +170,7 @@ theorem contDiff_poissonCollarValue (c z : ℂ) (ρ ε : ℝ) (hρ : 0 < ρ)
   intro w
   by_cases hw : w = c
   · subst w
-    have heq : poissonCollarValue c z ρ hρ hz q =ᶠ[𝓝 c] (fun _ => (0 : ℝ)) :=
+    have heq :=
       eventually_of_mem (isOpen_ball.mem_nhds (mem_ball_self hρ))
         (fun v hv => poissonCollarValue_eq_zero_inside c z ρ ε hρ hz q hqs hv)
     exact contDiffAt_const.congr_of_eventuallyEq heq
@@ -292,7 +292,7 @@ theorem tendsto_poissonCollarWidth (ε : ℝ) :
 theorem poissonBoundary_norm_sq_lower (c z w : ℂ) (ρ a : ℝ) (hρ : 0 < ρ)
     (haρ : a < ρ) (hz : ‖z-c‖ ≤ a) (hw : w ≠ c) :
     0 < (ρ-a)^2 ∧ (ρ-a)^2 ≤ ‖c+(ρ : ℂ)*(w-c)/(‖w-c‖ : ℂ)-z‖^2 := by
-  have hgap : 0 < ρ-a := sub_pos.mpr haρ
+  have hgap := sub_pos.mpr haρ
   have hlow := poissonBoundary_norm_lower c z w ρ a hρ hz hw
   exact ⟨sq_pos_of_pos hgap, pow_le_pow_left₀ hgap.le hlow 2⟩
 

@@ -63,9 +63,9 @@ theorem chaosLawFDD_integral_map_eq
   have hYtransform : ∀ j, Measurable (fun p : Ω' × S => z j p.2 (Y p.1 p.2)) := by
     intro j
     exact (hz j).comp (measurable_snd.prodMk hY)
-  let LX : Ω → (Fin 0 → ℝ) × (Fin m → ℝ) := fun ω =>
+  let LX := fun ω =>
     (V ω, fun j => ∫ x, z j x (X ω x) ∂ν)
-  let LY : Ω' → (Fin 0 → ℝ) × (Fin m → ℝ) := fun ω =>
+  let LY := fun ω =>
     (V' ω, fun j => ∫ x, z j x (Y ω x) ∂ν)
   have hLX : Measurable LX := by
     apply Measurable.prodMk hV
@@ -154,8 +154,8 @@ theorem chaosLawFDD_independent_scalar_shift
     Measure.map (fun ω => fun j => Real.exp (γ * W ω - γ ^ 2 / 2 * σ) *
       ∫ x, weight j x * Real.exp
         (γ * Y ω x - γ ^ 2 / 2 * (varianceBase x : ℝ)) ∂ν) P' := by
-  let Yshift : Ω' → S → ℝ := fun ω x => Y ω x + W ω
-  let factor : Ω' → ℝ := fun ω => Real.exp (γ * W ω - γ ^ 2 / 2 * σ)
+  let Yshift := fun ω x => Y ω x + W ω
+  let factor := fun ω => Real.exp (γ * W ω - γ ^ 2 / 2 * σ)
   have hYshift : Measurable (fun p : Ω' × S => Yshift p.1 p.2) := by
     dsimp [Yshift]
     fun_prop

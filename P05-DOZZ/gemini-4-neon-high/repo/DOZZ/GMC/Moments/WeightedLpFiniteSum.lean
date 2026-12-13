@@ -34,7 +34,7 @@ theorem ennreal_lintegral_rpow_finset_sum_root_le
       simp_all [lintegral_const, ENNReal.zero_rpow_of_pos]
   | @insert i s his ih =>
       intro hf
-      have hsum : AEMeasurable (fun ω => ∑ j ∈ s, f j ω) μ :=
+      have hsum :=
         Finset.aemeasurable_fun_sum s (fun j hj => hf j (Finset.mem_insert_of_mem hj))
       have hadd := ENNReal.lintegral_Lp_add_le
         (hf i (Finset.mem_insert_self i s)) hsum hp
@@ -60,7 +60,7 @@ theorem ennreal_lintegral_rpow_tsum_le_of_roots_summable
   let partialSum (N : ℕ) (ω : Ω) : ℝ≥0∞ := ∑ n ∈ Finset.range N, f n ω
   let partialPow (N : ℕ) (ω : Ω) : ℝ≥0∞ := partialSum N ω ^ p
   let root (n : ℕ) : ℝ≥0∞ := (∫⁻ ω, f n ω ^ p ∂μ) ^ (1 / p)
-  let roots : ℝ≥0∞ := ∑' n : ℕ, root n
+  let roots := ∑' n : ℕ, root n
   have hpartialMeas (N : ℕ) : AEMeasurable (partialSum N) μ := by
     exact Finset.aemeasurable_fun_sum _ (fun n hn => hf n)
   have hpartialPowMeas (N : ℕ) : AEMeasurable (partialPow N) μ := by
@@ -99,10 +99,8 @@ theorem ennreal_lintegral_rpow_tsum_le_of_roots_summable
   have hmink := ennreal_lintegral_rpow_finset_sum_root_le
     (Finset.range N) f p hp (fun n hn => hf n)
   have hfiniteRoots : (∑ n ∈ Finset.range N, root n) ≤ roots := by
-    dsimp [roots, root]
     exact ENNReal.sum_le_tsum _
-  have hrootBound : (∫⁻ ω, partialSum N ω ^ p ∂μ) ^ (1 / p) ≤ roots := by
-    exact hmink.trans hfiniteRoots
+  have hrootBound := hmink.trans hfiniteRoots
   have hpowId : (∫⁻ ω, partialSum N ω ^ p ∂μ) =
       ((∫⁻ ω, partialSum N ω ^ p ∂μ) ^ (1 / p)) ^ p := by
     rw [← ENNReal.rpow_mul]

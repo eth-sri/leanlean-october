@@ -40,8 +40,8 @@ theorem brownian_firstHit_reversal_law
   let Y := negativeConditionedLastExitSegment c
   let μ := P.map X
   let η := Qν.map Y
-  have hX : Measurable X := measurable_reversedPositiveFirstHitSegment ν c
-  have hY : Measurable Y := measurable_negativeConditionedLastExitSegment c
+  have hX := measurable_reversedPositiveFirstHitSegment ν c
+  have hY := measurable_negativeConditionedLastExitSegment c
   have hmark : SameStoppedPreterminalLaws μ η := by
     intro n ss hss hs0
     rw [Measure.restrict_map hX (measurableSet_lt measurable_const measurable_fst),

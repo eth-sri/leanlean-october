@@ -38,7 +38,6 @@ theorem gammaHalf_oneRooted_Taylor_asymptotic {Ω : Type*} [MeasurableSpace Ω]
   let C : ℂ := -(p * gammaHalfRootedCoefficient P M γ α₁ α₂ α₃ p)
   refine ⟨fun z => F z - C * (‖z‖ ^ κ : ℝ), ?_, ?_⟩
   · intro z
-    change F z = C * (‖z‖ ^ κ : ℝ) + (F z - C * (‖z‖ ^ κ : ℝ))
     ring
   · apply fusion_littleO_of_normalized_tendsto κ F C
     simpa only [F, C, κ, neg_mul, Complex.ofReal_neg, Complex.ofReal_mul] using

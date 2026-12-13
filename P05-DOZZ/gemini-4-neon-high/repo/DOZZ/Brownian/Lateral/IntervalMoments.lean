@@ -30,7 +30,7 @@ namespace DOZZ.Proofs
 theorem lateralGMC_bind_eq_volume {Ω : Type*} [MeasurableSpace Ω]
     (P : Measure Ω) (γ : ℝ) (Z : Ω → Measure ℝ) (hZ : IsLateralGMCOf P γ Z) :
     P.bind Z = ENNReal.ofReal (2 * Real.pi) • (volume : Measure ℝ) := by
-  have hZm : AEMeasurable Z P := hZ.2.2.2.1
+  have hZm := hZ.2.2.2.1
   have hI : ∀ a b : ℝ, a < b →
       (P.bind Z) (Ioc a b) = ENNReal.ofReal (2 * Real.pi * (b - a)) := by
     intro a b hab
@@ -74,17 +74,7 @@ theorem lateralGMC_Icc_eq_Ioc_ae {Ω : Type*} [MeasurableSpace Ω]
     (a b : ℝ) (hab : a ≤ b) :
     ∀ᵐ ω ∂P, Z ω (Icc a b) = Z ω (Ioc a b) := by
   filter_upwards [lateralGMC_singleton_ae P γ Z hZ a] with ω hω
-  have hset : Icc a b = {a} ∪ Ioc a b := by
-    ext x
-    simp only [mem_Icc, mem_union, mem_singleton_iff, mem_Ioc]
-    constructor
-    · intro hx
-      rcases eq_or_lt_of_le hx.1 with he | he
-      · exact Or.inl he.symm
-      · exact Or.inr ⟨he, hx.2⟩
-    · rintro (rfl | hx)
-      · exact ⟨le_rfl, hab⟩
-      · exact ⟨hx.1.le, hx.2⟩
+  have hset : Icc a b = {a} ∪ Ioc a b := by grind
   rw [hset, measure_union (by simp) measurableSet_Ioc, hω, zero_add]
 
 /-- A deterministic real translate has exactly the same interval moment, for positive,
@@ -101,11 +91,8 @@ theorem lateralGMC_interval_moment_translation_eq {Ω : Type*} [MeasurableSpace 
   have hT : Measurable T := Measure.measurable_map _ (by fun_prop)
   have hTZ : AEMeasurable (fun ω => T (Z ω)) P :=
     hT.comp_aemeasurable hZ.2.2.2.1
-  have hstat : P.map (fun ω => T (Z ω)) = P.map Z := hZ.2.2.2.2.2.1 (-t)
-  have hpre : (fun s : ℝ => s + (-t)) ⁻¹' Ioc a b = Ioc (a + t) (b + t) := by
-    ext s
-    simp only [mem_preimage, mem_Ioc]
-    constructor <;> intro h <;> constructor <;> linarith [h.1, h.2]
+  have hstat := hZ.2.2.2.2.2.1 (-t)
+  have hpre : (fun s : ℝ => s + (-t)) ⁻¹' Ioc a b = Ioc (a + t) (b + t) := by grind
   have hpoint (ω : Ω) : F (T (Z ω)) = (Z ω (Ioc (a + t) (b + t))) ^ q := by
     dsimp [F, T]
     rw [Measure.map_apply (by fun_prop) measurableSet_Ioc, hpre]

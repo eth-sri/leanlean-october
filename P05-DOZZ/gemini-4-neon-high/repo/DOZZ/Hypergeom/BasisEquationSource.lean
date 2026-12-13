@@ -17,9 +17,8 @@ open Filter Set Topology
 
 namespace DOZZ.Proofs
 
-private theorem gaussSlitPlane_isOpen : IsOpen gaussSlitPlane := by
-  change IsOpen ({z : ℂ | z.im ≠ 0} ∪ {z | z.re < 1})
-  exact (isOpen_compl_singleton.preimage Complex.continuous_im).union
+private theorem gaussSlitPlane_isOpen : IsOpen gaussSlitPlane :=
+  (isOpen_compl_singleton.preimage Complex.continuous_im).union
     (isOpen_Iio.preimage Complex.continuous_re)
 
 private theorem gaussCutPlane_isPreconnected : IsPreconnected gaussCutPlane := by
@@ -54,9 +53,9 @@ theorem gauss_family_holomorphicOperator_eq_zero
     have hznorm : ‖z‖ < 1 := by
       simpa [Metric.mem_ball, dist_zero_right] using hz
     exact hchar.2 z hznorm
-  have hEq' : (Metric.ball (0 : ℂ) 1).EqOn (deriv f) (deriv g) :=
+  have hEq' :=
     hEq.deriv Metric.isOpen_ball
-  have hEq'' : (Metric.ball (0 : ℂ) 1).EqOn (deriv (deriv f)) (deriv (deriv g)) :=
+  have hEq'' :=
     hEq'.deriv Metric.isOpen_ball
   have hresZeroDisk : ∀ z ∈ Metric.ball (0 : ℂ) 1,
       gaussHolomorphicOperator a b c f z = 0 := by
@@ -64,16 +63,13 @@ theorem gauss_family_holomorphicOperator_eq_zero
     have h := ordinaryHypergeometric_gaussEquation_on_unitDisk a b c hc z ?_
     · simpa [f, g, gaussHolomorphicOperator, hEq hz, hEq' hz, hEq'' hz] using h
     · simpa [Metric.mem_ball, dist_zero_right] using hz
-  have hzeroBase : (1 / 2 : ℂ) ∈ Metric.ball (0 : ℂ) 1 := by
-    rw [Metric.mem_ball, dist_zero_right]
-    norm_num
   have hcutBase : (1 / 2 : ℂ) ∈ gaussCutPlane := by norm_num [gaussCutPlane]
   have hzeroNear : (fun z => gaussHolomorphicOperator a b c f z) =ᶠ[𝓝 (1 / 2 : ℂ)]
       (fun _ => (0 : ℂ)) := by
     filter_upwards [Metric.ball_mem_nhds (1 / 2 : ℂ) (by norm_num : 0 < (1 : ℝ) / 4)]
       with z hz
     apply hresZeroDisk z
-    have hdist : dist z (1 / 2 : ℂ) < 1 / 4 := Metric.mem_ball.mp hz
+    have hdist := Metric.mem_ball.mp hz
     rw [Metric.mem_ball, dist_zero_right]
     have hnorm : ‖(1 / 2 : ℂ)‖ = 1 / 2 := by norm_num
     calc
@@ -81,8 +77,7 @@ theorem gauss_family_holomorphicOperator_eq_zero
         simpa [sub_add_cancel] using norm_add_le (z - (1 / 2 : ℂ)) (1 / 2 : ℂ)
       _ < 1 / 4 + 1 / 2 := by rw [dist_eq_norm] at hdist; rw [hnorm]; linarith
       _ < 1 := by norm_num
-  have hresZero : Set.EqOn (fun z => gaussHolomorphicOperator a b c f z)
-      (fun _ => (0 : ℂ)) gaussCutPlane :=
+  have hresZero :=
     AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq hresAnalytic
       (by fun_prop) gaussCutPlane_isPreconnected hcutBase hzeroNear
   intro z hz
@@ -97,7 +92,6 @@ theorem gaussFMinus_holomorphicOperator_eq_zero
     intro n heq
     apply hc (-(n : ℤ))
     exact heq.trans (by simp)
-  change ∀ z ∈ gaussCutPlane, gaussHolomorphicOperator a b c (H a b c) z = 0
   exact gauss_family_holomorphicOperator_eq_zero hH a b c hcNat
 
 end DOZZ.Proofs

@@ -71,10 +71,7 @@ theorem ae_equatorLocalFourierEval_eq_equatorFieldL2 (r : ℕ) (f : TestFn)
       equatorFieldL2 (partialTest s)) atTop (𝓝 (equatorFieldL2 f)) := by
     simpa [partialTest, R, L] using
       tendsto_equatorFieldL2_localFourierPartialTest R L hR hL hbox f hsupp
-  have hFieldInMeasure : TendstoInMeasure
-      (GaussianFields.scaleSpaceWhiteNoiseMeasure 2)
-      (fun (s : Finset (Fin 2 → ℤ)) ω => equatorFieldL2 (partialTest s) ω)
-      atTop (equatorFieldL2 f) :=
+  have hFieldInMeasure :=
     tendstoInMeasure_of_tendsto_Lp hLp
   have hScalarInMeasure : TendstoInMeasure
       (GaussianFields.scaleSpaceWhiteNoiseMeasure 2)
@@ -103,10 +100,7 @@ theorem ae_equatorLocalFourierEval_eq_equatorFieldL2 (r : ℕ) (f : TestFn)
         (GaussianFields.scaleSpaceWhiteNoiseMeasure 2) := by
     intro n
     exact hScalarAestrong (ns n)
-  have hScalarSeqToEval : TendstoInMeasure
-      (GaussianFields.scaleSpaceWhiteNoiseMeasure 2)
-      (fun n ω => equatorLocalFourierPartialEval r f (ns n) ω)
-      atTop (equatorLocalFourierEval r f) :=
+  have hScalarSeqToEval :=
     tendstoInMeasure_of_tendsto_ae hScalarSeqAestrong hPointwiseSeq
   have hEq := tendstoInMeasure_ae_unique
     (f := fun n ω => equatorLocalFourierPartialEval r f (ns n) ω)

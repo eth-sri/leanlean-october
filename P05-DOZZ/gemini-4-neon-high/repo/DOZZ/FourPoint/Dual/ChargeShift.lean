@@ -99,7 +99,7 @@ theorem dual_tilted_outer_inverse_moment_tendsto
     simpa only [norm_zero] using (continuous_norm.tendsto (0 : ℂ)).mono_left nhdsWithin_le_nhds
   apply ht.congr'
   filter_upwards [hn.eventually (gt_mem_nhds zero_lt_one), self_mem_nhdsWithin] with z hz hz0
-  have hp : 0 < ‖z‖ := norm_pos_iff.mpr hz0
+  have hp := norm_pos_iff.mpr hz0
   have hm : 0 ≤ -Real.log ‖z‖ + h := by
     have hl := Real.log_nonpos hp.le hz.le
     linarith only [hl, hh]

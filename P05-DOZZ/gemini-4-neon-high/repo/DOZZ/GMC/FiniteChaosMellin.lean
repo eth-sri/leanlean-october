@@ -24,7 +24,7 @@ theorem ofReal_rpow_neg_eq_mellin_lintegral
         ENNReal.ofReal (t ^ (q - 1) * Real.exp (-(m * t))) ∂volume := by
   let F : ℝ → ℝ := fun t => Real.exp (-t) * t ^ (q - 1)
   let G : ℝ → ℝ := fun t => t ^ (q - 1) * Real.exp (-(m * t))
-  have hbase : IntegrableOn F (Ioi (0 : ℝ)) volume := Real.GammaIntegral_convergent hq
+  have hbase := Real.GammaIntegral_convergent hq
   have hscaled : IntegrableOn (fun t => F (m * t)) (Ioi (0 : ℝ)) volume := by
     exact (integrableOn_Ioi_comp_mul_left_iff F 0 hm).2 (by simpa using hbase)
   have hEq (t : ℝ) (ht : t ∈ Ioi (0 : ℝ)) :
@@ -38,8 +38,6 @@ theorem ofReal_rpow_neg_eq_mellin_lintegral
     have hconst : IntegrableOn (fun t => m ^ (q - 1) • G t)
         (Ioi (0 : ℝ)) volume := by
       exact (integrableOn_congr_fun hEq measurableSet_Ioi).mp hscaled
-    change Integrable (fun t => m ^ (q - 1) • G t)
-      (volume.restrict (Ioi (0 : ℝ))) at hconst
     exact (integrable_smul_iff hc G).mp hconst
   have hGnonneg : 0 ≤ᵐ[volume.restrict (Ioi (0 : ℝ))] G := by
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
@@ -57,7 +55,6 @@ theorem ofReal_rpow_neg_eq_mellin_lintegral
       Real.log_inv]
     congr 1
     ring
-  have hgamma : 0 < Real.Gamma q := Real.Gamma_pos_of_pos hq
   calc
     ENNReal.ofReal (m ^ (-q)) =
         ENNReal.ofReal ((1 / Real.Gamma q) * ((1 / m) ^ q * Real.Gamma q)) := by

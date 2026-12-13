@@ -93,7 +93,6 @@ theorem gaussCutPlanePathFunction_trans_left
   split_ifs with h
   · apply congrArg (fun t : unitInterval => (p t : ℂ))
     apply Subtype.ext
-    change 2 * (s / 2) = s
     ring
   · exact (h hbranch).elim
 
@@ -115,13 +114,11 @@ theorem gaussCutPlanePathFunction_trans_right
     simp [p.target, q.source]
   · have hspos : 0 < s := lt_of_le_of_ne hs.1 (Ne.symm hs0)
     have hbranch : ¬ ((⟨1 / 2 + s / 2, ht⟩ : unitInterval) : ℝ) ≤ 1 / 2 := by
-      change ¬ (1 / 2 + s / 2 ≤ 1 / 2)
       linarith
     split_ifs with h
     · exact (hbranch h).elim
     · apply congrArg (fun t : unitInterval => (q t : ℂ))
       apply Subtype.ext
-      change 2 * (1 / 2 + s / 2) - 1 = s
       ring
 
 end DOZZ.Proofs

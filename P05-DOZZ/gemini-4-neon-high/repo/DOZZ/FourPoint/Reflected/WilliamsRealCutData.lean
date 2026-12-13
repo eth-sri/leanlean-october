@@ -28,7 +28,7 @@ theorem reflected_williams_real_cut_data
     Integrable J (μ.prod P) ∧
     (∀ᵐ v : ℝ × Ω ∂μ.prod P, 0 ≤ j v ∧ j v ≤ J v ∧ 0 ≤ K v ∧ K v ≤ J v ∧
       ((H : ℝ) < v.1 → K v ≤ j v)) := by
-  let _ : IsProbabilityMeasure P := hData.2.1.2.2.1
+  let _ := hData.2.1.2.2.1
   let ν := Q γ-α
   have hBm := conditionedPair_aemeasurable P B ν hData.1
   have hZm := hData.2.1.2.2.2.1

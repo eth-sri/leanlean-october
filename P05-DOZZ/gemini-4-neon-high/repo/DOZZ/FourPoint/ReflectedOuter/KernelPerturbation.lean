@@ -44,7 +44,6 @@ theorem reflected_rpow_near_one (b t : ℝ) (hb : 0 ≤ b) (hb₂ : b ≤ 2)
 theorem reflected_kernel_distance_ratio (γ α₁ α₂ α₃ : ℝ) (z x : ℂ) (hx : 0 < ‖x‖) :
     gammaHalfKernel γ α₁ α₂ α₃ z x =
       (‖x - z‖ / ‖x‖) ^ (γ ^ 2 / 2) * gammaHalfKernel γ α₁ α₂ α₃ 0 x := by
-  have hn : ‖x‖ ^ (γ ^ 2 / 2) ≠ 0 := (Real.rpow_pos_of_pos hx _).ne'
   unfold gammaHalfKernel
   rw [sub_zero, Real.div_rpow (norm_nonneg _) hx.le]
   field_simp
@@ -54,8 +53,8 @@ theorem reflected_kernel_relative_difference (γ α₁ α₂ α₃ : ℝ) (hγ :
     (hγ₂ : γ < 2) (z x : ℂ) (hx : 0 < ‖x‖) (hz : ‖z‖ ≤ ‖x‖ / 2) :
     |gammaHalfKernel γ α₁ α₂ α₃ z x - gammaHalfKernel γ α₁ α₂ α₃ 0 x| ≤
       (4 * (‖z‖ / ‖x‖)) * gammaHalfKernel γ α₁ α₂ α₃ 0 x := by
-  let b : ℝ := γ ^ 2 / 2
-  let t : ℝ := ‖x - z‖ / ‖x‖
+  let b := γ ^ 2 / 2
+  let t := ‖x - z‖ / ‖x‖
   have hb : 0 ≤ b := by dsimp only [b]; positivity
   have hb₂ : b ≤ 2 := by dsimp only [b]; nlinarith only [hγ, hγ₂]
   have ht : 1 / 2 ≤ t := by
@@ -69,14 +68,12 @@ theorem reflected_kernel_relative_difference (γ α₁ α₂ α₃ : ℝ) (hγ :
   have htd : |t - 1| ≤ ‖z‖ / ‖x‖ := by
     have hn := abs_norm_sub_norm_le (x - z) x
     rw [sub_sub_cancel_left, norm_neg] at hn
-    dsimp only [t]
     rw [div_sub_one hx.ne', abs_div, abs_of_pos hx]
     exact div_le_div_of_nonneg_right hn hx.le
   have hK : 0 ≤ gammaHalfKernel γ α₁ α₂ α₃ 0 x := by unfold gammaHalfKernel normPlus; positivity
   rw [reflected_kernel_distance_ratio γ α₁ α₂ α₃ z x hx]
   have he : t ^ b * gammaHalfKernel γ α₁ α₂ α₃ 0 x - gammaHalfKernel γ α₁ α₂ α₃ 0 x =
       (t ^ b - 1) * gammaHalfKernel γ α₁ α₂ α₃ 0 x := by ring
-  change |t ^ b * _ - _| ≤ _
   rw [he, abs_mul, abs_of_nonneg hK]
   exact mul_le_mul_of_nonneg_right
     ((reflected_rpow_near_one b t hb hb₂ ht ht₂).trans (mul_le_mul_of_nonneg_left htd (by norm_num))) hK

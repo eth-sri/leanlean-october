@@ -110,19 +110,17 @@ theorem conditionedPositiveFutureAvoidanceTouchEvent_measure_zero
     hP B hB t ht hν c hc brownianPositiveRationalTouchZero
     measurableSet_brownianPositiveRationalTouchZero Set.univ MeasurableSet.univ
   have havoid : MeasurableSet (conditionedPositiveFutureRationalAvoidance t c) := by
-    change MeasurableSet (⋂ q : ℚ,
-      conditionedPositiveFutureAvoidanceCoordinate t c q)
     exact MeasurableSet.iInter fun q =>
       measurableSet_conditionedPositiveFutureAvoidanceCoordinate t c q
   have hshift : Measurable (lastExitRationalShift (c : ℝ)) := by
     apply measurable_pi_iff.mpr
     intro r
     exact (measurable_pi_apply r).sub measurable_const
-  have heval : Measurable (conditionedPositiveFutureRationalEvals t) :=
+  have heval :=
     measurable_conditionedPositiveFutureRationalEvals t
-  let shiftedEval : BrownianPath → (ℚ → ℝ) := fun p =>
+  let shiftedEval := fun p =>
     lastExitRationalShift (c : ℝ) (conditionedPositiveFutureRationalEvals t p)
-  let E : Set BrownianPath :=
+  let E :=
     conditionedPositiveFutureRationalAvoidance t c ∩
       shiftedEval ⁻¹' brownianPositiveRationalTouchZero
   have hE : MeasurableSet E := by
@@ -150,7 +148,6 @@ theorem conditionedPositiveFutureAvoidanceTouchEvent_measure_zero
             hp, hq]
       · simp [E, hp]
     rw [hfun]
-    change (∫ p, E.indicator (1 : BrownianPath → ℝ) p ∂P) = P.real E
     exact integral_indicator_one hE
   have hmass (p : BrownianPath) :
       lastExitAvoidanceFactor ν (c : ℝ) (conditionedPositiveStateAt t p) *
@@ -187,7 +184,6 @@ theorem conditionedPositiveFutureAvoidanceTouchEvent_measure_zero
   have hreal : P.real E = 0 := by
     rw [hleft, hright] at hfact
     exact hfact
-  change P E = 0
   exact (measureReal_eq_zero_iff (measure_ne_top _ _)).1 hreal
 
 end DOZZ.Proofs

@@ -42,7 +42,7 @@ theorem fusion_localSecondKernel_bound (γ α₁ α₂ α₃ : ℝ) (z x : ℂ)
     have h := norm_sub_le x (1 : ℂ)
     rw [norm_one] at h
     linarith
-  have h1 : 0 < ‖x - 1‖ := (by norm_num : (0 : ℝ) < 1 / 2).trans_le hlo
+  have h1 := (by norm_num : (0 : ℝ) < 1 / 2).trans_le hlo
   have ht : ‖x - 1‖ ^ (-γ * α₂) ≤ (2 : ℝ) ^ |γ * α₂| := by
     simpa only [neg_mul, abs_neg] using coulombWeight_rpow_le (L := 2) (y := ‖x - 1‖)
       (by norm_num) (by norm_num; exact hlo) hhi (-γ * α₂)

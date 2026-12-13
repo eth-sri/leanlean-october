@@ -29,7 +29,6 @@ noncomputable def shiftPathAddConstant (c : ℝ) (z : ℝ≥0 × BrownianPath) :
 theorem continuous_shiftPathAddConstant (c : ℝ) :
     Continuous (fun z : ℝ≥0 × BrownianPath => shiftPathAddConstant c z) := by
   apply ContinuousMap.continuous_of_continuous_uncurry
-  change Continuous (fun z : (ℝ≥0 × BrownianPath) × ℝ≥0 => z.1.2 (z.1.1 + z.2) + c)
   exact (continuous_eval.comp
     (continuous_fst.snd.prodMk (continuous_fst.fst.add continuous_snd))).add continuous_const
 
@@ -39,8 +38,7 @@ theorem measurable_negativeConditionedPostLastExitPath (c : ℝ) :
   have hτ : Measurable (fun p : BrownianPath => negativeLastExitTime p c) :=
     measurable_negativeLastExitTime_joint.comp
       ((measurable_const (a := c)).prodMk measurable_id)
-  have hmap : Measurable (fun p : BrownianPath =>
-      shiftPathAddConstant c (negativeLastExitTime p c, p)) :=
+  have hmap :=
     (continuous_shiftPathAddConstant c).measurable.comp (hτ.prodMk measurable_id)
   have heq : (fun p : BrownianPath => shiftPathAddConstant c (negativeLastExitTime p c, p)) =
       negativeConditionedPostLastExitPath c := by

@@ -40,7 +40,7 @@ theorem exists_partialHomeomorph_pullback_test
     have hyV : y ∈ φ.target := by simpa [hφV] using hfV hy
     have hySource := φ.map_target hyV
     simpa [hφU] using hySource
-  have hKclosed : IsClosed K := hKcompact.isClosed
+  have hKclosed := hKcompact.isClosed
   let g : ℂ → ℝ := fun x => if x ∈ U then f (φ x) else 0
   have hsupport : Function.support g ⊆ K := by
     intro x hx
@@ -53,7 +53,7 @@ theorem exists_partialHomeomorph_pullback_test
         have hxSource : x ∈ φ.source := by simpa [hφU] using hxU
         exact φ.left_inv hxSource⟩
     · simp [g, hxU] at hx
-  have htsupport : tsupport g ⊆ K := closure_minimal hsupport hKclosed
+  have htsupport := closure_minimal hsupport hKclosed
   have hgcont : Continuous g := by
     refine continuous_iff_continuousAt.mpr fun x => ?_
     by_cases hxU : x ∈ U
@@ -65,14 +65,14 @@ theorem exists_partialHomeomorph_pullback_test
           have hφy := φ.map_source hySource
           simpa [hφV] using hφy)
       have hUopen : IsOpen U := by simpa [hφU] using φ.open_source
-      have hnear : U ∈ 𝓝 x := hUopen.mem_nhds hxU
+      have hnear := hUopen.mem_nhds hxU
       have hct := hcomp.continuousAt hnear
       have heq : (fun y => g y) =ᶠ[𝓝 x] fun y => f (φ y) := by
         filter_upwards [hnear] with y hy
         simp [g, hy]
       exact hct.congr heq.symm
     · have hxK : x ∉ K := fun hxK => hxU (hKU hxK)
-      have hnear : Kᶜ ∈ 𝓝 x := hKclosed.isOpen_compl.mem_nhds hxK
+      have hnear := hKclosed.isOpen_compl.mem_nhds hxK
       have hzero : (fun y => g y) =ᶠ[𝓝 x] fun _ => (0 : ℝ) := by
         filter_upwards [hnear] with y hy
         have hgy : g y = 0 := by
@@ -123,13 +123,13 @@ theorem regularizedLogChaosTestMass_coordinate_change
   let ε : ℝ := Real.exp (-r)
   let μU : Measure ℂ := logRegularizationReference U densU
   let μV : Measure ℂ := logRegularizationReference V densV
-  let varU : ℂ → ℝ := fun x => ∫ ω', YU ω' ε x ^ 2 ∂P
-  let varV : ℂ → ℝ := fun y => ∫ ω', YV ω' ε y ^ 2 ∂P
-  let targetIntegrand : ℂ → ℝ := fun y =>
+  let varU := fun x => ∫ ω', YU ω' ε x ^ 2 ∂P
+  let varV := fun y => ∫ ω', YV ω' ε y ^ 2 ∂P
+  let targetIntegrand := fun y =>
     f y * Real.exp (γ * YV ω ε y - γ ^ 2 / 2 * varV y)
-  let sourceIntegrand : ℂ → ℝ := fun x =>
+  let sourceIntegrand := fun x =>
     g x * Real.exp (γ * YU ω ε x - γ ^ 2 / 2 * varU x)
-  have hUmeas : MeasurableSet U := hYU.openChart.measurableSet
+  have hUmeas := hYU.openChart.measurableSet
   have hVmeas : MeasurableSet V := hYV.openChart.measurableSet
   have hμUrestrict : μU = μU.restrict U := by
     dsimp [μU]

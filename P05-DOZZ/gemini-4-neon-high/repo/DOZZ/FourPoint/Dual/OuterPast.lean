@@ -62,7 +62,7 @@ theorem dual_past_reinsertion_weight_eq (γ : ℝ) (A : TwoSidedPath) (T : ℝ�
     (x : ℂ) (hx : Real.exp (-(T : ℝ)) ≤ ‖x‖) :
     dualPastReinsertionWeight γ (stopBrownianPath (radialPositiveHalf A) T, radialNegativeHalf A) x =
       reflected_global_reinsertionWeight γ A x := by
-  have hn : 0 < ‖x‖ := (Real.exp_pos _).trans_le hx
+  have hn := (Real.exp_pos _).trans_le hx
   have ht : -Real.log ‖x‖ ≤ T := by
     have hh := Real.log_le_log (Real.exp_pos _) hx
     rw [Real.log_exp] at hh

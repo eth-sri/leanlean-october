@@ -31,17 +31,15 @@ theorem real_withDensity_prod_rectangle {α β : Type*}
   let M := (μ.prod η).withDensity (fun z => ENNReal.ofReal (f z))
   have hmass : (∫⁻ z, ENNReal.ofReal (f z) ∂μ.prod η) ≠ ⊤ := by
     have he : M univ = ∫⁻ z, ENNReal.ofReal (f z) ∂μ.prod η := by
-      dsimp only [M]
       rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ]
     rw [← he]
     exact measure_ne_top _ _
-  have hi : Integrable f (μ.prod η) :=
+  have hi :=
     (lintegral_ofReal_ne_top_iff_integrable hf.aestronglyMeasurable
       (ae_of_all _ hn)).mp hmass
   calc
     _ = ∫ z in A ×ˢ B, (1 : ℝ) ∂M := by simp [integral_const, M]
     _ = ∫ z in A ×ˢ B, f z ∂μ.prod η := by
-      dsimp only [M]
       rw [setIntegral_withDensity_eq_setIntegral_toReal_smul₀
         hf.ennreal_ofReal.aemeasurable.restrict
         (ae_of_all _ fun _ => ENNReal.ofReal_lt_top) _ (hA.prod hB)]

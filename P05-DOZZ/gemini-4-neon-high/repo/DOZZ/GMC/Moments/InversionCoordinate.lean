@@ -70,7 +70,7 @@ theorem regularizedLogChaosTestMass_inversion_coordinate_change
           regularizedLogChaosTestMass P inversionChart
             (fun x => normPlus x ^ (-4 : ℝ))
             (fun ω ε x => Y ω ε (complexInvOpenPartialHomeomorph x)) γ r ω f := by
-  let Yinv : Ω → ℝ → ℂ → ℝ := fun ω ε x => Y ω ε (complexInvOpenPartialHomeomorph x)
+  let Yinv := fun ω ε x => Y ω ε (complexInvOpenPartialHomeomorph x)
   have hYinv : IsAdmissibleLogRegularization P inversionChart
       (fun x => normPlus x ^ (-4 : ℝ)) 1 Yinv := by
     simpa [Yinv, complexInvOpenPartialHomeomorph] using

@@ -46,7 +46,7 @@ theorem exists_continuous_lift_from_disk_chain
           F t = (D i).solution (γ t) := by
   classical
   let τ : ℕ → ℝ := fun i => (i : ℝ) / (N : ℝ)
-  let P : ℕ → ℝ → E := finiteChainPathLift H r γ D N y
+  let P := finiteChainPathLift H r γ D N y
   have hNreal : 0 < (N : ℝ) := by exact_mod_cast hN
   have hτmono (i j : ℕ) (hij : i ≤ j) : τ i ≤ τ j := by
     apply (div_le_div_iff_of_pos_right hNreal).2
@@ -97,11 +97,10 @@ theorem exists_continuous_lift_from_disk_chain
     | succ m ih =>
         have hmN : m < N := by omega
         have ⟨hprevCont, hprevFormula⟩ := ih (by omega)
-        have htNext : τ m ≤ τ (m + 1) := hτmono m (m + 1) (by omega)
         have hτm_nonneg : 0 ≤ τ m := (hτ01 m (by omega)).1
         have hτnext_le : τ (m + 1) ≤ 1 := (hτ01 (m + 1) (by omega)).2
         have hjoinm := hjoin m (by omega) hprevFormula
-        let g : ℝ → E := fun t => (D m).solution (γ t)
+        let g := fun t => (D m).solution (γ t)
         have hDcont : ContinuousOn (D m).solution
             (Metric.ball (D m).center r) := by
           apply continuousOn_of_forall_continuousAt
@@ -133,13 +132,11 @@ theorem exists_continuous_lift_from_disk_chain
           intro t ht
           have htLower : τ m ≤ t := by simpa [closure_Ioi] using ht.2
           exact ⟨htLower, ht.1.2⟩
-        have hnewCont : ContinuousOn g
-            (Icc (0 : ℝ) (τ (m + 1)) ∩ closure (Iic (τ m))ᶜ) :=
+        have hnewCont :=
           hGcont.mono hnewDomain
         have hcont : ContinuousOn (P (m + 1))
             (Icc (0 : ℝ) (τ (m + 1))) := by
-          have hpiece : ContinuousOn ((Iic (τ m)).piecewise (P m) g)
-              (Icc (0 : ℝ) (τ (m + 1))) :=
+          have hpiece :=
             (hprevCont.mono hprevDomain).piecewise hboundary hnewCont
           simpa [P, finiteChainPathLift, g, τ] using hpiece
         constructor
@@ -149,10 +146,8 @@ theorem exists_continuous_lift_from_disk_chain
           · have htOld : t ≤ τ m := by
               exact le_trans ht.2 (hτmono (i + 1) m (by omega))
             have hprev := hprevFormula i him t ht
-            have htmem : t ∈ Iic (τ m) := htOld
+            have htmem := htOld
             have hpiece : P (m + 1) t = P m t := by
-              change (Iic (τ m)).piecewise (P m)
-                (fun t => (D m).solution (γ t)) t = P m t
               exact Set.piecewise_eq_of_mem (s := Iic (τ m)) (f := P m)
                 (g := fun t => (D m).solution (γ t)) htmem
             rw [hpiece]
@@ -163,8 +158,6 @@ theorem exists_continuous_lift_from_disk_chain
             by_cases heq : t = τ m
             · subst t
               have hpiece : P (m + 1) (τ m) = P m (τ m) := by
-                change (Iic (τ m)).piecewise (P m)
-                  (fun t => (D m).solution (γ t)) (τ m) = P m (τ m)
                 exact Set.piecewise_eq_of_mem (s := Iic (τ m)) (f := P m)
                   (g := fun t => (D m).solution (γ t))
                   (show τ m ∈ Iic (τ m) from le_rfl)
@@ -174,8 +167,6 @@ theorem exists_continuous_lift_from_disk_chain
                 simp only [mem_Iic]
                 exact not_le.mpr (lt_of_le_of_ne htLower (Ne.symm heq))
               have hpiece : P (m + 1) t = g t := by
-                change (Iic (τ m)).piecewise (P m)
-                  (fun t => (D m).solution (γ t)) t = (D m).solution (γ t)
                 exact Set.piecewise_eq_of_notMem (s := Iic (τ m)) (f := P m)
                   (g := fun t => (D m).solution (γ t)) htNot
               rw [hpiece]

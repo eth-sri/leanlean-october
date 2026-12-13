@@ -26,7 +26,7 @@ theorem gaussGammaConnection_weighted_cross_eq_zero_of_constraint
         gaussConnectionPlusGammaCoefficient₂ (a, b, c) = 0 := by
   let u : ℝ := Real.Gamma c * Real.Gamma (c - a - b) *
     (Real.Gamma (c - a))⁻¹ * (Real.Gamma (c - b))⁻¹
-  let v : ℝ := Real.Gamma c * Real.Gamma (a + b - c) *
+  let v := Real.Gamma c * Real.Gamma (a + b - c) *
     (Real.Gamma a)⁻¹ * (Real.Gamma b)⁻¹
   let w : ℝ := Real.Gamma (2 - c) * Real.Gamma (c - a - b) *
     (Real.Gamma (1 - a))⁻¹ * (Real.Gamma (1 - b))⁻¹
@@ -109,7 +109,7 @@ theorem gauss_diagonal_one_basis_of_constraint
             ‖gaussGPlus H a b c z‖ ^ 2 := by
   let u : ℝ := Real.Gamma c * Real.Gamma (c - a - b) *
     (Real.Gamma (c - a))⁻¹ * (Real.Gamma (c - b))⁻¹
-  let v : ℝ := Real.Gamma c * Real.Gamma (a + b - c) *
+  let v := Real.Gamma c * Real.Gamma (a + b - c) *
     (Real.Gamma a)⁻¹ * (Real.Gamma b)⁻¹
   let w : ℝ := Real.Gamma (2 - c) * Real.Gamma (c - a - b) *
     (Real.Gamma (1 - a))⁻¹ * (Real.Gamma (1 - b))⁻¹
@@ -190,9 +190,7 @@ theorem gauss_diagonal_one_basis_of_constraint
     exact hminus z hz
   have hplus' : gaussFPlus H (a : ℂ) (b : ℂ) (c : ℂ) z =
       (w : ℂ) * gaussGMinus H (a : ℂ) (b : ℂ) (c : ℂ) z +
-        (x : ℂ) * gaussGPlus H (a : ℂ) (b : ℂ) (c : ℂ) z := by
-    rw [hWGamma, hXGamma] at hplus
-    exact hplus z hz
+        (x : ℂ) * gaussGPlus H (a : ℂ) (b : ℂ) (c : ℂ) z := by grind
   have hnorm := real_diagonal_normSq_connection_change α δ u v w x
     (gaussGMinus H (a : ℂ) (b : ℂ) (c : ℂ) z)
     (gaussGPlus H (a : ℂ) (b : ℂ) (c : ℂ) z) hcrossR

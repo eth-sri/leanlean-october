@@ -40,16 +40,16 @@ theorem gammaHalf_reflected_inner_limit {Ω : Type*} [MeasurableSpace Ω]
                   structureConstant P M γ μ (2 * Q γ - α₁ - γ / 2) α₂ α₃ : ℝ) : ℂ) *
                 ((‖z‖ ^ κ : ℝ) : ℂ)) + r z)) ∧
             IsComplexLittleOAtZero κ r := by
-  let _ : IsProbabilityMeasure P := hX.1
+  let _ := hX.1
   obtain ⟨Xc,B,hc,hm,hcont,hSource,hL,hB⟩ := reflected_regular_source_reflection_family
     P X hX γ hγ hγ₂ M hM
   let Z := fun ω => lateralProjectedGMC γ (originRadialPath Xc ω) (M ω)
-  have hData : IsReflectionData P γ α₁ (B α₁) Z := hB α₁ hα₁
+  have hData := hB α₁ hα₁
   obtain ⟨N,hN,hi,hfin,heq,hNa,hwhole⟩ := reflected_copied_radial_plane_observable
     P X Xc hX hc hm hcont γ hγ hγ₂ M hM
   let B₀ := P.map (fun ω => radialPositiveHalf (originRadialPath Xc ω))
   have hA := originRadialPath_aemeasurable P X Xc hc hcont
-  have hB₀ : IsBrownianReal (fun t p => p t) B₀ := radialPositiveHalf_map_isBrownian
+  have hB₀ := radialPositiveHalf_map_isBrownian
     P (originRadialPath Xc) hA (originRadialPath_isBrownian P X Xc hX hc hcont).1
   let p := (α₁+α₂+α₃-γ/2-2*Q γ)/γ
   let κ := γ*(Q γ-α₁)

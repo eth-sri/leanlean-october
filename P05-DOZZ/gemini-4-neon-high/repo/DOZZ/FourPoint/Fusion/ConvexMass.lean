@@ -53,11 +53,11 @@ theorem fusion_convexMass_tendstoInMeasure {Ω : Type*} [MeasurableSpace Ω]
       (ENNReal.ofReal t * a n ω + ENNReal.ofReal (1 - t) * b n ω).toReal)
       atTop (fun ω => (g ω).toReal) := by
   let f := fun n ω => t * (a n ω).toReal + (1 - t) * (b n ω).toReal
-  have ham : ∀ n, AEStronglyMeasurable (fun ω => (a n ω).toReal) P :=
+  have ham :=
     fun n => (ha n).ennreal_toReal.aestronglyMeasurable
-  have hbm : ∀ n, AEStronglyMeasurable (fun ω => (b n ω).toReal) P :=
+  have hbm :=
     fun n => (hb n).ennreal_toReal.aestronglyMeasurable
-  have hfm : ∀ n, AEStronglyMeasurable (f n) P := fun n =>
+  have hfm := fun n =>
     ((ham n).const_mul t).add ((hbm n).const_mul (1 - t))
   have hc : TendstoInMeasure P f atTop (fun ω => (g ω).toReal) := by
     apply (exists_seq_tendstoInMeasure_atTop_iff hfm).mpr

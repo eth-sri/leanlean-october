@@ -27,12 +27,8 @@ theorem gauss_pair_wronskian_abel
         (c - (a + b + 1) * z) *
           (f z * deriv g z - deriv f z * g z) = 0 := by
   let W : ℂ → ℂ := fun z => f z * deriv g z - deriv f z * g z
-  have hf₁ : AnalyticOnNhd ℂ (deriv f) gaussCutPlane := hf.deriv
-  have hg₁ : AnalyticOnNhd ℂ (deriv g) gaussCutPlane := hg.deriv
-  have hWanalytic : AnalyticOnNhd ℂ W gaussCutPlane := by
-    change AnalyticOnNhd ℂ (fun z => f z * deriv g z - deriv f z * g z)
-      gaussCutPlane
-    exact (hf.mul hg₁).sub (hf₁.mul hg)
+  have hf₁ := hf.deriv
+  have hg₁ := hg.deriv
   have hWderiv : ∀ z ∈ gaussCutPlane,
       deriv W z = f z * deriv (deriv g) z - deriv (deriv f) z * g z := by
     intro z hz
@@ -74,18 +70,18 @@ theorem gauss_two_solution_span_unique
       y z = v.1 * f z + v.2 * g z := by
   let W : ℂ → ℂ := fun z => f z * deriv g z - deriv f z * g z
   let A : ℂ → ℂ := fun z => y z * deriv g z - deriv y z * g z
-  let B : ℂ → ℂ := fun z => f z * deriv y z - deriv f z * y z
+  let B := fun z => f z * deriv y z - deriv f z * y z
   let α : ℂ → ℂ := fun z => A z / W z
   let β : ℂ → ℂ := fun z => B z / W z
-  have hfAnalytic : AnalyticOnNhd ℂ f gaussCutPlane :=
+  have hfAnalytic :=
     hfDiff.analyticOnNhd gaussCutPlane_isOpen
-  have hgAnalytic : AnalyticOnNhd ℂ g gaussCutPlane :=
+  have hgAnalytic :=
     hgDiff.analyticOnNhd gaussCutPlane_isOpen
-  have hyAnalytic : AnalyticOnNhd ℂ y gaussCutPlane :=
+  have hyAnalytic :=
     hyDiff.analyticOnNhd gaussCutPlane_isOpen
-  have hf₁ : AnalyticOnNhd ℂ (deriv f) gaussCutPlane := hfAnalytic.deriv
-  have hg₁ : AnalyticOnNhd ℂ (deriv g) gaussCutPlane := hgAnalytic.deriv
-  have hy₁ : AnalyticOnNhd ℂ (deriv y) gaussCutPlane := hyAnalytic.deriv
+  have hf₁ := hfAnalytic.deriv
+  have hg₁ := hgAnalytic.deriv
+  have hy₁ := hyAnalytic.deriv
   have hWanalytic : AnalyticOnNhd ℂ W gaussCutPlane := by
     change AnalyticOnNhd ℂ (fun z => f z * deriv g z - deriv f z * g z)
       gaussCutPlane
@@ -116,9 +112,9 @@ theorem gauss_two_solution_span_unique
     intro z hz
     simpa [B] using gauss_pair_wronskian_abel a b c f y
       hfAnalytic hyAnalytic hfeq hyeq z hz
-  have hWdiff : DifferentiableOn ℂ W gaussCutPlane := hWanalytic.differentiableOn
-  have hAdiff : DifferentiableOn ℂ A gaussCutPlane := hAanalytic.differentiableOn
-  have hBdiff : DifferentiableOn ℂ B gaussCutPlane := hBanalytic.differentiableOn
+  have hWdiff := hWanalytic.differentiableOn
+  have hAdiff := hAanalytic.differentiableOn
+  have hBdiff := hBanalytic.differentiableOn
   have hαdiff : DifferentiableOn ℂ α gaussCutPlane := by
     exact hAdiff.div hWdiff hWne
   have hβdiff : DifferentiableOn ℂ β gaussCutPlane := by
@@ -131,11 +127,7 @@ theorem gauss_two_solution_span_unique
     have hreg := gaussCutPlane_subset_regularPlane hz
     have hden : z * (1 - z) ≠ 0 :=
       mul_ne_zero hreg.1 (sub_ne_zero.mpr (Ne.symm hreg.2))
-    have hnum : deriv A z * W z - A z * deriv W z = 0 := by
-      have hmul : z * (1 - z) *
-          (deriv A z * W z - A z * deriv W z) = 0 := by
-        linear_combination (W z) * hAabel z hz - (A z) * hWabel z hz
-      exact (mul_eq_zero.mp hmul).resolve_left hden
+    have hnum : deriv A z * W z - A z * deriv W z = 0 := by grind
     change deriv (A / W) z = 0
     rw [hquot, hnum]
     simp
@@ -167,35 +159,14 @@ theorem gauss_two_solution_span_unique
     intro z hz
     exact gaussCutPlane_isOpen.is_const_of_deriv_eq_zero
       hcutPre hβdiff hβderivZero hz hmid
-  have hdecompose : ∀ z ∈ gaussCutPlane,
-      y z = α z * f z + β z * g z := by
-    intro z hz
-    have hden := hWne z hz
-    have hnum : A z * f z + B z * g z = y z * W z := by
-      dsimp [A, B, W]
-      ring
-    calc
-      y z = y z * (W z / W z) := by rw [div_self hden, mul_one]
-      _ = y z * W z / W z := by ring
-      _ = (A z * f z + B z * g z) / W z := by rw [hnum]
-      _ = A z / W z * f z + B z / W z * g z := by
-        field_simp [hden]
   let v : ℂ × ℂ := (α (1 / 2), β (1 / 2))
-  have hv : ∀ z ∈ gaussCutPlane, y z = v.1 * f z + v.2 * g z := by
-    intro z hz
-    calc
-      y z = α z * f z + β z * g z := hdecompose z hz
-      _ = v.1 * f z + v.2 * g z := by
-        dsimp [v]
-        rw [hαconst z hz, hβconst z hz]
+  have hv : ∀ z ∈ gaussCutPlane, y z = v.1 * f z + v.2 * g z := by grind
   refine ⟨v, hv, ?_⟩
   intro v' hv'
-  have hmidValue : y (1 / 2) =
-      v'.1 * f (1 / 2) + v'.2 * g (1 / 2) := hv' (1 / 2) hmid
-  have hchosenValue : y (1 / 2) =
-      v.1 * f (1 / 2) + v.2 * g (1 / 2) := hv (1 / 2) hmid
-  have hFAt : DifferentiableAt ℂ f (1 / 2) := (hfAnalytic (1 / 2) hmid).differentiableAt
-  have hGAt : DifferentiableAt ℂ g (1 / 2) := (hgAnalytic (1 / 2) hmid).differentiableAt
+  have hmidValue := hv' (1 / 2) hmid
+  have hchosenValue := hv (1 / 2) hmid
+  have hFAt := (hfAnalytic (1 / 2) hmid).differentiableAt
+  have hGAt := (hgAnalytic (1 / 2) hmid).differentiableAt
   have hlinearDeriv (r s : ℂ) :
       deriv (fun z => r * f z + s * g z) (1 / 2) =
         r * deriv f (1 / 2) + s * deriv g (1 / 2) := by
@@ -227,14 +198,12 @@ theorem gauss_two_solution_span_unique
     simpa [W] using hWne (1 / 2) hmid
   apply Prod.ext
   · have hprod : (v'.1 - v.1) * W (1 / 2) = 0 := by
-      dsimp [W]
       linear_combination (deriv g (1 / 2)) * hE0 - g (1 / 2) * hE1
-    have hdiff : v'.1 - v.1 = 0 := (mul_eq_zero.mp hprod).resolve_right hWmid
+    have hdiff := (mul_eq_zero.mp hprod).resolve_right hWmid
     exact sub_eq_zero.mp hdiff
   · have hprod : (v'.2 - v.2) * W (1 / 2) = 0 := by
-      dsimp [W]
       linear_combination f (1 / 2) * hE1 - deriv f (1 / 2) * hE0
-    have hdiff : v'.2 - v.2 = 0 := (mul_eq_zero.mp hprod).resolve_right hWmid
+    have hdiff := (mul_eq_zero.mp hprod).resolve_right hWmid
     exact sub_eq_zero.mp hdiff
 
 /-- The zero-end local basis, including its Wronskian and global spanning property. -/

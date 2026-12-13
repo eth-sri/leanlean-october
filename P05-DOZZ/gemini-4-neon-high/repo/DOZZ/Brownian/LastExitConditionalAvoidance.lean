@@ -84,13 +84,13 @@ theorem conditionedPositiveHistory_condExp_rationalFuture_avoidance_shift_on_abo
   classical
   let eval : BrownianPath → (ℚ → ℝ) := conditionedPositiveFutureRationalEvals t
   let shift := lastExitRationalShift (c : ℝ)
-  let test : (ℚ → ℝ) → ℝ := lastExitShiftedFutureTest (c : ℝ) C
-  let shiftedEval : BrownianPath → (ℚ → ℝ) := fun p => shift (eval p)
-  let pathTestSet : Set BrownianPath := shiftedEval ⁻¹' C
-  have hEval : Measurable eval := measurable_conditionedPositiveFutureRationalEvals t
-  have hShift : Measurable shift := measurable_lastExitRationalShift (c : ℝ)
-  have hShiftedEval : Measurable shiftedEval := hShift.comp hEval
-  have hPathTestSet : MeasurableSet pathTestSet := hC.preimage hShiftedEval
+  let test := lastExitShiftedFutureTest (c : ℝ) C
+  let shiftedEval := fun p => shift (eval p)
+  let pathTestSet := shiftedEval ⁻¹' C
+  have hEval := measurable_conditionedPositiveFutureRationalEvals t
+  have hShift := measurable_lastExitRationalShift (c : ℝ)
+  have hShiftedEval := hShift.comp hEval
+  have hPathTestSet := hC.preimage hShiftedEval
   have hTest : Measurable test := by
     dsimp [test, lastExitShiftedFutureTest, shift]
     exact (measurable_const.indicator hC).comp hShift
@@ -106,15 +106,12 @@ theorem conditionedPositiveHistory_condExp_rationalFuture_avoidance_shift_on_abo
     hP t ht c test hTest.stronglyMeasurable hTestInt
   have hKernel := conditionedPositiveFutureKernel_eq_reference_ae
     hP B hB t ht hν
-  have hKernelPath : ∀ᵐ p ∂P,
-      conditionedPositiveFutureKernel t P (conditionedPositiveStateAt t p) =
-        brownianUpperConditionedReferenceFutureKernel B ν hν
-          (conditionedPositiveStateAt t p) :=
+  have hKernelPath :=
     P.tendsto_ae_map (measurable_conditionedPositiveStateAt t).aemeasurable hKernel
   have hAvoidEq := conditionedPositiveFutureAvoidanceSequence_eq_reference c
   filter_upwards [hcond, hKernelPath] with p hp hk
   intro hcx
-  let x : ℝ := conditionedPositiveStateAt t p
+  let x := conditionedPositiveStateAt t p
   have hx : 0 < x := lt_trans hc hcx
   have hcond' :
     P[(conditionedPositiveFutureRationalAvoidance t c).indicator
@@ -162,8 +159,7 @@ theorem conditionedPositiveHistory_condExp_rationalFuture_avoidance_shift_on_abo
             brownianUpperConditionedReferenceFutureKernel B ν hν x := by
           apply lintegral_congr
           intro y
-          have hmemEq : (shift y ∈ C) =
-              ((fun r => y r - (c : ℝ)) ∈ C) :=
+          have hmemEq :=
             congrArg (fun z : ℚ → ℝ => z ∈ C) (hshiftEq y)
           by_cases hy : y ∈ brownianRationalFutureAbove (c : ℝ)
           · by_cases hcY : (fun r => y r - (c : ℝ)) ∈ C
@@ -177,7 +173,7 @@ theorem conditionedPositiveHistory_condExp_rationalFuture_avoidance_shift_on_abo
       _ = _ := congrArg
         (fun z : ℝ≥0∞ => ENNReal.ofReal (lastExitAvoidanceFactor ν (c : ℝ) x) * z)
         (lintegral_indicator_one hC)
-  have hfactor : 0 < lastExitAvoidanceFactor ν (c : ℝ) x :=
+  have hfactor :=
     lastExitAvoidanceFactor_pos_of_above hν hc hcx
   have hmass :
       (brownianUpperConditionedReferenceFutureKernel B ν hν x).real
@@ -199,8 +195,7 @@ theorem conditionedPositiveHistory_condExp_rationalFuture_avoidance_shift_on_abo
             brownianUpperConditionedReferenceFutureKernel B ν hν x := by
           apply integral_congr_ae
           filter_upwards [] with y
-          have hmemEq : (shift y ∈ C) =
-              ((fun r => y r - (c : ℝ)) ∈ C) :=
+          have hmemEq :=
             congrArg (fun z : ℚ → ℝ => z ∈ C) (hshiftEq y)
           by_cases hy : y ∈ brownianRationalFutureAbove (c : ℝ)
           · by_cases hcY : (fun r => y r - (c : ℝ)) ∈ C

@@ -23,7 +23,7 @@ lemma mul_exp_neg_le_one {x : ℝ} : x * Real.exp (-x) ≤ 1 := by
 
 /-- The second scaled exponential moment is bounded uniformly as well. -/
 lemma sq_mul_exp_neg_le_four {x : ℝ} (hx : 0 ≤ x) : x ^ 2 * Real.exp (-x) ≤ 4 := by
-  let y : ℝ := x / 2
+  let y := x / 2
   have hy : 0 ≤ y := by dsimp [y]; positivity
   have hye : y ≤ Real.exp y := by
     linarith [Real.add_one_le_exp y]
@@ -35,7 +35,6 @@ lemma sq_mul_exp_neg_le_four {x : ℝ} (hx : 0 ≤ x) : x ^ 2 * Real.exp (-x) �
   have hexp : Real.exp y * Real.exp y = Real.exp x := by
     rw [← Real.exp_add]
     congr 1
-    dsimp [y]
     ring
   have hbound : x ^ 2 ≤ 4 * Real.exp x := by
     calc
@@ -115,15 +114,11 @@ lemma finiteChaos_laplace_second_weight_bound
   have hmass := finiteChaosVectorWeight_le_mass a v γ ha x i
   have hmassj := finiteChaosVectorWeight_le_mass a v γ ha x j
   have hm := finiteChaosVectorMass_nonneg a v γ ha x
-  have hi : s * finiteChaosVectorWeight a v γ x i ≤ s * finiteChaosVectorMass a v γ x :=
+  have hi :=
     mul_le_mul_of_nonneg_left hmass.2 hs
-  have hj : s * finiteChaosVectorWeight a v γ x j ≤ s * finiteChaosVectorMass a v γ x :=
+  have hj :=
     mul_le_mul_of_nonneg_left hmassj.2 hs
-  have hprod :
-      (s * finiteChaosVectorWeight a v γ x i) *
-        (s * finiteChaosVectorWeight a v γ x j) ≤
-      (s * finiteChaosVectorMass a v γ x) *
-        (s * finiteChaosVectorMass a v γ x) :=
+  have hprod :=
     mul_le_mul hi hj (mul_nonneg hs hmassj.1) (mul_nonneg hs hm)
   have hpow := sq_mul_exp_neg_le_four (mul_nonneg hs hm)
   have hpow' :

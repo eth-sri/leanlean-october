@@ -196,9 +196,9 @@ theorem centeredJointlyGaussian_standardLinearRepresentation
         ∑ k, A i k * A j k := by
   classical
   obtain ⟨S, hS, hLaw, hEntry⟩ := represent P Z hZ
-  let A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ := CFC.sqrt S
+  let A := CFC.sqrt S
   let E := EuclideanSpace ℝ (Fin (n + 1))
-  let L : E →L[ℝ] E := toEuclideanCLM (𝕜 := ℝ) A
+  let L := toEuclideanCLM (𝕜 := ℝ) A
   let b := EuclideanSpace.basisFun (Fin (n + 1)) ℝ
   have hstd : stdGaussian E =
       (Measure.pi fun _ : Fin (n + 1) => gaussianReal 0 1).map
@@ -225,15 +225,14 @@ theorem centeredJointlyGaussian_standardLinearRepresentation
               L.continuous.measurable)) (by fun_prop)]
       _ = _ := by
             congr 1
-  let Y : Ω → E := fun ω => WithLp.toLp 2 (Z ω)
-  have hmapY : P.map Y = multivariateGaussian 0 S := hLaw
+  let Y := fun ω => WithLp.toLp 2 (Z ω)
+  have hmapY := hLaw
   have hZae : AEMeasurable Z P := by
     apply AEMeasurable.of_eval
     intro i
     exact hZ.2.1 i
-  have hYae : AEMeasurable Y P := by
-    exact (WithLp.measurable_toLp 2 (Fin (n + 1) → ℝ)).aemeasurable.comp_aemeasurable hZae
-  have hOfLp : Measurable (WithLp.ofLp : E → Fin (n + 1) → ℝ) :=
+  have hYae := (WithLp.measurable_toLp 2 (Fin (n + 1) → ℝ)).aemeasurable.comp_aemeasurable hZae
+  have hOfLp :=
     WithLp.measurable_ofLp 2 (Fin (n + 1) → ℝ)
   have hmapZ : P.map Z =
       (Measure.pi fun _ : Fin (n + 1) => gaussianReal 0 1).map
@@ -251,12 +250,8 @@ theorem centeredJointlyGaussian_standardLinearRepresentation
         simp only [zero_add]
         rfl
       _ = _ := hrootmap
-  have hAself : IsSelfAdjoint A := by
-    dsimp [A]
-    exact (CFC.sqrt_nonneg S).isSelfAdjoint
-  have hAsq : A * A = S := by
-    dsimp [A]
-    exact CFC.sqrt_mul_sqrt_self S hS.nonneg
+  have hAself := (CFC.sqrt_nonneg S).isSelfAdjoint
+  have hAsq := CFC.sqrt_mul_sqrt_self S hS.nonneg
   have hAsymm (i j : Fin (n + 1)) : A i j = A j i := by
     have h := congrArg (fun M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ => M i j) hAself
     simpa using h.symm

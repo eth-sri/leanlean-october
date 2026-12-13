@@ -53,10 +53,10 @@ theorem gauss_connection_minus_of_box_coefficients
         (Complex.Gamma p.2.2 * Complex.Gamma (p.1 + p.2.1 - p.2.2) *
           (Complex.Gamma p.1)⁻¹ * (Complex.Gamma p.2.1)⁻¹) *
             gaussGPlus H p.1 p.2.1 p.2.2 z := by
-  let firstCramer : ℂ × ℂ × ℂ → ℂ := connectionMinusFirstCramerCoefficient H
-  let firstGamma : ℂ × ℂ × ℂ → ℂ := gaussConnectionMinusGammaCoefficient₁
-  let secondCramer : ℂ × ℂ × ℂ → ℂ := connectionMinusSecondCramerCoefficient H
-  let secondGamma : ℂ × ℂ × ℂ → ℂ := gaussConnectionMinusGammaCoefficient₂
+  let firstCramer := connectionMinusFirstCramerCoefficient H
+  let firstGamma := gaussConnectionMinusGammaCoefficient₁
+  let secondCramer := connectionMinusSecondCramerCoefficient H
+  let secondGamma := gaussConnectionMinusGammaCoefficient₂
   have hfirstGlobal : firstCramer p = firstGamma p := by
     exact eq_of_eq_on_open_gaussConnection_box
       (f := firstCramer) (g := firstGamma)
@@ -105,10 +105,10 @@ theorem gauss_connection_plus_of_box_coefficients
           (Complex.Gamma (p.1 - p.2.2 + 1))⁻¹ *
             (Complex.Gamma (p.2.1 - p.2.2 + 1))⁻¹) *
             gaussGPlus H p.1 p.2.1 p.2.2 z := by
-  let firstCramer : ℂ × ℂ × ℂ → ℂ := connectionPlusFirstCramerCoefficient H
-  let firstGamma : ℂ × ℂ × ℂ → ℂ := gaussConnectionPlusGammaCoefficient₁
-  let secondCramer : ℂ × ℂ × ℂ → ℂ := connectionPlusSecondCramerCoefficient H
-  let secondGamma : ℂ × ℂ × ℂ → ℂ := gaussConnectionPlusGammaCoefficient₂
+  let firstCramer := connectionPlusFirstCramerCoefficient H
+  let firstGamma := gaussConnectionPlusGammaCoefficient₁
+  let secondCramer := connectionPlusSecondCramerCoefficient H
+  let secondGamma := gaussConnectionPlusGammaCoefficient₂
   have hfirstGlobal : firstCramer p = firstGamma p := by
     exact eq_of_eq_on_open_gaussConnection_box
       (f := firstCramer) (g := firstGamma)

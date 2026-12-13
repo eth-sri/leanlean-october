@@ -51,7 +51,7 @@ theorem reflected_puncturedMassCode_measurable {A : Type*} [MeasurableSpace A]
     (F : A × ℂ → ℝ≥0∞) (hF : Measurable F) : Measurable (reflectedPuncturedMassCode F) := by
   apply Measurable.iSup
   intro n
-  have hK : IsCompact (reflectedPuncturedCompact n) :=
+  have hK :=
     (reflectedPuncturedExhaustion.isCompact n).image continuous_subtype_val
   exact (measurable_lintegral_finiteMeasure_parameter hF).comp
     (measurable_fst.prodMk ((reflected_finitePlaneRestriction_measurable _ hK.measurableSet).comp measurable_snd))

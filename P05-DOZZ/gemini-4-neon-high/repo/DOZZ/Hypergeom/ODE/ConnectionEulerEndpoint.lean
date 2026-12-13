@@ -190,9 +190,7 @@ theorem realGaussEulerKernelIntegral_tendsto_gauss_value (a b c : ℝ)
       (Real.Gamma c / (Real.Gamma b * Real.Gamma (c - b))) *
         (∫ t : ℝ in Ioc 0 1, t ^ (b - 1) * (1 - t) ^ (c - a - b - 1)) =
           Real.Gamma c * Real.Gamma (c - a - b) /
-            (Real.Gamma (c - a) * Real.Gamma (c - b)) := by
-    rw [hβ']
-    field_simp [hΓb.ne', hΓcb.ne', hΓca.ne']
+            (Real.Gamma (c - a) * Real.Gamma (c - b)) := by grind
   have hlim := realGaussEulerKernelIntegral_tendsto_one a b c ha hb hδ
   have hscaled : Tendsto
       (fun x : ℝ =>

@@ -60,7 +60,7 @@ theorem realGaussSolution_canonical_diagonal_constraint
     dsimp [c₁] at hn
     push_cast at hn ⊢
     linarith
-  let T₁ : ℂ → ℝ := fun z => T (1 - z)
+  let T₁ := fun z => T (1 - z)
   have hT₁ : IsRealGaussSolution a b c₁ T₁ := by
     simpa [T₁, c₁] using realGaussSolution_reflection a b c T hT
   obtain ⟨α₁, δ₁, β₁, hrep₁, hβ₁⟩ :=
@@ -73,9 +73,9 @@ theorem realGaussSolution_canonical_diagonal_constraint
     (Real.Gamma (1 - a))⁻¹ * (Real.Gamma (1 - b))⁻¹
   let x : ℝ := Real.Gamma (2 - c) * Real.Gamma (a + b - c) *
     (Real.Gamma (a - c + 1))⁻¹ * (Real.Gamma (b - c + 1))⁻¹
-  let A : ℝ := α * u ^ 2 + δ * w ^ 2
-  let B : ℝ := α * u * v + δ * w * x
-  let D : ℝ := α * v ^ 2 + δ * x ^ 2
+  let A := α * u ^ 2 + δ * w ^ 2
+  let B := α * u * v + δ * w * x
+  let D := α * v ^ 2 + δ * x ^ 2
   have hδcast : ((c - a - b : ℝ) : ℂ) = (c : ℂ) - (a : ℂ) - (b : ℂ) := by
     push_cast
     ring
@@ -117,17 +117,14 @@ theorem realGaussSolution_canonical_diagonal_constraint
   have hδC : ∀ n : ℤ, (c : ℂ) - (a : ℂ) - (b : ℂ) ≠ (n : ℂ) := by
     intro n hn
     apply hδ n
-    have hn' : ((c - a - b : ℝ) : ℂ) = (n : ℂ) := by
-      calc
-        ((c - a - b : ℝ) : ℂ) = (c : ℂ) - (a : ℂ) - (b : ℂ) := hδcast
-        _ = (n : ℂ) := hn
+    have hn' : ((c - a - b : ℝ) : ℂ) = (n : ℂ) := by grind
     exact_mod_cast hn'
   have hminusConn := gauss_connection_minus hH (a : ℂ) (b : ℂ) (c : ℂ) hcC hδC
   have hplusConn := gauss_connection_plus hH (a : ℂ) (b : ℂ) (c : ℂ) hcC hδC
   have hlocal := gauss_local_basis_one hH (a : ℂ) (b : ℂ) (c : ℂ) hδC
-  have hGminus : AnalyticOnNhd ℂ (gaussGMinus H (a : ℂ) (b : ℂ) (c : ℂ)) gaussCutPlane :=
+  have hGminus :=
     hlocal.1.analyticOnNhd gaussCutPlane_isOpen
-  have hGplus : AnalyticOnNhd ℂ (gaussGPlus H (a : ℂ) (b : ℂ) (c : ℂ)) gaussCutPlane :=
+  have hGplus :=
     hlocal.2.1.analyticOnNhd gaussCutPlane_isOpen
   have hmid : (1 / 2 : ℂ) ∈ gaussCutPlane := by
     norm_num [gaussCutPlane]
@@ -226,8 +223,8 @@ theorem realGaussSolution_canonical_diagonal_constraint
           (gaussGPlus H (a : ℂ) (b : ℂ) (c : ℂ)) (α₁ : ℂ) 0 0 (δ₁ : ℂ) z := hRefTensor
   have hcoeff := hermitianTensor_coefficients_eq_of_eqOn gaussCutPlane_isOpen
     hGminus hGplus A B B D α₁ 0 0 δ₁ hmid hWmid hEq
-  have hBcomplex : (B : ℂ) = 0 := hcoeff.2.1
-  have hB : B = 0 := Complex.ofReal_injective hBcomplex
+  have hBcomplex := hcoeff.2.1
+  have hB := Complex.ofReal_injective hBcomplex
   have hGammaDelta : Real.Gamma (c - a - b) ≠ 0 := by
     apply Real.Gamma_ne_zero
     intro n hn

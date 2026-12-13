@@ -85,7 +85,7 @@ theorem fusion_segment_rooting {Ω : Type*} [MeasurableSpace Ω]
     (Complex.measurable_ofReal.comp hfm) G hG
     (fusionUnrootedSegment_inverse_ne_zero_ae P X hX γ hγ hγ2 M hM α₁ α₂ α₃ hα₁ hα₂ hα₃ t s hs z hz hz4)
     (by simpa only [Complex.norm_real, Real.norm_eq_abs] using habs)
-  have hreal : ∀ᵐ ω ∂P, Integrable f (M ω) := hsample.mono fun ω h => by
+  have hreal := hsample.mono fun ω h => by
     convert h.re using 1
   exact fusion_rooted_real_integral P X hX γ hγ hγ2 M hM f hfm hreal G hG habs
 end DOZZ.Proofs

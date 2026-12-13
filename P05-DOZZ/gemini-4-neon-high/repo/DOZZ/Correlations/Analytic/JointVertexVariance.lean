@@ -37,7 +37,6 @@ theorem vertex_variance_expansion
   have he : (fun ω => Z i ω * Z j ω) =
       fun ω => (a i * a j) * (L i ω * L j ω) := by
     funext ω
-    dsimp only [Z]
     ring
   rw [he, integral_const_mul]
 

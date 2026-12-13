@@ -66,12 +66,7 @@ noncomputable def reflectionMassInputIntegrand (γ : ℝ)
 
 private theorem measurable_reflectionMassInputIntegrand (γ : ℝ) :
     Measurable (reflectionMassInputIntegrand γ) := by
-  have hval : Measurable (fun z : (BrownianPath × BrownianPath) × ℝ =>
-      reflectionPairValue z.1 z.2) := by
-    change Measurable (Function.uncurry reflectionPairValue)
-    exact measurable_reflectionPairValue
-  change Measurable (fun z : (BrownianPath × BrownianPath) × ℝ =>
-    ENNReal.ofReal (Real.exp (γ * reflectionPairValue z.1 z.2)))
+  have hval := measurable_reflectionPairValue
   exact ENNReal.measurable_ofReal.comp
     (Real.measurable_exp.comp (measurable_const.mul hval))
 
@@ -97,9 +92,6 @@ theorem measurable_reflectionMassInputShell (γ : ℝ) (n : ℕ) :
   have hpair : Measurable (fun z : (BrownianPath × BrownianPath) × Measure ℝ =>
       (z.1, finiteRestrictionOnSet (translationShell n) z.2)) :=
     measurable_fst.prodMk hrest
-  change Measurable (fun z : (BrownianPath × BrownianPath) × Measure ℝ =>
-    ∫⁻ s, reflectionMassInputIntegrand γ (z.1, s) ∂
-      (finiteRestrictionOnSet (translationShell n) z.2 : Measure ℝ))
   exact hInt.comp hpair
 
 theorem measurable_reflectionMassInputShellSum (γ : ℝ) :
@@ -112,7 +104,7 @@ theorem reflectionMassInput_eq_shellSum_of_locallyFinite
     (γ : ℝ) (z : (BrownianPath × BrownianPath) × Measure ℝ)
     (hlocal : LocallyFiniteOnTranslationWindows z.2) :
     twoSidedReflectionMassInput γ z = reflectionMassInputShellSum γ z := by
-  let f : ℝ → ℝ≥0∞ := fun s => reflectionMassInputIntegrand γ (z.1, s)
+  let f := fun s => reflectionMassInputIntegrand γ (z.1, s)
   have hfinite (n : ℕ) : z.2 (translationShell n) < ⊤ := by
     exact lt_of_le_of_lt (measure_mono (translationShell_subset_window n)) (hlocal n)
   have hshellMeasure (n : ℕ) :
@@ -125,7 +117,6 @@ theorem reflectionMassInput_eq_shellSum_of_locallyFinite
     rw [← Measure.restrict_iUnion translationShell_pairwise_disjoint
       (fun n => measurableSet_translationShell n), translationShell_iUnion,
       Measure.restrict_univ]
-  change (∫⁻ s, f s ∂z.2) = ∑' n, reflectionMassInputShell γ n z
   calc
     (∫⁻ s, f s ∂z.2) = ∫⁻ s, f s ∂Measure.sum
         (fun n => z.2.restrict (translationShell n)) := by rw [hdecomp]

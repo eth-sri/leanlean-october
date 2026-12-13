@@ -37,19 +37,9 @@ private theorem regularizedGMC_withDensity_box_mass_eq_indicator_integral
       w z ≤ |w z| := le_abs_self _
       _ = ‖w z‖ := (Real.norm_eq_abs _).symm
       _ ≤ ‖w‖ := w.norm_coe_le_norm z
-  have hWint : ∫⁻ z, W z ∂μ ≠ ∞ := by
-    apply ne_of_lt
-    calc
-      ∫⁻ z, W z ∂μ ≤ ∫⁻ z, ENNReal.ofReal ‖w‖ ∂μ := lintegral_mono hWbound
-      _ < ∞ := by
-          rw [lintegral_const]
-          exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top
-            (lt_top_iff_ne_top.mpr (@measure_ne_top ℂ _ μ hfin Set.univ))
-  have hs : MeasurableSet (gmcLowerBox i) := gmcLowerBox_measurableSet i
+  have hs := gmcLowerBox_measurableSet i
   have hIb : ∫ z, (gmcLowerBox i).indicator (fun _ => (1 : ℝ)) z
       ∂μ.withDensity W = ((μ.withDensity W) (gmcLowerBox i)).toReal := by
-    change ∫ z, (gmcLowerBox i).indicator 1 z ∂μ.withDensity W =
-      (μ.withDensity W).real (gmcLowerBox i)
     exact integral_indicator_one hs
   have hInt := integral_withDensity_eq_integral_toReal_smul hW hWlt
     ((gmcLowerBox i).indicator (fun _ : ℂ => (1 : ℝ)))
@@ -75,9 +65,7 @@ private theorem regularizedGMC_varyingWeight_gap_measurable
       ENNReal.ofReal |u z - v z| ∂regularizedGMC P Xc γ r ω) := by
   have hXμ : Measurable (fun ω => regularizedGMC P Xc γ r ω) :=
     regularizedGMC_measurable P X hX Xc hXc γ r
-  have hdiff : Measurable (fun z : ℂ => ENNReal.ofReal |u z - v z|) := by
-    exact ENNReal.measurable_ofReal.comp
-      (continuous_abs.measurable.comp (u.continuous.measurable.sub v.continuous.measurable))
+  have hdiff : Measurable (fun z : ℂ => ENNReal.ofReal |u z - v z|) := by fun_prop
   exact (Measure.measurable_lintegral hdiff).comp hXμ
 
 /-- The cutoff box masses from uniformly convergent nonnegative weights become close in

@@ -20,8 +20,7 @@ theorem dual_inner_kernel_factor_spatial_tendsto (R a h : ℝ) :
   have hbase := (tendsto_const_nhds.sub (hn.const_mul (Real.exp (-h)))).inv₀
     (by norm_num : (1 : ℝ)-Real.exp (-h)*0 ≠ 0)
   have hp := (Real.continuousAt_rpow_const 1 a (Or.inl one_ne_zero)).tendsto
-  have hb : Tendsto (fun z : ℂ => (1-Real.exp (-h)*‖z‖)⁻¹) (𝓝[≠] (0 : ℂ)) (𝓝 (1 : ℝ)) := by
-    simpa only [mul_zero, sub_zero, inv_one] using hbase
+  have hb : Tendsto (fun z : ℂ => (1-Real.exp (-h)*‖z‖)⁻¹) (𝓝[≠] (0 : ℂ)) (𝓝 (1 : ℝ)) := by grind
   simpa only [Real.one_rpow, mul_one, Function.comp_def] using (hp.comp hb).const_mul ((1+R)^(2 : ℝ))
 
 /-- After the spatial limit, both relative kernel factors approach one as the buffer grows. -/
@@ -31,8 +30,7 @@ theorem dual_inner_kernel_factor_buffer_tendsto (s : ℝ) :
     Real.tendsto_exp_atBot.comp tendsto_neg_atTop_atBot
   have hb := (tendsto_const_nhds (x := (1 : ℝ))).add (he.const_mul s)
   have hp := (Real.continuousAt_rpow_const 1 2 (Or.inl one_ne_zero)).tendsto
-  have hb' : Tendsto (fun h : ℝ => 1+s*Real.exp (-h)) atTop (𝓝 (1 : ℝ)) := by
-    simpa only [mul_zero, add_zero] using hb
+  have hb' : Tendsto (fun h : ℝ => 1+s*Real.exp (-h)) atTop (𝓝 (1 : ℝ)) := by grind
   simpa only [Real.one_rpow, Function.comp_def] using hp.comp hb'
 
 /-- The integrated relative-error constant has its literal fixed-buffer spatial limit. -/

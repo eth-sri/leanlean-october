@@ -78,7 +78,7 @@ theorem exists_inversionChart_testFn_gap_approx (x : ℂ) (r : ℝ) (f : TestFn)
       have hev := ht.eventually (gt_mem_nhds (norm_pos_iff.mpr hz))
       apply Tendsto.congr' _ tendsto_const_nhds
       filter_upwards [hev] with n hn
-      have hb0 : b n z = 0 := image_eq_zero_of_notMem_tsupport (by
+      have hb0 := image_eq_zero_of_notMem_tsupport (by
         rw [(b n).tsupport_eq]
         simpa only [mem_closedBall, dist_zero_right, not_le, b] using hn)
       simp [q, g, hz, hb0]

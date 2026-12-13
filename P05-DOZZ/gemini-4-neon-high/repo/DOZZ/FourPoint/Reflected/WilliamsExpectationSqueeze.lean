@@ -67,7 +67,6 @@ theorem reflected_williams_expectation_squeeze
         hcv.2.2.2.1 hcv.2.2.2.2
     refine ⟨hs.1, ?_⟩
     convert hs.2 using 1
-    dsimp only [D,E,F]
     ring
   refine ⟨hij,integral_mono_ae hiJ hij (hbnd.mono fun _ h => h.1), ?_⟩
   have hh := integral_mono_ae hij (hiK.add hiE) (hbnd.mono fun _ h => h.2)

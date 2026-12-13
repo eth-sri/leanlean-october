@@ -21,7 +21,7 @@ theorem regularizedGMC_convex_moment_le_of_gamma_le
     (hnn : ∀ x ∈ A, ∀ y ∈ A, 0 ≤ ∫ ω, Xc ω x r * Xc ω y r ∂P) (p : ℝ) (hp : p ≤ 0 ∨ 1 ≤ p) :
     ∫⁻ ω, (regularizedGMC P Xc γ r ω A) ^ p ∂P ≤
       ∫⁻ ω, (regularizedGMC P Xc g r ω A) ^ p ∂P := by
-  have hg : 0 < g := lt_of_lt_of_le hγ hγg
+  have hg := lt_of_lt_of_le hγ hγg
   set c : ℝ := γ / g with hc
   have hc0 : 0 ≤ c := div_nonneg hγ.le hg.le
   have hc1 : c ≤ 1 := (div_le_one hg).mpr hγg
@@ -60,11 +60,9 @@ theorem regularizedGMC_convex_moment_le_of_gamma_le
   have hk := kahane_field_power_convex P P (fun ω x => c * Xc ω x r) (fun ω x => Xc ω x r)
     hΦ hΨ ν (fun _ => 1) measurable_const ⟨1, fun _ => le_rfl⟩ g p hp
     hcov hdiag
-  have hleft : ∀ ω, regularizedGMC P Xc γ r ω A =
-      fieldChaosMass P (fun ω x => c * Xc ω x r) ν (fun _ => 1) g ω :=
+  have hleft :=
     fun ω => regularizedGMC_apply_eq_fieldChaosMass_scaled P X hX Xc hXc γ g r hg.ne' A hA ω
-  have hright : ∀ ω, regularizedGMC P Xc g r ω A =
-      fieldChaosMass P (fun ω x => Xc ω x r) ν (fun _ => 1) g ω :=
+  have hright :=
     fun ω => regularizedGMC_apply_eq_fieldChaosMass P X hX Xc hXc g r A hA ω
   simp only [hleft, hright]
   exact hk

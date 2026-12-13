@@ -40,8 +40,7 @@ theorem preimage_toLp_two_unitBall (d : Nat) :
   ext x
   simp only [Set.mem_preimage, Metric.mem_ball, abkUnitBall, abkBall,
     Set.mem_ofPred_eq]
-  rw [dist_eq_norm, sub_zero]
-  rw [norm_toLp_two_eq_euclideanNorm]
+  rw [dist_eq_norm, sub_zero, norm_toLp_two_eq_euclideanNorm]
 
 /-- Exact Lebesgue volume of the ABK Euclidean unit ball, in `ENNReal` form. -/
 theorem volume_abkUnitBall (d : Nat) (hd : 0 < d) :
@@ -59,11 +58,8 @@ theorem volume_abkUnitBall (d : Nat) (hd : 0 < d) :
 theorem abkUnitBallVolume_eq_sqrt_pi_div_gamma (d : Nat) (hd : 0 < d) :
     abkUnitBallVolume d =
       Real.sqrt Real.pi ^ d / Real.Gamma ((d : ℝ) / 2 + 1) := by
-  have harg : 0 < (d : ℝ) / 2 + 1 := by positivity
   have hnonneg :
-      0 ≤ Real.sqrt Real.pi ^ d / Real.Gamma ((d : ℝ) / 2 + 1) := by
-    exact div_nonneg (pow_nonneg (Real.sqrt_nonneg _) d)
-      (Real.Gamma_pos_of_pos harg).le
+      0 ≤ Real.sqrt Real.pi ^ d / Real.Gamma ((d : ℝ) / 2 + 1) := by positivity
   rw [abkUnitBallVolume, volume_abkUnitBall d hd]
   exact ENNReal.toReal_ofReal hnonneg
 
@@ -129,9 +125,9 @@ theorem abkNormalizationRadicand_nonneg {d : Nat} (ζ : ABKCutoff d) :
   have hvol : 0 ≤ abkUnitBallVolume d := by
     unfold abkUnitBallVolume
     exact ENNReal.toReal_nonneg
-  have hnum : 0 ≤ (d : ℝ) * abkUnitBallVolume d :=
+  have hnum :=
     mul_nonneg (Nat.cast_nonneg d) hvol
-  have hden : 0 ≤ abkM0 ζ * (2 * Real.pi) ^ d :=
+  have hden :=
     mul_nonneg (le_of_lt (abkM0_pos ζ))
       (le_of_lt (pow_pos (mul_pos (by norm_num : (0 : ℝ) < 2) Real.pi_pos) d))
   unfold abkNormalizationRadicand

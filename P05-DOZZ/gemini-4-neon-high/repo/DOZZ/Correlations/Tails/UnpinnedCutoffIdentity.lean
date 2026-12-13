@@ -92,8 +92,6 @@ theorem unpinned_cutoff_test_identity
   · simp only [hx, zero_mul, mul_zero]
   · let p : localCircle := ⟨(x,r), by dsimp; linarith [hf x hx]⟩
     obtain ⟨hO, hU⟩ := local_circle_second_moments P X Xc hX hc z hz p
-    change (∫ ω', Xc ω' (z+x) r ^ 2 ∂P) = _ at hO
-    change (∫ ω', (Xc ω' (z+x) r - Xc ω' z 0) ^ 2 ∂P) = r at hU
     rw [hO, hU, unpinned_density_ratio Xc z hz γ ω p]
     ring
 

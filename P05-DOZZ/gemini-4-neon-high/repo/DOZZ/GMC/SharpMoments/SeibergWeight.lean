@@ -47,8 +47,8 @@ theorem measurable_coulombWeight {N : ℕ} (γ : ℝ) (α : Fin N → ℝ) (z : 
 /-- The real power of a point of `[L⁻¹, L]` is at most `L ^ |e|`. -/
 theorem coulombWeight_rpow_le {L y : ℝ} (hL : 1 ≤ L) (hy1 : L⁻¹ ≤ y) (hy2 : y ≤ L) (e : ℝ) :
     y ^ e ≤ L ^ |e| := by
-  have hLpos : 0 < L := lt_of_lt_of_le one_pos hL
-  have hypos : 0 < y := lt_of_lt_of_le (inv_pos.mpr hLpos) hy1
+  have hLpos := lt_of_lt_of_le one_pos hL
+  have hypos := lt_of_lt_of_le (inv_pos.mpr hLpos) hy1
   rcases le_total 0 e with he | he
   · rw [abs_of_nonneg he]
     exact Real.rpow_le_rpow hypos.le hy2 he
@@ -64,8 +64,8 @@ theorem coulombWeight_rpow_le {L y : ℝ} (hL : 1 ≤ L) (hy1 : L⁻¹ ≤ y) (h
 /-- The real power of a point of `[L⁻¹, L]` is at least `L ^ (-|e|)`. -/
 theorem coulombWeight_le_rpow {L y : ℝ} (hL : 1 ≤ L) (hy1 : L⁻¹ ≤ y) (hy2 : y ≤ L) (e : ℝ) :
     L ^ (-|e|) ≤ y ^ e := by
-  have hLpos : 0 < L := lt_of_lt_of_le one_pos hL
-  have hypos : 0 < y := lt_of_lt_of_le (inv_pos.mpr hLpos) hy1
+  have hLpos := lt_of_lt_of_le one_pos hL
+  have hypos := lt_of_lt_of_le (inv_pos.mpr hLpos) hy1
   rcases le_total 0 e with he | he
   · rw [abs_of_nonneg he]
     have h1 : L ^ (-e) = L⁻¹ ^ e := by
@@ -83,14 +83,14 @@ theorem coulombWeight_rpow_ofReal {y : ℝ} (hy : 0 < y) (e : ℝ) :
 /-- On a positive interval `[L⁻¹, L]`, real powers are bounded above by `L ^ |e|`. -/
 theorem ennreal_rpow_ofReal_le_of_mem_Icc {L y : ℝ} (hL : 1 ≤ L) (hy1 : L⁻¹ ≤ y) (hy2 : y ≤ L)
     (e : ℝ) : ENNReal.rpow (ENNReal.ofReal y) e ≤ ENNReal.ofReal (L ^ |e|) := by
-  have hypos : 0 < y := lt_of_lt_of_le (inv_pos.mpr (lt_of_lt_of_le one_pos hL)) hy1
+  have hypos := lt_of_lt_of_le (inv_pos.mpr (lt_of_lt_of_le one_pos hL)) hy1
   rw [coulombWeight_rpow_ofReal hypos]
   exact ENNReal.ofReal_le_ofReal (coulombWeight_rpow_le hL hy1 hy2 e)
 
 /-- On a positive interval `[L⁻¹, L]`, real powers are bounded below by `L ^ (-|e|)`. -/
 theorem ennreal_ofReal_le_rpow_ofReal_of_mem_Icc {L y : ℝ} (hL : 1 ≤ L) (hy1 : L⁻¹ ≤ y)
     (hy2 : y ≤ L) (e : ℝ) : ENNReal.ofReal (L ^ (-|e|)) ≤ ENNReal.rpow (ENNReal.ofReal y) e := by
-  have hypos : 0 < y := lt_of_lt_of_le (inv_pos.mpr (lt_of_lt_of_le one_pos hL)) hy1
+  have hypos := lt_of_lt_of_le (inv_pos.mpr (lt_of_lt_of_le one_pos hL)) hy1
   rw [coulombWeight_rpow_ofReal hypos]
   exact ENNReal.ofReal_le_ofReal (coulombWeight_le_rpow hL hy1 hy2 e)
 
@@ -112,7 +112,7 @@ theorem coulombWeight_prod_le {ι : Type*} (s : Finset ι) (a e : ι → ℝ) {L
     (h : ∀ j ∈ s, L⁻¹ ≤ a j ∧ a j ≤ L) :
     ∏ j ∈ s, ENNReal.rpow (ENNReal.ofReal (a j)) (e j) ≤
       ENNReal.ofReal (L ^ ∑ j ∈ s, |e j|) := by
-  have hLpos : 0 < L := lt_of_lt_of_le one_pos hL
+  have hLpos := lt_of_lt_of_le one_pos hL
   calc ∏ j ∈ s, ENNReal.rpow (ENNReal.ofReal (a j)) (e j)
       ≤ ∏ j ∈ s, ENNReal.ofReal (L ^ |e j|) :=
         Finset.prod_le_prod fun j hj =>
@@ -127,7 +127,7 @@ theorem coulombWeight_prod_ge {ι : Type*} (s : Finset ι) (a e : ι → ℝ) {L
     (h : ∀ j ∈ s, L⁻¹ ≤ a j ∧ a j ≤ L) :
     ENNReal.ofReal (L ^ (-∑ j ∈ s, |e j|)) ≤
       ∏ j ∈ s, ENNReal.rpow (ENNReal.ofReal (a j)) (e j) := by
-  have hLpos : 0 < L := lt_of_lt_of_le one_pos hL
+  have hLpos := lt_of_lt_of_le one_pos hL
   calc ENNReal.ofReal (L ^ (-∑ j ∈ s, |e j|))
       = ENNReal.ofReal (∏ j ∈ s, L ^ (-|e j|)) := by
         rw [← Finset.sum_neg_distrib, Real.rpow_sum_of_pos hLpos]
@@ -142,12 +142,12 @@ theorem coulombWeight_prod_ge {ι : Type*} (s : Finset ι) (a e : ι → ℝ) {L
 /-- Bounds `1 ≤ a ≤ A ≤ L δ` with `δ ≤ 1` put `a` in `[L⁻¹, L]`. -/
 theorem coulombWeight_base_bounds {a A L δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) (ha1 : 1 ≤ a)
     (haA : a ≤ A) (hAL : A ≤ L * δ) : 1 ≤ L ∧ L⁻¹ ≤ a ∧ a ≤ L := by
-  have h1 : 1 ≤ L * δ := ha1.trans (haA.trans hAL)
+  have h1 := ha1.trans (haA.trans hAL)
   have hL0 : 0 < L := by
     by_contra hneg
     nlinarith [mul_nonneg (neg_nonneg.mpr (not_lt.mp hneg)) hδ.le]
   have hLδ : L * δ ≤ L := mul_le_of_le_one_right hL0.le hδ1
-  have hL1 : 1 ≤ L := h1.trans hLδ
+  have hL1 := h1.trans hLδ
   exact ⟨hL1, (inv_le_one_of_one_le₀ hL1).trans ha1, haA.trans (hAL.trans hLδ)⟩
 
 /-- Quotient `a / b` with `1 ≤ a ≤ A ≤ L δ` and `δ ≤ b ≤ B ≤ L` lies in `[L⁻¹, L]`. -/
@@ -155,8 +155,8 @@ theorem coulombWeight_quot_bounds {a b A B L δ : ℝ} (hδ : 0 < δ) (hδ1 : δ
     (haA : a ≤ A) (hδb : δ ≤ b) (hbB : b ≤ B) (hAL : A ≤ L * δ) (hBL : B ≤ L) :
     L⁻¹ ≤ a / b ∧ a / b ≤ L := by
   obtain ⟨hL1, -, -⟩ := coulombWeight_base_bounds hδ hδ1 ha1 haA hAL
-  have hL0 : 0 < L := lt_of_lt_of_le one_pos hL1
-  have hb : 0 < b := lt_of_lt_of_le hδ hδb
+  have hL0 := lt_of_lt_of_le one_pos hL1
+  have hb := lt_of_lt_of_le hδ hδb
   constructor
   · rw [le_div_iff₀ hb]
     calc L⁻¹ * b ≤ L⁻¹ * L := mul_le_mul_of_nonneg_left (hbB.trans hBL) (inv_nonneg.mpr hL0.le)
@@ -206,7 +206,7 @@ theorem coulombWeight_le_root {N : ℕ} (γ : ℝ) (α : Fin N → ℝ) (z : Fin
     rw [hL_def, le_div_iff₀ hδ]
     nlinarith
   obtain ⟨hL1, hLa1, hLa2⟩ := coulombWeight_base_bounds hδ hδ1 ha1 haA hAL
-  have hL0 : 0 < L := lt_of_lt_of_le one_pos hL1
+  have hL0 := lt_of_lt_of_le one_pos hL1
   have hP : ∏ j ∈ Finset.univ.erase k,
         ENNReal.rpow (ENNReal.ofReal (normPlus x / ‖x - z j‖)) (γ * α j) ≤
       ENNReal.ofReal (L ^ ∑ j ∈ Finset.univ.erase k, |γ * α j|) := by
@@ -348,10 +348,7 @@ theorem coulombWeight_le_pieces {N : ℕ} (γ : ℝ) (α : Fin N → ℝ) (z : F
       exact h2.trans (le_self_add.trans le_self_add)
     · have hmem : x ∈ {y : ℂ | ‖y‖ ≤ Rr ∧ ∀ k, δ ≤ ‖y - z k‖} :=
         ⟨not_lt.mp hext, fun k => not_lt.mp fun h => hroot ⟨k, h⟩⟩
-      have h2 : {y : ℂ | ‖y‖ ≤ Rr ∧ ∀ k, δ ≤ ‖y - z k‖}.indicator
-          (coulombWeight γ α z αinf) x = coulombWeight γ α z αinf x :=
-        Set.indicator_of_mem hmem _
-      rw [h2]
+      rw [Set.indicator_of_mem hmem _]
       exact le_add_self.trans le_self_add
 
 end DOZZ.Proofs

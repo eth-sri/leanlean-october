@@ -42,17 +42,13 @@ theorem wirtingerZ_reflection {f : ℂ → ℂ} {z : ℂ}
 
 private theorem gaussRegularPlane_reflection (z : ℂ)
     (hz : z ∈ gaussRegularPlane) : 1 - z ∈ gaussRegularPlane := by
-  change z ≠ 0 ∧ z ≠ 1 at hz
-  change 1 - z ≠ 0 ∧ 1 - z ≠ 1
   constructor
   · intro h
     apply hz.2
     exact (sub_eq_zero.mp h).symm
   · intro h
     apply hz.1
-    have hzero : z = 0 := by
-      simpa using congrArg (fun w : ℂ => (1 : ℂ) - w) h
-    exact hzero
+    grind
 
 /-- The second `∂z` derivative is invariant under reflection on an open domain stable
 under `z ↦ 1-z`. -/
@@ -63,7 +59,7 @@ theorem wirtingerZ_second_reflection
     {z : ℂ} (hz : z ∈ U) (hz' : 1 - z ∈ U) :
     wirtingerZ (fun w => wirtingerZ (fun v => f (1 - v)) w) z =
       wirtingerZ (fun w => wirtingerZ f w) (1 - z) := by
-  have hAt : ContDiffAt ℝ 2 f (1 - z) :=
+  have hAt :=
     hf (1 - z) hz' |>.contDiffAt (hU.mem_nhds hz')
   have hmap : ContDiffAt ℝ 2 (fun w : ℂ => (1 : ℂ) - w) z := by fun_prop
   have hcomp : ContDiffAt ℝ 2 (fun w => f (1 - w)) z := hAt.comp z hmap
@@ -76,8 +72,7 @@ theorem wirtingerZ_second_reflection
     (differentiableAt_const (1 : ℂ)).sub differentiableAt_id
   have hGcomp : DifferentiableAt ℝ (fun w => wirtingerZ f (1 - w)) z :=
     hG.comp z hmapDiff
-  have hright : DifferentiableAt ℝ
-      (fun w => -wirtingerZ f (1 - w)) z := hGcomp.neg
+  have hright := hGcomp.neg
   have heq : (fun w => wirtingerZ (fun v => f (1 - v)) w) =ᶠ[𝓝 z]
       (fun w => -wirtingerZ f (1 - w)) := by
     filter_upwards [hU.mem_nhds hz] with w hw
@@ -109,20 +104,18 @@ theorem realGaussSolution_reflection
     IsRealGaussSolution a b (1 + a + b - c) (fun z => T (1 - z)) := by
   let F : ℂ → ℂ := fun z => (T z : ℂ)
   let U : ℂ → ℂ := fun z => ((T (1 - z) : ℝ) : ℂ)
-  have hregMap : ∀ z ∈ gaussRegularPlane, 1 - z ∈ gaussRegularPlane :=
+  have hregMap :=
     fun z hz => gaussRegularPlane_reflection z hz
   have hF : ContDiffOn ℝ 2 F gaussRegularPlane := by
     intro z hz
-    change ContDiffWithinAt ℝ 2 (Complex.ofRealCLM ∘ T) gaussRegularPlane z
     exact Complex.ofRealCLM.contDiff.contDiffAt.comp z
       ((hT.1 z hz).contDiffAt (gaussRegularPlane_isOpen.mem_nhds hz)) |>.contDiffWithinAt
-  have hUreg : ∀ z ∈ gaussRegularPlane, 1 - z ∈ gaussRegularPlane := hregMap
+  have hUreg := hregMap
   have hTref : ContDiffOn ℝ 2 (fun z => T (1 - z)) gaussRegularPlane := by
     intro z hz
     have hAt := (hT.1 (1 - z) (hUreg z hz)).contDiffAt
       (gaussRegularPlane_isOpen.mem_nhds (hUreg z hz))
     have hmap : ContDiffAt ℝ 2 (fun w : ℂ => (1 : ℂ) - w) z := by fun_prop
-    change ContDiffWithinAt ℝ 2 (fun w => T (1 - w)) gaussRegularPlane z
     exact (hAt.comp z hmap).contDiffWithinAt
   refine ⟨hTref, ?_⟩
   intro z hz

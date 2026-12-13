@@ -45,9 +45,6 @@ theorem measurable_conditionedPositiveTransitionKernelOnReal_density (ν dt : �
     Measurable (Function.uncurry (fun x y =>
       if 0 < x then ENNReal.ofReal (conditionedPositiveTransitionDensity ν dt x y)
       else ENNReal.ofReal (conditionedPositiveEntranceDensity ν 1 y))) := by
-  change Measurable (fun z : ℝ × ℝ =>
-    if 0 < z.1 then ENNReal.ofReal (conditionedPositiveTransitionDensity ν dt z.1 z.2)
-    else ENNReal.ofReal (conditionedPositiveEntranceDensity ν 1 z.2))
   apply Measurable.ite
   · exact measurableSet_lt measurable_const measurable_fst
   · exact ENNReal.measurable_ofReal.comp

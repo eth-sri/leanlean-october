@@ -11,11 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.Complex.HalfPlane
 
-/-!
-# Entire continuation of the Upsilon strip function
-
-The continuation is defined by compatible charts on the translates of the defining strip.
--/
+/-! # Entire continuation of the Upsilon strip function -/
 
 @[expose] public section
 
@@ -27,777 +23,180 @@ namespace DOZZ.Proofs
 
 variable {γ : ℝ}
 
-private def upsilonBase (γ : ℝ) (z : ℂ) : ℂ := Complex.exp (upsilonLog γ z)
+private def uBase (γ : ℝ) (z : ℂ) : ℂ := Complex.exp (upsilonLog γ z)
+private def uB (γ : ℝ) : ℂ := ((γ / 2 : ℝ) : ℂ)
+private def uRF (γ : ℝ) (z : ℂ) : ℂ :=
+  Complex.Gamma (uB γ * z) * (Complex.Gamma (1 - uB γ * z))⁻¹ * uB γ ^ (1 - (γ : ℂ) * z)
+private def uLF (γ : ℝ) (z : ℂ) : ℂ :=
+  uB γ ^ ((γ : ℂ) * z - 1) * Complex.Gamma (1 - uB γ * z) * (Complex.Gamma (uB γ * z))⁻¹
+private def uDom (γ : ℝ) (k : ℤ) : Set ℂ :=
+  {z | 0 < (z - (k : ℂ) * uB γ).re ∧ (z - (k : ℂ) * uB γ).re < Q γ}
+private def uChart (γ : ℝ) : ℤ → ℂ → ℂ
+  | .ofNat n, z => uBase γ (z - (n : ℂ) * uB γ) * ∏ j ∈ Finset.range n, uRF γ (z - ((j + 1 : ℕ) : ℂ) * uB γ)
+  | .negSucc n, z => uBase γ (z + ((n + 1 : ℕ) : ℂ) * uB γ) * ∏ j ∈ Finset.range (n + 1), uLF γ (z + (j : ℂ) * uB γ)
 
-private def upsilonStrip (γ : ℝ) : Set ℂ :=
-  {z | 0 < z.re ∧ z.re < Q γ}
+private lemma uDom_re (γ : ℝ) (k : ℤ) (z : ℂ) :
+    (z - (k : ℂ) * uB γ).re = z.re - (k : ℝ) * (γ / 2) := by
+  simp [uB, Complex.mul_re]
 
-private theorem differentiableOn_upsilonBase_of_log
-    {γ : ℝ}
-    (hLog : DifferentiableOn ℂ (fun z => upsilonLog γ z) (upsilonStrip γ)) :
-    DifferentiableOn ℂ (upsilonBase γ) (upsilonStrip γ) := by
-  intro z hz
-  change DifferentiableWithinAt ℂ (fun w => Complex.exp (upsilonLog γ w))
-    (upsilonStrip γ) z
-  exact differentiable_exp.differentiableAt.comp_differentiableWithinAt z (hLog z hz)
+private lemma uChart_succ (hγ : 0 < γ) (hγ2 : γ < 2) (k : ℤ) {z : ℂ}
+    (hk : z ∈ uDom γ k) (hk1 : z ∈ uDom γ (k + 1)) :
+    uChart γ (k + 1) z = uChart γ k z := by
+  have hb : uB γ ≠ 0 := Complex.ofReal_ne_zero.2 (by positivity)
+  have hQ : Q γ - γ / 2 = 2 / γ := by unfold Q; ring
+  have hsh : ∀ v : ℂ, 0 < v.re → v.re < 2 / γ → uBase γ (v + uB γ) = uRF γ v * uBase γ v := fun v h0 h2 => by
+    simpa [uBase, uB, uRF, lFun, div_eq_mul_inv, mul_assoc] using exp_upsilonLog_shift_b hγ hγ2 h0 h2
+  have hcan : ∀ v : ℂ, 0 < v.re → v.re < 2 / γ → uLF γ v * uRF γ v = 1 := fun v h0 h2 => by
+    have hre : (uB γ * v).re = (γ / 2) * v.re := by simp [uB, Complex.mul_re]
+    have h1 : Complex.Gamma (uB γ * v) ≠ 0 := Complex.Gamma_ne_zero_of_re_pos (by rw [hre]; exact mul_pos (by positivity) h0)
+    have h2' : Complex.Gamma (1 - uB γ * v) ≠ 0 := Complex.Gamma_ne_zero_of_re_pos (by
+      rw [Complex.sub_re, Complex.one_re, hre]
+      have := mul_lt_mul_of_pos_left h2 (show (0 : ℝ) < γ / 2 by positivity)
+      rw [show γ / 2 * (2 / γ) = 1 by field_simp [hγ.ne']] at this; linarith)
+    have hp : uB γ ^ (1 - (γ : ℂ) * v) ≠ 0 := Complex.cpow_ne_zero_iff.2 (Or.inl hb)
+    dsimp [uLF, uRF]
+    rw [show (γ : ℂ) * v - 1 = -(1 - (γ : ℂ) * v) by ring, Complex.cpow_neg]
+    have h1' : Complex.Gamma (v * uB γ) ≠ 0 := by rwa [mul_comm]
+    have h2'' : Complex.Gamma (1 - v * uB γ) ≠ 0 := by rwa [mul_comm]
+    field_simp [h1', h2'', hp]
+  rw [uDom, Set.mem_ofPred_eq, uDom_re] at hk hk1
+  cases k with
+  | ofNat n =>
+    set v := z - ((n + 1 : ℕ) : ℂ) * uB γ
+    have hre_v : v.re = z.re - ((n : ℝ) + 1) * (γ / 2) := by
+      dsimp [v]; simp [uB, Complex.mul_re]
+    have hv0 : 0 < v.re := by
+      rw [hre_v]; have := hk1.1; simp [Int.ofNat_eq_natCast] at this; linarith
+    have hv2 : v.re < 2 / γ := by
+      rw [hre_v]; have := hk.2; simp [Int.ofNat_eq_natCast] at this; linarith
+    have htr : z - (n : ℂ) * uB γ = v + uB γ := by dsimp [v]; push_cast; ring
+    change uBase γ v * (∏ j ∈ Finset.range (n + 1), uRF γ (z - ((j + 1 : ℕ) : ℂ) * uB γ)) =
+      uBase γ (z - (n : ℂ) * uB γ) * ∏ j ∈ Finset.range n, uRF γ (z - ((j + 1 : ℕ) : ℂ) * uB γ)
+    rw [Finset.prod_range_succ, htr, hsh v hv0 hv2]; ring
+  | negSucc n =>
+    cases n with
+    | zero =>
+      have hv0 : 0 < z.re := by simpa using hk1.1
+      have hv2 : z.re < 2 / γ := by
+        have := hk.2; simp at this; linarith
+      change uChart γ (Int.ofNat 0) z = uChart γ (Int.negSucc 0) z
+      simp only [uChart, Nat.cast_zero, zero_mul, sub_zero, Finset.range_zero, Finset.prod_empty, mul_one,
+        zero_add, Finset.range_one, Finset.prod_singleton, add_zero, Nat.cast_one, one_mul]
+      rw [hsh z hv0 hv2]; linear_combination -uBase γ z * hcan z hv0 hv2
+    | succ m =>
+      set v := z + ((m + 1 : ℕ) : ℂ) * uB γ
+      have hre_v : v.re = z.re + ((m : ℝ) + 1) * (γ / 2) := by dsimp [v]; simp [uB, Complex.mul_re]
+      have hv0 : 0 < v.re := by
+        rw [hre_v]; have h1 := hk1.1
+        rw [show ((Int.negSucc (m + 1) + 1 : ℤ) : ℝ) = -((m : ℝ) + 1) by push_cast [Int.negSucc_eq]; ring] at h1
+        linarith
+      have hv2 : v.re < 2 / γ := by
+        rw [hre_v]; have h2 := hk.2
+        rw [show ((Int.negSucc (m + 1) : ℤ) : ℝ) = -((m : ℝ) + 2) by push_cast [Int.negSucc_eq]; ring] at h2
+        linarith
+      have htr : z + ((m + 2 : ℕ) : ℂ) * uB γ = v + uB γ := by dsimp [v]; push_cast; ring
+      change uBase γ v * (∏ j ∈ Finset.range (m + 1), uLF γ (z + (j : ℂ) * uB γ)) =
+        uBase γ (z + ((m + 2 : ℕ) : ℂ) * uB γ) * ∏ j ∈ Finset.range (m + 2), uLF γ (z + (j : ℂ) * uB γ)
+      rw [Finset.prod_range_succ (n := m + 1), htr, hsh v hv0 hv2]
+      calc uBase γ v * ∏ j ∈ Finset.range (m + 1), uLF γ (z + (j : ℂ) * uB γ)
+          = (uLF γ v * uRF γ v) * uBase γ v * ∏ j ∈ Finset.range (m + 1), uLF γ (z + (j : ℂ) * uB γ) := by
+            rw [hcan v hv0 hv2, one_mul]
+        _ = uRF γ v * uBase γ v * ((∏ j ∈ Finset.range (m + 1), uLF γ (z + (j : ℂ) * uB γ)) * uLF γ v) := by ring
 
-private theorem upsilonStrip_isOpen (γ : ℝ) : IsOpen (upsilonStrip γ) := by
-  change IsOpen ((Complex.re ⁻¹' Set.Ioi (0 : ℝ)) ∩
-    (Complex.re ⁻¹' Set.Iio (Q γ)))
-  exact (Complex.isOpen_re_gt 0).inter (Complex.isOpen_re_lt (Q γ))
-
-private def upsilonB (γ : ℝ) : ℂ := ((γ / 2 : ℝ) : ℂ)
-
-private def upsilonShiftN (γ : ℝ) (n : ℕ) : ℂ := ((n : ℝ) * (γ / 2) : ℂ)
-
-private def upsilonRightFactor (γ : ℝ) (z : ℂ) : ℂ :=
-  Complex.Gamma (upsilonB γ * z) * (Complex.Gamma (1 - upsilonB γ * z))⁻¹ *
-    upsilonB γ ^ (1 - (γ : ℂ) * z)
-
-private def upsilonLeftFactor (γ : ℝ) (z : ℂ) : ℂ :=
-  upsilonB γ ^ ((γ : ℂ) * z - 1) * Complex.Gamma (1 - upsilonB γ * z) *
-    (Complex.Gamma (upsilonB γ * z))⁻¹
-
-private def upsilonRightChart (γ : ℝ) (n : ℕ) (z : ℂ) : ℂ :=
-  upsilonBase γ (z - upsilonShiftN γ n) *
-    ∏ j ∈ Finset.range n,
-      upsilonRightFactor γ (z - upsilonShiftN γ (j + 1))
-
-private def upsilonLeftChart (γ : ℝ) (n : ℕ) (z : ℂ) : ℂ :=
-  upsilonBase γ (z + upsilonShiftN γ n) *
-    ∏ j ∈ Finset.range n,
-      upsilonLeftFactor γ (z + upsilonShiftN γ j)
-
-private def upsilonRightDomain (γ : ℝ) (n : ℕ) : Set ℂ :=
-  {z | 0 < (z - upsilonShiftN γ n).re ∧ (z - upsilonShiftN γ n).re < Q γ}
-
-private def upsilonLeftDomain (γ : ℝ) (n : ℕ) : Set ℂ :=
-  {z | 0 < (z + upsilonShiftN γ n).re ∧ (z + upsilonShiftN γ n).re < Q γ}
-
-private inductive UpsilonChartIndex where
-  | left : ℕ → UpsilonChartIndex
-  | right : ℕ → UpsilonChartIndex
-
-private def upsilonChartDomain (γ : ℝ) : UpsilonChartIndex → Set ℂ
-  | .left n => upsilonLeftDomain γ n
-  | .right n => upsilonRightDomain γ n
-
-private def upsilonChart (γ : ℝ) : UpsilonChartIndex → ℂ → ℂ
-  | .left n => upsilonLeftChart γ n
-  | .right n => upsilonRightChart γ n
-
-private theorem upsilonShiftN_re (γ : ℝ) (n : ℕ) :
-    (upsilonShiftN γ n).re = (n : ℝ) * (γ / 2) := by
-  simp [upsilonShiftN]
-
-private theorem upsilonShiftN_succ (γ : ℝ) (n : ℕ) :
-    upsilonShiftN γ (n + 1) = upsilonShiftN γ n + upsilonB γ := by
-  simp [upsilonShiftN, upsilonB, Nat.cast_add]
-  ring
-
-private theorem upsilonRightArg_re (γ : ℝ) (n : ℕ) (z : ℂ) :
-    (z - upsilonShiftN γ n).re = z.re - (n : ℝ) * (γ / 2) := by
-  simp [Complex.sub_re, upsilonShiftN_re]
-
-private theorem upsilonLeftArg_re (γ : ℝ) (n : ℕ) (z : ℂ) :
-    (z + upsilonShiftN γ n).re = z.re + (n : ℝ) * (γ / 2) := by
-  simp [Complex.add_re, upsilonShiftN_re]
-
-private theorem upsilonShiftN_mono {γ : ℝ} (hγ : 0 < γ) {m n : ℕ} (hmn : m ≤ n) :
-    (upsilonShiftN γ m).re ≤ (upsilonShiftN γ n).re := by
-  rw [upsilonShiftN_re, upsilonShiftN_re]
-  exact mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hmn) (by positivity)
-
-private theorem upsilon_Q_sub_B (γ : ℝ) : Q γ - γ / 2 = 2 / γ := by
-  unfold Q
-  ring
-
-private theorem upsilon_Q_gt_B (hγ : 0 < γ) : γ / 2 < Q γ := by
-  unfold Q
-  have : 0 < 2 / γ := by positivity
-  linarith
-
-private theorem upsilon_Q_gt_twoB (hγ : 0 < γ) (hγ2 : γ < 2) :
-    γ < Q γ := by
-  unfold Q
-  have hsq : γ ^ 2 < 4 := by
-    linarith only [mul_lt_mul'' hγ2 hγ2 hγ.le hγ.le]
-  have hb : γ / 2 < 2 / γ := by
-    rw [lt_div_iff₀ hγ]
-    linarith only [hsq]
-  linarith
-
-private theorem upsilonB_ne_zero (hγ : 0 < γ) : upsilonB γ ≠ 0 := by
-  apply Complex.ofReal_ne_zero.mpr
-  exact (div_pos hγ (by norm_num)).ne'
-
-private theorem differentiableAt_upsilonRightFactor
-    (hγ : 0 < γ) {z : ℂ} (hz : 0 < z.re) :
-    DifferentiableAt ℂ (upsilonRightFactor γ) z := by
-  have hbR : 0 < γ / 2 := by positivity
-  have hbzre : (upsilonB γ * z).re = (γ / 2) * z.re := by
-    simp [upsilonB, Complex.mul_re]
-  have hArgRe : 0 < (upsilonB γ * z).re := by
-    rw [hbzre]
-    exact mul_pos hbR hz
-  have hlin : DifferentiableAt ℂ (fun w : ℂ => upsilonB γ * w) z := by fun_prop
-  have hOneMinus : DifferentiableAt ℂ
-      (fun w : ℂ => 1 - upsilonB γ * w) z := by fun_prop
-  have hGamma : DifferentiableAt ℂ Complex.Gamma (upsilonB γ * z) :=
-    Complex.differentiableAt_Gamma (upsilonB γ * z) (by
-      intro n hn
-      apply (Complex.Gamma_ne_zero_of_re_pos hArgRe)
-      rw [hn]
-      exact Complex.Gamma_neg_nat_eq_zero n)
-  have hGammaComp : DifferentiableAt ℂ
-      (fun w : ℂ => Complex.Gamma (upsilonB γ * w)) z :=
-    DifferentiableAt.fun_comp' z (f := fun w : ℂ => upsilonB γ * w)
-      (g := Complex.Gamma) hGamma hlin
-  have hInvGammaComp : DifferentiableAt ℂ
-      (fun w : ℂ => (Complex.Gamma (1 - upsilonB γ * w))⁻¹) z := by
-    exact DifferentiableAt.fun_comp' z (f := fun w : ℂ => 1 - upsilonB γ * w)
-      (g := fun w : ℂ => (Complex.Gamma w)⁻¹)
-      Complex.differentiable_one_div_Gamma.differentiableAt hOneMinus
-  have hpow : DifferentiableAt ℂ
-      (fun w : ℂ => upsilonB γ ^ (1 - (γ : ℂ) * w)) z := by
-    apply DifferentiableAt.const_cpow
-    · fun_prop
-    · exact Or.inl (upsilonB_ne_zero hγ)
-  change DifferentiableAt ℂ
-    (fun w => Complex.Gamma (upsilonB γ * w) *
-      (Complex.Gamma (1 - upsilonB γ * w))⁻¹ *
-      upsilonB γ ^ (1 - (γ : ℂ) * w)) z
-  exact (hGammaComp.mul hInvGammaComp).mul hpow
-
-private theorem differentiableAt_upsilonLeftFactor
-    (hγ : 0 < γ) {z : ℂ} (hz : z.re < 2 / γ) :
-    DifferentiableAt ℂ (upsilonLeftFactor γ) z := by
-  have hbR : 0 < γ / 2 := by positivity
-  have hbzre : (upsilonB γ * z).re = (γ / 2) * z.re := by
-    simp [upsilonB, Complex.mul_re]
-  have hscale : (γ / 2) * z.re < 1 := by
-    have hmul := mul_lt_mul_of_pos_left hz hbR
-    have hcancel : (γ / 2) * (2 / γ) = 1 := by field_simp [hγ.ne']
-    rw [hcancel] at hmul
-    exact hmul
-  have hArgRe : 0 < (1 - upsilonB γ * z).re := by
-    rw [Complex.sub_re, Complex.one_re, hbzre]
-    linarith
-  have hlin : DifferentiableAt ℂ (fun w : ℂ => upsilonB γ * w) z := by fun_prop
-  have hOneMinus : DifferentiableAt ℂ
-      (fun w : ℂ => 1 - upsilonB γ * w) z := by fun_prop
-  have hGamma : DifferentiableAt ℂ Complex.Gamma (1 - upsilonB γ * z) :=
-    Complex.differentiableAt_Gamma (1 - upsilonB γ * z) (by
-      intro n hn
-      apply (Complex.Gamma_ne_zero_of_re_pos hArgRe)
-      rw [hn]
-      exact Complex.Gamma_neg_nat_eq_zero n)
-  have hGammaComp : DifferentiableAt ℂ
-      (fun w : ℂ => Complex.Gamma (1 - upsilonB γ * w)) z :=
-    DifferentiableAt.fun_comp' z (f := fun w : ℂ => 1 - upsilonB γ * w)
-      (g := Complex.Gamma) hGamma hOneMinus
-  have hInvGammaComp : DifferentiableAt ℂ
-      (fun w : ℂ => (Complex.Gamma (upsilonB γ * w))⁻¹) z := by
-    exact DifferentiableAt.fun_comp' z (f := fun w : ℂ => upsilonB γ * w)
-      (g := fun w : ℂ => (Complex.Gamma w)⁻¹)
-      Complex.differentiable_one_div_Gamma.differentiableAt hlin
-  have hpow : DifferentiableAt ℂ
-      (fun w : ℂ => upsilonB γ ^ ((γ : ℂ) * w - 1)) z := by
-    apply DifferentiableAt.const_cpow
-    · fun_prop
-    · exact Or.inl (upsilonB_ne_zero hγ)
-  change DifferentiableAt ℂ
-    (fun w => upsilonB γ ^ ((γ : ℂ) * w - 1) *
-      Complex.Gamma (1 - upsilonB γ * w) *
-      (Complex.Gamma (upsilonB γ * w))⁻¹) z
-  exact (hpow.mul hGammaComp).mul hInvGammaComp
-
-private theorem upsilonLeftRight_cancel
-    (hγ : 0 < γ) {z : ℂ} (hz0 : 0 < z.re) (hzQ : z.re < 2 / γ) :
-    upsilonLeftFactor γ z * upsilonRightFactor γ z = 1 := by
-  have hb : upsilonB γ ≠ 0 := upsilonB_ne_zero hγ
-  have hbzre : (upsilonB γ * z).re = (γ / 2) * z.re := by
-    simp [upsilonB, Complex.mul_re]
-  have hGamma : Complex.Gamma (upsilonB γ * z) ≠ 0 :=
-    Complex.Gamma_ne_zero_of_re_pos (by
-      rw [hbzre]
-      exact mul_pos (by positivity) hz0)
-  have hscale : (γ / 2) * z.re < 1 := by
-    have hmul := mul_lt_mul_of_pos_left hzQ (by positivity : 0 < γ / 2)
-    have hcancel : (γ / 2) * (2 / γ) = 1 := by field_simp [hγ.ne']
-    rw [hcancel] at hmul
-    exact hmul
-  have hGamma1 : Complex.Gamma (1 - upsilonB γ * z) ≠ 0 :=
-    Complex.Gamma_ne_zero_of_re_pos (by
-      rw [Complex.sub_re, Complex.one_re, hbzre]
-      linarith)
-  have hGamma' : Complex.Gamma (z * upsilonB γ) ≠ 0 := by
-    have heq : z * upsilonB γ = upsilonB γ * z := mul_comm _ _
-    rw [heq]
-    exact hGamma
-  have hGamma1' : Complex.Gamma (1 - z * upsilonB γ) ≠ 0 := by
-    have heq : 1 - z * upsilonB γ = 1 - upsilonB γ * z := by ring
-    rw [heq]
-    exact hGamma1
-  have hpow : upsilonB γ ^ (1 - (γ : ℂ) * z) ≠ 0 :=
-    Complex.cpow_ne_zero_iff.mpr (Or.inl hb)
-  change
-    (upsilonB γ ^ ((γ : ℂ) * z - 1) *
-      Complex.Gamma (1 - upsilonB γ * z) *
-      (Complex.Gamma (upsilonB γ * z))⁻¹) *
-    (Complex.Gamma (upsilonB γ * z) *
-      (Complex.Gamma (1 - upsilonB γ * z))⁻¹ *
-      upsilonB γ ^ (1 - (γ : ℂ) * z)) = 1
-  rw [show (γ : ℂ) * z - 1 = -(1 - (γ : ℂ) * z) by ring, Complex.cpow_neg]
-  field_simp [hGamma', hGamma1', hpow]
-
-private theorem upsilonLeftRecurrence
-    (hγ : 0 < γ) {z : ℂ} (hz0 : 0 < z.re) (hzQ : z.re < 2 / γ)
-    (hshift : upsilonBase γ (z + upsilonB γ) =
-      upsilonRightFactor γ z * upsilonBase γ z) :
-    upsilonLeftFactor γ z * upsilonBase γ (z + upsilonB γ) = upsilonBase γ z := by
-  calc
-    _ = upsilonLeftFactor γ z * (upsilonRightFactor γ z * upsilonBase γ z) := by
-      rw [hshift]
-    _ = upsilonBase γ z := by
-      rw [← mul_assoc, upsilonLeftRight_cancel hγ hz0 hzQ, one_mul]
-
-private theorem differentiableAt_upsilonChart
-    (hγ : 0 < γ) {i : UpsilonChartIndex} {z : ℂ}
-    (hbase : DifferentiableOn ℂ (upsilonBase γ) (upsilonStrip γ))
-    (hz : z ∈ upsilonChartDomain γ i) :
-    DifferentiableAt ℂ (upsilonChart γ i) z := by
-  cases i with
-  | left n =>
-    have hBaseArg : z + upsilonShiftN γ n ∈ upsilonStrip γ := by
-      exact hz
-    have hBaseAt : DifferentiableAt ℂ (upsilonBase γ)
-        (z + upsilonShiftN γ n) :=
-      hbase.differentiableAt ((upsilonStrip_isOpen γ).mem_nhds hBaseArg)
-    have hShiftDiff : DifferentiableAt ℂ
-        (fun w : ℂ => w + upsilonShiftN γ n) z := by fun_prop
-    have hBaseComp : DifferentiableAt ℂ
-        (fun w : ℂ => upsilonBase γ (w + upsilonShiftN γ n)) z :=
-      DifferentiableAt.fun_comp' z (f := fun w : ℂ => w + upsilonShiftN γ n)
-        (g := upsilonBase γ) hBaseAt hShiftDiff
-    have hProd : DifferentiableAt ℂ
-        (fun w : ℂ => ∏ j ∈ Finset.range n,
-          upsilonLeftFactor γ (w + upsilonShiftN γ j)) z := by
-      have hprod := DifferentiableAt.fun_finsetProd
-        (u := Finset.range n)
-        (f := fun (j : ℕ) (w : ℂ) => upsilonLeftFactor γ (w + upsilonShiftN γ j))
-        (by
-          intro j hj
-          have hjn : j < n := Finset.mem_range.mp hj
-          have hjcast : (j : ℝ) + 1 ≤ n := by exact_mod_cast (Nat.succ_le_iff.mpr hjn)
-          have hshift : (j : ℝ) * (γ / 2) + γ / 2 ≤ (n : ℝ) * (γ / 2) := by
-            have hmul := mul_le_mul_of_nonneg_right hjcast (by positivity : 0 ≤ γ / 2)
-            linarith only [hmul]
-          have harg : (z + upsilonShiftN γ j).re < 2 / γ := by
-            rw [upsilonLeftArg_re]
-            have hzn := hz.2
-            rw [upsilonLeftArg_re] at hzn
-            have hQ := upsilon_Q_sub_B γ
-            linarith only [hshift, hzn, hQ]
-          have hArgDiff := differentiableAt_upsilonLeftFactor hγ harg
-          have hlin : DifferentiableAt ℂ (fun w : ℂ => w + upsilonShiftN γ j) z := by
-            fun_prop
-          exact DifferentiableAt.fun_comp' z
-            (f := fun w : ℂ => w + upsilonShiftN γ j)
-            (g := upsilonLeftFactor γ) hArgDiff hlin)
-      simpa only [Finset.prod_apply] using hprod
-    change DifferentiableAt ℂ
-      (fun w => upsilonBase γ (w + upsilonShiftN γ n) *
-        ∏ j ∈ Finset.range n,
-          upsilonLeftFactor γ (w + upsilonShiftN γ j)) z
-    exact hBaseComp.mul hProd
-  | right n =>
-    have hBaseArg : z - upsilonShiftN γ n ∈ upsilonStrip γ := hz
-    have hBaseAt : DifferentiableAt ℂ (upsilonBase γ)
-        (z - upsilonShiftN γ n) :=
-      hbase.differentiableAt ((upsilonStrip_isOpen γ).mem_nhds hBaseArg)
-    have hShiftDiff : DifferentiableAt ℂ
-        (fun w : ℂ => w - upsilonShiftN γ n) z := by fun_prop
-    have hBaseComp : DifferentiableAt ℂ
-        (fun w : ℂ => upsilonBase γ (w - upsilonShiftN γ n)) z :=
-      DifferentiableAt.fun_comp' z (f := fun w : ℂ => w - upsilonShiftN γ n)
-        (g := upsilonBase γ) hBaseAt hShiftDiff
-    have hProd : DifferentiableAt ℂ
-        (fun w : ℂ => ∏ j ∈ Finset.range n,
-          upsilonRightFactor γ (w - upsilonShiftN γ (j + 1))) z := by
-      have hprod := DifferentiableAt.fun_finsetProd
-        (u := Finset.range n)
-        (f := fun (j : ℕ) (w : ℂ) =>
-          upsilonRightFactor γ (w - upsilonShiftN γ (j + 1)))
-        (by
-          intro j hj
-          have hjn : j < n := Finset.mem_range.mp hj
-          have hjn' : j + 1 ≤ n := Nat.succ_le_iff.mpr hjn
-          have hshift : (upsilonShiftN γ (j + 1)).re ≤
-              (upsilonShiftN γ n).re := upsilonShiftN_mono hγ hjn'
-          change (z - upsilonShiftN γ n).re > 0 ∧
-            (z - upsilonShiftN γ n).re < Q γ at hz
-          have harg : 0 < (z - upsilonShiftN γ (j + 1)).re := by
-            rw [upsilonRightArg_re] at hz
-            rw [upsilonRightArg_re]
-            exact lt_of_lt_of_le hz.1 (by
-              have hshift' : ((j + 1 : ℕ) : ℝ) * (γ / 2) ≤
-                  (n : ℝ) * (γ / 2) := by
-                simpa only [upsilonShiftN_re] using hshift
-              linarith)
-          have hArgDiff := differentiableAt_upsilonRightFactor hγ harg
-          have hlin : DifferentiableAt ℂ
-              (fun w : ℂ => w - upsilonShiftN γ (j + 1)) z := by fun_prop
-          exact DifferentiableAt.fun_comp' z
-            (f := fun w : ℂ => w - upsilonShiftN γ (j + 1))
-            (g := upsilonRightFactor γ) hArgDiff hlin)
-      simpa only [Finset.prod_apply] using hprod
-    change DifferentiableAt ℂ
-      (fun w => upsilonBase γ (w - upsilonShiftN γ n) *
-        ∏ j ∈ Finset.range n,
-          upsilonRightFactor γ (w - upsilonShiftN γ (j + 1))) z
-    exact hBaseComp.mul hProd
-
-private theorem upsilonChartDomain_isOpen (γ : ℝ) (i : UpsilonChartIndex) :
-    IsOpen (upsilonChartDomain γ i) := by
-  cases i with
-  | left n =>
-    change IsOpen ((fun z : ℂ => (z + upsilonShiftN γ n).re) ⁻¹' Set.Ioo 0 (Q γ))
-    exact isOpen_Ioo.preimage (by fun_prop)
-  | right n =>
-    change IsOpen ((fun z : ℂ => (z - upsilonShiftN γ n).re) ⁻¹' Set.Ioo 0 (Q γ))
-    exact isOpen_Ioo.preimage (by fun_prop)
-
-private theorem upsilonLeftChart_succ_eq
-    (hγ : 0 < γ) {n : ℕ} {z : ℂ}
-    (hshift : ∀ v : ℂ, 0 < v.re → v.re < 2 / γ →
-      upsilonBase γ (v + upsilonB γ) =
-        upsilonRightFactor γ v * upsilonBase γ v)
-    (hzₙ : z ∈ upsilonLeftDomain γ n)
-    (hzₙ₁ : z ∈ upsilonLeftDomain γ (n + 1)) :
-    upsilonLeftChart γ (n + 1) z = upsilonLeftChart γ n z := by
-  let v : ℂ := z + upsilonShiftN γ n
-  have hv0 : 0 < v.re := by
-    simpa [v, upsilonLeftArg_re] using hzₙ.1
-  have htranslate : z + upsilonShiftN γ (n + 1) = v + upsilonB γ := by
-    dsimp [v]
-    rw [upsilonShiftN_succ]
-    ring
-  have hvQ : v.re < 2 / γ := by
-    have hupper := hzₙ₁.2
-    rw [htranslate] at hupper
-    rw [Complex.add_re, show (upsilonB γ).re = γ / 2 by simp [upsilonB]] at hupper
-    have hQ := upsilon_Q_sub_B γ
-    linarith
-  have hstripShift := hshift v hv0 hvQ
-  have hrec := upsilonLeftRecurrence hγ hv0 hvQ hstripShift
-  unfold upsilonLeftChart
-  rw [Finset.prod_range_succ, htranslate]
-  change upsilonBase γ (v + upsilonB γ) *
-      ((∏ j ∈ Finset.range n, upsilonLeftFactor γ (z + upsilonShiftN γ j)) *
-        upsilonLeftFactor γ v) =
-    upsilonBase γ v * ∏ j ∈ Finset.range n,
-      upsilonLeftFactor γ (z + upsilonShiftN γ j)
-  calc
-    _ = (upsilonLeftFactor γ v * upsilonBase γ (v + upsilonB γ)) *
-        ∏ j ∈ Finset.range n, upsilonLeftFactor γ (z + upsilonShiftN γ j) := by ring
-    _ = upsilonBase γ v *
-        ∏ j ∈ Finset.range n, upsilonLeftFactor γ (z + upsilonShiftN γ j) := by
-      rw [hrec]
-
-private theorem upsilonRightChart_succ_eq
-    {n : ℕ} {z : ℂ}
-    (hshift : ∀ v : ℂ, 0 < v.re → v.re < 2 / γ →
-      upsilonBase γ (v + upsilonB γ) =
-        upsilonRightFactor γ v * upsilonBase γ v)
-    (hzₙ : z ∈ upsilonRightDomain γ n)
-    (hzₙ₁ : z ∈ upsilonRightDomain γ (n + 1)) :
-    upsilonRightChart γ (n + 1) z = upsilonRightChart γ n z := by
-  let v : ℂ := z - upsilonShiftN γ (n + 1)
-  have hv0 : 0 < v.re := by
-    simpa [v, upsilonRightArg_re] using hzₙ₁.1
-  have htranslate : z - upsilonShiftN γ n = v + upsilonB γ := by
-    dsimp [v]
-    rw [upsilonShiftN_succ]
-    ring
-  have hvQ : v.re < 2 / γ := by
-    have hupper := hzₙ.2
-    rw [htranslate] at hupper
-    rw [Complex.add_re, show (upsilonB γ).re = γ / 2 by simp [upsilonB]] at hupper
-    have hQ := upsilon_Q_sub_B γ
-    linarith
-  have hstripShift := hshift v hv0 hvQ
-  unfold upsilonRightChart
-  rw [Finset.prod_range_succ]
-  rw [htranslate]
-  change upsilonBase γ v *
-      ((∏ j ∈ Finset.range n,
-        upsilonRightFactor γ (z - upsilonShiftN γ (j + 1))) *
-        upsilonRightFactor γ v) =
-    upsilonBase γ (v + upsilonB γ) * ∏ j ∈ Finset.range n,
-      upsilonRightFactor γ (z - upsilonShiftN γ (j + 1))
-  calc
-    _ = (upsilonRightFactor γ v * upsilonBase γ v) *
-        ∏ j ∈ Finset.range n,
-          upsilonRightFactor γ (z - upsilonShiftN γ (j + 1)) := by ring
-    _ = upsilonBase γ (v + upsilonB γ) *
-        ∏ j ∈ Finset.range n,
-          upsilonRightFactor γ (z - upsilonShiftN γ (j + 1)) := by
-      rw [← hstripShift]
-
-private theorem upsilonLeftDomain_intermediate
-    (hγ : 0 < γ) {m k n : ℕ} {z : ℂ}
-    (hmk : m ≤ k) (hkn : k ≤ n)
-    (hm : z ∈ upsilonLeftDomain γ m) (hn : z ∈ upsilonLeftDomain γ n) :
-    z ∈ upsilonLeftDomain γ k := by
-  change 0 < (z + upsilonShiftN γ m).re ∧
-    (z + upsilonShiftN γ m).re < Q γ at hm
-  change 0 < (z + upsilonShiftN γ n).re ∧
-    (z + upsilonShiftN γ n).re < Q γ at hn
-  change 0 < (z + upsilonShiftN γ k).re ∧
-    (z + upsilonShiftN γ k).re < Q γ
-  have hmk' := upsilonShiftN_mono hγ hmk
-  have hkn' := upsilonShiftN_mono hγ hkn
-  have hmkR : (m : ℝ) * (γ / 2) ≤ (k : ℝ) * (γ / 2) := by
-    simpa only [upsilonShiftN_re] using hmk'
-  have hknR : (k : ℝ) * (γ / 2) ≤ (n : ℝ) * (γ / 2) := by
-    simpa only [upsilonShiftN_re] using hkn'
-  rw [upsilonLeftArg_re] at hm hn ⊢
-  constructor
-  · linarith
-  · linarith
-
-private theorem upsilonRightDomain_intermediate
-    (hγ : 0 < γ) {m k n : ℕ} {z : ℂ}
-    (hmk : m ≤ k) (hkn : k ≤ n)
-    (hm : z ∈ upsilonRightDomain γ m) (hn : z ∈ upsilonRightDomain γ n) :
-    z ∈ upsilonRightDomain γ k := by
-  change 0 < (z - upsilonShiftN γ m).re ∧
-    (z - upsilonShiftN γ m).re < Q γ at hm
-  change 0 < (z - upsilonShiftN γ n).re ∧
-    (z - upsilonShiftN γ n).re < Q γ at hn
-  change 0 < (z - upsilonShiftN γ k).re ∧
-    (z - upsilonShiftN γ k).re < Q γ
-  have hmk' := upsilonShiftN_mono hγ hmk
-  have hkn' := upsilonShiftN_mono hγ hkn
-  have hmkR : (m : ℝ) * (γ / 2) ≤ (k : ℝ) * (γ / 2) := by
-    simpa only [upsilonShiftN_re] using hmk'
-  have hknR : (k : ℝ) * (γ / 2) ≤ (n : ℝ) * (γ / 2) := by
-    simpa only [upsilonShiftN_re] using hkn'
-  rw [upsilonRightArg_re] at hm hn ⊢
-  constructor
-  · linarith
-  · linarith
-
-private theorem upsilonLeftChart_eq_of_overlap_of_le
-    (hγ : 0 < γ) {m n : ℕ} {z : ℂ}
-    (hmn : m ≤ n)
-    (hshift : ∀ v : ℂ, 0 < v.re → v.re < 2 / γ →
-      upsilonBase γ (v + upsilonB γ) =
-        upsilonRightFactor γ v * upsilonBase γ v)
-    (hm : z ∈ upsilonLeftDomain γ m) (hn : z ∈ upsilonLeftDomain γ n) :
-    upsilonLeftChart γ m z = upsilonLeftChart γ n z := by
-  have hchain : ∀ k, ∀ m : ℕ, m ≤ k →
-        z ∈ upsilonLeftDomain γ m → z ∈ upsilonLeftDomain γ k →
-        upsilonLeftChart γ m z = upsilonLeftChart γ k z := by
-      intro k
-      induction k with
-      | zero =>
-          intro m hmle hmDom hkDom
-          have : m = 0 := Nat.eq_zero_of_le_zero hmle
-          subst m
-          rfl
-      | succ k ih =>
-          intro m hmle hmDom hkDom
-          by_cases hmk : m = k + 1
-          · subst m
-            rfl
-          · have hmle' : m ≤ k := by omega
-            have hDomK := upsilonLeftDomain_intermediate hγ hmle' (Nat.le_succ k)
-              hmDom hkDom
-            have hadj := upsilonLeftChart_succ_eq hγ hshift hDomK hkDom
-            calc
-              upsilonLeftChart γ m z = upsilonLeftChart γ k z := ih m hmle' hmDom hDomK
-              _ = upsilonLeftChart γ (k + 1) z := hadj.symm
-  exact hchain n m hmn hm hn
-
-private theorem upsilonLeftChart_eq_of_overlap
-    (hγ : 0 < γ) {m n : ℕ} {z : ℂ}
-    (hshift : ∀ v : ℂ, 0 < v.re → v.re < 2 / γ →
-      upsilonBase γ (v + upsilonB γ) =
-        upsilonRightFactor γ v * upsilonBase γ v)
-    (hm : z ∈ upsilonLeftDomain γ m) (hn : z ∈ upsilonLeftDomain γ n) :
-    upsilonLeftChart γ m z = upsilonLeftChart γ n z := by
-  rcases le_total m n with hmn | hnm
-  · exact upsilonLeftChart_eq_of_overlap_of_le hγ hmn hshift hm hn
-  · exact (upsilonLeftChart_eq_of_overlap_of_le hγ hnm hshift hn hm).symm
-
-private theorem upsilonRightChart_eq_of_overlap_of_le
-    (hγ : 0 < γ) {m n : ℕ} {z : ℂ}
-    (hmn : m ≤ n)
-    (hshift : ∀ v : ℂ, 0 < v.re → v.re < 2 / γ →
-      upsilonBase γ (v + upsilonB γ) =
-        upsilonRightFactor γ v * upsilonBase γ v)
-    (hm : z ∈ upsilonRightDomain γ m) (hn : z ∈ upsilonRightDomain γ n) :
-    upsilonRightChart γ m z = upsilonRightChart γ n z := by
-  have hchain : ∀ k, ∀ m : ℕ, m ≤ k →
-        z ∈ upsilonRightDomain γ m → z ∈ upsilonRightDomain γ k →
-        upsilonRightChart γ m z = upsilonRightChart γ k z := by
-      intro k
-      induction k with
-      | zero =>
-          intro m hmle hmDom hkDom
-          have : m = 0 := Nat.eq_zero_of_le_zero hmle
-          subst m
-          rfl
-      | succ k ih =>
-          intro m hmle hmDom hkDom
-          by_cases hmk : m = k + 1
-          · subst m
-            rfl
-          · have hmle' : m ≤ k := by omega
-            have hDomK := upsilonRightDomain_intermediate hγ hmle' (Nat.le_succ k)
-              hmDom hkDom
-            have hadj := upsilonRightChart_succ_eq hshift hDomK hkDom
-            calc
-              upsilonRightChart γ m z = upsilonRightChart γ k z := ih m hmle' hmDom hDomK
-              _ = upsilonRightChart γ (k + 1) z := hadj.symm
-  exact hchain n m hmn hm hn
-
-private theorem upsilonRightChart_eq_of_overlap
-    (hγ : 0 < γ) {m n : ℕ} {z : ℂ}
-    (hshift : ∀ v : ℂ, 0 < v.re → v.re < 2 / γ →
-      upsilonBase γ (v + upsilonB γ) =
-        upsilonRightFactor γ v * upsilonBase γ v)
-    (hm : z ∈ upsilonRightDomain γ m) (hn : z ∈ upsilonRightDomain γ n) :
-    upsilonRightChart γ m z = upsilonRightChart γ n z := by
-  rcases le_total m n with hmn | hnm
-  · exact upsilonRightChart_eq_of_overlap_of_le hγ hmn hshift hm hn
-  · exact (upsilonRightChart_eq_of_overlap_of_le hγ hnm hshift hn hm).symm
-
-private theorem upsilonLeftRightChart_eq_of_mem
-    (hγ : 0 < γ) {z : ℂ} {m n : ℕ}
-    (hshift : ∀ v : ℂ, 0 < v.re → v.re < 2 / γ →
-      upsilonBase γ (v + upsilonB γ) =
-        upsilonRightFactor γ v * upsilonBase γ v)
-    (hi : z ∈ upsilonLeftDomain γ m) (hj : z ∈ upsilonRightDomain γ n) :
-    upsilonLeftChart γ m z = upsilonRightChart γ n z := by
-  have hz0 : 0 < z.re := by
-    change 0 < (z - upsilonShiftN γ n).re ∧ _ at hj
-    rw [upsilonRightArg_re] at hj
-    have hnonneg : 0 ≤ (n : ℝ) * (γ / 2) := by positivity
-    linarith
-  have hzQ : z.re < Q γ := by
-    change 0 < (z + upsilonShiftN γ m).re ∧
-      (z + upsilonShiftN γ m).re < Q γ at hi
-    rw [upsilonLeftArg_re] at hi
-    have hnonneg : 0 ≤ (m : ℝ) * (γ / 2) := by positivity
-    linarith
-  have hbase : z ∈ upsilonStrip γ := ⟨hz0, hzQ⟩
-  have hleft0 : z ∈ upsilonLeftDomain γ 0 := by
-    simpa [upsilonLeftDomain, upsilonShiftN, upsilonStrip] using hbase
-  have hright0 : z ∈ upsilonRightDomain γ 0 := by
-    simpa [upsilonRightDomain, upsilonShiftN, upsilonStrip] using hbase
-  have hleft := upsilonLeftChart_eq_of_overlap hγ hshift hi hleft0
-  have hright := upsilonRightChart_eq_of_overlap hγ hshift hright0 hj
-  calc
-    upsilonLeftChart γ m z = upsilonLeftChart γ 0 z := hleft
-    _ = upsilonBase γ z := by simp [upsilonLeftChart, upsilonShiftN, upsilonBase]
-    _ = upsilonRightChart γ 0 z := by simp [upsilonRightChart, upsilonShiftN, upsilonBase]
-    _ = upsilonRightChart γ n z := hright
-
-private theorem upsilonChart_eq_of_mem
-    (hγ : 0 < γ) {z : ℂ} {i j : UpsilonChartIndex}
-    (hshift : ∀ v : ℂ, 0 < v.re → v.re < 2 / γ →
-      upsilonBase γ (v + upsilonB γ) =
-        upsilonRightFactor γ v * upsilonBase γ v)
-    (hi : z ∈ upsilonChartDomain γ i) (hj : z ∈ upsilonChartDomain γ j) :
-    upsilonChart γ i z = upsilonChart γ j z := by
-  cases i with
-  | left m =>
-    cases j with
-    | left n =>
-      exact upsilonLeftChart_eq_of_overlap hγ hshift hi hj
-    | right n =>
-      exact upsilonLeftRightChart_eq_of_mem hγ hshift hi hj
-  | right m =>
-    cases j with
-    | left n =>
-      change z ∈ upsilonRightDomain γ m at hi
-      change z ∈ upsilonLeftDomain γ n at hj
-      exact (upsilonLeftRightChart_eq_of_mem hγ hshift hj hi).symm
-    | right n =>
-      exact upsilonRightChart_eq_of_overlap hγ hshift hi hj
-
-private theorem exists_upsilonChartDomain
-    {γ : ℝ}
-    (hγ : 0 < γ) (hγ2 : γ < 2) (z : ℂ) :
-    ∃ i : UpsilonChartIndex, z ∈ upsilonChartDomain γ i := by
-  have hb : 0 < γ / 2 := by positivity
-  have hQb := upsilon_Q_gt_B hγ
-  by_cases hzpos : 0 < z.re
-  · let y : ℝ := z.re / (γ / 2)
-    have hy0 : 0 ≤ y := by dsimp [y]; positivity
-    by_cases hylt : y < 1
-    · refine ⟨.right 0, ?_⟩
-      change 0 < (z - upsilonShiftN γ 0).re ∧
-        (z - upsilonShiftN γ 0).re < Q γ
-      rw [upsilonRightArg_re]
-      constructor
-      · simpa using hzpos
-      · have hylt' : z.re / (γ / 2) < 1 := by simpa only [y] using hylt
-        have hzlt : z.re < γ / 2 := by
-          simpa using (div_lt_iff₀ hb).mp hylt'
-        simpa using hzlt.trans hQb
-    · let N : ℕ := Nat.floor y
-      have hNpos : 1 ≤ N := by
-        by_contra hnot
-        have hNlt : N < 1 := Nat.lt_of_not_ge hnot
-        have hNlt' : Nat.floor y < 1 := by simpa only [N] using hNlt
-        have hylt' : y < 1 := by
-          simpa using (Nat.floor_lt hy0).mp hNlt'
-        exact (not_lt_of_ge (le_of_not_gt hylt)) hylt'
-      let n : ℕ := N - 1
-      have hfloor : (N : ℝ) ≤ y := by
-        exact Nat.floor_le hy0
-      have hfloorlt : y < (N : ℝ) + 1 := by
-        exact Nat.lt_floor_add_one y
-      have hncast : (n : ℝ) = (N : ℝ) - 1 := by
-        simp [n, Nat.cast_sub hNpos]
-      have hxy : z.re = y * (γ / 2) := by
-        dsimp [y]
-        field_simp [ne_of_gt hb]
-      have hlow : (N : ℝ) - 1 < y := by linarith
-      have hscaledLow : ((N : ℝ) - 1) * (γ / 2) < z.re := by
-        have h := mul_lt_mul_of_pos_right hlow hb
-        simpa [hxy] using h
-      have hscaledHigh : z.re < ((N : ℝ) + 1) * (γ / 2) := by
-        have h := mul_lt_mul_of_pos_right hfloorlt hb
-        simpa [hxy] using h
-      refine ⟨.right n, ?_⟩
-      change 0 < (z - upsilonShiftN γ n).re ∧
-        (z - upsilonShiftN γ n).re < Q γ
-      rw [upsilonRightArg_re, hncast]
-      constructor
-      · linarith
-      · have hQ2 : 2 * (γ / 2) < Q γ := by
-          linarith only [upsilon_Q_gt_twoB hγ hγ2]
-        linarith only [hscaledHigh, hQ2]
-  · have hzle : z.re ≤ 0 := le_of_not_gt hzpos
-    let y : ℝ := -z.re / (γ / 2)
-    have hy0 : 0 ≤ y := by
-      dsimp [y]
-      exact div_nonneg (neg_nonneg.mpr hzle) hb.le
-    let N : ℕ := Nat.floor y
-    let n : ℕ := N + 1
-    have hfloor : (N : ℝ) ≤ y := Nat.floor_le hy0
-    have hfloorlt : y < (N : ℝ) + 1 := Nat.lt_floor_add_one y
-    have hncast : (n : ℝ) = (N : ℝ) + 1 := by simp [n]
-    have hxy : z.re = -(y * (γ / 2)) := by
-      dsimp [y]
-      field_simp [ne_of_gt hb]
-    have hscaledLow : -z.re < (n : ℝ) * (γ / 2) := by
-      have h := mul_lt_mul_of_pos_right hfloorlt hb
-      rw [hxy, hncast]
-      linarith only [h]
-    have hscaledLow' : -z.re < ((N : ℝ) + 1) * (γ / 2) := by
-      simpa [hncast] using hscaledLow
-    have hscaledHigh : (n : ℝ) * (γ / 2) ≤ y * (γ / 2) + γ / 2 := by
-      have hle : (N : ℝ) + 1 ≤ y + 1 := by linarith
-      have h := mul_le_mul_of_nonneg_right hle (le_of_lt hb)
-      rw [hncast]
-      linarith only [h]
-    have hscaledHigh' : ((N : ℝ) + 1) * (γ / 2) ≤
-        y * (γ / 2) + γ / 2 := by simpa [hncast] using hscaledHigh
-    refine ⟨.left n, ?_⟩
-    change 0 < (z + upsilonShiftN γ n).re ∧
-      (z + upsilonShiftN γ n).re < Q γ
-    rw [upsilonLeftArg_re, hncast]
-    constructor
-    · linarith [hscaledLow']
-    · linarith only [hscaledHigh', hxy, hQb]
-
-private noncomputable def upsilonIndexAt
-    {γ : ℝ}
-    (hγ : 0 < γ) (hγ2 : γ < 2) (z : ℂ) : UpsilonChartIndex :=
-  Classical.choose (exists_upsilonChartDomain (γ := γ) hγ hγ2 z)
-
-private theorem upsilonIndexAt_mem
-    {γ : ℝ}
-    (hγ : 0 < γ) (hγ2 : γ < 2) (z : ℂ) :
-    z ∈ upsilonChartDomain γ (upsilonIndexAt hγ hγ2 z) :=
-  Classical.choose_spec (exists_upsilonChartDomain (γ := γ) hγ hγ2 z)
-
-private noncomputable def upsilonContinuationFunction
-    {γ : ℝ}
-    (hγ : 0 < γ) (hγ2 : γ < 2) (z : ℂ) : ℂ :=
-  upsilonChart γ (upsilonIndexAt (γ := γ) hγ hγ2 z) z
-
-private theorem upsilonContinuation_eq_chart_of_mem
-    {γ : ℝ}
-    (hγ : 0 < γ) (hγ2 : γ < 2)
-    (hshift : ∀ v : ℂ, 0 < v.re → v.re < 2 / γ →
-      upsilonBase γ (v + upsilonB γ) =
-        upsilonRightFactor γ v * upsilonBase γ v)
-    {z : ℂ} {i : UpsilonChartIndex} (hi : z ∈ upsilonChartDomain γ i) :
-    upsilonContinuationFunction (γ := γ) hγ hγ2 z = upsilonChart γ i z := by
-  exact upsilonChart_eq_of_mem hγ hshift
-    (upsilonIndexAt_mem (γ := γ) hγ hγ2 z) hi
-
-private theorem upsilonContinuation_differentiableAt
-    {γ : ℝ}
-    (hγ : 0 < γ) (hγ2 : γ < 2)
-    (hbase : DifferentiableOn ℂ (upsilonBase γ) (upsilonStrip γ))
-    (hshift : ∀ v : ℂ, 0 < v.re → v.re < 2 / γ →
-      upsilonBase γ (v + upsilonB γ) =
-        upsilonRightFactor γ v * upsilonBase γ v)
-    (z : ℂ) :
-    DifferentiableAt ℂ (upsilonContinuationFunction (γ := γ) hγ hγ2) z := by
-  let i := upsilonIndexAt (γ := γ) hγ hγ2 z
-  have hi : z ∈ upsilonChartDomain γ i := by
-    exact upsilonIndexAt_mem (γ := γ) hγ hγ2 z
-  have hChart := differentiableAt_upsilonChart hγ hbase hi
-  have hloc : upsilonContinuationFunction (γ := γ) hγ hγ2 =ᶠ[𝓝 z] upsilonChart γ i := by
-    filter_upwards [(upsilonChartDomain_isOpen γ i).mem_nhds hi] with w hw
-    exact upsilonContinuation_eq_chart_of_mem (γ := γ) hγ hγ2 hshift hw
-  exact hChart.congr_of_eventuallyEq hloc
-
-private theorem exists_IsUpsilon_of_strip_data
-    {γ : ℝ}
-    (hγ : 0 < γ) (hγ2 : γ < 2)
-    (hbase : DifferentiableOn ℂ (upsilonBase γ) (upsilonStrip γ))
-    (hshift : ∀ z : ℂ, 0 < z.re → z.re < 2 / γ →
-      upsilonBase γ (z + upsilonB γ) =
-        upsilonRightFactor γ z * upsilonBase γ z) :
-    ∃ U : ℂ → ℂ, IsUpsilon γ U := by
-  let U : ℂ → ℂ := upsilonContinuationFunction (γ := γ) hγ hγ2
-  have hUdiff : Differentiable ℂ U := by
-    intro z
-    change DifferentiableAt ℂ (upsilonContinuationFunction (γ := γ) hγ hγ2) z
-    exact upsilonContinuation_differentiableAt hγ hγ2 hbase hshift z
-  refine ⟨U, hUdiff, ?_⟩
-  intro z hz0 hzQ
-  have hstrip : z ∈ upsilonStrip γ := ⟨hz0, hzQ⟩
-  have hleft0 : z ∈ upsilonLeftDomain γ 0 := by
-    simpa [upsilonLeftDomain, upsilonShiftN, upsilonStrip] using hstrip
-  calc
-    U z = upsilonContinuationFunction (γ := γ) hγ hγ2 z := rfl
-    _ = upsilonChart γ (.left 0) z :=
-      upsilonContinuation_eq_chart_of_mem (γ := γ) hγ hγ2 hshift hleft0
-    _ = Complex.exp (upsilonLog γ z) := by
-      simp [upsilonChart, upsilonLeftChart, upsilonShiftN, upsilonBase]
-
-/-- Existence of an entire Upsilon function from the defining strip integral and its first shift.
-The continuation charts use the reciprocal-Gamma multiplier on the left half-plane. -/
+/-- Existence of an entire Upsilon function from the defining strip integral and its first shift. -/
 theorem exists_IsUpsilon (hγ : 0 < γ) (hγ2 : γ < 2) :
     ∃ U : ℂ → ℂ, IsUpsilon γ U := by
-  apply exists_IsUpsilon_of_strip_data hγ hγ2
-  · exact differentiableOn_upsilonBase_of_log (upsilonLog_differentiableOn hγ hγ2)
-  · intro z hz0 hzQ
-    have hshift := exp_upsilonLog_shift_b hγ hγ2 hz0 hzQ
-    simpa [upsilonBase, upsilonB, upsilonRightFactor, lFun,
-      div_eq_mul_inv, mul_assoc] using hshift
+  have hbR : 0 < γ / 2 := by positivity
+  have hb : uB γ ≠ 0 := Complex.ofReal_ne_zero.2 hbR.ne'
+  have hQ : Q γ - γ / 2 = 2 / γ := by unfold Q; ring
+  have hQb : γ / 2 < Q γ := by unfold Q; linarith [div_pos two_pos hγ]
+  have hBaseDiff : DifferentiableOn ℂ (uBase γ) {z | 0 < z.re ∧ z.re < Q γ} := fun z hz =>
+    differentiable_exp.differentiableAt.comp_differentiableWithinAt z (upsilonLog_differentiableOn hγ hγ2 z hz)
+  have hStripOpen : IsOpen {z : ℂ | 0 < z.re ∧ z.re < Q γ} :=
+    (Complex.isOpen_re_gt 0).inter (Complex.isOpen_re_lt (Q γ))
+  have hDomOpen : ∀ k : ℤ, IsOpen (uDom γ k) := fun k =>
+    isOpen_Ioo.preimage (show Continuous fun z : ℂ => (z - (k : ℂ) * uB γ).re by fun_prop)
+  have hcov : ∀ z : ℂ, ∃ k : ℤ, z ∈ uDom γ k := fun z => by
+    refine ⟨⌈z.re / (γ / 2)⌉ - 1, ?_⟩
+    rw [uDom, Set.mem_ofPred_eq, uDom_re]; push_cast
+    have h1 : z.re / (γ / 2) ≤ ⌈z.re / (γ / 2)⌉ := Int.le_ceil _
+    have h2 : (⌈z.re / (γ / 2)⌉ : ℝ) < z.re / (γ / 2) + 1 := Int.ceil_lt_add_one _
+    have hm1 := mul_le_mul_of_nonneg_right h1 hbR.le
+    have hm2 := mul_lt_mul_of_pos_right h2 hbR
+    rw [div_mul_cancel₀ _ hbR.ne'] at hm1
+    rw [add_mul, div_mul_cancel₀ _ hbR.ne', one_mul] at hm2
+    exact ⟨by linarith, by linarith⟩
+  have hagree : ∀ m n : ℤ, ∀ {z}, z ∈ uDom γ m → z ∈ uDom γ n → uChart γ m z = uChart γ n z := by
+    have hle : ∀ (d : ℕ) (m : ℤ) {z}, z ∈ uDom γ m → z ∈ uDom γ (m + d) → uChart γ m z = uChart γ (m + d) z := by
+      intro d; induction d with
+      | zero => intro m z _ _; simp
+      | succ d ih =>
+        intro m z hm hd1
+        have hd : z ∈ uDom γ (m + d) := by
+          rw [uDom, Set.mem_ofPred_eq, uDom_re] at hm hd1 ⊢; push_cast at hd1 ⊢
+          have : (0 : ℝ) ≤ d := Nat.cast_nonneg d
+          exact ⟨by nlinarith, by nlinarith⟩
+        rw [ih m hm hd, show m + (d + 1 : ℕ) = (m + d) + 1 by push_cast; ring]
+        exact (uChart_succ hγ hγ2 (m + d) hd (by simpa [add_assoc] using hd1)).symm
+    intro m n z hm hn
+    rcases le_total m n with hmn | hnm
+    · lift (n - m) to ℕ using sub_nonneg.2 hmn with d hd
+      have hnm' : n = m + d := by omega
+      subst hnm'; exact hle d m hm hn
+    · lift (m - n) to ℕ using sub_nonneg.2 hnm with d hd
+      have hmn' : m = n + d := by omega
+      subst hmn'; exact (hle d n hn hm).symm
+  let idx (z : ℂ) : ℤ := (hcov z).choose
+  have hidx (z : ℂ) : z ∈ uDom γ (idx z) := (hcov z).choose_spec
+  let U (z : ℂ) : ℂ := uChart γ (idx z) z
+  have hUeq : ∀ k z, z ∈ uDom γ k → U z = uChart γ k z := fun k z hk => hagree _ _ (hidx z) hk
+  have hRFd : ∀ {w : ℂ}, 0 < w.re → DifferentiableAt ℂ (uRF γ) w := fun {w} hw => by
+    have hre : 0 < (uB γ * w).re := by simp [uB, Complex.mul_re]; positivity
+    have hG : DifferentiableAt ℂ (fun v => Complex.Gamma (uB γ * v)) w :=
+      (Complex.differentiableAt_Gamma _ fun n hn => Complex.Gamma_ne_zero_of_re_pos hre (by rw [hn]; exact Complex.Gamma_neg_nat_eq_zero n)).fun_comp' w (by fun_prop)
+    have hGi : DifferentiableAt ℂ (fun v => (Complex.Gamma (1 - uB γ * v))⁻¹) w :=
+      Complex.differentiable_one_div_Gamma.differentiableAt.fun_comp' w (by fun_prop)
+    exact (hG.mul hGi).mul (DifferentiableAt.const_cpow (by fun_prop) (Or.inl hb))
+  have hLFd : ∀ {w : ℂ}, w.re < 2 / γ → DifferentiableAt ℂ (uLF γ) w := fun {w} hw => by
+    have hre : 0 < (1 - uB γ * w).re := by
+      simp [uB, Complex.mul_re]
+      have := mul_lt_mul_of_pos_left hw hbR
+      rw [show γ / 2 * (2 / γ) = 1 by field_simp [hγ.ne']] at this; linarith
+    have hG : DifferentiableAt ℂ (fun v => Complex.Gamma (1 - uB γ * v)) w :=
+      (Complex.differentiableAt_Gamma _ fun n hn => Complex.Gamma_ne_zero_of_re_pos hre (by rw [hn]; exact Complex.Gamma_neg_nat_eq_zero n)).fun_comp' w (by fun_prop)
+    have hGi : DifferentiableAt ℂ (fun v => (Complex.Gamma (uB γ * v))⁻¹) w :=
+      Complex.differentiable_one_div_Gamma.differentiableAt.fun_comp' w (by fun_prop)
+    exact ((DifferentiableAt.const_cpow (by fun_prop) (Or.inl hb)).mul hG).mul hGi
+  have hCD : ∀ k z, z ∈ uDom γ k → DifferentiableAt ℂ (uChart γ k) z := fun k z hz => by
+    cases k with
+    | ofNat n =>
+      have hB : DifferentiableAt ℂ (fun w => uBase γ (w - (n : ℂ) * uB γ)) z :=
+        (hBaseDiff.differentiableAt (hStripOpen.mem_nhds hz)).fun_comp' z (by fun_prop)
+      have hP : DifferentiableAt ℂ (fun w => ∏ j ∈ Finset.range n, uRF γ (w - ((j + 1 : ℕ) : ℂ) * uB γ)) z := by
+        simpa only [Finset.prod_apply] using DifferentiableAt.fun_finsetProd (u := Finset.range n)
+          (f := fun j w => uRF γ (w - ((j + 1 : ℕ) : ℂ) * uB γ)) fun j hj => by
+            have hjn : (j : ℝ) + 1 ≤ n := by exact_mod_cast Nat.succ_le_of_lt (Finset.mem_range.1 hj)
+            rw [uDom, Set.mem_ofPred_eq, uDom_re] at hz
+            simp [Int.ofNat_eq_natCast] at hz
+            exact (hRFd (by simp [uB, Complex.mul_re]; nlinarith)).fun_comp' z (by fun_prop)
+      exact hB.mul hP
+    | negSucc n =>
+      have hmem : z + ((n + 1 : ℕ) : ℂ) * uB γ ∈ {w : ℂ | 0 < w.re ∧ w.re < Q γ} := by
+        have h1 : z - ((Int.negSucc n : ℤ) : ℂ) * uB γ = z + ((n + 1 : ℕ) : ℂ) * uB γ := by
+          push_cast [Int.negSucc_eq]; ring
+        rwa [uDom, Set.mem_ofPred_eq, h1] at hz
+      have hB : DifferentiableAt ℂ (fun w => uBase γ (w + ((n + 1 : ℕ) : ℂ) * uB γ)) z :=
+        (hBaseDiff.differentiableAt (hStripOpen.mem_nhds hmem)).fun_comp' z (by fun_prop)
+      have hP : DifferentiableAt ℂ (fun w => ∏ j ∈ Finset.range (n + 1), uLF γ (w + (j : ℂ) * uB γ)) z := by
+        simpa only [Finset.prod_apply] using DifferentiableAt.fun_finsetProd (u := Finset.range (n + 1))
+          (f := fun j w => uLF γ (w + (j : ℂ) * uB γ)) fun j hj => by
+            have hjn : (j : ℝ) + 1 ≤ (n : ℝ) + 1 := by exact_mod_cast Nat.succ_le_of_lt (Finset.mem_range.1 hj)
+            have h2 := hmem.2
+            simp [uB, Complex.mul_re] at h2
+            exact (hLFd (by simp [uB, Complex.mul_re]; nlinarith)).fun_comp' z (by fun_prop)
+      exact hB.mul hP
+  refine ⟨U, fun z => (hCD (idx z) z (hidx z)).congr_of_eventuallyEq ?_, fun z h0 hQ' => ?_⟩
+  · filter_upwards [(hDomOpen (idx z)).mem_nhds (hidx z)] with w hw; exact hUeq _ _ hw
+  · rw [hUeq 0 z (by simpa [uDom] using And.intro h0 hQ')]; simp [uChart, uBase]
 
 end DOZZ.Proofs
-
-end

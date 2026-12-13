@@ -51,7 +51,7 @@ theorem gammaHalf_reflected_outer_littleO {Ω : Type*} [MeasurableSpace Ω]
   obtain ⟨hr, hr₁, hz₁, hsep, hrε⟩ := hz
   have hdel := hdb (‖z‖ ^ (1 - ξ)) hr hrε
   have hmov := hmb z ξ hr hr₁ hz₁ hsep
-  have hnz : 0 < ‖z‖ := norm_pos_iff.mpr hz0
+  have hnz := norm_pos_iff.mpr hz0
   have he : ‖z‖ / ‖z‖ ^ (1 - ξ) = ‖z‖ ^ ξ := by
     have hh := Real.rpow_sub hnz 1 (1 - ξ)
     rw [Real.rpow_one, show (1 : ℝ) - (1 - ξ) = ξ by ring] at hh

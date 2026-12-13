@@ -65,13 +65,13 @@ theorem reflected_lateral_cross_bound (w v : ℂ) (hw : w ≠ 0) (hv : v ≠ 0)
 theorem reflected_lateral_cross_bound_relative (w v : ℂ) (ρ : ℝ)
     (hw : w ≠ 0) (hv : v ≠ 0) (hρ : ρ ≤ 1 / 2) (hsep : ‖v‖ ≤ ρ * ‖w‖) :
     |gffKernel w v - originRadialCovariance (-Real.log ‖w‖) v| ≤ 2 * ρ := by
-  have hwpos : 0 < ‖w‖ := norm_pos_iff.mpr hw
+  have hwpos := norm_pos_iff.mpr hw
   have hhalf : ‖v‖ ≤ ‖w‖ / 2 := by
     calc
       ‖v‖ ≤ ρ * ‖w‖ := hsep
       _ ≤ (1 / 2) * ‖w‖ := mul_le_mul_of_nonneg_right hρ hwpos.le
       _ = ‖w‖ / 2 := by ring
-  have hratio : ‖v‖ / ‖w‖ ≤ ρ := (div_le_iff₀ hwpos).mpr hsep
+  have hratio := (div_le_iff₀ hwpos).mpr hsep
   exact (reflected_lateral_cross_bound w v hw hv hhalf).trans
     (mul_le_mul_of_nonneg_left hratio (by norm_num))
 

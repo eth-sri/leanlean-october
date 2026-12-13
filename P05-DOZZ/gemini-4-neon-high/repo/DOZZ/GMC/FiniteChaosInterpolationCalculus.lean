@@ -41,8 +41,7 @@ theorem kahaneInterpolatedMass_hasDerivAt
             Y ω.2 i / (2 * Real.sqrt (1 - t))) -
           γ ^ 2 / 2 * (vX i - vY i))) t := by
   classical
-  have hA : HasDerivAt (fun s : ℝ => Real.sqrt s)
-      (1 / (2 * Real.sqrt t)) t := Real.hasDerivAt_sqrt (ne_of_gt ht)
+  have hA := Real.hasDerivAt_sqrt (ne_of_gt ht)
   have hB : HasDerivAt (fun s : ℝ => Real.sqrt (1 - s))
       (-1 / (2 * Real.sqrt (1 - t))) t := by
     have ht1pos : 0 < 1 - t := by linarith
@@ -85,7 +84,6 @@ theorem kahaneInterpolatedMass_hasDerivAt
         (γ * (X ω.1 i / (2 * Real.sqrt t) -
           Y ω.2 i / (2 * Real.sqrt (1 - t))) -
           γ ^ 2 / 2 * (vX i - vY i)) t := by
-      dsimp [E]
       convert (hfield.const_mul γ).sub (hvar.const_mul (γ ^ 2 / 2)) using 1
     have hterm := (Real.hasDerivAt_exp (E t)).comp t hE
     have hscaled := hterm.const_mul (a i)

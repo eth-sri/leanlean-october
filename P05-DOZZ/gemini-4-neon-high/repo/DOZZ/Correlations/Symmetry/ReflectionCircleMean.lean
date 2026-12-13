@@ -25,7 +25,7 @@ theorem symmetryReflection_circle_translate (f : ℂ → ℝ) (hf : Measurable f
 
 /-- The bounded continuous circle mean of reflection's pinning potential. -/
 noncomputable def symmetryCirclePotentialMean (r : ℝ) : BoundedContinuousFunction ℂ ℝ := by
-  let F : ℂ → ℝ := fun x => ∫ z, symmetryReflectionPotential z ∂circleMeasure x r
+  let F := fun x => ∫ z, symmetryReflectionPotential z ∂circleMeasure x r
   have hF : Continuous F := by
     have he : F = fun x => ∫ z, symmetryReflectionPotential (z + x) ∂circleMeasure 0 r := by
       funext x
@@ -45,7 +45,7 @@ noncomputable def symmetryCirclePotentialMean (r : ℝ) : BoundedContinuousFunct
         (symmetryReflectionPotential_continuous.comp (continuous_const.add continuous_id)).continuousAt)
   have hbound (x : ℂ) : |F x| ≤ Real.log 2 := by
     let := circleMeasure_isProbability x r
-    have hi : Integrable (fun z => symmetryReflectionPotential z) (circleMeasure x r) :=
+    have hi :=
       integrable_circleMeasure_of_circleIntegrable x r symmetryReflectionPotential_continuous.measurable
         symmetryReflectionPotential_continuous.continuousOn.circleIntegrable'
     calc
@@ -65,7 +65,7 @@ theorem symmetryCirclePotentialMean_bound (r : ℝ) (x : ℂ) :
     |symmetryCirclePotentialMean r x| ≤ Real.log 2 := by
   let := circleMeasure_isProbability x r
   rw [symmetryCirclePotentialMean_apply]
-  have hi : Integrable (fun z => symmetryReflectionPotential z) (circleMeasure x r) :=
+  have hi :=
     integrable_circleMeasure_of_circleIntegrable x r symmetryReflectionPotential_continuous.measurable
       symmetryReflectionPotential_continuous.continuousOn.circleIntegrable'
   calc

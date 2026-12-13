@@ -18,8 +18,6 @@ namespace DOZZ.Proofs
 /-- A point in both regular cut planes is nonreal. -/
 private theorem gaussCutPlane_negative_overlap_im_ne_zero {z : ℂ}
     (hz : z ∈ gaussCutPlane) (hw : z ∈ gaussNegativeCutPlane) : z.im ≠ 0 := by
-  change z.im ≠ 0 ∨ (0 < z.re ∧ z.re < 1) at hz
-  change z.im ≠ 0 ∨ z.re < 0 at hw
   rcases hz with him | ⟨hpos, _⟩
   · exact him
   · rcases hw with him | hneg
@@ -31,22 +29,17 @@ private theorem gaussSlitPlane_subset_cut_union_negative_or_zero :
     gaussSlitPlane ⊆ gaussCutPlane ∪
       (gaussNegativeCutPlane ∪ ({(0 : ℂ)} : Set ℂ)) := by
   intro z hz
-  change z ∈ gaussCutPlane ∨ (z ∈ gaussNegativeCutPlane ∨ z = 0)
-  change z.im ≠ 0 ∨ z.re < 1 at hz
   by_cases him : z.im ≠ 0
   · left
-    change z.im ≠ 0 ∨ (0 < z.re ∧ z.re < 1)
     exact Or.inl him
   · have himz : z.im = 0 := not_ne_iff.mp him
     by_cases hneg : z.re < 0
     · right
       left
-      change z.im ≠ 0 ∨ z.re < 0
       exact Or.inr hneg
     · by_cases hpos : 0 < z.re
       · have hre : z.re < 1 := hz.resolve_left him
         left
-        change z.im ≠ 0 ∨ (0 < z.re ∧ z.re < 1)
         exact Or.inr ⟨hpos, hre⟩
       · have hre : z.re = 0 := by linarith
         right
@@ -127,7 +120,7 @@ theorem gaussSlitScalarState_differentiableOn
     · have hz0 : z = 0 := Set.mem_singleton_iff.mp hzero
       subst z
       have hseriesAt : DifferentiableAt ℂ (ordinaryHypergeometric (𝔸 := ℂ) a b c) 0 := by
-        have ha : AnalyticAt ℂ (ordinaryHypergeometric (𝔸 := ℂ) a b c) 0 :=
+        have ha :=
           ordinaryHypergeometric_analyticOnNhd_unitDisk a b c hc 0
             (by simp [Metric.mem_ball])
         exact ha.differentiableAt
@@ -142,10 +135,9 @@ theorem gaussSlitScalarState_differentiableOn
 /-- The ordinary-series germ extends to the principal slit plane for every admissible `c`. -/
 theorem gauss_hypergeometric_exists :
     ∃ H : ℂ → ℂ → ℂ → ℂ → ℂ, IsGaussHypergeometricFamily H := by
-  let H : ℂ → ℂ → ℂ → ℂ → ℂ := fun a b c z => gaussSlitScalarState a b c z
+  let H := fun a b c z => gaussSlitScalarState a b c z
   refine ⟨H, ?_⟩
   intro a b c hc
-  change IsGaussHypergeometric a b c (gaussSlitScalarState a b c)
   constructor
   · exact gaussSlitScalarState_differentiableOn a b c hc
   · intro z hznorm

@@ -26,10 +26,10 @@ theorem reflected_shifted_outer_freezing_bound
         (-((α₁ + α₂ + α₃ - γ / 2 - 2 * Q γ) / γ + 1)) ∂P) ≤
       ENNReal.ofReal (C * (‖z‖ ^ (1 - ξ)) ^ ((α₁ + γ / 2 - Q γ) ^ 2 / 2)) := by
   let q := (α₁ + α₂ + α₃ - γ / 2 - 2 * Q γ) / γ + 1
-  have hq : 0 < q := (reflected_freezing_margins γ α₁ α₂ α₃ hγ hα₁ hreflect hs).2.1
+  have hq := (reflected_freezing_margins γ α₁ α₂ α₃ hγ hα₁ hreflect hs).2.1
   obtain ⟨C₀, ε₀, hC₀, hε₀, hb⟩ := reflected_freezing_local_input P X M γ α₁ α₂ α₃
     hγ hγ₂ hα₁ hreflect hs hX hM
-  let c : ℝ := (1 / 2 : ℝ) ^ (γ ^ 2 / 2) * (2 : ℝ) ^ (-|γ * α₂|)
+  let c := (1 / 2 : ℝ) ^ (γ ^ 2 / 2) * (2 : ℝ) ^ (-|γ * α₂|)
   have hc : 0 < c := by dsimp only [c]; positivity
   let C := c ^ (-q) * C₀
   refine ⟨C, ε₀, mul_pos (Real.rpow_pos_of_pos hc _) hC₀, hε₀, ?_⟩
@@ -47,7 +47,7 @@ theorem reflected_shifted_outer_freezing_bound
       rw [ENNReal.rpow_neg, ENNReal.rpow_neg]
       exact ENNReal.inv_le_inv.mpr (ENNReal.rpow_le_rpow hl hq.le)
     rw [ENNReal.mul_rpow_eq_ite] at hh
-    have hn : ENNReal.ofReal c ≠ 0 := ENNReal.ofReal_ne_zero_iff.mpr hc
+    have hn := ENNReal.ofReal_ne_zero_iff.mpr hc
     simp only [hn, ENNReal.ofReal_ne_top, false_and, false_or, ite_false,
       ENNReal.ofReal_rpow_of_pos hc] at hh
     exact hh
@@ -64,7 +64,6 @@ theorem reflected_shifted_outer_freezing_bound
     _ = _ := by
       rw [← ENNReal.ofReal_mul (Real.rpow_pos_of_pos hc _).le]
       congr 1
-      dsimp only [C]
       ring
 
 end DOZZ.Proofs

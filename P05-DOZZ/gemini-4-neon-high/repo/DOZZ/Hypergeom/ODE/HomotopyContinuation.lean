@@ -46,9 +46,9 @@ theorem homotopy_path_continuation_endpoint_eq
       hbottomFormula, htopFormula, hbottomCenters, hbottomBound, hbottomCover,
       hbottomOverlap, htopCenters, htopBound, htopCover, htopOverlap⟩ :=
     homotopy_grid_boundary_lifts_endpoint_eq_with_formulas G hΓ
-  let Db : ℕ → HolomorphicDiskSolution H G.r :=
+  let Db :=
     homotopyGridRowChain G 0 (by omega)
-  let Dt : ℕ → HolomorphicDiskSolution H G.r :=
+  let Dt :=
     homotopyGridRowChain G G.N le_rfl
   have hDbInitial : (Db 0).initial = y := by
     calc

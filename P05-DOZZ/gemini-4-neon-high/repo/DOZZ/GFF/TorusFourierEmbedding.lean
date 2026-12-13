@@ -131,8 +131,7 @@ theorem torusPeriodizationFunction_rep (L : ℝ) (f : TestFn)
       _ = x := e.apply_symm_apply x
   have hpoint : Complex.equivRealProdCLM.symm
       (L * x.1 0, L * x.1 1) = ⟨L * x.1 0, L * x.1 1⟩ := by
-    rw [Complex.equivRealProdCLM_symm_apply]
-    rw [Complex.ext_iff]
+    rw [Complex.equivRealProdCLM_symm_apply, Complex.ext_iff]
     constructor <;> simp
   simp [torusPeriodizationFunction, torusBoxPoint, e, he, hpoint]
 

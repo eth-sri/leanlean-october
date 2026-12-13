@@ -26,13 +26,12 @@ theorem centeredJointlyGaussian_of_isGaussianProcess
     IsCenteredJointlyGaussian P (fun ω i => Z i ω) := by
   refine ⟨hZ.isProbabilityMeasure, (fun i => hZ.aemeasurable i), ?_⟩
   intro a
-  let S : Ω → ℝ := fun ω => ∑ i, a i * Z i ω
+  let S := fun ω => ∑ i, a i * Z i ω
   have hScaled : IsGaussianProcess (fun i => fun ω => a i * Z i ω) P := by
     simpa only [smul_eq_mul] using hZ.smul a
   have hLaw : HasGaussianLaw S P := by
     simpa only [S, smul_eq_mul] using hScaled.hasGaussianLaw_fun_sum (I := Finset.univ)
   have hMeanS : (∫ ω, S ω ∂P) = 0 := by
-    dsimp [S]
     rw [integral_finsetSum]
     · simp only [integral_const_mul, hMean, mul_zero, Finset.sum_const_zero]
     · intro i hi
@@ -62,7 +61,7 @@ theorem equatorGFF_finite_evaluations_with_L_jointly_gaussian
         | some j => X ω (f j)) := by
   obtain ⟨hLmem, fL, hLapprox⟩ := hL
   let _ : IsProbabilityMeasure P := hX.1
-  let Z : ℕ → Option ι → Ω → ℝ := fun n i ω =>
+  let Z := fun n i ω =>
     match i with
     | none => X ω (fL n)
     | some j => X ω (f j)

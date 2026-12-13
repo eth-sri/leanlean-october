@@ -41,19 +41,8 @@ theorem ordinaryHypergeometricSeries_radius_pos (a b c : ℂ)
         calc
           a = -(-a) := by ring
           _ = -(n : ℂ) := by rw [← hn]
-      have hb' : ∀ n : ℕ, (n : ℂ) ≠ -b := by
-        intro n hn
-        apply hb
-        refine ⟨n, ?_⟩
-        calc
-          b = -(-b) := by ring
-          _ = -(n : ℂ) := by rw [← hn]
-      have hc' : ∀ n : ℕ, (n : ℂ) ≠ -c := by
-        intro n hn
-        apply hc n
-        calc
-          c = -(-c) := by ring
-          _ = -(n : ℂ) := by rw [← hn]
+      have hb' : ∀ n : ℕ, (n : ℂ) ≠ -b := by grind
+      have hc' : ∀ n : ℕ, (n : ℂ) ≠ -c := by grind
       rw [ordinaryHypergeometricSeries_radius_eq_one ℂ a b c (fun n => ⟨ha' n, hb' n, hc' n⟩)]
       norm_num
 
@@ -84,19 +73,8 @@ theorem ordinaryHypergeometricSeries_one_le_radius (a b c : ℂ)
         calc
           a = -(-a) := by ring
           _ = -(n : ℂ) := by rw [← hn]
-      have hb' : ∀ n : ℕ, (n : ℂ) ≠ -b := by
-        intro n hn
-        apply hb
-        refine ⟨n, ?_⟩
-        calc
-          b = -(-b) := by ring
-          _ = -(n : ℂ) := by rw [← hn]
-      have hc' : ∀ n : ℕ, (n : ℂ) ≠ -c := by
-        intro n hn
-        apply hc n
-        calc
-          c = -(-c) := by ring
-          _ = -(n : ℂ) := by rw [← hn]
+      have hb' : ∀ n : ℕ, (n : ℂ) ≠ -b := by grind
+      have hc' : ∀ n : ℕ, (n : ℂ) ≠ -c := by grind
       rw [ordinaryHypergeometricSeries_radius_eq_one ℂ a b c
         (fun n => ⟨ha' n, hb' n, hc' n⟩)]
 

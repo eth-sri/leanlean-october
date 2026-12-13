@@ -32,14 +32,14 @@ theorem reflected_outer_kernel_integral_tendsto (γ α₁ α₂ α₃ ξ : ℝ) 
       (nhdsWithin (0 : ℂ) {z : ℂ | z ≠ 0})
       (nhds (∫⁻ x, ENNReal.ofReal (gammaHalfKernel γ α₁ α₂ α₃ 0 x) ∂μ)) := by
   let l := nhdsWithin (0 : ℂ) {z : ℂ | z ≠ 0}
-  let F : ℂ → ℂ → ℝ≥0∞ := fun z =>
+  let F := fun z =>
     {x : ℂ | ‖z‖ ^ (1 - ξ) ≤ ‖x‖}.indicator
       (fun x => ENNReal.ofReal (gammaHalfKernel γ α₁ α₂ α₃ z x))
   let C := ENNReal.ofReal ((2 : ℝ) ^ (γ ^ 2 / 2))
-  let G : ℂ → ℝ≥0∞ := fun x => C * ENNReal.ofReal (gammaHalfKernel γ α₁ α₂ α₃ 0 x)
+  let G := fun x => C * ENNReal.ofReal (gammaHalfKernel γ α₁ α₂ α₃ 0 x)
   have hnorm : Tendsto (fun z : ℂ => ‖z‖) l (nhds 0) := by
     simpa only [norm_zero] using (continuous_norm.tendsto (0 : ℂ)).mono_left nhdsWithin_le_nhds
-  have hsmall : ∀ᶠ z in l, ‖z‖ < 1 := hnorm.eventually (gt_mem_nhds zero_lt_one)
+  have hsmall := hnorm.eventually (gt_mem_nhds zero_lt_one)
   have hmeas : ∀ z, Measurable (F z) := by
     intro z
     exact (ENNReal.measurable_ofReal.comp (reflected_gammaHalfKernel_measurable γ α₁ α₂ α₃ z)).indicator
@@ -61,14 +61,13 @@ theorem reflected_outer_kernel_integral_tendsto (γ α₁ α₂ α₃ ξ : ℝ) 
       rw [Set.indicator_of_notMem (show x ∉ {u : ℂ | ‖z‖ ^ (1 - ξ) ≤ ‖u‖} from hx)]
       exact bot_le
   have hfinite : (∫⁻ x, G x ∂μ) ≠ ⊤ := by
-    dsimp only [G]
     rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
     exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top hfin
   have hx0 : ∀ᵐ x ∂μ, x ≠ 0 := by
     rw [ae_iff]
     simpa only [not_not, Set.ofPred_eq_eq_singleton] using h0
   have hradius : Tendsto (fun z : ℂ => ‖z‖ ^ (1 - ξ)) l (nhds 0) := by
-    have he : 0 < 1 - ξ := sub_pos.mpr hξ₁
+    have he := sub_pos.mpr hξ₁
     have ht := (Real.continuous_rpow_const he.le).tendsto (0 : ℝ)
     simpa only [Function.comp_def, Real.zero_rpow he.ne'] using ht.comp hnorm
   have hlimit : ∀ᵐ x ∂μ, Tendsto (fun z => F z x) l

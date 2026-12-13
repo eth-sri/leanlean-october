@@ -64,10 +64,6 @@ theorem covariance_abkLogCorrelatedFieldL2Canonical_eq_scale_selfConvolution_int
           abkLogKernelProd (abkNormalization ζ) ζ ψ p *
             abkLogKernelProd (abkNormalization ζ) ζ φ p)
         (volume : Measure (ℝ × Vec d)) := by
-    change Integrable
-      (abkLogKernelProd (abkNormalization ζ) ζ ψ *
-        abkLogKernelProd (abkNormalization ζ) ζ φ)
-      (volume : Measure (ℝ × Vec d))
     exact hψ.integrable_mul hφ
   rw [Measure.volume_eq_prod] at hprod_int ⊢
   rw [integral_prod _ hprod_int]
@@ -84,7 +80,7 @@ theorem covariance_abkLogCorrelatedFieldL2Canonical_eq_scale_selfConvolution_int
               abkSpatialConvolution ζ ψ r y *
                 abkSpatialConvolution ζ φ r y
               ∂(volume : Measure (Vec d))) := by
-      let c : ℝ := (abkNormalization ζ) ^ (2 : Nat) * r ^ (-((d : ℝ) + 1))
+      let c := (abkNormalization ζ) ^ (2 : Nat) * r ^ (-((d : ℝ) + 1))
       calc
         (∫ y : Vec d,
             abkLogKernelProd (abkNormalization ζ) ζ ψ (r, y) *

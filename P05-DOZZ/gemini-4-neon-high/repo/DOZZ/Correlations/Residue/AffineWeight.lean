@@ -28,7 +28,6 @@ theorem residue_coulombWeight_affine {N : ℕ} (γ : ℝ) (α : Fin N → ℝ)
         coulombWeight γ α z αinf y := by
   have hy := normPlus_pos' y
   have hψ := normPlus_pos' (a * y + b)
-  have hapos : 0 < ‖a‖ := norm_pos_iff.mpr ha
   have hinf : ENNReal.rpow (ENNReal.ofReal (normPlus (a * y + b))) (γ * αinf) =
       ENNReal.ofReal (Real.exp (γ * αinf * (affineDefect a b y + Real.log ‖a‖ / 2))) *
         ENNReal.rpow (ENNReal.ofReal (normPlus y)) (γ * αinf) := by

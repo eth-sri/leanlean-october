@@ -41,10 +41,10 @@ theorem gmcMassMoment_le_of_cutoff_uniform
   let g : Ω → ℝ := fun ω => (M ω A).toReal
   have hfmeas : ∀ n, Measurable (f n) := fun n =>
     measurable_regularizedGMC_apply_toReal P X hX Xc hXc γ n A hA
-  have hgmeas : AEMeasurable g P :=
+  have hgmeas :=
     ENNReal.measurable_toReal.comp_aemeasurable
       (gmc_set_mass_aemeasurable_of_isGMCOf P X hX γ hγ hγ2 M hM A hA)
-  have hL1nat : Tendsto (fun n : ℕ => ∫⁻ ω, ENNReal.ofReal |f n ω - g ω| ∂P) atTop (𝓝 0) :=
+  have hL1nat :=
     hL1.comp tendsto_natCast_atTop_atTop
   have hconv : TendstoInMeasure P f atTop g := by
     intro ε hε

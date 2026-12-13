@@ -25,7 +25,7 @@ theorem williams_scaled_pareto_tail (ν γ x a : ℝ)
       exact not_lt.mpr ((mul_nonpos_of_nonpos_of_nonneg ha0 (Real.exp_nonneg _)).trans hx.le)
     rw [he, measure_empty, ENNReal.toReal_zero, ite_eq_left ha0]
   · have ha : 0 < a := lt_of_not_ge ha0
-    have hy : 0 < x/a := div_pos hx ha
+    have hy := div_pos hx ha
     have he : {m : ℝ | x < a*Real.exp (γ*m)} = Ioi (Real.log (x/a)/γ) := by
       ext m
       simp only [mem_ofPred_eq, mem_Ioi, div_lt_iff₀ hγ]

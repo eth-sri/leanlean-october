@@ -52,7 +52,6 @@ theorem finite_gaussian_wick_pair_tilt_with_coarse_rectangle
     intro i
     exact measurableSet_le (measurable_pi_apply (e i)) measurable_const
   have hF : Measurable F := by
-    dsimp [F]
     exact measurable_const.indicator hset
   simpa [F] using finite_gaussian_wick_pair_tilt P V hV p q γ F hF
 
@@ -97,9 +96,8 @@ theorem integral_gaussianRectangleIndicator_abs_le_one
     refine ⟨?_⟩
     rw [hZ.1.measure_univ]
     exact ENNReal.one_lt_top
-  have hone : Integrable (fun _ : Ω => (1 : ℝ)) P := by
-    exact (integrable_const_iff (μ := P) (c := (1 : ℝ))).2 (Or.inr hPfinite)
-  have hRectIntegrable : Integrable (gaussianRectangleIndicator Z barrier shift) P :=
+  have hone := (integrable_const_iff (μ := P) (c := (1 : ℝ))).2 (Or.inr hPfinite)
+  have hRectIntegrable :=
     hone.mono' hRect hbound
   have hnorm := norm_integral_le_integral_norm (μ := P)
     (gaussianRectangleIndicator Z barrier shift)
@@ -111,7 +109,7 @@ theorem integral_gaussianRectangleIndicator_abs_le_one
       _ = 1 := by
         rw [integral_const, Measure.real_def, hZ.1.measure_univ]
         norm_num
-  have hnormResult : ‖∫ ω, gaussianRectangleIndicator Z barrier shift ω ∂P‖ ≤ 1 :=
+  have hnormResult :=
     hnorm.trans hnormBound
   simpa [Real.norm_eq_abs] using hnormResult
 
@@ -144,10 +142,10 @@ theorem tendsto_uniformlyOn_product_of_tendsto_uniformlyOn
   have hε₀ : 0 < ε₀ := lt_min hεF hεG
   refine ⟨ε₀, hε₀, ?_⟩
   intro ε ε' hε hεcut hε' hε'cut p hp
-  have hFc : |F ε ε' p - F₀ 0 0 p| < δ :=
+  have hFc :=
     hFclose ε ε' hε (le_trans hεcut (min_le_left _ _)) hε'
       (le_trans hε'cut (min_le_left _ _)) p hp
-  have hGc : |G ε ε' p - G₀ 0 0 p| < δ :=
+  have hGc :=
     hGclose ε ε' hε (le_trans hεcut (min_le_right _ _)) hε'
       (le_trans hε'cut (min_le_right _ _)) p hp
   have hFbound : |F ε ε' p| ≤ M + δ := by
@@ -259,7 +257,7 @@ theorem compatibleAdmissibleSelectedMixedGrowingBarrierPairKernel_le_finiteBarri
     by_cases hgood : (ω, z) ∈ admissibleGrowingBarrierSet Y a k₀ t
     · have hsmall : (ω, z) ∈ admissibleGrowingBarrierSet Y a k₀ (m : ℝ) := by
         intro k hk₀ hkm
-        have hkt : (k : ℝ) ≤ t := le_trans hkm hmt
+        have hkt := le_trans hkm hmt
         exact hgood k hk₀ hkt
       simp [Set.indicator, hgood, hsmall]
     · simp [Set.indicator, hgood]

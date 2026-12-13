@@ -33,13 +33,13 @@ theorem equatorGFF_tilted_test_regularizedGMC_cutoff_lintegral
           (Real.exp (γ * gaussianCovariance P (fun ω' => Xc ω' x r) L)))) ∂P := by
   classical
   let _ : IsProbabilityMeasure P := hX.1
-  let V : ℂ → ℝ := fun x => ∫ ω', Xc ω' x r ^ 2 ∂P
-  let field : Ω → TestFn → ℝ := fun ω f => X ω f
-  let fieldShift : Ω → TestFn → ℝ := fun ω f => X ω f +
+  let V := fun x => ∫ ω', Xc ω' x r ^ 2 ∂P
+  let field := fun ω f => X ω f
+  let fieldShift := fun ω f => X ω f +
     gaussianCovariance P (fun ω' => X ω' f) L
-  let density : Ω → ℝ≥0∞ := fun ω => ENNReal.ofReal
+  let density := fun ω => ENNReal.ofReal
     (Real.exp (L ω - gaussianVariance P L / 2))
-  let covCircle : ℂ → ℝ := fun x =>
+  let covCircle := fun x =>
     gaussianCovariance P (fun ω' => Xc ω' x r) L
   have hcovCont : Continuous covCircle := by
     exact continuous_gaussianCovariance_circle_of_IsGaussianL2Limit
@@ -59,7 +59,7 @@ theorem equatorGFF_tilted_test_regularizedGMC_cutoff_lintegral
   have hfieldMeas : Measurable field := by
     rw [measurable_pi_iff]
     exact fun f => (hX.2 f).1
-  have hregMeas : Measurable (fun ω => regularizedGMC P Xc γ r ω) :=
+  have hregMeas :=
     regularizedGMC_measurable P X hX Xc hXc γ r
   have hHrawMeas : Measurable (fun ω => H (field ω)
       (regularizedGMC P Xc γ r ω)) :=
@@ -88,11 +88,9 @@ theorem equatorGFF_tilted_test_regularizedGMC_cutoff_lintegral
   have hTiltDensityEq : (fun ω => ENNReal.ofReal (Real.exp
       (1 * L ω - 1 ^ 2 / 2 * gaussianVariance P L))) =ᵐ[P] density := by
     filter_upwards [] with ω
-    dsimp [density]
     congr 1
     ring_nf
-  have hTiltMeasureEq : P.withDensity (fun ω => ENNReal.ofReal (Real.exp
-      (1 * L ω - 1 ^ 2 / 2 * gaussianVariance P L))) = P.withDensity density :=
+  have hTiltMeasureEq :=
     withDensity_congr_ae hTiltDensityEq
   have htrans :
       (∫⁻ ω, H (field ω) (continuousCircleCutoffMeasure V γ (Z ω))

@@ -66,8 +66,8 @@ theorem exists_rectangle_cauchy_bound {Ω : Type*} [MeasurableSpace Ω] (P : Mea
     rw [abs_lt] at hzre
     constructor <;> linarith
   refine (hb z hz n).trans ?_
-  have him1 : |z.im| ≤ 1 := hzim.le.trans (min_le_left _ _)
-  have him2 : |z.im| ≤ κ / 2 := hzim.le.trans (min_le_right _ _)
+  have him1 := hzim.le.trans (min_le_left _ _)
+  have him2 := hzim.le.trans (min_le_right _ _)
   have himsq : z.im ^ 2 ≤ κ / 2 := by
     rw [← sq_abs]
     calc |z.im| ^ 2 = |z.im| * |z.im| := sq _

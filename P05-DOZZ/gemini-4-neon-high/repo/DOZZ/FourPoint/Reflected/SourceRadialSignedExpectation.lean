@@ -73,7 +73,7 @@ theorem reflected_source_copied_radial_signed_expectation
       (ne_top_of_le_ne_top hv.2.ne (twoSidedReflectionCutMass_le_mass γ v.1 B Z v.2))
   obtain ⟨C,_,hC⟩ := reflected_outerMass_inverse_moment_uniform P X hX γ hγ hγ₂ M hM
     α₁ α₂ α₃ p hp
-  have hInvFin : (∫⁻ ω, A ω^(-p) ∂P) < ⊤ :=
+  have hInvFin :=
     lt_of_le_of_lt (hC z ξ hzn hr1) ENNReal.ofReal_lt_top
   have he := (reflected_product_inverse_increment_expectation P μ A b J hA hb hJ hAf hbf hJf p hp hInvFin).2.2
   rw [reflected_source_copied_radial_inverse_moment P X hX Xc hc hm hcont γ hγ hγ₂ M hM

@@ -36,7 +36,6 @@ theorem gauss_physical_parameter_range (γ χ α₁ α₂ α₃ : ℝ)
   let A := gaussParameterA γ χ α₁ α₂ α₃
   let B := gaussParameterB γ χ α₁ α₂ α₃
   let C := gaussParameterC γ χ α₁
-  have hhalf_lt_one : γ / 2 < 1 := by linarith
   have hχpos : 0 < χ := by
     rcases hχ with hχ | hχ
     · rw [hχ]

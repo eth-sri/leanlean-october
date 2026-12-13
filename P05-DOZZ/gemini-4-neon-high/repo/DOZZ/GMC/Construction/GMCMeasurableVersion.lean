@@ -33,18 +33,10 @@ private theorem regularized_testIntegral_aemeasurable
     AEMeasurable (fun ω => ∫ x, f x ∂regularizedGMC P Xc γ r ω) P := by
   let μ : Ω → Measure ℂ := fun ω => regularizedGMC P Xc γ r ω
   have hμ : Measurable μ := regularizedGMC_measurable P X hX Xc hXc γ r
-  let pos : Ω → ℝ≥0∞ := fun ω =>
+  let pos := fun ω =>
     ∫⁻ x, (f.nnrealPart x : ℝ≥0∞) ∂μ ω
-  let neg : Ω → ℝ≥0∞ := fun ω =>
+  let neg := fun ω =>
     ∫⁻ x, ((-f).nnrealPart x : ℝ≥0∞) ∂μ ω
-  have hpos : Measurable pos := by
-    dsimp [pos]
-    exact (Measure.measurable_lintegral
-      (BoundedContinuousFunction.measurable_coe_ennreal_comp f.nnrealPart)).comp hμ
-  have hneg : Measurable neg := by
-    dsimp [neg]
-    exact (Measure.measurable_lintegral
-      (BoundedContinuousFunction.measurable_coe_ennreal_comp (-f).nnrealPart)).comp hμ
   have hproxy : Measurable (fun ω => (pos ω).toReal - (neg ω).toReal) := by
     fun_prop
   have hfinite := regularizedGMC_finite_ae P X hX Xc hXc γ r
@@ -52,9 +44,7 @@ private theorem regularized_testIntegral_aemeasurable
       (fun ω => ∫ x, f x ∂μ ω) =ᵐ[P]
         fun ω => (pos ω).toReal - (neg ω).toReal := by
     filter_upwards [hfinite] with ω hω
-    rw [BoundedContinuousFunction.integral_eq_integral_nnrealPart_sub (μ := μ ω) f]
-    rw [← BoundedContinuousFunction.toReal_lintegral_coe_eq_integral f.nnrealPart (μ ω)]
-    rw [← BoundedContinuousFunction.toReal_lintegral_coe_eq_integral (-f).nnrealPart (μ ω)]
+    rw [BoundedContinuousFunction.integral_eq_integral_nnrealPart_sub (μ := μ ω) f, ← BoundedContinuousFunction.toReal_lintegral_coe_eq_integral f.nnrealPart (μ ω), ← BoundedContinuousFunction.toReal_lintegral_coe_eq_integral (-f).nnrealPart (μ ω)]
   exact hproxy.aemeasurable.congr heq.symm
 
 private theorem gmc_testIntegral_aemeasurable
@@ -109,8 +99,6 @@ private def lowerBoxFamily : Set (Set ℂ) :=
 private theorem lowerBoxFamily_representation {s : Set ℂ} (hs : s ∈ lowerBoxFamily) :
     ∃ i : ℚ × ℚ, lowerBox i = s := by
   rcases hs with ⟨t, ht, rfl⟩
-  change t ∈ Set.image2 (fun a b : Set ℝ => a ×ˢ b)
-    ratLowerIntervals ratLowerIntervals at ht
   rcases Set.mem_image2.mp ht with ⟨a, ha, b, hb, rfl⟩
   rcases Set.mem_iUnion.mp ha with ⟨p, hp⟩
   rcases Set.mem_iUnion.mp hb with ⟨q, hq⟩
@@ -149,8 +137,6 @@ private theorem basisFamily_eq : basisFamily = insert Set.univ lowerBoxFamily :=
     | some i =>
         right
         refine ⟨Set.Iic (i.1 : ℝ) ×ˢ Set.Iic (i.2 : ℝ), ?_, rfl⟩
-        change (Set.Iic (i.1 : ℝ) ×ˢ Set.Iic (i.2 : ℝ)) ∈
-          Set.image2 (fun a b : Set ℝ => a ×ˢ b) ratLowerIntervals ratLowerIntervals
         exact Set.mem_image2_of_mem
           (Set.mem_iUnion.mpr ⟨i.1, Set.mem_singleton _⟩)
           (Set.mem_iUnion.mpr ⟨i.2, Set.mem_singleton _⟩)
@@ -219,7 +205,7 @@ private theorem lowerApprox_tendsto (q : ℚ) (x : ℝ) :
       have hmin : min 1 (1 - (n : ℝ) * (x - (q : ℝ))) ≤ 0 :=
         le_trans (min_le_right _ _) harg
       simp [lowerApprox, max_eq_left hmin]
-    have hT : Tendsto (fun n : ℕ => lowerApprox q n x) atTop (𝓝 0) :=
+    have hT :=
       Tendsto.congr' heventually tendsto_const_nhds
     convert hT using 1
     simp [not_le_of_gt hqx]
@@ -228,8 +214,8 @@ private def lowerBoxApproxFun (i : ℚ × ℚ) (n : ℕ) (z : ℂ) : ℝ :=
   lowerApprox i.1 n z.re * lowerApprox i.2 n z.im
 
 private theorem lowerBoxApproxFun_continuous (i : ℚ × ℚ) (n : ℕ) :
-    Continuous (lowerBoxApproxFun i n) := by
-  exact ((lowerApprox_continuous i.1 n).comp Complex.continuous_re).mul
+    Continuous (lowerBoxApproxFun i n) :=
+  ((lowerApprox_continuous i.1 n).comp Complex.continuous_re).mul
     ((lowerApprox_continuous i.2 n).comp Complex.continuous_im)
 
 private theorem lowerBoxApprox_bounds (i : ℚ × ℚ) (n : ℕ) (z : ℂ) :
@@ -304,7 +290,7 @@ private theorem totalMass_real_aemeasurable
         (fun r ω => ∫ x, f x ∂regularizedGMC P Xc γ r ω) atTop
         (fun ω => ∫ x, f x ∂M ω)) :
     AEMeasurable (fun ω => (M ω Set.univ).toReal) P := by
-  have hInt : AEMeasurable (fun ω => ∫ x, (1 : ℝ) ∂M ω) P :=
+  have hInt :=
     gmc_testIntegral_aemeasurable P X hX γ Xc hXc M hconv
       (1 : BoundedContinuousFunction ℂ ℝ)
   have hEq : (fun ω => ∫ x, (1 : ℝ) ∂M ω) =
@@ -347,7 +333,7 @@ theorem equatorGFF_GMC_measurable_version
   classical
   have _hγrange : γ ∈ Set.Ioo (0 : ℝ) 2 := ⟨hγ, hγ2⟩
   rcases hM with ⟨hMfinite, Xc, hXc, hconv⟩
-  let coordinate : Option (ℚ × ℚ) → Ω → ℝ := fun i ω =>
+  let coordinate := fun i ω =>
     (M ω (basisSet i)).toReal
   have hcoordinate : ∀ i, AEMeasurable (coordinate i) P := by
     intro i
@@ -358,19 +344,19 @@ theorem equatorGFF_GMC_measurable_version
     | some i =>
         simpa [coordinate, basisSet] using
           lowerBox_realMass_aemeasurable P X hX γ Xc hXc M hMfinite hconv i
-  let coordinateMeas : Option (ℚ × ℚ) → Ω → ℝ :=
+  let coordinateMeas :=
     fun i => (hcoordinate i).mk (coordinate i)
-  have hcoordinateMeas : ∀ i, Measurable (coordinateMeas i) :=
+  have hcoordinateMeas :=
     fun i => (hcoordinate i).measurable_mk
-  have hcoordinateAE : ∀ᵐ ω ∂P, ∀ i, coordinate i ω = coordinateMeas i ω :=
+  have hcoordinateAE :=
     ae_all_iff.mpr fun i => (hcoordinate i).ae_eq_mk
-  let bad : Set Ω := {ω | ∃ i, coordinate i ω ≠ coordinateMeas i ω}
+  let bad := {ω | ∃ i, coordinate i ω ≠ coordinateMeas i ω}
   have hbad : P bad = 0 := by
     simpa [bad] using (ae_iff.mp hcoordinateAE)
   obtain ⟨badMeas, hbadSub, hbadMeasurable, hbadZero⟩ :=
     exists_measurable_superset_of_null hbad
-  let good : Set Ω := badMeasᶜ
-  have hgoodMeasurable : MeasurableSet good := hbadMeasurable.compl
+  let good := badMeasᶜ
+  have hgoodMeasurable := hbadMeasurable.compl
   have hgood : ∀ᵐ ω ∂P, ω ∈ good := by
     rw [ae_iff]
     simpa [good] using hbadZero
@@ -378,9 +364,8 @@ theorem equatorGFF_GMC_measurable_version
       coordinate i ω = coordinateMeas i ω := by
     intro ω hω i
     by_contra hne
-    change ω ∉ badMeas at hω
     exact hω (hbadSub ⟨i, hne⟩)
-  let N : Ω → Measure ℂ := fun ω => if ω ∈ good then M ω else 0
+  let N := fun ω => if ω ∈ good then M ω else 0
   have hNfinite : ∀ ω, IsFiniteMeasure (N ω) := by
     intro ω
     by_cases hω : ω ∈ good
@@ -394,7 +379,7 @@ theorem equatorGFF_GMC_measurable_version
       by_cases hω : ω ∈ good
       · have hcoord := hcoordinate_eq ω hω i
         have hMω : IsFiniteMeasure (M ω) := hMfinite ω
-        have hfiniteSet : M ω (basisSet i) ≠ ∞ :=
+        have hfiniteSet :=
           measure_ne_top (M ω) (basisSet i)
         simp [N, hω]
         calc

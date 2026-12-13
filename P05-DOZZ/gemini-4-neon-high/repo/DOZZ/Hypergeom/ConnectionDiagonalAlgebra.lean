@@ -48,8 +48,7 @@ theorem real_diagonal_normSq_connection_change
             push_cast
             ring
       _ = (w * x) * (f * star g).re := Complex.re_ofReal_mul _ _
-  rw [Complex.normSq_add, Complex.normSq_add]
-  rw [Complex.normSq_mul, Complex.normSq_mul, Complex.normSq_mul, Complex.normSq_mul]
+  rw [Complex.normSq_add, Complex.normSq_add, Complex.normSq_mul, Complex.normSq_mul, Complex.normSq_mul, Complex.normSq_mul]
   rw [Complex.normSq_ofReal, Complex.normSq_ofReal,
     Complex.normSq_ofReal, Complex.normSq_ofReal]
   simp only [Complex.star_def] at hcrossUV hcrossWX

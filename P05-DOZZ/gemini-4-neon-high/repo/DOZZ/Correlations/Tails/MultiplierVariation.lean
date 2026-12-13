@@ -46,9 +46,9 @@ theorem multiplier_exponential_variation
     (f f0 t L S D d : ℝ) (hf : |f - f0| ≤ L * d) (hf0 : |f0| ≤ S)
     (ht : |t| ≤ D * d) (hL : 0 ≤ L) (hd : 0 ≤ d) (hd1 : d ≤ 1) (hD : 0 ≤ D) :
     |f * Real.exp t - f0| ≤ (L + S * D) * Real.exp D * d := by
-  have hS : 0 ≤ S := (abs_nonneg _).trans hf0
+  have hS := (abs_nonneg _).trans hf0
   have htD := ht.trans (mul_le_of_le_one_right hD hd1)
-  have he : Real.exp t ≤ Real.exp D := Real.exp_le_exp.mpr ((le_abs_self t).trans htD)
+  have he := Real.exp_le_exp.mpr ((le_abs_self t).trans htD)
   have hexp : |Real.exp t - 1| ≤ D * Real.exp D * d := by
     calc
       _ ≤ |t| * Real.exp |t| := exp_sub_one_bound t

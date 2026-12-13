@@ -25,11 +25,11 @@ theorem wirtingerBar_mul {f g : ℂ → ℂ} {z : ℂ}
     wirtingerBar (fun w => f w * g w) z =
       f z * wirtingerBar g z + g z * wirtingerBar f z := by
   have hfstar : DifferentiableAt ℝ (fun w => star (f w)) z := by
-    have hclm : DifferentiableAt ℝ (starRingEnd ℂ) (f z) :=
+    have hclm :=
       Complex.differentiable_conj.differentiableAt (x := f z)
     exact hclm.comp z hf
   have hgstar : DifferentiableAt ℝ (fun w => star (g w)) z := by
-    have hclm : DifferentiableAt ℝ (starRingEnd ℂ) (g z) :=
+    have hclm :=
       Complex.differentiable_conj.differentiableAt (x := g z)
     exact hclm.comp z hg
   have hmul := wirtingerZ_mul hfstar hgstar
@@ -48,11 +48,11 @@ theorem wirtingerBar_add {f g : ℂ → ℂ} {z : ℂ}
     (hf : DifferentiableAt ℝ f z) (hg : DifferentiableAt ℝ g z) :
     wirtingerBar (fun w => f w + g w) z = wirtingerBar f z + wirtingerBar g z := by
   have hfstar : DifferentiableAt ℝ (fun w => star (f w)) z := by
-    have hclm : DifferentiableAt ℝ (starRingEnd ℂ) (f z) :=
+    have hclm :=
       Complex.differentiable_conj.differentiableAt (x := f z)
     exact hclm.comp z hf
   have hgstar : DifferentiableAt ℝ (fun w => star (g w)) z := by
-    have hclm : DifferentiableAt ℝ (starRingEnd ℂ) (g z) :=
+    have hclm :=
       Complex.differentiable_conj.differentiableAt (x := g z)
     exact hclm.comp z hg
   have hfun : (fun w => star (f w + g w)) =
@@ -68,11 +68,11 @@ theorem wirtingerBar_congr_of_eventuallyEq {f g : ℂ → ℂ} {z : ℂ}
     (hf : DifferentiableAt ℝ f z) (hg : DifferentiableAt ℝ g z)
     (hfg : f =ᶠ[𝓝 z] g) : wirtingerBar f z = wirtingerBar g z := by
   have hfstar : DifferentiableAt ℝ (fun w => star (f w)) z := by
-    have hclm : DifferentiableAt ℝ (starRingEnd ℂ) (f z) :=
+    have hclm :=
       Complex.differentiable_conj.differentiableAt (x := f z)
     exact hclm.comp z hf
   have hgstar : DifferentiableAt ℝ (fun w => star (g w)) z := by
-    have hclm : DifferentiableAt ℝ (starRingEnd ℂ) (g z) :=
+    have hclm :=
       Complex.differentiable_conj.differentiableAt (x := g z)
     exact hclm.comp z hg
   have hstar : (fun w => star (f w)) =ᶠ[𝓝 z] (fun w => star (g w)) := by

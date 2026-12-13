@@ -29,19 +29,18 @@ private theorem cdfGeneralizedQuantile_lt_iff_exists_rat
     cdfGeneralizedQuantile (ProbabilityTheory.cdf μ) u < a ↔
       ∃ q : ℚ, (q : ℝ) < a ∧ u ≤ ProbabilityTheory.cdf μ q := by
   let F := ProbabilityTheory.cdf μ
-  let S : Set ℝ := {y | u ≤ F y}
+  let S := {y | u ≤ F y}
   have hnonempty : S.Nonempty := by
-    have hev : ∀ᶠ y : ℝ in atTop, u < F y :=
+    have hev :=
       (ProbabilityTheory.tendsto_cdf_atTop μ).eventually (Ioi_mem_nhds hu1)
     obtain ⟨y, hy⟩ := Filter.eventually_atTop.1 hev
     exact ⟨y, le_of_lt (hy y le_rfl)⟩
   have hbounded : BddBelow S := by
-    have hev : ∀ᶠ y : ℝ in atBot, F y < u :=
+    have hev :=
       (ProbabilityTheory.tendsto_cdf_atBot μ).eventually (Iio_mem_nhds hu)
     obtain ⟨b, hb⟩ := Filter.eventually_atBot.1 hev
     refine ⟨b, ?_⟩
     intro y hy
-    change u ≤ F y at hy
     by_contra hnot
     exact (not_lt_of_ge hy) (hb y (le_of_lt (lt_of_not_ge hnot)))
   change sInf S < a ↔ _
@@ -62,8 +61,8 @@ private theorem cdfGeneralizedQuantile_lt_iff_exists_rat
       linarith
     exact ⟨q, hqhi, hqF⟩
   · rintro ⟨q, hqa, hqF⟩
-    have hqmem : (q : ℝ) ∈ S := hqF
-    have hq : sInf S ≤ (q : ℝ) := csInf_le hbounded hqmem
+    have hqmem := hqF
+    have hq := csInf_le hbounded hqmem
     exact hq.trans_lt hqa
 
 private theorem measurable_conditionedTransitionCDF_start

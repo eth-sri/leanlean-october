@@ -81,14 +81,7 @@ theorem differentiableOn_rbarShiftMultiplier {γ : ℝ} (hγ : 0 < γ) (hγ2 : �
   obtain ⟨hQ, hQ2, hγh, h42, h2⟩ := slice_facts hγ hγ2
   intro z hz
   apply DifferentiableAt.differentiableWithinAt
-  have hfun : rbarShiftMultiplier γ = fun z => 2 * ((Q γ : ℂ) - z) / γ * Real.pi *
-      (lFun (-((γ : ℂ) ^ 2) / 4))⁻¹ *
-      (Complex.Gamma (1 - ((γ : ℂ) * z / 2 - (γ : ℂ) ^ 2 / 4)) *
-        (Complex.Gamma ((γ : ℂ) * z / 2 - (γ : ℂ) ^ 2 / 4))⁻¹) *
-      (Complex.Gamma (1 - (2 + (γ : ℂ) ^ 2 / 2 - (γ : ℂ) * z / 2)) *
-        (Complex.Gamma (2 + (γ : ℂ) ^ 2 / 2 - (γ : ℂ) * z / 2))⁻¹) :=
-    funext (rbarShiftMultiplier_eq γ)
-  rw [hfun]
+  rw [funext (rbarShiftMultiplier_eq γ)]
   have hu : DifferentiableAt ℂ (fun w : ℂ => (γ : ℂ) * w / 2 - (γ : ℂ) ^ 2 / 4) z := by
     fun_prop
   have hv : DifferentiableAt ℂ (fun w : ℂ => 2 + (γ : ℂ) ^ 2 / 2 - (γ : ℂ) * w / 2) z := by

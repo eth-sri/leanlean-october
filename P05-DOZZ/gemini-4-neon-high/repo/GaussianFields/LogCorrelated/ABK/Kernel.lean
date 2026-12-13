@@ -111,10 +111,7 @@ theorem aestronglyMeasurable_integral_norm_sq_abkLogKernelProd_section {d : Nat}
         ∫ y : Vec d, ‖(abkLogKernelProd normalization ζ ψ (r, y)) ^ (2 : Nat)‖
           ∂(volume : Measure (Vec d)))
       (volume : Measure ℝ) := by
-  have hsq :
-      AEStronglyMeasurable
-        (fun p : ℝ × Vec d => ‖(abkLogKernelProd normalization ζ ψ p) ^ (2 : Nat)‖)
-        ((volume : Measure ℝ).prod (volume : Measure (Vec d))) :=
+  have hsq :=
     (aestronglyMeasurable_sq_abkLogKernelProd normalization ζ ψ
       ((volume : Measure ℝ).prod (volume : Measure (Vec d)))).norm
   simpa using hsq.integral_prod_right'
@@ -134,15 +131,13 @@ theorem abkLogKernelProd_mul {d : Nat} (normalization : ℝ)
     have hpref :
         (p.1 ^ (-(((d : ℝ) + 1) / 2))) ^ (2 : Nat) =
           p.1 ^ (-((d : ℝ) + 1)) := by
-      let a : ℝ := -(((d : ℝ) + 1) / 2)
-      change (p.1 ^ a) ^ (2 : Nat) = p.1 ^ (-((d : ℝ) + 1))
+      let a := -(((d : ℝ) + 1) / 2)
       calc
         (p.1 ^ a) ^ (2 : Nat)
             = p.1 ^ (a * ((2 : Nat) : ℝ)) :=
               (Real.rpow_mul_natCast hr_nonneg a 2).symm
         _ = p.1 ^ (-((d : ℝ) + 1)) := by
               congr 1
-              dsimp [a]
               ring
     simp only [abkLogKernelProd, ite_eq_left hr]
     rw [← hpref]
@@ -158,7 +153,7 @@ theorem integral_norm_sq_abkLogKernelProd_section_eq {d : Nat} (normalization : 
       (normalization * r ^ (-(((d : ℝ) + 1) / 2))) ^ (2 : Nat) *
         ∫ y : Vec d, ‖(abkSpatialConvolution ζ ψ r y) ^ (2 : Nat)‖
           ∂(volume : Measure (Vec d)) := by
-  let b : ℝ := normalization * r ^ (-(((d : ℝ) + 1) / 2))
+  let b := normalization * r ^ (-(((d : ℝ) + 1) / 2))
   have hfun :
       (fun y : Vec d => ‖(abkLogKernelProd normalization ζ ψ (r, y)) ^ (2 : Nat)‖) =
         fun y : Vec d => b ^ (2 : Nat) *
@@ -166,8 +161,6 @@ theorem integral_norm_sq_abkLogKernelProd_section_eq {d : Nat} (normalization : 
     funext y
     rw [Real.norm_eq_abs, Real.norm_eq_abs]
     simp only [abkLogKernelProd, ite_eq_left hr]
-    change |(b * abkSpatialConvolution ζ ψ r y) ^ (2 : Nat)| =
-      b ^ (2 : Nat) * |(abkSpatialConvolution ζ ψ r y) ^ (2 : Nat)|
     rw [mul_pow, abs_mul, abs_of_nonneg (sq_nonneg b)]
   rw [hfun, integral_const_mul]
 
@@ -184,8 +177,8 @@ theorem integral_norm_sq_abkLogKernelProd_le_small {d : Nat} (normalization : �
   refine ⟨normalization ^ (2 : Nat) * Csp,
     mul_nonneg (sq_nonneg normalization) hCsp_nonneg, ?_⟩
   intro r hr_pos hr_le_one hsection_int
-  let a : ℝ := -(((d : ℝ) + 1) / 2)
-  have hcoef_nonneg : 0 ≤ (normalization * r ^ a) ^ (2 : Nat) :=
+  let a := -(((d : ℝ) + 1) / 2)
+  have hcoef_nonneg :=
     sq_nonneg (normalization * r ^ a)
   have hspatial := hsp r hr_pos hr_le_one hsection_int
   calc
@@ -206,7 +199,6 @@ theorem integral_norm_sq_abkLogKernelProd_le_small {d : Nat} (normalization : �
                     ((r ^ a) ^ (2 : Nat) * r ^ (2 * d)) := by
                   ring
             _ = (normalization ^ (2 : Nat) * Csp) * r ^ ((d : ℝ) - 1) := by
-                  dsimp [a]
                   rw [abk_smallScale_power_identity (d := d) hr_pos]
 
 /-- Large-scale product-kernel bound, obtained from the mean-zero spatial estimate and the ABK
@@ -222,9 +214,9 @@ theorem integral_norm_sq_abkLogKernelProd_le_large {d : Nat} (normalization : �
   refine ⟨normalization ^ (2 : Nat) * Csp,
     mul_nonneg (sq_nonneg normalization) hCsp_nonneg, ?_⟩
   intro r hr hsection_int
-  have hr_pos : 0 < r := lt_of_lt_of_le zero_lt_one hr
-  let a : ℝ := -(((d : ℝ) + 1) / 2)
-  have hcoef_nonneg : 0 ≤ (normalization * r ^ a) ^ (2 : Nat) :=
+  have hr_pos := lt_of_lt_of_le zero_lt_one hr
+  let a := -(((d : ℝ) + 1) / 2)
+  have hcoef_nonneg :=
     sq_nonneg (normalization * r ^ a)
   have hspatial := hsp r hr hsection_int
   calc
@@ -246,7 +238,6 @@ theorem integral_norm_sq_abkLogKernelProd_le_large {d : Nat} (normalization : �
                     ((r ^ a) ^ (2 : Nat) * r ^ d * |r|⁻¹ ^ (2 : Nat)) := by
                   ring
             _ = (normalization ^ (2 : Nat) * Csp) * r ^ (-3 : ℝ) := by
-                  dsimp [a]
                   rw [abk_largeScale_power_identity (d := d) hr_pos]
 
 /-- The scale shell `(a,b] × R^d` in product coordinates. -/

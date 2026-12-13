@@ -60,10 +60,7 @@ by the structure constant or by the reflection coefficient. -/
 theorem dualFirstCase_scalar_shift (P A K D R B Cm Cp : ℂ) (hD : D ≠ 0) (hK : K ≠ 0)
     (hc : P * A = D) (hs : Cm = P * (-K * R / D) * B) (hg : Cp = R * B) :
     Cp = -(1 / K) * A * Cm := by
-  have hm : D * Cm = -K * P * Cp := by
-    rw [hg]
-    field_simp [hD] at hs
-    linear_combination hs
+  have hm : D * Cm = -K * P * Cp := by grind
   apply mul_left_cancel₀ hD
   calc
     D * Cp = -(1 / K) * A * (-K * P * Cp) := by rw [← hc]; field_simp [hK]
@@ -105,7 +102,7 @@ theorem dualFirstCase_coefficient_product_codiscrete (γ : ℝ) (a₂ a₃ : ℂ
       dualFirstCase_crossingProduct γ a₂ a₃ z * shiftCoeffA γ (2 / γ) z a₂ a₃ =
         lFun (-((4 / γ ^ 2 : ℝ) : ℂ)) * lFun (2 * z / γ) *
           lFun (2 + (4 / γ ^ 2 : ℝ) - 2 * z / γ) := by
-  have hg : (γ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hγ
+  have hg := Complex.ofReal_ne_zero.mpr hγ
   let χ : ℂ := 2 / γ
   have hχ : χ ≠ 0 := div_ne_zero (by norm_num) hg
   have hχh : χ / 2 ≠ 0 := div_ne_zero hχ (by norm_num)
@@ -126,11 +123,9 @@ theorem dualFirstCase_coefficient_product_codiscrete (γ : ℝ) (a₂ a₃ : ℂ
     ring
   · simpa only [dualFirstCase_C, χ, sub_eq_add_neg] using hzc
   · convert hzD using 1
-    dsimp only [χ]
     congr 1
     ring
   · convert hzE using 1
-    dsimp only [χ]
     congr 1
     ring
 end DOZZ.Proofs

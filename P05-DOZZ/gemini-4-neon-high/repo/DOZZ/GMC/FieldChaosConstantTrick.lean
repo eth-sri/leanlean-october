@@ -38,8 +38,8 @@ theorem kahane_field_constant_trick
   classical
   let c := Real.sqrt C
   let A := γ ^ 2 * C / 2 * (p ^ 2 - p)
-  let K : ℝ≥0∞ := ENNReal.ofReal (Real.exp A)
-  let L : ℝ≥0∞ := ENNReal.ofReal (Real.exp (-A))
+  let K := ENNReal.ofReal (Real.exp A)
+  let L := ENNReal.ofReal (Real.exp (-A))
   let Φc : ΩX × ℝ → S → ℝ := fun ω x => Φ ω.1 x + c * ω.2
   let Ψc : ΩY × ℝ → S → ℝ := fun ω x => Ψ ω.1 x + c * ω.2
   have hc : c ^ 2 = C := Real.sq_sqrt hC
@@ -98,7 +98,6 @@ theorem kahane_field_constant_trick
   rw [hYfactor] at hXY
   rw [hXfactor] at hYX
   have hKL : K * L = 1 := by
-    dsimp [K, L]
     rw [← ENNReal.ofReal_mul (Real.exp_nonneg _), ← Real.exp_add]
     simp
   constructor

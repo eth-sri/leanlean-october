@@ -39,9 +39,9 @@ theorem repinned_circle_normalization_covariance
   let : IsProbabilityMeasure P := hX.1
   let := circleMeasure_isProbability (1 - x) r
   let L := fun ω => Xc ω 1 0
-  have hAL : Integrable (fun ω => Xc ω (1 - x) r * L ω) P :=
+  have hAL :=
     (hXc.2.1 (1 - x) r).integrable_mul (hXc.2.1 1 0)
-  have hLL : Integrable (fun ω => L ω * L ω) P :=
+  have hLL :=
     (hXc.2.1 1 0).integrable_mul (hXc.2.1 1 0)
   have hsub : gaussianCovariance P (fun ω => Xc ω (1 - x) r - L ω) L =
       gaussianCovariance P (fun ω => Xc ω (1 - x) r) L - gaussianVariance P L := by

@@ -32,14 +32,14 @@ theorem cdfGeneralizedQuantile_le_iff
     cdfGeneralizedQuantile (ProbabilityTheory.cdf μ) u ≤ x ↔
       u ≤ ProbabilityTheory.cdf μ x := by
   let F := ProbabilityTheory.cdf μ
-  let S : Set ℝ := {y | u ≤ F y}
+  let S := {y | u ≤ F y}
   have hnonempty : S.Nonempty := by
-    have hev : ∀ᶠ y : ℝ in atTop, u < F y :=
+    have hev :=
       (ProbabilityTheory.tendsto_cdf_atTop μ).eventually (Ioi_mem_nhds hu1)
     obtain ⟨y, hy⟩ := Filter.eventually_atTop.1 hev
     exact ⟨y, le_of_lt (hy y le_rfl)⟩
   have hbounded : BddBelow S := by
-    have hev : ∀ᶠ y : ℝ in atBot, F y < u :=
+    have hev :=
       (ProbabilityTheory.tendsto_cdf_atBot μ).eventually (Iio_mem_nhds hu)
     obtain ⟨a, ha⟩ := Filter.eventually_atBot.1 hev
     refine ⟨a, ?_⟩
@@ -61,7 +61,7 @@ theorem cdfGeneralizedQuantile_le_iff
       intro n
       simp only [Set.mem_Ici]
       exact le_add_of_nonneg_right (by positivity)
-    have hFright : Tendsto F (𝓝[Set.Ici x] x) (𝓝 (F x)) :=
+    have hFright :=
       F.right_continuous x |>.tendsto
     have hFseq : Tendsto (fun n : ℕ => F (x + 1 / ((n : ℝ) + 1))) atTop
         (𝓝 (F x)) := by
@@ -102,7 +102,7 @@ theorem cdfGeneralizedQuantile_map_uniformOpenUnit
     (μ : Measure ℝ) [IsProbabilityMeasure μ] :
     (uniformOpenUnit).map (fun u => cdfGeneralizedQuantile
       (ProbabilityTheory.cdf μ) u) = μ := by
-  let Q : ℝ → ℝ := fun u => cdfGeneralizedQuantile (ProbabilityTheory.cdf μ) u
+  let Q := fun u => cdfGeneralizedQuantile (ProbabilityTheory.cdf μ) u
   have hQ : AEMeasurable Q uniformOpenUnit := by
     simpa [Q, uniformOpenUnit] using aemeasurable_cdfGeneralizedQuantile_Ioo μ
   let : IsProbabilityMeasure (uniformOpenUnit.map Q) :=
@@ -143,18 +143,7 @@ theorem cdfGeneralizedQuantile_map_uniformOpenUnit
           le_antisymm (ProbabilityTheory.cdf_le_one μ x) (le_of_not_gt hF)
         rw [hFone]
         have hset' : Set.Ioc (0 : ℝ) 1 ∩ Set.Iio 1 =
-            Set.Ioc 0 1 \ {1} := by
-          ext y
-          simp only [Set.mem_inter_iff, Set.mem_Ioc, Set.mem_Iio,
-            Set.mem_sdiff, Set.mem_singleton_iff]
-          constructor
-          · rintro ⟨⟨hpos, hle⟩, hlt⟩
-            exact ⟨⟨hpos, hle⟩, by intro heq; subst y; linarith⟩
-          · rintro ⟨⟨hpos, hle⟩, hne⟩
-            have hlt : y < 1 := by
-              by_contra hnot
-              exact hne (le_antisymm hle (le_of_not_gt hnot))
-            exact ⟨⟨hpos, hle⟩, hlt⟩
+            Set.Ioc 0 1 \ {1} := by grind
         rw [hset', measure_sdiff_null']
         · rw [Real.volume_Ioc]
           simp
@@ -180,8 +169,6 @@ theorem conditionedPositiveTransitionQuantile_map_uniformOpenUnit
       conditionedPositiveTransitionMeasure ν t x := by
   let : IsProbabilityMeasure (conditionedPositiveTransitionMeasure ν t x) :=
     isProbabilityMeasure_conditionedPositiveTransitionMeasure ν t x hν ht hx
-  change (uniformOpenUnit).map (fun u => cdfGeneralizedQuantile
-    (ProbabilityTheory.cdf (conditionedPositiveTransitionMeasure ν t x)) u) = _
   exact cdfGeneralizedQuantile_map_uniformOpenUnit
     (conditionedPositiveTransitionMeasure ν t x)
 

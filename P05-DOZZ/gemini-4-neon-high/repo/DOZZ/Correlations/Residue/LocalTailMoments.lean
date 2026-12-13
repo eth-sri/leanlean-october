@@ -34,7 +34,7 @@ theorem residue_oneInsertion_local_moment
         (reflectionExponent γ α3 - ε / γ) ∂P) (𝓝[>] 0)
       (𝓝 (γ * reflectionExponent γ α3 * (4 : ℝ) ^
         (-(γ * α2 * reflectionExponent γ α3)) * Rbar)) := by
-  let _ : IsProbabilityMeasure P := hX.1
+  let _ := hX.1
   have hcoef := residue_chart_tail_coefficient_limit γ α3 α2 Rbar hγ.ne' 3 7
     (by norm_num) (by norm_num) (by norm_num)
   have hn : ‖(3 : ℂ) - 7‖ = 4 := by norm_num
@@ -73,7 +73,7 @@ theorem residue_twoInsertion_equal_local_moment
          (reflectionExponent γ α - ε / γ) ∂P) (𝓝[>] 0)
       (𝓝 (2 * γ * reflectionExponent γ α * (4 : ℝ) ^
         (-(γ * α * reflectionExponent γ α)) * Rbar)) := by
-  let _ : IsProbabilityMeasure P := hX.1
+  let _ := hX.1
   let p := reflectionExponent γ α
   let θ := (twoInsertionTailCeiling γ α α - p) / 2
   have hθ : 0 < θ := div_pos (sub_pos.mpr (residue_equal_twoInsertionTailCeiling_gt γ α hγ hα hαQ)) (by norm_num)
@@ -104,7 +104,6 @@ theorem residue_twoInsertion_equal_local_moment
       exact hh)
   convert hh using 1
   congr 1
-  dsimp only [p]
   ring
 
 end DOZZ.Proofs

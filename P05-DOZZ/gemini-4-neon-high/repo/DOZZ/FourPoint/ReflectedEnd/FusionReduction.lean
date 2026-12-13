@@ -109,7 +109,6 @@ theorem gammaHalf_reflected_fusion_asymptotic_of_inner_limit {Ω : Type*} [Measu
     linear_combination N * hh + (‖z‖ ^ κ) * hcancel
   refine ⟨B, Z, hZ, hB, r, ?_, ?_⟩
   · intro z
-    dsimp only [r, C₀, D]
     ring
   · have ho := DOZZ.gammaHalf_reflected_outer_littleO P X M γ α₁ α₂ α₃ ξ
       hγ hγ₂ hξ hξ₂ hα₂ hα₃ hs hα₁ hreflect hslack hfreeze hX hM

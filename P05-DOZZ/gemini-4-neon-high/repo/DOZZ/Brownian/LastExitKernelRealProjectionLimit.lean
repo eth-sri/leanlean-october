@@ -44,7 +44,7 @@ theorem brownianUpperConditionedReferenceFutureKernel_real_projection_tendsto_en
     measurable_pi_iff.mpr (fun i => measurable_pi_apply (offsets i))
   have hC : MeasurableSet C := hA.preimage hproject
   let ts : Fin n → ℝ≥0 := fun i => Real.toNNReal (offsets i)
-  let ds : Fin n → ℝ≥0 := brownianFirstHitElapsed n ts
+  let ds := brownianFirstHitElapsed n ts
   have hts0 : ∀ i, 0 < ts i := by
     intro i
     exact Real.toNNReal_pos.mpr (hoff i)
@@ -77,7 +77,7 @@ theorem brownianUpperConditionedReferenceFutureKernel_real_projection_tendsto_en
     filter_upwards [hxpos] with k hk
     have hk' : 0 < xs k := hk
     simp [ys, hk']
-  have hyslim : Tendsto ys atTop (𝓝 0) := hxlim.congr' hysEq.symm
+  have hyslim := hxlim.congr' hysEq.symm
   have hkernel := brownianUpperConditionedReferenceFutureKernel_finite_projection_tendsto_entrance
     B hB Q ν 1 hν hQ (by norm_num) n offsets hoff hmono ys hyspos hyslim A hA
   have hreal := (ENNReal.continuousAt_toReal hMfinite).tendsto.comp hkernel

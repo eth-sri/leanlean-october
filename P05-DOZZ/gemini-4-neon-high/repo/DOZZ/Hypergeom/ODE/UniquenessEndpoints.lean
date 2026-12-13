@@ -30,17 +30,17 @@ theorem holomorphic_linear_system_solution_unique_of_eq_at
   let fpath : ℝ → E := fun t => F (path t)
   let gpath : ℝ → E := fun t => G (path t)
   let v : ℝ → E → E := fun t x => (z - z₀) • H (path t) x
-  let K : ℝ≥0 := ‖z - z₀‖₊ * M.toNNReal
+  let K := ‖z - z₀‖₊ * M.toNNReal
   have hK : (K : ℝ) = ‖z - z₀‖ * M := by
     simp [K, hM, mul_comm]
   have hr : 0 < r := lt_of_le_of_lt dist_nonneg (Metric.mem_ball.mp hz)
-  have hseg : MapsTo path (Icc (0 : ℝ) 1) (Metric.ball c r) :=
+  have hseg :=
     (convex_ball c r).mapsTo_lineMap hz₀ hz
   have hv : ∀ t ∈ Ico (0 : ℝ) 1, LipschitzWith K (v t) := by
     intro t ht
     apply LipschitzWith.of_dist_le_mul
     intro x y
-    have hw : path t ∈ Metric.ball c r := hseg (Ico_subset_Icc_self ht)
+    have hw := hseg (Ico_subset_Icc_self ht)
     have hHxy : ‖H (path t) x - H (path t) y‖ ≤ M * ‖x - y‖ := by
       calc
         ‖H (path t) x - H (path t) y‖ = ‖H (path t) (x - y)‖ := by rw [map_sub]

@@ -50,14 +50,14 @@ theorem abkMAlphaInv_eq_integral_rpow_selfConvolution {d : Nat}
       ∫ t in Set.Ioi (0 : ℝ),
         t ^ (α - 1) * abkCutoffSelfConvolution ζ (abkRadialPoint d t)
         ∂(volume : Measure ℝ) := by
-  let G : ℝ → ℝ := fun t =>
+  let G := fun t =>
     t ^ (α - 1) * abkCutoffSelfConvolution ζ (abkRadialPoint d t)
   have hsubst := integral_comp_rpow_Ioi G (by norm_num : (-1 : ℝ) ≠ 0)
   unfold abkMAlphaInv
   rw [← hsubst]
   refine integral_congr_ae ?_
   filter_upwards [self_mem_ae_restrict measurableSet_Ioi] with r hr
-  have hr_pos : 0 < r := hr
+  have hr_pos := hr
   have hpow :
       r ^ (-(1 + α)) = r ^ (-2 : ℝ) * (r⁻¹) ^ (α - 1) := by
     calc
@@ -68,12 +68,6 @@ theorem abkMAlphaInv_eq_integral_rpow_selfConvolution {d : Nat}
         rw [Real.rpow_add hr_pos]
       _ = r ^ (-2 : ℝ) * (r⁻¹) ^ (α - 1) := by
         rw [Real.inv_rpow hr_pos.le, ← Real.rpow_neg hr_pos.le]
-  change
-    r ^ (-(1 + α)) *
-        abkCutoffSelfConvolution ζ (abkRadialPoint d r⁻¹) =
-      ((|(-1 : ℝ)| * r ^ ((-1 : ℝ) - 1)) *
-        ((r ^ (-1 : ℝ)) ^ (α - 1) *
-          abkCutoffSelfConvolution ζ (abkRadialPoint d (r ^ (-1 : ℝ)))))
   rw [hpow, Real.rpow_neg_one]
   norm_num
   ring
@@ -86,11 +80,11 @@ theorem abkMAlphaInv_radial_scale {d : Nat} (ζ : ABKCutoff d) (α : ℝ)
           abkCutoffSelfConvolution ζ (abkRadialPoint d (ρ * r⁻¹))
         ∂(volume : Measure ℝ)) =
       ρ ^ (-α) * abkMAlphaInv ζ α := by
-  let G : ℝ → ℝ := fun s =>
+  let G := fun s =>
     s ^ (-(1 + α)) * abkCutoffSelfConvolution ζ (abkRadialPoint d s⁻¹)
-  let H : ℝ → ℝ := fun r =>
+  let H := fun r =>
     r ^ (-(1 + α)) * abkCutoffSelfConvolution ζ (abkRadialPoint d (ρ * r⁻¹))
-  have hb : 0 < ρ⁻¹ := inv_pos.mpr hρ
+  have hb := inv_pos.mpr hρ
   have hcv := integral_comp_mul_left_Ioi G 0 hb
   have hcv' :
       (∫ r in Set.Ioi (0 : ℝ), G (ρ⁻¹ * r) ∂(volume : Measure ℝ)) =
@@ -100,8 +94,7 @@ theorem abkMAlphaInv_radial_scale {d : Nat} (ζ : ABKCutoff d) (α : ℝ)
       ∀ᵐ r ∂(volume.restrict (Set.Ioi (0 : ℝ))),
         G (ρ⁻¹ * r) = ρ ^ (1 + α) * H r := by
     filter_upwards [self_mem_ae_restrict measurableSet_Ioi] with r hr
-    have hr : 0 < r := hr
-    have hmul_pos : 0 < ρ⁻¹ * r := mul_pos hb hr
+    have hr := hr
     have hinv : (ρ⁻¹ * r)⁻¹ = ρ * r⁻¹ := by
       field_simp [hρ.ne', hr.ne']
     have hpow :
@@ -129,7 +122,7 @@ theorem abkMAlphaInv_radial_scale {d : Nat} (ζ : ABKCutoff d) (α : ℝ)
           (∫ r in Set.Ioi (0 : ℝ), H r ∂(volume : Measure ℝ)) := by
     rw [← integral_const_mul]
     exact integral_congr_ae hpoint
-  have hscale_ne : ρ ^ (1 + α) ≠ 0 :=
+  have hscale_ne :=
     (Real.rpow_pos_of_pos hρ (1 + α)).ne'
   have hpow_coef : (ρ ^ (1 + α))⁻¹ * ρ = ρ ^ (-α) := by
     rw [Real.rpow_add hρ 1 α, Real.rpow_one]
@@ -160,9 +153,9 @@ theorem abk_powerDecomposition_integral_eq {d : Nat} (hd : 0 < d)
   rw [← abkMAlphaInv_radial_scale ζ α hx]
   refine integral_congr_ae ?_
   filter_upwards [self_mem_ae_restrict measurableSet_Ioi] with r hr
-  have hr_pos : 0 < r := hr
-  have hinv_nonneg : 0 ≤ r⁻¹ := inv_nonneg.mpr hr_pos.le
-  have hrep_nonneg : 0 ≤ euclideanNorm x * r⁻¹ :=
+  have hr_pos := hr
+  have hinv_nonneg := inv_nonneg.mpr hr_pos.le
+  have hrep_nonneg :=
     mul_nonneg (euclideanNorm_nonneg x) hinv_nonneg
   have hnorm :
       euclideanNorm (r⁻¹ • x) =
@@ -170,8 +163,7 @@ theorem abk_powerDecomposition_integral_eq {d : Nat} (hd : 0 < d)
     rw [euclideanNorm_inv_smul, abs_of_nonneg hinv_nonneg,
       euclideanNorm_abkRadialPoint_of_nonneg hd hrep_nonneg]
     ring
-  rw [abk_powerDecomposition_integrand_eq ζ hr_pos x]
-  rw [abkCutoffSelfConvolution_radial ζ hnorm]
+  rw [abk_powerDecomposition_integrand_eq ζ hr_pos x, abkCutoffSelfConvolution_radial ζ hnorm]
 
 end GaussianFields
 

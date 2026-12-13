@@ -146,15 +146,12 @@ theorem finite_gaussian_integration_by_parts
             congr 2
             funext k
             rw [hshift k]
-  have hLhas : HasDerivAt (fun t => ∫ ω, L t ω ∂P)
-      (∫ ω, L' 0 ω ∂P) 0 := hLderiv.2
-  have hRhas : HasDerivAt (fun t => ∫ ω, R t ω ∂P)
-      (∫ ω, R' 0 ω ∂P) 0 := hRderiv.2
+  have hLhas := hLderiv.2
+  have hRhas := hRderiv.2
   have heq : (fun t => ∫ ω, L t ω ∂P) = fun t => ∫ ω, R t ω ∂P := by
     funext t
     exact hTilt t
-  have hderivEq : (∫ ω, L' 0 ω ∂P) = ∫ ω, R' 0 ω ∂P := by
-    exact HasDerivAt.unique (heq ▸ hLhas) hRhas
+  have hderivEq := HasDerivAt.unique (heq ▸ hLhas) hRhas
   have hLvalue : (∫ ω, L' 0 ω ∂P) = ∫ ω, Z ω i * F (Z ω) ∂P := by
     apply integral_congr_ae
     filter_upwards [] with ω
@@ -166,8 +163,7 @@ theorem finite_gaussian_integration_by_parts
         ∑ j, gaussianCovariance P (fun ω => Z ω i) (fun ω => Z ω j) * D (Z ω) j := by
       funext ω
       simp [R']
-    rw [hRzero]
-    rw [integral_finsetSum]
+    rw [hRzero, integral_finsetSum]
     · apply Finset.sum_congr rfl
       intro j hj
       rw [integral_const_mul]

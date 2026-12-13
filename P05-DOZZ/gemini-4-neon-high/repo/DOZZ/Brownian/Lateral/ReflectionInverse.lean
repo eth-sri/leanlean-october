@@ -36,7 +36,7 @@ theorem twoSidedReflectionMass_aemeasurable_of_lateral
     (B : Ω → BrownianPath × BrownianPath) (Z : Ω → Measure ℝ)
     (hB : AEMeasurable B P) (hZ : IsLateralGMCOf P γ Z) :
     AEMeasurable (fun ω => twoSidedReflectionMass γ B Z ω) P := by
-  have hp : AEMeasurable (fun ω => (B ω, Z ω)) P := hB.prodMk hZ.2.2.2.1
+  have hp := hB.prodMk hZ.2.2.2.1
   have hl : ∀ᵐ ω ∂P, LocallyFiniteOnTranslationWindows (Z ω) := by
     filter_upwards [hZ.2.2.2.2.1] with ω hω
     intro n

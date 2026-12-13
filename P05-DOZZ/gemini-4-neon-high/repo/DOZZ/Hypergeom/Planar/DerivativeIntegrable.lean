@@ -50,15 +50,14 @@ theorem integrable_planarWirtingerKernel_iff (k β : ℝ) (hk : 0 < k) (z : ℂ)
       (fun u => ‖u‖ ^ (-β) * ‖u - z‖ ^ (k - 2)) := by
     filter_upwards [Measure.ae_ne volume (0 : ℂ), Measure.ae_ne volume z] with u hu0 huz
     have hnorm := norm_planarWirtingerKernel_eq k β z u hu0 huz
-    have hnorm0 : 0 ≤ ‖u‖ := norm_nonneg u
+    have hnorm0 := norm_nonneg u
     calc
       ‖DOZZ.planarWirtingerKernel k β z u‖ =
           ‖u - z‖ ^ (k - 2) / ‖u‖ ^ β := hnorm
       _ = ‖u‖ ^ (-β) * ‖u - z‖ ^ (k - 2) := by
         rw [div_eq_mul_inv, Real.rpow_neg hnorm0]
         ring
-  rw [integrable_congr heq]
-  rw [integrableOn_two_point_rpow_iff (-β) (k - 2) z hz]
+  rw [integrable_congr heq, integrableOn_two_point_rpow_iff (-β) (k - 2) z hz]
   constructor
   · rintro ⟨hβ, hk, hsum⟩
     exact ⟨by linarith, by linarith⟩

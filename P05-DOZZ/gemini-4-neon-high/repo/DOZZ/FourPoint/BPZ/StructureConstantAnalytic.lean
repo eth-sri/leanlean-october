@@ -79,8 +79,8 @@ theorem bpz_analyticAt_unitVolumeStructureConstant {Ω : Type*} [MeasurableSpace
     exact hVmem _ h
   have hF : DifferentiableOn ℂ (f ∘ e) (e ⁻¹' V) :=
     hf.comp hediff.differentiableOn fun τ hτ => hτ
-  have hFa : AnalyticAt ℂ (f ∘ e) (α₁ : ℂ) := hF.analyticAt (hU.mem_nhds hmem)
-  have h1 : AnalyticAt ℝ (fun t : ℝ => (t : ℂ)) α₁ := Complex.ofRealCLM.analyticAt α₁
+  have hFa := hF.analyticAt (hU.mem_nhds hmem)
+  have h1 := Complex.ofRealCLM.analyticAt α₁
   have h2 : AnalyticAt ℝ (fun t : ℝ => (f ∘ e) (t : ℂ)) α₁ :=
     (hFa.restrictScalars (𝕜 := ℝ)).comp h1
   have hg : AnalyticAt ℝ (fun t : ℝ => ((f ∘ e) (t : ℂ)).re) α₁ :=
@@ -113,7 +113,7 @@ theorem bpz_analyticAt_structureConstant {Ω : Type*} [MeasurableSpace Ω] (P : 
     intro m hm
     have : (0 : ℝ) ≤ m := Nat.cast_nonneg m
     linarith
-  have hgam : AnalyticAt ℝ (fun t => Real.Gamma (sExp γ t α₂ α₃)) α₁ :=
+  have hgam :=
     AnalyticAt.comp (g := Real.Gamma) (f := fun t => sExp γ t α₂ α₃)
       (bpz_analyticAt_real_Gamma hpole) haff
   exact (hexp.mul hgam).mul

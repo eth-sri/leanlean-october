@@ -92,7 +92,7 @@ lemma exists_modification_holder'' (hT : HasBoundedCoveringNumber U c d)
     suffices ∃ C, HolderOnWith C (β n) (fun x ↦ Z 0 x ω) U by
       obtain ⟨C, hC⟩ := this
       refine HolderOnWith.mono_right' hC hn.le (C' := (Metric.ediam U).toNNReal) ?_
-      have h_diam : Metric.ediam U < ∞ := hT.ediam_lt_top
+      have h_diam := hT.ediam_lt_top
       rw [ENNReal.coe_toNNReal h_diam.ne]
       exact fun x hx y hy ↦ Metric.edist_le_ediam_of_mem hx hy
     simp only [Set.mem_ofPred_eq, A] at hω
@@ -164,11 +164,11 @@ lemma exists_modification_holder''' {C : ℕ → Set T} {c : ℕ → ℝ≥0∞}
       · exact hX.measurable
       · intro i j
         exact hX.measurablePair i j
-  have hA_ae : ∀ᵐ ω ∂P, ω ∈ A := hZ_ae_eq
+  have hA_ae := hZ_ae_eq
   classical
   -- for each `t`, find `n` such that `t ∈ C n` and call it `nt t`
   have h_mem t : ∃ n, t ∈ C n := by
-    have ht : t ∈ ⋃ n, C n := hC.subset_iUnion (by simp : t ∈ Set.univ)
+    have ht := hC.subset_iUnion (by simp : t ∈ Set.univ)
     simpa using ht
   let nt t := Nat.find (h_mem t)
   have hnt t : t ∈ C (nt t) := Nat.find_spec (h_mem t)
@@ -178,7 +178,7 @@ lemma exists_modification_holder''' {C : ℕ → Set T} {c : ℕ → ℝ≥0∞}
       edist (Y t ω) (Z n t ω) = 0 := by
     simp only [hω, ↓reduceIte, Y]
     exact hA_eq_le hω.1 (Nat.find_le ht) ⟨t, hnt t⟩
-  have hA_inter_meas : MeasurableSet (A ∩ ⋂ n, A' n) :=
+  have hA_inter_meas :=
     MeasurableSet.inter hA (MeasurableSet.iInter hA'_meas)
   have hA_inter_ae : ∀ᵐ ω ∂P, ω ∈ A ∩ ⋂ n, A' n := by
     simp only [Set.mem_inter_iff, Set.mem_iInter, eventually_and, ae_all_iff]
@@ -265,7 +265,7 @@ theorem exists_continuous_modification_of_open_cover {T Ω I : Type*}
       Measurable (fun p : Ω × T => Y p.2 p.1) := by
   classical
   choose index hindex using hcover
-  let A : Set Ω := {ω | ∀ i j t, t ∈ U i ∩ U j → Z i t ω = Z j t ω}
+  let A := {ω | ∀ i j t, t ∈ U i ∩ U j → Z i t ω = Z j t ω}
   have hAmeas : MeasurableSet A := by
     have hpair i j : MeasurableSet {ω | ∀ t ∈ U i ∩ U j,
         edist (Z i t ω) (Z j t ω) = 0} := by
@@ -297,7 +297,7 @@ theorem exists_continuous_modification_of_open_cover {T Ω I : Type*}
     by_cases hω : ω ∈ A
     · apply continuous_iff_continuousAt.mpr
       intro t
-      have heq : (fun s => Y s ω) =ᶠ[𝓝 t] (fun s => Z (index t) s ω) :=
+      have heq :=
         Filter.eventually_of_mem ((hU (index t)).mem_nhds (hindex t)) (hYeq (index t) hω)
       exact (hZcont (index t) ω).continuousAt.congr_of_eventuallyEq heq
     · simpa only [Y, hω, ↓reduceIte] using (continuous_const : Continuous (fun _ : T => (0 : ℝ)))

@@ -53,9 +53,7 @@ theorem fusion_difference_exterior_numerator (k : ℝ) (z x : ℂ)
     have h := abs_norm_sub_norm_le (x - z) x
     simpa only [sub_sub_cancel_left, norm_neg] using h
   have he : ‖x - z‖ ^ k - ‖x‖ ^ k = (r ^ k - 1) * ‖x‖ ^ k := by
-    rw [sub_mul, one_mul, ← Real.mul_rpow (by positivity : 0 ≤ r) hx0.le]
-    dsimp only [r]
-    rw [div_mul_cancel₀ _ hx0.ne']
+    rw [sub_mul, one_mul, ← Real.mul_rpow (by positivity : 0 ≤ r) hx0.le, div_mul_cancel₀ _ hx0.ne']
   rw [he, abs_mul, abs_of_nonneg (Real.rpow_nonneg hx0.le _)]
   have hC : 0 ≤ |k| * max ((1 / 2 : ℝ) ^ (k - 1)) ((3 / 2 : ℝ) ^ (k - 1)) := by positivity
   have hdiv : ‖z‖ / ‖x‖ ≤ 2 * ‖z‖ := by

@@ -47,8 +47,8 @@ theorem dual_outerMass_relative_comparison (γ α₁ α₂ α₃ ξ : ℝ)
       ENNReal.ofReal (1 / 4 : ℝ) * K₀ x ≤ K x ∧
         K x ≤ K₀ x + ENNReal.ofReal d * K₀ x ∧
           K₀ x ≤ K x + ENNReal.ofReal d * K₀ x := by
-    have hn : 0 < ‖x‖ := hr.trans_le hx
-    have hsep : ‖z‖ ≤ ‖x‖ / 2 := hz.trans (div_le_div_of_nonneg_right hx (by norm_num))
+    have hn := hr.trans_le hx
+    have hsep := hz.trans (div_le_div_of_nonneg_right hx (by norm_num))
     have hbase : 0 ≤ dualFusionKernel γ α₁ α₂ α₃ 0 x := by unfold dualFusionKernel normPlus; positivity
     have hmove : 0 ≤ dualFusionKernel γ α₁ α₂ α₃ z x := by unfold dualFusionKernel normPlus; positivity
     have herr : |dualFusionKernel γ α₁ α₂ α₃ z x - dualFusionKernel γ α₁ α₂ α₃ 0 x| ≤
@@ -60,7 +60,6 @@ theorem dual_outerMass_relative_comparison (γ α₁ α₂ α₃ ξ : ℝ)
     have hl := dual_kernel_relative_lower γ α₁ α₂ α₃ z x hn hsep
     have hu := le_abs_self (dualFusionKernel γ α₁ α₂ α₃ z x - dualFusionKernel γ α₁ α₂ α₃ 0 x)
     have hv := neg_le_abs (dualFusionKernel γ α₁ α₂ α₃ z x - dualFusionKernel γ α₁ α₂ α₃ 0 x)
-    dsimp only [K, K₀]
     refine ⟨?_, ?_, ?_⟩
     · rw [← ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 1 / 4)]
       exact ENNReal.ofReal_le_ofReal (by linarith only [hl])

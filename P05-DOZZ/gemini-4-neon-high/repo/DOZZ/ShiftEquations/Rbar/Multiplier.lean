@@ -261,7 +261,7 @@ theorem differentiableOn_crossingMultiplierDiag {γ ε : ℝ} (hγ : 0 < γ) (h�
   have hCpos : 0 < (1 - crossC γ z).re := by
     rw [one_sub_crossC_re]
     exact mul_pos (by positivity) (by linarith [hz.2])
-  have hGA : DifferentiableAt ℂ (fun w : ℂ => Complex.Gamma (crossA γ ε w + 1)) z :=
+  have hGA :=
     (Complex.differentiableAt_Gamma _ (ne_neg_nat_of_re_pos hApos)).comp z hA
   have hG1A : DifferentiableAt ℂ (fun w : ℂ => (Complex.Gamma (1 - crossA γ ε w))⁻¹) z := by
     have h : DifferentiableAt ℂ (fun w : ℂ => 1 - crossA γ ε w) z := by
@@ -278,7 +278,6 @@ theorem differentiableOn_crossingMultiplierDiag {γ ε : ℝ} (hγ : 0 < γ) (h�
       fun_prop
     exact ((Complex.differentiableAt_Gamma _ (ne_neg_nat_of_re_pos hCpos)).comp z h1).mul
       ((Complex.differentiable_one_div_Gamma _).comp z h2)
-  show DifferentiableAt ℂ (fun w => crossingMultiplierDiag γ ε w) z
   unfold crossingMultiplierDiag
   exact ((((differentiableAt_const _).mul hGA).mul hG1A).mul (differentiableAt_const _)).mul
     hlC |>.mul (differentiableAt_const _)

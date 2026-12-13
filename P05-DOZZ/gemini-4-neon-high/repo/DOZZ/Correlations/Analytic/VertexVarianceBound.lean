@@ -23,13 +23,13 @@ theorem vertex_variance_le_card_sum
   classical
   let Z (i : I) (ω : Ω) := a i * L i ω
   have hZ (i : I) : MemLp (Z i) 2 P := (hm i).const_mul (a i)
-  have hs : MemLp (fun ω => ∑ i, Z i ω) 2 P :=
+  have hs :=
     memLp_finsetSum Finset.univ (fun i _ => hZ i)
   have hi (i : I) : Integrable (fun ω => Z i ω ^ 2) P := by
     simpa only [sq, Pi.mul_def] using (hZ i).integrable_mul (hZ i)
   have hsi : Integrable (fun ω => (∑ i, Z i ω) ^ 2) P := by
     simpa only [sq, Pi.mul_def] using hs.integrable_mul hs
-  have hsum : Integrable (fun ω => ∑ i, Z i ω ^ 2) P :=
+  have hsum :=
     integrable_finsetSum Finset.univ (fun i _ => hi i)
   have hb := integral_mono_ae hsi (hsum.const_mul (Fintype.card I : ℝ))
     (Filter.Eventually.of_forall (fun ω => by
@@ -41,7 +41,6 @@ theorem vertex_variance_le_card_sum
     have hpoint : (fun ω => Z i ω ^ 2) =
         (fun ω => a i ^ 2 * (L i ω * L i ω)) := by
       funext ω
-      dsimp only [Z]
       ring
     rw [hpoint, integral_const_mul]
   simp_rw [he] at hb

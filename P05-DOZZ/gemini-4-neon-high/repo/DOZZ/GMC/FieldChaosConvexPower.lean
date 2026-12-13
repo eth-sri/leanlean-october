@@ -71,7 +71,6 @@ private theorem kahane_field_power_ge_one_nonzero
     rw [hω] at hpω
     exact ENNReal.ofReal_pos.mp hpω
   have hmean : (∫ ω, mX ω ∂PX) = ∫ ω, mY ω ∂PY := by
-    dsimp [mX, mY]
     rw [integral_const_mul, integral_const_mul,
       ← integral_prod _ (fieldWickDensity_integrable_mean PX Φ hΦ ν h hh hhb γ).1,
       ← integral_prod _ (fieldWickDensity_integrable_mean PY Ψ hΨ ν h hh hhb γ).1,

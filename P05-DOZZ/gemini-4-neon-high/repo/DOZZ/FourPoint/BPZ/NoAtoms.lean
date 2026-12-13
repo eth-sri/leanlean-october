@@ -46,7 +46,7 @@ theorem bpzDyadic_cell_subset_ball (k : ℕ) (x : ℂ) :
   rw [Metric.mem_closedBall, dist_eq_norm]
   set c := bpzGridCorner h (bpzGridIdx h x)
   have h1 := norm_sub_bpzGridCorner_le hh y
-  have h2 : ‖x - c‖ ≤ 2 * h := norm_sub_bpzGridCorner_le hh x
+  have h2 := norm_sub_bpzGridCorner_le hh x
   rw [hy] at h1
   calc ‖y - x‖ = ‖(y - c) - (x - c)‖ := by ring_nf
     _ ≤ ‖y - c‖ + ‖x - c‖ := norm_sub_le _ _
@@ -134,7 +134,7 @@ theorem gmc_noAtoms_ae {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω) (X : �
     simp only [hH] at h hzero
     rw [h]
     simp [hzero]
-  have hmeas : Measurable fun ω => ∫⁻ u, g (M ω) u ∂M ω :=
+  have hmeas :=
     (bpz_measurable_lintegral_finite_family M hMm hM.1 g hgm).comp
       (measurable_id.prodMk hMm)
   filter_upwards [(lintegral_eq_zero_iff hmeas).mp hlhs] with ω hω

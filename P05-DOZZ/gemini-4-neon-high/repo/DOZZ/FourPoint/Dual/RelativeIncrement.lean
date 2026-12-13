@@ -78,7 +78,7 @@ theorem dual_negative_increment_kernel_squeeze (p A t u θlo θhi : ℝ)
     (hu : θlo*t ≤ u) (hv : u ≤ θhi*t) :
     |((A+u)^(-p)-A^(-p))-((A+t)^(-p)-A^(-p))| ≤
       max |θlo-1| |θhi-1| * (A^(-p)-(A+t)^(-p)) := by
-  have hu0 : 0 ≤ u := (mul_nonneg hlo ht).trans hu
+  have hu0 := (mul_nonneg hlo ht).trans hu
   have hLoss : 0 ≤ A^(-p)-(A+t)^(-p) := sub_nonneg.mpr
     (Real.rpow_le_rpow_of_nonpos hA (by linarith only [ht]) (neg_nonpos.mpr hp.le))
   have hLower : (A+θhi*t)^(-p)-A^(-p) ≤ (A+u)^(-p)-A^(-p) := by

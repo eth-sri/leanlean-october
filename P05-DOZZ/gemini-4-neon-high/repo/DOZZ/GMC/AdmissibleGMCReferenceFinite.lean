@@ -24,17 +24,15 @@ theorem admissible_logRegularization_reference_measure_ne_top
     (hY : IsAdmissibleLogRegularization P U dens ε₀ Y)
     (K : Set ℂ) (hK : IsCompact K) (hKU : K ⊆ U) :
     logRegularizationReference U dens K ≠ ∞ := by
-  have hcont : ContinuousOn dens K := hY.densityContinuous.mono hKU
+  have hcont := hY.densityContinuous.mono hKU
   obtain ⟨B, hB⟩ := hK.bddAbove_image hcont
-  let B₀ : ℝ := max B 0
-  have hB₀ : 0 ≤ B₀ := le_max_right _ _
+  let B₀ := max B 0
   have hpoint : ∀ x ∈ K, ENNReal.ofReal (dens x) ≤ ENNReal.ofReal B₀ := by
     intro x hx
     have hle : dens x ≤ B₀ := by
-      dsimp [B₀]
       exact le_trans (hB (Set.mem_image_of_mem dens hx)) (le_max_left _ _)
     exact ENNReal.ofReal_le_ofReal hle
-  have hKmeas : MeasurableSet K := hK.isClosed.measurableSet
+  have hKmeas := hK.isClosed.measurableSet
   rw [logRegularizationReference, withDensity_apply _ hKmeas]
   apply ne_of_lt
   calc

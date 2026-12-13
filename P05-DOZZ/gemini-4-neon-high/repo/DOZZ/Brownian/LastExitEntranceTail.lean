@@ -118,8 +118,7 @@ theorem conditionedPositiveEntranceMeasure_cdf_tendsto_zero_atTop
     simpa only [mul_zero] using
       (tendsto_rpow_neg_atTop (by norm_num : 0 < (3 / 2 : ℝ))).const_mul
         (Real.sqrt (2 / Real.pi) * c ^ 3)
-  have hupper : Tendsto (fun t : ℝ =>
-      Real.sqrt (2 / Real.pi) * c ^ 3 * t ^ (-(3 / 2 : ℝ))) atTop (𝓝 0) := hzero
+  have hupper := hzero
   have hνbound : ∀ᶠ t : ℝ in atTop,
       0 ≤ ProbabilityTheory.cdf (conditionedPositiveEntranceMeasure ν t) c ∧
       ProbabilityTheory.cdf (conditionedPositiveEntranceMeasure ν t) c ≤

@@ -39,7 +39,7 @@ theorem fourPointT_continuousAt_zero
       (ENNReal.measurable_ofReal.comp (measurable_bpzSoftWeight 0 z))
   obtain ⟨k, hk, hlower⟩ := bpzMass_ge_farBall (γ := γ) (χ := χ) (α₁ := a)
     (α₂ := b) (α₃ := c) 1 zero_le_one
-  let bound : Ω → ℝ≥0∞ := fun ω => ENNReal.ofReal (k ^ (-s)) *
+  let bound := fun ω => ENNReal.ofReal (k ^ (-s)) *
     ENNReal.rpow (M ω (bpzFarBall 1)) (-s)
   have hboundfin : ∫⁻ ω, bound ω ∂P < ⊤ := by
     rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]

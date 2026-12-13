@@ -143,7 +143,7 @@ theorem kahaneInterpolation_endpoint_le_of_derivative
     (hderiv : ∀ t ∈ Set.Ioo (0 : ℝ) 1, HasDerivAt φ (d t) t)
     (hsign : ∀ t ∈ Set.Ioo (0 : ℝ) 1, d t ≤ 0) :
     φ 1 ≤ φ 0 := by
-  have hanti : AntitoneOn φ (Set.Icc 0 1) :=
+  have hanti :=
     antitoneOn_of_deriv_nonpos (convex_Icc 0 1) hcont
       (fun t ht => (hderiv t (by simpa using ht)).differentiableAt.differentiableWithinAt)
       (fun t ht => by

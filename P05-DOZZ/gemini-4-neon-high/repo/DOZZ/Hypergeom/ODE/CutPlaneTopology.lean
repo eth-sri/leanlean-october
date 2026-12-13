@@ -18,15 +18,12 @@ namespace DOZZ.Proofs
 
 /-- The principal Gauss cut plane is an open subset of the regular plane. -/
 theorem gaussCutPlane_isOpen : IsOpen gaussCutPlane := by
-  change IsOpen ({z : ℂ | z.im ≠ 0} ∪ {z | 0 < z.re ∧ z.re < 1})
   exact (isOpen_compl_singleton.preimage Complex.continuous_im).union
     ((isOpen_Ioo.preimage Complex.continuous_re))
 
 /-- Every point of the principal cut plane avoids the two singularities of the Gauss system. -/
 theorem gaussCutPlane_subset_regularPlane : gaussCutPlane ⊆ gaussRegularPlane := by
   intro z hz
-  change z ≠ 0 ∧ z ≠ 1
-  change z.im ≠ 0 ∨ (0 < z.re ∧ z.re < 1) at hz
   rcases hz with him | ⟨hz0, hz1⟩
   · constructor
     · intro h
@@ -49,10 +46,6 @@ theorem gaussCutPlane_subset_regularPlane : gaussCutPlane ⊆ gaussRegularPlane 
 theorem gaussCutPlane_starConvex :
     StarConvex ℝ (1 / 2 : ℂ) gaussCutPlane := by
   intro z hz s t hs ht hst
-  change z.im ≠ 0 ∨ (0 < z.re ∧ z.re < 1) at hz
-  change (s • (1 / 2 : ℂ) + t • z).im ≠ 0 ∨
-    (0 < (s • (1 / 2 : ℂ) + t • z).re ∧
-      (s • (1 / 2 : ℂ) + t • z).re < 1)
   rcases hz with him | ⟨hz0, hz1⟩
   · by_cases ht0 : t = 0
     · right
@@ -65,7 +58,7 @@ theorem gaussCutPlane_starConvex :
       rw [himag]
       have htpos : 0 < t := by
         by_contra hnot
-        have htneg : t ≤ 0 := le_of_not_gt hnot
+        have htneg := le_of_not_gt hnot
         exact ht0 (le_antisymm htneg ht)
       exact mul_ne_zero htpos.ne' him
   · right
@@ -80,10 +73,10 @@ theorem gaussCutPlane_starConvex :
         simpa using hz0
       · have hspos : 0 < s := by
           by_contra hnot
-          have hsneg : s ≤ 0 := le_of_not_gt hnot
+          have hsneg := le_of_not_gt hnot
           exact hs0 (le_antisymm hsneg hs)
         have hfirst : 0 < s / 2 := by positivity
-        have hsecond : 0 ≤ t * z.re := mul_nonneg ht hz0.le
+        have hsecond := mul_nonneg ht hz0.le
         linarith
     · by_cases ht0 : t = 0
       · have hs1 : s = 1 := by linarith

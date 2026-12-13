@@ -72,22 +72,17 @@ theorem spatial_empirical_average_L1
     exact (integral_map (hmap i).measurable.aemeasurable hf.aestronglyMeasurable).symm
   have havg (n : ℕ) : Integrable (avg n) μ :=
     (integrable_finsetSum Finset.univ (fun i _ => hterm i.val)).const_mul _
-  have hg : Integrable g μ := by
-    change Integrable (fun p : Ω × (ℕ → S) => (∫ x, f p.1 x ∂ν)) (P.prod Q)
-    exact hf.integral_prod_left.comp_fst Q
+  have hg := hf.integral_prod_left.comp_fst Q
   have hgmean : (∫ p, g p ∂μ) = ∫ p : Ω × S, f p.1 p.2 ∂(P.prod ν) := by
-    change (∫ p, g p ∂(P.prod Q)) = _
     rw [integral_prod g hg]
     simp only [g, integral_const, probReal_univ, one_smul]
     exact (integral_prod _ hf).symm
   have hmean : Tendsto (fun n => ∫ p, avg n p ∂μ) atTop (𝓝 (∫ p, g p ∂μ)) := by
     apply tendsto_const_nhds.congr'
     filter_upwards [eventually_gt_atTop 0] with n hn
-    dsimp [avg]
     rw [integral_const_mul, integral_finsetSum _ (fun i _ => hterm i.val)]
     simp_rw [htermMean]
-    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-    rw [← mul_assoc, inv_mul_cancel₀ (by exact_mod_cast hn.ne'), one_mul, hgmean]
+    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← mul_assoc, inv_mul_cancel₀ (by exact_mod_cast hn.ne'), one_mul, hgmean]
   have hlim : ∀ᵐ p ∂μ, Tendsto (fun n => avg n p) atTop (𝓝 (g p)) := by
     apply (Measure.ae_prod_iff_ae_ae ?_).2
     · exact ae_empirical_average_tendsto P ν f hjoint hf.prod_right_ae

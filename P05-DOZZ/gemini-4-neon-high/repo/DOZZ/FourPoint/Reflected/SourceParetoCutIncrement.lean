@@ -64,16 +64,14 @@ theorem reflected_source_pareto_cut_increment_error
     (twoSidedReflectionCutMass_aemeasurable P γ H B Z
       (conditionedPair_aemeasurable P B ν hData.1)
       hData.2.1.2.2.2.1 hData.2.1.2.2.2.2.1).ennreal_toReal
-  have hAm : AEMeasurable A P :=
+  have hAm :=
     ((reflected_outerMass_measure_measurable γ α₁ α₂ α₃ ξ z).comp_aemeasurable
       (equatorGFF_GMC_aemeasurable P X hX γ hγ hγ₂ M hM)).ennreal_toReal
-  have hcoord : AEMeasurable (fun ω => Xc ω 0 (-Real.log ‖z‖+h)) P :=
+  have hcoord :=
     (hc.2.1 0 (-Real.log ‖z‖+h)).aemeasurable
   have hbm : AEMeasurable b P := by
-    dsimp only [b,reflected_radial_scale]
     exact ((hcoord.const_mul γ).sub aemeasurable_const).sub aemeasurable_const |>.exp
   have hbp (ω : Ω) : 0 < b ω := by
-    dsimp only [b,reflected_radial_scale]
     exact Real.exp_pos _
   obtain ⟨hAp,hF0,hF1⟩ := reflected_source_pareto_weights_integrable P X hX γ hγ hγ₂ M hM
     Xc hc ν h p α₁ α₂ α₃ ξ hν hh hp hξ hξ1 hα₁ hα₂ hα₃ z hz0 hz1 hz

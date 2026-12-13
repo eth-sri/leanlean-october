@@ -108,7 +108,7 @@ theorem affineSoftMax_derivative_bounds {ι : Type*} [Fintype ι] [Nonempty ι]
       (∀ x, ‖affineSoftMaxSecondDeriv a b β x‖ ≤ B₂) ∧
         ∀ x, 0 ≤ affineSoftMaxSecondDeriv a b β x := by
   classical
-  let B : ℝ := 1 + ∑ i, |a i|
+  let B := 1 + ∑ i, |a i|
   have hB : 0 ≤ B := by dsimp [B]; positivity
   have ha (i : ι) : |a i| ≤ B := by
     have h := Finset.single_le_sum (f := fun i => |a i|)

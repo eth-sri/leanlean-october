@@ -10,9 +10,7 @@ import Mathlib.Analysis.Analytic.Order
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.Topology.MetricSpace.Basic
 
-/-!
-# Codiscrete affine loci for the DOZZ identities
--/
+/-! # Codiscrete affine loci for the DOZZ identities -/
 
 @[expose] public section
 
@@ -20,131 +18,99 @@ open Complex Filter Set Topology
 
 namespace DOZZ.Proofs
 
-private lemma closedEmbedding_affine_nat {c d : ℂ} (hc : c ≠ 0) :
-    IsClosedEmbedding (fun n : ℕ => c * (n : ℂ) + d) := by
-  apply Metric.isClosedEmbedding_of_pairwise_le_dist (norm_pos_iff.mpr hc)
-  intro m n hmn
-  have hnat : (1 : ℝ) ≤ dist m n := Nat.pairwise_one_le_dist hmn
-  have hnat' : (1 : ℝ) ≤ |(m : ℝ) - n| := by
-    simpa only [Nat.dist_eq] using hnat
-  have hnorm : ‖(m : ℂ) - n‖ = |(m : ℝ) - n| := by
-    have hcast : (m : ℂ) - (n : ℂ) = (((m : ℝ) - n : ℝ) : ℂ) := by
-      push_cast
-      ring
-    rw [hcast, Complex.norm_real, Real.norm_eq_abs]
-  rw [dist_eq_norm]
-  calc
-    ‖c‖ = ‖c‖ * 1 := by ring
-    _ ≤ ‖c‖ * |(m : ℝ) - n| := mul_le_mul_of_nonneg_left hnat' (norm_nonneg _)
-    _ = ‖c * ((m : ℂ) - n)‖ := by rw [norm_mul, hnorm]
-    _ = ‖c * (m : ℂ) + d - (c * n + d)‖ := by congr 1; ring
-
-/- An affine function with nonzero slope avoids all nonpositive integer poles
-outside a codiscrete set. -/
 theorem eventually_affine_ne_neg_nat {c d : ℂ} (hc : c ≠ 0) :
     ∀ᶠ α : ℂ in codiscrete ℂ, ∀ n : ℕ, c * α + d ≠ -(n : ℂ) := by
   let f : ℕ → ℂ := fun n => -(c⁻¹) * (n : ℂ) - d / c
   have hf : IsClosedEmbedding f := by
-    simpa [f, sub_eq_add_neg, neg_div] using
-      closedEmbedding_affine_nat (c := -(c⁻¹)) (d := -d / c)
-        (neg_ne_zero.mpr (inv_ne_zero hc))
-  have hbad : (Set.range f)ᶜ ∈ codiscrete ℂ := by
-    apply compl_mem_codiscrete_iff.mpr
-    exact ⟨hf.isClosed_range, hf.isEmbedding.isInducing.isDiscrete_range⟩
-  filter_upwards [hbad] with α hα n
-  intro heq
-  apply hα
-  refine ⟨n, ?_⟩
-  have hsolve : α = f n := by
-    calc
-      α = (-(n : ℂ) - d) / c := by
-        apply (eq_div_iff hc).2
-        calc
-          α * c = c * α := mul_comm _ _
-          _ = -(n : ℂ) - d := by linear_combination heq
-      _ = f n := by
-        dsimp [f]
-        field_simp [hc]
-  exact hsolve.symm
+    apply Metric.isClosedEmbedding_of_pairwise_le_dist (norm_pos_iff.mpr (neg_ne_zero.mpr (inv_ne_zero hc)))
+    intro m n hmn
+    have h1 : (1 : ℝ) ≤ |(m : ℝ) - n| := by simpa [Nat.dist_eq] using Nat.pairwise_one_le_dist hmn
+    have h2 : ‖(m : ℂ) - n‖ = |(m : ℝ) - n| := by
+      rw [show (m : ℂ) - n = (((m : ℝ) - n : ℝ) : ℂ) by push_cast; ring, Complex.norm_real, Real.norm_eq_abs]
+    rw [dist_eq_norm, show f m - f n = -(c⁻¹) * ((m : ℂ) - n) by dsimp [f]; ring, norm_mul, h2]
+    nlinarith [norm_nonneg (-(c⁻¹))]
+  filter_upwards [compl_mem_codiscrete_iff.mpr ⟨hf.isClosed_range, hf.isEmbedding.isInducing.isDiscrete_range⟩] with α hα n heq
+  refine hα ⟨n, ?_⟩
+  dsimp [f]; field_simp [hc]; linear_combination -heq
 
-/-- `lFun` is finite and nonzero on an affine argument off a codiscrete set. -/
 theorem eventually_affine_lFun_ne_zero {c d : ℂ} (hc : c ≠ 0) :
     ∀ᶠ α : ℂ in codiscrete ℂ, lFun (c * α + d) ≠ 0 := by
-  have hnum := eventually_affine_ne_neg_nat (c := c) (d := d) hc
-  have hden := eventually_affine_ne_neg_nat (c := -c) (d := 1 - d)
-    (neg_ne_zero.mpr hc)
-  filter_upwards [hnum, hden] with α hnum hden
-  have hden' : ∀ n : ℕ, 1 - (c * α + d) ≠ -(n : ℂ) := by
-    intro n hn
-    apply hden n
-    convert hn using 1
-    ring
-  unfold lFun
-  exact div_ne_zero (Complex.Gamma_ne_zero hnum) (Complex.Gamma_ne_zero hden')
+  filter_upwards [eventually_affine_ne_neg_nat hc, eventually_affine_ne_neg_nat (c := -c) (d := 1 - d) (neg_ne_zero.mpr hc)]
+    with α h1 h2
+  exact div_ne_zero (Complex.Gamma_ne_zero h1) (Complex.Gamma_ne_zero fun n hn => h2 n (by linear_combination hn))
 
-/- Every affine pullback of a nontrivial entire Upsilon is nonzero off a
-codiscrete set. -/
 theorem eventually_upsilon_affine_ne_zero {γ : ℝ} {U : ℂ → ℂ}
     (hγ : 0 < γ) (hU : IsUpsilon γ U) {c d : ℂ} (hc : c ≠ 0) :
     ∀ᶠ α : ℂ in codiscrete ℂ, U (c * α + d) ≠ 0 := by
-  let f : ℂ → ℂ := fun α => U (c * α + d)
-  have hf : AnalyticOnNhd ℂ f Set.univ := by
-    intro α hα
-    change AnalyticAt ℂ (fun x : ℂ => U (c * x + d)) α
-    exact AnalyticAt.comp (f := fun x : ℂ => c * x + d) (g := U) (x := α)
-      (hU.1.analyticAt (c * α + d)) (by fun_prop)
-  let α₀ : ℂ := ((Q γ : ℂ) / 2 - d) / c
-  have harg : c * α₀ + d = (Q γ : ℂ) / 2 := by
-    dsimp [α₀]
-    field_simp [hc]
-    ring
-  have hcenter := IsUpsilon.center hγ hU
-  have hf₀ : f α₀ ≠ 0 := by
-    rw [show f α₀ = U (c * α₀ + d) by rfl, harg, hcenter]
+  have hf : AnalyticOnNhd ℂ (fun α => U (c * α + d)) Set.univ := fun α _ =>
+    (hU.1.analyticAt _).comp (by fun_prop)
+  have hf₀ : U (c * (((Q γ : ℂ) / 2 - d) / c) + d) ≠ 0 := by
+    rw [show c * (((Q γ : ℂ) / 2 - d) / c) + d = (Q γ : ℂ) / 2 by field_simp [hc]; ring, IsUpsilon.center hγ hU]
     norm_num
-  have hcodiscrete := hf.preimage_zero_mem_codiscrete hf₀
-  filter_upwards [hcodiscrete] with α hα
-  exact hα
+  exact hf.preimage_zero_mem_codiscrete hf₀
 
-/-- The special value `l(γ²/4)` is the corresponding real Gamma ratio. -/
 theorem lFun_gammaSq_real (γ : ℝ) :
-    lFun ((γ : ℂ) ^ 2 / 4) =
-      ((Real.Gamma (γ ^ 2 / 4) / Real.Gamma (1 - γ ^ 2 / 4) : ℝ) : ℂ) := by
-  have harg : ((γ : ℂ) ^ 2 / 4) = ((γ ^ 2 / 4 : ℝ) : ℂ) := by
-    push_cast
-    ring
-  rw [harg]
-  unfold lFun
-  have hden : Complex.Gamma (1 - (γ ^ 2 / 4 : ℝ)) =
-      (Real.Gamma (1 - γ ^ 2 / 4) : ℂ) := by
-    convert Complex.Gamma_ofReal (1 - γ ^ 2 / 4) using 1
-    simp
-  rw [Complex.Gamma_ofReal, hden]
-  exact (Complex.ofReal_div _ _).symm
+    lFun ((γ : ℂ) ^ 2 / 4) = ((Real.Gamma (γ ^ 2 / 4) / Real.Gamma (1 - γ ^ 2 / 4) : ℝ) : ℂ) := by
+  rw [lFun, show (γ : ℂ) ^ 2 / 4 = ((γ ^ 2 / 4 : ℝ) : ℂ) by push_cast; ring,
+    show 1 - ((γ ^ 2 / 4 : ℝ) : ℂ) = ((1 - γ ^ 2 / 4 : ℝ) : ℂ) by push_cast; ring,
+    Complex.Gamma_ofReal, Complex.Gamma_ofReal, Complex.ofReal_div]
 
-/-- The DOZZ base `dozzBase γ μ` is positive on the physical parameter range. -/
 theorem dozzBase_pos {γ μ : ℝ} (hγ : 0 < γ) (hγ2 : γ < 2) (hμ : 0 < μ) :
     0 < dozzBase γ μ := by
   have hq : 0 < γ ^ 2 / 4 := by positivity
-  have hq1 : 0 < 1 - γ ^ 2 / 4 := by nlinarith
-  rw [dozzBase, lFun_gammaSq_real]
-  simp only [Complex.ofReal_re]
-  exact mul_pos (mul_pos Real.pi_pos hμ)
-    (div_pos (Real.Gamma_pos_of_pos hq) (Real.Gamma_pos_of_pos hq1))
+  rw [dozzBase, lFun_gammaSq_real, Complex.ofReal_re]
+  exact mul_pos (mul_pos Real.pi_pos hμ) (div_pos (Real.Gamma_pos_of_pos hq) (Real.Gamma_pos_of_pos (by nlinarith)))
 
-/-- The reflected `lFun` factors multiply to the reciprocal square. -/
 theorem lFun_mul_neg {q : ℂ} (hq : q ≠ 0)
     (hΓq : Complex.Gamma q ≠ 0) (hΓnegq : Complex.Gamma (-q) ≠ 0) :
     lFun q * lFun (-q) = -1 / q ^ 2 := by
-  have hrec₁ : Complex.Gamma (1 - q) = -q * Complex.Gamma (-q) := by
-    simpa [sub_eq_add_neg, add_comm] using
-      Complex.Gamma_add_one (-q) (neg_ne_zero.mpr hq)
-  have hrec₂ : Complex.Gamma (1 + q) = q * Complex.Gamma q := by
-    simpa [add_comm] using Complex.Gamma_add_one q hq
-  unfold lFun
-  rw [hrec₁, show 1 - -q = 1 + q by ring, hrec₂]
+  rw [lFun, lFun, show 1 - -q = q + 1 by ring, show 1 - q = -q + 1 by ring,
+    Complex.Gamma_add_one (-q) (neg_ne_zero.mpr hq), Complex.Gamma_add_one q hq]
   field_simp [hq, hΓq, hΓnegq]
 
-end DOZZ.Proofs
+/-- Shared codiscrete algebraic step for both DOZZ formula shift equations (`s = γ/2` and `s = 2/γ`). -/
+theorem dozzFormula_shift_of_step {γ μ : ℝ} {U : ℂ → ℂ} (hγ : 0 < γ) (hU : IsUpsilon γ U)
+    {s : ℂ} {k coeff : ℂ → ℂ} (α₂ α₃ : ℂ)
+    (hUshift : ∀ᶠ α in codiscrete ℂ,
+      U (α + s) = k α * k (α - s) * U (α - s) ∧
+      U ((α + s + α₂ + α₃ - 2 * Q γ) / 2) = k ((α - s + α₂ + α₃ - 2 * Q γ) / 2) * U ((α - s + α₂ + α₃ - 2 * Q γ) / 2) ∧
+      U ((α - s + α₂ + α₃) / 2 - (α - s)) = k ((α + s + α₂ + α₃) / 2 - (α + s)) * U ((α + s + α₂ + α₃) / 2 - (α + s)) ∧
+      U ((α + s + α₂ + α₃) / 2 - α₂) = k ((α - s + α₂ + α₃) / 2 - α₂) * U ((α - s + α₂ + α₃) / 2 - α₂) ∧
+      U ((α + s + α₂ + α₃) / 2 - α₃) = k ((α - s + α₂ + α₃) / 2 - α₃) * U ((α - s + α₂ + α₃) / 2 - α₃))
+    (hscal : ∀ᶠ α in codiscrete ℂ,
+      ((dozzBase γ μ * (γ / 2) ^ (2 - γ ^ 2 / 2) : ℝ) : ℂ) ^ ((2 * Q γ - (α + s + α₂ + α₃)) / γ) *
+        k α * k (α - s) * k ((α + s + α₂ + α₃) / 2 - (α + s)) =
+      coeff α * ((dozzBase γ μ * (γ / 2) ^ (2 - γ ^ 2 / 2) : ℝ) : ℂ) ^ ((2 * Q γ - (α - s + α₂ + α₃)) / γ) *
+        k ((α - s + α₂ + α₃ - 2 * Q γ) / 2) * k ((α - s + α₂ + α₃) / 2 - α₂) * k ((α - s + α₂ + α₃) / 2 - α₃)) :
+    ∀ᶠ α₁ in codiscrete ℂ,
+      dozzFormula γ μ U (α₁ + s) α₂ α₃ = coeff α₁ * dozzFormula γ μ U (α₁ - s) α₂ α₃ := by
+  have hhalf : (1 / 2 : ℂ) ≠ 0 := by norm_num
+  have hnhalf : (-1 / 2 : ℂ) ≠ 0 := by norm_num
+  filter_upwards [hUshift, hscal,
+    eventually_upsilon_affine_ne_zero hγ hU (d := (α₂ + α₃ - s - 2 * Q γ) / 2) hhalf,
+    eventually_upsilon_affine_ne_zero hγ hU (d := (α₂ + α₃ + s - 2 * Q γ) / 2) hhalf,
+    eventually_upsilon_affine_ne_zero hγ hU (d := (α₂ + α₃ - s) / 2) hnhalf,
+    eventually_upsilon_affine_ne_zero hγ hU (d := (α₂ + α₃ + s) / 2) hnhalf,
+    eventually_upsilon_affine_ne_zero hγ hU (d := (-α₂ + α₃ - s) / 2) hhalf,
+    eventually_upsilon_affine_ne_zero hγ hU (d := (-α₂ + α₃ + s) / 2) hhalf,
+    eventually_upsilon_affine_ne_zero hγ hU (d := (α₂ - α₃ - s) / 2) hhalf,
+    eventually_upsilon_affine_ne_zero hγ hU (d := (α₂ - α₃ + s) / 2) hhalf]
+    with α ⟨hA, h0, h1, h2, h3⟩ hs hu0 hu0p hu1 hu1p hu2 hu2p hu3 hu3p
+  have e0 : (1 / 2 : ℂ) * α + (α₂ + α₃ - s - 2 * Q γ) / 2 = (α - s + α₂ + α₃ - 2 * Q γ) / 2 := by ring
+  have e0p : (1 / 2 : ℂ) * α + (α₂ + α₃ + s - 2 * Q γ) / 2 = (α + s + α₂ + α₃ - 2 * Q γ) / 2 := by ring
+  have e1 : (-1 / 2 : ℂ) * α + (α₂ + α₃ - s) / 2 = (α + s + α₂ + α₃) / 2 - (α + s) := by ring
+  have e1p : (-1 / 2 : ℂ) * α + (α₂ + α₃ + s) / 2 = (α - s + α₂ + α₃) / 2 - (α - s) := by ring
+  have e2 : (1 / 2 : ℂ) * α + (-α₂ + α₃ - s) / 2 = (α - s + α₂ + α₃) / 2 - α₂ := by ring
+  have e2p : (1 / 2 : ℂ) * α + (-α₂ + α₃ + s) / 2 = (α + s + α₂ + α₃) / 2 - α₂ := by ring
+  have e3 : (1 / 2 : ℂ) * α + (α₂ - α₃ - s) / 2 = (α - s + α₂ + α₃) / 2 - α₃ := by ring
+  have e3p : (1 / 2 : ℂ) * α + (α₂ - α₃ + s) / 2 = (α + s + α₂ + α₃) / 2 - α₃ := by ring
+  rw [e0] at hu0; rw [e0p] at hu0p; rw [e1] at hu1; rw [e1p] at hu1p
+  rw [e2] at hu2; rw [e2p] at hu2p; rw [e3] at hu3; rw [e3p] at hu3p
+  unfold dozzFormula
+  rw [← mul_div_assoc, div_eq_div_iff (by positivity) (by positivity)]
+  rw [hA, h0, h1, h2, h3]
+  linear_combination (deriv U 0 * U (α - s) * U α₂ * U α₃ *
+    U ((α - s + α₂ + α₃ - 2 * Q γ) / 2) * U ((α + s + α₂ + α₃) / 2 - (α + s)) *
+    U ((α - s + α₂ + α₃) / 2 - α₂) * U ((α - s + α₂ + α₃) / 2 - α₃)) * hs
 
-end
+end DOZZ.Proofs

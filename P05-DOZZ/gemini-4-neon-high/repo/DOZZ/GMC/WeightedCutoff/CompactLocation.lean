@@ -54,7 +54,6 @@ theorem cutoffWeightedGmcBallMoment_translate_compact
     linarith
   have hzeroB : ‖(0 : ℂ)‖ + ρ ≤ B := by
     simp only [norm_zero, zero_add]
-    dsimp [B]
     linarith [norm_nonneg zmax]
   have hcmp := cutoffWeightedGmcBallMoment_translate_le P X hX Xc hXc γ t.1 t.2
     z 0 ρ B δ hρ hB hzB hzeroB hδ (by linarith)

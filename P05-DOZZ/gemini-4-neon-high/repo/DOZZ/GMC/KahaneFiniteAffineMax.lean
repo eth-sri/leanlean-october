@@ -91,7 +91,6 @@ theorem kahane_finite_affine_max
       B₁ B₂ (fun x => affineSoftMax_hasDerivAt c d _ x hβ.ne')
       (fun x => affineSoftMaxDeriv_hasDerivAt c d _ x) _ hB₁ hB₂
       (fun x _ => hnonneg x) hcov
-    change Measurable (fun x => affineSoftMaxSecondDeriv c d ((n : ℝ) + 1) x)
     unfold affineSoftMaxSecondDeriv affineSoftMaxSum
       affineSoftMaxSlopeSum affineSoftMaxSlopeSquareSum
     fun_prop

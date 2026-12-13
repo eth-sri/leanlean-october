@@ -28,7 +28,6 @@ noncomputable def euclideanInv : ℂ → ℂ := EuclideanGeometry.inversion 0 1
 theorem euclideanInv_eq_star_inv (z : ℂ) : euclideanInv z = star (z⁻¹) := by
   by_cases hz : z = 0
   · simp [euclideanInv, hz, EuclideanGeometry.inversion]
-  have hn : ‖z‖ ≠ 0 := (norm_pos_iff.mpr hz).ne'
   rw [euclideanInv, EuclideanGeometry.inversion, dist_eq_norm]
   simp only [sub_zero, vadd_eq_add, add_zero]
   rw [Complex.inv_def, Complex.normSq_eq_norm_sq]
@@ -122,7 +121,6 @@ theorem euclideanInv_preimage_image_away (A : Set ℂ) :
         exact h
       exact hx.2 hx0
   · intro hy
-    change euclideanInv y ∈ A ∧ y ≠ 0 at hy
     refine ⟨euclideanInv y, ?_, euclideanInv_involutive y⟩
     constructor
     · exact hy.1
@@ -239,8 +237,7 @@ theorem gmcReferenceMeasure_map_complexInv :
       (⇑Complex.conjLIE : ℂ → ℂ) ∘ euclideanInv := by
     funext x
     rfl
-  rw [hfun]
-  rw [hcomp]
+  rw [hfun, hcomp]
   rw [← AEMeasurable.map_map_of_aemeasurable
     (Complex.conjLIE.measurePreserving.measurable.aemeasurable)
     (euclideanInv_measurable.aemeasurable)]

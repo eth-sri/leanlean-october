@@ -151,7 +151,6 @@ theorem continuous_path_solution_lifts_unique
     Subtype.connectedSpace ⟨⟨0, by simp⟩, isPreconnected_Icc⟩
   have hnonempty : S.Nonempty := by
     refine ⟨⟨0, by simp⟩, ?_⟩
-    change F 0 = G 0
     exact hstart
   have huniv : S = Set.univ := by
     rcases (@isClopen_iff I _ hconn.toPreconnectedSpace S).mp ⟨hclosed, hopen⟩ with hempty | huniv

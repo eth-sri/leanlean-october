@@ -179,13 +179,9 @@ theorem continuous_path_ge_iff_rational_ge
     obtain ⟨q, hqU⟩ := Rat.denseRange_cast.exists_mem_open hUopen hUnonempty
     have hqU' : t < (q : ℝ) ∧ F (q : ℝ) < c := hqU
     have hq0 : (0 : ℝ) ≤ (q : ℝ) := le_trans ht (le_of_lt hqU'.1)
-    have hqF : F (q : ℝ) = p ⟨(q : ℝ), hq0⟩ := by
-      change p ⟨max (q : ℝ) 0, le_max_right _ _⟩ = p ⟨(q : ℝ), hq0⟩
-      congr 1
-      exact Subtype.ext (max_eq_left hq0)
+    have hqF : F (q : ℝ) = p ⟨(q : ℝ), hq0⟩ := by grind
     have hqbound := h q hqU'.1
-    have hqbelow : p ⟨(q : ℝ), hq0⟩ < c := by
-      simpa only [hqF] using hqU'.2
+    have hqbelow : p ⟨(q : ℝ), hq0⟩ < c := by linarith
     exact (not_lt_of_ge hqbound) hqbelow
 
 end DOZZ.Proofs

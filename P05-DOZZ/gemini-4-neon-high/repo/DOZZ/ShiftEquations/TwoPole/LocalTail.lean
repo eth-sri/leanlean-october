@@ -94,7 +94,7 @@ private theorem ennrpow_pole_eq {p r s a b : ℝ} (hp : 0 < p) (hr : 0 ≤ r) (h
     ENNReal.rpow (ENNReal.ofReal p / ENNReal.ofReal r) a *
         ENNReal.rpow (ENNReal.ofReal p / ENNReal.ofReal s) b =
       ENNReal.ofReal (p ^ a * (p / s) ^ b) * ENNReal.rpow (ENNReal.ofReal r) (-a) := by
-  have hps : 0 < p / s := div_pos hp hs
+  have hps := div_pos hp hs
   have hfin : ENNReal.rpow (ENNReal.ofReal p / ENNReal.ofReal s) b =
       ENNReal.ofReal ((p / s) ^ b) := by
     rw [ENNReal.rpow_eq_pow, ← ENNReal.ofReal_div_of_pos hs, ENNReal.ofReal_rpow_of_pos hps]
@@ -105,9 +105,9 @@ private theorem ennrpow_pole_eq {p r s a b : ℝ} (hp : 0 < p) (hr : 0 ≤ r) (h
     · subst ha0
       simp [ENNReal.rpow_eq_pow]
     · have hp0 : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.mpr hp).ne'
-      have hq0 : ENNReal.ofReal ((p / s) ^ b) ≠ 0 :=
+      have hq0 :=
         (ENNReal.ofReal_pos.mpr (Real.rpow_pos_of_pos hps b)).ne'
-      have hX : ENNReal.ofReal (p ^ a * (p / s) ^ b) ≠ 0 :=
+      have hX :=
         (ENNReal.ofReal_pos.mpr (mul_pos (Real.rpow_pos_of_pos hp a)
           (Real.rpow_pos_of_pos hps b))).ne'
       rw [ENNReal.ofReal_zero, ENNReal.div_zero hp0, ENNReal.rpow_eq_pow,
@@ -222,7 +222,7 @@ private theorem clamp_le {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (z x : ℂ) :
   have h0 : 0 ≤ min ‖x‖ 3 := le_min (norm_nonneg x) (by norm_num)
   have h1 : 1 ≤ max ‖x + z‖ 1 := le_max_right _ _
   have h3 : min ‖x‖ 3 ≤ 3 := min_le_right _ _
-  have h4 : min ‖x‖ 3 / max ‖x + z‖ 1 ≤ 3 := (div_le_self h0 h1).trans h3
+  have h4 := (div_le_self h0 h1).trans h3
   have h5 : 0 ≤ min ‖x‖ 3 / max ‖x + z‖ 1 := div_nonneg h0 (zero_le_one.trans h1)
   rw [Real.rpow_add (by norm_num)]
   exact mul_le_mul (Real.rpow_le_rpow h0 h3 ha) (Real.rpow_le_rpow h5 h4 hb)
@@ -251,7 +251,7 @@ private theorem contDiffOn_clamp (a b : ℝ) {z : ℂ} (hz : ‖z‖ = 2) :
     (contDiffAt_id.add contDiffAt_const).norm ℝ hxz
   have hne1 : ‖x‖ ≠ 0 := by linarith
   have hne2 : ‖x + z‖ ≠ 0 := by linarith
-  have hq : ContDiffAt ℝ 1 (fun y : ℂ => ‖y‖ / ‖y + z‖) x := hn1.fun_div hn2 hne2
+  have hq := hn1.fun_div hn2 hne2
   exact ((hn1.rpow_const_of_ne hne1).mul
     (hq.rpow_const_of_ne (div_ne_zero hne1 hne2))).contDiffWithinAt
 

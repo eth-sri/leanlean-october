@@ -53,8 +53,8 @@ theorem exists_physical_inversion_representative
       (show horizontalStrip h ⊆ {z : ℂ | |z.im| ≤ h} from
         fun z hz => (show |z.im| < h from hz).le) hc
     exact fun z hz => (hcl hz).trans_lt hhH
-  let R₀ : ℂ → ℂ := fun z => if z ∈ horizontalStrip h then F z else 1
-  let R : ℂ → ℂ := fun z =>
+  let R₀ := fun z => if z ∈ horizontalStrip h then F z else 1
+  let R := fun z =>
     if z.im = 0 ∧ lo < z.re ∧ z.re < hi then v z.re else R₀ z
   have hreal (z : ℂ) (hz : z.im = 0) : z ∈ horizontalStrip h := by
     simpa only [horizontalStrip, mem_ofPred_eq, hz, abs_zero] using hh

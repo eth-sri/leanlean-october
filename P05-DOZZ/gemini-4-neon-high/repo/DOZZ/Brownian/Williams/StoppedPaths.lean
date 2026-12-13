@@ -30,7 +30,7 @@ namespace DOZZ.Proofs
 /-- The compact crossing event is jointly measurable in its level and continuous path. -/
 theorem measurableSet_brownianPath_joint_crossing (T : ℝ≥0) :
     MeasurableSet {z : ℝ × BrownianPath | ∃ u ≤ T, z.1 ≤ z.2 u} := by
-  have hm : Measurable (fun p : BrownianPath => ⨆ u : Iic T, p u) :=
+  have hm :=
     (measurable_brownianPath_runningMaximum T).mono
       ((brownianRawFiltration _ (fun t => ContinuousMap.measurable_eval t)).le T) le_rfl
   have he : {z : ℝ × BrownianPath | ∃ u ≤ T, z.1 ≤ z.2 u} =
@@ -84,9 +84,7 @@ theorem firstPassageTime_le_iff (p : BrownianPath) (c : ℝ) (s : ℝ≥0) :
       apply Set.eq_empty_iff_forall_notMem.mpr
       intro u hu
       exact hh ⟨u,hu⟩
-    rw [firstPassageTime,he]
-    have hempty : sInf (∅ : Set ℝ≥0) = 0 := NNReal.sInf_empty
-    rw [hempty]
+    rw [firstPassageTime,he, NNReal.sInf_empty]
     exact ⟨fun _ => Or.inl hh,fun _ => zero_le⟩
 
 /-- The literal first-passage time is jointly measurable, including its no-hit value zero. -/
@@ -111,7 +109,6 @@ theorem measurable_firstPassageTime (c : ℝ) : Measurable (fun p => firstPassag
 theorem continuous_stopBrownianPath :
     Continuous (fun z : ℝ≥0 × BrownianPath => stopBrownianPath z.2 z.1) := by
   apply ContinuousMap.continuous_of_continuous_uncurry
-  change Continuous (fun z : (ℝ≥0 × BrownianPath) × ℝ≥0 => z.1.2 (min z.2 z.1.1))
   exact continuous_eval.comp (continuous_fst.snd.prodMk (continuous_snd.min continuous_fst.fst))
 
 /-- The drift definition `DOZZ.driftedBrownianPath` used in the marked paths is the same literal
@@ -167,7 +164,6 @@ noncomputable def brownianTranslatePath (s : ℝ≥0) (p : BrownianPath) : Brown
 theorem continuous_brownianTranslatePath :
     Continuous (fun z : ℝ≥0 × BrownianPath => brownianTranslatePath z.1 z.2) := by
   apply ContinuousMap.continuous_of_continuous_uncurry
-  change Continuous (fun z : (ℝ≥0 × BrownianPath) × ℝ≥0 => z.1.2 (z.1.1+z.2))
   exact continuous_eval.comp (continuous_fst.snd.prodMk (continuous_fst.fst.add continuous_snd))
 
 /-- A level-distance test encoded as a literal continuous path. -/
@@ -178,7 +174,6 @@ noncomputable def brownianLevelDistancePath (c : ℝ) (p : BrownianPath) : Brown
 theorem continuous_brownianLevelDistancePath :
     Continuous (fun z : ℝ × BrownianPath => brownianLevelDistancePath z.1 z.2) := by
   apply ContinuousMap.continuous_of_continuous_uncurry
-  change Continuous (fun z : (ℝ × BrownianPath) × ℝ≥0 => -|z.1.2 z.2+z.1.1|)
   exact ((continuous_eval.comp (continuous_fst.snd.prodMk continuous_snd)).add continuous_fst.fst).abs.neg
 
 /-- A compact level hit is the zero maximum of the negative level-distance test. -/
@@ -339,7 +334,7 @@ theorem firstPassageTime_eq_capped_of_hit (p : BrownianPath) (c : ℝ) (T : ℝ�
 theorem measurable_positiveFirstHit_kernel (P : Measure BrownianPath) [SFinite P]
     (ν : ℝ) (F : ℝ × StoppedBrownianPath → ℝ≥0∞) (hF : Measurable F) :
     Measurable (fun m : ℝ => ∫⁻ u, F (m,u) ∂P.map (positiveDriftFirstHitSegment ν m)) := by
-  have hm : Measurable (fun z : ℝ × BrownianPath => F (z.1,positiveDriftFirstHitSegment ν z.1 z.2)) :=
+  have hm :=
     hF.comp (measurable_fst.prodMk (measurable_positiveDriftFirstHitSegment_joint ν))
   convert hm.lintegral_prod_right' (ν := P) using 1
   funext m

@@ -37,7 +37,7 @@ theorem finite_gaussian_wick_pair_tilt
         DOZZ.gaussianCovariance P (fun ω => Z ω i) (fun ω => Z ω p) + γ *
         DOZZ.gaussianCovariance P (fun ω => Z ω i) (fun ω => Z ω q)) ∂P) := by
   classical
-  let a : ι → ℝ := fun i => (if i = p then γ else 0) + (if i = q then γ else 0)
+  let a := fun i => (if i = p then γ else 0) + (if i = q then γ else 0)
   have hselect (g : ι → ℝ) (r : ι) :
       (∑ i, (if i = r then γ else 0) * g i) = γ * g r := by
     classical
@@ -129,7 +129,7 @@ theorem finite_gaussian_wick_pair_tilt
     congr 1
     ring
   have htilt := DOZZ.Proofs.finite_gaussian_tilt P Z hZ a F hF
-  let c : ℝ≥0∞ := ENNReal.ofReal (Real.exp (γ ^ 2 / 2 *
+  let c := ENNReal.ofReal (Real.exp (γ ^ 2 / 2 *
     (DOZZ.gaussianCovariance P (fun ω => Z ω p) (fun ω => Z ω q) +
       DOZZ.gaussianCovariance P (fun ω => Z ω q) (fun ω => Z ω p))))
   calc

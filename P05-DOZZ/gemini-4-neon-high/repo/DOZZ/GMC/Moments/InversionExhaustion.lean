@@ -49,7 +49,6 @@ theorem gmcInversionCutoff_support_bounds (n : ℕ) :
     intro x hx hxball
     exact hx (by dsimp only; rw [c.one_of_mem_closedBall (ball_subset_closedBall hxball)]; simp)
   intro x hx
-  change x ∈ tsupport (fun x => b x * (1 - c x)) at hx
   have hlo := hmask (tsupport_mul_subset_right hx)
   have hhi := tsupport_mul_subset_left hx
   rw [b.tsupport_eq] at hhi

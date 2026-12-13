@@ -188,11 +188,7 @@ theorem equatorGFF_extendedSeiberg_moment
   set c : ℝ≥0∞ := ENNReal.ofReal ((2 : ℝ) ^ (-∑ j, |γ * α j|)) *
     ENNReal.ofReal ((1 + 2 * ∑ j, ‖z j‖ + 2) ^ (-|γ * αinf|)) with hc
   set B : Set ℂ := Metric.ball (((1 + 2 * ∑ j, ‖z j‖ + 1 : ℝ)) : ℂ) (1 / 8) with hB
-  have hc0 : c ≠ 0 := by
-    have hsum : 0 ≤ ∑ j, ‖z j‖ := Finset.sum_nonneg fun j _ => norm_nonneg _
-    refine mul_ne_zero ?_ ?_
-    · exact (ENNReal.ofReal_pos.mpr (Real.rpow_pos_of_pos (by norm_num) _)).ne'
-    · exact (ENNReal.ofReal_pos.mpr (Real.rpow_pos_of_pos (by linarith) _)).ne'
+  have hc0 : c ≠ 0 := by positivity
   have hctop : c ≠ ⊤ := ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top
   obtain ⟨hRr1, hzRr⟩ := coulomb_exterior_radius_bounds z
   have hlow : ∀ ω, c * M ω B ≤ Z ω := fun ω =>

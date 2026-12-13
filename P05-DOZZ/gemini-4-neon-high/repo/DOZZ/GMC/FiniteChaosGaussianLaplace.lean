@@ -71,17 +71,17 @@ theorem kahane_finite_laplace_lintegral
     rw [Real.norm_eq_abs, abs_of_nonneg (Real.exp_nonneg _)]
     apply Real.exp_le_one_iff.mpr
     nlinarith [hs, hmass]
-  have hFXsrc : Integrable (fun ω => FX (X ω)) PX :=
+  have hFXsrc :=
     Integrable.of_bound
       (hFXcont.aestronglyMeasurable.comp_aemeasurable hXae) 1
       (ae_of_all PX fun ω => hFXbound (X ω))
-  have hFYsrc : Integrable (fun ω => FY (Y ω)) PY :=
+  have hFYsrc :=
     Integrable.of_bound
       (hFYcont.aestronglyMeasurable.comp_aemeasurable hYae) 1
       (ae_of_all PY fun ω => hFYbound (Y ω))
-  have hFXmap : Integrable FX (PX.map X) :=
+  have hFXmap :=
     (integrable_map_measure hFXcont.aestronglyMeasurable hXae).mpr hFXsrc
-  have hFYmap : Integrable FY (PY.map Y) :=
+  have hFYmap :=
     (integrable_map_measure hFYcont.aestronglyMeasurable hYae).mpr hFYsrc
   have hVarX (i : Fin (n + 1)) :
       DOZZ.gaussianVariance PX (fun ω => X ω i) = finiteChaosMatrixRowVariance A i := by

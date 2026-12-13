@@ -16,195 +16,87 @@ namespace DOZZ.Proofs
 open Filter Set
 open scoped Topology
 
-private theorem intCast_abs_sub_lower_bound (q : ℝ) (hq0 : 0 < q) (hq1 : q < 1)
-    (n : ℤ) :
-    min q (1 - q) ≤ |(n : ℝ) - q| := by
-  have hn : n ≤ 0 ∨ 1 ≤ n := by omega
-  rcases hn with hn | hn
-  · have hnR : (n : ℝ) ≤ 0 := by exact_mod_cast hn
-    rw [abs_of_nonpos (by linarith)]
-    exact (min_le_left q (1 - q)).trans (by linarith)
-  · have hnR : (1 : ℝ) ≤ n := by exact_mod_cast hn
-    rw [abs_of_nonneg (by linarith)]
-    exact (min_le_right q (1 - q)).trans (by linarith)
-
-private theorem realInterval_accumulates_in_complex (lo x hi : ℝ)
-    (hlo : lo < x) (hhi : x < hi) :
-    (x : ℂ) ∈ closure
-      ((fun y : ℝ => (y : ℂ)) '' (Ioo lo hi \ {x})) := by
-  rw [Metric.mem_closure_iff]
-  intro ε hε
-  let d : ℝ := min (ε / 2) ((hi - x) / 2)
-  have hd : 0 < d := by dsimp [d]; positivity
-  have hdε : d < ε := by
-    dsimp [d]
-    have hleft : ε / 2 < ε := by linarith
-    exact (min_le_left _ _).trans_lt hleft
-  have hdhi : d < hi - x := by
-    dsimp [d]
-    have hright : (hi - x) / 2 < hi - x := by linarith
-    exact (min_le_right _ _).trans_lt hright
-  have hy : x + d ∈ Ioo lo hi \ {x} := by
-    constructor
-    · constructor <;> linarith
-    · simp [ne_of_gt hd]
-  refine ⟨(x + d : ℝ), ?_, ?_⟩
-  · exact ⟨x + d, hy, rfl⟩
-  · have hdiff : (x : ℂ) - ((x + d : ℝ) : ℂ) = -(d : ℂ) := by push_cast; ring
-    rw [dist_eq_norm, hdiff, norm_neg, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hd]
-    exact hdε
-
-private theorem ofReal_interval_subset_ball {lo q hi r : ℝ}
-    (hleft : q - r ≤ lo) (hright : hi ≤ q + r)
-    {x : ℝ} (hx : x ∈ Ioo lo hi) :
-    (x : ℂ) ∈ Metric.ball (q : ℂ) r := by
-  rcases hx with ⟨hxlo, hxhi⟩
-  have hbound : |x - q| < r := by
-    apply abs_lt.mpr
-    constructor <;> linarith
-  rw [Metric.mem_ball, dist_eq_norm]
-  have hnorm : ‖(x : ℂ) - (q : ℂ)‖ = |x - q| := by
-    rw [show (x : ℂ) - (q : ℂ) = ((x - q : ℝ) : ℂ) by push_cast; ring,
-      Complex.norm_real, Real.norm_eq_abs]
-  rw [hnorm]
-  exact hbound
-
-private theorem ofReal_ball_subset_integerRange_compl (q r : ℝ)
-    (hq0 : 0 < q) (hq1 : q < 1) (hr : r < min q (1 - q)) :
+private lemma real_ball_avoids_int (q r : ℝ) (k : ℤ) (h1 : (k : ℝ) < q - r) (h2 : q + r < (k : ℝ) + 1) :
     Metric.ball (q : ℂ) r ⊆ gaussConnectionIntegerRangeᶜ := by
-  intro z hz hzInt
-  rcases hzInt with ⟨n, hn⟩
-  subst z
-  have hdist : ‖(n : ℂ) - (q : ℂ)‖ < r := by
-    have hball := Metric.mem_ball.mp hz
-    simpa [dist_eq_norm] using hball
-  have hdistLower : min q (1 - q) ≤ ‖(n : ℂ) - (q : ℂ)‖ := by
-    have hnormEq : ‖(n : ℂ) - (q : ℂ)‖ = |(n : ℝ) - q| := by
-      calc
-        ‖(n : ℂ) - (q : ℂ)‖ = ‖(((n : ℝ) - q : ℝ) : ℂ)‖ := by
-          congr 1
-          push_cast
-          ring
-        _ = |(n : ℝ) - q| := by rw [Complex.norm_real, Real.norm_eq_abs]
-    rw [hnormEq]
-    exact intCast_abs_sub_lower_bound q hq0 hq1 n
-  linarith
+  rintro _ hz ⟨n, rfl⟩
+  have hd : |(n : ℝ) - q| < r := by
+    have h := Metric.mem_ball.mp hz
+    rw [dist_eq_norm, show (n : ℂ) - (q : ℂ) = (((n : ℝ) - q : ℝ) : ℂ) by push_cast; ring,
+      Complex.norm_real, Real.norm_eq_abs] at h
+    exact h
+  have hle : n ≤ k ∨ k + 1 ≤ n := by omega
+  rcases hle with h | h
+  · have : (n : ℝ) ≤ k := by exact_mod_cast h
+    linarith [(abs_lt.mp hd).1]
+  · have : (k : ℝ) + 1 ≤ n := by exact_mod_cast h
+    linarith [(abs_lt.mp hd).2]
 
-private theorem ofReal_mem_integerRange_compl_of_between_zero_one {x : ℝ}
-    (hx0 : 0 < x) (hx1 : x < 1) :
-    (x : ℂ) ∈ gaussConnectionIntegerRangeᶜ := by
-  rw [gaussConnectionIntegerRange, Set.mem_compl_iff]
-  rintro ⟨n, hn⟩
-  have hnC : ((n : ℝ) : ℂ) = (x : ℂ) := by
-    simpa only [Complex.ofReal_intCast] using hn
-  have hnR : (n : ℝ) = x := Complex.ofReal_injective hnC
-  have hnCases : n ≤ 0 ∨ 1 ≤ n := by omega
-  rcases hnCases with hn | hn
-  · have hn' : (n : ℝ) ≤ 0 := by exact_mod_cast hn
-    linarith
-  · have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
-    linarith
+private lemma eq_on_ball_of_real_Ioo {f g : ℂ → ℂ} {q r : ℝ} (hr : 0 < r)
+    (hf : AnalyticOnNhd ℂ f (Metric.ball (q : ℂ) r))
+    (hg : AnalyticOnNhd ℂ g (Metric.ball (q : ℂ) r))
+    (heq : ∀ x ∈ Ioo (q - r / 2) (q + r / 2), f (x : ℂ) = g (x : ℂ)) :
+    ∀ z ∈ Metric.ball (q : ℂ) r, f z = g z := by
+  have hcl : (q : ℂ) ∈ closure ({z | f z = g z} \ {(q : ℂ)}) := by
+    rw [Metric.mem_closure_iff]
+    intro ε hε
+    set d := min (ε / 2) (r / 4)
+    have hd : 0 < d := lt_min (half_pos hε) (by positivity)
+    refine ⟨((q + d : ℝ) : ℂ), ⟨heq (q + d) ⟨by linarith [min_le_right (ε / 2) (r / 4)],
+      by linarith [min_le_right (ε / 2) (r / 4)]⟩, fun h => by
+        have := Complex.ofReal_injective (Set.mem_singleton_iff.mp h); linarith⟩, ?_⟩
+    rw [dist_eq_norm, show (q : ℂ) - ((q + d : ℝ) : ℂ) = -(d : ℂ) by push_cast; ring,
+      norm_neg, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hd]
+    exact (min_le_left _ _).trans_lt (half_lt_self hε)
+  exact hf.eqOn_of_preconnected_of_mem_closure hg (convex_ball (q : ℂ) r).isPreconnected
+    (Metric.mem_ball_self hr) hcl
 
-/-- On the real Euler region, the first midpoint Cramer coefficient is the first Gamma
-coefficient. Nonintegrality is retained only for the ODE connection-basis hypotheses. -/
-
-private theorem secondCoefficient_realInterval_accumulates (lo x hi : ℝ)
-    (hlo : lo < x) (hhi : x < hi) :
-    (x : ℂ) ∈ closure
-      ((fun y : ℝ => (y : ℂ)) '' (Ioo lo hi \ {x})) := by
-  rw [Metric.mem_closure_iff]
-  intro ε hε
-  let d : ℝ := min (ε / 2) ((hi - x) / 2)
-  have hd : 0 < d := by dsimp [d]; positivity
-  have hdε : d < ε := by
-    dsimp [d]
-    have hleft : ε / 2 < ε := by linarith
-    exact (min_le_left _ _).trans_lt hleft
-  have hdhi : d < hi - x := by
-    dsimp [d]
-    have hright : (hi - x) / 2 < hi - x := by linarith
-    exact (min_le_right _ _).trans_lt hright
-  have hy : x + d ∈ Ioo lo hi \ {x} := by
-    constructor
-    · constructor <;> linarith
-    · simp [ne_of_gt hd]
-  refine ⟨(x + d : ℝ), ?_, ?_⟩
-  · exact ⟨x + d, hy, rfl⟩
-  · have hdiff : (x : ℂ) - ((x + d : ℝ) : ℂ) = -(d : ℂ) := by push_cast; ring
-    rw [dist_eq_norm, hdiff, norm_neg, Complex.norm_real, Real.norm_eq_abs,
-      abs_of_pos hd]
-    exact hdε
-
-private theorem secondCoefficient_ofReal_interval_subset_ball {lo q hi r : ℝ}
-    (hleft : q - r ≤ lo) (hright : hi ≤ q + r)
-    {x : ℝ} (hx : x ∈ Ioo lo hi) :
-    (x : ℂ) ∈ Metric.ball (q : ℂ) r := by
-  rcases hx with ⟨hxlo, hxhi⟩
-  have hbound : |x - q| < r := by
-    apply abs_lt.mpr
-    constructor <;> linarith
-  rw [Metric.mem_ball, dist_eq_norm]
-  have hnorm : ‖(x : ℂ) - (q : ℂ)‖ = |x - q| := by
-    rw [show (x : ℂ) - (q : ℂ) = ((x - q : ℝ) : ℂ) by push_cast; ring,
-      Complex.norm_real, Real.norm_eq_abs]
-  rw [hnorm]
-  exact hbound
-
-/-- A sufficiently small real-centered parameter ball avoids every integer. -/
-theorem plusSecondCoefficient_ofReal_ball_subset_integerRange_compl
-    (q r : ℝ) (hq0 : 0 < q) (hq1 : q < 1)
-    (hr : r < min q (1 - q)) :
-    Metric.ball (q : ℂ) r ⊆ gaussConnectionIntegerRangeᶜ := by
-  intro z hz hzInt
-  rcases hzInt with ⟨n, hn⟩
-  subst z
-  have hdist : ‖(n : ℂ) - (q : ℂ)‖ < r := by
-    have hball := Metric.mem_ball.mp hz
-    simpa [dist_eq_norm] using hball
-  have hdistLower : min q (1 - q) ≤ ‖(n : ℂ) - (q : ℂ)‖ := by
-    have hnormEq : ‖(n : ℂ) - (q : ℂ)‖ = |(n : ℝ) - q| := by
-      calc
-        ‖(n : ℂ) - (q : ℂ)‖ = ‖(((n : ℝ) - q : ℝ) : ℂ)‖ := by
-          congr 1
-          push_cast
-          ring
-        _ = |(n : ℝ) - q| := by rw [Complex.norm_real, Real.norm_eq_abs]
-    rw [hnormEq]
-    have hn' : n ≤ 0 ∨ 1 ≤ n := by omega
-    rcases hn' with hn' | hn'
-    · have hnR : (n : ℝ) ≤ 0 := by exact_mod_cast hn'
-      rw [abs_of_nonpos (by linarith)]
-      exact (min_le_left q (1 - q)).trans (by linarith)
-    · have hnR : (1 : ℝ) ≤ n := by exact_mod_cast hn'
-      rw [abs_of_nonneg (by linarith)]
-      exact (min_le_right q (1 - q)).trans (by linarith)
-  linarith
-
-/-- The radius-`1/16` ball centered at `-1/4` avoids the integer lattice. -/
-theorem plusSecondCoefficient_negativeQuarter_ball_avoids_integers :
-    Metric.ball (-(1 / 4 : ℂ)) (1 / 16 : ℝ) ⊆ gaussConnectionIntegerRangeᶜ := by
-  intro z hz hzInt
-  rcases hzInt with ⟨n, hn⟩
-  subst z
-  have hball := Metric.mem_ball.mp hz
-  have hnorm : ‖(n : ℂ) - (-(1 / 4 : ℂ))‖ = |(n : ℝ) + 1 / 4| := by
-    rw [show (n : ℂ) - (-(1 / 4 : ℂ)) = (((n : ℝ) + 1 / 4 : ℝ) : ℂ) by
-      push_cast; ring,
-      Complex.norm_real, Real.norm_eq_abs]
-  have hdist : |(n : ℝ) + 1 / 4| < 1 / 16 := by
-    rw [dist_eq_norm, hnorm] at hball
-    exact hball
-  have hncase : n ≤ -1 ∨ 0 ≤ n := by omega
-  rcases hncase with hnneg | hnnonneg
-  · have hnR : (n : ℝ) ≤ -1 := by exact_mod_cast hnneg
-    have hpos : (n : ℝ) + 1 / 4 ≤ 0 := by linarith
-    rw [abs_of_nonpos hpos] at hdist
-    norm_num at hdist
-    linarith
-  · have hnR : (0 : ℝ) ≤ n := by exact_mod_cast hnnonneg
-    rw [abs_of_nonneg (by linarith : 0 ≤ (n : ℝ) + 1 / 4)] at hdist
-    norm_num at hdist
-    linarith
+private lemma eq_on_box_of_real_box {f g : ℂ × ℂ × ℂ → ℂ}
+    {qC rC qD rD qA rA : ℝ} (hrC : 0 < rC) (hrD : 0 < rD) (hrA : 0 < rA)
+    (hSC : Metric.ball (qC : ℂ) rC ⊆ gaussConnectionIntegerRangeᶜ)
+    (hTC : Metric.ball (qD : ℂ) rD ⊆ gaussConnectionIntegerRangeᶜ)
+    (hf : ∀ p ∈ gaussConnectionParameterDomain, DifferentiableAt ℂ f p)
+    (hg : ∀ p ∈ gaussConnectionParameterDomain, DifferentiableAt ℂ g p)
+    (hreal : ∀ c ∈ Ioo (qC - rC / 2) (qC + rC / 2),
+      ∀ δ ∈ Ioo (qD - rD / 2) (qD + rD / 2),
+      ∀ a ∈ Ioo (qA - rA / 2) (qA + rA / 2),
+        f (gaussConnectionCoordinates c δ a) = g (gaussConnectionCoordinates c δ a)) :
+    ∀ c ∈ Metric.ball (qC : ℂ) rC, ∀ δ ∈ Metric.ball (qD : ℂ) rD, ∀ a ∈ Metric.ball (qA : ℂ) rA,
+      f (gaussConnectionCoordinates c δ a) = g (gaussConnectionCoordinates c δ a) := by
+  have hmem {q r x : ℝ} (_hr : 0 < r) (hx : x ∈ Ioo (q - r / 2) (q + r / 2)) :
+      (x : ℂ) ∈ Metric.ball (q : ℂ) r := by
+    rw [Metric.mem_ball, dist_eq_norm, show (x : ℂ) - (q : ℂ) = ((x - q : ℝ) : ℂ) by push_cast; ring,
+      Complex.norm_real, Real.norm_eq_abs, abs_lt]
+    exact ⟨by linarith [hx.1], by linarith [hx.2]⟩
+  have hcoord : ∀ {c δ a : ℂ}, c ∈ Metric.ball (qC : ℂ) rC → δ ∈ Metric.ball (qD : ℂ) rD →
+      gaussConnectionCoordinates c δ a ∈ gaussConnectionParameterDomain := fun hc hδ => by
+    have hp : _ ∧ _ := ⟨hSC hc, hTC hδ⟩
+    simpa [gaussConnectionCoordinates, gaussConnectionParameterDomain,
+      gaussConnectionIntegerRange, eq_comm] using hp
+  have han {F : ℂ × ℂ × ℂ → ℂ} (hF : ∀ p ∈ gaussConnectionParameterDomain, DifferentiableAt ℂ F p)
+      {S : Set ℂ} (hS : IsOpen S) {φ : ℂ → ℂ × ℂ × ℂ}
+      (hφ : ∀ z ∈ S, DifferentiableAt ℂ φ z ∧ φ z ∈ gaussConnectionParameterDomain) :
+      AnalyticOnNhd ℂ (fun z => F (φ z)) S :=
+    DifferentiableOn.analyticOnNhd
+      (fun z hz => ((hF _ (hφ z hz).2).comp z (hφ z hz).1).differentiableWithinAt) hS
+  have hC : ∀ δ ∈ Ioo (qD - rD / 2) (qD + rD / 2), ∀ a ∈ Ioo (qA - rA / 2) (qA + rA / 2),
+      ∀ c ∈ Metric.ball (qC : ℂ) rC, f (gaussConnectionCoordinates c δ a) = g (gaussConnectionCoordinates c δ a) :=
+    fun δ hδ a ha => eq_on_ball_of_real_Ioo hrC
+      (han hf Metric.isOpen_ball fun c hc => ⟨by dsimp [gaussConnectionCoordinates]; fun_prop, hcoord hc (hmem hrD hδ)⟩)
+      (han hg Metric.isOpen_ball fun c hc => ⟨by dsimp [gaussConnectionCoordinates]; fun_prop, hcoord hc (hmem hrD hδ)⟩)
+      fun c hc => hreal c hc δ hδ a ha
+  have hD : ∀ c ∈ Metric.ball (qC : ℂ) rC, ∀ a ∈ Ioo (qA - rA / 2) (qA + rA / 2),
+      ∀ δ ∈ Metric.ball (qD : ℂ) rD, f (gaussConnectionCoordinates c δ a) = g (gaussConnectionCoordinates c δ a) :=
+    fun c hc a ha => eq_on_ball_of_real_Ioo hrD
+      (han hf Metric.isOpen_ball fun δ hδ => ⟨by dsimp [gaussConnectionCoordinates]; fun_prop, hcoord hc hδ⟩)
+      (han hg Metric.isOpen_ball fun δ hδ => ⟨by dsimp [gaussConnectionCoordinates]; fun_prop, hcoord hc hδ⟩)
+      fun δ hδ => hC δ hδ a ha c hc
+  intro c hc δ hδ a ha
+  exact eq_on_ball_of_real_Ioo hrA
+    (han hf Metric.isOpen_ball (φ := fun a' => gaussConnectionCoordinates c δ a')
+      fun _ _ => ⟨by dsimp [gaussConnectionCoordinates]; fun_prop, hcoord hc hδ⟩)
+    (han hg Metric.isOpen_ball (φ := fun a' => gaussConnectionCoordinates c δ a')
+      fun _ _ => ⟨by dsimp [gaussConnectionCoordinates]; fun_prop, hcoord hc hδ⟩)
+    (fun a' ha' => hD c hc a' ha' δ hδ) a ha
 
 /-- The real first-coefficient identity extends to an open complex parameter box by applying the
 one-variable identity theorem successively in `c`, `δ`, and `a`. -/
@@ -213,471 +105,52 @@ theorem connectionPlusFirstCramer_eq_gamma_on_open_box
     ∀ c ∈ Metric.ball (3 / 4 : ℂ) (1 / 8 : ℝ),
       ∀ δ ∈ Metric.ball (1 / 4 : ℂ) (1 / 8 : ℝ),
         ∀ a ∈ Metric.ball (1 / 4 : ℂ) (1 / 8 : ℝ),
-          connectionPlusFirstCramerCoefficient H
-              (gaussConnectionCoordinates c δ a) =
+          connectionPlusFirstCramerCoefficient H (gaussConnectionCoordinates c δ a) =
             gaussConnectionPlusGammaCoefficient₁ (gaussConnectionCoordinates c δ a) := by
-  let SC : Set ℂ := Metric.ball (3 / 4 : ℂ) (1 / 8 : ℝ)
-  let TC : Set ℂ := Metric.ball (1 / 4 : ℂ) (1 / 8 : ℝ)
-  let VC : Set ℂ := Metric.ball (1 / 4 : ℂ) (1 / 8 : ℝ)
-  let SR : Set ℝ := Ioo (11 / 16 : ℝ) (13 / 16 : ℝ)
-  let TR : Set ℝ := Ioo (3 / 16 : ℝ) (5 / 16 : ℝ)
-  let VR : Set ℝ := Ioo (3 / 16 : ℝ) (5 / 16 : ℝ)
-  let f : ℂ × ℂ × ℂ → ℂ := connectionPlusFirstCramerCoefficient H
-  let g : ℂ × ℂ × ℂ → ℂ := gaussConnectionPlusGammaCoefficient₁
-  have hSCInt : SC ⊆ gaussConnectionIntegerRangeᶜ := by
-    simpa [SC, Complex.ofReal_div] using
-      (ofReal_ball_subset_integerRange_compl (3 / 4) (1 / 8) (by norm_num)
-        (by norm_num) (by norm_num))
-  have hTCInt : TC ⊆ gaussConnectionIntegerRangeᶜ := by
-    simpa [TC, Complex.ofReal_div] using
-      (ofReal_ball_subset_integerRange_compl (1 / 4) (1 / 8) (by norm_num)
-        (by norm_num) (by norm_num))
-  have hSCReal {x : ℝ} (hx : x ∈ SR) : (x : ℂ) ∈ SC := by
-    simpa [SC, Complex.ofReal_div] using
-      (ofReal_interval_subset_ball (lo := 11 / 16) (q := 3 / 4)
-        (hi := 13 / 16) (r := 1 / 8) (by norm_num) (by norm_num) hx)
-  have hTCReal {x : ℝ} (hx : x ∈ TR) : (x : ℂ) ∈ TC := by
-    simpa [TC, Complex.ofReal_div] using
-      (ofReal_interval_subset_ball (lo := 3 / 16) (q := 1 / 4)
-        (hi := 5 / 16) (r := 1 / 8) (by norm_num) (by norm_num) hx)
-  have hVCReal {x : ℝ} (hx : x ∈ VR) : (x : ℂ) ∈ VC := by
-    simpa [VC, Complex.ofReal_div] using
-      (ofReal_interval_subset_ball (lo := 3 / 16) (q := 1 / 4)
-        (hi := 5 / 16) (r := 1 / 8) (by norm_num) (by norm_num) hx)
-  have hrealEq : ∀ c ∈ SR, ∀ δ ∈ TR, ∀ a ∈ VR,
-      f (gaussConnectionCoordinates (c : ℂ) (δ : ℂ) (a : ℂ)) =
-        g (gaussConnectionCoordinates (c : ℂ) (δ : ℂ) (a : ℂ)) := by
-    intro c hc δ hδ a ha
-    have hcpos : 0 < c := by rcases hc with ⟨h₁, h₂⟩; norm_num at h₁ h₂ ⊢; linarith
-    have hcLt : c < 1 := by rcases hc with ⟨h₁, h₂⟩; norm_num at h₁ h₂ ⊢; linarith
-    have hδpos : 0 < δ := by rcases hδ with ⟨h₁, h₂⟩; norm_num at h₁ h₂ ⊢; linarith
-    have hδLt : δ < 1 := by rcases hδ with ⟨h₁, h₂⟩; norm_num at h₁ h₂ ⊢; linarith
-    have hap : 0 < a := by rcases ha with ⟨h₁, h₂⟩; norm_num at h₁ h₂ ⊢; linarith
-    have hb : 0 < c - δ - a := by
-      rcases hc with ⟨hcLo, hcHi⟩
-      rcases hδ with ⟨hδLo, hδHi⟩
-      rcases ha with ⟨haLo, haHi⟩
-      norm_num at hcLo hcHi hδLo hδHi haLo haHi
-      linarith
-    have hA : 0 < a - c + 1 := by
-      rcases hc with ⟨hcLo, hcHi⟩
-      rcases ha with ⟨haLo, haHi⟩
-      norm_num at hcLo hcHi haLo haHi
-      linarith
-    have hB : 0 < (c - δ - a) - c + 1 := by
-      rcases hδ with ⟨hδLo, hδHi⟩
-      rcases ha with ⟨haLo, haHi⟩
-      norm_num at hδLo hδHi haLo haHi
-      linarith
-    have hcInt := ofReal_mem_integerRange_compl_of_between_zero_one hcpos hcLt
-    have hδInt := ofReal_mem_integerRange_compl_of_between_zero_one hδpos hδLt
-    have hdelta : 0 < c - a - (c - δ - a) := by simpa only [show c - a - (c - δ - a) = δ by ring] using hδpos
-    have hreal := connectionPlusFirstCramer_eq_gamma_of_real hH a (c - δ - a) c
-      hA hB hdelta hcInt (by
-        rw [show c - a - (c - δ - a) = δ by ring]
-        exact hδInt)
-    simpa [f, g, gaussConnectionCoordinates] using hreal
-  have hf : ∀ p ∈ gaussConnectionParameterDomain, DifferentiableAt ℂ f p := by
-    intro p hp
-    exact connectionPlusFirstCramerCoefficient_differentiableAt hH hp
-  have hg : ∀ p ∈ gaussConnectionParameterDomain, DifferentiableAt ℂ g p := by
-    intro p hp
-    exact gaussConnectionPlusGammaCoefficient₁_differentiableAt hp
-  have hcoord (c δ a : ℂ) (hc : c ∈ SC) (hδ : δ ∈ TC) :
-      gaussConnectionCoordinates c δ a ∈ gaussConnectionParameterDomain := by
-    have hparams : c ∈ gaussConnectionIntegerRangeᶜ ∧
-        δ ∈ gaussConnectionIntegerRangeᶜ := ⟨hSCInt hc, hTCInt hδ⟩
-    simpa [gaussConnectionCoordinates, gaussConnectionParameterDomain,
-      gaussConnectionIntegerRange, eq_comm] using hparams
-  have hfC (δ a : ℂ) (hδ : δ ∈ TC) (ha : a ∈ VC) :
-      AnalyticOnNhd ℂ (fun c => f (gaussConnectionCoordinates c δ a)) SC := by
-    apply DifferentiableOn.analyticOnNhd
-    · intro c hc
-      have hmap : DifferentiableAt ℂ (fun x => gaussConnectionCoordinates x δ a) c := by
-        dsimp [gaussConnectionCoordinates]
-        fun_prop
-      exact ((hf _ (hcoord c δ a hc hδ)).comp c hmap).differentiableWithinAt
-    · exact Metric.isOpen_ball
-  have hgC (δ a : ℂ) (hδ : δ ∈ TC) (ha : a ∈ VC) :
-      AnalyticOnNhd ℂ (fun c => g (gaussConnectionCoordinates c δ a)) SC := by
-    apply DifferentiableOn.analyticOnNhd
-    · intro c hc
-      have hmap : DifferentiableAt ℂ (fun x => gaussConnectionCoordinates x δ a) c := by
-        dsimp [gaussConnectionCoordinates]
-        fun_prop
-      exact ((hg _ (hcoord c δ a hc hδ)).comp c hmap).differentiableWithinAt
-    · exact Metric.isOpen_ball
-  have hfD (c a : ℂ) (hc : c ∈ SC) (ha : a ∈ VC) :
-      AnalyticOnNhd ℂ (fun δ => f (gaussConnectionCoordinates c δ a)) TC := by
-    apply DifferentiableOn.analyticOnNhd
-    · intro δ hδ
-      have hmap : DifferentiableAt ℂ (fun x => gaussConnectionCoordinates c x a) δ := by
-        dsimp [gaussConnectionCoordinates]
-        fun_prop
-      exact ((hf _ (hcoord c δ a hc hδ)).comp δ hmap).differentiableWithinAt
-    · exact Metric.isOpen_ball
-  have hgD (c a : ℂ) (hc : c ∈ SC) (ha : a ∈ VC) :
-      AnalyticOnNhd ℂ (fun δ => g (gaussConnectionCoordinates c δ a)) TC := by
-    apply DifferentiableOn.analyticOnNhd
-    · intro δ hδ
-      have hmap : DifferentiableAt ℂ (fun x => gaussConnectionCoordinates c x a) δ := by
-        dsimp [gaussConnectionCoordinates]
-        fun_prop
-      exact ((hg _ (hcoord c δ a hc hδ)).comp δ hmap).differentiableWithinAt
-    · exact Metric.isOpen_ball
-  have hfA (c δ : ℂ) (hc : c ∈ SC) (hδ : δ ∈ TC) :
-      AnalyticOnNhd ℂ (fun a => f (gaussConnectionCoordinates c δ a)) VC := by
-    apply DifferentiableOn.analyticOnNhd
-    · intro a ha
-      have hmap : DifferentiableAt ℂ (fun x => gaussConnectionCoordinates c δ x) a := by
-        dsimp [gaussConnectionCoordinates]
-        fun_prop
-      exact ((hf _ (hcoord c δ a hc hδ)).comp a hmap).differentiableWithinAt
-    · exact Metric.isOpen_ball
-  have hgA (c δ : ℂ) (hc : c ∈ SC) (hδ : δ ∈ TC) :
-      AnalyticOnNhd ℂ (fun a => g (gaussConnectionCoordinates c δ a)) VC := by
-    apply DifferentiableOn.analyticOnNhd
-    · intro a ha
-      have hmap : DifferentiableAt ℂ (fun x => gaussConnectionCoordinates c δ x) a := by
-        dsimp [gaussConnectionCoordinates]
-        fun_prop
-      exact ((hg _ (hcoord c δ a hc hδ)).comp a hmap).differentiableWithinAt
-    · exact Metric.isOpen_ball
-  have hcCenter : (3 / 4 : ℂ) ∈ SC := by norm_num [SC, Metric.mem_ball, dist_eq_norm]
-  have hδCenter : (1 / 4 : ℂ) ∈ TC := by norm_num [TC, Metric.mem_ball, dist_eq_norm]
-  have haCenter : (1 / 4 : ℂ) ∈ VC := by norm_num [VC, Metric.mem_ball, dist_eq_norm]
-  have hC (δ : ℝ) (hδ : δ ∈ TR) (a : ℝ) (ha : a ∈ VR) :
-      ∀ c ∈ SC, f (gaussConnectionCoordinates c (δ : ℂ) (a : ℂ)) =
-        g (gaussConnectionCoordinates c (δ : ℂ) (a : ℂ)) := by
-    have hδC := hTCReal hδ
-    have haC := hVCReal ha
-    have hclosure : (3 / 4 : ℂ) ∈ closure
-        ({c | f (gaussConnectionCoordinates c (δ : ℂ) (a : ℂ)) =
-            g (gaussConnectionCoordinates c (δ : ℂ) (a : ℂ))} \ {(3 / 4 : ℂ)}) := by
-      have hacc := realInterval_accumulates_in_complex
-        (11 / 16) (3 / 4) (13 / 16) (by norm_num) (by norm_num)
-      have hsub : ((fun x : ℝ => (x : ℂ)) '' (SR \ {(3 / 4 : ℝ)})) ⊆
-          {c | f (gaussConnectionCoordinates c (δ : ℂ) (a : ℂ)) =
-            g (gaussConnectionCoordinates c (δ : ℂ) (a : ℂ))} \ {(3 / 4 : ℂ)} := by
-        rintro z ⟨c, ⟨hc, hcn⟩, rfl⟩
-        constructor
-        · exact hrealEq c hc δ hδ a ha
-        · intro heq
-          apply hcn
-          have heqC : (c : ℂ) = (3 / 4 : ℂ) := by
-            simpa only [Set.mem_singleton_iff] using heq
-          have heq' : c = (3 / 4 : ℝ) :=
-            Complex.ofReal_injective (heqC.trans (by norm_num))
-          exact Set.mem_singleton_iff.mpr heq'
-      exact closure_mono hsub (by simpa [SR] using hacc)
-    have hEq := AnalyticOnNhd.eqOn_of_preconnected_of_mem_closure
-      (hfC (δ : ℂ) (a : ℂ) hδC haC) (hgC (δ : ℂ) (a : ℂ) hδC haC)
-      (convex_ball (3 / 4 : ℂ) (1 / 8 : ℝ)).isPreconnected hcCenter hclosure
-    intro c hc
-    exact hEq hc
-  have hD (c : ℂ) (hc : c ∈ SC) (a : ℝ) (ha : a ∈ VR) :
-      ∀ δ ∈ TC, f (gaussConnectionCoordinates c δ (a : ℂ)) =
-        g (gaussConnectionCoordinates c δ (a : ℂ)) := by
-    have haC := hVCReal ha
-    have hclosure : (1 / 4 : ℂ) ∈ closure
-        ({δ | f (gaussConnectionCoordinates c δ (a : ℂ)) =
-            g (gaussConnectionCoordinates c δ (a : ℂ))} \ {(1 / 4 : ℂ)}) := by
-      have hacc := realInterval_accumulates_in_complex
-        (3 / 16) (1 / 4) (5 / 16) (by norm_num) (by norm_num)
-      have hsub : ((fun x : ℝ => (x : ℂ)) '' (TR \ {(1 / 4 : ℝ)})) ⊆
-          {δ | f (gaussConnectionCoordinates c δ (a : ℂ)) =
-            g (gaussConnectionCoordinates c δ (a : ℂ))} \ {(1 / 4 : ℂ)} := by
-        rintro z ⟨δ, ⟨hδ, hδn⟩, rfl⟩
-        constructor
-        · exact hC δ hδ a ha c hc
-        · intro heq
-          apply hδn
-          have heqC : (δ : ℂ) = (1 / 4 : ℂ) := by
-            simpa only [Set.mem_singleton_iff] using heq
-          have heq' : δ = (1 / 4 : ℝ) :=
-            Complex.ofReal_injective (heqC.trans (by norm_num))
-          exact Set.mem_singleton_iff.mpr heq'
-      exact closure_mono hsub (by simpa [TR] using hacc)
-    have hEq := AnalyticOnNhd.eqOn_of_preconnected_of_mem_closure
-      (hfD c (a : ℂ) hc haC) (hgD c (a : ℂ) hc haC)
-      (convex_ball (1 / 4 : ℂ) (1 / 8 : ℝ)).isPreconnected hδCenter hclosure
-    intro δ hδ
-    exact hEq hδ
-  have hA (c δ : ℂ) (hc : c ∈ SC) (hδ : δ ∈ TC) :
-      ∀ a ∈ VC, f (gaussConnectionCoordinates c δ a) =
-        g (gaussConnectionCoordinates c δ a) := by
-    have hclosure : (1 / 4 : ℂ) ∈ closure
-        ({a | f (gaussConnectionCoordinates c δ a) =
-            g (gaussConnectionCoordinates c δ a)} \ {(1 / 4 : ℂ)}) := by
-      have hacc := realInterval_accumulates_in_complex
-        (3 / 16) (1 / 4) (5 / 16) (by norm_num) (by norm_num)
-      have hsub : ((fun x : ℝ => (x : ℂ)) '' (VR \ {(1 / 4 : ℝ)})) ⊆
-          {a | f (gaussConnectionCoordinates c δ a) =
-            g (gaussConnectionCoordinates c δ a)} \ {(1 / 4 : ℂ)} := by
-        rintro z ⟨a, ⟨ha, han⟩, rfl⟩
-        constructor
-        · exact hD c hc a ha δ hδ
-        · intro heq
-          apply han
-          have heqC : (a : ℂ) = (1 / 4 : ℂ) := by
-            simpa only [Set.mem_singleton_iff] using heq
-          have heq' : a = (1 / 4 : ℝ) :=
-            Complex.ofReal_injective (heqC.trans (by norm_num))
-          exact Set.mem_singleton_iff.mpr heq'
-      exact closure_mono hsub (by simpa [VR] using hacc)
-    have hEq := AnalyticOnNhd.eqOn_of_preconnected_of_mem_closure
-      (hfA c δ hc hδ) (hgA c δ hc hδ)
-      (convex_ball (1 / 4 : ℂ) (1 / 8 : ℝ)).isPreconnected haCenter hclosure
-    intro a ha
-    exact hEq ha
-  intro c hc δ hδ a ha
-  exact hA c δ hc hδ a ha
+  have hSC := real_ball_avoids_int (3 / 4) (1 / 8) 0 (by norm_num) (by norm_num)
+  have hTC := real_ball_avoids_int (1 / 4) (1 / 8) 0 (by norm_num) (by norm_num)
+  have h := eq_on_box_of_real_box (qC := 3 / 4) (rC := 1 / 8) (qD := 1 / 4) (rD := 1 / 8)
+    (qA := 1 / 4) (rA := 1 / 8) (by norm_num) (by norm_num) (by norm_num) hSC hTC
+    (fun _ hp => connectionPlusFirstCramerCoefficient_differentiableAt hH hp)
+    (fun _ hp => gaussConnectionPlusGammaCoefficient₁_differentiableAt hp) fun c hc δ hδ a ha => by
+      have hcM : (c : ℂ) ∈ Metric.ball ((3 / 4 : ℝ) : ℂ) (1 / 8) := by
+        rw [Metric.mem_ball, dist_eq_norm, show (c : ℂ) - ((3 / 4 : ℝ) : ℂ) = ((c - 3 / 4 : ℝ) : ℂ) by push_cast; ring,
+          Complex.norm_real, Real.norm_eq_abs, abs_lt]; constructor <;> linarith [hc.1, hc.2]
+      have hδM : (δ : ℂ) ∈ Metric.ball ((1 / 4 : ℝ) : ℂ) (1 / 8) := by
+        rw [Metric.mem_ball, dist_eq_norm, show (δ : ℂ) - ((1 / 4 : ℝ) : ℂ) = ((δ - 1 / 4 : ℝ) : ℂ) by push_cast; ring,
+          Complex.norm_real, Real.norm_eq_abs, abs_lt]; constructor <;> linarith [hδ.1, hδ.2]
+      have hr := connectionPlusFirstCramer_eq_gamma_of_real hH a (c - δ - a) c
+        (by linarith [hc.1, hc.2, ha.1, ha.2]) (by linarith [hδ.1, hδ.2, ha.1, ha.2])
+        (by linarith [hδ.1]) (hSC hcM) (by rw [show c - a - (c - δ - a) = δ by ring]; exact hTC hδM)
+      simpa [gaussConnectionCoordinates] using hr
+  simpa [Complex.ofReal_div] using h
 
 /-- The second midpoint Cramer coefficient agrees with its Gamma value on a nonempty complex
-open box. The box is centered in the negative-excess Euler region, then three one-variable
-identity theorems continue the real identity in `c`, `δ`, and `a`. -/
+open box. -/
 theorem connectionPlusSecondCramer_eq_gamma_on_open_box
     {H : ℂ → ℂ → ℂ → ℂ → ℂ} (hH : IsGaussHypergeometricFamily H) :
     ∀ c ∈ Metric.ball (3 / 4 : ℂ) (1 / 8 : ℝ),
       ∀ δ ∈ Metric.ball (-(1 / 4 : ℂ)) (1 / 16 : ℝ),
         ∀ a ∈ Metric.ball (1 / 2 : ℂ) (1 / 16 : ℝ),
-          connectionPlusSecondCramerCoefficient H
-              (gaussConnectionCoordinates c δ a) =
+          connectionPlusSecondCramerCoefficient H (gaussConnectionCoordinates c δ a) =
             gaussConnectionPlusGammaCoefficient₂ (gaussConnectionCoordinates c δ a) := by
-  let SC : Set ℂ := Metric.ball (3 / 4 : ℂ) (1 / 8 : ℝ)
-  let TC : Set ℂ := Metric.ball (-(1 / 4 : ℂ)) (1 / 16 : ℝ)
-  let VC : Set ℂ := Metric.ball (1 / 2 : ℂ) (1 / 16 : ℝ)
-  let SR : Set ℝ := Ioo (11 / 16 : ℝ) (13 / 16 : ℝ)
-  let TR : Set ℝ := Ioo (-(5 / 16 : ℝ)) (-(3 / 16 : ℝ))
-  let VR : Set ℝ := Ioo (7 / 16 : ℝ) (9 / 16 : ℝ)
-  let f : ℂ × ℂ × ℂ → ℂ := connectionPlusSecondCramerCoefficient H
-  let g : ℂ × ℂ × ℂ → ℂ := gaussConnectionPlusGammaCoefficient₂
-  have hSCInt : SC ⊆ gaussConnectionIntegerRangeᶜ := by
-    simpa [SC, Complex.ofReal_div] using
-      (plusSecondCoefficient_ofReal_ball_subset_integerRange_compl (3 / 4) (1 / 8)
-        (by norm_num) (by norm_num) (by norm_num))
-  have hTCInt : TC ⊆ gaussConnectionIntegerRangeᶜ := by
-    simpa [TC] using plusSecondCoefficient_negativeQuarter_ball_avoids_integers
-  have hSCReal {x : ℝ} (hx : x ∈ SR) : (x : ℂ) ∈ SC := by
-    simpa [SC, Complex.ofReal_div] using
-      (secondCoefficient_ofReal_interval_subset_ball (lo := 11 / 16) (q := 3 / 4)
-        (hi := 13 / 16) (r := 1 / 8) (by norm_num) (by norm_num) hx)
-  have hTCReal {x : ℝ} (hx : x ∈ TR) : (x : ℂ) ∈ TC := by
-    simpa [TC] using
-      (secondCoefficient_ofReal_interval_subset_ball (lo := -(5 / 16)) (q := -(1 / 4))
-        (hi := -(3 / 16)) (r := 1 / 16) (by norm_num) (by norm_num) hx)
-  have hVCReal {x : ℝ} (hx : x ∈ VR) : (x : ℂ) ∈ VC := by
-    simpa [VC, Complex.ofReal_div] using
-      (secondCoefficient_ofReal_interval_subset_ball (lo := 7 / 16) (q := 1 / 2)
-        (hi := 9 / 16) (r := 1 / 16) (by norm_num) (by norm_num) hx)
-  have hrealEq : ∀ c ∈ SR, ∀ δ ∈ TR, ∀ a ∈ VR,
-      f (gaussConnectionCoordinates (c : ℂ) (δ : ℂ) (a : ℂ)) =
-        g (gaussConnectionCoordinates (c : ℂ) (δ : ℂ) (a : ℂ)) := by
-    intro c hc δ hδ a ha
-    have hcpos : 0 < c := by rcases hc with ⟨h₁, h₂⟩; norm_num at h₁ h₂ ⊢; linarith
-    have hcLt : c < 1 := by rcases hc with ⟨h₁, h₂⟩; norm_num at h₁ h₂ ⊢; linarith
-    have hδneg : δ < 0 := by rcases hδ with ⟨h₁, h₂⟩; norm_num at h₁ h₂ ⊢; linarith
-    have hap : 0 < a := by rcases ha with ⟨h₁, h₂⟩; norm_num at h₁ h₂ ⊢; linarith
-    have hca : 0 < c - a := by
-      rcases hc with ⟨hcLo, hcHi⟩
-      rcases ha with ⟨haLo, haHi⟩
-      norm_num at hcLo hcHi haLo haHi
-      linarith
-    have hcb : 0 < c - (c - δ - a) := by
-      have hδa : 0 < δ + a := by
-        rcases hδ with ⟨hδLo, hδHi⟩
-        rcases ha with ⟨haLo, haHi⟩
-        norm_num at hδLo hδHi haLo haHi
-        linarith
-      convert hδa using 1
-      ring
-    have hb : 0 < c - δ - a := by
-      rcases hc with ⟨hcLo, hcHi⟩
-      rcases hδ with ⟨hδLo, hδHi⟩
-      rcases ha with ⟨haLo, haHi⟩
-      norm_num at hcLo hcHi hδLo hδHi haLo haHi
-      linarith
-    have h1a : 0 < 1 - a := by
-      rcases ha with ⟨haLo, haHi⟩
-      norm_num at haLo haHi ⊢
-      linarith
-    have h1b : 0 < 1 - (c - δ - a) := by
-      rcases hc with ⟨hcLo, hcHi⟩
-      rcases hδ with ⟨hδLo, hδHi⟩
-      rcases ha with ⟨haLo, haHi⟩
-      norm_num at hcLo hcHi hδLo hδHi haLo haHi ⊢
-      linarith
-    have hA : 0 < a - c + 1 := by
-      rcases hc with ⟨hcLo, hcHi⟩
-      rcases ha with ⟨haLo, haHi⟩
-      norm_num at hcLo hcHi haLo haHi
-      linarith
-    have hB : 0 < (c - δ - a) - c + 1 := by
-      rw [show (c - δ - a) - c + 1 = 1 - δ - a by ring]
-      linarith
-    have hcInt := hSCInt (hSCReal hc)
-    have hδInt : ((c - a - (c - δ - a) : ℝ) : ℂ) ∈
-        gaussConnectionIntegerRangeᶜ := by
-      rw [show c - a - (c - δ - a) = δ by ring]
-      exact hTCInt (hTCReal hδ)
-    have hdelta : c - a - (c - δ - a) < 0 := by
-      rw [show c - a - (c - δ - a) = δ by ring]
-      exact hδneg
-    have hreal := connectionPlusSecondCramer_eq_gamma_of_real hH a (c - δ - a) c
-      hA hB h1a h1b hdelta hcInt hδInt
-    simpa [f, g, gaussConnectionCoordinates] using hreal
-  have hf : ∀ p ∈ gaussConnectionParameterDomain, DifferentiableAt ℂ f p := by
-    intro p hp
-    exact connectionPlusSecondCramerCoefficient_differentiableAt hH hp
-  have hg : ∀ p ∈ gaussConnectionParameterDomain, DifferentiableAt ℂ g p := by
-    intro p hp
-    exact gaussConnectionPlusGammaCoefficient₂_differentiableAt hp
-  have hcoord (c δ a : ℂ) (hc : c ∈ SC) (hδ : δ ∈ TC) :
-      gaussConnectionCoordinates c δ a ∈ gaussConnectionParameterDomain := by
-    have hparams : c ∈ gaussConnectionIntegerRangeᶜ ∧
-        δ ∈ gaussConnectionIntegerRangeᶜ := ⟨hSCInt hc, hTCInt hδ⟩
-    simpa [gaussConnectionCoordinates, gaussConnectionParameterDomain,
-      gaussConnectionIntegerRange, eq_comm] using hparams
-  have hfC (δ a : ℂ) (hδ : δ ∈ TC) (ha : a ∈ VC) :
-      AnalyticOnNhd ℂ (fun c => f (gaussConnectionCoordinates c δ a)) SC := by
-    apply DifferentiableOn.analyticOnNhd
-    · intro c hc
-      have hmap : DifferentiableAt ℂ (fun x => gaussConnectionCoordinates x δ a) c := by
-        dsimp [gaussConnectionCoordinates]
-        fun_prop
-      exact ((hf _ (hcoord c δ a hc hδ)).comp c hmap).differentiableWithinAt
-    · exact Metric.isOpen_ball
-  have hgC (δ a : ℂ) (hδ : δ ∈ TC) (ha : a ∈ VC) :
-      AnalyticOnNhd ℂ (fun c => g (gaussConnectionCoordinates c δ a)) SC := by
-    apply DifferentiableOn.analyticOnNhd
-    · intro c hc
-      have hmap : DifferentiableAt ℂ (fun x => gaussConnectionCoordinates x δ a) c := by
-        dsimp [gaussConnectionCoordinates]
-        fun_prop
-      exact ((hg _ (hcoord c δ a hc hδ)).comp c hmap).differentiableWithinAt
-    · exact Metric.isOpen_ball
-  have hfD (c a : ℂ) (hc : c ∈ SC) (ha : a ∈ VC) :
-      AnalyticOnNhd ℂ (fun δ => f (gaussConnectionCoordinates c δ a)) TC := by
-    apply DifferentiableOn.analyticOnNhd
-    · intro δ hδ
-      have hmap : DifferentiableAt ℂ (fun x => gaussConnectionCoordinates c x a) δ := by
-        dsimp [gaussConnectionCoordinates]
-        fun_prop
-      exact ((hf _ (hcoord c δ a hc hδ)).comp δ hmap).differentiableWithinAt
-    · exact Metric.isOpen_ball
-  have hgD (c a : ℂ) (hc : c ∈ SC) (ha : a ∈ VC) :
-      AnalyticOnNhd ℂ (fun δ => g (gaussConnectionCoordinates c δ a)) TC := by
-    apply DifferentiableOn.analyticOnNhd
-    · intro δ hδ
-      have hmap : DifferentiableAt ℂ (fun x => gaussConnectionCoordinates c x a) δ := by
-        dsimp [gaussConnectionCoordinates]
-        fun_prop
-      exact ((hg _ (hcoord c δ a hc hδ)).comp δ hmap).differentiableWithinAt
-    · exact Metric.isOpen_ball
-  have hfA (c δ : ℂ) (hc : c ∈ SC) (hδ : δ ∈ TC) :
-      AnalyticOnNhd ℂ (fun a => f (gaussConnectionCoordinates c δ a)) VC := by
-    apply DifferentiableOn.analyticOnNhd
-    · intro a ha
-      have hmap : DifferentiableAt ℂ (fun x => gaussConnectionCoordinates c δ x) a := by
-        dsimp [gaussConnectionCoordinates]
-        fun_prop
-      exact ((hf _ (hcoord c δ a hc hδ)).comp a hmap).differentiableWithinAt
-    · exact Metric.isOpen_ball
-  have hgA (c δ : ℂ) (hc : c ∈ SC) (hδ : δ ∈ TC) :
-      AnalyticOnNhd ℂ (fun a => g (gaussConnectionCoordinates c δ a)) VC := by
-    apply DifferentiableOn.analyticOnNhd
-    · intro a ha
-      have hmap : DifferentiableAt ℂ (fun x => gaussConnectionCoordinates c δ x) a := by
-        dsimp [gaussConnectionCoordinates]
-        fun_prop
-      exact ((hg _ (hcoord c δ a hc hδ)).comp a hmap).differentiableWithinAt
-    · exact Metric.isOpen_ball
-  have hcCenter : (3 / 4 : ℂ) ∈ SC := by
-    norm_num [SC, Metric.mem_ball, dist_eq_norm]
-  have hδCenter : -(1 / 4 : ℂ) ∈ TC := by
-    norm_num [TC, Metric.mem_ball, dist_eq_norm]
-  have haCenter : (1 / 2 : ℂ) ∈ VC := by
-    norm_num [VC, Metric.mem_ball, dist_eq_norm]
-  have hC (δ : ℝ) (hδ : δ ∈ TR) (a : ℝ) (ha : a ∈ VR) :
-      ∀ c ∈ SC, f (gaussConnectionCoordinates c (δ : ℂ) (a : ℂ)) =
-        g (gaussConnectionCoordinates c (δ : ℂ) (a : ℂ)) := by
-    have hδC := hTCReal hδ
-    have haC := hVCReal ha
-    have hclosure : (3 / 4 : ℂ) ∈ closure
-        ({c | f (gaussConnectionCoordinates c (δ : ℂ) (a : ℂ)) =
-            g (gaussConnectionCoordinates c (δ : ℂ) (a : ℂ))} \ {(3 / 4 : ℂ)}) := by
-      have hacc := secondCoefficient_realInterval_accumulates
-        (11 / 16) (3 / 4) (13 / 16) (by norm_num) (by norm_num)
-      have hsub : ((fun x : ℝ => (x : ℂ)) '' (SR \ {(3 / 4 : ℝ)})) ⊆
-          {c | f (gaussConnectionCoordinates c (δ : ℂ) (a : ℂ)) =
-            g (gaussConnectionCoordinates c (δ : ℂ) (a : ℂ))} \ {(3 / 4 : ℂ)} := by
-        rintro z ⟨c, ⟨hc, hcn⟩, rfl⟩
-        constructor
-        · exact hrealEq c hc δ hδ a ha
-        · intro heq
-          apply hcn
-          have heqC : (c : ℂ) = (3 / 4 : ℂ) := by
-            simpa only [Set.mem_singleton_iff] using heq
-          exact Set.mem_singleton_iff.mpr (Complex.ofReal_injective (heqC.trans (by norm_num)))
-      exact closure_mono hsub (by simpa [SR] using hacc)
-    have hEq := AnalyticOnNhd.eqOn_of_preconnected_of_mem_closure
-      (hfC (δ : ℂ) (a : ℂ) hδC haC) (hgC (δ : ℂ) (a : ℂ) hδC haC)
-      (convex_ball (3 / 4 : ℂ) (1 / 8 : ℝ)).isPreconnected hcCenter hclosure
-    intro c hc
-    exact hEq hc
-  have hD (c : ℂ) (hc : c ∈ SC) (a : ℝ) (ha : a ∈ VR) :
-      ∀ δ ∈ TC, f (gaussConnectionCoordinates c δ (a : ℂ)) =
-        g (gaussConnectionCoordinates c δ (a : ℂ)) := by
-    have haC := hVCReal ha
-    have hclosure : (-(1 / 4 : ℂ)) ∈ closure
-        ({δ | f (gaussConnectionCoordinates c δ (a : ℂ)) =
-            g (gaussConnectionCoordinates c δ (a : ℂ))} \ {-(1 / 4 : ℂ)}) := by
-      have hacc := secondCoefficient_realInterval_accumulates
-        (-(5 / 16)) (-(1 / 4)) (-(3 / 16)) (by norm_num) (by norm_num)
-      have hsub : ((fun x : ℝ => (x : ℂ)) '' (TR \ {-(1 / 4 : ℝ)})) ⊆
-          {δ | f (gaussConnectionCoordinates c δ (a : ℂ)) =
-            g (gaussConnectionCoordinates c δ (a : ℂ))} \ {-(1 / 4 : ℂ)} := by
-        rintro z ⟨δ, ⟨hδ, hδn⟩, rfl⟩
-        constructor
-        · exact hC δ hδ a ha c hc
-        · intro heq
-          apply hδn
-          have heqC : (δ : ℂ) = -(1 / 4 : ℂ) := by
-            simpa only [Set.mem_singleton_iff] using heq
-          exact Set.mem_singleton_iff.mpr
-            (Complex.ofReal_injective (heqC.trans (by norm_num)))
-      exact closure_mono hsub (by simpa [TR] using hacc)
-    have hEq := AnalyticOnNhd.eqOn_of_preconnected_of_mem_closure
-      (hfD c (a : ℂ) hc haC) (hgD c (a : ℂ) hc haC)
-      (convex_ball (-(1 / 4 : ℂ)) (1 / 16 : ℝ)).isPreconnected hδCenter hclosure
-    intro δ hδ
-    exact hEq hδ
-  have hA (c δ : ℂ) (hc : c ∈ SC) (hδ : δ ∈ TC) :
-      ∀ a ∈ VC, f (gaussConnectionCoordinates c δ a) =
-        g (gaussConnectionCoordinates c δ a) := by
-    have hclosure : (1 / 2 : ℂ) ∈ closure
-        ({a | f (gaussConnectionCoordinates c δ a) =
-            g (gaussConnectionCoordinates c δ a)} \ {(1 / 2 : ℂ)}) := by
-      have hacc := secondCoefficient_realInterval_accumulates
-        (7 / 16) (1 / 2) (9 / 16) (by norm_num) (by norm_num)
-      have hsub : ((fun x : ℝ => (x : ℂ)) '' (VR \ {(1 / 2 : ℝ)})) ⊆
-          {a | f (gaussConnectionCoordinates c δ a) =
-            g (gaussConnectionCoordinates c δ a)} \ {(1 / 2 : ℂ)} := by
-        rintro z ⟨a, ⟨ha, han⟩, rfl⟩
-        constructor
-        · exact hD c hc a ha δ hδ
-        · intro heq
-          apply han
-          have heqC : (a : ℂ) = (1 / 2 : ℂ) := by
-            simpa only [Set.mem_singleton_iff] using heq
-          exact Set.mem_singleton_iff.mpr (Complex.ofReal_injective (heqC.trans (by norm_num)))
-      exact closure_mono hsub (by simpa [VR] using hacc)
-    have hEq := AnalyticOnNhd.eqOn_of_preconnected_of_mem_closure
-      (hfA c δ hc hδ) (hgA c δ hc hδ)
-      (convex_ball (1 / 2 : ℂ) (1 / 16 : ℝ)).isPreconnected haCenter hclosure
-    intro a ha
-    exact hEq ha
-  intro c hc δ hδ a ha
-  exact hA c δ hc hδ a ha
+  have hSC := real_ball_avoids_int (3 / 4) (1 / 8) 0 (by norm_num) (by norm_num)
+  have hTC := real_ball_avoids_int (-(1 / 4)) (1 / 16) (-1) (by norm_num) (by norm_num)
+  have h := eq_on_box_of_real_box (qC := 3 / 4) (rC := 1 / 8) (qD := -(1 / 4)) (rD := 1 / 16)
+    (qA := 1 / 2) (rA := 1 / 16) (by norm_num) (by norm_num) (by norm_num) hSC hTC
+    (fun _ hp => connectionPlusSecondCramerCoefficient_differentiableAt hH hp)
+    (fun _ hp => gaussConnectionPlusGammaCoefficient₂_differentiableAt hp) fun c hc δ hδ a ha => by
+      have hcM : (c : ℂ) ∈ Metric.ball ((3 / 4 : ℝ) : ℂ) (1 / 8) := by
+        rw [Metric.mem_ball, dist_eq_norm, show (c : ℂ) - ((3 / 4 : ℝ) : ℂ) = ((c - 3 / 4 : ℝ) : ℂ) by push_cast; ring,
+          Complex.norm_real, Real.norm_eq_abs, abs_lt]; constructor <;> linarith [hc.1, hc.2]
+      have hδM : (δ : ℂ) ∈ Metric.ball ((-(1 / 4) : ℝ) : ℂ) (1 / 16) := by
+        rw [Metric.mem_ball, dist_eq_norm, show (δ : ℂ) - ((-(1 / 4) : ℝ) : ℂ) = ((δ - -(1 / 4) : ℝ) : ℂ) by push_cast; ring,
+          Complex.norm_real, Real.norm_eq_abs, abs_lt]; constructor <;> linarith [hδ.1, hδ.2]
+      have hr := connectionPlusSecondCramer_eq_gamma_of_real hH a (c - δ - a) c
+        (by linarith [hc.1, hc.2, ha.1, ha.2]) (by linarith [hδ.1, hδ.2, ha.1, ha.2])
+        (by linarith [ha.2]) (by linarith [hc.1, hc.2, hδ.1, hδ.2, ha.1, ha.2])
+        (by linarith [hδ.2]) (hSC hcM) (by rw [show c - a - (c - δ - a) = δ by ring]; exact hTC hδM)
+      simpa [gaussConnectionCoordinates] using hr
+  simpa [Complex.ofReal_div] using h
 
 end DOZZ.Proofs

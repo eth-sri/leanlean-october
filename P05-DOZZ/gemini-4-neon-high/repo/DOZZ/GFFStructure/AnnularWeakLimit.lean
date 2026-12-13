@@ -51,12 +51,10 @@ theorem integral_annular_mul_eq_radial_average (n : ℕ) (h : ℂ → ℝ) (hh :
   have ht : (volume : Measure (ℝ × ℝ)).restrict Complex.polarCoord.target =
       (volume.restrict (Ioi (0 : ℝ))).prod (volume.restrict (Ioo (-Real.pi) Real.pi)) := by
     rw [Complex.polarCoord_target, Measure.prod_restrict, Measure.volume_eq_prod]
-  change (∫ z, F z) = _
   rw [← Complex.integral_comp_polarCoord_symm F]
   simp only [smul_eq_mul]
   rw [ht] at hp
-  rw [polarCoord_target, Measure.volume_eq_prod, ← Measure.prod_restrict]
-  rw [integral_prod _ hp]
+  rw [polarCoord_target, Measure.volume_eq_prod, ← Measure.prod_restrict, integral_prod _ hp]
   apply integral_congr_ae
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with t htpos
   have hpolar (θ : ℝ) : Complex.polarCoord.symm (t, θ) = circleMap 0 t θ := by
@@ -82,7 +80,6 @@ theorem continuous_circleAverage_radius (h : ℂ → ℝ) (hh : Continuous h)
     {M : ℝ} (hb : ∀ z, ‖h z‖ ≤ M) : Continuous (fun t : ℝ => Real.circleAverage h 0 t) := by
   let μ : Measure ℝ := volume.restrict (Ioc 0 (2 * Real.pi))
   have hμ : IsFiniteMeasure μ := by
-    dsimp [μ]
     exact isFiniteMeasure_restrict.mpr (by simp only [Real.volume_Ioc]; finiteness)
   let _ := hμ
   have hc : Continuous (fun t : ℝ => ∫ θ, h (circleMap 0 t θ) ∂μ) := by
@@ -278,7 +275,6 @@ theorem tendsto_integral_testFn_mul_of_circleAnnular_approx
       rw [← integral_sub (hfi n) (hρi n)]
       congr 1
       funext z
-      dsimp [e]
       ring
     rw [hval]
     exact hb

@@ -86,7 +86,7 @@ theorem offCenter_circle_pin_copy_law
     apply measurable_pi_iff.mpr
     intro j
     exact hm.comp (measurable_id.prodMk measurable_const)
-  have hvar : covariance (Z none) (Z none) P = 2 * Real.log ‖z‖ :=
+  have hvar :=
     offCenter_origin_variance X Xc hX hc z hz
   have he := gaussian_pin_copy_law P Z hZ hZm (2 * Real.log ‖z‖)
     (offCenter_pin_variance_pos z hz).ne' hvar

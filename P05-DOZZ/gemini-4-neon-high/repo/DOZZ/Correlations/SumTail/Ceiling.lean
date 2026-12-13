@@ -27,7 +27,6 @@ theorem sumtail_one_error_continuousOn (γ : ℝ) (K : Set ℝ) (hγ : 0 < γ)
   have hmp : 0 < oneInsertionMomentCeiling γ α := by
     unfold oneInsertionMomentCeiling
     exact lt_min (by positivity) (by positivity)
-  change 1+oneInsertionMomentCeiling γ α ≠ 0
   exact (by linarith only [hmp] : 0 < 1+oneInsertionMomentCeiling γ α).ne'
 
 theorem sumtail_one_error_lt_one (γ α : ℝ) (hγ : 0 < γ)
@@ -55,7 +54,6 @@ theorem sumtail_ceiling_bounds (γ α2 α3 : ℝ) :
     (reflectionExponent γ α3+twoInsertionPointLoss γ α3 α2)
   have hr := min_le_right (reflectionExponent γ α2+twoInsertionPointLoss γ α2 α3)
     (reflectionExponent γ α3+twoInsertionPointLoss γ α3 α2)
-  change twoInsertionTailCeiling γ α2 α3 ≤ _ at hl hr
   have loss (α αo : ℝ) : twoInsertionPointLoss γ α αo ≤ oneInsertionErrorCeiling γ α ∧
       twoInsertionPointLoss γ α αo ≤ 1/2 ∧
       twoInsertionPointLoss γ α αo ≤ reflectionExponent γ αo/2 := by

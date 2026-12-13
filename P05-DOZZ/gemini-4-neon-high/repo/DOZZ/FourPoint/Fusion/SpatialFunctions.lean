@@ -25,9 +25,6 @@ theorem fusionPureSpatial_measurable {Ω : Type*} [MeasurableSpace Ω]
   let H := fun q : ℂ × ℂ => B.indicator
     (fun x : ℂ => (gammaHalfKernel γ α₁ α₂ α₃ q.1 x : ℂ) / (x - q.1) ^ 2) q.2
   have hH : Measurable H := by
-    change Measurable ((Prod.snd ⁻¹' B).indicator
-      (fun q : ℂ × ℂ => (gammaHalfKernel γ α₁ α₂ α₃ q.1 q.2 : ℂ) /
-        (q.2 - q.1) ^ 2))
     exact ((Complex.measurable_ofReal.comp (fusion_measurable_gammaHalfKernel γ α₁ α₂ α₃)).div
       ((measurable_snd.sub measurable_fst).pow_const 2)).indicator (hB.preimage measurable_snd)
   have h := fusion_gammaHalf_spatial_expectation_measurable P X hX γ hγ hγ2 M hM
@@ -43,9 +40,6 @@ theorem fusionMixedSpatial_measurable {Ω : Type*} [MeasurableSpace Ω]
   let H := fun q : ℂ × ℂ => B.indicator
     (fun x : ℂ => (gammaHalfKernel γ α₁ α₂ α₃ q.1 x : ℂ) / (‖x - q.1‖ ^ 2 : ℝ)) q.2
   have hH : Measurable H := by
-    change Measurable ((Prod.snd ⁻¹' B).indicator
-      (fun q : ℂ × ℂ => (gammaHalfKernel γ α₁ α₂ α₃ q.1 q.2 : ℂ) /
-        (‖q.2 - q.1‖ ^ 2 : ℝ)))
     exact ((Complex.measurable_ofReal.comp (fusion_measurable_gammaHalfKernel γ α₁ α₂ α₃)).div
       (Complex.measurable_ofReal.comp ((measurable_snd.sub measurable_fst).norm.pow_const 2))).indicator (hB.preimage measurable_snd)
   have h := fusion_gammaHalf_spatial_expectation_measurable P X hX γ hγ hγ2 M hM

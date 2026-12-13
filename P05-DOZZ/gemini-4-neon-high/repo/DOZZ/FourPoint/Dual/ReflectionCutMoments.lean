@@ -26,7 +26,7 @@ theorem dual_reflection_cut_real_moment
   have hZ := hData.2.1
   have hm := twoSidedReflectionCutMass_aemeasurable P γ c B Z
     (conditionedPair_aemeasurable P B (Q γ-α) hData.1) hZ.2.2.2.1 hZ.2.2.2.2.1
-  have hf : (∫⁻ ω, twoSidedReflectionCutMass γ c B Z ω^q ∂P) < ⊤ :=
+  have hf :=
     lt_of_le_of_lt (lintegral_mono fun ω => ENNReal.rpow_le_rpow
       (twoSidedReflectionCutMass_le_mass γ c B Z ω) hq0)
       (reflected_reflection_mass_moment_lt_top P γ α q B Z hα hData hq)

@@ -33,7 +33,7 @@ theorem exists_square_grid_subdivision {Γ : ℝ × ℝ → ℂ}
   obtain ⟨δ, hδ, hclose⟩ := hu ε hε
   obtain ⟨n, hn⟩ := exists_nat_one_div_lt hδ
   let N := n + 1
-  have hNnat : 0 < N := Nat.succ_pos n
+  have hNnat := Nat.succ_pos n
   have hN : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hNnat
   have hgap : 1 / (N : ℝ) < δ := by simpa [N] using hn
   have hcoord (i : ℕ) (hi : i ≤ N) : (i : ℝ) / (N : ℝ) ∈ Icc (0 : ℝ) 1 := by
@@ -65,8 +65,7 @@ theorem exists_square_grid_subdivision {Γ : ℝ × ℝ → ℂ}
       ((i : ℝ) / (N : ℝ), (j : ℝ) / (N : ℝ)) < δ := by
     rw [Prod.dist_eq]
     exact max_lt (hsDist.trans_lt hgap) (htDist.trans_lt hgap)
-  have hbase := hclose (s, t) ⟨hs01, ht01⟩
+  exact hclose (s, t) ⟨hs01, ht01⟩
     ((i : ℝ) / (N : ℝ), (j : ℝ) / (N : ℝ)) ⟨hleft, hbottom⟩ hprod
-  exact hbase
 
 end DOZZ.Proofs

@@ -49,7 +49,7 @@ theorem dual_source_cut_maximum_increment_tendsto
   obtain ⟨A, _, hA, _, hB, _, _, _, _, _⟩ :=
     DOZZ.equatorGFF_lateral_GMC_decomposition P X M γ hγ hγ₂ hX hM
   let W := P.map (fun ω => radialPositiveHalf (A ω))
-  have hW : IsBrownianReal (fun t p => p t) W :=
+  have hW :=
     radialPositiveHalf_map_isBrownian P A hA hB
   have hSm : AEMeasurable (fun ω => (twoSidedReflectionCutMass γ c₀ B Z ω).toReal) P :=
     (twoSidedReflectionCutMass_aemeasurable P γ c₀ B Z

@@ -72,7 +72,7 @@ theorem reflected_copied_translated_williams_joint_law
         ((((((brownianMaximumReferenceLaw ν).prod Qν).map
           (fun v => (v.1, negativeConditionedLastExitSegment v.1 v.2))).prod Qν).prod
             (P.map Z)).map (williamsMassFunctional γ)) := by
-  let _ : IsProbabilityMeasure P := hZ.2.2.1
+  let _ := hZ.2.2.1
   let ZT := fun ω => (Z ω).map (fun s => s - (T : ℝ))
   have ht := lateralGMC_random_translation P γ Z hZ D hD hDZ
     (fun _ => -(T : ℝ)) measurable_const
@@ -83,7 +83,6 @@ theorem reflected_copied_translated_williams_joint_law
     have he : (fun s : ℝ => s - (T : ℝ)) ⁻¹' Icc a b = Icc (a+T) (b+T) := by
       ext s
       simp only [mem_preimage, mem_Icc, le_sub_iff_add_le, sub_le_iff_le_add]
-    change (Z ω).map (fun s => s - (T : ℝ)) (Icc a b) < ⊤
     rw [Measure.map_apply (show Measurable (fun s : ℝ => s - (T : ℝ)) from measurable_id.sub_const _) measurableSet_Icc, he]
     exact hω _ _
   exact (reflected_copied_polar_law_congr P γ ν Y D Z ZT hY hD hZ.2.2.2.1 hZT

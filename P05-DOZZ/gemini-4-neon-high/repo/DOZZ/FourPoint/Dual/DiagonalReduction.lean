@@ -116,11 +116,10 @@ theorem dual_physical_classification_reduction {Ω : Type*} [MeasurableSpace Ω]
     ∀ z ∈ gaussCutPlane, fourPointT P M γ μ (-(2 / γ)) α₁ α₂ α₃ z =
       structureConstant P M γ μ (α₁ - 2 / γ) α₂ α₃ * ‖gaussFMinus H a b c z‖ ^ 2 +
         D * ‖gaussFPlus H a b c z‖ ^ 2 := by
-  dsimp only at hclassification ⊢
   obtain ⟨hA, hAB, hBC, hC, _, _, _, _⟩ :=
     DOZZ.gauss_physical_parameter_range γ (2 / γ) α₁ α₂ α₃
       hγ hγ₂ (Or.inr rfl) hs hα₁ hα₂ hα₃
-  have hc : 0 < gaussParameterC γ (2 / γ) α₁ := hA.trans (hAB.trans hBC)
+  have hc := hA.trans (hAB.trans hBC)
   have he : 2 * (1 - gaussParameterC γ (2 / γ) α₁) =
       (4 / γ) * (Q γ - α₁) := by unfold gaussParameterC; ring
   have hid := dual_diagonal_coefficient_identification hH

@@ -45,24 +45,20 @@ theorem conditionedPositiveHistory_avoidance_shift_setIntegral
         (brownianUpperConditionedReferenceFutureKernel B ν hν
           (conditionedPositiveStateAt t p - c)).real C ∂P) := by
   classical
-  let eval : BrownianPath → (ℚ → ℝ) := conditionedPositiveFutureRationalEvals t
+  let eval := conditionedPositiveFutureRationalEvals t
   let shift := lastExitRationalShift (c : ℝ)
-  let shiftedEval : BrownianPath → (ℚ → ℝ) := fun p => shift (eval p)
-  let avoid : Set BrownianPath := conditionedPositiveFutureRationalAvoidance t c
-  let f : BrownianPath → ℝ := fun p => avoid.indicator
+  let shiftedEval := fun p => shift (eval p)
+  let avoid := conditionedPositiveFutureRationalAvoidance t c
+  let f := fun p => avoid.indicator
     (fun p => lastExitShiftedFutureTest (c : ℝ) C (eval p)) p
   have hshift : Measurable shift := by
     apply measurable_pi_iff.mpr
     intro r
     exact (measurable_pi_apply r).sub measurable_const
-  have heval : @Measurable BrownianPath (ℚ → ℝ)
-      ContinuousMap.measurableSpace inferInstance eval := by
-    exact measurable_conditionedPositiveFutureRationalEvals t
-  have hpath : MeasurableSet (shiftedEval ⁻¹' C) :=
+  have heval := measurable_conditionedPositiveFutureRationalEvals t
+  have hpath :=
     hC.preimage (hshift.comp heval)
   have havoid : MeasurableSet avoid := by
-    change MeasurableSet (⋂ q : ℚ,
-      conditionedPositiveFutureAvoidanceCoordinate t c q)
     apply MeasurableSet.iInter
     intro q
     by_cases hq : 0 < (q : ℝ)
@@ -70,8 +66,7 @@ theorem conditionedPositiveHistory_avoidance_shift_setIntegral
       exact measurableSet_lt measurable_const
         ((measurable_pi_apply q).comp heval)
     · simp [conditionedPositiveFutureAvoidanceCoordinate, hq]
-  have hset : @MeasurableSet BrownianPath ContinuousMap.measurableSpace
-      (avoid ∩ shiftedEval ⁻¹' C) := havoid.inter hpath
+  have hset := havoid.inter hpath
   have hf_eq : f = (avoid ∩ shiftedEval ⁻¹' C).indicator (fun _ => (1 : ℝ)) := by
     funext p
     by_cases hp : p ∈ avoid
@@ -84,9 +79,9 @@ theorem conditionedPositiveHistory_avoidance_shift_setIntegral
   have hfInt : Integrable f P := by
     rw [hf_eq]
     exact (integrable_const (1 : ℝ)).indicator hset
-  have hm : conditionedPositiveNaturalFiltration t ≤ ContinuousMap.measurableSpace :=
+  have hm :=
     conditionedPositiveNaturalFiltration_le t
-  have hAambient : @MeasurableSet BrownianPath ContinuousMap.measurableSpace A :=
+  have hAambient :=
     hm A hA
   have hce := conditionedPositiveHistory_condExp_rationalFuture_avoidance_shift
     hP B hB t ht hν c hc C hC

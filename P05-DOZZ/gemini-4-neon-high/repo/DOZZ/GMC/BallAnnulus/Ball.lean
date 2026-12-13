@@ -81,7 +81,7 @@ theorem equatorGFF_GMC_ball_moment_bound
         (hmono (Metric.ball_subset_ball hr) hp0),
         (hmono (hsubset z r hr1) hp0).trans_eq (ENNReal.ofReal_toReal hOt.ne).symm⟩
     · have hp0' : p ≤ 0 := (lt_of_not_ge hp0).le
-      have hOt : gmcMassMoment P M O p < ⊤ :=
+      have hOt :=
         (hanti hinner hp0').trans_lt (gmc_ball_moment_lt_top_any_center
           P X hX γ hγ hγ2 M hM 0 (1/8) (by norm_num) le_rfl p hp)
       have hOp := gmc_finite_measure_nonpositive_moment_pos P M hM.1 O

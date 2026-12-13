@@ -44,7 +44,7 @@ theorem gmc_compact_small_ball_twoSided_bound
       · exact (ENNReal.ofReal_pos.mpr (by positivity)).ne' h.1
       · exact ENNReal.ofReal_ne_top h.1
   let t := T.toReal
-  have ht : 0 < t := ENNReal.toReal_pos hTpos.ne' hTtop
+  have ht := ENNReal.toReal_pos hTpos.ne' hTtop
   have hT : T = ENNReal.ofReal t := (ENNReal.ofReal_toReal hTtop).symm
   obtain ⟨C, hC, hlocal⟩ := (gmc_local_twoSided_ball_scaling_iff
     P X hX γ hγ hγ2 M hM (1/8) p (by norm_num) (by norm_num)).mp

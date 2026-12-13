@@ -29,10 +29,10 @@ noncomputable def gaussParameterSeriesRatioDeriv
   let A := (n : ℂ) + p.1
   let B := (n : ℂ) + p.2.1
   let C := (n : ℂ) + p.2.2
-  let eA : (ℂ × ℂ × ℂ) →L[ℂ] ℂ := ContinuousLinearMap.fst ℂ ℂ (ℂ × ℂ)
-  let eB : (ℂ × ℂ × ℂ) →L[ℂ] ℂ :=
+  let eA := ContinuousLinearMap.fst ℂ ℂ (ℂ × ℂ)
+  let eB :=
     (ContinuousLinearMap.fst ℂ ℂ ℂ).comp (ContinuousLinearMap.snd ℂ ℂ (ℂ × ℂ))
-  let eC : (ℂ × ℂ × ℂ) →L[ℂ] ℂ :=
+  let eC :=
     (ContinuousLinearMap.snd ℂ ℂ ℂ).comp (ContinuousLinearMap.snd ℂ ℂ (ℂ × ℂ))
   let d := z / (n + 1 : ℂ)
   d • ((A * B) • (-(C⁻¹ ^ 2) • eC) +
@@ -49,7 +49,7 @@ theorem gaussParameterSeriesRatio_hasFDerivAt
   let eA : (ℂ × ℂ × ℂ) →L[ℂ] ℂ := ContinuousLinearMap.fst ℂ ℂ (ℂ × ℂ)
   let eB : (ℂ × ℂ × ℂ) →L[ℂ] ℂ :=
     (ContinuousLinearMap.fst ℂ ℂ ℂ).comp (ContinuousLinearMap.snd ℂ ℂ (ℂ × ℂ))
-  let eC : (ℂ × ℂ × ℂ) →L[ℂ] ℂ :=
+  let eC :=
     (ContinuousLinearMap.snd ℂ ℂ ℂ).comp (ContinuousLinearMap.snd ℂ ℂ (ℂ × ℂ))
   let d : ℂ := z / (n + 1 : ℂ)
   have hA : HasFDerivAt A eA p := by
@@ -99,11 +99,9 @@ theorem gaussParameterSeriesRatioDeriv_norm_le
   let eA : (ℂ × ℂ × ℂ) →L[ℂ] ℂ := ContinuousLinearMap.fst ℂ ℂ (ℂ × ℂ)
   let eB : (ℂ × ℂ × ℂ) →L[ℂ] ℂ :=
     (ContinuousLinearMap.fst ℂ ℂ ℂ).comp (ContinuousLinearMap.snd ℂ ℂ (ℂ × ℂ))
-  let eC : (ℂ × ℂ × ℂ) →L[ℂ] ℂ :=
+  let eC :=
     (ContinuousLinearMap.snd ℂ ℂ ℂ).comp (ContinuousLinearMap.snd ℂ ℂ (ℂ × ℂ))
   let x : ℝ := (n : ℝ)
-  have hxR : R < x := by simpa [x] using hRn
-  have hx0 : 0 < x := lt_of_le_of_lt hR hxR
   have hxmR : 0 < x - R := by linarith
   have hxpR : 0 ≤ x + R := by linarith
   have hA_norm : ‖A‖ ≤ x + R := by
@@ -125,10 +123,8 @@ theorem gaussParameterSeriesRatioDeriv_norm_le
   have hC_inv : ‖C⁻¹‖ ≤ 1 / (x - R) := by
     rw [norm_inv]
     simpa [one_div] using one_div_le_one_div_of_le hxmR hC_lower
-  have heA : ‖eA‖ ≤ 1 := by
-    exact ContinuousLinearMap.norm_fst_le ℂ ℂ (ℂ × ℂ)
+  have heA := ContinuousLinearMap.norm_fst_le ℂ ℂ (ℂ × ℂ)
   have heB : ‖eB‖ ≤ 1 := by
-    dsimp [eB]
     calc
       _ ≤ ‖ContinuousLinearMap.fst ℂ ℂ ℂ‖ *
           ‖ContinuousLinearMap.snd ℂ ℂ (ℂ × ℂ)‖ :=
@@ -139,7 +135,6 @@ theorem gaussParameterSeriesRatioDeriv_norm_le
           ContinuousLinearMap.norm_fst_le ℂ ℂ ℂ,
           ContinuousLinearMap.norm_snd_le ℂ ℂ (ℂ × ℂ)]
   have heC : ‖eC‖ ≤ 1 := by
-    dsimp [eC]
     calc
       _ ≤ ‖ContinuousLinearMap.snd ℂ ℂ ℂ‖ *
           ‖ContinuousLinearMap.snd ℂ ℂ (ℂ × ℂ)‖ :=
@@ -244,29 +239,13 @@ theorem gaussParameterSeriesTerm_differentiableAt
     (p : ℂ × ℂ × ℂ) (z : ℂ) (n : ℕ)
     (hc : ∀ k : ℕ, p.2.2 ≠ -(k : ℂ)) :
     DifferentiableAt ℂ (fun q => gaussParameterSeriesTerm q z n) p := by
-  have hA : DifferentiableAt ℂ
-      (fun q : ℂ × ℂ × ℂ => (ascPochhammer ℂ n).eval q.1) p := by
-    fun_prop
-  have hB : DifferentiableAt ℂ
-      (fun q : ℂ × ℂ × ℂ => (ascPochhammer ℂ n).eval q.2.1) p := by
-    fun_prop
   have hC : DifferentiableAt ℂ
       (fun q : ℂ × ℂ × ℂ => (ascPochhammer ℂ n).eval q.2.2) p := by
     fun_prop
-  have hCne : (ascPochhammer ℂ n).eval p.2.2 ≠ 0 :=
+  have hCne :=
     ordinaryHypergeometric_pochhammer_denominator_ne_zero n hc
-  have hCinv : DifferentiableAt ℂ
-      (fun q : ℂ × ℂ × ℂ => ((ascPochhammer ℂ n).eval q.2.2)⁻¹) p := hC.inv hCne
   have hcoeff : DifferentiableAt ℂ
-      (fun q : ℂ × ℂ × ℂ => ordinaryHypergeometricCoefficient q.1 q.2.1 q.2.2 n) p := by
-    change DifferentiableAt ℂ
-      (fun q : ℂ × ℂ × ℂ => (n !⁻¹ : ℂ) *
-        (ascPochhammer ℂ n).eval q.1 * (ascPochhammer ℂ n).eval q.2.1 *
-          ((ascPochhammer ℂ n).eval q.2.2)⁻¹) p
-    exact (((differentiableAt_const _).mul hA).mul hB).mul hCinv
-  change DifferentiableAt ℂ
-    (fun q : ℂ × ℂ × ℂ =>
-      ordinaryHypergeometricCoefficient q.1 q.2.1 q.2.2 n * z ^ n) p
+      (fun q : ℂ × ℂ × ℂ => ordinaryHypergeometricCoefficient q.1 q.2.1 q.2.2 n) p := by fun_prop
   exact hcoeff.mul_const _
 
 end DOZZ.Proofs

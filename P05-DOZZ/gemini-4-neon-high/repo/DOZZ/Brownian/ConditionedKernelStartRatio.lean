@@ -34,17 +34,12 @@ private theorem brownianHeatDensity_sub_factor
       Real.exp (-(x ^ 2 + y ^ 2) / (2 * t)) *
         (2 * Real.sinh (x * y / t) / Real.sqrt (2 * Real.pi * t)) := by
   have he₁ : -((y - x) ^ 2) / (2 * t) =
-      -(x ^ 2 + y ^ 2) / (2 * t) + x * y / t := by
-    field_simp [ht.ne']
-    ring
+      -(x ^ 2 + y ^ 2) / (2 * t) + x * y / t := by grind
   have he₂ : -((y + x) ^ 2) / (2 * t) =
-      -(x ^ 2 + y ^ 2) / (2 * t) + -(x * y / t) := by
-    field_simp [ht.ne']
-    ring
+      -(x ^ 2 + y ^ 2) / (2 * t) + -(x * y / t) := by grind
   have hden : Real.sqrt (2 * Real.pi * t) ≠ 0 := by positivity
   simp only [brownianHeatDensity, ht, ite_true]
-  rw [he₁, he₂, Real.exp_add, Real.exp_add]
-  rw [Real.sinh_eq]
+  rw [he₁, he₂, Real.exp_add, Real.exp_add, Real.sinh_eq]
   field_simp [hden]
 
 /-- The transition density from a larger positive start is a positive constant times the
@@ -57,13 +52,13 @@ theorem conditionedPositiveTransitionDensity_eq_start_ratio_mul
         conditionedH ν x' / conditionedH ν x) *
         conditionedKernelParameterRatio (x' / t) (x / t) y *
           conditionedPositiveTransitionDensity ν t x' y := by
-  have hx : 0 < x := lt_of_lt_of_le hx' hxx'
+  have hx := lt_of_lt_of_le hx' hxx'
   have hHx := conditionedH_pos_of_nonneg hν hx
   have hHx' := conditionedH_pos_of_nonneg hν hx'
   have hHy := conditionedH_pos_of_nonneg hν hy
-  have hsa : 0 < Real.sinh (x' * y / t) :=
+  have hsa :=
     Real.sinh_pos_iff.mpr (div_pos (mul_pos hx' hy) ht)
-  have hsb : 0 < Real.sinh (x * y / t) :=
+  have hsb :=
     Real.sinh_pos_iff.mpr (div_pos (mul_pos hx hy) ht)
   have hheatx := brownianHeatDensity_sub_factor ht (x := x) (y := y)
   have hheatx' := brownianHeatDensity_sub_factor ht (x := x') (y := y)
@@ -84,8 +79,6 @@ private theorem conditionedPositiveTransitionDensity_pos_of_nonneg
   have hHᵧ := conditionedH_pos_of_nonneg hν hy
   have hheat : 0 < brownianHeatDensity t (y - x) - brownianHeatDensity t (y + x) := by
     rw [brownianHeatDensity_sub_factor ht]
-    have hsin : 0 < Real.sinh (x * y / t) :=
-      Real.sinh_pos_iff.mpr (div_pos (mul_pos hx hy) ht)
     positivity
   simp only [conditionedPositiveTransitionDensity, hν, ht, hx, hy,
     and_self, ite_true]

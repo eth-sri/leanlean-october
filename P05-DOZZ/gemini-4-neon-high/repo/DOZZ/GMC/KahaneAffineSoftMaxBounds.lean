@@ -69,19 +69,17 @@ theorem affineSoftMax_bounds {ι : Type*} [Fintype ι] [Nonempty ι]
 theorem affineMax_linear_growth {ι : Type*} [Fintype ι] [Nonempty ι]
     (a b : ι → ℝ) : ∃ C : ℝ, 0 ≤ C ∧ ∀ x, ‖affineMax a b x‖ ≤ C * (‖x‖ + 1) := by
   classical
-  let C : ℝ := 1 + ∑ i, |a i| + ∑ i, |b i|
+  let C := 1 + ∑ i, |a i| + ∑ i, |b i|
   have hC : 0 ≤ C := by dsimp [C]; positivity
   have ha (i : ι) : |a i| ≤ C := by
     have h := Finset.single_le_sum (f := fun i => |a i|)
       (fun j _ => abs_nonneg (a j)) (Finset.mem_univ i)
     have hb := Finset.sum_nonneg (fun j (_ : j ∈ (Finset.univ : Finset ι)) => abs_nonneg (b j))
-    dsimp [C]
     linarith
   have hb (i : ι) : |b i| ≤ C := by
     have h := Finset.single_le_sum (f := fun i => |b i|)
       (fun j _ => abs_nonneg (b j)) (Finset.mem_univ i)
     have ha := Finset.sum_nonneg (fun j (_ : j ∈ (Finset.univ : Finset ι)) => abs_nonneg (a j))
-    dsimp [C]
     linarith
   have hline (i : ι) (x : ℝ) : |a i * x + b i| ≤ C * (|x| + 1) := by
     calc
@@ -102,7 +100,7 @@ theorem affineMax_linear_growth {ι : Type*} [Fintype ι] [Nonempty ι]
 theorem affineSoftMax_tendsto {ι : Type*} [Fintype ι] [Nonempty ι]
     (a b : ι → ℝ) (x : ℝ) :
     Tendsto (fun n : ℕ => affineSoftMax a b ((n : ℝ) + 1) x) atTop (𝓝 (affineMax a b x)) := by
-  have hden : Tendsto (fun n : ℕ => (n : ℝ) + 1) atTop atTop :=
+  have hden :=
     tendsto_atTop_add_const_right atTop (1 : ℝ) tendsto_natCast_atTop_atTop
   have herr := hden.const_div_atTop (Real.log (Fintype.card ι : ℝ))
   have hu : Tendsto (fun n : ℕ => affineMax a b x +

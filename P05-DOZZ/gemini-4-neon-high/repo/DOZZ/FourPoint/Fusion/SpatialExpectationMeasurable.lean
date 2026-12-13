@@ -58,7 +58,6 @@ theorem fusion_gammaHalf_spatial_expectation_measurable {Ω : Type*} [Measurable
     filter_upwards [he, gmc_singleton_mass_eq_zero_ae P X hX γ hγ hγ2 M hM z,
       gmc_singleton_mass_eq_zero_ae P X hX γ hγ hγ2 M hM 0,
       gmc_singleton_mass_eq_zero_ae P X hX γ hγ hγ2 M hM 1] with ω hω hωz hω0 hω1
-    dsimp only [I]
     rw [fusion_gammaHalfMass_kernel γ α₁ α₂ α₃ z (M ω) hωz hω0 hω1, hω]
   rw [heq]
   exact hFn

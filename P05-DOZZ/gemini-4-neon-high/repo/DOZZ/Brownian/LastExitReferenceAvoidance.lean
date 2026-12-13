@@ -114,7 +114,7 @@ theorem brownianBelowConditionedLaw_rational_below_ae
     (measurable_const.prodMk measurable_id)
   have hM : AEMeasurable (driftedBrownianMaximum ν) B :=
     aemeasurable_driftedBrownianMaximum B hB ν hν
-  have hmap : B.map (driftedBrownianMaximum ν) = brownianMaximumReferenceLaw ν :=
+  have hmap :=
     brownianPath_globalMaximum_map B hB ν hν
   let _ := noAtoms_brownianMaximumReferenceLaw ν
   have hmaxzero : B {p | driftedBrownianMaximum ν p = a} = 0 := by
@@ -183,19 +183,8 @@ theorem brownianBelowConditionedLaw_rational_below_ae
   have hzeroLaw : brownianBelowConditionedLaw B ν x (R \ S) = 0 := by
     rw [brownianBelowConditionedLaw, Measure.smul_apply, smul_eq_mul,
       Measure.map_apply hD hdiff, Measure.restrict_apply (hD hdiff)]
-    have hsmall : B (D ⁻¹' (R \ S) ∩ {p | ∀ t : ℝ≥0, D p t < x}) = 0 :=
-      measure_mono_null (Set.inter_subset_left) hraw
-    rw [hsmall]
+    rw [measure_mono_null (Set.inter_subset_left) hraw]
     simp
-  have hSR : S ⊆ R := by
-    intro q hq
-    simp only [R, brownianPositiveRationalBelow, Set.mem_iInter]
-    simp only [S, brownianPathStrictlyBelow, Set.mem_ofPred_eq] at hq
-    intro r
-    by_cases hr : 0 < (r : ℝ)
-    · simp only [hr, dite_eq_left, Set.mem_ofPred_eq]
-      exact hq ⟨(r : ℝ), hr.le⟩
-    · simp [hr]
   have hsetNot : {q | ¬ q ∉ R \ S} = R \ S := by
     ext q
     simp

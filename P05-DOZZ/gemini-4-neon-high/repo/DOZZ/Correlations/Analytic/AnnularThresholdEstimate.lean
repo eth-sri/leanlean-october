@@ -56,8 +56,7 @@ theorem annular_threshold_estimate
   calc
     (∫⁻ ω, F ω ∂P) ≤ ∫⁻ ω, u * D ω + B ω * I ω ∂P := lintegral_mono_ae hbound
     _ = u * (∫⁻ ω, D ω ∂P) + ∫⁻ ω, B ω * I ω ∂P := by
-      have hbi : AEMeasurable (fun ω => B ω * I ω) P := by
-        simpa only [Pi.mul_def] using hB.mul hI.aemeasurable
+      have hbi : AEMeasurable (fun ω => B ω * I ω) P := by fun_prop
       rw [lintegral_add_right' (fun ω => u * D ω) hbi,
         lintegral_const_mul' _ _ hu']
     _ ≤ u * (∫⁻ ω, D ω ∂P) +

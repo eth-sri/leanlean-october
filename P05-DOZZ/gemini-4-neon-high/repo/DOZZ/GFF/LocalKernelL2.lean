@@ -37,7 +37,7 @@ theorem integrable_log_norm_sq_on_ball (R : ℝ) :
       ‖(Real.log ‖z‖) ^ 2‖ ≤ 16 * max R 1 * ‖z‖ ^ (-(1 / 2 : ℝ)) := by
     filter_upwards [ae_restrict_mem measurableSet_ball] with z hz
     rw [mem_ball_zero_iff] at hz
-    have hz0 : ‖z‖ ≤ max R 1 := hz.le.trans (le_max_left R 1)
+    have hz0 := hz.le.trans (le_max_left R 1)
     by_cases hzsmall : ‖z‖ ≤ 1
     · by_cases hzzero : ‖z‖ = 0
       · simp [hzzero]
@@ -77,7 +77,7 @@ theorem integrable_log_norm_sq_on_ball (R : ℝ) :
           (Real.rpow_pos_of_pos hpos _).le)
     · have hpos : 0 < ‖z‖ :=
         (by norm_num : (0 : ℝ) < 1).trans (lt_of_not_ge hzsmall)
-      have hlog : 0 ≤ Real.log ‖z‖ := Real.log_nonneg (le_of_not_ge hzsmall)
+      have hlog := Real.log_nonneg (le_of_not_ge hzsmall)
       have hl : Real.log ‖z‖ ≤ 4 * ‖z‖ ^ (1 / 4 : ℝ) := by
         have h := Real.log_le_rpow_div (norm_nonneg z)
           (by norm_num : (0 : ℝ) < 1 / 4)
@@ -145,29 +145,25 @@ theorem integrable_log_norm_sub_sq_on_pair_ball (R : ℝ) :
     intro p
     refine ⟨invSubProdMap p, ?_⟩
     ext <;> simp [subProdMap, invSubProdMap]
-  have hrange : Set.range subProdMap = Set.univ := Set.range_eq_univ.mpr hsurj
+  have hrange := Set.range_eq_univ.mpr hsurj
   have hleft : Function.LeftInverse invSubProdMap subProdMap := by
     intro p
     ext <;> simp [subProdMap, invSubProdMap]
   have hTmeas : Measurable subProdMap := by
-    change Measurable (fun p : ℂ × ℂ => (p.1 - p.2, p.2))
     exact (measurable_fst.sub measurable_snd).prodMk measurable_snd
   have hInvMeas : Measurable invSubProdMap := by
-    change Measurable (fun p : ℂ × ℂ => (p.1 + p.2, p.2))
     exact (measurable_fst.add measurable_snd).prodMk measurable_snd
   have hRangeMeas : MeasurableSet (Set.range subProdMap) := by
     rw [hrange]
     exact MeasurableSet.univ
-  have hT : MeasurableEmbedding subProdMap :=
+  have hT :=
     MeasurableEmbedding.of_measurable_inverse hTmeas hRangeMeas hInvMeas hleft
   have hMP : MeasurePreserving subProdMap μ μ := by
-    dsimp [μ, subProdMap]
     exact MeasureTheory.measurePreserving_sub_prod _ _
-  let S : Set (ℂ × ℂ) := B ×ˢ B
+  let S := B ×ˢ B
   have himage : subProdMap '' S ⊆ A ×ˢ B := by
     rintro q ⟨p, hp, rfl⟩
     rcases hp with ⟨hx, hy⟩
-    change p.1 - p.2 ∈ A ∧ p.2 ∈ B
     constructor
     · rw [mem_ball_zero_iff] at hx hy ⊢
       calc
@@ -175,10 +171,8 @@ theorem integrable_log_norm_sub_sq_on_pair_ball (R : ℝ) :
         _ < R + R := add_lt_add hx hy
         _ = 2 * R := by ring
     · exact hy
-  have himageInt : IntegrableOn (fun q : ℂ × ℂ => (Real.log ‖q.1‖) ^ 2)
-      (subProdMap '' S) μ := hAprod.mono_set himage
-  have hpreimageInt : IntegrableOn
-      ((fun q : ℂ × ℂ => (Real.log ‖q.1‖) ^ 2) ∘ subProdMap) S μ :=
+  have himageInt := hAprod.mono_set himage
+  have hpreimageInt :=
     (hMP.integrableOn_image hT).mp himageInt
   have heq : (fun p : ℂ × ℂ => (Real.log ‖p.1‖) ^ 2) ∘ subProdMap =
       fun p : ℂ × ℂ => (Real.log ‖p.1 - p.2‖) ^ 2 := by

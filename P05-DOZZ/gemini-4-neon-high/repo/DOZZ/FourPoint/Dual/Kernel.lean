@@ -65,17 +65,13 @@ theorem dual_zero_kernel_weight (γ α₁ α₂ α₃ : ℝ) (hγ : γ ≠ 0) (x
     dualFusionKernel γ α₁ α₂ α₃ 0 x =
       normPlus x ^ (γ * ((α₁ - 2 / γ) + α₂ + α₃)) /
         (‖x‖ ^ (γ * (α₁ - 2 / γ)) * ‖x - 1‖ ^ (γ * α₂)) := by
-  have hxpos : 0 < ‖x‖ := norm_pos_iff.mpr hx
-  have hx1pos : 0 < ‖x - 1‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hx1)
+  have hxpos := norm_pos_iff.mpr hx
   have he : 2 + γ * (α₁ - 2 / γ) = γ * α₁ := by field_simp; ring
   have hprod := Real.rpow_add hxpos 2 (γ * (α₁ - 2 / γ))
   rw [he] at hprod
   unfold dualFusionKernel
   rw [sub_zero, hprod,
     show α₁ + α₂ + α₃ - 2 / γ = (α₁ - 2 / γ) + α₂ + α₃ by ring]
-  have h0 := (Real.rpow_pos_of_pos hxpos 2).ne'
-  have h1 := (Real.rpow_pos_of_pos hxpos (γ * (α₁ - 2 / γ))).ne'
-  have h2 := (Real.rpow_pos_of_pos hx1pos (γ * α₂)).ne'
   field_simp
 
 /-- Measurability of the literal dual density, including its root values. -/

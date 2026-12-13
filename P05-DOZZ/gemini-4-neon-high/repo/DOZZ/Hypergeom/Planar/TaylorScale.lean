@@ -76,9 +76,7 @@ theorem planarTaylorRemainder_real_scale (k β : ℝ) (hk : 0 < k) (hβ : k < β
             (k / 2) * ‖r • v‖ ^ k *
               ((r : ℂ) / (r • v) + star (r : ℂ) / star (r • v)).re =
           r ^ k * (‖v - 1‖ ^ k - ‖v‖ ^ k +
-            (k / 2) * ‖v‖ ^ k * (1 / v + star 1 / star v).re) := by
-      rw [hnormshift, hnormv, hquot, hstarquot, hpowerShift, hpowerV]
-      ring
+            (k / 2) * ‖v‖ ^ k * (1 / v + star 1 / star v).re) := by grind
     change (‖r • v - (r : ℂ)‖ ^ k - ‖r • v‖ ^ k +
         (k / 2) * ‖r • v‖ ^ k *
           ((r : ℂ) / (r • v) + star (r : ℂ) / star (r • v)).re) /
@@ -152,7 +150,7 @@ theorem planarTaylorRemainder_integral_scale (k β : ℝ) (hk : 0 < k) (hβ : k 
   have hright : r ^ 2 * ((r ^ 2)⁻¹ *
       (∫ u : ℂ, DOZZ.planarTaylorRemainder k β z u)) =
       (∫ u : ℂ, DOZZ.planarTaylorRemainder k β z u) := by
-    have hr2 : r ^ 2 ≠ 0 := pow_ne_zero 2 hr.ne'
+    have hr2 := pow_ne_zero 2 hr.ne'
     field_simp [hr2]
   calc
     (∫ u : ℂ, DOZZ.planarTaylorRemainder k β z u) =

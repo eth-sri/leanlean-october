@@ -88,10 +88,6 @@ theorem localSingularMass_translatedPolar
         (Real.measurable_exp.comp
           ((A.continuous.measurable.sub (measurable_id.const_mul (Q γ - α))).const_mul γ))
     · exact measurable_const
-  change (∫⁻ x, (if x ∈ Metric.ball z 1 then ENNReal.ofReal (F x) *
-    ENNReal.rpow (ENNReal.ofReal ‖x - z‖) (-γ * α) else 0) ∂M) =
-      ENNReal.ofReal (Real.exp (γ * N)) *
-        ∫⁻ t, f t ∂translatedPolarMeasure γ N A M F z
   rw [translatedPolar_lintegral γ N A M F hF z f hf]
   rw [← lintegral_const_mul' (ENNReal.ofReal (Real.exp (γ * N)))
     (fun x : ℂ => (ENNReal.ofReal (F x) *

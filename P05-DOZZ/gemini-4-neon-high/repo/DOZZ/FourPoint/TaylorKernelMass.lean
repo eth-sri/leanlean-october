@@ -29,7 +29,7 @@ theorem gammaHalfKernel_coulombWeight (γ α₁ α₂ α₃ : ℝ) (z x : ℂ)
     coulombWeight γ ![-γ / 2, α₁, α₂] ![z, 0, 1] α₃ x =
       ENNReal.ofReal (gammaHalfKernel γ α₁ α₂ α₃ z x) := by
   have hn : 0 < normPlus x := by unfold normPlus; positivity
-  have ha : 0 < ‖x - z‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hxz)
+  have ha := norm_pos_iff.mpr (sub_ne_zero.mpr hxz)
   have hb : 0 < ‖x‖ := norm_pos_iff.mpr hx0
   have hc : 0 < ‖x - 1‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hx1)
   have hbase₀ : 0 < normPlus x / ‖x - z‖ := div_pos hn ha

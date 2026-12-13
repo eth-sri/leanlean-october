@@ -21,8 +21,8 @@ noncomputable def reverseMarkedSegment (z : ℝ × StoppedBrownianPath) :
     ℝ × StoppedBrownianPath :=
   (z.1, z.2.1, ⟨fun t => z.2.2 (z.2.1 - min t z.2.1) - z.1, by fun_prop⟩)
 
-theorem measurable_reverseMarkedSegment : Measurable reverseMarkedSegment := by
-  exact measurable_fst.prodMk (measurable_snd.fst.prodMk
+theorem measurable_reverseMarkedSegment : Measurable reverseMarkedSegment :=
+  measurable_fst.prodMk (measurable_snd.fst.prodMk
     (continuous_brownianPath_reverse_recenter.measurable.comp
       ((measurable_snd.fst.prodMk measurable_fst).prodMk measurable_snd.snd)))
 

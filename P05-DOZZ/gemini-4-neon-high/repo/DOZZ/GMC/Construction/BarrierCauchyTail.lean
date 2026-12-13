@@ -59,13 +59,12 @@ slope is strictly above the charge. -/
 theorem summable_compatible_mixed_double_root_barrier_rate
     (g a : ℝ) (hga : g < a) :
     Summable (fun k : ℕ => Real.exp (-((a - g) ^ 2 * (k : ℝ) / 16))) := by
-  let c : ℝ := (a - g) ^ 2 / 16
+  let c := (a - g) ^ 2 / 16
   have hc : 0 < c := by dsimp [c]; positivity
   have hfun : (fun k : ℕ => Real.exp (-c * (k : ℝ))) =
       fun k : ℕ => Real.exp (-((a - g) ^ 2 * (k : ℝ) / 16)) := by
     funext k
     congr 1
-    dsimp [c]
     ring
   rw [← hfun]
   exact summable_gaussian_barrier_tail c hc

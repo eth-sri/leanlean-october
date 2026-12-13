@@ -53,7 +53,6 @@ theorem weighted_ball_moment_small_radius_bound
     _ = ENNReal.ofReal (C * r ^ E) := by
       rw [← ENNReal.ofReal_mul hpow, Real.mul_rpow (by norm_num : (0 : ℝ) ≤ 2) hr.le]
       congr 1
-      dsimp only [C]
       ring
 
 end DOZZ.Proofs

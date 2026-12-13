@@ -29,8 +29,7 @@ theorem rho_coulomb_weight (γ α₁ α₂ α₃ : ℝ) (x : ℂ) (hx0 : x ≠ 0
     ← ENNReal.ofReal_mul (mul_nonneg (Real.rpow_nonneg (div_pos hn h0).le _)
       (Real.rpow_nonneg (div_pos hn h1).le _))]
   congr 1
-  rw [Real.div_rpow hn.le h0.le, Real.div_rpow hn.le h1.le]
-  rw [mul_add, mul_add, Real.rpow_add hn, Real.rpow_add hn]
+  rw [Real.div_rpow hn.le h0.le, Real.div_rpow hn.le h1.le, mul_add, mul_add, Real.rpow_add hn, Real.rpow_add hn]
   ring
 
 /-- Rho agrees with the two finite roots and one infinity-root Coulomb mass for atomless roots. -/

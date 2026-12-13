@@ -76,7 +76,7 @@ theorem tendstoInMeasure_sub_same_space
     TendstoInMeasure P (fun i ω => f i ω - g i ω) l (fun ω => F ω - G ω) := by
   rw [tendstoInMeasure_iff_norm] at hf hg ⊢
   intro ε hε
-  have hhalf : 0 < ε / 2 := half_pos hε
+  have hhalf := half_pos hε
   have ht : Tendsto (fun i => P {ω | ε / 2 ≤ ‖f i ω - F ω‖} +
       P {ω | ε / 2 ≤ ‖g i ω - G ω‖}) l (𝓝 0) := by
     simpa only [zero_add] using (hf (ε / 2) hhalf).add (hg (ε / 2) hhalf)

@@ -42,22 +42,16 @@ theorem regularizedGMC_integral_l1_tendsto
   let Mfam : ℝ → Ω → Measure ℂ := fun η =>
     if hη : η ∈ Set.Ioo (0 : ℝ) 2 then Classical.choose (hExists η hη) else 0
   have hI : IsCompact I := by simp [I]
-  have hI2 : I ⊆ Set.Ioo (0 : ℝ) 2 := by
-    intro η hη
-    have hη' : η = γ := by simpa [I] using hη
-    simpa [hη'] using ⟨hγ, hγ2⟩
+  have hI2 : I ⊆ Set.Ioo (0 : ℝ) 2 := by grind
   have hK : IsCompact K := isCompact_closedBall _ _
-  have hMfam : ∀ η ∈ Set.Ioo (0 : ℝ) 2, IsGMCOf P X η (Mfam η) := by
-    intro η hη
-    simp only [Mfam, dite_eq_left hη]
-    exact Classical.choose_spec (hExists η hη)
+  have hMfam : ∀ η ∈ Set.Ioo (0 : ℝ) 2, IsGMCOf P X η (Mfam η) := by grind
   have hUnique : ∀ᵐ ω ∂P, M ω = Mfam γ ω :=
     equatorGFF_GMC_unique_ae P X hX γ M (Mfam γ) hM (hMfam γ ⟨hγ, hγ2⟩)
   let S : ℝ → ℝ≥0∞ := fun r => ⨆ η ∈ I, ⨆ (g : ℂ → ℝ) (_ : Measurable g)
       (_ : ∀ x, |g x| ≤ Lb) (_ : ∀ x ∉ K, g x = 0),
       ∫⁻ ω, ENNReal.ofReal
         |∫ x, g x ∂regularizedGMC P Xc η r ω - ∫ x, g x ∂Mfam η ω| ∂P
-  have hS : Tendsto S atTop (𝓝 0) :=
+  have hS :=
     equatorGFF_GMC_uniform_L1 P X hX Xc hXc Mfam hMfam I hI hI2 K hK Lb
   have hbound (r : ℝ) :
       ∫⁻ ω, ENNReal.ofReal
@@ -128,15 +122,13 @@ theorem regularizedGMC_weighted_mass_tendstoInMeasure
   have hF : ∀ n : ℕ, AEStronglyMeasurable (fun ω => (∫⁻ x in Metric.ball z ρ,
       (w (x - z) : ℝ≥0∞) ∂regularizedGMC P Xc γ n ω).toReal) P := by
     intro n
-    have hm : Measurable fun ω => ∫⁻ x, (Metric.ball z ρ).indicator
-        (fun x => (w (x - z) : ℝ≥0∞)) x ∂regularizedGMC P Xc γ n ω :=
+    have hm :=
       (Measure.measurable_lintegral (hwm.indicator hB)).comp
         (regularizedGMC_measurable P X hX Xc hXc γ n)
     refine (ENNReal.measurable_toReal.comp hm).aestronglyMeasurable.congr
       (Eventually.of_forall fun ω => ?_)
     simp only [Function.comp_apply, lintegral_indicator hB]
-  have hG : AEStronglyMeasurable (fun ω => (∫⁻ x in Metric.ball z ρ,
-      (w (x - z) : ℝ≥0∞) ∂M ω).toReal) P :=
+  have hG :=
     (ENNReal.measurable_toReal.comp_aemeasurable
       (gmc_setLIntegral_aemeasurable P X hX γ hγ hγ2 M hM _ hwm _ hB)).aestronglyMeasurable
   refine DOZZ.Assembly.tendstoInMeasure_of_tendsto_lintegral_ofReal_abs P _ _ hF hG ?_

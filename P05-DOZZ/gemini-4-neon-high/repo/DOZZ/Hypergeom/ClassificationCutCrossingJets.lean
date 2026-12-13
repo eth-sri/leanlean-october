@@ -28,12 +28,12 @@ private def gaussNegativeCrossingLowerSet : Set ℂ :=
   gaussNegativeCrossingDisk ∩ {z : ℂ | z.im < 0}
 
 private theorem gaussNegativeCrossingUpperSet_isOpen :
-    IsOpen gaussNegativeCrossingUpperSet := by
-  exact gaussNegativeCrossingDisk_isOpen.inter (isOpen_Ioi.preimage Complex.continuous_im)
+    IsOpen gaussNegativeCrossingUpperSet :=
+  gaussNegativeCrossingDisk_isOpen.inter (isOpen_Ioi.preimage Complex.continuous_im)
 
 private theorem gaussNegativeCrossingLowerSet_isOpen :
-    IsOpen gaussNegativeCrossingLowerSet := by
-  exact gaussNegativeCrossingDisk_isOpen.inter (isOpen_Iio.preimage Complex.continuous_im)
+    IsOpen gaussNegativeCrossingLowerSet :=
+  gaussNegativeCrossingDisk_isOpen.inter (isOpen_Iio.preimage Complex.continuous_im)
 
 private theorem gaussNegativeCrossingDisk_subset_regularPlane :
     gaussNegativeCrossingDisk ⊆ gaussRegularPlane := by
@@ -49,7 +49,6 @@ private theorem gaussNegativeCrossingDisk_subset_regularPlane :
     linarith
 
 private theorem gaussNegativeCrossingSlitPlane_isOpen : IsOpen gaussSlitPlane := by
-  change IsOpen ({z : ℂ | z.im ≠ 0} ∪ {z | z.re < 1})
   exact (isOpen_compl_singleton.preimage Complex.continuous_im).union
     (isOpen_Iio.preimage Complex.continuous_re)
 
@@ -139,12 +138,12 @@ private theorem crossing_functions_match_jets_of_eqOn
     (hEq : ∀ w ∈ S, F w = G w) :
     F z = G z ∧ wirtingerZ F z = wirtingerZ G z := by
   have hfreq := mem_closure_iff_frequently.mp hz
-  have hvalueFreq : ∃ᶠ w in 𝓝 z, F w = G w := hfreq.mono hEq
+  have hvalueFreq := hfreq.mono hEq
   have hvalue := tendsto_nhds_unique_of_frequently_eq
     hF.continuousAt.tendsto hG.continuousAt.tendsto hvalueFreq
-  have hFz : DifferentiableAt ℝ (fun w => wirtingerZ F w) z :=
+  have hFz :=
     differentiableAt_wirtingerZ_of_contDiffAt_two hF
-  have hGz : DifferentiableAt ℝ (fun w => wirtingerZ G w) z :=
+  have hGz :=
     differentiableAt_wirtingerZ_of_contDiffAt_two hG
   have hderivFreq : ∃ᶠ w in 𝓝 z, wirtingerZ F w = wirtingerZ G w := by
     exact hfreq.mono fun w hw => by
@@ -184,8 +183,7 @@ theorem realGaussSolution_canonical_hermitian_offDiagonal_zero
     apply hcC (-(n : ℤ))
     exact hn.trans (by simp)
   have hchar := hH (a : ℂ) (b : ℂ) (c : ℂ) hcNat
-  have hFanalyticSlit : AnalyticOnNhd ℂ
-      (gaussFMinus H (a : ℂ) (b : ℂ) (c : ℂ)) gaussSlitPlane :=
+  have hFanalyticSlit :=
     hchar.1.analyticOnNhd gaussNegativeCrossingSlitPlane_isOpen
   let f : ℂ → ℂ := gaussFMinus H (a : ℂ) (b : ℂ) (c : ℂ)
   let g : ℂ → ℂ := gaussNegativeCrossingSecond H (a : ℂ) (b : ℂ) (c : ℂ)
@@ -216,13 +214,13 @@ theorem realGaussSolution_canonical_hermitian_offDiagonal_zero
       star (phase⁻¹) = (star phase)⁻¹ := by simp
       _ = (phase⁻¹)⁻¹ := by rw [hphaseStar]
       _ = phase := by simp
-  have hphaseInvUnit : phase⁻¹ * phase = 1 := inv_mul_cancel₀ hphase0
-  have hphaseMulInvUnit : phase * phase⁻¹ = 1 := mul_inv_cancel₀ hphase0
-  let Qup : ℂ → ℂ := hermitianQuadraticTensor f g
+  have hphaseInvUnit := inv_mul_cancel₀ hphase0
+  have hphaseMulInvUnit := mul_inv_cancel₀ hphase0
+  let Qup := hermitianQuadraticTensor f g
     (α : ℂ) (star β) β (δ : ℂ)
   let Bdown : ℂ := star β * phase
   let Cdown : ℂ := β * phase⁻¹
-  let Qdown : ℂ → ℂ := hermitianQuadraticTensor f g
+  let Qdown := hermitianQuadraticTensor f g
     (α : ℂ) Bdown Cdown (δ : ℂ)
   have hQupAt : ∀ z ∈ gaussNegativeCrossingDisk, ContDiffAt ℝ 2 Qup z := by
     intro z hz
@@ -287,9 +285,9 @@ theorem realGaussSolution_canonical_hermitian_offDiagonal_zero
   have hcenter : gaussNegativeCrossingCenter ∈ gaussNegativeCrossingDisk := by
     norm_num [gaussNegativeCrossingDisk, gaussNegativeCrossingCenter,
       Metric.mem_ball, dist_eq_norm]
-  have hcenterC2 : ContDiffAt ℝ 2 F gaussNegativeCrossingCenter := hFcont _ hcenter
-  have hcenterUpC2 : ContDiffAt ℝ 2 Qup gaussNegativeCrossingCenter := hQupAt _ hcenter
-  have hcenterDownC2 : ContDiffAt ℝ 2 Qdown gaussNegativeCrossingCenter := hQdownAt _ hcenter
+  have hcenterC2 := hFcont _ hcenter
+  have hcenterUpC2 := hQupAt _ hcenter
+  have hcenterDownC2 := hQdownAt _ hcenter
   have hJetsUp := crossing_functions_match_jets_of_eqOn
     gaussNegativeCrossingUpperSet_isOpen gaussNegativeCrossingUpper_closure
     hcenterC2 hcenterUpC2 hUpperFdiff hUpperQdiff hUpperEq
@@ -342,13 +340,9 @@ theorem realGaussSolution_canonical_hermitian_offDiagonal_zero
     (f gaussNegativeCrossingCenter) (g gaussNegativeCrossingCenter)
     (deriv f gaussNegativeCrossingCenter) (deriv g gaussNegativeCrossingCenter)
     (Bdown - star β) (Cdown - β) hW hβHerm h₀ h₁
-  have hCzero : Cdown - β = 0 := hOffDiag.2
-  have hphaseInvNe : phase⁻¹ ≠ 1 := by
-    intro h
-    apply hphaseNe
-    simpa using congrArg Inv.inv h
+  have hCzero := hOffDiag.2
+  have hphaseInvNe : phase⁻¹ ≠ 1 := by grind
   have hβfactor : β * (phase⁻¹ - 1) = 0 := by
-    dsimp [Cdown] at hCzero
     linear_combination hCzero
   have hβzero : β = 0 := by
     rcases mul_eq_zero.mp hβfactor with hβ | hphase

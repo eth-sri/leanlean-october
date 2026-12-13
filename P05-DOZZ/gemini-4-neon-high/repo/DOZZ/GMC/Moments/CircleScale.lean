@@ -140,8 +140,7 @@ theorem circleAverage_covariance_affine_scale
       (r - Real.log c) (s - Real.log c),
     circleAverage_covariance P X Xc hX hc x y r s]
   have hdiff : (a + c * x) - (a + c * y) = c * x - c * y := by ring
-  rw [hdiff]
-  rw [circleLogPotential_scale hscale x y r s]
+  rw [hdiff, circleLogPotential_scale hscale x y r s]
   rw [circleLogPotential_pin_eq_zero_of_inside hax,
     circleLogPotential_pin_eq_zero_of_inside hay,
     circleLogPotential_pin_eq_zero_of_inside hx,

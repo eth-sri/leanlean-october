@@ -47,9 +47,6 @@ noncomputable def gaussNegativeCutPlaneCanonicalPath (z : gaussNegativeCutPlane)
 theorem gaussNegativeCutPlaneCanonicalPath_continuousOn (z : gaussNegativeCutPlane) :
     ContinuousOn (subtypePathFunction (gaussNegativeCutPlaneCanonicalPath z))
       (Icc (0 : ℝ) 1) := by
-  change ContinuousOn
-    (fun t => ((gaussNegativeCutPlaneCanonicalPath z)
-      (Set.projIcc 0 1 zero_le_one t) : ℂ)) _
   exact (continuous_subtype_val.comp
     ((gaussNegativeCutPlaneCanonicalPath z).continuous.comp continuous_projIcc)).continuousOn
 

@@ -52,31 +52,27 @@ theorem analyticAt_shiftCoeffA_comp {γ : ℝ} {f₁ f₂ f₃ : ℂ → ℂ} {t
     rw [div_eq_mul_inv, mul_inv, mul_inv]
     ring
   rw [hfun]
-  have a₁ : AnalyticAt ℂ (fun s => lFun ((γ : ℂ) / 2 * f₁ s)) t :=
+  have a₁ :=
     analyticAt_lFun_comp (f := fun s => (γ : ℂ) / 2 * f₁ s) (analyticAt_const.mul h₁) g₁
-  have a₂ : AnalyticAt ℂ (fun s => lFun ((γ : ℂ) / 2 * f₁ s - ((γ : ℂ) / 2) ^ 2)) t :=
+  have a₂ :=
     analyticAt_lFun_comp (f := fun s => (γ : ℂ) / 2 * f₁ s - ((γ : ℂ) / 2) ^ 2)
       ((analyticAt_const.mul h₁).sub analyticAt_const) g₂
-  have a₃ : AnalyticAt ℂ (fun s => lFun ((γ : ℂ) / 2 / 2 *
-      ((f₁ s + f₂ s + f₃ s) - 2 * f₁ s - (γ : ℂ) / 2))) t :=
+  have a₃ :=
     analyticAt_lFun_comp
       (f := fun s => (γ : ℂ) / 2 / 2 * ((f₁ s + f₂ s + f₃ s) - 2 * f₁ s - (γ : ℂ) / 2))
       (analyticAt_const.mul ((((h₁.add h₂).add h₃).sub (analyticAt_const.mul h₁)).sub
         analyticAt_const)) g₃
-  have a₄ : AnalyticAt ℂ (fun s => (lFun ((γ : ℂ) / 2 / 2 *
-      ((f₁ s + f₂ s + f₃ s) - (γ : ℂ) / 2 - 2 * Q γ)))⁻¹) t :=
+  have a₄ :=
     analyticAt_inv_lFun_comp
       (f := fun s => (γ : ℂ) / 2 / 2 * ((f₁ s + f₂ s + f₃ s) - (γ : ℂ) / 2 - 2 * Q γ))
       (analyticAt_const.mul ((((h₁.add h₂).add h₃).sub analyticAt_const).sub
         analyticAt_const)) g₄
-  have a₅ : AnalyticAt ℂ (fun s => (lFun ((γ : ℂ) / 2 / 2 *
-      ((f₁ s + f₂ s + f₃ s) - 2 * f₃ s - (γ : ℂ) / 2)))⁻¹) t :=
+  have a₅ :=
     analyticAt_inv_lFun_comp
       (f := fun s => (γ : ℂ) / 2 / 2 * ((f₁ s + f₂ s + f₃ s) - 2 * f₃ s - (γ : ℂ) / 2))
       (analyticAt_const.mul ((((h₁.add h₂).add h₃).sub (analyticAt_const.mul h₃)).sub
         analyticAt_const)) g₅
-  have a₆ : AnalyticAt ℂ (fun s => (lFun ((γ : ℂ) / 2 / 2 *
-      ((f₁ s + f₂ s + f₃ s) - 2 * f₂ s - (γ : ℂ) / 2)))⁻¹) t :=
+  have a₆ :=
     analyticAt_inv_lFun_comp
       (f := fun s => (γ : ℂ) / 2 / 2 * ((f₁ s + f₂ s + f₃ s) - 2 * f₂ s - (γ : ℂ) / 2))
       (analyticAt_const.mul ((((h₁.add h₂).add h₃).sub (analyticAt_const.mul h₂)).sub

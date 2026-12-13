@@ -49,9 +49,7 @@ theorem fusion_difference_reference_scaled {Ω : Type*} [MeasurableSpace Ω]
     · have hyB : y * z ∉ B := by simpa only [B, Metric.mem_ball, dist_zero_right] using hy
       simp only [F, Set.indicator_of_notMem hyB, fusionInterpolatedFactor, ite_eq_right hy, mul_zero]
   have h := fusion_integral_mul_complex_real F z hz
-  have he : (fun y => F (y * z)) = fun y => ‖z‖ ^ (γ ^ 2 / 2 - γ * α₁) *
-      (planarDifferenceKernel (γ ^ 2 / 2) (γ * α₁) 1 y *
-        fusionInterpolatedFactor P M γ α₁ α₂ α₃ s t y z) := funext hp
+  have he := funext hp
   rw [he, integral_const_mul] at h
   have hpow : ‖z‖ ^ (2 : ℕ) * ‖z‖ ^ (γ ^ 2 / 2 - γ * α₁) =
       ‖z‖ ^ (2 + γ ^ 2 / 2 - γ * α₁) := by

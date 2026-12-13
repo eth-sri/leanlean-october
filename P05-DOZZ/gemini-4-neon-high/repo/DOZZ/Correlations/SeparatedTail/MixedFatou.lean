@@ -34,8 +34,8 @@ theorem separatedTail_mixed_moment_le_of_tendstoInMeasure
     (∫⁻ ω, g2 ω ^ a2 * g3 ω ^ a3 ∂P) ≤ C := by
   obtain ⟨ns, hns, h2⟩ := hconv2.exists_seq_tendsto_ae
   obtain ⟨ms, _hms, h3⟩ := (hconv3.comp hns.tendsto_atTop).exists_seq_tendsto_ae
-  have hfinite2 : ∀ᵐ ω ∂P, ∀ n, f2 n ω ≠ ⊤ := ae_all_iff.mpr hfin2
-  have hfinite3 : ∀ᵐ ω ∂P, ∀ n, f3 n ω ≠ ⊤ := ae_all_iff.mpr hfin3
+  have hfinite2 := ae_all_iff.mpr hfin2
+  have hfinite3 := ae_all_iff.mpr hfin3
   have hlim : ∀ᵐ ω ∂P, Tendsto
       (fun n => f2 (ns (ms n)) ω ^ a2 * f3 (ns (ms n)) ω ^ a3) atTop
       (𝓝 (g2 ω ^ a2 * g3 ω ^ a3)) := by

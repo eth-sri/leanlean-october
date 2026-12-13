@@ -19,7 +19,7 @@ theorem lastone_maximum_exp_moment (ν : ℝ) (hν : 0 < ν) :
     (∫⁻ m, ENNReal.ofReal (Real.exp (ν * m)) ∂brownianMaximumReferenceLaw ν) = 2 := by
   let d : ℝ → ℝ≥0∞ := fun m => ENNReal.ofReal
     (if 0 < m then 2 * ν * Real.exp (-2 * ν * m) else 0)
-  let d' : ℝ → ℝ≥0∞ := fun m => ENNReal.ofReal
+  let d' := fun m => ENNReal.ofReal
     (if 0 < m then 2 * (ν / 2) * Real.exp (-2 * (ν / 2) * m) else 0)
   have hd : Measurable d := by
     apply ENNReal.measurable_ofReal.comp

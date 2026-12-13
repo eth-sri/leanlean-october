@@ -37,8 +37,8 @@ theorem isGMCOf_restrict_admissible_version
   obtain ⟨N, hNmeas, hNfinite, hMN⟩ :=
     equatorGFF_GMC_measurable_version P X hX γ hγ hγ2 M hM
   rcases hM with ⟨_hMfinite, Xc0, hXc0, hMconv⟩
-  let Y : Ω → ℝ → ℂ → ℝ := fun ω ε x => Xc ω x (Real.log (1 / ε))
-  let Nc : Ω → Measure ℂ := fun ω => (N ω).restrict U
+  let Y := fun ω ε x => Xc ω x (Real.log (1 / ε))
+  let Nc := fun ω => (N ω).restrict U
   have hNcmeas : Measurable Nc := by
     apply Measure.measurable_of_measurable_coe
     intro s hs
@@ -70,8 +70,7 @@ theorem isGMCOf_restrict_admissible_version
       (fun ω => regularizedLogChaosTestMass P U (fun x => normPlus x ^ (-4 : ℝ))
           Y γ r ω f) =ᵐ[P] fun ω => ∫ x, f x ∂regularizedGMC P Xc γ r ω := by
     have hfzero := boundedContinuousFunction_eq_zero_off_tsupport_subset f U hfU
-    have hrestrict : logRegularizationReference U (fun x => normPlus x ^ (-4 : ℝ)) =
-        (logRegularizationReference Set.univ (fun x => normPlus x ^ (-4 : ℝ))).restrict U :=
+    have hrestrict :=
       logRegularizationReference_restrict_of_subset Set.univ U
         (fun x => normPlus x ^ (-4 : ℝ)) hU.measurableSet (Set.subset_univ _)
     have hMass : ∀ ω,

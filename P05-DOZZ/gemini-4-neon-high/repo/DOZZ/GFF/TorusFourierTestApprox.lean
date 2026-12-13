@@ -161,7 +161,7 @@ theorem ae_equatorLocalFourierPartialEval_eq_equatorFieldL2
     constructor
     · exact hcos k
     · exact hsin k
-  let term : (Fin 2 → ℤ) → TestFn := fun k =>
+  let term := fun k =>
     (UnitAddTorus.mFourierCoeff (torusPeriodizationLp L f) k).re •
         localTorusCosTest R L (gffLocalModeRadius_pos r) k -
       (UnitAddTorus.mFourierCoeff (torusPeriodizationLp L f) k).im •
@@ -215,19 +215,9 @@ theorem ae_equatorLocalFourierPartialEval_eq_equatorFieldL2
   rw [hcoeff]
   have hcos := hω k |>.1
   have hsin := hω k |>.2
-  have hcosScale : equatorHaarCommonEval
-      (gffLocalCosSobolevModeTest r k) ω =
-        (torusSobolevWeight k)⁻¹ *
-          equatorFieldL2 (localTorusCosTest R L (gffLocalModeRadius_pos r) k) ω := by
-    exact hcos
-  have hsinScale : equatorHaarCommonEval
-      (gffLocalSinSobolevModeTest r k) ω =
-        (torusSobolevWeight k)⁻¹ *
-          equatorFieldL2 (localTorusSinTest R L (gffLocalModeRadius_pos r) k) ω := by
-    exact hsin
-  rw [hcosScale, hsinScale]
-  rw [hterm k]
-  rw [Complex.real_smul]
+  have hcosScale := hcos
+  have hsinScale := hsin
+  rw [hcosScale, hsinScale, hterm k, Complex.real_smul]
   simp only [Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im]
   field_simp [ne_of_gt hwpos]
   ring

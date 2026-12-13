@@ -63,8 +63,6 @@ theorem holomorphicPicardSolution_differentiableOn (c : ℂ) (r M : ℝ)
       ‖holomorphicPicardTerm c r H hH y n z‖ ≤ u n := by
     intro n z hz
     simpa [u, R] using holomorphicPicardTerm_norm_le c r M H hH y hM hHbound n z hz
-  change DifferentiableOn ℂ (fun z => ∑' n, holomorphicPicardTerm c r H hH y n z)
-    (Metric.ball c r)
   exact Complex.differentiableOn_tsum_of_summable_norm hu
     (holomorphicPicardTerm_differentiableOn c r H hH y) Metric.isOpen_ball hbound
 
@@ -97,8 +95,7 @@ theorem holomorphicPicardSolution_hasDerivAt (c : ℂ) (r M : ℝ)
       ‖holomorphicPicardTerm c r H hH y n w‖ ≤ u n := by
     intro n w hw
     simpa [u, R] using holomorphicPicardTerm_norm_le c r M H hH y hM hHbound n w hw
-  have hterms : ∀ n, DifferentiableOn ℂ (holomorphicPicardTerm c r H hH y n)
-      (Metric.ball c r) := holomorphicPicardTerm_differentiableOn c r H hH y
+  have hterms := holomorphicPicardTerm_differentiableOn c r H hH y
   have hderivSum := Complex.hasSum_deriv_of_summable_norm hu hterms
     Metric.isOpen_ball hbound hz
   have hderivZero : deriv (holomorphicPicardTerm c r H hH y 0) z = 0 := by
@@ -112,25 +109,22 @@ theorem holomorphicPicardSolution_hasDerivAt (c : ℂ) (r M : ℝ)
   have hshift : (∑' n, g (n + 1)) = ∑' n, g n := by
     have h := hderivSum.summable.sum_add_tsum_nat_add 1
     simpa [g, hderivZero] using h
-  have htermsSummable : Summable (fun n => holomorphicPicardTerm c r H hH y n z) :=
+  have htermsSummable :=
     hu.of_norm_bounded fun n => hbound n z hz
   have hderivEq :
       deriv (holomorphicPicardSolution c r H hH y) z =
         H z (holomorphicPicardSolution c r H hH y z) := by
     calc
       deriv (holomorphicPicardSolution c r H hH y) z = ∑' n, g n := by
-        change deriv (fun w => ∑' n, holomorphicPicardTerm c r H hH y n w) z = _
         exact hderivSum.tsum_eq.symm
       _ = ∑' n, g (n + 1) := hshift.symm
       _ = ∑' n, H z (holomorphicPicardTerm c r H hH y n z) := by
         apply tsum_congr
         exact hderivSucc
       _ = H z (holomorphicPicardSolution c r H hH y z) := by
-        change ∑' n, H z (holomorphicPicardTerm c r H hH y n z) =
-          H z (∑' n, holomorphicPicardTerm c r H hH y n z)
         exact (H z).map_tsum htermsSummable |>.symm
   have hdiff := holomorphicPicardSolution_differentiableOn c r M H hH y hM hHbound
-  have hAt : DifferentiableAt ℂ (holomorphicPicardSolution c r H hH y) z :=
+  have hAt :=
     (hdiff z hz).differentiableAt (Metric.isOpen_ball.mem_nhds hz)
   have hresult := hAt.hasDerivAt
   rw [hderivEq] at hresult

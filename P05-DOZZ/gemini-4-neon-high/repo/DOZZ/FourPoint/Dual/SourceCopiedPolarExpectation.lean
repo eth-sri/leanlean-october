@@ -58,7 +58,7 @@ theorem dual_source_copied_polar_increment_eq
     intro ω K hK hKU
     apply hfin ω K hK
     intro x hx hx0
-    have hxzero : x = 0 := mem_singleton_iff.mp hx0
+    have hxzero := mem_singleton_iff.mp hx0
     exact (hKU hx).2 (by simp [hxzero])
   have hF := reflected_chart_parameter_mass_measurable U hU N hNm hUF
     (fun v : TwoSidedPath × ℂ => ENNReal.ofReal (dualFusionKernel γ α₁ α₂ α₃ z v.2)*
@@ -74,7 +74,6 @@ theorem dual_source_copied_polar_increment_eq
     have he : (fun s : ℝ => s-(T : ℝ)) ⁻¹' Icc a b = Icc (a+T) (b+T) := by
       ext s
       simp only [mem_preimage, mem_Icc, le_sub_iff_add_le, sub_le_iff_le_add]
-    change (Z ω).map (fun s : ℝ => s-(T : ℝ)) (Icc a b) < ⊤
     rw [Measure.map_apply (show Measurable (fun s : ℝ => s-(T : ℝ)) from measurable_id.sub_const _)
       measurableSet_Icc, he]
     exact hω _ _

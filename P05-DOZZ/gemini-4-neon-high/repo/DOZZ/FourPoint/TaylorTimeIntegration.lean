@@ -41,7 +41,6 @@ theorem time_integral_bound (F : ℂ → ℂ) (C e r : ℝ)
   have hdom : ∀ᵐ t ∂volume.restrict (Icc (0 : ℝ) 1),
       ‖(1 - t : ℝ) * F ((t : ℂ) * z)‖ ≤ (C * ‖z‖ ^ e) * t ^ e := by
     filter_upwards [ae_restrict_mem measurableSet_Icc, ae_restrict_of_ae hae] with t ht ht0
-    have htpos : 0 < t := lt_of_le_of_ne ht.1 (Ne.symm ht0)
     have htz : ‖(t : ℂ) * z‖ = t * ‖z‖ := by
       rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg ht.1]
     have htr : ‖(t : ℂ) * z‖ ≤ r := by
@@ -72,12 +71,12 @@ theorem power_bound_littleO (f : ℂ → ℂ) (κ η C r : ℝ)
   apply tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
   · exact Eventually.of_forall (fun z => div_nonneg (norm_nonneg _) (Real.rpow_nonneg (norm_nonneg _) _))
   · have hradius : ∀ᶠ z : ℂ in nhds (0 : ℂ), ‖z‖ < r := by
-      have hball : ∀ᶠ z : ℂ in nhds (0 : ℂ), z ∈ Metric.ball 0 r :=
+      have hball :=
         Metric.ball_mem_nhds (0 : ℂ) hr
       filter_upwards [hball] with z hz
       simpa only [Metric.mem_ball, dist_zero_right] using hz
     filter_upwards [hradius.filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin] with z hzr hz
-    have hnz : 0 < ‖z‖ := norm_pos_iff.mpr hz
+    have hnz := norm_pos_iff.mpr hz
     have h := div_le_div_of_nonneg_right (hf z hz hzr.le) (Real.rpow_pos_of_pos hnz κ).le
     rw [Real.rpow_add hnz] at h
     have heq : C * (‖z‖ ^ κ * ‖z‖ ^ η) / ‖z‖ ^ κ = C * ‖z‖ ^ η := by

@@ -60,21 +60,21 @@ theorem meromorphicOn_structureConstantH_comp {f : (Fin 3 → ℂ) → ℂ} {V :
     {ℓ : ℂ → Fin 3 → ℂ} (hℓ : Differentiable ℂ ℓ) :
     MeromorphicOn (fun t => structureConstantH f γ μ (ℓ t)) (ℓ ⁻¹' V) := by
   intro t ht
-  have hUo : IsOpen (ℓ ⁻¹' V) := hV.preimage hℓ.continuous
+  have hUo := hV.preimage hℓ.continuous
   have hfℓ : DifferentiableOn ℂ (fun t => f (ℓ t)) (ℓ ⁻¹' V) :=
     hf.comp hℓ.differentiableOn fun _ hx => hx
-  have hfa : AnalyticAt ℂ (fun t => f (ℓ t)) t := hfℓ.analyticAt (hUo.mem_nhds ht)
+  have hfa := hfℓ.analyticAt (hUo.mem_nhds ht)
   have hs : AnalyticAt ℂ (fun t => sExpC γ (ℓ t)) t := by
     unfold sExpC
-    have h0 : AnalyticAt ℂ (fun t => ℓ t 0) t :=
+    have h0 :=
       ((differentiable_pi.mp hℓ) 0).analyticAt t
-    have h1 : AnalyticAt ℂ (fun t => ℓ t 1) t :=
+    have h1 :=
       ((differentiable_pi.mp hℓ) 1).analyticAt t
-    have h2 : AnalyticAt ℂ (fun t => ℓ t 2) t :=
+    have h2 :=
       ((differentiable_pi.mp hℓ) 2).analyticAt t
     exact (((h0.add h1).add h2).sub analyticAt_const).div_const
   have hμs : (μ : ℂ) ∈ Complex.slitPlane := Complex.ofReal_mem_slitPlane.mpr hμ
-  have hpow : AnalyticAt ℂ (fun t => (μ : ℂ) ^ (-sExpC γ (ℓ t))) t :=
+  have hpow :=
     analyticAt_const.cpow hs.neg hμs
   have hΓ : MeromorphicAt (fun t => Complex.Gamma (sExpC γ (ℓ t))) t :=
     (Meromorphic.Gamma _).comp_analyticAt (g := fun t => sExpC γ (ℓ t)) hs
@@ -87,13 +87,13 @@ theorem analyticAt_structureConstantH_comp {f : (Fin 3 → ℂ) → ℂ} {V : Se
     {ℓ : ℂ → Fin 3 → ℂ} (hℓ : Differentiable ℂ ℓ) {t : ℂ} (ht : ℓ t ∈ V)
     (hs : ∀ n : ℕ, sExpC γ (ℓ t) ≠ -(n : ℂ)) :
     AnalyticAt ℂ (fun t => structureConstantH f γ μ (ℓ t)) t := by
-  have hUo : IsOpen (ℓ ⁻¹' V) := hV.preimage hℓ.continuous
+  have hUo := hV.preimage hℓ.continuous
   have hfℓ : DifferentiableOn ℂ (fun t => f (ℓ t)) (ℓ ⁻¹' V) :=
     hf.comp hℓ.differentiableOn fun _ hx => hx
-  have hfa : AnalyticAt ℂ (fun t => f (ℓ t)) t := hfℓ.analyticAt (hUo.mem_nhds ht)
+  have hfa := hfℓ.analyticAt (hUo.mem_nhds ht)
   have hsa : AnalyticAt ℂ (fun t => sExpC γ (ℓ t)) t := by
     unfold sExpC
-    have h0 : AnalyticAt ℂ (fun t => ℓ t 0) t :=
+    have h0 :=
       ((differentiable_pi.mp hℓ) 0).analyticAt t
     have h1 : AnalyticAt ℂ (fun t => ℓ t 1) t :=
       ((differentiable_pi.mp hℓ) 1).analyticAt t

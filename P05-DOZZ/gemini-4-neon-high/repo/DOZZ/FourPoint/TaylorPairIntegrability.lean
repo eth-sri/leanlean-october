@@ -32,7 +32,6 @@ theorem translated_ball_rpow_integral (u : ℂ) (R b : ℝ) :
     · simp only [f, Set.indicator_of_notMem (hmem.not.mpr hx), Set.indicator_of_notMem hx]
   have h := (measurePreserving_add_right volume u).lintegral_comp hf
   rw [show (fun x : ℂ => f (x + u)) = _ from hcomp] at h
-  dsimp only [f] at h
   rw [lintegral_indicator measurableSet_ball, lintegral_indicator measurableSet_ball] at h
   exact h.symm
 

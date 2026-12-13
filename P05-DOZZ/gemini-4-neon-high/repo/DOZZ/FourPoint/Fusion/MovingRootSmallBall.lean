@@ -35,7 +35,7 @@ theorem fusion_rootedKernel_smallBall_moment {Ω : Type*} [MeasurableSpace Ω]
   obtain ⟨hξ, D, hD, hbound⟩ := fusion_weightedMoment_small_uniform
     P X hX γ hγ hγ2 M hM (α₁ + γ / 2) p hp hpRange
   let ξ := γ * (Q γ - (α₁ + γ / 2)) * p - γ ^ 2 * p ^ 2 / 2
-  let A : ℝ≥0∞ := ENNReal.ofReal
+  let A := ENNReal.ofReal
     ((2 : ℝ) ^ |γ * α₂| * (1 + 2 / ‖y‖) ^ (γ ^ 2 / 2))
   refine ⟨hξ, A ^ p * (D + D * ENNReal.ofReal ((2 : ℝ) ^ ξ)), ?_, ?_⟩
   · exact ENNReal.mul_lt_top

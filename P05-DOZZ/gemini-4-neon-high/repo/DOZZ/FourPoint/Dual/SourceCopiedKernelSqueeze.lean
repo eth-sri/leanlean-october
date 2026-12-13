@@ -43,7 +43,6 @@ theorem dual_source_copied_inner_kernel_squeeze
     simpa only [← hT] using he
   have hb := dual_copied_inner_mass_squeeze γ α₁ α₂ α₃ R hγ z a (N ω) hNω.1 T
     hR hR₁ (norm_pos_iff.mpr hz) hη hsep
-  dsimp only at hb ⊢
   rw [hNω.2, ← hZω] at hb
   rw [heβ]
   exact hb

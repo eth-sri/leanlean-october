@@ -71,7 +71,7 @@ theorem sum_equatorPartitionCLM_range_eq_self_of_cutoff_eq_one
       by_cases hz : z ∈ tsupport f
       · simp [hcut z hz]
       · have hfz : f z = 0 := by
-          have hnot : z ∉ Function.support f := fun hs => hz (subset_tsupport f hs)
+          have hnot := fun hs => hz (subset_tsupport f hs)
           by_contra hne
           exact hnot (Function.mem_support.mpr hne)
         simp [hfz]
@@ -107,10 +107,7 @@ theorem ae_equatorDistributionEval_eq_equatorFieldL2 (f : TestFn) :
         (fun ω => equatorFieldL2 (equatorPartitionCLM n f) ω) := by
     exact ae_equatorLocalFourierEval_eq_equatorFieldL2 (n + 5)
       (equatorPartitionCLM n f) (equatorPartitionCLM_support_subset_localBall n f)
-  have hlocalAll : ∀ᵐ ω ∂GaussianFields.scaleSpaceWhiteNoiseMeasure 2,
-      ∀ n : ℕ,
-        equatorLocalFourierEval (n + 5) (equatorPartitionCLM n f) ω =
-          equatorFieldL2 (equatorPartitionCLM n f) ω :=
+  have hlocalAll :=
     ae_all_iff.mpr hlocal
   let s : Finset ℕ := Finset.range (N + 1)
   have hsumLp : equatorFieldL2 (s.sum fun n => equatorPartitionCLM n f) =
@@ -129,8 +126,7 @@ theorem ae_equatorDistributionEval_eq_equatorFieldL2 (f : TestFn) :
     rw [hsumLp']
     exact Lp.coeFn_fun_finsetSum s (fun n => equatorFieldL2 (equatorPartitionCLM n f))
   filter_upwards [ae_equatorHaarCommonGood, hlocalAll, hsumAE] with ω hgood hlocalω hsumω
-  rw [equatorDistributionEval, ite_eq_left hgood]
-  rw [equatorDistributionSeriesEval_eq_partialSum_of_tail_zero ω f N htailN]
+  rw [equatorDistributionEval, ite_eq_left hgood, equatorDistributionSeriesEval_eq_partialSum_of_tail_zero ω f N htailN]
   unfold equatorDistributionPartialSum
   calc
     _ = s.sum fun n => equatorFieldL2 (equatorPartitionCLM n f) ω := by

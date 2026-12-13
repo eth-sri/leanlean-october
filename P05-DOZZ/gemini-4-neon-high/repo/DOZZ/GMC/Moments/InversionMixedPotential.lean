@@ -192,7 +192,7 @@ theorem inversion_circleAverage_mixed_log_bound
   have hU : sphere x |Real.exp (-r)| ⊆ ({0} : Set ℂ)ᶜ := by
     intro u hu
     exact (hcircle u (by simpa only [abs_of_pos (Real.exp_pos _)] using hu)).1
-  have hf : CircleIntegrable (fun u => innerPot y⁻¹ s u⁻¹) x (Real.exp (-r)) :=
+  have hf :=
     ((continuous_innerPot y⁻¹ s).comp_continuousOn
       (continuousOn_inv₀.mono hU)).circleIntegrable'
   have hcomp : |circleAverage (fun u => innerPot y⁻¹ s u⁻¹) x (Real.exp (-r)) -

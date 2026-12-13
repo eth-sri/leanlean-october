@@ -62,8 +62,6 @@ theorem brownianPath_deterministic_restart_joint_map {E : Type*} [MeasurableSpac
     P.map (fun p => (X p,brownianShiftPath s p)) = (P.map X).prod P := by
   apply brownianPath_bounded_restart_joint_map P hB (fun _ => s)
     (isStoppingTime_const _ s) s (fun _ => le_rfl) X
-  change Measurable[(isStoppingTime_const (brownianRawFiltration (fun u (p : BrownianPath) => p u)
-    (fun u => ContinuousMap.measurable_eval u)) s).measurableSpace] X
   rw [IsStoppingTime.measurableSpace_const]
   exact hX
 
@@ -222,8 +220,6 @@ theorem brownianPath_positiveDrift_firstHit_shift_ae (P : Measure BrownianPath)
   filter_upwards [brownianPath_positiveDrift_hits_ae P hB a c ha] with p hp hs
   have he := firstPassageTime_eq_add_shift (driftedBrownianPath a p) c s hp hs
   rw [brownianShiftPath_drift] at he
-  change firstPassageTime (driftedBrownianPath a p) c =
-    s+firstPassageTime (driftedBrownianPath a (brownianShiftPath s p)) (c-(p s+a*(s : ℝ))) at he
   exact he
 
 end DOZZ.Proofs

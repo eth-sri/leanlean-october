@@ -64,8 +64,6 @@ theorem dual_source_past_exterior_mass_eq
       (M ω).restrict ({0} : Set ℂ)ᶜ := by
     rw [hω]
     exact reflected_global_reinsertion_measure γ (A ω) (M ω)
-  change (∫⁻ x in U, ENNReal.ofReal (dualFusionKernel γ α₁ α₂ α₃ z x)
-    ∂(N ω).withDensity (fun x => ENNReal.ofReal (reflected_global_reinsertionWeight γ (A ω) x))) = _
   rw [hrein, Measure.restrict_restrict hU, inter_eq_left.mpr hU0]
   exact houter.symm
 

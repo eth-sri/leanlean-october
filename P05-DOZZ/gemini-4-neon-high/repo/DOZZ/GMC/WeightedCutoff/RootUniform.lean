@@ -36,13 +36,13 @@ theorem regularizedGMC_openBall_root_bound_compact_gamma_chart
   have hA : A < ⊤ := ENNReal.add_lt_top.mpr ⟨hAsmall, hB⟩
   refine ⟨A, hA, ?_⟩
   intro γ hγ p hp hpq z R δ hR hRhalf hδ hδR hchart
-  have hp0 : 0 < p := lt_of_lt_of_le zero_lt_one hp
+  have hp0 := lt_of_lt_of_le zero_lt_one hp
   by_cases hRsmall : R ≤ 1 / 8
   · obtain ⟨hs, htop⟩ := hsmall γ hγ p hp hpq z R δ hR hRsmall hδ hδR hchart
     refine ⟨hs.trans ?_, htop⟩
     apply mul_le_mul_left
     exact le_add_of_nonneg_right (by positivity)
-  have hRlo : 1 / 8 ≤ R := le_of_not_ge hRsmall
+  have hRlo := le_of_not_ge hRsmall
   let f : Ω → ℝ≥0∞ := fun ω =>
     regularizedGMC P Xc γ (Real.log (1 / δ)) ω (Metric.ball z R)
   have hf : AEMeasurable f P := regularizedGMC_mass_aemeasurable P X hX Xc hXc γ

@@ -63,7 +63,6 @@ noncomputable def continuityChartWeightBCF : BoundedContinuousFunction ℂ ℝ�
 
 theorem continuityChartWeight_sum_one {x : ℂ} (hx : x ≠ 0) :
     continuityChartWeight x + continuityChartWeight x⁻¹ = 1 := by
-  have hn : 0 < ‖x‖ := norm_pos_iff.mpr hx
   have he : (2 - ‖x⁻¹‖) / (1 + ‖x⁻¹‖) = 1 - (2 - ‖x‖) / (1 + ‖x‖) := by
     rw [norm_inv]
     field_simp
@@ -103,7 +102,7 @@ theorem extendGMCFamily_on_compact
       exact ⟨Mg, fun _ => hg⟩
     · exact ⟨fun _ => 0, fun h => (hγ h).elim⟩
   choose Mg hg using hex
-  let Mfam : ℝ → Ω → Measure ℂ := fun γ => if γ ∈ Γ then M γ else Mg γ
+  let Mfam := fun γ => if γ ∈ Γ then M γ else Mg γ
   refine ⟨Mfam, ?_, ?_⟩
   · intro γ hγ
     by_cases hgΓ : γ ∈ Γ

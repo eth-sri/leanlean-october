@@ -53,7 +53,7 @@ theorem mixed_vertex_tilt_functional
       gaussianVariance P (fun ω' => ∑ i, a i * Xc ω' (z i) (r i)) / 2)) * H (M ω) ∂P) =
       ∫⁻ ω, H ((M ω).withDensity (fun x => ENNReal.ofReal (Real.exp
         (γ * ∑ i, a i * ∫ v, gffKernel x v ∂circleMeasure (z i) (r i))))) ∂P := by
-  let L : Ω → ℝ := fun ω => ∑ i, a i * Xc ω (z i) (r i)
+  let L := fun ω => ∑ i, a i * Xc ω (z i) (r i)
   have hL := circle_vertices_gaussianL2Limit P X hX Xc hXc a z r
   obtain ⟨c, hc, hcov⟩ := mixed_circle_covariance_uniform P X hX Xc hXc a z r
   have ht := equatorGFF_GMC_tilt P X hX γ hγ hγ2 M hM Xc hXc L hL c hcov
