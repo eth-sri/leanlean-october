@@ -1,6 +1,6 @@
 module
 
-public import DedekindZetaZeroFree.LFunctions.Dedekind.AbelianContinuation
+public import DedekindZetaZeroFree.LFunctions.Dedekind.HolomorphicContinuation
 public import DedekindZetaZeroFree.LFunctions.Dedekind.TwelfthRootPointwiseNonvanishing
 public import DedekindZetaZeroFree.Nonvanishing.Mellin.Quantitative.PrincipalNonvanishing
 
@@ -15,7 +15,7 @@ theorem mu12_continuation_ne_zero (F : Type) [Field F] [NumberField F]
     ∃ f : ℂ → ℂ, DifferentiableOn ℂ f ({1}ᶜ : Set ℂ) ∧
       (∀ s : ℂ, 1 < s.re → f s = NumberField.dedekindZeta F s) ∧
       ∀ s : ℂ, 31 / 32 < s.re → s ≠ 1 → f s ≠ 0 := by
-  obtain ⟨f, hf, hmatch⟩ := DedekindZetaZeroFree.dedekindZeta_continuation F
+  obtain ⟨f, hf, hmatch⟩ := AbelianQuotient.zetaContinuation F
   refine ⟨f, hf, hmatch, ?_⟩
   obtain ⟨ζ, hζ⟩ := hmu
   obtain ⟨S, _, hmod⟩ :=

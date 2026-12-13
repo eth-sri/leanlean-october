@@ -1,44 +1,77 @@
 module
 
-public import DedekindZetaZeroFree.LFunctions.Dedekind.EntireAbelianQuotient
+public import DedekindZetaZeroFree.LFunctions.Dedekind.GaloisCharacterFactorization
+public import DedekindZetaZeroFree.LFunctions.Dedekind.HolomorphicContinuation
 public import DedekindZetaZeroFree.LFunctions.Dedekind.ContinuationUniqueness
+public import DedekindZetaZeroFree.LFunctions.Dedekind.AbelianFactorizationNonvanishingAtOne
 
 @[expose] public section
 
 namespace DedekindZetaZeroFree
+open AbelianQuotient HeckeCorollary IsDedekindDomain
+open scoped NumberField
 
-theorem product_nonvanishing_transfer (U V : Set ℂ) (fK fL g fF : ℂ → ℂ)
-    (hVU : V ⊆ U) (hident : Set.EqOn fL fF U)
-    (hprod : ∀ s ∈ U, fL s = g s * fK s)
-    (hnz : ∀ s ∈ V, fF s ≠ 0) : ∀ s ∈ V, fK s ≠ 0 := by
-  intro s hs hzero
-  have hmem : s ∈ U := hVU hs
-  have hfFzero : fF s = 0 := by
-    rw [← hident hmem, hprod s hmem, hzero, mul_zero]
-  exact hnz s hs hfFzero
+abbrev ZeroFreeZeta (K : Type) [Field K] [NumberField K] :=
+  ∃ f : ℂ → ℂ, DifferentiableOn ℂ f ({1}ᶜ : Set ℂ) ∧
+    (∀ s, 1 < s.re → f s = NumberField.dedekindZeta K s) ∧
+    ∀ s, 31 / 32 < s.re → s ≠ 1 → f s ≠ 0
 
-theorem dedekindZeta_zeroFree_of_abelian_extension
-    (K L : Type) [Field K] [NumberField K] [Field L] [NumberField L]
-    [Algebra K L] [IsGalois K L]
-    (hcomm : ∀ σ τ : L ≃ₐ[K] L, σ * τ = τ * σ)
-    (α : ℝ) (fF : ℂ → ℂ)
-    (hfF : DifferentiableOn ℂ fF ({1}ᶜ : Set ℂ))
-    (hagF : ∀ s : ℂ, 1 < s.re → fF s = NumberField.dedekindZeta L s)
-    (hnzF : ∀ s : ℂ, α < s.re → s ≠ 1 → fF s ≠ 0) :
-    ∃ fK : ℂ → ℂ, DifferentiableOn ℂ fK ({1}ᶜ : Set ℂ) ∧
-      (∀ s : ℂ, 1 < s.re → fK s = NumberField.dedekindZeta K s) ∧
-      ∀ s : ℂ, α < s.re → s ≠ 1 → fK s ≠ 0 := by
-  obtain ⟨fK, fL, g, hfK, hfL, _hg, hagK, hagL, hprod⟩ := DedekindZetaZeroFree.dedekindAbelianQuotient K L hcomm
-
-  have hagree : ∀ s : ℂ, 1 < s.re → fL s = fF s := by
-    intro s hs
-    rw [hagL s hs, hagF s hs]
-  have hident : Set.EqOn fL fF ({1}ᶜ : Set ℂ) :=
-    continuation_unique_off_one fL fF hfL hfF hagree
-  refine ⟨fK, hfK, hagK, ?_⟩
-  intro s hs hsne
-  exact product_nonvanishing_transfer ({1}ᶜ : Set ℂ) {s : ℂ | α < s.re ∧ s ≠ 1}
-    fK fL g fF (fun t ht => ht.2) hident
-    (fun t ht => hprod t ht) (fun t ht => hnzF t ht.1 ht.2) s ⟨hs, hsne⟩
+/-- The same factorization gives descent for zeta and nonvanishing of every
+character factor. The residue comparison handles the missing point at one. -/
+theorem abelianDescent (K L : Type) [Field K] [NumberField K] [Field L] [NumberField L]
+    [Algebra K L] [IsAbelianGalois K L] (hL : ZeroFreeZeta L) :
+    ZeroFreeZeta K ∧ ∀ ρ : ComplexDual (L ≃ₐ[K] L),
+    ∃ (m : Ideal (𝓞 K)) (χ : RayClassCharacter K m) (f : ℂ → ℂ),
+      m ≠ ⊥ ∧
+      (∀ (p : HeightOneSpectrum (𝓞 K)) (W : HeightOneSpectrum (𝓞 L)),
+        W.asIdeal.LiesOver p.asIdeal → χ p.asIdeal = primeArtinValue ρ W) ∧
+      DifferentiableOn ℂ f ({1}ᶜ : Set ℂ) ∧ (ρ ≠ 1 → Differentiable ℂ f) ∧
+      (∀ s, 1 < s.re → HasSum (fun I : Ideal (𝓞 K) =>
+        χ I * (Ideal.absNorm I : ℂ) ^ (-s)) (f s)) ∧
+      ∀ s, 31 / 32 < s.re → (s ≠ 1 ∨ ρ ≠ 1) → f s ≠ 0 := by
+  classical
+  obtain ⟨Z, hZ, hZe, hZn⟩ := hL
+  obtain ⟨z, hz, hze⟩ := zetaContinuation K
+  obtain ⟨m, χ, hm, _, ht, hn, hp⟩ := conductorRayRealization K L
+  have trivialSum (s : ℂ) (hs : 1 < s.re) : HasSum (fun I : Ideal (𝓞 K) =>
+      χ 1 I * (Ideal.absNorm I : ℂ) ^ (-s)) (NumberField.dedekindZeta K s) := by
+    apply (Odlyzko.hasSum_idealInverseNormPower K hs).congr_fun
+    intro I
+    by_cases h : I = ⊥ <;> simp [ht, h, Odlyzko.idealInverseNormPower]
+  let D := ComplexDual (L ≃ₐ[K] L)
+  let E := {ρ : D // ρ ≠ 1}
+  choose F hF hsum using fun ρ : E =>
+    rayCharacterEntire K (m ρ.1) (hm ρ.1) (χ ρ.1) (hn ρ.1 ρ.2)
+  have factor (s : ℂ) (hs : 1 < s.re) :
+      NumberField.dedekindZeta L s = (∏ ρ : E, F ρ s) * NumberField.dedekindZeta K s := by
+    let T := fun ρ : D => ∑' I : Ideal (𝓞 K), χ ρ I * (Ideal.absNorm I : ℂ) ^ (-s)
+    rw [allCharacterFactorization K L m χ hm hp s hs,
+      ← Finset.prod_erase_mul _ T (Finset.mem_univ 1),
+      Finset.prod_subtype (p := fun ρ : D => ρ ≠ 1) (Finset.univ.erase 1) (by simp)]
+    exact congrArg₂ (· * ·) (Finset.prod_congr rfl fun ρ _ => (hsum ρ s hs).tsum_eq)
+      (trivialSum s hs).tsum_eq
+  have hprod : Differentiable ℂ (fun s => ∏ ρ : E, F ρ s) :=
+    Differentiable.fun_finsetProd fun ρ _ => hF ρ
+  have eq := continuation_unique_off_one _ _ (hprod.differentiableOn.mul hz) hZ
+    (fun s hs => by simp only [Pi.mul_apply, hze s hs, hZe s hs, factor s hs])
+  have ne (s : ℂ) (hs : 31 / 32 < s.re) (h : s ≠ 1) :
+      (∏ ρ : E, F ρ s) ≠ 0 ∧ z s ≠ 0 := by
+    apply mul_ne_zero_iff.mp
+    rw [show (∏ ρ : E, F ρ s) * z s = Z s from eq (show s ∈ ({1}ᶜ : Set ℂ) from h)]
+    exact hZn s hs h
+  have nz := fun s hs h => (ne s hs h).2
+  refine ⟨⟨z, hz, hze, nz⟩, fun ρ => ?_⟩
+  by_cases h : ρ = 1
+  · subst ρ
+    exact ⟨m 1, χ 1, z, hm 1, hp 1, hz, fun h => (h rfl).elim,
+      fun s hs => hze s hs ▸ trivialSum s hs, fun s hs h => nz s hs (h.resolve_right (· rfl))⟩
+  let r : E := ⟨ρ, h⟩
+  refine ⟨m ρ, χ ρ, F r, hm ρ, hp ρ, (hF r).differentiableOn, fun _ => hF r, hsum r, ?_⟩
+  intro s hs _
+  by_cases h1 : s = 1
+  · subst s
+    exact zetaFactorization_factor_one_ne_zero K L F
+      (fun i => (hF i).continuous.continuousAt) factor r
+  exact Finset.prod_ne_zero_iff.mp (ne s hs h1).1 r (Finset.mem_univ _)
 
 end DedekindZetaZeroFree
