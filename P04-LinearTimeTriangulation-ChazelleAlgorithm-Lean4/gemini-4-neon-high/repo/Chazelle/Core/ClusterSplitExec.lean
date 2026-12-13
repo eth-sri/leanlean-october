@@ -24,9 +24,7 @@ theorem cntIn_congr {κ κ' : ℕ → ℕ} {lo hi a b : ℕ} (h : ∀ i, lo ≤ 
     cntIn κ' lo hi a b = cntIn κ lo hi a b := by
   unfold cntIn
   congr 1
-  refine Finset.filter_congr (fun i hi' => ?_)
-  simp only [Finset.mem_Ico] at hi'
-  rw [h i hi'.1 hi'.2]
+  grind
 
 theorem SS.Regs.of_frame2 {S : SS} {c c' : Config} (h : S.Regs c)
     (hr : ∀ r, ¬ SplitRG r → r ≠ 130701 → r ≠ 130704 → c'.nreg r = c.nreg r) : S.Regs c' := by
@@ -61,13 +59,7 @@ theorem popB_exec {S : SS} {c : Config} (hw : WordsBounded W c) (hR : S.Regs c) 
       c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
   have h1 := hR.one; have hs := hR.rSTK
   unfold popB
-  exec_block
-  all_goals try (config_simp; simp only [htp, h1, hs]; omega)
-  refine ⟨rfl, ‹_›, rfl, ?_, ?_, ?_, fun r a b c d => ?_, rfl, rfl, rfl⟩
-  · config_simp; simp only [htp, h1]; omega
-  · config_simp; simp only [htp, h1, hs]; rw [show tp + 2 - 1 - 1 = tp by omega]
-  · config_simp; simp only [htp, h1, hs]; rw [show tp + 2 - 1 - 1 = tp by omega]
-  · simp only [Machine.upd_apply]; split_ifs <;> omega
+  exec_block_grind
 
 end proofs
 
@@ -86,7 +78,7 @@ theorem SFacts.key_eq {S : SS} {A0 U : ℕ} {m : ℕ → ℕ}
       m (S.bFIRST + m (S.bACT + i)) < N := by
   have hf := hSF.first ⟨_, hv⟩
   simp only at hf
-  have hN : m (S.bFIRST + m (S.bACT + i)) < N := by rw [hf]; exact Fin.isLt _
+  have hN : m (S.bFIRST + m (S.bACT + i)) < N := by omega
   exact ⟨by unfold keyOf; rw [hSF.pre _ hN], hN⟩
 
 /-- The good test in memory is the good test of the preorder tree. -/
@@ -133,7 +125,7 @@ theorem splitBody_exec {S : SS} {A0 U : ℕ} {cf : Config} (hw : WordsBounded W 
   have hlh : lo ≤ hi := hD.sinv.wf _ hlv
   have hbig : S.s < hi - lo := hD.sinv.big _ List.mem_cons_self
   have hlen0 := hD.sinv.length_le
-  simp only [List.length_cons] at hlen0
+  simp at hlen0
   have hmem : ∀ i, lo ≤ i → i < hi →
       m (S.bACT + i) ∈ items (fun i => m (S.bACT + i)) (lo, hi) :=
     fun i i1 i2 => mem_items.mpr ⟨i, i1, i2, rfl⟩
@@ -164,9 +156,9 @@ theorem splitBody_exec {S : SS} {A0 U : ℕ} {cf : Config} (hw : WordsBounded W 
   simp only at hlev0 hlevlt
   obtain ⟨c2, k2, x2, hk2, hw2, hm2, hW2, hy2, hb2, ht2, hlo2, hhi2, hr2, hrr2, hrm2, ho2⟩ :=
     medB_exec (P := P) hw1 hR1 hlo1 hhi1 (by omega)
-      (by rw [hm1, hhalf]; omega)
+      (by grind)
       (by rw [hm1, hhalf, show (hi - lo) / 2 + lo = lo + (hi - lo) / 2 by omega]; omega)
-      (by omega) (by rw [hm1]; omega) (by rw [hm1, hlev0]; omega) (by rw [hm1, hlev0]; omega)
+      (by omega) (by grind) (by rw [hm1, hlev0]; omega) (by rw [hm1, hlev0]; omega)
   rw [hm1] at hy2 hb2 ht2
   rw [hhalf, show (hi - lo) / 2 + lo = lo + (hi - lo) / 2 by omega] at hy2
   have hR2 : S.Regs c2 := hR1.of_frame hr2
@@ -202,7 +194,7 @@ theorem splitBody_exec {S : SS} {A0 U : ℕ} {cf : Config} (hw : WordsBounded W 
   have hyN : y < N := (hkey _ hmed.1 hmed.2).2
   have hRn := hSF.R_n
   have hroot : GdF c2.nmem S.bACT S.bFIRST S.bFPRE S.bFSZ lo hi (R.up^[2 ^ S.L] y) := by
-    have hyR : y < R.n := by rw [hRn]; exact hyN
+    have hyR : y < R.n := by omega
     have hpos := (hSF.R_ok.pos_spec hyR).1
     rw [BTree.iterate_up_root hSF.R_ok hyR (by omega), hm2', hSF.R_root,
       hSF.gdF_iff (fun i i1 i2 => hactμ i i1 i2) (by omega), ← hSF.R_root]
@@ -210,14 +202,14 @@ theorem splitBody_exec {S : SS} {A0 U : ℕ} {cf : Config} (hw : WordsBounded W 
       (φ := fun i => m (S.bFIRST + m (S.bACT + i)))
       (fun i i1 i2 => ⟨by rw [hRn]; exact (hkey i i1 i2).2, rfl⟩) (by omega)
   obtain ⟨c3, k3, x3, hk3, hm3, hr3, hrr3, hrm3, ho3, hf3, hres3⟩ :=
-    climbStmt_exec (P := P) hw2 hCtx hCM hy2 (by rw [hN]; exact hyN) hSF.L_pos hroot
+    climbStmt_exec hw2 hCtx hCM hy2 (by omega) hSF.L_pos hroot
   rw [hm2'] at hres3
   have hm3' : c3.nmem = m := by rw [hm3, hm2']
   have hfr3 : ∀ r, ¬ SplitRG r → c3.nreg r = c2.nreg r := fun r h => hr3 r (fun h' => h (by
     unfold ClimbRG GoodRG at h'; unfold SplitRG; omega))
-  have hR3 : S.Regs c3 := hR2.of_frame hfr3
-  set f := c3.nreg 130344 with hf_def
-  have hfN : f < N := by rw [← hN]; exact hf3
+  have hR3 := hR2.of_frame hfr3
+  set f := c3.nreg 130344
+  have hfN : f < N := by omega
   -- the centroid
   have hgd : ∀ z, z < N → (GdF m S.bACT S.bFIRST S.bFPRE S.bFSZ lo hi z ↔
       BTree.GdN preE (fun g => (R.sub g).card) (fun i => preE (m (S.bFIRST + m (S.bACT + i))))
@@ -253,12 +245,10 @@ theorem splitBody_exec {S : SS} {A0 U : ℕ} {cf : Config} (hw : WordsBounded W 
     intro x hx
     have hsl := hD.sinv.inslab _ hlv _ hx _ (hmem lo le_rfl (by omega))
     have := hSF.win ⟨_, hlov⟩ x hsl
-    rw [hlbot, hltop, hlev0]
-    exact this
+    rwa [hlbot, hltop, hlev0]
   have hwk : ltop + 1 - lbot ≤ k := by
     have := hSF.win_k ⟨_, hlov⟩
-    rw [hlbot, hltop, hlev0]
-    exact this
+    rwa [hlbot, hltop, hlev0]
   -- the invariant after the split
   obtain ⟨hsum, news, fin', D', hD', hq2, hstat, hpot⟩ := dinv_split hSF hD
     (tp := 2 * rest.length) rfl hk hwin ⟨f, hfN⟩ hgood hch rfl
@@ -268,7 +258,7 @@ theorem splitBody_exec {S : SS} {A0 U : ℕ} {cf : Config} (hw : WordsBounded W 
     have : nsp ≤ nsp * S.s := Nat.le_mul_of_pos_right _ hs
     omega
   obtain ⟨c4, k4, x4, hk4, hw4, hq4, hnsp4, hr4, hrr4, hrm4, ho4⟩ :=
-    splitTail_exec (P := P) x3.wb_right hR3 hL (lo := lo) (hi := hi) (lbot := lbot) (ltop := ltop)
+    splitTail_exec x3.wb_right hR3 hL (lo := lo) (hi := hi) (lbot := lbot) (ltop := ltop)
       (f := f) (tp := 2 * rest.length) (nsp := nsp) (up := upT)
       (by rw [hr3 _ (by unfold ClimbRG GoodRG; omega)]; exact hlo2)
       (by rw [hr3 _ (by unfold ClimbRG GoodRG; omega)]; exact hhi2)
@@ -302,13 +292,13 @@ theorem splitBody_exec {S : SS} {A0 U : ℕ} {cf : Config} (hw : WordsBounded W 
   · have e : c4.nmem = (pushF S.bSTK S.s _ _ (pushF S.bSTK S.s _ _ (pushF S.bSTK S.s _ _
         (sepMem (passC _ S lo hi f).1 S.bTMP S.bPOS S.bDF S.μ lo (hi - lo), 2 * rest.length)))).1 :=
       congrArg Prod.fst hq4
-    rw [e]; exact hD'
+    rwa [e]
   · have e := congrArg Prod.snd hq4
     simp only at e
-    rw [e]; exact hq2
+    rwa [e]
   · have e := congrArg Prod.fst hq4
     simp only at e
-    rw [e]; exact hstat
+    rwa [e]
   · intro r h1 h2 h3
     rw [hr4 r h1 h2 h3, hfr3 r h1, hr2 r h1, hfr1 r h1 h2 h3]
   · rw [hrr4, hrr3, hrr2, hrr1]

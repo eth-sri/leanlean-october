@@ -31,20 +31,20 @@ theorem cnt_rm (μ : ℕ) {j : ℕ} (hj : j < E.A) :
       (st.remove c μ).nd0 i = j) =
       ((Finset.range E.K).filter fun i => st.live i = 1 ∧ st.nd0 i = j).erase c := by
     ext i
-    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_erase]
+    simp [Finset.mem_filter, Finset.mem_range, Finset.mem_erase]
     show (_ ∧ Function.update st.live c 0 i = 1 ∧ st.nd0 i = j) ↔ _
     by_cases hic : i = c
     · subst hic; simp
-    · rw [Function.update_of_ne hic]; tauto
+    · simp_all
   have k1 : ((Finset.range E.K).filter fun i => (st.remove c μ).live i = 1 ∧
       (st.remove c μ).nd1 i = j) =
       ((Finset.range E.K).filter fun i => st.live i = 1 ∧ st.nd1 i = j).erase c := by
     ext i
-    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_erase]
+    simp [Finset.mem_filter, Finset.mem_range, Finset.mem_erase]
     show (_ ∧ Function.update st.live c 0 i = 1 ∧ st.nd1 i = j) ↔ _
     by_cases hic : i = c
     · subst hic; simp
-    · rw [Function.update_of_ne hic]; tauto
+    · simp_all
   unfold St.cntOf
   rw [k0, k1]
   show Function.update (Function.update st.cnt (st.nd0 c) (st.cnt (st.nd0 c) - 1)) (st.nd1 c)
@@ -87,14 +87,7 @@ theorem lv_rm (μ : ℕ) {j : ℕ} (hj : j < E.A) :
     have hd := h.dd_iff hE hc (Or.inr rfl)
     unfold St.Lv at hL
     constructor
-    · intro hp
-      refine ⟨hL, ?_⟩
-      by_contra hdd
-      simp only [Bool.not_eq_false] at hdd
-      rw [hd.1 hdd] at hp; omega
-    · rintro ⟨-, hdd⟩
-      have : st.cnt (st.nd1 c) ≠ 1 := fun e => by rw [hd.2 e] at hdd; exact Bool.noConfusion hdd
-      omega
+    all_goals grind
   · rw [Function.update_of_ne h1]
     by_cases h0 : j = st.nd0 c
     · subst h0
@@ -103,25 +96,18 @@ theorem lv_rm (μ : ℕ) {j : ℕ} (hj : j < E.A) :
       have hd := h.dd_iff hE hc (Or.inl rfl)
       unfold St.Lv at hL
       constructor
-      · intro hp
-        refine ⟨hL, ?_⟩
-        by_contra hdd
-        simp only [Bool.not_eq_false] at hdd
-        rw [hd.1 hdd] at hp; omega
-      · rintro ⟨-, hdd⟩
-        have : st.cnt (st.nd0 c) ≠ 1 := fun e => by rw [hd.2 e] at hdd; exact Bool.noConfusion hdd
-        omega
+      all_goals grind
     · rw [Function.update_of_ne h0]
       constructor
       · intro hp
         refine ⟨hp, ?_⟩
         by_contra hdd
-        simp only [Bool.not_eq_false] at hdd
+        simp [Bool.not_eq_false] at hdd
         obtain ⟨hj', -⟩ := h.dd_cases hE hc hdd
         rcases hj' with e | e
         · exact h0 e
         · exact h1 e
-      · exact fun h' => h'.1
+      · omega
 
 /-- **The ring after the removal.** -/
 theorem ring_rm (μ : ℕ) :
@@ -142,7 +128,7 @@ theorem ring_rm (μ : ℕ) :
     (sdiff_subset.trans (St.F_adm (st := st) hE)) hne'
   obtain ⟨a, ha, haL, had, rfl⟩ := (h.cut_sdiff_iff hE hc _).1 hk₁
   obtain ⟨b, hb, hbL, hbd, rfl⟩ := (h.cut_sdiff_iff hE hc _).1 hk₂
-  have hab : a ≠ b := fun e => hk (by rw [e])
+  have hab : a ≠ b := by grind
   have hn1 := h.key_nd_cut hE hc (Or.inl rfl)
   have hn2 := h.key_nd_cut hE hc (Or.inr rfl)
   -- positions that die are not `a`, `b`
@@ -161,8 +147,8 @@ theorem ring_rm (μ : ℕ) :
       refine (ringOK_unl (r := (st.nxt, st.prv)) h.ring hn1.1 hn1.2.1
         ⟨a, b, ha, hb, haL, hbL, (hdead _ hd1).1, (hdead _ hd1).2, hab⟩).congr
         (fun j _ => ?_) (fun _ _ _ => rfl) (fun _ _ _ => rfl)
-      simp only [Lv1]
-      exact ⟨fun h' => ⟨h'.1, h'.2 d1⟩, fun h' => ⟨h'.1, fun _ => h'.2⟩⟩
+      simp [Lv1]
+      simp_all
     · have e1 : r1 = (st.nxt, st.prv) := ite_eq_right d1
       rw [e1]
       exact h.ring.congr (fun j _ => by simp only [Lv1]; exact ⟨fun h' => h'.1,
@@ -177,17 +163,15 @@ theorem ring_rm (μ : ℕ) :
     by_cases d2 : st.cnt (st.nd1 c) = 1
     · have hd2 : st.dd c (st.nd1 c) = true := (h.dd_iff hE hc (Or.inr rfl)).2 d2
       rw [ite_eq_left d2]
-      have hn2L : Lv1 (st.nd1 c) := ⟨hn2.2.1, fun _ e => hne e.symm⟩
+      have hn2L : Lv1 (st.nd1 c) := by grind
       refine (ringOK_unl hR1 hn2.1 hn2L
         ⟨a, b, ha, hb, hLv1a, hLv1b, (hdead _ hd2).1, (hdead _ hd2).2, hab⟩).congr
         (fun j _ => ?_) (fun _ _ _ => rfl) (fun _ _ _ => rfl)
-      exact ⟨fun h' => ⟨h'.1, h'.2 d2⟩, fun h' => ⟨h'.1, fun _ => h'.2⟩⟩
-    · rw [ite_eq_right d2]
-      exact hR1.congr (fun j _ => ⟨fun h' => h'.1, fun h' => ⟨h', fun e => absurd e d2⟩⟩)
-        (fun _ _ _ => rfl) (fun _ _ _ => rfl)
+      simp_all
+    · simp_all
   refine hfin.congr (fun j hj => ?_) (fun _ _ _ => rfl) (fun _ _ _ => rfl)
   rw [hl hj]
-  simp only [Lv1]
+  simp [Lv1]
   constructor
   · rintro ⟨hL, hdd⟩
     refine ⟨⟨hL, fun d1 e => ?_⟩, fun d2 e => ?_⟩
@@ -196,11 +180,10 @@ theorem ring_rm (μ : ℕ) :
   · rintro ⟨⟨hL, h1⟩, h2⟩
     refine ⟨hL, ?_⟩
     by_contra hdd
-    simp only [Bool.not_eq_false] at hdd
+    simp [Bool.not_eq_false] at hdd
     obtain ⟨hj', hcnt⟩ := h.dd_cases hE hc hdd
     rcases hj' with e | e
-    · exact h1 (e ▸ hcnt) e
-    · exact h2 (e ▸ hcnt) e
+    all_goals simp_all
 
 end Rm4
 
@@ -212,11 +195,11 @@ theorem Inv.remove (hE : E.Good) (h : Inv E st) (htop : 0 < st.top)
   set c := st.cur with hcdef
   obtain ⟨P, hs⟩ := h.split hE hc
   obtain ⟨hlow, hw⟩ := (h.removable_iff hE hc hs).1 hrem
-  have hmu : st.mu E c ≤ E.γ := by rw [h.mu_eq hE hc hs]; exact hw
+  have hmu : st.mu E c ≤ E.γ := by rwa [h.mu_eq hE hc hs]
   set μ := st.mu E c
   set st' := st.remove c μ
-  have hL' : st'.L E = st.L E \ {c} := rm_L hE h hc μ
-  have hF' : st'.F E = st.F E \ {cs E.M E.Q E.N c} := rm_F hE h hc μ
+  have hL' := rm_L hE h hc μ
+  have hF' := rm_F hE h hc μ
   have hfinL : (st.L E).Finite := (Set.finite_lt_nat E.K).subset fun i hi => hi.1
   have hnl : 1 ≤ st.nlive := by
     rw [h.nlive]; exact (Set.ncard_pos hfinL).2 ⟨c, hc⟩
@@ -242,7 +225,7 @@ theorem Inv.remove (hE : E.Good) (h : Inv E st) (htop : 0 < st.top)
     rw [hF']
     intro Z hZ
     by_cases hZP : Z = P
-    · subst hZP; rw [← h.mu_eq hE hc hs]; exact hmu
+    · simp_all
     · rw [weight_other' hE h hc hs hZ hZP]
       exact h.semi Z (other_ne hE h hc hs hZ hZP).1
   · -- sides

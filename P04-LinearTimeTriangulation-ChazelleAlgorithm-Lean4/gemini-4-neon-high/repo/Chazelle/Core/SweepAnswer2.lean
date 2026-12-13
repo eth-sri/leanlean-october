@@ -44,7 +44,7 @@ theorem genuine_along_chord {e : Set Point} (he : e ∈ Merge.augChords C) {z : 
   obtain ⟨y, l, r, hH, -, rfl, -, -⟩ := Merge.augChords_spec he
   obtain ⟨hzy, hzl, hzr⟩ := hze
   obtain ⟨-, hwl, hwr⟩ := hwe
-  simp only [rayPt_fst] at hwl hwr
+  simp [rayPt_fst] at hwl hwr
   have hend : ∀ x : ℝ, l ≤ x → x ≤ r → ((x, y) : Point) ∉ C.dom → x = l ∨ x = r := by
     intro x h1 h2 hx
     rcases h1.lt_or_eq with h1 | h1
@@ -55,10 +55,10 @@ theorem genuine_along_chord {e : Set Point} (he : e ∈ Merge.augChords C) {z : 
   have hz := hend z.1 hzl hzr (by rw [show ((z.1, y) : Point) = z from Prod.ext rfl hzy.symm]; exact hzD)
   have hw := hend (z.1 + σ * τ) hwl hwr (by
     rw [show ((z.1 + σ * τ, y) : Point) = rayPt z σ τ from
-      point_ext (by simp [rayPt]) (by simp [rayPt, hzy])]; exact hwD)
+      point_ext (by simp) (by simp [rayPt, hzy])]; exact hwD)
   refine ⟨hτ, fun s h0 h1 => ?_, hwD⟩
   rw [show rayPt z σ s = ((z.1 + σ * s, y) : Point) from
-    point_ext (by simp [rayPt]) (by simp [rayPt, hzy])]
+    point_ext (by simp) (by simp [rayPt, hzy])]
   have hlr := hH.lt
   apply hH.open_mem <;> rcases hσ with rfl | rfl <;> rcases hz with hz | hz <;>
     rcases hw with hw | hw <;> nlinarith

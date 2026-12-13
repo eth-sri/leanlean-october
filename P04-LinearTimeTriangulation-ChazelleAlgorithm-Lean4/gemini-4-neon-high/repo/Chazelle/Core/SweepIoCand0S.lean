@@ -100,18 +100,18 @@ theorem q0_of (hQ : QState P J 0 z c) : Q0 P J z c := by
   have hQn : (Qof P).n = P.n := shear_n _ _
   have hq := hQ.hq
   have hgeo := lhGeo_query hq (by
-    have := hQ.hht; simp only [sideChain_zero'] at this; exact this)
+    have := hQ.hht; simp [sideChain_zero'] at this; exact this)
   have hpos : (chainModel J.left).pos (Qof P) ⟨c.nreg qE, c.nreg qH⟩ = z := by
-    have := hQ.hz; simp only [sideChain_zero'] at this; exact this
+    have := hQ.hz; simp [sideChain_zero'] at this; exact this
   obtain ⟨he, hh1, hh2, h0, h1, htop, -⟩ := hq
-  simp only [sideChain_zero'] at he h0 h1 htop
+  simp [sideChain_zero'] at he h0 h1 htop
   have hσ := SweepPrim.dirOf_cases (c.nreg qD)
   have ⟨_, _, _, _, hsec, _⟩ := hgeo
   have hy := query_abs he h0 h1 htop hσ hsec
   have hcls := posClass_of he h0 h1 hy (Or.inl htop)
   rw [hpos] at hy htop
   have hht := hQ.hht
-  simp only [sideChain_zero'] at hht
+  simp [sideChain_zero'] at hht
   rw [hpos] at hht
   exact ⟨hσ, htop, (hQ.hbL.2).2 htop, hy, hgeo, hpos, hcls, he, ⟨h0, h1, by rw [← hQn]; exact hh2⟩,
     hh1, by rw [← hQn]; exact hh2, hht.symm, hQ.hfree, h0, h1⟩
@@ -141,7 +141,7 @@ theorem start_irs (hsh : ShooterOK sh Bs F X Ok) (hBs : Bs ⊆ oracleBands) (hXl
     · exact Or.inl h
     · exact Or.inr ⟨h6, q.hpos ▸ posClass_mem q.hcls h6 q.hP0 q.hP1⟩
     · have h6' : c.nreg qE = 2 * J.left.m + 6 := h6
-      exact Or.inr ⟨by omega, q.hpos ▸ posClass_mem q.hcls (by show 6 ≤ c.nreg qE; omega)
+      exact Or.inr ⟨by omega, q.hpos ▸ posClass_mem q.hcls (by omega)
         q.hP0 q.hP1⟩
   refine (lhs_irs hsh hBs hXl hA (sideD₁ hA) ⟨by unfold IFix sw; omega, by unfold IFix sw; omega,
     by unfold IFix sw; omega⟩ (by unfold OutL qE sw; omega) hI (L := ∅)
@@ -151,7 +151,7 @@ theorem start_irs (hsh : ShooterOK sh Bs F X Ok) (hBs : Bs ⊆ oracleBands) (hXl
   rintro c' ⟨⟨L', a', -, g', geo'⟩, fr, hA', hm'⟩
   refine ⟨L', ⟨a', fun τ hτ => ?_⟩, geo' q.hgeo, candFr_of_lh fr hA' hm'⟩
   rcases g' τ hτ with h | ⟨h1, h2⟩
-  · exact absurd h (Set.notMem_empty τ)
+  · simp_all
   · exact ⟨h1, onCB_left h2⟩
 
 /-- **The box twin** (`bR = 1`, the query on a vertical side of the box): the local hit in the
@@ -181,9 +181,9 @@ theorem box_irs (hsh : ShooterOK sh Bs F X Ok) (hBs : Bs ⊆ oracleBands) (hXl :
   refine (lhs_irs hsh hBs hXl hA (sideD₂ hA) ⟨by unfold IFix sw; omega, by unfold IFix sw; omega,
     by unfold IFix sw; omega⟩ (by unfold OutL qE sw; omega) hI (L := L)
     (Mod := ModB J (c.nreg bL) (c.nreg bR)) (R₀ := J.whole.radius) (t := 1) (z := z)
-    (by rw [eE]; exact hn₂)
+    (by omega)
     (by rw [eE, eH]; exact ⟨hpar ▸ q.hpp.1, hpar ▸ q.hpp.2.1, q.hpp.2.2⟩)
-    (by rw [eE, eH]; exact hpos₂) q.hy (by rw [eE]; exact Or.inl h13)
+    (by grind) q.hy (by omega)
     (by rw [eD]; exact hst.1) (by norm_num) (by rw [q.hbL, hbR]; exact modB_right J) rfl
     hroom).mono le_rfl ?_
   rintro c'' ⟨⟨L', a', s', g', geo'⟩, fr, hA', hm'⟩
@@ -205,7 +205,7 @@ theorem above_out (hQ : QState P J 0 z c) {c' : Config} (hfr : CandFr c c') {L :
   have hz2 : J.right.top.2 < z.2 := by
     by_contra h; exact hbR ((hQ.hbR.2).2 (not_lt.1 h))
   refine ⟨⟨L, hst.1, hst.2, ?_⟩, hfr⟩
-  rw [whole_eq_left q.hz1 hz2 q.hσ]; exact hl
+  rwa [whole_eq_left q.hz1 hz2 q.hσ]
 
 end Steps
 

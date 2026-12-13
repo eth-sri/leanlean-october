@@ -62,17 +62,13 @@ theorem conn_list {P : Polygon} {CH : Chain} {γ : ℕ} (hP' : CH.P.Simple) (h2m
     ext c; simp [famOf]
   have hM := walkAx_chainModel hP'
   refine ⟨⟨⟨?_, ?_, ?_⟩, by simp, by simp, by simp⟩, ?_, ?_⟩
-  · have : {c | ∃ x ∈ ([] : List (ℕ × ℕ × ℕ)), c = (recOf x).toSet (chainModel CH) (Qof P)} =
-        (∅ : Set (Set Point)) := by ext c; simp
-    rw [this]; exact finite_empty
-  · intro c hc; simp at hc
-  · intro c hc; simp at hc
+  · simp_all
+  · simp_all
+  · simp_all
   · rw [he]; intro U _
-    unfold Model.deg
-    simp
+    simp [Model.deg]
   · rw [he]; intro U hU
-    rw [Gran.weight_empty hM hU, DownMath.chainModel_size]
-    exact h2m
+    rwa [Gran.weight_empty hM hU, DownMath.chainModel_size]
 
 theorem isDecomp_mono {N : NF} {d d' : ℕ} (h : IsDecomp N d) (hd : d ≤ d') : IsDecomp N d' := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ := h

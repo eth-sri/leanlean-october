@@ -47,8 +47,7 @@ theorem dS_sOf (b : ℕ) : dS (sOf b) = dirOf b := by
 
 theorem sOf_le (b : ℕ) : sOf b ≤ 1 := by unfold sOf; split_ifs <;> omega
 
-theorem dS_mod (j : ℕ) : dS (j % 2) = endDir j := by
-  unfold dS endDir; split_ifs <;> simp_all
+theorem dS_mod (j : ℕ) : dS (j % 2) = endDir j := by rfl
 
 /-- The slot of the query direction code `d`: the candidates point in direction `-dirOf d`. -/
 def qS (d : ℕ) : ℕ := if d = 1 then 1 else 0
@@ -104,9 +103,8 @@ theorem log_sorted (hA : AEnv P W X Ok J H N₁ N₂ E c₀) {i j : ℕ} (hij : 
   obtain ⟨rs, ls, -, -, -, -, hlsl, hls, hL, -, -, -⟩ := hA.hout
   have hi : i < ls.length := by omega
   have hj' : j < ls.length := by omega
-  have hsort := hL.2.2.2.1
   have hlen : (logOf J (Qof P) N₂ ls).length = ls.length := by unfold logOf; simp
-  have hp := List.pairwise_iff_getElem.1 hsort i j (by omega) (by omega) hij
+  have hp := List.pairwise_iff_getElem.1 hL.2.2.2.1 i j (by omega) (by omega) hij
   rw [← List.getD_eq_getElem _ (0, 0, ∅), ← List.getD_eq_getElem _ (0, 0, ∅)] at hp
   obtain ⟨a1, a2⟩ := logOf_getD J (Qof P) N₂ hi
   obtain ⟨b1, b2⟩ := logOf_getD J (Qof P) N₂ hj'
@@ -116,8 +114,7 @@ theorem log_sorted (hA : AEnv P W X Ok J H N₁ N₂ E c₀) {i j : ℕ} (hij : 
   rw [aenv_gW hA]
   unfold logPos Model.key
   simp only
-  rw [m1, m2, n1, n2]
-  exact hp
+  rwa [m1, m2, n1, n2]
 
 /-- The PosW facts of the log records. -/
 theorem log_posW (hA : AEnv P W X Ok J H N₁ N₂ E c₀) {i : ℕ} (hi : i < rd c₀ bSweep 301) :
@@ -126,8 +123,7 @@ theorem log_posW (hA : AEnv P W X Ok J H N₁ N₂ E c₀) {i : ℕ} (hi : i < r
   obtain ⟨rs, ls, -, -, -, -, hlsl, hls, -, hlsW, -, -⟩ := hA.hout
   have hi' : i < ls.length := by omega
   obtain ⟨m1, m2, -⟩ := hls i hi'
-  rw [m1, m2]
-  exact (hlsW _ (by rw [List.getD_eq_getElem _ _ hi']; exact List.getElem_mem _)).1
+  grind
 
 /-! ## The binary search -/
 
@@ -142,8 +138,7 @@ theorem search_eq (hA : AEnv P W X Ok J H N₁ N₂ E c₀) {x : WPos} {t i : �
   have hnot : ¬ lsPr P J c₀.nmem (rd c₀ bSweep 300) (c₀.nreg (sw 40)) x i := by
     unfold lsPr; rw [show (⟨c₀.nmem (rd c₀ bSweep 300 + 7 * i), c₀.nmem (rd c₀ bSweep 300 + 7 * i + 1)⟩ :
       WPos) = logPos c₀.nmem (rd c₀ bSweep 300) i from rfl, hkey]; exact lt_irrefl _
-  have h1 : t ≤ i := by
-    by_contra h; exact hnot (ht1 i (by omega))
+  have h1 : t ≤ i := by grind
   by_contra hne
   have hlt : t < i := by omega
   apply ht2 t le_rfl (by omega)
@@ -219,7 +214,7 @@ theorem stop_match (hA : AEnv P W X Ok J H N₁ N₂ E c₀) (hX : AuxCore P J N
       c₀.nmem (slotA (c₀.nreg sB) i (sOf r.2.2.2.2)) = 1 ∧
       CandAt J (stopOrig J (Qof P) N₂ r.2.2.1 r.2.2.2.1 r.2.2.2.2) (dirOf r.2.2.2.2) z := by
   obtain ⟨rs₀, ls₀, hl0, hrs0, hS, hW0, -⟩ := hA.hout
-  have heq : rs = rs₀ := stopRecs_unique hrs hrs0 (by rw [hrsl, hl0])
+  have heq := stopRecs_unique hrs hrs0 (by omega)
   subst heq
   obtain ⟨x, hx, hxr⟩ := List.getElem_of_mem hr
   have hfx := hrs x hx
@@ -258,7 +253,7 @@ theorem tab_match (hA : AEnv P W X Ok J H N₁ N₂ E c₀) (hX : AuxCore P J N�
   have hT' := hT
   unfold tabOf at hT'
   rw [ite_eq_left hflag] at hT'
-  simp only [Option.some.injEq, Prod.mk.injEq] at hT'
+  simp [Option.some.injEq] at hT'
   obtain ⟨g1, g2⟩ := hT'
   obtain ⟨-, -, -, -, -, -, htb⟩ := hX
   obtain ⟨i, hi, e1, e2, e3⟩ := htb j hj hv hflag

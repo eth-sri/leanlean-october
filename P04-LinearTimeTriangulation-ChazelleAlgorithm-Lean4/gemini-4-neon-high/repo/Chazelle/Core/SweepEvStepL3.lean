@@ -40,7 +40,7 @@ theorem stp_co_keep (hI : IterRel P J N₁ N₂ c cw cs co c') {k : ℕ}
   obtain ⟨hkp, -, -, -⟩ := stp_pre_frame hW hR
   obtain ⟨hregB, -, -⟩ := hB
   have h := stp_batch_keep hR hregB (k := k) (by omega)
-  exact (h.2.trans h.1.symm).trans (hkp k hk)
+  simp_all
 
 /-- The registers kept by the next-key step. -/
 theorem stp_key_keep (hK : KeyOut P J co c') {k : ℕ}
@@ -72,8 +72,8 @@ theorem stp_co_mem (_L : LoopInv P J N₁ N₂ c₀ c) (hI : IterRel P J N₁ N�
 theorem stp_alloc_mono (hI : IterRel P J N₁ N₂ c cw cs co c') :
     c.nreg ALLOC ≤ co.nreg ALLOC ∧ co.nreg ALLOC ≤ c'.nreg ALLOC := by
   obtain ⟨-, hAl, hR, hB, hK⟩ := hI
-  have eAs : cs.nreg ALLOC = cw.nreg ALLOC := hR.2.2.2 _ (by unfold ALLOC bF sw; omega)
-    (by unfold ALLOC bN sw; omega)
+  have eAs := hR.2.2.2 ALLOC (by decide)
+    (by decide)
   exact ⟨by have := hB.2.1; omega, hK.2.1⟩
 
 /-- **Some candidate exists** when the iteration does not finish. -/
@@ -97,7 +97,7 @@ theorem stp_c'_mem (L : LoopInv P J N₁ N₂ c₀ c) (hI : IterRel P J N₁ N�
   have elC : co.nreg lC = c.nreg lC := stp_co_keep hI (k := 2431) (by omega)
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hmK⟩ :=
     hI.2.2.2.2.2.2.2 (stp_key_some hI hd)
-  rw [hmK x (by omega) (by rw [elB, elC]; exact h2), stp_co_mem L hI x hx h1]
+  rw [hmK x (by omega) (by omega), stp_co_mem L hI x hx h1]
 
 /-- The stop offsets after the origins. -/
 theorem stp_stopOff_co (L : LoopInv P J N₁ N₂ c₀ c) (hI : IterRel P J N₁ N₂ c cw cs co c') {i : ℕ}
@@ -140,12 +140,11 @@ theorem stp_next_key (_E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (L : LoopInv
     · rw [ho']
       have hp0 := hpw.2.1.1
       have hp1 := hpw.2.1.2.1
-      have hpn := hpw.1
       refine Or.inl ⟨_, ⟨_, hmemF, _, _, hAt, rfl⟩, by positivity, ?_, rfl⟩
-      have : ((co.nreg bE : ℕ) : ℝ) + 1 ≤ (chainModel J.whole).W.n := by exact_mod_cast hpn
+      have : ((co.nreg bE : ℕ) : ℝ) + 1 ≤ (chainModel J.whole).W.n := by exact_mod_cast hpw.1
       linarith
   · -- the next stop
-    have hi : c.nreg sP < c.nreg sC := by rw [← esP, ← esC]; exact hsp
+    have hi : c.nreg sP < c.nreg sC := by omega
     obtain ⟨eE, eH⟩ := hst hi
     have ho' : keyOff P J c' = stopOff P J c (c.nreg sP) := by
       unfold keyOff stopOff; rw [h1, h2, esP, eE, eH]
@@ -156,7 +155,7 @@ theorem stp_next_key (_E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (L : LoopInv
       omega
     · rw [h1, h2, esP, eE, eH]
       obtain ⟨rs, ax, hlen, -, hrec, -, -, hpw, -⟩ := L.stops
-      have hi' : c.nreg sP < rs.length := hlen ▸ hi
+      have hi' := hlen ▸ hi
       obtain ⟨e0, e1, -⟩ := hrec _ hi'
       unfold stopE stopH
       rw [e0, e1, List.getD_eq_getElem _ _ hi']
@@ -216,8 +215,7 @@ theorem stp_arrays_c' (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (L : LoopInv
   have l5 := L.lay5
   refine ⟨stp_iter_keep hI (k := 2600) (by omega), stp_iter_keep hI (k := 2602) (by omega),
     stp_iter_keep hI (k := 2601) (by omega), fun x h1 h2 => ?_, fun x h1 h2 => ?_⟩
-  · exact stp_c'_mem L hI hd x (by omega) (by omega) (Or.inr (by omega))
-  · exact stp_c'_mem L hI hd x (by omega) (by omega) (Or.inr (by omega))
+  all_goals exact stp_c'_mem L hI hd x (by omega) (by omega) (Or.inr (by omega))
 
 /-- **The stops at the next key.** -/
 theorem stp_stops_c' (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (L : LoopInv P J N₁ N₂ c₀ c)
@@ -239,20 +237,14 @@ theorem stp_stops_c' (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (L : LoopInv 
     obtain ⟨a0, a1, a2, a3, a4⟩ := hrec i hi
     rw [esB]
     refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · rw [hmS _ (by omega) (by omega)]; exact a0
-    · rw [hmS _ (by omega) (by omega)]; exact a1
-    · rw [hmS _ (by omega) (by omega)]; exact a2
-    · rw [hmS _ (by omega) (by omega)]; exact a3
-    · rw [hmS _ (by omega) (by omega)]; exact a4
-  · have hi' : i < c.nreg sC := by rw [← hlen, ← hax]; exact hi
+    all_goals try rw [hmS _ (by omega) (by omega)]
+    all_goals assumption
+  · have hi' : i < c.nreg sC := by rwa [← hlen, ← hax]
     obtain ⟨a0, a1, a2, a3, a4⟩ := hrecA i hi
     rw [eaB]
     refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · rw [hmA _ (by omega) (by omega)]; exact a0
-    · rw [hmA _ (by omega) (by omega)]; exact a1
-    · rw [hmA _ (by omega) (by omega)]; exact a2
-    · rw [hmA _ (by omega) (by omega)]; exact a3
-    · rw [hmA _ (by omega) (by omega)]; exact a4
+    all_goals try rw [hmA _ (by omega) (by omega)]
+    all_goals assumption
 
 /-- **The stop pointer at the next key.** -/
 theorem stp_ptr_c' (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (L : LoopInv P J N₁ N₂ c₀ c)
@@ -280,7 +272,7 @@ theorem stp_ptr_c' (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (L : LoopInv P 
     by_cases h' : i < c.nreg sP
     · have := (L.ptrL i hi).1 h'
       linarith
-    · exact (k3' i (by omega) h).le
+    · simp_all
   · intro h
     by_contra h'
     have hlt' : c'.nreg sP < c.nreg sC := by omega
@@ -289,7 +281,7 @@ theorem stp_ptr_c' (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (L : LoopInv P 
     have hge : keyOff P J c' ≤ stopOff P J c (c'.nreg sP) := by
       rcases (show c'.nreg sP = c.nreg sP ∨ c.nreg sP < c'.nreg sP by omega) with h0 | h0
       · obtain ⟨-, -, -, hKs, -⟩ := (hI.2.2.2.2.2.2.2 (stp_key_some hI hd))
-        have := hKs (by rw [esP, esC]; omega)
+        have := hKs (by omega)
         rw [esP, ← h0] at this
         change keyOff P J c' ≤ stopOff P J co (c'.nreg sP) at this
         rwa [hco hlt'] at this
@@ -297,7 +289,7 @@ theorem stp_ptr_c' (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (L : LoopInv P 
         exact L.sorted _ _ (by omega) hlt'
     have := k4 hlt'
     change stopOff P J co (c'.nreg sP) ≠ keyOff P J c' at this
-    exact this (by rw [hco hlt']; linarith)
+    exact this (by grind)
 
 end
 

@@ -51,21 +51,20 @@ def bruteStmt (sB sG : Stmt) : Stmt :=
 
 theorem bandOf_of_bm {r : ℕ} (h : Bm r = true) : bandOf r = bSign ∨ bandOf r = bBrute := by
   unfold Bm Bk at h
-  simp only [Bool.or_eq_true, decide_eq_true_eq] at h
+  simp at h
   unfold bandOf bSign bBrute
   omega
 
 theorem bm_false_of_band {r : ℕ} (h : bandOf r ∉ bruteBands) : Bm r = false := by
   by_contra h'
-  simp only [Bool.not_eq_false] at h'
+  simp [Bool.not_eq_false] at h'
   rcases bandOf_of_bm h' with e | e <;> rw [e] at h <;> exact h (by decide)
 
 theorem bbd_bm {r : ℕ} (h : Bm r = false) : Bbd r = false := by
   unfold Bm Bk at h; unfold Bbd Bk
-  simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not] at h ⊢
+  simp at h ⊢
   omega
 
-set_option maxHeartbeats 4000000 in
 /-- **Set-up, loop and hand-over.** -/
 theorem prep_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hWh : hostWords P.n ≤ W) {C : Chain}
     (hC : C.P = Qof P) (hsn : C.s + C.m + 1 ≤ P.n) (c : Config) (hw : WordsBounded W c)
@@ -81,9 +80,9 @@ theorem prep_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hWh : hostWords P.n 
       DescMem P C c'.nmem (c.nreg ALLOC) ∧ Frame bruteBands c c' k := by
   have hWn : P.n + 2 * C.m + 8 ≤ W := by unfold hostWords at hWh; omega
   set A₀ := c.nreg ALLOC with hA₀
-  obtain ⟨c₁, k₁, e₁, hk₁, lb₁, X₁, D₁, low₁, s19, s24, R₁, RR₁, RM₁, O₁⟩ := setup_exec (P := P) hG
+  obtain ⟨c₁, k₁, e₁, hk₁, lb₁, X₁, D₁, low₁, s19, s24, R₁, RR₁, RM₁, O₁⟩ := setup_exec hG
     (by omega) (by omega) hC hsn c hw h0 h1 (by omega)
-  obtain ⟨c₂, k₂, e₂, hk₂, lb₂, X₂, t19, t24, tL, tM, R₂, RR₂, RM₂, O₂⟩ := loopS_exec (P := P) hG
+  obtain ⟨c₂, k₂, e₂, hk₂, lb₂, X₂, t19, t24, tL, tM, R₂, RR₂, RM₂, O₂⟩ := loopS_exec hG
     hWn (by unfold hostWords at hWh; omega) hC hsn (γ := c.nreg 180002) (A₀ := A₀) (by omega) c₁
     e₁.wb_right X₁ s19 s24
   have hlen := pre_length_le C (2 * C.m + 1)
@@ -106,7 +105,7 @@ theorem prep_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hWh : hostWords P.n 
   refine ⟨c₃, _, .seq e₁ (.seq e₂ e₃), by omega, q0, q1, q2, ?_, ?_, q9999, ?_, ?_, ?_⟩
   · rw [R₃ _ (by decide) (by decide) (by decide) (by decide), x17]
   · rw [R₃ _ (by decide) (by decide) (by decide) (by decide), X₂.2.2.1]
-  · rw [M₃]; exact tL
+  · rwa [M₃]
   · rw [M₃]; exact descMem_agree D₁ fun a ha => tM a ha
   · refine ⟨fun r hr hra => ?_, fun r hr => ?_, fun a ha => ?_, fun a ha => ?_, ?_, ?_, ?_⟩
     · have hb := bm_false_of_band hr

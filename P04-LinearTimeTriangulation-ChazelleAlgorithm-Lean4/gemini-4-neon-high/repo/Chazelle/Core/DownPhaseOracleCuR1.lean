@@ -104,11 +104,7 @@ theorem arcOneC_exec (c : Config) (hw : WordsBounded W c) {τ sh ee eh u : ℕ}
     obtain ⟨c', k, e, h1, h2, h3, h4, h5, h6, h7⟩ := h
     exact ⟨c', k, e, h1, h2, h3, h4, h5, h6, h7, exec_frameB e wr_arcOneC⟩
   unfold arcOneC
-  exec_block
-  · omega
-  · config_simp; rw [h77]; omega
-  · config_simp; rw [h77, h35]; omega
-  refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> config_simp <;> simp only [h77, h34, h35, h36, h33]
+  exec_block_auto
 
 theorem arcTwoAC_exec (c : Config) (hw : WordsBounded W c) {τ sh L u : ℕ}
     (h77 : c.nreg 170077 = τ) (h34 : c.nreg 170034 = sh) (h89 : c.nreg 170089 = 2 * L)
@@ -122,12 +118,7 @@ theorem arcTwoAC_exec (c : Config) (hw : WordsBounded W c) {τ sh L u : ℕ}
     obtain ⟨c', k, e, h1, h2, h3, h4, h5, h6, h7⟩ := h
     exact ⟨c', k, e, h1, h2, h3, h4, h5, h6, h7, exec_frameB e wr_arcTwoAC⟩
   unfold arcTwoAC
-  exec_block
-  · omega
-  · config_simp; rw [h77]; omega
-  · config_simp; rw [h89]; omega
-  · omega
-  refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> config_simp <;> simp only [h77, h34, h89, h33]
+  exec_block_auto
 
 theorem arcTwoBC_exec (c : Config) (hw : WordsBounded W c) {τ ee eh L u n : ℕ}
     (h77 : c.nreg 170077 = τ) (h35 : c.nreg 170035 = ee) (h36 : c.nreg 170036 = eh)
@@ -143,12 +134,7 @@ theorem arcTwoBC_exec (c : Config) (hw : WordsBounded W c) {τ ee eh L u n : ℕ
       c₁.nreg 150001 = 6 ∧ c₁.nreg 150002 = 0 ∧ c₁.nreg 150003 = 6 + (ee - (2 * L - τ)) ∧
       c₁.nreg 150004 = eh ∧ c₁.nreg 170145 = 6 ∧ c₁.nreg 170146 = u + (2 * L - τ) ∧
       c₁.nreg 170010 = n := by
-    exec_block
-    · omega
-    · omega
-    · config_simp; rw [h77, h35, h89]; omega
-    · config_simp; rw [h33, h77, h89]; omega
-    refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> config_simp <;> simp only [h77, h35, h36, h89, h33, h10]
+    exec_block_auto
   have w₁ := e₁.wb_right
   have hwr : wr BarcC (block [.constN 170133 6, .copyN 150001 170133, .constN 150002 0,
       .subN 170142 170089 170077, .subN 170143 170035 170142, .addN 150003 170133 170143,
@@ -156,14 +142,13 @@ theorem arcTwoBC_exec (c : Config) (hw : WordsBounded W c) {τ ee eh L u n : ℕ
   have F₁ := exec_frameB e₁ hwr
   by_cases hlt : c₁.nreg 170146 < c₁.nreg 170010
   · refine ⟨c₁, _, .seq e₁ (.ifLtN_true hlt (.skip w₁)), by omega, a1, a2, a3, a4, a45, ?_, ?_⟩
-    · rw [a46, Nat.mod_eq_of_lt (by rw [← a46, ← a10]; exact hlt)]
-    · exact (FrameB.trans F₁ (FrameB.refl _ _))
+    · rw [a46, Nat.mod_eq_of_lt (by omega)]
+    · omega
   · have hwr2 : wr BarcC (block [.subN 170146 170146 170010]) = true := by decide
     obtain ⟨c₂, k₂, e₂, hk₂, b46, b⟩ : ∃ c₂ k₂, Exec P W (block [.subN 170146 170146 170010]) c₁ c₂ k₂ ∧
         k₂ = 1 ∧ c₂.nreg 170146 = c₁.nreg 170146 - c₁.nreg 170010 ∧
         (∀ r, r ≠ 170146 → c₂.nreg r = c₁.nreg r) := by
-      exec_block
-      refine ⟨rfl, by config_simp, fun r hr => by config_simp; simp [upd, hr]⟩
+      exec_block_grind
     have F₂ := exec_frameB e₂ hwr2
     refine ⟨c₂, _, .seq e₁ (.ifLtN_false hlt e₂), by omega, by rw [b _ (by decide)]; exact a1,
       by rw [b _ (by decide)]; exact a2, by rw [b _ (by decide)]; exact a3,
@@ -177,13 +162,13 @@ theorem cuSet_exec (c : Config) (hw : WordsBounded W c) :
       c'.nreg 150009 = c.nreg 170009 ∧ c'.nreg 150013 = c.nreg 170013 ∧
       (∀ r, r ≠ 150000 → r ≠ 150009 → r ≠ 150013 → c'.nreg r = c.nreg r) ∧
       c'.rreg = c.rreg ∧ c'.nmem = c.nmem ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
-  obtain ⟨c', e, h1, h2, h3, h4, h5, h6⟩ := copies_exec (P := P) cuSetL c hw
-    (by intro p hp q hq; simp only [cuSetL, List.mem_cons, List.not_mem_nil, or_false] at hp hq
+  obtain ⟨c', e, h1, h2, h3, h4, h5, h6⟩ := copies_exec cuSetL c hw
+    (by intro p hp q hq; simp [cuSetL] at hp hq
         rcases hp with rfl | rfl | rfl <;> rcases hq with rfl | rfl | rfl <;> simp)
     (by simp [cuSetL])
   refine ⟨c', e, h1 (150000, 170078) (by simp [cuSetL]), h1 (150009, 170009) (by simp [cuSetL]),
     h1 (150013, 170013) (by simp [cuSetL]), fun r r1 r2 r3 => h2 r ?_, h3, h4, h5, h6⟩
-  simp only [cuSetL, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false]
+  simp [cuSetL]
   omega
 
 theorem recS_exec (k : ℕ) (c : Config) (hw : WordsBounded W c) (hW : 1 ≤ W) :
@@ -192,24 +177,17 @@ theorem recS_exec (k : ℕ) (c : Config) (hw : WordsBounded W c) (hW : 1 ≤ W) 
       (∀ r, (r < 170200 + 5 * k ∨ 170205 + 5 * k ≤ r) → c'.nreg r = c.nreg r) ∧
       c'.rreg = c.rreg ∧ c'.nmem = c.nmem ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
   have e1 := Exec.constN (P := P) hw (170200 + 5 * k) 1 hW
-  have w1 := e1.wb_right
-  have e2 := Exec.copyN (P := P) w1 (170201 + 5 * k) 150010
-  have w2 := e2.wb_right
-  have e3 := Exec.loadN (P := P) w2 (170202 + 5 * k) 150010
-  have w3 := e3.wb_right
-  have e4 := Exec.copyN (P := P) w3 (170203 + 5 * k) 170145
-  have w4 := e4.wb_right
-  have e5 := Exec.copyN (P := P) w4 (170204 + 5 * k) 170146
-  have w5 := e5.wb_right
+  have e2 := Exec.copyN (P := P) e1.wb_right (170201 + 5 * k) 150010
+  have e3 := Exec.loadN (P := P) e2.wb_right (170202 + 5 * k) 150010
+  have e4 := Exec.copyN (P := P) e3.wb_right (170203 + 5 * k) 170145
+  have e5 := Exec.copyN (P := P) e4.wb_right (170204 + 5 * k) 170146
   have e := Exec.block_cons e1 (Exec.block_cons e2 (Exec.block_cons e3 (Exec.block_cons e4
-    (Exec.block_cons e5 (Exec.block_nil w5)))))
+    (Exec.block_cons e5 (Exec.block_nil e5.wb_right)))))
   refine ⟨_, _, e, rfl, ?_, ?_, fun r hr => ?_, rfl, rfl, rfl, rfl⟩
-  · simp only [Config.nreg_mk, upd]
-    split_ifs <;> omega
+  · simp_all
   · simp only [slotAt, Config.nreg_mk, Config.nmem_mk, upd, Slot.mk.injEq]
     refine ⟨?_, ?_, ?_, ?_⟩ <;> split_ifs <;> first | rfl | omega
-  · simp only [Config.nreg_mk, upd]
-    split_ifs <;> first | rfl | omega
+  · grind
 
 /-- **One call of the chain cutter at a chain arc of a stretch, recorded as slot `k`.** -/
 theorem cutR_exec {cu : Stmt} {G H : ℕ → ℕ}
@@ -249,9 +227,9 @@ theorem cutR_exec {cu : Stmt} {G H : ℕ → ℕ}
   have hA₁ : c₁.nreg ALLOC = c.nreg ALLOC := r₁ _ (by decide) (by decide) (by decide)
   have F₁ : Frame ioBands c c₁ 3 := by
     refine frameIO_of_frameB (B := fun r => decide (150000 ≤ r ∧ r < 150014))
-      (fun r hr => io_of_band' (Or.inr (Or.inr (by simp at hr; omega)))) ⟨fun r hr => ?_,
+      (fun r hr => io_of_band' (Or.inr (Or.inr (by grind)))) ⟨fun r hr => ?_,
         fun r _ => by rw [rr₁], m₁, rm₁, o₁⟩ 3
-    simp only [decide_eq_false_iff_not] at hr
+    simp at hr
     exact r₁ r (by omega) (by omega) (by omega)
   have S₁ : SEnv P W O s c₁ := hS.keep (fun r h1 h2 => k₁ r h1) (fun a _ => by rw [m₁])
     (by rw [hA₁])
@@ -260,16 +238,16 @@ theorem cutR_exec {cu : Stmt} {G H : ℕ → ℕ}
   obtain ⟨hMD, hMWF, -⟩ := D₁
   obtain ⟨hctx, hcap⟩ := S₁.ctx
   obtain ⟨sP, eP, sE, eE, sI', eI, hwt, -⟩ := harc
-  have b1 : c₁.nreg 150001 = sa.edge := by rw [r₁ _ (by decide) (by decide) (by decide)]; exact ha1
-  have b2 : c₁.nreg 150002 = sa.hgt := by rw [r₁ _ (by decide) (by decide) (by decide)]; exact ha2
-  have b3 : c₁.nreg 150003 = ea.edge := by rw [r₁ _ (by decide) (by decide) (by decide)]; exact ha3
-  have b4 : c₁.nreg 150004 = ea.hgt := by rw [r₁ _ (by decide) (by decide) (by decide)]; exact ha4
+  have b1 : c₁.nreg 150001 = sa.edge := by simp_all
+  have b2 : c₁.nreg 150002 = sa.hgt := by simp_all
+  have b3 : c₁.nreg 150003 = ea.edge := by simp_all
+  have b4 : c₁.nreg 150004 = ea.hgt := by simp_all
   have e1 : rd c₁ bCut 1 = sa.edge := b1
   have e2 : rd c₁ bCut 2 = sa.hgt := b2
   have e3 : rd c₁ bCut 3 = ea.edge := b3
   have e4 : rd c₁ bCut 4 = ea.hgt := b4
-  have hsa' : (⟨c₁.nreg 150001, c₁.nreg 150002⟩ : WPos) = sa := by rw [b1, b2]
-  have hea' : (⟨c₁.nreg 150003, c₁.nreg 150004⟩ : WPos) = ea := by rw [b3, b4]
+  have hsa' : (⟨c₁.nreg 150001, c₁.nreg 150002⟩ : WPos) = sa := by simp_all
+  have hea' : (⟨c₁.nreg 150003, c₁.nreg 150004⟩ : WPos) = ea := by simp_all
   have h9 : c₁.nreg 150009 = s.γ := by rw [i9]; exact hS.r9
   have h13 : c₁.nreg 150013 = s.h := by rw [i13]; exact hS.r13
   -- the chain cutter
@@ -332,7 +310,7 @@ theorem cutR_exec {cu : Stmt} {G H : ℕ → ℕ}
     ⟨fun r hr => r₃ r (by simp at hr; omega), fun r _ => by rw [rr₃], m₃, rm₃, o₃⟩ k₃
   have ex : Exec P W (cutR cu k) c c₃ (3 + k₂ + k₃) := .seq (.seq e₁ e₂) e₃
   have hk₂' : k₂ ≤ G s.γ := by
-    have := hk₂; simp only [rd, bandReg, bCut] at this; rw [← h9]; exact this
+    have := hk₂; simp [rd, bandReg, bCut] at this; rw [← h9]; exact this
   refine ⟨c₃, _, ex, by omega, T₃, C₃,
     ((F₁.trans (F₂.mono oracleBands_sub_io le_rfl)).trans F₃).mono (by simp) le_rfl,
     fun r h1 h2 hr => ?_⟩

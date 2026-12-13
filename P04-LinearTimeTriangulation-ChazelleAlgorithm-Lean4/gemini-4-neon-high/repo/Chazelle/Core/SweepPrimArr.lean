@@ -67,8 +67,8 @@ theorem twin_left (M : Model) (Q : Polygon) {p p' h : ℕ} (hh : 1 ≤ h)
       M.pos Q ⟨p', h⟩ = M.pos Q ⟨p, h⟩ ∧ 0 < M.param Q ⟨p', h⟩ ∧ M.param Q ⟨p', h⟩ < 1 := by
   have hne := ne_of_param_pos ht
   obtain ⟨hpos, hpar⟩ := twin_pos_param M Q hh h1 h2 hne
-  have ht' : 0 < M.param Q ⟨p', h⟩ := by rw [hpar]; linarith
-  have ht1' : M.param Q ⟨p', h⟩ < 1 := by rw [hpar]; linarith
+  have ht' : 0 < M.param Q ⟨p', h⟩ := by linarith
+  have ht1' : M.param Q ⟨p', h⟩ < 1 := by linarith
   refine ⟨?_, hpos, ht', ht1'⟩
   have hne' : (M.W.vtx p').2 ≠ (M.W.vtx ((p' + 1) % M.W.n)).2 := by
     have := ne_of_param_pos ht'; exact this
@@ -81,12 +81,8 @@ theorem twin_left (M : Model) (Q : Polygon) {p p' h : ℕ} (hh : 1 ≤ h)
   have e4 : M.W.vtx ((p + 1) % M.W.n) = M.wb p := rfl
   rw [e1, e2, h1, h2]
   rw [e3, e4] at hn
-  have hd : (M.wb p).2 - (M.wa p).2 ≠ 0 := sub_ne_zero.2 hne.symm
   rcases hs with rfl | rfl
-  · push Not at hn
-    rcases lt_or_gt_of_ne hd with hd | hd <;> nlinarith
-  · push Not at hn
-    rcases lt_or_gt_of_ne hd with hd | hd <;> nlinarith
+  all_goals grind
 
 /-- **No arrival position on a vertical side of the box** when the edge test fails. -/
 theorem wall_none (C : Chain) (hP : C.P.Simple) {Q : Polygon} {e h : ℕ} (he : e = 1 ∨ e = 3)
@@ -97,7 +93,7 @@ theorem wall_none (C : Chain) (hP : C.P.Simple) {Q : Polygon} {e h : ℕ} (he : 
   rintro p t ⟨hp, ht0, ht1', hpt, hl⟩
   rw [pos_eq_sidePt] at hpt hl hn
   obtain ⟨rfl, rfl⟩ := wall_unique C hP he ht ht1 hp ht0 ht1' hpt
-  exact hn (by rw [← hpt]; exact hl)
+  exact hn (by omega)
 
 /-- **An arrival position at a tour vertex.** -/
 theorem arrival_vertex (C : Chain) {Q : Polygon} {x : WPos} {i : ℕ} (hi : i ≤ 2 * C.m)
@@ -126,11 +122,11 @@ theorem vertex_none (C : Chain) (hP : C.P.Simple) {Q : Polygon} {x : WPos} {k : 
   refine hn i hi ?_ ?_
   · rcases hcand with h | h | h
     · exact Or.inl h
-    · exact Or.inr (Or.inl h)
+    · omega
     · refine Or.inr (Or.inr ⟨h, ?_⟩)
       rw [← hik, h, C.sideIdx_two_m]
   · rw [Chazelle.Chain.sidePt_zero] at hpt
-    rw [hpt]; exact hl
+    rwa [hpt]
 
 
 /-- Inside an edge, the edge test is the turning code `1`. -/
@@ -259,10 +255,10 @@ theorem candS_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) 
       ∀ r', r' ≠ 50121 → c'.nreg r' = c.nreg r' := by
   unfold candS candIdx
   by_cases h : j < S
-  · refine spec_ifLtN_true (by rw [hrj, h221]; exact h) (spec_instr (Exec.addN hw _ _ _
-      (by rw [hrj, h223]; omega)) fun _ => ⟨by omega, ?_, fun r' hr' => by simp [hr']⟩)
+  · refine spec_ifLtN_true (by omega) (spec_instr (Exec.addN hw _ _ _
+      (by omega)) fun _ => ⟨by omega, ?_, fun r' hr' => by simp [hr']⟩)
     config_simp; rw [hrj, h223, ite_eq_left h]
-  · refine spec_ifLtN_false (by rw [hrj, h221]; exact h) (spec_instr (Exec.subN hw _ _ _)
+  · refine spec_ifLtN_false (by omega) (spec_instr (Exec.subN hw _ _ _)
       fun _ => ⟨by omega, ?_, fun r' hr' => by simp [hr']⟩)
     config_simp; rw [hrj, h221, ite_eq_right h]
 
@@ -293,7 +289,6 @@ theorem vtxArr_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
   have hkm : k ≤ C.m := C.sideIdx_le _ _
   have hposx : (chainModel C).pos (Qof P) ⟨e, hc⟩ = C.vertex k := by
     rw [pos_eq_sidePt, hpar, Chazelle.Chain.sidePt_zero]
-    show (chainModel C).W.vtx e = _
     rw [show e = (e - 6) + 6 by omega, walk_vtx_tour C (by omega)]
   obtain ⟨c₃, k₃, e₃, hk₃, q⟩ : ∃ c₃ k₃, Exec P W (block [.copyN 50220 50091, .copyN 50221 50059,
       .copyN 50222 50058, .copyN 50223 50089]) c₂ c₃ k₃ ∧ k₃ = 4 ∧
@@ -341,21 +336,11 @@ theorem vtxArr_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
     have hE₆ : CEnv P W H C c₆ := hE₅.frame (exec_frameB e₆ (B := fun r => r == 50224)
       (by decide)) e₆.wb_right (by decide)
     have r₆ : ∀ r, r ≠ 50224 → c₆.nreg r = c₅.nreg r := fun r hr => by rw [hc₆]; simp [hr]
-    have v20 : c₅.nreg 50220 = k := by
-      rw [g₅ _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num),
-        r₄ _ (by decide), q20]
-    have v21 : c₅.nreg 50221 = S := by
-      rw [g₅ _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num),
-        r₄ _ (by decide), q21]
-    have v22 : c₅.nreg 50222 = 2 * C.m := by
-      rw [g₅ _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num),
-        r₄ _ (by decide), q22]
-    have v23 : c₅.nreg 50223 = 2 * C.m - S := by
-      rw [g₅ _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num),
-        r₄ _ (by decide), q23]
-    have v03 : c₅.nreg 50203 = ρ := by
-      rw [g₅ _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num),
-        r₄ _ (by decide), s₃]
+    have v20 : c₅.nreg 50220 = k := by simp_all
+    have v21 : c₅.nreg 50221 = S := by simp_all
+    have v22 : c₅.nreg 50222 = 2 * C.m := by simp_all
+    have v23 : c₅.nreg 50223 = 2 * C.m - S := by simp_all
+    have v03 : c₅.nreg 50203 = ρ := by simp_all
     obtain ⟨c₇, k₇, e₇, hk₇, q121', r₇⟩ := candS_exec (P := P) (r := 50224) (j := 2 * C.m - k) c₆
       e₆.wb_right (by decide)
       (by rw [r₆ _ (by decide), v21]) (by rw [r₆ _ (by decide), v23])
@@ -373,16 +358,9 @@ theorem vtxArr_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
       intro c₈ hE₈ f₈ hn₂
       have g₈ := kS f₈
       have w₈ := hE₈.wb
-      have u20 : c₈.nreg 50220 = k := by
-        rw [g₈ _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num),
-          t7 _ (by decide) (by decide), v20]
-      have u22 : c₈.nreg 50222 = 2 * C.m := by
-        rw [g₈ _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num),
-          t7 _ (by decide) (by decide), v22]
-      have u03 : c₈.nreg 50203 = ρ := by
-        rw [g₈ _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num),
-          t7 _ (by decide) (by decide), v03]
-      -- the final answer when no candidate is left
+      have u20 : c₈.nreg 50220 = k := by simp_all
+      have u22 : c₈.nreg 50222 = 2 * C.m := by simp_all
+      have u03 : c₈.nreg 50203 = ρ := by simp_all
       have none_res : ∀ c₉ : Config, c₉.nreg 50210 = 0 →
           (k = C.topIdx → ¬ sideLeft (chainModel C).W (2 * C.m + 6) 0
             (Visibility.rayPt ((chainModel C).W.vtx (2 * C.m + 6)) (dirOf ρ) 1)) →
@@ -471,9 +449,7 @@ theorem foundTop_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W 
     ∃ c' k, Exec P W foundTop c c' k ∧ k = 4 ∧
       (c'.nreg 50210 = 1 ∧ c'.nreg 50211 = 2 * m + 6 ∧ c'.nreg 50212 = hc) := by
   unfold foundTop
-  exec_block
-  all_goals try omega
-  all_goals try (config_simp; rw [h53]; omega)
+  exec_block_auto
 
 /-- **Inside an edge of the box block.** -/
 theorem boxArr_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
@@ -503,8 +479,8 @@ theorem boxArr_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
     rw [chain_dirCode_small C he] at hdir
     by_cases h5 : c₁.nreg 50201 < c₁.nreg 50085
     · rw [r₁ _ (by decide), r₁ _ (by decide), h01, hE.r85] at h5
-      have he13 : e = 1 ∨ e = 3 := by split_ifs at hdir <;> omega
-      refine ⟨c₁, _, .seq e₁ (.ifLtN_true (by rw [p32]; exact h0)
+      have he13 : e = 1 ∨ e = 3 := by grind
+      refine ⟨c₁, _, .seq e₁ (.ifLtN_true (by omega)
         (.ifLtN_true (by rw [r₁ _ (by decide), r₁ _ (by decide), h01, hE.r85]; exact h5)
           (.skip w₁))), by omega, by omega, fun h => by omega, fun _ => ?_⟩
       exact wall_none C hP he13 ht ht1 (by rw [neg_neg]; exact hn)
@@ -515,7 +491,7 @@ theorem boxArr_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
         (by rw [r₁ _ (by decide), hE.r53]) (by rw [r₁ _ (by decide), hE.r81])
         (by rw [r₁ _ (by decide), h02]) hWn
       obtain ⟨q10, q11, q12⟩ := q
-      refine ⟨c₂, _, .seq e₁ (.ifLtN_true (by rw [p32]; exact h0)
+      refine ⟨c₂, _, .seq e₁ (.ifLtN_true (by omega)
         (.ifLtN_false (by rw [r₁ _ (by decide), r₁ _ (by decide), h01, hE.r85]; omega) e₂)),
         by omega, found_twin (by omega) hhn ?_ q10 q11 q12⟩
       exact twin_left _ _ (hgt_pos_of_param_pos ht) (slit_twin' C).1 (slit_twin' C).2 ht ht1
@@ -524,10 +500,7 @@ theorem boxArr_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
     obtain ⟨c₂, k₂, e₂, hk₂, q11, q12, r₂⟩ : ∃ c₂ k₂, Exec P W foundIn c₁ c₂ k₂ ∧ k₂ = 2 ∧
         c₂.nreg 50211 = e ∧ c₂.nreg 50212 = hc ∧ c₂.nreg 50210 = c₁.nreg 50210 := by
       unfold foundIn
-      exec_block
-      refine ⟨rfl, ?_, ?_, by config_simp⟩
-      · config_simp; rw [r₁ _ (by decide), h01]
-      · config_simp; rw [r₁ _ (by decide), h02]
+      exec_block_grind
     have q10 : c₂.nreg 50210 = 1 := by rw [r₂]; have := b₁.1; rw [p32] at h0; omega
     exact ⟨c₂, _, .seq e₁ (.ifLtN_false h0 e₂), by omega,
       found_here (by omega) ht.le ht1 hhn hl q10 q11 q12⟩
@@ -541,10 +514,10 @@ theorem candGen_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c
       k ≤ 3 ∧ c'.nreg 50121 = candIdx m S j ∧ ∀ r', r' ≠ 50121 → c'.nreg r' = c.nreg r' := by
   unfold candIdx
   by_cases h : j < S
-  · refine spec_ifLtN_true (by rw [hrj, hs]; exact h) (spec_instr (Exec.addN hw _ _ _
-      (by rw [hrj, hd]; omega)) fun _ => ⟨by omega, ?_, fun r' hr' => by simp [hr']⟩)
+  · refine spec_ifLtN_true (by omega) (spec_instr (Exec.addN hw _ _ _
+      (by omega)) fun _ => ⟨by omega, ?_, fun r' hr' => by simp [hr']⟩)
     config_simp; rw [hrj, hd, ite_eq_left h]
-  · refine spec_ifLtN_false (by rw [hrj, hs]; exact h) (spec_instr (Exec.subN hw _ _ _)
+  · refine spec_ifLtN_false (by omega) (spec_instr (Exec.subN hw _ _ _)
       fun _ => ⟨by omega, ?_, fun r' hr' => by simp [hr']⟩)
     config_simp; rw [hrj, hs, ite_eq_right h]
 
@@ -555,9 +528,7 @@ theorem found5_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c)
     ∃ c' k, Exec P W found5 c c' k ∧ k = 3 ∧
       (c'.nreg 50210 = 1 ∧ c'.nreg 50211 = 5 ∧ c'.nreg 50212 = hc) := by
   unfold found5
-  exec_block
-  all_goals try omega
-  all_goals try (refine ⟨rfl, ?_⟩; config_simp; rw [h02])
+  exec_block_auto
 
 /-- The block `foundT`. -/
 theorem foundT_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) {i hc : ℕ}
@@ -566,9 +537,7 @@ theorem foundT_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c)
     ∃ c' k, Exec P W foundT c c' k ∧ k = 3 ∧
       (c'.nreg 50210 = 1 ∧ c'.nreg 50211 = i + 6 ∧ c'.nreg 50212 = hc) := by
   unfold foundT
-  exec_block
-  all_goals try omega
-  all_goals try (config_simp; rw [h121, h81]; omega)
+  exec_block_auto
 
 /-- The block `foundIn`. -/
 theorem foundIn_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) :
@@ -608,7 +577,7 @@ theorem intArr_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
       with hc₂
     have hE₂ : CEnv P W H C c₂ := hE₁.step e₂ (by decide)
     have q120 : c₂.nreg 50120 = e - 6 := by
-      rw [hc₂]; simp only [upd_same]; rw [r₁ _ (by decide), h01, hE₁.r81]
+      rw [hc₂]; simp; rw [r₁ _ (by decide), h01, hE₁.r81]
     obtain ⟨c₃, k₃, e₃, hk₃, f₃, -, k58, k59, k89, k77⟩ := tvIdx_exec c₂ hE₂ (i := e - 6) q120
       (by omega)
     have hE₃ : CEnv P W H C c₃ := hE₂.frame f₃ e₃.wb_right (by decide)
@@ -644,8 +613,8 @@ theorem intArr_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
       obtain ⟨c₆, k₆, e₆, hk₆, q10, q11, q12⟩ := foundT_exec (P := P) c₅ e₅.wb_right q121
         (by rw [r₅ _ (by decide), r₄ _ (by decide), hE₃.r81])
         (by rw [r₅ _ (by decide), r₄ _ (by decide), s₃]) (by omega)
-      refine ⟨c₆, _, .seq e₁ (.ifLtN_true (by rw [p32]; exact h0) (.seq e₂ (.seq e₃
-        (.ifLtN_true (by rw [i₃, k58]; exact hlt) (.seq e₄ (.seq e₅ e₆)))))), by omega,
+      refine ⟨c₆, _, .seq e₁ (.ifLtN_true (by omega) (.seq e₂ (.seq e₃
+        (.ifLtN_true (by omega) (.seq e₄ (.seq e₅ e₆)))))), by omega,
         found_twin (by omega) hhn ?_ q10 q11 q12⟩
       have he' : e = i + 6 := by omega
       rw [he'] at hn ht ht1 ⊢
@@ -654,8 +623,8 @@ theorem intArr_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
       have he' : e = 2 * C.m + 6 := by omega
       subst he'
       obtain ⟨c₄, k₄, e₄, hk₄, q10, q11, q12⟩ := found5_exec (P := P) c₃ w₃ s₃ (by omega)
-      refine ⟨c₄, _, .seq e₁ (.ifLtN_true (by rw [p32]; exact h0) (.seq e₂ (.seq e₃
-        (.ifLtN_false (by rw [i₃, k58]; exact hlt) e₄)))), by omega,
+      refine ⟨c₄, _, .seq e₁ (.ifLtN_true (by omega) (.seq e₂ (.seq e₃
+        (.ifLtN_false (by omega) e₄)))), by omega,
         found_twin (by omega) hhn ?_ q10 q11 q12⟩
       exact twin_left _ _ hh (slit_twin C).1 (slit_twin C).2 ht ht1 (dirOf_cases ρ) hn
   · have hl := b₁.2.1 (by have := b₁.1; rw [p32] at h0; omega)
@@ -663,8 +632,7 @@ theorem intArr_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
     refine ⟨c₂, _, .seq e₁ (.ifLtN_false h0 e₂), by omega,
       found_here (by omega) ht.le ht1 hhn hl ?_ ?_ ?_⟩
     · rw [q10]; have := b₁.1; rw [p32] at h0; omega
-    · rw [q11, r₁ _ (by decide), h01]
-    · rw [q12, r₁ _ (by decide), h02]
+    all_goals simp_all
 
 
 /-! ## The contract -/
@@ -689,10 +657,10 @@ theorem arrivalPos_meets : Meets arrivalPos primBands (PrimPre ArrIn) (PrimPost 
   have i02 := hinp 50202 (by norm_num) (by norm_num)
   have i03 := hinp 50203 (by norm_num) (by norm_num)
   unfold ArrOut
-  set e := c₀.nreg 50201 with he_def
-  set hc := c₀.nreg 50202 with hc_def
+  set e := c₀.nreg 50201
+  set hc := c₀.nreg 50202
   set σ := c₀.nreg 50203 with hσ_def
-  set M := chainModel C with hM
+  set M := chainModel C
   set x : WPos := ⟨e, hc⟩ with hx
   have hn : M.W.n = 2 * C.m + 7 := C.sideWalk_n _
   have hlen := hE.hlen
@@ -703,10 +671,10 @@ theorem arrivalPos_meets : Meets arrivalPos primBands (PrimPre ArrIn) (PrimPost 
   have hE₁ : CEnv P W H C c₁ := hE.frame (exec_frameB e₁ (B := fun r => r == 50002)
     (by decide)) e₁.wb_right (by decide)
   obtain ⟨c₂, k₂, e₂, hk₂, f₂, hE₂, d₂⟩ := dirAt_exec c₁ hE₁ (e := e)
-    (by rw [hc₁]; simp [i01]) (by omega)
+    (by grind) (by omega)
   have w₂ := e₂.wb_right
   have g₂ : ∀ r, 50200 ≤ r → r < 50210 → c₂.nreg r = c₀.nreg r := fun r h1 h2 => by
-    rw [f₂.1 r (by simp only [Bdir, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega),
+    rw [f₂.1 r (by simp [Bdir]; omega),
       hc₁]
     simp only
     rw [upd_other _ _ _ (by omega), hinp r h1 h2]
@@ -716,17 +684,17 @@ theorem arrivalPos_meets : Meets arrivalPos primBands (PrimPre ArrIn) (PrimPost 
   have hd2 : c₂.nreg 10502 ≤ 2 := by rw [d₂]; exact dirCode_le_two _ _
   by_cases hsm : e < 6
   · -- the box block
-    have hpos : 0 < M.param (Qof P) x := box_param_pos C hsm hp0 hy
+    have hpos := box_param_pos C hsm hp0 hy
     obtain ⟨c', k, ex, hk, b⟩ := boxArr_exec c₂ hE₂ hP q01 q02 q03 d₂ hsm hpos hp1 hhn hWn
     exact ⟨c', _, .seq e₁ (.seq e₂ (.ifLtN_true (by rw [q01, hE₂.r81]; exact hsm) ex)),
       by omega, b⟩
-  have t1 : ¬ c₂.nreg 50201 < c₂.nreg 50081 := by rw [q01, hE₂.r81]; exact hsm
+  have t1 : ¬ c₂.nreg 50201 < c₂.nreg 50081 := by rwa [q01, hE₂.r81]
   by_cases hh0 : hc < 1
   · obtain ⟨c', k, ex, hk, b⟩ := vtxArr_exec (hc := hc) c₂ hE₂ hP q01 q03 (by omega) (by omega) hWn
       ((param_eq_zero_iff _ _ _).2 (Or.inl (by simp; omega)))
     exact ⟨c', _, .seq e₁ (.seq e₂ (.ifLtN_false t1 (.ifLtN_true
       (by rw [q02, hE₂.r32]; exact hh0) ex))), by omega, b⟩
-  have t2 : ¬ c₂.nreg 50202 < c₂.nreg 50032 := by rw [q02, hE₂.r32]; exact hh0
+  have t2 : ¬ c₂.nreg 50202 < c₂.nreg 50032 := by rwa [q02, hE₂.r32]
   by_cases hd0 : c₂.nreg 10502 < 1
   · have hdir : dirCode M e = 0 := by rw [← d₂]; omega
     have hhor : (M.wa x.edge).2 = (M.wb x.edge).2 := by
@@ -745,7 +713,7 @@ theorem arrivalPos_meets : Meets arrivalPos primBands (PrimPre ArrIn) (PrimPost 
   have hE₃ : CEnv P W H C c₃ := hE₂.frame (exec_frameB e₃ (B := fun r => r == 50120)
     (by decide)) e₃.wb_right (by decide)
   obtain ⟨c₄, k₄, e₄, hk₄, f₄, hE₄, sa, ia, la, va, -⟩ := tvLoad_exec c₃ hE₃ (i := e - 6)
-    (by rw [hc₃]; simp only [upd_same]; rw [q01, hE₂.r81]) (by omega)
+    (by rw [hc₃]; simp; rw [q01, hE₂.r81]) (by omega)
     (dst := 50133) (by norm_num)
   have w₄ := e₄.wb_right
   obtain ⟨c₅, k₅, e₅, hk₅, q⟩ : ∃ c₅ k₅, Exec P W (block [.constN 50160 0,

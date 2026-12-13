@@ -48,14 +48,9 @@ theorem filter_range_lt {p p' : ℕ → Bool} (hpp : ∀ i, p i = true → p' i 
       (List.monotone_filter_right _ (fun {i} h => hpp i h)).length_le
     rcases Nat.lt_succ_iff_lt_or_eq.1 hj with h | h
     · have := ih h
-      have : ([A].filter p).length ≤ ([A].filter p').length := by
-        simp only [List.filter_cons, List.filter_nil]
-        cases h1 : p A
-        · simp
-        · simp [hpp A h1]
+      have : ([A].filter p).length ≤ ([A].filter p').length := by grind
       omega
-    · subst h
-      simp [hj1, hj0, hle]
+    · simp_all
 
 theorem keyBkt_mono (Q : Polygon) (N : NF) {x y : WPos}
     (h : (interiorModel Q).key Q y ≤ (interiorModel Q).key Q x) :
@@ -68,19 +63,18 @@ theorem keyBkt_mono (Q : Polygon) (N : NF) {x y : WPos}
         ((List.range N.arcs.length).filter fun j =>
           decide ((interiorModel Q).key Q (N.arc j).s < (interiorModel Q).key Q x)).length :=
       (List.monotone_filter_right _ (fun {i} hi => by
-        simp only [decide_eq_true_eq] at hi ⊢; linarith)).length_le
+        simp at hi ⊢; linarith)).length_le
     by_cases hex : ∃ j, j < N.arcs.length ∧
         (interiorModel Q).key Q (N.arc j).s = (interiorModel Q).key Q y
     · obtain ⟨j, hj, hjy⟩ := hex
       have hlt := filter_range_lt (A := N.arcs.length) (j := j)
         (p := fun j => decide ((interiorModel Q).key Q (N.arc j).s < (interiorModel Q).key Q y))
         (p' := fun j => decide ((interiorModel Q).key Q (N.arc j).s < (interiorModel Q).key Q x))
-        (fun i hi => by simp only [decide_eq_true_eq] at hi ⊢; linarith) hj
-        (by simp only [decide_eq_true_eq]; linarith) (by simp [hjy])
+        (fun i hi => by simp at hi ⊢; linarith) hj
+        (by simp; linarith) (by grind)
       rw [ite_eq_left ⟨j, hj, hjy⟩]
       split_ifs <;> omega
-    · rw [ite_eq_right hex]
-      split_ifs <;> omega
+    · grind
   · unfold keyBkt; rw [h]
 
 /-- **A smaller bucket means a smaller key.** -/
@@ -103,8 +97,7 @@ theorem bcnt_congr {bk bk' : ℕ → ℕ} {n b : ℕ} (h : ∀ q, q < n → bk q
   unfold bcnt bfilt
   congr 1
   refine List.filter_congr fun q hq => ?_
-  rw [List.mem_range] at hq
-  rw [h q hq]
+  simp_all
 
 theorem bcnt_le (bk : ℕ → ℕ) (n b : ℕ) : bcnt bk n b ≤ n := by
   unfold bcnt bfilt
@@ -137,15 +130,15 @@ theorem endPos_append_right (l₁ l₂ : List (ℕ × ℕ × ℕ)) (q : ℕ) :
 
 variable {Q : Polygon} {N : NF}
 
-theorem cntB_nil (b : ℕ) : cntB Q N [] b = 0 := by simp [cntB, bcnt, bfilt]
+theorem cntB_nil (b : ℕ) : cntB Q N [] b = 0 := by rfl
 
 theorem cntB_append (l₁ l₂ : List (ℕ × ℕ × ℕ)) (b : ℕ) :
     cntB Q N (l₁ ++ l₂) b = cntB Q N l₁ b + cntB Q N l₂ b := by
   unfold cntB
   rw [List.length_append, Nat.mul_add, bcnt_add]
   congr 1
-  · exact bcnt_congr fun q hq => by simp only [endPos_append_left hq]
-  · exact bcnt_congr fun q _ => by simp only [endPos_append_right]
+  · exact bcnt_congr fun q hq => by simp [endPos_append_left hq]
+  · exact bcnt_congr fun q _ => by simp [endPos_append_right]
 
 theorem cntB_flatMap (Lx : ℕ → List (ℕ × ℕ × ℕ)) (R b : ℕ) :
     cntB Q N ((List.range R).flatMap Lx) b = ∑ r ∈ Finset.range R, cntB Q N (Lx r) b := by
@@ -176,7 +169,7 @@ theorem cntB_flat_le {Lx : ℕ → List (ℕ × ℕ × ℕ)} {R M b : ℕ} (rA r
     intro r hr
     rw [Finset.mem_range] at hr
     by_cases hab : r = rA ∨ r = rB
-    · have h1 : cntB Q N (Lx r) b ≤ 2 * M := (bcnt_le _ _ _).trans (by have := hM r hr; omega)
+    · have h1 : cntB Q N (Lx r) b ≤ 2 * M := (bcnt_le _ _ _).trans (by grind)
       rcases hab with h | h <;> split_ifs <;> omega
     · have h0 : cntB Q N (Lx r) b = 0 := by
         unfold cntB bcnt bfilt
@@ -198,8 +191,7 @@ theorem wposOf_new' {L L₂ : List (ℕ × ℕ × ℕ)} {q : ℕ} (_hq : q < 2 *
     wposOf (L ++ L₂) (2 * L.length + q) = DrvR.endPos L₂ q := by
   have e2 : (2 * L.length + q) / 2 = L.length + q / 2 := by omega
   have e3 : (2 * L.length + q) % 2 = q % 2 := by omega
-  have hg : (L ++ L₂).getD (L.length + q / 2) (0, 0, 0) = L₂.getD (q / 2) (0, 0, 0) := by
-    rw [List.getD_append_right _ _ _ _ (by omega), Nat.add_sub_cancel_left]
+  have hg : (L ++ L₂).getD (L.length + q / 2) (0, 0, 0) = L₂.getD (q / 2) (0, 0, 0) := by grind
   unfold wposOf DrvR.endPos
   rw [e3, e2]
   simp only [BuildRegions.crec, hg]
@@ -252,7 +244,7 @@ theorem gs_strict {k k' : ℕ} (hk : k < (gapStarts (interiorModel Q) Q L E).len
   by_contra hc
   push Not at hc
   rcases lt_or_eq_of_le hc with hc | hc
-  · have := DrvD.gs_lt_gs (M := interiorModel Q) (Q := Q) (L := L) (E := E) hc
+  · have := DrvD.gs_lt_gs (M := interiorModel Q) (L := L) (E := E) hc
       (by omega)
     omega
   · subst hc; omega
@@ -266,8 +258,7 @@ theorem len_filter_lt (c A : ℕ) :
   | succ A ih =>
     rw [List.range_succ, List.filter_append, List.length_append, ih]
     by_cases h : A < c
-    · simp [h]; omega
-    · simp [h]; omega
+    all_goals (simp [h]; omega)
 
 /-- The bucket of a key, from the number `c` of arc starts below it. -/
 theorem keyBkt_eq {x : WPos} {A c : ℕ}
@@ -287,7 +278,7 @@ theorem keyBkt_eq {x : WPos} {A c : ℕ}
     refine List.filter_congr fun i hi => ?_
     rw [List.mem_range] at hi
     exact decide_eq_decide.2 (h i hi)
-  have hm : min (BuildNF.buildNF (interiorModel Q) Q L E).arcs.length c = c := Nat.min_eq_right hc
+  have hm := Nat.min_eq_right hc
   constructor
   · intro hex
     unfold st at hex
@@ -452,7 +443,7 @@ theorem bcnt_le_four {reg : ℕ → Set Point}
           Lx) q))
       (2 * ((List.range (BuildNF.buildNF (interiorModel Q) Q L E).nRegions).flatMap Lx).length)
       b ≤ 4 * M := by
-  refine cntB_flat_le (Q := Q) (N := BuildNF.buildNF (interiorModel Q) Q L E)
+  refine cntB_flat_le (N := BuildNF.buildNF (interiorModel Q) Q L E)
     ((BuildNF.buildNF (interiorModel Q) Q L E).arc
       (arcA (BuildNF.buildNF (interiorModel Q) Q L E).arcs.length b)).reg
     ((BuildNF.buildNF (interiorModel Q) Q L E).arc
@@ -461,8 +452,7 @@ theorem bcnt_le_four {reg : ℕ → Set Point}
   obtain ⟨j, hj, hjx⟩ := hon r hr q hq
   obtain ⟨hjA, hjr⟩ := (hregs.2.2.1.2.2.2 r hr j).1 hj
   rcases arc_of_bkt hK hperm hsort hjA hjx with h | h
-  · left; rw [← hjr, h, hqb]
-  · right; rw [← hjr, h, hqb]
+  all_goals simp_all
 
 end arcs
 

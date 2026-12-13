@@ -41,7 +41,6 @@ section exec
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 4000000 in
 /-- **One chord.** -/
 theorem dBody1_exec {m₀ : ℕ → ℕ} {li : Bool} {n : ℕ} {L : List (ℕ × ℕ × ℕ)} {B B' X : ℕ}
     (hL : ChordListAt m₀ B L) (hB : B + 3 * L.length ≤ B') (hX : X = B' + 3 * L.length)
@@ -85,12 +84,9 @@ theorem dBody1_exec {m₀ : ℕ → ℕ} {li : Bool} {n : ℕ} {L : List (ℕ ×
   have g3 : ∀ r, r ≠ 200111 → r ≠ 200112 → r ≠ 200113 → r ≠ 200114 → r ≠ 200115 →
       r ≠ 200116 → d₃.nreg r = d.nreg r := fun r a1 a2 a3 a4 a5 a6 => by
     rw [r₃ r a5 a6, r₂ r a5 a6, r₁ r a1 a2 a3 a4 a5]
-  have e12 : d₃.nreg 200112 = x.1 := by
-    rw [r₃ _ (by norm_num) (by norm_num), r₂ _ (by norm_num) (by norm_num), v12]
-  have e13 : d₃.nreg 200113 = x.2.1 := by
-    rw [r₃ _ (by norm_num) (by norm_num), r₂ _ (by norm_num) (by norm_num), v13]
-  have e14 : d₃.nreg 200114 = x.2.2 := by
-    rw [r₃ _ (by norm_num) (by norm_num), r₂ _ (by norm_num) (by norm_num), v14]
+  have e12 : d₃.nreg 200112 = x.1 := by simp_all
+  have e13 : d₃.nreg 200113 = x.2.1 := by simp_all
+  have e14 : d₃.nreg 200114 = x.2.2 := by simp_all
   have hflag : d₃.nreg 200115 = if keepX li n x = true then 1 else 0 := by
     rw [v₃, v₂, v15, r₂ _ (by norm_num) (by norm_num), v12, v13,
       r₂ _ (by norm_num) (by norm_num), v14]
@@ -98,8 +94,7 @@ theorem dBody1_exec {m₀ : ℕ → ℕ} {li : Bool} {n : ℕ} {L : List (ℕ ×
     have hk := keepX_iff li n x
     by_cases h1 : x.1 = wStart li n x.2.1 <;> by_cases h2 : x.1 = wStart li n x.2.2 <;>
       simp [hk, h1, h2]
-  have hm3 : d₃.nmem = d.nmem := by rw [m₃, m₂, m₁]
-  -- the branch and the increment
+  have hm3 : d₃.nmem = d.nmem := by simp_all
   have hB' : B' + 3 * L.length ≤ X := by omega
   obtain ⟨d₄, k₄, e₄, hk₄, hk₄', g4, mem4, n117, n118, n119, rr₄, rm₄, o₄⟩ : ∃ d₄ k₄,
       Exec P W (.ifLtN 200101 200115 dKeep dDrop) d₃ d₄ k₄ ∧ 5 ≤ k₄ ∧ k₄ ≤ 16 ∧
@@ -122,12 +117,12 @@ theorem dBody1_exec {m₀ : ℕ → ℕ} {li : Bool} {n : ℕ} {L : List (ℕ ×
     cases hk : keepX li n x
     · -- dropped
       rw [hk] at hflag
-      simp only [Bool.false_eq_true, ite_false] at hflag
-      have hn : ¬ d₃.nreg 200101 < d₃.nreg 200115 := by rw [h101, hflag]; omega
+      simp at hflag
+      have hn : ¬ d₃.nreg 200101 < d₃.nreg 200115 := by omega
       obtain ⟨d₄, k₄, e₄, hk₄, w117, r₄, mm₄, rr₄, rm₄, o₄⟩ :=
         dDrop_exec (P := P) d₃ e₃.wb_right h117 h100 h101 (by omega)
       rw [← hx, hk] at hr
-      simp only [Bool.false_eq_true, ite_false, Nat.add_zero] at hr
+      simp at hr
       refine ⟨d₄, _, .ifLtN_false hn e₄, by omega, by omega, fun r a1 a2 a3 a4 => r₄ r a1,
         fun a => ?_, by rw [w117]; ring, ?_, ?_, rr₄, rm₄, o₄⟩
       · rw [mm₄, hm3]
@@ -138,8 +133,8 @@ theorem dBody1_exec {m₀ : ℕ → ℕ} {li : Bool} {n : ℕ} {L : List (ℕ ×
           (by norm_num) (by norm_num), hI.r119, hr]
     · -- kept
       rw [hk] at hflag
-      simp only [ite_true] at hflag
-      have hp : d₃.nreg 200101 < d₃.nreg 200115 := by rw [h101, hflag]; omega
+      simp at hflag
+      have hp : d₃.nreg 200101 < d₃.nreg 200115 := by omega
       have h119 : d₃.nreg 200119 = B' + 3 * j := by
         rw [g3 _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
           (by norm_num), hI.r119]
@@ -149,19 +144,17 @@ theorem dBody1_exec {m₀ : ℕ → ℕ} {li : Bool} {n : ℕ} {L : List (ℕ ×
       obtain ⟨d₄, k₄, e₄, hk₄, w119, w117, w118, r₄, mm₄, rr₄, rm₄, o₄⟩ :=
         dKeep_exec (P := P) d₃ e₃.wb_right h119 h117 h118 h100 (by omega) (by omega) (by omega)
       rw [← hx, hk] at hr
-      simp only [ite_true] at hr
+      simp at hr
       refine ⟨d₄, _, .ifLtN_true hp e₄, by omega, by omega, r₄, fun a => ?_,
         by rw [w117]; ring, by rw [w118, hr], by rw [w119, hr]; ring, rr₄, rm₄, o₄⟩
       rw [mm₄, e12, e13, e14, hm3]
       exact mem1_keep hI.mem ht hB' hk a
-  have h110 : d₄.nreg 200110 = i := by
-    rw [g4 _ (by norm_num) (by norm_num) (by norm_num) (by norm_num),
-      g3 _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)]
+  have h110 : d₄.nreg 200110 = i := by simp_all
   have h100 : d₄.nreg 200100 = 1 := by
     rw [g4 _ (by norm_num) (by norm_num) (by norm_num) (by norm_num),
       g3 _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num),
       hI.r100]
-  have e₅ := Exec.addN (P := P) e₄.wb_right 200110 200110 200100 (by rw [h110, h100]; omega)
+  have e₅ := Exec.addN (P := P) e₄.wb_right 200110 200110 200100 (by omega)
   set d₅ : Config := { d₄ with nreg := upd d₄.nreg 200110 (d₄.nreg 200110 + d₄.nreg 200100) }
     with hd₅
   have g5 : ∀ r, r ≠ 200110 → d₅.nreg r = d₄.nreg r := fun r hr => by rw [hd₅]; simp [hr]

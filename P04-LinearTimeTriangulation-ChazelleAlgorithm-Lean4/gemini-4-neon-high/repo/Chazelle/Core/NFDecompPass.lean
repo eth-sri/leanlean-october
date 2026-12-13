@@ -54,12 +54,10 @@ theorem sum_kids_split {v p r : ℕ} (hr : r < R) (hpr : pos r = p) :
     intro c hc
     rw [mem_kids] at hc
     by_cases hcr : c = r
-    · subst hcr
-      simp [hpr]
+    · simp_all
     · have hne : pos c ≠ p := fun e => hcr (h.pos_inj hc.1 hr (e.trans hpr.symm))
       by_cases h1 : p ≤ pos c
-      · rw [ite_eq_left h1, ite_eq_right hcr, ite_eq_left (by omega)]; simp
-      · rw [ite_eq_right h1, ite_eq_right hcr, ite_eq_right (by omega)]
+      all_goals grind
   rw [Finset.sum_congr rfl hpt, Finset.sum_add_distrib, Finset.sum_ite_eq']
   congr 1
   by_cases hk : ChX R prg pch rem v r
@@ -77,7 +75,7 @@ theorem p1_fold {j : ℕ} (hj : j ≤ R) {u : ℕ} (hu : u < R) :
     simp only [List.range_zero, List.foldl_nil, ones, Nat.sub_zero]
     have : (kids R prg pch rem u).filter (fun c => R ≤ pos c) = ∅ := by
       ext c
-      simp only [Finset.mem_filter, Finset.notMem_empty, iff_false, not_and, not_le]
+      simp [Finset.mem_filter, Finset.notMem_empty, iff_false, not_le]
       intro hc
       exact h.pos_lt c ((mem_kids).1 hc).1
     rw [this, Finset.sum_empty]
@@ -102,7 +100,7 @@ theorem p1_fold {j : ℕ} (hj : j ≤ R) {u : ℕ} (hu : u < R) :
       congr 1
       apply Finset.sum_congr _ (fun _ _ => rfl)
       ext c
-      simp only [Finset.mem_filter, and_iff_left_iff_imp]
+      simp [Finset.mem_filter, and_iff_left_iff_imp]
       intro hc
       rw [mem_kids] at hc
       have := h.pos_prg c hc.1 hc.2.1
@@ -125,9 +123,7 @@ theorem p1_full {u : ℕ} (hu : u < R) :
     ((List.range R).foldl (p1 R ord prg pch rem) ones) u = sz R prg pch rem u := by
   rw [p1_fold h le_rfl hu, sz_rec h hu, Nat.sub_self]
   congr 1
-  apply Finset.sum_congr _ (fun _ _ => rfl)
-  ext c
-  simp
+  simp_all
 
 end p1
 
@@ -188,8 +184,8 @@ theorem cval_pos {t c : ℕ} (hc : c < R) (htc : AncX R prg pch rem t c) (hne : 
 theorem p2_step {i : ℕ} (hi : i < R) (hS : ∀ u, u < R → S u = sz R prg pch rem u) {st : T3}
     (hI : P2Inv R pos prg pch rem i st) : P2Inv R pos prg pch rem (i + 1) (p2 ord prg pch rem S st i) := by
   obtain ⟨hA, hB⟩ := hI
-  have hr : ord i < R := h.ord_lt i hi
-  have hpr : pos (ord i) = i := h.pos_ord i hi
+  have hr := h.ord_lt i hi
+  have hpr := h.pos_ord i hi
   unfold p2
   generalize ord i = r at hr hpr ⊢
   -- positions `< i + 1` are positions `< i` or `r`
@@ -240,14 +236,14 @@ theorem p2_step {i : ℕ} (hi : i < R) (hS : ∀ u, u < R → S u = sz R prg pch
         · have := (AncX.pos_le h htc hc).2.2 (Ne.symm hct)
           omega
   · rw [ite_eq_right htop]
-    have hrnt : ¬ IsTop pch rem r := htop
-    simp only [not_or] at htop
+    have hrnt := htop
+    simp at htop
     have hr0 := htop.1
-    have hprR : prg r < R := h.prg_lt r hr hr0
+    have hprR := h.prg_lt r hr hr0
     have hppr : pos (prg r) < i := by rw [← hpr]; exact h.pos_prg r hr hr0
     obtain ⟨htR, httop, htanc⟩ := hA (prg r) hprR hppr
     generalize st.top (prg r) = t at htR httop htanc ⊢
-    have htr : AncX R prg pch rem t r := htanc.tail ⟨hr, hr0, rfl, htop.2⟩
+    have htr := htanc.tail ⟨hr, hr0, rfl, htop.2⟩
     have htne : t ≠ r := by
       intro e
       rw [e] at httop
@@ -298,7 +294,7 @@ theorem p2_step {i : ℕ} (hi : i < R) (hS : ∀ u, u < R → S u = sz R prg pch
             · refine Or.inl ⟨b1, b2, fun c hc htc hct => ?_⟩
               have := b3 c hc htc hct
               by_contra hh
-              have hcr : c = r := h.pos_inj hc hr (by omega)
+              have hcr := h.pos_inj hc hr (by omega)
               rw [hcr] at htc
               exact hother t' ht' htt' e htc
             · exact Or.inr ⟨b1, b2, b3, by omega, b5⟩
@@ -326,7 +322,7 @@ theorem p2_step {i : ℕ} (hi : i < R) (hS : ∀ u, u < R → S u = sz R prg pch
             · refine Or.inl ⟨b1, b2, fun c hc htc hct => ?_⟩
               have := b3 c hc htc hct
               by_contra hh
-              have hcr : c = r := h.pos_inj hc hr (by omega)
+              have hcr := h.pos_inj hc hr (by omega)
               rw [hcr] at htc
               exact hother t' ht' htt' e htc
             · exact Or.inr ⟨b1, b2, b3, by omega, b5⟩

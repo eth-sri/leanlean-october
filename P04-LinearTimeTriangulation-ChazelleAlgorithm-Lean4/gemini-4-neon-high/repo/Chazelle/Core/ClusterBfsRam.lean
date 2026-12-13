@@ -53,9 +53,7 @@ theorem seqX {s t : Stmt} {c : Config} {K₁ K₂ : ℕ} {R₁ R₂ : Config →
 /-- Weakening of the bound and of the postcondition. -/
 theorem weakenX {s : Stmt} {c : Config} {K K' : ℕ} {R R' : Config → Prop}
     (h : ∃ c' k, Exec P W s c c' k ∧ k ≤ K ∧ R c') (hK : K ≤ K') (hR : ∀ c', R c' → R' c') :
-    ∃ c' k, Exec P W s c c' k ∧ k ≤ K' ∧ R' c' := by
-  obtain ⟨c', k, e, hk, r⟩ := h
-  exact ⟨c', k, e, by omega, hR c' r⟩
+    ∃ c' k, Exec P W s c c' k ∧ k ≤ K' ∧ R' c' := by grind
 
 /-- `if x ≠ 1 then S`, with `nreg 130001 = 1`. -/
 def ifNe1 (x : ℕ) (S : Stmt) : Stmt := .ifLtN x 130001 S (.ifLtN 130001 x S .skip)
@@ -116,7 +114,7 @@ theorem forN {ri rn : ℕ} {body : Stmt} (I : ℕ → Config → Prop) (n B : �
     (hbody : ∀ j c, j < n → I j c → ∃ c' k, Exec P W body c c' k ∧ k ≤ B ∧ I (j + 1) c')
     {j₀ : ℕ} {c : Config} (hc : I j₀ c) (hj₀ : j₀ ≤ n) :
     ∃ c' k, Exec P W (.whileLtN ri rn body) c c' k ∧ k ≤ (B + 2) * (n - j₀) + 2 ∧ I n c' := by
-  obtain ⟨c', k, e, ⟨j', hIj, hj'⟩, htest, hk⟩ := Exec.whileLtN_potential (P := P) (W := W)
+  obtain ⟨c', k, e, ⟨j', hIj, hj'⟩, htest, hk⟩ := Exec.whileLtN_potential
     (a := ri) (b := rn) (body := body) (fun c => ∃ j, I j c ∧ j ≤ n)
     (fun c => (B + 2) * (n - c.nreg ri)) (fun c ⟨j, h, _⟩ => (hI j c h).1)
     (fun c ⟨j, h, hjn⟩ htest => by
@@ -129,13 +127,7 @@ theorem forN {ri rn : ℕ} {body : Stmt} (I : ℕ → Config → Prop) (n B : �
       have : (B + 2) * (n - j) = (B + 2) * (n - (j + 1)) + (B + 2) := by
         rw [← Nat.mul_succ]; congr 1; omega
       omega) ⟨j₀, hc, hj₀⟩
-  obtain ⟨-, hri, hrn⟩ := hI j' c' hIj
-  have hj'n : j' = n := by rw [hri, hrn] at htest; omega
-  subst hj'n
-  refine ⟨c', k, e, ?_, hIj⟩
-  obtain ⟨-, hri0, -⟩ := hI j₀ c hc
-  rw [hri0] at hk
-  exact hk
+  grind
 
 end gen
 
@@ -225,11 +217,7 @@ theorem env_congr {W : ℕ} (hY : Y.Good W) {m m' : ℕ → ℕ} (h : ∀ a, ¬ 
     unfold Written Disj at *
     omega
   unfold env
-  rw [key _ _ (Or.inl ⟨rfl, rfl⟩), key _ _ (Or.inr (Or.inl ⟨rfl, rfl⟩)),
-    key _ _ (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))),
-    key _ _ (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))),
-    key _ _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))))),
-    key _ _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩)))))]
+  simp_all
 
 end Lay
 
@@ -329,7 +317,7 @@ theorem Fr.nreg {Y : Lay} {c0 c : Config} (hf : Fr Y c0 c) {f : ℕ → ℕ}
 /-- The layout registers survive the frame. -/
 theorem Regs.fr {Y : Lay} {s L : ℕ} {c0 c : Config} (h : Regs Y s L c0) (hf : Fr Y c0 c) :
     Regs Y s L c := by
-  have k : ∀ r, ¬ Scr r → c.nreg r = c0.nreg r := hf.1
+  have k := hf.1
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14⟩ := h
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     (rwa [k _ (by unfold Scr; omega)])
@@ -412,8 +400,8 @@ theorem pushB_exec (hY : Y.Good W) {c : Config} (hw : WordsBounded W c) (hR : Re
   · config_simp; rw [hR.rQ, hT]; omega
   · config_simp; rw [hT, hR.one]; omega
   · refine ⟨rfl, ?_, by config_simp; rw [hT, hR.one], fun r h1 h2 => ?_, rfl, rfl, rfl⟩
-    · simp only [pushMem, hA, hR.rL, hR.rLev, hW, hLU, hR.rPar, hE, hR.rQ, hT]
-    · simp [h1, h2]
+    · simp [pushMem, hA, hR.rL, hR.rLev, hW, hLU, hR.rPar, hE, hR.rQ, hT]
+    · simp_all
 
 end pieces
 
@@ -472,7 +460,7 @@ theorem visitB_exec (hY : Y.Good W) (hR0 : Regs Y s L c0) (hp : (Y.env c0.nmem).
     (hvb : (Y.env c0.nmem).vb ((Y.env c0.nmem).head (c.nreg 130124)) ≠ 1) :
     ∃ c1 k, Exec P W visitB c' c1 k ∧ k ≤ 20 ∧
       DPost Y W s L lab0 c0 (c.nreg 130120) (c.nreg 130130) (c.nreg 130122) c.nreg c.nmem c1 := by
-  have hR' : Regs Y s L c' := hR0.fr hf'
+  have hR' := hR0.fr hf'
   have hIn := hI.inv
   have hht := hIn.hlt
   have hun : c.nreg 130122 < Y.nv := by rw [hI.u]; exact hIn.inv.qlt _ hht
@@ -480,7 +468,7 @@ theorem visitB_exec (hY : Y.Good W) (hR0 : Regs Y s L c0) (hp : (Y.env c0.nmem).
       (qV Y c.nmem (c.nreg 130120))) = c.nreg 130124 := by rw [← hI.u, ← hI.d0, ← hI.d]
   have hjp' : c.nreg 130130 < per (Y.env c0.nmem).rot (Y.env c0.nmem).N
       ((Y.env c0.nmem).first (qV Y c.nmem (c.nreg 130120))) := by
-    rw [← hI.u, ← hI.d0]; exact hjp
+    rwa [← hI.u, ← hI.d0]
   have hfirst : (Y.env c0.nmem).first (c.nreg 130122) < Y.N := hp.ok.first_lt _ hun
   have heN : c.nreg 130124 < Y.N := by
     rw [hI.d, hI.d0]; exact hp.ok.injOn.iterate_lt _ hfirst
@@ -503,8 +491,7 @@ theorem visitB_exec (hY : Y.Good W) (hR0 : Regs Y s L c0) (hp : (Y.env c0.nmem).
     · refine ⟨by omega, ‹_›, hm', by config_simp; rw [hR'.rLab, hW'], ?_, fun r h1 h2 h3 => ?_,
         by config_simp; exact hW', rfl, rfl, rfl⟩
       · config_simp; rw [hR'.rLab, hW', hm', labV, view_lt hwn]
-      · config_simp; rw [Machine.upd_other _ _ _ h2, Machine.upd_other _ _ _ h1]
-        exact hr' r h1 h2 h3
+      · simp_all
   · rintro c2 ⟨hw2, hm2, hA2, hX2, hr2, hW2, hrr2, hrm2, ho2⟩
     have hf2 : Fr Y c0 c2 := by
       refine ⟨fun r hr => ?_, hrr2.trans hf'.2.1, hrm2.trans hf'.2.2.1, ho2.trans hf'.2.2.2.1,
@@ -513,7 +500,7 @@ theorem visitB_exec (hY : Y.Good W) (hR0 : Regs Y s L c0) (hp : (Y.env c0.nmem).
       have h7 : r ≠ 130127 := fun h => hr (by rw [h]; unfold Scr; omega)
       have h8 : r ≠ 130128 := fun h => hr (by rw [h]; unfold Scr; omega)
       rw [hr2 r h6 h7 h8]; exact hI.fr.1 r hr
-    have hR2 : Regs Y s L c2 := hR0.fr hf2
+    have hR2 := hR0.fr hf2
     by_cases hv : c2.nreg 130127 < c2.nreg 130110
     · -- already labelled: skip
       refine ⟨c2, 0 + 1, .ifLtN_true hv (.skip hw2), by omega, hw2, hf2, ?_,
@@ -529,8 +516,8 @@ theorem visitB_exec (hY : Y.Good W) (hR0 : Regs Y s L c0) (hp : (Y.env c0.nmem).
           qV Y c.nmem i ≠ (Y.env c0.nmem).head (c.nreg 130124) := by
         intro i hi hqi
         exact hv (hvis.mpr ⟨i, hi, hqi⟩)
-      have htn : c.nreg 130121 < Y.nv := hIn.inv.t_lt_of_notMem hwn hnot
-      obtain ⟨c1, k1, e1, hk1, hm1, hT1, hr1, hrr1, hrm1, ho1⟩ := pushB_exec (P := P) hY hw2 hR2
+      have htn := hIn.inv.t_lt_of_notMem hwn hnot
+      obtain ⟨c1, k1, e1, hk1, hm1, hT1, hr1, hrr1, hrm1, ho1⟩ := pushB_exec hY hw2 hR2
         hA2 hW2 (by rw [hr2 _ (by decide) (by decide) (by decide)])
         (by rw [hr2 _ (by decide) (by decide) (by decide)])
         (by rw [hr2 _ (by decide) (by decide) (by decide)]) hwn htn
@@ -546,11 +533,10 @@ theorem visitB_exec (hY : Y.Good W) (hR0 : Regs Y s L c0) (hp : (Y.env c0.nmem).
           qV_push hY _ hwn htn]
         refine hIn.push' hp hjp' he rfl ?_ hdb hvb hnot
         rw [hI.lu, hI.u]
-      · intro r h1 h6 h7 h8
-        rw [hr1 r h6 h1, hr2 r h6 h7 h8]
+      · simp_all
       · intro i hi
         rw [hm1, hm2, qV_push hY _ hwn htn, Function.update_of_ne (by omega)]
-      · rw [hT1]; omega
+      · omega
       · rw [hm1, hm2, levV_push hY _ hwn htn, Function.update_of_ne]
         intro heq
         exact hnot _ hht (by rw [← hI.u, heq])
@@ -581,7 +567,7 @@ theorem dpost_skip (_hp : (Y.env c0.nmem).Pre s L lab0) {c c1 : Config}
       (qV Y c.nmem (c.nreg 130120))) = c.nreg 130124 := by rw [← hI.u, ← hI.d0, ← hI.d]
   have hjp' : c.nreg 130130 < per (Y.env c0.nmem).rot (Y.env c0.nmem).N
       ((Y.env c0.nmem).first (qV Y c.nmem (c.nreg 130120))) := by
-    rw [← hI.u, ← hI.d0]; exact hjp
+    rwa [← hI.u, ← hI.d0]
   refine ⟨hw1, hf1, ?_, fun r h1 h6 h7 h8 => hr r h6 h7 h8, fun i _ => by rw [hm],
     by rw [hr _ (by decide) (by decide) (by decide)], by rw [hm]⟩
   rw [hm, hr _ (by decide) (by decide) (by decide)]
@@ -599,8 +585,7 @@ theorem allowB_exec (hY : Y.Good W) (hR0 : Regs Y s L c0) (hp : (Y.env c0.nmem).
     ∃ c1 k, Exec P W allowB c' c1 k ∧ k ≤ 30 ∧
       DPost Y W s L lab0 c0 (c.nreg 130120) (c.nreg 130130) (c.nreg 130122) c.nreg c.nmem c1 := by
   have hR' : Regs Y s L c' := hR0.fr hf'
-  have hht := hI.inv.hlt
-  have hun : c.nreg 130122 < Y.nv := by rw [hI.u]; exact hI.inv.inv.qlt _ hht
+  have hun : c.nreg 130122 < Y.nv := by rw [hI.u]; exact hI.inv.inv.qlt _ hI.inv.hlt
   have hfirst : (Y.env c0.nmem).first (c.nreg 130122) < Y.N := hp.ok.first_lt _ hun
   have heN : c.nreg 130124 < Y.N := by
     rw [hI.d, hI.d0]; exact hp.ok.injOn.iterate_lt _ hfirst
@@ -629,9 +614,7 @@ theorem allowB_exec (hY : Y.Good W) (hR0 : Regs Y s L c0) (hp : (Y.env c0.nmem).
     · refine ⟨by omega, ‹_›, hm', ?_, ?_, fun r h1 h2 h3 => ?_, rfl, rfl, rfl⟩
       · config_simp; rw [hR'.rVB, hR'.rV, hR'.rO, hD, r1, r2, r3]
       · config_simp; rw [hR'.rV, hR'.rO, hD, r1, r2]
-      · config_simp
-        simp only [Machine.upd_apply, h1, h2, h3, ite_false]
-        exact hr' r h1 h2 h3
+      · simp_all
   · rintro c2 ⟨hw2, hm2, hX2, hW2, hr2, hrr2, hrm2, ho2⟩
     have hf2 : Fr Y c0 c2 := fr_scratch hI.fr hm2 hr2 (hrr2.trans (hf'.2.1.trans hI.fr.2.1.symm))
       (hrm2.trans (hf'.2.2.1.trans hI.fr.2.2.1.symm))
@@ -651,8 +634,7 @@ theorem dartB_exec (hY : Y.Good W) (hR0 : Regs Y s L c0) (hp : (Y.env c0.nmem).P
     ∃ c1 k, Exec P W dartB c c1 k ∧ k ≤ 36 ∧
       DPost Y W s L lab0 c0 (c.nreg 130120) (c.nreg 130130) (c.nreg 130122) c.nreg c.nmem c1 := by
   have hR : Regs Y s L c := hR0.fr hI.fr
-  have hht := hI.inv.hlt
-  have hun : c.nreg 130122 < Y.nv := by rw [hI.u]; exact hI.inv.inv.qlt _ hht
+  have hun : c.nreg 130122 < Y.nv := by rw [hI.u]; exact hI.inv.inv.qlt _ hI.inv.hlt
   have hfirst : (Y.env c0.nmem).first (c.nreg 130122) < Y.N := hp.ok.first_lt _ hun
   have heN : c.nreg 130124 < Y.N := by
     rw [hI.d, hI.d0]; exact hp.ok.injOn.iterate_lt _ hfirst
@@ -672,8 +654,8 @@ theorem dartB_exec (hY : Y.Good W) (hR0 : Regs Y s L c0) (hp : (Y.env c0.nmem).P
       config_simp
       rw [Machine.upd_other _ _ _ h2, Machine.upd_other _ _ _ h1]
   · rintro c2 ⟨hw2, hm2, hX2, hr2, hrr2, hrm2, ho2⟩
-    have hf2 : Fr Y c0 c2 := fr_scratch hI.fr hm2 hr2 hrr2 hrm2 ho2
-    have hone2 : c2.nreg 130001 = 1 := (hR0.fr hf2).one
+    have hf2 := fr_scratch hI.fr hm2 hr2 hrr2 hrm2 ho2
+    have hone2 := (hR0.fr hf2).one
     refine weakenX (ifNe1_exec (K := 30) hw2 hone2 130127 (fun hne => ?_) (fun heq => ?_))
       (by omega) (fun _ h => h)
     · rw [hX2] at hne
@@ -726,12 +708,9 @@ theorem innerBody_exec (hY : Y.Good W) (hR0 : Regs Y s L c0) (hp : (Y.env c0.nme
     · config_simp; rw [hJ1, hR1.one]; omega
     · refine ⟨by omega, ‹_›, rfl, by config_simp; rw [hR1.rR, hD1, rd],
         by config_simp; rw [hJ1, hR1.one], fun r h1 h2 h3 => ?_, rfl, rfl, rfl⟩
-      simp only [Machine.upd_apply, h1, h2, h3, ite_false]
+      simp [h1, h2, h3]
   · rintro c2 ⟨hw2, hm2, hD2, hJ2, hr2, hrr2, hrm2, ho2⟩
-    have hd02 : c2.nreg 130123 = c.nreg 130123 := by
-      rw [hr2 _ (by decide) (by decide) (by decide), hr1 _ (by decide) (by decide) (by decide)
-        (by decide)]
-    -- the facts common to both outcomes of the test
+    have hd02 : c2.nreg 130123 = c.nreg 130123 := by simp_all
     have hiter : (Y.env c0.nmem).rot (c.nreg 130124) =
         (Y.env c0.nmem).rot^[c.nreg 130130 + 1] (c.nreg 130123) := by
       rw [hI.d, Function.iterate_succ_apply']
@@ -761,9 +740,8 @@ theorem innerBody_exec (hY : Y.Good W) (hR0 : Regs Y s L c0) (hp : (Y.env c0.nme
         (by decide) (by decide)
       have e129 := g 130129 (by decide) (by decide) (by decide) (by decide) (by decide)
         (by decide) (by decide)
-      have e130 : c3.nreg 130130 = c.nreg 130130 + 1 := by rw [hr3 _ (by decide), hJ2]
-      have e121 : c3.nreg 130121 = c1.nreg 130121 := by
-        rw [hr3 _ (by decide), hr2 _ (by decide) (by decide) (by decide)]
+      have e130 : c3.nreg 130130 = c.nreg 130130 + 1 := by simp_all
+      have e121 : c3.nreg 130121 = c1.nreg 130121 := by simp_all
       have hf3 : Fr Y c0 c3 := by
         refine ⟨fun r hr => ?_, hrr3.trans (hrr2.trans hf1.2.1), hrm3.trans (hrm2.trans hf1.2.2.1),
           ho3.trans (ho2.trans hf1.2.2.2.1), fun a ha => by rw [hm3, hm2]; exact hf1.2.2.2.2 a ha⟩
@@ -774,24 +752,21 @@ theorem innerBody_exec (hY : Y.Good W) (hR0 : Regs Y s L c0) (hp : (Y.env c0.nme
         rw [hr3 r a2, hr2 r a1 a3 a6]; exact hf1.1 r hr
       have hqh : qV Y c1.nmem (c.nreg 130120) = qV Y c.nmem (c.nreg 130120) := hq1 _ hht
       refine ⟨⟨hw3, hf3, ?_, ?_, ?_, ?_, ?_, ?_⟩, e120, e122, e123, e129, e130, ?_, ?_, ?_⟩
-      · rw [hm3, hm2, e120, e121, e130]; exact hIn1
+      · simp_all
       · rw [e122, hm3, hm2, e120, hqh]; exact hI.u
       · rw [e129, e122, hm3, hm2, hl1]; exact hI.lu
       · rw [e123, e122]; exact hI.d0
-      · rw [hr3 _ (by decide), hD2, e130, e123, hiter]
+      · simp_all
       · rw [e123]; rw [e130]
         rcases hdn3 with h | h
         · exact Or.inl h
         · exact Or.inr h
-      · intro i hi; rw [hm3, hm2]; exact hq1 i hi
-      · rw [e121]; exact ht1
+      · simp_all
+      · omega
       · rcases hdn3 with h | h
         · exact Or.inl h.1
-        · exact Or.inr (by rw [e130]; exact h.2)
-    have hdn2 : c2.nreg 130125 = 0 := by
-      rw [hr2 _ (by decide) (by decide) (by decide), hr1 _ (by decide) (by decide) (by decide)
-        (by decide)]
-      exact hdn
+        · omega
+    have hdn2 : c2.nreg 130125 = 0 := by simp_all
     unfold testB
     by_cases hlt : c2.nreg 130124 < c2.nreg 130123
     · refine ⟨c2, 0 + 1, .ifLtN_true hlt (.skip hw2), by omega, key c2 hw2 rfl rfl rfl rfl
@@ -865,9 +840,6 @@ theorem innerLoop_exec (hY : Y.Good W) (hR0 : Regs Y s L c0)
           rcases hI2.dn with h' | h'
           · rw [hpr, ← g123, ← f123]; exact h'.2
           · omega
-        rw [h, hdn1, f130]
-        have : pr + 1 - (c1.nreg 130130 + 1) - 0 + 1 = pr + 1 - c1.nreg 130130 - 0 := by omega
-        rw [f130] at hlt
         omega
       · rw [h, hdn1]
         rcases hd2 with h' | h' <;> rw [h'] <;> rw [f130] at h <;> omega) ⟨hI, rfl, rfl, rfl,
@@ -917,23 +889,23 @@ theorem headB_exec (hY : Y.Good W) (hR0 : Regs Y s L c0) (hp : (Y.env c0.nmem).P
   have := hY.wQ; have := hY.wLev; have := hY.wF; have := hY.wn
   unfold headB
   exec_block
-  · simp only [hR.rQ]; omega
-  · config_simp; simp only [hR.rQ, hR.rLev, rq]; omega
-  · config_simp; simp only [hR.rQ, hR.rLev, rq, rl, hR.one]; omega
-  · config_simp; simp only [hR.rQ, hR.rF, rq]; omega
+  · simp [hR.rQ]; omega
+  · config_simp; simp [hR.rQ, hR.rLev, rq]; omega
+  · config_simp; simp [hR.rQ, hR.rLev, rq, rl, hR.one]; omega
+  · config_simp; simp [hR.rQ, hR.rF, rq]; omega
   · omega
   · omega
   · refine ⟨rfl, ⟨‹_›, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, by config_simp, by config_simp,
-      by config_simp, by config_simp, rfl, by config_simp; simp only [hR.rQ, hR.rF, rq, rf]⟩
+      by config_simp, by config_simp, rfl, by config_simp; simp [hR.rQ, hR.rF, rq, rf]⟩
     · exact Fr.nreg hI.fr (fun r hr => by
-        unfold Scr at hr; simp only [Machine.upd_apply]; split_ifs <;> omega)
+        unfold Scr at hr; simp [Machine.upd_apply]; split_ifs <;> omega)
     · config_simp; exact hI.inv.start hht
-    · config_simp; simp only [hR.rQ, rq]
-    · config_simp; simp only [hR.rQ, hR.rLev, rq, rl, hR.one]
-    · config_simp; simp only [hR.rQ, hR.rF, rq, rf]
-    · config_simp; simp only [hR.rQ, hR.rF, rq, rf]; rfl
+    · config_simp; simp [hR.rQ, rq]
+    · config_simp; simp [hR.rQ, hR.rLev, rq, rl, hR.one]
+    · config_simp; simp [hR.rQ, hR.rF, rq, rf]
+    · rfl
     · config_simp; left
-      simp only [hR.rQ, hR.rF, rq, rf]
+      simp [hR.rQ, hR.rF, rq, rf]
       exact per_pos (N := Y.N) hp.ok.injOn hfN
 
 /-- **One entry of the queue**: cost `≤ 50 deg u + 63`. -/
@@ -944,9 +916,9 @@ theorem outerBody_exec (hY : Y.Good W) (hR0 : Regs Y s L c0) (hp : (Y.env c0.nme
       OI Y W s L lab0 c0 c' ∧ c'.nreg 130120 = c.nreg 130120 + 1 ∧
       (∀ i, i < c.nreg 130121 → qV Y c'.nmem i = qV Y c.nmem i) := by
   obtain ⟨c1, k1, e1, hk1, hII1, hdn1, hj1, h120, h121, hm1, h123⟩ :=
-    headB_exec (P := P) hY hR0 hp hI hht
+    headB_exec hY hR0 hp hI hht
   obtain ⟨c2, k2, e2, hk2, hII2, hdn2, hj2, g120, g122, g123, gq, gt⟩ :=
-    innerLoop_exec (P := P) hY hR0 hp hII1 hdn1 hj1
+    innerLoop_exec hY hR0 hp hII1 hdn1 hj1
   have hun : qV Y c.nmem (c.nreg 130120) < Y.nv := hI.inv.qlt _ hht
   have hper : per (Y.env c0.nmem).rot Y.N (c1.nreg 130123) =
       (Y.env c0.nmem).deg (qV Y c.nmem (c.nreg 130120)) := by
@@ -957,21 +929,16 @@ theorem outerBody_exec (hY : Y.Good W) (hR0 : Regs Y s L c0) (hp : (Y.env c0.nme
     refine hII2.inv.finish hp ?_
     rw [hj2, ← hII2.u, g122, hII1.d0]
     rfl
-  have hone : c2.nreg 130001 = 1 := (hR0.fr hII2.fr).one
-  have hw2 := hII2.wb
+  have hone := (hR0.fr hII2.fr).one
   have htn : c2.nreg 130121 ≤ Y.nv := hII2.inv.inv.tn
   have hht2 : c2.nreg 130120 < c2.nreg 130121 := hII2.inv.hlt
   have := hY.wn
-  have e3 := Exec.addN (P := P) hw2 130120 130120 130001 (by rw [hone]; omega)
+  have e3 := Exec.addN (P := P) hII2.wb 130120 130120 130001 (by omega)
   refine ⟨_, k1 + (k2 + 1), .seq e1 (.seq e2 e3), ?_, ⟨e3.wb_right, ?_, ?_⟩, ?_, ?_⟩
-  · rw [hper] at hk2; omega
+  · omega
   · exact Fr.nreg hII2.fr (fun r hr => by
       unfold Scr at hr; simp only [Machine.upd_apply]; split_ifs <;> omega)
-  · simp only [Machine.upd_same, ne_eq, Nat.reduceEqDiff, not_false_eq_true, Machine.upd_other]
-    rw [hone]; exact hfin
-  · simp only [Machine.upd_same]; rw [hone, g120, h120]
-  · intro i hi
-    rw [gq i (by rw [h121]; exact hi), hm1]
+  all_goals simp_all
 
 /-- **The outer loop**: from the invariant, the loop ends with `h = t`; the cost plus
 `70 (nv - t) + 50 (N - Σ_{i<t} deg (q i))` at the end is at most the same quantity at the start
@@ -998,7 +965,7 @@ theorem outerLoop_exec (hY : Y.Good W) (hR0 : Regs Y s L c0) (hp : (Y.env c0.nme
         rw [h120, Finset.sum_range_succ, hq _ htest]
         congr 1
         refine Finset.sum_congr rfl (fun i hi => ?_)
-        rw [hq i (by rw [Finset.mem_range] at hi; omega)]
+        rw [hq i (by grind)]
       have hle := hI2.inv.sum_deg_le hp.ok (n := c2.nreg 130120) hI2.inv.ht
       rw [hsum] at hle ⊢
       change _ ≤ Y.N at hle
@@ -1033,12 +1000,6 @@ theorem bfs_exec (hY : Y.Good W) (hR0 : Regs Y s L c0)
       OI Y W s L (labV Y c0.nmem) c0 c' ∧ c'.nreg 130120 = c'.nreg 130121 := by
   have hsn : s < Y.nv := hp.s_lt
   have := hY.wLab; have := hY.wLev; have := hY.wQ; have := hY.wn
-  have hne1 : Y.bQ ≠ Y.bLab + s := by
-    have := hY.d2.2.2.1; unfold Disj at this; omega
-  have hne2 : Y.bQ ≠ Y.bLev + s := by
-    have := hY.d2.2.2.2.2.1; unfold Disj at this; omega
-  have hne3 : Y.bLab + s ≠ Y.bLev + s := by
-    have := hY.d2.1; unfold Disj at this; omega
   unfold bfsStmt
   have hinit : ∃ c1 k1, Exec P W initB c0 c1 k1 ∧ k1 ≤ 9 ∧
       OI Y W s L (labV Y c0.nmem) c0 c1 ∧ c1.nreg 130120 = 0 := by
@@ -1046,12 +1007,10 @@ theorem bfs_exec (hY : Y.Good W) (hR0 : Regs Y s L c0)
     exec_block
     · config_simp; rw [hR0.rLab, hR0.rs]; omega
     · config_simp; rw [hR0.rLev, hR0.rs]; omega
-    · omega
-    · omega
-    · omega
+    all_goals try (omega)
     · refine ⟨by omega, ⟨‹_›, ⟨fun r hr => ?_, rfl, rfl, rfl, fun a ha => ?_⟩, ?_⟩, by config_simp⟩
-      · unfold Scr at hr; simp only [Machine.upd_apply]; split_ifs <;> omega
-      · simp only [Machine.upd_apply, hR0.rQ, hR0.rLab, hR0.rLev, hR0.rs]
+      · grind [Scr]
+      · simp [Machine.upd_apply, hR0.rQ, hR0.rLab, hR0.rLev, hR0.rs]
         unfold Lay.Written at ha
         split_ifs <;> omega
       · simp only [Machine.upd_same, ne_eq, Nat.reduceEqDiff, not_false_eq_true,
@@ -1073,17 +1032,11 @@ theorem bfs_exec (hY : Y.Good W) (hR0 : Regs Y s L c0)
           rw [view_lt hsn, Machine.upd_same]
         refine Env.Inv.init hp (by rw [hq, Function.update_self]) (fun v hv' => ?_) hv
         rw [hl]
-        by_cases hvs : v = s
-        · subst hvs; simp
-        · rw [Function.update_of_ne hvs, ite_eq_right hvs]
+        grind
   obtain ⟨c1, k1, e1, hk1, hI1, h0⟩ := hinit
   obtain ⟨c', k, e, hk, hI', ht⟩ := outerLoop_exec (P := P) hY hR0 hp hI1
   refine ⟨c', k1 + k, .seq e1 e, ?_, hI', ht⟩
-  have hsum := hI'.inv.sum_deg_le hp.ok (n := c'.nreg 130121) le_rfl
-  have htn : c'.nreg 130121 ≤ Y.nv := hI'.inv.tn
-  change _ ≤ Y.N at hsum
-  rw [h0, Finset.range_zero, Finset.sum_empty, ht] at hk
-  omega
+  grind
 
 end main
 

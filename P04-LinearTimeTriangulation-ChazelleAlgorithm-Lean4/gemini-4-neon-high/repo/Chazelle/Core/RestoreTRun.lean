@@ -30,12 +30,11 @@ theorem bit01 {c : Config} {r : ℕ} {p : Prop} (h : BitIs c r p) :
     (c.nreg r = 0 ∧ ¬ p) ∨ (c.nreg r = 1 ∧ p) := by
   obtain ⟨h1, h2⟩ := h
   rcases Nat.le_one_iff_eq_zero_or_eq_one.1 h1 with h | h
-  · exact Or.inl ⟨h, fun hp => by have := h2.2 hp; omega⟩
-  · exact Or.inr ⟨h, h2.1 h⟩
+  all_goals simp_all
 
 theorem upd_eq {f : ℕ → ℕ} {r v : ℕ} : upd f r v r = v := by simp [upd]
 
-theorem upd_ne {f : ℕ → ℕ} {r v q : ℕ} (h : q ≠ r) : upd f r v q = f q := by simp [upd, h]
+theorem upd_ne {f : ℕ → ℕ} {r v q : ℕ} (h : q ≠ r) : upd f r v q = f q := by simp_all
 
 variable {P : Polygon} {W : ℕ} {c₀ c : Config}
 
@@ -43,6 +42,10 @@ theorem RS.mono {s : Stmt} {K K' : ℕ} {Q Q' : Config → Prop} (h : RS P W c�
     (hK : K ≤ K') (hQ : ∀ c', Q c' → Q' c') : RS P W c₀ s c K' Q' := by
   obtain ⟨c', k, ex, hk, hI, hrf, hq⟩ := h
   exact ⟨c', k, ex, by omega, hI, hrf, hQ c' hq⟩
+
+theorem RS.weaken {s : Stmt} {K K' : ℕ} {Q : Config → Prop} (h : RS P W c₀ s c K Q)
+    (hK : K ≤ K' := by (try simp only [List.length_cons, List.length_nil]); omega) :
+    RS P W c₀ s c K' Q := h.mono hK fun _ h => h
 
 theorem RS.seq {s t : Stmt} {K₁ K₂ : ℕ} {Q₁ Q₂ : Config → Prop} (h₁ : RS P W c₀ s c K₁ Q₁)
     (h₂ : ∀ c₁, TInv W c₀ c₁ → c₁.nreg ALLOC ≤ c.nreg ALLOC + K₁ → Q₁ c₁ →

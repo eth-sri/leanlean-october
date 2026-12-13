@@ -45,7 +45,6 @@ section proofs
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 16000000 in
 theorem mdB_exec {c : Config} (hw : WordsBounded W c) {MD B : ℕ} (hA : c.nreg ALLOC = MD)
     (h30 : c.nreg 170030 = B) (h20 : c.nreg 170020 = 1) (h26 : c.nreg 170026 = 6)
     (h29 : c.nreg 170029 = 0) (hB : B + 5 ≤ MD) (hW : MD + 6 ≤ W) :
@@ -59,20 +58,15 @@ theorem mdB_exec {c : Config} (hw : WordsBounded W c) {MD B : ℕ} (hA : c.nreg 
   rw [hAl] at hA ⊢
   unfold mdB
   exec_block
-  all_goals try (config_simp; (try simp only [hA, h30, h20, h26, h29]); omega)
+  all_goals try (config_simp; (try simp [hA, h30, h20, h26, h29]); omega)
   refine ⟨rfl, ‹_›, ?_, ?_, ?_, fun j hj => ?_, fun a ha => ?_, fun r h1 h2 => ?_, rfl, rfl, rfl⟩
-  · config_simp; simp only [hA, h26]
-  · config_simp; simp only [hA]
-  · config_simp; simp only [hA, h29, h30, h20, Machine.upd_apply]; split_ifs <;> omega
-  · config_simp
-    simp only [hA, h29, h30, h20, Machine.upd_apply]
-    interval_cases j <;> (split_ifs <;> first | omega | rfl)
-  · config_simp; simp only [hA, h30, h20, Machine.upd_apply]; split_ifs <;> first | omega
+  · config_omega
+  · config_omega
+  all_goals try (grind)
   · unfold MdRG at h1
     simp only
     repeat (rw [Machine.upd_other _ _ _ (by omega)])
 
-set_option maxHeartbeats 16000000 in
 /-- **Coarsening, called from the up phase.** -/
 theorem granCall_exec {sG : Stmt} {κG : ℕ → ℕ}
     (hGr : Meets sG granBands
@@ -111,29 +105,19 @@ theorem granCall_exec {sG : Stmt} {κG : ℕ → ℕ}
       (∀ r, bandOf r ∉ granBands → c'.rreg r = c.rreg r) := by
   have hAl : ALLOC = 9999 := rfl
   have hQn : (Qof P).n = P.n := shear_n _ _
-  have hn1 : 1 ≤ P.n := by have := C.one_le; omega
+  have hn1 : 1 ≤ P.n := by omega
   obtain ⟨c1, k1, e1, hk1, hw1, m1A, m170, m1z, m1w, m1out, fr1, hrr1, hrm1, ho1⟩ :=
     mdB_exec (P := P) hw hA h30 h20 h26 h29 hB5 (by omega)
   have g1 : ∀ r, 170000 ≤ r → r < 170070 → c1.nreg r = c.nreg r := fun r a b =>
-    fr1 r (by unfold MdRG; omega) (by rw [hAl]; omega)
+    fr1 r (by unfold MdRG; omega) (by omega)
   obtain ⟨c2, k2, e2, hk2, hw2, i0, i1, i2, i3, fr2, hm2, hrr2, hrm2, ho2⟩ : ∃ c2 k2, Exec P W
       (block [.copyN 90000 170070, .copyN 90001 170031, .copyN 90002 170025,
         .copyN 90003 170011]) c1 c2 k2 ∧ k2 = 4 ∧ WordsBounded W c2 ∧
       c2.nreg 90000 = MD ∧ c2.nreg 90001 = F ∧ c2.nreg 90002 = 4 ∧ c2.nreg 90003 = γ ∧
       (∀ r, r ≠ 90000 → r ≠ 90001 → r ≠ 90002 → r ≠ 90003 → c2.nreg r = c1.nreg r) ∧
       c2.nmem = c1.nmem ∧ c2.rreg = c1.rreg ∧ c2.rmem = c1.rmem ∧ c2.output = c1.output := by
-    exec_block
-    refine ⟨rfl, ‹_›, by config_simp; exact m170,
-      by config_simp; rw [g1 _ (by decide) (by decide)]; exact h31,
-      by config_simp; rw [g1 _ (by decide) (by decide)]; exact h25,
-      by config_simp; rw [g1 _ (by decide) (by decide)]; exact h11,
-      fun r a1 a2 a3 a4 => ?_, rfl, rfl, rfl, rfl⟩
-    simp only
-    repeat (rw [Machine.upd_other _ _ _ (by omega)])
-  have hA2 : c2.nreg ALLOC = MD + 6 := by
-    rw [fr2 _ (by rw [hAl]; decide) (by rw [hAl]; decide) (by rw [hAl]; decide)
-      (by rw [hAl]; decide)]; exact m1A
-  -- memory facts at `c2`
+    exec_block_grind
+  have hA2 : c2.nreg ALLOC = MD + 6 := by simp_all
   have mem2 : ∀ a, a < MD → c2.nmem a = c.nmem a := fun a ha => by
     rw [hm2]; exact m1out a (Or.inl ha)
   have hHA : HostAt c.nmem hp (Host.whole P.n) := by have := hd.1; rwa [hBh] at this
@@ -144,7 +128,7 @@ theorem granCall_exec {sG : Stmt} {κG : ℕ → ℕ}
     rw [hm2]; exact m1w j hj
   have hdesc : ChainDescAt c2.nmem (MD + 1) (Qof P) (Host.whole P.n) C := by
     refine ⟨?_, d1, ?_, ?_, ?_, ?_⟩
-    · have := w 0 (by norm_num); simp only [Nat.add_zero] at this
+    · have := w 0 (by norm_num); simp at this
       rw [this, hBh]; exact hHA2
     · have := w 1 (by norm_num); rw [show MD + 1 + 1 = MD + 1 + 1 from rfl] at this
       rw [this]; exact d2
@@ -154,13 +138,13 @@ theorem granCall_exec {sG : Stmt} {κG : ℕ → ℕ}
       rw [this]; exact d4
     · have := w 4 (by norm_num); rw [show MD + 1 + 4 = MD + 1 + 4 from rfl] at this
       rw [this]; exact d5
-  have hz : c2.nmem MD = 0 := by rw [hm2]; exact m1z
+  have hz : c2.nmem MD = 0 := by simp_all
   have hwf : ModelDescWF P (c2.nreg ALLOC) c2.nmem MD := by
     rw [hA2]
     refine ⟨le_rfl, fun _ => ⟨by omega, fun H C' hC' => ?_⟩⟩
     have e0 : c2.nmem (MD + 1) = hp := by
-      have := w 0 (by norm_num); simp only [Nat.add_zero] at this; rw [this, hBh]
-    have hH : H = Host.whole P.n := hostAt_unique hC'.1 (by rw [e0]; exact hHA2)
+      have := w 0 (by norm_num); simp at this; rw [this, hBh]
+    have hH : H = Host.whole P.n := hostAt_unique hC'.1 (by grind)
     subst hH
     refine ⟨by simp [Host.whole], hostWF_whole hn1, by rw [e0]; simp [Host.whole]; omega, ?_⟩
     have hs' : C'.s = C.s := by rw [← hC'.2.2.1, ← hdesc.2.2.1]
@@ -194,7 +178,7 @@ theorem granCall_exec {sG : Stmt} {κG : ℕ → ℕ}
       q6⟩ q7
   replace hk3 : k3 ≤ κG (c2.nreg 90002) * (c2.nmem (c2.nreg 90001) *
       (Nat.clog 2 (c2.nmem (c2.nreg 90001)) + 1) + 1) := hk3
-  have hF2 : c2.nmem F = c.nmem F := by rw [hm2, m1out _ (Or.inl hFlt)]
+  have hF2 : c2.nmem F = c.nmem F := by simp_all
   rw [i1, i2, hF2] at hk3
   obtain ⟨N', -, hNW', -, hc'⟩ := hpost _ N q3 q4.holds
   replace hc' : IsCanonicalNF (chainModel C) (Qof P) N' (c2.nreg 90003) (c2.nreg 90002) := hc'
@@ -205,11 +189,8 @@ theorem granCall_exec {sG : Stmt} {κG : ℕ → ℕ}
       (block [.copyN 170031 90004]) c3 c4 k4 ∧ k4 = 1 ∧ WordsBounded W c4 ∧
       c4.nreg 170031 = c3.nreg 90004 ∧ (∀ r, r ≠ 170031 → c4.nreg r = c3.nreg r) ∧
       c4.nmem = c3.nmem ∧ c4.rreg = c3.rreg ∧ c4.rmem = c3.rmem ∧ c4.output = c3.output := by
-    exec_block
-    refine ⟨rfl, ‹_›, by config_simp, fun r a1 => ?_, rfl, rfl, rfl, rfl⟩
-    simp only
-    repeat (rw [Machine.upd_other _ _ _ (by omega)])
-  have hA4 : c4.nreg ALLOC = c3.nreg ALLOC := fr4 _ (by rw [hAl]; decide)
+    exec_block_grind
+  have hA4 : c4.nreg ALLOC = c3.nreg ALLOC := fr4 _ (by omega)
   have hbb : ∀ r, bandOf r ∉ granBands → r < 90000 ∨ 100000 ≤ r := by
     intro r hr
     by_contra hc
@@ -219,12 +200,11 @@ theorem granCall_exec {sG : Stmt} {κG : ℕ → ℕ}
     by rw [hA4]; have := fr3a; rw [hA2] at this; omega,
     by rw [hA4]; have := fr3b; rw [hA2] at this; omega,
     ⟨N', by rw [o31, hm4, hA4]; exact hNW', hc'⟩,
-    fun a ha => by rw [hm4, fr3m a (by rw [hA2]; omega), mem2 a ha],
-    fun a ha => by rw [hrm4, fr3rm a (by rw [hA2]; omega), hrm2, hrm1],
+    fun a ha => by rw [hm4, fr3m a (by omega), mem2 a ha],
+    fun a ha => by rw [hrm4, fr3rm a (by omega), hrm2, hrm1],
     by rw [ho4, fr3o, ho2, ho1], fun r h1 h2 h3 h4 => ?_,
     fun r h1 => by rw [hrr4, fr3rr r h1, hrr2, hrr1]⟩
-  have := hbb r h1
-  rw [fr4 r h3, fr3r r h1 h4, fr2 r (by omega) (by omega) (by omega) (by omega), fr1 r h2 h4]
+  grind
 
 end proofs
 

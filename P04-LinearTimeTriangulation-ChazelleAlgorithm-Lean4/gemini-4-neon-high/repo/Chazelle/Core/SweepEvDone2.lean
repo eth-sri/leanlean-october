@@ -28,7 +28,6 @@ section done
 variable {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx} {Ok : Polygon → Model → Prop}
   {P : Polygon} {W : ℕ} {J : Merge.Junction} {N₁ N₂ : NF} {c₀ c cw cs co c' : Config}
 
-set_option maxHeartbeats 8000000 in
 /-- **The outputs of the last iteration.** -/
 theorem done_out (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hL : LoopInv P J N₁ N₂ c₀ c)
     (hIt : IterRel P J N₁ N₂ c cw cs co c') (hd : c'.nreg dF = 1)
@@ -76,19 +75,19 @@ theorem done_out (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hL : LoopInv P J
       ⟨by unfold lC bF sw; omega, by unfold lC bN sw; omega⟩
       (by unfold OrgR CandR BestR LblR lC bF bE bH bN bL sw; omega) (by unfold LR oK oS lC sw; omega)
   have eTBs : cs.nreg cTB = c.nreg cTB := by
-    rw [hRr _ (by unfold cTB bF sw; omega) (by unfold cTB bN sw; omega),
+    rw [hRr _ (by decide) (by decide),
       hWr _ (band_sw_not (by unfold cTB sw; omega)) (by unfold WR cTB sw; omega)
-        (by unfold cTB ALLOC sw; omega)]
+        (by decide)]
   have hT0 : c.nreg cTB = c₀.nreg cTB := by rw [hL.tab0, E.hTA]
   -- the allocators
-  have hAs : cs.nreg ALLOC = cw.nreg ALLOC := hRr ALLOC (by unfold ALLOC bF sw; omega)
-    (by unfold ALLOC bN sw; omega)
+  have hAs := hRr ALLOC (by decide)
+    (by decide)
   have hAco : c.nreg ALLOC ≤ co.nreg ALLOC := by omega
   -- the memory outside the table
   have memC : ∀ x, x < c.nreg ALLOC → (x < c.nreg cTB ∨ c.nreg cTB + 6 * N₂.nChords ≤ x) →
       c'.nmem x = c.nmem x := fun x hx hxT => by
     rw [hmK x (by omega)]
-    exact done_iter_mem hIt hT0 (by rw [eTBs, hT0]) hx hxT
+    exact done_iter_mem hIt hT0 (by omega) hx hxT
   -- the layout
   have l1 := hL.lay1
   have l2 := hL.lay2
@@ -100,7 +99,7 @@ theorem done_out (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hL : LoopInv P J
     have : (keyS P J N₁ N₂).ncard ≤ 4 * N₂.nChords + 2 * N₁.nChords + 9 := hcnt
     unfold logCap; omega
   -- the table
-  set T := c.nreg cTB with hTdef
+  set T := c.nreg cTB
   have tabF : ∀ j, j < 2 * N₂.nChords →
       c'.nmem (T + 3 * j) ≤ 1 ∧
       (c'.nmem (T + 3 * j) = 1 → CandOK P J S₂ (endOrigin J (Qof P) N₂ j) (endDir j)
@@ -113,49 +112,40 @@ theorem done_out (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hL : LoopInv P J
       rw [hRm, hWm x (by omega)]
     obtain ⟨t0, t1, -⟩ := hL.tab j hj
     rcases hB.slot j hj with ⟨s0, s1, s2⟩ | ⟨e, h, hA, s0, s1, s2⟩
-    · rw [eTBs] at s0 s1 s2
-      rw [mc _ (by omega), s0, ms _ (by omega), mc _ (by omega), s1, ms _ (by omega),
+    all_goals (rw [eTBs] at s0 s1 s2)
+    · rw [mc _ (by omega), s0, ms _ (by omega), mc _ (by omega), s1, ms _ (by omega),
         mc _ (by omega), s2, ms _ (by omega)]
       exact ⟨t0, t1, id⟩
-    · rw [eTBs] at s0 s1 s2
-      rw [mc _ (by omega), s0, mc _ (by omega), s1, mc _ (by omega), s2]
+    · rw [mc _ (by omega), s0, mc _ (by omega), s1, mc _ (by omega), s2]
       exact ⟨le_rfl, fun _ => (hB.acc _ hA).2.2, fun _ => rfl⟩
   -- the parts of the output
   obtain ⟨rs, ax, hrl, -, hsr, -, hsok, hsw, -, -⟩ := hL.stops
   obtain ⟨ls, hll, hlr, hlw, hlp, hlast⟩ := hL.log
   obtain ⟨f200, f201, f300, f301, f302, fm⟩ := fin_rd c'
   refine ⟨⟨rs, ls, ?_, ?_, hsok, hsw, ?_, ?_, ?_, hlw, ?_, ?_⟩, by rw [eLC]; exact hcap⟩
-  · rw [f201, eSC]; exact hrl
+  · rwa [f201, eSC]
   · rw [fm, f200, eSB]
     intro i hi
-    have hiS : i < c.nreg sC := by rw [← hrl]; exact hi
+    have hiS : i < c.nreg sC := by rwa [← hrl]
     obtain ⟨a0, a1, a2, a3, a4⟩ := hsr i hi
     refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · rw [memC _ (by omega) (Or.inr (by omega))]; exact a0
-    · rw [memC _ (by omega) (Or.inr (by omega))]; exact a1
-    · rw [memC _ (by omega) (Or.inr (by omega))]; exact a2
-    · rw [memC _ (by omega) (Or.inr (by omega))]; exact a3
-    · rw [memC _ (by omega) (Or.inr (by omega))]; exact a4
-  · rw [f301, eLC]; exact hll
+    all_goals (rw [memC _ (by omega) (Or.inr (by omega))])
+    all_goals assumption
+  · rwa [f301, eLC]
   · rw [fm, f300, eLB]
     intro i hi
-    have hiL : i < c.nreg lC := by rw [← hll]; exact hi
+    have hiL : i < c.nreg lC := by rwa [← hll]
     have hlog : c.nreg lB + 7 * c.nreg lC ≤ c.nreg ALLOC := by unfold logCap at l2 hcap; omega
     obtain ⟨a0, a1, a2, a3, a4, a5, a6⟩ := hlr i hi
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · rw [memC _ (by omega) (Or.inr (by omega))]; exact a0
-    · rw [memC _ (by omega) (Or.inr (by omega))]; exact a1
-    · rw [memC _ (by omega) (Or.inr (by omega))]; exact a2
-    · rw [memC _ (by omega) (Or.inr (by omega))]; exact a3
-    · rw [memC _ (by omega) (Or.inr (by omega))]; exact a4
-    · rw [memC _ (by omega) (Or.inr (by omega))]; exact a5
-    · rw [memC _ (by omega) (Or.inr (by omega))]; exact a6
+    all_goals (rw [memC _ (by omega) (Or.inr (by omega))])
+    all_goals assumption
   · -- the log
     obtain ⟨p1, p2, p3, p4, p5, p6⟩ := hlp
     refine ⟨p1, p2, p3, p4, p5, fun x hx => ?_, p6⟩
     unfold logOf at hx
     rw [List.getLast?_map, hlast] at hx
-    simp only [Option.map_some, Option.mem_def, Option.some.injEq] at hx
+    simp [Option.map_some, Option.mem_def] at hx
     subst hx
     exact hnc
   · -- the table
@@ -173,7 +163,7 @@ theorem done_out (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hL : LoopInv P J
       exact ⟨hatt, hpt, hLst⟩
     · have hσ : endDir j = 1 ∨ endDir j = -1 := by
         rcases ha with ⟨h, -⟩ | ⟨h, -⟩ <;> simp [h]
-      have haw : (endOrigin J (Qof P) N₂ j).2 ≤ J.whole.top.2 := le_trans ha₂ J.right_top_le
+      have haw := le_trans ha₂ J.right_top_le
       have hle : J.whole.hitParam (endOrigin J (Qof P) N₂ j) (endDir j) ≤
           J.right.hitParam (endOrigin J (Qof P) N₂ j) (endDir j) := by
         rw [whole_hitParam_eq_min J haw hσ, ← right_hitParam_eq J ha₂]

@@ -126,12 +126,12 @@ variable {E : BEnv}
 
 theorem pts_pos {r : ℕ} (hK : 0 < E.K) : E.pts r = regPts E.li E.Q.n E.N r := by
   have : E.L.length ≠ 0 := Nat.pos_iff_ne_zero.1 hK
-  simp only [BEnv.pts, ptsB, this, ↓reduceIte]
+  simp [BEnv.pts, ptsB, this]
 
 theorem pts_zero {r : ℕ} (hK : E.K = 0) :
     E.pts r = wlist E.li (Host.pts E.Q.n [HostItem.run 0 (E.Q.n - 1)]) := by
   have : E.L.length = 0 := hK
-  simp only [BEnv.pts, ptsB, this, ↓reduceIte]
+  simp [BEnv.pts, ptsB, this]
 
 variable (hE : BGood E)
 include hE
@@ -151,7 +151,7 @@ theorem hli : E.li = true ↔ Mountain.LeftInside E.Q := by
   · exfalso
     have := DrvD.desc_one hE.hMD
     omega
-  · simp only [decide_eq_true_eq]; exact h1
+  · simp; exact h1
 
 omit hE in
 theorem nRegions (_hE : BGood E) : E.N.nRegions = E.K + 1 := by

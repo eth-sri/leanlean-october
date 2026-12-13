@@ -82,7 +82,7 @@ theorem nonVtx_of_wrapK {n : ℕ} {x : ℝ} (hx : NonVtx (wrapK n x)) : NonVtx x
   split_ifs at hx with h
   · exact hx k e
   · have hk : n ≤ k := by
-      have : (n : ℝ) ≤ k := by rw [← e]; exact not_lt.1 h
+      have : (n : ℝ) ≤ k := by linarith
       exact_mod_cast this
     exact hx (k - n) (by rw [e]; push_cast [hk]; ring)
 
@@ -101,36 +101,34 @@ theorem floor_eq {x x' : ℝ} (hx : x ∈ Ioo lo hi) (hx' : x' ∈ Ioo lo hi) (h
       ⌊κ z⌋₊ = ⌊κ z'⌋₊ → ⌊z⌋₊ = ⌊z'⌋₊ := by
     intro z z' hz hz' hvz hvz' hle hf
     by_contra hne
-    have hlt : ⌊z⌋₊ < ⌊z'⌋₊ := lt_of_le_of_ne (Nat.floor_le_floor hle) hne
-    set k : ℕ := ⌊z⌋₊ + 1
+    have hlt := lt_of_le_of_ne (Nat.floor_le_floor hle) hne
+    set k := ⌊z⌋₊ + 1
     have hz1 := floor_lt_of_nonVtx (h0 z hz) hvz
     have hz2 := floor_lt_of_nonVtx (h0 z' hz') hvz'
-    have hk1 : z < k := by push_cast [k]; exact hz1.2
+    have hk1 : z < k := by grind
     have hk2 : (k : ℝ) < z' := by
       have : (k : ℝ) ≤ ⌊z'⌋₊ := by exact_mod_cast hlt
       linarith [hz2.1]
     have hkI : (k : ℝ) ∈ Ioo lo hi := ⟨lt_trans hz.1 hk1, lt_trans hk2 hz'.2⟩
     have hkv : ¬ NonVtx (k : ℝ) := fun hn => hn k rfl
     have hkk := h.vtx' _ hkI hkv
-    simp only [NonVtx, not_forall, not_not] at hkk
+    simp [NonVtx, not_forall] at hkk
     obtain ⟨K, hK⟩ := hkk
-    have hIcc : ∀ w ∈ Ioo lo hi, w ∈ Icc lo hi := fun w hw => ⟨hw.1.le, hw.2.le⟩
+    have hIcc : ∀ w ∈ Ioo lo hi, w ∈ Icc lo hi := by grind
     have m1 : κ z < κ k := h.mono (hIcc z hz) (hIcc _ hkI) hk1
     have m2 : κ k < κ z' := h.mono (hIcc _ hkI) (hIcc z' hz') hk2
-    have hy0 : 0 ≤ κ z := (h.range z (hIcc z hz)).1
-    have hy0' : 0 ≤ κ z' := (h.range z' (hIcc z' hz')).1
+    have hy0 := (h.range z (hIcc z hz)).1
+    have hy0' := (h.range z' (hIcc z' hz')).1
     have f1 : (⌊κ z⌋₊ : ℝ) + 1 ≤ K := by
       have : ⌊κ z⌋₊ < K := by
-        rw [Nat.floor_lt hy0]; rw [← hK]; exact m1
+        rwa [Nat.floor_lt hy0, ← hK]
       exact_mod_cast this
     have f2 : (K : ℝ) ≤ ⌊κ z'⌋₊ := by
-      have : K ≤ ⌊κ z'⌋₊ := Nat.le_floor (by rw [← hK]; exact m2.le)
+      have : K ≤ ⌊κ z'⌋₊ := Nat.le_floor (by linarith)
       exact_mod_cast this
     rw [hf] at f1
     linarith
-  rcases le_total x x' with hle | hle
-  · exact key x x' hx hx' hv hv' hle he
-  · exact (key x' x hx' hx hv' hv hle he.symm).symm
+  grind
 
 /-- A cut-free interval inside the range has a cut-free image. -/
 theorem image_free {a b : ℝ} (hlo : lo ≤ a) (hab : a < b) (hhi : b ≤ hi)
@@ -139,9 +137,9 @@ theorem image_free {a b : ℝ} (hlo : lo ≤ a) (hab : a < b) (hhi : b ≤ hi)
   intro y hy hc
   have hIa : a ∈ Icc lo hi := ⟨hlo, le_trans hab.le hhi⟩
   have hIb : b ∈ Icc lo hi := ⟨le_trans hlo hab.le, hhi⟩
-  have hlo' : κ lo ≤ κ a := h.mono.monotoneOn ⟨le_rfl, le_trans hlo hIa.2⟩ hIa hlo
-  have hhi' : κ b ≤ κ hi := h.mono.monotoneOn hIb ⟨le_trans hIb.1 hIb.2, le_rfl⟩ hhi
-  obtain ⟨x, hx, rfl⟩ := h.onto y (by linarith [hy.1]) (by linarith [hy.2])
+  have hlo' := h.mono.monotoneOn ⟨le_rfl, le_trans hlo hIa.2⟩ hIa hlo
+  have hhi' := h.mono.monotoneOn hIb ⟨le_trans hIb.1 hIb.2, le_rfl⟩ hhi
+  obtain ⟨x, hx, rfl⟩ := h.onto y (by grind) (by grind)
   have hxa : a < x := by
     by_contra hxa; push Not at hxa
     have := h.mono.monotoneOn hx hIa hxa
@@ -161,17 +159,7 @@ theorem linear_sub_arc {l r y₀ c d : ℝ} (hy₀ : sideInArc l r y₀) (hc : c
     ∀ y, c < y → y < d → sideInArc l r y := by
   intro y hcy hyd
   unfold sideInArc at *
-  split_ifs at * with hlr
-  · constructor
-    · by_contra h'; push Not at h'
-      exact hl ⟨by linarith, by linarith⟩
-    · by_contra h'; push Not at h'
-      exact hr ⟨by linarith, by linarith⟩
-  · rcases hy₀ with h1 | h1
-    · left; by_contra h'; push Not at h'
-      exact hl ⟨by linarith, by linarith⟩
-    · right; by_contra h'; push Not at h'
-      exact hr ⟨by linarith, by linarith⟩
+  grind
 
 /-! ## The arc transfer -/
 
@@ -221,7 +209,7 @@ theorem arcWt_le (hM₁ : WalkAx M₁) (hF₁ : F₁ ⊆ M₁.Adm) (hfin₁ : F�
       refine ⟨xx, hxx, nonVtx_of_wrapK hvw, ?_⟩
       rw [hw, Nat.floor_eq_iff hxn]
       exact ⟨by linarith, by linarith⟩
-    have e : g p = hex.choose := by rw [hg]; simp only [dite_eq_left hex]
+    have e : g p = hex.choose := by grind
     rw [e]
     exact hex.choose_spec
   by_cases hE : (edgesIn M₂ a b).Nonempty

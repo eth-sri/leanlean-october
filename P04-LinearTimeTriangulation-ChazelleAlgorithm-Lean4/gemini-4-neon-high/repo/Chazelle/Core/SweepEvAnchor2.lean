@@ -62,11 +62,8 @@ theorem anchor_caseA (hP : J.P.Simple) {Q : Polygon} {S₂ : Set (Set Point)}
   have hRaY := haft Ra hRa hWa
   by_cases hYb : EvBrk J Y
   · exfalso
-    have hYZ : Y ≠ Z := fun h => hZnb (h ▸ hYb)
-    have hXZ : X = Z := by
-      rcases hall Z hZ hZK with h | h
-      · exact h.symm
-      · exact absurd h.symm hYZ
+    have hYZ : Y ≠ Z := by grind
+    have hXZ : X = Z := by grind
     obtain ⟨pb, tb, hB, hBne⟩ := hM.other_attach (hC.hF hY) hYK
     have hBL := hYb pb tb hB
     have hBne' : oW J (pb + tb) ≠ oW J (pK + tK) := by
@@ -130,7 +127,7 @@ theorem alone_far (hP : J.P.Simple) {S₂ : Set (Set Point)} (hS₂ : S₂ ⊆ M
     · exact (hNTV c hc s' hs' hcs qb sb hcB hsB h hLB).elim
   obtain ⟨p₁, hp₁, hs'1, he1⟩ := tie_parent J hP hS₂ hs' he hne hsC hE hDC
   obtain ⟨p₂, hp₂, hc2, hs'2⟩ := tie_parent J hP hS₂ hc hs' (Ne.symm hcs) hcB hsB hDB
-  have hpp : p₁ = p₂ := parent_unique hS₂ hp₁ hp₂
+  have hpp := parent_unique hS₂ hp₁ hp₂
     (pt_ne_of_off_ne hP hS₂ hS₂f hs' hsB hsC (Ne.symm hCb)) (hs'1 hsB.2.2.2.1)
     (hs'1 hsC.2.2.2.1) (hs'2 hsB.2.2.2.1) (hs'2 hsC.2.2.2.1)
   subst hpp
@@ -184,9 +181,9 @@ theorem anchor_caseB (hP : J.P.Simple) {Q : Polygon} {S₂ : Set (Set Point)}
   have hgn : ((6 + tpos J.whole J.m₁ : ℕ) : ℝ) < (chainModel J.whole).W.n := by
     exact_mod_cast hC.hg
   have hL0 : (0 : ℝ) ≤ Lst J := Nat.cast_nonneg _
-  set o' := oW J (pK + tK) with ho'
+  set o' := oW J (pK + tK)
   set oy := oW J (pK + (tK + s)) with hoydef
-  set ox := oW J (p + t) with hoxdef
+  set ox := oW J (p + t)
   have hZnb : ¬ EvBrk J Z := fun h => by have := h pz tz hZz; linarith
   -- attachments are not at `y` nor at `x`, and offsets determine positions
   have hcg : ∀ e ∈ F₂plus J S₂, ∀ (q : ℕ) (u : ℝ), SideAttach (chainModel J.whole).W e q u →
@@ -203,8 +200,7 @@ theorem anchor_caseB (hP : J.P.Simple) {Q : Polygon} {S₂ : Set (Set Point)}
     pos_eq_of_oW hP hS₂a hS₂f hq hpK hu0 hu1 htK0 htK1 h
   -- the enclosing chord of `y` is a bracket opening at `K`
   obtain ⟨c, hc, qa, qb, sa, sb, hA, hB, hAB, hLa, hay, hby⟩ := hEy
-  have hqa : oW J (qa + sa) ≤ o' := by
-    by_contra h; push Not at h; exact hcg c hc qa sa hA ⟨h, hay⟩
+  have hqa : oW J (qa + sa) ≤ o' := by grind
   rcases hby with hby | hby
   swap
   · -- a pocket
@@ -261,10 +257,10 @@ theorem anchor_caseB (hP : J.P.Simple) {Q : Polygon} {S₂ : Set (Set Point)}
       rcases hall e' he' hA' with h | h
       · exact absurd h hne
       · rw [h]; exact hcbrk) Mk hMk (-dX) (by rcases hdX.cases with h | h <;> simp [h]) hMkZ
-  suffices hGM' : G = Mk by rw [hGM']; exact hMval
+  suffices hGM' : G = Mk by rwa [hGM']
   -- `c` at `qb`
   have hcA := F₂plus_subset J hS₂a hc
-  have hdq : DirAt (chainModel J.whole).W Y qb sb (-dY) := dirAt_other hP hcA hA hB hAB hdY
+  have hdq := dirAt_other hP hcA hA hB hAB hdY
   obtain ⟨X', Y', dX', dY', hX', hY', hXq, hYq, hdX', hdY', hall', haft', hbef', hmid', hXY'⟩ :=
     keyStruct hGM hF hc hB
   have hLq : (Lst J : ℝ) ≤ oW J (qb + sb) := by linarith
@@ -340,7 +336,7 @@ theorem anchor_caseB (hP : J.P.Simple) {Q : Polygon} {S₂ : Set (Set Point)}
       rcases hall' Y hY hB with h | h
       · exact ⟨Y', hY', hYq, fun h' => htie (h.symm.trans h'.symm), Or.inl ⟨h, rfl⟩⟩
       · exact ⟨X', hX', hXq, fun h' => htie (h'.trans h), Or.inr ⟨h, rfl⟩⟩
-    have hs'brk : EvBrk J s' := hbr s' hs' qb sb hs'B hKqb hbx
+    have hs'brk := hbr s' hs' qb sb hs'B hKqb hbx
     have hs'Z : s' ≠ X := fun h => hZnb (h ▸ hs'brk)
     -- the direction of `s'` at `qb` is `dY`
     have hs'A := F₂plus_subset J hS₂a hs'
@@ -380,15 +376,15 @@ theorem anchor_caseB (hP : J.P.Simple) {Q : Polygon} {S₂ : Set (Set Point)}
     have halone : ∀ e ∈ F₂plus J S₂, SideAttach (chainModel J.whole).W e qc sc → e = s' :=
       alone_far hP hS₂a hS₂f hNTV hc hs' (Ne.symm hs'c) hA hB hs'B hC' (by linarith) (by linarith)
         (by linarith) hcb (by linarith)
-    have hdsC : DirAt (chainModel J.whole).W s' qc sc (-dY) :=
+    have hdsC :=
       dirAt_other hP hs'A hs'B hC' hC'ne.symm hds
     obtain ⟨X'', Y'', dX'', dY'', hX'', hY'', hXc, hYc, hdX'', hdY'', hall'', haft'', hbef'', -,
       -⟩ := keyStruct hGM hF hs' hC'
-    have hX''s : X'' = s' := halone X'' hX'' hXc
-    have hY''s : Y'' = s' := halone Y'' hY'' hYc
+    have hX''s := halone X'' hX'' hXc
+    have hY''s := halone Y'' hY'' hYc
     subst hX''s
-    have hdX''e : dX'' = -dY := dirAt_unique hP hs'A hC' hdX'' hdsC
-    have hdY''e : dY'' = -dY := dirAt_unique hP hs'A hC' (hY''s ▸ hdY'') hdsC
+    have hdX''e := dirAt_unique hP hs'A hC' hdX'' hdsC
+    have hdY''e := dirAt_unique hP hs'A hC' (hY''s ▸ hdY'') hdsC
     obtain ⟨zs, hzs, hzsD⟩ := exists_mem_dom hM hs'A hs'B
     have hs'eq : ∀ {ρ : ℝ} {R R' : Set Point}, R ∈ (chainModel J.whole).regions (F₂plus J S₂) →
         R' ∈ (chainModel J.whole).regions (F₂plus J S₂) → SideOf (chainModel J.whole) ρ X'' R →
@@ -424,7 +420,7 @@ theorem anchor_caseB (hP : J.P.Simple) {Q : Polygon} {S₂ : Set (Set Point)}
           hC'.2.1 hC'.2.2.1
         have hRa''s := haft'' Ra'' hRa'' hWa''
         rw [hdY''e, neg_neg, hY''s] at hRa''s
-        have hRM : Ra'' = Mk := hs'eq hRa'' hMk hRa''s hMs
+        have hRM := hs'eq hRa'' hMk hRa''s hMs
         obtain ⟨s₂, hs₂0, hs₂ε, hs₂1, hfy₂, hncy₂, hoy₂, hgapy₂⟩ := after_pos_eps hP hS₂a hS₂f hC'.1
           hC'.2.1 hC'.2.2.1 hWa'' (show 0 < ox - oW J (qc + sc) by linarith)
         have hnE : ¬ EvEncl J S₂ (oW J (qc + (sc + s₂))) := by
@@ -467,7 +463,7 @@ theorem anchor_caseB (hP : J.P.Simple) {Q : Polygon} {S₂ : Set (Set Point)}
       have hRa'c : SideOf (chainModel J.whole) dY Y Ra' := by
         have := haft' Ra' hRa' hWa'
         rw [hdY'e, neg_neg, ← hYY'] at this; exact this
-      have hRM : Ra' = Mk := hMeq Ra' hRa' hRa'c
+      have hRM := hMeq Ra' hRa' hRa'c
       rcases lt_or_gt_of_ne hcb with hlt | hgt
       · -- (iii) `qc` before `qb`: the position after `qb` is not enclosed
         have hnE : ¬ EvEncl J S₂ (oW J (qb + (sb + s₁))) := by
@@ -540,12 +536,12 @@ theorem evInv_anchor (hP : J.P.Simple) {Q : Polygon} {S₂ : Set (Set Point)}
   obtain ⟨-, -, -, -, Ra, hRa, hWa⟩ := after_region_exists hC.hM hC.hF hC.hfin hC.hg hpK htK0 htK1
   obtain ⟨s, hs0, hsε, hs1, hfy, hncy, hoy, hgapy⟩ := after_pos_eps hP hS₂a hS₂f hpK htK0 htK1 hWa
     (show 0 < oW J (p + t) - oW J (pK + tK) by linarith)
-  have hyx : oW J (pK + (tK + s)) < oW J (p + t) := by rw [hoy]; linarith
+  have hyx : oW J (pK + (tK + s)) < oW J (p + t) := by linarith
   by_cases hEy : EvEncl J S₂ (oW J (pK + (tK + s)))
   · exact anchor_caseB hP hS₂ hF hNTV hpK htK0 htK1 hLst hZ hZK hZz hzL hnp hlab hp ht hnc hbr hEx
       hG hf hs0 hs1 hncy hoy hyx hgapy hRa hWa hfy hEy
   · have hRaG : Ra = G := evGL hP hS₂a hS₂f hpK hp ⟨by linarith, hs1⟩ ht hncy hnc hyx hEy hEx
-      (fun e he q u hQ h1 h2 => hbr e he q u hQ (by rw [hoy] at h1; linarith) h2) hRa hG hfy hf
+      (fun e he q u hQ h1 h2 => hbr e he q u hQ (by linarith) h2) hRa hG hfy hf
     rw [← hRaG]
     exact anchor_caseA hP hS₂ hF hpK htK0 htK1 hLst hZ hZK hZz hzL hlab hRa hWa hncy hoy hs0 hs1
       hgapy hEy

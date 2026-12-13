@@ -85,7 +85,7 @@ theorem hostEdge_cases (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S
         hkin
     obtain ⟨q, hq, s, hs0, hs1, hzq, -⟩ := arcEdge_of_noVertex M.W hb1.1 hb1.2 hb2.1 hb2.2
       (hk_succ_ne hM hF hfin hN2 hi) hnv z hz
-    exact ⟨q, hq, s, hs0, hs1, hzq⟩
+    grind
   · have hPa : hostPt M.W (hk M S R i) = sidePt M.W p t := by
       rw [ha, hostPt_eq M.W hA.2.1 hA.2.2.1]
     have hPb : hostPt M.W (hk M S R ((i + 1) % nk M S R)) = sidePt M.W p' t' := by
@@ -95,8 +95,7 @@ theorem hostEdge_cases (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S
     obtain ⟨s, hs0, hs1, rfl⟩ := Chazelle.Geometry.mem_segment_iff_lerp.1 hz
     rcases hs0.lt_or_eq with h0 | h0
     · rcases hs1.lt_or_eq with h1 | h1
-      · right
-        exact ⟨hopen s ⟨h0, h1⟩, c, hc, by rw [hcab]; exact lerp_mem_segment _ _ hs0 hs1⟩
+      · grind
       · left
         subst h1
         rw [Chazelle.Geometry.lerp_one]
@@ -129,11 +128,9 @@ theorem hostFilled_sub (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S
   have hH : (hostPoly Q S R).Simple := hostPts_simple hQ hFam hne hR
   set w : Point := (max (coordBound (hostPoly Q S R)) (coordBound Q) + 1, 0) with hw
   have hwQ : w ∉ Q.filled := Chazelle.Jordan.far_not_mem_filled Q (Or.inl (by
-    show coordBound Q < max (coordBound (hostPoly Q S R)) (coordBound Q) + 1
     linarith [le_max_right (coordBound (hostPoly Q S R)) (coordBound Q)]))
   have hwH : w ∉ (hostPoly Q S R).filled :=
     Chazelle.Jordan.far_not_mem_filled (hostPoly Q S R) (Or.inl (by
-      show coordBound (hostPoly Q S R) < max (coordBound (hostPoly Q S R)) (coordBound Q) + 1
       linarith [le_max_left (coordBound (hostPoly Q S R)) (coordBound Q)]))
   have hsub : Q.filledᶜ ⊆ (hostPoly Q S R).boundaryᶜ := fun y hy hyb =>
     hy (hostBd_sub_filled hQ hFam hne hR hyb)
@@ -159,18 +156,17 @@ theorem exists_mem_off_heights {U : Set Point} (hU : IsOpen U) (hne : U.Nonempty
   · rw [Metric.mem_ball, Prod.dist_eq]
     simp only [Real.dist_eq, sub_self, abs_zero, add_sub_cancel_left, abs_of_pos hη0]
     exact max_lt hρ hηρ
-  · rw [Finset.coe_image]
-    exact ⟨z.2 + η, h, by simp⟩
+  · grind
 
 /-- **The region lies in the interior of its host polygon.** -/
 theorem region_sub_intHost (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S)
     (hne : S.Nonempty) (hR : R ∈ (interiorModel Q).regions S) :
     R ⊆ (hostPoly Q S R).filled \ (hostPoly Q S R).boundary := by
   set M := interiorModel Q
-  have hM : WalkAx M := walkAx_interiorModel hQ
+  have hM := walkAx_interiorModel hQ
   have hsys := hM.sys S hFam.2.1 hFam.1
-  have hRo : IsOpen R := hsys.regionsIn_open subset_rfl hR
-  have hH : (hostPoly Q S R).Simple := hostPts_simple hQ hFam hne hR
+  have hRo := hsys.regionsIn_open subset_rfl hR
+  have hH := hostPts_simple hQ hFam hne hR
   have hRb : R ⊆ (hostPoly Q S R).boundaryᶜ := fun z hz hzb => by
     obtain ⟨i, hi, hzi⟩ := mem_hostPoly_boundary.1 hzb
     exact hostEdge_not_mem hQ hFam hne hR hi hzi hz
@@ -184,8 +180,8 @@ theorem region_sub_intHost (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily
     mem_hostPoly_boundary.2 ⟨i, hi, by rw [he]; exact lerp_mem_segment _ _ hlam.1 hlam.2⟩
   obtain ⟨u, hu, hdu⟩ := Metric.mem_closure_iff.1
     (Chazelle.Jordan.boundary_subset_closure_interior hH hqb) r hr
-  have huD : u ∈ M.D := intHost_sub hQ hFam hne hR hu
-  have huR : u ∈ R := hnear u (by rw [mem_ball, dist_comm]; exact hdu) huD
+  have huD := intHost_sub hQ hFam hne hR hu
+  have huR := hnear u (by rw [mem_ball, dist_comm]; exact hdu) huD
   exact FactsInterior.subset_interior hH (Chazelle.Chain.regionsIn_isPreconnected hR) hRb huR hu.1
 
 /-- **The frontier of the region lies on the boundary of its host polygon.** -/
@@ -193,7 +189,7 @@ theorem frontier_sub_hostBd (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamil
     (hne : S.Nonempty) (hR : R ∈ (interiorModel Q).regions S) {w : Point}
     (hw : w ∈ closure R) (hwR : w ∉ R) : w ∈ (hostPoly Q S R).boundary := by
   set M := interiorModel Q
-  have hM : WalkAx M := walkAx_interiorModel hQ
+  have hM := walkAx_interiorModel hQ
   have hF := hFam.2.1
   have hfin := hFam.1
   have hsys := hM.sys S hF hfin
@@ -201,7 +197,7 @@ theorem frontier_sub_hostBd (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamil
   have hwf : w ∈ (hostPoly Q S R).filled :=
     closure_minimal (fun x hx => (region_sub_intHost hQ hFam hne hR hx).1)
       (Chazelle.Jordan.isClosed_filled _) hw
-  have hwD : w ∈ M.D := intHost_sub hQ hFam hne hR ⟨hwf, hwb⟩
+  have hwD := intHost_sub hQ hFam hne hR ⟨hwf, hwb⟩
   by_cases hwc : ∃ c ∈ S, w ∈ c
   · obtain ⟨c, hc, hwc⟩ := hwc
     have h2 : 2 ≤ nk M S R := le_trans (by norm_num) (three_le_nk hQ hFam hne hR)
@@ -209,8 +205,7 @@ theorem frontier_sub_hostBd (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamil
       exit_chordGap hM hF hfin hR h2 hc ⟨w, ⟨hwc, hwD⟩, hw⟩
     apply hwb
     refine mem_hostPoly_boundary.2 ⟨i, hi, ?_⟩
-    rw [e1, e2, hostPt_eq M.W hA.2.1 hA.2.2.1, hostPt_eq M.W hB.2.1 hB.2.2.1, ← hcs]
-    exact hwc
+    rwa [e1, e2, hostPt_eq M.W hA.2.1 hA.2.2.1, hostPt_eq M.W hB.2.1 hB.2.2.1, ← hcs]
   · push Not at hwc
     have hfree : w ∈ freeIn M.D S := ⟨hwD, fun ⟨c, hc, hwc'⟩ => hwc c hc hwc'⟩
     obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 (hsys.isOpen_freeIn subset_rfl) w hfree
@@ -273,11 +268,10 @@ theorem kept_chord (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S)
     (∀ x, a < x → x < b → ((x, y) : Point) ∈ R) ∧ ((a, y) : Point) ∉ (interiorModel Q).D ∧
       ((b, y) : Point) ∉ (interiorModel Q).D := by
   set M := interiorModel Q
-  have hM : WalkAx M := walkAx_interiorModel hQ
+  have hM := walkAx_interiorModel hQ
   have hF := hFam.2.1
-  have hfin := hFam.1
-  have hsys := hM.sys S hF hfin
-  have hRo : IsOpen R := hsys.regionsIn_open subset_rfl hR
+  have hsys := hM.sys S hF hFam.1
+  have hRo := hsys.regionsIn_open subset_rfl hR
   have hRdom : R ⊆ (hostChain Q S R g h3).dom := region_sub_dom hQ hFam hne hR
   have hRfree : ∀ c ∈ S, ∀ z ∈ R, z ∉ c := fun c hc z hz hzc =>
     (Chazelle.Chain.regionsIn_subset hR hz).2 ⟨c, hc, hzc⟩
@@ -295,7 +289,7 @@ theorem kept_chord (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S)
     · exfalso; apply hc.right_not
       have : z₀ = (b, y) := Prod.ext h hz0y
       rw [← this]; exact hRdom hz₀R
-  set O := (fun x : ℝ => ((x, y) : Point)) '' Ioo a b with hOdef
+  set O := (fun x : ℝ => ((x, y) : Point)) '' Ioo a b
   have hOpre : IsPreconnected O :=
     isPreconnected_Ioo.image _ (by fun_prop : Continuous fun x : ℝ => ((x, y) : Point)).continuousOn
   have hz0O : z₀ ∈ O := ⟨z₀.1, ⟨hz0a', hz0b'⟩, Prod.ext rfl hz0y.symm⟩
@@ -318,13 +312,13 @@ theorem kept_chord (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S)
     rcases hs0.lt_or_eq with h0 | h0
     · rcases hs1.lt_or_eq with h1 | h1
       · exact absurd (hopen s ⟨h0, h1⟩) heD
-      · subst h1; rw [Chazelle.Geometry.lerp_one]; exact hBset
-    · subst h0; rw [Chazelle.Geometry.lerp_zero]; exact hAset
+      · subst h1; rwa [Chazelle.Geometry.lerp_one]
+    · subst h0; rwa [Chazelle.Geometry.lerp_zero]
   obtain ⟨yg, ag, bg, hchg, hcgeq⟩ := hF hcg
   -- the open part misses `∂H`
   have hOH : ∀ x, a < x → x < b → ((x, y) : Point) ∉ (hostPoly Q S R).boundary := by
     intro x hxa hxb hxH
-    have hxD : ((x, y) : Point) ∈ (hostChain Q S R g h3).dom := hc.open_mem x hxa hxb
+    have hxD := hc.open_mem x hxa hxb
     obtain ⟨i, hi, hxi⟩ := mem_hostPoly_boundary.1 hxH
     by_cases hig : i = g
     · rw [hig, ha, hb, hostPt_eq M.W hA.2.1 hA.2.2.1, hostPt_eq M.W hB.2.1 hB.2.2.1,
@@ -352,7 +346,7 @@ theorem kept_chord (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S)
     · exact Or.inl hxR
     · right; intro hxcl
       exact hOH x hxa hxb (frontier_sub_hostBd hQ hFam hne hR hxcl hxR)
-  have hOR : O ⊆ R := IsPreconnected.subset_left_of_subset_union hRo
+  have hOR := IsPreconnected.subset_left_of_subset_union hRo
     isClosed_closure.isOpen_compl (disjoint_compl_right_iff_subset.2 subset_closure) hcover
     ⟨z₀, hz0O, hz₀R⟩ hOpre
   have hOR' : ∀ x, a < x → x < b → ((x, y) : Point) ∈ R := fun x hxa hxb =>
@@ -416,12 +410,7 @@ theorem kept_adm (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S)
   refine ⟨⟨y, a, b, ⟨hch.lt, hla, hlb, fun x hxa hxb =>
     (Chazelle.Chain.regionsIn_subset hR (hin x hxa hxb)).1⟩, rfl⟩, ?_⟩
   rintro z ⟨⟨hzy, hza, hzb⟩, hzD⟩
-  have hz : z = (z.1, y) := Prod.ext rfl hzy
-  rcases hza.lt_or_eq with h1 | h1
-  · rcases hzb.lt_or_eq with h2 | h2
-    · rw [hz]; exact hin _ h1 h2
-    · exact absurd (by rw [hz, h2] at hzD; exact hzD) hlb
-  · exact absurd (by rw [hz, ← h1] at hzD; exact hzD) hla
+  grind
 
 end
 

@@ -33,10 +33,10 @@ theorem endpoint_attach {M : Model} (hM : WalkAx M) {e : Set Point} (he : e ∈ 
     ∃ (p : ℕ) (t : ℝ), SideAttach M.W e p t ∧ sidePt M.W p t = x := by
   obtain ⟨a, b, -, hcab, -, hopen, ⟨⟨pa, ta, hAa, hAa'⟩, -⟩, ⟨⟨pb, tb, hBb, hBb'⟩, -⟩⟩ := hM.ends e he
   by_cases hxa : x = a
-  · exact ⟨pa, ta, hAa, by rw [hAa', hxa]⟩
+  · grind
   · rw [hcab] at hx
     have := seg_end hx hxD hopen hxa
-    exact ⟨pb, tb, hBb, by rw [hBb', this]⟩
+    grind
 
 section Machine
 

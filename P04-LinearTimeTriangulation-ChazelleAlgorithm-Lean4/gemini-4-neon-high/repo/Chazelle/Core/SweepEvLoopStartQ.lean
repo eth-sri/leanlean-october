@@ -19,10 +19,7 @@ open Machine Machine.Stmt Programs SweepIo SweepPrim WalkEmbed SweepRam Sweep
 
 theorem stHead_val (m f : ℕ → ℕ) :
     regB m stHead f kE = f cGL ∧ regB m stHead f kH = 0 ∧ regB m stHead f kN = 0 ∧
-      regB m stHead f sP = 0 ∧ regB m stHead f aF = 0 ∧ regB m stHead f dF = 0 := by
-  simp only [stHead, regB, regI, upd, kE, kH, kN, sP, aF, dF, cGL, sw]
-  simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false]
-  exact ⟨trivial, trivial, trivial, trivial, trivial, trivial⟩
+      regB m stHead f sP = 0 ∧ regB m stHead f aF = 0 ∧ regB m stHead f dF = 0 := by simp only [stHead, regB, regI, upd, kE, kH, kN, sP, aF, dF, cGL, sw]; grind
 
 /-- The registers of the head. -/
 def HdR (q : ℕ) : Prop := q = kE ∨ q = kH ∨ q = kN ∨ q = sP ∨ q = aF ∨ q = dF
@@ -35,11 +32,11 @@ theorem stHead_other (m f : ℕ → ℕ) {q : ℕ} (h : ¬ HdR q) : regB m stHea
 
 theorem hdR_stR {q : ℕ} (h : HdR q) : StR q := by
   unfold HdR at h; unfold StR
-  simp only [kE, kH, kN, kL, gN, gR, sP, dF, lC, aF, sw] at h ⊢
+  simp [kE, kH, kN, kL, gN, gR, sP, dF, lC, aF, sw] at h ⊢
   omega
 
 theorem zX_stR : StR zX := by unfold StR zX; simp [kE, kH, kN, kL, gN, gR, sP, dF, lC, sw]
-theorem lC_stR : StR lC := by unfold StR; simp [kE, kH, kN, kL, gN, gR, sP, dF, lC, sw]
+theorem lC_stR : StR lC := by grind [StR]
 
 /-- A register outside all write sets of the start keeps its value along the parts. -/
 def Untouched (q : ℕ) : Prop :=
@@ -59,11 +56,9 @@ theorem untouched_sw {j : ℕ} (hj : j < 10000)
   refine untouched_of (not_oracle_sw (by unfold sw; omega) (by unfold sw; omega)) ?_
     (by unfold ALLOC sw; omega)
   unfold StR
-  simp only [kE, kH, kN, kL, gN, gR, sP, dF, lC, sw]
+  simp [kE, kH, kN, kL, gN, gR, sP, dF, lC, sw]
   omega
 
-set_option maxHeartbeats 32000000 in
-set_option maxRecDepth 20000 in
 /-- **The run step of the start.** -/
 theorem start_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
     {Ok : Polygon → Model → Prop} {P : Polygon} {W : ℕ} {c₀ c : Config} {J : Merge.Junction}
@@ -74,7 +69,6 @@ theorem start_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
     (hroom : c.nreg ALLOC + startK (c₀.nreg TLR) ≤ W) :
     IRS P W c₀ start c (startK (c₀.nreg TLR)) (SRaw P J N₂ rs ax c) := by
   have hK₀ := E.hK.fix hI
-  have hP := E.hP
   have hNF := E.hNF₂
   have hst := hSD.2.2.2.2.1
   have hlen := hSD.1
@@ -100,21 +94,21 @@ theorem start_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
   have m2 : c₂.nmem = c.nmem := by rw [hc₂]
   have e2E : c₂.nreg kE = pK0 J := by
     rw [hc₂]; show regB _ _ _ kE = _; rw [vE, (E.hM.fix hI).gl]; rfl
-  have e2H : c₂.nreg kH = 0 := by rw [hc₂]; exact vH
-  have e2N : c₂.nreg kN = 0 := by rw [hc₂]; exact vN
-  have e2P : c₂.nreg sP = 0 := by rw [hc₂]; exact vP
-  have e2A : c₂.nreg aF = 0 := by rw [hc₂]; exact vA
-  have e2D : c₂.nreg dF = 0 := by rw [hc₂]; exact vD
+  have e2H : c₂.nreg kH = 0 := by rwa [hc₂]
+  have e2N : c₂.nreg kN = 0 := by rwa [hc₂]
+  have e2P : c₂.nreg sP = 0 := by rwa [hc₂]
+  have e2A : c₂.nreg aF = 0 := by rwa [hc₂]
+  have e2D : c₂.nreg dF = 0 := by rwa [hc₂]
   have nh : ∀ j, j = 2600 ∨ j = 2601 ∨ j = 2602 ∨ j = 2430 → ¬ HdR (sw j) := by
     rintro j (rfl | rfl | rfl | rfl) <;> simp [HdR, kE, kH, kN, sP, aF, dF, sw]
   have hA2 : c₂.nreg ALLOC = c.nreg ALLOC := o2 _ (by simp [HdR, kE, kH, kN, sP, aF, dF, ALLOC, sw])
   have sC2 : c₂.nreg sC = c.nreg sC := o2 _ (nh 2601 (by norm_num))
   have sB2 : c₂.nreg sB = c.nreg sB := o2 _ (nh 2600 (by norm_num))
   have aB2 : c₂.nreg aB = c.nreg aB := o2 _ (nh 2602 (by norm_num))
-  have hSD2 : StopData P J N₂ c₂ rs ax := stopData_transport hSD sC2 sB2 aB2 hlay
+  have hSD2 := stopData_transport hSD sC2 sB2 aB2 hlay
     (fun a _ => by rw [m2])
   have hlay2 : c₂.nreg sB + 5 * c₂.nreg sC ≤ c₂.nreg ALLOC ∧
-      c₂.nreg aB + 5 * c₂.nreg sC ≤ c₂.nreg ALLOC := by rw [sC2, sB2, aB2, hA2]; exact hlay
+      c₂.nreg aB + 5 * c₂.nreg sC ≤ c₂.nreg ALLOC := by rwa [sC2, sB2, aB2, hA2]
   have hS2 : StI P J N₂ rs ax c₂ := by
     have hl : lblOf c₂ kN kL = [] := by simp [lblOf, e2N]
     refine ⟨by omega, by omega, by omega, fun i hi h => by omega, by rw [hl]; simp,
@@ -122,7 +116,7 @@ theorem start_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
     rw [e2A, e2P]
     simp
   -- 2. the first stop step
-  refine IRS.seq (K₁ := stStepK) (stStep_irs E hI₂ hSD2 hlay2 hS2 e2E e2H (by rw [hA2]; omega)) ?_
+  refine IRS.seq (K₁ := stStepK) (stStep_irs E hI₂ hSD2 hlay2 hS2 e2E e2H (by omega)) ?_
   rintro c₃ hI₃ hA₃ hA₃' ⟨S3, a3, b3, fr3, A3, m3⟩
   have ws : ∀ j, j = 2600 ∨ j = 2601 ∨ j = 2602 ∨ j = 2430 ∨ j = 2400 ∨ j = 2401 ∨ j = 2451 →
       ¬ WS (sw j) := by
@@ -132,7 +126,7 @@ theorem start_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
       c₃.nreg (sw j) = c₂.nreg (sw j) := fun j hj =>
     fr3 _ (not_oracle_sw (by unfold sw; omega) (by unfold sw; rcases hj with h|h|h|h|h|h|h <;> omega))
       (ws j hj) (by unfold ALLOC sw; rcases hj with h|h|h|h|h|h|h <;> omega)
-  have hSD3 : StopData P J N₂ c₃ rs ax := stopData_transport hSD2 (kp3 2601 (by norm_num))
+  have hSD3 := stopData_transport hSD2 (kp3 2601 (by norm_num))
     (kp3 2600 (by norm_num)) (kp3 2602 (by norm_num)) hlay2 m3
   have hlay3 : c₃.nreg sB + 5 * c₃.nreg sC ≤ c₃.nreg ALLOC ∧
       c₃.nreg aB + 5 * c₃.nreg sC ≤ c₃.nreg ALLOC := by
@@ -141,8 +135,8 @@ theorem start_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
     have e3 : c₃.nreg aB = c₂.nreg aB := kp3 2602 (by norm_num)
     rw [e1, e2, e3]
     exact ⟨hlay2.1.trans A3, hlay2.2.trans A3⟩
-  have e3E : c₃.nreg kE = pK0 J := (kp3 2400 (by norm_num)).trans e2E
-  have e3H : c₃.nreg kH = 0 := (kp3 2401 (by norm_num)).trans e2H
+  have e3E := (kp3 2400 (by norm_num)).trans e2E
+  have e3H := (kp3 2401 (by norm_num)).trans e2H
   -- 3. the second stop step
   refine IRS.seq (K₁ := stStepK) (stStep_irs E hI₃ hSD3 hlay3 S3 e3E e3H (by omega)) ?_
   rintro c₄ hI₄ hA₄ hA₄' ⟨S4, a4, b4, fr4, A4, m4⟩
@@ -153,7 +147,7 @@ theorem start_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
   -- the pointer
   have hptr : ∀ i (hi : i < rs.length), i < c₄.nreg sP ↔ soff P J rs[i] = Lst J := by
     obtain ⟨h1a, h1b⟩ := stepRes a3 b3 0 e2P.symm
-    exact ptr_char hP hNF hst (s1 := c₃.nreg sP) h1a h1b a4 b4 (fun i hi h => S4.2.2.2.1 i hi h)
+    exact ptr_char E.hP hNF hst (s1 := c₃.nreg sP) h1a h1b a4 b4 (fun i hi h => S4.2.2.2.1 i hi h)
   -- 4. the label from a face
   obtain ⟨sN4, sP4, sPl4, sAt4, sLen4, sLab4, sReg4, aF4, aFi4⟩ := S4
   refine IRS.seq (K₁ := fposK 3 (c₀.nreg TLR) + 4) (stLab_irs E hI₄ aF4 (by omega)) ?_
@@ -168,12 +162,12 @@ theorem start_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
     rw [fr6 q hq h3 h5 hqa, fr5 q hq h3 h4 hqa, fr4 q hq h2 hqa, fr3 q hq h2 hqa, o2 q h1]
   have lB6 : c₆.nreg lB = c.nreg lB := u _ (untouched_sw (j := 2430) (by norm_num) (by omega))
   -- 6. the log record
-  refine (stLog_irs E.hK hI₆ (by rw [lB6]; exact hlB) (by rw [lB6]; have := hI.hw.1 ALLOC; omega)).mono
+  refine (stLog_irs E.hK hI₆ (by omega) (by omega)).mono
     le_rfl ?_
   rintro c₇ ⟨lc7, fr7, mem7, r70, r71, r72, r73⟩
   rw [lB6] at mem7 r70 r71 r72 r73
   -- values at the end
-  have k7 : ∀ q, q ≠ zX → q ≠ lC → c₇.nreg q = c₆.nreg q := fr7
+  have k7 := fr7
   have nP : ∀ q, (q = sP ∨ q = aF) → ¬ FPR q ∧ ¬ LblR kN kL q ∧ ¬ GapR q ∧ q ≠ zX ∧ q ≠ lC ∧
       bandOf q ∉ oracleBands ∧ q ≠ ALLOC := by
     rintro q (rfl | rfl) <;> refine ⟨?_, ?_, ?_, ?_, ?_, not_oracle_sw (by simp [sP, aF, sw])
@@ -203,15 +197,15 @@ theorem start_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
     exact fr6 q (not_oracle_sw (by omega) (by omega))
       (by unfold FPR FR; simp only [zT, fE, fA, fR, sw]; omega)
       (by unfold GapR; simp only [gN, gR, sw]; omega) (by unfold ALLOC; omega)
-  have hlbl7 : lblOf c₇ kN kL = lblOf c₅ kN kL := lblOf_congrK hl57
+  have hlbl7 := lblOf_congrK hl57
   have hg67 : ∀ q, GapR q → c₇.nreg q = c₆.nreg q := fun q hq => by
     unfold GapR at hq
     exact k7 q (by simp only [gN, gR, zX, sw] at hq ⊢; omega)
       (by simp only [gN, gR, lC, sw] at hq ⊢; omega)
   have hlab45 : c₄.nreg aF = 1 → lblOf c₅ kN kL = lblOf c₄ kN kL := fun h =>
     lblOf_congrK (l5a h)
-  have hN75 : c₇.nreg kN = c₅.nreg kN := hl57 kN (Or.inl rfl)
-  have hL75 : c₇.nreg kL = c₅.nreg kL := hl57 kL (Or.inr ⟨le_rfl, by omega⟩)
+  have hN75 := hl57 kN (Or.inl rfl)
+  have hL75 := hl57 kL (Or.inr ⟨le_rfl, by omega⟩)
   have one : ∀ (cc : Config), cc.nreg kN = 1 → lblOf cc kN kL = [cc.nreg kL] := fun cc h => by
     simp [lblOf, h]
   have hnot : (∀ i (hi : i < rs.length), soff P J rs[i] = Lst J → (ax.getD i d5).1 ≠ 1) →
@@ -227,7 +221,7 @@ theorem start_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
   · exact (hd 2451 (Or.inr (Or.inr rfl))).trans e2D
   · rw [hN75]
     by_cases h : c₄.nreg aF = 1
-    · rw [l5a h kN (Or.inl rfl)]; exact sN4
+    · rwa [l5a h kN (Or.inl rfl)]
     · rw [(l5b h).1]; norm_num
   · intro v hv
     rw [hlbl7] at hv
@@ -235,17 +229,17 @@ theorem start_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
     · rw [hlab45 h] at hv; exact sReg4 v hv
     · obtain ⟨h1, h2, -⟩ := l5b h
       rw [one c₅ h1] at hv
-      simp only [List.mem_singleton] at hv
-      rw [hv]; exact h2
+      simp at hv
+      rwa [hv]
   · intro i hi hik hia v hv
-    have hi' : i < c₄.nreg sP := (hptr i hi).2 hik
-    have h1 : c₄.nreg aF = 1 := aFi4.2 ⟨i, hi', hia⟩
+    have hi' := (hptr i hi).2 hik
+    have h1 := aFi4.2 ⟨i, hi', hia⟩
     rw [hlbl7, hlab45 h1]
     exact sLab4 i hi' v hv
   · intro hall
     obtain ⟨h1, h2, h3⟩ := l5b (hnot hall)
     exact ⟨by rw [hN75]; exact h1, by rw [hL75]; exact h2, by rw [hL75]; exact h3⟩
-  · rw [hg67 gN (Or.inl rfl)]; exact g1
+  · rwa [hg67 gN (Or.inl rfl)]
   · intro i hi
     rw [hg67 gN (Or.inl rfl)] at hi
     have hi2 : i < 2 := by omega

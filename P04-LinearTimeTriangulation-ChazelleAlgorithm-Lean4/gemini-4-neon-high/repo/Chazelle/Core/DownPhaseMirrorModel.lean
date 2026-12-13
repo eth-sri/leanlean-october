@@ -48,8 +48,8 @@ theorem isHChordIn_mir {D : Set Point} {y a b : ℝ} :
   · intro h
     refine ⟨by linarith [h.lt], fun hm => h.right_not ?_, fun hm => h.left_not ?_,
       fun x h1 h2 => ?_⟩
-    · rw [mem_image_mir, mir_pt, neg_neg]; exact hm
-    · rw [mem_image_mir, mir_pt, neg_neg]; exact hm
+    · rwa [mem_image_mir, mir_pt, neg_neg]
+    · rwa [mem_image_mir, mir_pt, neg_neg]
     · have := h.open_mem (-x) (by linarith) (by linarith)
       rwa [mem_image_mir, mir_pt, neg_neg] at this
   · intro h
@@ -158,8 +158,7 @@ theorem isArc_empty {M : Model} {U : Set Point} {a b : ℝ} :
   · rintro ⟨-, han, -, -, hc, -, hf⟩
     obtain ⟨ha, hb⟩ : a = 0 ∧ b = 0 := by
       rcases hc with ⟨h, -⟩ | ⟨-, ha, hb⟩
-      · exact absurd h (hnc a)
-      · exact ⟨ha, hb⟩
+      all_goals simp_all
     subst ha hb
     refine ⟨rfl, rfl, by exact_mod_cast han, fun p t hp ht0 ht1 => hf p t hp ht0 ht1 ?_⟩
     unfold sideInArc; rw [ite_eq_right (lt_irrefl _)]
@@ -177,7 +176,7 @@ theorem arcWt_self (M : Model) (a : ℝ) :
   ext p
   simp only [mem_ofPred_eq]
   constructor
-  · rintro ⟨h1, h2, -⟩; exact ⟨h1, h2⟩
+  · simp_all
   · rintro ⟨h1, h2⟩
     refine ⟨h1, h2, ?_⟩
     unfold sideInArc
@@ -185,8 +184,7 @@ theorem arcWt_self (M : Model) (a : ℝ) :
     by_cases h : (p : ℝ) + 1 / 2 = a
     · exact ⟨1 / 4, by norm_num, by norm_num, Or.inr (by linarith)⟩
     · rcases lt_or_gt_of_ne h with h | h
-      · exact ⟨1 / 2, by norm_num, by norm_num, Or.inr h⟩
-      · exact ⟨1 / 2, by norm_num, by norm_num, Or.inl h⟩
+      all_goals grind
 
 namespace ModelMir
 
@@ -209,26 +207,22 @@ theorem deg (F : Set (Set Point)) (U : Set Point) : M'.deg (mirF F) (mir '' U) =
     · rintro ⟨he, ht⟩
       refine ⟨mir '' e', ⟨mem_mirF.1 he, ?_⟩, image_mir_image_mir e'⟩
       rw [h.D] at ht
-      rw [← touchesIn_mir, image_mir_image_mir]; exact ht
+      rwa [← touchesIn_mir, image_mir_image_mir]
     · rintro ⟨e, ⟨he, ht⟩, rfl⟩
       exact ⟨⟨e, he, rfl⟩, by rw [h.D]; exact touchesIn_mir.2 ht⟩
   rw [e, Set.ncard_image_of_injective _ mirF_injective]
-
-theorem deg' (F : Set (Set Point)) (U' : Set Point) :
-    M'.deg (mirF F) U' = M.deg F (mir '' U') := by
-  rw [← h.deg, image_mir_image_mir]
 
 /-- **Cut keys correspond** (reflected keys). -/
 theorem isCut (F : Set (Set Point)) {x' : ℝ} (hx0 : 0 ≤ x') (hxn : x' < M.W.n) :
     M'.IsCut (mirF F) x' ↔ M.IsCut F (rk M.W.n c x') := by
   constructor
   · rintro ⟨e', he', p', t', hA, rfl⟩
-    have hp : p' < M.W.n := h.n_eq ▸ hA.1
+    have hp := h.n_eq ▸ hA.1
     have hA' : SideAttach M'.W (mir '' (mir '' e')) p' t' := by rwa [image_mir_image_mir]
     rw [h.walk.sideAttach_mir hp hA.2.1 hA.2.2.1] at hA'
     exact ⟨_, mem_mirF.1 he', _, _, hA', (posMir_key h.walk.c_lt hp hA.2.1 hA.2.2.1).symm⟩
   · rintro ⟨e, he, p, t, hA, hx⟩
-    have hp : p < M'.W.n := h.n_eq.symm ▸ hA.1
+    have hp := h.n_eq.symm ▸ hA.1
     have hA' : SideAttach M.W (mir '' (mir '' e)) p t := by rwa [image_mir_image_mir]
     rw [h.walk.symm.sideAttach_mir hp hA.2.1 hA.2.2.1] at hA'
     refine ⟨_, ⟨e, he, rfl⟩, _, _, hA', ?_⟩
@@ -248,12 +242,11 @@ theorem faces_all (U : Set Point) :
     (∀ p' : ℕ, ∀ t' : ℝ, p' < M'.W.n → 0 < t' → t' < 1 → M'.Faces p' t' (mir '' U)) ↔
       ∀ p : ℕ, ∀ t : ℝ, p < M.W.n → 0 < t → t < 1 → M.Faces p t U := by
   have hn := h.walk.n_pos
-  have hc := h.walk.c_lt
   rw [h.n_eq]
   constructor
   · intro H p t hp ht0 ht1
     have := H _ (1 - t) (Nat.mod_lt (c + 2 * M.W.n - 1 - p) hn) (by linarith) (by linarith)
-    rwa [h.faces (Nat.mod_lt _ hn), idx_q_invol hc hp, sub_sub_cancel] at this
+    rwa [h.faces (Nat.mod_lt _ hn), idx_q_invol h.walk.c_lt hp, sub_sub_cancel] at this
   · intro H p' t' hp ht0 ht1
     rw [h.faces hp]
     exact H _ _ (Nat.mod_lt _ hn) (by linarith) (by linarith)
@@ -272,8 +265,7 @@ theorem isArc {F : Set (Set Point)} (hF : F.Nonempty) (U : Set Point) {a' b' : �
   set n := M.W.n with hn_def
   obtain ⟨ra0, ran⟩ := h.rk_lt ha0 han
   obtain ⟨rb0, rbn⟩ := h.rk_lt hb0 hbn
-  have hF' : mirF F ≠ ∅ := (mirF_nonempty.2 hF).ne_empty
-  have hF0 : F ≠ ∅ := hF.ne_empty
+  have hF' := (mirF_nonempty.2 hF).ne_empty
   have hcut : ((M'.IsCut (mirF F) a' ∧ M'.IsCut (mirF F) b' ∧ a' ≠ b') ∨
       (mirF F = ∅ ∧ a' = 0 ∧ b' = 0)) ↔
       ((M.IsCut F (rk n c b') ∧ M.IsCut F (rk n c a') ∧ rk n c b' ≠ rk n c a') ∨
@@ -288,11 +280,11 @@ theorem isArc {F : Set (Set Point)} (hF : F.Nonempty) (U : Set Point) {a' b' : �
     rw [hne]
     constructor
     · rintro (⟨h1, h2, h3⟩ | ⟨h1, -⟩)
-      · exact Or.inl ⟨h2, h1, h3⟩
+      · simp_all
       · exact absurd h1 hF'
     · rintro (⟨h1, h2, h3⟩ | ⟨h1, -⟩)
-      · exact Or.inl ⟨h2, h1, h3⟩
-      · exact absurd h1 hF0
+      · simp_all
+      · exact absurd h1 hF.ne_empty
   have hnocut : (∀ x, sideInArc a' b' x → ¬ M'.IsCut (mirF F) x) ↔
       (∀ x, sideInArc (rk n c b') (rk n c a') x → ¬ M.IsCut F x) := by
     constructor
@@ -300,8 +292,8 @@ theorem isArc {F : Set (Set Point)} (hF : F.Nonempty) (U : Set Point) {a' b' : �
       obtain ⟨hx0, hxn⟩ := isCut_bounds hcx
       obtain ⟨r0, rn⟩ := h.rk_lt hx0 hxn
       apply H (rk n c x)
-      · rw [sideInArc_rk hc ha0 han hb0 hbn r0 rn, rk_rk hc hx0 hxn]; exact hx
-      · rw [h.isCut F r0 rn, rk_rk hc hx0 hxn]; exact hcx
+      · rwa [sideInArc_rk hc ha0 han hb0 hbn r0 rn, rk_rk hc hx0 hxn]
+      · rwa [h.isCut F r0 rn, rk_rk hc hx0 hxn]
     · intro H x' hx' hcx'
       obtain ⟨hx0, hxn⟩ := isCut_bounds hcx'
       rw [h.n_eq] at hxn
@@ -329,8 +321,7 @@ theorem isArc {F : Set (Set Point)} (hF : F.Nonempty) (U : Set Point) {a' b' : �
       exact (sideInArc_rk hc ha0 han hb0 hbn (by positivity) (by linarith)).1 hin
   unfold Model.IsArc
   constructor
-  · rintro ⟨-, -, -, -, h1, h2, h3⟩
-    exact ⟨rb0, rbn, ra0, ran, hcut.1 h1, hnocut.1 h2, hfaces.1 h3⟩
+  · simp_all
   · rintro ⟨-, -, -, -, h1, h2, h3⟩
     exact ⟨ha0, by rw [h.n_eq]; exact han, hb0, by rw [h.n_eq]; exact hbn, hcut.2 h1, hnocut.2 h2,
       hfaces.2 h3⟩
@@ -340,7 +331,7 @@ theorem arcWt {a' b' : ℝ} (ha0 : 0 ≤ a') (han : a' < M.W.n) (hb0 : 0 ≤ b')
     M'.arcWt a' b' = M.arcWt (rk M.W.n c b') (rk M.W.n c a') := by
   have hn := h.walk.n_pos
   have hc := h.walk.c_lt
-  set n := M.W.n with hn_def
+  set n := M.W.n
   unfold Model.arcWt
   rw [h.n_eq]
   refine Set.ncard_congr (fun p' _ => (c + 2 * n - 1 - p') % n) ?_ ?_ ?_
@@ -357,7 +348,7 @@ theorem arcWt {a' b' : ℝ} (ha0 : 0 ≤ a') (han : a' < M.W.n) (hb0 : 0 ≤ b')
     have hql : (((c + 2 * n - 1 - p) % n : ℕ) : ℝ) + 1 ≤ n := by exact_mod_cast hq
     refine ⟨(c + 2 * n - 1 - p) % n, ⟨hq, ?_, 1 - t, by linarith, by linarith, ?_⟩,
       idx_q_invol hc hp⟩
-    · rw [h.counted _ hq, idx_q_invol hc hp]; exact hcnt
+    · rwa [h.counted _ hq, idx_q_invol hc hp]
     · rw [sideInArc_rk hc ha0 han hb0 hbn (by positivity) (by linarith),
         rk_edge hc hq (by linarith) (by linarith), idx_q_invol hc hp, sub_sub_cancel]
       exact hin
@@ -375,7 +366,7 @@ theorem weight (F : Set (Set Point)) (U : Set Point) :
       have hn' : (0 : ℝ) < M.W.n := by exact_mod_cast hn
       rw [h.arcWt le_rfl hn' le_rfl hn', arcWt_self, arcWt_self]
     ext w
-    simp only [mem_image, mem_ofPred_eq, Prod.exists]
+    simp [mem_image, mem_ofPred_eq, Prod.exists]
     constructor
     · rintro ⟨a, b, hab, rfl⟩
       obtain ⟨rfl, rfl, hn', hf⟩ := isArc_empty.1 hab
@@ -384,7 +375,7 @@ theorem weight (F : Set (Set Point)) (U : Set Point) :
       obtain ⟨rfl, rfl, -, hf⟩ := isArc_empty.1 hab
       exact ⟨0, 0, isArc_empty.2 ⟨rfl, rfl, h.n_eq ▸ hn, (h.faces_all U).2 hf⟩, e0⟩
   · ext w
-    simp only [mem_image, mem_ofPred_eq, Prod.exists]
+    simp [mem_image, mem_ofPred_eq, Prod.exists]
     constructor
     · rintro ⟨a', b', hab, rfl⟩
       have ha := hab.2.1; have hb := hab.2.2.2.1

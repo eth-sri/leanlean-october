@@ -81,20 +81,14 @@ theorem takeL_val (m f : ℕ → ℕ) :
     regB m takeL f bN = 2 ∧ regB m takeL f bL = f oUp ∧ regB m takeL f (bL + 1) = f oDn ∧
     (∀ q, ¬ BestR q → regB m takeL f q = f q) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, fun q hq => regB_other _ _ _ (fun i hi => ?_)⟩
-  · simp only [takeL, regB, regI, upd, bF, bE, bH, bN, bL, cME, eA, oUp, oDn, sw]; simp
-  · simp only [takeL, regB, regI, upd, bF, bE, bH, bN, bL, cME, eA, oUp, oDn, sw]; simp
-  · simp only [takeL, regB, regI, upd, bF, bE, bH, bN, bL, cME, eA, oUp, oDn, sw]; simp
-  · simp only [takeL, regB, regI, upd, bF, bE, bH, bN, bL, cME, eA, oUp, oDn, sw]; simp
-  · simp only [takeL, regB, regI, upd, bF, bE, bH, bN, bL, cME, eA, oUp, oDn, sw]; simp
-  · simp only [takeL, regB, regI, upd, bF, bE, bH, bN, bL, cME, eA, oUp, oDn, sw]; simp
-  · simp only [takeL, List.mem_cons, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [dstI] <;> intro h <;> apply hq
+  all_goals try (rfl)
+  · simp [takeL] at hi
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;> simp [dstI] <;> intro h <;> apply hq
     · exact Or.inl h.symm
     · exact Or.inr (Or.inl h.symm)
     · exact Or.inr (Or.inr (Or.inl h.symm))
     · exact Or.inr (Or.inr (Or.inr (Or.inl h.symm)))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, by omega⟩)))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, by omega⟩)))
+    all_goals exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, by omega⟩)))
 
 theorem lblOf_take {c c' : Config} (h1 : c'.nreg bN = 2) (h2 : c'.nreg bL = c.nreg oUp)
     (h3 : c'.nreg (bL + 1) = c.nreg oDn) : lblOf c' bN bL = [c.nreg oUp, c.nreg oDn] := by
@@ -113,8 +107,6 @@ theorem bestR_reg {q : ℕ} (h : BestR q ∨ (cO ≤ q ∧ q ≤ cO2 + 1)) : sw 
   unfold BestR LblR bF bE bH bN bL cO cO2 sw at h
   unfold sw; omega
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 100000 in
 /-- **The offer of a candidate.** -/
 theorem offerC_irs {J : Merge.Junction} (hI : IInv W c₀ c) (hK₀ : Consts c₀)
     (hctx : ChainCtx P W c (sw 2) J.whole) (hgw : c.nreg cGW = gW J)
@@ -125,7 +117,7 @@ theorem offerC_irs {J : Merge.Junction} (hI : IInv W c₀ c) (hK₀ : Consts c�
     IRS P W c₀ offerC c 22200 (OfferOut P J c) := by
   have hK := hK₀.fix hI
   obtain ⟨k0, k1, -, -, -, -, -⟩ := hK
-  have hW4 : 4 ≤ W := by have := hctx.2.2.2.2.2; omega
+  have hW4 : 4 ≤ W := by omega
   set oc := offK P J (c.nreg cME) (c.nreg (eA + 2)) with hoc
   set ok := offK P J (c.nreg kE) (c.nreg kH) with hok
   set ob := offK P J (c.nreg bE) (c.nreg bH) with hob
@@ -137,7 +129,7 @@ theorem offerC_irs {J : Merge.Junction} (hI : IInv W c₀ c) (hK₀ : Consts c�
       by unfold eA sw; norm_num, by unfold eA sw; norm_num, by unfold kE sw; norm_num,
       by unfold kE sw; norm_num, by unfold kH sw; norm_num, by unfold kH sw; norm_num,
       by unfold cGW sw; norm_num, by unfold cGW sw; norm_num⟩
-    ⟨by unfold cO sw; norm_num, by unfold cO sw; norm_num⟩ hc.1 hk.1 (by rw [hgw]; exact hgn)
+    ⟨by unfold cO sw; norm_num, by unfold cO sw; norm_num⟩ hc.1 hk.1 (by omega)
     hc.2.1 hk.2.1 hc.2.2 hk.2.2 (by omega)) ?_
   rintro c₁ hI₁ hA₁ hA₁' ⟨b1, b2, k₁, ha₁, hm₁⟩
   rw [hgw'] at b1 b2
@@ -148,7 +140,7 @@ theorem offerC_irs {J : Merge.Junction} (hI : IInv W c₀ c) (hK₀ : Consts c�
         unfold cO cO2 sw at *; omega⟩) (fun h => h1 ⟨by omega, by unfold cO cO2 sw at *; omega⟩) h3
   have ksw₁ : ∀ r, 240000 ≤ r → r < 250000 → ¬ (cO ≤ r ∧ r ≤ cO2 + 1) → c₁.nreg r = c.nreg r :=
     fun r h1 h2 h3 => kk₁ r h3 (not_oracle_sw h1 h2) (by unfold ALLOC; omega)
-  have k01 : c₁.nreg K0 = 0 := (hK₀.fix hI₁).1
+  have k01 := (hK₀.fix hI₁).1
   have fr1 : EFr (fun q => BestR q ∨ (cO ≤ q ∧ q ≤ cO2 + 1)) c c₁ :=
     ⟨fun r hr hX hra => kk₁ r (fun h => hX (Or.inr h)) hr hra, ha₁, hm₁⟩
   have same1 : ∀ r, BestR r → c₁.nreg r = c.nreg r := fun r hr => ksw₁ r
@@ -166,20 +158,18 @@ theorem offerC_irs {J : Merge.Junction} (hI : IInv W c₀ c) (hK₀ : Consts c�
     intro c₂ hI₂ fr2 hr2 hlt0 hcase
     have hok : okB W c₂.nmem takeL c₂.nreg := by
       simp only [takeL, okB, okI]
-      exact ⟨⟨iscr_sw' (by norm_num) (by norm_num), by omega⟩, iscr_sw' (by norm_num) (by norm_num),
-        iscr_sw' (by norm_num) (by norm_num), ⟨iscr_sw' (by norm_num) (by norm_num), by omega⟩,
-        iscr_sw' (by norm_num) (by norm_num), iscr_sw (by unfold bL sw; norm_num)
-          (by unfold bL sw; norm_num), trivial⟩
+      exact ⟨⟨iscr_sw', by omega⟩, iscr_sw',
+        iscr_sw', ⟨iscr_sw', by omega⟩,
+        iscr_sw', iscr_sw, trivial⟩
     refine (IRS.block takeL hI₂ hok).mono le_rfl ?_
     rintro c' hc'
     obtain ⟨t1, t2, t3, t4, t5, t6, tO⟩ := takeL_val c₂.nmem c₂.nreg
-    have e1 : c'.nreg bF = 1 := by rw [hc']; exact t1
-    have e2 : c'.nreg bE = c.nreg cME := by rw [hc']; exact t2.trans (hr2 _ (Or.inl rfl))
-    have e3 : c'.nreg bH = c.nreg (eA + 2) := by rw [hc']; exact t3.trans (hr2 _ (Or.inr (Or.inl rfl)))
-    have e4 : c'.nreg bN = 2 := by rw [hc']; exact t4
-    have e5 : c'.nreg bL = c.nreg oUp := by rw [hc']; exact t5.trans (hr2 _ (Or.inr (Or.inr (Or.inl rfl))))
-    have e6 : c'.nreg (bL + 1) = c.nreg oDn := by
-      rw [hc']; exact t6.trans (hr2 _ (Or.inr (Or.inr (Or.inr rfl))))
+    have e1 : c'.nreg bF = 1 := by rwa [hc']
+    have e2 : c'.nreg bE = c.nreg cME := by simp_all
+    have e3 : c'.nreg bH = c.nreg (eA + 2) := by simp_all
+    have e4 : c'.nreg bN = 2 := by rwa [hc']
+    have e5 : c'.nreg bL = c.nreg oUp := by simp_all
+    have e6 : c'.nreg (bL + 1) = c.nreg oDn := by simp_all
     have hlb := lblOf_take e4 e5 e6
     refine ⟨by omega, by omega, fun h => absurd hlt0 h, fun _ _ => ⟨e1, e2, e3, hlb, e4⟩,
       fun h hb1 heq => ?_, fun h hb1 hlt => ?_, fr2.trans ⟨fun r hr hX hra => by
@@ -188,32 +178,29 @@ theorem offerC_irs {J : Merge.Junction} (hI : IInv W c₀ c) (hK₀ : Consts c�
         fun a _ => by rw [hc']⟩⟩
     · rcases hcase with h' | h'
       · exact absurd hb1 h'
-      · exact absurd heq (ne_of_lt h')
+      · linarith
     · rcases hcase with h' | h'
       · exact absurd hb1 h'
-      · exact absurd hlt (not_lt.2 h'.le)
+      · linarith
   have keepc₁ : ∀ r, r = cME ∨ r = eA + 2 ∨ r = oUp ∨ r = oDn → c₁.nreg r = c.nreg r := by
     rintro r (rfl | rfl | rfl | rfl)
-    · exact ksw₁ _ (by unfold cME sw; norm_num) (by unfold cME sw; norm_num) (by unfold cME cO cO2 sw; omega)
-    · exact ksw₁ _ (by unfold eA sw; norm_num) (by unfold eA sw; norm_num) (by unfold eA cO cO2 sw; omega)
-    · exact ksw₁ _ (by unfold oUp sw; norm_num) (by unfold oUp sw; norm_num) (by unfold oUp cO cO2 sw; omega)
-    · exact ksw₁ _ (by unfold oDn sw; norm_num) (by unfold oDn sw; norm_num) (by unfold oDn cO cO2 sw; omega)
+    all_goals exact ksw₁ _ (by decide) (by decide) (by decide)
   by_cases h2 : c₁.nreg K0 < c₁.nreg (cO + 1)
   · rw [k01] at h2
-    have hlt : ok < oc := b2.2.1 (by have := b2.1; omega)
-    refine IRS.mono (K := 11190 + 2) (IRS.ifT (by rw [k01]; exact h2) ?_) (by norm_num) (fun _ h => h)
-    have bF1 : c₁.nreg bF = c.nreg bF := bs1.1
+    have hlt := b2.2.1 (by have := b2.1; omega)
+    refine IRS.mono (K := 11190 + 2) (IRS.ifT (by omega) ?_) (by norm_num) (fun _ h => h)
+    have bF1 := bs1.1
     by_cases h3 : c₁.nreg K0 < c₁.nreg bF
     · rw [k01, bF1] at h3
       have hbF1 : c.nreg bF = 1 := by omega
-      refine IRS.mono (K := 11188 + 2) (IRS.ifT (by rw [k01, bF1]; exact h3) ?_) le_rfl (fun _ h => h)
+      refine IRS.mono (K := 11188 + 2) (IRS.ifT (by omega) ?_) le_rfl (fun _ h => h)
       have hbP := hb hbF1
-      have eBE : c₁.nreg bE = c.nreg bE := bs1.2.1
-      have eBH : c₁.nreg bH = c.nreg bH := bs1.2.2.1
+      have eBE := bs1.2.1
+      have eBH := bs1.2.2.1
       have hctx₁ : ChainCtx P W c₁ (sw 2) J.whole := hctx.transport
-        (ksw₁ _ (by norm_num [sw]) (by norm_num [sw]) (by unfold cO sw; omega)) hm₁ ha₁
-      have egw : c₁.nreg cGW = gW J := (ksw₁ _ (by unfold cGW sw; norm_num)
-        (by unfold cGW sw; norm_num) (by unfold cGW cO cO2 sw; omega)).trans hgw
+        (ksw₁ _ (by norm_num [sw]) (by norm_num [sw]) (by decide)) hm₁ ha₁
+      have egw : c₁.nreg cGW = gW J := (ksw₁ _ (by decide)
+        (by decide) (by decide)).trans hgw
       have eME := keepc₁ _ (Or.inl rfl)
       have eE2 := keepc₁ _ (Or.inr (Or.inl rfl))
       refine IRS.seq (K₁ := 11008) (K₂ := 180) (callOff_irs (dsc := sw 2) (ex := cME) (hx := eA + 2)
@@ -223,7 +210,7 @@ theorem offerC_irs {J : Merge.Junction} (hI : IInv W c₀ c) (hK₀ : Consts c�
           by unfold bE sw; norm_num, by unfold bH sw; norm_num, by unfold bH sw; norm_num,
           by unfold cGW sw; norm_num, by unfold cGW sw; norm_num⟩
         ⟨by unfold cO2 sw; norm_num, by unfold cO2 sw; norm_num⟩ (by rw [eME]; exact hc.1)
-        (by rw [eBE]; exact hbP.1) (by rw [egw]; exact hgn) (by rw [eME, eE2]; exact hc.2.1)
+        (by rw [eBE]; exact hbP.1) (by omega) (by rw [eME, eE2]; exact hc.2.1)
         (by rw [eBE, eBH]; exact hbP.2.1) (by rw [eME, eE2]; exact hc.2.2)
         (by rw [eBE, eBH]; exact hbP.2.2) (by omega)) ?_
       rintro c₂ hI₂ hA₂ hA₂' ⟨d1, d2, k₂, ha₂, hm₂⟩
@@ -232,7 +219,7 @@ theorem offerC_irs {J : Merge.Junction} (hI : IInv W c₀ c) (hK₀ : Consts c�
       change BitIs c₂ (cO2 + 1) (ob < oc) at d2
       have kk₂ : ∀ r, 240000 ≤ r → r < 250000 → r ≠ cO2 → r ≠ cO2 + 1 → c₂.nreg r = c₁.nreg r :=
         fun r h1 h2 h3 h4 => k₂ r (not_oracle_sw h1 h2) h3 h4 (by unfold ALLOC; omega)
-      have fr2 : EFr (fun q => BestR q ∨ (cO ≤ q ∧ q ≤ cO2 + 1)) c c₂ := fr1.trans
+      have fr2 := fr1.trans
         ⟨fun r hr hX hra => k₂ r hr (fun h => hX (Or.inr ⟨by rw [h]; unfold cO cO2 sw; omega,
           by rw [h]; omega⟩)) (fun h => hX (Or.inr ⟨by rw [h]; unfold cO cO2 sw; omega, by rw [h]⟩))
           hra, ha₂, hm₂⟩
@@ -240,14 +227,14 @@ theorem offerC_irs {J : Merge.Junction} (hI : IInv W c₀ c) (hK₀ : Consts c�
         intro r hr
         rw [← keepc₁ r hr]
         rcases hr with rfl | rfl | rfl | rfl
-        · exact kk₂ _ (by unfold cME sw; norm_num) (by unfold cME sw; norm_num) (by unfold cME cO2 sw; omega)
-            (by unfold cME cO2 sw; omega)
-        · exact kk₂ _ (by unfold eA sw; norm_num) (by unfold eA sw; norm_num) (by unfold eA cO2 sw; omega)
-            (by unfold eA cO2 sw; omega)
-        · exact kk₂ _ (by unfold oUp sw; norm_num) (by unfold oUp sw; norm_num) (by unfold oUp cO2 sw; omega)
-            (by unfold oUp cO2 sw; omega)
-        · exact kk₂ _ (by unfold oDn sw; norm_num) (by unfold oDn sw; norm_num) (by unfold oDn cO2 sw; omega)
-            (by unfold oDn cO2 sw; omega)
+        · exact kk₂ _ (by decide) (by decide) (by decide)
+            (by decide)
+        · exact kk₂ _ (by decide) (by decide) (by decide)
+            (by decide)
+        · exact kk₂ _ (by decide) (by decide) (by decide)
+            (by decide)
+        · exact kk₂ _ (by decide) (by decide) (by decide)
+            (by decide)
       have same2 : ∀ r, BestR r → c₂.nreg r = c.nreg r := fun r hr => by
         rw [← same1 r hr]
         have := bestR_reg (Or.inl hr)
@@ -258,18 +245,17 @@ theorem offerC_irs {J : Merge.Junction} (hI : IInv W c₀ c) (hK₀ : Consts c�
         same2 _ (Or.inr (Or.inr (Or.inl rfl))),
         lblOf_congr (fun q hq => same2 q (Or.inr (Or.inr (Or.inr hq)))),
         same2 _ (Or.inr (Or.inr (Or.inr (Or.inl rfl))))⟩
-      have k02 : c₂.nreg K0 = 0 := (hK₀.fix hI₂).1
+      have k02 := (hK₀.fix hI₂).1
       by_cases h4 : c₂.nreg K0 < c₂.nreg cO2
       · rw [k02] at h4
-        have hlt2 : oc < ob := d1.2.1 (by have := d1.1; omega)
-        exact (IRS.ifT (by rw [k02]; exact h4) (takeIRS c₂ hI₂ fr2 keepc₂ hlt (Or.inr hlt2))).mono
-          (by norm_num) (fun _ h => h)
+        have hlt2 := d1.2.1 (by have := d1.1; omega)
+        exact (IRS.ifT (by rw [k02]; exact h4) (takeIRS c₂ hI₂ fr2 keepc₂ hlt (Or.inr hlt2))).weaken
       · rw [k02] at h4
         have hnlt2 : ¬ oc < ob := fun h => by have := d1.2.2 h; omega
         refine IRS.mono (K := 176 + 2) (IRS.ifF (by rw [k02]; exact h4) ?_) (by norm_num) (fun _ h => h)
         by_cases h5 : c₂.nreg K0 < c₂.nreg (cO2 + 1)
         · rw [k02] at h5
-          have hlt3 : ob < oc := d2.2.1 (by have := d2.1; omega)
+          have hlt3 := d2.2.1 (by have := d2.1; omega)
           refine IRS.mono (K := 0 + 2) (IRS.ifT (by rw [k02]; exact h5) (IRS.skip hI₂ rfl)) (by norm_num) ?_
           rintro c' rfl
           exact ⟨by rw [bs2.1]; exact hbF, by rw [bs2.2.2.2.2]; exact hbN, fun h => absurd hlt h,
@@ -280,18 +266,18 @@ theorem offerC_irs {J : Merge.Junction} (hI : IInv W c₀ c) (hK₀ : Consts c�
             have : ¬ ob < oc := fun h => by have := d2.2.2 h; omega
             linarith [not_lt.1 this, not_lt.1 hnlt2]
           refine IRS.mono (K := 60 + 2) (IRS.ifF (by rw [k02]; exact h5) ?_) (by norm_num) (fun _ h => h)
-          have hsN : IScr bN := iscr_sw' (by norm_num) (by norm_num)
+          have hsN : IScr bN := iscr_sw'
           have hsL : ∀ i, i < 4 → IScr (bL + i) := fun i hi =>
             iscr_sw (by unfold bL sw; omega) (by unfold bL sw; omega)
           have hNL : ∀ i, i < 4 → bN ≠ bL + i := fun i hi => by unfold bN bL sw; omega
           have hKN : ∀ k, k = K1 ∨ k = K2 ∨ k = K3 ∨ k = K4 → ¬ LblR bN bL k := by
-            rintro k (rfl | rfl | rfl | rfl) <;> simp only [LblR, bN, bL, K1, K2, K3, K4, sw] <;> omega
-          have hN2 : c₂.nreg bN ≤ 4 := by rw [bs2.2.2.2.2]; exact hbN
+            rintro k (rfl | rfl | rfl | rfl) <;> simp [LblR, bN, bL, K1, K2, K3, K4, sw] <;> omega
+          have hN2 : c₂.nreg bN ≤ 4 := by rwa [bs2.2.2.2.2]
           refine IRS.seq (K₁ := 30) (K₂ := 30) (addLab_irs (r := oUp) hI₂ (hK₀.fix hI₂) hsN hsL hNL
-            (by unfold oUp bN sw; omega) (fun i hi => by unfold oUp bL sw; omega) hKN hN2 hW4) ?_
+            (by decide) (fun i hi => by unfold oUp bL sw; omega) hKN hN2 hW4) ?_
           rintro c₃ hI₃ hA₃ hA₃' ⟨g1, g2, g3, g4⟩
           refine (addLab_irs (r := oDn) hI₃ (hK₀.fix hI₃) hsN hsL hNL
-            (by unfold oDn bN sw; omega) (fun i hi => by unfold oDn bL sw; omega) hKN g1 hW4).mono
+            (by decide) (fun i hi => by unfold oDn bL sw; omega) hKN g1 hW4).mono
             le_rfl ?_
           rintro c' ⟨f1, f2, f3, f4⟩
           have nLF : ¬ LblR bN bL bF := by unfold LblR bN bL bF sw; omega

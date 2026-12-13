@@ -25,18 +25,7 @@ theorem hostAt_agree {m m' : ℕ → ℕ} {h E : ℕ} {H : Host} (hH : HostAt m 
     (hE : h + 3 * H.length + 4 ≤ E) (he : ∀ a, a < E → m' a = m a) : HostAt m' h H := by
   obtain ⟨h0, h1⟩ := hH
   refine ⟨by rw [he _ (by omega)]; exact h0, fun i hi => ?_⟩
-  have := h1 i hi
-  revert this
-  cases H.getD i (.run 0 0) with
-  | run a l =>
-    intro h; simp only at h ⊢
-    rw [he _ (by omega), he _ (by omega), he _ (by omega)]; exact h
-  | pt x =>
-    cases x with
-    | vtx j => intro h; simp only at h ⊢; rw [he _ (by omega), he _ (by omega)]; exact h
-    | onEdge e j =>
-      intro h; simp only at h ⊢
-      rw [he _ (by omega), he _ (by omega), he _ (by omega)]; exact h
+  grind
 
 /-- **Copying a chain descriptor** (host layout below `E`, the five words copied to `d`). -/
 theorem chainDescAt_copy {m m' : ℕ → ℕ} {bw d E : ℕ} {Q : Polygon} {H : Host} {C : Chain}
@@ -49,7 +38,7 @@ theorem chainDescAt_copy {m m' : ℕ → ℕ} {bw d E : ℕ} {Q : Polygon} {H : 
   have c2 := hc 2 (by omega)
   have c3 := hc 3 (by omega)
   have c4 := hc 4 (by omega)
-  simp only [add_zero] at c0
+  simp [add_zero] at c0
   refine ⟨?_, h1, by rw [c1]; exact h2, by rw [c2]; exact h3, by rw [c3]; exact h4,
     by rw [c4]; exact h5⟩
   rw [c0]
@@ -63,13 +52,13 @@ theorem chainWF_copy {P : Polygon} {m m' : ℕ → ℕ} {bw d E E' : ℕ} {H : H
   obtain ⟨hl, hHW, hEb, hs⟩ := hwf.2 H C hC
   refine ⟨hd, fun H' C' hC' => ?_⟩
   have c0 : m' d = m bw := by simpa using hc 0 (by omega)
-  have hH' : HostAt m' (m bw) H := hostAt_agree hC.1 hEb he
-  have hHH : H' = H := NFLoc.hostAt_unique (by rw [← c0]; exact hC'.1) hH'
+  have hH' := hostAt_agree hC.1 hEb he
+  have hHH := NFLoc.hostAt_unique (by rw [← c0]; exact hC'.1) hH'
   subst hHH
   refine ⟨hl, hHW, by rw [c0]; omega, ?_⟩
   have e1 : C'.s = C.s := by rw [← hC'.2.2.1, ← hC.2.2.1, hc 1 (by omega)]
   have e2 : C'.P = C.P := by rw [hC'.2.1, hC.2.1]
-  rw [e1, e2]; exact hs
+  rwa [e1, e2]
 
 /-- **The copied model descriptor**: `m' A = 0` and the five words of the chain descriptor at
 `bw` copied to `A + 1` describe the chain model and are well formed below any `E' ≥ A + 6`. -/
@@ -89,12 +78,12 @@ theorem modelDesc_agree {P : Polygon} {m m' : ℕ → ℕ} {A E : ℕ} {H : Host
     (he : ∀ a, a < E → m' a = m a) :
     ModelDescAt m' A (Qof P) (chainModel C) ∧ ModelDescWF P E m' A ∧
       ChainDescAt m' (A + 1) (Qof P) H C ∧ m' A = 0 := by
-  have hcw : ChainWF P E m (A + 1) := hwf.2 h0
+  have hcw := hwf.2 h0
   obtain ⟨-, -, hEb, -⟩ := hcw.2 H C hC
   have hA6 := hwf.1
   have hc : ∀ j, j < 5 → m' (A + 1 + j) = m (A + 1 + j) := fun j hj => he _ (by omega)
   have hC' := chainDescAt_copy hC hEb he hc
-  have h0' : m' A = 0 := by rw [he _ (by omega)]; exact h0
+  have h0' : m' A = 0 := by grind
   exact ⟨Or.inl ⟨h0', H, C, hC', rfl⟩, ⟨hA6, fun _ => chainWF_copy hcw hC he hc (by omega) le_rfl⟩,
     hC', h0'⟩
 

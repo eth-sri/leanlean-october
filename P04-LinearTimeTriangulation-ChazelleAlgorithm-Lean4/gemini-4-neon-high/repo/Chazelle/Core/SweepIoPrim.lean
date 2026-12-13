@@ -68,7 +68,8 @@ theorem okB_cps (W : ℕ) (m : ℕ → ℕ) : ∀ (l : List (ℕ × ℕ)) (f : �
   | (d, s) :: l, _f, h => ⟨h (d, s) List.mem_cons_self,
       okB_cps W m l _ fun p hp => h p (List.mem_cons_of_mem _ hp)⟩
 
-theorem iscr_sw {r : ℕ} (h1 : 240700 ≤ r) (h2 : r < 250000) : IScr r := Or.inl ⟨h1, h2⟩
+theorem iscr_sw {r : ℕ} (h1 : 240700 ≤ r := by first | (simp only [sw]; omega) | decide)
+    (h2 : r < 250000 := by first | (simp only [sw]; omega) | decide) : IScr r := Or.inl ⟨h1, h2⟩
 
 theorem not_oracle_sw {r : ℕ} (h1 : 240000 ≤ r) (h2 : r < 250000) : bandOf r ∉ oracleBands := by
   rw [band_sw h1 h2]; decide
@@ -106,8 +107,7 @@ theorem ChainCtx.hostReg {P : Polygon} {W : ℕ} {c : Config} {dsc : ℕ} {C : C
     ∀ H', HostAt c.nmem (c.nmem (c.nreg dsc)) H' → HostRegular P.n H' := by
   obtain ⟨-, -, -, ⟨H, hC, hreg⟩, -, -⟩ := h
   intro H' hH'
-  rw [← NFLoc.hostAt_unique hC.1 hH']
-  exact hreg
+  rwa [← NFLoc.hostAt_unique hC.1 hH']
 
 /-! ## A generic call -/
 
@@ -141,7 +141,7 @@ theorem callP_irs {ins outs : List (ℕ × ℕ)} {s : Stmt} {B' : Finset ℕ}
   have hsc1 : ∀ p ∈ ins, IScr p.1 := fun p hp => Or.inr (hin3 p hp)
   have hsc2 : ∀ p ∈ outs, IScr p.1 := fun p hp => iscr_sw (hout3 p hp).1 (hout3 p hp).2
   refine (IRS.seq (K₂ := K + outs.length)
-    (IRS.block (P := P) (cps ins) hI (okB_cps W _ ins _ hsc1)) ?_).mono
+    (IRS.block (cps ins) hI (okB_cps W _ ins _ hsc1)) ?_).mono
     (by rw [cps_length]; omega) (fun _ h => h)
   intro c₁ hI₁ hA₁ hA₁' hc₁
   subst hc₁
@@ -158,27 +158,20 @@ theorem callP_irs {ins outs : List (ℕ × ℕ)} {s : Stmt} {B' : Finset ℕ}
     show regB c.nmem (cps ins) c.nreg ALLOC + K ≤ W
     rw [hA1]; rw [cps_length] at hA₁'; omega)) ?_
   rintro c₂ hI₂ hA₂ hA₂' ⟨hpost, -, hm₂, hk₂⟩
-  refine (IRS.block (P := P) (cps outs) hI₂ (okB_cps W _ outs _ hsc2)).mono (by rw [cps_length])
+  refine (IRS.block (cps outs) hI₂ (okB_cps W _ outs _ hsc2)).mono (by rw [cps_length])
     ?_
   intro c' hc'
   subst hc'
   obtain ⟨f1, f2⟩ := regB_cps c₂.nmem outs c₂.nreg hout1 hout2
   refine ⟨c₁, c₂, rfl, e1, e2, hpost, f1, fun r hr ho hra => ?_, ?_, ?_⟩
-  · show regB c₂.nmem (cps outs) c₂.nreg r = c.nreg r
-    rw [f2 r ho, hk₂ r hr hra]
-    show regB c.nmem (cps ins) c.nreg r = c.nreg r
-    exact e2 r (fun h => by
-      obtain ⟨p, hp, rfl⟩ := List.mem_map.1 h
-      exact hr (hin3 p hp))
+  · grind
   · show c.nreg ALLOC ≤ regB c₂.nmem (cps outs) c₂.nreg ALLOC
     rw [f2 ALLOC (fun h => by
       obtain ⟨p, hp, hpa⟩ := List.mem_map.1 h
       have := hout3 p hp; rw [hpa] at this; unfold ALLOC at this; omega)]
     have : c₁.nreg ALLOC = c.nreg ALLOC := hA1
     omega
-  · intro a ha
-    show c₂.nmem a = c.nmem a
-    exact hm₂ a (by show a < regB c.nmem (cps ins) c.nreg ALLOC; rw [hA1]; exact ha)
+  · simp_all
 
 end
 
@@ -205,17 +198,10 @@ theorem band5_oracle {r : ℕ} (h1 : 50000 ≤ r) (h2 : r < 60000) : bandOf r �
   have : bandOf r = bLocate := by unfold bandOf bLocate; omega
   rw [this]; decide
 
-theorem nodup3 {a b d : ℕ} (h1 : a ≠ b) (h2 : a ≠ d) (h3 : b ≠ d) : [a, b, d].Nodup := by
-  simp [h1, h2, h3]
+theorem nodup3 {a b d : ℕ} (h1 : a ≠ b) (h2 : a ≠ d) (h3 : b ≠ d) : [a, b, d].Nodup := by simp_all
 
 theorem nodup4 {a b d e : ℕ} (h1 : a ≠ b) (h2 : a ≠ d) (h3 : a ≠ e) (h4 : b ≠ d) (h5 : b ≠ e)
-    (h6 : d ≠ e) : [a, b, d, e].Nodup := by
-  simp [h1, h2, h3, h4, h5, h6]
-
-/-! ## `arrivalPos` -/
-
-/-- **The result of an arrival-position call** at registers `f, p, hc`: flag `1` and a proper
-arrival position, or flag `0` and no arrival position. -/
+    (h6 : d ≠ e) : [a, b, d, e].Nodup := by simp_all
 def ArrAt (P : Polygon) (C : Chain) (e h ρ f p hc : ℕ) : Prop :=
   f ≤ 1 ∧
     (f = 1 → p < (chainModel C).W.n ∧ ProperPos (chainModel C) (Qof P) P.n ⟨p, hc⟩ ∧
@@ -249,35 +235,35 @@ theorem callArr_irs {dsc re rh rd o : ℕ} {C : Chain} (hI : IInv W c₀ c)
     (ins := [(50200, dsc), (50201, re), (50202, rh), (50203, rd)])
     (outs := [(o, 50210), (o + 1, 50211), (o + 2, 50212)]) arrivalPos_meets primBands_oracle hI
     (nodup4 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num))
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]; omega)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+    (by simp; omega)
+    (by simp
         exact ⟨band5_oracle (by norm_num) (by norm_num), band5_oracle (by norm_num) (by norm_num),
           band5_oracle (by norm_num) (by norm_num), band5_oracle (by norm_num) (by norm_num)⟩)
     (nodup3 (by omega) (by omega) (by omega))
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]; omega)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]; omega)
+    (by simp; omega)
+    (by simp; omega)
     (fun c₁ hm hA e1 e2 => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at e1
+      simp at e1
       obtain ⟨g0, g1, g2, g3⟩ := e1
       refine primPre_of (hctx.transport g0 (fun a _ => by rw [hm]) (by rw [hA])) ?_
       refine ⟨⟨?_, ?_, ?_⟩, hctx.2.2.2.2.1, hctx.2.2.2.2.2⟩
-      · rw [g1]; exact he
-      · rw [g1, g2]; exact hpp
+      · rwa [g1]
+      · rwa [g1, g2]
       · rw [g1, g2]; exact hy)
-    (by simp only [List.length_cons, List.length_nil]; omega)
+    (by omega)
   refine h.mono (by simp) ?_
   rintro c' ⟨c₁, c₂, hm, e1, e2, hpost, f1, hk, hA, hm'⟩
-  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at e1 f1
+  simp at e1 f1
   obtain ⟨g0, g1, g2, g3⟩ := e1
   obtain ⟨k0, k1, k2⟩ := f1
   obtain ⟨H, hC, -⟩ := hctx.2.2.2.1
-  have hC₁ : ChainDescAt c₁.nmem (c₁.nreg 50200) (Qof P) H C := by rw [hm, g0]; exact hC
+  have hC₁ : ChainDescAt c₁.nmem (c₁.nreg 50200) (Qof P) H C := by rwa [hm, g0]
   have hres := hpost H C hC₁
   unfold ArrOut ArrRes at hres
   rw [g1, g2, g3] at hres
   obtain ⟨r1, r2, r3⟩ := hres
   refine ⟨⟨by rw [k0]; exact r1, fun hf => ?_, fun hf => ?_⟩, fun r hr h0 h1 h2 hra => hk r hr
-    (by simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false]; omega)
+    (by simp; omega)
     hra, hA, hm'⟩
   · rw [k0] at hf; rw [k1, k2]; exact r2 hf
   · rw [k0] at hf; exact r3 hf
@@ -292,13 +278,11 @@ theorem absRec_transport {c c' : Config} {r r' : ℕ} {x R : ℝ} (h : AbsRec P 
   obtain ⟨hR, h⟩ := h
   refine ⟨hR, ?_⟩
   rcases h with ⟨k, hx⟩ | ⟨k, hx⟩ | ⟨k, hx, s, hs, hl, he⟩
-  · exact Or.inl ⟨by rw [h0, k], hx⟩
-  · exact Or.inr (Or.inl ⟨by rw [h0, k], hx⟩)
+  · simp_all
+  · simp_all
   · refine Or.inr (Or.inr ⟨by rw [h0, k], hx, s, ?_, hl, he⟩)
-    have e2 : c'.nreg (r' + 1 + 1) = c.nreg (r + 1 + 1) := by
-      rw [show r' + 1 + 1 = r' + 2 by ring, show r + 1 + 1 = r + 2 by ring]; exact h2
-    have e3 : c'.nreg (r' + 1 + 2) = c.nreg (r + 1 + 2) := by
-      rw [show r' + 1 + 2 = r' + 3 by ring, show r + 1 + 2 = r + 3 by ring]; exact h3
+    have e2 : c'.nreg (r' + 1 + 1) = c.nreg (r + 1 + 1) := by omega
+    have e3 : c'.nreg (r' + 1 + 2) = c.nreg (r + 1 + 2) := by omega
     cases s with
     | vtx i => exact ⟨by rw [h1]; exact hs.1, by rw [e2]; exact hs.2⟩
     | onEdge e k => exact ⟨by rw [h1]; exact hs.1, by rw [e2]; exact hs.2.1, by rw [e3]; exact hs.2.2⟩
@@ -327,35 +311,35 @@ theorem callAbs_irs {dsc re rh o : ℕ} {C : Chain} (hI : IInv W c₀ c)
     (outs := [(o, 50210), (o + 1, 50211), (o + 2, 50212), (o + 3, 50213)]) absKey_meets
     primBands_oracle hI
     (nodup3 (by norm_num) (by norm_num) (by norm_num))
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]; omega)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+    (by simp; omega)
+    (by simp
         exact ⟨band5_oracle (by norm_num) (by norm_num), band5_oracle (by norm_num) (by norm_num),
           band5_oracle (by norm_num) (by norm_num)⟩)
     (nodup4 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega))
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]; omega)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]; omega)
+    (by simp; omega)
+    (by simp; omega)
     (fun c₁ hm hA e1 e2 => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at e1
+      simp at e1
       obtain ⟨g0, g1, g2⟩ := e1
       have hctx₁ := hctx.transport g0 (fun a _ => by rw [hm]) (by rw [hA])
       refine primPre_of hctx₁ ⟨⟨?_, ?_, ?_⟩, ?_⟩
-      · rw [g1]; exact he
-      · rw [g1, g2]; exact hpp
-      · rw [g1, g2]; exact hy
+      · rwa [g1]
+      · rwa [g1, g2]
+      · rwa [g1, g2]
       · rw [hm, g0]; exact hctx.hostReg)
-    (by simp only [List.length_cons, List.length_nil]; omega)
+    (by omega)
   refine h.mono (by simp) ?_
   rintro c' ⟨c₁, c₂, hm, e1, e2, hpost, f1, hk, hA, hm'⟩
-  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at e1 f1
+  simp at e1 f1
   obtain ⟨g0, g1, g2⟩ := e1
   obtain ⟨k0, k1, k2, k3⟩ := f1
   obtain ⟨H, hC, -⟩ := hctx.2.2.2.1
-  have hC₁ : ChainDescAt c₁.nmem (c₁.nreg 50200) (Qof P) H C := by rw [hm, g0]; exact hC
+  have hC₁ : ChainDescAt c₁.nmem (c₁.nreg 50200) (Qof P) H C := by rwa [hm, g0]
   have hres := hpost H C hC₁
   unfold AbsKeyOut at hres
   rw [g1, g2] at hres
   refine ⟨absRec_transport hres k0 k1 k2 k3, fun r hr h0 hra => hk r hr
-    (by simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false]; omega)
+    (by simp; omega)
     hra, hA, hm'⟩
 
 /-- `absCmp` of the records at `a … a + 3` and `b … b + 3`, output bit at `o`. -/
@@ -363,7 +347,6 @@ def callAbsCmp (a b o : ℕ) : Stmt :=
   callP [(50201, a), (50202, a + 1), (50203, a + 2), (50204, a + 3), (50205, b),
     (50206, b + 1), (50207, b + 2), (50208, b + 3)] absCmp [(o, 50210)]
 
-set_option maxRecDepth 20000 in
 theorem callAbsCmp_irs {a b o : ℕ} (hI : IInv W c₀ c) (hG : GoodEnv P) (hW : P.n + 3 ≤ W)
     (hr : 240000 ≤ a ∧ a + 3 < 250000 ∧ 240000 ≤ b ∧ b + 3 < 250000)
     (ho : 240700 ≤ o ∧ o < 250000) {x₁ x₂ R : ℝ} (h₁ : AbsRec P c a x₁ R)
@@ -379,28 +362,28 @@ theorem callAbsCmp_irs {a b o : ℕ} (hI : IInv W c₀ c) (hG : GoodEnv P) (hW :
       (50206, b + 1), (50207, b + 2), (50208, b + 3)])
     (outs := [(o, 50210)]) absCmp_meets primBands_oracle hI
     (by simp)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]; omega)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+    (by simp; omega)
+    (by simp
         exact ⟨hb _ le_rfl (by norm_num), hb _ (by norm_num) (by norm_num),
           hb _ (by norm_num) (by norm_num), hb _ (by norm_num) (by norm_num),
           hb _ (by norm_num) (by norm_num), hb _ (by norm_num) (by norm_num),
           hb _ (by norm_num) (by norm_num), hb _ (by norm_num) le_rfl⟩)
     (by simp)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq]; omega)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq]; omega)
+    (by simp; omega)
+    (by simp; omega)
     (fun c₁ hm hA e1 e2 => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at e1
+      simp at e1
       obtain ⟨g1, g2, g3, g4, g5, g6, g7, g8⟩ := e1
       exact ⟨hG, hW, x₁, x₂, R, absRec_transport h₁ g1 g2 g3 g4,
         absRec_transport h₂ g5 g6 g7 g8⟩)
-    (by simp only [List.length_cons, List.length_nil]; omega)
+    (by omega)
   refine h.mono (by simp) ?_
   rintro c' ⟨c₁, c₂, hm, e1, e2, hpost, f1, hk, hA, hm'⟩
-  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at e1 f1
+  simp at e1 f1
   obtain ⟨g1, g2, g3, g4, g5, g6, g7, g8⟩ := e1
   have hres := hpost x₁ x₂ R (absRec_transport h₁ g1 g2 g3 g4) (absRec_transport h₂ g5 g6 g7 g8)
   refine ⟨BitIs.of_eq hres f1, fun r hr h0 hra => hk r hr
-    (by simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false]; omega)
+    (by simp; omega)
     hra, hA, hm'⟩
 
 /-! ## `offCmp` -/
@@ -439,39 +422,39 @@ theorem callOff_irs {dsc ex hx ey hy g o : ℕ} {C : Chain} (hI : IInv W c₀ c)
     (ins := [(50200, dsc), (50201, ex), (50202, hx), (50203, ey), (50204, hy), (50205, g)])
     (outs := [(o, 50210), (o + 1, 50211)]) offCmp_meets primBands_oracle hI
     (by simp)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]; omega)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+    (by simp; omega)
+    (by simp
         exact ⟨hb _ le_rfl (by norm_num), hb _ (by norm_num) (by norm_num),
           hb _ (by norm_num) (by norm_num), hb _ (by norm_num) (by norm_num),
           hb _ (by norm_num) (by norm_num), hb _ (by norm_num) le_rfl⟩)
     (nodup2 (by omega))
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]; omega)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]; omega)
+    (by simp; omega)
+    (by simp; omega)
     (fun c₁ hm hA e1 e2 => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at e1
+      simp at e1
       obtain ⟨g0, g1, g2, g3, g4, g5⟩ := e1
       have hctx₁ := hctx.transport g0 (fun a _ => by rw [hm]) (by rw [hA])
       refine primPre_of hctx₁ ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, hctx.2.2.2.2.2⟩
-      · rw [g1]; exact hex
-      · rw [g3]; exact hey
-      · rw [g5]; exact hg
-      · rw [g1, g2]; exact hpx
-      · rw [g3, g4]; exact hpy
-      · rw [g1, g2]; exact h6x
+      · rwa [g1]
+      · rwa [g3]
+      · rwa [g5]
+      · rwa [g1, g2]
+      · rwa [g3, g4]
+      · rwa [g1, g2]
       · rw [g3, g4]; exact h6y)
-    (by simp only [List.length_cons, List.length_nil]; omega)
+    (by omega)
   refine h.mono (by simp) ?_
   rintro c' ⟨c₁, c₂, hm, e1, e2, hpost, f1, hk, hA, hm'⟩
-  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at e1 f1
+  simp at e1 f1
   obtain ⟨g0, g1, g2, g3, g4, g5⟩ := e1
   obtain ⟨k0, k1⟩ := f1
   obtain ⟨H, hC, -⟩ := hctx.2.2.2.1
-  have hC₁ : ChainDescAt c₁.nmem (c₁.nreg 50200) (Qof P) H C := by rw [hm, g0]; exact hC
+  have hC₁ : ChainDescAt c₁.nmem (c₁.nreg 50200) (Qof P) H C := by rwa [hm, g0]
   have hres := hpost H C hC₁
   unfold OffOut at hres
-  simp only [g1, g2, g3, g4, g5] at hres
+  simp [g1, g2, g3, g4, g5] at hres
   refine ⟨BitIs.of_eq hres.1 k0, BitIs.of_eq hres.2 k1, fun r hr h0 h1 hra => hk r hr
-    (by simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false]; omega)
+    (by simp; omega)
     hra, hA, hm'⟩
 
 end

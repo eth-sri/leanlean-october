@@ -118,16 +118,16 @@ theorem clusterProg_meets : Meets clusterProg {bCluster}
     rintro u w ⟨d, hd, -, hv, hh, hu, hw'⟩
     replace hd : d < g.N := hd
     have ho : c2.nmem (g.bO + d) < g.N := by rw [(hmap2 ⟨d, hd⟩).1]; exact (M.opp ⟨d, hd⟩).2
-    simp only [primalEnv] at hv
+    simp [primalEnv] at hv
     rw [view_lt hd] at hv
-    simp only [Env.head, primalEnv] at hh
+    simp [Env.head, primalEnv] at hh
     rw [view_lt hd, view_lt ho] at hh
     rw [(hmap2 ⟨d, hd⟩).2.2] at hv
     rw [(hmap2 ⟨d, hd⟩).1] at hh
     replace hh : (M.vert (M.opp ⟨d, hd⟩) : ℕ) = w := (hmap2 (M.opp ⟨d, hd⟩)).2.2.symm.trans hh
     have huμ : u < g.μ := by rw [← hv]; exact (M.vert _).2
     have hwμ : w < g.μ := by rw [← hh]; exact (M.vert _).2
-    simp only [primalEnv] at hu hw'
+    simp [primalEnv] at hu hw'
     rw [view_lt huμ] at hu
     rw [view_lt hwμ] at hw'
     have hu' := (hflag2 u huμ).not.mp hu
@@ -172,7 +172,7 @@ theorem clusterProg_meets : Meets clusterProg {bCluster}
         c5.nmem (g.base 2 + v) = l) = ((Finset.range g.μ).filter
         (fun v => c2.nmem (g.base 48 + v) ≠ 1)).filter (fun v => c3.nmem (g.base 2 + v) = l) := by
       ext v
-      simp only [Finset.mem_filter, Finset.mem_range]
+      simp [Finset.mem_filter, Finset.mem_range]
       constructor
       · rintro ⟨hv, h1, h2⟩; exact ⟨⟨hv, by rw [← hDF v hv]; exact h1⟩, by rw [← hLAB]; exact h2⟩
       · rintro ⟨⟨hv, h1⟩, h2⟩; exact ⟨hv, by rw [hDF v hv]; exact h1, by rw [hLAB]; exact h2⟩
@@ -180,11 +180,11 @@ theorem clusterProg_meets : Meets clusterProg {bCluster}
     have hc := class_card hI2 hstep (lab := fun v => c3.nmem (g.base 2 + v))
       (X := (Finset.range g.μ).filter (fun v => c2.nmem (g.base 48 + v) ≠ 1))
       (fun v hv => by
-        simp only [Finset.mem_filter, Finset.mem_range] at hv
+        simp [Finset.mem_filter, Finset.mem_range] at hv
         have := (hflag2 v hv.1).not.mp hv.2; push Not at this
         exact ⟨hv.1, this.2, this.1⟩)
       (fun x hx y hy h => by
-        simp only [Finset.mem_filter, Finset.mem_range] at hx hy
+        simp [Finset.mem_filter, Finset.mem_range] at hx hy
         exact (hlab3 x y hx.1 hy.1 hx.2 hy.2).mp h) l
     exact le_trans hc (s_le_sq rfl rfl)
   · -- the frame
@@ -192,7 +192,7 @@ theorem clusterProg_meets : Meets clusterProg {bCluster}
       fun x hx => ?_, fun x _ => by rw [hrm5, hrm4, hrm3, hrm2, hrm1],
       by rw [ho5, ho4, ho3, ho2, ho1], by rw [hA5, eA]; omega, by rw [hA5]; omega⟩
     · have : r < 130000 ∨ 140000 ≤ r := by
-        simp only [Finset.mem_singleton, bandOf, bCluster] at hr; omega
+        simp [bandOf, bCluster] at hr; omega
       rw [hr5 r hra, hr4 r (by omega) (by omega), hr3 r (by unfold LabRG; omega),
         hr2 r (by omega), hr1 r (by omega)]
     · rw [hm5, hm4, hm3 _ (by rw [eA] at hx; omega)]; exact hm12 x hx

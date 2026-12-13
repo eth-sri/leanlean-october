@@ -65,7 +65,7 @@ theorem map_sound (hP : J.P.Simple) {a : Point} {σ : ℝ} (hσ : σ = 1 ∨ σ 
       ((b₁ J + d) % (chainModel J.left).W.n) t) :
     SideAttach (chainModel J.whole).W (Merge.shoot J.whole a σ) (mEdge J d) t ∧
       oW J ((mEdge J d : ℝ) + t) = (Lst J : ℝ) + ψ J d + t := by
-  have hn : (chainModel J.whole).W.n = 2 * J.whole.m + 7 := cm_n J.whole
+  have hn := cm_n J.whole
   have hn₁ : (chainModel J.left).W.n = 2 * J.left.m + 7 := cm_n J.left
   have hm : J.whole.m = J.m₁ + J.m₂ := rfl
   have hm1 : J.left.m = J.m₁ := rfl
@@ -146,7 +146,7 @@ theorem map_sound (hP : J.P.Simple) {a : Point} {σ : ℝ} (hσ : σ = 1 ∨ σ 
     rw [hb] at hA hnv viaGen viaSplit
     by_cases hdl : d < lL1 J
     · have hψ : ψ J d = d := by unfold ψ; rw [ite_eq_right (by omega)]
-      refine viaGen d (by omega) (fun ht => ⟨fun hd0 => ?_, by omega⟩) ?_ (by rw [hψ, hlOff])
+      refine viaGen d (by omega) (fun ht => ⟨fun hd0 => ?_, by omega⟩) ?_ (by omega)
       · apply hnv ht
         rw [hd0, add_zero, Nat.mod_eq_of_lt (by omega)]
         exact left_v_pt
@@ -160,7 +160,7 @@ theorem map_sound (hP : J.P.Simple) {a : Point} {σ : ℝ} (hσ : σ = 1 ∨ σ 
         · have ht : t = 0 := by by_contra h; exact hsplit ⟨by omega, hd1, h⟩
           refine viaSplit (by omega) ht (Or.inr ?_) ?_
           · rw [hd1, hl1, hn₁, hm1, Nat.mod_eq_of_lt (by omega)]; omega
-          · have hψ : ψ J d = lL1 J := by unfold ψ; rw [ite_eq_right (by omega)]; exact hd1
+          · have hψ : ψ J d = lL1 J := by unfold ψ; rwa [ite_eq_right (by omega)]
             rw [hψ, hlOff]
         · have hd2 : lL1 J + 7 ≤ d := by
             by_contra h; exact hgap ⟨by omega, by omega, by omega⟩
@@ -173,7 +173,7 @@ theorem map_sound (hP : J.P.Simple) {a : Point} {σ : ℝ} (hσ : σ = 1 ∨ σ 
                 6 + (2 * J.m₁ + 7) by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
             · rw [hψ, hlOff]; omega
           · refine viaGen (d - 7) (by omega) (fun ht => ⟨by omega, fun h => hs ⟨by omega, ht⟩⟩)
-              ?_ (by rw [hψ, hlOff])
+              ?_ (by omega)
             unfold dq; rw [ite_eq_right (by omega), h7, show d - 7 + 7 = d by omega]
   · -- `v` is the top of `C`: no gap, `ψ = id`
     obtain ⟨hτ0, hδ0, hl1, hl2, hll⟩ := nvt_left J hP hVNT
@@ -190,8 +190,7 @@ theorem map_sound (hP : J.P.Simple) {a : Point} {σ : ℝ} (hσ : σ = 1 ∨ σ 
           (by rw [hψ]; omega)
         by_contra h0
         apply hnv ht
-        rw [show d = 0 by omega, add_zero, Nat.mod_eq_of_lt (by omega)]
-        exact hp26
+        rwa [show d = 0 by omega, add_zero, Nat.mod_eq_of_lt (by omega)]
       · refine viaGen (d - 7) (by omega) (fun ht => ⟨fun h0 => ?_, by omega⟩) ?_
           (by rw [hψ]; omega)
         · apply hnv ht
@@ -209,14 +208,12 @@ theorem map_sound (hP : J.P.Simple) {a : Point} {σ : ℝ} (hσ : σ = 1 ∨ σ 
       by_cases hd2 : d < 2 * J.m₁
       · refine viaGen d (by omega) (fun ht => ⟨fun h0 => ?_, by omega⟩) ?_ (by rw [hψ, hlo])
         · apply hnv ht
-          rw [h0, Nat.mod_eq_of_lt (by omega)]
-          exact hp6
+          rwa [h0, Nat.mod_eq_of_lt (by omega)]
         · unfold dq; rw [ite_eq_left (by omega)]
       · refine viaBox (d - 2 * J.m₁) hVNT (by omega) (fun ht => ?_) ?_ ?_ ?_
         · by_contra h0
           apply hnv ht
-          rw [show 6 + 0 + d = 2 * J.left.m + 6 by omega, Nat.mod_eq_of_lt (by omega)]
-          exact hp26
+          rwa [show 6 + 0 + d = 2 * J.left.m + 6 by omega, Nat.mod_eq_of_lt (by omega)]
         · rw [hb, hτ0]
           congr 1
           omega

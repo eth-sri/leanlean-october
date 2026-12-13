@@ -64,9 +64,9 @@ theorem condSub_exec (hw : WordsBounded W c) (dst a b : ℕ) :
       Out c c' [dst] := by
   unfold condSub
   by_cases h : c.nreg a < c.nreg b
-  · obtain ⟨c', e, v, o⟩ := out_instr (P := P) (Exec.copyN hw dst a)
+  · obtain ⟨c', e, v, o⟩ := out_instr (Exec.copyN hw dst a)
     exact ⟨c', _, by omega, .ifLtN_true h e, by rw [v, ite_eq_left h], o⟩
-  · obtain ⟨c', e, v, o⟩ := out_instr (P := P) (Exec.subN hw dst a b)
+  · obtain ⟨c', e, v, o⟩ := out_instr (Exec.subN hw dst a b)
     exact ⟨c', _, by omega, .ifLtN_false h e, by rw [v, ite_eq_right h], o⟩
 
 /-! ## The tour step of a tour position -/
@@ -83,14 +83,14 @@ theorem candS_exec (hw : WordsBounded W c) {dst jr sr mr : ℕ} (hd1 : dst ≠ j
       Out c c' [dst] := by
   unfold candS
   by_cases h : c.nreg jr < c.nreg sr
-  · obtain ⟨c₁, e₁, v₁, o₁⟩ := out_instr (P := P) (Exec.subN hw dst mr sr)
-    obtain ⟨c₂, e₂, v₂, o₂⟩ := out_instr (P := P) (Exec.addN e₁.wb_right dst dst jr
-      (by rw [v₁, o₁.1 jr (by simp [hd1.symm]), hm, hs, hj]; rw [hj, hs] at h; omega))
+  · obtain ⟨c₁, e₁, v₁, o₁⟩ := out_instr (Exec.subN hw dst mr sr)
+    obtain ⟨c₂, e₂, v₂, o₂⟩ := out_instr (Exec.addN e₁.wb_right dst dst jr
+      (by rw [v₁, o₁.1 jr (by grind), hm, hs, hj]; rw [hj, hs] at h; omega))
     refine ⟨c₂, _, by omega, .ifLtN_true h (.seq e₁ e₂), ?_, (o₁.trans o₂).mono (by simp)⟩
-    rw [v₂, v₁, o₁.1 jr (by simp [hd1.symm]), hm, hs, hj]
+    rw [v₂, v₁, o₁.1 jr (by grind), hm, hs, hj]
     rw [hj, hs] at h
     unfold candIdx; rw [ite_eq_left h]; omega
-  · obtain ⟨c₁, e₁, v₁, o₁⟩ := out_instr (P := P) (Exec.subN hw dst jr sr)
+  · obtain ⟨c₁, e₁, v₁, o₁⟩ := out_instr (Exec.subN hw dst jr sr)
     refine ⟨c₁, _, by omega, .ifLtN_false h e₁, ?_, o₁⟩
     rw [v₁, hj, hs]
     rw [hj, hs] at h
@@ -107,7 +107,7 @@ theorem nxtS_exec (hw : WordsBounded W c) (r nr : ℕ) :
   unfold nxtS
   by_cases h : c.nreg r < c.nreg nr
   · exact ⟨c, _, by omega, .ifLtN_true h (.skip hw), by rw [ite_eq_left h], Out.refl _ _⟩
-  · obtain ⟨c', e, v, o⟩ := out_instr (P := P) (Exec.constN hw r 0 (Nat.zero_le _))
+  · obtain ⟨c', e, v, o⟩ := out_instr (Exec.constN hw r 0 (Nat.zero_le _))
     exact ⟨c', _, by omega, .ifLtN_false h e, by rw [v, ite_eq_right h], o⟩
 
 /-- The wrap of `q + 1` below `n` is `(q + 1) % n`. -/
@@ -142,29 +142,27 @@ theorem intH_exec (hw : WordsBounded W c) (hW : P.n + 2 ≤ W) (h22 : c.nreg 830
   have q92 : c₃.nreg 83092 = (c.nreg 83005 + 1) % P.n := by
     rw [v₃, v₂, k2 _ (by omega), v₁, k1 _ (by omega), k1 _ (by omega), h23]
     exact wrap_succ he
-  have q90 : c₃.nreg 83090 = P.n := by rw [k3 _ (by omega), k2 _ (by omega), v₁]
-  have r05 : c₃.nreg 83005 = c.nreg 83005 := by
-    rw [k3 _ (by omega), k2 _ (by omega), k1 _ (by omega)]
-  have r22 : c₃.nreg 83022 = 0 := by rw [k3 _ (by omega), k2 _ (by omega), k1 _ (by omega), h22]
-  have r23 : c₃.nreg 83023 = 1 := by rw [k3 _ (by omega), k2 _ (by omega), k1 _ (by omega), h23]
-  -- the previous vertex
+  have q90 : c₃.nreg 83090 = P.n := by simp_all
+  have r05 : c₃.nreg 83005 = c.nreg 83005 := by simp_all
+  have r22 : c₃.nreg 83022 = 0 := by simp_all
+  have r23 : c₃.nreg 83023 = 1 := by simp_all
   obtain ⟨c₄, k₄, hk₄, e₄, v₄, o₄⟩ : ∃ c₄, ∃ k ≤ 3, Exec P W (.ifLtN 83022 83005
       (.instr (.subN 83093 83005 83023)) (.instr (.subN 83093 83090 83023))) c₃ c₄ k ∧
       c₄.nreg 83093 = prevV P.n (c.nreg 83005) ∧ Out c₃ c₄ [83093] := by
     by_cases h : c₃.nreg 83022 < c₃.nreg 83005
-    · obtain ⟨c', e, v, o⟩ := out_instr (P := P) (Exec.subN e₃.wb_right 83093 83005 83023)
+    · obtain ⟨c', e, v, o⟩ := out_instr (Exec.subN e₃.wb_right 83093 83005 83023)
       refine ⟨c', _, by omega, .ifLtN_true h e, ?_, o⟩
       rw [v, r05, r23]; rw [r22, r05] at h
       unfold prevV
       rw [show c.nreg 83005 + P.n - 1 = (c.nreg 83005 - 1) + P.n by omega, Nat.add_mod_right,
         Nat.mod_eq_of_lt (by omega)]
-    · obtain ⟨c', e, v, o⟩ := out_instr (P := P) (Exec.subN e₃.wb_right 83093 83090 83023)
+    · obtain ⟨c', e, v, o⟩ := out_instr (Exec.subN e₃.wb_right 83093 83090 83023)
       refine ⟨c', _, by omega, .ifLtN_false h e, ?_, o⟩
       rw [v, q90, r23]; rw [r22, r05] at h
       unfold prevV
       rw [show c.nreg 83005 = 0 by omega, Nat.zero_add, Nat.mod_eq_of_lt (by omega)]
   have k4 := fun r (h : r ≠ 83093) => o₄.1 r (by simp [h])
-  obtain ⟨c₅, e₅, v₅, o₅⟩ := out_instr (P := P) (Exec.constN e₄.wb_right 84009 1 (by omega))
+  obtain ⟨c₅, e₅, v₅, o₅⟩ := out_instr (Exec.constN e₄.wb_right 84009 1 (by omega))
   have k5 := fun r (h : r ≠ 84009) => o₅.1 r (by simp [h])
   obtain ⟨c₆, k₆, hk₆, e₆, v₆, o₆⟩ : ∃ c₆, ∃ k ≤ 3, Exec P W (.ifLtN 83022 83006
       (.instr (.copyN 84010 83005)) (.instr (.copyN 84010 83093))) c₅ c₆ k ∧
@@ -190,8 +188,8 @@ theorem intH_exec (hw : WordsBounded W c) (hW : P.n + 2 ≤ W) (h22 : c.nreg 830
   · rw [o₇.1 _ (by simp), v₆]
   · rw [v₇, o₆.1 _ (by simp), k5 _ (by omega), k4 _ (by omega), q92]
   · exact ((((((o₁.trans o₂).trans o₃).trans o₄).trans o₅).trans o₆).trans o₇).mono
-      (by intro r hr; simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-          simp only [List.mem_cons, List.not_mem_nil, or_false]; omega)
+      (by intro r hr; simp at hr
+          simp; omega)
 
 end
 

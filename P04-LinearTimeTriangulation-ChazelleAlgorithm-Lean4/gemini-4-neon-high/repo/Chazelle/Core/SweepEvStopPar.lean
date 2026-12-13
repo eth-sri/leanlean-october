@@ -75,7 +75,7 @@ theorem prR_par {r : ℕ} (h1 : sw 4068 ≤ r) (h2 : r < sw 4080) : ParR r := Or
 theorem prAdr_irs (hI : IInv W c₀ d) (hW : d.nreg prB + 5 * d.nreg prI ≤ W) :
     IRS P W c₀ (block prAdrL) d 5 (fun d' => d'.nreg prX = d.nreg prB + 5 * d.nreg prI ∧
       (∀ q, q ≠ prX → d'.nreg q = d.nreg q) ∧ d'.nmem = d.nmem) := by
-  simp only [prB, prI, sw, Nat.reduceAdd] at hW
+  simp [prB, prI, sw] at hW
   refine (IRS.block prAdrL hI ?_).mono le_rfl ?_
   · simp [prAdrL, okB, okI, regI, upd, prX, prB, prI, sw, IScr]
     omega
@@ -90,7 +90,7 @@ theorem prEnd_irs (hI : IInv W c₀ d) (hK1 : d.nreg K1 = 1) (hK2 : d.nreg K2 = 
     IRS P W c₀ (block prEndL) d 5 (fun d' => d'.nreg prH = d.nmem (d.nreg prX) + 1 ∧
       d'.nreg prE = d.nmem (d.nreg prX + 2 - d.nreg oB) ∧
       (∀ q, q ≠ prX → q ≠ prH → q ≠ prE → d'.nreg q = d.nreg q) ∧ d'.nmem = d.nmem) := by
-  simp only [prX, K1, K2, sw, Nat.reduceAdd] at hK1 hK2 hW hh
+  simp [prX, K1, K2, sw] at hK1 hK2 hW hh
   refine (IRS.block prEndL hI ?_).mono le_rfl ?_
   · simp [prEndL, okB, okI, regI, upd, prX, prH, prE, oB, K1, K2, sw, IScr, hK1, hK2]
     omega
@@ -101,8 +101,6 @@ theorem prEnd_irs (hI : IInv W c₀ d) (hK1 : d.nreg K1 = 1) (hK2 : d.nreg K2 = 
 
 /-! ## One chord -/
 
-set_option maxHeartbeats 16000000 in
-set_option maxRecDepth 100000 in
 theorem prBody_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c₀ c)
     (hpe : c.nreg pE2 < (chainModel J.right).W.n)
     (hpp : ProperPos (chainModel J.right) (Qof P) P.n ⟨c.nreg pE2, c.nreg pH2⟩)
@@ -128,7 +126,7 @@ theorem prBody_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
   have eH2 : d.nreg pH2 = c.nreg pH2 := kp _ (nPar _ (by simp)).1 (nPar _ (by simp)).2
   -- the normal form
   have hNW := E.nw₂' hI
-  have hNA : NFAt c.nmem (c.nreg (sw 4)) N₂ := hNW.holds
+  have hNA := hNW.holds
   obtain ⟨-, hb2, -⟩ := Restore.nf_bounds hNW
   obtain ⟨r0, r1, r2, -, -⟩ := hNA.2.2.2.2.2.1 i hlt
   have hb2i := hb2 i hlt
@@ -136,19 +134,18 @@ theorem prBody_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
   have hhn := (regOf_spec E.hNF₂).2.2.2.2.2.1 i hlt
   have hQn : (Qof P).n = P.n := shear_n _ _
   have hPn : P.n ≤ W := by have := E.hWh; unfold hostWords at this; omega
-  have hmem : ∀ x, x < c.nreg ALLOC → d.nmem x = c.nmem x := fr.2.2
   set Xa := c.nmem (c.nreg (sw 4) + 3) + 5 * i with hXa
   -- 1. the address
-  refine IRS.seq (K₁ := 5) (K₂ := 11025) (prAdr_irs hId (by rw [hB]; omega)) ?_
+  refine IRS.seq (K₁ := 5) (K₂ := 11025) (prAdr_irs hId (by omega)) ?_
   rintro d₁ hI₁ hA₁ hA₁' ⟨a1, a2, a3⟩
   rw [hB] at a1
   have hK₁ := E.hK.fix hI₁
-  have m1 : ∀ x, x < c.nreg ALLOC → d₁.nmem x = c.nmem x := fun x hx => by rw [a3]; exact hmem x hx
+  have m1 : ∀ x, x < c.nreg ALLOC → d₁.nmem x = c.nmem x := fun x hx => by rw [a3]; exact fr.2.2 x hx
   -- 2. the end
-  refine IRS.seq (K₁ := 5) (K₂ := 11020) (prEnd_irs hI₁ hK₁.2.1 hK₁.2.2.2.2.2.1 (by rw [a1]; omega)
+  refine IRS.seq (K₁ := 5) (K₂ := 11020) (prEnd_irs hI₁ hK₁.2.1 hK₁.2.2.2.2.2.1 (by omega)
     (by rw [a1, m1 _ (by omega), r0]; unfold NF.nChords at hlt; omega)) ?_
   rintro d₂ hI₂ hA₂ hA₂' ⟨b1, b2, b3, b4⟩
-  have eB₁ : d₁.nreg oB = c.nreg oB := (a2 _ (by unfold oB prX sw; omega)).trans eB
+  have eB₁ : d₁.nreg oB = c.nreg oB := (a2 _ (by decide)).trans eB
   rw [a1, m1 _ (by omega), r0] at b1
   rw [a1, eB₁] at b2
   have hs : (⟨d₂.nreg prE, d₂.nreg prH⟩ : WPos) = endPos N₂ i (1 - c.nreg oB) := by
@@ -174,10 +171,10 @@ theorem prBody_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
   have hH0 : d₂.nreg prH ≠ 0 := by rw [b1]; omega
   have k2 : ∀ q, q ≠ prX → q ≠ prH → q ≠ prE → d₂.nreg q = d.nreg q := fun q h1 h2 h3 =>
     (b3 q h1 h2 h3).trans (a2 q h1)
-  have eE2₂ : d₂.nreg pE2 = c.nreg pE2 := (k2 _ (by unfold pE2 prX sw; omega)
-    (by unfold pE2 prH sw; omega) (by unfold pE2 prE sw; omega)).trans eE2
-  have eH2₂ : d₂.nreg pH2 = c.nreg pH2 := (k2 _ (by unfold pH2 prX sw; omega)
-    (by unfold pH2 prH sw; omega) (by unfold pH2 prE sw; omega)).trans eH2
+  have eE2₂ : d₂.nreg pE2 = c.nreg pE2 := (k2 _ (by decide)
+    (by decide) (by decide)).trans eE2
+  have eH2₂ : d₂.nreg pH2 = c.nreg pH2 := (k2 _ (by decide)
+    (by decide) (by decide)).trans eH2
   have hK₂ := E.hK.fix hI₂
   have hn0 : 0 < (chainModel J.right).W.n := by omega
   -- 3. the comparison
@@ -206,11 +203,11 @@ theorem prBody_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
     exact k2 q (by unfold prX; unfold sw; omega) (by unfold prH sw; omega) (by unfold prE sw; omega)
   have frd3 : EFr ParR d d₃ := by
     refine ⟨fun r hb hr hra => ?_, hA₁.trans (hA₂.trans ha₃), fun a ha => ?_⟩
-    · have h1 : r ≠ prX := by rintro rfl; exact hr (prR_par (by unfold prX sw; omega) (by unfold prX sw; omega))
-      have h2 : r ≠ prH := by rintro rfl; exact hr (prR_par (by unfold prH sw; omega) (by unfold prH sw; omega))
-      have h3 : r ≠ prE := by rintro rfl; exact hr (prR_par (by unfold prE sw; omega) (by unfold prE sw; omega))
-      have h4 : r ≠ prO := by rintro rfl; exact hr (prR_par (by unfold prO sw; omega) (by unfold prO sw; omega))
-      have h5 : r ≠ prO + 1 := by rintro rfl; exact hr (prR_par (by unfold prO sw; omega) (by unfold prO sw; omega))
+    · have h1 : r ≠ prX := by rintro rfl; exact hr (prR_par (by decide) (by decide))
+      have h2 : r ≠ prH := by rintro rfl; exact hr (prR_par (by decide) (by decide))
+      have h3 : r ≠ prE := by rintro rfl; exact hr (prR_par (by decide) (by decide))
+      have h4 : r ≠ prO := by rintro rfl; exact hr (prR_par (by decide) (by decide))
+      have h5 : r ≠ prO + 1 := by rintro rfl; exact hr (prR_par (by decide) (by decide))
       rw [k₃ r hb h4 h5 hra, k2 r h1 h2 h3]
     · rw [hm₃ a (lt_of_lt_of_le ha (hA₁.trans hA₂)), b4, a3]
   have hK₃ := E.hK.fix hI₃
@@ -231,27 +228,26 @@ theorem prBody_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
     intro d₄ hI₄ fr4 eI eK1 eK eB4 hP1 hP2 hP3
     refine (IRS.block _ hI₄ (by
       simp only [okB, okI]
-      exact ⟨⟨iscr_sw' (by norm_num) (by norm_num), by rw [eI, eK1]; omega⟩, trivial⟩)).mono le_rfl ?_
+      exact ⟨⟨iscr_sw', by rw [eI, eK1]; omega⟩, trivial⟩)).mono le_rfl ?_
     rintro d' hd'
     have w1 : d'.nreg prI = i + 1 := by rw [hd']; simp [regB, regI, eI, eK1]
     have w2 : ∀ r, r ≠ prI → d'.nreg r = d₄.nreg r := fun r hr => by
       rw [hd']; simp [regB, regI, upd, hr]
     have fr' : EFr ParR d₄ d' := ⟨fun r _ hr _ => w2 r (by
-        rintro rfl; exact hr (prR_par (by unfold prI sw; omega) (by unfold prI sw; omega))),
-      by rw [w2 ALLOC (by unfold ALLOC prI sw; omega)], fun a _ => by rw [hd']⟩
-    have eP : d'.nreg oPar = d₄.nreg oPar := w2 _ (by unfold oPar prI sw; omega)
-    refine ⟨⟨fr.trans (fr4.trans fr'), by rw [w2 _ (by unfold prK prI sw; omega), eK],
-      by rw [w2 _ (by unfold prB prI sw; omega), eB4], by rw [w1]; omega, by rw [w1, eP]; exact hP1,
+        rintro rfl; exact hr (prR_par (by decide) (by decide))),
+      by rw [w2 ALLOC (by decide)], fun a _ => by rw [hd']⟩
+    have eP := w2 oPar (by decide)
+    refine ⟨⟨fr.trans (fr4.trans fr'), by rw [w2 _ (by decide), eK],
+      by rw [w2 _ (by decide), eB4], by rw [w1]; omega, by rw [w1, eP]; exact hP1,
       fun h => by rw [eP] at h ⊢; exact hP2 h, fun h => by rw [w1]; rw [eP] at h; exact hP3 h⟩,
       by rw [w1]; omega⟩
-  have k01 : d₃.nreg K0 = 0 := hK₃.1
+  have k01 := hK₃.1
   by_cases h1 : d₃.nreg K0 < d₃.nreg prO
   · -- the end is before the position
     have h1' := h1
     rw [k01] at h1'
-    have hlt' : kE' < kP := o1.2.1 (by have := o1.1; omega)
-    refine (IRS.seq (K₁ := 0 + 2) (K₂ := 1) (IRS.ifT h1 (IRS.skip hI₃ rfl)) ?_).mono (by norm_num)
-      (fun _ h => h)
+    have hlt' := o1.2.1 (by have := o1.1; omega)
+    refine (IRS.seq (K₁ := 0 + 2) (K₂ := 1) (IRS.ifT h1 (IRS.skip hI₃ rfl)) ?_).weaken
     rintro d₄ hI₄ - - rfl
     exact incr d₃ hI₃ frd3 eI3 hK₃.2.1 (by rw [k3 _ (by simp)]; exact hK) (by rw [k3 _ (by simp)]; exact hB)
       (by rw [eP3]; omega) (fun h => by rw [eP3] at h ⊢; exact hpos h)
@@ -266,9 +262,9 @@ theorem prBody_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
     by_cases h2 : d₃.nreg K0 < d₃.nreg (prO + 1)
     · have h2' := h2
       rw [k01] at h2'
-      have hgt : kP < kE' := o2.2.1 (by have := o2.1; omega)
+      have hgt := o2.2.1 (by have := o2.1; omega)
       refine (IRS.seq (K₁ := 0 + 2 + 2) (K₂ := 1) (IRS.ifF h1
-        (IRS.ifT h2 (IRS.skip hI₃ rfl))) ?_).mono (by norm_num) (fun _ h => h)
+        (IRS.ifT h2 (IRS.skip hI₃ rfl))) ?_).weaken
       rintro d₄ hI₄ - - rfl
       exact incr d₃ hI₃ frd3 eI3 hK₃.2.1 (by rw [k3 _ (by simp)]; exact hK)
         (by rw [k3 _ (by simp)]; exact hB) (by rw [eP3]; omega)
@@ -281,28 +277,26 @@ theorem prBody_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
     · have h2' := h2
       rw [k01] at h2'
       have hngt : ¬ kP < kE' := fun h => by have := o2.2.2 h; omega
-      have heq : kE' = kP := le_antisymm (not_lt.1 hngt) (not_lt.1 hnlt)
+      have heq := le_antisymm (not_lt.1 hngt) (not_lt.1 hnlt)
       refine (IRS.seq (K₁ := 1 + 2 + 2) (K₂ := 1) (IRS.ifF h1
         (IRS.ifF h2 (IRS.block [.addN oPar prI K1] hI₃ (by
           simp only [okB, okI]
-          exact ⟨⟨iscr_sw' (by norm_num) (by norm_num), by rw [eI3, hK₃.2.1]; omega⟩, trivial⟩)))) ?_).mono (by norm_num)
-        (fun _ h => h)
+          exact ⟨⟨iscr_sw', by rw [eI3, hK₃.2.1]; omega⟩, trivial⟩)))) ?_).weaken
       rintro d₄ hI₄ - - hd₄
       have w1 : d₄.nreg oPar = i + 1 := by rw [hd₄]; simp [regB, regI, eI3, hK₃.2.1]
       have w2 : ∀ r, r ≠ oPar → d₄.nreg r = d₃.nreg r := fun r hr => by
         rw [hd₄]; simp [regB, regI, upd, hr]
       have fr4 : EFr ParR d₃ d₄ := ⟨fun r _ hr _ => w2 r (fun h => hr (Or.inl h)),
-        by rw [w2 ALLOC (by unfold ALLOC oPar sw; omega)], fun a _ => by rw [hd₄]⟩
-      exact incr d₄ hI₄ (frd3.trans fr4) (by rw [w2 _ (by unfold prI oPar sw; omega), eI3])
-        (by rw [w2 _ (by unfold K1 oPar sw; omega), hK₃.2.1])
-        (by rw [w2 _ (by unfold prK oPar sw; omega), k3 _ (by simp)]; exact hK)
-        (by rw [w2 _ (by unfold prB oPar sw; omega), k3 _ (by simp)]; exact hB)
+        by rw [w2 ALLOC (by decide)], fun a _ => by rw [hd₄]⟩
+      exact incr d₄ hI₄ (frd3.trans fr4) (by rw [w2 _ (by decide), eI3])
+        (by rw [w2 _ (by decide), hK₃.2.1])
+        (by rw [w2 _ (by decide), k3 _ (by simp)]; exact hK)
+        (by rw [w2 _ (by decide), k3 _ (by simp)]; exact hB)
         (by rw [w1]) (fun _ => by rw [w1, Nat.add_sub_cancel]; exact heq)
         (fun h => by rw [w1] at h; omega)
 
 /-! ## The scan -/
 
-set_option maxHeartbeats 16000000 in
 theorem parScan_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c₀ c)
     (hpe : c.nreg pE2 < (chainModel J.right).W.n)
     (hpp : ProperPos (chainModel J.right) (Qof P) P.n ⟨c.nreg pE2, c.nreg pH2⟩)
@@ -311,39 +305,38 @@ theorem parScan_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c
     IRS P W c₀ parScan c (11040 * (N₂.nChords + 1)) (ParOut P J N₂ c) := by
   have hK := E.hK.fix hI
   have hNW := E.nw₂' hI
-  have hNA : NFAt c.nmem (c.nreg (sw 4)) N₂ := hNW.holds
   obtain ⟨hb0, -⟩ := Restore.nf_bounds hNW
   have hAW := hI.hw.1 ALLOC
   unfold parScan
-  have k3 : c.nreg K3 = 3 := hK.2.2.2.2.2.2
+  have k3 := hK.2.2.2.2.2.2
   refine (IRS.seq (K₁ := 5) (K₂ := 11032 * N₂.nChords + 2) (IRS.block prInitL hI (by
-    simp only [sw, K3, Nat.reduceAdd] at k3 hb0 hAW
+    simp [sw, K3] at k3 hb0 hAW
     simp [prInitL, okB, okI, regI, upd, oPar, prI, prK, prB, K3, sw, IScr, k3]
-    omega)) ?_).mono (by omega) (fun _ h => h)
+    omega)) ?_).weaken
   rintro d hId hA hA' hd
   have v0 : d.nreg oPar = 0 := by rw [hd]; simp [prInitL, regB, regI, upd, oPar, prI, prK, prB, sw]
   have vI : d.nreg prI = 0 := by rw [hd]; simp [prInitL, regB, regI, upd, oPar, prI, prK, prB, sw]
   have vK : d.nreg prK = N₂.nChords := by
-    rw [hd]; simp [prInitL, regB, regI, upd, oPar, prI, prK, prB, sw]; exact hNA.1
+    rw [hd]; simp [prInitL, regB, regI, upd, oPar, prI, prK, prB, sw]; exact hNW.holds.1
   have vB : d.nreg prB = c.nmem (c.nreg (sw 4) + 3) := by
     rw [hd]; simp [prInitL, regB, regI, upd, oPar, prI, prK, prB, K3, sw]
-    have := hK.2.2.2.2.2.2; simp only [K3, sw] at this; rw [this]
+    have := hK.2.2.2.2.2.2; simp [K3, sw] at this; rw [this]
   have frd : EFr ParR c d := by
     rw [hd]
     refine ⟨fun r _ hr _ => regB_other _ _ _ (fun i hi h => hr ?_), ?_, fun _ _ => rfl⟩
-    · simp only [prInitL, List.mem_cons, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl | rfl | rfl | rfl <;> simp only [dstI] at h <;> subst h <;>
-        simp only [ParR, oPar, prI, prK, prB, sw] <;> norm_num
+    · simp [prInitL] at hi
+      rcases hi with rfl | rfl | rfl | rfl | rfl <;> simp [dstI] at h <;> subst h <;>
+        simp [ParR, oPar, prI, prK, prB, sw] <;> norm_num
     · exact (regB_other _ _ _ (fun i hi h => by
-        simp only [prInitL, List.mem_cons, List.not_mem_nil, or_false] at hi
-        rcases hi with rfl | rfl | rfl | rfl | rfl <;> simp only [dstI] at h <;>
-          simp only [ALLOC, oPar, prI, prK, prB, sw] at h <;> omega)).ge
+        simp [prInitL] at hi
+        rcases hi with rfl | rfl | rfl | rfl | rfl <;> simp [dstI] at h <;>
+          simp [ALLOC, oPar, prI, prK, prB, sw] at h <;> omega)).ge
   have inv0 : PrInv P J N₂ c d := ⟨frd, vK, vB, by rw [vI]; omega, by rw [v0, vI],
     fun h => by rw [v0] at h; omega, fun _ i h => by rw [vI] at h; omega⟩
   refine (IRS.while (PrInv P J N₂ c) (fun d => N₂.nChords - d.nreg prI) 11030
     (fun d hv h => by have := hv.2.1; omega)
     (fun d hId hv hlt hroom => prBody_irs E hI hpe hpp hp6 hoB hId hv hlt hroom) hId inv0
-    (by rw [vI]; omega)).mono (by rw [vI]; omega) ?_
+    (by omega)).mono (by omega) ?_
   rintro d' ⟨⟨fr', hK', hB', hIK', hPI, hpos, hneg⟩, hex⟩
   rw [hK'] at hex
   refine ⟨by omega, hpos, fun h i hi => hneg h i (by omega), fr'.2.2, fr'.2.1,

@@ -52,18 +52,14 @@ theorem region_below (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S)
     (Finset.range M.W.n).image (fun i => (M.W.vtx i).2)
   obtain ⟨η, ⟨hη0, hηρ⟩, hηV⟩ : ∃ η ∈ Ioo (0 : ℝ) ρ, η ∉ (V.image (· - z.2) : Set ℝ) :=
     ((Set.Ioo_infinite hρ).sdiff (Finset.finite_toSet _)).nonempty
-  have hVy : ∀ y ∈ V, z.2 + η ≠ y := by
-    intro y hy e
-    apply hηV
-    rw [Finset.coe_image]
-    exact ⟨y, hy, by simp only; linarith⟩
+  have hVy : ∀ y ∈ V, z.2 + η ≠ y := by grind
   set z' : Point := (z.1, z.2 + η)
   have hz'R : z' ∈ R := hball (by
     rw [Metric.mem_ball, Prod.dist_eq]
     simp only [z', Real.dist_eq, sub_self, abs_zero, add_sub_cancel_left, abs_of_pos hη0]
     exact max_lt hρ hηρ)
   have hz'free := Chazelle.Chain.regionsIn_subset hR hz'R
-  have hz'Y : Y < z'.2 := by show Y < z.2 + η; linarith
+  have hz'Y : Y < z'.2 := by linarith
   have hvW : ∀ i, i < M.W.n → z'.2 ≠ (M.W.vtx i).2 := fun i hi =>
     hVy _ (Finset.mem_union_right _ (Finset.mem_image.2 ⟨i, Finset.mem_range.2 hi, rfl⟩))
   have hvQ : ∀ i, i < Q.n → z'.2 ≠ (Q.vtx i).2 := fun i hi =>
@@ -101,15 +97,15 @@ theorem region_below (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S)
   obtain ⟨r0, hr0, hnear⟩ := Loc.near_sub_region hQ hF hfin hp ht.1.le ht.2 hncut hX hfX
   have hXR : X = R := by
     set s' := s - min s r0 / 2 with hs'd
-    have hs'0 : 0 ≤ s' := by rw [hs'd]; have := min_le_left s r0; linarith
-    have hs's : s' < s := by rw [hs'd]; have := lt_min hs hr0; linarith
+    have hs'0 : 0 ≤ s' := by grind
+    have hs's : s' < s := by simp_all
     have hmem := hsegR s' ⟨hs'0, hs's⟩
     have hdist : ((z'.1 + s', z'.2) : Point) ∈ ball (sidePt M.W p t) r0 := by
       rw [hpt, Metric.mem_ball, Prod.dist_eq]
       simp only [Real.dist_eq, sub_self, abs_zero]
       rw [max_eq_left (abs_nonneg _)]
       rw [show z'.1 + s' - (z'.1 + s) = -(min s r0 / 2) by rw [hs'd]; ring, abs_neg,
-        abs_of_pos (by have := lt_min hs hr0; linarith)]
+        abs_of_pos (by linarith)]
       have := min_le_right s r0; have := lt_min hs hr0; linarith
     have hX' := hnear _ hdist (Chazelle.Chain.regionsIn_subset hR hmem).1
     rcases Chazelle.Chain.regionsIn_eq_or_disjoint hX hR with h | h
@@ -137,7 +133,7 @@ theorem region_below (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S)
   have hxu := (cyc_unwrap hlb hlb hrb hxb hab').1 hin
   rw [unwrapK_self] at hxu
   set xx := unwrapK n a ((p : ℝ) + t) with hxx
-  have hxa : ukey M S X i_l 0 < xx := by rw [hu0]; exact hxu.1
+  have hxa : ukey M S X i_l 0 < xx := by linarith
   have hxd : xx < ukey M S X i_l d := by rw [hA.hud]; exact hxu.2
   have hd0 := hA.hd0
   -- the piece containing `xx`

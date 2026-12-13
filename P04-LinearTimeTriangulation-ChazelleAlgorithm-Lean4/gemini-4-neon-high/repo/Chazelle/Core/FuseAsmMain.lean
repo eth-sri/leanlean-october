@@ -32,12 +32,8 @@ theorem ddSet_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) 
       c'.nreg 70241 = c.nreg 70110 ∧ (∀ r, r ≠ 70240 → r ≠ 70241 → c'.nreg r = c.nreg r) ∧
       c'.nmem = c.nmem ∧ c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
   unfold ddSet
-  exec_block
-  refine ⟨rfl, ?_, ?_, fun r h1 h2 => ?_, rfl, rfl, rfl, rfl⟩
-  all_goals simp (disch := omega) only [Machine.upd_same, Machine.upd_other]
+  exec_block_grind
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 64000000 in
 /-- **The fusion driver.** -/
 theorem fuseRun_exec {sw sB : Stmt} {κs F : ℕ → ℕ} {κB : ℕ} {X : MemCtx}
     {Ok : Polygon → Model → Prop}
@@ -100,7 +96,7 @@ theorem fuseRun_exec {sw sB : Stmt} {κs F : ℕ → ℕ} {κB : ℕ} {X : MemCt
   have F₁ : Frame FB c c₁ k₁ := frame_side (Or.inl rfl) r₁ rr₁ m₁ rm₁ o₁ a₁ hk₁'
   have hF₁ : FCtx P W J H N₁ N₂ A c₁ := by
     rw [← hA]; exact hF.keep (fun r h1 h2 => r₁ r (bside_lo (Or.inl rfl) h1 (by omega)))
-      (fun a ha => m₁ a ha) (by rw [a₁]; omega)
+      (fun a ha => m₁ a ha) (by omega)
   have hP₁ : FPre P X Ok J N₁ N₂ c₁ :=
     hP.keep hloc (fun r h1 h2 => r₁ r (bside_lo (Or.inl rfl) (by omega) (by omega))) F₁
   have e06₁ : c₁.nreg 70006 = D := by rw [r₁ _ (by decide), hD]
@@ -113,15 +109,15 @@ theorem fuseRun_exec {sw sB : Stmt} {κs F : ℕ → ℕ} {κB : ℕ} {X : MemCt
   obtain ⟨c₂, k₂, R₀, e₂, hk₂, hR₀l, hRB₀, hRB₀', hR₀, sees₀, F₂, g₂, n₂⟩ :=
     swStage_exec hM c₁ w₁ hF₁ hP₁ (i := 0) (S := 70150) (Lr := 70128) (RB := 70153)
       (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by decide) (L := L₀) n₁
-      (by rw [s₁]; exact L₁) (by rw [s₁, a₁]) (fun q hq => (ok₀ q hq).1) (by norm_num)
+      (by grind) (by omega) (fun q hq => (ok₀ q hq).1) (by norm_num)
       (fun q hq => (ok₀ q hq).2)
-      (by rw [e06₁, e05₁, hK₁, hK₂, a₁, hA]; omega)
+      (by grind)
   rw [e06₁, e05₁, hK₁, hK₂] at hk₂
   have w₂ := e₂.wb_right
   have g₂' : ∀ r, 70000 ≤ r → r < 70152 → c₂.nreg r = c₁.nreg r := fun r h1 h2 =>
     g₂ r (by unfold bandOf bFuse; omega) (by omega) (by omega)
   have hF₂ : FCtx P W J H N₁ N₂ A c₂ := hF₁.keep (fun r h1 h2 => g₂' r h1 (by omega))
-    (fun a ha => F₂.2.2.1 a (by have := hF₁.le; omega)) F₂.2.2.2.2.2.1
+    (fun a ha => F₂.2.2.1 a (by omega)) F₂.2.2.2.2.2.1
   have hP₂ : FPre P X Ok J N₁ N₂ c₂ :=
     hP₁.keep hloc (fun r h1 h2 => g₂' r (by omega) (by omega)) F₂
   have R₂ : CapRegs P J c₂ := R₁.keep fun r h => g₂' r (by omega) (by omega)
@@ -142,7 +138,7 @@ theorem fuseRun_exec {sw sB : Stmt} {κs F : ℕ → ℕ} {κB : ℕ} {X : MemCt
   have F₃ : Frame FB c₂ c₃ k₃ := frame_side (Or.inr rfl) r₃ rr₃ m₃ rm₃ o₃ a₃ hk₃'
   have hF₃ : FCtx P W J H N₁ N₂ A c₃ := hF₂.keep
     (fun r h1 h2 => r₃ r (bside_lo (Or.inr rfl) h1 (by omega)))
-    (fun a ha => m₃ a (by have := hF₂.le; omega)) (by rw [a₃]; omega)
+    (fun a ha => m₃ a (by omega)) (by omega)
   have hP₃ : FPre P X Ok J N₁ N₂ c₃ :=
     hP₂.keep hloc (fun r h1 h2 => r₃ r (bside_lo (Or.inr rfl) (by omega) (by omega))) F₃
   have ok₁ := side₁_ok J (Qof P) hF.is₂ pt'₁ pt'₀ pk₁ nk₁
@@ -159,10 +155,10 @@ theorem fuseRun_exec {sw sB : Stmt} {κs F : ℕ → ℕ} {κB : ℕ} {X : MemCt
   obtain ⟨c₄, k₄, R₁', e₄, hk₄, hR₁l, hRB₁, hRB₁', hR₁, sees₁, F₄, g₄, n₄⟩ :=
     swStage_exec hM c₃ w₃ hF₃ hP₃ (i := 1) (S := 70151) (Lr := 70128) (RB := 70155)
       (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by decide) (L := L₁') n₃
-      (by rw [s₃]; exact L₃) (by rw [s₃, a₃]) (fun q hq => (ok₁ q hq).1)
+      (by grind) (by omega) (fun q hq => (ok₁ q hq).1)
       (fun _ => ⟨_, by rw [hL₁', endQL_eq], by simp only [List.length_append]; omega⟩)
       (fun q hq => (ok₁ q hq).2)
-      (by rw [e06₃, e05₃, hK₁, hK₂, a₃]; rw [a₁, hA] at al₂; omega)
+      (by grind)
   rw [e06₃, e05₃, hK₁, hK₂] at hk₄
   have w₄ := e₄.wb_right
   have g₄' : ∀ r, 70000 ≤ r → r < 70154 → c₄.nreg r = c₃.nreg r := fun r h1 h2 =>
@@ -171,9 +167,9 @@ theorem fuseRun_exec {sw sB : Stmt} {κs F : ℕ → ℕ} {κB : ℕ} {X : MemCt
   have al₄' := F₄.2.2.2.2.2.1
   -- the lists at `c₄`
   have mem14 : ∀ a, a < c₁.nreg ALLOC → c₄.nmem a = c₁.nmem a := fun a ha => by
-    rw [F₄.2.2.1 a (by rw [a₃]; omega), m₃ a (by omega), F₂.2.2.1 a ha]
+    rw [F₄.2.2.1 a (by omega), m₃ a (by omega), F₂.2.2.1 a ha]
   have mem24 : ∀ a, a < c₂.nreg ALLOC → c₄.nmem a = c₂.nmem a := fun a ha => by
-    rw [F₄.2.2.1 a (by rw [a₃]; omega), m₃ a ha]
+    rw [F₄.2.2.1 a (by omega), m₃ a ha]
   have x50 : c₄.nreg 70150 = A := by
     rw [g₄' _ (by norm_num) (by norm_num), r₃ _ (by decide), g₂' _ (by norm_num) (by norm_num),
       s₁, hA]
@@ -181,19 +177,19 @@ theorem fuseRun_exec {sw sB : Stmt} {κs F : ℕ → ℕ} {κB : ℕ} {X : MemCt
     rw [g₄' _ (by norm_num) (by norm_num), r₃ _ (by decide)]; exact n₂
   have x53 : c₄.nreg 70153 = c₂.nreg 70153 := by
     rw [g₄' _ (by norm_num) (by norm_num), r₃ _ (by decide)]
-  have x51 : c₄.nreg 70151 = c₂.nreg ALLOC := by rw [g₄' _ (by norm_num) (by norm_num), s₃]
-  have x05 : c₄.nreg 70105 = 1 := by rw [g₄' _ (by norm_num) (by norm_num), q305]
+  have x51 : c₄.nreg 70151 = c₂.nreg ALLOC := by simp_all
+  have x05 : c₄.nreg 70105 = 1 := by simp_all
   have x08 : c₄.nreg 70108 = 0 := by rw [g₄' _ (by norm_num) (by norm_num), q308]
   -- 5. the collection
   obtain ⟨c₅, k₅, e₅, hk₅, s₅, n₅, a₅, L₅, F₅, r₅⟩ := collectS_exec (P := P) c₄ w₄ x05 x08
     (L₀ := L₀) (L₁ := L₁') (R₀ := R₀) (R₁ := R₁')
     (by rw [x50, ← hA]; exact chordList_agree (E := c₁.nreg ALLOC) L₁ a₁.symm.le mem14)
     x52 (by rw [x53]; exact resultList_agree hR₀ (by omega) mem24) hR₀l
-    (by rw [x50]; rw [a₁, hA] at al₂'; omega) (by rw [x53]; omega)
+    (by omega) (by omega)
     (by rw [x51]; exact (chordList_agree (E := c₃.nreg ALLOC) L₃ a₃.symm.le
           fun a ha => F₄.2.2.1 a ha))
-    n₄ hR₁ hR₁l (by rw [x51]; omega) (by omega)
-    (by rw [a₁, hA] at al₂; rw [a₃] at al₄; omega)
+    n₄ hR₁ hR₁l (by omega) (by omega)
+    (by omega)
   have w₅ := e₅.wb_right
   obtain ⟨C, hC⟩ : ∃ l, l = collectQ L₀ R₀ ++ collectQ L₁' R₁' := ⟨_, rfl⟩
   rw [← hC] at n₅ a₅ L₅

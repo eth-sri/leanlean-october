@@ -53,7 +53,7 @@ theorem mem_convexHull_triple {a b c x : Point} :
           y = w₁ • a + w₂ • b + w₃ • c} from hS hx
     refine convexHull_min ?_ ?_
     · intro y hy
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hy
+      simp [Set.mem_insert_iff, Set.mem_singleton_iff] at hy
       rcases hy with rfl | rfl | rfl
       · exact ⟨1, 0, 0, zero_le_one, le_rfl, le_rfl, by norm_num, by simp⟩
       · exact ⟨0, 1, 0, le_rfl, zero_le_one, le_rfl, by norm_num, by simp⟩
@@ -62,7 +62,7 @@ theorem mem_convexHull_triple {a b c x : Point} :
         s t hs ht hst
       refine ⟨s * u₁ + t * v₁, s * u₂ + t * v₂, s * u₃ + t * v₃, by positivity, by positivity,
         by positivity, by linear_combination s * hu + t * hv + hst, ?_⟩
-      ext <;> simp only [add_fst, add_snd, smul_fst, smul_snd] <;> ring
+      ext <;> simp <;> ring
   · rintro ⟨w₁, w₂, w₃, hw₁, hw₂, hw₃, hw, rfl⟩
     have h := (convex_convexHull ℝ ({a, b, c} : Set Point)).sum_mem (t := Finset.univ)
       (w := ![w₁, w₂, w₃]) (z := ![a, b, c]) ?_ ?_ ?_
@@ -96,7 +96,7 @@ theorem bary_reconstruct {a b c : Point} (h : det a b c ≠ 0) (x : Point) :
     x = bary₁ a b c x • a + bary₂ a b c x • b + bary₃ a b c x • c := by
   have hid := det_smul_eq_bary_combination a b c x
   rw [point_ext_iff] at hid ⊢
-  simp only [add_fst, add_snd, smul_fst, smul_snd] at hid ⊢
+  simp at hid ⊢
   unfold bary₁ bary₂ bary₃
   constructor
   · field_simp; linear_combination hid.1
@@ -108,7 +108,7 @@ theorem bary₃_combination {a b c : Point} (h : det a b c ≠ 0) {w₁ w₂ w�
     (hw : w₁ + w₂ + w₃ = 1) : bary₃ a b c (w₁ • a + w₂ • b + w₃ • c) = w₃ := by
   unfold bary₃
   rw [det_smul_add_smul_add_smul a b a b c w₁ w₂ w₃ hw]
-  simp only [det_self_outer, det_self_right, mul_zero, zero_add]
+  simp [det_self_outer, det_self_right, mul_zero, zero_add]
   exact mul_div_cancel_right₀ _ h
 
 /-- The first barycentric coordinate of `w₁ • a + w₂ • b + w₃ • c` is `w₁`. -/
@@ -116,7 +116,7 @@ theorem bary₁_combination {a b c : Point} (h : det a b c ≠ 0) {w₁ w₂ w�
     (hw : w₁ + w₂ + w₃ = 1) : bary₁ a b c (w₁ • a + w₂ • b + w₃ • c) = w₁ := by
   unfold bary₁
   rw [← det_cyclic, det_smul_add_smul_add_smul b c a b c w₁ w₂ w₃ hw]
-  simp only [det_self_outer, det_self_right, mul_zero, add_zero, det_cyclic]
+  simp [det_self_outer, det_self_right, mul_zero, add_zero, det_cyclic]
   exact mul_div_cancel_right₀ _ h
 
 /-- The second barycentric coordinate of `w₁ • a + w₂ • b + w₃ • c` is `w₂`. -/
@@ -124,7 +124,7 @@ theorem bary₂_combination {a b c : Point} (h : det a b c ≠ 0) {w₁ w₂ w�
     (hw : w₁ + w₂ + w₃ = 1) : bary₂ a b c (w₁ • a + w₂ • b + w₃ • c) = w₂ := by
   unfold bary₂
   rw [← det_cyclic_right, det_smul_add_smul_add_smul c a a b c w₁ w₂ w₃ hw]
-  simp only [det_self_right, det_self_outer, mul_zero, zero_add, add_zero, det_cyclic_right]
+  simp [det_self_right, det_self_outer, mul_zero, zero_add, add_zero, det_cyclic_right]
   exact mul_div_cancel_right₀ _ h
 
 @[simp] theorem bary₁_vertex_left {a b c : Point} (h : det a b c ≠ 0) : bary₁ a b c a = 1 := by
@@ -181,7 +181,7 @@ theorem mem_triangle_iff_bary {a b c : Point} (h : det a b c ≠ 0) {x : Point} 
   constructor
   · rintro ⟨w₁, w₂, w₃, hw₁, hw₂, hw₃, hw, rfl⟩
     rw [bary₁_combination h hw, bary₂_combination h hw, bary₃_combination h hw]
-    exact ⟨hw₁, hw₂, hw₃⟩
+    simp_all
   · rintro ⟨h₁, h₂, h₃⟩
     exact ⟨_, _, _, h₁, h₂, h₃, bary_sum h x, bary_reconstruct h x⟩
 

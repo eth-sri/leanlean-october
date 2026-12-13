@@ -32,9 +32,8 @@ macro "rne" : tactic => `(tactic| (simp only [qE, qH, qD, qJ, zE, zF, zP, zPh, y
 
 /-- The stage-0 registers at a configuration of the answer phase. -/
 theorem st0_reg (hI : IInv W c₀ c) {j : ℕ} (hj : j < 700) : c.nreg (sw j) = c₀.nreg (sw j) :=
-  hI.hin _ (by unfold IFix sw; omega)
+  hI.hin _
 
-set_option maxHeartbeats 4000000 in
 /-- **The query position in the walk of `C`.** -/
 theorem convQ_sem {J : Merge.Junction} {H : Host} (hI : IInv W c₀ c) (hK : Consts c₀)
     (hst : SweepEv.St0S P c₀ H J) (hP : J.P.Simple) (hWm : 2 * J.whole.m + 7 ≤ W) {i : ℕ}
@@ -78,8 +77,8 @@ theorem convQ_sem {J : Merge.Junction} {H : Host} (hI : IInv W c₀ c) (hK : Con
       (by rw [v35]; exact hWm))).mono (by norm_num) ?_
     rintro c' ⟨h1, h2, h3⟩
     obtain ⟨a1, a2, a3⟩ := convL_val hst hP hcls
-    simp only [rr (sw 45) (by unfold sw; norm_num) (by unfold sw; norm_num),
-      rr (sw 45 + 1) (by unfold sw; norm_num) (by unfold sw; norm_num),
+    simp only [rr (sw 45) (by decide) (by decide),
+      rr (sw 45 + 1) (by decide) (by decide),
       rr (sw 45 + 2) (by unfold sw; norm_num) (by unfold sw; norm_num),
       rr (sw 45 + 4) (by unfold sw; norm_num) (by unfold sw; norm_num),
       rr (sw 33) (by unfold sw; norm_num) (by unfold sw; norm_num),
@@ -103,12 +102,12 @@ theorem convQ_sem {J : Merge.Junction} {H : Host} (hI : IInv W c₀ c) (hK : Con
       (by rw [v35]; exact hWm))).mono (by norm_num) ?_
     rintro c' ⟨h1, h2, h3⟩
     obtain ⟨a1, a2, a3⟩ := convR_val hst hP hcls
-    simp only [rr (sw 40) (by unfold sw; norm_num) (by unfold sw; norm_num),
-      rr (sw 40 + 1) (by unfold sw; norm_num) (by unfold sw; norm_num),
-      rr (sw 40 + 2) (by unfold sw; norm_num) (by unfold sw; norm_num),
-      rr (sw 40 + 4) (by unfold sw; norm_num) (by unfold sw; norm_num),
-      rr (sw 34) (by unfold sw; norm_num) (by unfold sw; norm_num),
-      rr (sw 35) (by unfold sw; norm_num) (by unfold sw; norm_num)] at h1
+    simp only [rr (sw 40) (by decide) (by decide),
+      rr (sw 40 + 1) (by decide) (by decide),
+      rr (sw 40 + 2) (by decide) (by decide),
+      rr (sw 40 + 4) (by decide) (by decide),
+      rr (sw 34) (by decide) (by decide),
+      rr (sw 35) (by decide) (by decide)] at h1
     rw [h1]
     exact ⟨a1, a2, a3, fun r hr => h2 r hr, h3⟩
 
@@ -128,8 +127,6 @@ theorem winVal_sem {J : Merge.Junction} {H : Host} (hI : IInv W c₀ c)
       (chainModel J.whole).pos (Qof P) ⟨winVal c, c.nreg (accA + 2)⟩ = rayPt z σ T := by
   have rr : ∀ x, 240000 ≤ x → x < 240700 → c.nreg x = c₀.nreg x := fun x h1 h2 =>
     hI.hin _ ⟨h1, h2⟩
-  have hy : ∀ C : Chain, C.P = J.P → |((chainModel C).pos (Qof P)
-      ⟨c.nreg (accA + 1), c.nreg (accA + 2)⟩).2| < C.radius → True := fun _ _ _ => trivial
   unfold winVal
   split_ifs with h1 h2
   · have hM : ModB J (c.nreg bL) (c.nreg bR) (c.nreg (accA + 3)) = J.left := by
@@ -141,12 +138,12 @@ theorem winVal_sem {J : Merge.Junction} {H : Host} (hI : IInv W c₀ c)
             exact hzR)
         (Or.inl (by rw [hpos, Chazelle.Visibility.rayPt_snd]; exact hbL h1.2))
     obtain ⟨a1, a2, a3⟩ := convL_val hst hP hcls
-    simp only [rr (sw 45) (by unfold sw; norm_num) (by unfold sw; norm_num),
-      rr (sw 45 + 1) (by unfold sw; norm_num) (by unfold sw; norm_num),
-      rr (sw 45 + 2) (by unfold sw; norm_num) (by unfold sw; norm_num),
-      rr (sw 45 + 4) (by unfold sw; norm_num) (by unfold sw; norm_num),
-      rr (sw 33) (by unfold sw; norm_num) (by unfold sw; norm_num),
-      rr (sw 35) (by unfold sw; norm_num) (by unfold sw; norm_num)]
+    simp only [rr (sw 45) (by decide) (by decide),
+      rr (sw 45 + 1) (by decide) (by decide),
+      rr (sw 45 + 2) (by decide) (by decide),
+      rr (sw 45 + 4) (by decide) (by decide),
+      rr (sw 33) (by decide) (by decide),
+      rr (sw 35) (by decide) (by decide)]
     exact ⟨a1, ⟨by rw [a2]; exact hpp.1, by rw [a2]; exact hpp.2.1, hpp.2.2⟩, by rw [a3, hpos]⟩
   · have hM : ModB J (c.nreg bL) (c.nreg bR) (c.nreg (accA + 3)) = J.right := by
       unfold ModB; rw [ite_eq_right h1, ite_eq_left h2]
@@ -157,12 +154,12 @@ theorem winVal_sem {J : Merge.Junction} {H : Host} (hI : IInv W c₀ c)
             exact hzR)
         (Or.inl (by rw [hpos, Chazelle.Visibility.rayPt_snd]; exact hbR h2.2))
     obtain ⟨a1, a2, a3⟩ := convR_val hst hP hcls
-    simp only [rr (sw 40) (by unfold sw; norm_num) (by unfold sw; norm_num),
-      rr (sw 40 + 1) (by unfold sw; norm_num) (by unfold sw; norm_num),
-      rr (sw 40 + 2) (by unfold sw; norm_num) (by unfold sw; norm_num),
-      rr (sw 40 + 4) (by unfold sw; norm_num) (by unfold sw; norm_num),
-      rr (sw 34) (by unfold sw; norm_num) (by unfold sw; norm_num),
-      rr (sw 35) (by unfold sw; norm_num) (by unfold sw; norm_num)]
+    simp only [rr (sw 40) (by decide) (by decide),
+      rr (sw 40 + 1) (by decide) (by decide),
+      rr (sw 40 + 2) (by decide) (by decide),
+      rr (sw 40 + 4) (by decide) (by decide),
+      rr (sw 34) (by decide) (by decide),
+      rr (sw 35) (by decide) (by decide)]
     exact ⟨a1, ⟨by rw [a2]; exact hpp.1, by rw [a2]; exact hpp.2.1, hpp.2.2⟩, by rw [a3, hpos]⟩
   · have hM : ModB J (c.nreg bL) (c.nreg bR) (c.nreg (accA + 3)) = J.whole := by
       unfold ModB; rw [ite_eq_right h1, ite_eq_right h2]
@@ -218,18 +215,17 @@ theorem qry_run {c0 c1 : Stmt} {X : MemCtx} {Ok : Polygon → Model → Prop}
   have hqL : q ∈ L := by rw [hq_def, List.getD_eq_getElem _ _ hj]; exact List.getElem_mem hj
   have hqOK := hB.hq q hqL
   have hqht := hB.hht q hqL
-  set z := qPt J P i L j with hz_def
+  set z := qPt J P i L j
   have hzq : (chainModel (sideChain J i)).pos (Qof P) ⟨q.1, q.2.1⟩ = z := rfl
   obtain ⟨hcls, hzR, hzts, hzt, hzC⟩ := query_facts J hqOK
   rw [hzq] at hzR hzts hzt hzC
   have hσ := Sweep.dirOf_cases q.2.2
   have hLm := hB.hLm
-  have hAc : c₀.nreg ALLOC ≤ c.nreg ALLOC := hI.hA
+  have hAc := hI.hA
   obtain ⟨g1, g2, g3⟩ := hB.hLat j hj
-  have hm : ∀ a, a < c₀.nreg ALLOC → c.nmem a = c₀.nmem a := hI.hm
+  have hm := hI.hm
   -- 1. read the query
-  refine (IRS.seq (K₂ := 87094 + Kc) (loadQ_irs hI hK (by rw [hpA]; omega)) ?_).mono
-    (by omega) (fun _ h => h)
+  refine (IRS.seq (K₂ := 87094 + Kc) (loadQ_irs hI hK (by rw [hpA]; omega)) ?_).weaken
   rintro c₁ hI₁ hA₁ hA₁' ⟨l1, l2, l3, l4, l5, l6⟩
   have e1 : c₁.nreg qE = q.1 := by
     rw [l2, hm _ (by rw [hpA]; omega), hpA, show c₀.nreg (sw 8) + 3 * j = c₀.nreg (sw 8) + 3 * j + 0
@@ -239,12 +235,12 @@ theorem qry_run {c0 c1 : Stmt} {X : MemCtx} {Ok : Polygon → Model → Prop}
   have e0 : c₁.nreg qJ = j := by rw [l1, hpJ]
   have hside : ∀ c', IInv W c₀ c' → c'.nreg sSide = i := fun c' h' =>
     (h'.hin _ (by unfold sSide IFix sw; omega)).trans hB.hside
-  have hA1 : c₁.nreg ALLOC = c.nreg ALLOC := l5 _ (by unfold qJ ALLOC sw; omega)
+  have hA1 : c₁.nreg ALLOC = c.nreg ALLOC := l5 _ (by decide)
     (by unfold qE ALLOC sw; omega) (by unfold qH ALLOC sw; omega) (by unfold qD ALLOC sw; omega)
     (by unfold tAq ALLOC sw; omega)
   -- 2. the position in the walk of `C`
   refine (IRS.seq (K₂ := 87070 + Kc) (convQ_sem hI₁ hK hA.hst hA.hP hA.hWm hB.hi (hside c₁ hI₁)
-    (by rw [e1, e2]; exact hcls)) ?_).mono (by omega) (fun _ h => h)
+    (by rw [e1, e2]; exact hcls)) ?_).weaken
   rintro c₂ hI₂ hA₂ hA₂' ⟨v1, v2, v3, v4, v5⟩
   rw [e1, e2] at v2 v3
   rw [hzq] at v3
@@ -261,7 +257,7 @@ theorem qry_run {c0 c1 : Stmt} {X : MemCtx} {Ok : Polygon → Model → Prop}
   have hpp2 : ProperPos (chainModel J.whole) (Qof P) P.n ⟨c₂.nreg zE, c₂.nreg qH⟩ := by
     rw [e2']; exact ⟨by rw [v2]; exact hp0, by rw [v2]; exact hp1, by rw [← hQn]; exact hqn⟩
   refine (IRS.seq (K₂ := 52063 + Kc) (flagS_irs hI₂ hA.hP (hA.ctxW hI₂) v1 hpp2
-    (by rw [e2']; exact v3) hzR hzC (by omega)) ?_).mono (by omega) (fun _ h => h)
+    (by rw [e2']; exact v3) hzR hzC (by omega)) ?_).weaken
   rintro c₃ hI₃ hA₃ hA₃' ⟨u1, u2, u3, u4, u5, u6⟩
   rw [e3'] at u2 u3
   have k3 : ∀ r, bandOf r ∉ oracleBands → r ≠ zF → r ≠ zP → r ≠ zPh → r ≠ ALLOC →
@@ -316,7 +312,7 @@ theorem qry_run {c0 c1 : Stmt} {X : MemCtx} {Ok : Polygon → Model → Prop}
   have q3J : c₃.nreg qJ = j := by rw [s3 qJ (by rne) (by rne) (by rne) (by rne) (by rne), e0']
   have q3zE : c₃.nreg zE = c₂.nreg zE := s3 zE (by rne) (by rne) (by rne) (by rne) (by rne)
   have hvz : ((Qof P).vtx (q.2.1 - 1)).2 = z.2 := by rw [← hqht, hzq]
-  refine (IRS.ifF hf (K := 52061 + Kc) ?_).mono (by omega) (fun _ h => h)
+  refine (IRS.ifF hf (K := 52061 + Kc) ?_).weaken
   -- 5. the bits
   refine (IRS.seq (K₂ := 35095 + Kc) (bitsQ_irs hI₃ hK hB.hi (hside c₃ hI₃) (hA.ctxL hI₃)
     (hA.ctxR hI₃) (by rw [q3H]; exact ⟨hq1, by rw [← hQn]; exact hqn⟩)
@@ -324,7 +320,7 @@ theorem qry_run {c0 c1 : Stmt} {X : MemCtx} {Ok : Polygon → Model → Prop}
       rw [q3H, hvz]; have := hzts; subst h0; simpa [sideChain] using this)
     (fun h1 => by
       rw [q3H, hvz]; have := hzts; subst h1; simpa [sideChain] using this)
-    (by omega)) ?_).mono (by omega) (fun _ h => h)
+    (by omega)) ?_).weaken
   rintro c₄ hI₄ hA₄ hA₄' ⟨⟨b1, b2⟩, ⟨b3, b4⟩, b5, b6, b7⟩
   rw [q3H, hvz] at b2 b4
   have s4 : ∀ r, 240000 ≤ r → r < 250000 → r ≠ bL → r ≠ bR → ¬ (sw 3230 ≤ r ∧ r < sw 3300) →
@@ -333,10 +329,9 @@ theorem qry_run {c0 c1 : Stmt} {X : MemCtx} {Ok : Polygon → Model → Prop}
   -- 6. clear the accumulator
   have okA : okB W c₄.nmem [.constN accA 0] c₄.nreg :=
     ⟨⟨iscr_sw (by rne) (by rne), Nat.zero_le _⟩, trivial⟩
-  refine (IRS.seq (K₂ := 35094 + Kc) (IRS.block _ hI₄ okA) ?_).mono (by simp; omega) (fun _ h => h)
+  refine (IRS.seq (K₂ := 35094 + Kc) (IRS.block _ hI₄ okA) ?_).weaken
   rintro c₅ hI₅ - - hc5
-  have v5 : ∀ r, r ≠ accA → c₅.nreg r = c₄.nreg r := fun r hr => by
-    rw [hc5]; simp only [regB, regI]; exact upd_other _ _ _ hr
+  have v5 : ∀ r, r ≠ accA → c₅.nreg r = c₄.nreg r := by simp [hc5, regB, regI, upd]; grind
   have acc5 : c₅.nreg accA = 0 := by rw [hc5]; simp only [regB, regI, upd_same]
   have m5 : c₅.nmem = c₄.nmem := by rw [hc5]
   have s5 : ∀ r, 240000 ≤ r → r < 250000 → r ≠ bL → r ≠ bR → ¬ (sw 3230 ≤ r ∧ r < sw 3300) →
@@ -385,7 +380,7 @@ theorem qry_run {c0 c1 : Stmt} {X : MemCtx} {Ok : Polygon → Model → Prop}
       exact IRS.ifT (by rw [hside c₅ hI₅, hKc5.2.1, h0]; norm_num) hcand
     · rw [ite_eq_right (by omega)] at hcand
       exact IRS.ifF (by rw [hside c₅ hI₅, hKc5.2.1, h0]; norm_num) hcand
-  refine (IRS.seq (K₂ := 35068) hdisp ?_).mono (by omega) (fun _ h => h)
+  refine (IRS.seq (K₂ := 35068) hdisp ?_).weaken
   rintro c₆ hI₆ hA₆ hA₆' ⟨⟨Lc, hacc, hgood, hhit⟩, cf1, cf2, cf3⟩
   rw [q5D] at hacc hgood hhit
   obtain ⟨wf, wt, wpp, we, wpos⟩ := winner_eq hacc hgood hhit
@@ -403,8 +398,7 @@ theorem qry_run {c0 c1 : Stmt} {X : MemCtx} {Ok : Polygon → Model → Prop}
   have hWm := hA.hWm
   -- 8. the winner in the walk of `C`
   refine (IRS.seq (K₂ := 35038) (winQ_irs hI₆ hK ⟨by rw [q6bL, q5bL]; exact b1,
-      by rw [q6bR, q5bR]; exact b3⟩ (fun t0 l1 => ?_) (fun t1 r1 => ?_)) ?_).mono (by omega)
-    (fun _ h => h)
+      by rw [q6bR, q5bR]; exact b3⟩ (fun t0 l1 => ?_) (fun t1 r1 => ?_)) ?_).weaken
   · have hM : ModB J (c₆.nreg bL) (c₆.nreg bR) (c₆.nreg (accA + 3)) = J.left := by
       unfold ModB; rw [ite_eq_left ⟨t0, l1⟩]
     rw [hM, cm_n] at we
@@ -461,10 +455,9 @@ theorem qry_run {c0 c1 : Stmt} {X : MemCtx} {Ok : Polygon → Model → Prop}
   have okH : okB W c₈.nmem [.subN tH qH K1] c₈.nreg := ⟨iscr_sw (by rne) (by rne), trivial⟩
   refine IRS.seq (K₂ := 7) (IRS.block _ hI₈ okH) ?_
   rintro c₉ hI₉ - - hc9
-  have v9 : ∀ r, r ≠ tH → c₉.nreg r = c₈.nreg r := fun r hr => by
-    rw [hc9]; simp only [regB, regI]; exact upd_other _ _ _ hr
+  have v9 : ∀ r, r ≠ tH → c₉.nreg r = c₈.nreg r := by simp [hc9, regB, regI, upd]; grind
   have t9 : c₉.nreg tH = q.2.1 - 1 := by
-    rw [hc9]; simp only [regB, regI, upd_same]; rw [q8H, hKc8.2.1]
+    rw [hc9]; simp [regB, regI]; rw [q8H, hKc8.2.1]
   have m9 : c₉.nmem = c₈.nmem := by rw [hc9]
   -- the frame up to the store
   have fr4 : PFr QW c₃ c₄ := ⟨fun r h0 h1 h2 => b5 r h0
@@ -489,7 +482,7 @@ theorem qry_run {c0 c1 : Stmt} {X : MemCtx} {Ok : Polygon → Model → Prop}
   have fr : PFr QW c c₉ := ((((((fr3.trans fr4 (fun _ h => h)).trans fr5 (fun _ h => h)).trans
     fr6 (fun _ h => h)).trans fr7 (fun _ h => h)).trans fr8 (fun _ h => h)).trans fr9
     (fun _ h => h))
-  have hR9 : c₉.nreg pR = c.nreg pR := fr.1 pR (not_oracle_sw (by rne) (by rne))
+  have hR9 := fr.1 pR (not_oracle_sw (by rne) (by rne))
     (by unfold QW; rne) (by rne)
   -- 11. the store
   refine (store4_irs hI₉ hK (by rne) (by rne) (by rne) (by rw [hR9]; exact hslotA)
@@ -503,7 +496,7 @@ theorem qry_run {c0 c1 : Stmt} {X : MemCtx} {Ok : Polygon → Model → Prop}
   · rw [w1]; unfold mem4'; simp
   · rw [w1]; unfold mem4'; simp
   · rw [w1]; unfold mem4'
-    simp only [upd]
+    simp [upd]
     rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
     exact fr.2.2 a ha
   · rw [w2 r (by rne)]
@@ -531,7 +524,6 @@ theorem candK_le (κ0 κ1 F : ℕ → ℕ) (c₀ : Config) (J : Merge.Junction) 
   generalize hG : F (c₀.nreg (sw 5)) + 1 = G
   generalize ha : κ0 (c₀.nreg (sw 6)) = a
   generalize hb : κ1 (c₀.nreg (sw 6)) = b
-  have hX1 : 1 ≤ X := by omega
   rcases Nat.le_one_iff_eq_zero_or_eq_one.1 hi with rfl | rfl
   · simp only [↓reduceIte, ite_eq_right (show ¬ ((0 : ℕ) = 1 ∧ BruteQ J N₂ j (qPt J P 0 L j)) from
       fun h => absurd h.1 (by norm_num))]

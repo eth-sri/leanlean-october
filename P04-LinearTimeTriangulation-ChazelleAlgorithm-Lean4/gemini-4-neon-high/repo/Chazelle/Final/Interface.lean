@@ -89,8 +89,8 @@ theorem not_vtx_on_side {P : Polygon} (D : TrapData P) {y : ℝ}
     {m : ℕ} (hm : m < P.n) (hmp : P.vtx m = (x, y)) : False := by
   have e1 : (P.vtx m).1 = x := by rw [hmp]
   have e2 : (P.vtx m).2 = y := by rw [hmp]
-  exact D.isTrap.no_vertex m hm (by rw [e2]; exact h1) (by rw [e2]; exact h2)
-    (by rw [e1, e2]; exact hx1) (by rw [e1, e2]; exact hx2)
+  exact D.isTrap.no_vertex m hm (by grind) (by grind)
+    (by grind) (by grind)
 
 /-- A point of two distinct edges of a simple polygon is a vertex. -/
 theorem exists_vtx_of_mem_two_edges {P : Polygon} (hP : P.Simple) {a b : ℕ} (ha : a < P.n)
@@ -99,7 +99,7 @@ theorem exists_vtx_of_mem_two_edges {P : Polygon} (hP : P.Simple) {a b : ℕ} (h
   have hc : p ∈ P.commonEndpoints a b := by
     rw [← simple_edge_inter hP ha hb hab]; exact ⟨hpa, hpb⟩
   rcases hc.1 with e | e
-  · exact ⟨a, ha, e.symm⟩
+  · grind
   · exact ⟨(a + 1) % P.n, Nat.mod_lt _ (by omega), e.symm⟩
 
 /-- **The left side edge depends only on the region.** -/
@@ -108,10 +108,10 @@ theorem left_eq_of_region_eq {P : Polygon} (hP : P.Simple) (D D' : TrapData P)
   obtain ⟨hy1, hy2⟩ := heights_eq_of_region_eq hP D D' h
   have h12 : D.y₁ < D.y₂ := D.isTrap.bot_lt.trans D.isTrap.lt_top
   set y := (D.y₁ + D.y₂) / 2 with hydef
-  have hyl : D.y₁ < y := by rw [hydef]; linarith
-  have hyr : y < D.y₂ := by rw [hydef]; linarith
+  have hyl : D.y₁ < y := by linarith
+  have hyr : y < D.y₂ := by linarith
   have hy : y ∈ Icc D.y₁ D.y₂ := ⟨hyl.le, hyr.le⟩
-  have hy' : y ∈ Icc D'.y₁ D'.y₂ := by rw [← hy1, ← hy2]; exact hy
+  have hy' : y ∈ Icc D'.y₁ D'.y₂ := by simp_all
   have e1 := D.isTrap.left_le_of_subset hP D.free D'.isTrap h.subset y hy
   have e2 := D'.isTrap.left_le_of_subset hP D'.free D.isTrap h.symm.subset y hy'
   have heq : edgeX P D.i y = edgeX P D'.i y := le_antisymm e2 e1
@@ -129,10 +129,10 @@ theorem right_eq_of_region_eq {P : Polygon} (hP : P.Simple) (D D' : TrapData P)
   obtain ⟨hy1, hy2⟩ := heights_eq_of_region_eq hP D D' h
   have h12 : D.y₁ < D.y₂ := D.isTrap.bot_lt.trans D.isTrap.lt_top
   set y := (D.y₁ + D.y₂) / 2 with hydef
-  have hyl : D.y₁ < y := by rw [hydef]; linarith
-  have hyr : y < D.y₂ := by rw [hydef]; linarith
+  have hyl : D.y₁ < y := by linarith
+  have hyr : y < D.y₂ := by linarith
   have hy : y ∈ Icc D.y₁ D.y₂ := ⟨hyl.le, hyr.le⟩
-  have hy' : y ∈ Icc D'.y₁ D'.y₂ := by rw [← hy1, ← hy2]; exact hy
+  have hy' : y ∈ Icc D'.y₁ D'.y₂ := by simp_all
   have e1 := D.isTrap.right_le_of_subset hP D.free D'.isTrap h.subset y hy
   have e2 := D'.isTrap.right_le_of_subset hP D'.free D.isTrap h.symm.subset y hy'
   have heq : edgeX P D.j y = edgeX P D'.j y := le_antisymm e1 e2
@@ -257,20 +257,8 @@ theorem sortPair_eq_iff {e d : ℕ × ℕ} (he : e.1 ≠ e.2) :
     sortPair e = d ↔ d.1 < d.2 ∧ (e = d ∨ e = d.swap) := by
   obtain ⟨a, b⟩ := e
   obtain ⟨x, y⟩ := d
-  simp only [sortPair, Prod.mk.injEq, Prod.swap_prod_mk] at he ⊢
-  constructor
-  · rintro ⟨rfl, rfl⟩
-    rcases lt_or_gt_of_ne he with h | h
-    · refine ⟨by rw [min_eq_left h.le, max_eq_right h.le]; exact h, Or.inl ?_⟩
-      rw [min_eq_left h.le, max_eq_right h.le]; exact ⟨rfl, rfl⟩
-    · refine ⟨by rw [min_eq_right h.le, max_eq_left h.le]; exact h, Or.inr ?_⟩
-      rw [min_eq_right h.le, max_eq_left h.le]; exact ⟨rfl, rfl⟩
-  · rintro ⟨hxy, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩
-    · exact ⟨min_eq_left hxy.le, max_eq_right hxy.le⟩
-    · exact ⟨min_eq_right hxy.le, max_eq_left hxy.le⟩
-
-/-- Whether the top and bottom vertices of a record are non-adjacent in a polygon with `n`
-vertices. -/
+  simp [sortPair, Prod.swap_prod_mk] at he ⊢
+  omega
 def TrapRec.nonAdj (n : ℕ) (r : TrapRec) : Bool :=
   decide (r.bot ≠ (r.top + 1) % n ∧ r.top ≠ (r.bot + 1) % n)
 
@@ -301,7 +289,6 @@ theorem mem_trapPairs_iff {P : Polygon} (hP : P.Simple) {T : TrapTable} (hT : Is
     exact h2
   · rintro ⟨D, hD, rfl⟩
     refine ⟨trapRecOf D, List.mem_filter.2 ⟨hT.mem_of_trapData hP D, ?_⟩, rfl⟩
-    show decide (D.bot ≠ (D.top + 1) % P.n ∧ D.top ≠ (D.bot + 1) % P.n) = true
     exact decide_eq_true hD
 
 /-- The chord pairs of a valid table are exactly the vertex-to-vertex chords. -/
@@ -345,8 +332,8 @@ theorem diagList_mem_iff {P : Polygon} (hP : P.Simple) {T : TrapTable} {C : List
   · rintro ⟨e, he, hed⟩
     rw [sortPair_eq_iff (allDiagonals_lt hP he).2.2] at hed
     obtain ⟨hlt, rfl | rfl⟩ := hed
-    · exact ⟨hlt, Or.inl he⟩
-    · exact ⟨hlt, Or.inr he⟩
+    · simp_all
+    · simp_all
   · rintro ⟨hlt, h | h⟩
     · exact ⟨d, h, (sortPair_eq_iff (allDiagonals_lt hP h).2.2).2 ⟨hlt, Or.inl rfl⟩⟩
     · exact ⟨d.swap, h, (sortPair_eq_iff (allDiagonals_lt hP h).2.2).2 ⟨hlt, Or.inr rfl⟩⟩

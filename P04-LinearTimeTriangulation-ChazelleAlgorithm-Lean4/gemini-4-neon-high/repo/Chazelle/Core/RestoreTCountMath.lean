@@ -32,7 +32,7 @@ theorem cntP_succ (p : ℕ → Prop) (t : ℕ) :
   unfold cntP
   rw [Finset.range_add_one, Finset.filter_insert]
   split_ifs with h
-  · rw [Finset.card_insert_of_notMem (by simp)]
+  · simp_all
   · rfl
 
 open Classical in
@@ -55,7 +55,7 @@ theorem record_attach (hGM : GoodModel M) (hNF : IsNF M (Qof P) N) {i : ℕ} (hi
     {p : ℕ} {t : ℝ} (h : SideAttach M.W ((N.chord i).toSet M (Qof P)) p t) :
     (p : ℝ) + t = M.key (Qof P) (N.chord i).lpos ∨ (p : ℝ) + t = M.key (Qof P) (N.chord i).rpos := by
   have hM := walkAx_of_goodModel hGM
-  have hadm : (N.chord i).toSet M (Qof P) ∈ M.Adm := hNF.1.2.1 (chord_toSet_mem' hi)
+  have hadm := hNF.1.2.1 (chord_toSet_mem' hi)
   have hat := hNF.2.2.1 i hi
   have hne : sidePt M.W (N.chord i).lp (M.param (Qof P) (N.chord i).lpos) ≠
       sidePt M.W (N.chord i).rp (M.param (Qof P) (N.chord i).rpos) := by
@@ -88,7 +88,7 @@ theorem sideExits_ncard (hGM : GoodModel M) (hNF : IsNF M (Qof P) N) {reg : ℕ 
       cntP (fun t => SideHit M P N k₁ k₂ (chordAt N r t)) (N.region r).chords.length := by
   obtain ⟨-, -, -, hRok⟩ := hregs
   obtain ⟨hlist, hnd, -, -⟩ := hRok r hr
-  set L := (N.region r).chords with hL
+  set L := (N.region r).chords
   -- the chords of the side are the images of the places
   have himg : sideExits M (N.F M (Qof P)) (reg r) k₁ k₂ =
       (fun t => (N.chord (chordAt N r t)).toSet M (Qof P)) ''
@@ -97,13 +97,12 @@ theorem sideExits_ncard (hGM : GoodModel M) (hNF : IsNF M (Qof P) N) {reg : ℕ 
     constructor
     · rintro ⟨⟨hcF, htouch⟩, p, t, hA, hin⟩
       obtain ⟨i, hi, rfl⟩ := mem_F_iff hcF
-      have hmem : i ∈ L := (hlist i).2 ⟨hi, htouch⟩
+      have hmem := (hlist i).2 ⟨hi, htouch⟩
       obtain ⟨t', ht', hti⟩ := List.getElem_of_mem hmem
       have hat : chordAt N r t' = i := by
         unfold chordAt
-        rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem ht', Option.getD_some]
-        exact hti
-      refine ⟨t', ⟨ht', ?_⟩, by simp only [hat]⟩
+        rwa [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem ht', Option.getD_some]
+      refine ⟨t', ⟨ht', ?_⟩, by simp [hat]⟩
       rw [hat]
       exact (attach_side_iff hGM hNF hi k₁ k₂).1 ⟨p, t, hA, hin⟩
     · rintro ⟨t', ⟨ht', hs⟩, rfl⟩

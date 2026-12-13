@@ -96,12 +96,9 @@ theorem Frame.trans {B₁ B₂ : Finset ℕ} {c c₁ c₂ : Config} {k₁ k₂ :
   obtain ⟨r₂, rr₂, m₂, rm₂, o₂, a₂, b₂⟩ := h₂
   refine ⟨fun r hr hra => ?_, fun r hr => ?_, fun a ha => ?_, fun a ha => ?_, o₂.trans o₁,
     a₁.trans a₂, by omega⟩
-  · rw [Finset.mem_union, not_or] at hr
-    rw [r₂ r hr.2 hra, r₁ r hr.1 hra]
-  · rw [Finset.mem_union, not_or] at hr
-    rw [rr₂ r hr.2, rr₁ r hr.1]
-  · rw [m₂ a (lt_of_lt_of_le ha a₁), m₁ a ha]
-  · rw [rm₂ a (lt_of_lt_of_le ha a₁), rm₁ a ha]
+  · simp_all
+  · simp_all
+  all_goals grind
 
 /-- A frame for fewer bands is a frame for more. -/
 theorem Frame.mono {B B' : Finset ℕ} {c c' : Config} {k k' : ℕ} (h : Frame B c c' k)

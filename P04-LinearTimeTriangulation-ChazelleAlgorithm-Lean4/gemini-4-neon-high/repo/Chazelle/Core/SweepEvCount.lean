@@ -40,12 +40,12 @@ theorem finite_ncard_le_of_rel {α β : Type*} {A : Set α} {B : Set β} (hB : B
     (huniq : ∀ a a' b, R a b → R a' b → a = a') : A.Finite ∧ A.ncard ≤ B.ncard := by
   classical
   rcases A.eq_empty_or_nonempty with hA | ⟨a₀, ha₀⟩
-  · rw [hA]; exact ⟨finite_empty, by simp⟩
+  · simp_all
   obtain ⟨b₀, -, -⟩ := hcov a₀ ha₀
   have : Nonempty β := ⟨b₀⟩
   choose! f hfB hfR using hcov
   have hinj : InjOn f A := fun a ha a' ha' h =>
-    huniq a a' (f a) (hfR a ha) (by rw [h]; exact hfR a' ha')
+    huniq a a' (f a) (hfR a ha) (by grind)
   refine ⟨Finite.of_finite_image (hB.subset ?_) hinj, ncard_le_ncard_of_injOn f hfB hinj hB⟩
   rintro _ ⟨a, ha, rfl⟩
   exact hfB a ha
@@ -89,7 +89,7 @@ theorem topChords₂_ncard_le (J : Merge.Junction) : (topChords₂ J).ncard ≤ 
   have hsub : topChords₂ J ⊆
       (fun σ => J.whole.chordSet (J.m₁ + J.right.topIdx) σ) '' ({1, -1} : Set ℝ) := by
     rintro d ⟨σ, hσ, -, rfl⟩
-    exact ⟨σ, by rcases hσ with rfl | rfl <;> simp, rfl⟩
+    grind
   calc (topChords₂ J).ncard
       ≤ ((fun σ => J.whole.chordSet (J.m₁ + J.right.topIdx) σ) '' ({1, -1} : Set ℝ)).ncard :=
         ncard_le_ncard hsub ((toFinite _).image _)
@@ -109,7 +109,7 @@ theorem F₂plus_ncard_le (J : Merge.Junction) {S₂ : Set (Set Point)} (hS₂f 
 theorem cutOffs_ncard (J : Merge.Junction) (hP : J.P.Simple) {S₂ : Set (Set Point)}
     (hS₂ : S₂ ⊆ Merge.augChords J.right) (hS₂f : S₂.Finite) :
     (cutOffs J S₂).Finite ∧ (cutOffs J S₂).ncard ≤ 4 * S₂.ncard + 8 := by
-  have hM : WalkAx (chainModel J.whole) := FactsChain.walkAx J.whole hP
+  have hM := FactsChain.walkAx J.whole hP
   obtain ⟨hfin, hle⟩ := cut_keys_ncard hM (F₂plus_subset J hS₂) (F₂plus_finite J hS₂f)
   have hsub : cutOffs J S₂ ⊆ oW J '' {x : ℝ | (chainModel J.whole).IsCut (F₂plus J S₂) x} := by
     rintro o ⟨x, hx, -, -, rfl⟩
@@ -175,8 +175,8 @@ theorem win_uniq (J : Merge.Junction) (hP : J.P.Simple) {d d' : ℕ} {t t' : ℝ
     (ψ J d : ℝ) + t = ψ J d' + t' := by
   set n₁ := (chainModel J.left).W.n with hn₁
   have hE := E₁_le (J := J) hP
-  have hd : d < n₁ := lt_of_lt_of_le hv.1 hE
-  have hd' : d' < n₁ := lt_of_lt_of_le hv'.1 hE
+  have hd := lt_of_lt_of_le hv.1 hE
+  have hd' := lt_of_lt_of_le hv'.1 hE
   set k := (b₁ J + d) % n₁ with hkdef
   set k' := (b₁ J + d') % n₁ with hk'def
   have hlo : (k : ℝ) < k' + 2 := by linarith
@@ -209,7 +209,7 @@ theorem winOffs_ncard (P : Polygon) (J : Merge.Junction) (hP : J.P.Simple) (N₁
     (hN₁ : IsNF (chainModel J.left) (Qof P) N₁) :
     (winOffs P J N₁).Finite ∧ (winOffs P J N₁).ncard ≤ 2 * N₁.nChords + 1 := by
   have hP₁ : J.left.P.Simple := hP
-  have hM : WalkAx (chainModel J.left) := FactsChain.walkAx J.left hP₁
+  have hM := FactsChain.walkAx J.left hP₁
   obtain ⟨hfin, hle⟩ := cut_keys_ncard hM hN₁.1.2.1 hN₁.1.1
   rw [Gran.ncard_F hN₁] at hle
   obtain ⟨hf2, hl2⟩ := finite_ncard_le_of_rel hfin

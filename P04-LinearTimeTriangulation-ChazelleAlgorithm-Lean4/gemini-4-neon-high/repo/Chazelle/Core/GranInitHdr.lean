@@ -76,7 +76,6 @@ theorem hdr_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) {M
       q.2.2.2.2.2.2.2.2.2.2.2.2.2.1, q.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1,
       q.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1, q.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2,
       exec_frameB e wr_hdrStmt⟩
-  have hW3 : 3 ≤ W := by omega
   obtain ⟨c₁, k₁, e₁, hk₁, q⟩ : ∃ c₁ k₁, Exec P W hdrBlock c c₁ k₁ ∧ k₁ = 24 ∧
       (c₁.nreg 90010 = c.nmem B ∧ c₁.nreg 90011 = c.nmem (B + 1) ∧
       c₁.nreg 90012 = c.nmem (B + 2) ∧ c₁.nreg 90013 = c.nmem (B + 3) ∧
@@ -86,26 +85,19 @@ theorem hdr_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) {M
       c₁.nreg 90014 = c.nreg 90003 ∧ c₁.nreg 90019 = 1 ∧ c₁.nreg 90020 = 3 ∧
       c₁.nreg 90021 = 2 ∧ c₁.nreg 50000 = MD ∧ c₁.nreg 50001 = B ∧ c₁.nmem = c.nmem) := by
     unfold hdrBlock
-    exec_block
-    all_goals try omega
-    all_goals try (config_simp; rw [h1]; omega)
-    all_goals try (config_simp; rw [h0]; omega)
-    refine ⟨rfl, ?_⟩
-    config_simp
-    rw [h0, h1]
-    refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, rfl, ?_, rfl, rfl⟩ <;> ring_nf
+    exec_block_grind
   obtain ⟨q10, q11, q12, q13, q15, q16, q17, q22, q23, q24, q14, q19, q20, q21, q50, q51,
     qm⟩ := q
   have w₁ := e₁.wb_right
   by_cases hk : c.nmem MD = 0
   · have t : c₁.nreg 90023 < c₁.nreg 90019 := by rw [q23, q19, hk]; omega
-    have e₂ := Exec.addN (P := P) w₁ 90018 90024 90024 (by rw [q24]; have := hm hk; omega)
+    have e₂ := Exec.addN (P := P) w₁ 90018 90024 90024 (by omega)
     refine ⟨_, _, .seq e₁ (.ifLtN_true t e₂), by omega, ?_⟩
     config_simp
     refine ⟨q10, q11, q12, q13, q15, q16, q17, q22, q23, q24, ?_, q14, q19, q20, q21, q50, q51⟩
     rw [q24]; unfold szOf; rw [ite_eq_left hk]; ring
   · have t : ¬ c₁.nreg 90023 < c₁.nreg 90019 := by rw [q23, q19]; omega
-    have e₂ := Exec.inputSize (P := P) w₁ 90018 hn
+    have e₂ := Exec.inputSize w₁ 90018 hn
     refine ⟨_, _, .seq e₁ (.ifLtN_false t e₂), by omega, ?_⟩
     config_simp
     refine ⟨q10, q11, q12, q13, q15, q16, q17, q22, q23, q24, ?_, q14, q19, q20, q21, q50, q51⟩
@@ -147,7 +139,7 @@ theorem mul_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) {d
     (fun d => c.nreg a - d.nreg cnt) 2 (fun _ h => h.1)
     (fun d ⟨hwd, hle, hdd, hrd⟩ ht => by
       rw [hrd a (Ne.symm h2) (Ne.symm h4)] at ht
-      have hb : d.nreg b = c.nreg b := hrd b (Ne.symm h3) (Ne.symm h5)
+      have hb := hrd b (Ne.symm h3) (Ne.symm h5)
       have h19' : d.nreg 90019 = 1 := by rw [hrd _ (Ne.symm h6) (Ne.symm h7), h19]
       have hmul : (d.nreg cnt + 1) * c.nreg b ≤ c.nreg a * c.nreg b :=
         Nat.mul_le_mul_right _ (by omega)
@@ -267,7 +259,7 @@ theorem baseBlock_exec {P : Polygon} {W : ℕ} (c₂ : Config) (w₂ : WordsBoun
       5 * K + 3 * R + R * D + A + A + A + A + A + (K + D * K) + D + 1 := rfl
   unfold baseBlock
   exec_block
-  all_goals try (config_simp; simp only [gA, g10, g11, g12, g02, g19, g25, d₂]; omega)
+  all_goals try (config_simp; simp [gA, g10, g11, g12, g02, g19, g25, d₂]; omega)
   refine ⟨rfl, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩ <;>
     config_simp <;> simp only [gA, g10, g11, g12, g02, g19, g25, d₂, o0, o1, o2, o3, o4, o5,
       o6, o7, o8, o9, o10, o11, o12, o13, o14, o15, o16, hE] <;> omega
@@ -294,7 +286,7 @@ theorem base_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) {
   -- the products
   obtain ⟨c₁, k₁, e₁, hk₁, d₁, r₁, m₁, F₁⟩ := mul_exec (P := P) (dst := 90025) (a := 90012)
     (b := 90002) (cnt := 90061) c hw (by decide) (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by decide) h19 (by rw [h12, h02]; exact hRD) (by rw [h12]; omega)
+    (by decide) (by decide) h19 (by grind) (by omega)
   rw [h12, h02] at d₁
   rw [h12] at hk₁
   obtain ⟨c₂, k₂, e₂, hk₂, d₂, r₂, m₂, F₂⟩ := mul_exec (P := P) (dst := 90026) (a := 90002)
@@ -307,12 +299,12 @@ theorem base_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) {
   have g : ∀ r, r ≠ 90025 → r ≠ 90026 → r ≠ 90061 → c₂.nreg r = c.nreg r := fun r a1 a2 a3 => by
     rw [r₂ r a2 a3, r₁ r a1 a3]
   have w₂ := e₂.wb_right
-  have g10 : c₂.nreg 90010 = K := by rw [g _ (by decide) (by decide) (by decide), h10]
-  have g11 : c₂.nreg 90011 = A := by rw [g _ (by decide) (by decide) (by decide), h11]
-  have g12 : c₂.nreg 90012 = R := by rw [g _ (by decide) (by decide) (by decide), h12]
-  have g02 : c₂.nreg 90002 = D := by rw [g _ (by decide) (by decide) (by decide), h02]
-  have g19 : c₂.nreg 90019 = 1 := by rw [g _ (by decide) (by decide) (by decide), h19]
-  have g25 : c₂.nreg 90025 = R * D := by rw [r₂ _ (by decide) (by decide), d₁]
+  have g10 : c₂.nreg 90010 = K := by simp_all
+  have g11 : c₂.nreg 90011 = A := by simp_all
+  have g12 : c₂.nreg 90012 = R := by simp_all
+  have g02 : c₂.nreg 90002 = D := by simp_all
+  have g19 : c₂.nreg 90019 = 1 := by simp_all
+  have g25 : c₂.nreg 90025 = R * D := by simp_all
   have gA : c₂.nreg 9999 = b0 := by rw [g _ (by decide) (by decide) (by decide)]; rfl
   -- the bases
   obtain ⟨c₃, k₃, e₃, hk₃, q⟩ := baseBlock_exec (P := P) c₂ w₂ g10 g11 g12 g02 g19 g25 d₂ gA
@@ -358,9 +350,10 @@ theorem base_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) {
     show c₄.nreg 9999 = _
     clear * - h1 hx
     omega
-  · rw [hr₄ _ (by decide), q27]
-  · rw [hr₄ _ (by decide), q28]
-  · rw [hr₄ _ (by decide), F₃.1 _ (by decide), d₂]
+  all_goals try rw [hr₄ _ (by decide)]
+  · rw [q27]
+  · rw [q28]
+  · rw [F₃.1 _ (by decide), d₂]
   · rw [r₃ 9999 (by left; decide), gA] at hlb
     show c₄.nreg 9999 ≤ b0 + _
     omega

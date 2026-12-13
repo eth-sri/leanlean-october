@@ -42,36 +42,31 @@ theorem emit1_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c)
   cases ho : o with
   | none =>
     have hf := hn ho
-    have ht : c.nreg 110290 < c.nreg 120011 := by rw [hf, h1]; exact Nat.zero_lt_one
+    have ht : c.nreg 110290 < c.nreg 120011 := by omega
     exact ⟨c, 1, .ifLtN_true ht (.skip hw), by omega, fun _ _ _ => rfl, rfl, rfl, rfl,
       by rw [hc]; rfl, fun t ht => by simp at ht, fun _ _ => rfl⟩
   | some z =>
     obtain ⟨hf, hv1, hv2⟩ := hs z ho
-    have ht : ¬ c.nreg 110290 < c.nreg 120011 := by rw [hf, h1]; exact Nat.lt_irrefl 1
+    have ht : ¬ c.nreg 110290 < c.nreg 120011 := by omega
     obtain ⟨c', k, e, hk, n', m', rr', rm', o'⟩ : ∃ c' k, Exec P W (block [.addN 110296 110293 110295,
         .storeN 110296 110291, .addN 110296 110294 110295, .storeN 110296 110292,
         .addN 110295 110295 120011]) c c' k ∧ k = 5 ∧
         c'.nreg = upd (upd c.nreg 110296 (R2 + c₀)) 110295 (c₀ + 1) ∧
         c'.nmem = upd (upd c.nmem (R1 + c₀) z.1) (R2 + c₀) z.2 ∧ c'.rreg = c.rreg ∧
         c'.rmem = c.rmem ∧ c'.output = c.output := by
-      exec_block
-      · rw [hR1, hc]; omega
-      · config_simp; rw [hR2, hc]; omega
-      · config_simp; rw [hc, h1]; omega
-      · refine ⟨rfl, ?_, ?_, rfl, rfl, rfl⟩
-        · config_simp; rw [hR2, hc, h1]
-        · config_simp; rw [hR1, hc, hv1, hR2, hv2]
+      exec_block_auto
+      · simp_all
     refine ⟨c', _, .ifLtN_false ht e, by omega, fun r a b => ?_, rr', rm', o', ?_, fun t ht' => ?_,
       fun a ha => ?_⟩
-    · rw [n', upd_other _ _ _ a, upd_other _ _ _ b]
-    · rw [n']; simp [upd]
-    · simp only [Option.toList_some, List.length_cons, List.length_nil] at ht'
+    · simp_all
+    · simp_all
+    · simp [Option.toList_some] at ht'
       have : t = 0 := by omega
       subst this
       rw [m']
-      simp only [Nat.add_zero, Option.toList_some, List.getD_cons_zero]
-      exact ⟨by rw [upd_other _ _ _ (by omega), upd_same], by rw [upd_same]⟩
-    · simp only [Option.toList_some, List.length_cons, List.length_nil] at ha
+      simp [Option.toList_some]
+      grind
+    · simp [Option.toList_some] at ha
       rw [m', upd_other _ _ _ (by omega), upd_other _ _ _ (by omega)]
 
 /-- **Normalise, guard, append.** -/
@@ -118,24 +113,24 @@ theorem emitG_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c)
         rw [R₁ _ (by omega) (by omega), R₁ _ (by omega) (by omega), h0, hg]; omega
       refine ⟨_, _, .ifLtN_true ht (.skip w₁), by omega, fun hn => ?_, fun z hz => ?_,
         fun _ _ => rfl, rfl, rfl, rfl, rfl⟩
-      · rw [ite_eq_right hg0] at hn; exact n₁ hn
-      · rw [ite_eq_right hg0] at hz; exact s₁ z hz
+      · simp_all
+      · grind
   rw [hg]
-  have g1 : c₂.nreg 120011 = 1 := by rw [R₂.1 _ (by decide), R₁ _ (by omega) (by omega), h1]
-  have g93 : c₂.nreg 110293 = R1 := by rw [R₂.1 _ (by decide), R₁ _ (by omega) (by omega), hR1]
-  have g94 : c₂.nreg 110294 = R2 := by rw [R₂.1 _ (by decide), R₁ _ (by omega) (by omega), hR2]
-  have g95 : c₂.nreg 110295 = c₀ := by rw [R₂.1 _ (by decide), R₁ _ (by omega) (by omega), hc]
+  have g1 : c₂.nreg 120011 = 1 := by simp_all
+  have g93 : c₂.nreg 110293 = R1 := by simp_all
+  have g94 : c₂.nreg 110294 = R2 := by simp_all
+  have g95 : c₂.nreg 110295 = c₀ := by simp_all
   obtain ⟨c₃, k₃, e₃, hk₃, r₃, rr₃, rm₃, o₃, cnt₃, pr₃, mm₃⟩ := emit1_exec (P := P) e₂.wb_right g1 g93
     g94 g95 _ n₂ s₂ hR12 hRW
   have hm₁ : c₁.nmem = c.nmem := f₁.2.2.1
   refine ⟨c₃, _, .seq e₁ (.seq e₂ e₃), by omega, fun r a b c' d => ?_, ?_, ?_, ?_, cnt₃, pr₃,
     fun x hx => ?_⟩
-  · rw [r₃ r a b, R₂.1 r (by omega), R₁ r d c']
+  · grind
   · rw [rr₃, R₂.2.2.1]; funext r
     exact WalkKey.exec_rframe e₁ (B := fun _ => false) (by decide) r rfl
   · rw [rm₃, R₂.2.2.2.1, f₁.2.2.2.1]
   · rw [o₃, R₂.2.2.2.2, f₁.2.2.2.2]
-  · rw [mm₃ x hx, R₂.2.1, hm₁]
+  · simp_all
 
 /-! ## The special pairs from the analyses of the three top keys -/
 
@@ -218,7 +213,7 @@ theorem spRam_eq {C : Chain} {Q : Polygon} {N : NF} (hN : IsNF (chainModel C) Q 
         have c2 : s2 = 0 := by omega
         rw [ite_eq_left hc, ite_eq_right one_ne_zero, ite_eq_left ⟨iT.1 cT, i2.1 c2⟩, xT (iT.1 cT), x2 (i2.1 c2)]
       · rw [ite_eq_right hc, ite_eq_left rfl,
-          ite_eq_right (fun h => hc (by rw [iT.2 h.1, i2.2 h.2]))]
+          ite_eq_right (fun h => hc (by grind))]
     have e5 : gOpt (if s6 + s2 = 0 then 1 else 0) j6 j2 = sp5 C Q N := by
       unfold sp5 gOpt
       by_cases hc : s6 + s2 = 0
@@ -226,7 +221,7 @@ theorem spRam_eq {C : Chain} {Q : Polygon} {N : NF} (hN : IsNF (chainModel C) Q 
         have c2 : s2 = 0 := by omega
         rw [ite_eq_left hc, ite_eq_right one_ne_zero, ite_eq_left ⟨i6.1 c6, i2.1 c2⟩, x6 (i6.1 c6), x2 (i2.1 c2)]
       · rw [ite_eq_right hc, ite_eq_left rfl,
-          ite_eq_right (fun h => hc (by rw [i6.2 h.1, i2.2 h.2]))]
+          ite_eq_right (fun h => hc (by grind))]
     rw [e1, e2, e3, e4, e5]
   · have hA := arcs_le_one_of_empty hN hGM (Set.not_nonempty_iff_eq_empty.1 hne)
     obtain ⟨b6, a6, j6l, -⟩ := h6
@@ -245,7 +240,7 @@ theorem spRam_eq {C : Chain} {Q : Polygon} {N : NF} (hN : IsNF (chainModel C) Q 
       have n4 := normP_none_of_le_one hA (inArcIdx_lt C Q N (κT C))
         (inArcIdx_lt C Q N (2 * C.m + 6))
       have n5 := normP_none_of_le_one hA (inArcIdx_lt C Q N 6) (inArcIdx_lt C Q N (2 * C.m + 6))
-      simp only [zipSpO, List.mem_cons, List.mem_nil_iff, or_false] at ho
+      simp [zipSpO] at ho
       rcases ho with rfl | rfl | rfl | rfl | rfl
       · unfold sp1; split_ifs <;> simp_all
       · unfold sp2; split_ifs <;> simp_all

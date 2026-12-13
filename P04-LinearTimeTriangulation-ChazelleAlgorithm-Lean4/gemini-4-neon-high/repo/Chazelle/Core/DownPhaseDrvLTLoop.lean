@@ -83,19 +83,14 @@ theorem seg_pt {m m' : ℕ → ℕ} {a b n q : ℕ} (h : seg m' a n = seg m b n)
   simp only [SortL.seg_getD _ hq] at this
   exact this
 
-theorem B1_BL : ∀ r, B1 r = true → BL r = true := by
-  intro r h; simp only [B1, BL, Bool.or_eq_true, decide_eq_true_eq] at h ⊢; omega
+theorem B1_BL : ∀ r, B1 r = true → BL r = true := by simp [B1, BL]; grind
 
-theorem B2_BL : ∀ r, B2 r = true → BL r = true := by
-  intro r h; simp only [B2, BL, Bool.or_eq_true, decide_eq_true_eq] at h ⊢; omega
+theorem B2_BL : ∀ r, B2 r = true → BL r = true := by simp [B2, BL]; grind
 
-theorem B3_BL : ∀ r, B3 r = true → BL r = true := by
-  intro r h; simp only [B3, BL, Bool.or_eq_true, decide_eq_true_eq] at h ⊢; omega
+theorem B3_BL : ∀ r, B3 r = true → BL r = true := by simp [B3, BL]; grind
 
-theorem Bcp_BL : ∀ r, DrvR.Bcp r = true → BL r = true := by
-  intro r h; simp only [DrvR.Bcp, BL, Bool.or_eq_true, decide_eq_true_eq] at h ⊢; omega
+theorem Bcp_BL : ∀ r, DrvR.Bcp r = true → BL r = true := by simp [DrvR.Bcp, BL]; grind
 
-set_option maxHeartbeats 4000000 in
 /-- **One region of the gather.** -/
 theorem body_step {G : GEnv} (hG : GGood G) {j : ℕ} {e : Config} (hI : LInv G j e)
     (hj : j < G.R) :
@@ -123,7 +118,7 @@ theorem body_step {G : GEnv} (hG : GGood G) {j : ℕ} {e : Config} (hI : LInv G 
   have t2 : e.nmem (G.T + 3 * j + 1 + 1) = G.m₀ (G.T + 3 * j + 2) := hI.low _ (by omega)
   -- 1. the entry
   obtain ⟨e₁, k₁, x₁, hk₁, a40, a43, a44, a45, a61, a62, a63, m₁, f₁⟩ :=
-    ltB1_exec (P := G.P) e hI.wb hI.r31 hI.r00 r13 (by omega) (by rw [t1]; omega)
+    ltB1_exec (P := G.P) e hI.wb hI.r31 hI.r00 r13 (by omega) (by omega)
   rw [t0] at a40 a62
   rw [t1] at a44 a45 a61
   rw [t2] at a43
@@ -172,8 +167,8 @@ theorem body_step {G : GEnv} (hG : GGood G) {j : ℕ} {e : Config} (hI : LInv G 
     rw [m₅]
     split_ifs with h1 h2
     · rfl
-    · rw [mo₄ a (by omega), m₃]
-    · rw [mo₄ a (by omega), m₃, mo₂ a (by omega), m₁]
+    · grind
+    · grind
   have low5 : ∀ a, a < G.A₀ → e₅.nmem a = e.nmem a := fun a ha => by
     rw [mem5 a, ite_eq_right (by omega), ite_eq_right (by omega)]
   -- the frame
@@ -230,7 +225,6 @@ theorem body_step {G : GEnv} (hG : GGood G) {j : ℕ} {e : Config} (hI : LInv G 
         seg_pt sg₄ (by omega), m₃, mo₂ _ (by omega), m₁, hI.low _ (by omega)]
       exact g7 q' (by omega)
 
-set_option maxHeartbeats 1000000 in
 /-- **The gather loop.** -/
 theorem loop_exec {G : GEnv} (hG : GGood G) {e : Config} (hI : LInv G 0 e) :
     ∃ e' k, Exec G.P G.W ltLoop e e' k ∧ LInv G G.R e' ∧

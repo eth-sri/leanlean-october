@@ -134,11 +134,11 @@ theorem semigranular_drop (hM : WalkAx M) {F F' : Set (Set Point)} (hF : F ⊆ M
     · obtain ⟨w, hwin, hwc⟩ := hw
       obtain ⟨f, hfK, hfa, hfgap⟩ := exists_succ_gap hK hcaF hcbF hab
       obtain ⟨g, hgK, hgb, hggap⟩ := exists_pred_gap hK hcbF hcaF (Ne.symm hab)
-      have hfin' : sideInArc a b f := cyc_succ_in hwin (hfgap w hwc) hfa
-      have hgin' : sideInArc a b g := cyc_pred_in hwin (hggap w hwc) hgb
-      have hfI : lo ≤ f ∧ f ≤ hi :=
+      have hfin' := cyc_succ_in hwin (hfgap w hwc) hfa
+      have hgin' := cyc_pred_in hwin (hggap w hwc) hgb
+      have hfI :=
         (hcut f hfK).resolve_left (harc.2.2.2.2.2.1 f hfin')
-      have hgI : lo ≤ g ∧ g ≤ hi :=
+      have hgI :=
         (hcut g hgK).resolve_left (harc.2.2.2.2.2.1 g hgin')
       obtain ⟨X₁, hX₁, harc₁⟩ := hM.arc_of_gap hF hfin hcaF hfK (Ne.symm hfa)
         (fun k hk hc => hfgap k hc hk)
@@ -164,21 +164,15 @@ theorem semigranular_drop (hM : WalkAx M) {F F' : Set (Set Point)} (hF : F ⊆ M
         rintro k ⟨c, hc, -⟩; rw [hF'e] at hc; exact hc
       obtain ⟨f, hfK, hfmin⟩ := Set.exists_min_image {x | M.IsCut F x} id hK ⟨k₁, h₁⟩
       obtain ⟨g, hgK, hgmax⟩ := Set.exists_max_image {x | M.IsCut F x} id hK ⟨k₁, h₁⟩
-      simp only [id] at hfmin hgmax
-      have hfg : f < g := by
-        rcases lt_or_ge f g with h | h
-        · exact h
-        · exfalso; apply hk
-          have e1 := hfmin k₁ h₁; have e2 := hgmax k₁ h₁
-          have e3 := hfmin k₂ h₂; have e4 := hgmax k₂ h₂
-          linarith
+      simp [id] at hfmin hgmax
+      have hfg : f < g := by grind
       have hgI := (hcut g hgK).resolve_left (hnoF' g)
       obtain ⟨X, hX, harcX⟩ := hM.arc_of_gap hF hfin hgK hfK (ne_of_gt hfg) (by
         intro k hk hc
         unfold sideInArc at hk
         rw [ite_eq_right (not_lt.2 hfg.le)] at hk
         rcases hk with hk | hk
-        · linarith [hgmax k hc]
+        · grind
         · linarith [hfmin k hc])
       have := (arcWt_le_of_sub (M := M) (a := 0) (b := 0) (a' := g) (b' := f)
         fun p hc t ht0 _ _ => by

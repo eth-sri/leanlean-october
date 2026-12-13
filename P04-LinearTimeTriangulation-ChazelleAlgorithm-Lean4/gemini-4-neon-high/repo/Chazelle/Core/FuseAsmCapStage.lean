@@ -42,7 +42,6 @@ def capB (D K : ℕ) : Stmt :=
 /-- The cost bound of `capB`. -/
 def capBCost : ℕ := 35100
 
-set_option maxHeartbeats 16000000 in
 theorem capB_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) (hG : GoodEnv P)
     (hHW : hostWords P.n ≤ W) {D K : ℕ} (_hD : 70000 ≤ D ∧ D < 70100)
     (hK : 70000 ≤ K ∧ K < 70200)
@@ -81,14 +80,11 @@ theorem capB_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) (
       (c₁.nreg 50200 = X ∧ c₁.nreg 50110 = kk ∧
         (∀ r, r ≠ 50200 → r ≠ 50110 → c₁.nreg r = c.nreg r) ∧
         c₁.nmem = c.nmem ∧ c₁.rreg = c.rreg ∧ c₁.rmem = c.rmem ∧ c₁.output = c.output) := by
-    exec_block
-    refine ⟨rfl, ?_, ?_, fun r a1 a2 => ?_, rfl, rfl, rfl, rfl⟩
-    all_goals simp (disch := omega) only [Machine.upd_same, Machine.upd_other,
-      hX, hk]
+    exec_block_grind
   obtain ⟨q00, q10, qr₁, qm₁, qrr₁, qrm₁, qo₁⟩ := q
   have w₁ := e₁.wb_right
   obtain ⟨c₂, k₂, e₂, hk₂, q21, F₂⟩ := tposS_exec (P := P) c₁ w₁ (by rw [q00, qm₁]; exact hC)
-    q10 hkk (by rw [q00]; omega) hmW
+    q10 hkk (by omega) hmW
   have w₂ := e₂.wb_right
   have r42 : c₂.nreg 70142 = code := by
     rw [F₂.1 _ (by decide), qr₁ _ (by decide) (by decide), h42]
@@ -101,16 +97,13 @@ theorem capB_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) (
       (c₃.nreg 50202 = code ∧ c₃.nreg 50203 = ρ ∧ c₃.nreg 70124 = code - 1 ∧
         (∀ r, r ≠ 50202 → r ≠ 50203 → r ≠ 70124 → c₃.nreg r = c₂.nreg r) ∧
         c₃.nmem = c₂.nmem ∧ c₃.rreg = c₂.rreg ∧ c₃.rmem = c₂.rmem ∧ c₃.output = c₂.output) := by
-    exec_block
-    refine ⟨rfl, ?_, ?_, ?_, fun r a1 a2 a3 => ?_, rfl, rfl, rfl, rfl⟩
-    all_goals simp (disch := omega) only [Machine.upd_same, Machine.upd_other,
-      r42, r43, r05]
+    exec_block_grind
   obtain ⟨q32, q33, q24, qr₃, qm₃, qrr₃, qrm₃, qo₃⟩ := q
   have w₃ := e₃.wb_right
   have m₃ : c₃.nmem = c.nmem := by rw [qm₃, F₂.2.2.1, qm₁]
   have k₃r : ∀ r, Bpt r = false → c₃.nreg r = c.nreg r := fun r hr => by
     have hr' := hr
-    simp only [Bpt, Bprim, Bool.or_eq_false_iff, decide_eq_false_iff_not, beq_eq_false_iff_ne]
+    simp [Bpt, Bprim]
       at hr'
     rw [qr₃ r (by omega) (by omega) (by omega), F₂.1 r (btp_of hr),
       qr₁ r (by omega) (by omega)]
@@ -136,17 +129,16 @@ theorem capB_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) (
         by rw [r301, q32, hpos]; exact abs_snd_lt_radius C hzs⟩, hPC, hmW⟩
       (by rw [k₃r _ (by decide), h05]) (by rw [k₃r _ (by decide), h08])
       (by rw [a₃, hA]) r328 (by rw [m₃]; exact hL)
-      (by rw [a₃]; unfold capBCost at hroom; omega) (by rw [q24]; omega) (by omega)
+      (by rw [a₃]; unfold capBCost at hroom; omega) (by omega) (by omega)
   rw [r301, q32, q33, q24] at res
   have ex : Exec P W (capB D K) c c₄ (k₁ + (k₂ + (k₃ + k₄))) :=
     .seq e₁ (.seq e₂ (.seq e₃ e₄))
   have hvn : code - 1 < (Qof P).n := by rw [hn]; omega
-  have hcode : code = code - 1 + 1 := by omega
   refine ⟨c₄, _, l, ex, by unfold capBCost; omega, by omega, hl, a₄, n₄, L₄,
     fun a ha => ?_, fun r hr => ?_, fun r hr => ?_, ?_, ?_, ?_⟩
   · rw [m₄ a (by rw [a₃]; exact ha), m₃]
   · have hr' := hr
-    simp only [Bpt, Bprim, Bool.or_eq_false_iff, decide_eq_false_iff_not, beq_eq_false_iff_ne]
+    simp [Bpt, Bprim]
       at hr'
     rw [r₄ r (bprim_of hr) (by omega) (by omega) (by omega), k₃r r hr]
   · rw [rr₄ r (br_prim hr), k₃rr r hr]
@@ -168,7 +160,7 @@ def Bcs (r : ℕ) : Bool := Bprim r || r == 50200 || r == 50201 || r == 70126 ||
   r == 70132 || decide (70140 ≤ r ∧ r < 70144)
 
 theorem bprim_of_bcs {r : ℕ} (h : Bcs r = false) : Bprim r = false := by
-  simp only [Bcs, Bool.or_eq_false_iff] at h; exact h.1.1.1.1.1.1
+  simp [Bcs] at h; exact h.1.1.1.1.1.1
 
 /-- The cap data in the registers. -/
 structure CapRegs (P : Polygon) (J : Merge.Junction) (c : Config) : Prop where
@@ -191,7 +183,6 @@ theorem CapRegs.keep {P : Polygon} {J : Merge.Junction} {c c' : Config} (h : Cap
     fun hx => by rw [hr _ (by norm_num)]; exact h.ht hx,
     fun hx => (h.dir hx).of_eq (hr _ (by norm_num))⟩
 
-set_option maxHeartbeats 8000000 in
 theorem capS_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) (hG : GoodEnv P)
     (hHW : hostWords P.n ≤ W) (J : Merge.Junction) (hgen : SharedGeneric J) {H H' : Host}
     (hwf : ChainWF P (c.nreg ALLOC) c.nmem (c.nreg 70002))
@@ -212,14 +203,7 @@ theorem capS_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) (
         (∀ r, r ≠ 50200 → r ≠ 50201 → r ≠ 70126 → r ≠ 70131 → r ≠ 70132 →
           c₁.nreg r = c.nreg r) ∧
         c₁.nmem = c.nmem ∧ c₁.rreg = c.rreg ∧ c₁.rmem = c.rmem ∧ c₁.output = c.output) := by
-    exec_block
-    all_goals try omega
-    all_goals try (simp (disch := omega) only [Machine.upd_same,
-      Machine.upd_other, hX0']; omega)
-    refine ⟨rfl, ?_, ?_, ?_, fun r a1 a2 a3 a4 a5 => ?_, rfl, rfl, rfl, rfl⟩
-    all_goals simp (disch := omega) only [Machine.upd_same,
-      Machine.upd_other, hX, hX0']
-    all_goals exact hm2
+    exec_block_grind
   obtain ⟨q00, q26, q01, qr₁, qm₁, qrr₁, qrm₁, qo₁⟩ := q
   have w₁ := e₁.wb_right
   have a₁ : c₁.nreg ALLOC = c.nreg ALLOC := qr₁ _ (by decide) (by decide) (by decide)
@@ -227,10 +211,10 @@ theorem capS_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) (
   have hm1 := J.one_le_m₁
   have hm2' := J.one_le_m₂
   obtain ⟨c₂, k₂, e₂, hk₂, hout, F₂⟩ := primRun capPrim_meets wr_capPrim c₁ w₁ hG hHW
-    (by rw [q00, a₁, qm₁]; exact hwf) (by rw [q00, qm₁]; exact hCw)
+    (by grind) (by rw [q00, qm₁]; exact hCw)
     (show 1 ≤ c₁.nreg 50201 ∧ c₁.nreg 50201 + 1 ≤ J.whole.m by
       rw [q01]; exact ⟨hm1, by show J.m₁ + 1 ≤ J.m₁ + J.m₂; omega⟩)
-    (by rw [a₁]; omega)
+    (by omega)
   simp only [CapOut] at hout
   rw [q01] at hout
   obtain ⟨o1, o2, o3, o4, o5, o6⟩ := hout
@@ -241,9 +225,7 @@ theorem capS_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) (
         c₃.nreg 70142 = c₂.nreg 50212 ∧ c₃.nreg 70143 = c₂.nreg 50213 ∧
         (∀ r, r ≠ 70140 → r ≠ 70141 → r ≠ 70142 → r ≠ 70143 → c₃.nreg r = c₂.nreg r) ∧
         c₃.nmem = c₂.nmem ∧ c₃.rreg = c₂.rreg ∧ c₃.rmem = c₂.rmem ∧ c₃.output = c₂.output) := by
-    exec_block
-    refine ⟨rfl, ?_, ?_, ?_, ?_, fun r a1 a2 a3 a4 => ?_, rfl, rfl, rfl, rfl⟩
-    all_goals simp (disch := omega) only [Machine.upd_same, Machine.upd_other]
+    exec_block_grind
   obtain ⟨t40, t41, t42, t43, qr₃, qm₃, qrr₃, qrm₃, qo₃⟩ := q
   have ex : Exec P W capS c c₃ (k₁ + (k₂ + k₃)) := .seq e₁ (.seq e₂ e₃)
   refine ⟨c₃, _, ex, by omega, ⟨?_, o1.of_eq t40, fun hx => (o2 hx).of_eq t41,
@@ -264,7 +246,6 @@ def capQ₀ : Stmt := .ifLtN 70108 70140 (.ifLtN 70141 70105 (capB 70000 70126) 
 /-- The cap query of side `1`. -/
 def capQ₁ : Stmt := .ifLtN 70108 70140 (.ifLtN 70108 70141 (capB 70001 70108) .skip) .skip
 
-set_option maxHeartbeats 8000000 in
 theorem capQ₀_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) (hG : GoodEnv P)
     (hHW : hostWords P.n ≤ W) (J : Merge.Junction) (hP : J.P.Simple) (hgen : SharedGeneric J)
     {H : Host} (hwf : ChainWF P (c.nreg ALLOC) c.nmem (c.nreg 70000))
@@ -285,23 +266,23 @@ theorem capQ₀_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c
   by_cases hx : c.nreg 70140 = 1
   · have hX : SharedExtremum J := e40.2.1 hx
     have e41 := hR.near hX
-    have hlt1 : c.nreg 70108 < c.nreg 70140 := by rw [h08, hx]; omega
+    have hlt1 : c.nreg 70108 < c.nreg 70140 := by omega
     by_cases hu : c.nreg 70141 = 1
     · have hU : NearU J := e41.2.1 hu
-      have hlt2 : ¬ c.nreg 70141 < c.nreg 70105 := by rw [hu, h05]; omega
+      have hlt2 : ¬ c.nreg 70141 < c.nreg 70105 := by omega
       refine ⟨c, _, [], .ifLtN_true hlt1 (.ifLtN_false hlt2 (.skip hw)),
         by unfold capBCost; omega, by simp, by simp, by simpa using hA, by simpa using h28,
         by simpa using hL, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, rfl, rfl,
         fun _ h => absurd hU h, fun _ => rfl⟩
     · have hU : ¬ NearU J := fun h => hu (e41.2.2 h)
       have h41 : c.nreg 70141 = 0 := by have := e41.1; omega
-      have hlt2 : c.nreg 70141 < c.nreg 70105 := by rw [h41, h05]; omega
+      have hlt2 : c.nreg 70141 < c.nreg 70105 := by omega
       obtain ⟨h1c, hcn, hht⟩ := And.intro hR.code1 (And.intro hR.coden (hR.ht hX))
-      have hh : ((Qof P).vtx (c.nreg 70142 - 1)).2 = (capNear J).2 := hht
+      have hh := hht
       have hgeo := capPos₀ J (Qof P) hgen hX hU hh
       rw [show c.nreg 70142 - 1 + 1 = c.nreg 70142 by omega] at hgeo
       obtain ⟨c', k, l, e, hk, hk', hl, a', n', L', m', r', rr', rm', o', hans⟩ :=
-        capB_exec (P := P) c hw hG hHW (D := 70000) (K := 70126) (by norm_num) (by norm_num)
+        capB_exec c hw hG hHW (D := 70000) (K := 70126) (by norm_num) (by norm_num)
           hwf J 0 hC hP (kk := J.m₁) hR.m1 (by show J.m₁ ≤ J.m₁; exact le_rfl) rfl h1c hcn rfl
           (z := capOrigin J) hgeo
           (by rw [capOrigin_snd J hgen]; exact hh) h05 h08 hA h28 hL hroom hcW
@@ -315,7 +296,6 @@ theorem capQ₀_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c
       by simpa using hA, by simpa using h28, by simpa using hL, fun _ _ => rfl, fun _ _ => rfl,
       fun _ _ => rfl, rfl, rfl, fun h => absurd h hX, fun _ => rfl⟩
 
-set_option maxHeartbeats 8000000 in
 theorem capQ₁_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) (hG : GoodEnv P)
     (hHW : hostWords P.n ≤ W) (J : Merge.Junction) (hP : J.P.Simple) (hgen : SharedGeneric J)
     {H : Host} (hwf : ChainWF P (c.nreg ALLOC) c.nmem (c.nreg 70001))
@@ -336,16 +316,16 @@ theorem capQ₁_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c
   by_cases hx : c.nreg 70140 = 1
   · have hX : SharedExtremum J := e40.2.1 hx
     have e41 := hR.near hX
-    have hlt1 : c.nreg 70108 < c.nreg 70140 := by rw [h08, hx]; omega
+    have hlt1 : c.nreg 70108 < c.nreg 70140 := by omega
     by_cases hu : c.nreg 70141 = 1
     · have hU : NearU J := e41.2.1 hu
-      have hlt2 : c.nreg 70108 < c.nreg 70141 := by rw [hu, h08]; omega
+      have hlt2 : c.nreg 70108 < c.nreg 70141 := by omega
       obtain ⟨h1c, hcn, hht⟩ := And.intro hR.code1 (And.intro hR.coden (hR.ht hX))
-      have hh : ((Qof P).vtx (c.nreg 70142 - 1)).2 = (capNear J).2 := hht
+      have hh := hht
       have hgeo := capPos₁ J (Qof P) hgen hX hU hh
       rw [show c.nreg 70142 - 1 + 1 = c.nreg 70142 by omega] at hgeo
       obtain ⟨c', k, l, e, hk, hk', hl, a', n', L', m', r', rr', rm', o', hans⟩ :=
-        capB_exec (P := P) c hw hG hHW (D := 70001) (K := 70108) (by norm_num) (by norm_num)
+        capB_exec c hw hG hHW (D := 70001) (K := 70108) (by norm_num) (by norm_num)
           hwf J 1 hC hP (kk := 0) h08 (Nat.zero_le _) rfl h1c hcn rfl
           (z := capOrigin J) hgeo
           (by rw [capOrigin_snd J hgen]; exact hh) h05 h08 hA h28 hL hroom hcW
@@ -355,7 +335,7 @@ theorem capQ₁_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c
         rm', o', fun _ _ => hans, fun h => absurd ⟨hX, hU⟩ h⟩
     · have hU : ¬ NearU J := fun h => hu (e41.2.2 h)
       have h41 : c.nreg 70141 = 0 := by have := e41.1; omega
-      have hlt2 : ¬ c.nreg 70108 < c.nreg 70141 := by rw [h41, h08]; omega
+      have hlt2 : ¬ c.nreg 70108 < c.nreg 70141 := by omega
       refine ⟨c, _, [], .ifLtN_true hlt1 (.ifLtN_false hlt2 (.skip hw)),
         by unfold capBCost; omega, by simp, by simp, by simpa using hA, by simpa using h28,
         by simpa using hL, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, rfl, rfl,

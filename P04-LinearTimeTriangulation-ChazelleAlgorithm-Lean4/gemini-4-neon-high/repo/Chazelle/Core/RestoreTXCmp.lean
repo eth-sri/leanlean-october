@@ -56,8 +56,8 @@ def BxR (r : ℕ) : Bool :=
 theorem wr_gRec (a b : ℕ) : wr BgK (gRec a b) = true := by
   have h1 : wr BgK absKey = true := wr_mono wr_absKey (fun r h => by simp [BgK, h])
   have h2 : wr BgK (iRec a b) = true := wr_mono (wr_iRec a b) (fun r h => by
-    simp only [BiR, decide_eq_true_eq] at h
-    simp only [BgK, Bprim, Bool.or_eq_true, decide_eq_true_eq]; omega)
+    simp [BiR] at h
+    simp [BgK, Bprim]; omega)
   simp only [gRec, cRec, cRecL, copies, wr, block, wrOK, h1, h2, List.map_cons, List.map_nil,
     Bool.and_true]
   decide
@@ -66,9 +66,9 @@ theorem wr_xcR (a b d e : ℕ) : wr BxR (xcR a b d e) = true := by
   have h1 : wr BxR absCmp = true := wr_mono wr_absCmp (fun r h => by simp [BxR, h])
   have h2 : ∀ a b, wr BxR (gRec a b) = true := fun a b =>
     wr_mono (wr_gRec a b) (fun r h => by
-      simp only [BgK, Bool.or_eq_true] at h; simp only [BxR, Bool.or_eq_true]; tauto)
-  simp only [xcR, wr, h2, h1, Bool.and_true, Bool.true_and]
-  simp only [recSave, recLoad, copies, block, wr, wrOK, List.map_cons, List.map_nil]
+      simp [BgK] at h; simp [BxR]; tauto)
+  simp [xcR, wr, h2, h1]
+  simp [recSave, recLoad, copies, block, wr, wrOK]
   decide
 
 theorem opW_BxR : OpW BxR := fun r hr => by
@@ -96,23 +96,23 @@ def KindRad (P : Polygon) (M : Model) (c : Config) (Rd : ℝ) : Prop :=
 theorem kindRad_run (hE : TGood P W M N c₀) (hI : TInv W c₀ c) : ∃ Rd, KindRad P M c Rd := by
   have h21 := hI.h21
   have h20 := hI.h20
-  have i0 := hI.hin 83000 (by norm_num) (by norm_num)
+  have i0 := hI.hin 83000
   have hD := hE.hwfMD.1
   rcases hE.kind with ⟨h0, C, hM⟩ | ⟨h1, hMi, hbit⟩
   · obtain ⟨H, C', hC, hM', hwf⟩ := hI.chain hE hM
     refine ⟨C'.radius, Or.inl ⟨by rw [h21, h0], H, C', hC, hM', hwf, ?_, rfl⟩⟩
-    have hr : HReg P c.nmem (c₀.nreg 83000) :=
-      hreg_keep hE.hwfMD hE.hMD hE.hreg (fun a ha => hI.hm a ha)
-    exact hr (by rw [hI.hm _ (by omega)]; exact h0) H C' (by rw [← h20]; exact hC)
+    have hr :=
+      hreg_keep hE.hwfMD hE.hMD hE.hreg hI.hm
+    exact hr (by rw [hI.hm _ (by omega)]; exact h0) H C' (by grind)
   · refine ⟨_, Or.inr ⟨by rw [h21, h1], hMi, ?_, rfl⟩⟩
-    rw [h20, hI.hm _ (by omega)]; exact hbit
+    rwa [h20, hI.hm _ (by omega)]
 
 /-- The radius survives a frame that keeps the memory and the registers `83020`, `83021` and the
 allocator. -/
 theorem KindRad.frame {Rd : ℝ} {c' : Config} (h : KindRad P M c Rd) (hm : c'.nmem = c.nmem)
     (h20 : c'.nreg 83020 = c.nreg 83020) (h21 : c'.nreg 83021 = c.nreg 83021)
     (hA : c'.nreg ALLOC = c.nreg ALLOC) : KindRad P M c' Rd := by
-  unfold KindRad; rw [hm, h20, h21, hA]; exact h
+  unfold KindRad; rwa [hm, h20, h21, hA]
 
 /-! ## One record -/
 
@@ -153,15 +153,15 @@ theorem gRec_exec (hE : TGood P W M N c₀) (hI : TInv W c₀ c) {Rd : ℝ} (hK 
     have hr : AbsRec P c' 50210 ((chainModel C).pos (Qof P) ⟨c₁.nreg 50201, c₁.nreg 50202⟩).1
       C.radius := hout
     rw [q1, q2, ← hMC] at hr
-    have ex' : Exec P W (gRec a b) c c' (k + 1) := .ifLtN_true (by rw [h21, h23]; omega) ex
+    have ex' : Exec P W (gRec a b) c c' (k + 1) := .ifLtN_true (by omega) ex
     exact ⟨c', _, ex', by simp [cRecL] at hk; omega, hr, exec_frameB ex' (wr_gRec a b)⟩
   · -- the interior model: `iRec`
     subst hMi
     have hn := interior_n (P := P)
-    obtain ⟨c', k, ex, hk, hr, -⟩ := iRec_exec (P := P) (W := W) hG
+    obtain ⟨c', k, ex, hk, hr, -⟩ := iRec_exec hG
       (by unfold hostWords at hHW; omega) hI.hw (a := a) (b := b) hbit rfl hI.h22 ha hb hp
-      (by rw [← hn]; exact he)
-    have ex' : Exec P W (gRec a b) c c' (k + 2) := .ifLtN_false (by rw [h21, h23]; omega) ex
+      (by omega)
+    have ex' : Exec P W (gRec a b) c c' (k + 2) := .ifLtN_false (by omega) ex
     exact ⟨c', _, ex', by omega, hr, exec_frameB ex' (wr_gRec a b)⟩
 
 /-! ## The comparison -/
@@ -215,7 +215,7 @@ theorem xcR_xG (hE : TGood P W M N c₀) :
     (by rw [g₂ d hd'.1 hd'.2, g₂ e he'.1 he'.2]; exact hp2)
     (by rw [g₂ d hd'.1 hd'.2]; exact he2)
     (fun C hC => by rw [g₂ d hd'.1 hd'.2, g₂ e he'.1 he'.2, ← hyy]; exact hY C hC)
-    (by rw [hA2]; omega)
+    (by omega)
   rw [g₂ d hd'.1 hd'.2, g₂ e he'.1 he'.2] at r₃
   have r₂' : AbsRec P c₃ 10700 (M.pos (Qof P) ⟨c.nreg a, c.nreg b⟩).1 Rd :=
     absRec_copy r₂ (f₃.1 _ (by decide)) (f₃.1 _ (by decide)) (f₃.1 _ (by decide))
@@ -241,7 +241,7 @@ theorem xcR_xG (hE : TGood P W M N c₀) :
   replace hk₅ : k₅ ≤ 260 := hk₅
   have bit := post₅ _ _ Rd x1 x2
   have ex : Exec P W (xcR a b d e) c c₅ _ := .seq e₁ (.seq e₂ (.seq e₃ (.seq e₄ e₅)))
-  refine ⟨c₅, _, ex, by simp only [recSave, recLoad, List.length_cons, List.length_nil]; omega,
+  refine ⟨c₅, _, ex, by simp [recSave, recLoad]; omega,
     bit, exec_frameB ex (wr_xcR a b d e)⟩
 
 end

@@ -52,12 +52,7 @@ theorem openEdgePt_of_mem_edge_ne {e : ℕ} {p : Point} (h : p ∈ P.edge e) (h1
     (h2 : p ≠ P.vtx ((e + 1) % P.n)) : OpenEdgePt P e p := by
   obtain ⟨t, ht0, ht1, rfl⟩ := h
   refine ⟨t, ⟨lt_of_le_of_ne ht0 ?_, lt_of_le_of_ne ht1 ?_⟩, rfl⟩
-  · rintro rfl
-    apply h1
-    rw [Geometry.point_ext_iff]; simp
-  · rintro rfl
-    apply h2
-    rw [Geometry.point_ext_iff]; simp
+  all_goals grind
 
 namespace TrapData
 
@@ -93,12 +88,12 @@ theorem bot_top_nbr (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) (D : TrapD
     P.vtx D.top = (subPoly P l).vtx (prevIdx (subPoly P l) k) ∨
       P.vtx D.top = (subPoly P l).vtx ((k + 1) % l.length) := by
   have hpe := D.isPieceEdge_bot_top
-  have hpe' : IsPieceEdge P (l.getD k 0) D.top := by rw [hc]; exact hpe
+  have hpe' : IsPieceEdge P (l.getD k 0) D.top := by rwa [hc]
   apply hl.nbr_of_boundary hP hk (D.top_lt hP) hpe'
   filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < 1 by norm_num)] with s hs
   rw [hc]
   have hlerp : lerp (P.vtx D.bot) (P.vtx D.top) s = lerp (P.vtx D.top) (P.vtx D.bot) (1 - s) := by
-    rw [Geometry.point_ext_iff]; simp only [lerp_fst, lerp_snd]; constructor <;> ring
+    rw [Geometry.point_ext_iff]; simp [lerp_fst, lerp_snd]; constructor <;> ring
   have hseg : lerp (P.vtx D.bot) (P.vtx D.top) s ∈
       Chazelle.segment (P.vtx D.bot) (P.vtx D.top) := lerp_mem_segment _ _ hs.1.le hs.2.le
   have hcl : lerp (P.vtx D.bot) (P.vtx D.top) s ∈ closure D.cellL ∧
@@ -106,13 +101,13 @@ theorem bot_top_nbr (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) (D : TrapD
     rw [hlerp]
     by_cases h : D.NonAdj
     · have hreg : lerp (P.vtx D.top) (P.vtx D.bot) (1 - s) ∈ D.region :=
-        D.isTrap.diag_lerp_mem_trapSet hP D.free h.1 h.2 (by linarith [hs.2]) (by linarith [hs.1])
+        D.isTrap.diag_lerp_mem_trapSet hP D.free h.1 h.2 (by grind) (by grind)
       have hdet : det (P.vtx D.bot) (P.vtx D.top) (lerp (P.vtx D.top) (P.vtx D.bot) (1 - s)) = 0 := by
         rw [Geometry.det_swap12, Geometry.det_eq_zero_of_mem_segment
-          (lerp_mem_segment _ _ (by linarith [hs.2]) (by linarith [hs.1])), neg_zero]
+          (lerp_mem_segment _ _ (by grind) (by grind)), neg_zero]
       exact D.mem_closure_cells_of_region hP hreg hdet
     · have hct : lerp (P.vtx D.top) (P.vtx D.bot) (1 - s) ∈ closedTrap P D.i D.j D.y₁ D.y₂ :=
-        D.isTrap.diag_lerp_mem_closedTrap hP D.free (by linarith [hs.2]) (by linarith [hs.1])
+        D.isTrap.diag_lerp_mem_closedTrap hP D.free (by grind) (by grind)
       exact ⟨D.mem_closure_cellL hP hct (fun h' => absurd h' h),
         D.mem_closure_cellR hP hct (fun h' => absurd h' h)⟩
   rcases hS with hS | hS
@@ -134,11 +129,11 @@ theorem bot_right_nbr (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) (D : Tra
   have hkb : (P.vtx c).1 < (P.vtx D.bot).1 := by
     refine lt_of_le_of_ne (hbmax c hcS) (fun h => hcb ?_)
     exact simple_vtx_inj hP hcS.1 hbmem.1 (point_ext h (hcS.2.1.trans hbmem.2.1.symm))
-  set S : Set ℕ := {j | j ∈ sideVtxSet P D.i D.j D.y₁ ∧ (P.vtx c).1 < (P.vtx j).1} with hSdef
+  set S : Set ℕ  := {j | j ∈ sideVtxSet P D.i D.j D.y₁ ∧ (P.vtx c).1 < (P.vtx j).1}
   have hSfin : S.Finite := (sideVtxSet_finite P D.i D.j D.y₁).subset fun _ h => h.1
   have hSne : S.Nonempty := ⟨D.bot, hbmem, hkb⟩
   obtain ⟨hmS, hmmin⟩ := leftmostVtx_spec P hSfin hSne
-  set w := leftmostVtx P S with hwdef
+  set w := leftmostVtx P S
   have hres := gap_adjacent_or_chord hP (Or.inl rfl) (D.region_subset_interior hP)
     hcS.1 hmS.1.1 hcS.2.1 hmS.1.2.1 hmS.2
     (fun x hx1 hx2 => D.isTrap.near_bot (by linarith [hcS.2.2.1]) (by linarith [hmS.1.2.2.2]))
@@ -151,7 +146,7 @@ theorem bot_right_nbr (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) (D : Tra
     · exact Or.inr (Or.inl h)
     · exact Or.inr (Or.inr (Or.inl (Or.inr h)))
   refine ⟨w, hmS.1, hmS.2, ?_⟩
-  have hpe' : IsPieceEdge P (l.getD k 0) w := by rw [hc]; exact hpe
+  have hpe' : IsPieceEdge P (l.getD k 0) w := by simp_all
   apply hl.nbr_of_boundary hP hk hmS.1.1 hpe'
   filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < 1 by norm_num)] with s hs
   rw [hc]
@@ -165,7 +160,7 @@ theorem bot_right_nbr (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) (D : Tra
     refine ⟨rfl, ?_⟩
     show (P.vtx c).2 + s * ((P.vtx w).2 - (P.vtx c).2) = D.y₁
     rw [hcy, hwy]; ring
-  have h12 : D.y₁ < D.y₂ := D.isTrap.bot_lt.trans D.isTrap.lt_top
+  have h12 := D.isTrap.bot_lt.trans D.isTrap.lt_top
   have hx1 : (P.vtx c).1 ≤ (P.vtx c).1 + s * ((P.vtx w).1 - (P.vtx c).1) := by
     nlinarith [hs.1, hmS.2]
   have hx2 : (P.vtx c).1 + s * ((P.vtx w).1 - (P.vtx c).1) < (P.vtx w).1 := by
@@ -175,7 +170,7 @@ theorem bot_right_nbr (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) (D : Tra
     refine D.mem_closure_cellL hP (D.mem_closedTrap_bot (by linarith [hcS.2.2.1])
       (by linarith [hmS.1.2.2.2])) (fun _ => ?_)
     rw [D.det_bot_top hP]
-    simp only [sub_self, mul_zero, zero_sub]
+    simp [sub_self, mul_zero, zero_sub]
     nlinarith
   exact hl.mem_boundary_of_closure hS hcS.1 hmS.1.1 hpe hseg hcl
 
@@ -210,7 +205,7 @@ theorem top_right_nbr (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) (D : Tra
     · exact Or.inr (Or.inl h)
     · exact Or.inr (Or.inr (Or.inl (Or.inr h)))
   refine ⟨w, hmS.1, hmS.2, ?_⟩
-  have hpe' : IsPieceEdge P (l.getD k 0) w := by rw [hc]; exact hpe
+  have hpe' : IsPieceEdge P (l.getD k 0) w := by simp_all
   apply hl.nbr_of_boundary hP hk hmS.1.1 hpe'
   filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < 1 by norm_num)] with s hs
   rw [hc]
@@ -225,8 +220,7 @@ theorem top_right_nbr (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) (D : Tra
     show (P.vtx c).2 + s * ((P.vtx w).2 - (P.vtx c).2) = D.y₂
     rw [hcy, hwy]; ring
   have h12 : D.y₁ < D.y₂ := D.isTrap.bot_lt.trans D.isTrap.lt_top
-  have hx1 : (P.vtx c).1 < (P.vtx c).1 + s * ((P.vtx w).1 - (P.vtx c).1) := by
-    nlinarith [hs.1, hmS.2]
+  have hx1 : (P.vtx c).1 < (P.vtx c).1 + s * ((P.vtx w).1 - (P.vtx c).1) := by simp_all
   have hx2 : (P.vtx c).1 + s * ((P.vtx w).1 - (P.vtx c).1) ≤ (P.vtx w).1 := by
     nlinarith [hs.2, hmS.2]
   have hcl : lerp (P.vtx c) (P.vtx w) s ∈ closure D.cellR := by
@@ -253,18 +247,18 @@ theorem gap_left (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) (D : TrapData
   obtain ⟨htmem, htmin⟩ := D.isTrap.topVtx_spec hP D.free
   change D.top ∈ sideVtxSet P D.i D.j D.y₂ at htmem
   change ∀ k ∈ sideVtxSet P D.i D.j D.y₂, (P.vtx D.top).1 ≤ (P.vtx k).1 at htmin
-  have hNH : NonHoriz P e := heq ▸ D.isTrap.nhL
-  have h12 : D.y₁ < D.y₂ := D.isTrap.bot_lt.trans D.isTrap.lt_top
+  have hNH := heq ▸ D.isTrap.nhL
+  have h12 := D.isTrap.bot_lt.trans D.isTrap.lt_top
   set y₂ := D.y₂ with hy₂
   set a := edgeX P e y₂ with ha
   set b := (P.vtx D.top).1 with hb
-  have hty : (P.vtx D.top).2 = y₂ := htmem.2.1
+  have hty := htmem.2.1
   have hab : a < b := by
     refine lt_of_le_of_ne (by rw [ha, ← heq]; exact htmem.2.2.1) (fun h => hnot ?_)
     rw [← heq]
-    exact D.isTrap.mem_edgeL (by rw [hty]; exact h12.le) (by rw [hty])
-      (by rw [hty, ← hb, ← h, ha, heq])
-  have hbj : b ≤ edgeX P D.j y₂ := htmem.2.2.2
+    exact D.isTrap.mem_edgeL (by linarith) (by rw [hty])
+      (by grind)
+  have hbj := htmem.2.2.2
   have hnov : ∀ k, k < P.n → (P.vtx k).2 = y₂ → a < (P.vtx k).1 → (P.vtx k).1 < b → False := by
     intro k hk hky hk1 hk2
     have hkS : k ∈ sideVtxSet P D.i D.j y₂ :=
@@ -273,11 +267,11 @@ theorem gap_left (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) (D : TrapData
   have hE : OpenEdgePt P e (a, y₂) := by
     have hmem : ((a, y₂) : Point) ∈ P.edge e := by
       rw [← heq]
-      exact D.isTrap.mem_edgeL (p := (a, y₂)) h12.le le_rfl (by rw [ha, heq])
+      exact D.isTrap.mem_edgeL (p := (a, y₂)) h12.le le_rfl (by grind)
     have hnv : ∀ k, k < P.n → ((a, y₂) : Point) ≠ P.vtx k := by
       intro k hk h
-      have h1 : (P.vtx k).1 = a := (congrArg Prod.fst h).symm
-      have h2 : (P.vtx k).2 = y₂ := (congrArg Prod.snd h).symm
+      have h1 := (congrArg Prod.fst h).symm
+      have h2 := (congrArg Prod.snd h).symm
       have hkS : k ∈ sideVtxSet P D.i D.j y₂ :=
         ⟨hk, h2, by rw [h1, heq], by rw [h1]; linarith⟩
       have := htmin k hkS
@@ -285,12 +279,12 @@ theorem gap_left (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) (D : TrapData
       linarith
     exact openEdgePt_of_mem_edge_ne hmem (hnv e he) (hnv _ (succIdx_lt P he))
   have hgap := fun x (hx1 : a < x) (hx2 : x < b) =>
-    D.gap_top hP (a := a) (b := b) (by rw [ha, heq]) hbj hnov he hNH (Or.inl hE) hx1 hx2
+    D.gap_top hP (a := a) (b := b) (by grind) hbj hnov he hNH (Or.inl hE) hx1 hx2
   have hint : ∀ x, a < x → x < b →
       ((x, y₂) : Point) ∈ (subPoly P l).filled \ (subPoly P l).boundary := by
     intro x hx1 hx2
     have hcl : ((x, y₂) : Point) ∈ closure D.cellL := by
-      refine D.mem_closure_cellL hP (D.mem_closedTrap_top (by rw [heq]; linarith)
+      refine D.mem_closure_cellL hP (D.mem_closedTrap_top (by grind)
         (by linarith)) (fun _ => ?_)
       rw [D.det_bot_top hP]
       simp only
@@ -303,8 +297,8 @@ theorem gap_left (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) (D : TrapData
   obtain ⟨D', hy, ha', hb'⟩ := exists_trapData_above hP hab
     (fun x h1 h2 => hl.interior_subset (hint x h1 h2)) (fun x h1 h2 => (hgap x h1 h2).2.1)
   have hi' : D'.i = e :=
-    D'.i_eq_of_openEdgePt hP (a := a) (by rw [hy]; exact ha') (by rw [hy]; linarith) he hNH
-      (by rw [hy]; exact hE)
+    D'.i_eq_of_openEdgePt hP (a := a) (by grind) (by grind) he hNH
+      (by grind)
   have htS : D.top ∈ sideVtxSet P D'.i D'.j D'.y₁ :=
     ⟨htmem.1, by rw [hy]; exact hty, by rw [hy]; linarith, by rw [hy]; exact hb'⟩
   refine ⟨D', hi', ?_, htS⟩
@@ -312,7 +306,7 @@ theorem gap_left (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) (D : TrapData
   have htb := hbmax D.top htS
   have hxi := hint ((a + b) / 2) (by linarith) (by linarith)
   rw [← hy] at hxi
-  exact D'.cellL_subset_of_bot hP hl (by rw [hy]; linarith) (by rw [hy]; linarith)
+  exact D'.cellL_subset_of_bot hP hl (by grind) (by grind)
     (by change (a + b) / 2 < (P.vtx (botVtx P D'.i D'.j D'.y₁)).1; linarith) hxi
 
 /-- **Across the top side, right case.**  If the right cell of `D` is interior to the piece, the
@@ -330,18 +324,18 @@ theorem gap_right (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) (D : TrapDat
       D'.cellR ⊆ (subPoly P l).filled \ (subPoly P l).boundary ∧ D'.bot = c := by
   obtain ⟨htmem, htmin⟩ := D.isTrap.topVtx_spec hP D.free
   change ∀ k ∈ sideVtxSet P D.i D.j D.y₂, (P.vtx D.top).1 ≤ (P.vtx k).1 at htmin
-  have hNH : NonHoriz P e := heq ▸ D.isTrap.nhR
-  have h12 : D.y₁ < D.y₂ := D.isTrap.bot_lt.trans D.isTrap.lt_top
+  have hNH := heq ▸ D.isTrap.nhR
+  have h12 := D.isTrap.bot_lt.trans D.isTrap.lt_top
   set y₂ := D.y₂ with hy₂
   set a := (P.vtx c).1 with ha
   set b := edgeX P e y₂ with hb
-  have hcy : (P.vtx c).2 = y₂ := hcS.2.1
+  have hcy := hcS.2.1
   have hab : a < b := by
     refine lt_of_le_of_ne (by rw [hb, ← heq]; exact hcS.2.2.2) (fun h => hnot ?_)
     rw [← heq]
-    exact D.isTrap.mem_edgeR (by rw [hcy]; exact h12.le) (by rw [hcy])
-      (by rw [hcy, ← ha, h, hb, heq])
-  have hai : edgeX P D.i y₂ ≤ a := hcS.2.2.1
+    exact D.isTrap.mem_edgeR (by linarith) (by rw [hcy])
+      (by grind)
+  have hai := hcS.2.2.1
   have hnov : ∀ k, k < P.n → (P.vtx k).2 = y₂ → a < (P.vtx k).1 → (P.vtx k).1 < b → False := by
     intro k hk hky hk1 hk2
     have hkS : k ∈ sideVtxSet P D.i D.j y₂ :=
@@ -349,8 +343,8 @@ theorem gap_right (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) (D : TrapDat
     linarith [hmax k hkS]
   have hbv : ∀ k, k < P.n → ((b, y₂) : Point) ≠ P.vtx k := by
     intro k hk h
-    have h1 : (P.vtx k).1 = b := (congrArg Prod.fst h).symm
-    have h2 : (P.vtx k).2 = y₂ := (congrArg Prod.snd h).symm
+    have h1 := (congrArg Prod.fst h).symm
+    have h2 := (congrArg Prod.snd h).symm
     have hkS : k ∈ sideVtxSet P D.i D.j y₂ :=
       ⟨hk, h2, by rw [h1]; linarith, by rw [h1, hb, heq]⟩
     have := hmax k hkS
@@ -359,17 +353,17 @@ theorem gap_right (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) (D : TrapDat
   have hE : OpenEdgePt P e (b, y₂) := by
     have hmem : ((b, y₂) : Point) ∈ P.edge e := by
       rw [← heq]
-      exact D.isTrap.mem_edgeR (p := (b, y₂)) h12.le le_rfl (by rw [hb, heq])
+      exact D.isTrap.mem_edgeR (p := (b, y₂)) h12.le le_rfl (by grind)
     exact openEdgePt_of_mem_edge_ne hmem (hbv e he) (hbv _ (succIdx_lt P he))
   have hgap := fun x (hx1 : a < x) (hx2 : x < b) =>
-    D.gap_top hP (a := a) (b := b) hai (by rw [hb, heq]) hnov he hNH (Or.inr hE) hx1 hx2
+    D.gap_top hP (a := a) (b := b) hai (by grind) hnov he hNH (Or.inr hE) hx1 hx2
   have hct := htmin c hcS
   have hint : ∀ x, a < x → x < b →
       ((x, y₂) : Point) ∈ (subPoly P l).filled \ (subPoly P l).boundary := by
     intro x hx1 hx2
     have hcl : ((x, y₂) : Point) ∈ closure D.cellR := by
       refine D.mem_closure_cellR hP (D.mem_closedTrap_top (by linarith)
-        (by rw [heq]; linarith)) (fun _ => ?_)
+        (by grind)) (fun _ => ?_)
       rw [D.det_bot_top hP]
       have ht2 := D.top_snd hP
       simp only
@@ -382,8 +376,8 @@ theorem gap_right (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) (D : TrapDat
   obtain ⟨D', hy, ha', hb'⟩ := exists_trapData_above hP hab
     (fun x h1 h2 => hl.interior_subset (hint x h1 h2)) (fun x h1 h2 => (hgap x h1 h2).2.1)
   have hj' : D'.j = e :=
-    D'.j_eq_of_openEdgePt hP (b := b) (by rw [hy]; linarith) (by rw [hy]; exact hb') he hNH
-      (by rw [hy]; exact hE)
+    D'.j_eq_of_openEdgePt hP (b := b) (by grind) (by grind) he hNH
+      (by grind)
   have hcS' : c ∈ sideVtxSet P D'.i D'.j D'.y₁ :=
     ⟨hcS.1, by rw [hy]; exact hcy, by rw [hy]; exact ha', by rw [hy]; linarith⟩
   obtain ⟨hbm, hbmax⟩ := D'.isTrap.botVtx_spec hP D'.free
@@ -396,7 +390,7 @@ theorem gap_right (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) (D : TrapDat
       have := hbm.2.2.2; rw [hj', hy] at this; exact this
     have hba : (P.vtx D'.bot).1 = a := by
       by_contra hne
-      have hlt : a < (P.vtx D'.bot).1 := lt_of_le_of_ne hcb (Ne.symm hne)
+      have hlt := lt_of_le_of_ne hcb (Ne.symm hne)
       rcases hbj.lt_or_eq with h | h
       · exact hnov _ hbm.1 hby hlt h
       · exact hbv _ hbm.1 (point_ext h.symm hby.symm)
@@ -404,8 +398,8 @@ theorem gap_right (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) (D : TrapDat
   refine ⟨D', hj', ?_, hbot⟩
   have hxi := hint ((a + b) / 2) (by linarith) (by linarith)
   rw [← hy] at hxi
-  exact D'.cellR_subset_of_bot hP hl (by rw [hy]; linarith) (by rw [hy]; linarith)
-    (by rw [hbot]; linarith) hxi
+  exact D'.cellR_subset_of_bot hP hl (by grind) (by grind)
+    (by grind) hxi
 
 end TrapData
 

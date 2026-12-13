@@ -90,7 +90,7 @@ def clusS : Stmt :=
 def BC (r : ℕ) : Bool := BN r || decide (r = 120090) || decide (120111 ≤ r ∧ r ≤ 120118)
 
 theorem BC_const (r : ℕ) (h1 : 120010 ≤ r) (h2 : r ≤ 120049) : BC r = false := by
-  simp only [BC, BN, BA, BW, BE, Bk, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega
+  simp [BC, BN, BA, BW, BE, Bk]; omega
 
 /-! ## The block of a label -/
 
@@ -135,22 +135,19 @@ theorem cntFrom_succ {l i : ℕ} (hi : i < V.μ) (hl : lab m V (ordAt m V i) = l
   have e : (Finset.Ico i V.μ).filter (fun j => lab m V (ordAt m V j) = l) =
       insert i ((Finset.Ico (i + 1) V.μ).filter fun j => lab m V (ordAt m V j) = l) := by
     ext j
-    simp only [Finset.mem_filter, Finset.mem_Ico, Finset.mem_insert]
+    simp [Finset.mem_filter, Finset.mem_Ico]
     constructor
     · rintro ⟨⟨h1, h2⟩, h3⟩
       rcases Nat.eq_or_lt_of_le h1 with h | h
       · exact Or.inl h.symm
-      · exact Or.inr ⟨⟨h, h2⟩, h3⟩
-    · rintro (rfl | ⟨⟨h1, h2⟩, h3⟩)
-      · exact ⟨⟨le_rfl, hi⟩, hl⟩
-      · exact ⟨⟨by omega, h2⟩, h3⟩
+      · omega
+    · grind
   rw [e, Finset.card_insert_of_notMem (by simp)]
 
 theorem cntBelow_pred {l i : ℕ} (hi : 0 < i) (hl : lab m V (ordAt m V (i - 1)) = l) :
     cntBelow m V l i = cntBelow m V l (i - 1) + 1 := by
   unfold cntBelow
-  have e : Finset.range i = insert (i - 1) (Finset.range (i - 1)) := by
-    rw [← Finset.range_add_one, Nat.sub_add_cancel hi]
+  have e : Finset.range i = insert (i - 1) (Finset.range (i - 1)) := by grind
   rw [e, Finset.filter_insert, ite_eq_left hl, Finset.card_insert_of_notMem (by simp)]
 
 /-- The positions with label `l` correspond to the nodes with label `l`. -/
@@ -162,7 +159,7 @@ theorem card_positions (hO : OrdOK m V W) (l : ℕ) :
       (Finset.mem_range.1 (Finset.mem_filter.1 hj).1) h)]
   congr 1
   ext u
-  simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_range]
+  simp [Finset.mem_image, Finset.mem_filter, Finset.mem_range]
   constructor
   · rintro ⟨i, ⟨hi, hl⟩, rfl⟩; exact ⟨hO.lt i hi, hl⟩
   · rintro ⟨hu, hl⟩
@@ -172,17 +169,13 @@ theorem cntFrom_le (l i : ℕ) : cntFrom m V l i ≤
     ((Finset.range V.μ).filter fun j => lab m V (ordAt m V j) = l).card := by
   unfold cntFrom
   apply Finset.card_le_card
-  intro j hj
-  simp only [Finset.mem_filter, Finset.mem_Ico, Finset.mem_range] at hj ⊢
-  exact ⟨hj.1.2, hj.2⟩
+  grind
 
 theorem cntBelow_le (l i : ℕ) (hi : i ≤ V.μ) : cntBelow m V l i ≤
     ((Finset.range V.μ).filter fun j => lab m V (ordAt m V j) = l).card := by
   unfold cntBelow
   apply Finset.card_le_card
-  intro j hj
-  simp only [Finset.mem_filter, Finset.mem_range] at hj ⊢
-  exact ⟨by omega, hj.2⟩
+  grind
 
 end Block
 
@@ -205,27 +198,26 @@ theorem leftBody_inv {P : Polygon} {W : ℕ} {V : QV} {c₀ : Config} {l r0 : �
     ∃ c' k, Exec P W leftBody c c' k ∧ LInv P W V c₀ l r0 c' ∧
       13 * (cntBelow c₀.nmem V l (c'.nreg 120113) + c'.nreg 120114) + k + 2 ≤
         13 * (cntBelow c₀.nmem V l (c.nreg 120113) + c.nreg 120114) := by
-  have hq' : QConst P V c := hq.frame h.fr fun r h1 h2 => by
-    simp only [decide_eq_false_iff_not, not_and, not_le]; omega
-  have hmem : c.nmem = c₀.nmem := h.fr.2.2.1
+  have hq' := hq.frame h.fr fun r h1 h2 => by
+    simp [not_le]; omega
+  have hmem := h.fr.2.2.1
   have hf1 : c.nreg 120114 = 1 := by have := h.f_le; rw [hq'.zero] at ht; omega
   have hw := h.wb
-  have stopF : ∀ c' : Config, Exec P W leftBody c c' 1 → True := fun _ _ => trivial
   by_cases hi0 : 0 < (c.nreg 120113)
   swap
   · -- at the left end
-    obtain ⟨c₁, e₁, v₁, r₁⟩ := const_exec (P := P) hw 120114 0 (by omega)
-    refine ⟨c₁, _, .ifLtN_false (by rw [hq'.zero]; exact hi0) e₁, ⟨e₁.wb_right, ?_, ?_, ?_, ?_,
+    obtain ⟨c₁, e₁, v₁, r₁⟩ := const_exec hw 120114 0 (by omega)
+    refine ⟨c₁, _, .ifLtN_false (by omega) e₁, ⟨e₁.wb_right, ?_, ?_, ?_, ?_,
       ?_, ?_⟩, ?_⟩
     · exact h.fr.trans (FrameB.mono (exec_frameB e₁ (B := fun r => decide (r = 120114))
-        (by decide)) fun r hr => by simp only [decide_eq_true_eq] at hr ⊢; omega)
+        (by decide)) fun r hr => by simp at hr ⊢; omega)
     · rw [r₁ _ (by decide)]; exact h.rl
-    · rw [v₁]; omega
-    · rw [r₁ _ (by decide)]; exact h.i_le
+    · omega
+    · simp_all
     · intro j hj; rw [r₁ _ (by decide)] at hj; exact h.blk j hj
-    · intro _; left; rw [r₁ _ (by decide)]; omega
-    · rw [v₁, r₁ _ (by decide), hf1]; omega
-  have hir : (c.nreg 120113) ≤ r0 := h.i_le
+    · simp_all
+    · grind
+  have hir := h.i_le
   have hu : ordAt c₀.nmem V ((c.nreg 120113) - 1) < V.μ := hO.lt _ (by omega)
   obtain ⟨c₁, k₁, e₁, hk₁, v₁⟩ : ∃ c₁ k₁, Exec P W (block [.subN 120115 120113 120011,
       .addN 120116 120036 120115, .loadN 120117 120116, .addN 120116 120033 120117,
@@ -248,41 +240,41 @@ theorem leftBody_inv {P : Polygon} {W : ℕ} {V : QV} {c₀ : Config} {l r0 : �
   have w₁ := e₁.wb_right
   have fr₁ : FrameB (fun r => decide (120113 ≤ r ∧ r ≤ 120118)) c c₁ :=
     FrameB.mono (exec_frameB e₁ (B := fun r => decide (120115 ≤ r ∧ r ≤ 120118)) (by decide))
-      fun r hr => by simp only [decide_eq_true_eq] at hr ⊢; omega
+      fun r hr => by simp at hr ⊢; omega
   by_cases heq : lab c₀.nmem V (ordAt c₀.nmem V ((c.nreg 120113) - 1)) = l
   · -- move left
     have hq12 : c₁.nreg 120118 = c₁.nreg 120112 := by
       rw [x118, r₁ _ (by omega), h.rl, heq]
-    obtain ⟨c₂, e₂, v₂, r₂⟩ := copy_exec (P := P) w₁ 120113 120115
+    obtain ⟨c₂, e₂, v₂, r₂⟩ := copy_exec w₁ 120113 120115
     rw [x115] at v₂
-    refine ⟨c₂, _, .ifLtN_true (by rw [hq'.zero]; exact hi0) (.seq e₁ (ifEq_eq_exec hq12 e₂)),
+    refine ⟨c₂, _, .ifLtN_true (by omega) (.seq e₁ (ifEq_eq_exec hq12 e₂)),
       ⟨e₂.wb_right, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
     · exact h.fr.trans (fr₁.trans (FrameB.mono (exec_frameB e₂ (B := fun r => decide (r = 120113))
-        (by decide)) fun r hr => by simp only [decide_eq_true_eq] at hr ⊢; omega))
-    · rw [r₂ _ (by decide), r₁ _ (by omega)]; exact h.rl
-    · rw [r₂ _ (by decide), r₁ _ (by omega)]; exact h.f_le
-    · rw [v₂]; omega
+        (by decide)) fun r hr => by simp at hr ⊢; omega))
+    · simp_all
+    · simp_all
+    · omega
     · intro j hj hjr
       rw [v₂] at hj
       rcases Nat.eq_or_lt_of_le hj with e | e
-      · rw [← e]; exact heq
+      · rwa [← e]
       · exact h.blk j (by omega) hjr
-    · intro hf; rw [r₂ _ (by decide), r₁ _ (by omega)] at hf; omega
+    · simp_all
     · rw [v₂, r₂ _ (by decide), r₁ _ (by omega), cntBelow_pred hi0 heq]; omega
   · -- stop
     have hq12 : c₁.nreg 120118 ≠ c₁.nreg 120112 := by
-      rw [x118, r₁ _ (by omega), h.rl]; exact heq
-    obtain ⟨c₂, e₂, v₂, r₂⟩ := const_exec (P := P) w₁ 120114 0 (by omega)
+      rwa [x118, r₁ _ (by omega), h.rl]
+    obtain ⟨c₂, e₂, v₂, r₂⟩ := const_exec w₁ 120114 0 (by omega)
     obtain ⟨k', ex', hk'⟩ := ifEq_ne_exec (S := .instr (.copyN 120113 120115)) hq12 e₂
-    refine ⟨c₂, _, .ifLtN_true (by rw [hq'.zero]; exact hi0) (.seq e₁ ex'),
+    refine ⟨c₂, _, .ifLtN_true (by omega) (.seq e₁ ex'),
       ⟨e₂.wb_right, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
     · exact h.fr.trans (fr₁.trans (FrameB.mono (exec_frameB e₂ (B := fun r => decide (r = 120114))
-        (by decide)) fun r hr => by simp only [decide_eq_true_eq] at hr ⊢; omega))
+        (by decide)) fun r hr => by simp at hr ⊢; omega))
     · rw [r₂ _ (by decide), r₁ _ (by omega)]; exact h.rl
     · rw [v₂]; omega
-    · rw [r₂ _ (by decide), r₁ _ (by omega)]; exact hir
+    · rwa [r₂ _ (by decide), r₁ _ (by omega)]
     · intro j hj; rw [r₂ _ (by decide), r₁ _ (by omega)] at hj; exact h.blk j hj
-    · intro _; right; rw [r₂ _ (by decide), r₁ _ (by omega)]; exact heq
+    · intro _; right; rwa [r₂ _ (by decide), r₁ _ (by omega)]
     · rw [v₂, r₂ _ (by decide), r₁ _ (by omega), hf1]; omega
 
 /-! ## The forward walk -/
@@ -313,17 +305,17 @@ theorem fwdBody_inv {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 32 
     ∃ c' k, Exec P W fwdBody c c' k ∧ FInv P W C V z c₀ S l lo c' ∧
       (NC + 60) * cntFrom c₀.nmem V l (c'.nreg 120113) + 60 * c'.nreg 120114 + k + 2 ≤
         (NC + 60) * cntFrom c₀.nmem V l (c.nreg 120113) + 60 * c.nreg 120114 := by
-  have hmem : c.nmem = c₀.nmem := h.fr.2.2.1
+  have hmem := h.fr.2.2.1
   have hf1 : c.nreg 120114 = 1 := by have := h.f_le; rw [h.q.zero] at ht; omega
   have hw := h.wb
   have fconst : ∀ (c₂ : Config) (e₂ : Exec P W (.instr (.constN 120114 0)) c c₂ 1),
       FrameB BC c c₂ := fun c₂ e₂ => FrameB.mono (exec_frameB e₂ (B := fun r => decide (r = 120114))
         (by decide)) fun r hr => by
-          simp only [decide_eq_true_eq] at hr
-          simp only [BC, Bool.or_eq_true, decide_eq_true_eq]; omega
+          simp at hr
+          simp [BC]; omega
   by_cases hiμ : c.nreg 120113 < V.μ
   swap
-  · obtain ⟨c₁, e₁, v₁, r₁⟩ := const_exec (P := P) hw 120114 0 (by omega)
+  · obtain ⟨c₁, e₁, v₁, r₁⟩ := const_exec hw 120114 0 (by omega)
     have f₁ := fconst c₁ e₁
     refine ⟨c₁, _, .ifLtN_false (by rw [h.q.μ]; exact hiμ) e₁, ⟨e₁.wb_right, h.q.frame f₁ BC_const,
       ?_, h.fr.trans f₁, by rw [r₁ _ (by decide)]; exact h.rl, by rw [v₁]; omega,
@@ -335,7 +327,7 @@ theorem fwdBody_inv {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 32 
     · have hbo : bestOf c₁ = bestOf c := by
         unfold bestOf; rw [r₁ 120050 (by decide), r₁ 120052 (by decide)]
       rw [hbo, r₁ _ (by decide)]; exact h.hit
-    · rw [v₁, r₁ _ (by decide), hf1]; omega
+    · simp_all
   have hu : ordAt c₀.nmem V (c.nreg 120113) < V.μ := hO.lt _ hiμ
   obtain ⟨c₁, k₁, e₁, hk₁, v₁⟩ : ∃ c₁ k₁, Exec P W (block [.addN 120116 120036 120113,
       .loadN 120090 120116, .addN 120116 120033 120090, .loadN 120118 120116]) c c₁ k₁ ∧ k₁ = 4 ∧
@@ -359,8 +351,8 @@ theorem fwdBody_inv {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 32 
   have fr₁ : FrameB BC c c₁ :=
     FrameB.mono (exec_frameB e₁ (B := fun r => decide (r = 120090) || decide (r = 120116) ||
       decide (r = 120118)) (by decide)) fun r hr => by
-        simp only [Bool.or_eq_true, decide_eq_true_eq] at hr
-        simp only [BC, Bool.or_eq_true, decide_eq_true_eq]; omega
+        simp at hr
+        simp [BC]; omega
   have hq₁ : QConst P V c₁ := h.q.frame fr₁ BC_const
   have hbo₁ : bestOf c₁ = bestOf c := by
     unfold bestOf; rw [r₁ 120050 (by decide) (by decide) (by decide),
@@ -373,7 +365,7 @@ theorem fwdBody_inv {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 32 
   · have hq12 : c₁.nreg 120118 = c₁.nreg 120112 := by
       rw [x118, r₁ _ (by decide) (by decide) (by decide), h.rl, heq]
     obtain ⟨c₂, k₂, e₂, hk₂, f₂, hb₂, hit₂⟩ := nodeScan_exec (P := P) hG hW hs c₁ w₁ hq₁ hb₁
-      (by rw [m₁, hmem]; exact hm)
+      (by grind)
       (S := S ∪ {x | ∃ j, lo ≤ j ∧ j < (c.nreg 120113) ∧ x ∈ nodePts c₀.nmem V C (ordAt c₀.nmem V j)})
       (by rw [hbo₁]; exact h.hit)
     rw [x90, m₁, hmem] at hk₂ hit₂
@@ -422,7 +414,7 @@ theorem fwdBody_inv {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 32 
           · exact Or.inl ⟨j, h1, h', hx⟩
           · exact Or.inr hx
         · rintro (⟨j, h1, h2, hx⟩ | hx)
-          · exact ⟨j, h1, by omega, hx⟩
+          · grind
           · exact ⟨(c.nreg 120113), h.lo_le, by omega, hx⟩
       rw [e, ← Set.union_assoc]
       exact hit₂
@@ -431,14 +423,14 @@ theorem fwdBody_inv {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 32 
         hf1, cntFrom_succ hiμ heq, Nat.mul_add, Nat.mul_one]
       omega
   · have hq12 : c₁.nreg 120118 ≠ c₁.nreg 120112 := by
-      rw [x118, r₁ _ (by decide) (by decide) (by decide), h.rl]; exact heq
-    obtain ⟨c₂, e₂, v₂, r₂⟩ := const_exec (P := P) w₁ 120114 0 (by omega)
+      rwa [x118, r₁ _ (by decide) (by decide) (by decide), h.rl]
+    obtain ⟨c₂, e₂, v₂, r₂⟩ := const_exec w₁ 120114 0 (by omega)
     obtain ⟨k', ex', hk'⟩ := ifEq_ne_exec
       (S := .seq nodeScanS (.instr (.addN 120113 120113 120011))) hq12 e₂
     have f₂ : FrameB BC c₁ c₂ := FrameB.mono (exec_frameB e₂ (B := fun r => decide (r = 120114))
       (by decide)) fun r hr => by
-        simp only [decide_eq_true_eq] at hr
-        simp only [BC, Bool.or_eq_true, decide_eq_true_eq]; omega
+        simp at hr
+        simp [BC]; omega
     have R : ∀ r, r ≠ 120114 → r ≠ 120090 → r ≠ 120116 → r ≠ 120118 → c₂.nreg r = c.nreg r :=
       fun r h1 h2 h3 h4 => (r₂ r h1).trans (r₁ r h2 h3 h4)
     refine ⟨c₂, _, .ifLtN_true (by rw [h.q.μ]; exact hiμ) (.seq e₁ ex'),
@@ -494,12 +486,12 @@ theorem clusS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 32 �
     · config_simp; rw [hq.RK, hu₀]; omega
     · omega
     · refine ⟨rfl, ?_, ?_, by config_simp, fun r hr => ?_, rfl, rfl, rfl, rfl⟩
-      · config_simp; rw [hq.LAB, hu₀]; exact hl
-      · config_simp; rw [hq.RK, hu₀]; exact hr0
+      · config_simp; rwa [hq.LAB, hu₀]
+      · config_simp; rwa [hq.RK, hu₀]
       · config_simp; upd_solve
   obtain ⟨x112, x113, x114, r₁, m₁, rr₁, rm₁, o₁⟩ := v₁
   have fr₁ : FrameB (fun r => decide (120111 ≤ r ∧ r ≤ 120114)) c c₁ :=
-    exec_frameB e₁ (by decide)
+    exec_frameB e₁
   have hq₁ : QConst P V c₁ := hq.frame fr₁ fun r h1 h2 => by
     simp only [decide_eq_false_iff_not, not_and, not_le]; omega
   -- 2. the left walk
@@ -510,7 +502,7 @@ theorem clusS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 32 �
   obtain ⟨c₂, k₂, e₂, L₂, hex₂, hk₂⟩ := Exec.whileLtN_potential (a := 120012) (b := 120114)
     (LInv P W V c₁ l r0) (fun d => 13 * (cntBelow c₁.nmem V l (d.nreg 120113) + d.nreg 120114))
     (fun _ h => h.wb)
-    (fun d hd ht => leftBody_inv (P := P) hq₁ (by rw [m₁]; exact hO) hr0μ hd ht) L₀
+    (fun d hd ht => leftBody_inv (P := P) hq₁ (by grind) hr0μ hd ht) L₀
   have hq₂ : QConst P V c₂ := hq₁.frame L₂.fr fun r h1 h2 => by
     simp only [decide_eq_false_iff_not, not_and, not_le]; omega
   have hf2 : c₂.nreg 120114 = 0 := by rw [hq₂.zero] at hex₂; omega
@@ -521,10 +513,10 @@ theorem clusS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 32 �
   rw [hlo] at hstop
   -- 3. the forward walk
   obtain ⟨c₃, e₃, v₃, r₃⟩ := const_exec (P := P) L₂.wb 120114 1 (by omega)
-  have fr₃ : FrameB (fun r => decide (r = 120114)) c₂ c₃ := exec_frameB e₃ (by decide)
+  have fr₃ : FrameB (fun r => decide (r = 120114)) c₂ c₃ := exec_frameB e₃
   have mm : c₃.nmem = c.nmem := by rw [fr₃.2.2.1, L₂.fr.2.2.1, m₁]
   have R₃ : ∀ r, (r < 120111 ∨ 120118 < r) → c₃.nreg r = c.nreg r := fun r hr => by
-    rw [r₃ r (by omega), L₂.fr.1 r (by simp only [decide_eq_false_iff_not, not_and, not_le]; omega),
+    rw [r₃ r (by omega), L₂.fr.1 r (by grind),
       r₁ r (by omega)]
   have x3 : c₃.nreg 120113 = lo := by rw [r₃ _ (by decide)]; exact hlo
   have F₀ : FInv P W C V z c₃ S l lo c₃ := by
@@ -545,7 +537,7 @@ theorem clusS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 32 �
     (FInv P W C V z c₃ S l lo)
     (fun d => (NC + 60) * cntFrom c₃.nmem V l (d.nreg 120113) + 60 * d.nreg 120114)
     (fun _ h => h.wb)
-    (fun d hd ht => fwdBody_inv (P := P) hG hW hs (by rw [mm]; exact hm) (by rw [mm]; exact hO)
+    (fun d hd ht => fwdBody_inv (P := P) hG hW hs (by grind) (by grind)
       (fun u hu => by rw [mm]; exact hNC u hu) hd ht) F₀
   have hf4 : c₄.nreg 120114 = 0 := by rw [F₄.q.zero] at hex₄; omega
   obtain ⟨hi, hhi⟩ : ∃ hi, c₄.nreg 120113 = hi := ⟨_, rfl⟩
@@ -555,10 +547,10 @@ theorem clusS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 32 �
   have hhiμ : hi ≤ V.μ := by rw [← hhi]; exact F₄.i_le
   -- the block is `[lo, hi)`
   have m13 : c₁.nmem = c₃.nmem := by rw [m₁, mm]
-  have hO3 : OrdOK c₃.nmem V W := by rw [mm]; exact hO
+  have hO3 : OrdOK c₃.nmem V W := by simp_all
   rw [← mm]
   have hblkL : ∀ j, lo ≤ j → j ≤ r0 → lab c₃.nmem V (ordAt c₃.nmem V j) = l := by
-    intro j h1 h2; rw [← m13]; exact L₂.blk j (by rw [hlo]; exact h1) h2
+    intro j h1 h2; rw [← m13]; exact L₂.blk j (by omega) h2
   have hr0hi : r0 < hi := by
     by_contra hc
     push Not at hc
@@ -576,7 +568,7 @@ theorem clusS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 32 �
         exact lab_ne_left hO3 hloμ (hblkL lo le_rfl hlo_r0) hstop' hc hjl
       · by_contra hc; push Not at hc
         exact lab_ne_right hO3 hr0hi (hblkL r0 hlo_r0 le_rfl) hstop4 hc hj hjl
-    · rintro ⟨h1, h2⟩; exact F₄.blk j h1 (by rw [hhi]; exact h2)
+    · rintro ⟨h1, h2⟩; exact F₄.blk j h1 (by omega)
   refine ⟨c₄, _, .seq e₁ (.seq e₂ (.seq e₃ e₄)), ?_, ?_, F₄.b, ?_⟩
   · -- the cost
     have hcs := card_positions hO3 l

@@ -73,13 +73,12 @@ theorem mem_chunks {C : ℕ} (hC : 1 ≤ C) : ∀ (L s a : ℕ) (x : ℕ × ℕ 
     · rw [h0, chunks_zero] at hx; simp at hx
     by_cases hle : L ≤ C
     · rw [chunks_le h0 (Or.inl hle)] at hx
-      simp only [List.mem_singleton] at hx
+      simp at hx
       subst hx; dsimp only; omega
     · rw [chunks_gt h0 (by omega) (by omega)] at hx
       rcases List.mem_cons.1 hx with rfl | hx
       · dsimp only; omega
-      · have := ih (L - C) (by omega) (s + C) (a + C) x hx
-        omega
+      · grind
 
 /-- The number of pieces of a segment. -/
 theorem chunks_length {C : ℕ} (hC : 1 ≤ C) : ∀ (L s a : ℕ), (chunks C s a L).length * C ≤ L + C - 1 := by
@@ -93,7 +92,7 @@ theorem chunks_length {C : ℕ} (hC : 1 ≤ C) : ∀ (L s a : ℕ), (chunks C s 
     · rw [chunks_le h0 (Or.inl hle)]; simp; omega
     · rw [chunks_gt h0 (by omega) (by omega)]
       have := ih (L - C) (by omega) (s + C) (a + C)
-      simp only [List.length_cons, Nat.succ_mul]
+      simp [Nat.succ_mul]
       omega
 
 /-! ## Leaves of a run -/

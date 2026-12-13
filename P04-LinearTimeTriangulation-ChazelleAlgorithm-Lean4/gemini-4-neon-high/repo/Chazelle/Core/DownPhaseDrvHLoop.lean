@@ -61,9 +61,9 @@ theorem cpyBody_exec (e : Config) (hw : WordsBounded W e) {li : Bool} {n S D u w
     unfold cpyBody
     exec_block
     all_goals
-      try (config_simp; (try simp only [h81, h82, h83, h84, h80, hK.one, hK.two, hK.three]); omega)
+      try (config_simp; (try simp [h81, h82, h83, h84, h80, hK.one, hK.two, hK.three]); omega)
     refine ⟨rfl, ?_, ?_, ?_, ?_⟩ <;> config_simp <;>
-      simp only [h81, h82, h83, h84, h80, hK.one, hK.two, hK.three]
+      simp [h81, h82, h83, h84, h80, hK.one, hK.two, hK.three]
     unfold wr3
     rw [Machine.upd_other _ _ _ (show S + 1 ≠ D by omega),
       Machine.upd_other _ _ _ (show S + 2 ≠ D + 1 by omega),
@@ -71,11 +71,8 @@ theorem cpyBody_exec (e : Config) (hw : WordsBounded W e) {li : Bool} {n S D u w
   exact ⟨e', k, ex, hk, h1, h2, h3, hm, exec_frameM ex (by decide)⟩
 
 theorem take_add_one_getD {l : List HostItem} {i : ℕ} (h : i < l.length) (x : HostItem) :
-    l.take (i + 1) = l.take i ++ [l.getD i x] := by
-  rw [List.take_add_one, List.getElem?_eq_getElem h, Option.toList_some,
-    List.getD_eq_getElem _ _ h]
+    l.take (i + 1) = l.take i ++ [l.getD i x] := by simp_all
 
-set_option maxHeartbeats 1000000 in
 /-- **The copy of the items** to the host layout (reversed when `li = false`). -/
 theorem cpyLoop_exec (d : Config) (hw : WordsBounded W d) {li : Bool} {n T : ℕ}
     {xs : List HostItem} (hK : Kst n li d) (hI : ItemsAt d.nmem T xs)
@@ -94,7 +91,7 @@ theorem cpyLoop_exec (d : Config) (hw : WordsBounded W d) {li : Bool} {n T : ℕ
   have hHget : ∀ i, i < K → H.getD i (.run 0 0) =
       xs.getD (if li then i else K - 1 - i) (.run 0 0) := fun i hi => by
     rw [hH]; cases li
-    · simp only [Bool.false_eq_true, ↓reduceIte]; exact getD_reverse_items hi
+    · simp; exact getD_reverse_items hi
     · rfl
   let Inv : ℕ → Config → Prop := fun i e => WordsBounded W e ∧ e.nreg 215080 = i ∧
     e.nreg 215011 = K ∧ e.nreg 215082 = T + 3 * K + 1 + 3 * i ∧
@@ -108,15 +105,15 @@ theorem cpyLoop_exec (d : Config) (hw : WordsBounded W d) {li : Bool} {n T : ℕ
     (fun i e hi ⟨hwe, e80, e11, e82, e81, e83, e84, Ke, me, Ie, fe⟩ => by
       set si := if li then i else K - 1 - i with hsi
       have hsiK : si < K := by rw [hsi]; split_ifs <;> omega
-      obtain ⟨e', k, ex, hk, v80, v81, v82, vm, fe'⟩ := cpyBody_exec (P := P) e hwe Ke
+      obtain ⟨e', k, ex, hk, v80, v81, v82, vm, fe'⟩ := cpyBody_exec e hwe Ke
         (e81 hi) e82 e83 e84 e80 (by omega) (by omega) (by split_ifs at e83 ⊢ <;> omega)
         (by omega)
       refine ⟨e', k, ex, ⟨ex.wb_right, v80, by rw [fe'.1 _ (by decide), e11], by rw [v82]; ring,
         fun hi' => ?_, by rw [fe'.1 _ (by decide), e83], by rw [fe'.1 _ (by decide), e84],
         Ke.frame fe' (by decide), fun a ha => ?_, ?_, fe.trans (fe'.mono fun q hq => by
-          simp only [Bcp, Bool.or_eq_true, decide_eq_true_eq] at hq ⊢; omega)⟩, by omega⟩
+          simp [Bcp] at hq ⊢; omega)⟩, by omega⟩
       · rw [v81]
-        cases li <;> simp only [Bool.false_eq_true, ↓reduceIte] at hsi ⊢ <;> omega
+        cases li <;> simp at hsi ⊢ <;> omega
       · rw [vm, wr3_lt (by omega), me a ha]
       · rw [take_add_one_getD (by omega) (.run 0 0), vm]
         have hlen : (H.take i).length = i := by rw [List.length_take, hHl]; omega
@@ -131,7 +128,7 @@ theorem cpyLoop_exec (d : Config) (hw : WordsBounded W d) {li : Bool} {n T : ℕ
         rw [hlen, ← s0, ← s1, ← s2] at this
         exact this)
     (j := 0) ⟨hw, h80, h11, by omega, fun h0 => by rw [h81]; split_ifs <;> omega,
-      h83, h84, hK, fun _ _ => rfl, by simp only [List.take_zero]; exact ItemsAt.nil _ _,
+      h83, h84, hK, fun _ _ => rfl, by simp [List.take_zero]; exact ItemsAt.nil _ _,
       FrameM.refl _ _⟩ (Nat.zero_le _)
   refine ⟨d', k, ex, by omega, ?_, by rw [v82]; ring, m', f'⟩
   have htk : H.take K = H := by rw [← hHl, List.take_length]
@@ -160,16 +157,14 @@ theorem finS_exec (d : Config) (hw : WordsBounded W d) {li : Bool} {n T K : ℕ}
     cases li with
     | true =>
       refine spec_ifLtN_true (by config_simp; rw [hK.zero, hK.li]; decide) ?_
-      exec_block
-      · omega
+      exec_block_auto
       refine ⟨by omega, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> config_simp <;>
-        simp only [h40, h11, h32, hK.one, hK.three, ↓reduceIte]
+        simp [h40, h11, h32, hK.one, hK.three]
     | false =>
       refine spec_ifLtN_false (by config_simp; rw [hK.zero, hK.li]; decide) ?_
-      exec_block
-      · omega
+      exec_block_auto
       refine ⟨by omega, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> config_simp <;>
-        simp only [h40, h11, hK.one, hK.three, Bool.false_eq_true, ↓reduceIte]
+        simp [h40, h11, hK.one, hK.three]
   exact ⟨d', k, ex, hk, v10, vm, v80, v82, v81, v83, v84, exec_frameM ex (by decide)⟩
 
 /-- **The padding loop** runs exactly `3 (r215082 - r9999) + 2` steps. -/
@@ -188,11 +183,11 @@ theorem padLoopH_exec : ∀ (m : ℕ) (c : Config), WordsBounded W c → c.nreg 
       upd_other _ _ _ (by decide)
     have h3 : (upd c.nreg 9999 (c.nreg 9999 + c.nreg 215020)) 9999 = c.nreg 9999 + 1 := by
       rw [upd_same, h20]
-    have e' := padLoopH_exec m _ e.wb_right h1 (by dsimp only; rw [h2, h3]; omega)
-      (by dsimp only; rw [h2, h3]; omega)
+    have e' := padLoopH_exec m _ e.wb_right h1 (by config_omega)
+      (by config_omega)
     refine ((Exec.whileLtN_true (by omega) (Exec.seq e (.skip e.wb_right)) e').cast
       (by ring)).cast_end ?_
-    simp only [h2, upd_upd_same]
+    simp [upd_upd_same]
 
 end exec
 

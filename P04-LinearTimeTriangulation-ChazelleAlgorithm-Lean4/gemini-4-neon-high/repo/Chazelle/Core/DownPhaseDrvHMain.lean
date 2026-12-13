@@ -43,7 +43,7 @@ theorem nfAt_recs {m : ℕ → ℕ} {B : ℕ} {N N' : NF} (h : NFAt m B N) (h' :
     rcases hy : N'.chord i with ⟨y1, y2, y3, y4, y5⟩
     rw [hx] at a1 a2 a3 a4 a5; rw [hy] at b1 b2 b3 b4 b5
     simp only at a1 a2 a3 a4 a5 b1 b2 b3 b4 b5
-    simp only [CRec.mk.injEq]; omega
+    simp [CRec.mk.injEq]; omega
   · obtain ⟨a1, a2, a3, a4, a5⟩ := ha j hj
     obtain ⟨b1, b2, b3, b4, b5⟩ := ha' j (by omega)
     change N.arc j = N'.arc j
@@ -51,7 +51,7 @@ theorem nfAt_recs {m : ℕ → ℕ} {B : ℕ} {N N' : NF} (h : NFAt m B N) (h' :
     rcases hy : N'.arc j with ⟨y1, ⟨y2, y3⟩, ⟨y4, y5⟩⟩
     rw [hx] at a1 a2 a3 a4 a5; rw [hy] at b1 b2 b3 b4 b5
     simp only at a1 a2 a3 a4 a5 b1 b2 b3 b4 b5
-    simp only [ARec.mk.injEq, WPos.mk.injEq]; omega
+    simp [ARec.mk.injEq, WPos.mk.injEq]; omega
   · obtain ⟨a1, a2, a3, a4, a5⟩ := hr q hq
     obtain ⟨b1, b2, b3, b4, b5⟩ := hr' q (by omega)
     change N.region q = N'.region q
@@ -63,7 +63,7 @@ theorem nfAt_recs {m : ℕ → ℕ} {B : ℕ} {N N' : NF} (h : NFAt m B N) (h' :
     rcases hy : N'.region q with ⟨y1, y2, y3⟩
     rw [hx, hy] at harcs hchs; rw [hx] at a3; rw [hy] at b3
     simp only at harcs hchs a3 b3
-    simp only [RRec.mk.injEq]; exact ⟨harcs, hchs, by omega⟩
+    simp [RRec.mk.injEq]; exact ⟨harcs, hchs, by omega⟩
 
 /-- `regHost` reads only the chord, arc and region records. -/
 theorem regHost_congr {N N' : NF} (hc : N.chords = N'.chords) (ha : N.arcs = N'.arcs)
@@ -78,7 +78,6 @@ section exec
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 1000000 in
 /-- **The setup**: constants, bases of the normal form and the record of region `r`. -/
 theorem setupS_exec (c : Config) (hw : WordsBounded W c) {B r A₀ : ℕ}
     (h00 : c.nreg 215000 = B) (h01 : c.nreg 215001 = r) (hA₀ : c.nreg 9999 = A₀)
@@ -108,17 +107,13 @@ theorem setupS_exec (c : Config) (hw : WordsBounded W c) {B r A₀ : ℕ}
       d.nreg 215032 = A₀ ∧ d.nreg 215040 = A₀ ∧ d.nreg 215011 = 0 ∧ d.nreg 215012 = 0 ∧
       d.nreg 215041 = 0 ∧ d.nreg 215002 = c.nreg 215002 ∧ d.nreg 9999 = A₀ ∧ d.nmem = c.nmem := by
     unfold setupS
-    exec_block
-    all_goals try (config_simp; (try simp only [h00, h01, add_5, add_1_1]); omega)
-    refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, rfl⟩ <;>
-      config_simp <;> simp only [h00, h01, add_5, add_1_1, hA₀]
+    exec_block_grind
   exact ⟨d, k, ex, hk, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16,
     h17, h18, h19, hm, exec_frameM ex wrM_setupS⟩
 
 
 end exec
 
-set_option maxHeartbeats 4000000 in
 /-- **D3a: the host RAM.** -/
 theorem hostRamSpec : DrvR.HostRamSpec := by
   refine ⟨hostS, 3000, ?_⟩
@@ -135,11 +130,7 @@ theorem hostRamSpec : DrvR.HostRamSpec := by
     hqn ▸ hfacts_of hQ hLne hL hperm hsort hdeg hr
   generalize hNdef : BuildNF.buildNF (interiorModel (Qof P)) (Qof P) L E = N at hF hNW hr
   generalize hlidef : decide (c.nreg 215002 = 1) = li
-  have hliv : c.nreg 215002 = if li then 1 else 0 := by
-    subst hlidef
-    by_cases h : c.nreg 215002 = 1
-    · simp [h]
-    · simp only [h, decide_false, Bool.false_eq_true, ↓reduceIte]; omega
+  have hliv : c.nreg 215002 = if li then 1 else 0 := by grind
   have hN := hNW.nfAt
   obtain ⟨hb7, hbc, hba, hbr, hbra, hbrc⟩ := Restore.nf_bounds hNW
   obtain ⟨-, -, -, -, -, hNc, hNa, hNr, -⟩ := hN
@@ -156,9 +147,7 @@ theorem hostRamSpec : DrvR.HostRamSpec := by
       exact ⟨(hNr _ hr).2.2.2.1 t ht, hbra _ hr t ht⟩
     · rw [sm, s27, s29, ← Nat.add_assoc]
       exact ⟨(hNr _ hr).2.2.2.2 v hv, hbrc _ hr v hv⟩
-    · rw [sm, s26]
-      obtain ⟨a1, a2, a3, a4, a5⟩ := hNa j hj
-      exact ⟨a2, a3, a4, a5, hba j hj⟩
+    · simp_all
     · rw [sm, s25]
       obtain ⟨a1, a2, a3, a4, a5⟩ := hNc i hi
       exact ⟨a1, a2, a3, by have := hbc i hi; omega⟩
@@ -211,7 +200,7 @@ theorem hostRamSpec : DrvR.HostRamSpec := by
       fA.2.2.2, by simp only [hAL, a99]; omega,
       by simp only [hAL, a99]; omega⟩⟩
   · simp only [bandOf, bDownDrv] at hq
-    simp only [Ball, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega
+    simp [Ball]; omega
   · have hrec := nfAt_recs hNA' hNW.nfAt
     have hH : regHost li (Qof P).n (BuildNF.buildNF (interiorModel (Qof P)) (Qof P) L' E')
         (c.nreg 215001) = if li then xs else xs.reverse := by
@@ -225,8 +214,8 @@ theorem hostRamSpec : DrvR.HostRamSpec := by
     split_ifs
     · rfl
     · exact (ptsLen_reverse P.n xs).symm
-  · simp only [Finset.mem_singleton, bandOf, bDownDrv] at hq
-    simp only [Ball, Bool.or_eq_false_iff, decide_eq_false_iff_not]
+  · simp [bandOf, bDownDrv] at hq
+    simp [Ball]
     rw [hAL] at hqA; omega
 
 end

@@ -222,12 +222,12 @@ theorem tabLoop_inv (hJs : JStableL J A₀) {c : Config} (h : TabInv W J Bc A₀
           d₂.rmem = d₁.rmem ∧ d₂.output = d₁.output := by
         by_cases hc : n - d.nreg 50107 < d.nreg 50107
         · obtain ⟨d₂, e₂, n₂, m₂, rr₂, rm₂, o₂⟩ := copyN_char (P := P) w₁ 50107 50114
-          refine ⟨d₂, _, .ifLtN_true (by rw [s₁, p₁]; exact hc) e₂, by omega, ?_,
+          refine ⟨d₂, _, .ifLtN_true (by omega) e₂, by omega, ?_,
             fun r hr => by rw [n₂, Machine.upd_other _ _ _ hr], m₂, rr₂, rm₂, o₂⟩
           rw [n₂, Machine.upd_same, n1₁, ite_eq_left hc]
         · obtain ⟨d₂, e₂, n₂, m₂, rr₂, rm₂, o₂⟩ := addN_char (P := P) w₁ 50107 50107 50107
-            (by rw [p₁]; omega)
-          refine ⟨d₂, _, .ifLtN_false (by rw [s₁, p₁]; exact hc) e₂, by omega, ?_,
+            (by omega)
+          refine ⟨d₂, _, .ifLtN_false (by omega) e₂, by omega, ?_,
             fun r hr => by rw [n₂, Machine.upd_other _ _ _ hr], m₂, rr₂, rm₂, o₂⟩
           rw [n₂, Machine.upd_same, p₁, ite_eq_right hc]
       have R : ∀ r, r ≠ 50107 → r ≠ 50110 → r ≠ 50108 → r ≠ 9999 → r ≠ 50116 →
@@ -258,27 +258,26 @@ theorem tabLoop_inv (hJs : JStableL J A₀) {c : Config} (h : TabInv W J Bc A₀
           rw [L₂] at hj
           rw [m₂, m₁, Machine.upd_apply]
           by_cases hjj : j = d.nreg 50108
-          · rw [ite_eq_left (by rw [hjj]), hjj, ← hp]
+          · simp_all
           · rw [ite_eq_right (by omega)]; exact hd.tab j (by omega),
         pow := fun h' => by
           rw [hp₂] at h' ⊢
           by_cases hc : n - d.nreg 50107 < d.nreg 50107
-          · rw [ite_eq_left hc] at h'; omega
-          · rw [ite_eq_right hc] at h' ⊢; rw [L₂, pow_succ, hp]; omega,
+          · simp_all
+          · grind
         big := fun h' => by
           rw [hp₂] at h'
           rw [L₂, pow_succ, ← hp]
           by_cases hc : n - d.nreg 50107 < d.nreg 50107
           · omega
-          · rw [ite_eq_right hc] at h'; omega,
+          · grind
         pn1 := by
           rw [hp₂]
           by_cases hc : n - d.nreg 50107 < d.nreg 50107
           · rw [ite_eq_left hc]
-          · rw [ite_eq_right hc]; omega,
+          · grind
         lb := Or.inr (by rw [L₂, Nat.add_sub_cancel, ← hp]; omega),
         bW := hbW, bn := hbn }) h
-  have hL := tab_len_le I'.lb
   have hn1 := I'.rn1
   rw [hn1] at hex
   refine ⟨c', k, e, I', I'.big (by omega), by rw [hL0] at hk; omega, hψ⟩
@@ -329,7 +328,7 @@ theorem liftBody_inv {cmp : Stmt} {κ : ℕ} (hcmp : PredOK P W cmp Bc J pr κ)
   have hbA := h.bA
   have hpn := h.posn
   set i := c.nreg 50112 with hi
-  set pos := c.nreg 50105 with hpos
+  set pos := c.nreg 50105
   have hstep : c.nmem (A₀ + (i - 1)) = 2 ^ (i - 1) := by rw [h.mem]; exact h.tab _ (by omega)
   obtain ⟨c₁, k₁, e₁, hk₁, q⟩ : ∃ c₁ k₁, Exec P W (block [.subN 50112 50112 50106,
       .addN 50110 50109 50112, .loadN 50111 50110, .subN 50116 50104 50105]) c c₁ k₁ ∧ k₁ = 4 ∧
@@ -351,11 +350,10 @@ theorem liftBody_inv {cmp : Stmt} {κ : ℕ} (hcmp : PredOK P W cmp Bc J pr κ)
   have pos₁ : c₁.nreg 50105 = pos := r₁ _ (by omega) (by omega) (by omega) (by omega)
   -- the common part of the new invariant
   have h2p : 0 < 2 ^ (i - 1) := Nat.two_pow_pos _
-  have hpow : 2 ^ i = 2 ^ (i - 1) + 2 ^ (i - 1) := by
-    rw [← two_mul, ← pow_succ']; congr 1; omega
+  have hpow : 2 ^ i = 2 ^ (i - 1) + 2 ^ (i - 1) := by simp_all
   by_cases hc : n - pos < 2 ^ (i - 1)
   · -- no probe
-    refine ⟨c₁, _, .seq e₁ (.ifLtN_true (by rw [m₁, s₁]; exact hc) (.skip w₁)), ?_, by omega,
+    refine ⟨c₁, _, .seq e₁ (.ifLtN_true (by omega) (.skip w₁)), ?_, by omega,
       by rw [i₁]; omega⟩
     exact
     { wb := w₁, hJ := hJ₁, loc := h.loc.sl sl₁,
@@ -378,15 +376,14 @@ theorem liftBody_inv {cmp : Stmt} {κ : ℕ} (hcmp : PredOK P W cmp Bc J pr κ)
           c₂.nreg 50100 = c.nmem (A + (pos + 2 ^ (i - 1) - 1)) ∧
           (∀ r, r ≠ 50113 → r ≠ 50110 → r ≠ 50100 → c₂.nreg r = c₁.nreg r) ∧
           c₂.nmem = c₁.nmem ∧ c₂.rreg = c₁.rreg ∧ c₂.rmem = c₁.rmem ∧ c₂.output = c₁.output) := by
-      exec_block
-      · rw [pos₁, s₁]; omega
+      exec_block_auto
       · config_simp; rw [(r₁ _ (by omega) (by omega) (by omega) (by omega)).trans h.rA,
           (r₁ _ (by omega) (by omega) (by omega) (by omega)).trans h.one, pos₁, s₁]; omega
       · refine ⟨rfl, by config_simp; rw [pos₁, s₁], ?_, fun r h1 h2 h3 => ?_, rfl, rfl, rfl, rfl⟩
         · config_simp
           rw [(r₁ _ (by omega) (by omega) (by omega) (by omega)).trans h.rA,
             (r₁ _ (by omega) (by omega) (by omega) (by omega)).trans h.one, pos₁, s₁, mm₁]
-        · simp [h1, h2, h3]
+        · simp_all
     obtain ⟨t₂, x₂, r₂, mm₂, rr₂, rm₂, o₂⟩ := q
     have w₂ := e₂.wb_right
     have sl₂ : SLL A₀ c₁ c₂ := ⟨fun r hb _ => by
@@ -399,7 +396,7 @@ theorem liftBody_inv {cmp : Stmt} {κ : ℕ} (hcmp : PredOK P W cmp Bc J pr κ)
     obtain ⟨c₃, k₃, e₃, hk₃, hJ₃, bit₃, r₃, rr₃, m₃, rm₃, o₃⟩ := hcmp c₂ w₂ hJ₂
     rw [x₂, hx] at bit₃
     have R₃ : ∀ r, bandOf r = bLocate → r ≠ 50100 → r ≠ 50101 → r ≠ 50102 →
-        c₃.nreg r = c₂.nreg r := fun r hr h0 h1 h2 => r₃ r h0 h1 h2 (Or.inl (by rw [hr]; exact hB))
+        c₃.nreg r = c₂.nreg r := fun r hr h0 h1 h2 => r₃ r h0 h1 h2 (Or.inl (by grind))
     have bl : ∀ r, 50000 ≤ r → r < 60000 → bandOf r = bLocate := fun r h1 h2 => by
       unfold bandOf bLocate; omega
     have loc₃ : LocL Bc A₀ c₀ c₃ := ((h.loc.sl sl₁).sl sl₂).cmp r₃ rr₃ m₃ rm₃ o₃
@@ -447,20 +444,20 @@ theorem liftBody_inv {cmp : Stmt} {κ : ℕ} (hcmp : PredOK P W cmp Bc J pr κ)
     by_cases hp : pr (c₀.nmem (A + (pos + 2 ^ (i - 1) - 1))) = true
     · -- move
       rw [ite_eq_left hp] at bit₃
-      obtain ⟨c₄, e₄, n₄, m₄, rr₄, rm₄, o₄⟩ := copyN_char (P := P) e₃.wb_right 50105 50113
+      obtain ⟨c₄, e₄, n₄, m₄, rr₄, rm₄, o₄⟩ := copyN_char e₃.wb_right 50105 50113
       have R₄ : ∀ r, r ≠ 50105 → c₄.nreg r = c₃.nreg r := fun r hr => by
         rw [n₄, Machine.upd_other _ _ _ hr]
       have p₄ : c₄.nreg 50105 = pos + 2 ^ (i - 1) := by rw [n₄, Machine.upd_same, t₃]
       have sl₄ : SLL A₀ c₃ c₄ := ⟨fun r hb _ => by
           have := bandOf_loc hb; exact R₄ r (by omega), rr₄, fun x _ => by rw [m₄], rm₄, o₄⟩
-      refine ⟨c₄, _, .seq e₁ (.ifLtN_false (by rw [m₁, s₁]; exact hc) (.seq e₂ (.seq e₃
-        (.ifLtN_false (by rw [bit₃, one₃]; decide) e₄)))), ?_, by omega,
+      refine ⟨c₄, _, .seq e₁ (.ifLtN_false (by omega) (.seq e₂ (.seq e₃
+        (.ifLtN_false (by omega) e₄)))), ?_, by omega,
         by rw [R₄ _ (by omega), i₃]; omega⟩
       refine base c₄ e₄.wb_right (hJs c₃ c₄ hJ₃ sl₄.1 sl₄.2.1 sl₄.2.2.1 sl₄.2.2.2.1 sl₄.2.2.2.2)
-        (loc₃.sl sl₄) (by rw [m₄, mem₃]) (by rw [R₄ _ (by decide), al₃])
+        (loc₃.sl sl₄) (by grind) (by rw [R₄ _ (by decide), al₃])
         (fun r h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 => (R₄ r h6).trans
           (K₃ r h1 h2 h3 h4 h5 h7 h8 h9 h10 h11))
-        (by rw [R₄ _ (by omega), i₃]) (by rw [p₄]; exact hle) ?_ ?_
+        (by rw [R₄ _ (by omega), i₃]) (by omega) ?_ ?_
       · rw [p₄]
         intro j hj
         by_cases hj' : j < pos
@@ -472,15 +469,15 @@ theorem liftBody_inv {cmp : Stmt} {κ : ℕ} (hcmp : PredOK P W cmp Bc J pr κ)
         rwa [show pos + 2 ^ (i - 1) + 2 ^ (i - 1) - 1 = pos + 2 ^ i - 1 by omega]
     · -- stay
       rw [ite_eq_right hp] at bit₃
-      refine ⟨c₃, _, .seq e₁ (.ifLtN_false (by rw [m₁, s₁]; exact hc) (.seq e₂ (.seq e₃
-        (.ifLtN_true (by rw [bit₃, one₃]; decide) (.skip e₃.wb_right))))), ?_, by omega,
+      refine ⟨c₃, _, .seq e₁ (.ifLtN_false (by omega) (.seq e₂ (.seq e₃
+        (.ifLtN_true (by omega) (.skip e₃.wb_right))))), ?_, by omega,
         by rw [i₃]; omega⟩
       have p₃ : c₃.nreg 50105 = pos :=
         (K₃ _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
           (by omega) (by omega) (by omega))
       refine base c₃ e₃.wb_right hJ₃ loc₃ mem₃ al₃
         (fun r h1 h2 h3 h4 h5 _ h7 h8 h9 h10 h11 => K₃ r h1 h2 h3 h4 h5 h7 h8 h9 h10 h11)
-        i₃ (by rw [p₃]; omega) (by rw [p₃]; exact h.pre) ?_
+        i₃ (by omega) (by rw [p₃]; exact h.pre) ?_
       rw [p₃, i₃]
       intro _
       simpa using hp
@@ -496,11 +493,10 @@ theorem liftLoop_inv {cmp : Stmt} {κ : ℕ} (hcmp : PredOK P W cmp Bc J pr κ)
   obtain ⟨c', k, e, I', hex, hk⟩ := Exec.whileLtN_bounded (a := 50115) (b := 50112)
     (LiftInv W J Bc A₀ c₀ cT pr A n L) (fun d => d.nreg 50112) (κ + 13) (fun _ h => h.wb)
     (fun d hd ht => by
-      obtain ⟨d', k, e, I, hk, hi⟩ := liftBody_inv (P := P) hcmp hJs hB hmono hd ht
+      obtain ⟨d', k, e, I, hk, hi⟩ := liftBody_inv hcmp hJs hB hmono hd ht
       exact ⟨d', k, e, I, hk, hi⟩) h
   refine ⟨c', k, e, I', hk, fun hlt => ?_⟩
-  have hz := I'.zero
-  rw [hz] at hex
+  rw [I'.zero] at hex
   have := I'.post (by rw [show c'.nreg 50112 = 0 by omega, pow_zero]; omega)
   rwa [show c'.nreg 50112 = 0 by omega, pow_zero, Nat.add_sub_cancel] at this
 
@@ -533,10 +529,9 @@ theorem searchStmt_exec {P : Polygon} {W : ℕ} {cmp : Stmt} {Bc : Finset ℕ} {
       (∀ j, j < c'.nreg 50105 → pr (c.nmem (c.nreg 50103 + j)) = true) ∧
       (c'.nreg 50105 < c.nreg 50104 → pr (c.nmem (c.nreg 50103 + c'.nreg 50105)) = false) := by
   set A₀ := c.nreg ALLOC with hA₀
-  set A := c.nreg 50103 with hAdef
-  set n := c.nreg 50104 with hndef
-  have hc0 : 37 * (Nat.clog 2 n + 1) ≤ searchCost κ n := by
-    unfold searchCost; exact Nat.mul_le_mul_right _ (by omega)
+  set A := c.nreg 50103
+  set n := c.nreg 50104
+  have hc0 : 37 * (Nat.clog 2 n + 1) ≤ searchCost κ n := by grind [searchCost]
   have hcost := searchCost_ge κ n
   -- initialisation
   obtain ⟨c₁, k₁, e₁, hk₁, q⟩ : ∃ c₁ k₁, Exec P W srchInit c c₁ k₁ ∧ k₁ = 7 ∧
@@ -546,13 +541,7 @@ theorem searchStmt_exec {P : Polygon} {W : ℕ} {cmp : Stmt} {Bc : Finset ℕ} {
           r ≠ 50115 → c₁.nreg r = c.nreg r) ∧
         c₁.nmem = c.nmem ∧ c₁.rreg = c.rreg ∧ c₁.rmem = c.rmem ∧ c₁.output = c.output) := by
     unfold srchInit
-    exec_block
-    · omega
-    · omega
-    · omega
-    · omega
-    · config_simp; omega
-    · omega
+    exec_block_auto
     · refine ⟨rfl, by config_simp, by config_simp, by config_simp, by config_simp; rfl,
         by config_simp, by config_simp; rfl, by config_simp,
         fun r h1 h2 h3 h4 h5 h6 h7 => ?_, rfl, rfl, rfl, rfl⟩
@@ -612,7 +601,7 @@ theorem searchStmt_exec {P : Polygon} {W : ℕ} {cmp : Stmt} {Bc : Finset ℕ} {
     · rw [Finset.mem_insert, not_or] at hr
       exact loc₄.2.1 r hr.2
     · rw [al₄]
-      have : c₁.nreg ALLOC = A₀ := by rw [al₁, l₁]; omega
+      have : c₁.nreg ALLOC = A₀ := by omega
       omega
 
 end

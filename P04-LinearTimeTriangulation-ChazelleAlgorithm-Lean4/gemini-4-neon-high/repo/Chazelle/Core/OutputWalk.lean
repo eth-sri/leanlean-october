@@ -76,7 +76,7 @@ theorem wv_inp {b : Bool} {n p : ℕ} (hp : p < n) :
   cases b
   · left; simp [wv, inp]
   · right
-    refine ⟨rfl, ?_, ?_⟩ <;> simp only [wv, inp, nxt] <;>
+    refine ⟨rfl, ?_, ?_⟩ <;> simp [wv, inp, nxt] <;>
       split_ifs <;> omega
 
 /-! ## The walk -/
@@ -125,7 +125,7 @@ theorem walk_down {W : Polygon} (hW : W.Simple) (hL : orient W = 1) {p : ℕ} (h
   have hδ0 : 0 < δ := by rw [hδ]; exact half_pos (lt_min hr hδ₀)
   have hδr : δ < r := by rw [hδ]; linarith [min_le_left r δ₀]
   have hδδ : δ < δ₀ := by rw [hδ]; linarith [min_le_right r δ₀]
-  set x : Point := ((sidePt W p t).1 + δ, (sidePt W p t).2) with hx
+  set x := ((sidePt W p t).1 + δ, (sidePt W p t).2) with hx
   have hxb : x ∈ ball (sidePt W p t) r := by
     rw [mem_ball, dist_comm, Prod.dist_eq]
     simp only [hx, Real.dist_eq, sub_self, abs_zero]
@@ -135,11 +135,11 @@ theorem walk_down {W : Polygon} (hW : W.Simple) (hL : orient W = 1) {p : ℕ} (h
   set a := W.vtx p with ha
   set b := W.vtx ((p + 1) % W.n) with hb
   have hdet : det a b x = -δ * (b.2 - a.2) := by
-    simp only [det, hx, sidePt, lerp_fst, lerp_snd, ← ha, ← hb]; ring
+    simp [det, hx, sidePt, lerp_fst, lerp_snd, ← ha, ← hb]; ring
   rcases lt_trichotomy 0 (det a b x) with h | h | h
-  · rw [hdet] at h; nlinarith
-  · exact absurd ((hloc x hxb).2.2 h.symm) hxi.2
-  · exact absurd hxi.1 ((hloc x hxb).2.1 h)
+  · nlinarith
+  · simp_all
+  · grind
 
 /-- If the points just left of a point `z` inside walk edge `p` are interior, the walk edge goes
 up. -/
@@ -153,7 +153,7 @@ theorem walk_up {W : Polygon} (hW : W.Simple) (hL : orient W = 1) {p : ℕ} (hp 
   have hδ0 : 0 < δ := by rw [hδ]; exact half_pos (lt_min hr hδ₀)
   have hδr : δ < r := by rw [hδ]; linarith [min_le_left r δ₀]
   have hδδ : δ < δ₀ := by rw [hδ]; linarith [min_le_right r δ₀]
-  set x : Point := ((sidePt W p t).1 - δ, (sidePt W p t).2) with hx
+  set x := ((sidePt W p t).1 - δ, (sidePt W p t).2) with hx
   have hxb : x ∈ ball (sidePt W p t) r := by
     rw [mem_ball, dist_comm, Prod.dist_eq]
     simp only [hx, Real.dist_eq, sub_self, abs_zero]
@@ -163,11 +163,11 @@ theorem walk_up {W : Polygon} (hW : W.Simple) (hL : orient W = 1) {p : ℕ} (hp 
   set a := W.vtx p with ha
   set b := W.vtx ((p + 1) % W.n) with hb
   have hdet : det a b x = δ * (b.2 - a.2) := by
-    simp only [det, hx, sidePt, lerp_fst, lerp_snd, ← ha, ← hb]; ring
+    simp [det, hx, sidePt, lerp_fst, lerp_snd, ← ha, ← hb]; ring
   rcases lt_trichotomy 0 (det a b x) with h | h | h
-  · rw [hdet] at h; nlinarith
-  · exact absurd ((hloc x hxb).2.2 h.symm) hxi.2
-  · exact absurd hxi.1 ((hloc x hxb).2.1 h)
+  · simp_all
+  · simp_all
+  · grind
 
 /-! ## The walk along the side edges of a trapezoid -/
 
@@ -177,8 +177,8 @@ theorem left_mid (hQ : Q.Simple) (D : TrapData Q) :
       ((edgeX Q D.i ((D.y₁ + D.y₂) / 2), (D.y₁ + D.y₂) / 2) : Point) := by
   have h12 := D.isTrap.bot_lt.trans D.isTrap.lt_top
   set ym := (D.y₁ + D.y₂) / 2 with hym
-  have hy1 : D.y₁ < ym := by rw [hym]; linarith
-  have hy2 : ym < D.y₂ := by rw [hym]; linarith
+  have hy1 : D.y₁ < ym := by linarith
+  have hy2 : ym < D.y₂ := by linarith
   have hmem : ((edgeX Q D.i ym, ym) : Point) ∈ Q.edge D.i :=
     D.isTrap.mem_edgeL hy1.le hy2.le rfl
   obtain ⟨t, ht0, ht1, hzt⟩ := hmem
@@ -187,8 +187,8 @@ theorem left_mid (hQ : Q.Simple) (D : TrapData Q) :
     intro k hk hkz
     have e1 : (Q.vtx k).1 = edgeX Q D.i ym := by rw [hkz]
     have e2 : (Q.vtx k).2 = ym := by rw [hkz]
-    exact D.isTrap.no_vertex k hk (by rw [e2]; exact hy1) (by rw [e2]; exact hy2)
-      (by rw [e1, e2]) (by rw [e1, e2]; exact hlt.le)
+    exact D.isTrap.no_vertex k hk (by linarith) (by linarith)
+      (by grind) (by grind)
   refine ⟨t, ⟨?_, ?_⟩, hzt.symm⟩
   · rcases ht0.lt_or_eq with h | h
     · exact h
@@ -205,8 +205,8 @@ theorem right_mid (hQ : Q.Simple) (D : TrapData Q) :
       ((edgeX Q D.j ((D.y₁ + D.y₂) / 2), (D.y₁ + D.y₂) / 2) : Point) := by
   have h12 := D.isTrap.bot_lt.trans D.isTrap.lt_top
   set ym := (D.y₁ + D.y₂) / 2 with hym
-  have hy1 : D.y₁ < ym := by rw [hym]; linarith
-  have hy2 : ym < D.y₂ := by rw [hym]; linarith
+  have hy1 : D.y₁ < ym := by linarith
+  have hy2 : ym < D.y₂ := by linarith
   have hmem : ((edgeX Q D.j ym, ym) : Point) ∈ Q.edge D.j :=
     D.isTrap.mem_edgeR hy1.le hy2.le rfl
   obtain ⟨t, ht0, ht1, hzt⟩ := hmem
@@ -215,8 +215,8 @@ theorem right_mid (hQ : Q.Simple) (D : TrapData Q) :
     intro k hk hkz
     have e1 : (Q.vtx k).1 = edgeX Q D.j ym := by rw [hkz]
     have e2 : (Q.vtx k).2 = ym := by rw [hkz]
-    exact D.isTrap.no_vertex k hk (by rw [e2]; exact hy1) (by rw [e2]; exact hy2)
-      (by rw [e1, e2]; exact hlt.le) (by rw [e1, e2])
+    exact D.isTrap.no_vertex k hk (by linarith) (by linarith)
+      (by grind) (by grind)
   refine ⟨t, ⟨?_, ?_⟩, hzt.symm⟩
   · rcases ht0.lt_or_eq with h | h
     · exact h
@@ -236,9 +236,9 @@ theorem walk_pt (_hQ : Q.Simple) {e : ℕ} (he : e < Q.n) {t : ℝ} (ht : t ∈ 
   unfold sidePt
   rw [walk_vtx Q hp, walk_succ Q hp, ← nxt_eq he]
   rcases wv_inp (b := revOf Q) hp with ⟨-, h1, h2⟩ | ⟨-, h1, h2⟩
-  · rw [h1, h2, hpp]; exact ⟨t, ht, rfl⟩
+  · grind
   · rw [h1, h2, hpp, Geometry.lerp_symm]
-    exact ⟨1 - t, ⟨by linarith [ht.2], by linarith [ht.1]⟩, rfl⟩
+    grind
 
 /-- **The walk runs down the left side edge**: walk edge `inp i` starts at the upper end of the
 left side edge `i` of the trapezoid. -/
@@ -299,8 +299,8 @@ theorem walk_left_upper (hQ : Q.Simple) (D : TrapData Q) {v : ℕ}
   rcases walk_ends (b := revOf Q) D.isTrap.hi with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rw [h1, h2] at hw <;>
     rw [h1] <;> rcases hv with ⟨rfl, h⟩ | ⟨rfl, h⟩
   · rfl
-  · exact absurd (h.trans hw) (lt_irrefl _)
-  · exact absurd (h.trans hw) (lt_irrefl _)
+  · linarith
+  · linarith
   · rfl
 
 /-- The lower end of the left side edge is the end of its walk edge. -/
@@ -312,10 +312,10 @@ theorem walk_left_lower (hQ : Q.Simple) (D : TrapData Q) {v : ℕ}
   rw [← nxt_eq D.isTrap.hi] at hv
   rcases walk_ends (b := revOf Q) D.isTrap.hi with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rw [h1, h2] at hw <;>
     rw [h2] <;> rcases hv with ⟨rfl, h⟩ | ⟨rfl, h⟩
-  · exact absurd (h.trans hw) (lt_irrefl _)
+  · linarith
   · rfl
   · rfl
-  · exact absurd (h.trans hw) (lt_irrefl _)
+  · linarith
 
 /-- The lower end of the right side edge is the start of its walk edge. -/
 theorem walk_right_lower (hQ : Q.Simple) (D : TrapData Q) {v : ℕ}
@@ -327,8 +327,8 @@ theorem walk_right_lower (hQ : Q.Simple) (D : TrapData Q) {v : ℕ}
   rcases walk_ends (b := revOf Q) D.isTrap.hj with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rw [h1, h2] at hw <;>
     rw [h1] <;> rcases hv with ⟨rfl, h⟩ | ⟨rfl, h⟩
   · rfl
-  · exact absurd (hw.trans h) (lt_irrefl _)
-  · exact absurd (hw.trans h) (lt_irrefl _)
+  · linarith
+  · linarith
   · rfl
 
 /-- The upper end of the right side edge is the end of its walk edge. -/
@@ -340,10 +340,10 @@ theorem walk_right_upper (hQ : Q.Simple) (D : TrapData Q) {v : ℕ}
   rw [← nxt_eq D.isTrap.hj] at hv
   rcases walk_ends (b := revOf Q) D.isTrap.hj with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rw [h1, h2] at hw <;>
     rw [h2] <;> rcases hv with ⟨rfl, h⟩ | ⟨rfl, h⟩
-  · exact absurd (hw.trans h) (lt_irrefl _)
+  · linarith
   · rfl
   · rfl
-  · exact absurd (hw.trans h) (lt_irrefl _)
+  · linarith
 
 end
 

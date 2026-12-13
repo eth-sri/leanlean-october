@@ -49,13 +49,7 @@ noncomputable def l41Big (κ F G H : ℕ → ℕ) (lam a L : ℕ) : ℕ :=
         (leafKb lam a L) + 2)
 
 theorem bandOf_not_l41 {r : ℕ} (h : bandOf r ∉ l41Bands) :
-    (r < 160000 ∨ 170000 ≤ r) ∧ bandOf r ∉ mergeBands ∪ oracleBands := by
-  unfold l41Bands at h
-  simp only [Finset.mem_union, Finset.mem_singleton, not_or] at h
-  refine ⟨?_, by simp only [Finset.mem_union, not_or]; exact h.1⟩
-  have := h.2
-  unfold bandOf bL41 at this
-  omega
+    (r < 160000 ∨ 170000 ≤ r) ∧ bandOf r ∉ mergeBands ∪ oracleBands := by grind [l41Bands, bandOf, bL41]
 
 theorem okModel_chain {P : Polygon} (hG : GoodEnv P) (C : Chain) (hC : C.P = Qof P) :
     OkModel P (chainModel C) := by
@@ -70,18 +64,13 @@ section proofs
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 4000000 in
 theorem baseB_exec {c : Config} (hw : WordsBounded W c) :
     ∃ c' k, Exec P W baseB c c' k ∧ k = 1 ∧ WordsBounded W c' ∧
       c'.nreg 160066 = c.nreg 160015 ∧ (∀ r, r ≠ 160066 → c'.nreg r = c.nreg r) ∧
       c'.nmem = c.nmem ∧ c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
   unfold baseB
-  exec_block
-  refine ⟨rfl, ‹_›, by config_simp, fun r hr => ?_, rfl, rfl, rfl, rfl⟩
-  simp only
-  repeat (rw [Machine.upd_other _ _ _ (by omega)])
+  exec_block_grind
 
-set_option maxHeartbeats 4000000 in
 theorem epiB_exec {c : Config} (hw : WordsBounded W c) {B : ℕ} (h66 : c.nreg 160066 = B)
     (h24 : c.nreg 160024 = 1) (hW : B + 1 ≤ W) :
     ∃ c' k, Exec P W epiB c c' k ∧ k = 2 ∧ WordsBounded W c' ∧
@@ -89,11 +78,7 @@ theorem epiB_exec {c : Config} (hw : WordsBounded W c) {B : ℕ} (h66 : c.nreg 1
       (∀ r, r ≠ 160004 → r ≠ 160031 → c'.nreg r = c.nreg r) ∧
       c'.nmem = c.nmem ∧ c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
   unfold epiB
-  exec_block
-  all_goals try (config_simp; (try simp only [h66, h24]); omega)
-  refine ⟨rfl, ‹_›, by config_simp; simp only [h66, h24], fun r a1 a2 => ?_, rfl, rfl, rfl, rfl⟩
-  simp only
-  repeat (rw [Machine.upd_other _ _ _ (by omega)])
+  exec_block_grind
 
 end proofs
 

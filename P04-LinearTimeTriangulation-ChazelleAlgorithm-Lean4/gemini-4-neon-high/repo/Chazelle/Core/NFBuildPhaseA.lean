@@ -55,7 +55,7 @@ variable {P : Polygon} {W : ℕ}
 theorem band_out {r : ℕ} (hr : bandOf r ∉ ({bBuild, bSort, bSign} : Finset ℕ)) :
     bandOf r ∉ insert bSort ({bSign, bBuild} : Finset ℕ) ∧
       (r < 10000 ∨ (20000 ≤ r ∧ r < 30000) ∨ 50000 ≤ r) := by
-  simp only [Finset.mem_insert, Finset.mem_singleton, bandOf, bBuild, bSort, bSign] at hr ⊢
+  simp [bandOf, bBuild, bSort, bSign] at hr ⊢
   omega
 
 /-- The setup of phase A. -/
@@ -77,7 +77,7 @@ theorem setupA_exec (c : Config) (hw : WordsBounded W c) {B K A₀ : ℕ} (hB' :
     | skip
   refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun r h1 h2 h3 h4 h5 h6 h7 h8 h9
     h10 h11 h12 h13 h14 => ?_, rfl, rfl, rfl, rfl⟩
-  all_goals (config_simp <;> (try simp only [hK, hA, hB']) <;>
+  all_goals (config_simp <;> (try simp [hK, hA, hB']) <;>
     (try simp (disch := omega) only [upd_other]) <;> omega)
 
 set_option maxHeartbeats 1000000 in
@@ -100,11 +100,9 @@ theorem phaseA_exec (hG : GoodEnv P) (hWn : hostWords P.n ≤ W) (c : Config)
   set A₀ := c.nreg ALLOC with hA₀
   set K := L.length with hKdef
   have hA : c.nreg 9999 = A₀ := rfl
-  have hWn' : P.n + 3 ≤ W := by unfold hostWords at hWn; omega
+  have hWn' : P.n + 3 ≤ W := by grind [hostWords]
   have hsc := SortR.sortCost_room 11010 (2 * K)
-  have hroom' : A₀ + 32 * K + 22 + SortR.sortCost 11010 (2 * K) ≤ W := by
-    unfold costA at hroom; omega
-  -- setup
+  have hroom' : A₀ + 32 * K + 22 + SortR.sortCost 11010 (2 * K) ≤ W := by grind [costA]
   obtain ⟨c₁, k₁, x₁, hk₁, v₁⟩ := setupA_exec (P := P) c hw hB' hK hA (by omega) (by omega)
   obtain ⟨r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, fr₁, rr₁, m₁, rm₁, out₁⟩ := v₁
   have w₁ := x₁.wb_right
@@ -134,7 +132,7 @@ theorem phaseA_exec (hG : GoodEnv P) (hWn : hostWords P.n ≤ W) (c : Config)
       rfl, rfl⟩
     · simp [hS₂]
     · simp [hN₂]
-    · simp [h1, h2]
+    · simp_all
   have w₃ := x₃.wb_right
   have hA₃ : c₃.nreg 9999 = A₀ + 10 * K := by rw [g₃ _ (by norm_num) (by norm_num), hA₂]
   -- memory at the sort
@@ -167,7 +165,7 @@ theorem phaseA_exec (hG : GoodEnv P) (hWn : hostWords P.n ≤ W) (c : Config)
     SortR.sortStmt_exec (P := P) (W := W) hcmp (by decide)
       (fun a b d h1 h2 => evLeB_trans M (Qof P) L _ a b d h1 h2)
       (fun a b => evLeB_total M (Qof P) L _ a b) w₃ hJ₃ hJs (List.range (2 * K))
-      (by rw [List.length_range, v30003]; exact hlist) (by rw [List.length_range, v30004])
+      (by grind) (by grind)
       (by rw [List.length_range, show ALLOC = 9999 from rfl, hA₃, v30003]; omega)
       (by rw [List.length_range, show ALLOC = 9999 from rfl, hA₃]; omega)
   rw [List.length_range] at hk₄ e₄' hE
@@ -189,9 +187,7 @@ theorem phaseA_exec (hG : GoodEnv P) (hWn : hostWords P.n ≤ W) (c : Config)
     exact fr₁ _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by omega) hra' (by omega) (by omega) (by omega) (by omega) (by omega)
   · rw [F2 r (band_out hr).1, rr₃, I₂.rr, rr₁]
-  · have ha' : a < A₀ := ha
-    rw [F3 a (lt_of_lt_of_le ha' (Nat.le_add_right _ _))]
-    exact hbelow a ha'
+  · grind
   · have ha' : a < A₀ := ha
     rw [F4 a (lt_of_lt_of_le ha' (Nat.le_add_right _ _)), rm₃, I₂.rm, rm₁]
   · rw [F5, out₃, I₂.out, out₁]

@@ -53,9 +53,9 @@ def closedTrap (P : Polygon) (i j : ℕ) (y₁ y₂ : ℝ) : Set Point :=
 theorem isOpen_trapSet (P : Polygon) (i j : ℕ) (y₁ y₂ : ℝ) : IsOpen (trapSet P i j y₁ y₂) := by
   have h1 : IsOpen {p : Point | y₁ < p.2} := isOpen_lt continuous_const continuous_snd
   have h2 : IsOpen {p : Point | p.2 < y₂} := isOpen_lt continuous_snd continuous_const
-  have h3 : IsOpen {p : Point | edgeX P i p.2 < p.1} :=
+  have h3 :=
     isOpen_lt ((continuous_edgeX P i).comp continuous_snd) continuous_fst
-  have h4 : IsOpen {p : Point | p.1 < edgeX P j p.2} :=
+  have h4 :=
     isOpen_lt continuous_fst ((continuous_edgeX P j).comp continuous_snd)
   have : trapSet P i j y₁ y₂ = {p : Point | y₁ < p.2} ∩ ({p : Point | p.2 < y₂} ∩
       ({p : Point | edgeX P i p.2 < p.1} ∩ {p : Point | p.1 < edgeX P j p.2})) := by
@@ -67,9 +67,9 @@ theorem isClosed_closedTrap (P : Polygon) (i j : ℕ) (y₁ y₂ : ℝ) :
     IsClosed (closedTrap P i j y₁ y₂) := by
   have h1 : IsClosed {p : Point | y₁ ≤ p.2} := isClosed_le continuous_const continuous_snd
   have h2 : IsClosed {p : Point | p.2 ≤ y₂} := isClosed_le continuous_snd continuous_const
-  have h3 : IsClosed {p : Point | edgeX P i p.2 ≤ p.1} :=
+  have h3 :=
     isClosed_le ((continuous_edgeX P i).comp continuous_snd) continuous_fst
-  have h4 : IsClosed {p : Point | p.1 ≤ edgeX P j p.2} :=
+  have h4 :=
     isClosed_le continuous_fst ((continuous_edgeX P j).comp continuous_snd)
   have : closedTrap P i j y₁ y₂ = {p : Point | y₁ ≤ p.2} ∩ ({p : Point | p.2 ≤ y₂} ∩
       ({p : Point | edgeX P i p.2 ≤ p.1} ∩ {p : Point | p.1 ≤ edgeX P j p.2})) := by
@@ -89,9 +89,8 @@ theorem closure_trapSet_subset (P : Polygon) (i j : ℕ) (y₁ y₂ : ℝ) :
 theorem combo_lt_combo {a b a' b' s s' : ℝ} (h1 : a < a') (h2 : b < b') (hs : 0 ≤ s)
     (hs' : 0 ≤ s') (h : s + s' = 1) : s * a + s' * b < s * a' + s' * b' := by
   rcases eq_or_lt_of_le hs with rfl | hs
-  · have : s' = 1 := by linarith
-    subst this; linarith
-  · nlinarith [mul_lt_mul_of_pos_left h1 hs, mul_le_mul_of_nonneg_left h2.le hs']
+  · simp_all
+  · nlinarith
 
 /-- The open trapezoid is convex. -/
 theorem convex_trapSet (P : Polygon) (i j : ℕ) (y₁ y₂ : ℝ) : Convex ℝ (trapSet P i j y₁ y₂) := by
@@ -100,17 +99,17 @@ theorem convex_trapSet (P : Polygon) (i j : ℕ) (y₁ y₂ : ℝ) : Convex ℝ 
   obtain ⟨hy1, hy2, hy3, hy4⟩ := hy
   refine ⟨?_, ?_, ?_, ?_⟩
   · show y₁ < (a • x + b • y).2
-    simp only [Geometry.add_snd, Geometry.smul_snd]
+    simp
     exact combo_lt hx1 hy1 ha hb hab
   · show (a • x + b • y).2 < y₂
-    simp only [Geometry.add_snd, Geometry.smul_snd]
+    simp
     exact combo_gt hx2 hy2 ha hb hab
   · show edgeX P i (a • x + b • y).2 < (a • x + b • y).1
-    simp only [Geometry.add_snd, Geometry.smul_snd, Geometry.add_fst, Geometry.smul_fst]
+    simp
     rw [edgeX_combo P i hab]
     exact combo_lt_combo hx3 hy3 ha hb hab
   · show (a • x + b • y).1 < edgeX P j (a • x + b • y).2
-    simp only [Geometry.add_snd, Geometry.smul_snd, Geometry.add_fst, Geometry.smul_fst]
+    simp
     rw [edgeX_combo P j hab]
     exact combo_lt_combo hx4 hy4 ha hb hab
 
@@ -120,7 +119,7 @@ theorem subset_interior_of_isPreconnected {P : Polygon} (hP : P.Simple) {S : Set
     (hzi : z ∈ P.filled \ P.boundary) : S ⊆ P.filled \ P.boundary := by
   intro p hp
   refine ⟨?_, hSb p hp⟩
-  rw [mem_filled_iff hP (hSb p hp), parity_eq_of_isPreconnected P hS (fun x hx => hSb x hx) hp hz,
+  rw [mem_filled_iff hP (hSb p hp), parity_eq_of_isPreconnected P hS hSb hp hz,
     ← mem_filled_iff hP hzi.2]
   exact hzi.1
 
@@ -198,8 +197,8 @@ theorem exists_top_height {P : Polygon} {q : Point} {i j : ℕ} (hi : i < P.n) (
     refine Set.Finite.union ?_ ((finite_singleton _).insert _)
     refine ((Finset.range P.n).finite_toSet.image (fun k => (P.vtx k).2)).subset ?_
     rintro y ⟨k, hk, rfl, -⟩
-    exact ⟨k, by simpa using hk, rfl⟩
-  have hne : C.Nonempty := ⟨edgeTop P i, Or.inr (Or.inl rfl)⟩
+    grind
+  have hne : C.Nonempty := by simp_all
   obtain ⟨y₂, hy₂C, hmin⟩ := Set.exists_min_image C id hfin hne
   have hqi : q.2 < edgeTop P i := by
     have := ((openEdgePt_iff_edgeX nhL).1 hL).1.2
@@ -207,21 +206,12 @@ theorem exists_top_height {P : Polygon} {q : Point} {i j : ℕ} (hi : i < P.n) (
   have hqj : q.2 < edgeTop P j := by
     have := ((openEdgePt_iff_edgeX nhR).1 hR).1.2
     rwa [rightEnd_snd] at this
-  have hall : ∀ y ∈ C, q.2 < y := by
-    rintro y (⟨k, -, rfl, h, -⟩ | h)
-    · exact h
-    · simp only [mem_insert_iff, mem_singleton_iff] at h
-      rcases h with rfl | rfl
-      · exact hqi
-      · exact hqj
+  have hall : ∀ y ∈ C, q.2 < y := by simp_all
   refine ⟨y₂, hall _ hy₂C, hmin _ (Or.inr (Or.inl rfl)), hmin _ (Or.inr (Or.inr rfl)), ?_, ?_⟩
-  · intro k hk h1 h2 h3 h4
-    have := hmin _ (Or.inl ⟨k, hk, rfl, h1, h3, h4⟩)
-    simp only [id] at this
-    linarith
+  · grind
   · rcases hy₂C with ⟨k, hk, hky, -, h3, h4⟩ | h
-    · exact ⟨k, hk, hky, fun _ => ⟨h3, h4⟩⟩
-    · simp only [mem_insert_iff, mem_singleton_iff] at h
+    · grind
+    · simp [mem_insert_iff, mem_singleton_iff] at h
       rcases h with rfl | rfl
       · obtain ⟨k, hk, hky, hkx⟩ := exists_vtx_edgeTop hi nhL
         exact ⟨k, hk, hky, fun hle => ⟨hkx.ge, by rw [hkx]; exact hle⟩⟩
@@ -243,8 +233,8 @@ theorem exists_bot_height {P : Polygon} {q : Point} {i j : ℕ} (hi : i < P.n) (
     refine Set.Finite.union ?_ ((finite_singleton _).insert _)
     refine ((Finset.range P.n).finite_toSet.image (fun k => (P.vtx k).2)).subset ?_
     rintro y ⟨k, hk, rfl, -⟩
-    exact ⟨k, by simpa using hk, rfl⟩
-  have hne : C.Nonempty := ⟨edgeBot P i, Or.inr (Or.inl rfl)⟩
+    grind
+  have hne : C.Nonempty := by simp_all
   obtain ⟨y₁, hy₁C, hmax⟩ := Set.exists_max_image C id hfin hne
   have hqi : edgeBot P i < q.2 := by
     have := ((openEdgePt_iff_edgeX nhL).1 hL).1.1
@@ -252,21 +242,12 @@ theorem exists_bot_height {P : Polygon} {q : Point} {i j : ℕ} (hi : i < P.n) (
   have hqj : edgeBot P j < q.2 := by
     have := ((openEdgePt_iff_edgeX nhR).1 hR).1.1
     rwa [rightEnd_snd] at this
-  have hall : ∀ y ∈ C, y < q.2 := by
-    rintro y (⟨k, -, rfl, h, -⟩ | h)
-    · exact h
-    · simp only [mem_insert_iff, mem_singleton_iff] at h
-      rcases h with rfl | rfl
-      · exact hqi
-      · exact hqj
+  have hall : ∀ y ∈ C, y < q.2 := by simp_all
   refine ⟨y₁, hall _ hy₁C, hmax _ (Or.inr (Or.inl rfl)), hmax _ (Or.inr (Or.inr rfl)), ?_, ?_⟩
-  · intro k hk h1 h2 h3 h4
-    have := hmax _ (Or.inl ⟨k, hk, rfl, h2, h3, h4⟩)
-    simp only [id] at this
-    linarith
+  · grind
   · rcases hy₁C with ⟨k, hk, hky, -, h3, h4⟩ | h
-    · exact ⟨k, hk, hky, fun _ => ⟨h3, h4⟩⟩
-    · simp only [mem_insert_iff, mem_singleton_iff] at h
+    · grind
+    · simp [mem_insert_iff, mem_singleton_iff] at h
       rcases h with rfl | rfl
       · obtain ⟨k, hk, hky, hkx⟩ := exists_vtx_edgeBot hi nhL
         exact ⟨k, hk, hky, fun hle => ⟨hkx.ge, by rw [hkx]; exact hle⟩⟩
@@ -284,11 +265,11 @@ theorem exists_isTrap {P : Polygon} (hP : P.Simple) {q : Point} (hq : q ∈ free
     hbotV⟩⟩
   intro k hk h1 h2 h3 h4
   rcases lt_trichotomy (P.vtx k).2 q.2 with hlt | heq | hgt
-  · exact hnoB k hk h1 hlt h3 h4
+  · grind
   · rw [heq, ← leftEnd_fst_eq_edgeX nhL hL] at h3
     rw [heq, ← rightEnd_fst_eq_edgeX nhR hR] at h4
     exact not_vtx_mem_closedHSeg hP hq hk heq h3 h4
-  · exact hnoT k hk hgt h2 h3 h4
+  · grind
 
 /-! ### Leaving an open convex set along a segment -/
 
@@ -301,7 +282,7 @@ theorem segment_exit {T : Set Point} (hT : IsOpen T) (hc : Convex ℝ T) (u w : 
       (∀ s, s₁ < s → s < s₂ → lerp u w s ∈ T) ∧
       lerp u w s₁ ∈ closure T ∧ lerp u w s₂ ∈ closure T ∧
       (s₁ = 0 ∨ lerp u w s₁ ∉ T) ∧ (s₂ = 1 ∨ lerp u w s₂ ∉ T) := by
-  set S : Set ℝ := {s | 0 ≤ s ∧ s ≤ 1 ∧ lerp u w s ∈ T} with hS
+  set S : Set ℝ  := {s | 0 ≤ s ∧ s ≤ 1 ∧ lerp u w s ∈ T}
   have hs₀S : s₀ ∈ S := ⟨h0, h1, hs₀⟩
   have hSne : S.Nonempty := ⟨s₀, hs₀S⟩
   have hbb : BddBelow S := ⟨0, fun s hs => hs.1⟩
@@ -324,7 +305,7 @@ theorem segment_exit {T : Set Point} (hT : IsOpen T) (hc : Convex ℝ T) (u w : 
       rw [e]
       exact hc hs.2.2 hs'.2.2 ha hb hab
   have hord := hSconv.ordConnected
-  have hcont : Continuous (lerp u w) := continuous_lerp u w
+  have hcont := continuous_lerp u w
   refine ⟨sInf S, sSup S, le_csInf hSne (fun s hs => hs.1), csInf_le hbb hs₀S, le_csSup hba hs₀S,
     csSup_le hSne (fun s hs => hs.2.1), ?_, ?_, ?_, ?_, ?_⟩
   · intro s hs1 hs2
@@ -439,14 +420,12 @@ theorem not_mem_boundary (hP : P.Simple) (hq : q ∈ freeRegion P) (h : IsTrap P
       lerp (P.vtx k) (P.vtx ((k + 1) % P.n)) s₁ = P.vtx ((k + 1) % P.n) ∨
       lerp (P.vtx k) (P.vtx ((k + 1) % P.n)) s₁ ∉ trapSet P i j y₁ y₂ := by
     rcases hv₁ with e | hv
-    · left; rw [e, lerp_zero]
-    · right; right; exact hv
+    all_goals simp_all
   have hv₂' : lerp (P.vtx k) (P.vtx ((k + 1) % P.n)) s₂ = P.vtx k ∨
       lerp (P.vtx k) (P.vtx ((k + 1) % P.n)) s₂ = P.vtx ((k + 1) % P.n) ∨
       lerp (P.vtx k) (P.vtx ((k + 1) % P.n)) s₂ ∉ trapSet P i j y₁ y₂ := by
     rcases hv₂ with e | hv
-    · right; left; rw [e, lerp_one]
-    · right; right; exact hv
+    all_goals simp_all
   have hcont : ContinuousOn (fun s => (lerp (P.vtx k) (P.vtx ((k + 1) % P.n)) s).2) (Icc s₁ s₂) :=
     (continuous_lerp _ _).snd.continuousOn
   -- the height of `p` lies between the heights of the two exit points
@@ -455,7 +434,7 @@ theorem not_mem_boundary (hP : P.Simple) (hq : q ∈ freeRegion P) (h : IsTrap P
       ((lerp (P.vtx k) (P.vtx ((k + 1) % P.n)) s₂).2 ≤ p.2 ∧
       p.2 ≤ (lerp (P.vtx k) (P.vtx ((k + 1) % P.n)) s₁).2) := by
     rw [hps']
-    simp only [lerp_snd]
+    simp [lerp_snd]
     rcases le_total (P.vtx k).2 (P.vtx ((k + 1) % P.n)).2 with hd | hd
     · left
       constructor <;> nlinarith [mul_le_mul_of_nonneg_right hs₁ (sub_nonneg.2 hd),
@@ -532,28 +511,17 @@ theorem trapSet_subset_freeRegion (hP : P.Simple) (hq : q ∈ freeRegion P)
     ⟨i, h.hi, h.mem_edgeL hp1.le hp2.le rfl⟩
   have hbR : ((edgeX P j p.2, p.2) : Point) ∈ P.boundary :=
     ⟨j, h.hj, h.mem_edgeR hp1.le hp2.le rfl⟩
-  have hminle := min_le_left (P.vtx m).1 (chordEnd P m σ).1
-  have hlemax := le_max_left (P.vtx m).1 (chordEnd P m σ).1
   rcases hnot with hlt | hlt
   · -- the vertex is the left endpoint of the chord, and the left side of the corridor is inside
-    have hmin : min (P.vtx m).1 (chordEnd P m σ).1 = (P.vtx m).1 := by
-      rcases le_total (P.vtx m).1 (chordEnd P m σ).1 with hle | hle
-      · exact min_eq_left hle
-      · exfalso
-        rw [max_eq_left hle] at hb
-        linarith
-    have hint := hch.open_int (edgeX P i p.2) (by rw [hmin]; exact hlt) (by linarith)
+    have hint := hch.open_int (edgeX P i p.2) (by grind) (by linarith)
     rw [← hy] at hint
     exact hint.2 hbL
   · have hmax : max (P.vtx m).1 (chordEnd P m σ).1 = (P.vtx m).1 := by
       rcases le_total (P.vtx m).1 (chordEnd P m σ).1 with hle | hle
-      · exfalso
-        rw [min_eq_left hle] at ha
-        linarith
+      · grind
       · exact max_eq_left hle
-    have hint := hch.open_int (edgeX P j p.2) (by linarith) (by rw [hmax]; exact hlt)
-    rw [← hy] at hint
-    exact hint.2 hbR
+    have hint := hch.open_int (edgeX P j p.2) (by linarith) (by grind)
+    simp_all
 
 end IsTrap
 
@@ -567,9 +535,9 @@ theorem side_edge_false {P : Polygon} {y₀ ε : ℝ} (hε : ε = 1 ∨ ε = -1)
     (hnear : ∀ᶠ p' in 𝓝 e, 0 < ε * (p'.2 - y₀) → p' ∈ U) {j : ℕ} (hj : j < P.n)
     (hnh : NonHoriz P j) (he : OpenEdgePt P j e) : False := by
   obtain ⟨t, ht, rfl⟩ := he
-  set u := P.vtx j with hu
-  set w := P.vtx ((j + 1) % P.n) with hw
-  have hd0 : w.2 - u.2 ≠ 0 := sub_ne_zero.2 (Ne.symm hnh)
+  set u := P.vtx j
+  set w := P.vtx ((j + 1) % P.n)
+  have hd0 := sub_ne_zero.2 (Ne.symm hnh)
   have hε2 : ε * ε = 1 := by rcases hε with rfl | rfl <;> norm_num
   have hcont : Continuous fun η : ℝ => lerp u w (t + ε * (w.2 - u.2) * η) :=
     (continuous_lerp u w).comp (by fun_prop)
@@ -613,17 +581,17 @@ theorem not_free_of_side {P : Polygon} (hP : P.Simple) {y₀ a b ε : ℝ} (hε 
   rw [not_and_or, not_le, not_le] at hnot
   rcases hnot with hlt | hlt
   · obtain ⟨i, hi, hL, hnh⟩ := exists_leftEdge hP hp
-    have hle : (leftEnd P p).1 < p.1 := leftEnd_fst_lt hP hp.1
+    have hle := leftEnd_fst_lt hP hp.1
     have he : (((leftEnd P p).1, y₀) : Point) = leftEnd P p := point_ext rfl hpy.symm
     have := hnear (leftEnd P p).1 (by linarith) (by linarith)
     rw [he] at this
-    exact side_edge_false hε hU (by rw [leftEnd_snd]; exact hpy) this hi hnh hL
+    exact side_edge_false hε hU (by grind) this hi hnh hL
   · obtain ⟨j, hj, hR, hnh⟩ := exists_rightEdge hP hp
-    have hle : p.1 < (rightEnd P p).1 := lt_rightEnd_fst hP hp.1
+    have hle := lt_rightEnd_fst hP hp.1
     have he : (((rightEnd P p).1, y₀) : Point) = rightEnd P p := point_ext rfl hpy.symm
     have := hnear (rightEnd P p).1 (by linarith) (by linarith)
     rw [he] at this
-    exact side_edge_false hε hU (by rw [rightEnd_snd]; exact hpy) this hj hnh hR
+    exact side_edge_false hε hU (by grind) this hj hnh hR
 
 namespace IsTrap
 
@@ -635,9 +603,9 @@ theorem near_top (h : IsTrap P q i j y₁ y₂) {x : ℝ} (hx1 : edgeX P i y₂ 
     ∀ᶠ p' in 𝓝 ((x, y₂) : Point), 0 < (-1) * (p'.2 - y₂) → p' ∈ trapSet P i j y₁ y₂ := by
   have hopen : IsOpen {p' : Point | y₁ < p'.2 ∧ edgeX P i p'.2 < p'.1 ∧ p'.1 < edgeX P j p'.2} := by
     have h1 : IsOpen {p : Point | y₁ < p.2} := isOpen_lt continuous_const continuous_snd
-    have h3 : IsOpen {p : Point | edgeX P i p.2 < p.1} :=
+    have h3 :=
       isOpen_lt ((continuous_edgeX P i).comp continuous_snd) continuous_fst
-    have h4 : IsOpen {p : Point | p.1 < edgeX P j p.2} :=
+    have h4 :=
       isOpen_lt continuous_fst ((continuous_edgeX P j).comp continuous_snd)
     exact h1.inter (h3.inter h4)
   have hmem : ((x, y₂) : Point) ∈
@@ -653,9 +621,9 @@ theorem near_bot (h : IsTrap P q i j y₁ y₂) {x : ℝ} (hx1 : edgeX P i y₁ 
     ∀ᶠ p' in 𝓝 ((x, y₁) : Point), 0 < 1 * (p'.2 - y₁) → p' ∈ trapSet P i j y₁ y₂ := by
   have hopen : IsOpen {p' : Point | p'.2 < y₂ ∧ edgeX P i p'.2 < p'.1 ∧ p'.1 < edgeX P j p'.2} := by
     have h2 : IsOpen {p : Point | p.2 < y₂} := isOpen_lt continuous_snd continuous_const
-    have h3 : IsOpen {p : Point | edgeX P i p.2 < p.1} :=
+    have h3 :=
       isOpen_lt ((continuous_edgeX P i).comp continuous_snd) continuous_fst
-    have h4 : IsOpen {p : Point | p.1 < edgeX P j p.2} :=
+    have h4 :=
       isOpen_lt continuous_fst ((continuous_edgeX P j).comp continuous_snd)
     exact h2.inter (h3.inter h4)
   have hmem : ((x, y₁) : Point) ∈
@@ -671,8 +639,8 @@ theorem closure_inter_free (hP : P.Simple) (hq : q ∈ freeRegion P) (h : IsTrap
   obtain ⟨h1, h2, h3, h4⟩ := closure_trapSet_subset P i j y₁ y₂ hpc
   have hnotL : p.1 ≠ edgeX P i p.2 := fun e => hpf.1.2 ⟨i, h.hi, h.mem_edgeL h1 h2 e⟩
   have hnotR : p.1 ≠ edgeX P j p.2 := fun e => hpf.1.2 ⟨j, h.hj, h.mem_edgeR h1 h2 e⟩
-  have h3' : edgeX P i p.2 < p.1 := lt_of_le_of_ne h3 (Ne.symm hnotL)
-  have h4' : p.1 < edgeX P j p.2 := lt_of_le_of_ne h4 hnotR
+  have h3' := lt_of_le_of_ne h3 (Ne.symm hnotL)
+  have h4' := lt_of_le_of_ne h4 hnotR
   refine ⟨?_, ?_, h3', h4'⟩
   · rcases h1.lt_or_eq with hlt | heq
     · exact hlt
@@ -716,13 +684,12 @@ theorem top_mem_closure (h : IsTrap P q i j y₁ y₂) {x : ℝ} (hx1 : edgeX P 
   have hcont : Continuous fun η : ℝ => ((x, y₂ - η) : Point) := by fun_prop
   have htend : Tendsto (fun η : ℝ => ((x, y₂ - η) : Point)) (𝓝[>] 0) (𝓝 (x, y₂)) := by
     have := hcont.tendsto 0
-    simp only [sub_zero] at this
+    simp [sub_zero] at this
     exact this.mono_left nhdsWithin_le_nhds
   refine mem_closure_of_tendsto htend ?_
   have hev := htend.eventually (h.near_top hx1 hx2)
   filter_upwards [hev, self_mem_nhdsWithin] with η hη hη0
-  have hη0' : (0 : ℝ) < η := hη0
-  exact hη (by linarith)
+  simp_all
 
 /-- A point of the open bottom side is in the closure of the trapezoid. -/
 theorem bot_mem_closure (h : IsTrap P q i j y₁ y₂) {x : ℝ} (hx1 : edgeX P i y₁ < x)
@@ -730,13 +697,12 @@ theorem bot_mem_closure (h : IsTrap P q i j y₁ y₂) {x : ℝ} (hx1 : edgeX P 
   have hcont : Continuous fun η : ℝ => ((x, y₁ + η) : Point) := by fun_prop
   have htend : Tendsto (fun η : ℝ => ((x, y₁ + η) : Point)) (𝓝[>] 0) (𝓝 (x, y₁)) := by
     have := hcont.tendsto 0
-    simp only [add_zero] at this
+    simp [add_zero] at this
     exact this.mono_left nhdsWithin_le_nhds
   refine mem_closure_of_tendsto htend ?_
   have hev := htend.eventually (h.near_bot hx1 hx2)
   filter_upwards [hev, self_mem_nhdsWithin] with η hη hη0
-  have hη0' : (0 : ℝ) < η := hη0
-  exact hη (by linarith)
+  simp_all
 
 /-- **The open top side consists of boundary points and chord points.** -/
 theorem top_side (hP : P.Simple) (hq : q ∈ freeRegion P) (h : IsTrap P q i j y₁ y₂) {x : ℝ}
@@ -781,7 +747,7 @@ theorem regions_eq_trapSet {P : Polygon} (hP : P.Simple) {C : Set Point} (hC : C
     ∃ q i j y₁ y₂, q ∈ freeRegion P ∧ IsTrap P q i j y₁ y₂ ∧ C = trapSet P i j y₁ y₂ := by
   obtain ⟨q, hq, rfl⟩ := hC
   obtain ⟨i, j, y₁, y₂, h, he⟩ := exists_isTrap_region_eq hP hq
-  exact ⟨q, i, j, y₁, y₂, hq, h, he⟩
+  grind
 
 end
 

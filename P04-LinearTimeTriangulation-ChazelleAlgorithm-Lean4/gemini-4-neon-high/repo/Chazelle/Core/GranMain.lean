@@ -22,14 +22,12 @@ open Machine Machine.Stmt Programs SignK
 /-- Initialisation, worklist, output. -/
 def mainStmt : Stmt := .seq initStmt (.seq loopStmt outStmt)
 
-theorem wrS_loop : wrS Bbody loopStmt = true := by
-  simp only [loopStmt, wrS]; exact wrS_body
+theorem wrS_loop : wrS Bbody loopStmt = true := by rfl
 
 theorem natOnly_loop : natOnly loopStmt = true := by decide
 
 theorem natOnly_out : natOnly outStmt = true := by decide
 
-set_option maxHeartbeats 2000000 in
 /-- **The main path.** -/
 theorem main_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c)
     {MD NFH D γ : ℕ} {M : Model} {N : NF}
@@ -54,23 +52,23 @@ theorem main_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c)
     omega
   have hroomI := room_le N.nChords N.arcs.length N.nRegions D
   obtain ⟨c₈, k₈, e₈, hk₈, hMS, hI, hE, hDim, r52, r00, -, r02, -, r10, r13, r28, hal, G₈⟩ :=
-    init_exec (P := P) hw h0 h1 h2 h3 hG hWh hwf hMD hGM hNW hNF hRC hCS hRO hne hdeg hsemi
+    init_exec hw h0 h1 h2 h3 hG hWh hwf hMD hGM hNW hNF hRC hCS hRO hne hdeg hsemi
       (by unfold costMain at hroom; omega)
-  set E := envOf M P N reg γ D (c.nmem MD) (c.nmem (MD + 3)) with hEd
+  set E := envOf M P N reg γ D (c.nmem MD) (c.nmem (MD + 3))
   set d := dmOf N.nChords N.arcs.length N.nRegions D (c.nreg ALLOC) with hd
-  set K := N.nChords with hKd
+  set K := N.nChords
   -- the worklist
-  obtain ⟨c₉, k₉, st', e₉, hk₉, hMS', hI', htop, hR₉⟩ := loop_exec (P := P) hE hMS hI hDim
+  obtain ⟨c₉, k₉, st', e₉, hk₉, hMS', hI', htop, hR₉⟩ := loop_exec hE hMS hI hDim
     le_rfl r52
   have FS₉ := exec_frameS e₉ wrS_loop
   have G₉ : GF (c.nreg ALLOC) c₈ c₉ k₉ := GF.of_nat e₉ natOnly_loop wrS_loop
     (fun r hr => by
-      simp only [Bbody, Bool.or_eq_true, decide_eq_true_eq] at hr
+      simp [Bbody] at hr
       exact band9_gran (by omega) (by omega))
     (fun a ha => by rw [hMS'.low a ha, hMS.low a ha])
   -- the output
   have hNA := nf_areas hNW
-  set CB := c.nmem (NFH + 3) with hCBd
+  set CB := c.nmem (NFH + 3)
   have hCB : CB + 5 * K ≤ c.nreg ALLOC := by
     have := hNA.2.1 (K - 1) (by omega)
     have e5 : 5 * (K - 1) + 5 = 5 * K := by omega
@@ -94,18 +92,19 @@ theorem main_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c)
         have hb := hNA.2.1 u hu
         have hr := (hNW.nfAt.2.2.2.2.2.1 u hu)
         refine ⟨?_, ?_, ?_⟩
-        · rw [hMS'.low _ (by omega)]; exact hr.1
-        · rw [hMS'.low _ (by omega)]; exact hr.2.1
-        · rw [hMS'.low _ (by omega)]; exact hr.2.2.1
+        all_goals (rw [hMS'.low _ (by omega)])
+        · exact hr.1
+        · exact hr.2.1
+        · exact hr.2.2.1
       hCB := by omega
       hb0 := by omega
       hW := by omega }
-  obtain ⟨c₁₀, k₁₀, e₁₀, hk₁₀, r95, hlist, hmem, FS₁₀⟩ := out_exec (P := P) hMS'.wb hOE
+  obtain ⟨c₁₀, k₁₀, e₁₀, hk₁₀, r95, hlist, hmem, FS₁₀⟩ := out_exec hMS'.wb hOE
     (by rw [hR₉ _ (by decide), r13]) (by rw [hR₉ _ (by decide), r28])
-    (by unfold costMain at hroom; have := dmOf_oEnd N.nChords N.arcs.length N.nRegions D 0; omega)
+    (by omega)
   have G₁₀ : GF (c.nreg ALLOC) c₉ c₁₀ k₁₀ := GF.of_nat e₁₀ natOnly_out wrS_outStmt
     (fun r hr => by
-      simp only [Binit, decide_eq_true_eq] at hr
+      simp [Binit] at hr
       exact band9_gran (by omega) (by omega))
     (fun a ha => hmem a (by left; omega))
   have q28 : c₁₀.nreg 90028 = c.nreg ALLOC + d.oList := by
@@ -120,8 +119,7 @@ theorem main_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c)
     by rw [q28]; exact hlist, by rw [q28, qA]; omega, hok, ?_, ?_, ?_,
     (G₈.trans (G₉.trans G₁₀)).mono le_rfl⟩
   · have hm : st0 E d c₈.nmem = initSt E _ _ _ _ := rfl
-    have hmeas : (st0 E d c₈.nmem).meas E = K + (D + 1) * K := by
-      simp only [St.meas, st0, initSt]; rfl
+    have hmeas : (st0 E d c₈.nmem).meas E = K + (D + 1) * K := rfl
     have hED : E.D = D := rfl
     rw [hmeas, hED] at hk₉
     unfold costMain

@@ -66,8 +66,8 @@ theorem KCtx.of_frameB {P : Polygon} {W : ℕ} {M : Model} {R : ℕ} (hR : RegsO
   have k : ∀ i, (i < 9 ∨ (30 ≤ i ∧ i < 36)) → c'.nreg (R + i) = c.nreg (R + i) := fun i hi =>
     hf.1 _ (hB.keep hR hi)
   have r0 : c'.nreg R = c.nreg R := by simpa using k 0 (by omega)
-  have hA : c'.nreg ALLOC = c.nreg ALLOC := hf.1 _ (hB.alloc hR)
-  have hm : c'.nmem = c.nmem := hf.2.2.1
+  have hA := hf.1 ALLOC (hB.alloc hR)
+  have hm := hf.2.2.1
   exact ⟨hS c c' 0 hE hw' (hB.frameR hR hBo hf 0), hG, hHW, by rw [hm, r0]; exact hMD,
     by rw [hm, r0, hA]; exact hmwf, by rw [k 30 (by omega), h30], by rw [k 31 (by omega), h31],
     by rw [k 34 (by omega), r0, h34]⟩
@@ -105,7 +105,7 @@ theorem offBG_exec {P : Polygon} {W : ℕ} {M : Model} {R ℓ : ℕ} {E : Config
       BitIs c (R + 100) (M.key (Qof P) (posR c (L, L + 1)) <
         M.key (Qof P) (posR c (L + 2, L + 3))) := fun hne => by
     have := lexLt_iff_key ha hb hne
-    simp only [posR] at this ⊢
+    simp [posR] at this ⊢
     exact ⟨hbit.1, hbit.2.trans this⟩
   have fr0 : FrameB (BoffG R Bk) c c := FrameB.refl _ _
   unfold offBG
@@ -130,13 +130,13 @@ theorem offBG_exec {P : Polygon} {W : ℕ} {M : Model} {R ℓ : ℕ} {E : Config
   have ex : Exec P W (offBG kc R ℓ) c _ _ :=
     .ifLtN_false h1 (.ifLtN_false h2 (.ifLtN_true h3 (.ifLtN_true h4 (.seq e₁ e₂))))
   refine ⟨_, _, ex, by omega, ⟨?_, ?_⟩, ?_⟩
-  · simp only [upd_same]; exact b₁.1
-  · simp only [upd_same]; exact b₁.2
+  · simp; exact b₁.1
+  · simp; exact b₁.2
   · have g1 : FrameB (BoffG R Bk) c c₁ := frameB_mono f₁ (fun r hr => by simp [BoffG, hr])
     have g2 : FrameB (BoffG R Bk) c₁ _ := frameB_mono (exec_frameB e₂
       (show wr (Bone (R + 100)) (.instr (.copyN (R + 100) 50210)) = true by
         simp [wr, wrOK, Bone])) (fun r hr => by
-          simp only [Bone, beq_iff_eq] at hr; subst hr; simp [BoffG])
+          simp [Bone] at hr; subst hr; simp [BoffG])
     exact g1.trans g2
 
 /-! ## The cutting block -/
@@ -233,18 +233,18 @@ theorem cutBG_exec {P : Polygon} {W : ℕ} {M : Model} {R ℓ : ℕ} (hR : RegsO
   have gL3 : c₁.nreg (L + 3) = c.nreg (L + 3) := in₁ _ (by omega)
   have hA1 : c₁.nreg ALLOC = c.nreg ALLOC := in₁ _ (by unfold ALLOC; unfold RegsOK at hR; omega)
   have pa : posR c₁ (L, L + 1) = a := by
-    simp only [posR, ha_def, WPos.mk.injEq]; exact ⟨gL0, gL1⟩
+    simp [posR, ha_def, WPos.mk.injEq]; exact ⟨gL0, gL1⟩
   have pb : posR c₁ (L + 2, L + 3) = b := by
-    simp only [posR, hb_def, WPos.mk.injEq]; exact ⟨gL2, gL3⟩
+    simp [posR, hb_def, WPos.mk.injEq]; exact ⟨gL2, gL3⟩
   have ctx₁ : KCtx P W M R E c₁ := KCtx.of_frameB hR hBo hS hctx e₁.wb_right f₁ (fun r hr => by
     have := bouts_range hr; exact Or.inr (Or.inl ⟨by omega, by omega⟩))
   obtain ⟨c₂, k₂, e₂, hk₂, kab, f₂⟩ := offBG_exec (P := P) hk hℓ c₁ e₁.wb_right ctx₁
-    (by rw [hA1]; exact hroom) (by rw [pa]; exact ha) (by rw [pb]; exact hb)
-    (by rw [gL0]; exact hae) (by rw [gL2]; exact hbe)
-    (by rw [gL0, gL1, gL2, gL3]; exact bab)
+    (by omega) (by grind) (by grind)
+    (by grind) (by grind)
+    (by grind)
   rw [pa, pb] at kab
   have o₂ : ∀ r, (R + 100 < r ∧ r < R + 300) → BoffG R Bk r = false := fun r hr => by
-    simp only [BoffG, opW_R hBk hR (by omega) hr.2, Bool.or_false, beq_eq_false_iff_ne]
+    simp [BoffG, opW_R hBk hR (by omega) hr.2]
     omega
   have ks := fun {r : ℕ} {p : Prop} (h : BitIs c₁ r p) (hr : R + 100 < r ∧ r < R + 300) =>
     bitIs_keep h f₂ (o₂ r hr)
@@ -254,7 +254,7 @@ theorem cutBG_exec {P : Polygon} {W : ℕ} {M : Model} {R ℓ : ℕ} (hR : RegsO
     (ks kxb (by omega)) (ks kxy (by omega)) (ks kyx (by omega))
   -- registers of `c` read by the selection
   have gR : ∀ i, i < 100 → c₃.nreg (R + i) = c.nreg (R + i) := fun i hi => by
-    rw [f₃.1 (R + i) (by simp only [Bform, decide_eq_false_iff_not]; omega),
+    rw [f₃.1 (R + i) (by simp [Bform]; omega),
       f₂.1 (R + i) (by
         simp only [BoffG, opW_R hBk hR (r := R + i) (by omega) (by omega), Bool.or_false,
           beq_eq_false_iff_ne]; omega), in₁ (R + i) (Or.inl (by omega))]
@@ -266,10 +266,10 @@ theorem cutBG_exec {P : Polygon} {W : ℕ} {M : Model} {R ℓ : ℕ} (hR : RegsO
     (L := L) (hx := R + 10 + 2 * ℓ) (hy := R + 11 + 2 * ℓ) (z := R + 30) (N := L + 10)
     (S := L + 4) (Cn := L + 8) (hpA := R + 30 + ℓ) (hpB := R + 9) (c1 := R + 120)
     (c2 := R + 140) (c3 := R + 160) (c4 := R + 180) (c5 := R + 200) (c6 := R + 220)
-    (by intro e o ho; cases e <;> simp only [End.regs] <;> omega) (by omega) (by omega)
+    (by intro e o ho; cases e <;> simp [End.regs] <;> omega) (by omega) (by omega)
     (by omega) z3 t1.1 t2.1 t3.1 t4.1 t5.1 t6.1
   have ex : Exec P W (cutBG kc R ℓ) c c₄ (k₁ + (k₂ + (k₃ + k₄))) := .seq e₁ (.seq e₂ (.seq e₃ e₄))
-  refine ⟨c₄, _, ex, by simp only [cmpList, List.length_cons, List.length_nil] at hk₁; omega,
+  refine ⟨c₄, _, ex, by simp [cmpList] at hk₁; omega,
     ?_, ?_⟩
   · -- the pieces
     have hsel : selPos c₃ L (R + 10 + 2 * ℓ) (R + 11 + 2 * ℓ) (R + 30) =
@@ -281,11 +281,10 @@ theorem cutBG_exec {P : Polygon} {W : ℕ} {M : Model} {R ℓ : ℕ} (hR : RegsO
       have ev : ∀ u : End, posR c₃ (End.regs L (R + 10 + 2 * ℓ) (R + 11 + 2 * ℓ) (R + 30) u) =
           End.val a b ⟨x, 0⟩ ⟨y, 0⟩ u := by
         intro u
-        cases u <;> simp only [End.regs, End.val, posR, ha_def, hb_def, WPos.mk.injEq]
+        cases u <;> simp [End.regs, End.val, posR, ha_def, hb_def, WPos.mk.injEq]
         · exact ⟨gR' _ (by omega) (by omega), gR' _ (by omega) (by omega)⟩
         · exact ⟨gR' _ (by omega) (by omega), gR' _ (by omega) (by omega)⟩
-        · exact ⟨gR' _ (by omega) (by omega), z3⟩
-        · exact ⟨gR' _ (by omega) (by omega), z3⟩
+        all_goals exact ⟨gR' _ (by omega) (by omega), z3⟩
       rw [ev, ev]
     rw [hsel] at pc₄
     have hp3 : (c₃.nreg (R + 30 + ℓ) < c₃.nreg (R + 9)) ↔
@@ -313,15 +312,15 @@ theorem cutBG_exec {P : Polygon} {W : ℕ} {M : Model} {R ℓ : ℕ} (hR : RegsO
       exact pc₄
   · -- the frame
     have f₄ : FrameB (fun r => decide (L + 4 ≤ r ∧ r < L + 14)) c₃ c₄ :=
-      ⟨fun r hr => r₄ r (by simp only [decide_eq_false_iff_not] at hr; omega)
-        (by simp only [decide_eq_false_iff_not] at hr; omega)
-        (by simp only [decide_eq_false_iff_not] at hr; omega),
+      ⟨fun r hr => r₄ r (by simp at hr; omega)
+        (by simp at hr; omega)
+        (by simp at hr; omega),
        fun r _ => by rw [rr₄], m₄, rm₄, o₄⟩
     have c1 : FrameB (BcutG R ℓ Bk) c c₁ := frameB_mono f₁ (fun r hr => by simp [BcutG, hr])
     have c2 : FrameB (BcutG R ℓ Bk) c₁ c₂ := frameB_mono f₂ (fun r hr => by simp [BcutG, hr])
     have c3 : FrameB (BcutG R ℓ Bk) c₂ c₃ := frameB_mono f₃ (fun r hr => by simp [BcutG, hr])
     have c4 : FrameB (BcutG R ℓ Bk) c₃ c₄ := frameB_mono f₄ (fun r hr => by
-      simp only [decide_eq_true_eq] at hr; simp [BcutG, ← hL, hr])
+      simp at hr; simp [BcutG, ← hL, hr])
     exact c1.trans (c2.trans (c3.trans c4))
 
 end

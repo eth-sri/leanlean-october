@@ -39,13 +39,10 @@ theorem robust_addr3 {E : ℕ} {m : ℕ → ℕ} {b a o t v : ℕ}
   by_contra hge
   have := h (Function.update m (m b + m (m a + o) + t) (v + 1)) (fun x hx => by
     rw [Function.update_of_ne (by omega)])
-  simp (disch := omega) only [Function.update_apply, ite_eq_right, ite_true] at this
-  omega
+  grind
 
 theorem take_succ_getD {l : List ℕ} {t : ℕ} (h : t < l.length) :
-    l.take (t + 1) = l.take t ++ [l.getD t 0] := by
-  rw [List.take_add_one, List.getElem?_eq_getElem h, List.getD_eq_getElem _ _ h]
-  rfl
+    l.take (t + 1) = l.take t ++ [l.getD t 0] := by simp_all
 
 /-! ## Register sets and frames -/
 
@@ -165,8 +162,6 @@ theorem AccStep.trans {C : Chain} {N : NF} {Mod : ℕ → Chain} {R₀ : ℝ} {x
 
 /-! ## The test of a chord -/
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 /-- **The test of a chord** read into `sLp, sRp, sH1`. -/
 theorem scanTest_irs {C : Chain} {N : NF} {Mod : ℕ → Chain} {R₀ : ℝ} {x : WPos} {d : ℕ}
     (hI : IInv W c₀ c) (hK : Consts c₀) (hS : SEnv P W C N Mod R₀ x d c) {k : ℕ}
@@ -180,26 +175,26 @@ theorem scanTest_irs {C : Chain} {N : NF} {Mod : ℕ → Chain} {R₀ : ℝ} {x 
   obtain ⟨hG, hW3, hctx, hNF, htag, hMod, hR, hn, hE, hH, hD, hy⟩ := hS
   simp only at hE hH
   subst hE hH hD
-  have hk1 : c.nreg K1 = 1 := (hK.fix hI).2.1
+  have hk1 := (hK.fix hI).2.1
   have hiffR : c.nreg lD ≠ 1 → ((c.nreg sRp = c.nreg lE ∧ c.nreg sH1 = c.nreg lH) ↔
       Sweep.ChordAt (N.chord k) ⟨c.nreg lE, c.nreg lH⟩ (c.nreg lD)) := by
     intro hd
     unfold Sweep.ChordAt
     rw [hrp, hh1]
     constructor
-    · rintro ⟨h1, h2⟩; exact Or.inr ⟨hd, h1, h2⟩
+    · simp_all
     · rintro (⟨h, -⟩ | ⟨-, h1, h2⟩)
       · exact absurd h hd
-      · exact ⟨h1, h2⟩
+      · simp_all
   have hiffL : c.nreg lD = 1 → ((c.nreg sLp = c.nreg lE ∧ c.nreg sH1 = c.nreg lH) ↔
       Sweep.ChordAt (N.chord k) ⟨c.nreg lE, c.nreg lH⟩ (c.nreg lD)) := by
     intro hd
     unfold Sweep.ChordAt
     rw [hlp, hh1]
     constructor
-    · rintro ⟨h1, h2⟩; exact Or.inl ⟨hd, h1, h2⟩
+    · simp_all
     · rintro (⟨-, h1, h2⟩ | ⟨h, -⟩)
-      · exact ⟨h1, h2⟩
+      · simp_all
       · exact absurd hd h
   have hfarR : c.nreg lD ≠ 1 → Sweep.farPos (N.chord k) (c.nreg lD) = ⟨c.nreg sLp, c.nreg sH1⟩ := by
     intro hd; unfold Sweep.farPos CRec.lpos; rw [ite_eq_right hd, hlp, hh1]
@@ -223,8 +218,8 @@ theorem scanTest_irs {C : Chain} {N : NF} {Mod : ℕ → Chain} {R₀ : ℝ} {x 
   by_cases h1 : c.nreg lD < c.nreg K1
   · exact (IRS.ifT h1 (eqOffer_irs (Or.inr rfl) (Or.inl rfl) hk hI hK hG hW3 hctx hNF hacc htag
       hMod hR hn rfl hy (hiffR (by omega)) (hfarR (by omega)) r1)).mono
-      (by unfold scanTestK; omega) conv
-  refine IRS.mono (K := (12 + offerFK) + 2) (IRS.ifF h1 ?_) (by unfold scanTestK; omega)
+      (by decide) conv
+  refine IRS.mono (K := (12 + offerFK) + 2) (IRS.ifF h1 ?_) (by decide)
     (fun _ h => h)
   by_cases h2 : c.nreg K1 < c.nreg lD
   · exact (IRS.ifT h2 (eqOffer_irs (Or.inr rfl) (Or.inl rfl) hk hI hK hG hW3 hctx hNF hacc htag
@@ -237,8 +232,6 @@ theorem scanTest_irs {C : Chain} {N : NF} {Mod : ℕ → Chain} {R₀ : ℝ} {x 
 /-- The cost of the body. -/
 def scanBodyK : ℕ := 13 + scanTestK
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 /-- **One chord of the region `r`**: read the chord at place `sT` of its list, test, offer. -/
 theorem scanBody_irs {C : Chain} {N : NF} {Mod : ℕ → Chain} {R₀ : ℝ} {x : WPos} {d : ℕ}
     (hI : IInv W c₀ c) (hK : Consts c₀) (hS : SEnv P W C N Mod R₀ x d c) {r B E : ℕ}
@@ -251,58 +244,53 @@ theorem scanBody_irs {C : Chain} {N : NF} {Mod : ℕ → Chain} {R₀ : ℝ} {x 
     IRS P W c₀ scanBody c scanBodyK (fun c' =>
       AccStep P C N Mod R₀ x d [(N.region r).chords.getD (c.nreg sT) 0] L c' ∧
       c'.nreg sT = c.nreg sT + 1 ∧ XFr (fun q => WSet q ∨ q = sT) c c') := by
-  have hN : NFAt c.nmem B N := hNW.holds
-  have hrl : r < N.regions.length := hr
-  have hk1 : c.nreg K1 = 1 := (hK.fix hI).2.1
+  have hN := hNW.holds
+  have hrl := hr
+  have hk1 := (hK.fix hI).2.1
   obtain ⟨k, hkdef⟩ : ∃ k, k = (N.region r).chords.getD (c.nreg sT) 0 := ⟨_, rfl⟩
   rw [← hkdef]
-  have hkmem : k ∈ (N.region r).chords := by
-    rw [hkdef, List.getD_eq_getElem _ _ hT]; exact List.getElem_mem hT
+  have hkmem : k ∈ (N.region r).chords := by simp_all
   have hNF := hS.hNF
   obtain ⟨-, -, -, reg, -, -, -, hRegs, -, hhlt, -⟩ := hNF
-  have hk : k < N.nChords := (((hRegs r hr).1 k).1 hkmem).1
-  have hkl : k < N.chords.length := hk
+  have hk := (((hRegs r hr).1 k).1 hkmem).1
+  have hkl := hk
   have rk : c.nmem (c.nreg sCl + c.nreg sT) = k := by
     rw [hCl, hkdef]; exact (hN.2.2.2.2.2.2.2.1 r hrl).2.2.2.2 _ hT
   obtain ⟨wh, wl, wr, -, -⟩ := hN.2.2.2.2.2.1 k hkl
   have b1 : B + 5 < E ∧ c.nmem (B + 5) + (5 * r + 4) < E := NFLoc.robust_addr2 (fun m' hm' => by
-    simpa only [Nat.add_assoc] using ((hNW m' hm').2.2.2.2.2.2.2.1 r hrl).2.2.1)
+    simpa [Nat.add_assoc] using ((hNW m' hm').2.2.2.2.2.2.2.1 r hrl).2.2.1)
   have b2 := robust_addr3 (b := B + 7) (a := B + 5) (o := 5 * r + 3) (t := c.nreg sT) (v := k)
     (fun m' hm' => by
       have := ((hNW m' hm').2.2.2.2.2.2.2.1 r hrl).2.2.2.2 _ hT
       rw [← hkdef] at this
-      simpa only [Nat.add_assoc] using this) b1.1 (by omega)
+      simpa [Nat.add_assoc] using this) b1.1 (by omega)
   have b3 := NFLoc.robust_addr2 (b := B + 3) (o := 5 * k + 2) (fun m' hm' => by
-    simpa only [Nat.add_assoc] using ((hNW m' hm').2.2.2.2.2.1 k hkl).2.2.1)
+    simpa [Nat.add_assoc] using ((hNW m' hm').2.2.2.2.2.1 k hkl).2.2.1)
   have hQn : (Qof P).n = P.n := shear_n _ _
   have hhk := hhlt k hk
   rw [hQn] at hhk
   have hW3 := hS.hW3
-  have hAW : c.nreg ALLOC ≤ W := by unfold scanBodyK at hroom; omega
+  have hAW : c.nreg ALLOC ≤ W := by omega
   have e2 : c.nmem (B + 5) + 5 * r + 3 = c.nmem (B + 5) + (5 * r + 3) := by ring
-  have hb : c.nreg sCl + c.nreg sT ≤ W := by rw [hCl, e2]; omega
-  have hb2 : c.nreg sC3 + 5 * c.nmem (c.nreg sCl + c.nreg sT) + 2 ≤ W := by rw [hC3, rk]; omega
-  have hb3 : c.nmem (c.nreg sC3 + 5 * c.nmem (c.nreg sCl + c.nreg sT)) + 1 ≤ W := by
-    rw [hC3, rk, wh]; omega
+  have hb : c.nreg sCl + c.nreg sT ≤ W := by grind
+  have hb2 : c.nreg sC3 + 5 * c.nmem (c.nreg sCl + c.nreg sT) + 2 ≤ W := by omega
+  have hb3 : c.nmem (c.nreg sC3 + 5 * c.nmem (c.nreg sCl + c.nreg sT)) + 1 ≤ W := by grind
   have hok := scanReadL_ok c.nmem c.nreg hk1 hb hb2 hb3
   unfold scanBody
   refine IRS.seq (K₂ := scanTestK + 1) (IRS.block _ hI hok) ?_ |>.mono
-    (by simp only [scanReadL, List.length_cons, List.length_nil, scanBodyK]; omega) (fun _ h => h)
+    (by simp [scanReadL, scanBodyK]; omega) (fun _ h => h)
   rintro c₁ hI₁ - - hc1
   have hm1 : c₁.nmem = c.nmem := by rw [hc1]
   have kk : ∀ q, ¬ RSet q → c₁.nreg q = c.nreg q := fun q hq => by
     rw [hc1]; exact scanReadL_other' _ _ hq
   have hA1 : c₁.nreg ALLOC = c.nreg ALLOC := kk ALLOC (by unfold RSet sX sY sK sCh sLp sRp sH1 ALLOC sw; omega)
   obtain ⟨v1, v2, v3⟩ := scanReadL_val c.nmem c.nreg hk1
-  have vLp : c₁.nreg sLp = (N.chord k).lp := by
-    rw [hc1]; show regB c.nmem scanReadL c.nreg sLp = _; rw [v1, hC3, rk, wl]
-  have vRp : c₁.nreg sRp = (N.chord k).rp := by
-    rw [hc1]; show regB c.nmem scanReadL c.nreg sRp = _; rw [v2, hC3, rk, wr]
-  have vH1 : c₁.nreg sH1 = (N.chord k).h + 1 := by
-    rw [hc1]; show regB c.nmem scanReadL c.nreg sH1 = _; rw [v3, hC3, rk, wh]
+  have vLp : c₁.nreg sLp = (N.chord k).lp := by simp_all
+  have vRp : c₁.nreg sRp = (N.chord k).rp := by simp_all
+  have vH1 : c₁.nreg sH1 = (N.chord k).h + 1 := by simp_all
   have hS₁ : SEnv P W C N Mod R₀ x d c₁ := hS.transport (fun q hq => kk q (by
       rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;>
-        simp only [RSet, sX, sY, sK, sCh, sLp, sRp, sH1, lCD, lT, lN, lE, lH, lD, sw] <;> omega))
+        simp [RSet, sX, sY, sK, sCh, sLp, sRp, sH1, lCD, lT, lN, lE, lH, lD, sw] <;> omega))
     (fun a _ => by rw [hm1]) hA1.ge
   have hacc₁ := hacc.transport (c' := c₁) (fun j hj => kk _ (by
     unfold RSet sX sY sK sCh sLp sRp sH1 accA sw; omega))
@@ -310,29 +298,25 @@ theorem scanBody_irs {C : Chain} {N : NF} {Mod : ℕ → Chain} {R₀ : ℝ} {x 
     (by rw [hA1]; unfold scanBodyK at hroom; omega)) ?_
   rintro c₂ hI₂ - - ⟨hst, fr2⟩
   have t2 : c₂.nreg sT = c.nreg sT := by
-    rw [fr2.1 sT (not_oracle_sw (by unfold sT sw; norm_num) (by unfold sT sw; norm_num))
-      (by unfold sT sFe sFh sw; omega) (by unfold sT accA sw; omega) (by unfold sT lO sw; omega)
-      (by unfold sT lO sw; omega) (by unfold sT ALLOC sw; omega)]
+    rw [fr2.1 sT (not_oracle_sw (by decide) (by decide))
+      (by decide) (by decide) (by decide)
+      (by decide) (by decide)]
     exact kk sT (by unfold RSet sX sY sK sCh sLp sRp sH1 sT sw; omega)
-  have k12 : c₂.nreg K1 = 1 := (hK.fix hI₂).2.1
+  have k12 := (hK.fix hI₂).2.1
   have hok3 : okB W c₂.nmem [.addN sT sT K1] c₂.nreg :=
-    ⟨⟨iscr_sw (by unfold sT sw; norm_num) (by unfold sT sw; norm_num), by
+    ⟨⟨iscr_sw, by
       rw [t2, k12]; rw [hCl, e2] at hb; omega⟩, trivial⟩
   refine (IRS.block _ hI₂ hok3).mono le_rfl ?_
   intro c₃ hc3
-  have r3 : ∀ q, q ≠ sT → c₃.nreg q = c₂.nreg q := by
-    intro q hq; rw [hc3]; show regB c₂.nmem [.addN sT sT K1] c₂.nreg q = _
-    simp only [regB, regI]; rw [upd_other _ _ _ hq]
-  have t3 : c₃.nreg sT = c₂.nreg sT + 1 := by
-    rw [hc3]; show regB c₂.nmem [.addN sT sT K1] c₂.nreg sT = _
-    simp only [regB, regI, upd_same]; rw [k12]
+  have r3 : ∀ q, q ≠ sT → c₃.nreg q = c₂.nreg q := by simp [hc3, regB, regI, upd]; grind
+  have t3 : c₃.nreg sT = c₂.nreg sT + 1 := by simp only [hc3, k12, regB, regI, upd]; grind
   have hm3 : c₃.nmem = c₂.nmem := by rw [hc3]
   refine ⟨hst.transport (fun j hj => r3 _ (by unfold sT accA sw; omega)), by rw [t3, t2], ?_,
     ?_, ?_⟩
   · intro q hq hX hqa hqo hqo1 hqA
     rw [r3 q (fun h => hX (Or.inr h)), fr2.1 q hq (fun h => hX (Or.inl (Or.inr h))) hqa hqo hqo1 hqA]
     exact kk q (fun h => hX (Or.inl (Or.inl h)))
-  · rw [r3 ALLOC (by unfold sT ALLOC sw; omega), ← hA1]; exact fr2.2.1
+  · rw [r3 ALLOC (by decide), ← hA1]; exact fr2.2.1
   · intro a ha
     rw [hm3, fr2.2.2 a (by rw [hA1]; exact ha), hm1]
 
@@ -346,7 +330,7 @@ def ScanW (q : ℕ) : Prop := WSet q ∨ HdSet q
 
 theorem scanW_sset {q : ℕ} (h : ScanW q) : SSet q := by
   rcases h with ((h | h | h | h | h | h | h) | h | h) | (h | h | h | h | h) <;> subst h <;>
-    simp only [SSet, sX, sY, sK, sCh, sLp, sRp, sH1, sFe, sFh, sNc, sCl, sT, sw] <;> omega
+    simp [SSet, sX, sY, sK, sCh, sLp, sRp, sH1, sFe, sFh, sNc, sCl, sT, sw] <;> omega
 
 theorem scanHeadL_other (m f : ℕ → ℕ) (rr : ℕ) {q : ℕ} (h : ¬ HdSet q) :
     regB m (scanHeadL rr) f q = f q :=
@@ -364,10 +348,8 @@ theorem scanHeadL_val (m f : ℕ → ℕ) {rr : ℕ} (hrr : ¬ SSet rr) (hk2 : f
   have e3 : f 240616 = 3 := hk3
   unfold SSet sw at hrr
   have n1 : rr ≠ 241130 := by omega
-  have n2 : rr ≠ 241131 := by omega
   simp only [scanHeadL, regB, regI, upd, sX, sY, sR5, sNc, sCl, sT, K2, K3, sw]
-  simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false, e2, e3, n1]
-  exact ⟨congrArg m (by ring), congrArg m (by ring), trivial⟩
+  grind
 
 theorem scanHeadL_ok (m f : ℕ → ℕ) {rr : ℕ} (hrr : ¬ SSet rr) (hk2 : f K2 = 2)
     (hk3 : f K3 = 3) (hb : f sR5 + 5 * f rr + 3 ≤ W) : okB W m (scanHeadL rr) f := by
@@ -381,14 +363,8 @@ theorem scanHeadL_ok (m f : ℕ → ℕ) {rr : ℕ} (hrr : ¬ SSet rr) (hk2 : f 
     iscr_sw (by omega) (by omega)
   simp only [scanHeadL, okB, okI, regI, upd, sX, sY, sR5, sNc, sCl, sT, K2, K3, sw]
   simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false, e2, e3, n1]
-  refine ⟨⟨s 1130 (by norm_num) (by norm_num), by omega⟩, ⟨s 1130 (by norm_num) (by norm_num), by omega⟩,
-    ⟨s 1130 (by norm_num) (by norm_num), by omega⟩, ⟨s 1130 (by norm_num) (by norm_num), by omega⟩,
-    ⟨s 1131 (by norm_num) (by norm_num), by omega⟩, s 1132 (by norm_num) (by norm_num),
-    ⟨s 1131 (by norm_num) (by norm_num), by omega⟩, s 1133 (by norm_num) (by norm_num),
-    ⟨s 1134 (by norm_num) (by norm_num), by omega⟩, trivial⟩
+  grind
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 /-- **The head of the scan of region `r`**: its number of chords, the start of its chord list
 (when there is one) and the place `0`. -/
 theorem scanHead_irs {rr : ℕ} (hrr : ¬ SSet rr) {N : NF} (hI : IInv W c₀ c) (hK : Consts c₀)
@@ -400,14 +376,13 @@ theorem scanHead_irs {rr : ℕ} (hrr : ¬ SSet rr) {N : NF} (hI : IInv W c₀ c)
       (0 < (N.region r).chords.length →
         c'.nreg sCl = c.nmem (B + 7) + c.nmem (c.nmem (B + 5) + 5 * r + 3)) ∧
       c'.nreg sT = 0 ∧ (∀ q, ¬ HdSet q → c'.nreg q = c.nreg q) ∧ c'.nmem = c.nmem) := by
-  have hN : NFAt c.nmem B N := hNW.holds
-  have hrl : r < N.regions.length := hr
+  have hrl := hr
   have hKc := hK.fix hI
-  have hk2 : c.nreg K2 = 2 := hKc.2.2.2.2.2.1
-  have hk3 : c.nreg K3 = 3 := hKc.2.2.2.2.2.2
-  have b1 : B + 5 < E ∧ c.nmem (B + 5) + (5 * r + 4) < E := NFLoc.robust_addr2 (fun m' hm' => by
-    simpa only [Nat.add_assoc] using ((hNW m' hm').2.2.2.2.2.2.2.1 r hrl).2.2.1)
-  have hok := scanHeadL_ok (W := W) c.nmem c.nreg hrr hk2 hk3 (by rw [hR5, hrv]; omega)
+  have hk2 := hKc.2.2.2.2.2.1
+  have hk3 := hKc.2.2.2.2.2.2
+  have b1 := NFLoc.robust_addr2 (fun m' hm' => by
+    simpa [Nat.add_assoc] using ((hNW m' hm').2.2.2.2.2.2.2.1 r hrl).2.2.1)
+  have hok := scanHeadL_ok (W := W) c.nmem c.nreg hrr hk2 hk3 (by omega)
   obtain ⟨v1, v2, v3⟩ := scanHeadL_val c.nmem c.nreg hrr hk2 hk3
   unfold scanHead
   refine IRS.seq (K₂ := 3) (IRS.block _ hI hok) ?_ |>.mono
@@ -418,21 +393,17 @@ theorem scanHead_irs {rr : ℕ} (hrr : ¬ SSet rr) {N : NF} (hI : IInv W c₀ c)
     rw [hc1]; exact scanHeadL_other _ _ _ hq
   have w1 : c₁.nreg sNc = (N.region r).chords.length := by
     rw [hc1]; show regB c.nmem (scanHeadL rr) c.nreg sNc = _
-    rw [v1, hR5, hrv]; exact (hN.2.2.2.2.2.2.2.1 r hrl).2.1
-  have w2 : c₁.nreg sCl = c.nmem (c.nmem (B + 5) + 5 * r + 3) := by
-    rw [hc1]; show regB c.nmem (scanHeadL rr) c.nreg sCl = _
-    rw [v2, hR5, hrv]
-  have w3 : c₁.nreg sT = 0 := by
-    rw [hc1]; show regB c.nmem (scanHeadL rr) c.nreg sT = _
-    rw [v3]
-  have k0 : c₁.nreg K0 = 0 := (hK.fix hI₁).1
+    rw [v1, hR5, hrv]; exact (hNW.holds.2.2.2.2.2.2.2.1 r hrl).2.1
+  have w2 : c₁.nreg sCl = c.nmem (c.nmem (B + 5) + 5 * r + 3) := by simp_all
+  have w3 : c₁.nreg sT = 0 := by simp_all
+  have k0 := (hK.fix hI₁).1
   by_cases hpos : c₁.nreg K0 < c₁.nreg sNc
   · have hn0 : 0 < (N.region r).chords.length := by omega
     have b2 := robust_addr3 (b := B + 7) (a := B + 5) (o := 5 * r + 3) (t := 0)
       (v := (N.region r).chords.getD 0 0)
       (fun m' hm' => by
         have := ((hNW m' hm').2.2.2.2.2.2.2.1 r hrl).2.2.2.2 0 hn0
-        simpa only [Nat.add_assoc] using this) b1.1 (by omega)
+        simpa [Nat.add_assoc] using this) b1.1 (by omega)
     have e2 : c.nmem (B + 5) + 5 * r + 3 = c.nmem (B + 5) + (5 * r + 3) := by ring
     have l7 : c₁.nreg sL7 = c.nmem (B + 7) := by
       rw [kk sL7 (by simp only [HdSet, sX, sY, sNc, sCl, sT, sL7, sw]; omega), hL7]
@@ -443,13 +414,13 @@ theorem scanHead_irs {rr : ℕ} (hrr : ¬ SSet rr) {N : NF} (hI : IInv W c₀ c)
     intro c' hc'
     have r' : ∀ q, q ≠ sCl → c'.nreg q = c₁.nreg q := by
       intro q hq; rw [hc']; show regI c₁.nmem (.addN sCl sCl sL7) c₁.nreg q = _
-      simp only [regI]; rw [upd_other _ _ _ hq]
+      simp [regI]; rw [upd_other _ _ _ hq]
     refine ⟨by rw [r' sNc (by unfold sNc sCl sw; omega), w1], fun _ => ?_,
       by rw [r' sT (by unfold sT sCl sw; omega), w3], fun q hq => ?_, by rw [hc', hm1]⟩
     · rw [hc']; show regI c₁.nmem (.addN sCl sCl sL7) c₁.nreg sCl = _
-      simp only [regI, upd_same]; rw [w2, l7]; ring
+      simp [regI]; rw [w2, l7]; ring
     · rw [r' q (fun h => hq (Or.inr (Or.inr (Or.inr (Or.inl h))))), kk q hq]
-  · refine (IRS.ifF hpos (IRS.skip hI₁ ?_)).mono le_rfl (fun _ h => h)
+  · refine (IRS.ifF hpos (IRS.skip (K := 0) hI₁ ?_)).weaken
     refine ⟨w1, fun h => absurd (by omega : c₁.nreg K0 < c₁.nreg sNc) hpos, w3, kk, hm1⟩
 
 /-! ## The loop over the chords of a region -/
@@ -461,8 +432,6 @@ theorem XFr.of_regs {X : ℕ → Prop} {c c' : Config} (hr : ∀ q, ¬ X q → c
     (hX : ¬ X ALLOC) (hm : c'.nmem = c.nmem) : XFr X c c' :=
   ⟨fun q _ hq _ _ _ _ => hr q hq, (hr ALLOC hX).ge, fun a _ => by rw [hm]⟩
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 /-- **The scan of the exit chords of the region `r`** (register `rr`). -/
 theorem scanR_irs {rr : ℕ} (hrr : ¬ SSet rr) {C : Chain} {N : NF} {Mod : ℕ → Chain} {R₀ : ℝ}
     {x : WPos} {d : ℕ} (hI : IInv W c₀ c) (hK : Consts c₀) (hS : SEnv P W C N Mod R₀ x d c)
@@ -477,8 +446,8 @@ theorem scanR_irs {rr : ℕ} (hrr : ¬ SSet rr) {C : Chain} {N : NF} {Mod : ℕ 
   rw [← hn] at hroom ⊢
   have hrl : r < N.regions.length := hr
   have b1 : B + 5 < E ∧ c.nmem (B + 5) + (5 * r + 4) < E := NFLoc.robust_addr2 (fun m' hm' => by
-    simpa only [Nat.add_assoc] using ((hNW m' hm').2.2.2.2.2.2.2.1 r hrl).2.2.1)
-  have hAW : c.nreg ALLOC ≤ W := by unfold scanRK at hroom; omega
+    simpa [Nat.add_assoc] using ((hNW m' hm').2.2.2.2.2.2.2.1 r hrl).2.2.1)
+  have hAW : c.nreg ALLOC ≤ W := by omega
   unfold scanR
   refine IRS.seq (K₂ := (scanBodyK + 2) * n + 2)
     (scanHead_irs hrr hI hK hNW hEA hAW hr hrv hR5 hL7) ?_
@@ -493,7 +462,7 @@ theorem scanR_irs {rr : ℕ} (hrr : ¬ SSet rr) {C : Chain} {N : NF} {Mod : ℕ 
     kk sC3 (by simp only [HdSet, sX, sY, sNc, sCl, sT, sC3, sw]; omega)
   have hS₁ : SEnv P W C N Mod R₀ x d c₁ := hS.keep (fr1.mono fun q h => scanW_sset h)
   have hacc₁ := hacc.transport (c' := c₁) (fun j hj => kk _ (by
-    simp only [HdSet, sX, sY, sNc, sCl, sT, accA, sw]; omega))
+    simp [HdSet, sX, sY, sNc, sCl, sT, accA, sw]; omega))
   have hreg : ∀ c', XFr (fun q => WSet q ∨ q = sT) c₁ c' → ∀ q, q = sNc ∨ q = sCl ∨ q = sC3 →
       c'.nreg q = c₁.nreg q := by
     intro c' fr q hq
@@ -517,29 +486,26 @@ theorem scanR_irs {rr : ℕ} (hrr : ¬ SSet rr) {C : Chain} {N : NF} {Mod : ℕ 
       obtain ⟨fr, hle, hst⟩ := hc
       rw [hreg c' fr sNc (Or.inl rfl), w1] at ht
       have hn0 : 0 < n := by omega
-      have hn0' : 0 < (N.region r).chords.length := by rw [← hn]; exact hn0
+      have hn0' : 0 < (N.region r).chords.length := by omega
       have b2 := robust_addr3 (b := B + 7) (a := B + 5) (o := 5 * r + 3) (t := 0)
         (v := (N.region r).chords.getD 0 0)
         (fun m' hm' => by
           have := ((hNW m' hm').2.2.2.2.2.2.2.1 r hrl).2.2.2.2 0 hn0'
-          simpa only [Nat.add_assoc] using this) b1.1 (by omega)
+          simpa [Nat.add_assoc] using this) b1.1 (by omega)
       have m' := hmem c' fr
       have hS' : SEnv P W C N Mod R₀ x d c' :=
         hS₁.keep (fr.mono fun q h => scanW_sset (hsub q h))
       have hNW' : NFWithin c'.nmem B E N := hNW.transport (fun a ha => m' a (by omega))
       have hEA' : E ≤ c'.nreg ALLOC := by have := fr.2.1; omega
       have e2 : c.nmem (B + 5) + 5 * r + 3 = c.nmem (B + 5) + (5 * r + 3) := by ring
-      have hC3' : c'.nreg sC3 = c'.nmem (B + 3) := by
-        rw [hreg c' fr sC3 (Or.inr (Or.inr rfl)), c31, hC3, m' _ (by omega)]
-      have hCl' : c'.nreg sCl = c'.nmem (B + 7) + c'.nmem (c'.nmem (B + 5) + 5 * r + 3) := by
-        rw [hreg c' fr sCl (Or.inr (Or.inl rfl)), w2 hn0, m' (B + 7) (by omega),
-          m' (B + 5) (by omega), m' _ (by rw [e2]; omega)]
+      have hC3' : c'.nreg sC3 = c'.nmem (B + 3) := by grind
+      have hCl' : c'.nreg sCl = c'.nmem (B + 7) + c'.nmem (c'.nmem (B + 5) + 5 * r + 3) := by grind
       obtain ⟨L', a', s', g', d'⟩ := hst
-      refine (scanBody_irs hI' hK hS' hr hNW' hEA' hC3' hCl' (by rw [← hn]; exact ht) a'
+      refine (scanBody_irs hI' hK hS' hr hNW' hEA' hC3' hCl' (by omega) a'
         hroom').mono le_rfl ?_
       rintro c'' ⟨hst2, t2, fr2⟩
       refine ⟨⟨fr.trans fr2, by rw [t2]; omega, ?_⟩, by rw [t2]; omega⟩
-      rw [t2, take_succ_getD (l := (N.region r).chords) (by rw [← hn]; exact ht)]
+      rw [t2, take_succ_getD (l := (N.region r).chords) (by omega)]
       exact AccStep.trans s' g' d' hst2)
     hI₁ ⟨XFr.refl _ _, by rw [w3]; omega, by rw [w3]; exact AccStep.init hacc₁⟩ (by
       rw [w3, hA1, Nat.sub_zero]; unfold scanRK at hroom; omega)
@@ -576,8 +542,7 @@ theorem scanInitL_val (m f : ℕ → ℕ) (hk2 : f K2 = 2) (hk3 : f K3 = 3) (hk5
   have e3 : f 240616 = 3 := hk3
   have e5 : f 240614 = 5 := hk5
   simp only [scanInitL, regB, regI, upd, sX, sR5, sL7, sC3, lNF, K2, K3, K5, sw]
-  simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false, e2, e3, e5]
-  exact ⟨trivial, trivial, trivial⟩
+  simp_all
 
 theorem scanInitL_ok (m f : ℕ → ℕ) (hk2 : f K2 = 2) (hk3 : f K3 = 3) (hk5 : f K5 = 5)
     (hb : f lNF + 7 ≤ W) : okB W m scanInitL f := by
@@ -588,10 +553,7 @@ theorem scanInitL_ok (m f : ℕ → ℕ) (hk2 : f K2 = 2) (hk3 : f K3 = 3) (hk5 
   have s : ∀ j, 700 ≤ j → j < 10000 → IScr (240000 + j) := fun j h1 h2 =>
     iscr_sw (by omega) (by omega)
   simp only [scanInitL, okB, okI, regI, upd, sX, sR5, sL7, sC3, lNF, K2, K3, K5, sw]
-  simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false, e2, e3, e5]
-  exact ⟨⟨s 1130 (by norm_num) (by norm_num), by omega⟩, s 1142 (by norm_num) (by norm_num),
-    ⟨s 1130 (by norm_num) (by norm_num), by omega⟩, s 1143 (by norm_num) (by norm_num),
-    ⟨s 1130 (by norm_num) (by norm_num), by omega⟩, s 1144 (by norm_num) (by norm_num), trivial⟩
+  grind
 
 theorem XFr.scanKeep {c c' : Config} (fr : XFr ScanW c c') {q : ℕ}
     (hq : q = sR5 ∨ q = sL7 ∨ q = sC3 ∨ q = lR0 ∨ q = lR1 ∨ q = lR2) : c'.nreg q = c.nreg q := by
@@ -603,8 +565,6 @@ theorem XFr.scanKeep {c c' : Config} (fr : XFr ScanW c c') {q : ℕ}
 /-- The cost of the scan of the three regions. -/
 def lhScanK (n0 n1 n2 : ℕ) : ℕ := 6 + (scanRK n0 + (scanRK n1 + scanRK n2))
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 /-- **The scan of the exit chords of the three regions** `lR0, lR1, lR2`. -/
 theorem lhScan_irs {C : Chain} {N : NF} {Mod : ℕ → Chain} {R₀ : ℝ} {x : WPos} {d : ℕ}
     (hI : IInv W c₀ c) (hK : Consts c₀) (hS : SEnv P W C N Mod R₀ x d c) {B E : ℕ}
@@ -621,9 +581,9 @@ theorem lhScan_irs {C : Chain} {N : NF} {Mod : ℕ → Chain} {R₀ : ℝ} {x : 
       XFr SSet c c') := by
   have hKc := hK.fix hI
   have hB11 : B + 11 < E := robust_addr1 (fun m' hm' => (hNW m' hm').2.2.2.2.1)
-  have hAW : c.nreg ALLOC ≤ W := by unfold lhScanK at hroom; omega
+  have hAW : c.nreg ALLOC ≤ W := by omega
   have hok : okB W c.nmem scanInitL c.nreg := scanInitL_ok c.nmem c.nreg hKc.2.2.2.2.2.1
-    hKc.2.2.2.2.2.2 hKc.2.2.2.2.1 (by rw [hB]; omega)
+    hKc.2.2.2.2.2.2 hKc.2.2.2.2.1 (by omega)
   obtain ⟨v1, v2, v3⟩ := scanInitL_val c.nmem c.nreg hKc.2.2.2.2.2.1 hKc.2.2.2.2.2.2
     hKc.2.2.2.2.1
   unfold lhScan
@@ -635,21 +595,18 @@ theorem lhScan_irs {C : Chain} {N : NF} {Mod : ℕ → Chain} {R₀ : ℝ} {x : 
   have kk : ∀ q, ¬ ISet q → c₁.nreg q = c.nreg q := fun q hq => by
     rw [hc1]; exact scanInitL_other _ _ hq
   have fr1 : XFr SSet c c₁ := XFr.of_regs (fun q hq => kk q (fun h => hq (by
-      rcases h with rfl | rfl | rfl | rfl <;> simp only [SSet, sX, sR5, sL7, sC3, sw] <;> omega)))
+      rcases h with rfl | rfl | rfl | rfl <;> simp [SSet, sX, sR5, sL7, sC3, sw] <;> omega)))
     (by simp only [SSet, ALLOC, sw]; omega) hm1
   have hA1 : c₁.nreg ALLOC = c.nreg ALLOC := kk ALLOC (by
     simp only [ISet, sX, sR5, sL7, sC3, ALLOC, sw]; omega)
-  have w5 : c₁.nreg sR5 = c.nmem (B + 5) := by
-    rw [hc1]; show regB c.nmem scanInitL c.nreg sR5 = _; rw [v1, hB]
-  have w7 : c₁.nreg sL7 = c.nmem (B + 7) := by
-    rw [hc1]; show regB c.nmem scanInitL c.nreg sL7 = _; rw [v2, hB]
-  have w3 : c₁.nreg sC3 = c.nmem (B + 3) := by
-    rw [hc1]; show regB c.nmem scanInitL c.nreg sC3 = _; rw [v3, hB]
+  have w5 : c₁.nreg sR5 = c.nmem (B + 5) := by simp_all
+  have w7 : c₁.nreg sL7 = c.nmem (B + 7) := by simp_all
+  have w3 : c₁.nreg sC3 = c.nmem (B + 3) := by simp_all
   have hS₁ := hS.keep fr1
   have hacc₁ := hacc.transport (c' := c₁) (fun j hj => kk _ (by
-    simp only [ISet, sX, sR5, sL7, sC3, accA, sw]; omega))
+    simp [ISet, sX, sR5, sL7, sC3, accA, sw]; omega))
   have nr : ∀ q, q = lR0 ∨ q = lR1 ∨ q = lR2 → ¬ SSet q := by
-    intro q hq; rcases hq with rfl | rfl | rfl <;> simp only [SSet, lR0, lR1, lR2, sw] <;> omega
+    intro q hq; rcases hq with rfl | rfl | rfl <;> simp [SSet, lR0, lR1, lR2, sw] <;> omega
   have g0 : c₁.nreg lR0 = r0 := by
     rw [kk lR0 (by simp only [ISet, sX, sR5, sL7, sC3, lR0, sw]; omega), h0]
   have g1 : c₁.nreg lR1 = r1 := by

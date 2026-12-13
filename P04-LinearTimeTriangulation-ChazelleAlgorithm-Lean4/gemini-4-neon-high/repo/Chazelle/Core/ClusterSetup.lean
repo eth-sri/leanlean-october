@@ -56,8 +56,7 @@ theorem inputFacts {m : ℕ → ℕ} {A B μ E : ℕ}
         obtain ⟨d, -⟩ := M.face_surj g
         exact absurd d.2 (by omega)⟩
     have hE : M.numE = 0 := by
-      unfold CombMap.numE
-      simp [hE0]
+      simp [CombMap.numE, hE0]
     unfold CombMap.euler at hEuler
     rw [hV, hF, hE] at hEuler
     norm_num at hEuler
@@ -108,7 +107,7 @@ theorem inputFacts {m : ℕ → ℕ} {A B μ E : ℕ}
     rcases (show i = 0 ∨ i = 1 ∨ i = 2 by omega) with rfl | rfl | rfl
     · have := hA'.opp hd
       have eB0 := eB 0 (by omega)
-      simp only [Nat.add_zero] at e2 eB0
+      simp at e2 eB0
       rw [eB0, e2] at this
       have := (M'.opp ⟨d, hd⟩).2
       omega

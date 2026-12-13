@@ -93,7 +93,7 @@ theorem grade_entry (hR : Robust A m fun m' => GradeRaw O P m' h A) {g i : ℕ} 
     obtain ⟨H, C, N, hC, -, -, -, -, -, hm, -⟩ := (robust_pad hR Z).2.2.2 g i
       (by rw [pad_lt hh]; exact hg) hi
     refine key Z (by omega) (by omega) _ ?_ ⟨H, C, hC, hm⟩
-    simp only [pad_ge (show A ≤ h + 2 by omega)]
+    simp [pad_ge (show A ≤ h + 2 by omega)]
     rw [pad_ge (show A ≤ Z + g by omega), pad_ge (show A ≤ Z + 3 * i by omega)]
     omega
   have hr : m (h + 2) + g < A := by

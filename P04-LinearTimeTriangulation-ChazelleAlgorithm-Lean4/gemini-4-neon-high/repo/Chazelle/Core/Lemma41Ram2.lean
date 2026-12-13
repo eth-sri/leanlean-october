@@ -75,15 +75,7 @@ theorem entB_exec {c : Config} (hw : WordsBounded W c) {T g q : ℕ}
       (∀ r, r ≠ 160016 → r ≠ 160017 → r ≠ 160018 → c'.nreg r = c.nreg r) ∧
       c'.nmem = c.nmem ∧ c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
   unfold entB
-  exec_block
-  all_goals try (config_simp; simp only [h22, h12, h13, h24]; omega)
-  refine ⟨rfl, ‹_›, ?_, ?_, fun r a1 a2 a3 => ?_, rfl, rfl, rfl, rfl⟩
-  · config_simp; simp only [h22, h12, h13]
-    rw [show c.nmem (T + g) + q + q + q = c.nmem (T + g) + 3 * q by ring]
-  · config_simp; simp only [h22, h12, h13, h24]
-    rw [show c.nmem (T + g) + q + q + q + 1 = c.nmem (T + g) + 3 * q + 1 by ring]
-  · simp only [Machine.upd_apply]
-    split_ifs <;> first | omega
+  exec_block_grind
 
 set_option maxHeartbeats 16000000 in
 /-- The record stores. -/
@@ -102,20 +94,14 @@ theorem recB_exec {c : Config} (hw : WordsBounded W c) {rp d nf hp : ℕ}
   all_goals try (config_simp; simp only [h15, h17, h18, h27, h24]; omega)
   refine ⟨rfl, ‹_›, ?_, fun j hj1 hj4 => ?_, ?_, fun a ha => ?_, ?_, fun r a1 a2 a3 => ?_, rfl, rfl,
     rfl⟩
-  · config_simp; simp only [h15, h17, h18, h27, h24, Machine.upd_apply]
-    split_ifs <;> first | omega
+  · grind
   · interval_cases j <;>
-    · config_simp; simp only [h15, h17, h18, h27, h24, Machine.upd_apply]
-      split_ifs <;> first | omega | rfl
-  · config_simp; simp only [h15, h17, h18, h27, h24, Machine.upd_apply]
-    split_ifs <;> first | omega
-  · config_simp; simp only [h15, h17, h18, h27, h24, Machine.upd_apply]
-    split_ifs <;> first | omega
-  · config_simp; simp only [h15, h24]
-  · simp only [Machine.upd_apply]
-    split_ifs <;> first | omega
+    · grind
+  · simp_all
+  · grind
+  · config_omega
+  · simp_all
 
-set_option maxHeartbeats 4000000 in
 /-- The advance. -/
 theorem advB_exec {c : Config} (hw : WordsBounded W c) {rp cnt PW g x : ℕ}
     (h19 : c.nreg 160019 = rp) (h14 : c.nreg 160014 = cnt) (h21 : c.nreg 160021 = PW)
@@ -127,14 +113,7 @@ theorem advB_exec {c : Config} (hw : WordsBounded W c) {rp cnt PW g x : ℕ}
       (∀ r, r ≠ 160015 → r ≠ 160014 → r ≠ 160016 → r ≠ 160010 → c'.nreg r = c.nreg r) ∧
       c'.nmem = c.nmem ∧ c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
   unfold advB
-  exec_block
-  all_goals try (config_simp; simp only [h19, h14, h21, h12, h10, h24, hp]; omega)
-  refine ⟨rfl, ‹_›, ?_, ?_, ?_, fun r a1 a2 a3 a4 => ?_, rfl, rfl, rfl, rfl⟩
-  · config_simp; simp only [h19, h24]
-  · config_simp; simp only [h14, h24]
-  · config_simp; simp only [h21, h12, h10, hp]
-  · simp only [Machine.upd_apply]
-    split_ifs <;> first | omega
+  exec_block_grind
 
 end proofs
 

@@ -51,18 +51,18 @@ theorem centroid_half (hM : M.Planar) {P : Finset V} {f : F} (hf : Good C δ P f
     push Not at hng
     have : P.filter (fun v => M.face (δ v) ∈ T.cross (C.fpar g)) =
         P.filter (fun v => C.IsDesc (M.face (δ v)) g) := by
-      ext v; simp only [Finset.mem_filter, C.cross_fpar hM hg]
+      ext v; simp [Finset.mem_filter, C.cross_fpar hM hg]
     rw [this]
     convert hng using 3
   · -- the parent side of `f`
-    have hgf : g = f := (C.head g hg).symm.trans hdf
+    have hgf := (C.head g hg).symm.trans hdf
     subst hgf
     unfold Good cnt at hf
     have hsplit := Finset.card_filter_add_card_filter_not (s := P)
       (fun v => C.IsDesc (M.face (δ v)) g)
     have : P.filter (fun v => M.face (δ v) ∈ T.cross (M.opp (C.fpar g))) =
         P.filter (fun v => ¬ C.IsDesc (M.face (δ v)) g) := by
-      ext v; simp only [Finset.mem_filter, C.cross_opp_fpar hM hg]
+      ext v; simp [Finset.mem_filter, C.cross_opp_fpar hM hg]
     rw [this]
     have e : (P.filter (fun v => C.IsDesc (M.face (δ v)) g)).card =
         (haveI := Classical.decPred (fun v => C.IsDesc (M.face (δ v)) g);
@@ -81,14 +81,7 @@ noncomputable def cls (T : SpanTree M) (δ : V → D) (P : Finset V) (f : F) (x 
 omit [DecidableEq F] in
 theorem mem_cls {P : Finset V} {f : F} {x : ℕ → D} {t : ℕ} {v : V} :
     v ∈ cls T δ P f x t ↔
-      v ∈ P ∧ v ∉ T.sepSet f ∧ x t ∈ T.coDarts ∧ M.face (δ v) ∈ T.cross (x t) := by
-  unfold cls
-  exact @Finset.mem_filter _ _ (Classical.decPred _) _ _
-
-omit [DecidableEq F] in
-/-- **The classes of a split.**  With the darts of `f` enumerated as `x 0, x 1, x 2`: every vertex
-of `P` off `sepSet f` is in a class, classes are disjoint, and no edge off `sepSet f` joins two
-classes. -/
+      v ∈ P ∧ v ∉ T.sepSet f ∧ x t ∈ T.coDarts ∧ M.face (δ v) ∈ T.cross (x t) := by grind [cls]
 theorem split_classes (hM : M.Planar) (hδ : ∀ v, M.vert (δ v) = v) {P : Finset V} {f : F}
     {x : ℕ → D} (hx : ∀ e, M.face e = f ↔ ∃ t, t < 3 ∧ x t = e)
     (hxinj : ∀ t t', t < 3 → t' < 3 → x t = x t' → t = t') :
@@ -124,7 +117,7 @@ theorem cls_half (hM : M.Planar) {P : Finset V} {f : F} (hf : Good C δ P f)
     obtain ⟨a, -, -, b⟩ := mem_cls.mp hv
     exact Finset.mem_filter.mpr ⟨a, b⟩
   · have : cls T δ P f x t = ∅ := by
-      ext v; simp only [mem_cls, Finset.notMem_empty, iff_false]; tauto
+      ext v; simp [mem_cls, Finset.notMem_empty, iff_false]; tauto
     rw [this]; simp
 
 end

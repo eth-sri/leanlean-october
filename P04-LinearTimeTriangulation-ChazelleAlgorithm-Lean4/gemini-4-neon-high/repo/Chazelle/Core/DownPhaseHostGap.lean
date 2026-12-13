@@ -86,11 +86,10 @@ theorem touch_sep (hM : WalkAx M) (hF : F ⊆ M.Adm) (hfin : F.Finite) {c : Set 
   rw [← hcab] at hs
   set z := lerp a b (1 / 2) with hz
   have hzc : z ∈ c := by rw [hcab]; exact lerp_mem_segment _ _ (by norm_num) (by norm_num)
-  have hzD : z ∈ M.D := hopen (1 / 2) ⟨by norm_num, by norm_num⟩
+  have hzD := hopen (1 / 2) ⟨by norm_num, by norm_num⟩
   set d := b.1 - a.1 with hd
-  have hd0 : d ≠ 0 := by
-    intro h; apply hab; exact point_ext (by rw [hd] at h; linarith) hy
-  have hdpos : 0 < |d| := abs_pos.2 hd0
+  have hd0 : d ≠ 0 := by grind
+  have hdpos := abs_pos.2 hd0
   obtain ⟨ε₀, hε₀, hs'⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 hs
   obtain ⟨ε₁, hε₁, hside'⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 (hside z hzc hzD)
   rw [mem_Ioi] at hε₀ hε₁
@@ -98,10 +97,7 @@ theorem touch_sep (hM : WalkAx M) (hF : F ⊆ M.Adm) (hfin : F.Finite) {c : Set 
   have hδ0 : 0 < δ := by have := lt_min hε₀ (div_pos hε₁ hdpos); rw [hδ]; linarith
   have hδ1 : δ < ε₀ := by have := min_le_left ε₀ (ε₁ / |d|); rw [hδ]; linarith
   have hδ2 : δ * |d| < ε₁ := by
-    have h1 : δ < ε₁ / |d| := by
-      have := min_le_right ε₀ (ε₁ / |d|)
-      have h2 : 0 < ε₁ / |d| := div_pos hε₁ hdpos
-      rw [hδ]; linarith
+    have h1 : δ < ε₁ / |d| := by grind
     rwa [lt_div_iff₀ hdpos] at h1
   have hneq := hs' ⟨hδ0, hδ1⟩
   have e1 : offset a b (1 / 2) δ = (z.1, z.2 + δ * d) := by
@@ -114,7 +110,7 @@ theorem touch_sep (hM : WalkAx M) (hF : F ⊆ M.Adm) (hfin : F.Finite) {c : Set 
     · exact (connectedComponentIn_eq (hUDk.1 hw)).symm
     · exact (connectedComponentIn_eq (hUDk.2 hw)).symm
   have hpt := hside' ⟨mul_pos hδ0 hdpos, hδ2⟩
-  simp only [mem_ofPred_eq] at hpt
+  simp [mem_ofPred_eq] at hpt
   apply hneq
   rw [e1, e2]
   rcases lt_or_gt_of_ne hd0 with hneg | hpos
@@ -122,8 +118,7 @@ theorem touch_sep (hM : WalkAx M) (hF : F ⊆ M.Adm) (hfin : F.Finite) {c : Set 
     have e3 : z.2 + δ * d = z.2 - δ * -d := by ring
     have e4 : z.2 - δ * d = z.2 + δ * -d := by ring
     rw [e3, e4, hmem _ (Or.inr hpt.2), hmem _ (Or.inl hpt.1)]
-  · rw [abs_of_pos hpos] at hpt
-    rw [hmem _ (Or.inl hpt.1), hmem _ (Or.inr hpt.2)]
+  · grind
 
 /-- The region with a given side relation to a chord (`AboveOf`) is the upper side region. -/
 theorem eq_up_of_above (hM : WalkAx M) (hF : F ⊆ M.Adm) (_hfin : F.Finite)
@@ -138,7 +133,7 @@ theorem eq_up_of_above (hM : WalkAx M) (hF : F ⊆ M.Adm) (_hfin : F.Finite)
   obtain ⟨δ, h1, h2⟩ := ((hA _ hzc hzD).and (hside _ hzc hzD)).exists
   rcases Chazelle.Chain.regionsIn_eq_or_disjoint hX hUp with h | h
   · exact h
-  · exact absurd (h.le_bot ⟨h1, h2.1⟩) (fun h => h)
+  · grind
 
 /-- The region below a chord (`BelowOf`) is the lower side region. -/
 theorem eq_dn_of_below (hM : WalkAx M) (hF : F ⊆ M.Adm) (_hfin : F.Finite)
@@ -153,7 +148,7 @@ theorem eq_dn_of_below (hM : WalkAx M) (hF : F ⊆ M.Adm) (_hfin : F.Finite)
   obtain ⟨δ, h1, h2⟩ := ((hB _ hzc hzD).and (hside _ hzc hzD)).exists
   rcases Chazelle.Chain.regionsIn_eq_or_disjoint hX hDn with h | h
   · exact h
-  · exact absurd (h.le_bot ⟨h1, h2.2⟩) (fun h => h)
+  · grind
 
 /-- Keys just before a walk vertex `p`: the position `((p + n - 1) mod n, t')` for `t'` close to
 `1` lies in every open interval `(l, p)`. -/
@@ -163,24 +158,20 @@ theorem eventually_before_vertex {n p : ℕ} (hp : p < n) {l : ℝ} (hl0 : 0 ≤
   rcases Nat.eq_zero_or_pos p with rfl | hp0
   · have e : (0 + n - 1) % n = n - 1 := by rw [zero_add, Nat.mod_eq_of_lt (by omega)]
     rw [e]
-    have hn1 : ((n - 1 : ℕ) : ℝ) = n - 1 := by rw [Nat.cast_sub (by omega)]; simp
+    have hn1 : ((n - 1 : ℕ) : ℝ) = n - 1 := by simp_all
     filter_upwards [Ioo_mem_nhdsLT (show l - (n - 1) < (1 : ℝ) by linarith)] with t ht
-    unfold sideInArc
-    rw [hn1]
-    split_ifs with h
-    · simp at h; linarith
-    · left; linarith [ht.1]
+    grind [sideInArc]
   · have e : (p + n - 1) % n = p - 1 := by
       rw [show p + n - 1 = (p - 1) + n by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
     rw [e]
-    have hp1 : ((p - 1 : ℕ) : ℝ) = p - 1 := by rw [Nat.cast_sub (by omega)]; simp
+    have hp1 : ((p - 1 : ℕ) : ℝ) = p - 1 := by simp_all
     rw [hp1]
     unfold sideInArc
     split_ifs with h
     · filter_upwards [Ioo_mem_nhdsLT (show l - (p - 1) < (1 : ℝ) by linarith),
         self_mem_nhdsWithin] with t ht ht1
       have : t < 1 := ht1
-      exact ⟨by linarith [ht.1], by linarith⟩
+      grind
     · filter_upwards [self_mem_nhdsWithin] with t ht
       have : t < 1 := ht
       right; linarith
@@ -248,8 +239,7 @@ theorem gap (hM : WalkAx M) (hF : F ⊆ M.Adm) (hfin : F.Finite) (hne : F.Nonemp
     have hnone : ∀ x ∈ hostKeys M F U, ¬ sideInArc ((p₀ : ℝ) + t₀) (pb + tb) x :=
       fun x hx hin => hnot (host_side hM hF hfin hU hc hA hB hAB hK₁ hx hin)
     have hbf : b = pb + tb := cyc_first hab (Ne.symm hfa) (hnone b hb) (hgap _ hfh)
-    exact ⟨c, hc, p₀, pb, t₀, tb, hA, hB, rfl, hbf, hAB⟩
-  -- components met by a nonempty region are equal
+    grind
   have hcomp : ∀ (c : Set Point) (k₁ k₂ : Point), U ⊆ connectedComponentIn (M.D \ c) k₁ →
       U ⊆ connectedComponentIn (M.D \ c) k₂ →
       connectedComponentIn (M.D \ c) k₁ = connectedComponentIn (M.D \ c) k₂ := by
@@ -257,8 +247,7 @@ theorem gap (hM : WalkAx M) (hF : F ⊆ M.Adm) (hfin : F.Finite) (hne : F.Nonemp
     obtain ⟨u, hu⟩ := hUne
     rw [connectedComponentIn_eq (h₁ hu), connectedComponentIn_eq (h₂ hu)]
   by_cases hUY : U = Y
-  · subst hUY
-    exact finish c₀ hc₀ ht₀ hA₀ fun k₁ k₂ _ hYs hne' hU₁ => hne' (hcomp c₀ k₁ k₂ hU₁ hYs)
+  · grind
   by_cases hsole : ∀ c' ∈ F, SideAttach M.W c' p₀ t₀ → c' = c₀
   · exfalso
     obtain rfl := hsole c₁ hc₁ hA₁
@@ -278,14 +267,13 @@ theorem gap (hM : WalkAx M) (hF : F ⊆ M.Adm) (hfin : F.Finite) (hne : F.Nonemp
     obtain ⟨ht0, hhor, -⟩ := hM.tie_shape hF hce hcw hAe hAw hE hW
     subst ht0
     have hp₀ : p₀ < M.W.n := hAe.1
-    have hl0 : 0 ≤ l := harcY.1
-    have hln : l < M.W.n := harcY.2.1
-    have hlp : l ≠ (p₀ : ℝ) + 0 := (WalkAx.arc_cuts hne harcY).2.2
+    have hln := harcY.2.1
+    have hlp := (WalkAx.arc_cuts hne harcY).2.2
     -- the region faced just after `a` is `X`, just before is `Y`
     have hafter : ∀ Z ∈ M.regions F, (∃ δ > (0 : ℝ), ∀ t', 0 < t' → t' < δ → M.Faces p₀ t' Z) →
         Z = X := by
       rintro Z hZ ⟨δ, hδ, hf⟩
-      have hra : (p₀ : ℝ) + 0 ≠ r := (WalkAx.arc_cuts hne harcX).2.2
+      have hra := (WalkAx.arc_cuts hne harcX).2.2
       obtain ⟨ε, ⟨hε0, hε1⟩, hin⟩ := ((ev_Ioo (lt_min hδ one_pos)).and
         (WalkAx.eventually_after_start hra)).exists
       have hin' : sideInArc ((p₀ : ℝ) + 0) r (p₀ + ε) := by simpa using hin
@@ -297,7 +285,7 @@ theorem gap (hM : WalkAx M) (hF : F ⊆ M.Adm) (hfin : F.Finite) (hne : F.Nonemp
       have hlp' : l ≠ (p₀ : ℝ) := by rwa [add_zero] at hlp
       obtain ⟨t', ⟨ht'1, ht'2⟩, ht'3, hin⟩ := ((ev_Ioo_lt (show 1 - min δ 1 < (1 : ℝ) by
         linarith [lt_min hδ one_pos])).and ((ev_Ioo_lt (show (0 : ℝ) < 1 by norm_num)).and
-        (eventually_before_vertex hp₀ hl0 hln hlp'))).exists
+        (eventually_before_vertex hp₀ harcY.1 hln hlp'))).exists
       have hq : (p₀ + M.W.n - 1) % M.W.n < M.W.n := Nat.mod_lt _ (by omega)
       have hin' : sideInArc l ((p₀ : ℝ) + 0) (((p₀ + M.W.n - 1) % M.W.n : ℕ) + t') := by
         rwa [add_zero]
@@ -324,8 +312,8 @@ theorem gap (hM : WalkAx M) (hF : F ⊆ M.Adm) (hfin : F.Finite) (hne : F.Nonemp
         · rcases (htouchw U hU).1 ht₀ with h | h
           · exact h.trans e4.symm
           · exact absurd (h.trans e3.symm) hUY
-      have htU : TouchesIn M.D ce U := (htouche U hU).2 (Or.inl (hUR.trans e2))
-      have htX : TouchesIn M.D ce Ua := (htouche Ua hUa).2 (Or.inr e1)
+      have htU := (htouche U hU).2 (Or.inl (hUR.trans e2))
+      have htX := (htouche Ua hUa).2 (Or.inr e1)
       exact finish ce hce htU hAe fun k₁ k₂ hXs _ _ hU₁ =>
         touch_sep hM hF hfin hce hUa hU hXU htX htU hXs hU₁
     · obtain ⟨-, Ua, Vb, R, hUa, hVb, hR, hAw', hAe', hBe, hBw, hfa, hfb, -⟩ :=
@@ -345,8 +333,8 @@ theorem gap (hM : WalkAx M) (hF : F ⊆ M.Adm) (hfin : F.Finite) (hne : F.Nonemp
         · rcases (htouchw U hU).1 ht₀ with h | h
           · exact absurd (h.trans e1.symm) (fun h' => hXU h'.symm)
           · exact h.trans e2.symm
-      have htU : TouchesIn M.D cw U := (htouchw U hU).2 (Or.inr (hUR.trans e2))
-      have htX : TouchesIn M.D cw Ua := (htouchw Ua hUa).2 (Or.inl e1)
+      have htU := (htouchw U hU).2 (Or.inr (hUR.trans e2))
+      have htX := (htouchw Ua hUa).2 (Or.inl e1)
       exact finish cw hcw htU hAw fun k₁ k₂ hXs _ _ hU₁ =>
         touch_sep hM hF hfin hcw hUa hU hXU htX htU hXs hU₁
   rcases hM.tie_pair hF hc₀ hc' (Ne.symm hc'0) hA₀ hA' with ⟨hE, hW⟩ | ⟨hW, hE⟩

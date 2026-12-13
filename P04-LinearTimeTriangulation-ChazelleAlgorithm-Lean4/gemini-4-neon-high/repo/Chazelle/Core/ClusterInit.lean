@@ -40,31 +40,21 @@ theorem mem_segL {j : ℕ} {p : ℕ × ℕ} :
         · simp only [List.mem_singleton] at h
           exact ⟨j, by omega, by rw [cntLt_succ] at hs; omega, h⟩
         · simp at h
-      · exact ⟨b, by omega, h2, h3⟩
+      · grind
     · rintro ⟨b, h1, h2, h3⟩
       rcases Nat.lt_or_ge b j with h | h
-      · exact Or.inr ⟨b, h, h2, h3⟩
+      · grind
       · have hb : b = j := by omega
         subst hb
         left; rw [ite_eq_left (by rw [cntLt_succ]; omega)]; simp [h3, seg]
 
 theorem mem_finL {p : ℕ × ℕ} :
-    p ∈ finL s μ bo ↔ ∃ b, b < μ ∧ cntBelow bo μ b ≤ s ∧ p = seg μ bo b := by
-  unfold finL
-  simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_range]
-  constructor
-  · rintro ⟨b, ⟨h1, h2⟩, h3⟩; exact ⟨b, h1, h2, h3.symm⟩
-  · rintro ⟨b, h1, h2, h3⟩; exact ⟨b, ⟨h1, h2⟩, h3.symm⟩
+    p ∈ finL s μ bo ↔ ∃ b, b < μ ∧ cntBelow bo μ b ≤ s ∧ p = seg μ bo b := by grind [finL]
 
 theorem lv_iff {p : ℕ × ℕ} :
     Lv (segL s μ bo μ) (finL s μ bo) p ↔ ∃ b, b < μ ∧ p = seg μ bo b := by
   unfold Lv; rw [mem_segL, mem_finL]
-  constructor
-  · rintro (⟨b, h1, -, h3⟩ | ⟨b, h1, -, h3⟩) <;> exact ⟨b, h1, h3⟩
-  · rintro ⟨b, h1, h3⟩
-    rcases Nat.lt_or_ge s (cntBelow bo μ b) with h | h
-    · exact Or.inl ⟨b, h1, h, h3⟩
-    · exact Or.inr ⟨b, h1, h, h3⟩
+  grind
 
 theorem seg_disj {b b' : ℕ} (h : b < b') : (seg μ bo b).2 ≤ (seg μ bo b').1 :=
   cntLt_mono bo μ (by omega)
@@ -73,12 +63,12 @@ theorem segL_nodup (j : ℕ) : (segL s μ bo j).Nodup := by
   induction j with
   | zero => simp [segL]
   | succ j ih =>
-    simp only [segL, optSeg]
+    simp [segL, optSeg]
     split_ifs with hs
     · refine List.nodup_cons.mpr ⟨fun hm => ?_, ih⟩
       obtain ⟨b, h1, h2, h3⟩ := mem_segL.mp hm
       have := seg_disj (μ := μ) (bo := bo) h1
-      rw [← h3] at this; simp only [seg] at this; omega
+      rw [← h3] at this; simp [seg] at this; omega
     · simpa using ih
 
 /-- The potential of the initial stack. -/
@@ -96,14 +86,14 @@ theorem sum_segL (j : ℕ) :
         rw [List.mem_toFinset]; exact (List.nodup_cons.mp hn).1)]
       have : len (cntLt bo μ j, cntLt bo μ (j + 1)) = cntBelow bo μ j := len_seg j
       rw [this]; omega
-    · simp only [List.nil_append]; omega
+    · simp; omega
 
 /-- The items of a block segment. -/
 theorem items_seg {key act : ℕ → ℕ} (hinj : ∀ v w, v < μ → w < μ → key v = key w → v = w)
     (hact : ∀ v, v < μ → bo v < μ → act (plPos μ bo key v) = v) {b : ℕ} (hb : b < μ) :
     items act (seg μ bo b) = (Finset.range μ).filter (fun v => bo v = b) := by
   ext v
-  rw [mem_items]; simp only [Finset.mem_filter, Finset.mem_range]
+  rw [mem_items]; simp [Finset.mem_filter, Finset.mem_range]
   constructor
   · rintro ⟨i, h1, h2, rfl⟩
     obtain ⟨w, hw, hbw, rfl⟩ := exists_plPos (key := key) hinj h1 h2
@@ -117,11 +107,10 @@ theorem inj_seg {key act : ℕ → ℕ} (hinj : ∀ v w, v < μ → w < μ → k
     (hact : ∀ v, v < μ → bo v < μ → act (plPos μ bo key v) = v) {b : ℕ} (hb : b < μ) :
     Set.InjOn act (Finset.Ico (seg μ bo b).1 (seg μ bo b).2) := by
   intro i hi i' hi' h
-  simp only [Finset.coe_Ico, Set.mem_Ico] at hi hi'
+  simp [Finset.coe_Ico, Set.mem_Ico] at hi hi'
   obtain ⟨w, hw, hbw, rfl⟩ := exists_plPos (key := key) hinj hi.1 hi.2
   obtain ⟨w', hw', hbw', rfl⟩ := exists_plPos (key := key) hinj hi'.1 hi'.2
-  rw [hact w hw (by omega), hact w' hw' (by omega)] at h
-  rw [h]
+  simp_all
 
 /-- **The initial state of the work stack.** -/
 theorem SInv.init {k : ℕ} {H : Finset ℕ} {slab : ℕ → ℕ} {Adj : ℕ → ℕ → Prop} {key act : ℕ → ℕ}
@@ -141,7 +130,7 @@ theorem SInv.init {k : ℕ} {H : Finset ℕ} {slab : ℕ → ℕ} {Adj : ℕ →
     fun x y hxy hx _ hy _ => ?_, by simp, ?_, ?_⟩
   · obtain ⟨b, hb, rfl⟩ := lv_iff.mp hp; exact cntLt_mono bo μ (by omega)
   · obtain ⟨b, hb, rfl⟩ := lv_iff.mp hp; exact inj_seg hinj hact hb
-  · obtain ⟨b, hb, rfl, hi⟩ := hit p hp; rw [hi] at hv; simp at hv; exact hv.1
+  · grind
   · obtain ⟨b, -, h2, rfl⟩ := mem_segL.mp hp
     obtain ⟨b', -, h2', h3'⟩ := mem_finL.mp hf
     have := congrArg len h3'; rw [len_seg, len_seg] at this; omega
@@ -149,14 +138,14 @@ theorem SInv.init {k : ℕ} {H : Finset ℕ} {slab : ℕ → ℕ} {Adj : ℕ →
     unfold RDisj
     rcases lt_trichotomy b b' with h | h | h
     · exact Or.inl (seg_disj h)
-    · exact absurd (by rw [h]) hpq
+    · simp_all
     · exact Or.inr (Or.inl (seg_disj h))
   · obtain ⟨b, hb, rfl, hi⟩ := hit p hp; obtain ⟨b', hb', rfl, hi'⟩ := hit q hq
     rw [hi, hi', Finset.disjoint_left]
-    intro v h1 h2; simp only [Finset.mem_filter] at h1 h2
+    intro v h1 h2; simp [Finset.mem_filter] at h1 h2
     exact hpq (by rw [← h1.2, ← h2.2])
-  · obtain ⟨b, -, h2, rfl⟩ := mem_segL.mp hp; rw [len_seg]; exact h2
-  · obtain ⟨b, -, h2, rfl⟩ := mem_finL.mp hp; rw [len_seg]; exact h2
+  · obtain ⟨b, -, h2, rfl⟩ := mem_segL.mp hp; rwa [len_seg]
+  · obtain ⟨b, -, h2, rfl⟩ := mem_finL.mp hp; rwa [len_seg]
   · have hb : bo v < μ := by by_contra h; exact hvH ((hH v hv).mpr h)
     refine ⟨seg μ bo (bo v), lv_iff.mpr ⟨bo v, hb, rfl⟩, ?_⟩
     rw [items_seg hinj hact hb]; simp [hv]
@@ -164,7 +153,7 @@ theorem SInv.init {k : ℕ} {H : Finset ℕ} {slab : ℕ → ℕ} {Adj : ℕ →
       Finset.mem_range] at hv
     exact ⟨by simp, fun h => ((hH v hv.1).mp h) (by omega)⟩
   · obtain ⟨b, hb, rfl, hi⟩ := hit p hp; rw [hi] at hv hw
-    simp only [Finset.mem_filter, Finset.mem_range] at hv hw
+    simp [Finset.mem_filter, Finset.mem_range] at hv hw
     exact hslab v w hv.1 hw.1 (by omega) (by omega)
   · obtain ⟨hxμ, hyμ, hb⟩ := hedge x y hxy hx hy
     have hbx : bo x < μ := by by_contra h; exact hx ((hH x hxμ).mpr h)

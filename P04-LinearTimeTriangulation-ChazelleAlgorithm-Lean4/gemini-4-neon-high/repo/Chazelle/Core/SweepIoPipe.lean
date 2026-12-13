@@ -75,7 +75,7 @@ theorem query_facts (J : Merge.Junction) {Q : Polygon} {i : ℕ} {q : ℕ × ℕ
   refine ⟨hcls, hR ▸ hy, htop, htop.trans (sideChain_top J i), ?_⟩
   rcases posClass_pt hcls h0 h1 hy with h | ⟨h, h'⟩
   · exact Or.inl (sideChain_set J i h)
-  · exact Or.inr ⟨hR ▸ h, hR ▸ h'⟩
+  · simp_all
 
 /-- **The conversion of a position of the model of `C₁`** with the stage-0 constants. -/
 theorem convL_val {P : Polygon} {c : Config} {H : Host} {J : Merge.Junction}
@@ -149,15 +149,11 @@ theorem winner_eq {P : Polygon} {A : ℕ} {Mod : ℕ → Chain} {R₀ : ℝ} {J 
       (chainModel (Mod (c.nreg (A + 3)))).pos (Qof P) ⟨c.nreg (A + 1), c.nreg (A + 2)⟩ =
         rayPt z σ (J.whole.hitParam z σ) := by
   obtain ⟨hle, h0, h1⟩ := hacc
-  have hA : c.nreg A = 1 := by
-    rcases Nat.le_one_iff_eq_zero_or_eq_one.1 hle with h | h
-    · have := h0 h; rw [this] at hT; exact absurd hT (Set.notMem_empty _)
-    · exact h
+  have hA : c.nreg A = 1 := by grind
   obtain ⟨τ, hτ, hmin, ht, hpp, he, hpos, -⟩ := h1 hA
   have e : τ = J.whole.hitParam z σ :=
     le_antisymm (hmin _ hT) (hitParam_le_of_onCB J.whole (hgood τ hτ).1 (hgood τ hτ).2)
-  rw [e] at hpos
-  exact ⟨hA, ht, hpp, he, hpos⟩
+  simp_all
 
 /-! ## The winner in the walk of `C` -/
 
@@ -183,7 +179,6 @@ def winVal (c : Config) : ℕ :=
       (c.nreg (sw 34)) (c.nreg (sw 35)) (c.nreg (accA + 1))
   else c.nreg (accA + 1)
 
-set_option maxHeartbeats 4000000 in
 theorem winQ_irs (hI : IInv W c₀ c) (hK : Consts c₀) (hb : c.nreg bL ≤ 1 ∧ c.nreg bR ≤ 1)
     (hl : c.nreg (accA + 3) = 0 → c.nreg bL = 1 → c.nreg (accA + 1) < c.nreg (sw 33) ∧
       c.nreg (sw 45 + 1) < c.nreg (sw 33) ∧ c.nreg (sw 33) ≤ W ∧
@@ -207,7 +202,7 @@ theorem winQ_irs (hI : IInv W c₀ c) (hK : Consts c₀) (hb : c.nreg bL ≤ 1 �
     refine (IRS.instr1 (i := .copyN yE (accA + 1)) hI syE).mono le_rfl ?_
     rintro c' rfl
     refine ⟨?_, fun r h1 _ _ _ => ?_, rfl⟩
-    · show upd c.nreg yE (c.nreg (accA + 1)) yE = _; rw [upd_same]
+    · rfl
     · show upd c.nreg yE (c.nreg (accA + 1)) r = _; rw [upd_other _ _ _ h1]
   have st1 : IRS P W c₀ (.ifLtN (accA + 3) K1
       (.ifLtN bL K1 cpW (convS (sw 45) (sw 33) (accA + 1) yE))
@@ -252,7 +247,7 @@ theorem winQ_irs (hI : IInv W c₀ c) (hK : Consts c₀) (hb : c.nreg bL ≤ 1 �
         rintro c₁ ⟨h1, h2, h3⟩
         refine ⟨?_, h2, h3⟩
         rw [h1]; unfold winVal; rw [ite_eq_right (by omega), ite_eq_right (by omega)]
-  refine (IRS.seq (K₂ := 1) st1 ?_).mono (by norm_num) (fun _ h => h)
+  refine (IRS.seq (K₂ := 1) st1 ?_).weaken
   rintro c₁ hI₁ - - ⟨h1, h2, h3⟩
   refine (IRS.instr1 (i := .copyN yH (accA + 2)) hI₁ syH).mono le_rfl ?_
   rintro c' rfl

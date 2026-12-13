@@ -80,7 +80,6 @@ section exec
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 8000000 in
 /-- The setup block. -/
 theorem dSetup_exec (c : Config) (hw : WordsBounded W c) {D B K A₀ : ℕ}
     (h0 : c.nreg 200000 = D) (h1 : c.nreg 200001 = B) (h2 : c.nreg 200002 = K)
@@ -128,7 +127,6 @@ theorem dBit_exec (c : Config) (hw : WordsBounded W c) (hW : 1 ≤ W) {b : ℕ}
     exact ⟨c, _, .ifLtN_false t1 (.skip hw), by omega,
       by rw [h103]; simp [show b ≠ 1 by omega], fun _ _ => rfl, rfl, rfl, rfl, rfl⟩
 
-set_option maxHeartbeats 4000000 in
 /-- Between the passes. -/
 theorem dMid_exec (c : Config) (hw : WordsBounded W c) :
     ∃ c' k, Exec P W dMid c c' k ∧ k = 4 ∧ c'.nreg 200005 = c.nreg 200118 ∧
@@ -136,10 +134,7 @@ theorem dMid_exec (c : Config) (hw : WordsBounded W c) :
       (∀ r, r ≠ 200005 → r ≠ 200130 → r ≠ 200131 → r ≠ 200134 → c'.nreg r = c.nreg r) ∧
       c'.nmem = c.nmem ∧ c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
   unfold dMid
-  exec_block
-  all_goals try omega
-  refine ⟨rfl, ?_, ?_, ?_, ?_, fun r a1 a2 a3 a4 => ?_, rfl, rfl, rfl, rfl⟩
-  all_goals simp (disch := omega) only [Machine.upd_same, Machine.upd_other]
+  exec_block_grind
 
 end exec
 

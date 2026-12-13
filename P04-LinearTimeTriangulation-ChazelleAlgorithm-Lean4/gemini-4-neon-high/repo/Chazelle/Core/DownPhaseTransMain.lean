@@ -24,7 +24,7 @@ theorem semigranular_pieces (hQ : Q.Simple) (T : Top Q C) (hD : DistinctH Q)
     {F₀ : Set (Set Point)} (hF₀ : (chainModel C).ChordFamily C.P F₀) {γ : ℕ}
     (hγ : (chainModel C).Semigranular F₀ γ) :
     (interiorModel Q).Semigranular (pieces Q F₀) (2 * γ + 1) := by
-  have hP : C.P.Simple := by rw [T.hP]; exact hQ
+  have hP : C.P.Simple := by rwa [T.hP]
   obtain ⟨c₀, h6, hle, hvtx⟩ := exists_shift hQ T hD
   have H : Shift Q C c₀ := ⟨h6, hle, hvtx⟩
   intro V hV
@@ -46,7 +46,7 @@ theorem transition (hQ : Q.Simple) (T : Top Q C) (hD : DistinctH Q)
       (pieces Q F₀).ncard ≤ F₀.ncard := by
   have hmn := T.hm
   have hm1 := C.one_le
-  have hh : (Q.vtx C.m).2 ≠ (Q.vtx 0).2 := hD C.m 0 (by omega) (by omega) (by omega)
+  have hh := hD C.m 0 (by omega) (by omega) (by omega)
   obtain ⟨hfam, hcard⟩ := chordFamily_pieces T hF₀ hQ hh
   exact ⟨hfam, degLe_pieces hQ T hh hF₀ hd, semigranular_pieces hQ T hD hF₀ hγ, hcard⟩
 

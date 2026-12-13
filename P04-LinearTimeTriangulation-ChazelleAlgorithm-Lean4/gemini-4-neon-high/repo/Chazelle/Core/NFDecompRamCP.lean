@@ -20,8 +20,7 @@ open Machine Machine.Stmt Programs Chazelle.Core.Dec
 /-- The truncated field view. -/
 def tv (m : ℕ → ℕ) (A R f : ℕ) : ℕ → ℕ := fun j => if j < R then fv m A R f j else 0
 
-theorem tv_lt {m : ℕ → ℕ} {A R f j : ℕ} (hj : j < R) : tv m A R f j = fv m A R f j := by
-  unfold tv; rw [ite_eq_left hj]
+theorem tv_lt {m : ℕ → ℕ} {A R f j : ℕ} (hj : j < R) : tv m A R f j = fv m A R f j := by grind [tv]
 
 /-- The round state held in memory (root and finished count from registers). -/
 def rsOf (m : ℕ → ℕ) (A R root fin : ℕ) : RS :=
@@ -42,7 +41,7 @@ theorem codeS_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB RB 
     ∃ c' k, Exec P W (codeS d xr) c c' k ∧ k ≤ 12 ∧ c'.nmem = c.nmem ∧
       Same [60030, 60051, 60052, d] c c' ∧ c'.nreg d = code (tv c.nmem A R 9) (tv c.nmem A R 4) x := by
   have b9 := hR.b 9 (by norm_num); have b4 := hR.b 4 (by norm_num)
-  simp only [Nat.reduceAdd] at b9 b4
+  simp at b9 b4
   unfold codeS
   obtain ⟨c1, k1, e1, rfl, m1, s1, r51⟩ := ldF_rel (P := P) hw 60051 9 xr
     (by rw [show fb 9 = 60109 from rfl, b9, h]; omega)
@@ -54,28 +53,27 @@ theorem codeS_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB RB 
   unfold code
   rw [tv_lt hx]
   by_cases hbx : fv c.nmem A R 9 x = x
-  · refine ifEqN_eq (by rw [r51', hxr1, hbx]) ?_
+  · refine ifEqN_eq (by omega) ?_
     rw [ite_eq_left hbx]
     have hw1 := e1.wb_right
     clear hw
     exec_block
-    · rw [hxr1]; omega
+    · omega
     · config_simp; rw [Machine.upd_other _ _ _ (Ne.symm hd.2.2.2), hxr1, hR1.one]; omega
     · refine ⟨by omega, by rw [m1], ?_, ?_⟩
       · refine (s1.mono (by simp)).trans ?_
         exact ⟨fun y hy => by
-          simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hy
+          simp at hy
           config_simp; rw [Machine.upd_other _ _ _ hy.2.2.2], rfl, rfl, rfl⟩
       · config_simp; rw [Machine.upd_other _ _ _ (Ne.symm hd.2.2.2), hxr1, hR1.one]; ring
-  · refine ifEqN_ne (by rw [r51', hxr1]; exact hbx) ?_
+  · refine ifEqN_ne (by omega) ?_
     rw [ite_eq_right hbx]
     have hpx := hp hbx
     obtain ⟨c2, k2, e2, rfl, m2, s2, r52⟩ := ldF_rel (P := P) e1.wb_right 60052 4 60051
       (by rw [show fb 4 = 60104 from rfl, hR1.b 4 (by norm_num), r51']; omega)
     rw [show fb 4 = 60104 from rfl, hR1.b 4 (by norm_num), r51', m1] at r52
     refine spec_seq ⟨c2, 2, e2, ?_⟩
-    have hw2 := e2.wb_right
-    refine spec_instr (Exec.addN hw2 _ _ _ (by rw [r52]; unfold fv at hpx ⊢; omega)) fun _ => ?_
+    refine spec_instr (Exec.addN e2.wb_right _ _ _ (by rw [r52]; unfold fv at hpx ⊢; omega)) fun _ => ?_
     intro k' hk'
     refine ⟨by omega, by rw [m2, m1], ?_, ?_⟩
     · refine ((s1.mono (by simp)).trans (s2.mono (by simp))).trans ?_
@@ -111,35 +109,35 @@ theorem fillS_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB RB 
   have hKR := hF.hKR
   have heR : e < R := by omega
   obtain ⟨hc1, hc2, hc3⟩ := hF.chOf e he
-  set ch := fv c.nmem A R 6 e with hchdef
-  set pc := fv c.nmem A R 3 ch with hpcdef
-  set tp := fv c.nmem A R 8 pc with htpdef
-  have htpR : tp < R := hF.topR pc hc3
-  have hchTop : fv c.nmem A R 8 ch = ch := hpt
-  have htpTop : fv c.nmem A R 8 tp = tp := hF.topTop pc hc3
+  set ch := fv c.nmem A R 6 e
+  set pc := fv c.nmem A R 3 ch
+  set tp := fv c.nmem A R 8 pc
+  have htpR := hF.topR pc hc3
+  have hchTop := hpt
+  have htpTop := hF.topTop pc hc3
   unfold fillS
-  obtain ⟨c1, k1, e1, rfl, m1, s1, r53⟩ := ldF_rel (P := P) hw 60053 6 60020
+  obtain ⟨c1, k1, e1, rfl, m1, s1, r53⟩ := ldF_rel hw 60053 6 60020
     (by rw [show fb 6 = 60106 from rfl, hR.b 6 (by norm_num), h20]; omega)
   rw [show fb 6 = 60106 from rfl, hR.b 6 (by norm_num), h20] at r53
   change c1.nreg 60053 = ch at r53
   have hR1 := hR.of_same s1 (by simp [Prot])
-  obtain ⟨c2, k2, e2, rfl, m2, s2, r54⟩ := ldF_rel (P := P) e1.wb_right 60054 3 60053
+  obtain ⟨c2, k2, e2, rfl, m2, s2, r54⟩ := ldF_rel e1.wb_right 60054 3 60053
     (by rw [show fb 3 = 60103 from rfl, hR1.b 3 (by norm_num), r53]; omega)
   rw [show fb 3 = 60103 from rfl, hR1.b 3 (by norm_num), r53, m1] at r54
   change c2.nreg 60054 = pc at r54
   have hR2 := hR1.of_same s2 (by simp [Prot])
-  obtain ⟨c3, k3, e3, rfl, m3, s3, r55⟩ := ldF_rel (P := P) e2.wb_right 60055 8 60054
+  obtain ⟨c3, k3, e3, rfl, m3, s3, r55⟩ := ldF_rel e2.wb_right 60055 8 60054
     (by rw [show fb 8 = 60108 from rfl, hR2.b 8 (by norm_num), r54]; omega)
   rw [show fb 8 = 60108 from rfl, hR2.b 8 (by norm_num), r54, m2, m1] at r55
   change c3.nreg 60055 = tp at r55
   have hR3 := hR2.of_same s3 (by simp [Prot])
-  obtain ⟨c4, k4, e4, rfl, m4, s4, r56⟩ := ldF_rel (P := P) e3.wb_right 60056 5 60053
+  obtain ⟨c4, k4, e4, rfl, m4, s4, r56⟩ := ldF_rel e3.wb_right 60056 5 60053
     (by rw [show fb 5 = 60105 from rfl, hR3.b 5 (by norm_num), s3.1 _ (by simp), s2.1 _ (by simp), r53]
         omega)
   rw [show fb 5 = 60105 from rfl, hR3.b 5 (by norm_num), s3.1 _ (by simp), s2.1 _ (by simp), r53,
     m3, m2, m1] at r56
   have hR4 := hR3.of_same s4 (by simp [Prot])
-  have m14 : c4.nmem = c.nmem := by rw [m4, m3, m2, m1]
+  have m14 : c4.nmem = c.nmem := by simp_all
   have s14 : Same [60030, 60053, 60054, 60055, 60056] c c4 :=
     (((s1.mono (by simp)).trans (s2.mono (by simp))).trans (s3.mono (by simp))).trans (s4.mono (by simp))
   refine spec_seq ⟨c1, 2, e1, spec_seq ⟨c2, 2, e2, spec_seq ⟨c3, 2, e3, spec_seq ⟨c4, 2, e4, ?_⟩⟩⟩⟩
@@ -160,64 +158,45 @@ theorem fillS_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB RB 
     clear hw
     by_cases hd : fv c.nmem A R 5 ch = 1
     · refine ifEqN_eq (by rw [r56, hR4.one]; exact hd) ?_
-      exec_block
-      refine ⟨by omega, ?_⟩
-      rw [hlo, hhi, ite_eq_left hd, ite_eq_left hd, r53', r55']
+      exec_block_grind
     · refine ifEqN_ne (by rw [r56, hR4.one]; exact hd) ?_
-      exec_block
-      intro k' hk'
-      refine ⟨by omega, ?_⟩
-      rw [hlo, hhi, ite_eq_right hd, ite_eq_right hd, r53', r55']
+      exec_block_grind
   subst hc5
   have hw5 := e5.wb_right
   set c5 := { c4 with nreg := upd (upd c4.nreg 60057 lo) 60058 hi } with hc5def
   have s45 : Same [60057, 60058] c4 c5 := by rw [hc5def]; same_tac
   have hR5 := hR4.of_same s45 (by simp [Prot])
-  have hloR : lo < R ∧ fv c.nmem A R 8 lo = lo := by
-    rw [hlo]; split_ifs
-    · exact ⟨hc1, hchTop⟩
-    · exact ⟨htpR, htpTop⟩
-  have hhiR : hi < R ∧ fv c.nmem A R 8 hi = hi := by
-    rw [hhi]; split_ifs
-    · exact ⟨htpR, htpTop⟩
-    · exact ⟨hc1, hchTop⟩
+  have hloR : lo < R ∧ fv c.nmem A R 8 lo = lo := by grind
+  have hhiR : hi < R ∧ fv c.nmem A R 8 hi = hi := by grind
   obtain ⟨blo1, blo2⟩ := hF.best lo hloR.1 hloR.2
   obtain ⟨bhi1, bhi2⟩ := hF.best hi hhiR.1 hhiR.2
-  obtain ⟨c6, k6, e6, hk6, m6, s6, r59⟩ := codeS_exec (P := P) hw5 hR5 hAW (d := 60059) (xr := 60057)
-    (x := lo) (by decide) (by decide) (by rw [hc5def]; config_simp)
-    hloR.1 (by rw [hc5def]; config_simp; rw [m14]; exact blo1)
-    (by rw [hc5def]; config_simp; rw [m14]; exact blo2)
-  rw [hc5def] at r59; simp only [m14] at r59
+  obtain ⟨c6, k6, e6, hk6, m6, s6, r59⟩ := codeS_exec hw5 hR5 hAW (d := 60059) (xr := 60057)
+    (x := lo) (by decide) (by decide) (by grind)
+    hloR.1 (by grind)
+    (by grind)
+  rw [hc5def] at r59; simp [m14] at r59
   have hR6 := hR5.of_same s6 (by simp [Prot])
-  obtain ⟨c7, k7, e7, hk7, m7, s7, r60⟩ := codeS_exec (P := P) e6.wb_right hR6 hAW (d := 60060)
+  obtain ⟨c7, k7, e7, hk7, m7, s7, r60⟩ := codeS_exec e6.wb_right hR6 hAW (d := 60060)
     (xr := 60058) (x := hi) (by decide) (by decide)
     (by rw [s6.1 _ (by simp), hc5def]; config_simp)
-    hhiR.1 (by rw [m6, hc5def]; config_simp; rw [m14]; exact bhi1)
-    (by rw [m6, hc5def]; config_simp; rw [m14]; exact bhi2)
-  rw [m6, hc5def] at r60; simp only [m14] at r60
+    hhiR.1 (by grind)
+    (by grind)
+  rw [m6, hc5def] at r60; simp [m14] at r60
   have hR7 := hR6.of_same s7 (by simp [Prot])
-  have m17 : c7.nmem = c.nmem := by rw [m7, m6, hc5def]; exact m14
+  have m17 : c7.nmem = c.nmem := by simp_all
   have s17 : Same [60030, 60053, 60054, 60055, 60056, 60057, 60058, 60059, 60060, 60051, 60052] c c7 :=
     (((s14.mono (by simp)).trans (s45.mono (by simp))).trans (s6.mono (by simp))).trans (s7.mono (by simp))
   have r20 : c7.nreg 60020 = e := by rw [s17.1 _ (by simp), h20]
   have r59' : c7.nreg 60059 = code (tv c.nmem A R 9) (tv c.nmem A R 4) lo := by
     rw [s7.1 _ (by simp), r59]
-  have hcodeR : ∀ x, x < R → fv c.nmem A R 8 x = x →
-      code (tv c.nmem A R 9) (tv c.nmem A R 4) x ≤ 2 * R + 1 := by
-    intro x hx htx
-    obtain ⟨b1, b2⟩ := hF.best x hx htx
-    unfold code; rw [tv_lt hx]
-    split_ifs with hb
-    · omega
-    · rw [tv_lt b1]; have := b2 hb; omega
   refine spec_seq ⟨c5, k5, e5, spec_seq ⟨c6, k6, e6, spec_seq ⟨c7, k7, e7, ?_⟩⟩⟩
-  obtain ⟨c8, k8, e8, rfl, m8, s8⟩ := stF_rel (P := P) e7.wb_right 17 60020 60059 (by decide)
+  obtain ⟨c8, k8, e8, rfl, m8, s8⟩ := stF_rel e7.wb_right 17 60020 60059 (by decide)
     (by rw [show fb 17 = 60117 from rfl, hR7.b 17 (by norm_num), r20]; omega)
   have hR8 := hR7.of_same s8 (by simp [Prot])
-  obtain ⟨c9, k9, e9, rfl, m9, s9⟩ := stF_rel (P := P) e8.wb_right 18 60020 60060 (by decide)
+  obtain ⟨c9, k9, e9, rfl, m9, s9⟩ := stF_rel e8.wb_right 18 60020 60060 (by decide)
     (by rw [show fb 18 = 60118 from rfl, hR8.b 18 (by norm_num), s8.1 _ (by simp), r20]; omega)
   have hR9 := hR8.of_same s9 (by simp [Prot])
-  obtain ⟨c10, k10, e10, rfl, m10, s10⟩ := stF_rel (P := P) e9.wb_right 12 60020 60010 (by decide)
+  obtain ⟨c10, k10, e10, rfl, m10, s10⟩ := stF_rel e9.wb_right 12 60020 60010 (by decide)
     (by rw [show fb 12 = 60112 from rfl, hR9.b 12 (by norm_num), s9.1 _ (by simp), s8.1 _ (by simp), r20]
         omega)
   refine spec_seq ⟨_, 2, e8, spec_seq ⟨_, 2, e9, ⟨_, 2, e10, ?_⟩⟩⟩
@@ -225,30 +204,20 @@ theorem fillS_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB RB 
     rw [hs.1 _ (by simp), r20]
   refine ⟨by omega, s17.trans (((s8.trans s9).trans s10).mono (by simp)), fun a ha => ?_,
     fun f u hf hu => ?_⟩
-  · rw [m10, m9, m8]
-    simp only [show fb 17 = 60117 from rfl, show fb 18 = 60118 from rfl,
+  all_goals (rw [m10, m9, m8])
+  · simp only [show fb 17 = 60117 from rfl, show fb 18 = 60118 from rfl,
       show fb 12 = 60112 from rfl, hR7.b 17 (by norm_num), hR8.b 18 (by norm_num),
       hR9.b 12 (by norm_num), s9.1 60020 (by simp), s8.1 60020 (by simp), r20]
     rw [fv_store_out (by norm_num) heR ha, fv_store_out (by norm_num) heR ha,
       fv_store_out (by norm_num) heR ha, m17]
-  · rw [m10, m9, m8]
-    simp only [show fb 17 = 60117 from rfl, show fb 18 = 60118 from rfl,
+  · simp only [show fb 17 = 60117 from rfl, show fb 18 = 60118 from rfl,
       show fb 12 = 60112 from rfl, hR7.b 17 (by norm_num), hR8.b 18 (by norm_num),
       hR9.b 12 (by norm_num), s9.1 60020 (by simp), s8.1 60020 (by simp), r20]
     rw [fv_store heR hu, fv_store heR hu, fv_store heR hu, m17]
     rw [s8.1 60060 (by simp),
       s9.1 60010 (by simp), s8.1 60010 (by simp), s17.1 60010 (by simp), hR.zero, r59']
-    have r60' : c7.nreg 60060 = code (tv c.nmem A R 9) (tv c.nmem A R 4) hi := r60
-    rw [r60']
-    by_cases hue : u = e
-    · subst hue
-      rcases (show f = 12 ∨ f = 17 ∨ f = 18 ∨ (f ≠ 12 ∧ f ≠ 17 ∧ f ≠ 18) by omega) with
-        h | h | h | ⟨h1, h2, h3⟩
-      · subst h; simp
-      · subst h; simp
-      · subst h; simp
-      · simp [h1, h2, h3]
-    · simp [hue]
+    have r60' := r60
+    grind
 
 /-- **Cutting the chord** `e` if it is the chosen chord of its component. -/
 theorem chkS_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB RB LB c)
@@ -288,7 +257,7 @@ theorem chkS_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB RB L
     (by rw [show fb 13 = 60113 from rfl, hR2.b 13 (by norm_num), r55]; omega)
   rw [show fb 13 = 60113 from rfl, hR2.b 13 (by norm_num), r55, m2, m1] at r64
   have hR3 := hR2.of_same s3 (by simp [Prot])
-  have m13 : c3.nmem = c.nmem := by rw [m3, m2, m1]
+  have m13 : c3.nmem = c.nmem := by simp_all
   have s13 : Same [60030, 60053, 60055, 60064] c c3 :=
     ((s1.mono (by simp)).trans (s2.mono (by simp))).trans (s3.mono (by simp))
   refine spec_seq ⟨c1, 2, e1, spec_seq ⟨c2, 2, e2, spec_seq ⟨c3, 2, e3, ?_⟩⟩⟩
@@ -298,7 +267,7 @@ theorem chkS_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB RB L
       (by rw [show fb 9 = 60109 from rfl, hR3.b 9 (by norm_num), s3.1 _ (by simp), r55]; omega)
     rw [show fb 9 = 60109 from rfl, hR3.b 9 (by norm_num), s3.1 _ (by simp), r55, m13] at r65
     have hR4 := hR3.of_same s4 (by simp [Prot])
-    have m14 : c4.nmem = c.nmem := by rw [m4, m13]
+    have m14 : c4.nmem = c.nmem := by simp_all
     have s14 : Same [60030, 60053, 60055, 60064, 60065] c c4 :=
       (s13.mono (by simp)).trans (s4.mono (by simp))
     refine spec_seq ⟨c4, 2, e4, ?_⟩
@@ -341,7 +310,7 @@ theorem chkS_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB RB L
         have r20' : c7.nreg 60020 = e := by rw [s7.1 _ (by simp), r20'']
         by_cases hs2 : fv c.nmem A R 15 t = 2
         · refine ifEqN_eq (by rw [r61, hR7.two]; exact hs2) ?_
-          refine spec_instr (Exec.addN e7.wb_right _ _ _ (by rw [r20']; omega)) fun _ => ?_
+          refine spec_instr (Exec.addN e7.wb_right _ _ _ (by omega)) fun _ => ?_
           refine ⟨by omega, rfl, Same.upd1 (by simp), ?_⟩
           config_simp; rw [r20', hydef, ite_eq_left hs2]; ring
         · refine ifEqN_ne (by rw [r61, hR7.two]; exact hs2) ?_
@@ -352,7 +321,7 @@ theorem chkS_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB RB L
           change c8.nreg 60063 = fv m2' A R 14 t at r63
           rw [hcpar] at r63
           refine spec_seq ⟨c8, 2, e8, ?_⟩
-          refine spec_instr (Exec.addN e8.wb_right _ _ _ (by rw [r63]; unfold fv at hcR ⊢; omega)) fun _ => ?_
+          refine spec_instr (Exec.addN e8.wb_right _ _ _ (by omega)) fun _ => ?_
           intro k' hk'
           refine ⟨by omega, m8, (s8.mono (by simp)).trans (Same.upd1 (by simp)), ?_⟩
           config_simp; rw [r63, hydef, ite_eq_right hs2]; ring
@@ -371,15 +340,7 @@ theorem chkS_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB RB L
       · rw [m9', hm2', fv_store_out (by norm_num) heR ha, fv_store_out (by norm_num) heR ha,
           fv_store_out (by norm_num) heR ha]
       · rw [m9', hm2', fv_store heR hu, fv_store heR hu, fv_store heR hu]
-        by_cases hue : u = e
-        · subst hue
-          rcases (show f = 11 ∨ f = 12 ∨ f = 16 ∨ (f ≠ 11 ∧ f ≠ 12 ∧ f ≠ 16) by omega) with
-            h | h | h | ⟨h1, h2, h3⟩
-          · subst h; simp [hact, hbest]
-          · subst h; simp [hact, hbest]
-          · subst h; simp [hact, hbest, hydef]
-          · simp [h1, h2, h3]
-        · simp [hue]
+        grind
     · refine ifEqN_ne (by rw [r65, r53']; exact hbest) (spec_skip e4.wb_right ?_)
       intro k' hk'
       refine ⟨by omega, s14.mono (by simp), fun a _ => by rw [m14], fun f u _ _ => ?_⟩
@@ -440,14 +401,14 @@ theorem cpBody_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB RB
     have ht := tv_lt (m := c.nmem) (A := A) (f := 8) hc1
     have hc := tv_lt (m := c.nmem) (A := A) (f := 6) heR
     rcases hf with rfl | rfl | rfl | rfl | rfl <;>
-      simp only [cpv, nxt, next, nPend, rsOf, Chosen, ite_eq_left he, hc, ht, tv_lt heR, tv_lt htR] <;> norm_num
+      simp [cpv, nxt, next, nPend, rsOf, Chosen, ite_eq_left he, hc, ht, tv_lt heR, tv_lt htR] <;> norm_num
   unfold cpBody
   obtain ⟨c1, k1, e1, rfl, m1, s1, r66⟩ := ldF_rel (P := P) hw 60066 12 60020
     (by rw [show fb 12 = 60112 from rfl, hR.b 12 (by norm_num), h20]; omega)
   rw [show fb 12 = 60112 from rfl, hR.b 12 (by norm_num), h20] at r66
   change c1.nreg 60066 = fv c.nmem A R 12 e at r66
   have hR1 := hR.of_same s1 (by simp [Prot])
-  have hF1 : CPFacts c1.nmem A R K := by rw [m1]; exact hF
+  have hF1 : CPFacts c1.nmem A R K := by simp_all
   have r20 : c1.nreg 60020 = e := by rw [s1.1 _ (by simp), h20]
   -- the middle, with its effect
   have hmid : ∃ c2 k2, Exec P W (ifEqN 60066 60011 fillS
@@ -460,18 +421,15 @@ theorem cpBody_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB RB
     by_cases hp : fv c.nmem A R 12 e = 1
     · refine ifEqN_eq (by rw [r66, hR1.one]; exact hp) ?_
       obtain ⟨c2, k2, e2, hk2, s2, hm2, hv2⟩ := fillS_exec (P := P) e1.wb_right hR1 hAW hF1 r20 he
-        (by rw [m1]; exact hp) (by rw [m1]; exact hpt hp)
+        (by grind) (by grind)
       refine ⟨c2, k2, e2, by omega, s2.mono (by simp), fun a ha => by rw [hm2 a ha, m1],
         fun f u hf hu => ?_⟩
       rw [hv2 f u hf hu, m1]
       by_cases hue : u = e
       · subst hue
         by_cases hcf : CPF f
-        · rw [show (if u = u ∧ CPF f then cpv c.nmem A R K f u else fv c.nmem A R f u) =
-              cpv c.nmem A R K f u from ite_eq_left ⟨rfl, hcf⟩, hN f hcf, ite_eq_left hp]
-          rcases hcf with rfl | rfl | rfl | rfl | rfl <;> simp
-        · have : f ≠ 11 ∧ f ≠ 12 ∧ f ≠ 16 ∧ f ≠ 17 ∧ f ≠ 18 := by unfold CPF at hcf; omega
-          simp [this, hcf]
+        · grind
+        · grind [CPF]
       · simp [hue]
     · refine ifEqN_ne (by rw [r66, hR1.one]; exact hp) ?_
       obtain ⟨c2, k2, e2, rfl, m2, s2, r67⟩ := ldF_rel (P := P) e1.wb_right 60067 11 60020
@@ -479,22 +437,15 @@ theorem cpBody_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB RB
       rw [show fb 11 = 60111 from rfl, hR1.b 11 (by norm_num), r20, m1] at r67
       change c2.nreg 60067 = fv c.nmem A R 11 e at r67
       have hR2 := hR1.of_same s2 (by simp [Prot])
-      have m12 : c2.nmem = c.nmem := by rw [m2, m1]
+      have m12 : c2.nmem = c.nmem := by simp_all
       refine spec_seq ⟨c2, 2, e2, ?_⟩
       by_cases hr : fv c.nmem A R 11 e = 1
       · refine ifEqN_eq (by rw [r67, hR2.one]; exact hr) (spec_skip e2.wb_right ?_)
         intro k' hk'
         refine ⟨by omega, s2.mono (by simp), fun a _ => by rw [m12], fun f u hf hu => ?_⟩
-        rw [m12]
-        by_cases hue : u = e
-        · subst hue
-          by_cases hcf : CPF f
-          · rw [ite_eq_left ⟨rfl, hcf⟩, hN f hcf, ite_eq_right hp,
-              ite_eq_right (fun hh => hh.1 hr)]
-          · rw [ite_eq_right (fun hh => hcf hh.2)]
-        · rw [ite_eq_right (fun hh => hue hh.1)]
+        simp_all
       · refine ifEqN_ne (by rw [r67, hR2.one]; exact hr) ?_
-        have hF2 : CPFacts c2.nmem A R K := by rw [m12]; exact hF
+        have hF2 : CPFacts c2.nmem A R K := by simp_all
         obtain ⟨c3, k3, e3, hk3, s3, hm3, hv3⟩ := chkS_exec (P := P) e2.wb_right hR2 hAW hF2
           (by rw [s2.1 _ (by simp), r20]) he
         refine ⟨c3, k3, e3, fun k' hk' => fun k'' hk'' => ⟨by omega,
@@ -506,10 +457,7 @@ theorem cpBody_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB RB
           by_cases hcf : CPF f
           · rw [show (if u = u ∧ CPF f then cpv c.nmem A R K f u else fv c.nmem A R f u) =
               cpv c.nmem A R K f u from ite_eq_left ⟨rfl, hcf⟩, hN f hcf, ite_eq_right hp]
-            by_cases hch : fv c.nmem A R 13 (fv c.nmem A R 8 (fv c.nmem A R 6 u)) = 1 ∧
-                fv c.nmem A R 9 (fv c.nmem A R 8 (fv c.nmem A R 6 u)) = fv c.nmem A R 6 u
-            · rcases hcf with rfl | rfl | rfl | rfl | rfl <;> simp [hch, hr]
-            · rcases hcf with rfl | rfl | rfl | rfl | rfl <;> simp only <;> simp_all
+            simp_all
           · have : ¬ (f = 11 ∨ f = 12 ∨ f = 16) := fun hh => hcf (by unfold CPF; omega)
             rw [ite_eq_right (fun hh => this hh.2.2.2), ite_eq_right (fun hh => hcf hh.2)]
         · rw [ite_eq_right (fun hh => hue hh.2.2.1), ite_eq_right (fun hh => hue hh.1)]
@@ -525,10 +473,7 @@ theorem cpBody_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB RB
     (fun a ha => by rw [m3, hm2 a ha])
 
 theorem tv_congr {m m' : ℕ → ℕ} {A R f : ℕ} (h : ∀ u, u < R → fv m A R f u = fv m' A R f u) :
-    tv m A R f = tv m' A R f := by
-  funext j; unfold tv; split_ifs with hj
-  · exact h j hj
-  · rfl
+    tv m A R f = tv m' A R f := by grind [tv]
 
 /-- The new values at `e` depend only on the static fields and the entries at `e`. -/
 theorem cpv_congr {m m' : ℕ → ℕ} {e : ℕ} (heR : e < R)
@@ -536,11 +481,11 @@ theorem cpv_congr {m m' : ℕ → ℕ} {e : ℕ} (heR : e < R)
     (he : ∀ f, CPF f → fv m A R f e = fv m' A R f e) (f : ℕ) :
     cpv m A R K f e = cpv m' A R K f e := by
   have t : ∀ f, f < 19 → ¬ CPF f → tv m A R f = tv m' A R f := fun f hf hc => tv_congr (hs f hf hc)
-  have t3 := t 3 (by norm_num) (by unfold CPF; omega)
-  have t4 := t 4 (by norm_num) (by unfold CPF; omega)
-  have t5 := t 5 (by norm_num) (by unfold CPF; omega)
-  have t6 := t 6 (by norm_num) (by unfold CPF; omega)
-  have t8 := t 8 (by norm_num) (by unfold CPF; omega)
+  have t3 := t 3 (by norm_num) (by decide)
+  have t4 := t 4 (by norm_num) (by decide)
+  have t5 := t 5 (by norm_num) (by decide)
+  have t6 := t 6 (by norm_num) (by decide)
+  have t8 := t 8 (by norm_num) (by decide)
   have t9 := t 9 (by norm_num) (by unfold CPF; omega)
   have t13 := t 13 (by norm_num) (by unfold CPF; omega)
   have t14 := t 14 (by norm_num) (by unfold CPF; omega)
@@ -584,7 +529,7 @@ theorem cpS_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB RB LB
       obtain ⟨e, hedef⟩ : ∃ e, d.nreg 60020 = e := ⟨_, rfl⟩
       rw [hedef] at htest hjd hvd
       have heR : e < R := by omega
-      have hs := hstat d (by rw [hedef]; exact hvd)
+      have hs := hstat d (by grind)
       have h6 := hs 6 (by norm_num) (by unfold CPF; omega)
       have h3 := hs 3 (by norm_num) (by unfold CPF; omega)
       have h8 := hs 8 (by norm_num) (by unfold CPF; omega)
@@ -606,7 +551,7 @@ theorem cpS_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB RB LB
         · rw [h8 _ ht] at htt; rw [h13 _ ht] at ha; rw [h15 _ ht] at hs2
           rw [h14 _ ht]; exact hF.cpar t ht htt ha hs2
       have heC : ∀ f, CPF f → fv d.nmem A R f e = fv c.nmem A R f e := fun f hc => by
-        have hf : f < 19 := by unfold CPF at hc; omega
+        have hf : f < 19 := by grind [CPF]
         rw [hvd f e hf heR, ite_eq_right (fun hh => by omega)]
       obtain ⟨d', k', e', hk', hf'', h20', hv''⟩ := cpBody_exec (P := P) hwd hRd hAW hFd hedef htest
         (fun hp => by
@@ -619,18 +564,16 @@ theorem cpS_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB RB LB
       by_cases hue : u = e
       · subst hue
         by_cases hc : CPF f
-        · rw [ite_eq_left ⟨rfl, hc⟩, ite_eq_left ⟨by omega, hc⟩]
-        · rw [ite_eq_right (fun hh => hc hh.2), ite_eq_right (fun hh => hc hh.2), hvd f u hf hu,
-            ite_eq_right (fun hh => hc hh.2)]
+        all_goals simp_all
       · rw [ite_eq_right (fun hh => hue hh.1), hvd f u hf hu]
         have hiff : (u < e ↔ u < e + 1) := by omega
-        simp only [hiff])
+        simp [hiff])
     ⟨hw1, hf1, by simp only [hc1]; config_simp; omega, fun f u hf hu => by
       simp only [hc1]; config_simp; rw [ite_eq_right (fun hh => by omega)]⟩
   have hR' := hR.frame hf'
   rw [hR'.rK] at htest
   have hjK : c'.nreg 60020 = K := by omega
-  have h0 : c1.nreg 60020 = 0 := by simp only [hc1]; config_simp
+  have h0 : c1.nreg 60020 = 0 := by rfl
   rw [h0] at hk
   refine ⟨c', k, e, by omega, hw', hf', fun f u hf hu => ?_⟩
   rw [hv' f u hf hu, hjK]

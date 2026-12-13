@@ -40,8 +40,7 @@ theorem mem_dropWalls {L : List (ℕ × ℕ × ℕ)} {x : ℕ × ℕ × ℕ} :
 theorem chordTriplesOK_sublist {M : Model} {Q : Polygon} {L L' : List (ℕ × ℕ × ℕ)}
     (hs : L' <+ L) (hL : ChordTriplesOK M Q L) : ChordTriplesOK M Q L' := by
   obtain ⟨⟨hfin, hadm, hht⟩, hnd, hatt, hh⟩ := hL
-  have sub : {c | ∃ x ∈ L', c = (recOf x).toSet M Q} ⊆ {c | ∃ x ∈ L, c = (recOf x).toSet M Q} := by
-    rintro c ⟨x, hx, rfl⟩; exact ⟨x, hs.subset hx, rfl⟩
+  have sub : {c | ∃ x ∈ L', c = (recOf x).toSet M Q} ⊆ {c | ∃ x ∈ L, c = (recOf x).toSet M Q} := by grind
   exact ⟨⟨hfin.subset sub, sub.trans hadm, fun c hc => hht c (sub hc)⟩,
     hnd.sublist (hs.map _), fun x hx => hatt x (hs.subset hx), fun x hx => hh x (hs.subset hx)⟩
 
@@ -64,7 +63,7 @@ theorem band_of_edge {e : ℕ} (he : e < (C.sideWalk C.sideBeta).n) (h1 : e ≠ 
   have hn : (C.sideWalk C.sideBeta).n = 2 * C.m + 7 := C.sideWalk_n _
   have htop := h.abs_le_of_mem C.top_mem_set
   have hbR : bnd C C' < C.radius := bnd_lt
-  have htR : C.top.2 < C.radius := by linarith [(abs_le.1 htop.2).2]
+  have htR : C.top.2 < C.radius := by grind
   have hR := abs_lt.1 hyR
   unfold sidePt at hpy
   rw [Geometry.lerp_snd] at hpy
@@ -74,7 +73,7 @@ theorem band_of_edge {e : ℕ} (he : e < (C.sideWalk C.sideBeta).n) (h1 : e ≠ 
     rw [hmod] at hpy
     interval_cases e
     · rw [C.sideWalk_vtx_zero, C.sideWalk_vtx_one] at hpy
-      simp only [Chain.slitTop] at hpy
+      simp [Chain.slitTop] at hpy
       linarith
     · exact absurd rfl h1
     · rw [C.sideWalk_vtx_two, C.sideWalk_vtx_three] at hpy
@@ -82,10 +81,10 @@ theorem band_of_edge {e : ℕ} (he : e < (C.sideWalk C.sideBeta).n) (h1 : e ≠ 
       linarith
     · exact absurd rfl h3
     · rw [C.sideWalk_vtx_four, C.sideWalk_vtx_five] at hpy
-      simp only [Chain.slitTop] at hpy
+      simp [Chain.slitTop] at hpy
       linarith
     · rw [C.sideWalk_vtx_five, C.sideWalk_vtx_six] at hpy
-      simp only [Chain.slitTop] at hpy
+      simp [Chain.slitTop] at hpy
       nlinarith
   · rcases Nat.lt_or_ge e (2 * C.m + 6) with h' | h'
     · have hmod : (e + 1) % (C.sideWalk C.sideBeta).n = e + 1 := by
@@ -99,7 +98,7 @@ theorem band_of_edge {e : ℕ} (he : e < (C.sideWalk C.sideBeta).n) (h1 : e ≠ 
     · have he' : e = 2 * C.m + 6 := by omega
       subst he'
       rw [C.sideWalk_vtx_wrap, walk_last] at hpy
-      simp only [Chain.slitTop] at hpy
+      simp [Chain.slitTop] at hpy
       have hy : y = C.top.2 := by nlinarith
       rw [hy]; exact htop.2
 
@@ -115,10 +114,8 @@ theorem band_of_end {Q : Polygon} {L : List (ℕ × ℕ × ℕ)} (hL : ChordTrip
   obtain ⟨y', a, b, hh, hyt, e⟩ := hL.1.2.1 ⟨x, hx, rfl⟩
   have hmem' := hmem
   rw [e] at hmem'
-  have hy1 : (sidePt (C.sideWalk C.sideBeta) w.edge ((chainModel C).param Q w)).2 =
-      (Q.vtx x.1).2 := hmem.1
-  have hy2 : (sidePt (C.sideWalk C.sideBeta) w.edge ((chainModel C).param Q w)).2 = y' := hmem'.1
-  have hyy : (Q.vtx x.1).2 = y' := hy1.symm.trans hy2
+  have hy2 := hmem'.1
+  have hyy : (Q.vtx x.1).2 = y' := hmem.1.symm.trans hy2
   have hR : |y'| < C.radius := by
     have hm := hh.open_mem ((a + b) / 2) (by linarith [hh.lt]) (by linarith [hh.lt])
     exact (C.dom_subset_box hm).2

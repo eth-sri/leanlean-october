@@ -111,14 +111,13 @@ theorem plan_two (hL : Q.n ≤ spanL (eeOf Q e₁ h₁ e₂ (nh Q e₂ h₂)) (n
     (interiorModel Q).arcWt ((interiorModel Q).key Q ⟨e₁, h₁⟩)
       ((interiorModel Q).key Q ⟨e₂, h₂⟩) = Q.n := by
   obtain ⟨hS, hxy, hmod, heen, hee, h1, hwt, hwt'⟩ := qplan q
-  set ee := eeOf Q e₁ h₁ e₂ (nh Q e₂ h₂) with heed
-  set L := spanL ee (nh Q e₂ h₂) with hLd
+  set ee := eeOf Q e₁ h₁ e₂ (nh Q e₂ h₂)
+  set L := spanL ee (nh Q e₂ h₂)
   have hn := q.hn
   have hn0 : 0 < Q.n := by omega
-  have hee2 : 2 ≤ ee := by rcases hee with ⟨-, h'⟩ | ⟨-, h', -⟩ <;> omega
-  have hLn : L ≤ Q.n + 1 := by rcases hee with ⟨-, h'⟩ | ⟨-, h', -⟩ <;> omega
-  have hmod2 : ((e₁ + 2) % Q.n + (ee - 2)) % Q.n = e₂ := by
-    rw [Nat.mod_add_mod, show e₁ + 2 + (ee - 2) = e₁ + ee by omega, hmod]
+  have hee2 : 2 ≤ ee := by omega
+  have hLn : L ≤ Q.n + 1 := by omega
+  have hmod2 : ((e₁ + 2) % Q.n + (ee - 2)) % Q.n = e₂ := by simp_all
   have hpe : ProperPos (interiorModel Q) Q Q.n ⟨e₂, nh Q e₂ h₂⟩ :=
     ⟨by rw [param_nh q.he₂]; exact q.he.1, by rw [param_nh q.he₂]; exact q.he.2.1,
       le_trans nh_le q.he.2.2⟩
@@ -132,15 +131,14 @@ theorem plan_two (hL : Q.n ≤ spanL (eeOf Q e₁ h₁ e₂ (nh Q e₂ h₂)) (n
     ⟨Nat.mod_lt _ hn0, by omega, by omega, hv0 _, by rw [hmod2]; exact hpe, ?_, ?_⟩, ?_, ?_⟩
   · rw [hmod2]
     rcases hee with ⟨h0, h'⟩ | ⟨h0, h', hp⟩
-    · exact Or.inl ⟨h0, by omega⟩
-    · exact Or.inr ⟨h0, by omega, hp⟩
+    · omega
+    · grind
   · rw [hp0, hmod2]
     rcases hee with ⟨h0, h'⟩ | ⟨h0, h', hp⟩
     · have : (interiorModel Q).param Q ⟨e₂, nh Q e₂ h₂⟩ = 0 := by rw [h0]; rfl
       rw [this, add_zero]
       exact_mod_cast (show 0 < ee - 2 by omega)
-    · have : (0 : ℝ) ≤ ((ee - 2 : ℕ) : ℝ) := Nat.cast_nonneg _
-      linarith
+    · linarith
   · rw [hS, hp0, hmod2, add_zero]
     have hiw : (interiorWalk Q).n = Q.n := Trans.iw_n
     have e1 : oset (interiorWalk Q) ((e₁ + 2) % Q.n) 0
@@ -158,7 +156,7 @@ theorem plan_two (hL : Q.n ≤ spanL (eeOf Q e₁ h₁ e₂ (nh Q e₂ h₂)) (n
       have : ((2 : ℕ) : ℝ) ≤ ee := by exact_mod_cast hee2
       linarith)]
   · rcases (show L = Q.n ∨ Q.n < L by omega) with h' | h'
-    · rw [hwt (by omega), h']
+    · omega
     · exact hwt' h'
 
 

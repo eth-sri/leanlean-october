@@ -80,7 +80,7 @@ theorem csucc_spec (d : D) : g (csucc g k d) = g d ∧
     simp only [above, Finset.mem_filter, Finset.mem_univ, true_and] at hm hmin
     exact ⟨hm.1, Or.inl ⟨hm.2, fun f hf hkf => hmin f ⟨hf, hkf⟩⟩⟩
   · obtain ⟨hm, hmin⟩ := pickMin_spec k (fiber g d) ⟨d, mem_fiber_self g d⟩
-    simp only [fiber, Finset.mem_filter, Finset.mem_univ, true_and] at hm hmin
+    simp [fiber, Finset.mem_filter, Finset.mem_univ] at hm hmin
     refine ⟨hm, Or.inr ⟨fun f hf => ?_, fun f hf => hmin f hf⟩⟩
     by_contra hlt
     exact h ⟨f, by simp [above, hf]; omega⟩
@@ -110,7 +110,7 @@ theorem csucc_injective (hinj : KeyInj g k) : Function.Injective (csucc g k) := 
   obtain ⟨ha, hsa⟩ := csucc_spec g k a
   obtain ⟨hb, hsb⟩ := csucc_spec g k b
   rw [hab] at ha hsa
-  have hgab : g a = g b := ha.symm.trans hb
+  have hgab := ha.symm.trans hb
   refine hinj a b hgab ?_
   rcases hsa with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rcases hsb with ⟨h3, h4⟩ | ⟨h3, h4⟩
   · rcases lt_trichotomy (k a) (k b) with h | h | h
@@ -197,11 +197,9 @@ variable {N : ℕ} {L : List (ℕ × ℕ)}
 theorem pair_eq {p : ℕ × ℕ} {a b : ℕ} (h1 : p.1 = a) (h2 : p.2 = b) : p = (a, b) :=
   Prod.ext h1 h2
 
-theorem mem_pair {p : ℕ × ℕ} (hp : p ∈ L) {a : ℕ} (h1 : p.1 = a) : (a, p.2) ∈ L := by
-  rwa [← pair_eq h1 rfl]
+theorem mem_pair {p : ℕ × ℕ} (hp : p ∈ L) {a : ℕ} (h1 : p.1 = a) : (a, p.2) ∈ L := by grind
 
-theorem mem_pair' {p : ℕ × ℕ} (hp : p ∈ L) {b : ℕ} (h2 : p.2 = b) : (p.1, b) ∈ L := by
-  rwa [← pair_eq rfl h2]
+theorem mem_pair' {p : ℕ × ℕ} (hp : p ∈ L) {b : ℕ} (h2 : p.2 = b) : (p.1, b) ∈ L := by grind
 
 theorem mem_Sup {c p : ℕ × ℕ} : p ∈ Sup L c ↔ p ∈ L ∧ p.1 ≤ c.1 ∧ c.2 ≤ p.2 := by
   simp [Sup]
@@ -220,7 +218,7 @@ include hNC hOK
 theorem encA1 {x w : ℕ} (hc : (x, w) ∈ L) (hmin : ∀ w', (x, w') ∈ L → w ≤ w') :
     Enc N L x = Sup L (x, w) := by
   have hk := hOK _ hc
-  simp only [ChordOK] at hk
+  simp [ChordOK] at hk
   ext p
   rw [mem_Enc, mem_Sup]
   constructor
@@ -236,7 +234,7 @@ theorem encA1 {x w : ℕ} (hc : (x, w) ∈ L) (hmin : ∀ w', (x, w') ∈ L → 
 theorem encA2 {x w : ℕ} (hc : (w, x) ∈ L) (hno : ∀ w', (x, w') ∉ L)
     (hmin : ∀ w', (w', x) ∈ L → w ≤ w') : Enc N L x = SSup L (w, x) := by
   have hk := hOK _ hc
-  simp only [ChordOK] at hk
+  simp [ChordOK] at hk
   ext p
   rw [mem_Enc, mem_SSup]
   constructor
@@ -283,7 +281,7 @@ theorem encA3 (_hNC : NonCross L) (hOK : ∀ c ∈ L, ChordOK N c) {x : ℕ} (hx
 theorem encB1 {u v w : ℕ} (hc : (u, v) ∈ L) (hc' : (w, v) ∈ L) (huw : u < w)
     (hmin : ∀ w', (w', v) ∈ L → u < w' → w ≤ w') : Sup L (u, v) = SSup L (w, v) := by
   have hk := hOK _ hc'
-  simp only [ChordOK] at hk
+  simp [ChordOK] at hk
   ext p
   rw [mem_Sup, mem_SSup]
   simp only
@@ -301,7 +299,7 @@ theorem encB1 {u v w : ℕ} (hc : (u, v) ∈ L) (hc' : (w, v) ∈ L) (huw : u < 
 theorem encB2 {u v : ℕ} (hc : (u, v) ∈ L) (hno : ∀ w', (w', v) ∈ L → w' ≤ u) :
     Sup L (u, v) = Enc N L (v - 1) := by
   have hk := hOK _ hc
-  simp only [ChordOK] at hk
+  simp [ChordOK] at hk
   ext p
   rw [mem_Sup, mem_Enc]
   simp only
@@ -319,7 +317,7 @@ theorem encB2 {u v : ℕ} (hc : (u, v) ∈ L) (hno : ∀ w', (w', v) ∈ L → w
 theorem encC1 {u v w : ℕ} (hc : (u, v) ∈ L) (hc' : (u, w) ∈ L) (hvw : v < w)
     (hmin : ∀ w', (u, w') ∈ L → v < w' → w ≤ w') : SSup L (u, v) = Sup L (u, w) := by
   have hk := hOK _ hc
-  simp only [ChordOK] at hk
+  simp [ChordOK] at hk
   ext p
   rw [mem_SSup, mem_Sup]
   simp only
@@ -340,7 +338,7 @@ theorem encC2 {u v w : ℕ} (hc : (u, v) ∈ L) (hc' : (w, u) ∈ L)
     SSup L (u, v) = SSup L (w, u) := by
   have hk := hOK _ hc
   have hk' := hOK _ hc'
-  simp only [ChordOK] at hk hk'
+  simp [ChordOK] at hk hk'
   ext p
   rw [mem_SSup, mem_SSup]
   simp only
@@ -365,7 +363,7 @@ theorem encC2 {u v w : ℕ} (hc : (u, v) ∈ L) (hc' : (w, u) ∈ L)
 theorem encC3 {u v : ℕ} (hc : (u, v) ∈ L) (hno : ∀ w', (u, w') ∈ L → w' ≤ v)
     (hno2 : ∀ w', (w', u) ∉ L) : SSup L (u, v) = Enc N L ((u + N - 1) % N) := by
   have hk := hOK _ hc
-  simp only [ChordOK] at hk
+  simp [ChordOK] at hk
   have hp1 : ∀ p ∈ L, p ≠ (u, v) → p.1 ≤ u → v ≤ p.2 → p.1 ≠ u := fun p hp hne _ h2 h => by
     have := hno _ (mem_pair hp h)
     exact hne (pair_eq h (by omega))
@@ -398,12 +396,12 @@ theorem encC3 {u v : ℕ} (hc : (u, v) ∈ L) (hno : ∀ w', (u, w') ∈ L → w
 theorem encD1 {x w : ℕ} (hx : x < N) (hc : (w, (x + 1) % N) ∈ L)
     (hmax : ∀ w', (w', (x + 1) % N) ∈ L → w' ≤ w) : Enc N L x = Sup L (w, (x + 1) % N) := by
   have hk := hOK _ hc
-  simp only [ChordOK] at hk
+  simp [ChordOK] at hk
   have hx1 : x + 1 < N := by
     by_contra h
     have : (x + 1) % N = 0 := by rw [show x + 1 = N by omega, Nat.mod_self]
     omega
-  have e : (x + 1) % N = x + 1 := Nat.mod_eq_of_lt hx1
+  have e := Nat.mod_eq_of_lt hx1
   rw [e] at hc hmax ⊢
   ext p
   rw [mem_Enc, mem_Sup]
@@ -422,7 +420,7 @@ theorem encD2 {x w : ℕ} (hx : x < N) (hc : ((x + 1) % N, w) ∈ L)
     (hno : ∀ w', (w', (x + 1) % N) ∉ L) (hmax : ∀ w', ((x + 1) % N, w') ∈ L → w' ≤ w) :
     Enc N L x = SSup L ((x + 1) % N, w) := by
   have hk := hOK _ hc
-  simp only [ChordOK] at hk
+  simp [ChordOK] at hk
   ext p
   rw [mem_Enc, mem_SSup]
   simp only
@@ -464,7 +462,7 @@ theorem encD3 {x : ℕ} (hx : x < N) (hno : ∀ p ∈ L, p.1 ≠ (x + 1) % N ∧
 theorem encE1 {u v w : ℕ} (hc : (u, v) ∈ L) (hc' : (u, w) ∈ L) (hwv : w < v)
     (hmax : ∀ w', (u, w') ∈ L → w' < v → w' ≤ w) : Sup L (u, v) = SSup L (u, w) := by
   have hk := hOK _ hc'
-  simp only [ChordOK] at hk
+  simp [ChordOK] at hk
   ext p
   rw [mem_Sup, mem_SSup]
   simp only
@@ -482,7 +480,7 @@ theorem encE1 {u v w : ℕ} (hc : (u, v) ∈ L) (hc' : (u, w) ∈ L) (hwv : w < 
 theorem encE2 {u v : ℕ} (hc : (u, v) ∈ L) (hno : ∀ w', (u, w') ∈ L → v ≤ w') :
     Sup L (u, v) = Enc N L u := by
   have hk := hOK _ hc
-  simp only [ChordOK] at hk
+  simp [ChordOK] at hk
   ext p
   rw [mem_Sup, mem_Enc]
   simp only
@@ -500,7 +498,7 @@ theorem encE2 {u v : ℕ} (hc : (u, v) ∈ L) (hno : ∀ w', (u, w') ∈ L → v
 theorem encF1 {u v w : ℕ} (hc : (u, v) ∈ L) (hc' : (w, v) ∈ L) (hwu : w < u)
     (hmax : ∀ w', (w', v) ∈ L → w' < u → w' ≤ w) : SSup L (u, v) = Sup L (w, v) := by
   have hk := hOK _ hc
-  simp only [ChordOK] at hk
+  simp [ChordOK] at hk
   ext p
   rw [mem_SSup, mem_Sup]
   simp only
@@ -522,7 +520,7 @@ theorem encF2 {u v w : ℕ} (hc : (u, v) ∈ L) (hc' : (v, w) ∈ L)
     SSup L (u, v) = SSup L (v, w) := by
   have hk := hOK _ hc
   have hk' := hOK _ hc'
-  simp only [ChordOK] at hk hk'
+  simp [ChordOK] at hk hk'
   ext p
   rw [mem_SSup, mem_SSup]
   simp only
@@ -547,7 +545,7 @@ theorem encF2 {u v w : ℕ} (hc : (u, v) ∈ L) (hc' : (v, w) ∈ L)
 theorem encF3 {u v : ℕ} (hc : (u, v) ∈ L) (hno : ∀ w', (w', v) ∈ L → u ≤ w')
     (hno2 : ∀ w', (v, w') ∉ L) : SSup L (u, v) = Enc N L v := by
   have hk := hOK _ hc
-  simp only [ChordOK] at hk
+  simp [ChordOK] at hk
   have hp2 : ∀ p ∈ L, p ≠ (u, v) → p.1 ≤ u → p.2 ≠ v := fun p hp hne h1 h => by
     have := hno _ (mem_pair' hp h)
     exact hne (pair_eq (by omega) h)
@@ -687,11 +685,7 @@ def IsNext (t k₀ : ℕ) (w : View) : Prop :=
 theorem pred_mod_eq {N x : ℕ} (hx : x < N) (hx0 : 1 ≤ x) : (x + N - 1) % N = x - 1 := by
   rw [show x + N - 1 = (x - 1) + N by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
 
-theorem pred_mod_zero {N : ℕ} (hN : 1 ≤ N) : (0 + N - 1) % N = N - 1 := by
-  rw [Nat.zero_add]; exact Nat.mod_eq_of_lt (by omega)
-
-/-- The backward spine dart into `x` from `x - 1` has tail... (the spine dart `(x - 1, x)`
-reversed): its tail is `x`. -/
+theorem pred_mod_zero {N : ℕ} (hN : 1 ≤ N) : (0 + N - 1) % N = N - 1 := by simp_all
 theorem tail_spB_pred {N x : ℕ} (hx : x < N) : ((x + N - 1) % N + 1) % N = x := by
   rcases Nat.eq_zero_or_pos x with rfl | hpos
   · rw [pred_mod_zero (by omega), Nat.sub_add_cancel (by omega), Nat.mod_self]
@@ -720,76 +714,76 @@ theorem label_next_spB (hV : B.Valid) {x : ℕ} (hx : x < B.N) {w : View}
   obtain ⟨hN, -, -, hIok, hOok, hInc, hOnc⟩ := hV
   obtain ⟨hwok, hwt, hbr⟩ := hw
   have hwit : B.ViewOK (.spB ((x + B.N - 1) % B.N)) := Nat.mod_lt _ (by omega)
-  have hwitt : View.tail B.N (.spB ((x + B.N - 1) % B.N)) = x := tail_spB_pred hx
+  have hwitt := tail_spB_pred hx
   obtain ⟨hpos, hmin⟩ : 0 < View.key B.N w ∧ ∀ w', B.ViewOK w' → View.tail B.N w' = x →
       0 < View.key B.N w' → View.key B.N w ≤ View.key B.N w' := by
     rcases hbr with h | ⟨hall, -⟩
     · exact h
-    · have := hall _ hwit hwitt; simp only [View.key] at this; omega
-  have hle := hmin _ hwit hwitt (by simp only [View.key]; omega)
+    · have := hall _ hwit hwitt; simp [View.key] at this; omega
+  have hle := hmin _ hwit hwitt (by simp [View.key]; omega)
   cases w with
   | spF y => simp [View.key] at hpos
   | spB y =>
-    simp only [ViewOK] at hwok
-    simp only [View.tail] at hwt
+    simp [ViewOK] at hwok
+    simp [View.tail] at hwt
     have hy := eq_pred_of_succ hwok hwt
     have hno : ∀ p ∈ B.I, p.1 ≠ x ∧ p.2 ≠ x := by
       intro p hp
       have hk := hIok p hp
-      simp only [ChordOK] at hk
+      simp [ChordOK] at hk
       constructor
       · intro h1
-        have := hmin (.inP p) hp h1 (by simp only [View.key]; omega)
-        simp only [View.key] at this; omega
+        have := hmin (.inP p) hp h1 (by simp [View.key]; omega)
+        simp [View.key] at this; omega
       · intro h2
-        have := hmin (.inM p) hp h2 (by simp only [View.key]; omega)
-        simp only [View.key] at this; omega
-    simp only [label]
+        have := hmin (.inM p) hp h2 (by simp [View.key]; omega)
+        simp [View.key] at this; omega
+    simp [label]
     rw [hy, ← encA3 hInc hIok hx hno]
   | inP c =>
     rcases c with ⟨u, v⟩
-    simp only [ViewOK] at hwok
-    simp only [View.tail] at hwt
+    simp [ViewOK] at hwok
+    simp [View.tail] at hwt
     subst hwt
     have hmin2 : ∀ w', (u, w') ∈ B.I → v ≤ w' := by
       intro w' hw'
       have hk := hIok _ hw'
-      simp only [ChordOK] at hk
-      have := hmin (.inP (u, w')) hw' rfl (by simp only [View.key]; omega)
-      simp only [View.key] at this; omega
-    simp only [label]
+      simp [ChordOK] at hk
+      have := hmin (.inP (u, w')) hw' rfl (by simp [View.key]; omega)
+      simp [View.key] at this; omega
+    simp [label]
     rw [encA1 hInc hIok hwok hmin2]
   | inM c =>
     rcases c with ⟨u, v⟩
-    simp only [ViewOK] at hwok
-    simp only [View.tail] at hwt
+    simp [ViewOK] at hwok
+    simp [View.tail] at hwt
     subst hwt
     have hk := hIok _ hwok
-    simp only [ChordOK] at hk
+    simp [ChordOK] at hk
     have hno : ∀ w', (v, w') ∉ B.I := by
       intro w' hw'
       have hk' := hIok _ hw'
-      simp only [ChordOK] at hk'
-      have := hmin (.inP (v, w')) hw' rfl (by simp only [View.key]; omega)
-      simp only [View.key] at this; omega
+      simp [ChordOK] at hk'
+      have := hmin (.inP (v, w')) hw' rfl (by simp [View.key]; omega)
+      simp [View.key] at this; omega
     have hmin2 : ∀ w', (w', v) ∈ B.I → u ≤ w' := by
       intro w' hw'
       have hk' := hIok _ hw'
-      simp only [ChordOK] at hk'
-      have := hmin (.inM (w', v)) hw' rfl (by simp only [View.key]; omega)
-      simp only [View.key] at this; omega
-    simp only [label]
+      simp [ChordOK] at hk'
+      have := hmin (.inM (w', v)) hw' rfl (by simp [View.key]; omega)
+      simp [View.key] at this; omega
+    simp [label]
     rw [encA2 hInc hIok hwok hno hmin2]
   | outP c =>
     rcases c with ⟨u, v⟩
     have hk := hOok _ hwok
-    simp only [ChordOK] at hk
-    simp only [View.key] at hle; omega
+    simp [ChordOK] at hk
+    simp [View.key] at hle; omega
   | outM c =>
     rcases c with ⟨u, v⟩
     have hk := hOok _ hwok
-    simp only [ChordOK] at hk
-    simp only [View.key] at hle; omega
+    simp [ChordOK] at hk
+    simp [View.key] at hle; omega
 
 /-- Around the forward dart of an inner chord. -/
 theorem label_next_inP (hV : B.Valid) {u v : ℕ} (hc : (u, v) ∈ B.I) {w : View}
@@ -797,64 +791,64 @@ theorem label_next_inP (hV : B.Valid) {u v : ℕ} (hc : (u, v) ∈ B.I) {w : Vie
   obtain ⟨hN, -, -, hIok, hOok, hInc, hOnc⟩ := hV
   obtain ⟨hwok, hwt, hbr⟩ := hw
   have hk := hIok _ hc
-  simp only [ChordOK] at hk
-  have hvN : v < B.N := hk.2.1
+  simp [ChordOK] at hk
+  have hvN := hk.2.1
   have hwit : B.ViewOK (.spB ((v + B.N - 1) % B.N)) := Nat.mod_lt _ (by omega)
-  have hwitt : View.tail B.N (.spB ((v + B.N - 1) % B.N)) = v := tail_spB_pred hvN
+  have hwitt := tail_spB_pred hvN
   obtain ⟨hpos, hmin⟩ : B.N - v + u < View.key B.N w ∧ ∀ w', B.ViewOK w' →
       View.tail B.N w' = v → B.N - v + u < View.key B.N w' →
         View.key B.N w ≤ View.key B.N w' := by
     rcases hbr with h | ⟨hall, -⟩
     · exact h
-    · have := hall _ hwit hwitt; simp only [View.key] at this; omega
-  have hle := hmin _ hwit hwitt (by simp only [View.key]; omega)
+    · have := hall _ hwit hwitt; simp [View.key] at this; omega
+  have hle := hmin _ hwit hwitt (by simp [View.key]; omega)
   cases w with
   | spF y => simp only [View.key] at hpos; omega
   | spB y =>
-    simp only [ViewOK] at hwok
-    simp only [View.tail] at hwt
+    simp [ViewOK] at hwok
+    simp [View.tail] at hwt
     have hy := eq_pred_of_succ hwok hwt
     rw [pred_mod_eq hvN (by omega)] at hy
     have hno : ∀ w', (w', v) ∈ B.I → w' ≤ u := by
       intro w' hw'
       have hk' := hIok _ hw'
-      simp only [ChordOK] at hk'
+      simp [ChordOK] at hk'
       by_contra hlt
-      have := hmin (.inM (w', v)) hw' rfl (by simp only [View.key]; omega)
-      simp only [View.key] at this; omega
-    simp only [label]
+      have := hmin (.inM (w', v)) hw' rfl (by simp [View.key]; omega)
+      simp [View.key] at this; omega
+    simp [label]
     rw [hy, encB2 hInc hIok hc hno]
   | inP c =>
     rcases c with ⟨a, b⟩
-    simp only [ViewOK] at hwok
+    simp [ViewOK] at hwok
     have hk' := hIok _ hwok
-    simp only [ChordOK] at hk'
-    simp only [View.tail] at hwt
-    simp only [View.key] at hpos; omega
+    simp [ChordOK] at hk'
+    simp [View.tail] at hwt
+    simp [View.key] at hpos; omega
   | inM c =>
     rcases c with ⟨a, b⟩
-    simp only [ViewOK] at hwok
-    simp only [View.tail] at hwt
+    simp [ViewOK] at hwok
+    simp [View.tail] at hwt
     subst hwt
-    simp only [View.key] at hpos
+    simp [View.key] at hpos
     have hmin2 : ∀ w', (w', b) ∈ B.I → u < w' → a ≤ w' := by
       intro w' hw' huw
       have hk' := hIok _ hw'
-      simp only [ChordOK] at hk'
-      have := hmin (.inM (w', b)) hw' rfl (by simp only [View.key]; omega)
-      simp only [View.key] at this; omega
-    simp only [label]
+      simp [ChordOK] at hk'
+      have := hmin (.inM (w', b)) hw' rfl (by simp [View.key]; omega)
+      simp [View.key] at this; omega
+    simp [label]
     rw [encB1 hInc hIok hc hwok (by omega) hmin2]
   | outP c =>
     rcases c with ⟨a, b⟩
     have hk' := hOok _ hwok
-    simp only [ChordOK] at hk'
-    simp only [View.key] at hle; omega
+    simp [ChordOK] at hk'
+    simp [View.key] at hle; omega
   | outM c =>
     rcases c with ⟨a, b⟩
     have hk' := hOok _ hwok
-    simp only [ChordOK] at hk'
-    simp only [View.key] at hle; omega
+    simp [ChordOK] at hk'
+    simp [View.key] at hle; omega
 
 /-- Around the backward dart of an inner chord. -/
 theorem label_next_inM (hV : B.Valid) {u v : ℕ} (hc : (u, v) ∈ B.I) {w : View}
@@ -862,84 +856,84 @@ theorem label_next_inM (hV : B.Valid) {u v : ℕ} (hc : (u, v) ∈ B.I) {w : Vie
   obtain ⟨hN, -, -, hIok, hOok, hInc, hOnc⟩ := hV
   obtain ⟨hwok, hwt, hbr⟩ := hw
   have hk := hIok _ hc
-  simp only [ChordOK] at hk
+  simp [ChordOK] at hk
   have huN : u < B.N := by omega
   have hwit : B.ViewOK (.spB ((u + B.N - 1) % B.N)) := Nat.mod_lt _ (by omega)
-  have hwitt : View.tail B.N (.spB ((u + B.N - 1) % B.N)) = u := tail_spB_pred huN
+  have hwitt := tail_spB_pred huN
   obtain ⟨hpos, hmin⟩ : v - u < View.key B.N w ∧ ∀ w', B.ViewOK w' →
       View.tail B.N w' = u → v - u < View.key B.N w' →
         View.key B.N w ≤ View.key B.N w' := by
     rcases hbr with h | ⟨hall, -⟩
     · exact h
-    · have := hall _ hwit hwitt; simp only [View.key] at this; omega
-  have hle := hmin _ hwit hwitt (by simp only [View.key]; omega)
+    · have := hall _ hwit hwitt; simp [View.key] at this; omega
+  have hle := hmin _ hwit hwitt (by simp [View.key]; omega)
   cases w with
   | spF y => simp only [View.key] at hpos; omega
   | spB y =>
-    simp only [ViewOK] at hwok
-    simp only [View.tail] at hwt
+    simp [ViewOK] at hwok
+    simp [View.tail] at hwt
     have hy := eq_pred_of_succ hwok hwt
     have hno : ∀ w', (u, w') ∈ B.I → w' ≤ v := by
       intro w' hw'
       have hk' := hIok _ hw'
-      simp only [ChordOK] at hk'
+      simp [ChordOK] at hk'
       by_contra hlt
-      have := hmin (.inP (u, w')) hw' rfl (by simp only [View.key]; omega)
-      simp only [View.key] at this; omega
+      have := hmin (.inP (u, w')) hw' rfl (by simp [View.key]; omega)
+      simp [View.key] at this; omega
     have hno2 : ∀ w', (w', u) ∉ B.I := by
       intro w' hw'
       have hk' := hIok _ hw'
-      simp only [ChordOK] at hk'
-      have := hmin (.inM (w', u)) hw' rfl (by simp only [View.key]; omega)
-      simp only [View.key] at this; omega
-    simp only [label]
+      simp [ChordOK] at hk'
+      have := hmin (.inM (w', u)) hw' rfl (by simp [View.key]; omega)
+      simp [View.key] at this; omega
+    simp [label]
     rw [hy, encC3 hInc hIok hc hno hno2]
   | inP c =>
     rcases c with ⟨a, b⟩
-    simp only [ViewOK] at hwok
-    simp only [View.tail] at hwt
+    simp [ViewOK] at hwok
+    simp [View.tail] at hwt
     subst hwt
-    simp only [View.key] at hpos
+    simp [View.key] at hpos
     have hmin2 : ∀ w', (a, w') ∈ B.I → v < w' → b ≤ w' := by
       intro w' hw' hvw
       have hk' := hIok _ hw'
-      simp only [ChordOK] at hk'
-      have := hmin (.inP (a, w')) hw' rfl (by simp only [View.key]; omega)
-      simp only [View.key] at this; omega
-    simp only [label]
+      simp [ChordOK] at hk'
+      have := hmin (.inP (a, w')) hw' rfl (by simp [View.key]; omega)
+      simp [View.key] at this; omega
+    simp [label]
     rw [encC1 hInc hIok hc hwok (by omega) hmin2]
   | inM c =>
     rcases c with ⟨a, b⟩
-    simp only [ViewOK] at hwok
-    simp only [View.tail] at hwt
+    simp [ViewOK] at hwok
+    simp [View.tail] at hwt
     subst hwt
     have hkw := hIok _ hwok
-    simp only [ChordOK] at hkw
+    simp [ChordOK] at hkw
     have hno : ∀ w', (b, w') ∈ B.I → w' ≤ v := by
       intro w' hw'
       have hk' := hIok _ hw'
-      simp only [ChordOK] at hk'
+      simp [ChordOK] at hk'
       by_contra hlt
-      have := hmin (.inP (b, w')) hw' rfl (by simp only [View.key]; omega)
-      simp only [View.key] at this; omega
+      have := hmin (.inP (b, w')) hw' rfl (by simp [View.key]; omega)
+      simp [View.key] at this; omega
     have hmin2 : ∀ w', (w', b) ∈ B.I → a ≤ w' := by
       intro w' hw'
       have hk' := hIok _ hw'
-      simp only [ChordOK] at hk'
-      have := hmin (.inM (w', b)) hw' rfl (by simp only [View.key]; omega)
-      simp only [View.key] at this; omega
-    simp only [label]
+      simp [ChordOK] at hk'
+      have := hmin (.inM (w', b)) hw' rfl (by simp [View.key]; omega)
+      simp [View.key] at this; omega
+    simp [label]
     rw [encC2 hInc hIok hc hwok hno hmin2]
   | outP c =>
     rcases c with ⟨a, b⟩
     have hk' := hOok _ hwok
-    simp only [ChordOK] at hk'
-    simp only [View.key] at hle; omega
+    simp [ChordOK] at hk'
+    simp [View.key] at hle; omega
   | outM c =>
     rcases c with ⟨a, b⟩
     have hk' := hOok _ hwok
-    simp only [ChordOK] at hk'
-    simp only [View.key] at hle; omega
+    simp [ChordOK] at hk'
+    simp [View.key] at hle; omega
 
 /-- In the wrap-around case at a vertex `t`, the next dart is the forward spine dart. -/
 theorem eq_spF_of_wrap (hV : B.Valid) {t : ℕ} (ht : t < B.N) {w : View} (hwok : B.ViewOK w)
@@ -949,16 +943,16 @@ theorem eq_spF_of_wrap (hV : B.Valid) {t : ℕ} (ht : t < B.N) {w : View} (hwok 
   obtain ⟨hN, -, -, hIok, hOok, -, -⟩ := hV
   have h0 := hmin (.spF t) ht rfl
   cases w with
-  | spF y => simp only [View.tail] at hwt; rw [hwt]
-  | spB y => simp only [View.key] at h0; omega
+  | spF y => simp [View.tail] at hwt; rw [hwt]
+  | spB y => simp [View.key] at h0; omega
   | inP c =>
-    have hk := hIok _ hwok; simp only [ChordOK] at hk; simp only [View.key] at h0; omega
+    have hk := hIok _ hwok; simp [ChordOK] at hk; simp [View.key] at h0; omega
   | inM c =>
-    have hk := hIok _ hwok; simp only [ChordOK] at hk; simp only [View.key] at h0; omega
+    have hk := hIok _ hwok; simp [ChordOK] at hk; simp [View.key] at h0; omega
   | outP c =>
-    have hk := hOok _ hwok; simp only [ChordOK] at hk; simp only [View.key] at h0; omega
+    have hk := hOok _ hwok; simp [ChordOK] at hk; simp [View.key] at h0; omega
   | outM c =>
-    have hk := hOok _ hwok; simp only [ChordOK] at hk; simp only [View.key] at h0; omega
+    have hk := hOok _ hwok; simp [ChordOK] at hk; simp [View.key] at h0; omega
 
 /-- Around a forward spine dart. -/
 theorem label_next_spF (hV : B.Valid) {x : ℕ} (hx : x < B.N) {w : View}
@@ -972,57 +966,57 @@ theorem label_next_spF (hV : B.Valid) {x : ℕ} (hx : x < B.N) {w : View}
     | spF y => simp only [View.key] at hlt; omega
     | spB y => simp only [View.key] at hlt; omega
     | inP c =>
-      have hk := hIok _ hwok; simp only [ChordOK] at hk; simp only [View.key] at hlt; omega
+      have hk := hIok _ hwok; simp [ChordOK] at hk; simp [View.key] at hlt; omega
     | inM c =>
-      have hk := hIok _ hwok; simp only [ChordOK] at hk; simp only [View.key] at hlt; omega
+      have hk := hIok _ hwok; simp [ChordOK] at hk; simp [View.key] at hlt; omega
     | outM c =>
       rcases c with ⟨a, b⟩
-      simp only [ViewOK] at hwok
-      simp only [View.tail] at hwt
+      simp [ViewOK] at hwok
+      simp [View.tail] at hwt
       subst hwt
       have hmax : ∀ w', (w', (x + 1) % B.N) ∈ B.O → w' ≤ a := by
         intro w' hw'
         have hk' := hOok _ hw'
-        simp only [ChordOK] at hk'
-        have := hmin (.outM (w', (x + 1) % B.N)) hw' rfl (by simp only [View.key]; omega)
-        simp only [View.key] at this; omega
-      simp only [label]
+        simp [ChordOK] at hk'
+        have := hmin (.outM (w', (x + 1) % B.N)) hw' rfl (by simp [View.key]; omega)
+        simp [View.key] at this; omega
+      simp [label]
       rw [encD1 hOnc hOok hx hwok hmax]
     | outP c =>
       rcases c with ⟨a, b⟩
-      simp only [ViewOK] at hwok
-      simp only [View.tail] at hwt
+      simp [ViewOK] at hwok
+      simp [View.tail] at hwt
       subst hwt
       have hk := hOok _ hwok
-      simp only [ChordOK] at hk
+      simp [ChordOK] at hk
       have hno : ∀ w', (w', (x + 1) % B.N) ∉ B.O := by
         intro w' hw'
         have hk' := hOok _ hw'
-        simp only [ChordOK] at hk'
-        have := hmin (.outM (w', (x + 1) % B.N)) hw' rfl (by simp only [View.key]; omega)
-        simp only [View.key] at this; omega
+        simp [ChordOK] at hk'
+        have := hmin (.outM (w', (x + 1) % B.N)) hw' rfl (by simp [View.key]; omega)
+        simp [View.key] at this; omega
       have hmax : ∀ w', ((x + 1) % B.N, w') ∈ B.O → w' ≤ b := by
         intro w' hw'
         have hk' := hOok _ hw'
-        simp only [ChordOK] at hk'
-        have := hmin (.outP ((x + 1) % B.N, w')) hw' rfl (by simp only [View.key]; omega)
-        simp only [View.key] at this; omega
-      simp only [label]
+        simp [ChordOK] at hk'
+        have := hmin (.outP ((x + 1) % B.N, w')) hw' rfl (by simp [View.key]; omega)
+        simp [View.key] at this; omega
+      simp [label]
       rw [encD2 hOnc hOok hx hwok hno hmax]
   · have hw := eq_spF_of_wrap hV' hhN hwok hwt hmin
     subst hw
     have hno : ∀ p ∈ B.O, p.1 ≠ (x + 1) % B.N ∧ p.2 ≠ (x + 1) % B.N := by
       intro p hp
       have hk := hOok p hp
-      simp only [ChordOK] at hk
+      simp [ChordOK] at hk
       constructor
       · intro h1
         have := hall (.outP p) hp h1
-        simp only [View.key] at this; omega
+        simp [View.key] at this; omega
       · intro h2
         have := hall (.outM p) hp h2
-        simp only [View.key] at this; omega
-    simp only [label]
+        simp [View.key] at this; omega
+    simp [label]
     rw [encD3 hOnc hOok hx hno]
 
 /-- Around the backward dart of an outer chord. -/
@@ -1032,46 +1026,46 @@ theorem label_next_outM (hV : B.Valid) {u v : ℕ} (hc : (u, v) ∈ B.O) {w : Vi
   obtain ⟨hN, -, -, hIok, hOok, hInc, hOnc⟩ := hV
   obtain ⟨hwok, hwt, hbr⟩ := hw
   have hk := hOok _ hc
-  simp only [ChordOK] at hk
+  simp [ChordOK] at hk
   rcases hbr with ⟨hlt, hmin⟩ | ⟨hall, hmin⟩
   · cases w with
     | spF y => simp only [View.key] at hlt; omega
-    | spB y => simp only [View.key] at hlt; omega
+    | spB y => simp [View.key] at hlt; omega
     | inP c =>
-      have hk' := hIok _ hwok; simp only [ChordOK] at hk'; simp only [View.key] at hlt; omega
+      have hk' := hIok _ hwok; simp [ChordOK] at hk'; simp [View.key] at hlt; omega
     | inM c =>
-      have hk' := hIok _ hwok; simp only [ChordOK] at hk'; simp only [View.key] at hlt; omega
+      have hk' := hIok _ hwok; simp [ChordOK] at hk'; simp [View.key] at hlt; omega
     | outM c =>
       rcases c with ⟨a, b⟩
-      have hk' := hOok _ hwok; simp only [ChordOK] at hk'
-      simp only [View.tail] at hwt
-      simp only [View.key] at hlt; omega
+      have hk' := hOok _ hwok; simp [ChordOK] at hk'
+      simp [View.tail] at hwt
+      simp [View.key] at hlt; omega
     | outP c =>
       rcases c with ⟨a, b⟩
-      simp only [ViewOK] at hwok
-      simp only [View.tail] at hwt
+      simp [ViewOK] at hwok
+      simp [View.tail] at hwt
       subst hwt
       have hk' := hOok _ hwok
-      simp only [ChordOK] at hk'
-      simp only [View.key] at hlt
+      simp [ChordOK] at hk'
+      simp [View.key] at hlt
       have hmax : ∀ w', (a, w') ∈ B.O → w' < v → w' ≤ b := by
         intro w' hw' hwv
         have hk'' := hOok _ hw'
-        simp only [ChordOK] at hk''
-        have := hmin (.outP (a, w')) hw' rfl (by simp only [View.key]; omega)
-        simp only [View.key] at this; omega
-      simp only [label]
+        simp [ChordOK] at hk''
+        have := hmin (.outP (a, w')) hw' rfl (by simp [View.key]; omega)
+        simp [View.key] at this; omega
+      simp [label]
       rw [encE1 hOnc hOok hc hwok (by omega) hmax]
   · have hw := eq_spF_of_wrap hV' (by omega) hwok hwt hmin
     subst hw
     have hno : ∀ w', (u, w') ∈ B.O → v ≤ w' := by
       intro w' hw'
       have hk' := hOok _ hw'
-      simp only [ChordOK] at hk'
+      simp [ChordOK] at hk'
       by_contra hlt
       have := hall (.outP (u, w')) hw' rfl
-      simp only [View.key] at this; omega
-    simp only [label]
+      simp [View.key] at this; omega
+    simp [label]
     rw [encE2 hOnc hOok hc hno]
 
 /-- Around the forward dart of an outer chord. -/
@@ -1081,69 +1075,69 @@ theorem label_next_outP (hV : B.Valid) {u v : ℕ} (hc : (u, v) ∈ B.O) {w : Vi
   obtain ⟨hN, -, -, hIok, hOok, hInc, hOnc⟩ := hV
   obtain ⟨hwok, hwt, hbr⟩ := hw
   have hk := hOok _ hc
-  simp only [ChordOK] at hk
+  simp [ChordOK] at hk
   rcases hbr with ⟨hlt, hmin⟩ | ⟨hall, hmin⟩
   · cases w with
     | spF y => simp only [View.key] at hlt; omega
-    | spB y => simp only [View.key] at hlt; omega
+    | spB y => simp [View.key] at hlt; omega
     | inP c =>
-      have hk' := hIok _ hwok; simp only [ChordOK] at hk'; simp only [View.key] at hlt; omega
+      have hk' := hIok _ hwok; simp [ChordOK] at hk'; simp [View.key] at hlt; omega
     | inM c =>
-      have hk' := hIok _ hwok; simp only [ChordOK] at hk'; simp only [View.key] at hlt; omega
+      have hk' := hIok _ hwok; simp [ChordOK] at hk'; simp [View.key] at hlt; omega
     | outM c =>
       rcases c with ⟨a, b⟩
-      simp only [ViewOK] at hwok
-      simp only [View.tail] at hwt
+      simp [ViewOK] at hwok
+      simp [View.tail] at hwt
       subst hwt
       have hk' := hOok _ hwok
-      simp only [ChordOK] at hk'
-      simp only [View.key] at hlt
+      simp [ChordOK] at hk'
+      simp [View.key] at hlt
       have hmax : ∀ w', (w', b) ∈ B.O → w' < u → w' ≤ a := by
         intro w' hw' hwu
         have hk'' := hOok _ hw'
-        simp only [ChordOK] at hk''
-        have := hmin (.outM (w', b)) hw' rfl (by simp only [View.key]; omega)
-        simp only [View.key] at this; omega
-      simp only [label]
+        simp [ChordOK] at hk''
+        have := hmin (.outM (w', b)) hw' rfl (by simp [View.key]; omega)
+        simp [View.key] at this; omega
+      simp [label]
       rw [encF1 hOnc hOok hc hwok (by omega) hmax]
     | outP c =>
       rcases c with ⟨a, b⟩
-      simp only [ViewOK] at hwok
-      simp only [View.tail] at hwt
+      simp [ViewOK] at hwok
+      simp [View.tail] at hwt
       subst hwt
       have hk' := hOok _ hwok
-      simp only [ChordOK] at hk'
+      simp [ChordOK] at hk'
       have hno : ∀ w', (w', a) ∈ B.O → u ≤ w' := by
         intro w' hw'
         have hk'' := hOok _ hw'
-        simp only [ChordOK] at hk''
+        simp [ChordOK] at hk''
         by_contra hlt'
-        have := hmin (.outM (w', a)) hw' rfl (by simp only [View.key]; omega)
-        simp only [View.key] at this; omega
+        have := hmin (.outM (w', a)) hw' rfl (by simp [View.key]; omega)
+        simp [View.key] at this; omega
       have hmax : ∀ w', (a, w') ∈ B.O → w' ≤ b := by
         intro w' hw'
         have hk'' := hOok _ hw'
-        simp only [ChordOK] at hk''
-        have := hmin (.outP (a, w')) hw' rfl (by simp only [View.key]; omega)
-        simp only [View.key] at this; omega
-      simp only [label]
+        simp [ChordOK] at hk''
+        have := hmin (.outP (a, w')) hw' rfl (by simp [View.key]; omega)
+        simp [View.key] at this; omega
+      simp [label]
       rw [encF2 hOnc hOok hc hwok hno hmax]
   · have hw := eq_spF_of_wrap hV' (by omega) hwok hwt hmin
     subst hw
     have hno : ∀ w', (w', v) ∈ B.O → u ≤ w' := by
       intro w' hw'
       have hk' := hOok _ hw'
-      simp only [ChordOK] at hk'
+      simp [ChordOK] at hk'
       by_contra hlt
       have := hall (.outM (w', v)) hw' rfl
-      simp only [View.key] at this; omega
+      simp [View.key] at this; omega
     have hno2 : ∀ w', (v, w') ∉ B.O := by
       intro w' hw'
       have hk' := hOok _ hw'
-      simp only [ChordOK] at hk'
+      simp [ChordOK] at hk'
       have := hall (.outP (v, w')) hw' rfl
-      simp only [View.key] at this; omega
-    simp only [label]
+      simp [View.key] at this; omega
+    simp [label]
     rw [encF3 hOnc hOok hc hno hno2]
 
 /-- **The face label is invariant**: the dart following the reverse of `v` at the head of `v`
@@ -1172,38 +1166,31 @@ section Darts
 
 variable {B}
 
-theorem getD_mem {L : List (ℕ × ℕ)} {i : ℕ} (hi : i < L.length) : L.getD i (0, 0) ∈ L := by
-  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]
-  exact List.getElem_mem hi
+theorem getD_mem {L : List (ℕ × ℕ)} {i : ℕ} (hi : i < L.length) : L.getD i (0, 0) ∈ L := by simp_all
 
-theorem getD_eq {L : List (ℕ × ℕ)} {i : ℕ} (hi : i < L.length) : L.getD i (0, 0) = L[i] := by
-  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]
-  rfl
+theorem getD_eq {L : List (ℕ × ℕ)} {i : ℕ} (hi : i < L.length) : L.getD i (0, 0) = L[i] := by simp_all
 
 /-- Every dart has a kind that exists. -/
 theorem view_ok {d : ℕ} (hd : d < 2 * B.E) : B.ViewOK (B.view d) := by
   unfold view E at *
-  split_ifs with h1 h2 h3 h4 h5 <;> simp only [ViewOK]
+  split_ifs with h1 h2 h3 h4 h5 <;> simp [ViewOK]
   · exact h1
   · exact h1
-  · exact getD_mem (by omega)
-  · exact getD_mem (by omega)
-  · exact getD_mem (by omega)
-  · exact getD_mem (by omega)
+  all_goals exact getD_mem (by omega)
 
 /-- Every existing kind is a dart. -/
 theorem exists_view {v : View} (hv : B.ViewOK v) : ∃ d, d < 2 * B.E ∧ B.view d = v := by
   unfold E
   cases v with
   | spF x =>
-    refine ⟨2 * x, by simp only [ViewOK] at hv; omega, ?_⟩
-    simp only [ViewOK] at hv
+    refine ⟨2 * x, by simp [ViewOK] at hv; omega, ?_⟩
+    simp [ViewOK] at hv
     unfold view
     rw [ite_t (by omega), ite_t (by omega)]
     congr 1; omega
   | spB x =>
-    refine ⟨2 * x + 1, by simp only [ViewOK] at hv; omega, ?_⟩
-    simp only [ViewOK] at hv
+    refine ⟨2 * x + 1, by simp [ViewOK] at hv; omega, ?_⟩
+    simp [ViewOK] at hv
     unfold view
     rw [ite_t (by omega), ite_f (by omega)]
     congr 1; omega
@@ -1247,14 +1234,11 @@ theorem view_inj (hV : B.Valid) {d d' : ℕ} (hd : d < 2 * B.E) (hd' : d' < 2 * 
 /-- The opposite dart as a number. -/
 def oppN (d : ℕ) : ℕ := if d % 2 = 0 then d + 1 else d - 1
 
-theorem oppN_lt {d : ℕ} (hd : d < 2 * B.E) : oppN d < 2 * B.E := by
-  unfold oppN; split_ifs <;> omega
+theorem oppN_lt {d : ℕ} (hd : d < 2 * B.E) : oppN d < 2 * B.E := by grind [oppN]
 
-theorem oppN_oppN (d : ℕ) : oppN (oppN d) = d := by
-  unfold oppN; split_ifs <;> omega
+theorem oppN_oppN (d : ℕ) : oppN (oppN d) = d := by grind [oppN]
 
-theorem oppN_ne (d : ℕ) : oppN d ≠ d := by
-  unfold oppN; split_ifs <;> omega
+theorem oppN_ne (d : ℕ) : oppN d ≠ d := by grind [oppN]
 
 theorem view_oppN (d : ℕ) : B.view (oppN d) = (B.view d).rev := by
   have h1 : oppN d / 2 = d / 2 := by unfold oppN; split_ifs <;> omega
@@ -1263,10 +1247,10 @@ theorem view_oppN (d : ℕ) : B.view (oppN d) = (B.view d).rev := by
   rw [h1]
   by_cases hp : d % 2 = 0
   · have hq : ¬ oppN d % 2 = 0 := fun h => (h2.1 h) hp
-    simp only [hp, hq, ite_true, ite_false]
+    simp [hp, hq]
     split_ifs <;> rfl
   · have hq : oppN d % 2 = 0 := h2.2 hp
-    simp only [hp, hq, ite_true, ite_false]
+    simp [hp, hq]
     split_ifs <;> rfl
 
 theorem tail_lt (hV : B.Valid) {v : View} (hv : B.ViewOK v) : View.tail B.N v < B.N := by
@@ -1274,9 +1258,9 @@ theorem tail_lt (hV : B.Valid) {v : View} (hv : B.ViewOK v) : View.tail B.N v < 
   cases v with
   | spF x => exact hv
   | spB x => exact Nat.mod_lt _ (by omega)
-  | inP c => have := (hIok _ hv).2.1; have := (hIok _ hv).1; simp only [View.tail]; omega
+  | inP c => have := (hIok _ hv).2.1; have := (hIok _ hv).1; simp [View.tail]; omega
   | inM c => exact (hIok _ hv).2.1
-  | outP c => have := (hOok _ hv).2.1; have := (hOok _ hv).1; simp only [View.tail]; omega
+  | outP c => have := (hOok _ hv).2.1; have := (hOok _ hv).1; simp [View.tail]; omega
   | outM c => exact (hOok _ hv).2.1
 
 /-- **Keys are injective at a vertex.** -/
@@ -1287,80 +1271,80 @@ theorem key_inj (hV : B.Valid) {v v' : View} (hv : B.ViewOK v) (hv' : B.ViewOK v
   cases v with
   | spF x =>
     cases v' with
-    | spF y => simp only [View.tail] at ht; rw [ht]
-    | spB y => simp only [View.key] at hk; omega
-    | inP c => have := hIok _ hv'; simp only [ChordOK] at this; simp only [View.key] at hk; omega
-    | inM c => have := hIok _ hv'; simp only [ChordOK] at this; simp only [View.key] at hk; omega
-    | outP c => have := hOok _ hv'; simp only [ChordOK] at this; simp only [View.key] at hk; omega
-    | outM c => have := hOok _ hv'; simp only [ChordOK] at this; simp only [View.key] at hk; omega
+    | spF y => simp [View.tail] at ht; rw [ht]
+    | spB y => simp [View.key] at hk; omega
+    | inP c => have := hIok _ hv'; simp [ChordOK] at this; simp [View.key] at hk; omega
+    | inM c => have := hIok _ hv'; simp [ChordOK] at this; simp [View.key] at hk; omega
+    | outP c => have := hOok _ hv'; simp [ChordOK] at this; simp [View.key] at hk; omega
+    | outM c => have := hOok _ hv'; simp [ChordOK] at this; simp [View.key] at hk; omega
   | spB x =>
     cases v' with
-    | spF y => simp only [View.key] at hk; omega
+    | spF y => simp [View.key] at hk; omega
     | spB y =>
-      simp only [ViewOK] at hv hv'
-      simp only [View.tail] at ht
+      simp [ViewOK] at hv hv'
+      simp [View.tail] at ht
       have e1 := eq_pred_of_succ hv rfl
       have e2 := eq_pred_of_succ hv' rfl
       rw [e1, e2, ht]
-    | inP c => have := hIok _ hv'; simp only [ChordOK] at this; simp only [View.key] at hk; omega
-    | inM c => have := hIok _ hv'; simp only [ChordOK] at this; simp only [View.key] at hk; omega
-    | outP c => have := hOok _ hv'; simp only [ChordOK] at this; simp only [View.key] at hk; omega
-    | outM c => have := hOok _ hv'; simp only [ChordOK] at this; simp only [View.key] at hk; omega
+    | inP c => have := hIok _ hv'; simp [ChordOK] at this; simp [View.key] at hk; omega
+    | inM c => have := hIok _ hv'; simp [ChordOK] at this; simp [View.key] at hk; omega
+    | outP c => have := hOok _ hv'; simp [ChordOK] at this; simp [View.key] at hk; omega
+    | outM c => have := hOok _ hv'; simp [ChordOK] at this; simp [View.key] at hk; omega
   | inP c =>
-    have h0 := hIok _ hv; simp only [ChordOK] at h0
+    have h0 := hIok _ hv; simp [ChordOK] at h0
     cases v' with
-    | spF y => simp only [View.key] at hk; omega
-    | spB y => simp only [View.key] at hk; omega
+    | spF y => simp [View.key] at hk; omega
+    | spB y => simp [View.key] at hk; omega
     | inP c' =>
-      have := hIok _ hv'; simp only [ChordOK] at this
-      simp only [View.key, View.tail] at hk ht
+      have := hIok _ hv'; simp [ChordOK] at this
+      simp [View.key, View.tail] at hk ht
       rw [show c = c' from Prod.ext ht (by omega)]
     | inM c' =>
-      have := hIok _ hv'; simp only [ChordOK] at this
-      simp only [View.key, View.tail] at hk ht; omega
-    | outP c' => have := hOok _ hv'; simp only [ChordOK] at this; simp only [View.key] at hk; omega
-    | outM c' => have := hOok _ hv'; simp only [ChordOK] at this; simp only [View.key] at hk; omega
+      have := hIok _ hv'; simp [ChordOK] at this
+      simp [View.key, View.tail] at hk ht; omega
+    | outP c' => have := hOok _ hv'; simp [ChordOK] at this; simp [View.key] at hk; omega
+    | outM c' => have := hOok _ hv'; simp [ChordOK] at this; simp [View.key] at hk; omega
   | inM c =>
-    have h0 := hIok _ hv; simp only [ChordOK] at h0
+    have h0 := hIok _ hv; simp [ChordOK] at h0
     cases v' with
-    | spF y => simp only [View.key] at hk; omega
-    | spB y => simp only [View.key] at hk; omega
+    | spF y => simp [View.key] at hk; omega
+    | spB y => simp [View.key] at hk; omega
     | inP c' =>
-      have := hIok _ hv'; simp only [ChordOK] at this
-      simp only [View.key, View.tail] at hk ht; omega
+      have := hIok _ hv'; simp [ChordOK] at this
+      simp [View.key, View.tail] at hk ht; omega
     | inM c' =>
-      have := hIok _ hv'; simp only [ChordOK] at this
-      simp only [View.key, View.tail] at hk ht
+      have := hIok _ hv'; simp [ChordOK] at this
+      simp [View.key, View.tail] at hk ht
       rw [show c = c' from Prod.ext (by omega) ht]
-    | outP c' => have := hOok _ hv'; simp only [ChordOK] at this; simp only [View.key] at hk; omega
-    | outM c' => have := hOok _ hv'; simp only [ChordOK] at this; simp only [View.key] at hk; omega
+    | outP c' => have := hOok _ hv'; simp [ChordOK] at this; simp [View.key] at hk; omega
+    | outM c' => have := hOok _ hv'; simp [ChordOK] at this; simp [View.key] at hk; omega
   | outP c =>
-    have h0 := hOok _ hv; simp only [ChordOK] at h0
+    have h0 := hOok _ hv; simp [ChordOK] at h0
     cases v' with
-    | spF y => simp only [View.key] at hk; omega
-    | spB y => simp only [View.key] at hk; omega
-    | inP c' => have := hIok _ hv'; simp only [ChordOK] at this; simp only [View.key] at hk; omega
-    | inM c' => have := hIok _ hv'; simp only [ChordOK] at this; simp only [View.key] at hk; omega
+    | spF y => simp [View.key] at hk; omega
+    | spB y => simp [View.key] at hk; omega
+    | inP c' => have := hIok _ hv'; simp [ChordOK] at this; simp [View.key] at hk; omega
+    | inM c' => have := hIok _ hv'; simp [ChordOK] at this; simp [View.key] at hk; omega
     | outP c' =>
-      have := hOok _ hv'; simp only [ChordOK] at this
-      simp only [View.key, View.tail] at hk ht
+      have := hOok _ hv'; simp [ChordOK] at this
+      simp [View.key, View.tail] at hk ht
       rw [show c = c' from Prod.ext ht (by omega)]
     | outM c' =>
-      have := hOok _ hv'; simp only [ChordOK] at this
-      simp only [View.key, View.tail] at hk ht; omega
+      have := hOok _ hv'; simp [ChordOK] at this
+      simp [View.key, View.tail] at hk ht; omega
   | outM c =>
-    have h0 := hOok _ hv; simp only [ChordOK] at h0
+    have h0 := hOok _ hv; simp [ChordOK] at h0
     cases v' with
-    | spF y => simp only [View.key] at hk; omega
-    | spB y => simp only [View.key] at hk; omega
-    | inP c' => have := hIok _ hv'; simp only [ChordOK] at this; simp only [View.key] at hk; omega
-    | inM c' => have := hIok _ hv'; simp only [ChordOK] at this; simp only [View.key] at hk; omega
+    | spF y => simp [View.key] at hk; omega
+    | spB y => simp [View.key] at hk; omega
+    | inP c' => have := hIok _ hv'; simp [ChordOK] at this; simp [View.key] at hk; omega
+    | inM c' => have := hIok _ hv'; simp [ChordOK] at this; simp [View.key] at hk; omega
     | outP c' =>
-      have := hOok _ hv'; simp only [ChordOK] at this
-      simp only [View.key, View.tail] at hk ht; omega
+      have := hOok _ hv'; simp [ChordOK] at this
+      simp [View.key, View.tail] at hk ht; omega
     | outM c' =>
-      have := hOok _ hv'; simp only [ChordOK] at this
-      simp only [View.key, View.tail] at hk ht
+      have := hOok _ hv'; simp [ChordOK] at this
+      simp [View.key, View.tail] at hk ht
       rw [show c = c' from Prod.ext (by omega) ht]
 
 end Darts
@@ -1475,15 +1459,9 @@ noncomputable instance instFintypeFaceT (hV : B.Valid) : Fintype (FaceT hV) := F
 noncomputable instance instDecEqFaceT (hV : B.Valid) : DecidableEq (FaceT hV) :=
   Classical.decEq _
 
-theorem view_spF {s : ℕ} (hs : s < B.N) : B.view (2 * s) = .spF s := by
-  unfold view
-  rw [ite_t (by omega), ite_t (by omega)]
-  congr 1; omega
+theorem view_spF {s : ℕ} (hs : s < B.N) : B.view (2 * s) = .spF s := by grind [view]
 
-theorem view_spB {s : ℕ} (hs : s < B.N) : B.view (2 * s + 1) = .spB s := by
-  unfold view
-  rw [ite_t (by omega), ite_f (by omega)]
-  congr 1; omega
+theorem view_spB {s : ℕ} (hs : s < B.N) : B.view (2 * s + 1) = .spB s := by grind [view]
 
 theorem two_mul_lt {s : ℕ} (hs : s < B.N) : 2 * s < 2 * B.E := by unfold E; omega
 
@@ -1492,11 +1470,9 @@ theorem two_mul_add_one_lt {s : ℕ} (hs : s < B.N) : 2 * s + 1 < 2 * B.E := by 
 /-- **The book map is connected** (through the spine). -/
 theorem connected (hV : B.Valid) : (B.map hV).Connected := by
   intro S hrot hopp d hd e
-  have hN : 3 ≤ B.N := hV.1
-  -- a set closed under the rotation contains whole vertices
   have hvert : ∀ x ∈ S, ∀ y : Fin (2 * B.E), gN y = gN x → y ∈ S := by
     intro x hx y hy
-    have hsc : (rotP hV).SameCycle x y := csucc_sameCycle (keyInj hV) hy.symm
+    have hsc := csucc_sameCycle (keyInj hV) hy.symm
     obtain ⟨n, rfl⟩ := hsc.exists_nat_pow_eq
     clear hsc hy
     induction n with
@@ -1522,7 +1498,7 @@ theorem connected (hV : B.Valid) : (B.map hV).Connected := by
       rw [hy]
       show (t + (j + 1)) % B.N = View.tail B.N (B.view (oppN (2 * s)))
       rw [show oppN (2 * s) = 2 * s + 1 by unfold oppN; split_ifs <;> omega, view_spB hsN]
-      simp only [View.tail]
+      simp [View.tail]
       rw [hs, ← Nat.add_assoc, Nat.mod_add_mod]
   have heN : gN e < B.N := tail_lt hV (view_ok e.2)
   refine hstep (gN e + B.N - t) e ?_
@@ -1534,8 +1510,8 @@ noncomputable def labelQ (hV : B.Valid) : FaceT hV → Bool × Finset (ℕ × �
 
 theorem Sup_inj {L : List (ℕ × ℕ)} {c c' : ℕ × ℕ} (hc : c ∈ L) (hc' : c' ∈ L)
     (h : Sup L c = Sup L c') : c = c' := by
-  have h1 : c ∈ Sup L c' := h ▸ mem_Sup.2 ⟨hc, le_rfl, le_rfl⟩
-  have h2 : c' ∈ Sup L c := h.symm ▸ mem_Sup.2 ⟨hc', le_rfl, le_rfl⟩
+  have h1 := h ▸ mem_Sup.2 ⟨hc, le_rfl, le_rfl⟩
+  have h2 := h.symm ▸ mem_Sup.2 ⟨hc', le_rfl, le_rfl⟩
   rw [mem_Sup] at h1 h2
   exact Prod.ext (by omega) (by omega)
 
@@ -1595,7 +1571,7 @@ theorem card_face_ge (hV : B.Valid) :
         (List.getElem_mem _) hab))]
   have h1 := Finset.card_le_card_of_injOn f hmaps hinj
   have h2 := Finset.card_image_le (s := (Finset.univ : Finset (FaceT hV))) (f := labelQ hV)
-  simp only [Finset.card_univ, Fintype.card_sum, Fintype.card_option, Fintype.card_fin] at h1 h2
+  simp [Finset.card_univ, Fintype.card_sum, Fintype.card_option, Fintype.card_fin] at h1 h2
   omega
 
 /-- **Planarity of the two-page book map.** -/

@@ -102,25 +102,14 @@ theorem ext_iff' (u v w : ℝ) : 0 < (u - v) * (w - v) ↔ (v < u ∧ v < w) ∨
   · intro h
     rcases lt_trichotomy u v with h1 | h1 | h1
     · right; refine ⟨h1, ?_⟩; by_contra h2; push Not at h2; nlinarith
-    · subst h1; simp at h
-    · left; refine ⟨h1, ?_⟩; by_contra h2; push Not at h2; nlinarith
+    all_goals simp_all
   · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩) <;> nlinarith
 
 theorem nearU_iff' {u v w : ℝ} (h : (v < u ∧ v < w) ∨ (u < v ∧ w < v)) :
-    |u - v| < |w - v| ↔ ((v < u ∧ v < w) ∧ u < w) ∨ ((u < v ∧ w < v) ∧ w < u) := by
-  rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · rw [abs_of_pos (by linarith), abs_of_pos (by linarith)]
-    constructor
-    · intro h; left; exact ⟨⟨h1, h2⟩, by linarith⟩
-    · rintro (⟨-, h⟩ | ⟨⟨h3, -⟩, -⟩) <;> linarith
-  · rw [abs_of_neg (by linarith), abs_of_neg (by linarith)]
-    constructor
-    · intro h; right; exact ⟨⟨h1, h2⟩, by linarith⟩
-    · rintro (⟨⟨h3, -⟩, -⟩ | ⟨-, h⟩) <;> linarith
+    |u - v| < |w - v| ↔ ((v < u ∧ v < w) ∧ u < w) ∨ ((u < v ∧ w < v) ∧ w < u) := by grind
 
 /-! ## Execution -/
 
-set_option maxHeartbeats 4000000 in
 /-- The host points of `u, v, w`. -/
 theorem capLoad_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
     (hE : CEnv P W H C c) {k : ℕ} (h201 : c.nreg 50201 = k) (hk1 : 1 ≤ k) (hk2 : k + 1 ≤ C.m) :
@@ -129,10 +118,9 @@ theorem capLoad_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
       ∃ su sv sw : SymPt, SymPtIn c' 50130 su ∧ SymPtIn c' 50133 sv ∧ SymPtIn c' 50136 sw ∧
         su.Lt P.n ∧ sv.Lt P.n ∧ sw.Lt P.n ∧ su.eval (Qof P) = C.vertex (k - 1) ∧
         sv.eval (Qof P) = C.vertex k ∧ sw.eval (Qof P) = C.vertex (k + 1) := by
-  have hBcv : ∀ (d : ℕ) (r : ℕ), 50200 ≤ r → Bcv d r = false → True := fun _ _ _ _ => trivial
   have keep200 : ∀ {c₁ c₂ : Config} {d : ℕ}, FrameB (Bcv d) c₁ c₂ → d < 50200 → d + 3 ≤ 50200 →
       ∀ r, 50200 ≤ r → c₂.nreg r = c₁.nreg r := fun hf _ hd r hr => hf.1 r (by
-    simp only [Bcv, Bhost, Bool.or_eq_false_iff, beq_eq_false_iff_ne, decide_eq_false_iff_not]
+    simp [Bcv, Bhost]
     omega)
   have e₁ := Exec.subN (P := P) hE.wb 50120 50201 50032
   have hE₁ := hE.step e₁ (by decide)
@@ -144,7 +132,7 @@ theorem capLoad_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
   have e₃ := Exec.copyN (P := P) e₂.wb_right 50120 50201
   have hE₃ := hE₂.step e₃ (by decide)
   obtain ⟨c₄, k₄, e₄, hk₄, f₄, hE₄, sv, iv, lv, vv⟩ := cvLoad_exec _ hE₃ (k := k)
-    (by simp only [upd_same]; rw [r₂ 50201 (by norm_num), h201]) (by omega)
+    (by simp; rw [r₂ 50201 (by norm_num), h201]) (by omega)
     (dst := 50133) (by norm_num)
   have r₄ : ∀ r, 50200 ≤ r → c₄.nreg r = c.nreg r := fun r hr => by
     rw [keep200 f₄ (by norm_num) (by norm_num) r hr]; simp only
@@ -156,7 +144,7 @@ theorem capLoad_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
         have := hE₄.n_eq; omega)
   have hE₅ := hE₄.step e₅ (by decide)
   obtain ⟨c₆, k₆, e₆, hk₆, f₆, hE₆, sw, iw, lw, vw⟩ := cvLoad_exec _ hE₅ (k := k + 1)
-    (by simp only [upd_same]; rw [r₄ 50201 (by norm_num), h201, hE₄.r32])
+    (by simp; rw [r₄ 50201 (by norm_num), h201, hE₄.r32])
     (by omega) (dst := 50136) (by norm_num)
   have r₆ : ∀ r, 50200 ≤ r → c₆.nreg r = c.nreg r := fun r hr => by
     rw [keep200 f₆ (by norm_num) (by norm_num) r hr]; simp only
@@ -167,7 +155,7 @@ theorem capLoad_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
     simp only [upd]; rw [ite_eq_right (by omega)]) f₆ (by intro j h1 h2; interval_cases j <;> decide)
   have ex : Exec P W capLoad c c₆ (1 + (k₂ + (1 + (k₄ + (1 + k₆))))) :=
     .seq e₁ (.seq e₂ (.seq e₃ (.seq e₄ (.seq e₅ e₆))))
-  exact ⟨c₆, _, ex, by omega, hE₆, r₆, su, sv, sw, iu₆, iv₆, iw, lu, lv, lw, vu, vv, vw⟩
+  grind
 
 theorem BitIs.decEq {c : Config} {r : ℕ} {p : Prop} [Decidable p] (h : BitIs c r p) :
     decide (c.nreg r = 1) = decide p := by
@@ -175,7 +163,6 @@ theorem BitIs.decEq {c : Config} {r : ℕ} {p : Prop} [Decidable p] (h : BitIs c
   · rw [decide_eq_true hp]; exact decide_eq_true (h.2.2 hp)
   · rw [decide_eq_false hp]; exact decide_eq_false fun h' => hp (h.2.1 h')
 
-set_option maxHeartbeats 8000000 in
 /-- The tests after the loads. -/
 theorem capTail_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
     (hE : CEnv P W H C c) {su sv sw : SymPt} (iu : SymPtIn c 50130 su) (iv : SymPtIn c 50133 sv)
@@ -477,7 +464,7 @@ theorem capPrim_meets : Meets capPrim primBands (PrimPre CapIn) (PrimPost CapOut
     (fun _ _ => 10100) := by
   refine prim_meets (K := 9300) (fun r h => h) wr_capPrim ?_
   intro P W H C c₀ c _hC hE ⟨hk1, hk2⟩ hinp
-  have h201 : c.nreg 50201 = c₀.nreg 50201 := hinp 50201 (by norm_num) (by norm_num)
+  have h201 := hinp 50201 (by norm_num) (by norm_num)
   obtain ⟨c₁, k₁, e₁, hk₁, hE₁, -, su, sv, sw, iu, iv, iw, lu, lv, lw, vu, vv, vw⟩ :=
     capLoad_exec c hE h201 hk1 hk2
   obtain ⟨c₂, k₂, e₂, hk₂, hout⟩ := capTail_exec c₁ hE₁ iu iv iw lu lv lw
@@ -514,24 +501,24 @@ theorem hvPrim_meets : Meets hvPrim primBands (PrimPre HvIn) (PrimPost HvOut)
   have e₁ := Exec.copyN (P := P) hE.wb 50120 50201
   have hE₁ := hE.step e₁ (by decide)
   obtain ⟨c₂, k₂, e₂, hk₂, f₂, hE₂, sp, isp, lsp, vsp⟩ := cvLoad_exec _ hE₁ (k := c₀.nreg 50201)
-    (by simp only [upd_same]; exact h201) hk (dst := 50130) (by norm_num)
+    (by config_omega) hk (dst := 50130) (by norm_num)
   have h32 := hE₂.r32
   have hlen := hE.hlen
   have hw₂ := e₂.wb_right
   have key : ∀ (c₃ : Config) (v : ℕ), c₃.nreg 50210 = v → v = shv sp →
       HvOut P C c₀ c₃ := fun c₃ v h1 h2 => by
-    refine ⟨by rw [h1, h2]; cases sp <;> simp only [shv, SymPt.Lt] at lsp ⊢ <;> omega, ?_⟩
+    refine ⟨by rw [h1, h2]; cases sp <;> simp [shv, SymPt.Lt] at lsp ⊢ <;> omega, ?_⟩
     rw [h1, h2, ← eval_snd_shv, vsp]
   cases sp with
   | vtx i =>
     obtain ⟨i0, i1⟩ := isp
     have e₃ := Exec.copyN (P := P) hw₂ 50210 50131
-    exact ⟨_, _, .seq e₁ (.seq e₂ (.ifLtN_true (by rw [i0, h32]; omega) e₃)), by omega,
+    exact ⟨_, _, .seq e₁ (.seq e₂ (.ifLtN_true (by omega) e₃)), by omega,
       key _ (c₂.nreg 50131) (by simp) (by simp [i1, shv])⟩
   | onEdge e h =>
     obtain ⟨i0, i1, i2⟩ := isp
     have e₃ := Exec.copyN (P := P) hw₂ 50210 50132
-    exact ⟨_, _, .seq e₁ (.seq e₂ (.ifLtN_false (by rw [i0, h32]; omega) e₃)), by omega,
+    exact ⟨_, _, .seq e₁ (.seq e₂ (.ifLtN_false (by omega) e₃)), by omega,
       key _ (c₂.nreg 50132) (by simp) (by simp [i2, shv])⟩
 
 end

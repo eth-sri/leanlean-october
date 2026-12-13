@@ -45,7 +45,7 @@ theorem l41B_exec {O : OracleIface} (hG : GoodEnv P) (hWh : hostWords P.n ≤ W)
       (∀ r, ¬ CovRG r → ¬ L0RG r → r ≠ 160066 → r ≠ ALLOC → c8.nreg r = c5.nreg r) ∧
       c8.rreg = c5.rreg ∧ c8.rmem = c5.rmem ∧ c8.output = c5.output := by
   have hAl : ALLOC = 9999 := rfl
-  have hn3 : 3 ≤ P.n := hG.1.1
+  have hn3 := hG.1.1
   have hWn' : 128 * P.n + 3 ≤ W := by unfold hostWords at hWh; omega
   have hRaw := hR.holds
   have hΛ : 1 ≤ c.nmem h := by omega
@@ -91,17 +91,17 @@ theorem l41B_exec {O : OracleIface} (hG : GoodEnv P) (hWh : hostWords P.n ≤ W)
       by have := (tent (lam - 1) 0 (by omega) (Nat.succ_pos _)).1; omega, hent5,
       by omega, by nlinarith⟩
   obtain ⟨c6, k6, e6, hk6, hw6, h614, h615, hrec, hm65, fr6, hrr6, hrm6, ho6⟩ :=
-    coverS_exec (P := P) hw5 hCR hCT (by omega) s10 (by omega) (by omega) s14 s15
-  set j := (cover lam (a + L) a).length with hj
+    coverS_exec hw5 hCR hCT (by omega) s10 (by omega) (by omega) s14 s15
+  set j := (cover lam (a + L) a).length
   -- 7. the base of the leaves
-  obtain ⟨c7, k7, e7, hk7, hw7, b66, fr7, hm7, hrr7, hrm7, ho7⟩ := baseB_exec (P := P) hw6
+  obtain ⟨c7, k7, e7, hk7, hw7, b66, fr7, hm7, hrr7, hrm7, ho7⟩ := baseB_exec hw6
   have c75 : ∀ r, r ≠ 160066 → ¬ CovRG r → c7.nreg r = c5.nreg r := fun r a1 a2 => by
     rw [fr7 r a1, fr6 r a2]
   have c7A : c7.nreg ALLOC = A + 7 := by
     rw [c75 _ (by rw [hAl]; decide) (by rw [hAl]; unfold CovRG AscRG; decide)]; exact h5A
   -- 8. the level array of the leaves
   obtain ⟨c8, k8, e8, hk8, hw8, h8A, h8Ak, hent8, hm87, fr8, hrr8, hrm8, ho8⟩ :=
-    l0S_exec (P := P) hw7 c7A (by rw [fr7 _ (by decide)]; exact h615)
+    l0S_exec hw7 c7A (by rw [fr7 _ (by decide)]; exact h615)
       (by rw [fr7 _ (by decide)]; exact h614)
       (by rw [c75 _ (by decide) (by unfold CovRG AscRG; decide)]; exact s24)
       (by rw [c75 _ (by decide) (by unfold CovRG AscRG; decide)]; exact s81)
@@ -113,7 +113,7 @@ theorem l41B_exec {O : OracleIface} (hG : GoodEnv P) (hWh : hostWords P.n ≤ W)
     rw [hm87 x (Or.inl hx), hm7]
   have hLev : LevelAt P c8.nmem (A + 7 + 8 * j) (A + 7 + 6 * j) A (leafShp lam (a + L) a) :=
     leaves_levelAt hR (by omega) hlΛ (by omega) (by omega) (by omega)
-      (fun x hx => m5c x hx) hhost (by rw [hT]; exact hrec) m65
+      m5c hhost (by rw [hT]; exact hrec) m65
       (fun k hk => by
         obtain ⟨u1, u2⟩ := hent8 k hk
         exact ⟨u1, by rw [u2, hm7]⟩)

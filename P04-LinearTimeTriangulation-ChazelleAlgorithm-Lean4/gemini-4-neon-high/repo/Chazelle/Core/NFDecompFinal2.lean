@@ -74,7 +74,7 @@ theorem below_iff {r x : ℕ} (hr : r < R) (hx : ValidC R K pch σ x) :
         intro x hc hv hm
         rcases valid_range hK hRR h hch hisdn hI hna hv with ⟨a, b⟩ | ⟨a, b⟩
         · -- a chord node: descend to the child on the side of `r`
-          set k := x / 2 with hkdef
+          set k := x / 2
           have hxk : x = 2 * k := by omega
           have hmk : r ∈ gc k := by simpa [compOf, a] using hm
           obtain ⟨s, hs, hrs⟩ : ∃ s, s ≤ 1 ∧ r ∈ sideSet R prg pch isdn chOf s k := by
@@ -82,23 +82,23 @@ theorem below_iff {r x : ℕ} (hr : r < R) (hx : ValidC R K pch σ x) :
             · exact ⟨0, by norm_num, (mem_sideSet' hK hRR h hch hisdn hI hna).2 ⟨hr, hc0⟩⟩
             · refine ⟨1, le_rfl, (mem_sideSet' hK hRR h hch hisdn hI hna).2 ⟨hr, ?_⟩⟩
               unfold OnSide at hc0 ⊢
-              simp only [one_ne_zero, iff_false, iff_true] at hc0 ⊢
+              simp [one_ne_zero, iff_false, iff_true] at hc0 ⊢
               tauto
           obtain ⟨v1, v2, v3⟩ := slot_facts hK hRR h hch hisdn hI hna b hs
           obtain ⟨w, hw1, hw2⟩ := other_side hK hRR h hch hisdn hI hna (s := s) b
           have hlt : (compOf gc (if s = 0 then σ.dlo k else σ.dhi k)).card < (compOf gc x).card := by
             rw [v2]
-            have hck : compOf gc x = gc k := by simp only [compOf, ite_eq_left a]; rfl
+            have hck : compOf gc x = gc k := by simp [compOf, ite_eq_left a]; rfl
             rw [hck]
             apply Finset.card_lt_card
             refine Finset.ssubset_iff_subset_ne.2 ⟨Finset.inter_subset_left, fun e => ?_⟩
-            have : w ∈ gc k ∩ sideSet R prg pch isdn chOf s k := by rw [e]; exact hw1
+            have : w ∈ gc k ∩ sideSet R prg pch isdn chOf s k := by rwa [e]
             exact hw2 (Finset.mem_inter.1 this).2
-          obtain ⟨i, hi⟩ := ih _ (by omega) v1 (by rw [v2]; exact Finset.mem_inter.2 ⟨hmk, hrs⟩)
+          obtain ⟨i, hi⟩ := ih _ (by omega) v1 (by grind)
           refine ⟨i + 1, ?_⟩
           rw [Function.iterate_succ_apply', hi, parentCode_eq hK hRR h hch hisdn hI hna v1, v3, hxk]
         · have hmx : r = x / 2 := by simpa [compOf, show x % 2 ≠ 0 by omega] using hm
-          exact ⟨0, by simp only [Function.iterate_zero, id]; omega⟩
+          exact ⟨0, by simp [Function.iterate_zero, id]; omega⟩
     exact key _ _ le_rfl hx hrx
 
 /-- Out of range leaves go straight to the root. -/
@@ -113,11 +113,11 @@ theorem chain_out {r : ℕ} (hr : R ≤ r) (i : ℕ) (hi : 1 ≤ i) :
   | succ i ih =>
     rw [Function.iterate_succ_apply']
     rcases Nat.eq_zero_or_pos i with rfl | hi'
-    · simp only [Function.iterate_zero, id]
+    · simp [Function.iterate_zero, id]
       unfold NF.parentCode
       rw [ite_eq_right (by omega), show (2 * r + 1) / 2 = r by omega,
         withDec_lpar_out hK hRR h hch hisdn hI hna hr]
-    · rw [ih hi', hroot]
+    · grind
 
 /-- The regions of the low (high) side of a chord in the normal form. -/
 theorem side_iff {k r : ℕ} (hk : k < K) (s : ℕ) (_hs : s ≤ 1) :
@@ -126,7 +126,7 @@ theorem side_iff {k r : ℕ} (hk : k < K) (s : ℕ) (_hs : s ≤ 1) :
   obtain ⟨c1, c2, c3⟩ := hch k hk
   have hadj : (N').AdjAvoid k = AdjAv K (fun i => (N.chord i).up) (fun i => (N.chord i).dn) k := by
     funext a b
-    simp only [NF.AdjAvoid, AdjAv, withDec, NF.nChords, NF.chord] at hK ⊢
+    simp [NF.AdjAvoid, AdjAv, withDec, NF.nChords, NF.chord] at hK ⊢
     rw [hK]
   have hchord : (N').chord k = N.chord k := rfl
   rw [hadj, hchord, mem_sideSet' hK hRR h hch hisdn hI hna]
@@ -140,8 +140,7 @@ theorem side_iff {k r : ℕ} (hk : k < K) (s : ℕ) (_hs : s ≤ 1) :
     have := h.pos_prg _ c1 c2
     omega
   have hpc : prg (chOf k) ≠ chOf k := fun e => hnp (by rw [e]; exact ReflTransGen.refl)
-  have hstart : (if s = 0 then (N.chord k).dn else (N.chord k).up) < R := by
-    rcases hends with ⟨a1, a2⟩ | ⟨a1, a2⟩ <;> split_ifs <;> simp_all
+  have hstart : (if s = 0 then (N.chord k).dn else (N.chord k).up) < R := by grind
   rw [rtg_adjAv_iff h hch hk hstart]
   unfold OnSide
   apply and_congr_right
@@ -153,12 +152,10 @@ theorem side_iff {k r : ℕ} (hk : k < K) (s : ℕ) (_hs : s ≤ 1) :
     by_cases hs0 : s = 0
     · rw [ite_eq_left hs0, a2]
       exact ⟨fun _ => ⟨fun _ => hs0, fun _ => hd⟩, fun _ => ReflTransGen.refl⟩
-    · rw [ite_eq_right hs0, a1]
-      exact ⟨fun hh => absurd hh hnp, fun hh => absurd (hh.1 hd) hs0⟩
+    · simp_all
   · have hd : isdn (chOf k) ≠ 1 := fun hh => hpc ((hdn.1 hh).symm.trans a2).symm
     by_cases hs0 : s = 0
-    · rw [ite_eq_left hs0, a2]
-      exact ⟨fun hh => absurd hh hnp, fun hh => absurd (hh.2 hs0) hd⟩
+    · simp_all
     · rw [ite_eq_right hs0, a1]
       exact ⟨fun _ => ⟨fun hh => absurd hh hd, fun hh => absurd hh hs0⟩, fun _ => ReflTransGen.refl⟩
 
@@ -175,8 +172,7 @@ theorem chord_reach {e : ℕ} (he : e < K) :
     rcases h6 with ⟨-, a2, a3, -⟩ | ⟨p, hp, -, a1, a2, -⟩
     · rw [← hn, a2, a3]; rfl
     · rw [← hn, ← a2, Function.iterate_succ_apply, parentCode_eq hK hRR h hch hisdn hI hna hv]
-      have : pcode σ (2 * e) = 2 * p := by
-        unfold pcode; rw [ite_eq_left (by omega), show 2 * e / 2 = e by omega, a1]
+      have : pcode σ (2 * e) = 2 * p := by grind [pcode]
       rw [this]
       exact ih (cr p) (by omega) hp rfl
 
@@ -184,8 +180,8 @@ theorem chord_reach {e : ℕ} (he : e < K) :
 theorem isDecomp_final (hD : K = 0 ∨ 1 ≤ D) : IsDecomp (N') (decDepth D K) := by
   have hj := final_j hK hRR h hch hisdn hI hna
   obtain ⟨o1, o2, o3⟩ := hI.i8 hj
-  have hnc : (N').nChords = K := by simp only [NF.nChords, withDec] at hK ⊢; exact hK
-  have hnr : (N').nRegions = R := by simp only [NF.nRegions, withDec] at hRR ⊢; exact hRR
+  have hnc : (N').nChords = K := by simp [NF.nChords, withDec] at hK ⊢; exact hK
+  have hnr : (N').nRegions = R := by simp [NF.nRegions, withDec] at hRR ⊢; exact hRR
   have hrounds : rounds D K ≤ D * Nat.clog 2 (K + 1) := by
     rcases hD with h0 | h1
     · rw [h0, rounds_zero]; exact Nat.zero_le _
@@ -204,10 +200,9 @@ theorem isDecomp_final (hD : K = 0 ∨ 1 ≤ D) : IsDecomp (N') (decDepth D K) :
       refine ⟨fun ⟨i, hi⟩ => ?_, fun hh => absurd hh.1 (by omega)⟩
       exfalso
       rcases Nat.eq_zero_or_pos i with rfl | hi'
-      · simp only [Function.iterate_zero, id] at hi
+      · simp [Function.iterate_zero, id] at hi
         rcases valid_range hK hRR h hch hisdn hI hna hx with ⟨a, _⟩ | ⟨_, b⟩
-        · omega
-        · omega
+        all_goals omega
       · rw [chain_out hK hRR h hch hisdn hI hna hr i hi'] at hi
         exact hxr hi.symm
   -- the slots of a chord are not the root
@@ -217,7 +212,7 @@ theorem isDecomp_final (hD : K = 0 ∨ 1 ≤ D) : IsDecomp (N') (decDepth D K) :
     obtain ⟨w, hw1, hw2⟩ := other_side hK hRR h hch hisdn hI hna (s := s) hk
     obtain ⟨hr, -⟩ := final_cut hK hRR h hch hisdn hI hna hk
     obtain ⟨g1, -⟩ := hI.i1 k hk hr
-    have hw : w ∈ compOf gc σ.root := by rw [o2]; exact g1 hw1
+    have hw : w ∈ compOf gc σ.root := by grind
     rw [← e, v2] at hw
     exact hw2 (Finset.mem_inter.1 hw).2
   -- the slots of a chord
@@ -234,35 +229,34 @@ theorem isDecomp_final (hD : K = 0 ∨ 1 ≤ D) : IsDecomp (N') (decDepth D K) :
       have hmk : r ∈ gc k := by
         have := (below_iff hK hRR h hch hisdn hI hna hr hv2k).1 hkr
         simpa [compOf, show 2 * k % 2 = 0 by omega, show 2 * k / 2 = k by omega] using this
-      rw [Finset.mem_inter]
-      exact ⟨fun hh => hh.2.2, fun hh => ⟨hr, hmk, hh⟩⟩
+      simp_all
     · refine ⟨fun hh => absurd hh.1 hr, fun hh => ?_⟩
       rw [mem_sideSet' hK hRR h hch hisdn hI hna] at hh
       exact absurd hh.1 hr
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · simp only [withDec, NF.nChords, List.length_map, List.length_range] at hK ⊢
+  · simp [withDec, NF.nChords, List.length_map, List.length_range] at hK ⊢
     exact hK.symm
-  · simp only [withDec, NF.nRegions, List.length_map, List.length_range] at hRR ⊢
+  · simp [withDec, NF.nRegions, List.length_map, List.length_range] at hRR ⊢
     exact hRR.symm
   · intro k hk
     rw [hnc] at hk
     rw [hlohi k hk]
     obtain ⟨v1, -, v3⟩ := slot_facts hK hRR h hch hisdn hI hna hk (s := 0) (by norm_num)
     obtain ⟨w1, -, w3⟩ := slot_facts hK hRR h hch hisdn hI hna hk (s := 1) (by norm_num)
-    simp only [ite_true, one_ne_zero, ite_false] at v1 v3 w1 w3
+    simp [one_ne_zero] at v1 v3 w1 w3
     exact ⟨by rw [parentCode_eq hK hRR h hch hisdn hI hna v1, v3],
       by rw [parentCode_eq hK hRR h hch hisdn hI hna w1, w3]⟩
   · intro k hk r hkr
     rw [hnc] at hk
     rw [hlohi k hk]
     have := hslot k hk 0 (by norm_num) r hkr
-    simp only [ite_true] at this
+    simp at this
     exact this
   · intro k hk r hkr
     rw [hnc] at hk
     rw [hlohi k hk]
     have := hslot k hk 1 le_rfl r hkr
-    simp only [one_ne_zero, ite_false] at this
+    simp [one_ne_zero] at this
     exact this
   · intro r hr
     rw [hnr] at hr

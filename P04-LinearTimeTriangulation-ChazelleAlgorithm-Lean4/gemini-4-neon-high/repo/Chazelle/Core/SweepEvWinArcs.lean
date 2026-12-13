@@ -31,11 +31,11 @@ theorem arcsTask : ArcsTask := by
   classical
   set M := chainModel C with hMdef
   have hGM : GoodModel M := Or.inl ⟨C, hP, rfl⟩
-  have hM : WalkAx M := walkAx_of_goodModel hGM
+  have hM := walkAx_of_goodModel hGM
   set F := N.F M Q with hF
   have hN' := hN
   obtain ⟨hFam, -, -, reg, hRC, -, hAO, -, -⟩ := hN
-  set A := N.arcs.length with hA
+  set A := N.arcs.length
   set R := N.nRegions with hR
   -- 1. the arcs by region
   have h1 : A = ∑ r ∈ Finset.range R, ((Finset.range A).filter fun j => (N.arc j).reg = r).card := by
@@ -48,25 +48,25 @@ theorem arcsTask : ArcsTask := by
   have h2 : ∀ r, r < R → ((Finset.range A).filter fun j => (N.arc j).reg = r).card ≤
       M.deg F (reg r) + 1 := by
     intro r hr
-    have hU : reg r ∈ M.regions F := hRC.1 r hr
+    have hU := hRC.1 r hr
     obtain ⟨hfin, hle⟩ := arcsPerRegion M Q F hGM hFam (reg r) hU
     refine le_trans ?_ hle
     rw [← Set.ncard_coe_finset]
     refine Set.ncard_le_ncard_of_injOn (fun j => (M.key Q (N.arc j).s, M.key Q (N.arc j).e))
       (fun j hj => ?_) (fun j hj j' hj' h => ?_) hfin
-    · simp only [Finset.coe_filter, Finset.mem_range, Set.mem_ofPred_eq] at hj ⊢
+    · simp [Finset.coe_filter, Finset.mem_range, Set.mem_ofPred_eq] at hj ⊢
       have := (hAO.1 j hj.1).2
       rw [hj.2] at this
       exact this
-    · simp only [Finset.coe_filter, Finset.mem_range, Set.mem_ofPred_eq] at hj hj'
-      have hk : M.key Q (N.arc j).s = M.key Q (N.arc j').s := congrArg Prod.fst h
+    · simp [Finset.coe_filter, Finset.mem_range, Set.mem_ofPred_eq] at hj hj'
+      have hk := congrArg Prod.fst h
       exact hAO.2.1 j j' hj.1 hj'.1 (by rw [hj.2, hj'.2]) hk
   -- 3. the degrees sum to at most `2 K`
   have hsys := hM.sys F hFam.2.1 hFam.1
   have hpot := Merge.potential_le hsys hM.preconn hM.nonempty (subset_refl F) 0
   have himg : M.regions F = reg '' ((Finset.range R : Finset ℕ) : Set ℕ) := by
     ext U
-    simp only [Finset.coe_range, Set.mem_image, Set.mem_Iio]
+    simp [Finset.coe_range, Set.mem_image, Set.mem_Iio]
     constructor
     · intro hU; obtain ⟨r, hr, rfl⟩ := hRC.2.2 U hU; exact ⟨r, hr, rfl⟩
     · rintro ⟨r, hr, rfl⟩; exact hRC.1 r hr

@@ -135,7 +135,6 @@ section Steps
 variable {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx} {Ok : Polygon → Model → Prop}
   {J : Merge.Junction} {H : Host} {N₁ N₂ : NF} {E : ℕ} {z : Point}
 
-set_option maxHeartbeats 4000000 in
 /-- **The shared vertex** completes the candidates. -/
 theorem shared_irs (hsh : ShooterOK sh Bs F X Ok) (hBs : Bs ⊆ oracleBands) (hXl : X.CapLocal)
     (hA : AEnv P W X Ok J H N₁ N₂ E c₀) {c' : Config} (hI : IInv W c₀ c') (hQ : QState P J 0 z c)
@@ -149,25 +148,25 @@ theorem shared_irs (hsh : ShooterOK sh Bs F X Ok) (hBs : Bs ⊆ oracleBands) (hX
   have hP := hA.hP
   have hz2 : z.2 ≤ J.right.top.2 := by
     rw [hzs, ← J.right_vertex_zero]; exact J.right.vertex_snd_le_top (Nat.zero_le _)
-  have hbR : c.nreg bR = 1 := (hQ.hbR.2).2 hz2
+  have hbR := (hQ.hbR.2).2 hz2
   have hS := sideD₂ hA
   have hctx : ChainCtx P W c' (sw 21) J.right :=
-    hS.hctx.transport (hI.hin _ (by unfold IFix sw; omega)) (fun a ha => hI.hm a ha) hI.hA
+    hS.hctx.transport (hI.hin _) (fun a ha => hI.hm a ha) hI.hA
   have e41 : c'.nreg (sw 41) = cstR J 1 := by
-    rw [hI.hin _ (by unfold IFix sw; omega)]
+    rw [hI.hin _]
     obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, h40, -⟩ := hA.hst
     exact h40 1 (by norm_num)
   obtain ⟨hlt, hpar0, hpos0⟩ := shared_pos₂ (h := c.nreg qH - 1) hP (Qof P)
     (by rw [q.hzh, hzs])
   have hqh : c.nreg qH - 1 + 1 = c.nreg qH := by have := q.hh1; omega
   rw [hqh] at hpar0 hpos0
-  have hyS : |J.shared.2| < J.right.radius := absy_lt J.right J.shared_mem_right
+  have hyS := absy_lt J.right J.shared_mem_right
   unfold sharedS
   refine IRS.seq (K₁ := 35007) (K₂ := Klh c₀ F + 2)
     (callArr_irs (dsc := sw 21) (re := sw 41) (rh := qH) (rd := qD) (o := aO) hI hctx
-      (by unfold qH qD sw; omega) (by unfold aO sw; omega) (by rw [e41]; exact hlt)
+      (by decide) (by decide) (by omega)
       (by rw [e41, eH]; exact ⟨by rw [hpar0], by rw [hpar0]; exact one_pos, q.hhn⟩)
-      (by rw [e41, eH, hpos0]; exact hyS) (by omega)) ?_
+      (by grind) (by omega)) ?_
   rintro c₂ hI₂ hA₂ hA₂' ⟨harr, fr2, hA2, hm2⟩
   rw [e41, eH, eD] at harr
   unfold ArrAt at harr
@@ -193,10 +192,10 @@ theorem shared_irs (hsh : ShooterOK sh Bs F X Ok) (hBs : Bs ⊆ oracleBands) (hX
     rw [← hzs] at harr
     exact harr.2.2 hne p t hpt
   · rw [hk1] at hf
-    have hf1 : c₂.nreg aO = 1 := by have := harr.1; omega
+    have hf1 : c₂.nreg aO = 1 := by omega
     obtain ⟨hp, hpp, hA'⟩ := harr.2.1 hf1
     rw [← hzs] at hA'
-    have hzh' : ((Qof P).vtx (c.nreg qH - 1)).2 = z.2 := q.hzh
+    have hzh' := q.hzh
     obtain ⟨hgeo, hposA, hparA⟩ := lhGeo_arr hA' (h := c.nreg qH - 1) (by have := q.hhn; have := q.hh1; omega)
       hzh' hz2 (d := c.nreg qD) rfl
     rw [hqh] at hgeo hposA hparA
@@ -205,12 +204,10 @@ theorem shared_irs (hsh : ShooterOK sh Bs F X Ok) (hBs : Bs ⊆ oracleBands) (hX
       (Or.inl (by rw [hposA]; exact hz2))
     have hloc : (c₂.nreg (aO + 1) = 1 ∨ c₂.nreg (aO + 1) = 3) ∨
         (6 ≤ c₂.nreg (aO + 1) ∧ z ∈ J.right.set) := by
-      have hzr : z ∈ J.right.set := hzs ▸ J.shared_mem_right
+      have hzr := hzs ▸ J.shared_mem_right
       rcases hcls with h | ⟨h6, -⟩ | ⟨h6, -⟩
       · exact Or.inl h
-      · exact Or.inr ⟨h6, hzr⟩
-      · have h6' : c₂.nreg (aO + 1) = 2 * J.right.m + 6 := h6
-        exact Or.inr ⟨by omega, hzr⟩
+      all_goals simp_all
     have hacc₂ : AccOK P accA (ModB J (c.nreg bL) (c.nreg bR)) J.whole.radius z
         (dirOf (c₂.nreg qD)) L c₂ := by
       rw [eD2]

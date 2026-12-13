@@ -28,7 +28,7 @@ theorem stp_le_last {α : Type*} {f : α → ℝ} {l : List α} {y : α}
   intro a ha
   rcases List.mem_append.1 ha with h | h
   · exact (List.pairwise_append.1 hpw).2.2 a h y (List.mem_singleton_self y) |>.le
-  · rw [List.mem_singleton] at h; rw [h]
+  · simp_all
 
 namespace SCtx
 
@@ -38,7 +38,6 @@ variable {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx} {Ok : Poly
   (S : SCtx sh Bs F X Ok P W c₀ J N₁ N₂ c cw cs co c' A rs ax)
 include S
 
-set_option maxHeartbeats 4000000 in
 /-- **The log at the next key.** -/
 theorem log' : ∃ ls : List (ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ), ls.length = c'.nreg lC ∧
     LogRecsAt c'.nmem (c'.nreg lB) ls ∧ LogWords P J N₂ ls ∧
@@ -46,7 +45,6 @@ theorem log' : ∃ ls : List (ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ), ls
     ls.getLast? = some (c'.nreg kE, c'.nreg kH, c'.nreg kN, c'.nreg kL, c'.nreg (kL + 1),
       c'.nreg (kL + 2), c'.nreg (kL + 3)) := by
   classical
-  have hP := S.E.hP
   have hS₂ : (chainModel J.right).ChordFamily (Qof P) (N₂.F (chainModel J.right) (Qof P)) :=
     S.E.hNF₂.1
   obtain ⟨hlt, hpw, -⟩ := stp_next_key S.E S.L S.hI S.hd
@@ -65,28 +63,23 @@ theorem log' : ∃ ls : List (ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ), ls
   have l4 := S.L.lay4
   have hm : ∀ x, c.nreg lB ≤ x → x < c.nreg lB + 7 * c.nreg lC → c'.nmem x = c.nmem x :=
     fun x h1 h2 => stp_c'_mem S.L S.hI S.hd x (by omega) (by omega) (Or.inl h2)
-  set r' : ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ := (c'.nreg kE, c'.nreg kH, c'.nreg kN, c'.nreg kL,
+  set r' := (c'.nreg kE, c'.nreg kH, c'.nreg kN, c'.nreg kL,
     c'.nreg (kL + 1), c'.nreg (kL + 2), c'.nreg (kL + 3)) with hr'
   refine ⟨ls ++ [r'], by simp [hlen, hlC'], ?_, ?_, ?_, List.getLast?_concat⟩
   · -- the records
     intro i hi
-    simp only [List.length_append, List.length_singleton] at hi
+    simp [List.length_append] at hi
     rw [elB']
     rcases Nat.lt_or_ge i ls.length with h | h
     · rw [List.getD_append _ _ _ _ h]
       obtain ⟨a0, a1, a2, a3, a4, a5, a6⟩ := hrec i h
-      have hi' : i < c.nreg lC := hlen ▸ h
+      have hi' := hlen ▸ h
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-      · rw [hm _ (by omega) (by omega)]; exact a0
-      · rw [hm _ (by omega) (by omega)]; exact a1
-      · rw [hm _ (by omega) (by omega)]; exact a2
-      · rw [hm _ (by omega) (by omega)]; exact a3
-      · rw [hm _ (by omega) (by omega)]; exact a4
-      · rw [hm _ (by omega) (by omega)]; exact a5
-      · rw [hm _ (by omega) (by omega)]; exact a6
+      all_goals (rw [hm _ (by omega) (by omega)])
+      all_goals assumption
     · have hil : i = ls.length := by omega
       rw [List.getD_append_right _ _ _ _ h, show i - ls.length = 0 by omega, hil, hlen]
-      simp only [List.getD_cons_zero]
+      simp
       refine ⟨r0, r1, r2, ?_, ?_, ?_, ?_⟩
       · have := r3 0 (by norm_num); simpa using this
       · have := r3 1 (by norm_num)
@@ -107,13 +100,13 @@ theorem log' : ∃ ls : List (ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ), ls
   · -- the log so far
     obtain ⟨hne, hall, hhead, hpwl, hcons, hlab⟩ := hpre
     set es := logOf J (Qof P) N₂ ls with hes
-    set x' : ℕ × ℝ × Set (Set Point) := (c'.nreg kE,
+    set x' := (c'.nreg kE,
       (chainModel J.whole).param (Qof P) ⟨c'.nreg kE, c'.nreg kH⟩, curLab P J N₂ c') with hx'
     have hmap : logOf J (Qof P) N₂ (ls ++ [r']) = es ++ [x'] := by
       simp [logOf, hes, hx', hr', curLab]
     rw [hmap]
     -- the last entry of the old log is the key
-    set xc : ℕ × ℝ × Set (Set Point) := (c.nreg kE,
+    set xc := (c.nreg kE,
       (chainModel J.whole).param (Qof P) ⟨c.nreg kE, c.nreg kH⟩, curLab P J N₂ c) with hxc
     have hlastE : es.getLast? = some xc := by
       rw [hes, logOf, List.getLast?_map, hlast]
@@ -132,7 +125,7 @@ theorem log' : ∃ ls : List (ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ), ls
       obtain ⟨a, es', hae⟩ := List.exists_cons_of_ne_nil hne
       rw [hae] at hhead
       rw [hae] at hx
-      simp only [List.cons_append, List.head?_cons, Option.mem_def, Option.some.injEq] at hx
+      simp [List.head?_cons, Option.mem_def] at hx
       subst hx
       exact hhead a rfl
     · refine List.pairwise_append.2 ⟨hpwl, List.pairwise_singleton _ _, fun a ha b hb => ?_⟩
@@ -144,7 +137,7 @@ theorem log' : ∃ ls : List (ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ), ls
       rw [hxcoff] at this
       linarith
     · intro i hi
-      simp only [List.length_append, List.length_singleton] at hi
+      simp [List.length_append] at hi
       rcases Nat.lt_or_ge (i + 1) es.length with h | h
       · rw [List.getD_append _ _ _ _ (by omega), List.getD_append _ _ _ _ h]
         exact hcons i h
@@ -164,7 +157,7 @@ theorem log' : ∃ ls : List (ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ), ls
       · exact hlab x h
       · rw [List.mem_singleton] at h
         subst h
-        exact labIn_of_evInv hP hS₂.2.1 hS₂.1 hpw.1 hpw.2.1.1 hpw.2.1.2.1 hinv
+        exact labIn_of_evInv S.E.hP hS₂.2.1 hS₂.1 hpw.1 hpw.2.1.1 hpw.2.1.2.1 hinv
 
 end SCtx
 

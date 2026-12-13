@@ -26,18 +26,16 @@ open Chazelle.Jordan
 /-! ### Index arithmetic -/
 
 /-- `(s + i) % n + 1` and `s + i + 1` agree modulo `n`. -/
-theorem mod_add_one_mod (s i n : ℕ) : ((s + i) % n + 1) % n = (s + (i + 1)) % n := by
-  rw [Nat.mod_add_mod, Nat.add_assoc]
+theorem mod_add_one_mod (s i n : ℕ) : ((s + i) % n + 1) % n = (s + (i + 1)) % n := by grind
 
 /-- Surjectivity of `i ↦ (s + i) % n` on `range n`. -/
 theorem exists_rot_index {n : ℕ} (hn : 0 < n) (s j : ℕ) (hj : j < n) :
     ∃ i, i < n ∧ (s + i) % n = j := by
   refine ⟨(j + n - s % n) % n, Nat.mod_lt _ hn, ?_⟩
   rw [Nat.add_mod_mod]
-  have h1 : s % n < n := Nat.mod_lt s hn
-  have h2 : n * (s / n) + s % n = s := Nat.div_add_mod s n
-  have h3 : s + (j + n - s % n) = n * (s / n + 1) + j := by
-    rw [Nat.mul_succ]; omega
+  have h1 := Nat.mod_lt s hn
+  have h2 := Nat.div_add_mod s n
+  have h3 : s + (j + n - s % n) = n * (s / n + 1) + j := by grind
   rw [h3, Nat.mul_add_mod, Nat.mod_eq_of_lt hj]
 
 /-- Injectivity of `i ↦ (s + i) % n` on `range n`. -/
@@ -58,7 +56,6 @@ theorem sum_range_rot {M : Type} [AddCommMonoid M] (f : ℕ → M) (s n : ℕ) :
     rw [← ih, ← sum_range_succ_mod (fun i => f ((s + i) % n)) n]
     apply Finset.sum_congr rfl
     intro i _
-    show f ((s + 1 + i) % n) = f ((s + (i + 1) % n) % n)
     rw [Nat.add_mod_mod, Nat.add_assoc, Nat.add_comm 1 i]
 
 /-! ### The rotated polygon -/
@@ -87,8 +84,7 @@ variable (P : Polygon) (s : ℕ)
   simp [Polygon.rotate, Polygon.n]
 
 /-- Vertex `i < n` of the rotated polygon is vertex `(s + i) % n` of `P`. -/
-theorem vtx_rotate {i : ℕ} (hi : i < P.n) : (P.rotate s).vtx i = P.vtx ((s + i) % P.n) := by
-  simp [Polygon.rotate, Polygon.vtx, List.getD_eq_getElem?_getD, List.getElem?_range hi]
+theorem vtx_rotate {i : ℕ} (hi : i < P.n) : (P.rotate s).vtx i = P.vtx ((s + i) % P.n) := by simp [Polygon.rotate, Polygon.vtx]; grind
 
 /-- The successor vertex of the rotated polygon (modulus written as `P.n`). -/
 theorem vtx_rotate_succ_n {i : ℕ} (hi : i < P.n) :
@@ -115,7 +111,7 @@ theorem commonEndpoints_rotate {i j : ℕ} (hi : i < P.n) (hj : j < P.n) :
 /-- The boundary of the rotated polygon is the boundary of `P`. -/
 theorem boundary_rotate : (P.rotate s).boundary = P.boundary := by
   ext p
-  simp only [Polygon.boundary, Set.mem_ofPred_eq, n_rotate]
+  simp [Polygon.boundary, Set.mem_ofPred_eq, n_rotate]
   constructor
   · rintro ⟨i, hi, hp⟩
     exact ⟨(s + i) % P.n, Nat.mod_lt _ (by omega), (edge_rotate P s hi) ▸ hp⟩

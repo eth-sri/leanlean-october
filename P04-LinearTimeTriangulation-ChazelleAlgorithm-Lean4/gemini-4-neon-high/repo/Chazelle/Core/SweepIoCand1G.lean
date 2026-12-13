@@ -59,15 +59,7 @@ theorem shared_iffR (hP : J.P.Simple) (Q : Polygon) {x : WPos}
       (x.edge = cstR J 1 ∨ (x.edge + 1 = 2 * J.m₂ + 7 ∧ cstR J 1 = 6)) := by
   rw [← J.right_vertex_zero, atEnd_iff J.right hP (Or.inl rfl) Q hx h0 h1]
   have e : cstR J 1 = 6 + tpos J.right 0 := rfl
-  have hm : J.right.m = J.m₂ := rfl
-  rw [e, hm]
-  constructor
-  · rintro ⟨ht, h | ⟨h, h'⟩⟩
-    · exact ⟨ht, Or.inl h⟩
-    · exact ⟨ht, Or.inr ⟨by omega, by omega⟩⟩
-  · rintro ⟨ht, h | ⟨h, h'⟩⟩
-    · exact ⟨ht, Or.inl h⟩
-    · exact ⟨ht, Or.inr ⟨by omega, by omega⟩⟩
+  simp_all
 
 /-- **The top of `C₂`** among the positions of its model. -/
 theorem top_iffR (hP : J.P.Simple) (Q : Polygon) {x : WPos}
@@ -76,17 +68,7 @@ theorem top_iffR (hP : J.P.Simple) (Q : Polygon) {x : WPos}
     (chainModel J.right).pos Q x = J.right.top ↔ (chainModel J.right).param Q x = 0 ∧
       (x.edge = 6 ∨ x.edge + 1 = 2 * J.m₂ + 7 ∨ x.edge = 6 + midT J.right) := by
   rw [atTop_iff J.right hP Q hx h0 h1]
-  have hm : J.right.m = J.m₂ := rfl
-  rw [hm]
-  constructor
-  · rintro ⟨ht, h | h | h⟩
-    · exact ⟨ht, Or.inl h⟩
-    · exact ⟨ht, Or.inr (Or.inl (by omega))⟩
-    · exact ⟨ht, Or.inr (Or.inr h)⟩
-  · rintro ⟨ht, h | h | h⟩
-    · exact ⟨ht, Or.inl h⟩
-    · exact ⟨ht, Or.inr (Or.inl (by omega))⟩
-    · exact ⟨ht, Or.inr (Or.inr h)⟩
+  simp_all
 
 theorem param_hgt0 (M : Model) (Q : Polygon) (e : ℕ) : M.param Q ⟨e, 0⟩ = 0 := rfl
 
@@ -98,10 +80,10 @@ theorem shared_posL (hP : J.P.Simple) (Q : Polygon) (n : ℕ) :
   have hn := cm_n J.left
   have ht := tpos_lt J.left J.m₁
   have e : cstL J 1 = 6 + tpos J.left J.m₁ := rfl
-  have hlt : cstL J 1 < (chainModel J.left).W.n := by rw [hn, e]; omega
+  have hlt : cstL J 1 < (chainModel J.left).W.n := by omega
   refine ⟨hlt, ⟨by rw [hp0], by rw [hp0]; norm_num, Nat.zero_le _⟩, ?_⟩
   rw [show J.shared = J.left.vertex J.left.m from rfl,
-    atEnd_iff J.left hP (Or.inr rfl) Q hlt (by rw [hp0]) (by rw [hp0]; norm_num)]
+    atEnd_iff J.left hP (Or.inr rfl) Q hlt (by rw [hp0]) (by simp)]
   exact ⟨hp0, Or.inl e⟩
 
 /-- `sideLeft` at a position depends only on the edge ends when the parameter is positive. -/
@@ -109,10 +91,7 @@ theorem sideLeft_congr {W W' : Polygon} {p p' : ℕ} {t : ℝ} (ht : t ≠ 0)
     (ha : W.vtx p = W'.vtx p') (hb : W.vtx ((p + 1) % W.n) = W'.vtx ((p' + 1) % W'.n))
     (x : Point) : sideLeft W p t x ↔ sideLeft W' p' t x := by
   unfold sideLeft sidePrev sideNext sidePt
-  rw [ite_eq_right ht, ite_eq_right ht, ha, hb]
-
-/-- **The box twin**: a query position on a vertical side of the box satisfies `LHGeo` in the
-model of `C₁` when it is not above the top of `C₁`. -/
+  simp_all
 theorem lhGeo_boxL {P : Polygon} {x : WPos} {d : ℕ} (he : x.edge = 1 ∨ x.edge = 3)
     (hg : LHGeo P J.right x d)
     (hy : |((chainModel J.right).pos (Qof P) x).2| < J.right.radius)
@@ -134,12 +113,11 @@ theorem lhGeo_boxL {P : Polygon} {x : WPos} {d : ℕ} (he : x.edge = 1 ∨ x.edg
     rcases he with h' | h' <;> rw [h'] at hy
     · rw [J.right.sideWalk_vtx_one] at hy; simp [abs_of_pos hR] at hy
     · rw [J.right.sideWalk_vtx_three] at hy; simp [abs_of_pos hR] at hy
-  have hx : (chainModel J.left).pos (Qof P) ⟨x.edge, x.hgt⟩ =
-      (chainModel J.right).pos (Qof P) ⟨x.edge, x.hgt⟩ := hpos.symm
-  have hp : (chainModel J.left).param (Qof P) x = (chainModel J.right).param (Qof P) x :=
+  have hx := hpos.symm
+  have hp :=
     hpar.symm
   refine ⟨⟨h, hxh, hhn, ?_, ?_, ?_⟩, hx, hp⟩
-  · rw [hx]; exact hyz
+  · rwa [hx]
   · rw [hx, hp]
     exact (sideLeft_congr ht ha hb _).1 hsec
   · rw [hx]; exact h₁
@@ -154,14 +132,14 @@ theorem lhGeo_arr {P : Polygon} {C : Chain} {z : Point} {σ : ℝ} {p : ℕ} {t 
   obtain ⟨hp, ht0, ht1, hpt, hsec⟩ := harr
   rw [neg_neg] at hsec
   have hsec' : sideLeft (chainModel C).W p t (rayPt (sidePt (chainModel C).W p t) σ 1) := by
-    rw [hpt]; exact hsec
-  have hy : ((Qof P).vtx h).2 = (sidePt (chainModel C).W p t).2 := by rw [hpt]; exact hhz
+    rwa [hpt]
+  have hy : ((Qof P).vtx h).2 = (sidePt (chainModel C).W p t).2 := by rwa [hpt]
   have epar := param_of_arrival (Qof P) ht0 ht1 hy hsec'
   have epos := pos_of_arrival (Qof P) ht0 ht1 hy hsec'
   rw [hpt] at epos
   refine ⟨⟨h, rfl, hh, by rw [epos]; exact hhz, ?_, by rw [epos]; exact htop⟩, epos, epar⟩
   simp only
-  rw [epos, epar, hd]; exact hsec
+  rwa [epos, epar, hd]
 
 /-- **An endpoint query** starts at the origin `endOrigin j` in the direction `endDir j`. -/
 theorem endQ_facts {Q : Polygon} {N : NF} (hN : IsNF (chainModel J.right) Q N) {j : ℕ}
@@ -170,7 +148,7 @@ theorem endQ_facts {Q : Polygon} {N : NF} (hN : IsNF (chainModel J.right) Q N) {
     (chainModel J.right).pos Q ⟨e, h⟩ = endOrigin J Q N j ∧ dirOf d = endDir j := by
   obtain ⟨h1, h2⟩ := endOrigin_eq J hN hj
   have hl : N.nChords = N.chords.length := rfl
-  have hj' : j < 2 * N.chords.length := by rw [← hl]; exact hj
+  have hj' : j < 2 * N.chords.length := by rwa [← hl]
   unfold sweepEndQ at hq
   rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hj'] at hq
   simp only [Option.map_some, Option.getD_some] at hq
@@ -180,12 +158,12 @@ theorem endQ_facts {Q : Polygon} {N : NF} (hN : IsNF (chainModel J.right) Q N) {
   rw [hc] at hq
   by_cases hp : j % 2 = 0
   · rw [ite_eq_left hp] at hq
-    simp only [Prod.mk.injEq] at hq
+    simp at hq
     obtain ⟨rfl, rfl, rfl⟩ := hq
     rw [ite_eq_left hp, ite_eq_left hp]
     exact ⟨rfl, by simp [dirOf]⟩
   · rw [ite_eq_right hp] at hq
-    simp only [Prod.mk.injEq] at hq
+    simp at hq
     obtain ⟨rfl, rfl, rfl⟩ := hq
     rw [ite_eq_right (show ¬ j % 2 = 0 from hp), ite_eq_right (show j % 2 ≠ 0 from hp)]
     exact ⟨rfl, by simp [dirOf]⟩
@@ -214,7 +192,7 @@ theorem abs_lt_whole {z : Point} (h : z ∈ J.right.set) :
     |z.1| < J.whole.radius ∧ |z.2| < J.whole.radius := by
   have h' := J.whole.abs_le_coordBound_of_mem_set (J.right_set_subset h)
   have := J.whole.coordBound_lt_radius
-  exact ⟨lt_of_le_of_lt h'.1 this, lt_of_le_of_lt h'.2 this⟩
+  grind
 
 end Cand1
 

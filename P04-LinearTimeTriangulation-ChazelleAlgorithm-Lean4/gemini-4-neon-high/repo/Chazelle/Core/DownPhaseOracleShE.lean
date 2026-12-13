@@ -126,14 +126,12 @@ theorem setTwoB_exec (c : Config) (hw : WordsBounded W c) (hS : SEnv P W O s c)
   · refine spec_ifLtN_true (by config_simp; rw [hS.r1, hS.r18, hS.r10]; exact h) ?_
     refine spec_skip ‹_› ⟨by omega, ?_, ?_, ?_, ?_, ?_⟩ <;> config_simp
     · rw [hS.r1, hS.r18, Nat.mod_eq_of_lt h]
-    · rw [hS.r18]
-    · rw [hS.r18]
+    all_goals rw [hS.r18]
   · refine spec_ifLtN_false (by config_simp; rw [hS.r1, hS.r18, hS.r10]; exact h) ?_
     exec_block
     refine ⟨by omega, ?_, ?_, ?_, ?_, ?_⟩ <;> config_simp
     · rw [hS.r1, hS.r18, hS.r10, Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-    · rw [hS.r18]
-    · rw [hS.r18]
+    all_goals rw [hS.r18]
 
 /-- **The answer of the interior shooter.** -/
 theorem outI_exec (c : Config) (hw : WordsBounded W c) (hS : SEnv P W O s c) {S : Set Point}
@@ -192,7 +190,7 @@ theorem outI_exec (c : Config) (hw : WordsBounded W c) (hS : SEnv P W O s c) {S 
     · config_simp; rw [hiv]; exact hpos
   | onEdge e h =>
     obtain ⟨k0, ke, kh⟩ := hsb
-    refine spec_ifLtN_false (by rw [k0, hS.r11]; omega) ?_
+    refine spec_ifLtN_false (by omega) ?_
     unfold outE
     refine spec_seq ?_
     exec_block
@@ -201,16 +199,16 @@ theorem outI_exec (c : Config) (hw : WordsBounded W c) (hS : SEnv P W O s c) {S 
     have hh : h < P.n := by have := hbs.2.1; rw [hQ] at this; exact this
     obtain ⟨c₂, k₂, e₂, hk₂, i96, ir, im, irr, irm, io⟩ := iEdgeF_exec (P := P) _ w
       (by config_simp; exact hS.r11) (by config_simp; exact hS.r10) (by config_simp; exact hS.r19)
-      (by config_simp; rw [ke]; omega)
+      (by grind)
     refine spec_seq ⟨c₂, k₂, e₂, ?_⟩
     have w₂ := e₂.wb_right
-    have b73 : c₂.nreg 170073 = h := by rw [ir _ (by decide) (by decide)]; config_simp; exact kh
+    have b73 : c₂.nreg 170073 = h := by simp_all
     have b11 : c₂.nreg 170011 = 1 := by rw [ir _ (by decide) (by decide)]; config_simp; exact hS.r11
     have hie : c₂.nreg 170096 = iEdge (Qof P) e := by
       rw [i96]; config_simp; rw [ke, ← hS.iev e]
     exec_block
     · omega
-    · config_simp; rw [b73, b11]; omega
+    · config_omega
     refine ⟨by omega, fun _ => ⟨t, hfh, ?_, ?_, ?_⟩, fun h => (h (by config_simp)).elim⟩
     · config_simp; rw [hie, b73, b11]; rw [hQ] at hpp; exact hpp
     · config_simp; rw [hie, mi_n]; exact hlt

@@ -25,7 +25,7 @@ theorem piece_edges {s m n : ℕ} (hs : s < n) (hm : 0 < m) (hmn : m < n) {p : �
   rw [Model.mem_arcEdges_iff]
   by_cases hw : s + m < n
   · rw [Nat.mod_eq_of_lt hw]
-    have h1 : (s : ℝ) < ((s + m : ℕ) : ℝ) := by exact_mod_cast (by omega : s < s + m)
+    have h1 : (s : ℝ) < ((s + m : ℕ) : ℝ) := by simp_all
     rw [ite_eq_left h1]
     constructor
     · rintro ⟨a, b⟩
@@ -52,9 +52,9 @@ theorem piece_edges {s m n : ℕ} (hs : s < n) (hm : 0 < m) (hmn : m < n) {p : �
     · rintro ⟨d, hd, e⟩
       by_cases h : s + d < n
       · rw [Nat.mod_eq_of_lt h] at e
-        right; exact_mod_cast (by omega : s < p + 1)
+        right; exact_mod_cast (by omega)
       · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)] at e
-        left; exact_mod_cast (by omega : p < s + m - n)
+        left; exact_mod_cast (by omega)
 
 /-- **A piece of weight `m` over `m` walk edges has all its edges counted.** -/
 theorem counted_of_wt {M : Model} {s m : ℕ} (hs : s < M.W.n) (hm : 0 < m) (hmn : m < M.W.n)
@@ -68,7 +68,7 @@ theorem counted_of_wt {M : Model} {s m : ℕ} (hs : s < M.W.n) (hm : 0 < m) (hmn
     sideInArc (s : ℝ) (((s + m) % n : ℕ) : ℝ) (p + t)} with hT
   have hSe : S = (fun d => (s + d) % n) '' Set.Iio m := by
     ext p
-    simp only [hS, Set.mem_ofPred_eq, Set.mem_image, Set.mem_Iio]
+    simp [hS, Set.mem_ofPred_eq, Set.mem_image, Set.mem_Iio]
     constructor
     · rintro ⟨hp, h⟩
       obtain ⟨d, hd, e⟩ := (piece_edges hs hm hmn hp).1 h
@@ -77,7 +77,7 @@ theorem counted_of_wt {M : Model} {s m : ℕ} (hs : s < M.W.n) (hm : 0 < m) (hmn
       exact ⟨Nat.mod_lt _ (by omega), (piece_edges hs hm hmn (Nat.mod_lt _ (by omega))).2 ⟨d, hd, rfl⟩⟩
   have hinj : Set.InjOn (fun d => (s + d) % n) (Set.Iio m) := by
     intro x hx y hy hxy
-    simp only [Set.mem_Iio] at hx hy
+    simp [Set.mem_Iio] at hx hy
     simp only at hxy
     by_contra hne
     rcases Nat.lt_or_gt_of_ne hne with h | h
@@ -98,12 +98,12 @@ theorem counted_of_wt {M : Model} {s m : ℕ} (hs : s < M.W.n) (hm : 0 < m) (hmn
   have hcS : S.ncard = m := by
     rw [hSe, hinj.ncard_image, Set.ncard_eq_toFinset_card' , Set.toFinset_Iio]
     simp
-  have hTS : T ⊆ S := fun p hp => ⟨hp.1, hp.2.2⟩
+  have hTS : T ⊆ S := by simp_all
   have hSf : S.Finite := by rw [hSe]; exact (Set.finite_Iio m).image _
   have hcT : T.ncard = m := hwt
-  have hTeq : T = S := Set.eq_of_subset_of_ncard_le hTS (by rw [hcS, hcT]) hSf
+  have hTeq : T = S := Set.eq_of_subset_of_ncard_le hTS (by omega) hSf
   intro d hd
-  have hmem : (s + d) % n ∈ S := by rw [hSe]; exact ⟨d, hd, rfl⟩
+  have hmem : (s + d) % n ∈ S := by grind
   rw [← hTeq] at hmem
   exact hmem.2.1
 
@@ -113,7 +113,7 @@ theorem counted_pt_mem (C : Chain) {p : ℕ} (hp : (chainModel C).counted p) {t 
     Geometry.lerp ((chainModel C).W.vtx p)
       ((chainModel C).W.vtx ((p + 1) % (chainModel C).W.n)) t ∈ C.set := by
   obtain ⟨h6, hp'⟩ := hp
-  have hn : (chainModel C).W.n = 2 * C.m + 7 := chainModel_n C
+  have hn := chainModel_n C
   rw [hn, Nat.mod_eq_of_lt (by omega)]
   rcases h1.lt_or_eq with h1 | rfl
   · have := C.sideWalk_tour_pt_mem C.sideBeta (i := p - 6) (t := t) (by omega)
@@ -126,8 +126,8 @@ theorem counted_pt_mem (C : Chain) {p : ℕ} (hp : (chainModel C).counted p) {t 
     rw [show p + 1 - 6 + 6 = p + 1 by omega, Chazelle.Chain.sidePt_zero] at this
     have e : Geometry.lerp ((chainModel C).W.vtx p) ((chainModel C).W.vtx (p + 1)) 1 =
         (chainModel C).W.vtx (p + 1) := by
-      simp only [Geometry.lerp, one_mul, add_sub_cancel]
-    rw [e]; exact this
+      simp [Geometry.lerp, one_mul, add_sub_cancel]
+    rwa [e]
 
 /-- **The chain of a piece over counted edges of a chain model lies on the model's chain.** -/
 theorem piece_set_sub {C Cα : Chain} {s : ℕ}
@@ -152,7 +152,7 @@ theorem piece_set_sub {C Cα : Chain} {s : ℕ}
       show Cα.m - (Cα.m - k - 1 + 1) = k by omega] at this
     have e : Geometry.lerp (Cα.vertex (k + 1)) (Cα.vertex k) (1 - t) =
         Geometry.lerp (Cα.vertex k) (Cα.vertex (k + 1)) t := by
-      simp only [Geometry.lerp, Prod.mk.injEq]; constructor <;> ring
+      simp [Geometry.lerp]; constructor <;> ring
     rwa [e] at this
 
 end

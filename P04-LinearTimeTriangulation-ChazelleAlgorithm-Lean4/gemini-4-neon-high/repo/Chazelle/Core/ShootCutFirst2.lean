@@ -26,8 +26,7 @@ open Machine Machine.Stmt Programs SignK NFLoc
 variable {O : OracleIface} {P : Polygon} {C : Chain} {H : Host} {Hh h γ : ℕ} {m₀ : ℕ → ℕ}
   {A₀ W : ℕ}
 
-theorem uIx_eq {p : ℕ} (hp : InU C p) : uIx p = uIdx C p := by
-  unfold uIx uIdx InU at *; split_ifs <;> omega
+theorem uIx_eq {p : ℕ} (hp : InU C p) : uIx p = uIdx C p := by grind [uIx, uIdx, InU]
 
 /-- **The first piece.** -/
 theorem first_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {emit : Stmt}
@@ -68,8 +67,8 @@ theorem first_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {emit : Stmt}
       rw [k₂ _ (by unfold Keep; omega), k₁ _ (by unfold Keep; omega), R.h01]
     have a91 : d₂.nreg 150091 = 1 := by
       rw [k₂ _ (by unfold Keep; omega), k₁ _ (by unfold Keep; omega), R.chain.h91]
-    exact ⟨_, Exec.addN w₂ 150040 150001 150091 (by rw [a1, a91]; omega),
-      exec_frameB (Exec.addN (P := P) w₂ 150040 150001 150091 (by rw [a1, a91]; omega))
+    exact ⟨_, Exec.addN w₂ 150040 150001 150091 (by omega),
+      exec_frameB (Exec.addN (P := P) w₂ 150040 150001 150091 (by omega))
         (by decide), by config_simp; rw [a1, a91], fun r hr => by simp [hr], rfl⟩
   have tc40' : ∀ (d₁ : Config), (∀ r, Keep r → d₁.nreg r = d.nreg r) →
       ∀ d₂ : Config, WordsBounded W d₂ → (∀ r, Keep r → d₂.nreg r = d₁.nreg r) →
@@ -98,7 +97,7 @@ theorem first_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {emit : Stmt}
       have hpv : PcOK P C m₀ h γ (pSV s 6) := pSV_ok hs hs1 (by omega) (by
         rw [wt_U_to_six C (Qof P) hs hsU]; omega)
       obtain ⟨d', k, ex, hk, hI', h40, kp, mem⟩ := leaf_exec hE (pc := pSV s 6) (tgt := 150040)
-        d₁ (hE.stable _ _ _ hI (exec_frameB e₁ (by decide))) hpv
+        d₁ (hE.stable _ _ _ hI (exec_frameB e₁)) hpv
         (pcSV_exec d₁ e₁.wb_right (by omega) (by rw [k₁ _ (by unfold Keep; omega), R.h01])
           (by rw [k₁ _ (by unfold Keep; omega), R.h02]) (by simp [hd₁, upd, R.chain.h96]))
         (tc40' d₁ k₁)
@@ -123,7 +122,7 @@ theorem first_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {emit : Stmt}
           (∀ r, Keep r → r ≠ 150040 → r ≠ 150043 → d'.nreg r = d.nreg r) ∧
           (∀ a, a < A₀ → d'.nmem a = d.nmem a) := by
       intro hnd d' k ex hk hI' h40 kp mem
-      have hc0 : c0Of C.m s.edge = 6 := by unfold c0Of; rw [ite_eq_left hsU]
+      have hc0 : c0Of C.m s.edge = 6 := by grind [c0Of]
       refine ⟨d', k, pSV s 6, ex, hk, hI', pSV_ok hs hs1 (by omega) (by
         rw [wt_U_to_six C (Qof P) hs hsU]; omega), rfl, fun hd => absurd hd hnd, fun _ => ⟨by
         rw [hc0]; rfl, by rw [hc0, h40], kp _ (by unfold Keep; omega) (by omega)⟩,
@@ -147,8 +146,7 @@ theorem first_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {emit : Stmt}
       exact fin6 (notDone (Or.inl heU)) d' _ (.ifLtN_true t38 (.ifLtN_false t39 ex)) (by omega)
         hI' h40 kp mem
   · have t38 : ¬ d.nreg 150090 < d.nreg 150038 := by rw [R.h90, h38, ite_eq_right hsU]; omega
-    have hc0 : c0Of C.m s.edge = s.edge + 1 := by unfold c0Of; rw [ite_eq_right hsU]
-    -- `75 := e₁ + 1`
+    have hc0 : c0Of C.m s.edge = s.edge + 1 := by grind [c0Of]
     have e₁ := Exec.addN (P := P) hw 150075 150001 150091 (by rw [R.h01, R.chain.h91]; omega)
     set d₁ := ({ d with nreg := upd d.nreg 150075 (d.nreg 150001 + d.nreg 150091) } : Config)
       with hd₁
@@ -156,7 +154,7 @@ theorem first_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {emit : Stmt}
       simp only [hd₁, upd]; rw [ite_eq_right (by unfold Keep at hr; omega)]
     have o75 : d₁.nreg 150075 = s.edge + 1 := by simp [hd₁, upd, R.h01, R.chain.h91]
     have w₁ := e₁.wb_right
-    have hI₁ := hE.stable _ _ _ hI (exec_frameB e₁ (by decide))
+    have hI₁ := hE.stable _ _ _ hI (exec_frameB e₁)
     have a39 : d₁.nreg 150039 = d.nreg 150039 := k₁ _ (by unfold Keep; omega)
     have a90 : d₁.nreg 150090 = 0 := by rw [k₁ _ (by unfold Keep; omega), R.h90]
     have a32 : d₁.nreg 150032 = 2 * C.m + 6 := by rw [k₁ _ (by unfold Keep; omega), R.h32]
@@ -264,7 +262,7 @@ theorem final_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {emit : Stmt}
   unfold final
   by_cases heU : e.edge ≤ 5 ∨ e.edge = 2 * C.m + 6
   · have t39 : d.nreg 150090 < d.nreg 150039 := by rw [R.h90, h39, ite_eq_left heU]; omega
-    have hf : fOf C.m e.edge = 2 * C.m + 5 := by unfold fOf; rw [ite_eq_left heU]
+    have hf : fOf C.m e.edge = 2 * C.m + 5 := by grind [fOf]
     have e₁ := Exec.copyN (P := P) hw 150075 150031
     set d₁ := ({ d with nreg := upd d.nreg 150075 (d.nreg 150031) } : Config) with hd₁
     have k₁ : ∀ r, Keep r → d₁.nreg r = d.nreg r := fun r hr => by
@@ -274,12 +272,12 @@ theorem final_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {emit : Stmt}
     obtain ⟨d', k, ex, hk, hI', -, mem⟩ := leafVE_exec hE d₁ e₁.wb_right (by omega)
       (by simp [hd₁, upd, R.h31]) (by rw [k₁ _ (by unfold Keep; omega), R.h03])
       (by rw [k₁ _ (by unfold Keep; omega), R.h04])
-      (hE.stable _ _ _ hI (exec_frameB e₁ (by decide))) hpv
+      (hE.stable _ _ _ hI (exec_frameB e₁)) hpv
     refine ⟨d', _, [pVE (2 * C.m + 5) e], .ifLtN_true t39 (.seq e₁ ex), by omega, hI', ?_,
       fun _ => by rw [hf], fun h => absurd (Or.inl heU) h, fun a ha => mem a ha⟩
-    intro pc hp; simp only [List.mem_singleton] at hp; rw [hp]; exact hpv
+    intro pc hp; simp at hp; rw [hp]; exact hpv
   · have t39 : ¬ d.nreg 150090 < d.nreg 150039 := by rw [R.h90, h39, ite_eq_right heU]; omega
-    have hf : fOf C.m e.edge = e.edge := by unfold fOf; rw [ite_eq_right heU]
+    have hf : fOf C.m e.edge = e.edge := by grind [fOf]
     by_cases h4 : d.nreg 150090 < d.nreg 150004
     · have hh : 1 ≤ e.hgt := by rw [R.h90, R.h04] at h4; omega
       obtain ⟨j, hj⟩ : ∃ j, e.hgt = j + 1 := ⟨e.hgt - 1, by omega⟩
@@ -291,10 +289,10 @@ theorem final_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {emit : Stmt}
         exec_block
         refine ⟨rfl, by config_simp; exact R.h03, by config_simp; rw [R.h04, R.chain.h91]; omega,
           fun x h1 h2 => ?_, rfl⟩
-        simp only [upd]; split_ifs <;> first | rfl | omega
+        simp [upd]; split_ifs <;> first | rfl | omega
       have R₁ : ChainRegs C (H.pts P.n).length Hh d₁ := R.chain.of_frame fun r hr => r₁ r (by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; omega) (by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; omega)
+        simp at hr; omega) (by
+        simp at hr; omega)
       have hpe : ProperPos (chainModel C) (Qof P) P.n ⟨e.edge, j + 1⟩ := by rw [← hex]; exact he
       obtain ⟨d₂, k₂, e₂, hk₂, fr₂, i₂, l₂⟩ := posP_exec S hD hMD hHh d₁ e₁.wb_right
         (fun a ha => by rw [m₁]; exact hm a ha) R₁ (by rw [r₁ _ (by omega) (by omega), R.h00])
@@ -306,7 +304,7 @@ theorem final_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {emit : Stmt}
       have c90 : d₂.nreg 150090 = 0 := by
         rw [(exec_frameB e₂ (B := Bd) (by decide)).1 _ (by decide), r₁ _ (by omega) (by omega),
           R.h90]
-      have hI₂ := hE.stable _ _ _ hI ((exec_frameB e₁ (by decide)).trans fr₂)
+      have hI₂ := hE.stable _ _ _ hI ((exec_frameB e₁).trans fr₂)
       have w₂ := e₂.wb_right
       by_cases hp : d₂.nreg 150090 < d₂.nreg 150089
       · have hpos : 0 < (chainModel C).param (Qof P) e := ip.1 (by omega)
@@ -319,12 +317,12 @@ theorem final_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {emit : Stmt}
         have hpv : PcOK P C m₀ h γ (pVE e.edge e) := pVE_ok he he1 (by omega)
           (wt_from_start _ _ he hpos)
         obtain ⟨d', k, ex, hk, hI', -, mem⟩ := leafVE_exec hE d₃ e₃.wb_right (by omega)
-          (by simp [hd₃, upd, a3]) (by simp [hd₃, upd, a3]) (by simp [hd₃, upd, a4])
-          (hE.stable _ _ _ hI₂ (exec_frameB e₃ (by decide))) hpv
+          (by grind) (by grind) (by grind)
+          (hE.stable _ _ _ hI₂ (exec_frameB e₃)) hpv
         refine ⟨d', _, [pVE e.edge e], .ifLtN_false t39 (.ifLtN_true h4 (.seq e₁ (.seq e₂
           (.ifLtN_true hp (.seq e₃ ex))))), by have := S.hlen; omega, hI', ?_, fun _ => by rw [hf],
           fun h => absurd (Or.inr hpos) h, fun a ha => ?_⟩
-        · intro pc hpc; simp only [List.mem_singleton] at hpc; rw [hpc]; exact hpv
+        · intro pc hpc; simp at hpc; rw [hpc]; exact hpv
         · rw [mem a ha]; show d₂.nmem a = d.nmem a; rw [fr₂.2.2.1, m₁]
       · have hpos : ¬ 0 < (chainModel C).param (Qof P) e := fun h' => by
           have := ip.2 h'; omega

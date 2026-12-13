@@ -45,7 +45,7 @@ theorem hreg : HostRegular P.n H := by
 include hA hI in
 theorem ctxW : ChainCtx P W c (sw 2) J.whole := by
   obtain ⟨-, -, -, -, hJ, hJWF, -⟩ := hA.hst
-  obtain ⟨hC, hw⟩ := chainDesc_keep hJWF.2.2.1 hJ.2.2 (fun a ha => hI.hm a ha) hI.hA
+  obtain ⟨hC, hw⟩ := chainDesc_keep hJWF.2.2.1 hJ.2.2 hI.hm hI.hA
   rw [← fixr hI (show IFix (sw 2) by unfold IFix sw; omega)] at hC hw
   exact ⟨hA.hG, hA.hWh, hw, ⟨H, hC, hA.hreg⟩, hA.hP, hA.hWm⟩
 
@@ -64,7 +64,7 @@ theorem lctxR (h1 : c.nreg lMD = c₀.nreg (sw 31)) (h2 : c.nreg lCD = c₀.nreg
   have hwf' : ChainWF P (c₀.nreg ALLOC) c₀.nmem (c₀.nreg (sw 31) + 1) :=
     MergeAsm.chainWF_copy w21 d21 (fun a _ => rfl) (fun j hj => hA.hmd₂ j hj)
       (by have := w31.1; omega) le_rfl
-  have hmwf : ModelDescWF P (c₀.nreg ALLOC) c₀.nmem (c₀.nreg (sw 31)) := ⟨w31.1, fun _ => hwf'⟩
+  have hmwf : ModelDescWF P (c₀.nreg ALLOC) c₀.nmem (c₀.nreg (sw 31)) := by omega
   have hm : ∀ a, a < c₀.nreg ALLOC → c.nmem a = c₀.nmem a := fun a ha => hI.hm a ha
   obtain ⟨hC, hw⟩ := chainDesc_keep hwf' hcd hm hI.hA
   obtain ⟨mwfc, m0c, mdc⟩ := ShotList.modelDesc_keep hmwf h0 hcd hm hI.hA
@@ -79,8 +79,8 @@ theorem lctxR (h1 : c.nreg lMD = c₀.nreg (sw 31)) (h2 : c.nreg lCD = c₀.nreg
                   omega⟩
       hcd := by rw [h1, h2]
       hmd := by rw [h1]; exact Or.inl ⟨m0c, H, J.right, mdc, rfl⟩
-      hmwf := by rw [h1]; exact mwfc
-      hm0 := by rw [h1]; exact m0c
+      hmwf := by rwa [h1]
+      hm0 := by rwa [h1]
       hP := hA.hP
       hNW := by rw [h3]; exact hA.hN₂.transport (fun a ha => hm a (by have := hA.hE; omega))
       hE := by have := hA.hE; have := hI.hA; omega
@@ -106,7 +106,7 @@ theorem lctxL (h1 : c.nreg lMD = c₀.nreg (sw 30)) (h2 : c.nreg lCD = c₀.nreg
   have hwf' : ChainWF P (c₀.nreg ALLOC) c₀.nmem (c₀.nreg (sw 30) + 1) :=
     MergeAsm.chainWF_copy w20 d20 (fun a _ => rfl) (fun j hj => hA.hmd₁ j hj)
       (by have := w30.1; omega) le_rfl
-  have hmwf : ModelDescWF P (c₀.nreg ALLOC) c₀.nmem (c₀.nreg (sw 30)) := ⟨w30.1, fun _ => hwf'⟩
+  have hmwf : ModelDescWF P (c₀.nreg ALLOC) c₀.nmem (c₀.nreg (sw 30)) := by omega
   have hm : ∀ a, a < c₀.nreg ALLOC → c.nmem a = c₀.nmem a := fun a ha => hI.hm a ha
   obtain ⟨hC, hw⟩ := chainDesc_keep hwf' hcd hm hI.hA
   obtain ⟨mwfc, m0c, mdc⟩ := ShotList.modelDesc_keep hmwf h0 hcd hm hI.hA
@@ -121,8 +121,8 @@ theorem lctxL (h1 : c.nreg lMD = c₀.nreg (sw 30)) (h2 : c.nreg lCD = c₀.nreg
                   omega⟩
       hcd := by rw [h1, h2]
       hmd := by rw [h1]; exact Or.inl ⟨m0c, H, J.left, mdc, rfl⟩
-      hmwf := by rw [h1]; exact mwfc
-      hm0 := by rw [h1]; exact m0c
+      hmwf := by rwa [h1]
+      hm0 := by rwa [h1]
       hP := hA.hP
       hNW := by rw [h3]; exact hA.hN₁.transport (fun a ha => hm a (by have := hA.hE; omega))
       hE := by have := hA.hE; have := hI.hA; omega
@@ -149,7 +149,7 @@ theorem q1_facts {z : Point} (hq : QState P J 1 z c) :
   obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := hq.hq
   have hz := hq.hz
   have hht := hq.hht
-  simp only [sideChain_one] at h1 h4 h5 h6 h7 hz hht
+  simp [sideChain_one] at h1 h4 h5 h6 h7 hz hht
   simp only at h2 h3
   have hσ : dirOf (c.nreg qD) = 1 ∨ dirOf (c.nreg qD) = -1 := SweepPrim.dirOf_cases _
   have hsec : sideLeft (chainModel J.right).W (c.nreg qE)
@@ -159,8 +159,8 @@ theorem q1_facts {z : Point} (hq : QState P J 1 z c) :
         (((chainModel J.right).pos (Qof P) ⟨c.nreg qE, c.nreg qH⟩).1 + dirOf (c.nreg qD),
           ((chainModel J.right).pos (Qof P) ⟨c.nreg qE, c.nreg qH⟩).2) := by
       simp [Chazelle.Visibility.rayPt]
-    rw [e]; exact h7
-  have habs : |((chainModel J.right).pos (Qof P) ⟨c.nreg qE, c.nreg qH⟩).2| < J.right.radius :=
+    rwa [e]
+  have habs :=
     query_abs h1 h4 h5 h6 hσ hsec
   have hpc := posClass_of h1 h4 h5 habs (Or.inl h6)
   rw [hz] at habs h6 hht

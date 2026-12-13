@@ -148,11 +148,11 @@ theorem phase2a_exec {g : GV} {c : Config} (hw : WordsBounded W c) (hG : GR g c)
         · exact h
         · omega
     · rw [ite_eq_right hm, ite_eq_right (show ¬ (1 : ℕ) < 1 by norm_num)]
-      simp only [true_iff]; right; omega
+      simp [true_iff]; right; omega
   -- the size of `D*`
   have hHcard : g.k' * H.card ≤ g.μ := by
     have e : H.card = cntBelow (fun v => c.nmem (g.base 3 + v) % g.k') g.μ ρ := by
-      simp only [hH, Hset, cntBelow]
+      simp [hH, Hset, cntBelow]
       congr 1
       refine Finset.filter_congr (fun v hv => ?_)
       have hv' := Finset.mem_range.mp hv
@@ -166,7 +166,7 @@ theorem phase2a_exec {g : GV} {c : Config} (hw : WordsBounded W c) (hG : GR g c)
     have := hI3.sinv.pot; simp at this; exact this
   have hsub : (Finset.range g.μ).filter (fun v => c4.nmem (g.base 48 + v) = 1) ⊆ D ∪ H :=
     fun v hv => by
-      simp only [Finset.mem_filter, Finset.mem_range] at hv
+      simp [Finset.mem_filter, Finset.mem_range] at hv
       rcases (hflag v hv.1).mp hv.2 with h | h
       · exact Finset.mem_union_left _ h
       · exact Finset.mem_union_right _ h

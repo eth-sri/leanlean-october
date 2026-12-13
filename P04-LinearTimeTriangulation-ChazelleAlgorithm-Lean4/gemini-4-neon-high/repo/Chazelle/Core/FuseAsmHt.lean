@@ -24,8 +24,7 @@ namespace FuseAsm
 open Chazelle.Merge (FreeAt shoot)
 
 theorem param_congr (M : Model) (Q : Polygon) (e : ℕ) {h h' : ℕ}
-    (hh : (Q.vtx h).2 = (Q.vtx h').2) : M.param Q ⟨e, h + 1⟩ = M.param Q ⟨e, h' + 1⟩ := by
-  unfold Model.param; simp only; rw [hh]
+    (hh : (Q.vtx h).2 = (Q.vtx h').2) : M.param Q ⟨e, h + 1⟩ = M.param Q ⟨e, h' + 1⟩ := by grind [Model.param]
 
 theorem pos_congr (M : Model) (Q : Polygon) (e : ℕ) {h h' : ℕ}
     (hh : (Q.vtx h).2 = (Q.vtx h').2) : M.pos Q ⟨e, h + 1⟩ = M.pos Q ⟨e, h' + 1⟩ := by
@@ -65,9 +64,7 @@ theorem collectQ_append {L : List (ℕ × ℕ × ℕ)} {R : List (ℕ × ℕ × 
   by_cases h : r.1 = 1 <;> simp [h, qtrip]
 
 theorem collectQ_length_le (L : List (ℕ × ℕ × ℕ)) (R : List (ℕ × ℕ × ℕ × ℕ)) :
-    (collectQ L R).length ≤ L.length := by
-  unfold collectQ; rw [List.length_map]
-  exact (List.length_filter_le _ _).trans (by rw [List.length_zip]; omega)
+    (collectQ L R).length ≤ L.length := by grind [collectQ]
 
 /-- The chord seen from a query of a reported answer is at the height of the query. -/
 theorem qtrip_eq (J : Merge.Junction) (Q : Polygon) (i : ℕ) {q : ℕ × ℕ × ℕ}
@@ -98,28 +95,26 @@ theorem collectQ_spec (J : Merge.Junction) (Q : Polygon) (i : ℕ) (L : List (�
     simp only [collectQ, List.mem_map, List.mem_filter, beq_iff_eq] at ht
     obtain ⟨p, ⟨hp, h1⟩, rfl⟩ := ht
     obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hp
-    have hjL : j < L.length := by rw [List.length_zip] at hj; omega
+    have hjL : j < L.length := by grind
     have hjR : j < R.length := by omega
     refine ⟨j, hjL, ?_, ?_⟩
-    · rw [getD_lt hjR]; simpa using h1
-    · rw [getD_lt hjL, getD_lt hjR]; simp
+    all_goals simp_all
   have memk : ∀ j, j < L.length → (R.getD j (0, 0, 0, 0)).1 = 1 →
       qtrip (L.getD j (0, 0, 0), R.getD j (0, 0, 0, 0)) ∈ collectQ L R := by
     intro j hj h1
     have hjR : j < R.length := by omega
     simp only [collectQ, List.mem_map, List.mem_filter, beq_iff_eq]
     refine ⟨(L[j], R[j]), ⟨?_, ?_⟩, ?_⟩
-    · have : (L.zip R)[j]'(by rw [List.length_zip]; omega) = (L[j], R[j]) := by simp
+    · have : (L.zip R)[j]'(by grind) = (L[j], R[j]) := by simp
       rw [← this]; exact List.getElem_mem _
-    · rw [getD_lt hjR] at h1; exact h1
-    · rw [getD_lt hj, getD_lt hjR]
+    all_goals simp_all
   refine ⟨?_, fun t ht => ?_⟩
   · ext d
     simp only [shots, geoQ, Set.mem_ofPred_eq]
     constructor
     · rintro ⟨t, ht, rfl⟩
       obtain ⟨j, hj, h1, rfl⟩ := key t ht
-      have hmem : L.getD j (0, 0, 0) ∈ L := by rw [getD_lt hj]; exact List.getElem_mem hj
+      have hmem : L.getD j (0, 0, 0) ∈ L := by simp_all
       obtain ⟨e1, -⟩ := qtrip_eq J Q i (hs j hj) (hq _ hmem).2 h1
       rw [e1]
       obtain ⟨hf, hrec⟩ := hs j hj
@@ -133,7 +128,7 @@ theorem collectQ_spec (J : Merge.Junction) (Q : Polygon) (i : ℕ) (L : List (�
       obtain ⟨e1, -⟩ := qtrip_eq J Q i hs' (hq _ (List.getElem_mem hj)).2 h1
       rw [getD_lt hj, e1, (hs'.2 h1).1]
   · obtain ⟨j, hj, h1, rfl⟩ := key t ht
-    have hmem : L.getD j (0, 0, 0) ∈ L := by rw [getD_lt hj]; exact List.getElem_mem hj
+    have hmem : L.getD j (0, 0, 0) ∈ L := by simp_all
     obtain ⟨hQ, hH⟩ := hq _ hmem
     refine ⟨(qtrip_eq J Q i (hs j hj) hH h1).2, ?_⟩
     obtain ⟨-, h1', h2', -⟩ := hQ

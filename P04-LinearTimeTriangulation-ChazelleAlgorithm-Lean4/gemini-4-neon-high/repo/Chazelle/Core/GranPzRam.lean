@@ -133,11 +133,11 @@ theorem hvS_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) {d
   cases sp with
   | vtx i =>
     obtain ⟨h0, h1⟩ := hsp
-    exact ⟨_, _, .ifLtN_true (by rw [h0, h32]; omega) (Exec.copyN hw _ _), by omega,
+    exact ⟨_, _, .ifLtN_true (by omega) (Exec.copyN hw _ _), by omega,
       by simp [upd, h1, hv], fun q hq => by simp [upd, hq], rfl⟩
   | onEdge e k =>
     obtain ⟨h0, -, h2⟩ := hsp
-    exact ⟨_, _, .ifLtN_false (by rw [h0, h32]; omega) (Exec.copyN hw _ _), by omega,
+    exact ⟨_, _, .ifLtN_false (by omega) (Exec.copyN hw _ _), by omega,
       by simp [upd, h2, hv], fun q hq => by simp [upd, hq], rfl⟩
 
 /-- `s` if `r a ≠ r b`, else `t`. -/
@@ -167,19 +167,19 @@ theorem tail3_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) 
       (∀ q, q ≠ 90112 → c'.nreg q = c.nreg q) ∧ c'.nmem = c.nmem := by
   unfold tail3
   by_cases h0 : c.nreg 90111 = 0
-  · exact ⟨c, _, .ifLtN_true (by rw [h19]; omega) (.skip hw), by omega, by omega,
+  · exact ⟨c, _, .ifLtN_true (by omega) (.skip hw), by omega, by omega,
       by simp [h0, h112], fun _ _ => rfl, rfl⟩
-  have e0 : ¬ c.nreg 90111 < c.nreg 90019 := by rw [h19]; omega
+  have e0 : ¬ c.nreg 90111 < c.nreg 90019 := by omega
   by_cases h1 : c.nreg ra = c.nreg rb
   · exact ⟨c, _, .ifLtN_false e0 (ifNe_eq h1 (.skip hw)), by omega, by omega,
       by simp [h1, h112], fun _ _ => rfl, rfl⟩
   by_cases h2 : c.nreg rc = c.nreg rd
   · obtain ⟨k', e', hk'⟩ := ifNe_ne (s := ifNe rc rd (.instr (.constN 90112 1)) .skip)
-      (t := .skip) h1 (ifNe_eq (P := P) (W := W) (s := .instr (.constN 90112 1)) h2 (.skip hw))
+      (t := .skip) h1 (ifNe_eq (s := .instr (.constN 90112 1)) h2 (.skip hw))
     exact ⟨c, _, .ifLtN_false e0 e', by omega, by omega, by simp [h2, h112],
       fun _ _ => rfl, rfl⟩
   · obtain ⟨k₁, e₁, hk₁⟩ := ifNe_ne (s := .instr (.constN 90112 1)) (t := .skip) h2
-      (Exec.constN (P := P) hw 90112 1 hW)
+      (Exec.constN hw 90112 1 hW)
     obtain ⟨k', e', hk'⟩ := ifNe_ne (s := ifNe rc rd (.instr (.constN 90112 1)) .skip)
       (t := .skip) h1 e₁
     exact ⟨_, _, .ifLtN_false e0 e', by omega, by simp [upd], by simp [upd, h0, h1, h2],

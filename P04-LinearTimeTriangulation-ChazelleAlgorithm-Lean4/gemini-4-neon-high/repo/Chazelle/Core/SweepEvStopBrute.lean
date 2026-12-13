@@ -67,21 +67,17 @@ theorem stbPre_val (m f : ℕ → ℕ) :
     (∀ q, ¬ StbPreW q → regB m stbPre f q = f q) := by
   refine ⟨fun i hi => ?_, ?_, ?_, ?_, ?_, ?_, fun q hq => ?_⟩
   · interval_cases i <;> simp [stbPre, regB, regI, upd, stbSv, sO, qD, accA, brOS, brOD, sw]
-  · simp [stbPre, regB, regI, upd, stbSv, sO, qD, accA, brOS, brOD, sw]
-  · simp [stbPre, regB, regI, upd, stbSv, sO, qD, accA, brOS, brOD, sw]
-  · simp [stbPre, regB, regI, upd, stbSv, sO, qD, accA, brOS, brOD, sw]
-  · simp [stbPre, regB, regI, upd, stbSv, sO, qD, accA, brOS, brOD, sw]
-  · simp [stbPre, regB, regI, upd, stbSv, sO, qD, accA, brOS, brOD, sw]
+  all_goals try (rfl)
   refine regB_other _ _ _ (fun i hi => ?_)
-  simp only [stbPre, List.mem_cons, List.not_mem_nil, or_false] at hi
+  simp [stbPre] at hi
   unfold StbPreW at hq
-  simp only [qD, accA, sw] at hq
+  simp [qD, accA, sw] at hq
   rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    simp only [dstI, stbSv, sO, qD, accA, sw] <;> omega
+    simp [dstI, stbSv, sO, qD, accA, sw] <;> omega
 
 theorem stbPre_ok {W : ℕ} (m f : ℕ → ℕ) : okB W m stbPre f := by
   have s : ∀ j, 700 ≤ j → j < 10000 → IScr (sw j) := fun j h1 h2 =>
-    iscr_sw (by unfold sw; omega) (by unfold sw; omega)
+    iscr_sw
   simp only [stbPre, okB, okI]
   refine ⟨s 3990 (by norm_num) (by norm_num), s 3991 (by norm_num) (by norm_num),
     s 3992 (by norm_num) (by norm_num), s 3993 (by norm_num) (by norm_num),
@@ -101,20 +97,20 @@ theorem stbPost_val (m f : ℕ → ℕ) :
     (∀ q, ¬ StbPostW q → regB m stbPost f q = f q) := by
   refine ⟨fun i hi => ?_, ?_, ?_, ?_, fun j hj => ?_, fun q hq => ?_⟩
   · interval_cases i <;> simp [stbPost, regB, regI, upd, stbSv, accA, brF, sw]
-  · simp [stbPost, regB, regI, upd, stbSv, accA, brF, sw]
-  · simp [stbPost, regB, regI, upd, stbSv, accA, brF, sw]
-  · simp [stbPost, regB, regI, upd, stbSv, accA, brF, sw]
+  · rfl
+  · rfl
+  · rfl
   · interval_cases j <;> simp [stbPost, regB, regI, upd, stbSv, accA, brF, sw]
   refine regB_other _ _ _ (fun i hi => ?_)
-  simp only [stbPost, List.mem_cons, List.not_mem_nil, or_false] at hi
+  simp [stbPost] at hi
   unfold StbPostW at hq
-  simp only [brF, sw] at hq
+  simp [brF, sw] at hq
   rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    simp only [dstI, brF, sw] <;> omega
+    simp [dstI, brF, sw] <;> omega
 
 theorem stbPost_ok {W : ℕ} (m f : ℕ → ℕ) : okB W m stbPost f := by
   have s : ∀ j, 700 ≤ j → j < 10000 → IScr (sw j) := fun j h1 h2 =>
-    iscr_sw (by unfold sw; omega) (by unfold sw; omega)
+    iscr_sw
   simp only [stbPost, okB, okI]
   refine ⟨s 4001 (by norm_num) (by norm_num), s 4002 (by norm_num) (by norm_num),
     s 4003 (by norm_num) (by norm_num), s 4004 (by norm_num) (by norm_num),

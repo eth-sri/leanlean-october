@@ -72,7 +72,7 @@ theorem oset_congr {W W' : Polygon} {g g' L : ℕ} (hA : WalkEmbed.Agree W W' g 
       rw [hA' d hd, show h + d + 1 = h + (d + 1) by ring, show h' + d + 1 = h' + (d + 1) by ring,
         hA' (d + 1) hd']
     · refine ⟨d, 0, le_rfl, zero_le_one, h2, h3, ?_⟩
-      simp only [lerp_zero]
+      simp [lerp_zero]
       exact hA' d hd
   exact Subset.antisymm (key hA) (key fun d hd => (hA d hd).symm)
 
@@ -85,7 +85,7 @@ theorem oset_shift (W : Polygon) (g k : ℕ) {x y : ℝ} (hx : 0 ≤ x) :
     · have e : ((d - k : ℕ) : ℝ) = d - k := Nat.cast_sub hdk
       refine ⟨d - k, t, h0, h1, by rw [e]; linarith, by rw [e]; linarith, ?_⟩
       rw [show g + k + (d - k) = g + d by omega]
-    · have hdk' : (d : ℝ) + 1 ≤ k := by exact_mod_cast (by omega : d + 1 ≤ k)
+    · have hdk' : (d : ℝ) + 1 ≤ k := by exact_mod_cast (by omega)
       have ht : t = 1 := by linarith
       have hx0 : x = 0 := by linarith
       have hdk1 : d + 1 = k := by
@@ -109,15 +109,14 @@ theorem wset_eq_oset (M : Model) {g : ℕ} (hg : g < M.W.n) {x y : ℝ} (hx : 0 
   · rintro ⟨p, t, hp, h0, h1, ⟨X, hX1, hX2, j, hj⟩, rfl⟩
     set K : ℤ := (p : ℤ) - j * M.W.n - g with hK
     have hKr : (K : ℝ) = X - g - t := by rw [hK]; push_cast; linarith
-    have hK1 : (-1 : ℝ) ≤ K := by rw [hKr]; linarith
+    have hK1 : (-1 : ℝ) ≤ K := by linarith
     have hK1' : -1 ≤ K := by exact_mod_cast hK1
     rcases (show K = -1 ∨ 0 ≤ K by omega) with hKe | hKe
     · have hr : (K : ℝ) = -1 := by exact_mod_cast hKe
       have ht : t = 1 := by linarith
       have hx0 : x = 0 := by linarith
       refine ⟨0, 0, le_rfl, zero_le_one, by simp [hx0], by push_cast; linarith, ?_⟩
-      have hgz : (g : ℤ) = ((p + 1 : ℕ) : ℤ) + (-j) * M.W.n := by
-        rw [hK] at hKe; push_cast; linarith
+      have hgz : (g : ℤ) = ((p + 1 : ℕ) : ℤ) + (-j) * M.W.n := by grind
       have hgp : g = (p + 1) % M.W.n := by
         have h1 : ((g % M.W.n : ℕ) : ℤ) = (((p + 1) % M.W.n : ℕ) : ℤ) := by
           rw [Int.natCast_mod, Int.natCast_mod, hgz, Int.add_mul_emod_self_right]
@@ -176,8 +175,7 @@ theorem len_key {n u e : ℕ} (hu : u < n) {t₁ t₂ : ℝ} (ht1 : t₁ < 1) (h
     have hm : (u + e) % n = u + e - n := by
       rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
     rw [hm]
-    have e1 : ((u + e - n : ℕ) : ℝ) = u + e - n := by
-      rw [Nat.cast_sub (by omega)]; push_cast; ring
+    have e1 : ((u + e - n : ℕ) : ℝ) = u + e - n := by simp_all
     rw [e1, ite_eq_right (by linarith)]
     ring
 
@@ -242,8 +240,7 @@ theorem arcWt_off (M : Model) {lo hi : ℕ}
     · have hm : (u + e) % M.W.n = u + e - M.W.n := by
         rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
       rw [hm] at hke ⊢
-      have e1 : ((u + e - M.W.n : ℕ) : ℝ) = u + e - M.W.n := by
-        rw [Nat.cast_sub (by omega)]; push_cast; ring
+      have e1 : ((u + e - M.W.n : ℕ) : ℝ) = u + e - M.W.n := by simp_all
       have hnot : ¬ ((u : ℝ) + t₁ < ((u + e - M.W.n : ℕ) : ℝ) + t₂) := by
         rw [e1]
         intro hlt'
@@ -260,9 +257,7 @@ theorem arcWt_off (M : Model) {lo hi : ℕ}
             have : e ≤ M.W.n := by omega
             exact_mod_cast this
           linarith
-      rw [ite_eq_right hnot, hke]
-      simp only [min_eq_left (show u ≤ M.W.n by omega)]
-      omega
+      grind
   · obtain ⟨hwrap, hhn⟩ := hwrap
     have hue : u + e < M.W.n := by omega
     rw [Nat.mod_eq_of_lt hue] at hke ⊢

@@ -113,12 +113,11 @@ theorem gradeB_exec {sB sL sG : Stmt} {κB κL : ℕ} {κG : ℕ → ℕ} (hB : 
       (by unfold URegR at hr; omega) (by unfold URegR at hr; omega)
   obtain ⟨A1, hA1⟩ : ∃ A1, c1.nreg ALLOC = A1 := ⟨_, rfl⟩
   rw [hA1] at a11 a12 hM1
-  have hk1' : k1 ≤ cnt * (K + 2) + 2 := by rw [hK]; exact hk1
-  have hKc := Nat.mul_le_mul_left cnt (show K + 2 ≤ K + 19 by omega)
+  have hk1' : k1 ≤ cnt * (K + 2) + 2 := by rwa [hK]
   have hc19 : cnt * (K + 19) = cnt * (K + 2) + 17 * cnt := by ring
   -- the row
   obtain ⟨c2, k2, e2, hk2, hw2, A2e, a22, j44, hE2, m2, fr2, hrr2, hrm2, ho2⟩ :=
-    rowS_exec (O := O) (P := P) (hp := hp) (g := g) hw1 hA1 hu1.r08 rfl hu1.r20 hu1.r21 hu1.r22
+    rowS_exec (O := O) (hp := hp) (g := g) hw1 hA1 hu1.r08 rfl hu1.r20 hu1.r21 hu1.r22
       hu1.r29 (robust_of hM1 le_rfl fun m h' => h'.2.2.2) (by omega)
   have g2 : ∀ r, GK r → c2.nreg r = c1.nreg r := fun r hr =>
     fr2 r (by have := hr.range; unfold RowRG; omega) hr.ne_alloc
@@ -144,7 +143,7 @@ theorem gradeB_exec {sB sL sG : Stmt} {κB κL : ℕ} {κG : ℕ → ℕ} (hB : 
   -- the old rows
   have hT : c2.nmem (h + 2) + g ≤ A := by rw [hmc2 _ (by omega)]; omega
   obtain ⟨c4, k4, e4, hk4, hw4, A4e, a42, hcp, m4, fr4, hrr4, hrm4, ho4⟩ :=
-    copyL_exec (P := P) hw3 j50
+    copyL_exec hw3 j50
       (((u3 170007 (by unfold URegR; omega)).trans (U2 170007 (by unfold URegR; omega))).trans hu.r07)
       j57 j56 A3e
       (((u3 170020 (by unfold URegR; omega)).trans (U2 170020 (by unfold URegR; omega))).trans hu.r20)
@@ -165,11 +164,10 @@ theorem gradeB_exec {sB sL sG : Stmt} {κB κL : ℕ} {κG : ℕ → ℕ} (hB : 
   have hj44 : c4.nreg 170044 = A1 := by
     rw [fr4 _ (by unfold CopyRG; omega) (by rw [hAl]; omega),
       fr3 _ (by unfold RecRG; omega) (by rw [hAl]; omega)]; exact j44
-  have hTT : A + 1 ≤ A1 + 3 * cnt + 4 := by omega
   obtain ⟨c5, k5, e5, hk5, hw5, w5, A5e, j05, j12, j14, j19, j10, j09, j08, j07, j15, j16, j35,
       j36, m5, fr5, hrr5, hrm5, ho5⟩ :=
-    recB_exec (P := P) (T' := A1 + 3 * cnt + 4) (g := g) (R' := A1) (h' := A1 + 3 * cnt)
-      (cnt := cnt) (pg := 2 ^ g) (D := D) (Q := Q) (g1 := g + 1) hw4 A4e
+    recB_exec (T' := A1 + 3 * cnt + 4) (g := g) (R' := A1) (h' := A1 + 3 * cnt)
+      (cnt := cnt) (pg := 2 ^ g) (D := D) (g1 := g + 1) hw4 A4e
       ((fr4 170056 (by unfold CopyRG; omega) (by rw [hAl]; omega)).trans j56)
       ((u4 170007 (by unfold URegR; omega)).trans hu.r07) hj44
       ((fr4 170051 (by unfold CopyRG; omega) (by rw [hAl]; omega)).trans j51)
@@ -190,7 +188,7 @@ theorem gradeB_exec {sB sL sG : Stmt} {κB κL : ℕ} {κG : ℕ → ℕ} (hB : 
     rw [m5 _ (by omega), m5 _ (by omega), hmc4 _ (by omega), hmc4 _ (by omega)]
     exact hSet.2.2.1 i hi
   obtain ⟨c6, k6, e6, hk6, hw6, j11, fr6, hm6, hrr6, hrm6, ho6⟩ :=
-    gamS_exec (P := P) (S := S) (p := topGrade P.n) (g1 := g + 1) hw5
+    gamS_exec (S := S) (p := topGrade P.n) (g1 := g + 1) hw5
       ((w5r 170000 (by unfold URegR; omega) (by unfold RecBRG; omega)).trans i00)
       ((w5r 170002 (by unfold URegR; omega) (by unfold RecBRG; omega)).trans i02) j07
       ((w5r 170021 (by unfold URegR; omega) (by unfold RecBRG; omega)).trans hu.r21)
@@ -202,56 +200,57 @@ theorem gradeB_exec {sB sL sG : Stmt} {κB κL : ℕ} {κG : ℕ → ℕ} (hB : 
     (fr6 ALLOC (Or.inl (by decide)) (by decide) (by decide) (by decide)).trans A5e
   -- memory
   have mc62 : ∀ a, a < A1 + 3 * cnt → c6.nmem a = c2.nmem a := fun a ha => by
-    rw [hm6, m5 a (by clear * - ha; omega), m4 a (Or.inl (by clear * - ha; omega)),
+    rw [hm6, m5 a (by omega), m4 a (Or.inl (by omega)),
       m3 a (Or.inl ha)]
   have mc61 : ∀ a, a < A1 → c6.nmem a = c1.nmem a := fun a ha => by
-    rw [mc62 a (by clear * - ha; omega), m2 a (Or.inl ha)]
+    rw [mc62 a (by omega), m2 a (Or.inl ha)]
   have mc6 : ∀ a, a < A → c6.nmem a = c.nmem a := fun a ha => by
-    rw [mc61 a (by clear * - ha a11; omega), m1 a ha]
+    rw [mc61 a (by omega), m1 a ha]
   have hQ' : Q / 2 = (P.n - 2) / 2 ^ (g + 1) := by
     rw [hQ, Nat.div_div_eq_div_mul, ← pow_succ]
   refine ⟨c6, k1 + (k2 + (k3 + (k4 + (k5 + k6)))), A1 + 3 * cnt, A1,
     .seq e1 (.seq e2 (.seq e3 (.seq e4 (.seq e5 e6)))), ?_, hw6,
-    by clear * - hA a11 hA6; omega,
-    by clear * - hA a12 a22 A2e hk3 A3e A4e a42 hk5 hA6; omega,
+    by omega,
+    by omega,
     ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, j11, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_,
       ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, fun a ha => mc6 a (hA ▸ ha), fun a ha => by
       rw [hrm6, hrm5, hrm4, hrm3, hrm2, r1 a (hA ▸ ha)],
     by rw [ho6, ho5, ho4, ho3, ho2, o1], fun r hr => by
       have := hr.range
-      rw [fr6 r (by clear * - this; omega) (by clear * - this; omega)
-        (by clear * - this; omega) (by clear * - this; omega), g5 r hr],
+      rw [fr6 r (by omega) (by omega)
+        (by omega) (by omega), g5 r hr],
     fun r hr => by
       rw [hrr6, hrr5, hrr4, hrr3, hrr2, ff1 r hr]⟩
   · unfold gradeC; rw [← hcnt, ← hK]
-    clear * - hk1' hk2 hk3 hk4 hk5 hk6 hc19; omega
-  · rw [v6 _ (by decide) (by decide) (by decide) (by decide), w5r _ (by unfold URegR; decide) (by unfold RecBRG; decide)]; exact hu.r01
-  · rw [v6 _ (by decide) (by decide) (by decide) (by decide), w5r _ (by unfold URegR; decide) (by unfold RecBRG; decide)]; exact hu.r04
-  · rw [v6 _ (by decide) (by decide) (by decide) (by decide), j05]
-  · rw [v6 _ (by decide) (by decide) (by decide) (by decide), j07]
-  · rw [v6 _ (by decide) (by decide) (by decide) (by decide), j08, hQ2, gradeCount_succ, ← hQ]
-  · rw [v6 _ (by decide) (by decide) (by decide) (by decide), j10, pow_succ]; ring
-  · rw [v6 _ (by decide) (by decide) (by decide) (by decide), j12, Nat.add_sub_cancel]; try rfl
-  · rw [v6 _ (by decide) (by decide) (by decide) (by decide), j14]
-  · rw [v6 _ (by decide) (by decide) (by decide) (by decide), j19, Nat.add_sub_cancel]
-  · rw [v6 _ (by decide) (by decide) (by decide) (by decide), w5r _ (by unfold URegR; decide) (by unfold RecBRG; decide)]; exact hu.r20
-  · rw [v6 _ (by decide) (by decide) (by decide) (by decide), w5r _ (by unfold URegR; decide) (by unfold RecBRG; decide)]; exact hu.r21
-  · rw [v6 _ (by decide) (by decide) (by decide) (by decide), w5r _ (by unfold URegR; decide) (by unfold RecBRG; decide)]; exact hu.r22
-  · rw [v6 _ (by decide) (by decide) (by decide) (by decide), w5r _ (by unfold URegR; decide) (by unfold RecBRG; decide)]; exact hu.r23
-  · rw [v6 _ (by decide) (by decide) (by decide) (by decide), w5r _ (by unfold URegR; decide) (by unfold RecBRG; decide)]; exact hu.r25
-  · rw [v6 _ (by decide) (by decide) (by decide) (by decide), w5r _ (by unfold URegR; decide) (by unfold RecBRG; decide)]; exact hu.r26
-  · rw [v6 _ (by decide) (by decide) (by decide) (by decide), w5r _ (by unfold URegR; decide) (by unfold RecBRG; decide)]; exact hu.r28
-  · rw [v6 _ (by decide) (by decide) (by decide) (by decide), w5r _ (by unfold URegR; decide) (by unfold RecBRG; decide)]; exact hu.r29
-  · rw [v6 _ (by decide) (by decide) (by decide) (by decide), w5r _ (by unfold URegR; decide) (by unfold RecBRG; decide)]; exact hu.r37
-  · rw [v6 _ (by decide) (by decide) (by decide) (by decide), w5r _ (by unfold URegR; decide) (by unfold RecBRG; decide)]; exact i00
-  · rw [v6 _ (by decide) (by decide) (by decide) (by decide), w5r _ (by unfold URegR; decide) (by unfold RecBRG; decide)]; exact i02
-  · rw [v6 _ (by decide) (by decide) (by decide) (by decide), w5r _ (by unfold URegR; decide) (by unfold RecBRG; decide)]; exact i03
-  · rw [v6 _ (by decide) (by decide) (by decide) (by decide), w5r _ (by unfold URegR; decide) (by unfold RecBRG; decide)]; exact i06
-  · rw [v6 _ (by decide) (by decide) (by decide) (by decide), j09, hQ2, hQ']
-  · rw [v6 _ (by decide) (by decide) (by decide) (by decide), j15]
-  · rw [v6 _ (by decide) (by decide) (by decide) (by decide), j16]
-  · rw [v6 _ (by decide) (by decide) (by decide) (by decide), j35]
-  · rw [v6 _ (by decide) (by decide) (by decide) (by decide), j36]
+    omega
+  all_goals try rw [v6 _ (by decide) (by decide) (by decide) (by decide)]
+  · rw [w5r _ (by unfold URegR; decide) (by unfold RecBRG; decide)]; exact hu.r01
+  · rw [w5r _ (by unfold URegR; decide) (by unfold RecBRG; decide)]; exact hu.r04
+  · rw [j05]
+  · rw [j07]
+  · rw [j08, hQ2, gradeCount_succ, ← hQ]
+  · rw [j10, pow_succ]; ring
+  · rw [j12, Nat.add_sub_cancel]; try rfl
+  · rw [j14]
+  · rw [j19, Nat.add_sub_cancel]
+  · rw [w5r _ (by unfold URegR; decide) (by unfold RecBRG; decide)]; exact hu.r20
+  · rw [w5r _ (by unfold URegR; decide) (by unfold RecBRG; decide)]; exact hu.r21
+  · rw [w5r _ (by unfold URegR; decide) (by unfold RecBRG; decide)]; exact hu.r22
+  · rw [w5r _ (by unfold URegR; decide) (by unfold RecBRG; decide)]; exact hu.r23
+  · rw [w5r _ (by unfold URegR; decide) (by unfold RecBRG; decide)]; exact hu.r25
+  · rw [w5r _ (by unfold URegR; decide) (by unfold RecBRG; decide)]; exact hu.r26
+  · rw [w5r _ (by unfold URegR; decide) (by unfold RecBRG; decide)]; exact hu.r28
+  · rw [w5r _ (by unfold URegR; decide) (by unfold RecBRG; decide)]; exact hu.r29
+  · rw [w5r _ (by unfold URegR; decide) (by unfold RecBRG; decide)]; exact hu.r37
+  · rw [w5r _ (by unfold URegR; decide) (by unfold RecBRG; decide)]; exact i00
+  · rw [w5r _ (by unfold URegR; decide) (by unfold RecBRG; decide)]; exact i02
+  · rw [w5r _ (by unfold URegR; decide) (by unfold RecBRG; decide)]; exact i03
+  · rw [w5r _ (by unfold URegR; decide) (by unfold RecBRG; decide)]; exact i06
+  · rw [j09, hQ2, hQ']
+  · rw [j15]
+  · rw [j16]
+  · rw [j35]
+  · rw [j36]
   · rw [hA6]
     intro m hm
     clear * - hm hM mc6 hm6 m5 m4 m3 w0 w1 w2 w3 hmc2 hS0 hD0 hcp w5 hE2 mc61 mc62 hcnt a11 hh4
@@ -283,23 +282,23 @@ theorem gradeB_exec {sB sL sG : Stmt} {κB κL : ℕ} {κG : ℕ → ℕ} (hB : 
     · rw [e0] at hg'
       rw [e2]
       rcases Nat.lt_or_ge g' g with h1 | h1
-      · rw [et g' h1]; have := hrowm g' h1; clear * - this a11; omega
-      · rw [show g' = g by clear * - hg' h1; omega, eg, ← hcnt]; clear * -; omega
+      · rw [et g' h1]; have := hrowm g' h1; omega
+      · rw [show g' = g by omega, eg, ← hcnt]; clear * -; omega
     · rw [e0] at hg'
-      simp only [rowE]
+      simp [rowE]
       rw [e2]
       rcases Nat.lt_or_ge g' g with h1 | h1
-      · rw [et g' h1]; exact (hEm g' i h1 hi).mono (by clear * - a11; omega)
-      · have hgg : g' = g := by clear * - hg' h1; omega
+      · rw [et g' h1]; exact (hEm g' i h1 hi).mono (by omega)
+      · have hgg : g' = g := by omega
         rw [hgg] at hi ⊢
-        have hi' : i < cnt := by rw [hcnt]; exact hi
-        have b0 : A1 + 3 * i < A1 + 3 * cnt := by clear * - hi'; omega
-        have b1 : A1 + 3 * i + 1 < A1 + 3 * cnt := by clear * - hi'; omega
-        have b2 : A1 + 3 * i + 2 < A1 + 3 * cnt := by clear * - hi'; omega
+        have hi' : i < cnt := by rwa [hcnt]
+        have b0 : A1 + 3 * i < A1 + 3 * cnt := by omega
+        have b1 : A1 + 3 * i + 1 < A1 + 3 * cnt := by omega
+        have b2 : A1 + 3 * i + 2 < A1 + 3 * cnt := by omega
         have hmm : ∀ a, a < A1 + 3 * cnt → m a = c2.nmem a := fun a ha =>
-          (hm a (by clear * - ha; omega)).trans (mc62 a ha)
+          (hm a (by omega)).trans (mc62 a ha)
         rw [eg, hmm _ b0, hmm _ b1, hmm _ b2]
-        exact (hE2 i hi' m fun a ha => (hm a (by clear * - ha; omega)).trans (mc61 a ha)).mono
+        exact (hE2 i hi' m fun a ha => (hm a (by omega)).trans (mc61 a ha)).mono
           (by clear * -; omega)
 
 end proofs

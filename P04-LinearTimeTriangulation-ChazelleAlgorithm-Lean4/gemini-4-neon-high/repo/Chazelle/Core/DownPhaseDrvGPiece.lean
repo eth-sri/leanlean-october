@@ -60,7 +60,7 @@ theorem pieceSpec_iff (O : OracleIface) : PieceSpec O ↔ ∃ sp κ, PcMeets O s
 /-- **The frame of a register block** of band `bDownDrv`. -/
 theorem frame_band {B : ℕ → Bool} (hB : ∀ q, B q = true → bandOf q = bDownDrv) {c c' : Config}
     (hf : FrameM B c c') (hm : c'.nmem = c.nmem) (k : ℕ) : Frame drvBands c c' k := by
-  have hA : c'.nreg ALLOC = c.nreg ALLOC := hf.1 ALLOC (by
+  have hA := hf.1 ALLOC (by
     cases h : B ALLOC
     · rfl
     · have := hB _ h; simp [bandOf, ALLOC, bDownDrv] at this)
@@ -127,7 +127,7 @@ theorem pcCall_exec {O : OracleIface} {sp : Stmt} {κP : ℕ} (hsp : PcMeets O s
     pcArgs_exec (P := P) d hw hW130
   have hA₁ : d₁.nreg ALLOC = d.nreg ALLOC := f₁.1 ALLOC (by decide)
   have fr₁ : Frame drvBands d d₁ k₁ := frame_band (fun q hq => by
-    simp only [decide_eq_true_eq] at hq; simp only [bandOf, bDownDrv]; omega) f₁ m₁ k₁
+    simp at hq; simp [bandOf, bDownDrv]; omega) f₁ m₁ k₁
   have hHA : HostAt d.nmem HB H := hH.holds
   have hpre : _ := hsp P W d₁ e₁.wb_right ⟨hG, hWn, by rw [a8, h05, m₁, hA₁]; exact hX,
     by rw [a6]; omega, by rw [a2, h41]; exact hm1, by rw [a3, h42]; exact hk, H,
@@ -147,12 +147,8 @@ theorem pcCall_exec {O : OracleIface} {sp : Stmt} {κP : ℕ} (hsp : PcMeets O s
   refine ⟨d', k₁ + k₂, .seq e₁ e₂, by omega, fun q hq hq' => ?_, by rw [← hA₁]; exact q2,
     by rw [← hA₁]; exact q3, q4, fun C hP hs hm => ?_, by
       have := fr₁.trans fr₂; rwa [Finset.union_self] at this⟩
-  · rw [q1 q hq hq', f₁.1 q (by simp only [decide_eq_false_iff_not]; omega)]
-  · obtain ⟨r1, N, r2, r3⟩ := q5 H C (by rw [a0, h00, m₁]; exact hHA) hP (by rw [a1, h40]; exact hs)
-      (by rw [a2, h41]; exact hm)
-    rw [a7, a6, h04] at r3
-    refine ⟨?_, N, r2, r3⟩
-    rw [a0, h00] at r1; exact r1
+  · rw [q1 q hq hq', f₁.1 q (by simp; omega)]
+  · grind
 
 end exec
 

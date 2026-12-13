@@ -46,7 +46,6 @@ def clqBody : Stmt :=
 /-- The collection loop. -/
 def clqLoop : Stmt := .whileLtN 70112 70111 clqBody
 
-set_option maxHeartbeats 4000000 in
 theorem clqCopy_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) {s t a K : ℕ}
     (h13 : c.nreg 70113 = s) (h15 : c.nreg 70115 = t) (hA : c.nreg ALLOC = a)
     (h05 : c.nreg 70105 = 1) (h18 : c.nreg 70118 = 2) (h10 : c.nreg 70110 = K)
@@ -87,7 +86,6 @@ structure CLQI (W : ℕ) (L : List (ℕ × ℕ × ℕ)) (R : List (ℕ × ℕ ×
   rm : c.rmem = c₀.rmem
   out : c.output = c₀.output
 
-set_option maxHeartbeats 8000000 in
 theorem clqBody_step {P : Polygon} {W : ℕ} {L : List (ℕ × ℕ × ℕ)} {R : List (ℕ × ℕ × ℕ × ℕ)}
     {QB RB LB : ℕ} {pre : List (ℕ × ℕ × ℕ)} {c₀ c : Config}
     (hI : CLQI W L R QB RB LB pre c₀ c) (ht : c.nreg 70112 < R.length) (h05 : c₀.nreg 70105 = 1)
@@ -101,8 +99,7 @@ theorem clqBody_step {P : Polygon} {W : ℕ} {L : List (ℕ × ℕ × ℕ)} {R :
   obtain ⟨j, hj⟩ : ∃ j, c.nreg 70112 = j := ⟨_, rfl⟩
   rw [hj] at ht
   have hjL : j < L.length := by omega
-  have hreg : ∀ r, r ≠ 70110 → r ≠ 70112 → r ≠ 70113 → r ≠ 70114 → r ≠ 70115 → r ≠ 70119 →
-      r ≠ ALLOC → c.nreg r = c₀.nreg r := hI.regs
+  have hreg := hI.regs
   have r05 : c.nreg 70105 = 1 := by rw [hreg _ (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide), h05]
   have r08 : c.nreg 70108 = 0 := by rw [hreg _ (by decide) (by decide) (by decide) (by decide)
@@ -124,19 +121,16 @@ theorem clqBody_step {P : Polygon} {W : ℕ} {L : List (ℕ × ℕ × ℕ)} {R :
     fun k hk => hI.low _ (by omega)
   have hqmem : c.nmem (QB + 3 * j + 1) = c₀.nmem (QB + 3 * j + 1) := hI.low _ (by omega)
   have hlenj : (collectQ (L.take j) (R.take j)).length ≤ j :=
-    (collectQ_length_le _ _).trans (by rw [List.length_take]; omega)
-  have htake : R.take (j + 1) = R.take j ++ [r] := by
-    rw [hr, getD_lt ht]; exact List.take_succ_eq_append_getElem ht
-  have htakeL : L.take (j + 1) = L.take j ++ [q] := by
-    rw [hq, getD_lt hjL]; exact List.take_succ_eq_append_getElem hjL
-  have hlt : (L.take j).length = (R.take j).length := by simp [List.length_take, hLR]
-  have hlenC : C0.length ≤ pre.length + j := by rw [hC0, List.length_append]; omega
-  -- the flag
+    (collectQ_length_le _ _).trans (by simp)
+  have htake : R.take (j + 1) = R.take j ++ [r] := by simp_all
+  have htakeL : L.take (j + 1) = L.take j ++ [q] := by simp_all
+  have hlt : (L.take j).length = (R.take j).length := by simp_all
+  have hlenC : C0.length ≤ pre.length + j := by simp_all
   have e₁ := Exec.loadN (P := P) hI.wb 70114 70113
   set c₁ : Config := { c with nreg := upd c.nreg 70114 (c.nmem (c.nreg 70113)) } with hc₁
   have v14 : c₁.nreg 70114 = r.1 := by
-    rw [hc₁]; simp only [upd_same]; rw [hcur]
-    have := hmem 0 (by omega); simp only [add_zero] at this; rw [this]; exact q0
+    rw [hc₁]; simp; rw [hcur]
+    have := hmem 0 (by omega); simp [add_zero] at this; rwa [this]
   have q₁ : ∀ x, x ≠ 70114 → c₁.nreg x = c.nreg x := fun x hx => by
     rw [hc₁]; simp [upd_other _ _ _ hx]
   have hw₁ : WordsBounded W c₁ := e₁.wb_right
@@ -161,7 +155,7 @@ theorem clqBody_step {P : Polygon} {W : ℕ} {L : List (ℕ × ℕ × ℕ)} {R :
       have hlt2 : c₁.nreg 70114 < c₁.nreg 70118 := by
         rw [v14, q₁ _ (by decide), r18, hf]; omega
       set a := LB + 3 * C0.length
-      obtain ⟨c₂, k₂, e₂, hk₂, a₂, mo, m0, m1, m2, n10, R₂, rr₂, rm₂, o₂⟩ := clqCopy_exec (P := P)
+      obtain ⟨c₂, k₂, e₂, hk₂, a₂, mo, m0, m1, m2, n10, R₂, rr₂, rm₂, o₂⟩ := clqCopy_exec
         c₁ hw₁ (s := RB + 4 * j) (t := QB + 3 * j) (a := a) (K := C0.length)
         (by rw [q₁ _ (by decide), hcur]) (by rw [q₁ _ (by decide), hqcur])
         (by rw [q₁ _ (by decide), hA0]) (by rw [q₁ _ (by decide), r05])
@@ -169,7 +163,7 @@ theorem clqBody_step {P : Polygon} {W : ℕ} {L : List (ℕ × ℕ × ℕ)} {R :
         (by omega) (by omega) (by omega) (by omega)
       refine ⟨c₂, _, .ifLtN_true hlt1 (.ifLtN_true hlt2 e₂), by omega, ?_, ?_, fun x hx => ?_,
         ?_, fun x a1 a2 a3 a4 => ?_, by rw [rr₂], by rw [rm₂], by rw [o₂]⟩
-      · rw [a₂, hc0, List.length_append, List.length_singleton]; simp only [a]; ring
+      · rw [a₂, hc0, List.length_append, List.length_singleton]; simp [a]; ring
       · rw [n10, hc0]; simp only [hC0, List.length_append, List.length_singleton]
       · rw [mo x (Or.inl hx)]
       · rw [hc0]
@@ -177,10 +171,7 @@ theorem clqBody_step {P : Polygon} {W : ℕ} {L : List (ℕ × ℕ × ℕ)} {R :
         rw [hj] at hlist
         have hl : ChordListAt c₂.nmem LB C0 := fun i hi => by
           obtain ⟨b0, b1, b2⟩ := hlist i hi
-          refine ⟨?_, ?_, ?_⟩
-          · rw [mo _ (Or.inl (by omega))]; exact b0
-          · rw [mo _ (Or.inl (by omega))]; exact b1
-          · rw [mo _ (Or.inl (by omega))]; exact b2
+          grind
         refine chordListAt_append hl ?_ ?_ ?_
         · rw [m0, hqmem, p1]
         · rw [m1, hmem 2 (by omega)]; exact q2
@@ -253,17 +244,17 @@ theorem clqLoop_exec {P : Polygon} {W : ℕ} {L : List (ℕ × ℕ × ℕ)} {R :
     have h11' : c.nreg 70111 = R.length := by
       rw [hI.regs 70111 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
         (by decide), h11]
-    exact ⟨c, 2, .whileLtN_false (by rw [h11']; omega) hI.wb, by omega, by omega, hI, by omega⟩
+    exact ⟨c, 2, .whileLtN_false (by omega) hI.wb, by omega, by omega, hI, by omega⟩
   | n + 1, c, hI, hn => by
     have ht : c.nreg 70112 < R.length := by omega
-    obtain ⟨c', k, e, hI', hk, hk4, hc'⟩ := clqBody_step (P := P) hI ht h05 h08 h16 h17 h18 hLR hR hQ
+    obtain ⟨c', k, e, hI', hk, hk4, hc'⟩ := clqBody_step hI ht h05 h08 h16 h17 h18 hLR hR hQ
       hRB hQB hW hWK
     obtain ⟨c'', k₂, e₂, hk₂, hk₂', hI'', hK⟩ := clqLoop_exec h05 h08 h16 h17 h18 h11 hLR hR hQ hRB hQB
       hW hWK n c' hI' (by omega)
     have h11' : c.nreg 70111 = R.length := by
       rw [hI.regs 70111 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
         (by decide), h11]
-    exact ⟨c'', k + 2 + k₂, .whileLtN_true (by rw [h11']; exact ht) e e₂, by omega, by omega,
+    exact ⟨c'', k + 2 + k₂, .whileLtN_true (by omega) e e₂, by omega, by omega,
       hI'', hK⟩
 
 end

@@ -21,7 +21,6 @@ open Machine Machine.Stmt Programs SignK
 theorem keepF {B : Finset ℕ} {c c' : Config} {k : ℕ} (hf : Frame B c c' k) (r : ℕ)
     (hr : bandOf r ∉ B) (hA : r ≠ ALLOC) : c'.nreg r = c.nreg r := hf.1 r hr hA
 
-set_option maxHeartbeats 8000000 in
 /-- **WP-F: Lemma 3.5.** -/
 theorem mergeSpec_of (hF : FuseSpec) (hR : RestoreSpec) (hG : GranularizeSpec) : MergeSpec := by
   obtain ⟨fMk, κF, capF, hFu⟩ := hF
@@ -35,7 +34,7 @@ theorem mergeSpec_of (hF : FuseSpec) (hR : RestoreSpec) (hG : GranularizeSpec) :
   intro P W c hw hpre hroom
   obtain ⟨hGE, hWh, hX, hcap, hD4, hγ, hJWF, Hs, J, N₁, N₂, hJ, hPs, hSG, hOk1, hOk2,
     hOkw, hFull, hN1, hN2, ⟨γ₁, hγ₁, hc1⟩, ⟨γ₂, hγ₂, hc2⟩⟩ := hpre
-  simp only [fuseLoss] at hcap hγ hroom
+  simp [fuseLoss] at hcap hγ hroom
   -- names
   obtain ⟨γ₀, hγ₀⟩ : ∃ x, rd c bMerge 5 = x := ⟨_, rfl⟩
   obtain ⟨γt, hγt⟩ : ∃ x, rd c bMerge 6 = x := ⟨_, rfl⟩
@@ -59,8 +58,7 @@ theorem mergeSpec_of (hF : FuseSpec) (hR : RestoreSpec) (hG : GranularizeSpec) :
   have hγtW : γt ≤ W := hγt ▸ hw.1 _
   have hgW : g ≤ W := hg ▸ hw.1 _
   have hA0W : A0 ≤ W := hA0 ▸ hw.1 _
-  have hnW : 128 * P.n + 3 ≤ W := by unfold hostWords at hWh; omega
-  -- Lemma 2.3 and the oracle costs
+  have hnW : 128 * P.n + 3 ≤ W := by grind [hostWords]
   have hK1b := nChords_le_canonical h23 (C := J.left) hPs hc1
   have hK2b := nChords_le_canonical h23 (C := J.right) hPs hc2
   set β := βf c23 D with hβ
@@ -68,7 +66,7 @@ theorem mergeSpec_of (hF : FuseSpec) (hR : RestoreSpec) (hG : GranularizeSpec) :
   set S := N₁.nChords + N₂.nChords + 1 with hSdef
   have hS : S ≤ β * (m + 1) := by
     have := S_le hK1b hK2b
-    simp only [Merge.Junction.left_m, Merge.Junction.right_m] at this
+    simp [Merge.Junction.left_m, Merge.Junction.right_m] at this
     rw [hβ, hmdef, Merge.Junction.whole_m]; unfold βf; exact this
   have hregW : HostRegular (Qof P).n Hs := by
     rw [show (Qof P).n = P.n from shear_n _ _]; exact hJWF.2.2.2 Hs hJ.2.2.1
@@ -90,7 +88,7 @@ theorem mergeSpec_of (hF : FuseSpec) (hR : RestoreSpec) (hG : GranularizeSpec) :
   set SY := S * Y with hSYdef
   have hT : κM κF capF κR cR κG c23 D * S * Fq * Gq * (Hq + L + 1) =
       PF + PR + PG + 123 * SY := by
-    simp only [κM, PF, PR, PG, hY, kr, cr, hβ, hSYdef]; ring
+    simp [κM, PF, PR, PG, hY, kr, cr, hβ, hSYdef]; ring
   rw [hT] at hroom
   have hSY : S ≤ SY := Nat.le_mul_of_pos_right _ hY1
   -- 1. the arguments of the fusion
@@ -128,11 +126,11 @@ theorem mergeSpec_of (hF : FuseSpec) (hR : RestoreSpec) (hG : GranularizeSpec) :
   have hk2' : k2 ≤ PF := hk2.trans hcostF
   have F2 : Frame MB c1 c2 k2 := frF.mono (by decide) le_rfl
   obtain ⟨Nf, hNfA, hNfW, hNf, -, hNfK, hNfD, hNfS⟩ := postF Hs J N₁ N₂
-    (by rw [m1, f0, f1, f2, hbw]; exact hJ) (by rw [m1, f3]; exact hN1.nfAt)
+    (by grind) (by rw [m1, f3]; exact hN1.nfAt)
     (by rw [m1, f4]; exact hN2.nfAt)
   rw [f6, hD] at hNfD
   rw [f5, hγ₀] at hNfS
-  simp only [fuseLoss] at hNfS
+  simp [fuseLoss] at hNfS
   have hKf : Nf.nChords + 1 ≤ 8 * S := by rw [hSdef]; omega
   set Hf := rd c2 bFuse 7 with hHf
   -- 3. the model descriptor
@@ -170,7 +168,7 @@ theorem mergeSpec_of (hF : FuseSpec) (hR : RestoreSpec) (hG : GranularizeSpec) :
     e4.wb_right (by rw [r4 _ (by decide)]; exact v20) (by rw [r4 _ (by decide)]; exact v21)
     (by rw [v34, hR]) (fun r hr => by
       rw [m4, show c3.nmem (Hf + 5) + 2 + 5 * r = c3.nmem (Hf + 5) + 5 * r + 2 by ring]
-      exact (hNfA3.2.2.2.2.2.2.2.1 r hr).2.1) (by rw [v30]; omega) (by simp only [v31, v30, Nat.mul_zero, Nat.add_zero])
+      exact (hNfA3.2.2.2.2.2.2.2.1 r hr).2.1) (by rw [v30]; omega) (by simp [v31, v30])
     (by rw [v32]; omega) (fun r hr => by rw [v30] at hr; omega)
   have fr5 := exec_frameB e5 wr_mdLoop
   obtain ⟨d₀, hd₀⟩ : ∃ x, c5.nreg 100032 = x := ⟨_, rfl⟩
@@ -330,7 +328,7 @@ theorem mergeSpec_of (hF : FuseSpec) (hR : RestoreSpec) (hG : GranularizeSpec) :
   obtain ⟨c11, k11, e11, hk11, o8, fr11⟩ := outS_exec (P := P) c10 e10.wb_right
   have F11 : Frame MB c10 c11 k11 :=
     NFLoc.frame_of_frameB fr11 (fun r hr => by
-      simp only [beq_iff_eq] at hr; subst hr; exact ⟨by decide, by decide⟩) k11
+      simp at hr; subst hr; exact ⟨by decide, by decide⟩) k11
   have ex : Exec P W (mergeMk fMk rMk gS sh cu) c c11
       (k1 + (k2 + (k3 + (k4 + (k5 + (k6 + (k7 + (k8 + (k9 + (k10 + k11)))))))))) :=
     .seq e1 (.seq e2 (.seq e3 (.seq e4 (.seq e5 (.seq e6 (.seq e7 (.seq e8 (.seq e9

@@ -52,14 +52,14 @@ theorem ssLe_trans {P : Polygon} {J : Merge.Junction} {m : ℕ → ℕ} {RB S : 
     (h1 : ssLe P J m RB S a b) (h2 : ssLe P J m RB S b d) : ssLe P J m RB S a d := by
   rw [ssLe_iff] at h1 h2 ⊢
   by_cases ha : a < S <;> by_cases hb : b < S <;> by_cases hd : d < S <;>
-    simp only [ha, hb, hd, ite_true, ite_false, true_implies, false_implies] at h1 h2 ⊢ <;>
+    simp [ha, hb, hd] at h1 h2 ⊢ <;>
     first | trivial | omega | exact h1.trans h2
 
 theorem ssLe_total {P : Polygon} {J : Merge.Junction} {m : ℕ → ℕ} {RB S : ℕ} (a b : ℕ) :
     (ssLe P J m RB S a b || ssLe P J m RB S b a) = true := by
   rw [Bool.or_eq_true, ssLe_iff, ssLe_iff]
   by_cases ha : a < S <;> by_cases hb : b < S <;>
-    simp only [ha, hb, ite_true, ite_false, true_implies, false_implies, true_or, or_true] <;>
+    simp [ha, hb, true_or, or_true] <;>
     first | omega | exact KLe.total _ _
 
 /-! ## Registers -/
@@ -133,20 +133,20 @@ theorem ssLd_val (m f : ℕ → ℕ) (h1 : f K1 = 1) :
     regB m ssLd f 120900 = f ALLOC ∧ regB m ssLd f ALLOC = f srA0 ∧
     ∀ r, r ≠ 50200 → r ≠ 50205 → r ≠ 50201 → r ≠ 50202 → r ≠ 50203 → r ≠ 50204 →
       r ≠ ALLOC → (r < 120900 ∨ 120906 < r) → regB m ssLd f r = f r := by
-  simp only [K1, sw, Nat.reduceAdd] at h1
+  simp [K1, sw] at h1
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun r a b d e g i j k => ?_⟩
   all_goals simp only [ssLd, ssLdA, List.cons_append, List.nil_append, regB, regI, K1, gRB, cGW,
     srA0, ALLOC, sw, Nat.reduceAdd, upd_same, ne_eq, upd_other, Nat.reduceEqDiff, not_false_eq_true]
   all_goals try rw [h1]
   all_goals try (congr 1; ring)
-  simp only [ALLOC] at j
-  simp only [upd_apply]
+  simp [ALLOC] at j
+  simp [upd_apply]
   repeat rw [ite_eq_right (by omega)]
 
 set_option maxRecDepth 20000 in
 theorem ssLd_ok {W : ℕ} (m f : ℕ → ℕ) (h1 : f K1 = 1) {S A : ℕ} (ha : f 30000 < S)
     (hb : f 30001 < S) (hRB : f gRB + 11 * S ≤ A) (hAW : A ≤ W) : okW W m ssLd f := by
-  simp only [K1, gRB, sw, Nat.reduceAdd] at h1 hRB
+  simp [K1, gRB, sw] at h1 hRB
   simp only [ssLd, ssLdA, List.cons_append, List.nil_append, okW, okWI, regI, K1, gRB, cGW,
     srA0, ALLOC, sw, Nat.reduceAdd, upd_same, ne_eq, upd_other, Nat.reduceEqDiff,
     not_false_eq_true, true_and, and_true]
@@ -186,13 +186,9 @@ theorem ssCmp_ok {P : Polygon} {W : ℕ} {J : Merge.Junction} {d2 RB S A₀ : �
       fun _ _ => rfl, rfl, rfl, rfl⟩
     · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, jm⟩ <;> simp only <;>
         rw [upd_other _ _ _ (by simp [sw, cGW, gRB, gRC, K0, K1, srA0])] <;> assumption
-    · simp only [upd_same]
-      split_ifs with h
-      · exact hiff.2 h
-      · rcases Nat.le_one_iff_eq_zero_or_eq_one.1 hv with h' | h'
-        · exact h'
-        · exact absurd (hiff.1 h') h
-    · simp only; rw [upd_other _ _ _ h3]
+    · simp
+      grind
+    · simp_all
   unfold ssCmp
   by_cases ha : d.nreg 30000 < d.nreg gRC
   · by_cases hb : d.nreg 30001 < d.nreg gRC
@@ -205,7 +201,7 @@ theorem ssCmp_ok {P : Polygon} {W : ℕ} {J : Merge.Junction} {d2 RB S A₀ : �
       have hj1 : d.nreg K1 = 1 := j1
       have e₁ := exec_regB (P := P) ssLd hw (ssLd_ok d.nmem d.nreg hj1 (by rw [had]; exact ha)
         (by rw [hbd]; exact hb)
-        (A := A₀) (by rw [jRB]; exact hRB) (by omega))
+        (A := A₀) (by linarith) (by omega))
       set d₁ : Config := { d with nreg := regB d.nmem ssLd d.nreg } with hd₁
       obtain ⟨v00, v05, v01, v02, vda, v03, v04, vdb, vsv, vA, vo⟩ :=
         ssLd_val d.nmem d.nreg hj1
@@ -231,7 +227,7 @@ theorem ssCmp_ok {P : Polygon} {W : ℕ} {J : Merge.Junction} {d2 RB S A₀ : �
           have ha1 := mA a ha 1 (by norm_num)
           have eb := mA b hb 0 (by norm_num)
           have hb1 := mA b hb 1 (by norm_num)
-          simp only [Nat.add_zero] at ea eb
+          simp at ea eb
           refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, hWm⟩
           · show regB d.nmem ssLd d.nreg 50201 < _; rw [v01, ea]; exact pa1
           · show regB d.nmem ssLd d.nreg 50203 < _; rw [v03, eb]; exact pb1
@@ -258,7 +254,7 @@ theorem ssCmp_ok {P : Polygon} {W : ℕ} {J : Merge.Junction} {d2 RB S A₀ : �
         show off _ ((regB d.nmem ssLd d.nreg 50205 : ℕ) : ℝ) ((chainModel J.whole).key (Qof P)
           ⟨regB d.nmem ssLd d.nreg 50201, regB d.nmem ssLd d.nreg 50202⟩) = _
         have q0 := mA a ha 0 (by norm_num)
-        simp only [Nat.add_zero] at q0
+        simp at q0
         rw [v05, jg, v01, v02, q0, mA a ha 1 (by norm_num)]
         rfl
       have hob : off ((chainModel J.whole).W.n : ℝ) ((d₁.nreg 50205 : ℕ) : ℝ)
@@ -266,7 +262,7 @@ theorem ssCmp_ok {P : Polygon} {W : ℕ} {J : Merge.Junction} {d2 RB S A₀ : �
         show off _ ((regB d.nmem ssLd d.nreg 50205 : ℕ) : ℝ) ((chainModel J.whole).key (Qof P)
           ⟨regB d.nmem ssLd d.nreg 50203, regB d.nmem ssLd d.nreg 50204⟩) = _
         have q0 := mA b hb 0 (by norm_num)
-        simp only [Nat.add_zero] at q0
+        simp at q0
         rw [v05, jg, v03, v04, q0, mA b hb 1 (by norm_num)]
         rfl
       rw [hoa, hob] at blt bgt
@@ -283,7 +279,7 @@ theorem ssCmp_ok {P : Polygon} {W : ℕ} {J : Merge.Junction} {d2 RB S A₀ : �
       have e₃ := Exec.copyN (P := P) hw₂ ALLOC 120900
       set d₃ : Config := { d₂ with nreg := upd d₂.nreg ALLOC (d₂.nreg 120900) } with hd₃
       have k₃ : ∀ r, r ≠ ALLOC → d₃.nreg r = d₂.nreg r := fun r h => by
-        simp only [hd₃]; rw [upd_other _ _ _ h]
+        simp [hd₃]; rw [upd_other _ _ _ h]
       have hK0 : d₃.nreg K0 = 0 := by
         rw [k₃ _ (by decide), fB.1 _ (by decide)]
         show regB d.nmem ssLd d.nreg K0 = 0
@@ -339,13 +335,13 @@ theorem ssCmp_ok {P : Polygon} {W : ℕ} {J : Merge.Junction} {d2 RB S A₀ : �
         simp only
         rw [upd_other _ _ _ h2]
         by_cases hrA : r = ALLOC
-        · subst hrA; simp only [hd₃, upd_same]; exact hA₂
+        · subst hrA; simp [hd₃]; exact hA₂
         rcases h3 with h3 | h3
         swap
         · exact absurd h3 hrA
         · rw [k₃ _ hrA]
           rw [fB.1 r (by
-            simp only [Bprim, Bool.or_eq_false_iff, decide_eq_false_iff_not]
+            simp [Bprim]
             simp only [ssBc, bSign, bLocate, bOQuery, Finset.mem_insert, Finset.mem_singleton,
               bandOf] at h3
             omega)]
@@ -366,9 +362,8 @@ theorem ssCmp_ok {P : Polygon} {W : ℕ} {J : Merge.Junction} {d2 RB S A₀ : �
         | (rw [keep _ (by simp [sw, cGW, gRB, gRC, K0, K1, srA0]) (Or.inl (by decide))]; assumption)
         | skip
       · intro a' ha'
-        show d₂.nmem a' = _
         rw [fB.2.2.1]; exact jm a' ha'
-      · simp only [upd_same]
+      · simp
         rw [had, hbd]
         split_ifs with h
         · exact hvi.2 (hiff.1 h)
@@ -377,7 +372,7 @@ theorem ssCmp_ok {P : Polygon} {W : ℕ} {J : Merge.Junction} {d2 RB S A₀ : �
           · exact absurd (hiff.2 (hvi.1 h')) h
       · show d₂.rreg r = d.rreg r
         rw [fB.2.1 r (by
-          simp only [Bprim, Bool.or_eq_false_iff, decide_eq_false_iff_not]
+          simp [Bprim]
           simp only [ssBc, bSign, bLocate, bOQuery, Finset.mem_insert, Finset.mem_singleton,
             bandOf] at hr
           omega)]

@@ -27,8 +27,8 @@ theorem faced_after {M : Model} (hGM : GoodModel M) {Q : Polygon} {F : Set (Set 
   obtain ⟨t', ⟨ht0, ht1⟩, hfree⟩ := hM.exists_after hF.2.1 hF.1 hp le_rfl one_pos
   simp only [add_zero] at hfree
   set x : ℝ := p + t' / 2 with hx
-  have hxc : ¬ M.IsCut F x := fun h => hfree x h ⟨by linarith, by linarith⟩
-  have hx0 : 0 < x := by have : (0 : ℝ) ≤ p := Nat.cast_nonneg p; linarith
+  have hxc : ¬ M.IsCut F x := by grind
+  have hx0 : 0 < x := by linarith
   obtain ⟨U, hU, l, r, harc, hin⟩ := WalkEmbed.exists_arc_around hGM hF hx0 hxc
   refine ⟨U, hU, ?_⟩
   -- the ends of the arc are not in `(p, p + t']`
@@ -44,12 +44,10 @@ theorem faced_after {M : Model} (hGM : GoodModel M) {Q : Polygon} {F : Set (Set 
     intro z hz1 hz2
     have e1 : l < z ↔ l < x := by
       rcases hlr.1 with h | h
-      · exact ⟨fun _ => by linarith, fun _ => by linarith⟩
-      · exact ⟨fun h' => by linarith, fun h' => by linarith⟩
+      all_goals grind
     have e2 : z < r ↔ x < r := by
       rcases hlr.2 with h | h
-      · exact ⟨fun h' => by linarith, fun h' => by linarith⟩
-      · exact ⟨fun _ => by linarith, fun _ => by linarith⟩
+      all_goals grind
     unfold sideInArc at hin ⊢
     split_ifs at hin ⊢
     · exact ⟨e1.2 hin.1, e2.2 hin.2⟩
@@ -57,8 +55,8 @@ theorem faced_after {M : Model} (hGM : GoodModel M) {Q : Polygon} {F : Set (Set 
       · exact Or.inl (e1.2 h)
       · exact Or.inr (e2.2 h)
   filter_upwards [Ioo_mem_nhdsGT ht0] with ε hε
-  exact harc.2.2.2.2.2.2 p ε hp hε.1 (by linarith [hε.2]) (hconst _ (by linarith [hε.1])
-    (by linarith [hε.2]))
+  exact harc.2.2.2.2.2.2 p ε hp hε.1 (by grind) (hconst _ (by grind)
+    (by grind))
 
 /-- **Unwrapped offsets**: from the walk vertex `s`, the key `k` steps and `t` further on. -/
 theorem unwrap_off {n s k : ℕ} {t : ℝ} (hs : s < n) (ht0 : 0 ≤ t) (hkn : (k : ℝ) + t < n) :
@@ -72,7 +70,7 @@ theorem unwrap_off {n s k : ℕ} {t : ℝ} (hs : s < n) (ht0 : 0 ≤ t) (hkn : (
   · have e : (s + k) % n = s + k - n := by
       rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
     rw [e, ite_eq_right (by
-      have : ((s + k - n : ℕ) : ℝ) = (s : ℝ) + k - n := by rw [Nat.cast_sub (by omega)]; push_cast; ring
+      have : ((s + k - n : ℕ) : ℝ) = (s : ℝ) + k - n := by simp_all
       rw [this]; linarith)]
     rw [Nat.cast_sub (by omega)]; push_cast; ring
 
@@ -85,7 +83,7 @@ theorem off_sideInArc {n s m k : ℕ} {t : ℝ} (hs : s < n) (hmn : m < n) (ht0 
   have hs0 : 0 ≤ (s : ℝ) ∧ (s : ℝ) < n := ⟨Nat.cast_nonneg s, hsR⟩
   have he := unwrap_off (k := m) (t := 0) hs le_rfl (by linarith)
   have hy := unwrap_off (k := k) (t := t) hs ht0 (by linarith)
-  simp only [add_zero] at he
+  simp [add_zero] at he
   have hb : 0 ≤ (((s + m) % n : ℕ) : ℝ) ∧ (((s + m) % n : ℕ) : ℝ) < n :=
     ⟨Nat.cast_nonneg _, by exact_mod_cast Nat.mod_lt _ (by omega)⟩
   have hyb : 0 ≤ (((s + k) % n : ℕ) : ℝ) + t ∧ (((s + k) % n : ℕ) : ℝ) + t < n := by
@@ -105,8 +103,8 @@ theorem closed_offset {n s m p : ℕ} (hs : s < n) (hmn : m < n) (hm : 0 < m) (h
     ∃ d, d ≤ m ∧ (s + d) % n = p := by
   have hsR : (s : ℝ) < n := by exact_mod_cast hs
   have hs0 : 0 ≤ (s : ℝ) ∧ (s : ℝ) < n := ⟨Nat.cast_nonneg s, hsR⟩
-  have he := unwrap_off (k := m) (t := 0) hs le_rfl (by simp only [add_zero]; exact_mod_cast hmn)
-  simp only [add_zero] at he
+  have he := unwrap_off (k := m) (t := 0) hs le_rfl (by simp [add_zero]; exact_mod_cast hmn)
+  simp [add_zero] at he
   have hb : 0 ≤ (((s + m) % n : ℕ) : ℝ) ∧ (((s + m) % n : ℕ) : ℝ) < n :=
     ⟨Nat.cast_nonneg _, by exact_mod_cast Nat.mod_lt _ (by omega)⟩
   have hpb : 0 ≤ (p : ℝ) ∧ (p : ℝ) < n := ⟨Nat.cast_nonneg p, by exact_mod_cast hp⟩
@@ -162,8 +160,8 @@ theorem descGood_mk (hE : FGood E c₀) {reg : ℕ → Set Point}
   obtain ⟨-, -, -, regα, hRC, hCS, hArcs, hRg, -⟩ := hcan.1
   have hGα : GoodModel (chainModel Cα) :=
     Or.inl ⟨Cα, by rw [hK.hQ]; exact qof_simple hE, rfl⟩
-  have hn7 : (chainModel Cα).W.n = 2 * Cα.m + 7 := chainModel_n Cα
-  obtain ⟨U, hU, hfU⟩ := faced_after hGα hcan.1.1 (p := g' + dX) (by rw [hn7]; exact hg')
+  have hn7 := chainModel_n Cα
+  obtain ⟨U, hU, hfU⟩ := faced_after hGα hcan.1.1 (p := g' + dX) (by omega)
   obtain ⟨Tα, hTα, hTU⟩ := hRC.2.2 U hU
   have hsn : ∀ d', (g + d') % E.M.W.n = (s + (d0 + d')) % E.M.W.n := fun d' => by
     rw [hg, Nat.mod_add_mod, Nat.add_assoc]

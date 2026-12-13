@@ -1,7 +1,9 @@
 module
 
 public import Chazelle.Jordan.Jordan
-public import Chazelle.Programs.RayScanSpec
+public import Chazelle.Programs.Tactics
+public import Chazelle.Geometry.Basic
+public import Chazelle.Jordan.SegmentFacts
 public import Mathlib.Topology.Homeomorph.Lemmas
 public import Mathlib.Topology.Order.LeftRightNhds
 
@@ -52,7 +54,7 @@ def transpose (P : Polygon) : Polygon := ⟨P.vertices.map Prod.swap⟩
   simp [transpose, Polygon.n]
 
 @[simp] theorem transpose_vtx (P : Polygon) (i : ℕ) : (transpose P).vtx i = (P.vtx i).swap := by
-  simp only [transpose, Polygon.vtx, List.getD_eq_getElem?_getD, List.getElem?_map]
+  simp [transpose, Polygon.vtx, List.getD_eq_getElem?_getD, List.getElem?_map]
   rcases P.vertices[i]? with _ | p <;> rfl
 
 @[simp] theorem transpose_transpose (P : Polygon) : transpose (transpose P) = P := by
@@ -62,43 +64,23 @@ def transpose (P : Polygon) : Polygon := ⟨P.vertices.map Prod.swap⟩
 theorem segment_swap (a b : Point) :
     Chazelle.segment a.swap b.swap = Prod.swap ⁻¹' Chazelle.segment a b := by
   ext p
-  simp only [Chazelle.segment, mem_ofPred_eq, mem_preimage, Prod.swap, Geometry.point_ext_iff]
-  constructor
-  · rintro ⟨t, h0, h1, h⟩
-    exact ⟨t, h0, h1, h.2, h.1⟩
-  · rintro ⟨t, h0, h1, h⟩
-    exact ⟨t, h0, h1, h.2, h.1⟩
+  simp [Chazelle.segment, mem_ofPred_eq, Prod.swap, Geometry.point_ext_iff]
+  grind
 
 theorem transpose_edge (P : Polygon) (i : ℕ) :
     (transpose P).edge i = Prod.swap ⁻¹' P.edge i := by
-  simp only [Polygon.edge, transpose_n, transpose_vtx, segment_swap]
+  simp [Polygon.edge, transpose_n, transpose_vtx, segment_swap]
 
 /-- The boundary of the transpose is the transposed boundary. -/
 theorem transpose_boundary (P : Polygon) : (transpose P).boundary = Prod.swap ⁻¹' P.boundary := by
   ext p
-  simp only [Polygon.boundary, mem_ofPred_eq, mem_preimage, transpose_n, transpose_edge]
+  simp [Polygon.boundary, mem_ofPred_eq, mem_preimage, transpose_n, transpose_edge]
 
 theorem transpose_commonEndpoints (P : Polygon) (i j : ℕ) :
     (transpose P).commonEndpoints i j = Prod.swap ⁻¹' P.commonEndpoints i j := by
   ext p
-  simp only [Polygon.commonEndpoints, mem_ofPred_eq, mem_preimage, transpose_n, transpose_vtx]
-  constructor
-  · rintro ⟨h1, h2⟩
-    refine ⟨?_, ?_⟩
-    · rcases h1 with h | h
-      · left; rw [h, Prod.swap_swap]
-      · right; rw [h, Prod.swap_swap]
-    · rcases h2 with h | h
-      · left; rw [h, Prod.swap_swap]
-      · right; rw [h, Prod.swap_swap]
-  · rintro ⟨h1, h2⟩
-    refine ⟨?_, ?_⟩
-    · rcases h1 with h | h
-      · left; rw [← h, Prod.swap_swap]
-      · right; rw [← h, Prod.swap_swap]
-    · rcases h2 with h | h
-      · left; rw [← h, Prod.swap_swap]
-      · right; rw [← h, Prod.swap_swap]
+  simp [Polygon.commonEndpoints, mem_ofPred_eq, transpose_n, transpose_vtx]
+  grind
 
 /-- The transpose of a simple polygon is simple. -/
 theorem transpose_simple {P : Polygon} (hP : P.Simple) : (transpose P).Simple := by
@@ -118,11 +100,7 @@ def swapHomeo : Point ≃ₜ Point := Homeomorph.prodComm ℝ ℝ
 
 @[simp] theorem swapHomeo_apply (p : Point) : swapHomeo p = p.swap := rfl
 
-theorem swap_image_eq_preimage (S : Set Point) : Prod.swap '' S = Prod.swap ⁻¹' S := by
-  ext p
-  constructor
-  · rintro ⟨q, hq, rfl⟩; simpa using hq
-  · intro h; exact ⟨p.swap, h, Prod.swap_swap p⟩
+theorem swap_image_eq_preimage (S : Set Point) : Prod.swap '' S = Prod.swap ⁻¹' S := by grind
 
 /-- Connected components in a transposed set are the transposed components. -/
 theorem connectedComponentIn_swap (S : Set Point) (z : Point) :
@@ -131,7 +109,7 @@ theorem connectedComponentIn_swap (S : Set Point) (z : Point) :
   · have := swapHomeo.image_connectedComponentIn hz
     have hcoe : ⇑swapHomeo = Prod.swap := rfl
     rw [hcoe, swap_image_eq_preimage, swap_image_eq_preimage, preimage_preimage] at this
-    simp only [Prod.swap_swap, preimage_id'] at this
+    simp [Prod.swap_swap, preimage_id'] at this
     rw [← this, preimage_preimage]
     simp
   · have hz' : z.swap ∉ S := hz
@@ -153,7 +131,7 @@ theorem isBoundedSet_swap_iff (S : Set Point) : IsBoundedSet (Prod.swap ⁻¹' S
 /-- The filled region of the transpose is the transposed filled region. -/
 theorem transpose_filled (P : Polygon) : (transpose P).filled = Prod.swap ⁻¹' P.filled := by
   ext p
-  simp only [Polygon.filled, transpose_boundary, mem_union, mem_preimage, mem_ofPred_eq]
+  simp [Polygon.filled, transpose_boundary, mem_union, mem_preimage, mem_ofPred_eq]
   rw [← preimage_compl, connectedComponentIn_swap, isBoundedSet_swap_iff]
 
 theorem mem_transpose_filled_iff (P : Polygon) (p : Point) :
@@ -204,8 +182,7 @@ theorem rayPt_mem_interior_of_isPreconnected {P : Polygon} (hP : P.Simple) {p : 
     ∀ t ∈ I, rayPt p σ t ∈ P.filled \ P.boundary := by
   intro t ht
   have himg : IsPreconnected (rayPt p σ '' I) := hI.image _ (continuous_rayPt p σ).continuousOn
-  have hsub : rayPt p σ '' I ⊆ P.boundaryᶜ := by
-    rintro _ ⟨s, hs, rfl⟩; exact hIb s hs
+  have hsub : rayPt p σ '' I ⊆ P.boundaryᶜ := by grind
   have hpar := parity_eq_of_isPreconnected P himg hsub (mem_image_of_mem _ ht₀) (mem_image_of_mem _ ht)
   refine ⟨?_, hIb t ht⟩
   rw [mem_filled_iff hP (hIb t ht), ← hpar, ← mem_filled_iff hP hint.2]
@@ -227,22 +204,16 @@ theorem hitSet_nonempty {P : Polygon} (hP : P.Simple) {p : Point} {σ : ℝ} (h�
   obtain ⟨R, hR⟩ := filled_bounded P
   -- a far point of the ray, beyond `t₀`, leaves the square of radius `R`
   obtain ⟨s, hs0, hRs⟩ := exists_abs_add_mul_gt hσ (p.1 + σ * t₀) R
-  have hs : t₀ + s ∈ Ioi (0 : ℝ) := by simp only [mem_Ioi]; linarith
+  have hs : t₀ + s ∈ Ioi (0 : ℝ) := by grind
   have h3 := (hR _ (hall _ hs).1).1
-  simp only [rayPt_fst] at h3
-  have : p.1 + σ * (t₀ + s) = p.1 + σ * t₀ + s * σ := by ring
-  rw [this] at h3
-  exact absurd h3 (not_le.2 hRs)
-
-/-- **The first hit.**  If an initial open stretch `(0, t₀)` of the ray is interior, then the
-first-hit parameter is at least `t₀`, the first-hit point is on the boundary, and every point of
-the ray strictly before it is interior. -/
+  simp [rayPt_fst] at h3
+  grind
 theorem hit_of_initial {P : Polygon} (hP : P.Simple) {p : Point} {σ : ℝ} (hσ : σ ≠ 0)
     {t₀ : ℝ} (ht₀ : 0 < t₀) (hint : ∀ t, 0 < t → t < t₀ → rayPt p σ t ∈ P.filled \ P.boundary) :
     t₀ ≤ hitParam P p σ ∧ rayPt p σ (hitParam P p σ) ∈ P.boundary ∧
       ∀ t, 0 < t → t < hitParam P p σ → rayPt p σ t ∈ P.filled \ P.boundary := by
-  have hmid : rayPt p σ (t₀ / 2) ∈ P.filled \ P.boundary := hint _ (by linarith) (by linarith)
-  have hne := hitSet_nonempty hP hσ (by linarith : 0 < t₀ / 2) hmid
+  have hmid : rayPt p σ (t₀ / 2) ∈ P.filled \ P.boundary := by simp_all
+  have hne := hitSet_nonempty hP hσ (by grind) hmid
   -- every hit parameter is `≥ t₀`
   have hge : ∀ t ∈ hitSet P p σ, t₀ ≤ t := by
     intro t ht
@@ -323,7 +294,7 @@ theorem rightHit_spec {P : Polygon} (hP : P.Simple) {q : Point} (hq : q ∈ P.fi
   rcases ht0.lt_or_eq with h | h
   · have := h3 t h ht1
     rwa [rayPt_one] at this
-  · rw [← h, add_zero]; exact hq
+  · grind
 
 /-- The right ray from an interior point meets the boundary at a positive parameter. -/
 theorem rightHitParam_pos {P : Polygon} (hP : P.Simple) {q : Point}
@@ -352,7 +323,7 @@ theorem leftHit_spec {P : Polygon} (hP : P.Simple) {q : Point} (hq : q ∈ P.fil
   rcases ht0.lt_or_eq with h | h
   · have := h3 t h ht1
     rwa [rayPt_neg_one] at this
-  · rw [← h, sub_zero]; exact hq
+  · grind
 
 theorem leftHitParam_pos {P : Polygon} (hP : P.Simple) {q : Point}
     (hq : q ∈ P.filled \ P.boundary) : 0 < leftHitParam P q :=

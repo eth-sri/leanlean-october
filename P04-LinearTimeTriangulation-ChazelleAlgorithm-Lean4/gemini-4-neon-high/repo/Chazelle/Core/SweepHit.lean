@@ -93,7 +93,6 @@ theorem firstHitOpt_union {A B : Set Point} {p : Point} {σ : ℝ} {a b : Option
       · exact ha.2.2 t' h1 h2 h
       · exact hb t' h1 h
     | some tb =>
-      show FirstHit (A ∪ B) p σ (min ta tb)
       refine ⟨lt_min ha.1 hb.1, ?_, fun t' h1 h2 hmem => ?_⟩
       · rcases min_choice ta tb with h | h
         · rw [h]; exact Or.inl ha.2.1
@@ -132,12 +131,11 @@ theorem rayHit_eq_empty_of_above (C : Chain) {z : Point} (hz : C.top.2 < z.2) (r
   simp only [rayHitSet, mem_ofPred_eq, mem_empty_iff_false, or_false]
   constructor
   · rintro ⟨ht, h | h⟩
-    · exact ⟨ht, h⟩
+    · simp_all
     · have := C.snd_le_top_of_mem_set h
       rw [rayPt_snd] at this
       linarith
-  · rintro ⟨ht, h⟩
-    exact ⟨ht, Or.inl h⟩
+  · simp_all
 
 /-- **Freeness for the union**: below the top of `C`, a direction is free for `C` iff the
 initial part of the ray stays in the box and off both chains. -/
@@ -153,23 +151,11 @@ theorem freeAt_whole_iff (J : Merge.Junction) {z : Point} (hz : z.2 ≤ J.whole.
     constructor
     · intro hd
       by_contra hc
-      apply h.2 _ hd
-      by_cases hb : rayPt z σ t ∈ Chain.box J.whole.radius
-      · right
-        by_contra hn
-        exact hc ⟨hb, fun h1 => hn (Or.inl h1), fun h2 => hn (Or.inr h2)⟩
-      · exact Or.inl hb
+      simp_all
     · rintro ⟨hb, h1, h2⟩
       by_contra hd
-      rcases h.1 hd with h' | h'
-      · exact h' hb
-      · rcases h' with h' | h'
-        · exact h1 h'
-        · exact h2 h'
-  exact ⟨fun h => h.mono fun t ht => (key t).1 ht, fun h => h.mono fun t ht => (key t).2 ht⟩
-
-/-- **The first hit of a chain as a first hit on the complement of its domain**: for a free
-direction below the top, the ray first leaves the domain at `C.hitParam z σ`. -/
+      simp_all
+  simp_all
 theorem firstHit_compl_dom (C : Chain) {z : Point} (hz : z.2 ≤ C.top.2) {σ : ℝ}
     (hσ : σ = 1 ∨ σ = -1) (h : FreeAt C z σ) : FirstHit C.domᶜ z σ (C.hitParam z σ) := by
   obtain ⟨h1, h2, h3⟩ := Merge.hit_of_freeAt C hz hσ h

@@ -45,22 +45,13 @@ def codeLe (M : Model) (Q : Polygon) (L : List (ℕ × ℕ × ℕ)) (c c' : ℕ)
 theorem codeLe_total (M : Model) (Q : Polygon) (L : List (ℕ × ℕ × ℕ)) (c c' : ℕ) :
     codeLe M Q L c c' ∨ codeLe M Q L c' c := by
   unfold codeLe
-  rcases lt_trichotomy (M.key Q (wposOf L c)) (M.key Q (wposOf L c')) with h | h | h
-  · exact Or.inl (Or.inl h)
-  · rcases le_total (tieBit M L c) (tieBit M L c') with h' | h'
-    · exact Or.inl (Or.inr ⟨h, h'⟩)
-    · exact Or.inr (Or.inr ⟨h.symm, h'⟩)
-  · exact Or.inr (Or.inl h)
+  grind
 
 /-- The comparator is transitive. -/
 theorem codeLe_trans (M : Model) (Q : Polygon) (L : List (ℕ × ℕ × ℕ)) {a b c : ℕ}
     (h1 : codeLe M Q L a b) (h2 : codeLe M Q L b c) : codeLe M Q L a c := by
   unfold codeLe at *
-  rcases h1 with h1 | ⟨h1, h1'⟩ <;> rcases h2 with h2 | ⟨h2, h2'⟩
-  · exact Or.inl (h1.trans h2)
-  · exact Or.inl (h2 ▸ h1)
-  · exact Or.inl (h1 ▸ h2)
-  · exact Or.inr ⟨h1.trans h2, h1'.trans h2'⟩
+  grind
 
 variable {M : Model} {Q : Polygon} {L : List (ℕ × ℕ × ℕ)}
 
@@ -178,7 +169,7 @@ theorem evLe_of_codeLe (hM : WalkAx M) (hL : ChordTriplesOK M Q L) {c c' : ℕ}
     have hA' := attach_wposOf hL hc'
     have heq' : ((wposOf L c).edge : ℝ) + M.param Q (wposOf L c) =
         (wposOf L c').edge + M.param Q (wposOf L c') := by
-      rw [← Model.key, ← Model.key, key_wposOf, key_wposOf]; exact heq
+      rwa [← Model.key, ← Model.key, key_wposOf, key_wposOf]
     obtain ⟨hpe, hpt⟩ := sideKey_inj hA.2.1 hA.2.2.1 hA'.2.1 hA'.2.2.1 heq'
     have hi : c / 2 < L.length := by omega
     have hi' : c' / 2 < L.length := by omega
@@ -196,10 +187,10 @@ theorem evLe_of_codeLe (hM : WalkAx M) (hL : ChordTriplesOK M Q L) {c c' : ℕ}
         rw [wposOf_odd h0, wposOf_even h1, ← hij] at hposeq
         have := pos_lt' hM hL hi
         rw [hposeq] at this; exact lt_irrefl _ this
-    have hadm : famOf M Q L ⊆ M.Adm := hL.1.2.1
+    have hadm := hL.1.2.1
     -- the common position
     have hA'' : SideAttach M.W (chordSet M Q L (c' / 2)) (wposOf L c).edge
-        (M.param Q (wposOf L c)) := by rw [hpe, hpt]; exact hA'
+        (M.param Q (wposOf L c)) := by rwa [hpe, hpt]
     have hsp : sidePt M.W (wposOf L c).edge (M.param Q (wposOf L c)) = M.pos Q (wposOf L c) := rfl
     have hEast : ∀ d, d % 2 = 0 → ∀ z ∈ chordSet M Q L (d / 2), (M.pos Q (wposOf L d)).1 ≤ z.1 := by
       intro d hd z hz; rw [wposOf_even hd]; exact hz.2.1
@@ -216,27 +207,18 @@ theorem evLe_of_codeLe (hM : WalkAx M) (hL : ChordTriplesOK M Q L) {c c' : ℕ}
       apply hij
       refine chordSet_inj hL hi hi' (hM.attach_east_unique hadm (chordSet_mem hi) (chordSet_mem hi')
         hA hA'' ?_ ?_)
-      · rw [hsp]; exact hEast c h0
-      · rw [hsp, hposeq]; exact hEast c' h1
+      all_goals grind
     · obtain ⟨hhor, hdown, hup⟩ := tie_codes hM hL hc hc' h0 h1 hij hpe hpt
       rcases lt_or_gt_of_ne hhor with hd | hd
-      · exfalso
-        rw [ite_eq_left hd, ite_eq_left hd, h0, h1] at htb
-        omega
-      · exact (hup hd).le
+      · simp_all
+      · grind
     · obtain ⟨hhor, hdown, hup⟩ := tie_codes hM hL hc' hc h1 h0 (Ne.symm hij) hpe.symm hpt.symm
-      rw [← hpe] at hhor hdown hup
-      rcases lt_or_gt_of_ne hhor with hd | hd
-      · exact (hdown hd).le
-      · exfalso
-        rw [ite_eq_right (not_lt.2 hd.le), ite_eq_right (not_lt.2 hd.le), h0, h1] at htb
-        omega
+      grind
     · exfalso
       apply hij
       refine chordSet_inj hL hi hi' (hM.attach_west_unique hadm (chordSet_mem hi) (chordSet_mem hi')
         hA hA'' ?_ ?_)
-      · rw [hsp]; exact hWest c h0
-      · rw [hsp, hposeq]; exact hWest c' h1
+      all_goals grind
 
 /-- **Codes sorted by the comparator give events sorted by the tie rule.** -/
 theorem sorted_of_codeLe (hM : WalkAx M) (hL : ChordTriplesOK M Q L) {E : List ℕ}

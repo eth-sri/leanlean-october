@@ -39,9 +39,7 @@ theorem midT_desc {C : Chain} {m : ℕ → ℕ} {B : ℕ} {Q : Polygon} {H : Hos
   obtain ⟨-, -, -, h2, h3, h4⟩ := h
   rw [h2, h3]
   unfold midT
-  by_cases hb : C.sideBeta = true
-  · rw [ite_eq_left (h4.2 hb), ite_eq_left hb]
-  · rw [ite_eq_right (fun h => hb (h4.1 h)), ite_eq_right hb]
+  simp_all
 
 /-- The cost constant. -/
 def kIn (κL : ℕ) : ℕ := 30000 + 2 * κL
@@ -51,7 +49,7 @@ theorem cost_le (κL S E K t : ℕ) (ht : 1 ≤ t) :
         ((2 * (kTb κL (t - 1) + 9) + 3) * K + 2) + 1 ≤
       kIn κL * (S + E + 2 * K + 1) * t := by
   obtain ⟨u, rfl⟩ : ∃ u, t = u + 1 := ⟨t - 1, by omega⟩
-  simp only [Nat.add_sub_cancel]
+  simp
   unfold kSt kTb kIn
   nlinarith [Nat.zero_le (κL * u * S), Nat.zero_le (κL * u * K), Nat.zero_le (κL * u * E),
     Nat.zero_le (κL * u), Nat.zero_le (u * S), Nat.zero_le (u * E), Nat.zero_le (u * K),
@@ -67,7 +65,6 @@ variable {P : Polygon} {W : ℕ} {X : MemCtx} {Ok : Polygon → Model → Prop} 
   {H : Host} {N₁ N₂ : NF} {Eb : ℕ} {c : Config} {rs : List (ℕ × ℕ × ℕ × ℕ × ℕ)}
   {ls : List (ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ)}
 
-set_option maxHeartbeats 8000000 in
 /-- **The run part of the initialisation** (all but the final write of `sw 620`). -/
 theorem body_irs {lsS : Stmt} {κL : ℕ} (hls : LSBody lsS κL)
     (e : IE P W X Ok J H N₁ N₂ Eb c rs ls) (hw : WordsBounded W c)
@@ -84,21 +81,19 @@ theorem body_irs {lsS : Stmt} {κL : ℕ} (hls : LSBody lsS κL)
   have hWc := hw.1 ALLOC
   have hd : c.nreg (sw 21) + 5 ≤ W := by have := w21.1; omega
   have f2 := d21.2.2.2.1
-  have f3 := d21.2.2.2.2.1
   have hTm : c.nmem (c.nreg (sw 21) + 3) ≤ c.nmem (c.nreg (sw 21) + 2) := by
-    rw [f2, f3]; exact J.right.topIdx_le
+    rw [f2, d21.2.2.2.2.1]; exact J.right.topIdx_le
   have hWm := e.hA.hWm
   have hmm : J.right.m ≤ J.whole.m := sideChain_m_le J 1
-  have h2m : 2 * c.nmem (c.nreg (sw 21) + 2) + 6 ≤ W := by rw [f2]; omega
-  have hst := e.st0
+  have h2m : 2 * c.nmem (c.nreg (sw 21) + 2) + 6 ≤ W := by omega
   unfold kRun at hroom ⊢
   refine (IRS.seq (K₁ := 27) (K₂ := (4 * (6 * c.nreg (sw 301)) + 2) + (((kSt κL (c.nreg TLR) + 2) * c.nreg (sw 201) + 2) + ((2 * (kTb κL (c.nreg TLR) + 9) + 3) * N₂.nChords + 2)))
-    (hdr_irs hI0 hK hd (by omega) hTm h2m) ?_).mono (by omega) (fun _ h => h)
+    (hdr_irs hI0 hK hd (by omega) hTm h2m) ?_).weaken
   rintro c₁ hI₁ hA₁ hA₁' ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9⟩
-  have c1A : c₁.nreg ALLOC = c.nreg ALLOC := a8 _ (Or.inl (by unfold ALLOC sw; omega))
+  have c1A : c₁.nreg ALLOC = c.nreg ALLOC := a8 _ (Or.inl (by decide))
   have hK₁ : Consts c₁ := hK.fix hI₁
   refine IRS.seq (K₁ := 4 * (6 * c.nreg (sw 301)) + 2) (K₂ := ((kSt κL (c.nreg TLR) + 2) * c.nreg (sw 201) + 2) + ((2 * (kTb κL (c.nreg TLR) + 9) + 3) * N₂.nChords + 2)) ((zeroLoop_irs hI₁ hK₁ a2 (by omega)
-    (by omega)).mono (by omega) (fun _ h => h)) ?_
+    (by omega)).weaken) ?_
   rintro c₂ hI₂ hA₂ hA₂' ⟨z1, z2, z3, z4⟩
   rw [c1A] at z3
   have nA : ∀ r, r = ipB ∨ r = ipX ∨ r = ipJ ∨ r = ipKc ∨ r = ipM5 ∨ r = ipM6 → r ≠ ALLOC := by
@@ -117,7 +112,7 @@ theorem body_irs {lsS : Stmt} {κL : ℕ} (hls : LSBody lsS κL)
     exact z2 r (by rcases hr with rfl | rfl | rfl | rfl | rfl <;>
       simp [ipB, ipJ, ipKc, ipM5, ipM6, ALLOC, sw])
   refine (tbLoop_irs hls e hI₃ ((pr _ (Or.inl rfl)).trans a1) (by omega)
-    ((pr _ (Or.inr (Or.inr (Or.inl rfl)))).trans (by rw [a6, hst.2.2]; omega))
+    ((pr _ (Or.inr (Or.inr (Or.inl rfl)))).trans (by rw [a6, e.st0.2.2]; omega))
     ((pr _ (Or.inr (Or.inl rfl))).trans (by rw [a7, midT_desc d21]; omega))
     ((pr _ (Or.inr (Or.inr (Or.inr (Or.inl rfl))))).trans a4)
     ((pr _ (Or.inr (Or.inr (Or.inr (Or.inr rfl))))).trans (a5.trans e.hA.hK₂)) p3
@@ -125,7 +120,6 @@ theorem body_irs {lsS : Stmt} {κL : ℕ} (hls : LSBody lsS κL)
   rintro c' ⟨t1, t2, t3⟩
   exact ⟨t2.trans ((pr _ (Or.inl rfl)).trans a1), by omega, t3⟩
 
-set_option maxHeartbeats 4000000 in
 /-- **The initialisation of the side-0 stop and table candidates.** -/
 theorem initPart (hL : LSearchSpec) : InitPartSpec := by
   obtain ⟨lsS, κL, hls⟩ := hL
@@ -133,10 +127,10 @@ theorem initPart (hL : LSearchSpec) : InitPartSpec := by
     fun P J N₂ c v h => aux_sw11 h⟩
   obtain ⟨rs, ls, od⟩ := OD.of_out hA.hout
   have e : IE P W X Ok J H N₁ N₂ Eb c rs ls := ⟨hA, od⟩
-  simp only [rd_sw] at hroom ⊢
+  simp [rd_sw] at hroom ⊢
   have hcost := cost_le κL (c.nreg (sw 201)) (c.nreg (sw 301)) N₂.nChords (c.nreg TLR + 1)
     (by omega)
-  simp only [Nat.add_sub_cancel] at hcost
+  simp at hcost
   obtain ⟨c₁, k₁, ex₁, hk₁, hI₁, hfr₁, q1, q2, q3⟩ :=
     body_irs hls e hw (by unfold kRun; omega)
   unfold kRun at hk₁
@@ -144,7 +138,7 @@ theorem initPart (hL : LSearchSpec) : InitPartSpec := by
   obtain ⟨r₁, rr₁, o₁, a₁, b₁⟩ := hfr₁
   have nS : ∀ r, bandOf r ∉ sweepBands ∪ oracleBands → r ≠ sB := by
     rintro r hr rfl
-    exact hr (by rw [band_sw (by unfold sB sw; omega) (by unfold sB sw; omega)]; exact bSweep_mem)
+    exact hr (by rw [band_sw (by decide) (by decide)]; exact bSweep_mem)
   have hsA : ALLOC ≠ sB := by unfold ALLOC sB sw; omega
   refine ⟨_, k₁ + 1, ex, by omega, ?_, fun j hj hj' => ?_, ?_⟩
   · refine ⟨fun r hr hra => ?_, fun r hr => rr₁ r hr, fun a ha => hI₁.hm a ha,
@@ -152,22 +146,23 @@ theorem initPart (hL : LSearchSpec) : InitPartSpec := by
     · simp only
       rw [upd_other _ _ _ (nS r hr)]
       exact r₁ r hr hra
-    · simp only; rw [upd_other _ _ _ hsA]; exact a₁
-    · simp only; rw [upd_other _ _ _ hsA]; omega
+    all_goals (simp only; rw [upd_other _ _ _ hsA])
+    · exact a₁
+    · omega
   · simp only
     rw [upd_other _ _ _ (by unfold sB sw; omega)]
-    exact hI₁.hin _ (by unfold IFix sw; omega)
+    exact hI₁.hin _
   · apply aux_of_core
     have fx : ∀ k, k < 700 → k ≠ 620 →
         (upd c₁.nreg sB (c₁.nreg ipB)) (sw k) = c.nreg (sw k) := fun k hk h620 => by
       rw [upd_other _ _ _ (by unfold sB sw; omega)]
-      exact hI₁.hin _ (by unfold IFix sw; omega)
+      exact hI₁.hin _
     have hB : (upd c₁.nreg sB (c₁.nreg ipB)) sB = c.nreg ALLOC := by rw [upd_same, q1]
     have hAl : (upd c₁.nreg sB (c₁.nreg ipB)) ALLOC = c₁.nreg ALLOC := upd_other _ _ _ hsA
     have hlog := hA.hlog
     have hst := hA.hstops
     have htw := hA.htabw
-    simp only [rd_sw] at hlog hst htw
+    simp [rd_sw] at hlog hst htw
     refine auxCore_of_sinv ?_ ?_ ?_ ?_ ?_
     · simp only
       rw [hB, hAl, fx 301 (by norm_num) (by norm_num)]; exact q2

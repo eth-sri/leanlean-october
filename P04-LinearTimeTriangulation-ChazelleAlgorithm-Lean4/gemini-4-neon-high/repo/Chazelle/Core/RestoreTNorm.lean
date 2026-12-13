@@ -35,9 +35,9 @@ theorem key_vtx' (M : Model) (Q : Polygon) (e : ℕ) : M.key Q ⟨e, 0⟩ = e :=
 /-- A position with parameter `0` has the point and key of the start vertex of its edge. -/
 theorem param_zero_same {M : Model} {Q : Polygon} {e h : ℕ} (hp : M.param Q ⟨e, h⟩ = 0) :
     M.pos Q ⟨e, h⟩ = M.pos Q ⟨e, 0⟩ ∧ M.key Q ⟨e, h⟩ = M.key Q ⟨e, 0⟩ := by
-  refine ⟨?_, ?_⟩
-  · simp only [Model.pos]; rw [hp, param_vtx]
-  · simp only [Model.key]; rw [hp, param_vtx]
+  constructor
+  · simp [Model.pos]; rw [hp, param_vtx]
+  · simp [Model.key]; rw [hp, param_vtx]
 
 /-- The key of `(e, 0)` is below that of `(e, h)` iff the parameter of `(e, h)` is positive. -/
 theorem key_vtx_lt_iff {M : Model} {Q : Polygon} {e h : ℕ} :
@@ -60,7 +60,7 @@ theorem normOf_facts {M : Model} {Q : Polygon} {n : ℕ} {u : WPos} (hu : Proper
     refine ⟨⟨⟨by rw [param_vtx], by rw [param_vtx]; norm_num, by simp⟩, Or.inl rfl⟩, rfl,
       p1.symm, k1.symm, Or.inl rfl⟩
   · rw [ite_eq_right hp]
-    have h0 : 0 < M.param Q ⟨e, h⟩ := lt_of_le_of_ne hu.1 (Ne.symm hp)
+    have h0 := lt_of_le_of_ne hu.1 (Ne.symm hp)
     exact ⟨⟨hu, Or.inr h0⟩, rfl, rfl, rfl, Or.inr h0⟩
 
 /-! ## The machine -/
@@ -112,13 +112,13 @@ theorem tNormK_rs {s : ℕ} (hs : Scr s ∧ Scr (s + 1) ∧ Scr (s + 2) ∧ Scr 
   rcases bit01 b1 with ⟨bz, hnp⟩ | ⟨bo, hpos⟩
   · -- parameter `0`
     have hp0 : M.param (Qof P) ⟨c.nreg s, c.nreg (s + 1)⟩ = 0 := le_antisymm (not_lt.1 hnp) hp.1
-    refine RS.ifT (by rw [bz, k23]; omega) ((RS.const hI₁ (r := s + 1) (v := 0) (by unfold Scr; omega)
+    refine RS.ifT (by omega) ((RS.const hI₁ (r := s + 1) (v := 0) (by unfold Scr; omega)
       (Nat.zero_le _)).mono (by norm_num) fun c₂ hc₂ => ?_)
-    have e2s : c₂.nreg s = c.nreg s := by rw [hc₂, upd_ne (by omega), k1s]
+    have e2s : c₂.nreg s = c.nreg s := by simp_all
     refine ⟨e2s, ?_, (a1.trans (Agr.of_upd hc₂)).mono (by simp)⟩
     rw [e2s, hc₂, upd_eq]; unfold normOf; rw [ite_eq_left hp0]
   · -- positive parameter
-    refine RS.ifF (by rw [bo, k23]; omega) ((RS.skip hI₁ (K := 1) (Q := fun c' =>
+    refine RS.ifF (by omega) ((RS.skip hI₁ (K := 1) (Q := fun c' =>
       c'.nreg s = c.nreg s ∧ ⟨c'.nreg s, c'.nreg (s + 1)⟩ =
         normOf M (Qof P) ⟨c.nreg s, c.nreg (s + 1)⟩ ∧ Agr c c' [s + 1, s + 2, s + 3])
       ⟨k1s, ?_, a1.mono (by simp)⟩))
@@ -143,20 +143,19 @@ theorem tNorm_rs {s : ℕ} (hs : Scr s ∧ Scr (s + 1) ∧ Scr (s + 2) ∧ Scr (
   by_cases hh : c.nreg 83022 < c.nreg (s + 1)
   swap
   · -- a vertex: already normal
-    have hz : c.nreg (s + 1) = 0 := by rw [i22] at hh; omega
+    have hz : c.nreg (s + 1) = 0 := by omega
     refine RS.ifF hh (RS.skip hI ⟨rfl, ?_, Agr.refl _ _⟩)
     unfold normOf; rw [ite_eq_left (by rw [hz]; rfl)]; rw [hz]
-  have h0 : 0 < c.nreg (s + 1) := by rw [i22] at hh; exact hh
+  have h0 : 0 < c.nreg (s + 1) := by omega
   refine RS.ifT hh ?_
   refine RS.mono (K := 1 + (11010 + 6 + 2 + 2)) ?_ (by norm_num) (fun _ h => h)
-  refine RS.seq (RS.const hI (r := s + 4) (v := 6) (by unfold Scr; omega)
+  refine RS.seq (RS.const hI (r := s + 4) (v := 6) (by grind)
     (by have := hE.hW; unfold hostWords at this; omega)) fun c₁ hI₁ hA₁ hc₁ => ?_
   have k1 : ∀ r, r ≠ s + 4 → c₁.nreg r = c.nreg r := fun r hr => by rw [hc₁, upd_ne hr]
-  have p1 : ProperPos M (Qof P) P.n ⟨c₁.nreg s, c₁.nreg (s + 1)⟩ := by
-    rw [k1 s (by omega), k1 (s + 1) (by omega)]; exact hp
-  have e1 : c₁.nreg s < M.W.n := by rw [k1 s (by omega)]; exact he
-  have z1 : 0 < c₁.nreg (s + 1) := by rw [k1 (s + 1) (by omega)]; exact h0
-  have a1 : Agr c c₁ [s + 4] := Agr.of_upd hc₁
+  have p1 : ProperPos M (Qof P) P.n ⟨c₁.nreg s, c₁.nreg (s + 1)⟩ := by simp_all
+  have e1 : c₁.nreg s < M.W.n := by simp_all
+  have z1 : 0 < c₁.nreg (s + 1) := by simp_all
+  have a1 := Agr.of_upd hc₁
   have fin : ∀ c₂, (c₂.nreg s = c₁.nreg s ∧ ⟨c₂.nreg s, c₂.nreg (s + 1)⟩ =
       normOf M (Qof P) ⟨c₁.nreg s, c₁.nreg (s + 1)⟩ ∧ Agr c₁ c₂ [s + 1, s + 2, s + 3]) →
       (c₂.nreg s = c.nreg s ∧ ⟨c₂.nreg s, c₂.nreg (s + 1)⟩ =
@@ -164,16 +163,15 @@ theorem tNorm_rs {s : ℕ} (hs : Scr s ∧ Scr (s + 1) ∧ Scr (s + 2) ∧ Scr (
     fun c₂ ⟨q1, q2, q3⟩ => by
       refine ⟨by rw [q1, k1 s (by omega)], by rw [q2, k1 s (by omega), k1 (s + 1) (by omega)],
         (a1.trans q3).mono (by simp)⟩
-  have hroom1 : c₁.nreg ALLOC + normK ≤ W := by
-    have := hI₁.hA; rw [k1 _ (by unfold ALLOC; omega)]; exact hroom
+  have hroom1 : c₁.nreg ALLOC + normK ≤ W := by grind [ALLOC]
   have i21 := hI₁.h21
   have i23 := hI₁.h23
   rcases hE.kind with ⟨hz, C, hMC⟩ | ⟨h1', hMi, -⟩
   · -- a chain model
-    refine RS.ifT (by rw [i21, i23, hz]; omega) ?_
+    refine RS.ifT (by omega) ?_
     by_cases hb : c₁.nreg s < c₁.nreg (s + 4)
     · -- a box edge: the parameter is positive
-      have h6 : c.nreg s < 6 := by rw [k1 s (by omega), hc₁, upd_eq] at hb; exact hb
+      have h6 : c.nreg s < 6 := by simp_all
       have hpos : 0 < M.param (Qof P) ⟨c.nreg s, c.nreg (s + 1)⟩ := by
         subst hMC
         exact box_param_pos C (x := ⟨c.nreg s, c.nreg (s + 1)⟩) h6 hp.1 (hy C rfl)
@@ -182,10 +180,10 @@ theorem tNorm_rs {s : ℕ} (hs : Scr s ∧ Scr (s + 1) ∧ Scr (s + 2) ∧ Scr (
       unfold normOf; rw [ite_eq_right (ne_of_gt hpos)]
     · refine RS.ifF hb ((tNormK_rs hs' hE hI₁ p1 e1 z1 (fun C' _ => ?_) hroom1).mono
         (by norm_num) fin)
-      have v4 : c₁.nreg (s + 4) = 6 := by rw [hc₁, upd_eq]
+      have v4 : c₁.nreg (s + 4) = 6 := by simp_all
       omega
   · -- the interior model
-    refine RS.ifF (by rw [i21, i23, h1']; omega) ((tNormK_rs hs' hE hI₁ p1 e1 z1
+    refine RS.ifF (by omega) ((tNormK_rs hs' hE hI₁ p1 e1 z1
       (fun C' hC' => absurd (hC'.symm.trans hMi) (chainModel_ne_interior C' _)) hroom1).mono
       (by norm_num) fin)
 

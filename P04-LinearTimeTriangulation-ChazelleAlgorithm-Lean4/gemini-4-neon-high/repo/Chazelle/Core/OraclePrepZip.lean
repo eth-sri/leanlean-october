@@ -42,8 +42,8 @@ theorem zipBody_exec {P : Polygon} {W lo : ℕ} {C : Chain} {N : NF} {V : QV} {c
         c'.nreg 110290 = 1 ∧ c'.nreg 110291 = z.1 ∧ c'.nreg 110292 = z.2 := by
   obtain ⟨c₁, k₁, e₁, hk₁, f₁, o₁, -, fl₁, mir₁⟩ := prepS_exec hw h hx hxA d
   have h₁ : ZEnv P W lo C N V c₁ := h.stable (fun r hr => f₁.1 r (by
-    simp only [ZKeep, Bool.or_eq_true, decide_eq_true_eq] at hr
-    simp only [BPR, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega))
+    simp [ZKeep] at hr
+    simp [BPR]; omega))
     (fun a _ => by rw [f₁.2.2.1])
   have x₁ : c₁.nreg 110299 = x := by rw [f₁.1 _ (by decide), hx]
   have hA := h.mem.1.A
@@ -66,20 +66,20 @@ theorem zipBody_exec {P : Polygon} {W lo : ℕ} {C : Chain} {N : NF} {V : QV} {c
     suffices H : zipF C (Qof P) N d x = normP x q by
       rw [H]; exact ⟨_, _, ex, by omega, fr, n₂, s₂⟩
     rw [hkx] at hI
-    have hqN : q < N.arcs.length := by rw [← hA]; exact hqA
-    have hxN : x < N.arcs.length := by rw [← hA]; exact hxA
+    have hqN : q < N.arcs.length := by omega
+    have hxN : x < N.arcs.length := by omega
     by_cases hne : (N.F (chainModel C) (Qof P)).Nonempty
     · have hq' := hq hne
       rw [hkx'] at hq'
       unfold zipF
       cases d
-      · simp only [Bool.false_eq_true, ite_false] at hI hq' ⊢
+      · simp at hI hq' ⊢
         have hex : ∃ p, p < N.arcs.length ∧
             After C (Qof P) N p (mk C (ek (chainModel C) (Qof P) N x)) := ⟨q, hqN, hq'⟩
         obtain ⟨ha, hA'⟩ := aftArc_spec C (Qof P) N hex
         unfold zipEk
         rw [ite_eq_left ⟨hI, hex⟩, after_unique h.isNF h.simple hne ha hqN hA' hq', normP_comm]
-      · simp only [ite_true] at hI hq' ⊢
+      · simp at hI hq' ⊢
         have hex : ∃ p, p < N.arcs.length ∧
             Before C (Qof P) N p (mk C (sk (chainModel C) (Qof P) N x)) := ⟨q, hqN, hq'⟩
         obtain ⟨hb, hB'⟩ := befArc_spec C (Qof P) N hex
@@ -89,16 +89,16 @@ theorem zipBody_exec {P : Polygon} {W lo : ℕ} {C : Chain} {N : NF} {V : QV} {c
       rw [normP_none_of_le_one hA1 (by omega) (by omega)]
       unfold zipF
       cases d
-      · simp only [Bool.false_eq_true, ite_false]
+      · simp
         unfold zipEk; split_ifs
         · exact normP_none_of_le_one hA1 (aftArc_lt C (Qof P) N _) (by omega)
         · rfl
-      · simp only [ite_true]
+      · simp
         unfold zipSk; split_ifs
         · exact normP_none_of_le_one hA1 (by omega) (befArc_lt C (Qof P) N _)
         · rfl
   · rw [ite_eq_right hI] at fl₁
-    have ht : ¬ c₁.nreg 120012 < c₁.nreg 110104 := by rw [h₁.pk.zero, fl₁]; exact Nat.lt_irrefl 0
+    have ht : ¬ c₁.nreg 120012 < c₁.nreg 110104 := by omega
     have e₂ := Exec.constN (P := P) e₁.wb_right 110290 0 (Nat.zero_le _)
     have ex : Exec P W (zipBody d) c _ _ := .seq e₁ (.ifLtN_false (t := locS d) ht e₂)
     have fr : FrameB BZB c _ := (FrameB.mono f₁ fun r hr => by simp [BZB, hr]).trans
@@ -108,15 +108,15 @@ theorem zipBody_exec {P : Polygon} {W lo : ℕ} {C : Chain} {N : NF} {V : QV} {c
       rw [hkx] at hI
       unfold zipF
       cases d
-      · simp only [Bool.false_eq_true, ite_false] at hI ⊢
+      · simp at hI ⊢
         unfold zipEk; rw [ite_eq_right (fun h' => hI h'.1)]
-      · simp only [ite_true] at hI ⊢
+      · simp at hI ⊢
         unfold zipSk; rw [ite_eq_right (fun h' => hI h'.1)]
     refine ⟨_, _, ex, by omega, fr, fun _ => by config_simp, fun z hz => ?_⟩
     rw [hnone] at hz; cases hz
 
 theorem BZB_keep {r : ℕ} (h : ZKeep r = true ∨ (110293 ≤ r ∧ r ≤ 110299)) : BZB r = false := by
-  simp only [ZKeep, Bool.or_eq_true, decide_eq_true_eq] at h
+  simp [ZKeep] at h
   simp [BZB, BPR, BLS, BL, Bdir, Bloc, Bcmp, Bk]
   omega
 
@@ -152,39 +152,30 @@ theorem zS_exec {P : Polygon} {W lo : ℕ} {C : Chain} {N : NF} {V : QV} {c : Co
       c₁.nmem = c.nmem ∧ c₁.rreg = c.rreg ∧ c₁.rmem = c.rmem ∧ c₁.output = c.output := by
     unfold zCap at hW ⊢
     have hA := h.rA
-    exec_block
-    · config_simp; rw [hA]; omega
-    · omega
-    · config_simp; rw [hA]; omega
-    · config_simp; rw [hA, hAl]; omega
-    · config_simp; rw [hA, hAl]; omega
-    · omega
-    · refine ⟨rfl, ?_, rfl, rfl, rfl, rfl⟩
-      config_simp; rw [hA, hAl]
-      funext r; simp only [upd]; split_ifs <;> first | omega
+    exec_block_grind
   have R₁ : ∀ r, BZS r = false → c₁.nreg r = c.nreg r := fun r hr => by
-    simp only [BZS, Bool.or_eq_false_iff, decide_eq_false_iff_not] at hr
-    rw [n₁]; simp only [upd]; split_ifs <;> first | omega
+    simp [BZS] at hr
+    rw [n₁]; simp [upd]; split_ifs <;> first | omega
   have h₁ : ZEnv P W lo C N V c₁ := h.stable (fun r hr => R₁ r (by
-      simp only [BZS, Bool.or_eq_false_iff, decide_eq_false_iff_not]
+      simp [BZS]
       refine ⟨⟨?_, BZB_keep (Or.inl hr)⟩, ?_⟩ <;>
-      simp only [ZKeep, Bool.or_eq_true, decide_eq_true_eq] at hr <;> omega))
+      simp [ZKeep] at hr <;> omega))
     (fun a _ => by rw [m₁])
-  have v93 : c₁.nreg 110293 = A₀ := by rw [n₁]; config_simp
-  have v94 : c₁.nreg 110294 = A₀ + zCap V.A := by rw [n₁]; config_simp
-  have v95 : c₁.nreg 110295 = 0 := by rw [n₁]; config_simp
-  have v97 : c₁.nreg 110297 = zCap V.A := by rw [n₁]; config_simp
-  have v9 : c₁.nreg 9999 = A₀ + 2 * zCap V.A := by rw [n₁]; config_simp
+  have v93 : c₁.nreg 110293 = A₀ := by simp_all
+  have v94 : c₁.nreg 110294 = A₀ + zCap V.A := by simp_all
+  have v95 : c₁.nreg 110295 = 0 := by simp_all
+  have v97 : c₁.nreg 110297 = zCap V.A := by simp_all
+  have v9 : c₁.nreg 9999 = A₀ + 2 * zCap V.A := by simp_all
   have hJs : ∀ d d', ZEnv P W lo C N V d →
       (∀ r, BZB r = false → r ≠ 110299 → r ≠ 110295 → r ≠ 110296 → d'.nreg r = d.nreg r) →
       (∀ a, a < A₀ → d'.nmem a = d.nmem a) → ZEnv P W lo C N V d' := fun d d' hJ hr hm =>
     hJ.stable (fun r hr' => hr r (BZB_keep (Or.inl hr')) (by
-        simp only [ZKeep, Bool.or_eq_true, decide_eq_true_eq] at hr'; omega) (by
-        simp only [ZKeep, Bool.or_eq_true, decide_eq_true_eq] at hr'; omega) (by
-        simp only [ZKeep, Bool.or_eq_true, decide_eq_true_eq] at hr'; omega))
+        simp [ZKeep] at hr'; omega) (by
+        simp [ZKeep] at hr'; omega) (by
+        simp [ZKeep] at hr'; omega))
       (fun a ha => hm a (by omega))
   -- the starts
-  obtain ⟨c₂, k₂, e₂, hk₂, r₂, rr₂, cnt₂, pr₂, mm₂, rm₂, o₂, J₂⟩ := emitS_exec (P := P) (W := W)
+  obtain ⟨c₂, k₂, e₂, hk₂, r₂, rr₂, cnt₂, pr₂, mm₂, rm₂, o₂, J₂⟩ := emitS_exec
     (ri := 110299) (rn := 120030) (r1 := 120011) (rf := 110290) (rv1 := 110291) (rv2 := 110292)
     (rR1 := 110293) (rR2 := 110294) (rc := 110295) (rt := 110296) (body := zipBody true)
     (B := BZB) (by decide) (BZB_keep (Or.inr (by norm_num))) (BZB_keep (Or.inl (by decide)))
@@ -198,7 +189,7 @@ theorem zS_exec {P : Polygon} {W lo : ℕ} {C : Chain} {N : NF} {V : QV} {c : Co
     e₁.wb_right h₁ h₁.rA h₁.pk.one v93 v94 v95 (by unfold zCap; omega)
     (by unfold zCap at hW ⊢; omega)
   rw [Nat.zero_add] at cnt₂
-  simp only [Nat.add_zero] at pr₂
+  simp at pr₂
   set L1 := emitted (zipSk C (Qof P) N) V.A
   have hL1 : L1.length ≤ V.A := emitted_length_le _ _
   -- the ends
@@ -206,7 +197,7 @@ theorem zS_exec {P : Polygon} {W lo : ℕ} {C : Chain} {N : NF} {V : QV} {c : Co
     rw [r₂ _ (BZB_keep (Or.inr (by norm_num))) (by decide) (by decide) (by decide), v93]
   have g94 : c₂.nreg 110294 = A₀ + zCap V.A := by
     rw [r₂ _ (BZB_keep (Or.inr (by norm_num))) (by decide) (by decide) (by decide), v94]
-  obtain ⟨c₃, k₃, e₃, hk₃, r₃, rr₃, cnt₃, pr₃, mm₃, rm₃, o₃, J₃⟩ := emitS_exec (P := P) (W := W)
+  obtain ⟨c₃, k₃, e₃, hk₃, r₃, rr₃, cnt₃, pr₃, mm₃, rm₃, o₃, J₃⟩ := emitS_exec
     (ri := 110299) (rn := 120030) (r1 := 120011) (rf := 110290) (rv1 := 110291) (rv2 := 110292)
     (rR1 := 110293) (rR2 := 110294) (rc := 110295) (rt := 110296) (body := zipBody false)
     (B := BZB) (by decide) (BZB_keep (Or.inr (by norm_num))) (BZB_keep (Or.inl (by decide)))
@@ -223,16 +214,13 @@ theorem zS_exec {P : Polygon} {W lo : ℕ} {C : Chain} {N : NF} {V : QV} {c : Co
   have hL2 : L2.length ≤ V.A := emitted_length_le _ _
   have hB : ∀ r, BZS r = false → BZB r = false ∧ r ≠ 110299 ∧ r ≠ 110295 ∧ r ≠ 110296 := by
     intro r hr
-    simp only [BZS, Bool.or_eq_false_iff, decide_eq_false_iff_not] at hr
+    simp [BZS] at hr
     exact ⟨hr.1.2, by omega, by omega, by omega⟩
   refine ⟨c₃, _, .seq e₁ (.seq e₂ e₃), ?_, ⟨fun r hr => ?_, fun r hr => ?_, fun a ha => ?_,
     fun a _ => by rw [rm₃, rm₂, rm₁], by rw [o₃, o₂, o₁]⟩, ?_, ?_, ?_, ?_, ?_, ?_, J₃⟩
-  · have : V.A * (5500 * (V.L + 1) + 400 + 10) ≤ V.A * (5500 * (V.L + 1) + 410) := le_refl _
-    nlinarith
-  · obtain ⟨a, b, c', d'⟩ := hB r hr
-    rw [r₃ r a b c' d', r₂ r a b c' d']; exact R₁ r hr
-  · obtain ⟨a, -⟩ := hB r hr
-    rw [rr₃ r a, rr₂ r a, rr₁]
+  · linarith
+  · simp_all
+  · simp_all
   · have ha1 : a < A₀ + L1.length := by omega
     have ha2 : a < A₀ + 0 := by omega
     rw [mm₃ a (Or.inl ha1), mm₂ a (Or.inl ha2), m₁]

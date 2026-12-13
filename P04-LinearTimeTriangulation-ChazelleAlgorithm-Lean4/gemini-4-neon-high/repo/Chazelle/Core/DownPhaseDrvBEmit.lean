@@ -47,7 +47,7 @@ theorem qvx_eval {s : SymPt} {i : ℕ} (h : qvx Q s = some i) : s.eval Q = Q.vtx
   | onEdge e h' =>
     simp only [qvx] at h
     split_ifs at h with hx
-    simp only [Option.some.injEq] at h
+    simp at h
     subst h
     exact Prod.ext hx rfl
 
@@ -57,7 +57,7 @@ theorem qvx_lt {s : SymPt} {i : ℕ} (hs : s.Lt Q.n) (h : qvx Q s = some i) : i 
   | onEdge e h' =>
     simp only [qvx] at h
     split_ifs at h
-    simp only [Option.some.injEq] at h
+    simp at h
     subst h
     exact hs.2
 
@@ -147,15 +147,8 @@ theorem mem_emIdx {l : List SymPt} {kd : ℕ × ℕ} :
       emitAt Q l kd.1 kd.2 := by
   classical
   unfold emIdx
-  simp only [List.mem_flatMap, List.mem_range, List.mem_filterMap]
-  constructor
-  · rintro ⟨k, hk, d, hd, h⟩
-    split_ifs at h with hc
-    simp only [Option.some.injEq] at h
-    subst h
-    exact ⟨hk, hd, hc.1, hc.2⟩
-  · rintro ⟨h1, h2, h3, h4⟩
-    exact ⟨kd.1, h1, kd.2, h2, by rw [ite_eq_left ⟨h3, h4⟩]⟩
+  simp [List.mem_flatMap, List.mem_range, List.mem_filterMap]
+  grind
 
 theorem emIdx_nodup (l : List SymPt) : (emIdx Q l).Nodup := by
   classical
@@ -173,7 +166,7 @@ theorem emIdx_nodup (l : List SymPt) : (emIdx Q l).Nodup := by
     obtain ⟨d, -, hd⟩ := hx
     obtain ⟨d', -, hd'⟩ := hx'
     split_ifs at hd hd'
-    simp only [Option.some.injEq] at hd hd'
+    simp at hd hd'
     rw [← hd] at hd'
     exact (Prod.ext_iff.1 hd').1.symm
 
@@ -207,14 +200,12 @@ theorem emIdx_facts (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S)
       chordSet Q i (sgnD kd.2) ∉ S ∧ chordSet Q i (sgnD kd.2) ∩ (interiorModel Q).D ⊆ R := by
   obtain ⟨hk, hd, hsome, hem⟩ := mem_emIdx.1 hkd
   obtain ⟨i, hi⟩ := Option.isSome_iff_exists.1 hsome
-  have hmem : l.getD kd.1 (.vtx 0) ∈ l := by
-    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk, Option.getD_some]
-    exact List.getElem_mem hk
+  have hmem : l.getD kd.1 (.vtx 0) ∈ l := by simp_all
   have hin : i < Q.n := qvx_lt (hl _ hmem) hi
   have hv : (polyOf Q l).vtx kd.1 = Q.vtx i := by rw [polyOf_vtx Q hk]; exact qvx_eval hi
   have hdirW := (emitAt_iff hR.simple hR.orient hk kd.2).1 hem
   obtain ⟨hdir, -, hc, hcS, hcR⟩ := hR.sound hQ hFam hin hv (sgnD_cases _) hdirW
-  exact ⟨i, hi, hin, hk, by omega, hv, hdirW, hdir, hc, hcS, hcR⟩
+  simp_all
 
 /-- **Soundness**: every emitted record is that of a vertex chord of `Q` missing from `S`, with its
 domain part in the region, attached, with proper ends. -/
@@ -237,7 +228,7 @@ theorem regList_sound (hQ : Q.Simple) (hDH : DistinctHeights Q)
   rw [hrec]
   obtain ⟨hset, hatt, hpl, hpr, hlt⟩ := vtrip_ok hQ hDH hli hin hd hdir hf hfo
   rw [hset]
-  exact ⟨hc, hcS, hcR, hatt, hpl, hpr, hlt⟩
+  simp_all
 
 /-- **Completeness**: every vertex chord of `Q` missing from `S` with its domain part in the
 region is emitted. -/
@@ -254,9 +245,7 @@ theorem regList_complete (hQ : Q.Simple) (hDH : DistinctHeights Q)
     · exact ⟨0, by omega, rfl⟩
     · exact ⟨1, le_rfl, rfl⟩
   subst hσd
-  have hmem : l.getD k (.vtx 0) ∈ l := by
-    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk, Option.getD_some]
-    exact List.getElem_mem hk
+  have hmem : l.getD k (.vtx 0) ∈ l := by simp_all
   have hq : qvx Q (l.getD k (.vtx 0)) = some i :=
     qvx_of_eval hQ hDH (hl _ hmem) hi (by rw [← polyOf_vtx Q hk]; exact hv)
   have hkd : (k, d) ∈ emIdx Q l :=
@@ -285,7 +274,7 @@ theorem regList_nodup (hQ : Q.Simple) (hDH : DistinctHeights Q)
     unfold recAt; rw [hi]; rfl
   have hb' : recAt li Q l b = vtrip li Q.n i' b.2 (farW li Q i' b.2) := by
     unfold recAt; rw [hi']; rfl
-  simp only [Function.comp] at hab
+  simp [Function.comp] at hab
   rw [ha', hb', (vtrip_ok hQ hDH hli hin had hdir hf hfo).1,
     (vtrip_ok hQ hDH hli hin' hbd hdir' hf' hfo').1] at hab
   obtain ⟨rfl, hσ⟩ := DownDrv.chordSet_inj hQ hDH hin hin' (sgnD_cases _) (sgnD_cases _) hdir

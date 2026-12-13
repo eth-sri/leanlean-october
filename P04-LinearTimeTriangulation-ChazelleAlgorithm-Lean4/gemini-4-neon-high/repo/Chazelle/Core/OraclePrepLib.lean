@@ -46,7 +46,7 @@ theorem forS_exec {P : Polygon} {W : ℕ} {ri rn r1 : ℕ} {body : Stmt} (_hir :
   -- the start
   have x₀ := Exec.constN (P := P) hw ri 0 (Nat.zero_le _)
   set c₀ : Config := { c with nreg := upd c.nreg ri 0 } with hc₀
-  have I₀ : I 0 c₀ := h0 c₀ x₀.wb_right (by rw [hc₀]; simp) (fun r hr => by rw [hc₀]; simp [hr])
+  have I₀ : I 0 c₀ := h0 c₀ x₀.wb_right (by grind) (fun r hr => by rw [hc₀]; simp [hr])
     rfl rfl rfl rfl
   -- the loop, with the counter in the invariant
   obtain ⟨c', k, ex, ⟨i, hI', hi, hin⟩, hstop, hk, hψ⟩ := SortR.whileLtN_potential_lb (P := P)
@@ -62,12 +62,12 @@ theorem forS_exec {P : Polygon} {W : ℕ} {ri rn r1 : ℕ} {body : Stmt} (_hir :
       have e₂ := Exec.addN (P := P) hw₁ ri ri r1 (by rw [hr₁, hr1₁]; omega)
       refine ⟨_, _, .seq e₁ e₂, ⟨i + 1, ?_, ?_, by omega⟩, ?_, ?_⟩
       · exact hstab _ _ _ hI₁ e₂.wb_right
-      · simp only [upd_same]; rw [hr₁, hr1₁]
-      · simp only [upd_same]; rw [hr₁, hr1₁, hri]
+      · simp; rw [hr₁, hr1₁]
+      · simp; rw [hr₁, hr1₁, hri]
         have : (n - (i + 1)) * (κ + 3) + (κ + 3) = (n - i) * (κ + 3) := by
           rw [← Nat.succ_mul]; congr 1; omega
         omega
-      · simp only [upd_same]; rw [hr₁, hr1₁, hri]; omega)
+      · simp; rw [hr₁, hr1₁, hri]; omega)
     ⟨0, I₀, by rw [hc₀]; simp, Nat.zero_le _⟩
   obtain ⟨-, hrn, -⟩ := hI i c' hI'
   rw [hi, hrn] at hstop
@@ -76,7 +76,7 @@ theorem forS_exec {P : Polygon} {W : ℕ} {ri rn r1 : ℕ} {body : Stmt} (_hir :
   have : c₀.nreg ri = 0 := by rw [hc₀]; simp
   rw [this] at hk hψ
   refine ⟨c', _, .seq x₀ ex, ?_, hI', hi, ?_⟩
-  · simp only [Nat.sub_zero] at hk
+  · simp at hk
     omega
   · rw [hi] at hψ; omega
 
@@ -92,7 +92,7 @@ theorem scat_other {m : ℕ → ℕ} {g f : ℕ → ℕ} {n a : ℕ} (h : ∀ i,
   induction n with
   | zero => rfl
   | succ n ih =>
-    simp only [scat]
+    simp [scat]
     rw [upd_other _ _ _ (fun e => h n (by omega) e.symm)]
     exact ih fun i hi => h i (by omega)
 
@@ -101,11 +101,10 @@ theorem scat_at {m : ℕ → ℕ} {g f : ℕ → ℕ} {n i : ℕ} (hi : i < n)
   induction n with
   | zero => omega
   | succ n ih =>
-    simp only [scat]
+    simp [scat]
     by_cases hin : i = n
-    · subst hin; exact upd_same _ _ _
-    · rw [upd_other _ _ _ (fun e => hg n (by omega) (by omega) e.symm)]
-      exact ih (by omega) fun j hj hij => hg j (by omega) hij
+    · simp_all
+    · grind
 
 theorem scat_below {m : ℕ → ℕ} {g f : ℕ → ℕ} {n lo : ℕ} (hg : ∀ i, i < n → lo ≤ g i) {a : ℕ}
     (ha : a < lo) : scat m g f n a = m a :=
@@ -151,7 +150,7 @@ theorem scatS_exec {P : Polygon} {W : ℕ} {ri rn r1 ra rv : ℕ} {body : Stmt} 
         ?_, ?_, ?_⟩
       · intro r hB hr'; exact (f₁.1 r hB).trans (hr r hB hr')
       · intro r hB; exact (f₁.2.1 r hB).trans (hrr r hB)
-      · simp only [scat]; rw [ha₁, hv₁, f₁.2.2.1, hm]
+      · simp [scat]; rw [ha₁, hv₁, f₁.2.2.1, hm]
       · exact f₁.2.2.2.1.trans hrm
       · exact f₁.2.2.2.2.trans ho
       · refine hJ d _ hJd (fun r hB _ => f₁.1 r hB) (fun a ha => ?_)
@@ -173,14 +172,10 @@ theorem emitted_succ (φ : ℕ → Option (ℕ × ℕ)) (i : ℕ) :
   rw [List.range_succ, List.filterMap_append]
   cases h : φ i <;> simp [h]
 
-theorem emitted_length_le (φ : ℕ → Option (ℕ × ℕ)) (i : ℕ) : (emitted φ i).length ≤ i := by
-  induction i with
-  | zero => simp [emitted]
-  | succ i ih => rw [emitted_succ]; cases φ i <;> simp <;> omega
+theorem emitted_length_le (φ : ℕ → Option (ℕ × ℕ)) (i : ℕ) : (emitted φ i).length ≤ i := by simp [emitted]; grind
 
 theorem mem_emitted {φ : ℕ → Option (ℕ × ℕ)} {i : ℕ} {x : ℕ × ℕ} :
-    x ∈ emitted φ i ↔ ∃ j, j < i ∧ φ j = some x := by
-  unfold emitted; simp [List.mem_filterMap]
+    x ∈ emitted φ i ↔ ∃ j, j < i ∧ φ j = some x := by grind [emitted]
 
 /-- Pairs stored in two arrays from the given bases. -/
 def PairsAt (m : ℕ → ℕ) (R1 R2 : ℕ) (l : List (ℕ × ℕ)) : Prop :=
@@ -233,7 +228,7 @@ theorem emitS_exec {P : Polygon} {W : ℕ} {ri rn r1 rf rv1 rv2 rR1 rR2 rc rt : 
     (∀ a, (a < R1 + c₀ ∨ (R1 + c₀ + (emitted φ i).length ≤ a ∧ a < R2 + c₀) ∨
       R2 + c₀ + (emitted φ i).length ≤ a) → d.nmem a = c.nmem a) ∧
     d.rmem = c.rmem ∧ d.output = c.output ∧ J d
-  obtain ⟨c', k, ex, hk, ⟨_, h2, h3, h4, h5, h6, h7, h8, h9⟩, -, -⟩ := forS_exec (P := P) (W := W)
+  obtain ⟨c', k, ex, hk, ⟨_, h2, h3, h4, h5, h6, h7, h8, h9⟩, -, -⟩ := forS_exec
     (body := .seq body (.ifLtN rf r1 .skip
       (block [.addN rt rR1 rc, .storeN rt rv1, .addN rt rR2 rc, .storeN rt rv2, .addN rc rc r1])))
     hin hi1 (n := n) (κ := κ + 7) I
@@ -248,25 +243,26 @@ theorem emitS_exec {P : Polygon} {W : ℕ} {ri rn r1 rf rv1 rv2 rR1 rR2 rc rt : 
       obtain ⟨d₁, k₁, e₁, hk₁, f₁, hn₁, hs₁⟩ := hbody i d hin' hJd hwd hri
       have w₁ := e₁.wb_right
       have hlen := emitted_length_le φ i
-      have hc₁ : d₁.nreg rc = c₀ + (emitted φ i).length := by rw [f₁.1 _ hBc]; exact hc
+      have hc₁ : d₁.nreg rc = c₀ + (emitted φ i).length := by rwa [f₁.1 _ hBc]
       have hR1₁ : d₁.nreg rR1 = R1 := by
-        rw [f₁.1 _ hBR1, hr _ hBR1 (Ne.symm hiR1) (Ne.symm hcR1) hR1t]; exact hR1
+        rwa [f₁.1 _ hBR1, hr _ hBR1 (Ne.symm hiR1) (Ne.symm hcR1) hR1t]
       have hR2₁ : d₁.nreg rR2 = R2 := by
-        rw [f₁.1 _ hBR2, hr _ hBR2 (Ne.symm hiR2) (Ne.symm hcR2) hR2t]; exact hR2
+        rwa [f₁.1 _ hBR2, hr _ hBR2 (Ne.symm hiR2) (Ne.symm hcR2) hR2t]
       have h1₁ : d₁.nreg r1 = 1 := by
-        rw [f₁.1 _ hB1, hr _ hB1 (Ne.symm hi1) h1c h1t]; exact h1
-      have hri₁ : d₁.nreg ri = i := by rw [f₁.1 _ hBi]; exact hri
+        rwa [f₁.1 _ hB1, hr _ hB1 (Ne.symm hi1) h1c h1t]
+      have hri₁ : d₁.nreg ri = i := by rwa [f₁.1 _ hBi]
       cases hφ : φ i with
       | none =>
         have hf0 := hn₁ hφ
-        refine ⟨d₁, k₁ + 1, .seq e₁ (.ifLtN_true (by rw [hf0, h1₁]; exact Nat.zero_lt_one)
+        refine ⟨d₁, k₁ + 1, .seq e₁ (.ifLtN_true (by omega)
           (.skip w₁)), by omega, hri₁, w₁, fun r hB a b c => (f₁.1 r hB).trans (hr r hB a b c),
           fun r hB => (f₁.2.1 r hB).trans (hrr r hB), ?_, ?_, ?_, f₁.2.2.2.1.trans hrm,
           f₁.2.2.2.2.trans ho, hJ d d₁ hJd (fun r hB _ _ _ => f₁.1 r hB)
             (fun a _ => by rw [f₁.2.2.1])⟩
         · rw [emitted_succ, hφ]; simp only [Option.toList_none, List.append_nil]; exact hc₁
-        · rw [emitted_succ, hφ, f₁.2.2.1]; simpa using hp
-        · rw [emitted_succ, hφ, f₁.2.2.1]; simpa using hm
+        all_goals (rw [emitted_succ, hφ, f₁.2.2.1])
+        · simpa using hp
+        · simpa using hm
       | some x =>
         obtain ⟨hf1, hv1, hv2⟩ := hs₁ x hφ
         set L := emitted φ i with hL
@@ -292,7 +288,7 @@ theorem emitS_exec {P : Polygon} {W : ℕ} {ri rn r1 rf rv1 rv2 rR1 rR2 rc rt : 
             · config_simp
               rw [u3, u1, u2, u4, hR1₁, hR2₁, hc₁, hv1, hv2]
         have hne12 : ∀ t, t < n → R1 + c₀ + t ≠ R2 + (c₀ + L.length) := fun t ht => by omega
-        refine ⟨d₂, k₁ + (k₂ + 2), .seq e₁ (.ifLtN_false (by rw [hf1, h1₁]; exact Nat.lt_irrefl 1)
+        refine ⟨d₂, k₁ + (k₂ + 2), .seq e₁ (.ifLtN_false (by omega)
           e₂), by omega, ?_, e₂.wb_right, ?_, ?_, ?_, ?_, ?_, by rw [rm₂]; exact f₁.2.2.2.1.trans hrm,
           by rw [o₂]; exact f₁.2.2.2.2.trans ho, ?_⟩
         · rw [n₂, upd_other _ _ _ hic, upd_other _ _ _ hit]; exact hri₁
@@ -308,14 +304,14 @@ theorem emitS_exec {P : Polygon} {W : ℕ} {ri rn r1 rf rv1 rv2 rR1 rR2 rc rt : 
           rcases Nat.lt_or_ge t L.length with htl | htl
           · rw [List.getD_append _ _ _ _ htl]
             obtain ⟨p1, p2⟩ := hp t htl
-            refine ⟨?_, ?_⟩
+            constructor
             · rw [upd_other _ _ _ (hne12 t (by omega)), upd_other _ _ _ (by omega), p1]
             · rw [upd_other _ _ _ (by omega), upd_other _ _ _ (by omega), p2]
           · have hteq : t = L.length := by omega
             subst hteq
             rw [List.getD_append_right _ _ _ _ le_rfl, Nat.sub_self]
             try simp only [List.getD_cons_zero]
-            refine ⟨?_, ?_⟩
+            constructor
             · rw [upd_other _ _ _ (by omega), show R1 + c₀ + L.length = R1 + (c₀ + L.length) by
                 omega, upd_same]; rfl
             · rw [show R2 + c₀ + L.length = R2 + (c₀ + L.length) by omega, upd_same]; rfl
@@ -387,7 +383,7 @@ theorem PF.trans {B : ℕ → Bool} {lo : ℕ} {c₁ c₂ c₃ : Config} (h₁ :
 theorem PF.mono {B B' : ℕ → Bool} {lo lo' : ℕ} {c c' : Config} (h : PF B lo c c')
     (hB : ∀ r, B r = true → B' r = true) (hlo : lo' ≤ lo) : PF B' lo' c c' := by
   have hf : ∀ r, B' r = false → B r = false := fun r hr => by
-    by_contra h'; simp only [Bool.not_eq_false] at h'; rw [hB r h'] at hr; exact Bool.noConfusion hr
+    by_contra h'; simp [Bool.not_eq_false] at h'; rw [hB r h'] at hr; exact Bool.noConfusion hr
   exact ⟨fun r hr => h.1 r (hf r hr), fun r hr => h.2.1 r (hf r hr),
     fun a ha => h.2.2.1 a (by omega), fun a ha => h.2.2.2.1 a (by omega), h.2.2.2.2⟩
 
@@ -416,17 +412,15 @@ theorem PF.frameN {B : ℕ → Bool} {S : Finset ℕ} {c c' : Config} (h : PF B 
     (hB : ∀ r, B r = true → bandOf r ∈ S ∨ r = ALLOC) (hrA : c'.rreg ALLOC = c.rreg ALLOC) :
     FrameN S c c' := by
   refine ⟨fun r hr hra => h.1 r ?_, fun r hr => ?_, h.2.2.1, h.2.2.2.1, h.2.2.2.2⟩
-  · by_contra h'; simp only [Bool.not_eq_false] at h'
+  · by_contra h'; simp [Bool.not_eq_false] at h'
     rcases hB r h' with h'' | h''
     · exact hr h''
     · exact hra h''
   · by_cases hra : r = ALLOC
-    · rw [hra]; exact hrA
+    · rwa [hra]
     refine h.2.1 r ?_
-    by_contra h'; simp only [Bool.not_eq_false] at h'
-    rcases hB r h' with h'' | h''
-    · exact hr h''
-    · exact hra h''
+    by_contra h'; simp [Bool.not_eq_false] at h'
+    grind
 
 end
 

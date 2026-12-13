@@ -31,16 +31,7 @@ theorem hostAt_agree {m m' : ℕ → ℕ} {hp A : ℕ} {H : Host} (h : HostAt m 
     (hA : hp + 4 ≤ A) (he : ∀ a, a < A → m' a = m a) : HostAt m' hp H := by
   obtain ⟨h0, h1⟩ := h
   refine ⟨by rw [he _ (by omega)]; exact h0, fun i hi => ?_⟩
-  have hi0 : i = 0 := by omega
-  subst hi0
-  have := h1 0 hi
-  revert this
-  cases H.getD 0 (.run 0 0) with
-  | run a l => intro h; simp only at h ⊢; rw [he _ (by omega), he _ (by omega), he _ (by omega)]; exact h
-  | pt x =>
-    cases x with
-    | vtx j => intro h; simp only at h ⊢; rw [he _ (by omega), he _ (by omega)]; exact h
-    | onEdge e j => intro h; simp only at h ⊢; rw [he _ (by omega), he _ (by omega), he _ (by omega)]; exact h
+  grind
 
 theorem chainDescAt_agree {m m' : ℕ → ℕ} {d hp A : ℕ} {Q : Polygon} {n : ℕ} {C : Chain}
     (h : ChainDescAt m d Q (Host.whole n) C) (hd : d + 5 ≤ A) (hh : m d = hp) (hA : hp + 7 ≤ A)
@@ -49,7 +40,7 @@ theorem chainDescAt_agree {m m' : ℕ → ℕ} {d hp A : ℕ} {Q : Polygon} {n :
   refine ⟨?_, h1, by rw [he _ (by omega)]; exact h2, by rw [he _ (by omega)]; exact h3,
     by rw [he _ (by omega)]; exact h4, by rw [he _ (by omega)]; exact h5⟩
   rw [he _ (by omega)]
-  exact hostAt_agree h0 rfl (by rw [hh]; omega) he
+  exact hostAt_agree h0 rfl (by omega) he
 
 /-- Nodes survive writes at or above `A`. -/
 theorem NodeOK.agree {P : Polygon} {m m' : ℕ → ℕ} {A hp d f : ℕ} {C : Chain} {γ : ℕ}
@@ -88,14 +79,7 @@ theorem hostAt_unique {m : ℕ → ℕ} {B : ℕ} {H H' : Host} (h : HostAt m B 
   obtain ⟨l, hi⟩ := h
   obtain ⟨l', hi'⟩ := h'
   apply List.ext_getElem (by omega)
-  intro i h1 h2
-  have a := hi i h1
-  have b := hi' i h2
-  rw [List.getD_eq_getElem _ _ h1] at a
-  rw [List.getD_eq_getElem _ _ h2] at b
-  revert a b
-  rcases H[i] with ⟨x, y⟩ | ⟨⟨x⟩ | ⟨x, y⟩⟩ <;> rcases H'[i] with ⟨x', y'⟩ | ⟨⟨x'⟩ | ⟨x', y'⟩⟩ <;>
-    simp only <;> intro a b <;> first | omega | (congr 1 <;> omega) | (congr 2 <;> omega)
+  grind
 
 /-- **The precondition of a merge** from two consecutive nodes and the union's descriptor. -/
 theorem mergePre_of {P : Polygon} {W : ℕ} {c : Config} {X : MemCtx}
@@ -116,13 +100,13 @@ theorem mergePre_of {P : Polygon} {W : ℕ} {c : Config} {X : MemCtx}
   obtain ⟨d1a, d1P, d1h, d1A, hpA, d1n, N1, hN1, hc1⟩ := hn1
   obtain ⟨d2a, d2P, d2h, d2A, -, d2n, N2, hN2, hc2⟩ := hn2
   have hQn : (Qof P).n = P.n := shear_n _ _
-  have hn1 : 1 ≤ P.n := by have := C1.one_le; omega
-  have hQ : (Qof P).Simple := (shearInvariance (epsOf P) P).1 hG.1
-  have hDH : DistinctHeights (Qof P) := (goodShear_epsOf hG.2).2.1
-  set J := jOf C1 C2 hlen with hJ
-  have hl : J.left = C1 := jOf_left C1 C2 hlen
-  have hr : J.right = C2 := jOf_right hlen (by rw [d2P, d1P]) hcons
-  have hwP : J.whole.P = Qof P := by rw [jOf_whole_P]; exact d1P
+  have hn1 : 1 ≤ P.n := by omega
+  have hQ := (shearInvariance (epsOf P) P).1 hG.1
+  have hDH := (goodShear_epsOf hG.2).2.1
+  set J := jOf C1 C2 hlen
+  have hl := jOf_left C1 C2 hlen
+  have hr := jOf_right hlen (by grind) hcons
+  have hwP : J.whole.P = Qof P := by rwa [jOf_whole_P]
   have hpoly : (Host.whole P.n).poly (Qof P) = Qof P := by
     have := poly_whole (Qof P) (by omega); rw [hQn] at this; exact this
   have hHA : HostAt c.nmem hp (Host.whole P.n) := by have := d1a.1; rw [d1h] at this; exact this
@@ -131,11 +115,11 @@ theorem mergePre_of {P : Polygon} {W : ℕ} {c : Config} {X : MemCtx}
       ChainWF P (c.nreg ALLOC) c.nmem d := by
     intro d hd hdh hds
     refine ⟨hd, fun H C hC => ?_⟩
-    have hH : H = Host.whole P.n := hostAt_unique hC.1 (by rw [hdh]; exact hHA)
+    have hH := hostAt_unique hC.1 (by rw [hdh]; exact hHA)
     subst hH
     refine ⟨by simp [Host.whole], hostWF_whole hn1, ?_, ?_⟩
     · rw [hdh]; simp [Host.whole]; omega
-    · rw [hC.2.1, hpoly, hQn, ← hC.2.2.1]; exact hds
+    · rwa [hC.2.1, hpoly, hQn, ← hC.2.2.1]
   have s1 : c.nmem (d1 + 1) < P.n := by rw [d1a.2.2.1]; omega
   have s2 : c.nmem (d2 + 1) < P.n := by rw [d2a.2.2.1]; omega
   have sT : c.nmem (TD + 1) < P.n := by rw [hTD.2.2.1, jOf_whole_s]; omega
@@ -146,14 +130,14 @@ theorem mergePre_of {P : Polygon} {W : ℕ} {c : Config} {X : MemCtx}
     by rw [h7]; exact (fullDegSpec P hG.1 hG.2).1 _ hwP, by rw [r3]; exact hN1,
     by rw [r4]; exact hN2, ⟨γ1, hγ1, by rw [hl, h7]; exact hc1⟩,
     ⟨γ2, hγ2, by rw [hr, h7]; exact hc2⟩⟩
-  · rw [r0]; exact wf d1 d1A d1h s1
-  · rw [r1]; exact wf d2 d2A d2h s2
-  · rw [r2]; exact wf TD hTDA hTDm sT
+  · simp_all
+  · simp_all
+  · simp_all
   · rw [r2, hTDm] at hH
     rw [hostAt_unique hH hHA]; exact hostRegular_whole hn1
-  · rw [r0, hl]; exact d1a
-  · rw [r1, hr]; exact d2a
-  · rw [r2]; exact hTD
+  · grind
+  · grind
+  · rwa [r2]
 
 end
 

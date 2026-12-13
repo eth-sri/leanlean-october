@@ -41,8 +41,7 @@ noncomputable def farPt (C : Chain) (a : Point) (σ : ℝ) : Point := rayPt a σ
 theorem dirOf_cases' (v : ℕ) : dirOf v = 1 ∨ dirOf v = -1 := by
   unfold dirOf; split_ifs <;> simp
 
-theorem neg_cases {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) : -σ = 1 ∨ -σ = -1 := by
-  rcases hσ with rfl | rfl <;> norm_num
+theorem neg_cases {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) : -σ = 1 ∨ -σ = -1 := by grind
 
 /-- The points of the ray up to the first hit lie on the chord. -/
 theorem rayPt_mem_shoot (C : Chain) (a : Point) (σ : ℝ) {s : ℝ} (hs0 : 0 ≤ s)
@@ -54,7 +53,7 @@ theorem rayPt_mem_shoot (C : Chain) (a : Point) (σ : ℝ) {s : ℝ} (hs0 : 0 �
     refine ⟨s / C.hitParam a σ, div_nonneg hs0.le hT.le, (div_le_one hT).2 hs, ?_⟩
     apply Geometry.point_ext
     · simp only [Geometry.lerp_fst, rayPt_fst]; field_simp; ring
-    · simp only [Geometry.lerp_snd, rayPt_snd]; ring
+    · simp_all
   · refine ⟨0, le_rfl, zero_le_one, ?_⟩
     rw [Geometry.lerp_zero]
     apply Geometry.point_ext <;> simp [rayPt]
@@ -69,8 +68,8 @@ theorem mem_shoot_iff (C : Chain) (a : Point) {σ : ℝ} (_hσ : σ = 1 ∨ σ =
     obtain ⟨u, hu0, hu1, rfl⟩ := Geometry.mem_segment_iff_lerp.1 hx
     refine ⟨u * C.hitParam a σ, mul_nonneg hu0 hT, by nlinarith, ?_⟩
     apply Geometry.point_ext
-    · simp only [Geometry.lerp_fst, rayPt_fst]; ring
-    · simp only [Geometry.lerp_snd, rayPt_snd]; ring
+    · simp [Geometry.lerp_fst, rayPt_fst]; ring
+    · simp_all
   · rintro ⟨s, hs0, hs, rfl⟩
     exact rayPt_mem_shoot C a σ hs0 hs
 
@@ -82,9 +81,9 @@ theorem shoot_off_dom (C : Chain) {a : Point} (ha : a.2 ≤ C.top.2) {σ : ℝ}
   obtain ⟨s, hs0, hs, rfl⟩ := (mem_shoot_iff C a hσ hT.le).1 hx
   rcases hs0.lt_or_eq with hs0 | rfl
   · rcases hs.lt_or_eq with hs | rfl
-    · exact absurd (hin s hs0 hs) hxD
+    · simp_all
     · right; rfl
-  · left; apply Geometry.point_ext <;> simp [rayPt]
+  · simp_all
 
 /-- **The sector of an attachment** contains the direction of the chord from the position's point. -/
 theorem sideLeft_of_attach {W : Polygon} {e : Set Point} {p : ℕ} {t : ℝ}
@@ -92,15 +91,15 @@ theorem sideLeft_of_attach {W : Polygon} {e : Set Point} {p : ℕ} {t : ℝ}
     (hin : ∀ s, 0 < s → s < ε → rayPt (sidePt W p t) δ s ∈ e) :
     sideLeft W p t (rayPt (sidePt W p t) δ 1) := by
   obtain ⟨-, -, -, -, r, hr, hsec⟩ := hA
-  set s := min (r / 2) (ε / 2) with hsdef
-  have hs : 0 < s := lt_min (half_pos hr) (half_pos hε)
+  set s := min (r / 2) (ε / 2)
+  have hs := lt_min (half_pos hr) (half_pos hε)
   have hsr : s ≤ r / 2 := min_le_left _ _
   have hsε : s ≤ ε / 2 := min_le_right _ _
   have hd : dist (rayPt (sidePt W p t) δ s) (sidePt W p t) = s :=
     Sweep.dist_rayPt _ hδ hs.le
   have hne : rayPt (sidePt W p t) δ s ≠ sidePt W p t := by
     intro h; rw [h, dist_self] at hd; linarith
-  have hsl := hsec _ (hin s hs (by linarith)) hne (by rw [hd]; linarith)
+  have hsl := hsec _ (hin s hs (by linarith)) hne (by linarith)
   exact (Sweep.sideLeft_rayPt_iff W p t δ one_pos hs).2 hsl
 
 variable (hP : C.P.Simple)
@@ -114,7 +113,7 @@ theorem attach_of_origin {a : Point} (ha : a.2 ≤ C.top.2) (haD : a ∉ C.dom) 
   rw [neg_neg] at hsec
   have he := Merge.shoot_mem_augChords C ha haD hσ hf
   obtain ⟨hT, -, -⟩ := Merge.hit_of_freeAt C ha hσ hf
-  refine sideAttach_of_along C hP he hp ht0 ht1 hσ (by rw [hpt]; exact hsec) ?_
+  refine sideAttach_of_along C hP he hp ht0 ht1 hσ (by grind) ?_
   rw [hpt]
   filter_upwards [Ioo_mem_nhdsGT hT] with s hs
   exact rayPt_mem_shoot C a σ hs.1.le hs.2.le
@@ -127,12 +126,12 @@ theorem attach_of_far {a : Point} (ha : a.2 ≤ C.top.2) (haD : a ∉ C.dom) {σ
   obtain ⟨hp, ht0, ht1, hpt, hsec⟩ := hA
   have he := Merge.shoot_mem_augChords C ha haD hσ hf
   obtain ⟨hT, -, -⟩ := Merge.hit_of_freeAt C ha hσ hf
-  refine sideAttach_of_along C hP he hp ht0 ht1 (neg_cases hσ) (by rw [hpt]; exact hsec) ?_
+  refine sideAttach_of_along C hP he hp ht0 ht1 (neg_cases hσ) (by grind) ?_
   rw [hpt]
   filter_upwards [Ioo_mem_nhdsGT hT] with s hs
   unfold farPt
   rw [Sweep.rayPt_back]
-  exact rayPt_mem_shoot C a σ (by linarith [hs.2]) (by linarith [hs.1])
+  exact rayPt_mem_shoot C a σ (by grind) (by grind)
 
 /-- **Every attachment of the chord** is the arrival position of its origin or of its far end. -/
 theorem attach_cases {a : Point} (ha : a.2 ≤ C.top.2) {σ : ℝ}
@@ -141,9 +140,9 @@ theorem attach_cases {a : Point} (ha : a.2 ≤ C.top.2) {σ : ℝ}
     (sidePt (chainModel C).W p t = a ∧ Arrival (chainModel C).W a (-σ) p t) ∨
       (sidePt (chainModel C).W p t = farPt C a σ ∧
         Arrival (chainModel C).W (farPt C a σ) σ p t) := by
-  have hM : WalkAx (chainModel C) := FactsChain.walkAx C hP
+  have hM := FactsChain.walkAx C hP
   obtain ⟨hT, -, -⟩ := Merge.hit_of_freeAt C ha hσ hf
-  have hxD : sidePt (chainModel C).W p t ∉ C.dom := hM.trace p hA.1 t hA.2.1 hA.2.2.1.le
+  have hxD := hM.trace p hA.1 t hA.2.1 hA.2.2.1.le
   rcases shoot_off_dom C ha hσ hf hA.2.2.2.1 hxD with h | h
   · refine Or.inl ⟨h, hA.1, hA.2.1, hA.2.2.1, h, ?_⟩
     rw [neg_neg]

@@ -76,10 +76,8 @@ omit hE h hc in
 theorem rm_L (_hE : E.Good) (_h : Inv E st) (hc : c ∈ st.L E)
     (μ : ℕ) : (st.remove c μ).L E = st.L E \ {c} := by
   ext i
-  simp only [St.L, St.remove, mem_sdiff, mem_ofPred_eq, mem_singleton_iff]
-  by_cases hic : i = c
-  · subst hic; simp
-  · rw [Function.update_of_ne hic]; tauto
+  simp [St.L, St.remove, mem_sdiff, mem_ofPred_eq, mem_singleton_iff]
+  grind
 
 theorem rm_F (μ : ℕ) : (st.remove c μ).F E = st.F E \ {cs E.M E.Q E.N c} := by
   unfold St.F
@@ -110,30 +108,23 @@ theorem deg_list (hE : E.Good) {L' : Set ℕ} (hL' : ∀ i ∈ L', i < E.K) {Z :
   have e : {d | d ∈ fam E.M E.Q E.N L' ∧ TouchesIn E.M.D d Z} =
       (fun i => cs E.M E.Q E.N i) '' {i | i ∈ l} := by
     ext d
-    simp only [mem_ofPred_eq, mem_image]
+    simp [mem_ofPred_eq, mem_image]
     constructor
     · rintro ⟨⟨i, hiL, hi, rfl⟩, ht⟩
-      exact ⟨i, (hl i).2 ⟨hiL, ht⟩, rfl⟩
+      grind
     · rintro ⟨i, hi, rfl⟩
       obtain ⟨hiL, ht⟩ := (hl i).1 hi
       exact ⟨⟨i, hiL, hL' i hiL, rfl⟩, ht⟩
   have hinj : Set.InjOn (fun i => cs E.M E.Q E.N i) {i | i ∈ l} := by
     intro i hi i' hi' he
     exact cs_inj hE.hNF (hL' i ((hl i).1 hi).1) (hL' i' ((hl i').1 hi').1) he
-  rw [e, hinj.ncard_image]
-  rw [show {i | i ∈ l} = (l.toFinset : Set ℕ) by ext; simp]
-  rw [Set.ncard_coe_finset, List.toFinset_card_of_nodup hnd]
+  rw [e, hinj.ncard_image, show {i | i ∈ l} = (l.toFinset : Set ℕ) by ext; simp, Set.ncard_coe_finset, List.toFinset_card_of_nodup hnd]
 
 /-- The exit list of a class is its list of exits. -/
 theorem exl_of_list (st : St) (x : ℕ) {l : List ℕ} (hd : st.deg x = l.length)
     (he : ∀ t, t < l.length → st.ex x t = l.getD t 0) : st.exl x = l := by
   unfold St.exl
-  apply List.ext_getElem
-  · rw [List.length_ofFn, hd]
-  · intro t h1 h2
-    rw [List.getElem_ofFn]
-    rw [he t h2, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h2]
-    rfl
+  simp_all
 
 section Rm
 
@@ -212,8 +203,7 @@ theorem not_both {i : ℕ} (hi : i ∈ st.L E) (hic : i ≠ c)
 
 theorem mem_newEx (i : ℕ) :
     i ∈ st.newEx c ↔ i ∈ st.L E ∧ i ≠ c ∧ TouchesIn E.M.D (cs E.M E.Q E.N i) P := by
-  unfold St.newEx
-  simp only [List.mem_append, List.mem_filter, bne_iff_ne, ne_eq]
+  simp [St.newEx, List.mem_filter, bne_iff_ne]
   rw [exl_X hE h hc, exl_Y hE h hc]
   constructor
   · rintro (⟨⟨hi, ht⟩, hic⟩ | ⟨⟨hi, ht⟩, hic⟩)
@@ -221,8 +211,7 @@ theorem mem_newEx (i : ℕ) :
     · exact ⟨hi, hic, (touch_P hE h hc hs hi hic).2 (Or.inr ht)⟩
   · rintro ⟨hi, hic, ht⟩
     rcases (touch_P hE h hc hs hi hic).1 ht with h' | h'
-    · exact Or.inl ⟨⟨hi, h'⟩, hic⟩
-    · exact Or.inr ⟨⟨hi, h'⟩, hic⟩
+    all_goals simp_all
 
 theorem newEx_nodup : (st.newEx c).Nodup := by
   unfold St.newEx
@@ -251,7 +240,7 @@ theorem newEx_length (hE : E.Good) (h : Inv E st) (hc : c ∈ st.L E)
   have l1 := List.length_pos_of_mem hcX
   have l2 := List.length_pos_of_mem hcY
   unfold St.exl at l1 l2 ⊢
-  simp only [List.length_ofFn] at l1 l2 ⊢
+  simp [List.length_ofFn] at l1 l2 ⊢
   omega
 
 theorem deg_P :
@@ -259,7 +248,7 @@ theorem deg_P :
   rw [← fam_diff hE hc]
   refine (deg_list hE (fun i hi => hi.1.1) (newEx_nodup hE h hc hs) fun i => ?_).symm
   rw [mem_newEx hE h hc hs]
-  simp only [mem_sdiff, mem_singleton_iff]
+  simp [mem_sdiff, mem_singleton_iff]
   tauto
 
 theorem other_ne {Z : Set Point} (hZ : Z ∈ E.M.regions (st.F E \ {cs E.M E.Q E.N c}))

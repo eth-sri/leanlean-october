@@ -90,7 +90,7 @@ theorem cand_complete (C : Chain) (β : Bool) {i k : ℕ} (hi : i ≤ 2 * C.m)
     rcases hjk with h | h
     · left; rw [hji, h]
     · right; left; rw [hji, h]
-  · exact Or.inr (Or.inr hi)
+  · omega
 
 /-! ## Twin edges -/
 
@@ -100,8 +100,8 @@ theorem twin_pos_param (M : Model) (Q : Polygon) {p p' h : ℕ} (hh : 1 ≤ h)
     (h1 : M.wa p' = M.wb p) (h2 : M.wb p' = M.wa p) (hne : (M.wa p).2 ≠ (M.wb p).2) :
     M.pos Q ⟨p', h⟩ = M.pos Q ⟨p, h⟩ ∧ M.param Q ⟨p', h⟩ = 1 - M.param Q ⟨p, h⟩ := by
   obtain ⟨h', rfl⟩ : ∃ h', h = h' + 1 := ⟨h - 1, by omega⟩
-  have hne' : (M.wb p).2 - (M.wa p).2 ≠ 0 := sub_ne_zero.2 hne.symm
-  have hne'' : (M.wa p).2 - (M.wb p).2 ≠ 0 := sub_ne_zero.2 hne
+  have hne' := sub_ne_zero.2 hne.symm
+  have hne'' := sub_ne_zero.2 hne
   have hpar : M.param Q ⟨p', h' + 1⟩ = 1 - M.param Q ⟨p, h' + 1⟩ := by
     unfold Model.param
     simp only
@@ -120,8 +120,8 @@ theorem slit_twin (C : Chain) :
       (chainModel C).wb 5 = (chainModel C).wa (2 * C.m + 6) := by
   have hm := C.one_le
   have hn := C.sideWalk_n C.sideBeta
-  simp only [Model.wa, Model.wb, chainModel]
-  refine ⟨?_, ?_⟩
+  simp [Model.wa, Model.wb, chainModel]
+  constructor
   · rw [C.sideWalk_next_last, C.sideWalk_vtx_five, C.sideWalk_vtx_zero]
   · rw [hn, Nat.mod_eq_of_lt (by omega), C.sideWalk_vtx_six, C.sideWalk_vtx_tour _ le_rfl,
       C.sideTour_two_m]
@@ -148,15 +148,14 @@ theorem tour_twin (C : Chain) {i : ℕ} (hi : i < 2 * C.m) :
   have ht : tourTwin C i = candIdx C.m (C.sideS C.sideBeta) (2 * C.m - 1 - j) := rfl
   rw [← ht] at h1 h2
   refine ⟨h2, ?_, ?_⟩
-  · simp only [Model.wa, Model.wb]
-    rw [show (chainModel C).W = C.sideWalk C.sideBeta from rfl, C.sideWalk_next_tour _ hi,
+  all_goals (simp [Model.wa, Model.wb])
+  · rw [show (chainModel C).W = C.sideWalk C.sideBeta from rfl, C.sideWalk_next_tour _ hi,
       C.sideWalk_vtx_tour _ h2.le, C.sideWalk_vtx_tour _ (by omega)]
     unfold Chain.sideTour
     congr 1
     rw [C.sideIdx_eq, h1, C.sideIdx_succ, ← hjdef]
     unfold sideE; split_ifs <;> omega
-  · simp only [Model.wa, Model.wb]
-    rw [show (chainModel C).W = C.sideWalk C.sideBeta from rfl, C.sideWalk_next_tour _ h2,
+  · rw [show (chainModel C).W = C.sideWalk C.sideBeta from rfl, C.sideWalk_next_tour _ h2,
       C.sideWalk_vtx_tour _ (by omega), C.sideWalk_vtx_tour _ hi.le]
     unfold Chain.sideTour
     congr 1
@@ -189,12 +188,7 @@ theorem wall_unique (C : Chain) (hP : C.P.Simple) {e : ℕ} (he : e = 1 ∨ e = 
   rcases C.sideWalk_pos_cases C.sideBeta hp ht with hbox | ⟨i, hi, rfl, hit⟩
   · obtain ⟨-, hside⟩ := C.sideWalk_box_pt C.sideBeta hbox ht ht1
     obtain ⟨hpe, -⟩ := hside hw1 hw2
-    have hpe' : p = e := by
-      rcases hpe with ⟨rfl, h1⟩ | ⟨rfl, h1⟩ <;> rcases hw3 with ⟨rfl, h2⟩ | ⟨rfl, h2⟩
-      · rfl
-      · linarith
-      · linarith
-      · rfl
+    have hpe' : p = e := by grind
     subst hpe'
     refine ⟨rfl, ?_⟩
     have hnd := C.sideWalk_nd hP C.sideBeta p hp

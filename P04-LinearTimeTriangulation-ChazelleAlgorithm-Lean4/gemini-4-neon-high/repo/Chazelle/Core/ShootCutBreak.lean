@@ -76,7 +76,7 @@ theorem off_of_mod {n a t c : ℕ} (hn : 0 < n) (ht : t < n) (_hc : c < n) (h : 
   have ha := Nat.mod_lt a hn
   rw [h] at e2
   -- `a % n + t ≡ c`
-  have h2 : (a % n + t) % n = c := by rw [← h, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
+  have h2 : (a % n + t) % n = c := by simp_all
   rcases (show a % n + t < n ∨ n ≤ a % n + t by omega) with h3 | h3
   · rw [Nat.mod_eq_of_lt h3] at h2
     rw [show n + c - a % n = t + n by omega, Nat.add_mod_right, Nat.mod_eq_of_lt ht]
@@ -91,23 +91,23 @@ theorem hostBreak_mem {n : ℕ} {H : Host} (hn : 0 < n) (hwf : HostWF n H) {u : 
   refine Finset.mem_biUnion.2 ⟨r, Finset.mem_range.2 hr, Finset.mem_image.2 ?_⟩
   refine ⟨u - NFLoc.preLen n H r, ?_, by omega⟩
   have hsucc := NFLoc.preLen_succ n H hr
-  have hget : H.getD r (.run 0 0) = H[r] := by simp [List.getD_eq_getElem?_getD, hr]
+  have hget : H.getD r (.run 0 0) = H[r] := by simp_all
   rw [hget] at hc ⊢
   have hit := hwf H[r] (List.getElem_mem hr)
   generalize H[r] = it at hc hsucc hit
   cases it with
   | pt x =>
-    simp only [NFLoc.itemCnt] at hsucc
-    simp only [brkOffs, Finset.mem_singleton]
+    simp [NFLoc.itemCnt] at hsucc
+    simp [brkOffs]
     omega
   | run a ℓ =>
-    simp only [NFLoc.itemCnt] at hsucc
+    simp [NFLoc.itemCnt] at hsucc
     simp only at hit
     have ht : u - NFLoc.preLen n H r < n := by omega
-    simp only [brkOffs, Finset.mem_insert, Finset.mem_singleton]
+    simp [brkOffs]
     rcases hc with hc | hc | hc | hc
     · exact Or.inl hc
-    · exact Or.inr (Or.inl hc)
+    · omega
     · right; right; left
       rw [off_of_mod hn ht hn hc, Nat.add_zero]
     · right; right; right
@@ -148,7 +148,7 @@ theorem tJ_inj {i i' : ℕ} (hi : i < 2 * C.m) (hi' : i' < 2 * C.m) (h : tJ C i 
 /-- At most one tour position has a given tour coordinate. -/
 theorem card_tJ_eq (j : ℕ) : ((Finset.range (2 * C.m)).filter fun i => tJ C i = j).card ≤ 1 := by
   refine Finset.card_le_one.2 fun i hi i' hi' => ?_
-  simp only [Finset.mem_filter, Finset.mem_range] at hi hi'
+  simp [Finset.mem_filter, Finset.mem_range] at hi hi'
   exact tJ_inj C hi.1 hi'.1 (hi.2.trans hi'.2.symm)
 
 /-- **At most two tour positions share a host point.** -/
@@ -188,18 +188,18 @@ theorem card_fiber_le (u : ℕ) :
         sideE C.m (tJ C (Classical.epsilon fun i => i < 2 * C.m ∧ uOf C i = u)))
       omega))
   intro i hi
-  simp only [Finset.mem_filter, Finset.mem_range] at hi
+  simp [Finset.mem_filter, Finset.mem_range] at hi
   have hex : ∃ i, i < 2 * C.m ∧ uOf C i = u := ⟨i, hi.1, hi.2⟩
   have hsp := Classical.epsilon_spec hex
   have hki := hk _ _ (hi.2.trans hsp.2.symm)
-  simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_range]
+  simp [Finset.mem_filter, Finset.mem_range]
   have hlt := tJ_lt C i
   unfold sideE at hki
   split_ifs at hki with h1 h2 h2
-  · left; exact ⟨hi.1, by unfold sideE; rw [ite_eq_left h2]; exact hki⟩
-  · left; exact ⟨hi.1, by unfold sideE; rw [ite_eq_right h2]; exact hki⟩
-  · right; refine ⟨hi.1, ?_⟩; unfold sideE; rw [ite_eq_left h2]; omega
-  · right; refine ⟨hi.1, ?_⟩; unfold sideE; rw [ite_eq_right h2]; omega
+  · grind [sideE]
+  · grind [sideE]
+  · grind [sideE]
+  · grind [sideE]
 
 /-- **Few tour positions are breaks**: turns of the tour or break host points. -/
 theorem card_brk_le {n : ℕ} {H : Host} (hn : 0 < n) (hwf : HostWF n H) :
@@ -212,11 +212,11 @@ theorem card_brk_le {n : ℕ} {H : Host} (hn : 0 < n) (hwf : HostWF n H) :
       (((Finset.range (2 * C.m)).filter fun i => tJ C i = C.m) ∪
       ((Finset.range (2 * C.m)).filter fun i => HostBreak n H (uOf C i))) := by
     intro i hi
-    simp only [Finset.mem_filter, Finset.mem_union] at hi ⊢
+    simp [Finset.mem_filter] at hi ⊢
     rcases hi.2 with h | h | h
-    · exact Or.inl ⟨hi.1, h⟩
-    · exact Or.inr (Or.inl ⟨hi.1, h⟩)
-    · exact Or.inr (Or.inr ⟨hi.1, h⟩)
+    · omega
+    · omega
+    · simp_all
   have hA := card_tJ_eq C 0
   have hB := card_tJ_eq C C.m
   have hC : ((Finset.range (2 * C.m)).filter fun i => HostBreak n H (uOf C i)).card ≤

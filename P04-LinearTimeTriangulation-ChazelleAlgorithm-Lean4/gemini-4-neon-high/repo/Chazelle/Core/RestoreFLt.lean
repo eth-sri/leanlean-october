@@ -46,10 +46,7 @@ theorem copy2 {c₁ : Config} {r : ℕ} (hr : CmpR r) (hI₁ : FInv E.W c₀ c�
     simp only [okB, okI]
     exact ⟨Or.inl (Or.inl ⟨by omega, by omega⟩), Or.inl (Or.inl ⟨by omega, by omega⟩), trivial⟩
   refine (FRS.block hB _ hI₁ ok).mono (by simp) (fun c' h' => ?_)
-  have e' : ∀ q, c'.nreg q = regB c₁.nmem [.copyN r 50210, .copyN (r + 1) 50211] c₁.nreg q :=
-    fun q => by rw [h']
-  refine ⟨by rw [e']; simp [regB, regI, upd], by rw [e']; simp [regB, regI, upd,
-      show (50211 : ℕ) ≠ r by omega], fun q h1 h2 => by rw [e']; simp [regB, regI, upd, h1, h2]⟩
+  subst h'; simp [regB, regI, upd]; grind
 
 /-- **Host key comparison** as a run step of the search. -/
 theorem cmpM_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B) (hI : FInv E.W c₀ c)
@@ -86,8 +83,8 @@ theorem cmpA_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B) (hI : F
       ∀ q, 80000 ≤ q → q < 90000 → ¬ KeyW q → q ≠ r → q ≠ r + 1 → c'.nreg q = c.nreg q) := by
   have ok : okB E.W c.nmem cmpAL c.nreg := by
     simp only [cmpAL, okB, okI]
-    refine ⟨Or.inl (Or.inl ⟨by norm_num, by norm_num⟩),
-      ⟨Or.inl (Or.inl ⟨by norm_num, by norm_num⟩), by omega⟩, trivial⟩
+    refine ⟨Or.inl (Or.inl (by omega)),
+      ⟨Or.inl (Or.inl (by omega)), by omega⟩, trivial⟩
   refine FRS.seq (K₂ := 11008) (FRS.block hB _ hI ok) (fun c₁ hI₁ hA₁ h₁ => ?_)
   have e₁ : ∀ q, c₁.nreg q = regB c.nmem cmpAL c.nreg q := fun q => by rw [h₁]
   have m₁ : c₁.nmem = c.nmem := by rw [h₁]
@@ -95,17 +92,17 @@ theorem cmpA_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B) (hI : F
   have r22 : c₁.nreg 83022 = 0 := by rw [e₁]; simp [cmpAL, regB, regI, upd]
   have f₁ : ∀ q, q ≠ 83020 → q ≠ 83022 → c₁.nreg q = c.nreg q := fun q h1 h2 => by
     rw [e₁]; simp [cmpAL, regB, regI, upd, h1, h2]
-  have hA₁' : c₁.nreg ALLOC = c.nreg ALLOC := f₁ _ (by unfold ALLOC; omega)
-    (by unfold ALLOC; omega)
+  have hA₁' : c₁.nreg ALLOC = c.nreg ALLOC := f₁ _ (by decide)
+    (by decide)
   have kf : ∀ q, ¬ KeyW q → c₁.nreg q = c.nreg q := fun q hq => by
     unfold KeyW at hq; exact f₁ q (by omega) (by omega)
   have hx₁ : PosOK Cα (Qof E.P) E.P.n ⟨c₁.nreg a, c₁.nreg b⟩ := by
-    rw [kf a hka, kf b hkb]; exact hx
+    rwa [kf a hka, kf b hkb]
   have hy₁ : PosOK Cα (Qof E.P) E.P.n ⟨c₁.nreg d, c₁.nreg e⟩ := by
-    rw [kf d hkd, kf e hke]; exact hy
+    rwa [kf d hkd, kf e hke]
   obtain ⟨c₂, k₂, ex, hk, b1, b2, hf⟩ := keyCmp_exec ha hb hd he hI₁.hw hE.hG hE.hWh
-    (by rw [m₁, r20, hA₁']; exact hwf) (by rw [m₁, r20]; exact hC) r22 hx₁ hy₁ hWm
-    (by rw [hA₁']; omega)
+    (by grind) (by rw [m₁, r20]; exact hC) r22 hx₁ hy₁ hWm
+    (by omega)
   have h8 : ∀ q, 80000 ≤ q → q < 90000 → c₂.nreg q = c₁.nreg q := fun q h1 h2 =>
     hf.1 q (by rw [band8 h1 h2]; simp [primBands, bRestore, bSign, bLocate])
       (by unfold ALLOC; omega)

@@ -74,11 +74,11 @@ theorem after_pos_eps (hP : J.P.Simple) {S₂ : Set (Set Point)}
       (min_le_left _ _)) h2⟩
   -- shrink to below `ε`: the positions of the stretch face the same region
   by_cases hsε : s < ε
-  · exact ⟨s, hs0, hsε, hs1, hf, hnc, hoff, hgap⟩
+  · grind
   · push Not at hsε
     have hC := corr_right0 J hP hS₂ hS₂f
     set s' := min (min δ ε) s / 2 with hs'
-    have hm : 0 < min (min δ ε) s := lt_min (lt_min hδ hε) hs0
+    have hm := lt_min (lt_min hδ hε) hs0
     have h1 := min_le_left (min δ ε) s
     have h2 := min_le_right (min δ ε) s
     have h3 := min_le_left δ ε
@@ -93,23 +93,22 @@ theorem after_pos_eps (hP : J.P.Simple) {S₂ : Set (Set Point)}
       exact hgap _ hcut (by have := k0; linarith)
         (by have := k1; linarith) ⟨by rw [hoff']; linarith,
           by rw [hoff', hoff]; linarith⟩
-    · rintro x hx hx0 hxn ⟨h5, h6⟩
-      exact hgap x hx hx0 hxn ⟨h5, by rw [hoff]; rw [hoff'] at h6; linarith⟩
+    · grind
 
 /-- **The direction of a chord at a position is unique.** -/
 theorem dirAt_unique (hP : J.P.Simple) {e : Set Point} (he : e ∈ Merge.augChords J.whole)
     {p : ℕ} {t d d' : ℝ} (_hA : SideAttach (chainModel J.whole).W e p t)
     (h : DirAt (chainModel J.whole).W e p t d) (h' : DirAt (chainModel J.whole).W e p t d') :
     d = d' := by
-  have hM : WalkAx (chainModel J.whole) := FactsChain.walkAx J.whole hP
+  have hM := FactsChain.walkAx J.whole hP
   obtain ⟨a, b, hab, heab, hy, -⟩ := hM.ends e he
   have ha : a ∈ e := by rw [heab]; exact Geometry.left_mem_segment _ _
   have hb : b ∈ e := by rw [heab]; exact Geometry.right_mem_segment _ _
-  have hne : a.1 ≠ b.1 := fun hx => hab (Prod.ext hx hy)
+  have hne : a.1 ≠ b.1 := by grind
   rcases h with ⟨rfl, h⟩ | ⟨rfl, h⟩ <;> rcases h' with ⟨rfl, h'⟩ | ⟨rfl, h'⟩
   · rfl
-  · exfalso; apply hne; linarith [h' a ha, h a ha, h' b hb, h b hb]
-  · exfalso; apply hne; linarith [h' a ha, h a ha, h' b hb, h b hb]
+  · grind
+  · grind
   · rfl
 
 /-- **A chord leaves its two attachments in opposite directions.** -/
@@ -118,8 +117,8 @@ theorem dirAt_other (hP : J.P.Simple) {e : Set Point} (he : e ∈ Merge.augChord
     (hB : SideAttach (chainModel J.whole).W e pb tb)
     (hAB : sidePt (chainModel J.whole).W pa ta ≠ sidePt (chainModel J.whole).W pb tb)
     (h : DirAt (chainModel J.whole).W e pa ta d) : DirAt (chainModel J.whole).W e pb tb (-d) := by
-  have hM : WalkAx (chainModel J.whole) := FactsChain.walkAx J.whole hP
-  have hy : (sidePt (chainModel J.whole).W pa ta).2 = (sidePt (chainModel J.whole).W pb tb).2 :=
+  have hM := FactsChain.walkAx J.whole hP
+  have hy :=
     (attach_snd_eq hP he hB hA.2.2.2.1)
   rcases h with ⟨rfl, h⟩ | ⟨rfl, h⟩
   · exact Or.inr ⟨by norm_num, dir_opposite hM he hA hB hAB h⟩
@@ -170,10 +169,7 @@ theorem noEncl_of_closed (hP : J.P.Simple) {S₂ : Set (Set Point)}
     (hEx : ¬ EvEncl J S₂ ox) : ¬ EvEncl J S₂ oy := by
   rintro ⟨e, he, qa, qb, sa, sb, hA, hB, hAB, hLa, hay, hby⟩
   -- the first attachment is at most `oB`
-  have hA' : oW J (qa + sa) ≤ oB := by
-    by_contra h
-    push Not at h
-    exact hgap e he qa sa hA ⟨h, hay⟩
+  have hA' : oW J (qa + sa) ≤ oB := by grind
   rcases hby with hby | hby
   · -- a bracket: the other end beyond `x` would enclose `x`
     have hbx : oW J (qb + sb) ≤ ox := by
@@ -185,13 +181,11 @@ theorem noEncl_of_closed (hP : J.P.Simple) {S₂ : Set (Set Point)}
       -- `Z` has an attachment below `Lst`: it is `qa` or `qb`
       have hC := corr_right0 J hP hS₂ hS₂f
       rcases key_of_two hC.hM (hC.hF he) hA hB hAB hZz with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · linarith
-      · linarith
+      all_goals linarith
     rcases lt_or_ge (oW J (qa + sa)) (oW J (pK + tK)) with h | h
     · exact anchor_not_inside hP hS₂ hS₂f hZ he (Ne.symm heZ) hZK hZz hA hB h (by linarith)
         (by linarith)
-    · have := (hcl e he heZ qa sa hA h hA' qb sb hB).2
-      linarith
+    · grind
   · -- a pocket: `x` is enclosed too
     exact hEx ⟨e, he, qa, qb, sa, sb, hA, hB, hAB, hLa, by linarith, Or.inr hby⟩
 

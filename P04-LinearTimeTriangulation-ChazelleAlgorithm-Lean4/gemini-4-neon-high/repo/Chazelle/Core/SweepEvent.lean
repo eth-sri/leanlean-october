@@ -60,8 +60,8 @@ theorem no_label_of_bracket (hP : J.P.Simple) {S₂ : Set (Set Point)}
   rintro V ⟨d, hd, t, ht, hc, hf, -⟩
   have hC := corr_right0 J hP hS₂ hS₂f
   have hn := hC.n_pos
-  set n := (chainModel J.whole).W.n with hndef
-  set g := 6 + tpos J.whole J.m₁ with hgdef
+  set n := (chainModel J.whole).W.n
+  set g := 6 + tpos J.whole J.m₁
   have hg : g < n := hC.hg
   have hg0 : (0 : ℝ) ≤ (g : ℝ) := Nat.cast_nonneg _
   have hgn : (g : ℝ) < n := by exact_mod_cast hg
@@ -93,13 +93,11 @@ theorem no_label_of_bracket (hP : J.P.Simple) {S₂ : Set (Set Point)}
   rw [hoy]
   unfold Btw at hbtw ⊢
   constructor
-  · intro h1 h2
-    rcases h1 with ⟨h7, h8⟩ | ⟨h7, h8⟩ <;> rcases h2 with ⟨h3, h4⟩ | ⟨h3, h4⟩ <;>
-      rcases hbtw with ⟨h5, h6⟩ | ⟨h5, h6⟩ <;> linarith
+  · grind
   · intro h1
     rcases hbtw with ⟨h5, h6⟩ | ⟨h5, h6⟩
-    · right; constructor <;> linarith
-    · exfalso; apply h1; right; constructor <;> linarith
+    · grind
+    · grind
 
 end Bracket
 

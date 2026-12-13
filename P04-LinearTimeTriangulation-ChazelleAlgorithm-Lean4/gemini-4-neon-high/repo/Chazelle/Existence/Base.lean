@@ -80,7 +80,7 @@ theorem det_ne_zero_of_simple_three (hP : P.Simple) (h3 : P.n = 3) :
     have h1t : (1 : ℝ) - t ≠ 0 := by linarith
     have hv0 : P.vtx 0 = Geometry.lerp (P.vtx 1) (P.vtx 2) (1 / (1 - t)) := by
       rw [ht]
-      apply Geometry.point_ext <;> simp only [Geometry.lerp_fst, Geometry.lerp_snd] <;>
+      apply Geometry.point_ext <;> simp [Geometry.lerp_fst, Geometry.lerp_snd] <;>
         field_simp <;> ring
     have hmem : P.vtx 0 ∈ P.edge 1 := by
       rw [edge_one_three P h3, hv0]
@@ -98,16 +98,12 @@ theorem det_ne_zero_of_simple_three (hP : P.Simple) (h3 : P.n = 3) :
       rw [edge_zero_three P h3, ht]
       exact Geometry.lerp_mem_segment _ _ ht0 ht1
     have := eq_endpoint_of_vtx_mem_edge hP (k := 2) (i := 0) (by omega) (by omega) hmem
-    rw [h3] at this
-    norm_num at this
-    rcases this with h | h
-    · exact h02 h.symm
-    · exact h12 h.symm
+    grind
   · -- `v₁` lies strictly between `v₀` and `v₂`: on edge `2`
     have ht0' : t ≠ 0 := by linarith
     have hv1 : P.vtx 1 = Geometry.lerp (P.vtx 0) (P.vtx 2) (1 / t) := by
       rw [ht]
-      apply Geometry.point_ext <;> simp only [Geometry.lerp_fst, Geometry.lerp_snd] <;>
+      apply Geometry.point_ext <;> simp [Geometry.lerp_fst, Geometry.lerp_snd] <;>
         field_simp <;> ring
     have hmem : P.vtx 1 ∈ P.edge 2 := by
       rw [edge_two_three P h3, segment_comm, hv1]
@@ -147,7 +143,7 @@ theorem mem_boundary_of_not_mem_interior_triangle (h3 : P.n = 3)
   rw [mem_boundary_three P h3]
   rcases Geometry.mem_edge_of_not_mem_interior hdet hz hint with h | h | h
   · exact Or.inl h
-  · exact Or.inr (Or.inl h)
+  · simp_all
   · exact Or.inr (Or.inr (by rw [segment_comm]; exact h))
 
 /-! ### Escaping along a ray -/
@@ -159,13 +155,9 @@ theorem not_mem_filled_of_neg_affine {P : Polygon} {T : Set Point} (hT : P.bound
     {f : Point → ℝ} (hTf : ∀ y ∈ T, 0 ≤ f y) {v z : Point}
     (hf : ∀ t : ℝ, f (Geometry.lerp v z t) = (1 - t) * f v + t * f z) (hv : f v = 1)
     (hz : f z < 0) : z ∉ P.filled := by
-  have hzT : z ∉ T := fun h => absurd (hTf z h) (not_le.2 hz)
-  have hzb : z ∉ P.boundary := fun h => hzT (hT h)
-  have hvz : z - v ≠ 0 := by
-    intro h
-    rw [sub_eq_zero] at h
-    rw [h, hv] at hz
-    linarith
+  have hzT : z ∉ T := by grind
+  have hzb : z ∉ P.boundary := by grind
+  have hvz : z - v ≠ 0 := by grind
   rw [mem_filled_iff_bounded P hzb]
   apply not_isBoundedSet_connectedComponentIn_of_ray P hvz
   rintro _ ⟨s, hs, rfl⟩
@@ -244,10 +236,10 @@ theorem weakTriangulates_triangle (hP : P.Simple) (h3 : P.n = 3) :
     rw [List.mem_singleton] at ht
     subst ht
     exact ⟨by rw [h3]; norm_num, by rw [h3]; norm_num, by rw [h3]; norm_num, hdet⟩
-  · rw [h3]; rfl
+  · simp_all
   · rw [filled_eq_triangle P hP h3]
     ext p
-    simp only [Set.mem_ofPred_eq, List.mem_singleton, exists_eq_left]
+    simp [exists_eq_left]
     rfl
   · exact List.pairwise_singleton _ _
   · intro t ht i hi _

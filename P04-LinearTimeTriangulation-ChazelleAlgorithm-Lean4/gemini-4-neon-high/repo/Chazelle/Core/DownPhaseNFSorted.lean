@@ -68,7 +68,6 @@ section exec
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 1000000 in
 /-- **The records and the event pointer.** -/
 theorem phaseAS_exec (hWn : hostWords P.n ≤ W) (c : Config)
     (hw : WordsBounded W c) {M : Model} {L : List (ℕ × ℕ × ℕ)} {D B SE : ℕ}
@@ -85,8 +84,7 @@ theorem phaseAS_exec (hWn : hostWords P.n ≤ W) (c : Config)
   set A₀ := c.nreg ALLOC with hA₀
   set K := L.length with hKdef
   have hA : c.nreg 9999 = A₀ := rfl
-  have hWn' : P.n + 3 ≤ W := by unfold hostWords at hWn; omega
-  -- setup
+  have hWn' : P.n + 3 ≤ W := by grind [hostWords]
   obtain ⟨c₁, k₁, x₁, hk₁, v₁⟩ := setupA_exec (P := P) c hw hB' hK hA (by omega) (by omega)
   obtain ⟨r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, fr₁, rr₁, m₁, rm₁, out₁⟩ := v₁
   have w₁ := x₁.wb_right
@@ -129,8 +127,7 @@ theorem phaseAS_exec (hWn : hostWords P.n ≤ W) (c : Config)
   · rw [out₃, I₂.out, out₁]
   · show A₀ ≤ c₃.nreg 9999; omega
   · show c₃.nreg 9999 ≤ A₀ + _; omega
-  · rw [e₃ _ (by norm_num), hc₂ _ (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num), hD]
+  · simp_all
   · rw [e₃ _ (by norm_num), I₂.fr _ (Or.inl (by norm_num)), r6]
   · rw [e₃ _ (by norm_num), I₂.fr _ (Or.inl (by norm_num)), r5]
   · rw [e₃ _ (by norm_num), I₂.fr _ (Or.inl (by norm_num)), r1]
@@ -142,13 +139,12 @@ theorem phaseAS_exec (hWn : hostWords P.n ≤ W) (c : Config)
   · rw [s₃, hc₂ _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
       (by norm_num) (by norm_num) (by norm_num), hSE]
 
-set_option maxHeartbeats 4000000 in
 /-- **L1: `BuildNFSortedSpec`.** -/
 theorem buildNFSorted : BuildNFSortedSpec := by
   refine ⟨sortedStmt, κSorted, ?_⟩
   intro P W c hw hpre hcost
   obtain ⟨hG, hWn, hwf, M, L, E, hM, hgood, hlen, hBL, hCL, hok, hSEL, hE, hperm, hsort⟩ := hpre
-  simp only [rd, bandReg, bBuild] at hwf hM hlen hBL hCL hSEL hE ⊢
+  simp [rd, bandReg, bBuild] at hwf hM hlen hBL hCL hSEL hE ⊢
   norm_num at hwf hM hlen hBL hCL hSEL hE ⊢
   set K := L.length with hKdef
   set A₀ := c.nreg ALLOC with hA₀
@@ -157,7 +153,7 @@ theorem buildNFSorted : BuildNFSortedSpec := by
   have hcost' : A₀ + κSorted * (K + 1) ≤ W := by
     have h := hcost
     beta_reduce at h
-    simp only [rd, bandReg, bBuild, Nat.reduceMul, Nat.reduceAdd] at h
+    simp [rd, bandReg, bBuild, Nat.reduceMul] at h
     rw [hlen] at h
     exact h
   unfold κSorted at hcost'
@@ -174,15 +170,15 @@ theorem buildNFSorted : BuildNFSortedSpec := by
     have hc0A : c₀.nreg ALLOC = A₀ := g₀ 9999 (by norm_num)
     obtain ⟨c₁, k₁, x₁, hk₁, w₁, F₁, d1, d2, d3, d4, d5, d6, d7, hrec, hSE₁, hH₁⟩ :=
       phaseAS_exec (P := P) hWn c₀ w₀ (M := M) (L := L) (D := c.nreg 40000)
-        (B := c.nreg 40001) (SE := SE) hok hCL (by rw [hc0A]; exact hBL) (g₀ _ (by norm_num))
+        (B := c.nreg 40001) (SE := SE) hok hCL (by omega) (g₀ _ (by norm_num))
         (g₀ _ (by norm_num)) (by rw [g₀ _ (by norm_num), hlen]) (g₀ _ (by norm_num))
-        (by rw [hc0A]; omega)
+        (by omega)
     rw [hc0A] at d2 hrec hH₁
     have hm₀ : c₀.nmem = c.nmem := by rw [hc₀]
     set H := c₁.nreg 9999 with hHdef
     have hHv : H = A₀ + 10 * K := hH₁
     have hlow₁ : ∀ a, a < A₀ → c₁.nmem a = c.nmem a := fun a ha => by
-      rw [F₁.2.2.1 a (by rw [hc0A]; exact ha), hm₀]
+      rw [F₁.2.2.1 a (by omega), hm₀]
     have hk₁' : 10 * K ≤ k₁ := by
       have := F₁.2.2.2.2.2.2; rw [hc0A] at this; change H ≤ A₀ + k₁ at this; omega
     obtain ⟨hM₁, hwf₁⟩ := desc_agree hwf hM hlow₁
@@ -192,8 +188,7 @@ theorem buildNFSorted : BuildNFSortedSpec := by
         BuildNF.sorted_of_codeLe (walkAx_of_goodModel hgood) hok hperm hsort⟩
     have hCL₁ : ChordListAt c₁.nmem (c.nreg 40001) L := fun i hi => by
       obtain ⟨a1, a2, a3⟩ := hCL i hi
-      exact ⟨by rw [hlow₁ _ (by omega), a1], by rw [hlow₁ _ (by omega), a2],
-        by rw [hlow₁ _ (by omega), a3]⟩
+      grind
     obtain ⟨c₂, k₂, x₂, hk₂, hk₂', w₂, F₂, h40003, h9999, hlow, hNFW⟩ := phaseB_exec (P := P) hG
       hWn c₁ w₁ (M := M) (L := L) (E := E) (D := c.nreg 40000) (T := A₀) (SE := SE)
       (B := c.nreg 40001) (H := H) hI hK d1 d2 d3 d4 d5 d6 d7 hSE₁ rfl
@@ -214,7 +209,7 @@ theorem buildNFSorted : BuildNFSortedSpec := by
       · rw [F₂.1 r (BphaseB_false hr hra), F₁.1 r hr hra, g₀ r (by
           intro h; subst h; simp [bandOf, bSort, bSign] at hr)]
       · rw [exec_frameM2 x₂ wrM2_phaseB r (BRb_false hr), F₁.2.1 r hr]
-      · rw [hlow a (by omega), hlow₁ a ha]
+      · grind
       · rw [F₂.2.2.1, F₁.2.2.2.1 a (by rw [hc0A]; exact ha)]
       · rw [F₂.2.2.2, F₁.2.2.2.2.1]
       · show A₀ ≤ c₂.nreg 9999; rw [h9999]; omega

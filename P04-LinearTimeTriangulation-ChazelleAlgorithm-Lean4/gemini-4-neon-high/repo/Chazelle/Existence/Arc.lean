@@ -51,7 +51,7 @@ theorem edge_subset_boundary (P : Polygon) {i : ℕ} (hi : i < P.n) : P.edge i �
 theorem commonEndpoints_comm (P : Polygon) (i j : ℕ) :
     P.commonEndpoints i j = P.commonEndpoints j i := by
   ext p
-  simp only [Polygon.commonEndpoints, Set.mem_ofPred_eq]
+  simp [Polygon.commonEndpoints, Set.mem_ofPred_eq]
   exact and_comm
 
 /-- In a simple polygon, a vertex lying on an edge is one of its endpoints. -/
@@ -59,7 +59,7 @@ theorem eq_endpoint_of_vtx_mem_edge {P : Polygon} (hP : P.Simple) {k i : ℕ} (h
     (hi : i < P.n) (h : P.vtx k ∈ P.edge i) :
     P.vtx k = P.vtx i ∨ P.vtx k = P.vtx ((i + 1) % P.n) := by
   by_cases hki : k = i
-  · exact Or.inl (by rw [hki])
+  · simp_all
   · have hmem : P.vtx k ∈ P.edge i ∩ P.edge k := ⟨h, vtx_mem_edge P k⟩
     rw [hP.2.2 i k hi hk (Ne.symm hki)] at hmem
     exact hmem.1
@@ -85,7 +85,7 @@ theorem vtx_arc {i : ℕ} (hi : i ≤ L) : (P.arc s L).vtx i = P.vtx ((s + i) % 
 /-- The successor vertex of the arc, for `i < L`. -/
 theorem vtx_arc_succ {i : ℕ} (hi : i < L) :
     (P.arc s L).vtx ((i + 1) % (P.arc s L).n) = P.vtx (((s + i) % P.n + 1) % P.n) := by
-  rw [n_arc, Nat.mod_eq_of_lt (by omega : i + 1 < L + 1), vtx_arc P s L (by omega),
+  rw [n_arc, Nat.mod_eq_of_lt (by omega), vtx_arc P s L (by omega),
     mod_add_one_mod]
 
 /-- Edge `i < L` of the arc is edge `(s + i) % n` of `P`. -/
@@ -121,7 +121,7 @@ theorem mem_boundary_arc_iff {p : Point} :
     p ∈ (P.arc s L).boundary ↔
       (∃ i, i < L ∧ p ∈ P.edge ((s + i) % P.n)) ∨
         p ∈ segment (P.vtx ((s + L) % P.n)) (P.vtx (s % P.n)) := by
-  simp only [Polygon.boundary, Set.mem_ofPred_eq, n_arc]
+  simp [Polygon.boundary, Set.mem_ofPred_eq, n_arc]
   constructor
   · rintro ⟨i, hi, hp⟩
     rcases Nat.lt_or_ge i L with h | h
@@ -141,8 +141,7 @@ theorem compl_arc_index (i : ℕ) : ((s + L) % P.n + i) % P.n = (s + L + i) % P.
 
 /-- Index arithmetic for the complementary arc: its last vertex is vertex `s % n` of `P`. -/
 theorem compl_arc_last_index (hL : L ≤ P.n) :
-    ((s + L) % P.n + (P.n - L)) % P.n = s % P.n := by
-  rw [Nat.mod_add_mod, show s + L + (P.n - L) = s + P.n by omega, Nat.add_mod_right]
+    ((s + L) % P.n + (P.n - L)) % P.n = s % P.n := by simp_all
 
 /-- Every vertex index of `P` is a vertex index of the arc or of the complementary arc. -/
 theorem vertex_index_cases (hL : L ≤ P.n) (hn : 0 < P.n) {i : ℕ} (hi : i < P.n) :
@@ -179,22 +178,12 @@ theorem crossSum_eq_sum_split (hL : L ≤ P.n) (z : Point) :
         crossInd z (P.vtx ((s + i) % P.n)) (P.vtx (((s + i) % P.n + 1) % P.n))) +
       ∑ i ∈ Finset.range (P.n - L),
         crossInd z (P.vtx ((s + L + i) % P.n)) (P.vtx (((s + L + i) % P.n + 1) % P.n)) := by
-  set g : ℕ → ZMod 2 := fun k => crossInd z (P.vtx k) (P.vtx ((k + 1) % P.n)) with hg
+  set g : ℕ → ZMod 2  := fun k => crossInd z (P.vtx k) (P.vtx ((k + 1) % P.n))
   have h1 : crossSum P z = ∑ i ∈ Finset.range P.n, g ((s + i) % P.n) := by
     unfold crossSum
     rw [sum_range_rot g s P.n]
   have h2 := Finset.sum_range_add (fun i => g ((s + i) % P.n)) L (P.n - L)
-  rw [show L + (P.n - L) = P.n by omega] at h2
-  rw [h1, h2]
-  congr 1
-  apply Finset.sum_congr rfl
-  intro i _
-  show g ((s + (L + i)) % P.n) = _
-  rw [← Nat.add_assoc]
-
-/-- **Splitting along a chord.**  The crossing sum of `P` at `z` is the sum of the crossing
-sums of the arc `P.arc s L` and of the complementary arc `P.arc ((s + L) % n) (n - L)`: the
-two chord indicators cancel in `ZMod 2`. -/
+  grind
 theorem crossSum_split (hL : L ≤ P.n) (z : Point) :
     crossSum P z =
       crossSum (P.arc s L) z + crossSum (P.arc ((s + L) % P.n) (P.n - L)) z := by
@@ -202,12 +191,7 @@ theorem crossSum_split (hL : L ≤ P.n) (z : Point) :
     crossInd_comm (u := P.vtx (s % P.n)), add_add_add_comm, zmod_two_add_self, add_zero,
     crossSum_eq_sum_split P s L hL z]
   congr 1
-  apply Finset.sum_congr rfl
-  intro i _
-  rw [compl_arc_index P s L i]
-
-/-- **Parity splits along a chord**: the parity with respect to `P` is the exclusive or of
-the parities with respect to the two arcs. -/
+  simp_all
 theorem parity_split (hL : L ≤ P.n) (z : Point) :
     parity P z =
       Bool.xor (parity (P.arc s L) z) (parity (P.arc ((s + L) % P.n) (P.n - L)) z) := by
@@ -263,8 +247,7 @@ theorem simple_arc_of_chord (hP : P.Simple) (h2 : 2 ≤ L) (hLn : L + 1 ≤ P.n)
             ⟨_, Nat.mod_lt _ hn, hp1⟩
         refine ⟨?_, hab.symm⟩
         rcases hab with rfl | rfl
-        · exact eq_endpoint_of_vtx_mem_edge hP (Nat.mod_lt _ hn) (Nat.mod_lt _ hn) hp1
-        · exact eq_endpoint_of_vtx_mem_edge hP (Nat.mod_lt _ hn) (Nat.mod_lt _ hn) hp1
+        all_goals exact eq_endpoint_of_vtx_mem_edge hP (Nat.mod_lt _ hn) (Nat.mod_lt _ hn) hp1
       · rintro ⟨h1, h2⟩
         constructor
         · rcases h1 with rfl | rfl
@@ -279,9 +262,7 @@ theorem simple_arc_of_chord (hP : P.Simple) (h2 : 2 ≤ L) (hLn : L + 1 ≤ P.n)
     · rw [edge_arc P s L hiL, edge_arc P s L hjL, commonEndpoints_arc P s L hiL hjL]
       exact hP.2.2 _ _ (Nat.mod_lt _ hn) (Nat.mod_lt _ hn)
         (fun h => hij (rot_index_inj (by omega) (by omega) h))
-    · have : j = L := by omega
-      subst this
-      exact key i hiL
+    · grind
     · have : i = L := by omega
       subst this
       rw [Set.inter_comm, commonEndpoints_comm, key j hjL]
@@ -314,8 +295,7 @@ theorem boundary_subset_arcs (hL : L ≤ P.n) (hn : 0 < P.n) :
   rcases Nat.lt_or_ge i L with hiL | hiL
   · exact Or.inl ((mem_boundary_arc_iff P s L).2 (Or.inl ⟨i, hiL, by rw [hij]; exact hp⟩))
   · refine Or.inr ((mem_boundary_arc_iff P _ _).2 (Or.inl ⟨i - L, by omega, ?_⟩))
-    rw [compl_arc_index, show s + L + (i - L) = s + i by omega, hij]
-    exact hp
+    rwa [compl_arc_index, show s + L + (i - L) = s + i by omega, hij]
 
 /-- The chord lies in the boundary of the arc. -/
 theorem chord_subset_boundary_arc :

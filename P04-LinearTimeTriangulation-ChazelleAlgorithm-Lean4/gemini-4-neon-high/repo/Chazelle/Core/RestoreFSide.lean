@@ -48,7 +48,7 @@ theorem cmpA_fs₀ (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B) (hI 
       BitIs c' (r + 1) ((chainModel Cα).key (Qof E.P) ⟨c.nreg d, c.nreg e⟩ <
         (chainModel Cα).key (Qof E.P) ⟨c.nreg a, c.nreg b⟩) ∧
       ∀ q, 80000 ≤ q → q < 90000 → ¬ KeyW q → q ≠ r → q ≠ r + 1 → c'.nreg q = c.nreg q) := by
-  obtain ⟨hC', hwf'⟩ := chain_keep hwf hC (fun a ha => hI.hm a ha) hI.hA
+  obtain ⟨hC', hwf'⟩ := chain_keep hwf hC hI.hm hI.hA
   exact cmpA_fs hE hB hI hr ha hb hd he hka hkb hkd hke hwf' hC' hWm hx hy hroom
 
 /-- The side computations and the choice. -/
@@ -95,28 +95,28 @@ theorem sideCh_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B) (hI :
       q ≠ r + 1 → c₂.nreg q = c₁.nreg q) → 81100 ≤ r →
       (r + 1 ≤ 81107 ∨ (81110 ≤ r ∧ r + 1 ≤ 81114)) → ∀ q, Rd q → c₂.nreg q = c₁.nreg q := by
     intro c₁ c₂ r f h1 h2 q hq
-    simp only [Rd] at hq
+    simp [Rd] at hq
     exact f q (by omega) (by omega) (nk q (by omega) (by omega)) (by omega) (by omega)
   have keepb : ∀ (c₁ c₂ : Config) (r : ℕ), BitFr r c₁ c₂ → 81100 ≤ r → r ≤ 81114 →
       r ≠ 81108 → r ≠ 81109 → ∀ q, Rd q → c₂.nreg q = c₁.nreg q := by
     intro c₁ c₂ r f h1 h2 h3 h4 q hq
-    simp only [Rd] at hq
+    simp [Rd] at hq
     exact f q (by omega)
   have mA := fun (c' : Config) (h : ∀ q, Rd q → c'.nreg q = c.nreg q) =>
     show PosOK Cα (Qof E.P) E.P.n ⟨c'.nreg 81153, c'.nreg 81155⟩ by
-      rw [h 81153 (by simp [Rd]), h 81155 (by simp [Rd])]; exact hpA
+      rwa [h 81153 (by omega), h 81155 (by omega)]
   have mB := fun (c' : Config) (h : ∀ q, Rd q → c'.nreg q = c.nreg q) =>
     show PosOK Cα (Qof E.P) E.P.n ⟨c'.nreg 81154, c'.nreg 81155⟩ by
-      rw [h 81154 (by simp [Rd]), h 81155 (by simp [Rd])]; exact hpB
+      rwa [h 81154 (by omega), h 81155 (by omega)]
   have mU := fun (c' : Config) (h : ∀ q, Rd q → c'.nreg q = c.nreg q) (hI' : FInv E.W c₀ c') =>
     show PosOK Cα (Qof E.P) E.P.n ⟨c'.nreg 81183, c'.nreg 81011⟩ by
-      rw [h 81183 (by simp [Rd]), k0_of hE hI']; exact hpU
+      rwa [h 81183 (by omega), k0_of hE hI']
   have mS := fun (c' : Config) (h : ∀ q, Rd q → c'.nreg q = c.nreg q) =>
     show PosOK Cα (Qof E.P) E.P.n ⟨c'.nreg 81108, c'.nreg 81109⟩ by
-      rw [h 81108 (by simp [Rd]), h 81109 (by simp [Rd])]; exact hpS
+      rwa [h 81108 (by omega), h 81109 (by omega)]
   have mD := fun (c' : Config) (h : ∀ q, Rd q → c'.nreg q = c.nreg q) =>
-    show c'.nreg 81133 = c.nreg 81133 from h 81133 (by simp [Rd])
-  have hAW : c.nreg ALLOC + scK ≤ E.W := hroom
+    show c'.nreg 81133 = c.nreg 81133 from h 81133 (by omega)
+  have hAW := hroom
   unfold scK at hAW
   -- the comparisons
   have r0 : ∀ q, Rd q → c.nreg q = c.nreg q := fun _ _ => rfl
@@ -125,17 +125,15 @@ theorem sideCh_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B) (hI :
     (ir _ (by norm_num) (by norm_num)) (ir _ (by norm_num) (by norm_num))
     (nk _ (by norm_num) (by norm_num)) (nk _ (by norm_num) (by norm_num))
     (nk _ (by norm_num) (by norm_num)) (nk _ (by norm_num) (by norm_num)) hwf hC hWm
-    (mA c r0) (mB c r0) (by omega)) (fun c₁ hI₁ hA₁ ⟨b0, _, f₁⟩ => ?_)).mono
-    (by unfold scK; omega) (fun _ h => h)
+    (mA c r0) (mB c r0) (by omega)) (fun c₁ hI₁ hA₁ ⟨b0, _, f₁⟩ => ?_)).weaken (by unfold scK; omega)
   have p1 := keep c c₁ 81100 f₁ (by norm_num) (by norm_num)
   refine (FRS.seq (K₂ := 3 * 11010 + 40) (cmpA_fs₀ hE hB hI₁ (r := 81102) ⟨by norm_num, by norm_num⟩
     (ir _ (by norm_num) (by norm_num)) (ir _ (by norm_num) (by norm_num))
     (ir _ (by norm_num) (by norm_num)) (ir _ (by norm_num) (by norm_num))
     (nk _ (by norm_num) (by norm_num)) (nk _ (by norm_num) (by norm_num))
     (nk _ (by norm_num) (by norm_num)) (nk _ (by norm_num) (by norm_num))
-    (by rw [mD c₁ p1]; exact hwf) (by rw [mD c₁ p1]; exact hC) hWm
-    (mA c₁ p1) (mU c₁ p1 hI₁) (by omega)) (fun c₂ hI₂ hA₂ ⟨b2, _, f₂⟩ => ?_)).mono
-    (by omega) (fun _ h => h)
+    (by grind) (by rw [mD c₁ p1]; exact hC) hWm
+    (mA c₁ p1) (mU c₁ p1 hI₁) (by omega)) (fun c₂ hI₂ hA₂ ⟨b2, _, f₂⟩ => ?_)).weaken
   have p2 : ∀ q, Rd q → c₂.nreg q = c.nreg q := fun q hq => by
     rw [keep c₁ c₂ 81102 f₂ (by norm_num) (by norm_num) q hq,
       p1 q hq]
@@ -145,8 +143,7 @@ theorem sideCh_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B) (hI :
     (nk _ (by norm_num) (by norm_num)) (nk _ (by norm_num) (by norm_num))
     (nk _ (by norm_num) (by norm_num)) (nk _ (by norm_num) (by norm_num))
     (by rw [mD c₂ p2]; exact hwf) (by rw [mD c₂ p2]; exact hC) hWm
-    (mU c₂ p2 hI₂) (mB c₂ p2) (by omega)) (fun c₃ hI₃ hA₃ ⟨b4, _, f₃⟩ => ?_)).mono
-    (by omega) (fun _ h => h)
+    (mU c₂ p2 hI₂) (mB c₂ p2) (by omega)) (fun c₃ hI₃ hA₃ ⟨b4, _, f₃⟩ => ?_)).weaken
   have p3 : ∀ q, Rd q → c₃.nreg q = c.nreg q := fun q hq => by
     rw [keep c₂ c₃ 81104 f₃ (by norm_num) (by norm_num) q hq,
       p2 q hq]
@@ -159,7 +156,7 @@ theorem sideCh_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B) (hI :
     (nk _ (by norm_num) (by norm_num)) (by norm_num) (by norm_num))
   refine (FRS.seq (K₂ := 2 * 11010 + 32) (side3_fs hE hB hI₃ (r := 81106) ⟨by norm_num, by norm_num⟩
     (by norm_num) (by norm_num) (by norm_num) (by norm_num) b0₃ b2₃ b4)
-    (fun c₄ hI₄ hA₄ ⟨b6, f₄⟩ => ?_)).mono (by omega) (fun _ h => h)
+    (fun c₄ hI₄ hA₄ ⟨b6, f₄⟩ => ?_)).weaken
   have p4 : ∀ q, Rd q → c₄.nreg q = c.nreg q := fun q hq => by
     rw [keepb c₃ c₄ 81106 f₄ (by norm_num) (by norm_num) (by norm_num) (by norm_num) q hq, p3 q hq]
   refine (FRS.seq (K₂ := 11010 + 32) (cmpA_fs₀ hE hB hI₄ (r := 81110) ⟨by norm_num, by norm_num⟩
@@ -168,8 +165,7 @@ theorem sideCh_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B) (hI :
     (nk _ (by norm_num) (by norm_num)) (nk _ (by norm_num) (by norm_num))
     (nk _ (by norm_num) (by norm_num)) (nk _ (by norm_num) (by norm_num))
     (by rw [mD c₄ p4]; exact hwf) (by rw [mD c₄ p4]; exact hC) hWm
-    (mA c₄ p4) (mS c₄ p4) (by omega)) (fun c₅ hI₅ hA₅ ⟨b10, b11, f₅⟩ => ?_)).mono
-    (by omega) (fun _ h => h)
+    (mA c₄ p4) (mS c₄ p4) (by omega)) (fun c₅ hI₅ hA₅ ⟨b10, b11, f₅⟩ => ?_)).weaken
   have p5 : ∀ q, Rd q → c₅.nreg q = c.nreg q := fun q hq => by
     rw [keep c₄ c₅ 81110 f₅ (by norm_num) (by norm_num) q hq,
       p4 q hq]
@@ -179,8 +175,7 @@ theorem sideCh_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B) (hI :
     (nk _ (by norm_num) (by norm_num)) (nk _ (by norm_num) (by norm_num))
     (nk _ (by norm_num) (by norm_num)) (nk _ (by norm_num) (by norm_num))
     (by rw [mD c₅ p5]; exact hwf) (by rw [mD c₅ p5]; exact hC) hWm
-    (mS c₅ p5) (mB c₅ p5) (by omega)) (fun c₆ hI₆ hA₆ ⟨b12, _, f₆⟩ => ?_)).mono
-    (by omega) (fun _ h => h)
+    (mS c₅ p5) (mB c₅ p5) (by omega)) (fun c₆ hI₆ hA₆ ⟨b12, _, f₆⟩ => ?_)).weaken
   have p6 : ∀ q, Rd q → c₆.nreg q = c.nreg q := fun q hq => by
     rw [keep c₅ c₆ 81112 f₆ (by norm_num) (by norm_num) q hq,
       p5 q hq]
@@ -194,16 +189,15 @@ theorem sideCh_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B) (hI :
   have b11₆ : BitIs c₆ 81111 _ := b11.of_eq (g6 _ (by norm_num) (by norm_num))
   refine (FRS.seq (K₂ := 19) (side3_fs hE hB hI₆ (r := 81107) ⟨by norm_num, by norm_num⟩
     (by norm_num) (by norm_num) (by norm_num) (by norm_num) b0₆ b10₆ b12)
-    (fun c₇ hI₇ hA₇ ⟨b7, f₇⟩ => ?_)).mono (by omega) (fun _ h => h)
+    (fun c₇ hI₇ hA₇ ⟨b7, f₇⟩ => ?_)).weaken
   refine (FRS.seq (K₂ := 14) (eqor_fs hE hB hI₇ (r := 81107) ⟨by norm_num, by norm_num⟩ b7
     (b10₆.of_eq (f₇ _ (by norm_num))) (b11₆.of_eq (f₇ _ (by norm_num))))
-    (fun c₈ hI₈ hA₈ ⟨b7', f₈⟩ => ?_)).mono (by omega) (fun _ h => h)
+    (fun c₈ hI₈ hA₈ ⟨b7', f₈⟩ => ?_)).weaken
   have b6₈ : BitIs c₈ 81106 _ := b6.of_eq (by
     rw [f₈ _ (by norm_num), f₇ _ (by norm_num), g6 _ (by norm_num) (by norm_num),
       g5 _ (by norm_num) (by norm_num)])
   refine (FRS.seq (K₂ := 3) (xnorR_fs hE hB hI₈ (r := 81114) ⟨by norm_num, by norm_num⟩
-    (by norm_num) (by norm_num) b6₈ b7') (fun c₉ hI₉ hA₉ ⟨b14, f₉⟩ => ?_)).mono (by omega)
-    (fun _ h => h)
+    (by norm_num) (by norm_num) b6₈ b7') (fun c₉ hI₉ hA₉ ⟨b14, f₉⟩ => ?_)).weaken
   have p9 : ∀ q, Rd q → c₉.nreg q = c.nreg q := fun q hq => by
     rw [keepb c₈ c₉ 81114 f₉ (by norm_num) (by norm_num) (by norm_num) (by norm_num) q hq,
       keepb c₇ c₈ 81107 f₈ (by norm_num) (by norm_num) (by norm_num) (by norm_num) q hq,
@@ -211,11 +205,11 @@ theorem sideCh_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B) (hI :
   -- rewrite the bits in `c`'s terms
   have z1 := k0_of hE hI₁
   have z2 := k0_of hE hI₂
-  simp only [p1 81153 (by simp [Rd]), p1 81155 (by simp [Rd]), p1 81183 (by simp [Rd]), z1] at b2
-  simp only [p2 81154 (by simp [Rd]), p2 81155 (by simp [Rd]), p2 81183 (by simp [Rd]), z2] at b4
-  simp only [p4 81153 (by simp [Rd]), p4 81155 (by simp [Rd]), p4 81108 (by simp [Rd]),
+  simp [p1 81153 (by simp [Rd]), p1 81155 (by simp [Rd]), p1 81183 (by simp [Rd]), z1] at b2
+  simp [p2 81154 (by simp [Rd]), p2 81155 (by simp [Rd]), p2 81183 (by simp [Rd]), z2] at b4
+  simp [p4 81153 (by simp [Rd]), p4 81155 (by simp [Rd]), p4 81108 (by simp [Rd]),
     p4 81109 (by simp [Rd])] at b10 b11
-  simp only [p5 81154 (by simp [Rd]), p5 81155 (by simp [Rd]), p5 81108 (by simp [Rd]),
+  simp [p5 81154 (by simp [Rd]), p5 81155 (by simp [Rd]), p5 81108 (by simp [Rd]),
     p5 81109 (by simp [Rd])] at b12
   -- the frame
   have frA : ∀ (c₁ c₂ : Config) (r : ℕ), (∀ q, 80000 ≤ q → q < 90000 → ¬ KeyW q → q ≠ r →
@@ -242,10 +236,10 @@ theorem sideCh_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B) (hI :
     p4 81153 (by simp [Rd]), p4 81155 (by simp [Rd]), p4 81108 (by simp [Rd]),
     p4 81109 (by simp [Rd]), p5 81108 (by simp [Rd]), p5 81109 (by simp [Rd]),
     p5 81154 (by simp [Rd]), p5 81155 (by simp [Rd])] at b14
-  set kA := (chainModel Cα).key (Qof E.P) ⟨c.nreg 81153, c.nreg 81155⟩ with hkA
-  set kB := (chainModel Cα).key (Qof E.P) ⟨c.nreg 81154, c.nreg 81155⟩ with hkB
-  set kU := (chainModel Cα).key (Qof E.P) ⟨c.nreg 81183, 0⟩ with hkU
-  set kS := (chainModel Cα).key (Qof E.P) ⟨c.nreg 81108, c.nreg 81109⟩ with hkS
+  set kA := (chainModel Cα).key (Qof E.P) ⟨c.nreg 81153, c.nreg 81155⟩
+  set kB := (chainModel Cα).key (Qof E.P) ⟨c.nreg 81154, c.nreg 81155⟩
+  set kU := (chainModel Cα).key (Qof E.P) ⟨c.nreg 81183, 0⟩
+  set kS := (chainModel Cα).key (Qof E.P) ⟨c.nreg 81108, c.nreg 81109⟩
   have hY : ((kA < kB ∧ (kA < kS ∧ kS < kB)) ∨ (¬ kA < kB ∧ (kA < kS ∨ kS < kB))) ∨
       (¬ kA < kS ∧ ¬ kS < kA) ↔ (kS = kA ∨ sideInArc kA kB kS) := by
     constructor
@@ -265,16 +259,15 @@ theorem sideCh_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B) (hI :
   by_cases a1 : c₉.nreg 81011 < c₉.nreg 81114
   · have hb : c₉.nreg 81114 = 1 := by have := b14.1; rw [k0₉] at a1; omega
     have ok : okB E.W c₉.nmem [.copyN 81150 81118] c₉.nreg := by
-      simp only [okB, okI]; exact ⟨Or.inl (Or.inl ⟨by norm_num, by norm_num⟩), trivial⟩
+      simp only [okB, okI]; exact ⟨Or.inl (Or.inl (by omega)), trivial⟩
     refine (FRS.ifT a1 (FRS.block hB _ hI₉ ok)).mono (by simp) (fun c' h' => ?_)
     have e' : ∀ q, c'.nreg q = regB c₉.nmem [.copyN 81150 81118] c₉.nreg q := fun q => by rw [h']
-    have v : c'.nreg 81150 = c.nreg 81118 := by
-      rw [e']; simp [regB, regI, upd]; exact p9 81118 (by simp [Rd])
+    have v : c'.nreg 81150 = c.nreg 81118 := by simp [e', regB, regI, upd]; grind
     exact ⟨fun _ => v, fun h => absurd (hiff.1 hb) h,
       fin c' (fun q hq => by rw [e']; simp [regB, regI, upd, hq])⟩
   · have hb : c₉.nreg 81114 = 0 := by rw [k0₉] at a1; omega
     have ok : okB E.W c₉.nmem [.copyN 81150 81119] c₉.nreg := by
-      simp only [okB, okI]; exact ⟨Or.inl (Or.inl ⟨by norm_num, by norm_num⟩), trivial⟩
+      simp only [okB, okI]; exact ⟨Or.inl (Or.inl (by omega)), trivial⟩
     refine (FRS.ifF a1 (FRS.block hB _ hI₉ ok)).mono (by simp) (fun c' h' => ?_)
     have e' : ∀ q, c'.nreg q = regB c₉.nmem [.copyN 81150 81119] c₉.nreg q := fun q => by rw [h']
     have v : c'.nreg 81150 = c.nreg 81119 := by

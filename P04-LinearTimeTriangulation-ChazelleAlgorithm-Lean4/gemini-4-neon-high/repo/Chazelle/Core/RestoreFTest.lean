@@ -235,9 +235,7 @@ theorem tArgs_eff (m f : ℕ → ℕ) :
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun q hq => ?_⟩
   all_goals try (simp [tArgsL, regB, regI, upd]; done)
   refine regB_other m _ f (fun i hi => ?_)
-  simp only [tArgsL, List.mem_cons, List.not_mem_nil, or_false] at hi
-  rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    simp only [dstI] <;> omega
+  simp [tArgsL] at hi; grind [dstI]
 
 /-- The instructions of `tWin`. -/
 def tWinL : List Instr := [.copyN 81008 83015, .copyN 81009 83016, .copyN 81010 83017,
@@ -251,14 +249,13 @@ theorem tWin_eff (m f : ℕ → ℕ) :
   refine ⟨?_, ?_, ?_, ?_, fun q hq => ?_⟩
   all_goals try (simp [tWinL, regB, regI, upd]; done)
   refine regB_other m _ f (fun i hi => ?_)
-  simp only [tWinL, List.mem_cons, List.not_mem_nil, or_false] at hi
-  rcases hi with rfl | rfl | rfl | rfl <;> simp only [dstI] <;> omega
+  simp [tWinL] at hi; grind [dstI]
 
 theorem okB_tArgs {W : ℕ} (m f : ℕ → ℕ) : okB W m tArgsL f := by
   simp only [tArgsL, okB, okI, FScr, FOut]; norm_num
 
 theorem okB_tWin {W : ℕ} (hW : 1 ≤ W) (m f : ℕ → ℕ) : okB W m tWinL f := by
-  simp only [tWinL, okB, okI, FScr, FOut]; norm_num; omega
+  simp [tWinL, okB, okI, FScr, FOut]; norm_num; omega
 
 /-- **The test call** as a run step of the search. -/
 theorem tcall_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B)
@@ -276,14 +273,14 @@ theorem tcall_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B)
   have hW1 : 1 ≤ E.W := by have := hE.hWh; unfold hostWords at this; omega
   rcases Nat.le_one_iff_eq_zero_or_eq_one.1 hfl with h0 | h1
   · -- the test runs
-    have g : c.nreg 81007 < c.nreg 81012 := by rw [h0, k1]; omega
+    have g : c.nreg 81007 < c.nreg 81012 := by omega
     have hc := hcand h0
     obtain ⟨a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, afr⟩ := tArgs_eff c.nmem c.nreg
     have hT := hE.hT
     unfold TestOK at hT
     refine (FRS.ifT g (FRS.seq (FRS.block hB tArgsL hI (okB_tArgs _ _))
       (fun c₁ hI₁ _ h₁ => ?_))).mono (K := tArgsL.length + (E.κt E.d * (E.F E.γ + 1) + 6) + 2)
-      (by simp only [tK, tArgsL, List.length_cons, List.length_nil]; omega) (fun _ h => h)
+      (by simp [tK, tArgsL]; omega) (fun _ h => h)
     subst h₁
     -- the registers after the arguments
     have i0 : c.nreg 81000 = E.MD := by rw [fx _ (by unfold FFix; omega), hE.i0]
@@ -298,16 +295,16 @@ theorem tcall_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B)
     have r2 : c₁.nreg 83002 = E.r := by rw [hc₁]; exact a2.trans i2
     have r3 : c₁.nreg 83003 = E.γ := by rw [hc₁]; exact a3.trans i3
     have r4 : c₁.nreg 83004 = E.g := by rw [hc₁]; exact a4.trans i4
-    have r5 : c₁.nreg 83005 = c.nreg 81060 := by rw [hc₁]; exact a5
-    have r6 : c₁.nreg 83006 = c.nreg 81061 := by rw [hc₁]; exact a6
-    have r7 : c₁.nreg 83007 = c.nreg 81062 := by rw [hc₁]; exact a7
-    have r8 : c₁.nreg 83008 = c.nreg 81063 := by rw [hc₁]; exact a8
+    have r5 : c₁.nreg 83005 = c.nreg 81060 := by rwa [hc₁]
+    have r6 : c₁.nreg 83006 = c.nreg 81061 := by rwa [hc₁]
+    have r7 : c₁.nreg 83007 = c.nreg 81062 := by rwa [hc₁]
+    have r8 : c₁.nreg 83008 = c.nreg 81063 := by rwa [hc₁]
     have r9 : c₁.nreg 83009 = E.d := by rw [hc₁]; exact a9.trans i5
     have rfr : ∀ q, (q < 83000 ∨ 83009 < q) → c₁.nreg q = c.nreg q := fun q hq => by
       rw [hc₁]; exact afr q hq
-    have hA₁ : c₁.nreg ALLOC = c.nreg ALLOC := rfr _ (by unfold ALLOC; omega)
+    have hA₁ : c₁.nreg ALLOC = c.nreg ALLOC := rfr _ (by decide)
     have hc' : CandOK E ⟨c₁.nreg 83005, c₁.nreg 83006⟩ (c₁.nreg 83007) (c₁.nreg 83008) := by
-      rw [r5, r6, r7, r8]; exact hc
+      rwa [r5, r6, r7, r8]
     have pre := test_pre hE hI₁ r0 r1 r2 r3 r4 r9 hc'
     have hcost : E.κt (c₁.nreg 83009) * (E.F (c₁.nreg 83003) + 1) =
         E.κt E.d * (E.F E.γ + 1) := by rw [r9, r3]
@@ -316,7 +313,7 @@ theorem tcall_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B)
         (by unfold FFix at hq; omega))).mono (le_of_eq hcost) (fun _ h => h))
       (fun c₂ hI₂ _ hp => ?_)
     obtain ⟨⟨hkeep, b10, b11, b14, hres⟩, -, -⟩ := hp
-    have z₂ : c₂.nreg 81011 = 0 := by rw [hI₂.hin _ (by unfold FFix; omega), hE.k0]
+    have z₂ : c₂.nreg 81011 = 0 := by rw [hI₂.hin _, hE.k0]
     -- the record of a success
     have hwin : FRS B E.P E.W c₀ (.ifLtN 81011 83014 tWin .skip) c₂ 6 (fun c₃ =>
         (∀ q, (q < 81007 ∨ 81010 < q) → c₃.nreg q = c₂.nreg q) ∧
@@ -353,13 +350,13 @@ theorem tcall_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B)
     refine ⟨by rw [e10]; exact b10, by rw [e11]; exact b11, fun reg hregs => ?_⟩
     have hag := hI.agree hE
     obtain ⟨hMD', -⟩ := Gran.desc_agree' hE.hwf hE.hMD hag
-    have hMD₁ : ModelDescAt c₁.nmem (c₁.nreg 83000) (Qof E.P) E.M := by rw [r0]; exact hMD'
+    have hMD₁ : ModelDescAt c₁.nmem (c₁.nreg 83000) (Qof E.P) E.M := by rwa [r0]
     have hNA₁ : NFAt c₁.nmem (c₁.nreg 83001) E.N := by
       rw [r1]; exact NFWithin.nfAt (hE.hNW.transport hag)
     have hres' := hres E.M E.N reg hMD₁ hNA₁ hE.hNF hregs
-    simp only [r2, r5, r6, r8] at hres'
+    simp [r2, r5, r6, r8] at hres'
     obtain ⟨p1, p2, p3⟩ := hres'
-    simp only [e10, e11, e12, e13]
+    simp [e10, e11, e12, e13]
     refine ⟨fun hs => ?_, fun hv hh => ?_, p3⟩
     · have hs' := h3s.1 hs
       obtain ⟨t8, t9, t10⟩ := h3t hs'

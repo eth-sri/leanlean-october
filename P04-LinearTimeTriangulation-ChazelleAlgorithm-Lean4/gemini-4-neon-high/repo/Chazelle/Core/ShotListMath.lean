@@ -69,15 +69,11 @@ theorem cut1_cases {α : Type} (key : α → ℝ) (a b x y : α) {u v : α}
         key x ≠ key a ∧ u = a ∧ v = b) := by
   unfold cut1 cutK at h
   split_ifs at h with h1 h2 h3 h4 h5 h6 h7 <;>
-    simp only [List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false] at h
-  · exact Or.inl ⟨h1, h2, h3, h.1, h.2⟩
-  · exact Or.inr (Or.inl ⟨h1, h2, h3, h.1, h.2⟩)
-  · rcases h with h | h
-    · exact Or.inr (Or.inr (Or.inl ⟨h1, h4, h.1, h.2⟩))
-    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, h4, h5, h.1, h.2⟩)))
-  · exact Or.inr (Or.inr (Or.inl ⟨h1, h4, h.1, h.2⟩))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, h4, h6, h7, h.1, h.2⟩))))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨h1, h4, h6, h.1, h.2⟩))))
+    simp at h
+  · simp_all
+  · simp_all
+  · simp_all
+  all_goals simp_all
 
 /-! ## Transfer to ranks
 
@@ -105,16 +101,9 @@ theorem rank_lt_of_lt {L : List ℝ} {v w : ℝ} (hv : v ∈ L) (h : v < w) : ra
       have : (L.filter (fun u => decide (u < v))).length ≤
           (L.filter (fun u => decide (u < w))).length :=
         List.Sublist.length_le (List.monotone_filter_right L (fun u hu => by
-          simp only [decide_eq_true_eq] at hu ⊢; exact hu.trans h))
+          simp at hu ⊢; exact hu.trans h))
       omega
-    · have := ih hv'
-      by_cases h1 : z < v
-      · have h2 : z < w := h1.trans h
-        simp only [h1, h2, decide_true, ↓reduceIte, List.length_cons]; omega
-      · by_cases h2 : z < w
-        · simp only [h1, h2, decide_true, decide_false, Bool.false_eq_true, ↓reduceIte,
-            List.length_cons]; omega
-        · simp only [h1, h2, decide_false, Bool.false_eq_true, ↓reduceIte]; exact this
+    · grind
 
 theorem rank_lt_iff {L : List ℝ} {v w : ℝ} (hv : v ∈ L) (hw : w ∈ L) :
     v < w ↔ rank L v < rank L w := by
@@ -124,7 +113,7 @@ theorem rank_lt_iff {L : List ℝ} {v w : ℝ} (hv : v ∈ L) (hw : w ∈ L) :
     by_contra h'
     rcases (not_lt.1 h').lt_or_eq with h'' | h''
     · exact absurd (rank_lt_of_lt hw h'') (by omega)
-    · rw [h''] at h; exact lt_irrefl _ h
+    · simp_all
 
 theorem rank_eq_iff {L : List ℝ} {v w : ℝ} (hv : v ∈ L) (hw : w ∈ L) :
     v = w ↔ rank L v = rank L w := by
@@ -145,11 +134,7 @@ theorem sideInArc_rank {L : List ℝ} {a b k : ℝ} (ha : a ∈ L) (hb : b ∈ L
   have e1 := rank_lt_iff ha hb
   have e2 := rank_lt_iff ha hk
   have e3 := rank_lt_iff hk hb
-  by_cases h : a < b
-  · have h' := e1.1 h
-    simp only [h, h', ↓reduceIte, e2, e3, Bool.and_eq_true, decide_eq_true_eq]
-  · have h' : ¬ rank L a < rank L b := fun h' => h (e1.2 h')
-    simp only [h, h', ↓reduceIte, e2, e3, Bool.or_eq_true, decide_eq_true_eq]
+  simp_all
 
 theorem cIn_rank {L : List ℝ} {a b k : ℝ} (ha : a ∈ L) (hb : b ∈ L) (hk : k ∈ L) :
     CIn a b k ↔ CInN (rank L a) (rank L b) (rank L k) = true := by
@@ -215,7 +200,7 @@ theorem p1R (a b x y k : ℝ) (hxy : x ≠ y) :
     (¬ sideInArc x y a → ¬ sideInArc a b x → x = a → sideInArc a b y → CIn y b k →
         CIn a b k ∧ ¬ sideInArc x y k) ∧
     (¬ sideInArc x y a → ¬ sideInArc a b x → x ≠ a → CIn a b k → ¬ sideInArc x y k) := by
-  set L : List ℝ := [a, b, x, y, k] with hL
+  set L : List ℝ  := [a, b, x, y, k]
   have ma : a ∈ L := by simp [L]
   have mb : b ∈ L := by simp [L]
   have mx : x ∈ L := by simp [L]
@@ -261,7 +246,7 @@ theorem p1R (a b x y k : ℝ) (hxy : x ≠ y) :
 theorem ranks5 (a b x y k : ℝ) : ∃ L : List ℝ, a ∈ L ∧ b ∈ L ∧ x ∈ L ∧ y ∈ L ∧ k ∈ L ∧
     rank L a < 6 ∧ rank L b < 6 ∧ rank L x < 6 ∧ rank L y < 6 ∧ rank L k < 6 := by
   refine ⟨[a, b, x, y, k], by simp, by simp, by simp, by simp, by simp, ?_, ?_, ?_, ?_, ?_⟩ <;>
-  · have := rank_lt_length [a, b, x, y, k]; simp only [List.length_cons, List.length_nil] at this
+  · have := rank_lt_length [a, b, x, y, k]; simp at this
     exact Nat.lt_of_le_of_lt (this _) (by norm_num)
 
 set_option synthInstance.maxSize 100000 in
@@ -277,7 +262,7 @@ theorem p0R (a b x y k : ℝ) (hxy : x ≠ y) :
       sideInArc a b k) := by
   obtain ⟨L, ma, mb, mx, my, mk, ra, rb, rx, ry, rk⟩ := ranks5 a b x y k
   have hP := p0N_all _ ra _ rb _ rx _ ry _ rk
-  simp only [ne_eq] at hxy
+  simp at hxy
   rw [rank_eq_iff mx my] at hxy
   rw [sideInArc_rank mx my ma, sideInArc_rank ma mb my, sideInArc_rank my mb mx,
     sideInArc_rank my mx mk, sideInArc_rank ma mb mk, sideInArc_rank my mb mk,
@@ -288,22 +273,8 @@ theorem p0R (a b x y k : ℝ) (hxy : x ≠ y) :
   generalize rank L y = Y at *
   generalize rank L k = K at *
   rw [show (X = Y) = ((X == Y) = true) from propext beq_iff_eq.symm] at hxy
-  simp only [P0N, imp, bne] at hP
-  generalize siaN X Y A = s1 at *
-  generalize siaN A B Y = s2 at *
-  generalize siaN Y B X = s3 at *
-  generalize siaN Y X K = s4 at *
-  generalize siaN A B K = s5 at *
-  generalize siaN Y B K = s6 at *
-  generalize siaN A B X = s7 at *
-  generalize siaN A X K = s8 at *
-  generalize siaN X B Y = s9 at *
-  generalize (X == Y) = e2 at *
-  have he2 : e2 = false := by simpa using hxy
-  subst he2
-  revert hP
-  revert s1 s2 s3 s4 s5 s6 s7 s8 s9
-  decide
+  simp [P0N, imp, bne] at hP
+  grind
 
 set_option synthInstance.maxSize 100000 in
 set_option synthInstance.maxHeartbeats 1000000 in
@@ -315,7 +286,7 @@ theorem p2R (a b x y k : ℝ) (hxy : x ≠ y) (hk : CIn a b k) (hk' : ¬ CIn x y
     (¬ sideInArc x y a → ¬ sideInArc a b x → x = a → sideInArc a b y ∧ CIn y b k) := by
   obtain ⟨L, ma, mb, mx, my, mk, ra, rb, rx, ry, rk⟩ := ranks5 a b x y k
   have hP := p2N_all _ ra _ rb _ rx _ ry _ rk
-  simp only [ne_eq] at hxy
+  simp at hxy
   rw [rank_eq_iff mx my] at hxy
   rw [cIn_rank ma mb mk] at hk
   rw [cIn_rank mx my mk] at hk'
@@ -329,24 +300,8 @@ theorem p2R (a b x y k : ℝ) (hxy : x ≠ y) (hk : CIn a b k) (hk' : ¬ CIn x y
   generalize rank L k = K at *
   rw [show (X = A) = ((X == A) = true) from propext beq_iff_eq.symm] at *
   rw [show (X = Y) = ((X == Y) = true) from propext beq_iff_eq.symm] at hxy
-  simp only [P2N, imp, bne] at hP
-  generalize siaN X Y A = s1 at *
-  generalize siaN A B Y = s2 at *
-  generalize siaN Y B X = s3 at *
-  generalize CInN Y X K = s4 at *
-  generalize CInN Y B K = s5 at *
-  generalize siaN A B X = s6 at *
-  generalize CInN A X K = s7 at *
-  generalize siaN X B Y = s8 at *
-  generalize CInN A B K = s9 at *
-  generalize CInN X Y K = s10 at *
-  generalize (X == A) = e1 at *
-  generalize (X == Y) = e2 at *
-  have he2 : e2 = false := by simpa using hxy
-  subst he2
-  revert hP hk hk'
-  revert s1 s2 s3 s4 s5 s6 s7 s8 s9 s10 e1
-  decide
+  simp [P2N, imp, bne] at hP
+  grind
 
 /-! ## The pieces of one hole -/
 
@@ -362,11 +317,11 @@ theorem cut1_open {a b x y : α} (hxy : key x ≠ key y) {u v : α}
   rcases cut1_cases key a b x y h with
     ⟨h1, h2, h3, rfl, rfl⟩ | ⟨h1, h2, h3, rfl, rfl⟩ | ⟨h1, h2, rfl, rfl⟩ |
     ⟨h1, h2, h3, rfl, rfl⟩ | ⟨h1, h2, h3, h4, rfl, rfl⟩ | ⟨h1, h2, h3, rfl, rfl⟩
-  · exact q1 h1 h2 h3 hk
+  · simp_all
   · exact q2 h1 h2 hk
   · exact q3 h1 h2 hk
-  · exact q4 h1 h2 h3 hk
-  · exact q5 h1 h2 h4 hk
+  · simp_all
+  · simp_all
   · exact hk
 
 /-- **P1**: a piece lies in the arc and outside the open hole. -/
@@ -377,12 +332,10 @@ theorem cut1_sub {a b x y : α} (hxy : key x ≠ key y) {u v : α}
   rcases cut1_cases key a b x y h with
     ⟨h1, h2, h3, rfl, rfl⟩ | ⟨h1, h2, h3, rfl, rfl⟩ | ⟨h1, h2, rfl, rfl⟩ |
     ⟨h1, h2, h3, rfl, rfl⟩ | ⟨h1, h2, h3, h4, rfl, rfl⟩ | ⟨h1, h2, h3, rfl, rfl⟩
-  · exact q1 h1 h2 h3 hk
-  · exact q2 h1 h2 h3 hk
+  · simp_all
+  · simp_all
   · exact q3 h1 h2 hk
-  · exact q4 h1 h2 h3 hk
-  · exact q5 h1 h2 h3 h4 hk
-  · exact ⟨hk, q6 h1 h2 h3 hk⟩
+  all_goals simp_all
 
 /-- **P2**: a key of the arc outside the closed hole lies in a piece. -/
 theorem cut1_cover {a b x y : α} (hxy : key x ≠ key y) {k : ℝ} (hk : CIn (key a) (key b) k)
@@ -391,18 +344,14 @@ theorem cut1_cover {a b x y : α} (hxy : key x ≠ key y) {k : ℝ} (hk : CIn (k
   obtain ⟨q1, q2, q3⟩ := p2R (key a) (key b) (key x) (key y) k hxy hk hk'
   unfold cut1 cutK
   split_ifs with h1 h2 h3 h4 h5 h6 h7
-  · exact ⟨(y, x), by simp, (q1 h1).2.1 h3⟩
-  · exact ⟨(y, b), by simp, (q1 h1).2.2 h3⟩
-  · exact absurd (q1 h1).1 h2
-  · rcases q2 h1 h4 with h | ⟨-, h⟩
-    · exact ⟨(a, x), by simp, h⟩
-    · exact ⟨(y, b), by simp, h⟩
+  · simp_all
+  · simp_all
+  · simp_all
+  · simp_all
   · rcases q2 h1 h4 with h | ⟨h', -⟩
-    · exact ⟨(a, x), by simp, h⟩
+    · simp_all
     · exact absurd h' h5
-  · exact ⟨(y, b), by simp, (q3 h1 h4 h6).2⟩
-  · exact absurd (q3 h1 h4 h6).1 h7
-  · exact ⟨(a, b), by simp, hk⟩
+  all_goals simp_all
 
 /-! ## Several holes -/
 
@@ -433,7 +382,7 @@ theorem leaves_sub {hs : List (α × α)} (hh : HolesOK key hs) {p uv : α × α
   induction hs generalizing p with
   | nil =>
     simp only [leaves, List.mem_singleton] at h; subst h
-    exact ⟨hk, fun _ hg => absurd hg List.not_mem_nil⟩
+    simp_all
   | cons g hs ih =>
     simp only [leaves, List.mem_flatMap] at h
     obtain ⟨q, hq, hq'⟩ := h

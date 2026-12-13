@@ -65,13 +65,12 @@ theorem sector_sub_region (hM : WalkAx M) {S : Set (Set Point)} (hS : S ⊆ M.Ad
     · exact mul_pos hx (by linarith)
   have hfR : ∀ᶠ s in 𝓝[>] (0 : ℝ), s < 1 ∧ M.Faces p (t + s * (1 - t)) R := by
     filter_upwards [Ioo_mem_nhdsGT one_pos, hscale.eventually (cyc_open hin)] with s hs hk
-    have hs0 : (0 : ℝ) < s := hs.1
+    have hs0 := hs.1
     refine ⟨hs.2, harc.2.2.2.2.2.2 p _ hp (by nlinarith)
       (by nlinarith [mul_pos (sub_pos.2 hs.2) (sub_pos.2 ht1)]) ?_⟩
-    rw [← add_assoc]; exact hk
+    rwa [← add_assoc]
   obtain ⟨s, hs1, hs2⟩ := (hoff.and hfR).exists
-  have h2 : ∀ᶠ δ in 𝓝[>] (0 : ℝ),
-      offset (M.wa p) (M.wb p) (t + s * (1 - t)) (δ * (1 - t)) ∈ R :=
+  have h2 :=
     hscale.eventually hs2.2
   obtain ⟨δ, hδ1, hδ2⟩ := (hs1.and h2).exists
   have e : offset (sidePt M.W p t) (sideNext M.W p) s (1 * δ) =
@@ -88,7 +87,7 @@ theorem eq_rayPt {w x : Point} {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) (hx : x.2 =
   apply point_ext
   · rw [rayPt_fst, ← mul_assoc]
     rcases hσ with rfl | rfl <;> ring
-  · rw [rayPt_snd, hx]
+  · simp_all
 
 /-- The signed offset is affine along a level segment. -/
 theorem off_lerp (w u v : Point) (σ μ : ℝ) :
@@ -103,7 +102,7 @@ theorem ray_avoids (hM : WalkAx M) {S : Set (Set Point)} (hS : S ⊆ M.Adm) {p :
     (hdom : ∀ s, 0 < s → s < T → rayPt (sidePt M.W p t) σ s ∈ M.D) :
     ∀ c ∈ S, ∀ s, 0 < s → s < T → rayPt (sidePt M.W p t) σ s ∉ c := by
   intro c hc s₀ hs₀ hs₀T hz
-  set w := sidePt M.W p t with hw
+  set w := sidePt M.W p t
   have hwD : w ∉ M.D := hM.trace p hp t ht0 ht1.le
   obtain ⟨u, v, huv, hcuv, hy, hopen, hu, hv⟩ := hM.ends c (hS hc)
   have hout : ∀ x, WalkEnd M.W c x → x ∉ M.D := by
@@ -118,7 +117,7 @@ theorem ray_avoids (hM : WalkAx M) {S : Set (Set Point)} (hS : S ⊆ M.Adm) {p :
     have := congrArg Prod.snd hz
     rw [rayPt_snd, lerp_snd, ← hy, sub_self, mul_zero, add_zero] at this
     exact this.symm
-  have hv2 : v.2 = w.2 := hy ▸ hu2
+  have hv2 := hy ▸ hu2
   set f : Point → ℝ := fun x => σ * (x.1 - w.1) with hf
   -- the ends are not ray points before the exit
   have hnot : ∀ x, x.2 = w.2 → x ∉ M.D → f x ≤ 0 ∨ T ≤ f x := by
@@ -127,7 +126,7 @@ theorem ray_avoids (hM : WalkAx M) {S : Set (Set Point)} (hS : S ⊆ M.Adm) {p :
     push Not at hh
     exact hxD (by rw [eq_rayPt hσ hx]; exact hdom _ hh.1 hh.2)
   have hfz : f (rayPt w σ s₀) = s₀ := by
-    simp only [hf, rayPt_fst]
+    simp [hf, rayPt_fst]
     rcases hσ with rfl | rfl <;> ring
   have hlin : s₀ = (1 - μ₀) * f u + μ₀ * f v := by
     rw [← hfz, hz]; exact off_lerp w u v σ μ₀
@@ -135,11 +134,11 @@ theorem ray_avoids (hM : WalkAx M) {S : Set (Set Point)} (hS : S ⊆ M.Adm) {p :
   have key : ∀ a b : Point, c = Chazelle.segment a b → a.2 = w.2 → b.2 = w.2 →
       (∀ s ∈ Ioo (0 : ℝ) 1, lerp a b s ∈ M.D) → f a ≤ 0 → T ≤ f b → False := by
     intro a b hcab ha2 hb2 hab hfa hfb
-    have hT : 0 < T := lt_trans hs₀ hs₀T
+    have hT := lt_trans hs₀ hs₀T
     -- `w` is on the segment, hence its end `a`
     have hfa0 : f a = 0 := by
       by_contra hne
-      have hneg : f a < 0 := lt_of_le_of_ne hfa hne
+      have hneg := lt_of_le_of_ne hfa hne
       set μ := - f a / (f b - f a) with hμ
       have hden : 0 < f b - f a := by linarith
       have hμ0 : 0 < μ := div_pos (by linarith) hden
@@ -148,18 +147,13 @@ theorem ray_avoids (hM : WalkAx M) {S : Set (Set Point)} (hS : S ⊆ M.Adm) {p :
         have hf0 : f (lerp a b μ) = 0 := by
           show σ * ((lerp a b μ).1 - w.1) = 0
           rw [off_lerp]
-          show (1 - μ) * f a + μ * f b = 0
           rw [hμ]; field_simp; ring
         have h2 : (lerp a b μ).2 = w.2 := by rw [lerp_snd, ha2, hb2]; ring
         rw [eq_rayPt hσ h2]
         show rayPt w σ (f (lerp a b μ)) = w
         rw [hf0]; exact rayPt_zero' w σ
       exact hwD (hwl ▸ hab μ ⟨hμ0, hμ1⟩)
-    have haw : a = w := by
-      rw [eq_rayPt hσ ha2]
-      show rayPt w σ (f a) = w
-      rw [hfa0]; exact rayPt_zero' w σ
-    -- so the chord is attached at the position: a cut
+    have haw : a = w := by grind
     apply hcut
     refine ⟨c, hc, p, t, ⟨hp, ht0, ht1, ?_, 1, one_pos, ?_⟩, rfl⟩
     · rw [hcab, haw]; exact Geometry.left_mem_segment _ _
@@ -170,7 +164,7 @@ theorem ray_avoids (hM : WalkAx M) {S : Set (Set Point)} (hS : S ⊆ M.Adm) {p :
         rcases hl0.lt_or_eq with h | h
         · exact h
         · exfalso; apply hxw; rw [← h, Geometry.lerp_zero, haw]
-      have h2 : (lerp a b l₁).2 = w.2 := by rw [lerp_snd, ha2, hb2]; ring
+      have h2 : (lerp a b l₁).2 = w.2 := by simp_all
       have hfx : 0 < f (lerp a b l₁) := by
         show 0 < σ * ((lerp a b l₁).1 - w.1)
         rw [off_lerp]
@@ -201,7 +195,7 @@ theorem ray_in_region (hM : WalkAx M) {S : Set (Set Point)} (hS : S ⊆ M.Adm) (
     (hdom : ∀ s, 0 < s → s < T → rayPt (sidePt M.W p t) σ s ∈ M.D)
     (hout : rayPt (sidePt M.W p t) σ T ∉ M.D) :
     chordOf (sidePt M.W p t) σ T ∉ S ∧ chordOf (sidePt M.W p t) σ T ∩ M.D ⊆ R := by
-  set w := sidePt M.W p t with hw
+  set w := sidePt M.W p t
   have hcut : ¬ M.IsCut S (p + t) := harc.2.2.2.2.2.1 _ hin
   have hav := ray_avoids hM hS hp ht0 ht1 hcut hσ hsec hdom
   constructor
@@ -209,7 +203,7 @@ theorem ray_in_region (hM : WalkAx M) {S : Set (Set Point)} (hS : S ⊆ M.Adm) (
     exact hav _ hmem (T / 2) (by linarith) (by linarith)
       ((mem_chordOf hσ hT.le).2 ⟨T / 2, by linarith, by linarith, rfl⟩)
   · -- the open ray is connected, free, and starts in `R`
-    set I : Set Point := (fun s => rayPt w σ s) '' Ioo 0 T with hI
+    set I := (fun s => rayPt w σ s) '' Ioo 0 T
     have hIc : IsPreconnected I := by
       refine isPreconnected_Ioo.image _ (Continuous.continuousOn ?_)
       unfold rayPt; fun_prop
@@ -237,10 +231,7 @@ theorem ray_in_region (hM : WalkAx M) {S : Set (Set Point)} (hS : S ⊆ M.Adm) (
       · exact h
       · exfalso; rw [← h, rayPt_zero'] at hxD
         exact hM.trace p hp t ht0 ht1.le hxD
-    have hsT' : s < T := by
-      rcases hsT.lt_or_eq with h | h
-      · exact h
-      · exact absurd (h ▸ hxD) hout
+    have hsT' : s < T := by grind
     exact hIR ⟨s, ⟨hs0', hsT'⟩, rfl⟩
 
 /-! ## Arrival on the piece's chain (M2') -/
@@ -249,7 +240,7 @@ theorem ray_in_region (hM : WalkAx M) {S : Set (Set Point)} (hS : S ⊆ M.Adm) (
 theorem lerp_rayPt (a : Point) (σ L μ : ℝ) : lerp a (rayPt a σ L) μ = rayPt a σ (μ * L) := by
   apply point_ext
   · rw [lerp_fst, rayPt_fst, rayPt_fst]; ring
-  · rw [lerp_snd, rayPt_snd, rayPt_snd]; ring
+  · simp_all
 
 /-- The chord of a ray up to `T` is the segment to the ray point at `T`. -/
 theorem chordOf_eq_segment {z : Point} {σ T : ℝ} (hσ : σ = 1 ∨ σ = -1) (hT : 0 < T) :
@@ -279,7 +270,7 @@ theorem arrive_other {D : Set Point} {Cα : Chain} (hsetD : ∀ x ∈ Cα.set, x
     (hdom : ∀ s, 0 < s → s < T → rayPt a σ s ∈ D) (hfar : rayPt a σ T ∈ Cα.set) :
     rayPt a σ T = o := by
   set L₀ := σ * (o.1 - a.1) with hL₀
-  have ho : o = rayPt a σ L₀ := eq_rayPt hσ hoy
+  have ho := eq_rayPt hσ hoy
   rcases lt_trichotomy T L₀ with h | h | h
   · exfalso
     have hin := hkopen (T / L₀) ⟨div_pos hT hdir, (div_lt_one hdir).2 h⟩
@@ -294,7 +285,7 @@ theorem arrive_other {D : Set Point} {Cα : Chain} (hsetD : ∀ x ∈ Cα.set, x
     have hoS : o ∉ Cα.slit := by
       intro hs
       obtain ⟨h1, h2, -⟩ := Cα.mem_slit_iff.1 hs
-      have h3 : o.2 ≤ Cα.top.2 := hoy ▸ Cα.snd_le_top_of_mem_set haC
+      have h3 := hoy ▸ Cα.snd_le_top_of_mem_set haC
       exact hoC (by
         have : o = Cα.top := point_ext h1 (le_antisymm h3 h2)
         rw [this]; exact Cα.top_mem_set)
@@ -310,40 +301,20 @@ theorem arrive_other {D : Set Point} {Cα : Chain} (hsetD : ∀ x ∈ Cα.set, x
       by_contra hh
       push Not at hh
       exact absurd (hob hh) (not_le.2 hab.2)
-    have e1 : o.1 = a.1 + σ * L₀ := by rw [ho, rayPt_fst]
     rw [rayPt_fst] at hfb
     rcases hσ with rfl | rfl
-    · rw [abs_lt] at hab hfb
-      rw [le_abs] at ho1
+    all_goals (rw [abs_lt] at hab hfb)
+    · rw [le_abs] at ho1
       rcases ho1 with ho1 | ho1 <;> nlinarith
-    · rw [abs_lt] at hab hfb
-      rw [le_abs] at ho1
+    · rw [le_abs] at ho1
       rcases ho1 with ho1 | ho1 <;> nlinarith
-
 /-! ## Choosing the child (cyclic order in offsets) -/
 
 /-- On the open stretch `(0, L)`, an interval from a stretch point to a point outside the open
 stretch contains exactly the offsets after it. -/
 theorem side_out {d α v L : ℝ} (hd : 0 < d) (hdL : d < L) (hα : α = 0 ∨ L ≤ α) (hv0 : 0 < v)
     (hvL : v < L) : sideInArc d α v ↔ d < v := by
-  unfold sideInArc
-  rcases hα with rfl | hα
-  · rw [ite_eq_right (by linarith)]
-    constructor
-    · rintro (h | h)
-      · exact h
-      · linarith
-    · exact Or.inl
-  · rw [ite_eq_left (by linarith)]
-    exact ⟨fun h => h.1, fun h => ⟨h, by linarith⟩⟩
-
-/-- **All the candidate offsets left by the tests are on one side of the node chord.**  Offsets
-`0 < v < L` of the stretch; the node chord has the end `da` in the open stretch and the other end
-at offset `βb` (in `Cα`'s rotated keys); the test at `da` arrived at `α'` (in `M`'s rotated keys;
-by M2' an arrival in the open stretch is at `βb`), leaving the offsets `v` with
-`sideInArc da α' v ↔ sA`; if `βb` is in the open stretch, the test at it leaves the offsets
-satisfying `GB`.  Then the side `sideInArc da βb v` of the node chord is the same for all offsets
-left by both tests. -/
+  grind [sideInArc]
 theorem witness_side {L da βb α' : ℝ} (hda0 : 0 < da) (hdaL : da < L) (hβ0 : 0 ≤ βb)
     (hne : da ≠ βb)
     (hα0 : 0 ≤ α') (hα' : 0 < α' → α' < L → α' = βb) {sA : Prop} {GB : ℝ → Prop}
@@ -353,22 +324,17 @@ theorem witness_side {L da βb α' : ℝ} (hda0 : 0 < da) (hdaL : da < L) (hβ0 
     (hub : u ≠ βb) (hxa : x ≠ da) (hxb : x ≠ βb)
     (hGu : sideInArc da α' u ↔ sA) (hGx : sideInArc da α' x ↔ sA) (hBu : GB u) (hBx : GB x) :
     sideInArc da βb u ↔ sideInArc da βb x := by
-  have out : ∀ y : ℝ, 0 ≤ y → ¬ (0 < y ∧ y < L) → y = 0 ∨ L ≤ y := by
-    intro y hy h
-    rcases hy.lt_or_eq with hy | hy
-    · right; by_contra h'; exact h ⟨hy, lt_of_not_ge h'⟩
-    · left; exact hy.symm
+  have out : ∀ y : ℝ, 0 ≤ y → ¬ (0 < y ∧ y < L) → y = 0 ∨ L ≤ y := by grind
   by_cases hb : 0 < βb ∧ βb < L
   · obtain ⟨β', sB, hβ'0, hβ', hGBeq⟩ := hGB hb.1 hb.2
     by_cases ha' : 0 < α' ∧ α' < L
-    · rw [hα' ha'.1 ha'.2] at hGu hGx
-      exact hGu.trans hGx.symm
+    · simp_all
     · by_cases hb' : 0 < β' ∧ β' < L
       · have e := hβ' hb'.1 hb'.2
         rw [hGBeq, e] at hBu hBx
-        have cu : sideInArc βb da u ↔ ¬ sideInArc da βb u :=
+        have cu :=
           Chazelle.Chain.sideInArc_swap (Ne.symm hne) hub hua
-        have cx : sideInArc βb da x ↔ ¬ sideInArc da βb x :=
+        have cx :=
           Chazelle.Chain.sideInArc_swap (Ne.symm hne) hxb hxa
         rw [cu] at hBu
         rw [cx] at hBx
@@ -381,8 +347,8 @@ theorem witness_side {L da βb α' : ℝ} (hda0 : 0 < da) (hdaL : da < L) (hβ0 
           fun h => lt_of_le_of_ne (not_lt.1 h) hub⟩
         have nx : x < βb ↔ ¬ βb < x := ⟨fun h h' => lt_asymm h h',
           fun h => lt_of_le_of_ne (not_lt.1 h) hxb⟩
-        have e1 : da < u ↔ da < x := hGu.trans hGx.symm
-        have e2 : βb < u ↔ βb < x := hBu.trans hBx.symm
+        have e1 := hGu.trans hGx.symm
+        have e2 := hBu.trans hBx.symm
         unfold sideInArc
         rw [nu, nx]
         split_ifs <;> rw [e1, e2]
@@ -421,14 +387,14 @@ theorem arc_after (hGM : GoodModel M) {Q : Polygon} {F : Set (Set Point)}
   have hM := walkAx_of_goodModel hGM
   obtain ⟨t', ht', hno⟩ := hM.exists_after hFam.2.1 hFam.1 hp le_rfl zero_lt_one
   rw [add_zero] at hno
-  have hx0 : (0 : ℝ) < p + t' := by have := ht'.1; positivity
-  have hxcut : ¬ M.IsCut F (p + t') := fun h => hno _ h ⟨by linarith [ht'.1], le_rfl⟩
+  have hx0 : (0 : ℝ) < p + t' := by grind
+  have hxcut : ¬ M.IsCut F (p + t') := by grind
   obtain ⟨U, hU, a, b, harc, hin⟩ := WalkEmbed.exists_arc_around hGM hFam hx0 hxcut
   refine ⟨U, hU, a, b, harc, ?_⟩
   rcases F.eq_empty_or_nonempty with hF | hne
   · -- the arc of the empty family is the whole walk
     rcases harc.2.2.2.2.1 with ⟨⟨c, hc, -⟩, -⟩ | ⟨-, rfl, rfl⟩
-    · rw [hF] at hc; exact absurd hc (Set.notMem_empty c)
+    · simp_all
     · refine ⟨?_, ?_⟩
       · by_cases h0 : (p : ℝ) = 0
         · exact Or.inr (Or.inl h0)
@@ -443,8 +409,7 @@ theorem arc_after (hGM : GoodModel M) {Q : Polygon} {F : Set (Set Point)}
     obtain ⟨h1, h2⟩ := cyc_after_vertex hin (fun h => hno _ hca h) (fun h => hno _ hcb h) hpx
     refine ⟨h1, ?_⟩
     filter_upwards [self_mem_nhdsWithin, Ioo_mem_nhdsGT ht'.1] with ε hε hε'
-    have : (0 : ℝ) < ε := hε
-    exact h2 _ (by linarith) (by linarith [hε'.2])
+    grind
 
 /-! ## The test at a node end is valid and hits (M1) -/
 
@@ -481,11 +446,11 @@ theorem inner_exit (hGM : GoodModel M) {Q : Polygon} {S : Set (Set Point)}
       rayPt (sidePt M.W p t) σ T ∉ M.D ∧ chordOf (sidePt M.W p t) σ T ∈ M.Adm ∧
       chordOf (sidePt M.W p t) σ T ∉ S ∧ chordOf (sidePt M.W p t) σ T ∩ M.D ⊆ R := by
   have hM := walkAx_of_goodModel hGM
-  set w := sidePt M.W p t with hw
+  set w := sidePt M.W p t
   obtain ⟨r₁, hr₁, hsub⟩ := sector_sub_region hM hFam.2.1 hFam.1 hR harc hp ht0 ht1 hin
   have hini : ∀ᶠ s in 𝓝[>] (0 : ℝ), rayPt w σ s ∈ R := by
     filter_upwards [self_mem_nhdsWithin, Ioo_mem_nhdsGT hr₁] with s hs hs'
-    have hs0 : (0 : ℝ) < s := hs
+    have hs0 := hs
     refine hsub _ ?_ ((Sweep.sideLeft_rayPt_iff M.W p t σ hs0 one_pos).2 hsec)
     rw [mem_ball, Prod.dist_eq, rayPt_fst, rayPt_snd, dist_self, Real.dist_eq,
       add_sub_cancel_left]
@@ -498,7 +463,7 @@ theorem inner_exit (hGM : GoodModel M) {Q : Polygon} {S : Set (Set Point)}
   have hdom : ∀ s, 0 < s → s < T → rayPt w σ s ∈ M.D := fun s h1 h2 =>
     (Chazelle.Chain.regionsIn_subset hR (hRT s h1 h2)).1
   obtain ⟨h1, h2⟩ := ray_in_region hM hFam.2.1 hFam.1 hR harc hp ht0 ht1 hin hσ hT hsec hdom hTD
-  exact ⟨T, hT, hdom, hTD, hadm, h1, h2⟩
+  grind
 
 /-! ## Agreeing stretches: positions -/
 
@@ -528,12 +493,7 @@ theorem pos_eq_sidePt (M : Model) (Q : Polygon) (x : WPos) :
 theorem dist_rayPt (w : Point) {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) {s : ℝ} (hs : 0 ≤ s) :
     dist (rayPt w σ s) w = s := by
   rw [Prod.dist_eq, rayPt_fst, rayPt_snd, dist_self, Real.dist_eq, add_sub_cancel_left]
-  rcases hσ with rfl | rfl
-  · rw [one_mul, abs_of_nonneg hs, max_eq_left hs]
-  · rw [neg_one_mul, abs_neg, abs_of_nonneg hs, max_eq_left hs]
-
-/-- **An attached level segment leaves into the left sector**: the ray towards its other end is
-in the left sector of the attachment. -/
+  grind
 theorem attach_ray_left {W : Polygon} {c : Set Point} {p : ℕ} {t : ℝ} (hA : SideAttach W c p t)
     {σ L₀ : ℝ} (hσ : σ = 1 ∨ σ = -1) (hL₀ : 0 < L₀)
     (hc : c = Chazelle.segment (sidePt W p t) (rayPt (sidePt W p t) σ L₀)) :
@@ -541,16 +501,15 @@ theorem attach_ray_left {W : Polygon} {c : Set Point} {p : ℕ} {t : ℝ} (hA : 
   obtain ⟨-, -, -, -, r, hr, hleft⟩ := hA
   set w := sidePt W p t
   set s := min (L₀ / 2) (r / 2) with hs
-  have hs0 : 0 < s := lt_min (by linarith) (by linarith)
-  have hsL : s < L₀ := lt_of_le_of_lt (min_le_left _ _) (by linarith)
-  have hsr : s < r := lt_of_le_of_lt (min_le_right _ _) (by linarith)
+  have hs0 : 0 < s := by simp_all
+  have hsL : s < L₀ := by simp_all
   have hmem : rayPt w σ s ∈ c := by
     rw [hc, Geometry.mem_segment_iff_lerp]
     refine ⟨s / L₀, by positivity, (div_le_one hL₀).2 hsL.le, ?_⟩
     rw [lerp_rayPt, div_mul_cancel₀ _ hL₀.ne']
   have hd := dist_rayPt w hσ hs0.le
   have hne : rayPt w σ s ≠ w := fun h => by rw [h, dist_self] at hd; linarith
-  exact (Sweep.sideLeft_rayPt_iff W p t σ hs0 one_pos).1 (hleft _ hmem hne (by rw [hd]; exact hsr))
+  exact (Sweep.sideLeft_rayPt_iff W p t σ hs0 one_pos).1 (hleft _ hmem hne (by grind))
 
 end
 

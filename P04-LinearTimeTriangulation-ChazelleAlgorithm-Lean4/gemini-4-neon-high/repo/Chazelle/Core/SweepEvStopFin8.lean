@@ -73,12 +73,8 @@ theorem slf_cost {A B T Kp Ks Pc : ℕ} (hA : 1 ≤ A) (hB : T + 1 ≤ B) (hP : 
     calc Ks * (T + 1) ≤ Ks * B := Nat.mul_le_mul_left _ hB
       _ ≤ Ks * A * B := by
         rw [mul_assoc]; exact Nat.mul_le_mul_left _ (Nat.le_mul_of_pos_left _ (by omega))
-  have h4 : 44200 ≤ 44200 * A * B := by
-    rw [mul_assoc]; exact Nat.le_mul_of_pos_right _ (by omega)
-  have e : (44200 + Kp + Ks) * A * B = 44200 * A * B + Kp * A * B + Ks * A * B := by ring
-  rw [e]; omega
+  linarith
 
-set_option maxHeartbeats 32000000 in
 /-- **Task Fin** from the stretch labels and the emission. -/
 theorem finTask_of (hS : StrLabTask) (hEm : SlfEmitsSpec) : FinTask := by
   obtain ⟨ps, κp, hps⟩ := parTask
@@ -107,15 +103,14 @@ theorem finTask_of (hS : StrLabTask) (hEm : SlfEmitsSpec) : FinTask := by
   have hcost := slf_cost (A := if kind = 1 then 1 else N₁.nChords + N₂.nChords + 1)
     (B := F (c₀.nreg (sw 5)) + c₀.nreg TLR + 1) (T := c₀.nreg TLR) (Kp := κp)
     (Ks := κs (c₀.nreg (sw 6)))
-    (Pc := if kind = 1 then 5 else κp * (N₂.nChords + 1) + 4) (by split_ifs <;> omega)
+    (Pc := if kind = 1 then 5 else κp * (N₂.nChords + 1) + 4) (by grind)
     (by omega) (by
       split_ifs with h
       · omega
       · have := Nat.mul_le_mul_left κp (show N₂.nChords + 1 ≤ N₁.nChords + N₂.nChords + 1 by omega)
         omega)
   refine (?_ : IRS P W c₀ (slfFin ps sl) c (44037 + ((if kind = 1 then 5 else
-    κp * (N₂.nChords + 1) + 4) + ((κs (c₀.nreg (sw 6)) * (c₀.nreg TLR + 1) + 40) + 100))) _).mono
-    (by beta_reduce; exact hcost) (fun _ h => h)
+    κp * (N₂.nChords + 1) + 4) + ((κs (c₀.nreg (sw 6)) * (c₀.nreg TLR + 1) + 40) + 100))) _).weaken
   beta_reduce at hroom
   have hroom' : c.nreg ALLOC + (44037 + ((if kind = 1 then 5 else κp * (N₂.nChords + 1) + 4) +
       ((κs (c₀.nreg (sw 6)) * (c₀.nreg TLR + 1) + 40) + 100))) ≤ W := by

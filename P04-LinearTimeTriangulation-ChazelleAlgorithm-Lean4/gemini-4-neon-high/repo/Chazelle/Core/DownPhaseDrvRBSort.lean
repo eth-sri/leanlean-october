@@ -42,7 +42,6 @@ section exec
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 1000000 in
 theorem cbBody_exec (d : Config) (hw : WordsBounded W d) {i X src : ℕ}
     (h56 : d.nreg 210056 = i) (h55 : d.nreg 210055 = X) (h05 : d.nreg 30005 = src)
     (h34 : d.nreg 210034 = 1) (hW1 : src + i ≤ W) (hW2 : X + i ≤ W) (hW3 : i + 1 ≤ W) :
@@ -54,9 +53,7 @@ theorem cbBody_exec (d : Config) (hw : WordsBounded W d) {i X src : ℕ}
       .loadN 210059 210058, .addN 210058 210055 210056, .storeN 210058 210059,
       .addN 210056 210056 210034]) d d' k ∧ k = 5 ∧ d'.nreg 210056 = i + 1 ∧
       d'.nmem = upd d.nmem (X + i) (d.nmem (src + i)) := by
-    exec_block
-    all_goals try (config_simp; (try simp only [h56, h55, h05, h34]); omega)
-    refine ⟨rfl, ?_, ?_⟩ <;> config_simp <;> simp [h56, h55, h05, h34]
+    exec_block_grind
   exact ⟨d', k, ex, hk, h1, h2, exec_frameM ex wrM_cb⟩
 
 /-- **The copy-back loop.** -/
@@ -94,7 +91,6 @@ theorem copyBack_exec {d : Config} (hw : WordsBounded W d) {X src len : ℕ}
     rw [hm', ite_eq_left (by omega), show X + i - X = i by omega]
   · rw [hm', ite_eq_right (by omega)]
 
-set_option maxHeartbeats 2000000 in
 /-- **Sorting a segment of event codes in place.** -/
 theorem sortBack_exec (hG : GoodEnv P) (hWn : hostWords P.n ≤ W) (c : Config)
     (hw : WordsBounded W c) {X len D T : ℕ} {M : Model} {L : List (ℕ × ℕ × ℕ)}
@@ -118,29 +114,23 @@ theorem sortBack_exec (hG : GoodEnv P) (hWn : hostWords P.n ≤ W) (c : Config)
       (∀ a, a < c.nreg ALLOC → c'.rmem a = c.rmem a) ∧ c'.output = c.output ∧
       c'.nreg 40000 = D ∧ c'.nreg 42000 = T ∧ c'.nreg 42001 = 2 * L.length ∧
       (∀ r, 43000 ≤ r → r < 44000 → c'.nreg r = c.nreg r) := by
-  have hW1 : 1 ≤ W := by unfold hostWords at hWn; omega
-  -- the sort's inputs
+  have hW1 : 1 ≤ W := by omega
   obtain ⟨c₁, k₁, e₁, hk₁, v3, v4, g₁, m₁, rr₁, rm₁, o₁⟩ : ∃ c₁ k₁,
       Exec P W (block [.copyN 30003 210055, .copyN 30004 210054]) c c₁ k₁ ∧ k₁ = 2 ∧
       c₁.nreg 30003 = X ∧ c₁.nreg 30004 = len ∧
       (∀ r, r ≠ 30003 → r ≠ 30004 → c₁.nreg r = c.nreg r) ∧ c₁.nmem = c.nmem ∧
       c₁.rreg = c.rreg ∧ c₁.rmem = c.rmem ∧ c₁.output = c.output := by
-    exec_block
-    refine ⟨rfl, ?_, ?_, fun r h1 h2 => ?_, rfl, rfl, rfl, rfl⟩ <;> config_simp
-    · exact h55
-    · exact h54
-    · simp [h1, h2]
+    exec_block_grind
   have w₁ := e₁.wb_right
   have hA₁ : c₁.nreg ALLOC = c.nreg ALLOC := g₁ _ (by decide) (by decide)
   -- the sort
   have hcmp := evCmp_ok (P := P) (W := W) hG hWn (m₀ := c₁.nmem) (A₀ := c₁.nreg ALLOC)
-    (D := D) (T := T) (M := M) (L := L) (by omega) (by rw [hA₁, m₁]; exact hwf)
-    (by rw [m₁]; exact hM) hL (by rw [m₁]; exact hR) (by omega) c₁.nreg
+    (D := D) (T := T) (M := M) (L := L) (by omega) (by grind)
+    (by grind) hL (by grind) (by omega) c₁.nreg
   have hJ₁ : EvJ c₁.nmem (c₁.nreg ALLOC) D T (2 * L.length) c₁.nreg c₁ :=
     ⟨by rw [g₁ _ (by decide) (by decide), h40], by rw [g₁ _ (by decide) (by decide), h42],
       by rw [g₁ _ (by decide) (by decide), h42'], fun _ _ => rfl, fun _ _ _ => rfl⟩
-  have hseg : seg c₁.nmem (c₁.nreg 30003) (seg c.nmem X len).length = seg c.nmem X len := by
-    rw [v3, seg_length, m₁]
+  have hseg : seg c₁.nmem (c₁.nreg 30003) (seg c.nmem X len).length = seg c.nmem X len := by simp_all
   obtain ⟨c₂, k₂, e₂, hk₂, J₂, F₂, s₁, s₂, Ls, hLs, hperm, hsort⟩ := SortR.sortStmt_exec
     (P := P) (W := W) hcmp (by decide)
     (fun a b d h1 h2 => evLeB_trans M (Qof P) L _ a b d h1 h2)
@@ -162,7 +152,7 @@ theorem sortBack_exec (hG : GoodEnv P) (hWn : hostWords P.n ≤ W) (c : Config)
   have b3 : ∀ r, 30000 ≤ r → r < 40000 → bandOf r = bSort := fun r h1 h2 => by
     simp [bandOf, bSort]; omega
   obtain ⟨c₄, k₄, e₄, hk₄, w₄, hs₄, hm₄, hf₄⟩ := copyBack_exec (P := P) e₃.wb_right
-    (X := X) (src := c₂.nreg 30005) (len := len) (by rw [hc₃]; simp)
+    (X := X) (src := c₂.nreg 30005) (len := len) (by grind)
     (by rw [g₃ _ (by decide), hb2 _ (b21 _ (by norm_num) (by norm_num)) (by decide),
       g₁ _ (by decide) (by decide), h54])
     (by rw [g₃ _ (by decide), hb2 _ (b21 _ (by norm_num) (by norm_num)) (by decide),
@@ -170,7 +160,7 @@ theorem sortBack_exec (hG : GoodEnv P) (hWn : hostWords P.n ≤ W) (c : Config)
     (g₃ _ (by decide))
     (by rw [g₃ _ (by decide), hb2 _ (b21 _ (by norm_num) (by norm_num)) (by decide),
       g₁ _ (by decide) (by decide), h34])
-    (by rw [hA₁] at s₁; omega) (by have := F₂.2.2.2.2.2.2; rw [hA₁] at this; omega)
+    (by omega) (by have := F₂.2.2.2.2.2.2; rw [hA₁] at this; omega)
   have g₄ : ∀ r, Bcb r = false → c₄.nreg r = c₃.nreg r := hf₄.1
   have hA₂ := F₂.2.2.2.2.2.1
   have hA₂' := F₂.2.2.2.2.2.2
@@ -178,14 +168,14 @@ theorem sortBack_exec (hG : GoodEnv P) (hWn : hostWords P.n ≤ W) (c : Config)
   refine ⟨c₄, k₁ + (k₂ + (1 + k₄)), .seq e₁ (.seq e₂ (.seq e₃ e₄)), by omega, w₄, ?_, ?_,
     fun a ha hX' => ?_, ?_, ?_, fun r hr hcb hra => ?_, fun r hr hcb => ?_, fun a ha => ?_, ?_,
     ?_, ?_, ?_, fun r h1 h2 => ?_⟩
-  · rw [hs₄, show c₃.nmem = c₂.nmem from rfl, hLs]; exact hperm
+  · simp_all
   · rw [hs₄, show c₃.nmem = c₂.nmem from rfl, hLs]
     refine hsort.imp_of_mem fun {a b} ha hb hab => ?_
     have ha' := hcodes a (hperm.mem_iff.1 ha)
     have hb' := hcodes b (hperm.mem_iff.1 hb)
     unfold evLeB at hab; rw [ite_eq_left ha', ite_eq_left hb'] at hab
     simpa using hab
-  · rw [hm₄ a hX', show c₃.nmem = c₂.nmem from rfl, F₂.2.2.1 a (by rw [hA₁]; exact ha), m₁]
+  · simp_all
   · rw [g₄ _ (by decide), g₃ _ (by decide)]; omega
   · rw [g₄ _ (by decide), g₃ _ (by decide)]; omega
   · have h56 : r ≠ 210056 := fun h => by subst h; simp [Bcb] at hcb
@@ -199,7 +189,7 @@ theorem sortBack_exec (hG : GoodEnv P) (hWn : hostWords P.n ≤ W) (c : Config)
   · rw [g₄ _ (by decide), g₃ _ (by decide), j1]
   · rw [g₄ _ (by decide), g₃ _ (by decide), j2]
   · rw [g₄ _ (by decide), g₃ _ (by decide), j3]
-  · rw [g₄ _ (by simp only [Bcb, decide_eq_false_iff_not]; omega), g₃ _ (by omega),
+  · rw [g₄ _ (by simp [Bcb]; omega), g₃ _ (by omega),
       j5 r h1 h2, g₁ _ (by omega) (by omega)]
 
 end exec

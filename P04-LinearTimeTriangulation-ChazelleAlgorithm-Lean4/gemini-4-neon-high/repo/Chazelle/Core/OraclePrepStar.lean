@@ -52,11 +52,7 @@ theorem mem_starList {ρ : ℕ → ℕ} {A : ℕ} {c : ℕ × ℕ} :
   unfold starList
   rw [mem_emitted]
   constructor
-  · rintro ⟨j, hj, hφ⟩
-    unfold starOf at hφ
-    split_ifs at hφ with h
-    cases hφ
-    exact ⟨hj, rfl, h⟩
+  · grind [starOf]
   · rintro ⟨h1, h2, h3⟩
     refine ⟨c.2, h1, ?_⟩
     unfold starOf
@@ -110,15 +106,8 @@ theorem rgS_exec {P : Polygon} {W : ℕ} {d : Config} (hwd : WordsBounded W d) {
   have hr := hM.reg (σ p) hσ
   obtain ⟨d', k, e, hk, v⟩ : ∃ d' k, Exec P W rgS d d' k ∧ k = 7 ∧ d'.nreg 110065 = rg (σ p) := by
     unfold rgS
-    exec_block
-    · rw [hSB, hp]; omega
-    · config_simp; rw [hSB, hp, hs]; omega
-    · config_simp; rw [hSB, hp, hs]; omega
-    · config_simp; rw [hSB, hp, hs]; omega
-    · config_simp; rw [hSB, hp, hs, hAB]; omega
-    · refine ⟨rfl, ?_⟩
-      config_simp; rw [hSB, hp, hs, hAB, ← hr]; congr 1; ring
-  exact ⟨d', k, e, hk, exec_frameB e (by decide), v⟩
+    exec_block_grind
+  exact ⟨d', k, e, hk, exec_frameB e, v⟩
 
 /-! ## The first position of each region -/
 
@@ -150,19 +139,15 @@ theorem frS_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) {N
       .loadN 110061 110062, .copyN 110060 9999, .addN 9999 9999 110061]) c c₁ k₁ ∧ k₁ = 4 ∧
       c₁.nreg = upd (upd (upd (upd c.nreg 110062 (NB + 2)) 110061 R) 110060 A₀) 9999 (A₀ + R) ∧
       c₁.nmem = c.nmem ∧ c₁.rreg = c.rreg ∧ c₁.rmem = c.rmem ∧ c₁.output = c.output := by
-    exec_block
-    · rw [hNB, h2]; omega
-    · config_simp; rw [hNB, h2, hR, hAl]; omega
-    · refine ⟨rfl, ?_, rfl, rfl, rfl, rfl⟩
-      config_simp; rw [hNB, h2, hR, hAl]
+    exec_block_grind
   have hr₁ : ∀ r, BFR r = false → c₁.nreg r = c.nreg r := fun r hr => by
-    simp only [BFR, Bool.or_eq_false_iff, decide_eq_false_iff_not] at hr
-    rw [n₁]; simp only [upd]; split_ifs <;> first | omega
-  have v60 : c₁.nreg 110060 = A₀ := by rw [n₁]; config_simp
-  have v44 : c₁.nreg 120044 = AB := by rw [hr₁ _ (by decide), hAB]
-  have v46 : c₁.nreg 120046 = SB := by rw [hr₁ _ (by decide), hSB]
-  have v30 : c₁.nreg 120030 = A := by rw [hr₁ _ (by decide), hA]
-  have v11 : c₁.nreg 120011 = 1 := by rw [hr₁ _ (by decide), h1]
+    simp [BFR] at hr
+    rw [n₁]; simp [upd]; split_ifs <;> first | omega
+  have v60 : c₁.nreg 110060 = A₀ := by simp_all
+  have v44 : c₁.nreg 120044 = AB := by simp_all
+  have v46 : c₁.nreg 120046 = SB := by simp_all
+  have v30 : c₁.nreg 120030 = A := by simp_all
+  have v11 : c₁.nreg 120011 = 1 := by simp_all
   let K : ℕ → Bool := fun r => decide (r = 110060) || decide (r = 120044) || decide (r = 120046) ||
     decide (r = 120030) || decide (r = 120011)
   let J : Config → Prop := JK c₁ K A₀
@@ -171,7 +156,7 @@ theorem frS_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) {N
     (B := fun r => decide (110063 ≤ r ∧ r ≤ 110067)) (by decide) (by decide) (by decide)
     (by decide) (by decide) J A₀
     (fun d d' hJ hr hm => JK.stable (rs := [110069]) (fun r hr' => by
-      simp only [K, Bool.or_eq_true, decide_eq_true_eq] at hr'
+      simp [K] at hr'
       rcases hr' with (((rfl | rfl) | rfl) | rfl) | rfl <;> decide) hJ
       (fun r a b => hr r a (by simpa using b)) hm)
     (n := A) (κ := 12) (fun i => A₀ + ρ (A - 1 - i)) (fun i => A - 1 - i) (fun i _ => by omega)
@@ -187,9 +172,7 @@ theorem frS_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) {N
       obtain ⟨d₁, k₁', e₁', hk₁', n₁', -⟩ : ∃ d₁ k₁', Exec P W
           (block [.subN 110063 120030 120011, .subN 110063 110063 110069]) d d₁ k₁' ∧ k₁' = 2 ∧
           d₁.nreg = upd d.nreg 110063 (A - 1 - i) ∧ True := by
-        exec_block
-        refine ⟨rfl, ?_, trivial⟩
-        config_simp; rw [g30, g11, hri]
+        exec_block_grind
       have f₁' : ∀ r, r ≠ 110063 → d₁.nreg r = d.nreg r := fun r hr => by
         rw [n₁']; exact upd_other _ _ _ hr
       have hm₁' : d₁.nmem = d.nmem :=
@@ -206,31 +189,29 @@ theorem frS_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) {N
         have a63 : d₂.nreg 110063 = A - 1 - i := by rw [f₂'.1 _ (by decide), n₁']; config_simp
         have w₂ := e₂'.wb_right
         exec_block
-        · rw [a60, v₂']; omega
+        · linarith
         · refine ⟨rfl, ?_, ?_⟩
-          · config_simp; rw [a60, v₂']
-          · config_simp; rw [a63]
+          · simp_all
+          · config_omega
       have ex : Exec P W frBody d d₃ _ := .seq e₁' (.seq e₂' e₃')
-      exact ⟨d₃, _, ex, by omega, exec_frameB ex (by decide), v67, v66⟩)
+      exact ⟨d₃, _, ex, by omega, exec_frameB ex, v67, v66⟩)
     e₁.wb_right (JK.refl _ _ _) v30 v11 (by omega)
   refine ⟨c₂, _, .seq e₁ e₂, by nlinarith, ⟨fun r hr => ?_, fun r hr => ?_, fun a ha => ?_,
     fun a ha => by rw [rm₂, rm₁], by rw [o₂, o₁]⟩, ?_, ?_, fun p hp => ?_⟩
-  · simp only [BFR, Bool.or_eq_false_iff, decide_eq_false_iff_not] at hr
+  · simp [BFR] at hr
     rw [r₂ r (by simp; omega) (by omega)]; exact hr₁ r (by simp [BFR]; omega)
-  · rw [rr₂ r (by simp only [BFR, Bool.or_eq_false_iff, decide_eq_false_iff_not] at hr ⊢; omega),
+  · rw [rr₂ r (by simp [BFR] at hr ⊢; omega),
       rr₁]
   · rw [mm₂, scat_below (fun i _ => by omega) ha, m₁]
-  · rw [r₂ _ (by decide) (by decide), n₁]; config_simp
-  · rw [r₂ _ (by decide) (by decide), v60]
+  · simp_all
+  · simp_all
   · -- the last store at the region of `p` is that of its first position
     obtain ⟨hf1, hf2, hf3⟩ := fpos_spec ρ p
     set q := fpos ρ p
     have hq : q < A := by omega
     have := scat_at (m := c₁.nmem) (g := fun i => A₀ + ρ (A - 1 - i)) (f := fun i => A - 1 - i)
       (n := A) (i := A - 1 - q) (by omega) (fun j hj hij e => by
-        have e' : ρ (A - 1 - j) = ρ p := by
-          have : ρ (A - 1 - j) = ρ (A - 1 - (A - 1 - q)) := by omega
-          rw [this, show A - 1 - (A - 1 - q) = q by omega, hf1]
+        have e' : ρ (A - 1 - j) = ρ p := by grind
         have := hf3 _ e'
         omega)
     rw [show A - 1 - (A - 1 - q) = q by omega, hf1] at this
@@ -280,30 +261,20 @@ theorem iS_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) {AB
         110080 (chCap A)) 9999 (A₀ + 2 * chCap A)) 110074 0 ∧
       c₁.nmem = c.nmem ∧ c₁.rreg = c.rreg ∧ c₁.rmem = c.rmem ∧ c₁.output = c.output := by
     unfold chCap at hW ⊢
-    exec_block
-    · config_simp; rw [hA]; omega
-    · config_simp; rw [hA]; omega
-    · omega
-    · config_simp; rw [hA]; omega
-    · config_simp; rw [hA, hAl]; omega
-    · config_simp; rw [hA, hAl]; omega
-    · omega
-    · refine ⟨rfl, ?_, rfl, rfl, rfl, rfl⟩
-      config_simp; rw [hA, hAl]
-      funext r; simp only [upd]; split_ifs <;> first | omega
+    exec_block_grind
   have hr₁ : ∀ r, BIS r = false → c₁.nreg r = c.nreg r := fun r hr => by
-    simp only [BIS, Bool.or_eq_false_iff, decide_eq_false_iff_not] at hr
-    rw [n₁]; simp only [upd]; split_ifs <;> first | omega
-  have v72 : c₁.nreg 110072 = A₀ := by rw [n₁]; config_simp
-  have v73 : c₁.nreg 110073 = A₀ + chCap A := by rw [n₁]; config_simp
-  have v74 : c₁.nreg 110074 = 0 := by rw [n₁]; config_simp
-  have v80 : c₁.nreg 110080 = chCap A := by rw [n₁]; config_simp
-  have v9 : c₁.nreg 9999 = A₀ + 2 * chCap A := by rw [n₁]; config_simp
-  have v60 : c₁.nreg 110060 = FR := by rw [hr₁ _ (by decide), hFR]
-  have v44 : c₁.nreg 120044 = AB := by rw [hr₁ _ (by decide), hAB]
-  have v46 : c₁.nreg 120046 = SB := by rw [hr₁ _ (by decide), hSB]
-  have v30 : c₁.nreg 120030 = A := by rw [hr₁ _ (by decide), hA]
-  have v11 : c₁.nreg 120011 = 1 := by rw [hr₁ _ (by decide), h1]
+    simp [BIS] at hr
+    rw [n₁]; simp [upd]; split_ifs <;> first | omega
+  have v72 : c₁.nreg 110072 = A₀ := by simp_all
+  have v73 : c₁.nreg 110073 = A₀ + chCap A := by simp_all
+  have v74 : c₁.nreg 110074 = 0 := by simp_all
+  have v80 : c₁.nreg 110080 = chCap A := by simp_all
+  have v9 : c₁.nreg 9999 = A₀ + 2 * chCap A := by simp_all
+  have v60 : c₁.nreg 110060 = FR := by simp_all
+  have v44 : c₁.nreg 120044 = AB := by simp_all
+  have v46 : c₁.nreg 120046 = SB := by simp_all
+  have v30 : c₁.nreg 120030 = A := by simp_all
+  have v11 : c₁.nreg 120011 = 1 := by simp_all
   let K : ℕ → Bool := fun r => decide (r = 110060) || decide (r = 120044) || decide (r = 120046) ||
     decide (r = 120011)
   let J : Config → Prop := JK c₁ K A₀
@@ -314,9 +285,9 @@ theorem iS_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) {AB
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
     (R1 := A₀) (c₀ := 0) J
     (fun d d' hJ hr hm => JK.stable (rs := [110079, 110074, 110075]) (fun r hr' => by
-      simp only [K, Bool.or_eq_true, decide_eq_true_eq] at hr'
+      simp [K] at hr'
       rcases hr' with ((rfl | rfl) | rfl) | rfl <;> decide) hJ
-      (fun r a b => hr r a (by simp at b; omega) (by simp at b; omega) (by simp at b; omega))
+      (fun r a b => hr r a (by grind) (by grind) (by grind))
       (fun a ha => hm a (Or.inl (by omega))))
     (n := A) (κ := 20) (starOf ρ)
     (fun i d hi hJ hwd hri => by
@@ -370,7 +341,7 @@ theorem iS_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) {AB
             by rw [ite_eq_right h]; config_simp, fun r hr => by config_simp; rw [upd_other _ _ _ hr]⟩
       obtain ⟨d₄, k₄', e₄', hk₄', v78, r₄⟩ := hcase
       have ex : Exec P W iBody d d₄ _ := .seq e₀ (.seq e₂' (.seq e₃' e₄'))
-      refine ⟨d₄, _, ex, by omega, exec_frameB ex (by decide), fun hn => ?_, fun x hx => ?_⟩
+      refine ⟨d₄, _, ex, by omega, exec_frameB ex, fun hn => ?_, fun x hx => ?_⟩
       · unfold starOf at hn
         split_ifs at hn with h
         rw [v78, ite_eq_right h]
@@ -382,18 +353,19 @@ theorem iS_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) {AB
     e₁.wb_right (JK.refl _ _ _) v30 v11 v72 v73 v74
     (by unfold chCap; omega) (by unfold chCap at hW ⊢; omega)
   rw [Nat.zero_add] at cnt₂
-  simp only [Nat.add_zero] at pr₂
+  simp at pr₂
   refine ⟨c₂, _, .seq e₁ e₂, by nlinarith, ⟨fun r hr => ?_, fun r hr => ?_, fun a ha => ?_,
     fun a ha => by rw [rm₂, rm₁], by rw [o₂, o₁]⟩, ?_, ?_, ?_, ?_, cnt₂, pr₂⟩
-  · simp only [BIS, Bool.or_eq_false_iff, decide_eq_false_iff_not] at hr
+  · simp [BIS] at hr
     rw [r₂ r (by simp; omega) (by omega) (by omega) (by omega)]; exact hr₁ r (by simp [BIS]; omega)
-  · rw [rr₂ r (by simp only [BIS, Bool.or_eq_false_iff, decide_eq_false_iff_not] at hr ⊢; omega),
+  · rw [rr₂ r (by simp [BIS] at hr ⊢; omega),
       rr₁]
+  all_goals try rw [r₂ _ (by decide) (by decide) (by decide) (by decide)]
   · rw [mm₂ a (Or.inl (by omega)), m₁]
-  · rw [r₂ _ (by decide) (by decide) (by decide) (by decide), v9]
-  · rw [r₂ _ (by decide) (by decide) (by decide) (by decide), v72]
-  · rw [r₂ _ (by decide) (by decide) (by decide) (by decide), v73]
-  · rw [r₂ _ (by decide) (by decide) (by decide) (by decide), v80]
+  · rw [v9]
+  · rw [v72]
+  · rw [v73]
+  · rw [v80]
 
 end
 

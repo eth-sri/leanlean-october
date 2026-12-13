@@ -56,7 +56,7 @@ def Bedge (r : ℕ) : Bool :=
 
 theorem Bedge_env (r : ℕ) (h : envR r) : Bedge r = false := by
   unfold envR at h
-  simp only [Bedge, Bprim, Bool.or_eq_false_iff, decide_eq_false_iff_not, K1, ALLOC] at h ⊢
+  simp [Bedge, Bprim, K1, ALLOC] at h ⊢
   omega
 
 variable {P : Polygon} {W : ℕ} {H : Host} {C : Chain} {z : Point} {σ : ℝ}
@@ -69,7 +69,7 @@ def cand0 : Stmt := .instr (.constN 140220 0)
 theorem cand0_exec (c : Config) (hw : WordsBounded W c) {S : Set Point} (h : NoHit S z σ) :
     ∃ c' k, Exec P W cand0 c c' k ∧ k = 1 ∧ CandAt P C c' 140220 S z σ ∧
       FrameB Bedge c c' := by
-  refine ⟨_, _, Exec.constN hw 140220 0 (by have := hw; exact Nat.zero_le _), rfl,
+  refine ⟨_, _, Exec.constN hw 140220 0 (by omega), rfl,
     ⟨by simp, fun _ => h, fun h' => by simp at h'⟩, frameB_upd c 0 (by decide)⟩
 
 /-- The candidate from the record at `A` and the position in `e`, `h`. -/
@@ -89,7 +89,7 @@ theorem candFrom_exec (c : Config) (hw : WordsBounded W c) (hW1 : 1 ≤ W) {A e 
   obtain ⟨c₁, e₁, v₁, k₁, rr₁, m₁, rm₁, o₁⟩ := copies_exec (P := P) [(140221, A),
     (140222, A + 1), (140223, A + 2), (140224, A + 3), (140225, e), (140226, h)] c hw
     (by simp; omega) (by simp)
-  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at v₁
+  simp at v₁
   obtain ⟨w1, w2, w3, w4, w5, w6⟩ := v₁
   have e₂ := Exec.constN (P := P) e₁.wb_right 140220 1 hW1
   set c₂ : Config := { c₁ with nreg := upd c₁.nreg 140220 1 } with hc₂
@@ -103,7 +103,7 @@ theorem candFrom_exec (c : Config) (hw : WordsBounded W c) (hW1 : 1 ≤ W) {A e 
   refine ⟨fun r hr => ?_, fun r _ => by rw [show c₂.rreg = c₁.rreg from rfl, rr₁], by
     show c₁.nmem = c.nmem; exact m₁, by show c₁.rmem = c.rmem; exact rm₁,
     by show c₁.output = c.output; exact o₁⟩
-  simp only [Bedge, Bool.or_eq_false_iff, decide_eq_false_iff_not] at hr
+  simp [Bedge] at hr
   rw [g r (by omega), k₁ r (by simp; omega)]
 
 /-! ## Ahead of the origin -/
@@ -126,7 +126,7 @@ theorem aheadT_exec (c : Config) (hw : WordsBounded W c) (E : ShEnv P W H C z σ
     obtain ⟨c', k, ex, hk, bt, f⟩ := xLess_exec E.hG hW c hw hA (by norm_num) hdst E.k1 (AbsRec.weak hx)
       E.ox (Or.inl hne)
     refine ⟨c', _, .ifLtN_true hs ex, by omega, bt.congr ?_, f⟩
-    rw [hσ]; constructor <;> intro h <;> linarith
+    simp_all
   · have hσ : σ = 1 := E.sig.2.1 (by rw [E.k1] at hs; have := E.sig.1; omega)
     obtain ⟨c', k, ex, hk, bt, f⟩ := xLess_exec E.hG hW c hw (by norm_num) hA hdst E.k1 E.ox
       (AbsRec.weak hx) (Or.inl (Ne.symm hne))
@@ -154,16 +154,12 @@ theorem nearT_exec (c : Config) (hw : WordsBounded W c) (E : ShEnv P W H C z σ 
     obtain ⟨c', k, ex, hk, bt, f⟩ := xLess_exec E.hG hW c hw (by norm_num) (by norm_num) hdst E.k1
       (AbsRec.weak hU) (AbsRec.weak hV) (Or.inr ⟨st hU, st hV⟩)
     refine ⟨c', _, .ifLtN_true hs ex, by omega, bt.congr ?_, f⟩
-    rw [hσ]; constructor <;> intro h
-    · intro h'; linarith
-    · push Not at h; linarith
+    simp_all
   · have hσ : σ = 1 := E.sig.2.1 (by rw [E.k1] at hs; have := E.sig.1; omega)
     obtain ⟨c', k, ex, hk, bt, f⟩ := xLess_exec E.hG hW c hw (by norm_num) (by norm_num) hdst E.k1
       (AbsRec.weak hV) (AbsRec.weak hU) (Or.inr ⟨st hV, st hU⟩)
     refine ⟨c', _, .ifLtN_false hs ex, by omega, bt.congr ?_, f⟩
-    rw [hσ]; constructor <;> intro h
-    · intro h'; linarith
-    · push Not at h; linarith
+    simp_all
 
 end
 

@@ -33,22 +33,16 @@ theorem exists_first_exit_dir {D : Set Point} (hD : IsOpen D) {z : Point} (hz : 
       ((z.1 + σ * s, z.2) : Point) ∉ D := by
   rcases hσ with rfl | rfl
   · obtain ⟨s, hs, h1, h2⟩ := exists_first_exit hD hz (R := B) (fun x hx => (abs_lt.1 (hB x hx)).2)
-    exact ⟨s, hs, fun s' hs' => by rw [one_mul]; exact h1 s' hs', by rw [one_mul]; exact h2⟩
+    grind
   · set f : Point → Point := fun p => (-p.1, p.2)
     have hf : Continuous f := by fun_prop
     set D' := f ⁻¹' D
-    have hD' : IsOpen D' := hD.preimage hf
-    have hz' : ((-z.1, z.2) : Point) ∈ D' := by show f (-z.1, z.2) ∈ D; simpa [f] using hz
+    have hD' := hD.preimage hf
+    have hz' : ((-z.1, z.2) : Point) ∈ D' := by grind
     obtain ⟨s, hs, h1, h2⟩ := exists_first_exit hD' hz' (R := B) (fun x hx => by
       have := hB _ hx; simp only [f] at this; rw [abs_neg] at this; exact (abs_lt.1 this).2)
     refine ⟨s, hs, fun s' hs' => ?_, ?_⟩
-    · have := h1 s' hs'
-      simp only [D', f, mem_preimage] at this
-      rw [show z.1 + -1 * s' = -(-z.1 + s') by ring]; exact this
-    · intro h
-      apply h2
-      simp only [D', f, mem_preimage]
-      rw [show -(-z.1 + s) = z.1 + -1 * s by ring]; exact h
+    all_goals grind
 
 variable {Q : Polygon} {S : Set (Set Point)} {R : Set Point}
 
@@ -113,7 +107,7 @@ theorem ray_hit (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S)
       split_ifs
       · exact ⟨j, hj', rfl⟩
       · exact ⟨Q.n - 1 - j, by omega, FactsInterior.rev_vtx Q j hj'⟩
-    exact hvQ k hk (by rw [← hkv, ← h])
+    exact hvQ k hk (by grind)
   obtain ⟨p, hp, t, ht, hqe⟩ := exists_openEdge_of_mem_boundary M.W hqb hqv
   have hpt : sidePt M.W p t = q := hqe.symm
   -- the segment lies in `R`
@@ -178,7 +172,7 @@ theorem ray_hit (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S)
   have hxu := (cyc_unwrap hlb hlb hrb hxb hab').1 hin
   rw [unwrapK_self] at hxu
   set xx := unwrapK n a ((p : ℝ) + t) with hxx
-  have hxa : ukey M S X i_l 0 < xx := by rw [hu0]; exact hxu.1
+  have hxa : ukey M S X i_l 0 < xx := by linarith
   have hxd : xx < ukey M S X i_l d := by rw [hA.hud]; exact hxu.2
   have hd0 := hA.hd0
   have hdN := hA.hdN
@@ -211,7 +205,7 @@ theorem ray_hit (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S)
     Nat.mod_lt _ (by omega), by rw [Nat.mod_add_mod, add_assoc],
     (xx - ukey M S X i_l j) / (ukey M S X i_l (j + 1) - ukey M S X i_l j),
     ⟨div_nonneg (by linarith) (by linarith), (div_le_one (by linarith)).2 (by linarith)⟩, ?_,
-    r0, hr0, fun x hx hxD => hnear0 x (by rw [hpt]; exact hx) hxD⟩
+    r0, hr0, fun x hx hxD => hnear0 x (by grind) hxD⟩
   rw [e2, e3, lerp_lerp]
   calc q = hostPt M.W (wrapK n xx) := hw.symm
     _ = _ := e1
@@ -248,7 +242,7 @@ theorem region_abs_le (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S)
     apply hηV
     rw [Finset.coe_image]
     exact ⟨(Q.vtx i).2, Finset.mem_image.2 ⟨i, Finset.mem_range.2 hi, rfl⟩, by
-      simp only [z'] at e; simp only; linarith⟩
+      simp [z'] at e; simp only; linarith⟩
   -- the coordinates of a convex combination of host points
   have hcomb : ∀ i i', i < nk M S R → i' < nk M S R → ∀ lam ∈ Icc (0 : ℝ) 1,
       |(lerp (hostPt M.W (hk M S R i)) (hostPt M.W (hk M S R i')) lam).1| ≤ B ∧
@@ -260,19 +254,13 @@ theorem region_abs_le (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S)
       intro u v hu hv
       rw [abs_le] at *
       constructor <;> nlinarith [hlam.1, hlam.2, hu.1, hu.2, hv.1, hv.2]
-    exact ⟨key _ _ a1 b1, key _ _ a2 b2⟩
+    simp_all
   obtain ⟨s, hs, i, i', hi, hi', -, lam, hlam, he, -⟩ :=
     ray_hit hQ hFam hne hR hz'R hvQ (Or.inl rfl)
   obtain ⟨s₂, hs₂, j, j', hj, hj', -, lam₂, hlam₂, he₂, -⟩ :=
     ray_hit hQ hFam hne hR hz'R hvQ (Or.inr rfl)
   have c1 := hcomb i i' hi hi' lam hlam
-  have c2 := hcomb j j' hj hj' lam₂ hlam₂
-  rw [← he] at c1
-  rw [← he₂] at c2
-  simp only [z'] at c1 c2
-  simp only [abs_le] at c1 c2
-  refine ⟨abs_lt.2 ⟨by linarith [c2.1.1], by linarith [c1.1.2]⟩,
-    abs_lt.2 ⟨by linarith [c1.2.1], by linarith [c1.2.2]⟩⟩
+  grind
 
 end
 

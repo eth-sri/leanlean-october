@@ -53,7 +53,7 @@ theorem pc0_pts {x y : WPos} (hxn : x.edge < 2 * C.m + 7) (hyn : y.edge < 2 * C.
         lerp ((chainModel C).wa (pcEdge (2 * C.m + 7) x.edge d))
           ((chainModel C).wb (pcEdge (2 * C.m + 7) x.edge d))
           (pcB (pcD (2 * C.m + 7) x.edge y.edge) ((chainModel C).param Q y) d) := by
-  have hnW : (chainModel C).W.n = 2 * C.m + 7 := chainModel_n C
+  have hnW := chainModel_n C
   set n := 2 * C.m + 7
   set D := pcD n x.edge y.edge
   constructor
@@ -85,8 +85,6 @@ theorem pc0_ab {x y : WPos} {N : ℕ} (hx : ProperPos (chainModel C) Q N x)
         ((chainModel C).param Q y) d ∧
       pcB (pcD (2 * C.m + 7) x.edge y.edge) ((chainModel C).param Q y) d ≤ 1 := by
   have hx0 := hx.1
-  have hx1 := hx.2.1
-  have hy0 := hy.1
   have hy1 := hy.2.1
   unfold pcA pcB
   by_cases h0 : d = 0 <;> by_cases hD : d = pcD (2 * C.m + 7) x.edge y.edge
@@ -97,9 +95,9 @@ theorem pc0_ab {x y : WPos} {N : ℕ} (hx : ProperPos (chainModel C) Q N x)
       rw [← hD, h0] at this
       unfold pcEdge at this; rw [Nat.add_zero, Nat.mod_eq_of_lt hxn] at this; exact this
     exact ⟨hx0, (piece0_nowrap hx hy hxy hxn hwt).le, hy1.le⟩
-  · rw [ite_eq_left h0, ite_eq_right hD]; exact ⟨hx0, hx1.le, le_rfl⟩
-  · rw [ite_eq_right h0, ite_eq_left hD]; exact ⟨le_rfl, hy0, hy1.le⟩
-  · rw [ite_eq_right h0, ite_eq_right hD]; exact ⟨le_rfl, zero_le_one, le_rfl⟩
+  · rw [ite_eq_left h0, ite_eq_right hD]; exact ⟨hx0, hx.2.1.le, le_rfl⟩
+  · rw [ite_eq_right h0, ite_eq_left hD]; exact ⟨le_rfl, hy.1, hy1.le⟩
+  · simp_all
 
 
 /-- The segments `0 … d' - 1` of a kind-0 piece. -/
@@ -126,18 +124,18 @@ theorem segSet_full {N : ℕ} {x y : WPos} (hx : ProperPos (chainModel C) Q N x)
       (chainModel C).arcSet ((chainModel C).key Q x) ((chainModel C).key Q y) := by
   rw [piece0_union hx hy hxn hyn hwt]
   unfold segSet pcSet
-  have hnW : (chainModel C).W.n = 2 * C.m + 7 := chainModel_n C
+  have hnW := chainModel_n C
   ext p
-  simp only [mem_iUnion, List.mem_range, exists_prop]
+  simp [mem_iUnion, List.mem_range, exists_prop]
   constructor
   · rintro ⟨d, hd, hp⟩
     refine ⟨d, hd, ?_⟩
-    obtain ⟨hU, hV⟩ := pc0_pts (Q := Q) hxn hyn (d := d) (by omega)
+    obtain ⟨hU, hV⟩ := pc0_pts hxn hyn (d := d) (by omega)
     obtain ⟨a0, ab, b1⟩ := pc0_ab hx hy hxn hyn hwt d
-    rw [hnW, subSeg_eq_seg _ _ ab, ← hU, ← hV]; exact hp
+    rwa [hnW, subSeg_eq_seg _ _ ab, ← hU, ← hV]
   · rintro ⟨d, hd, hp⟩
     refine ⟨d, hd, ?_⟩
-    obtain ⟨hU, hV⟩ := pc0_pts (Q := Q) hxn hyn (d := d) (by omega)
+    obtain ⟨hU, hV⟩ := pc0_pts hxn hyn (d := d) (by omega)
     obtain ⟨a0, ab, b1⟩ := pc0_ab hx hy hxn hyn hwt d
     rw [hnW, subSeg_eq_seg _ _ ab, ← hU, ← hV] at hp; exact hp
 

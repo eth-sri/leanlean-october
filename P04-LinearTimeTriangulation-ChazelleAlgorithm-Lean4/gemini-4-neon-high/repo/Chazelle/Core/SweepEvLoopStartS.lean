@@ -27,8 +27,6 @@ theorem getD_d5 {l : List (ℕ × ℕ × ℕ × ℕ × ℕ)} {i : ℕ} (h : i < 
 theorem getD_d5' {l : List (ℕ × ℕ × ℕ × ℕ × ℕ)} {i : ℕ} (h : i < l.length) :
     l.getD i d5 = l[i] := List.getD_eq_getElem _ _ h
 
-set_option maxHeartbeats 16000000 in
-set_option maxRecDepth 20000 in
 /-- **One stop step.** -/
 theorem stStep_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
     {Ok : Polygon → Model → Prop} {J : Merge.Junction} {N₁ N₂ : NF}
@@ -49,7 +47,7 @@ theorem stStep_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
   have hK₀ := E.hK.fix hI
   have hP := E.hP
   have hNF := E.hNF₂
-  have hAW : c.nreg ALLOC ≤ W := hI.hw.1 ALLOC
+  have hAW := hI.hw.1 ALLOC
   have hW4 : 4 ≤ W := by have := E.hWh; unfold hostWords at this; omega
   obtain ⟨⟨hpKn, hpKp, hpK6⟩, hoK, -⟩ := startMathTask P J N₂ hP hNF
   have hoK' : offK P J (pK0 J) 0 = Lst J := by
@@ -59,8 +57,7 @@ theorem stStep_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
   set i := c.nreg sP with hid
   have nob : ∀ j, j < 10000 → bandOf (sw j) ∉ oracleBands := fun j hj => not_oracle_sw (by unfold sw; omega) (by unfold sw; omega)
   unfold stStep
-  refine (IRS.ite (K := 11990) (fun hlt => ?_) (fun hge => ?_)).mono
-    (by unfold stStepK; omega) (fun _ h => h)
+  refine (IRS.ite (K := 11990) (fun hlt => ?_) (fun hge => ?_)).weaken (by decide)
   swap
   · refine IRS.skip hI ⟨⟨sN, sP2, sPl, sAt, sLen, sLab, sReg, aF1, aFi⟩,
       fun hi => absurd hi (by omega), fun _ => rfl, fun _ _ _ _ => rfl, le_rfl, fun _ _ => rfl⟩
@@ -72,8 +69,7 @@ theorem stStep_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
   obtain ⟨-, -, -, hsL⟩ := stop_facts hst hi
   -- 1. load the stop
   have hok1 : okB W c.nmem lsStLoad c.nreg := stLoad_ok _ _ hK₀.2.1 (by omega)
-  refine IRS.seq (K₁ := 7) (K₂ := 11008 + 84) (IRS.block lsStLoad hI hok1) ?_ |>.mono
-    (by simp) (fun _ h => h)
+  refine IRS.seq (K₁ := 7) (K₂ := 11008 + 84) (IRS.block lsStLoad hI hok1) ?_ |>.weaken
   rintro c₁ hI₁ hA₁ - hc₁
   obtain ⟨v1E, v1H⟩ := stLoad_val c.nmem c.nreg hK₀.2.1
   have hm1 : c₁.nmem = c.nmem := by rw [hc₁]
@@ -127,7 +123,7 @@ theorem stStep_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
   refine IRS.ite (K := 82) (fun h => ?_) (fun h => ?_)
   · -- the stop lies beyond the key
     rw [k0₂] at h
-    have hgt : Lst J < soff P J rs[i] := hb2.2.1 (by have := hb2.1; omega)
+    have hgt := hb2.2.1 (by have := hb2.1; omega)
     exact IRS.skip hI₂ ⟨stI_congr ⟨sN, sP2, sPl, sAt, sLen, sLab, sReg, aF1, aFi⟩ keepS,
       fun hi' he => absurd he (ne_of_gt hgt), fun _ => keepS sP (Or.inr (Or.inr rfl)), fr12,
       by omega, hm12⟩
@@ -144,7 +140,7 @@ theorem stStep_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
       simp only [Nat.zero_add] at this
       have e2 : soff P J rs[2] = Lst J := by
         have : rs[i] = rs[2] := by simp [hi2]
-        rw [← this]; exact hat
+        rwa [← this]
       linarith
     have hax := hAR i (by omega)
     rw [getD_d5 (by omega)] at hax
@@ -153,14 +149,13 @@ theorem stStep_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
     rw [getD_d5 hi, getD_d5 (show i < ax.length by omega)] at haux'
     obtain ⟨ax1, -, axn, axl, axm, -⟩ := haux'
     -- the auxiliary record
-    have sP2' : c₂.nreg sP = i := keepS sP (Or.inr (Or.inr rfl))
+    have sP2' := keepS sP (Or.inr (Or.inr rfl))
     have aB2 : c₂.nreg aB = c.nreg aB := k12 _ (nob _ (by norm_num)) (by simp [aB, zX, sw])
       (by simp [aB, zE, sw]) (by simp [aB, zH, sw]) (by simp [aB, zO, sw]) (by simp [aB, zO, sw])
       (by simp [aB, ALLOC, sw])
     have hok3 : okB W c₂.nmem stAux c₂.nreg := stAux_ok _ _ (E.hK.fix hI₂).2.1 (by
       rw [aB2, sP2']; have := hlay.2; omega)
-    refine IRS.seq (K₁ := 11) (K₂ := 70 + 1) (IRS.block stAux hI₂ hok3) ?_ |>.mono
-      (by simp) (fun _ h => h)
+    refine IRS.seq (K₁ := 11) (K₂ := 70 + 1) (IRS.block stAux hI₂ hok3) ?_ |>.weaken
     rintro c₃ hI₃ - - hc₃
     obtain ⟨v3A, v3N, v3L, v3M⟩ := stAux_val c₂.nmem c₂.nreg (E.hK.fix hI₂).2.1
     have mm : ∀ k, k < 5 → c₂.nmem (c.nreg aB + 5 * i + k) = c.nmem (c.nreg aB + 5 * i + k) :=
@@ -190,7 +185,7 @@ theorem stStep_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
         (by simp [ALLOC, zL, sw]) (by simp [ALLOC, zM, sw])
     -- the labels
     have n3 : c₃.nreg kN ≤ 4 := by
-      rw [keep3 kN (Or.inl (Or.inl rfl)), keepS kN (Or.inl (Or.inl rfl))]; exact sN
+      rwa [keep3 kN (Or.inl (Or.inl rfl)), keepS kN (Or.inl (Or.inl rfl))]
     refine IRS.seq (K₁ := 70) (K₂ := 1) (stLabs_irs hI₃ E.hK n3 (by rw [e3A]; exact ax1) hW4) ?_
     rintro c₄ hI₄ hA₄ - ⟨n4, l4, a4, f4, m4⟩
     -- advance the pointer
@@ -263,7 +258,7 @@ theorem stStep_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
     · rw [f5 _ (by simp [aF, sP, sw]), a4]
       split_ifs
       · omega
-      · rw [aF3]; exact aF1
+      · rwa [aF3]
     · rw [f5 _ (by simp [aF, sP, sw]), a4, v5]
       by_cases ha : c₃.nreg zA = 1
       · rw [ite_eq_left ha]

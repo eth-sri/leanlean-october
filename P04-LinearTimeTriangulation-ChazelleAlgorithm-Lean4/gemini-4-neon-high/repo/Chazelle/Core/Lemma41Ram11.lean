@@ -50,7 +50,6 @@ section proofs
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 8000000 in
 theorem lvInit_exec {c : Config} (hw : WordsBounded W c) {B j γ₀ : ℕ}
     (h66 : c.nreg 160066 = B) (h14 : c.nreg 160014 = j) (h33 : c.nreg 160033 = γ₀)
     (h24 : c.nreg 160024 = 1) (hW : γ₀ + 1 ≤ W) :
@@ -61,15 +60,8 @@ theorem lvInit_exec {c : Config} (hw : WordsBounded W c) {B j γ₀ : ℕ}
         c'.nreg r = c.nreg r) ∧
       c'.nmem = c.nmem ∧ c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
   unfold lvInit
-  exec_block
-  all_goals try (config_simp; (try simp only [h66, h14, h33, h24]); omega)
-  refine ⟨rfl, ‹_›, by config_simp, by config_simp, by config_simp; exact h66,
-    by config_simp; simp only [h14, h24], by config_simp; simp only [h33, h24],
-    fun r a1 a2 a3 a4 a5 => ?_, rfl, rfl, rfl, rfl⟩
-  simp only
-  repeat (rw [Machine.upd_other _ _ _ (by omega)])
+  exec_block_grind
 
-set_option maxHeartbeats 8000000 in
 theorem tgtS_exec {c : Config} (hw : WordsBounded W c) :
     ∃ c' k, Exec P W tgtS c c' k ∧ k ≤ 2 ∧ WordsBounded W c' ∧
       c'.nreg 160034 = (if c.nreg 160014 < c.nreg 160083 then c.nreg 160032 else c.nreg 160034) ∧
@@ -80,16 +72,12 @@ theorem tgtS_exec {c : Config} (hw : WordsBounded W c) :
         (block [.copyN 160034 160032]) c c' k ∧ k = 1 ∧ WordsBounded W c' ∧
         c'.nreg 160034 = c.nreg 160032 ∧ (∀ r, r ≠ 160034 → c'.nreg r = c.nreg r) ∧
         c'.nmem = c.nmem ∧ c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
-      exec_block
-      refine ⟨rfl, ‹_›, by config_simp, fun r hr => ?_, rfl, rfl, rfl, rfl⟩
-      simp only
-      repeat (rw [Machine.upd_other _ _ _ (by omega)])
+      exec_block_grind
     exact ⟨c', k + 1, .ifLtN_true h e, by omega, hw', by rw [ite_eq_left h]; exact h34, fr, hm, hrr,
       hrm, ho⟩
   · exact ⟨c, 2, .ifLtN_false h (.skip hw), le_rfl, hw, by rw [ite_eq_right h], fun _ _ => rfl, rfl,
       rfl, rfl, rfl⟩
 
-set_option maxHeartbeats 8000000 in
 theorem lvFin_exec {c : Config} (hw : WordsBounded W c) :
     ∃ c' k, Exec P W lvFin c c' k ∧ k = 3 ∧ WordsBounded W c' ∧
       c'.nreg 160066 = c.nreg 160094 ∧ c'.nreg 160014 = c.nreg 160064 ∧
@@ -97,13 +85,8 @@ theorem lvFin_exec {c : Config} (hw : WordsBounded W c) :
       (∀ r, r ≠ 160066 → r ≠ 160014 → r ≠ 160033 → c'.nreg r = c.nreg r) ∧
       c'.nmem = c.nmem ∧ c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
   unfold lvFin
-  exec_block
-  refine ⟨rfl, ‹_›, by config_simp, by config_simp, by config_simp, fun r a1 a2 a3 => ?_, rfl,
-    rfl, rfl, rfl⟩
-  simp only
-  repeat (rw [Machine.upd_other _ _ _ (by omega)])
+  exec_block_grind
 
-set_option maxHeartbeats 16000000 in
 /-- **One level of the merge tree on the RAM.** -/
 theorem level_exec (hG : GoodEnv P) (hWh : hostWords P.n ≤ W) (hWn : P.n + 3 ≤ W)
     {sM : Stmt} {κ F G H : ℕ → ℕ} {X : MemCtx} {Ok : Polygon → Model → Prop}
@@ -137,28 +120,22 @@ theorem level_exec (hG : GoodEnv P) (hWh : hostWords P.n ≤ W) (hWn : P.n + 3 �
   have hAl : ALLOC = 9999 := rfl
   simp only [lvCost] at hbud ⊢
   set t := lvTgt Gl ns.length γ₀ with htdef
-  have hlen' : (pairUp ns t).length = (ns.length + 1) / 2 := pairUp_length ns t
+  have hlen' := pairUp_length ns t
   -- 1. init
   obtain ⟨c1, k1, e1, hk1, hw1, i62, i64, i65, i67, i34, fr1, hm1, hrr1, hrm1, ho1⟩ :=
-    lvInit_exec (P := P) hw h66 h14 h33 h24 hγW
+    lvInit_exec hw h66 h14 h33 h24 hγW
   have r1 : ∀ r, 160000 ≤ r → r < 160034 → c1.nreg r = c.nreg r := fun r a b =>
     fr1 r (by omega) (by omega) (by omega) (by omega) (by omega)
   have r1' : ∀ r, 160067 < r → c1.nreg r = c.nreg r := fun r a =>
     fr1 r (by omega) (by omega) (by omega) (by omega) (by omega)
   -- 2. the target
-  obtain ⟨c2, k2, e2, hk2, hw2, t34, fr2, hm2, hrr2, hrm2, ho2⟩ := tgtS_exec (P := P) hw1
-  have t34' : c2.nreg 160034 = t := by
-    rw [t34, r1 _ (by omega) (by omega), r1' _ (by omega), r1 _ (by omega) (by omega), i34, h14,
-      h83, h32, htdef]
-    unfold lvTgt; rfl
+  obtain ⟨c2, k2, e2, hk2, hw2, t34, fr2, hm2, hrr2, hrm2, ho2⟩ := tgtS_exec hw1
+  have t34' : c2.nreg 160034 = t := by grind [lvTgt]
   have r2 : ∀ r, r ≠ 160034 → r ≠ 160062 → r ≠ 160064 → r ≠ 160065 → r ≠ 160067 →
       c2.nreg r = c.nreg r := fun r a1 a2 a3 a4 a5 => by
     rw [fr2 r a1]; exact fr1 r a2 a3 a4 a5 a1
-  have m2 : c2.nmem = c.nmem := by rw [hm2, hm1]
-  have hA2 : c2.nreg ALLOC = A0 := by
-    rw [r2 _ (by rw [hAl]; omega) (by rw [hAl]; omega) (by rw [hAl]; omega)
-      (by rw [hAl]; omega) (by rw [hAl]; omega)]; exact hA
-  -- 3. the pair loop
+  have m2 : c2.nmem = c.nmem := by simp_all
+  have hA2 : c2.nreg ALLOC = A0 := by simp_all
   have hbud' : A0 + ∑ q ∈ range (ns.length / 2), (pairCost κ F G H ns γ₀ q + 8) ≤ W := by
     have : ∑ q ∈ range (ns.length / 2), (pairCost κ F G H ns γ₀ q + 8) ≤
         ∑ q ∈ range (ns.length / 2), (pairCost κ F G H ns γ₀ q + 331) :=
@@ -175,7 +152,7 @@ theorem level_exec (hG : GoodEnv P) (hWh : hostWords P.n ≤ W) (hWn : P.n + 3 �
     (by rw [r2 _ (by omega) (by omega) (by omega) (by omega) (by omega)]; exact h81)
     (by rw [r2 _ (by omega) (by omega) (by omega) (by omega) (by omega)]; exact h83)
     (by rw [r2 _ (by omega) (by omega) (by omega) (by omega) (by omega)]; exact h84)
-    (by rw [m2]; exact hL) hc hB hγ hγ1 (by rw [m2]; exact hXh) (by rw [m2]; exact hcap) htg
+    (by grind) hc hB hγ hγ1 (by grind) (by grind) htg
     hbud'
   have hst' := hst
   obtain ⟨-, -, -, -, s3A0, s3A1, s3m, s3rm, s3o, s3r, s3rr, s3X, s3cap, -⟩ := hst'
@@ -186,7 +163,7 @@ theorem level_exec (hG : GoodEnv P) (hWh : hostWords P.n ≤ W) (hWn : P.n + 3 �
       (by rw [r2 _ (by omega) (by omega) (by omega) (by omega) (by omega)]; exact h14)
       (by rw [r2 _ (by omega) (by omega) (by omega) (by omega) (by omega)]; exact h24)
       (by rw [r2 _ (by omega) (by omega) (by omega) (by omega) (by omega)]; exact h83)
-      (by rw [m2]; exact hL) hB (by
+      (by grind) hB (by
         have : ∑ q ∈ range (ns.length / 2), (pairCost κ F G H ns γ₀ q + 8) ≤
             ∑ q ∈ range (ns.length / 2), (pairCost κ F G H ns γ₀ q + 331) :=
           Finset.sum_le_sum fun _ _ => by omega
@@ -194,12 +171,12 @@ theorem level_exec (hG : GoodEnv P) (hWh : hostWords P.n ≤ W) (hWn : P.n + 3 �
   -- 5. the rebuild
   set B' := c4.nreg ALLOC with hB'
   have c4_24 : c4.nreg 160024 = 1 := by
-    rw [fr43 _ (not_pairRG (by omega)) (by rw [hAl]; omega),
-      s3r _ (bandOK_l41 (by omega) (by omega)) (not_pairRG (by omega)) (by rw [hAl]; omega),
+    rw [fr43 _ (not_pairRG (by omega)) (by omega),
+      s3r _ (bandOK_l41 (by omega) (by omega)) (not_pairRG (by omega)) (by omega),
       r2 _ (by omega) (by omega) (by omega) (by omega) (by omega)]; exact h24
   have c4_80 : c4.nreg 160080 = 2 := by
-    rw [fr43 _ (not_pairRG (by omega)) (by rw [hAl]; omega),
-      s3r _ (bandOK_l41 (by omega) (by omega)) (not_pairRG (by omega)) (by rw [hAl]; omega),
+    rw [fr43 _ (not_pairRG (by omega)) (by omega),
+      s3r _ (bandOK_l41 (by omega) (by omega)) (not_pairRG (by omega)) (by omega),
       r2 _ (by omega) (by omega) (by omega) (by omega) (by omega)]; exact h80
   have hsum8 : ∑ q ∈ range (ns.length / 2), (pairCost κ F G H ns γ₀ q + 8) + 13 * (pairUp ns t).length ≤
       ∑ q ∈ range (ns.length / 2), (pairCost κ F G H ns γ₀ q + 331) + 13 * ((ns.length + 1) / 2) := by
@@ -208,19 +185,18 @@ theorem level_exec (hG : GoodEnv P) (hWh : hostWords P.n ≤ W) (hWn : P.n + 3 �
       Finset.sum_le_sum fun _ _ => by omega
     rw [hlen']; omega
   obtain ⟨c5, k5, e5, hk5, hw5, a5, a5k, b94, hent, hout, fr54, hrr54, hrm54, ho54⟩ :=
-    rbS_exec (P := P) hw4 (J := (pairUp ns t).length) (e := ee) rfl c64 c4_24 c4_80
+    rbS_exec hw4 (J := (pairUp ns t).length) (e := ee) rfl c64 c4_24 c4_80
       (fun h => h63) (fun q hq => (hcell q hq).1) (fun q hq h1 => (hcell q hq).2.1 h1)
       (by omega)
-  have hLv : LevelAt P c5.nmem (B' + 2 * (pairUp ns t).length) B' hp (pairUp ns t) :=
+  have hLv :=
     levelAt_of_cells hcell hent (fun a ha => hout a (Or.inl ha))
   -- 6. the end
   obtain ⟨c6, k6, e6, hk6, hw6, f66, f14, f33, fr65, hm65, hrr65, hrm65, ho65⟩ :=
-    lvFin_exec (P := P) hw5
-  have hA6 : c6.nreg ALLOC = B' + 2 * (pairUp ns t).length := by
-    rw [fr65 _ (by rw [hAl]; omega) (by rw [hAl]; omega) (by rw [hAl]; omega)]; exact a5
+    lvFin_exec hw5
+  have hA6 : c6.nreg ALLOC = B' + 2 * (pairUp ns t).length := by simp_all
   have mem64 : ∀ a, a < B' → c6.nmem a = c4.nmem a := fun a ha => by
     rw [hm65]; exact hout a (Or.inl ha)
-  have hA3 : A0 ≤ c3.nreg ALLOC := s3A0
+  have hA3 := s3A0
   have f33' : c6.nreg 160033 = t := by
     rw [f33, fr54 _ (by unfold RbRG; omega) (by rw [hAl]; omega),
       fr43 _ (not_pairRG (by omega)) (by rw [hAl]; omega),

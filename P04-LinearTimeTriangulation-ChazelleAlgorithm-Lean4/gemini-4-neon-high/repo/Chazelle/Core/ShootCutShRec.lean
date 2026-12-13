@@ -104,7 +104,7 @@ theorem rec9_append {mem mem' : ℕ → ℕ} {L : ℕ} {ps : List Pc} {pc : Pc}
       mem' (L + 1 + 9 * ps.length + 8) = pc.pw) :
     Rec9 mem' L (ps ++ [pc]) := by
   intro i hi
-  simp only [List.length_append, List.length_singleton] at hi
+  simp [List.length_append, List.length_singleton] at hi
   rcases (show i < ps.length ∨ i = ps.length by omega) with hlt | rfl
   · rw [List.getElem_append_left hlt]
     obtain ⟨a0, a1, a2, a3, a4, a58⟩ := hold i hlt
@@ -112,11 +112,8 @@ theorem rec9_append {mem mem' : ℕ → ℕ} {L : ℕ} {ps : List Pc} {pc : Pc}
       by rw [hsame _ (by omega)]; exact a2, by rw [hsame _ (by omega)]; exact a3,
       by rw [hsame _ (by omega)]; exact a4, fun hk => ?_⟩
     obtain ⟨b5, b6, b7, b8⟩ := a58 hk
-    exact ⟨by rw [hsame _ (by omega)]; exact b5, by rw [hsame _ (by omega)]; exact b6,
-      by rw [hsame _ (by omega)]; exact b7, by rw [hsame _ (by omega)]; exact b8⟩
-  · rw [List.getElem_append_right (le_refl _)]
-    simp only [Nat.sub_self, List.getElem_cons_zero]
-    exact ⟨h0, h1, h2, h3, h4, h58⟩
+    grind
+  · simp_all
 
 /-! ## The contract of `shEmit` -/
 
@@ -142,11 +139,7 @@ theorem shStoreB_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W 
       (∀ a, a < p → c'.nmem a = c.nmem a) ∧
       (∀ x, x ≠ 140100 → c'.nreg x = c.nreg x) := by
   unfold shStoreB
-  exec_block
-  all_goals first | (config_simp; rw [h00, h03]; omega) | skip
-  refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, fun a ha => ?_, fun x hx => ?_⟩
-  all_goals simp only [upd, Config.nreg_mk, Config.nmem_mk, h00, h03]
-  all_goals first | (split_ifs <;> first | rfl | omega) | skip
+  exec_block_grind
 
 theorem shStore_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) {p : ℕ}
     (h00 : c.nreg 140100 = p) (h03 : c.nreg 140103 = 1) (hp : p + 9 ≤ W) :
@@ -157,23 +150,21 @@ theorem shStore_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c
       c'.nmem (p + 6) = c.nreg 150056 ∧ c'.nmem (p + 7) = c.nreg 150057 ∧
       c'.nmem (p + 8) = c.nreg 150058 ∧ (∀ a, a < p → c'.nmem a = c.nmem a) ∧
       (∀ x, x ≠ 140100 → c'.nreg x = c.nreg x) := by
-  obtain ⟨c₁, k₁, e₁, hk₁, q00, q0, q1, q2, q3, q4, qm, qr⟩ := shStoreA_exec (P := P) c hw h00 h03 hp
-  obtain ⟨c₂, k₂, e₂, hk₂, u00, u5, u6, u7, u8, um, ur⟩ := shStoreB_exec (P := P) c₁ e₁.wb_right
+  obtain ⟨c₁, k₁, e₁, hk₁, q00, q0, q1, q2, q3, q4, qm, qr⟩ := shStoreA_exec c hw h00 h03 hp
+  obtain ⟨c₂, k₂, e₂, hk₂, u00, u5, u6, u7, u8, um, ur⟩ := shStoreB_exec c₁ e₁.wb_right
     q00 (by rw [qr _ (by omega), h03]) (by omega)
   refine ⟨c₂, _, .seq e₁ e₂, by omega, by rw [u00], by rw [um _ (by omega), q0],
     by rw [um _ (by omega), q1], by rw [um _ (by omega), q2], by rw [um _ (by omega), q3],
     by rw [um _ (by omega), q4], by rw [u5, qr _ (by omega)], ?_, ?_, ?_,
     fun a ha => by rw [um _ (by omega), qm _ ha], fun x hx => by rw [ur x hx, qr x hx]⟩
-  · rw [show p + 6 = p + 5 + 1 by omega, u6, qr _ (by omega)]
-  · rw [show p + 7 = p + 5 + 2 by omega, u7, qr _ (by omega)]
-  · rw [show p + 8 = p + 5 + 3 by omega, u8, qr _ (by omega)]
+  all_goals simp_all
 
 /-- **The contract of the ray-shooter's `emit`.** -/
 theorem shEmit_ok {P : Polygon} {W A₀ : ℕ} {m₀ : ℕ → ℕ} {c₀ : Config} (Pv : Pc → Prop)
     (Nmax : ℕ) : EmitOK P W shEmit A₀ Pv (ShI W A₀ Nmax m₀ c₀) 30 := by
   refine ⟨fun ps c c' hI fr => ?_, fun ps pc c hw hI hR hv => ?_⟩
   · have k : ∀ r, Scr r = false → c'.nreg r = c.nreg r := fr.1
-    have hmm : c'.nmem = c.nmem := fr.2.2.1
+    have hmm := fr.2.2.1
     exact ⟨by rw [k ALLOC (by decide)]; exact hI.alloc, by rw [k _ (by decide)]; exact hI.base,
       by rw [k _ (by decide)]; exact hI.one, by rw [k _ (by decide)]; exact hI.lim, hI.limW,
       fun a ha => by rw [hmm]; exact hI.mem a ha, by rw [k _ (by decide)]; exact hI.ptr,
@@ -184,42 +175,38 @@ theorem shEmit_ok {P : Polygon} {W A₀ : ℕ} {m₀ : ℕ → ℕ} {c₀ : Conf
     by_cases hlt : ps.length < Nmax
     · have hmin : min ps.length Nmax = ps.length := min_eq_left hlt.le
       rw [hmin] at hp
-      have htake : ps.take Nmax = ps := List.take_of_length_le hlt.le
+      have htake := List.take_of_length_le hlt.le
       rw [htake] at hrec
       set p := A₀ + 1 + 9 * ps.length with hpdef
       have t₀ : c.nreg 140100 < c.nreg 140107 := by rw [hp, hL]; omega
       obtain ⟨c₁, k₁, e₁, hk₁, q00, q0, q1, q2, q3, q4, q5, q6, q7, q8, qm, qr⟩ :=
-        shStore_exec (P := P) c hw hp h1 (by omega)
+        shStore_exec c hw hp h1 (by omega)
       have ex : Exec P W shEmit c c₁ (k₁ + 1) := .ifLtN_true t₀ e₁
       refine ⟨c₁, _, ex, by omega, ⟨?_, ?_, ?_, ?_, hLW,
         fun a ha => by rw [qm a (by omega)]; exact hm a ha, ?_, ?_,
         fun r a b => by rw [qr r (by omega)]; exact hkeep r a b⟩, fun r hr => ?_,
         fun a ha => qm a (by omega)⟩
-      · rw [qr _ (by decide)]; exact hA
-      · rw [qr _ (by omega)]; exact hB
-      · rw [qr _ (by omega)]; exact h1
-      · rw [qr _ (by omega)]; exact hL
-      · rw [q00, List.length_append, List.length_singleton, min_eq_left (by omega)]
-        omega
+      all_goals try rw [qr _ (by omega)]
+      · grind
+      · exact hB
+      · exact h1
+      · exact hL
+      · grind
       · rw [List.take_of_length_le (by simp; omega)]
         refine rec9_append hrec (fun a ha => qm a ha) ?_ ?_ ?_ ?_ ?_ ?_
-        · rw [q0, r50]
-        · rw [q1, r51]
-        · rw [q2, r52]
-        · rw [q3, r53]
-        · rw [q4, r54]
-        · intro hk
-          obtain ⟨b5, b6, b7, b8⟩ := r55 hk
-          exact ⟨by rw [q5, b5], by rw [q6, b6], by rw [q7, b7], by rw [q8, b8]⟩
-      · unfold Keep at hr
-        exact qr r (by omega)
+        · linarith
+        · linarith
+        · linarith
+        · linarith
+        · linarith
+        · simp_all
+      · grind [Keep]
     · have hmin : min ps.length Nmax = Nmax := min_eq_right (by omega)
       rw [hmin] at hp
       have t₀ : ¬ c.nreg 140100 < c.nreg 140107 := by rw [hp, hL]; omega
       refine ⟨c, _, .ifLtN_false t₀ (.skip hw), by omega, ⟨hA, hB, h1, hL, hLW, hm, ?_, ?_,
         hkeep⟩, fun _ _ => rfl, fun _ _ => rfl⟩
-      · rw [hp, List.length_append, List.length_singleton, min_eq_right (by omega)]
-      · rw [List.take_append_of_le_length (by omega)]; exact hrec
+      all_goals grind
 
 /-! ## The set-up and the finish -/
 
@@ -239,12 +226,8 @@ theorem shInit_exec {P : Polygon} {W : ℕ} (d : Config) (hw : WordsBounded W d)
       (∀ x, ¬ (140100 ≤ x ∧ x < 140110) → d₁.nreg x = d.nreg x) ∧ d₁ = { d with nreg := d₁.nreg } := by
     clear hroom hγW hm hA h09
     unfold shInitA
-    exec_block
-    all_goals first | omega | skip
-    refine ⟨rfl, ?_, ?_, ?_, fun x hx => ?_, rfl⟩
-    all_goals first | (config_simp; done) | skip
-    simp only [upd]; split_ifs <;> first | rfl | omega
-  have hAa : da.nreg 9999 = A₀ := by rw [ra _ (by omega)]; exact hA
+    exec_block_grind
+  have hAa : da.nreg 9999 = A₀ := by rwa [ra _ (by omega)]
   obtain ⟨db, kb, eb, hkb, b01, b00, rb, mb⟩ : ∃ d₁ k₁, Exec P W shInitB da d₁ k₁ ∧
       k₁ = 2 ∧ d₁.nreg 140101 = A₀ ∧ d₁.nreg 140100 = A₀ + 1 ∧
       (∀ x, x ≠ 140101 → x ≠ 140100 → d₁.nreg x = da.nreg x) ∧ d₁ = { da with nreg := d₁.nreg } := by
@@ -252,29 +235,24 @@ theorem shInit_exec {P : Polygon} {W : ℕ} (d : Config) (hw : WordsBounded W d)
     clear hroom hγW hm hA h09 ea ra
     unfold shInitB
     rw [hAl]
-    exec_block
-    all_goals first | (config_simp; rw [hAa, a03]; omega) | skip
-    refine ⟨rfl, ?_, ?_, fun x h1 h2 => ?_, rfl⟩
-    · config_simp; exact hAa
-    · config_simp; rw [hAa, a03]
-    · simp only [upd]; split_ifs <;> first | rfl | omega
+    exec_block_grind
   have b03 : db.nreg 140103 = 1 := by rw [rb _ (by omega) (by omega), a03]
   have b08 : db.nreg 140108 = 18900 := by rw [rb _ (by omega) (by omega), a08]
-  have ec := Exec.addN (P := P) eb.wb_right 140107 140100 140108 (by rw [b00, b08]; omega)
+  have ec := Exec.addN (P := P) eb.wb_right 140107 140100 140108 (by omega)
   set d₁ := ({ db with nreg := upd db.nreg 140107 (db.nreg 140100 + db.nreg 140108) } : Config)
     with hd₁
   have r₁ : ∀ x, ¬ (140100 ≤ x ∧ x < 140110) → d₁.nreg x = d.nreg x := fun x hx => by
-    simp only [hd₁, upd]
+    simp [hd₁, upd]
     rw [ite_eq_right (by omega), rb x (by omega) (by omega), ra x hx]
   have g₁ : ∀ x, x ≠ 140107 → d₁.nreg x = db.nreg x := fun x hx => by
     simp only [hd₁, upd]; rw [ite_eq_right hx]
-  have o03 : d₁.nreg 140103 = 1 := by rw [g₁ _ (by omega)]; exact b03
-  have o08 : d₁.nreg 140108 = 18900 := by rw [g₁ _ (by omega)]; exact b08
+  have o03 : d₁.nreg 140103 = 1 := by rwa [g₁ _ (by omega)]
+  have o08 : d₁.nreg 140108 = 18900 := by rwa [g₁ _ (by omega)]
   have o01 : d₁.nreg 140101 = A₀ := by rw [g₁ _ (by omega)]; exact b01
   have o00 : d₁.nreg 140100 = A₀ + 1 := by rw [g₁ _ (by omega)]; exact b00
   have o09 : d₁.nreg 140109 = 1 := by rw [g₁ _ (by omega), rb _ (by omega) (by omega)]; exact a09
   have o07 : d₁.nreg 140107 = A₀ + 1 + 18900 := by
-    simp only [hd₁, upd, ↓reduceIte]; rw [b00, b08]
+    simp [hd₁, upd]; rw [b00, b08]
   have m₁ : d₁ = { d with nreg := d₁.nreg } := by
     show ({ db with nreg := _ } : Config) = _
     rw [mb, ma]
@@ -295,8 +273,7 @@ theorem shInit_exec {P : Polygon} {W : ℕ} (d : Config) (hw : WordsBounded W d)
       rw [h9, g9] at hlt
       have htc : t < T := by rw [← hT]; exact (Nat.lt_clog_iff_pow_lt (by norm_num)).2 hlt
       have hmul := Nat.mul_le_mul_left 18900 (show t + 1 ≤ T from htc)
-      have hW7 : A₀ + 1 + (18900 * t + 18900) + 18900 ≤ W := by
-        rw [Nat.mul_succ] at hmul; omega
+      have hW7 : A₀ + 1 + (18900 * t + 18900) + 18900 ≤ W := by omega
       unfold shLimBody
       obtain ⟨c', k, e, hk, o9, o7, r', m'⟩ : ∃ c' k, Exec P W (block [.addN 140109 140109 140109,
           .addN 140107 140107 140108]) c c' k ∧ k = 2 ∧ c'.nreg 140109 = 2 ^ (t + 1) ∧
@@ -305,13 +282,7 @@ theorem shInit_exec {P : Polygon} {W : ℕ} (d : Config) (hw : WordsBounded W d)
           c' = { c with nreg := c'.nreg } := by
         have h2W : 2 ^ t + 2 ^ t ≤ W := by omega
         clear hroom hγW hm hmul hlt
-        exec_block
-        all_goals first | (config_simp; rw [h9]; omega) | (config_simp; rw [h7, h8]; omega) |
-          skip
-        refine ⟨rfl, ?_, ?_, fun x h1 h2 => ?_, rfl⟩
-        · config_simp; rw [h9, pow_succ]; ring
-        · config_simp; rw [h7, h8]
-        · simp only [upd]; split_ifs <;> first | rfl | omega
+        exec_block_grind
       refine ⟨c', k, e, ⟨e.wb_right, by rw [m', hm'], fun x hx => by
         rw [r' x (by omega) (by omega), hr' x hx], by rw [r' _ (by omega) (by omega), h3],
         by rw [r' _ (by omega) (by omega), h8], by rw [r' _ (by omega) (by omega), h1],
@@ -332,7 +303,7 @@ theorem shInit_exec {P : Polygon} {W : ℕ} (d : Config) (hw : WordsBounded W d)
   have hlog' := Nat.mul_le_mul_left 2100 hlog
   have hmem : d₂.nmem = d.nmem := by rw [hm₂]
   refine ⟨d₂, ka + (kb + (1 + k₂)), 2100 * t + 2100, .seq ea (.seq eb (.seq ec e₂)), ?_,
-    ⟨by rw [hr₂ _ (by rw [hAl]; omega)]; exact hA, h1, h3, by rw [h7]; ring, by linarith,
+    ⟨by rw [hr₂ _ (by omega)]; exact hA, h1, h3, by rw [h7]; ring, by linarith,
     fun a ha => by rw [hmem]; exact hm a ha,
     by rw [h0, List.length_nil, Nat.zero_min, Nat.mul_zero, Nat.add_zero],
     fun i hi => by simp at hi, fun r h1 h2 => hr₂ r (by omega)⟩, by omega, hr₂, hmem,
@@ -365,11 +336,11 @@ theorem shFin_exec {P : Polygon} {W A₀ Nmax : ℕ} {m₀ : ℕ → ℕ} {c₀ 
       rw [e0] at ht
       have ex := Exec.addN (P := P) hw' ALLOC ALLOC 140103 (by rw [e3]; omega)
       refine ⟨_, 1, ex, ⟨ex.wb_right, ?_, fun x hx => ?_, ?_⟩, ?_, ?_⟩
-      · simp only [Config.nreg_mk, Machine.upd_same]; rw [e3]; omega
-      · simp only [Config.nreg_mk]; rw [Machine.upd_other _ _ _ hx]; exact hr' x hx
+      · simp [Config.nreg_mk]; rw [e3]; omega
+      · simp [Config.nreg_mk]; rw [Machine.upd_other _ _ _ hx]; exact hr' x hx
       · rw [hm']
-      · simp only [Config.nreg_mk, Machine.upd_same]; rw [e3]; omega
-      · simp only [Config.nreg_mk, Machine.upd_same]; rw [e3])
+      · simp [Config.nreg_mk]; rw [e3]; omega
+      · simp [Config.nreg_mk]; rw [e3])
     ⟨hw, by rw [hA]; omega, fun _ _ => rfl, rfl⟩
   have e0 : d₂.nreg 140100 = E := by rw [hr₂ _ (by rw [hAl]; omega), hp]
   rw [e0] at hx₂

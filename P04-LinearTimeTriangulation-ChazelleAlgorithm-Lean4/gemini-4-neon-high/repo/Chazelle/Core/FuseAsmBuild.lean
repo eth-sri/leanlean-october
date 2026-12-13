@@ -89,7 +89,6 @@ def bldOut : Stmt := block [.copyN 70007 40003]
 /-- **The normal form of the fused chord list.** -/
 def bldStage (sB : Stmt) : Stmt := .seq descF (.seq bldSet (.seq sB bldOut))
 
-set_option maxHeartbeats 8000000 in
 theorem bldStage_exec {sB : Stmt} {κB : ℕ}
     (hB : Meets sB {bBuild, bSort, bSign} BPre BPost (BCost κB)) {P : Polygon} {W : ℕ}
     (c : Config) (hw : WordsBounded W c) (hG : GoodEnv P) (hHW : hostWords P.n ≤ W)
@@ -110,26 +109,23 @@ theorem bldStage_exec {sB : Stmt} {κB : ℕ}
   rw [hbw] at hwf hC
   have h5 := hwf.1
   obtain ⟨c₁, k₁, e₁, hk₁, v60, a₁, m0, mc, mo, r₁, rr₁, rm₁, o₁⟩ :=
-    descF_exec (P := P) c hw hA hbw (by rw [hA] at h5; exact h5) (by omega)
+    descF_exec (P := P) c hw hA hbw (by omega) (by omega)
   have w₁ := e₁.wb_right
   have he : ∀ a, a < A → c₁.nmem a = c.nmem a := fun a ha => mo a (Or.inl ha)
   obtain ⟨hMD, hMWF⟩ := modelDesc_copy (E := A) (E' := c₁.nreg ALLOC) (A := A)
-    (by rw [← hA]; exact hwf) hC le_rfl he m0 mc (by rw [a₁])
+    (by grind) hC le_rfl he m0 mc (by rw [a₁])
   have r42 : c₁.nreg 70242 = c.nreg 70242 := r₁ _ (Or.inr (by norm_num)) (by decide)
-  have r19 : c₁.nreg 70219 = D.length := by rw [r₁ _ (Or.inr (by norm_num)) (by decide), h19]
+  have r19 : c₁.nreg 70219 = D.length := by grind
   obtain ⟨c₂, k₂, e₂, hk₂, q0, q1, q2, qr, qm, qrr, qrm, qo⟩ : ∃ c₂ k₂, Exec P W bldSet c₁ c₂ k₂ ∧
       k₂ = 3 ∧ c₂.nreg 40000 = A ∧ c₂.nreg 40001 = c.nreg 70242 ∧ c₂.nreg 40002 = D.length ∧
       (∀ r, (r < 40000 ∨ 40002 < r) → c₂.nreg r = c₁.nreg r) ∧ c₂.nmem = c₁.nmem ∧
       c₂.rreg = c₁.rreg ∧ c₂.rmem = c₁.rmem ∧ c₂.output = c₁.output := by
     unfold bldSet
-    exec_block
-    refine ⟨rfl, ?_, ?_, ?_, fun r h => ?_, rfl, rfl, rfl, rfl⟩
-    all_goals simp (disch := omega) only [Machine.upd_same, Machine.upd_other,
-      v60, r42, r19]
+    exec_block_grind
   have w₂ := e₂.wb_right
   have a₂ : c₂.nreg ALLOC = A + 6 := by rw [qr _ (Or.inl (by decide)), a₁]
   have hL₂ : ChordListAt c₂.nmem (c.nreg 70242) D :=
-    chordList_agree (E := A) h42 (by rw [← hA]; exact hD) (fun a ha => by rw [qm]; exact he a ha)
+    chordList_agree (E := A) h42 (by omega) (fun a ha => by rw [qm]; exact he a ha)
   have hpre : BPre P W c₂ := by
     unfold BPre
     refine ⟨hG, hHW, ?_, chainModel J.whole, D, ?_, Or.inl ⟨J.whole, hP, rfl⟩, q2, ?_, ?_, hok⟩
@@ -143,7 +139,7 @@ theorem bldStage_exec {sB : Stmt} {κB : ℕ}
       rw [q1]; exact hL₂
   have hcost : BCost κB P c₂ = κB * (D.length * (Nat.clog 2 D.length + 1) + 1) := by
     show κB * (c₂.nreg 40002 * (Nat.clog 2 (c₂.nreg 40002) + 1) + 1) = _; rw [q2]
-  obtain ⟨c₃, k₃, e₃, hk₃, post, F₃⟩ := hB P W c₂ w₂ hpre (by rw [hcost, a₂]; omega)
+  obtain ⟨c₃, k₃, e₃, hk₃, post, F₃⟩ := hB P W c₂ w₂ hpre (by omega)
   rw [hcost] at hk₃
   obtain ⟨N, hN1, hN2, hN3, hN4, -⟩ := post (chainModel J.whole) D
     (by show ModelDescAt c₂.nmem (c₂.nreg 40000) (Qof P) (chainModel J.whole)
@@ -154,14 +150,12 @@ theorem bldStage_exec {sB : Stmt} {κB : ℕ}
       k₄ = 1 ∧ c₄.nreg 70007 = c₃.nreg 40003 ∧ (∀ r, r ≠ 70007 → c₄.nreg r = c₃.nreg r) ∧
       c₄.nmem = c₃.nmem ∧ c₄.rreg = c₃.rreg ∧ c₄.rmem = c₃.rmem ∧ c₄.output = c₃.output := by
     unfold bldOut
-    exec_block
-    refine ⟨rfl, ?_, fun r h => ?_, rfl, rfl, rfl, rfl⟩
-    all_goals simp (disch := omega) only [Machine.upd_same, Machine.upd_other]
+    exec_block_grind
   have ex : Exec P W (bldStage sB) c c₄ (k₁ + (k₂ + (k₃ + k₄))) := .seq e₁ (.seq e₂ (.seq e₃ e₄))
   have F₁ : Frame FB c c₁ k₁ := ⟨fun r hr ha => r₁ r (by
       have : bandOf r ≠ bFuse := fun h => hr (h ▸ band7)
       unfold bandOf bFuse at this; omega) ha, fun r _ => by rw [rr₁], fun a ha => mo a (Or.inl
-      (by rw [hA] at ha; exact ha)), fun a _ => by rw [rm₁], o₁, by rw [a₁, hA]; omega,
+      (by omega)), fun a _ => by rw [rm₁], o₁, by rw [a₁, hA]; omega,
       by rw [a₁, hA]; omega⟩
   have F₂ : Frame FB c₁ c₂ k₂ := ⟨fun r hr ha => qr r (by
       have : bandOf r ≠ bBuild := fun h => hr (by rw [h]; decide)

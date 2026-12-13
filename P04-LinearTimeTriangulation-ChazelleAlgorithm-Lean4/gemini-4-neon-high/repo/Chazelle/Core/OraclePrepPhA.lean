@@ -110,15 +110,12 @@ theorem sS_of_desc {m : ℕ → ℕ} {D : ℕ} {Q : Polygon} {H : Host} {C : Cha
   obtain ⟨-, -, -, -, -, hd4⟩ := hD
   unfold Chain.sideS
   by_cases hb : C.sideBeta = true
-  · rw [ite_eq_left (hd4.2 hb), ite_eq_left hb]
-  · rw [ite_eq_right (fun h => hb (hd4.1 h)), ite_eq_right hb]
+  all_goals simp_all
 
 /-- The chord order only reads the chord area, the chain and the top vertex of the values. -/
 theorem chLe_V_congr {P : Polygon} {C : Chain} {V V' : QV} {m : ℕ → ℕ} {i j : ℕ}
     (hCB : V.CB = V'.CB) (hm : V.m = V'.m) (hs : V.s = V'.s) (htv : V.tv = V'.tv) :
-    ChLe P C V m i j ↔ ChLe P C V' m i j := by
-  unfold ChLe xpX' xpSym chH chL
-  rw [hCB, hm, hs, htv]
+    ChLe P C V m i j ↔ ChLe P C V' m i j := by grind [ChLe, xpX', xpSym, chH, chL]
 
 theorem arcs_pos {C : Chain} {Q : Polygon} {N : NF} (hs : C.P.Simple)
     (hN : IsNF (chainModel C) Q N) : 0 < N.arcs.length := by
@@ -130,7 +127,6 @@ theorem arcs_pos {C : Chain} {Q : Polygon} {N : NF} (hs : C.P.Simple)
 /-- The bands of phase A. -/
 def aBands : Finset ℕ := {bSort, bSign, bDecomp, bOPrep, bOQuery}
 
-set_option maxHeartbeats 8000000 in
 theorem phA_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) (hG : GoodEnv P)
     (hW : 8 * P.n + 32 ≤ W) {H : Host} {C : Chain} {N : NF} {A₀ : ℕ}
     (hD : ChainDescAt c.nmem (c.nreg 110000) (Qof P) H C) (hCQ : C.P = Qof P)
@@ -172,17 +168,16 @@ theorem phA_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) (h
   have hAL : ALLOC = 9999 := rfl
   have hQn : (Qof P).n = P.n := shear_n _ _
   have hsimp : C.P.Simple := by rw [hCQ]; exact (shearInvariance (epsOf P) P).1 hG.1
-  have hNF : NFAt c.nmem (c.nreg 110001) N := hNFw.nfAt
+  have hNF := hNFw.nfAt
   have hA0 := arcs_pos hsimp hN
   obtain ⟨hNB7, hABb, hSBb⟩ := NFLoc.nfWithin_bounds hNFw hN hA0
   have hLle : Nat.clog 2 (N.arcs.length + N.chords.length + 1) ≤
       N.arcs.length + N.chords.length + 1 := by
     rw [Nat.clog_le_iff_le_pow (by norm_num)]; exact (Nat.lt_two_pow_self).le
   have hmn : C.m < P.n := by have := C.m_lt; rw [hCQ, hQn] at this; exact this
-  have hm1 := C.one_le
   have hsc := SortR.sortCost_ge 500 N.chords.length
   -- 1. the constants
-  obtain ⟨c₁, k₁, e₁, hk₁, F₁, PL₁⟩ := pLoad_exec (P := P) c hw hD hCQ hsl hNF (by omega)
+  obtain ⟨c₁, k₁, e₁, hk₁, F₁, PL₁⟩ := pLoad_exec c hw hD hCQ hsl hNF (by omega)
     (by omega) hW
   -- 2. the neutral registers
   obtain ⟨c₂, k₂, e₂, hk₂, F₂, s25, s23, s24, s49, s26⟩ : ∃ c₂ k₂, Exec P W setA c₁ c₂ k₂ ∧
@@ -235,7 +230,7 @@ theorem phA_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) (h
     show c₂.nreg 120022 < P.n; rw [PL₂.tv]; exact Nat.mod_lt _ (by omega)
   obtain ⟨c₃, k₃, e₃, hk₃, F₃, al3a, al3b, R6₃, R12₃, ch1, ch2, chlt, chinj, chsort⟩ :=
     chSort_exec (P := P) hG hW e₂.wb_right hv₂ hq₂ a9₂ hrec hh htv (by omega)
-      (by rw [hK₂]; omega)
+      (by grind)
   rw [hK₂] at hk₃ al3a al3b ch1 ch2 chlt chinj chsort
   rw [hAL] at al3a al3b ch2
   set A₁ := c₃.nreg 9999 with hA₁
@@ -254,7 +249,7 @@ theorem phA_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) (h
     unfold setZ
     exec_block
     · omega
-    · exact ⟨rfl, by config_simp, by config_simp⟩
+    · simp_all
   have PL₄ := PL₃.congr fun r hr => F₄.1 r (by
     unfold PLReg at hr; simp only [decide_eq_false_iff_not]; omega)
   have a9₄ : c₄.nreg 9999 = A₁ := by rw [F₄.1 _ (by decide)]
@@ -289,7 +284,7 @@ theorem phA_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) (h
   -- 8. the position constants
   have hSs : c₇.nreg 120021 = C.sideS C.sideBeta := by rw [PL₇.sS]; exact sS_of_desc hD
   obtain ⟨c₈, k₈, e₈, hk₈, F₈, q0, q1, q2, q3, q4⟩ := posInit_exec (P := P) e₇.wb_right PL₇.rm
-    PL₇.twoM hSs (C.sideS_lt _) hm1 (by omega)
+    PL₇.twoM hSs (C.sideS_lt _) C.one_le (by omega)
   have PL₈ := PL₇.congr fun r hr => F₈.1 r (by
     unfold PLReg at hr; simp only [BPI, decide_eq_false_iff_not]; omega)
   have ex : Exec P W phA c c₈ _ :=
@@ -320,7 +315,7 @@ theorem phA_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) (h
         bandOf]; omega
     have hrr₁ : ∀ r, c₂.rreg r = c.rreg r := fun r =>
       exec_rframeS (.seq e₁ e₂) (B := fun _ => false) (by decide) r rfl
-    have FA : FrameN aBands c c₂ := PF.frameN (B := fun r => BPL r ||
+    have FA := PF.frameN (B := fun r => BPL r ||
         decide (r = 120025 ∨ r = 120023 ∨ r = 120024 ∨ r = 120049 ∨ r = 120026))
       ⟨fun r hr => by
         simp only [Bool.or_eq_false_iff] at hr; rw [F₂.1 r hr.2, F₁.1 r hr.1],
@@ -332,7 +327,7 @@ theorem phA_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) (h
     have FB : FrameN aBands c₂ c₃ := FrameN.mono F₃ (by decide)
     have hrr₂ : ∀ r, c₈.rreg r = c₃.rreg r := fun r =>
       exec_rframeS (.seq e₄ (.seq e₅ (.seq e₆ (.seq e₇ e₈)))) (B := fun _ => false) (by decide) r rfl
-    have FC : FrameN aBands c₃ c₈ := PF.frameN (B := fun r => decide (r = 110205 ∨ r = 120038) || BMD r ||
+    have FC := PF.frameN (B := fun r => decide (r = 110205 ∨ r = 120038) || BMD r ||
         BTB r || BPT r || BPI r)
       ⟨fun r hr => by
         simp only [Bool.or_eq_false_iff] at hr
@@ -359,7 +354,7 @@ theorem phA_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) (h
       R12₃ _ (by omega) (by omega), s24]
   · rw [K58 _ (by decide) (by decide) (by decide) (by decide), F₄.1 _ (by decide),
       R12₃ _ (by omega) (by omega), s49]
-  · rw [K58 _ (by decide) (by decide) (by decide) (by decide)]; exact z205
+  · rwa [K58 _ (by decide) (by decide) (by decide) (by decide)]
   · rw [K58 _ (by decide) (by decide) (by decide) (by decide), F₄.1 _ (by decide),
       R12₃ _ (by omega) (by omega), s26]
   · rw [hMD, F₈.2.2.1, F₇.2.2.1 _ (by omega), F₆.2.2.1 _ (by omega), m0₅]

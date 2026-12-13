@@ -102,7 +102,7 @@ theorem crosses_iff_of_lt {z u v : Point} (huv : u.1 < v.1) :
   constructor
   · rintro (h | ⟨h1, h2, -⟩)
     · exact h
-    · exact absurd (h1.trans_lt h2) (not_lt.2 huv.le)
+    · linarith
   · exact Or.inl
 
 /-- A vertical (or degenerate) edge never crosses. -/
@@ -123,8 +123,7 @@ theorem not_crosses_of_le {z u v : Point} (hu : u.1 ≤ z.1) (hv : v.1 ≤ z.1) 
 theorem not_crosses_of_below {z u v : Point} (hu : u.2 < z.2) (hv : v.2 < z.2) :
     ¬ crosses z u v := by
   rintro (⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩)
-  · nlinarith [mul_pos (sub_pos.2 hu) (sub_pos.2 h2), mul_nonneg (sub_pos.2 hv).le (sub_nonneg.2 h1)]
-  · nlinarith [mul_pos (sub_pos.2 hv) (sub_pos.2 h2), mul_nonneg (sub_pos.2 hu).le (sub_nonneg.2 h1)]
+  all_goals nlinarith
 
 @[simp] theorem crossBit_eq_true_iff {z u v : Point} : crossBit z u v = true ↔ crosses z u v := by
   simp [crossBit]
@@ -134,7 +133,7 @@ theorem not_crosses_of_below {z u v : Point} (hu : u.2 < z.2) (hv : v.2 < z.2) :
   simp [crossBit]
 
 theorem crossInd_comm {z u v : Point} : crossInd z u v = crossInd z v u := by
-  simp only [crossInd]
+  simp [crossInd]
   exact if_congr crosses_comm rfl rfl
 
 theorem crossInd_of_crosses {z u v : Point} (h : crosses z u v) : crossInd z u v = 1 :=
@@ -175,7 +174,7 @@ theorem parity_eq_iff {P : Polygon} {z z' : Point} :
 
 theorem parity_eq_false_iff {P : Polygon} {z : Point} :
     parity P z = false ↔ crossSum P z = 0 := by
-  simp only [parity, decide_eq_false_iff_not]
+  simp [parity]
   generalize crossSum P z = a
   revert a
   decide
@@ -205,14 +204,14 @@ theorem crossInd_eventually_of_lt {z u v : Point} (huv : u.1 < v.1) (hz : z ∉ 
     ∀ᶠ z' in 𝓝 z, crossInd z' u v =
       crossInd z u v + if z'.1 < z.1 then aboveInd z u + aboveInd z v else 0 := by
   set L : Point → ℝ := fun z' => (z'.2 - u.2) * (v.1 - u.1) - (v.2 - u.2) * (z'.1 - u.1) with hL
-  have hLc : Continuous L := continuous_lineFun u v
-  have hLt : Tendsto L (𝓝 z) (𝓝 (L z)) := hLc.tendsto z
-  have hfst : Tendsto (fun z' : Point => z'.1) (𝓝 z) (𝓝 z.1) := continuous_fst.tendsto z
+  have hLc := continuous_lineFun u v
+  have hLt := hLc.tendsto z
+  have hfst := continuous_fst.tendsto z
   have hcr : ∀ z' : Point, crosses z' u v ↔ u.1 ≤ z'.1 ∧ z'.1 < v.1 ∧ L z' < 0 := by
     intro z'
     rw [crosses_iff_of_lt huv]
-    simp only [hL, sub_neg]
-  have hvz : v.1 ≠ u.1 := huv.ne'
+    simp [hL, sub_neg]
+  have hvz := huv.ne'
   rcases lt_trichotomy z.1 u.1 with hA | hB | hC
   · -- z strictly to the left of the edge
     filter_upwards [hfst.eventually_lt_const hA] with z' hz'
@@ -226,14 +225,14 @@ theorem crossInd_eventually_of_lt {z u v : Point} (huv : u.1 < v.1) (hz : z ∉ 
       apply hz
       have : z = u := Prod.ext hB h
       rw [this]; exact left_mem_segment u v
-    have hLz : L z = (z.2 - u.2) * (v.1 - u.1) := by simp [hL, hB]
-    have hd : 0 < v.1 - u.1 := sub_pos.2 huv
-    have hav : aboveInd z v = 0 := aboveInd_of_ne (by rw [hB]; exact hvz)
+    have hLz : L z = (z.2 - u.2) * (v.1 - u.1) := by simp_all
+    have hd := sub_pos.2 huv
+    have hav : aboveInd z v = 0 := aboveInd_of_ne (by linarith)
     rcases lt_or_gt_of_ne hzu2 with h1 | h1
     · -- u above z: the bit is 1 at and to the right of z, 0 to the left
-      have hLneg : L z < 0 := by rw [hLz]; exact mul_neg_of_neg_of_pos (sub_neg.2 h1) hd
+      have hLneg : L z < 0 := by nlinarith
       have hau : aboveInd z u = 1 := aboveInd_of_lt hB.symm h1
-      have hcz : crosses z u v := (hcr z).2 ⟨hB.ge, hB ▸ huv, hLneg⟩
+      have hcz : crosses z u v := by simp_all
       filter_upwards [hfst.eventually_lt_const (hB ▸ huv), hLt.eventually_lt_const hLneg]
         with z' hz'1 hz'2
       rw [crossInd_of_crosses hcz, hau, hav]
@@ -244,7 +243,7 @@ theorem crossInd_eventually_of_lt {z u v : Point} (huv : u.1 < v.1) (hz : z ∉ 
       · rw [crossInd_of_crosses ((hcr z').2 ⟨hB ▸ not_lt.1 hlt, hz'1, hz'2⟩), ite_eq_right hlt]
         decide
     · -- u below z: the bit is 0 near z
-      have hLpos : 0 < L z := by rw [hLz]; exact mul_pos (sub_pos.2 h1) hd
+      have hLpos : 0 < L z := by simp_all
       have hau : aboveInd z u = 0 := aboveInd_of_le h1.le
       filter_upwards [hLt.eventually_const_lt hLpos] with z' hz'
       rw [crossInd_of_not_crosses (fun h => absurd ((hcr z').1 h).2.2 (not_lt.2 hz'.le)),
@@ -257,7 +256,7 @@ theorem crossInd_eventually_of_lt {z u v : Point} (huv : u.1 < v.1) (hz : z ∉ 
         intro h
         apply hz
         rw [mem_segment_iff_of_lt huv]
-        exact ⟨hC.le, hC1.le, by simpa [hL, sub_eq_zero] using h⟩
+        grind
       have hau : aboveInd z u = 0 := aboveInd_of_ne hC.ne
       have hav : aboveInd z v = 0 := aboveInd_of_ne hC1.ne'
       rw [hau, hav]
@@ -277,13 +276,13 @@ theorem crossInd_eventually_of_lt {z u v : Point} (huv : u.1 < v.1) (hz : z ∉ 
         apply hz
         have : z = v := Prod.ext hD h
         rw [this]; exact right_mem_segment u v
-      have hLz : L z = (z.2 - v.2) * (v.1 - u.1) := by simp only [hL]; rw [hD]; ring
-      have hd : 0 < v.1 - u.1 := sub_pos.2 huv
-      have hau : aboveInd z u = 0 := aboveInd_of_ne (by rw [hD]; exact hvz.symm)
-      have hcz : ¬ crosses z u v := fun h => absurd ((hcr z).1 h).2.1 (not_lt.2 hD.ge)
+      have hLz : L z = (z.2 - v.2) * (v.1 - u.1) := by grind
+      have hd := sub_pos.2 huv
+      have hau : aboveInd z u = 0 := aboveInd_of_ne (by linarith)
+      have hcz : ¬ crosses z u v := by simp_all
       rcases lt_or_gt_of_ne hzv2 with h1 | h1
       · -- v above z: the bit is 1 to the left of z, 0 at and to the right
-        have hLneg : L z < 0 := by rw [hLz]; exact mul_neg_of_neg_of_pos (sub_neg.2 h1) hd
+        have hLneg : L z < 0 := by nlinarith
         have hav : aboveInd z v = 1 := aboveInd_of_lt hD.symm h1
         filter_upwards [hfst.eventually_const_lt hC, hLt.eventually_lt_const hLneg]
           with z' hz'1 hz'2
@@ -295,7 +294,7 @@ theorem crossInd_eventually_of_lt {z u v : Point} (huv : u.1 < v.1) (hz : z ∉ 
             ite_eq_right hlt]
           decide
       · -- v below z: the bit is 0 near z
-        have hLpos : 0 < L z := by rw [hLz]; exact mul_pos (sub_pos.2 h1) hd
+        have hLpos : 0 < L z := by simp_all
         have hav : aboveInd z v = 0 := aboveInd_of_le h1.le
         filter_upwards [hLt.eventually_const_lt hLpos] with z' hz'
         rw [crossInd_of_not_crosses (fun h => absurd ((hcr z').1 h).2.2 (not_lt.2 hz'.le)),
@@ -362,7 +361,7 @@ theorem crossSum_eventually_eq (P : Polygon) {z : Point} (hz : z ∉ P.boundary)
   by_cases hlt : z'.1 < z.1
   · simp only [ite_eq_left hlt]
     rw [sum_aboveInd_edges, add_zero]
-  · simp only [ite_eq_right hlt, Finset.sum_const_zero, add_zero]
+  · simp_all
 
 /-- **Local constancy of the parity** off the boundary. -/
 theorem parity_eventually_eq (P : Polygon) {z : Point} (hz : z ∉ P.boundary) :
@@ -397,7 +396,7 @@ theorem crossInd_flip_edge {z u v : Point} (huv : u.1 ≠ v.1) (hz : z ∈ segme
       (z.1, z.2 + ε) ∉ segment u v ∧ (z.1, z.2 - ε) ∉ segment u v ∧
         crossInd (z.1, z.2 + ε) u v + 1 = crossInd (z.1, z.2 - ε) u v by
     rcases lt_or_gt_of_ne huv with h | h
-    · exact key u v h hz hzu hzv
+    · simp_all
     · obtain ⟨h1, h2, h3⟩ := key v u h (segment_comm u v ▸ hz) hzv hzu
       rw [segment_comm] at h1 h2
       rw [crossInd_comm, h3, crossInd_comm]
@@ -405,7 +404,7 @@ theorem crossInd_flip_edge {z u v : Point} (huv : u.1 ≠ v.1) (hz : z ∈ segme
   intro u v huv hz hzu hzv
   rw [mem_segment_iff_of_lt huv] at hz
   obtain ⟨h0, h1, hl⟩ := hz
-  have hd : 0 < v.1 - u.1 := sub_pos.2 huv
+  have hd := sub_pos.2 huv
   have h0' : u.1 < z.1 := by
     rcases h0.lt_or_eq with h | h
     · exact h
@@ -413,8 +412,7 @@ theorem crossInd_flip_edge {z u v : Point} (huv : u.1 ≠ v.1) (hz : z ∈ segme
       have : z.2 = u.2 := by
         have : (z.2 - u.2) * (v.1 - u.1) = 0 := by rw [hl, ← h]; ring
         rcases mul_eq_zero.1 this with h' | h'
-        · linarith
-        · linarith
+        all_goals linarith
       exact Prod.ext h.symm this
   have h1' : z.1 < v.1 := by
     rcases h1.lt_or_eq with h | h
@@ -424,8 +422,7 @@ theorem crossInd_flip_edge {z u v : Point} (huv : u.1 ≠ v.1) (hz : z ∈ segme
         have : (z.2 - v.2) * (v.1 - u.1) = 0 := by
           rw [h] at hl; nlinarith [hl]
         rcases mul_eq_zero.1 this with h' | h'
-        · linarith
-        · linarith
+        all_goals linarith
       exact Prod.ext h this
   refine ⟨?_, ?_, ?_⟩
   · rw [mem_segment_iff_of_lt huv]
@@ -473,14 +470,13 @@ theorem parity_flip (P : Polygon) {i : ℕ} (hi : i < P.n) {z : Point} (hz : z �
           crossInd z (P.vtx j) (P.vtx ((j + 1) % P.n)) := by
     intro j hj
     rw [Finset.mem_erase, Finset.mem_range] at hj
-    have hzj : z ∉ P.edge j := hother j hj.2 hj.1
-    have hopen : (P.edge j)ᶜ ∈ 𝓝 z := (isClosed_edge P j).isOpen_compl.mem_nhds hzj
+    have hzj := hother j hj.2 hj.1
+    have hopen := (isClosed_edge P j).isOpen_compl.mem_nhds hzj
     filter_upwards [hup.eventually hopen, hdn.eventually hopen,
       hup.eventually (crossInd_eventually hzj), hdn.eventually (crossInd_eventually hzj)]
       with ε h1 h2 h3 h4
     refine ⟨h1, h2, ?_, ?_⟩
-    · rw [h3, ite_eq_right (lt_irrefl _), add_zero]
-    · rw [h4, ite_eq_right (lt_irrefl _), add_zero]
+    all_goals simp_all
   rw [← Filter.eventually_all_finset] at hj
   have hall : ∀ᶠ ε in 𝓝[>] (0 : ℝ),
       (z.1, z.2 + ε) ∉ P.boundary ∧ (z.1, z.2 - ε) ∉ P.boundary ∧
@@ -492,14 +488,14 @@ theorem parity_flip (P : Polygon) {i : ℕ} (hi : i < P.n) {z : Point} (hz : z �
     · rintro ⟨j, hjn, hjm⟩
       by_cases hji : j = i
       · exact hi1 (hji ▸ hjm)
-      · exact (hε j (Finset.mem_erase.2 ⟨hji, Finset.mem_range.2 hjn⟩)).1 hjm
+      · simp_all
     · rintro ⟨j, hjn, hjm⟩
       by_cases hji : j = i
       · exact hi2 (hji ▸ hjm)
-      · exact (hε j (Finset.mem_erase.2 ⟨hji, Finset.mem_range.2 hjn⟩)).2.1 hjm
+      · simp_all
     · intro heq
       rw [parity_eq_iff] at heq
-      have hmem : i ∈ Finset.range P.n := Finset.mem_range.2 hi
+      have hmem := Finset.mem_range.2 hi
       unfold crossSum at heq
       rw [← Finset.add_sum_erase _ _ hmem, ← Finset.add_sum_erase _ _ hmem] at heq
       have hrest : ∑ j ∈ (Finset.range P.n).erase i,
@@ -544,7 +540,7 @@ theorem crossSum_eq_zero_of_far (P : Polygon) {z : Point}
   unfold crossSum
   apply Finset.sum_eq_zero
   intro i hi
-  have hi' : i < P.n := Finset.mem_range.1 hi
+  have hi' := Finset.mem_range.1 hi
   have hi2 : (i + 1) % P.n < P.n := Nat.mod_lt _ (by omega)
   apply crossInd_of_not_crosses
   rcases hz with h | h | h

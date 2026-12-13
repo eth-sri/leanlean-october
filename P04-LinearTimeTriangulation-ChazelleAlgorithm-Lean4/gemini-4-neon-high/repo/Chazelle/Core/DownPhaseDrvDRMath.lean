@@ -36,17 +36,14 @@ def endPos (t : ℕ × ℕ × ℕ) (s : ℕ) : WPos :=
 abbrev dflt : ℕ × (ℕ × ℕ × ℕ) := (0, 0, 0, 0)
 
 theorem getD_map_snd {newL : List (ℕ × (ℕ × ℕ × ℕ))} (i : ℕ) :
-    (newL.map Prod.snd).getD i (0, 0, 0) = (newL.getD i dflt).2 := by
-  rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_map]
-  cases newL[i]? <;> rfl
+    (newL.map Prod.snd).getD i (0, 0, 0) = (newL.getD i dflt).2 := by grind
 
 /-- The positions of the new event codes. -/
 theorem wposOf_new {L₂ : List (ℕ × ℕ × ℕ)} {q : ℕ} (_hq : q < 2 * L₂.length) :
     wposOf (L ++ L₂) (2 * L.length + q) = endPos (L₂.getD (q / 2) (0, 0, 0)) (q % 2) := by
   have e2 : (2 * L.length + q) / 2 = L.length + q / 2 := by omega
   have e3 : (2 * L.length + q) % 2 = q % 2 := by omega
-  have hg : (L ++ L₂).getD (L.length + q / 2) (0, 0, 0) = L₂.getD (q / 2) (0, 0, 0) := by
-    rw [List.getD_append_right _ _ _ _ (by omega), Nat.add_sub_cancel_left]
+  have hg : (L ++ L₂).getD (L.length + q / 2) (0, 0, 0) = L₂.getD (q / 2) (0, 0, 0) := by grind
   unfold wposOf endPos
   rw [e3, e2]
   simp only [BuildRegions.crec, hg]
@@ -62,9 +59,7 @@ structure BktOK (M : Model) (Q : Polygon) (N : NF) (newL : List (ℕ × (ℕ × 
     arcOfB N.arcs.length (bk q) ∈ (N.region (newL.getD (q / 2) dflt).1).arcs
 
 theorem getD_mem' {newL : List (ℕ × (ℕ × ℕ × ℕ))} {i : ℕ} (hi : i < newL.length) :
-    newL.getD i dflt ∈ newL := by
-  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]
-  exact List.getElem_mem hi
+    newL.getD i dflt ∈ newL := by simp_all
 
 /-- The region records of `buildNF`. -/
 theorem region_buildNF {r : ℕ} (hr : r < L.length + 1) :
@@ -113,13 +108,13 @@ theorem round_ok (hGM : GoodModel M) (hok : ChordTriplesOK M Q L)
       M.key Q (wposOf (L ++ newL.map Prod.snd) (2 * L.length + q)) =
         M.key Q (endPos (newL.getD (q / 2) dflt).2 (q % 2)) := by
     intro q hq
-    rw [wposOf_new (by rw [List.length_map]; exact hq), getD_map_snd]
+    rw [wposOf_new (by grind), getD_map_snd]
   refine ⟨hok', fun q hq => (hbk.key q hq).le, fun q q' hq hq' hbb => ?_, fun b => ?_⟩
   · rcases Nat.eq_zero_or_pos L.length with hK | hK
     · rw [newL_nil hnew hK] at hq; simp at hq
     · have hlen : (L ++ newL.map Prod.snd).length = L.length + newL.length := by simp
-      refine codeLe_of_bkt hM hok' hK hperm hsort (by omega) (by rw [hlen]; omega) (by omega)
-        (by rw [hlen]; omega) ?_ ?_ hbb
+      refine codeLe_of_bkt hM hok' hK hperm hsort (by omega) (by omega) (by omega)
+        (by omega) ?_ ?_ hbb
       · rw [hkey q hq]; exact hbk.key q hq
       · rw [hkey q' hq']; exact hbk.key q' hq'
   · refine bcnt_le_two fun q q' hq hq' hb hb' => ?_
@@ -131,13 +126,11 @@ theorem round_ok (hGM : GoodModel M) (hok : ChordTriplesOK M Q L)
     rw [hb'] at ha'
     have e1 := ((hregs.2.2.1.2.2.2 _ (hr q hq) _).1 ha).2
     have e2 := ((hregs.2.2.1.2.2.2 _ (hr q' hq') _).1 ha').2
-    have hfst : (newL.map Prod.fst)[q / 2]'(by rw [List.length_map]; omega) =
-        (newL.map Prod.fst)[q' / 2]'(by rw [List.length_map]; omega) := by
+    have hfst : (newL.map Prod.fst)[q / 2]'(by grind) =
+        (newL.map Prod.fst)[q' / 2]'(by grind) := by
       rw [List.getElem_map, List.getElem_map]
-      have g1 : newL[q / 2]'(by omega) = newL.getD (q / 2) dflt := by
-        rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega), Option.getD_some]
-      have g2 : newL[q' / 2]'(by omega) = newL.getD (q' / 2) dflt := by
-        rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega), Option.getD_some]
+      have g1 : newL[q / 2]'(by omega) = newL.getD (q / 2) dflt := by grind
+      have g2 : newL[q' / 2]'(by omega) = newL.getD (q' / 2) dflt := by grind
       rw [g1, g2, ← e1, ← e2]
     exact (hnew.nodup_fst.getElem_inj_iff).1 hfst
 

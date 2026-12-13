@@ -44,7 +44,7 @@ theorem shearPt_bijective (ε : ℝ) : Function.Bijective (shearPt ε) :=
 theorem shear_shear (ε : ℝ) (P : Polygon) : shear (-ε) (shear ε P) = P := by
   cases P with
   | mk l =>
-    simp only [shear, List.map_map]
+    simp [shear, List.map_map]
     congr 1
     conv_rhs => rw [← List.map_id l]
     exact List.map_congr_left (fun p _ => shearPt_neg_shearPt ε p)
@@ -53,11 +53,11 @@ theorem shear_shear (ε : ℝ) (P : Polygon) : shear (-ε) (shear ε P) = P := b
 theorem isLinearMap_shearPt (ε : ℝ) : IsLinearMap ℝ (shearPt ε) where
   map_add p q := by
     refine Prod.ext rfl ?_
-    simp only [shearPt, Prod.snd_add, Prod.fst_add]
+    simp [shearPt, Prod.snd_add, Prod.fst_add]
     ring
   map_smul c p := by
     refine Prod.ext rfl ?_
-    simp only [shearPt, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
+    simp [shearPt, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
     ring
 
 /-- The shear is continuous. -/
@@ -105,18 +105,18 @@ theorem image_shearPt_segment (ε : ℝ) (a b : Point) :
   constructor
   · rintro ⟨q, ⟨t, ht0, ht1, rfl⟩, rfl⟩
     refine ⟨t, ht0, ht1, ?_⟩
-    refine Prod.ext ?_ ?_ <;> simp only [shearPt]
+    refine Prod.ext ?_ ?_ <;> simp [shearPt]
     ring
   · rintro ⟨t, ht0, ht1, hp⟩
     refine ⟨(a.1 + t * (b.1 - a.1), a.2 + t * (b.2 - a.2)), ⟨t, ht0, ht1, rfl⟩, ?_⟩
     rw [hp]
-    refine Prod.ext ?_ ?_ <;> simp only [shearPt]
+    refine Prod.ext ?_ ?_ <;> simp [shearPt]
     ring
 
 /-- The edges of the sheared polygon are the sheared edges. -/
 theorem shear_edge (ε : ℝ) (P : Polygon) (i : ℕ) :
     (shear ε P).edge i = shearPt ε '' P.edge i := by
-  simp only [Polygon.edge, shear_vtx, shear_n, image_shearPt_segment]
+  simp [Polygon.edge, shear_vtx, shear_n, image_shearPt_segment]
 
 /-- The boundary of the sheared polygon is the sheared boundary. -/
 theorem shear_boundary (ε : ℝ) (P : Polygon) :
@@ -134,11 +134,10 @@ theorem shear_commonEndpoints (ε : ℝ) (P : Polygon) (i j : ℕ) :
 /-- **The shear preserves simplicity.** -/
 theorem shear_simple {ε : ℝ} {P : Polygon} (h : P.Simple) : (shear ε P).Simple := by
   refine ⟨by rw [shear_n]; exact h.1, fun i j hi hj hv => ?_, fun i j hi hj hij => ?_⟩
-  · rw [shear_n] at hi hj
-    rw [shear_vtx, shear_vtx] at hv
+  all_goals (rw [shear_n] at hi hj)
+  · rw [shear_vtx, shear_vtx] at hv
     exact h.2.1 i j hi hj (shearPt_injective ε hv)
-  · rw [shear_n] at hi hj
-    rw [shear_edge, shear_edge, shear_commonEndpoints, ← image_inter (shearPt_injective ε),
+  · rw [shear_edge, shear_edge, shear_commonEndpoints, ← image_inter (shearPt_injective ε),
       h.2.2 i j hi hj hij]
 
 /-- The shear of a bounded set is bounded. -/
@@ -149,10 +148,10 @@ theorem isBoundedSet_image_shearPt {ε : ℝ} {S : Set Point} (h : IsBoundedSet 
   rintro _ ⟨q, hq, rfl⟩
   obtain ⟨h1, h2⟩ := hR q hq
   have hR0 : 0 ≤ R := (abs_nonneg _).trans h1
-  refine ⟨?_, ?_⟩
-  · simp only [shearPt]
+  constructor
+  · simp [shearPt]
     nlinarith [abs_nonneg ε]
-  · simp only [shearPt]
+  · simp [shearPt]
     calc |q.2 + ε * q.1| ≤ |q.2| + |ε * q.1| := abs_add_le _ _
       _ = |q.2| + |ε| * |q.1| := by rw [abs_mul]
       _ ≤ R + |ε| * R := by gcongr
@@ -191,7 +190,7 @@ theorem shear_filled (ε : ℝ) (P : Polygon) :
 /-- The vertices of a triangle of the sheared polygon are the sheared vertices. -/
 theorem shear_triVertices (ε : ℝ) (P : Polygon) (t : Polygon.Triangle) :
     (shear ε P).triVertices t = shearPt ε '' P.triVertices t := by
-  simp only [Polygon.triVertices, shear_vtx, image_insert_eq, image_singleton]
+  simp [Polygon.triVertices, shear_vtx, image_insert_eq, image_singleton]
 
 /-- The convex hull commutes with the shear. -/
 theorem convexHull_image_shearPt (ε : ℝ) (S : Set Point) :
@@ -213,7 +212,7 @@ theorem interior_image_shearPt (ε : ℝ) (S : Set Point) :
 /-- Validity of a triangle is shear invariant. -/
 theorem shear_validTriangle_iff (ε : ℝ) (P : Polygon) (t : Polygon.Triangle) :
     (shear ε P).validTriangle t ↔ P.validTriangle t := by
-  simp only [Polygon.validTriangle, shear_n, shear_vtx, det_shearPt]
+  simp [Polygon.validTriangle, shear_n, shear_vtx, det_shearPt]
 
 /-- The union of the triangles of the sheared polygon is the sheared union. -/
 theorem shear_union_triSet (ε : ℝ) (P : Polygon) (T : List Polygon.Triangle) :

@@ -104,7 +104,7 @@ def Bs0 (r : ℕ) : Bool := decide (240000 ≤ r ∧ r < 250000) || decide (5010
 
 /-- `junConst` writes no register of the sweep band. -/
 theorem Bjun_sw (j : ℕ) : Bjun (sw j) = false := by
-  unfold sw; simp only [Bjun, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega
+  unfold sw; simp [Bjun]; omega
 
 /-- `init0` writes inside `Bs0`. -/
 theorem wr_init0 : wr Bs0 init0 = true := by decide
@@ -189,25 +189,23 @@ theorem initSide_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W 
   unfold initSide
   rcases Nat.le_one_iff_eq_zero_or_eq_one.1 hi with h0 | h1
   · obtain ⟨c', k, ex, hk, a20, a21, a23, a24, a40, a41, a42, a43, a44, a45, a46, a47, a48, a49⟩ :=
-      sideT_exec (P := P) c hw
-    refine ⟨c', k + 1, .ifLtN_true (by rw [h0, h91]; omega) ex, by omega, ?_, ?_, ?_, ?_,
+      sideT_exec c hw
+    refine ⟨c', k + 1, .ifLtN_true (by omega) ex, by omega, ?_, ?_, ?_, ?_,
       fun k hk => ?_, fun k hk => ?_⟩
-    · rw [h0]; exact a20
-    · rw [h0]; exact a21
-    · rw [h0]; exact a23
-    · rw [h0]; exact a24
-    · rw [h0]; simp only [↓reduceIte]; interval_cases k <;> assumption
-    · rw [h0]; simp only [↓reduceIte]; interval_cases k <;> assumption
+    · rwa [h0]
+    · rwa [h0]
+    · rwa [h0]
+    · rwa [h0]
+    all_goals (rw [h0]; simp; interval_cases k <;> assumption)
   · obtain ⟨c', k, ex, hk, a20, a21, a23, a24, a40, a41, a42, a43, a44, a45, a46, a47, a48, a49⟩ :=
-      sideF_exec (P := P) c hw
-    refine ⟨c', k + 2, .ifLtN_false (by rw [h1, h91]; omega) ex, by omega, ?_, ?_, ?_, ?_,
+      sideF_exec c hw
+    refine ⟨c', k + 2, .ifLtN_false (by omega) ex, by omega, ?_, ?_, ?_, ?_,
       fun k hk => ?_, fun k hk => ?_⟩
-    · rw [h1]; exact a20
-    · rw [h1]; exact a21
-    · rw [h1]; exact a23
-    · rw [h1]; exact a24
-    · rw [h1]; simp only [one_ne_zero, ↓reduceIte]; interval_cases k <;> assumption
-    · rw [h1]; simp only [one_ne_zero, ↓reduceIte]; interval_cases k <;> assumption
+    · rwa [h1]
+    · rwa [h1]
+    · rwa [h1]
+    · rwa [h1]
+    all_goals (rw [h1]; simp [one_ne_zero]; interval_cases k <;> assumption)
 
 /-- **The walk lengths** `2 m + 7` read from the three chain descriptors. -/
 theorem nBlk_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c)
@@ -221,8 +219,7 @@ theorem nBlk_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c)
       c'.nreg (sw 35) = 2 * c.nmem (c.nreg (sw 2) + 2) + 7 := by
   unfold nBlk
   simp only [sw, Nat.reduceAdd] at *
-  exec_block
-  all_goals (config_simp; simp only [h92, h93]; omega)
+  exec_block_grind
 
 /-- The first block of `mdBlk`. -/
 theorem mdA_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) :
@@ -232,12 +229,7 @@ theorem mdA_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) :
       c'.nmem = c.nmem ∧ c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
   unfold mdA ALLOC
   simp only [sw, Nat.reduceAdd] at *
-  exec_block
-  refine ⟨by omega, ?_, ?_, ?_, ?_, rfl, rfl, rfl, rfl⟩
-  · config_simp
-  · config_simp
-  · config_simp
-  · intro r h1 h2 h3; config_simp; simp [h1, h2, h3]
+  exec_block_grind
 
 /-- The second block of `mdBlk`. -/
 theorem mdB_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) :
@@ -247,11 +239,7 @@ theorem mdB_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) :
       c'.nmem = c.nmem ∧ c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
   unfold mdB
   simp only [sw, Nat.reduceAdd] at *
-  exec_block
-  refine ⟨by omega, ?_, ?_, ?_, rfl, rfl, rfl, rfl⟩
-  · config_simp
-  · config_simp
-  · intro r h1 h2; config_simp; simp [h1, h2]
+  exec_block_grind
 
 /-- The allocator update of `mdBlk`. -/
 theorem mdC_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) :
@@ -260,10 +248,7 @@ theorem mdC_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) :
       c'.nmem = c.nmem ∧ c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
   unfold mdC ALLOC
   simp only [sw, Nat.reduceAdd] at *
-  exec_block
-  refine ⟨by omega, ?_, ?_, rfl, rfl, rfl, rfl⟩
-  · config_simp
-  · intro r h1; config_simp; simp [h1]
+  exec_block_grind
 
 /-- **The two model descriptors**: `0` and the query chain descriptor at `A = ALLOC`, `0` and
 the label chain descriptor at `A + 6`; the allocator moves to `A + 12`. -/
@@ -283,55 +268,47 @@ theorem mdBlk_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c)
         c'.nreg r = c.nreg r) ∧
       c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
   set A := c.nreg ALLOC with hAd
-  have n96 : sw 96 ≠ ALLOC := by unfold sw ALLOC; omega
   have n90 : sw 90 ≠ sw 96 ∧ sw 90 ≠ sw 97 ∧ sw 90 ≠ sw 30 ∧ sw 90 ≠ sw 31 ∧ sw 90 ≠ sw 98 := by
     unfold sw; omega
   have n91 : sw 91 ≠ sw 96 ∧ sw 91 ≠ sw 97 ∧ sw 91 ≠ sw 30 ∧ sw 91 ≠ sw 31 ∧ sw 91 ≠ sw 98 := by
     unfold sw; omega
-  obtain ⟨c₁, k₁, e₁, hk₁, a96, a30, a97, ar, am, arr, arm, ao⟩ := mdA_exec (P := P) c hw
+  obtain ⟨c₁, k₁, e₁, hk₁, a96, a30, a97, ar, am, arr, arm, ao⟩ := mdA_exec c hw
   rw [← hAd] at a96 a30
-  have b90 : c₁.nreg (sw 90) = 0 := by rw [ar _ n90.1 n90.2.2.1 n90.2.1, h90]
-  have b91 : c₁.nreg (sw 91) = 1 := by rw [ar _ n91.1 n91.2.2.1 n91.2.1, h91]
+  have b90 : c₁.nreg (sw 90) = 0 := by simp_all
+  have b91 : c₁.nreg (sw 91) = 1 := by simp_all
   obtain ⟨c₂, k₂, e₂, hk₂, d96, d0, dv, dlo, dhi, dr, drr, drm, dout⟩ :=
-    copyDesc_exec (P := P) c₁ e₁.wb_right b90 b91 (by rw [a96, a97]; exact s20)
-      (by rw [a96]; omega)
-  have c90 : c₂.nreg (sw 90) = 0 := by rw [dr _ n90.1 n90.2.1 n90.2.2.2.2, b90]
-  have c91 : c₂.nreg (sw 91) = 1 := by rw [dr _ n91.1 n91.2.1 n91.2.2.2.2, b91]
-  obtain ⟨c₃, k₃, e₃, hk₃, b31, b97, br, bm, brr, brm, bo⟩ := mdB_exec (P := P) c₂ e₂.wb_right
-  have g90 : c₃.nreg (sw 90) = 0 := by rw [br _ n90.2.2.2.1 n90.2.1, c90]
-  have g91 : c₃.nreg (sw 91) = 1 := by rw [br _ n91.2.2.2.1 n91.2.1, c91]
-  have g96 : c₃.nreg (sw 96) = A + 6 := by
-    rw [br _ (by unfold sw; omega) (by unfold sw; omega), d96, a96]
-  have g97 : c₃.nreg (sw 97) = c.nreg (sw 21) := by
-    rw [b97, dr _ (by unfold sw; omega) (by unfold sw; omega) (by unfold sw; omega),
-      ar _ (by unfold sw; omega) (by unfold sw; omega) (by unfold sw; omega)]
+    copyDesc_exec c₁ e₁.wb_right b90 b91 (by omega)
+      (by omega)
+  have c90 : c₂.nreg (sw 90) = 0 := by simp_all
+  have c91 : c₂.nreg (sw 91) = 1 := by simp_all
+  obtain ⟨c₃, k₃, e₃, hk₃, b31, b97, br, bm, brr, brm, bo⟩ := mdB_exec c₂ e₂.wb_right
+  have g90 : c₃.nreg (sw 90) = 0 := by simp_all
+  have g91 : c₃.nreg (sw 91) = 1 := by simp_all
+  have g96 : c₃.nreg (sw 96) = A + 6 := by grind
+  have g97 : c₃.nreg (sw 97) = c.nreg (sw 21) := by grind [sw]
   obtain ⟨c₄, k₄, e₄, hk₄, f96, f0, fv, flo, fhi, fr, frr, frm, fout⟩ :=
-    copyDesc_exec (P := P) c₃ e₃.wb_right g90 g91 (by rw [g96, g97]; omega) (by rw [g96]; omega)
+    copyDesc_exec (P := P) c₃ e₃.wb_right g90 g91 (by omega) (by omega)
   obtain ⟨c₅, k₅, e₅, hk₅, hA5, hr5, hm5, hrr5, hrm5, ho5⟩ := mdC_exec (P := P) c₄ e₄.wb_right
   have ex : Exec P W mdBlk c c₅ (k₁ + (k₂ + (k₃ + (k₄ + k₅)))) :=
     .seq e₁ (.seq e₂ (.seq e₃ (.seq e₄ e₅)))
   -- memory of the final configuration
   have mem : ∀ a, c₅.nmem a = c₄.nmem a := fun a => by rw [hm5]
   have m4 : ∀ a, a < A + 6 → c₄.nmem a = c₂.nmem a := fun a ha => by
-    rw [flo a (by rw [g96]; exact ha), bm]
+    rw [flo a (by omega), bm]
   have m2 : ∀ a, a < A → c₂.nmem a = c.nmem a := fun a ha => by
-    rw [dlo a (by rw [a96]; exact ha), am]
+    rw [dlo a (by omega), am]
   refine ⟨c₅, _, ex, by omega, ?_, ?_, ?_, ?_, fun j hj => ?_, ?_, fun j hj => ?_,
     fun a ha => ?_, fun r h1 h2 h3 h4 h5 h6 => ?_, ?_, ?_, ?_⟩
-  · rw [hA5, f96, g96]
-  · rw [hr5 _ (by unfold sw ALLOC; omega),
-      fr _ (by unfold sw; omega) (by unfold sw; omega) (by unfold sw; omega),
-      br _ (by unfold sw; omega) (by unfold sw; omega),
-      dr _ (by unfold sw; omega) (by unfold sw; omega) (by unfold sw; omega), a30]
-  · rw [hr5 _ (by unfold sw ALLOC; omega),
-      fr _ (by unfold sw; omega) (by unfold sw; omega) (by unfold sw; omega), b31, d96, a96]
-  · rw [mem, m4 _ (by omega), ← a96, d0]
-  · rw [mem, m4 _ (by omega), ← a96, dv j hj, a97, am]
-  · rw [mem, ← g96, f0]
-  · rw [mem, ← g96, fv j hj, g97, bm, dlo _ (by rw [a96]; omega), am]
-  · rw [mem, m4 _ (by omega), m2 _ ha]
-  · rw [hr5 _ h1, fr _ h4 h5 h6, br _ h3 h5, dr _ h4 h5 h6, ar _ h4 h2 h5]
-  · rw [hrr5, frr, brr, drr, arr]
+  · omega
+  · grind [sw, ALLOC]
+  · grind [sw, ALLOC]
+  · simp_all
+  · grind
+  · simp_all
+  · grind
+  · grind
+  · simp_all
+  · simp_all
   · rw [hrm5, frm, brm, drm, arm]
   · rw [ho5, fout, bo, dout, ao]
 
@@ -379,20 +356,14 @@ theorem side_desc {P : Polygon} {m : ℕ → ℕ} {E b0 b1 b2 : ℕ} {H : Host} 
     ChainDescAt m (if t = 0 then b0 else b1) (Qof P) H (sideChain J t) ∧
       ChainWF P E m (if t = 0 then b0 else b1) := by
   rcases Nat.le_one_iff_eq_zero_or_eq_one.1 ht with rfl | rfl
-  · simp only [sideChain, ↓reduceIte]; exact ⟨hJ.1, wl⟩
-  · simp only [sideChain, one_ne_zero, ↓reduceIte]; exact ⟨hJ.2.1, wr'⟩
+  · simp [sideChain]; exact ⟨hJ.1, wl⟩
+  · simp [sideChain, one_ne_zero]; exact ⟨hJ.2.1, wr'⟩
 
 /-- A side chain has at most as many edges as the union. -/
 theorem sideChain_m_le (J : Merge.Junction) (t : ℕ) : (sideChain J t).m ≤ J.whole.m := by
   unfold sideChain
   split
-  · show J.m₁ ≤ J.m₁ + J.m₂; omega
-  · show J.m₂ ≤ J.m₁ + J.m₂; omega
-
-/-- Reading the descriptor register of side `t ≤ 1`. -/
-theorem sw_side {c : Config} {t : ℕ} (ht : t ≤ 1) :
-    c.nreg (sw t) = c.nreg (if t = 0 then sw 0 else sw 1) := by
-  rcases Nat.le_one_iff_eq_zero_or_eq_one.1 ht with rfl | rfl <;> rfl
+  all_goals simp_all
 
 /-- `junConst` writes inside `Bs0`. -/
 theorem wr_junConst' : wr Bs0 junConst = true := by decide
@@ -402,10 +373,7 @@ theorem cstLb_eq (J : Merge.Junction) {i : ℕ} (hi : i ≤ 1) (m : ℕ → ℕ)
     (h : ∀ k, k < 5 → m (50210 + k) = cstR J k) (h' : ∀ k, k < 5 → m (50215 + k) = cstL J k)
     {k : ℕ} (hk : k < 5) :
     m (if i = 0 then 50210 + k else 50215 + k) = cstLb J i k ∧
-      m (if i = 0 then 50215 + k else 50210 + k) = cstQ J i k := by
-  rcases Nat.le_one_iff_eq_zero_or_eq_one.1 hi with rfl | rfl
-  · simp only [↓reduceIte, cstLb, cstQ]; exact ⟨h k hk, h' k hk⟩
-  · simp only [one_ne_zero, ↓reduceIte, cstLb, cstQ]; exact ⟨h' k hk, h k hk⟩
+      m (if i = 0 then 50215 + k else 50210 + k) = cstQ J i k := by simp [cstLb, cstQ]; grind
 
 /-- **Stage 0.** -/
 theorem initS_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) {H : Host}
@@ -416,7 +384,7 @@ theorem initS_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) 
     ∃ c' k, Exec P W initS c c' k ∧ k ≤ 220 ∧ St0 P c c' H J ∧
       Frame {bSweep, bLocate} c c' k := by
   set i := c.nreg (sw 7) with hi_def
-  set A := c.nreg ALLOC with hA_def
+  set A := c.nreg ALLOC
   obtain ⟨wl, wr', ww, hreg⟩ := hwf
   have hl5 := wl.1
   have hr5 := wr'.1
@@ -426,77 +394,70 @@ theorem initS_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) 
   have hwm : J.whole.m = J.m₁ + J.m₂ := rfl
   -- 0.1
   obtain ⟨c₁, k₁, e₁, hk₁, u90, u91, u92, u93, u200, u201, u202⟩ :=
-    init0_exec (P := P) c hw (by omega)
+    init0_exec c hw (by omega)
   have G₁ := exec_frameB e₁ wr_init0'
   have ulo : ∀ j, j < 20 → c₁.nreg (sw j) = c.nreg (sw j) := fun j hj => G₁.1 _ (by
-    unfold sw; simp only [B0, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega)
+    unfold sw; simp [B0]; omega)
   have F₁ := exec_frameB e₁ wr_init0
-  have A1 : c₁.nreg ALLOC = A := F₁.1 ALLOC (by unfold ALLOC; decide)
-  have M1 : c₁.nmem = c.nmem := F₁.2.2.1
-  have hJ1 : JunctionAt c₁.nmem (c₁.nreg 50200) (c₁.nreg 50201) (c₁.nreg 50202) (Qof P) H J := by
-    rw [M1, u200, u201, u202]; exact hJ
-  -- 0.2: `junConst`
+  have A1 := F₁.1 ALLOC (by decide)
+  have M1 := F₁.2.2.1
+  have hJ1 : JunctionAt c₁.nmem (c₁.nreg 50200) (c₁.nreg 50201) (c₁.nreg 50202) (Qof P) H J := by simp_all
   obtain ⟨c₂, k₂, e₂, hk₂, p₂, -⟩ := junConst_meets P W c₁ e₁.wb_right
     ⟨by rw [u200]; omega, by rw [u201]; omega, by rw [u202]; omega, H, J, hJ1, hWm⟩
-    (by rw [A1]; show A + 120 ≤ W; omega)
+    (by config_omega)
   replace hk₂ : k₂ ≤ 120 := hk₂
   obtain ⟨v10, v11, v12, v13, v14, v15, v16, v17, v18, v19⟩ := p₂ H J hJ1
   have J₂ := exec_frameB e₂ wr_junConst
   have F₂ := exec_frameB e₂ wr_junConst'
   have k₂s : ∀ j, c₂.nreg (sw j) = c₁.nreg (sw j) := fun j => J₂.1 _ (Bjun_sw j)
   have A2 : c₂.nreg ALLOC = A := by
-    rw [J₂.1 ALLOC (by unfold ALLOC; decide), A1]
+    rw [J₂.1 ALLOC (by decide), A1]
   have M2 : c₂.nmem = c.nmem := by rw [J₂.2.2.1, M1]
   have cR : ∀ k, k < 5 → c₂.nreg (50210 + k) = cstR J k := fun k hk => by
-    interval_cases k <;> simp only [cstR] <;> assumption
+    interval_cases k <;> simp [cstR] <;> assumption
   have cL : ∀ k, k < 5 → c₂.nreg (50215 + k) = cstL J k := fun k hk => by
-    interval_cases k <;> simp only [cstL] <;> assumption
+    interval_cases k <;> simp [cstL] <;> assumption
   -- 0.3: the side
-  have i2 : c₂.nreg (sw 7) = i := by rw [k₂s, ulo _ (by omega)]
-  have o91 : c₂.nreg (sw 91) = 1 := by rw [k₂s, u91]
+  have i2 : c₂.nreg (sw 7) = i := by simp_all
+  have o91 : c₂.nreg (sw 91) = 1 := by simp_all
   obtain ⟨c₃, k₃, e₃, hk₃, t20, t21, t23, t24, t40, t45⟩ :=
-    initSide_exec (P := P) c₂ e₂.wb_right o91 (by rw [i2]; exact hi)
+    initSide_exec c₂ e₂.wb_right o91 (by omega)
   have G₃ := exec_frameB e₃ wr_initSide'
   have tlo : ∀ r, (r < sw 20 ∨ sw 50 ≤ r) → c₃.nreg r = c₂.nreg r := fun r hr => G₃.1 r (by
-    unfold sw at hr; simp only [Bside, decide_eq_false_iff_not]; omega)
+    unfold sw at hr; simp [Bside]; omega)
   rw [i2] at t20 t21 t23 t24 t40 t45
   have F₃ := exec_frameB e₃ wr_initSide
-  have A3 : c₃.nreg ALLOC = A := by rw [F₃.1 ALLOC (by unfold ALLOC; decide), A2]
+  have A3 : c₃.nreg ALLOC = A := by rw [F₃.1 ALLOC (by decide), A2]
   have M3 : c₃.nmem = c.nmem := by rw [F₃.2.2.1, M2]
   have lo3 : ∀ j, j < 20 → c₃.nreg (sw j) = c.nreg (sw j) := fun j hj => by
     rw [tlo _ (Or.inl (by unfold sw; omega)), k₂s, ulo _ (by omega)]
   have hi1 : 1 - i ≤ 1 := by omega
   obtain ⟨dq, wq⟩ := side_desc hJ wl wr' hi
   obtain ⟨dl, wl'⟩ := side_desc hJ wl wr' hi1
-  have q20 : c₃.nreg (sw 20) = if i = 0 then c.nreg (sw 0) else c.nreg (sw 1) := by
-    rw [t20, k₂s, ulo _ (by omega), sw_side hi]; split <;> rfl
-  have q21 : c₃.nreg (sw 21) = if 1 - i = 0 then c.nreg (sw 0) else c.nreg (sw 1) := by
-    rw [t21, k₂s, ulo _ (by omega), sw_side hi1]; split <;> rfl
-  -- 0.4: the walk lengths
-  have x92 : c₃.nreg (sw 92) = 7 := by
-    rw [tlo _ (Or.inr (by unfold sw; omega)), k₂s, u92]
+  have q20 : c₃.nreg (sw 20) = if i = 0 then c.nreg (sw 0) else c.nreg (sw 1) := by grind
+  have q21 : c₃.nreg (sw 21) = if 1 - i = 0 then c.nreg (sw 0) else c.nreg (sw 1) := by grind
+  have x92 : c₃.nreg (sw 92) = 7 := by grind [sw]
   have x93 : c₃.nreg (sw 93) = 2 := by
-    rw [tlo _ (Or.inr (by unfold sw; omega)), k₂s, u93]
-  have mq : c.nmem ((if i = 0 then c.nreg (sw 0) else c.nreg (sw 1)) + 2) = (sideChain J i).m :=
+    rw [tlo _ (Or.inr (by decide)), k₂s, u93]
+  have mq :=
     dq.2.2.2.1
-  have ml : c.nmem ((if 1 - i = 0 then c.nreg (sw 0) else c.nreg (sw 1)) + 2) =
-      (sideChain J (1 - i)).m := dl.2.2.2.1
-  have mw : c.nmem (c.nreg (sw 2) + 2) = J.whole.m := hJ.2.2.2.2.2.1
+  have ml := dl.2.2.2.1
+  have mw := hJ.2.2.2.2.2.1
   have bq := wq.1
   have bl := wl'.1
   have mq' := mle i
   have ml' := mle (1 - i)
-  obtain ⟨c₄, k₄, e₄, hk₄, n33, n34, n35⟩ := nBlk_exec (P := P) c₃ e₃.wb_right x92 x93
-    (by rw [q20]; omega) (by rw [q21]; omega) (by rw [lo3 _ (by omega)]; omega)
-    (by rw [M3, q20, mq]; omega) (by rw [M3, q21, ml]; omega)
+  obtain ⟨c₄, k₄, e₄, hk₄, n33, n34, n35⟩ := nBlk_exec c₃ e₃.wb_right x92 x93
+    (by omega) (by omega) (by rw [lo3 _ (by omega)]; omega)
+    (by grind) (by grind)
     (by rw [M3, lo3 _ (by omega), mw]; omega)
   have F₄ := exec_frameB e₄ wr_nBlk
   have G₄ := exec_frameB e₄ wr_nBlk'
   have nlo : ∀ r, r ≠ sw 33 → r ≠ sw 34 → r ≠ sw 35 → r ≠ sw 97 → r ≠ sw 98 →
       c₄.nreg r = c₃.nreg r := fun r h1 h2 h3 h4 h5 => G₄.1 r (by
     unfold sw at h1 h2 h3 h4 h5
-    simp only [Bn, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega)
-  have A4 : c₄.nreg ALLOC = A := by rw [F₄.1 ALLOC (by unfold ALLOC; decide), A3]
+    simp [Bn]; omega)
+  have A4 : c₄.nreg ALLOC = A := by grind
   have M4 : c₄.nmem = c.nmem := by rw [F₄.2.2.1, M3]
   have k4 : ∀ j, j ≠ 33 → j ≠ 34 → j ≠ 35 → j ≠ 97 → j ≠ 98 → c₄.nreg (sw j) = c₃.nreg (sw j) :=
     fun j h1 h2 h3 h4 h5 => nlo _ (by unfold sw; omega) (by unfold sw; omega)
@@ -540,14 +501,14 @@ theorem initS_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) 
   obtain ⟨jq, wq5⟩ := keep wq dq
   obtain ⟨jl, wl5⟩ := keep wl' dl
   obtain ⟨mdq, mwq, -⟩ := modelDesc_of_copy (E' := A + 12) wq dq le_rfl zlo z0
-    (fun j hj => zq j hj) (by omega)
+    zq (by omega)
   obtain ⟨mdl, mwl, -⟩ := modelDesc_of_copy (A := A + 6) (E' := A + 12) wl' dl (by omega) zlo z6
-    (fun j hj => zl j hj) (by omega)
+    zl (by omega)
   refine ⟨c₅, _, ex, by omega, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_, ?_, lo5, zA, ?_, ⟨?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_,
       fun k hk => ?_, fun k hk => ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · rw [r45 _ (Or.inr (by omega)), tlo _ (Or.inr (by unfold sw; omega)), k₂s, u90]
-    · rw [r45 _ (Or.inr (by omega)), tlo _ (Or.inr (by unfold sw; omega)), k₂s, u91]
+    · rw [r45 _ (Or.inr (by omega)), tlo _ (Or.inr (by decide)), k₂s, u90]
+    · rw [r45 _ (Or.inr (by omega)), tlo _ (Or.inr (by decide)), k₂s, u91]
     · rw [r45 _ (Or.inr (by omega)), x92]
     · rw [r45 _ (Or.inr (by omega)), x93]
     · rw [lo5 0 (by omega), lo5 1 (by omega), lo5 2 (by omega)]; exact ⟨j0, j1, j2⟩
@@ -584,13 +545,13 @@ theorem initS_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) 
     have F4 : FrameB Bs0 c c₄ := F₁.trans (F₂.trans (F₃.trans F₄))
     have hB : ∀ r, bandOf r ∉ ({bSweep, bLocate} : Finset ℕ) → Bs0 r = false := by
       intro r hr
-      simp only [bandOf, bSweep, bLocate, Finset.mem_insert, Finset.mem_singleton] at hr
-      simp only [Bs0, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega
+      simp [bandOf, bSweep, bLocate] at hr
+      simp [Bs0]; omega
     have hsw : ∀ r j, bandOf r ∉ ({bSweep, bLocate} : Finset ℕ) → j < 10000 → r ≠ sw j := by
       intro r j hr hj h
       apply hr
       rw [h]; unfold sw
-      simp only [bandOf, bSweep, bLocate, Finset.mem_insert, Finset.mem_singleton]; omega
+      simp [bandOf, bSweep, bLocate]; omega
     refine ⟨fun r hr hra => ?_, fun r hr => ?_, fun a ha => ?_, fun a ha => ?_, ?_, ?_, ?_⟩
     · rw [zr r hra (hsw r 30 hr (by omega)) (hsw r 31 hr (by omega)) (hsw r 96 hr (by omega))
         (hsw r 97 hr (by omega)) (hsw r 98 hr (by omega)), F4.1 r (hB r hr)]
@@ -598,8 +559,7 @@ theorem initS_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) 
     · rw [zlo a ha]
     · rw [zrm, F4.2.2.2.1]
     · rw [zo, F4.2.2.2.2]
-    · rw [zA]; omega
-    · rw [zA]; omega
+    all_goals (rw [zA]; omega)
 
 end
 

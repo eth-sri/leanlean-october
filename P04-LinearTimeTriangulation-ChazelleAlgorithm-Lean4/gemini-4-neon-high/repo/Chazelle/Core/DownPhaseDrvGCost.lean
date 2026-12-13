@@ -51,11 +51,7 @@ theorem gamma_le_gradeGran {μ γ₀ γ : ℕ} (hg1 : γ₀ ≤ 4096 * 2 ^ ceilB
   omega
 
 theorem M_le_pow {μ M : ℕ} (hM : M ≤ 20 * (2 * 2 ^ μ + 1)) : M ≤ 2 ^ (μ + 65) := by
-  have h1 : 1 ≤ 2 ^ μ := Nat.one_le_two_pow
-  have h2 : 2 ^ (μ + 65) = 2 ^ μ * 2 ^ 65 := pow_add 2 μ 65
-  have h3 : (64 : ℕ) ≤ 2 ^ 65 := by norm_num
-  have h4 : 2 ^ μ * 64 ≤ 2 ^ μ * 2 ^ 65 := Nat.mul_le_mul_left _ h3
-  omega
+  grind
 
 /-- The oracle factors of one merge are at most those of grade `μ + 65`. -/
 theorem mcost_le_phiL (κM κ : ℕ) {μ γ₀ γ M x y : ℕ} (hg1 : γ₀ ≤ 4096 * 2 ^ ceilBeta μ)

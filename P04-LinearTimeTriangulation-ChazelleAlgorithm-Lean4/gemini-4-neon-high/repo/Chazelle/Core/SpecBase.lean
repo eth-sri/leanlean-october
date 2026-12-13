@@ -71,13 +71,7 @@ theorem shear_n (ε : ℝ) (P : Polygon) : (shear ε P).n = P.n := by
   simp [shear, Polygon.n]
 
 theorem getD_map_point (f : Point → Point) (l : List Point) (i : ℕ) (d : Point) :
-    (l.map f).getD i (f d) = f (l.getD i d) := by
-  induction l generalizing i with
-  | nil => simp
-  | cons x xs ih => cases i <;> simp
-
-/-- Vertex `i` of the sheared polygon is the sheared vertex `i` (for every `i`: the default
-vertex `(0, 0)` is fixed by the shear). -/
+    (l.map f).getD i (f d) = f (l.getD i d) := by simp_all
 theorem shear_vtx (ε : ℝ) (P : Polygon) (i : ℕ) : (shear ε P).vtx i = shearPt ε (P.vtx i) := by
   have h0 : shearPt ε ((0 : ℝ), (0 : ℝ)) = ((0 : ℝ), (0 : ℝ)) := by simp [shearPt]
   unfold Polygon.vtx shear
@@ -86,7 +80,7 @@ theorem shear_vtx (ε : ℝ) (P : Polygon) (i : ℕ) : (shear ε P).vtx i = shea
 /-- **Orientation tests are exact under the shear**: the shear has determinant `1`. -/
 theorem det_shearPt (ε : ℝ) (a b c : Point) :
     det (shearPt ε a) (shearPt ε b) (shearPt ε c) = det a b c := by
-  simp only [det, shearPt]
+  simp [det, shearPt]
   ring
 
 /-- The `x`-coordinate of the point of edge `e` of `Q` at the height of vertex `h` of `Q`
@@ -331,8 +325,6 @@ def Granular (F : Set (Set Point)) (γ : ℕ) : Prop := M.Semigranular F γ ∧ 
 
 theorem Granular.semigranular {F : Set (Set Point)} {γ : ℕ} (h : M.Granular F γ) :
     M.Semigranular F γ := h.1
-
-theorem Conformal.degLe {F : Set (Set Point)} (h : M.Conformal F) : M.DegLe F 4 := h
 
 /-- The number of counted walk edges (the size of the curve: `2 m` for a chain, `n` for the
 interior of a polygon). -/

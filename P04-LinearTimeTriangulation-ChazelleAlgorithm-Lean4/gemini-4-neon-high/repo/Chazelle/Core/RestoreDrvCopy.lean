@@ -31,7 +31,6 @@ structure CopyI (W K CB LB : ℕ) (c₀ c : Config) : Prop where
   rm : c.rmem = c₀.rmem
   out : c.output = c₀.output
 
-set_option maxHeartbeats 4000000 in
 theorem copyBody_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) {s a : ℕ}
     (h31 : c.nreg 80031 = s) (hA : c.nreg ALLOC = a) (h20 : c.nreg 80020 = 1)
     (h22 : c.nreg 80022 = 3) (hs : s + 5 ≤ W) (ha : a + 3 ≤ W) (hi : c.nreg 80030 + 1 ≤ W)
@@ -59,7 +58,6 @@ theorem copyBody_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W 
   · have a4' : r ≠ 9999 := a4
     simp (disch := omega) only [Machine.upd_other]
 
-set_option maxHeartbeats 2000000 in
 theorem copyBody_step {P : Polygon} {W K CB LB : ℕ} {c₀ c : Config}
     (hI : CopyI W K CB LB c₀ c) (ht : c.nreg 80030 < K) (h20 : c₀.nreg 80020 = 1)
     (h22 : c₀.nreg 80022 = 3) (hCB : ∀ i, i < K → CB + 5 * i + 4 < LB)
@@ -71,7 +69,7 @@ theorem copyBody_step {P : Polygon} {W K CB LB : ℕ} {c₀ c : Config}
   have hCBi := hCB i ht
   have hsrc : c.nreg 80031 = CB + 5 * i := by rw [hI.src, hi]
   have hal : c.nreg ALLOC = LB + 3 * i := by rw [hI.alloc, hi]
-  obtain ⟨c', k, e, hk, r31, rA, r30, hm, R, rr, rm, ro⟩ := copyBody_exec (P := P) c hI.wb hsrc
+  obtain ⟨c', k, e, hk, r31, rA, r30, hm, R, rr, rm, ro⟩ := copyBody_exec c hI.wb hsrc
     hal (by rw [hI.regs _ (by decide) (by decide) (by decide) (by decide), h20])
     (by rw [hI.regs _ (by decide) (by decide) (by decide) (by decide), h22])
     (by omega) (by omega) (by omega) (by omega)
@@ -94,14 +92,10 @@ theorem copyBody_step {P : Polygon} {W K CB LB : ℕ} {c₀ c : Config}
       have e0 := hs 0 (by omega)
       have e1 := hs 1 (by omega)
       have e2 := hs 2 (by omega)
-      simp only [add_zero] at e0
+      simp [add_zero] at e0
       rw [hm]
       interval_cases j
-      · simp only [add_zero]
-        rw [Machine.upd_other _ _ _ (by omega), Machine.upd_other _ _ _ (by omega),
-          Machine.upd_same, e0]
-      · rw [Machine.upd_other _ _ _ (by omega), Machine.upd_same, e1]
-      · rw [Machine.upd_same, e2]
+      all_goals simp_all
 
 /-- **The copy loop.** -/
 theorem copy_exec {P : Polygon} {W K CB LB A₀ : ℕ} {c₀ : Config} (hw : WordsBounded W c₀)
@@ -158,7 +152,6 @@ structure ResI (W R A : ℕ) (c₀ c : Config) : Prop where
   rm : c.rmem = c₀.rmem
   out : c.output = c₀.output
 
-set_option maxHeartbeats 2000000 in
 theorem resBody_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) {a : ℕ}
     (hA : c.nreg ALLOC = a) (h20 : c.nreg 80020 = 1) (ha : a + 3 ≤ W)
     (hj : c.nreg 80034 + 1 ≤ W) :
@@ -175,8 +168,7 @@ theorem resBody_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c
   · simp (disch := omega) only [Machine.upd_same, Machine.upd_other, hA', h20,
       ALLOC]
   · simp (disch := omega) only [Machine.upd_same, Machine.upd_other, h20, ALLOC]
-  · have a2' : r ≠ 9999 := a2
-    simp (disch := omega) only [Machine.upd_other]
+  · simp_all
 
 /-- **The reservation loop.** -/
 theorem res_exec {P : Polygon} {W R A A₀ : ℕ} {c₀ : Config} (hw : WordsBounded W c₀)
@@ -195,7 +187,7 @@ theorem res_exec {P : Polygon} {W R A A₀ : ℕ} {c₀ : Config} (hw : WordsBou
       have t : c.nreg 80034 < R := by
         rw [I.regs 80014 (by decide) (by decide), h14] at ht; exact ht
       have c20 : c.nreg 80020 = 1 := by rw [I.regs _ (by decide) (by decide), h20]
-      obtain ⟨c', k, e, hk, qa, qj, qr, qm, qrr, qrm, qo⟩ := resBody_exec (P := P) c I.wb
+      obtain ⟨c', k, e, hk, qa, qj, qr, qm, qrr, qrm, qo⟩ := resBody_exec c I.wb
         I.alloc c20 (by omega) (by omega)
       have b34 : bandOf 80034 ∈ dBands := by
         rw [band8 (by norm_num) (by norm_num)]; exact mem_dBands_8

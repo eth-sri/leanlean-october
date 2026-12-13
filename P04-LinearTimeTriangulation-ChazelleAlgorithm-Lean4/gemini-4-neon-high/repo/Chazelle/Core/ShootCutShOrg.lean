@@ -81,8 +81,8 @@ variable {P : Polygon} {W : ℕ} {H : Host} {C : Chain} {z : Point} {σ : ℝ}
 theorem OrgOK.keep {c c' : Config} (h : OrgOK P C z σ c)
     (hr : ∀ r, 140234 ≤ r → r < 140241 → c'.nreg r = c.nreg r) : OrgOK P C z σ c' := by
   have e37 := hr 140237 (by norm_num) (by norm_num)
-  refine ⟨by rw [e37]; exact h.qk, fun h0 => h.q0 (by rw [← e37]; exact h0), fun h1 => ?_⟩
-  obtain ⟨a, o, ho, hl, hq⟩ := h.q1 (by rw [← e37]; exact h1)
+  refine ⟨by rw [e37]; exact h.qk, fun h0 => h.q0 (by omega), fun h1 => ?_⟩
+  obtain ⟨a, o, ho, hl, hq⟩ := h.q1 (by omega)
   exact ⟨by rw [hr _ (by norm_num) (by norm_num)]; exact a, o,
     qOriginIn_of_eq ho fun j h1 h2 => hr j (by omega) (by omega), hl, hq⟩
 
@@ -110,17 +110,14 @@ theorem oInit_exec (c : Config) (hw : WordsBounded W c) (hMD : c.nreg 140000 + 1
       c₁.nreg 140403 = c.nreg 140000 + 1 ∧
       (∀ r, r ≠ 140401 → r ≠ 140403 → c₁.nreg r = c.nreg r) ∧ c₁.nmem = c.nmem := by
     simp only [K1]
-    exec_block
-    all_goals first | omega | (config_simp; omega) | skip
-    refine ⟨rfl, by config_simp, by config_simp, fun r h1 h2 => ?_, rfl⟩
-    simp only [upd]; split_ifs <;> first | rfl | omega
+    exec_block_grind
   have w₁ := e₁.wb_right
   have b08 : c₁.nreg 140008 = c.nreg 140008 := r₁ _ (by norm_num) (by norm_num)
   obtain ⟨c₂, k₂, e₂, hk₂, v41, r₂, m₂⟩ := ifEq_exec (P := P) (W := W) (a := 140008) (b := K1)
     (T := .instr (.constN 140241 1)) (E := .instr (.constN 140241 0)) c₁ (K := 1)
     (R := fun c' => (c'.nreg 140241 = if c.nreg 140008 = 1 then 1 else 0) ∧
       (∀ r, r ≠ 140241 → c'.nreg r = c₁.nreg r) ∧ c'.nmem = c₁.nmem)
-    (fun h => ⟨_, _, Exec.constN w₁ 140241 1 (by have := w₁; omega), le_rfl,
+    (fun h => ⟨_, _, Exec.constN w₁ 140241 1 (by omega), le_rfl,
       by simp only [Config.nreg_mk, upd_same]; rw [ite_eq_left (by rw [← b08, h]; exact a1)],
       fun r hr => by simp [upd_other _ _ _ hr], rfl⟩)
     (fun h => by
@@ -131,8 +128,8 @@ theorem oInit_exec (c : Config) (hw : WordsBounded W c) (hMD : c.nreg 140000 + 1
   refine ⟨c₂, k₁ + k₂, by unfold oInit; exact .seq e₁ e₂, by omega, ?_, ?_, ?_, ?_,
     fun r h1 h2 h3 => by rw [r₂ r h3, r₁ r h1 h2], by rw [m₂, m₁]⟩
   · show c₂.nreg 140401 = 1; rw [r₂ _ (by norm_num), a1]
-  · rw [r₂ _ (by norm_num), a3]
-  · rw [v41]; split_ifs <;> omega
+  · simp_all
+  · grind
   · rw [v41]; by_cases hd : c.nreg 140008 = 1 <;> simp [dirOf, hd] <;> norm_num
 
 theorem oSym_exec (c : Config) (hw : WordsBounded W c) (hW : 2 ≤ W) (h1 : c.nreg K1 = 1)
@@ -159,9 +156,9 @@ theorem oSym_exec (c : Config) (hw : WordsBounded W c) (hW : 2 ≤ W) (h1 : c.nr
     refine ⟨rfl, by config_simp, by config_simp, by config_simp, by config_simp, by config_simp,
       by config_simp, by config_simp, by config_simp, by config_simp, by config_simp,
       fun r hr => ?_, rfl⟩
-    simp only [upd]; split_ifs <;> first | rfl | omega
+    simp [upd]; split_ifs <;> first | rfl | omega
   have w₁ := e₁.wb_right
-  have b1 : c₁.nreg 140401 = 1 := by rw [r₁ _ (by omega), h1']
+  have b1 : c₁.nreg 140401 = 1 := by simp_all
   have b05 : c₁.nreg 140005 = c.nreg 140005 := r₁ _ (by omega)
   obtain ⟨c₂, k₂, e₂, hk₂, v36, r₂, m₂⟩ : ∃ c₂ k₂, Exec P W
       (.ifLtN 140005 K1 (.instr (.copyN 140236 140006)) (.instr (.copyN 140236 140007))) c₁ c₂ k₂ ∧
@@ -172,12 +169,12 @@ theorem oSym_exec (c : Config) (hw : WordsBounded W c) (hW : 2 ≤ W) (h1 : c.nr
       obtain ⟨i0, i1⟩ := hs
       refine ⟨_, _, .ifLtN_true (by show c₁.nreg 140005 < c₁.nreg 140401; rw [b05, i0, b1]; omega)
         (Exec.copyN w₁ _ _), by norm_num, ?_, fun r hr => by simp [hr], rfl⟩
-      simp only [Config.nreg_mk, upd_same, hIdx]; rw [r₁ _ (by omega), i1]
+      simp [Config.nreg_mk, hIdx]; rw [r₁ _ (by omega), i1]
     | onEdge e h =>
       obtain ⟨i0, i1, i2⟩ := hs
       refine ⟨_, _, .ifLtN_false (by show ¬ c₁.nreg 140005 < c₁.nreg 140401; rw [b05, i0, b1]; omega)
         (Exec.copyN w₁ _ _), by norm_num, ?_, fun r hr => by simp [hr], rfl⟩
-      simp only [Config.nreg_mk, upd_same, hIdx]; rw [r₁ _ (by omega), i2]
+      simp [Config.nreg_mk, hIdx]; rw [r₁ _ (by omega), i2]
   have g₂ : ∀ r, r ≠ 140236 → c₂.nreg r = c₁.nreg r := r₂
   refine ⟨c₂, k₁ + k₂, by unfold oSym; exact .seq e₁ e₂, by omega, by rw [g₂ _ (by omega), a30],
     NFLoc.symPtIn_copy hs (by rw [g₂ _ (by omega), a31]) (by rw [g₂ _ (by omega), a32])
@@ -198,9 +195,7 @@ theorem oBox_exec (c : Config) (hw : WordsBounded W c) (hW : 2 ≤ W) :
     ∃ c' k, Exec P W oBox c c' k ∧ k ≤ 3 ∧ c'.nreg 140237 = 1 ∧ c'.nreg 140238 = 2 ∧
       c'.nreg 140239 = c.nreg 140236 ∧ c'.nreg 140234 = c.nreg 140234 := by
   unfold oBox
-  exec_block
-  all_goals first | omega | skip
-  exact ⟨by norm_num, by config_simp, by config_simp, by config_simp, by config_simp⟩
+  exec_block_auto
 
 /-- **The query decision for a walk origin**, from its point record. -/
 theorem oFix_exec (c : Config) (hw : WordsBounded W c) (hW : 2 ≤ W) (h1 : c.nreg K1 = 1)
@@ -226,21 +221,21 @@ theorem oFix_exec (c : Config) (hw : WordsBounded W c) (hW : 2 ≤ W) (h1 : c.nr
   -- the height of the origin
   rcases hy with ⟨k0, hy0⟩ | ⟨k2, hy2⟩ | ⟨k1, hyR, h35, h36, hyv⟩
   · have hN : ∀ S : Set Point, (∀ x ∈ S, InC C x) → NoHit S z σ := fun S hS =>
-      noHit_ext (by rw [hy0, abs_neg, abs_of_pos hR]) hS
-    have u1 : c.nreg 140234 < c.nreg 140401 := by rw [k0, h1']; omega
+      noHit_ext (by grind) hS
+    have u1 : c.nreg 140234 < c.nreg 140401 := by linarith
     exact noq hN fun ex => ⟨_, .ifLtN_true u1 ex, by omega⟩
   · have hN : ∀ S : Set Point, (∀ x ∈ S, InC C x) → NoHit S z σ := fun S hS =>
-      noHit_ext (by rw [hy2, abs_of_pos hR]) hS
-    have u1 : ¬ c.nreg 140234 < c.nreg 140401 := by rw [k2, h1']; omega
-    have u2 : c.nreg 140401 < c.nreg 140234 := by rw [k2, h1']; omega
+      noHit_ext (by grind) hS
+    have u1 : ¬ c.nreg 140234 < c.nreg 140401 := by linarith
+    have u2 : c.nreg 140401 < c.nreg 140234 := by linarith
     exact noq hN fun ex => ⟨_, .ifLtN_false u1 (.ifLtN_true u2 ex), by omega⟩
-  have t1 : ¬ c.nreg 140234 < c.nreg K1 := by rw [k1, h1]; omega
-  have t2 : ¬ c.nreg K1 < c.nreg 140234 := by rw [k1, h1]; omega
+  have t1 : ¬ c.nreg 140234 < c.nreg K1 := by linarith
+  have t2 : ¬ c.nreg K1 < c.nreg 140234 := by linarith
   obtain ⟨c', k, ex, hk, ok⟩ : ∃ c' k, Exec P W (ifEq 140237 K1 .skip oSide) c c' k ∧ k ≤ 20 + 4 ∧
       OrgOK P C z σ c' := by
-    refine ifEq_exec (P := P) (W := W) c (K := 20) (fun hq => ?_) (fun hq => ?_)
+    refine ifEq_exec c (K := 20) (fun hq => ?_) (fun hq => ?_)
     · -- a symbolic point
-      have hq' : c.nreg 140237 = 1 := by rw [hq, h1]
+      have hq' : c.nreg 140237 = 1 := by omega
       obtain ⟨s, hs, hl, hv⟩ := hf hq'
       exact ⟨c, 0, .skip hw, by omega, orgOK_one hq' k1 ⟨.sym s, hs, hl, hv⟩⟩
     · have hq' : c.nreg 140237 ≠ 1 := by rw [h1] at hq; exact hq
@@ -251,29 +246,25 @@ theorem oFix_exec (c : Config) (hw : WordsBounded W c) (hW : 2 ≤ W) (h1 : c.nr
         by_cases hs1 : σ = 1
         · have tb : ¬ c.nreg 140241 < c.nreg K1 := by
             rw [h1, hsig.2.2 hs1]; omega
-          obtain ⟨c', k, ex, hk, v37, v38, v39, v34⟩ := oBox_exec (P := P) c hw hW
+          obtain ⟨c', k, ex, hk, v37, v38, v39, v34⟩ := oBox_exec c hw hW
           refine ⟨c', _, .ifLtN_true t (.ifLtN_false tb ex), by omega,
-            orgOK_one v37 (by rw [v34, k1]) ⟨.box (c.nreg (140234 + 2)), ⟨v38, v39⟩, h36, ?_⟩⟩
-          show z = (-σ * C.radius, ((Qof P).vtx (c.nreg (140234 + 2))).2)
+            orgOK_one v37 (by omega) ⟨.box (c.nreg (140234 + 2)), ⟨v38, v39⟩, h36, ?_⟩⟩
           ext
-          · rw [hx0, hs1]; ring
+          · simp_all
           · exact hyv
         · have hsm : σ = -1 := hσ.resolve_left hs1
-          have tb : c.nreg 140241 < c.nreg K1 := by
-            rw [h1]
-            have : c.nreg 140241 ≠ 1 := fun h => hs1 (hsig.2.1 h)
-            omega
+          have tb : c.nreg 140241 < c.nreg K1 := by grind
           have hN : ∀ S : Set Point, (∀ x ∈ S, InC C x) → NoHit S z σ := fun S hS =>
-            noHit_ahead_side hσ (by rw [hx0, hsm]; ring) hS
-          obtain ⟨c', k, ex, hk, v⟩ := qk0_exec (P := P) c hw
+            noHit_ahead_side hσ (by grind) hS
+          obtain ⟨c', k, ex, hk, v⟩ := qk0_exec c hw
           exact ⟨c', _, .ifLtN_true t (.ifLtN_true tb ex), by omega, orgOK_zero v hN⟩
       · have t : ¬ c.nreg 140230 < c.nreg K1 := by rw [a2, h1]; omega
-        have t' : c.nreg K1 < c.nreg 140230 := by rw [a2, h1]; omega
+        have t' : c.nreg K1 < c.nreg 140230 := by omega
         by_cases hs1 : σ = 1
         · have tb : ¬ c.nreg 140241 < c.nreg K1 := by
             rw [h1, hsig.2.2 hs1]; omega
           have hN : ∀ S : Set Point, (∀ x ∈ S, InC C x) → NoHit S z σ := fun S hS =>
-            noHit_ahead_side hσ (by rw [hx2, hs1]; ring) hS
+            noHit_ahead_side hσ (by grind) hS
           obtain ⟨c', k, ex, hk, v⟩ := qk0_exec (P := P) c hw
           exact ⟨c', _, .ifLtN_false t (.ifLtN_true t' (.ifLtN_false tb ex)), by omega,
             orgOK_zero v hN⟩
@@ -284,14 +275,13 @@ theorem oFix_exec (c : Config) (hw : WordsBounded W c) (hW : 2 ≤ W) (h1 : c.nr
             omega
           obtain ⟨c', k, ex, hk, v37, v38, v39, v34⟩ := oBox_exec (P := P) c hw hW
           refine ⟨c', _, .ifLtN_false t (.ifLtN_true t' (.ifLtN_true tb ex)), by omega,
-            orgOK_one v37 (by rw [v34, k1]) ⟨.box (c.nreg (140234 + 2)), ⟨v38, v39⟩, h36, ?_⟩⟩
-          show z = (-σ * C.radius, ((Qof P).vtx (c.nreg (140234 + 2))).2)
+            orgOK_one v37 (by omega) ⟨.box (c.nreg (140234 + 2)), ⟨v38, v39⟩, h36, ?_⟩⟩
           ext
           · rw [hx2, hsm]; ring
           · exact hyv
       · -- inside the slit
-        have t : ¬ c.nreg 140230 < c.nreg K1 := by rw [a1, h1]; omega
-        have t' : ¬ c.nreg K1 < c.nreg 140230 := by rw [a1, h1]; omega
+        have t : ¬ c.nreg 140230 < c.nreg K1 := by omega
+        have t' : ¬ c.nreg K1 < c.nreg 140230 := by omega
         have hab := hsl hq' hx1 hyR
         have hN : ∀ S : Set Point, (∀ x ∈ S, InC C x) → NoHit S z σ := fun S hS =>
           noHit_above hab hS
@@ -314,8 +304,7 @@ theorem orig_exec (c : Config) (hw : WordsBounded W c) (hG : GoodEnv P) (hW : ho
       ShEnv P W H C (o.eval (chainModel C) (Qof P)) (dirOf (c.nreg 140008)) c' ∧
       OrgOK P C (o.eval (chainModel C) (Qof P)) (dirOf (c.nreg 140008)) c' ∧
       FrameB Borg c c' ∧ c'.nreg 140403 = c.nreg 140000 + 1 := by
-  have hW2 : 2 ≤ W := by unfold hostWords at hW; omega
-  have hR := C.radius_pos
+  have hW2 : 2 ≤ W := by omega
   have hn : (chainModel C).W.n = 2 * C.m + 7 := chainModel_n C
   set z := o.eval (chainModel C) (Qof P) with hz
   set σ := dirOf (c.nreg 140008) with hσd
@@ -333,10 +322,7 @@ theorem orig_exec (c : Config) (hw : WordsBounded W c) (hG : GoodEnv P) (hW : ho
   | sym s =>
     have hs : SymPtIn c 140005 s := hoIn
     have hs₁ : SymPtIn c₁ 140005 s := symPtIn_of_eq hs fun j h1 h2 => k₁' j (by omega) (by omega)
-    have hin : (chainModel C).InnerPt z := by
-      rcases hoK with ⟨p, hp⟩ | ⟨h, -⟩
-      · exact absurd hp (by simp)
-      · exact h
+    have hin : (chainModel C).InnerPt z := by simp_all
     have hb := innerPt_bounds C hin
     have t : ¬ c₁.nreg K1 < c₁.nreg 140005 := by
       rw [b1]
@@ -349,22 +335,22 @@ theorem orig_exec (c : Config) (hw : WordsBounded W c) (hG : GoodEnv P) (hW : ho
     have hl : s.Lt P.n := hoLt
     have hzs : z = s.eval (Qof P) := rfl
     have k2 : ∀ r, 140241 ≤ r → c₂.nreg r = c₁.nreg r := fun r h => r₂ r (Or.inr h)
-    refine ⟨c₂, _, ex, by omega, ⟨hG, hW, ?_, ?_, ?_, ?_, ⟨hR, Or.inr (Or.inr ⟨a30, hb.2, s, a31, hl,
+    refine ⟨c₂, _, ex, by omega, ⟨hG, hW, ?_, ?_, ?_, ?_, ⟨C.radius_pos, Or.inr (Or.inr ⟨a30, hb.2, s, a31, hl,
       by rw [hzs]⟩)⟩, Or.inr (Or.inr ⟨a34, hb.1, a35, by rw [a36]; exact hIdx_lt hl,
       by rw [a36, hzs]; exact hIdx_snd _ s⟩), ?_, hσ⟩,
       orgOK_one a37 a34 ⟨.sym s, a38, hl, by show s.eval (Qof P) = z; rw [hzs]⟩,
       exec_frameB ex wr_orig, by rw [k2 _ (by norm_num), b403]⟩
-    · rw [m₂, k2 140403 (by norm_num)]; exact L.hD
+    · simp_all
     · rw [m₂, r₂ ALLOC (Or.inl (by decide)), k2 140403 (by norm_num)]; exact L.hwf
-    · rw [m₂, k2 140403 (by norm_num)]; exact L.hreg
+    · simp_all
     · show c₂.nreg 140401 = 1; rw [k2 _ (by norm_num)]; exact b1
-    · rw [k2 _ le_rfl]; exact ⟨b41, b41'⟩
+    · simp_all
   | walk x =>
     obtain ⟨o5, o6, o7⟩ : c.nreg 140005 = 2 ∧ c.nreg (140005 + 1) = x.edge ∧
         c.nreg (140005 + 2) = x.hgt := hoIn
-    have t : c₁.nreg K1 < c₁.nreg 140005 := by rw [b1, k₁' _ (by norm_num) (by norm_num), o5]; omega
-    have q6 : c₁.nreg 140006 = x.edge := by rw [k₁' _ (by norm_num) (by norm_num)]; exact o6
-    have q7 : c₁.nreg 140007 = x.hgt := by rw [k₁' _ (by norm_num) (by norm_num)]; exact o7
+    have t : c₁.nreg K1 < c₁.nreg 140005 := by simp_all
+    have q6 : c₁.nreg 140006 = x.edge := by simp_all
+    have q7 : c₁.nreg 140007 = x.hgt := by simp_all
     have hxe : x.edge < (chainModel C).W.n := hoLt.1
     have hxP : ProperPos (chainModel C) (Qof P) P.n x := by
       rcases hoK with ⟨p, hp⟩ | ⟨-, h⟩
@@ -378,8 +364,8 @@ theorem orig_exec (c : Config) (hw : WordsBounded W c) (hG : GoodEnv P) (hW : ho
     have hzx : z = (chainModel C).pos (Qof P) x := rfl
     obtain ⟨c₂, k₂, e₂, hk₂, rec₂, f₂, fl₂⟩ := ptLoad_exec' (P := P) (W := W)
       (e := 140006) (h := 140007) (B := 140230) c₁ w₁ L (by norm_num) (by norm_num) (by norm_num)
-      (by rw [q6]; exact hxe) (by rw [q6, q7]; exact hxP) (by rw [q6, q7]; exact hxy)
-      (by rw [bA]; exact hroom)
+      (by omega) (by rw [q6, q7]; exact hxP) (by rw [q6, q7]; exact hxy)
+      (by omega)
     rw [q6, q7, ← hzx] at rec₂
     rw [q6, q7] at fl₂
     have kb : ∀ r, Bld 140230 r = false → c₂.nreg r = c₁.nreg r := f₂.1

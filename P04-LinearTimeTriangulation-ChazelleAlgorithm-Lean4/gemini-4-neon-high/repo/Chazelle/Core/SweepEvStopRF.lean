@@ -47,8 +47,8 @@ theorem OrgOut.lift {J : Merge.Junction} {N : NF} {kind k b : ℕ} {c₁ c' : Co
   obtain ⟨o1, o2, o3, o4, o5, o6, o7⟩ := h
   rw [hC, hB] at *
   refine ⟨o1, o2, o3, o4, fun a ha hs => ?_, le_trans hA o6, fun r h1 h2 h3 => ?_⟩
-  · rw [o5 a (lt_of_lt_of_le ha hA) hs, hm a ha]
-  · rw [o7 r h1 h2 h3, hr r h1 h2 h3]
+  · grind
+  · simp_all
 
 /-- **`OrgOut` without records**: for a code that is not admissible or not free. -/
 theorem OrgOut.none {J : Merge.Junction} {N : NF} {kind k b : ℕ} {c' : Config}
@@ -110,7 +110,6 @@ def FinSpec (fin : Stmt) (κ : ℕ → ℕ) : Prop :=
 
 /-! ## The main path -/
 
-set_option maxHeartbeats 2000000 in
 /-- **The main path** of the per-origin step: the candidates, the far end, the finish. -/
 theorem orgMain_irs {m2 m1 : Stmt → Stmt} {fin : Stmt} {κ2 κ1 κF : ℕ → ℕ}
     (H2 : M2Spec m2 κ2) (H1 : M1Spec m1 κ1) (HF : FinSpec fin κF)
@@ -137,10 +136,10 @@ theorem orgMain_irs {m2 m1 : Stmt → Stmt} {fin : Stmt} {κ2 κ1 κF : ℕ → 
         (if c.nreg oKd = 1 then 1 else N₁.nChords + N₂.nChords + 1) *
         (F (c₀.nreg (sw 5)) + c₀.nreg TLR + 1))))
       (OrgOut P J N₂ (c.nreg oKd) (c.nreg oKk) (c.nreg oB) c) := by
-  set kind := c.nreg oKd with hkind
-  set k := c.nreg oKk with hk
-  set b := c.nreg oB with hb
-  set a := stOrig J (Qof P) N₂ kind k b with ha
+  set kind := c.nreg oKd
+  set k := c.nreg oKk
+  set b := c.nreg oB
+  set a := stOrig J (Qof P) N₂ kind k b
   obtain ⟨-, ha2, -, -, -⟩ := stOrig_facts E.hP E.hNF₂ hD.ok
   -- 1. the candidate of `C₂`
   refine IRS.seq (H2 sh Bs F X Ok P W c₀ c J N₁ N₂ E hI hM hD hpos (by omega)) ?_
@@ -150,18 +149,18 @@ theorem orgMain_irs {m2 m1 : Stmt → Stmt} {fin : Stmt} {κ2 κ1 κF : ℕ → 
   have n2 : ∀ r, sw 4010 ≤ r → r ≤ sw 4023 → c₂.nreg r = c.nreg r := fun r h1 h2 =>
     e2 r (by unfold sw at *; omega) (by unfold sw at *; omega) (by unfold M2R sw at *; omega)
       (by unfold ALLOC sw at *; omega)
-  have c2Kd : c₂.nreg oKd = kind := n2 _ (by unfold oKd; omega) (by unfold oKd sw; omega)
-  have c2Kk : c₂.nreg oKk = k := n2 _ (by unfold oKk sw; omega) (by unfold oKk sw; omega)
-  have c2B : c₂.nreg oB = b := n2 _ (by unfold oB sw; omega) (by unfold oB sw; omega)
-  have c2PE : c₂.nreg oPE = c.nreg oPE := n2 _ (by unfold oPE sw; omega) (by unfold oPE sw; omega)
-  have c2PH : c₂.nreg oPH = c.nreg oPH := n2 _ (by unfold oPH sw; omega) (by unfold oPH sw; omega)
+  have c2Kd : c₂.nreg oKd = kind := n2 _ (by decide) (by decide)
+  have c2Kk : c₂.nreg oKk = k := n2 _ (by decide) (by decide)
+  have c2B : c₂.nreg oB = b := n2 _ (by decide) (by decide)
+  have c2PE : c₂.nreg oPE = c.nreg oPE := n2 _ (by decide) (by decide)
+  have c2PH : c₂.nreg oPH = c.nreg oPH := n2 _ (by decide) (by decide)
   have hD₂ : OrgD P J N₂ (c₂.nreg oKd) (c₂.nreg oKk) (c₂.nreg oB) := by
-    rw [c2Kd, c2Kk, c2B]; exact hD
+    rwa [c2Kd, c2Kk, c2B]
   have hpos₂ : OrgPos P J N₂ (c₂.nreg oKd) (c₂.nreg oKk) (c₂.nreg oB) (c₂.nreg oPE)
-      (c₂.nreg oPH) := by rw [c2Kd, c2Kk, c2B, c2PE, c2PH]; exact hpos
+      (c₂.nreg oPH) := by rwa [c2Kd, c2Kk, c2B, c2PE, c2PH]
   -- 2. the candidate of `C₁`
-  refine IRS.seq ((H1 sh Bs F X Ok P W c₀ c₂ J N₁ N₂ E hI₂ hD₂ hpos₂ (by rw [c2Kd]; omega)).mono
-    (by rw [c2Kd]) (fun _ h => h)) ?_
+  refine IRS.seq ((H1 sh Bs F X Ok P W c₀ c₂ J N₁ N₂ E hI₂ hD₂ hpos₂ (by grind)).mono
+    (by grind) (fun _ h => h)) ?_
   rintro c₃ hI₃ hA₃ hA₃' ⟨r1, fr3⟩
   rw [c2Kd, c2Kk, c2B] at r1
   have e3 : ∀ r, 240000 ≤ r → r < 250000 → ¬ M1R r → r ≠ ALLOC → c₃.nreg r = c₂.nreg r :=
@@ -170,10 +169,8 @@ theorem orgMain_irs {m2 m1 : Stmt → Stmt} {fin : Stmt} {κ2 κ1 κF : ℕ → 
       c₃.nreg r = c₂.nreg r := fun r h =>
     e3 r (by unfold sw at *; omega) (by unfold sw at *; omega) (by unfold M1R sw at *; omega)
       (by unfold ALLOC sw at *; omega)
-  have c3B : c₃.nreg oB = b := by rw [n3 _ (Or.inl ⟨by unfold oB sw; omega, by unfold oB sw; omega⟩), c2B]
-  have c3NB : c₃.nreg oNB = 1 - b := by
-    rw [n3 _ (Or.inl ⟨by unfold oNB sw; omega, by unfold oNB sw; omega⟩),
-      n2 _ (by unfold oNB sw; omega) (by unfold oNB sw; omega), hNB]
+  have c3B : c₃.nreg oB = b := by grind [oB, sw]
+  have c3NB : c₃.nreg oNB = 1 - b := by grind [oNB, sw]
   have r2' : ResOK P J.right a (dirOf b) (FreeAt J.right a (dirOf b)) r2F c₃ :=
     r2.transport fun i hi => n3 _ (Or.inr ⟨by unfold r2F sw; omega, by unfold r2F sw; omega⟩)
   -- 3. the far end
@@ -189,31 +186,31 @@ theorem orgMain_irs {m2 m1 : Stmt → Stmt} {fin : Stmt} {κ2 κ1 κF : ℕ → 
       (by unfold ALLOC sw at *; omega),
       e2 r (by unfold sw at *; omega) (by unfold sw at *; omega) (by unfold M2R sw at *; omega)
       (by unfold ALLOC sw at *; omega)]
-  have c4Kd : c₄.nreg oKd = kind := n4 _ (by unfold oKd sw; omega) (by unfold oKd sw; omega)
-  have c4Kk : c₄.nreg oKk = k := n4 _ (by unfold oKk sw; omega) (by unfold oKk sw; omega)
-  have c4B : c₄.nreg oB = b := n4 _ (by unfold oB sw; omega) (by unfold oB sw; omega)
-  have c4RB : c₄.nreg gRB = c.nreg gRB := n4 _ (by unfold gRB; omega) (by unfold gRB sw; omega)
-  have c4RC : c₄.nreg gRC = c.nreg gRC := n4 _ (by unfold gRC sw; omega) (by unfold gRC sw; omega)
+  have c4Kd : c₄.nreg oKd = kind := n4 _ (by decide) (by decide)
+  have c4Kk : c₄.nreg oKk = k := n4 _ (by decide) (by decide)
+  have c4B : c₄.nreg oB = b := n4 _ (by decide) (by decide)
+  have c4RB : c₄.nreg gRB = c.nreg gRB := n4 _ (by decide) (by decide)
+  have c4RC : c₄.nreg gRC = c.nreg gRC := n4 _ (by decide) (by decide)
   have hD₄ : OrgD P J N₂ (c₄.nreg oKd) (c₄.nreg oKk) (c₄.nreg oB) := by
-    rw [c4Kd, c4Kk, c4B]; exact hD
+    rwa [c4Kd, c4Kk, c4B]
   have hpre : FinPre P J N₂ (c₄.nreg oKd) (c₄.nreg oKk) (c₄.nreg oB) c₄ := by
     rw [c4Kd, c4Kk, c4B]
     have f1 : c₄.nreg (oF0 + 1) = c.nreg (oF0 + 1) :=
-      n4 _ (by unfold oF0 sw; omega) (by unfold oF0 sw; omega)
+      n4 _ (by decide) (by decide)
     have f2 : c₄.nreg (oF0 + 2) = c.nreg (oF0 + 2) :=
-      n4 _ (by unfold oF0 sw; omega) (by unfold oF0 sw; omega)
+      n4 _ (by decide) (by decide)
     refine ⟨by rw [f1]; exact hA0.1, by rw [f1, f2]; exact hA0.2.1, by rw [f1, f2]; exact hA0.2.2,
       w1, w2, w3, fun hk1 => ?_⟩
     have p1 : c₄.nreg pE2 = c₂.nreg pE2 := by
       rw [e4 _ (by unfold pE2 sw; omega) (by unfold pE2 sw; omega) (by unfold WinR pE2 sw; omega)
-        (by unfold ALLOC pE2 sw; omega),
+        (by decide),
         e3 _ (by unfold pE2 sw; omega) (by unfold pE2 sw; omega) (by unfold M1R pE2 sw; omega)
-        (by unfold ALLOC pE2 sw; omega)]
+        (by decide)]
     have p2 : c₄.nreg pH2 = c₂.nreg pH2 := by
       rw [e4 _ (by unfold pH2 sw; omega) (by unfold pH2 sw; omega) (by unfold WinR pH2 sw; omega)
-        (by unfold ALLOC pH2 sw; omega),
+        (by decide),
         e3 _ (by unfold pH2 sw; omega) (by unfold pH2 sw; omega) (by unfold M1R pH2 sw; omega)
-        (by unfold ALLOC pH2 sw; omega)]
+        (by decide)]
     rw [p1, p2]
     exact par2 hk1 (free_right hD.free ha2)
   have hAl : c.nreg ALLOC ≤ c₄.nreg ALLOC := by omega
@@ -243,10 +240,8 @@ theorem org_cost_le (κ2 κ1 κF : ℕ → ℕ) (D M G : ℕ) (hM : 1 ≤ M) (hG
     unfold κOrg; ring
   have h2 : κ2 D * G ≤ κ2 D * (M * G) :=
     Nat.mul_le_mul_left _ (by nlinarith)
-  have h0 : 70663 ≤ 70663 * (M * G) := by omega
   omega
 
-set_option maxHeartbeats 2000000 in
 /-- **The per-origin step** from its pieces. -/
 theorem orgTask_of' (h2 : M2Task) (h1 : M1Task) (hF : FinTask) : OrgTask := by
   obtain ⟨m2, κ2, H2⟩ := h2
@@ -257,7 +252,7 @@ theorem orgTask_of' (h2 : M2Task) (h1 : M1Task) (hF : FinTask) : OrgTask := by
   set D := c₀.nreg (sw 6) with hD
   set G := F (c₀.nreg (sw 5)) + c₀.nreg TLR + 1 with hG
   set M := (if c.nreg oKd = 1 then 1 else N₁.nChords + N₂.nChords + 1) with hMdef
-  have hM1 : 1 ≤ M := by rw [hMdef]; split_ifs <;> omega
+  have hM1 : 1 ≤ M := by grind
   have hG1 : 1 ≤ G := by omega
   have hcost := org_cost_le κ2 κ1 κF D M G hM1 hG1
   set Km := κ2 D * G + (κ1 D * M * G + (35600 + κF D * M * G)) with hKm
@@ -285,8 +280,8 @@ theorem orgTask_of' (h2 : M2Task) (h1 : M1Task) (hF : FinTask) : OrgTask := by
       unfold LdW LdW₀ oNB oPE oPH oAd tX tR at hx; unfold SOrgR; unfold sw at *; omega)) h3
   refine IRS.ite (fun hAd => ?_) (fun hAd => ?_)
   · -- an admissible code
-    have hAd1 : c₁.nreg oAd = 1 := by rw [k1K0] at hAd; omega
-    have hok : StOK P J N₂ kind k b := ld3.1 hAd1
+    have hAd1 : c₁.nreg oAd = 1 := by omega
+    have hok := ld3.1 hAd1
     have hpos := ld4 hAd1
     refine IRS.seq (K₁ := 35029) (K₂ := Km + 2) (stA_irs E.hP E.hNF₂ hI₁ E.hK (E.fx hI₁) hok c1B
       hpos.2.2.2.1 hpos.2.2.1 hpos.2.1 (by have := E.hWn; omega) (by omega)) ?_
@@ -296,11 +291,11 @@ theorem orgTask_of' (h2 : M2Task) (h1 : M1Task) (hF : FinTask) : OrgTask := by
     have k2 : ∀ r, sw 4000 ≤ r → r ≤ sw 4017 → c₂.nreg r = c₁.nreg r := fun r h1 h2 =>
       e2 r (by unfold sw at *; omega) (by unfold sw at *; omega)
         (by unfold StAW CvSet oXE cX cT cDd oF0 sw at *; omega) (by unfold ALLOC sw at *; omega)
-    have c2Kd : c₂.nreg oKd = kind := by rw [k2 _ (by unfold oKd sw; omega) (by unfold oKd sw; omega), c1Kd]
-    have c2Kk : c₂.nreg oKk = k := by rw [k2 _ (by unfold oKk sw; omega) (by unfold oKk sw; omega), c1Kk]
-    have c2B : c₂.nreg oB = b := by rw [k2 _ (by unfold oB sw; omega) (by unfold oB sw; omega), c1B]
+    have c2Kd : c₂.nreg oKd = kind := by rw [k2 _ (by decide) (by decide), c1Kd]
+    have c2Kk : c₂.nreg oKk = k := by rw [k2 _ (by decide) (by decide), c1Kk]
+    have c2B : c₂.nreg oB = b := by rw [k2 _ (by decide) (by decide), c1B]
     have c2NB : c₂.nreg oNB = 1 - b := by
-      rw [k2 _ (by unfold oNB sw; omega) (by unfold oNB sw; omega), ld1]
+      rw [k2 _ (by decide) (by decide), ld1]
     have c2PE : c₂.nreg oPE = c₁.nreg oPE := k2 _ (by unfold oPE sw; omega) (by unfold oPE sw; omega)
     have c2PH : c₂.nreg oPH = c₁.nreg oPH := k2 _ (by unfold oPH sw; omega) (by unfold oPH sw; omega)
     have c2RB : c₂.nreg gRB = c.nreg gRB := by rw [k2 _ (by unfold gRB; omega) (by unfold gRB sw; omega), c1RB]
@@ -330,9 +325,9 @@ theorem orgTask_of' (h2 : M2Task) (h1 : M1Task) (hF : FinTask) : OrgTask := by
               (by simp only [StAW, CvSet, oXE, cX, cT, cDd, oF0, gMD2, gCD2, TBR, TLR, sw]; omega)
               (by simp only [ALLOC, gMD2, gCD2, TBR, TLR, sw]; omega)
       have hD₂ : OrgD P J N₂ (c₂.nreg oKd) (c₂.nreg oKk) (c₂.nreg oB) := by
-        rw [c2Kd, c2Kk, c2B]; exact hDo
+        rwa [c2Kd, c2Kk, c2B]
       have hpos₂ : OrgPos P J N₂ (c₂.nreg oKd) (c₂.nreg oKk) (c₂.nreg oB) (c₂.nreg oPE)
-          (c₂.nreg oPH) := by rw [c2Kd, c2Kk, c2B, c2PE, c2PH]; exact hpos
+          (c₂.nreg oPH) := by rwa [c2Kd, c2Kk, c2B, c2PE, c2PH]
       have hA0 := f3 hF1
       have hmain := orgMain_irs (sh := sh) H2 H1 HF E hI₂ hM₂ hD₂ hpos₂ (by rw [c2NB, c2B])
         (by rw [c2Kd, c2Kk, c2B]; exact hA0) (by rw [c2RB]; exact hR0) (by rw [c2RB, c2RC]; omega)

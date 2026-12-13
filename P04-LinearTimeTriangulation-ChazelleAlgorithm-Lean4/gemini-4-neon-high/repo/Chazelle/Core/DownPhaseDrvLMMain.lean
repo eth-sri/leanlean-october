@@ -23,10 +23,7 @@ open DrvR (regHost keyBkt)
 open DownStep (stepFam)
 
 /-- `2^(⌈βλ⌉+12) = 2 · 2^μ`. -/
-theorem pow_lvl (lam : ℕ) : 2 ^ (Cost.ceilBeta lam + 12) = 2 * 2 ^ DrvR.nextLvl lam := by
-  unfold DrvR.nextLvl
-  rw [show Cost.ceilBeta lam + 12 = Cost.ceilBeta lam + 11 + 1 by omega, pow_succ]
-  ring
+theorem pow_lvl (lam : ℕ) : 2 ^ (Cost.ceilBeta lam + 12) = 2 * 2 ^ DrvR.nextLvl lam := by grind [DrvR.nextLvl]
 
 /-- **The math of one level (D7).** -/
 theorem levelMathSpec : DrvR.LevelMathSpec := by

@@ -34,10 +34,10 @@ theorem ShEnv.of_agree {c c' : Config} (E : ShEnv P W H C z σ c)
     (hr : ∀ r, envR r → r ≠ ALLOC → c'.nreg r = c.nreg r)
     (hm : ∀ a, a < c.nreg ALLOC → c'.nmem a = c.nmem a) (hA : c.nreg ALLOC ≤ c'.nreg ALLOC) :
     ShEnv P W H C z σ c' := by
-  have e403 : c'.nreg 140403 = c.nreg 140403 := hr _ (Or.inl rfl) (by unfold ALLOC; omega)
+  have e403 := hr 140403 (Or.inl rfl) (by decide)
   obtain ⟨hB5, hwf⟩ := E.hwf
   obtain ⟨hlen, hHwf, hHA, hs⟩ := hwf H C E.hD
-  have hD' : ChainDescAt c'.nmem (c.nreg 140403) (Qof P) H C :=
+  have hD' :=
     chainDesc_agree' E.hD hB5 hHA hm
   have hB' : c'.nmem (c.nreg 140403) = c.nmem (c.nreg 140403) := hm _ (by omega)
   -- a host read in the new memory is the host
@@ -48,19 +48,16 @@ theorem ShEnv.of_agree {c c' : Config} (E : ShEnv P W H C z σ c)
       have a2 := E.hD.1.1
       rw [hB'] at a1
       rw [← a1, hm _ (by omega), a2]
-    exact chainDesc_agree' h' hB5 (by rw [hB', hlen']; exact hHA) (fun a ha => (hm a ha).symm)
+    exact chainDesc_agree' h' hB5 (by omega) (fun a ha => (hm a ha).symm)
   refine ⟨E.hG, E.hW, by rw [e403]; exact hD', ⟨by rw [e403]; omega, fun H' C' h' => ?_⟩,
     fun H' h' => ?_, by rw [hr K1 (by unfold envR; simp) (by decide)]; exact E.k1, ?_, ?_, ?_,
     E.hσ⟩
-  · rw [e403] at h'
-    obtain ⟨a, b, c₀, d⟩ := hwf H' C' (hback H' C' h')
-    exact ⟨a, b, by rw [e403, hB']; omega, d⟩
+  · grind
   · rw [e403, hB'] at h'
     have hlen' : H'.length = H.length := by
-      have a1 := h'.1
       have a2 := E.hD.1.1
-      rw [← a1, hm _ (by omega), a2]
-    exact E.hreg H' (hostAt_agree' h' (by rw [hlen']; exact hHA) (fun a ha => (hm a ha).symm))
+      rw [← h'.1, hm _ (by omega), a2]
+    exact E.hreg H' (hostAt_agree' h' (by omega) (fun a ha => (hm a ha).symm))
   · exact E.ox.copy (hr _ (by unfold envR; simp) (by decide)) (hr _ (by unfold envR; simp)
       (by decide)) (hr _ (by unfold envR; simp) (by decide)) (hr _ (by unfold envR; simp)
       (by decide))
@@ -137,11 +134,11 @@ theorem k1OutR_exec (c : Config) (hw : WordsBounded W c) (h1 : c.nreg K1 = 1)
       c'.nreg 140226 = (k1Out p₀ x0 w dir e' h).hgt by
     obtain ⟨c', k, ex, hk, a, b⟩ := key
     exact ⟨c', k, ex, hk, a, b, exec_frameB ex wr_k1OutR⟩
-  have e₀ := Exec.addN (P := P) hw 140351 140256 140258 (by rw [h56, h58]; omega)
+  have e₀ := Exec.addN (P := P) hw 140351 140256 140258 (by omega)
   set c₁ : Config := { c with nreg := upd c.nreg 140351 (c.nreg 140256 + c.nreg 140258) } with hc₁
   have w₁ := e₀.wb_right
   have g₁ : ∀ r, r ≠ 140351 → c₁.nreg r = c.nreg r := fun r hr => by rw [hc₁]; simp [hr]
-  have q51 : c₁.nreg 140351 = x0 + w := by rw [hc₁]; simp [h56, h58]
+  have q51 : c₁.nreg 140351 = x0 + w := by simp_all
   have q50 := (g₁ 140250 (by decide)).trans h50
   have q56 := (g₁ 140256 (by decide)).trans h56
   have q57 := (g₁ 140257 (by decide)).trans h57
@@ -159,7 +156,7 @@ theorem k1OutR_exec (c : Config) (hw : WordsBounded W c) (h1 : c.nreg K1 = 1)
   have vW : ∀ c₂ : Config, WordsBounded W c₂ → c₂.nreg 140250 = p₀ → c₂.nreg 140258 = w →
       ∃ c' k, Exec P W (wpos (.addN 140225 140250 140258) (.constN 140226 0)) c₂ c' k ∧ k ≤ 2 ∧
         c'.nreg 140225 = p₀ + w ∧ c'.nreg 140226 = 0 := fun c₂ hw₂ g50 g58 => by
-    have ea := Exec.addN (P := P) hw₂ 140225 140250 140258 (by rw [g50, g58]; omega)
+    have ea := Exec.addN (P := P) hw₂ 140225 140250 140258 (by omega)
     have eb := Exec.constN (P := P) ea.wb_right 140226 0 (Nat.zero_le _)
     exact ⟨_, _, wpos_exec ea eb, le_rfl, by simp [g50, g58], by simp⟩
   -- the outside cases

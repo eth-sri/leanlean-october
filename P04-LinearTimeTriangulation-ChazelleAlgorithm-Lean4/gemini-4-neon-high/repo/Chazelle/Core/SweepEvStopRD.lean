@@ -131,16 +131,11 @@ theorem ldRd_val (m f : ℕ → ℕ) (hk1 : f K1 = 1) (hk3 : f K3 = 3) :
     regB m ldRd f oPH = m (m (f (sw 4) + 3) + 5 * f oKk) + 1 := by
   have e1 : f 240611 = 1 := hk1
   have e3 : f 240616 = 3 := hk3
-  simp only [ldRd, regB, regI, upd, tX, oKk, tH, tL, tR, oPH, K1, K3, sw]
-  simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false, e1, e3]
-  refine ⟨congrArg m (by ring), congrArg m (by ring), congrArg m (by ring), congrArg m (by ring)⟩
+  simp [ldRd, regB, regI, upd, tX, oKk, tH, tL, tR, oPH, K1, K3, sw]
+  grind
 
 theorem ldRd_other (m f : ℕ → ℕ) {q : ℕ} (h : q ≠ tX ∧ q ≠ tH ∧ q ≠ tL ∧ q ≠ tR ∧ q ≠ oPH) :
-    regB m ldRd f q = f q :=
-  regB_other m ldRd f (fun i hi => by
-    simp only [ldRd, List.mem_cons, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      simp only [dstI] <;> intro he <;> subst he <;> simp at h)
+    regB m ldRd f q = f q := by exact regB_other _ _ _ fun i hi => by simp [ldRd] at hi; grind [dstI]
 
 theorem ldRd_ok (m f : ℕ → ℕ) (hk1 : f K1 = 1) (hk3 : f K3 = 3) (hb : f (sw 4) + 3 ≤ W)
     (hb2 : m (f (sw 4) + 3) + 5 * f oKk + 4 ≤ W) (hh : m (m (f (sw 4) + 3) + 5 * f oKk) + 1 ≤ W) :
@@ -149,22 +144,15 @@ theorem ldRd_ok (m f : ℕ → ℕ) (hk1 : f K1 = 1) (hk3 : f K3 = 3) (hb : f (s
   have e3 : f 240616 = 3 := hk3
   have s : ∀ j, 4092 ≤ j → j ≤ 4095 → IScr (240000 + j) := fun j h1 h2 =>
     iscr_sw (by omega) (by omega)
-  have sH : IScr (240000 + 4015) := iscr_sw (by omega) (by omega)
+  have sH : IScr (240000 + 4015) := iscr_sw
   have hb' : f 240004 + 3 ≤ W := hb
   have hb2' : m (f 240004 + 3) + 5 * f 244011 + 4 ≤ W := hb2
   have hh' : m (m (f 240004 + 3) + f 244011 + f 244011 + f 244011 + f 244011 + f 244011) + 1 ≤ W := by
     have : m (f 240004 + 3) + f 244011 + f 244011 + f 244011 + f 244011 + f 244011 =
       m (f 240004 + 3) + 5 * f 244011 := by ring
     rw [this]; exact hh
-  simp only [ldRd, okB, okI, regI, upd, tX, oKk, tH, tL, tR, oPH, K1, K3, sw]
-  simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false, e1, e3]
-  refine ⟨⟨s 4092 (by norm_num) (by norm_num), by omega⟩, s 4092 (by norm_num) (by norm_num),
-    ⟨s 4092 (by norm_num) (by norm_num), by omega⟩, ⟨s 4092 (by norm_num) (by norm_num), by omega⟩,
-    ⟨s 4092 (by norm_num) (by norm_num), by omega⟩, ⟨s 4092 (by norm_num) (by norm_num), by omega⟩,
-    ⟨s 4092 (by norm_num) (by norm_num), by omega⟩, s 4093 (by norm_num) (by norm_num),
-    ⟨s 4092 (by norm_num) (by norm_num), by omega⟩, s 4094 (by norm_num) (by norm_num),
-    ⟨s 4092 (by norm_num) (by norm_num), by omega⟩, s 4095 (by norm_num) (by norm_num),
-    ⟨sH, by omega⟩, trivial⟩
+  simp [ldRd, okB, okI, regI, upd, tX, oKk, tH, tL, tR, oPH, K1, K3, sw]
+  grind
 
 /-! ## The main lemma -/
 
@@ -178,9 +166,9 @@ theorem ldV_irs (hI : IInv W c₀ c) (hfx : Fx P W J c) {k b : ℕ} (hb : b ≤ 
     IRS P W c₀ (block ldV) c 3 (LdBr P J N₂ 0 k b c) := by
   refine (IRS.block ldV hI ?_).mono (by simp [ldV]) ?_
   · simp only [ldV, okB, okI]
-    exact ⟨iscr_sw (by unfold oPE sw; omega) (by unfold oPE sw; omega),
-      ⟨iscr_sw (by unfold oPH sw; omega) (by unfold oPH sw; omega), Nat.zero_le _⟩,
-      ⟨iscr_sw (by unfold oAd sw; omega) (by unfold oAd sw; omega), hW⟩, trivial⟩
+    exact ⟨iscr_sw,
+      ⟨iscr_sw, Nat.zero_le _⟩,
+      ⟨iscr_sw, hW⟩, trivial⟩
   · rintro c' rfl
     have g1 := hfx.r40 1 (by norm_num)
     simp only [cstR, List.getD_cons_zero, List.getD_cons_succ] at g1
@@ -188,12 +176,8 @@ theorem ldV_irs (hI : IInv W c₀ c) (hfx : Fx P W J c) {k b : ℕ} (hb : b ≤ 
       simp only [ldV, regB, regI, upd, oPE, oPH, oAd, sw]
       simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false]
       exact g1
-    have vH : regB c.nmem ldV c.nreg oPH = 0 := by
-      simp only [ldV, regB, regI, upd, oPE, oPH, oAd, sw]
-      simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false]
-    have vA : regB c.nmem ldV c.nreg oAd = 1 := by
-      simp only [ldV, regB, regI, upd, oPE, oPH, oAd, sw]
-      simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false]
+    have vH : regB c.nmem ldV c.nreg oPH = 0 := rfl
+    have vA : regB c.nmem ldV c.nreg oAd = 1 := rfl
     refine ⟨fun q hq => ?_, rfl, by simp only; rw [vA], ⟨fun _ => ⟨by norm_num, hb,
       fun h => absurd h (by norm_num), fun h => absurd h (by norm_num)⟩, fun _ => by
         simp only; rw [vA]⟩, fun _ => by simp only; rw [vE, vH]; exact orgPos_v P N₂ k b⟩
@@ -201,7 +185,7 @@ theorem ldV_irs (hI : IInv W c₀ c) (hfx : Fx P W J c) {k b : ℕ} (hb : b ≤ 
     refine regB_other _ _ _ (fun i hi => ?_)
     simp only [ldV, List.mem_cons, List.not_mem_nil, or_false] at hi
     unfold LdW₀ at hq
-    rcases hi with rfl | rfl | rfl <;> simp only [dstI] <;> intro he <;> subst he <;> tauto
+    grind [dstI] <;> intro he <;> subst he <;> tauto
 
 theorem ldT_irs (hI : IInv W c₀ c) (hO : OrgK P J c) (hK : Consts c) {k b : ℕ} (hb : b ≤ 1)
     (hW : 6 ≤ W) :
@@ -209,26 +193,22 @@ theorem ldT_irs (hI : IInv W c₀ c) (hO : OrgK P J c) (hK : Consts c) {k b : �
   unfold ldT
   refine IRS.seq (K₁ := 2) (K₂ := 5) (IRS.block _ hI ?_) ?_
   · simp only [okB, okI]
-    exact ⟨⟨iscr_sw (by unfold oPE sw; omega) (by unfold oPE sw; omega), hW⟩,
-      ⟨iscr_sw (by unfold oPH sw; omega) (by unfold oPH sw; omega), Nat.zero_le _⟩, trivial⟩
+    exact ⟨⟨iscr_sw, hW⟩,
+      ⟨iscr_sw, Nat.zero_le _⟩, trivial⟩
   rintro c₁ hI₁ - - rfl
   set c₁ : Config := { c with nreg := regB c.nmem [.constN oPE 6, .constN oPH 0] c.nreg } with hc₁
-  have vE : c₁.nreg oPE = 6 := by
-    simp only [hc₁, regB, regI, upd, oPE, oPH, sw]
-    simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false]
-  have vH : c₁.nreg oPH = 0 := by
-    simp only [hc₁, regB, regI, upd, oPE, oPH, sw]
-    simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false]
+  have vE : c₁.nreg oPE = 6 := rfl
+  have vH : c₁.nreg oPH = 0 := rfl
   have ko : ∀ q, q ≠ oPE → q ≠ oPH → c₁.nreg q = c.nreg q := fun q h1 h2 => by
-    simp only [hc₁, regB, regI, upd, ite_eq_right h1, ite_eq_right h2]
-  have k0 : c₁.nreg K0 = 0 := by rw [ko _ (by unfold K0 oPE sw; omega) (by unfold K0 oPH sw; omega)]; exact hK.1
+    simp [hc₁, regB, regI, upd, ite_eq_right h1, ite_eq_right h2]
+  have k0 : c₁.nreg K0 = 0 := by rw [ko _ (by decide) (by decide)]; exact hK.1
   have kT : c₁.nreg cTop = J.right.topIdx := by
-    rw [ko _ (by unfold cTop oPE sw; omega) (by unfold cTop oPH sw; omega)]; exact hO.top
+    rw [ko _ (by decide) (by decide)]; exact hO.top
   have post : ∀ v, v ≤ 1 → (v = 1 ↔ J.right.topIdx ≠ 0) → ∀ c', c'.nreg oAd = v ∧
       (∀ q, q ≠ oAd → c'.nreg q = c₁.nreg q) ∧ c'.nmem = c₁.nmem → LdBr P J N₂ 2 k b c c' := by
     rintro v hv hiff c' ⟨a1, a2, a3⟩
-    have e1 : c'.nreg oPE = 6 := by rw [a2 _ (by unfold oPE oAd sw; omega), vE]
-    have e2 : c'.nreg oPH = 0 := by rw [a2 _ (by unfold oPH oAd sw; omega), vH]
+    have e1 : c'.nreg oPE = 6 := by grind [oPE, oAd, sw]
+    have e2 : c'.nreg oPH = 0 := by grind [oPH, oAd, sw]
     refine ⟨fun q hq => ?_, a3, by rw [a1]; exact hv, ?_, fun _ => by
       rw [e1, e2]; exact orgPos_t P N₂ k b⟩
     · unfold LdW₀ at hq
@@ -244,24 +224,22 @@ theorem ldT_irs (hI : IInv W c₀ c) (hO : OrgK P J c) (hK : Consts c) {k b : �
       (by omega)).mono (by norm_num) (post 0 (by norm_num) ⟨fun h => absurd h (by norm_num),
         fun h => absurd (by omega) h⟩)
 
-set_option maxHeartbeats 1000000 in
 theorem ldW_irs (hI : IInv W c₀ c) (hK : Consts c) (hP : J.P.Simple)
     (hN : IsNF (chainModel J.right) (Qof P) N₂) {E : ℕ} (hNW : NFWithin c.nmem (c.nreg (sw 4)) E N₂)
     (hEW : E ≤ W) (hPn : P.n ≤ W) {k b : ℕ} (hkk : c.nreg oKk = k) (hk : k < N₂.nChords)
     (hb : b ≤ 1) (hNB : c.nreg oNB = 1 - b) :
     IRS P W c₀ ldW c 21 (LdBr P J N₂ 1 k b c) := by
   obtain ⟨b1, hb2, -⟩ := Restore.nf_bounds hNW
-  have hNA : NFAt c.nmem (c.nreg (sw 4)) N₂ := hNW.holds
+  have hNA := hNW.holds
   obtain ⟨hch, -⟩ := hNA.2.2.2.2.2
   obtain ⟨r0, r1, r2, -, -⟩ := hch k hk
   have hhn := (regOf_spec hN).2.2.2.2.2.1 k hk
   have hQn : (Qof P).n = P.n := shear_n _ _
-  have k1 : c.nreg K1 = 1 := hK.2.1
-  have k3 : c.nreg K3 = 3 := hK.2.2.2.2.2.2
-  have k6 : c.nreg K6 = 6 := hK.2.2.1
+  have k1 := hK.2.1
+  have k3 := hK.2.2.2.2.2.2
   unfold ldW
   refine IRS.seq (K₁ := 13) (K₂ := 8) (IRS.block ldRd hI (ldRd_ok c.nmem c.nreg k1 k3
-    (by omega) (by rw [hkk]; have := hb2 k hk; omega) (by
+    (by omega) (by grind) (by
       rw [hkk]; unfold NF.nChords at hk; rw [r0]; omega))) ?_
   rintro c₁ hI₁ - - rfl
   obtain ⟨vH, vL, vR, vPH⟩ := ldRd_val c.nmem c.nreg k1 k3
@@ -270,14 +248,14 @@ theorem ldW_irs (hI : IInv W c₀ c) (hK : Consts c) (hP : J.P.Simple)
   have ko : ∀ q, q ≠ tX → q ≠ tH → q ≠ tL → q ≠ tR → q ≠ oPH → c₁.nreg q = c.nreg q :=
     fun q a1 a2 a3 a4 a5 => ldRd_other _ _ ⟨a1, a2, a3, a4, a5⟩
   have c1NB : c₁.nreg oNB = 1 - b := by
-    rw [ko _ (by unfold oNB tX sw; omega) (by unfold oNB tH sw; omega) (by unfold oNB tL sw; omega)
+    rw [ko _ (by decide) (by decide) (by decide)
       (by unfold oNB tR sw; omega) (by unfold oNB oPH sw; omega)]; exact hNB
   have c1K1 : c₁.nreg K1 = 1 := by
     rw [ko _ (by unfold K1 tX sw; omega) (by unfold K1 tH sw; omega) (by unfold K1 tL sw; omega)
       (by unfold K1 tR sw; omega) (by unfold K1 oPH sw; omega)]; exact k1
   have c1K6 : c₁.nreg K6 = 6 := by
     rw [ko _ (by unfold K6 tX sw; omega) (by unfold K6 tH sw; omega) (by unfold K6 tL sw; omega)
-      (by unfold K6 tR sw; omega) (by unfold K6 oPH sw; omega)]; exact k6
+      (by unfold K6 tR sw; omega) (by unfold K6 oPH sw; omega)]; exact hK.2.2.1
   have c1PH : c₁.nreg oPH = (endPos N₂ k (1 - b)).hgt := by
     show regB c.nmem ldRd c.nreg oPH = _
     rw [vPH, r0]; unfold endPos; split_ifs <;> rfl
@@ -298,17 +276,17 @@ theorem ldW_irs (hI : IInv W c₀ c) (hK : Consts c) (hP : J.P.Simple)
       rw [a1]
       show regB c.nmem ldRd c.nreg tR = _
       rw [vR, r2]; unfold endPos; rw [ite_eq_right (by omega)]; rfl
-  refine (IRS.seq (K₁ := 3) (K₂ := 3) hpick ?_).mono (by norm_num) (fun _ h => h)
+  refine (IRS.seq (K₁ := 3) (K₂ := 3) hpick ?_).weaken
   rintro c₂ hI₂ - - ⟨e2, k2, m2⟩
-  have c2K6 : c₂.nreg K6 = 6 := by rw [k2 _ (by unfold K6 oPE sw; omega), c1K6]
+  have c2K6 : c₂.nreg K6 = 6 := by rw [k2 _ (by decide), c1K6]
   have hwp := orgPos_w (P := P) hP hN hk hb
   have post : ∀ v, v ≤ 1 → (v = 1 ↔ (endPos N₂ k (1 - b)).edge < 6) → ∀ c', c'.nreg oAd = v ∧
       (∀ q, q ≠ oAd → c'.nreg q = c₂.nreg q) ∧ c'.nmem = c₂.nmem → LdBr P J N₂ 1 k b c c' := by
     rintro v hv hiff c' ⟨a1, a2, a3⟩
     have eE : c'.nreg oPE = (endPos N₂ k (1 - b)).edge := by
-      rw [a2 _ (by unfold oPE oAd sw; omega), e2]
+      rw [a2 _ (by decide), e2]
     have eH : c'.nreg oPH = (endPos N₂ k (1 - b)).hgt := by
-      rw [a2 _ (by unfold oPH oAd sw; omega), k2 _ (by unfold oPH oPE sw; omega), c1PH]
+      rw [a2 _ (by decide), k2 _ (by decide), c1PH]
     refine ⟨fun q hq => ?_, by rw [a3, m2], by rw [a1]; exact hv, ?_, fun _ => by
       rw [eE, eH]; exact hwp⟩
     · unfold LdW₀ at hq
@@ -327,7 +305,7 @@ theorem ldW_irs (hI : IInv W c₀ c) (hK : Consts c) (hP : J.P.Simple)
       (by omega)).mono le_rfl (post 1 le_rfl ⟨fun _ => by rw [← e2]; omega, fun _ => rfl⟩)
   · refine (set1_irs (v := 0) hI₂ ⟨by unfold oAd sw; omega, by unfold oAd sw; omega⟩
       (by omega)).mono le_rfl (post 0 (by norm_num) ⟨fun h => absurd h (by norm_num),
-        fun h' => absurd (by rw [c2K6, e2]; exact h') h⟩)
+        fun h' => absurd (by omega) h⟩)
 
 /-- **The origin of a code** as a run step. -/
 theorem stLoad_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c₀ c)
@@ -336,18 +314,17 @@ theorem stLoad_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
     IRS P W c₀ stLoad c 30 (fun c' => LdOK P J N₂ (c.nreg oKd) (c.nreg oKk) (c.nreg oB) c' ∧
       EFr LdW c c') := by
   have hK := E.hK.fix hI
-  have k1 : c.nreg K1 = 1 := hK.2.1
+  have k1 := hK.2.1
   unfold stLoad
   refine IRS.seq (K₁ := 1) (K₂ := 29) (IRS.instr1 (i := .subN oNB K1 oB) hI
-    (iscr_sw (by unfold oNB sw; omega) (by unfold oNB sw; omega))) ?_
+    (iscr_sw)) ?_
   rintro c₁ hI₁ - hA₁ rfl
   set c₁ : Config := { c with nreg := regI c.nmem (.subN oNB K1 oB) c.nreg } with hc₁
   have vNB : c₁.nreg oNB = 1 - c.nreg oB := by simp [hc₁, regI, upd, k1]
   have ko : ∀ q, q ≠ oNB → c₁.nreg q = c.nreg q := fun q hq => by simp [hc₁, regI, upd, hq]
-  have kKd : c₁.nreg oKd = c.nreg oKd := ko _ (by unfold oKd oNB sw; omega)
-  have kKk : c₁.nreg oKk = c.nreg oKk := ko _ (by unfold oKk oNB sw; omega)
-  have kK1 : c₁.nreg K1 = 1 := (ko _ (by unfold K1 oNB sw; omega)).trans k1
-  have hW : c.nreg ALLOC + 30 ≤ W := hroom
+  have kKd : c₁.nreg oKd = c.nreg oKd := ko _ (by decide)
+  have kKk : c₁.nreg oKk = c.nreg oKk := ko _ (by decide)
+  have kK1 : c₁.nreg K1 = 1 := (ko _ (by decide)).trans k1
   have post : ∀ kind, kind = c.nreg oKd → ∀ c', LdBr P J N₂ kind (c.nreg oKk) (c.nreg oB) c₁ c' →
       LdOK P J N₂ (c.nreg oKd) (c.nreg oKk) (c.nreg oB) c' ∧ EFr LdW c c' := by
     rintro kind rfl c' ⟨a1, a2, a3, a4, a5⟩
@@ -367,7 +344,7 @@ theorem stLoad_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
       (by omega)).mono (by norm_num) (post 2 hk2.symm)
   · have hk1 : c.nreg oKd = 1 := by rw [kKd, kK1] at h0 h2; omega
     have hNW : NFWithin c₁.nmem (c₁.nreg (sw 4)) (c₀.nreg ALLOC) N₂ := by
-      have h4 : c₁.nreg (sw 4) = c₀.nreg (sw 4) := hI₁.hin _ (by unfold IFix sw; omega)
+      have h4 : c₁.nreg (sw 4) = c₀.nreg (sw 4) := hI₁.hin _
       rw [h4]
       exact E.hNW₂.transport fun a ha => hI₁.hm a ha
     have hPn : P.n ≤ W := by have := E.hWh; unfold hostWords at this; omega

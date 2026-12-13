@@ -54,12 +54,7 @@ theorem i3_step {lam K K₁ K' n p γ₀ : ℕ} (h16 : 16 ≤ lam) (hlp : lam �
     (h2 : K' + 1 ≤ 2 ^ (DrvR.regCap + 4) * (K₁ + 1)) :
     K' * 2 ^ Cost.ceilBeta (DrvR.nextLvl lam) ≤
       DrvR.lvCnt (DrvR.nextLvl lam) * (2 ^ p + 2 ^ Cost.ceilBeta (DrvR.nextLvl lam)) := by
-  have hG : 2 ^ Cost.ceilBeta (Cost.ceilBeta lam + 11) ≤ γ₀ + 1 := by
-    rw [hγ]
-    have : 2 ^ Cost.ceilBeta (Cost.ceilBeta lam + 11) ≤
-        2 ^ (Cost.ceilBeta (DrvR.nextLvl lam) + 10) :=
-      Nat.pow_le_pow_right (by norm_num) (by unfold DrvR.nextLvl; omega)
-    omega
+  have hG : 2 ^ Cost.ceilBeta (Cost.ceilBeta lam + 11) ≤ γ₀ + 1 := by grind [DrvR.nextLvl]
   exact DownMath.cnt_step (A := 2 ^ (DrvR.regCap + 4)) (B := 1120 * (DrvR.regCap + 2))
     (Nat.one_le_two_pow) h16 hlp hK hn hG (DownMath.level_bound h1 h2)
 
@@ -88,9 +83,7 @@ theorem cost_le {R K K₂ M ν Λ κc κS κr X : ℕ} (hR : R = K + 1) (hK₂ :
   -- the splice
   have hc : Nat.clog 2 (4 * M) + 1 ≤ Nat.clog 2 (4 * ν + 4) + 1 :=
     Nat.add_le_add_right (Nat.clog_mono_right 2 (by omega)) 1
-  have hs1 : K + K₂ + (4 * K + 3) + 1 ≤ 5 * (R * (ν + 1)) := by
-    have : R * (ν + 1) = R * ν + R := by ring
-    omega
+  have hs1 : K + K₂ + (4 * K + 3) + 1 ≤ 5 * (R * (ν + 1)) := by linarith
   have hs : κS * (K + K₂ + (4 * K + 3) + 1) * (Nat.clog 2 (4 * M) + 1) ≤
       5 * κS * κc * (R * Λ) := by
     calc κS * (K + K₂ + (4 * K + 3) + 1) * (Nat.clog 2 (4 * M) + 1)
@@ -100,19 +93,14 @@ theorem cost_le {R K K₂ M ν Λ κc κS κr X : ℕ} (hR : R = K + 1) (hK₂ :
       _ ≤ 5 * κS * R * (κc * Λ) := Nat.mul_le_mul_left _ h2
       _ = 5 * κS * κc * (R * Λ) := by ring
   -- the rounds
-  have hr1 : K + K₂ + 1 ≤ R * (ν + 1) := by
-    have : R * (ν + 1) = R * ν + R := by ring
-    omega
+  have hr1 : K + K₂ + 1 ≤ R * (ν + 1) := by linarith
   have hr : κr * (K + K₂ + 1) * X ≤ κr * κc * (R * Λ) := by
     calc κr * (K + K₂ + 1) * X ≤ κr * (R * (ν + 1)) * X :=
           Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ hr1)
       _ = κr * R * ((ν + 1) * X) := by ring
       _ ≤ κr * R * (κc * Λ) := Nat.mul_le_mul_left _ h3
       _ = κr * κc * (R * Λ) := by ring
-  have e : (300 + 48 * κc + 5 * κS * κc + κr * κc) * R * Λ =
-      300 * (R * Λ) + 48 * (κc * (R * Λ)) + 5 * κS * κc * (R * Λ) + κr * κc * (R * Λ) := by ring
-  rw [e]
-  omega
+  linarith
 
 /-- The word bounds the tail needs below its budget. -/
 theorem room_small {R K M ν Λ κc κS κr : ℕ} (hR : R = K + 1) (hM : M ≤ ν) (hΛ : 1 ≤ Λ)
@@ -124,10 +112,7 @@ theorem room_small {R K M ν Λ κc κS κr : ℕ} (hR : R = K + 1) (hM : M ≤ 
   have hz : M ≤ κc * (R * Λ) := by
     calc M ≤ κc * Λ := hM.trans h1
       _ ≤ κc * (R * Λ) := Nat.mul_le_mul_left _ (Nat.le_mul_of_pos_left _ (by omega))
-  have e : (300 + 48 * κc + 5 * κS * κc + κr * κc) * R * Λ =
-      300 * (R * Λ) + 48 * (κc * (R * Λ)) + 5 * κS * κc * (R * Λ) + κr * κc * (R * Λ) := by ring
-  rw [e]
-  refine ⟨by omega, by omega, by omega⟩
+  grind
 
 end
 

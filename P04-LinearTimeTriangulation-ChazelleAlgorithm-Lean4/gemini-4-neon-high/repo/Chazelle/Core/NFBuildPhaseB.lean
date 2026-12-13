@@ -26,32 +26,12 @@ def phaseB : Stmt := .seq phaseB1 regPhase
 def BphaseB (r : ℕ) : Bool :=
   decide (r = 9999 ∨ (10000 ≤ r ∧ r < 20000) ∨ (40000 ≤ r ∧ r < 50000))
 
-theorem wr_phaseB : wrM BphaseB phaseB = true := by
-  have h1 : wrM BphaseB setupB = true := wrM_of_wr (wr_mono (fun r hr => by
-    simp only [BsetupB, decide_eq_true_eq, List.mem_cons, List.not_mem_nil, or_false] at hr
-    simp only [BphaseB, decide_eq_true_eq]; omega) wr_setupB)
-  have h2 : wrM BphaseB lohiS = true := wrM_of_wr (wr_mono (fun r hr => by
-    simp only [decide_eq_true_eq] at hr
-    simp only [BphaseB, decide_eq_true_eq]; omega) wr_lohiS)
-  have h3 : wrM BphaseB passLoop = true := by
-    have := wrM_mono (B' := BphaseB) (fun r hr => ?_) wr_passBody
-    · simp only [passLoop, wrM]; exact this
-    · cases hb : Bpass r
-      · rw [hb] at hr; exact absurd hr (by simp)
-      · by_contra hc
-        simp only [BphaseB, decide_eq_true_eq, not_or, not_and, not_lt] at hc
-        have : Bpass r = false := Bpass_false (by omega)
-        rw [this] at hb; exact absurd hb (by simp)
-  have h4 : wrM BphaseB regPhase = true := wrM_mono (fun r hr => by
-    simp only [BregPhase, Bool.or_eq_true, decide_eq_true_eq] at hr
-    simp only [BphaseB, decide_eq_true_eq]; omega) wr_regPhase
-  simp only [phaseB, phaseB1, wrM, h1, h2, h3, h4, Bool.and_self]
+theorem wr_phaseB : wrM BphaseB phaseB = true := by rfl
 
 section exec
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 4000000 in
 /-- **Phase B writes the normal form.** -/
 theorem phaseB_exec (hG : GoodEnv P) (hWn : hostWords P.n ≤ W) (c : Config)
     (hw : WordsBounded W c) {M : Model} {L : List (ℕ × ℕ × ℕ)} {E : List ℕ} {D T SE B H : ℕ}
@@ -69,8 +49,8 @@ theorem phaseB_exec (hG : GoodEnv P) (hWn : hostWords P.n ≤ W) (c : Config)
       (∀ a, a < H → c'.nmem a = c.nmem a) ∧
       NFWithin c'.nmem H (c'.nreg 9999) (BuildNF.buildNF M (Qof P) L E) := by
   set K := L.length with hKdef
-  have hlen : E.length = 2 * K := hI.length_E
-  obtain ⟨c₃, k₃, x₃, hk₃, hk₃', w₃, C₃, F, c₂, I⟩ := phaseB1_exec (P := P) hG hWn c hw hI hlen
+  have hlen := hI.length_E
+  obtain ⟨c₃, k₃, x₃, hk₃, hk₃', w₃, C₃, F, c₂, I⟩ := phaseB1_exec hG hWn c hw hI hlen
     hD hT hN hB hKr h0 h1 hSEr hH hwf hM hR hTH hCL hBH hSE hSEH hroom
   have hgs : gapsB M (Qof P) L E E.length = gapStarts M (Qof P) L E := BuildNF.gapsB_full _ _ _ _
   set A := (gapStarts M (Qof P) L E).length with hAdef
@@ -80,14 +60,14 @@ theorem phaseB_exec (hG : GoodEnv P) (hWn : hostWords P.n ≤ W) (c : Config)
     rw [List.take_of_length_le (by simp [cw])]
   -- the tables of the pass
   have hkey : ∀ j, j < A → c₃.nmem (H + 12 + 5 * K + 5 * j) = keyA M (Qof P) L E j := fun j hj => by
-    have := (I.arcs j (by rw [hgs]; exact hj)).1 0 (by norm_num)
+    have := (I.arcs j (by grind)).1 0 (by norm_num)
     rw [Nat.add_zero, hgs] at this
     rw [this]; rfl
   have hkR : ∀ j, j < A → keyA M (Qof P) L E j < K + 1 := fun j _ => by
     unfold keyA; rw [BuildNF.arcRec_eq]; have := BuildNF.topR_le hI ((gapStarts M (Qof P) L E).getD j 0 + 1)
     simp only; omega
   have hwt : ∀ j, j < A → c₃.nmem (H + 17 + 28 * K + j) = wA M (Qof P) L E j := fun j hj => by
-    have := (I.arcs j (by rw [hgs]; exact hj)).2
+    have := (I.arcs j (by grind)).2
     rw [hgs] at this
     rw [this]; rfl
   have hch : ∀ i, i < K → ∀ f, f < 5 → c₃.nmem (H + 12 + 5 * i + f) = cf (chordRec M (Qof P) L E i) f :=
@@ -102,7 +82,7 @@ theorem phaseB_exec (hG : GoodEnv P) (hWn : hostWords P.n ≤ W) (c : Config)
     have := (BuildNF.chordRec_up_le hI hi).2; unfold dnC; omega
   have hA₃ : c₃.nreg 43102 = A := by rw [I.r102, hgs]
   -- the region phase
-  obtain ⟨c', k, x, hk, hk', w', f', h40003, T1, T2, T3, T4, T5, T6⟩ := regPhase_exec (P := P) c₃ w₃
+  obtain ⟨c', k, x, hk, hk', w', f', h40003, T1, T2, T3, T4, T5, T6⟩ := regPhase_exec c₃ w₃
     C₃ hA₃ hAle hkey hkR hwt hu hv huR hvR hroom
   have C' := C₃.frame f' (by decide)
   have X : Exec P W phaseB c c' (k₃ + k) := .seq x₃ x

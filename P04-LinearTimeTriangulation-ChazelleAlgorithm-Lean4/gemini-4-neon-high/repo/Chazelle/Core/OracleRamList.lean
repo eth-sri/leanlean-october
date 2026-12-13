@@ -32,7 +32,7 @@ def dstarS : Stmt := .seq (.instr (.constN 120100 0)) (.whileLtN 120100 120035 d
 def BD (r : ℕ) : Bool := BN r || decide (r = 120090) || decide (120100 ≤ r ∧ r ≤ 120101)
 
 theorem BD_const (r : ℕ) (h1 : 120010 ≤ r) (h2 : r ≤ 120049) : BD r = false := by
-  simp only [BD, BN, BA, BW, BE, Bk, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega
+  simp [BD, BN, BA, BW, BE, Bk]; omega
 
 /-- The cost of the listed nodes from the `i`-th on. -/
 def dstarCostFrom (m : ℕ → ℕ) (V : QV) (i : ℕ) : ℕ :=
@@ -88,13 +88,13 @@ theorem dstarBody_inv {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 3
   have hm₁ : c₁.nmem = c₀.nmem := m₁.trans hmem
   -- 2. scan it
   obtain ⟨c₂, k₂, e₂, hk₂, f₂, hb₂, hit₂⟩ := nodeScan_exec (P := P) hG hW hs c₁ e₁.wb_right hq₁ hb₁
-    (by rw [hm₁]; exact hm) (S := S ∪ dstarPts c₀.nmem V C i) (by rw [hbo₁]; exact h.hit)
+    (by grind) (S := S ∪ dstarPts c₀.nmem V C i) (by rw [hbo₁]; exact h.hit)
   rw [x90, hm₁] at hk₂ hit₂
   have R₂ : ∀ r, BN r = false → c₂.nreg r = c₁.nreg r := f₂.1
   have hq₂ : QConst P V c₂ := hq₁.frame f₂ BN_const
   -- 3. next
   have x100 : c₂.nreg 120100 = i := (R₂ _ (by decide)).trans (r₁ _ (by decide) (by decide))
-  have hW1 : i + 1 ≤ W := by have := h.wb.1 120035; rw [h.q.nD] at this; omega
+  have hW1 : i + 1 ≤ W := by omega
   obtain ⟨c₃, e₃, v₃, r₃, m₃⟩ := add_exec (P := P) e₂.wb_right 120100 120100 120011
     (by rw [x100, hq₂.one]; exact hW1)
   rw [x100, hq₂.one] at v₃
@@ -115,13 +115,12 @@ theorem dstarBody_inv {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 3
       constructor
       · rintro ⟨t, ht, hx⟩
         rcases Nat.lt_succ_iff_lt_or_eq.1 ht with h' | rfl
-        · exact Or.inl ⟨t, h', hx⟩
+        · grind
         · exact Or.inr hx
       · rintro (⟨t, ht, hx⟩ | hx)
-        · exact ⟨t, by omega, hx⟩
+        · grind
         · exact ⟨i, by omega, hx⟩
-    rw [e, ← Set.union_assoc]
-    exact hit₂
+    grind
   · rw [v₃]
     unfold dstarCostFrom
     rw [Finset.sum_eq_sum_Ico_succ_bot hin]
@@ -149,8 +148,8 @@ theorem dstarS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 32 
       rw [this, Set.union_empty]; exact hS
     · exact FrameB.mono (exec_frameB e₁ (B := fun r => decide (r = 120100)) (by decide))
         fun r hr => by
-          simp only [decide_eq_true_eq] at hr
-          simp only [BD, Bool.or_eq_true, decide_eq_true_eq]; omega
+          simp at hr
+          simp [BD]; omega
   obtain ⟨c₂, k₂, e₂, I₂, hex, hk₂⟩ := Exec.whileLtN_potential (a := 120100) (b := 120035)
     (DInv P W C V z c S) (fun d => dstarCostFrom c.nmem V (d.nreg 120100)) (fun _ h => h.wb)
     (fun d hd ht => dstarBody_inv (P := P) hG hW hs hm hDL hd ht) I₀

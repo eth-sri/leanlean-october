@@ -174,9 +174,7 @@ theorem spec_use {s : Stmt} {c : Config} {K : ℕ} {post : Config → Prop}
 /-- Weaken the postcondition. -/
 theorem spec_imp {s : Stmt} {c : Config} {Q Q' : Config → ℕ → Prop}
     (h : ∃ c' k, Exec P W s c c' k ∧ Q c' k) (hQ : ∀ c' k, Q c' k → Q' c' k) :
-    ∃ c' k, Exec P W s c c' k ∧ Q' c' k := by
-  obtain ⟨c', k, ex, q⟩ := h
-  exact ⟨c', k, ex, hQ c' k q⟩
+    ∃ c' k, Exec P W s c c' k ∧ Q' c' k := by grind
 
 end spec
 
@@ -295,6 +293,22 @@ macro "exec_block_step" : tactic =>
 Leaves the side conditions (in program order) and then the postcondition goal. -/
 macro "exec_block" : tactic =>
   `(tactic| focus ((exec_block_step; repeat exec_block_step); rotate_left))
+
+/-- Symbolic execution of a straight-line block, discharging arithmetic side conditions. -/
+macro "exec_block_auto" : tactic =>
+  `(tactic| (exec_block; all_goals try (config_simp; omega)))
+
+/-- Symbolic execution of a straight-line block, discharging side conditions with `grind`. -/
+macro "exec_block_grind" : tactic =>
+  `(tactic| (exec_block; all_goals try (config_simp; grind)))
+
+/-- `config_simp` followed by `omega`. -/
+macro "config_omega" : tactic =>
+  `(tactic| (config_simp; omega))
+
+/-- `config_simp` followed by `grind`. -/
+macro "config_grind" : tactic =>
+  `(tactic| (config_simp; grind))
 
 /-! ### Worked example
 

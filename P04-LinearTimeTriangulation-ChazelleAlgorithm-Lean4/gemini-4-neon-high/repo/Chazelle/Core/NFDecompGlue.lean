@@ -43,9 +43,9 @@ theorem kids_deg (h : Rooted R K up dn ord pos prg pch) {lst : ℕ → List ℕ}
     rcases h.ends c c1 c2 with ⟨a1, -⟩ | ⟨-, a2⟩
     · left; rw [a1, c3]
     · right; rw [a2, c3]
-  have hcard1 : ((kids R prg pch rem0 v).image pch).card = (kids R prg pch rem0 v).card :=
+  have hcard1 :=
     Finset.card_image_of_injOn hinj
-  have hlen : (lst v).toFinset.card = (lst v).length := List.toFinset_card_of_nodup (hnd v hv)
+  have hlen := List.toFinset_card_of_nodup (hnd v hv)
   by_cases hv0 : v = 0
   · rw [ite_eq_left hv0, Nat.add_zero, ← hcard1, ← hlen]
     exact Finset.card_le_card himg
@@ -67,11 +67,10 @@ theorem kids_deg (h : Rooted R K up dn ord pos prg pch) {lst : ℕ → List ℕ}
       have := h.pos_prg c c1 c2
       rw [c3] at this
       omega
-    have hsub : insert (pch v) ((kids R prg pch rem0 v).image pch) ⊆ (lst v).toFinset :=
+    have hsub :=
       Finset.insert_subset hpv himg
     have := Finset.card_le_card hsub
-    rw [Finset.card_insert_of_notMem hnot, hcard1, hlen] at this
-    exact this
+    simp_all
 
 /-- `Rooted` only reads its functions below `R`. -/
 theorem Rooted.congr (h : Rooted R K up dn ord pos prg pch) {ord' prg' pch' : ℕ → ℕ}
@@ -119,9 +118,7 @@ theorem rb_addr2 {E : ℕ} {m : ℕ → ℕ} {b o v : ℕ}
   by_contra hge
   have := h (Function.update m (m b + o) (v + 1)) (fun a ha => by
     rw [Function.update_of_ne (by omega)])
-  simp only at this
-  rw [Function.update_of_ne (show b ≠ m b + o by omega), Function.update_self] at this
-  omega
+  grind
 
 /-- A robust fact with an inner offset read at a fixed address below the bound. -/
 theorem rb_fix {E : ℕ} {m : ℕ → ℕ} {c : ℕ} (hc : c < E) {Φ : ℕ → (ℕ → ℕ) → Prop}
@@ -145,21 +142,21 @@ theorem inEnv_of {m : ℕ → ℕ} {B A : ℕ} {N : NF} (h : NFWithin m B A N) :
     have r4 : Robust A m fun m' => m' (m' (B + 3) + (5 * i + 4)) = (N.chord i).dn :=
       fun m' hm' => by
         have := ((h m' hm').2.2.2.2.2.1 i hi).2.2.2.2
-        simpa only [Nat.add_assoc] using this
+        simpa [Nat.add_assoc] using this
     have := (rb_addr2 r4).2
     exact ⟨a1, a2, by omega⟩
   · obtain ⟨-, a2, -, -, -⟩ := hN.2.2.2.2.2.2.2.1 r hr
     have r4 : Robust A m fun m' => m' (m' (B + 5) + (5 * r + 4)) = (N.region r).wt :=
       fun m' hm' => by
         have := ((h m' hm').2.2.2.2.2.2.2.1 r hr).2.2.1
-        simpa only [Nat.add_assoc] using this
+        simpa [Nat.add_assoc] using this
     have := (rb_addr2 r4).2
     exact ⟨a2, by omega⟩
   · obtain ⟨-, -, -, -, a5⟩ := hN.2.2.2.2.2.2.2.1 r hr
     have r4 : Robust A m fun m' => m' (m' (B + 5) + (5 * r + 4)) = (N.region r).wt :=
       fun m' hm' => by
         have := ((h m' hm').2.2.2.2.2.2.2.1 r hr).2.2.1
-        simpa only [Nat.add_assoc] using this
+        simpa [Nat.add_assoc] using this
     obtain ⟨hB5, hw⟩ := rb_addr2 r4
     have hc : m (B + 5) + 5 * r + 3 < A := by omega
     have r5 : Robust A m fun m' => m' (m' (B + 7) + m' (m (B + 5) + 5 * r + 3) + t) =
@@ -171,7 +168,7 @@ theorem inEnv_of {m : ℕ → ℕ} {B A : ℕ} {N : NF} (h : NFWithin m B A N) :
     have r7 : Robust A m fun m' => m' (m' (B + 7) + (m (m (B + 5) + 5 * r + 3) + t)) =
         (N.region r).chords.getD t 0 := fun m' hm' => by
       have := r6 m' hm'
-      simpa only [Nat.add_assoc] using this
+      simpa [Nat.add_assoc] using this
     have := (rb_addr2 r7).2
     exact ⟨a5 t ht, by omega⟩
 
@@ -207,7 +204,7 @@ theorem list_ext_getD {l l' : List ℕ} (hl : l'.length = l.length)
 /-- The layout determines the chord records. -/
 theorem nfAt_chords_eq' {m : ℕ → ℕ} {B : ℕ} {N N' : NF} (h : NFAt m B N) (h' : NFAt m B N') :
     N'.chords = N.chords := by
-  have hl : N'.chords.length = N.chords.length := h'.1.symm.trans h.1
+  have hl := h'.1.symm.trans h.1
   apply List.ext_getElem hl
   intro j hj hj'
   have e := h.2.2.2.2.2.1 j hj'
@@ -221,7 +218,7 @@ theorem nfAt_chords_eq' {m : ℕ → ℕ} {B : ℕ} {N N' : NF} (h : NFAt m B N)
 /-- The layout determines the arc records. -/
 theorem nfAt_arcs_eq' {m : ℕ → ℕ} {B : ℕ} {N N' : NF} (h : NFAt m B N) (h' : NFAt m B N') :
     N'.arcs = N.arcs := by
-  have hl : N'.arcs.length = N.arcs.length := h'.2.1.symm.trans h.2.1
+  have hl := h'.2.1.symm.trans h.2.1
   apply List.ext_getElem hl
   intro j hj hj'
   have e := h.2.2.2.2.2.2.1 j hj'
@@ -235,7 +232,7 @@ theorem nfAt_arcs_eq' {m : ℕ → ℕ} {B : ℕ} {N N' : NF} (h : NFAt m B N) (
 /-- The layout determines the region records. -/
 theorem nfAt_regions_eq' {m : ℕ → ℕ} {B : ℕ} {N N' : NF} (h : NFAt m B N) (h' : NFAt m B N') :
     N'.regions = N.regions := by
-  have hl : N'.regions.length = N.regions.length := h'.2.2.1.symm.trans h.2.2.1
+  have hl := h'.2.2.1.symm.trans h.2.2.1
   apply List.ext_getElem hl
   intro j hj hj'
   have e := h.2.2.2.2.2.2.2.1 j hj'
@@ -245,9 +242,9 @@ theorem nfAt_regions_eq' {m : ℕ → ℕ} {B : ℕ} {N N' : NF} (h : NFAt m B N
   rw [← a1, ← a2]
   refine rRec_ext' ?_ ?_ (e'.2.2.1.symm.trans e.2.2.1)
   · exact list_ext_getD (e'.1.symm.trans e.1) fun t ht => by
-      rw [← e.2.2.2.1 t ht, ← e'.2.2.2.1 t (by rw [← e'.1, e.1]; exact ht)]
+      rw [← e.2.2.2.1 t ht, ← e'.2.2.2.1 t (by omega)]
   · exact list_ext_getD (e'.2.1.symm.trans e.2.1) fun t ht => by
-      rw [← e.2.2.2.2 t ht, ← e'.2.2.2.2 t (by rw [← e'.2.1, e.2.1]; exact ht)]
+      rw [← e.2.2.2.2 t ht, ← e'.2.2.2.2 t (by omega)]
 
 end env
 

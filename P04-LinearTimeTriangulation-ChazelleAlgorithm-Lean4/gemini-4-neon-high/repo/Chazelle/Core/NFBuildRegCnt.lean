@@ -88,60 +88,42 @@ def regMem (m₀ : ℕ → ℕ) (CA R : ℕ) (fA fC fW : ℕ → ℕ) (a : ℕ) 
 theorem regMem_A (m₀ : ℕ → ℕ) (CA R : ℕ) (fA fC fW : ℕ → ℕ) {r v : ℕ} (hr : r < R) :
     upd (regMem m₀ CA R fA fC fW) (CA + r) v = regMem m₀ CA R (Function.update fA r v) fC fW := by
   funext a
-  simp only [upd_apply, regMem, Function.update_apply]
+  simp [upd_apply, regMem, Function.update_apply]
   split_ifs <;> first | rfl | omega
 
 theorem regMem_C (m₀ : ℕ → ℕ) (CA R : ℕ) (fA fC fW : ℕ → ℕ) {r v : ℕ} (hr : r < R) :
     upd (regMem m₀ CA R fA fC fW) (CA + R + r) v =
       regMem m₀ CA R fA (Function.update fC r v) fW := by
   funext a
-  simp only [upd_apply, regMem, Function.update_apply]
+  simp [upd_apply, regMem, Function.update_apply]
   split_ifs <;> first | rfl | omega
 
 theorem regMem_W (m₀ : ℕ → ℕ) (CA R : ℕ) (fA fC fW : ℕ → ℕ) {r v : ℕ} (hr : r < R) :
     upd (regMem m₀ CA R fA fC fW) (CA + 2 * R + r) v =
       regMem m₀ CA R fA fC (Function.update fW r v) := by
   funext a
-  simp only [upd_apply, regMem, Function.update_apply]
+  simp [upd_apply, regMem, Function.update_apply]
   split_ifs <;> first | rfl | omega
 
 theorem regMem_rdA (m₀ : ℕ → ℕ) (CA R : ℕ) (fA fC fW : ℕ → ℕ) {r : ℕ} (hr : r < R) :
-    regMem m₀ CA R fA fC fW (CA + r) = fA r := by
-  unfold regMem
-  split_ifs <;> first | (congr 1; omega)
+    regMem m₀ CA R fA fC fW (CA + r) = fA r := by grind [regMem]
 
 theorem regMem_rdC (m₀ : ℕ → ℕ) (CA R : ℕ) (fA fC fW : ℕ → ℕ) {r : ℕ} (hr : r < R) :
-    regMem m₀ CA R fA fC fW (CA + R + r) = fC r := by
-  unfold regMem
-  split_ifs <;> first | (congr 1; omega)
+    regMem m₀ CA R fA fC fW (CA + R + r) = fC r := by grind [regMem]
 
 theorem regMem_rdW (m₀ : ℕ → ℕ) (CA R : ℕ) (fA fC fW : ℕ → ℕ) {r : ℕ} (hr : r < R) :
-    regMem m₀ CA R fA fC fW (CA + 2 * R + r) = fW r := by
-  unfold regMem
-  split_ifs <;> first | (congr 1; omega)
+    regMem m₀ CA R fA fC fW (CA + 2 * R + r) = fW r := by grind [regMem]
 
 theorem regMem_out (m₀ : ℕ → ℕ) (CA R : ℕ) (fA fC fW : ℕ → ℕ) {a : ℕ}
-    (ha : a < CA ∨ CA + 3 * R ≤ a) : regMem m₀ CA R fA fC fW a = m₀ a := by
-  unfold regMem
-  split_ifs <;> first | rfl | omega
+    (ha : a < CA ∨ CA + 3 * R ≤ a) : regMem m₀ CA R fA fC fW a = m₀ a := by grind [regMem]
 
 theorem regMem_congr (m₀ : ℕ → ℕ) (CA R : ℕ) {fA fC fW gA gC gW : ℕ → ℕ}
     (hA : ∀ r, r < R → fA r = gA r) (hC : ∀ r, r < R → fC r = gC r)
-    (hW : ∀ r, r < R → fW r = gW r) : regMem m₀ CA R fA fC fW = regMem m₀ CA R gA gC gW := by
-  funext a
-  unfold regMem
-  split_ifs with h1 h2 h3
-  · exact hA _ (by omega)
-  · exact hC _ (by omega)
-  · exact hW _ (by omega)
-  · rfl
+    (hW : ∀ r, r < R → fW r = gW r) : regMem m₀ CA R fA fC fW = regMem m₀ CA R gA gC gW := by grind [regMem]
 
 theorem regMem_self (m₀ : ℕ → ℕ) (CA R : ℕ) :
     regMem m₀ CA R (fun r => m₀ (CA + r)) (fun r => m₀ (CA + R + r)) (fun r => m₀ (CA + 2 * R + r))
-      = m₀ := by
-  funext a
-  unfold regMem
-  split_ifs <;> first | rfl | (show m₀ _ = m₀ a; congr 1; omega)
+      = m₀ := by grind [regMem]
 
 /-! ## The programs -/
 
@@ -180,18 +162,12 @@ def chCntLoop : Stmt :=
       (.seq (.ifLtN 43203 43204 incV (.ifLtN 43204 43203 incV .skip))
         (.instr (.addN 43201 43201 43011))))
 
-theorem wr_zeroLoop : wrM (fun r => decide (43201 ≤ r ∧ r < 43210)) zeroLoop = true := by decide
-theorem wr_arcCntLoop : wrM (fun r => decide (43201 ≤ r ∧ r < 43210)) arcCntLoop = true := by
-  decide
-theorem wr_chCntLoop : wrM (fun r => decide (43201 ≤ r ∧ r < 43210)) chCntLoop = true := by
-  decide
-
 /-- `f` with its first `i` values zeroed. -/
 def zU (i : ℕ) (f : ℕ → ℕ) (r : ℕ) : ℕ := if r < i then 0 else f r
 
 theorem zU_succ (i : ℕ) (f : ℕ → ℕ) : Function.update (zU i f) i 0 = zU (i + 1) f := by
   funext r
-  simp only [Function.update_apply, zU]
+  simp [Function.update_apply, zU]
   split_ifs <;> first | rfl | omega
 
 section exec
@@ -292,7 +268,7 @@ theorem arcCntLoop_exec (d : Config) (hw : WordsBounded W d) {m₀ : ℕ → ℕ
   obtain ⟨key, hkeydef⟩ : ∃ f : ℕ → ℕ, f = fun j => m₀ (AT + 5 * j) := ⟨_, rfl⟩
   obtain ⟨wt, hwdef⟩ : ∃ f : ℕ → ℕ, f = fun j => m₀ (WT + j) := ⟨_, rfl⟩
   rw [← hkeydef, ← hwdef]
-  have hkey' : ∀ j, j < A → key j < R := fun j hj => by rw [hkeydef]; exact hkey j hj
+  have hkey' : ∀ j, j < A → key j < R := by simp_all
   obtain ⟨d', k, e, ⟨hw', i, hi', hiA, hf, hm'⟩, htest, hk⟩ := Exec.whileLtN_potential (P := P)
     (W := W) (a := 43201) (b := 43102) (body := _)
     (fun e => WordsBounded W e ∧ ∃ i, e.nreg 43201 = i ∧ i ≤ A ∧
@@ -366,7 +342,7 @@ theorem arcCntLoop_exec (d : Config) (hw : WordsBounded W d) {m₀ : ℕ → ℕ
       have X := Exec.seq x₁ (Exec.seq x₂ x₃)
       refine ⟨_, _, X, ⟨X.wb_right, j + 1, by simp [e1011, e1201], by omega,
         hfe.trans (exec_frameM X (by decide)), by simpa using m₂⟩, ?_⟩
-      simp only [upd_same, e1011, e1201]
+      simp [e1011, e1201]
       omega)
     ⟨hw, 0, hi, Nat.zero_le _, FrameM.refl _ _, by
       rw [hm]; exact regMem_congr _ _ _ (fun r _ => by simp [cntF, lstF]) (fun _ _ => rfl)
@@ -383,7 +359,7 @@ theorem cnt2_update_eq (u v : ℕ → ℕ) (i : ℕ) (h : u i = v i) :
   funext r
   by_cases hr : r = u i
   · subst hr; rw [Function.update_self, cnt2F_succ, ite_eq_left (Or.inl rfl)]
-  · rw [Function.update_of_ne hr, cnt2F_succ, ite_eq_right (by rw [← h]; omega), Nat.add_zero]
+  · rw [Function.update_of_ne hr, cnt2F_succ, ite_eq_right (by omega), Nat.add_zero]
 
 theorem cnt2_update_ne (u v : ℕ → ℕ) (i : ℕ) (_h : u i ≠ v i) :
     Function.update (Function.update (cnt2F u v i) (u i) (cnt2F u v i (u i) + 1)) (v i)
@@ -407,13 +383,7 @@ theorem incV_exec (e : Config) (hw : WordsBounded W e) {CA R v : ℕ} (hCA : e.n
       e'.nmem = upd e.nmem (CA + R + v) (e.nmem (CA + R + v) + 1) ∧
       (∀ r, (r < 43207 ∨ 43208 < r) → e'.nreg r = e.nreg r) := by
   unfold incV
-  exec_block
-  · rw [hCA, hR]; omega
-  · config_simp; rw [hCA, hR, hv]; omega
-  · config_simp; rw [hCA, hR, hv, h1]; omega
-  · refine ⟨rfl, ?_, fun r hr => ?_⟩ <;> config_simp
-    · rw [hCA, hR, hv, h1]
-    · simp (disch := omega) only [upd_other]
+  exec_block_grind
 
 /-- **Counting the chords by side region.** -/
 theorem chCntLoop_exec (d : Config) (hw : WordsBounded W d) {m₀ : ℕ → ℕ} {CA R K CT : ℕ}
@@ -429,8 +399,8 @@ theorem chCntLoop_exec (d : Config) (hw : WordsBounded W d) {m₀ : ℕ → ℕ}
   obtain ⟨u, hudef⟩ : ∃ f : ℕ → ℕ, f = fun i => m₀ (CT + 5 * i + 3) := ⟨_, rfl⟩
   obtain ⟨v, hvdef⟩ : ∃ f : ℕ → ℕ, f = fun i => m₀ (CT + 5 * i + 4) := ⟨_, rfl⟩
   rw [← hudef, ← hvdef]
-  have hu' : ∀ i, i < K → u i < R := fun i hi => by rw [hudef]; exact hu i hi
-  have hv' : ∀ i, i < K → v i < R := fun i hi => by rw [hvdef]; exact hv i hi
+  have hu' : ∀ i, i < K → u i < R := by simp_all
+  have hv' : ∀ i, i < K → v i < R := by simp_all
   obtain ⟨d', k, e, ⟨hw', i, hi', hiK, hf, hm'⟩, htest, hk⟩ := Exec.whileLtN_potential (P := P)
     (W := W) (a := 43201) (b := 43002) (body := _)
     (fun e => WordsBounded W e ∧ ∃ i, e.nreg 43201 = i ∧ i ≤ K ∧
@@ -455,7 +425,7 @@ theorem chCntLoop_exec (d : Config) (hw : WordsBounded W d) {m₀ : ℕ → ℕ}
         rw [hme, regMem_rdC _ _ _ _ _ _ huj]
       have hcle : ∀ r, cnt2F u v j r ≤ j := fun r => by
         unfold cnt2F lst2F; exact (List.length_filter_le _ _).trans (by simp)
-      have hcW : cnt2F u v j (u j) + 1 ≤ W := by have := hcle (u j); omega
+      have hcW : cnt2F u v j (u j) + 1 ≤ W := by grind
       obtain ⟨e₁, k₁, x₁, hk₁, v3, v4, v1, m₁, g₁⟩ : ∃ e₁ k₁, Exec P W
           (block [.addN 43202 43201 43201, .addN 43202 43202 43202, .addN 43202 43202 43201,
             .addN 43202 43202 44001, .addN 43202 43202 43013, .loadN 43203 43202,
@@ -513,7 +483,7 @@ theorem chCntLoop_exec (d : Config) (hw : WordsBounded W d) {m₀ : ℕ → ℕ}
       have X := Exec.seq x₁ (Exec.seq x₂ x₃)
       refine ⟨_, _, X, ⟨X.wb_right, j + 1, by simp [e1011, e1201], by omega,
         hfe.trans (exec_frameM X (by decide)), by simpa using m₂⟩, ?_⟩
-      simp only [upd_same, e1011, e1201]
+      simp [e1011, e1201]
       omega)
     ⟨hw, 0, hi, Nat.zero_le _, FrameM.refl _ _, by
       rw [hm]; exact regMem_congr _ _ _ (fun _ _ => rfl) (fun r _ => by simp [cnt2F, lst2F])

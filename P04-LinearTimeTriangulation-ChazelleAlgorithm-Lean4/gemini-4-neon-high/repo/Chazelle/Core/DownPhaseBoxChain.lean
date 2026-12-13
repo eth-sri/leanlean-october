@@ -67,7 +67,7 @@ include h
 theorem set_eq : C.set = C'.set := by
   have hm := h.m_eq
   ext p
-  simp only [Chain.set, mem_ofPred_eq]
+  simp [Chain.set, mem_ofPred_eq]
   constructor
   · rintro ⟨k, hk, hp⟩
     refine ⟨k, h.m_eq ▸ hk, ?_⟩
@@ -83,11 +83,7 @@ theorem abs_le_of_mem {p : Point} (hp : p ∈ C.set) :
     |p.1| ≤ bnd C C' - 1 / 2 ∧ |p.2| ≤ bnd C C' - 1 / 2 := by
   have h1 := C.abs_le_coordBound_of_mem_set hp
   have h2 := C'.abs_le_coordBound_of_mem_set (h.set_eq ▸ hp)
-  unfold bnd Chain.radius
-  rcases le_total (Chazelle.Jordan.coordBound C.P + 1) (Chazelle.Jordan.coordBound C'.P + 1)
-    with hle | hle
-  · rw [min_eq_left hle]; constructor <;> linarith [h1.1, h1.2]
-  · rw [min_eq_right hle]; constructor <;> linarith [h2.1, h2.2]
+  grind [bnd, Chain.radius]
 
 theorem topIdx_eq : C.topIdx = C'.topIdx := by
   have hm := h.m_eq
@@ -104,7 +100,7 @@ theorem top_eq : C.top = C'.top := by
 
 theorem phi_fix {p : Point} (hp : p ∈ C.set) : phi C C' p = p := by
   have := h.abs_le_of_mem hp
-  exact stretchPt_of_le bnd_nonneg (by linarith [this.1]) (by linarith [this.2])
+  exact stretchPt_of_le bnd_nonneg (by grind) (by grind)
 
 omit h in
 theorem stretch_fix (_h : Twin C C') {x : ℝ} (hx : |x| ≤ bnd C C') : stretch (bnd C C')
@@ -138,13 +134,13 @@ theorem stretch_le_iff (_h : Twin C C') {x y : ℝ} :
 /-- A point whose stretch lies on the chain is fixed. -/
 theorem eq_of_phi_mem {p : Point} (hp : phi C C' p ∈ C.set) : phi C C' p = p := by
   have hb := h.abs_le_of_mem hp
-  simp only [phi, stretchPt] at hb
+  simp [phi, stretchPt] at hb
   have e1 := stretch_inv (B := bnd C C') (k := kk C C') (bnd_nonneg (C := C) (C' := C'))
     (kk_pos (C := C) (C' := C')) p.1
   have e2 := stretch_inv (B := bnd C C') (k := kk C C') (bnd_nonneg (C := C) (C' := C'))
     (kk_pos (C := C) (C' := C')) p.2
-  rw [stretch_of_abs_le bnd_nonneg (by linarith [hb.1])] at e1
-  rw [stretch_of_abs_le bnd_nonneg (by linarith [hb.2])] at e2
+  rw [stretch_of_abs_le bnd_nonneg (by grind)] at e1
+  rw [stretch_of_abs_le bnd_nonneg (by grind)] at e2
   exact Prod.ext e1 e2
 
 theorem phi_mem_set_iff (p : Point) : phi C C' p ∈ C'.set ↔ p ∈ C.set := by
@@ -158,7 +154,7 @@ theorem phi_mem_slit_iff (p : Point) : phi C C' p ∈ C'.slit ↔ p ∈ C.slit :
   rw [Chain.mem_slit_iff, Chain.mem_slit_iff, ← h.top_eq]
   have ht1 := h.stretch_fix (x := C.top.1) (by linarith [h.top_abs.1])
   have ht2 := h.stretch_fix (x := C.top.2) (by linarith [h.top_abs.2])
-  simp only [phi, stretchPt]
+  simp [phi, stretchPt]
   constructor
   · rintro ⟨e1, e2, e3⟩
     refine ⟨h.stretch_inj (e1.trans ht1.symm), ?_, ?_⟩
@@ -182,19 +178,17 @@ theorem phi_mem_dom_iff (p : Point) : phi C C' p ∈ C'.dom ↔ p ∈ C.dom := b
 /-! ## The walks -/
 
 theorem sideIdx_eq (i : ℕ) : C.sideIdx C.sideBeta i = C'.sideIdx C'.sideBeta i := by
-  have hm := h.m_eq
   have hT := h.topIdx_eq
   have hTle := C.topIdx_le
   unfold Chain.sideIdx Chain.sideS
-  rw [← hm, ← hT]
+  rw [← h.m_eq, ← hT]
   -- the tour does not depend on the turn when the top is an end of the chain
   by_cases hend : C.topIdx = 0 ∨ C.topIdx = C.m
   · have hm0 : 0 < 2 * C.m := by have := C.one_le; omega
     rcases hend with h0 | h0
     · rw [h0]
       cases C.sideBeta <;> cases C'.sideBeta <;> simp [Nat.add_mod_left]
-    · rw [h0]
-      cases C.sideBeta <;> cases C'.sideBeta <;> simp [show 2 * C.m - C.m = C.m by omega]
+    · grind
   · push Not at hend
     have hbeta : C.sideBeta = C'.sideBeta := by
       unfold Chain.sideBeta
@@ -249,13 +243,13 @@ theorem phi_walk_vtx (i : ℕ) :
   · interval_cases i
     · rw [Chain.sideWalk_vtx_zero, Chain.sideWalk_vtx_zero, h.phi_slitTop]
     · rw [Chain.sideWalk_vtx_one, Chain.sideWalk_vtx_one]
-      simp only [phi, stretchPt, hR, hRn]
+      simp [phi, stretchPt, hR, hRn]
     · rw [Chain.sideWalk_vtx_two, Chain.sideWalk_vtx_two]
-      simp only [phi, stretchPt, hRn]
+      simp [phi, stretchPt, hRn]
     · rw [Chain.sideWalk_vtx_three, Chain.sideWalk_vtx_three]
-      simp only [phi, stretchPt, hR, hRn]
+      simp [phi, stretchPt, hR, hRn]
     · rw [Chain.sideWalk_vtx_four, Chain.sideWalk_vtx_four]
-      simp only [phi, stretchPt, hR]
+      simp [phi, stretchPt, hR]
     · rw [Chain.sideWalk_vtx_five, Chain.sideWalk_vtx_five, h.phi_slitTop]
   · rcases Nat.lt_or_ge (i - 6) (2 * C.m + 1) with hi' | hi'
     · have e : i = (i - 6) + 6 := by omega

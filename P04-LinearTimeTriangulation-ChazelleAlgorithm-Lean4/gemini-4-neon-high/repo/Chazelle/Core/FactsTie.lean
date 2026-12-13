@@ -65,10 +65,7 @@ theorem sideCcw_neg (B X A : Point) : sideCcw (-B) (-X) (-A) ↔ sideCcw B X A :
   have h2 : ∀ u v : Point, sideDot (-u) (-v) = sideDot u v := by
     intro u v; simp only [sideDot, Prod.fst_neg, Prod.snd_neg]; ring
   unfold sideCcw
-  rw [h1, h1, h1, h2, h2]
-
-/-- Both horizontal directions in the left sector of a corner: the leaving direction `B` is not
-horizontal, and the corner is not a straight angle. -/
+  grind
 theorem ccw_ew {B A : Point} {s s' : ℝ} (hs : 0 < s) (hs' : 0 < s')
     (hE : sideCcw B (s, 0) A) (hW : sideCcw B (-s', 0) A) :
     B.2 ≠ 0 ∧ ¬ (sideCross B A = 0 ∧ sideDot B A < 0) := by
@@ -93,14 +90,14 @@ of `B`, or points up, or is strictly right of `A`. -/
 theorem ccw_down {B A : Point} {s : ℝ} (hs : 0 < s) (hB : B.2 < 0) (hW : sideCcw B (-s, 0) A) :
     A.2 < 0 ∧ ∀ X : Point, (0 < sideCross B X ∨ 0 < X.2 ∨ 0 < sideCross X A) → sideCcw B X A := by
   unfold sideCcw at hW
-  simp only [sideCross, sideDot] at hW
+  simp [sideCross, sideDot] at hW
   rcases hW with ⟨-, h, -⟩ | ⟨h1, h | h⟩ | ⟨-, -, h⟩ | ⟨h1, h2, -⟩
   · nlinarith
   · nlinarith
   · -- reflex corner, `A` points down
     have hA : A.2 < 0 := by nlinarith
-    refine ⟨hA, fun X hX => Or.inr (Or.inl ⟨by simp only [sideCross]; linarith, ?_⟩)⟩
-    simp only [sideCross]
+    refine ⟨hA, fun X hX => Or.inr (Or.inl ⟨by simp [sideCross]; linarith, ?_⟩)⟩
+    simp [sideCross]
     rcases hX with hX | hX | hX
     · left; simpa [sideCross] using hX
     · by_contra hno
@@ -118,17 +115,16 @@ theorem ccw_down {B A : Point} {s : ℝ} (hs : 0 < s) (hB : B.2 < 0) (hW : sideC
         linear_combination (-B.1) * h1
       have := mul_neg_of_neg_of_pos hB h2
       nlinarith [mul_nonneg (add_nonneg (sq_nonneg B.1) (sq_nonneg B.2)) hA]
-    refine ⟨hA, fun X hX => Or.inr (Or.inr (Or.inr ⟨by simp only [sideCross]; linarith,
+    refine ⟨hA, fun X hX => Or.inr (Or.inr (Or.inr ⟨by simp [sideCross]; linarith,
       by simp only [sideDot]; linarith, ?_⟩))⟩
     simp only [sideCross, sideDot]
     rcases hX with hX | hX | hX
     · left; simp only [sideCross] at hX; linarith
     · by_cases hc : B.1 * X.2 - B.2 * X.1 = 0
       · right
-        have e : B.2 * (B.1 * X.1 + B.2 * X.2) = (B.1 ^ 2 + B.2 ^ 2) * X.2 := by
-          linear_combination (-B.1) * hc
+        have e : B.2 * (B.1 * X.1 + B.2 * X.2) = (B.1 ^ 2 + B.2 ^ 2) * X.2 := by grind
         have h3 : 0 < (B.1 ^ 2 + B.2 ^ 2) * X.2 :=
-          mul_pos (by nlinarith [sq_nonneg B.1, sq_pos_of_neg hB]) hX
+          mul_pos (by nlinarith) hX
         by_contra h4
         push Not at h4
         nlinarith [mul_nonpos_of_nonpos_of_nonneg hB.le h4]
@@ -136,8 +132,7 @@ theorem ccw_down {B A : Point} {s : ℝ} (hs : 0 < s) (hB : B.2 < 0) (hW : sideC
     · left
       intro hc
       simp only [sideCross] at hX
-      have e : B.2 * (X.1 * A.2 - X.2 * A.1) = 0 := by
-        linear_combination X.2 * h1 - A.2 * hc
+      have e : B.2 * (X.1 * A.2 - X.2 * A.1) = 0 := by grind
       have := mul_neg_of_neg_of_pos hB hX
       linarith
 
@@ -147,36 +142,19 @@ theorem ccw_up {B A : Point} {s : ℝ} (hs : 0 < s) (hB : 0 < B.2) (hE : sideCcw
     0 < A.2 ∧ ∀ X : Point, (0 < sideCross B X ∨ X.2 < 0 ∨ 0 < sideCross X A) → sideCcw B X A := by
   have hE' : sideCcw (-B) (-s, 0) (-A) := by
     have : ((-s, 0) : Point) = -((s, 0) : Point) := by ext <;> simp
-    rw [this, sideCcw_neg]; exact hE
-  obtain ⟨hA, hX⟩ := ccw_down hs (by simp only [Prod.snd_neg]; linarith) hE'
-  refine ⟨by simp only [Prod.snd_neg] at hA; linarith, fun X h => ?_⟩
+    rwa [this, sideCcw_neg]
+  obtain ⟨hA, hX⟩ := ccw_down hs (by simp [Prod.snd_neg]; linarith) hE'
+  refine ⟨by simp [Prod.snd_neg] at hA; linarith, fun X h => ?_⟩
   rw [← sideCcw_neg]
   apply hX
   have e1 : sideCross (-B) (-X) = sideCross B X := by simp only [sideCross]; simp
   have e2 : sideCross (-X) (-A) = sideCross X A := by simp only [sideCross]; simp
-  rw [e1, e2, Prod.snd_neg]
-  rcases h with h | h | h
-  · exact Or.inl h
-  · exact Or.inr (Or.inl (by linarith))
-  · exact Or.inr (Or.inr h)
-
-/-! ## A cyclic fact -/
-
-/-- If `y ≠ a` is neither strictly between `a` and `b` nor strictly between `c` and `a` (all
-cyclically, three distinct keys), then `b` is strictly between `a` and `c`. -/
+  simp_all
 theorem cyc_cover {a b c y : ℝ} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) (hya : y ≠ a)
     (h1 : ¬ sideInArc a b y) (h2 : ¬ sideInArc c a y) : sideInArc a c b := by
   unfold sideInArc at *
   by_contra h3
-  rcases lt_or_gt_of_ne hya with hy | hy <;>
-  rcases lt_or_gt_of_ne hab with hb | hb <;> rcases lt_or_gt_of_ne hac with hc | hc <;>
-  rcases lt_or_gt_of_ne hbc with hbc' | hbc' <;>
-  simp only [hb, hc, hbc', hy, not_lt.2 hb.le, not_lt.2 hc.le,
-    not_lt.2 hbc'.le, true_and, and_true] at h1 h2 h3 <;>
-  first
-    | linarith
-    | (rcases lt_or_ge y b with h | h <;> rcases lt_or_ge y c with h' | h' <;>
-        simp_all <;> linarith)
+  grind
 
 end Tie
 
@@ -239,10 +217,10 @@ theorem attach_other_end (hM : WalkAx M) {c : Set Point} (hc : c ∈ M.Adm) {p :
     rw [hcab] at hA2'
     rcases he with ⟨h1, rfl⟩ | ⟨h1, rfl⟩ <;>
       rcases hM.attach_endpoint hopen hA2' with h2 | h2
-    · exact absurd (h2.trans h1.symm) hne
+    · simp_all
     · exact h2
     · exact h2
-    · exact absurd (h2.trans h1.symm) hne
+    · simp_all
   rcases hM.attach_endpoint hopen hA' with h | h
   · refine ⟨b, by rw [h]; exact hab.symm, by rw [h]; exact hy.symm, by rw [h]; exact hcab,
       by rw [h]; exact hopen, hnotD b hb, hother b (Or.inl ⟨h, rfl⟩)⟩
@@ -263,8 +241,8 @@ theorem exists_left_on_chord {c : Set Point} {p : ℕ} {t : ℝ} (hA : SideAttac
       sideLeft M.W p t (lerp (sidePt M.W p t) e s) := by
   obtain ⟨-, -, -, -, r₀, hr₀, hatt⟩ := hA
   set v := sidePt M.W p t
-  set r := min r₀ ρ with hr
-  have hr0 : 0 < r := lt_min hr₀ hρ
+  set r := min r₀ ρ
+  have hr0 := lt_min hr₀ hρ
   have hn : 0 < dist v e + 1 := by positivity
   set s := min (r / (dist v e + 1)) (1 / 2) with hs
   have hs0 : 0 < s := lt_min (div_pos hr0 hn) (by norm_num)
@@ -306,7 +284,7 @@ theorem attach_east_unique (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.A
   set v := sidePt M.W p t
   have h1 : v.1 < e.1 := lt_of_le_of_ne (hE e (by rw [hce]; exact Geometry.right_mem_segment _ _))
     (fun h => hev (point_ext h.symm hey))
-  have h1' : v.1 < e'.1 := lt_of_le_of_ne
+  have h1' := lt_of_le_of_ne
     (hE' e' (by rw [hce']; exact Geometry.right_mem_segment _ _))
     (fun h => hev' (point_ext h.symm hey'))
   rcases lt_trichotomy e.1 e'.1 with h | h | h
@@ -314,17 +292,17 @@ theorem attach_east_unique (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.A
     apply heD
     have e1 : e = lerp v e' ((e.1 - v.1) / (e'.1 - v.1)) := by
       apply point_ext
-      · simp only [Geometry.lerp_fst]; rw [div_mul_cancel₀ _ (sub_pos.2 h1').ne']; ring
-      · simp only [Geometry.lerp_snd]; rw [hey, hey']; ring
+      · simp [Geometry.lerp_fst]; rw [div_mul_cancel₀ _ (sub_pos.2 h1').ne']; ring
+      · simp [Geometry.lerp_snd]; rw [hey, hey']; ring
     rw [e1]
     exact hopen' _ ⟨div_pos (by linarith) (by linarith), (div_lt_one (by linarith)).2 (by linarith)⟩
-  · rw [hce, hce', point_ext h (hey.trans hey'.symm)]
+  · grind
   · exfalso
     apply heD'
     have e1 : e' = lerp v e ((e'.1 - v.1) / (e.1 - v.1)) := by
       apply point_ext
-      · simp only [Geometry.lerp_fst]; rw [div_mul_cancel₀ _ (sub_pos.2 h1).ne']; ring
-      · simp only [Geometry.lerp_snd]; rw [hey, hey']; ring
+      · simp [Geometry.lerp_fst]; rw [div_mul_cancel₀ _ (sub_pos.2 h1).ne']; ring
+      · simp [Geometry.lerp_snd]; rw [hey, hey']; ring
     rw [e1]
     exact hopen _ ⟨div_pos (by linarith) (by linarith), (div_lt_one (by linarith)).2 (by linarith)⟩
 
@@ -338,7 +316,7 @@ theorem attach_west_unique (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.A
   set v := sidePt M.W p t
   have h1 : e.1 < v.1 := lt_of_le_of_ne (hW e (by rw [hce]; exact Geometry.right_mem_segment _ _))
     (fun h => hev (point_ext h hey))
-  have h1' : e'.1 < v.1 := lt_of_le_of_ne
+  have h1' := lt_of_le_of_ne
     (hW' e' (by rw [hce']; exact Geometry.right_mem_segment _ _))
     (fun h => hev' (point_ext h hey'))
   rcases lt_trichotomy e.1 e'.1 with h | h | h
@@ -346,21 +324,21 @@ theorem attach_west_unique (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.A
     apply heD'
     have e1 : e' = lerp v e ((v.1 - e'.1) / (v.1 - e.1)) := by
       apply point_ext
-      · simp only [Geometry.lerp_fst]
+      · simp [Geometry.lerp_fst]
         rw [show e.1 - v.1 = -(v.1 - e.1) by ring, mul_neg, div_mul_cancel₀ _ (sub_pos.2 h1).ne']
         ring
-      · simp only [Geometry.lerp_snd]; rw [hey, hey']; ring
+      · simp [Geometry.lerp_snd]; rw [hey, hey']; ring
     rw [e1]
     exact hopen _ ⟨div_pos (by linarith) (by linarith), (div_lt_one (by linarith)).2 (by linarith)⟩
-  · rw [hce, hce', point_ext h (hey.trans hey'.symm)]
+  · grind
   · exfalso
     apply heD
     have e1 : e = lerp v e' ((v.1 - e.1) / (v.1 - e'.1)) := by
       apply point_ext
-      · simp only [Geometry.lerp_fst]
+      · simp [Geometry.lerp_fst]
         rw [show e'.1 - v.1 = -(v.1 - e'.1) by ring, mul_neg, div_mul_cancel₀ _ (sub_pos.2 h1').ne']
         ring
-      · simp only [Geometry.lerp_snd]; rw [hey, hey']; ring
+      · simp [Geometry.lerp_snd]; rw [hey, hey']; ring
     rw [e1]
     exact hopen' _ ⟨div_pos (by linarith) (by linarith), (div_lt_one (by linarith)).2 (by linarith)⟩
 
@@ -422,8 +400,7 @@ theorem tie_setup (hM : WalkAx M) {ce cw : Set Point} (hce : ce ∈ M.Adm) (hcw 
     (fun h => huwv (point_ext h huwy))
   obtain ⟨s, hs0, hs1, -, hL⟩ := exists_left_on_chord hAe hceq hwev one_pos
   obtain ⟨s', hs0', hs1', -, hL'⟩ := exists_left_on_chord hAw hcwq huwv one_pos
-  have hsnd : ∀ (e : Point) (σ : ℝ), e.2 = v.2 → (lerp v e σ).2 = v.2 := by
-    intro e σ he; simp only [Geometry.lerp_snd, he]; ring
+  have hsnd : ∀ (e : Point) (σ : ℝ), e.2 = v.2 → (lerp v e σ).2 = v.2 := by simp_all
   have ht0 : t = 0 := by
     by_contra ht
     have ht' : t ∈ Ioo (0 : ℝ) 1 := ⟨lt_of_le_of_ne hAe.2.1 (Ne.symm ht), hAe.2.2.1⟩
@@ -437,7 +414,7 @@ theorem tie_setup (hM : WalkAx M) {ce cw : Set Point} (hce : ce ∈ M.Adm) (hcw 
       have h2 := hsnd e σ he
       unfold det
       rw [h2]
-      simp only [Geometry.lerp_fst, hva, Geometry.lerp_snd]
+      simp [Geometry.lerp_fst, hva, Geometry.lerp_snd]
       ring
     rw [key we s hwey] at hL
     rw [key uw s' huwy] at hL'
@@ -479,10 +456,10 @@ theorem local_free (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm) (hfi
   have hsys := hM.sys F hF hfin
   obtain ⟨r₁, hr₁, hcl⟩ := hM.clean p hp 0 le_rfl zero_lt_one
   rw [Chazelle.Chain.sidePt_zero] at hcl
-  set G := {c ∈ F | M.W.vtx p ∉ c} with hG
+  set G := {c ∈ F | M.W.vtx p ∉ c}
   have hGF : G ⊆ F := fun c hc => hc.1
-  have hGc : IsClosed (⋃₀ G) := hsys.isClosed_sUnion hGF
-  have hvG : M.W.vtx p ∉ ⋃₀ G := fun ⟨c, hc, hvc⟩ => hc.2 hvc
+  have hGc := hsys.isClosed_sUnion hGF
+  have hvG : M.W.vtx p ∉ ⋃₀ G := by grind
   obtain ⟨r₂, hr₂, hb₂⟩ := Metric.isOpen_iff.1 hGc.isOpen_compl _ hvG
   refine ⟨min r₁ r₂, lt_min hr₁ hr₂, fun x hx hL hy => ⟨?_, ?_⟩⟩
   · by_contra hxD
@@ -549,28 +526,23 @@ theorem region_of_piece {F : Set (Set Point)} {p : ℕ} {r : ℝ}
       ∀ z' ∈ O, z'.2 = (M.W.vtx p).2 → ∀ᶠ δ in 𝓝[>] (0 : ℝ), ((z'.1, z'.2 + σ * δ) : Point) ∈ U := by
   set v := M.W.vtx p
   have hσσ : σ * σ = 1 := by rcases hσ with rfl | rfl <;> norm_num
-  set S := O ∩ {x : Point | 0 < σ * det v (v.1 + 1, v.2) x} with hS
+  set S := O ∩ {x : Point | 0 < σ * det v (v.1 + 1, v.2) x}
   have hdet : ∀ x : Point, det v (v.1 + 1, v.2) x = x.2 - v.2 := by
     intro x; simp only [det]; ring
   have hSc : Convex ℝ S := hOc.inter (Chazelle.Jordan.convex_det_pos _ _ σ)
-  have hSF : S ⊆ freeIn M.D F := by
-    rintro x ⟨hxO, hx⟩
-    simp only [mem_ofPred_eq, hdet] at hx
-    refine hfree x (hOb hxO) (hsec x hxO hx) (fun h => ?_)
-    rw [h, sub_self, mul_zero] at hx
-    exact lt_irrefl _ hx
+  have hSF : S ⊆ freeIn M.D F := by grind
   have hev : ∀ z' ∈ O, z'.2 = v.2 → ∀ᶠ δ in 𝓝[>] (0 : ℝ), ((z'.1, z'.2 + σ * δ) : Point) ∈ S := by
     intro z' hz' hz'v
     filter_upwards [eventually_vert hOo hz' σ, self_mem_nhdsWithin] with δ h1 h2
     refine ⟨h1, ?_⟩
     simp only [mem_ofPred_eq, hdet, hz'v]
     have : σ * (v.2 + σ * δ - v.2) = δ := by rw [add_sub_cancel_left, ← mul_assoc, hσσ, one_mul]
-    rw [this]; exact h2
+    rwa [this]
   obtain ⟨δ₀, hδ₀⟩ := (hev z hz hzv).exists
   obtain ⟨U, hU, hSU⟩ := exists_region_of_free hSc.isPreconnected ⟨_, hδ₀⟩ hSF
   refine ⟨U, hU, fun x hx h => hSU ⟨hx, ?_⟩, fun z' hz' hz'v => (hev z' hz' hz'v).mono
     fun δ h => hSU h⟩
-  simp only [mem_ofPred_eq, hdet]; exact h
+  simp [mem_ofPred_eq, hdet]; exact h
 
 /-- **The walk just after a vertex** faces the region containing the points of the ball around
 the vertex that are left of the leaving edge and strictly on its side (`σ = ±1`) of the vertex
@@ -587,9 +559,8 @@ theorem faces_after_of {p : ℕ} {U : Set Point} {r σ : ℝ} (hr : 0 < r) (hσ 
   rw [← hB2] at hB
   have hσB : -|B.1| ≤ σ * B.1 := by
     rcases hσ with rfl | rfl
-    · simp only [one_mul]; exact neg_abs_le B.1
-    · simp only [neg_one_mul, neg_le_neg_iff]; exact le_abs_self B.1
-  have hB2ne : B.2 ≠ 0 := by intro h; rw [h, mul_zero] at hB; exact lt_irrefl _ hB
+    all_goals grind
+  have hB2ne : B.2 ≠ 0 := by grind
   set K := |B.1| + |B.2| + 1 with hK
   have hK0 : 0 < K := by positivity
   refine ⟨r / (2 * K), by positivity, fun t' ht0 ht1 => ?_⟩
@@ -603,13 +574,13 @@ theorem faces_after_of {p : ℕ} {U : Set Point} {r σ : ℝ} (hr : 0 < r) (hσ 
     rwa [lt_div_iff₀ hK0] at this
   set x := offset (M.wa p) (M.wb p) t' δ
   have hx1 : x.1 - v.1 = t' * B.1 - δ * B.2 := by
-    simp only [x, offset, nrm, Geometry.add_fst, Geometry.smul_fst, Geometry.lerp_fst, hB1, hB2]
+    simp [x, offset, nrm, Geometry.lerp_fst, hB1, hB2]
     ring
   have hx2 : x.2 - v.2 = t' * B.2 + δ * B.1 := by
-    simp only [x, offset, nrm, Geometry.add_snd, Geometry.smul_snd, Geometry.lerp_snd, hB1, hB2]
+    simp [x, offset, nrm, Geometry.lerp_snd, hB1, hB2]
     ring
   have hK2 : (t' + δ) * K < r := by
-    have h1 : t' < r / (2 * K) := ht1
+    have h1 := ht1
     rw [lt_div_iff₀ (by positivity)] at h1
     nlinarith
   have a1 := le_abs_self B.1
@@ -628,15 +599,14 @@ theorem faces_after_of {p : ℕ} {U : Set Point} {r σ : ℝ} (hr : 0 < r) (hσ 
     rw [hK]; ring
   apply hU
   · rw [mem_ball, Prod.dist_eq, Real.dist_eq, Real.dist_eq, max_lt_iff, abs_lt, abs_lt, hx1, hx2]
-    refine ⟨⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩⟩
+    grind
   · have : sideCross B (x - v) = δ * (B.1 ^ 2 + B.2 ^ 2) := by
-      simp only [sideCross, Prod.fst_sub, Prod.snd_sub, hx1, hx2]; ring
+      simp [sideCross, Prod.fst_sub, Prod.snd_sub, hx1, hx2]; ring
     rw [this]
     exact mul_pos hδ0 (by positivity)
   · rw [hx2]
-    have : δ * |B.1| ≤ δ * K := mul_le_mul_of_nonneg_left (by rw [hK]; linarith [abs_nonneg B.2])
+    have : δ * |B.1| ≤ δ * K := mul_le_mul_of_nonneg_left (by linarith)
       hδ0.le
-    have h3 : -(δ * |B.1|) ≤ δ * (σ * B.1) := by nlinarith
     nlinarith
 
 /-- **The walk just before a vertex** (on the arriving edge `q`, near its end) faces the region
@@ -654,9 +624,9 @@ theorem faces_before_of {q : ℕ} {V : Set Point} {r σ : ℝ} (hr : 0 < r) (hσ
   rw [← hA2] at hA
   have hσA : σ * A.1 ≤ |A.1| := by
     rcases hσ with rfl | rfl
-    · simp only [one_mul]; exact le_abs_self A.1
-    · simp only [neg_one_mul]; exact neg_le_abs A.1
-  have hA2ne : A.2 ≠ 0 := by intro h; rw [h, mul_zero] at hA; exact lt_irrefl _ hA
+    · simp [one_mul]; exact le_abs_self A.1
+    · simp; exact neg_le_abs A.1
+  have hA2ne : A.2 ≠ 0 := by grind
   set K := |A.1| + |A.2| + 1 with hK
   have hK0 : 0 < K := by positivity
   refine ⟨r / (2 * K), by positivity, fun t' ht0 ht1 => ?_⟩
@@ -673,10 +643,10 @@ theorem faces_before_of {q : ℕ} {V : Set Point} {r σ : ℝ} (hr : 0 < r) (hσ
     rwa [lt_div_iff₀ hK0] at this
   set x := offset (M.wa q) (M.wb q) t' δ
   have hx1 : x.1 - v.1 = u * A.1 + δ * A.2 := by
-    simp only [x, offset, nrm, Geometry.add_fst, Geometry.smul_fst, Geometry.lerp_fst, hA1, hA2, hu]
+    simp [x, offset, nrm, Geometry.lerp_fst, hA1, hA2, hu]
     ring
   have hx2 : x.2 - v.2 = u * A.2 - δ * A.1 := by
-    simp only [x, offset, nrm, Geometry.add_snd, Geometry.smul_snd, Geometry.lerp_snd, hA1, hA2, hu]
+    simp [x, offset, nrm, Geometry.lerp_snd, hA1, hA2, hu]
     ring
   have hK2 : (u + δ) * K < r := by
     rw [lt_div_iff₀ (by positivity)] at hu1
@@ -697,15 +667,15 @@ theorem faces_before_of {q : ℕ} {V : Set Point} {r σ : ℝ} (hr : 0 < r) (hσ
     rw [hK]; ring
   apply hV
   · rw [mem_ball, Prod.dist_eq, Real.dist_eq, Real.dist_eq, max_lt_iff, abs_lt, abs_lt, hx1, hx2]
-    refine ⟨⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩⟩
+    grind
   · have : sideCross (x - v) A = δ * (A.1 ^ 2 + A.2 ^ 2) := by
-      simp only [sideCross, Prod.fst_sub, Prod.snd_sub, hx1, hx2]; ring
+      simp [sideCross, Prod.fst_sub, Prod.snd_sub, hx1, hx2]; ring
     rw [this]
     exact mul_pos hδ0 (by positivity)
   · rw [hx2]
-    have : δ * |A.1| ≤ δ * K := mul_le_mul_of_nonneg_left (by rw [hK]; linarith [abs_nonneg A.2])
+    have : δ * |A.1| ≤ δ * K := mul_le_mul_of_nonneg_left (by linarith)
       hδ0.le
-    have h3 : δ * (σ * A.1) ≤ δ * |A.1| := mul_le_mul_of_nonneg_left hσA hδ0.le
+    have h3 := mul_le_mul_of_nonneg_left hσA hδ0.le
     have e : σ * (u * A.2 - δ * A.1) = u * (σ * A.2) - δ * (σ * A.1) := by ring
     rw [e]
     linarith
@@ -739,26 +709,26 @@ theorem tie_ends (hM : WalkAx M) {ce cw : Set Point} (hce : ce ∈ M.Adm) (hcw :
         dist ze (M.W.vtx p) < r ∧
       zw ∈ cw ∧ zw ∈ M.D ∧ zw.2 = (M.W.vtx p).2 ∧ zw.1 < (M.W.vtx p).1 ∧
         dist zw (M.W.vtx p) < r := by
-  have hv0 : sidePt M.W p 0 = M.W.vtx p := Chazelle.Chain.sidePt_zero M.W p
+  have hv0 := Chazelle.Chain.sidePt_zero M.W p
   obtain ⟨we, hwev, hwey, hceq, hopene, -, hothe⟩ := hM.attach_other_end hce hAe
   obtain ⟨uw, huwv, huwy, hcwq, hopenw, -, hothw⟩ := hM.attach_other_end hcw hAw
   obtain ⟨se, hse0, hse1, hsed, -⟩ := exists_left_on_chord hAe hceq hwev hr
   obtain ⟨sw, hsw0, hsw1, hswd, -⟩ := exists_left_on_chord hAw hcwq huwv hr
   rw [hv0] at hE hW hwev hwey hceq hopene hothe huwv huwy hcwq hopenw hothw hsed hswd
   set v := M.W.vtx p
-  have hlte : v.1 < we.1 := lt_of_le_of_ne
+  have hlte := lt_of_le_of_ne
     (hE we (by rw [hceq]; exact Geometry.right_mem_segment _ _))
     (fun h => hwev (point_ext h.symm hwey))
-  have hltw : uw.1 < v.1 := lt_of_le_of_ne
+  have hltw := lt_of_le_of_ne
     (hW uw (by rw [hcwq]; exact Geometry.right_mem_segment _ _))
     (fun h => huwv (point_ext h huwy))
   refine ⟨we, uw, lerp v we se, lerp v uw sw, hwey, huwy, hlte, hltw, hceq, hcwq, hopene, hopenw,
     hothe, hothw, by rw [hceq]; exact lerp_mem_segment _ _ hse0.le hse1.le,
     hopene se ⟨hse0, hse1⟩, by simp only [Geometry.lerp_snd, hwey]; ring,
-    by simp only [Geometry.lerp_fst]; nlinarith, hsed,
+    by simp [Geometry.lerp_fst]; nlinarith, hsed,
     by rw [hcwq]; exact lerp_mem_segment _ _ hsw0.le hsw1.le,
     hopenw sw ⟨hsw0, hsw1⟩, by simp only [Geometry.lerp_snd, huwy]; ring,
-    by simp only [Geometry.lerp_fst]; nlinarith, hswd⟩
+    by simp [Geometry.lerp_fst]; nlinarith, hswd⟩
 
 /-- An open half-plane `{0 < det a b x}` is open. -/
 theorem isOpen_det_pos (a b : Point) : IsOpen {x : Point | 0 < 1 * det a b x} :=
@@ -784,7 +754,7 @@ theorem tie_down (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm) (hfin 
   set B : Point := M.wb p - v with hB
   set a := M.W.vtx ((p + M.W.n - 1) % M.W.n) with ha
   set A : Point := a - v with hA
-  have hB2 : B.2 < 0 := by simp only [hB, Prod.snd_sub]; rw [← hwa]; linarith
+  have hB2 : B.2 < 0 := by simp_all
   obtain ⟨hA2, hsec⟩ := Tie.ccw_down hs₂ hB2 hsW
   have hA2' : A.2 < 0 := hA2
   have hleft : ∀ x : Point, (0 < sideCross B (x - v) ∨ 0 < (x - v).2 ∨ 0 < sideCross (x - v) A) →
@@ -801,39 +771,39 @@ theorem tie_down (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm) (hfin 
     ((isOpen_ball).inter (isOpen_det_pos v (M.wb p)))
     ((convex_ball _ _).inter (Chazelle.Jordan.convex_det_pos _ _ 1)) inter_subset_left
     (Or.inr rfl) (fun x hx hy => hleft x (Or.inl (by
-      rw [hcrossB]; have := hx.2; simp only [mem_ofPred_eq, one_mul] at this; exact this)))
+      rw [hcrossB]; have := hx.2; simp [mem_ofPred_eq, one_mul] at this; exact this)))
     (z := ze) ⟨by rw [mem_ball]; exact hzed, by
-      simp only [mem_ofPred_eq, one_mul]
+      simp [mem_ofPred_eq, one_mul]
       rw [← hcrossB]
-      simp only [sideCross, Prod.fst_sub, Prod.snd_sub, hzey, sub_self, mul_zero, zero_sub]
+      simp [sideCross, Prod.fst_sub, Prod.snd_sub, hzey, sub_self, mul_zero, zero_sub]
       nlinarith⟩ hzey
   have hUbelow : M.BelowOf ce U := hM.below_of_meets hF hfin hce hU hzec hzeD
     ((hUev ze ⟨by rw [mem_ball]; exact hzed, by
-      simp only [mem_ofPred_eq, one_mul]
+      simp [mem_ofPred_eq, one_mul]
       rw [← hcrossB]
-      simp only [sideCross, Prod.fst_sub, Prod.snd_sub, hzey, sub_self, mul_zero, zero_sub]
+      simp [sideCross, Prod.fst_sub, Prod.snd_sub, hzey, sub_self, mul_zero, zero_sub]
       nlinarith⟩ hzey).mono fun δ h => by rwa [neg_one_mul, ← sub_eq_add_neg] at h)
   -- the region below `cw` (before `v`)
   obtain ⟨V, hV, hVin, hVev⟩ := region_of_piece (σ := -1) hfree
     ((isOpen_ball).inter (isOpen_det_pos a v))
     ((convex_ball _ _).inter (Chazelle.Jordan.convex_det_pos _ _ 1)) inter_subset_left
     (Or.inr rfl) (fun x hx hy => hleft x (Or.inr (Or.inr (by
-      rw [hcrossA]; have := hx.2; simp only [mem_ofPred_eq, one_mul] at this; exact this))))
+      rw [hcrossA]; have := hx.2; simp [mem_ofPred_eq, one_mul] at this; exact this))))
     (z := zw) ⟨by rw [mem_ball]; exact hzwd, by
-      simp only [mem_ofPred_eq, one_mul]
+      simp [mem_ofPred_eq, one_mul]
       rw [← hcrossA]
-      simp only [sideCross, Prod.fst_sub, Prod.snd_sub, hzwy, sub_self, zero_mul, sub_zero]
+      simp [sideCross, Prod.fst_sub, Prod.snd_sub, hzwy, sub_self, zero_mul, sub_zero]
       exact mul_pos_of_neg_of_neg (by linarith) hA2'⟩ hzwy
   have hVbelow : M.BelowOf cw V := hM.below_of_meets hF hfin hcw hV hzwc hzwD
     ((hVev zw ⟨by rw [mem_ball]; exact hzwd, by
-      simp only [mem_ofPred_eq, one_mul]
+      simp [mem_ofPred_eq, one_mul]
       rw [← hcrossA]
-      simp only [sideCross, Prod.fst_sub, Prod.snd_sub, hzwy, sub_self, zero_mul, sub_zero]
+      simp [sideCross, Prod.fst_sub, Prod.snd_sub, hzwy, sub_self, zero_mul, sub_zero]
       exact mul_pos_of_neg_of_neg (by linarith) hA2'⟩ hzwy).mono fun δ h => by rwa [neg_one_mul, ← sub_eq_add_neg] at h)
   -- the region above both
   obtain ⟨R, hR, -, hRev⟩ := region_of_piece (σ := 1) hfree isOpen_ball (convex_ball _ _)
     subset_rfl (Or.inl rfl) (fun x hx hy => hleft x (Or.inr (Or.inl (by
-      simp only [Prod.snd_sub]; linarith))))
+      simp [Prod.snd_sub]; linarith))))
     (z := ze) (by rw [mem_ball]; exact hzed) hzey
   have hRe : M.AboveOf ce R := hM.above_of_meets hF hfin hce hR hzec hzeD
     ((hRev ze (by rw [mem_ball]; exact hzed) hzey).mono fun δ h => by rwa [one_mul] at h)
@@ -843,7 +813,7 @@ theorem tie_down (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm) (hfin 
   · -- just after `v`
     refine faces_after_of hr (Or.inr rfl) (by linarith) (fun x hx h1 h2 => hUin x
       ⟨hx, ?_⟩ h2)
-    simp only [mem_ofPred_eq, one_mul]; rw [← hcrossB]; exact h1
+    simp [mem_ofPred_eq, one_mul]; rw [← hcrossB]; exact h1
   · -- just before `v`
     set q := (p + M.W.n - 1) % M.W.n
     have hwbq : M.wb q = v := by
@@ -853,19 +823,19 @@ theorem tie_down (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm) (hfin 
     have hA2'' : 0 < -1 * ((M.wa q).2 - (M.wb q).2) := by
       rw [hwbq, hwaq]; have : A.2 = a.2 - v.2 := rfl; linarith
     refine faces_before_of hr (Or.inr rfl) hA2'' (fun x hx h1 h2 => hVin x ⟨by rw [hwbq] at hx; exact hx, ?_⟩ (by rw [hwbq] at h2; exact h2))
-    simp only [mem_ofPred_eq, one_mul]; rw [← hcrossA]; rw [hwbq, hwaq] at h1; exact h1
+    simp [mem_ofPred_eq, one_mul]; rw [← hcrossA]; rw [hwbq, hwaq] at h1; exact h1
   · -- the nesting order
     intro pe pw te tw hBe hBe' hBw hBw'
-    have hpe : sidePt M.W pe te = we := hothe pe te hBe hBe'
-    have hpw : sidePt M.W pw tw = uw := hothw pw tw hBw hBw'
+    have hpe := hothe pe te hBe hBe'
+    have hpw := hothw pw tw hBw hBw'
     obtain ⟨py, ty, hpy, hty0, hty1, hRf⟩ := hM.exists_faces hF hfin hR
     have hne1 : sidePt M.W p 0 ≠ sidePt M.W pe te := by rw [hv0]; exact Ne.symm hBe'
-    have hne2 : sidePt M.W pw tw ≠ sidePt M.W p 0 := by rw [hv0]; exact hBw'
+    have hne2 : sidePt M.W pw tw ≠ sidePt M.W p 0 := by rwa [hv0]
     have hab : (p : ℝ) ≠ pe + te := by
       have := key_ne_of_pt_ne hAe hBe hne1; rwa [add_zero] at this
     have hac : (p : ℝ) ≠ pw + tw := by
       have := key_ne_of_pt_ne hAw hBw (Ne.symm hne2); rwa [add_zero] at this
-    have hbc : (pe : ℝ) + te ≠ pw + tw := key_ne_of_pt_ne hBe hBw (by
+    have hbc := key_ne_of_pt_ne hBe hBw (by
       rw [hpe, hpw]; intro h; rw [h] at hlte; linarith)
     have hya : (py : ℝ) + ty ≠ p := by
       intro h
@@ -879,7 +849,7 @@ theorem tie_down (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm) (hfin 
         rw [hceq]; exact lerp_mem_segment _ _ (by norm_num) (by norm_num)
       refine (eventually_mul_pos (hRe _ hm (hopene _ ⟨by norm_num, by norm_num⟩))
         (sub_pos.2 hlte)).mono fun δ h => ?_
-      rw [Chazelle.Core.offset_mid_ab hwey.symm]; exact h
+      rwa [Chazelle.Core.offset_mid_ab hwey.symm]
     · refine hM.not_left_of_after hF hcw hBw hAw hne2 hR hpy ⟨hty0, hty1⟩
         (by rw [add_zero]; exact hin) hRf ?_
       rw [hv0, hpw]
@@ -887,7 +857,7 @@ theorem tie_down (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm) (hfin 
         rw [hcwq, Geometry.segment_comm]; exact lerp_mem_segment _ _ (by norm_num) (by norm_num)
       refine (eventually_mul_pos (hRw _ hm (open_rev hopenw _ ⟨by norm_num, by norm_num⟩))
         (sub_pos.2 hltw)).mono fun δ h => ?_
-      rw [Chazelle.Core.offset_mid_ab huwy]; exact h
+      rwa [Chazelle.Core.offset_mid_ab huwy]
 
 /-- **The tie, leaving edge up.** -/
 theorem tie_up (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm) (hfin : F.Finite)
@@ -909,7 +879,7 @@ theorem tie_up (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm) (hfin : 
   set B : Point := M.wb p - v with hB
   set a := M.W.vtx ((p + M.W.n - 1) % M.W.n) with ha
   set A : Point := a - v with hA
-  have hB2 : 0 < B.2 := by simp only [hB, Prod.snd_sub]; rw [← hwa]; linarith
+  have hB2 : 0 < B.2 := by simp_all
   obtain ⟨hA2, hsec⟩ := Tie.ccw_up hs₁ hB2 hsE
   have hA2' : 0 < A.2 := hA2
   have hleft : ∀ x : Point, (0 < sideCross B (x - v) ∨ (x - v).2 < 0 ∨ 0 < sideCross (x - v) A) →
@@ -922,21 +892,21 @@ theorem tie_up (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm) (hfin : 
   have hcrossA : ∀ x : Point, sideCross (x - v) A = det a v x :=
     fun x => Chazelle.Chain.sideCross_in a v x
   have hzwB : zw ∈ ball v r ∩ {x | 0 < 1 * det v (M.wb p) x} := ⟨by rw [mem_ball]; exact hzwd, by
-      simp only [mem_ofPred_eq, one_mul]
+      simp [mem_ofPred_eq, one_mul]
       rw [← hcrossB]
-      simp only [sideCross, Prod.fst_sub, Prod.snd_sub, hzwy, sub_self, mul_zero, zero_sub]
+      simp [sideCross, Prod.fst_sub, Prod.snd_sub, hzwy, sub_self, mul_zero, zero_sub]
       nlinarith⟩
   have hzeA : ze ∈ ball v r ∩ {x | 0 < 1 * det a v x} := ⟨by rw [mem_ball]; exact hzed, by
-      simp only [mem_ofPred_eq, one_mul]
+      simp [mem_ofPred_eq, one_mul]
       rw [← hcrossA]
-      simp only [sideCross, Prod.fst_sub, Prod.snd_sub, hzey, sub_self, zero_mul, sub_zero]
+      simp [sideCross, Prod.fst_sub, Prod.snd_sub, hzey, sub_self, zero_mul, sub_zero]
       exact mul_pos (by linarith) hA2'⟩
   -- the region above `cw` (after `v`)
   obtain ⟨U, hU, hUin, hUev⟩ := region_of_piece (σ := 1) hfree
     ((isOpen_ball).inter (isOpen_det_pos v (M.wb p)))
     ((convex_ball _ _).inter (Chazelle.Jordan.convex_det_pos _ _ 1)) inter_subset_left
     (Or.inl rfl) (fun x hx hy => hleft x (Or.inl (by
-      rw [hcrossB]; have := hx.2; simp only [mem_ofPred_eq, one_mul] at this; exact this)))
+      rw [hcrossB]; have := hx.2; simp [mem_ofPred_eq, one_mul] at this; exact this)))
     hzwB hzwy
   have hUabove : M.AboveOf cw U := hM.above_of_meets hF hfin hcw hU hzwc hzwD
     ((hUev zw hzwB hzwy).mono fun δ h => by rwa [one_mul] at h)
@@ -945,14 +915,14 @@ theorem tie_up (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm) (hfin : 
     ((isOpen_ball).inter (isOpen_det_pos a v))
     ((convex_ball _ _).inter (Chazelle.Jordan.convex_det_pos _ _ 1)) inter_subset_left
     (Or.inl rfl) (fun x hx hy => hleft x (Or.inr (Or.inr (by
-      rw [hcrossA]; have := hx.2; simp only [mem_ofPred_eq, one_mul] at this; exact this))))
+      rw [hcrossA]; have := hx.2; simp [mem_ofPred_eq, one_mul] at this; exact this))))
     hzeA hzey
   have hVabove : M.AboveOf ce V := hM.above_of_meets hF hfin hce hV hzec hzeD
     ((hVev ze hzeA hzey).mono fun δ h => by rwa [one_mul] at h)
   -- the region below both
   obtain ⟨R, hR, -, hRev⟩ := region_of_piece (σ := -1) hfree isOpen_ball (convex_ball _ _)
     subset_rfl (Or.inr rfl) (fun x hx hy => hleft x (Or.inr (Or.inl (by
-      simp only [Prod.snd_sub]; linarith))))
+      simp [Prod.snd_sub]; linarith))))
     (z := ze) (by rw [mem_ball]; exact hzed) hzey
   have hRe : M.BelowOf ce R := hM.below_of_meets hF hfin hce hR hzec hzeD
     ((hRev ze (by rw [mem_ball]; exact hzed) hzey).mono fun δ h => by
@@ -964,7 +934,7 @@ theorem tie_up (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm) (hfin : 
   · -- just after `v`
     refine faces_after_of hr (Or.inl rfl) (by linarith) (fun x hx h1 h2 => hUin x
       ⟨hx, ?_⟩ h2)
-    simp only [mem_ofPred_eq, one_mul]; rw [← hcrossB]; exact h1
+    simp [mem_ofPred_eq, one_mul]; rw [← hcrossB]; exact h1
   · -- just before `v`
     set q := (p + M.W.n - 1) % M.W.n
     have hwbq : M.wb q = v := by
@@ -975,19 +945,19 @@ theorem tie_up (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm) (hfin : 
       rw [hwbq, hwaq]; have : A.2 = a.2 - v.2 := rfl; linarith
     refine faces_before_of hr (Or.inl rfl) hA2'' (fun x hx h1 h2 =>
       hVin x ⟨by rw [hwbq] at hx; exact hx, ?_⟩ (by rw [hwbq] at h2; exact h2))
-    simp only [mem_ofPred_eq, one_mul]; rw [← hcrossA]; rw [hwbq, hwaq] at h1; exact h1
+    simp [mem_ofPred_eq, one_mul]; rw [← hcrossA]; rw [hwbq, hwaq] at h1; exact h1
   · -- the nesting order
     intro pe pw te tw hBe hBe' hBw hBw'
-    have hpe : sidePt M.W pe te = we := hothe pe te hBe hBe'
-    have hpw : sidePt M.W pw tw = uw := hothw pw tw hBw hBw'
+    have hpe := hothe pe te hBe hBe'
+    have hpw := hothw pw tw hBw hBw'
     obtain ⟨py, ty, hpy, hty0, hty1, hRf⟩ := hM.exists_faces hF hfin hR
     have hne1 : sidePt M.W p 0 ≠ sidePt M.W pw tw := by rw [hv0]; exact Ne.symm hBw'
-    have hne2 : sidePt M.W pe te ≠ sidePt M.W p 0 := by rw [hv0]; exact hBe'
+    have hne2 : sidePt M.W pe te ≠ sidePt M.W p 0 := by rwa [hv0]
     have hab : (p : ℝ) ≠ pw + tw := by
       have := key_ne_of_pt_ne hAw hBw hne1; rwa [add_zero] at this
     have hac : (p : ℝ) ≠ pe + te := by
       have := key_ne_of_pt_ne hAe hBe (Ne.symm hne2); rwa [add_zero] at this
-    have hbc : (pw : ℝ) + tw ≠ pe + te := key_ne_of_pt_ne hBw hBe (by
+    have hbc := key_ne_of_pt_ne hBw hBe (by
       rw [hpe, hpw]; intro h; rw [← h] at hlte; linarith)
     have hya : (py : ℝ) + ty ≠ p := by
       intro h
@@ -1035,7 +1005,7 @@ theorem tie_shape (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm) {ce c
     (hW : ∀ z ∈ cw, z.1 ≤ (sidePt M.W p t).1) :
     t = 0 ∧ (M.wb p).2 ≠ (M.wa p).2 ∧ ∀ c ∈ F, SideAttach M.W c p t → c = ce ∨ c = cw := by
   obtain ⟨ht, s₁, s₂, hs₁, hs₂, hsE, hsW⟩ := hM.tie_setup (hF hce) (hF hcw) hAe hAw hE hW
-  refine ⟨ht, fun h => (Tie.ccw_ew hs₁ hs₂ hsE hsW).1 (by simp only [Prod.snd_sub, h, sub_self]),
+  refine ⟨ht, fun h => (Tie.ccw_ew hs₁ hs₂ hsE hsW).1 (by simp [Prod.snd_sub, h, sub_self]),
     fun c hc hA => ?_⟩
   rcases hM.attach_dir (hF hc) hA with h | h
   · exact Or.inl (hM.attach_east_unique hF hc hce hA hAe h hE)

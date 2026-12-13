@@ -59,14 +59,14 @@ theorem qES_exec (d : Config) (hw : WordsBounded W d) {li : Bool} {n e : ℕ} (h
         refine ⟨by omega, ?_, rfl⟩
         config_simp
         rw [hK.nn, h64, hK.two]
-        simp only [qE, hlt, ↓reduceIte, Bool.false_eq_true, ↓reduceIte]
+        simp [qE, hlt]
         omega
       · refine spec_ifLtN_false (by config_simp; rw [h64, hK.one, hK.nn]; exact hlt) ?_
         exec_block
         refine ⟨by omega, ?_, rfl⟩
         config_simp
         rw [hK.nn, hK.one]
-        simp only [qE, hlt, ↓reduceIte, Bool.false_eq_true]
+        simp [qE, hlt]
   exact ⟨d', k, ex, hk, h66, hm, exec_frameM ex (by decide)⟩
 
 
@@ -88,10 +88,10 @@ theorem emitS_exec (d : Config) (hw : WordsBounded W d) {li : Bool} {n e h T : �
   have r20 : d₁.nreg 215020 = 1 := by rw [g _ (by decide), hK.one]
   have r24 : d₁.nreg 215024 = 2 := by rw [g _ (by decide), hK.two]
   have r23 : d₁.nreg 215023 = 3 := by rw [g _ (by decide), hK.three]
-  have r65 : d₁.nreg 215065 = h := by rw [g _ (by decide), h65]
-  have r40 : d₁.nreg 215040 = T + 3 * xs.length := by rw [g _ (by decide), h40]
-  have r11 : d₁.nreg 215011 = xs.length := by rw [g _ (by decide), h11]
-  have r12 : d₁.nreg 215012 = ptsLen n xs := by rw [g _ (by decide), h12]
+  have r65 : d₁.nreg 215065 = h := by simp_all
+  have r40 : d₁.nreg 215040 = T + 3 * xs.length := by simp_all
+  have r11 : d₁.nreg 215011 = xs.length := by simp_all
+  have r12 : d₁.nreg 215012 = ptsLen n xs := by simp_all
   have hw₁ := e₁.wb_right
   obtain ⟨d', k₂, e₂, hk₂, hm', p40, p11, p12⟩ : ∃ d' k₂, Exec P W wrPt d₁ d' k₂ ∧ k₂ = 9 ∧
       d'.nmem = wr3 d₁.nmem (T + 3 * xs.length) 2 (qE li n e) (h - 1) ∧
@@ -99,23 +99,23 @@ theorem emitS_exec (d : Config) (hw : WordsBounded W d) {li : Bool} {n e h T : �
       d'.nreg 215012 = ptsLen n xs + 1 := by
     unfold wrPt
     exec_block
-    all_goals try (config_simp; (try simp only [r20, r23, r24, r65, r40, q66, r11, r12]); omega)
+    all_goals try (config_simp; (try simp [r20, r23, r24, r65, r40, q66, r11, r12]); omega)
     refine ⟨rfl, ?_, ?_, ?_, ?_⟩ <;> config_simp <;>
-      simp only [r20, r23, r24, r65, r40, q66, r11, r12]
+      simp [r20, r23, r24, r65, r40, q66, r11, r12]
     rw [show T + 3 * xs.length + 1 + 1 = T + 3 * xs.length + 2 by omega]; rfl
   refine ⟨d', k₁ + k₂, .seq e₁ e₂, by omega, ⟨?_, ?_, ?_, ?_⟩, fun a ha => ?_, ?_⟩
   · rw [hm', qm]
     exact hI.snoc (ptE li n e h)
-  · rw [p40, List.length_append, List.length_singleton]; ring
-  · rw [p11, List.length_append, List.length_singleton]
+  · grind
+  · simp_all
   · rw [p12, ptsLen_append, ptE, ptsLen_pt]
   · rw [hm', wr3_lt ha, qm]
-  · exact (qf.mono (fun q hq => by simp only [Bem, Bool.or_eq_true, decide_eq_true_eq] at hq ⊢; omega)).trans
+  · exact (qf.mono (fun q hq => by simp [Bem] at hq ⊢; omega)).trans
       (exec_frameM e₂ (by decide))
 
 theorem mod_prev {e n : ℕ} (he : e < n) : (e + n - 1) % n = if e < 1 then n - 1 else e - 1 := by
   split_ifs with h
-  · rw [show e = 0 by omega, Nat.zero_add]; exact Nat.mod_eq_of_lt (by omega)
+  · simp_all
   · rw [show e + n - 1 = (e - 1) + n by omega, Nat.add_mod_right]; exact Nat.mod_eq_of_lt (by omega)
 
 theorem mod_once {v n : ℕ} (hv : v < 2 * n) : v % n = if v < n then v else v - n := by
@@ -160,25 +160,22 @@ theorem atS_exec (d : Config) (hw : WordsBounded W d) {li : Bool} {n ee eh iv : 
       d'.nmem = d.nmem := by
     unfold atS
     refine spec_seq ?_
-    exec_block
-    · config_simp; omega
+    exec_block_auto
     by_cases hv : eh - 1 = iv
     · refine spec_ifLtN_true (by config_simp; rw [h51, hK.one, h70]; omega) ?_
       refine spec_seq ?_
-      exec_block
-      · omega
+      exec_block_auto
       by_cases h0 : ee < 1
       · refine spec_ifLtN_true (by config_simp; rw [h50, hK.one]; omega) ?_
         exec_block
-        refine ⟨by omega, ?_, ?_, rfl⟩ <;> config_simp <;> simp only [hv, h0, ↓reduceIte, hK.nn, hK.one]
+        refine ⟨by omega, ?_, ?_, rfl⟩ <;> config_simp <;> simp [hv, h0, hK.nn, hK.one]
       · refine spec_ifLtN_false (by config_simp; rw [h50, hK.one]; omega) ?_
         exec_block
         refine ⟨by omega, ?_, ?_, rfl⟩ <;> config_simp <;>
-          simp only [hv, h0, ↓reduceIte, ↓reduceIte, hK.one, h50]
+          simp [hv, h0, hK.one, h50]
     · refine spec_ifLtN_false (by config_simp; rw [h51, hK.one, h70]; omega) ?_
-      exec_block
-      · omega
-      refine ⟨by omega, ?_, ?_, rfl⟩ <;> config_simp <;> simp only [hv, ↓reduceIte, h50]
+      exec_block_auto
+      simp_all
   exact ⟨d', k, ex, hk, h1, h2, hm, exec_frameM ex (by decide)⟩
 
 
@@ -193,16 +190,16 @@ theorem rcS_exec (d : Config) (hw : WordsBounded W d) {li : Bool} {n ee se δ : 
     unfold rcS
     refine spec_seq ?_
     exec_block
-    · rw [h50, h71]; omega
+    · omega
     · config_simp; rw [h50, h71, hK.nn]; omega
     by_cases hv : ee + δ + n - 1 - se < n
     · refine spec_ifLtN_true (by config_simp; rw [h50, h71, hK.nn, hK.one, h48]; exact hv) ?_
       refine spec_skip ‹_› ⟨by omega, ?_, rfl⟩
-      config_simp; simp only [h50, h71, hK.nn, hK.one, h48, hm, hv, ↓reduceIte]
+      config_simp; simp [h50, h71, hK.nn, hK.one, h48, hm, hv]
     · refine spec_ifLtN_false (by config_simp; rw [h50, h71, hK.nn, hK.one, h48]; exact hv) ?_
       exec_block
       refine ⟨by omega, ?_, rfl⟩
-      config_simp; simp only [h50, h71, hK.nn, hK.one, h48, hm, hv, ↓reduceIte]
+      config_simp; simp [h50, h71, hK.nn, hK.one, h48, hm, hv]
   exact ⟨d', k, ex, hk, h1, hm, exec_frameM ex (by decide)⟩
 
 theorem rsS_exec (d : Config) (hw : WordsBounded W d) {li : Bool} {n se rc : ℕ}
@@ -223,29 +220,29 @@ theorem rsS_exec (d : Config) (hw : WordsBounded W d) {li : Bool} {n se rc : ℕ
       by_cases hv : se + 1 < n
       · refine spec_ifLtN_true (by config_simp; rw [h48, hK.one, hK.nn]; exact hv) ?_
         refine spec_skip ‹_› ⟨by omega, ?_, rfl⟩
-        config_simp; simp only [h48, hK.one, ↓reduceIte, Nat.mod_eq_of_lt hv]
+        config_simp; simp [h48, hK.one, Nat.mod_eq_of_lt hv]
       · refine spec_ifLtN_false (by config_simp; rw [h48, hK.one, hK.nn]; exact hv) ?_
         exec_block
         · omega
         refine ⟨by omega, ?_, rfl⟩
-        config_simp; simp only [↓reduceIte, show se + 1 = n by omega, Nat.mod_self]
+        config_simp; simp [show se + 1 = n by omega, Nat.mod_self]
     | false =>
       have hm := mod_once (v := se + rc) (n := n) (by omega)
       refine spec_ifLtN_false (by rw [hK.zero, hK.li]; decide) ?_
       refine spec_seq ?_
       exec_block
-      · rw [h48, h73]; omega
+      · omega
       refine spec_seq ?_
       by_cases hv : se + rc < n
       · refine spec_ifLtN_true (by config_simp; rw [h48, h73, hK.nn]; exact hv) ?_
         refine spec_skip ‹_› ?_
         exec_block
         refine ⟨by omega, ?_, rfl⟩
-        config_simp; simp only [h48, h73, hK.nn, hK.one, Bool.false_eq_true, ↓reduceIte, hm, hv]
+        config_simp; simp [h48, h73, hK.nn, hK.one, hm, hv]
       · refine spec_ifLtN_false (by config_simp; rw [h48, h73, hK.nn]; exact hv) ?_
         exec_block
         refine ⟨by omega, ?_, rfl⟩
-        config_simp; simp only [h48, h73, hK.nn, hK.one, Bool.false_eq_true, ↓reduceIte, hm, hv]
+        config_simp; simp [h48, h73, hK.nn, hK.one, hm, hv]
   exact ⟨d', k, ex, hk, h1, hm, exec_frameM ex (by decide)⟩
 
 
@@ -280,25 +277,24 @@ theorem wrRun_exec (d : Config) (hw : WordsBounded W d) {li : Bool} {n a rc T : 
     unfold wrRun
     exec_block
     all_goals
-      try (config_simp; (try simp only [hK.one, hK.three, hK.zero, h40, h11, h12, h73, h74]); omega)
+      try (config_simp; (try simp [hK.one, hK.three, hK.zero, h40, h11, h12, h73, h74]); omega)
     refine ⟨rfl, ?_, ?_, ?_, ?_⟩ <;> config_simp <;>
-      simp only [hK.one, hK.three, hK.zero, h40, h11, h12, h73, h74]
+      simp [hK.one, hK.three, hK.zero, h40, h11, h12, h73, h74]
     rw [show T + 3 * xs.length + 1 + 1 = T + 3 * xs.length + 2 by omega]; rfl
   refine ⟨d', k, ex, hk, ⟨?_, ?_, ?_, ?_⟩, fun x hx => ?_, exec_frameM ex (by decide)⟩
   · rw [hm']; exact hI.snoc (.run a (rc - 1))
-  · rw [p40, List.length_append, List.length_singleton]; ring
-  · rw [p11, List.length_append, List.length_singleton]
+  · grind
+  · simp_all
   · rw [p12, ptsLen_append, ptsLen_run]; omega
   · rw [hm', wr3_lt hx]
 
 theorem runItems_of_ne {li : Bool} {n : ℕ} {s e : WPos} (h : runCnt li n s e ≠ 0) :
     runItems li n s e = [.run (if li then (s.edge + 1) % n
-      else n - 1 - (s.edge + runCnt li n s e) % n) (runCnt li n s e - 1)] := by
-  unfold runItems; cases li <;> simp [h]
+      else n - 1 - (s.edge + runCnt li n s e) % n) (runCnt li n s e - 1)] := by grind [runItems]
 
 theorem runCnt_eq (li : Bool) (n : ℕ) (s e : WPos) :
     runCnt li n s e = (e.edge + (if e.hgt - 1 = ivB li n e.edge then 0 else 1) + n - 1 - s.edge) % n := by
-  unfold runCnt atVtx; simp only [decide_eq_true_eq]
+  unfold runCnt atVtx; simp
 
 theorem runS_exec (d : Config) (hw : WordsBounded W d) {li : Bool} {n T : ℕ} {s e : WPos}
     {xs : List HostItem} (hK : Kst n li d) (h48 : d.nreg 215048 = s.edge)
@@ -309,48 +305,48 @@ theorem runS_exec (d : Config) (hw : WordsBounded W d) {li : Bool} {n T : ℕ} {
       d'.nreg 215072 = (if atVtx li n e then (e.edge + n - 1) % n else e.edge) ∧
       (∀ a, a < T + 3 * xs.length → d'.nmem a = d.nmem a) ∧ FrameM Brun d d' := by
   have hn : 0 < n := by omega
-  obtain ⟨d₁, k₁, e₁, hk₁, v70, m₁, f₁⟩ := ivS_exec (P := P) d hw hK h50
+  obtain ⟨d₁, k₁, e₁, hk₁, v70, m₁, f₁⟩ := ivS_exec d hw hK h50
   have K₁ := hK.frame f₁ (by decide)
   have B₁ := hB.frame f₁ (by decide) m₁
-  obtain ⟨d₂, k₂, e₂, hk₂, v71, v72, m₂, f₂⟩ := atS_exec (P := P) d₁ e₁.wb_right K₁
+  obtain ⟨d₂, k₂, e₂, hk₂, v71, v72, m₂, f₂⟩ := atS_exec d₁ e₁.wb_right K₁
     (by rw [f₁.1 _ (by decide), h50]) (by rw [f₁.1 _ (by decide), h51]) v70
   have K₂ := K₁.frame f₂ (by decide)
   have B₂ := B₁.frame f₂ (by decide) m₂
-  obtain ⟨d₃, k₃, e₃, hk₃, v73, m₃, f₃⟩ := rcS_exec (P := P) d₂ e₂.wb_right K₂
+  obtain ⟨d₃, k₃, e₃, hk₃, v73, m₃, f₃⟩ := rcS_exec d₂ e₂.wb_right K₂
     (by rw [f₂.1 _ (by decide), f₁.1 _ (by decide), h50]) v71
-    (by rw [f₂.1 _ (by decide), f₁.1 _ (by decide), h48]) he hs (by split_ifs <;> omega) hW3
+    (by rw [f₂.1 _ (by decide), f₁.1 _ (by decide), h48]) he hs (by grind) hW3
   have K₃ := K₂.frame f₃ (by decide)
   have B₃ := B₂.frame f₃ (by decide) m₃
   rw [← runCnt_eq] at v73
   have hrc := runCnt_lt li hn s e
   have v72' : d₃.nreg 215072 = (if atVtx li n e then (e.edge + n - 1) % n else e.edge) := by
     rw [f₃.1 _ (by decide), v72, mod_prev he]
-    unfold atVtx; simp only [decide_eq_true_eq]
+    unfold atVtx; simp
   have f₁₃ : FrameM Brun d d₃ := ((f₁.mono (fun q hq => by
-    simp only [Brun, Bool.or_eq_true, decide_eq_true_eq] at hq ⊢; omega)).trans (f₂.mono
-    (fun q hq => by simp only [Brun, Bool.or_eq_true, decide_eq_true_eq] at hq ⊢; omega))).trans
-    (f₃.mono (fun q hq => by simp only [Brun, Bool.or_eq_true, decide_eq_true_eq] at hq ⊢; omega))
+    simp [Brun] at hq ⊢; omega)).trans (f₂.mono
+    (fun q hq => by simp [Brun] at hq ⊢; omega))).trans
+    (f₃.mono (fun q hq => by simp [Brun] at hq ⊢; omega))
   have hm₁₃ : d₃.nmem = d.nmem := by rw [m₃, m₂, m₁]
   by_cases h0 : runCnt li n s e = 0
   · have hr : runItems li n s e = [] := by unfold runItems; simp [h0]
     refine ⟨d₃, k₁ + (k₂ + (k₃ + (0 + 1))), .seq e₁ (.seq e₂ (.seq e₃
       (.ifLtN_true (by rw [v73, K₃.one, h0]; omega) (.skip e₃.wb_right)))), by omega,
       by rw [hr, List.append_nil]; exact B₃, v72', fun a _ => by rw [hm₁₃], f₁₃⟩
-  · obtain ⟨d₄, k₄, e₄, hk₄, v74, m₄, f₄⟩ := rsS_exec (P := P) d₃ e₃.wb_right K₃
+  · obtain ⟨d₄, k₄, e₄, hk₄, v74, m₄, f₄⟩ := rsS_exec d₃ e₃.wb_right K₃
       (by rw [f₃.1 _ (by decide), f₂.1 _ (by decide), f₁.1 _ (by decide), h48]) v73 hs hrc hW3
     have K₄ := K₃.frame f₄ (by decide)
     have B₄ := B₃.frame f₄ (by decide) m₄
-    obtain ⟨d₅, k₅, e₅, hk₅, B₅, m₅, f₅⟩ := wrRun_exec (P := P) d₄ e₄.wb_right K₄
+    obtain ⟨d₅, k₅, e₅, hk₅, B₅, m₅, f₅⟩ := wrRun_exec d₄ e₄.wb_right K₄
       (by rw [f₄.1 _ (by decide), v73]) v74 (by omega) B₄ hW1 (by omega)
     refine ⟨d₅, k₁ + (k₂ + (k₃ + ((k₄ + k₅) + 2))), .seq e₁ (.seq e₂ (.seq e₃
       (.ifLtN_false (by rw [v73, K₃.one]; omega) (.seq e₄ e₅)))), by omega, ?_, ?_,
       fun a ha => ?_, ?_⟩
     · rw [runItems_of_ne h0]; exact B₅
     · rw [f₅.1 _ (by decide), f₄.1 _ (by decide), v72']
-    · rw [m₅ a ha, m₄, hm₁₃]
+    · simp_all
     · exact (f₁₃.trans (f₄.mono (fun q hq => by
-        simp only [Brun, Bool.or_eq_true, decide_eq_true_eq] at hq ⊢; omega))).trans
-        (f₅.mono (fun q hq => by simp only [Brun, Bool.or_eq_true, decide_eq_true_eq] at hq ⊢; omega))
+        simp [Brun] at hq ⊢; omega))).trans
+        (f₅.mono (fun q hq => by simp [Brun] at hq ⊢; omega))
 
 end exec
 

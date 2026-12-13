@@ -68,7 +68,6 @@ section exec
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 2000000 in
 /-- **The record.** -/
 theorem recS_exec (c : Config) (hw : WordsBounded W c) {li : Bool} {n i d w : ℕ}
     (hn : c.nreg 212010 = n) (hi : c.nreg 212070 = i) (_hin : i < n) (hd : c.nreg 212086 = d)
@@ -89,7 +88,7 @@ theorem recS_exec (c : Config) (hw : WordsBounded W c) {li : Bool} {n i d w : �
       have a := Exec.copyN (P := P) w₁ 212046 212070
       refine ⟨_, _, .ifLtN_true (by rw [g₁ _ (by norm_num), g₁ _ (by norm_num), c1, hli]; simp) a,
         by omega, ?_, fun r h => by simp [h]⟩
-      simp only [Machine.upd_same]; rw [g₁ _ (by norm_num), hi]; rfl
+      simp; rw [g₁ _ (by norm_num), hi]; rfl
     | false =>
       obtain ⟨c₂, k₂, e₂, hk₂, v⟩ : ∃ c₂ k₂, Exec P W (block [.subN 212046 212010 212000,
           .subN 212046 212046 212070]) c₁ c₂ k₂ ∧ k₂ = 2 ∧ (c₂.nreg 212046 = n - 1 - i ∧
@@ -106,27 +105,25 @@ theorem recS_exec (c : Config) (hw : WordsBounded W c) {li : Bool} {n i d w : �
   have c1' : c₂.nreg 212001 = 0 := by rw [g₂ _ (by norm_num), g₁ _ (by norm_num), c1]
   have hw' : c₂.nreg 212097 = w := by rw [g₂ _ (by norm_num), g₁ _ (by norm_num), hw97]
   have h81 : c₂.nreg 81008 = i := by
-    rw [g₂ _ (by norm_num), hc₁]; simp only [Machine.upd_same]; exact hi
+    rw [g₂ _ (by norm_num), hc₁]; simp; exact hi
   rcases (by omega : d = 0 ∨ d = 1) with rfl | rfl
   · obtain ⟨c₃, k₃, e₃, hk₃, v⟩ : ∃ c₃ k₃, Exec P W (block [.copyN 81009 212046,
         .copyN 81010 212097]) c₂ c₃ k₃ ∧ k₃ = 2 ∧ (c₃.nreg 81009 = ivB li n i ∧
         c₃.nreg 81010 = w ∧ c₃.nreg 81008 = i) := by
       exec_block
-      refine ⟨rfl, ?_, ?_, ?_⟩ <;> config_simp <;> simp only [v46, hw', h81]
+      refine ⟨rfl, ?_, ?_, ?_⟩ <;> config_simp <;> simp [v46, hw', h81]
     have ex : Exec P W recS c c₃ _ := .seq e₁ (.seq e₂ (.ifLtN_false (by rw [c1', hd']; omega) e₃))
     exact ⟨c₃, _, ex, by omega, v.2.2, v.1, v.2.1, exec_frameB ex wr_recS⟩
   · obtain ⟨c₃, k₃, e₃, hk₃, v⟩ : ∃ c₃ k₃, Exec P W (block [.copyN 81009 212097,
         .copyN 81010 212046]) c₂ c₃ k₃ ∧ k₃ = 2 ∧ (c₃.nreg 81009 = w ∧
         c₃.nreg 81010 = ivB li n i ∧ c₃.nreg 81008 = i) := by
       exec_block
-      refine ⟨rfl, ?_, ?_, ?_⟩ <;> config_simp <;> simp only [v46, hw', h81]
+      refine ⟨rfl, ?_, ?_, ?_⟩ <;> config_simp <;> simp [v46, hw', h81]
     have ex : Exec P W recS c c₃ _ := .seq e₁ (.seq e₂ (.ifLtN_true (by rw [c1', hd']; omega) e₃))
     exact ⟨c₃, _, ex, by omega, v.2.2, v.1, v.2.1, exec_frameB ex wr_recS⟩
 
-theorem vtrip_fst (li : Bool) (n i d w : ℕ) : (vtrip li n i d w).1 = i := by
-  unfold vtrip; split_ifs <;> rfl
+theorem vtrip_fst (li : Bool) (n i d w : ℕ) : (vtrip li n i d w).1 = i := by grind [vtrip]
 
-set_option maxHeartbeats 8000000 in
 /-- **Appending an emitted chord**: the record `x = vtrip li n i d w` is appended at
 `B₂ + 3 |T|`, the buckets of its ends at `BK + 2 |T|`, `BK + 2 |T| + 1` (`BK = B₂ + 3 Kmax`). -/
 theorem emitS_exec (_hG : GoodEnv P) (hWh : hostWords P.n ≤ W) (c : Config)
@@ -227,14 +224,14 @@ theorem emitS_exec (_hG : GoodEnv P) (hWh : hostWords P.n ≤ W) (c : Config)
       (by omega)
     have v53 : c₄.nreg 216053 = 0 := by rw [f₄.1 _ (by decide), hc₃]; simp
     have ex : Exec P W emitS c c₅ (k₁ + (k₂ + (1 + (k₄ + k₅) + 2))) :=
-      .seq e₁ (.seq e₂ (.ifLtN_false (by rw [c1₂, hK₂, hK0]; omega) (.seq e₃ (.seq e₄ e₅))))
+      .seq e₁ (.seq e₂ (.ifLtN_false (by omega) (.seq e₃ (.seq e₄ e₅))))
     have m₅' : c₅.nmem = upd (upd c₂.nmem (BK + 2 * t) 0) (BK + 2 * t + 1) 0 := by
       rw [m₅, m₄, v53]; rfl
     have FM₃ : FrameM Bemit c₂ c₅ := (((FrameB.toM (exec_frameB e₃ (by decide :
       wr (fun q => decide (q = 216053)) (.instr (.constN 216053 0)) = true))).mono fun q h => by
-        simp only [decide_eq_true_eq] at h; subst h; decide).trans
-      ((f₄.mono fun q h => by simp only [decide_eq_true_eq] at h; subst h; decide).trans
-        (f₅.mono fun q h => by simp only [decide_eq_true_eq] at h; subst h; decide)))
+        simp at h; subst h; decide).trans
+      ((f₄.mono fun q h => by simp at h; subst h; decide).trans
+        (f₅.mono fun q h => by simp at h; subst h; decide)))
     have G5 : ∀ q, q ≠ 216053 → q ≠ 216022 → c₅.nreg q = c₂.nreg q := fun q h1 h2 => by
       rw [f₅.1 q (by simpa using h2), f₄.1 q (by simpa using h2), g₃ q h1]
     refine ⟨c₅, _, ex, ?_, FM₁.trans (FM₂.trans FM₃), e₅.wb_right, fun a ha => ?_, ?_, ?_, ?_,
@@ -263,7 +260,7 @@ theorem emitS_exec (_hG : GoodEnv P) (hWh : hostWords P.n ≤ W) (c : Config)
       (by rw [d40]; rfl) (by rw [d41]; simp [DrvD.endPos, vtrip_fst, hx]) (by rw [d42])
       (by rw [d43]) (by rw [K2 _ (by decide) (by decide), d14])
       (by rw [K2 _ (by decide) (by decide), d17]) d02₂
-      (by rw [K2 _ (by decide) (by decide), d03]) (by rw [d400]) (hex hKp 0 (by norm_num))
+      (by rw [K2 _ (by decide) (by decide), d03]) (by omega) (hex hKp 0 (by norm_num))
     have w₃ := e₃.wb_right
     have g₃ : ∀ q, DrvD.Bscan q = false → c₃.nreg q = c₂.nreg q := f₃.1
     obtain ⟨c₄, k₄, e₄, hk₄, m₄, d22₄, f₄⟩ := DrvD.stB_exec (P := P) c₃ w₃
@@ -278,13 +275,12 @@ theorem emitS_exec (_hG : GoodEnv P) (hWh : hostWords P.n ≤ W) (c : Config)
     -- the memory before the second scan
     have m₄' : c₄.nmem = upd c₂.nmem (BK + 2 * t) (c₃.nreg 216053) := by rw [m₄, f₃.2.2.1]
     have hlow₅ : ∀ a, a < A₀ → c₅.nmem a = m₀ a := fun a ha => by
-      show c₄.nmem a = _
       rw [m₄', Machine.upd_other _ _ _ (by omega), hlow₂ a ha]
     have S2 := hscan hKp c₅.nmem hlow₅ w₅.2 1 (by norm_num)
     have K3 : ∀ q, DrvD.Bscan q = false → q ≠ 216022 → q ≠ 216040 → c₅.nreg q = c₂.nreg q :=
       fun q h1 h2 h3 => by rw [g₅ q h3, g₄ q h2, g₃ q h1]
     obtain ⟨c₆, k₆, e₆, hk₆, fd₁, f₆⟩ := DrvD.scanS_exec S2 c₅ w₅ rfl
-      (by rw [hc₅]; simp only [Machine.upd_same]
+      (by rw [hc₅]; simp
           rw [g₄ _ (by norm_num), g₃ _ (by decide), g₂ _ (by decide), r3]; rfl)
       (by rw [K3 _ (by decide) (by norm_num) (by norm_num), d41]
           simp [DrvD.endPos, vtrip_fst, hx])
@@ -301,7 +297,7 @@ theorem emitS_exec (_hG : GoodEnv P) (hWh : hostWords P.n ≤ W) (c : Config)
       (by rw [f₆.1 _ (by decide), K3 _ (by decide) (by norm_num) (by norm_num), d02₂])
       (by omega)
     have ex : Exec P W emitS c c₇ (k₁ + (k₂ + ((k₃ + (k₄ + (1 + (k₆ + k₇)))) + 1))) :=
-      .seq e₁ (.seq e₂ (.ifLtN_true (by rw [c1₂, hK₂]; exact hKp)
+      .seq e₁ (.seq e₂ (.ifLtN_true (by omega)
         (.seq e₃ (.seq e₄ (.seq e₅ (.seq e₆ e₇))))))
     have m₇' : c₇.nmem = upd (upd c₂.nmem (BK + 2 * t) (c₃.nreg 216053)) (BK + 2 * t + 1)
         (c₆.nreg 216053) := by
@@ -316,7 +312,6 @@ theorem emitS_exec (_hG : GoodEnv P) (hWh : hostWords P.n ≤ W) (c : Config)
       (f₇.mono fun q h => bemit_app q (DrvD.bapp_of_22 q h))))))
     have G7 : ∀ q, DrvD.Bscan q = false → q ≠ 216022 → q ≠ 216040 → c₇.nreg q = c₂.nreg q :=
       fun q h1 h2 h3 => by rw [f₇.1 q (by simpa using h2), f₆.1 q h1, K3 q h1 h2 h3]
-    have hnA' : (N.region r).arcs.length = (N.region r).arcs.length := rfl
     refine ⟨c₇, _, ex, ?_, FM₁.trans (FM₂.trans FM₃), e₇.wb_right, fun a ha => ?_, ?_, ?_, ?_,
       ?_, fun _ => ?_, fun h => absurd h (by omega)⟩
     · have : 2 * (DrvD.scanK + 2) * (N.region r).arcs.length =

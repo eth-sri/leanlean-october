@@ -37,8 +37,6 @@ theorem onCB_whole_of_right {x : Point} (h : OnCB J.right x) : OnCB J.whole x :=
   · exact Or.inr (Or.inl h)
   · exact Or.inr (Or.inr h)
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 /-- **The slot part.** -/
 theorem hit_irs (hA : AEnv P W X Ok J H N₁ N₂ E c₀) (hX : AuxCore P J N₂ c₀) (hI : IInv W c₀ c)
     {z : Point} {L : Set ℝ} (ht : c.nreg lsI < rd c₀ bSweep 301)
@@ -75,7 +73,7 @@ theorem hit_irs (hA : AEnv P W X Ok J H N₁ N₂ E c₀) (hX : AuxCore P J N₂
     rw [hSdef]; unfold slotA; have := qS_le d; nlinarith
   have hslot : SlotOK P J c₀.nmem B (rd c₀ bSweep 300) t s := hsl t ht s (qS_le d)
   -- the slot address
-  have hok1 : okB W c.nmem cSlot c.nreg := cSlot_ok _ _ (by rw [hBc]; nlinarith)
+  have hok1 : okB W c.nmem cSlot c.nreg := cSlot_ok _ _ (by omega)
   refine IRS.mono (K := cSlot.length + (5 + (5 + (offerFK + 2)))) (IRS.seq
     (IRS.block cSlot hI hok1) ?_) (by simp [cSlot, hitK]) (fun _ h => h)
   rintro c₁ hI₁ hA₁ hA₁' rfl
@@ -83,7 +81,7 @@ theorem hit_irs (hA : AEnv P W X Ok J H N₁ N₂ E c₀) (hX : AuxCore P J N₂
   rw [hBc] at v1S
   set c₁ : Config := { c with nreg := regB c.nmem cSlot c.nreg } with hc₁
   have hK₁ : Consts c₁ := hK.fix hI₁
-  have hAc₁ : c₁.nreg ALLOC = c.nreg ALLOC := k1 ALLOC (by unfold ALLOC kS sw; omega)
+  have hAc₁ : c₁.nreg ALLOC = c.nreg ALLOC := k1 ALLOC (by grind)
   have hd₁ : c₁.nreg qD = d := k1 qD (by unfold qD kS sw; omega)
   refine IRS.seq (K₁ := 5) (cDir_irs hI₁ hK₁ (by
     show regB c.nmem cSlot c.nreg kS + 3 ≤ W
@@ -94,25 +92,17 @@ theorem hit_irs (hA : AEnv P W X Ok J H N₁ N₂ E c₀) (hX : AuxCore P J N₂
     rw [v2S]; show regB c.nmem cSlot c.nreg kS + 3 * qS d = S
     rw [v1S, hSdef]; unfold slotA; ring
   have hK₂ : Consts c₂ := hK.fix hI₂
-  have hok3 : okB W c₂.nmem cRead c₂.nreg := cRead_ok _ _ hK₂.2.1 (by rw [v2S']; omega)
+  have hok3 : okB W c₂.nmem cRead c₂.nreg := cRead_ok _ _ hK₂.2.1 (by omega)
   refine IRS.seq (K₁ := cRead.length) (IRS.block cRead hI₂ hok3) ?_
   rintro c₃ hI₃ hA₃ hA₃' rfl
   obtain ⟨v3F, v3E, v3H, k3⟩ := cRead_val c₂.nmem c₂.nreg hK₂.2.1
   set c₃ : Config := { c₂ with nreg := regB c₂.nmem cRead c₂.nreg } with hc₃
   rw [v2S'] at v3F v3E v3H
   have hm₂ : ∀ a, a < c₀.nreg ALLOC → c₂.nmem a = c₀.nmem a := hI₂.hm
-  have hF : c₃.nreg kF = c₀.nmem S := by
-    show regB c₂.nmem cRead c₂.nreg kF = _; rw [v3F, hm₂ S (by omega)]
-  have hPe : c₃.nreg kPe = c₀.nmem (S + 1) := by
-    show regB c₂.nmem cRead c₂.nreg kPe = _; rw [v3E, hm₂ (S + 1) (by omega)]
-  have hPh : c₃.nreg kPh = c₀.nmem (S + 2) := by
-    show regB c₂.nmem cRead c₂.nreg kPh = _; rw [v3H, hm₂ (S + 2) (by omega)]
-  -- registers through the three steps
-  have keep : ∀ q, q ≠ kS → q ≠ kF → q ≠ kPe → q ≠ kPh → c₃.nreg q = c.nreg q := by
-    intro q h1 h2 h3 h4
-    show regB c₂.nmem cRead c₂.nreg q = c.nreg q
-    rw [k3 q h1 h2 h3 h4, k2 q h1]
-    exact k1 q h1
+  have hF : c₃.nreg kF = c₀.nmem S := by grind
+  have hPe : c₃.nreg kPe = c₀.nmem (S + 1) := by grind
+  have hPh : c₃.nreg kPh = c₀.nmem (S + 2) := by grind
+  have keep : ∀ q, q ≠ kS → q ≠ kF → q ≠ kPe → q ≠ kPh → c₃.nreg q = c.nreg q := by simp_all
   have nk : ∀ q, (q < sw 4100 ∨ sw 4111 < q) → c₃.nreg q = c.nreg q := fun q hq =>
     keep q (by unfold kS sw at *; omega) (by unfold kF sw at *; omega)
       (by unfold kPe sw at *; omega) (by unfold kPh sw at *; omega)
@@ -145,11 +135,11 @@ theorem hit_irs (hA : AEnv P W X Ok J H N₁ N₂ E c₀) (hX : AuxCore P J N₂
     have hctx₃ : ChainCtx P W c₃ (sw 21) (ModB J 1 1 (c₃.nreg K1)) := by
       rw [hMod]; exact hA.ctxR hI₃
     have hn₃ : c₃.nreg (sw 34) = 2 * (ModB J 1 1 (c₃.nreg K1)).m + 7 := by
-      rw [hMod, hI₃.hin _ (by unfold IFix sw; omega)]
+      rw [hMod, hI₃.hin _]
       obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, h34, -⟩ := hA.hst
       exact h34
-    have hy : |z.2| < J.whole.radius := (J.left.set_subset_box hz).2
-    refine (IRS.ifT (by rw [hk0₃, hF]; omega) (offerF_irs (L := L) (τ := τs) hI₃ hK hA.hG
+    have hy := (J.left.set_subset_box hz).2
+    refine (IRS.ifT (by omega) (offerF_irs (L := L) (τ := τs) hI₃ hK hA.hG
       (by have := hA.hWh; unfold hostWords at this; omega)
       ⟨by unfold accA sw; norm_num, by unfold accA sw; norm_num⟩
       ⟨by unfold sw; norm_num, by unfold sw; norm_num, by unfold kPe sw; norm_num,
@@ -167,13 +157,13 @@ theorem hit_irs (hA : AEnv P W X Ok J H N₁ N₂ E c₀) (hX : AuxCore P J N₂
       ⟨by unfold accA sw; norm_num, by unfold kPe accA sw; norm_num,
         by unfold kPh accA sw; norm_num, by unfold K1 accA sw; norm_num,
         by unfold qD accA sw; norm_num, by unfold kPo accA sw; norm_num⟩
-      (by rw [hd₃]; exact hacc₃) (by rw [hk1₃]; norm_num) hctx₃ (by rw [hMod]; rfl) hn₃
+      (by rw [hd₃]; exact hacc₃) (by omega) hctx₃ (by rw [hMod]; rfl) hn₃
       (by rw [hMod, hPe]; exact he) (by rw [hMod, hPe, hPh]; exact hpp)
       (by rw [hMod, hPe, hPh, hd₃]; exact hpos) hy
       (by rw [hAc₃]; unfold hitK at hroom; omega))).mono (by omega) ?_
     rintro c' ⟨⟨L', hacc', hL', hins⟩, hk', hal', hm'⟩
     rw [hd₃] at hacc'
-    have hL'eq : L' = insert τs L := hins (by rw [hMod]; exact hz2)
+    have hL'eq := hins (by rw [hMod]; exact hz2)
     refine ⟨L', hacc', by rw [hL'eq]; exact Set.subset_insert _ _, fun τ hτ' => ?_,
       fun _ τ hτ0 hτe => ?_, ?_⟩
     · rcases hL' with rfl | ⟨-, hon⟩
@@ -191,10 +181,9 @@ theorem hit_irs (hA : AEnv P W X Ok J H N₁ N₂ E c₀) (hX : AuxCore P J N₂
         (fun h => hq (by subst h; right; unfold kPo sw; omega))
         (fun h => hq (by subst h; right; unfold kPo sw; omega)) hra, hal', hm'⟩
   · -- an empty slot
-    have hf0 : c₀.nmem S = 0 := by rw [hk0₃, hF] at hf; omega
+    have hf0 : c₀.nmem S = 0 := by omega
     refine (IRS.ifF hf (IRS.skip (K := 0) hI₃ ⟨L, hacc₃, le_rfl, fun τ h => Or.inl h,
-      fun h => absurd (hf0 ▸ h) (by norm_num), hfr₃⟩)).mono (by unfold offerFK offerK; omega)
-      (fun _ h => h)
+      fun h => absurd (hf0 ▸ h) (by norm_num), hfr₃⟩)).weaken
 
 end
 

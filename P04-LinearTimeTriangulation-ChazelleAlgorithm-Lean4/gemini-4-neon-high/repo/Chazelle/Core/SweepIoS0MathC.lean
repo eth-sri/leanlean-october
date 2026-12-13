@@ -38,15 +38,13 @@ theorem F₂plus_origin {S₂ : Set (Set Point)} {e : Set Point} (he : e ∈ F�
         ∃ c ∈ S₂, (d = 1 ∧ o = Merge.lend c) ∨ (d = -1 ∧ o = Merge.rend c)) := by
   rcases he with ((⟨c₀, hc₀, hfr, rfl⟩ | ⟨c₀, hc₀, hfr, rfl⟩) | ⟨σ, hσ, hfr, rfl⟩) |
       ⟨σ, hσ, hfr, rfl⟩
-  · have hc₀' : c₀ ∈ S₂ := by simpa using hc₀
-    exact ⟨_, 1, Or.inl rfl, hfr, rfl, Or.inr (Or.inr ⟨c₀, hc₀', Or.inl ⟨rfl, rfl⟩⟩)⟩
-  · have hc₀' : c₀ ∈ S₂ := by simpa using hc₀
-    exact ⟨_, -1, Or.inr rfl, hfr, rfl, Or.inr (Or.inr ⟨c₀, hc₀', Or.inr ⟨rfl, rfl⟩⟩)⟩
+  · grind
+  · grind
   · exact ⟨J.shared, σ, hσ, hfr, rfl, Or.inl rfl⟩
   · have hv : J.whole.vertex (J.m₁ + J.right.topIdx) = J.right.top := by
       rw [Merge.Junction.whole_vertex_add]; rfl
     refine ⟨J.right.top, σ, hσ, ?_, ?_, Or.inr (Or.inl rfl)⟩
-    · rw [← hv]; exact hfr
+    · rwa [← hv]
     · rw [← hv]; rfl
 
 /-- **A ray along a shot chord from its far end.** -/
@@ -77,7 +75,7 @@ theorem along_end {e : Set Point} (he : e ∈ Merge.augChords J.whole) {z o : Po
     intro s h0 h1
     have := (hmem _).1 (hsub ⟨h0, h1⟩)
     simpa [rayPt_fst, rayPt_snd] using this
-  have hzy : z.2 = y := (hray (δ / 2) (by linarith) (by linarith)).1
+  have hzy := (hray (δ / 2) (by linarith) (by linarith)).1
   -- the side of `z`
   have hzlr : (σ = 1 ∧ z.1 = l) ∨ (σ = -1 ∧ z.1 = r) := by
     have hz1 : l ≤ z.1 ∧ z.1 ≤ r := by
@@ -85,7 +83,7 @@ theorem along_end {e : Set Point} (he : e ∈ Merge.augChords J.whole) {z o : Po
       · by_contra h
         push Not at h
         set s := min (δ / 2) ((l - z.1) / 2) with hs
-        have hs0 : 0 < s := lt_min (by linarith) (by linarith)
+        have hs0 : 0 < s := by simp_all
         have hs1 := min_le_left (δ / 2) ((l - z.1) / 2)
         have hs2 := min_le_right (δ / 2) ((l - z.1) / 2)
         have := (hray s hs0 (by linarith)).2.1
@@ -93,12 +91,12 @@ theorem along_end {e : Set Point} (he : e ∈ Merge.augChords J.whole) {z o : Po
       · by_contra h
         push Not at h
         set s := min (δ / 2) ((z.1 - r) / 2) with hs
-        have hs0 : 0 < s := lt_min (by linarith) (by linarith)
+        have hs0 : 0 < s := by simp_all
         have hs1 := min_le_left (δ / 2) ((z.1 - r) / 2)
         have hs2 := min_le_right (δ / 2) ((z.1 - r) / 2)
         have := (hray s hs0 (by linarith)).2.2
         rcases hσ with rfl | rfl <;> nlinarith
-    have hze : z ∈ e := (hmem z).2 ⟨hzy, hz1⟩
+    have hze := (hmem z).2 ⟨hzy, hz1⟩
     have hs0 : (0 : ℝ) < min (δ / 2) ((r - l) / 2) := lt_min (by linarith) (by linarith)
     have hs1 := min_le_left (δ / 2) ((r - l) / 2)
     have h := hray (min (δ / 2) ((r - l) / 2)) hs0 (by linarith)
@@ -107,12 +105,12 @@ theorem along_end {e : Set Point} (he : e ∈ Merge.augChords J.whole) {z o : Po
     · exfalso; nlinarith [h.2.1]
     · exfalso; nlinarith [h.2.2]
     · exact Or.inr ⟨rfl, h1⟩
-  have hze : z ∈ e := (hmem z).2 ⟨hzy, by rcases hzlr with ⟨-, h⟩ | ⟨-, h⟩ <;> constructor <;>
+  have hze := (hmem z).2 ⟨hzy, by rcases hzlr with ⟨-, h⟩ | ⟨-, h⟩ <;> constructor <;>
     linarith⟩
   -- the origin is the other end
   have hoe : o ∈ e := by rw [heo]; exact origin_mem J
   obtain ⟨hoy, -, -⟩ := (hmem o).1 hoe
-  have hoz1 : o.1 ≠ z.1 := fun h => hzo (Prod.ext h.symm (by rw [hoy, hzy]))
+  have hoz1 : o.1 ≠ z.1 := by grind
   have hoend := hends o hoe hoD
   set τ := r - l with hτ
   have hτ0 : 0 < τ := by linarith
@@ -123,11 +121,11 @@ theorem along_end {e : Set Point} (he : e ∈ Merge.augChords J.whole) {z o : Po
         first | (exfalso; exact hoz1 (by linarith)) | linarith
     · rw [rayPt_snd, hzy, hoy]
   have hg : Genuine J.whole z σ τ :=
-    genuine_along_chord J.whole he hze hzD hσ hτ0 (by rw [hwo]; exact hoe) (by rw [hwo]; exact hoD)
+    genuine_along_chord J.whole he hze hzD hσ hτ0 (by grind) (by grind)
   have hT : J.whole.hitParam z σ = τ :=
-    ((genuine_iff J.whole (by rw [hzy]; exact hy) hσ).1 hg).2
+    ((genuine_iff J.whole (by linarith) hσ).1 hg).2
   -- the shot from the origin ends at `z`
-  have ho2 : o.2 ≤ J.whole.top.2 := by rw [hoy]; exact hy
+  have ho2 : o.2 ≤ J.whole.top.2 := by rwa [hoy]
   obtain ⟨hτo, hhD, -⟩ := Merge.hit_of_freeAt J.whole ho2 hd hfo
   have hhe : rayPt o d (J.whole.hitParam o d) ∈ e := by
     rw [heo]; exact Geometry.right_mem_segment _ _
@@ -146,18 +144,7 @@ theorem along_end {e : Set Point} (he : e ∈ Merge.augChords J.whole) {z o : Po
     rw [rayPt_fst] at h1 h2
     rcases hd with rfl | rfl <;> rcases hσ with rfl | rfl <;>
       first | rfl | (exfalso; nlinarith) | norm_num
-  refine ⟨by rw [hT, hwo], hdσ, hhz, by rw [hT]; exact hτ0, fun p hp hpD => ?_,
-    fun p hp => by rw [((hmem p).1 hp).1, hzy]⟩
-  have hpy := ((hmem p).1 hp).1
-  rcases hends p hp hpD with h | h <;> rcases hzlr with ⟨-, h'⟩ | ⟨-, h'⟩
-  · exact Or.inl (Prod.ext (by rw [h, h']) (by rw [hpy, hzy]))
-  · rcases hoend with h'' | h''
-    · exact Or.inr (Prod.ext (by rw [h, h'']) (by rw [hpy, hoy]))
-    · exact absurd (h''.trans h'.symm) hoz1
-  · rcases hoend with h'' | h''
-    · exact absurd (h''.trans h'.symm) hoz1
-    · exact Or.inr (Prod.ext (by rw [h, h'']) (by rw [hpy, hoy]))
-  · exact Or.inl (Prod.ext (by rw [h, h']) (by rw [hpy, hzy]))
+  grind
 
 /-- **An attachment of a chord along the ray is an arrival position of the reversed ray.** -/
 theorem arrival_of_attach {W : Polygon} {e : Set Point} {p : ℕ} {t : ℝ} {z : Point} {σ : ℝ}
@@ -167,8 +154,8 @@ theorem arrival_of_attach {W : Polygon} {e : Set Point} {p : ℕ} {t : ℝ} {z :
   refine ⟨hp, ht0, ht1, hpt, ?_⟩
   rw [neg_neg]
   obtain ⟨s, ⟨hse, hsr⟩, hs0⟩ := ((hev.and (Ioo_mem_nhdsGT hr)).and self_mem_nhdsWithin).exists
-  have hs0' : (0 : ℝ) < s := hs0
-  have hdist : dist (rayPt z σ s) z = s := dist_rayPt z hσ hs0'.le
+  have hs0' := hs0
+  have hdist := dist_rayPt z hσ hs0'.le
   have h1 : sideLeft W p t (rayPt z σ s) := by
     refine hcl _ hse ?_ ?_
     · rw [hpt]; intro h; rw [h, dist_self] at hdist; linarith
@@ -188,7 +175,7 @@ theorem endOrigin_big (Q : Polygon) (N : NF) {j : ℕ} (hj : N.nChords ≤ j / 2
     (endOrigin J Q N j).1 = J.right.top.1 := by
   have hch : N.chord (j / 2) = ⟨0, 0, 0, 0, 0⟩ := by
     unfold NF.chord; exact List.getD_eq_default _ _ hj
-  have hn : (chainModel J.right).W.n = 2 * J.right.m + 7 := cm_n J.right
+  have hn := cm_n J.right
   have hpos : (chainModel J.right).pos Q ⟨0, 0 + 1⟩ = J.right.slitTop := by
     have hwa : (chainModel J.right).wa 0 = J.right.slitTop := rfl
     have hwb : (chainModel J.right).wb 0 = ((-J.right.radius, J.right.radius) : Point) := by
@@ -199,7 +186,7 @@ theorem endOrigin_big (Q : Polygon) (N : NF) {j : ℕ} (hj : N.nChords ≤ j / 2
       show (if ((chainModel J.right).wa 0).2 = ((chainModel J.right).wb 0).2 then 0 else _) = _
       rw [ite_eq_left (by rw [hwa, hwb]; rfl)]
     unfold Model.pos
-    simp only [hpar, Geometry.lerp_zero]
+    simp [hpar, Geometry.lerp_zero]
     exact hwa
   have hset : (N.chord (j / 2)).toSet (chainModel J.right) Q =
       hseg (Q.vtx 0).2 J.right.slitTop.1 J.right.slitTop.1 := by

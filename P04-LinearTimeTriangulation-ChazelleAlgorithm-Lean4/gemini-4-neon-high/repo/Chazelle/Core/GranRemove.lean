@@ -46,7 +46,7 @@ variable {S : Set (Set Point)} {c : Set Point} {P R₁ R₂ : Set Point}
 
 theorem sdiff_sub : S \ {c} ⊆ S := sdiff_subset
 
-theorem not_mem_sdiff_self : c ∉ S \ {c} := fun h => h.2 rfl
+theorem not_mem_sdiff_self : c ∉ S \ {c} := by simp_all
 
 theorem split_mem₁ (hc : c ∈ S) (hs : Merge.IsSplit M.D (S \ {c}) c P R₁ R₂) :
     R₁ ∈ M.regions S := by
@@ -59,11 +59,11 @@ theorem split_mem₂ (hc : c ∈ S) (hs : Merge.IsSplit M.D (S \ {c}) c P R₁ R
 theorem split_cases (hc : c ∈ S) (hs : Merge.IsSplit M.D (S \ {c}) c P R₁ R₂) {X : Set Point}
     (hX : X ∈ M.regions S) : X = R₁ ∨ X = R₂ ∨ (X ∈ M.regions (S \ {c}) ∧ X ≠ P) := by
   have hX' : X ∈ regionsIn M.D (insert c (S \ {c})) := by
-    rw [Merge.insert_sdiff_self hc]; exact hX
+    rwa [Merge.insert_sdiff_self hc]
   rcases hs.mem_cases hX' with h | h | h
   · exact Or.inr (Or.inr h)
   · exact Or.inl h
-  · exact Or.inr (Or.inl h)
+  · simp_all
 
 /-- A region of `S'` other than `P` is a region of `S`. -/
 theorem split_old (hc : c ∈ S) (hs : Merge.IsSplit M.D (S \ {c}) c P R₁ R₂) {X : Set Point}
@@ -77,7 +77,7 @@ theorem split_touches_iff (hM : WalkAx M) (hS : S ⊆ M.Adm) (hfin : S.Finite) (
     TouchesIn M.D c X ↔ X = R₁ ∨ X = R₂ := by
   have hF := hM.sys S hS hfin
   have hX' : X ∈ regionsIn M.D (insert c (S \ {c})) := by
-    rw [Merge.insert_sdiff_self hc]; exact hX
+    rwa [Merge.insert_sdiff_self hc]
   exact hs.touches_iff hF sdiff_sub hc not_mem_sdiff_self X hX'
 
 /-- If `S'` is empty, `S = {c}` and the two regions of `S` are `R₁` and `R₂`. -/
@@ -90,12 +90,10 @@ theorem split_sdiff_nonempty (hc : c ∈ S) (hM : WalkAx M)
   · by_contra he
     rw [not_nonempty_iff_eq_empty] at he
     have hD : regionsIn M.D ∅ = {M.D} := Chazelle.Chain.regionsIn_empty hM.preconn hM.nonempty
-    have hP : P ∈ regionsIn M.D (S \ {c}) := hs.mem
+    have hP := hs.mem
     have hX'' : X ∈ regionsIn M.D (S \ {c}) := hX'
-    have e1 : X = M.D := by
-      rw [he, hD] at hX''; exact hX''
-    have e2 : P = M.D := by
-      rw [he, hD] at hP; exact hP
+    have e1 : X = M.D := by simp_all
+    have e2 : P = M.D := by simp_all
     exact hXP (e1.trans e2.symm)
 
 /-! ## Lost keys -/
@@ -239,7 +237,7 @@ theorem arcs_merged_cases (hM : WalkAx M) (hS : S ⊆ M.Adm) (hfin : S.Finite) (
     (Model.isCut_mono M sdiff_sub hb) hab (fun k hk' hcut => hk k hcut hk')
   rcases split_cases hc hs hY with rfl | rfl | ⟨hY', hYP⟩
   · exact Or.inl hYa
-  · exact Or.inr (Or.inl hYa)
+  · simp_all
   · exfalso
     obtain ⟨p, hp, t, ht, hin, -, hf⟩ := WalkAx.exists_pos_in_arc hne hYa
     exact hYP (WalkAx.faces_unique hY' hs.mem hf (h.2.2.2.2.2.2 p t hp ht.1 ht.2 hin))
@@ -311,7 +309,7 @@ families of a model satisfying the walk axioms. -/
 theorem weightLocal (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm) (hfin : F.Finite) :
     Merge.WeightLocal M.D F M.weight := by
   intro S hSF c hc X hX hcX
-  have hS : S ⊆ M.Adm := hSF.trans hF
+  have hS := hSF.trans hF
   have hSfin : S.Finite := hfin.subset hSF
   have hsys := hM.sys S hS hSfin
   obtain ⟨P, R₁, R₂, hs⟩ := Merge.exists_removal_split hsys subset_rfl hc

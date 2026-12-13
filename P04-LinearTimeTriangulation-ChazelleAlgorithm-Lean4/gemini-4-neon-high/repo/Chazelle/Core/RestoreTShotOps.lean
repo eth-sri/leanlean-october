@@ -65,10 +65,10 @@ theorem wr_gKey (a b d e : ℕ) : wr BgK (gKey a b d e) = true := by
   have h2 : wr BgK (iKey a b d e) = true := wr_mono (wr_iKey a b d e) (fun r h => by
     have : Bprim r = true := by
       unfold Bik at h
-      simp only [Bool.or_eq_true, beq_iff_eq, Bool.and_eq_true, decide_eq_true_eq] at h
-      simp only [Bprim, Bool.or_eq_true, decide_eq_true_eq]
+      simp at h
+      simp [Bprim]
       rcases h with ((((h | h) | h) | h) | h) | h
-      · simp only [Bdir, Bool.or_eq_true, decide_eq_true_eq] at h; omega
+      · simp [Bdir] at h; omega
       · omega
       · omega
       · omega
@@ -83,10 +83,9 @@ theorem wr_gKey (a b d e : ℕ) : wr BgK (gKey a b d e) = true := by
 theorem gKey_keyG {P : Polygon} {W : ℕ} {M : Model} {N : NF} {c₀ : Config}
     (hE : TGood P W M N c₀) : KeyG P W M RS0 (TInv W c₀) gKey BgK 11010 := by
   intro a b d e ha hb hd he c hw hctx hx hxe hx0 hy hye hy0 hroom
-  have hI : TInv W c₀ c := hctx.1
   have inR : ∀ r, InB RS0 r → InR r := fun r h => by unfold InB RS0 at h; unfold InR; omega
   obtain ⟨c', k, ex, hk, b1, -, -⟩ := gKey_ok a b d e (inR a ha) (inR b hb) (inR d hd) (inR e he)
-    P W M N c₀ c hE hI ⟨hxe, hx, fun C _ h0 => by simp only at h0; omega⟩
+    P W M N c₀ c hE hctx.1 ⟨hxe, hx, fun C _ h0 => by simp only at h0; omega⟩
     ⟨hye, hy, fun C _ h0 => by simp only at h0; omega⟩ hroom
   exact ⟨c', k, ex, hk, b1, exec_frameB ex (wr_gKey a b d e)⟩
 

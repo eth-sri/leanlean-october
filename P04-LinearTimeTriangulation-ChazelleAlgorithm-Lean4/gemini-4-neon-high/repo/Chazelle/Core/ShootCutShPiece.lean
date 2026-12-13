@@ -57,10 +57,7 @@ theorem pcSet_congr (M : Model) (sE : ℕ) (a : ℝ) {D D' : ℕ} {b b' : ℝ} {
     (h : ∀ d, d ≤ j → pcB D b d = pcB D' b' d) : pcSet M sE a D b j = pcSet M sE a D' b' j := by
   unfold pcSet
   ext x
-  simp only [mem_iUnion, List.mem_range, exists_prop]
-  constructor
-  · rintro ⟨d, hd, hx⟩; exact ⟨d, hd, by rw [← h d (by omega)]; exact hx⟩
-  · rintro ⟨d, hd, hx⟩; exact ⟨d, hd, by rw [h d (by omega)]; exact hx⟩
+  simp_all
 
 theorem nat_split (k n : ℕ) : (k : ℝ) = ((k % n : ℕ) : ℝ) + ((k / n : ℕ) : ℤ) * (n : ℝ) := by
   rw [Int.cast_natCast]; exact_mod_cast (Nat.mod_add_div' k n).symm
@@ -119,7 +116,7 @@ theorem piece0_nowrap {n : ℕ} {x y : WPos} (hx : ProperPos (chainModel C) Q n 
   have hc := le_keyCeil y.edge ((chainModel C).param Q y)
   have hc' := keyCeil_le y.edge ((chainModel C).param Q y)
   unfold arcWtNat at hwt
-  rw [ite_eq_right (by rw [hxy]; push Not; linarith)] at hwt
+  rw [ite_eq_right (by grind)] at hwt
   omega
 
 /-- The count of a kind-0 piece. -/
@@ -153,15 +150,11 @@ theorem piece0_D_le {n : ℕ} {x y : WPos} (hx : ProperPos (chainModel C) Q n x)
       Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
     omega
   · -- wrap in keys: `y.edge ≤ x.edge`
-    have hle : y.edge ≤ x.edge := by
-      by_contra h
-      push Not at h
-      have : (x.edge : ℝ) + 1 ≤ y.edge := by exact_mod_cast h
-      exact hlt (by linarith)
+    have hle : y.edge ≤ x.edge := by omega
     rcases hle.lt_or_eq with hlt' | heq
     · rw [Nat.mod_eq_of_lt (by omega)]
       omega
-    · rw [heq, Nat.add_sub_cancel_left, Nat.mod_self]; omega
+    · omega
 
 /-- **The unwrapped end** of a kind-0 piece. -/
 theorem piece0_end {n : ℕ} {x y : WPos} (hx : ProperPos (chainModel C) Q n x)
@@ -195,9 +188,7 @@ theorem piece0_end {n : ℕ} {x y : WPos} (hx : ProperPos (chainModel C) Q n x)
     · rw [Nat.mod_eq_of_lt (by omega)]
       push_cast [show x.edge ≤ y.edge + (2 * C.m + 7) by omega]
       ring
-    · exfalso
-      have := hnw heq.symm hxn hwt
-      exact hlt (by rw [heq]; linarith)
+    · simp_all
 
 /-- **A kind-0 piece is the union of its edge segments.** -/
 theorem piece0_union {n : ℕ} {x y : WPos} (hx : ProperPos (chainModel C) Q n x)
@@ -216,7 +207,7 @@ theorem piece0_union {n : ℕ} {x y : WPos} (hx : ProperPos (chainModel C) Q n x
   have hL := len_le (M.W.n : ℝ) (M.key Q x) (M.key Q y) kx.1 ky.2
   have hend := piece0_end hx hy hxn hyn hwt
   have hstep := arcSet_step M kx.1 kx.2 ky.1 ky.2 0
-  simp only [Int.cast_zero, zero_mul, add_zero] at hstep
+  simp [Int.cast_zero, zero_mul, add_zero] at hstep
   rw [hnW] at hstep
   rw [hstep, hend, show M.key Q x = (x.edge : ℝ) + M.param Q x from rfl]
   refine wset_decomp M (sE := x.edge) hn hx.1 hx.2.1.le (pcD (2 * C.m + 7) x.edge y.edge) hy.1

@@ -50,15 +50,15 @@ theorem nf_recs_eq {m : ℕ → ℕ} {B : ℕ} {M M' : Model} {Q Q' : Polygon} {
     rcases hy : N'.arc j with ⟨y1, ⟨y2, y3⟩, ⟨y4, y5⟩⟩
     rw [hx] at a1 a2 a3 a4 a5; rw [hy] at b1 b2 b3 b4 b5
     simp only at a1 a2 a3 a4 a5 b1 b2 b3 b4 b5
-    simp only [ARec.mk.injEq, WPos.mk.injEq]; omega
+    simp [ARec.mk.injEq, WPos.mk.injEq]; omega
   obtain ⟨-, -, -, reg, -, -, -, -, hS, -⟩ := hN
   obtain ⟨-, -, -, reg', -, -, -, -, hS', -⟩ := hN'
   have hl : N.seq.length = N.arcs.length := by rw [hS.1.length_eq, List.length_range]
   have hl' : N'.seq.length = N'.arcs.length := by rw [hS'.1.length_eq, List.length_range]
   refine ⟨list_ext_getD' ⟨0, 0, 0, 0, 0⟩ (by omega) fun i hi => ?_, hA,
     list_ext_getD' ⟨[], [], 0⟩ (by omega) fun q hq => ?_,
-    list_ext_getD' 0 (by rw [hl, hl', hA]) fun t ht => by
-      rw [← hs t ht, ← hs' t (by rw [hl', ← hA, ← hl]; exact ht)]⟩
+    list_ext_getD' 0 (by omega) fun t ht => by
+      rw [← hs t ht, ← hs' t (by omega)]⟩
   · obtain ⟨a1, a2, a3, a4, a5⟩ := hc i hi
     obtain ⟨b1, b2, b3, b4, b5⟩ := hc' i (by omega)
     change N.chord i = N'.chord i
@@ -66,7 +66,7 @@ theorem nf_recs_eq {m : ℕ → ℕ} {B : ℕ} {M M' : Model} {Q Q' : Polygon} {
     rcases hy : N'.chord i with ⟨y1, y2, y3, y4, y5⟩
     rw [hx] at a1 a2 a3 a4 a5; rw [hy] at b1 b2 b3 b4 b5
     simp only at a1 a2 a3 a4 a5 b1 b2 b3 b4 b5
-    simp only [CRec.mk.injEq]; omega
+    simp [CRec.mk.injEq]; omega
   · obtain ⟨a1, a2, a3, a4, a5⟩ := hr q hq
     obtain ⟨b1, b2, b3, b4, b5⟩ := hr' q (by omega)
     change N.region q = N'.region q
@@ -78,7 +78,7 @@ theorem nf_recs_eq {m : ℕ → ℕ} {B : ℕ} {M M' : Model} {Q Q' : Polygon} {
     rcases hy : N'.region q with ⟨y1, y2, y3⟩
     rw [hx, hy] at harcs hchs; rw [hx] at a3; rw [hy] at b3
     simp only at harcs hchs a3 b3
-    simp only [RRec.mk.injEq]; exact ⟨harcs, hchs, by omega⟩
+    simp [RRec.mk.injEq]; exact ⟨harcs, hchs, by omega⟩
 
 /-- **The outputs depend only on the chord, arc, region and sequence records** of the normal
 form (the decomposition fields are not read). -/
@@ -93,7 +93,6 @@ theorem out_congr {P : Polygon} {J : Merge.Junction} {N N' : NF} {c : Config}
 
 /-! ## The finalisation -/
 
-set_option maxRecDepth 20000 in
 theorem finCfg_val (c : Config) :
     (finCfg c).nreg (sw 200) = c.nreg sB ∧ (finCfg c).nreg (sw 201) = c.nreg sC ∧
       (finCfg c).nreg (sw 300) = c.nreg lB ∧ (finCfg c).nreg (sw 301) = c.nreg lC ∧
@@ -101,12 +100,11 @@ theorem finCfg_val (c : Config) :
       ∀ r, r ≠ sw 200 → r ≠ sw 201 → r ≠ sw 300 → r ≠ sw 301 → r ≠ sw 302 →
         (finCfg c).nreg r = c.nreg r := by
   refine ⟨?_, ?_, ?_, ?_, ?_, fun r h1 h2 h3 h4 h5 => ?_⟩
-  all_goals simp only [finCfg, finL, regB, regI, Config.nreg_mk]
+  all_goals simp [finCfg, finL, regB, regI, Config.nreg_mk]
   all_goals try simp only [sB, sC, lB, lC, cTB, sw, Nat.reduceAdd, upd_same, ne_eq, upd_other,
     Nat.reduceEqDiff, not_false_eq_true]
-  simp only [sw, Nat.reduceAdd] at h1 h2 h3 h4 h5
-  rw [upd_other _ _ _ h5, upd_other _ _ _ h4, upd_other _ _ _ h3, upd_other _ _ _ h2,
-    upd_other _ _ _ h1]
+  simp [sw] at h1 h2 h3 h4 h5
+  simp_all
 
 theorem fin_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) :
     Exec P W fin c (finCfg c) 5 :=
@@ -116,11 +114,10 @@ theorem fin_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) :
 theorem fin_frame (c : Config) : Frame ioBands c (finCfg c) 5 := by
   obtain ⟨-, -, -, -, -, ho⟩ := finCfg_val c
   refine frame_regs 5 (fun r hr => ho r ?_ ?_ ?_ ?_ ?_) rfl rfl rfl rfl <;> rintro rfl <;>
-    exact hr (sw_io (by unfold sw; omega) (by unfold sw; omega))
+    exact hr (sw_io (by decide) (by decide))
 
 /-! ## Task Z -/
 
-set_option maxRecDepth 20000 in
 /-- **Task Z: the assembly.** -/
 theorem asmTask : AsmTask := by
   rintro ⟨init, κI', hI⟩ ⟨run, κR, hR⟩
@@ -138,15 +135,14 @@ theorem asmTask : AsmTask := by
   rw [hcost] at hroom ⊢
   have hIK : κI' * K ≤ κI' * K * M := Nat.le_mul_of_pos_right _ hM1
   have hRK : (κI' + κR D + 5) * K * M = κI' * K * M + κR D * K * M + 5 * K * M := by ring
-  have hKM : 1 ≤ K * M := Nat.one_le_iff_ne_zero.2 (Nat.mul_ne_zero (by omega) (by omega))
-  have hKM5 : 5 ≤ 5 * K * M := by rw [Nat.mul_assoc]; omega
+  have hKM : 1 ≤ K * M := by grind
+  have hKM5 : 5 ≤ 5 * K * M := by linarith
   obtain ⟨c₀, k₀, e₀, hk₀, fr₀, hw₀, hkeep, hEnv⟩ :=
     hI sh Bs F X Ok hXl hBs hsh P W c hw hpre (show c.nreg ALLOC + κI' * K ≤ W by omega)
   have hk₀' : k₀ ≤ κI' * K := hk₀
   have E := hEnv H₀ J₀ N₁₀ N₂₀ hpa
-  have nN1 := hpa.2.2.2.2.1.nfAt
   have nN2 := hpa.2.2.2.2.2.1.nfAt
-  have hK1 : N₁₀.nChords = c.nmem (rd c bSweep 3) := nN1.1.symm
+  have hK1 : N₁₀.nChords = c.nmem (rd c bSweep 3) := hpa.2.2.2.2.1.nfAt.1.symm
   have hK2 : N₂₀.nChords = c.nmem (rd c bSweep 4) := nN2.1.symm
   have e5 : c₀.nreg (sw 5) = rd c bSweep 5 := hkeep 5 (by norm_num)
   have e6 : c₀.nreg (sw 6) = rd c bSweep 6 := hkeep 6 (by norm_num)
@@ -165,30 +161,30 @@ theorem asmTask : AsmTask := by
   refine ⟨finCfg c', k₀ + (k₁ + 5), .seq e₀ (.seq e₁ (fin_exec hw')), by omega,
     ⟨fun j hj => ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun H J N₂ hJ hN₂ hNF₂ => ?_⟩, ?_⟩
   · rw [fo _ (by unfold sw; omega) (by unfold sw; omega) (by unfold sw; omega)
-      (by unfold sw; omega) (by unfold sw; omega), hII.hin _ (by unfold IFix sw; omega)]
+      (by unfold sw; omega) (by unfold sw; omega), hII.hin _]
     exact hkeep j hj
   · show c.nreg ALLOC ≤ (finCfg c').nreg (sw 200)
     rw [f200]; omega
   · show (finCfg c').nreg (sw 200) + 5 * (finCfg c').nreg (sw 201) ≤ (finCfg c').nreg ALLOC
-    rw [f200, f201, fo _ (by unfold ALLOC sw; omega) (by unfold ALLOC sw; omega)
-      (by unfold ALLOC sw; omega) (by unfold ALLOC sw; omega) (by unfold ALLOC sw; omega)]
+    rw [f200, f201, fo _ (by decide) (by decide)
+      (by decide) (by decide) (by decide)]
     exact s2
   · show c.nreg ALLOC ≤ (finCfg c').nreg (sw 300)
     rw [f300]; omega
   · show (finCfg c').nreg (sw 300) + 7 * (finCfg c').nreg (sw 301) ≤ (finCfg c').nreg ALLOC
-    rw [f300, f301, fo _ (by unfold ALLOC sw; omega) (by unfold ALLOC sw; omega)
-      (by unfold ALLOC sw; omega) (by unfold ALLOC sw; omega) (by unfold ALLOC sw; omega)]
+    rw [f300, f301, fo _ (by decide) (by decide)
+      (by decide) (by decide) (by decide)]
     exact l2
   · show c.nreg ALLOC ≤ (finCfg c').nreg (sw 302)
     rw [f302, eTB]; have := E.hT; omega
   · show (finCfg c').nreg (sw 302) + 3 * (2 * c.nmem (rd c bSweep 4)) ≤ (finCfg c').nreg ALLOC
-    rw [f302, fo _ (by unfold ALLOC sw; omega) (by unfold ALLOC sw; omega)
-      (by unfold ALLOC sw; omega) (by unfold ALLOC sw; omega) (by unfold ALLOC sw; omega)]
+    rw [f302, fo _ (by decide) (by decide)
+      (by decide) (by decide) (by decide)]
     exact t1
   · show (finCfg c').nreg (sw 201) ≤ _
-    rw [f201]; exact z1
+    rwa [f201]
   · show (finCfg c').nreg (sw 301) ≤ _
-    rw [f301]; exact z2
+    rwa [f301]
   · have hJJ : J₀ = J := junction_unique hpa.1 hJ
     subst hJJ
     obtain ⟨hc, ha, hr, hs⟩ := nf_recs_eq nN2 hN₂ hpa.2.2.2.2.2.2.2.1 hNF₂

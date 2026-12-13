@@ -50,7 +50,6 @@ def Bpar (r : ℕ) : Bool := decide (211000 ≤ r ∧ r < 211030)
 
 theorem wr_lvParA : SignK.wr Bpar lvParA = true := by decide
 
-set_option maxHeartbeats 4000000 in
 theorem lvParA_exec (c : Config) (hw : WordsBounded W c) {S n lam MD : ℕ}
     (h0 : c.nreg 230000 = S) (hl : c.nreg 210000 = lam) (h1 : c.nreg 210001 = MD)
     (hS : SetupAt c.nmem S n (c.nreg ALLOC)) (h16 : 16 ≤ lam) (hlp : lam ≤ topGrade n)
@@ -65,12 +64,12 @@ theorem lvParA_exec (c : Config) (hw : WordsBounded W c) {S n lam MD : ℕ}
       c'.nreg 211014 = 1 ∧ c'.nreg 211015 = 3 ∧ c'.nreg 211016 = 0 ∧ c'.nreg 211017 = 2 ∧
       c'.nmem = c.nmem ∧ c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
   obtain ⟨hS0, hS1, hT, hSE⟩ := hS
-  set p := topGrade n with hp
+  set p := topGrade n
   have hμl : nextLvl lam < lam := nextLvl_lt h16
-  have hcb : ∀ i, Cost.ceilBeta i = (i + 4) / 5 := Setup.ceilBeta_eq
+  have hcb := Setup.ceilBeta_eq
   have hμ : nextLvl lam = (lam + 4) / 5 + 11 := by unfold nextLvl; rw [hcb]
-  have hb12 : Cost.ceilBeta (nextLvl lam) + 12 ≤ nextLvl lam := by rw [hcb]; omega
-  have t1 : c.nmem (S + p + 4 + lam) = Cost.ceilBeta lam := (hT lam (by omega)).2
+  have hb12 : Cost.ceilBeta (nextLvl lam) + 12 ≤ nextLvl lam := by grind
+  have t1 := (hT lam (by omega)).2
   have t2 : c.nmem (S + p + 4 + nextLvl lam) = Cost.ceilBeta (nextLvl lam) :=
     (hT _ (by omega)).2
   have t3 : c.nmem (S + 2 + nextLvl lam) = 2 ^ nextLvl lam := (hT _ (by omega)).1
@@ -81,16 +80,14 @@ theorem lvParA_exec (c : Config) (hw : WordsBounded W c) {S n lam MD : ℕ}
   have hpW : p + 1 ≤ W := by omega
   have w5 := hw.2 (S + 2 + (Cost.ceilBeta (nextLvl lam) + 12))
   rw [t5] at w5
-  have hpow : 2 ^ (Cost.ceilBeta (nextLvl lam) + 12) = 4 * 2 ^ (Cost.ceilBeta (nextLvl lam) + 10) := by
-    rw [show Cost.ceilBeta (nextLvl lam) + 12 = (Cost.ceilBeta (nextLvl lam) + 10) + 2 by omega,
-      pow_add]; ring
+  have hpow : 2 ^ (Cost.ceilBeta (nextLvl lam) + 12) = 4 * 2 ^ (Cost.ceilBeta (nextLvl lam) + 10) := by ring
   have hμ' : Cost.ceilBeta lam + 11 = nextLvl lam := rfl
   have w3 := hw.2 (S + 2 + nextLvl lam)
   rw [t3] at w3
   have wm := hw.2 (MD + 1)
   have cb1 := Cost.ceilBeta_le lam
   have cb2 := Cost.ceilBeta_le (nextLvl lam)
-  have hAW' : c.nreg 9999 ≤ W := hAW
+  have hAW' := hAW
   have t4' : c.nmem (S + 2 + Cost.ceilBeta (nextLvl lam) + 10) =
       2 ^ (Cost.ceilBeta (nextLvl lam) + 10) := by
     rw [show S + 2 + Cost.ceilBeta (nextLvl lam) + 10 = S + 2 + (Cost.ceilBeta (nextLvl lam) + 10)
@@ -103,7 +100,7 @@ theorem lvParA_exec (c : Config) (hw : WordsBounded W c) {S n lam MD : ℕ}
   exec_block
   all_goals try (config_simp; (try simp only [h0, hl, h1, hS1, t1, hμ', t2, t3, t4', t5']); omega)
   refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-    config_simp <;> (try simp only [h0, hl, h1, hS1, t1, hμ', t2, t3, t4', t5']); (try omega)
+    config_simp <;> (try simp [h0, hl, h1, hS1, t1, hμ', t2, t3, t4', t5']); (try omega)
 
 /-- The `LeftInside` bit, normalized: `1` iff the word is `1`. -/
 def lvParB : Stmt :=
@@ -127,7 +124,7 @@ theorem lvParB_exec (c : Config) (hw : WordsBounded W c) (h16 : c.nreg 211016 = 
     · have e := Exec.constN (P := P) hw 211008 1 hW
       refine ⟨_, _, .ifLtN_true ha (.ifLtN_true hb e), by omega, by simp, ?_, fun r hr => by
         simp [hr], rfl, rfl, rfl, rfl⟩
-      simp only [Machine.upd_same, true_iff]; omega
+      simp [true_iff]; omega
     · refine ⟨_, _, .ifLtN_true ha (.ifLtN_false hb (.skip hw)), by omega, by omega, ?_,
         fun r _ => rfl, rfl, rfl, rfl, rfl⟩
       rw [h08]; omega
@@ -149,10 +146,7 @@ theorem lvParC_exec (c : Config) (hw : WordsBounded W c) {K : ℕ} (h03 : c.nreg
       c'.nmem = c.nmem ∧ c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
   have hA : c.nreg 9999 + 3 * (K + 1) ≤ W := hW
   unfold lvParC
-  exec_block
-  all_goals try (config_simp; (try simp only [h03, h14]); omega)
-  refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> config_simp <;> (try simp only [h03, h14]);
-    (try omega)
+  exec_block_auto
 
 /-- **The parameters of the level** and the region table. -/
 def lvPar : Stmt := .seq lvParA (.seq lvParB (.seq lvParC (padS 211009)))
@@ -177,48 +171,46 @@ theorem lvPar_exec (c : Config) (hw : WordsBounded W c) {S n lam MD K : ℕ}
       c'.nmem = c.nmem ∧ Frame {bDownDrv} c c' k := by
   obtain ⟨c₁, k₁, e₁, hk₁, a00, a01, a02, a03, a04, a05, a06, a07, a25, a08, a14, a15, a16, a17,
     m₁, rr₁, rm₁, o₁⟩ :=
-    lvParA_exec (P := P) c hw h0 hl h1 hS h16 hlp hMD (by omega) hW
+    lvParA_exec c hw h0 hl h1 hS h16 hlp hMD (by omega) hW
   have g₁ : FrameB Bpar c c₁ := exec_frameB e₁ wr_lvParA
   obtain ⟨c₂, k₂, e₂, hk₂, b08, b08', g₂, m₂, rr₂, rm₂, o₂⟩ :=
-    lvParB_exec (P := P) c₁ e₁.wb_right a16 a17 a08 (by omega)
+    lvParB_exec c₁ e₁.wb_right a16 a17 a08 (by omega)
   have u₂ : ∀ r, r ≠ 211008 → Bpar r = false → c₂.nreg r = c.nreg r := fun r h h' =>
     (g₂ r h).trans (g₁.1 r h')
   have q03 : c₂.nreg 210003 = K := by rw [u₂ _ (by decide) (by decide), h03]
-  have q14 : c₂.nreg 211014 = 1 := by rw [g₂ _ (by decide), a14]
+  have q14 : c₂.nreg 211014 = 1 := by simp_all
   have qA : c₂.nreg 9999 = c.nreg 9999 := u₂ _ (by decide) (by decide)
   have hA9 : c.nreg 9999 + 3 * (K + 1) ≤ W := hAW
   obtain ⟨c₃, k₃, e₃, hk₃, d09, d11, d99, d10, d12, d13, m₃, rr₃, rm₃, o₃⟩ :=
     lvParC_exec (P := P) c₂ e₂.wb_right q03 q14 (by show c₂.nreg 9999 + 3 * (K + 1) ≤ W; omega)
   have g₃ : FrameB BparC c₂ c₃ := exec_frameB e₃ wr_lvParC
   obtain ⟨c₄, e₄, g₄, rr₄, m₄, rm₄, o₄, w₄⟩ :=
-    padS_exec (P := P) (src := 211009) e₃.wb_right (by show c₃.nreg 211009 ≤ c₃.nreg 9999; omega)
+    padS_exec (P := P) (src := 211009) e₃.wb_right (by omega)
       (by omega)
   have v : ∀ r, Bpar r = false → BparC r = false → r ≠ 211008 → r ≠ 210068 → r ≠ 210069 →
       c₄.nreg r = c.nreg r := fun r h1 h2 h3 h4 h5 =>
     (g₄ r h4 h5).trans ((g₃.1 r h2).trans (u₂ r h3 h1))
-  have k4 : 3 * (c₃.nreg 9999 - c₃.nreg 211009) + 4 = 9 * (K + 1) + 4 := by
-    rw [d99, d09, qA]; omega
+  have k4 : 3 * (c₃.nreg 9999 - c₃.nreg 211009) + 4 = 9 * (K + 1) + 4 := by omega
   rw [k4] at e₄
   have ex : Exec P W lvPar c c₄ (k₁ + (k₂ + (k₃ + (9 * (K + 1) + 4)))) :=
     .seq e₁ (.seq e₂ (.seq e₃ e₄))
   have w₃ : ∀ r, BparC r = false → c₃.nreg r = c₂.nreg r := g₃.1
   have v32 : ∀ r, BparC r = false → r ≠ 210068 → r ≠ 210069 → c₄.nreg r = c₂.nreg r :=
     fun r h1 h2 h3 => (g₄ r h2 h3).trans (w₃ r h1)
-  have hmm : c₄.nmem = c.nmem := by rw [m₄, m₃, m₂, m₁]
-  have hA4 : c₄.nreg 9999 = c.nreg 9999 + 3 * (K + 1) := by
-    rw [g₄ _ (by decide) (by decide), d99, qA]
+  have hmm : c₄.nmem = c.nmem := by simp_all
+  have hA4 : c₄.nreg 9999 = c.nreg 9999 + 3 * (K + 1) := by simp_all
   have hreg : ∀ q, (q < 211000 ∨ 211030 ≤ q) → q ≠ 210068 → q ≠ 210069 → q ≠ ALLOC →
       c₄.nreg q = c.nreg q := fun q hq h68 h69 hA => v q
-    (by simp only [Bpar, decide_eq_false_iff_not]; omega)
-    (by simp only [BparC, Bool.or_eq_false_iff, decide_eq_false_iff_not]; unfold ALLOC at hA; omega)
+    (by simp [Bpar]; omega)
+    (by simp [BparC]; unfold ALLOC at hA; omega)
     (by omega) h68 h69
   refine ⟨c₄, _, ex, by omega, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     hA4, ?_, ?_, ?_, w₄, hreg, hmm, ?_⟩
-  · rw [v32 _ (by decide) (by decide) (by decide), g₂ _ (by decide)]; exact a00
-  · rw [v32 _ (by decide) (by decide) (by decide), g₂ _ (by decide)]; exact a01
-  · rw [v32 _ (by decide) (by decide) (by decide), g₂ _ (by decide)]; exact a02
-  · rw [v32 _ (by decide) (by decide) (by decide), g₂ _ (by decide)]; exact a03
-  · rw [v32 _ (by decide) (by decide) (by decide), g₂ _ (by decide)]; exact a04
+  · rwa [v32 _ (by decide) (by decide) (by decide), g₂ _ (by decide)]
+  · rwa [v32 _ (by decide) (by decide) (by decide), g₂ _ (by decide)]
+  · rwa [v32 _ (by decide) (by decide) (by decide), g₂ _ (by decide)]
+  · rwa [v32 _ (by decide) (by decide) (by decide), g₂ _ (by decide)]
+  · rwa [v32 _ (by decide) (by decide) (by decide), g₂ _ (by decide)]
   · rw [v32 _ (by decide) (by decide) (by decide), g₂ _ (by decide)]; exact a06
   · rw [v32 _ (by decide) (by decide) (by decide), g₂ _ (by decide)]; exact a07
   · rw [v32 _ (by decide) (by decide) (by decide)]; exact b08
@@ -236,7 +228,7 @@ theorem lvPar_exec (c : Config) (hw : WordsBounded W c) {S n lam MD K : ℕ}
       fun a _ => by rw [hmm], fun a _ => by rw [rm₄, rm₃, rm₂, rm₁], by rw [o₄, o₃, o₂, o₁],
       by show c.nreg 9999 ≤ c₄.nreg 9999; omega,
       by show c₄.nreg 9999 ≤ c.nreg 9999 + _; rw [hA4]; omega⟩
-    all_goals (simp only [Finset.mem_singleton, bandOf, bDownDrv] at hr; omega)
+    all_goals (simp [bandOf, bDownDrv] at hr; omega)
 
 end exec
 

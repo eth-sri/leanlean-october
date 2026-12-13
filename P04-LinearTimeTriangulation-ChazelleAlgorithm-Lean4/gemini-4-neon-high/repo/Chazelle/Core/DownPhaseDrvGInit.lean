@@ -46,17 +46,15 @@ theorem rgPadLoop_exec : ∀ (m : ℕ) (c : Config), WordsBounded W c → c.nreg
     rw [← h, upd_eq_self]
   | m + 1, c, hw, h51, hle, hd => by
     have e := Exec.addN (P := P) hw 219250 219250 219251 (by rw [h51]; have := hw.1 9999; omega)
-    have h1 : (upd c.nreg 219250 (c.nreg 219250 + c.nreg 219251)) 219251 = 1 := by
-      rw [upd_other _ _ _ (by decide), h51]
+    have h1 : (upd c.nreg 219250 (c.nreg 219250 + c.nreg 219251)) 219251 = 1 := by simp_all
     have h2 : (upd c.nreg 219250 (c.nreg 219250 + c.nreg 219251)) 9999 = c.nreg 9999 :=
       upd_other _ _ _ (by decide)
-    have h3 : (upd c.nreg 219250 (c.nreg 219250 + c.nreg 219251)) 219250 = c.nreg 219250 + 1 := by
-      rw [upd_same, h51]
-    have e' := rgPadLoop_exec m _ e.wb_right h1 (by dsimp only; rw [h2, h3]; omega)
-      (by dsimp only; rw [h2, h3]; omega)
+    have h3 : (upd c.nreg 219250 (c.nreg 219250 + c.nreg 219251)) 219250 = c.nreg 219250 + 1 := by simp_all
+    have e' := rgPadLoop_exec m _ e.wb_right h1 (by config_omega)
+      (by config_omega)
     refine ((Exec.whileLtN_true (by omega) (Exec.seq e (.skip e.wb_right)) e').cast
       (by ring)).cast_end ?_
-    simp only [h2, upd_upd_same]
+    simp [upd_upd_same]
 
 /-- **The padding**: exactly `3 (r9999 - r219003) + 4` steps. -/
 theorem rgPad_exec (c : Config) (hw : WordsBounded W c) (hs : c.nreg 219003 ≤ c.nreg 9999)
@@ -66,23 +64,20 @@ theorem rgPad_exec (c : Config) (hw : WordsBounded W c) (hs : c.nreg 219003 ≤ 
       c'.nmem = c.nmem ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
   have e₁ := Exec.copyN (P := P) hw 219250 219003
   have e₂ := Exec.constN (P := P) e₁.wb_right 219251 1 hW
-  have a50 : (upd (upd c.nreg 219250 (c.nreg 219003)) 219251 1) 219250 = c.nreg 219003 := by
-    rw [upd_other _ _ _ (by decide), upd_same]
+  have a50 : (upd (upd c.nreg 219250 (c.nreg 219003)) 219251 1) 219250 = c.nreg 219003 := by rfl
   have a51 : (upd (upd c.nreg 219250 (c.nreg 219003)) 219251 1) 219251 = 1 := upd_same _ _ _
-  have aA : (upd (upd c.nreg 219250 (c.nreg 219003)) 219251 1) 9999 = c.nreg 9999 := by
-    rw [upd_other _ _ _ (by decide), upd_other _ _ _ (by decide)]
-  have e₃ := rgPadLoop_exec (P := P) _ _ e₂.wb_right a51 (by dsimp only; rw [a50, aA]; exact hs)
+  have aA : (upd (upd c.nreg 219250 (c.nreg 219003)) 219251 1) 9999 = c.nreg 9999 := by rfl
+  have e₃ := rgPadLoop_exec (P := P) _ _ e₂.wb_right a51 (by config_omega)
     rfl
   refine ⟨_, (Exec.seq (Exec.seq e₁ (Exec.seq e₂ (.skip e₂.wb_right))) e₃).cast
-    (by dsimp only; rw [a50, aA]; ring), fun r h1 h2 => ?_, rfl, rfl, rfl, rfl⟩
-  simp only [upd_other _ _ _ h1, upd_other _ _ _ h2]
+    (by config_omega), fun r h1 h2 => ?_, rfl, rfl, rfl, rfl⟩
+  simp_all
 
 /-- The registers `rgInit1` writes. -/
 def Bi1 (q : ℕ) : Bool :=
   decide (219140 ≤ q ∧ q ≤ 219146) || decide (219100 ≤ q ∧ q ≤ 219107) ||
     decide (219220 ≤ q ∧ q ≤ 219231) || decide (q = 9999)
 
-set_option maxHeartbeats 1000000 in
 theorem rgInit1_exec (c : Config) (hw : WordsBounded W c) {HB NP T Hl : ℕ}
     (h00 : c.nreg 219200 = HB) (h01 : c.nreg 219201 = NP) (h03 : c.nreg 219003 = T)
     (hHl : c.nmem HB = Hl) (hW : c.nreg 9999 + 130 ≤ W) :
@@ -100,10 +95,7 @@ theorem rgInit1_exec (c : Config) (hw : WordsBounded W c) {HB NP T Hl : ℕ}
       c'.nreg 219221 = 0 ∧ c'.nreg 219222 = 0 ∧ c'.nreg 219223 = NP - 1 ∧ c'.nreg 219224 = T ∧
       c'.nreg 9999 = c.nreg 9999 + 3 ∧ c'.nmem = c.nmem := by
     unfold rgInit1
-    exec_block
-    all_goals try (config_simp; (try simp only [h00, h01, h03, hHl]); omega)
-    refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-      rfl⟩ <;> config_simp <;> (try simp only [h00, h01, h03, hHl])
+    exec_block_grind
   exact ⟨c', k, ex, hk, ⟨h40, h41, h42, h43, h44, h45, h46⟩, a00, a01, a03, a04, a07, a30, a31,
     a20, a21, a22, a23, a24, aA, hm, exec_frameM ex (by decide),
     funext fun r => exec_frameM2 ex (BN := Bi1) (BR := fun _ => false) (by decide) r rfl⟩

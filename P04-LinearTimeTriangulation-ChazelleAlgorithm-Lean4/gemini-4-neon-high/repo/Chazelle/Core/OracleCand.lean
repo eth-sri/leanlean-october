@@ -44,8 +44,8 @@ def predP (A p : ℕ) : ℕ := if p = 0 then A - 1 else p - 1
 theorem predP_succP {A p : ℕ} (hp : p < A) : predP A (succP A p) = p := by
   unfold succP predP
   by_cases h : p + 1 < A
-  · rw [ite_eq_left h, ite_eq_right (by omega)]; omega
-  · rw [ite_eq_right h, ite_eq_left rfl]; omega
+  · simp_all
+  · grind
 
 theorem succP_lt {A p : ℕ} (hp : p < A) : succP A p < A := by unfold succP; split_ifs <;> omega
 
@@ -126,7 +126,7 @@ theorem end_start_adj {p q : ℕ} (hp : p < N.arcs.length) (hq : q < N.arcs.leng
       have h0p := starts_lt hN hGM hne hp0 hp
       have hqp := sk_mono hN (show q ≤ p by omega) hp
       have hwr : ¬ sk M Q N p < ek M Q N p := by intro hc; linarith
-      have hlt : ek M Q N p < sk M Q N p := lt_of_le_of_ne (not_lt.1 hwr) (Ne.symm hne')
+      have hlt := lt_of_le_of_ne (not_lt.1 hwr) (Ne.symm hne')
       have hle : ek M Q N p ≤ sk M Q N 0 := by
         by_contra hc
         push Not at hc
@@ -222,12 +222,12 @@ theorem mem_scan {p : ℕ}
     {x : Point} (hxC : x ∈ C.set)
     (hx : x ∈ (chainModel C).arcSet (sk (chainModel C) Q N p) (ek (chainModel C) Q N p)) :
     x ∈ scanSet C Q N p := by
-  set n := (chainModel C).W.n with hn
+  set n := (chainModel C).W.n
   have hn7 : n = 2 * C.m + 7 := walk_n C
   set se := (N.arc (sj N p)).s.edge
   set ee := (N.arc (sj N p)).e.edge
-  set a := sk (chainModel C) Q N p with ha
-  set b := ek (chainModel C) Q N p with hb
+  set a := sk (chainModel C) Q N p
+  set b := ek (chainModel C) Q N p
   have hak : a = se + (chainModel C).param Q (N.arc (sj N p)).s := rfl
   have hbk : b = ee + (chainModel C).param Q (N.arc (sj N p)).e := rfl
   obtain ⟨hs0, hs1, -⟩ := hs
@@ -255,7 +255,7 @@ theorem mem_scan {p : ℕ}
           rw [this, C.sideWalk_vtx_zero]
         rw [hv] at hxC
         have := C.snd_le_top_of_mem_set hxC
-        simp only [Chain.slitTop] at this
+        simp [Chain.slitTop] at this
         linarith [C.top_snd_lt_radius]
     · exact ⟨q, t, hq, ht0, h1, rfl, rfl⟩
   rw [← hkey'] at hkey

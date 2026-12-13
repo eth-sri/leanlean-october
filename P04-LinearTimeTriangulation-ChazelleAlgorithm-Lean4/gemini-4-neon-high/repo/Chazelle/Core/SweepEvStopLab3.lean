@@ -36,7 +36,7 @@ theorem slb_shoot_pt {C : Chain} {a w : Point} {σ : ℝ} (hw : w ∈ Merge.shoo
   have hT : 0 ≤ C.hitParam a σ := Real.sInf_nonneg fun _ ht => ht.1.le
   refine ⟨by simp [Geometry.lerp_snd, Visibility.rayPt_snd], u * C.hitParam a σ,
     mul_nonneg hu0 hT, ?_⟩
-  simp only [Geometry.lerp_fst, Visibility.rayPt_fst]
+  simp [Geometry.lerp_fst, Visibility.rayPt_fst]
   ring
 
 /-- A chord of `F₂⁺` in no chord of `S₂`: a shared chord or a top chord. -/
@@ -62,19 +62,19 @@ theorem slb_nonfused_pt {S₂ : Set (Set Point)} (hS₂ : S₂ ⊆ Merge.augChor
   have haa : a = a' := by
     rcases ha with rfl | rfl <;> rcases ha' with rfl | rfl
     · rfl
-    · exact shared_eq_top_of_snd J (by rw [← h2', h2])
-    · exact (shared_eq_top_of_snd J (by rw [← h2, h2'])).symm
+    · exact shared_eq_top_of_snd J (by linarith)
+    · exact (shared_eq_top_of_snd J (by linarith)).symm
     · rfl
   subst haa
   have hσσ : σ' ≠ σ := fun h => hne (by rw [h])
   have hσ' : σ' = -σ := by
     rcases hσ with rfl | rfl <;> rcases hσ' with rfl | rfl <;> simp_all
-  have hss : σ * (s + s') = 0 := by rw [hσ'] at h1'; linarith
+  have hss : σ * (s + s') = 0 := by grind
   have hσ0 : σ ≠ 0 := by rcases hσ with rfl | rfl <;> norm_num
   have hs0 : s = 0 := by
     have := (mul_eq_zero.1 hss).resolve_left hσ0
     linarith
-  have hwa : w = a := Prod.ext (by rw [h1, hs0]; ring) h2
+  have hwa := Prod.ext (by grind) h2
   rcases ha with rfl | rfl
   · exact hwv hwa
   · exact hwt hwa

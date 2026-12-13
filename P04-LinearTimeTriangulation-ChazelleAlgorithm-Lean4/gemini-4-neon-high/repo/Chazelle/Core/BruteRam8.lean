@@ -65,13 +65,8 @@ theorem bbd_of_co {c c' : Config} (F : FrameB Bco c c') : ∀ r, Bbd r = false �
     simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not] at hr ⊢; exact ⟨hr.1.1, by omega⟩)
 
 theorem bbd_of_em {c c' : Config} (h : ∀ r, Bem r = false → c'.nreg r = c.nreg r) :
-    ∀ r, Bbd r = false → c'.nreg r = c.nreg r :=
-  fun r hr => h r (by
-    unfold Bbd at hr; unfold Bem Bsc
-    simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not] at hr ⊢
-    exact ⟨⟨hr.1.1, by omega⟩, by omega⟩)
+    ∀ r, Bbd r = false → c'.nreg r = c.nreg r := by grind [Bbd, Bem, Bsc]
 
-set_option maxHeartbeats 4000000 in
 /-- **One iteration of the loop.** -/
 theorem bodyS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) {C : Chain} (hW : P.n + 2 * C.m + 8 ≤ W)
     (hW4 : 4 * P.n ≤ W) (hC : C.P = Qof P) (hsn : C.s + C.m + 1 ≤ P.n)
@@ -109,7 +104,7 @@ theorem bodyS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) {C : Chain} (hW : P.
   obtain ⟨c₃, k₃, e₃, hk₃, lb₃, p24, p19, pL, pM, R₃, RR₃, RM₃, O₃⟩ := emitB_exec (P := P) (d := 0) hG
     (by omega) hW4 hC hsn (by omega) hi c₂ e₂.wb_right
     ⟨X₂.1, X₂.2.1, X₂.2.2.2.2.1, c35⟩ ⟨X₂.2.2.2.2.2.1, X₂.2.2.2.2.2.2.2.1, X₂.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1⟩
-    b41 t41 c44 (L := A₀ + 10) (l := pre C i) (M := M) c24 c19 (by rw [m₂]; exact hL) (by intro x hx; rw [m₂]; exact hM x hx)
+    b41 t41 c44 (L := A₀ + 10) (l := pre C i) (M := M) c24 c19 (by grind) (by grind)
     (by omega)
   have K₃ := bbd_of_em R₃
   have X₃ : Ctx P C γ A₀ c₃ := ctx_of_bbd X₂ K₃
@@ -125,7 +120,7 @@ theorem bodyS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) {C : Chain} (hW : P.
   obtain ⟨c₄, k₄, e₄, hk₄, lb₄, r24, r19, rL, rM, R₄, RR₄, RM₄, O₄⟩ := emitB_exec (P := P) (d := 1) hG
     (by omega) hW4 hC hsn (by omega) hi c₃ e₃.wb_right
     ⟨X₃.1, X₃.2.1, X₃.2.2.2.2.1, d35⟩ ⟨X₃.2.2.2.2.2.1, X₃.2.2.2.2.2.2.2.1, X₃.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1⟩
-    (by rw [d42]; exact b42) (by rw [d42]; exact t42) d44 (l := l₁) (L := A₀ + 10) (M := M) p24 p19
+    (by config_omega) (by grind) d44 (l := l₁) (L := A₀ + 10) (M := M) p24 p19
     pL pM (by omega)
   have K₄ := bbd_of_em R₄
   have X₄ : Ctx P C γ A₀ c₄ := ctx_of_bbd X₃ K₄
@@ -145,8 +140,7 @@ theorem bodyS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) {C : Chain} (hW : P.
     .seq e₁ (.seq e₂ (.seq e₃ (.seq e₄ e₅)))
   have hpre : pre C (i + 1) = l₁ ++ (if Emit C i 1 then [trip C i 1] else []) := by
     rw [pre_succ, hl₁, List.append_assoc]
-  have hlb : 3 * (pre C (i + 1)).length ≤ 3 * (pre C i).length + (k₁ + (k₂ + (k₃ + (k₄ + k₅)))) := by
-    rw [hpre]; omega
+  have hlb : 3 * (pre C (i + 1)).length ≤ 3 * (pre C i).length + (k₁ + (k₂ + (k₃ + (k₄ + k₅)))) := by grind
   refine ⟨c₅, _, ex, by omega, hlb, ⟨X₅, by rw [s30]; omega, fun h => by rw [s30]; exact s31 (by omega),
     by rw [s33, e32]; exact hk, fun _ => by rw [s33, e32, s30]; rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
     s30⟩
@@ -154,17 +148,11 @@ theorem bodyS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) {C : Chain} (hW : P.
   · rw [F₅.1 _ (by decide), r24, s30, hpre]
   · rw [F₅.2.2.1, s30, hpre]; exact rL
   · intro x hx; rw [F₅.2.2.1]; exact rM x hx
-  · intro r hr; rw [K₅ r hr, K₄ r hr, K₃ r hr, K₂ r hr, K₁ r hr, hR r hr]
+  · simp_all
   · intro r hr
-    have hb : Bsc r = false := by
-      unfold Bbd at hr; unfold Bsc
-      simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not] at hr ⊢; exact ⟨hr.1.1, by omega⟩
-    have hc : Bco r = false := by
-      unfold Bbd at hr; unfold Bco
-      simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not] at hr ⊢; exact ⟨hr.1.1, by omega⟩
-    have hl : Blp r = false := by
-      unfold Bbd at hr; unfold Blp
-      simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not] at hr ⊢; omega
+    have hb : Bsc r = false := by grind [Bbd, Bsc]
+    have hc : Bco r = false := by grind [Bbd, Bco]
+    have hl : Blp r = false := by grind [Bbd, Blp]
     rw [F₅.2.1 r hl, RR₄ r hb, RR₃ r hb, F₂.2.1 r hc, F₁.2.1 r hl, hRR r hr]
   · rw [F₅.2.2.2.1, RM₄, RM₃, F₂.2.2.2.1, F₁.2.2.2.1, hRM]
   · rw [F₅.2.2.2.2, O₄, O₃, F₂.2.2.2.2, F₁.2.2.2.2, hO]
@@ -190,7 +178,6 @@ theorem whileLtN_lb {P : Polygon} {W : ℕ} {a b : ℕ} {body : Stmt} (I : Confi
       omega
     · exact ⟨c, 2, .whileLtN_false ht (hI c hc), hc, ht, by omega, by omega⟩
 
-set_option maxHeartbeats 1000000 in
 /-- **The main loop**: from the set-up state, the list `bruteList C` is written at `A₀ + 10`. -/
 theorem loopS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) {C : Chain} (hW : P.n + 2 * C.m + 8 ≤ W)
     (hW4 : 4 * P.n ≤ W) (hC : C.P = Qof P) (hsn : C.s + C.m + 1 ≤ P.n) {γ A₀ : ℕ}
@@ -215,8 +202,7 @@ theorem loopS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) {C : Chain} (hW : P.
     · refine ⟨rfl, by config_simp, by config_simp, ?_, ⟨fun r hr => ?_, fun r _ => rfl, rfl, rfl, rfl⟩⟩
       · simp (disch := omega) only [Config.nreg_mk, Machine.upd_same, Machine.upd_other]
         exact hX.2.2.2.2.2.2.2.1
-      · unfold Blp at hr; simp only [decide_eq_false_iff_not] at hr
-        simp (disch := omega) only [Config.nreg_mk, Machine.upd_other]
+      · grind [Blp]
   have K₁ := bbd_of_lp R₁
   have X₁ := ctx_of_bbd hX K₁
   have w₁ := e₁.wb_right
@@ -232,9 +218,9 @@ theorem loopS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) {C : Chain} (hW : P.
         rfl, rfl, rfl⟩⟩
       · simp only [Config.nreg_mk, upd_same]
         rw [add_zero, show tS C = 2 * C.m by omega, Nat.mod_self]
-      · simp only [decide_eq_false_iff_not] at hr; simp [hr]
+      · simp_all
   have K₂ : ∀ r, Bbd r = false → c₂.nreg r = c₁.nreg r := fun r hr => R₂.1 r (by
-    unfold Bbd at hr; simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not] at hr ⊢; omega)
+    unfold Bbd at hr; simp at hr ⊢; omega)
   have X₂ := ctx_of_bbd X₁ K₂
   have hI : LI P C γ A₀ c.nmem c c₂ := by
     have e30 : c₂.nreg 180030 = 0 := by rw [R₂.1 _ (by decide), q30]
@@ -245,14 +231,14 @@ theorem loopS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) {C : Chain} (hW : P.
     · rw [e30]; intro j hj; simp [pre] at hj
     · intro x _; rw [R₂.2.2.1, R₁.2.2.1]
     · have h31 : r ≠ 180031 := by
-        unfold Bbd at hr; simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not] at hr; omega
+        unfold Bbd at hr; simp at hr; omega
       rw [R₂.2.1 r (by simpa using h31), R₁.2.1 r (by
         unfold Blp; unfold Bbd at hr
-        simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not] at hr ⊢; omega)]
+        simp at hr ⊢; omega)]
     · rw [R₂.2.2.2.1, R₁.2.2.2.1]
     · rw [R₂.2.2.2.2, R₁.2.2.2.2]
   obtain ⟨c₃, k₃, e₃, ⟨w₃, hI₃⟩, hex, hk₃, hg₃⟩ :=
-    whileLtN_lb (P := P) (W := W) (a := 180030) (b := 180025) (body := bodyS)
+    whileLtN_lb (a := 180030) (b := 180025) (body := bodyS)
       (fun d => WordsBounded W d ∧ LI P C γ A₀ c.nmem c d)
       (fun d => 2 * C.m + 1 - d.nreg 180030) (3300 * C.m + 1400)
       (fun d => 3 * (pre C (d.nreg 180030)).length) (fun d hd => hd.1)
@@ -267,7 +253,7 @@ theorem loopS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) {C : Chain} (hW : P.
   have e30 : c₃.nreg 180030 = 2 * C.m + 1 := by omega
   rw [e30, pre_full] at s19 s24 sL
   have : c₂.nreg 180030 = 0 := by rw [R₂.1 _ (by decide), q30]
-  have hg' : 3 * (pre C (c₃.nreg 180030)).length ≤ 3 * (pre C (c₂.nreg 180030)).length + k₃ := hg₃
+  have hg' := hg₃
   rw [this, e30, pre_full] at hg'
   have hp0 : (pre C 0).length = 0 := by simp [pre]
   rw [hp0] at hg'

@@ -34,16 +34,16 @@ theorem wr_mono {B B' : ℕ → Bool} {s : Stmt} (h : wr B s = true)
   induction s with
   | skip => rfl
   | instr i =>
-    simp only [wr] at h ⊢
-    cases i <;> simp only [wrOK] at h ⊢ <;> first | exact hB _ h | exact h
+    simp [wr] at h ⊢
+    cases i <;> simp [wrOK] at h ⊢ <;> first | exact hB _ h | exact h
   | seq s t ihs iht =>
-    simp only [wr, Bool.and_eq_true] at h ⊢; exact ⟨ihs h.1, iht h.2⟩
+    simp [wr] at h ⊢; exact ⟨ihs h.1, iht h.2⟩
   | ifLtN a b t e iht ihe =>
-    simp only [wr, Bool.and_eq_true] at h ⊢; exact ⟨iht h.1, ihe h.2⟩
+    simp [wr] at h ⊢; exact ⟨iht h.1, ihe h.2⟩
   | ifLtR a b t e iht ihe =>
-    simp only [wr, Bool.and_eq_true] at h ⊢; exact ⟨iht h.1, ihe h.2⟩
-  | whileLtN a b body ih => simp only [wr] at h ⊢; exact ih h
-  | whileLtR a b body ih => simp only [wr] at h ⊢; exact ih h
+    simp [wr] at h ⊢; exact ⟨iht h.1, ihe h.2⟩
+  | whileLtN a b body ih => simp [wr] at h ⊢; exact ih h
+  | whileLtR a b body ih => simp [wr] at h ⊢; exact ih h
 
 /-- A register frame for fewer registers is one for more. -/
 theorem frameB_mono {B B' : ℕ → Bool} {c c' : Config} (h : FrameB B c c')
@@ -85,7 +85,7 @@ def size : BF → ℕ
   | or f g => f.size + g.size + 1
 
 theorem one_le_size (f : BF) : 1 ≤ f.size := by
-  cases f <;> simp only [size] <;> omega
+  cases f <;> simp [size] <;> omega
 
 /-- Every variable register satisfies `p`. -/
 def VarsOK (p : ℕ → Prop) : BF → Prop

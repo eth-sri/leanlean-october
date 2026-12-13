@@ -156,11 +156,11 @@ theorem F₂plus_snd_le {S₂ : Set (Set Point)} (hS₂ : S₂ ⊆ Merge.augChor
   · have hc₀' : c₀ ∈ S₂ := by simpa using hc₀
     have hz' := J.shoot_lend_subset (Or.inr (hS₂ hc₀')) hz
     obtain ⟨y, a, b, -, hy, rfl, -, -⟩ := Merge.augChords_spec (hS₂ hc₀')
-    rw [hz'.1]; exact hy
+    rwa [hz'.1]
   · have hc₀' : c₀ ∈ S₂ := by simpa using hc₀
     have hz' := J.shoot_rend_subset (Or.inr (hS₂ hc₀')) hz
     obtain ⟨y, a, b, -, hy, rfl, -, -⟩ := Merge.augChords_spec (hS₂ hc₀')
-    rw [hz'.1]; exact hy
+    rwa [hz'.1]
   · rw [Chain.chordSet_eq_hseg] at hz
     rw [hz.1, Merge.Junction.whole_vertex_m₁]
     exact J.right.snd_le_top_of_mem_set J.shared_mem_right
@@ -228,7 +228,7 @@ theorem corr_right0x (hP : J.P.Simple) {S₂ : Set (Set Point)}
   refine { hC with hS := S₂x_subset J hS₂, hSfin := S₂x_finite J hS₂f, trans := ?_ }
   rintro c (hc | ⟨hcF, -⟩) q hq hqD hqv
   · exact hC.trans c hc q hq hqD hqv
-  · exact ⟨c, hcF, hq, subset_rfl⟩
+  · grind
 
 /-- The other attachments of a chord of `F₂⁺` are off the open right stretch. -/
 def OffOut (f : Set Point) (P : ℕ) (t : ℝ) : Prop :=
@@ -333,9 +333,9 @@ theorem rlabel_after2 (hP : J.P.Simple) {S₂ : Set (Set Point)}
       lt_min (lt_min hδ hδ₂) (by linarith)))).exists
   have hs1 : s < δ := lt_of_lt_of_le hs.2 ((min_le_left _ _).trans (min_le_left _ _))
   have hs2 : s < δ₂ := lt_of_lt_of_le hs.2 ((min_le_left _ _).trans (min_le_right _ _))
-  have hs3 : t + s < 1 := by linarith [lt_of_lt_of_le hs.2 (min_le_right _ _)]
+  have hs3 : t + s < 1 := by grind
   refine ⟨d, hd, t + s, ⟨by linarith [hs.1], hs3⟩, ?_, h1 s hs.1 hs1 hs3, h2 s hs.1 hs2 hs3⟩
-  rw [← add_assoc]; exact hnc
+  rwa [← add_assoc]
 
 /-- **`RLabel` from the positions just before a position of the right stretch.** -/
 theorem rlabel_before2 (hP : J.P.Simple) {S₂ : Set (Set Point)}
@@ -364,12 +364,11 @@ theorem rlabel_before2 (hP : J.P.Simple) {S₂ : Set (Set Point)}
     exact hnc
   · subst ht00
     obtain ⟨hd0, -⟩ := hsec rfl
-    have hn0 : 0 < (chainModel J.whole).W.n := hC.n_pos
     have hn₂ : 0 < (chainModel J.right).W.n := hC.n₂_pos
     set P := (6 + tpos J.whole J.m₁ + d) % (chainModel J.whole).W.n with hPdef
     set P' := (P + (chainModel J.whole).W.n - 1) % (chainModel J.whole).W.n with hP'def
     have hPm : (6 + tpos J.whole J.m₁ + (d - 1)) % (chainModel J.whole).W.n = P' := by
-      rw [hP'def, hPdef, mod_pred_mod hn0 _ (show 1 ≤ d by omega)]
+      rw [hP'def, hPdef, mod_pred_mod hC.n_pos _ (show 1 ≤ d by omega)]
     have hdq0 : 1 ≤ dq (rL1 J) (rδ J) d := by unfold dq; split_ifs <;> omega
     have hdq1 : dq (rL1 J) (rδ J) (d - 1) = dq (rL1 J) (rδ J) d - 1 := by
       have := (hsec rfl).2; unfold dq; split_ifs <;> omega
@@ -385,10 +384,8 @@ theorem rlabel_before2 (hP : J.P.Simple) {S₂ : Set (Set Point)}
     have hs2 : s < δ₂ := lt_of_lt_of_le hs.2 ((min_le_left _ _).trans (min_le_right _ _))
     have hs3 : s < 1 := lt_of_lt_of_le hs.2 (min_le_right _ _)
     refine ⟨d - 1, by omega, 1 - s, ⟨by linarith, by linarith [hs.1]⟩, ?_, ?_, ?_⟩
-    · rw [hPm, show ((P' : ℕ) : ℝ) + (1 - s) = ((P' : ℕ) : ℝ) + 1 - s by ring]; exact hnc
-    · rw [hPm]; exact h1b rfl s hs.1 hs1
-    · rw [hPm₂]; exact h2b rfl s hs.1 hs2
-
+    · grind
+    all_goals simp_all
 /-- **A chord of `S₂` containing a chord of `F₂⁺` attached at a position of the right stretch is
 attached at the corresponding position of the walk of `C₂`.** -/
 theorem attach_counterpart2 (hP : J.P.Simple) {S₂ : Set (Set Point)}
@@ -408,8 +405,8 @@ theorem attach_counterpart2 (hP : J.P.Simple) {S₂ : Set (Set Point)}
     rw [← hw₂]; exact hC.hM₂.trace _ (Nat.mod_lt _ hC.n₂_pos) t ht0 ht1.le
   obtain ⟨y, a, b, hH, -, hcdef, -, -⟩ := Merge.augChords_spec hc
   obtain ⟨y₁, a₁, b₁, hH₁, -, hfdef⟩ := F₂plus_subset J hS₂ hf
-  have hwf : w ∈ f := hfA.2.2.2.1
-  have hwc : w ∈ c := hfc hwf
+  have hwf := hfA.2.2.2.1
+  have hwc := hfc hwf
   obtain ⟨rf, hrf, hlf⟩ := hfA.2.2.2.2
   have hsecEq := hC.sideLeft_eq hd hsec
   have hab₁ := hH₁.lt
@@ -458,9 +455,9 @@ theorem no_tie_at_top2 (hP : J.P.Simple) {S₂ : Set (Set Point)}
   have hC := corr_right0 J hP hS₂ hS₂f
   have hM := hC.hM
   have hF := hC.hF
-  set W := (chainModel J.whole).W with hWdef
+  set W := (chainModel J.whole).W
   set W₂ := (chainModel J.right).W with hW₂def
-  set P := (6 + tpos J.whole J.m₁ + d) % W.n with hPdef
+  set P := (6 + tpos J.whole J.m₁ + d) % W.n
   set P₂ := (6 + tpos J.right 0 + dq (rL1 J) (rδ J) d) % W₂.n with hP₂def
   have hsec' : (0 : ℝ) = 0 → d ≠ 0 ∧ d ≠ rL1 J := fun _ => hsec
   -- east and west chords
@@ -468,8 +465,7 @@ theorem no_tie_at_top2 (hP : J.P.Simple) {S₂ : Set (Set Point)}
       SideAttach W ce P 0 ∧ SideAttach W cw P 0 ∧ (∀ z ∈ ce, (sidePt W P 0).1 ≤ z.1) ∧
       (∀ z ∈ cw, z.1 ≤ (sidePt W P 0).1) := by
     rcases hM.tie_pair hF he he' hne hA hA' with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · exact ⟨e, e', he, he', hA, hA', h1, h2⟩
-    · exact ⟨e', e, he', he, hA', hA, h2, h1⟩
+    all_goals grind
   obtain ⟨-, s₁, s₂, hs₁, hs₂, hsE, hsW⟩ := hM.tie_setup (hF hce) (hF hcw) hAe hAw hE hW
   obtain ⟨-, hhor, -⟩ := hM.tie_shape hF hce hcw hAe hAw hE hW
   have hv : (chainModel J.whole).wa P = J.right.top := by
@@ -491,8 +487,7 @@ theorem no_tie_at_top2 (hP : J.P.Simple) {S₂ : Set (Set Point)}
   have hm1 := J.right.one_le
   rcases lt_or_gt_of_ne hhor with hdown | hup
   · -- the leaving edge goes down: the upward direction is in the sector
-    have hB2 : ((chainModel J.whole).wb P - (chainModel J.whole).wa P).2 < 0 := by
-      simp only [Prod.snd_sub]; linarith
+    have hB2 : ((chainModel J.whole).wb P - (chainModel J.whole).wa P).2 < 0 := by simp_all
     obtain ⟨-, hX⟩ := Tie.ccw_down hs₂ hB2 hsW
     have hup : ∀ ε > (0 : ℝ), sideLeft W₂ P₂ 0 ((J.right.top.1, J.right.top.2 + ε) : Point) := by
       intro ε hε
@@ -523,17 +518,17 @@ theorem no_tie_at_top2 (hP : J.P.Simple) {S₂ : Set (Set Point)}
     · rw [div_le_one (by linarith)]; linarith [min_le_right (r / 2) ((J.right.radius - J.right.top.2) / 2)]
     · apply Geometry.point_ext
       · simp [Geometry.lerp, Chain.slitTop]
-      · simp only [Geometry.lerp_snd, Chain.slitTop]
+      · simp [Geometry.lerp_snd, Chain.slitTop]
         rw [div_mul_cancel₀ _ (by linarith)]
   · -- the leaving edge goes up: both neighbours would be above the top
     have hB2 : 0 < ((chainModel J.whole).wb P - (chainModel J.whole).wa P).2 := by
-      simp only [Prod.snd_sub]; linarith
+      simp [Prod.snd_sub]; linarith
     obtain ⟨hA2, -⟩ := Tie.ccw_up hs₁ hB2 hsE
     rw [hnext, hv] at hB2
     rw [hprev, show (chainModel J.whole).wa P = W.vtx P from rfl] at hA2
     have hvP : W.vtx P = J.right.top := hv
     rw [hvP] at hA2
-    simp only [Prod.snd_sub] at hB2 hA2
+    simp [Prod.snd_sub] at hB2 hA2
     rw [hP₂i] at hB2 hA2
     rcases lt_or_eq_of_le hi with hi' | hi'
     · have e1 : (i + 6 + 1) % W₂.n = (i + 1) + 6 := by
@@ -565,12 +560,11 @@ theorem rlabel_before0_2 (hP : J.P.Simple) {S₂ : Set (Set Point)}
   have hC := corr_right0 J hP hS₂ hS₂f
   obtain ⟨δ, hδ, -, h1b⟩ := hW
   obtain ⟨δ₂, hδ₂, -, h2b⟩ := hW₂
-  have hn0 : 0 < (chainModel J.whole).W.n := hC.n_pos
   have hn₂ : 0 < (chainModel J.right).W.n := hC.n₂_pos
   set P := (6 + tpos J.whole J.m₁ + d) % (chainModel J.whole).W.n with hPdef
   set P' := (P + (chainModel J.whole).W.n - 1) % (chainModel J.whole).W.n with hP'def
   have hPm : (6 + tpos J.whole J.m₁ + (d - 1)) % (chainModel J.whole).W.n = P' := by
-    rw [hP'def, hPdef, mod_pred_mod hn0 _ hd1]
+    rw [hP'def, hPdef, mod_pred_mod hC.n_pos _ hd1]
   have hPm₂ : (6 + tpos J.right 0 + dq (rL1 J) (rδ J) (d - 1)) % (chainModel J.right).W.n =
       ((6 + tpos J.right 0 + (dq (rL1 J) (rδ J) (d - 1) + 1)) % (chainModel J.right).W.n +
         (chainModel J.right).W.n - 1) % (chainModel J.right).W.n := by
@@ -584,9 +578,9 @@ theorem rlabel_before0_2 (hP : J.P.Simple) {S₂ : Set (Set Point)}
   have hs2 : s < δ₂ := lt_of_lt_of_le hs.2 ((min_le_left _ _).trans (min_le_right _ _))
   have hs3 : s < 1 := lt_of_lt_of_le hs.2 (min_le_right _ _)
   refine ⟨d - 1, by omega, 1 - s, ⟨by linarith, by linarith [hs.1]⟩, ?_, ?_, ?_⟩
-  · rw [hPm, show ((P' : ℕ) : ℝ) + (1 - s) = ((P' : ℕ) : ℝ) + 1 - s by ring]; exact hnc
-  · rw [hPm]; exact h1b rfl s hs.1 hs1
-  · rw [hPm₂]; exact h2b rfl s hs.1 hs2
+  · grind
+  · simp_all
+  · simp_all
 
 end JunctionFacts2
 
@@ -658,10 +652,7 @@ theorem local_step2 (hP : J.P.Simple) {Q : Polygon}
   swap
   · -- no tie
     push Not at htie
-    have huW : ∀ e' ∈ F₂plus J S₂, SideAttach W e' P t → e' = f := by
-      intro e' he' hA'
-      by_contra hne
-      exact htie e' he' hne hA'
+    have huW : ∀ e' ∈ F₂plus J S₂, SideAttach W e' P t → e' = f := by grind
     have huW₂ : ∀ c' ∈ S₂x J S₂, SideAttach W₂ c' P₂ t → c' = c := by
       intro c' hc' hA'
       obtain ⟨e'', he'', hec'', -, hA''⟩ := hCx.transfer hd ht0 ht1 hsec hc' hA'
@@ -763,7 +754,6 @@ theorem ccw_corner_west {a x : ℝ} {A B : Point} (ha : 0 < a) (hA : A.2 ≤ 0) 
   obtain ⟨a1, a2⟩ := A
   simp only at hA hB
   simp only [sideCcw, sideCross, sideDot] at h ⊢
-  have hxa : 0 < -(a * x) := by nlinarith
   rcases lt_trichotomy a1 0 with h1 | h1 | h1
   · rcases hA.lt_or_eq with h2 | h2
     · left
@@ -772,8 +762,7 @@ theorem ccw_corner_west {a x : ℝ} {A B : Point} (ha : 0 < a) (hA : A.2 ≤ 0) 
       subst h2
       rcases h with ⟨h3, h4, h5⟩ | ⟨h3, h4 | h4⟩ | ⟨h3, h4, h5⟩ | ⟨h3, h4, h5 | h5⟩
       · nlinarith
-      · have hb : b2 < 0 := by nlinarith
-        nlinarith
+      · nlinarith
       · nlinarith
       · have hb : b2 = 0 := by
           have : b2 * a1 = 0 := by linarith
@@ -792,16 +781,12 @@ theorem ccw_corner_west {a x : ℝ} {A B : Point} (ha : 0 < a) (hA : A.2 ≤ 0) 
           rcases mul_eq_zero.1 this with h | h
           · exact h
           · linarith
-        subst hb
-        have : b1 < 0 := by nlinarith
         nlinarith
   · subst h1
     rcases hA.lt_or_eq with h2 | h2
     · right; right; left
       exact ⟨by ring, by nlinarith, by nlinarith⟩
-    · exfalso
-      subst h2
-      rcases h with ⟨h3, -, -⟩ | ⟨h3, -⟩ | ⟨-, h4, -⟩ | ⟨-, h4, -⟩ <;> nlinarith
+    · simp_all
   · right; left
     exact ⟨by nlinarith, Or.inl (by nlinarith)⟩
 
@@ -814,7 +799,6 @@ theorem ccw_corner_east {a x : ℝ} {A B : Point} (ha : 0 < a) (hA : A.2 ≤ 0) 
   obtain ⟨a1, a2⟩ := A
   simp only at hA hB
   simp only [sideCcw, sideCross, sideDot] at h ⊢
-  have hxa : 0 < x * a := by nlinarith
   rcases lt_trichotomy b1 0 with h1 | h1 | h1
   · right; left
     exact ⟨by nlinarith, Or.inr (by nlinarith)⟩
@@ -822,9 +806,7 @@ theorem ccw_corner_east {a x : ℝ} {A B : Point} (ha : 0 < a) (hA : A.2 ≤ 0) 
     rcases hB.lt_or_eq with h2 | h2
     · right; right; left
       exact ⟨by ring, by nlinarith, by nlinarith⟩
-    · exfalso
-      subst h2
-      rcases h with ⟨h3, -, -⟩ | ⟨h3, -⟩ | ⟨-, h4, -⟩ | ⟨-, h4, -⟩ <;> nlinarith
+    · simp_all
   · rcases hB.lt_or_eq with h2 | h2
     · left
       exact ⟨by nlinarith, by nlinarith, by nlinarith⟩
@@ -835,7 +817,7 @@ theorem ccw_corner_east {a x : ℝ} {A B : Point} (ha : 0 < a) (hA : A.2 ≤ 0) 
       · nlinarith
       · nlinarith
       · nlinarith
-      · exact h5 (by ring)
+      · simp_all
       · nlinarith
 
 /-- **An admissible chord through a point off the domain** is a horizontal segment from it. -/
@@ -847,7 +829,7 @@ theorem seg_of_end {M : Model} (hM : WalkAx M) {c : Set Point} (hc : c ∈ M.Adm
   obtain ⟨s, hs0, hs1, hs⟩ := Geometry.mem_segment_iff_lerp.1 hue'
   rcases hs0.lt_or_eq with hs0 | hs0
   · rcases hs1.lt_or_eq with hs1 | hs1
-    · exact absurd (hs ▸ hopen s ⟨hs0, hs1⟩) huD
+    · simp_all
     · rw [hs1, Geometry.lerp_one] at hs
       exact ⟨a, fun h => hab (h.trans hs), by rw [hs]; exact hy, by
         rw [heq, hs, Geometry.segment_comm]⟩
@@ -898,7 +880,7 @@ theorem ray_dir_eq {u : Point} {σ σ' T T' : ℝ} (hσ : σ = 1 ∨ σ = -1) (h
     (hT : 0 < T) (hmem : ∃ s, 0 ≤ s ∧ s ≤ T' ∧ rayPt u σ T = rayPt u σ' s) : σ = σ' := by
   obtain ⟨s, hs0, -, h⟩ := hmem
   have h1 := congrArg Prod.fst h
-  simp only [rayPt] at h1
+  simp [rayPt] at h1
   rcases hσ with rfl | rfl <;> rcases hσ' with rfl | rfl
   · rfl
   · exfalso; nlinarith
@@ -924,15 +906,13 @@ theorem faces_around_vertex {M : Model} (hGM : GoodModel M) {Q : Polygon} {F : S
   obtain ⟨δ₂, hδ₂, h2⟩ := exists_of_eventually_gt (sideInArc_eventually_sub hin)
   refine ⟨X, hX, ⟨δ₁, hδ₁, fun s h0 h1' h2' => ?_⟩,
     ⟨min δ₂ 1, lt_min hδ₂ one_pos, fun h => absurd h (lt_irrefl 0), fun _ s h0 h1' => ?_⟩⟩
-  · rw [zero_add] at h2' ⊢
-    exact hfac p s hp h0 h2' (h1 s h0 h1')
+  · simp_all
   · have hs1 : s < 1 := lt_of_lt_of_le h1' (min_le_right _ _)
     have hsδ : s < δ₂ := lt_of_lt_of_le h1' (min_le_left _ _)
     rw [prev_mod hp hp0]
     refine hfac (p - 1) (1 - s) (by omega) (by linarith) (by linarith) ?_
-    have : ((p - 1 : ℕ) : ℝ) + (1 - s) = (p : ℝ) - s := by
-      rw [Nat.cast_sub hp0]; push_cast; ring
-    rw [this]; exact h2 s h0 hsδ
+    have : ((p - 1 : ℕ) : ℝ) + (1 - s) = (p : ℝ) - s := by simp_all
+    simp_all
 
 variable (J : Merge.Junction)
 
@@ -955,18 +935,17 @@ theorem copy_facts (hδ : 0 < rδ J) :
   have hn₂ : (chainModel J.right).W.n = 2 * J.right.m + 7 := cm_n J.right
   have hm := J.right.one_le
   have g2' : (6 + tpos J.right 0 + rL1 J + rδ J) % (chainModel J.right).W.n = 6 := by
-    rw [add_assoc]; exact g2
+    rwa [add_assoc]
   refine ⟨g1, g2', by rw [g1, Chazelle.Chain.sidePt_zero, v26],
     by rw [g2', Chazelle.Chain.sidePt_zero, v6], fun x => ?_, fun x => ?_⟩
   · rw [g1, Chazelle.Chain.sideLeft_zero]
-    have e1 : (2 * J.right.m + 6 + 1) % (chainModel J.right).W.n = 0 := by
-      rw [hn₂, show 2 * J.right.m + 6 + 1 = 2 * J.right.m + 7 by ring, Nat.mod_self]
+    have e1 : (2 * J.right.m + 6 + 1) % (chainModel J.right).W.n = 0 := by simp_all
     have e2 : (2 * J.right.m + 6 + (chainModel J.right).W.n - 1) % (chainModel J.right).W.n =
         2 * J.right.m + 5 := by
       rw [hn₂, show 2 * J.right.m + 6 + (2 * J.right.m + 7) - 1 = (2 * J.right.m + 5) +
         (2 * J.right.m + 7) by omega, Nat.add_mod_right]
       exact Nat.mod_eq_of_lt (by omega)
-    rw [e1, e2, v0, v25, v26]
+    simp_all
   · rw [g2', Chazelle.Chain.sideLeft_zero]
     have e1 : (6 + 1) % (chainModel J.right).W.n = 7 := by
       rw [hn₂]; exact Nat.mod_eq_of_lt (by omega)
@@ -974,7 +953,7 @@ theorem copy_facts (hδ : 0 < rδ J) :
       rw [hn₂, show 6 + (2 * J.right.m + 7) - 1 = 5 + (2 * J.right.m + 7) by omega,
         Nat.add_mod_right]
       exact Nat.mod_eq_of_lt (by omega)
-    rw [e1, e2, v7, v5, v6]
+    grind
 
 /-- **The direction of a chord at a copy of the split vertex**: a chord of `C₂` attached at the
 copy before the slit goes west, at the copy after it east. -/
@@ -996,7 +975,7 @@ theorem copy_dir (hP : J.P.Simple) (hδ : 0 < rδ J) {c : Set Point}
         sideLeft (chainModel J.right).W P 0 (rayPt J.right.top σ 1) ∧
         ∀ z ∈ c, ∃ s, 0 ≤ s ∧ s ≤ T ∧ z = rayPt J.right.top σ s := by
     intro P hpu hA
-    have hu : J.right.top ∈ c := hpu ▸ hA.2.2.2.1
+    have hu := hpu ▸ hA.2.2.2.1
     have huD : J.right.top ∉ (chainModel J.right).D := by
       rw [← hpu]; exact hM₂.trace _ hA.1 0 le_rfl zero_le_one
     obtain ⟨w, hwu, hwy, hcw⟩ := seg_of_end hM₂ hc hu huD
@@ -1012,7 +991,7 @@ theorem copy_dir (hP : J.P.Simple) (hδ : 0 < rδ J) {c : Set Point}
     have hneg := ccw_up_left (by linarith) hA0 hsl
     intro z hz
     obtain ⟨s, hs0, -, rfl⟩ := hseg z hz
-    simp only [rayPt]
+    simp [rayPt]
     nlinarith
   · intro hA
     obtain ⟨σ, T, hσ, -, hsl, hseg⟩ := shape _ hp2 hA
@@ -1022,7 +1001,7 @@ theorem copy_dir (hP : J.P.Simple) (hδ : 0 < rδ J) {c : Set Point}
     have hpos := ccw_up_right (by linarith) hB0 hsl
     intro z hz
     obtain ⟨s, hs0, -, rfl⟩ := hseg z hz
-    simp only [rayPt]
+    simp [rayPt]
     nlinarith
 
 /-- **The copy of a chord at the split vertex**: a chord of `C` attached at the split vertex of
@@ -1061,8 +1040,7 @@ theorem split_copy (hP : J.P.Simple) (hδ : 0 < rδ J) {f c : Set Point}
   obtain ⟨σ', T', hσ', -, -, hseg'⟩ := seg_ray hwu' hwy'
   have hσσ : σ = σ' := by
     refine ray_dir_eq (u := u) (T' := T') hσ hσ' hT ?_
-    have : rayPt u σ T ∈ Chazelle.segment u w' := by
-      rw [← hcw]; exact hfc (hfw ▸ hray T hT.le le_rfl)
+    have : rayPt u σ T ∈ Chazelle.segment u w' := by grind
     obtain ⟨s, hs0, hs1', he⟩ := hseg' _ this
     exact ⟨s, hs0, hs1', he⟩
   subst hσσ
@@ -1070,7 +1048,7 @@ theorem split_copy (hP : J.P.Simple) (hδ : 0 < rδ J) {f c : Set Point}
   · right
     refine ⟨fun z hz => ?_, attach_of_sideLeft_seg (Nat.mod_lt _ hn₂) hp2 ?_ hcw hseg'⟩
     · obtain ⟨s, hs0, -, rfl⟩ := hseg' z (hcw ▸ hz)
-      simp only [rayPt]; linarith
+      simp [rayPt]; linarith
     · rw [hs2]
       unfold sideLeftOf
       rw [rayPt_sub_self, slitTop_sub_top]
@@ -1078,7 +1056,7 @@ theorem split_copy (hP : J.P.Simple) (hδ : 0 < rδ J) {f c : Set Point}
   · left
     refine ⟨fun z hz => ?_, attach_of_sideLeft_seg (Nat.mod_lt _ hn₂) hp1 ?_ hcw hseg'⟩
     · obtain ⟨s, hs0, -, rfl⟩ := hseg' z (hcw ▸ hz)
-      simp only [rayPt]; linarith
+      simp [rayPt]; linarith
     · rw [hs1]
       unfold sideLeftOf
       rw [rayPt_sub_self, slitTop_sub_top]
@@ -1202,24 +1180,23 @@ theorem split_step (hP : J.P.Simple) {Q : Polygon} {S₂ : Set (Set Point)}
   have hSx := S₂x_family J hS₂ hF
   have hM := hC.hM
   have hM₂ := hC.hM₂
-  have hFs : F₂plus J S₂ ⊆ (chainModel J.whole).Adm := hC.hF
-  have hSs : S₂x J S₂ ⊆ (chainModel J.right).Adm := S₂x_subset J hS₂.2.1
+  have hFs := hC.hF
+  have hSs := S₂x_subset J hS₂.2.1
   have hGM : GoodModel (chainModel J.whole) := Or.inl ⟨J.whole, hP, rfl⟩
   have hGM₂ : GoodModel (chainModel J.right) := Or.inl ⟨J.right, hP, rfl⟩
   obtain ⟨hL1, -, hL2, -, hlt⟩ := caseG_consts J hδ
   have hτ' := tpos_lt J.right 0
-  have hm2 : J.right.m = J.m₂ := rfl
   have hL1pos : 1 ≤ rL1 J := by omega
   have hd : rL1 J < rL1 J + rL2 J := by omega
   obtain ⟨hpt, -⟩ := split_facts J hδ
   obtain ⟨hk1, hk2, hp1, hp2, -, -⟩ := copy_facts J hδ
   have hn₂ := cm_n J.right
-  set W := (chainModel J.whole).W with hWdef
+  set W := (chainModel J.whole).W
   set W₂ := (chainModel J.right).W with hW₂def
-  set Pu := (6 + tpos J.whole J.m₁ + rL1 J) % W.n with hPudef
+  set Pu := (6 + tpos J.whole J.m₁ + rL1 J) % W.n
   set k₁ := (6 + tpos J.right 0 + rL1 J) % W₂.n with hk₁def
   set k₂ := (6 + tpos J.right 0 + rL1 J + rδ J) % W₂.n with hk₂def
-  set u := J.right.top with hudef
+  set u := J.right.top
   have hk₂' : (6 + tpos J.right 0 + (rL1 J + rδ J)) % W₂.n = k₂ := by rw [← add_assoc]
   have hk1n : k₁ < W₂.n := Nat.mod_lt _ hC.n₂_pos
   have hk2n : k₂ < W₂.n := Nat.mod_lt _ hC.n₂_pos
@@ -1233,7 +1210,7 @@ theorem split_step (hP : J.P.Simple) {Q : Polygon} {S₂ : Set (Set Point)}
     have e : 6 + tpos J.right 0 + dq (rL1 J) (rδ J) (rL1 J) =
         6 + tpos J.right 0 + rL1 J + rδ J := by
       unfold dq; rw [ite_eq_right (lt_irrefl _)]; ring
-    rw [e]; exact h2
+    rwa [e]
   have hRLb : ∀ X, BeforeFaces (chainModel J.whole) Pu 0 G →
       BeforeFaces (chainModel J.right) k₁ 0 X → RLabel J S₂ G X := by
     intro X h1 h2
@@ -1241,7 +1218,7 @@ theorem split_step (hP : J.P.Simple) {Q : Polygon} {S₂ : Set (Set Point)}
     have e : 6 + tpos J.right 0 + (dq (rL1 J) (rδ J) (rL1 J - 1) + 1) =
         6 + tpos J.right 0 + rL1 J := by
       unfold dq; rw [ite_eq_left (by omega)]; omega
-    rw [e]; exact h2
+    rwa [e]
   -- the leaving edge at the split vertex is not above it
   have hwa : (chainModel J.whole).wa Pu = u := by
     rw [← hpt, Chazelle.Chain.sidePt_zero]; rfl
@@ -1252,11 +1229,11 @@ theorem split_step (hP : J.P.Simple) {Q : Polygon} {S₂ : Set (Set Point)}
     obtain ⟨-, g2, -, -, -, -, -, v7⟩ := gap_walk J hδ
     rw [edq, g2] at e
     have e7 : sideNext W₂ 6 = J.right.sideTour J.right.sideBeta 1 := by
-      unfold Chazelle.Chain.sideNext; rw [hn₂, Nat.mod_eq_of_lt (by omega)]; exact v7
+      unfold Chazelle.Chain.sideNext; rwa [hn₂, Nat.mod_eq_of_lt (by omega)]
     show (sideNext W Pu).2 ≤ u.2
     rw [e, e7]
     have := sideTour_sub_top_snd J.right J.right.sideBeta 1
-    simp only [Prod.snd_sub] at this
+    simp [Prod.snd_sub] at this
     linarith
   have hinPu : 0 < off W.n ((6 + tpos J.whole J.m₁ : ℕ) : ℝ) ((Pu : ℝ) + 0) ∧
       off W.n ((6 + tpos J.whole J.m₁ : ℕ) : ℝ) ((Pu : ℝ) + 0) < ((rL1 J + rL2 J : ℕ) : ℝ) := by
@@ -1323,7 +1300,7 @@ theorem split_step (hP : J.P.Simple) {Q : Polygon} {S₂ : Set (Set Point)}
           fun e' he' hA' => by_contra fun h => htie e' he' h hA'
         have hGa := (FW1 huniq).1 (by norm_num)
         have hnc := (other_copy_not_cut J hP hS₂.2.1 hS₂.1 hδ hf (hSs hc) hfc hfA huniq).1 hcW
-        obtain ⟨X, hX, hXa, hXb⟩ := faces_around_vertex hGM₂ hS₂ hk2n (by rw [hk2]; norm_num)
+        obtain ⟨X, hX, hXa, hXb⟩ := faces_around_vertex hGM₂ hS₂ hk2n (by omega)
           hnc
         exact Or.inl ⟨hgapV, X, ⟨hδ, hX, Or.inr hXb⟩, hRLa X hGa hXa⟩
     · -- below `c`: faced before the split vertex in both walks
@@ -1379,7 +1356,7 @@ theorem split_step (hP : J.P.Simple) {Q : Polygon} {S₂ : Set (Set Point)}
           fun e' he' hA' => by_contra fun h => htie e' he' h hA'
         have hGb := (FW1 huniq).2 (by norm_num)
         have hnc := (other_copy_not_cut J hP hS₂.2.1 hS₂.1 hδ hf (hSs hc) hfc hfA huniq).2 hcE
-        obtain ⟨X, hX, hXa, hXb⟩ := faces_around_vertex hGM₂ hS₂ hk1n (by rw [hk1]; omega)
+        obtain ⟨X, hX, hXa, hXb⟩ := faces_around_vertex hGM₂ hS₂ hk1n (by omega)
           hnc
         exact Or.inl ⟨hgapV, X, ⟨hδ, hX, Or.inl hXa⟩, hRLb X hGb hXb⟩
     · -- below `c`: faced after the split vertex in both walks

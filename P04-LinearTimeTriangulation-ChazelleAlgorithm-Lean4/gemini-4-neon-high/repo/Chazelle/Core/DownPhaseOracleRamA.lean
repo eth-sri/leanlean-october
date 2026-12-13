@@ -57,8 +57,8 @@ theorem saveS_exec {P : Polygon} {W : ℕ} (b : ℕ) (hb : b + 13 < 170000) (c :
       c'.nreg 170013 = c.nreg (b + 13) ∧
       (∀ r, ¬ (170000 ≤ r ∧ r < 170014) → c'.nreg r = c.nreg r) ∧ c'.rreg = c.rreg ∧
       c'.nmem = c.nmem ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
-  obtain ⟨c', e, h1, h2, h3, h4, h5, h6⟩ := SweepPrim.copies_exec (P := P) (saveL b) c hw
-    (by intro p hp q hq; simp only [saveL, List.mem_cons, List.not_mem_nil, or_false] at hp hq
+  obtain ⟨c', e, h1, h2, h3, h4, h5, h6⟩ := SweepPrim.copies_exec (saveL b) c hw
+    (by intro p hp q hq; simp [saveL] at hp hq
         rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
         rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
         simp <;> omega)
@@ -76,7 +76,7 @@ theorem saveS_exec {P : Polygon} {W : ℕ} (b : ℕ) (hb : b + 13 < 170000) (c :
     · exact h1 (170007, b + 7) (by simp [saveL])
     · exact h1 (170008, b + 8) (by simp [saveL])
     · exact h1 (170009, b + 9) (by simp [saveL])
-  · simp only [saveL, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false]
+  · simp [saveL]
     omega
 
 /-- The set-up: constants, the host record, the flag of the running minimum. -/
@@ -146,21 +146,12 @@ theorem initI_exec {P : Polygon} {W : ℕ} (c : Config)
       True ∧ c₁.rreg = c.rreg ∧ c₁.rmem = c.rmem ∧
       c₁.output = c.output := by
     unfold initI
-    exec_block
-    all_goals first | omega | (config_simp; omega) | skip
-    refine ⟨rfl, by config_simp, by config_simp, by config_simp, by config_simp, by config_simp,
-      by config_simp, by config_simp, by config_simp, by config_simp, by config_simp,
-      by config_simp, ?_, ?_, ?_, ?_, fun a ha => ?_, trivial, rfl, rfl, rfl⟩
-    · simp only [Config.nmem_mk, upd]; split_ifs <;> first | rfl | omega
-    · simp only [Config.nmem_mk, upd]; split_ifs <;> first | rfl | omega
-    · simp only [Config.nmem_mk, upd]; split_ifs <;> first | rfl | omega
-    · simp only [Config.nmem_mk, upd]; split_ifs <;> first | rfl | omega
-    · simp only [Config.nmem_mk, upd]; split_ifs <;> first | rfl | omega
+    exec_block_grind
   have fM := BuildRam.exec_frameM e₁ wrM_initI
   replace rest : ∀ r, ¬ BinitR r → c₁.nreg r = c.nreg r := fun r hr =>
     fM.1 r (by unfold BinitB; unfold BinitR at hr; simpa using hr)
   have w₁ := e₁.wb_right
-  have hb : c₁.nreg 170011 = 1 := q11
+  have hb := q11
   -- the orientation bit
   obtain ⟨c₂, k₂, e₂, hk₂, b14, bl, r₂⟩ : ∃ c₂ k₂, Exec P W bitI c₁ c₂ k₂ ∧ k₂ ≤ 5 ∧
       (c₂.nreg 170014 = 1 ↔ c₁.nreg 170093 = 1) ∧ c₂.nreg 170014 ≤ 1 ∧
@@ -168,20 +159,20 @@ theorem initI_exec {P : Polygon} {W : ℕ} (c : Config)
     unfold bitI
     by_cases h1 : c₁.nreg 170093 < c₁.nreg 170011
     · refine ⟨_, _, .ifLtN_true h1 (Exec.constN w₁ 170014 0 (by omega)), by omega, ?_, ?_, ?_⟩
-      · simp only [upd_same]; omega
-      · simp only [upd_same]; omega
-      · simp only [upd_same]
+      · simp; omega
+      · simp_all
+      · simp
     by_cases h2 : c₁.nreg 170011 < c₁.nreg 170093
     · refine ⟨_, _, .ifLtN_false h1 (.ifLtN_true h2 (Exec.constN w₁ 170014 0 (by omega))),
         by omega, ?_, ?_, ?_⟩
-      · simp only [upd_same]; omega
-      · simp only [upd_same]; omega
-      · simp only [upd_same]
+      · simp; omega
+      · simp_all
+      · simp
     · refine ⟨_, _, .ifLtN_false h1 (.ifLtN_false h2 (Exec.constN w₁ 170014 1 (by omega))),
         by omega, ?_, ?_, ?_⟩
-      · simp only [upd_same]; exact ⟨fun _ => by omega, fun _ => trivial⟩
-      · simp only [upd_same]; omega
-      · simp only [upd_same]
+      · grind
+      · rfl
+      · simp
   have k : ∀ r, r ≠ 170014 → c₂.nreg r = c₁.nreg r := fun r hr => by
     rw [r₂]; simp [upd, hr]
   refine ⟨c₂, _, .seq e₁ e₂, by omega, by omega, by rw [k _ (by omega)]; exact q10,
@@ -191,13 +182,11 @@ theorem initI_exec {P : Polygon} {W : ℕ} (c : Config)
     by rw [b14, q93], bl, by rw [k _ (by omega)]; exact q15, by rw [k _ (by omega)]; exact qA,
     by rw [k _ (by omega)]; exact q70, ?_, ?_, ?_, ?_, fun a ha => ?_, fun r hr => ?_, ?_, ?_, ?_⟩
   all_goals first
-    | (rw [r₂]; simp only [Config.nmem_mk]; first | exact m0 | exact m1 | exact m2 | exact m3)
+    | (rw [r₂]; simp [Config.nmem_mk]; first | exact m0 | exact m1 | exact m2 | exact m3)
     | skip
   · rw [r₂]; exact mlo a ha
   · rw [k r (by unfold BinitR at hr; omega)]; exact rest r hr
-  · rw [r₂]; exact rr
-  · rw [r₂]; exact rm
-  · rw [r₂]; exact ro
+  all_goals rwa [r₂]
 
 end
 

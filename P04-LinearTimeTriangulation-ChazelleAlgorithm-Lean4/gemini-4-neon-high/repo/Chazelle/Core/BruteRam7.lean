@@ -53,7 +53,7 @@ theorem pre_full (C : Chain) : pre C (2 * C.m + 1) = bruteList C := by
   rw [List.filter_flatMap, List.map_flatMap]
   congr 1
   funext i
-  simp only [List.filter_cons, List.filter_nil, decide_eq_true_eq]
+  simp [List.filter_cons, List.filter_nil]
   split_ifs <;> simp
 
 /-- Appending a triple to a chord list in memory. -/
@@ -69,12 +69,8 @@ theorem chordList_snoc {m m' : ℕ → ℕ} {L : ℕ} {l : List (ℕ × ℕ × �
       rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_append_left hi]
     rw [e]
     obtain ⟨h1, h2, h3⟩ := h i hi
-    refine ⟨?_, ?_, ?_⟩ <;>
-      simp (disch := omega) only [Machine.upd_other] <;> assumption
-  · have e : (l ++ [x]).getD l.length (0, 0, 0) = x := by
-      rw [List.getD_eq_getElem?_getD, List.getElem?_append_right le_rfl]; simp
-    rw [e]
-    refine ⟨?_, ?_, ?_⟩ <;> simp (disch := omega) only [Machine.upd_same, Machine.upd_other]
+    grind
+  · simp_all
 
 /-- The value of `trip`. -/
 theorem trip_eq {C : Chain} {i d : ℕ} (hsn : C.s + C.m + 1 ≤ C.P.n) :
@@ -93,7 +89,6 @@ theorem trip_eq {C : Chain} {i d : ℕ} (hsn : C.s + C.m + 1 ≤ C.P.n) :
 /-- Emit the chord of direction `d` if its bit (`180041 + d`) is set. -/
 def emitB (d : ℕ) : Stmt := .ifLtN (180041 + d) 180011 .skip (emitS d)
 
-set_option maxHeartbeats 1000000 in
 theorem emitB_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 8 ≤ W) (hW4 : 4 * P.n ≤ W)
     {C : Chain} (hC : C.P = Qof P) (hsn : C.s + C.m + 1 ≤ P.n) {d i : ℕ} (hd : d ≤ 1)
     (_hi : i ≤ 2 * C.m) (c : Config) (hw : WordsBounded W c)
@@ -114,18 +109,18 @@ theorem emitB_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 8 ≤ W)
   have hk := C.sideIdx_le C.sideBeta i
   by_cases hE : Emit C i d
   · simp only [hE, ite_true]
-    obtain ⟨c', k, e, hk', hk7, p24, p19, pm, R, rr, rm, o⟩ := emitS_exec (P := P) (d := d) hG hW hW4 hC
+    obtain ⟨c', k, e, hk', hk7, p24, p19, pm, R, rr, rm, o⟩ := emitS_exec (d := d) hG hW hW4 hC
       hsn hd hk c hw hS hF (A := L + 3 * l.length) (len := l.length) (p := i + 6) h24 h19 h44
       (by omega) (by omega)
     refine ⟨c', _, .ifLtN_false (by rw [he.2 hE, hS.2.2.1]; omega) e, by omega,
       by simp; omega, ?_, ?_, ?_, ?_, R, rr, rm, o⟩
-    · rw [p24]; simp; ring
-    · rw [p19]; simp
+    · grind
+    · simp_all
     · refine chordList_snoc hl _ ?_
       rw [pm, trip_eq (by rw [hC, show (Qof P).n = P.n from shear_n _ _]; exact hsn)]
     · intro x hx; rw [pm]; simp (disch := omega) only [Machine.upd_other]; exact hM x hx
   · simp only [hE, ite_false, List.append_nil]
-    have h0 : c.nreg (180041 + d) = 0 := by have := mt he.1 hE; omega
+    have h0 : c.nreg (180041 + d) = 0 := by grind
     exact ⟨c, _, .ifLtN_true (by rw [h0, hS.2.2.1]; omega) (.skip hw), by omega, by omega, h24, h19,
       hl, hM,
       fun _ _ => rfl, fun _ _ => rfl, rfl, rfl⟩
@@ -141,15 +136,14 @@ theorem sideES_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c)
     ∃ c' k, Exec P W (sideES d x) c c' k ∧ k ≤ 3 ∧ c'.nreg d = Chain.sideE m (c.nreg x) ∧
       FrameB (fun r => decide (r = d)) c c' := by
   have fr : ∀ v, FrameB (fun r => decide (r = d)) c { c with nreg := upd c.nreg d v } := fun v =>
-    ⟨fun r hr => by simp only [decide_eq_false_iff_not] at hr; simp [hr], fun r _ => rfl, rfl,
+    ⟨fun r hr => by simp at hr; simp [hr], fun r _ => rfl, rfl,
       rfl, rfl⟩
-  have hse : Chain.sideE m (c.nreg x) = if m < c.nreg x then 2 * m - c.nreg x else c.nreg x := by
-    unfold Chain.sideE; split_ifs <;> omega
+  have hse : Chain.sideE m (c.nreg x) = if m < c.nreg x then 2 * m - c.nreg x else c.nreg x := by grind [Chain.sideE]
   rw [hse]
   by_cases h : m < c.nreg x
-  · exact ⟨_, _, .ifLtN_true (by rw [h1]; exact h) (Exec.subN hw d 180012 x), by omega,
+  · exact ⟨_, _, .ifLtN_true (by omega) (Exec.subN hw d 180012 x), by omega,
       by simp [h, h12], fr _⟩
-  · exact ⟨_, _, .ifLtN_false (by rw [h1]; exact h) (Exec.copyN hw d x), by omega,
+  · exact ⟨_, _, .ifLtN_false (by omega) (Exec.copyN hw d x), by omega,
       by simp [h], fr _⟩
 
 /-- The indices of tour position `i`. -/
@@ -175,18 +169,16 @@ theorem idxS_exec {P : Polygon} {W : ℕ} {C : Chain} (c : Config) (hw : WordsBo
       c'.nreg 180035 = C.s + C.sideIdx C.sideBeta i ∧ c'.nreg 180036 = C.s + kp ∧
       c'.nreg 180037 = C.s + C.sideIdx C.sideBeta (i + 1) ∧ c'.nreg 180044 = i + 6 ∧
       c'.nreg 180030 = i ∧ c'.nreg 180031 = c.nreg 180031 := by
-  have hm := C.two_m_pos
   have hl := fun j => C.sideIdx_le C.sideBeta j
   obtain ⟨c₁, k₁, e₁, hk₁, q32, F₁⟩ := sideES_exec (P := P) (d := 180032) (x := 180031) c hw h1 h12
   rw [h31] at q32
   have e32 : c₁.nreg 180032 = C.sideIdx C.sideBeta i := by rw [q32, Chain.sideIdx_eq]; rfl
   have r : ∀ q, q ≠ 180032 → c₁.nreg q = c.nreg q := fun q hq => fr1 F₁ hq
   have e₂ := Exec.addN (P := P) e₁.wb_right 180043 180031 180011 (by
-    rw [r _ (by decide), r _ (by decide), h31, h11]; have := Nat.mod_lt (tS C + i) hm; omega)
+    rw [r _ (by decide), r _ (by decide), h31, h11]; have := Nat.mod_lt (tS C + i) C.two_m_pos; omega)
   set c₂ : Config := { c₁ with nreg := upd c₁.nreg 180043 (c₁.nreg 180031 + c₁.nreg 180011) }
     with hc₂
-  have q43 : c₂.nreg 180043 = (tS C + i) % (2 * C.m) + 1 := by
-    rw [hc₂]; simp only [Config.nreg_mk, upd_same]; rw [r _ (by decide), r _ (by decide), h31, h11]
+  have q43 : c₂.nreg 180043 = (tS C + i) % (2 * C.m) + 1 := by simp_all
   have r₂ : ∀ q, q ≠ 180043 → c₂.nreg q = c₁.nreg q := fun q hq => by rw [hc₂]; simp [hq]
   obtain ⟨c₃, k₃, e₃, hk₃, q34, F₃⟩ := sideES_exec (P := P) (d := 180034) (x := 180043) c₂
     e₂.wb_right (m := C.m) (by rw [r₂ _ (by decide), r _ (by decide), h1])
@@ -205,32 +197,23 @@ theorem idxS_exec {P : Polygon} {W : ℕ} {C : Chain} (c : Config) (hw : WordsBo
       c₄.nreg 180037 = C.s + C.sideIdx C.sideBeta (i + 1) ∧ c₄.nreg 180044 = i + 6 ∧
       FrameB (fun r => decide (r = 180035 ∨ r = 180036 ∨ r = 180037 ∨ r = 180044)) c₃ c₄ := by
     have w := e₃.wb_right
-    have a0 : c₃.nreg 180000 = C.s := by rw [r₃ _ (by decide) (by decide) (by decide), h0]
-    have a33 : c₃.nreg 180033 = kp := by rw [r₃ _ (by decide) (by decide) (by decide), h33]
-    have a30 : c₃.nreg 180030 = i := by rw [r₃ _ (by decide) (by decide) (by decide), h30]
-    have a27 : c₃.nreg 180027 = 6 := by rw [r₃ _ (by decide) (by decide) (by decide), h27]
+    have a0 : c₃.nreg 180000 = C.s := by simp_all
+    have a33 : c₃.nreg 180033 = kp := by simp_all
+    have a30 : c₃.nreg 180030 = i := by simp_all
+    have a27 : c₃.nreg 180027 = 6 := by simp_all
     have hk1 := hl i
     have hk2 := hl (i + 1)
     exec_block
-    · config_simp; rw [a0, k32]; omega
-    · config_simp; rw [a0, a33]; omega
-    · config_simp; rw [a0, e34]; omega
-    · config_simp; rw [a30, a27]; omega
+    · config_omega
+    · config_omega
+    · config_omega
+    · config_omega
     · refine ⟨rfl, ?_, ?_, ?_, ?_, ⟨fun q hq => ?_, fun q _ => rfl, rfl, rfl, rfl⟩⟩
-      · simp (disch := omega) only [Config.nreg_mk, Machine.upd_same, Machine.upd_other]
-        rw [a0, k32]
-      · simp (disch := omega) only [Config.nreg_mk, Machine.upd_same, Machine.upd_other]
-        rw [a0, a33]
-      · simp (disch := omega) only [Config.nreg_mk, Machine.upd_same, Machine.upd_other]
-        rw [a0, e34]
-      · simp (disch := omega) only [Config.nreg_mk, Machine.upd_same, Machine.upd_other]
-        rw [a30, a27]
-      · simp only [decide_eq_false_iff_not, not_or] at hq
-        simp (disch := omega) only [Config.nreg_mk, Machine.upd_other]
+      all_goals simp_all
   have F₂ : FrameB Blp c₁ c₂ := lp_one (d := 180043) (by omega)
     ⟨fun q hq => r₂ q (by simpa using hq), fun _ _ => rfl, rfl, rfl, rfl⟩
   have F₄ : FrameB Blp c₃ c₄ := frameB_mono R₄ fun q hq => by
-    unfold Blp at hq; simp only [decide_eq_false_iff_not] at hq ⊢; omega
+    unfold Blp at hq; simp at hq ⊢; omega
   refine ⟨c₄, _, .seq e₁ (.seq e₂ (.seq e₃ e₄)), by omega,
     (((lp_one (by omega) F₁).trans F₂).trans (lp_one (by omega) F₃)).trans F₄, ?_, ?_, q35, q36,
     q37, q44, ?_, ?_⟩
@@ -251,43 +234,35 @@ theorem advS_exec {P : Polygon} {W : ℕ} {C : Chain} (c : Config) (hw : WordsBo
     ∃ c' k, Exec P W advS c c' k ∧ k ≤ 6 ∧ FrameB Blp c c' ∧
       c'.nreg 180033 = c.nreg 180032 ∧ c'.nreg 180030 = i + 1 ∧
       (i + 1 ≤ 2 * C.m → c'.nreg 180031 = (tS C + (i + 1)) % (2 * C.m)) := by
-  have hm := C.two_m_pos
-  have hj := Nat.mod_lt (tS C + i) hm
+  have hj := Nat.mod_lt (tS C + i) C.two_m_pos
   obtain ⟨c₁, k₁, e₁, hk₁, q33, q30, q31, R₁⟩ : ∃ c₁ k₁, Exec P W
       (block [.copyN 180033 180032, .addN 180030 180030 180011, .addN 180031 180031 180011]) c c₁ k₁ ∧
       k₁ = 3 ∧ c₁.nreg 180033 = c.nreg 180032 ∧ c₁.nreg 180030 = i + 1 ∧
       c₁.nreg 180031 = (tS C + i) % (2 * C.m) + 1 ∧
       FrameB (fun r => decide (r = 180033 ∨ r = 180030 ∨ r = 180031)) c c₁ := by
-    exec_block
-    · config_simp; rw [h30, h11]; omega
-    · config_simp; rw [h31, h11]; omega
+    exec_block_auto
     · refine ⟨rfl, ?_, ?_, ?_, ⟨fun q hq => ?_, fun q _ => rfl, rfl, rfl, rfl⟩⟩
-      · simp (disch := omega) only [Config.nreg_mk, Machine.upd_same, Machine.upd_other]
-      · simp (disch := omega) only [Config.nreg_mk, Machine.upd_same, Machine.upd_other]
-        rw [h30, h11]
-      · simp (disch := omega) only [Config.nreg_mk, Machine.upd_same, Machine.upd_other]
-        rw [h31, h11]
-      · simp only [decide_eq_false_iff_not, not_or] at hq
-        simp (disch := omega) only [Config.nreg_mk, Machine.upd_other]
+      · rfl
+      all_goals simp_all
   have G₁ : FrameB Blp c c₁ := frameB_mono R₁ fun q hq => by
-    unfold Blp at hq; simp only [decide_eq_false_iff_not] at hq ⊢; omega
+    unfold Blp at hq; simp at hq ⊢; omega
   have k12 : c₁.nreg 180012 = 2 * C.m := by rw [R₁.1 _ (by decide), h12]
   have w₁ := e₁.wb_right
   have hnext : (tS C + (i + 1)) % (2 * C.m) =
       if (tS C + i) % (2 * C.m) + 1 < 2 * C.m then (tS C + i) % (2 * C.m) + 1 else 0 := by
-    have h1 : (1 : ℕ) % (2 * C.m) = 1 := Nat.mod_eq_of_lt (by have := C.one_le; omega)
+    have h1 : (1 : ℕ) % (2 * C.m) = 1 := Nat.mod_eq_of_lt (by omega)
     rw [← Nat.add_assoc, Nat.add_mod (tS C + i) 1, h1]
     split_ifs with h
     · exact Nat.mod_eq_of_lt h
     · rw [show (tS C + i) % (2 * C.m) + 1 = 2 * C.m by omega, Nat.mod_self]
   by_cases hlt : (tS C + i) % (2 * C.m) + 1 < 2 * C.m
-  · refine ⟨c₁, _, .seq e₁ (.ifLtN_true (by rw [q31, k12]; exact hlt) (.skip w₁)), by omega, G₁,
+  · refine ⟨c₁, _, .seq e₁ (.ifLtN_true (by omega) (.skip w₁)), by omega, G₁,
       q33, q30, fun _ => by rw [q31, hnext, ite_eq_left hlt]⟩
   · have e₂ := Exec.constN (P := P) w₁ 180031 0 (by omega)
-    refine ⟨_, _, .seq e₁ (.ifLtN_false (by rw [q31, k12]; exact hlt) e₂), by omega,
-      G₁.trans (lp_one (d := 180031) (by omega) ⟨fun q hq => by simp only [decide_eq_false_iff_not] at hq; simp [hq],
+    refine ⟨_, _, .seq e₁ (.ifLtN_false (by omega) e₂), by omega,
+      G₁.trans (lp_one (d := 180031) (by omega) ⟨fun q hq => by simp at hq; simp [hq],
         fun _ _ => rfl, rfl, rfl, rfl⟩), by simp [q33], by simp [q30],
-      fun _ => by simp only [Config.nreg_mk, upd_same]; rw [hnext, ite_eq_right hlt]⟩
+      fun _ => by simp [Config.nreg_mk]; rw [hnext, ite_eq_right hlt]⟩
 
 end
 

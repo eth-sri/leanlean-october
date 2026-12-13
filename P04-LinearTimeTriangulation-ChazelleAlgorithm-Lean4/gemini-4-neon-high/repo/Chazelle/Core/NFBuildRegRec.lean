@@ -29,7 +29,7 @@ def offF (cA cC : ℕ → ℕ) (r : ℕ) : ℕ := ((List.range r).map fun r' => 
 theorem offF_succ (cA cC : ℕ → ℕ) (r : ℕ) : offF cA cC (r + 1) = offF cA cC r + cA r + cC r := by
   unfold offF
   rw [List.range_succ, List.map_append, List.sum_append]
-  simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
+  simp [List.sum_cons, List.sum_nil]
   try omega
 
 theorem offF_mono (cA cC : ℕ → ℕ) {r r' : ℕ} (h : r ≤ r') : offF cA cC r ≤ offF cA cC r' := by
@@ -38,7 +38,7 @@ theorem offF_mono (cA cC : ℕ → ℕ) {r r' : ℕ} (h : r ≤ r') : offF cA cC
   | succ n ih =>
     rcases Nat.lt_or_ge r (n + 1) with h' | h'
     · rw [offF_succ]; have := ih (by omega); omega
-    · rw [show r = n + 1 by omega]
+    · grind
 
 /-- The word `q` of the region table. -/
 def rtv (cA cC wR : ℕ → ℕ) (q : ℕ) : ℕ :=
@@ -55,9 +55,7 @@ def recRMem (m₁ : ℕ → ℕ) (RT FA R : ℕ) (cA cC wR : ℕ → ℕ) (n a :
 
 theorem rtv_eq (cA cC wR : ℕ → ℕ) (r f : ℕ) (hf : f < 5) :
     rtv cA cC wR (5 * r + f) = if f = 0 then cA r else if f = 1 then offF cA cC r
-      else if f = 2 then cC r else if f = 3 then offF cA cC r + cA r else wR r := by
-  unfold rtv
-  rw [show (5 * r + f) % 5 = f by omega, show (5 * r + f) / 5 = r by omega]
+      else if f = 2 then cC r else if f = 3 then offF cA cC r + cA r else wR r := by grind [rtv]
 
 /-- The memory step of the region records. -/
 theorem recR_step (m₁ : ℕ → ℕ) {RT FA R : ℕ} (cA cC wR : ℕ → ℕ) {n : ℕ} (hn : n < R)
@@ -67,7 +65,7 @@ theorem recR_step (m₁ : ℕ → ℕ) {RT FA R : ℕ} (cA cC wR : ℕ → ℕ) 
       (RT + 5 * n + 3) (offF cA cC n + cA n)) (RT + 5 * n + 4) (wR n))
       (FA + n) (offF cA cC n)) (FA + R + n) (offF cA cC n + cA n) a =
       recRMem m₁ RT FA R cA cC wR (n + 1) a := by
-  simp only [upd_apply]
+  simp [upd_apply]
   unfold recRMem
   have hr : a < RT ∨ (RT ≤ a ∧ a < RT + 5 * n) ∨ (∃ f, f < 5 ∧ a = RT + 5 * n + f) ∨
       (RT + 5 * n + 5 ≤ a ∧ a < RT + 5 * R) ∨ RT + 5 * R ≤ a := by
@@ -134,8 +132,6 @@ def regRecLoop : Stmt :=
 /-- The registers `regRecLoop` writes. -/
 def BregRec (r : ℕ) : Bool := decide (r = 43201) || decide (43210 ≤ r ∧ r < 43218)
 
-theorem wr_regRecLoop : wrM BregRec regRecLoop = true := by decide
-
 section exec
 
 variable {P : Polygon} {W : ℕ}
@@ -153,7 +149,7 @@ theorem regRecLoop_exec (d : Config) (hw : WordsBounded W d) {m₀ : ℕ → ℕ
       FrameM BregRec d d' ∧
       d'.nmem = recRMem (regMem m₀ CA R cA cC wR) RT FA R cA cC wR R := by
   obtain ⟨d', k, e, ⟨hw', n, hn', hnR, hPn, hf, hm'⟩, htest, hk, hψ⟩ :=
-    SortR.whileLtN_potential_lb (P := P) (W := W) (a := 43201) (b := 43200) (body := _)
+    SortR.whileLtN_potential_lb (a := 43201) (b := 43200) (body := _)
     (fun e => WordsBounded W e ∧ ∃ n, e.nreg 43201 = n ∧ n ≤ R ∧ e.nreg 43210 = offF cA cC n ∧
       FrameM BregRec d e ∧ e.nmem = recRMem (regMem m₀ CA R cA cC wR) RT FA R cA cC wR n)
     (fun e => 28 * (R - e.nreg 43201)) (fun e => 26 * e.nreg 43201) (fun e he => he.1)
@@ -199,8 +195,8 @@ theorem regRecLoop_exec (d : Config) (hw : WordsBounded W d) {m₀ : ℕ → ℕ
               hne, hPe, ma, mc, mw]; omega)
           | skip
         refine ⟨rfl, ?_, ?_, ?_⟩ <;> config_simp
-        · rw [hne, r4]
-        · rw [r1, r2, hne, hPe, ma, mc]; omega
+        · omega
+        · simp_all
         · rw [r1, r2, r4, r5, r6, hne, hPe, ma, mc, mw]
           exact recR_step' _ cA cC wR htest hlay hme (by omega) (by omega) (by omega) (by omega)
             (by omega) (by omega) (by omega) rfl rfl rfl rfl rfl rfl rfl

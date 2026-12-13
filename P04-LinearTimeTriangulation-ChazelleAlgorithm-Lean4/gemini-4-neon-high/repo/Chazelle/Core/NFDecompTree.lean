@@ -43,8 +43,7 @@ structure RecTree (N : NF) (D : ℕ) : Prop where
   deg : ∀ r, r < N.nRegions → (N.region r).chords.length ≤ D
 
 theorem getD_of_lt {α : Type*} {l : List α} {i : ℕ} (h : i < l.length) (d : α) :
-    l.getD i d = l[i] := by
-  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h]; rfl
+    l.getD i d = l[i] := by simp_all
 
 theorem chord_mem {N : NF} {i : ℕ} (hi : i < N.nChords) : N.chord i ∈ N.chords := by
   unfold NF.chord
@@ -101,7 +100,7 @@ theorem recTree_of (hM : GoodModel M) (hN : IsNF M Q N) (hD : M.DegLe (N.F M Q) 
     RecTree N D := by
   obtain ⟨hfam, hinj, -, reg, hcorr, hsides, -, hregs, -, -, -⟩ := id hN
   have hcr := fun i (hi : i < N.nChords) => chord_regions hM hN hcorr hsides hi
-  have hregInj : ∀ a b, a < N.nRegions → b < N.nRegions → reg a = reg b → a = b := hcorr.2.1
+  have hregInj := hcorr.2.1
   -- the touching regions of a chord, as indices
   have htouchIdx : ∀ i, i < N.nChords → ∀ r, r < N.nRegions →
       (TouchesIn M.D ((N.chord i).toSet M Q) (reg r) ↔ (N.chord i).up = r ∨ (N.chord i).dn = r) := by
@@ -110,19 +109,17 @@ theorem recTree_of (hM : GoodModel M) (hN : IsNF M Q N) (hD : M.DegLe (N.F M Q) 
     rw [(hcr i hi).2 _ (hcorr.1 r hr)]
     constructor
     · rintro (e | e)
-      · exact Or.inl (hregInj _ _ hup hr e.symm)
-      · exact Or.inr (hregInj _ _ hdn hr e.symm)
+      all_goals grind
     · rintro (e | e)
-      · exact Or.inl (by rw [e])
-      · exact Or.inr (by rw [e])
+      · simp_all
+      · simp_all
   have hlists : ∀ r, r < N.nRegions → ∀ i,
       i ∈ (N.region r).chords ↔ i < N.nChords ∧ ((N.chord i).up = r ∨ (N.chord i).dn = r) := by
     intro r hr i
     rw [((hregs r hr).1 i)]
     constructor
-    · rintro ⟨hi, ht⟩; exact ⟨hi, (htouchIdx i hi r hr).1 ht⟩
-    · rintro ⟨hi, ht⟩; exact ⟨hi, (htouchIdx i hi r hr).2 ht⟩
-  -- the chord map is injective and onto the family
+    · simp_all
+    · simp_all
   have hF : N.F M Q = (fun i => (N.chord i).toSet M Q) '' Set.Iio N.nChords := by
     ext c
     constructor
@@ -173,7 +170,6 @@ theorem recTree_of (hM : GoodModel M) (hN : IsNF M Q N) (hD : M.DegLe (N.F M Q) 
         have t2 := (htouchIdx i hi a ha).1 h2
         have hab : b ≠ a := fun e => hne (by rw [e])
         refine ⟨a, ha, rfl, hpb.tail ⟨i, hi, ?_⟩⟩
-        have hne' := (hcr i hi).1
         rcases t1 with e1 | e1 <;> rcases t2 with e2 | e2
         · exact absurd (e1.symm.trans e2) hab
         · exact Or.inl ⟨e1, e2⟩

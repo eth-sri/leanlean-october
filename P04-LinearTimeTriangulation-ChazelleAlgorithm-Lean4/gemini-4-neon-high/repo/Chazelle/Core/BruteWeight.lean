@@ -77,7 +77,7 @@ theorem wall_of_faces (hS : Good R S) (h : Trap R S q sL sR y₁ y₂) {s : Poin
     (ht1 : t ≤ 1) (hnv : ∀ w, IsVert S w → w.2 ≠ (lerp u v t).2)
     (hev : ∀ᶠ δ in 𝓝[>] (0 : ℝ), Jordan.offset u v t δ ∈ tr sL sR y₁ y₂) :
     (v.2 < u.2 ∧ s = sL) ∨ (u.2 < v.2 ∧ s = sR) := by
-  set z := lerp u v t with hzdef
+  set z := lerp u v t
   have hz : z ∈ seg s := by rw [hseg]; exact Geometry.lerp_mem_segment u v ht0 ht1
   have hsu := hS.up s hs
   have huS : u ∈ seg s := by rw [hseg]; exact Geometry.left_mem_segment _ _
@@ -102,8 +102,8 @@ theorem wall_of_faces (hS : Good R S) (h : Trap R S q sL sR y₁ y₂) {s : Poin
   have hz2 : z.2 = u.2 + t * (v.2 - u.2) := rfl
   have huv : u.2 ≠ v.2 := by
     intro e
-    have h1 : s.1 ∈ Chazelle.segment u v := hseg ▸ lo_mem_seg s
-    have h2 : s.2 ∈ Chazelle.segment u v := hseg ▸ hi_mem_seg s
+    have h1 := hseg ▸ lo_mem_seg s
+    have h2 := hseg ▸ hi_mem_seg s
     obtain ⟨a, -, -, ha⟩ := h1
     obtain ⟨b, -, -, hb⟩ := h2
     have e1 : s.1.2 = u.2 := by rw [ha]; simp [e]
@@ -113,7 +113,7 @@ theorem wall_of_faces (hS : Good R S) (h : Trap R S q sL sR y₁ y₂) {s : Poin
   · rcases lt_or_eq_of_le hp4 with hlt' | heqR
     · exact absurd (h.no_obs hS (seg_subset_obs hs hz) hy1 hy2 hlt hlt') id
     · -- on the right wall
-      have hzR : z ∈ seg sR := (mem_seg_iff (hS.up sR h.hR)).2
+      have hzR := (mem_seg_iff (hS.up sR h.hR)).2
         ⟨h.botR.trans hy1.le, hy2.le.trans h.topR, heqR⟩
       have hsR : s = sR := by
         by_contra hne
@@ -135,7 +135,7 @@ theorem wall_of_faces (hS : Good R S) (h : Trap R S q sL sR y₁ y₂) {s : Poin
       rw [← hz1] at hoR
       linarith
   · -- on the left wall
-    have hzL : z ∈ seg sL := (mem_seg_iff (hS.up sL h.hL)).2
+    have hzL := (mem_seg_iff (hS.up sL h.hL)).2
       ⟨h.botL.trans hy1.le, hy2.le.trans h.topL, heqL.symm⟩
     have hsL : s = sL := by
       by_contra hne
@@ -151,8 +151,8 @@ theorem wall_of_faces (hS : Good R S) (h : Trap R S q sL sR y₁ y₂) {s : Poin
     have hd : 0 < v.2 - u.2 := by linarith
     have e : xAt s (u.2 + t * (v.2 - u.2) + δ * (v.1 - u.1)) - z.1 =
         δ * (v.2 - u.2) * k ^ 2 := by rw [hx, hk]; ring
-    have h1 : 0 ≤ δ * (v.2 - u.2) * k ^ 2 := mul_nonneg (mul_pos hδ0 hd).le (sq_nonneg k)
-    have h2 : 0 < δ * (v.2 - u.2) := mul_pos hδ0 hd
+    have h1 := mul_nonneg (mul_pos hδ0 hd).le (sq_nonneg k)
+    have h2 := mul_pos hδ0 hd
     rw [← hz1] at hoL
     linarith
 
@@ -188,8 +188,7 @@ theorem tour_inj (β : Bool) {i i' : ℕ} (hi : i < 2 * C.m) (hi' : i' < 2 * C.m
   rw [Chain.sideIdx_eq, Chain.sideIdx_eq] at h1
   rw [Chain.sideIdx_succ, Chain.sideIdx_succ] at h2
   have hj := sideE_pair_inj (Nat.mod_lt _ hm) (Nat.mod_lt _ hm) h1 h2
-  have h3 : C.sideS β + i ≡ C.sideS β + i' [MOD 2 * C.m] := hj
-  exact Nat.ModEq.eq_of_lt_of_lt (Nat.ModEq.add_left_cancel' _ h3) hi hi'
+  exact Nat.ModEq.eq_of_lt_of_lt (Nat.ModEq.add_left_cancel' _ hj) hi hi'
 
 /-- The walk edge `i + 6` of the chain model starts at the tour vertex `i`. -/
 theorem wa_tour (β : Bool) {i : ℕ} (hi : i < 2 * C.m) :
@@ -210,11 +209,11 @@ theorem tour_edge (hDH : DistinctHeights C.P) (β : Bool) (i : ℕ) :
   have hl := C.sideIdx_le β i
   have hl' := C.sideIdx_le β (i + 1)
   have hs := C.sideTour_step β i
-  have hne : C.sideIdx β i ≠ C.sideIdx β (i + 1) := by rcases hs with h | h <;> omega
+  have hne : C.sideIdx β i ≠ C.sideIdx β (i + 1) := by omega
   have hv := ChainObs.vertex_snd_ne hDH hl hl' hne
   refine ⟨hv, ?_⟩
   rcases hs with h | h
-  · exact ⟨C.sideIdx β i, by omega, by rw [h]⟩
+  · grind
   · refine ⟨C.sideIdx β (i + 1), by omega, ?_⟩
     rw [ord_comm hv, h]
 
@@ -223,9 +222,9 @@ theorem tour_edge (hDH : DistinctHeights C.P) (β : Bool) (i : ℕ) :
 /-- The set of keys inside an arc is open. -/
 theorem isOpen_sideInArc (a b : ℝ) : IsOpen {x : ℝ | sideInArc a b x} := by
   by_cases hab : a < b
-  · simp only [sideInArc, hab, ite_true]
+  · simp [sideInArc, hab]
     exact (isOpen_lt continuous_const continuous_id).inter (isOpen_lt continuous_id continuous_const)
-  · simp only [sideInArc, hab, ite_false]
+  · simp [sideInArc, hab]
     exact (isOpen_lt continuous_const continuous_id).union (isOpen_lt continuous_id continuous_const)
 
 /-- A point of an open set of reals can be moved off a finite set. -/
@@ -253,11 +252,11 @@ theorem arc_edge_class (hP : C.P.Simple) (hDH : DistinctHeights C.P) {z : Point}
         ChainObs.ord (C.vertex (C.sideIdx C.sideBeta i))
           (C.vertex (C.sideIdx C.sideBeta (i + 1))) = sR) := by
   have hS := ChainObs.good hP hDH
-  set u := C.vertex (C.sideIdx C.sideBeta i) with hu
-  set v := C.vertex (C.sideIdx C.sideBeta (i + 1)) with hv
+  set u := C.vertex (C.sideIdx C.sideBeta i)
+  set v := C.vertex (C.sideIdx C.sideBeta (i + 1))
   obtain ⟨huv, k, hk, hord⟩ := tour_edge hDH C.sideBeta i
   have hs : ChainObs.ord u v ∈ ChainObs.segs C := Or.inl ⟨k, hk, hord⟩
-  have hseg : seg (ChainObs.ord u v) = Chazelle.segment u v := ChainObs.seg_ord u v
+  have hseg := ChainObs.seg_ord u v
   -- the parameters of the edge inside the arc
   set O : Set ℝ := {t' | 0 < t' ∧ t' < 1 ∧ sideInArc a b ((i + 6 : ℕ) + t')} with hO
   have hOopen : IsOpen O := by
@@ -272,7 +271,7 @@ theorem arc_edge_class (hP : C.P.Simple) (hDH : DistinctHeights C.P) {z : Point}
     intro w hw e
     apply ht'B
     refine ⟨w, hw, ?_⟩
-    simp only [Geometry.lerp_snd] at e
+    simp [Geometry.lerp_snd] at e
     have hd : v.2 - u.2 ≠ 0 := sub_ne_zero.2 (Ne.symm huv)
     field_simp
     linarith
@@ -286,8 +285,7 @@ theorem arc_edge_class (hP : C.P.Simple) (hDH : DistinctHeights C.P) {z : Point}
     rw [e1, e2] at hF
     exact hF.mono fun δ hδ => hU hδ
   rcases wall_of_faces hS hT hs hseg ht'0.le ht'1.le hnv hF' with ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · exact Or.inl ⟨h1, h2⟩
-  · exact Or.inr ⟨h1, h2⟩
+  all_goals simp_all
 
 /-! ## The weight bounds -/
 
@@ -326,7 +324,7 @@ theorem arcEdge_class (hP : C.P.Simple) (hDH : DistinctHeights C.P) {z : Point}
   obtain ⟨-, ⟨hc1, hc2⟩, t, ht0, ht1, hin⟩ := hp
   refine ⟨p - 6, by omega, by omega, ?_⟩
   have e : ((p - 6 + 6 : ℕ) : ℝ) = (p : ℝ) := by rw [Nat.sub_add_cancel hc1]
-  exact arc_edge_class hP hDH hT hU hab (by omega) ht0 ht1 (by rw [e]; exact hin)
+  exact arc_edge_class hP hDH hT hU hab (by omega) ht0 ht1 (by grind)
 
 /-- Two walk edges of the same class are equal. -/
 theorem class_inj (hP : C.P.Simple) {i i' : ℕ} (hi : i < 2 * C.m) (hi' : i' < 2 * C.m)
@@ -344,12 +342,12 @@ theorem class_inj (hP : C.P.Simple) {i i' : ℕ} (hi : i < 2 * C.m) (hi' : i' < 
       C.vertex (C.sideIdx C.sideBeta (i + 1)) = C.vertex (C.sideIdx C.sideBeta (i' + 1)) := by
     rcases lt_or_gt_of_ne hne with h | h
     · rw [ord_upward h, ord_upward (hdir.1 h)] at hord
-      exact ⟨(Prod.ext_iff.1 hord).1, (Prod.ext_iff.1 hord).2⟩
+      simp_all
     · have h' : (C.vertex (C.sideIdx C.sideBeta (i' + 1))).2 <
           (C.vertex (C.sideIdx C.sideBeta i')).2 :=
         lt_of_le_of_ne (not_lt.1 fun h2 => absurd (hdir.2 h2) (not_lt.2 h.le)) (Ne.symm hne')
       rw [ord_down h, ord_down h'] at hord
-      exact ⟨(Prod.ext_iff.1 hord).2, (Prod.ext_iff.1 hord).1⟩
+      simp_all
   exact tour_inj C.sideBeta hi hi' (C.sideVertex_inj hP (hl _) (hl _) key.1)
     (C.sideVertex_inj hP (hl _) (hl _) key.2)
 
@@ -430,8 +428,8 @@ theorem fullMap_arcWt_le_one (hP : C.P.Simple) (hDH : DistinctHeights C.P) (hm :
   rcases hcl with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rcases hcl' with ⟨h1', h2'⟩ | ⟨h1', h2'⟩
   · rw [class_inj hP hi hi' hsame
       ⟨fun h => absurd h1 (not_lt.2 h.le), fun h => absurd h1' (not_lt.2 h.le)⟩ hne hne']
-  · exact absurd (h2.symm.trans (hsame.trans h2')) hLR
-  · exact absurd (h2'.symm.trans (hsame.symm.trans h2)) hLR
+  · simp_all
+  · simp_all
   · rw [class_inj hP hi hi' hsame ⟨fun _ => h1', fun _ => h1⟩ hne hne']
 
 /-- **The full map of a chain model is `2`-semigranular** (distinct heights). -/

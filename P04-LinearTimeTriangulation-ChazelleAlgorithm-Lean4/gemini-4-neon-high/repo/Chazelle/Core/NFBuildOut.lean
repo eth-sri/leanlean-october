@@ -23,8 +23,6 @@ def seqLoop : Stmt :=
   .whileLtN 43201 43102 (block [.addN 43230 44004 43201, .storeN 43230 43201,
     .addN 43201 43201 43011])
 
-theorem wr_seqLoop : wrM (fun r => decide (r = 43201 ∨ r = 43230)) seqLoop = true := by decide
-
 /-- The memory with the sequence table of length `j` at `QT`. -/
 def seqMem (m : ℕ → ℕ) (QT j a : ℕ) : ℕ := if QT ≤ a ∧ a < QT + j then a - QT else m a
 
@@ -53,13 +51,13 @@ theorem seqLoop_exec (d : Config) (hw : WordsBounded W d) {A QT : ℕ} (hA : d.n
           .addN 43201 43201 43011]) e e' k ∧ k = 3 ∧ e'.nreg 43201 = j + 1 ∧
           e'.nmem = seqMem d.nmem QT (j + 1) := by
         exec_block
-        · rw [r1, hje]; omega
-        · config_simp; rw [hje, r2]; omega
+        · omega
+        · config_omega
         · refine ⟨rfl, ?_, ?_⟩ <;> config_simp
-          · rw [hje, r2]
+          · omega
           · rw [r1, hje, hme]
             funext a
-            simp only [upd_apply, seqMem]
+            simp [upd_apply, seqMem]
             split_ifs <;> omega
       obtain ⟨e', k, x, hk, hj', hm'⟩ := X
       exact ⟨e', k, x, ⟨x.wb_right, j + 1, hj', by omega, hfe.trans (exec_frameM x (by decide)),
@@ -119,9 +117,9 @@ theorem hdrB_exec (d : Config) (hw : WordsBounded W d) {K A R CT AT RT QT LT H :
     | skip
   refine ⟨rfl, ?_, fun f hf => ?_, fun a ha => ?_⟩ <;> config_simp
   · rw [hH]
-  · simp only [hH, hK, hA, hR, hCT, hAT, hRT, hQT, hLT, h0, h1, upd_apply, hdrW]
+  · simp [hH, hK, hA, hR, hCT, hAT, hRT, hQT, hLT, h0, h1, upd_apply, hdrW]
     interval_cases f <;> ifs_omega
-  · simp only [hH, h1, upd_apply]
+  · simp [hH, h1, upd_apply]
     ifs_omega
 
 end exec

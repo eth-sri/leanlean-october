@@ -88,7 +88,7 @@ theorem md : ModelDescAt c.nmem (c.nreg MD₁) (Qof P) (chainModel J.left) ∧
   rcases E.hmd with ⟨-, H, C', hC', hMC⟩ | ⟨h1, -⟩
   swap
   · have := E.hm0; omega
-  obtain ⟨w1, w2, w3⟩ := ShotList.modelDesc_keep E.hmwf E.hm0 hC' (fun a ha => hI.hm a ha) hI.hA
+  obtain ⟨w1, w2, w3⟩ := ShotList.modelDesc_keep E.hmwf E.hm0 hC' hI.hm hI.hA
   rw [eMD, eCD]
   exact ⟨Or.inl ⟨w2, H, C', w3, hMC⟩, w1, w2, E.hcd⟩
 
@@ -96,10 +96,10 @@ theorem ctx1' : ChainCtx P W c CD₁ J.left :=
   E.ctx1.transport (hI.hin _ (by unfold IFix CD₁ sw; omega)) (fun a ha => hI.hm a ha) hI.hA
 
 theorem ctx2' : ChainCtx P W c (sw 21) J.right :=
-  E.ctx2.transport (hI.hin _ (by unfold IFix sw; omega)) (fun a ha => hI.hm a ha) hI.hA
+  E.ctx2.transport (hI.hin _) (fun a ha => hI.hm a ha) hI.hA
 
 theorem ctxW' : ChainCtx P W c (sw 2) J.whole :=
-  E.ctxW.transport (hI.hin _ (by unfold IFix sw; omega)) (fun a ha => hI.hm a ha) hI.hA
+  E.ctxW.transport (hI.hin _) (fun a ha => hI.hm a ha) hI.hA
 
 theorem gw' : c.nreg cGW = gW J := (hI.hin _ (by unfold IFix cGW sw; omega)).trans E.hgw
 
@@ -108,8 +108,8 @@ theorem tb' (_E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂)
     (hI : IInv W c₀ c) : c.nreg cTB = c₀.nreg cTB := hI.hin _ (by unfold IFix cTB sw; omega)
 
 theorem nw₂' : NFWithin c.nmem (c.nreg (sw 4)) (c.nreg ALLOC) N₂ := by
-  rw [hI.hin _ (by unfold IFix sw; omega)]
-  exact (E.hNW₂.transport (fun a ha => hI.hm a ha)).mono hI.hA
+  rw [hI.hin _]
+  exact (E.hNW₂.transport hI.hm).mono hI.hA
 
 end EvEnv
 

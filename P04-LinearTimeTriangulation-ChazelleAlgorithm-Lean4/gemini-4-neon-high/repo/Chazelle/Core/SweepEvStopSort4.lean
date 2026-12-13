@@ -18,8 +18,6 @@ open Machine Machine.Stmt Programs SweepIo SweepPrim WalkEmbed SweepRam Sweep Sw
 
 @[expose] public section
 
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 20000 in
 /-- **One step of the pass.** -/
 theorem ssBody_step {P : Polygon} {W : ℕ} {J : Merge.Junction} {d2 RB S A₀ : ℕ} {m₀ : ℕ → ℕ}
     {L : List ℕ} {SBv B1 : ℕ} {d₀ d : Config} {j : ℕ}
@@ -42,8 +40,7 @@ theorem ssBody_step {P : Polygon} {W : ℕ} {J : Merge.Junction} {d2 RB S A₀ :
     simp only [ssRd, okW, okWI]; exact ⟨by rw [hsb, hqj]; omega, trivial, trivial⟩)
   set d₁ : Config := { d with nreg := regB d.nmem ssRd d.nreg } with hd₁
   set x := L.getD j 0 with hxd
-  have hxL : L[j]? = some x := by
-    rw [hxd, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega)]; rfl
+  have hxL : L[j]? = some x := by simp_all
   have hxS : x < S := hLm x (List.mem_of_getElem? hxL)
   have q1X : d₁.nreg srX = x := by
     show regB _ _ _ srX = _
@@ -120,12 +117,12 @@ theorem ssBody_step {P : Polygon} {W : ℕ} {J : Merge.Junction} {d2 RB S A₀ :
       (fun a ha => by rw [m₂ a ha]; exact hmem a ha)
       ((hD.step hLs hxL).1 (Or.inl rfl)) sC₂ (by simp) st₂ ax₂
       (fun r ho h hs => (k₂ r ho h hs).trans (hregs r ho h hs))
-      (fun r ho => by rw [rr₂]; exact hrr r ho) (by rw [rm₂]; exact hrm) (by rw [o₂]; exact hout)
-    have nlt : ¬ d₁.nreg K0 < d₁.nreg srJ := by rw [K0₁, qJ₁]; omega
+      (fun r ho => by rw [rr₂]; exact hrr r ho) (by grind) (by grind)
+    have nlt : ¬ d₁.nreg K0 < d₁.nreg srJ := by omega
     exact ⟨d', _, .seq e₁ (.seq (.ifLtN_false nlt e₂) ex'), by simp [ssRd]; omega, by
       simp [ssRd]; omega, hI'⟩
   · -- a later index: compared with the previous one
-    have hlt : d₁.nreg K0 < d₁.nreg srJ := by rw [K0₁, qJ₁]; omega
+    have hlt : d₁.nreg K0 < d₁.nreg srJ := by omega
     obtain ⟨x', hx', hqP⟩ := hprev (by omega)
     have hx'S : x' < S := hLm x' (List.mem_of_getElem? hx')
     have hqP₁ : d₁.nreg srP = x' := (q1o _ (by ssoSrt) (by ssoSrt)).trans hqP
@@ -144,7 +141,7 @@ theorem ssBody_step {P : Polygon} {W : ℕ} {J : Merge.Junction} {d2 RB S A₀ :
     have k₂ : ∀ r, r ≠ 30000 → r ≠ 30001 → d₂.nreg r = d₁.nreg r := co
     have hw₂ := e₂.wb_right
     have hctx₂ : SsCtx J d2 RB S A₀ m₀ d₂ := ssCtx_keep hctx₁ (fun r a _ _ _ =>
-      k₂ r (by rintro rfl; omega) (by rintro rfl; omega)) (fun _ _ => rfl)
+      k₂ r (by omega) (by omega)) (fun _ _ => rfl)
     obtain ⟨d₃, k₃, e₃, hk₃, hctx₃, hbit, hr₃, hrr₃, hm₃, hrm₃, ho₃⟩ := hcmp d₂ hw₂ hctx₂
     have i0 : d₂.nreg 30000 = x := by show regB _ _ _ 30000 = _; rw [c0, q1X]
     have i1 : d₂.nreg 30001 = x' := by show regB _ _ _ 30001 = _; rw [c1, hqP₁]
@@ -168,7 +165,7 @@ theorem ssBody_step {P : Polygon} {W : ℕ} {J : Merge.Junction} {d2 RB S A₀ :
     · -- equal keys: skipped
       have heq : ssKey P J m₀ RB x' = ssKey P J m₀ RB x := KLe.antisymm' hsort hle
       have b1 : d₃.nreg 30002 = 1 := by rw [hbit, ite_eq_left (hiff.2 hle)]
-      have t : d₃.nreg K0 < d₃.nreg 30002 := by rw [K0₃, b1]; omega
+      have t : d₃.nreg K0 < d₃.nreg 30002 := by omega
       obtain ⟨d', ex', hI'⟩ := adv d₃ O e₃.wb_right qX₃
         (by rw [k₃ srJ (kb _ (by ssoSrt) (by ssoSrt)), k₂ srJ (by ssoSrt) (by ssoSrt), qJ₁])
         hctx₃.2.2.2.2.2.1 hctx₃
@@ -179,12 +176,12 @@ theorem ssBody_step {P : Polygon} {W : ℕ} {J : Merge.Junction} {d2 RB S A₀ :
         ((hD.step hLs hxL).2 ⟨by omega, fun y hy => by
           rw [hx'] at hy; cases hy; exact heq⟩)
         (by rw [k31 sC (kb _ (by ssoSrt) (by ssoSrt)) (by ssoSrt)]; exact hC) (by omega)
-        (by rw [hm₃]; exact hst) (by rw [hm₃]; exact hax)
+        (by grind) (by grind)
         (fun r ho h _ => (k31 r ho h).trans (hregs r ho h (by
-          rintro rfl; exact absurd h (by unfold sC sw; omega))))
+          rintro rfl; exact absurd h (by omega))))
         (fun r ho => by
           rw [hrr₃ r (ssBc_sub ho)]; exact hrr r ho)
-        (by rw [hrm₃]; exact hrm) (by rw [ho₃]; exact hout)
+        (by grind) (by grind)
       refine ⟨d', _, .seq e₁ (.seq (.ifLtN_true hlt (.seq e₂ (.seq e₃
         (.ifLtN_true t (.skip e₃.wb_right))))) ex'), by simp [ssRd]; omega, by simp [ssRd]; omega, hI'⟩
     · -- a new key: written
@@ -251,10 +248,7 @@ theorem while_range {P : Polygon} {W : ℕ} {a b : ℕ} {body : Stmt} (I : ℕ �
     obtain ⟨d₁, k₁, e₁, hk1, hk2, hI₁⟩ := hbody j d hI hlt
     obtain ⟨d', k', e', hk1', hk2', hI'⟩ := ih (j + 1) d₁ hI₁ (by omega) (by omega)
     refine ⟨d', _, Exec.whileLtN_true ((htest j d hI).2 hlt) e₁ e', ?_, ?_, hI'⟩
-    · have : (Bmin + 2) * (n + 1) = (Bmin + 2) * n + (Bmin + 2) := by ring
-      omega
-    · have : (Bmax + 2) * (n + 1) = (Bmax + 2) * n + (Bmax + 2) := by ring
-      omega
+    all_goals linarith
 
 /-- **The dedupe pass.** -/
 theorem ssDedup_exec {P : Polygon} {W : ℕ} {J : Merge.Junction} {d2 RB S A₀ : ℕ} {m₀ : ℕ → ℕ}
@@ -267,7 +261,7 @@ theorem ssDedup_exec {P : Polygon} {W : ℕ} {J : Merge.Junction} {d2 RB S A₀ 
     (I : SsDI P W J d2 RB S A₀ m₀ L SBv B1 d₀ 0 d₀) :
     ∃ d' k, Exec P W ssDedup d₀ d' k ∧ 10 * S + 2 ≤ k ∧ k ≤ 12102 * S + 2 ∧
       SsDI P W J d2 RB S A₀ m₀ L SBv B1 d₀ S d' := by
-  obtain ⟨d', k, ex, h1, h2, hI⟩ := while_range (P := P) (W := W) (a := srJ) (b := gRC)
+  obtain ⟨d', k, ex, h1, h2, hI⟩ := while_range (a := srJ) (b := gRC)
     (body := ssBody) (SsDI P W J d2 RB S A₀ m₀ L SBv B1 d₀) S 8 12100
     (fun j d h => by rw [h.qj, h.ctx.2.2.2.1])
     (fun j d h => h.wb)

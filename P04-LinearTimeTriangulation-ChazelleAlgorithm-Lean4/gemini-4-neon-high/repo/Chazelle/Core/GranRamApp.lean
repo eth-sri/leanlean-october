@@ -52,7 +52,7 @@ theorem exec_frameS {P : Polygon} {W : ℕ} {B : ℕ → Bool} {s : Stmt} {c c' 
   | skip _ => exact ⟨fun _ _ => rfl, fun _ _ => rfl, rfl, rfl⟩
   | @instr ins c c' _ he _ _ =>
     simp only [wrS] at hs
-    cases ins <;> simp only [wrSOK, wrOK, Bool.false_eq_true] at hs <;>
+    cases ins <;> simp [wrSOK, wrOK] at hs <;>
       simp only [Instr.effect, Option.some.injEq] at he <;>
       (try split at he) <;> (try simp only [Option.some.injEq, reduceCtorEq] at he) <;> subst he <;>
       refine ⟨fun j hj => ?_, fun j hj => ?_, rfl, rfl⟩ <;>
@@ -62,16 +62,16 @@ theorem exec_frameS {P : Polygon} {W : ℕ} {B : ℕ → Bool} {s : Stmt} {c c' 
          · subst hh; simp_all
          · rfl)
   | seq _ _ ih₁ ih₂ =>
-    simp only [wrS, Bool.and_eq_true] at hs
+    simp [wrS] at hs
     exact (ih₁ hs.1).trans (ih₂ hs.2)
   | ifLtN_true _ _ ih =>
-    simp only [wrS, Bool.and_eq_true] at hs; exact ih hs.1
+    simp [wrS] at hs; exact ih hs.1
   | ifLtN_false _ _ ih =>
-    simp only [wrS, Bool.and_eq_true] at hs; exact ih hs.2
+    simp [wrS] at hs; exact ih hs.2
   | ifLtR_true _ _ ih =>
-    simp only [wrS, Bool.and_eq_true] at hs; exact ih hs.1
+    simp [wrS] at hs; exact ih hs.1
   | ifLtR_false _ _ ih =>
-    simp only [wrS, Bool.and_eq_true] at hs; exact ih hs.2
+    simp [wrS] at hs; exact ih hs.2
   | whileLtN_false _ _ => exact ⟨fun _ _ => rfl, fun _ _ => rfl, rfl, rfl⟩
   | whileLtN_true _ _ _ ih₁ ih₂ => exact (ih₁ hs).trans (ih₂ hs)
   | whileLtR_false _ _ => exact ⟨fun _ _ => rfl, fun _ _ => rfl, rfl, rfl⟩
@@ -113,19 +113,13 @@ theorem take_succ_filter (l : List ℕ) (t cc : ℕ) (ht : t < l.length) :
     (l.take (t + 1)).filter (· != cc) =
       (l.take t).filter (· != cc) ++ if l.getD t 0 != cc then [l.getD t 0] else [] := by
   rw [List.take_add_one, List.filter_append, List.getElem?_eq_getElem ht]
-  simp only [Option.toList_some, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem ht,
-    Option.getD_some]
-  rw [List.filter_cons]
-  split_ifs <;> simp
+  grind
 
 theorem getD_append_left {l₁ l₂ : List ℕ} {i : ℕ} (h : i < l₁.length) :
-    (l₁ ++ l₂).getD i 0 = l₁.getD i 0 := by
-  rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_append_left h]
+    (l₁ ++ l₂).getD i 0 = l₁.getD i 0 := by grind
 
 theorem getD_append_len (l₁ : List ℕ) (v : ℕ) (l₂ : List ℕ) :
-    (l₁ ++ v :: l₂).getD l₁.length 0 = v := by
-  rw [List.getD_eq_getElem?_getD, List.getElem?_append_right (le_refl _)]
-  simp
+    (l₁ ++ v :: l₂).getD l₁.length 0 = v := by simp_all
 
 /-- **The filtering append loop.** -/
 theorem appLoop_exec {P : Polygon} {W rs rn S T D' cc ℓ₀ : ℕ} {l P₀ : List ℕ} (c : Config)
@@ -153,24 +147,20 @@ theorem appLoop_exec {P : Polygon} {W rs rn S T D' cc ℓ₀ : ℕ} {l P₀ : Li
     ⟨hw, by omega, by rw [h101, h100]; simp, fun i hi => by
       rw [h101, h100] at *; simp only [List.take_zero, List.filter_nil, List.append_nil]
       exact hP₀ i hi, fun _ _ => rfl, hS, hN, h62, h44, h19⟩
-  obtain ⟨c', k, e, I', hx, hk⟩ := Exec.whileLtN_bounded (P := P) (a := 90101) (b := rn)
+  obtain ⟨c', k, e, I', hx, hk⟩ := Exec.whileLtN_bounded (a := 90101) (b := rn)
     (body := appBody rs) (AppI W rs rn S T D' cc ℓ₀ l P₀ c.nmem)
     (fun d => l.length - d.nreg 90101) 12 hWB
     (fun d hI ht => by
       obtain ⟨hwd, ht_le, hlen, htmp, hfr, hrs', hrn', h62', h44', h19'⟩ := hI
       rw [hrn'] at ht
       set t := d.nreg 90101 with htdef
-      have hflen : ((l.take t).filter (· != cc)).length ≤ t := by
-        calc _ ≤ (l.take t).length := List.length_filter_le _ _
-          _ ≤ t := List.length_take_le _ _
-      -- load `v`
+      have hflen : ((l.take t).filter (· != cc)).length ≤ t := by grind
       obtain ⟨d₁, k₁, e₁, hk₁, q⟩ : ∃ d₁ k₁, Exec P W (block [.addN 90105 rs 90101,
           .loadN 90102 90105]) d d₁ k₁ ∧ k₁ = 2 ∧ (d₁.nreg 90102 = l.getD t 0 ∧
           (∀ r, r ≠ 90105 → r ≠ 90102 → d₁.nreg r = d.nreg r) ∧ d₁.nmem = d.nmem) := by
         exec_block
-        · rw [hrs']; omega
-        · refine ⟨rfl, ?_, fun r a1 a2 => by simp [upd, a1, a2], rfl⟩
-          config_simp; rw [hrs', hfr _ (by rcases hdisj t ht with h | h <;> omega), hsrc t ht]
+        · omega
+        · grind
       obtain ⟨q102, qr, qm⟩ := q
       have hw₁ := e₁.wb_right
       -- append or skip
@@ -182,18 +172,12 @@ theorem appLoop_exec {P : Polygon} {W rs rn S T D' cc ℓ₀ : ℕ} {l P₀ : Li
         intro d₂ hw₂ v2 r2' m2
         unfold appendV
         exec_block
-        · rw [r2' _ (by decide) (by decide), r2' _ (by decide) (by decide), h44']
-          omega
-        · config_simp; rw [r2' _ (by decide) (by decide), r2' _ (by decide) (by decide), h19']
-          omega
+        · grind
+        · grind
         · refine ⟨rfl, ?_, ?_, fun r a1 a2 a3 => by simp [upd, a1, a3, r2' r a1 a2]⟩
-          · config_simp; rw [r2' _ (by decide) (by decide), r2' _ (by decide) (by decide), h19']
-          · config_simp
-            rw [r2' _ (by decide) (by decide), r2' _ (by decide) (by decide), h44', v2, m2]
-      -- the step as a whole
+          all_goals simp_all
       have hfs := take_succ_filter l t cc ht
-      have hv : d₁.nreg 90062 = cc := by rw [qr _ (by decide) (by decide), h62']
-      -- the increment and the invariant, from the state after the (possible) append
+      have hv : d₁.nreg 90062 = cc := by simp_all
       have fin : ∀ (d₂ : Config) (k₂ : ℕ), WordsBounded W d₂ → k₂ ≤ 8 →
           Exec P W (.ifLtN 90102 90062 appendV (.ifLtN 90062 90102 appendV .skip)) d₁ d₂ k₂ →
           (∀ r, r ≠ 90105 → r ≠ 90102 → r ≠ 90100 → d₂.nreg r = d.nreg r) →
@@ -205,30 +189,23 @@ theorem appLoop_exec {P : Polygon} {W rs rn S T D' cc ℓ₀ : ℕ} {l P₀ : Li
             (.ifLtN 90062 90102 appendV .skip)) (.instr (.addN 90101 90101 90019))) d₁ d₄ k₄ ∧
             k₄ ≤ 10 ∧ AppI W rs rn S T D' cc ℓ₀ l P₀ c.nmem d₄ ∧ d₄.nreg 90101 = t + 1 := by
         intro d₂ k₂ hw₂ hk₂ ex₂ r2' l2 t2 f2
-        have e19 : d₂.nreg 90019 = 1 := by rw [r2' 90019 (by decide) (by decide) (by decide), h19']
+        have e19 : d₂.nreg 90019 = 1 := by simp_all
         have e101 : d₂.nreg 90101 = t := r2' 90101 (by decide) (by decide) (by decide)
         obtain ⟨d₅, ex, v101, vr, vm⟩ : ∃ d₅, Exec P W (.instr (.addN 90101 90101 90019)) d₂ d₅ 1 ∧
             d₅.nreg 90101 = t + 1 ∧ (∀ r, r ≠ 90101 → d₅.nreg r = d₂.nreg r) ∧
             d₅.nmem = d₂.nmem :=
-          ⟨_, Exec.addN hw₂ 90101 90101 90019 (by rw [e19, e101]; omega),
+          ⟨_, Exec.addN hw₂ 90101 90101 90019 (by omega),
             by simp [upd, e19, e101], fun r hr => by simp [upd, hr], rfl⟩
         refine ⟨_, _, .seq ex₂ ex, by omega, ⟨ex.wb_right, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
           v101⟩
-        · rw [v101]; omega
-        · rw [v101, vr _ (by decide), l2]
-        · rw [v101, vr _ (by decide), vm]; exact t2
-        · rw [vm]; exact f2
-        · rw [vr _ r2, r2' _ r4 r3 r1, hrs']
-        · rw [vr _ n2, r2' _ n4 n3 n1, hrn']
-        · rw [vr _ (by decide), r2' _ (by decide) (by decide) (by decide), h62']
-        · rw [vr _ (by decide), r2' _ (by decide) (by decide) (by decide), h44']
-        · rw [vr _ (by decide), e19]
+        · omega
+        all_goals simp_all
       have key : ∃ d₄ k₄, Exec P W (.seq (.ifLtN 90102 90062 appendV
           (.ifLtN 90062 90102 appendV .skip)) (.instr (.addN 90101 90101 90019))) d₁ d₄ k₄ ∧
           k₄ ≤ 10 ∧ AppI W rs rn S T D' cc ℓ₀ l P₀ c.nmem d₄ ∧ d₄.nreg 90101 = t + 1 := by
         by_cases hne : l.getD t 0 = cc
         · -- skip
-          have hn1 : ¬ d₁.nreg 90102 < d₁.nreg 90062 := by rw [q102, hv, hne]; omega
+          have hn1 : ¬ d₁.nreg 90102 < d₁.nreg 90062 := by omega
           have hn2 : ¬ d₁.nreg 90062 < d₁.nreg 90102 := by rw [q102, hv, hne]; omega
           have hfs' : (l.take (t + 1)).filter (· != cc) = (l.take t).filter (· != cc) := by
             rw [hfs, hne]; simp

@@ -114,12 +114,10 @@ theorem copy1_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) 
     ∃ c' k, Exec P W (block [.copyN a b]) c c' k ∧ k = 1 ∧ c'.nreg a = c.nreg b ∧
       (∀ r, r ≠ a → c'.nreg r = c.nreg r) ∧ c'.rreg = c.rreg ∧
       c'.nmem = c.nmem ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
-  exec_block
-  refine ⟨rfl, ?_, fun r x1 => ?_, rfl, rfl, rfl, rfl⟩ <;>
-    simp (disch := omega) only [Machine.upd_same, Machine.upd_other]
+  exec_block_grind
 
 theorem band_not {r b : ℕ} {B : Finset ℕ} (hr : bandOf r = b) (hb : b ∈ B) :
-    ¬ bandOf r ∉ B := fun h => h (hr ▸ hb)
+    ¬ bandOf r ∉ B := by simp_all
 
 set_option maxHeartbeats 1000000 in
 /-- **Normal form and decomposition of the result.** -/
@@ -161,8 +159,8 @@ theorem bd_exec {sB sD : Stmt} {κB κD : ℕ} (hsB : BuildOK sB κB) (hsD : Dec
     (by beta_reduce; rw [A₁, r2]; unfold costBD at hroom; omega)
   beta_reduce at hk₂
   rw [r2] at hk₂
-  obtain ⟨N₁, g₁, hNW₁, hNF₁, hmap₁, -⟩ := post₂ M L (by rw [r0]; exact hMD₁) r2
-    (by rw [r1, m₁]; exact hL)
+  obtain ⟨N₁, g₁, hNW₁, hNF₁, hmap₁, -⟩ := post₂ M L (by grind) r2
+    (by grind)
   have w₂ := e₂.wb_right
   have hF₁ : N₁.F M (Qof P) = lset M (Qof P) L := F_of_map hmap₁
   have hlen₁ : N₁.chords.length = L.length := by rw [← hmap₁, List.length_map]
@@ -203,7 +201,7 @@ theorem bd_exec {sB sD : Stmt} {κB κD : ℕ} (hsB : BuildOK sB κB) (hsD : Dec
       nlinarith)
   beta_reduce at hk₄
   rw [s2, hcnt] at hk₄
-  obtain ⟨N₂, g₂, hNW₂, hc₂, ha₂, hr₂, hs₂, hdec₂⟩ := post₄ M N₁ (by rw [s0]; exact hMD₃)
+  obtain ⟨N₂, g₂, hNW₂, hc₂, ha₂, hr₂, hs₂, hdec₂⟩ := post₄ M N₁ (by grind)
     hNW₃.nfAt hNF₁
   have w₄ := e₄.wb_right
   -- the handle

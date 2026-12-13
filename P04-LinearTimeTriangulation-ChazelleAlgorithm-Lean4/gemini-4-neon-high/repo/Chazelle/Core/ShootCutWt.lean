@@ -100,12 +100,11 @@ theorem wt_U_to_six (Q : Polygon) {n : ℕ} {x : WPos} (hx : ProperPos (chainMod
   · rcases hU with hU | hU
     · exfalso
       apply h
-      have : (x.edge : ℝ) + 1 ≤ 6 := by exact_mod_cast (by omega : x.edge + 1 ≤ 6)
+      have : (x.edge : ℝ) + 1 ≤ 6 := by exact_mod_cast (by omega)
       simp only [param_hgt0, add_zero]
       push_cast
       linarith [hx.2.1]
-    · simp only [hU]
-      omega
+    · omega
 
 /-- **From the walk vertex `2m + 5` to a position of `U`**: weight at most `1`. -/
 theorem wt_last_to_U (Q : Polygon) {n : ℕ} {y : WPos} (hy : ProperPos (chainModel C) Q n y)
@@ -121,8 +120,8 @@ theorem wt_last_to_U (Q : Polygon) {n : ℕ} {y : WPos} (hy : ProperPos (chainMo
   split_ifs with h
   · rcases hU with hU | hU
     · exfalso
-      simp only [param_hgt0, add_zero] at h
-      have : (y.edge : ℝ) + 1 ≤ 2 * C.m + 5 := by exact_mod_cast (by omega : y.edge + 1 ≤ 2 * C.m + 5)
+      simp [param_hgt0, add_zero] at h
+      have : (y.edge : ℝ) + 1 ≤ 2 * C.m + 5 := by exact_mod_cast (by omega)
       push_cast at h
       linarith [hy.2.1]
     · omega
@@ -130,7 +129,7 @@ theorem wt_last_to_U (Q : Polygon) {n : ℕ} {y : WPos} (hy : ProperPos (chainMo
     · omega
     · exfalso
       apply h
-      simp only [param_hgt0, add_zero]
+      simp [param_hgt0, add_zero]
       rw [hU]
       push_cast
       linarith [hy.1]
@@ -153,15 +152,13 @@ theorem wt_U_U (Q : Polygon) {n : ℕ} {x y : WPos} (hx : ProperPos (chainModel 
   unfold uIdx at hlt
   unfold arcWtNat
   rcases hxU with hxU | hxU <;> rcases hyU with hyU | hyU
-  · rw [ite_eq_right (by omega : x.edge ≠ 2 * C.m + 6), ite_eq_right (by omega : y.edge ≠ 2 * C.m + 6)] at hlt
-    have : (x.edge : ℝ) + 1 ≤ y.edge := by exact_mod_cast (by omega : x.edge + 1 ≤ y.edge)
+  · rw [ite_eq_right (by omega), ite_eq_right (by omega)] at hlt
+    have : (x.edge : ℝ) + 1 ≤ y.edge := by exact_mod_cast (by omega)
     rw [ite_eq_left (by linarith)]
     omega
-  · rw [ite_eq_left hyU] at hlt; omega
-  · have : (y.edge : ℝ) + 1 ≤ x.edge := by exact_mod_cast (by omega : y.edge + 1 ≤ x.edge)
-    rw [ite_eq_right (by linarith [hx.1, hy.2.1])]
-    omega
-  · rw [ite_eq_left hyU] at hlt; omega
+  · simp_all
+  · grind
+  · simp_all
 
 end ShootCut
 

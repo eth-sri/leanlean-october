@@ -31,11 +31,7 @@ theorem off_sub {n g k y s : ℝ} (hg0 : 0 ≤ g) (hgn : g < n) (_hk0 : 0 ≤ k)
     (hy : y = k - s ∨ y = k - s + n) (hy0 : 0 ≤ y) (hyn : y < n) (hs : 0 < s)
     (hso : s < off n g k) : off n g y = off n g k - s := by
   unfold off at *
-  rcases hy with rfl | rfl <;> split_ifs at * <;> first | linarith
-
-/-- **The positions just before the next cut key face the current region**: if `x₀` (non-cut,
-inside a walk edge) faces `G` and no cut lies strictly between `x₀` and the key `K` (in offsets
-from `g`, `o(x₀) < o(K)`), then `G` is faced just before `K`. -/
+  grind
 theorem before_faces_of_gap {M : Model} (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm)
     (hfin : F.Finite) {g : ℝ} (hg0 : 0 ≤ g) (hgn : g < M.W.n) {G : Set Point}
     (hG : G ∈ M.regions F) {p₀ : ℕ} {t₀ : ℝ} (hp₀ : p₀ < M.W.n) (ht₀ : t₀ ∈ Ioo (0 : ℝ) 1)
@@ -45,12 +41,12 @@ theorem before_faces_of_gap {M : Model} (hM : WalkAx M) {F : Set (Set Point)} (h
     (hgap : ∀ x, M.IsCut F x → 0 ≤ x → x < M.W.n →
       ¬ (off M.W.n g (p₀ + t₀) < off M.W.n g x ∧ off M.W.n g x < off M.W.n g (pK + tK))) :
     BeforeFaces M pK tK G := by
-  set n := M.W.n with hndef
-  set o := off (n : ℝ) g with hodef
+  set n := M.W.n
+  set o := off (n : ℝ) g
   have hn : 0 < n := by omega
   obtain ⟨x0, x1⟩ := Corr.key_mem hp₀ ht₀.1.le ht₀.2
   obtain ⟨k0, k1⟩ := Corr.key_mem hpK htK0 htK1
-  have hx0o : 0 ≤ o ((p₀ : ℝ) + t₀) := off_nonneg x0 hgn
+  have hx0o := off_nonneg x0 hgn
   set δ := o ((pK : ℝ) + tK) - o ((p₀ : ℝ) + t₀) with hδ
   have hδ0 : 0 < δ := by linarith
   -- a position just before `K` faces `G`
@@ -61,9 +57,7 @@ theorem before_faces_of_gap {M : Model} (hM : WalkAx M) {F : Set (Set Point)} (h
     obtain ⟨y0, y1⟩ := Corr.key_mem hq hu.1.le hu.2
     have hoy : o ((q : ℝ) + u) = o ((pK : ℝ) + tK) - s :=
       off_sub hg0 hgn k0 k1 hqu y0 y1 hs0 (by linarith)
-    have hnc : ¬ M.IsCut F ((q : ℝ) + u) := by
-      intro hc
-      exact hgap _ hc y0 y1 ⟨by rw [hoy]; linarith, by rw [hoy]; linarith⟩
+    have hnc : ¬ M.IsCut F ((q : ℝ) + u) := by grind
     obtain ⟨U, hU, hfU⟩ := hM.exists_faces_of_not_cut hF hfin hq hu hnc
     have heq : G = U := by
       refine (hM.eq_iff_not_separates hF hfin hG hU hp₀ hq ht₀ hu hnc₀ hnc hfG₀ hfU).2
@@ -88,10 +82,9 @@ theorem before_faces_of_gap {M : Model} (hM : WalkAx M) {F : Set (Set Point)} (h
         · exact hgap _ hcut r0 r1 ⟨h1, by rw [hoy] at h2; linarith⟩
         · rw [hoy] at h1; linarith
       exact hnot hQA (hsep'.2 (hnot hQB))
-    rw [heq]; exact hfU
+    rwa [heq]
   refine ⟨min δ 1, lt_min hδ0 one_pos, fun htp s hs0 hs1 hs2 => ?_, fun ht s hs0 hs1 => ?_⟩
-  · refine key pK (tK - s) s hpK ⟨by linarith, by linarith⟩ hs0
-      (lt_of_lt_of_le hs1 (min_le_left _ _)) (Or.inl (by ring))
+  · grind
   · subst ht
     have hs1' : s < 1 := lt_of_lt_of_le hs1 (min_le_right _ _)
     refine key _ (1 - s) s (Nat.mod_lt _ hn) ⟨by linarith, by linarith⟩ hs0
@@ -171,16 +164,15 @@ theorem cand_of_side (hP : J.P.Simple) {Q : Polygon}
     (hBL : off (chainModel J.whole).W.n ((6 + tpos J.whole J.m₁ : ℕ) : ℝ) (pB + tB) <
       ((rL1 J + rL2 J : ℕ) : ℝ)) : h ∈ Cand J S₂ L := by
   have hC := corr_right0 J hP hS₂.2.1 hS₂.1
-  have hg0 : (0 : ℝ) ≤ ((6 + tpos J.whole J.m₁ : ℕ) : ℝ) := Nat.cast_nonneg _
   have hgn : ((6 + tpos J.whole J.m₁ : ℕ) : ℝ) < (chainModel J.whole).W.n := by
     exact_mod_cast hC.hg
   obtain ⟨k0, k1⟩ := Corr.key_mem hB.1 hB.2.1 hB.2.2.1
-  have hBpt : sidePt (chainModel J.whole).W pB tB ∈ h := hB.2.2.2.1
+  have hBpt := hB.2.2.2.1
   rcases F₂plus_cases J hS₂.2.1 hh with ⟨c, hc, hhc⟩ | ⟨hv, -⟩ | ⟨ht, -⟩
   · rcases (off_nonneg k0 hgn).lt_or_eq with hpos | hzero
     · -- a proper position of the stretch, or the split vertex
       obtain ⟨hpd, hoff⟩ := hC.decomp hB.1 hB.2.1 hB.2.2.1
-      set dB := dOf (chainModel J.whole).W.n (6 + tpos J.whole J.m₁) pB with hdB
+      set dB := dOf (chainModel J.whole).W.n (6 + tpos J.whole J.m₁) pB
       rw [hoff] at hpos hBL
       have hdL : dB < rL1 J + rL2 J := by
         have : (dB : ℝ) < ((rL1 J + rL2 J : ℕ) : ℝ) := by linarith [hB.2.1]
@@ -190,8 +182,7 @@ theorem cand_of_side (hP : J.P.Simple) {Q : Polygon}
       · obtain ⟨rfl, hdr⟩ := hsplit
         rw [hdr] at hB hBpt hdL
         refine ⟨hh, Or.inr (Or.inr ?_)⟩
-        rw [← sidePt_split J hP hS₂.2.1 hS₂.1 hdL]
-        exact hBpt
+        rwa [← sidePt_split J hP hS₂.2.1 hS₂.1 hdL]
       · have hsec : tB = 0 → dB ≠ 0 ∧ dB ≠ rL1 J := by
           intro ht0
           refine ⟨fun h0 => ?_, fun h1 => hsplit ⟨ht0, h1⟩⟩
@@ -204,8 +195,7 @@ theorem cand_of_side (hP : J.P.Simple) {Q : Polygon}
         exact ⟨hh, Or.inl ⟨c, hc, hhc, V', labS_trans J h1 h2,
           touches_of_sideOf J hS₂.2.1 hc hVs'⟩⟩
     · refine ⟨hh, Or.inr (Or.inl ?_)⟩
-      rw [← sidePt_off_zero J hP hS₂.2.1 hS₂.1 hB.1 hB.2.1 hB.2.2.1 hzero.symm]
-      exact hBpt
+      rwa [← sidePt_off_zero J hP hS₂.2.1 hS₂.1 hB.1 hB.2.1 hB.2.2.1 hzero.symm]
   · exact ⟨hh, Or.inr (Or.inl hv)⟩
   · exact ⟨hh, Or.inr (Or.inr ht)⟩
 
@@ -263,12 +253,12 @@ theorem next_event_detected (hP : J.P.Simple) {Q : Polygon}
     ∃ h ∈ Cand J S₂ L, SideAttach (chainModel J.whole).W h pK tK := by
   have hC := corr_right0 J hP hS₂.2.1 hS₂.1
   have hM := hC.hM
-  have hFs : F₂plus J S₂ ⊆ (chainModel J.whole).Adm := hC.hF
+  have hFs := hC.hF
   have hGM : GoodModel (chainModel J.whole) := Or.inl ⟨J.whole, hP, rfl⟩
   have hg0 : (0 : ℝ) ≤ ((6 + tpos J.whole J.m₁ : ℕ) : ℝ) := Nat.cast_nonneg _
   have hgn : ((6 + tpos J.whole J.m₁ : ℕ) : ℝ) < (chainModel J.whole).W.n := by
     exact_mod_cast hC.hg
-  set o := off (chainModel J.whole).W.n ((6 + tpos J.whole J.m₁ : ℕ) : ℝ) with hodef
+  set o := off (chainModel J.whole).W.n ((6 + tpos J.whole J.m₁ : ℕ) : ℝ)
   obtain ⟨kK0, kK1⟩ := Corr.key_mem hpK htK0 htK1
   -- a chord of `F₂⁺` attached at a cut key of the `C₁` part after `x₀` is attached at `K`
   have hatK : ∀ {h : Set Point} {pz : ℕ} {tz : ℝ}, h ∈ F₂plus J S₂ →
@@ -293,21 +283,16 @@ theorem next_event_detected (hP : J.P.Simple) {Q : Polygon}
         · obtain ⟨-, hhor, -⟩ := hM.tie_shape hFs he he' heK hA' h1 h2
           have hs := after_side_tie hGM hF he he' hne heK hA' h1 h2 hG
           rcases lt_or_gt_of_ne hhor with hdn | hup
-          · exact ⟨e', he', hA', -1, Or.inr rfl, hs.2.1 hdn hW⟩
-          · exact ⟨e, he, heK, 1, Or.inl rfl, hs.2.2.2 hup hW⟩
+          all_goals grind
         · obtain ⟨-, hhor, -⟩ := hM.tie_shape hFs he' he hA' heK h2 h1
           have hs := after_side_tie hGM hF he' he (Ne.symm hne) hA' heK h2 h1 hG
           rcases lt_or_gt_of_ne hhor with hdn | hup
-          · exact ⟨e, he, heK, -1, Or.inr rfl, hs.2.1 hdn hW⟩
-          · exact ⟨e', he', hA', 1, Or.inl rfl, hs.2.2.2 hup hW⟩
+          all_goals grind
       obtain ⟨h, hh, hhK, σ, hσ, hS⟩ := hside
       obtain ⟨pb, tb, hb, hbL⟩ := hnobr h hh hhK
       exact ⟨h, cand_of_side J hP hS₂ hF hG hL hvalid hlab hh hσ hS hb hbL, hhK⟩
     · push Not at htie
-      have huniq : ∀ e' ∈ F₂plus J S₂, SideAttach (chainModel J.whole).W e' pK tK → e' = e := by
-        intro e' he' hA'
-        by_contra hne
-        exact htie e' he' hne hA'
+      have huniq : ∀ e' ∈ F₂plus J S₂, SideAttach (chainModel J.whole).W e' pK tK → e' = e := by grind
       have hS : ∃ σ : ℝ, (σ = 1 ∨ σ = -1) ∧ SideOf (chainModel J.whole) σ e G := by
         rcases hM.attach_dir (hFs he) heK with hd | hd
         · exact ⟨1, Or.inl rfl, before_side hGM hF he heK huniq (Or.inl ⟨rfl, hd⟩) hG hW⟩
@@ -333,12 +318,11 @@ theorem next_event_detected (hP : J.P.Simple) {Q : Polygon}
         rcases hrel with rfl | ⟨-, h⟩
         · exact Or.inl rfl
         · exact Or.inr h
-      · exact Or.inr (Or.inl hk)
-      · exact Or.inr (Or.inr hk)
+      all_goals simp_all
     · obtain ⟨e₁, e₂, d, pb, pb', tb, tb', ρ, he₁, he₂, hne, hd0, hd, hA₁, hA₂, hB₁, hB₂, hBne₁,
         hBne₂, hout₁, hout₂, hρ, hS₁, hS₂', ht₁, ht₂⟩ := hT
-      set W := (chainModel J.whole).W with hWdef
-      set A := (6 + tpos J.whole J.m₁ + d) % W.n with hAdef
+      set W := (chainModel J.whole).W
+      set A := (6 + tpos J.whole J.m₁ + d) % W.n
       obtain ⟨-, hy₁, -⟩ := hM.attach_seg (hFs he₁) hA₁ hB₁ (Ne.symm hBne₁)
       obtain ⟨-, hy₂, -⟩ := hM.attach_seg (hFs he₂) hA₂ hB₂ (Ne.symm hBne₂)
       have hx₁ : (sidePt W pb tb).1 ≠ (sidePt W A 0).1 :=
@@ -349,19 +333,7 @@ theorem next_event_detected (hP : J.P.Simple) {Q : Polygon}
       obtain ⟨θ, hθ, hori⟩ := exists_sign hρ (sub_ne_zero.2 (Ne.symm hx₁))
       have hθρ : θ * ρ * (θ * ρ) = 1 := by
         rcases hθ with rfl | rfl <;> rcases hρ with rfl | rfl <;> norm_num
-      have hori' : 0 < -θ * ρ * ((sidePt W A 0).1 - (sidePt W pb' tb').1) := by
-        have e1 : -θ * ρ * ((sidePt W A 0).1 - (sidePt W pb' tb').1) =
-            θ * ρ * ((sidePt W pb' tb').1 - (sidePt W A 0).1) := by ring
-        rw [e1]
-        have hprod : 0 < (θ * ρ * ((sidePt W A 0).1 - (sidePt W pb tb).1)) *
-            (θ * ρ * ((sidePt W pb' tb').1 - (sidePt W A 0).1)) := by
-          have e2 : (θ * ρ * ((sidePt W A 0).1 - (sidePt W pb tb).1)) *
-              (θ * ρ * ((sidePt W pb' tb').1 - (sidePt W A 0).1)) =
-              (θ * ρ * (θ * ρ)) * (-(((sidePt W pb tb).1 - (sidePt W A 0).1) *
-                ((sidePt W pb' tb').1 - (sidePt W A 0).1))) := by ring
-          rw [e2, hθρ, one_mul]
-          linarith
-        exact pos_of_mul_pos_right hprod hori.le
+      have hori' : 0 < -θ * ρ * ((sidePt W A 0).1 - (sidePt W pb' tb').1) := by nlinarith
       have hAL : o ((A : ℝ) + 0) < ((rL1 J + rL2 J : ℕ) : ℝ) := by
         have hoA : o ((A : ℝ) + 0) = d + 0 := hC.off_M hd le_rfl zero_lt_one
         rw [hoA]
@@ -380,11 +352,11 @@ theorem next_event_detected (hP : J.P.Simple) {Q : Polygon}
         · obtain ⟨h1, h2⟩ := bracket_tie J hP hS₂ hF hρ hG he₂ he₁ hne hAL hA₂ hA₁ hB₂ hB₁
             (Ne.symm hBne₂) (Ne.symm hBne₁) hS₂' hS₁ (by linarith) hori hout₂ hout₁ hp₀ ht₀ hnc₀
             hfG₀ ho₀
-          exact ⟨e₁, he₁, pb, tb, hB₁, ht₁, h1, h2⟩
+          grind
         · obtain ⟨h1, h2⟩ := bracket_tie J hP hS₂ hF hρ hG he₁ he₂ (Ne.symm hne) hAL hA₁ hA₂
             hB₁ hB₂ (Ne.symm hBne₁) (Ne.symm hBne₂) hS₁ hS₂' hori (by linarith) hout₁ hout₂ hp₀
             ht₀ hnc₀ hfG₀ ho₀
-          exact ⟨e₂, he₂, pb', tb', hB₂, ht₂, h1, h2⟩
+          grind
       have hnot : ¬ (o (pf + tf) = 0 ∨ o (pK + tK) < o (pf + tf)) := fun h =>
         hclear e he pK tK pB tB heK heB heKB hoK h hBL hB0.ne'
       push Not at hnot
@@ -417,8 +389,7 @@ theorem same_region_of_gap {M : Model} (hM : WalkAx M) {F : Set (Set Point)} (hF
   have hxb : (p : ℝ) + t ≠ qb + sb := fun h => hc ⟨c, hcF, qb, sb, hQB, h⟩
   have hya : (p' : ℝ) + t' ≠ qa + sa := fun h => hc' ⟨c, hcF, qa, sa, hQA, h⟩
   have hyb : (p' : ℝ) + t' ≠ qb + sb := fun h => hc' ⟨c, hcF, qb, sb, hQB, h⟩
-  have hxy : (p : ℝ) + t ≠ p' + t' := by
-    intro h; rw [h] at hlt; exact lt_irrefl _ hlt
+  have hxy : (p : ℝ) + t ≠ p' + t' := by grind
   have hkab := WalkAx.key_ne_of_pt_ne hQA hQB hQAB
   have hsep' := (sep_iff_btw hg0 hgn a0 a1 b0 b1 x0 x1 y0 y1 hkab hxy hxa hxb hya hyb).1 hsep
   have hnot : ∀ {r : ℕ} {v : ℝ}, SideAttach M.W c r v →
@@ -428,7 +399,7 @@ theorem same_region_of_gap {M : Model} (hM : WalkAx M) {F : Set (Set Point)} (hF
     have hcut : M.IsCut F ((r : ℝ) + v) := ⟨c, hcF, r, v, hR, rfl⟩
     unfold Btw at hb
     rcases hb with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · exact hgap _ hcut r0 r1 ⟨h1, h2⟩
+    · grind
     · linarith
   exact hnot hQA (hsep'.2 (hnot hQB))
 

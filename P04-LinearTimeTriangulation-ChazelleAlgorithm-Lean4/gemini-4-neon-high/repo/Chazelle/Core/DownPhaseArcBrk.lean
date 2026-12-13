@@ -64,18 +64,11 @@ theorem seg_spec (h : BrkInc β N) (hN : 1 ≤ N) {x : ℝ} (hx0 : β 0 ≤ x) (
       intro i hi
       rw [Finset.mem_Icc] at hi
       rw [hS, Finset.mem_filter, Finset.mem_Ico]
-      exact ⟨⟨hi.1, by omega⟩, hall i hi.1 hi.2⟩
+      grind
     have := Finset.card_le_card this
     simpa using this
-  have hsub : S ⊆ Finset.Icc 1 S.card := by
-    intro j hj
-    rw [Finset.mem_Icc]
-    refine ⟨(Finset.mem_Ico.1 (Finset.mem_filter.1 hj).1).1, ?_⟩
-    have : Finset.Icc 1 j ⊆ S := fun i hi => by
-      rw [Finset.mem_Icc] at hi; exact hdown j hj i hi.1 hi.2
-    have := Finset.card_le_card this
-    simpa using this
-  set k := S.card with hk
+  have hsub : S ⊆ Finset.Icc 1 S.card := by grind
+  set k := S.card
   have hkN : k ≤ N - 1 := by
     have : S ⊆ Finset.Ico 1 N := Finset.filter_subset _ _
     have := Finset.card_le_card this
@@ -96,18 +89,7 @@ theorem seg_spec (h : BrkInc β N) (hN : 1 ≤ N) {x : ℝ} (hx0 : β 0 ≤ x) (
       have := Finset.card_le_card this
       simp at this; omega
   show k < N ∧ β k ≤ x ∧ x < β (k + 1)
-  refine ⟨by omega, ?_, ?_⟩
-  · rcases Nat.eq_zero_or_pos k with h0 | h0
-    · rw [h0]; exact hx0
-    · exact (Finset.mem_filter.1 ((hmem k).2 ⟨h0, le_rfl⟩)).2
-  · by_cases hk1 : k + 1 = N
-    · rw [hk1]; exact hxN
-    · by_contra hlt
-      push Not at hlt
-      have : k + 1 ∈ S := by
-        rw [hS, Finset.mem_filter, Finset.mem_Ico]; exact ⟨⟨by omega, by omega⟩, hlt⟩
-      have := ((hmem (k + 1)).1 this).2
-      omega
+  grind
 
 theorem seg_top (h : BrkInc β N) (_hN : 1 ≤ N) : seg β N (β N) = N - 1 := by
   unfold seg
@@ -139,7 +121,7 @@ theorem brk_top (h : BrkInc β N) (hN : 1 ≤ N) : brk β N c (β N) = c + N := 
   have hpos : 0 < β N - β (N - 1) := by
     have := h (N - 1) (by omega); rw [Nat.sub_add_cancel hN] at this; linarith
   rw [div_self hpos.ne']
-  have : ((N - 1 : ℕ) : ℝ) = N - 1 := by rw [Nat.cast_sub hN]; simp
+  have : ((N - 1 : ℕ) : ℝ) = N - 1 := by simp_all
   rw [this]; ring
 
 theorem brk_bot (h : BrkInc β N) (_hN : 1 ≤ N) : brk β N c (β 0) = c := by
@@ -192,11 +174,8 @@ theorem brk_onto (h : BrkInc β N) (hN : 1 ≤ N) {y : ℝ} (hy0 : c ≤ y) (hyN
   have hj2 : y - c < j + 1 := Nat.lt_floor_add_one _
   have hpos : 0 < β (j + 1) - β j := by linarith [h j hjN]
   set x := β j + (y - c - j) * (β (j + 1) - β j)
-  have hx1 : β j ≤ x := by have := mul_nonneg (show 0 ≤ y - c - j by linarith) hpos.le; linarith
-  have hx2 : x < β (j + 1) := by
-    have : (y - c - j) * (β (j + 1) - β j) < 1 * (β (j + 1) - β j) :=
-      mul_lt_mul_of_pos_right (by linarith) hpos
-    linarith
+  have hx1 : β j ≤ x := by nlinarith
+  have hx2 : x < β (j + 1) := by nlinarith
   have hx0 : β 0 ≤ x := le_trans (h.le (Nat.zero_le _) hjN.le) hx1
   have hxN : x < β N := lt_of_lt_of_le hx2 (h.le (by omega) le_rfl)
   -- the piece of `x` is `j`
@@ -229,12 +208,7 @@ theorem brk_int_iff (h : BrkInc β N) (hN : 1 ≤ N) {c₀ : ℕ} {x : ℝ} (hx0
       rw [this]; push_cast; ring
     rw [e] at hk'
     unfold brk at hk'
-    have hpos : 0 < β (seg β N x + 1) - β (seg β N x) := by linarith
-    have : (x - β (seg β N x)) / (β (seg β N x + 1) - β (seg β N x)) = 0 := by linarith
-    rw [div_eq_zero_iff] at this
-    rcases this with h' | h'
-    · linarith
-    · linarith
+    grind
   · rintro ⟨j, hj, rfl⟩
     have hseg : seg β N (β j) = j := by
       rcases lt_trichotomy (seg β N (β j)) j with hs | hs | hs

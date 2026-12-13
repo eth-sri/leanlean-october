@@ -33,27 +33,11 @@ open Chazelle.Chain (sideInArc)
 
 /-- `getD` in range is indexing. -/
 theorem getD_of_lt {α : Type*} {l : List α} {i : ℕ} (d : α) (h : i < l.length) :
-    l.getD i d = l[i] := by
-  simp [List.getD_eq_getElem?_getD, h]
-
-/-- **Cyclic order**: if `q` is not strictly inside the cyclic interval `(a, b)` and the three
-keys are distinct, then `b` is strictly inside `(a, q)`. -/
+    l.getD i d = l[i] := by simp_all
 theorem sideInArc_swap {a b q : ℝ} (hab : a ≠ b) (haq : a ≠ q) (hbq : b ≠ q)
     (h : ¬ sideInArc a b q) : sideInArc a q b := by
   unfold sideInArc at h ⊢
-  rcases lt_or_gt_of_ne hab with h1 | h1
-  · rw [ite_eq_left h1] at h
-    rcases lt_or_gt_of_ne haq with h2 | h2
-    · rw [ite_eq_left h2]
-      refine ⟨h1, ?_⟩
-      rcases lt_or_gt_of_ne hbq with h3 | h3
-      · exact h3
-      · exact absurd ⟨h2, h3⟩ h
-    · rw [ite_eq_right (not_lt.2 h2.le)]
-      exact Or.inl h1
-  · rw [ite_eq_right (not_lt.2 h1.le), not_or, not_lt, not_lt] at h
-    rw [ite_eq_right (not_lt.2 h.1)]
-    exact Or.inr (lt_of_le_of_ne h.2 hbq)
+  grind
 
 /-- The unpacked validity of a normal form: its region correspondence and arc records. -/
 theorem isNF_arcs {M : Model} {Q : Polygon} {N : NF} (h : IsNF M Q N) :
@@ -68,7 +52,7 @@ theorem listed_of_isArc {M : Model} {Q : Polygon} {N : NF} (h : IsNF M Q N) {U :
   obtain ⟨reg, hR, hA, -⟩ := isNF_arcs h
   obtain ⟨r, hr, rfl⟩ := hR.2.2 U hU
   obtain ⟨j, hj, -, h1, h2⟩ := hA.2.2.1 r hr a b hab
-  exact ⟨j, hj, h1, h2⟩
+  grind
 
 /-- In a valid normal form, **every listed arc is an arc** of the submap. -/
 theorem isArc_of_listed {M : Model} {Q : Polygon} {N : NF} (h : IsNF M Q N) {j : ℕ}
@@ -97,7 +81,7 @@ theorem seq_surj {M : Model} {Q : Polygon} {N : NF} (h : IsNF M Q N) {j : ℕ}
     (hj : j < N.arcs.length) : ∃ i, i < N.arcs.length ∧ N.seq.getD i 0 = j := by
   obtain ⟨-, -, -, hS⟩ := isNF_arcs h
   have hl := seq_length h
-  have hm : j ∈ N.seq := hS.1.symm.subset (List.mem_range.2 hj)
+  have hm := hS.1.symm.subset (List.mem_range.2 hj)
   obtain ⟨i, hi, e⟩ := List.mem_iff_getElem.1 hm
   exact ⟨i, by omega, by rw [getD_of_lt 0 hi, e]⟩
 
@@ -125,7 +109,7 @@ theorem le_of_not_keyPred {M : Model} {Q : Polygon} {x s : WPos}
   unfold WalkKey.KeyPred at h
   split_ifs at h
   · exact not_lt.1 h
-  · exact (not_le.1 h).le
+  · linarith
 
 /-- **The gap property of the chosen position** `p* = t - 1` (or the last position if `t = 0`)
 of the partition point `t`: the start `a` of its arc is the query key, or no start key lies in
@@ -143,7 +127,7 @@ theorem pick_gap {M : Model} {Q : Polygon} {N : NF} (h : IsNF M Q N) (x : WPos) 
   by_cases h0 : 0 < t
   · rw [ite_eq_left h0]
     set a := M.key Q (N.arc (N.seq.getD (t - 1) 0)).s
-    have haq : a ≤ q := keyPred_le (hpre (t - 1) (by omega))
+    have haq := keyPred_le (hpre (t - 1) (by omega))
     rcases eq_or_lt_of_le haq with he | hlt
     · exact Or.inl he
     right

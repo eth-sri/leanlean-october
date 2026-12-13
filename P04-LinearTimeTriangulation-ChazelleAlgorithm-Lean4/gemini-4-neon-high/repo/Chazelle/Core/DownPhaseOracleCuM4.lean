@@ -88,7 +88,7 @@ theorem cut_out {P : Polygon} {ps : List Pc} {V0 V1 : ℝ} {m : ℕ → ℕ} {E 
   · -- the first key
     obtain ⟨pc, qs, rfl⟩ : ∃ pc qs, ps = pc :: qs := List.exists_cons_of_ne_nil hne
     obtain ⟨⟨i, hi⟩, -⟩ := hk
-    simp only [List.getElem_cons_zero]
+    simp [List.getElem_cons_zero]
     exact (ShootCut.key_eq_of_unw hn0 (hb pc (by simp)).1 hsb (i := i) (j := 0)
       (by rw [← hi, hs]; simp)).symm.symm
   · -- the last key
@@ -122,8 +122,7 @@ theorem slotOK_edges {P : Polygon} {m : ℕ → ℕ} {E Hγ e₁ : ℕ} {Va Vb :
   refine ⟨S.hu, hLE, hq, hq1, fun i hi => ?_⟩
   set ps := (List.range sl.q).map (rdPc m sl.L) with hps
   have hlen : ps.length = sl.q := by simp [hps]
-  have hne : ps ≠ [] := by
-    intro h; have := congrArg List.length h; rw [hlen] at this; simp at this; omega
+  have hne : ps ≠ [] := by grind
   have hget : ∀ i (hi : i < ps.length), ps[i]'hi = rdPc m sl.L i := fun i hi => by
     simp [hps]
   have h0' : (chainModel C).key (Qof P) (ps[0]'(List.length_pos_iff.2 hne)).s =
@@ -198,7 +197,7 @@ theorem slotsOf_rec {c c' : Config} {k : ℕ} (hk : k < 4)
     (hf : c'.nreg (170200 + 5 * k) = 1) :
     slotsOf c' 4 = slotsOf c 4 ++ [slotAt c' k] := by
   rw [slotsOf_free (k := k + 1) (by omega) hfree', slotsOf_free (k := k) (by omega) hfree]
-  simp only [slotsOf, hf, ite_true]
+  simp [slotsOf, hf]
   rw [slotsOf_congr (fun j f hj hf => hr _ (by omega))]
 
 /-- **The slot state**: the recorded slots form a chain of valid slots from `V0` to `V`, the
@@ -217,10 +216,11 @@ theorem SlotSt.keep {P : Polygon} {Hγ Gγ e₁ : ℕ} {V0 V : ℝ} {k : ℕ} {c
     SlotSt P Hγ Gγ e₁ V0 V k c' := by
   have hs : slotsOf c' 4 = slotsOf c 4 := slotsOf_congr (fun j f hj hf => hr _ (by omega)
     (by omega))
-  refine ⟨?_, fun j h1 h2 => ?_, fun j hj => ?_, fun sl hsl => h.qG sl (by rw [← hs]; exact hsl)⟩
+  refine ⟨?_, fun j h1 h2 => ?_, fun j hj => ?_, fun sl hsl => h.qG sl (by grind)⟩
   · rw [hs]; exact h.ok.keep hm ha
-  · rw [hr _ (by omega) (by omega)]; exact h.free j h1 h2
-  · rw [hr _ (by omega) (by omega)]; exact h.bit j hj
+  all_goals (rw [hr _ (by omega) (by omega)])
+  · exact h.free j h1 h2
+  · exact h.bit j hj
 
 /-- **Recording slot `k`**: a valid slot from `V` to `V'` with at most `Gγ` pieces. -/
 theorem SlotSt.add {P : Polygon} {Hγ Gγ e₁ : ℕ} {V0 V V' : ℝ} {k : ℕ} {c c' : Config}
@@ -237,8 +237,7 @@ theorem SlotSt.add {P : Polygon} {Hγ Gγ e₁ : ℕ} {V0 V V' : ℝ} {k : ℕ} 
   · rw [he, hm, hA]; exact h.ok.snoc hs
   · rcases (show j < k ∨ j = k ∨ k < j by omega) with h1 | h1 | h1
     · rw [hr _ (Or.inl (by omega))]; exact h.bit j hj
-    · subst h1; rw [hf]
-    · rw [hfree' j (by omega) hj]; omega
+    all_goals simp_all
   · rw [he, List.mem_append, List.mem_singleton] at hsl
     rcases hsl with hsl | rfl
     · exact h.qG sl hsl
@@ -264,7 +263,7 @@ theorem ee_bound {Q : Polygon} {e₁ h₁ e₂ h₂ : ℕ} (hn : 1 ≤ Q.n)
   split_ifs with h0 h1
   · push_cast; have : (1 : ℝ) ≤ Q.n := by exact_mod_cast hn
     linarith
-  · push Not at h1; linarith
+  · linarith
   · have hd : WalkEmbed.dOf Q.n e₁ e₂ < Q.n := by
       unfold WalkEmbed.dOf; exact Nat.mod_lt _ (by omega)
     have : ((WalkEmbed.dOf Q.n e₁ e₂ : ℕ) : ℝ) + 1 ≤ Q.n := by exact_mod_cast hd

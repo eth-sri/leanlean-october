@@ -67,9 +67,9 @@ theorem wvS_spec {c : Config} (hc : WordsBounded W c) {b : Bool} {n : ℕ} (hA :
   obtain ⟨-, -, h2, h3, h17, -⟩ := hA
   unfold wvS
   cases b
-  · refine spec_ifLtN_false (by rw [h2, h3]; decide) (spec_instr (Exec.copyN hc d s) fun _ => ?_)
+  · refine spec_ifLtN_false (by grind) (spec_instr (Exec.copyN hc d s) fun _ => ?_)
     exact ⟨by omega, by simp [wv]⟩
-  · refine spec_ifLtN_true (by rw [h2, h3]; decide) (spec_instr (Exec.subN hc d 220017 s) fun _ => ?_)
+  · refine spec_ifLtN_true (by grind) (spec_instr (Exec.subN hc d 220017 s) fun _ => ?_)
     exact ⟨by omega, by simp [wv, h17]⟩
 
 /-- Spec of `nxtS`: cost `≤ 4`, `d := nxt n s`. -/
@@ -79,7 +79,7 @@ theorem nxtS_spec {c : Config} (hc : WordsBounded W c) {b : Bool} {n : ℕ} (hA 
       c' = { c with nreg := upd c.nreg d (nxt n (c.nreg s)) } := by
   obtain ⟨h0, h1, -, -, -, -⟩ := hA
   unfold nxtS
-  refine spec_seq (spec_instr (Exec.addN hc d s 220001 (by rw [h1]; omega)) fun hw₁ => ?_)
+  refine spec_seq (spec_instr (Exec.addN hc d s 220001 (by omega)) fun hw₁ => ?_)
   by_cases hlt : c.nreg s + 1 < n
   · refine spec_ifLtN_true (by
       simp only [Machine.upd_same, Machine.upd_other _ _ _ (Ne.symm hd0), h0, h1]
@@ -100,25 +100,23 @@ theorem inpS_spec {c : Config} (hc : WordsBounded W c) {b : Bool} {n : ℕ} (hA 
   obtain ⟨h0, h1, h2, h3, h17, h18⟩ := hA
   unfold inpS
   cases b
-  · refine spec_ifLtN_false (by rw [h2, h3]; decide) (spec_instr (Exec.copyN hc d s) fun _ => ?_)
+  · refine spec_ifLtN_false (by grind) (spec_instr (Exec.copyN hc d s) fun _ => ?_)
     refine ⟨by omega, by simp [inp], fun r hr => ?_, fun _ _ => rfl, rfl, rfl, rfl⟩
     simp only [decide_eq_false_iff_not, not_or] at hr
     simp [hr.1]
-  · refine spec_ifLtN_true (by rw [h2, h3]; decide)
-      (spec_seq (spec_instr (Exec.addN hc 220116 s 220001 (by rw [h1]; omega)) fun hw₁ => ?_))
+  · refine spec_ifLtN_true (by grind)
+      (spec_seq (spec_instr (Exec.addN hc 220116 s 220001 (by omega)) fun hw₁ => ?_))
     by_cases hlt : c.nreg s + 1 < n
-    · refine spec_ifLtN_true (by simp [h0, h1, hlt])
+    · refine spec_ifLtN_true (by config_omega)
         (spec_instr (Exec.subN hw₁ d 220018 s) fun _ => ?_)
       refine ⟨by omega, ?_, fun r hr => ?_, fun _ _ => rfl, rfl, rfl, rfl⟩
       · simp [inp, hlt, h18, hsX]
-      · simp only [decide_eq_false_iff_not, not_or] at hr
-        simp [hr.1, hr.2]
-    · refine spec_ifLtN_false (by simp [h0, h1, hlt])
+      · simp_all
+    · refine spec_ifLtN_false (by config_omega)
         (spec_instr (Exec.copyN hw₁ d 220017) fun _ => ?_)
       refine ⟨by omega, ?_, fun r hr => ?_, fun _ _ => rfl, rfl, rfl, rfl⟩
       · simp [inp, hlt, h17]
-      · simp only [decide_eq_false_iff_not, not_or] at hr
-        simp [hr.1, hr.2]
+      · simp_all
 
 end helpers
 
@@ -168,17 +166,11 @@ theorem dnS_spec {c : Config} (hc : WordsBounded W c) (hW : 1 ≤ W) :
   unfold dnS
   rcases lt_trichotomy (c.nreg 220107) (c.nreg 220010) with h | h | h
   · refine spec_ifLtN_true h ?_
-    exec_block
-    · exact hW
-    · exact ⟨by omega, by rw [Setup.iteF h.ne]⟩
+    exec_block_grind
   · refine spec_ifLtN_false (by omega) (spec_ifLtN_false (by omega) ?_)
-    exec_block
-    · exact hW
-    · exact ⟨by omega, by rw [Setup.iteT h]⟩
+    exec_block_grind
   · refine spec_ifLtN_false (by omega) (spec_ifLtN_true h ?_)
-    exec_block
-    · exact hW
-    · exact ⟨by omega, by rw [Setup.iteF h.ne']⟩
+    exec_block_grind
 
 /-- Spec of `lrS`: when `wv p ≠ h`, set the flag `F` and `V := S`. -/
 theorem lrS_spec {c : Config} (hc : WordsBounded W c) (hW : 1 ≤ W) (F V S : ℕ) (hSF : S ≠ F) :
@@ -188,17 +180,11 @@ theorem lrS_spec {c : Config} (hc : WordsBounded W c) (hW : 1 ≤ W) (F V S : �
   unfold lrS
   rcases lt_trichotomy (c.nreg 220116) (c.nreg 220104) with h | h | h
   · refine spec_ifLtN_true h ?_
-    exec_block
-    · exact hW
-    · refine ⟨by omega, ?_⟩
-      rw [Setup.iteF h.ne, Machine.upd_other _ _ _ hSF]
+    exec_block_grind
   · refine spec_ifLtN_false (by omega) (spec_ifLtN_false (by omega) (spec_skip hc ?_))
-    exact ⟨by omega, by rw [Setup.iteT h]⟩
+    simp_all
   · refine spec_ifLtN_false (by omega) (spec_ifLtN_true h ?_)
-    exec_block
-    · exact hW
-    · refine ⟨by omega, ?_⟩
-      rw [Setup.iteF h.ne', Machine.upd_other _ _ _ hSF]
+    exec_block_grind
 
 end chord
 
@@ -220,10 +206,10 @@ theorem loadS_spec {c : Config} (hc : WordsBounded W c) {lb off t cb kk : ℕ}
   exec_block
   all_goals try (config_simp; simp only [hLB, hOFF, hTI, hCB, h1, h19, hK]; omega)
   refine ⟨rfl, ?_, ?_, ?_, ?_, fun r hr1 hr2 => ?_, rfl, rfl, rfl, rfl⟩
-  · config_simp; simp only [hLB, hOFF, hTI, hCB, hK]; congr 1; omega
-  · config_simp; simp only [hLB, hOFF, hTI, hCB, hK, h1]; congr 1; omega
-  · config_simp; simp only [hLB, hOFF, hTI, hCB, hK, h1]; congr 1; omega
-  · config_simp; simp only [hLB, hOFF, hTI, hCB, hK, h1, h19]; congr 1; omega
+  · grind
+  · grind
+  · grind
+  · grind
   · simp (disch := omega) only [Machine.upd_other]
 
 end chord2
@@ -272,12 +258,11 @@ theorem chordBody_spec {c : Config} (hc : WordsBounded W c) {b : Bool}
   obtain ⟨c5, k5, e5, hk5, hc5⟩ := wvS_spec (P := P) hw4 hA4 220116 220106
   have hw5 := e5.wb_right
   obtain ⟨c6, k6, e6, hk6, hc6⟩ := lrS_spec (P := P) hw5 hW 220111 220115 220106 (by decide)
-  have hw6 := e6.wb_right
   have hone6 : c6.nreg 220001 = 1 := by
     subst hc6 hc5; split_ifs <;> simp [hA4.2.1]
   have hti6 : c6.nreg 220100 = t := by
     subst hc6 hc5 hc4 hc3 hc2; split_ifs <;> simp [f1, hTI]
-  have e7 := Exec.addN (P := P) hw6 220100 220100 220001 (by rw [hone6, hti6]; exact ht)
+  have e7 := Exec.addN (P := P) e6.wb_right 220100 220100 220001 (by omega)
   have e7' : Exec P W (block [.addN 220100 220100 220001]) c6
       { c6 with nreg := upd c6.nreg 220100 (c6.nreg 220100 + c6.nreg 220001) } 1 :=
     Exec.block_cons e7 (Exec.block_nil e7.wb_right)
@@ -286,11 +271,11 @@ theorem chordBody_spec {c : Config} (hc : WordsBounded W c) {b : Bool}
   refine ⟨_, _, eall, by omega, ?_, by simp [hone6, hti6], SignK.exec_frameB eall wr_chordBody⟩
   -- the accumulator
   obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8⟩ := hacc
-  have g104 : c1.nreg 220104 = rec.h := by rw [v104, hrh]
-  have g105 : c1.nreg 220105 = rec.lp := by rw [v105, hrl]
-  have g106 : c1.nreg 220106 = rec.rp := by rw [v106, hrr]
-  have g107 : c1.nreg 220107 = rec.dn := by rw [v107, hrd]
-  have g010 : c1.nreg 220010 = ri := by rw [f1 _ (by omega) (by omega), hRI]
+  have g104 : c1.nreg 220104 = rec.h := by omega
+  have g105 : c1.nreg 220105 = rec.lp := by omega
+  have g106 : c1.nreg 220106 = rec.rp := by omega
+  have g107 : c1.nreg 220107 = rec.dn := by omega
+  have g010 : c1.nreg 220010 = ri := by simp_all
   have gacc : ∀ r, 220108 ≤ r → r ≤ 220115 → c1.nreg r = c.nreg r :=
     fun r h1 h2 => f1 r (by omega) (by omega)
   subst hc6 hc5 hc4 hc3 hc2
@@ -368,7 +353,7 @@ theorem chordLoop_spec {cs : Config} {b : Bool} {n ri lb off cb : ℕ} {N : NF} 
       have hlen : L.length ≤ W := by rw [← e14]; exact hw.1 _
       obtain ⟨c'', k'', e'', hk'', hacc'', ht'', hfr''⟩ := chordBody_spec (P := P) hw hA'
         (by rw [g _ (by decide), h19]) (by rw [g _ (by decide), hRI]) (by rw [g _ (by decide), hLB])
-        (by rw [g _ (by decide), hOFF]) rfl (by rw [g _ (by decide), hCB]) (by rw [hm]; exact hk1)
+        (by rw [g _ (by decide), hOFF]) rfl (by rw [g _ (by decide), hCB]) (by grind)
         (by rw [hm]; exact hk4) (by rw [hm]; exact hk5) (by rw [hm]; exact hk6)
         (by rw [hm]; exact hk7) hk2 hk3 (by omega) hW hacc
       refine ⟨c'', k'', e'', ⟨e''.wb_right, hf.trans hfr'', by omega, ?_⟩, hk'', by omega⟩
@@ -418,15 +403,15 @@ theorem pickS_spec {c : Config} (hc : WordsBounded W c) {b : Bool} {n : ℕ} (hA
   have h2 := hA.2.2.1
   unfold pickS
   cases bf
-  · refine spec_ifLtN_false (by rw [h2, hf]; decide) ?_
+  · refine spec_ifLtN_false (by grind) ?_
     cases bg
-    · refine spec_ifLtN_false (by rw [h2, hg]; decide) ?_
-      obtain ⟨c', k, e, hk, rfl⟩ := nxtS_spec (P := P) hc hA d z hd0 hd1 (hz rfl rfl) hn
+    · refine spec_ifLtN_false (by grind) ?_
+      obtain ⟨c', k, e, hk, rfl⟩ := nxtS_spec hc hA d z hd0 hd1 (hz rfl rfl) hn
       exact ⟨_, _, e, by omega, by simp⟩
-    · refine spec_ifLtN_true (by rw [h2, hg]; decide) ?_
-      obtain ⟨c', k, e, hk, rfl⟩ := wvS_spec (P := P) hc hA d y
+    · refine spec_ifLtN_true (by grind) ?_
+      obtain ⟨c', k, e, hk, rfl⟩ := wvS_spec hc hA d y
       exact ⟨_, _, e, by omega, by simp⟩
-  · refine spec_ifLtN_true (by rw [h2, hf]; decide) (spec_instr (Exec.copyN hc d x) fun _ => ?_)
+  · refine spec_ifLtN_true (by grind) (spec_instr (Exec.copyN hc d x) fun _ => ?_)
     exact ⟨by omega, by simp⟩
 
 /-- Spec of `cornerS`: cost `≤ 9`; only `d` and `220117` written. -/
@@ -439,7 +424,7 @@ theorem cornerS_spec {c : Config} (hc : WordsBounded W c) {b : Bool} {n : ℕ} (
   have h2 := hA.2.2.1
   unfold cornerS
   cases bf
-  · refine spec_ifLtN_false (by rw [h2, hf]; decide) ?_
+  · refine spec_ifLtN_false (by grind) ?_
     obtain ⟨c1, k1, e1, hk1, rfl⟩ := nxtS_spec (P := P) hc hA 220117 z (by decide) (by decide)
       (hz rfl) hn
     have hA1 : ArithRegs { c with nreg := upd c.nreg 220117 (nxt n (c.nreg z)) } b n := by
@@ -447,8 +432,7 @@ theorem cornerS_spec {c : Config} (hc : WordsBounded W c) {b : Bool} {n : ℕ} (
       exact ⟨by simp [a0], by simp [a1], by simp [a2], by simp [a3], by simp [a17], by simp [a18]⟩
     obtain ⟨c2, k2, e2, hk2, rfl⟩ := wvS_spec (P := P) e1.wb_right hA1 d 220117
     refine ⟨_, _, e1.seq e2, by omega, by simp, fun r hr => ?_, fun _ _ => rfl, rfl, rfl, rfl⟩
-    simp only [decide_eq_false_iff_not, not_or] at hr
-    simp [hr.1, hr.2]
+    simp_all
   · refine spec_ifLtN_true (by rw [h2, hf]; decide) (spec_instr (Exec.copyN hc d x) fun _ => ?_)
     refine ⟨by omega, by simp, fun r hr => ?_, fun _ _ => rfl, rfl, rfl, rfl⟩
     simp only [decide_eq_false_iff_not, not_or] at hr
@@ -484,7 +468,6 @@ theorem finS_spec {c : Config} (hc : WordsBounded W c) {b : Bool} {n : ℕ} (hA 
       c'.nreg 220122 = (finish b n a).top ∧ c'.nreg 220123 = (finish b n a).bot ∧
       SignK.FrameB finB c c' := by
   obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8⟩ := hacc
-  have hn1 : 0 < n := lt_of_le_of_lt (Nat.zero_le _) hpl
   set PLv := (if a.hL then a.pl else if a.hT then wv b n a.vt else nxt n a.pr) with hPLv
   have hPL : PLv < n := by
     rw [hPLv]; split_ifs
@@ -498,20 +481,19 @@ theorem finS_spec {c : Config} (hc : WordsBounded W c) {b : Bool} {n : ℕ} (hA 
     · exact wv_lt hvb
     · exact nxt_lt hPL
   -- stage 1
-  obtain ⟨c1, k1, e1, hk1, hc1⟩ := pickS_spec (P := P) hc hA hn 220120 220110 220114 220108 220112
+  obtain ⟨c1, k1, e1, hk1, hc1⟩ := pickS_spec hc hA hn 220120 220110 220114 220108 220112
     220115 (by decide) (by decide) a3 a1 (fun _ _ => by rw [a8]; exact hpr)
-  have v1 : c1.nreg 220120 = PLv := by rw [hc1]; simp [a7, a5, a8, hPLv]
+  have v1 : c1.nreg 220120 = PLv := by simp_all
   have hA1 : ArithRegs c1 b n := by
     obtain ⟨b0, b1, b2, b3, b17, b18⟩ := hA
     rw [hc1]; exact ⟨by simp [b0], by simp [b1], by simp [b2], by simp [b3], by simp [b17],
       by simp [b18]⟩
   -- stage 2
-  obtain ⟨c2, k2, e2, hk2, hc2⟩ := pickS_spec (P := P) (bf := a.hR) (bg := a.hB) e1.wb_right hA1
+  obtain ⟨c2, k2, e2, hk2, hc2⟩ := pickS_spec (bf := a.hR) (bg := a.hB) e1.wb_right hA1
     hn 220121 220111 220115 220109 220113 220120 (by decide) (by decide) (by rw [hc1]; simp [a4])
     (by rw [hc1]; simp [a2]) (fun _ _ => by rw [v1]; exact hPL)
-  have v2 : c2.nreg 220121 = PRv := by
-    rw [hc2]; simp only [Machine.upd_same]; rw [v1, hc1]; simp [a8, a6, hPRv]
-  have v2' : c2.nreg 220120 = PLv := by rw [hc2]; simp [v1]
+  have v2 : c2.nreg 220121 = PRv := by simp_all
+  have v2' : c2.nreg 220120 = PLv := by simp_all
   have hA2 : ArithRegs c2 b n := by
     obtain ⟨b0, b1, b2, b3, b17, b18⟩ := hA1
     rw [hc2]; exact ⟨by simp [b0], by simp [b1], by simp [b2], by simp [b3], by simp [b17],
@@ -519,22 +501,22 @@ theorem finS_spec {c : Config} (hc : WordsBounded W c) {b : Bool} {n : ℕ} (hA 
   have g2 : ∀ r, r ≠ 220120 → r ≠ 220121 → c2.nreg r = c.nreg r := fun r h1 h2 => by
     rw [hc2, hc1]; simp [h1, h2]
   -- stage 3
-  obtain ⟨c3, k3, e3, hk3, v3, f3⟩ := cornerS_spec (P := P) e2.wb_right hA2 hn 220122 220108
+  obtain ⟨c3, k3, e3, hk3, v3, f3⟩ := cornerS_spec e2.wb_right hA2 hn 220122 220108
     220112 220121 (by decide) (by rw [g2 _ (by decide) (by decide)]; exact a1)
     (fun _ => by rw [v2]; exact hPR)
   have hA3 := hA2.frame f3 rfl rfl rfl rfl rfl rfl
   -- stage 4
-  obtain ⟨c4, k4, e4, hk4, v4, f4⟩ := cornerS_spec (P := P) e3.wb_right hA3 hn 220123 220109
+  obtain ⟨c4, k4, e4, hk4, v4, f4⟩ := cornerS_spec e3.wb_right hA3 hn 220123 220109
     220113 220120 (by decide) (by rw [f3.1 _ rfl, g2 _ (by decide) (by decide)]; exact a2)
     (fun _ => by rw [f3.1 _ rfl, v2']; exact hPL)
   have hA4 := hA3.frame f4 rfl rfl rfl rfl rfl rfl
   -- stage 5, 6
-  obtain ⟨c5, k5, e5, hk5, v5, f5⟩ := inpS_spec (P := P) e4.wb_right hA4 220124 220120 (by decide)
+  obtain ⟨c5, k5, e5, hk5, v5, f5⟩ := inpS_spec e4.wb_right hA4 220124 220120 (by decide)
     (by decide) (by rw [f4.1 _ rfl, f3.1 _ rfl, v2']; exact hPL) hn
   have hA5 := hA4.frame f5 rfl rfl rfl rfl rfl rfl
-  obtain ⟨c6, k6, e6, hk6, v6, f6⟩ := inpS_spec (P := P) e5.wb_right hA5 220125 220121 (by decide)
+  obtain ⟨c6, k6, e6, hk6, v6, f6⟩ := inpS_spec e5.wb_right hA5 220125 220121 (by decide)
     (by decide) (by rw [f5.1 _ rfl, f4.1 _ rfl, f3.1 _ rfl, v2]; exact hPR) hn
-  have eall : Exec P W finS c c6 (k1 + (k2 + (k3 + (k4 + (k5 + k6))))) :=
+  have eall :=
     e1.seq (e2.seq (e3.seq (e4.seq (e5.seq e6))))
   refine ⟨c6, _, eall, by omega, ?_, ?_, ?_, ?_, SignK.exec_frameB eall wr_finS⟩
   · rw [f6.1 220124 rfl, v5, f4.1 220120 rfl, f3.1 220120 rfl, v2']
@@ -650,8 +632,8 @@ theorem regPre_spec {c : Config} (hc : WordsBounded W c) {ra : ℕ} (h19 : c.nre
     all_goals try (config_simp; simp only [hRA, h19, h20]; omega)
     all_goals try omega
     refine ⟨rfl, ?_, ?_, ?_, ?_⟩
-    · config_simp; simp only [hRA, h19]
-    · config_simp; simp only [hRA, h20]
+    · simp_all
+    · simp_all
     · config_simp
     · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> config_simp <;> rfl
   obtain ⟨c', k, ex, hk, h1, h2, h3, h4⟩ := e
@@ -672,15 +654,7 @@ theorem storeS_spec {c : Config} (hc : WordsBounded W c) {o ra ri al : ℕ}
         c'.nreg r = c.nreg r) ∧
       c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
   unfold storeS
-  exec_block
-  all_goals try (config_simp; simp only [hO, hRA, hRI, hAL, h1, h11, h12]; omega)
-  refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, fun r a1 a2 a3 a4 a5 => ?_, rfl, rfl, rfl⟩
-  · config_simp; simp only [hO, h1]
-  · config_simp; simp only [hO, h11]
-  · config_simp; simp only [hRA, h12]
-  · config_simp; simp only [hRI, h1]
-  · config_simp; simp only [hAL, h11]
-  · simp (disch := omega) only [Machine.upd_other]
+  exec_block_grind
 
 end region
 
@@ -704,8 +678,7 @@ theorem fold_lt (b : Bool) (n ri : ℕ) (L : List CRec) (hL : ∀ c ∈ L, c.h <
 
 /-- The scan of the whole list is `accOf`. -/
 theorem scanAcc_length (b : Bool) (n ri : ℕ) (N : NF) :
-    scanAcc b n ri N (N.region ri).chords (N.region ri).chords.length = accOf b n N ri := by
-  unfold scanAcc accOf; rw [List.take_length]
+    scanAcc b n ri N (N.region ri).chords (N.region ri).chords.length = accOf b n N ri := by grind [scanAcc, accOf]
 
 /-- The record `rec` is stored at `A` (four words). -/
 def TrapAt (m : ℕ → ℕ) (A : ℕ) (rec : Final.TrapRec) : Prop :=
@@ -752,30 +725,28 @@ theorem regionBody_spec {c0 c : Config} {b : Bool} {n B T0 rb lb cb : ℕ} {N : 
       c'.nreg 220010 = c.nreg 220010 + 1 ∧ c'.nreg 9999 ≤ c.nreg 9999 + k := by
   obtain ⟨hw, hfr, hrr, hrm, ho, hle, hRA, hOUT, hAL, hmem, hrecs⟩ := hI
   obtain ⟨hA, hnR, hcb', hlb', hT0, h4, h5, h19, h20⟩ := hC
-  set ri := c.nreg 220010 with hri
-  have g : ∀ r, regFree r → c.nreg r = c0.nreg r := hfr
+  set ri := c.nreg 220010
+  have g := hfr
   have hAc : ArithRegs c b n := by
     obtain ⟨a0, a1, a2, a3, a17, a18⟩ := hA
     exact ⟨by rw [g _ (by unfold regFree; omega), a0], by rw [g _ (by unfold regFree; omega), a1],
       by rw [g _ (by unfold regFree; omega), a2], by rw [g _ (by unfold regFree; omega), a3],
       by rw [g _ (by unfold regFree; omega), a17], by rw [g _ (by unfold regFree; omega), a18]⟩
-  have c19 : c.nreg 220019 = 2 := by rw [g _ (by unfold regFree; omega), h19]
-  have c20 : c.nreg 220020 = 3 := by rw [g _ (by unfold regFree; omega), h20]
-  have c11 : c.nreg 220011 = 4 := by rw [g _ (by unfold regFree; omega), h4]
-  have c12 : c.nreg 220012 = 5 := by rw [g _ (by unfold regFree; omega), h5]
-  have c6 : c.nreg 220006 = cb := by rw [g _ (by unfold regFree; omega), hcb']
-  have c8 : c.nreg 220008 = lb := by rw [g _ (by unfold regFree; omega), hlb']
+  have c19 : c.nreg 220019 = 2 := by grind [regFree]
+  have c20 : c.nreg 220020 = 3 := by grind [regFree]
+  have c11 : c.nreg 220011 = 4 := by grind [regFree]
+  have c12 : c.nreg 220012 = 5 := by grind [regFree]
+  have c6 : c.nreg 220006 = cb := by grind [regFree]
+  have c8 : c.nreg 220008 = lb := by grind [regFree]
   have hT0W : T0 ≤ W := by omega
   obtain ⟨hlenm, hlenA⟩ := hRd.regs ri ht
   rw [hrb] at hlenm hlenA
   -- stage 1
   obtain ⟨c1, k1, e1, hk1, v14, v15, v100, vacc, f1⟩ :=
-    regPre_spec (P := P) hw c19 c20 hRA (by omega)
-  have hw1 := e1.wb_right
-  have g1 : ∀ r, preB r = false → c1.nreg r = c.nreg r := f1.1
+    regPre_spec hw c19 c20 hRA (by omega)
+  have g1 := f1.1
   have m1 : c1.nmem = c.nmem := f1.2.2.1
-  have hlen1 : c1.nreg 220014 = (N.region ri).chords.length := by rw [v14, hmem _ (by omega), hlenm]
-  -- the chord data
+  have hlen1 : c1.nreg 220014 = (N.region ri).chords.length := by simp_all
   have hK : ∀ t, t < (N.region ri).chords.length → c1.nmem (lb + c1.nreg 220015 + t) = (N.region ri).chords.getD t 0 ∧
       lb + c1.nreg 220015 + t ≤ W ∧ cb + 5 * (N.region ri).chords.getD t 0 + 4 ≤ W ∧
       c1.nmem (cb + 5 * (N.region ri).chords.getD t 0) = (N.chord ((N.region ri).chords.getD t 0)).h ∧
@@ -786,19 +757,19 @@ theorem regionBody_spec {c0 c : Config} {b : Bool} {n B T0 rb lb cb : ℕ} {N : 
     obtain ⟨l1, l2, l3⟩ := hRd.lists ri ht t htl
     rw [hlb, hrb] at l1 l2
     rw [hrb] at l3
-    have hoff : c1.nreg 220015 = m0 (rb + 5 * ri + 3) := by rw [v15, hmem _ l3]
+    have hoff : c1.nreg 220015 = m0 (rb + 5 * ri + 3) := by simp_all
     have hk := hent ri ht t htl
     obtain ⟨q1, q2, q3, q4, q5⟩ := hRd.chords _ hk
     rw [hcb] at q1 q2 q3 q4 q5
     rw [hoff, m1, hmem _ l2, l1, hmem _ (by omega), hmem _ (by omega), hmem _ (by omega),
       hmem _ (by omega)]
-    exact ⟨rfl, by omega, by omega, q1, q2, q3, q4⟩
+    omega
   have hA1 := hAc.frame f1 rfl rfl rfl rfl rfl rfl
   -- stage 2
   obtain ⟨c2, k2, e2, hk2, vacc2, f2⟩ := chordLoop_spec (P := P) (cs := c1) (L := (N.region ri).chords) (N := N)
     (ri := ri) hA1 (by rw [g1 _ rfl, c19]) (by rw [g1 _ rfl]) (by rw [g1 _ rfl, c8]) rfl
     (by rw [g1 _ rfl, c6]) hlen1 hK (by omega)
-    ⟨hw1, SignK.FrameB.refl _ _, by rw [v100]; exact Nat.zero_le _, by rw [v100]; exact vacc⟩ v100
+    ⟨e1.wb_right, SignK.FrameB.refl _ _, by rw [v100]; exact Nat.zero_le _, by rw [v100]; exact vacc⟩ v100
   have hw2 := e2.wb_right
   rw [scanAcc_length] at vacc2
   have hA2 := hA1.frame f2 rfl rfl rfl rfl rfl rfl
@@ -806,8 +777,7 @@ theorem regionBody_spec {c0 c : Config} {b : Bool} {n B T0 rb lb cb : ℕ} {N : 
   have hbnd := fold_lt b n ri ((N.region ri).chords.map N.chord) (fun cr hcr => by
       obtain ⟨k, hk, rfl⟩ := List.mem_map.1 hcr
       obtain ⟨t, htl, rfl⟩ := List.getElem_of_mem hk
-      have e : (N.region ri).chords.getD t 0 = (N.region ri).chords[t] := by
-        rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem htl, Option.getD_some]
+      have e : (N.region ri).chords.getD t 0 = (N.region ri).chords[t] := by grind
       exact e ▸ hrec _ (hent ri ht t htl)) Acc.init
     ⟨hn, hn, hn, hn⟩
   obtain ⟨c3, k3, e3, hk3, v124, v125, v122, v123, f3⟩ := finS_spec (P := P) hw2 hA2
@@ -884,7 +854,7 @@ theorem regionLoop_spec {c0 c : Config} {b : Bool} {n B T0 rb lb cb : ℕ} {N : 
     (body := regionBody) (RegInv W b n N T0 rb m0 c0) (fun c => N.nRegions - c.nreg 220010) 330
     (fun c => c.nreg 9999) (fun c h => h.1) (fun c h htest => by
       rw [hnR c h] at htest
-      obtain ⟨c'', k'', e'', hI'', hk'', h10, hA⟩ := regionBody_spec (P := P) hC hRd hrb hlb hcb hlen
+      obtain ⟨c'', k'', e'', hI'', hk'', h10, hA⟩ := regionBody_spec hC hRd hrb hlb hcb hlen
         hent hrec hn hnW hTW h htest
       exact ⟨c'', k'', e'', hI'', hk'', by omega, hA⟩) hI
   rw [hnR c' hI'] at hex

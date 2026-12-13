@@ -69,8 +69,6 @@ theorem frQ_partFr {c c' : Config} (h : FrQ c c') : PartFr c c' :=
       · exact h1 (by unfold sw at *; omega)
       · exact h3 (by unfold sw at *; omega)) hra, h.2.1, h.2.2⟩
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 /-- **The per-query clause of `S0CandSpec`** for `candQ ls`. -/
 theorem candQ_spec {ls : Stmt} {κL : ℕ} (hLs : LSearchOK ls κL) :
     ∀ (P : Polygon) (W : ℕ) (X : MemCtx) (Ok : Polygon → Model → Prop) (J : Merge.Junction)
@@ -119,7 +117,7 @@ theorem candQ_spec {ls : Stmt} {κL : ℕ} (hLs : LSearchOK ls κL) :
   have hAW : c.nreg ALLOC ≤ W := hI.hw.1 ALLOC
   have hA0 := hI.hA
   have fix : ∀ k, k < 700 → c.nreg (sw k) = c₀.nreg (sw k) := fun k hk =>
-    hI.hin _ (by unfold IFix sw; omega)
+    hI.hin _
   -- copy the query position
   have hcost : cIn.length + (κL * (c₀.nreg TLR + 1) + (checkK + 2)) ≤
       qK κL * (c₀.nreg TLR + 1) := by
@@ -136,7 +134,7 @@ theorem candQ_spec {ls : Stmt} {κL : ℕ} (hLs : LSearchOK ls κL) :
   have nk1 : ∀ q, (q < sw 4020 ∨ sw 4021 < q) → c₁.nreg q = c.nreg q := fun q hq =>
     k1 q (by unfold lsxE sw at *; omega) (by unfold lsxH sw at *; omega)
   have fix1 : ∀ k, k < 700 → c₁.nreg (sw k) = c₀.nreg (sw k) := fun k hk =>
-    hI₁.hin _ (by unfold IFix sw; omega)
+    hI₁.hin _
   have hAc₁ : c₁.nreg ALLOC = c.nreg ALLOC := nk1 _ (by unfold ALLOC sw; omega)
   have hxE1 : c₁.nreg lsxE = zp := v1E
   have hxH1 : c₁.nreg lsxH = zh := v1H
@@ -169,7 +167,7 @@ theorem candQ_spec {ls : Stmt} {κL : ℕ} (hLs : LSearchOK ls κL) :
       rw [hcongr _ i (by omega)]
       rw [hcongr _ j hj] at hpr
       exact log_mono hA _ hij hj hpr)
-    (by rw [hTLR, hAc₁]; have := hcost; omega)
+    (by grind)
   rw [hTLR] at hsearch
   refine IRS.seq hsearch ?_
   rintro c₂ hI₂ hA₂ hA₂' ⟨ht0, hs1, hs2, k2, hal2, hm2⟩
@@ -189,7 +187,7 @@ theorem candQ_spec {ls : Stmt} {κL : ℕ} (hLs : LSearchOK ls κL) :
       rw [k2 r hr (fun h => hq (by right; unfold LSet at h; unfold sw at *; omega)) hra]
       exact k1 r (fun h => hq (by subst h; right; unfold lsxE sw; omega))
         (fun h => hq (by subst h; right; unfold lsxH sw; omega)),
-    by rw [hAc₁] at hal2; exact hal2, fun a ha => by rw [hm2 a (by rw [hAc₁]; exact ha)]⟩
+    by rw [hAc₁] at hal2; exact hal2, fun a ha => by rw [hm2 a (by omega)]⟩
   have hd₂ : c₂.nreg qD = d := nk2 qD (nob (by unfold qD sw; omega) (by unfold qD sw; omega))
     (by unfold qD sw; omega) (by unfold qD ALLOC sw; omega)
   have hacc₂ : AccOK P accA (ModB J 1 1) J.whole.radius z (dirOf d) L c₂ :=
@@ -201,7 +199,7 @@ theorem candQ_spec {ls : Stmt} {κL : ℕ} (hLs : LSearchOK ls κL) :
   have hxH2 : c₂.nreg lsxH = zh := by
     rw [k2 _ (nob (by unfold lsxH sw; omega) (by unfold lsxH sw; omega))
       (by unfold LSet lsxH sw; omega) (by unfold lsxH ALLOC sw; omega)]; exact hxH1
-  have h301 : c₂.nreg (sw 301) = rd c₀ bSweep 301 := hI₂.hin _ (by unfold IFix sw; omega)
+  have h301 : c₂.nreg (sw 301) = rd c₀ bSweep 301 := hI₂.hin _
   -- the final assembly from the completeness of the slot read
   have fin : ∀ c' L', AccOK P accA (ModB J 1 1) J.whole.radius z (dirOf d) L' c' → L ⊆ L' →
       (∀ τ ∈ L', τ ∈ L ∨ (0 < τ ∧ OnCB J.whole (rayPt z (dirOf d) τ))) →
@@ -230,8 +228,7 @@ theorem candQ_spec {ls : Stmt} {κL : ℕ} (hLs : LSearchOK ls κL) :
   · rw [h301] at ht
     refine (check_irs hA hX hI₂ hz hzs hz2 hzP hzPp (by rw [hd₂]; exact harr) hxE2 hxH2 ht
       hs1' hs2' (by rw [hd₂]; exact hacc₂) (by
-        have : c₂.nreg ALLOC ≤ c.nreg ALLOC + κL * (c₀.nreg TLR + 1) := by
-          rw [hAc₁] at hA₂'; exact hA₂'
+        have : c₂.nreg ALLOC ≤ c.nreg ALLOC + κL * (c₀.nreg TLR + 1) := by omega
         have := hcost
         omega)).mono le_rfl ?_
     rintro c' ⟨L', hacc', hLL, hsnd, hHC, hfr⟩
@@ -255,7 +252,7 @@ theorem initSpec_mono {init : Stmt} {Aux' : Polygon → Merge.Junction → NF �
     Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ (hκ _))
   obtain ⟨c', k, ex, hk, hfr, hreg, hx⟩ := h.1 P W X Ok J H N₁ N₂ E c hw hA
     (le_trans (Nat.add_le_add_left hle _) hroom)
-  exact ⟨c', k, ex, le_trans hk hle, hfr, hreg, hx⟩
+  grind
 
 /-- **`S0CandSpec` from the initialisation contract.** -/
 theorem s0CandSpec_of (hI : InitPartSpec) : S0CandSpec := by

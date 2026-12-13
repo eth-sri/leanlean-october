@@ -42,7 +42,6 @@ section proofs
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 8000000 in
 theorem rbBody_exec {c : Config} (hw : WordsBounded W c) {p0 e0 t Al : ℕ}
     (h95 : c.nreg 160095 = p0) (h96 : c.nreg 160096 = e0) (h97 : c.nreg 160097 = t)
     (hA : c.nreg ALLOC = Al) (h24 : c.nreg 160024 = 1) (h80 : c.nreg 160080 = 2)
@@ -58,20 +57,17 @@ theorem rbBody_exec {c : Config} (hw : WordsBounded W c) {p0 e0 t Al : ℕ}
   rw [hAl] at hA ⊢
   unfold rbBody
   exec_block
-  all_goals try (config_simp; (try simp only [h95, h96, h97, hA, h24, h80]); omega)
+  all_goals try (config_simp; (try simp [h95, h96, h97, hA, h24, h80]); omega)
   refine ⟨rfl, ‹_›, ?_, ?_, ?_, ?_, ?_, ?_, fun a h1 h2 => ?_, fun r h1 h2 => ?_, rfl, rfl, rfl⟩
-  · config_simp; simp only [h95, h80]
-  · config_simp; simp only [h95, h96, h80, h24, Machine.upd_apply]; split_ifs <;> first | omega
-  · config_simp; simp only [h97, h24]
-  · config_simp; simp only [hA, h80]
-  · config_simp; simp only [h95, h96, h80, h24, Machine.upd_apply]; split_ifs <;> omega
-  · config_simp; simp only [h95, h96, h80, h24, Machine.upd_apply]; split_ifs <;> omega
-  · config_simp; simp only [h95, h96, h80, h24, Machine.upd_apply]; split_ifs <;> first | omega
-  · unfold RbBRG at h1
-    simp only
-    repeat (rw [Machine.upd_other _ _ _ (by omega)])
+  · config_omega
+  · grind
+  · config_omega
+  · config_omega
+  · simp_all
+  · grind
+  · simp_all
+  · grind [RbBRG]
 
-set_option maxHeartbeats 8000000 in
 theorem rbInit_exec {c : Config} (hw : WordsBounded W c) {B J : ℕ}
     (hA : c.nreg ALLOC = B) (h64 : c.nreg 160064 = J) (hW : B + 2 * J ≤ W) :
     ∃ c' k, Exec P W rbInit c c' k ∧ k = 5 ∧ WordsBounded W c' ∧
@@ -84,13 +80,11 @@ theorem rbInit_exec {c : Config} (hw : WordsBounded W c) {B J : ℕ}
   exec_block
   all_goals try (config_simp; (try simp only [hA, h64]); omega)
   refine ⟨rfl, ‹_›, ?_, ?_, ?_, ?_, fun r h1 => ?_, rfl, rfl, rfl, rfl⟩
-  · config_simp; simp only [hA]
-  · config_simp; simp only [hA, h64]; ring
+  · config_omega
+  · config_omega
   · config_simp
   · config_simp
-  · unfold RbRG at h1
-    simp only
-    repeat (rw [Machine.upd_other _ _ _ (by omega)])
+  · grind [RbRG]
 
 /-- The invariant of the rebuild after `t` entries. -/
 def RbInv (W : ℕ) (c0 : Config) (B J : ℕ) (e : ℕ → ℕ) (t : ℕ) (c : Config) : Prop :=
@@ -102,7 +96,6 @@ def RbInv (W : ℕ) (c0 : Config) (B J : ℕ) (e : ℕ → ℕ) (t : ℕ) (c : C
     (∀ r, ¬ RbBRG r → r ≠ ALLOC → c.nreg r = c0.nreg r) ∧
     c.rreg = c0.rreg ∧ c.rmem = c0.rmem ∧ c.output = c0.output
 
-set_option maxHeartbeats 16000000 in
 /-- **The rebuild.** -/
 theorem rbS_exec {c : Config} (hw : WordsBounded W c) {B J : ℕ} {e : ℕ → ℕ}
     (hA : c.nreg ALLOC = B) (h64 : c.nreg 160064 = J) (h24 : c.nreg 160024 = 1)
@@ -133,10 +126,10 @@ theorem rbS_exec {c : Config} (hw : WordsBounded W c) {B J : ℕ} {e : ℕ → �
         have r80 : c2.nreg 160080 = 2 := by
           rw [fr2 _ (by unfold RbBRG; omega) (by rw [hAl]; omega), r1 _ (by unfold RbRG; omega)]
           exact h80
-        set kk := J - 1 - t with hkk
+        set kk := J - 1 - t
         have hek := hcell kk (by omega)
         obtain ⟨c3, k3, e3, hk3, hw3, q95, q96, q97, qA, qm0, qm1, qm, fr3, hrr3, hrm3, ho3⟩ :=
-          rbBody_exec (P := P) hw2 h95 (h96 htest) h97 hA2 r24 r80 (by omega) (by omega)
+          rbBody_exec hw2 h95 (h96 htest) h97 hA2 r24 r80 (by omega) (by omega)
             (by omega) (by omega) (by omega)
         have q64 : c3.nreg 160064 = J := by
           rw [fr3 _ (by unfold RbBRG; omega) (by rw [hAl]; omega)]; exact h64c
@@ -148,7 +141,7 @@ theorem rbS_exec {c : Config} (hw : WordsBounded W c) {B J : ℕ} {e : ℕ → �
         · rcases Nat.lt_or_ge k (J - t) with hk | hk
           · have hkq : k = kk := by omega
             subst hkq
-            refine ⟨?_, ?_⟩
+            constructor
             · rw [show B + 2 * (J - 1 - t) = B + 2 * (J - t) - 2 by omega, qm0,
                 hout _ (Or.inl (by omega)), hm1]
             · rw [show B + 2 * (J - 1 - t) + 1 = B + 2 * (J - t) - 2 + 1 by omega, qm1,
@@ -165,7 +158,7 @@ theorem rbS_exec {c : Config} (hw : WordsBounded W c) {B J : ℕ} {e : ℕ → �
         fun a _ => rfl, fun r _ _ => rfl, rfl, rfl, rfl⟩, Nat.zero_le _⟩
   have htJ' : t = J := by rw [h97', h64'] at htest; omega
   have hk' : k ≤ 13 * J + 2 := by
-    have := hk; simp only [i97, Nat.sub_zero] at this; exact this
+    have := hk; simp [i97] at this; exact this
   have hψ' : c'.nreg ALLOC ≤ c1.nreg ALLOC + k := hψ
   have hA1 : c1.nreg ALLOC = B := by rw [r1 _ (by unfold RbRG; rw [hAl]; omega)]; exact hA
   refine ⟨c', k1 + k, .seq e1 e', by omega, hw', by rw [hA', htJ'], by omega,

@@ -32,12 +32,7 @@ theorem logRec_labels {m : ℕ → ℕ} {AL : ℕ} {ls : List (ℕ × ℕ × ℕ
         (ls.getD i (0, 0, 0, 0, 0, 0, 0)).2.2.2.2.2.1,
         (ls.getD i (0, 0, 0, 0, 0, 0, 0)).2.2.2.2.2.2].getD k 0 := by
   obtain ⟨-, -, a2, a3, a4, a5, a6⟩ := hls i hi
-  refine ⟨a2, fun k hk => ?_⟩
-  interval_cases k
-  · simpa using a3
-  · simpa [show AL + 7 * i + 3 + 1 = AL + 7 * i + 4 by ring] using a4
-  · simpa [show AL + 7 * i + 3 + 2 = AL + 7 * i + 5 by ring] using a5
-  · simpa [show AL + 7 * i + 3 + 3 = AL + 7 * i + 6 by ring] using a6
+  grind
 
 /-- **A label of a log record** (place below its count) is a region index of `N₂`. -/
 theorem label_valid (hA : AEnv P W X Ok J H N₁ N₂ E c₀) {e k : ℕ} (he : e < rd c₀ bSweep 301)
@@ -46,16 +41,7 @@ theorem label_valid (hA : AEnv P W X Ok J H N₁ N₂ E c₀) {e k : ℕ} (he : 
   obtain ⟨rs, ls, -, -, -, -, hlsl, hls, -, hlsW, -, -⟩ := hA.hout
   have he' : e < ls.length := by omega
   obtain ⟨n2, hlab⟩ := logRec_labels hls he'
-  rw [hlab k hk3]
-  rw [n2] at hk
-  have hmem : ls.getD e (0, 0, 0, 0, 0, 0, 0) ∈ ls := by
-    rw [List.getD_eq_getElem _ _ he']; exact List.getElem_mem _
-  obtain ⟨-, -, b0, b1, b2, b3⟩ := hlsW _ hmem
-  interval_cases k
-  · exact b0 (by omega)
-  · exact b1 (by simpa using hk)
-  · exact b2 (by simpa using hk)
-  · exact b3 (by simpa using hk)
+  grind
 
 /-- The label set of a log entry. -/
 theorem logLab_eq {Q : Polygon} {N : NF} {ls : List (ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ)} {i : ℕ}
@@ -105,10 +91,7 @@ theorem slotPairs_cover {e k : ℕ} (he : e = eR0 ∨ e = eR1 ∨ e = eR2) (hk :
 /-- The slot pairs: entry registers and constant registers. -/
 theorem slotPairs_facts : ∀ p ∈ slotPairs,
     (p.1 = eR0 ∨ p.1 = eR1 ∨ p.1 = eR2) ∧
-      (p.2 = K0 ∨ p.2 = K1 ∨ p.2 = K2 ∨ p.2 = K3) := by
-  intro p hp
-  simp only [slotPairs, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp
+      (p.2 = K0 ∨ p.2 = K1 ∨ p.2 = K2 ∨ p.2 = K3) := by decide
 
 end
 

@@ -80,10 +80,7 @@ theorem mem_innerSeg_of_ne {a b p : Point} (hp : p ∈ Chazelle.segment a b) (ha
     (hb : p ≠ b) : p ∈ innerSeg a b := by
   obtain ⟨t, h0, h1, rfl⟩ := hp
   refine ⟨t, ⟨lt_of_le_of_ne h0 ?_, lt_of_le_of_ne h1 ?_⟩, rfl⟩
-  · rintro rfl
-    exact ha (Chazelle.Geometry.lerp_zero a b)
-  · rintro rfl
-    exact hb (Chazelle.Geometry.lerp_one a b)
+  all_goals grind
 
 /-- The open segment is preconnected. -/
 theorem isPreconnected_innerSeg (a b : Point) : IsPreconnected (innerSeg a b) :=
@@ -153,12 +150,12 @@ theorem eq_of_vtx_eq {l : List ℕ} (hQ : (subPoly P l).Simple) {x y : ℕ} (hx 
 theorem nodup_of_simple {l : List ℕ} (hQ : (subPoly P l).Simple) : l.Nodup := by
   rw [List.nodup_iff_injective_get]
   intro i j h
-  have hi : (i : ℕ) < (subPoly P l).n := by rw [n_subPoly]; exact i.2
-  have hj : (j : ℕ) < (subPoly P l).n := by rw [n_subPoly]; exact j.2
+  have hi : (i : ℕ) < (subPoly P l).n := by simp_all
+  have hj : (j : ℕ) < (subPoly P l).n := by simp_all
   apply Fin.ext
   apply hQ.2.1 i j hi hj
   rw [vtx_subPoly P l i.2, vtx_subPoly P l j.2]
-  simp only [List.get_eq_getElem] at h
+  simp [List.get_eq_getElem] at h
   rw [h]
 
 /-- A simple sub-polygon has at least three entries. -/
@@ -172,8 +169,7 @@ theorem vtx_idxOf {l : List ℕ} {x : ℕ} (hx : x ∈ l) :
   rw [vtx_subPoly P l (List.idxOf_lt_length_of_mem hx), List.getElem_idxOf]
 
 /-- `getD` at the position of an entry. -/
-theorem getD_idxOf {l : List ℕ} {x : ℕ} (hx : x ∈ l) : l.getD (l.idxOf x) 0 = x := by
-  rw [getD_eq_getElem_of_lt _ _ (List.idxOf_lt_length_of_mem hx), List.getElem_idxOf]
+theorem getD_idxOf {l : List ℕ} {x : ℕ} (hx : x ∈ l) : l.getD (l.idxOf x) 0 = x := by simp_all
 
 /-- The endpoints of a diagonal are distinct points. -/
 theorem IsDiag.vtx_ne {l : List ℕ} (hQ : (subPoly P l).Simple) {d : ℕ × ℕ} (hd : IsDiag P l d) :
@@ -188,7 +184,7 @@ def arcList (l : List ℕ) (s L : ℕ) : List ℕ := (l.rotate s).take (L + 1)
 /-- An arc of length `L < l.length` has `L + 1` entries. -/
 theorem length_arcList {l : List ℕ} {s L : ℕ} (hL : L < l.length) :
     (arcList l s L).length = L + 1 := by
-  simp only [arcList, List.length_take, List.length_rotate]
+  simp [arcList, List.length_take, List.length_rotate]
   omega
 
 /-- Entry `k ≤ L` of `arcList l s L` is `l[(s + k) % l.length]`. -/
@@ -211,8 +207,8 @@ theorem subPoly_arcList (l : List ℕ) (s : ℕ) {L : ℕ} (hL : L < l.length) :
   · rw [List.length_map, List.length_map, List.length_range, length_arcList hL]
   · intro k h1 h2
     have hk : k < L + 1 := by simpa using h2
-    simp only [List.getElem_map, List.getElem_range, n_subPoly]
-    rw [← getD_eq_getElem_of_lt _ 0 (by rw [length_arcList hL]; exact hk),
+    simp [List.getElem_map, List.getElem_range, n_subPoly]
+    rw [← getD_eq_getElem_of_lt _ 0 (by grind),
       getD_arcList hL (by omega), vtx_subPoly_getD P l (Nat.mod_lt _ (by omega))]
 
 /-- A cyclic edge of an arc of `l` is a cyclic edge of `l`, or the closing edge from `l[s + L]`
@@ -285,7 +281,7 @@ theorem isDiagonal_of_isDiag {l : List ℕ} (hQ : (subPoly P l).Simple) {d : ℕ
     (hd : IsDiag P l d) {s L : ℕ} (hsn : s < l.length) (hs : l.getD s 0 = d.1) (hL1 : 1 ≤ L)
     (hLn : L < l.length) (he : l.getD ((s + L) % l.length) 0 = d.2) :
     IsDiagonal (subPoly P l) s L := by
-  have hQn : (subPoly P l).n = l.length := n_subPoly P l
+  have hQn := n_subPoly P l
   have hv1 : (subPoly P l).vtx s = P.vtx d.1 := by rw [vtx_subPoly_getD P l hsn, hs]
   have hv2 : (subPoly P l).vtx ((s + L) % l.length) = P.vtx d.2 := by
     rw [vtx_subPoly_getD P l (Nat.mod_lt _ (by omega)), he]
@@ -299,7 +295,6 @@ theorem isDiagonal_of_isDiag {l : List ℕ} (hQ : (subPoly P l).Simple) {d : ℕ
     exact le_rfl
   · by_contra h
     rw [hQn] at h
-    have hL : L = l.length - 1 := by omega
     have hidx : ((s + L) % l.length + 1) % l.length = s := by
       rw [Nat.mod_add_mod, show s + L + 1 = s + l.length by omega, Nat.add_mod_right,
         Nat.mod_eq_of_lt hsn]
@@ -357,8 +352,8 @@ theorem splitPair_arcs {l : List ℕ} (hQ : (subPoly P l).Simple) {d : ℕ × �
     {s L : ℕ} (hsn : s < l.length) (hs : l.getD s 0 = d.1) (hL1 : 1 ≤ L) (hLn : L < l.length)
     (he : l.getD ((s + L) % l.length) 0 = d.2) :
     SplitPair P l d (arcList l s L) (arcList l ((s + L) % l.length) (l.length - L)) := by
-  have hQn : (subPoly P l).n = l.length := n_subPoly P l
-  have hdiag : IsDiagonal (subPoly P l) s L := isDiagonal_of_isDiag hQ hd hsn hs hL1 hLn he
+  have hQn := n_subPoly P l
+  have hdiag := isDiagonal_of_isDiag hQ hd hsn hs hL1 hLn he
   have hv1 : (subPoly P l).vtx (s % (subPoly P l).n) = P.vtx d.1 := by
     rw [hQn, Nat.mod_eq_of_lt hsn, vtx_subPoly_getD P l hsn, hs]
   have hv2 : (subPoly P l).vtx ((s + L) % (subPoly P l).n) = P.vtx d.2 := by
@@ -371,13 +366,13 @@ theorem splitPair_arcs {l : List ℕ} (hQ : (subPoly P l).Simple) {d : ℕ × �
     rw [hchord]; exact hd.2.2.2.2
   have hn : 0 < (subPoly P l).n := by omega
   have hLQ : L ≤ (subPoly P l).n := by omega
-  have e1 : subPoly P (arcList l s L) = (subPoly P l).arc s L := subPoly_arcList P l s hLn
+  have e1 := subPoly_arcList P l s hLn
   have e2 : subPoly P (arcList l ((s + L) % l.length) (l.length - L)) =
       (subPoly P l).arc ((s + L) % (subPoly P l).n) ((subPoly P l).n - L) := by
     rw [hQn]; exact subPoly_arcList P l _ (by omega)
   have hchord' : Chazelle.segment ((subPoly P l).vtx ((s + L) % (subPoly P l).n))
       ((subPoly P l).vtx (s % (subPoly P l).n)) = pairSeg P d := by
-    rw [Chazelle.Geometry.segment_comm]; exact hchord
+    rwa [Chazelle.Geometry.segment_comm]
   have hchord2 : Chazelle.segment
       ((subPoly P l).vtx (((s + L) % (subPoly P l).n + ((subPoly P l).n - L)) % (subPoly P l).n))
       ((subPoly P l).vtx ((s + L) % (subPoly P l).n % (subPoly P l).n)) = pairSeg P d := by
@@ -390,9 +385,7 @@ theorem splitPair_arcs {l : List ℕ} (hQ : (subPoly P l).Simple) {d : ℕ × �
   · rw [e1]; exact Chazelle.Existence.simple_arc _ s L hQ hdiag
   · rw [e2]; exact Chazelle.Existence.simple_arc_compl _ s L hQ hdiag
   · rw [e1, e2]; exact Chazelle.Existence.filled_eq_union_arcs _ s L hQ hdiag hin
-  · rw [e1, e2, ← hchord]
-    rintro p ⟨h1, h2⟩
-    exact hmeet p h1 h2
+  · grind
   · rw [e1, ← hchord']; exact Chazelle.Existence.boundary_arc_subset _ s L hn
   · rw [e2, ← hchord2]; exact Chazelle.Existence.boundary_arc_subset _ _ _ hn
   · rw [e1, ← hchord']; exact Chazelle.Existence.chord_subset_boundary_arc _ s L
@@ -404,10 +397,9 @@ theorem splitPair_arcs {l : List ℕ} (hQ : (subPoly P l).Simple) {d : ℕ × �
     have hxv := vtx_idxOf P hx
     rw [e1, ← hxv] at hxf
     obtain ⟨k, hk, hkv⟩ := Chazelle.Existence.exists_arc_vertex_of_mem_filled _ s L hdiag hmeet
-      (by rw [hQn]; exact hi) hxf
-    rw [← e1, hxv, vtx_subPoly_getD P _ (by rw [hl1]; omega)] at hkv
-    have hmem : (arcList l s L).getD k 0 ∈ arcList l s L := by
-      rw [getD_eq_getElem_of_lt _ _ (by rw [hl1]; omega)]; exact List.getElem_mem _
+      (by omega) hxf
+    rw [← e1, hxv, vtx_subPoly_getD P _ (by omega)] at hkv
+    have hmem : (arcList l s L).getD k 0 ∈ arcList l s L := by simp_all
     rw [← eq_of_vtx_eq P hQ (mem_of_mem_arcList hmem) hx hkv]
     exact hmem
   · -- vertices of `subPoly P l` filled in the second arc
@@ -503,13 +495,13 @@ theorem SplitPair.innerSeg_cases (h : SplitPair P l d l₁ l₂) (hQ : (subPoly 
   · intro p hp
     have hps := innerSeg_subset _ _ hp
     obtain ⟨hpa, hpb⟩ := ne_of_mem_innerSeg hne hp
-    have hpQ : p ∉ (subPoly P l).boundary := hd'.2.2.2.1 p hps hpa hpb
+    have hpQ := hd'.2.2.2.1 p hps hpa hpb
     have hpc : p ∉ pairSeg P d := by
       intro hpc
       rcases (hnc ⟨hpc, hps⟩).2 with e | e
       · exact hpa e
       · exact hpb e
-    have hpf : p ∈ (subPoly P l).filled := hd'.2.2.2.2 hps
+    have hpf := hd'.2.2.2.2 hps
     rw [h.cover] at hpf
     rcases hpf with hf | hf
     · left
@@ -621,7 +613,7 @@ theorem weakTriangulates_split {l : List ℕ} (hQ : (subPoly P l).Simple) {d : �
       (T₁.map (relabel (l.idxOf d.1) l.length) ++ T₂.map (relabel (l.idxOf d.2) l.length)) := by
   obtain ⟨hL1, hLn, hsL⟩ := diagLen_spec hd.1 hd.2.1 hd.2.2.1
   have hsn := List.idxOf_lt_length_of_mem hd.1
-  have hQn : (subPoly P l).n = l.length := n_subPoly P l
+  have hQn := n_subPoly P l
   have hdiag := isDiagonal_of_isDiag hQ hd hsn (getD_idxOf hd.1) hL1 hLn
     (by rw [hsL]; exact getD_idxOf hd.2.1)
   have hin : Chazelle.segment ((subPoly P l).vtx (l.idxOf d.1 % (subPoly P l).n))

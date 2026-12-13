@@ -39,10 +39,10 @@ theorem no_common_edge (hM : WalkAx M) {z : Point} {σ T : ℝ} (_hσ : σ = 1 �
     have e3 := congrArg Prod.fst hw
     have e4 := congrArg Prod.snd hw
     unfold sidePt at *
-    simp only [Geometry.lerp_fst, Geometry.lerp_snd, rayPt_fst, rayPt_snd] at *
+    simp [Geometry.lerp_fst, Geometry.lerp_snd, rayPt_fst, rayPt_snd] at *
     apply point_ext
-    · simp only [Geometry.lerp_fst, rayPt_fst]; linarith
-    · simp only [Geometry.lerp_snd, rayPt_snd]; linarith
+    · simp [Geometry.lerp_fst, rayPt_fst]; linarith
+    · simp [Geometry.lerp_snd, rayPt_snd]; linarith
   exact hM.trace p hp _ (by linarith) (by linarith) (hmid ▸ hdom (T / 2) (by linarith)
     (by linarith))
 

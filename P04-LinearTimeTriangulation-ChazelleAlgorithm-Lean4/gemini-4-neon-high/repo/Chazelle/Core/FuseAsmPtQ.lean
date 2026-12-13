@@ -36,7 +36,7 @@ theorem param_eq_of_pos (M : Model) {e h' hv : ℕ} {z : Point} (hpos : M.pos Q 
   | zero =>
     have hwa : M.wa e = z := by
       rw [← hpos]; unfold Model.pos; rw [show M.param Q ⟨e, 0⟩ = 0 from rfl, Geometry.lerp_zero]
-    rw [param_of_vertex M Q e hv (by rw [hhv, hwa])]; rfl
+    rw [param_of_vertex M Q e hv (by grind)]; rfl
   | succ h =>
     by_cases hh : (M.wa e).2 = (M.wb e).2
     · unfold Model.param; simp only; rw [ite_eq_left hh, ite_eq_left hh]
@@ -63,7 +63,7 @@ theorem ptAns_some (i : ℕ) {e' h' ρ hv : ℕ} {z : Point}
   have hpar := param_eq_of_pos Q M hpos hhv
   obtain ⟨hq, hp⟩ := queryOK_of_arrival J Q i (h := hv) hA hpar (by omega) hz2
   refine ⟨fun q hq' => ?_, fun h => absurd h (by simp)⟩
-  simp only [List.mem_singleton] at hq'
+  simp at hq'
   subst hq'
   refine ⟨hq, ?_, hp, rfl⟩
   unfold HeightOK; simp only; rw [hp, ← hhv]; rfl

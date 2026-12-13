@@ -89,8 +89,7 @@ theorem exists_pos_after_both {p : ℕ} {t : ℝ} (ht : 0 ≤ t) (ht1 : t < 1) {
     ∃ t' ∈ Ioo (0 : ℝ) 1, A (p + t') ∧ B (p + t') := by
   obtain ⟨ε, h1, h2, h3⟩ := ((WalkAx.exists_pos_after ht ht1).and (hA.and hB)).exists
   refine ⟨t + ε, h1, ?_, ?_⟩
-  · rw [← add_assoc]; exact h2
-  · rw [← add_assoc]; exact h3
+  all_goals rwa [← add_assoc]
 
 /-! ## Weights -/
 
@@ -116,7 +115,7 @@ theorem weight_le {G : Set (Set Point)} {U : Set Point} {w : ℕ}
     (h : ∀ a b, M.IsArc G U a b → M.arcWt a b ≤ w) : M.weight G U ≤ w := by
   rw [weight_eq]
   rcases (arcWts M G U).eq_empty_or_nonempty with he | hne
-  · rw [he, csSup_empty]; exact Nat.zero_le _
+  · simp_all
   · refine csSup_le hne ?_
     rintro _ ⟨ab, hab, rfl⟩
     exact h ab.1 ab.2 hab
@@ -129,10 +128,7 @@ theorem arcWt_le_zero_zero (a b : ℝ) : M.arcWt a b ≤ M.arcWt 0 0 := by
   refine Set.ncard_le_ncard ?_ (M.arcEdges_finite 0 0)
   rintro p ⟨hp, hc, t, ht0, ht1, -⟩
   refine ⟨hp, hc, t, ht0, ht1, ?_⟩
-  unfold sideInArc
-  rw [ite_eq_right (lt_irrefl (0:ℝ))]
-  left
-  positivity
+  grind [sideInArc]
 
 /-- The pinned arc weighs `size`. -/
 theorem arcWt_zero_zero : M.arcWt 0 0 = M.size := by
@@ -141,7 +137,7 @@ theorem arcWt_zero_zero : M.arcWt 0 0 = M.size := by
   ext p
   simp only [mem_ofPred_eq]
   constructor
-  · rintro ⟨hp, hc, -⟩; exact ⟨hp, hc⟩
+  · simp_all
   · rintro ⟨hp, hc⟩
     refine ⟨hp, hc, 1 / 2, by norm_num, by norm_num, ?_⟩
     unfold sideInArc
@@ -155,8 +151,8 @@ theorem isArc_empty_iff (hM : WalkAx M) {U : Set Point} (hU : U ∈ M.regions �
   constructor
   · intro h
     rcases h.2.2.2.2.1 with ⟨⟨c, hc, -⟩, -⟩ | ⟨-, ha, hb⟩
-    · exact absurd hc (notMem_empty c)
-    · exact ⟨ha, hb⟩
+    · simp_all
+    · simp_all
   · rintro ⟨rfl, rfl⟩
     have hn : (0 : ℝ) < M.W.n := by
       have : 0 < M.W.n := by
@@ -166,14 +162,14 @@ theorem isArc_empty_iff (hM : WalkAx M) {U : Set Point} (hU : U ∈ M.regions �
         omega
       exact_mod_cast this
     refine ⟨le_rfl, hn, le_rfl, hn, Or.inr ⟨rfl, rfl, rfl⟩, fun x _ ⟨c, hc, _⟩ => ?_, ?_⟩
-    · exact absurd hc (notMem_empty c)
+    · simp_all
     · intro p t hp ht0 ht1 _
       obtain ⟨V, hV, hfV⟩ := hM.exists_faces_of_not_cut (empty_subset _) finite_empty hp
         ⟨ht0, ht1⟩ (fun ⟨c, hc, _⟩ => absurd hc (notMem_empty c))
       have hD : M.regions ∅ = {M.D} := Chazelle.Chain.regionsIn_empty hM.preconn hM.nonempty
-      have e1 : U = M.D := by rw [hD] at hU; exact hU
-      have e2 : V = M.D := by rw [hD] at hV; exact hV
-      rw [e1, ← e2]; exact hfV
+      have e1 : U = M.D := by simp_all
+      have e2 : V = M.D := by simp_all
+      simp_all
 
 /-- The weight of the only region of the empty family is `size`. -/
 theorem weight_empty (hM : WalkAx M) {U : Set Point} (hU : U ∈ M.regions ∅) :

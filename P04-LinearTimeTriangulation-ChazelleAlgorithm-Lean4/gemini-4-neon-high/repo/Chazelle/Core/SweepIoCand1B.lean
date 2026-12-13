@@ -129,15 +129,15 @@ theorem boxB_irs (hsh : ShooterOK sh Bs F X Ok) (hBs : Bs ⊆ oracleBands) (hXl 
   refine IRS.ite (fun hb => ?_) (fun hb => ?_)
   · have hb1 := bL_one hq hK fr hb
     have h₁ : z.2 ≤ J.left.top.2 := (hq.hbL.2).1 hb1
-    obtain ⟨hgL, hposL, hparL⟩ := lhGeo_boxL hbox hgeo (by rw [hzpos]; exact habs)
-      (by rw [hzpos]; exact h₁)
+    obtain ⟨hgL, hposL, hparL⟩ := lhGeo_boxL hbox hgeo (by grind)
+      (by grind)
     have h := lhsL_irs (e := qE) (t := 0) hsh hBs hXl hA (by unfold OutL qE sw; omega) hI₂
       (Mod := ModB J (c.nreg bL) (c.nreg bR)) (R₀ := J.whole.radius) (L := L) (z := z)
       (by rw [eE, cm_n]; rcases hbox with h | h <;> rw [h] <;> omega)
       (by rw [eE, eH]; unfold ProperPos; rw [hparL]; exact hpp)
-      (by rw [eE, eH, hposL, hzpos])
+      (by grind)
       (by rw [show J.left.radius = J.right.radius from rfl]; exact habs)
-      (Or.inl (by rw [eE]; exact hbox))
+      (Or.inl (by omega))
       (by rw [eD]; exact hM.1) (by norm_num) (modB_left hb1) rfl hroom
     refine h.mono le_rfl ?_
     rintro c' ⟨⟨L', a', s', g', geo'⟩, fr', hA', hm'⟩
@@ -173,8 +173,8 @@ theorem bruteB_irs {bruteS : Stmt → Stmt} {κB : ℕ} (hBr : BruteBody bruteS 
     have h₁ : z.2 ≤ J.left.top.2 := (hq.hbL.2).1 hb1
     have hsym := callSym_irs (dsc := sw 21) (re := qE) (rh := qH) (o := sw 3230) hI₂
       (AEnv.ctxR hA hI₂) (by unfold qE qH sw; omega) (by unfold sw; omega)
-      (by rw [eE]; exact hqE) (by rw [eE, eH]; exact hpp)
-      (by rw [eE, eH, hzpos]; exact habs) (by rw [eE, eH]; exact hcls) (by omega)
+      (by omega) (by grind)
+      (by grind) (by grind) (by omega)
     refine IRS.seq hsym ?_
     rintro c₃ hI₃ hA₃ hA₃' ⟨sp, hsp, hlt, hev, hfr3, hal3, hm3⟩
     have fr3 : CandFr c₂ c₃ := candFr_regs (S := fun r => sw 3230 ≤ r ∧ r ≤ sw 3233)
@@ -194,7 +194,7 @@ theorem bruteB_irs {bruteS : Stmt → Stmt} {κB : ℕ} (hBr : BruteBody bruteS 
     have hab := abs_lt_whole hzC
     have h := hBr sh Bs F X Ok hsh hBs hXl P W c₀ c₃ J H N₁ N₂ E L sp z hA hI₃
       (by rw [show sO = sw 3230 + 1 from rfl]; exact hsp) hlt hev (not_mem_left hA.hP hzC hns)
-      hab.1 hab.2 h₁ (by rw [eL3]; exact hb1) hacc3 (by omega)
+      hab.1 hab.2 h₁ (by omega) hacc3 (by omega)
     refine h.mono le_rfl ?_
     rintro c' ⟨⟨L', a', s', g', geo'⟩, pf⟩
     rw [eD3, eL3, eR3] at a'
@@ -224,8 +224,8 @@ theorem tab_irs {tabB : Stmt} {κT : ℕ} (hT : TabBody tabB κT)
   have eD := candFr_qD fr
   have eL := candFr_bL fr
   have eR := candFr_bR fr
-  have h := hT P W X Ok J H N₁ N₂ E c₀ c₂ L z hA hI₂ (by rw [eJ]; exact hj)
-    (by rw [eJ]; exact ho.symm) (by rw [eJ, eD]; exact hd.symm) hzC hns hnt
+  have h := hT P W X Ok J H N₁ N₂ E c₀ c₂ L z hA hI₂ (by omega)
+    (by grind) (by grind) hzC hns hnt
     (by rw [eD, eL, eR]; exact hM.1) hroom
   refine h.mono le_rfl ?_
   rintro c' ⟨⟨L', a', s', g', hh⟩, fr'⟩
@@ -250,15 +250,15 @@ theorem shr_irs {shrB : Stmt → Stmt} {κS : ℕ} (hS : ShrBody shrB κS)
   have eL := candFr_bL fr
   have eR := candFr_bR fr
   have h₁ : J.shared.2 ≤ J.left.top.2 := J.left.snd_le_top_of_mem_set J.shared_mem_left
-  have hb1 : c.nreg bL = 1 := (hq.hbL.2).2 h₁
+  have hb1 := (hq.hbL.2).2 h₁
   have h := hS sh Bs F X Ok hsh hBs hXl P W c₀ c₂ J H N₁ N₂ E L hA hI₂
-    (by rw [eH]; exact h1H) (by rw [eH]; exact hHn) (by rw [eH]; exact hht)
-    (by rw [eD]; exact hq.hfree) (by rw [eL]; exact hb1) (by rw [eD, eL, eR]; exact hM.1) hroom
+    (by omega) (by omega) (by grind)
+    (by rw [eD]; exact hq.hfree) (by omega) (by rw [eD, eL, eR]; exact hM.1) hroom
   refine h.mono le_rfl ?_
   rintro c' ⟨⟨L', a', s', g', hh⟩, fr'⟩
   rw [eD, eL, eR] at a'
   rw [eD] at g' hh
-  have hM' : Mid P J J.shared c c' L' := mid_step hM a' s'
+  have hM' := mid_step hM a' s'
     (fun τ hτ => (g' τ hτ).imp_right (fun h => ⟨h.1, onCB_of_left J h.2⟩)) fr'
   exact fin1 hq hM' (fun _ => hh)
 

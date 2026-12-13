@@ -35,7 +35,7 @@ theorem arcList_lt {m : ℕ → ℕ} {B E' : ℕ} {N : NF} (h : NFWithin m B E' 
     m (B + 7) + m (m (B + 5) + 5 * r + 1) + t < E' := by
   have hp : m (B + 5) + 5 * r + 1 < E' := by
     have := (Gran.nf_areas h).2.2.1 r hr; omega
-  have hB : B + 7 < E' := (Gran.nf_areas h).1
+  have hB := (Gran.nf_areas h).1
   exact Gran.robust_addr3 (b₁ := B + 7) (p₂ := m (B + 5) + 5 * r + 1) (t := t)
     (v := (N.region r).arcs.getD t 0) hp (fun m' hm' => by
       have e5 : m' (B + 5) = m (B + 5) := hm' _ (by omega)
@@ -77,7 +77,7 @@ theorem scanGood_of (hGM : GoodModel M) {W : ℕ} (hG : GoodEnv P) (hWh : hostWo
   obtain ⟨hNF, -, -⟩ := BuildNF.isNF_goodModel hGM hok hperm hsort
   set N := BuildNF.buildNF M (Qof P) L E with hN
   have hR : N.nRegions = L.length + 1 := by simp [hN, NF.nRegions, BuildNF.buildNF]
-  have hr' : r < N.nRegions := by rw [hR]; exact hr
+  have hr' : r < N.nRegions := by omega
   have hNAt := hNW.nfAt
   have hne : (N.F M (Qof P)).Nonempty := by
     refine ⟨(N.chord 0).toSet M (Qof P), N.chord 0, ?_, rfl⟩
@@ -146,7 +146,7 @@ theorem hex_of (hGM : GoodModel M) (hok : ChordTriplesOK M (Qof P) L)
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h0, Option.getD_some]
     exact List.getElem_mem h0
   have hElen : E.length = 2 * L.length := by rw [hperm.length_eq, List.length_range]
-  obtain ⟨-, -, -, hA⟩ := endPos_props (P := P) hGM hf hs
+  obtain ⟨-, -, -, hA⟩ := endPos_props hGM hf hs
   obtain ⟨j, hj, hjA, hcl⟩ := exists_closedArc hM hNF hregs hne hr hf.2.2.1 hf.2.2.2 hA
   refine ⟨j, hj, match_of_closedArc hK (by omega) hjA hcl (by simp [tA]; rfl)
     (by simp [tB]; rfl)⟩

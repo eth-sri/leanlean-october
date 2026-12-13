@@ -75,10 +75,10 @@ theorem classify_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} {boxK vtxK 
   have hE₁ : CEnv P W H C c₁ := hE.frame (exec_frameB e₁ (B := fun r => r == 50002)
     (by decide)) e₁.wb_right (by decide)
   obtain ⟨c₂, k₂, e₂, hk₂, f₂, hE₂, d₂⟩ := dirAt_exec c₁ hE₁ (e := e)
-    (by rw [hc₁]; simp [i01]) (by omega)
+    (by grind) (by omega)
   have w₂ := e₂.wb_right
   have g₂ : ∀ r, 50200 ≤ r → r < 50210 → c₂.nreg r = c₀.nreg r := fun r h1 h2 => by
-    rw [f₂.1 r (by simp only [Bdir, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega),
+    rw [f₂.1 r (by simp [Bdir]; omega),
       hc₁]
     simp only
     rw [upd_other _ _ _ (by omega), hinp r h1 h2]
@@ -88,28 +88,25 @@ theorem classify_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} {boxK vtxK 
   have hd2 : c₂.nreg 10502 ≤ 2 := by rw [d₂]; exact dirCode_le_two _ _
   by_cases hsm : e < 6
   · -- the box block
-    have hpos : 0 < M.param (Qof P) x := box_param_pos C hsm hp0 hy
+    have hpos := box_param_pos C hsm hp0 hy
     obtain ⟨c', k, ex, hk, b⟩ := hbox c₂ hE₂ g₂ d₂ hsm hpos
     exact ⟨c', _, .seq e₁ (.seq e₂ (.ifLtN_true (by rw [q01, hE₂.r81]; exact hsm) ex)),
       by omega, b⟩
-  have t1 : ¬ c₂.nreg 50201 < c₂.nreg 50081 := by rw [q01, hE₂.r81]; exact hsm
+  have t1 : ¬ c₂.nreg 50201 < c₂.nreg 50081 := by rwa [q01, hE₂.r81]
   by_cases hh0 : hc < 1
   · obtain ⟨c', k, ex, hk, b⟩ := hvtx c₂ hE₂ g₂ (by omega)
-      ((param_eq_zero_iff _ _ _).2 (Or.inl (by simp [hx]; omega)))
+      ((param_eq_zero_iff _ _ _).2 (Or.inl (by grind)))
     exact ⟨c', _, .seq e₁ (.seq e₂ (.ifLtN_false t1 (.ifLtN_true
       (by rw [q02, hE₂.r32]; exact hh0) ex))), by omega, b⟩
-  have t2 : ¬ c₂.nreg 50202 < c₂.nreg 50032 := by rw [q02, hE₂.r32]; exact hh0
+  have t2 : ¬ c₂.nreg 50202 < c₂.nreg 50032 := by rwa [q02, hE₂.r32]
   by_cases hd0 : c₂.nreg 10502 < 1
   · have hdir : dirCode M e = 0 := by rw [← d₂]; omega
-    have hhor : (M.wa x.edge).2 = (M.wb x.edge).2 := by
-      unfold dirCode at hdir
-      split_ifs at hdir with h1 h2
-      exact le_antisymm (not_lt.1 h2) (not_lt.1 h1)
+    have hhor : (M.wa x.edge).2 = (M.wb x.edge).2 := by grind [dirCode]
     obtain ⟨c', k, ex, hk, b⟩ := hvtx c₂ hE₂ g₂ (by omega)
       ((param_eq_zero_iff _ _ _).2 (Or.inr (Or.inl hhor)))
     exact ⟨c', _, .seq e₁ (.seq e₂ (.ifLtN_false t1 (.ifLtN_false t2 (.ifLtN_true
       (by rw [hE₂.r32]; exact hd0) ex)))), by omega, b⟩
-  have t3 : ¬ c₂.nreg 10502 < c₂.nreg 50032 := by rw [hE₂.r32]; exact hd0
+  have t3 : ¬ c₂.nreg 10502 < c₂.nreg 50032 := by rwa [hE₂.r32]
   -- the start vertex of the edge and the height vertex
   have e₃ := Exec.subN (P := P) w₂ 50120 50201 50081
   set c₃ : Config := { c₂ with nreg := upd c₂.nreg 50120 (c₂.nreg 50201 - c₂.nreg 50081) }
@@ -117,7 +114,7 @@ theorem classify_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} {boxK vtxK 
   have hE₃ : CEnv P W H C c₃ := hE₂.frame (exec_frameB e₃ (B := fun r => r == 50120)
     (by decide)) e₃.wb_right (by decide)
   obtain ⟨c₄, k₄, e₄, hk₄, f₄, hE₄, sa, ia, la, va, -⟩ := tvLoad_exec c₃ hE₃ (i := e - 6)
-    (by rw [hc₃]; simp only [upd_same]; rw [q01, hE₂.r81]) (by omega)
+    (by rw [hc₃]; simp; rw [q01, hE₂.r81]) (by omega)
     (dst := 50133) (by norm_num)
   have w₄ := e₄.wb_right
   obtain ⟨c₅, k₅, e₅, hk₅, q⟩ : ∃ c₅ k₅, Exec P W (block [.constN 50160 0,

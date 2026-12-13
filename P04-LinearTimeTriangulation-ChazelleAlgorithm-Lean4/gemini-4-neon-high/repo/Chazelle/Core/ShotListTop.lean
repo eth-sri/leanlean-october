@@ -101,14 +101,12 @@ theorem holesFrom_eq (c : Config) (R : ℕ) (hk : ∀ ℓ, ℓ ≤ 3 → c.nreg 
   have h0 := hk 0 (by omega)
   have h1 := hk 1 (by omega)
   have h2 := hk 2 (by omega)
-  simp only [holesFrom, holeList, Nat.add_zero] at h0 ⊢
-  rw [show R + 30 + (0 + 1) = R + 30 + 1 by omega, show R + 30 + (0 + 1 + 1) = R + 30 + 2 by omega]
-  rw [h0, h1, h2]
+  simp [holesFrom, holeList] at h0 ⊢
+  rw [show R + 30 + (0 + 1) = R + 30 + 1 by omega, show R + 30 + (0 + 1 + 1) = R + 30 + 2 by omega, h0, h1, h2]
   rcases Nat.lt_or_ge (c.nreg (R + 9)) 1 with hH | hH
-  · rw [ite_no _ _ (by omega), show min (c.nreg (R + 9)) 3 = 0 by omega]; rfl
+  · simp_all
   rcases Nat.lt_or_ge (c.nreg (R + 9)) 2 with hH2 | hH2
-  · rw [ite_yes _ _ (by omega), ite_no _ _ (by omega), show min (c.nreg (R + 9)) 3 = 1 by omega]
-    rfl
+  · grind
   rcases Nat.lt_or_ge (c.nreg (R + 9)) 3 with hH3 | hH3
   · rw [ite_yes _ _ (by omega), ite_yes _ _ (by omega), ite_no _ _ (by omega),
       show min (c.nreg (R + 9)) 3 = 2 by omega]; rfl
@@ -186,8 +184,7 @@ theorem leaf_avoid (M : Model) (Q : Polygon) {hs : List (WPos × WPos)}
   intro hmem
   obtain ⟨p, t, h1, h2, h3, h4, h5⟩ := (arcSet_iff M _ _ z).1 hmem
   obtain ⟨hq, hno⟩ := leaves_sub (M.key Q) hh hu h4
-  obtain ⟨g, hg, hg'⟩ := hz p t h1 h2 h3 h5.symm hq
-  exact hno g hg hg'
+  grind
 
 end
 

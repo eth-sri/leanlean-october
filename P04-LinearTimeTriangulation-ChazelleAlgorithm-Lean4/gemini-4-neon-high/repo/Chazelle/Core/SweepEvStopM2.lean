@@ -109,8 +109,8 @@ theorem end_off_iff (_hP : J.P.Simple) {P : Polygon} {N : NF}
   have hboxy : |y| < J.right.radius := by
     have hmid := hH.open_mem ((l + r) / 2) (by linarith [hH.lt]) (by linarith [hH.lt])
     exact (J.right.dom_subset_box hmid).2
-  have hcl := posClass_of (C := J.right) hatt.1 hatt.2.1 hatt.2.2.1 (by rw [hyy]; exact hboxy)
-    (Or.inl (by rw [hyy]; exact hy))
+  have hcl := posClass_of (C := J.right) hatt.1 hatt.2.1 hatt.2.2.1 (by grind)
+    (Or.inl (by grind))
   refine ⟨hcl, ⟨fun hn => ?_, fun h6 => ?_⟩⟩
   · rcases hcl with (h | h) | ⟨h6, hlt⟩ | ⟨h6, hz⟩
     · omega
@@ -154,10 +154,7 @@ theorem stOrig_wall {Q : Polygon} {N : NF} (hN : IsNF (chainModel J.right) Q N) 
   rw [hs]
   unfold endOrigin
   rcases Nat.le_one_iff_eq_zero_or_eq_one.1 hb with rfl | rfl
-  · right; refine ⟨rfl, ?_⟩
-    rw [ite_eq_right (by omega), show (2 * k + (1 - 0)) / 2 = k by omega]
-  · left; refine ⟨rfl, ?_⟩
-    rw [ite_eq_left (by omega), show (2 * k + (1 - 1)) / 2 = k by omega]
+  all_goals simp_all
 
 /-- **The facts of an origin**: off the domain of `C`, not above the top of `C₂`, strictly inside
 the height band of the box, a point of `C` (shared vertex, top) or of a vertical side of the box
@@ -215,8 +212,7 @@ theorem stOrig_facts (hP : J.P.Simple) {P : Polygon} {N : NF}
       split_ifs
       · exact J.shared_mem_right
       · exact J.right.top_mem_set
-    obtain ⟨a1, a2, a3⟩ := hset _ hmem
-    exact ⟨a1, a2, a3, fun _ => hmem, fun h => absurd h h1⟩
+    grind
 
 /-- **The chord of an admissible code with a free direction** is a stop chord of `F₂⁺`. -/
 theorem stop_mem (hP : J.P.Simple) {P : Polygon} {N : NF}
@@ -229,8 +225,7 @@ theorem stop_mem (hP : J.P.Simple) {P : Polygon} {N : NF}
   have hσ := dirOf_cases' b
   by_cases h0 : kind = 0
   · subst h0
-    have hv : stOrig J (Qof P) N 0 k b = J.whole.vertex J.m₁ := by
-      unfold stOrig; rw [ite_eq_left rfl]; rfl
+    have hv : stOrig J (Qof P) N 0 k b = J.whole.vertex J.m₁ := by rfl
     rw [hv] at hf ⊢
     refine ⟨Or.inl (Or.inr ⟨dirOf b, hσ, (Merge.freeAt_vertex _ _ _).1 hf, rfl⟩),
       Or.inl (Or.inl ⟨dirOf b, hσ, hf, rfl⟩)⟩
@@ -240,7 +235,7 @@ theorem stop_mem (hP : J.P.Simple) {P : Polygon} {N : NF}
     obtain ⟨-, hiff⟩ := end_off_iff hP hN hkN (s := 1 - b)
     obtain ⟨hpos, hcase⟩ := stOrig_wall hN hkN hb
     have hc := chord_mem (M := chainModel J.right) (Q := Qof P) hkN
-    have hoff : stOrig J (Qof P) N 1 k b ∉ J.right.set := by rw [hpos]; exact hiff.2 h6
+    have hoff : stOrig J (Qof P) N 1 k b ∉ J.right.set := by simp_all
     have ha : (dirOf b = 1 ∧ stOrig J (Qof P) N 1 k b =
           Merge.lend ((N.chord k).toSet (chainModel J.right) (Qof P))) ∨
         (dirOf b = -1 ∧ stOrig J (Qof P) N 1 k b =
@@ -259,7 +254,7 @@ theorem stop_mem (hP : J.P.Simple) {P : Polygon} {N : NF}
     refine ⟨Or.inr ⟨dirOf b, hσ, (Merge.freeAt_vertex _ _ _).1 hf', by rw [hv]; rfl⟩,
       Or.inr ⟨dirOf b, hσ, ?_, ?_⟩⟩
     · unfold stOrig at hf; rwa [ite_eq_right (by norm_num), ite_eq_right (by norm_num)] at hf
-    · unfold stOrig; rw [ite_eq_right (by norm_num), ite_eq_right (by norm_num)]
+    · rfl
 
 /-- A code `b ≤ 1` for a direction. -/
 theorem code_of_dir {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) :
@@ -287,8 +282,8 @@ theorem stop_complete (hP : J.P.Simple) {P : Polygon} {N : NF}
   · obtain ⟨b, hb, rfl⟩ := code_of_dir hσ
     refine ⟨0, 0, b, ⟨by norm_num, hb, fun h => absurd h (by norm_num), fun h => absurd h
       (by norm_num)⟩, ?_, ?_⟩
-    · unfold stOrig; rw [ite_eq_left rfl]; exact hf
-    · rw [stopSet_eq]; unfold stOrig; rw [ite_eq_left rfl]
+    · unfold stOrig; rwa [ite_eq_left rfl]
+    · rfl
   · obtain ⟨k, hk, rfl⟩ := chord_of_mem hc
     have hσ : σ = 1 ∨ σ = -1 := by rcases ha with ⟨h, -⟩ | ⟨h, -⟩ <;> simp [h]
     obtain ⟨b, hb, rfl⟩ := code_of_dir hσ
@@ -300,7 +295,7 @@ theorem stop_complete (hP : J.P.Simple) {P : Polygon} {N : NF}
       · rw [dirOf_zero] at h1; norm_num at h1
       · rw [h, h2]
     obtain ⟨-, hiff⟩ := end_off_iff hP hN hk (s := 1 - b)
-    refine ⟨1, k, b, ⟨by norm_num, hb, fun _ => ⟨hk, hiff.1 (by rw [← hpos, hab]; exact hoff)⟩,
+    refine ⟨1, k, b, ⟨by norm_num, hb, fun _ => ⟨hk, hiff.1 (by grind)⟩,
       fun h => absurd h (by norm_num)⟩, by rw [hab]; exact hf, ?_⟩
     rw [stopSet_eq, hab]
   · obtain ⟨b, hb, rfl⟩ := code_of_dir hσ
@@ -310,11 +305,11 @@ theorem stop_complete (hP : J.P.Simple) {P : Polygon} {N : NF}
         rw [ht, ← Merge.Junction.whole_vertex_add, Nat.add_zero]; rfl
       refine ⟨0, 0, b, ⟨by norm_num, hb, fun h => absurd h (by norm_num), fun h => absurd h
         (by norm_num)⟩, ?_, ?_⟩
-      · unfold stOrig; rw [ite_eq_left rfl, ← hv]; exact hf
+      · unfold stOrig; rwa [ite_eq_left rfl, ← hv]
       · rw [stopSet_eq]; unfold stOrig; rw [ite_eq_left rfl, hv]
     · refine ⟨2, 0, b, ⟨le_rfl, hb, fun h => absurd h (by norm_num), fun _ => ht⟩, ?_, ?_⟩
-      · unfold stOrig; rw [ite_eq_right (by norm_num), ite_eq_right (by norm_num)]; exact hf
-      · rw [stopSet_eq]; unfold stOrig; rw [ite_eq_right (by norm_num), ite_eq_right (by norm_num)]
+      · unfold stOrig; rwa [ite_eq_right (by norm_num), ite_eq_right (by norm_num)]
+      · rfl
 
 /-! ## The first hit of `C` -/
 
@@ -338,8 +333,7 @@ theorem hit_cases {a : Point} (ha : a.2 ≤ J.right.top.2) {σ : ℝ} (hσ : σ 
   by_cases h₁ : a.2 ≤ J.left.top.2
   · rw [left_hitParam_eq J h₁]
     rcases le_total (J.left.hitParam a σ) (J.right.hitParam a σ) with h | h
-    · exact Or.inr ⟨h₁, min_eq_left h⟩
-    · exact Or.inl (min_eq_right h)
+    all_goals simp_all
   · push Not at h₁
     left
     rw [rayHit_eq_empty_of_above J.left h₁, ← right_hitParam_eq J ha]
@@ -354,11 +348,7 @@ theorem hit_min {a : Point} {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) (ha : a.2 ≤ 
     (hmem : J.whole.hitParam a σ ∈ L) {τm : ℝ} (hτm : τm ∈ L) (hmin : ∀ τ' ∈ L, τm ≤ τ') :
     τm = J.whole.hitParam a σ := by
   obtain ⟨-, -, hin⟩ := Merge.hit_of_freeAt J.whole ha hσ hf
-  refine le_antisymm (hmin _ hmem) ?_
-  by_contra hlt
-  push Not at hlt
-  obtain ⟨hpos, hon⟩ := hL τm hτm
-  exact hon (hin τm hpos hlt)
+  grind
 
 end SweepStop
 

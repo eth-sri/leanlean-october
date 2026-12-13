@@ -51,14 +51,14 @@ theorem dirInterior_iff_corner {W : Polygon} (hW : W.Simple) (hL : Mountain.orie
         (rayPt (W.vtx p) σ 1) := by
   obtain ⟨r, hr, hloc⟩ := FactsInterior.vertex_local hW hL hp
   have hball : ∀ s, 0 ≤ s → s < r → rayPt (W.vtx p) σ s ∈ ball (W.vtx p) r := fun s hs0 hsr => by
-    rw [mem_ball, FuseMath.dist_rayPt _ hσ hs0]; exact hsr
+    rwa [mem_ball, FuseMath.dist_rayPt _ hσ hs0]
   constructor
   · intro h
     obtain ⟨s, hs, ⟨hs0, hsr⟩⟩ := (h.and (Ioo_mem_nhdsGT hr)).exists
     have hx := hball s hs0.le hsr
     rcases (hloc _ hx).2.2 hs.2 with hl | hr'
     · exact (sideLeftOf_rayPt_scale hs0).1 hl
-    · exact absurd hs.1 ((hloc _ hx).2.1 hr')
+    · grind
   · intro h
     unfold DirInterior
     filter_upwards [Ioo_mem_nhdsGT hr] with s hs
@@ -103,15 +103,15 @@ theorem sideLeftOf_iff_emitG {a v b : Point} (hav : a ≠ v) (hbv : b ≠ v)
   unfold emitG
   by_cases ha : a.2 = v.2
   · rw [ite_eq_left ha]
-    have ha' : a.2 - v.2 = 0 := by rw [ha, sub_self]
-    have ha1 : a.1 - v.1 ≠ 0 := fun h => hav (Prod.ext (by linarith) ha)
-    have cXA : sideCross ((σ, 0) : Point) (a - v) = 0 := by rw [eXA, ha', mul_zero]
+    have ha' : a.2 - v.2 = 0 := by linarith
+    have ha1 : a.1 - v.1 ≠ 0 := by grind
+    have cXA : sideCross ((σ, 0) : Point) (a - v) = 0 := by simp_all
     by_cases hb : b.2 = v.2
     · -- both neighbours at the height of `v`: only a spike contains a horizontal direction
       rw [ite_eq_left hb]
-      have hb' : b.2 - v.2 = 0 := by rw [hb, sub_self]
-      have cBX : sideCross (b - v) ((σ, 0) : Point) = 0 := by rw [eBX, hb', mul_zero]
-      have cBA : sideCross (b - v) (a - v) = 0 := by rw [eBA, ha', hb']; ring
+      have hb' : b.2 - v.2 = 0 := by linarith
+      have cBX : sideCross (b - v) ((σ, 0) : Point) = 0 := by simp_all
+      have cBA : sideCross (b - v) (a - v) = 0 := by simp_all
       rw [cBX, cBA]
       simp only [iff_false]
       rintro (⟨-, h, -⟩ | ⟨h, -⟩ | ⟨-, -, h⟩ | ⟨-, hd, -⟩)
@@ -120,107 +120,87 @@ theorem sideLeftOf_iff_emitG {a v b : Point} (hav : a ≠ v) (hbv : b ≠ v)
       · exact lt_irrefl _ h
       · exact hns ⟨cBA, hd⟩
     · rw [ite_eq_right hb]
-      have hb0 : b.2 - v.2 ≠ 0 := sub_ne_zero.2 hb
-      have cBA : sideCross (b - v) (a - v) = -((b.2 - v.2) * (a.1 - v.1)) := by
-        rw [eBA, ha']; ring
-      have hne : (b.2 - v.2) * (a.1 - v.1) ≠ 0 := mul_ne_zero hb0 ha1
+      have hb0 := sub_ne_zero.2 hb
+      have cBA : sideCross (b - v) (a - v) = -((b.2 - v.2) * (a.1 - v.1)) := by simp_all
+      have hne := mul_ne_zero hb0 ha1
       rw [cXA, cBA, eBX]
       by_cases hvb : v.2 < b.2
       · rw [ite_eq_left hvb]
         have hbp : 0 < b.2 - v.2 := by linarith
         constructor
         · rintro (⟨-, -, h⟩ | ⟨h1, h2 | h2⟩ | ⟨h1, -⟩ | ⟨h1, -⟩)
-          · exact absurd h (lt_irrefl _)
+          · linarith
           · refine ⟨?_, ?_⟩
             · rcases hσ with rfl | rfl
               · exfalso; linarith
               · rfl
-            · by_contra hc; push Not at hc
-              nlinarith
-          · exact absurd h2 (lt_irrefl _)
-          · exact absurd (neg_eq_zero.1 h1) hne
-          · exact absurd (neg_eq_zero.1 h1) hne
+            · simp_all
+          · linarith
+          all_goals exact absurd (neg_eq_zero.1 h1) hne
         · rintro ⟨rfl, h2⟩
           right; left
-          refine ⟨?_, Or.inl ?_⟩
-          · have : 0 < (b.2 - v.2) * (a.1 - v.1) := mul_pos hbp (by linarith)
-            linarith
-          · linarith
+          simp_all
       · rw [ite_eq_right hvb]
-        have hbn : b.2 - v.2 < 0 := by
-          rcases lt_or_gt_of_ne hb0 with h | h
-          · exact h
-          · exact absurd (by linarith) hvb
+        have hbn : b.2 - v.2 < 0 := by grind
         constructor
         · rintro (⟨-, -, h⟩ | ⟨h1, h2 | h2⟩ | ⟨h1, -⟩ | ⟨h1, -⟩)
-          · exact absurd h (lt_irrefl _)
+          · linarith
           · refine ⟨?_, ?_⟩
             · rcases hσ with rfl | rfl
               · rfl
               · exfalso; linarith
-            · by_contra hc; push Not at hc
-              nlinarith
-          · exact absurd h2 (lt_irrefl _)
-          · exact absurd (neg_eq_zero.1 h1) hne
-          · exact absurd (neg_eq_zero.1 h1) hne
+            · nlinarith
+          · linarith
+          all_goals exact absurd (neg_eq_zero.1 h1) hne
         · rintro ⟨rfl, h2⟩
           right; left
           refine ⟨?_, Or.inl ?_⟩
-          · have : 0 < (b.2 - v.2) * (a.1 - v.1) := mul_pos_of_neg_of_neg hbn (by linarith)
-            linarith
+          · nlinarith
           · linarith
   · rw [ite_eq_right ha]
-    have ha0 : a.2 - v.2 ≠ 0 := sub_ne_zero.2 ha
+    have ha0 := sub_ne_zero.2 ha
     by_cases hb : b.2 = v.2
     · rw [ite_eq_left hb]
-      have hb' : b.2 - v.2 = 0 := by rw [hb, sub_self]
-      have hb1 : b.1 - v.1 ≠ 0 := fun h => hbv (Prod.ext (by linarith) hb)
-      have cBX : sideCross (b - v) ((σ, 0) : Point) = 0 := by rw [eBX, hb', mul_zero]
-      have cBA : sideCross (b - v) (a - v) = (b.1 - v.1) * (a.2 - v.2) := by
-        rw [eBA, hb']; ring
-      have hne : (b.1 - v.1) * (a.2 - v.2) ≠ 0 := mul_ne_zero hb1 ha0
+      have hb' : b.2 - v.2 = 0 := by linarith
+      have hb1 : b.1 - v.1 ≠ 0 := by grind
+      have cBX : sideCross (b - v) ((σ, 0) : Point) = 0 := by simp_all
+      have cBA : sideCross (b - v) (a - v) = (b.1 - v.1) * (a.2 - v.2) := by simp_all
+      have hne := mul_ne_zero hb1 ha0
       rw [cBX, cBA, eXA]
       by_cases hva : v.2 < a.2
       · rw [ite_eq_left hva]
         have hap : 0 < a.2 - v.2 := by linarith
         constructor
         · rintro (⟨-, h, -⟩ | ⟨h1, h2 | h2⟩ | ⟨h1, -⟩ | ⟨h1, -⟩)
-          · exact absurd h (lt_irrefl _)
-          · exact absurd h2 (lt_irrefl _)
+          · linarith
+          · linarith
           · refine ⟨?_, ?_⟩
             · rcases hσ with rfl | rfl
               · rfl
               · exfalso; linarith
-            · by_contra hc; push Not at hc
-              nlinarith
-          · exact absurd h1 hne
-          · exact absurd h1 hne
+            · nlinarith
+          all_goals exact absurd h1 hne
         · rintro ⟨rfl, h2⟩
           right; left
           refine ⟨?_, Or.inr ?_⟩
-          · exact mul_neg_of_neg_of_pos (by linarith) hap
+          · nlinarith
           · linarith
       · rw [ite_eq_right hva]
-        have han : a.2 - v.2 < 0 := by
-          rcases lt_or_gt_of_ne ha0 with h | h
-          · exact h
-          · exact absurd (by linarith) hva
+        have han : a.2 - v.2 < 0 := by grind
         constructor
         · rintro (⟨-, h, -⟩ | ⟨h1, h2 | h2⟩ | ⟨h1, -⟩ | ⟨h1, -⟩)
-          · exact absurd h (lt_irrefl _)
-          · exact absurd h2 (lt_irrefl _)
+          · linarith
+          · linarith
           · refine ⟨?_, ?_⟩
             · rcases hσ with rfl | rfl
               · exfalso; linarith
               · rfl
-            · by_contra hc; push Not at hc
-              nlinarith
-          · exact absurd h1 hne
-          · exact absurd h1 hne
+            · nlinarith
+          all_goals exact absurd h1 hne
         · rintro ⟨rfl, h2⟩
           right; left
           refine ⟨?_, Or.inr ?_⟩
-          · exact mul_neg_of_pos_of_neg (by linarith) han
+          · nlinarith
           · linarith
     · rw [ite_eq_right hb]
       have h := Brute.sideLeftOf_horiz ha hb hσ
@@ -236,9 +216,9 @@ theorem dirInterior_iff_emitG {W : Polygon} (hW : W.Simple) (hL : Mountain.orien
       emitG (W.vtx (Chazelle.Jordan.prevIdx W p)) (W.vtx p) (W.vtx ((p + 1) % W.n)) σ := by
   rw [dirInterior_iff_corner hW hL hp hσ]
   have hn := simple_three_le hW
-  have hav : W.vtx (Chazelle.Jordan.prevIdx W p) ≠ W.vtx p :=
+  have hav :=
     simple_vtx_ne hW (Chazelle.Jordan.prevIdx_lt W hp) hp (Chazelle.Jordan.prevIdx_ne W hn hp)
-  have hbv : W.vtx ((p + 1) % W.n) ≠ W.vtx p := (simple_vtx_succ_ne hW hp).symm
+  have hbv := (simple_vtx_succ_ne hW hp).symm
   exact sideLeftOf_iff_emitG hav hbv (FactsInterior.corner_nonSpike hW hp) hσ
 
 end

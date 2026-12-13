@@ -30,28 +30,12 @@ variable (J : Merge.Junction) (Q : Polygon)
 
 theorem geoQ_append (i : ℕ) (A B : List (ℕ × ℕ × ℕ)) :
     geoQ J Q i (A ++ B) = geoQ J Q i A ∪ geoQ J Q i B := by
-  ext x; simp only [geoQ, List.mem_append, Set.mem_union, Set.mem_ofPred_eq]
-  constructor
-  · rintro ⟨q, hq | hq, rfl⟩
-    · exact Or.inl ⟨q, hq, rfl⟩
-    · exact Or.inr ⟨q, hq, rfl⟩
-  · rintro (⟨q, hq, rfl⟩ | ⟨q, hq, rfl⟩)
-    · exact ⟨q, Or.inl hq, rfl⟩
-    · exact ⟨q, Or.inr hq, rfl⟩
+  ext x; simp [geoQ, Set.mem_union, Set.mem_ofPred_eq]
+  grind
 
 theorem endQ_union (S₁ S₂ : Set (Set Point)) : endQ (S₁ ∪ S₂) = endQ S₁ ∪ endQ S₂ := by
-  ext x; simp only [endQ, Set.mem_union, Set.mem_ofPred_eq]
-  constructor
-  · rintro (⟨c, hc | hc, rfl⟩ | ⟨c, hc | hc, rfl⟩)
-    · exact Or.inl (Or.inl ⟨c, hc, rfl⟩)
-    · exact Or.inr (Or.inl ⟨c, hc, rfl⟩)
-    · exact Or.inl (Or.inr ⟨c, hc, rfl⟩)
-    · exact Or.inr (Or.inr ⟨c, hc, rfl⟩)
-  · rintro ((⟨c, hc, rfl⟩ | ⟨c, hc, rfl⟩) | (⟨c, hc, rfl⟩ | ⟨c, hc, rfl⟩))
-    · exact Or.inl ⟨c, Or.inl hc, rfl⟩
-    · exact Or.inr ⟨c, Or.inl hc, rfl⟩
-    · exact Or.inl ⟨c, Or.inr hc, rfl⟩
-    · exact Or.inr ⟨c, Or.inr hc, rfl⟩
+  ext x; simp [endQ, Set.mem_union, Set.mem_ofPred_eq]
+  grind
 
 theorem geo_ptAns {i : ℕ} {z : Point} {σ : ℝ} {l : List (ℕ × ℕ × ℕ)} (h : PtAns J Q i z σ l) :
     geoQ J Q i l ⊆ {(z, σ)} ∧ (FreeAt J.whole z σ → (z, σ) ∈ geoQ J Q i l) := by
@@ -73,7 +57,7 @@ theorem ok_ptAns {i : ℕ} {z : Point} {σ : ℝ} {l : List (ℕ × ℕ × ℕ)}
 theorem endQL_height (i : ℕ) {N : NF} (hN : IsNF (chainModel (sideChain J i)) Q N) :
     ∀ q ∈ endQL N.chords, HeightOK J Q i q := by
   intro q hq
-  simp only [endQL, List.mem_map, List.mem_range] at hq
+  simp [endQL, List.mem_map, List.mem_range] at hq
   obtain ⟨j, hj, rfl⟩ := hq
   have hk : j / 2 < N.chords.length := by omega
   have hA := hN.2.2.1 (j / 2) hk
@@ -81,9 +65,9 @@ theorem endQL_height (i : ℕ) {N : NF} (hN : IsNF (chainModel (sideChain J i)) 
   obtain ⟨⟨-, -, -, hml, -⟩, ⟨-, -, -, hmr, -⟩⟩ := hA
   unfold HeightOK
   split_ifs
-  · simp only [Nat.add_sub_cancel]
+  · simp
     exact hml.1
-  · simp only [Nat.add_sub_cancel]
+  · simp
     exact hmr.1
 
 /-- The nearer arm of the cap is `u` (the far arm `[v, w]` is on `C₂`). -/
@@ -128,9 +112,6 @@ theorem cover_of {N₁ N₂ : NF} (hN₁ : IsNF (chainModel J.left) Q N₁)
   obtain ⟨gt₀, ft₀⟩ := geo_ptAns J Q hP.t₀
   obtain ⟨gs₁, fs₁⟩ := geo_ptAns J Q hP.t'₁
   obtain ⟨gs₀, fs₀⟩ := geo_ptAns J Q hP.t'₀
-  have hS : sideChain J 0 = J.left := rfl
-  have hS' : sideChain J 1 = J.right := rfl
-  -- the cap pieces
   have gk : geoQ J Q 0 k₀ ∪ geoQ J Q 1 k₁ ⊆ capQ J ∧
       (∀ x ∈ capQ J, FreeAt J.whole x.1 x.2 → x ∈ geoQ J Q 0 k₀ ∪ geoQ J Q 1 k₁) := by
     obtain ⟨hc1, hc2⟩ := hP.cap
@@ -174,7 +155,7 @@ theorem cover_of {N₁ N₂ : NF} (hN₁ : IsNF (chainModel J.left) Q N₁)
     · obtain ⟨e0, e1⟩ := hc2 hx
       subst e0 e1
       exact ⟨fun q hq => by simp at hq, fun q hq => by simp at hq⟩
-  set Z := fuseZ J (N₁.F (chainModel J.left) Q) (N₂.F (chainModel J.right) Q) with hZ
+  set Z := fuseZ J (N₁.F (chainModel J.left) Q) (N₂.F (chainModel J.right) Q)
   have zv₁ : (J.whole.vertex J.m₁, (1 : ℝ)) ∈ Z := Or.inl (Or.inl (Or.inr (Or.inl rfl)))
   have zv₀ : (J.whole.vertex J.m₁, (-1 : ℝ)) ∈ Z := Or.inl (Or.inl (Or.inr (Or.inr rfl)))
   have zt₁ : (J.whole.vertex J.left.topIdx, (1 : ℝ)) ∈ Z :=
@@ -192,7 +173,7 @@ theorem cover_of {N₁ N₂ : NF} (hN₁ : IsNF (chainModel J.left) Q N₁)
   have zk : capQ J ⊆ Z := fun x h => Or.inr h
   have sing : ∀ {i : ℕ} {l : List (ℕ × ℕ × ℕ)} {y : Point × ℝ}, geoQ J Q i l ⊆ {y} → y ∈ Z →
       geoQ J Q i l ⊆ Z := fun h hy x hx => by
-    have := h hx; rw [Set.mem_singleton_iff] at this; rw [this]; exact hy
+    have := h hx; rw [Set.mem_singleton_iff] at this; rwa [this]
   have mono : ∀ {i : ℕ} {A B : List (ℕ × ℕ × ℕ)}, (∀ q ∈ A, q ∈ B) →
       geoQ J Q i A ⊆ geoQ J Q i B := fun h x ⟨q, hq, hx⟩ => ⟨q, h q hq, hx⟩
   refine ⟨⟨?_, ?_⟩, ?_, ?_⟩

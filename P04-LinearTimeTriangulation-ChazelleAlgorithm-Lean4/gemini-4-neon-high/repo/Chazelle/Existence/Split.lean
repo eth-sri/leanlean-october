@@ -52,24 +52,21 @@ theorem filled_inter_subset_of_interior_disjoint {Q₁ Q₂ : Polygon} (h₁ : Q
       z ∈ A.filled → z ∈ B.filled → z ∈ A.boundary := by
     intro A B hA hB hAB hzA hzB
     by_contra hzb
-    have hopen : IsOpen (A.filled \ A.boundary) := isOpen_filled_sdiff_boundary hA
-    have hnhds : A.filled \ A.boundary ∈ 𝓝 z := hopen.mem_nhds ⟨hzA, hzb⟩
-    have hcl : z ∈ closure (B.filled \ B.boundary) := filled_subset_closure_interior hB hzB
+    have hopen := isOpen_filled_sdiff_boundary hA
+    have hnhds := hopen.mem_nhds ⟨hzA, hzb⟩
+    have hcl := filled_subset_closure_interior hB hzB
     obtain ⟨y, hy⟩ := mem_closure_iff_nhds.1 hcl _ hnhds
     have : y ∈ (A.filled \ A.boundary) ∩ (B.filled \ B.boundary) := hy
     rw [hAB] at this
     exact this
-  refine ⟨key Q₁ Q₂ h₁ h₂ hI hz₁ hz₂, key Q₂ Q₁ h₂ h₁ ?_ hz₂ hz₁⟩
-  rw [inter_comm]; exact hI
+  grind
 
 /-- The exterior of a simple polygon is not contained in the filled region of any polygon. -/
 theorem filled_compl_not_subset_filled (P Q : Polygon) : ¬ P.filledᶜ ⊆ Q.filled := by
   intro h
   set w : Point := (max (coordBound P) (coordBound Q) + 1, 0) with hw
-  have hP : coordBound P < w.1 := by
-    simp only [hw]; linarith [le_max_left (coordBound P) (coordBound Q)]
-  have hQ : coordBound Q < w.1 := by
-    simp only [hw]; linarith [le_max_right (coordBound P) (coordBound Q)]
+  have hP : coordBound P < w.1 := by grind
+  have hQ : coordBound Q < w.1 := by grind
   exact far_not_mem_filled Q (Or.inl hQ) (h (far_not_mem_filled P (Or.inl hP)))
 
 /-- **The common interior is empty.**  Under the hypotheses of the splitting lemma, the
@@ -82,13 +79,7 @@ theorem common_interior_empty {P Q₁ Q₂ : Polygon} (hP : P.Simple) (h₁ : Q�
     (Q₁.filled \ Q₁.boundary) ∩ (Q₂.filled \ Q₂.boundary) = ∅ := by
   set I := (Q₁.filled \ Q₁.boundary) ∩ (Q₂.filled \ Q₂.boundary) with hIdef
   -- `I` lies in the exterior of `P`
-  have hIP : I ⊆ P.filledᶜ := by
-    rintro z ⟨⟨hz₁, hz₁b⟩, ⟨hz₂, hz₂b⟩⟩
-    have hzP : z ∉ P.boundary := fun h => (hb' h).elim hz₁b hz₂b
-    intro hzf
-    have := (hxor z hzP hz₁b hz₂b).1 hzf
-    exact (this.1 hz₁) hz₂
-  -- `I` is open
+  have hIP : I ⊆ P.filledᶜ := by grind
   have hIopen : IsOpen I :=
     (isOpen_filled_sdiff_boundary h₁).inter (isOpen_filled_sdiff_boundary h₂)
   -- `I` is relatively closed in the exterior of `P`
@@ -98,8 +89,7 @@ theorem common_interior_empty {P Q₁ Q₂ : Polygon} (hP : P.Simple) (h₁ : Q�
       (isClosed_filled Q₁).closure_subset (closure_mono (fun _ h => h.1.1) hzc)
     have hz₂ : z ∈ Q₂.filled :=
       (isClosed_filled Q₂).closure_subset (closure_mono (fun _ h => h.2.1) hzc)
-    refine ⟨⟨hz₁, fun h => hzP (hb (Or.inl h))⟩, ⟨hz₂, fun h => hzP (hb (Or.inr h))⟩⟩
-  -- connectedness of the exterior
+    grind
   by_contra hne
   rw [← Ne, ← nonempty_iff_ne_empty] at hne
   obtain ⟨z, hz⟩ := hne
@@ -107,11 +97,7 @@ theorem common_interior_empty {P Q₁ Q₂ : Polygon} (hP : P.Simple) (h₁ : Q�
     (isOpen_filled_compl P).inter isClosed_closure.isOpen_compl
   have hdisj : Disjoint I (P.filledᶜ ∩ (closure I)ᶜ) :=
     Set.disjoint_left.2 fun x hx hx' => hx'.2 (subset_closure hx)
-  have hcov : P.filledᶜ ⊆ I ∪ (P.filledᶜ ∩ (closure I)ᶜ) := by
-    intro x hx
-    by_cases hxc : x ∈ closure I
-    · exact Or.inl (hIcl ⟨hxc, hx⟩)
-    · exact Or.inr ⟨hx, hxc⟩
+  have hcov : P.filledᶜ ⊆ I ∪ (P.filledᶜ ∩ (closure I)ᶜ) := by grind
   have hsub : P.filledᶜ ⊆ I :=
     IsPreconnected.subset_left_of_subset_union hIopen hVopen hdisj hcov ⟨z, hIP hz, hz⟩
       (filled_compl_connected hP)
@@ -144,17 +130,14 @@ theorem split_filled {P Q₁ Q₂ : Polygon} (hP : P.Simple) (h₁ : Q₁.Simple
       · exact Or.inl (boundary_subset_filled Q₁ hz₁)
       by_cases hz₂ : z ∈ Q₂.boundary
       · exact Or.inr (boundary_subset_filled Q₂ hz₂)
-      have h := (hxor z hzP hz₁ hz₂).1 hz
-      by_cases hz₁f : z ∈ Q₁.filled
-      · exact Or.inl hz₁f
-      · exact Or.inr (by_contra fun h' => hz₁f (h.2 h'))
+      grind
     · intro z hz
       by_cases hzP : z ∈ P.boundary
       · exact boundary_subset_filled P hzP
       by_cases hz₁ : z ∈ Q₁.boundary
-      · exact hb (Or.inl hz₁)
+      · grind
       by_cases hz₂ : z ∈ Q₂.boundary
-      · exact hb (Or.inr hz₂)
+      · grind
       have h := hxor z hzP hz₁ hz₂
       rcases hz with hzf | hzf
       · have hz₂f : z ∉ Q₂.filled := fun h' => hz₁ (hmeet ⟨hzf, h'⟩).1

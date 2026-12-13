@@ -57,7 +57,7 @@ theorem copies_exec {c : Config} (hw : WordsBounded W c) (l : List (ℕ × ℕ))
   | cons p t ih =>
     have e1 := Exec.copyN (P := P) hw p.1 p.2
     set c1 := { c with nreg := upd c.nreg p.1 (c.nreg p.2) } with hc1
-    simp only [List.map_cons, List.nodup_cons, List.mem_map] at hnd
+    simp [List.nodup_cons, List.mem_map] at hnd
     obtain ⟨c', e', hw', h1, h2, hm, hr, hrm, ho⟩ := ih e1.wb_right
       (fun q hq => hsep q (List.mem_cons_of_mem _ hq)) hnd.2
     have hp := hsep p (List.mem_cons_self)
@@ -65,16 +65,10 @@ theorem copies_exec {c : Config} (hw : WordsBounded W c) (l : List (ℕ × ℕ))
     · show Exec P W (.seq (.instr (.copyN p.1 p.2)) (copies t)) c c' (t.length + 1)
       rw [Nat.add_comm]; exact .seq e1 e'
     · rcases List.mem_cons.mp hq with rfl | hq
-      · rw [h2 _ (fun q' hq' h => hnd.1 ⟨q', hq', h⟩)]
-        simp [c1]
-      · have := hsep q (List.mem_cons_of_mem _ hq)
-        rw [h1 q hq]; simp only [c1]
-        rw [Machine.upd_other _ _ _ (by omega)]
-    · rw [h2 r (fun q hq => hr' q (List.mem_cons_of_mem _ hq))]
-      simp only [c1]
-      rw [Machine.upd_other _ _ _ (fun h => hr' p List.mem_cons_self h.symm)]
+      · grind
+      · grind
+    · grind
 
-set_option maxHeartbeats 4000000 in
 /-- **The driver registers.** -/
 theorem regsS_exec {g : GV} {c : Config} (hw : WordsBounded W c) (hG : GR g c)
     (hW : g.END ≤ W) :
@@ -94,10 +88,10 @@ theorem regsS_exec {g : GV} {c : Config} (hw : WordsBounded W c) (hG : GR g c)
   have e2 := Exec.addN (P := P) hw1 130681 130014 130014 (by rw [hG1.rN]; omega)
   set c2 := { c1 with nreg := upd c1.nreg 130681 (c1.nreg 130014 + c1.nreg 130014) } with hc2
   have k12 : ∀ r, r ≠ 130681 → c2.nreg r = c1.nreg r := fun r h => by
-    simp only [c2]; rw [Machine.upd_other _ _ _ h]
+    simp [c2]; rw [Machine.upd_other _ _ _ h]
   have hG2 : GR g c2 := hG1.frame (fun r hr => k12 r (by unfold GRReg at hr; omega))
   have h681 : c2.nreg 130681 = 2 * g.N := by
-    simp only [c2, Machine.upd_same]; rw [hG1.rN]; ring
+    simp [c2]; rw [hG1.rN]; ring
   obtain ⟨c3, k3, e3, hk3, ⟨hw3, h880, hL3, h327, h620, hk23, hm3, hr3, hrm3, ho3⟩⟩ := forN (P := P) (W := W)
     (ri := 130880) (rn := 130017) (body := mulBody)
     (fun j c' => WordsBounded W c' ∧ c'.nreg 130880 = j ∧ c'.nreg 130017 = g.L ∧

@@ -52,9 +52,7 @@ theorem idxOf_map_of_inj {α β : Type*} [BEq α] [LawfulBEq α] [BEq β] [Lawfu
     rw [map_cons, idxOf_cons, idxOf_cons]
     by_cases hx : x = a
     · subst hx; simp
-    · have hfx : f x ≠ f a := fun e => hx (h x (mem_cons_self ..) e)
-      rw [ite_eq_right (by simpa using hfx), ite_eq_right (by simpa using hx),
-        ih (fun y hy => h y (mem_cons_of_mem _ hy))]
+    · simp_all
 
 theorem wposOf_even (L : List (ℕ × ℕ × ℕ)) (i : ℕ) : wposOf L (2 * i) = (crec L i).lpos := by
   simp [wposOf]
@@ -93,15 +91,7 @@ theorem eq_iff {c c' : ℕ} (hc : c < 2 * L.length) (hc' : c' < 2 * L.length) :
       M.key Q (wposOf L c) = M.key Q (wposOf L c') := by
   have h1 := hK.lt c c' hc hc'
   have h2 := hK.lt c' c hc' hc
-  constructor <;> intro e
-  · rcases lt_trichotomy (M.key Q (wposOf L c)) (M.key Q (wposOf L c')) with l | l | l
-    · exact absurd (h1.2 l) (by rw [e]; exact lt_irrefl _)
-    · exact l
-    · exact absurd (h2.2 l) (by rw [e]; exact lt_irrefl _)
-  · rcases lt_trichotomy (M'.key Q (wposOf L c)) (M'.key Q (wposOf L c')) with l | l | l
-    · exact absurd (h1.1 l) (by rw [e]; exact lt_irrefl _)
-    · exact l
-    · exact absurd (h2.1 l) (by rw [e]; exact lt_irrefl _)
+  grind
 
 theorem gmap_key {c : ℕ} (hc : c < 2 * L.length) :
     gmap M M' Q L (M.key Q (wposOf L c)) = M'.key Q (wposOf L c) := by
@@ -146,8 +136,8 @@ theorem evOf_eq {c : ℕ} (hc : c < 2 * L.length) :
   have hi : c / 2 < L.length := by omega
   unfold evOf
   split_ifs
-  · simp only [eL, mapEv, hK.kl' hi, hK.kr' hi]
-  · simp only [eR, mapEv, hK.kl' hi, hK.kr' hi]
+  · simp [eL, mapEv, hK.kl' hi, hK.kr' hi]
+  · simp [eR, mapEv, hK.kl' hi, hK.kr' hi]
 
 theorem e1_eq {i : ℕ} (hi : i < L.length) : e1 M' Q L i = mapEv (gmap M M' Q L) (e1 M Q L i) := by
   have hlt := hK.klr_lt_iff hi
@@ -173,7 +163,7 @@ theorem evOf_inS {c : ℕ} (hc : c < 2 * L.length) :
 omit hK in
 theorem e1_inS {i : ℕ} (hi : i < L.length) :
     InS M Q L (e1 M Q L i).2.1 ∧ InS M Q L (e1 M Q L i).2.2 := by
-  simp only [e1, lo, BuildRegions.hi]
+  simp [e1, lo, BuildRegions.hi]
   rcases le_total (kl M Q L i) (kr M Q L i) with h | h
   · rw [min_eq_left h, max_eq_right h]; exact ⟨inS_kl hi, inS_kr hi⟩
   · rw [min_eq_right h, max_eq_left h]; exact ⟨inS_kr hi, inS_kl hi⟩
@@ -199,14 +189,14 @@ theorem outside_eq {i : ℕ} (hi : i < L.length) : outside M' Q L E i = outside 
   obtain ⟨c, hc, rfl⟩ := mem_map.1 hx
   have h1 := evOf_inS (M := M) (Q := Q) (hE c hc)
   have h2 := e1_inS (M := M) (Q := Q) hi
-  simp only [mapEv, Prod.mk.injEq] at e
+  simp [mapEv] at e
   obtain ⟨e1', e2', e3'⟩ := e
   exact Prod.ext e1' (Prod.ext (hK.gmap_inj h1.1 h2.1 e2') (hK.gmap_inj h1.2 h2.2 e3'))
 
 theorem chordRec_eq {i : ℕ} (hi : i < L.length) : chordRec M' Q L E i = chordRec M Q L E i := by
   unfold chordRec
   rw [hK.outside_eq hE hi]
-  simp only [hK.klr_lt_iff hi]
+  simp [hK.klr_lt_iff hi]
 
 theorem kap_eq' {m : ℕ} (hm : m < E.length) :
     kap (evs M' Q L E) m = gmap M M' Q L (kap (evs M Q L E) m) ∧
@@ -215,9 +205,9 @@ theorem kap_eq' {m : ℕ} (hm : m < E.length) :
   have hm'' : m < (evs M' Q L E).length := by simpa [evs] using hm
   rw [BuildSort.kap_eq hm'', BuildSort.kap_eq hm']
   constructor
-  · simp only [hK.evs_eq hE, getElem_map, mapEv]
-  · simp only [evs, getElem_map]
-    exact (evOf_inS (M := M) (Q := Q) (hE _ (getElem_mem _))).1
+  · simp [hK.evs_eq hE, getElem_map, mapEv]
+  · simp [evs, getElem_map]
+    exact (evOf_inS (M := M) (hE _ (getElem_mem _))).1
 
 theorem gapStarts_eq : gapStarts M' Q L E = gapStarts M Q L E := by
   unfold gapStarts
@@ -229,7 +219,7 @@ theorem gapStarts_eq : gapStarts M' Q L E = gapStarts M Q L E := by
   · have hm1 : m + 1 < E.length := by omega
     obtain ⟨a1, a2⟩ := hK.kap_eq' hE hm
     obtain ⟨b1, b2⟩ := hK.kap_eq' hE hm1
-    simp only [hl, false_or, a1, b1, hK.gmap_lt a2 b2]
+    simp [hl, a1, b1, hK.gmap_lt a2 b2]
 
 theorem arcList_eq : arcList M' Q L E = arcList M Q L E := by
   unfold arcList arcRec
@@ -251,10 +241,9 @@ theorem arcW_eq {a : ARec} (ha : a ∈ arcList M Q L E) : arcW M' Q a = arcW M Q
     subst ha
     exact hK.wt0 (length_eq_zero_iff.1 h0)
   · obtain ⟨m, hm, rfl⟩ := mem_map.1 ha
-    have hmE : m < E.length := mem_range.1 (mem_filter.1 hm).1
+    have hmE := mem_range.1 (mem_filter.1 hm).1
     have hpos : 0 < E.length := by omega
-    have hs : E.getD m 0 < 2 * L.length := by
-      rw [getD_eq_getElem _ _ hmE]; exact hE _ (getElem_mem _)
+    have hs : E.getD m 0 < 2 * L.length := by simp_all
     have he : E.getD ((m + 1) % E.length) 0 < 2 * L.length := by
       rw [getD_eq_getElem _ _ (Nat.mod_lt _ hpos)]; exact hE _ (getElem_mem _)
     exact hK.wt _ _ hs he
@@ -265,7 +254,7 @@ theorem regWt_eq (r : ℕ) : regWt M' Q L E r = regWt M Q L E r := by
   congr 1
   apply map_congr_left
   intro j hj
-  have hj' : j < (arcList M Q L E).length := mem_range.1 (mem_filter.1 hj).1
+  have hj' := mem_range.1 (mem_filter.1 hj).1
   rw [getD_eq_getElem _ _ hj']
   exact hK.arcW_eq hE (getElem_mem _)
 
@@ -283,7 +272,7 @@ omit hE
 
 theorem tieBit_eq {c : ℕ} (hc : c < 2 * L.length) : tieBit M' L c = tieBit M L c := by
   unfold tieBit
-  simp only [hK.dir c hc]
+  simp [hK.dir c hc]
 
 /-- **The comparators agree** on the event codes. -/
 theorem codeLe_iff {c c' : ℕ} (hc : c < 2 * L.length) (hc' : c' < 2 * L.length) :
@@ -296,8 +285,8 @@ theorem sorted {E : List ℕ} (hperm : E.Perm (List.range (2 * L.length)))
     (hsort : E.Pairwise (codeLe M Q L)) : E.Pairwise (codeLe M' Q L) := by
   apply hsort.imp_of_mem
   intro a b ha hb h
-  have ha' : a < 2 * L.length := mem_range.1 (hperm.subset ha)
-  have hb' : b < 2 * L.length := mem_range.1 (hperm.subset hb)
+  have ha' := mem_range.1 (hperm.subset ha)
+  have hb' := mem_range.1 (hperm.subset hb)
   exact (hK.codeLe_iff ha' hb').2 h
 
 end KeyCongr
@@ -324,8 +313,8 @@ theorem exits_eq {reg : ℕ → Set Point} (hN : ∀ i i', i < N.nChords → i' 
       have hc : N.chord i = N.chords[i] := by
         unfold NF.chord; rw [getD_eq_getElem _ _ hi]
       refine ⟨i, (hmem i).2 ⟨hi, ?_⟩, ?_⟩
-      · rw [hc]; exact ht
-      · simp only [hc]
+      · rwa [hc]
+      · simp [hc]
     · rintro ⟨i, hi, rfl⟩
       obtain ⟨hi', ht⟩ := (hmem i).1 hi
       refine ⟨⟨N.chord i, ?_, rfl⟩, ht⟩

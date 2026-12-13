@@ -73,12 +73,10 @@ theorem PtAtB.congr {m m' : ℕ → ℕ} {a : ℕ} {x : SymPt} (h : PtAtB m a x)
     exact ⟨(hm a le_rfl (by omega)).trans h.1, (hm (a + 1) (by omega) (by omega)).trans h.2.1,
       (hm (a + 2) (by omega) (by omega)).trans h.2.2⟩
 
-theorem slotE_lt {li : Bool} {NP k : ℕ} (hk : k < NP) : slotE li NP k < NP := by
-  unfold slotE; split <;> omega
+theorem slotE_lt {li : Bool} {NP k : ℕ} (hk : k < NP) : slotE li NP k < NP := by grind [slotE]
 
 theorem slotE_ne {li : Bool} {NP k k' : ℕ} (hk : k < NP) (hk' : k' < NP) (h : k ≠ k') :
-    slotE li NP k ≠ slotE li NP k' := by
-  unfold slotE; split <;> omega
+    slotE li NP k ≠ slotE li NP k' := by grind [slotE]
 
 /-- **One more point**: the new slot written, nothing else changed. -/
 theorem ESt.step {W n PA : ℕ} {li : Bool} {L : List SymPt} {c₀ c c' : Config} {K : ℕ}
@@ -93,7 +91,7 @@ theorem ESt.step {W n PA : ℕ} {li : Bool} {L : List SymPt} {c₀ c c' : Config
   have hreg : ∀ r, r ≠ 212025 → c'.nreg r = c.nreg r := fun r hr =>
     hf.1 r (by simpa using hr)
   refine ⟨hw, by omega, hS.hW, hS.fr.trans (hf.mono fun r hr => ?_), ?_, ?_, ?_, ?_, ?_, ?_, hptr⟩
-  · simp only [decide_eq_true_eq] at hr; subst hr; decide
+  · simp at hr; subst hr; decide
   · rw [hreg _ (by decide)]; exact hS.r0
   · rw [hreg _ (by decide)]; exact hS.r1
   · rw [hreg _ (by decide)]; exact hS.rli
@@ -105,8 +103,7 @@ theorem ESt.step {W n PA : ℕ} {li : Bool} {L : List SymPt} {c₀ c c' : Config
     · have hne := slotE_ne (li := li) (by omega) hK (Nat.ne_of_lt hk')
       refine (hS.pts k hk').congr fun b hb1 hb2 => hm b ?_
       rcases Nat.lt_or_gt_of_ne hne with h | h <;> omega
-    · have : k = K := by omega
-      subst this; exact hp
+    · grind
 
 /-- **Register writes** (other than the output pointer) keep the state. -/
 theorem ESt.frame {W n PA : ℕ} {li : Bool} {L : List SymPt} {c₀ c c' : Config} {K : ℕ}
@@ -147,24 +144,21 @@ theorem wrV_exec {n PA : ℕ} {li : Bool} {L : List SymPt} {c₀ c : Config} {K 
     have hp := hS.ptr
     rw [hx]
     cases li
-    · refine spec_ifLtN_false (by simp only [h1, hl]; simp) ?_
+    · refine spec_ifLtN_false (by grind) ?_
       exec_block
       simp only [ptrE, slotE, Bool.false_eq_true, ite_false] at hp ⊢
       simp only [h0, h1, hp, PtAtB, Machine.upd_same]
       refine ⟨by omega, fun a ha => ?_, ?_, by omega⟩
-      · simp only [upd]; split_ifs <;> omega
-      · simp only [upd]; split_ifs <;> omega
-    · refine spec_ifLtN_true (by simp only [h1, hl]; simp) ?_
+      all_goals (simp only [upd]; split_ifs <;> omega)
+    · refine spec_ifLtN_true (by grind) ?_
       simp only [ptrE, slotE, ↓reduceIte] at hp ⊢
       exec_block
       all_goals config_simp
       all_goals simp only [h0, h1, hp, PtAtB, Machine.upd_same]
-      · omega
-      · omega
-      · omega
+      all_goals try (omega)
       refine ⟨by omega, fun a ha => ?_, ?_, by omega⟩
-      · simp only [upd]; split_ifs <;> omega
-      · refine ⟨?_, ?_⟩ <;> simp only [upd] <;> (try split_ifs) <;> omega
+      · grind
+      · simp_all
   exact ⟨c', k, ex, hk, hS.step hK ex.wb_right (exec_frameM ex wr_wrV) hm hp hptr,
     exec_frameM ex wr_wrV⟩
 
@@ -187,24 +181,20 @@ theorem wrE_exec {n PA : ℕ} {li : Bool} {L : List SymPt} {c₀ c : Config} {K 
     have hp := hS.ptr
     rw [hx]
     cases li
-    · refine spec_ifLtN_false (by simp only [h1, hl]; simp) ?_
+    · refine spec_ifLtN_false (by grind) ?_
       exec_block
       simp only [ptrE, slotE, Bool.false_eq_true, ite_false] at hp ⊢
       simp only [h0, hp, PtAtB, Machine.upd_same]
       refine ⟨by omega, fun a ha => ?_, ?_, by omega⟩
-      · simp only [upd]; split_ifs <;> omega
-      · refine ⟨?_, ?_, ?_⟩ <;> simp only [upd] <;> (try split_ifs) <;> omega
-    · refine spec_ifLtN_true (by simp only [h1, hl]; simp) ?_
+      all_goals grind
+    · refine spec_ifLtN_true (by grind) ?_
       simp only [ptrE, slotE, ↓reduceIte] at hp ⊢
       exec_block
       all_goals config_simp
       all_goals simp only [h0, hp, PtAtB, Machine.upd_same]
-      · omega
-      · omega
-      · omega
+      all_goals try (omega)
       refine ⟨by omega, fun a ha => ?_, ?_, by omega⟩
-      · simp only [upd]; split_ifs <;> omega
-      · refine ⟨?_, ?_, ?_⟩ <;> simp only [upd] <;> (try split_ifs) <;> omega
+      all_goals grind
   exact ⟨c', k, ex, hk, hS.step hK ex.wb_right (exec_frameM ex wr_wrE) hm hp hptr,
     exec_frameM ex wr_wrE⟩
 

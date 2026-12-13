@@ -80,12 +80,12 @@ theorem arrive (hS : Stretch M Cα g g' L) (hGα : WalkAx (chainModel Cα)) {c :
   set o := rayPt a σ L₀ with ho
   have hoD : o ∉ Cα.dom := by
     rw [hoB]; exact hGα.trace _ hB.1 _ hB.2.1 hB.2.2.1.le
-  have hoy : o.2 = a.2 := by rw [ho, rayPt_snd]
+  have hoy : o.2 = a.2 := rfl
   have hdir : 0 < σ * (o.1 - a.1) := by
     rw [ho, rayPt_fst]; rcases hσ with rfl | rfl <;> linarith
   have hfarC : rayPt a σ T ∈ Cα.set := by rw [← hfar]; exact hS.memM hd ht0 ht1
   have harr := arrive_other hsetD hoy haC hkopen hoD hσ hdir hT hdom hfarC
-  have hTL : T = L₀ := rayPt_inj hσ harr
+  have hTL := rayPt_inj hσ harr
   subst hTL
   have hch : chordOf a σ T = c := by rw [chordOf_eq_segment hσ hT, hceq]
   rw [hch] at hFA

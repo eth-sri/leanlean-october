@@ -88,10 +88,10 @@ theorem evPrepL_val (m f : ℕ → ℕ) :
     regB m evPrepL f eRD = f K1 - f oD ∧
     (∀ q, (q < 241300 ∨ 241309 < q) → q ≠ eRD → regB m evPrepL f q = f q) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun q hq hq' => regB_other _ _ _ (fun i hi => by
-    simp only [evPrepL, List.mem_cons, List.not_mem_nil, or_false] at hi
+    simp [evPrepL] at hi
     rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      simp only [dstI] <;> first | omega)⟩ <;>
-  · simp only [evPrepL, regB, regI, upd, MD₁, wGB, wGK, oSym, oD, eRD, K1, sw]; simp
+      simp [dstI] <;> first | omega)⟩ <;>
+  · rfl
 
 /-! ## The contract -/
 
@@ -133,7 +133,7 @@ theorem nhgt_facts {M : Model} {Q : Polygon} {n : ℕ} {u : WPos} (hu : ProperPo
   · rw [← he, h]; rfl
   · rcases hcase with h0 | h0
     · exact h0
-    · rw [h] at h0; exact absurd h0 (lt_irrefl 0)
+    · linarith
 
 end
 

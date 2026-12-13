@@ -70,7 +70,7 @@ theorem off_before_vertex {n g p : ℕ} (hg : g < n) (hp : p < n) {s : ℝ} (hs0
   rcases Nat.eq_zero_or_pos p with rfl | hp1
   · have e : (0 + n - 1) % n = n - 1 := by rw [Nat.mod_eq_of_lt (by omega)]; omega
     rw [e]
-    have hn1 : ((n - 1 : ℕ) : ℝ) = (n : ℝ) - 1 := by rw [Nat.cast_sub (by omega)]; simp
+    have hn1 : ((n - 1 : ℕ) : ℝ) = (n : ℝ) - 1 := by simp_all
     rw [hn1]
     unfold off
     have hg0 : (0 : ℝ) < g := by
@@ -82,7 +82,7 @@ theorem off_before_vertex {n g p : ℕ} (hg : g < n) (hp : p < n) {s : ℝ} (hs0
   · have e : (p + n - 1) % n = p - 1 := by
       rw [show p + n - 1 = (p - 1) + n by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
     rw [e]
-    have hp1' : ((p - 1 : ℕ) : ℝ) = (p : ℝ) - 1 := by rw [Nat.cast_sub (by omega)]; simp
+    have hp1' : ((p - 1 : ℕ) : ℝ) = (p : ℝ) - 1 := by simp_all
     rw [hp1']
     unfold off
     rcases lt_or_gt_of_ne hpg with h | h
@@ -96,11 +96,7 @@ theorem off_before_edge {n g p : ℕ} (hg : g < n) (hp : p < n) {t s : ℝ} (hs0
     (hst : s < t) (ht1 : t < 1) :
     off n g ((p : ℝ) + (t - s)) = off n g ((p : ℝ) + t) - s := by
   have := off_add_small hg hp (t := t - s) (s := s) (by linarith) hs0.le (by linarith)
-  rw [show t - s + s = t by ring] at this
-  linarith
-
-/-- **A region faced just before a position is faced at nearby earlier non-cut positions**
-(at positive offset). -/
+  simp_all
 theorem faces_near_before (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm)
     (hfin : F.Finite) {g : ℕ} (hg : g < M.W.n) {p : ℕ} (hp : p < M.W.n) {t : ℝ} (ht0 : 0 ≤ t)
     (ht1 : t < 1) (hpos : 0 < off M.W.n g ((p : ℝ) + t)) {U : Set Point}
@@ -114,7 +110,7 @@ theorem faces_near_before (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Ad
       (eventually_not_cut_before hM hF hfin ((p : ℝ) + t))
     have hδ₁' : (0 : ℝ) < δ₁ := hδ₁
     set s := min (min δ δ₁) (min ε t) / 2 with hs
-    have hm : 0 < min (min δ δ₁) (min ε t) := lt_min (lt_min hδ hδ₁') (lt_min hε htp)
+    have hm : 0 < min (min δ δ₁) (min ε t) := by simp_all
     have h1 := min_le_left (min δ δ₁) (min ε t)
     have h2 := min_le_right (min δ δ₁) (min ε t)
     have h3 := min_le_left δ δ₁
@@ -148,7 +144,7 @@ theorem faces_near_before (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Ad
         (eventually_not_cut_before hM hF hfin (M.W.n : ℝ)))
     have hδ₁' : (0 : ℝ) < δ₁ := hδ₁
     set s := min (min δ δ₁) (min ε 1) / 2 with hs
-    have hm : 0 < min (min δ δ₁) (min ε 1) := lt_min (lt_min hδ hδ₁') (lt_min hε one_pos)
+    have hm : 0 < min (min δ δ₁) (min ε 1) := by simp_all
     have h1 := min_le_left (min δ δ₁) (min ε 1)
     have h2 := min_le_right (min δ δ₁) (min ε 1)
     have h3 := min_le_left δ δ₁
@@ -162,7 +158,7 @@ theorem faces_near_before (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Ad
     refine ⟨q, 1 - s, hqn, ⟨by linarith, by linarith⟩, ?_, hW0 rfl s hs0 (by linarith),
       by rw [hoff]; linarith, by rw [hoff]; linarith⟩
     have hns := hsub ⟨hs0, show s < δ₁ by linarith⟩
-    simp only [mem_ofPred_eq] at hns
+    simp [mem_ofPred_eq] at hns
     rcases hkey s with h | h <;> rw [h]
     · exact hns.1
     · exact hns.2

@@ -55,8 +55,8 @@ theorem vertex_cases (hP : C.P.Simple) {Q : Polygon} {F : Set (Set Point)}
           (chainModel C).W.vtx p) ((-σ, 0) : Point) ∨
         0 < sideCross ((-σ, 0) : Point) ((chainModel C).W.vtx
           ((p + (chainModel C).W.n - 1) % (chainModel C).W.n) - (chainModel C).W.vtx p)) := by
-  have hM : WalkAx (chainModel C) := FactsChain.walkAx C hP
-  have hF : F ⊆ (chainModel C).Adm := hFam.2.1
+  have hM := FactsChain.walkAx C hP
+  have hF := hFam.2.1
   have hfin : F.Finite := hFam.1
   have hnσ : -σ = 1 ∨ -σ = -1 := by rcases hσ with rfl | rfl <;> norm_num
   obtain ⟨hp, -, -, hpt, hsec⟩ := hA
@@ -71,10 +71,10 @@ theorem vertex_cases (hP : C.P.Simple) {Q : Polygon} {F : Set (Set Point)}
   have hsec' : ∀ s > 0, sideLeft (chainModel C).W p 0 (rayPt w (-σ) s) := by
     intro s hs
     have h1 : sideLeft (chainModel C).W p 0 (rayPt (sidePt (chainModel C).W p 0) (-σ) 1) := by
-      rw [hpt]; exact hsec
+      rwa [hpt]
     have := (sideLeft_rayPt_iff _ p 0 (-σ) one_pos hs).1 h1
     rwa [hpt] at this
-  have hall : ∀ᶠ s in 𝓝[>] (0 : ℝ), ∀ c ∈ F, rayPt w (-σ) s ∉ c :=
+  have hall :=
     (hfin.eventually_all).2 hnot
   obtain ⟨δ, hδ, hsub⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1
     (hall.and (Ioo_mem_nhdsGT hr₀))
@@ -88,14 +88,14 @@ theorem vertex_cases (hP : C.P.Simple) {Q : Polygon} {F : Set (Set Point)}
     rintro ⟨c, hcF, hxc⟩
     exact hc c hcF hxc
   set z := rayPt w (-σ) (δ / 2) with hz
-  have hzfree : z ∈ freeIn C.dom F := hfree _ ⟨by linarith, by linarith⟩
-  set U := connectedComponentIn (freeIn C.dom F) z with hU
-  have hUreg : U ∈ (chainModel C).regions F := Chazelle.Chain.mem_regionsIn hzfree
+  have hzfree : z ∈ freeIn C.dom F := by simp_all
+  set U := connectedComponentIn (freeIn C.dom F) z
+  have hUreg := Chazelle.Chain.mem_regionsIn hzfree
   have hconn : IsPreconnected ((fun s => rayPt w (-σ) s) '' Ioo (0 : ℝ) δ) :=
     isPreconnected_Ioo.image _ (by unfold rayPt; fun_prop)
   have hsubU : (fun s => rayPt w (-σ) s) '' Ioo (0 : ℝ) δ ⊆ U :=
     hconn.subset_connectedComponentIn ⟨δ / 2, ⟨by linarith, by linarith⟩, rfl⟩
-      (by rintro _ ⟨s, hs, rfl⟩; exact hfree s hs)
+      (by grind)
   have happ : ∀ᶠ s in 𝓝[>] (0 : ℝ), rayPt (sidePt (chainModel C).W p 0) (-σ) s ∈ U := by
     filter_upwards [Ioo_mem_nhdsGT hδ0] with s hs
     rw [hpt]; exact hsubU ⟨s, hs, rfl⟩
@@ -110,13 +110,13 @@ theorem freeAt_of_leave (hP : C.P.Simple) {z : Point} {σ : ℝ} (hσ : σ = 1 �
     {t : ℝ} (hp : p < (chainModel C).W.n) (ht : 0 ≤ t) (ht1 : t < 1)
     (hpt : sidePt (chainModel C).W p t = z) (hsec : sideLeft (chainModel C).W p t (rayPt z σ 1)) :
     FreeAt C z σ := by
-  have hM : WalkAx (chainModel C) := FactsChain.walkAx C hP
+  have hM := FactsChain.walkAx C hP
   obtain ⟨r, hr, hsf⟩ := sector_free hM (F := ∅) (empty_subset _) finite_empty hp ht ht1
   filter_upwards [Ioo_mem_nhdsGT hr] with s hs
   have hsec' : sideLeft (chainModel C).W p t (rayPt (sidePt (chainModel C).W p t) σ s) := by
     rw [hpt]
     have h1 : sideLeft (chainModel C).W p t (rayPt (sidePt (chainModel C).W p t) σ 1) := by
-      rw [hpt]; exact hsec
+      rwa [hpt]
     have := (sideLeft_rayPt_iff _ p t σ one_pos hs.1).1 h1
     rwa [hpt] at this
   have hball : rayPt (sidePt (chainModel C).W p t) σ s ∈ ball (sidePt (chainModel C).W p t) r := by
@@ -141,14 +141,13 @@ theorem leave_cases (hP : C.P.Simple) {Q : Polygon} {F : Set (Set Point)}
             (chainModel C).W.vtx p) ((σ, 0) : Point) ∨
           0 < sideCross ((σ, 0) : Point) ((chainModel C).W.vtx
             ((p + (chainModel C).W.n - 1) % (chainModel C).W.n) - (chainModel C).W.vtx p))) := by
-  have hM : WalkAx (chainModel C) := FactsChain.walkAx C hP
-  have hF : F ⊆ (chainModel C).Adm := hFam.2.1
+  have hM := FactsChain.walkAx C hP
   have hnσ : -σ = 1 ∨ -σ = -1 := by rcases hσ with rfl | rfl <;> norm_num
   have hA : Arrival (chainModel C).W z (-σ) p t := ⟨hp, ht, ht1, hpt, by rw [neg_neg]; exact hsec⟩
   have hsec' : ∀ s > 0, sideLeft (chainModel C).W p t (rayPt z σ s) := by
     intro s hs
     have h1 : sideLeft (chainModel C).W p t (rayPt (sidePt (chainModel C).W p t) σ 1) := by
-      rw [hpt]; exact hsec
+      rwa [hpt]
     have := (sideLeft_rayPt_iff _ p t σ one_pos hs).1 h1
     rwa [hpt] at this
   have hzD : z ∉ C.dom := by rw [← hpt]; exact hM.trace p hp t ht ht1.le
@@ -156,7 +155,7 @@ theorem leave_cases (hP : C.P.Simple) {Q : Polygon} {F : Set (Set Point)}
   · left
     obtain ⟨e, he, hev⟩ := hch
     refine ⟨e, he, ?_, hev⟩
-    have heA : e ∈ Merge.augChords C := hF he
+    have heA := hFam.2.1 he
     obtain ⟨y, l, r, hH, -, rfl, -, -⟩ := Merge.augChords_spec heA
     have hlr := hH.lt
     obtain ⟨s₁, hs₁, hs₁0⟩ := (hev.and self_mem_nhdsWithin).exists
@@ -197,10 +196,7 @@ theorem leave_cases (hP : C.P.Simple) {Q : Polygon} {F : Set (Set Point)}
           rcases h1.lt_or_eq with h | h
           · exact absurd (by rw [← hzpt z.1 rfl]; exact hH.open_mem _ h h2) hzD
           · exact h.symm
-        have hxl' : l < x.1 := by
-          rcases hxl.lt_or_eq with h | h
-          · exact h
-          · exfalso; apply hxz; exact Prod.ext (by rw [← h, hzl]) (by rw [hxy, hzy])
+        have hxl' : l < x.1 := by grind
         have e : x = rayPt z 1 (x.1 - l) := point_ext (by simp [rayPt, hzl]) (by simp [rayPt, hxy, hzy])
         rw [e]; exact hsec' _ (by linarith)
       · -- σ = -1: `z` is the right end
@@ -216,18 +212,14 @@ theorem leave_cases (hP : C.P.Simple) {Q : Polygon} {F : Set (Set Point)}
           rcases h1.lt_or_eq with h | h
           · exact absurd (by rw [← hzpt z.1 rfl]; exact hH.open_mem _ h2 h) hzD
           · exact h
-        have hxr' : x.1 < r := by
-          rcases hxr.lt_or_eq with h | h
-          · exact h
-          · exfalso; apply hxz; exact Prod.ext (by rw [h, hzr]) (by rw [hxy, hzy])
+        have hxr' : x.1 < r := by grind
         have e : x = rayPt z (-1) (r - x.1) :=
           point_ext (by simp [rayPt, hzr]) (by simp [rayPt, hxy, hzy])
         rw [e]; exact hsec' _ (by linarith)
   · right
     have hch' : ∀ e ∈ F, ¬ ∀ᶠ s in 𝓝[>] (0 : ℝ), rayPt z σ s ∈ e :=
       fun e he h => hch ⟨e, he, h⟩
-    have hno : ∀ e ∈ F, ¬ ∀ᶠ s in 𝓝[>] (0 : ℝ), rayPt z (-(-σ)) s ∈ e := by
-      intro e he; rw [neg_neg]; exact hch' e he
+    have hno : ∀ e ∈ F, ¬ ∀ᶠ s in 𝓝[>] (0 : ℝ), rayPt z (-(-σ)) s ∈ e := by simp_all
     by_cases hcut : (chainModel C).IsCut F (p + t)
     · right
       rcases ht.lt_or_eq with ht0 | ht0
@@ -240,14 +232,12 @@ theorem leave_cases (hP : C.P.Simple) {Q : Polygon} {F : Set (Set Point)}
           have h0 : sidePt (chainModel C).W 0 0 = C.slitTop := by
             rw [Chazelle.Chain.sidePt_zero]; rfl
           have := congrArg Prod.snd (hpt.symm.trans h0)
-          simp only [Chain.slitTop] at this
+          simp [Chain.slitTop] at this
           rw [this] at hzR
-          have hR := C.radius_pos
-          rw [abs_of_pos hR] at hzR
+          rw [abs_of_pos C.radius_pos] at hzR
           exact lt_irrefl _ hzR
         obtain ⟨h1, h2⟩ := vertex_cases C hP hFam hnσ hA hp1 hcut hno
-        refine ⟨rfl, hp1, fun c hc hAc => by simpa using h1 c hc hAc, ?_⟩
-        simpa using h2
+        simp_all
     · exact Or.inl hcut
 
 end ChainModel

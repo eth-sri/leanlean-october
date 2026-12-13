@@ -64,7 +64,6 @@ section exec
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 2000000 in
 /-- Loading arc `j`. -/
 theorem ldArc_exec (d : Config) (hw : WordsBounded W d) {lp t AB j xe xh : ℕ}
     (h43 : d.nreg 216043 = lp) (h44 : d.nreg 216044 = t) (h14 : d.nreg 216014 = AB)
@@ -81,10 +80,7 @@ theorem ldArc_exec (d : Config) (hw : WordsBounded W d) {lp t AB j xe xh : ℕ}
       d'.nreg 42104 = d.nmem (AB + 5 * j + 3) ∧ d'.nreg 42105 = d.nmem (AB + 5 * j + 4) ∧
       d'.nreg 216045 = j ∧ d'.nreg 216054 = j + 1) := by
     unfold ldArc
-    exec_block
-    all_goals try (config_simp; simp only [h43, h44, h14, h02, h40, h41, hj]; omega)
-    refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> config_simp <;>
-      simp only [h43, h44, h14, h02, h40, h41, hj] <;> (congr 1; ring)
+    exec_block_grind
   exact ⟨d', k, ex, hk, q.1, q.2.1, q.2.2.1, q.2.2.2.1, q.2.2.2.2.1, q.2.2.2.2.2.1,
     q.2.2.2.2.2.2.1, q.2.2.2.2.2.2.2, exec_frameB ex wr_ldArc⟩
 
@@ -98,28 +94,28 @@ theorem decS_exec (d : Config) (hw : WordsBounded W d) {A j : ℕ} {t₁ t₂ : 
   obtain ⟨d', k, ex, hk, q⟩ : ∃ d' k, Exec P W decS d d' k ∧ k ≤ 7 ∧
       d'.nreg 216053 = (if matchB A j t₁ t₂ then bktB A j t₂ else d.nreg 216053) := by
     unfold decS matchB bktB
-    have hA : A ≤ W := h17 ▸ hw.1 216017
+    have hA := h17 ▸ hw.1 216017
     by_cases hjA : j + 1 < A
-    · refine spec_ifLtN_true (by rw [h54, h17]; exact hjA) ?_
+    · refine spec_ifLtN_true (by omega) ?_
       rw [ite_eq_left hjA, ite_eq_left hjA]
       cases t₁
-      · refine spec_ifLtN_false (by rw [h03, h07]; simp) (spec_skip hw ⟨by omega, by simp⟩)
-      · refine spec_ifLtN_true (by rw [h03, h07]; simp) ?_
+      · refine spec_ifLtN_false (by grind) (spec_skip hw ⟨by omega, by simp⟩)
+      · refine spec_ifLtN_true (by grind) ?_
         cases t₂
-        · exact spec_ifLtN_false (by rw [h03, h09]; simp) (spec_skip hw ⟨by omega, by simp⟩)
-        · refine spec_ifLtN_true (by rw [h03, h09]; simp)
+        · exact spec_ifLtN_false (by grind) (spec_skip hw ⟨by omega, by simp⟩)
+        · refine spec_ifLtN_true (by grind)
             (spec_instr (Exec.copyN hw _ _) fun _ => ⟨by omega, ?_⟩)
           config_simp; simp [h54]
-    · refine spec_ifLtN_false (by rw [h54, h17]; exact hjA) ?_
+    · refine spec_ifLtN_false (by omega) ?_
       rw [ite_eq_right hjA, ite_eq_right hjA]
       cases t₂
-      · refine spec_ifLtN_false (by rw [h03, h09]; simp) ?_
+      · refine spec_ifLtN_false (by grind) ?_
         cases t₁
-        · exact spec_ifLtN_false (by rw [h03, h07]; simp) (spec_skip hw ⟨by omega, by simp⟩)
-        · refine spec_ifLtN_true (by rw [h03, h07]; simp)
+        · exact spec_ifLtN_false (by grind) (spec_skip hw ⟨by omega, by simp⟩)
+        · refine spec_ifLtN_true (by grind)
             (spec_instr (Exec.copyN hw _ _) fun _ => ⟨by omega, ?_⟩)
           config_simp; simp [h17]
-      · refine spec_ifLtN_true (by rw [h03, h09]; simp)
+      · refine spec_ifLtN_true (by grind)
           (spec_instr (Exec.constN hw _ _ (Nat.zero_le _)) fun _ => ⟨by omega, ?_⟩)
         config_simp; simp
   exact ⟨d', k, ex, hk, q, exec_frameB ex wr_decS⟩
@@ -131,12 +127,8 @@ theorem keyBit {M : Model} {x s : WPos} (hx : ProperPos M (Qof P) P.n x)
       (if decide (M.key (Qof P) s ≤ M.key (Qof P) x) = true then 1 else 0) := by
   have h := keyDec_iff hx hs
   unfold KeyPred at h
-  rw [ite_eq_right (by omega)] at h
-  by_cases hk : M.key (Qof P) s ≤ M.key (Qof P) x
-  · rw [ite_eq_left (h.2 hk), ite_eq_left (by simpa using hk)]
-  · rw [ite_eq_right (fun h' => hk (h.1 h')), ite_eq_right (by simpa using hk)]
+  grind
 
-set_option maxHeartbeats 4000000 in
 /-- **One arc of the scan.** -/
 theorem scanBody_exec {M : Model} {N : NF} {r : ℕ} {x : WPos} {m : ℕ → ℕ} {MD AB lp : ℕ}
     (hS : ScanGood P W M N r x m MD AB lp) (d : Config) (hw : WordsBounded W d) (hm : d.nmem = m)
@@ -152,9 +144,7 @@ theorem scanBody_exec {M : Model} {N : NF} {r : ℕ} {x : WPos} {m : ℕ → ℕ
           (tB M (Qof P) N x ((N.region r).arcs.getD t 0))
         else d.nreg 216053) ∧ FrameB Bscan d d' := by
   set j := (N.region r).arcs.getD t 0 with hjd
-  have hjm : j ∈ (N.region r).arcs := by
-    rw [hjd, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem ht, Option.getD_some]
-    exact List.getElem_mem ht
+  have hjm : j ∈ (N.region r).arcs := by simp_all
   obtain ⟨hjA, ms1, ms2, me1, me2, hps, hpe, he1, hee⟩ := hS.arcs j hjm
   have hW3 : P.n + 3 ≤ W := by have := hS.hW; unfold hostWords at this; omega
   -- load
@@ -212,8 +202,7 @@ theorem scanBody_exec {M : Model} {N : NF} {r : ℕ} {x : WPos} {m : ℕ → ℕ
       k₅ = 1 ∧ d₅ = { d₄ with nreg := upd d₄.nreg 216044 (t + 1) } := by
     exec_block
     · rw [i44, i02]; have := hS.lpW; omega
-    · refine ⟨rfl, ?_⟩
-      rw [i44, i02]
+    · simp_all
   have f₅ : FrameB Bscan d₄ d₅ := by
     rw [v44]
     exact ⟨fun q hq => by
@@ -227,7 +216,7 @@ theorem scanBody_exec {M : Model} {N : NF} {r : ℕ} {x : WPos} {m : ℕ → ℕ
   refine ⟨d₅, k₁ + (k₂ + (k₃ + (k₄ + k₅))), .seq e₁ (.seq e₂ (.seq e₃ (.seq e₄ e₅))), ?_, ?_, ?_,
     F₁.trans (F₂.trans (F₃.trans (F₄.trans f₅)))⟩
   · unfold scanK; omega
-  · rw [v44]; simp
+  · simp_all
   · rw [v44]
     simp only
     rw [Machine.upd_other _ _ _ (by decide), v53, g₃ _ (by decide), g₂ _ (by decide),
@@ -240,7 +229,6 @@ theorem found_of_match {M : Model} {Q : Polygon} {N : NF} {r : ℕ} {x : WPos} {
     ScanFound M Q N r x (bktB N.arcs.length j (tB M Q N x j)) :=
   ⟨bkt_of_match N hjA (by simp [tA]) (by simp [tB]) hm, by rw [arcOfB_bktB hjA]; exact hj⟩
 
-set_option maxHeartbeats 4000000 in
 /-- **The arc scan**: if some arc of the region matches, the bucket found is a scan result. -/
 theorem scanS_exec {M : Model} {N : NF} {r : ℕ} {x : WPos} {m : ℕ → ℕ} {MD AB lp : ℕ}
     (hS : ScanGood P W M N r x m MD AB lp) (d : Config) (hw : WordsBounded W d) (hm : d.nmem = m)
@@ -254,7 +242,7 @@ theorem scanS_exec {M : Model} {N : NF} {r : ℕ} {x : WPos} {m : ℕ → ℕ} {
       ScanFound M (Qof P) N r x (d'.nreg 216053) ∧ FrameB Bscan d d' := by
   have e₀ := Exec.constN (P := P) hw 216044 0 (Nat.zero_le _)
   set d₀ : Config := { d with nreg := upd d.nreg 216044 0 } with hd₀
-  have f₀ : FrameB Bscan d d₀ := exec_frameB e₀ (by decide)
+  have f₀ : FrameB Bscan d d₀ := exec_frameB e₀
   set nA := (N.region r).arcs.length with hnA
   set lst : ℕ → ℕ := fun t => (N.region r).arcs.getD t 0 with hlst
   let Inv : ℕ → Config → Prop := fun t e => WordsBounded W e ∧ e.nreg 216044 = t ∧

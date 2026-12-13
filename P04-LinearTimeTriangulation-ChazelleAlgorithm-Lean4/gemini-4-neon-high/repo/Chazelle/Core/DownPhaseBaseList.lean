@@ -47,30 +47,24 @@ theorem getD_filter_rank {L : List α} {i : ℕ} (d : α) (hi : i < L.length)
   | cons x L ih =>
     cases i with
     | zero =>
-      simp only [List.getD_cons_zero] at hf ⊢
+      simp at hf ⊢
       simp [rankF, hf]
     | succ k =>
-      simp only [List.getD_cons_succ] at hf ⊢
-      have ih' := ih (by simp at hi; omega) hf
+      simp at hf ⊢
+      have ih' := ih (by grind) hf
       unfold rankF at ih' ⊢
-      simp only [List.take_succ_cons, List.filter_cons]
-      split_ifs <;> (try simp only [List.length_cons, List.getD_cons_succ]) <;> exact ih'
+      simp [List.take_succ_cons, List.filter_cons]
+      split_ifs <;> (try simp) <;> exact ih'
 
 theorem rankF_add (L : List α) (i m : ℕ) :
-    rankF f L (i + m) = rankF f L i + (((L.drop i).take m).filter f).length := by
-  unfold rankF
-  rw [List.take_add, List.filter_append, List.length_append]
+    rankF f L (i + m) = rankF f L i + (((L.drop i).take m).filter f).length := by grind [rankF]
 
 theorem rankF_lt_of {L : List α} {i j : ℕ} (d : α) (hij : i < j) (hi : i < L.length)
     (hf : f (L.getD i d) = true) : rankF f L i < rankF f L j := by
   obtain ⟨m, rfl⟩ : ∃ m, j = i + (m + 1) := ⟨j - i - 1, by omega⟩
   rw [rankF_add]
-  have hd : L.drop i = L[i] :: L.drop (i + 1) := List.drop_eq_getElem_cons hi
-  have hLi : L.getD i d = L[i] := by
-    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]
-  rw [hLi] at hf
-  rw [hd, List.take_succ_cons, List.filter_cons, ite_eq_left hf, List.length_cons]
-  omega
+  have hd := List.drop_eq_getElem_cons hi
+  grind
 
 theorem rankF_lt_length {L : List α} {i : ℕ} (d : α) (hi : i < L.length)
     (hf : f (L.getD i d) = true) : rankF f L i < (L.filter f).length := by
@@ -80,17 +74,14 @@ theorem rankF_lt_length {L : List α} {i : ℕ} (d : α) (hi : i < L.length)
     exact ((List.take_sublist _ _).filter f).length_le
   omega
 
-theorem rankF_length (L : List α) : rankF f L L.length = (L.filter f).length := by
-  unfold rankF; rw [List.take_length]
+theorem rankF_length (L : List α) : rankF f L L.length = (L.filter f).length := by grind [rankF]
 
 theorem rankF_succ {L : List α} {i : ℕ} (d : α) (hi : i < L.length) :
     rankF f L (i + 1) = rankF f L i + if f (L.getD i d) then 1 else 0 := by
   rw [rankF_add]
-  have hd : L.drop i = L[i] :: L.drop (i + 1) := List.drop_eq_getElem_cons hi
-  have hLi : L.getD i d = L[i] := by
-    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]
-  rw [hLi, hd, List.take_succ_cons, List.take_zero, List.filter_cons]
-  split_ifs <;> simp
+  have hd := List.drop_eq_getElem_cons hi
+  have hLi : L.getD i d = L[i] := by simp_all
+  grind
 
 /-- The kept codes below `2 i`: twice the kept chords below `i`. -/
 theorem count_codes {L : List α} (d : α) {i : ℕ} (hi : i ≤ L.length) :
@@ -103,7 +94,7 @@ theorem count_codes {L : List α} (d : α) {i : ℕ} (hi : i ≤ L.length) :
       List.length_append, show 2 * k + 1 = 2 * k + 1 from rfl, ih (by omega)]
     have e1 : (2 * k) / 2 = k := by omega
     have e2 : (2 * k + 1) / 2 = k := by omega
-    simp only [List.filter_cons, List.filter_nil, e1, e2]
+    simp [List.filter_cons, List.filter_nil, e1, e2]
     split_ifs <;> simp; omega
 
 end generic
@@ -168,7 +159,7 @@ theorem newCode_inj {L : List (ℕ × ℕ × ℕ)} {c c' : ℕ} (hc : c < 2 * L.
   rcases lt_trichotomy (c / 2) (c' / 2) with h1 | h1 | h1
   · have := rankF_lt_of (keepX li n) (0, 0, 0) h1 (by omega) hk
     omega
-  · rw [h1] at h; omega
+  · omega
   · have := rankF_lt_of (keepX li n) (0, 0, 0) h1 (by omega) hk'
     omega
 
@@ -208,7 +199,7 @@ theorem dropE_perm (hperm : E.Perm (List.range (2 * L.length))) :
     have := count_codes (keepX li n) (L := L) (0, 0, 0) (le_refl L.length)
     rw [rankF_length] at this
     exact this
-  exact (hnd'.subperm hsub).perm_of_length_le (by rw [hlen, List.length_range])
+  exact (hnd'.subperm hsub).perm_of_length_le (by grind)
 
 /-- **The kept triples are valid.** -/
 theorem chordTriplesOK_keepL {M : Model} {Q : Polygon} (h : ChordTriplesOK M Q L) :
@@ -235,7 +226,7 @@ theorem family_keepL {Q : Polygon} (hQ : Q.Simple) (hDH : DistinctHeights Q)
   constructor
   · rintro ⟨x, hx, rfl⟩
     obtain ⟨hxL, hk⟩ := List.mem_filter.1 hx
-    exact ⟨⟨x, hxL, rfl⟩, (hiff x hxL).2 hk⟩
+    grind
   · rintro ⟨⟨x, hx, rfl⟩, hfull⟩
     exact ⟨x, List.mem_filter.2 ⟨hx, (hiff x hx).1 hfull⟩, rfl⟩
 

@@ -164,7 +164,7 @@ theorem argS_exec (c : Config) (hw : WordsBounded W c) :
     exec_block
     refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> config_simp
   exact ⟨c', k, ex, hk, q.1, q.2.1, q.2.2.1, q.2.2.2.1, q.2.2.2.2.1, q.2.2.2.2.2.1,
-    q.2.2.2.2.2.2, exec_frameB ex (by decide)⟩
+    q.2.2.2.2.2.2, exec_frameB ex⟩
 
 /-- The registers `appT` writes. -/
 def BappT (r : ℕ) : Bool :=
@@ -173,7 +173,6 @@ def BappT (r : ℕ) : Bool :=
 
 theorem wrM_appT : wrM BappT appT = true := by decide
 
-set_option maxHeartbeats 2000000 in
 /-- Appending the triple and the region data of the scans. -/
 theorem appT_exec (c : Config) (hw : WordsBounded W c) {d n p LB : ℕ}
     (h21 : c.nreg 216021 = d) (h20 : c.nreg 216020 = n) (h02 : c.nreg 216002 = 1)
@@ -195,17 +194,7 @@ theorem appT_exec (c : Config) (hw : WordsBounded W c) {d n p LB : ℕ}
       c'.nreg 216041 = c.nreg 81008 + 1 ∧ c'.nreg 40000 = c.nreg 210001 ∧
       c'.nreg 216040 = c.nreg 81009) := by
     unfold appT
-    exec_block
-    all_goals try (config_simp; simp only [h21, h20, h02, h05, h31, h16]; omega)
-    · config_simp
-      simp only [h21, h02, h05, h31, h16, Machine.upd_apply]
-      split_ifs <;> first | omega | (rw [show p - 2 + 1 = p - 1 by omega]; exact hLB)
-    refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    all_goals config_simp
-    all_goals try simp only [h21, h20, h02, h05, h31, h16]
-    all_goals try simp only [Machine.upd_apply]
-    all_goals try split_ifs
-    all_goals first | omega | rfl | (congr 2; omega)
+    exec_block_grind
   exact ⟨c', k, ex, hk, q.1, q.2.1, q.2.2.1, q.2.2.2.1, q.2.2.2.2.1, q.2.2.2.2.2.1,
     q.2.2.2.2.2.2.1, q.2.2.2.2.2.2.2, exec_frameM ex wrM_appT⟩
 
@@ -219,9 +208,8 @@ theorem stB_exec (c : Config) (hw : WordsBounded W c) {d : ℕ} (h22 : c.nreg 21
   obtain ⟨c', k, ex, hk, q⟩ : ∃ c' k, Exec P W stB c c' k ∧ k = 2 ∧
       (c'.nmem = upd c.nmem d (c.nreg 216053) ∧ c'.nreg 216022 = d + 1) := by
     unfold stB
-    exec_block
-    · config_simp; rw [h22, h02]; exact hd
-    · refine ⟨rfl, ?_, ?_⟩ <;> config_simp <;> simp only [h22, h02]
+    exec_block_auto
+    · simp_all
   exact ⟨c', k, ex, hk, q.1, q.2, exec_frameM ex wrM_stB⟩
 
 end exec

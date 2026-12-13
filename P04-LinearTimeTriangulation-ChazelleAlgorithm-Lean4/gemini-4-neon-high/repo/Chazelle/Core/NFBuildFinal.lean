@@ -35,23 +35,23 @@ theorem mem_foldl_step {st u : List ℕ} {x : ℕ} (h : x ∈ u.foldl BuildStack
       split_ifs at h' with hy
       · rcases st with _ | ⟨z, st⟩
         · simp at h'
-        · exact Or.inl (mem_cons_of_mem _ h')
+        · simp_all
       · rcases mem_cons.1 h' with rfl | h''
         · exact Or.inr mem_cons_self
         · exact Or.inl h''
-    · exact Or.inr (mem_cons_of_mem _ h')
+    · simp_all
 
 theorem ridx_label_le {w : List ℕ} {K : ℕ} (hw : ∀ x ∈ w, x < K) (m : ℕ) :
     ridx (BuildStack.label w m) ≤ K := by
   unfold BuildStack.label
   rcases hh : (BuildStack.run (w.take m)).head? with _ | x
   · simp [ridx]
-  · simp only [ridx]
+  · simp [ridx]
     have hx := mem_of_mem_head? hh
     unfold BuildStack.run at hx
     rcases mem_foldl_step hx with h' | h'
     · simp at h'
-    · have := hw x (mem_of_mem_take h'); omega
+    · grind
 
 theorem cw_lt (h : Input M Q L E) : ∀ x ∈ cw E, x < L.length := by
   intro x hx
@@ -69,7 +69,7 @@ theorem chordRec_up_le (h : Input M Q L E) {i : ℕ} (hi : i < L.length) :
   rw [word_eq]
   have := ridx_label_le (w := E.map (· / 2)) (cw_lt h)
     ((evs M Q L E).idxOf (BuildRegions.e1 M Q L i))
-  split_ifs <;> constructor <;> dsimp only <;> omega
+  grind
 
 /-- Every chord occurs in the word. -/
 theorem mem_cw (h : Input M Q L E) {x : ℕ} (hx : x < L.length) : x ∈ cw E := by
@@ -95,8 +95,7 @@ noncomputable def dnC (M : Model) (Q : Polygon) (L : List (ℕ × ℕ × ℕ)) (
   (chordRec M Q L E i).dn
 
 theorem arcList_pos (hK : L.length ≠ 0) :
-    arcList M Q L E = (gapStarts M Q L E).map (arcRec M Q L E) := by
-  unfold arcList; rw [ite_eq_right hK]
+    arcList M Q L E = (gapStarts M Q L E).map (arcRec M Q L E) := by grind [arcList]
 
 theorem arcList_getD (hK : L.length ≠ 0) {j : ℕ} (hj : j < (gapStarts M Q L E).length) :
     (arcList M Q L E).getD j ⟨0, ⟨0, 0⟩, ⟨0, 0⟩⟩ = arcRec M Q L E ((gapStarts M Q L E).getD j 0) := by
@@ -162,12 +161,12 @@ theorem nfAt_of_tables (h : Input M Q L E) (hK : L.length ≠ 0) {m : ℕ → �
   have h3 := hH 3 (by norm_num); have h4 := hH 4 (by norm_num); have h5 := hH 5 (by norm_num)
   have h6 := hH 6 (by norm_num); have h7 := hH 7 (by norm_num); have h9 := hH 9 (by norm_num)
   have h11 := hH 11 (by norm_num)
-  simp only [hdrW, Nat.add_zero] at h0 h1 h2 h3 h4 h5 h6 h7 h9 h11
+  simp [hdrW] at h0 h1 h2 h3 h4 h5 h6 h7 h9 h11
   norm_num at h0 h1 h2 h3 h4 h5 h6 h7 h9 h11
   refine ⟨?_, ?_, ?_, ?_, ?_, fun i hi => ?_, fun j hj => ?_, fun r hr => ?_, fun j hj => ?_,
     fun k hk => ?_, fun r hr => ?_⟩
   · rw [h0]; simp [buildNF]
-  · rw [h1, hlenA]
+  · omega
   · rw [h2]; simp [buildNF]
   · rw [h9]; rfl
   · rw [h11]; rfl
@@ -177,7 +176,7 @@ theorem nfAt_of_tables (h : Input M Q L E) (hK : L.length ≠ 0) {m : ℕ → �
     have c0 := hC i hi' 0 (by norm_num); have c1 := hC i hi' 1 (by norm_num)
     have c2 := hC i hi' 2 (by norm_num); have c3 := hC i hi' 3 (by norm_num)
     have c4 := hC i hi' 4 (by norm_num)
-    simp only [cf, Nat.add_zero] at c0 c1 c2 c3 c4
+    simp [cf] at c0 c1 c2 c3 c4
     norm_num at c0 c1 c2 c3 c4
     exact ⟨c0, c1, c2, c3, c4⟩
   · -- arcs
@@ -188,7 +187,7 @@ theorem nfAt_of_tables (h : Input M Q L E) (hK : L.length ≠ 0) {m : ℕ → �
     have c0 := hA j hj 0 (by norm_num); have c1 := hA j hj 1 (by norm_num)
     have c2 := hA j hj 2 (by norm_num); have c3 := hA j hj 3 (by norm_num)
     have c4 := hA j hj 4 (by norm_num)
-    simp only [af, Nat.add_zero] at c0 c1 c2 c3 c4
+    simp [af] at c0 c1 c2 c3 c4
     norm_num at c0 c1 c2 c3 c4
     exact ⟨c0, c1, c2, c3, c4⟩
   · -- regions

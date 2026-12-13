@@ -43,11 +43,7 @@ theorem BestOK.congr {Q : Polygon} {n i : ℕ} {σ : ℝ} {li : Bool} {ES ES' : 
     BestOK Q n i σ li ES' f bw bq := by
   obtain ⟨h1, h2, h3⟩ := hb
   refine ⟨h1, fun hf => ?_, fun hf w hw => h3 hf w ((h w).2 hw)⟩
-  obtain ⟨a1, a2, a3, a4, a5⟩ := h2 hf
-  exact ⟨a1, (h bw).1 a2, a3, a4, fun w hw => a5 w ((h w).2 hw)⟩
-
-/-- **One visited walk edge** `w'`: a candidate replaces the best if there is none or if it is
-strictly nearer. -/
+  grind
 theorem bestOK_step {Q : Polygon} {n i : ℕ} {σ : ℝ} {li : Bool} {ES : ℕ → Prop} {f bw bq : ℕ}
     (hb : BestOK Q n i σ li ES f bw bq) {w' : ℕ} (hw' : w' < n) {f' bw' bq' : ℕ}
     (hup : Cand Q i σ (qE li n w') ∧ (f = 0 ∨
@@ -64,29 +60,13 @@ theorem bestOK_step {Q : Polygon} {n i : ℕ} {σ : ℝ} {li : Bool} {ES : ℕ �
     subst e1 e2 e3
     refine ⟨le_rfl, fun _ => ⟨hw', Or.inr rfl, rfl, hu.1, fun w hw hwn hc => ?_⟩,
       fun h => absurd h (by omega)⟩
-    rcases hw with hw | rfl
-    · rcases hu.2 with h0 | hlt
-      · exact absurd hc (h3 h0 w hw hwn)
-      · have hf1 : f = 1 := by
-          rcases (by omega : f = 0 ∨ f = 1) with h0 | h0
-          · exact absurd hc (h3 h0 w hw hwn)
-          · exact h0
-        have := (h2 hf1).2.2.2.2 w hw hwn hc
-        linarith
-    · exact le_rfl
+    grind
   · obtain ⟨e1, e2, e3⟩ := hkeep hu
     subst e1 e2 e3
     refine ⟨h1, fun hf => ?_, fun hf w hw hwn hc => ?_⟩
-    · obtain ⟨a1, a2, a3, a4, a5⟩ := h2 hf
-      refine ⟨a1, Or.inl a2, a3, a4, fun w hw hwn hc => ?_⟩
-      rcases hw with hw | rfl
-      · exact a5 w hw hwn hc
-      · by_contra hlt
-        push Not at hlt
-        exact hu ⟨hc, Or.inr hlt⟩
+    · grind
     · rcases hw with hw | rfl
-      · exact h3 hf w hw hwn hc
-      · exact hu ⟨hc, Or.inl hf⟩
+      all_goals simp_all
 
 /-- The walk edges of the ranges before `t` and the first `u` walk edges of range `t`. -/
 def ESr (n : ℕ) (stF cntF : ℕ → ℕ) (t u w : ℕ) : Prop :=
@@ -98,14 +78,13 @@ theorem ESr_succ (n : ℕ) (stF cntF : ℕ → ℕ) (t u w : ℕ) :
   unfold ESr
   constructor
   · rintro (h | ⟨u', hu', rfl⟩)
-    · exact Or.inl (Or.inl h)
+    · simp_all
     · rcases Nat.lt_succ_iff_lt_or_eq.1 hu' with h | rfl
-      · exact Or.inl (Or.inr ⟨u', h, rfl⟩)
+      · grind
       · exact Or.inr rfl
   · rintro ((h | ⟨u', hu', rfl⟩) | rfl)
     · exact Or.inl h
-    · exact Or.inr ⟨u', by omega, rfl⟩
-    · exact Or.inr ⟨u, by omega, rfl⟩
+    all_goals grind
 
 theorem ESr_next (n : ℕ) (stF cntF : ℕ → ℕ) (t w : ℕ) :
     ESr n stF cntF t (cntF t) w ↔ ESr n stF cntF (t + 1) 0 w := by
@@ -155,15 +134,11 @@ def Bfar (r : ℕ) : Bool := Bk r || decide (212036 ≤ r ∧ r ≤ 212038) || d
 
 theorem bfar_vis (r : ℕ) (h : Bvis r = true) : Bfar r = true := by
   unfold Bvis at h; unfold Bfar
-  simp only [Bool.or_eq_true, decide_eq_true_eq] at h ⊢
-  rcases h with (h | h) | h
-  · exact Or.inl (Or.inl h)
-  · exact Or.inr ⟨by omega, by omega⟩
-  · exact Or.inr ⟨by omega, by omega⟩
+  grind
 
 theorem bfar_of {r : ℕ} (h : (212036 ≤ r ∧ r ≤ 212038) ∨ (212091 ≤ r ∧ r ≤ 212112)) :
     Bfar r = true := by
-  unfold Bfar; simp only [Bool.or_eq_true, decide_eq_true_eq]; tauto
+  unfold Bfar; simp; tauto
 
 theorem wr_ldRange : wr (fun r => decide (r = 212037) || decide (r = 212038) ||
     decide (r = 212092) || decide (r = 212093)) ldRange = true := by decide
@@ -189,7 +164,6 @@ section exec
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 2000000 in
 /-- **The range loader.** -/
 theorem ldRange_exec (c : Config) (hw : WordsBounded W c) {n t st cnt : ℕ}
     (hn : c.nreg 212010 = n) (hn0 : 0 < n) (ht : c.nreg 212036 = t) (hld : LdOK c n t st cnt)
@@ -206,8 +180,8 @@ theorem ldRange_exec (c : Config) (hw : WordsBounded W c) {n t st cnt : ℕ}
       unfold ldAll
       exec_block
       · omega
-      · refine ⟨rfl, ?_, ?_⟩ <;> config_simp <;> simp only [hn, hs, hc]
-    have ex' : Exec P W ldRange c c' _ := .ifLtN_false (by rw [c1, hK]; omega) ex
+      · config_omega
+    have ex' : Exec P W ldRange c c' _ := .ifLtN_false (by omega) ex
     exact ⟨c', _, ex', by omega, v1, v2, exec_frameB ex' wr_ldRange⟩
   · have hAB := hAB hK
     have hlp := hlp hK
@@ -220,26 +194,20 @@ theorem ldRange_exec (c : Config) (hw : WordsBounded W c) {n t st cnt : ℕ}
         .addN 212092 212092 212010, .subN 212092 212092 212093]) c c₁ k₁ ∧ k₁ = 12 ∧
         c₁.nreg 212093 = st ∧ c₁.nreg 212092 = e + n - st ∧ c₁.nreg 212010 = n := by
       have hj5 : 5 * j ≤ W := by omega
-      have hA1 : c.nmem (j + j + (j + j) + j + c.nreg 216014 + 1) = st := by
-        rw [hs]; congr 1; omega
-      have hA3 : c.nmem (j + j + (j + j) + j + c.nreg 216014 + 1 + 2) = e := by
-        rw [he]; congr 1; omega
-      exec_block
-      all_goals try (config_simp; (try simp only [hn, ht, c0, c2]); omega)
-      all_goals (config_simp; simp only [hn, ht, c0, c2, ← hj])
-      · rw [hA3]; omega
-      · exact ⟨hA1, by rw [hA1, hA3], trivial⟩
+      have hA1 : c.nmem (j + j + (j + j) + j + c.nreg 216014 + 1) = st := by grind
+      have hA3 : c.nmem (j + j + (j + j) + j + c.nreg 216014 + 1 + 2) = e := by grind
+      exec_block_grind
     have w₁ := e₁.wb_right
     have f₁ : FrameB (fun r => decide (r = 212037) || decide (r = 212038) ||
-        decide (r = 212092) || decide (r = 212093)) c c₁ := exec_frameB e₁ (by decide)
+        decide (r = 212092) || decide (r = 212093)) c c₁ := exec_frameB e₁
     have c0' : c₁.nreg 212000 = 1 := by rw [f₁.1 _ (by decide), c0]
     by_cases hlt : e + n - st < n
-    · have e₂ := Exec.addN (P := P) w₁ 212092 212092 212000 (by rw [v2, c0']; omega)
+    · have e₂ := Exec.addN (P := P) w₁ 212092 212092 212000 (by omega)
       have ex : Exec P W ldArcR c _ (k₁ + ((0 + 1) + 1)) :=
-        .seq e₁ (.seq (.ifLtN_true (by rw [v2, v38]; exact hlt) (.skip w₁)) e₂)
-      have ex' : Exec P W ldRange c _ _ := .ifLtN_true (by rw [c1]; exact hK) ex
+        .seq e₁ (.seq (.ifLtN_true (by omega) (.skip w₁)) e₂)
+      have ex' : Exec P W ldRange c _ _ := .ifLtN_true (by omega) ex
       refine ⟨_, _, ex', by omega, ?_, ?_, exec_frameB ex' wr_ldRange⟩
-      · dsimp only; rw [Machine.upd_other _ _ _ (by norm_num), v1]
+      · simp_all
       · simp only [Machine.upd_same]; rw [v2, c0', hc, Nat.mod_eq_of_lt hlt]
     · have e₂ := Exec.subN (P := P) w₁ 212092 212092 212010
       have w₂ := e₂.wb_right
@@ -247,17 +215,15 @@ theorem ldRange_exec (c : Config) (hw : WordsBounded W c) {n t st cnt : ℕ}
         simp only [Machine.upd_same]
         rw [Machine.upd_other _ _ _ (by norm_num), v2, v38, c0']; omega)
       have ex : Exec P W ldArcR c _ (k₁ + ((1 + 2) + 1)) :=
-        .seq e₁ (.seq (.ifLtN_false (by rw [v2, v38]; exact hlt) e₂) e₃)
-      have ex' : Exec P W ldRange c _ _ := .ifLtN_true (by rw [c1]; exact hK) ex
+        .seq e₁ (.seq (.ifLtN_false (by omega) e₂) e₃)
+      have ex' : Exec P W ldRange c _ _ := .ifLtN_true (by omega) ex
       refine ⟨_, _, ex', by omega, ?_, ?_, exec_frameB ex' wr_ldRange⟩
-      · dsimp only
-        rw [Machine.upd_other _ _ _ (by norm_num), Machine.upd_other _ _ _ (by norm_num), v1]
+      · simp_all
       · simp only [Machine.upd_same]
         rw [Machine.upd_other _ _ _ (by norm_num), v2, v38, c0', hc,
           Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
 
 
-set_option maxHeartbeats 4000000 in
 /-- **The walk edges of one range.** -/
 theorem visLoop_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) (hW2 : 2 * P.n + 2 ≤ W) (c : Config)
     (hw : WordsBounded W c) {stF cntF : ℕ → ℕ} {t i d : ℕ} {li : Bool}
@@ -304,7 +270,6 @@ theorem LdOK.congr {c e : Config} {n t st cnt : ℕ} (h : LdOK c n t st cnt)
     (h33 : e.nreg 212033 = c.nreg 212033) (hm : e.nmem = c.nmem) : LdOK e n t st cnt := by
   unfold LdOK; rw [h12, h14, h33, hm]; exact h
 
-set_option maxHeartbeats 4000000 in
 /-- **The far-end scan**: the σ-nearest candidate over the walk edges of all ranges. -/
 theorem farS_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) (hW2 : 2 * P.n + 2 ≤ W) (c : Config)
     (hw : WordsBounded W c) {stF cntF : ℕ → ℕ} {nR i d Cm : ℕ} {li : Bool}
@@ -319,21 +284,20 @@ theorem farS_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) (hW2 : 2 * P.n + 2 ≤ W
     ∃ c' k, Exec P W farS c c' k ∧ k ≤ ((visK + 2) * Cm + 24) * nR + 4 ∧ FrameB Bfar c c' ∧
       BestOK (Qof P) P.n i (sgnD d) li (ESr P.n stF cntF nR 0)
         (c'.nreg 212099) (c'.nreg 212097) (c'.nreg 212098) := by
-  have hn0 : 0 < P.n := by have := hG.1.1; omega
-  -- the initialisation
+  have hn0 : 0 < P.n := by omega
   obtain ⟨c₁, k₁, e₁, hk₁, v99, v36⟩ : ∃ c₁ k₁, Exec P W (block [.constN 212099 0,
       .constN 212036 0]) c c₁ k₁ ∧ k₁ = 2 ∧ c₁.nreg 212099 = 0 ∧ c₁.nreg 212036 = 0 := by
     exec_block
     all_goals try omega
     refine ⟨rfl, ?_, ?_⟩ <;> config_simp
-  have f₁ : FrameB Bfar c c₁ := exec_frameB e₁ (by decide)
+  have f₁ : FrameB Bfar c c₁ := exec_frameB e₁
   have g₁ : ∀ r, Bfar r = false → c₁.nreg r = c.nreg r := f₁.1
   let Inv : ℕ → Config → Prop := fun t e => WordsBounded W e ∧ e.nreg 212036 = t ∧
     e.nreg 212034 = nR ∧ FrameB Bfar c e ∧
     BestOK (Qof P) P.n i (sgnD d) li (ESr P.n stF cntF t 0)
       (e.nreg 212099) (e.nreg 212097) (e.nreg 212098)
   have I0 : Inv 0 c₁ := ⟨e₁.wb_right, v36, by rw [g₁ _ (by decide), hnR], f₁,
-    ⟨by rw [v99]; omega, fun h => absurd h (by rw [v99]; omega),
+    ⟨by rw [v99]; omega, fun h => absurd h (by omega),
       fun _ w hw => absurd hw (ESr_zero P.n stF cntF w)⟩⟩
   obtain ⟨c', k, ex, ⟨-, -, -, hf, hb'⟩, hk⟩ := DrvR.forLoop (P := P) (W := W) (ir := 212036)
     (nr := 212034) (body := rangeB) Inv ((visK + 2) * Cm + 22) nR (fun j e ⟨hw, h1, h2, _⟩ => ⟨hw, h1, h2⟩)
@@ -355,7 +319,7 @@ theorem farS_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) (hW2 : 2 * P.n + 2 ≤ W
           have := hlp (by rwa [g _ (by decide)] at hK); omega)
       have g₁ : ∀ r, r ≠ 212037 → r ≠ 212038 → r ≠ 212092 → r ≠ 212093 →
           e₁.nreg r = e.nreg r := fun r a b c d => f₁.1 r (by
-            simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega)
+            simp; omega)
       -- the counter
       have x₂ := Exec.constN (P := P) x₁.wb_right 212091 0 (Nat.zero_le _)
       set e₂ : Config := { e₁ with nreg := upd e₁.nreg 212091 0 } with he₂
@@ -363,7 +327,7 @@ theorem farS_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) (hW2 : 2 * P.n + 2 ≤ W
         rw [he₂]; simp [h]
       have G : ∀ r, Bfar r = false → e₂.nreg r = c.nreg r := fun r h => by
         have h' := h
-        simp only [Bfar, Bool.or_eq_false_iff, decide_eq_false_iff_not] at h'
+        simp [Bfar] at h'
         rw [g₂ r (by omega), g₁ r (by omega) (by omega) (by omega) (by omega), g r h]
       -- the walk edges
       obtain ⟨e₃, k₃, x₃, hk₃, f₃, hb₃⟩ := visLoop_exec (P := P) hG hW hW2 e₂ x₂.wb_right
@@ -384,19 +348,18 @@ theorem farS_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) (hW2 : 2 * P.n + 2 ≤ W
       have v00 : e₃.nreg 212000 = 1 := by rw [f₃.1 _ (by decide), G _ (by decide), c0]
       have hnRW : nR ≤ W := by have := hw.1 212034; rw [h2] at this; exact this
       have x₄ := Exec.addN (P := P) x₃.wb_right 212036 212036 212000 (by rw [v36, v00]; omega)
-      have f₄ : FrameB (fun r => decide (r = 212036)) e₃ _ := exec_frameB x₄ (by decide)
+      have f₄ : FrameB (fun r => decide (r = 212036)) e₃ _ := exec_frameB x₄
       have ex : Exec P W rangeB e _ (k₁ + (1 + (k₃ + 1))) := .seq x₁ (.seq x₂ (.seq x₃ x₄))
       have hk₃' : k₃ ≤ (visK + 2) * Cm + 2 := by
         have := Nat.mul_le_mul_left (visK + 2) (hCm t ht); omega
       refine ⟨_, _, ex, ⟨x₄.wb_right, ?_, ?_, ?_, ?_⟩, by omega⟩
-      · simp only [Machine.upd_same, v36, v00]
+      · simp [v36, v00]
       · rw [f₄.1 _ (by decide), f₃.1 _ (by decide), G _ (by decide), hnR]
       · refine hf.trans ((fbMono f₁ fun r h => ?_).trans ((fbMono (exec_frameB x₂ (by decide :
           wr (fun r => decide (r = 212091)) (.instr (.constN 212091 0)) = true)) fun r h => ?_).trans
           ((fbMono f₃ bfar_vis).trans (fbMono f₄ fun r h => ?_))))
-        · simp only [Bool.or_eq_true, decide_eq_true_eq] at h; exact bfar_of (by omega)
-        · simp only [decide_eq_true_eq] at h; exact bfar_of (by omega)
-        · simp only [decide_eq_true_eq] at h; exact bfar_of (by omega)
+        · simp at h; exact bfar_of (by omega)
+        all_goals (simp at h; exact bfar_of (by omega))
       · have e99 : ∀ r, r ≠ 212036 → (upd e₃.nreg 212036 (e₃.nreg 212036 + e₃.nreg 212000)) r =
             e₃.nreg r := fun r h => Machine.upd_other _ _ _ h
         dsimp only

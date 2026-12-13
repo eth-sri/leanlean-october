@@ -61,7 +61,6 @@ section exec
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 8000000 in
 theorem fSetup_exec (c : Config) (hw : WordsBounded W c) {A Bn K₀ CB b : ℕ}
     (hA : c.nreg 9999 = A) (hBn : c.nreg 230002 = Bn) (hBnA : Bn + 11 < A)
     (hK : c.nmem Bn = K₀) (hCB : c.nmem (Bn + 3) = CB) (hb : c.nreg 190001 = b)
@@ -84,7 +83,7 @@ theorem fSetup_exec (c : Config) (hw : WordsBounded W c) {A Bn K₀ CB b : ℕ}
   all_goals simp (disch := omega) only [Machine.upd_same,
     Machine.upd_other, hA, hBn, hK, hCB, hb]
   all_goals try omega
-  all_goals (try simp only [Machine.upd_apply])
+  all_goals (try simp [Machine.upd_apply])
 
 /-- The records of a robust normal form, as triples. -/
 theorem recsT_of_nfAt {A : ℕ} {m m' : ℕ → ℕ} {B : ℕ} {N : NF}
@@ -93,19 +92,11 @@ theorem recsT_of_nfAt {A : ℕ} {m m' : ℕ → ℕ} {B : ℕ} {N : NF}
   obtain ⟨-, hrec⟩ := nfAt_robust_bound h
   have hN := h.holds
   intro i hi
-  have hi' : i < N.chords.length := by unfold triplesOf at hi; simpa using hi
+  have hi' : i < N.chords.length := by grind [triplesOf]
   obtain ⟨e1, e2, e3, -, -⟩ := hN.2.2.2.2.2.1 i hi'
   have hb := hrec i hi'
-  have hg : (triplesOf N).getD i (0, 0, 0) = ((N.chord i).h, (N.chord i).lp, (N.chord i).rp) := by
-    unfold triplesOf NF.chord
-    rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_eq_getElem hi',
-      Option.map_some, Option.getD_some, List.getD_eq_getElem?_getD,
-      List.getElem?_eq_getElem hi', Option.getD_some]
-  rw [hg]
-  refine ⟨?_, ?_, ?_⟩
-  · rw [hm _ (by omega)]; exact e1
-  · rw [hm _ (by omega)]; exact e2
-  · rw [hm _ (by omega)]; exact e3
+  have hg : (triplesOf N).getD i (0, 0, 0) = ((N.chord i).h, (N.chord i).lp, (N.chord i).rp) := by grind [triplesOf, NF.chord]
+  grind
 
 /-- The list of a full pass, in memory. -/
 theorem chordListAt_memT {m₀ m : ℕ → ℕ} {li : Bool} {n c₀ : ℕ} {L₀ : List (ℕ × ℕ × ℕ)} {B' : ℕ}
@@ -114,19 +105,12 @@ theorem chordListAt_memT {m₀ m : ℕ → ℕ} {li : Bool} {n c₀ : ℕ} {L₀
   have hlen : rankF (keepT li n c₀) L₀ L₀.length = (transL li n c₀ L₀).length := by
     rw [DownBase.rankF_length]; unfold transL; rw [List.length_map]
   intro j hj
-  have hq : ∀ q, q < 3 → m (B' + 3 * j + q) = tw (transL li n c₀ L₀) (3 * j + q) := by
-    intro q hq
-    rw [hm]; unfold memT; rw [hlen, ite_eq_left (by omega), show B' + 3 * j + q - B' = 3 * j + q by
-      omega]
+  have hq : ∀ q, q < 3 → m (B' + 3 * j + q) = tw (transL li n c₀ L₀) (3 * j + q) := by grind [memT]
   refine ⟨?_, ?_, ?_⟩
   · have := hq 0 (by norm_num); rw [Nat.add_zero, Nat.add_zero] at this; rw [this]
     unfold tw; rw [show 3 * j % 3 = 0 by omega, show 3 * j / 3 = j by omega]; simp
-  · rw [hq 1 (by norm_num)]
-    unfold tw; rw [show (3 * j + 1) % 3 = 1 by omega, show (3 * j + 1) / 3 = j by omega]; simp
-  · rw [hq 2 (by norm_num)]
-    unfold tw; rw [show (3 * j + 2) % 3 = 2 by omega, show (3 * j + 2) / 3 = j by omega]; simp
+  all_goals grind [tw]
 
-set_option maxHeartbeats 4000000 in
 /-- **The filter procedure.** -/
 theorem filtS_exec (c : Config) (hw : WordsBounded W c) {N : NF} {li : Bool} {n c₀ : ℕ}
     (hN : Robust (c.nreg ALLOC) c.nmem (fun m => NFAt m (c.nreg 230002) N))
@@ -144,15 +128,14 @@ theorem filtS_exec (c : Config) (hw : WordsBounded W c) {N : NF} {li : Bool} {n 
       (∀ a, a < c.nreg ALLOC → c'.nmem a = c.nmem a) ∧
       (∀ r, (r < 190017 ∨ 190043 < r) → r ≠ ALLOC → c'.nreg r = c.nreg r) ∧
       c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
-  set A := c.nreg ALLOC with hA
-  set Bn := c.nreg 230002 with hBn
-  have hNA := hN.holds
+  set A := c.nreg ALLOC
+  set Bn := c.nreg 230002
   obtain ⟨hBnA, -⟩ := nfAt_robust_bound hN
   set K₀ := N.chords.length with hK₀
   have hlen₀ : (triplesOf N).length = K₀ := by unfold triplesOf; rw [List.length_map]
   obtain ⟨c₁, k₁, e₁, hk₁, v21, v22, v23, v24, v17, v18, v99, v30, v31, v35, v36, g₁, mm₁,
-    rr₁, rm₁, o₁⟩ := fSetup_exec (P := P) c hw (A := A) (Bn := Bn) (K₀ := K₀)
-      (CB := c.nmem (Bn + 3)) (b := if li then 1 else 0) rfl rfl hBnA hNA.1 rfl h01 (by omega)
+    rr₁, rm₁, o₁⟩ := fSetup_exec c hw (A := A) (Bn := Bn) (K₀ := K₀)
+      (CB := c.nmem (Bn + 3)) (b := if li then 1 else 0) rfl rfl hBnA hN.holds.1 rfl h01 (by omega)
   have hlow₁ : ∀ a, a < A → c₁.nmem a = c.nmem a := fun a ha => by
     rw [mm₁, ite_eq_right (by omega), ite_eq_right (by omega)]
   have hR := recsT_of_nfAt hN hlow₁
@@ -182,14 +165,14 @@ theorem filtS_exec (c : Config) (hw : WordsBounded W c) {N : NF} {li : Bool} {n 
       rw [hlen₀]
       have : c.nmem (Bn + 3) + 5 * (K₀ - 1) + 4 < A := this
       omega
-  obtain ⟨c₂, k₂, e₂, hw₂, hI₂, h30, hk₂, hk₂'⟩ := fLoop_exec (P := P) hR hCB
-    (by rw [hlen₀]; omega) e₁.wb_right hI₁ v30
+  obtain ⟨c₂, k₂, e₂, hw₂, hI₂, h30, hk₂, hk₂'⟩ := fLoop_exec hR hCB
+    (by omega) e₁.wb_right hI₁ v30
   rw [hlen₀] at hk₂ hk₂' h30
   have g₂ : ∀ r, (r < 190030 ∨ 190039 < r) → c₂.nreg r = c₁.nreg r := hI₂.fr
   refine ⟨c₂, k₁ + k₂, .seq e₁ e₂, by omega, by omega, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     hI₂.rr.trans rr₁, hI₂.rm.trans rm₁, hI₂.out.trans o₁⟩
-  · rw [g₂ _ (by norm_num), v21]
-  · rw [g₂ _ (by norm_num), v22]
+  · simp_all
+  · simp_all
   · rw [hI₂.r36, h30, ← hlen₀, DownBase.rankF_length]; unfold transL; rw [List.length_map]
   · show c₂.nreg 9999 = _; rw [g₂ _ (by norm_num), v99]
   · refine chordListAt_memT (m₀ := c₁.nmem) (fun a => ?_)

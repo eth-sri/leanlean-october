@@ -76,7 +76,7 @@ theorem wr_signProg : wr Bk signProg = true := by decide
 
 theorem wr_kbit (a b d op dst : ℕ) : wr (Bkb dst) (kbit a b d op dst) = true := by
   have h := wr_mono wr_signProg (B' := Bkb dst) (fun r hr => by simp [Bkb, hr])
-  simp only [kbit, copies, List.map_cons, List.map_nil, block_cons, block_nil, wr, wrOK, h]
+  simp [kbit, copies, block_cons, block_nil, wr, wrOK, h]
   simp [Bkb, Bk]
 
 /-- **Execution of one kernel bit** (at most `241` steps). -/
@@ -90,7 +90,7 @@ theorem kbit_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 3 ≤ W) 
   obtain ⟨c₁, e₁, h1, _h2, _h3, _h4, _h5, _h6⟩ := copies_exec (P := P)
     [(10000, a), (10001, a + 1), (10002, a + 2), (10003, b), (10004, b + 1),
       (10005, b + 2), (10006, d), (10007, d + 1), (10008, d + 2)] c hw
-    (by intro p hp q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hp hq
+    (by intro p hp q hq; simp at hp hq
         rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
         rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp <;> omega)
     (by simp)
@@ -111,7 +111,7 @@ theorem kbit_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 3 ≤ W) 
     (k2 _ (by omega))
   have j3 : SymPtIn c₂ 10006 sd := symPtIn_copy i3 (k2 _ (by omega)) (k2 _ (by omega))
     (k2 _ (by omega))
-  have o2 : c₂.nreg 10009 = op := by rw [hc₂]; simp
+  have o2 : c₂.nreg 10009 = op := by rfl
   obtain ⟨c₃, k₃, e₃, hk₃, f₃, bit₃, sig₃⟩ := sig_exec (P := P) c₂ w₂ hG hW (by omega) hla hlb
     hld j1 j2 j3
   have w₃ := e₃.wb_right
@@ -119,8 +119,7 @@ theorem kbit_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 3 ≤ W) 
   have ex : Exec P W (kbit a b d op dst) c _ (9 + (1 + (k₃ + 1))) :=
     .seq e₁ (.seq e₂ (.seq e₃ e₄))
   refine ⟨_, _, ex, by omega, exec_frameB ex (wr_kbit a b d op dst), ?_, ?_⟩
-  · simp only [upd_same]; exact bit₃
-  · simp only [upd_same]; rw [sig₃, o2]
+  all_goals simp_all
 
 /-! ## The chain environment -/
 
@@ -170,7 +169,7 @@ theorem n_eq (h : CEnv P W H C c) : C.P.n = (H.pts P.n).length := by
 theorem keep (h : CEnv P W H C c) (hw : WordsBounded W c') (hm : c'.nmem = c.nmem)
     (hr : ∀ r ∈ envRegs, c'.nreg r = c.nreg r) : CEnv P W H C c' := by
   have g := fun r (hr' : r ∈ envRegs) => hr r hr'
-  have e60 : c'.nreg 50060 = c.nreg 50060 := g _ (by decide)
+  have e60 := g 50060 (by decide)
   refine ⟨⟨hw, ?_, ?_, ?_, ?_, ?_, rfl⟩, ?_, h.wf, ?_, h.NW, h.hP, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, h.hs, h.hG, h.hW, h.hlen⟩
   · rfl
@@ -180,17 +179,18 @@ theorem keep (h : CEnv P W H C c) (hw : WordsBounded W c') (hm : c'.nmem = c.nme
   · rw [g _ (by decide)]; exact h.host.h69
   · rw [hm, e60]; exact h.hH
   · rw [e60]; exact h.aW
-  · rw [g _ (by decide)]; exact h.r32
-  · rw [g _ (by decide)]; exact h.r52
-  · rw [g _ (by decide)]; exact h.r53
-  · rw [g _ (by decide)]; exact h.r54
-  · rw [g _ (by decide)]; exact h.r55
-  · rw [g _ (by decide)]; exact h.r81
-  · rw [g _ (by decide)]; exact h.r82
-  · rw [g _ (by decide)]; exact h.r83
-  · rw [g _ (by decide)]; exact h.r84
-  · rw [g _ (by decide)]; exact h.r85
-  · rw [g _ (by decide)]; exact h.r87
+  all_goals (rw [g _ (by decide)])
+  · exact h.r32
+  · exact h.r52
+  · exact h.r53
+  · exact h.r54
+  · exact h.r55
+  · exact h.r81
+  · exact h.r82
+  · exact h.r83
+  · exact h.r84
+  · exact h.r85
+  · exact h.r87
 
 /-- The environment survives a register frame avoiding its registers. -/
 theorem frame {B : ℕ → Bool} (h : CEnv P W H C c) (hf : FrameB B c c') (hw : WordsBounded W c')
@@ -200,9 +200,8 @@ theorem frame {B : ℕ → Bool} (h : CEnv P W H C c) (hf : FrameB B c c') (hw :
 /-- The environment survives the host routines. -/
 theorem of_host (h : CEnv P W H C c) (E : HostEnv W (c.nreg 50060) H.length c.nmem c')
     (hf : FrameB Bhost c c') : CEnv P W H C c' := by
-  have hm : c'.nmem = c.nmem := hf.2.2.1
-  refine h.keep E.wb hm fun r hr => ?_
-  simp only [envRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
+  refine h.keep E.wb hf.2.2.1 fun r hr => ?_
+  simp [envRegs] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl
   all_goals first
@@ -238,7 +237,7 @@ theorem pHead_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : hostWords P.n 
     ∃ c' k, Exec P W pHead c c' k ∧ k ≤ 12 * H.length + 28 ∧ FrameB Bhead c c' ∧
       CEnv P W H C c' := by
   obtain ⟨hHost, hP, hs', hm', hT', hb'⟩ := hC
-  have hn : P.n + 3 ≤ W := by unfold hostWords at hW; omega
+  have hn : P.n + 3 ≤ W := by grind [hostWords]
   have h3 : 3 ≤ P.n := hG.1.1
   have hNlen : C.P.n = (H.pts P.n).length := by
     rw [hP]
@@ -248,7 +247,7 @@ theorem pHead_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : hostWords P.n 
     have := Host.pts_length_le hwf
     calc (H.pts P.n).length ≤ H.length * P.n := this
       _ ≤ 64 * P.n := Nat.mul_le_mul_right _ hlen
-  have hNW : 2 * (H.pts P.n).length ≤ W := by unfold hostWords at hW; omega
+  have hNW : 2 * (H.pts P.n).length ≤ W := by grind [hostWords]
   obtain ⟨c₁, k₁, e₁, hk₁, q⟩ : ∃ c₁ k₁, Exec P W (block [.constN 50032 1, .loadN 50060 50200,
       .addN 50050 50200 50032, .loadN 50052 50050, .addN 50050 50050 50032, .loadN 50053 50050,
       .addN 50050 50050 50032, .loadN 50054 50050, .addN 50050 50050 50032, .loadN 50055 50050,
@@ -258,20 +257,11 @@ theorem pHead_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : hostWords P.n 
         c₁.nreg 50053 = C.m ∧ c₁.nreg 50054 = C.topIdx ∧ c₁.nreg 50055 = c.nmem (X + 4) ∧
         c₁.nreg 50081 = 6 ∧ c₁.nreg 50082 = 2 ∧ c₁.nreg 50083 = 3 ∧ c₁.nreg 50084 = 4 ∧
         c₁.nreg 50085 = 5 ∧ c₁.nmem = c.nmem) := by
-    exec_block
-    all_goals try omega
-    all_goals try (config_simp; omega)
-    refine ⟨rfl, ?_⟩
-    config_simp
-    rw [hX]
-    refine ⟨rfl, hs', ?_, ?_, ?_⟩
-    · rw [show X + 1 + 1 = X + 2 by ring]; exact hm'
-    · rw [show X + 1 + 1 + 1 = X + 3 by ring]; exact hT'
-    · rw [show X + 1 + 1 + 1 + 1 = X + 4 by ring]
+    exec_block_grind
   obtain ⟨q32, q60, q52, q53, q54, q55, q81, q82, q83, q84, q85, qm⟩ := q
   have w₁ := e₁.wb_right
   obtain ⟨c₂, k₂, e₂, hk₂, f₂, n63, E₂⟩ := cnt_exec (P := P) (n := P.n) c₁ w₁
-    (by rw [qm]; exact hHost) q60 haW (by omega)
+    (by grind) q60 haW (by omega)
   have w₂ := e₂.wb_right
   have e₃ := Exec.copyN (P := P) w₂ 50087 50063
   set c₃ : Config := { c₂ with nreg := upd c₂.nreg 50087 (c₂.nreg 50063) } with hc₃
@@ -282,24 +272,24 @@ theorem pHead_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : hostWords P.n 
     rw [r3 r hr, g₂ r hb]
   refine ⟨c₃, _, ex, by omega, exec_frameB ex wr_pHead, ?_⟩
   have m₃ : c₃.nmem = c.nmem := by rw [hc₃]; show c₂.nmem = c.nmem; rw [f₂.2.2.1, qm]
-  have h60 : c₃.nreg 50060 = c.nmem X := by rw [r3' _ (by decide) (by decide), q60]
   refine ⟨⟨e₃.wb_right, rfl, by rw [r3 _ (by decide)]; exact E₂.h61,
     by rw [r3 _ (by decide)]; exact E₂.h67, by rw [r3 _ (by decide)]; exact E₂.h68,
     by rw [r3 _ (by decide)]; exact E₂.h69, rfl⟩, ?_, hwf, ?_, hNW, hP,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, by rw [hc₃]; simp [n63],
     by rw [← hNlen]; exact hs, hG, hn, hlen⟩
-  · rw [h60, m₃]; exact hHost
-  · rw [h60]; exact haW
-  · rw [r3' _ (by decide) (by decide), q32]
-  · rw [r3' _ (by decide) (by decide), q52]
-  · rw [r3' _ (by decide) (by decide), q53]
-  · rw [r3' _ (by decide) (by decide), q54]
-  · rw [r3' _ (by decide) (by decide), q55]; exact hb'
-  · rw [r3' _ (by decide) (by decide), q81]
-  · rw [r3' _ (by decide) (by decide), q82]
-  · rw [r3' _ (by decide) (by decide), q83]
-  · rw [r3' _ (by decide) (by decide), q84]
-  · rw [r3' _ (by decide) (by decide), q85]
+  all_goals try rw [r3' _ (by decide) (by decide)]
+  · simp_all
+  · omega
+  · rw [q32]
+  · rw [q52]
+  · rw [q53]
+  · rw [q54]
+  · simp_all
+  · rw [q81]
+  · rw [q82]
+  · rw [q83]
+  · rw [q84]
+  · rw [q85]
 
 /-! ## The walk vertices of the tour -/
 
@@ -339,8 +329,6 @@ theorem tvIdx_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
       c'.nreg 50059 = C.sideS C.sideBeta ∧ c'.nreg 50089 = 2 * C.m - C.sideS C.sideBeta ∧
       c'.nreg 50077 = (if i < 2 * C.m - C.sideS C.sideBeta then C.sideS C.sideBeta + i
         else i - (2 * C.m - C.sideS C.sideBeta)) := by
-  have hw := hE.wb
-  have hm1 := C.one_le
   have hmN : C.m < (H.pts P.n).length := by rw [← hE.n_eq]; exact C.m_lt
   have hT := C.topIdx_le
   set m := C.m
@@ -348,40 +336,39 @@ theorem tvIdx_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
   set S := C.sideS C.sideBeta with hSdef
   have hS2 : S ≤ 2 * m := C.sideS_lt _
   have h53 := hE.r53
-  have h54 := hE.r54
   have h32 := hE.r32
-  have e₁ := Exec.addN (P := P) hw 50058 50053 50053 (by rw [h53]; have := hE.NW; omega)
+  have e₁ := Exec.addN (P := P) hE.wb 50058 50053 50053 (by rw [h53]; have := hE.NW; omega)
   set c₁ : Config := { c with nreg := upd c.nreg 50058 (c.nreg 50053 + c.nreg 50053) } with hc₁
   have w₁ : WordsBounded W c₁ := e₁.wb_right
-  have q58 : c₁.nreg 50058 = 2 * m := by rw [hc₁]; config_simp; rw [h53]; ring
+  have q58 : c₁.nreg 50058 = 2 * m := by grind
   have q : ∀ r, r ≠ 50058 → c₁.nreg r = c.nreg r := fun r hr => by rw [hc₁]; simp [hr]
   obtain ⟨c₂, k₂, e₂, hk₂, q59, r₂⟩ : ∃ c₂ k₂, Exec P W (.ifLtN 50055 50032
       (.instr (.subN 50059 50058 50054))
       (.ifLtN 50032 50055 (.instr (.subN 50059 50058 50054)) (.instr (.copyN 50059 50054))))
       c₁ c₂ k₂ ∧ k₂ ≤ 5 ∧ c₂.nreg 50059 = S ∧ ∀ r, r ≠ 50059 → c₂.nreg r = c₁.nreg r := by
-    have b32 : c₁.nreg 50032 = 1 := by rw [q _ (by omega), h32]
-    have b54 : c₁.nreg 50054 = T := by rw [q _ (by omega), h54]
+    have b32 : c₁.nreg 50032 = 1 := by simp_all
+    have b54 : c₁.nreg 50054 = T := by rw [q _ (by omega), hE.r54]
     have hb := hE.r55
     have b55 : c₁.nreg 50055 = c.nreg 50055 := q _ (by omega)
     by_cases h0 : c.nreg 50055 < 1
     · have hβ : C.sideBeta = false := by
         cases hβ : C.sideBeta
         · rfl
-        · exact absurd (hb.2 hβ) (by omega)
-      refine spec_ifLtN_true (by rw [b55, b32]; exact h0)
+        · simp_all
+      refine spec_ifLtN_true (by omega)
         (spec_instr (Exec.subN w₁ _ _ _) fun _ => ⟨by omega, ?_, fun r hr => by simp [hr]⟩)
       config_simp; rw [q58, b54, hSdef]; unfold Chain.sideS; rw [hβ]; rfl
-    · refine spec_ifLtN_false (by rw [b55, b32]; exact h0) ?_
+    · refine spec_ifLtN_false (by omega) ?_
       by_cases h2 : 1 < c.nreg 50055
       · have hβ : C.sideBeta = false := by
           cases hβ : C.sideBeta
           · rfl
-          · exact absurd (hb.2 hβ) (by omega)
-        refine spec_ifLtN_true (by rw [b55, b32]; exact h2)
+          · simp_all
+        refine spec_ifLtN_true (by omega)
           (spec_instr (Exec.subN w₁ _ _ _) fun _ => ⟨by omega, ?_, fun r hr => by simp [hr]⟩)
         config_simp; rw [q58, b54, hSdef]; unfold Chain.sideS; rw [hβ]; rfl
       · have hβ : C.sideBeta = true := hb.1 (by omega)
-        refine spec_ifLtN_false (by rw [b55, b32]; exact h2)
+        refine spec_ifLtN_false (by omega)
           (spec_instr (Exec.copyN w₁ _ _) fun _ => ⟨by omega, ?_, fun r hr => by simp [hr]⟩)
         config_simp; rw [b54, hSdef]; unfold Chain.sideS; rw [hβ]; rfl
   have w₂ := e₂.wb_right
@@ -389,39 +376,35 @@ theorem tvIdx_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
   set c₃ : Config := { c₂ with nreg := upd c₂.nreg 50089 (c₂.nreg 50058 - c₂.nreg 50059) }
     with hc₃
   have w₃ : WordsBounded W c₃ := e₃.wb_right
-  have t89 : c₃.nreg 50089 = 2 * m - S := by
-    rw [hc₃]; config_simp; rw [q59, r₂ _ (by omega), q58]
+  have t89 : c₃.nreg 50089 = 2 * m - S := by simp_all
   have t : ∀ r, r ≠ 50089 → c₃.nreg r = c₂.nreg r := fun r hr => by rw [hc₃]; simp [hr]
-  have t120 : c₃.nreg 50120 = i := by
-    rw [t _ (by omega), r₂ _ (by omega), q _ (by omega), h120]
-  have t59 : c₃.nreg 50059 = S := by rw [t _ (by omega), q59]
+  have t120 : c₃.nreg 50120 = i := by simp_all
+  have t59 : c₃.nreg 50059 = S := by simp_all
   obtain ⟨c₄, k₄, e₄, hk₄, j4, r₄⟩ : ∃ c₄ k₄, Exec P W (.ifLtN 50120 50089
       (.instr (.addN 50077 50059 50120)) (.instr (.subN 50077 50120 50089))) c₃ c₄ k₄ ∧
       k₄ ≤ 3 ∧ c₄.nreg 50077 = (if i < 2 * m - S then S + i else i - (2 * m - S)) ∧
       ∀ r, r ≠ 50077 → c₄.nreg r = c₃.nreg r := by
     by_cases hc : i < 2 * m - S
-    · refine spec_ifLtN_true (by rw [t120, t89]; exact hc) (spec_instr (Exec.addN w₃ _ _ _
+    · refine spec_ifLtN_true (by omega) (spec_instr (Exec.addN w₃ _ _ _
         (by rw [t59, t120]; have := hE.NW; omega)) fun _ =>
           ⟨by omega, ?_, fun r hr => by simp [hr]⟩)
       config_simp; rw [t59, t120, ite_eq_left hc]
-    · refine spec_ifLtN_false (by rw [t120, t89]; exact hc) (spec_instr (Exec.subN w₃ _ _ _)
+    · refine spec_ifLtN_false (by omega) (spec_instr (Exec.subN w₃ _ _ _)
         fun _ => ⟨by omega, ?_, fun r hr => by simp [hr]⟩)
       config_simp; rw [t89, t120, ite_eq_right hc]
   have w₄ := e₄.wb_right
   set j := (if i < 2 * m - S then S + i else i - (2 * m - S)) with hj
-  have u53 : c₄.nreg 50053 = m := by
-    rw [r₄ _ (by omega), t _ (by omega), r₂ _ (by omega), q _ (by omega), h53]
-  have u58 : c₄.nreg 50058 = 2 * m := by
-    rw [r₄ _ (by omega), t _ (by omega), r₂ _ (by omega), q58]
+  have u53 : c₄.nreg 50053 = m := by grind
+  have u58 : c₄.nreg 50058 = 2 * m := by simp_all
   obtain ⟨c₅, k₅, e₅, hk₅, k91, r₅⟩ : ∃ c₅ k₅, Exec P W (.ifLtN 50053 50077
       (.instr (.subN 50091 50058 50077)) (.instr (.copyN 50091 50077))) c₄ c₅ k₅ ∧
       k₅ ≤ 3 ∧ c₅.nreg 50091 = sideE m j ∧ ∀ r, r ≠ 50091 → c₅.nreg r = c₄.nreg r := by
     rw [sideE_eq]
     by_cases hc : m < j
-    · refine spec_ifLtN_true (by rw [u53, j4]; exact hc) (spec_instr (Exec.subN w₄ _ _ _)
+    · refine spec_ifLtN_true (by omega) (spec_instr (Exec.subN w₄ _ _ _)
         fun _ => ⟨by omega, ?_, fun r hr => by simp [hr]⟩)
       config_simp; rw [u58, j4, ite_eq_left hc]
-    · refine spec_ifLtN_false (by rw [u53, j4]; exact hc) (spec_instr (Exec.copyN w₄ _ _)
+    · refine spec_ifLtN_false (by omega) (spec_instr (Exec.copyN w₄ _ _)
         fun _ => ⟨by omega, ?_, fun r hr => by simp [hr]⟩)
       config_simp; rw [j4, ite_eq_right hc]
   have ex : Exec P W tvIdx c c₅ (1 + (k₂ + (1 + (k₄ + k₅)))) :=
@@ -429,7 +412,7 @@ theorem tvIdx_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
   refine ⟨c₅, _, ex, by omega, exec_frameB ex wr_tvIdx, ?_, by rw [r₅ _ (by omega), u58],
     by rw [r₅ _ (by omega), r₄ _ (by omega), t59], by rw [r₅ _ (by omega), r₄ _ (by omega), t89],
     by rw [r₅ _ (by omega), j4]⟩
-  rw [k91, hj, tour_idx hm1 hS2 hi, C.sideIdx_eq]
+  rw [k91, hj, tour_idx C.one_le hS2 hi, C.sideIdx_eq]
 
 /-- **Load the walk vertex `6 + i`** (`i` in `50120`) into the slot `dst`. -/
 def tvLoad (dst : ℕ) : Stmt :=
@@ -469,14 +452,14 @@ theorem tvLoad_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
   have hE₂ : CEnv P W H C c₂ := hE₁.of_host E₂ f₂
   obtain ⟨c₃, e₃, h3, h3', _h3r, h3m, _h3rm, _h3o⟩ := copies_exec (P := P)
     [(dst, 50046), (dst + 1, 50047), (dst + 2, 50048)] c₂ e₂.wb_right
-    (by intro p hp q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hp hq
+    (by intro p hp q hq; simp at hp hq
         rcases hp with rfl | rfl | rfl <;> rcases hq with rfl | rfl | rfl <;> simp <;> omega)
     (by simp)
   have ex : Exec P W (tvLoad dst) c c₃ (k₁ + (k₂ + 3)) := .seq e₁ (.seq e₂ e₃)
   refine ⟨c₃, _, ex, by omega, exec_frameB ex (wr_tvLoad dst), ?_, sp, ?_, ?_, ?_, ?_⟩
   · refine hE₂.keep e₃.wb_right h3m fun r hr => h3' r ?_
-    simp only [envRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-    simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false]
+    simp [envRegs] at hr
+    simp
     omega
   · exact symPtIn_copy hin (h3 (dst, 50046) (by simp)) (h3 (dst + 1, 50047) (by simp))
       (h3 (dst + 2, 50048) (by simp))

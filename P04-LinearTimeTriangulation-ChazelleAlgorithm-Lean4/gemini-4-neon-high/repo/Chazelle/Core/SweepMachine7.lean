@@ -35,10 +35,10 @@ theorem top_left_of_box (h : 2 * J.whole.m - tpos J.whole (J.m₁ + 2 * J.m₂) 
   have h2 := J.one_le_m₂
   have hT := J.whole.topIdx_le
   have hTl : J.whole.topIdx < J.m₁ := by
-    simp only [Merge.Junction.whole_m] at hT h
+    simp [Merge.Junction.whole_m] at hT h
     unfold tpos bS Chain.sideS at h
-    simp only [Merge.Junction.whole_m] at h
-    cases hb : J.whole.sideBeta <;> simp only [hb, Bool.false_eq_true, ↓reduceIte] at h
+    simp [Merge.Junction.whole_m] at h
+    cases hb : J.whole.sideBeta <;> simp [hb] at h
     · by_contra hc
       rw [Nat.mod_eq_sub_mod (show 2 * (J.m₁ + J.m₂) ≤
           J.m₁ + 2 * J.m₂ + 2 * (J.m₁ + J.m₂) - (2 * (J.m₁ + J.m₂) - J.whole.topIdx) by omega),
@@ -124,15 +124,11 @@ theorem left_stretch_pt (hP : J.P.Simple)
     · exfalso
       have hq' : q = 0 ∨ q = 1 ∨ q = 2 ∨ q = 3 ∨ q = 4 ∨ q = 5 := by omega
       rcases hq' with hq' | hq' | hq' | hq' | hq' | hq' <;> rw [hq'] at hx hb hx2
-      · rw [h0] at hb; simp only at hb; have := (abs_le.1 hb.2).2; linarith
-      · rw [h1] at hb; simp only at hb; have := (abs_le.1 hb.1).1; linarith
-      · rw [h2] at hb; simp only at hb; have := (abs_le.1 hb.2).1; linarith
-      · rw [h3] at hb; simp only at hb; have := (abs_le.1 hb.1).2; linarith
-      · rw [h4] at hb; simp only at hb; have := (abs_le.1 hb.2).2; linarith
+      all_goals try (grind)
       · -- down the slit of `C₁`: the point is the top of `C₁`
         rw [h5] at hx hx2 hb
         simp only at hx2 hb
-        have ht1' : t ≤ 1 := ht1.le
+        have ht1' := ht1.le
         have hy : J.left.top.2 + (1 - t) * (J.left.radius - J.left.top.2) ≤ J.right.top.2 := by
           nlinarith
         have : 0 < (1 - t) * (J.left.radius - J.left.top.2) := mul_pos (by linarith) (by linarith)
@@ -144,7 +140,7 @@ theorem left_stretch_pt (hP : J.P.Simple)
       -- up the slit of `C₁` above its top, at a height `≤ top(C₂) ≤ top(C₁)`
       have hpos : 0 < t * (J.left.radius - J.left.top.2) := mul_pos htp (by linarith)
       linarith
-    · exact htour i hi hit hqi
+    · grind
 
 /-- **The points of `C₂` other than the shared vertex are on the right stretch**: every position of
 the walk of `C` whose point is such a point has its offset in `(0, L)`. -/
@@ -158,7 +154,7 @@ theorem off_right_pt_of_vnt (hP : J.P.Simple)
         ((rL1 J + rL2 J : ℕ) : ℝ) := by
   have hC := corr_left0 J hP (S₁ := ∅) (empty_subset _) finite_empty
   have hCr := corr_right0 J hP hS₂ hS₂f
-  set n := (chainModel J.whole).W.n with hndef
+  set n := (chainModel J.whole).W.n
   set gL := 6 + tpos J.whole (J.m₁ + 2 * J.m₂) with hgL
   set g := 6 + tpos J.whole J.m₁ with hg
   have hsum := rlen_add_llen J hv
@@ -166,7 +162,7 @@ theorem off_right_pt_of_vnt (hP : J.P.Simple)
   have hrl := rL1_add_rL2 J
   have hll := lL1_add_lL2 J
   obtain ⟨hpd, -⟩ := hC.decomp hp ht0 ht1
-  set d := dOf n gL p with hd
+  set d := dOf n gL p
   have hdn : d < n := dOf_lt (by omega) _ _
   by_cases hdl : d < llen J
   · exfalso
@@ -175,13 +171,12 @@ theorem off_right_pt_of_vnt (hP : J.P.Simple)
     exact left_stretch_pt J hP (by omega) ht0 ht1 hx
   · -- the position is in the right stretch
     have e : p = (g + (d - llen J)) % n := by
-      rw [← hpd, hgL, ← hbase, Nat.mod_add_mod, ← hg]
-      rw [show g + rlen J + d = (g + (d - llen J)) + n by omega, Nat.add_mod_right]
+      rw [← hpd, hgL, ← hbase, Nat.mod_add_mod, ← hg, show g + rlen J + d = (g + (d - llen J)) + n by omega, Nat.add_mod_right]
     have hoff : off (n : ℝ) (g : ℝ) (p + t) = ((d - llen J : ℕ) : ℝ) + t := by
       rw [e]
       exact off_key hCr.hg (by omega) ht0 ht1
     rw [hoff, hrl]
-    refine ⟨?_, ?_⟩
+    constructor
     · rcases Nat.eq_zero_or_pos (d - llen J) with h0 | h0
       · rcases ht0.lt_or_eq with htp | htp
         · rw [h0]; push_cast; linarith
@@ -212,7 +207,7 @@ theorem off_right_pt (hP : J.P.Simple)
         ((rL1 J + rL2 J : ℕ) : ℝ) := by
   by_cases hv : VNotTop J
   · exact off_right_pt_of_vnt J hP hv hS₂ hS₂f hp ht0 ht1 hx hxv
-  have hn : (chainModel J.whole).W.n = 2 * J.whole.m + 7 := cm_n J.whole
+  have hn := cm_n J.whole
   have hm : J.whole.m = J.m₁ + J.m₂ := rfl
   have hτ := tpos_lt J.whole J.m₁
   have h1 := J.one_le_m₁
@@ -226,7 +221,7 @@ theorem off_right_pt (hP : J.P.Simple)
     rcases (show tpos J.whole J.m₁ = 0 ∨ tpos J.whole J.m₁ + 2 * J.m₂ = 2 * J.whole.m by omega)
       with h | h
     · left; rw [h, zero_add, Nat.mod_eq_of_lt (by omega)]
-    · right; rw [h, Nat.mod_self]
+    · simp_all
   have hll : lL1 J + lL2 J = 2 * J.m₁ := by
     rw [lL1_add_lL2]; unfold llen; rw [ite_eq_right (by omega)]
   -- no box position carries a point of the chain
@@ -261,8 +256,7 @@ theorem off_right_pt (hP : J.P.Simple)
     · rcases ht0.lt_or_eq with htp | htp
       · push_cast; linarith
       · exfalso; apply hxv
-        rw [hpd, ← htp, Chazelle.Chain.sidePt_zero, add_zero, Nat.mod_eq_of_lt hg]
-        exact hv0
+        rwa [hpd, ← htp, Chazelle.Chain.sidePt_zero, add_zero, Nat.mod_eq_of_lt hg]
     · have : (1 : ℝ) ≤ d := by exact_mod_cast hdp
       linarith
   have hp6 : 6 ≤ p := by omega
@@ -273,10 +267,7 @@ theorem off_right_pt (hP : J.P.Simple)
       rw [tpos_second J, hA, zero_add, Nat.mod_eq_of_lt (by omega)]
     rcases (show p = 2 * J.whole.m + 6 ∨ p < 2 * J.whole.m + 6 by omega) with hpe | hpe
     · exfalso
-      have ht : t = 0 := by
-        rcases ht0.lt_or_eq with h | h
-        · exact absurd (Or.inr ⟨hpe, h⟩) hbox
-        · exact h.symm
+      have ht : t = 0 := by grind
       apply hxv
       rw [hpe, ht, Chazelle.Chain.sidePt_zero, ← htop6, ← hv0, hA]
     · by_cases hi : p - 6 < 2 * J.m₂

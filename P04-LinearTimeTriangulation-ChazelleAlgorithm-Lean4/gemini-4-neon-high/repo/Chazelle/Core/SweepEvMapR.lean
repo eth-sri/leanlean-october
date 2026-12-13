@@ -55,7 +55,7 @@ structure MapK (J : Merge.Junction) (c : Config) : Prop where
 theorem MapK.fix {J : Merge.Junction} {W : ℕ} {c₀ c : Config} (h : MapK J c₀)
     (hI : IInv W c₀ c) : MapK J c := by
   have k : ∀ i, 652 ≤ i → i ≤ 660 → c.nreg (sw i) = c₀.nreg (sw i) := fun i h1 h2 =>
-    hI.hin _ (by unfold IFix sw; omega)
+    hI.hin _
   obtain ⟨a, b, d, e, f, g, i, j⟩ := h
   exact ⟨(k 652 le_rfl (by norm_num)).trans a, (k 653 (by norm_num) (by norm_num)).trans b,
     (k 654 (by norm_num) (by norm_num)).trans d, (k 655 (by norm_num) (by norm_num)).trans e,
@@ -99,19 +99,17 @@ theorem irs_const {r v : ℕ} (hI : IInv W c₀ c) (hr : IScr r) (hv : v ≤ W) 
   (IRS.reg hI hr (Exec.constN hI.hw r v hv)).mono le_rfl (fun c' h => by
     subst h; exact ⟨by simp, fun q hq => by simp [upd_other _ _ _ hq], rfl⟩)
 
-theorem iscr_sw' {i : ℕ} (h1 : 700 ≤ i) (h2 : i < 10000) : IScr (sw i) :=
-  iscr_sw (by unfold sw; omega) (by unfold sw; omega)
+theorem iscr_sw' {i : ℕ} (h1 : 700 ≤ i := by omega) (h2 : i < 10000 := by omega) : IScr (sw i) :=
+  iscr_sw
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 /-- **The gap tests.** -/
 theorem mapGap_irs {J : Merge.Junction} (hI : IInv W c₀ c) (hK : Consts c) (hM : MapK J c)
     {d : ℕ} (hd : c.nreg cD = d) (hv0 : c.nreg cV = 0) (hps : c.nreg cPs = d)
     (hδ : 0 < lδ J) (hdE : d < E₁ J) (hW : 1 ≤ W) :
     IRS P W c₀ mapGap c 7 (fun c' => MapPost J c c' d (c.nreg (eA + 2))) := by
   have k0 : c.nreg K0 = 0 := hK.1
-  have hsc : IScr cV := iscr_sw' (by norm_num) (by norm_num)
-  have hsp : IScr cPs := iscr_sw' (by norm_num) (by norm_num)
+  have hsc : IScr cV := iscr_sw'
+  have hsp : IScr cPs := iscr_sw'
   have nV : cV ≠ cD := by unfold cV cD sw; omega
   have nP : cPs ≠ cD := by unfold cPs cD sw; omega
   have nVP : cV ≠ cPs := by unfold cV cPs sw; omega
@@ -134,12 +132,12 @@ theorem mapGap_irs {J : Merge.Junction} (hI : IInv W c₀ c) (hK : Consts c) (hM
       simp only [regB, regI]
       refine ⟨?_, ?_, ⟨fun _ => ⟨hdE, fun h => h2 h.2.2, fun h => by omega⟩, fun _ => ?_⟩, fun _ => ?_,
         fun r h1' h2' h3' => ?_, trivial⟩
-      · rw [upd_other _ _ _ nV.symm, upd_other _ _ _ nP.symm, hd]
+      · grind
       · rw [upd_same]
       · rw [upd_same]
       · rw [upd_other _ _ _ nVP.symm, upd_same, hd, hM.ld]
         unfold ψ; rw [ite_eq_left ⟨hδ, h1⟩, ite_eq_right h2]
-      · rw [upd_other _ _ _ h2', upd_other _ _ _ h3']
+      · simp_all
   · rw [hM.ll, hd] at h1
     refine IRS.mono (K := 5 + 2) (IRS.ifF (by rw [hM.ll, hd]; exact h1) ?_) (by norm_num) (fun _ h => h)
     have hψ : ψ J d = d := by unfold ψ; rw [ite_eq_right (fun h => h1 h.2)]
@@ -156,20 +154,18 @@ theorem mapGap_irs {J : Merge.Junction} (hI : IInv W c₀ c) (hK : Consts c) (hM
       refine IRS.mono (K := 3 + 2) (IRS.ifF (by rw [hM.ll, hd]; exact h3) ?_) (by norm_num) (fun _ h => h)
       by_cases h4 : c.nreg K0 < c.nreg (eA + 2)
       · rw [k0] at h4
-        refine IRS.mono (K := 0 + 2) (IRS.ifT (by rw [k0]; exact h4) (IRS.skip hI rfl)) (by norm_num) ?_
+        refine IRS.mono (K := 0 + 2) (IRS.ifT (by omega) (IRS.skip hI rfl)) (by norm_num) ?_
         rintro c' rfl
         refine ⟨hd, by omega, ⟨fun h => by omega, fun h => absurd ⟨hδ, hdl, by omega⟩ h.2.2⟩,
           fun h => by omega, fun _ _ _ _ => rfl, rfl⟩
       · rw [k0] at h4
-        refine IRS.mono (K := 1 + 2) (IRS.ifF (by rw [k0]; exact h4) (irs_const hI hsc hW))
+        refine IRS.mono (K := 1 + 2) (IRS.ifF (by omega) (irs_const hI hsc hW))
           (by norm_num) ?_
         rintro c' ⟨v1, v2, v3⟩
         refine ⟨by rw [v2 _ nV.symm, hd], by omega, ⟨fun _ => ⟨hdE, fun h => h1 h.2.1,
           fun h => by omega⟩, fun _ => v1⟩, fun _ => by rw [v2 _ nVP.symm, hps, hψ],
           fun r _ h2' _ => v2 r h2', v3⟩
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 /-- **The offset and validity of an arrival edge.** -/
 theorem mapC_irs {J : Merge.Junction} (hI : IInv W c₀ c) (hK₀ : Consts c₀) (hM₀ : MapK J c₀)
     (hpA : c.nreg (eA + 1) < (chainModel J.left).W.n)
@@ -188,14 +184,13 @@ theorem mapC_irs {J : Merge.Junction} (hI : IInv W c₀ c) (hK₀ : Consts c₀)
     unfold b₁; split_ifs <;> omega
   set pA := c.nreg (eA + 1) with hpAd
   set d := (pA + n₁ - b₁ J) % n₁ with hdd
-  have hsD : IScr cD := iscr_sw' (by norm_num) (by norm_num)
-  have hsV : IScr cV := iscr_sw' (by norm_num) (by norm_num)
-  have hsP : IScr cPs := iscr_sw' (by norm_num) (by norm_num)
-  have nD : ∀ r, r = cD → r ≠ eA + 2 := by rintro r rfl; unfold cD eA sw; omega
-  -- 1. `cD := pA + n₁ - b₁`
+  have hsD : IScr cD := iscr_sw'
+  have hsV : IScr cV := iscr_sw'
+  have hsP : IScr cPs := iscr_sw'
+  have nD : ∀ r, r = cD → r ≠ eA + 2 := by grind [cD, eA, sw]
   have hok1 : okB W c.nmem [.addN cD (eA + 1) cN1, .subN cD cD cB1] c.nreg :=
     ⟨⟨hsD, by rw [hM.n1]; omega⟩, hsD, trivial⟩
-  refine IRS.seq (K₂ := 18) (IRS.block _ hI hok1) ?_ |>.mono (by norm_num) (fun _ h => h)
+  refine IRS.seq (K₂ := 18) (IRS.block _ hI hok1) ?_ |>.weaken
   rintro c₁ hI₁ - - rfl
   simp only [regB, regI]
   set f₁ := upd (upd c.nreg cD (c.nreg (eA + 1) + c.nreg cN1)) cD
@@ -208,8 +203,7 @@ theorem mapC_irs {J : Merge.Junction} (hI : IInv W c₀ c) (hK₀ : Consts c₀)
   -- 2. `cD := d`
   obtain ⟨c₂, k₂, hk₂, ex₂, v₂, o₂⟩ := condSub_exec (P := P) (c := { c with nreg := f₁ })
     hI₁.hw cD cD cN1
-  refine IRS.seq (K₁ := 3) (K₂ := 15) (irs_of_out hI₁ ex₂ hk₂ o₂ (by simp [hsD])) ?_ |>.mono
-    (by norm_num) (fun _ h => h)
+  refine IRS.seq (K₁ := 3) (K₂ := 15) (irs_of_out hI₁ ex₂ hk₂ o₂ (by simp [hsD])) ?_ |>.weaken
   rintro c₂ hI₂ - - rfl
   obtain ⟨or₂, -, om₂, -, -⟩ := o₂
   have hn1 : f₁ cN1 = n₁ := by rw [o1 _ (by unfold cN1 cD sw; omega), hM.n1]
@@ -225,16 +219,16 @@ theorem mapC_irs {J : Merge.Junction} (hI : IInv W c₀ c) (hK₀ : Consts c₀)
   have hm2 : c₂.nmem = c.nmem := om₂
   -- 3. `cV := 0`, `cPs := d`
   have hok3 : okB W c₂.nmem [.constN cV 0, .copyN cPs cD] c₂.nreg := ⟨⟨hsV, by omega⟩, hsP, trivial⟩
-  refine IRS.seq (K₂ := 13) (IRS.block _ hI₂ hok3) ?_ |>.mono (by norm_num) (fun _ h => h)
+  refine IRS.seq (K₂ := 13) (IRS.block _ hI₂ hok3) ?_ |>.weaken
   rintro c₃ hI₃ - - rfl
-  simp only [regB, regI]
+  simp [regB, regI]
   have nV : cV ≠ cD := by unfold cV cD sw; omega
   have nP : cPs ≠ cD := by unfold cPs cD sw; omega
   have nVP : cV ≠ cPs := by unfold cV cPs sw; omega
   set f₃ := upd (upd c₂.nreg cV 0) cPs (upd c₂.nreg cV 0 cD) with hf₃
-  have d3 : f₃ cD = d := by rw [hf₃, upd_other _ _ _ nP.symm, upd_other _ _ _ nV.symm, vd]
-  have v3 : f₃ cV = 0 := by rw [hf₃, upd_other _ _ _ nVP, upd_same]
-  have p3 : f₃ cPs = d := by rw [hf₃, upd_same, upd_other _ _ _ nV.symm, vd]
+  have d3 : f₃ cD = d := by grind
+  have v3 : f₃ cV = 0 := by rfl
+  have p3 : f₃ cPs = d := by grind
   have o3 : ∀ r, r ≠ cD → r ≠ cV → r ≠ cPs → f₃ r = c.nreg r := fun r h1 h2 h3 => by
     rw [hf₃, upd_other _ _ _ h3, upd_other _ _ _ h2, o2 r h1]
   have e2 : f₃ (eA + 2) = c.nreg (eA + 2) :=

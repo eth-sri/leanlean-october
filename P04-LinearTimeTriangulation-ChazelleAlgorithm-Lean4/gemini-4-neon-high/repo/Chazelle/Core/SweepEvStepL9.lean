@@ -57,7 +57,6 @@ theorem comp_new {j : ℕ} (hj : j < 2 * N₂.nChords) (hv : ValidJ J (Qof P) N�
   exact (originTask J (Qof P) N₂ hP S.E.hNF₂ (F₂plus_chordFamily S.E)).2 t'.1 j hj' hj
     haR' hav' hat' hl' haR hav hat hlt' hte
 
-set_option maxHeartbeats 2000000 in
 /-- **The table up to the next key.** -/
 theorem tab' : TabInv P J N₂ c' (keyOff P J c') := by
   have hsome := stp_key_some S.hI S.hd
@@ -74,7 +73,7 @@ theorem tab' : TabInv P J N₂ c' (keyOff P J c') := by
   have l2 := S.L.lay2
   have l4 := S.L.lay4
   have hTc : ∀ x, x < c.nreg cTB + 6 * N₂.nChords → c'.nmem x = co.nmem x := fun x hx =>
-    hmK x (by omega) (Or.inl (by rw [elB, elC]; omega))
+    hmK x (by omega) (Or.inl (by omega))
   have hTs : ∀ x, x < c.nreg cTB + 6 * N₂.nChords → cs.nmem x = c.nmem x := fun x hx =>
     hmemS x (by omega)
   have hlt := (stp_next_key S.E S.L S.hI S.hd).1
@@ -90,20 +89,14 @@ theorem tab' : TabInv P J N₂ c' (keyOff P J c') := by
     hTc _ (by omega)
   rw [hT0, hT1, hT2]
   -- a flag of the key stays
-  have hkeep : c.nmem (c.nreg cTB + 3 * j) = 1 → co.nmem (c.nreg cTB + 3 * j) = 1 := by
-    intro h
-    rcases hslot with ⟨s0, -, -⟩ | ⟨e, h', -, f0, -⟩
-    · rw [s0, hTs _ (by omega), h]
-    · exact f0
+  have hkeep : c.nmem (c.nreg cTB + 3 * j) = 1 → co.nmem (c.nreg cTB + 3 * j) = 1 := by grind
   refine ⟨?_, ?_, fun hv hlt' p t hA hpt hL hle => ?_⟩
   · rcases hslot with ⟨s0, -, -⟩ | ⟨e, h', -, f0, -⟩
-    · rw [s0, hTs _ (by omega)]; exact o0
+    · grind
     · rw [f0]
   · intro hf
     rcases hslot with ⟨s0, s1, s2⟩ | ⟨e, h', hmA, f0, f1, f2⟩
-    · rw [s0, hTs _ (by omega)] at hf
-      rw [s1, s2, hTs _ (by omega), hTs _ (by omega)]
-      exact o1 hf
+    · grind
     · rw [f1, f2]
       exact (S.hBA.acc _ hmA).2.2
   · by_cases hc : oW J (p + t) ≤ keyOff P J c

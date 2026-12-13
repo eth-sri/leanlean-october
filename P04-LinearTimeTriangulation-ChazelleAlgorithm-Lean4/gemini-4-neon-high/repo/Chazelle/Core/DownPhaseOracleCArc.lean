@@ -72,15 +72,14 @@ theorem sub_ee_le : ee ≤ L := by
 include h in
 theorem sub_he' : ee < L ∨ (ee = L ∧ eh = 0) := by
   rcases h.hee with ⟨h0, h1⟩ | ⟨-, h1, -⟩
-  · exact Or.inr ⟨h1, h0⟩
-  · exact Or.inl (by omega)
+  all_goals omega
 
 include h in
 theorem sub_keyCeil : keyCeil ee ((interiorModel Q).param Q ⟨(u + ee) % Q.n, eh⟩) = L := by
   unfold keyCeil
   rcases h.hee with ⟨h0, h1⟩ | ⟨h0, h1, h2⟩
-  · rw [ite_eq_left (by rw [h0]; rfl)]; exact h1
-  · rw [ite_eq_right h2.ne']; exact h1
+  · simp_all
+  · rwa [ite_eq_right h2.ne']
 
 include h in
 /-- **The chain arc of a subarc, no split.** -/
@@ -210,9 +209,7 @@ theorem chainArcs_two (hs : L < tau Q u L h.h1 h.h2) {γ : ℕ} (hγ : L ≤ γ)
       rw [key_eq, key_eq, hpe, param_zero, show ((6 : ℕ) : ℝ) + 0 = ((6 : ℕ) : ℝ) + 0 from rfl]
       rw [hw]
       have := keyCeil_le_succ (e := ee - L₁) (f := (interiorModel Q).param Q ⟨(u + ee) % Q.n, eh⟩)
-      have hk2 : keyCeil (ee - L₁) ((interiorModel Q).param Q ⟨(u + ee) % Q.n, eh⟩) ≤ L := by
-        unfold keyCeil at hk ⊢
-        split_ifs at hk ⊢ <;> omega
+      have hk2 : keyCeil (ee - L₁) ((interiorModel Q).param Q ⟨(u + ee) % Q.n, eh⟩) ≤ L := by omega
       omega
 
 end

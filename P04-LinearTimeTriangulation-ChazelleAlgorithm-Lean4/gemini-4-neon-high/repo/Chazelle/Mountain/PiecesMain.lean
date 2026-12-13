@@ -68,19 +68,11 @@ variable {P : Polygon}
 theorem ray_nbr {v a z : Point} (hz2 : z.2 = v.2) (hz1 : z.1 ≠ v.1)
     (h : z ∈ Chazelle.segment v a) : a.2 = v.2 ∧ 0 < (z.1 - v.1) * (a.1 - v.1) := by
   obtain ⟨t, ht0, ht1, he⟩ := h
-  have e1 : z.1 - v.1 = t * (a.1 - v.1) := by
-    have := congrArg Prod.fst he; simp only at this; linarith
-  have e2 : t * (a.2 - v.2) = 0 := by
-    have := congrArg Prod.snd he; simp only at this; linarith
-  have ht : t ≠ 0 := by
-    rintro rfl
-    rw [zero_mul] at e1
-    exact hz1 (by linarith)
-  have ha : a.1 - v.1 ≠ 0 := by
-    intro h'
-    rw [h', mul_zero] at e1
-    exact hz1 (by linarith)
-  refine ⟨?_, ?_⟩
+  have e1 : z.1 - v.1 = t * (a.1 - v.1) := by simp_all
+  have e2 : t * (a.2 - v.2) = 0 := by simp_all
+  have ht : t ≠ 0 := by simp_all
+  have ha : a.1 - v.1 ≠ 0 := by simp_all
+  constructor
   · rcases mul_eq_zero.1 e2 with h' | h'
     · exact absurd h' ht
     · linarith
@@ -94,22 +86,22 @@ theorem exists_ball_lerp_interior {Q : Polygon} (hQ : Q.Simple) {k : ℕ} (hk : 
     ∃ r > 0, ∀ p ∈ ball (Q.vtx k) r, p ∈ Q.filled \ Q.boundary →
       ∀ s ∈ Ico (0 : ℝ) 1, lerp p (Q.vtx k) s ∈ Q.filled \ Q.boundary := by
   have hn := simple_three_le hQ
-  set v := Q.vtx k with hv
-  set a := Q.vtx (prevIdx Q k) with ha
+  set v := Q.vtx k
+  set a := Q.vtx (prevIdx Q k)
   set b := Q.vtx ((k + 1) % Q.n) with hb
   obtain ⟨r₁, hr₁, hball⟩ := Chazelle.Existence.boundary_near_vtx hQ hk
   have hav : 0 < dist a v :=
     dist_pos.2 (simple_vtx_ne hQ (prevIdx_lt Q hk) hk (prevIdx_ne Q hn hk))
   have hbv : 0 < dist b v := dist_pos.2 (simple_vtx_succ_ne hQ hk).symm
   set r := min r₁ (min (dist a v) (dist b v)) with hr
-  have hr0 : 0 < r := lt_min hr₁ (lt_min hav hbv)
+  have hr0 : 0 < r := by simp_all
   refine ⟨r, hr0, fun p hp hpi => ?_⟩
   have hpv : dist p v < r := hp
   set S := lerp p v '' Ico (0 : ℝ) 1 with hS
   have hSball : S ⊆ ball v r := by
     rintro _ ⟨t, ht, rfl⟩
     rw [Geometry.lerp_eq_smul_add_smul]
-    exact (convex_ball v r) hp (mem_ball_self hr0) (by linarith [ht.2]) ht.1 (by ring)
+    exact (convex_ball v r) hp (mem_ball_self hr0) (by grind) ht.1 (by ring)
   have hSb : ∀ x ∈ S, x ∉ Q.boundary := by
     rintro _ ⟨t, ht, rfl⟩ hxb
     have hx := hSball ⟨t, ht, rfl⟩
@@ -167,11 +159,10 @@ theorem edge_pts_eventually {g c u : ℕ} (hNH : NonHoriz P g)
   filter_upwards [Ioo_mem_nhdsGT hs₀] with s hs
   have hsd : s * ((P.vtx u).2 - y₁) < y₂ - y₁ := by
     have := (lt_div_iff₀ hd).1 hs.2; linarith
-  have h2 : (lerp (P.vtx c) (P.vtx u) s).2 = y₁ + s * ((P.vtx u).2 - y₁) := by
-    simp only [lerp_snd, hcy]
+  have h2 : (lerp (P.vtx c) (P.vtx u) s).2 = y₁ + s * ((P.vtx u).2 - y₁) := by simp_all
   refine ⟨y₁ + s * ((P.vtx u).2 - y₁), by nlinarith [hs.1], by linarith, ?_⟩
   have hmem : lerp (P.vtx c) (P.vtx u) s ∈ P.edge g := by
-    rw [← hseg]; exact lerp_mem_segment _ _ hs.1.le (by linarith [hs.2])
+    rw [← hseg]; exact lerp_mem_segment _ _ hs.1.le (by grind)
   have hx := ((mem_edge_iff_edgeX hNH).1 hmem).2
   rw [h2] at hx
   exact point_ext hx h2
@@ -194,16 +185,12 @@ theorem corner_edge (hP : P.Simple) (D : TrapData P) {c g : ℕ} (hc : c < P.n)
     rcases hg with rfl | rfl
     · exact ⟨D.isTrap.hi, D.isTrap.nhL, D.isTrap.botL, D.isTrap.topL⟩
     · exact ⟨D.isTrap.hj, D.isTrap.nhR, D.isTrap.botR, D.isTrap.topR⟩
-  have h12 : D.y₁ < D.y₂ := D.isTrap.bot_lt.trans D.isTrap.lt_top
+  have h12 := D.isTrap.bot_lt.trans D.isTrap.lt_top
   have hmem : P.vtx c ∈ P.edge g :=
     (mem_edge_iff_edgeX hNH).2 ⟨⟨by rw [hcy]; exact hbot, by rw [hcy]; linarith⟩,
       by rw [hcy]; exact hcx⟩
   -- the height of the other endpoint
-  have hu2of : ∀ u : ℕ, edgeTop P g = max (P.vtx c).2 (P.vtx u).2 → D.y₂ ≤ (P.vtx u).2 := by
-    intro u hmax
-    rcases le_total (P.vtx c).2 (P.vtx u).2 with h | h
-    · rw [max_eq_right h] at hmax; rw [← hmax]; exact htop
-    · rw [max_eq_left h, hcy] at hmax; linarith
+  have hu2of : ∀ u : ℕ, edgeTop P g = max (P.vtx c).2 (P.vtx u).2 → D.y₂ ≤ (P.vtx u).2 := by grind
   rcases (simple_vtx_mem_edge_iff hP hc hgn).1 hmem with hgc | hgc
   · -- `g = c`
     have hseg : Chazelle.segment (P.vtx c) (P.vtx ((c + 1) % P.n)) = P.edge g := by
@@ -213,7 +200,7 @@ theorem corner_edge (hP : P.Simple) (D : TrapData P) {c g : ℕ} (hc : c < P.n)
       edge_pts_eventually hNH hseg hcy h12 hu2⟩
     intro c' hc' hmem'
     rcases (simple_vtx_mem_edge_iff hP hc' hgn).1 hmem' with h | h
-    · left; rw [← h, hgc]
+    · omega
     · right; rw [← prevIdx_succ P hc', ← h, hgc]
   · -- `g = prevIdx c`
     have hseg : Chazelle.segment (P.vtx c) (P.vtx (prevIdx P c)) = P.edge g := by
@@ -224,7 +211,7 @@ theorem corner_edge (hP : P.Simple) (D : TrapData P) {c g : ℕ} (hc : c < P.n)
       edge_pts_eventually hNH hseg hcy h12 hu2⟩
     intro c' hc' hmem'
     rcases (simple_vtx_mem_edge_iff hP hc' hgn).1 hmem' with h | h
-    · right; rw [← h, hgc]
+    · omega
     · left; rw [← prevIdx_succ P hc', ← h, hgc, prevIdx_succ P hc]
 
 end TrapData
@@ -249,9 +236,7 @@ theorem IsPiece.base_nbr (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) {m : 
 theorem exists_small_pos {a b c : ℝ} (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) :
     ∃ ε, 0 < ε ∧ ε ≤ a ∧ ε < b ∧ ε < c := by
   refine ⟨min a (min b c) / 2, by positivity, ?_, ?_, ?_⟩
-  · have := min_le_left a (min b c); linarith [lt_min ha (lt_min hb hc)]
-  · have := (min_le_right a (min b c)).trans (min_le_left b c); linarith [lt_min ha (lt_min hb hc)]
-  · have := (min_le_right a (min b c)).trans (min_le_right b c); linarith [lt_min ha (lt_min hb hc)]
+  all_goals grind
 
 /-- **Initial analysis at the lowest vertex of a piece.**  Let `m` be the position of the
 `ylexLT`-lowest vertex of the piece `Q = subPoly P l`.  There are an edge `e` of `P` whose only
@@ -270,10 +255,10 @@ theorem piece_initial (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) {m : ℕ
       P.vtx w ≠ P.vtx uP ∧ (StateL P l e w ∨ StateR P l e w) := by
   set Q := subPoly P l with hQdef
   have hQ : Q.Simple := hl.simple
-  have hQn : Q.n = l.length := by rw [hQdef, n_subPoly]
-  have hmQ : m < Q.n := hm.1
-  have hml : m < l.length := hQn ▸ hmQ
-  have hmP : l.getD m 0 < P.n := hl.getD_lt hml
+  have hQn : Q.n = l.length := by simp_all
+  have hmQ := hm.1
+  have hml := hQn ▸ hmQ
+  have hmP := hl.getD_lt hml
   set mP := l.getD m 0 with hmPdef
   set v := P.vtx mP with hvdef
   have hvm : Q.vtx m = v := IsPiece.vtx_eq hml
@@ -308,26 +293,26 @@ theorem piece_initial (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) {m : ℕ
     intro ε hε h1 h2 hz
     have hzL : ((v.1 - ε, v.2) : Point) ∈ ball v rL := by
       rw [mem_ball_iff_abs]
-      simp only [sub_self, abs_zero, sub_sub_cancel_left, abs_neg]
-      exact ⟨by rw [abs_of_pos hε]; exact h1, hrL⟩
+      simp [sub_self, abs_zero, sub_sub_cancel_left, abs_neg]
+      grind
     have hzB : ((v.1 - ε, v.2) : Point) ∈ ball v rB := by
       rw [mem_ball_iff_abs]
-      simp only [sub_self, abs_zero, sub_sub_cancel_left, abs_neg]
-      exact ⟨by rw [abs_of_pos hε]; exact h2, hrB⟩
+      simp [sub_self, abs_zero, sub_sub_cancel_left, abs_neg]
+      grind
     have hlt : ylexLT ((v.1 - ε, v.2) : Point) v := Or.inr ⟨rfl, by simp only; linarith⟩
     have hzb : ((v.1 - ε, v.2) : Point) ∈ Q.boundary := by
       by_contra h
       exact hLE _ hzL hlt ⟨hz, h⟩
-    obtain ⟨j, hj, hj2, hj1⟩ := hray _ hzB hzb rfl (by simp only; linarith)
+    obtain ⟨j, hj, hj2, hj1⟩ := hray _ hzB hzb rfl (by linarith)
     have hjlt : (Q.vtx j).1 < v.1 := by
-      simp only [sub_sub_cancel_left] at hj1; nlinarith
+      simp [sub_sub_cancel_left] at hj1; nlinarith
     exact ylexLT_asymm (hnb j hj) (Or.inr ⟨hj2, hjlt⟩)
   -- an interior point near `v`, above `v`
   set r := min (min rL rB) (min rS rT) with hr
-  have hr0 : 0 < r := lt_min (lt_min hrL hrB) (lt_min hrS hrT)
-  have hrL' : r ≤ rL := (min_le_left _ _).trans (min_le_left _ _)
-  have hrS' : r ≤ rS := (min_le_right _ _).trans (min_le_left _ _)
-  have hrT' : r ≤ rT := (min_le_right _ _).trans (min_le_right _ _)
+  have hr0 : 0 < r := by simp_all
+  have hrL' : r ≤ rL := by simp_all
+  have hrS' : r ≤ rS := by simp_all
+  have hrT' : r ≤ rT := by simp_all
   have hvb : v ∈ Q.boundary := by rw [← hvm]; exact vtx_mem_boundary Q hmQ
   obtain ⟨z, hzi, hzd⟩ :=
     Metric.mem_closure_iff.1 (boundary_subset_closure_interior hQ hvb) r hr0
@@ -354,7 +339,7 @@ theorem piece_initial (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) {m : ℕ
     have e : lerp p v s = lerp v p (1 - s) := by
       rw [Geometry.point_ext_iff]; simp only [lerp_fst, lerp_snd]; constructor <;> ring
     rw [e]
-    exact lerp_mem_trapSet hvc hpD (by linarith [hs.2]) (by linarith [hs.1])
+    exact lerp_mem_trapSet hvc hpD (by grind) (by grind)
   -- common facts
   have h12 : D.y₁ < D.y₂ := D.isTrap.bot_lt.trans D.isTrap.lt_top
   have hvy : v.2 = D.y₁ := hmS.2.1
@@ -375,10 +360,6 @@ theorem piece_initial (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) {m : ℕ
     obtain ⟨ε, hε0, hε1, hεL, hεB⟩ := exists_small_pos (by linarith : 0 < edgeX P D.j D.y₁ - v.1)
       hrL hrB
     have hzf := hfill ε hε0 hε1
-    have hzL : ((v.1 + ε, D.y₁) : Point) ∈ ball v rL := by
-      rw [mem_ball_iff_abs]
-      simp only [add_sub_cancel_left, ← hvy, sub_self, abs_zero]
-      exact ⟨by rw [abs_of_pos hε0]; exact hεL, hrL⟩
     have hzB : ((v.1 + ε, D.y₁) : Point) ∈ ball v rB := by
       rw [mem_ball_iff_abs]
       simp only [add_sub_cancel_left, ← hvy, sub_self, abs_zero]
@@ -407,7 +388,7 @@ theorem piece_initial (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) {m : ℕ
     obtain ⟨j, hj, hj2, hj1⟩ := hray _ hzB hzb (by simp only; rw [hvy])
       (by simp only; linarith)
     have hja : v.1 < (Q.vtx j).1 := by
-      simp only [add_sub_cancel_left] at hj1; nlinarith
+      simp [add_sub_cancel_left] at hj1; nlinarith
     have hjl : j < l.length := by
       rcases hj with rfl | rfl
       · exact hprevl
@@ -438,10 +419,8 @@ theorem piece_initial (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) {m : ℕ
       rcases hpe.edge_of_mem_boundary hP hmP haP hs₀ hs₀v hs₀a D.isTrap.hj hs₀e with
         ⟨h1, h2⟩ | ⟨h1, h2⟩
       · apply D.isTrap.nhR
-        show (P.vtx D.j).2 = (P.vtx ((D.j + 1) % P.n)).2
         rw [← h2, ← h1]; exact hj2.symm
       · apply D.isTrap.nhR
-        show (P.vtx D.j).2 = (P.vtx ((D.j + 1) % P.n)).2
         rw [← h2, ← h1]; exact hj2
     have haS : l.getD j 0 ∈ sideVtxSet P D.i D.j D.y₁ :=
       ⟨haP, hj2.trans hvy, by linarith, hax⟩
@@ -466,7 +445,7 @@ theorem piece_initial (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) {m : ℕ
       have hvlt : v.1 < (P.vtx D.bot).1 := lt_of_le_of_ne hvbx (fun h => hne
         (simple_vtx_inj hP hmP hbmem.1 (point_ext h (hvy.trans hbmem.2.1.symm))))
       have hdv : 0 < det (P.vtx D.bot) (P.vtx D.top) v := by
-        rw [D.det_bot_top hP, hvy]; simp only [sub_self, mul_zero, zero_sub]; nlinarith
+        rw [D.det_bot_top hP, hvy]; simp [sub_self, mul_zero, zero_sub]; nlinarith
       set dp := det (P.vtx D.bot) (P.vtx D.top) p with hdp
       set dv := det (P.vtx D.bot) (P.vtx D.top) v with hdv'
       have hden : dp - dv < 0 := by linarith
@@ -489,7 +468,7 @@ theorem piece_initial (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) {m : ℕ
       refine D.mem_closure_cellR hP (D.mem_closedTrap_bot (by linarith) (by linarith))
         (fun _ => ?_)
       rw [D.det_bot_top hP, ← hmb]
-      simp only [sub_self, mul_zero, zero_sub]
+      simp [sub_self, mul_zero, zero_sub]
       nlinarith
     obtain ⟨u, hu, hadj, -, hon, hev⟩ := D.corner_edge hP hmP (Or.inr rfl) hvy hvcorner
     have hunbr := hl.base_nbr hP hml hu hadj hSR (hev.mono fun s ⟨h, h1, h2, he⟩ => by
@@ -515,7 +494,7 @@ theorem piece_initial (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) {m : ℕ
       refine D.mem_closure_cellL hP (D.mem_closedTrap_bot (by linarith) (by linarith))
         (fun _ => ?_)
       rw [D.det_bot_top hP]
-      simp only [sub_self, mul_zero, zero_sub]
+      simp [sub_self, mul_zero, zero_sub]
       nlinarith
     obtain ⟨u₀, hu₀, hadj₀, hseg₀, hon₀, hev₀⟩ := D.corner_edge hP hmP (Or.inl rfl) hvy hvcornerL
     have hu₀nbr := hl.base_nbr hP hml hu₀ hadj₀ hSL (hev₀.mono fun s ⟨h, h1, h2, he⟩ => by
@@ -581,8 +560,7 @@ theorem piece_initial (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) {m : ℕ
           · exact Or.inr (h2.trans h1.symm)
           · exact Or.inr (h2.trans h1.symm)
           · exact Or.inl (h2.trans h0.symm)
-          · exact absurd (h0.trans h1.symm) hu01
-          · exact absurd (h0.trans h1.symm) hu01
+          all_goals exact absurd (h0.trans h1.symm) hu01
         rcases htop with h | h
         · refine ⟨D.j, u₁, D.top, D.isTrap.hj, hu₁, D.top_lt hP, hon₁, hu₁nbr, hwnbr,
             by rw [h]; exact hu01, Or.inr ⟨D, rfl, hSR, Or.inr (D.isTrap.topVtx_mem hP D.free)⟩⟩
@@ -620,7 +598,7 @@ theorem walk_chain (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) (St : ℕ �
     (h01 : ylexLT ((subPoly P l).vtx (f 0)) ((subPoly P l).vtx (f 1))) :
     ∀ k, k + 1 < l.length →
       ylexLT ((subPoly P l).vtx (f k)) ((subPoly P l).vtx (f (k + 1))) := by
-  set Q := subPoly P l with hQdef
+  set Q := subPoly P l
   have main : ∀ k, 1 ≤ k → k < l.length →
       St (l.getD (f k) 0) ∧ ylexLT (Q.vtx (f (k - 1))) (Q.vtx (f k)) := by
     intro k
@@ -629,7 +607,7 @@ theorem walk_chain (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) (St : ℕ �
     | succ k ih =>
       intro _ hk
       rcases Nat.eq_zero_or_pos k with rfl | hkpos
-      · exact ⟨h1, h01⟩
+      · simp_all
       · obtain ⟨hSt, hlt⟩ := ih hkpos (by omega)
         obtain ⟨w, hw, hStw, hcw, hnbw⟩ := htr k hkpos (by omega) hSt
         have hvk : Q.vtx (f k) = P.vtx (l.getD (f k) 0) := IsPiece.vtx_eq (hf k)
@@ -646,14 +624,12 @@ theorem walk_chain (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) (St : ℕ �
           · have e := h.trans ha.symm
             rw [e] at hcw
             exact absurd hcw (ylexLT_asymm hlt)
-        refine ⟨?_, ?_⟩
+        constructor
         · have hwe : w = l.getD (f (k + 1)) 0 :=
             simple_vtx_inj hP hw (hl.getD_lt (hf _)) (hw'.trans (IsPiece.vtx_eq (hf _)))
-          rw [← hwe]; exact hStw
+          rwa [← hwe]
         · rw [show k + 1 - 1 = k by omega, ← hw']; exact hcw
-  intro k hk
-  have := (main (k + 1) (by omega) hk).2
-  rwa [show k + 1 - 1 = k by omega] at this
+  grind
 
 /-- The predecessor of a residue. -/
 theorem prevIdx_mod_add_sub {Q : Polygon} {N : ℕ} (hQN : Q.n = N) (hN : 0 < N) (x : ℕ) :
@@ -680,12 +656,12 @@ theorem mono_of_walk (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) {m : ℕ}
     (hwu : P.vtx w ≠ P.vtx uP) (hSt : St w) :
     ∃ a < l.length, IsMonoAt (subPoly P l) a := by
   set Q := subPoly P l with hQdef
-  set N := l.length with hNdef
+  set N := l.length
   have hQ : Q.Simple := hl.simple
   have hQn : Q.n = N := by rw [hQdef, n_subPoly]
-  have hN3 : 3 ≤ N := hQn ▸ simple_three_le hQ
+  have hN3 := hQn ▸ simple_three_le hQ
   have hN0 : 0 < N := by omega
-  have hmQ : m < Q.n := hQn ▸ hml
+  have hmQ := hQn ▸ hml
   have hprevN : prevIdx Q m = (m + (N - 1)) % N := by
     unfold prevIdx; rw [hQn, show m + N - 1 = m + (N - 1) by omega]
   -- vertices at positions
@@ -694,10 +670,7 @@ theorem mono_of_walk (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) {m : ℕ}
     fun hk hc h => simple_vtx_inj hP hc (hl.getD_lt hk) (h.trans (hvtx hk))
   rcases hu with hu | hu
   · -- forward walk: the base is the edge from position `m - 1` to position `m`
-    have hwn' : P.vtx w = Q.vtx ((m + 1) % N) := by
-      rcases hwn with h | h
-      · exact absurd (h.trans hu.symm) hwu
-      · exact h
+    have hwn' : P.vtx w = Q.vtx ((m + 1) % N) := by simp_all
     set f : ℕ → ℕ := fun k => (m + k) % N with hfdef
     have hf : ∀ k, f k < N := fun k => Nat.mod_lt _ hN0
     have hfinj : ∀ k k', k < N → k' < N → f k = f k' → k = k' := fun k k' hk hk' h =>
@@ -724,7 +697,7 @@ theorem mono_of_walk (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) {m : ℕ}
             ((hl.getD_inj (hf k) (prevIdx_lt Q hmQ |>.trans_eq hQn) hu').trans hfN.symm)
           omega)
       (by
-        have := hidx (hf 1) hw (by rw [hwn']); rw [← this]; exact hSt)
+        have := hidx (hf 1) hw (by omega); rw [← this]; exact hSt)
       (by
         rw [hf0]
         refine hmin _ (hf 1) (fun h => ?_)
@@ -736,7 +709,7 @@ theorem mono_of_walk (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) {m : ℕ}
       intro q
       rw [← Nat.mod_add_mod, prevIdx_succ Q hmQ, hQn]
     rw [hpos, hpos]
-    exact chain p (by have := hp; rw [hQn] at this; exact this)
+    exact chain p (by omega)
   · -- backward walk: the base is the edge from position `m` to position `m + 1`
     have hwn' : P.vtx w = Q.vtx (prevIdx Q m) := by
       rcases hwn with h | h
@@ -752,7 +725,7 @@ theorem mono_of_walk (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) {m : ℕ}
         Nat.add_mul_mod_self_left]
     have hfeq : ∀ k x, x < N → (x + k) % N = m % N → f k = x := by
       intro k x hx h
-      have h1 : f k + k ≡ x + k [MOD N] := (hkey k).trans h.symm
+      have h1 := (hkey k).trans h.symm
       exact Nat.ModEq.eq_of_lt_of_lt (Nat.ModEq.add_right_cancel' k h1) (hf k) hx
     have hfinj : ∀ k k', k < N → k' < N → f k = f k' → k = k' := by
       intro k k' hk hk' h
@@ -760,7 +733,7 @@ theorem mono_of_walk (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) {m : ℕ}
         show (f k + k) % N = (f k + k') % N
         rw [hkey k, h, hkey k']
       exact Nat.ModEq.eq_of_lt_of_lt (Nat.ModEq.add_left_cancel' _ h1) hk hk'
-    have hf0 : f 0 = m := by simp only [hfdef, mul_zero, add_zero]; exact Nat.mod_eq_of_lt hml
+    have hf0 : f 0 = m := by simp [hfdef, mul_zero, add_zero]; exact Nat.mod_eq_of_lt hml
     have hfN : f (N - 1) = (m + 1) % N := by
       apply hfeq _ _ (Nat.mod_lt _ hN0)
       rw [Nat.mod_add_mod, show m + 1 + (N - 1) = m + N by omega, Nat.add_mod_right]
@@ -791,8 +764,8 @@ theorem mono_of_walk (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) {m : ℕ}
           omega)
       (by
         have h1 : f 1 = prevIdx Q m := by
-          simp only [hfdef, mul_one]; rw [hprevN]
-        have := hidx (hf 1) hw (by rw [hwn', h1]); rw [← this]; exact hSt)
+          simp [hfdef, mul_one]; rw [hprevN]
+        have := hidx (hf 1) hw (by grind); rw [← this]; exact hSt)
       (by
         rw [hf0]
         refine hmin _ (hf 1) (fun h => ?_)
@@ -820,17 +793,13 @@ theorem piece_isMonoAt (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) :
     ∃ a < l.length, IsMonoAt (subPoly P l) a := by
   set Q := subPoly P l with hQdef
   have hQ : Q.Simple := hl.simple
-  have hQn : Q.n = l.length := by rw [hQdef, n_subPoly]
+  have hQn : Q.n = l.length := by simp_all
   obtain ⟨m, hm, hmin⟩ := exists_isLocMin hQ
-  have hml : m < l.length := hQn ▸ hm.1
+  have hml := hQn ▸ hm.1
   have hmin' : ∀ j < l.length, j ≠ m → ylexLT (Q.vtx m) (Q.vtx j) :=
     fun j hj hjm => hmin j (hQn ▸ hj) hjm
   obtain ⟨e, uP, w, he, huP, hw, hon, hu, hwn, hwu, hst⟩ := piece_initial hP hl hm hmin
-  have hnot : ∀ c, c < P.n → c ≠ l.getD m 0 → c ≠ uP → P.vtx c ∉ P.edge e := by
-    intro c hc h1 h2 hce
-    rcases hon c hc hce with h | h
-    · exact h1 h
-    · exact h2 h
+  have hnot : ∀ c, c < P.n → c ≠ l.getD m 0 → c ≠ uP → P.vtx c ∉ P.edge e := by grind
   rcases hst with hst | hst
   · exact mono_of_walk hP hl hml hmin' (StateL P l e) huP hw
       (fun k hk h1 h2 hSk => StateL.step hP hl he hk rfl hSk
@@ -871,7 +840,7 @@ theorem rev_endpoints (hn : R.n = Q.n) (hv : ∀ k < Q.n, R.vtx k = Q.vtx (Q.n -
   · have hk' : k = Q.n - 1 := by omega
     rw [show Q.n - 1 + 1 = Q.n by omega, Nat.mod_self, show k + 1 = Q.n by omega, Nat.mod_self,
       hv k hk, hv 0 (by omega)]
-    exact ⟨by congr 1; omega, rfl⟩
+    simp_all
 
 /-- Edge `k` of the reversed polygon is edge `revEdge n k` of `Q`. -/
 theorem rev_edge (hn : R.n = Q.n) (hv : ∀ k < Q.n, R.vtx k = Q.vtx (Q.n - 1 - k)) {k : ℕ}
@@ -890,8 +859,7 @@ theorem rev_boundary (hn : R.n = Q.n) (hv : ∀ k < Q.n, R.vtx k = Q.vtx (Q.n - 
     exact ⟨_, revEdge_lt hk, by rw [← rev_edge hn hv hk]; exact hp⟩
   · rintro ⟨j, hj, hp⟩
     refine ⟨revEdge Q.n j, by rw [hn]; exact revEdge_lt hj, ?_⟩
-    rw [rev_edge hn hv (revEdge_lt hj), revEdge_revEdge hj]
-    exact hp
+    rwa [rev_edge hn hv (revEdge_lt hj), revEdge_revEdge hj]
 
 /-- **A reversed polygon has the same filled region.** -/
 theorem rev_filled (hn : R.n = Q.n) (hv : ∀ k < Q.n, R.vtx k = Q.vtx (Q.n - 1 - k)) :
@@ -903,12 +871,11 @@ theorem rev_filled (hn : R.n = Q.n) (hv : ∀ k < Q.n, R.vtx k = Q.vtx (Q.n - 1 
 theorem rev_simple (hn : R.n = Q.n) (hv : ∀ k < Q.n, R.vtx k = Q.vtx (Q.n - 1 - k))
     (hQ : Q.Simple) : R.Simple := by
   refine ⟨hn ▸ hQ.1, fun i j hi hj h => ?_, fun i j hi hj hij => ?_⟩
-  · rw [hn] at hi hj
-    rw [hv i hi, hv j hj] at h
+  all_goals (rw [hn] at hi hj)
+  · rw [hv i hi, hv j hj] at h
     have := hQ.2.1 _ _ (by omega) (by omega) h
     omega
-  · rw [hn] at hi hj
-    rw [rev_edge hn hv hi, rev_edge hn hv hj]
+  · rw [rev_edge hn hv hi, rev_edge hn hv hj]
     have hne : revEdge Q.n i ≠ revEdge Q.n j := fun h => hij (by
       have := congrArg (revEdge Q.n) h
       rwa [revEdge_revEdge hi, revEdge_revEdge hj] at this)
@@ -916,8 +883,7 @@ theorem rev_simple (hn : R.n = Q.n) (hv : ∀ k < Q.n, R.vtx k = Q.vtx (Q.n - 1 
     obtain ⟨a1, a2⟩ := rev_endpoints hn hv hi
     obtain ⟨b1, b2⟩ := rev_endpoints hn hv hj
     ext p
-    unfold Polygon.commonEndpoints
-    simp only [Set.mem_ofPred_eq]
+    simp [Polygon.commonEndpoints, Set.mem_ofPred_eq]
     rw [a1, a2, b1, b2]
     tauto
 
@@ -933,7 +899,7 @@ theorem eq_sub_of_add_mod {N u v : ℕ} (hu : u < N) (hv : v < N)
 theorem rev_chainInc (hn : R.n = Q.n) (hv : ∀ k < Q.n, R.vtx k = Q.vtx (Q.n - 1 - k))
     (h3 : 3 ≤ Q.n) {a : ℕ} (ha : a < Q.n) (h : ChainDec Q a) :
     ChainInc R ((2 * Q.n - 2 - a) % Q.n) := by
-  set N := Q.n with hN
+  set N := Q.n
   intro p hp
   rw [hn] at hp ⊢
   have hN0 : 0 < N := by omega
@@ -954,21 +920,19 @@ theorem rev_chainInc (hn : R.n = Q.n) (hv : ∀ k < Q.n, R.vtx k = Q.vtx (Q.n - 
   rw [key p (by omega), key (p + 1) (by omega)]
   have := h (N - 2 - p) (by omega)
   rw [show N - 2 - p + 1 = N - 1 - p by omega] at this
-  rw [show N - 1 - (p + 1) = N - 2 - p by omega]
-  exact this
+  rwa [show N - 1 - (p + 1) = N - 2 - p by omega]
 
 end Reverse
 
 /-- The reversed piece: its vertices are those of the piece in the opposite order. -/
 theorem vtx_subPoly_reverse (P : Polygon) (l : List ℕ) {k : ℕ} (hk : k < l.length) :
     (subPoly P l.reverse).vtx k = (subPoly P l).vtx (l.length - 1 - k) := by
-  rw [vtx_subPoly_getD P l.reverse (by rw [List.length_reverse]; exact hk), getD_reverse l hk,
+  rw [vtx_subPoly_getD P l.reverse (by grind), getD_reverse l hk,
     vtx_subPoly_getD P l (by omega)]
 
 /-- The reversed piece has the same number of vertices. -/
 theorem n_subPoly_reverse (P : Polygon) (l : List ℕ) :
-    (subPoly P l.reverse).n = (subPoly P l).n := by
-  rw [n_subPoly, n_subPoly, List.length_reverse]
+    (subPoly P l.reverse).n = (subPoly P l).n := by simp_all
 
 /-- **The reversed piece has the same filled region.** -/
 theorem filled_subPoly_reverse (P : Polygon) (l : List ℕ) :
@@ -994,7 +958,7 @@ theorem piece_isMountainAt (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) :
     have hv : ∀ k < (subPoly P l).n,
         (subPoly P l.reverse).vtx k = (subPoly P l).vtx ((subPoly P l).n - 1 - k) := by
       intro k hk; rw [n_subPoly] at hk ⊢; exact vtx_subPoly_reverse P l hk
-    have hlen : (subPoly P l).n = l.length := n_subPoly P l
+    have hlen := n_subPoly P l
     refine ⟨(2 * l.length - 2 - a) % l.length, Nat.mod_lt _ (by omega), Or.inr
       ⟨simple_subPoly_reverse hQ, by rw [hn, hlen]; exact Nat.mod_lt _ (by omega), ?_⟩⟩
     have := rev_chainInc hn hv hQ.1 haQ hc
@@ -1010,10 +974,10 @@ reversed piece has the same boundary and filled region (`boundary_subPoly_revers
 theorem piece_isMountain (hP : P.Simple) {l : List ℕ} (hl : IsPiece P l) :
     ∃ s, IsMountain ((subPoly P l).rotate s) ∨ IsMountain ((subPoly P l.reverse).rotate s) := by
   obtain ⟨a, ha, h | h⟩ := piece_isMountainAt hP hl
-  · have haQ : a < (subPoly P l).n := by rw [n_subPoly]; exact ha
+  · have haQ : a < (subPoly P l).n := by rwa [n_subPoly]
     exact ⟨(a + 1) % (subPoly P l).n, Or.inl ((isMountainAt_iff haQ).1 h)⟩
   · have haQ : a < (subPoly P l.reverse).n := by
-      rw [n_subPoly, List.length_reverse]; exact ha
+      rwa [n_subPoly, List.length_reverse]
     refine ⟨(a + 1) % (subPoly P l.reverse).n, Or.inr ((isMountainAt_iff haQ).1 h)⟩
 
 end

@@ -53,7 +53,7 @@ theorem chords_mir (Q : Polygon) : Visibility.chords Q.mir = mirF (Visibility.ch
   · rintro ⟨i, σ, hi, hσ, hD, rfl⟩
     rw [mir_n] at hi
     refine ⟨i, -σ, hi, by rcases hσ with rfl | rfl <;> norm_num, ?_, ?_⟩
-    · rw [← dirInterior_mir, neg_neg]; exact hD
+    · rwa [← dirInterior_mir, neg_neg]
     · rw [← neg_neg σ, chordSet_mir, image_mir_image_mir, neg_neg]
   · rintro ⟨i, σ, hi, hσ, hD, hc⟩
     refine ⟨i, -σ, by rw [mir_n]; exact hi, by rcases hσ with rfl | rfl <;> norm_num,
@@ -69,7 +69,7 @@ theorem adm_mir (D : Set Point) :
   constructor
   · rintro ⟨y, a, b, hch, rfl⟩
     refine ⟨y, -b, -a, ?_, hseg_mir y a b⟩
-    rw [← isHChordIn_mir, neg_neg, neg_neg]; exact hch
+    rwa [← isHChordIn_mir, neg_neg, neg_neg]
   · rintro ⟨y, a, b, hch, hc⟩
     refine ⟨y, -b, -a, isHChordIn_mir.2 hch, ?_⟩
     rw [← hseg_mir, ← hc, image_mir_image_mir]

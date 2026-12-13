@@ -68,43 +68,35 @@ theorem writeT_rs (hE : TGood P W M N c₀) (hI : TInv W c₀ c) :
       (c₀.nreg 83008 = 1 → c'.nreg 83016 = c₀.nreg 83005 ∧ c'.nreg 83017 = c.nreg 83012) ∧
       (c₀.nreg 83008 ≠ 1 → c'.nreg 83016 = c.nreg 83012 ∧ c'.nreg 83017 = c₀.nreg 83005) ∧
       Agr c c' [83015, 83016, 83017]) := by
-  have i05 : c.nreg 83005 = c₀.nreg 83005 := hI.hin _ (by norm_num) (by norm_num)
-  have i07 : c.nreg 83007 = c₀.nreg 83007 := hI.hin _ (by norm_num) (by norm_num)
-  have i08 : c.nreg 83008 = c₀.nreg 83008 := hI.hin _ (by norm_num) (by norm_num)
+  have i05 := hI.hin 83005
+  have i07 := hI.hin 83007
+  have i08 := hI.hin 83008
   have hσ := hE.hσ
   refine RS.seq (K₂ := 5) (RS.copy hI (r := 83015) (a := 83007)
     (scr_out (by norm_num) (by norm_num))) (fun c₁ hI₁ _ h₁ => ?_)
-  have a07 : c₁.nreg 83015 = c₀.nreg 83007 := by rw [h₁, upd_eq, i07]
+  have a07 : c₁.nreg 83015 = c₀.nreg 83007 := by simp_all
   have k₁ : ∀ r, r ≠ 83015 → c₁.nreg r = c.nreg r := fun r hr => by rw [h₁, upd_ne hr]
   by_cases hs : c₀.nreg 83008 = 1
   · have g : c₁.nreg 83022 < c₁.nreg 83008 := by
       rw [k₁ _ (by norm_num), k₁ _ (by norm_num), hI.h22, i08, hs]; omega
     refine (RS.ifT g (RS.seq (K₂ := 1) (RS.copy hI₁ (r := 83016) (a := 83005)
-      (scr_out (by norm_num) (by norm_num))) (fun c₂ hI₂ _ h₂ => ?_))).mono (by norm_num)
-      (fun _ h => h)
+      (scr_out (by norm_num) (by norm_num))) (fun c₂ hI₂ _ h₂ => ?_))).weaken
     refine (RS.copy hI₂ (r := 83017) (a := 83012) (scr_out (by norm_num) (by norm_num))).mono
       le_rfl (fun c₃ h₃ => ?_)
     have k₂ : ∀ r, r ≠ 83016 → c₂.nreg r = c₁.nreg r := fun r hr => by rw [h₂, upd_ne hr]
     refine ⟨by rw [h₃, upd_ne (by norm_num), k₂ _ (by norm_num), a07], fun _ => ⟨?_, ?_⟩,
       fun h => absurd hs h, fun q _ _ hq => ?_⟩
-    · rw [h₃, upd_ne (by norm_num), h₂, upd_eq, k₁ _ (by norm_num), i05]
-    · rw [h₃, upd_eq, k₂ _ (by norm_num), k₁ _ (by norm_num)]
-    · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hq
-      rw [h₃, upd_ne hq.2.2, k₂ _ hq.2.1, k₁ _ hq.1]
+    all_goals simp_all
   · have g : ¬ c₁.nreg 83022 < c₁.nreg 83008 := by
       rw [k₁ _ (by norm_num), k₁ _ (by norm_num), hI.h22, i08]; omega
     refine (RS.ifF g (RS.seq (K₂ := 1) (RS.copy hI₁ (r := 83016) (a := 83012)
-      (scr_out (by norm_num) (by norm_num))) (fun c₂ hI₂ _ h₂ => ?_))).mono (by norm_num)
-      (fun _ h => h)
+      (scr_out (by norm_num) (by norm_num))) (fun c₂ hI₂ _ h₂ => ?_))).weaken
     refine (RS.copy hI₂ (r := 83017) (a := 83005) (scr_out (by norm_num) (by norm_num))).mono
       le_rfl (fun c₃ h₃ => ?_)
     have k₂ : ∀ r, r ≠ 83016 → c₂.nreg r = c₁.nreg r := fun r hr => by rw [h₂, upd_ne hr]
     refine ⟨by rw [h₃, upd_ne (by norm_num), k₂ _ (by norm_num), a07], fun h => absurd h hs,
       fun _ => ⟨?_, ?_⟩, fun q _ _ hq => ?_⟩
-    · rw [h₃, upd_ne (by norm_num), h₂, upd_eq, k₁ _ (by norm_num)]
-    · rw [h₃, upd_eq, k₂ _ (by norm_num), k₁ _ (by norm_num), i05]
-    · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hq
-      rw [h₃, upd_ne hq.2.2, k₂ _ hq.2.1, k₁ _ hq.1]
+    all_goals simp_all
 
 
 /-! ## After a hit -/
@@ -149,14 +141,13 @@ theorem postHit_rs (hE : TGood P W M N c₀) (hI : TInv W c₀ c)
   refine RS.seq (count_rs gKey_ok hE hf hI₁ rfl rfl (by omega)) (fun c₂ hI₂ hA₂ h₂ => ?_)
   obtain ⟨b14, i14, ag₂⟩ := h₂
   have k₂ : ∀ r, r ∈ [83010, 83011, 83012, 83013] → c₂.nreg r = c₁.nreg r := fun r hr =>
-    ag₂ r (by simp at hr; omega) (by simp at hr; omega) (by simp [countW] at hr ⊢; omega)
+    ag₂ r (by grind) (by grind) (by simp [countW] at hr ⊢; omega)
   have k₁ : ∀ r, r ∈ [83010, 83011] → c₁.nreg r = c.nreg r := fun r hr =>
-    ag₁ r (by simp at hr; omega) (by simp at hr; omega) (by simp at hr ⊢; omega)
+    ag₁ r (by grind) (by grind) (by grind)
   have r12 : c₂.nreg 83012 = c₁.nreg 83012 := k₂ _ (by simp)
   have r13 : c₂.nreg 83013 = c₁.nreg 83013 := k₂ _ (by simp)
-  have r10 : c₂.nreg 83010 = c.nreg 83010 := by rw [k₂ _ (by simp), k₁ _ (by simp)]
-  have r11 : c₂.nreg 83011 = c.nreg 83011 := by rw [k₂ _ (by simp), k₁ _ (by simp)]
-  -- the facts of the far end at `c₂`
+  have r10 : c₂.nreg 83010 = c.nreg 83010 := by simp_all
+  have r11 : c₂.nreg 83011 = c.nreg 83011 := by simp_all
   have F : ∀ c' : Config, (∀ r, r ∈ [83010, 83011, 83012, 83013, 83014] → c'.nreg r = c₂.nreg r) →
       ProperPos M (Qof P) P.n ⟨c'.nreg 83012, c'.nreg 83013⟩ ∧ c'.nreg 83012 < M.W.n ∧
       M.pos (Qof P) ⟨c'.nreg 83012, c'.nreg 83013⟩ = M.pos (Qof P) ⟨c.nreg 83012, c.nreg 83013⟩ ∧
@@ -175,7 +166,7 @@ theorem postHit_rs (hE : TGood P W M N c₀) (hI : TInv W c₀ c)
     intro c' hc
     rw [hc 83012 (by simp), hc 83013 (by simp), hc 83014 (by simp), hc 83010 (by simp),
       hc 83011 (by simp), r12, r13, r10, r11]
-    exact ⟨p₁, e₁, q₁, arr₁, int₁, b14, i14, rfl, rfl⟩
+    simp_all
   by_cases hs : c₂.nreg 83014 = 1
   · have g : c₂.nreg 83022 < c₂.nreg 83014 := by
       rw [hI₂.h22, hs]; omega
@@ -207,10 +198,7 @@ theorem tInit_rs (_hE : TGood P W M N c₀) (hI : TInv W c₀ c) :
     (fun c₁ hI₁ _ h₁ => ?_)
   refine (RS.const hI₁ (r := 83014) (scr_out (by norm_num) (by norm_num)) (Nat.zero_le _)).mono
     le_rfl (fun c₂ h₂ => ⟨?_, ?_, fun q _ _ hq => ?_⟩)
-  · rw [h₂, upd_ne (by norm_num), h₁, upd_eq]
-  · rw [h₂, upd_eq]
-  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hq
-    rw [h₂, upd_ne hq.2, h₁, upd_ne hq.1]
+  all_goals simp_all
 
 /-! ## The shot stage -/
 
@@ -220,9 +208,8 @@ theorem holeList_congr {c c' : Config} (h : ∀ r, 84009 ≤ r → r ≤ 84015 �
   rw [show c'.nreg (84000 + 9) = c.nreg (84000 + 9) from h _ (by norm_num) (by norm_num)]
   apply List.map_congr_left
   intro j hj
-  simp only [List.mem_range] at hj
-  unfold ShotList.holeAt
-  rw [h (84000 + 10 + 2 * j) (by omega) (by omega), h (84000 + 11 + 2 * j) (by omega) (by omega)]
+  simp [List.mem_range] at hj
+  grind [ShotList.holeAt]
 
 theorem holeOut_congr {Q : Polygon} {z : Point} {c c' : Config}
     (h : ∀ r, 84009 ≤ r → r ≤ 84015 → c'.nreg r = c.nreg r) (ho : HoleOut M Q c z) :
@@ -231,10 +218,7 @@ theorem holeOut_congr {Q : Polygon} {z : Point} {c c' : Config}
   have hl := holeList_congr h
   refine ⟨by rw [h _ (by norm_num) (by norm_num)]; exact h9, fun j hj => ?_, by rw [hl]; exact hcov,
     by rw [hl]; exact hnear⟩
-  have hj' : j < c.nreg 84009 := by rwa [h _ (by norm_num) (by norm_num)] at hj
-  have h3 : j < 3 := by omega
-  rw [h (84000 + 10 + 2 * j) (by omega) (by omega), h (84000 + 11 + 2 * j) (by omega) (by omega)]
-  exact hb j hj'
+  grind
 
 /-- The registers `hitCp` writes. -/
 def hitW : List ℕ := [83011, 83012, 83013]
@@ -246,9 +230,9 @@ theorem hitCp_rs (hI : TInv W c₀ c) :
   obtain ⟨c₂, e₂, v₂, o₂⟩ := out_instr (P := P) (Exec.copyN e₁.wb_right 83012 84021)
   obtain ⟨c₃, e₃, v₃, o₃⟩ := out_instr (P := P) (Exec.copyN e₂.wb_right 83013 84022)
   have ho : Out c c₃ hitW := ((o₁.trans o₂).trans o₃).mono (fun r hr => by
-    simp only [hitW, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; omega)
+    simp [hitW] at hr ⊢; omega)
   refine RS.out hI (fun r hr => by
-      simp only [hitW, List.mem_cons, List.not_mem_nil, or_false] at hr; unfold Scr; omega)
+      simp [hitW] at hr; unfold Scr; omega)
     (.seq e₁ (.seq e₂ e₃)) (by omega) ho ⟨?_, ?_, ?_, ho⟩
   · rw [o₃.1 _ (by simp), o₂.1 _ (by simp), v₁]
   · rw [o₃.1 _ (by simp), v₂, o₁.1 _ (by simp)]
@@ -290,9 +274,8 @@ theorem shotA_rsb {X : MemCtx} {Ok : Polygon → Model → Prop} {sh : Stmt} {Bs
       (fun c' => ShotRes P M N c₀ c' ∧ c'.nreg 83010 = c.nreg 83010 ∧
         c'.nreg 83014 = c.nreg 83014) := by
   set K := (N.region (c₀.nreg 83002)).arcs.length with hK
-  have h4K : 4 * K ≤ buildK K := by unfold buildK bodyK normK; nlinarith
   unfold shotAK at hroom ⊢
-  refine RSB.seq (RSB.of_RS Finset.subset_union_left (arcBuild_rs hE hne hI (by rw [← hK]; omega)))
+  refine RSB.seq (RSB.of_RS Finset.subset_union_left (arcBuild_rs hE hne hI (by linarith)))
     (fun c₁ hI₁ hA₁ h₁ => ?_)
   obtain ⟨b81, bA, b31, barr, ag₁⟩ := h₁
   refine RSB.seq (RSB.of_RS Finset.subset_union_left (holeS_rs hE hI₁))
@@ -302,29 +285,28 @@ theorem shotA_rsb {X : MemCtx} {Ok : Polygon → Model → Prop} {sh : Stmt} {Bs
     (fun c₃ hI₃ hA₃ h₃ => ?_)
   obtain ⟨hcp, h03, o₃⟩ := h₃
   -- the registers of the shot block
-  have cp : ∀ p ∈ shL, c₃.nreg p.1 = c₂.nreg p.2 := hcp
-  have in2 : ∀ q, 80000 ≤ q → q < 83010 → c₂.nreg q = c₀.nreg q := hI₂.hin
-  have k12 : ∀ r, r ∉ holeL → c₂.nreg r = c₁.nreg r := o₂.1
+  have cp := hcp
+  have k12 := o₂.1
   have hA21 : c₂.nreg ALLOC = c₁.nreg ALLOC := k12 _ (by simp [holeL, chainHL, ALLOC])
   have hA32 : c₃.nreg ALLOC = c₂.nreg ALLOC := o₃.1 _ (by simp [shW, ALLOC])
-  have hm21 : c₂.nmem = c₁.nmem := o₂.2.2.1
+  have hm21 := o₂.2.2.1
   have hm32 : c₃.nmem = c₂.nmem := o₃.2.2.1
   have h00 : c₃.nreg 84000 = c₀.nreg 83000 := by
-    rw [cp (84000, 83000) (by simp [shL]), in2 _ (by norm_num) (by norm_num)]
+    rw [cp (84000, 83000) (by simp [shL]), hI₂.hin _]
   have h01 : c₃.nreg 84001 = c.nreg ALLOC := by
     rw [cp (84001, 83081) (by simp [shL]), k12 _ (by simp [holeL, chainHL]), b81]
   have h02 : c₃.nreg 84002 = K := by
     rw [cp (84002, 83031) (by simp [shL]), k12 _ (by simp [holeL, chainHL]), b31]
   have h04 : c₃.nreg 84004 = c₀.nreg 83005 := by
-    rw [cp (84004, 83005) (by simp [shL]), in2 _ (by norm_num) (by norm_num)]
+    rw [cp (84004, 83005) (by simp [shL]), hI₂.hin _]
   have h05 : c₃.nreg 84005 = c₀.nreg 83006 := by
-    rw [cp (84005, 83006) (by simp [shL]), in2 _ (by norm_num) (by norm_num)]
+    rw [cp (84005, 83006) (by simp [shL]), hI₂.hin _]
   have h06 : c₃.nreg 84006 = c₀.nreg 83008 := by
-    rw [cp (84006, 83008) (by simp [shL]), in2 _ (by norm_num) (by norm_num)]
+    rw [cp (84006, 83008) (by simp [shL]), hI₂.hin _]
   have h07 : c₃.nreg 84007 = c₀.nreg 83003 := by
-    rw [cp (84007, 83003) (by simp [shL]), in2 _ (by norm_num) (by norm_num)]
+    rw [cp (84007, 83003) (by simp [shL]), hI₂.hin _]
   have h08 : c₃.nreg 84008 = c₀.nreg 83004 := by
-    rw [cp (84008, 83004) (by simp [shL]), in2 _ (by norm_num) (by norm_num)]
+    rw [cp (84008, 83004) (by simp [shL]), hI₂.hin _]
   have hB : c.nreg ALLOC + 4 * K ≤ c₃.nreg ALLOC := by rw [hA32, hA21, bA]
   have harr : ∀ j, j < K → ShotList.arcAt c₃.nmem (c.nreg ALLOC) j =
       nArc M (Qof P) N (c₀.nreg 83002) j := fun j hj => by rw [hm32, hm21]; exact barr j hj

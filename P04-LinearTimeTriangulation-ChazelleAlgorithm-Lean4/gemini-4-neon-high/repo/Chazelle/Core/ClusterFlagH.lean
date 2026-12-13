@@ -31,7 +31,6 @@ section proofs
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 4000000 in
 theorem flagS_exec {g : GV} {c : Config} (hw : WordsBounded W c) (hG : GR g c)
     (hlt : ∀ v, v < g.μ → c.nmem (g.base 3 + v) < g.μ) (hW : g.END ≤ W) :
     ∃ c' k, Exec P W flagS c c' k ∧ k ≤ 14 * g.μ + 3 ∧ WordsBounded W c' ∧
@@ -106,9 +105,9 @@ theorem flagS_exec {g : GV} {c : Config} (hw : WordsBounded W c) (hG : GR g c)
       have e7 := Exec.addN (P := P) hw5 130890 130890 130001 (by
         rw [h590, h5r _ (by unfold FlRG; omega), r1']; omega)
       refine ⟨_, k4 + (k5 + 1), .seq e4 (.seq e5 e7), by omega, e7.wb_right, ?_, ?_, ?_, ?_⟩
-      · simp only [Machine.upd_same]
+      · simp
         rw [h590, h5r _ (by unfold FlRG; omega), r1']
-      · simp only [Machine.upd_other _ _ _ (show (130011 : ℕ) ≠ 130890 by omega)]
+      · simp
         rw [h5r _ (by unfold FlRG; omega), h4r _ (by unfold FlRG; omega)]; exact hn3
       · refine hf3.trans ⟨fun r hr => ?_, by simp only; rw [hrr5, hrr4],
           by simp only; rw [hrm5, hrm4], by simp only; rw [ho5, ho4], fun a ha => ?_⟩
@@ -117,7 +116,7 @@ theorem flagS_exec {g : GV} {c : Config} (hw : WordsBounded W c) (hG : GR g c)
         · simp only; rw [hm5, hm4]
           split_ifs
           · rfl
-          · rw [Machine.upd_other _ _ _ (by simp only [hAm] at ha; omega)]
+          · rw [Machine.upd_other _ _ _ (by simp [hAm] at ha; omega)]
       · intro v hv
         simp only; rw [hm5, hm4]
         by_cases hvj : v = j

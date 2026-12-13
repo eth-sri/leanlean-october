@@ -67,7 +67,7 @@ theorem GK.kept {r : ℕ} (h : GK r) : Kept r ∧ r ≠ 170015 ∧ r ≠ 170016 
   rcases h with ⟨h1, h2⟩ | h
   · refine ⟨Or.inl ⟨h1, h2⟩, ?_⟩
     rcases h1 with h1 | h1
-    · unfold OutB bandOf at h1; omega
+    · grind [OutB, bandOf]
     · omega
   · refine ⟨Or.inr ⟨by unfold bandOf bUp; omega, by omega⟩, by omega⟩
 
@@ -75,12 +75,7 @@ theorem GK.ne_alloc {r : ℕ} (h : GK r) : r ≠ ALLOC := h.kept.1.ne_alloc
 
 theorem GK.range {r : ℕ} (h : GK r) : r < 10000 ∨ r = 230000 ∨ 250000 ≤ r ∨
     (170000 ≤ r ∧ r ≤ 170004) ∨ r = 170006 ∨ (170020 ≤ r ∧ r ≤ 170029) ∨ r = 170037 ∨
-    (170080 ≤ r ∧ r < 180000) := by
-  unfold GK at h
-  rcases h with ⟨h1 | h1, -⟩ | h
-  · unfold OutB bandOf at h1; omega
-  · omega
-  · omega
+    (170080 ≤ r ∧ r < 180000) := by grind [GK, OutB, bandOf]
 
 end proofs
 

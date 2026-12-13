@@ -63,14 +63,14 @@ theorem CandAt.of_cand {c : Config} {b : ℕ} {S : Set Point} {x : ℝ} (hb : c.
 theorem copyC_exec (c : Config) (hw : WordsBounded W c) :
     ∃ c', Exec P W copyC c c' 7 ∧ (∀ j, j < 7 → c'.nreg (140210 + j) = c.nreg (140220 + j)) ∧
       FrameB Bmrg c c' := by
-  obtain ⟨c', e, v, k, rr, m, rm, o⟩ := copies_exec (P := P) [(140210, 140220), (140211, 140221),
+  obtain ⟨c', e, v, k, rr, m, rm, o⟩ := copies_exec [(140210, 140220), (140211, 140221),
     (140212, 140222), (140213, 140223), (140214, 140224), (140215, 140225), (140216, 140226)] c hw
     (by decide) (by decide)
-  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at v
+  simp at v
   refine ⟨c', e, fun j hj => ?_, fun r hr => k r (by simp [Bmrg] at hr ⊢; omega),
     fun r _ => by rw [rr], m, rm, o⟩
   obtain ⟨v0, v1, v2, v3, v4, v5, v6⟩ := v
-  interval_cases j <;> simp only [Nat.reduceAdd] <;> assumption
+  interval_cases j <;> simp <;> assumption
 
 /-- The register facts of a candidate copied over the best answer. -/
 theorem recs_copied {c c' : Config} {x : ℝ}
@@ -84,9 +84,9 @@ theorem recs_copied {c c' : Config} {x : ℝ}
       c'.nreg (140210 + 5) < (chainModel C).W.n ∧
       (chainModel C).pos (Qof P) ⟨c'.nreg (140210 + 5), c'.nreg (140210 + 6)⟩ = (x, z.2) := by
   have h0 := hk 0 (by norm_num)
-  simp only [Nat.add_zero] at h0
+  simp at h0
   intro h1
-  obtain ⟨a, p, n, q⟩ := r (by rw [← h0]; exact h1)
+  obtain ⟨a, p, n, q⟩ := r (by omega)
   rw [hk 5 (by norm_num), hk 6 (by norm_num)]
   exact ⟨absRec_copy' a (hk 1 (by norm_num)) (hk 2 (by norm_num)) (hk 3 (by norm_num))
     (hk 4 (by norm_num)), p, n, q⟩
@@ -104,17 +104,17 @@ theorem mrg_exec (c : Config) (hw : WordsBounded W c) (E : ShEnv P W H C z σ c)
   by_cases t0 : c.nreg 140220 < c.nreg K1
   · -- no candidate: keep
     have hf₂ : ¬ c.nreg 140220 = 1 := by rw [k1] at t0; omega
-    simp only [hf₂, false_and, ↓reduceIte] at hu
+    simp [hf₂, false_and] at hu
     exact ⟨c, _, .ifLtN_true t0 (.skip hw), by norm_num, CandAt.of_cand hB.1 hu r₁,
       FrameB.refl _ _⟩
   have hf₂ : c.nreg 140220 = 1 := by have := hC.1; rw [k1] at t0; omega
   by_cases t1 : c.nreg 140210 < c.nreg K1
   · have hf₁ : ¬ c.nreg 140210 = 1 := by rw [k1] at t1; omega
-    simp only [hf₂, hf₁, ne_eq, not_false_eq_true, true_or, and_self, ↓reduceIte] at hu
-    obtain ⟨c', e, hk, f⟩ := copyC_exec (P := P) c hw
-    have h0 : c'.nreg 140210 = c.nreg 140220 := hk 0 (by norm_num)
+    simp [hf₂, hf₁, true_or, and_self] at hu
+    obtain ⟨c', e, hk, f⟩ := copyC_exec c hw
+    have h0 := hk 0 (by norm_num)
     refine ⟨c', _, .ifLtN_false t0 (.ifLtN_true t1 e), by norm_num,
-      CandAt.of_cand (by rw [h0, hf₂]) (by rw [h0, hf₂]; exact hu) (recs_copied hk r₂), f⟩
+      CandAt.of_cand (by linarith) (by grind) (recs_copied hk r₂), f⟩
   have hf₁ : c.nreg 140210 = 1 := by have := hB.1; rw [k1] at t1; omega
   obtain ⟨xr₁, -⟩ := r₁ hf₁
   obtain ⟨xr₂, -⟩ := r₂ hf₂
@@ -133,7 +133,7 @@ theorem mrg_exec (c : Config) (hw : WordsBounded W c) (E : ShEnv P W H C z σ c)
       obtain ⟨c₁, k, ex, hk, b, f⟩ := xLess_exec E.hG hW c hw (dst := 140310) (by norm_num) (by norm_num)
         (by norm_num) k1 (AbsRec.weak xr₁) (AbsRec.weak xr₂) (Or.inr ⟨st xr₁, st xr₂⟩)
       refine ⟨c₁, _, .ifLtN_true hs ex, by omega, b.congr ?_, f⟩
-      rw [hσ]; constructor <;> intro h <;> linarith
+      simp_all
     · have hσ : σ = 1 := E.sig.2.1 (by rw [k1] at hs; have := E.sig.1; omega)
       obtain ⟨c₁, k, ex, hk, b, f⟩ := xLess_exec E.hG hW c hw (dst := 140310) (by norm_num) (by norm_num)
         (by norm_num) k1 (AbsRec.weak xr₂) (AbsRec.weak xr₁) (Or.inr ⟨st xr₂, st xr₁⟩)
@@ -142,18 +142,18 @@ theorem mrg_exec (c : Config) (hw : WordsBounded W c) (E : ShEnv P W H C z σ c)
   have kp : ∀ r, 140210 ≤ r → r < 140227 → c₁.nreg r = c.nreg r := fun r h1 h2 =>
     f₁.1 r (by simp [Bkb, Bk]; omega)
   have fm₁ : FrameB Bmrg c c₁ := FrameB.wk f₁ (fun r h => by
-    simp only [Bkb, Bool.or_eq_true, beq_iff_eq] at h
-    simp only [Bmrg, Bool.or_eq_true, beq_iff_eq]
+    simp [Bkb] at h
+    simp [Bmrg]
     rcases h with h | h
-    · exact Or.inl (Or.inl h)
+    · simp_all
     · exact Or.inr h)
   have w₁ := e₁.wb_right
   have k1' : c₁.nreg K1 = 1 := by rw [f₁.1 K1 (by decide), k1]
-  have t0' : ¬ c.nreg 140220 < c.nreg K1 := t0
-  have t1' : ¬ c.nreg 140210 < c.nreg K1 := t1
+  have t0' := t0
+  have t1' := t1
   by_cases t2 : c₁.nreg 140310 < c₁.nreg K1
   · have hn : ¬ σ * x₂ < σ * x₁ := fun h => by have := bt.2.2 h; rw [k1'] at t2; omega
-    simp only [hf₂, hf₁, ne_eq, not_true_eq_false, false_or, hn, and_false, ↓reduceIte] at hu
+    simp [hf₂, hf₁, not_true_eq_false, hn, and_false] at hu
     refine ⟨c₁, _, .ifLtN_false t0' (.ifLtN_false t1' (.seq e₁ (.ifLtN_true t2 (.skip w₁)))),
       by omega, CandAt.of_cand (by rw [kp _ (by norm_num) (by norm_num), hf₁])
         (by rw [kp _ (by norm_num) (by norm_num), hf₁]; exact hu) (fun h => ?_), fm₁⟩
@@ -162,13 +162,13 @@ theorem mrg_exec (c : Config) (hw : WordsBounded W c) (E : ShEnv P W H C z σ c)
     exact ⟨absRec_copy' a (kp _ (by norm_num) (by norm_num)) (kp _ (by norm_num) (by norm_num))
       (kp _ (by norm_num) (by norm_num)) (kp _ (by norm_num) (by norm_num)), p, n, q⟩
   · have hn : σ * x₂ < σ * x₁ := bt.2.1 (by have := bt.1; rw [k1'] at t2; omega)
-    simp only [hf₂, hf₁, ne_eq, not_true_eq_false, false_or, hn, and_self, ↓reduceIte] at hu
-    obtain ⟨c', e, hk, f⟩ := copyC_exec (P := P) c₁ w₁
+    simp [hf₂, hf₁, not_true_eq_false, hn, and_self] at hu
+    obtain ⟨c', e, hk, f⟩ := copyC_exec c₁ w₁
     have hk' : ∀ j, j < 7 → c'.nreg (140210 + j) = c.nreg (140220 + j) := fun j hj => by
       rw [hk j hj, kp _ (by omega) (by omega)]
-    have h0 : c'.nreg 140210 = c.nreg 140220 := hk' 0 (by norm_num)
+    have h0 := hk' 0 (by norm_num)
     refine ⟨c', _, .ifLtN_false t0' (.ifLtN_false t1' (.seq e₁ (.ifLtN_false t2 e))), by omega,
-      CandAt.of_cand (by rw [h0, hf₂]) (by rw [h0, hf₂]; exact hu) (recs_copied hk' r₂),
+      CandAt.of_cand (by linarith) (by grind) (recs_copied hk' r₂),
       fm₁.trans f⟩
 
 end

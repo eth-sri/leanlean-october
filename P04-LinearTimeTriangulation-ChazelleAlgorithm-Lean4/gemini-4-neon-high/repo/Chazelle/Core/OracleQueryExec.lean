@@ -62,7 +62,7 @@ theorem qry_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 32 ≤
       FrameB BQ c c' ∧
       Answer P C (o.eval (Qof P) C (dirOf (c.nreg 120004))) (dirOf (c.nreg 120004))
         (c'.nreg 120005) (c'.nreg 120006) := by
-  set V' := qV V P o (c.nreg 120004) with hV'
+  set V' := qV V P o (c.nreg 120004)
   have hA' : QAt P m O E V' H C N B k := hA.withQ o _
   have hv := hA.qvok hol (c.nreg 120004)
   have hT := hA'.topOK hG hv
@@ -87,10 +87,9 @@ theorem qry_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 32 ≤
   refine ⟨c₂, _, .seq e₁ e₂, by omega, ?_, ?_⟩
   · refine ⟨fun r hr => ?_, fun r hr => ?_, f₂.2.2.1.trans f₁.2.2.1,
       f₂.2.2.2.1.trans f₁.2.2.2.1, f₂.2.2.2.2.trans f₁.2.2.2.2⟩
-    · simp only [BQ, Bool.or_eq_false_iff] at hr
-      rw [f₂.1 r hr.2, f₁.1 r hr.1]
-    · simp only [BQ, Bool.or_eq_false_iff] at hr
-      rw [f₂.2.1 r hr.2, f₁.2.1 r hr.1]
+    all_goals (simp [BQ] at hr)
+    · rw [f₂.1 r hr.2, f₁.1 r hr.1]
+    · rw [f₂.2.1 r hr.2, f₁.2.1 r hr.1]
   · have := rest_answer (hA'.mainCtx hT) hs tr
     rwa [show sgnOf V'.σb = dirOf (c.nreg 120004) from sgnOf_σbOf _] at this
 

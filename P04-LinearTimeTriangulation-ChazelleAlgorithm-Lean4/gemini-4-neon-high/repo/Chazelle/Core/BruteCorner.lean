@@ -50,24 +50,15 @@ theorem sideCcw_horiz_same {A B : Point} (hAB : 0 < A.2 * B.2) {σ : ℝ} (hσ :
   rw [eBX, eXA]
   constructor
   · rintro (⟨h1, h2, h3⟩ | ⟨h1, -⟩ | ⟨h1, -⟩ | ⟨h1, -⟩)
-    · exfalso
-      have := mul_pos h2 h3
-      nlinarith
-    · exact h1.le
-    · exact h1.le
-    · exact h1.le
+    · nlinarith
+    all_goals exact h1.le
   · intro h
     rcases h.lt_or_eq with h | h
     · right; left
       refine ⟨h, ?_⟩
       by_contra hc
       push Not at hc
-      have h1 : -σ * B.2 * (σ * A.2) = -(A.2 * B.2) := by nlinarith
-      have h2 : -σ * B.2 ≠ 0 := mul_ne_zero (neg_ne_zero.2 hσ0) hB0
-      have h3 : σ * A.2 ≠ 0 := mul_ne_zero hσ0 hA0
-      have h4 : -σ * B.2 < 0 := lt_of_le_of_ne hc.1 h2
-      have h5 : σ * A.2 < 0 := lt_of_le_of_ne hc.2 h3
-      nlinarith [mul_pos_of_neg_of_neg h4 h5]
+      nlinarith
     · right; right; right
       have hk := sideDot_key h
       have hpos : 0 < A.1 ^ 2 + A.2 ^ 2 := by positivity
@@ -117,22 +108,16 @@ theorem sideCcw_horiz_opp {A B : Point} (hAB : A.2 * B.2 < 0) {σ : ℝ} (hσ : 
     · exfalso
       have hk := sideDot_key h1
       rcases lt_or_gt_of_ne hA0 with ha | ha
-      · have hb : 0 < B.2 := by nlinarith
-        nlinarith [mul_pos hb hpos]
-      · have hb : B.2 < 0 := by nlinarith
-        nlinarith [mul_neg_of_neg_of_pos hb hpos]
+      all_goals nlinarith
   · intro h
     rcases lt_trichotomy (sideCross B A) 0 with h1 | h1 | h1
-    · exact Or.inr (Or.inl ⟨h1, Or.inl h⟩)
+    · simp_all
     · right; right; left
       refine ⟨h1, ?_, h⟩
       have hk := sideDot_key h1
       rcases lt_or_gt_of_ne hA0 with ha | ha
-      · have hb : 0 < B.2 := by nlinarith
-        nlinarith [mul_pos hb hpos]
-      · have hb : B.2 < 0 := by nlinarith
-        nlinarith [mul_neg_of_neg_of_pos hb hpos]
-    · exact Or.inl ⟨h1, h, hsame' h⟩
+      all_goals nlinarith
+    · simp_all
 
 /-- The emission rule at a corner `a → v → b` for the horizontal direction `σ`. -/
 def emitR (a v b : Point) (σ : ℝ) : Prop :=
@@ -146,8 +131,8 @@ theorem sideLeftOf_horiz {a v b : Point} (ha : a.2 ≠ v.2) (hb : b.2 ≠ v.2) {
   rw [FuseMath.rayPt_sub_one]
   have hA : (a - v).2 = a.2 - v.2 := rfl
   have hB : (b - v).2 = b.2 - v.2 := rfl
-  have hA0 : a.2 - v.2 ≠ 0 := sub_ne_zero.2 ha
-  have hB0 : b.2 - v.2 ≠ 0 := sub_ne_zero.2 hb
+  have hA0 := sub_ne_zero.2 ha
+  have hB0 := sub_ne_zero.2 hb
   by_cases hs : (v.2 < a.2 ↔ v.2 < b.2)
   · rw [ite_eq_left hs]
     have hAB : 0 < (a - v).2 * (b - v).2 := by
@@ -186,17 +171,8 @@ theorem sideLeftOf_horiz {a v b : Point} (ha : a.2 ≠ v.2) (hb : b.2 ≠ v.2) {
     rw [sideCcw_horiz_opp hAB hσ, hB]
     rcases hσ with rfl | rfl
     · constructor
-      · intro h; exact ⟨fun _ => by linarith, fun _ => rfl⟩
-      · intro h; linarith [h.1 rfl]
-    · have hne : ((-1 : ℝ) = 1) ↔ False := by norm_num
-      rw [hne]
-      constructor
-      · intro h; simp only [false_iff, not_lt]; linarith
-      · intro h
-        simp only [false_iff, not_lt] at h
-        rcases h.lt_or_eq with h' | h'
-        · linarith
-        · exact absurd h'.symm hb
+      all_goals simp_all
+    · grind
 
 /-! ## The corners of the walk of a chain model -/
 
@@ -244,7 +220,7 @@ theorem vPt_succ_ne (hDH : DistinctHeights C.P) (i : ℕ) : (vPt C (i + 1)).2 �
   have hl := C.sideIdx_le C.sideBeta i
   have hl' := C.sideIdx_le C.sideBeta (i + 1)
   have hs := C.sideTour_step C.sideBeta i
-  exact ChainObs.vertex_snd_ne hDH hl' hl (by rcases hs with h | h <;> omega)
+  exact ChainObs.vertex_snd_ne hDH hl' hl (by omega)
 
 theorem prevPt_ne (hDH : DistinctHeights C.P) {i : ℕ} (hi : i ≤ 2 * C.m) :
     (prevPt C i).2 ≠ (vPt C i).2 := by
@@ -283,8 +259,7 @@ theorem emitR_zero (hDH : DistinctHeights C.P) {σ : ℝ} :
   have hp : (vPt C 0).2 < (prevPt C 0).2 := by
     rw [vPt_zero]; unfold prevPt; rw [ite_eq_left rfl]; exact C.top_snd_lt_radius
   unfold emitR
-  rw [ite_eq_right (fun h => absurd (h.1 hp) (not_lt.2 hn.le))]
-  exact ⟨fun h => h.2 hn, fun h => ⟨fun _ => hn, fun _ => h⟩⟩
+  grind
 
 /-- At tour position `2m` only the direction west is emitted. -/
 theorem emitR_two_m (hDH : DistinctHeights C.P) {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) :
@@ -299,10 +274,7 @@ theorem emitR_two_m (hDH : DistinctHeights C.P) {σ : ℝ} (hσ : σ = 1 ∨ σ 
   have hn : (vPt C (2 * C.m)).2 < (nextPt C (2 * C.m)).2 := by
     rw [vPt_two_m]; unfold nextPt; rw [ite_eq_left rfl]; exact C.top_snd_lt_radius
   unfold emitR
-  rw [ite_eq_right (fun h => absurd (h.2 hn) (not_lt.2 hp.le))]
-  rcases hσ with rfl | rfl
-  · exact ⟨fun h => absurd (h.1 rfl) (not_lt.2 hn.le), fun h => by norm_num at h⟩
-  · exact ⟨fun _ => rfl, fun _ => ⟨fun h => by norm_num at h, fun h => absurd h (not_lt.2 hn.le)⟩⟩
+  grind
 
 /-! ## Positions of the walk at a chain vertex -/
 
@@ -323,7 +295,7 @@ theorem pos_of_vertex (hP : C.P.Simple) {p : ℕ} {t : ℝ}
   rw [hn] at h
   have hx := congrArg Prod.fst h
   have hy := congrArg Prod.snd h
-  simp only [Geometry.lerp_fst, Geometry.lerp_snd] at hx hy
+  simp [Geometry.lerp_fst, Geometry.lerp_snd] at hx hy
   have hW : (chainModel C).W = C.sideWalk C.sideBeta := rfl
   rw [hW] at hx hy h
   have hwrap := C.sideWalk_vtx_wrap C.sideBeta
@@ -334,7 +306,7 @@ theorem pos_of_vertex (hP : C.P.Simple) {p : ℕ} {t : ℝ}
   · exfalso
     interval_cases p
     · rw [Nat.mod_eq_of_lt (by omega), C.sideWalk_vtx_zero, C.sideWalk_vtx_one] at hy
-      simp only [Chain.slitTop] at hy; linarith
+      simp [Chain.slitTop] at hy; linarith
     · rw [Nat.mod_eq_of_lt (by omega), C.sideWalk_vtx_one, C.sideWalk_vtx_two] at hx
       simp only at hx; linarith
     · rw [Nat.mod_eq_of_lt (by omega), C.sideWalk_vtx_two, C.sideWalk_vtx_three] at hy
@@ -342,18 +314,15 @@ theorem pos_of_vertex (hP : C.P.Simple) {p : ℕ} {t : ℝ}
     · rw [Nat.mod_eq_of_lt (by omega), C.sideWalk_vtx_three, C.sideWalk_vtx_four] at hx
       simp only at hx; linarith
     · rw [Nat.mod_eq_of_lt (by omega), C.sideWalk_vtx_four, C.sideWalk_vtx_five] at hy
-      simp only [Chain.slitTop] at hy; linarith
+      simp [Chain.slitTop] at hy; linarith
     · rw [Nat.mod_eq_of_lt (by omega), C.sideWalk_vtx_five, show (5 + 1 : ℕ) = 6 from rfl, h6] at hy
-      simp only [Chain.slitTop] at hy
+      simp [Chain.slitTop] at hy
       nlinarith
   by_cases hpl : p = 2 * C.m + 6
   · subst hpl
     rw [hwrap, C.sideWalk_vtx_tour _ le_rfl, C.sideTour_two_m] at hy
-    simp only [Chain.slitTop] at hy
-    have ht : t = 0 := by
-      by_contra hne
-      have : 0 < t := lt_of_le_of_ne ht0 (Ne.symm hne)
-      nlinarith
+    simp [Chain.slitTop] at hy
+    have ht : t = 0 := by nlinarith
     subst ht
     refine ⟨rfl, 2 * C.m, le_rfl, rfl, ?_⟩
     have e : C.top = C.vertex k := by
@@ -400,7 +369,6 @@ theorem pos_of_vertex (hP : C.P.Simple) {p : ℕ} {t : ℝ}
 /-- The top index is the index of any topmost vertex (distinct heights). -/
 theorem topIdx_eq_of_max (hDH : DistinctHeights C.P) {j : ℕ} (hj : j ≤ C.m)
     (htop : ∀ i, i ≤ C.m → (C.vertex i).2 ≤ (C.vertex j).2) : C.topIdx = j := by
-  have h1 := C.topIdx_min hj htop
   have h2 := C.vertex_snd_le_top hj
   have h3 := htop C.topIdx C.topIdx_le
   by_contra hne
@@ -414,25 +382,18 @@ theorem sideCcw_up {a v b : Point} {h : ℝ} (hh : 0 < h) (ha : a.2 < v.2) (hb :
       (det a v b = 0 ∧ v.2 < b.2 ∧ v.1 < b.1) ∨ (det a v b = 0 ∧ b.2 < v.2) := by
   have e1 : sideCross (b - v) (a - v) = det a v b := Chain.sideCross_corner a v b
   have e2 : sideCross (b - v) ((0 : ℝ), h) = h * (b.1 - v.1) := by
-    unfold sideCross; simp only [Prod.fst_sub, Prod.snd_sub]; ring
+    unfold sideCross; simp [Prod.fst_sub, Prod.snd_sub]; ring
   have e3 : sideCross ((0 : ℝ), h) (a - v) = h * (v.1 - a.1) := by
-    unfold sideCross; simp only [Prod.fst_sub, Prod.snd_sub]; ring
+    unfold sideCross; simp [Prod.fst_sub, Prod.snd_sub]; ring
   have e4 : sideDot (b - v) ((0 : ℝ), h) = h * (b.2 - v.2) := by
-    unfold sideDot; simp only [Prod.fst_sub, Prod.snd_sub]; ring
-  have p2 : 0 < h * (b.1 - v.1) ↔ v.1 < b.1 := by
-    constructor
-    · intro hc; by_contra hc'; push Not at hc'; nlinarith
-    · intro hc; exact mul_pos hh (by linarith)
-  have p3 : 0 < h * (v.1 - a.1) ↔ a.1 < v.1 := by
-    constructor
-    · intro hc; by_contra hc'; push Not at hc'; nlinarith
-    · intro hc; exact mul_pos hh (by linarith)
-  have hA : (a - v).2 < 0 := by simp only [Prod.snd_sub]; linarith
-  -- the dot product at a straight corner
+    unfold sideDot; simp [Prod.fst_sub, Prod.snd_sub]; ring
+  have p2 : 0 < h * (b.1 - v.1) ↔ v.1 < b.1 := by simp_all
+  have p3 : 0 < h * (v.1 - a.1) ↔ a.1 < v.1 := by simp_all
+  have hA : (a - v).2 < 0 := by simp_all
   have hdot : det a v b = 0 → (sideDot (b - v) (a - v) < 0 ↔ v.2 < b.2) ∧
       (0 < sideDot (b - v) (a - v) ↔ b.2 < v.2) := by
     intro hd
-    have hk := sideDot_key (A := a - v) (B := b - v) (by rw [e1]; exact hd)
+    have hk := sideDot_key (A := a - v) (B := b - v) (by grind)
     have hpos : 0 < (a - v).1 ^ 2 + (a - v).2 ^ 2 := by nlinarith
     have hB : (b - v).2 = b.2 - v.2 := rfl
     rw [hB] at hk
@@ -444,7 +405,7 @@ theorem sideCcw_up {a v b : Point} {h : ℝ} (hh : 0 < h) (ha : a.2 < v.2) (hb :
     · constructor
       · intro hc; by_contra hc'; push Not at hc'
         rcases hc'.lt_or_eq with hc' | hc'
-        · nlinarith [mul_pos (sub_pos.2 hc') hpos]
+        · nlinarith
         · exact hb hc'.symm
       · intro hc
         nlinarith [mul_neg_of_neg_of_pos (sub_neg.2 hc) hpos]
@@ -453,13 +414,13 @@ theorem sideCcw_up {a v b : Point} {h : ℝ} (hh : 0 < h) (ha : a.2 < v.2) (hb :
   constructor
   · rintro (h1 | h1 | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩)
     · exact Or.inl h1
-    · exact Or.inr (Or.inl h1)
-    · exact Or.inr (Or.inr (Or.inl ⟨h1, (hdot h1).1.1 h2, h3⟩))
-    · exact Or.inr (Or.inr (Or.inr ⟨h1, (hdot h1).2.1 h2⟩))
+    · simp_all
+    · simp_all
+    · simp_all
   · rintro (h1 | h1 | ⟨h1, h2, h3⟩ | ⟨h1, h2⟩)
     · exact Or.inl h1
-    · exact Or.inr (Or.inl h1)
-    · exact Or.inr (Or.inr (Or.inl ⟨h1, (hdot h1).1.2 h2, h3⟩))
+    · simp_all
+    · simp_all
     · refine Or.inr (Or.inr (Or.inr ⟨h1, (hdot h1).2.2 h2, Or.inr ?_⟩))
       nlinarith [mul_neg_of_pos_of_neg hh (sub_neg.2 h2)]
 

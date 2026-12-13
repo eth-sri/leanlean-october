@@ -46,18 +46,18 @@ theorem oW_start (J : Merge.Junction) (hP : J.P.Simple) {S₂ : Set (Set Point)}
   have h := off_key (n := (chainModel J.whole).W.n) (g := gW J) (d := Lst J) hC.hg (Lst_lt_n J)
     (t := 0) le_rfl one_pos
   rw [oW_def]
-  simpa only [add_zero] using h
+  simpa [add_zero] using h
 
 /-- **Task D2: the invariant at the start.** -/
 theorem startTask : StartTask := by
   intro J Q S₂ hP hS₂ _hF hbrk V hV hW₂
   have hS₂a := hS₂.2.1
   have hS₂f := hS₂.1
-  set n := (chainModel J.whole).W.n with hndef
+  set n := (chainModel J.whole).W.n
   have hn0 : 0 < n := by have := Lst_lt_n J; omega
-  set pK := (gW J + Lst J) % n with hpKdef
+  set pK := (gW J + Lst J) % n
   have hpK : pK < n := Nat.mod_lt _ hn0
-  have hoK : oW J ((pK : ℝ) + 0) = (Lst J : ℝ) := oW_start J hP hS₂a hS₂f
+  have hoK := oW_start J hP hS₂a hS₂f
   have hL0 := Lst_pos J
   intro p t hp ht hnc ho hbr
   by_cases hEx : EvEncl J S₂ (oW J (p + t))
@@ -65,7 +65,7 @@ theorem startTask : StartTask := by
   right
   intro G hG hf
   obtain ⟨R, hR, hWR, q, u, hq, hu, hncq, hfq, h1, h2, hgap⟩ :=
-    before_region_exists' hP hS₂a hS₂f hpK le_rfl one_pos (by rw [hoK]; exact hL0) hL0
+    before_region_exists' hP hS₂a hS₂f hpK le_rfl one_pos (by linarith) hL0
   rw [hoK] at h1 h2 hgap
   -- the position before the start is not enclosed
   have hEq : ¬ EvEncl J S₂ (oW J (q + u)) := by
@@ -81,8 +81,8 @@ theorem startTask : StartTask := by
     · rw [← hoK] at heq
       obtain ⟨rfl, rfl⟩ := pos_eq_of_oW hP hS₂a hS₂f hA.1 hpK hA.2.1 hA.2.2.1 le_rfl one_pos heq
       exact hbrk e he hA
-    · exact hbr e he q' s hA hgt hb
-  have hRG : R = G := evGL hP hS₂a hS₂f hq hp hu ht hncq hnc (by linarith) hEq hEx hbr' hR hG hfq hf
+    · grind
+  have hRG := evGL hP hS₂a hS₂f hq hp hu ht hncq hnc (by linarith) hEq hEx hbr' hR hG hfq hf
   subst hRG
   refine ⟨V, Or.inl rfl, hV, ?_⟩
   exact valid_start J hP hS₂a hS₂f (by have := Lst_pos J; unfold Lst at this; exact_mod_cast this)

@@ -73,8 +73,8 @@ theorem next_i1 : ∀ e, e < K → (σ').rem e = 1 →
     rcases g6 with ⟨a1, a2, a3, a4⟩ | ⟨p, hp, hrp, a1, a2, a3⟩
     · exact Or.inl ⟨a1, a2, a3, a4⟩
     · refine Or.inr ⟨p, hp, rem_mono h hch hT hB hI hrp, a1, ?_, ?_⟩
-      · rw [cr_old h hch hT hB hI hrp]; exact a2
-      · rw [gc_old h hch hT hB hI hrp]; exact a3
+      · rwa [cr_old h hch hT hB hI hrp]
+      · rwa [gc_old h hch hT hB hI hrp]
   · -- a chord cut now
     obtain ⟨t1, t2, t3, t4, t5, t6, t7, c1, c2, c3, c4⟩ := chosen_facts h hch hT hB hI he hc
     rw [gc_new h hch hT hB hI he hc, cr_new h hch hT hB hI he hc]
@@ -89,17 +89,17 @@ theorem next_i1 : ∀ e, e < K → (σ').rem e = 1 →
       (mem_sub).2 ⟨c1, t7⟩, (mem_sub).2 ⟨h.prg_lt _ c1 c2, hprg⟩, by omega, hj, ?_⟩
     have hdpar : (σ').dpar e = (if σ.side (top (chOf e)) = 2 then 2 * e
         else 2 * σ.cpar (top (chOf e))) := by
-      simp only [next, ite_eq_left he, ite_eq_right c4, ite_eq_left hc]
+      simp [next, ite_eq_left he, ite_eq_right c4, ite_eq_left hc]
     rcases hI.i4 _ t1 t2 t3 with ⟨s2, s0, sj⟩ | ⟨s1, s2, s3, s4⟩
     · left
       rw [hdpar, ite_eq_left s2]
       refine ⟨rfl, sj, ?_, by rw [s0]; exact sub_root0 h hch hT hB hI sj⟩
       have ⟨a0, s0'⟩ := (hI.i7 sj).2
-      simp only [next, ite_eq_left a0, ite_eq_left s0', code]
+      simp [next, ite_eq_left a0, ite_eq_left s0', code]
       rw [← s0, t4, ite_eq_right t5, c3]
     · right
       have hs2 : σ.side (top (chOf e)) ≠ 2 := by omega
-      set p := σ.cpar (top (chOf e)) with hpdef
+      set p := σ.cpar (top (chOf e))
       have hrp := hI.i0 p s2 s3
       refine ⟨p, s2, rem_mono h hch hT hB hI hrp, by rw [hdpar, ite_eq_right hs2], ?_, ?_⟩
       · rw [cr_old h hch hT hB hI hrp]; exact (hI.i3 p s2 s3).1
@@ -113,7 +113,7 @@ theorem next_i2 : ∀ e, e < K → (σ').rem e = 1 → (σ').pend e ≠ 1 → �
   intro e he hr' hp' s hs
   have hnc : ¬ Chosen σ top best chOf e := fun hh =>
     hp' ((pend_next h hch hT hB hI he).2 hh)
-  have hr : σ.rem e = 1 := ((rem_next h hch hT hB hI he).1 hr').resolve_right hnc
+  have hr := ((rem_next h hch hT hB hI he).1 hr').resolve_right hnc
   rw [gc_old h hch hT hB hI hr]
   by_cases hp : σ.pend e = 1
   · -- the chord was cut in the previous round: its slots are filled now
@@ -122,11 +122,11 @@ theorem next_i2 : ∀ e, e < K → (σ').rem e = 1 → (σ').pend e ≠ 1 → �
       have hpc := pend_child h hch hT hB hI he hp ht htop hsub
       by_cases hs0 : s = 0
       · subst hs0
-        simp only [next, ite_eq_left he, ite_eq_left hp, ite_true]
+        simp [next, ite_eq_left he, ite_eq_left hp]
         rw [loTop_eq h hch hT hB hI, hpc]
       · have hs1 : s = 1 := by omega
         subst hs1
-        simp only [next, ite_eq_left he, ite_eq_left hp, one_ne_zero, ite_false]
+        simp [next, ite_eq_left he, ite_eq_left hp, one_ne_zero]
         rw [hiTop_eq h hch hT hB hI, hpc]
     rw [hx]
     obtain ⟨v1, v2, v3⟩ := code_next h hch hT hB hI ht htop hact
@@ -136,8 +136,8 @@ theorem next_i2 : ∀ e, e < K → (σ').rem e = 1 → (σ').pend e ≠ 1 → �
     have hx : (if s = 0 then (σ').dlo e else (σ').dhi e) =
         (if s = 0 then σ.dlo e else σ.dhi e) := by
       by_cases hs0 : s = 0
-      · simp only [hs0, ite_true, next, ite_eq_left he, ite_eq_right hp]
-      · simp only [hs0, ite_false, next, ite_eq_left he, ite_eq_right hp]
+      · simp [hs0, next, ite_eq_right hp]
+      · simp [hs0, next, ite_eq_right hp]
     rw [hx]
     obtain ⟨o1, o2, o3⟩ := hI.i2 e he hr hp s hs
     obtain ⟨v1, v2, v3⟩ := valid_next h hch hT hB hI o1
@@ -147,7 +147,7 @@ theorem next_i3 : ∀ e, e < K → (σ').pend e = 1 → cr' e + 1 = j + 1 ∧ �
     IsTop pch (σ').rem t ∧ (σ').act t = 1 ∧ (σ').cpar t = e ∧ (σ').side t = s ∧
     sub R prg pch (σ').rem t = gc' e ∩ sideSet R prg pch isdn chOf s e := by
   intro e he hp'
-  have hc : Chosen σ top best chOf e := (pend_next h hch hT hB hI he).1 hp'
+  have hc := (pend_next h hch hT hB hI he).1 hp'
   refine ⟨by rw [cr_new h hch hT hB hI he hc], fun s hs => ?_⟩
   obtain ⟨t1, t2, t3, t4, t5, t6, t7, c1, c2, c3, c4⟩ := chosen_facts h hch hT hB hI he hc
   obtain ⟨sc, sp⟩ := sub_new_sides h hch hT hB hI (s := s) he hc
@@ -161,9 +161,9 @@ theorem next_i3 : ∀ e, e < K → (σ').pend e = 1 → cr' e + 1 = j + 1 ∧ �
     · rw [ite_eq_right hd]
       have : s ≠ 0 := fun h0 => hd (hcond.2 h0)
       omega
-  · have hbt : best (top (chOf e)) ≠ top (chOf e) := by rw [t4]; exact t5
+  · have hbt : best (top (chOf e)) ≠ top (chOf e) := by rwa [t4]
     refine ⟨top (chOf e), t1, (istop_next h hch hT hB hI t1).2 (Or.inl t2), ?_, ?_, ?_, sp hcond⟩
-    · rw [act_top h hch hT hB hI t1 t2, ite_eq_left t3, ite_eq_right hbt]; exact t3
+    · rwa [act_top h hch hT hB hI t1 t2, ite_eq_left t3, ite_eq_right hbt]
     · rw [cpar_top h hch hT hB hI t1 t2, ite_eq_left t3, ite_eq_right hbt, t4, c3]
     · rw [side_top h hch hT hB hI t1 t2, ite_eq_left t3, ite_eq_right hbt, t4]
       by_cases hd : isdn (chOf e) = 1
@@ -250,7 +250,7 @@ theorem next_i5 : ∀ t, t < R → IsTop pch (σ').rem t → (σ').act t ≠ 1 �
           rw [hsing, Finset.card_singleton, Finset.card_range] at this
           omega
         refine ⟨by rw [hlp, ite_eq_left s2], ?_, by have := h.hR; omega⟩
-        simp only [next, ite_eq_left hact, ite_eq_left s2, code, ite_eq_left hbt]
+        simp [next, ite_eq_left hact, ite_eq_left s2, code, ite_eq_left hbt]
       · right
         have hrp := hI.i0 _ s2 s3
         refine ⟨σ.cpar t, s2, rem_mono h hch hT hB hI hrp, by rw [hlp, ite_eq_right (by omega)],
@@ -278,11 +278,11 @@ theorem next_i5 : ∀ t, t < R → IsTop pch (σ').rem t → (σ').act t ≠ 1 �
           have hR := h.hR
           have ht0 : t = 0 := by omega
           rw [ht0] at hact; exact absurd this hact
-        · rw [root_next_pos h hch hT hB hI hj]; exact a2
+        · rwa [root_next_pos h hch hT hB hI hj]
       · right
         refine ⟨p, hp, rem_mono h hch hT hB hI hrp, a1, ?_, ?_⟩
-        · rw [cr_old h hch hT hB hI hrp]; exact a2
-        · rw [gc_old h hch hT hB hI hrp]; exact a3
+        · rwa [cr_old h hch hT hB hI hrp]
+        · rwa [gc_old h hch hT hB hI hrp]
   · obtain ⟨ht0, hc⟩ := ((istop_next h hch hT hB hI ht).1 htop').resolve_left htop
     have hpk := h.pch_lt t ht ht0
     have hco := chOf_pch h hch hT hB hI ht ht0
@@ -357,7 +357,7 @@ theorem next_i8 : 1 ≤ j + 1 → ValidC R K pch (σ') (σ').root ∧ compOf gc'
   rcases Nat.eq_zero_or_pos j with hj | hj
   · obtain ⟨-, a0, s0⟩ := hI.i7 hj
     have hroot : (σ').root = code best pch 0 := by
-      simp only [next, ite_eq_left a0, ite_eq_left s0]
+      simp [next, ite_eq_left a0, ite_eq_left s0]
     rw [hroot]
     obtain ⟨v1, v2, v3⟩ := code_next h hch hT hB hI h.R_pos (Or.inl rfl) a0
     refine ⟨v1, by rw [v2]; exact sub_root0 h hch hT hB hI hj, by rw [v3, ite_eq_left s0]⟩
@@ -372,7 +372,7 @@ theorem next_i9 : (σ').fin =
       (range R).filter (fun t => IsTop pch σ.rem t ∧ σ.act t ≠ 1) ∪
         (range R).filter (fun r => top r = r ∧ σ.act r = 1 ∧ best r = r) := by
     ext t
-    simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_range]
+    simp [Finset.mem_filter, Finset.mem_range]
     constructor
     · rintro ⟨ht, htop', hact'⟩
       by_cases htop : IsTop pch σ.rem t
@@ -391,7 +391,7 @@ theorem next_i9 : (σ').fin =
         exact absurd n1 hact'
     · rintro (⟨ht, htop, hact⟩ | ⟨ht, htt, hact, hbt⟩)
       · refine ⟨ht, (istop_next h hch hT hB hI ht).2 (Or.inl htop), ?_⟩
-        rw [act_top h hch hT hB hI ht htop, ite_eq_right hact]; exact hact
+        rwa [act_top h hch hT hB hI ht htop, ite_eq_right hact]
       · have htop := (top_iff h hch hT hB hI ht).1 htt
         refine ⟨ht, (istop_next h hch hT hB hI ht).2 (Or.inl htop), ?_⟩
         rw [act_top h hch hT hB hI ht htop, ite_eq_left hact, ite_eq_left hbt]; norm_num

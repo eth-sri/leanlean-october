@@ -72,8 +72,7 @@ theorem swEnv_of (S : SEnv O P C H Hh h γ m₀ A₀ W) :
   obtain ⟨-, hpow, hhalf⟩ := grade_low S.hR
   refine ⟨fun x hx => ⟨hG.2.2.1 x hx, hhalf x hx⟩, fun j hj => ⟨?_, hpow j hj⟩, S.hAW⟩
   have := (hG.2.1.2.2.1 j hj).1
-  rw [show m₀ (h + 1) + 2 + j = m₀ (h + 1) + 2 + j from rfl]
-  exact this
+  omega
 
 theorem tg_ok (_hn : 2 ≤ P.n) : P.n - 1 ≤ 2 ^ topGrade P.n := Nat.le_pow_clog (by norm_num) _
 
@@ -110,13 +109,13 @@ theorem single_post (S : SEnv O P C H Hh h γ m₀ A₀ W) {emit : Stmt}
       StepPost (VPc P C m₀ h γ) I ps A₀ W m₀ B c lim d d' [sgPc c] 1 := by
   have hWc : c + 1 ≤ W := by have := S.hm2; have := S.hW; omega
   have hpv : VPc P C m₀ h γ (sgPc c) :=
-    ⟨single_ok (P := P) (C := C) (m := m₀) (h := h) (γ := γ) 0 0 0 0 (c := c) (by omega),
+    ⟨single_ok (C := C) (m := m₀) (h := h) (γ := γ) 0 0 0 0 (c := c) (by omega),
       rfl, rfl, by simp [sgPc]⟩
   obtain ⟨d', k, ex, hk', hI', o40, kp, mem'⟩ := single_exec hE e hw h40 h91 hWc hI hpv
   have kk : ∀ r, 150089 ≤ r → r < 150100 → d'.nreg r = e.nreg r := fun r h1 h2 =>
     kp r (Or.inr ⟨by omega, h2⟩) (by omega)
   refine ⟨d', k, ex, hk', ⟨hI', ⟨rfl, rfl⟩, fun p hp => by
-      simp only [List.mem_singleton] at hp; rw [hp]; exact hpv, by simp, le_rfl, hlim,
+      simp at hp; rw [hp]; exact hpv, by simp, le_rfl, hlim,
     Or.inr (Or.inr ⟨rfl, hb⟩), o40, fun r h1 h2 h3 => (kp r (Or.inl ⟨h1, h2⟩) h3).trans
       (hk r h1 h2 h3), by rw [kk _ (by omega) (by omega)]; exact h90,
     by rw [kk _ (by omega) (by omega)]; exact h91, by rw [kk _ (by omega) (by omega)]; exact h92,
@@ -165,7 +164,7 @@ theorem up_post (S : SEnv O P C H Hh h γ m₀ A₀ W) {emit : Stmt}
   have hwalk : ∀ d, d ≤ L → (chainModel C).W.vtx (c + d) = (Qof P).vtx (q + d) := by
     intro d hd
     have := run_up C S.hP (i := c - 6) (d := d) (by omega) (by omega) hr hrun hu (by omega)
-      (by rw [hq, hQn]; omega)
+      (by omega)
     rw [show c - 6 + d + 6 = c + d by omega, hq] at this
     exact this
   have hblk := upBlocks_of (O := O) S.hR S.hAW (W := W) hwalk hc6 (by omega) (by omega)
@@ -226,7 +225,7 @@ theorem dn_post (S : SEnv O P C H Hh h γ m₀ A₀ W) {emit : Stmt}
   have hwalk : ∀ d, d ≤ L → (chainModel C).W.vtx (c + d) = (Qof P).vtx (q - d) := by
     intro d hd
     have := run_down C S.hP (i := c - 6) (d := d) (by omega) (by omega) (by omega) hr hrun hu
-      ht (by omega) (by rw [hq]; omega) hn
+      ht (by omega) (by omega) hn
     rw [show c - 6 + d + 6 = c + d by omega, hq] at this
     exact this
   have hblk := dnBlocks_of (O := O) S.hR S.hAW (W := W) hwalk hc6 (by omega) hqn (by omega)

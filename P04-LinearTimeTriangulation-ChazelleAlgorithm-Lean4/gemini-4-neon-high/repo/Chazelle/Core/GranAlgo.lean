@@ -64,8 +64,7 @@ theorem Inv.step (hE : E.Good) (h : Inv E st) (htop : 0 < st.top) : Inv E (st.st
     refine h.remove hE htop hc ((h.removable_iff hE hc hs).2 ⟨?_, ?_⟩)
     · push Not at hdeg
       by_cases h3 : 3 ≤ st.deg (st.s0 st.cur)
-      · exact Or.inr (hdeg h3)
-      · exact Or.inl (by omega)
+      all_goals omega
     · rw [← h.mu_eq hE hc hs]; omega
   · exact h.pop_dead htop hl
 
@@ -74,15 +73,11 @@ theorem measure_step (hE : E.Good) (h : Inv E st) (htop : 0 < st.top) :
     (st.step E).meas E < st.meas E := by
   unfold St.step St.meas
   split_ifs with hl hdeg hmu
-  · unfold St.pop; simp only; omega
-  · unfold St.pop; simp only; omega
+  · grind [St.pop]
+  · grind [St.pop]
   · have hc : st.cur ∈ st.L E := ⟨h.stk _ (by omega), hl⟩
     obtain ⟨P, hs⟩ := h.split hE hc
-    have hlow : st.deg (st.s0 st.cur) < 3 ∨ st.deg (st.s1 st.cur) < 3 := by
-      push Not at hdeg
-      by_cases h3 : 3 ≤ st.deg (st.s0 st.cur)
-      · exact Or.inr (hdeg h3)
-      · exact Or.inl (by omega)
+    have hlow : st.deg (st.s0 st.cur) < 3 ∨ st.deg (st.s1 st.cur) < 3 := by omega
     have hlen := newEx_le hE h hc hs hlow
     have hfinL : (st.L E).Finite := (Set.finite_lt_nat E.K).subset fun i hi => hi.1
     have hnl : 1 ≤ st.nlive := by
@@ -92,7 +87,7 @@ theorem measure_step (hE : E.Good) (h : Inv E st) (htop : 0 < st.top) :
     have e : (E.D + 1) * st.nlive = (E.D + 1) * (st.nlive - 1) + (E.D + 1) := by
       rw [← Nat.mul_succ]; congr 1; omega
     omega
-  · unfold St.pop; simp only; omega
+  · grind [St.pop]
 
 /-! ## The initial state -/
 
@@ -168,14 +163,7 @@ theorem Inv.init (hE : E.Good) {nd0 nd1 eg pz : ℕ → ℕ}
       rw [hcl _ hu, hcl _ hd, hF] at *
       rw [hF] at hX
       obtain ⟨r, hr, rfl⟩ := hE.hRC.2.2 X hX
-      rw [htouch r hr]
-      constructor
-      · rintro (rfl | rfl)
-        · exact Or.inl rfl
-        · exact Or.inr rfl
-      · rintro (e | e)
-        · exact Or.inl (hE.hRC.2.1 _ _ hr hu e)
-        · exact Or.inr (hE.hRC.2.1 _ _ hr hd e)
+      grind
   · -- classes
     have hx' := href x hx
     obtain ⟨hmem, hnd, -, hwt⟩ := hE.hRO x hx'

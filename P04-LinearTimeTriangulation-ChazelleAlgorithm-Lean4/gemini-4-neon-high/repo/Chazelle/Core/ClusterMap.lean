@@ -38,33 +38,15 @@ theorem view_lt {m : ℕ → ℕ} {b n i : ℕ} (h : i < n) : view m b n i = m (
 
 /-- A write outside the array does not change its view. -/
 theorem view_upd_out (m : ℕ → ℕ) (b n a x : ℕ) (h : a < b ∨ b + n ≤ a) :
-    view (upd m a x) b n = view m b n := by
-  funext i
-  unfold view
-  split_ifs with hi
-  · rw [Machine.upd_other _ _ _ (by omega)]
-  · rfl
+    view (upd m a x) b n = view m b n := by grind [view]
 
 /-- A write inside the array updates its view. -/
 theorem view_upd_in (m : ℕ → ℕ) (b n w x : ℕ) (hw : w < n) :
-    view (upd m (b + w) x) b n = Function.update (view m b n) w x := by
-  funext i
-  unfold view
-  by_cases hiw : i = w
-  · subst hiw; simp [hw]
-  · rw [Function.update_of_ne hiw]
-    split_ifs with hi
-    · rw [Machine.upd_other _ _ _ (by omega)]
-    · rfl
+    view (upd m (b + w) x) b n = Function.update (view m b n) w x := by grind [view]
 
 /-- Views agreeing memories: agreement on `[b, b + n)` gives equal views. -/
 theorem view_congr {m m' : ℕ → ℕ} {b n : ℕ} (h : ∀ i, i < n → m' (b + i) = m (b + i)) :
-    view m' b n = view m b n := by
-  funext i
-  unfold view
-  split_ifs with hi
-  · exact h i hi
-  · rfl
+    view m' b n = view m b n := by grind [view]
 
 /-! ## Iterating an injective self-map of `[0, N)` -/
 
@@ -121,8 +103,7 @@ theorem per_spec (hf : InjOn f N) {x : ℕ} (hx : x < N) :
   classical
   obtain ⟨p, hp, hpN, hpx⟩ := exists_iterate_eq_self hf hx
   have hex : ∃ p, 0 < p ∧ f^[p] x = x := ⟨p, hp, hpx⟩
-  have hper : per f N x = Nat.find hex := by
-    unfold per; rw [dite_eq_left hex]
+  have hper : per f N x = Nat.find hex := by grind [per]
   rw [hper]
   refine ⟨(Nat.find_spec hex).1, le_trans (Nat.find_min' hex ⟨hp, hpx⟩) hpN,
     (Nat.find_spec hex).2⟩
@@ -140,7 +121,7 @@ theorem iterate_ne_of_lt_per (_hf : InjOn f N) {x : ℕ} (_hx : x < N) {j : ℕ}
   classical
   intro h
   have hex : ∃ p, 0 < p ∧ f^[p] x = x := ⟨j, hj0, h⟩
-  have hper : per f N x = Nat.find hex := by unfold per; rw [dite_eq_left hex]
+  have hper : per f N x = Nat.find hex := by grind [per]
   have := Nat.find_min' hex ⟨hj0, h⟩
   omega
 
@@ -238,14 +219,14 @@ theorem OK.sum_deg (h : G.OK) : ∑ u ∈ Finset.range G.nv, G.deg u = G.N := by
       ext d
       simp only [Finset.mem_biUnion, Finset.mem_range, Finset.mem_filter]
       constructor
-      · rintro ⟨_, _, hd, _⟩; exact hd
+      · omega
       · intro hd; exact ⟨G.vert d, h.vert_lt d hd, hd, rfl⟩
     rw [this, Finset.card_range]
   · intro u _ v _ huv
-    simp only [Function.onFun]
+    simp [Function.onFun]
     rw [Finset.disjoint_left]
     intro d h1 h2
-    simp only [Finset.mem_filter] at h1 h2
+    simp [Finset.mem_filter] at h1 h2
     exact huv (h1.2.symm.trans h2.2)
 
 /-- The degree sum over a set of distinct vertices is at most `N`. -/
@@ -265,7 +246,7 @@ theorem OK.orbit_iff (h : G.OK) {u : ℕ} (hu : u < G.nv) {e : ℕ} :
   · rintro ⟨he, hve⟩
     obtain ⟨n, hn⟩ := h.orbit _ hf e he (by rw [h.vert_first u hu, hve])
     obtain ⟨j, hj, hjn⟩ := exists_lt_per_of_iterate h.injOn hf n
-    exact ⟨j, hj, hjn ▸ hn⟩
+    grind
   · rintro ⟨j, -, rfl⟩
     exact ⟨h.injOn.iterate_lt j hf, by rw [h.vert_iterate j hf, h.vert_first u hu]⟩
 
@@ -277,11 +258,11 @@ theorem OK.per_first (h : G.OK) {u : ℕ} (hu : u < G.nv) :
   have : (Finset.range G.N).filter (fun d => G.vert d = u) =
       (Finset.range (per G.rot G.N (G.first u))).image (fun j => G.rot^[j] (G.first u)) := by
     ext e
-    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_image]
+    simp [Finset.mem_filter, Finset.mem_range, Finset.mem_image]
     rw [h.orbit_iff hu]
   rw [this, Finset.card_image_of_injOn, Finset.card_range]
   intro i hi j hj hij
-  simp only [Finset.coe_range, Set.mem_Iio] at hi hj
+  simp [Finset.coe_range, Set.mem_Iio] at hi hj
   exact iterate_inj_of_lt_per h.injOn hf hi hj hij
 
 /-! ## The graph of unblocked darts -/

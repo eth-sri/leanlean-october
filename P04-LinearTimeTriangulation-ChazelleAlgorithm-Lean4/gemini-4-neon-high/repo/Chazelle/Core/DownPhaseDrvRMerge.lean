@@ -34,8 +34,7 @@ theorem merge_congr {f g : ℕ → ℕ → Bool} :
       intro h
       rw [List.cons_merge_cons, List.cons_merge_cons, h x (by simp) y (by simp)]
       split_ifs
-      · rw [ih (y :: ys) fun a ha b hb => h a (by simp [ha]) b hb]
-      · rw [ih₂ fun a ha b hb => h a ha b (by simp [hb])]
+      all_goals simp_all
 
 /-- The merge registers. -/
 def mgSetup : Stmt :=
@@ -49,7 +48,6 @@ section exec
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 2000000 in
 /-- **Merging two sorted lists of event codes.** -/
 theorem mergeE_exec (hG : GoodEnv P) (hWn : hostWords P.n ≤ W) (c : Config)
     (hw : WordsBounded W c) {S Dst mid hi D T : ℕ} {M : Model} {L : List (ℕ × ℕ × ℕ)}
@@ -71,8 +69,7 @@ theorem mergeE_exec (hG : GoodEnv P) (hWn : hostWords P.n ≤ W) (c : Config)
       c'.rmem = c.rmem ∧ c'.output = c.output ∧
       c'.nreg 40000 = D ∧ c'.nreg 42000 = T ∧ c'.nreg 42001 = 2 * L.length ∧
       (∀ r, 43000 ≤ r → r < 44000 → c'.nreg r = c.nreg r) := by
-  have hW1 : 1 ≤ W := by unfold hostWords at hWn; omega
-  -- the registers
+  have hW1 : 1 ≤ W := by omega
   obtain ⟨c₁, k₁, e₁, hk₁, v6, v7, v8, v11, v12, v13, v14, v15, g₁, m₁, rr₁, rm₁, o₁⟩ :
       ∃ c₁ k₁, Exec P W mgSetup c c₁ k₁ ∧ k₁ = 8 ∧ c₁.nreg 30006 = 1 ∧ c₁.nreg 30007 = S ∧
       c₁.nreg 30008 = Dst ∧ c₁.nreg 30011 = mid ∧ c₁.nreg 30012 = hi ∧ c₁.nreg 30013 = 0 ∧
@@ -80,16 +77,12 @@ theorem mergeE_exec (hG : GoodEnv P) (hWn : hostWords P.n ≤ W) (c : Config)
       (∀ r, (r < 30000 ∨ 40000 ≤ r) → c₁.nreg r = c.nreg r) ∧ c₁.nmem = c.nmem ∧
       c₁.rreg = c.rreg ∧ c₁.rmem = c.rmem ∧ c₁.output = c.output := by
     unfold mgSetup
-    exec_block
-    all_goals try omega
-    refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun r hr => ?_, rfl, rfl, rfl, rfl⟩ <;>
-      config_simp <;> (try simp only [h70, h71, h72, h73])
-    simp (disch := omega) only [Machine.upd_other]
+    exec_block_grind
   have w₁ := e₁.wb_right
   -- the comparator
   have hcmp := evCmp_ok (P := P) (W := W) hG hWn (m₀ := c₁.nmem) (A₀ := Dst) (D := D) (T := T)
-    (M := M) (L := L) (by omega) (by rw [m₁]; exact hwf) (by rw [m₁]; exact hM) hL
-    (by rw [m₁]; exact hR) hTA c₁.nreg
+    (M := M) (L := L) (by omega) (by grind) (by grind) hL
+    (by grind) hTA c₁.nreg
   have hJ₁ : EvJ c₁.nmem Dst D T (2 * L.length) c₁.nreg c₁ :=
     ⟨by rw [g₁ _ (by omega), h40], by rw [g₁ _ (by omega), h42], by rw [g₁ _ (by omega), h42'],
       fun _ _ => rfl, fun _ _ _ => rfl⟩
@@ -118,17 +111,17 @@ theorem mergeE_exec (hG : GoodEnv P) (hWn : hostWords P.n ≤ W) (c : Config)
     have hy' := hcodes y (List.mem_append_right _ hy)
     unfold evLeB DownDrv.codeLeB; rw [ite_eq_left hx', ite_eq_left hy']
   · rcases ha with ha | ha
-    · rw [l3 a ha, m₁]
+    · simp_all
     · rw [I₂.mem a (Or.inr (by omega)), m₁]
   · have h1 : bandOf r ∉ ({bSign, bBuild} : Finset ℕ) := fun h => hr (by
-      simp only [Finset.mem_insert, Finset.mem_singleton] at h ⊢; tauto)
+      simp at h ⊢; tauto)
     have h2 : bandOf r ≠ bSort := fun h => hr (by simp [h])
     rw [l1 r h1 h2 hra]
-    exact g₁ r (by simp only [bandOf, bSort] at h2; omega)
+    exact g₁ r (by simp [bandOf, bSort] at h2; omega)
   · rw [I₂.keep ALLOC (Or.inr rfl) (by decide) (by decide) (by decide) (by decide) (by decide)
       (by decide) (by decide) (by decide), g₁ _ (by decide)]
-  · rw [l2 r (by simpa [Finset.mem_insert, Finset.mem_singleton] using hr), rr₁]
-  · rw [j5 r h1 h2, g₁ r (by omega)]
+  · simp_all
+  · grind
 
 end exec
 

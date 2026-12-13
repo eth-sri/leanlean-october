@@ -48,12 +48,10 @@ open Chazelle.Ears
 
 /-- `getD` at an in-range index is `getElem`. -/
 theorem getD_eq_getElem_of_lt {α : Type} (l : List α) (d : α) {i : ℕ} (hi : i < l.length) :
-    l.getD i d = l[i] := by
-  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]
+    l.getD i d = l[i] := by simp_all
 
 /-- `(range n).getD i 0 = i` for `i < n`. -/
-theorem getD_range {n i : ℕ} (hi : i < n) : (List.range n).getD i 0 = i := by
-  rw [getD_eq_getElem_of_lt _ _ (by simpa using hi), List.getElem_range]
+theorem getD_range {n i : ℕ} (hi : i < n) : (List.range n).getD i 0 = i := by simp_all
 
 /-- Two polygons with the same vertex list are equal. -/
 theorem polygon_ext {P Q : Polygon} (h : P.vertices = Q.vertices) : P = Q := by
@@ -90,7 +88,7 @@ theorem subPoly_range : subPoly P (List.range P.n) = P := by
   apply List.ext_getElem
   · simp [Polygon.n]
   · intro i h1 h2
-    simp only [List.getElem_map, List.getElem_range]
+    simp [List.getElem_map, List.getElem_range]
     exact getD_eq_getElem_of_lt _ _ h2
 
 /-- Rotating the index list rotates the sub-polygon. -/
@@ -103,7 +101,7 @@ theorem subPoly_rotate (l : List ℕ) (r : ℕ) :
   · simp
   · intro i h1 h2
     have hi : i < l.length := by simpa using h1
-    simp only [List.getElem_map, List.getElem_rotate, List.getElem_range, n_subPoly]
+    simp [List.getElem_map, List.getElem_rotate, List.getElem_range, n_subPoly]
     rw [vtx_subPoly P l (Nat.mod_lt _ (by omega)), Nat.add_comm r i]
 
 /-! ### Clipping a position -/
@@ -165,7 +163,7 @@ theorem subPoly_clipList_rotate (l : List ℕ) (p : ℕ) (h3 : 3 ≤ l.length) (
   by_cases hk : k < l.length - 1
   · rw [List.getElem?_range (by omega), List.getElem?_rotate (by omega), hlen,
       getElem?_clipList l p (by omega) (Nat.mod_lt _ (by omega)), Option.map_some,
-      prevIdx_add_two_add_mod _ (by rw [hn]; exact hp), hn,
+      prevIdx_add_two_add_mod _ (by omega), hn,
       vtx_subPoly P l (Nat.mod_lt _ (by omega))]
     by_cases hk1 : k + 1 < l.length - 1
     · rw [ite_eq_right (by rw [Nat.mod_eq_of_lt hk1]; omega), Nat.mod_eq_of_lt hk1,
@@ -175,7 +173,7 @@ theorem subPoly_clipList_rotate (l : List ℕ) (p : ℕ) (h3 : 3 ≤ l.length) (
       rw [hk1', Nat.mod_self, ite_eq_left rfl, List.getElem?_eq_getElem (Nat.mod_lt _ (by omega)),
         Option.map_some, show p + 1 + k = p + l.length - 1 by omega]
   · rw [List.getElem?_eq_none (by rw [List.length_rotate, hlen]; omega),
-      List.getElem?_eq_none (by rw [List.length_range]; omega)]
+      List.getElem?_eq_none (by grind)]
     rfl
 
 /-- The sub-polygon of the clipped list is the clipped polygon rotated by `m - 2`. -/
@@ -194,14 +192,7 @@ def relabelList (l : List ℕ) (t : Polygon.Triangle) : Polygon.Triangle :=
 
 /-- Relabelling through `List.range n` is the identity on triangles with indices `< n`. -/
 theorem relabelList_range {n : ℕ} {t : Polygon.Triangle} (h : t.1 < n ∧ t.2.1 < n ∧ t.2.2 < n) :
-    relabelList (List.range n) t = t := by
-  obtain ⟨t1, t2, t3⟩ := t
-  simp only [relabelList]
-  rw [getD_range h.1, getD_range h.2.1, getD_range h.2.2]
-
-/-- The position map from `clipList l p` (length `m - 1`) to `l` (length `m`), as a triangle
-relabelling: rotate by `m - 2` (undoing the rotation of `subPoly_clipList_eq`) then embed the
-clipped polygon `clip (subPoly P l) p` into `subPoly P l` via `i ↦ (p + 1 + i) % m`. -/
+    relabelList (List.range n) t = t := by simp [relabelList]; grind
 def clipRelabel (m p : ℕ) (t : Polygon.Triangle) : Polygon.Triangle :=
   relabel ((p + 1) % m) m (relabel (m - 2) (m - 1) t)
 
@@ -245,7 +236,7 @@ theorem weakTriangulates_rotate (s : ℕ) {T : List Polygon.Triangle}
     rw [List.mem_map] at ht
     obtain ⟨t', ht', rfl⟩ := ht
     exact validTriangle_rotate P s (hvalid t' ht')
-  · rw [List.length_map, ← n_rotate P s]; exact hcount
+  · simp_all
   · rw [← filled_rotate P s, ← hunion]
     ext p
     simp only [Set.mem_ofPred_eq, List.mem_map]
@@ -280,10 +271,10 @@ theorem weakTriangulates_clipList (l : List ℕ) (p : ℕ) (h3 : 3 ≤ l.length)
     WeakTriangulates (subPoly P l)
       (earTriangle (subPoly P l) p :: T.map (clipRelabel l.length p)) := by
   have hn := n_subPoly P l
-  have hp' : p < (subPoly P l).n := by rw [hn]; exact hp
+  have hp' : p < (subPoly P l).n := by rwa [hn]
   rw [subPoly_clipList_eq P l p h3 hp] at hT
   have h1 := weakTriangulates_rotate _ _ hT
-  rw [n_clip _ _ (by rw [hn]; omega), hn] at h1
+  rw [n_clip _ _ (by omega), hn] at h1
   have h2 := weakTriangulates_clip _ _ hQ hp' he h1
   rw [List.map_map, prevIdx_add_two_mod _ hp', hn] at h2
   exact h2

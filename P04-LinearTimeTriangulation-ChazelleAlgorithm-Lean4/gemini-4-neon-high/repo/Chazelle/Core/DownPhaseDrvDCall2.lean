@@ -27,7 +27,7 @@ open Machine Machine.Stmt Programs SignK BuildRam
 def InDrv (B : ℕ → Bool) : Prop := ∀ r, B r = true → bandOf r ∈ DrvR.drvBands ∧ r ≠ ALLOC
 
 theorem mem_drvBands {r : ℕ} (h1 : 10000 ≤ r) (h2 : r < 230000) : bandOf r ∈ DrvR.drvBands := by
-  simp only [DrvR.drvBands, phaseBands, bCore, Finset.mem_erase, Finset.mem_Icc, bandOf]
+  simp [DrvR.drvBands, phaseBands, bCore, Finset.mem_erase, Finset.mem_Icc, bandOf]
   omega
 
 theorem rf_of_frameM {B : ℕ → Bool} (hB : InDrv B) {A₀ : ℕ} {c c' : Config} {k : ℕ}
@@ -37,7 +37,7 @@ theorem rf_of_frameM {B : ℕ → Bool} (hB : InDrv B) {A₀ : ℕ} {c c' : Conf
     cases h' : B r
     · rfl
     · exact absurd (hB r h').1 hr
-  have hA : c'.nreg ALLOC = c.nreg ALLOC := h.1 _ (by
+  have hA := h.1 ALLOC (by
     cases h' : B ALLOC
     · rfl
     · exact absurd rfl (hB _ h').2)
@@ -50,24 +50,24 @@ theorem rf_of_frameB {B : ℕ → Bool} (hB : InDrv B) {A₀ : ℕ} {c c' : Conf
 
 theorem inDrv_scan : InDrv Bscan := by
   intro r hr
-  simp only [Bscan, BuildRam.Bhalf, Bool.or_eq_true, decide_eq_true_eq] at hr
+  simp [Bscan, BuildRam.Bhalf] at hr
   exact ⟨mem_drvBands (by omega) (by omega), by unfold ALLOC; omega⟩
 
 theorem inDrv_appT : InDrv BappT := by
   intro r hr
-  simp only [BappT, Bool.or_eq_true, decide_eq_true_eq] at hr
+  simp [BappT] at hr
   exact ⟨mem_drvBands (by omega) (by omega), by unfold ALLOC; omega⟩
 
 theorem inDrv_eq {q : ℕ} (h1 : 10000 ≤ q) (h2 : q < 230000) (hq : q ≠ ALLOC) :
     InDrv (fun r => decide (r = q)) := by
   intro r hr
-  simp only [decide_eq_true_eq] at hr
+  simp at hr
   subst hr
   exact ⟨mem_drvBands h1 h2, hq⟩
 
 theorem inDrv_arg : InDrv (fun r => decide (81000 ≤ r ∧ r ≤ 81006)) := by
   intro r hr
-  simp only [decide_eq_true_eq] at hr
+  simp at hr
   exact ⟨mem_drvBands (by omega) (by omega), by unfold ALLOC; omega⟩
 
 theorem find_bands : restoreBands ∪ DrvR.ioBandsD ⊆ DrvR.drvBands := by decide
@@ -117,13 +117,7 @@ theorem BktOK.snoc {M : Model} {Q : Polygon} {N : NF} {newL : List (ℕ × (ℕ 
     intro q hq
     rw [List.length_append, List.length_singleton] at hq
     rcases Nat.lt_or_ge q (2 * newL.length) with hl | hl
-    · left
-      refine ⟨hl, ?_⟩
-      rw [List.getD_append _ _ _ _ (by omega)]
-    · right
-      refine ⟨?_, by omega⟩
-      rw [List.getD_append_right _ _ _ _ (by omega), show q / 2 - newL.length = 0 by omega]
-      rfl
+    all_goals grind
   constructor
   · intro q hq
     rcases hg q hq with ⟨hl, he⟩ | ⟨he, hq'⟩

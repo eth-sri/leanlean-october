@@ -209,7 +209,7 @@ theorem medB_exec {S : SS} {c : Config} (hw : WordsBounded W c) (hR : S.Regs c) 
   refine ⟨rfl, ‹_›, rfl, ?_, ?_, ?_, ?_, ?_, ?_, fun r hr => ?_, rfl, rfl, rfl⟩
   all_goals try (config_simp; simp only [hlo, hhi, hR.rHALF, hR.cACT, hR.cFIRST, hR.mLEV,
     hR.rLBOT, hR.rLTOP]; done)
-  simp only [Machine.upd_apply]; unfold SplitRG at hr; split_ifs <;> omega
+  simp [Machine.upd_apply]; unfold SplitRG at hr; split_ifs <;> omega
 
 end proofs
 
@@ -260,9 +260,10 @@ theorem MarkMem.congr {m m' : ℕ → ℕ} {W bLEV bUPT bPOW L bPV bPOS bDF μ :
   · have : j * μ + μ ≤ L * μ := by
       have := Nat.mul_le_mul_right μ (show j + 1 ≤ L by omega); rwa [Nat.succ_mul] at this
     rw [hm _ (by omega)]; exact h.tab j hj x hx
-  · rw [hm _ (by omega)]; exact h.pow j hj
-  · rw [hm _ (by omega)]; exact h.lev_lt x hx
-  · rw [hm _ (by omega)]; exact h.lev_mu x hx
+  all_goals try rw [hm _ (by omega)]
+  · exact h.pow j hj
+  · exact h.lev_lt x hx
+  · exact h.lev_mu x hx
 
 section proofs
 
@@ -322,11 +323,11 @@ theorem marksS_exec {S : SS} {c : Config} (hw : WordsBounded W c) (hR : S.Regs c
       (by rw [h2r _ (by omega) (by omega)]; exact h4)
     have hM2 : MarkMem c2.nmem W S.bLEV S.bUPT S.bPOW S.L S.bPV S.bPOS S.bDF S.μ up :=
       hM.congr (fun a ha => by rw [hm2]; exact hm1 a ha)
-    obtain ⟨c3, k3, e3, hk3, hw3, hm3, h3r, hrr3, hrm3, ho3⟩ := markStmt_exec (P := P) hw2 hC2 hM2
+    obtain ⟨c3, k3, e3, hk3, hw3, hm3, h3r, hrr3, hrm3, ho3⟩ := markStmt_exec hw2 hC2 hM2
       h2u hu
     refine ⟨c3, k2 + k3, .seq e2 e3, by omega, hw3, by rw [hm3, hm2]; rfl, fun r hr => ?_, ?_, ?_,
       ?_, ?_, ?_, hrr3.trans hrr2, hrm3.trans hrm2, ho3.trans ho2⟩
-    · rw [h3r r (by unfold MarkRG; unfold SplitRG at hr; omega)]; exact hr2 r hr
+    · grind [MarkRG, SplitRG]
     all_goals rw [h3r _ (by unfold MarkRG; omega), h2r _ (by omega) (by omega)]; assumption
   have hmr : ∀ (m : ℕ → ℕ), (∀ a, ¬ (S.bDF ≤ a ∧ a < S.bDF + S.μ) → m a = c.nmem a) →
       ∀ u, u < S.μ → ∀ a, ¬ (S.bDF ≤ a ∧ a < S.bDF + S.μ) →
@@ -337,10 +338,10 @@ theorem marksS_exec {S : SS} {c : Config} (hw : WordsBounded W c) (hR : S.Regs c
     step c0B c u0 hw (fun _ _ => rfl) hlo hhi hbot htop hf h0 (fun _ _ => rfl) (by
       unfold c0B
       exec_block
-      · rw [hR.rVERT, hf]; exact hw0
+      · rwa [hR.rVERT, hf]
       · refine ⟨by omega, ‹_›, by config_simp; rw [hR.rVERT, hf, hu0], fun r h1 h2 => ?_, rfl, rfl,
           rfl, rfl⟩
-        simp only [Machine.upd_apply, h1, h2, ite_false])
+        simp [h1, h2])
   -- corner 1
   have hm3' : ∀ a, ¬ (S.bDF ≤ a ∧ a < S.bDF + S.μ) → c3.nmem a = c.nmem a := by
     rw [hm3]; exact hmr c.nmem (fun _ _ => rfl) u0 h0
@@ -351,10 +352,10 @@ theorem marksS_exec {S : SS} {c : Config} (hw : WordsBounded W c) (hR : S.Regs c
       have r2 := hm3' (S.bVERT + c.nmem (S.bOPP + f)) (hd _ (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
       unfold c1B
       exec_block
-      all_goals try (config_simp; simp only [hR3.rOPP, hR3.rVERT, h3f, r1]; omega)
-      refine ⟨by omega, ‹_›, by config_simp; simp only [hR3.rOPP, hR3.rVERT, h3f, r1, r2, hu1],
+      all_goals try (config_simp; simp [hR3.rOPP, hR3.rVERT, h3f, r1]; omega)
+      refine ⟨by omega, ‹_›, by config_simp; simp [hR3.rOPP, hR3.rVERT, h3f, r1, r2, hu1],
         fun r h1 h2 => ?_, rfl, rfl, rfl, rfl⟩
-      simp only [Machine.upd_apply, h1, h2, ite_false])
+      simp [h1, h2])
   -- corner 2
   have hm4' : ∀ a, ¬ (S.bDF ≤ a ∧ a < S.bDF + S.μ) → c4.nmem a = c.nmem a := by
     rw [hm4]; exact hmr c3.nmem hm3' u1 h1
@@ -365,10 +366,10 @@ theorem marksS_exec {S : SS} {c : Config} (hw : WordsBounded W c) (hR : S.Regs c
       have r2 := hm4' (S.bVERT + c.nmem (S.bATT + f)) (hd _ (Or.inr (Or.inr (Or.inr (Or.inr rfl)))))
       unfold c2B
       exec_block
-      all_goals try (config_simp; simp only [hR4.rATT, hR4.rVERT, h4f, r1]; omega)
-      refine ⟨by omega, ‹_›, by config_simp; simp only [hR4.rATT, hR4.rVERT, h4f, r1, r2, hu2],
+      all_goals try (config_simp; simp [hR4.rATT, hR4.rVERT, h4f, r1]; omega)
+      refine ⟨by omega, ‹_›, by config_simp; simp [hR4.rATT, hR4.rVERT, h4f, r1, r2, hu2],
         fun r h1 h2 => ?_, rfl, rfl, rfl, rfl⟩
-      simp only [Machine.upd_apply, h1, h2, ite_false])
+      simp [h1, h2])
   refine ⟨c5, k3 + (k4 + k5), .seq e3 (.seq e4 e5), by omega, hw5, by rw [hm5, hm4, hm3], hr5,
     h5f, h5lo, h5hi, by rw [hrr5, hrr4, hrr3], by rw [hrm5, hrm4, hrm3], by rw [ho5, ho4, ho3]⟩
 
@@ -415,14 +416,14 @@ theorem classPass_exec {S : SS} {A0 U : ℕ} {c : Config} (hw : WordsBounded W c
     refine ⟨?_, ?_, ?_, ?_, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
       rw [r1 _ (by unfold CpRG; omega)]
     exacts [hR.one, hR.zero, hlo, hhi, hR.aTMP, hR.aACT, hR.aPOS, hR.aDF, hR.aFIRST, hR.aFPRE]
-  have hPM := hL.passMem (m := c1.nmem) hlh hhiμ (by rw [hm1]; exact hit)
-    (by rw [hm1]; exact hfirst)
+  have hPM := hL.passMem (m := c1.nmem) hlh hhiμ (by grind)
+    (by grind)
   rw [← hm1] at hsel
   obtain ⟨c2, k2, e2, hk2, hw2, hm2, hp2, hr2, hrr2, hrm2, ho2⟩ := passStmt_exec (P := P) hw1 hC hPM
-    hloe (by rw [r1 _ (by unfold CpRG; omega)]; exact he) (by rw [hsel, hm1]; exact hfin)
+    hloe (by rw [r1 _ (by unfold CpRG; omega)]; exact he) (by grind)
   refine ⟨c2, k1 + k2, .seq e1 e2, by omega, hw2, by rw [hm2, hsel, hm1], by rw [hp2, hsel, hm1],
     fun r hr => ?_, hrr2.trans hrr1, hrm2.trans hrm1, ho2.trans ho1⟩
-  rw [hr2 r (fun h => hr (Or.inr h)), r1 r (fun h => hr (Or.inl h))]
+  simp_all
 
 /-- **The selection only reads the static arrays, `TMP` and `DF`.** -/
 theorem SelI_congr {S : SS} {A0 U : ℕ} (hL : S.Lay A0 U W) {m m' : ℕ → ℕ}
@@ -457,7 +458,7 @@ theorem SelI_congr {S : SS} {A0 U : ℕ} (hL : S.Lay A0 U W) {m m' : ℕ → ℕ
   have e8 : m' (S.bSO + m (S.bFPAR + f)) = m (S.bSO + m (S.bFPAR + f)) :=
     hm _ (by omega) (by omega)
   unfold SelI inClass
-  simp only [e1, e2, e3, e4, e5, e6, g1, g2, g3, f1, f2, f3, e8]
+  simp [e1, e2, e3, e4, e5, e6, g1, g2, g3, f1, f2, f3, e8]
 
 theorem CpMem.congr_lay {S : SS} {A0 U : ℕ} (hL : S.Lay A0 U W) {m m' : ℕ → ℕ}
     (hCp : CpMem m W S.bSO S.bSF S.bFPAR S.bFPRE S.bFSZ S.N)
@@ -467,10 +468,11 @@ theorem CpMem.congr_lay {S : SS} {A0 U : ℕ} (hL : S.Lay A0 U W) {m m' : ℕ �
   have := hL.hSO; have := hL.hSF; have := hL.hFPAR; have := hL.hFSZ
   refine ⟨hCp.wSO, hCp.wSF, hCp.wFP, hCp.wPR, hCp.wSZ, fun x hx => ?_, fun x hx => ?_,
     fun g hg => ?_, fun g hg => ?_⟩
-  · rw [hm _ (by omega) (by omega)]; exact hCp.so_lt x hx
-  · rw [hm _ (by omega) (by omega)]; exact hCp.sf_lt x hx
-  · rw [hm _ (by omega) (by omega)]; exact hCp.fp_lt g hg
-  · rw [hm _ (by omega) (by omega), hm _ (by omega) (by omega)]; exact hCp.prsz g hg
+  all_goals try rw [hm _ (by omega) (by omega)]
+  · exact hCp.so_lt x hx
+  · exact hCp.sf_lt x hx
+  · exact hCp.fp_lt g hg
+  · rw [hm _ (by omega) (by omega)]; exact hCp.prsz g hg
 
 /-- A pass keeps everything outside `ACT` and `POS`. -/
 theorem passMem_out {S : SS} {A0 U : ℕ} (_hL : S.Lay A0 U W) {m : ℕ → ℕ} {sel : ℕ → Prop}
@@ -549,9 +551,8 @@ theorem passesS_exec {S : SS} {A0 U : ℕ} {c : Config} (hw : WordsBounded W c) 
     intro m' hm'
     refine ⟨CpMem.congr_lay hL hCp hm', fun i h1 h2 => ?_, fun v hv => ?_, hm' _ (by omega)
       (by omega), fun X hX => SelI_congr hL hCp hhiμ hit hfirst hX hfN hm'⟩
-    · rw [hm' _ (by omega) (by omega)]; exact hit i h1 h2
-    · rw [hm' _ (by omega) (by omega)]; exact hfirst v hv
-  have hX1 : X1 < 3 * S.N := by simp only [X1]; omega
+    all_goals grind
+  have hX1 : X1 < 3 * S.N := by omega
   have hs0 : lo + cntS sl0 lo hi ≤ hi := by omega
   have hs1 : lo + cntS sl0 lo hi + cntS sl1 lo hi ≤ hi := by omega
   have hs2 : lo + cntS sl0 lo hi + cntS sl1 lo hi + cntS sl2 lo hi ≤ hi := by omega
@@ -567,24 +568,21 @@ theorem passesS_exec {S : SS} {A0 U : ℕ} {c : Config} (hw : WordsBounded W c) 
       (∀ r, r ≠ 130656 → r ≠ 130670 → r ≠ 130630 → r ≠ 130631 → c1.nreg r = c.nreg r) ∧
       c1.rreg = c.rreg ∧ c1.rmem = c.rmem ∧ c1.output = c.output ∧ c1.nmem = c.nmem := by
     unfold pB0
-    exec_block
-    refine ⟨rfl, ‹_›, by config_simp; exact hlo, by config_simp; exact hlo, by config_simp; exact hf,
-      by config_simp; exact hf, fun r h1 h2 h3 h4 => ?_, rfl, rfl, rfl, rfl⟩
-    simp only [Machine.upd_apply, h1, h2, h3, h4, ite_false]
+    exec_block_grind
   have hR1 := hR.of_frame (fun r hr => h1r r (by unfold SplitRG at hr; omega)
     (by unfold SplitRG at hr; omega) (by unfold SplitRG at hr; omega)
     (by unfold SplitRG at hr; omega))
   have g1 : ∀ r, r = 130300 ∨ r = 130301 ∨ r = 130344 → c1.nreg r = c.nreg r := fun r hr =>
     h1r r (by omega) (by omega) (by omega) (by omega)
   -- pass 0
-  obtain ⟨c2, k2, e2, hk2, hw2, hm2, hp2, hr2, hrr2, hrm2, ho2⟩ := classPass_exec (P := P) hw1 hR1
+  obtain ⟨c2, k2, e2, hk2, hw2, hm2, hp2, hr2, hrr2, hrm2, ho2⟩ := classPass_exec hw1 hR1
     hL (by rw [g1 _ (by omega)]; exact hlo) (by rw [g1 _ (by omega)]; exact hhi) h1c h1d h1a
-    (by omega) hfN (by rw [hm1]; exact hCp) hlh hhiμ (by rw [hm1]; exact hit)
-    (by rw [hm1]; exact hfirst) le_rfl (by rw [hm1, hsp]; exact hs0)
+    (by omega) hfN (by grind) hlh hhiμ (by grind)
+    (by grind) le_rfl (by grind)
   rw [hm1] at hm2 hp2
   rw [hsp] at hp2
   have hA : (passA m S lo hi f).2 = lo + cntS sl0 lo hi := by unfold passA; rw [hsp]
-  have hm2' : c2.nmem = (passA m S lo hi f).1 := hm2
+  have hm2' := hm2
   have hout1 : ∀ a, ¬ (S.bACT ≤ a ∧ a < S.bACT + S.μ) → ¬ (S.bPOS ≤ a ∧ a < S.bPOS + S.μ) →
       c2.nmem a = m a := by
     rw [hm2]; exact passMem_out hL hhiμ hit hs0 hlh
@@ -598,14 +596,14 @@ theorem passesS_exec {S : SS} {A0 U : ℕ} {c : Config} (hw : WordsBounded W c) 
       c3.nreg 130630 = X1 ∧
       (∀ r, r ≠ 130671 → r ≠ 130693 → r ≠ 130630 → c3.nreg r = c2.nreg r) ∧
       c3.rreg = c2.rreg ∧ c3.rmem = c2.rmem ∧ c3.output = c2.output ∧ c3.nmem = c2.nmem := by
-    have hf2 : c2.nreg 130344 = f := by rw [g2 _ (by omega), g1 _ (by omega)]; exact hf
+    have hf2 : c2.nreg 130344 = f := by rwa [g2 _ (by omega), g1 _ (by omega)]
     unfold pB1
     exec_block
-    all_goals try (config_simp; simp only [hR2.rFP, hR2.r2N, hf2, fp1]; omega)
+    all_goals try (config_simp; simp [hR2.rFP, hR2.r2N, hf2, fp1]; omega)
     refine ⟨rfl, ‹_›, by config_simp; exact hp2, by
-      config_simp; simp only [hR2.rFP, hR2.r2N, hf2, fp1]; rfl, fun r h1 h2 h3 => ?_, rfl, rfl,
+      config_simp; simp [hR2.rFP, hR2.r2N, hf2, fp1]; rfl, fun r h1 h2 h3 => ?_, rfl, rfl,
       rfl, rfl⟩
-    simp only [Machine.upd_apply, h1, h2, h3, ite_false]
+    simp [h1, h2, h3]
   have hR3 := hR2.of_frame (fun r hr => h3r r (by unfold SplitRG at hr; omega)
     (by unfold SplitRG at hr; omega) (by unfold SplitRG at hr; omega))
   have g3 : ∀ r, r = 130300 ∨ r = 130301 ∨ r = 130344 ∨ r = 130670 ∨ r = 130656 →
@@ -621,9 +619,9 @@ theorem passesS_exec {S : SS} {A0 U : ℕ} {c : Config} (hw : WordsBounded W c) 
     (lo := lo) (hi := hi) (X := X1) (f := f) (e := lo + cntS sl0 lo hi) hw3 hR3 hL (by rw [g3 _ (by omega), g2 _ (by omega), g1 _ (by omega)]; exact hlo)
     (by rw [g3 _ (by omega), g2 _ (by omega), g1 _ (by omega)]; exact hhi) h3b
     (by rw [h3r _ (by omega) (by omega) (by omega), hr2 _ (by unfold CpRG PassRG; omega)]; exact h1d)
-    (by rw [g3 _ (by omega)]; exact hp2) hX1 hfN (by rw [hm3]; exact cp1) hlh hhiμ
-    (by rw [hm3]; exact it1) (by rw [hm3]; exact fi1) (by omega)
-    (by rw [hm3, hsp, hcnt1]; exact hs1)
+    (by rw [g3 _ (by omega)]; exact hp2) hX1 hfN (by grind) hlh hhiμ
+    (by grind) (by grind) (by omega)
+    (by grind)
   rw [hm3, hpc1] at hm4 hp4
   rw [hsp] at hp4
   have hm4' : c4.nmem = (passB m S lo hi f).1 := by rw [hm4, hm2', ← hA]; rfl
@@ -649,7 +647,7 @@ theorem passesS_exec {S : SS} {A0 U : ℕ} {c : Config} (hw : WordsBounded W c) 
     · config_simp; rw [hR4.rN, hf4]; omega
     · refine ⟨rfl, ‹_›, by config_simp; exact hp4, by config_simp; rw [hR4.rN, hf4],
         fun r h1 h2 => ?_, rfl, rfl, rfl, rfl⟩
-      simp only [Machine.upd_apply, h1, h2, ite_false]
+      simp [h1, h2]
   have hR5 := hR4.of_frame (fun r hr => h5r r (by unfold SplitRG at hr; omega)
     (by unfold SplitRG at hr; omega))
   have g5 : ∀ r, r = 130300 ∨ r = 130301 ∨ r = 130344 ∨ r = 130670 ∨ r = 130671 ∨ r = 130656 →
@@ -677,7 +675,6 @@ theorem passesS_exec {S : SS} {A0 U : ℕ} {c : Config} (hw : WordsBounded W c) 
   have hB : (passB m S lo hi f).2 = lo + cntS sl0 lo hi + cntS sl1 lo hi := by
     unfold passB; rw [hsp, hA]
   have hm6' : c6.nmem = (passC m S lo hi f).1 := by rw [hm6, hm4', ← hB]; rfl
-  have hR6 := hR5.of_frame (hfr c5 c6 hr6)
   have g6 : ∀ r, r = 130300 ∨ r = 130301 ∨ r = 130344 ∨ r = 130670 ∨ r = 130671 ∨ r = 130672 →
       c6.nreg r = c5.nreg r := fun r hr => hr6 r (by unfold CpRG PassRG; omega)
   -- block 3
@@ -711,7 +708,7 @@ theorem passesS_exec {S : SS} {A0 U : ℕ} {c : Config} (hw : WordsBounded W c) 
     (.seq e6 e7))))), by omega, e7.wb_right, hm6', by dsimp only; rw [kk6 _ (by omega)]; exact r670,
     by dsimp only; rw [kk6 _ (by omega)]; exact r671,
     by dsimp only; rw [kk6 _ (by omega)]; exact r672,
-    by dsimp only; simp only [Machine.upd_same]; rw [hp6], fun r hr => by
+    by dsimp only; simp; rw [hp6], fun r hr => by
       dsimp only; rw [kk6 r (by unfold SplitRG at hr; omega)]; exact hframe r hr,
     by dsimp only; rw [kk6 _ (by omega)]; exact r344, by dsimp only; rw [kk6 _ (by omega)]; exact r300,
     by dsimp only; rw [kk6 _ (by omega)]; exact r301, ?_, ?_, ?_⟩
@@ -744,13 +741,13 @@ theorem copyS_exec {S : SS} {A0 U : ℕ} {c : Config} (hw : WordsBounded W c) (h
         c1.nreg r = c.nreg r) ∧ c1.rreg = c.rreg ∧ c1.rmem = c.rmem ∧ c1.output = c.output ∧
       c1.nmem = c.nmem := by
     exec_block
-    all_goals try (config_simp; simp only [hR.aTMP, hR.cACT, hlo]; omega)
-    refine ⟨rfl, ‹_›, by config_simp; simp only [hR.aTMP, hlo], by
-      config_simp; simp only [hR.cACT, hlo], by config_simp; rw [hhi, hlo], by
+    all_goals try (config_simp; simp [hR.aTMP, hR.cACT, hlo]; omega)
+    refine ⟨rfl, ‹_›, by config_simp; simp [hR.aTMP, hlo], by
+      config_simp; simp [hR.cACT, hlo], by config_simp; rw [hhi, hlo], by
       config_simp; exact hR.zero, fun r h1 h2 h3 h4 => ?_, rfl, rfl, rfl, rfl⟩
-    simp only [Machine.upd_apply, h1, h2, h3, h4, ite_false]
-  have h11 : c1.nreg 130001 = 1 := (h1r _ (by omega) (by omega) (by omega) (by omega)).trans hR.one
-  obtain ⟨c2, k2, e2, hk2, hw2, hf2, hm2⟩ := shStmt_exec (P := P) hw1 h11 h1o h1i h1n h1a
+    simp [h1, h2, h3, h4]
+  have h11 := (h1r 130001 (by omega) (by omega) (by omega) (by omega)).trans hR.one
+  obtain ⟨c2, k2, e2, hk2, hw2, hf2, hm2⟩ := shStmt_exec hw1 h11 h1o h1i h1n h1a
     (by omega) (by omega) (by omega) (fun i hi => by have := hw1.2 (S.bACT + lo + i); omega)
   refine ⟨c2, k1 + k2, .seq e1 e2, by omega, hw2, fun a => ?_, fun r hr => ?_, fun r hr => ?_,
     by rw [hf2.2.1, hrr1], by rw [hf2.2.2.1, hrm1], by rw [hf2.2.2.2.1, ho1]⟩
@@ -773,8 +770,7 @@ def pushS : Stmt := .seq (pushOne 0) (.seq (pushOne 1) (pushOne 2))
 noncomputable def pushF (bS s a b : ℕ) (q : (ℕ → ℕ) × ℕ) : (ℕ → ℕ) × ℕ :=
   if s < b - a then (upd (upd q.1 (bS + q.2) a) (bS + q.2 + 1) b, q.2 + 2) else q
 
-theorem pushF_snd_le (bS s a b : ℕ) (q : (ℕ → ℕ) × ℕ) : (pushF bS s a b q).2 ≤ q.2 + 2 := by
-  unfold pushF; split_ifs <;> simp
+theorem pushF_snd_le (bS s a b : ℕ) (q : (ℕ → ℕ) × ℕ) : (pushF bS s a b q).2 ≤ q.2 + 2 := by grind [pushF]
 
 /-- **Push the large classes.** -/
 theorem pushS_exec {S : SS} {c : Config} (hw : WordsBounded W c) (hR : S.Regs c)
@@ -794,7 +790,7 @@ theorem pushS_exec {S : SS} {c : Config} (hw : WordsBounded W c) (hR : S.Regs c)
         (∀ r, r ≠ 130701 → r ≠ 130702 → r ≠ 130703 → c2.nreg r = c.nreg r) ∧
         c2.rreg = c1.rreg ∧ c2.rmem = c1.rmem ∧ c2.output = c1.output := by
     intro t c1 a b ht hw1 hr1 ha hb hwS1
-    obtain ⟨c2, k2, e2, hk2, hw2, hm2, htp2, hr2, hrr2, hrm2, ho2⟩ := pushOne_exec (P := P) hw1 t ht
+    obtain ⟨c2, k2, e2, hk2, hw2, hm2, htp2, hr2, hrr2, hrm2, ho2⟩ := pushOne_exec hw1 t ht
       ((hr1 _ (by omega) (by omega) (by omega)).trans hR.one) ha hb
       ((hr1 _ (by omega) (by omega) (by omega)).trans hR.rs)
       ((hr1 _ (by omega) (by omega) (by omega)).trans hR.rSTK) rfl hwS1
@@ -802,8 +798,7 @@ theorem pushS_exec {S : SS} {c : Config} (hw : WordsBounded W c) (hR : S.Regs c)
       hrr2, hrm2, ho2⟩
     unfold pushF
     split_ifs with h
-    · rw [ite_eq_left h] at hm2 htp2; simp only [hm2, htp2]
-    · rw [ite_eq_right h] at hm2 htp2; simp only [hm2, htp2]
+    all_goals simp_all
   obtain ⟨c1, k1, x1, hk1, hw1, hq1, hr1, hrr1, hrm1, ho1⟩ := step 0 c e0 e1 (by omega) hw
     (fun _ _ _ _ => rfl) h0 h1 (by omega)
   have hq1' := pushF_snd_le S.bSTK S.s e0 e1 (c.nmem, c.nreg 130701)

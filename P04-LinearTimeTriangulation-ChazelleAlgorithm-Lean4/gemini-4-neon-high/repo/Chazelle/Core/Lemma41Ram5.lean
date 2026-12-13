@@ -55,7 +55,6 @@ theorem whileLtN_potential_lb' {a b : ℕ} {body : Stmt}
       exact ⟨c', k₁ + 2 + k₂, .whileLtN_true ht hb hl, hI', ht', by omega, by omega⟩
     · exact ⟨c, 2, .whileLtN_false ht (hI c hc), hc, ht, by omega, by omega⟩
 
-set_option maxHeartbeats 8000000 in
 theorem l0Body_exec {c : Config} (hw : WordsBounded W c) {i p q Al : ℕ}
     (h70 : c.nreg 160070 = i) (h71 : c.nreg 160071 = p) (h72 : c.nreg 160072 = q)
     (hA : c.nreg ALLOC = Al) (h24 : c.nreg 160024 = 1) (h81 : c.nreg 160081 = 5)
@@ -71,21 +70,17 @@ theorem l0Body_exec {c : Config} (hw : WordsBounded W c) {i p q Al : ℕ}
   rw [hAl] at hA ⊢
   unfold l0Body
   exec_block
-  all_goals try (config_simp; (try simp only [h70, h71, h72, hA, h24, h81, h82, h87]); omega)
+  all_goals try (config_simp; (try simp [h70, h71, h72, hA, h24, h81, h82, h87]); omega)
   refine ⟨rfl, ‹_›, ?_, ?_, ?_, ?_, ?_, ?_, fun a h1 h2 => ?_, fun r h1 h2 => ?_, rfl, rfl, rfl⟩
-  · config_simp; simp only [h70, h24]
-  · config_simp; simp only [h71, h82]
-  · config_simp; simp only [h72, h24]
-  · config_simp; simp only [hA, h87]
-  · config_simp; simp only [h71, h72, h24, h81, Machine.upd_apply]; split_ifs <;> omega
-  · config_simp; simp only [h71, h72, h24, h81, Machine.upd_apply]
-    split_ifs <;> first | omega
-  · config_simp; simp only [h72, h24, Machine.upd_apply]; split_ifs <;> first | omega
-  · unfold L0RG at h1
-    simp only
-    repeat (rw [Machine.upd_other _ _ _ (by omega)])
+  · config_omega
+  · config_omega
+  · config_omega
+  · config_omega
+  · simp_all
+  · grind
+  · simp_all
+  · grind [L0RG]
 
-set_option maxHeartbeats 8000000 in
 /-- **The level array of the leaves.** -/
 theorem l0S_exec {c : Config} (hw : WordsBounded W c) {R0 j : ℕ}
     (hA : c.nreg ALLOC = R0) (h15 : c.nreg 160015 = R0 + 6 * j) (h14 : c.nreg 160014 = j)
@@ -126,12 +121,12 @@ theorem l0S_exec {c : Config} (hw : WordsBounded W c) {R0 j : ℕ}
       (fun c' => ∃ i, I i c' ∧ i ≤ j) (fun c' => 11 * (j - c'.nreg 160070))
       (fun c' => c'.nreg ALLOC) (fun c' ⟨i, h, _⟩ => h.1)
       (fun c2 ⟨i, ⟨hw2, h70, hA2, h71, h72, hent, hout, fr2, hrr2, hrm2, ho2⟩, hij⟩ htest => by
-        have g : ∀ r, ¬ L0RG r → r ≠ ALLOC → c2.nreg r = c.nreg r := fr2
+        have g := fr2
         have c14 : c2.nreg 160014 = j := by
           rw [g _ (by unfold L0RG; omega) (by rw [hAl]; omega)]; exact h14
         rw [h70, c14] at htest
         obtain ⟨c3, k3, e3, hk3, hw3, q70, q71, q72, qA, qm0, qm1, qm, fr3, hrr3, hrm3, ho3⟩ :=
-          l0Body_exec (P := P) hw2 h70 h71 h72 hA2
+          l0Body_exec hw2 h70 h71 h72 hA2
             (by rw [g _ (by unfold L0RG; omega) (by rw [hAl]; omega)]; exact h24)
             (by rw [g _ (by unfold L0RG; omega) (by rw [hAl]; omega)]; exact h81)
             (by rw [g _ (by unfold L0RG; omega) (by rw [hAl]; omega)]; exact h82)
@@ -161,7 +156,7 @@ theorem l0S_exec {c : Config} (hw : WordsBounded W c) {R0 j : ℕ}
   have hij' : i = j := by rw [h70', c14] at htest; omega
   subst hij'
   have hk' : k ≤ 11 * i + 2 := by
-    have := hk; simp only [h70, Nat.sub_zero] at this; exact this
+    have := hk; simp [h70] at this; exact this
   have hψ' : c'.nreg ALLOC ≤ c1.nreg ALLOC + k := hψ
   have hA1 : c1.nreg ALLOC = R0 := by rw [r1 _ (by unfold L0RG; rw [hAl]; omega)]; exact hA
   exact ⟨c', k1 + k, .seq e1 e, by omega, hw', hA', by omega, hent,

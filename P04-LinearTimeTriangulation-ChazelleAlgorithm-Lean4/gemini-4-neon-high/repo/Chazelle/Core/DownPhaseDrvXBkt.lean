@@ -44,7 +44,7 @@ theorem kap_evs' {m : ℕ} (hm : m < E.length) :
     BuildSort.kap (evs M Q L E) m = kE M Q L E m := by
   have hm' : m < (evs M Q L E).length := by simp [evs, hm]
   rw [BuildSort.kap_eq hm']
-  simp only [evs, List.getElem_map]
+  simp [evs, List.getElem_map]
   unfold kE evOf wposOf
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hm, Option.getD_some]
   split_ifs <;> rfl
@@ -58,8 +58,7 @@ theorem kE_mono' (hsort : E.Pairwise (codeLe M Q L)) {i i' : ℕ} (hii : i ≤ i
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega), Option.getD_some,
       List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi', Option.getD_some]
     rcases h with h | ⟨h, -⟩
-    · exact h.le
-    · exact h.le
+    all_goals exact h.le
 
 /-- The start index of gap `j`. -/
 noncomputable def gsX (M : Model) (Q : Polygon) (L : List (ℕ × ℕ × ℕ)) (E : List ℕ) (j : ℕ) : ℕ :=
@@ -115,10 +114,7 @@ theorem gsX_last (hE : 0 < E.length) :
   have hA : 0 < (gapStarts M Q L E).length := by omega
   refine ⟨hA, ?_⟩
   by_contra hne
-  have hlt : j₀ < (gapStarts M Q L E).length - 1 := by
-    rcases Nat.lt_or_ge j₀ ((gapStarts M Q L E).length - 1) with h | h
-    · exact h
-    · exact absurd (by rw [show (gapStarts M Q L E).length - 1 = j₀ by omega]; exact hj₀e) hne
+  have hlt : j₀ < (gapStarts M Q L E).length - 1 := by grind
   have h1 := gsX_lt (M := M) (Q := Q) (L := L) (E := E) hlt (by omega)
   have h2 := gsX_lt_len (M := M) (Q := Q) (L := L) (E := E)
     (j := (gapStarts M Q L E).length - 1) (by omega)
@@ -182,13 +178,11 @@ theorem key_e_next {j : ℕ} (hj : j < (buildNF M Q L E).arcs.length) :
     obtain ⟨k, hk, hke⟩ := gsX_of_mem hmem
     rcases Nat.lt_or_ge k (j + 1) with hk' | hk'
     · rcases Nat.lt_or_ge k j with hk'' | hk''
-      · have := gsX_lt (M := M) (Q := Q) (L := L) (E := E) hk'' hj; omega
-      · have : k = j := by omega
-        subst this; omega
+      · have := gsX_lt (M := M) (L := L) (E := E) hk'' hj; omega
+      · grind
     · rcases Nat.lt_or_ge (j + 1) k with hk'' | hk''
       · have := gsX_lt (M := M) (Q := Q) (L := L) (E := E) hk'' hk; omega
-      · have : k = j + 1 := by omega
-        subst this; omega
+      · grind
   · have hjl : j = (gapStarts M Q L E).length - 1 := by omega
     rw [show j + 1 = (gapStarts M Q L E).length by omega, Nat.mod_self, hjl, hlast,
       Nat.sub_add_cancel hE0, Nat.mod_self]
@@ -217,9 +211,8 @@ theorem filter_range_length {A c : ℕ} {p : ℕ → Bool} (hc : c ≤ A)
     · have hA : p A = false := by
         cases h' : p A
         · rfl
-        · exact absurd ((hp A (by omega)).1 h') (by omega)
-      have h1 := ih (c := c) h fun j hj => hp j (by omega)
-      simp [hA, h1]
+        · grind
+      grind
 
 open Classical in
 /-- **The bucket of a position on the closure of an arc** of `N`. -/
@@ -235,22 +228,15 @@ theorem keyBkt_eq {N : NF} {A : ℕ} (hA : N.arcs.length = A)
       ((interiorModel Q).key Q x = (interiorModel Q).key Q (N.arc j).s)
       ((interiorModel Q).key Q x = (interiorModel Q).key Q (N.arc j).e)
       ((interiorModel Q).key Q (N.arc j).s < (interiorModel Q).key Q x) := by
-  set ks : ℕ → ℝ := fun j => (interiorModel Q).key Q (N.arc j).s with hks
-  set ke : ℕ → ℝ := fun j => (interiorModel Q).key Q (N.arc j).e with hke
-  set kx := (interiorModel Q).key Q x with hkx
-  have hinj : ∀ j j', j < A → j' < A → ks j = ks j' → j = j' := by
-    intro j j' hj hj' he
-    by_contra hne
-    rcases Nat.lt_or_gt_of_ne hne with h | h
-    · exact absurd he (hinc j j' h hj').ne
-    · exact absurd he.symm (hinc j' j h hj).ne
-  -- the count of starts below `ks c`, for a start index `c`
+  set ks : ℕ → ℝ  := fun j => (interiorModel Q).key Q (N.arc j).s
+  set ke : ℕ → ℝ  := fun j => (interiorModel Q).key Q (N.arc j).e
+  set kx := (interiorModel Q).key Q x
   have hcount : ∀ c, c ≤ A → (∀ j', j' < A → (ks j' < kx ↔ j' < c)) →
       ((List.range N.arcs.length).filter fun j' =>
         decide ((interiorModel Q).key Q (N.arc j').s < kx)).length = c := by
     intro c hc h
     rw [hA]
-    exact filter_range_length hc fun j' hj' => by simp only [decide_eq_true_eq]; exact h j' hj'
+    exact filter_range_length hc fun j' hj' => by simp; exact h j' hj'
   have hbelow : ∀ c, c < A → ∀ j', j' < A → (ks j' < ks c ↔ j' < c) := by
     intro c hc j' hj'
     constructor
@@ -266,7 +252,7 @@ theorem keyBkt_eq {N : NF} {A : ℕ} (hA : N.arcs.length = A)
   · rw [ite_eq_right hS]
     by_cases hE : kx = ke j
     · have hj2 : (j + 1) % A < A := Nat.mod_lt _ (by omega)
-      have hE' : kx = ks ((j + 1) % A) := hE.trans (hnext j hj)
+      have hE' := hE.trans (hnext j hj)
       rw [ite_eq_left hE, hcount _ hj2.le (fun j' hj' => by rw [hE']; exact hbelow _ hj2 j' hj'),
         ite_eq_left ⟨_, by rw [hA]; exact hj2, hE'.symm⟩]
     · rw [ite_eq_right hE]
@@ -296,7 +282,7 @@ theorem keyBkt_eq {N : NF} {A : ℕ} (hA : N.arcs.length = A)
             rcases (Nat.lt_succ_iff.1 h).lt_or_eq with h' | rfl
             · exact lt_trans (hinc j' j h' hj) hG
             · exact hG
-      · have hlt : kx < ks j := lt_of_le_of_ne (not_lt.1 hG) (fun e => hS e)
+      · have hlt : kx < ks j := lt_of_le_of_ne (not_lt.1 hG) hS
         rw [ite_eq_right hG, hcount 0 (Nat.zero_le _) fun j' hj' => ?_]
         constructor
         · intro h
@@ -364,17 +350,11 @@ theorem param_lt_iff {x y : WPos} (hx1 : 1 ≤ x.hgt) (hy1 : 1 ≤ y.hgt) (hxy :
       linarith
     rw [div_lt_div_iff_of_pos_right hpos]
     constructor
-    · intro h; exact ⟨fun _ => by linarith, fun _ => hup⟩
-    · intro h; have := h.1 hup; linarith
+    all_goals simp_all
   · have hneg : (Q.vtx (ivB li Q.n ((x.edge + 1) % Q.n))).2 - (Q.vtx (ivB li Q.n x.edge)).2 < 0 := by
       linarith
     rw [div_lt_div_right_of_neg hneg]
-    constructor
-    · intro h; exact ⟨fun h' => absurd h' (not_lt.2 hdown.le), fun h' => absurd h' (by linarith)⟩
-    · intro h
-      rcases lt_or_gt_of_ne hab' with h' | h'
-      · exact absurd (h.2 h') (not_lt.2 hdown.le)
-      · linarith
+    grind
 
 /-- **Key order of interior positions** by edges and heights. -/
 theorem key_lt_iff {x y : WPos} (hx : ProperPos (interiorModel Q) Q Q.n x)
@@ -400,7 +380,7 @@ theorem key_lt_iff {x y : WPos} (hx : ProperPos (interiorModel Q) Q Q.n x)
         have : (y.edge : ℝ) + 1 ≤ x.edge := by exact_mod_cast h2
         linarith
       · right
-        have he : x.edge = y.edge := h2.symm
+        have he := h2.symm
         have hne : x.hgt ≠ y.hgt := by
           intro hh
           have : x = y := by cases x; cases y; simp_all
@@ -426,11 +406,7 @@ theorem key_eq_iff {x y : WPos} (hx : ProperPos (interiorModel Q) Q Q.n x)
     have h2 : ¬ PosLt Q li y x := fun h' =>
       absurd h.symm ((key_lt_iff hli hdh hn hy hx hy1 hx1 hye).2 h').ne
     unfold PosLt at h1 h2
-    have he : x.edge = y.edge := by
-      rcases Nat.lt_trichotomy x.edge y.edge with h' | h' | h'
-      · exact absurd (Or.inl h') h1
-      · exact h'
-      · exact absurd (Or.inl h') h2
+    have he : x.edge = y.edge := by omega
     refine ⟨he, ?_⟩
     by_contra hh
     have hxn : x.hgt - 1 < Q.n := by have := hx.2.2; omega
@@ -438,14 +414,7 @@ theorem key_eq_iff {x y : WPos} (hx : ProperPos (interiorModel Q) Q Q.n x)
     have hd := hdh _ _ hxn hyn (by omega)
     rw [← he] at h2
     by_cases hup : EdgeUp Q li x.edge
-    · rcases lt_or_gt_of_ne hd with h' | h'
-      · exact h1 (Or.inr ⟨he, hh, ⟨fun _ => h', fun _ => hup⟩⟩)
-      · exact h2 (Or.inr ⟨rfl, Ne.symm hh, ⟨fun _ => h', fun _ => hup⟩⟩)
-    · rcases lt_or_gt_of_ne hd with h' | h'
-      · exact h2 (Or.inr ⟨rfl, Ne.symm hh,
-          ⟨fun h'' => absurd h'' hup, fun h'' => absurd h'' (not_lt.2 h'.le)⟩⟩)
-      · exact h1 (Or.inr ⟨he, hh,
-          ⟨fun h'' => absurd h'' hup, fun h'' => absurd h'' (not_lt.2 h'.le)⟩⟩)
+    all_goals grind
   · rintro ⟨he, hh⟩
     have : x = y := by cases x; cases y; simp_all
     rw [this]

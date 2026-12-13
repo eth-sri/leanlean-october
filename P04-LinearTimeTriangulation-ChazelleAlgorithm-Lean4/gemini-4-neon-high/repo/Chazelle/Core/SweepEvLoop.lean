@@ -39,7 +39,7 @@ def iterK (KW KK κO Fg D KG : ℕ) : ℕ :=
 
 theorem orgDoK_mono {Fg K K' KG : ℕ} (h : K ≤ K') : orgDoK Fg K KG ≤ orgDoK Fg K' KG := by
   unfold orgDoK evCandK evShotK ShotList.shotCost
-  have := Nat.mul_le_mul_right (16 * Fg + 500000) (show K + 1 ≤ K' + 1 by omega)
+  have := Nat.mul_le_mul_right (16 * Fg + 1100000) (show K + 1 ≤ K' + 1 by omega)
   omega
 
 theorem regArcs_length_le {N : NF} {rs : List ℕ} {B : ℕ}
@@ -49,7 +49,7 @@ theorem regArcs_length_le {N : NF} {rs : List ℕ} {B : ℕ}
   | cons r rs ih =>
     have h1 := h r List.mem_cons_self
     have h2 := ih fun r' hr' => h r' (List.mem_cons_of_mem _ hr')
-    simp only [regArcs, List.flatMap_cons, List.length_append, List.length_cons] at h2 ⊢
+    simp [regArcs, List.flatMap_cons, List.length_append] at h2 ⊢
     rw [Nat.succ_mul]
     omega
 

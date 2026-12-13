@@ -94,12 +94,12 @@ structure BkR (c₀ : Config) (BB n A base A₀ : ℕ) (d : Config) : Prop where
   out : d.output = c₀.output
 
 theorem Bbody_imp {r : ℕ} (h : Bbody r = true) : Bbkt r = true := by
-  simp only [Bbody, Bbkt, Bool.or_eq_true, decide_eq_true_eq] at h ⊢; omega
+  simp [Bbody, Bbkt] at h ⊢; omega
 
 /-- The register facts survive a body (its writes are in `Bbody`). -/
 theorem BkR.body {c₀ d d' : Config} {BB n A base A₀ : ℕ} (h : BkR c₀ BB n A base A₀ d)
     (hf : FrameM Bbody d d') : BkR c₀ BB n A base A₀ d' := by
-  have e : ∀ r, Bbody r = false → d'.nreg r = d.nreg r := hf.1
+  have e := hf.1
   refine ⟨(e _ (by decide)).trans h.r22, (e _ (by decide)).trans h.r31,
     (e _ (by decide)).trans h.r32, (e _ (by decide)).trans h.r33, (e _ (by decide)).trans h.r34,
     (e _ (by decide)).trans h.r35, (e _ (by decide)).trans h.r36, (e _ (by decide)).trans h.r37,
@@ -142,7 +142,6 @@ section exec
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 1000000 in
 theorem body1_exec (d : Config) (hw : WordsBounded W d) {j Cb : ℕ} (h36 : d.nreg 210036 = Cb)
     (h38 : d.nreg 210038 = j) (h34 : d.nreg 210034 = 1) (h35 : d.nreg 210035 = 0)
     (hW : Cb + j + 1 ≤ W) :
@@ -152,13 +151,10 @@ theorem body1_exec (d : Config) (hw : WordsBounded W d) {j Cb : ℕ} (h36 : d.nr
   obtain ⟨d', k, ex, hk, h1, h2⟩ : ∃ d' k, Exec P W (block [.addN 210040 210036 210038,
       .storeN 210040 210035, .addN 210038 210038 210034]) d d' k ∧ k = 3 ∧
       d'.nreg 210038 = j + 1 ∧ d'.nmem = upd d.nmem (Cb + j) 0 := by
-    exec_block
-    · omega
-    · config_simp; omega
-    · refine ⟨rfl, ?_, ?_⟩ <;> config_simp <;> simp [h34, h35, h36, h38]
+    exec_block_auto
+    · simp_all
   exact ⟨d', k, ex, hk, h1, h2, exec_frameM ex wrM_L1⟩
 
-set_option maxHeartbeats 1000000 in
 theorem body2_exec (d : Config) (hw : WordsBounded W d) {j Cb BB x v : ℕ}
     (h36 : d.nreg 210036 = Cb) (h22 : d.nreg 210022 = BB) (h38 : d.nreg 210038 = j)
     (h34 : d.nreg 210034 = 1) (hx : d.nmem (BB + j) = x) (hv : d.nmem (Cb + x) = v)
@@ -171,12 +167,9 @@ theorem body2_exec (d : Config) (hw : WordsBounded W d) {j Cb BB x v : ℕ}
       .loadN 210041 210040, .addN 210042 210036 210041, .loadN 210043 210042,
       .addN 210043 210043 210034, .storeN 210042 210043, .addN 210038 210038 210034]) d d' k ∧
       k = 7 ∧ d'.nreg 210038 = j + 1 ∧ d'.nmem = upd d.nmem (Cb + x) (v + 1) := by
-    exec_block
-    all_goals try (config_simp; simp only [h22, h38, h36, h34, hx, hv]; omega)
-    refine ⟨rfl, ?_, ?_⟩ <;> config_simp <;> simp [h22, h38, h36, h34, hx, hv]
+    exec_block_grind
   exact ⟨d', k, ex, hk, h1, h2, exec_frameM ex wrM_L2⟩
 
-set_option maxHeartbeats 1000000 in
 theorem body3_exec (d : Config) (hw : WordsBounded W d) {j Cb Sb sv t : ℕ}
     (h36 : d.nreg 210036 = Cb) (h37 : d.nreg 210037 = Sb) (h38 : d.nreg 210038 = j)
     (h34 : d.nreg 210034 = 1) (h44 : d.nreg 210044 = sv) (ht : d.nmem (Cb + j) = t)
@@ -192,12 +185,9 @@ theorem body3_exec (d : Config) (hw : WordsBounded W d) {j Cb Sb sv t : ℕ}
       .storeN 210042 210044, .addN 210044 210044 210041, .addN 210038 210038 210034]) d d' k ∧
       k = 7 ∧ d'.nreg 210038 = j + 1 ∧ d'.nreg 210044 = sv + t ∧
       d'.nmem = upd (upd d.nmem (Cb + j) sv) (Sb + j) sv := by
-    exec_block
-    all_goals try (config_simp; simp only [h36, h37, h38, h34, h44, ht]; omega)
-    refine ⟨rfl, ?_, ?_, ?_⟩ <;> config_simp <;> simp [h36, h37, h38, h34, h44, ht]
+    exec_block_grind
   exact ⟨d', k, ex, hk, h1, h2, h3, exec_frameM ex wrM_L3⟩
 
-set_option maxHeartbeats 1000000 in
 theorem body4_exec (d : Config) (hw : WordsBounded W d) {j Cb BB Rb base x v : ℕ}
     (h36 : d.nreg 210036 = Cb) (h22 : d.nreg 210022 = BB) (h38 : d.nreg 210038 = j)
     (h48 : d.nreg 210048 = Rb) (h33 : d.nreg 210033 = base)
@@ -217,11 +207,7 @@ theorem body4_exec (d : Config) (hw : WordsBounded W d) {j Cb BB Rb base x v : �
       .addN 210043 210043 210034, .storeN 210042 210043, .addN 210038 210038 210034]) d d' k ∧
       k = 10 ∧ d'.nreg 210038 = j + 1 ∧
       d'.nmem = upd (upd d.nmem (Rb + v) (base + j)) (Cb + x) (v + 1) := by
-    exec_block
-    all_goals try (config_simp; simp only [h22, h38, h36, h34, h48, h33, hx, hv]; omega)
-    refine ⟨rfl, ?_⟩
-    config_simp
-    simp only [h22, h38, h36, h34, h48, h33, hx, hv, true_and]
+    exec_block_grind
   exact ⟨d', k, ex, hk, h1, h2, exec_frameM ex wrM_L4⟩
 
 /-! ## The memory during the loops -/
@@ -246,9 +232,7 @@ def memCS (m₀ bk : ℕ → ℕ) (n A₀ A j a : ℕ) : ℕ :=
   else if A₀ + (A + 1) ≤ a ∧ a < A₀ + (A + 1) + (A + 1) then bstart bk n (a - (A₀ + (A + 1)))
   else m₀ a
 
-theorem bcnt_le (bk : ℕ → ℕ) (q b : ℕ) : bcnt bk q b ≤ q := by
-  unfold bcnt bfilt
-  exact (List.length_filter_le _ _).trans (by simp)
+theorem bcnt_le (bk : ℕ → ℕ) (q b : ℕ) : bcnt bk q b ≤ q := by grind [bcnt, bfilt]
 
 theorem bstart_le {bk : ℕ → ℕ} {n A b : ℕ} (hA : ∀ q, q < n → bk q ≤ A) (hb : b ≤ A + 1) :
     bstart bk n b ≤ n := by
@@ -330,7 +314,6 @@ theorem loop3_exec {c₀ d : Config} {BB n A base A₀ : ℕ} {m₀ bk : ℕ →
     (fun j d hj ⟨hw, hR, h38, h44, hm⟩ => by
       have ht : d.nmem (A₀ + j) = bcnt bk n j := by
         rw [hm]; unfold mem3; rw [ite_eq_left (by omega), ite_eq_right (by omega)]; congr 1; omega
-      have hs := bstart_le (bk := bk) hbk (show j ≤ A + 1 by omega)
       have hs1 := bstart_le (bk := bk) hbk (show j + 1 ≤ A + 1 by omega)
       rw [bstart_succ] at hs1
       obtain ⟨d', k, ex, hk, h38', h44', hm', hf⟩ := body3_exec (P := P) d hw hR.r36 hR.r37 h38
@@ -364,12 +347,9 @@ theorem loop4_exec {c₀ d : Config} {BB n A base A₀ : ℕ} {m₀ bk : ℕ →
     (I4 W c₀ BB n A base A₀ m₀ bk) 10 n
     (fun j d ⟨hw, hR, h38, _⟩ => ⟨hw, h38, hR.r31⟩)
     (fun j d hj ⟨hw, hR, h38, hm, hq⟩ => by
-      have hx : d.nmem (BB + j) = bk j := by
-        rw [hm _ (by omega)]; unfold memCS; rw [ite_eq_right (by omega), ite_eq_right (by omega), hbkd j hj]
+      have hx : d.nmem (BB + j) = bk j := by grind [memCS]
       have hxA := hbk j hj
-      have hv : d.nmem (A₀ + bk j) = slot bk n j := by
-        rw [hm _ (by omega)]; unfold memCS; rw [ite_eq_left (by omega)]
-        unfold slot; congr 2 <;> omega
+      have hv : d.nmem (A₀ + bk j) = slot bk n j := by grind [memCS, slot]
       have hsl := slot_lt (bk := bk) hj hbk
       obtain ⟨d', k, ex, hk, h38', hm', hf⟩ := body4_exec (P := P) d hw hR.r36 hR.r22 h38 hR.r48
         hR.r33 hR.r34 hx hv (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
@@ -385,11 +365,9 @@ theorem loop4_exec {c₀ d : Config} {BB n A base A₀ : ℕ} {m₀ bk : ℕ →
           split_ifs with h1
           all_goals first | rfl | rw [bcnt_succ, ite_eq_right (by omega), Nat.add_zero]
       · have hqn : q < n := by omega
-        have hsq := slot_lt (bk := bk) hqn hbk
-        rw [hm', Machine.upd_apply, Machine.upd_apply]
-        rw [ite_eq_right (by omega)]
+        rw [hm', Machine.upd_apply, Machine.upd_apply, ite_eq_right (by omega)]
         by_cases hqj : q = j
-        · subst hqj; rw [ite_eq_left rfl]
+        · simp_all
         · have hne : slot bk n q ≠ slot bk n j := fun h' => hqj (slot_inj hqn hj h')
           have hqj' : q < j := by omega
           rw [ite_eq_right (by omega), hq q hqj']) h (Nat.zero_le _)
@@ -401,7 +379,6 @@ theorem wrM_reset1 : wrM Bbody (.instr (.constN 210038 0)) = true := by decide
 
 theorem wrM_reset2 : wrM Bbody (block [.constN 210038 0, .constN 210044 0]) = true := by decide
 
-set_option maxHeartbeats 2000000 in
 /-- **The bucket distribution.** -/
 theorem bktS_exec (c : Config) (hw : WordsBounded W c) {BB n A base : ℕ} {bk : ℕ → ℕ}
     (h22 : c.nreg 210022 = BB) (h31 : c.nreg 210031 = n) (h32 : c.nreg 210032 = A)
@@ -440,26 +417,23 @@ theorem bktS_exec (c : Config) (hw : WordsBounded W c) {BB n A base : ℕ} {bk :
       alloc := vA, rr := f₁.2.1, rm := f₁.2.2.1, out := f₁.2.2.2 }
   have w₁ := e₁.wb_right
   -- the first loop
-  obtain ⟨c₂, k₂, e₂, ⟨w₂, hR₂, h38₂, hm₂⟩, hk₂⟩ := loop1_exec (P := P) (m₀ := c.nmem)
+  obtain ⟨c₂, k₂, e₂, ⟨w₂, hR₂, h38₂, hm₂⟩, hk₂⟩ := loop1_exec (m₀ := c.nmem)
     (by omega) ⟨w₁, hR₁, v38, fun a => by rw [hm₁]; unfold mem1; rw [ite_eq_right (by omega)]⟩
   -- reset
   have e₃ := Exec.constN (P := P) w₂ 210038 0 (Nat.zero_le _)
   have f₃ := exec_frameM e₃ wrM_reset1
   have hR₃ := hR₂.body f₃
   -- the second loop
-  obtain ⟨c₄, k₄, e₄, ⟨w₄, hR₄, h38₄, hm₄⟩, hk₄⟩ := loop2_exec (P := P) (m₀ := c.nmem)
+  obtain ⟨c₄, k₄, e₄, ⟨w₄, hR₄, h38₄, hm₄⟩, hk₄⟩ := loop2_exec (m₀ := c.nmem)
     (bk := bk) (by omega) hbkd hbk (by omega)
     ⟨e₃.wb_right, hR₃, by simp, fun a => by
-      show c₂.nmem a = _
       rw [hm₂]; unfold mem1 mem2; split_ifs <;> first | rfl⟩
   -- reset
   obtain ⟨c₅, k₅, e₅, hk₅, v38₅, v44₅, hm₅⟩ : ∃ c₅ k₅,
       Exec P W (block [.constN 210038 0, .constN 210044 0]) c₄ c₅ k₅ ∧ k₅ = 2 ∧
       c₅.nreg 210038 = 0 ∧ c₅.nreg 210044 = 0 ∧ c₅.nmem = c₄.nmem := by
-    exec_block
-    · omega
-    · omega
-    · exact ⟨rfl, by config_simp, by config_simp, rfl⟩
+    exec_block_auto
+    · simp_all
   have f₅ := exec_frameM e₅ wrM_reset2
   have hR₅ := hR₄.body f₅
   -- the third loop
@@ -475,7 +449,6 @@ theorem bktS_exec (c : Config) (hw : WordsBounded W c) {BB n A base : ℕ} {bk :
   obtain ⟨c₈, k₈, e₈, ⟨w₈, hR₈, h38₈, hm₈, hq₈⟩, hk₈⟩ := loop4_exec (P := P) (m₀ := c.nmem)
     (bk := bk) (by omega) hbkd hbk (by omega) hbase
     ⟨e₇.wb_right, hR₇, by simp, fun a ha => by
-      show c₆.nmem a = _
       rw [hm₆]; unfold mem3 memCS
       split_ifs <;> first | rfl | omega, fun q hq => absurd hq (by omega)⟩
   refine ⟨c₈, k₁ + (k₂ + (1 + (k₄ + (k₅ + (k₆ + (1 + k₈)))))),
@@ -484,11 +457,10 @@ theorem bktS_exec (c : Config) (hw : WordsBounded W c) {BB n A base : ℕ} {bk :
     fun a ha => ?_,
     hR₈.fr, ?_, hR₈.rm, hR₈.out⟩
   · exact seg_eq_bktList hbk fun q hq => hq₈ q hq
-  · rw [hm₈ _ (by omega)]; unfold memCS
-    rw [ite_eq_right (by omega), ite_eq_left (by omega)]; congr 1; omega
+  · grind [memCS]
   · rw [hm₈ _ (by omega)]; unfold memCS
     rw [ite_eq_left (by omega), show c.nreg ALLOC + b - A₀ = b by omega, bstart_succ]
-  · rw [hm₈ _ (by omega)]; unfold memCS; rw [ite_eq_right (by omega), ite_eq_right (by omega)]
+  · grind [memCS]
   · funext r
     exact exec_frameM2 (.seq e₁ (.seq e₂ (.seq e₃ (.seq e₄ (.seq e₅ (.seq e₆ (.seq e₇ e₈)))))))
       (BN := Bbkt) (BR := fun _ => false) (by decide) r rfl

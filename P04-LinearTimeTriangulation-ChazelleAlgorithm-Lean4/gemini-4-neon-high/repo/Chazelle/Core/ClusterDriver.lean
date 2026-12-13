@@ -147,7 +147,7 @@ theorem marksF_df {a : F → Fin N} {m0 : ℕ → ℕ} {S : SS} {lo hi lbot ltop
     intro m u hu hm y hy
     rw [markStep_other hupl hu (hDF y hy).1, markStep_other hupl hu (hDF y hy).2]
     exact hm y hy
-  have hv0 : m0 (S.bVERT + f) = M.vert f := hvert f
+  have hv0 := hvert f
   have hv1 : m0 (S.bVERT + m0 (S.bOPP + f)) = M.head f := by
     rw [hopp f, hvert]; rfl
   have hv2 : m0 (S.bVERT + m0 (S.bATT + f)) = M.vert (a (M.face f)) := by rw [hatt f, hvert]
@@ -278,8 +278,8 @@ theorem enc_surj {x : ℕ} (hx : x < 3 * N) : ∃ y, enc N y = x := by
   by_cases h1 : x < N
   · exact ⟨.inl ⟨x, h1⟩, rfl⟩
   · by_cases h2 : x < 2 * N
-    · exact ⟨.inr (.inl ⟨x - N, by omega⟩), by simp only [enc]; omega⟩
-    · exact ⟨.inr (.inr ⟨x - 2 * N, by omega⟩), by simp only [enc]; omega⟩
+    · exact ⟨.inr (.inl ⟨x - N, by omega⟩), by simp [enc]; omega⟩
+    · exact ⟨.inr (.inr ⟨x - 2 * N, by omega⟩), by simp [enc]; omega⟩
 
 /-- The class-test memory facts. -/
 theorem SFacts.cpMem {S : SS} {A0 U : ℕ} {m : ℕ → ℕ}

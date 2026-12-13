@@ -39,8 +39,7 @@ theorem mem_kl {i t : ℕ} : t ∈ kl P v NR i ↔ t < i ∧ kR P v (NR.chord t)
 theorem kl_nodup (i : ℕ) : (kl P v NR i).Nodup := List.nodup_range.filter _
 
 /-- The chord record `t < #chords` is a member of the record list. -/
-theorem chord_mem_chords {t : ℕ} (ht : t < NR.chords.length) : NR.chord t ∈ NR.chords := by
-  unfold NF.chord; rw [List.getD_eq_getElem _ _ ht]; exact List.getElem_mem ht
+theorem chord_mem_chords {t : ℕ} (ht : t < NR.chords.length) : NR.chord t ∈ NR.chords := by grind [NF.chord]
 
 end GlueB
 
@@ -48,7 +47,7 @@ end GlueB
 theorem postMath : PostMath := by
   intro P li L E reg r C NR v X hm hT hβ hli hH
   obtain ⟨i0, g, Y⟩ := X.ctx
-  set K := NR.chords.length with hKdef
+  set K := NR.chords.length
   -- the values agree with the chain, the bit and the host
   have hxT : ∀ t, xT P v NR t = xTriple (Qof P).n
       (regHost li (Qof P).n (buildNF (interiorModel (Qof P)) (Qof P) L E) r) li C.m C.topIdx
@@ -95,9 +94,8 @@ theorem postMath : PostMath := by
       exact ⟨⟨NR.chord t, chord_mem_chords htK, rfl⟩, (hkR t htK).1 hk⟩
     · rintro ⟨⟨c, hc, rfl⟩, hne⟩
       obtain ⟨t, htK, rfl⟩ := List.getElem_of_mem hc
-      have hct : NR.chord t = NR.chords[t] := by
-        unfold NF.chord; rw [List.getD_eq_getElem _ _ htK]
-      have ht : t ∈ kl P v NR K := mem_kl.2 ⟨htK, (hkR t htK).2 (by rw [hct]; exact hne)⟩
+      have hct : NR.chord t = NR.chords[t] := by grind [NF.chord]
+      have ht := mem_kl.2 ⟨htK, (hkR t htK).2 (by rw [hct]; exact hne)⟩
       refine ⟨xT P v NR t, List.mem_map.2 ⟨t, ht, rfl⟩, ?_⟩
       rw [hset t ht, hct]
   · -- no repetition
@@ -109,25 +107,17 @@ theorem postMath : PostMath := by
     rw [e]
     exact (kl_nodup K).map_on fun t ht t' ht' h =>
       X.hNR.2.1 t t' (mem_kl.1 ht).1 (mem_kl.1 ht').1 h
-  · -- attached, in range
-    intro y hy
-    unfold xL at hy
-    obtain ⟨t, ht, rfl⟩ := List.mem_map.1 hy
-    exact hatt t ht
+  · grind [xL]
   · -- the ends on arcs of the region
     intro q hq
-    have hlen : (xL P v NR K).length = (kl P v NR K).length := by
-      unfold xL; rw [List.length_map]
+    have hlen : (xL P v NR K).length = (kl P v NR K).length := by grind [xL]
     have hq2 : q / 2 < (kl P v NR K).length := by omega
-    have ht : (kl P v NR K)[q / 2] ∈ kl P v NR K := List.getElem_mem hq2
-    have hget : (xL P v NR K).getD (q / 2) (0, 0, 0) = xT P v NR ((kl P v NR K)[q / 2]) := by
-      unfold xL
-      rw [List.getD_eq_getElem _ _ (by rw [List.length_map]; exact hq2), List.getElem_map]
+    have ht := List.getElem_mem hq2
+    have hget : (xL P v NR K).getD (q / 2) (0, 0, 0) = xT P v NR ((kl P v NR K)[q / 2]) := by grind [xL]
     unfold endPos
     rw [hget]
     split_ifs
-    · exact (hon _ ht).1
-    · exact (hon _ ht).2
+    all_goals simp_all
 
 end
 

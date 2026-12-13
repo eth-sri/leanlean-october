@@ -108,9 +108,7 @@ def mem1 (m₀ : ℕ → ℕ) (li : Bool) (n : ℕ) (L : List (ℕ × ℕ × ℕ
   if B' ≤ a ∧ a < B' + 3 * rankF (keepX li n) L i then tw (keepL li n L) (a - B')
   else if X ≤ a ∧ a < X + 2 * i then tbl li n L (a - X) else m₀ a
 
-theorem rankF_le (f : ℕ × ℕ × ℕ → Bool) (L : List (ℕ × ℕ × ℕ)) (i : ℕ) : rankF f L i ≤ i := by
-  unfold rankF
-  exact (List.length_filter_le _ _).trans (List.length_take_le _ _)
+theorem rankF_le (f : ℕ × ℕ × ℕ → Bool) (L : List (ℕ × ℕ × ℕ)) (i : ℕ) : rankF f L i ≤ i := by grind [rankF]
 
 /-- The memory step of a kept chord. -/
 theorem mem1_keep {m₀ m : ℕ → ℕ} {li : Bool} {n : ℕ} {L : List (ℕ × ℕ × ℕ)} {B' X i : ℕ}
@@ -176,7 +174,7 @@ theorem mem1_drop {m₀ m : ℕ → ℕ} {li : Bool} {n : ℕ} {L : List (ℕ ×
       mem1 m₀ li n L B' X (i + 1) a := by
   have hr := rankF_succ (keepX li n) (0, 0, 0) hi
   rw [hk] at hr
-  simp only [Bool.false_eq_true, ite_false, Nat.add_zero] at hr
+  simp at hr
   have hle := rankF_le (keepX li n) L i
   have hkc : ∀ s, s < 2 → keptC li n L (2 * i + s) = false := fun s hs => by
     unfold keptC; rw [show (2 * i + s) / 2 = i by omega]; exact hk
@@ -195,11 +193,10 @@ theorem mem1_drop {m₀ m : ℕ → ℕ} {li : Bool} {n : ℕ} {L : List (ℕ ×
     simp
   rw [ite_eq_right h1, ite_eq_right h2]
   by_cases h6 : B' ≤ a ∧ a < B' + 3 * rankF (keepX li n) L i
-  · rw [ite_eq_left h6, ite_eq_left h6]
+  · simp_all
   · rw [ite_eq_right h6, ite_eq_right h6]
     by_cases h7 : X ≤ a ∧ a < X + 2 * i
-    · rw [ite_eq_left h7, ite_eq_left (by omega)]
-    · rw [ite_eq_right h7, ite_eq_right (by omega)]
+    all_goals grind
 
 /-! ## The pieces of one chord -/
 
@@ -207,7 +204,6 @@ section exec
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 4000000 in
 theorem dLoad_exec (c : Config) (hw : WordsBounded W c) {a : ℕ} (h111 : c.nreg 200111 = a)
     (h100 : c.nreg 200100 = 1) (haW : a + 3 ≤ W) :
     ∃ c' k, Exec P W dLoad c c' k ∧ k = 7 ∧ c'.nreg 200112 = c.nmem a ∧
@@ -217,13 +213,7 @@ theorem dLoad_exec (c : Config) (hw : WordsBounded W c) {a : ℕ} (h111 : c.nreg
         c'.nreg r = c.nreg r) ∧ c'.nmem = c.nmem ∧ c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧
       c'.output = c.output := by
   unfold dLoad
-  exec_block
-  all_goals try omega
-  all_goals try (simp (disch := omega) only [Machine.upd_same,
-    Machine.upd_other, h111, h100]; omega)
-  refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, fun r a1 a2 a3 a4 a5 => ?_, rfl, rfl, rfl, rfl⟩
-  all_goals simp (disch := omega) only [Machine.upd_same,
-    Machine.upd_other, h111, h100]
+  exec_block_grind
 
 /-- The equality test of the flag. -/
 theorem dEq_exec (c : Config) (hw : WordsBounded W c) (hW : 1 ≤ W) :
@@ -262,12 +252,11 @@ theorem dTest_exec (c : Config) (hw : WordsBounded W c) (hW : 1 ≤ W) {li : Boo
     · have h : c.nreg 200101 < c.nreg 200103 := by rw [h101, hbit]; simp
       exact ⟨_, _, .ifLtN_true h (Exec.copyN hw 200116 p), by omega,
         by simp [wStart], fun r hr => by simp [hr], rfl, rfl, rfl, rfl⟩
-  obtain ⟨c₂, k₂, e₂, hk₂, v₂, r₂, m₂, rr₂, rm₂, o₂⟩ := dEq_exec (P := P) c₁ e₁.wb_right hW
+  obtain ⟨c₂, k₂, e₂, hk₂, v₂, r₂, m₂, rr₂, rm₂, o₂⟩ := dEq_exec c₁ e₁.wb_right hW
   refine ⟨c₂, _, .seq e₁ e₂, by omega, ?_, fun r a b => by rw [r₂ r a, r₁ r b], by rw [m₂, m₁],
     by rw [rr₂, rr₁], by rw [rm₂, rm₁], by rw [o₂, o₁]⟩
-  rw [v₂, v₁, r₁ _ (by norm_num), r₁ _ (by norm_num)]
+  simp_all
 
-set_option maxHeartbeats 4000000 in
 /-- **A kept chord.** -/
 theorem dKeep_exec (c : Config) (hw : WordsBounded W c) {w x j : ℕ} (h119 : c.nreg 200119 = w)
     (h117 : c.nreg 200117 = x) (h118 : c.nreg 200118 = j) (h100 : c.nreg 200100 = 1)
@@ -286,10 +275,9 @@ theorem dKeep_exec (c : Config) (hw : WordsBounded W c) {w x j : ℕ} (h119 : c.
   refine ⟨rfl, ?_, ?_, ?_, fun r a1 a2 a3 a4 => ?_, fun a => ?_, rfl, rfl, rfl⟩
   all_goals simp (disch := omega) only [Machine.upd_same,
     Machine.upd_other, h119, h117, h118, h100]
-  simp only [Machine.upd_apply]
+  simp [Machine.upd_apply]
   congr 1 <;> (try ring_nf)
 
-set_option maxHeartbeats 4000000 in
 /-- **A dropped chord.** -/
 theorem dDrop_exec (c : Config) (hw : WordsBounded W c) {x : ℕ} (h117 : c.nreg 200117 = x)
     (h100 : c.nreg 200100 = 1) (h101 : c.nreg 200101 = 0) (hxW : x + 2 ≤ W) :
@@ -298,13 +286,7 @@ theorem dDrop_exec (c : Config) (hw : WordsBounded W c) {x : ℕ} (h117 : c.nreg
       (∀ a, c'.nmem a = if a = x + 1 then 0 else if a = x then 0 else c.nmem a) ∧
       c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
   unfold dDrop
-  exec_block
-  all_goals try (simp (disch := omega) only [Machine.upd_same,
-    Machine.upd_other, h117, h100]; omega)
-  refine ⟨rfl, ?_, fun r a1 => ?_, fun a => ?_, rfl, rfl, rfl⟩
-  all_goals simp (disch := omega) only [Machine.upd_same,
-    Machine.upd_other, h117, h100, h101]
-  simp only [Machine.upd_apply]
+  exec_block_grind
 
 end exec
 

@@ -59,27 +59,25 @@ theorem end_xpos {h : ℕ} {A B : ℝ} (hAB : A < B) {p : ℕ} {t : ℝ}
           sideInArc a b ((xPos (Qof P).n xH li C.m C.topIdx C.sideBeta h p).edge + τ)) := by
   have hm := Y.hm
   have h3 := Y.three
-  have hm1 := C.one_le
   have hQ := Y.X.hQ
   have hFam := Y.X.hFam
-  have hM : WalkAx (interiorModel (Qof P)) := walkAx_interiorModel hQ
+  have hM := walkAx_interiorModel hQ
   have hWn : (interiorWalk (Qof P)).n = (Qof P).n := walk_n _
   have hW : (interiorModel (Qof P)).W = interiorWalk (Qof P) := rfl
   obtain ⟨h6, hp, hlast, hside⟩ := Y.end_ok hAB hat hG hpt
   have hkc : tK C.m C.topIdx C.sideBeta p < xK := by
-    have := tK_le C.sideBeta hm1 p (T := C.topIdx); omega
+    have := tK_le C.sideBeta C.one_le p (T := C.topIdx); omega
   have hι : sig li xK i0 (tK C.m C.topIdx C.sideBeta p) < xK := sig_lt li (by omega) _ _
   have hrep := Y.hrep _ hkc
   have hedge : (xPos (Qof P).n xH li C.m C.topIdx C.sideBeta h p).edge =
       ⌊hk (interiorModel (Qof P)) xS (reg r) (sig li xK i0 (tK C.m C.topIdx C.sideBeta p))⌋₊ :=
     pEdge_rep hQ hFam Y.X.hli Y.X.hdh hι hrep
-  have hWv : C.P.vtx (tK C.m C.topIdx C.sideBeta p) =
-      (xG).vtx (sig li xK i0 (tK C.m C.topIdx C.sideBeta p)) := Y.vtx_sig hkc
+  have hWv := Y.vtx_sig hkc
   have hv0 := walk_vtx Y.X.hCs Y.X.hCm C.sideBeta h6 hp
-  have hGn : (xG).n = xK := Y.gn
+  have hGn := Y.gn
   rw [hedge]
   set ι := sig li xK i0 (tK C.m C.topIdx C.sideBeta p) with hιdef
-  have hGv : (xG).vtx ι = hostPt (interiorModel (Qof P)).W (hk (interiorModel (Qof P)) xS (reg r) ι) :=
+  have hGv :=
     hostPoly_vtx hι
   have hb := hostKeys_bounds (hk_mem hM hFam.2.1 hFam.1 hι)
   rw [hW, hWn] at hb
@@ -95,15 +93,12 @@ theorem end_xpos {h : ℕ} {A B : ℝ} (hAB : A < B) {p : ℕ} {t : ℝ}
   rcases ht0.lt_or_eq with ht0' | ht0'
   · -- inside an arc piece
     have hA : decide (tU C.m C.topIdx C.sideBeta p < C.m) = li :=
-      hside (by rintro ⟨h0, -⟩; exact ht0'.ne' h0)
-    have hp' : p < 2 * C.m + 6 := by
-      rcases lt_or_eq_of_le hp with h' | h'
-      · exact h'
-      · exact absurd (hlast h') ht0'.ne'
+      hside (by grind)
+    have hp' : p < 2 * C.m + 6 := by grind
     obtain ⟨hz, hsec⟩ := Y.inner_edge h6 hp' ⟨ht0', ht1⟩ hA
     rw [← hιdef] at hz hsec
     have hGat : SideAttach xG (hseg ((Qof P).vtx h).2 A B) ι t :=
-      ExtG.attach_of_sector hz.symm (fun x hx => (hsec x).1 hx) (by rw [hGn]; exact hι) ht0 ht1 hat
+      ExtG.attach_of_sector hz.symm (fun x hx => (hsec x).1 hx) (by omega) ht0 ht1 hat
     -- the gap after `ι` is an arc gap
     have hAg : ArcGap (interiorModel (Qof P)) xS (reg r) ι := by
       rcases gap_cases hM hFam.2.1 hFam.1 Y.X.hne Y.X.hR (by omega) hι with hAg | hCg
@@ -113,9 +108,9 @@ theorem end_xpos {h : ℕ} {A B : ℝ} (hAB : A < B) {p : ℕ} {t : ℝ}
     have hb' := hostKeys_bounds (hk_mem hM hFam.2.1 hFam.1 hι1)
     rw [hW, hWn] at hb'
     set κ' := hk (interiorModel (Qof P)) xS (reg r) ((ι + 1) % xK) with hκ'
-    have hne : κ ≠ κ' := hk_succ_ne hM hFam.2.1 hFam.1 (by omega) hι
+    have hne := hk_succ_ne hM hFam.2.1 hFam.1 (by omega) hι
     have hnoint : ∀ k : ℕ, k < (Qof P).n → ¬ sideInArc κ κ' k := fun k hk' =>
-      arcGap_noInt hQ hFam Y.X.hne Y.X.hR hι hAg k (by rw [hW, hWn]; exact hk')
+      arcGap_noInt hQ hFam Y.X.hne Y.X.hR hι hAg k (by grind)
     -- the next host point is on the same walk edge, at a larger parameter
     obtain ⟨f', hff', hf'1, hnext, hin⟩ : ∃ f' : ℝ, κ - ⌊κ⌋₊ < f' ∧ f' ≤ 1 ∧
         hostPt (interiorWalk (Qof P)) κ' = sidePt (interiorWalk (Qof P)) ⌊κ⌋₊ f' ∧
@@ -145,7 +140,7 @@ theorem end_xpos {h : ℕ} {A B : ℝ} (hAB : A < B) {p : ℕ} {t : ℝ}
     · rw [hz]
       have e1 : (xG).vtx ι = sidePt (interiorWalk (Qof P)) ⌊κ⌋₊ (κ - ⌊κ⌋₊) := by rw [hGv]; rfl
       have e2 : (xG).vtx ((ι + 1) % (xG).n) = sidePt (interiorWalk (Qof P)) ⌊κ⌋₊ f' := by
-        rw [hGn, hostPoly_vtx hι1]; exact hnext
+        rwa [hGn, hostPoly_vtx hι1]
       symm
       show lerp ((xG).vtx ι) ((xG).vtx ((ι + 1) % (xG).n)) t = _
       rw [e1, e2]
@@ -167,7 +162,7 @@ theorem end_xpos {h : ℕ} {A B : ℝ} (hAB : A < B) {p : ℕ} {t : ℝ}
         · obtain ⟨b, harc⟩ := start_of_arcGap hQ hFam Y.X.hne Y.X.hR hι hAg hcut
           exact ⟨κ, b, harc, Or.inl rfl⟩
         · have hpv : prevIdx xK ι < xK := prevIdx_lt (by omega)
-          have hsp : (prevIdx xK ι + 1) % xK = ι := succ_prevIdx hι
+          have hsp := succ_prevIdx hι
           rcases gap_cases hM hFam.2.1 hFam.1 Y.X.hne Y.X.hR (by omega) hpv with hAg' | hCg'
           · obtain ⟨a', b', harc, hsub⟩ := hAg'
             rw [hsp] at hsub
@@ -204,8 +199,8 @@ theorem onArc_of {x : WPos} {a b : ℝ}
   obtain ⟨-, -, hcomp⟩ := regArcs_facts Y.X.hQ Y.X.hL Y.X.hperm Y.X.hsort Y.X.hK Y.X.hregs Y.X.hr
   obtain ⟨t, ht, hs, he⟩ := hcomp a b harc
   refine ⟨((buildNF (interiorModel (Qof P)) (Qof P) L E).region r).arcs.getD t 0, ?_, ?_⟩
-  · rw [List.getD_eq_getElem _ _ ht]; exact List.getElem_mem ht
-  · unfold OnArcKey; rw [hs, he]; exact hx
+  · simp_all
+  · unfold OnArcKey; rwa [hs, he]
 
 /-- **X-R2: the interior triple of a kept chord record.** -/
 theorem kept_pos {i : ℕ} (hi : i < NR.nChords)
@@ -227,7 +222,7 @@ theorem kept_pos {i : ℕ} (hi : i < NR.nChords)
       OnArcKey (Qof P) (buildNF (interiorModel (Qof P)) (Qof P) L E) j
         (xPos (Qof P).n xH li C.m C.topIdx C.sideBeta (NR.chord i).h (NR.chord i).rp)) := by
   have hQ := Y.X.hQ
-  have hn3 : 3 ≤ (Qof P).n := Chazelle.Jordan.simple_three_le hQ
+  have hn3 := Chazelle.Jordan.simple_three_le hQ
   obtain ⟨A, B, hAB, hc, hh, hadm, hl, hr, hzl, hzr⟩ := Y.chord_data hi
   rw [hc] at hk hadm ⊢
   obtain ⟨⟨qL, sL, hGL, hzGL⟩, ⟨qR, sR, hGR, hzGR⟩⟩ := Y.kept_ends hAB hadm hk
@@ -262,7 +257,7 @@ theorem kept_pos {i : ℕ} (hi : i < NR.nChords)
     rfl
   -- the chord is an interior chord of `Q`, attached at its ends
   obtain ⟨hIadm, -⟩ := Y.hext.loc (F₁ := {hseg y A B}) (by simpa using hadm) _ ⟨rfl, hk⟩
-  have hMQ : WalkAx (interiorModel (Qof P)) := walkAx_interiorModel hQ
+  have hMQ := walkAx_interiorModel hQ
   obtain ⟨a', b', -, hseg', hy', -, hEa, hEb⟩ := hMQ.ends _ hIadm
   have hWs := (FactsInterior.interiorWalk_spec hQ).1
   have hWn : (interiorWalk (Qof P)).n = (Qof P).n := walk_n _
@@ -275,7 +270,7 @@ theorem kept_pos {i : ℕ} (hi : i < NR.nChords)
       rcases hz with rfl | rfl
       · exact hEa.1
       · exact hEb.1
-    obtain ⟨rfl, rfl⟩ := FactsInterior.pos_unique hWs (by rw [hWn]; exact he) hA₁.1 hτ0 hτ1
+    obtain ⟨rfl, rfl⟩ := FactsInterior.pos_unique hWs (by omega) hA₁.1 hτ0 hτ1
       hA₁.2.1 hA₁.2.2.1 (hpt.trans hp₁.symm)
     exact hA₁
   refine ⟨hset, ?_, hh, ⟨by rw [hparL]; exact hτL0, by rw [hparL]; exact hτL1, by
@@ -289,11 +284,11 @@ theorem kept_pos {i : ℕ} (hi : i < NR.nChords)
   · have hkey : (interiorModel (Qof P)).key (Qof P) xL = xL.edge + τL := by
       show xL.edge + (interiorModel (Qof P)).param (Qof P) xL = _; rw [hparL]
     refine Y.onArc_of harcL ?_
-    rw [hkey]; exact hxL
+    rwa [hkey]
   · have hkey : (interiorModel (Qof P)).key (Qof P) xR = xR.edge + τR := by
       show xR.edge + (interiorModel (Qof P)).param (Qof P) xR = _; rw [hparR]
     refine Y.onArc_of harcR ?_
-    rw [hkey]; exact hxR
+    rwa [hkey]
 
 end XCtx
 

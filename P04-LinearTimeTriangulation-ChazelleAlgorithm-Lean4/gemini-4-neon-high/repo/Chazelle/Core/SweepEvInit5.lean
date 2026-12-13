@@ -60,7 +60,7 @@ theorem st0S_keep {P : Polygon} {c c' : Config} {H : Host} {J : Merge.Junction}
     St0S P c' H J := by
   obtain ⟨h90, h91, h92, h93, hJ, hJW, d20, w20, d21, w21, h23, h24, hR, hL, h33, h34, h35, md30,
     mw30, md31, mw31⟩ := h
-  have r : ∀ j, j < 100 → c'.nreg (sw j) = c.nreg (sw j) := hr
+  have r := hr
   obtain ⟨hJ', hJW'⟩ := junction_keep hJ hJW hm hA
   obtain ⟨d20', w20'⟩ := chainDesc_keep w20 d20 hm hA
   obtain ⟨d21', w21'⟩ := chainDesc_keep w21 d21 hm hA
@@ -96,7 +96,6 @@ theorem clog_le_self' (x : ℕ) : Nat.clog 2 x ≤ x := by
 /-- The constant of the initialisation. -/
 def κI : ℕ := 40000
 
-set_option maxRecDepth 20000 in
 /-- **The environment after the initialisation.** -/
 theorem evEnv_of_init {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
     {Ok : Polygon → Model → Prop} {J₀ : Merge.Junction} (hXl : X.CapLocal) (hBs : Bs ⊆ oracleBands)
@@ -195,7 +194,6 @@ theorem InitRes.keep200 {P : Polygon} {J : Merge.Junction} {c c₀ : Config}
   exact R.keep (sw j) (not_oracle_sw h1 h2) (by unfold sw ALLOC; omega) (Or.inl (by
     unfold sw; omega))
 
-set_option maxRecDepth 20000 in
 /-- **Task I: the initialisation** (`initE`, constant `κI = 40000`). -/
 theorem initTask : InitTask := by
   refine ⟨initE, κI, fun sh Bs F X Ok hXl hBs hsh P W c hw hpre hroom => ?_⟩

@@ -36,15 +36,10 @@ theorem cntS3_le {s0 s1 s2 : ℕ → Prop} {lo hi : ℕ}
     obtain ⟨hi2, a2⟩ := Finset.mem_filter.mp h2
     obtain ⟨b1, b2⟩ := Finset.mem_Ico.mp hi2
     rcases Finset.mem_union.mp h01 with h0 | h1
-    · exact (h i b1 b2).2.1 ⟨(Finset.mem_filter.mp h0).2, a2⟩
-    · exact (h i b1 b2).2.2 ⟨(Finset.mem_filter.mp h1).2, a2⟩
+    all_goals simp_all
   rw [← Finset.card_union_of_disjoint d01, ← Finset.card_union_of_disjoint d2, ← Nat.card_Ico]
   refine Finset.card_le_card (fun i hi' => ?_)
-  rcases Finset.mem_union.mp hi' with h01 | h2
-  · rcases Finset.mem_union.mp h01 with h0 | h1
-    · exact (Finset.mem_filter.mp h0).1
-    · exact (Finset.mem_filter.mp h1).1
-  · exact (Finset.mem_filter.mp h2).1
+  grind
 
 /-- The stack does not read above its top. -/
 theorem stkList_congr {m m' : ℕ → ℕ} {b : ℕ} (n : ℕ)

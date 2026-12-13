@@ -37,7 +37,6 @@ theorem seg_pt {a b X : Point} (hab : a.2 ≠ b.2) (hX : X ∈ Chazelle.segment 
     X = lerp a b ((X.2 - a.2) / (b.2 - a.2)) ∧ 0 ≤ (X.2 - a.2) / (b.2 - a.2) ∧
       (X.2 - a.2) / (b.2 - a.2) ≤ 1 := by
   obtain ⟨t, h0, h1, rfl⟩ := hX
-  have hne : b.2 - a.2 ≠ 0 := sub_ne_zero.2 (Ne.symm hab)
   have ht : (a.2 + t * (b.2 - a.2) - a.2) / (b.2 - a.2) = t := by field_simp; ring
   simp only
   rw [ht]
@@ -53,7 +52,7 @@ theorem walk_pos_at {M : Model} {Q : Polygon} {p h : ℕ} {X : Point}
   have hpar : M.param Q ⟨p, h + 1⟩ = (X.2 - (M.wa p).2) / ((M.wb p).2 - (M.wa p).2) := by
     show (if (M.wa p).2 = (M.wb p).2 then 0 else _) = _
     rw [ite_eq_right hne, hXh]
-  have hd : (M.wb p).2 - (M.wa p).2 ≠ 0 := sub_ne_zero.2 (Ne.symm hne)
+  have hd := sub_ne_zero.2 (Ne.symm hne)
   refine ⟨?_, by rw [hpar]; exact h0, ?_⟩
   · show lerp (M.wa p) (M.wb p) (M.param Q ⟨p, h + 1⟩) = X
     rw [hpar]; exact hXe.symm
@@ -166,7 +165,7 @@ theorem k1_hit (hD : DistinctHeights Q) (hS : Q.Simple) {p₀ x0 w dir : ℕ}
       have hb : M.W.vtx (p + 1) = Q.vtx e' := by
         have := hblk (w - 1 - j + 1) (by omega)
         rw [ite_eq_right (by norm_num : ¬ (0 = 1))] at this
-        rw [show p + 1 = p₀ + (w - 1 - j + 1) by simp only [p]; ring, this, hj]; congr 1; omega
+        rw [show p + 1 = p₀ + (w - 1 - j + 1) by simp [p]; ring, this, hj]; congr 1; omega
       have hwa : M.wa p = Q.vtx (e' + 1) := ha
       have hwb : M.wb p = Q.vtx e' := by rw [wv _ (by omega), hb]
       have hXr : X ∈ Chazelle.segment (Q.vtx (e' + 1)) (Q.vtx e') := by

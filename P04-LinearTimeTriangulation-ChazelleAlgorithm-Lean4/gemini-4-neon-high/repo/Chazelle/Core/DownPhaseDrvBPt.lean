@@ -66,7 +66,7 @@ theorem emAt_eq (Q : Polygon) (l : List SymPt) (k : ℕ) :
       (if (qvx Q (l.getD k (.vtx 0))).isSome ∧ emitAt Q l k 1 then [(k, 1)] else []) := by
   unfold emAt
   rw [show List.range 2 = [0, 1] from rfl]
-  simp only [List.filterMap_cons, List.filterMap_nil]
+  simp [List.filterMap_cons, List.filterMap_nil]
   split_ifs <;> simp
 
 /-! ## The program -/
@@ -127,7 +127,7 @@ theorem bpt_dir {q : ℕ} (h : Bdir q = true) : Bpt q = true := by
   unfold Bdir Bfar at h
   cases hk : Bk q
   · cases he : Bemit q
-    · simp only [hk, he, Bool.or_false, Bool.false_or, Bool.or_eq_true, decide_eq_true_eq] at h
+    · simp [hk, he, Bool.false_or] at h
       exact bpt_of_range (by omega)
     · exact bpt_of_emit he
   · exact bpt_of_bk hk
@@ -192,7 +192,7 @@ theorem PtSt.regStep {E : BEnv} {r PA : ℕ} {c c' : Config} {T : List (ℕ × (
   refine h.step hw (fun q hq => hr q (Or.inl hq)) (fun a _ => by rw [hm]) ?_
   obtain ⟨a1, a2, a3, a4, a5, a6, a7⟩ := h.out
   refine ⟨by rw [hr _ (Or.inr ⟨le_rfl, by norm_num⟩)]; exact a1,
-    by rw [hr _ (Or.inr ⟨by norm_num, by norm_num⟩)]; exact a2,
+    by rw [hr _ (Or.inr (by omega))]; exact a2,
     by rw [hr _ (Or.inr ⟨by norm_num, le_rfl⟩)]; exact a3, by rw [hm]; exact a4,
     fun hK => by rw [hm]; exact a5 hK, fun hK => by rw [hm]; exact a6 hK,
     fun a ha => by rw [hm]; exact a7 a ha⟩
@@ -205,7 +205,6 @@ section exec
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 2000000 in
 /-- **Loading a point.** -/
 theorem ldPtS_exec (c : Config) (hw : WordsBounded W c) {ir x idx PA : ℕ} {s : SymPt}
     (hir : c.nreg ir = idx) (hPA : c.nreg 212015 = PA) (c0 : c.nreg 212000 = 1)
@@ -217,10 +216,7 @@ theorem ldPtS_exec (c : Config) (hw : WordsBounded W c) {ir x idx PA : ℕ} {s :
       c'.nreg x = c.nmem (PA + 3 * idx) ∧ c'.nreg (x + 1) = c.nmem (PA + 3 * idx + 1) ∧
       c'.nreg (x + 2) = c.nmem (PA + 3 * idx + 2) := by
     unfold ldPtS
-    exec_block
-    all_goals simp (disch := omega) only [Machine.upd_same, Machine.upd_other, hir, hPA, c0]
-    all_goals try omega
-    refine ⟨trivial, ?_, ?_, ?_⟩ <;> congr 1 <;> omega
+    exec_block_grind
   refine ⟨c', k, ex, hk, ?_, ?_⟩
   · cases s with
     | vtx i => exact ⟨v0.trans hpt.1, v1.trans hpt.2⟩
@@ -241,39 +237,38 @@ theorem nbS_exec (c : Config) (hw : WordsBounded W c) {k NP : ℕ} (hk : c.nreg 
       k₁ ≤ 3 ∧ c₁.nreg 212040 = (k + NP - 1) % NP ∧ ∀ r, r ≠ 212040 → c₁.nreg r = c.nreg r := by
     by_cases h0 : 0 < k
     · have e := Exec.subN (P := P) hw 212040 212017 212000
-      refine ⟨_, _, .ifLtN_true (by rw [c1, hk]; exact h0) e, by omega, ?_, fun r h => by simp [h]⟩
-      simp only [Machine.upd_same, hk, c0]
+      refine ⟨_, _, .ifLtN_true (by omega) e, by omega, ?_, fun r h => by simp [h]⟩
+      simp [hk, c0]
       rw [show k + NP - 1 = (k - 1) + NP by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
     · have e := Exec.subN (P := P) hw 212040 212016 212000
-      refine ⟨_, _, .ifLtN_false (by rw [c1, hk]; exact h0) e, by omega, ?_, fun r h => by simp [h]⟩
-      simp only [Machine.upd_same, hNP, c0]
+      refine ⟨_, _, .ifLtN_false (by omega) e, by omega, ?_, fun r h => by simp [h]⟩
+      simp [hNP, c0]
       rw [show k = 0 by omega, Nat.zero_add, Nat.mod_eq_of_lt (by omega)]
   have w₁ := e₁.wb_right
-  have k1 : c₁.nreg 212017 = k := by rw [g₁ _ (by norm_num), hk]
-  have n1 : c₁.nreg 212016 = NP := by rw [g₁ _ (by norm_num), hNP]
-  have c0' : c₁.nreg 212000 = 1 := by rw [g₁ _ (by norm_num), c0]
-  have e₂ := Exec.addN (P := P) w₁ 212041 212017 212000 (by rw [k1, c0']; omega)
+  have k1 : c₁.nreg 212017 = k := by simp_all
+  have n1 : c₁.nreg 212016 = NP := by simp_all
+  have c0' : c₁.nreg 212000 = 1 := by simp_all
+  have e₂ := Exec.addN (P := P) w₁ 212041 212017 212000 (by omega)
   set c₂ : Config := { c₁ with nreg := upd c₁.nreg 212041 (c₁.nreg 212017 + c₁.nreg 212000) }
     with hc₂
   have w₂ := e₂.wb_right
-  have v41 : c₂.nreg 212041 = k + 1 := by simp [hc₂, k1, c0']
-  have n2 : c₂.nreg 212016 = NP := by simp [hc₂, n1]
+  have v41 : c₂.nreg 212041 = k + 1 := by simp_all
+  have n2 : c₂.nreg 212016 = NP := by simp_all
   by_cases h1 : k + 1 < NP
   · have ex : Exec P W nbS c c₂ (k₁ + (1 + (0 + 1))) :=
-      .seq e₁ (.seq e₂ (.ifLtN_true (by rw [v41, n2]; exact h1) (.skip w₂)))
+      .seq e₁ (.seq e₂ (.ifLtN_true (by omega) (.skip w₂)))
     refine ⟨c₂, _, ex, by omega, by simp [hc₂, v40], by rw [v41, Nat.mod_eq_of_lt h1],
-      exec_frameB ex (by decide)⟩
+      exec_frameB ex⟩
   · have e₃ := Exec.constN (P := P) w₂ 212041 0 (Nat.zero_le _)
     have ex : Exec P W nbS c _ (k₁ + (1 + (1 + 2))) :=
-      .seq e₁ (.seq e₂ (.ifLtN_false (by rw [v41, n2]; exact h1) e₃))
-    refine ⟨_, _, ex, by omega, by simp [hc₂, v40], ?_, exec_frameB ex (by decide)⟩
-    simp only [Machine.upd_same]
+      .seq e₁ (.seq e₂ (.ifLtN_false (by omega) e₃))
+    refine ⟨_, _, ex, by omega, by simp [hc₂, v40], ?_, exec_frameB ex⟩
+    simp
     rw [show k + 1 = NP by omega, Nat.mod_self]
 
 /-- The registers `loadS` writes. -/
 def Bld (r : ℕ) : Bool := decide (212040 ≤ r ∧ r ≤ 212042) || decide (212060 ≤ r ∧ r ≤ 212068)
 
-set_option maxHeartbeats 2000000 in
 /-- **The three points of the corner.** -/
 theorem loadS_exec (c : Config) (hw : WordsBounded W c) {k PA : ℕ} {l : List SymPt}
     (hk : c.nreg 212017 = k) (hNP : c.nreg 212016 = l.length) (hkN : k < l.length)
@@ -284,26 +279,26 @@ theorem loadS_exec (c : Config) (hw : WordsBounded W c) {k PA : ℕ} {l : List S
       SymPtIn c' 212063 (l.getD k (.vtx 0)) ∧
       SymPtIn c' 212066 (l.getD ((k + 1) % l.length) (.vtx 0)) ∧ FrameB Bld c c' := by
   have hpos : 0 < l.length := by omega
-  obtain ⟨c₁, k₁, e₁, hk₁, v40, v41, f₁⟩ := nbS_exec (P := P) c hw hk hNP hkN c0 c1
+  obtain ⟨c₁, k₁, e₁, hk₁, v40, v41, f₁⟩ := nbS_exec c hw hk hNP hkN c0 c1
   have g₁ : ∀ r, r ≠ 212040 → r ≠ 212041 → c₁.nreg r = c.nreg r := fun r a b =>
-    f₁.1 r (by simp [a, b])
+    f₁.1 r (by grind)
   have m₁ : c₁.nmem = c.nmem := f₁.2.2.1
   have i1 : (k + l.length - 1) % l.length < l.length := Nat.mod_lt _ hpos
   have i2 : (k + 1) % l.length < l.length := Nat.mod_lt _ hpos
-  obtain ⟨c₂, k₂, e₂, hk₂, s₂, f₂⟩ := ldPtS_exec (P := P) c₁ e₁.wb_right (ir := 212040)
+  obtain ⟨c₂, k₂, e₂, hk₂, s₂, f₂⟩ := ldPtS_exec c₁ e₁.wb_right (ir := 212040)
     (x := 212060) v40 (by rw [g₁ _ (by norm_num) (by norm_num), hPA])
     (by rw [g₁ _ (by norm_num) (by norm_num), c0]) (by rw [m₁]; exact harr _ i1) (by omega)
     (by norm_num) (by norm_num)
   have g₂ : ∀ r, r ≠ 212042 → (r < 212060 ∨ 212062 < r) → c₂.nreg r = c₁.nreg r := fun r a b =>
-    f₂.1 r (by simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega)
-  obtain ⟨c₃, k₃, e₃, hk₃, s₃, f₃⟩ := ldPtS_exec (P := P) c₂ e₂.wb_right (ir := 212017)
+    f₂.1 r (by simp; omega)
+  obtain ⟨c₃, k₃, e₃, hk₃, s₃, f₃⟩ := ldPtS_exec c₂ e₂.wb_right (ir := 212017)
     (x := 212063) (by rw [g₂ _ (by norm_num) (by norm_num), g₁ _ (by norm_num) (by norm_num), hk])
     (by rw [g₂ _ (by norm_num) (by norm_num), g₁ _ (by norm_num) (by norm_num), hPA])
     (by rw [g₂ _ (by norm_num) (by norm_num), g₁ _ (by norm_num) (by norm_num), c0])
     (by rw [f₂.2.2.1, m₁]; exact harr _ hkN) (by omega) (by norm_num) (by norm_num)
   have g₃ : ∀ r, r ≠ 212042 → (r < 212063 ∨ 212065 < r) → c₃.nreg r = c₂.nreg r := fun r a b =>
-    f₃.1 r (by simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega)
-  obtain ⟨c₄, k₄, e₄, hk₄, s₄, f₄⟩ := ldPtS_exec (P := P) c₃ e₃.wb_right (ir := 212041)
+    f₃.1 r (by simp; omega)
+  obtain ⟨c₄, k₄, e₄, hk₄, s₄, f₄⟩ := ldPtS_exec c₃ e₃.wb_right (ir := 212041)
     (x := 212066) (by rw [g₃ _ (by norm_num) (by norm_num), g₂ _ (by norm_num) (by norm_num), v41])
     (by rw [g₃ _ (by norm_num) (by norm_num), g₂ _ (by norm_num) (by norm_num),
       g₁ _ (by norm_num) (by norm_num), hPA])
@@ -311,7 +306,7 @@ theorem loadS_exec (c : Config) (hw : WordsBounded W c) {k PA : ℕ} {l : List S
       g₁ _ (by norm_num) (by norm_num), c0])
     (by rw [f₃.2.2.1, f₂.2.2.1, m₁]; exact harr _ i2) (by omega) (by norm_num) (by norm_num)
   have g₄ : ∀ r, r ≠ 212042 → (r < 212066 ∨ 212068 < r) → c₄.nreg r = c₃.nreg r := fun r a b =>
-    f₄.1 r (by simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega)
+    f₄.1 r (by simp; omega)
   have ex : Exec P W loadS c c₄ (k₁ + (k₂ + (k₃ + k₄))) := .seq e₁ (.seq e₂ (.seq e₃ e₄))
   have hBld : ∀ {B : ℕ → Bool} {c c' : Config}, FrameB B c c' →
       (∀ r, B r = true → Bld r = true) → FrameB Bld c c' := fun f h => fbMono f h
@@ -320,9 +315,8 @@ theorem loadS_exec (c : Config) (hw : WordsBounded W c) {k PA : ℕ} {l : List S
       rw [g₄ _ (by norm_num) (by norm_num), g₃ _ (by norm_num) (by norm_num)]
   · refine symPtIn_copy s₃ ?_ ?_ ?_ <;> rw [g₄ _ (by norm_num) (by norm_num)]
   · refine fbTrans (hBld f₁ ?_) (fbTrans (hBld f₂ ?_) (fbTrans (hBld f₃ ?_) (hBld f₄ ?_))) <;>
-      intro r h <;> simp only [Bld, Bool.or_eq_true, decide_eq_true_eq] at h ⊢ <;> omega
+      intro r h <;> simp [Bld] at h ⊢ <;> omega
 
-set_option maxHeartbeats 4000000 in
 /-- **The vertex test.** -/
 theorem vtxS_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) (c : Config) (hw : WordsBounded W c)
     {s : SymPt} (hs : SymPtIn c 212063 s) (hsl : s.Lt P.n) (c0 : c.nreg 212000 = 1) :
@@ -334,11 +328,9 @@ theorem vtxS_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) (c : Config) (hw : Words
     obtain ⟨k0, k1⟩ := hs
     obtain ⟨c', k, e, hk, v43, v70⟩ : ∃ c' k, Exec P W (block [.constN 212043 1,
         .copyN 212070 212064]) c c' k ∧ k = 2 ∧ c'.nreg 212043 = 1 ∧ c'.nreg 212070 = i := by
-      exec_block
-      · have := hw.1 212000; omega
-      · refine ⟨rfl, ?_, ?_⟩ <;> config_simp; exact k1
-    have ex : Exec P W vtxS c c' _ := .ifLtN_true (by rw [k0, c0]; omega) e
-    refine ⟨c', _, ex, by omega, exec_frameB ex (by decide), by omega, fun _ => ?_, ?_⟩
+      exec_block_auto
+    have ex : Exec P W vtxS c c' _ := .ifLtN_true (by omega) e
+    refine ⟨c', _, ex, by omega, exec_frameB ex, by omega, fun _ => ?_, ?_⟩
     · rw [v70]; rfl
     · simp [v43, qvx]
   | onEdge e h =>
@@ -346,24 +338,21 @@ theorem vtxS_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) (c : Config) (hw : Words
     obtain ⟨c₁, k₁, e₁, hk₁, v56, v57, g₁⟩ : ∃ c₁ k₁, Exec P W (block [.constN 212056 0,
         .copyN 212057 212065]) c c₁ k₁ ∧ k₁ = 2 ∧ c₁.nreg 212056 = 0 ∧ c₁.nreg 212057 = h ∧
         ∀ r, r ≠ 212056 → r ≠ 212057 → c₁.nreg r = c.nreg r := by
-      exec_block
-      · omega
-      · refine ⟨rfl, ?_, ?_, fun r a b => ?_⟩ <;> config_simp
-        · exact k2
-        · simp [a, b]
+      exec_block_auto
+      · simp_all
     have hv : SymPtIn c₁ 212056 (.vtx h) := ⟨v56, v57⟩
     have hp : SymPtIn c₁ 212063 (.onEdge e h) :=
       ⟨by rw [g₁ _ (by norm_num) (by norm_num), k0], by rw [g₁ _ (by norm_num) (by norm_num), k1],
         by rw [g₁ _ (by norm_num) (by norm_num), k2]⟩
     have o63 : OutK 212063 := Or.inr (by norm_num)
     have o56 : OutK 212056 := Or.inr (by norm_num)
-    obtain ⟨c₂, k₂, e₂, hk₂, f₂, b₂, t₂⟩ := tstR_exec (P := P) hG hW (op := 0) (by norm_num)
+    obtain ⟨c₂, k₂, e₂, hk₂, f₂, b₂, t₂⟩ := tstR_exec hG hW (op := 0) (by norm_num)
       o63 o56 o56 (d := 212044) c₁ e₁.wb_right hp hv hv hsl hsl.2 hsl.2
     have hv₂ : SymPtIn c₂ 212056 (.vtx h) := symPtIn_copy hv (keep_bt f₂ (by norm_num)
       (by norm_num)) (keep_bt f₂ (by norm_num) (by norm_num)) (keep_bt f₂ (by norm_num) (by norm_num))
     have hp₂ : SymPtIn c₂ 212063 (.onEdge e h) := symPtIn_copy hp (keep_bt f₂ (by norm_num)
       (by norm_num)) (keep_bt f₂ (by norm_num) (by norm_num)) (keep_bt f₂ (by norm_num) (by norm_num))
-    obtain ⟨c₃, k₃, e₃, hk₃, f₃, b₃, t₃⟩ := tstR_exec (P := P) hG hW (op := 0) (by norm_num)
+    obtain ⟨c₃, k₃, e₃, hk₃, f₃, b₃, t₃⟩ := tstR_exec hG hW (op := 0) (by norm_num)
       o56 o63 o63 (d := 212045) c₂ e₂.wb_right hv₂ hp₂ hp₂ hsl.2 hsl hsl
     have v44 : c₃.nreg 212044 = c₂.nreg 212044 := keep_bt f₃ (by norm_num) (by norm_num)
     have c0₃ : c₃.nreg 212000 = 1 := by
@@ -376,47 +365,28 @@ theorem vtxS_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) (c : Config) (hw : Words
         .subN 212043 212043 212045, .copyN 212070 212065]) c₃ c₄ k₄ ∧ k₄ = 3 ∧
         c₄.nreg 212043 = 1 - c₃.nreg 212044 - c₃.nreg 212045 ∧ c₄.nreg 212070 = h := by
       have w₃ := e₃.wb_right
-      exec_block
-      refine ⟨rfl, ?_, ?_⟩ <;> config_simp
-      · rw [c0₃]
-      · exact h65
+      exec_block_auto
     have ex : Exec P W vtxS c c₄ _ :=
-      .ifLtN_false (by rw [k0, c0]; omega) (.seq e₁ (.seq e₂ (.seq e₃ e₄)))
+      .ifLtN_false (by omega) (.seq e₁ (.seq e₂ (.seq e₃ e₄)))
     have fr : FrameB Bvt c c₄ := by
-      refine fbTrans (exec_frameB e₁ (by decide)) (fbTrans (fbMono f₂ fun r hr => ?_)
-        (fbTrans (fbMono f₃ fun r hr => ?_) (exec_frameB e₄ (by decide))))
-      · simp only [Brute.Bt, Bvt, Bool.or_eq_true, decide_eq_true_eq] at hr ⊢
-        rcases hr with h' | h'
+      refine fbTrans (exec_frameB e₁) (fbTrans (fbMono f₂ fun r hr => ?_)
+        (fbTrans (fbMono f₃ fun r hr => ?_) (exec_frameB e₄)))
+      all_goals (simp [Brute.Bt, Bvt] at hr ⊢)
+      · rcases hr with h' | h'
         · exact Or.inl (Or.inl h')
         · exact Or.inl (Or.inr (by omega))
-      · simp only [Brute.Bt, Bvt, Bool.or_eq_true, decide_eq_true_eq] at hr ⊢
-        rcases hr with h' | h'
+      · rcases hr with h' | h'
         · exact Or.inl (Or.inl h')
         · exact Or.inl (Or.inr (by omega))
     have hx1 : c₃.nreg 212044 = 1 ↔ edgeXAt (Qof P) e h < ((Qof P).vtx h).1 := by
       rw [v44, t₂]; simp [SignTest, SymPt.eval]
     have hx2 : c₃.nreg 212045 = 1 ↔ ((Qof P).vtx h).1 < edgeXAt (Qof P) e h := by
       rw [t₃]; simp [SignTest, SymPt.eval]
-    have b44 : c₃.nreg 212044 ≤ 1 := v44 ▸ b₂
-    have hq : (c₄.nreg 212043 = 1) ↔ edgeXAt (Qof P) e h = ((Qof P).vtx h).1 := by
-      rw [v43]
-      constructor
-      · intro h1
-        have a1 : c₃.nreg 212044 = 0 := by omega
-        have a2 : c₃.nreg 212045 = 0 := by omega
-        rcases lt_trichotomy (edgeXAt (Qof P) e h) ((Qof P).vtx h).1 with hl | heq | hl
-        · have := hx1.2 hl; omega
-        · exact heq
-        · have := hx2.2 hl; omega
-      · intro heq
-        have a1 : c₃.nreg 212044 ≠ 1 := fun h' => absurd (hx1.1 h') (by rw [heq]; exact lt_irrefl _)
-        have a2 : c₃.nreg 212045 ≠ 1 := fun h' => absurd (hx2.1 h') (by rw [heq]; exact lt_irrefl _)
-        omega
+    have hq : (c₄.nreg 212043 = 1) ↔ edgeXAt (Qof P) e h = ((Qof P).vtx h).1 := by grind
     refine ⟨c₄, _, ex, by omega, fr, by rw [v43]; omega, fun h1 => ?_, ?_⟩
     · rw [v70]; simp only [qvx]; rw [ite_eq_left (hq.1 h1)]
     · rw [hq]; simp only [qvx]; split_ifs with hx <;> simp [hx]
 
-set_option maxHeartbeats 8000000 in
 /-- The direction code and the far-end scan of `dirS`. -/
 theorem dirS_far {E : BEnv} (hE : BGood E) {r PA : ℕ} (hr : r < E.K + 1) (c : Config)
     {T : List (ℕ × (ℕ × ℕ × ℕ))} (hS : PtSt E r PA c T) {k d i : ℕ} (hd : d ≤ 1)
@@ -460,14 +430,13 @@ theorem dirS_far {E : BEnv} (hE : BGood E) {r PA : ℕ} (hr : r < E.K + 1) (c : 
   have hQn := hE.hQn
   have hb₂' : BestOK E.Q E.Q.n i (sgnD d) E.li (ESr E.P.n (E.stF r) (E.cntF r) (E.nRg r) 0)
       (c₂.nreg 212099) (c₂.nreg 212097) (c₂.nreg 212098) := by rw [hQn]; exact hb₂
-  obtain ⟨-, hbw⟩ := far_found hE.hQ hE.hDH (by rw [hQn]; exact hin) hdir hES hb₂'
+  obtain ⟨-, hbw⟩ := far_found hE.hQ hE.hDH (by omega) hdir hES hb₂'
   have f₁ : FrameB (fun q => decide (q = 212086)) c c₁ :=
     ⟨fun q hq => g₁ q (by simpa using hq), fun _ _ => rfl, rfl, rfl, rfl⟩
   refine ⟨c₁, c₂, k₂, e₁, e₂, hk₂, ?_, hbw, ?_, hin⟩
   · exact fbTrans (fbMono f₁ fun q h => by simp [h]) (fbMono f₂ fun q h => by simp [h])
   · rw [f₂.1 _ (by unfold Bfar Bk; simp)]; exact v₁
 
-set_option maxHeartbeats 8000000 in
 /-- **One direction of a vertex point**: if the corner bit `b` is set, the far end is `farW`
 and the record `recAt (k, d)` is appended. -/
 theorem dirS_on {E : BEnv} (hE : BGood E) {r PA : ℕ} (hr : r < E.K + 1) (c : Config)
@@ -489,12 +458,11 @@ theorem dirS_on {E : BEnv} (hE : BGood E) {r PA : ℕ} (hr : r < E.K + 1) (c : C
     obtain ⟨c₁, c₂, k₂, e₁, e₂, hk₂, f₂, hbw, h86, hin⟩ := dirS_far hE hr c hS hd hi hkd (hqi h1)
     have hQn := hE.hQn
     have R₂ : BRegs E c₂ := R.congr fun q hq => f₂.1 q (by
-      unfold FixB at hq; simp only [Bfar, Bk, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega)
+      unfold FixB at hq; simp [Bfar, Bk]; omega)
     have k₂' : ∀ q, q ≠ 212086 → Bfar q = false → c₂.nreg q = c.nreg q := fun q a b =>
-      f₂.1 q (by simp [a, b])
+      f₂.1 q (by grind)
     -- the record
-    have hrec : recAt E.li E.Q (E.pts r) (k, d) = vtrip E.li E.P.n i d (farW E.li E.Q i d) := by
-      unfold recAt; rw [hqi h1, hQn]; rfl
+    have hrec : recAt E.li E.Q (E.pts r) (k, d) = vtrip E.li E.P.n i d (farW E.li E.Q i d) := by grind [recAt]
     have hxm : vtrip E.li E.P.n i d (farW E.li E.Q i d) ∈ E.recs r := by
       rw [← hrec]; exact List.mem_map_of_mem hkd
     have hm₂ : ∀ a, a < E.B₂ → c₂.nmem a = E.m₀ a := fun a ha => by
@@ -538,15 +506,7 @@ theorem dirS_on {E : BEnv} (hE : BGood E) {r PA : ℕ} (hr : r < E.K + 1) (c : C
       unfold dirK; omega
     · refine hS.step w₃ (fun q hq => ?_) hmem ⟨?_, ?_, ?_, ?_, fun hK => ?_, fun hK => ?_, fun a ha => ?_⟩
       · rw [FM.1 q (bdir_fix hq)]
-      · rw [d20, List.length_append, List.length_singleton]
-      · rw [d21, List.length_append, List.length_singleton]
-      · rw [d22, List.length_append, List.length_singleton, hBK]
-      · rw [hrec]; exact hL₃
-      · rw [hrec, hBK]; exact hbk₃ hK
-      · intro q hq; rw [hBK]; exact hbk0₃ hK q (by simpa using hq)
-      · rw [hmem a (Or.inl ha)]; exact O.low a ha
-
-set_option maxHeartbeats 8000000 in
+      all_goals simp_all
 /-- **One direction of a vertex point**: if the corner bit `b` is set, the far end is `farW`
 and the record `recAt (k, d)` is appended. -/
 theorem dirS_exec {E : BEnv} (hE : BGood E) {r PA : ℕ} (hr : r < E.K + 1) (c : Config)
@@ -566,10 +526,9 @@ theorem dirS_exec {E : BEnv} (hE : BGood E) {r PA : ℕ} (hr : r < E.K + 1) (c :
   · have h0 : c.nreg b = 0 := by omega
     rw [ite_eq_right h1, List.append_nil]
     have ex : Exec E.P E.W (dirS d b) c c 2 :=
-      .ifLtN_false (by rw [R.c1, h0]; omega) (.skip hS.wb)
+      .ifLtN_false (by omega) (.skip hS.wb)
     refine ⟨c, 2, ex, by unfold dirK; omega, hS, FrameM.refl _ _, fun _ _ => rfl⟩
 
-set_option maxHeartbeats 8000000 in
 /-- **One point of a region**: its records `ptRecs k` are appended. -/
 theorem ptS_exec {E : BEnv} (hE : BGood E) {r PA : ℕ} (hr : r < E.K + 1) (c : Config)
     {T : List (ℕ × (ℕ × ℕ × ℕ))} (hS : PtSt E r PA c T) {k : ℕ} (hk : c.nreg 212017 = k)
@@ -581,9 +540,8 @@ theorem ptS_exec {E : BEnv} (hE : BGood E) {r PA : ℕ} (hr : r < E.K + 1) (c : 
       (∀ a, (a < E.B₂ ∨ E.B₂ + 10 * E.P.n ≤ a) → c'.nmem a = c.nmem a) := by
   have R := hS.regs
   have hW3 : E.P.n + 3 ≤ E.W := by have := hE.hWh; unfold hostWords at this; omega
-  have hQn := hE.hQn
-  set l := E.pts r with hl
-  have hlt : ∀ s ∈ l, s.Lt E.P.n := by rw [← hQn]; exact hE.pts_lt hr
+  set l := E.pts r
+  have hlt : ∀ s ∈ l, s.Lt E.P.n := by rw [← hE.hQn]; exact hE.pts_lt hr
   have hgetD : ∀ j, j < l.length → (l.getD j (.vtx 0)).Lt E.P.n := fun j hj => by
     apply hlt
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj, Option.getD_some]
@@ -593,7 +551,7 @@ theorem ptS_exec {E : BEnv} (hE : BGood E) {r PA : ℕ} (hr : r < E.K + 1) (c : 
   obtain ⟨c₁, k₁, e₁, hk₁, sa, sv, sb, f₁⟩ := loadS_exec (P := E.P) c hS.wb hk hS.np hkn hS.pa
     hS.hPAW hS.arr R.c0 R.c1
   have S₁ : PtSt E r PA c₁ T := hS.regStep e₁.wb_right (fun q hq => f₁.1 q (by
-    unfold FixP FixB at hq; simp only [Bld, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega))
+    unfold FixP FixB at hq; simp [Bld]; omega))
     f₁.2.2.1
   -- 2. the vertex test
   obtain ⟨c₂, k₂, e₂, hk₂, f₂, hb₂, hq₂, hs₂⟩ := vtxS_exec (P := E.P) hE.hG hW3 c₁ e₁.wb_right sv
@@ -603,8 +561,8 @@ theorem ptS_exec {E : BEnv} (hE : BGood E) {r PA : ℕ} (hr : r < E.K + 1) (c : 
       decide_eq_false_iff_not]; omega)
   have S₂ : PtSt E r PA c₂ T := S₁.regStep e₂.wb_right fx₂ f₂.2.2.1
   have keep₂ : ∀ q, 212060 ≤ q → q ≤ 212068 → c₂.nreg q = c₁.nreg q := fun q a b =>
-    f₂.1 q (by simp only [Bvt, Bk, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega)
-  set C : Prop := (qvx E.Q (l.getD k (.vtx 0))).isSome = true with hC
+    f₂.1 q (by simp [Bvt, Bk]; omega)
+  set C := (qvx E.Q (l.getD k (.vtx 0))).isSome = true with hC
   -- the records of the point
   have hrecs : ∀ (b0 b1 : Prop) [Decidable b0] [Decidable b1],
       (b0 ↔ C ∧ emitAt E.Q l k 0) → (b1 ↔ C ∧ emitAt E.Q l k 1) →
@@ -623,11 +581,11 @@ theorem ptS_exec {E : BEnv} (hE : BGood E) {r PA : ℕ} (hr : r < E.K + 1) (c : 
   have hw₁ : WordsBounded E.W c₁ := e₁.wb_right
   have hw₂ : WordsBounded E.W c₂ := e₂.wb_right
   have FM₁ : FrameM Bpt c c₁ := (FrameB.toM f₁).mono fun q hq => bpt_of_range (by
-    simp only [Bld, Bool.or_eq_true, decide_eq_true_eq] at hq; omega)
+    simp [Bld] at hq; omega)
   have FM₂ : FrameM Bpt c₁ c₂ := (FrameB.toM f₂).mono fun q hq => by
     unfold Bvt at hq
     cases hk : Bk q
-    · simp only [hk, Bool.false_or, Bool.or_eq_true, decide_eq_true_eq] at hq
+    · simp [hk, Bool.false_or] at hq
       exact bpt_of_range (by omega)
     · exact bpt_of_bk hk
   have hk₂ : c₂.nreg 212017 = k := by rw [f₂.1 _ (by decide), f₁.1 _ (by decide), hk]
@@ -643,8 +601,8 @@ theorem ptS_exec {E : BEnv} (hE : BGood E) {r PA : ℕ} (hr : r < E.K + 1) (c : 
     split_ifs <;> rfl
   by_cases hf : c₂.nreg 212043 = 1
   · have hqv := hq₂ hf
-    set i := c₂.nreg 212070 with hi
-    have hCt : C := by rw [hC, hqv]; rfl
+    set i := c₂.nreg 212070
+    have hCt : C := by simp_all
     -- the corner
     have i1 : (k + l.length - 1) % l.length < l.length := Nat.mod_lt _ hpos
     have i2 : (k + 1) % l.length < l.length := Nat.mod_lt _ hpos
@@ -658,12 +616,12 @@ theorem ptS_exec {E : BEnv} (hE : BGood E) {r PA : ℕ} (hr : r < E.K + 1) (c : 
       sa₂ sv₂ sb₂ (hgetD _ i1) (hgetD _ hkn) (hgetD _ i2) c0₂ c1₂
     have hw₃ : WordsBounded E.W c₃ := e₃.wb_right
     have S₃ : PtSt E r PA c₃ T := S₂.regStep hw₃ (fun q hq => f₃.1 q (by
-      unfold FixP FixB at hq; simp only [Bcor, Bk, Bool.or_eq_false_iff, decide_eq_false_iff_not]
+      unfold FixP FixB at hq; simp [Bcor, Bk]
       omega)) f₃.2.2.1
     have FM₃ : FrameM Bpt c₂ c₃ := (FrameB.toM f₃).mono fun q hq => by
       unfold Bcor at hq
       cases hk : Bk q
-      · simp only [hk, Bool.false_or, decide_eq_true_eq] at hq
+      · simp [hk, Bool.false_or] at hq
         exact bpt_of_range (by omega)
       · exact bpt_of_bk hk
     have e0 : emitAt E.Q l k 0 ↔ c₃.nreg 212084 = 1 := by
@@ -683,7 +641,7 @@ theorem ptS_exec {E : BEnv} (hE : BGood E) {r PA : ℕ} (hr : r < E.K + 1) (c : 
     have i₄ : c₄.nreg 212070 = i := by rw [F₄.1 _ (by decide), i₃]
     -- direction `-1`
     obtain ⟨c₅, k₅, e₅, hk₅, S₅, F₅, M₅⟩ := dirS_exec hE hr c₄ S₄ (k := k) (d := 1) (b := 212085)
-      (i := i) (by rw [b85']; exact b85) (by norm_num) i₄
+      (i := i) (by omega) (by norm_num) i₄
       (fun h => mem_emIdx.2 ⟨hkn, by norm_num, hCt, e1.2 (b85' ▸ h)⟩)
       (fun _ => hqv) (fun h => by
         rw [b85'] at h
@@ -696,10 +654,10 @@ theorem ptS_exec {E : BEnv} (hE : BGood E) {r PA : ℕ} (hr : r < E.K + 1) (c : 
     have c0₅ : c₅.nreg 212000 = 1 := S₅.regs.c0
     have hkW : k + 1 ≤ E.W := by
       have h1 : PA + 3 * l.length ≤ E.W := hS.hPAW; omega
-    have e₆ := Exec.addN (P := E.P) S₅.wb 212017 212017 212000 (by rw [k₅', c0₅]; exact hkW)
-    have f₆ : FrameB (fun q => decide (q = 212017)) c₅ _ := exec_frameB e₆ (by decide)
+    have e₆ := Exec.addN (P := E.P) S₅.wb 212017 212017 212000 (by omega)
+    have f₆ : FrameB (fun q => decide (q = 212017)) c₅ _ := exec_frameB e₆
     have ex : Exec E.P E.W ptS c _ (k₁ + (k₂ + ((k₃ + (k₄ + k₅) + 1) + 1))) :=
-      .seq e₁ (.seq e₂ (.seq (.ifLtN_true (by rw [c1₂, hf]; omega) (.seq e₃ (.seq e₄ e₅))) e₆))
+      .seq e₁ (.seq e₂ (.seq (.ifLtN_true (by omega) (.seq e₃ (.seq e₄ e₅))) e₆))
     have hT₂ : T ++ (ptRecs E.li E.Q l k).map (fun x => (r, x)) =
         (T ++ if c₃.nreg 212084 = 1 then [(r, recAt E.li E.Q l (k, 0))] else []) ++
           (if c₄.nreg 212085 = 1 then [(r, recAt E.li E.Q l (k, 1))] else []) := by
@@ -711,35 +669,34 @@ theorem ptS_exec {E : BEnv} (hE : BGood E) {r PA : ℕ} (hr : r < E.K + 1) (c : 
     · rw [hT₂]
       refine S₅.regStep e₆.wb_right (fun q hq => f₆.1 q ?_) f₆.2.2.1
       rcases hq with hq | hq
-      · unfold FixP FixB at hq; simp only [decide_eq_false_iff_not]; omega
-      · simp only [decide_eq_false_iff_not]; omega
-    · simp only [Machine.upd_same, k₅', c0₅]
+      · unfold FixP FixB at hq; simp; omega
+      · simp; omega
+    · simp [k₅', c0₅]
     · refine FM₁.trans (FM₂.trans (FM₃.trans ((F₄.mono fun q hq => bpt_dir hq).trans
         ((F₅.mono fun q hq => bpt_dir hq).trans ((FrameB.toM f₆).mono fun q hq => ?_)))))
-      simp only [decide_eq_true_eq] at hq; subst hq; decide
+      simp at hq; subst hq; decide
     · show c₅.nmem a = c.nmem a
       rw [M₅ a ha, M₄ a ha, f₃.2.2.1, f₂.2.2.1, f₁.2.2.1]
   · -- not a vertex: no records
-    have hf0 : ¬ C := fun h => hf (hs₂.2 h)
+    have hf0 : ¬ C := by simp_all
     have hnil : (ptRecs E.li E.Q l k).map (fun x => (r, x)) = [] := by
       rw [hrecs False False ⟨False.elim, fun h => hf0 h.1⟩ ⟨False.elim, fun h => hf0 h.1⟩]
       simp
-    have hf' : c₂.nreg 212043 = 0 := by omega
     have e₆ := Exec.addN (P := E.P) hw₂ 212017 212017 212000 (by
       rw [hk₂, c0₂]; have h1 : PA + 3 * l.length ≤ E.W := hS.hPAW; omega)
-    have f₆ : FrameB (fun q => decide (q = 212017)) c₂ _ := exec_frameB e₆ (by decide)
+    have f₆ : FrameB (fun q => decide (q = 212017)) c₂ _ := exec_frameB e₆
     have ex : Exec E.P E.W ptS c _ (k₁ + (k₂ + (2 + 1))) :=
-      .seq e₁ (.seq e₂ (.seq (.ifLtN_false (by rw [c1₂, hf']; omega) (.skip hw₂)) e₆))
+      .seq e₁ (.seq e₂ (.seq (.ifLtN_false (by omega) (.skip hw₂)) e₆))
     refine ⟨_, _, ex, ?_, ?_, ?_, ?_, fun a ha => ?_⟩
     · unfold ptK; omega
     · rw [hnil, List.append_nil]
       refine S₂.regStep e₆.wb_right (fun q hq => f₆.1 q ?_) f₆.2.2.1
       rcases hq with hq | hq
-      · unfold FixP FixB at hq; simp only [decide_eq_false_iff_not]; omega
-      · simp only [decide_eq_false_iff_not]; omega
-    · simp only [Machine.upd_same, hk₂, c0₂]
+      · unfold FixP FixB at hq; simp; omega
+      · simp; omega
+    · simp [hk₂, c0₂]
     · exact FM₁.trans (FM₂.trans ((FrameB.toM f₆).mono fun q hq => by
-        simp only [decide_eq_true_eq] at hq; subst hq; decide))
+        simp at hq; subst hq; decide))
     · show c₂.nmem a = c.nmem a
       rw [f₂.2.2.1, f₁.2.2.1]
 

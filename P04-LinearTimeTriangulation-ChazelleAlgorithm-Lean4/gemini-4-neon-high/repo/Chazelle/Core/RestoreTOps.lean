@@ -42,13 +42,13 @@ variable {P : Polygon} {W : ℕ} {M : Model} {N : NF} {c₀ : Config}
 theorem TGood.chain_simple (hE : TGood P W M N c₀) {C : Chain} (hM : M = chainModel C) :
     ∃ C' : Chain, C'.P.Simple ∧ M = chainModel C' := by
   rcases hE.hkind with ⟨H, C', -, -, -, hs, hM'⟩ | hI
-  · exact ⟨C', hs, hM'⟩
+  · grind
   · exact absurd (hM.symm.trans hI) (chainModel_ne_interior C (Qof P))
 
 /-- **The candidate is a position the tests compare.** -/
 theorem TGood.xPosG (hE : TGood P W M N c₀) : PosG M (Qof P) P.n (xOf c₀) := by
   refine ⟨hE.hxe, hE.hxp, fun C hM => ?_⟩
-  have hy : |(M.pos (Qof P) (xOf c₀)).2| < C.radius :=
+  have hy :=
     lt_of_le_of_lt (C.abs_le_coordBound_of_mem_set (hE.hxC C hM)).2 C.coordBound_lt_radius
   subst hM
   exact (posOK_of hE.hxe hE.hxp hy).2.2

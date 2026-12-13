@@ -45,9 +45,8 @@ theorem hk_mem_iff (x : ℝ) : x ∈ hostKeyList M F U ↔ x ∈ hostKeys M F U 
 theorem hk_strictMono {i j : ℕ} (hij : i < j) (hj : j < nk M F U) : hk M F U i < hk M F U j := by
   have hS := hostKeys_finite (U := U) hM hF hfin
   have hL := hostKeyList_eq (U := U) hS
-  have hsorted : (hostKeyList M F U).Pairwise (· ≤ ·) := by
-    rw [hL]; exact Finset.pairwise_sort _ _
-  have hnodup : (hostKeyList M F U).Nodup := by rw [hL]; exact Finset.sort_nodup _ _
+  have hsorted : (hostKeyList M F U).Pairwise (· ≤ ·) := by simp_all
+  have hnodup : (hostKeyList M F U).Nodup := by simp_all
   unfold hk
   rw [List.getD_eq_getElem _ _ (lt_trans hij hj), List.getD_eq_getElem _ _ hj]
   refine lt_of_le_of_ne (List.pairwise_iff_getElem.1 hsorted i j (lt_trans hij hj) hj hij) ?_

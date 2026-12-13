@@ -21,9 +21,7 @@ open BuildNF (wposOf chordRec arcRec arcW cw stk topR gapP gapsB cf af)
 
 theorem wr5_in (m : ℕ → ℕ) (b v0 v1 v2 v3 v4 f : ℕ) (hf : f < 5) :
     wr5 m b v0 v1 v2 v3 v4 (b + f) =
-      if f = 0 then v0 else if f = 1 then v1 else if f = 2 then v2 else if f = 3 then v3 else v4 := by
-  unfold wr5
-  interval_cases f <;> simp
+      if f = 0 then v0 else if f = 1 then v1 else if f = 2 then v2 else if f = 3 then v3 else v4 := by grind [wr5]
 
 theorem wr5_out (m : ℕ → ℕ) (b v0 v1 v2 v3 v4 a : ℕ) (ha : a < b ∨ b + 5 ≤ a) :
     wr5 m b v0 v1 v2 v3 v4 a = m a := by
@@ -48,19 +46,7 @@ theorem PassInv.top {M : Model} {L : List (ℕ × ℕ × ℕ)} {E : List ℕ}
 
 end exec
 
-theorem wr_passBody : wrM Bpass passBody = true := by
-  have h1 : wrM Bpass curS = true := wrM_of_wr (wr_mono (fun r hr => by
-    simp only [decide_eq_true_eq] at hr
-    simp only [Bpass, Bool.or_eq_true, decide_eq_true_eq]; omega) wr_curS)
-  have h2 : ∀ dst, (dst = 43115 ∨ dst = 43117) → wrM Bpass (topS dst) = true := fun dst hd =>
-    wrM_of_wr (wr_mono (fun r hr => by
-      simp only [decide_eq_true_eq] at hr
-      simp only [Bpass, Bool.or_eq_true, decide_eq_true_eq]; omega) (wr_topS dst))
-  have h3 : wrM Bpass stepS = true := wrM_mono (fun r hr => by simp [Bpass, hr]) wr_stepS
-  have h4 : wrM Bpass gapS = true := wrM_mono (fun r hr => by simp [Bpass, hr]) wr_gapS
-  simp only [passBody, wrM, block, h1, h2 43115 (Or.inl rfl), h2 43117 (Or.inr rfl), h3, h4,
-    Bool.and_true, Bool.true_and]
-  decide
+theorem wr_passBody : wrM Bpass passBody = true := by rfl
 
 theorem Bpass_false {r : ℕ} (h : r < 10000 ∨ (10503 ≤ r ∧ r ≤ 40000) ∨ (40103 ≤ r ∧ r < 41110) ∨
     (41120 ≤ r ∧ r < 42110) ∨ (42117 < r ∧ r < 43100) ∨ (43104 ≤ r ∧ r < 43106) ∨
@@ -68,14 +54,11 @@ theorem Bpass_false {r : ℕ} (h : r < 10000 ∨ (10503 ≤ r ∧ r ≤ 40000) �
     (43128 ≤ r ∧ r < 43130) ∨ (43135 ≤ r ∧ r < 43140) ∨ (43142 < r ∧ r < 43150) ∨ 43151 < r) :
     Bpass r = false := by
   have hg := Bgap_false (r := r) (by omega)
-  simp only [Bpass, hg, Bstep, Bool.false_or, Bool.or_eq_false_iff, decide_eq_false_iff_not]
+  simp [Bpass, hg, Bstep, Bool.false_or]
   omega
 
 theorem getD_dropLast {l : List ℕ} {k : ℕ} (hk : k < l.dropLast.length) :
-    l.dropLast.getD k 0 = l.getD k 0 := by
-  have hne : l ≠ [] := by rintro rfl; simp at hk
-  conv_rhs => rw [← List.dropLast_append_getLast hne]
-  rw [List.getD_append _ _ _ _ hk]
+    l.dropLast.getD k 0 = l.getD k 0 := by grind
 
 section step
 
@@ -386,8 +369,9 @@ theorem passLoop_exec {M : Model} {L : List (ℕ × ℕ × ℕ)} {E : List ℕ}
       rw [Id.rN, hmd] at htest
       obtain ⟨d', k, x, hk, hk', hw', I'⟩ := passBody_step F Id htest hwd
       refine ⟨d', k, x, ⟨hw', m + 1, I', I'.r100⟩, ?_, ?_⟩
-      · rw [I'.r100, hmd]; omega
-      · rw [I'.r100, hmd]; omega)
+      all_goals (rw [I'.r100, hmd])
+      · omega
+      · omega)
     ⟨hw, 0, I, I.r100⟩
   have hmN := I'.m_le
   rw [I'.rN, hm'] at htest

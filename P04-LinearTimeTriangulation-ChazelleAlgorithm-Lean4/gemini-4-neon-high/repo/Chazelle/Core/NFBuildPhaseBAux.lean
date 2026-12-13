@@ -24,7 +24,7 @@ theorem sum_ind (k R : ℕ) :
   | zero => simp
   | succ R ih =>
     rw [List.range_succ, List.map_append, List.sum_append, ih]
-    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
+    simp [List.sum_cons, List.sum_nil]
     split_ifs <;> omega
 
 theorem sum_cntF (key : ℕ → ℕ) {n R : ℕ} (h : ∀ j, j < n → key j < R) :
@@ -105,8 +105,7 @@ theorem twice_m_le {P : Polygon} {W : ℕ} {m : ℕ → ℕ} {D : ℕ} {M : Mode
     2 * m (D + 3) ≤ W := by
   rcases hM with ⟨-, H, C, hC, -⟩ | ⟨h1, -, -⟩
   · obtain ⟨-, -, -, -, h2⟩ := hCW h0 H C hC
-    have hm : m (D + 1 + 2) = C.m := hC.2.2.2.1
-    rw [show D + 3 = D + 1 + 2 by omega, hm]
+    rw [show D + 3 = D + 1 + 2 by omega, hC.2.2.2.1]
     have := C.m_lt
     omega
   · omega

@@ -88,8 +88,8 @@ theorem AsmSt.step {m₀ : ℕ → ℕ} {n O : ℕ} {sls : List Slot} {sl : Slot
   · have hj' := hj
     rw [hl] at hj'
     have hget : ((sls ++ [sl]).flatMap (slotPcs m₀ n))[j]'hj =
-        (sls.flatMap (slotPcs m₀ n) ++ slotPcs m₀ n sl)[j]'(by rw [← e]; exact hj) := by
-      simp only [e]
+        (sls.flatMap (slotPcs m₀ n) ++ slotPcs m₀ n sl)[j]'(by grind) := by
+      simp [e]
     rw [hget]
     by_cases hjl : j < (sls.flatMap (slotPcs m₀ n)).length
     · rw [List.getElem_append_left hjl, hlo _ (by omega)]
@@ -164,11 +164,11 @@ theorem asmK_exec (k : ℕ) (hk : k < 4) (c : Config) (hw : WordsBounded W c) {c
   have h0 : c.nreg (170200 + 5 * k) = c₀.nreg (170200 + 5 * k) := hsl _ (by omega) (by omega)
   by_cases hf : c₀.nreg (170200 + 5 * k) = 1
   · -- the slot is recorded: copy it
-    have hlt : ¬ c.nreg (170200 + 5 * k) < c.nreg 170011 := by rw [h0, hf, h11]; omega
+    have hlt : ¬ c.nreg (170200 + 5 * k) < c.nreg 170011 := by omega
     obtain ⟨Va, Vb, hs⟩ := hok hf
     obtain ⟨hu, hLE, hq, hq1, hed⟩ := slotOK_edges hs
-    set sl := slotAt c₀ k with hsld
-    have e : slotsOf c₀ (k + 1) = slotsOf c₀ k ++ [sl] := by rw [hsucc, ite_eq_left hf]
+    set sl := slotAt c₀ k
+    have e : slotsOf c₀ (k + 1) = slotsOf c₀ k ++ [sl] := by simp_all
     have hlen : ((slotsOf c₀ (k + 1)).flatMap (slotPcs c₀.nmem n)).length =
         ((slotsOf c₀ k).flatMap (slotPcs c₀.nmem n)).length + sl.q := by
       rw [e, List.flatMap_append, List.length_append, List.flatMap_singleton, slotPcs_length]
@@ -185,35 +185,26 @@ theorem asmK_exec (k : ℕ) (hk : k < 4) (c : Config) (hw : WordsBounded W c) {c
         c₁.nreg 170235 = 0 ∧ (∀ r, (r < 170230 ∨ 170236 ≤ r) → c₁.nreg r = c.nreg r) ∧
         c₁.nmem = c.nmem := by
       unfold asmSet
-      exec_block
-      · config_simp; rw [f1, h11]; omega
-      · omega
-      refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_, fun r hr => ?_, rfl⟩
-      · config_simp; exact f1
-      · config_simp; simp only [upd]; split_ifs <;> first | omega | exact f2
-      · config_simp; simp only [upd]; split_ifs <;> first | omega | exact f3
-      · config_simp; simp only [upd]; split_ifs <;> first | omega | exact f4
-      · config_simp; rw [f1, h11]
-      · config_simp
-      · config_simp; simp only [upd]; split_ifs <;> first | rfl | omega
+      exec_block_auto
+      grind
     have F₁ := BuildRam.exec_frameM e₁ (wrM_asmSet k)
     have w₁ := e₁.wb_right
     -- the copy
-    obtain ⟨c₂, k₂, e₂, hk₂, hk₂', d22, d23, dlo, dout, F₂⟩ := cpLoop_exec (P := P) c₁ w₁
+    obtain ⟨c₂, k₂, e₂, hk₂, hk₂', d22, d23, dlo, dout, F₂⟩ := cpLoop_exec c₁ w₁
       (n := n) (L := sl.L) (q := sl.q) (g₀ := sl.g₀) (u₀ := sl.u₀) (O := O)
       ((ar _ (by omega)).trans h10) ((ar _ (by omega)).trans h11) a31 a32 a33 a34 a35 hLE
       (by rw [ar _ (by omega), h22]; omega) (by rw [ar _ (by omega), h22]; omega)
-      (by rw [ar _ (by omega), h23]; omega) (by rw [hn]; exact hu) hnW
+      (by rw [ar _ (by omega), h23]; omega) (by omega) hnW
       (fun i hi => by
         obtain ⟨b1, b2⟩ := hed i hi
         rw [am, hA.lo _ (by omega), hA.lo _ (by omega), hn]
         exact ⟨b1, b2⟩)
     have F₂' : BuildRam.FrameM Basm c₁ c₂ := frameM_mono F₂ (fun r hr => by
-      simp only [Bcp, Basm, decide_eq_true_eq] at hr ⊢; omega)
+      simp [Bcp, Basm] at hr ⊢; omega)
     have q21 : c₂.nreg 170221 = O := by rw [F₂.1 _ (by decide), ar _ (by omega)]; exact hA.r21
     have q22 : c₁.nreg 170222 = c.nreg 170222 := ar _ (by omega)
     have q23 : c₁.nreg 170223 = c.nreg 170223 := ar _ (by omega)
-    have hA' : AsmSt c₀.nmem n O (slotsOf c₀ k ++ [sl]) c₂ := hA.step q21
+    have hA' := hA.step q21
       (by rw [d22, q22]) (by rw [d23, q23])
       (fun a ha => by rw [dlo a (by rw [q22]; exact ha), am])
       (fun j hj f hf => by

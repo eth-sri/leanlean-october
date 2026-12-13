@@ -114,7 +114,6 @@ section exec
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 2000000 in
 /-- The header of the current normal form. -/
 theorem hdS_exec (c : Config) (hw : WordsBounded W c) {H : ℕ} (h05 : c.nreg 210005 = H)
     (h02 : c.nreg 216002 = 1) (h0205 : c.nreg 216005 = 2) (hH : H + 7 ≤ W) :
@@ -135,11 +134,11 @@ theorem hdS_exec (c : Config) (hw : WordsBounded W c) {H : ℕ} (h05 : c.nreg 21
     all_goals try (config_simp; (try simp only [h05, h02, h0205]); omega)
     refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     all_goals config_simp
-    all_goals try simp only [h05, h02, h0205]
+    all_goals try simp [h05, h02, h0205]
     all_goals try rfl
   exact ⟨c', k, ex, hk, q.1, q.2.1, q.2.2.1, q.2.2.2.1, q.2.2.2.2.1, q.2.2.2.2.2.1,
     q.2.2.2.2.2.2.1, q.2.2.2.2.2.2.2.1, q.2.2.2.2.2.2.2.2.1, q.2.2.2.2.2.2.2.2.2,
-    exec_frameB ex (by decide)⟩
+    exec_frameB ex⟩
 
 /-- The registers of the reservation. -/
 def Bres (r : ℕ) : Bool := decide (r = 216023) || decide (r = 9999)
@@ -160,15 +159,13 @@ theorem resS_exec {c : Config} (hw : WordsBounded W c) {R : ℕ} (h13 : c.nreg 2
     obtain ⟨e', k, ex, hk, q⟩ : ∃ e' k, Exec P W resBody e e' k ∧ k = 6 ∧
         (e'.nreg 216023 = j + 1 ∧ e'.nreg 9999 = c.nreg ALLOC + 5 * (j + 1)) := by
       unfold resBody
-      exec_block
-      all_goals try (config_simp; (try simp only [h1, h3, h4']); omega)
-      refine ⟨rfl, ?_, ?_⟩ <;> config_simp <;> simp only [h1, h3, h4']; omega
-    have hf' : FrameB Bres e e' := exec_frameB ex (by decide)
+      exec_block_auto
+    have hf' : FrameB Bres e e' := exec_frameB ex
     have hA' : e'.nreg ALLOC = e.nreg ALLOC + 5 := by
       show e'.nreg 9999 = e.nreg 9999 + 5
       rw [q.2, h4']; ring
     have hnot : ∀ r, bandOf r ∉ DrvR.drvBands → r ≠ ALLOC → Bres r = false := fun r hr hra => by
-      simp only [Bres, Bool.or_eq_false_iff, decide_eq_false_iff_not]
+      simp [Bres]
       refine ⟨fun h => hr (by rw [h]; exact mem_drvBands (by norm_num) (by norm_num)), hra⟩
     refine ⟨e', k, ex, ⟨ex.wb_right, q.1, (hf'.1 _ (by decide)).trans h2,
       (hf'.1 _ (by decide)).trans h3, by show e'.nreg 9999 = _; rw [q.2], hf.trans hf', hj⟩,
@@ -184,13 +181,12 @@ theorem resS_exec {c : Config} (hw : WordsBounded W c) {R : ℕ} (h13 : c.nreg 2
       rw [h1, h2] at ht
       obtain ⟨e', k, ex, hI', RF', hk⟩ := key j e ht hI
       exact ⟨e', k, ex, ⟨j + 1, hI'⟩, RF', by omega, by rw [h1, hI'.2.1]; omega⟩) ⟨0, I0⟩
-  have hjR : j = R := by rw [h1, h2] at hx; omega
+  have hjR : j = R := by omega
   subst hjR
   refine ⟨c', k, ex, ?_, h4, h1, hf, RFl⟩
   rw [h23] at hk
   simpa using hk
 
-set_option maxHeartbeats 1000000 in
 /-- The bucket base and the region loop set-up. -/
 theorem midS_exec (c : Config) (hw : WordsBounded W c) {R B RB : ℕ} (h13 : c.nreg 216013 = R)
     (h18 : c.nreg 216018 = B) (h15 : c.nreg 216015 = RB) (h05 : c.nreg 216005 = 2)
@@ -203,12 +199,9 @@ theorem midS_exec (c : Config) (hw : WordsBounded W c) {R B RB : ℕ} (h13 : c.n
       (c'.nreg 216019 = B + 3 * R ∧ c'.nreg 216022 = B + 3 * R ∧ c'.nreg 216030 = 0 ∧
         c'.nreg 216031 = RB + 2) := by
     unfold midS
-    exec_block
-    all_goals try (config_simp; (try simp only [h13, h18, h15, h05]); omega)
-    refine ⟨rfl, ?_, ?_, ?_, ?_⟩ <;> config_simp <;> (try simp only [h13, h18, h15, h05]) <;> omega
-  exact ⟨c', k, ex, hk, q.1, q.2.1, q.2.2.1, q.2.2.2, exec_frameB ex (by decide)⟩
+    exec_block_auto
+  exact ⟨c', k, ex, hk, q.1, q.2.1, q.2.2.1, q.2.2.2, exec_frameB ex⟩
 
-set_option maxHeartbeats 1000000 in
 /-- The arguments of the splice. -/
 theorem splArgs_exec (c : Config) (hw : WordsBounded W c) :
     ∃ c' k, Exec P W splArgs c c' k ∧ k = 5 ∧ c'.nreg 210020 = c.nreg 216018 ∧
@@ -222,7 +215,7 @@ theorem splArgs_exec (c : Config) (hw : WordsBounded W c) :
     unfold splArgs
     exec_block
     refine ⟨rfl, ?_, ?_, ?_, ?_, ?_⟩ <;> config_simp
-  exact ⟨c', k, ex, hk, q.1, q.2.1, q.2.2.1, q.2.2.2.1, q.2.2.2.2, exec_frameB ex (by decide)⟩
+  exact ⟨c', k, ex, hk, q.1, q.2.1, q.2.2.1, q.2.2.2.1, q.2.2.2.2, exec_frameB ex⟩
 
 /-- The round counter. -/
 theorem incr_exec (c : Config) (hw : WordsBounded W c) {t : ℕ} (h10 : c.nreg 216010 = t)
@@ -231,10 +224,8 @@ theorem incr_exec (c : Config) (hw : WordsBounded W c) {t : ℕ} (h10 : c.nreg 2
       c'.nreg 216010 = t + 1 ∧ FrameB (fun r => decide (r = 216010)) c c' := by
   obtain ⟨c', k, ex, hk, q⟩ : ∃ c' k, Exec P W (block [.addN 216010 216010 216002]) c c' k ∧
       k = 1 ∧ c'.nreg 216010 = t + 1 := by
-    exec_block
-    · rw [h10, h02]; exact ht
-    · refine ⟨rfl, ?_⟩; config_simp; rw [h10, h02]
-  exact ⟨c', k, ex, hk, q, exec_frameB ex (by decide)⟩
+    exec_block_auto
+  exact ⟨c', k, ex, hk, q, exec_frameB ex⟩
 
 end exec
 

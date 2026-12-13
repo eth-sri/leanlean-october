@@ -60,7 +60,6 @@ def qlBody : Stmt := block [.loadN 70103 70101, .addN 70104 70103 70105,
 /-- The query loop. -/
 def qlLoop : Stmt := .whileLtN 70102 70100 qlBody
 
-set_option maxHeartbeats 4000000 in
 theorem qlBody_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) {s a : ℕ}
     (h01 : c.nreg 70101 = s) (hA : c.nreg ALLOC = a) (h05 : c.nreg 70105 = 1)
     (h06 : c.nreg 70106 = 5) (h08 : c.nreg 70108 = 0) (hs : s + 5 ≤ W) (ha : a + 6 ≤ W)
@@ -103,7 +102,6 @@ structure QLI (W K CB LB : ℕ) (c₀ c : Config) : Prop where
   rm : c.rmem = c₀.rmem
   out : c.output = c₀.output
 
-set_option maxHeartbeats 4000000 in
 /-- **The query loop.** -/
 theorem qlLoop_exec {P : Polygon} {W K CB LB : ℕ} {c₀ : Config}
     (h05 : c₀.nreg 70105 = 1) (h06 : c₀.nreg 70106 = 5) (h08 : c₀.nreg 70108 = 0)
@@ -175,27 +173,7 @@ theorem chordList_endQL {m m₀ : ℕ → ℕ} {LB CB : ℕ} {cs : List CRec}
   intro j hj
   rw [endQL_length] at hj
   rw [endQL_get cs hj]
-  obtain ⟨i, rfl | rfl⟩ : ∃ i, j = 2 * i ∨ j = 2 * i + 1 := ⟨j / 2, by omega⟩
-  · have hi : i < cs.length := by omega
-    obtain ⟨c0, c1, c2⟩ := hcs i hi
-    obtain ⟨d0, d1, d2, -, -, -⟩ := hdone i hi
-    have e1 : 2 * i / 2 = i := by omega
-    have e2 : 2 * i % 2 = 0 := by omega
-    simp only [e1, e2, ite_true]
-    refine ⟨?_, ?_, ?_⟩
-    · rw [show LB + 3 * (2 * i) = LB + 6 * i by ring, d0, c1]
-    · rw [show LB + 3 * (2 * i) + 1 = LB + 6 * i + 1 by ring, d1, c0]
-    · rw [show LB + 3 * (2 * i) + 2 = LB + 6 * i + 2 by ring, d2]
-  · have hi : i < cs.length := by omega
-    obtain ⟨c0, c1, c2⟩ := hcs i hi
-    obtain ⟨-, -, -, d3, d4, d5⟩ := hdone i hi
-    have e1 : (2 * i + 1) / 2 = i := by omega
-    have e2 : (2 * i + 1) % 2 = 1 := by omega
-    simp only [e1, e2, one_ne_zero, ite_false]
-    refine ⟨?_, ?_, ?_⟩
-    · rw [show LB + 3 * (2 * i + 1) = LB + 6 * i + 3 by ring, d3, c2]
-    · rw [show LB + 3 * (2 * i + 1) + 1 = LB + 6 * i + 4 by ring, d4, c0]
-    · rw [show LB + 3 * (2 * i + 1) + 2 = LB + 6 * i + 5 by ring, d5]
+  grind
 
 /-- **The chord-end queries of a normal form** are valid and ask exactly the chord ends. -/
 theorem endQL_ok (J : Merge.Junction) (Q : Polygon) (i : ℕ) {N : NF}
@@ -230,8 +208,7 @@ theorem endQL_ok (J : Merge.Junction) (Q : Polygon) (i : ℕ) {N : NF}
           rw [show (2 * k + 1) / 2 = k by omega, ite_eq_right (by omega)]⟩
   refine ⟨fun q hq => ?_, ?_⟩
   · obtain ⟨k, hk, rfl | rfl⟩ := (mem q).1 hq
-    · exact (key k hk).1
-    · exact (key k hk).2.1
+    all_goals simp_all
   · ext x
     simp only [geoQ, endQ, NF.F, Set.mem_union, Set.mem_ofPred_eq]
     constructor
@@ -247,12 +224,12 @@ theorem endQL_ok (J : Merge.Junction) (Q : Polygon) (i : ℕ) {N : NF}
         rw [(key k hk).2.2.2]; simp [dirOf]
     · rintro (⟨c, ⟨r, hr, rfl⟩, rfl⟩ | ⟨c, ⟨r, hr, rfl⟩, rfl⟩)
       · obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem hr
-        have hck : N.chord k = N.chords[k] := by unfold NF.chord; rw [getD_lt hk]
+        have hck : N.chord k = N.chords[k] := by grind [NF.chord]
         refine ⟨_, (mem _).2 ⟨k, hk, Or.inl rfl⟩, ?_⟩
         show (lend (N.chords[k].toSet M Q), 1) = (M.pos Q (N.chord k).lpos, dirOf 1)
         rw [(key k hk).2.2.1, hck]; simp [dirOf]
       · obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem hr
-        have hck : N.chord k = N.chords[k] := by unfold NF.chord; rw [getD_lt hk]
+        have hck : N.chord k = N.chords[k] := by grind [NF.chord]
         refine ⟨_, (mem _).2 ⟨k, hk, Or.inr rfl⟩, ?_⟩
         show (rend (N.chords[k].toSet M Q), -1) = (M.pos Q (N.chord k).rpos, dirOf 0)
         rw [(key k hk).2.2.2, hck]; simp [dirOf]

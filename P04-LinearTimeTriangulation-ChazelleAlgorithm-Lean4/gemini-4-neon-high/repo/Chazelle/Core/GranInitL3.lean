@@ -87,8 +87,7 @@ theorem slotLoop_exec {P : Polygon} {W D S L deg : ℕ} {ex : List ℕ} {c₀ : 
             config_simp
             rw [d82, d80, d81, dm, hm _ (hdisj t hlt), hsrc t hlt]
         · refine spec_ifLtN_false (by rw [d81, d79]; exact hlt) ?_
-          exec_block
-          · omega
+          exec_block_auto
           · refine ⟨by omega, ?_, fun r a1 a2 => by simp [upd, a2]⟩
             config_simp
             rw [d82, dm, List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega)]; rfl
@@ -102,7 +101,7 @@ theorem slotLoop_exec {P : Polygon} {W D S L deg : ℕ} {ex : List ℕ} {c₀ : 
       · config_simp; rw [f19, f81]; omega
       · config_simp
         rw [Machine.upd_other _ _ _ a1, qr r a3 a4, hc₁]
-        simp only [upd, a2, ite_false]
+        simp [upd, a2]
         exact hr r a1 a2 a3 a4
       · config_simp at hu; rw [f19, f81] at hu
         config_simp; rw [q2]
@@ -141,7 +140,6 @@ def regLoop : Stmt := .seq (block [.constN 90070 0, .copyN 90071 90016, .copyN 9
 
 theorem wrS_regLoop : wrS Binit regLoop = true := by decide
 
-set_option maxHeartbeats 1000000 in
 theorem regHead_exec {P : Polygon} {W : ℕ} {d : Dm} (c : Config) (hw : WordsBounded W c)
     {RB LB r S dg w : ℕ} {ex : List ℕ} (hB : Bases c d) (h70 : c.nreg 90070 = r)
     (h71 : c.nreg 90071 = RB + 5 * r) (h78 : c.nreg 90078 = S) (_h22 : c.nreg 90022 = LB)
@@ -155,7 +153,6 @@ theorem regHead_exec {P : Polygon} {W : ℕ} {d : Dm} (c : Config) (hw : WordsBo
       (∀ q, q ≠ 90072 → q ≠ 90074 → q ≠ 90075 → q ≠ 90079 → q ≠ 90080 → q ≠ 90081 →
         c'.nreg q = c.nreg q) := by
   obtain ⟨y1, y2, y3, y4, y5, y6, y7, y8, y9, y10, y11, y12, y13, y14, y15⟩ := d.lay
-  have hEx : d.oEx ≤ d.oEnd := by omega
   have v1 : upd c.nmem (d.b0 + d.oDeg + r) dg (RB + 5 * r + 3) = c.nmem (RB + 5 * r + 3) :=
     Machine.upd_other _ _ _ (by omega)
   have v2 : upd c.nmem (d.b0 + d.oDeg + r) dg (RB + 5 * r + 3 + 1) = w := by
@@ -167,7 +164,7 @@ theorem regHead_exec {P : Polygon} {W : ℕ} {d : Dm} (c : Config) (hw : WordsBo
     h20, h21, hrec.deg, v1, v2]; omega)
   refine ⟨rfl, ?_, ?_, rfl, ?_, fun q a1 a2 a3 a4 a5 a6 => by
     config_simp; simp [upd, a1, a2, a3, a4, a5, a6]⟩ <;> config_simp <;>
-    simp only [hB.bDeg, hB.bWt, hB.bExb, h70, h71, h78, h19, h20, h21, hrec.deg, v1, v2]
+    simp [hB.bDeg, hB.bWt, hB.bExb, h70, h71, h78, h19, h20, h21, hrec.deg, v1, v2]
 
 /-- The region-loop invariant. -/
 structure RegI (W R D RB : ℕ) (d : Dm) (rg : ℕ → RRec) (c₀ c : Config) : Prop where
@@ -216,7 +213,7 @@ theorem regBody_exec {P : Polygon} {W R D RB LB : ℕ} {d : Dm} {rg : ℕ → RR
   obtain ⟨c₁, k₁, e₁, hk₁, q79, q80, q81, qm, qr⟩ := regHead_exec (P := P) (d := d) c hw
     (S := d.b0 + d.oEx + D * r) hBc hrr hp hsl (by rw [hr _ (by decide), h22])
     (by rw [hr _ (by decide), h19]) (by rw [hr _ (by decide), h20]) (by rw [hr _ (by decide), h21])
-    hrc' (by rw [hR]; exact ht) (by omega) hW
+    hrc' (by omega) (by omega) hW
   have w₁ := e₁.wb_right
   -- the list base
   set L' := if (rg r).chords.length = 0 then 0 else LB + c.nmem (RB + 5 * r + 3) with hL'
@@ -230,11 +227,11 @@ theorem regBody_exec {P : Polygon} {W R D RB LB : ℕ} {d : Dm} {rg : ℕ → RR
       c₁'.nreg 90080 = L' ∧ (∀ q, q ≠ 90080 → c₁'.nreg q = c₁.nreg q) ∧ c₁'.nmem = c₁.nmem := by
     unfold regL
     by_cases h0 : (rg r).chords.length = 0
-    · exact ⟨_, _, .ifLtN_true (by rw [q79, l19, h0]; omega) (Exec.constN w₁ _ _ (by omega)),
+    · exact ⟨_, _, .ifLtN_true (by omega) (Exec.constN w₁ _ _ (by omega)),
         by omega, by simp [upd, hL', h0], fun q hq => by simp [upd, hq], rfl⟩
     · have hLr' := hLr (by omega)
-      exact ⟨_, _, .ifLtN_false (by rw [q79, l19]; omega)
-        (Exec.addN w₁ 90080 90080 90022 (by rw [q80, l22, e3]; omega)), by omega,
+      exact ⟨_, _, .ifLtN_false (by omega)
+        (Exec.addN w₁ 90080 90080 90022 (by omega)), by omega,
         by simp [upd, hL', h0, q80, l22]; ring, fun q hq => by simp [upd, hq], rfl⟩
   have w₁' := e₁'.wb_right
   obtain ⟨c₂, k₂, e₂, hk₂, s₂, m₂, r₂⟩ := slotLoop_exec (P := P) (D := D)
@@ -280,21 +277,14 @@ theorem regBody_exec {P : Polygon} {W R D RB LB : ℕ} {d : Dm} {rg : ℕ → RR
         c₃.nreg 90070 = r + 1 ∧ (∀ q, q ≠ 90078 → q ≠ 90071 → q ≠ 90070 → c₃.nreg q = c₂.nreg q) ∧
         c₃.nmem = c₂.nmem) := by
     unfold regTail
-    exec_block
-    · rw [f78, f02]; omega
-    · config_simp; rw [f71, f76]; omega
-    · config_simp; rw [f70, f19]; omega
-    · refine ⟨rfl, ?_, ?_, ?_, fun q a1 a2 a3 => by simp [upd, a1, a2, a3], rfl⟩ <;> config_simp
-      · rw [f78, f02, Nat.mul_succ]; ring
-      · rw [f71, f76]; ring
-      · rw [f70, f19]
+    exec_block_grind
   obtain ⟨q78, q71, q70, qr₃, qm₃⟩ := q
   refine ⟨c₃, _, .seq e₁ (.seq e₁' (.seq e₂ e₃)), ⟨e₃.wb_right, by omega, by rw [q70, q71],
     by rw [q70, q78], ?_, fun q hq => ?_, fun x hx => ?_, fun x hx => ?_, fun x hx => ?_,
     fun x t hx htD => ?_, fun a ha => ?_⟩, by omega, by rw [q70]⟩
   · rw [qr₃ _ (by decide) (by decide) (by decide), g _ (by decide) (by decide) (by decide)
       (by decide) (by decide) (by decide), h76]
-  · simp only [Binit, decide_eq_false_iff_not] at hq
+  · simp [Binit] at hq
     rw [qr₃ _ (by omega) (by omega) (by omega), g _ (by omega) (by omega) (by omega) (by omega)
       (by omega) (by omega), hr q (by simp [Binit]; omega)]
   · rw [q70] at hx
@@ -368,11 +358,11 @@ theorem regLoop_exec {P : Polygon} {W R D RB LB : ℕ} {d : Dm} {rg : ℕ → RR
     · refine ⟨rfl, ⟨by assumption, ?_, ?_, ?_, ?_, fun r hr => ?_, fun x hx => ?_, fun x hx => ?_,
         fun x hx => ?_, fun x t hx _ => ?_, fun a _ => rfl⟩, ?_⟩
       · config_simp; omega
-      · config_simp; rw [h16]; omega
-      · config_simp; rw [h27]; omega
+      · config_omega
+      · config_omega
       · config_simp
-      · simp only [Binit, decide_eq_false_iff_not] at hr
-        config_simp; simp only [upd]; split_ifs <;> first | rfl | omega
+      · simp [Binit] at hr
+        config_simp; simp [upd]; split_ifs <;> first | rfl | omega
       all_goals first | (simp [upd] at hx) | config_simp
   obtain ⟨c', k, e, I', hx, hk⟩ := Exec.whileLtN_bounded (P := P) (a := 90070) (b := 90012)
     (body := regBody) (RegI W R D RB d rg c₀) (fun c => R - c.nreg 90070) (9 * D + 22)

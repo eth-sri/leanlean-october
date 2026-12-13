@@ -50,7 +50,7 @@ theorem mod_tourA {k : ℕ} (hk : k < 2 * C.m) : (C.sideS β + tourA C β k) % (
       Nat.ModEq.add_left _ (Nat.mod_modEq _ _)
     have h2 : sA C β + (k + 2 * C.m - sA C β) = k + 2 * C.m := by omega
     rw [h2] at h1
-    exact h1.trans (by simp [Nat.ModEq])
+    exact h1.trans (by simp)
   rw [e, Nat.mod_eq_of_lt hk]
 
 theorem sideIdx_tourA {k : ℕ} (hk : k < C.m) : C.sideIdx β (tourA C β k) = k := by
@@ -107,7 +107,7 @@ theorem sideLeft_tourA_vtx {k : ℕ} (h0 : 0 < k) (hk : k < C.m) (hne : k ≠ sA
       sideLeftOf (C.vertex (k - 1)) (C.vertex k) (C.vertex (k + 1)) x := by
   have hpos := tourA_pos (C := C) (β := β) (show k < 2 * C.m by omega) hne
   have hsucc : tourA C β k = tourA C β (k - 1) + 1 := by
-    have := tourA_succ (C := C) (β := β) (k := k - 1) (by omega) (by rw [Nat.sub_add_cancel h0]; exact hne)
+    have := tourA_succ (C := C) (β := β) (k := k - 1) (by omega) (by omega)
     rw [Nat.sub_add_cancel h0] at this; exact this
   rw [C.sideLeft_tour_inner β hpos (tourA_lt k)]
   unfold Chain.sideTour

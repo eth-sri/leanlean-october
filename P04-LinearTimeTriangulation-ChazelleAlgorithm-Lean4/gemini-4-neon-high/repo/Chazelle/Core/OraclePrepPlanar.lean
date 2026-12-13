@@ -86,7 +86,7 @@ theorem memGraph_eq {m : ℕ → ℕ} {Bh : ℕ}
       refine ⟨d, hd, by rw [hvt d hd, h1], ?_⟩
       rw [hopp d hd, hvt _ (oppN_lt hd), view_oppN, View.tail_rev, h2]
   ext u v
-  simp only [memGraph, OracleQ.bookGraph, hdart]
+  simp [memGraph, OracleQ.bookGraph, hdart]
 
 end
 

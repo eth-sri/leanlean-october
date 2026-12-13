@@ -45,8 +45,8 @@ theorem tsearch_exec {P : Polygon} {W : ℕ} {cmp : Stmt} {Bc : Finset ℕ} {J :
       c'.nreg 50105 ≤ c.nreg 50104 ∧
       (∀ j, j < c'.nreg 50105 → pr (c.nmem (c.nreg 50103 + j)) = true) ∧
       (c'.nreg 50105 < c.nreg 50104 → pr (c.nmem (c.nreg 50103 + c'.nreg 50105)) = false) := by
-  set A := c.nreg 50103 with hAdef
-  set n := c.nreg 50104 with hndef
+  set A := c.nreg 50103
+  set n := c.nreg 50104
   have hr5 := bandOf_loc hrT5
   have hl5 := bandOf_loc hrL5
   obtain ⟨c₁, k₁, e₁, hk₁, q⟩ : ∃ c₁ k₁, Exec P W (tsInit rT rL) c c₁ k₁ ∧ k₁ = 5 ∧
@@ -55,17 +55,8 @@ theorem tsearch_exec {P : Polygon} {W : ℕ} {cmp : Stmt} {Bc : Finset ℕ} {J :
         (∀ r, r ≠ 50106 → r ≠ 50109 → r ≠ 50105 → r ≠ 50115 → r ≠ 50112 → c₁.nreg r = c.nreg r) ∧
         c₁.nmem = c.nmem ∧ c₁.rreg = c.rreg ∧ c₁.rmem = c.rmem ∧ c₁.output = c.output) := by
     unfold tsInit
-    exec_block
-    · omega
-    · omega
-    · omega
-    · refine ⟨rfl, by config_simp, ?_, by config_simp, by config_simp, ?_, fun r h1 h2 h3 h4 h5 => ?_,
-        rfl, rfl, rfl, rfl⟩
-      · config_simp; ((try simp only [Machine.upd_apply]); (repeat' split_ifs) <;>
-          first | omega)
-      · config_simp; ((try simp only [Machine.upd_apply]); (repeat' split_ifs) <;>
-          first | omega)
-      · config_simp; upd_solve
+    exec_block_auto
+    · config_grind
   obtain ⟨o₁, t₁, s₁, z₁, i₁, r₁, m₁, rr₁, rm₁, out₁⟩ := q
   have sl₁ : SLL T c c₁ := ⟨fun r hb _ => by
       have := bandOf_loc hb
@@ -80,7 +71,7 @@ theorem tsearch_exec {P : Polygon} {W : ℕ} {cmp : Stmt} {Bc : Finset ℕ} {J :
       posn := by rw [s₁]; omega, tab := fun j hj => by rw [m₁]; exact htab j hj,
       bA := hA, bT := hTW, pre := fun j hj => by rw [s₁] at hj; omega,
       post := fun h' => by rw [s₁, i₁] at h'; omega }
-  obtain ⟨c₂, k₂, e₂, I₂, hk₂, hfin⟩ := liftLoop_inv (P := P) hcmp hJs hB hmono I₁
+  obtain ⟨c₂, k₂, e₂, I₂, hk₂, hfin⟩ := liftLoop_inv hcmp hJs hB hmono I₁
   rw [i₁] at hk₂
   refine ⟨c₂, _, .seq e₁ e₂, by omega, I₂.hJ, I₂.loc, by rw [I₂.mem, m₁], ?_, I₂.posn, I₂.pre,
     hfin⟩
@@ -139,7 +130,7 @@ theorem chJ_stable (P : Polygon) (V : QV) (T : ℕ) (m₀ : ℕ → ℕ) : JStab
   unfold bandOf bLocate; omega
 
 theorem BP_band (r : ℕ) (h : BP r = true) : bandOf r = bSign ∨ bandOf r = bOQuery ∨ r = 50102 := by
-  simp only [BP, BX2, Bk, Bool.or_eq_true, decide_eq_true_eq] at h
+  simp [BP, BX2, Bk] at h
   unfold bandOf bSign bOQuery
   omega
 
@@ -163,19 +154,19 @@ theorem chordPr_ok {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 32 �
     refine ⟨c', k, ex, hk, ⟨hq.frame fb fun r h1 h2 => ?_, fun a ha => by rw [fb.2.2.1]; exact hm a ha⟩,
       hv', fun r h1 h2 h3 h4 => fb.1 r ?_, fun r h1 => exec_rframe ex (B := Bk) (by decide) r ?_,
       fb.2.2.1, fb.2.2.2.1, fb.2.2.2.2⟩
-    · simp only [BP, BX2, Bk, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega
+    · simp [BP, BX2, Bk]; omega
     · by_contra hc
-      simp only [Bool.not_eq_false] at hc
+      simp [Bool.not_eq_false] at hc
       rcases hBP r hc with h | h
       · rcases h4 with h4 | h4
         · exact h4 h
         · subst h4; simp [BP, BX2, Bk, ALLOC] at hc
       · exact h3 h
     · by_contra hc
-      simp only [Bool.not_eq_false] at hc
+      simp [Bool.not_eq_false] at hc
       apply h1
       have : bandOf r = bSign := by
-        simp only [Bk, decide_eq_true_eq] at hc; unfold bandOf bSign; omega
+        simp [Bk] at hc; unfold bandOf bSign; omega
       rw [this]; simp
   obtain ⟨i, hi⟩ : ∃ i, c.nreg 50100 = i := ⟨_, rfl⟩
   rw [hi]
@@ -197,8 +188,8 @@ theorem chordPr_ok {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 32 �
     have w₁ := e₁.wb_right
     have one₁ : c₁.nreg 120011 = 1 := by rw [r₁ _ (by decide), hq.one]
     exec_block
-    · config_simp; rw [v₁, one₁]; omega
-    · config_simp; rw [v₁, one₁]; omega
+    · config_omega
+    · config_omega
     · refine ⟨rfl, ?_, ?_, ?_, fun r hr => ?_, rfl⟩
       · config_simp; rw [v₁, m₁, hm _ (by omega)]; rfl
       · config_simp; rw [v₁, one₁, m₁, hm _ (by omega)]; rfl
@@ -249,9 +240,8 @@ theorem chordPr_ok {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 32 �
     rw [v₅, x120, x121] at *
     have hσ' : V.σb ≠ 1 := by omega
     by_cases hE : EndLtZ P C V (chL m₀ V i) V.hz
-    · rw [g₄.2 hE]; simp [heq, hσ', hE]
-    · have : c₄.nreg 120128 = 0 := by have := mt g₄.1 hE; omega
-      rw [this]; simp [heq, hσ', hE]
+    · simp_all
+    · grind
   · -- rightwards: the right end is not ahead
     obtain ⟨c₃, k₃, e₃, hk₃, v₃⟩ : ∃ c₃ k₃, Exec P W (block [.copyN 120120 120133,
         .copyN 120121 120023]) c₂ c₃ k₃ ∧ k₃ = 2 ∧ (c₃.nreg 120120 = chR m₀ V i ∧
@@ -275,9 +265,8 @@ theorem chordPr_ok {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 32 �
     rw [v₅, one₄, x120, x121] at *
     have hσ' : V.σb = 1 := by have := hv.σb_le; omega
     by_cases hE : EndGtZ P C V (chR m₀ V i) V.hz
-    · rw [g₄.2 hE]; simp [heq, hσ', hE]
-    · have : c₄.nreg 120128 = 0 := by have := mt g₄.1 hE; omega
-      rw [this]; simp [heq, hσ', hE]
+    · simp_all
+    · grind
 
 end
 

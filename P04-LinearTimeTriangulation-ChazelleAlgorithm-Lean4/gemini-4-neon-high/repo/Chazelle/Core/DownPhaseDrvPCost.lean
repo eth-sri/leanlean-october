@@ -66,7 +66,7 @@ theorem kcost_mono {K K' : ℕ} (h : K ≤ K') :
 theorem kcost_le {g K : ℕ} (hg : 1 ≤ g) (hK : K * 2 ^ Cost.ceilBeta g ≤ 2520 * 2 ^ g) :
     K * (Nat.clog 2 K + 1) ≤ 35280 * lemma41Nat g := by
   set cb := Cost.ceilBeta g with hcb
-  have hcbg : cb ≤ g := Cost.ceilBeta_le g
+  have hcbg := Cost.ceilBeta_le g
   set e := g - cb with he
   have hpow : 2 ^ g = 2 ^ e * 2 ^ cb := by rw [← pow_add]; congr 1; omega
   have hKe : K ≤ 2520 * 2 ^ e := by
@@ -92,7 +92,7 @@ theorem kcost_le {g K : ℕ} (hg : 1 ≤ g) (hK : K * 2 ^ Cost.ceilBeta g ≤ 25
     rw [Nat.cast_pow, Nat.cast_ofNat, ← Real.rpow_natCast]
     exact Real.rpow_le_rpow_of_exponent_le (by norm_num) her
   have hg1 : (1 : ℝ) ≤ g := by exact_mod_cast hg
-  have hge : (e : ℝ) ≤ g := by have := her; nlinarith
+  have hge : (e : ℝ) ≤ g := by linarith
   have h13 : ((13 + e : ℕ) : ℝ) ≤ 14 * (g : ℝ) ^ 2 * ((Nat.clog 2 g : ℝ) + 1) := by
     push_cast
     have hc : (0 : ℝ) ≤ (Nat.clog 2 g : ℕ) := Nat.cast_nonneg _

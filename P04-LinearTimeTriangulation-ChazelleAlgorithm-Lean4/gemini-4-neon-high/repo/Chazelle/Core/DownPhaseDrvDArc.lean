@@ -66,8 +66,7 @@ theorem kE_mono (hsort : E.Pairwise (codeLe M Q L)) {i i' : ℕ} (hii : i ≤ i'
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega), Option.getD_some,
       List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi', Option.getD_some]
     rcases h with h | ⟨h, -⟩
-    · exact h.le
-    · exact h.le
+    all_goals exact h.le
 
 /-! ## The gap starts -/
 
@@ -109,10 +108,7 @@ theorem gs_last (hE : 0 < E.length) :
   refine ⟨hA, ?_⟩
   have h0 : gs M Q L E j₀ = E.length - 1 := by rw [gs_eq hj₀]; exact hj₀e
   by_contra hne
-  have hlt : j₀ < (gapStarts M Q L E).length - 1 := by
-    rcases Nat.lt_or_ge j₀ ((gapStarts M Q L E).length - 1) with h | h
-    · exact h
-    · exact absurd (by rw [show (gapStarts M Q L E).length - 1 = j₀ by omega]; exact h0) hne
+  have hlt : j₀ < (gapStarts M Q L E).length - 1 := by grind
   have h1 := gs_lt_gs (M := M) (Q := Q) (L := L) (E := E) hlt (by omega)
   have h2 := gs_lt_len (M := M) (Q := Q) (L := L) (E := E)
     (j := (gapStarts M Q L E).length - 1) (by omega)
@@ -214,7 +210,7 @@ theorem bktKey_le (hK : 0 < L.length) (hE : 0 < E.length) (hsort : E.Pairwise (c
       exact le_trans (kE_mono hsort hi' (by omega)) hs
   rcases hx with ⟨rfl, hx⟩ | ⟨hb1, hb2, -, hx⟩ | ⟨hbA, -⟩
   · rw [hA, key_e_last hK hE] at hx
-    exact ⟨0, hE, hx, hlow 0 (fun _ => Nat.zero_le _) (Nat.zero_le _) (by omega)⟩
+    grind
   · rw [hA] at hb2
     have hj : b - 1 + 1 < (gapStarts M Q L E).length := by omega
     rw [show b - 1 = b - 1 from rfl, key_e hK hE hj] at hx
@@ -300,17 +296,13 @@ theorem codeLe_of_bkt (hM : WalkAx M) {L₂ : List (ℕ × ℕ × ℕ)} (hok : C
   have hlen : (L ++ L₂).length = L.length + L₂.length := List.length_append
   -- the old event
   have hc₀ : E.getD i 0 < 2 * L.length := by
-    have hmem : E.getD i 0 ∈ E := by
-      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]
-      exact List.getElem_mem hi
+    have hmem : E.getD i 0 ∈ E := by simp_all
     simpa using hperm.mem_iff.1 hmem
   have hc₀' : E.getD i 0 < 2 * (L ++ L₂).length := by rw [hlen]; omega
   have hkc : M.key Q (wposOf (L ++ L₂) (E.getD i 0)) = kE M Q L E i := by
     rw [DownDrv.wposOf_append hc₀]; rfl
-  have hxa : M.key Q (wposOf (L ++ L₂) a) = M.key Q (wposOf (L ++ L₂) (E.getD i 0)) := by
-    rw [hkc]; linarith
-  have hya : M.key Q (wposOf (L ++ L₂) a') = M.key Q (wposOf (L ++ L₂) (E.getD i 0)) := by
-    rw [hkc]; linarith
+  have hxa : M.key Q (wposOf (L ++ L₂) a) = M.key Q (wposOf (L ++ L₂) (E.getD i 0)) := by linarith
+  have hya : M.key Q (wposOf (L ++ L₂) a') = M.key Q (wposOf (L ++ L₂) (E.getD i 0)) := by linarith
   obtain ⟨e1, p1⟩ := pos_eq_of_key hok ha2 hc₀' hxa
   obtain ⟨e2, p2⟩ := pos_eq_of_key hok ha2' hc₀' hya
   by_cases hii : a / 2 = a' / 2

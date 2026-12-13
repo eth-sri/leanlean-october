@@ -84,7 +84,7 @@ theorem rdPc_of_words {m : ℕ → ℕ} {A j : ℕ} {pc : Pc}
   have h4 := h 4 (by norm_num)
   have h5 := h 5 (by norm_num)
   have h6 := h 6 (by norm_num)
-  simp only [Nat.add_zero, pcW] at h0 h1 h2 h3 h4 h5 h6
+  simp [pcW] at h0 h1 h2 h3 h4 h5 h6
   unfold rdPc
   rw [h0, h1, h2, h3, h4, h5, h6]
 
@@ -117,7 +117,7 @@ theorem frontC_exec (c : Config) (hw : WordsBounded W c) (hG : GoodEnv P)
   have aA : c₁.nreg ALLOC = c.nreg ALLOC := ar _ (by unfold ALLOC; omega)
   have F₁ : Frame ioBands c c₁ 11 := frameIO_of_frameB
     (B := fun r => decide (170000 ≤ r ∧ r < 170014))
-    (fun r hr => io_of_band (Or.inl (by simp at hr; omega)))
+    (fun r hr => io_of_band (Or.inl (by grind)))
     ⟨fun r hr => ar r (by simpa using hr), fun r _ => by rw [arr], am, arm, ao⟩ 11
   have hlow := ShootCut.grade_low hX
   have a0 : c₁.nreg 170000 = c.nreg 150000 := a10 0 (by norm_num)
@@ -125,8 +125,8 @@ theorem frontC_exec (c : Config) (hw : WordsBounded W c) (hG : GoodEnv P)
   -- the constants and the host record
   obtain ⟨c₂, k₂, e₂, hk₂, hk₂', b10, b11, b12, b18, b19, b16, b17, b14, b14', b15, bA, b70, bm0,
       bm1, bm2, bm3, bmlo, br, brr, brm, bo⟩ := initI_exec (P := P) c₁ w₁
-    (by rw [a0]; have := hw.1 ALLOC; omega) (by rw [a13']; have := hlow.1; have := hw.1 ALLOC; omega)
-    (by rw [aA]; exact hroom) (by omega) (by omega)
+    (by omega) (by omega)
+    (by omega) (by omega) (by omega)
   have w₂ := e₂.wb_right
   have F₂ : Frame ioBands c₁ c₂ k₂ := by
     refine ⟨fun r hr ha => br r ?_, fun r _ => by rw [brr], fun a ha => bmlo a ha,
@@ -145,17 +145,13 @@ theorem frontC_exec (c : Config) (hw : WordsBounded W c) (hG : GoodEnv P)
         c₃.nreg r = c₂.nreg r) ∧ c₃.rreg = c₂.rreg ∧ c₃.nmem = c₂.nmem ∧ c₃.rmem = c₂.rmem ∧
       c₃.output = c₂.output := by
     unfold clrC
-    exec_block
-    all_goals first | omega | skip
-    refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_, fun r h1 h2 h3 h4 h5 h6 => ?_, rfl, rfl, rfl, rfl⟩ <;>
-      config_simp
-    simp [upd, h1, h2, h3, h4, h5, h6]
+    exec_block_grind
   have F₃ : Frame ioBands c₂ c₃ k₃ := frameIO_of_frameB
     (B := fun r => decide (r = 170020 ∨ r = 170021 ∨ r = 170200 ∨ r = 170205 ∨ r = 170210 ∨
       r = 170215))
-    (fun r hr => io_of_band (Or.inl (by simp at hr; omega)))
-    ⟨fun r hr => dr r (by simp at hr; omega) (by simp at hr; omega) (by simp at hr; omega)
-      (by simp at hr; omega) (by simp at hr; omega) (by simp at hr; omega),
+    (fun r hr => io_of_band (Or.inl (by grind)))
+    ⟨fun r hr => dr r (by grind) (by grind) (by grind)
+      (by grind) (by grind) (by grind),
       fun r _ => by rw [drr], dm, drm, dout⟩ k₃
   have q : ∀ r, r < 170020 ∨ (170021 < r ∧ r < 170200) → c₃.nreg r = c₂.nreg r := fun r hr =>
     dr r (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
@@ -164,8 +160,7 @@ theorem frontC_exec (c : Config) (hw : WordsBounded W c) (hG : GoodEnv P)
   have gs : ∀ i, i < 10 → c₃.nreg (170000 + i) = c.nreg (150000 + i) := fun i hi => by
     rw [g _ (by omega) (by unfold BinitR; omega)]; exact a10 i hi
   have ex : Exec P W frontC c c₃ (11 + (k₂ + k₃)) := .seq e₁ (.seq e₂ e₃)
-  have cA : c₃.nreg ALLOC = c.nreg ALLOC + 8 := by
-    rw [q _ (by unfold ALLOC; omega), bA, aA]
+  have cA : c₃.nreg ALLOC = c.nreg ALLOC + 8 := by grind [ALLOC]
   refine ⟨c₃, _, ex, by omega, ⟨hG, hHW, gs 1 (by norm_num), gs 2 (by norm_num),
     gs 3 (by norm_num), gs 4 (by norm_num), gs 8 (by norm_num), gs 9 (by norm_num),
     by rw [g _ (by omega) (by unfold BinitR; omega)]; exact a13',

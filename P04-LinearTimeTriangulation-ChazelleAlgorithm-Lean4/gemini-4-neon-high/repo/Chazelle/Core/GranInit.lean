@@ -30,7 +30,6 @@ noncomputable def st0 (E : Env) (d : Dm) (m : ℕ → ℕ) : St :=
   initSt E (rdArr m (d.b0 + d.oNd0)) (rdArr m (d.b0 + d.oNd1)) (rdArr m (d.b0 + d.oEg))
     (rdArr m (d.b0 + d.oPz))
 
-set_option maxHeartbeats 4000000 in
 theorem init_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c)
     {MD NFH D γ : ℕ} {M : Model} {N : NF} {reg : ℕ → Set Point}
     (h0 : c.nreg 90000 = MD) (h1 : c.nreg 90001 = NFH) (h2 : c.nreg 90002 = D)
@@ -64,16 +63,16 @@ theorem init_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c)
     obtain ⟨x, hx⟩ := hne
     obtain ⟨i, hi, -⟩ := mem_F_iff.1 hx
     omega
-  have hM : WalkAx M := walkAx_of_goodModel hGM
+  have hM := walkAx_of_goodModel hGM
   have hR1 : 1 ≤ N.nRegions := by rw [nRegions_eq hNF hM]; omega
-  obtain ⟨c₅, k₅, e₅, hk₅, I₅, G₅⟩ := initA_exec (P := P) hw h0 h1 h2 h3 hWh hwf hMD hNW hNF hRC
+  obtain ⟨c₅, k₅, e₅, hk₅, I₅, G₅⟩ := initA_exec hw h0 h1 h2 h3 hWh hwf hMD hNW hNF hRC
     hRO hdeg (by omega) hK1 hR1
-  obtain ⟨c₈, k₈, e₈, hk₈, I₈, G₈⟩ := initB_exec (P := P) I₅ hG hWh hwf hMD hGM hNW hNF hne
+  obtain ⟨c₈, k₈, e₈, hk₈, I₈, G₈⟩ := initB_exec I₅ hG hWh hwf hMD hGM hNW hNF hne
     (by rw [I₅.alloc]; show c.nreg ALLOC + (dmOf N.nChords N.arcs.length N.nRegions D 0).oEnd + _ ≤ W
         omega)
-  set E := envOf M P N reg γ D (c.nmem MD) (c.nmem (MD + 3)) with hEd
-  set d := dmOf N.nChords N.arcs.length N.nRegions D (c.nreg ALLOC) with hd
-  set st := st0 E d c₈.nmem with hst
+  set E := envOf M P N reg γ D (c.nmem MD) (c.nmem (MD + 3))
+  set d := dmOf N.nChords N.arcs.length N.nRegions D (c.nreg ALLOC)
+  set st := st0 E d c₈.nmem
   have hE : E.Good := envOf_good hMD hGM hNF hRC hCS hRO hne
   have henc : Enc c₈.nmem d st := by
     refine ⟨fun i hi => (I₈.live i hi).1, fun i hi => (I₈.live i hi).2.1,
@@ -85,9 +84,9 @@ theorem init_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c)
   have hstat : StatOK E st :=
     ⟨fun i hi => I₈.nd0 i hi, fun i hi => I₈.nd1 i hi, fun j hj => (I₈.ring j hj).2.2.1,
       fun j hj => ⟨(I₈.ring j hj).2.2.2.1, (I₈.ring j hj).2.2.2.2⟩⟩
-  have hI : Inv E st := Inv.init hE hstat hdeg hsemi
+  have hI := Inv.init hE hstat hdeg hsemi
   have hsz : E.sz ≤ W := by rw [envOf_sz hMD]; exact szOf_le hwf hMD hWh
-  have hW3 : 3 ≤ W := by unfold hostWords at hWh; omega
+  have hW3 : 3 ≤ W := by grind
   have hEnd : d.oEnd = (dmOf N.nChords N.arcs.length N.nRegions D 0).oEnd := rfl
   have hDim : DimOK E d W := ⟨rfl, rfl, rfl, rfl, by show c.nreg ALLOC + d.oEnd ≤ W; omega, hsz,
     hW3⟩

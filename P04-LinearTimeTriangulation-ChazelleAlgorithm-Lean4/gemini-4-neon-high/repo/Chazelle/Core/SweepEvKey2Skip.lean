@@ -74,7 +74,7 @@ theorem kqGW_lt (J : Merge.Junction) : gW J < (chainModel J.whole).W.n := by
 theorem stopLabs_congr {m m' : ℕ → ℕ} {A i : ℕ} (h : ∀ t, t < 4 → m' (A + 5 * i + t) = m (A + 5 * i + t)) :
     stopLabs m' A i = stopLabs m A i := by
   have h0 := h 0 (by norm_num); have h1 := h 1 (by norm_num)
-  simp only [Nat.add_zero] at h0
+  simp at h0
   unfold stopLabs
   rw [h0, h1]
   split_ifs
@@ -91,8 +91,6 @@ theorem skInv_zero (hS : SkCtx P J c d₀) (hsC : c.nreg sP ≤ c.nreg sC) (hN :
   ⟨EFr.refl _ _, by rw [hS.hsP]; rfl, by omega, by norm_num, fun i h1 h2 => by omega, hN,
     by simp [addLs], by omega, ⟨fun h => by omega, fun ⟨i, h1, h2, _⟩ => by omega⟩⟩
 
-set_option maxHeartbeats 16000000 in
-set_option maxRecDepth 100000 in
 /-- **One skip.** -/
 theorem skipS_irs {next : Stmt} {K : ℕ} {Q : Config → Prop} {j : ℕ}
     (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hS : SkCtx P J c d₀) (hId : IInv W c₀ d)
@@ -104,16 +102,16 @@ theorem skipS_irs {next : Stmt} {K : ℕ} {Q : Config → Prop} {j : ℕ}
   obtain ⟨fr, hsP, hjC, hj2, hoff, hN, hlb, hA1, hAiff⟩ := hj
   have nSk : ∀ r, (r = sC ∨ r = sB ∨ r = aB ∨ r = kE ∨ r = kH) → ¬ SkR r ∧ 240000 ≤ r ∧ r < 250000 :=
     fun r hr => by
-      simp only [sC, sB, aB, kE, kH, sw] at hr
-      exact ⟨by simp only [SkR, KStR, LblR]; kqr, by kqr, by kqr⟩
+      simp [sC, sB, aB, kE, kH, sw] at hr
+      exact ⟨by simp [SkR, KStR, LblR]; kqr, by kqr, by kqr⟩
   have kp : ∀ r, (r = sC ∨ r = sB ∨ r = aB ∨ r = kE ∨ r = kH) → d.nreg r = d₀.nreg r :=
     fun r hr => fr.kkeep (nSk r hr).1 (nSk r hr).2
-  have eSC : d.nreg sC = c.nreg sC := (kp _ (Or.inl rfl)).trans hS.hsC
-  have eSB : d.nreg sB = c.nreg sB := (kp _ (Or.inr (Or.inl rfl))).trans hS.hsB
-  have eAB : d.nreg aB = c.nreg aB := (kp _ (Or.inr (Or.inr (Or.inl rfl)))).trans hS.haB
-  have eKE : d.nreg kE = d₀.nreg kE := kp _ (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
-  have eKH : d.nreg kH = d₀.nreg kH := kp _ (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
-  have hAd : c.nreg ALLOC ≤ d.nreg ALLOC := hS.hA.trans fr.2.1
+  have eSC := (kp sC (Or.inl rfl)).trans hS.hsC
+  have eSB := (kp sB (Or.inr (Or.inl rfl))).trans hS.hsB
+  have eAB := (kp aB (Or.inr (Or.inr (Or.inl rfl)))).trans hS.haB
+  have eKE := kp kE (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+  have eKH := kp kH (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
+  have hAd := hS.hA.trans fr.2.1
   have hmem : ∀ x, x < c.nreg ALLOC → d.nmem x = c.nmem x := fun x hx =>
     (fr.2.2 x (lt_of_lt_of_le hx hS.hA)).trans (hS.hm x hx)
   have hKd := E.hK.fix hId
@@ -127,8 +125,8 @@ theorem skipS_irs {next : Stmt} {K : ℕ} {Q : Config → Prop} {j : ℕ}
     have hsBA := hS.hsBA
     have haBA := hS.haBA
     have h5 : 5 * i + 5 ≤ 5 * c.nreg sC := by omega
-    refine (IRS.seq (K₁ := 7) (K₂ := 11095 + K) (ldStop_irs hId hKd.2.1 (by rw [eSB, hsP]; omega))
-      ?_).mono (by omega) (fun _ h => h)
+    refine (IRS.seq (K₁ := 7) (K₂ := 11095 + K) (ldStop_irs hId hKd.2.1 (by omega))
+      ?_).weaken
     rintro d₁ hI₁ hA₁ hA₁' ⟨s1, s2, s3, s4⟩
     rw [eSB, hsP, hmem _ (by omega)] at s1
     rw [eSB, hsP, hmem _ (by omega)] at s2
@@ -153,7 +151,7 @@ theorem skipS_irs {next : Stmt} {K : ℕ} {Q : Config → Prop} {j : ℕ}
       ⟨by unfold kqO sw; norm_num, by unfold kqO sw; norm_num⟩ (by rw [eKE1]; exact hpk.1)
       (by rw [s1]; exact hpi.1) (by rw [hgw₁]; exact kqGW_lt J) (by rw [eKE1, eKH1]; exact hpk.2.1)
       (by rw [s1, s2]; exact hpi.2.1) (by rw [eKE1, eKH1]; exact hpk.2.2)
-      (by rw [s1, s2]; exact hpi.2.2) (by omega)) ?_ |>.mono (by omega) (fun _ h => h)
+      (by rw [s1, s2]; exact hpi.2.2) (by omega)) ?_ |>.weaken
     rintro d₂ hI₂ hA₂ hA₂' ⟨b1, -, k₂, ha₂, hm₂⟩
     rw [hgw₁', eKE1, eKH1, s1, s2] at b1
     change BitIs d₂ kqO (o' < offK P J (stopE c i) (stopH c i)) at b1
@@ -169,21 +167,21 @@ theorem skipS_irs {next : Stmt} {K : ℕ} {Q : Config → Prop} {j : ℕ}
         · exact Or.inr (Or.inr ⟨by rw [h], by rw [h]; unfold kqN kqL sw; omega⟩)
         · exact Or.inr (Or.inr ⟨by unfold kqN kqL sw at *; omega, h.2⟩)
       have hr'' : r = 242450 ∨ (242488 ≤ r ∧ r < 242494) := by
-        simp only [sP, kqA, kqN, kqL, sw] at hr'; omega
+        simp [sP, kqA, kqN, kqL, sw] at hr'; omega
       rw [k₂ r (not_oracle_sw (by omega) (by omega)) (by unfold kqO sw; omega)
         (by unfold kqO sw; omega) (by unfold ALLOC; omega)]
       exact s3 r (by unfold kqX sw; omega) (by unfold kqSE sw; omega) (by unfold kqSH sw; omega)
     have eSP2 : d₂.nreg sP = i := (same _ (Or.inl rfl)).trans hsP
     have eN2 : d₂.nreg kqN = d.nreg kqN := same _ (Or.inr (Or.inr (Or.inl rfl)))
     have eA2 : d₂.nreg kqA = d.nreg kqA := same _ (Or.inr (Or.inl rfl))
-    have lb2 : lblOf d₂ kqN kqL = lblOf d kqN kqL := kqLblOf_eq fun q hq =>
+    have lb2 := kqLblOf_eq fun q hq =>
       same q (Or.inr (Or.inr hq))
-    have fr02 : EFr SkR d₀ d₂ := fr.trans (fr1.trans fr2)
-    have k02 : d₂.nreg K0 = 0 := (E.hK.fix hI₂).1
+    have fr02 := fr.trans (fr1.trans fr2)
+    have k02 := (E.hK.fix hI₂).1
     by_cases h2 : d₂.nreg K0 < d₂.nreg kqO
     · rw [k02] at h2
-      have hlt : o' < offK P J (stopE c i) (stopH c i) := b1.2.1 (by have := b1.1; omega)
-      refine IRS.mono (K := 0 + 2) (IRS.ifT (by rw [k02]; exact h2) (IRS.skip hI₂ rfl)) (by omega) ?_
+      have hlt := b1.2.1 (by have := b1.1; omega)
+      refine IRS.mono (K := 0 + 2) (IRS.ifT (by omega) (IRS.skip hI₂ rfl)) (by omega) ?_
       rintro d' rfl
       refine hstop d₂ ⟨j, ⟨fr02, by rw [eSP2], hjC, hj2, hoff, by rw [eN2]; exact hN,
         by rw [lb2]; exact hlb, by rw [eA2]; exact hA1, by rw [eA2]; exact hAiff⟩, fun _ => ?_⟩
@@ -194,20 +192,20 @@ theorem skipS_irs {next : Stmt} {K : ℕ} {Q : Config → Prop} {j : ℕ}
       have hle : o' ≤ offK P J (stopE c i) (stopH c i) := by
         rcases Nat.eq_zero_or_pos j with hj0 | hjpos
         · have := hS.hmin (by omega)
-          rw [hi, hj0, Nat.add_zero]; exact this
+          rwa [hi, hj0, Nat.add_zero]
         · rw [← hoff (c.nreg sP) le_rfl (by omega)]
           exact hS.hsort _ _ (by omega) hs
-      have heq : offK P J (stopE c i) (stopH c i) = o' := le_antisymm (not_lt.1 hnlt) hle
+      have heq := le_antisymm (not_lt.1 hnlt) hle
       refine IRS.mono (K := 85 + K + 2) (IRS.ifF (by rw [k02]; exact h2) ?_) (by omega)
         (fun _ h => h)
       have eAB2 : d₂.nreg aB = c.nreg aB := by
         rw [fr02.kkeep (nSk aB (Or.inr (Or.inr (Or.inl rfl)))).1 (nSk aB (Or.inr (Or.inr (Or.inl rfl)))).2]
         exact hS.haB
-      have hAd2 : c.nreg ALLOC ≤ d₂.nreg ALLOC := hAd.trans (hA₁.trans hA₂)
+      have hAd2 := hAd.trans (hA₁.trans hA₂)
       have hmem2 : ∀ x, x < c.nreg ALLOC → d₂.nmem x = c.nmem x := fun x hx => by
         rw [hm₂ x (lt_of_lt_of_le hx (hAd.trans hA₁)), s4, hmem x hx]
       refine IRS.seq (K₁ := 84) (K₂ := 1 + K) (stopLab_irs hI₂ E.hK (by rw [eN2]; exact hN)
-        (by rw [eAB2, eSP2]; omega) hW4) ?_ |>.mono (by omega) (fun _ h => h)
+        (by rw [eAB2, eSP2]; omega) hW4) ?_ |>.weaken
       rintro d₃ hI₃ hA₃ hA₃' ⟨t1, t2, t3, t4, t5, t6⟩
       rw [eAB2, eSP2, stopLabs_congr (m := c.nmem) (fun t ht => hmem2 _ (by omega))] at t4
       rw [eAB2, eSP2, hmem2 _ (by omega)] at t5 t6
@@ -215,7 +213,7 @@ theorem skipS_irs {next : Stmt} {K : ℕ} {Q : Config → Prop} {j : ℕ}
       have eSP3 : d₃.nreg sP = i := by
         rw [t1 _ (by unfold KStR LblR; kqr)]; exact eSP2
       refine IRS.seq (K₁ := 1) (K₂ := K) (IRS.block [.addN sP sP K1] hI₃
-        ⟨⟨iscr_sw' (by norm_num) (by norm_num), by rw [eSP3, hK₃.2.1]; omega⟩, trivial⟩) ?_
+        ⟨⟨iscr_sw', by rw [eSP3, hK₃.2.1]; omega⟩, trivial⟩) ?_
       rintro d₄ hI₄ hA₄ hA₄' hd₄
       have v1 : d₄.nreg sP = i + 1 := by
         rw [hd₄]; simp [regB, regI, eSP3, hK₃.2.1]
@@ -231,7 +229,7 @@ theorem skipS_irs {next : Stmt} {K : ℕ} {Q : Config → Prop} {j : ℕ}
       have eN4 : d₄.nreg kqN = d₃.nreg kqN := v2 _ (by kqr)
       have eA4 : d₄.nreg kqA = d₃.nreg kqA := v2 _ (by kqr)
       have lb4 : lblOf d₄ kqN kqL = lblOf d₃ kqN kqL := kqLblOf_eq fun q hq =>
-        v2 q (by simp only [LblR, kqN, kqL, sw] at hq; kqr)
+        v2 q (by simp [LblR, kqN, kqL, sw] at hq; kqr)
       refine ⟨fr02.trans fr34, by rw [v1, hi]; ring, by omega, by omega, fun i' h1 h2 => ?_, by omega,
         ?_, ?_, ?_⟩
       · rcases Nat.lt_or_ge i' i with h | h
@@ -241,7 +239,7 @@ theorem skipS_irs {next : Stmt} {K : ℕ} {Q : Config → Prop} {j : ℕ}
           (c.nreg aB)) (x := i), ← List.flatMap_append, List.range'_1_concat]
       · by_cases hf : c.nmem (c.nreg aB + 5 * i) = 1
         · rw [eA4, t5 hf]
-        · rw [eA4, t6 hf, eA2]; exact hA1
+        · rwa [eA4, t6 hf, eA2]
       · by_cases hf : c.nmem (c.nreg aB + 5 * i) = 1
         · rw [eA4, t5 hf]
           exact ⟨fun _ => ⟨i, by omega, by omega, hf⟩, fun _ => rfl⟩
@@ -263,13 +261,12 @@ theorem skip2_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hS : SkCtx P J 
     (hId₀ : IInv W c₀ d₀) (h0 : SkInv P J c d₀ d₀ 0) (hroom : d₀.nreg ALLOC + 22400 ≤ W) :
     IRS P W c₀ (skipS (skipS .skip)) d₀ 22400 (SkDone P J c d₀) := by
   refine (skipS_irs (K := 11200) E hS hId₀ (by norm_num) h0 (by omega) (fun d' hI' hA' h1 => ?_)
-    (fun _ h => h)).mono le_rfl (fun _ h => h)
+    (fun _ h => h)).weaken
   refine (skipS_irs (K := 0) E hS hI' le_rfl h1 (by omega) (fun d'' hI'' _ h2 => IRS.skip hI'' ?_)
-    (fun _ h => h)).mono le_rfl (fun _ h => h)
+    (fun _ h => h)).weaken
   refine ⟨2, h2, fun hlt => ?_⟩
   obtain ⟨-, hsP, -, -, hoff, -⟩ := h2
-  rw [hsP]
-  rw [← hoff (c.nreg sP) le_rfl (by omega)]
+  rw [hsP, ← hoff (c.nreg sP) le_rfl (by omega)]
   exact ne_of_gt (hS.htwo _ (by omega))
 
 end

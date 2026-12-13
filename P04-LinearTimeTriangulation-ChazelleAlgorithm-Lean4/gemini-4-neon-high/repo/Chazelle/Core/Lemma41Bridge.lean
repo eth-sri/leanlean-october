@@ -107,9 +107,7 @@ theorem cutGran_le_E (lam : ℕ) :
     linarith
   have h2 : (2 : ℝ) ^ ceilBeta CL ≤ (2 : ℝ) ^ (4 : ℝ) * ((2 : ℝ) ^ ((lam : ℝ) / 75)) ^ 3 :=
     two_pow_le_E (by have := ceilBeta_le_real CL; push_cast; linarith)
-  have h16 : (2 : ℝ) ^ (4 : ℝ) = 16 := by norm_num
-  rw [h16] at h2
-  nlinarith
+  linarith
 
 /-- `λ ≤ 150 E`. -/
 theorem lam_le_E (lam : ℕ) : (lam : ℝ) ≤ 150 * (2 : ℝ) ^ ((lam : ℝ) / 75) := by
@@ -124,7 +122,7 @@ theorem rpowCeil_le_E (lam : ℕ) :
     (rpowCeil (cutGran (gradeGran lam) * (gradeGran lam + 1) ^ 2) ((1 : ℝ) / 3) : ℝ) ≤
       4901 * ((2 : ℝ) ^ ((lam : ℝ) / 75)) ^ 11 := by
   set E := (2 : ℝ) ^ ((lam : ℝ) / 75) with hE
-  have hE1 : 1 ≤ E := one_le_E lam
+  have hE1 := one_le_E lam
   have hH := cutGran_le_E lam
   have hG := gradeGran_le_E lam
   rw [← hE] at hH hG
@@ -158,8 +156,8 @@ theorem phiL_le (κM κ : ℕ) {L : ℕ} (h7 : 7 ≤ lam) (hL : L ≤ 2 ^ lam) :
       (κM * κ ^ 2 * 14704 * 3 * 19368 : ℝ) * (lam : ℝ) ^ 2 *
         ((2 : ℝ) ^ ((lam : ℝ) / 75)) ^ 14 := by
   set E := (2 : ℝ) ^ ((lam : ℝ) / 75) with hE
-  have hE1 : 1 ≤ E := one_le_E lam
-  have hl : (lam : ℝ) ≤ 150 * E := lam_le_E lam
+  have hE1 := one_le_E lam
+  have hl := lam_le_E lam
   have hl7 : (7 : ℝ) ≤ lam := by exact_mod_cast h7
   have hCL : ((Nat.clog 2 (gradeGran lam) + 1 : ℕ) : ℝ) ≤ 3 * lam := by
     exact_mod_cast clog_gradeGran_add_one_le (by omega)
@@ -215,9 +213,8 @@ noncomputable def leafW (g : ℕ) : ℕ := 60 * (2 * 2 ^ g + 7) / gradeGran g
 theorem leafW_le (g : ℕ) : leafW g ≤ 540 * 2 ^ (g - ceilBeta g) := by
   unfold leafW
   have hcb := ceilBeta_le g
-  have h1 : 60 * (2 * 2 ^ g + 7) ≤ 540 * 2 ^ g := by
-    have := Nat.one_le_two_pow (n := g); omega
-  have h2 : 2 ^ ceilBeta g ≤ gradeGran g := two_pow_ceilBeta_le_gradeGran g
+  have h1 : 60 * (2 * 2 ^ g + 7) ≤ 540 * 2 ^ g := by grind
+  have h2 := two_pow_ceilBeta_le_gradeGran g
   have h3 : 2 ^ g = 2 ^ ceilBeta g * 2 ^ (g - ceilBeta g) := by
     rw [← pow_add]; congr 1; omega
   calc 60 * (2 * 2 ^ g + 7) / gradeGran g ≤ 540 * 2 ^ g / 2 ^ ceilBeta g :=
@@ -256,8 +253,8 @@ theorem mergedKb_le {L J : ℕ} (h1 : 1 ≤ lam) (hL : L ≤ 2 ^ lam) (hJ : J �
     (((120 * L + 420 * J) / (gradeGran (lam - 1) + 1) : ℕ) : ℝ) ≤
       252240 * ((2 : ℝ) ^ ((lam : ℝ) / 75)) ^ 60 := by
   set E := (2 : ℝ) ^ ((lam : ℝ) / 75) with hE
-  have hE1 : 1 ≤ E := one_le_E lam
-  have hl : (lam : ℝ) ≤ 150 * E := lam_le_E lam
+  have hE1 := one_le_E lam
+  have hl := lam_le_E lam
   refine le_trans (Nat.cast_div_le) ?_
   have hG0 : E ^ 15 ≤ 2 * ((gradeGran (lam - 1) : ℝ) + 1) := by
     have a1 : ((2 ^ ceilBeta (lam - 1) : ℕ) : ℝ) ≤ gradeGran (lam - 1) := by
@@ -298,8 +295,8 @@ theorem lvBound_le (κM κ : ℕ) {a L J : ℕ} (h7 : 7 ≤ lam) (hL : L ≤ 2 ^
       (lvK κM κ : ℝ) * (lam : ℝ) ^ 2 * ((2 : ℝ) ^ ((lam : ℝ) / 75)) ^ 74 := by
   unfold lvK
   set E := (2 : ℝ) ^ ((lam : ℝ) / 75) with hE
-  have hE1 : 1 ≤ E := one_le_E lam
-  have hl : (lam : ℝ) ≤ 150 * E := lam_le_E lam
+  have hE1 := one_le_E lam
+  have hl := lam_le_E lam
   have hl1 : (1 : ℝ) ≤ lam := by exact_mod_cast (show 1 ≤ lam by omega)
   have hφ := phiL_le κM κ h7 hL
   have hLS := leafKb_le (a := a) (lam := lam) (by omega) hL

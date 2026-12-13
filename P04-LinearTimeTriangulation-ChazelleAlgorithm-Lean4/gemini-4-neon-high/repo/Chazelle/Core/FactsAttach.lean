@@ -83,7 +83,7 @@ theorem cyc_before_delta {l k x n δ : ℝ} (hlk : l ≠ k) (_hx0 : 0 ≤ x) (hx
 theorem exists_succ_gap {K : Set ℝ} (hK : K.Finite) {k k' : ℝ} (hk : k ∈ K) (hk' : k' ∈ K)
     (hne : k ≠ k') : ∃ r ∈ K, r ≠ k ∧ ∀ m ∈ K, ¬ sideInArc k r m := by
   obtain ⟨m₀, hm₀, hmin⟩ := Set.exists_min_image K id hK ⟨k, hk⟩
-  simp only [id] at hmin
+  simp [id] at hmin
   by_cases hA : ∃ m ∈ K, k < m
   · obtain ⟨r, ⟨hr, hkr⟩, hrm⟩ := Set.exists_min_image {m | m ∈ K ∧ k < m} id
       (hK.subset fun m hm => hm.1) (by obtain ⟨m, hm, hkm⟩ := hA; exact ⟨m, hm, hkm⟩)
@@ -91,7 +91,7 @@ theorem exists_succ_gap {K : Set ℝ} (hK : K.Finite) {k k' : ℝ} (hk : k ∈ K
     unfold sideInArc at hin
     rw [ite_eq_left_of_eq_true _ _ (eq_true hkr)] at hin
     have := hrm m ⟨hm, hin.1⟩
-    simp only [id] at this
+    simp [id] at this
     linarith [hin.2]
   · push Not at hA
     have hm₀k : m₀ ≠ k := by
@@ -102,17 +102,14 @@ theorem exists_succ_gap {K : Set ℝ} (hK : K.Finite) {k k' : ℝ} (hk : k ∈ K
       exact hne (le_antisymm h2 h1)
     refine ⟨m₀, hm₀, hm₀k, fun m hm hin => ?_⟩
     unfold sideInArc at hin
-    have hlt : m₀ < k := lt_of_le_of_ne (hmin k hk) hm₀k
-    rw [ite_eq_right_of_eq_false _ _ (eq_false (not_lt.2 hlt.le))] at hin
-    rcases hin with h | h
-    · linarith [hA m hm]
-    · linarith [hmin m hm]
+    have hlt := lt_of_le_of_ne (hmin k hk) hm₀k
+    grind
 
 /-- The predecessor of an element of a finite set of at least two reals. -/
 theorem exists_pred_gap {K : Set ℝ} (hK : K.Finite) {k k' : ℝ} (hk : k ∈ K) (hk' : k' ∈ K)
     (hne : k ≠ k') : ∃ l ∈ K, l ≠ k ∧ ∀ m ∈ K, ¬ sideInArc l k m := by
   obtain ⟨M₀, hM₀, hmax⟩ := Set.exists_max_image K id hK ⟨k, hk⟩
-  simp only [id] at hmax
+  simp [id] at hmax
   by_cases hB : ∃ m ∈ K, m < k
   · obtain ⟨l, ⟨hl, hlk⟩, hlm⟩ := Set.exists_max_image {m | m ∈ K ∧ m < k} id
       (hK.subset fun m hm => hm.1) (by obtain ⟨m, hm, hmk⟩ := hB; exact ⟨m, hm, hmk⟩)
@@ -120,7 +117,7 @@ theorem exists_pred_gap {K : Set ℝ} (hK : K.Finite) {k k' : ℝ} (hk : k ∈ K
     unfold sideInArc at hin
     rw [ite_eq_left_of_eq_true _ _ (eq_true hlk)] at hin
     have := hlm m ⟨hm, hin.2⟩
-    simp only [id] at this
+    simp [id] at this
     linarith [hin.1]
   · push Not at hB
     have hM₀k : M₀ ≠ k := by
@@ -131,11 +128,8 @@ theorem exists_pred_gap {K : Set ℝ} (hK : K.Finite) {k k' : ℝ} (hk : k ∈ K
       exact hne (le_antisymm h1 h2)
     refine ⟨M₀, hM₀, hM₀k, fun m hm hin => ?_⟩
     unfold sideInArc at hin
-    have hlt : k < M₀ := lt_of_le_of_ne (hmax k hk) (Ne.symm hM₀k)
-    rw [ite_eq_right_of_eq_false _ _ (eq_false (not_lt.2 hlt.le))] at hin
-    rcases hin with h | h
-    · linarith [hmax m hm]
-    · linarith [hB m hm]
+    have hlt := lt_of_le_of_ne (hmax k hk) (Ne.symm hM₀k)
+    grind
 
 namespace WalkAx
 
@@ -147,7 +141,7 @@ theorem exists_exit_at_start (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M
     (hfin : F.Finite) (hne : F.Nonempty) {U : Set Point} (hU : U ∈ M.regions F) {a b : ℝ}
     (harc : M.IsArc F U a b) :
     ∃ c ∈ {c | c ∈ F ∧ TouchesIn M.D c U}, ∃ p t, SideAttach M.W c p t ∧ a = p + t := by
-  set T := {c | c ∈ F ∧ TouchesIn M.D c U} with hT
+  set T := {c | c ∈ F ∧ TouchesIn M.D c U}
   have hTF : T ⊆ F := fun c hc => hc.1
   have hTfin : T.Finite := hfin.subset hTF
   have hsys := hM.sys F hF hfin
@@ -164,9 +158,9 @@ theorem exists_exit_at_start (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M
   -- `V = U`
   obtain ⟨v, hv⟩ := Chazelle.Chain.regionsIn_nonempty hV
   obtain ⟨u, hu⟩ := Chazelle.Chain.regionsIn_nonempty hU
-  have hVfree : V ⊆ freeIn M.D T :=
+  have hVfree :=
     (Chazelle.Chain.regionsIn_subset hV).trans (Chazelle.Chain.freeIn_anti M.D hTF)
-  set VT := connectedComponentIn (freeIn M.D T) v with hVT
+  set VT := connectedComponentIn (freeIn M.D T) v
   have hVVT : V ⊆ VT :=
     (Chazelle.Chain.regionsIn_isPreconnected hV).subset_connectedComponentIn hv hVfree
   have hVTr : VT ∈ M.regions T := ⟨v, hVfree hv, rfl⟩
@@ -231,7 +225,7 @@ theorem attach_face (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm) (hf
   have hk : M.IsCut F (p + t) := ⟨c, hc, p, t, hA, rfl⟩
   obtain ⟨pb, tb, hB, hBne⟩ := hM.other_attach (hF hc) hA
   have hkB : M.IsCut F (pb + tb) := ⟨c, hc, pb, tb, hB, rfl⟩
-  have hkne : (p : ℝ) + t ≠ pb + tb := key_ne_of_pt_ne hA hB (Ne.symm hBne)
+  have hkne := key_ne_of_pt_ne hA hB (Ne.symm hBne)
   obtain ⟨r, hr, hrk, hrgap⟩ := exists_succ_gap hK hk hkB hkne
   obtain ⟨l, hl, hlk, hlgap⟩ := exists_pred_gap hK hk hkB hkne
   obtain ⟨U, hU, harcU⟩ := hM.arc_of_gap hF hfin hk hr (Ne.symm hrk)
@@ -279,20 +273,18 @@ theorem attachFaceNC : AttachFaceSpecNC := by
     exact absurd h.1 (Set.nonempty_iff_ne_empty.1 ⟨c, hc⟩))).2.1
   obtain ⟨hl0, hln⟩ := WalkAx.cut_bounds (harcV.2.2.2.2.1.resolve_right (fun h => by
     exact absurd h.1 (Set.nonempty_iff_ne_empty.1 ⟨c, hc⟩))).1
-  have hkr : (p : ℝ) + t ≠ r := (harcU.2.2.2.2.1.resolve_right (fun h => by
+  have hkr := (harcU.2.2.2.2.1.resolve_right (fun h => by
     exact absurd h.1 (Set.nonempty_iff_ne_empty.1 ⟨c, hc⟩))).2.2
-  have hlk : l ≠ (p : ℝ) + t := (harcV.2.2.2.2.1.resolve_right (fun h => by
+  have hlk := (harcV.2.2.2.2.1.resolve_right (fun h => by
     exact absurd h.1 (Set.nonempty_iff_ne_empty.1 ⟨c, hc⟩))).2.2
   set δ₁ : ℝ := if (p : ℝ) + t < r then r - (p + t) else r + M.W.n - (p + t) with hδ₁
   set δ₂ : ℝ := if l < (p : ℝ) + t then (p + t) - l else (p + t) + M.W.n - l with hδ₂
   have hδ₁0 : 0 < δ₁ := by
     rw [hδ₁]; split_ifs with h
-    · linarith
-    · linarith
+    all_goals linarith
   have hδ₂0 : 0 < δ₂ := by
     rw [hδ₂]; split_ifs with h
-    · linarith
-    · linarith
+    all_goals linarith
   refine ⟨U, V, hU, hV, hUV, hcU, hcV, min δ₁ δ₂, lt_min hδ₁0 hδ₂0,
     fun p' t' hp' ht0 ht1 => ⟨fun h => ?_, fun h => ?_⟩⟩
   · have hx0 : (0 : ℝ) ≤ p' + t' := by positivity

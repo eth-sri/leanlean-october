@@ -63,12 +63,10 @@ theorem dualLay_good {g : GV} (hW : g.END ≤ W) : (dualLay g).Good W := by
   have b24 := g.base_eq 24; have b25 := g.base_eq 25; have b26 := g.base_eq 26
   have b27 := g.base_eq 27
   refine ⟨fun b n h => ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  all_goals simp only [dualLay, Disj] at *
-  · rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-      refine ⟨?_, ?_, ?_, ?_⟩ <;> omega
+  all_goals simp [dualLay, Disj] at *
+  · omega
   all_goals first | omega
 
-set_option maxHeartbeats 4000000 in
 open Classical in
 theorem dbfsP_exec {g : GV} {F : Type} [Fintype F] [DecidableEq F]
     {M : CombMap (Fin g.μ) F (Fin g.N)} {T : SpanTree M} {a : F → Fin g.N}
@@ -179,8 +177,7 @@ theorem dbfsP_exec {g : GV} {F : Type} [Fintype F] [DecidableEq F]
     rw [hfr2.1 _ (by unfold Scr; omega), hf1.1 _ (by unfold StBRG; omega)]; exact hG.zero
   have e3 := Exec.storeN (P := P) hw2 130056 130009
   set c3 := { c2 with nmem := upd c2.nmem (c2.nreg 130056) (c2.nreg 130009) } with hc3
-  have hm3 : ∀ x, c3.nmem x = if x = g.base 26 then 0 else c2.nmem x := by
-    intro x; simp only [c3, Machine.upd_apply, r56, r09]
+  have hm3 : ∀ x, c3.nmem x = if x = g.base 26 then 0 else c2.nmem x := by grind
   have hkeep2 : ∀ x, ¬ Y.Written x → c2.nmem x = c.nmem x := fun x hx => by
     rw [hfr2.2.2.2.2 x hx, hm1]
   have hq : ∀ i, i < g.N → c3.nmem (g.base 27 + i) = qV Y c2.nmem i := by
@@ -191,11 +188,7 @@ theorem dbfsP_exec {g : GV} {F : Type} [Fintype F] [DecidableEq F]
   have hq0 : qV Y c2.nmem 0 = 0 := hI.q0
   have hpv : ∀ x, x < g.N → parV Y c2.nmem x = c2.nmem (g.base 26 + x) := fun x hx => by
     show view c2.nmem (g.base 26) g.N x = _; rw [view_lt hx]
-  have hr0' : ∀ x : Fin g.N, x ≠ C.r0 ↔ (x : ℕ) ≠ 0 := by
-    intro x
-    constructor
-    · intro h e; exact h (Fin.ext (by rw [hr0]; exact e))
-    · intro h e; exact h (by rw [e, hr0])
+  have hr0' : ∀ x : Fin g.N, x ≠ C.r0 ↔ (x : ℕ) ≠ 0 := by omega
   have hpar' : ∀ x, x < g.N → x ≠ 0 → c2.nmem (g.base 26 + x) < 3 * g.N ∧
       ∃ h : x < g.N, enc g.N (C.fpar ⟨x, h⟩) = c2.nmem (g.base 26 + x) := by
     intro x hx h0
@@ -211,7 +204,7 @@ theorem dbfsP_exec {g : GV} {F : Type} [Fintype F] [DecidableEq F]
     show c3.nmem (g.base 17 + c3.nmem (g.base 26 + x)) = G.vert (parV Y c2.nmem x)
     rw [hm3 (g.base 26 + x), ite_eq_right (by omega), hm3, ite_eq_right (by omega), hpv x hx]
     show _ = view c1.nmem (g.base 17) (3 * g.N) _
-    rw [hview _ _ _ hlt, hkeep2 _ (by unfold Lay.Written; simp only [hY, dualLay]; omega)]
+    rw [hview _ _ _ hlt, hkeep2 _ (by unfold Lay.Written; simp [hY, dualLay]; omega)]
   refine ⟨c3, k1 + (k2 + 1), .seq e1 (.seq e2 e3), ?_, e3.wb_right, ?_, C, hr0, fun x hx => ?_,
     fun x hx => ?_, hROK.congr rfl hRq hRp, ?_, fun x => ?_⟩
   · have hsum := hI.sum_deg_le hok (le_refl _)
@@ -225,7 +218,7 @@ theorem dbfsP_exec {g : GV} {F : Type} [Fintype F] [DecidableEq F]
       hfr2.2.1, hfr2.2.2.1, hfr2.2.2.2.1, fun a ha' => ?_⟩
     rw [hm3, ite_eq_right (by omega)]
     exact hfr2.2.2.2.2 a (fun h => ha' (by
-      unfold Lay.Written at h; simp only [hY, dualLay] at h; omega))
+      unfold Lay.Written at h; simp [hY, dualLay] at h; omega))
   · have h0 := (hr0' x).mp hx
     obtain ⟨-, hx', he⟩ := hpar' x x.2 h0
     rw [hm3, ite_eq_right (by omega)]
@@ -285,16 +278,16 @@ theorem eulerP_exec {g : GV} {c : Config} (hw : WordsBounded W c) (hG : GR g c)
     rw [hm1]
     refine ⟨?_, ?_, ?_, fun i hi => ?_, fun x hx _ => ?_, fun x hx _ => ?_, ?_, ?_, ?_, ?_, ?_,
       ?_⟩
-    all_goals simp only [hL, eulerLay, Disj, ELay.WR] at *
+    all_goals simp [hL, eulerLay, Disj, ELay.WR] at *
     all_goals try omega
     have := hlt x hx
     constructor <;> omega
   obtain ⟨c', k, e, hk, hw', hf', hsz, hpre⟩ := eulerStmt_exec (P := P) hLG hR1
     (by rw [hm1]; exact hR) hw1
   rw [hm1] at hsz hpre
-  refine ⟨c', k1 + k, .seq e1 e, by simp only [hL, eulerLay] at hk; omega, hw', hf1.trans
+  refine ⟨c', k1 + k, .seq e1 e, by simp [hL, eulerLay] at hk; omega, hw', hf1.trans
     (hf'.mono (fun r h => by unfold ERG at h; unfold StBRG; omega) (fun a h => by
-      simp only [hL, eulerLay, ELay.WR] at h; omega)), hsz, hpre⟩
+      simp [hL, eulerLay, ELay.WR] at h; omega)), hsz, hpre⟩
 
 theorem pfP_exec {g : GV} {c : Config} (hw : WordsBounded W c) (hG : GR g c) (hN : 0 < g.N)
     (hlt : ∀ x, x < g.N → c.nmem (g.base 26 + x) < 3 * g.N) (hW : g.END ≤ W) :
@@ -368,7 +361,7 @@ theorem updP_exec {g : GV} {c : Config} (hw : WordsBounded W c) (hG : GR g c) (h
                    | exact hG.rN
                    | exact hG.rUP
                    | exact hG.rbase 31 (by omega))
-  obtain ⟨c', k, e, hk, hw', hf', htab⟩ := upStmt_exec (P := P) hw1 hone1 r0 r1 r2 r3 hL
+  obtain ⟨c', k, e, hk, hw', hf', htab⟩ := upStmt_exec hw1 hone1 r0 r1 r2 r3 hL
     (fun x hx => by rw [hm1]; exact hpf x hx) (by omega) (by omega) (by omega) (by omega) hN
   refine ⟨c', k1 + k, .seq e1 e, by omega, hw',
     hf1.trans (hf'.mono (fun r h => by unfold UpRG at h; unfold StBRG; omega) (fun a h => h)),

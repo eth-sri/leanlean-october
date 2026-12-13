@@ -158,7 +158,7 @@ theorem outS_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) :
     unfold outS
     exec_block
     exact ⟨rfl, by simp [rd, bandReg, bGran, bMerge]⟩
-  exact ⟨c', k, e, hk, h, exec_frameB e (by decide)⟩
+  exact ⟨c', k, e, hk, h, exec_frameB e⟩
 
 /-! ## `γ_R` -/
 
@@ -176,16 +176,7 @@ theorem gamS_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c)
       .addN 100043 100042 100042]) c c₁ k₁ ∧
       k₁ = 5 ∧ c₁.nreg 100040 = g ∧ c₁.nreg 100043 = 2 * m ∧
       ∀ r, r < 100040 → c₁.nreg r = c.nreg r := by
-    exec_block
-    all_goals try omega
-    all_goals try (simp (disch := omega) only [Machine.upd_same,
-      Machine.upd_other, hg', hm']; omega)
-    refine ⟨rfl, ?_, ?_, fun r hr => ?_⟩
-    · simp (disch := omega) only [Machine.upd_same, Machine.upd_other, hg']
-    · simp (disch := omega) only [Machine.upd_same,
-        hm']
-      ring
-    · simp (disch := omega) only [Machine.upd_other]
+    exec_block_grind
   have hw₁ := e₁.wb_right
   have tail : ∀ c₂ : Config, WordsBounded W c₂ → c₂.nreg 100045 = min g (2 * m) →
       c₂.nreg 100020 = 1 → ∃ c₃, Exec P W (block [.addN 100045 100045 100020]) c₂ c₃ 1 ∧
@@ -193,29 +184,29 @@ theorem gamS_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c)
     fun c₂ hw₂ h45 h20' => by
       have e := Exec.addN (P := P) hw₂ 100045 100045 100020 (by
         rw [h45, h20']; have := min_le_left g (2 * m); omega)
-      exact ⟨_, .seq e (.skip e.wb_right), by simp only [upd_same]; rw [h45, h20'],
-        fun r hr => by simp only [upd_other _ _ _ hr]⟩
+      exact ⟨_, .seq e (.skip e.wb_right), by simp; rw [h45, h20'],
+        fun r hr => by simp [upd_other _ _ _ hr]⟩
   by_cases hlt : c₁.nreg 100040 < c₁.nreg 100043
   · have e₂ := Exec.copyN (P := P) hw₁ 100045 100040
     obtain ⟨c₃, e₃, v₃, r₃⟩ := tail _ e₂.wb_right (by
-        simp only [upd_same]; rw [v40]; rw [v40, v43] at hlt; omega)
-      (by simp only [upd_other _ _ _ (show (100020 : ℕ) ≠ 100045 by decide)]
+        simp; rw [v40]; rw [v40, v43] at hlt; omega)
+      (by simp
           rw [r₁ _ (by decide), h20])
     have ex : Exec P W gamS c c₃ (k₁ + ((1 + 0) + 1 + 1)) :=
       .seq e₁ (.seq (.ifLtN_true hlt (.seq e₂ (.skip e₂.wb_right))) e₃)
     refine ⟨c₃, _, ex, by omega, v₃, exec_frameB ex wr_gamS, fun r hr => ?_⟩
     rw [r₃ r (by omega)]
-    simp only [upd_other _ _ _ (show r ≠ 100045 by omega)]; exact r₁ r hr
+    simp [upd_other _ _ _ (show r ≠ 100045 by omega)]; exact r₁ r hr
   · have e₂ := Exec.copyN (P := P) hw₁ 100045 100043
     obtain ⟨c₃, e₃, v₃, r₃⟩ := tail _ e₂.wb_right (by
-        simp only [upd_same]; rw [v43]; rw [v40, v43] at hlt; omega)
-      (by simp only [upd_other _ _ _ (show (100020 : ℕ) ≠ 100045 by decide)]
+        simp; rw [v43]; rw [v40, v43] at hlt; omega)
+      (by simp
           rw [r₁ _ (by decide), h20])
     have ex : Exec P W gamS c c₃ (k₁ + ((1 + 0) + 2 + 1)) :=
       .seq e₁ (.seq (.ifLtN_false hlt (.seq e₂ (.skip e₂.wb_right))) e₃)
     refine ⟨c₃, _, ex, by omega, v₃, exec_frameB ex wr_gamS, fun r hr => ?_⟩
     rw [r₃ r (by omega)]
-    simp only [upd_other _ _ _ (show r ≠ 100045 by omega)]; exact r₁ r hr
+    simp [upd_other _ _ _ (show r ≠ 100045 by omega)]; exact r₁ r hr
 
 end
 

@@ -26,7 +26,7 @@ theorem iter_keep {c cw cs co c' : Config} (h : IterRel P J N₁ N₂ c cw cs co
   obtain ⟨hWO, hAw, ⟨-, -, -, hsO⟩, ⟨hregO, hAO, -⟩, ⟨hfrK, hAK, -⟩⟩ := h
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, hfrW⟩ := hWO
   have hsA : cs.nreg ALLOC = cw.nreg ALLOC :=
-    hsO _ (by unfold ALLOC bF sw; omega) (by unfold ALLOC bN sw; omega)
+    hsO _ (by decide) (by decide)
   refine ⟨fun r hr hk => ?_, by omega⟩
   have hb := band_sw_not ⟨hr.1, hr.2.1⟩
   have hra : r ≠ ALLOC := by have := hr.1; unfold ALLOC; omega
@@ -101,7 +101,7 @@ theorem loop_irs {W : ℕ} {c₀ : Config} {body : Stmt} {Kb : ℕ}
         exact hk
       by_cases hd : c'.nreg dF = 0
       · obtain ⟨hL', hlt⟩ := hstep c cw cs co c' hLc hIR hd
-        exact ⟨⟨hk', Or.inl hL'⟩, by rw [hμ c' hL', hμ c hLc]; omega⟩
+        simp_all
       · have hd1 : c'.nreg dF = 1 := by
           obtain ⟨-, -, -, -, hK⟩ := hIR
           obtain ⟨-, -, hnone, hsome⟩ := hK

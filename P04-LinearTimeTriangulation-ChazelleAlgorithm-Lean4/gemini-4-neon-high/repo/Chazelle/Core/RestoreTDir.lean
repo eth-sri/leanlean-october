@@ -28,13 +28,13 @@ def Bturn (r : ℕ) : Bool := Bdir r || r == 50000 || r == 50002 || r == 50203 |
 
 theorem Bturn_band (r : ℕ) (h : Bturn r = true) : bandOf r ∈ primBands ∧ r ≠ ALLOC := by
   unfold Bturn at h
-  simp only [Bool.or_eq_true, beq_iff_eq] at h
+  simp at h
   rcases h with (((h | h) | h) | h) | h
   · have := Bdir_band r h
     refine ⟨?_, this.2⟩
     have h1 := this.1
-    simp only [Finset.mem_insert, Finset.mem_singleton] at h1
-    simp only [primBands, Finset.mem_insert, Finset.mem_singleton]
+    simp at h1
+    simp [primBands]
     tauto
   all_goals
     subst h
@@ -83,8 +83,8 @@ theorem turn_ok : TurnOK tTurnN tTurnP 5200 := by
       exec_block
       exact ⟨rfl, by config_simp, by config_simp, rfl, by config_simp; rfl, by config_simp⟩
     obtain ⟨q00, q02, qm, qA, q08⟩ := q
-    have i5 := hI.hin 83005 (by norm_num) (by norm_num)
-    have i8 := hI.hin 83008 (by norm_num) (by norm_num)
+    have i5 := hI.hin 83005
+    have i8 := hI.hin 83008
     obtain ⟨c₂, k₂, e₂, hk₂, f₂, d₂⟩ := locDir_ok P W c₁ e₁.wb_right
       (locDPre_of hE hI q00 qm qA (by rw [q02, i5]; exact hE.hxe))
     have hMD : ModelDescAt c₁.nmem (c₁.nreg 50000) (Qof P) M := by
@@ -97,7 +97,7 @@ theorem turn_ok : TurnOK tTurnN tTurnP 5200 := by
         c₃.nreg 50032 = 1 ∧ c₃.nreg 10502 = c₂.nreg 10502) := by
       exec_block
       · omega
-      · exact ⟨rfl, by config_simp, by config_simp, by config_simp⟩
+      · simp_all
     obtain ⟨q3a, q3b, q3c⟩ := q3
     obtain ⟨c₄, k₄, e₄, hk₄, o₄, -⟩ := turnOut_exec (P := P) c₃ e₃.wb_right (by omega) q3b
       (by rw [q3c, hd]; exact dirCode_le_two _ _)
@@ -109,8 +109,8 @@ theorem turn_ok : TurnOK tTurnN tTurnP 5200 := by
     rw [o₄, q3c, q3a, hd, e08, ← sgnCode_turnNext, sgnCode_eq_one]
     rfl
   · have hw := hI.hw
-    have i5 := hI.hin 83005 (by norm_num) (by norm_num)
-    have i8 := hI.hin 83008 (by norm_num) (by norm_num)
+    have i5 := hI.hin 83005
+    have i8 := hI.hin 83008
     have h23 := hI.h23
     have hxe := hE.hxe
     have hn : ∀ C : Chain, M = chainModel C → 6 ≤ c₀.nreg 83005 := fun C hM =>
@@ -121,9 +121,9 @@ theorem turn_ok : TurnOK tTurnN tTurnP 5200 := by
         (c₀.nreg 83005 = 0 → pe = P.n - 1) ∧ (0 < c₀.nreg 83005 → pe = c₀.nreg 83005 - 1) := by
       refine ⟨_, rfl, Nat.mod_lt _ (by omega), fun h0 => ?_, fun h0 => ?_⟩
       · rcases hE.hkind with ⟨H, C, -, -, -, -, hM⟩ | hI'
-        · exact absurd h0 (by have := hn C hM; omega)
+        · grind
         · have : n = P.n := by
-            simp only [n, hI', interiorModel, NFLoc.interiorWalk_n]; exact shear_n _ _
+            simp [n, hI', interiorModel, NFLoc.interiorWalk_n]; exact shear_n _ _
           rw [h0, this, Nat.zero_add, Nat.mod_eq_of_lt (by omega)]
       · rw [show c₀.nreg 83005 + n - 1 = (c₀.nreg 83005 - 1) + n by omega, Nat.add_mod_right,
           Nat.mod_eq_of_lt (by omega)]
@@ -159,10 +159,10 @@ theorem turn_ok : TurnOK tTurnN tTurnP 5200 := by
         refine ⟨by omega, by config_simp; exact p00, ?_, pm, by config_simp; exact pA,
           by config_simp; exact p08⟩
         config_simp
-        rw [p32, p05, i5, hp1 (by rw [p05, i5, p23, h23] at h0; omega)]
+        rw [p32, p05, i5, hp1 (by omega)]
     obtain ⟨q00, q02, qm, qA, q08⟩ := q
     obtain ⟨c₂, k₂, e₂, hk₂, f₂, d₂⟩ := locDir_ok P W c₁ e₁.wb_right
-      (locDPre_of hE hI q00 qm qA (by rw [q02]; exact hpen))
+      (locDPre_of hE hI q00 qm qA (by omega))
     have hMD : ModelDescAt c₁.nmem (c₁.nreg 50000) (Qof P) M := by
       rw [q00, qm]; exact (hI.modelDesc hE).1
     have hd := d₂ M hMD

@@ -37,12 +37,8 @@ theorem wposOf_mem {c : ℕ} (hc : c < 2 * L.length) :
     ∃ x ∈ L, wposOf L c = (recOf x).lpos ∨ wposOf L c = (recOf x).rpos := by
   have hi : c / 2 < L.length := by omega
   refine ⟨L[c / 2], getElem_mem _, ?_⟩
-  have hcr : crec L (c / 2) = recOf L[c / 2] := by
-    unfold crec; rw [getD_eq_getElem _ _ hi]
-  unfold wposOf
-  split_ifs
-  · left; rw [hcr]
-  · right; rw [hcr]
+  have hcr : crec L (c / 2) = recOf L[c / 2] := by grind [crec]
+  grind [wposOf]
 
 /-- The facts about the ends of an attached band chord. -/
 theorem end_facts (hband : InBand C C' Q L) (hL : ChordTriplesOK (chainModel C) Q L)
@@ -50,7 +46,7 @@ theorem end_facts (hband : InBand C C' Q L) (hL : ChordTriplesOK (chainModel C) 
     w.edge < (chainModel C).W.n ∧ BandPos C C' Q w ∧
       (0 ≤ (chainModel C).param Q w ∧ (chainModel C).param Q w < 1) := by
   obtain ⟨hl, hr⟩ := hL.2.2.1 x hx
-  have hb : |(Q.vtx x.1).2| < bnd C C' := hband x hx
+  have hb := hband x hx
   rcases hw with rfl | rfl
   · exact ⟨hl.1, Or.inr ⟨x.1, rfl, hb⟩, hl.2.1, hl.2.2.1⟩
   · exact ⟨hr.1, Or.inr ⟨x.1, rfl, hb⟩, hr.2.1, hr.2.2.1⟩
@@ -171,7 +167,7 @@ theorem transport (h : Twin C C') (hP : C.P.Simple) (hP' : C'.P.Simple)
   have hL' := h.chordTriplesOK hband hL
   have hK := h.keyCongr hband hL
   obtain ⟨E, hperm, hsort⟩ := exists_sorted (chainModel C) Q L
-  have hE : ∀ c ∈ E, c < 2 * L.length := fun c hc => mem_range.1 (hperm.subset hc)
+  have hE : ∀ c ∈ E, c < 2 * L.length := by grind
   obtain ⟨hN, hmap, -⟩ := isNF_goodModel (Or.inl ⟨C, hP, rfl⟩) hL hperm hsort
   obtain ⟨hN', -, -⟩ := isNF_goodModel (Or.inl ⟨C', hP', rfl⟩) hL' hperm (hK.sorted hperm hsort)
   rw [hK.buildNF_eq hE] at hN'

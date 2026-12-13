@@ -30,11 +30,7 @@ theorem dq_end (J : Merge.Junction) :
     unfold rL2 rδ
     have := tpos_lt J.right 0
     split_ifs <;> omega
-  unfold dq
-  split_ifs with h
-  · have : rL2 J = 0 := by omega
-    rw [this, h20 this]; omega
-  · omega
+  grind [dq]
 
 theorem vEnd_eq (J : Merge.Junction) :
     vEnd J = (6 + tpos J.right 0 + rL1 J + rL2 J + rδ J) % (chainModel J.right).W.n := by
@@ -116,7 +112,7 @@ theorem stLab_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
       rw [e1, e2, e3, e4]
     have hl : ∀ q, q ≠ zT → regB c.nmem vEndL c.nreg q = c.nreg q := fun q hq =>
       regB_other _ _ _ (fun i hi => by
-        simp only [vEndL, List.mem_cons, List.not_mem_nil, or_false] at hi
+        simp [vEndL] at hi
         rcases hi with rfl | rfl | rfl <;> exact fun h => hq h.symm)
     refine IRS.seq (K₁ := fposK 3 (c₀.nreg TLR)) (K₂ := 2) (fpos_irs E hI hok hv hl (by omega)
       (le_refl _ |>.trans (by norm_num)) (by simp [vEndL]; omega)) ?_
@@ -162,7 +158,7 @@ theorem stGap_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
   obtain ⟨hg', hL2, hW2⟩ := corr_bounds E
   have hNF := E.hNF₂
   obtain ⟨hRC, -⟩ := regOf_spec hNF
-  have hW1 : 2 ≤ W := by have := E.hWh; unfold hostWords at this; omega
+  have hW1 : 2 ≤ W := by omega
   unfold stGap
   refine IRS.ite (K := fposK 1 (c₀.nreg TLR) + fposK 2 (c₀.nreg TLR) + 3) (fun h => ?_) (fun h => ?_)
   · have hδ : 0 < rδ J := by rw [hK₀.1, g4] at h; exact h
@@ -178,8 +174,7 @@ theorem stGap_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
         subst hi; exact fun h => hq h.symm)
     refine IRS.seq (K₁ := fposK 1 (c₀.nreg TLR)) (K₂ := 1 + (fposK 2 (c₀.nreg TLR) + 2))
       (fpos_irs E hI (side := 1) hok1 hv1 hl1 (by omega) le_rfl (by
-        show c.nreg ALLOC + fposK 1 (c₀.nreg TLR) ≤ W; omega)) ?_ |>.mono
-      (by omega) (fun _ h => h)
+        show c.nreg ALLOC + fposK 1 (c₀.nreg TLR) ≤ W; omega)) ?_ |>.weaken
     rintro c₁ hI₁ hA₁ hA₁' ⟨r1, -, ha1, k1, A1, m1⟩
     have ha1' := ha1 rfl
     refine IRS.seq (K₁ := 1) (IRS.block [.copyN gR fR] hI₁
@@ -213,7 +208,7 @@ theorem stGap_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
       rw [e1, e2, e4]
     have hl2 : ∀ q, q ≠ zT → regB c₂.nmem gap2L c₂.nreg q = c₂.nreg q := fun q hq =>
       regB_other _ _ _ (fun i hi => by
-        simp only [gap2L, List.mem_cons, List.not_mem_nil, or_false] at hi
+        simp [gap2L] at hi
         rcases hi with rfl | rfl <;> exact fun h => hq h.symm)
     have hA2' : c₂.nreg ALLOC = c₁.nreg ALLOC := vo2 ALLOC (by simp [ALLOC, gR, sw])
     refine IRS.seq (K₁ := fposK 2 (c₀.nreg TLR)) (K₂ := 2)
@@ -237,7 +232,7 @@ theorem stGap_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
         (by simp [FPR, FR, zT, fE, fA, fR, gR, sw]) (by simp [ALLOC, gR, sw])]
       exact vR2
     have eR0 : regB c₃.nmem [.copyN (gR + 1) fR, .constN gN 2] c₃.nreg (gR + 0) = c₁.nreg fR := by
-      rw [vo3 (gR + 0) (by simp [gR, sw]) (by simp [gR, gN, sw]), Nat.add_zero, gR3]
+      rw [vo3 (gR + 0) (by omega) (by simp [gR, gN, sw]), Nat.add_zero, gR3]
     have ev : (6 + tpos J.right 0 + rL1 J + rδ J) % (chainModel J.right).W.n =
         (6 + tpos J.right 0 + rL1 J + rδ J) % (chainModel J.right).W.n := rfl
     refine ⟨by rw [show ({ c₃ with nreg := _ } : Config).nreg gN = 2 from vN3], fun i hi => ?_,
@@ -263,16 +258,14 @@ theorem stGap_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
       rw [vo3 _ (by simp [ALLOC, gR, sw]) (by simp [ALLOC, gN, sw])]
       have := A1; have := A3; omega
     · rw [m3 a (by have := A1; omega)]
-      show c₁.nmem a = _
       exact m1 a ha
   · -- no gap
     have hδ : rδ J = 0 := by rw [hK₀.1, g4] at h; omega
     refine (IRS.block [.constN gN 0] hI ⟨⟨iscr_sw (by simp [gN, sw]) (by simp [gN, sw]),
-      Nat.zero_le _⟩, trivial⟩).mono (by unfold fposK; simp) ?_
+      Nat.zero_le _⟩, trivial⟩).mono (by simp) ?_
     rintro c' rfl
     have v0 : regB c.nmem [.constN gN 0] c.nreg gN = 0 := by simp [regB, regI]
-    have vo : ∀ q, q ≠ gN → regB c.nmem [.constN gN 0] c.nreg q = c.nreg q := fun q h => by
-      simp [regB, regI, upd_other _ _ _ h]
+    have vo : ∀ q, q ≠ gN → regB c.nmem [.constN gN 0] c.nreg q = c.nreg q := by simp [regB, regI, upd]; grind
     refine ⟨by show regB _ _ _ gN ≤ 2; rw [v0]; norm_num, fun i hi => ?_, fun V hV => ?_,
       fun r hr hfp hgr hra => ?_, ?_, fun _ _ => rfl⟩
     · exact absurd hi (by show ¬ i < regB _ _ _ gN; rw [v0]; omega)

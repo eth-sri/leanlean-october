@@ -41,18 +41,12 @@ theorem attach_disj {W W' : Polygon} {y a b : ℝ} (hab : a < b) {p p' : ℕ} {t
   obtain ⟨-, -, -, hmem, r1, hr1, hs1⟩ := h1
   obtain ⟨-, -, -, -, r2, hr2, hs2⟩ := h2
   obtain ⟨x, hxc, hne, hxd⟩ := Extract.exists_near_mem hab hmem (lt_min hr1 hr2)
-  exact hdisj x (hs1 x hxc hne (lt_of_lt_of_le hxd (min_le_left _ _)))
-    (hs2 x hxc (hpt ▸ hne) (hpt ▸ lt_of_lt_of_le hxd (min_le_right _ _)))
-
-/-- The right endpoint of a horizontal segment written as a segment of two points is one of
-them. -/
+  grind
 theorem right_end_of_segment {a' b' : Point} {y a b : ℝ} (hab : a < b) (hy : a'.2 = b'.2)
     (h : hseg y a b = Chazelle.segment a' b') : ((b, y) : Point) = a' ∨ ((b, y) : Point) = b' := by
   rw [Visibility.segment_horizontal_eq_hseg hy] at h
   obtain ⟨h1, -, h2⟩ := Merge.hseg_inj hab.le h
-  rcases le_total a'.1 b'.1 with hl | hl
-  · right; rw [max_eq_right hl] at h2; exact Prod.ext h2 (h1.trans hy)
-  · left; rw [max_eq_left hl] at h2; exact Prod.ext h2 h1
+  grind
 
 section
 
@@ -76,12 +70,12 @@ include Y
 
 /-- Host point `k` is the point of the host description. -/
 theorem hpt_eval {k : ℕ} (hk : k < xK) : C.P.vtx k = (hpt (Qof P).n xH k).eval (Qof P) := by
-  rw [Y.vtx_sig hk, hostPoly_vtx (sig_lt li (by have := Y.three; omega) _ _),
-    rep_eval Y.X.hQ Y.X.hFam Y.X.hne Y.X.hR Y.X.hli Y.X.hdh (sig_lt li (by have := Y.three; omega) _ _)
+  rw [Y.vtx_sig hk, hostPoly_vtx (sig_lt li (by omega) _ _),
+    rep_eval Y.X.hQ Y.X.hFam Y.X.hne Y.X.hR Y.X.hli Y.X.hdh (sig_lt li (by omega) _ _)
       (Y.hrep k hk)]
 
 theorem hidx_lt {k : ℕ} (hkK : k < xK) : hidx (hpt (Qof P).n xH k) < (Qof P).n := by
-  have hσ : sig li xK i0 k < xK := sig_lt li (by have := Y.three; omega) i0 k
+  have hσ : sig li xK i0 k < xK := sig_lt li (by omega) i0 k
   rcases Y.hrep k hkK with ⟨-, h⟩ | ⟨-, h', hh', -, (⟨-, -, h⟩ | ⟨-, h⟩)⟩ <;> rw [h]
   · exact ivB_lt li (by
       have hb := hostKeys_bounds (hk_mem (walkAx_interiorModel Y.X.hQ) Y.X.hFam.2.1 Y.X.hFam.1
@@ -90,8 +84,7 @@ theorem hidx_lt {k : ℕ} (hkK : k < xK) : hidx (hpt (Qof P).n xH k) < (Qof P).n
           (interiorModel (Qof P)).W.n := lt_of_le_of_lt (Nat.floor_le hb.1) hb.2
       rw [show (interiorModel (Qof P)).W.n = (Qof P).n from walk_n _] at this
       exact_mod_cast this)
-  · exact hh'
-  · exact hh'
+  all_goals exact hh'
 
 /-- **The data of a chord record** of `NR`: a horizontal chord `hseg y A B` (`A < B`) at the height
 of its vertex, attached at its two walk positions, whose points are its ends. -/
@@ -114,19 +107,13 @@ theorem chord_data {i : ℕ} (hi : i < NR.nChords) :
       rfl⟩
   have hadm := hFam.2.1 hmemF
   obtain ⟨y, a, b, hIC, -, hceq⟩ := hFam.2.1 hmemF
-  set A := ((chainModel C).pos (Qof P) (NR.chord i).lpos).1 with hAdef
-  set B := ((chainModel C).pos (Qof P) (NR.chord i).rpos).1 with hBdef
+  set A := ((chainModel C).pos (Qof P) (NR.chord i).lpos).1
+  set B := ((chainModel C).pos (Qof P) (NR.chord i).rpos).1
   have hc : (NR.chord i).toSet (chainModel C) (Qof P) = hseg ((Qof P).vtx (NR.chord i).h).2 A B := rfl
   obtain ⟨e1, e2, e3⟩ := Merge.hseg_inj hIC.lt.le (hceq.symm.trans hc)
   have hAB : A < B := by rw [← e2, ← e3]; exact hIC.lt
   obtain ⟨hl, hr⟩ := hatt i hi
   rw [hc] at hl hr
-  have hpl : sidePt (C.sideWalk C.sideBeta) (NR.chord i).lp
-      ((chainModel C).param (Qof P) (NR.chord i).lpos) = (chainModel C).pos (Qof P) (NR.chord i).lpos :=
-    rfl
-  have hpr : sidePt (C.sideWalk C.sideBeta) (NR.chord i).rp
-      ((chainModel C).param (Qof P) (NR.chord i).rpos) = (chainModel C).pos (Qof P) (NR.chord i).rpos :=
-    rfl
   refine ⟨A, B, hAB, hc, hh i hi, hadm, hl, hr, ?_, ?_⟩
   · have hm : sidePt (C.sideWalk C.sideBeta) (NR.chord i).lp
         ((chainModel C).param (Qof P) (NR.chord i).lpos) ∈ hseg ((Qof P).vtx (NR.chord i).h).2 A B :=
@@ -193,7 +180,7 @@ theorem tZ_iff {h : ℕ} (hh : h < (Qof P).n) {A B : ℝ} (hAB : A < B) {p : ℕ
       rw [hT] at hheight
       have htop : C.top = C.P.vtx C.topIdx := by
         have := Y.X.hCm
-        unfold Chain.top; exact chain_vertex_eq Y.X.hCs (by have := C.topIdx_le; omega)
+        unfold Chain.top; exact chain_vertex_eq Y.X.hCs (by omega)
       rw [← htop] at hheight
       have := C.top_snd_lt_radius
       nlinarith
@@ -202,7 +189,7 @@ theorem tZ_iff {h : ℕ} (hh : h < (Qof P).n) {A B : ℝ} (hAB : A < B) {p : ℕ
     rw [Chazelle.Chain.sidePt_zero, hv0] at hz
     unfold tZ
     by_contra hne
-    exact Y.X.hdh _ _ hh (Y.hidx_lt (by omega)) hne (by rw [← hz, hheight])
+    exact Y.X.hdh _ _ hh (Y.hidx_lt (by omega)) hne (by linarith)
 
 /-- **An end at a regular inner position: the chord meets `R`.** -/
 theorem meet_of_regIn {h : ℕ} (hh : h < (Qof P).n) {A B : ℝ} (hAB : A < B) {p : ℕ} {t : ℝ}
@@ -213,8 +200,7 @@ theorem meet_of_regIn {h : ℕ} (hh : h < (Qof P).n) {A B : ℝ} (hAB : A < B) {
   have h3 := Y.three
   have hm1 := C.one_le
   obtain ⟨h6, hp, hlast, hirr, hside⟩ := hreg
-  have hA : decide (tU C.m C.topIdx C.sideBeta p < C.m) = li := by
-    cases li <;> simp_all
+  have hA : decide (tU C.m C.topIdx C.sideBeta p < C.m) = li := by simp_all
   have htz := Y.tZ_iff hh hAB hat h6 hp
   have ht0 := hat.2.1
   have ht1 := hat.2.2.1
@@ -223,7 +209,7 @@ theorem meet_of_regIn {h : ℕ} (hh : h < (Qof P).n) {A B : ℝ} (hAB : A < B) {
   · have hp' : p < 2 * C.m + 6 := by
       rcases lt_or_eq_of_le hp with h' | h'
       · exact h'
-      · exact absurd (htz.1 (hlast h')) ht0'.ne'
+      · simp_all
     obtain ⟨hpt, hsec⟩ := Y.inner_edge h6 hp' ⟨ht0', ht1⟩ hA
     exact meet_of_attach Y hcs (ExtG.attach_of_sector hpt.symm (fun x hx => (hsec x).1 hx)
       (by rw [Y.gn]; exact sig_lt li (by omega) _ _) ht0 ht1 hat)
@@ -258,12 +244,12 @@ theorem kept_ends {h : ℕ} {A B : ℝ} (hAB : A < B)
       ∃ q s, SideAttach xG (hseg ((Qof P).vtx h).2 A B) q s ∧
         sidePt xG q s = ((B, ((Qof P).vtx h).2) : Point) := by
   have hadm := Y.adm_G hc hk
-  have hMH : WalkAx (interiorModel xG) := walkAx_interiorModel Y.gSimple
+  have hMH := walkAx_interiorModel Y.gSimple
   have hW : (interiorModel xG).W = xG :=
     DownDrv.interiorWalk_hostPoly Y.X.hQ Y.X.hFam Y.X.hne Y.X.hR
   obtain ⟨a', b', -, hseg', hy, -, hEa, hEb⟩ := hMH.ends _ hadm
   rw [hW] at hEa hEb
-  refine ⟨?_, ?_⟩
+  constructor
   · rcases DownDrv.left_end_of_segment hAB hy hseg' with e | e
     · obtain ⟨q, s, h1, h2⟩ := hEa.1; exact ⟨q, s, h1, h2.trans e.symm⟩
     · obtain ⟨q, s, h1, h2⟩ := hEb.1; exact ⟨q, s, h1, h2.trans e.symm⟩
@@ -280,8 +266,6 @@ theorem end_ok {h : ℕ} {A B : ℝ} (hAB : A < B) {p : ℕ} {t : ℝ}
     6 ≤ p ∧ p ≤ 2 * C.m + 6 ∧ (p = 2 * C.m + 6 → t = 0) ∧
       (¬ (t = 0 ∧ (tU C.m C.topIdx C.sideBeta p = 0 ∨ tU C.m C.topIdx C.sideBeta p = C.m)) →
         decide (tU C.m C.topIdx C.sideBeta p < C.m) = li) := by
-  have hm := Y.hm
-  have h3 := Y.three
   have ⟨hpW, ht0, ht1, _⟩ := hat
   have ⟨hqG, hs0, hs1, _⟩ := hG
   rw [Y.gn] at hqG
@@ -294,26 +278,24 @@ theorem end_ok {h : ℕ} {A B : ℝ} (hAB : A < B) {p : ℕ} {t : ℝ}
     by_contra hne; exact hbox (Or.inr ⟨h', lt_of_le_of_ne ht0 (Ne.symm hne)⟩)
   refine ⟨h6, hp, hlast, fun hreg => ?_⟩
   by_contra hside
-  have hA : decide (tU C.m C.topIdx C.sideBeta p < C.m) = !li := by
-    generalize decide (tU C.m C.topIdx C.sideBeta p < C.m) = d at hside ⊢
-    cases li <;> cases d <;> simp_all
-  have hGn : (xG).n = xK := Y.gn
+  have hA : decide (tU C.m C.topIdx C.sideBeta p < C.m) = !li := by grind
+  have hGn := Y.gn
   rcases ht0.lt_or_eq with ht0' | ht0'
   · have hp' : p < 2 * C.m + 6 := by
       rcases lt_or_eq_of_le hp with h' | h'
       · exact h'
-      · exact absurd (hlast h') ht0'.ne'
+      · simp_all
     obtain ⟨hpt', hsec⟩ := Y.outer_edge h6 hp' ⟨ht0', ht1⟩ hA
-    obtain ⟨hq, hs⟩ := FactsInterior.pos_unique Y.gSimple (by rw [hGn]; exact hqG)
+    obtain ⟨hq, hs⟩ := FactsInterior.pos_unique Y.gSimple (by omega)
       (by rw [hGn]; exact sig_lt li (by omega) _ _) hs0 hs1 (by linarith) (by linarith)
       (hpt.trans hpt')
     subst hq hs
     exact attach_disj hAB hat hG hpt' hsec
   · subst ht0'
-    have hu0 : tU C.m C.topIdx C.sideBeta p ≠ 0 := fun h0 => hreg ⟨rfl, Or.inl h0⟩
-    have hum : tU C.m C.topIdx C.sideBeta p ≠ C.m := fun h0 => hreg ⟨rfl, Or.inr h0⟩
+    have hu0 : tU C.m C.topIdx C.sideBeta p ≠ 0 := by simp_all
+    have hum : tU C.m C.topIdx C.sideBeta p ≠ C.m := by simp_all
     obtain ⟨hpt', hsec⟩ := Y.outer_vtx h6 hp hu0 hum hA
-    obtain ⟨hq, hs⟩ := FactsInterior.pos_unique Y.gSimple (by rw [hGn]; exact hqG)
+    obtain ⟨hq, hs⟩ := FactsInterior.pos_unique Y.gSimple (by omega)
       (by rw [hGn]; exact sig_lt li (by omega) _ _) hs0 hs1 le_rfl one_pos (hpt.trans hpt')
     subst hq hs
     exact attach_disj hAB hat hG hpt' hsec
@@ -322,19 +304,15 @@ theorem end_ok {h : ℕ} {A B : ℝ} (hAB : A < B) {p : ℕ} {t : ℝ}
 theorem sig_ends : (sig li xK i0 0 = g ∧ sig li xK i0 C.m = (g + 1) % xK) ∨
     (sig li xK i0 0 = (g + 1) % xK ∧ sig li xK i0 C.m = g) := by
   have hm := Y.hm
-  have h3 := Y.three
   have hgi := Y.hgi
   have hg := Y.hg
   have e1 : (i0 + (xK - 1)) % xK = g := by
     rw [← Nat.mod_add_mod, ← hgi, Nat.mod_add_mod, show g + 1 + (xK - 1) = g + xK by omega,
       Nat.add_mod_right, Nat.mod_eq_of_lt hg]
-  have e2 : (i0 + 0) % xK = (g + 1) % xK := by rw [add_zero, hgi]
+  have e2 : (i0 + 0) % xK = (g + 1) % xK := by simp_all
   unfold sig rho
   cases li
-  · left; simp only [Bool.false_eq_true, ite_false]
-    rw [Nat.sub_zero, e1, hm, show xK - 1 - (xK - 1) = 0 by omega, e2]; exact ⟨rfl, rfl⟩
-  · right; simp only [ite_true]
-    rw [e2, hm, e1]; exact ⟨rfl, rfl⟩
+  all_goals simp_all
 
 /-- **Not both ends of a kept chord are at the chain ends.** -/
 theorem not_both_irr {h : ℕ} {A B : ℝ} (hAB : A < B)
@@ -349,9 +327,7 @@ theorem not_both_irr {h : ℕ} {A B : ℝ} (hAB : A < B)
   obtain ⟨y', a', b', hIC, heq⟩ := hadm
   obtain ⟨rfl, rfl, rfl⟩ := Merge.hseg_inj hAB.le heq
   -- the two ends are the two ends of the chord gap edge
-  have hne : kL ≠ kR := by
-    intro e; rw [e, hzR] at hzL
-    have := congrArg Prod.fst hzL; simp at this; linarith
+  have hne : kL ≠ kR := by grind
   have hends : (C.P.vtx kL = (xG).vtx g ∧ C.P.vtx kR = (xG).vtx ((g + 1) % xK)) ∨
       (C.P.vtx kL = (xG).vtx ((g + 1) % xK) ∧ C.P.vtx kR = (xG).vtx g) := by
     rw [Y.vtx_sig (by omega), Y.vtx_sig (by omega)]
@@ -366,10 +342,10 @@ theorem not_both_irr {h : ℕ} {A B : ℝ} (hAB : A < B)
     have hmem : ((x, ((Qof P).vtx h).2) : Point) ∈ Chazelle.segment (C.P.vtx kL) (C.P.vtx kR) := by
       rw [hzL, hzR, Visibility.segment_horizontal_eq_hseg
         (a := ((A, ((Qof P).vtx h).2) : Point)) (b := ((B, ((Qof P).vtx h).2) : Point)) rfl]
-      simp only [min_eq_left hAB.le, max_eq_right hAB.le]
+      simp [min_eq_left hAB.le, max_eq_right hAB.le]
       exact ⟨rfl, hxa.le, hxb.le⟩
     rcases hends with ⟨e1, e2⟩ | ⟨e1, e2⟩
-    · rwa [e1, e2] at hmem
+    · simp_all
     · rw [e1, e2] at hmem; rwa [Chazelle.Geometry.segment_comm]
   have hmid := hIC.open_mem ((A + B) / 2) (by linarith) (by linarith)
   exact hmid.2 (hedge _ (by linarith) (by linarith))
@@ -403,7 +379,7 @@ theorem kept_iff {i : ℕ} (hi : i < NR.nChords) :
       · rcases hk0 with h0 | h0
         · exact Or.inl ((tK_eq_zero_iff _ hm1 p).1 h0)
         · exact Or.inr ((tK_eq_m_iff _ hm1 p).1 h0)
-      · rw [← hside]; simp
+      · grind
     by_cases hirrL : (chainModel C).param (Qof P) (NR.chord i).lpos = 0 ∧
         (tU C.m C.topIdx C.sideBeta (NR.chord i).lp = 0 ∨
           tU C.m C.topIdx C.sideBeta (NR.chord i).lp = C.m)

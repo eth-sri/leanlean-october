@@ -29,11 +29,11 @@ theorem corr_left0 (hP : J.P.Simple) {S₁ : Set (Set Point)}
     Corr0 (chainModel J.whole) (chainModel J.left) (F₁plus J S₁) S₁
       (6 + tpos J.whole (J.m₁ + 2 * J.m₂)) (6 + tpos J.left J.m₁) (lL1 J) (lL2 J) (lδ J) := by
   unfold lL1 lL2 lδ
-  set C := J.whole with hC
+  set C := J.whole
   set C₁ := J.left with hC₁
-  set W := (chainModel C).W with hW
+  set W := (chainModel C).W
   set W₁ := (chainModel C₁).W with hW₁
-  have hn : W.n = 2 * C.m + 7 := cm_n C
+  have hn := cm_n C
   have hn₁ : W₁.n = 2 * C₁.m + 7 := cm_n C₁
   have hwm : C.m = J.m₁ + J.m₂ := rfl
   have hm1 : C₁.m = J.m₁ := rfl
@@ -51,8 +51,8 @@ theorem corr_left0 (hP : J.P.Simple) {S₁ : Set (Set Point)}
   have hM := walkAx_chainModel (C := C) hP
   have hM₁ := walkAx_chainModel (C := C₁) hP
   have hR : C₁.radius = C.radius := FuseMath.radius_of_P J rfl
-  have hg : 6 + τ < W.n := by rw [hn]; omega
-  have hg' : 6 + τ' < W₁.n := by rw [hn₁]; omega
+  have hg : 6 + τ < W.n := by linarith
+  have hg' : 6 + τ' < W₁.n := by omega
   have hv0 : W₁.vtx (6 + τ') = J.shared := by
     have := walk_tour C₁ J.m₁ 0 (by omega)
     rw [add_zero, Nat.mod_eq_of_lt hg', tourV_left_zero] at this
@@ -65,11 +65,8 @@ theorem corr_left0 (hP : J.P.Simple) {S₁ : Set (Set Point)}
     have hvx := off_vertexEnd C₁ hP hp ht ht1 heq
     rw [show C₁.m = J.m₁ from rfl, ← hτ'_def, ← hW₁] at hvx
     rcases hvx with h | ⟨h0, h⟩
-    · rw [h] at hpos; exact lt_irrefl _ hpos
-    · have := hL h0
-      have hc1 : (C₁.m : ℝ) = (J.m₁ : ℝ) := rfl
-      rw [h] at hlt
-      linarith
+    · linarith
+    · grind
   have htrans : ∀ c ∈ S₁, ∀ q ∈ c, q ∉ (chainModel C₁).D → q ≠ W₁.vtx (6 + τ') →
       ∃ e ∈ F₁plus J S₁, q ∈ e ∧ e ⊆ c := by
     rw [hv0]; exact trans_left J hP hS₁

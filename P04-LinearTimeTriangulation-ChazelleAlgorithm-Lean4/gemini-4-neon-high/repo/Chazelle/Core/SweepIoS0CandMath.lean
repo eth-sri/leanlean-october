@@ -40,27 +40,20 @@ direction `d`, and `z ≠ o`, then `z` is the first hit from `o`, at a positive 
 theorem origin_ray (C : Chain) {o z : Point} {d : ℝ} (_hd : d = 1 ∨ d = -1)
     (hz : z ∈ Merge.shoot C o d) (hzd : z ∉ C.dom) (hne : z ≠ o) :
     0 < C.hitParam o d ∧ z = rayPt o d (C.hitParam o d) := by
-  set h := C.hitParam o d with hh
-  have h0 : 0 ≤ h := Merge.hitParam_nonneg C o d
+  set h := C.hitParam o d
+  have h0 := Merge.hitParam_nonneg C o d
   obtain ⟨s, hs0, hs1, hzs⟩ := hz
-  simp only [rayPt_fst, rayPt_snd, sub_self, mul_zero, add_zero] at hzs
+  simp [rayPt_fst, rayPt_snd, sub_self, mul_zero, add_zero] at hzs
   have hzs' : z = rayPt o d (s * h) := by
-    rw [hzs]; ext <;> simp only [rayPt_fst, rayPt_snd]; ring
+    rw [hzs]; ext <;> simp [rayPt_fst, rayPt_snd]; ring
   have hsh : 0 < s * h := by
     rcases (mul_nonneg hs0 h0).lt_or_eq with h1 | h1
     · exact h1
     · exfalso; apply hne; rw [hzs', ← h1]; ext <;> simp
-  have hle : h ≤ s * h := Chain.hitParam_le_of_not_mem_dom C o d hsh (by rw [← hzs']; exact hzd)
-  have hpos : 0 < h := by
-    rcases h0.lt_or_eq with h1 | h1
-    · exact h1
-    · rw [← h1, mul_zero] at hsh; exact absurd hsh (lt_irrefl _)
-  have hs : s = 1 := by
-    have : 1 * h ≤ s * h := by linarith
-    have := le_of_mul_le_mul_right this hpos
-    linarith
-  refine ⟨hpos, ?_⟩
-  rw [hzs', hs, one_mul]
+  have hle := Chain.hitParam_le_of_not_mem_dom C o d hsh (by grind)
+  have hpos : 0 < h := by nlinarith
+  have hs : s = 1 := by nlinarith
+  simp_all
 
 /-- The origin as a point of the ray from `z` in the opposite direction. -/
 theorem origin_back {o : Point} {d τ : ℝ} {z : Point} (hz : z = rayPt o d τ) :
@@ -90,26 +83,25 @@ theorem cand_unique {J : Merge.Junction} {o₁ o₂ z : Point} {d : ℝ} (hd : d
   set t₂ := J.whole.hitParam o₂ d
   have hy : o₁.2 = o₂.2 := by
     have a := congrArg Prod.snd e₁; have b := congrArg Prod.snd e₂
-    simp only [rayPt_snd] at a b; rw [← a, ← b]
+    simp [rayPt_snd] at a b; rw [← a, ← b]
   have hx : o₁.1 + d * t₁ = o₂.1 + d * t₂ := by
     have a := congrArg Prod.fst e₁; have b := congrArg Prod.fst e₂
-    simp only [rayPt_fst] at a b; rw [← a, ← b]
-  have hdd : d * d = 1 := by rcases hd with rfl | rfl <;> norm_num
-  -- the nearer origin blocks the chord of the farther one
+    simp [rayPt_fst] at a b; rw [← a, ← b]
+  have hdd : d * d = 1 := by grind
   have key : ∀ (a b : Point) (ta tb : ℝ), a.2 = b.2 → a.1 + d * ta = b.1 + d * tb →
       0 < ta → ta < tb → tb = J.whole.hitParam b d → a ∉ J.whole.dom → False := by
     intro a b ta tb hab hxab h0 hlt htb ha
     have hpt : a = rayPt b d (tb - ta) := by
       ext
-      · simp only [rayPt_fst]; linear_combination hxab
-      · simp only [rayPt_snd]; exact hab
+      · simp [rayPt_fst]; linear_combination hxab
+      · simp [rayPt_snd]; exact hab
     have := Chain.hitParam_le_of_not_mem_dom J.whole b d (t := tb - ta) (by linarith)
-      (by rw [← hpt]; exact ha)
+      (by grind)
     linarith
   rcases lt_trichotomy t₁ t₂ with hl | he | hl
   · exact (key o₁ o₂ t₁ t₂ hy hx p₁ hl rfl h₁.1).elim
   · ext
-    · rw [he] at hx; linarith
+    · simp_all
     · exact hy
   · exact (key o₂ o₁ t₂ t₁ hy.symm hx.symm p₂ hl rfl h₂.1).elim
 
@@ -173,7 +165,7 @@ theorem stopOrig_not_dom (J : Merge.Junction) {Q : Polygon} {N : NF}
     by_cases h1 : kind = 1
     · rw [ite_eq_left h1]
       have := hk h1
-      exact endOrigin_not_dom J hN (by split_ifs <;> omega)
+      exact endOrigin_not_dom J hN (by grind)
     · rw [ite_eq_right h1]; exact right_not_dom J J.right.top_mem_set
 
 /-- The chord of a stop record is the chord seen from its origin. -/

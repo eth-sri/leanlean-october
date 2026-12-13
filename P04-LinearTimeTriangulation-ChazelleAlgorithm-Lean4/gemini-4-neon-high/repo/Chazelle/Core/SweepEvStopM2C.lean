@@ -84,9 +84,7 @@ theorem m2cSet_val (m f : ℕ → ℕ) {e h : ℕ} (_he : e ≠ lE ∧ e ≠ lH)
   have n2 : lE ≠ lD := by unfold lE lD sw; omega
   have n3 : lH ≠ lD := by unfold lH lD sw; omega
   have nb : oB ≠ lE ∧ oB ≠ lH := by unfold oB lE lH sw; omega
-  refine ⟨?_, ?_, ?_, fun q h1 h2 h3 => ?_⟩ <;>
-    simp [m2cSet, regB, regI, upd, nb.1,
-      nb.2, *]
+  simp [m2cSet, nb.1, nb.2, regB, regI, upd]; grind
 
 theorem m2cSet_ok (m f : ℕ → ℕ) (e h : ℕ) : okB W m (m2cSet e h) f :=
   ⟨iscr_sw (by unfold lE sw; norm_num) (by unfold lE sw; norm_num),
@@ -104,8 +102,7 @@ theorem m2cK_le (T Fg D : ℕ) : m2cK T Fg D + 4 ≤ (κGen D + 40000) * (Fg + T
   have h4 : 40000 ≤ 40000 * (Fg + T + 1) := Nat.le_mul_of_pos_right _ (Nat.succ_pos _)
   rw [h3]
   have e : m2cK T Fg D + 4 = (lhRunK T Fg D + 7) + 35016 := by unfold m2cK; ring
-  rw [e]
-  exact Nat.add_le_add (h1.trans h2) (le_trans (by norm_num) h4)
+  omega
 
 end
 

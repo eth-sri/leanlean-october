@@ -80,11 +80,7 @@ theorem arrB_exec {c : Config} (hw : WordsBounded W c) {rOut rOff rIn rA o f i a
       c'.nreg 130553 = a ∧ (∀ r, ¬ (130550 ≤ r ∧ r ≤ 130553) → c'.nreg r = c.nreg r) ∧
       c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
   unfold arrB
-  exec_block
-  · rw [hO, hf]; exact hwo
-  · refine ⟨rfl, ‹_›, rfl, ?_, ?_, ?_, ?_, fun r hr => ?_, rfl, rfl, rfl⟩
-    all_goals simp only [Machine.upd_apply]
-    all_goals split_ifs <;> omega
+  exec_block_grind
 
 theorem affP_exec {c : Config} (hw : WordsBounded W c) (hone : c.nreg 130001 = 1)
     (hzero : c.nreg 130009 = 0) {rOut rOff rA o f a N : ℕ}
@@ -95,8 +91,8 @@ theorem affP_exec {c : Config} (hw : WordsBounded W c) (hone : c.nreg 130001 = 1
       ∀ i, i < N → c'.nmem (o + f + i) = a + i := by
   unfold affP
   obtain ⟨c1, k1, e1, hk1, hw1, hm1, r0, r1, r2, r3, hr1, hrr1, hrm1, ho1⟩ :=
-    arrB_exec (P := P) hw (rIn := 130009) hO hf hzero ha hN (by omega) (by omega) h2
-  obtain ⟨c', k, e, hk, hw', hf', hv⟩ := affStmt_exec (P := P) hw1
+    arrB_exec hw (rIn := 130009) hO hf hzero ha hN (by omega) (by omega) h2
+  obtain ⟨c', k, e, hk, hw', hf', hv⟩ := affStmt_exec hw1
     (by rw [hr1 _ (by omega)]; exact hone) r0 r2 r3 (by omega) hwa
   refine ⟨c', k1 + k, .seq e1 e, by omega, hw', ?_, hv⟩
   refine PFr.trans ⟨fun r hr => hr1 r (fun h => hr (by unfold ArrPRG; omega)), hrr1, hrm1, ho1,
@@ -114,8 +110,8 @@ theorem shP_exec {c : Config} (hw : WordsBounded W c) (hone : c.nreg 130001 = 1)
       ∀ j, j < N → c'.nmem (o + f + j) = a + c.nmem (i + j) := by
   unfold shP
   obtain ⟨c1, k1, e1, hk1, hw1, hm1, r0, r1, r2, r3, hr1, hrr1, hrm1, ho1⟩ :=
-    arrB_exec (P := P) hw hO hf hi ha hN (by omega) h1 h2
-  obtain ⟨c', k, e, hk, hw', hf', hv⟩ := shStmt_exec (P := P) hw1
+    arrB_exec hw hO hf hi ha hN (by omega) h1 h2
+  obtain ⟨c', k, e, hk, hw', hf', hv⟩ := shStmt_exec hw1
     (by rw [hr1 _ (by omega)]; exact hone) r0 r1 r2 r3 (by omega) hwi hd
     (fun j hj => by rw [hm1]; exact hwa j hj)
   refine ⟨c', k1 + k, .seq e1 e, by omega, hw', ?_, fun j hj => by rw [hv j hj, hm1]⟩
@@ -133,8 +129,8 @@ theorem eqP_exec {c : Config} (hw : WordsBounded W c) (hone : c.nreg 130001 = 1)
       ∀ j, j < N → c'.nmem (o + f + j) = if c.nmem (i + j) = j then 1 else 0 := by
   unfold eqP
   obtain ⟨c1, k1, e1, hk1, hw1, hm1, r0, r1, r2, r3, hr1, hrr1, hrm1, ho1⟩ :=
-    arrB_exec (P := P) hw hO hf hi hzero hN (by omega) h1 (by omega)
-  obtain ⟨c', k, e, hk, hw', hf', hv⟩ := eqStmt_exec (P := P) hw1
+    arrB_exec hw hO hf hi hzero hN (by omega) h1 (by omega)
+  obtain ⟨c', k, e, hk, hw', hf', hv⟩ := eqStmt_exec hw1
     (by rw [hr1 _ (by omega)]; exact hone) (by rw [hr1 _ (by omega)]; exact hzero) r0 r1 r2
     (by omega) hwi hd
   refine ⟨c', k1 + k, .seq e1 e, by omega, hw', ?_, fun j hj => by rw [hv j hj, hm1]⟩
@@ -413,15 +409,15 @@ theorem teSet_iff {g : GV} {F : Type} {M : CombMap (Fin g.μ) F (Fin g.N)} {T : 
     intro v hv
     have h1 := hA.par_eq v hv
     have h2 := hA.map.opp (hA.par_lt v hv)
-    have : T.par v = M.opp ⟨m (g.base 4 + v), hA.par_lt v hv⟩ := Fin.ext (by rw [h1, h2])
+    have : T.par v = M.opp ⟨m (g.base 4 + v), hA.par_lt v hv⟩ := Fin.ext (by omega)
     rw [this, M.opp_opp]
   constructor
   · rintro ⟨v, h1, h2, h3⟩
-    have hv : (⟨v, h2⟩ : Fin g.μ) ≠ T.root := (hr ⟨v, h2⟩).mpr h1
+    have hv := (hr ⟨v, h2⟩).mpr h1
     refine ⟨⟨v, h2⟩, hv, ?_⟩
     rcases h3 with h3 | h3
-    · right; apply Fin.ext; rw [hopp _ hv]; exact h3
-    · left; apply Fin.ext; rw [hA.par_eq _ hv]; exact h3
+    · right; apply Fin.ext; rwa [hopp _ hv]
+    · left; apply Fin.ext; rwa [hA.par_eq _ hv]
   · rintro ⟨v, hv, h3⟩
     refine ⟨v, (hr v).mp hv, v.2, ?_⟩
     rcases h3 with h3 | h3
@@ -539,24 +535,24 @@ theorem stageB1_exec {g : GV} {F : Type} [Fintype F] [DecidableEq F]
   obtain ⟨c2, k2, x2, hk2, hw2, hf2, hfpi2⟩ := fpiP_exec (P := P) hw1 (hGR f1) hfp1 hW
   have f2 := f1.trans (hmono hf2 (fun a h => by omega))
   have hfp2 : ∀ d : Fin g.N, c2.nmem (g.base 7 + d) = M.fperm d := fun d => by
-    rw [hf2.2.2.2.2 _ (by have := d.2; omega)]; exact hfp1 d
+    rw [hf2.2.2.2.2 _ (by omega)]; exact hfp1 d
   -- ATT
   obtain ⟨c3, k3, x3, hk3, hw3, hf3, hatt3⟩ := attP_exec (P := P) hw2 (hGR f2) hfp2 hW
   have f3 := f2.trans (hmono hf3 (fun a h => by omega))
   -- the representatives
-  set fpf : ℕ → ℕ := fun y => c2.nmem (g.base 7 + y) with hfpf
+  set fpf : ℕ → ℕ  := fun y => c2.nmem (g.base 7 + y)
   have hinj : InjOn fpf g.N := fp_injOn (fun d => hfp2 d)
   obtain ⟨a, ha, hatt⟩ := att_fun (M := M) (att := fun d => c3.nmem (g.base 9 + d))
     (fun d => by
       show c3.nmem (g.base 9 + d) < g.N
       rw [hatt3 d d.2]; exact lt_of_le_of_lt (minOrb_le _) d.2)
     (fun d h => by
-      have e1 : c3.nmem (g.base 9 + d) = minOrb fpf d := hatt3 d d.2
+      have e1 := hatt3 d d.2
       have ho := minOrb_orb (f := fpf) (d : ℕ)
       obtain ⟨i, hi⟩ := ho
       have hm : minOrb fpf d < g.N := lt_of_le_of_lt (minOrb_le _) d.2
       obtain ⟨j, hj, hij⟩ := exists_lt_per_of_iterate hinj hm i
-      have := (face_orbit (M := M) (fp := fpf) (fun e => hfp2 e) ⟨_, hm⟩ d).mpr
+      have := (face_orbit (M := M) (fp := fpf) hfp2 ⟨_, hm⟩ d).mpr
         ⟨j, hj, by rw [← hij, hi]⟩
       rw [show (⟨c3.nmem (g.base 9 + d), h⟩ : Fin g.N) = ⟨minOrb fpf d, hm⟩ from Fin.ext e1]
       exact this.symm)

@@ -63,7 +63,7 @@ theorem ctxW (hA : AEnv P W X Ok J H N₁ N₂ E c₀) (hI : IInv W c₀ c) :
   obtain ⟨-, -, -, -, hJ, hJWF, -⟩ := hA.hst
   have h0 : ChainCtx P W c₀ (sw 2) J.whole :=
     ⟨hA.hG, hA.hWh, hJWF.2.2.1, ⟨H, hJ.2.2, hA.hostReg⟩, hA.hP, hA.hWm⟩
-  exact h0.transport (hI.hin _ (by unfold IFix sw; omega)) hI.hm hI.hA
+  exact h0.transport (hI.hin _) hI.hm hI.hA
 
 /-- The predicate of the search reads only the two words of the record. -/
 theorem lsPr_congr {m m' : ℕ → ℕ} {AL G : ℕ} {x : WPos} {j : ℕ}
@@ -74,7 +74,6 @@ theorem lsPr_congr {m m' : ℕ → ℕ} {AL G : ℕ} {x : WPos} {j : ℕ}
 /-- The block setting the target of the search. -/
 def lsIn : List Instr := [.copyN S0C.lsxE zP, .copyN S0C.lsxH zPh]
 
-set_option maxHeartbeats 4000000 in
 /-- **The binary search at the arrival position of the query point.** -/
 theorem search_irs {ls : Stmt} {κL : ℕ} (hls : LSBody ls κL)
     (hA : AEnv P W X Ok J H N₁ N₂ E c₀) (hI : IInv W c₀ c) {z : Point} (hz : z ∈ J.left.set)
@@ -99,16 +98,12 @@ theorem search_irs {ls : Stmt} {κL : ℕ} (hls : LSBody ls κL)
       trivial⟩) ?_
   rintro c₁ hI₁ hA₁ hA₁' rfl
   set c₁ : Config := { c with nreg := regB c.nmem lsIn c.nreg } with hc₁
-  have v1 : c₁.nreg S0C.lsxE = c.nreg zP := by
-    simp only [hc₁, lsIn, regB, regI, upd, S0C.lsxE, S0C.lsxH, zP, zPh, sw]
-    simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false]
-  have v2 : c₁.nreg S0C.lsxH = c.nreg zPh := by
-    simp only [hc₁, lsIn, regB, regI, upd, S0C.lsxE, S0C.lsxH, zP, zPh, sw]
-    simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false]
+  have v1 : c₁.nreg S0C.lsxE = c.nreg zP := rfl
+  have v2 : c₁.nreg S0C.lsxH = c.nreg zPh := rfl
   have vo : ∀ q, q ≠ S0C.lsxE → q ≠ S0C.lsxH → c₁.nreg q = c.nreg q := fun q h1 h2 =>
     regB_other _ _ _ (fun i hi => by
-      simp only [lsIn, List.mem_cons, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl <;> simp only [dstI] <;> intro h <;> subst h <;> simp at h1 h2)
+      simp [lsIn] at hi
+      rcases hi with rfl | rfl <;> simp [dstI] <;> intro h <;> subst h <;> simp at h1 h2)
   have hfix : ∀ q, IFix q → c₁.nreg q = c₀.nreg q := fun q hq => hI₁.hin q hq
   have eTB : c₁.nreg TBR = c₀.nreg TBR := hfix _ (by unfold IFix TBR sw; omega)
   have eTL : c₁.nreg TLR = c₀.nreg TLR := hfix _ (by unfold IFix TLR sw; omega)
@@ -160,7 +155,7 @@ theorem search_irs {ls : Stmt} {κL : ℕ} (hls : LSBody ls κL)
   rintro c' ⟨r1, r2, r3, r4, r5, r6⟩
   rw [e301] at r1
   refine ⟨r1, fun j hj => (hlsP j (by omega)).1 (r2 j hj),
-    fun j hj hjE => fun h' => r3 j hj (by rw [e301]; exact hjE) ((hlsP j hjE).2 h'),
+    fun j hj hjE => fun h' => r3 j hj (by omega) ((hlsP j hjE).2 h'),
     fun r h1 h2 h3 => ?_, fun a ha => by rw [r6 a (by omega)]⟩
   rw [r4 r h1 (fun h => h2 (by unfold S0C.LSet at h; unfold sw at *; omega)) h3]
   exact vo r (by rintro rfl; exact h2 (by decide)) (by rintro rfl; exact h2 (by decide))

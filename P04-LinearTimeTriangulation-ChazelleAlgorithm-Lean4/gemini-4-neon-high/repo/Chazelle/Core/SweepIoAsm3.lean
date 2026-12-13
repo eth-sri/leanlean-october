@@ -39,10 +39,7 @@ theorem preS_exec (c : Config) (hw : WordsBounded W c) :
       c'.nmem = c.nmem ∧ c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
   unfold preS
   simp only [sw, Nat.reduceAdd] at *
-  exec_block
-  all_goals try omega
-  refine ⟨rfl, ?_, ?_, fun r h1 h2 => ?_, rfl, rfl, rfl, rfl⟩ <;> config_simp
-  simp [upd, h1, h2]
+  exec_block_grind
 
 /-- Stage 0 keeps `sw 99`. -/
 theorem initS_keep99 {c c' : Config} {k : ℕ} (h : Exec P W initS c c' k) :
@@ -86,10 +83,7 @@ theorem asm_cost {κE κ0 κL f Λ l₁ n₁ nT K₁ K₂ Lq S Lg TLR A₁ k₂ 
       Nat.mul_le_mul (Nat.mul_le_mul_left _ (by omega)) (by omega)
     calc k₇ ≤ κL * nT * (7 * (f + Λ + 1)) + κL * (3 * nT) * (f + Λ + 1) := by omega
       _ = 10 * κL * X := by rw [hX]; ring
-  have e0 : 2 + k₂ + k₄ + 1 ≤ 1000 * X := by omega
-  calc 2 + (k₂ + (k₃ + (k₄ + (k₅ + (1 + k₇))))) ≤
-        κE * X + 238 * κ0 * X + 10 * κL * X + 1000 * X := by omega
-    _ = (κE + 238 * κ0 + 10 * κL + 1000) * nT * (f + Λ + 1) := by rw [hX]; ring
+  grind
 
 end
 

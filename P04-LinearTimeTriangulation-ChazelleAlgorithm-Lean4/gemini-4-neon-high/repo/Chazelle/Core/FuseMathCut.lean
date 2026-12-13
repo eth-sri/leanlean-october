@@ -49,12 +49,7 @@ theorem dist_rayPt (q : Point) {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) {ε : ℝ} 
     dist (rayPt q σ ε) q = ε := by
   rw [Prod.dist_eq]
   simp only [rayPt, Real.dist_eq, sub_self, abs_zero]
-  rcases hσ with rfl | rfl
-  · simp [abs_of_nonneg hε, hε]
-  · simp [abs_of_nonneg hε, hε]
-
-/-- **Clean positions give free directions**: if the horizontal direction `σ` leaves a position of
-the walk of a chain model into its left sector, the ray from its point is free. -/
+  grind
 theorem freeAt_of_sideLeft {C : Chain} (hP : C.P.Simple) {p : ℕ} (hp : p < (chainModel C).W.n)
     {t : ℝ} (ht : 0 ≤ t) (ht1 : t < 1) {σ : ℝ} (hσ : σ = 1 ∨ σ = -1)
     (hl : sideLeft (chainModel C).W p t (rayPt (sidePt (chainModel C).W p t) σ 1)) :
@@ -98,7 +93,7 @@ section Corner
 variable {P N v : Point}
 
 theorem det_rayPt_left (P v : Point) (σ : ℝ) : det P v (rayPt v σ 1) = σ * (P.2 - v.2) := by
-  unfold det; simp only [rayPt]; ring
+  unfold det; simp [rayPt]; ring
 
 theorem det_rayPt_right (v N : Point) (σ : ℝ) : det v N (rayPt v σ 1) = -(σ * (N.2 - v.2)) := by
   unfold det; simp only [rayPt]; ring
@@ -113,8 +108,7 @@ theorem corner_full (h : P.2 ≠ v.2) : sideLeftOf P v P (rayPt v 1 1) := by
   right; right; right
   refine ⟨Chain.sideCross_self _, Chain.sideDot_self_pos (sub_ne_zero.2 fun e => h (e ▸ rfl)),
     Or.inl ?_⟩
-  unfold sideCross
-  simp only [Prod.fst_sub, Prod.snd_sub]
+  simp [sideCross, Prod.fst_sub, Prod.snd_sub]
   intro e
   apply h
   linarith
@@ -158,9 +152,9 @@ theorem corner_pair (hP : P.2 ≠ v.2) (hN : N.2 ≠ v.2) :
     · refine ⟨-1, Or.inr rfl, (Chain.sideLeftOf_iff_neg hneg).2 (Or.inl ?_)⟩
       rw [det_rayPt_left]; linarith
   · left
-    have hB : N - v ≠ 0 := sub_ne_zero.2 fun e => hN (e ▸ rfl)
-    have hA : P - v ≠ 0 := sub_ne_zero.2 fun e => hP (e ▸ rfl)
-    have hcr : sideCross (N - v) (P - v) = 0 := by rw [Chain.sideCross_corner]; exact hzero
+    have hB : N - v ≠ 0 := by grind
+    have hA : P - v ≠ 0 := by grind
+    have hcr : sideCross (N - v) (P - v) = 0 := by rwa [Chain.sideCross_corner]
     have hdot : sideDot (N - v) (P - v) ≠ 0 := by
       intro hd
       have L := Chain.side_lagrange (N - v) (P - v)
@@ -175,19 +169,19 @@ theorem corner_pair (hP : P.2 ≠ v.2) (hN : N.2 ≠ v.2) :
         rw [rayPt_sub_one]
         right; right; left
         refine ⟨hcr, hd, ?_⟩
-        unfold sideCross; simp only [Prod.fst_sub, Prod.snd_sub]; linarith
+        unfold sideCross; simp [Prod.fst_sub, Prod.snd_sub]; linarith
       · refine ⟨-1, Or.inr rfl, ?_⟩
         unfold sideLeftOf sideCcw
         rw [rayPt_sub_one]
         right; right; left
         refine ⟨hcr, hd, ?_⟩
-        unfold sideCross; simp only [Prod.fst_sub, Prod.snd_sub]; linarith
+        unfold sideCross; simp [Prod.fst_sub, Prod.snd_sub]; linarith
     · refine ⟨1, Or.inl rfl, ?_⟩
       unfold sideLeftOf sideCcw
       rw [rayPt_sub_one]
       right; right; right
       refine ⟨hcr, hd, Or.inl ?_⟩
-      unfold sideCross; simp only [Prod.fst_sub, Prod.snd_sub]
+      unfold sideCross; simp [Prod.fst_sub, Prod.snd_sub]
       intro e; apply hN; linarith
   · rcases lt_or_gt_of_ne hP with hP' | hP' <;> rcases lt_or_gt_of_ne hN with hN' | hN'
     · right; exact ⟨hpos, by nlinarith⟩
@@ -199,27 +193,25 @@ theorem corner_pair (hP : P.2 ≠ v.2) (hN : N.2 ≠ v.2) :
       refine ⟨1, Or.inl rfl, (Chain.sideLeftOf_iff_pos hpos).2 ⟨?_, ?_⟩⟩
       · rw [det_rayPt_left]; linarith
       · rw [det_rayPt_right]; linarith
-    · right; exact ⟨hpos, by nlinarith⟩
+    · simp_all
 
 /-- A full-turn corner at a vertex different from its neighbour contains a horizontal
 direction. -/
 theorem corner_full_ne (h : P ≠ v) : ∃ σ : ℝ, (σ = 1 ∨ σ = -1) ∧ sideLeftOf P v P (rayPt v σ 1) := by
   by_cases h2 : P.2 = v.2
   · have h1 : P.1 ≠ v.1 := fun e => h (Prod.ext e h2)
-    have hne : P - v ≠ 0 := sub_ne_zero.2 h
-    have hcr : ∀ σ : ℝ, sideCross (P - v) ((σ, 0) : Point) = 0 := by
-      intro σ; unfold sideCross; simp only [Prod.fst_sub, Prod.snd_sub]; rw [h2]; ring
+    have hne := sub_ne_zero.2 h
     rcases lt_or_gt_of_ne h1 with hl | hg
     · refine ⟨1, Or.inl rfl, ?_⟩
       unfold sideLeftOf sideCcw; rw [rayPt_sub_one]
       right; right; right
       refine ⟨Chain.sideCross_self _, Chain.sideDot_self_pos hne, Or.inr ?_⟩
-      unfold sideDot; simp only [Prod.fst_sub, Prod.snd_sub]; linarith
+      unfold sideDot; simp [Prod.fst_sub, Prod.snd_sub]; linarith
     · refine ⟨-1, Or.inr rfl, ?_⟩
       unfold sideLeftOf sideCcw; rw [rayPt_sub_one]
       right; right; right
       refine ⟨Chain.sideCross_self _, Chain.sideDot_self_pos hne, Or.inr ?_⟩
-      unfold sideDot; simp only [Prod.fst_sub, Prod.snd_sub]; linarith
+      unfold sideDot; simp [Prod.fst_sub, Prod.snd_sub]; linarith
   · exact ⟨1, Or.inl rfl, corner_full h2⟩
 
 end Corner
@@ -312,11 +304,10 @@ theorem vkey_cut_or_inner (hP : J.P.Simple) (hgen : SharedGeneric J) (S₁ S₂ 
   set C := J.whole with hC
   have hP' : C.P.Simple := hP
   obtain ⟨-, hPr, hNx⟩ := vkey_nbrs J hP hk hv
-  set W := (chainModel C).W with hW
-  set Pr := sidePrev W k 0 with hPr_def
+  set W := (chainModel C).W
+  set Pr := sidePrev W k 0
   set Nx := sideNext W k with hNx_def
   have hm₁ : J.m₁ ≤ C.m := by rw [hC, Merge.Junction.whole_m]; omega
-  have hu : (sharedU J).2 ≠ (sharedV J).2 := hgen.1
   have hw : (sharedW J).2 ≠ (sharedV J).2 := hgen.2.1
   have hut : (sharedU J).2 ≤ C.top.2 := C.vertex_snd_le_top (j := J.m₁ - 1) (by omega)
   have hwt : (sharedW J).2 ≤ C.top.2 :=
@@ -327,16 +318,16 @@ theorem vkey_cut_or_inner (hP : J.P.Simple) (hgen : SharedGeneric J) (S₁ S₂ 
   have hne : ∀ X, (X = sharedU J ∨ X = sharedW J ∨ (X = C.slitTop ∧ sharedV J = C.top)) →
       X.2 ≠ (sharedV J).2 := by
     rintro X (rfl | rfl | ⟨rfl, -⟩)
-    · exact hu
+    · exact hgen.1
     · exact hw
     · show C.radius ≠ _; intro e; linarith
   -- a horizontal direction in the sector gives a cut
   have hcut : ∀ σ : ℝ, (σ = 1 ∨ σ = -1) → sideLeftOf Pr (sharedV J) Nx (rayPt (sharedV J) σ 1) →
       (chainModel C).IsCut (J.fusion S₁ S₂ ∪ glueChords J) k := by
     intro σ hσ hl
-    have hpt : sidePt W k 0 = C.vertex J.m₁ := by rw [Chain.sidePt_zero]; exact hv
+    have hpt : sidePt W k 0 = C.vertex J.m₁ := by rwa [Chain.sidePt_zero]
     have hl' : sideLeft W k 0 (rayPt (C.vertex J.m₁) σ 1) := by
-      unfold sideLeft; rw [hpt]; exact hl
+      unfold sideLeft; rwa [hpt]
     obtain ⟨hfree, hA⟩ := sideAttach_chordSet hP' hk hm₁ hpt hσ hl'
     refine ⟨C.chordSet J.m₁ σ, Or.inl (Merge.Junction.sharedChords_subset_fusion J S₁ S₂
       ⟨σ, hσ, hfree, rfl⟩), k, 0, hA, by simp⟩
@@ -347,36 +338,32 @@ theorem vkey_cut_or_inner (hP : J.P.Simple) (hgen : SharedGeneric J) (S₁ S₂ 
     exact corner_full (hne _ hPr)
   rcases hPr with hPu | hPw | ⟨hPs, hvT⟩
   · rcases hNx with hNu | hNw | ⟨hNs, hvT⟩
-    · exact absurd (hPu.trans hNu.symm) hPN
+    · simp_all
     · rcases corner_pair (hne _ (Or.inl hPu)) (hne _ (Or.inr (Or.inl hNw))) with ⟨σ, hσ, hl⟩ | hexc
-      · exact Or.inl (hcut σ hσ hl)
+      · grind
       · right
         refine ⟨Or.inl ⟨hPu, hNw⟩, hexc.1, ?_⟩
         unfold SharedExtremum; rw [← hPu, ← hNw]; exact hexc.2
     · left
       refine hcut (-1) (Or.inr rfl) ?_
       rw [hNs, show C.slitTop = ((sharedV J).1, C.radius) by rw [hvT]; rfl]
-      exact corner_west (by rw [hvT]; exact hR) (lt_of_le_of_ne (hvT ▸ hPu ▸ hut) (hne _ (Or.inl hPu)))
+      exact corner_west (by linarith) (lt_of_le_of_ne (hvT ▸ hPu ▸ hut) (hne _ (Or.inl hPu)))
   · rcases hNx with hNu | hNw | ⟨hNs, hvT⟩
     · rcases corner_pair (hne _ (Or.inr (Or.inl hPw))) (hne _ (Or.inl hNu)) with ⟨σ, hσ, hl⟩ | hexc
-      · exact Or.inl (hcut σ hσ hl)
+      · grind
       · right
         refine ⟨Or.inr ⟨hPw, hNu⟩, hexc.1, ?_⟩
         unfold SharedExtremum; rw [← hPw, ← hNu, mul_comm]; exact hexc.2
-    · exact absurd (hPw.trans hNw.symm) hPN
+    · simp_all
     · left
       refine hcut (-1) (Or.inr rfl) ?_
       rw [hNs, show C.slitTop = ((sharedV J).1, C.radius) by rw [hvT]; rfl]
-      exact corner_west (by rw [hvT]; exact hR) (lt_of_le_of_ne (hvT ▸ hPw ▸ hwt) (hne _ (Or.inr (Or.inl hPw))))
+      exact corner_west (by linarith) (lt_of_le_of_ne (hvT ▸ hPw ▸ hwt) (hne _ (Or.inr (Or.inl hPw))))
   · left
-    have hN' : Nx.2 < (sharedV J).2 := by
-      rcases hNx with hNu | hNw | ⟨hNs, -⟩
-      · exact lt_of_le_of_ne (hvT ▸ hNu ▸ hut) (hne _ (Or.inl hNu))
-      · exact lt_of_le_of_ne (hvT ▸ hNw ▸ hwt) (hne _ (Or.inr (Or.inl hNw)))
-      · exact absurd (hPs.trans hNs.symm) hPN
+    have hN' : Nx.2 < (sharedV J).2 := by grind
     refine hcut 1 (Or.inl rfl) ?_
     rw [hPs, show C.slitTop = ((sharedV J).1, C.radius) by rw [hvT]; rfl]
-    exact corner_east (by rw [hvT]; exact hR) hN'
+    exact corner_east (by linarith) hN'
 
 /-- **There is at most one inner copy**: two inner copies have the same corner, hence overlapping
 left sectors at the same point, so they are the same walk position (`Chain.sideWalk_disj`). -/
@@ -386,7 +373,7 @@ theorem inner_unique (hP : J.P.Simple) {k k' : ℕ} (hk : k < (chainModel J.whol
     k = k' := by
   set C := J.whole with hC
   have hP' : C.P.Simple := hP
-  set W := (chainModel C).W with hW
+  set W := (chainModel C).W
   obtain ⟨hc, hdet, -⟩ := h
   obtain ⟨hc', hdet', -⟩ := h'
   -- the same corner
@@ -402,8 +389,8 @@ theorem inner_unique (hP : J.P.Simple) {k k' : ℕ} (hk : k < (chainModel J.whol
   set Pr := sidePrev W k 0
   set Nx := sideNext W k
   set v := sharedV J
-  have hpt : sidePt W k 0 = v := by rw [Chain.sidePt_zero]; exact hv
-  have hpt' : sidePt W k' 0 = v := by rw [Chain.sidePt_zero]; exact hv'
+  have hpt : sidePt W k 0 = v := by rwa [Chain.sidePt_zero]
+  have hpt' : sidePt W k' 0 = v := by rwa [Chain.sidePt_zero]
   have hleft : ∀ j, sidePt W j 0 = v → sidePrev W j 0 = Pr → sideNext W j = Nx →
       sideLeft W j 0 (Pr + Nx - v) := by
     intro j hj hp hn
@@ -411,11 +398,11 @@ theorem inner_unique (hP : J.P.Simple) {k k' : ℕ} (hk : k < (chainModel J.whol
     rw [hj, hp, hn, Chain.sideLeftOf_iff_pos hdet]
     constructor
     · have : det Pr v (Pr + Nx - v) = det Pr v Nx := by
-        unfold det; simp only [Prod.fst_add, Prod.snd_add, Prod.fst_sub, Prod.snd_sub]; ring
-      rw [one_mul, this]; exact hdet
+        unfold det; simp [Prod.fst_add, Prod.snd_add, Prod.fst_sub, Prod.snd_sub]; ring
+      rwa [one_mul, this]
     · have : det v Nx (Pr + Nx - v) = det Pr v Nx := by
-        unfold det; simp only [Prod.fst_add, Prod.snd_add, Prod.fst_sub, Prod.snd_sub]; ring
-      rw [one_mul, this]; exact hdet
+        unfold det; simp [Prod.fst_add, Prod.snd_add, Prod.fst_sub, Prod.snd_sub]; ring
+      rwa [one_mul, this]
   have hm₁ : J.m₁ ≤ C.m := by rw [hC, Merge.Junction.whole_m]; omega
   exact C.sideWalk_disj hP' (C.sideGood_sideBeta hP') hk le_rfl zero_lt_one hk' le_rfl zero_lt_one
     (fun e => absurd e.symm hne) (by show sidePt W k' 0 = sidePt W k 0; rw [hpt, hpt'])
@@ -430,9 +417,9 @@ theorem cap_left_next {v N P : Point} {τ : ℝ} (hPc : P.2 = v.2 + τ * (N.2 - 
     (hdet : 0 < det P v N) :
     0 < det v N (rayPt (lerp v N τ) (if P.1 < (lerp v N τ).1 then -1 else 1) 1) := by
   have key : det P v N = -(P.1 - (lerp v N τ).1) * (N.2 - v.2) := by
-    unfold det; simp only [lerp]; rw [hPc]; ring
+    unfold det; simp [lerp]; rw [hPc]; ring
   have e : ∀ σ : ℝ, det v N (rayPt (lerp v N τ) σ 1) = -(σ * (N.2 - v.2)) := by
-    intro σ; unfold det; simp only [lerp, rayPt]; ring
+    intro σ; unfold det; simp [lerp, rayPt]; ring
   rw [e]
   rw [key] at hdet
   split_ifs with hlt
@@ -440,7 +427,7 @@ theorem cap_left_next {v N P : Point} {τ : ℝ} (hPc : P.2 = v.2 + τ * (N.2 - 
   · push Not at hlt
     rcases hlt.lt_or_eq with h1 | h1
     · nlinarith
-    · rw [h1, sub_self] at hdet; simp at hdet
+    · simp_all
 
 omit J in
 /-- The sign computation of the cap chord shot from the arm before the corner. -/
@@ -448,9 +435,9 @@ theorem cap_left_prev {v N P : Point} {τ : ℝ} (hNc : N.2 = v.2 + τ * (P.2 - 
     (hdet : 0 < det P v N) :
     0 < det P v (rayPt (lerp v P τ) (if N.1 < (lerp v P τ).1 then -1 else 1) 1) := by
   have key : det P v N = (P.2 - v.2) * (N.1 - (lerp v P τ).1) := by
-    unfold det; simp only [lerp]; rw [hNc]; ring
+    unfold det; simp [lerp]; rw [hNc]; ring
   have e : ∀ σ : ℝ, det P v (rayPt (lerp v P τ) σ 1) = σ * (P.2 - v.2) := by
-    intro σ; unfold det; simp only [lerp, rayPt]; ring
+    intro σ; unfold det; simp [lerp, rayPt]; ring
   rw [e]
   rw [key] at hdet
   split_ifs with hlt
@@ -458,7 +445,7 @@ theorem cap_left_prev {v N P : Point} {τ : ℝ} (hNc : N.2 = v.2 + τ * (P.2 - 
   · push Not at hlt
     rcases hlt.lt_or_eq with h1 | h1
     · nlinarith
-    · rw [h1, sub_self] at hdet; simp at hdet
+    · simp_all
 
 /-- The parameter of the cap origin on the far arm lies in `(0, 1)`, and the cap origin is at the
 height of the near neighbour. -/
@@ -515,14 +502,14 @@ theorem inner_cap_cut (hP : J.P.Simple) (hgen : SharedGeneric J) (S₁ S₂ : Se
       (((k : ℝ) < q ∧ q < k + 1) ∨ ((k : ℝ) - 1 < q ∧ q < k)) := by
   set C := J.whole with hC
   have hP' : C.P.Simple := hP
-  set W := (chainModel C).W with hW
+  set W := (chainModel C).W
   obtain ⟨hc, hdet, hext⟩ := h
   obtain ⟨hτ0, hτ1, hnear, hnf⟩ := cap_param J hgen hext
   set τ := ((capNear J).2 - (sharedV J).2) / ((capFar J).2 - (sharedV J).2) with hτ
   have hk6 := (vkey_nbrs J hP hk hv).1
-  set v := sharedV J with hv_def
+  set v := sharedV J
   have hm₁ : J.m₁ ≤ C.m := by rw [hC, Merge.Junction.whole_m]; omega
-  have hut : (sharedU J).2 ≤ C.top.2 := C.vertex_snd_le_top (j := J.m₁ - 1) (by omega)
+  have hut := C.vertex_snd_le_top (j := J.m₁ - 1) (by omega)
   have hwt : (sharedW J).2 ≤ C.top.2 :=
     C.vertex_snd_le_top (j := J.m₁ + 1) (by rw [hC, Merge.Junction.whole_m]; have := J.one_le_m₂; omega)
   have hnt : (capNear J).2 ≤ C.top.2 := by
@@ -544,7 +531,7 @@ theorem inner_cap_cut (hP : J.P.Simple) (hgen : SharedGeneric J) (S₁ S₂ : Se
     have hq : (sidePt W p t).2 ≤ C.top.2 := by
       rw [hpt, show capOrigin J = lerp v (capFar J) τ from rfl]
       show v.2 + τ * ((capFar J).2 - v.2) ≤ _
-      rw [← hnear]; exact hnt
+      rwa [← hnear]
     rw [← hpt] at hl
     obtain ⟨hfree, hA⟩ := sideAttach_shoot hP' hp ht ht1 hσ hq hl
     rw [hpt] at hfree hA
@@ -557,13 +544,13 @@ theorem inner_cap_cut (hP : J.P.Simple) (hgen : SharedGeneric J) (S₁ S₂ : Se
     · exact Or.inr ⟨h1.trans h4.symm, h2.trans h3.symm⟩
     · exact Or.inr ⟨h1.trans h4.symm, h2.trans h3.symm⟩
     · exact Or.inl ⟨h2.trans h4.symm, h1.trans h3.symm⟩
-  have hnear' : (capNear J).2 = v.2 + τ * ((capFar J).2 - v.2) := hnear
+  have hnear' := hnear
   rcases hcase with ⟨hN, hPr⟩ | ⟨hPr, hN⟩
   · -- the cap chord is attached on the walk edge after `k`
     set N := sideNext W k
     set Pp := sidePrev W k 0
     have hNv : v ≠ N := fun e => hfv (by rw [← hN, ← e])
-    have hvk : W.vtx k = v := hv
+    have hvk := hv
     have hN' : W.vtx ((k + 1) % W.n) = N := rfl
     have hO : capOrigin J = lerp v N τ := by
       rw [show capOrigin J = lerp v (capFar J) τ from rfl, ← hN]
@@ -574,14 +561,14 @@ theorem inner_cap_cut (hP : J.P.Simple) (hgen : SharedGeneric J) (S₁ S₂ : Se
     have hl : sideLeft W k τ (rayPt (capOrigin J) (capDir J) 1) := by
       rw [Chain.sideLeft_edge (by rw [hvk, hN']; exact hNv) ⟨hτ0, hτ1⟩, hvk, hN', hO, hD]
       refine cap_left_next ?_ ?_
-      · rw [hPr, hN]; exact hnear'
+      · rwa [hPr, hN]
       · exact hdet
     exact ⟨_, hcap k τ hk hτ0.le hτ1 hpt hl, Or.inl ⟨by linarith, by linarith⟩⟩
   · -- the cap chord is attached on the walk edge before `k`
     set N := sideNext W k
     set Pp := sidePrev W k 0
     have hPv : Pp ≠ v := fun e => hfv (by rw [← hPr, e])
-    have hvk : W.vtx k = v := hv
+    have hvk := hv
     have hk1 : (k - 1 + 1) % W.n = k := by rw [Nat.sub_add_cancel (by omega), Nat.mod_eq_of_lt hk]
     have hPk : W.vtx (k - 1) = Pp := by
       show _ = sidePrev W k 0
@@ -598,7 +585,7 @@ theorem inner_cap_cut (hP : J.P.Simple) (hgen : SharedGeneric J) (S₁ S₂ : Se
       rw [Chain.sideLeft_edge (by rw [hk1, hPk, hvk]; exact hPv) ⟨by linarith, by linarith⟩,
         hk1, hPk, hvk, hO, hD]
       refine cap_left_prev ?_ ?_
-      · rw [hPr, hN]; exact hnear'
+      · rwa [hPr, hN]
       · exact hdet
     refine ⟨_, hcap (k - 1) (1 - τ) (by omega) (by linarith) (by linarith) hpt hl, Or.inr ?_⟩
     have : ((k - 1 : ℕ) : ℝ) = k - 1 := by rw [Nat.cast_sub (by omega)]; simp
@@ -622,8 +609,8 @@ theorem top_sector (C' : Chain) (hP' : C'.P.Simple) :
   · rw [C'.sideTour_one_eq_last β hT]
     exact corner_full_ne (C'.sideTour_last_ne_top hP' β)
   push Not at hT
-  have hT0 : 0 < C'.topIdx := Nat.pos_of_ne_zero hT.1
-  have hTm : C'.topIdx < C'.m := lt_of_le_of_ne C'.topIdx_le hT.2
+  have hT0 := Nat.pos_of_ne_zero hT.1
+  have hTm := lt_of_le_of_ne C'.topIdx_le hT.2
   have hgood := C'.sideGood_sideBeta hP'
   rcases hgood with h | h | hmain
   · exact absurd h hT.1
@@ -649,8 +636,8 @@ theorem top_sector (C' : Chain) (hP' : C'.P.Simple) :
   set N := C'.sideTour β 1
   set P := C'.sideTour β (2 * C'.m - 1)
   set t := C'.top
-  have hN2 : N.2 ≤ t.2 := by rcases hnb with ⟨h1, -⟩ | ⟨h1, -⟩ <;> rw [h1] <;> linarith
-  have hP2 : P.2 ≤ t.2 := by rcases hnb with ⟨-, h1⟩ | ⟨-, h1⟩ <;> rw [h1] <;> linarith
+  have hN2 : N.2 ≤ t.2 := by grind
+  have hP2 : P.2 ≤ t.2 := by grind
   have hNt : N ≠ t := C'.sideTour_one_ne_top hP' β
   have hPt : P ≠ t := C'.sideTour_last_ne_top hP' β
   have hU1 : (C'.slitTop - t).1 = 0 := by simp [Chain.slitTop, t]
@@ -665,11 +652,7 @@ theorem top_sector (C' : Chain) (hP' : C'.P.Simple) :
       rcases hnb with ⟨h1, -⟩ | ⟨h1, -⟩
       · exact h1
       · exfalso; have := hE.1; simp only [Prod.snd_sub] at this; rw [h1] at this; linarith
-    have hPl : P.2 < t.2 := by
-      rcases hnb with ⟨-, h1⟩ | ⟨h1, -⟩
-      · rw [h1]; exact hlow
-      · exfalso; exact absurd (h1.symm.trans hN') (by
-          intro e; have := C'.sideVertex_inj hP' (by omega) (by omega) e; omega)
+    have hPl : P.2 < t.2 := by grind
     refine ⟨-1, Or.inr rfl, ?_⟩
     unfold sideLeftOf; rw [rayPt_sub_one]
     have hw := Chain.sideCcw_west (B := P - t) (X := ((-1 : ℝ), (0 : ℝ))) hU1 hU2 rfl (by norm_num)
@@ -699,7 +682,7 @@ theorem topglue_cut (J : Merge.Junction) (hP : J.P.Simple) (S₁ S₂ : Set (Set
   have hpt' : sidePt (chainModel J.whole).W k 0 = J.whole.vertex kt := by
     rw [Chain.sidePt_zero, hpt, hvert]
   have hl' : sideLeft (chainModel J.whole).W k 0 (rayPt (J.whole.vertex kt) σ 1) := by
-    unfold sideLeft; rw [hprev, hnext, hpt', hvert]; exact hl
+    unfold sideLeft; rwa [hprev, hnext, hpt', hvert]
   obtain ⟨hfree, hA⟩ := sideAttach_chordSet hP hk hktm hpt' hσ hl'
   exact ⟨_, Or.inr (Or.inl ⟨kt, hkt, σ, hσ, hfree, rfl⟩), k, 0, hA, by simp⟩
 
@@ -730,7 +713,7 @@ theorem cut_transfer (J : Merge.Junction) (hP : J.P.Simple) {C' : Chain} (hP' : 
   subst hpe hte
   set p' := (g' + d) % W'.n
   set q := sidePt W' p' t
-  have hq : q ∈ c := hA'.2.2.2.1
+  have hq := hA'.2.2.2.1
   have hqd : q ∉ C'.dom := (walkAx_chainModel hP').trace _ hA'.1 t ht ht1.le
   obtain ⟨y, a, b, hH, hy, rfl, hl, hr⟩ := Merge.augChords_spec (hsub hcS)
   have hqe : q = (a, y) ∨ q = (b, y) := by
@@ -741,7 +724,7 @@ theorem cut_transfer (J : Merge.Junction) (hP : J.P.Simple) {C' : Chain} (hP' : 
           hqd
       · right; exact Prod.ext h2 hq2
     · left; exact Prod.ext h1.symm hq2
-  have hpt : sidePt W ((g + d) % W.n) t = q := hA.sidePt_eq hd t
+  have hpt := hA.sidePt_eq hd t
   have hleft := hA.sideLeft_eq hn hn' hd hdt'
   by_cases hv : q = J.shared
   · -- the endpoint is the shared vertex: a shared chord is attached here
@@ -756,28 +739,28 @@ theorem cut_transfer (J : Merge.Junction) (hP : J.P.Simple) {C' : Chain} (hP' : 
       rcases hqe with hqa | hqb
       · refine ⟨1, Or.inl rfl, (sideLeft_rayPt hε0).1 (hsec _ ?_ ?_ ?_)⟩
         · show rayPt q 1 ε ∈ _
-          rw [hqa]; refine ⟨rfl, ?_, ?_⟩ <;> simp only [rayPt] <;> linarith
-        · intro e; have := congrArg Prod.fst e; simp only [rayPt] at this; linarith
+          rw [hqa]; refine ⟨rfl, ?_, ?_⟩ <;> simp [rayPt] <;> linarith
+        · intro e; have := congrArg Prod.fst e; simp [rayPt] at this; linarith
         · rw [dist_rayPt _ (Or.inl rfl) hε0.le]; exact hεr
       · refine ⟨-1, Or.inr rfl, (sideLeft_rayPt hε0).1 (hsec _ ?_ ?_ ?_)⟩
         · show rayPt q (-1) ε ∈ _
-          rw [hqb]; refine ⟨rfl, ?_, ?_⟩ <;> simp only [rayPt] <;> linarith
-        · intro e; have := congrArg Prod.fst e; simp only [rayPt] at this; linarith
+          rw [hqb]; refine ⟨rfl, ?_, ?_⟩ <;> simp [rayPt] <;> linarith
+        · intro e; have := congrArg Prod.fst e; simp [rayPt] at this; linarith
         · rw [dist_rayPt _ (Or.inr rfl) hε0.le]; exact hεr
     have hl2 : sideLeft W ((g + d) % W.n) t (rayPt (sidePt W ((g + d) % W.n) t) σ 1) := by
-      rw [hleft, hpt]; exact hdir
+      rwa [hleft, hpt]
     have hm₁ : J.m₁ ≤ J.whole.m := by rw [Merge.Junction.whole_m]; omega
-    have hvq : sidePt W ((g + d) % W.n) t = J.whole.vertex J.m₁ := hpt.trans hv
+    have hvq := hpt.trans hv
     obtain ⟨hfree, hAt⟩ := sideAttach_shoot hP (Nat.mod_lt _ hn) ht ht1 hσ
       (by rw [hvq]; exact J.whole.vertex_snd_le_top hm₁) hl2
     rw [hvq] at hfree hAt
     exact ⟨_, hshared ⟨σ, hσ, hfree, rfl⟩, _, t, hAt, rfl⟩
   · obtain ⟨hL, hR⟩ := hend _ hcS
     rcases hqe with hqa | hqb
-    · obtain ⟨e, he, hqe, hec⟩ := hL (by rw [hl, ← hqa]; exact hv)
+    · obtain ⟨e, he, hqe, hec⟩ := hL (by grind)
       rw [hl, ← hqa] at hqe
       exact ⟨e, he, _, t, hA.sideAttach_subset hn hn' hd hdt' hA' hec hqe, rfl⟩
-    · obtain ⟨e, he, hqe, hec⟩ := hR (by rw [hr, ← hqb]; exact hv)
+    · obtain ⟨e, he, hqe, hec⟩ := hR (by grind)
       rw [hr, ← hqb] at hqe
       exact ⟨e, he, _, t, hA.sideAttach_subset hn hn' hd hdt' hA' hec hqe, rfl⟩
 

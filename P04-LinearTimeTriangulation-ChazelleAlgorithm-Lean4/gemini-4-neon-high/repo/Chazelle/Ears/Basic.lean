@@ -66,14 +66,7 @@ theorem prevIdx_succ_mod (P : Polygon) (hn : 0 < P.n) (s : ℕ) :
 
 /-- A diagonal may be described by its reduced start index. -/
 theorem isDiagonal_mod_iff (P : Polygon) (s L : ℕ) :
-    IsDiagonal P (s % P.n) L ↔ IsDiagonal P s L := by
-  unfold IsDiagonal
-  rw [Nat.mod_mod, Nat.mod_add_mod]
-
-/-! ### Ears -/
-
-/-- **An ear at vertex `i`**: the chord from `prev i` to `next i` is a diagonal of `P` (its open
-part avoids the boundary) lying inside the filled region. -/
+    IsDiagonal P (s % P.n) L ↔ IsDiagonal P s L := by grind [IsDiagonal]
 def IsEar (P : Polygon) (i : ℕ) : Prop :=
   IsDiagonal P (prevIdx P i) 2 ∧
     Chazelle.segment (P.vtx (prevIdx P i)) (P.vtx ((i + 1) % P.n)) ⊆ P.filled
@@ -135,8 +128,7 @@ theorem det_ear_ne_zero (hP : P.Simple) (hi : i < P.n) (he : IsEar P i) :
 /-- Relabelling the triangle `(0, 1, 2)` of the ear arc gives the ear triangle. -/
 theorem relabel_ear (hi : i < P.n) :
     relabel (prevIdx P i) P.n (0, 1, 2) = earTriangle P i := by
-  unfold relabel earTriangle
-  simp only [Nat.add_zero, prevIdx_mod P hi, prevIdx_add_one_mod P hi, prevIdx_add_two_mod P hi]
+  simp [relabel, earTriangle, prevIdx_mod P hi, prevIdx_add_one_mod P hi, prevIdx_add_two_mod P hi]
 
 /-- **Ear clipping preserves weak triangulations.**  A weak triangulation `T` of `clip P i`,
 relabelled to the indices of `P` and preceded by the ear triangle, weakly triangulates `P`. -/

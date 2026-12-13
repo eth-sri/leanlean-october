@@ -48,7 +48,6 @@ theorem band_l41' {r : ℕ} (h1 : 160000 ≤ r) (h2 : r < 170000) : bandOf r = b
 theorem band_prep {r : ℕ} (h1 : 110000 ≤ r) (h2 : r < 120000) : bandOf r = bOPrep := by
   unfold bandOf bOPrep; omega
 
-set_option maxHeartbeats 16000000 in
 /-- **Brute force, called from the up phase.** -/
 theorem bruteCall_exec {sB : Stmt} {κB : ℕ}
     (hB : Meets sB bruteBands
@@ -78,13 +77,9 @@ theorem bruteCall_exec {sB : Stmt} {κB : ℕ}
       k1 = 3 ∧ WordsBounded W c1 ∧ c1.nreg 180000 = s ∧ c1.nreg 180001 = len ∧
       c1.nreg 180002 = γ ∧ (∀ r, r ≠ 180000 → r ≠ 180001 → r ≠ 180002 → c1.nreg r = c.nreg r) ∧
       c1.nmem = c.nmem ∧ c1.rreg = c.rreg ∧ c1.rmem = c.rmem ∧ c1.output = c.output := by
-    exec_block
-    refine ⟨rfl, ‹_›, by config_simp; exact h16, by config_simp; exact h17,
-      by config_simp; exact h11, fun r a1 a2 a3 => ?_, rfl, rfl, rfl, rfl⟩
-    simp only
-    repeat (rw [Machine.upd_other _ _ _ (by omega)])
-  have hA1 : c1.nreg ALLOC = c.nreg ALLOC := fr1 _ (by rw [hAl]; decide) (by rw [hAl]; decide)
-    (by rw [hAl]; decide)
+    exec_block_grind
+  have hA1 := fr1 ALLOC (by omega) (by omega)
+    (by omega)
   obtain ⟨c2, k2, e2, hk2, ⟨C, N, hCP, hCs, hCm, hNW, hc⟩, fr2⟩ :=
     hB P W c1 hw1 ⟨hG, hWh, by show 1 ≤ c1.nreg 180001; omega,
       by show c1.nreg 180000 + c1.nreg 180001 + 1 ≤ P.n; omega,
@@ -99,11 +94,8 @@ theorem bruteCall_exec {sB : Stmt} {κB : ℕ}
       (block [.copyN 170031 180003]) c2 c3 k3 ∧ k3 = 1 ∧ WordsBounded W c3 ∧
       c3.nreg 170031 = c2.nreg 180003 ∧ (∀ r, r ≠ 170031 → c3.nreg r = c2.nreg r) ∧
       c3.nmem = c2.nmem ∧ c3.rreg = c2.rreg ∧ c3.rmem = c2.rmem ∧ c3.output = c2.output := by
-    exec_block
-    refine ⟨rfl, ‹_›, by config_simp, fun r a1 => ?_, rfl, rfl, rfl, rfl⟩
-    simp only
-    repeat (rw [Machine.upd_other _ _ _ (by omega)])
-  have hA3 : c3.nreg ALLOC = c2.nreg ALLOC := fr3 _ (by rw [hAl]; decide)
+    exec_block_grind
+  have hA3 := fr3 ALLOC (by omega)
   have hbb : ∀ r, bandOf r ∉ bruteBands → r < 180000 ∨ 190000 ≤ r := by
     intro r hr
     by_contra hc
@@ -111,11 +103,10 @@ theorem bruteCall_exec {sB : Stmt} {κB : ℕ}
   refine ⟨c3, k1 + (k2 + k3), .seq e1 (.seq e2 e3), by omega, hw3, by rw [hA3, ← hA1]; exact fr2a,
     by rw [hA3, ← hA1]; omega, ⟨C, N, hCP, by rw [hCs]; exact i0, by rw [hCm]; exact i1,
       by rw [o31, hm3, hA3]; exact hNW, by rw [← i2]; exact hc⟩,
-    fun a ha => by rw [hm3, fr2m a (by rw [hA1]; exact ha), hm1],
-    fun a ha => by rw [hrm3, fr2rm a (by rw [hA1]; exact ha), hrm1],
+    fun a ha => by rw [hm3, fr2m a (by omega), hm1],
+    fun a ha => by rw [hrm3, fr2rm a (by omega), hrm1],
     by rw [ho3, fr2o, ho1], fun r h1 h2 h3 => ?_, fun r h1 => by rw [hrr3, fr2rr r h1, hrr1]⟩
-  have := hbb r h1
-  rw [fr3 r h2, fr2r r h1 h3, fr1 r (by omega) (by omega) (by omega)]
+  grind
 
 end proofs
 

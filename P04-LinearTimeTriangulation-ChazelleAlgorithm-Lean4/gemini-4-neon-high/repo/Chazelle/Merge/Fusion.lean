@@ -206,13 +206,13 @@ theorem sharedChords_finite : J.sharedChords.Finite := by
   refine ((finite_singleton (-1 : ℝ)).insert 1).image (fun σ => J.whole.chordSet J.m₁ σ)
     |>.subset ?_
   rintro d ⟨σ, hσ, -, rfl⟩
-  exact ⟨σ, by rcases hσ with rfl | rfl <;> simp, rfl⟩
+  grind
 
 /-- There are at most two shared-vertex chords. -/
 theorem sharedChords_ncard_le : J.sharedChords.ncard ≤ 2 := by
   have hsub : J.sharedChords ⊆ (fun σ => J.whole.chordSet J.m₁ σ) '' ({1, -1} : Set ℝ) := by
     rintro d ⟨σ, hσ, -, rfl⟩
-    exact ⟨σ, by rcases hσ with rfl | rfl <;> simp, rfl⟩
+    grind
   calc J.sharedChords.ncard
       ≤ ((fun σ => J.whole.chordSet J.m₁ σ) '' ({1, -1} : Set ℝ)).ncard :=
         ncard_le_ncard hsub ((toFinite _).image _)
@@ -224,8 +224,8 @@ theorem fusion_subset_image (S₁ S₂ : Set (Set Point)) :
     J.fusion S₁ S₂ ⊆ (fun c => shoot J.whole (lend c) 1) '' (S₁ ∪ S₂) ∪
       (fun c => shoot J.whole (rend c) (-1)) '' (S₁ ∪ S₂) ∪ J.sharedChords := by
   rintro d ((⟨c, hc, -, rfl⟩ | ⟨c, hc, -, rfl⟩) | hd)
-  · exact Or.inl (Or.inl ⟨c, hc, rfl⟩)
-  · exact Or.inl (Or.inr ⟨c, hc, rfl⟩)
+  · grind
+  · grind
   · exact Or.inr hd
 
 /-- The fusion of finite submaps is finite. -/
@@ -310,7 +310,7 @@ theorem lend_freeAt_left (hP : J.P.Simple) {c : Set Point} (hc : c ∈ augChords
   filter_upwards [hev, Ioo_mem_nhdsGT (show (0 : ℝ) < b - a by linarith [h.lt])] with t ht1 ht2
   have e : rayPt ((a, y) : Point) 1 t = ((a + t, y) : Point) := by simp [rayPt]
   rw [e] at ht1 ⊢
-  exact J.mem_whole_dom_of_left hy (h.open_mem _ (by linarith [ht2.1]) (by linarith [ht2.2])) ht1
+  exact J.mem_whole_dom_of_left hy (h.open_mem _ (by grind) (by grind)) ht1
 
 /-- Endpoints are preserved (left chords, right endpoint). -/
 theorem rend_freeAt_left (hP : J.P.Simple) {c : Set Point} (hc : c ∈ augChords J.left)
@@ -323,7 +323,7 @@ theorem rend_freeAt_left (hP : J.P.Simple) {c : Set Point} (hc : c ∈ augChords
   have e : rayPt ((b, y) : Point) (-1) t = ((b - t, y) : Point) := by
     simp [rayPt, sub_eq_add_neg]
   rw [e] at ht1 ⊢
-  exact J.mem_whole_dom_of_left hy (h.open_mem _ (by linarith [ht2.2]) (by linarith [ht2.1])) ht1
+  exact J.mem_whole_dom_of_left hy (h.open_mem _ (by grind) (by grind)) ht1
 
 /-- Endpoints are preserved (right chords, left endpoint). -/
 theorem lend_freeAt_right (hP : J.P.Simple) {c : Set Point} (hc : c ∈ augChords J.right)
@@ -335,7 +335,7 @@ theorem lend_freeAt_right (hP : J.P.Simple) {c : Set Point} (hc : c ∈ augChord
   filter_upwards [hev, Ioo_mem_nhdsGT (show (0 : ℝ) < b - a by linarith [h.lt])] with t ht1 ht2
   have e : rayPt ((a, y) : Point) 1 t = ((a + t, y) : Point) := by simp [rayPt]
   rw [e] at ht1 ⊢
-  exact J.mem_whole_dom_of_right hy (h.open_mem _ (by linarith [ht2.1]) (by linarith [ht2.2])) ht1
+  exact J.mem_whole_dom_of_right hy (h.open_mem _ (by grind) (by grind)) ht1
 
 /-- Endpoints are preserved (right chords, right endpoint). -/
 theorem rend_freeAt_right (hP : J.P.Simple) {c : Set Point} (hc : c ∈ augChords J.right)
@@ -348,7 +348,7 @@ theorem rend_freeAt_right (hP : J.P.Simple) {c : Set Point} (hc : c ∈ augChord
   have e : rayPt ((b, y) : Point) (-1) t = ((b - t, y) : Point) := by
     simp [rayPt, sub_eq_add_neg]
   rw [e] at ht1 ⊢
-  exact J.mem_whole_dom_of_right hy (h.open_mem _ (by linarith [ht2.2]) (by linarith [ht2.1])) ht1
+  exact J.mem_whole_dom_of_right hy (h.open_mem _ (by grind) (by grind)) ht1
 
 /-- **Endpoints are preserved** (summary): every endpoint of a chord of `S₁ ∪ S₂` other than the
 shared vertex is an endpoint of a chord of the fusion contained in that chord. -/
@@ -357,10 +357,7 @@ theorem end_mem_fusion (hP : J.P.Simple) {S₁ S₂ : Set (Set Point)}
     (hc : c ∈ S₁ ∪ S₂) :
     (lend c ≠ J.shared → ∃ d ∈ J.fusion S₁ S₂, lend c ∈ d ∧ d ⊆ c) ∧
       (rend c ≠ J.shared → ∃ d ∈ J.fusion S₁ S₂, rend c ∈ d ∧ d ⊆ c) := by
-  have hc' : c ∈ augChords J.left ∪ augChords J.right := by
-    rcases hc with hc | hc
-    · exact Or.inl (hS₁ hc)
-    · exact Or.inr (hS₂ hc)
+  have hc' : c ∈ augChords J.left ∪ augChords J.right := by grind
   refine ⟨fun hne => ⟨_, Or.inl (Or.inl ⟨c, hc, ?_, rfl⟩), Geometry.left_mem_segment _ _,
     J.shoot_lend_subset hc'⟩, fun hne => ⟨_, Or.inl (Or.inr ⟨c, hc, ?_, rfl⟩),
     Geometry.left_mem_segment _ _, J.shoot_rend_subset hc'⟩⟩

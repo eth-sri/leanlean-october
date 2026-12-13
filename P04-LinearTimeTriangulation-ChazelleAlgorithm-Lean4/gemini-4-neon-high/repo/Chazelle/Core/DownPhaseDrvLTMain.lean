@@ -28,10 +28,8 @@ theorem n_le_top (P : Polygon) : (Qof P).n ≤ 2 ^ topGrade P.n + 1 := by
   unfold topGrade
   omega
 
-theorem pow12 (e : ℕ) : 2 ^ (e + 12) = 4 * 2 ^ (e + 10) := by
-  rw [show e + 12 = (e + 10) + 2 by omega, pow_add]; ring
+theorem pow12 (e : ℕ) : 2 ^ (e + 12) = 4 * 2 ^ (e + 10) := by ring
 
-set_option maxHeartbeats 64000000 in
 /-- **D12: the tail of a level.** -/
 theorem lvTailSpec {O : OracleIface} (hio : DrvR.IntOraclesSpec O) : DrvR.LvTailSpec O := by
   classical

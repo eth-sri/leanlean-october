@@ -64,9 +64,9 @@ theorem faces_after {l r : ℝ} (harc : (interiorModel Q).IsArc S R l r) {p : �
   have h1 := (Loc.tendsto_mul_const_nhdsGT (show 0 < 1 - t by linarith)).eventually
     (cyc_open hin)
   filter_upwards [h1, Ioo_mem_nhdsGT (show (0 : ℝ) < 1 by norm_num)] with s h1 hs1
-  have hs0 : 0 < s := hs1.1
+  have hs0 := hs1.1
   refine harc.2.2.2.2.2.2 p _ hp (by nlinarith) (by nlinarith [hs1.2]) ?_
-  rw [← add_assoc]; exact h1
+  rwa [← add_assoc]
 
 /-- A point of a horizontal segment near a given point of it. -/
 theorem exists_near_mem {y₀ a b : ℝ} (hab : a < b) {P : Point} (hP : P ∈ hseg y₀ a b) {ρ : ℝ}
@@ -80,7 +80,7 @@ theorem exists_near_mem {y₀ a b : ℝ} (hab : a < b) {P : Point} (hP : P ∈ h
     have hε2 : ε < ρ := by
       rw [hεd]; have := min_le_right (b - P.1) ρ; have := lt_min (show 0 < b - P.1 by linarith) hρ; linarith
     refine ⟨(P.1 + ε, y₀), ⟨rfl, by linarith, by linarith⟩, fun e => ?_, ?_⟩
-    · have := congrArg Prod.fst e; simp only at this; linarith
+    · grind
     · rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq]
       simp only [add_sub_cancel_left, hP2, sub_self, abs_zero, abs_of_pos hε0]
       exact max_lt hε2 hρ
@@ -92,7 +92,7 @@ theorem exists_near_mem {y₀ a b : ℝ} (hab : a < b) {P : Point} (hP : P ∈ h
     have hε2 : ε < ρ := by
       rw [hεd]; have := min_le_right (P.1 - a) ρ; have := lt_min (show 0 < P.1 - a by linarith) hρ; linarith
     refine ⟨(P.1 - ε, y₀), ⟨rfl, by linarith, by linarith⟩, fun e => ?_, ?_⟩
-    · have := congrArg Prod.fst e; simp only at this; linarith
+    · grind
     · rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq]
       simp only [hP2, sub_self, abs_zero, show P.1 - ε - P.1 = -ε by ring, abs_neg,
         abs_of_pos hε0]
@@ -153,16 +153,11 @@ theorem pos_data (X : Ctx Q S R) (hg : g < nk (interiorModel Q) S R)
           (ukey (interiorModel Q) S R i_l (j + 1) - p) ∧
       wrapK (interiorModel Q).W.n x = (((p % (interiorModel Q).W.n : ℕ)) : ℝ) + (x - p) := by
   have hinc := brkInc X hA
-  have hd1 : 1 ≤ d := hA.hd0
+  have hd1 := hA.hd0
   obtain ⟨hjd, hj1, hj2⟩ := ArcT.seg_spec hinc hd1 hx.1.le hx.2
   obtain ⟨p, hpn, hp1, hp2, hv0, hv1, -⟩ := piece (g := g) (h3 := h3) X hA hjd
   have hb0 := hostKeys_bounds (hk_mem (U := R) X.walkAx X.hFam.2.1 X.hFam.1 hA.hil)
-  have hwn : 0 < (interiorModel Q).W.n := by
-    have : (0 : ℝ) < (interiorModel Q).W.n := lt_of_le_of_lt hb0.1 hb0.2
-    exact_mod_cast this
-  have hlt : ukey (interiorModel Q) S R i_l (ArcT.seg (ukey (interiorModel Q) S R i_l) d x) <
-      ukey (interiorModel Q) S R i_l (ArcT.seg (ukey (interiorModel Q) S R i_l) d x + 1) := by
-    linarith
+  have hwn : 0 < (interiorModel Q).W.n := by omega
   have hκ : kmap Q S R g h3 i_l d x = (cStart Q S R g h3 i_l : ℝ) +
       (ArcT.seg (ukey (interiorModel Q) S R i_l) d x : ℕ) +
       (x - ukey (interiorModel Q) S R i_l (ArcT.seg (ukey (interiorModel Q) S R i_l) d x)) /
@@ -185,7 +180,7 @@ theorem pos_data (X : Ctx Q S R) (hg : g < nk (interiorModel Q) S R)
   refine ⟨ArcT.seg (ukey (interiorModel Q) S R i_l) d x, p, hjd, hpn, hp1, hj1, hj2, hp2, ?_, ?_,
     hv0, hv1, wrapK_edge hwn hpn (le_trans hp1 hj1) (lt_of_lt_of_le hj2 hp2)⟩
   · rw [hfl, htour]; unfold cStart; ring
-  · rw [hfl, hκ]; push_cast; ring
+  · simp_all
 
 /-- **The key correspondence of an arc** (`ArcT.ArcCorr`). -/
 theorem arcCorr (X : Ctx Q S R) (hg : g < nk (interiorModel Q) S R)
@@ -199,18 +194,18 @@ theorem arcCorr (X : Ctx Q S R) (hg : g < nk (interiorModel Q) S R)
   have hM := X.walkAx
   have hF := X.hFam.2.1
   have hfin := X.hFam.1
-  have hdN : d < nk (interiorModel Q) S R := hA.hdN
-  have hd1 : 1 ≤ d := hA.hd0
+  have hdN := hA.hdN
+  have hd1 := hA.hd0
   have hinc := brkInc X hA
   have hl0 : ukey (interiorModel Q) S R i_l 0 = l := by rw [ukey_zero hA.hil, hA.hl]
-  have hlb : 0 ≤ l ∧ l < (interiorModel Q).W.n :=
+  have hlb :=
     hA.hl ▸ hostKeys_bounds (hk_mem (U := R) hM hF hfin hA.hil)
   have hrb : 0 ≤ r ∧ r < (interiorModel Q).W.n :=
     hA.hr ▸ hostKeys_bounds (hk_mem (U := R) hM hF hfin (Nat.mod_lt _ (by omega)))
   have hwn : 0 < (interiorModel Q).W.n := by
     have : (0 : ℝ) < (interiorModel Q).W.n := lt_of_le_of_lt hlb.1 hlb.2
     exact_mod_cast this
-  have hP : (hostChain Q S R g h3).P.Simple := hostPts_simple X.hQ X.hFam X.hne X.hR
+  have hP := hostPts_simple X.hQ X.hFam X.hne X.hR
   have hwrap := arc_chain X.hQ X.hFam hg hgc harc hA.hil hA.hd0 hA.hdN hA.hr
     (fun j hj0 hjd => (hA.inner j hj0 hjd).2) hA.gaps
   have hwrap' : kIdx (nk (interiorModel Q) S R) g i_l + d ≤ (hostChain Q S R g h3).m := by
@@ -247,8 +242,8 @@ theorem arcCorr (X : Ctx Q S R) (hg : g < nk (interiorModel Q) S R)
       unwrapK_wrapK hlb.1 (by exact_mod_cast hwn) hx.1.le hxl]
     exact hx
   refine ⟨?_, ?_, ?_, hmono, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [hl0]; exact hlb.1
-  · rw [hl0]; exact hlb.2
+  · linarith
+  · linarith
   · rw [hA.hud, hl0]; exact (unwrapK_bounds hlb hrb).2.le
   · -- range
     intro x hx
@@ -269,12 +264,12 @@ theorem arcCorr (X : Ctx Q S R) (hg : g < nk (interiorModel Q) S R)
     obtain ⟨j, hj, rfl⟩ := (ArcT.brk_int_iff hinc hd1 (c₀ := cStart Q S R g h3 i_l) hx.1.le
       hx.2).1 ⟨k, hk⟩
     rcases Nat.eq_zero_or_pos j with h0 | h0
-    · subst h0; exact lt_irrefl _ hx.1
+    · simp_all
     · obtain ⟨K, hK⟩ := ukey_inner_int X hA h0 hj
       exact hv K hK
   · -- vertex keys to vertex keys
     intro x hx hnv hnv'
-    simp only [NonVtx, not_forall, not_not] at hnv
+    simp [NonVtx, not_forall] at hnv
     obtain ⟨K, hK⟩ := hnv
     have hx' := hx
     rw [hl0, hA.hud] at hx'

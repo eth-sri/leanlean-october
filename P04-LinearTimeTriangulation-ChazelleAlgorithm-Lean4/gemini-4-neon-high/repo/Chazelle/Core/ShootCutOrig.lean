@@ -40,8 +40,6 @@ theorem xAt_eq_of_line {u w a b : Point} (huw : u.2 ≠ w.2) (hab : a.2 ≠ b.2)
     (hb : OnLine u w b) (y : ℝ) : xAt a b y = xAt u w y := by
   unfold OnLine at ha hb
   unfold xAt at ha hb ⊢
-  have h1 : w.2 - u.2 ≠ 0 := sub_ne_zero.2 (Ne.symm huw)
-  have h2 : b.2 - a.2 ≠ 0 := sub_ne_zero.2 (Ne.symm hab)
   rw [ha, hb]
   field_simp
   ring
@@ -87,8 +85,8 @@ theorem hostEdge_onLine (hD : DistinctHeights Q) (hn : 2 ≤ Q.n) {sp₁ sp₂ :
   | vtx i =>
     cases sp₂ with
     | vtx j =>
-      simp only [HostEdgeOK] at hok
-      simp only [SymPt.Lt] at hl₁ hl₂
+      simp [HostEdgeOK] at hok
+      simp [SymPt.Lt] at hl₁ hl₂
       by_cases hj : j = (i + 1) % Q.n
       · have e : edgeOf Q.n (.vtx i) (.vtx j) = i := by simp [edgeOf, hj]
         rw [e]
@@ -96,30 +94,30 @@ theorem hostEdge_onLine (hD : DistinctHeights Q) (hn : 2 ≤ Q.n) {sp₁ sp₂ :
         exact ⟨hl₁, (vtx_onLine hD hn hl₁).1, (vtx_onLine hD hn hl₁).2⟩
       · have e : edgeOf Q.n (.vtx i) (.vtx j) = j := by simp [edgeOf, hj]
         rw [e]
-        have hi : i = (j + 1) % Q.n := hok.resolve_left hj
+        have hi := hok.resolve_left hj
         subst hi
         exact ⟨hl₂, (vtx_onLine hD hn hl₂).2, (vtx_onLine hD hn hl₂).1⟩
     | onEdge e h =>
-      simp only [HostEdgeOK] at hok
-      simp only [SymPt.Lt] at hl₁ hl₂
+      simp [HostEdgeOK] at hok
+      simp [SymPt.Lt] at hl₁ hl₂
       refine ⟨hl₂.1, ?_, onE e h hl₂.1⟩
       rcases hok with rfl | rfl
       · exact (vtx_onLine hD hn hl₂.1).1
       · exact (vtx_onLine hD hn hl₂.1).2
   | onEdge e h =>
-    simp only [SymPt.Lt] at hl₁
+    simp [SymPt.Lt] at hl₁
     refine ⟨hl₁.1, onE e h hl₁.1, ?_⟩
     cases sp₂ with
     | vtx j =>
-      simp only [HostEdgeOK] at hok
+      simp [HostEdgeOK] at hok
       rcases hok with rfl | rfl
       · exact (vtx_onLine hD hn hl₁.1).1
       · exact (vtx_onLine hD hn hl₁.1).2
     | onEdge e' h' =>
-      simp only [HostEdgeOK] at hok
+      simp [HostEdgeOK] at hok
       rcases hok with rfl | rfl
       · exact absurd rfl hnh
-      · exact onE e h' hl₁.1
+      · rfl
 
 /-- **A walk position at a vertex height on a non-horizontal regular host edge** is the symbolic
 point `onEdge e h`, `e` the edge of `Q` carrying the host edge. -/
@@ -132,7 +130,7 @@ theorem pos_eq_onEdge (M : Model) (hD : DistinctHeights Q) (hn : 2 ≤ Q.n) {p h
   have hQnh := edge_nh hD hn he
   unfold Model.pos Model.param
   simp only
-  rw [ite_eq_right (by rw [ha, hb]; exact hnh), ha, hb]
+  rw [ite_eq_right (by grind), ha, hb]
   have hy : (lerp (sp₁.eval Q) (sp₂.eval Q)
       (((Q.vtx h).2 - (sp₁.eval Q).2) / ((sp₂.eval Q).2 - (sp₁.eval Q).2))).2 = (Q.vtx h).2 :=
     hpar_snd hnh _
@@ -154,23 +152,23 @@ theorem firstHit_shift {S : Set Point} {z z' : Point} {σ : ℝ} (hσ : σ = 1 �
   have key : ∀ t, rayPt z σ t = rayPt z' σ (t - σ * (z'.1 - z.1)) := by
     intro t
     ext
-    · simp only [rayPt_fst]; rw [mul_sub, ← mul_assoc, hσ2, one_mul]; ring
-    · simp only [rayPt_snd]; exact hy
+    · simp [rayPt_fst]; rw [mul_sub, ← mul_assoc, hσ2, one_mul]; ring
+    · simp [rayPt_snd]; exact hy
   -- parameters of points of `S` on the line
   have ahead_z : ∀ t, rayPt z σ t ∈ S → 0 < t := by
     intro t ht
     have := (hahead _ ht rfl).1
-    simp only [rayPt_fst] at this
+    simp [rayPt_fst] at this
     have : σ * (σ * t) = t := by rw [← mul_assoc, hσ2, one_mul]
     nlinarith
   refine ⟨fun t' ht' => ⟨?_, ?_, fun s hs1 hs2 hsS => ?_⟩, fun hN t ht hS => ?_⟩
   · apply ahead_z
-    rw [key]; simp only [add_sub_cancel_right]; exact ht'.2.1
-  · rw [key]; simp only [add_sub_cancel_right]; exact ht'.2.1
+    rw [key]; simp [add_sub_cancel_right]; exact ht'.2.1
+  · rw [key]; simp [add_sub_cancel_right]; exact ht'.2.1
   · rw [key] at hsS
     have hpos : 0 < s - σ * (z'.1 - z.1) := by
       have := (hahead _ hsS (by simp [rayPt_snd, hy])).2
-      simp only [rayPt_fst] at this
+      simp [rayPt_fst] at this
       have e : σ * (σ * (s - σ * (z'.1 - z.1))) = s - σ * (z'.1 - z.1) := by
         rw [← mul_assoc, hσ2, one_mul]
       nlinarith
@@ -178,7 +176,7 @@ theorem firstHit_shift {S : Set Point} {z z' : Point} {σ : ℝ} (hσ : σ = 1 �
   · rw [key] at hS
     have hpos : 0 < t - σ * (z'.1 - z.1) := by
       have := (hahead _ hS (by simp [rayPt_snd, hy])).2
-      simp only [rayPt_fst] at this
+      simp [rayPt_fst] at this
       have e : σ * (σ * (t - σ * (z'.1 - z.1))) = t - σ * (z'.1 - z.1) := by
         rw [← mul_assoc, hσ2, one_mul]
       nlinarith

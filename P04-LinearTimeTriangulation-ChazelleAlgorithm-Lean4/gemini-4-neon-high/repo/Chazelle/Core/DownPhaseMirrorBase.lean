@@ -42,8 +42,7 @@ theorem mir_injective : Function.Injective mir := fun p q h => by
 
 theorem mir_eq_iff {p q : Point} : mir p = q ↔ p = mir q := by
   constructor
-  · rintro rfl; simp
-  · rintro rfl; simp
+  all_goals (rintro rfl; simp)
 
 theorem mem_image_mir {A : Set Point} {x : Point} : x ∈ mir '' A ↔ mir x ∈ A := by
   constructor
@@ -77,7 +76,7 @@ theorem image_connectedComponentIn_mir (A : Set Point) (x : Point) :
   by_cases hx : x ∈ A
   · exact mirHomeo.image_connectedComponentIn hx
   · rw [connectedComponentIn_eq_empty hx, image_empty, connectedComponentIn_eq_empty]
-    rw [mem_image_mir, mir_mir]; exact hx
+    rwa [mem_image_mir, mir_mir]
 
 theorem mir_lerp (a b : Point) (t : ℝ) : mir (lerp a b t) = lerp (mir a) (mir b) t := by
   unfold mir; simp only [lerp]; ext <;> simp; ring
@@ -85,8 +84,8 @@ theorem mir_lerp (a b : Point) (t : ℝ) : mir (lerp a b t) = lerp (mir a) (mir 
 theorem mir_offset (u v : Point) (t δ : ℝ) :
     mir (offset u v t δ) = offset (mir u) (mir v) t (-δ) := by
   apply Prod.ext
-  · simp only [mir_fst, mir_snd, Chazelle.Jordan.offset_fst]; ring
-  · simp only [mir_fst, mir_snd, Chazelle.Jordan.offset_snd]; ring
+  · simp [mir_fst, mir_snd, Chazelle.Jordan.offset_fst]; ring
+  · simp [mir_fst, mir_snd, Chazelle.Jordan.offset_snd]; ring
 
 theorem mir_sub (p q : Point) : mir p - mir q = mir (p - q) := by
   unfold mir; ext <;> simp; ring
@@ -113,7 +112,7 @@ variable (P : Polygon)
   simp [Polygon.mir, Polygon.n]
 
 theorem mir_vtx (i : ℕ) : P.mir.vtx i = mir (P.vtx i) := by
-  simp only [Polygon.mir, Polygon.vtx, List.getD_eq_getElem?_getD, List.getElem?_map]
+  simp [Polygon.mir, Polygon.vtx, List.getD_eq_getElem?_getD, List.getElem?_map]
   cases h : P.vertices[i]? with
   | none => simp [mir]
   | some v => simp
@@ -132,23 +131,22 @@ theorem mir_boundary : P.mir.boundary = mir '' P.boundary := by
     exact ⟨i, hi, hx⟩
   · rintro ⟨i, hi, hx⟩
     refine ⟨i, by rw [mir_n]; exact hi, ?_⟩
-    rw [mir_edge, mem_image_mir]; exact hx
+    rwa [mir_edge, mem_image_mir]
 
 theorem mir_commonEndpoints (i j : ℕ) :
     P.mir.commonEndpoints i j = mir '' P.commonEndpoints i j := by
   ext x
   rw [mem_image_mir]
-  simp only [Polygon.commonEndpoints, mem_ofPred_eq, mir_n, mir_vtx, ← mir_eq_iff]
+  simp [Polygon.commonEndpoints, mem_ofPred_eq, mir_n, mir_vtx, ← mir_eq_iff]
 
 /-- **The mirror image of a simple polygon is simple.** -/
 theorem mir_simple (hP : P.Simple) : P.mir.Simple := by
   obtain ⟨h3, hinj, hedge⟩ := hP
   refine ⟨by rw [mir_n]; exact h3, fun i j hi hj h => ?_, fun i j hi hj hij => ?_⟩
-  · rw [mir_n] at hi hj
-    rw [mir_vtx, mir_vtx] at h
+  all_goals (rw [mir_n] at hi hj)
+  · rw [mir_vtx, mir_vtx] at h
     exact hinj i j hi hj (mir_injective h)
-  · rw [mir_n] at hi hj
-    rw [mir_edge, mir_edge, ← image_inter mir_injective, hedge i j hi hj hij,
+  · rw [mir_edge, mir_edge, ← image_inter mir_injective, hedge i j hi hj hij,
       mir_commonEndpoints]
 
 theorem isBoundedSet_mir {A : Set Point} (h : IsBoundedSet A) : IsBoundedSet (mir '' A) := by

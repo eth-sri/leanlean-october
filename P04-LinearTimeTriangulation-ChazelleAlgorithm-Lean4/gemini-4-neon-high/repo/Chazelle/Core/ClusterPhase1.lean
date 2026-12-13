@@ -99,8 +99,7 @@ theorem plPos_congr {μ : ℕ} {bo bo' key key' : ℕ → ℕ} (hb : ∀ w, w < 
   unfold plPos rk
   rw [cntLt_congr hb, hb v hv]
   congr 2
-  exact Finset.filter_congr (fun w hw => by
-    simp only [hb w (Finset.mem_range.mp hw), hk w (Finset.mem_range.mp hw), hk v hv])
+  grind
 
 end
 

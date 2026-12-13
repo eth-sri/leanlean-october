@@ -25,46 +25,24 @@ open Chazelle.Chain (sidePt SideAttach sideLeft sideInArc)
 theorem lt_after (a k : ℝ) : ∀ᶠ ε in 𝓝[>] (0 : ℝ), (a < k + ε ↔ a ≤ k) := by
   by_cases h : a ≤ k
   · filter_upwards [self_mem_nhdsWithin] with ε hε
-    exact ⟨fun _ => h, fun _ => by have : (0 : ℝ) < ε := hε; linarith⟩
+    grind
   · push Not at h
     filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < a - k by linarith)] with ε hε
-    exact ⟨fun h' => by linarith [hε.2], fun h' => by linarith⟩
+    grind
 
 theorem after_lt (b k : ℝ) : ∀ᶠ ε in 𝓝[>] (0 : ℝ), (k + ε < b ↔ k < b) := by
   by_cases h : k < b
   · filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < b - k by linarith)] with ε hε
-    exact ⟨fun _ => h, fun _ => by linarith [hε.2]⟩
+    grind
   · push Not at h
     filter_upwards [self_mem_nhdsWithin] with ε hε
-    exact ⟨fun h' => by have : (0 : ℝ) < ε := hε; linarith, fun h' => by linarith⟩
+    grind
 
 /-- **The side just after a key.** -/
 theorem side_after {a b : ℝ} (hab : a ≠ b) (k : ℝ) :
     ∀ᶠ ε in 𝓝[>] (0 : ℝ), (sideInArc a b (k + ε) ↔ (k = a ∨ sideInArc a b k)) := by
   filter_upwards [lt_after a k, after_lt b k] with ε h1 h2
-  unfold sideInArc
-  split_ifs with h
-  · rw [h1, h2]
-    constructor
-    · rintro ⟨h3, h4⟩
-      rcases h3.lt_or_eq with h3 | h3
-      · exact Or.inr ⟨h3, h4⟩
-      · exact Or.inl h3.symm
-    · rintro (rfl | ⟨h3, h4⟩)
-      · exact ⟨le_rfl, h⟩
-      · exact ⟨h3.le, h4⟩
-  · rw [h1, h2]
-    have hba : b < a := lt_of_le_of_ne (not_lt.1 h) (Ne.symm hab)
-    constructor
-    · rintro (h3 | h3)
-      · rcases h3.lt_or_eq with h3 | h3
-        · exact Or.inr (Or.inl h3)
-        · exact Or.inl h3.symm
-      · exact Or.inr (Or.inr h3)
-    · rintro (rfl | h3 | h3)
-      · exact Or.inl le_rfl
-      · exact Or.inl h3.le
-      · exact Or.inr h3
+  grind [sideInArc]
 
 /-- Just after its start, a key interval contains the keys. -/
 theorem after_start (a b : ℝ) : ∀ᶠ ε in 𝓝[>] (0 : ℝ), sideInArc a b (a + ε) := by

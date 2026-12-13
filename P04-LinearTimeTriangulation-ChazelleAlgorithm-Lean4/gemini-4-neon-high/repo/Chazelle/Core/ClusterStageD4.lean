@@ -25,7 +25,7 @@ theorem segL_length_le (s μ : ℕ) (bo : ℕ → ℕ) (j : ℕ) : (segL s μ bo
   induction j with
   | zero => simp [segL]
   | succ j ih =>
-    simp only [segL, List.length_append, optSeg]
+    simp [segL, List.length_append, optSeg]
     split_ifs <;> simp <;> omega
 
 /-- One block of the stack scan. -/
@@ -45,7 +45,6 @@ section proofs
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 4000000 in
 theorem stkS_exec {g : GV} {c : Config} (hw : WordsBounded W c) (hG : GR g c) {s : ℕ}
     {bo : ℕ → ℕ} (hs : c.nreg 130674 = s) (hS : c.nreg 130700 = g.base 46)
     (hcnt : ∀ b, b < g.μ → c.nmem (g.base 42 + b) = cntLt bo g.μ (b + 1)) (hW : g.END ≤ W) :
@@ -81,7 +80,7 @@ theorem stkS_exec {g : GV} {c : Config} (hw : WordsBounded W c) (hG : GR g c) {s
       have r1 := hG2.one
       have hlen := segL_length_le s g.μ bo j
       have mj : c2.nmem (g.base 42 + j) = cntLt bo g.μ (j + 1) := by
-        rw [hf2.2.2.2.2 _ (by simp only [hAm]; omega)]; exact hcnt j hj
+        rw [hf2.2.2.2.2 _ (by simp [hAm]; omega)]; exact hcnt j hj
       have hle := cntLt_le bo g.μ (j + 1)
       obtain ⟨c3, k3, e3, hk3, hw3, h670, h671, htp3, h703, hf3, hm3, hrr3, hrm3, ho3⟩ : ∃ c3 k3, Exec P W
           (block [.addN 130872 130072 130870, .loadN 130671 130872, .copyN 130670 130871])
@@ -144,7 +143,7 @@ theorem stkS_exec {g : GV} {c : Config} (hw : WordsBounded W c) (hG : GR g c) {s
         · rw [ho6, ho4, ho3]
         · rw [hm6]
           have := hout5 a (by
-            simp only [hAm] at ha
+            simp [hAm] at ha
             rw [← hseg] at *
             omega)
           simp only at this; rw [this, hm3])

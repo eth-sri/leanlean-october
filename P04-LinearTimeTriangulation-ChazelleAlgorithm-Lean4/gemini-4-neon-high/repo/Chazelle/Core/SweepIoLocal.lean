@@ -66,20 +66,19 @@ theorem hseg_eq_ends {y L R y' a b : ℝ} (h : hseg y L R = hseg y' a b) (hab : 
   have hR : ((R, y) : Point) ∈ hseg y' a b := by rw [← h]; exact ⟨rfl, by linarith, le_rfl⟩
   obtain ⟨-, hL1, -⟩ := hL
   obtain ⟨-, -, hR2⟩ := hR
-  simp only at hL1 hR2
-  exact ⟨le_antisymm haL hL1, le_antisymm hR2 hbR, hy.symm⟩
+  grind
 
 /-- **The ends of an attached record** of a nondegenerate horizontal chord. -/
 theorem rec_pos_ends {c : CRec} (hA : c.Attached M Q) {y a b : ℝ}
     (hc : c.toSet M Q = hseg y a b) (hab : a < b) :
     M.pos Q c.lpos = (a, y) ∧ M.pos Q c.rpos = (b, y) ∧ (Q.vtx c.h).2 = y := by
-  have hl : M.pos Q c.lpos ∈ c.toSet M Q := hA.1.2.2.2.1
-  have hr : M.pos Q c.rpos ∈ c.toSet M Q := hA.2.2.2.2.1
+  have hl := hA.1.2.2.2.1
+  have hr := hA.2.2.2.2.1
   have hset : c.toSet M Q = hseg (Q.vtx c.h).2 (M.pos Q c.lpos).1 (M.pos Q c.rpos).1 := rfl
   obtain ⟨hL, hR, hy⟩ := hseg_eq_ends (hset.symm.trans hc) hab
   have hl2 : (M.pos Q c.lpos).2 = (Q.vtx c.h).2 := by rw [hset] at hl; exact hl.1
   have hr2 : (M.pos Q c.rpos).2 = (Q.vtx c.h).2 := by rw [hset] at hr; exact hr.1
-  exact ⟨Prod.ext hL (hl2.trans hy), Prod.ext hR (hr2.trans hy), hy⟩
+  grind
 
 end Records
 
@@ -95,7 +94,7 @@ theorem touchesIn_of_sideOf {M : Model} (hM : WalkAx M) {c : Set Point} (hc : c 
   have hlim : Tendsto (fun δ : ℝ => ((z.1, z.2 + ρ * δ) : Point)) (𝓝[>] (0 : ℝ)) (𝓝 z) := by
     have hc0 : Continuous (fun δ : ℝ => ((z.1, z.2 + ρ * δ) : Point)) := by fun_prop
     have := hc0.tendsto 0
-    simp only [mul_zero, add_zero] at this
+    simp [mul_zero, add_zero] at this
     exact this.mono_left nhdsWithin_le_nhds
   exact mem_closure_of_tendsto hlim hev
 
@@ -147,19 +146,18 @@ theorem region_of_arc_at (hN : IsNF M Q N) (hGM : GoodModel M) (hne : (N.F M Q).
   obtain ⟨i, hi, hir, his, hie⟩ := hArcs.2.2.1 r hr a b harc
   obtain ⟨p, hp, hpi⟩ := NFLoc.seq_surj hN hi
   have hsj : sj N p = i := hpi
-  have hA := N.arcs.length
   rcases hab with rfl | rfl
   · have hs : sk M Q N p = a := by unfold sk; rw [hsj, his]
     rcases spine_start hN hGM hne hj hloc hp hs with rfl | rfl
-    · simp only [nbrRegs, List.mem_cons, List.not_mem_nil, or_false]
+    · simp [nbrRegs]
       right; left; rw [hsj, hir]
-    · simp only [nbrRegs, List.mem_cons, List.not_mem_nil, or_false]
+    · simp [nbrRegs]
       right; right; rw [hsj, hir]
   · have he : ek M Q N p = b := by unfold ek; rw [hsj, hie]
     rcases spine_end hN hGM hne hj hloc hp he with rfl | rfl
-    · simp only [nbrRegs, List.mem_cons, List.not_mem_nil, or_false]
+    · simp [nbrRegs]
       left; rw [hsj, hir]
-    · simp only [nbrRegs, List.mem_cons, List.not_mem_nil, or_false]
+    · simp [nbrRegs]
       right; left; rw [hsj, hir]
 
 /-- A region of the family is `regOf` of an index. -/
@@ -183,11 +181,7 @@ theorem beforeFaces_of_arc_end' {F : Set (Set Point)} {U : Set Point} {l : ℝ} 
   refine ⟨δ, hδ, fun _ s hs0 hs1 hst => ?_, fun h => absurd h ht0.ne'⟩
   have := hsub ⟨hs0, hs1⟩
   refine harc.2.2.2.2.2.2 p (t - s) hp (by linarith) (by linarith) ?_
-  have e : (p : ℝ) + (t - s) = (p : ℝ) + t - s := by ring
-  rw [e]; exact this
-
-/-- **The regions faced just after and just before a cut** have arcs starting and ending at the
-cut. -/
+  grind
 theorem faced_arcs (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm) (hfin : F.Finite)
     {p : ℕ} (hp : p < M.W.n) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t < 1) (hp1 : t = 0 → 1 ≤ p)
     (hcut : M.IsCut F ((p : ℝ) + t)) {U : Set Point} (hU : U ∈ M.regions F) :
@@ -200,16 +194,14 @@ theorem faced_arcs (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm) (hfi
   refine ⟨fun hW => ⟨r, ?_⟩, fun hW => ⟨l, ?_⟩⟩
   · have hW' : AfterFaces M p' t' U' := afterFaces_of_arc harcU hp ht0
       (WalkAx.eventually_after_start (WalkAx.arc_cuts hne harcU).2.2)
-    rw [after_unique ht1 hU hU' hW hW']
-    exact harcU
+    rwa [after_unique ht1 hU hU' hW hW']
   · have hlr := (WalkAx.arc_cuts hne harcV).2.2
     have hW' : BeforeFaces M p' t' V' := by
       rcases ht0.lt_or_eq with htp | ht00
       · exact beforeFaces_of_arc_end' hp htp ht1 harcV hlr
       · subst ht00
         exact beforeFaces_of_arc_end hp (hp1 rfl) harcV hlr
-    rw [before_unique ht0 hU hV' hW hW']
-    exact harcV
+    rwa [before_unique ht0 hU hV' hW hW']
 
 end Facing
 
@@ -237,7 +229,7 @@ theorem key_pos_of_band {Q : Polygon} {x : WPos}
     show sidePt (chainModel C).W x.edge ((chainModel C).param Q x) = C.slitTop
     rw [hp0, h0, Chazelle.Chain.sidePt_zero]; rfl
   rw [e] at hzR
-  simp only [Chain.slitTop] at hzR
+  simp [Chain.slitTop] at hzR
   rw [abs_of_pos C.radius_pos] at hzR
   exact lt_irrefl _ hzR
 
@@ -272,23 +264,23 @@ theorem local_hit_mem (hP : C.P.Simple) {Q : Polygon} (hD : DistinctHeights Q) {
           (chainModel C).pos Q (farPos (N.chord k) d) =
             rayPt ((chainModel C).pos Q x) (dirOf d)
               (C.hitParam ((chainModel C).pos Q x) (dirOf d))) := by
-  set M := chainModel C with hMdef
+  set M := chainModel C
   set F := N.F M Q with hFdef
-  set p := x.edge with hpdef
-  set t := M.param Q x with htdef
-  set z := M.pos Q x with hzdef
+  set p := x.edge
+  set t := M.param Q x
+  set z := M.pos Q x
   set σ := dirOf d with hσdef
   have hσ : σ = 1 ∨ σ = -1 := dirOf_cases d
   have hGM : GoodModel M := Or.inl ⟨C, hP, rfl⟩
-  have hM : WalkAx M := walkAx_of_goodModel hGM
-  have hFam : M.ChordFamily Q F := hN.1
-  have hF : F ⊆ M.Adm := hFam.2.1
+  have hM := walkAx_of_goodModel hGM
+  have hFam := hN.1
+  have hF := hFam.2.1
   have hfin : F.Finite := hFam.1
   have hpt : sidePt M.W p t = z := rfl
-  have hsec' : sideLeft M.W p t (rayPt (sidePt M.W p t) σ 1) := hsec
-  have hfree : FreeAt C z σ := freeAt_of_leave C hP hσ hx hx0 hx1 hpt hsec
+  have hsec' := hsec
+  have hfree := freeAt_of_leave C hP hσ hx hx0 hx1 hpt hsec
   obtain ⟨hT, hwD, hdom⟩ := Merge.hit_of_freeAt C hzt hσ hfree
-  set T := C.hitParam z σ with hTdef
+  set T := C.hitParam z σ
   refine ⟨hfree, ?_⟩
   have hkey : M.key Q x = (p : ℝ) + t := rfl
   have hp1 : t = 0 → 1 ≤ p := fun h0 => key_pos_of_band C hzR h0
@@ -298,13 +290,13 @@ theorem local_hit_mem (hP : C.P.Simple) {Q : Polygon} (hD : DistinctHeights Q) {
       (∀ᶠ s in 𝓝[>] (0 : ℝ), rayPt z σ s ∈ regOf M Q N r) →
       rayPt z σ T ∈ ShotList.loSet M Q m AB K hs := by
     intro r hr hrn hray
-    have hU : regOf M Q N r ∈ M.regions F := hRC.1 r hr
+    have hU := hRC.1 r hr
     set L := (List.range K).map (fun i => (M.key Q (ShotList.arcAt m AB i).1,
       M.key Q (ShotList.arcAt m AB i).2)) with hLdef
     have hL : ∀ a b, M.IsArc F (regOf M Q N r) a b → (a, b) ∈ L := by
       intro a b harc
       obtain ⟨i₀, hi₀, hir, his, hie⟩ := hArcs.2.2.1 r hr a b harc
-      have hmem : i₀ ∈ (N.region r).arcs := (hArcs.2.2.2 r hr i₀).2 ⟨hi₀, hir⟩
+      have hmem := (hArcs.2.2.2 r hr i₀).2 ⟨hi₀, hir⟩
       obtain ⟨i, hi, hk1, hk2⟩ := hlist r hrn i₀ hmem
       refine List.mem_map.2 ⟨i, List.mem_range.2 hi, ?_⟩
       simp only [hk1, hk2, his, hie]
@@ -321,7 +313,7 @@ theorem local_hit_mem (hP : C.P.Simple) {Q : Polygon} (hD : DistinctHeights Q) {
   -- the region of the arc at spine `j` when the key is not a cut
   have noncut : ¬ M.IsCut F ((p : ℝ) + t) → rayPt z σ T ∈ ShotList.loSet M Q m AB K hs := by
     intro hnc
-    have hjA : sj N j < N.arcs.length := NFLoc.seq_lt hN hj
+    have hjA := NFLoc.seq_lt hN hj
     obtain ⟨hr0, harc0⟩ := hArcs.1 (sj N j) hjA
     have hin : sideInArc (sk M Q N j) (ek M Q N j) ((p : ℝ) + t) := by
       rcases hloc1 hnc with hF0 | hin
@@ -345,7 +337,7 @@ theorem local_hit_mem (hP : C.P.Simple) {Q : Polygon} (hD : DistinctHeights Q) {
       ⟨ht0, -, hnot, hcr⟩
   · -- along a chord of the family attached at `x`
     right
-    have he' : e ∈ Merge.augChords C := hF he
+    have he' := hF he
     have hcut : M.IsCut F ((p : ℝ) + t) := ⟨e, he, p, t, hAe, rfl⟩
     have hne : F.Nonempty := ⟨e, he⟩
     obtain ⟨k, hk, hke⟩ := nf_chord_of_mem he
@@ -366,17 +358,17 @@ theorem local_hit_mem (hP : C.P.Simple) {Q : Polygon} (hD : DistinctHeights Q) {
       have hs₁0' : (0 : ℝ) < s₁ := hs₁0
       rw [hey] at hs₁
       obtain ⟨-, hs₁a, hs₁b⟩ := hs₁
-      simp only [rayPt_fst] at hs₁a hs₁b
+      simp [rayPt_fst] at hs₁a hs₁b
       rcases hσ with hσ1 | hσ1
       · left; refine ⟨hσ1, ?_⟩
         rw [hσ1] at hs₁b
         rcases hza.lt_or_eq with h1 | h1
-        · exact absurd (by rw [← hzpt]; exact hopen _ h1 (by linarith)) hzD
+        · grind
         · exact h1.symm
       · right; refine ⟨hσ1, ?_⟩
         rw [hσ1] at hs₁a
         rcases hzb.lt_or_eq with h1 | h1
-        · exact absurd (by rw [← hzpt]; exact hopen _ (by linarith) h1) hzD
+        · grind
         · exact h1
     have hd1 : σ = 1 ↔ d = 1 := by
       constructor
@@ -387,7 +379,7 @@ theorem local_hit_mem (hP : C.P.Simple) {Q : Polygon} (hD : DistinctHeights Q) {
       rcases hzend with ⟨hσ1, hz1⟩ | ⟨hσ1, hz1⟩
       · have hg : Genuine C z σ (b - a) := genuine_along_chord C he' (by rw [hey]; exact ⟨hzy, hza, hzb⟩)
           hzD hσ (by linarith) (by
-            rw [hey]; refine ⟨by simp [rayPt, hzy], ?_, ?_⟩ <;> simp only [rayPt_fst, hσ1, hz1] <;> linarith)
+            rw [hey]; refine ⟨by simp [rayPt, hzy], ?_, ?_⟩ <;> simp [rayPt_fst, hσ1, hz1] <;> linarith)
           (by
             have : rayPt z σ (b - a) = ((b, y) : Point) := by
               apply point_ext <;> simp [rayPt, hσ1, hz1, hzy]
@@ -395,7 +387,7 @@ theorem local_hit_mem (hP : C.P.Simple) {Q : Polygon} (hD : DistinctHeights Q) {
         exact ((genuine_iff C hzt hσ).1 hg).2
       · have hg : Genuine C z σ (b - a) := genuine_along_chord C he' (by rw [hey]; exact ⟨hzy, hza, hzb⟩)
           hzD hσ (by linarith) (by
-            rw [hey]; refine ⟨by simp [rayPt, hzy], ?_, ?_⟩ <;> simp only [rayPt_fst, hσ1, hz1] <;> linarith)
+            rw [hey]; refine ⟨by simp [rayPt, hzy], ?_, ?_⟩ <;> simp [rayPt_fst, hσ1, hz1] <;> linarith)
           (by
             have : rayPt z σ (b - a) = ((a, y) : Point) := by
               apply point_ext <;> simp [rayPt, hσ1, hz1, hzy]
@@ -438,10 +430,10 @@ theorem local_hit_mem (hP : C.P.Simple) {Q : Polygon} (hD : DistinctHeights Q) {
       · obtain ⟨l', harc⟩ := hfb (hfac.2 h)
         rw [← hrUe] at harc
         exact region_of_arc_at hN hGM hne hj (hloc2 hcut) hrU harc (Or.inr rfl)
-    have htouch : TouchesIn M.D e U := touchesIn_of_sideOf hM (hF he) hAe hS
+    have htouch := touchesIn_of_sideOf hM (hF he) hAe hS
     have hkr : k ∈ (N.region rU).chords := by
       refine ((hRegs rU hrU).1 k).2 ⟨hk, ?_⟩
-      rw [hke, hrUe]; exact htouch
+      rwa [hke, hrUe]
     -- the height index and the attachment edge
     have hkh : (N.chord k).h = h := by
       by_contra hne'
@@ -453,19 +445,19 @@ theorem local_hit_mem (hP : C.P.Simple) {Q : Polygon} (hD : DistinctHeights Q) {
     refine ⟨rU, hmem, k, hkr, ?_⟩
     rcases hzend with ⟨hσ1, hz1⟩ | ⟨hσ1, hz1⟩
     · have hd : d = 1 := hd1.1 hσ1
-      have hlp : (N.chord k).lp = p := (hM.attach_unique (hF he) hAk1 hAe (by
+      have hlp := (hM.attach_unique (hF he) hAk1 hAe (by
         show M.pos Q (N.chord k).lpos = sidePt M.W p t
         rw [hla, hpt]; exact Prod.ext hz1.symm hzy.symm)).1
       refine ⟨Or.inl ⟨hd, hlp, by rw [hkh, hxh]⟩, ?_⟩
-      simp only [farPos, ite_eq_left hd]
+      simp [farPos, ite_eq_left hd]
       rw [hrb, hT']
       apply point_ext <;> simp [rayPt, hσ1, hz1, hzy]
     · have hd : d ≠ 1 := fun h' => by rw [hd1.2 h'] at hσ1; norm_num at hσ1
-      have hrp : (N.chord k).rp = p := (hM.attach_unique (hF he) hAk2 hAe (by
+      have hrp := (hM.attach_unique (hF he) hAk2 hAe (by
         show M.pos Q (N.chord k).rpos = sidePt M.W p t
         rw [hrb, hpt]; exact Prod.ext hz1.symm hzy.symm)).1
       refine ⟨Or.inr ⟨hd, hrp, by rw [hkh, hxh]⟩, ?_⟩
-      simp only [farPos, ite_eq_right hd]
+      simp [farPos, ite_eq_right hd]
       rw [hla, hT']
       apply point_ext <;> simp [rayPt, hσ1, hz1, hzy]
   · exact Or.inl (noncut hnc)
@@ -477,10 +469,10 @@ theorem local_hit_mem (hP : C.P.Simple) {Q : Polygon} (hD : DistinctHeights Q) {
       obtain ⟨rfl, rfl⟩ := Chazelle.Chain.sideKey_inj hAc.2.1 hAc.2.2.1 hx0 hx1 hk'.symm
       have hne : F.Nonempty := ⟨c, hc⟩
       obtain ⟨U, V, l, r, hU, hV, -, harcU, harcV, -⟩ := hM.attach_face hF hfin hc hAc
-      have hp1' : 1 ≤ p := hp1 ht0
+      have hp1' := hp1 ht0
       rw [ht0] at hAc harcU harcV
-      have hpt0 : sidePt M.W p 0 = z := by rw [← ht0]; exact hpt
-      have hsec0 : sideLeft M.W p 0 (rayPt (sidePt M.W p 0) σ 1) := by rw [← ht0]; exact hsec'
+      have hpt0 : sidePt M.W p 0 = z := by rwa [← ht0]
+      have hsec0 : sideLeft M.W p 0 (rayPt (sidePt M.W p 0) σ 1) := by rwa [← ht0]
       have hnot' : ∀ c ∈ F, SideAttach M.W c p 0 →
           ∀ᶠ s in 𝓝[>] (0 : ℝ), rayPt (sidePt M.W p 0) σ s ∉ c := by
         intro c hc hA; rw [hpt0]; exact hnot c hc hA

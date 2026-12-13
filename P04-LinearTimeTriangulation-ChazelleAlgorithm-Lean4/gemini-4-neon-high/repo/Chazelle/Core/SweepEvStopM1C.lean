@@ -42,8 +42,8 @@ theorem m1c_wall (hP : J.P.Simple) (hN : IsNF (chainModel J.right) (Qof P) N) {k
   obtain ⟨-, hb, hw, -⟩ := hok
   obtain ⟨hk, hlt⟩ := hw rfl
   obtain ⟨he, hpp, hcl, hz, -, hend⟩ := hpos
-  have hx : (⟨e, h⟩ : WPos) = endPos N k (1 - b) := hend rfl
-  have he6 : e < 6 := by have := congrArg WPos.edge hx; simp only at this; rw [this]; exact hlt
+  have hx := hend rfl
+  have he6 : e < 6 := by grind
   have hbox : e = 1 ∨ e = 3 := by
     rcases hcl with h' | h' | h'
     · exact h'
@@ -52,7 +52,7 @@ theorem m1c_wall (hP : J.P.Simple) (hN : IsNF (chainModel J.right) (Qof P) N) {k
   obtain ⟨-, -, hy, -, hx1⟩ := stOrig_facts hP hN hok'
   obtain ⟨ha, hbw, hpar, hposT⟩ :=
     boxTwin_pos (C₁ := J.right) (C₂ := J.left) rfl hbox (Qof P) h
-  have hR : 0 < J.whole.radius := J.whole.radius_pos
+  have hR := J.whole.radius_pos
   -- the ray in the left sector in the walk of `C₂`
   have hA := endPos_attach hN hk (1 - b)
   rw [← hx] at hA
@@ -68,11 +68,11 @@ theorem m1c_wall (hP : J.P.Simple) (hN : IsNF (chainModel J.right) (Qof P) N) {k
     · have e1 : endPos N k (1 - 0) = (N.chord k).rpos := by unfold endPos; simp
       rw [e1, hr, dirOf_zero]
       simp only [Visibility.hseg, rayPt, mem_ofPred_eq]
-      refine ⟨trivial, by linarith, by linarith⟩
+      grind
     · have e1 : endPos N k (1 - 1) = (N.chord k).lpos := by unfold endPos; simp
       rw [e1, hl, dirOf_one]
       simp only [Visibility.hseg, rayPt, mem_ofPred_eq]
-      refine ⟨trivial, by linarith, by linarith⟩
+      grind
   have hsl₂ := SweepStop.sideLeft_of_attach hA (SweepStop.dirOf_cases' b) (ε := b' - a') (by linarith) hin
   rw [hpt, hz] at hsl₂
   -- the parameter is positive

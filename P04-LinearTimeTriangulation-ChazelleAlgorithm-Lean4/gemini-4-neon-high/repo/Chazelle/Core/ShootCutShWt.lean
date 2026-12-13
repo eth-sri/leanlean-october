@@ -49,11 +49,11 @@ theorem kind1_pw_le {P : Polygon} {C : Chain} {m₀ : ℕ → ℕ} {h γ : ℕ} 
       ((chainModel C).key (Qof P) e) := by
   obtain ⟨g, b, -, -, -, -, hpw, -, -, -, hs0, he0, h6, hee, hem, -, -⟩ :=
     hok.2.2.2.2.2.2 hk
-  set n := 2 * C.m + 7 with hn
-  set a := (chainModel C).key (Qof P) s with ha
-  set b' := (chainModel C).key (Qof P) e with hb'
-  have hn0 : (0 : ℝ) < (n : ℝ) := by rw [hn]; positivity
-  set T := a + len (n : ℝ) a b' with hT
+  set n := 2 * C.m + 7
+  set a := (chainModel C).key (Qof P) s
+  set b' := (chainModel C).key (Qof P) e
+  have hn0 : (0 : ℝ) < (n : ℝ) := by linarith
+  set T := a + len (n : ℝ) a b'
   have hTA : T ≤ a + n := by have := len_le (n : ℝ) a b' hs.1 he.2; linarith
   obtain ⟨U, U₁, hAU, hUU, hUT, ⟨i, hi⟩, ⟨j, hj⟩⟩ := KPath.mem arc.kp pc hpc
   have ks : (chainModel C).key (Qof P) pc.s = (pc.s.edge : ℝ) := by
@@ -93,15 +93,15 @@ theorem kind1_pw_le {P : Polygon} {C : Chain} {m₀ : ℕ → ℕ} {h γ : ℕ} 
     have : (-1 : ℤ) < i := by exact_mod_cast this
     omega
   obtain ⟨i', rfl⟩ : ∃ i' : ℕ, i = i' := ⟨i.toNat, (Int.toNat_of_nonneg hi0).symm⟩
-  have hv : ((p₀ + i' * n : ℕ) : ℝ) = U := by rw [hi]; push_cast; ring
-  have hv2 : ((p₀ + i' * n : ℕ) : ℝ) + ((2 ^ g : ℕ) : ℝ) = U₁ := by rw [hj]; push_cast; ring
+  have hv : ((p₀ + i' * n : ℕ) : ℝ) = U := by simp_all
+  have hv2 : ((p₀ + i' * n : ℕ) : ℝ) + ((2 ^ g : ℕ) : ℝ) = U₁ := by linarith
   rw [hpw]
   obtain ⟨k, hk'⟩ := T_unw a b' (n : ℝ)
   refine arcWt_ge C (A := a) (T := T) hs he ⟨0, by simp⟩ ⟨k, hk'⟩ hTA
-    (v := p₀ + i' * n) (L := 2 ^ g) ?_ ?_ (by rw [hv]; exact hAU) ?_
+    (v := p₀ + i' * n) (L := 2 ^ g) ?_ ?_ (by linarith) ?_
   · rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt (by omega)]; omega
   · rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt (by omega)]; omega
-  · rw [hv2]; exact hUT
+  · rwa [hv2]
 
 /-- **A kind-1 piece of a subarc of weight `≤ γ`** has at most `γ` edges. -/
 theorem kind1_pw_le_γ {P : Polygon} {C : Chain} {m₀ : ℕ → ℕ} {h γ : ℕ} {s e : WPos}
@@ -129,15 +129,14 @@ theorem query_cost_le {κ gg M γ : ℕ} (hg : gg ≤ cutGran γ) (hM : M ≤ γ
     have a : (gg : ℝ) ≤ cutGran γ := by exact_mod_cast hg
     have b0 : (M : ℝ) ≤ γ := by exact_mod_cast hM
     have b : (M : ℝ) + 1 ≤ γ + 1 := by linarith
-    have b2 : ((M : ℝ) + 1) ^ 2 ≤ ((γ : ℝ) + 1) ^ 2 := by
-      apply pow_le_pow_left₀ (by positivity) b
+    have b2 : ((M : ℝ) + 1) ^ 2 ≤ ((γ : ℝ) + 1) ^ 2 := by nlinarith
     exact mul_le_mul a b2 (by positivity) (by positivity)
   have h2 : (((cutGran γ * (γ + 1) ^ 2 : ℕ) : ℝ)) ^ ((1 : ℝ) / 3) ≤
       (rpowCeil (cutGran γ * (γ + 1) ^ 2) ((1 : ℝ) / 3) : ℝ) := Nat.le_ceil _
   rw [e]
   apply Nat.ceil_le.2
   push_cast
-  exact mul_le_mul_of_nonneg_left (by linarith [h1.trans h2]) (by positivity)
+  exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)
 
 /-- **The query facts of a kind-1 piece**, read from the grade table in any memory `m'` agreeing
 with `m` below the bound `A` of the table: its Lemma 3.6 structure, the chain of the structure
@@ -152,7 +151,7 @@ theorem kind1_query {O : OracleIface} {P : Polygon} {C : Chain} {m m' : ℕ → 
   obtain ⟨hwf', Hs', Cα', N', hC', -, -, hset, -, -⟩ := kind1_facts hok hk hR hm' (le_refl A)
   obtain ⟨-, -, -, -, -, -, h1⟩ := hok
   obtain ⟨g, b, hg1, hgΛ, hb, hE, hpw, hx0, hbn, hgran, hs0, he0, h6, hee, hem, hdir, hW⟩ := h1 hk
-  have hR' : Robust A m' fun m'' => GradeRaw O P m'' h A := hR.transport hm'
+  have hR' := hR.transport hm'
   have hΛ : g < m' h := by
     have := (grade_low hR).1
     rw [hm' h (by omega)]; exact hgΛ

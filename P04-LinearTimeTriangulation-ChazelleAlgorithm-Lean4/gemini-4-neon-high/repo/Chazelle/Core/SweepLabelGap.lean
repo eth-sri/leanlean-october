@@ -42,16 +42,7 @@ theorem sideInArc_rev_iff_off {n g u w x : ℝ} (_hg : 0 ≤ g) (_hgn : g < n) (
     (huw : off n g u < off n g w) :
     sideInArc w u x ↔ off n g x < off n g u ∨ off n g w < off n g x := by
   unfold off at *
-  unfold sideInArc
-  split_ifs at * <;> constructor <;>
-    first
-    | (rintro ⟨h1, h2⟩; first | (left; linarith) | (right; linarith))
-    | (rintro (h1 | h1) <;>
-        first | (left; linarith) | (right; linarith) | (constructor <;> linarith))
-
-/-- **Non-crossing in offsets.**  If one attachment of a chord `d` lies strictly between the two
-attachments of a chord `c` (in offsets from `g`), so does (weakly) every other attachment of
-`d`. -/
+  grind [sideInArc]
 theorem no_cross_off {M : Model} (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm)
     (hfin : F.Finite) {c d : Set Point} (hc : c ∈ F) (hd : d ∈ F) (hcd : c ≠ d)
     {pa pb px py : ℕ} {ta tb tx ty : ℝ} (hA : SideAttach M.W c pa ta)
@@ -260,13 +251,12 @@ theorem other_not_btw (hC : Corr0 M M₂ F S g g' L1 L2 δ) {d d' : ℕ} (hd : d
     (hne : sidePt M.W p₃ t₃ ≠ q) :
     ¬ Btw (d + t) (d' + t') (off M.W.n g (p₃ + t₃)) := by
   intro hb3
-  have hn := hC.n_pos
   have hn₂ := hC.n₂_pos
-  have hcS : c ∈ M₂.Adm := hC.hS hc
-  have heF : e ∈ M.Adm := hC.hF he
+  have hcS := hC.hS hc
+  have heF := hC.hF he
   -- the offsets of the positions
-  have hox0 : (0 : ℝ) < d + t := by have := ht.1; positivity
-  have hox0' : (0 : ℝ) < d' + t' := by have := ht'.1; positivity
+  have hox0 : (0 : ℝ) < d + t := by grind
+  have hox0' : (0 : ℝ) < d' + t' := by grind
   have hoxL : (d : ℝ) + t < L1 + L2 := by
     have : (d : ℝ) + 1 ≤ L1 + L2 := by exact_mod_cast hd
     linarith [ht.2]
@@ -283,24 +273,14 @@ theorem other_not_btw (hC : Corr0 M M₂ F S g g' L1 L2 δ) {d d' : ℕ} (hd : d
     exact_mod_cast this
   -- the ends of `c`
   obtain ⟨a₀, b₀, hab₀, -, hend⟩ := end_of_not_mem hC.hM₂ hcS
-  have hyb : sidePt M₂.W pb tb ∈ c := hB.2.2.2.1
+  have hyb := hB.2.2.2.1
   have hybD : sidePt M₂.W pb tb ∉ M₂.D := hC.hM₂.trace _ hB.1 _ hB.2.1 hB.2.2.1.le
   -- the other end of `c` is the point of the attachment `(pb, tb)`
-  have hother : ∀ y ∈ c, y ∉ M₂.D → y ≠ q → y = sidePt M₂.W pb tb := by
-    intro y hy hyD hyq
-    have h1 := hend q (hec hqe) hqD
-    have h2 := hend y hy hyD
-    have h3 := hend _ hyb hybD
-    rcases h1 with rfl | rfl <;> rcases h2 with rfl | rfl <;> rcases h3 with h3 | h3 <;>
-      first | exact absurd rfl hyq | exact h3.symm | exact absurd h3 hqB
+  have hother : ∀ y ∈ c, y ∉ M₂.D → y ≠ q → y = sidePt M₂.W pb tb := by grind
   by_cases hsplit : t₃ = 0 ∧ d₃ = L1
   · -- the second attachment is at the split vertex
     obtain ⟨ht₃, hd₃L⟩ := hsplit
-    have hL2 : 0 < L2 := by
-      have : (d₃ : ℝ) + t₃ < L1 + L2 := ho₃b.2
-      rw [ht₃, hd₃L] at this
-      have : (0 : ℝ) < L2 := by linarith
-      exact_mod_cast this
+    have hL2 : 0 < L2 := by omega
     have hδ : 0 < δ := by
       rcases Nat.eq_zero_or_pos δ with h | h
       · exact absurd (hC.hδ h) (by omega)
@@ -310,18 +290,18 @@ theorem other_not_btw (hC : Corr0 M M₂ F S g g' L1 L2 δ) {d d' : ℕ} (hd : d
     have hy₃D : sidePt M.W p₃ t₃ ∉ M₂.D := by
       rw [hpt₃, ← Chazelle.Chain.sidePt_zero]
       exact hC.hM₂.trace _ (Nat.mod_lt _ hn₂) 0 le_rfl zero_le_one
-    have hec' : e = c := eq_of_ends hC.hM hC.hM₂ heF hcS hec (Ne.symm hne) hqe hA₃.2.2.2.1 hqD hy₃D
+    have hec' := eq_of_ends hC.hM hC.hM₂ heF hcS hec (Ne.symm hne) hqe hA₃.2.2.2.1 hqD hy₃D
     have hyb₃ : sidePt M₂.W pb tb = sidePt M.W p₃ t₃ :=
       (hother _ (hec hA₃.2.2.2.1) hy₃D hne).symm
     -- the positions lie on both sides of the gap
-    have hL1pos : (0 : ℝ) < L1 := by rw [ht₃, hd₃L] at ho₃b; simpa using ho₃b.1
+    have hL1pos : (0 : ℝ) < L1 := by simp_all
     have hx_side : ∀ {k : ℕ} {s : ℝ}, s ∈ Ioo (0 : ℝ) 1 → (k : ℝ) + s < L1 →
         ((dq L1 δ k : ℕ) : ℝ) + s < L1 := by
       intro k s hs h
       have hk : k < L1 := by
         have : (k : ℝ) < L1 := by linarith [hs.1]
         exact_mod_cast this
-      unfold dq; rw [ite_eq_left hk]; exact h
+      unfold dq; rwa [ite_eq_left hk]
     have hx_side' : ∀ {k : ℕ} {s : ℝ}, s ∈ Ioo (0 : ℝ) 1 → (L1 : ℝ) < k + s →
         (L1 : ℝ) + δ < ((dq L1 δ k : ℕ) : ℝ) + s := by
       intro k s hs h
@@ -333,7 +313,7 @@ theorem other_not_btw (hC : Corr0 M M₂ F S g g' L1 L2 δ) {d d' : ℕ} (hd : d
       have : (L1 : ℝ) ≤ k := by exact_mod_cast hk
       linarith [hs.1]
     obtain ⟨hpbe, hob⟩ := hC.decomp₂ hB.1 hB.2.1 hB.2.2.1
-    set db := dOf M₂.W.n g' pb with hdbdef
+    set db := dOf M₂.W.n g' pb
     have hδR : (0 : ℝ) < δ := by exact_mod_cast hδ
     -- the attachment `(pb, tb)` is outside the gap
     have hgap : off M₂.W.n g' (pb + tb) < L1 ∨ (L1 : ℝ) + δ < off M₂.W.n g' (pb + tb) := by
@@ -351,9 +331,9 @@ theorem other_not_btw (hC : Corr0 M M₂ F S g g' L1 L2 δ) {d d' : ℕ} (hd : d
     have key : ∀ d₀ : ℕ, d₀ < L1 + L2 → (tb = 0 → d₀ ≠ 0 ∧ d₀ ≠ L1) →
         (g' + dq L1 δ d₀) % M₂.W.n = pb → d₀ = L1 ∧ tb = 0 := by
       intro d₀ hd₀ hsec hpb
-      have hB' : SideAttach M₂.W c ((g' + dq L1 δ d₀) % M₂.W.n) tb := by rw [hpb]; exact hB
+      have hB' : SideAttach M₂.W c ((g' + dq L1 δ d₀) % M₂.W.n) tb := by rwa [hpb]
       obtain ⟨e'', he'', he''c, hpt'', hA''⟩ := hC.transfer hd₀ hB.2.1 hB.2.2.1 hsec hc hB'
-      have he''e : e'' = e := hC.nest e'' he'' e he (by rw [hec']; exact he''c)
+      have he''e := hC.nest e'' he'' e he (by rw [hec']; exact he''c)
       rw [he''e] at hA''
       have hpteq : sidePt M.W ((g + d₀) % M.W.n) tb = sidePt M.W p₃ t₃ := by
         rw [hC.sidePt_eq hd₀, hpb, hyb₃]
@@ -415,7 +395,7 @@ theorem other_not_btw (hC : Corr0 M M₂ F S g g' L1 L2 δ) {d d' : ℕ} (hd : d
       rw [← hp₃e]; exact hC.sidePt_eq hd₃ t₃
     have hy₃D : sidePt M.W p₃ t₃ ∉ M₂.D := by
       rw [hpt₃]; exact hC.hM₂.trace _ (Nat.mod_lt _ hn₂) _ hA₃.2.1 hA₃.2.2.1.le
-    have hec' : e = c := eq_of_ends hC.hM hC.hM₂ heF hcS hec (Ne.symm hne) hqe hA₃.2.2.2.1 hqD hy₃D
+    have hec' := eq_of_ends hC.hM hC.hM₂ heF hcS hec (Ne.symm hne) hqe hA₃.2.2.2.1 hqD hy₃D
     have hAc : SideAttach M₂.W c ((g' + dq L1 δ d₃) % M₂.W.n) t₃ := by
       rw [← hec']; exact (hC.attach_iff hd₃ hsec₃ e).1 hA₃'
     have hyb₃ : sidePt M₂.W pb tb = sidePt M₂.W ((g' + dq L1 δ d₃) % M₂.W.n) t₃ := by
@@ -426,8 +406,7 @@ theorem other_not_btw (hC : Corr0 M M₂ F S g g' L1 L2 δ) {d d' : ℕ} (hd : d
       rw [h1, h2]; exact hC.off_M₂ hd₃ hA₃.2.1 hA₃.2.2.1
     rw [hob]
     apply btw_of_psi (L1 := L1) (δ := δ)
-    rw [psi_dq ht.1.le ht.2, psi_dq ht'.1.le ht'.2, psi_dq hA₃.2.1 hA₃.2.2.1, ← ho₃]
-    exact hb3
+    rwa [psi_dq ht.1.le ht.2, psi_dq ht'.1.le ht'.2, psi_dq hA₃.2.1 hA₃.2.2.1, ← ho₃]
 
 end Corr0
 
@@ -447,10 +426,9 @@ theorem mirror (hC : Corr0 M M₂ F S g g' L1 L2 δ) {d d' : ℕ} (hd : d < L1 +
     (∃ e ∈ F, ∃ (p₁ p₃ : ℕ) (t₁ t₃ : ℝ), SideAttach M.W e p₁ t₁ ∧ SideAttach M.W e p₃ t₃ ∧
       sidePt M.W p₁ t₁ ≠ sidePt M.W p₃ t₃ ∧ Btw (d + t) (d' + t') (off M.W.n g (p₁ + t₁)) ∧
       ¬ Btw (d + t) (d' + t') (off M.W.n g (p₃ + t₃))) ∨ InGap L1 δ (off M₂.W.n g' (pa + ta)) := by
-  have hn := hC.n_pos
   have hn₂ := hC.n₂_pos
   obtain ⟨hpae, hoa⟩ := hC.decomp₂ hA.1 hA.2.1 hA.2.2.1
-  set da := dOf M₂.W.n g' pa with hdadef
+  set da := dOf M₂.W.n g' pa
   have hbx : ∀ {k : ℕ} {s : ℝ}, k < L1 + L2 → s ∈ Ioo (0 : ℝ) 1 →
       0 < ((dq L1 δ k : ℕ) : ℝ) + s ∧ ((dq L1 δ k : ℕ) : ℝ) + s < L1 + δ + L2 := by
     intro k s hk hs
@@ -465,7 +443,7 @@ theorem mirror (hC : Corr0 M M₂ F S g g' L1 L2 δ) {d d' : ℕ} (hd : d < L1 +
   rw [hoa] at hoab hin
   have hbtw := btw_psi (not_inGap_dq ht.1 ht.2) (not_inGap_dq ht'.1 ht'.2) hin
   rw [psi_dq ht.1.le ht.2, psi_dq ht'.1.le ht'.2] at hbtw
-  set q := sidePt M₂.W pa ta with hq
+  set q := sidePt M₂.W pa ta
   have hqD : q ∉ M₂.D := hC.hM₂.trace _ hA.1 _ hA.2.1 hA.2.2.1.le
   -- the transferred case
   have trans_case : ∀ d₀ : ℕ, d₀ < L1 + L2 → (ta = 0 → d₀ ≠ 0 ∧ d₀ ≠ L1) →
@@ -474,19 +452,19 @@ theorem mirror (hC : Corr0 M M₂ F S g g' L1 L2 δ) {d d' : ℕ} (hd : d < L1 +
         sidePt M.W p₁ t₁ ≠ sidePt M.W p₃ t₃ ∧ Btw (d + t) (d' + t') (off M.W.n g (p₁ + t₁)) ∧
         ¬ Btw (d + t) (d' + t') (off M.W.n g (p₃ + t₃)) := by
     intro d₀ hd₀ hsec hpa hpsi
-    have hA' : SideAttach M₂.W c ((g' + dq L1 δ d₀) % M₂.W.n) ta := by rw [hpa]; exact hA
+    have hA' : SideAttach M₂.W c ((g' + dq L1 δ d₀) % M₂.W.n) ta := by rwa [hpa]
     obtain ⟨e, he, hec, hpte, hAe⟩ := hC.transfer hd₀ hA.2.1 hA.2.2.1 hsec hc hA'
     have hptq : sidePt M.W ((g + d₀) % M.W.n) ta = q := by rw [hC.sidePt_eq hd₀, hpa]
     obtain ⟨p₃, t₃, hA₃, hne₃⟩ := WalkAx.other_attach hC.hM (hC.hF he) hAe
     refine ⟨e, he, _, p₃, ta, t₃, hAe, hA₃, hne₃.symm, ?_, ?_⟩
-    · rw [hC.off_M hd₀ hA.2.1 hA.2.2.1, hpsi]; exact hbtw
+    · rwa [hC.off_M hd₀ hA.2.1 hA.2.2.1, hpsi]
     · exact hC.other_not_btw hd hd' ht ht' hc hB hout he hec (by rw [← hptq]; exact hpte) hqD
         (Ne.symm hAB) hA₃ (by rw [← hptq]; exact hne₃)
   by_cases hA1 : da < L1
   · have hdq : dq L1 δ da = da := by unfold dq; rw [ite_eq_left hA1]
     refine Or.inl (trans_case da (by omega) (fun h0 => ⟨fun hz => ?_, by omega⟩)
       (by rw [hdq]; exact hpae) ?_)
-    · have := hoab.1; rw [h0, hz] at this; simp at this
+    · simp_all
     · have := psi_dq (L1 := L1) (δ := δ) (d := da) hA.2.1 hA.2.2.1
       rw [hdq] at this; exact this.symm
   by_cases hA3 : (L1 : ℝ) + δ < da + ta
@@ -546,12 +524,7 @@ theorem attach_third {M : Model} (hM : WalkAx M) {c : Set Point} (hc : c ∈ M.A
   have hx := hend _ hX.2.2.2.1 (hM.trace _ hX.1 _ hX.2.1 hX.2.2.1.le)
   have hy := hend _ hY.2.2.2.1 (hM.trace _ hY.1 _ hY.2.1 hY.2.2.1.le)
   have hz := hend _ hZ.2.2.2.1 (hM.trace _ hZ.1 _ hZ.2.1 hZ.2.2.1.le)
-  have key : sidePt M.W pz tz = sidePt M.W px tx ∨ sidePt M.W pz tz = sidePt M.W py ty := by
-    rcases hx with hx | hx <;> rcases hy with hy | hy <;> rcases hz with hz | hz <;>
-      first
-      | exact absurd (hx.trans hy.symm) hXY
-      | exact Or.inl (hz.trans hx.symm)
-      | exact Or.inr (hz.trans hy.symm)
+  have key : sidePt M.W pz tz = sidePt M.W px tx ∨ sidePt M.W pz tz = sidePt M.W py ty := by grind
   rcases key with h | h
   · exact Or.inl (WalkAx.attach_unique hM hc hZ hX h)
   · exact Or.inr (WalkAx.attach_unique hM hc hZ hY h)
@@ -797,11 +770,11 @@ theorem gapS_of (hC : Corr0 M M₂ F S g g' L1 L2 δ) (hG : CorrGap M M₂ F S g
         obtain ⟨e', he', hec', hqe', hAe'⟩ :=
           hC.transfer (d := dOf M₂.W.n g' pa₁) (by omega) hA₁.2.1 hA₁.2.2.1 hsec hc' hA₁'
         have hpt : sidePt M.W ((g + dOf M₂.W.n g' pa₁) % M.W.n) ta₁ = sidePt M₂.W pa₁ ta₁ := by
-          rw [hC.sidePt_eq (by omega : dOf M₂.W.n g' pa₁ < L1 + L2) ta₁, hdqa, hpae]
+          rw [hC.sidePt_eq (by omega) ta₁, hdqa, hpae]
         refine ⟨e', he', hec', hpt ▸ hqe', _, _, hAe', hpt, ?_,
           ⟨dOf M₂.W.n g' pa₁, by omega, ta₁, hA₁.2.1, hA₁.2.2.1, by linarith [hin₁'.1, ht.1,
             (Nat.cast_nonneg d : (0 : ℝ) ≤ d)], hpt⟩⟩
-        rw [hC.off_M (by omega : dOf M₂.W.n g' pa₁ < L1 + L2) hA₁.2.1 hA₁.2.2.1]
+        rw [hC.off_M (by omega) hA₁.2.1 hA₁.2.2.1]
         left; constructor <;> linarith [hin₁'.1, ht'.1]
       · -- at the split vertex
         obtain ⟨hp1, ht1⟩ := hC.key_of_off₂ hL1n hA₁.1 hA₁.2.1 hA₁.2.2.1 (u := 0) le_rfl one_pos
@@ -824,7 +797,7 @@ theorem gapS_of (hC : Corr0 M M₂ F S g g' L1 L2 δ) (hG : CorrGap M M₂ F S g
           (by rw [hu]; exact hqe')
         refine ⟨e', he', hec', hqe', _, _, hAe', hu, ?_,
           ⟨L1, by omega, 0, le_rfl, one_pos, by linarith, hu⟩⟩
-        rw [hC.off_M (by omega : L1 < L1 + L2) le_rfl one_pos]
+        rw [hC.off_M (by omega) le_rfl one_pos]
         left; constructor <;> linarith [ht'.1]
     obtain ⟨hbtw, y, hyc, hyS, hyq⟩ := hC.far_btw hd hd' ht ht' hcut hcut' hU hf hf' hne hc' hB₁
       he' hec' hqe' hqD₀ (fun h => hAB₁ h.symm) hAe hpe hbe
@@ -946,7 +919,7 @@ theorem gapE_of (hC : Corr0 M M₂ F S g g' L1 L2 δ) (hG : CorrGap M M₂ F S g
   have hsε₀ : s < ε₀ := lt_of_lt_of_le hsε (min_le_left _ _)
   have hnc : ¬ M₂.IsCut S ((Q₀ : ℝ) + (1 - s)) := by
     have := hsub ⟨hs0, hsε₀⟩
-    simp only [mem_ofPred_eq] at this
+    simp [mem_ofPred_eq] at this
     rwa [show (Q₀ : ℝ) + 1 - s = Q₀ + (1 - s) by ring] at this
   have hs' : 1 - s ∈ Ioo (0 : ℝ) 1 := ⟨by linarith, by linarith⟩
   obtain ⟨V'', hV'', hfV''⟩ := hC.hM₂.exists_faces_of_not_cut hC.hS hC.hSfin
@@ -1015,11 +988,11 @@ theorem gapE_of (hC : Corr0 M M₂ F S g g' L1 L2 δ) (hG : CorrGap M M₂ F S g
         obtain ⟨e', he', hec', hqe', hAe'⟩ :=
           hC.transfer (d := db - δ) (by omega) hA₁.2.1 hA₁.2.2.1 hsec hc' hA₁'
         have hpt : sidePt M.W ((g + (db - δ)) % M.W.n) ta₁ = sidePt M₂.W pa₁ ta₁ := by
-          rw [hC.sidePt_eq (by omega : db - δ < L1 + L2) ta₁, hdqa, hpae]
+          rw [hC.sidePt_eq (by omega) ta₁, hdqa, hpae]
         have hcast : ((db - δ : ℕ) : ℝ) = db - δ := by push_cast [show δ ≤ db by omega]; ring
         refine ⟨e', he', hec', hpt ▸ hqe', _, _, hAe', hpt, ?_,
           ⟨db - δ, by omega, ta₁, hA₁.2.1, hA₁.2.2.1, by rw [hcast]; linarith, hpt⟩⟩
-        rw [hC.off_M (by omega : db - δ < L1 + L2) hA₁.2.1 hA₁.2.2.1, hcast]
+        rw [hC.off_M (by omega) hA₁.2.1 hA₁.2.2.1, hcast]
         left; constructor <;> linarith [hin₁'.2]
       · -- at the second copy of the split vertex
         obtain ⟨hp1, ht1⟩ := hC.key_of_off₂ (L := L1 + δ) (by omega) hA₁.1 hA₁.2.1 hA₁.2.2.1
@@ -1032,7 +1005,7 @@ theorem gapE_of (hC : Corr0 M M₂ F S g g' L1 L2 δ) (hG : CorrGap M M₂ F S g
         have hnoV : sidePt M₂.W pa₁ ta₁ ≠ M₂.W.vtx g' := by
           rw [hp1, ht1]
           refine hC.noV _ (Nat.mod_lt _ hn₂) 0 le_rfl one_pos ?_ ?_ <;>
-            rw [off_key hC.hg' (by omega : L1 + δ < M₂.W.n) le_rfl one_pos] <;> push_cast <;>
+            rw [off_key hC.hg' (by omega) le_rfl one_pos] <;> push_cast <;>
             linarith
         obtain ⟨e', he', hqe', hec'⟩ := hC.trans c' hc' _ hA₁.2.2.2.1 hqD₀ hnoV
         have hA₁P : SideAttach M₂.W c' ((g' + (L1 + δ)) % M₂.W.n) 0 := by
@@ -1041,7 +1014,7 @@ theorem gapE_of (hC : Corr0 M M₂ F S g g' L1 L2 δ) (hG : CorrGap M M₂ F S g
           (by rw [hu]; exact hqe')
         refine ⟨e', he', hec', hqe', _, _, hAe', hu, ?_,
           ⟨L1, by omega, 0, le_rfl, one_pos, by linarith, hu⟩⟩
-        rw [hC.off_M (by omega : L1 < L1 + L2) le_rfl one_pos]
+        rw [hC.off_M (by omega) le_rfl one_pos]
         left; constructor <;> linarith [ht'.1]
     obtain ⟨hbtw, y, hyc, hyS, hyq⟩ := hC.far_btw hd hd' ht ht' hcut hcut' hU hf hf' hne hc' hB₁
       he' hec' hqe' hqD₀ (fun h => hAB₁ h.symm) hAe hpe hbe
@@ -1167,8 +1140,6 @@ theorem label_gen3 (hC : Corr0 M M₂ F S g g' L1 L2 δ) (hG : 0 < δ → CorrGa
       exact ⟨pb, pa, tb, ta, hB, hA, h', h, gap_of hB hA (Ne.symm hAB) h' h⟩
   obtain ⟨hgap, hin', hout'⟩ := And.intro hout.2 (And.intro hin hout.1)
   -- the two positions lie on both sides of the gap
-  have hng := not_inGap_dq (L1 := L1) (δ := δ) (d := d) ht.1 ht.2
-  have hng' := not_inGap_dq (L1 := L1) (δ := δ) (d := d') ht'.1 ht'.2
   have hδ0 : (0 : ℝ) ≤ δ := Nat.cast_nonneg _
   have side : ∀ k : ℕ, ∀ s : ℝ, s ∈ Ioo (0 : ℝ) 1 → (k < L1 → ((dq L1 δ k : ℕ) : ℝ) + s < L1) ∧
       (L1 ≤ k → (L1 : ℝ) + δ < ((dq L1 δ k : ℕ) : ℝ) + s) := by
@@ -1191,7 +1162,7 @@ theorem label_gen3 (hC : Corr0 M M₂ F S g g' L1 L2 δ) (hG : 0 < δ → CorrGa
       rcases Nat.eq_zero_or_pos δ with h | h
       · have := hC.hδ h; omega
       · exact h
-    have hG' : CorrGap M M₂ F S g g' L1 L2 δ := hG hδp
+    have hG' := hG hδp
     exact Or.inl ⟨hδp, hC.gapS_of hG' hdL hLd hd' ht ht' hcut hcut' hU hf hf' hc hA hB ⟨hg1, hg2⟩
       hout' hV hfV,
       hC.gapE_of hG' hdL hLd hd' ht ht' hcut hcut' hU hf hf' hc hA hB ⟨hg1, hg2⟩ hout' hV' hfV'⟩
@@ -1204,7 +1175,7 @@ theorem label_gen3 (hC : Corr0 M M₂ F S g g' L1 L2 δ) (hG : 0 < δ → CorrGa
       rcases Nat.eq_zero_or_pos δ with h | h
       · have := hC.hδ h; omega
       · exact h
-    have hG' : CorrGap M M₂ F S g g' L1 L2 δ := hG hδp
+    have hG' := hG hδp
     exact Or.inr ⟨hδp, hC.gapE_of hG' hLd hdL hd ht' ht hcut' hcut hU hf' hf hc hA hB ⟨hg1, hg2⟩
       (fun h => hout' h.symm) hV hfV,
       hC.gapS_of hG' hLd hdL hd ht' ht hcut' hcut hU hf' hf hc hA hB ⟨hg1, hg2⟩

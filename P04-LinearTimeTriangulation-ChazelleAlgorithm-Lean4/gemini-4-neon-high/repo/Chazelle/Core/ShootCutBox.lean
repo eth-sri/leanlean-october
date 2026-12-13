@@ -35,18 +35,17 @@ theorem param_pos_iff (M : Model) (Q : Polygon) {n p j : ℕ} (hx : ProperPos M 
   constructor
   · intro h
     by_cases hh : (M.wa p).2 = (M.wb p).2
-    · rw [ite_eq_left hh] at h; exact absurd h (lt_irrefl 0)
+    · simp_all
     · refine ⟨hh, fun hy => ?_⟩
       rw [ite_eq_right hh] at h
       have : (Q.vtx j).2 - (M.wa p).2 = 0 := by
         show (Q.vtx j).2 - (M.W.vtx p).2 = 0; rw [hy]; ring
-      rw [this, zero_div] at h
-      exact lt_irrefl 0 h
+      simp_all
   · rintro ⟨hh, hy⟩
     rw [ite_eq_right hh] at h0 ⊢
     refine lt_of_le_of_ne h0 (fun h => ?_)
-    have hd : (M.wb p).2 - (M.wa p).2 ≠ 0 := sub_ne_zero.2 (Ne.symm hh)
-    have hn : (Q.vtx j).2 - (M.wa p).2 ≠ 0 := sub_ne_zero.2 (fun e => hy e.symm)
+    have hd := sub_ne_zero.2 (Ne.symm hh)
+    have hn := sub_ne_zero.2 (fun e => hy e.symm)
     exact div_ne_zero hn hd h.symm
 
 /-- **Two positions of one edge in key order** (`keyLess`). -/
@@ -63,8 +62,7 @@ theorem key_lt_iff (M : Model) (Q : Polygon) {p h₁ h₂ : ℕ} (hh₁ : 1 ≤ 
   set y₁ := (Q.vtx a).2
   set y₂ := (Q.vtx b).2
   by_cases hh : A = B
-  · rw [ite_eq_left hh, ite_eq_left hh]
-    simp only [lt_irrefl, false_iff, not_and, not_not]; intro h; exact absurd hh h
+  · simp_all
   · rw [ite_eq_right hh, ite_eq_right hh]
     unfold NFLoc.dirOf
     rcases lt_or_gt_of_ne hh with hAB | hAB
@@ -118,14 +116,11 @@ theorem walk_y_bounds {q : ℕ} (hq : q < 2 * C.m + 7) :
 /-- The box edges `0, 2, 4` are horizontal. -/
 theorem box_horizontal {p : ℕ} (hp : p = 0 ∨ p = 2 ∨ p = 4) :
     ((chainModel C).wa p).2 = ((chainModel C).wb p).2 := by
-  have hn : (chainModel C).W.n = 2 * C.m + 7 := chainModel_n C
+  have hn := chainModel_n C
   unfold Model.wa Model.wb
   rw [hn]
-  show ((C.sideWalk C.sideBeta).vtx p).2 = ((C.sideWalk C.sideBeta).vtx ((p + 1) % (2 * C.m + 7))).2
   rcases hp with rfl | rfl | rfl
-  · rw [Nat.mod_eq_of_lt (by omega), C.sideWalk_vtx_zero, C.sideWalk_vtx_one]; rfl
-  · rw [Nat.mod_eq_of_lt (by omega), C.sideWalk_vtx_two, C.sideWalk_vtx_three]
-  · rw [Nat.mod_eq_of_lt (by omega), C.sideWalk_vtx_four, C.sideWalk_vtx_five]; rfl
+  all_goals rfl
 
 /-- **An inner position on the box edges `1, 3, 5`** has a positive parameter. -/
 theorem box_param_pos {n p j : ℕ} (hp : p = 1 ∨ p = 3 ∨ p = 5)
@@ -133,7 +128,7 @@ theorem box_param_pos {n p j : ℕ} (hp : p = 1 ∨ p = 3 ∨ p = 5)
     (hin : (chainModel C).InnerPt ((chainModel C).pos Q ⟨p, j + 1⟩)) :
     0 < (chainModel C).param Q ⟨p, j + 1⟩ := by
   have hR := C.radius_pos
-  have hn : (chainModel C).W.n = 2 * C.m + 7 := chainModel_n C
+  have hn := chainModel_n C
   have hm := C.one_le
   have hwa : (chainModel C).wa p = (C.sideWalk C.sideBeta).vtx p := rfl
   have hwb : (chainModel C).wb p = (C.sideWalk C.sideBeta).vtx (p + 1) := by
@@ -152,7 +147,7 @@ theorem box_param_pos {n p j : ℕ} (hp : p = 1 ∨ p = 3 ∨ p = 5)
   have hpos : ((chainModel C).pos Q ⟨p, j + 1⟩).2 = (Q.vtx j).2 := by
     unfold Model.pos
     rw [Geometry.lerp_snd, param_succ, ite_eq_right hnh]
-    have hd : ((chainModel C).wb p).2 - ((chainModel C).wa p).2 ≠ 0 :=
+    have hd :=
       sub_ne_zero.2 (Ne.symm hnh)
     field_simp
     ring

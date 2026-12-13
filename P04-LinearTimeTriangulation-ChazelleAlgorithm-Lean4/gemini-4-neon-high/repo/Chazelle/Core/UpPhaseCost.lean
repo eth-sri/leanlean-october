@@ -34,7 +34,6 @@ theorem one_le_Yg (g : ℕ) : 1 ≤ Yg g := by
   unfold Yg
   rw [← Real.rpow_natCast, two_rpow_mul_two_rpow]
   apply Real.one_le_rpow (by norm_num)
-  have : (0 : ℝ) ≤ g := Nat.cast_nonneg g
   linarith
 
 theorem Yg_le (g : ℕ) : Yg g ≤ (2 : ℝ) ^ g := by
@@ -43,8 +42,7 @@ theorem Yg_le (g : ℕ) : Yg g ≤ (2 : ℝ) ^ g := by
     apply Real.rpow_le_one_of_one_le_of_nonpos (by norm_num)
     have : (0 : ℝ) ≤ g := Nat.cast_nonneg g
     linarith
-  have h2 : (0 : ℝ) ≤ (2 : ℝ) ^ g := by positivity
-  nlinarith
+  simp_all
 
 /-- `2^(-g/5) ≤ 2^(-g/76)`, times `2^g`. -/
 theorem pow_mul_div5_le (g : ℕ) : (2 : ℝ) ^ g * (2 : ℝ) ^ (-(g : ℝ) / 5) ≤ Yg g := by
@@ -61,7 +59,7 @@ theorem pow_mul_lin_le (g : ℕ) :
 /-- **Lemma 4.1's bound** is at most a constant times `Y g`. -/
 theorem lemma41Nat_le (g : ℕ) : (lemma41Nat g : ℝ) ≤ (2 * 34200 ^ 3 + 1) * Yg g := by
   unfold lemma41Nat
-  set x : ℝ := (g : ℝ) ^ 2 * ((Nat.clog 2 g : ℝ) + 1) * (2 : ℝ) ^ ((74 : ℝ) / 75 * g) with hx
+  set x := (g : ℝ) ^ 2 * ((Nat.clog 2 g : ℝ) + 1) * (2 : ℝ) ^ ((74 : ℝ) / 75 * g) with hx
   have hg0 : (0 : ℝ) ≤ g := Nat.cast_nonneg g
   have hcl : (Nat.clog 2 g : ℝ) ≤ g := by exact_mod_cast clog_two_le_self g
   have hcl0 : (0 : ℝ) ≤ Nat.clog 2 g := Nat.cast_nonneg _
@@ -131,12 +129,6 @@ theorem NB_term_le (g : ℕ) :
   have e1 : (NB g : ℝ) * ((g : ℝ) + 1) ≤
       10 * l23c 4 * ((2 : ℝ) ^ g * (2 : ℝ) ^ (-(g : ℝ) / 5)) * ((g : ℝ) + 1) :=
     mul_le_mul_of_nonneg_right h (by linarith)
-  have e2 : 10 * (l23c 4 : ℝ) * ((2 : ℝ) ^ g * (2 : ℝ) ^ (-(g : ℝ) / 5)) * ((g : ℝ) + 1) =
-      10 * l23c 4 * ((2 : ℝ) ^ g * ((g : ℝ) * (2 : ℝ) ^ (-(g : ℝ) / 5)) +
-        (2 : ℝ) ^ g * (2 : ℝ) ^ (-(g : ℝ) / 5)) := by ring
-  have e3 : (2 : ℝ) ^ g * ((g : ℝ) * (2 : ℝ) ^ (-(g : ℝ) / 5)) +
-      (2 : ℝ) ^ g * (2 : ℝ) ^ (-(g : ℝ) / 5) ≤ 13 * Yg g := by linarith
-  have e4 := mul_le_mul_of_nonneg_left e3 (show (0 : ℝ) ≤ 10 * l23c 4 by positivity)
   nlinarith
 
 /-- **The chord bound of the coarsened child** is `O(2^g 2^(-g/5))`. -/
@@ -146,7 +138,7 @@ theorem FB_le (g : ℕ) : (FB g : ℝ) ≤ 18 * l23c 4 * ((2 : ℝ) ^ g * (2 : �
   have hi := inv_gradeGran_le (g - 1)
   have hl : (0 : ℝ) ≤ l23c 4 := Nat.cast_nonneg _
   have h2 : (1 : ℝ) ≤ (2 : ℝ) ^ g := one_le_pow₀ (by norm_num)
-  have hg1 : (g : ℝ) ≤ ((g - 1 : ℕ) : ℝ) + 1 := by exact_mod_cast (by omega : g ≤ g - 1 + 1)
+  have hg1 : (g : ℝ) ≤ ((g - 1 : ℕ) : ℝ) + 1 := by exact_mod_cast (by omega)
   have hsh : (2 : ℝ) ^ (-((g - 1 : ℕ) : ℝ) / 5) ≤ 2 * (2 : ℝ) ^ (-(g : ℝ) / 5) := by
     have : (2 : ℝ) ^ (-((g - 1 : ℕ) : ℝ) / 5) ≤ (2 : ℝ) ^ (1 + -(g : ℝ) / 5) :=
       two_rpow_le_two_rpow (by linarith)
@@ -182,14 +174,14 @@ theorem FB_term_le (g : ℕ) : ((FB g * (Nat.clog 2 (FB g) + 1) + 1 : ℕ) : ℝ
   have hB := pow_mul_lin_le g
   have hg0 : (0 : ℝ) ≤ g := Nat.cast_nonneg g
   have hF0 : (0 : ℝ) ≤ FB g := Nat.cast_nonneg _
-  set a : ℝ := (Nat.clog 2 (l23c 4) : ℝ) with ha
+  set a := (Nat.clog 2 (l23c 4) : ℝ)
   have ha0 : 0 ≤ a := Nat.cast_nonneg _
   have hc' : ((Nat.clog 2 (FB g) : ℕ) : ℝ) + 1 ≤ a + g + 5 := by
     have : ((Nat.clog 2 (FB g) : ℕ) : ℝ) ≤ ((Nat.clog 2 (l23c 4) + g + 4 : ℕ) : ℝ) := by
       exact_mod_cast hc
     push_cast at this; linarith
   push_cast
-  have e1 : (FB g : ℝ) * ((Nat.clog 2 (FB g) : ℝ) + 1) ≤ (FB g : ℝ) * (a + g + 5) :=
+  have e1 :=
     mul_le_mul_of_nonneg_left hc' hF0
   have e2 : (FB g : ℝ) * (a + g + 5) ≤
       18 * l23c 4 * ((2 : ℝ) ^ g * (2 : ℝ) ^ (-(g : ℝ) / 5)) * (a + g + 5) :=

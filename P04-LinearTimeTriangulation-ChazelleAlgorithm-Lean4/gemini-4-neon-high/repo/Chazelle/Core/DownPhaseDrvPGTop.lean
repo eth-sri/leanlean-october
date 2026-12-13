@@ -49,18 +49,18 @@ def Bg (r : ℕ) : Bool := decide (170000 ≤ r ∧ r < 170100) || Bk r || r == 
 
 theorem wr_gTop : wr Bg gTop = true := by
   have h1 : wr Bg IOrc.topLoop = true := SweepPrim.wr_mono IOrc.wr_topLoop (fun r hr => by
-    simp only [IOrc.Btop, Bool.or_eq_true, decide_eq_true_eq] at hr
-    simp only [Bg, Bool.or_eq_true, decide_eq_true_eq]
+    simp [IOrc.Btop] at hr
+    simp [Bg]
     rcases hr with hr | hr
     · exact Or.inl (Or.inl ⟨by omega, by omega⟩)
     · exact Or.inl (Or.inr hr))
   have h2 : wr Bg IOrc.cmpUpd = true := SweepPrim.wr_mono IOrc.wr_cmpUpd (fun r hr => by
-    simp only [IOrc.Btop, Bool.or_eq_true, decide_eq_true_eq] at hr
-    simp only [Bg, Bool.or_eq_true, decide_eq_true_eq]
+    simp [IOrc.Btop] at hr
+    simp [Bg]
     rcases hr with hr | hr
     · exact Or.inl (Or.inl ⟨by omega, by omega⟩)
     · exact Or.inl (Or.inr hr))
-  simp only [gTop, gSetup, gEnds, wr, block, wrOK, h1, h2, Bool.and_true, Bool.true_and]
+  simp [gTop, gSetup, gEnds, wr, block, wrOK, h1, h2]
   decide
 
 /-! ## Execution -/
@@ -119,21 +119,19 @@ theorem gTop_exec {s : TSt} (c : Config) (hw : WordsBounded W c) (hG : GoodEnv P
     unfold gSetup
     exec_block
     all_goals first | omega | skip
-    · config_simp; rw [hh]; omega
-    · config_simp; rw [hh]; omega
+    · config_omega
+    · config_omega
     refine ⟨rfl, ⟨hG, hW, by config_simp, by config_simp, ?_, ?_, fun a ha => ?_, ?_, hgr⟩,
       fun r hr => ?_, rfl⟩
-    · config_simp; rw [hh, e2]
-    · config_simp; rw [hh, e3]
+    · simp_all
+    · simp_all
     · exact hmem a ha
     · config_simp; exact hal
-    · simp only [Config.nreg_mk, upd]; split_ifs <;> first | rfl | omega
+    · grind
   have w₁ := e₁.wb_right
   have a₁ : c₁.nreg 218004 = a := r₁ _ (by norm_num)
   have m₁' : c₁.nreg 218002 = m := r₁ _ (by norm_num)
-  have hm2 : c₁.nmem (s.m₀ (s.h + 3) + m) = m / 2 := by
-    rw [m₁, hmem _ (hlow.2.2 _ hmn)]; exact hhalf
-  -- 2. the ends and the middle
+  have hm2 : c₁.nmem (s.m₀ (s.h + 3) + m) = m / 2 := by simp_all
   obtain ⟨c₂, k₂, e₂, hk₂, S₂, v46, v70, v72, r₂, m₂⟩ : ∃ c₂ k₂, Exec P W gEnds c₁ c₂ k₂ ∧
       k₂ = 5 ∧ TEnv P W O s c₂ ∧ c₂.nreg 170046 = a ∧ c₂.nreg 170070 = a + m ∧
       c₂.nreg 170072 = a + m / 2 ∧ (∀ r, (r < 170000 ∨ 170100 ≤ r) → c₂.nreg r = c.nreg r) ∧
@@ -141,16 +139,16 @@ theorem gTop_exec {s : TSt} (c : Config) (hw : WordsBounded W c) (hG : GoodEnv P
     unfold gEnds
     exec_block
     all_goals first | omega | skip
-    · config_simp; rw [a₁, m₁']; omega
+    · config_omega
     · config_simp; rw [S₁.r17, m₁']; have := hlow.2.2 _ hmn; omega
     · config_simp; rw [S₁.r17, a₁, m₁', hm2]; omega
     refine ⟨rfl, S₁.keep (fun r h1 h2 => ?_) (fun _ _ => rfl) (by simp [upd, ALLOC]), ?_, ?_, ?_,
       fun r hr => ?_, m₁⟩
-    · simp only [Config.nreg_mk, upd]; split_ifs <;> first | rfl | omega
+    · grind
     · config_simp; exact a₁
-    · config_simp; rw [a₁, m₁']
+    · config_omega
     · config_simp; rw [S₁.r17, a₁, m₁', hm2]
-    · simp only [Config.nreg_mk, upd]; split_ifs <;> first | (exact r₁ r hr) | omega
+    · grind
   have w₂ := e₂.wb_right
   -- 3. the first comparison (the middle)
   obtain ⟨c₃, k₃, e₃, hk₃, h59, r₃⟩ : ∃ c₃ k₃, Exec P W (block [.copyN 170059 170072]) c₂ c₃ k₃ ∧
@@ -160,9 +158,9 @@ theorem gTop_exec {s : TSt} (c : Config) (hw : WordsBounded W c) (hG : GoodEnv P
     rw [v72]
   have w₃ := e₃.wb_right
   have S₃ : TEnv P W O s c₃ := by rw [r₃]; exact tenv_upd S₂ _ (by norm_num) (by decide)
-  have c346 : c₃.nreg 170046 = a := by rw [r₃]; config_simp; exact v46
-  obtain ⟨c₄, k₄, e₄, hk₄, u46, f₄, m₄⟩ := cmpUpd_exec c₃ w₃ S₃ (by rw [c346]; omega)
-    (by rw [h59]; omega)
+  have c346 : c₃.nreg 170046 = a := by simp_all
+  obtain ⟨c₄, k₄, e₄, hk₄, u46, f₄, m₄⟩ := cmpUpd_exec c₃ w₃ S₃ (by omega)
+    (by omega)
   rw [c346, h59] at u46
   have w₄ := e₄.wb_right
   have S₄ : TEnv P W O s c₄ := S₃.keep (fun r h1 h2 => f₄ r (by omega) (by omega) (by omega))
@@ -170,11 +168,9 @@ theorem gTop_exec {s : TSt} (c : Config) (hw : WordsBounded W c) (hG : GoodEnv P
   have k₄' : ∀ r, (r < 170000 ∨ 170100 ≤ r) → (r < 10000 ∨ 10500 ≤ r) → c₄.nreg r = c.nreg r :=
     fun r h1 h2 => by
       rw [f₄ r (by omega) (by omega) h2, r₃]
-      simp only [upd, ite_eq_right (show r ≠ 170059 by omega)]; exact r₂ r h1
-  have c470 : c₄.nreg 170070 = a + m := by
-    rw [f₄ _ (by decide) (by decide) (by decide), r₃]; simp only [upd]; exact v70
-  have c472 : c₄.nreg 170072 = a + m / 2 := by
-    rw [f₄ _ (by decide) (by decide) (by decide), r₃]; simp only [upd]; exact v72
+      simp [upd, ite_eq_right (show r ≠ 170059 by omega)]; exact r₂ r h1
+  have c470 : c₄.nreg 170070 = a + m := by simp_all
+  have c472 : c₄.nreg 170072 = a + m / 2 := by simp_all
   set v₄ := c₄.nreg 170046 with hv₄
   have hv₄G : a ≤ v₄ ∧ v₄ ≤ a + m := by rw [u46]; split_ifs <;> omega
   have hv₄Y := IOrc.Y_max_le (P := P) (a := a) (b := a + m / 2)
@@ -184,10 +180,10 @@ theorem gTop_exec {s : TSt} (c : Config) (hw : WordsBounded W c) (hG : GoodEnv P
   set c₅ : Config := { c₄ with nreg := upd c₄.nreg 170059 (c₄.nreg 170070) } with hc₅
   have w₅ : WordsBounded W c₅ := e₅.wb_right
   have S₅ : TEnv P W O s c₅ := tenv_upd S₄ _ (by norm_num) (by decide)
-  have c546 : c₅.nreg 170046 = v₄ := by rw [hc₅]; simp [upd]; rfl
-  have c559 : c₅.nreg 170059 = a + m := by rw [hc₅]; simp only [upd_same]; exact c470
-  obtain ⟨c₆, k₆, e₆, hk₆, u46', f₆, m₆⟩ := cmpUpd_exec c₅ w₅ S₅ (by rw [c546]; omega)
-    (by rw [c559]; omega)
+  have c546 : c₅.nreg 170046 = v₄ := by rfl
+  have c559 : c₅.nreg 170059 = a + m := by simp_all
+  obtain ⟨c₆, k₆, e₆, hk₆, u46', f₆, m₆⟩ := cmpUpd_exec c₅ w₅ S₅ (by omega)
+    (by omega)
   rw [c546, c559] at u46'
   have w₆ := e₆.wb_right
   have S₆ : TEnv P W O s c₆ := S₅.keep (fun r h1 h2 => f₆ r (by omega) (by omega) (by omega))
@@ -195,11 +191,9 @@ theorem gTop_exec {s : TSt} (c : Config) (hw : WordsBounded W c) (hG : GoodEnv P
   have k₆' : ∀ r, (r < 170000 ∨ 170100 ≤ r) → (r < 10000 ∨ 10500 ≤ r) → c₆.nreg r = c.nreg r :=
     fun r h1 h2 => by
       rw [f₆ r (by omega) (by omega) h2, hc₅]
-      simp only [upd, ite_eq_right (show r ≠ 170059 by omega)]; exact k₄' r h1 h2
-  have c670 : c₆.nreg 170070 = a + m := by
-    rw [f₆ _ (by decide) (by decide) (by decide), hc₅]; simp only [upd]; exact c470
-  have c672 : c₆.nreg 170072 = a + m / 2 := by
-    rw [f₆ _ (by decide) (by decide) (by decide), hc₅]; simp only [upd]; exact c472
+      simp [upd, ite_eq_right (show r ≠ 170059 by omega)]; exact k₄' r h1 h2
+  have c670 : c₆.nreg 170070 = a + m := by simp_all
+  have c672 : c₆.nreg 170072 = a + m / 2 := by simp_all
   set v₆ := c₆.nreg 170046 with hv₆
   have hv₆G : a ≤ v₆ ∧ v₆ ≤ a + m := by rw [u46']; split_ifs <;> omega
   have hv₆Y := IOrc.Y_max_le (P := P) (a := v₄) (b := a + m)
@@ -217,13 +211,13 @@ theorem gTop_exec {s : TSt} (c : Config) (hw : WordsBounded W c) (hG : GoodEnv P
   have w₇ := e₇.wb_right
   have S₇ : TEnv P W O s c₇ := by
     rw [r₇]; exact tenv_upd (tenv_upd S₆ _ (by norm_num) (by decide)) _ (by norm_num) (by decide)
-  have c746 : c₇.nreg 170046 = v₆ := by rw [r₇]; simp [upd]; rfl
+  have c746 : c₇.nreg 170046 = v₆ := by simp_all
   have hcap : ∀ d, d ≤ 2 ^ (μ - 1) → d ≤ 2 ^ (s.m₀ s.h - 1) := fun d hd =>
     hd.trans (Nat.pow_le_pow_right (by norm_num) (by omega))
   have hhl := half_le hμ1 hμ
   obtain ⟨c₈, k₈, e₈, hk₈, S₈, g₈, n₈, cov₈, f₈, y₈, m₈⟩ := topLoop_exec
     (G := fun v => a ≤ v ∧ v ≤ a + m) c₇ w₇ S₇ x₇ y₇ (by omega) (by omega)
-    (hcap _ (by omega)) (by rw [c746]; exact hv₆G) (by rw [c746]; omega)
+    (hcap _ (by omega)) (by omega) (by omega)
     (by rw [c746]; exact hv₄Y.1.trans hv₆Y.1) (by rw [c746]; exact hv₄Y.2.trans hv₆Y.1)
     (fun v h1 h2 => ⟨h1, by omega⟩)
   have w₈ := e₈.wb_right
@@ -233,12 +227,10 @@ theorem gTop_exec {s : TSt} (c : Config) (hw : WordsBounded W c) (hG : GoodEnv P
   have k₈' : ∀ r, (r < 170000 ∨ 170100 ≤ r) → (r < 10000 ∨ 10500 ≤ r) → c₈.nreg r = c.nreg r :=
     fun r h1 h2 => by
       rw [f₈ r (by omega) h2, r₇]
-      simp only [upd, ite_eq_right (show r ≠ 170051 by omega), ite_eq_right (show r ≠ 170050 by omega)]
+      simp [upd, ite_eq_right (show r ≠ 170051 by omega), ite_eq_right (show r ≠ 170050 by omega)]
       exact k₆' r h1 h2
-  have c870 : c₈.nreg 170070 = a + m := by
-    rw [f₈ _ (by decide) (by decide), r₇]; simp only [upd]; exact c670
-  have c872 : c₈.nreg 170072 = a + m / 2 := by
-    rw [f₈ _ (by decide) (by decide), r₇]; simp only [upd]; exact c672
+  have c870 : c₈.nreg 170070 = a + m := by simp_all
+  have c872 : c₈.nreg 170072 = a + m / 2 := by simp_all
   set v₈ := c₈.nreg 170046 with hv₈
   -- 6. the cover of `[mid, a + m]`
   obtain ⟨c₉, k₉, e₉, hk₉, x₉, y₉, r₉⟩ : ∃ c₉ k₉, Exec P W
@@ -251,11 +243,11 @@ theorem gTop_exec {s : TSt} (c : Config) (hw : WordsBounded W c) (hG : GoodEnv P
   have w₉ := e₉.wb_right
   have S₉ : TEnv P W O s c₉ := by
     rw [r₉]; exact tenv_upd (tenv_upd S₈ _ (by norm_num) (by decide)) _ (by norm_num) (by decide)
-  have c946 : c₉.nreg 170046 = v₈ := by rw [r₉]; simp [upd]; rfl
+  have c946 : c₉.nreg 170046 = v₈ := by simp_all
   have yv₆ : IOrc.Y P v₆ ≤ IOrc.Y P v₈ := by rw [← c746]; exact y₈
   obtain ⟨c₁₀, k₁₀, e₁₀, hk₁₀, S₁₀, g₁₀, n₁₀, cov₁₀, f₁₀, y₁₀, m₁₀⟩ := topLoop_exec
     (G := fun v => a ≤ v ∧ v ≤ a + m) c₉ w₉ S₉ x₉ y₉ (by omega) (by omega)
-    (hcap _ (by omega)) (by rw [c946]; exact g₈) (by rw [c946]; exact n₈)
+    (hcap _ (by omega)) (by omega) (by omega)
     (by rw [c946]; exact cov₈ _ (by omega) le_rfl)
     (by rw [c946]; exact hv₆Y.2.trans yv₆)
     (fun v h1 h2 => ⟨by omega, h2⟩)
@@ -266,7 +258,7 @@ theorem gTop_exec {s : TSt} (c : Config) (hw : WordsBounded W c) (hG : GoodEnv P
   have k₁₀' : ∀ r, (r < 170000 ∨ 170100 ≤ r) → (r < 10000 ∨ 10500 ≤ r) →
       c₁₀.nreg r = c.nreg r := fun r h1 h2 => by
     rw [f₁₀ r (by omega) h2, r₉]
-    simp only [upd, ite_eq_right (show r ≠ 170051 by omega), ite_eq_right (show r ≠ 170050 by omega)]
+    simp [upd, ite_eq_right (show r ≠ 170051 by omega), ite_eq_right (show r ≠ 170050 by omega)]
     exact k₈' r h1 h2
   set v₁₀ := c₁₀.nreg 170046 with hv₁₀
   have yv₈ : IOrc.Y P v₈ ≤ IOrc.Y P v₁₀ := by rw [← c946]; exact y₁₀
@@ -282,11 +274,11 @@ theorem gTop_exec {s : TSt} (c : Config) (hw : WordsBounded W c) (hG : GoodEnv P
   have a₁₀ : c₁₀.nreg 218004 = a := k₁₀' _ (by norm_num) (by norm_num)
   rw [a₁₀] at v13
   refine ⟨_, _, ex, by omega, exec_frameB ex wr_gTop, ?_, fun j hj => ?_⟩
-  · rw [v13]; omega
+  · omega
   · rw [v13, show a + (v₁₀ - a) = v₁₀ by omega]
     by_cases hj2 : a + j ≤ a + m / 2
-    · exact (cov₈ _ (by omega) hj2).trans yv₈
-    · exact cov₁₀ _ (by omega) (by omega)
+    · grind
+    · grind
 
 end exec
 

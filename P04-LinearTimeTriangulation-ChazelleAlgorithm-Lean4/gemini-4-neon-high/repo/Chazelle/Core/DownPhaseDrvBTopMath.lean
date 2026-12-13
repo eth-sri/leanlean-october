@@ -33,7 +33,7 @@ theorem desc_int {m : ℕ → ℕ} {D : ℕ} {Q : Polygon} (h : ModelDescAt m D 
     m D = 1 ∧ (m (D + 1) = 1 ↔ Mountain.LeftInside Q) := by
   rcases h with ⟨-, H, C, -, hC⟩ | ⟨h1, h2, -⟩
   · exact absurd hC.symm (Restore.chainModel_ne_interior C Q)
-  · exact ⟨h1, h2⟩
+  · simp_all
 
 theorem liBit_iff {m : ℕ → ℕ} {D : ℕ} {Q : Polygon} (h : ModelDescAt m D Q (interiorModel Q)) :
     liBit m D = true ↔ Mountain.LeftInside Q := by
@@ -57,7 +57,6 @@ section sizes
 
 variable {P : Polygon} {L : List (ℕ × ℕ × ℕ)} {E : List ℕ} {li : Bool} {γ : ℕ}
 
-set_option maxHeartbeats 1000000 in
 /-- **The bounds of the region loop.** -/
 theorem reg_sizes (hG : GoodEnv P) (hok : ChordTriplesOK (interiorModel (Qof P)) (Qof P) L)
     (hperm : E.Perm (List.range (2 * L.length)))
@@ -73,15 +72,13 @@ theorem reg_sizes (hG : GoodEnv P) (hok : ChordTriplesOK (interiorModel (Qof P))
         ∀ j ∈ ((BuildNF.buildNF (interiorModel (Qof P)) (Qof P) L E).region r).arcs,
           arcCnt P.n ((BuildNF.buildNF (interiorModel (Qof P)) (Qof P) L E).arc j) ≤ γ + 2) := by
   have hQ : (Qof P).Simple := (shearInvariance (epsOf P) P).1 hG.1
-  have hDH : DistinctHeights (Qof P) := (goodShear_epsOf hG.2).2.1
+  have hDH := (goodShear_epsOf hG.2).2.1
   have hn : (Qof P).n = P.n := shear_n _ _
   have hn3 : 3 ≤ (Qof P).n := by have := hQ.1; omega
   by_cases hK : L.length = 0
   · have hL : L = [] := List.length_eq_zero_iff.1 hK
     subst hL
-    have hE : E = [] := by
-      have := hperm.length_eq
-      simpa using this
+    have hE : E = [] := by simp_all
     have hnγ : (Qof P).n ≤ γ := n_le_of_empty hQ hE hwt
     refine ⟨fun r _ => ?_, fun _ => by omega, fun r _ j _ => ?_⟩
     · unfold ptsB
@@ -120,11 +117,11 @@ theorem newLB_facts (hG : GoodEnv P) (hok : ChordTriplesOK (interiorModel (Qof P
     (hli : li = true ↔ Mountain.LeftInside (Qof P)) :
     ChordTriplesOK (interiorModel (Qof P)) (Qof P) (L ++ newLB li (Qof P) L E) ∧
       chords (Qof P) ⊆ famL (interiorModel (Qof P)) (Qof P) (L ++ newLB li (Qof P) L E) := by
-  have hQ : (Qof P).Simple := (shearInvariance (epsOf P) P).1 hG.1
-  have hDH : DistinctHeights (Qof P) := (goodShear_epsOf hG.2).2.1
+  have hQ := (shearInvariance (epsOf P) P).1 hG.1
+  have hDH := (goodShear_epsOf hG.2).2.1
   by_cases hK : L.length = 0
   · rw [newLB_zero li (Qof P) E hK]
-    have hL : L = [] := List.length_eq_zero_iff.1 hK
+    have hL := List.length_eq_zero_iff.1 hK
     subst hL
     rw [List.nil_append]
     exact ⟨newL0_ok hQ hDH hli, newL0_full hQ hDH hli⟩
@@ -164,7 +161,7 @@ def topK (κR κS κD κB Cc Γ : ℕ) : ℕ :=
 
 theorem topK_ge {κR κS κD κB Cc Γ : ℕ} (h : 1 ≤ κS) : 20 * Γ + 73 ≤ topK κR κS κD κB Cc Γ := by
   unfold topK
-  have h1 : 1 ≤ κS * (9 * Cc + 2) := Nat.mul_le_mul h (by omega : 1 ≤ 9 * Cc + 2)
+  have h1 := Nat.mul_le_mul h (by omega : 1 ≤ 9 * Cc + 2)
   have h2 : 20 * Γ + 33 ≤ κS * (9 * Cc + 2) * (20 * Γ + 33) := Nat.le_mul_of_pos_left _ (by omega)
   omega
 
@@ -180,15 +177,9 @@ theorem top_cost {n K K₂ A K' S₀ Cm Mb Cc Γ κR κS κD κB : ℕ} (hK : K 
         κS * ((9 * Cc + 2) * (n + 1)) * (20 * Γ + 33) + κD * ((3 * Cc + 2) * (n + 1)) +
         κB * ((3 * Cc + 2) * (n + 1)) + 40 * (n + 1) := by
     unfold topK; ring
-  have hX1 : K + 1 ≤ (3 * Cc + 1) * (n + 1) := by
-    have : Cc * (2 * n + 3) ≤ 3 * Cc * (n + 1) := by nlinarith
-    nlinarith
-  have hX2 : K + K₂ + A + 1 ≤ (9 * Cc + 2) * (n + 1) := by
-    have : Cc * (2 * n + 3) ≤ 3 * Cc * (n + 1) := by nlinarith
-    nlinarith
-  have hX3 : K + K₂ + 1 ≤ (3 * Cc + 2) * (n + 1) := by
-    have : Cc * (2 * n + 3) ≤ 3 * Cc * (n + 1) := by nlinarith
-    nlinarith
+  have hX1 : K + 1 ≤ (3 * Cc + 1) * (n + 1) := by grind
+  have hX2 : K + K₂ + A + 1 ≤ (9 * Cc + 2) * (n + 1) := by grind
+  have hX3 : K + K₂ + 1 ≤ (3 * Cc + 2) * (n + 1) := by grind
   have hX4 : K' + 1 ≤ (3 * Cc + 2) * (n + 1) := by omega
   have t1 : κR * (K + 1) * (S₀ + 1) * (Cm + 1) ≤
       κR * ((3 * Cc + 1) * (n + 1)) * (5 * Γ + 9) * (Γ + 3) :=

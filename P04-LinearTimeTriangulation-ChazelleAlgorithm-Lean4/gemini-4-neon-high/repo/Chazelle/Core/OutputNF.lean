@@ -51,7 +51,7 @@ theorem wv_inj {b : Bool} {n x y : ℕ} (hx : x < n) (hy : y < n) (h : wv b n x 
 theorem walk_nonhoriz (hQ : Q.Simple) (hdh : DistinctHeights Q) {p : ℕ} (hp : p < Q.n) :
     ((interiorModel Q).wa p).2 ≠ ((interiorModel Q).wb p).2 := by
   rw [wa_eq hp, wb_eq hp]
-  have hn3 : 3 ≤ Q.n := hQ.1
+  have hn3 := hQ.1
   refine hdh _ _ (wv_lt hp) (wv_lt (nxt_lt hp)) fun h => ?_
   have := wv_inj hp (nxt_lt hp) h
   unfold nxt at this; split_ifs at this <;> omega
@@ -61,15 +61,13 @@ theorem param_eq (hQ : Q.Simple) (hdh : DistinctHeights Q) {p : ℕ} (hp : p < Q
     (interiorModel Q).param Q ⟨p, h + 1⟩ =
       ((Q.vtx h).2 - ((interiorModel Q).wa p).2) /
         (((interiorModel Q).wb p).2 - ((interiorModel Q).wa p).2) := by
-  simp only [Model.param, Setup.iteF (walk_nonhoriz hQ hdh hp)]
+  simp [Model.param, Setup.iteF (walk_nonhoriz hQ hdh hp)]
 
 /-- A walk position at the height of vertex `h` is at that height. -/
 theorem pos_snd (hQ : Q.Simple) (hdh : DistinctHeights Q) {p : ℕ} (hp : p < Q.n) (h : ℕ) :
     ((interiorModel Q).pos Q ⟨p, h + 1⟩).2 = (Q.vtx h).2 := by
   have hne := walk_nonhoriz hQ hdh hp
-  have hne' : ((interiorModel Q).wb p).2 - ((interiorModel Q).wa p).2 ≠ 0 :=
-    sub_ne_zero.2 (Ne.symm hne)
-  simp only [Model.pos, lerp_snd]
+  simp [Model.pos, lerp_snd]
   rw [param_eq hQ hdh hp]
   field_simp
   ring
@@ -79,14 +77,14 @@ theorem pos_vtx (hQ : Q.Simple) (hdh : DistinctHeights Q) {p h : ℕ} (hp : p < 
     (hh : wv (revOf Q) Q.n p = h) : (interiorModel Q).pos Q ⟨p, h + 1⟩ = Q.vtx h := by
   have h0 : (interiorModel Q).param Q ⟨p, h + 1⟩ = 0 := by
     rw [param_eq hQ hdh hp, wa_eq hp, hh, sub_self, zero_div]
-  simp only [Model.pos, h0, Geometry.lerp_zero]
+  simp [Model.pos, h0, Geometry.lerp_zero]
   rw [wa_eq hp, hh]
 
 /-- Otherwise the parameter is not zero. -/
 theorem param_ne_zero (hQ : Q.Simple) (hdh : DistinctHeights Q) {p h : ℕ} (hp : p < Q.n)
     (hh : h < Q.n) (hne : wv (revOf Q) Q.n p ≠ h) : (interiorModel Q).param Q ⟨p, h + 1⟩ ≠ 0 := by
   rw [param_eq hQ hdh hp]
-  have hne' : ((interiorModel Q).wb p).2 - ((interiorModel Q).wa p).2 ≠ 0 :=
+  have hne' :=
     sub_ne_zero.2 (Ne.symm (walk_nonhoriz hQ hdh hp))
   refine div_ne_zero (sub_ne_zero.2 ?_) hne'
   rw [wa_eq hp]
@@ -99,12 +97,12 @@ theorem pos_open {p : ℕ} (hp : p < Q.n) {x : WPos} (hx : x.edge = p)
     ∃ t ∈ Ioo (0 : ℝ) 1, (interiorModel Q).pos Q x =
       lerp (Q.vtx (inp (revOf Q) Q.n p)) (Q.vtx ((inp (revOf Q) Q.n p + 1) % Q.n)) t := by
   have he := inp_lt (b := revOf Q) hp
-  simp only [Model.pos]
+  simp [Model.pos]
   rw [hx, wa_eq hp, wb_eq hp, ← nxt_eq he]
   rcases wv_inp (b := revOf Q) hp with ⟨-, h1, h2⟩ | ⟨-, h1, h2⟩
-  · rw [h1, h2]; exact ⟨_, ht, rfl⟩
+  · grind
   · rw [h1, h2, Geometry.lerp_symm]
-    exact ⟨1 - (interiorModel Q).param Q x, ⟨by linarith [ht.2], by linarith [ht.1]⟩, rfl⟩
+    grind
 
 /-! ## Chord records -/
 
@@ -132,7 +130,7 @@ theorem rec_attach (hN : IsNF (interiorModel Q) Q N) {k : ℕ} (hk : k < N.nChor
       0 ≤ (interiorModel Q).param Q (N.chord k).rpos ∧
       (interiorModel Q).param Q (N.chord k).rpos < 1 := by
   obtain ⟨hl, hr⟩ := hN.2.2.1 k hk
-  have hn : (interiorModel Q).W.n = Q.n := walk_n Q
+  have hn := walk_n Q
   exact ⟨hn ▸ hl.1, hn ▸ hr.1, hl.2.1, hl.2.2.1, hr.2.1, hr.2.2.1⟩
 
 /-- **The chord of a record is a horizontal chord** at the height of its vertex, between the
@@ -148,8 +146,7 @@ theorem rec_hchord (hQ : Q.Simple) (hfull : N.F (interiorModel Q) Q = (interiorM
         ((interiorModel Q).pos Q (N.chord k).rpos).1 := by
     rw [← chordSet_eq_hseg, ← hS]; rfl
   obtain ⟨e1, e2, e3⟩ := Merge.hseg_inj hch.lt.le e
-  rw [← e1, ← e2, ← e3]
-  exact hch
+  rwa [← e1, ← e2, ← e3]
 
 /-- The chord of a record as a horizontal segment. -/
 theorem rec_toSet (k : ℕ) : (N.chord k).toSet (interiorModel Q) Q =
@@ -168,13 +165,9 @@ theorem below_top (D : TrapData Q) {x : ℝ} (hx1 : edgeX Q D.i D.y₂ < x)
     (hx2 : x < edgeX Q D.j D.y₂) :
     ∃ ε₁ > 0, ∀ ε, 0 < ε → ε < ε₁ → ((x, D.y₂ - ε) : Point) ∈ D.region := by
   obtain ⟨ε₁, hε₁, h⟩ := Metric.eventually_nhds_iff.1 (D.isTrap.near_top hx1 hx2)
-  refine ⟨ε₁, hε₁, fun ε hε hε' => h ?_ (by simp only; linarith)⟩
-  rw [Prod.dist_eq]; simp only [Real.dist_eq, sub_self, abs_zero]
-  rw [show D.y₂ - ε - D.y₂ = -ε by ring, abs_neg, abs_of_pos hε]
-  exact max_lt hε₁ hε'
-
-/-- The end of a record at walk position `(p, h + 1)` whose walk edge does not start at `h`
-lies inside the edge `inp p` of `Q`, hence is not a vertex. -/
+  refine ⟨ε₁, hε₁, fun ε hε hε' => h ?_ (by grind)⟩
+  rw [Prod.dist_eq]; simp
+  grind
 theorem rec_end_open (hQ : Q.Simple) (hdh : DistinctHeights Q) {p h : ℕ} (hp : p < Q.n)
     (hh : h < Q.n) (hne : wv (revOf Q) Q.n p ≠ h)
     (ht0 : 0 ≤ (interiorModel Q).param Q ⟨p, h + 1⟩)
@@ -232,9 +225,9 @@ theorem chord_facts (hQ : Q.Simple) (hdh : DistinctHeights Q) (hN : IsNF (interi
       set ε := min ε₀ ε₁ / 2 with hεd
       have hε0 : 0 < ε := by rw [hεd]; exact half_pos (lt_min hε₀ hε₁)
       have e1 : ((z.1, z.2 - ε) : Point) ∈ reg (N.chord k).dn :=
-        (hε ε hε0 (by rw [hεd]; linarith [min_le_left ε₀ ε₁])).2
+        (hε ε hε0 (by grind)).2
       have e2 : ((z.1, z.2 - ε) : Point) ∈ reg r := by
-        rw [← hD, hz2]; exact hbelow ε hε0 (by rw [hεd]; linarith [min_le_right ε₀ ε₁])
+        rw [← hD, hz2]; exact hbelow ε hε0 (by grind)
       rcases regions_eq_or_disjoint (hregQ _ hdn) (hregQ _ hr) with he | he
       · exact hcorr.2.1 _ _ hdn hr he
       · exact absurd (Set.disjoint_left.1 he e1) (not_not.2 e2)
@@ -320,13 +313,13 @@ theorem exists_rec (hfull : N.F (interiorModel Q) Q = (interiorModel Q).Full) {r
     {c : Set Point} (hc : c ∈ chords Q) {z : Point} (hzc : z ∈ c)
     (hzD : z ∈ Q.filled \ Q.boundary) (hzU : z ∈ closure (reg r)) :
     ∃ k ∈ (N.region r).chords, (N.chord k).toSet (interiorModel Q) Q = c := by
-  have hcF : c ∈ N.F (interiorModel Q) Q := by rw [hfull]; exact hc
+  have hcF : c ∈ N.F (interiorModel Q) Q := by rwa [hfull]
   obtain ⟨rc, hrc, rfl⟩ := hcF
   obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.1 hrc
   have hck : N.chord k = N.chords[k] := by
     unfold NF.chord; rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk, Option.getD_some]
   refine ⟨k, ((hregs r hr).1 k).2 ⟨hk, z, ⟨?_, hzD⟩, hzU⟩, by rw [hck]⟩
-  rw [hck]; exact hzc
+  rwa [hck]
 
 /-- A chord at the top height touching the region is the chord of a top record of it. -/
 theorem top_chord_rec (hQ : Q.Simple) (hdh : DistinctHeights Q) (hN : IsNF (interiorModel Q) Q N)
@@ -344,11 +337,10 @@ theorem top_chord_rec (hQ : Q.Simple) (hdh : DistinctHeights Q) (hN : IsNF (inte
   rw [hD] at hzU
   obtain ⟨k, hk, hkc⟩ := exists_rec hfull hregs hr hc hzc hzD hzU
   obtain ⟨h1, h2, -, -⟩ := chord_facts hQ hdh hN hfull hh hcorr hsides hregs hr D hD hk
-  have hkN : k < N.nChords := (((hregs r hr).1 k).1 hk).1
   rw [hcab, rec_toSet] at hkc
   obtain ⟨e1, e2, e3⟩ := Merge.hseg_inj hab.lt.le hkc.symm
   by_cases hdn : (N.chord k).dn = r
-  · exact ⟨k, hk, hdn, h1 hdn, e2.symm, e3.symm⟩
+  · grind
   · exfalso
     have := h2 hdn
     rw [this, D.bot_snd hQ] at e1
@@ -377,7 +369,7 @@ theorem bot_chord_rec (hQ : Q.Simple) (hdh : DistinctHeights Q) (hN : IsNF (inte
     have := h1 hdn
     rw [this, D.top_snd hQ] at e1
     exact absurd e1 (D.isTrap.bot_lt.trans D.isTrap.lt_top).ne
-  · exact ⟨k, hk, hdn, h2 hdn, e2.symm, e3.symm⟩
+  · grind
 
 /-! ## Region summaries -/
 
@@ -417,7 +409,7 @@ theorem RegCtx.no_top (H : RegCtx Q N reg) {r : ℕ} (hr : r < N.nRegions) (D : 
     exact hno k hk hdn
   · push Not at hL
     obtain ⟨c, hc, a, hab, hcab, z, hzc, hzD, hzU⟩ :=
-      OutGeom.exists_top_chord_right H.simple H.dh D (by rw [hL]; exact hlt.ne)
+      OutGeom.exists_top_chord_right H.simple H.dh D (by linarith)
     obtain ⟨k, hk, hdn, -⟩ := top_chord_rec H.simple H.dh H.nf H.full H.hlt H.corr H.sides H.regs
       hr D hD hc hab hcab hzc hzD hzU
     exact hno k hk hdn
@@ -435,7 +427,7 @@ theorem RegCtx.no_bot (H : RegCtx Q N reg) {r : ℕ} (hr : r < N.nRegions) (D : 
     exact hdn (hno k hk)
   · push Not at hL
     obtain ⟨c, hc, a, hab, hcab, z, hzc, hzD, hzU⟩ :=
-      OutGeom.exists_bot_chord_right H.simple H.dh D (by rw [hL]; exact hlt.ne)
+      OutGeom.exists_bot_chord_right H.simple H.dh D (by linarith)
     obtain ⟨k, hk, hdn, -⟩ := bot_chord_rec H.simple H.dh H.nf H.full H.hlt H.corr H.sides H.regs
       hr D hD hc hab hcab hzc hzD hzU
     exact hdn (hno k hk)
@@ -451,7 +443,7 @@ theorem RegCtx.all_left (H : RegCtx Q N reg) {r : ℕ} (hr : r < N.nRegions) (D 
       OutGeom.exists_top_chord_left H.simple H.dh D hL
     obtain ⟨k, hk, -, hh, hl, -⟩ := top_chord_rec H.simple H.dh H.nf H.full H.hlt H.corr H.sides
       H.regs hr D hD hc hab hcab hzc hzD hzU
-    have hkN : k < N.nChords := (((H.regs r hr).1 k).1 hk).1
+    have hkN := (((H.regs r hr).1 k).1 hk).1
     have hp := pos_vtx H.simple H.dh (rec_attach H.nf hkN).1 (hall k hk)
     apply hL
     rw [← hl, ← hh]
@@ -461,7 +453,7 @@ theorem RegCtx.all_left (H : RegCtx Q N reg) {r : ℕ} (hr : r < N.nRegions) (D 
       OutGeom.exists_bot_chord_left H.simple H.dh D hL
     obtain ⟨k, hk, -, hh, hl, -⟩ := bot_chord_rec H.simple H.dh H.nf H.full H.hlt H.corr H.sides
       H.regs hr D hD hc hab hcab hzc hzD hzU
-    have hkN : k < N.nChords := (((H.regs r hr).1 k).1 hk).1
+    have hkN := (((H.regs r hr).1 k).1 hk).1
     have hp := pos_vtx H.simple H.dh (rec_attach H.nf hkN).1 (hall k hk)
     apply hL
     rw [← hl, ← hh]
@@ -478,7 +470,7 @@ theorem RegCtx.all_right (H : RegCtx Q N reg) {r : ℕ} (hr : r < N.nRegions) (D
       OutGeom.exists_top_chord_right H.simple H.dh D hL
     obtain ⟨k, hk, -, hh, -, hl⟩ := top_chord_rec H.simple H.dh H.nf H.full H.hlt H.corr H.sides
       H.regs hr D hD hc hab hcab hzc hzD hzU
-    have hkN : k < N.nChords := (((H.regs r hr).1 k).1 hk).1
+    have hkN := (((H.regs r hr).1 k).1 hk).1
     have hp := pos_vtx H.simple H.dh (rec_attach H.nf hkN).2.1 (hall k hk)
     apply hL
     rw [← hl, ← hh]
@@ -488,7 +480,7 @@ theorem RegCtx.all_right (H : RegCtx Q N reg) {r : ℕ} (hr : r < N.nRegions) (D
       OutGeom.exists_bot_chord_right H.simple H.dh D hL
     obtain ⟨k, hk, -, hh, -, hl⟩ := bot_chord_rec H.simple H.dh H.nf H.full H.hlt H.corr H.sides
       H.regs hr D hD hc hab hcab hzc hzD hzU
-    have hkN : k < N.nChords := (((H.regs r hr).1 k).1 hk).1
+    have hkN := (((H.regs r hr).1 k).1 hk).1
     have hp := pos_vtx H.simple H.dh (rec_attach H.nf hkN).2.1 (hall k hk)
     apply hL
     rw [← hl, ← hh]

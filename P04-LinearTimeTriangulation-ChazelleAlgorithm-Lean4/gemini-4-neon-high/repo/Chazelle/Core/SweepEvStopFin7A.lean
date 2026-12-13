@@ -27,7 +27,7 @@ theorem slfRec_words {m : ℕ → ℕ} {RB j pe ph dc : ℕ} {cc : Config}
     rawRec m RB j = (cc.nreg pe, cc.nreg ph, cc.nreg oKd, cc.nreg oKk, cc.nreg oB) ∧
       rawDc m RB j = cc.nreg dc ∧
       rawAux m RB j = (cc.nreg slfA, cc.nreg slfN, cc.nreg slfL0, cc.nreg slfL1, cc.nreg oPar) := by
-  have w : ∀ i, i < 11 → m (RB + 11 * j + i) = cc.nreg ((slfWords pe ph dc).getD i 0) := hw
+  have w := hw
   have w0 := w 0 (by norm_num)
   have w1 := w 1 (by norm_num)
   have w2 := w 2 (by norm_num)
@@ -39,9 +39,9 @@ theorem slfRec_words {m : ℕ → ℕ} {RB j pe ph dc : ℕ} {cc : Config}
   have w8 := w 8 (by norm_num)
   have w9 := w 9 (by norm_num)
   have w10 := w 10 (by norm_num)
-  simp only [slfWords, List.getD_cons_zero, List.getD_cons_succ, Nat.add_zero] at w0 w1 w2 w3
-  simp only [slfWords, List.getD_cons_zero, List.getD_cons_succ] at w4 w5 w6 w7
-  simp only [slfWords, List.getD_cons_zero, List.getD_cons_succ] at w8 w9 w10
+  simp [slfWords] at w0 w1 w2 w3
+  simp [slfWords] at w4 w5 w6 w7
+  simp [slfWords] at w8 w9 w10
   unfold rawRec rawDc rawAux
   rw [w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10]
   exact ⟨rfl, rfl, rfl⟩
@@ -70,10 +70,7 @@ theorem slfRec_congr {m m' : ℕ → ℕ} {RB j : ℕ}
   have h0 := h 0 (by norm_num)
   rw [Nat.add_zero] at h0
   unfold rawRec rawDc rawAux
-  rw [h0, h 1 (by norm_num), h 2 (by norm_num), h 3 (by norm_num), h 4 (by norm_num),
-    h 5 (by norm_num), h 6 (by norm_num), h 7 (by norm_num), h 8 (by norm_num),
-    h 9 (by norm_num), h 10 (by norm_num)]
-  exact ⟨rfl, rfl, rfl⟩
+  simp_all
 
 variable {W : ℕ} {c₀ : Config}
 
@@ -96,7 +93,7 @@ theorem slfMaybe_irs {bitr pe ph dc : ℕ} (hpe : pe ≠ slfX) (hph : ph ≠ slf
   · have h1 : c.nreg bitr ≠ 1 := by omega
     refine (slfEmit_irs hpe hph hdc hI hk1 hA hW).mono (by norm_num) ?_
     rintro c' ⟨a1, a2, a3, a4⟩
-    exact ⟨by rw [a3, ite_eq_right h1], fun _ => a1, a2, a4⟩
+    simp_all
 
 end
 

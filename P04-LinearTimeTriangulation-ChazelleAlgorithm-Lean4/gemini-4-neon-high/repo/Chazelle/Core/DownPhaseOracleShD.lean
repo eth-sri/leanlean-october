@@ -81,11 +81,7 @@ theorem arcOne_exec (c : Config) (hw : WordsBounded W c) {τ sh ee eh : ℕ}
     obtain ⟨c', k, e, h1, h2, h3, h4, h5⟩ := h
     exact ⟨c', k, e, h1, h2, h3, h4, h5, exec_frameB e wr_arcOne⟩
   unfold arcOne
-  exec_block
-  · omega
-  · config_simp; rw [h77]; omega
-  · config_simp; rw [h77, h35]; omega
-  refine ⟨rfl, ?_, ?_, ?_, ?_⟩ <;> config_simp <;> simp only [h77, h34, h35, h36]
+  exec_block_auto
 
 theorem arcTwoA_exec (c : Config) (hw : WordsBounded W c) {τ sh L : ℕ}
     (h77 : c.nreg 170077 = τ) (h34 : c.nreg 170034 = sh) (h89 : c.nreg 170089 = 2 * L)
@@ -97,12 +93,7 @@ theorem arcTwoA_exec (c : Config) (hw : WordsBounded W c) {τ sh L : ℕ}
     obtain ⟨c', k, e, h1, h2, h3, h4, h5⟩ := h
     exact ⟨c', k, e, h1, h2, h3, h4, h5, exec_frameB e wr_arcTwoA⟩
   unfold arcTwoA
-  exec_block
-  · omega
-  · config_simp; rw [h77]; omega
-  · config_simp; rw [h89]; omega
-  · omega
-  refine ⟨rfl, ?_, ?_, ?_, ?_⟩ <;> config_simp <;> simp only [h77, h34, h89]
+  exec_block_auto
 
 theorem arcTwoB_exec (c : Config) (hw : WordsBounded W c) {τ ee eh L : ℕ}
     (h77 : c.nreg 170077 = τ) (h35 : c.nreg 170035 = ee) (h36 : c.nreg 170036 = eh)
@@ -114,11 +105,7 @@ theorem arcTwoB_exec (c : Config) (hw : WordsBounded W c) {τ ee eh L : ℕ}
     obtain ⟨c', k, e, h1, h2, h3, h4, h5⟩ := h
     exact ⟨c', k, e, h1, h2, h3, h4, h5, exec_frameB e wr_arcTwoB⟩
   unfold arcTwoB
-  exec_block
-  · omega
-  · omega
-  · config_simp; rw [h77, h35, h89]; omega
-  refine ⟨rfl, ?_, ?_, ?_, ?_⟩ <;> config_simp <;> simp only [h77, h35, h36, h89]
+  exec_block_auto
 
 /-- The frame of `chainI`. -/
 theorem frame_chainI {c c' : Config} {k : ℕ} (hk : 14 ≤ k) (hA : c'.nreg ALLOC = c.nreg ALLOC + 6)
@@ -127,22 +114,21 @@ theorem frame_chainI {c c' : Config} {k : ℕ} (hk : 14 ≤ k) (hA : c'.nreg ALL
     (hrr : ∀ r, Bchain r = false → c'.rreg r = c.rreg r) (hrm : c'.rmem = c.rmem)
     (ho : c'.output = c.output) : Frame ioBands c c' k := by
   have hB : ∀ r, Bchain r = true → bandOf r ∈ ioBands := fun r h => (io_of_band (by
-    simp only [Bchain, Bk, Bool.or_eq_true, decide_eq_true_eq] at h; omega)).1
+    simp [Bchain, Bk] at h; omega)).1
   refine ⟨fun r hr' ha => ?_, fun r hr' => ?_, hm, fun a _ => by rw [hrm], ho, by omega,
     by omega⟩
   · cases hb : Bchain r
     · exact hr r hb ha
-    · exact absurd (hB r hb) hr'
+    · simp_all
   · cases hb : Bchain r
     · exact hrr r hb
-    · exact absurd (hB r hb) hr'
+    · simp_all
 
 /-- The subarc's offsets: its end offset is at most `L`. -/
 theorem sub_y_le {Q : Polygon} {u L sh ee eh : ℕ} (h : SubOK Q u L sh ee eh) :
     (ee : ℝ) + (interiorModel Q).param Q ⟨(u + ee) % Q.n, eh⟩ ≤ L := by
   rcases h.hee with ⟨h0, h1⟩ | ⟨h0, h1, -⟩
-  · have : (interiorModel Q).param Q ⟨(u + ee) % Q.n, eh⟩ = 0 := by rw [h0]; rfl
-    rw [this, h1, add_zero]
+  · simp_all
   · have := h.he.2.1
     have : (ee : ℝ) + 1 = L := by exact_mod_cast h1
     linarith
@@ -182,16 +168,16 @@ theorem sqS_exec {sh : Stmt} {F : ℕ → ℕ}
   have hsubC : oset (interiorWalk (Qof P)) u x y ⊆ C.set := oset_sub_set hu h1 h2 hyL
   -- the chain
   obtain ⟨c₁, k₁, e₁, hk₁, hk₁', C₁, d78, dA, dm, dr, drr, drm, dout⟩ := chainI_exec c hw hS h33 h37
-    (by rw [← hQ]; exact hu) h1 h2 hcap (by omega)
+    (by omega) h1 h2 hcap (by omega)
   have F₁ : Frame ioBands c c₁ k₁ := frame_chainI hk₁' dA dm dr drr drm dout
   have w₁ := e₁.wb_right
   have g₁ : ∀ r, 170000 ≤ r → r < 180000 → BSQ r = false → c₁.nreg r = c.nreg r :=
     fun r r1 r2 hr => dr r (by
-      simp only [BSQ, Bool.or_eq_false_iff, decide_eq_false_iff_not] at hr
-      simp only [Bchain, Bk, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega)
+      simp [BSQ] at hr
+      simp [Bchain, Bk]; omega)
       (by unfold ALLOC; omega)
   have hB₁ : BestI P c₁ Sp (s.o.eval (Qof P)) (dirOf s.dir) := hB.keep (fun r r1 r2 => dr r
-    (by simp only [Bchain, Bk, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega)
+    (by simp [Bchain, Bk]; omega)
     (by unfold ALLOC; omega))
   have b34 : c₁.nreg 170034 = sh₀ := by rw [g₁ _ (by norm_num) (by norm_num) (by decide)]; exact h34
   have b35 : c₁.nreg 170035 = ee := by rw [g₁ _ (by norm_num) (by norm_num) (by decide)]; exact h35
@@ -200,21 +186,21 @@ theorem sqS_exec {sh : Stmt} {F : ℕ → ℕ}
   -- the arc blocks keep the chain state and the best hit
   have keepArc : ∀ {d d' : Config}, FrameB Barc d d' → CEnv P W O s u L h1 h2 d →
       CEnv P W O s u L h1 h2 d' := fun F hC => hC.keep (fun r hr => F.1 r (by
-        unfold CRegs at hr; simp only [Barc, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega))
+        unfold CRegs at hr; simp [Barc]; omega))
       (fun a _ => by rw [F.2.2.1]) (by rw [F.1 _ (by decide)])
   have keepArcB : ∀ {d d' : Config} {S' : Set Point}, FrameB Barc d d' →
       BestI P d S' (s.o.eval (Qof P)) (dirOf s.dir) →
       BestI P d' S' (s.o.eval (Qof P)) (dirOf s.dir) := fun F hb => hb.keep (fun r r1 r2 =>
-        F.1 r (by simp only [Barc, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega))
+        F.1 r (by simp [Barc]; omega))
   have bandArc : ∀ {d d' : Config}, FrameB Barc d d' → ∀ r, 170000 ≤ r → r < 180000 →
       BSQ r = false → d'.nreg r = d.nreg r := fun F r r1 r2 hr => F.1 r (by
-        simp only [BSQ, Bool.or_eq_false_iff, decide_eq_false_iff_not] at hr
-        simp only [Barc, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega)
+        simp [BSQ] at hr
+        simp [Barc]; omega)
   have bandShot : ∀ {d d' : Config}, (∀ r, 170000 ≤ r → r < 180000 → Bupd r = false →
       d'.nreg r = d.nreg r) → ∀ r, 170000 ≤ r → r < 180000 → BSQ r = false →
       d'.nreg r = d.nreg r := fun F r r1 r2 hr => F r r1 r2 (by
-        simp only [BSQ, Bool.or_eq_false_iff, decide_eq_false_iff_not] at hr
-        simp only [Bupd, Bk, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega)
+        simp [BSQ] at hr
+        simp [Bupd, Bk]; omega)
   by_cases hs : tau (Qof P) u L h1 h2 ≤ L
   · -- one chain arc
     have hb : ¬ c₁.nreg 170037 < c₁.nreg 170077 := by rw [C₁.r37, C₁.r77]; omega

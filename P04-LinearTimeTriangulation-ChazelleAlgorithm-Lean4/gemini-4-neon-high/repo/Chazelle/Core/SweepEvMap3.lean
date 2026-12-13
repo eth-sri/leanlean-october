@@ -35,7 +35,7 @@ theorem map_complete (hP : J.P.Simple) {a : Point} (ha₁ : a.2 ≤ J.left.top.2
     Genuine J.left a σ (J.whole.hitParam a σ) ∧ ∃ d, MValid J d t ∧ mEdge J d = p ∧
       Sweep.Arrival (chainModel J.left).W (rayPt a σ (J.whole.hitParam a σ)) σ
         ((b₁ J + d) % (chainModel J.left).W.n) t := by
-  have hn : (chainModel J.whole).W.n = 2 * J.whole.m + 7 := cm_n J.whole
+  have hn := cm_n J.whole
   have hn₁ : (chainModel J.left).W.n = 2 * J.left.m + 7 := cm_n J.left
   have hm : J.whole.m = J.m₁ + J.m₂ := rfl
   have hm1 : J.left.m = J.m₁ := rfl
@@ -44,12 +44,11 @@ theorem map_complete (hP : J.P.Simple) {a : Point} (ha₁ : a.2 ≤ J.left.top.2
   have hτw := tpos_lt J.whole J.m₁
   have hτw' := tpos_lt J.whole (J.m₁ + 2 * J.m₂)
   have hp := hA.1
-  have ht0 := hA.2.1
   have ht1 := hA.2.2.1
   have hg : gW J < (chainModel J.whole).W.n := by unfold gW; omega
   set D := dOf (chainModel J.whole).W.n (gW J) p with hDdef
   have hD := dOf_lt (show 0 < (chainModel J.whole).W.n by omega) (gW J) p
-  have hoW : oW J ((p : ℝ) + t) = (D : ℝ) + t := by rw [oW_def, off_key' hg hp ht0 ht1]
+  have hoW : oW J ((p : ℝ) + t) = (D : ℝ) + t := by rw [oW_def, off_key' hg hp hA.2.1 ht1]
   rw [hoW] at hoff
   have hDL : Lst J ≤ D := by
     by_contra h
@@ -103,7 +102,7 @@ theorem map_complete (hP : J.P.Simple) {a : Point} (ha₁ : a.2 ≤ J.left.top.2
     have hL := lL1_add_lL2 J
     have hrl : r < llen J := by omega
     have hpL : p = (6 + tpos J.whole (J.m₁ + 2 * J.m₂) + r) % (chainModel J.whole).W.n := by
-      rw [left_edge_eq, hlOff]; exact hpD
+      rwa [left_edge_eq, hlOff]
     by_cases hsp : t = 0 ∧ r = lL1 J ∧ lL1 J < llen J
     · -- the split vertex
       obtain ⟨ht, hrl1, hlt⟩ := hsp
@@ -113,7 +112,7 @@ theorem map_complete (hP : J.P.Simple) {a : Point} (ha₁ : a.2 ≤ J.left.top.2
       have htop : sidePt (chainModel J.whole).W p t = J.left.top := by
         rw [hpL, hrl1, ht]
         exact sidePt_splitL0 J hP (S₁ := ∅) (empty_subset _) finite_empty (by omega)
-      obtain ⟨hgen, hA1, hA2⟩ := genuine_of_split J hP ha₁ hσ hfree (by rw [← hend, htop])
+      obtain ⟨hgen, hA1, hA2⟩ := genuine_of_split J hP ha₁ hσ hfree (by grind)
       obtain ⟨hp6, hp26⟩ := sidePt_top_copies J.left
       have hψ1 : ψ J (lL1 J) = lL1 J := by unfold ψ; rw [ite_eq_right (by omega)]
       have hψ2 : ψ J (lL1 J + 7) = lL1 J := by
@@ -134,8 +133,7 @@ theorem map_complete (hP : J.P.Simple) {a : Point} (ha₁ : a.2 ≤ J.left.top.2
         · have e6 : (b₁ J + (lL1 J + 7)) % (chainModel J.left).W.n = 6 := by
             rw [hb, hl1, hn₁, hm1, show 6 + tpos J.left J.m₁ + (2 * J.m₁ - tpos J.left J.m₁ + 7) =
               6 + (2 * J.m₁ + 7) by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
-          rw [e6, hp6]
-          exact hvtop
+          rwa [e6, hp6]
         · rw [mEdge_def, hψ2, hpD, hrl1]
         · rw [hb, hl1, hn₁, hm1, show 6 + tpos J.left J.m₁ + (2 * J.m₁ - tpos J.left J.m₁ + 7) =
             6 + (2 * J.m₁ + 7) by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega), ht]
@@ -143,8 +141,7 @@ theorem map_complete (hP : J.P.Simple) {a : Point} (ha₁ : a.2 ≤ J.left.top.2
     · have hsec : t = 0 → r ≠ 0 ∧ r ≠ lL1 J := by
         intro ht
         refine ⟨fun h0 => hnv ?_, fun h => hsp ⟨ht, h, by omega⟩⟩
-        rw [hpL, h0, ht, add_zero, Nat.mod_eq_of_lt (by omega)]
-        exact hvM
+        rwa [hpL, h0, ht, add_zero, Nat.mod_eq_of_lt (by omega)]
       -- the position `dq r` of the walk of `C₁`
       have hdq : dq (lL1 J) (lδ J) r < E₁ J := by
         rw [hE₁]; unfold dq; split_ifs <;> omega
@@ -160,10 +157,10 @@ theorem map_complete (hP : J.P.Simple) {a : Point} (ha₁ : a.2 ≤ J.left.top.2
       · unfold dq; split_ifs <;> omega
       · unfold dq; split_ifs <;> omega
       · intro ht h
-        have hArr := (genuine_of_attach J hP ha₁ hσ hfree (by rw [lL1_add_lL2]; exact hrl) hsec
+        have hArr := (genuine_of_attach J hP ha₁ hσ hfree (by omega) hsec
           (hpL ▸ hA) (hpL ▸ hend)).2
         rw [← hb] at hArr
-        exact hpt₁ _ (by rw [ht] at hArr ⊢; exact hArr) (by rw [ht]; exact h)
+        exact hpt₁ _ (by omega) (by grind)
       · rw [mEdge_def, hψ, ← hpD]
   · obtain ⟨hτ0, hδ0, hl1, hl2, hll⟩ := nvt_left J hP hVNT
     have hψ : ∀ d, ψ J d = d := fun d => by unfold ψ; rw [ite_eq_right (by omega)]
@@ -182,36 +179,34 @@ theorem map_complete (hP : J.P.Simple) {a : Point} (ha₁ : a.2 ≤ J.left.top.2
         have hsec : t = 0 → 1 ≤ r := by
           intro ht; by_contra h0
           apply hnv
-          rw [hpB, ht, show r = 0 by omega, add_zero, Nat.mod_eq_of_lt (by omega)]
-          exact htopC
+          rwa [hpB, ht, show r = 0 by omega, add_zero, Nat.mod_eq_of_lt (by omega)]
         refine viaBox hVNT r hr7 hpB hsec r (by rw [hb]) ⟨by omega, hgap r, hsplit r, ?_⟩ ?_
         · intro ht h
           have hArr := (genuine_of_attach_box J hP hVNT ha₁ hσ hfree hr7 hsec (hpB ▸ hA)
             (hpB ▸ hend)).2
           rw [← hb] at hArr
-          exact hpt₁ _ (by rw [ht] at hArr ⊢; exact hArr) (by rw [ht]; exact h)
+          exact hpt₁ _ (by omega) (by grind)
         · rw [mEdge_def, hψ, ← hpD]
       · have hpL : p = (6 + tpos J.whole (J.m₁ + 2 * J.m₂) + (r - 7)) % (chainModel J.whole).W.n := by
           rw [left_edge_eq, hlo, hpD]; congr 1; omega
         have hsec : t = 0 → r - 7 ≠ 0 ∧ r - 7 ≠ lL1 J := by
           intro ht
           refine ⟨fun h0 => hnv ?_, by omega⟩
-          rw [hpL, h0, ht, add_zero, Nat.mod_eq_of_lt (by omega)]
-          exact hvM
+          rwa [hpL, h0, ht, add_zero, Nat.mod_eq_of_lt (by omega)]
         refine viaLeft (r - 7) (by omega) hpL hsec r ?_ ⟨by omega, hgap r, hsplit r, ?_⟩ ?_
         · unfold dq; rw [ite_eq_left (by omega), hb, hτ0, hn₁]
           rw [show 2 * J.left.m + 6 + r = (6 + 0 + (r - 7)) + (2 * J.left.m + 7) by omega,
             Nat.add_mod_right]
         · intro ht h
           have hArr := (genuine_of_attach J hP ha₁ hσ hfree
-            (by rw [lL1_add_lL2]; omega) hsec (hpL ▸ hA) (hpL ▸ hend)).2
+            (by omega) hsec (hpL ▸ hA) (hpL ▸ hend)).2
           have e : (6 + tpos J.left J.m₁ + dq (lL1 J) (lδ J) (r - 7)) %
               (chainModel J.left).W.n = (b₁ J + r) % (chainModel J.left).W.n := by
             unfold dq; rw [ite_eq_left (by omega), hb, hτ0, hn₁]
             rw [show 2 * J.left.m + 6 + r = (6 + 0 + (r - 7)) + (2 * J.left.m + 7) by omega,
               Nat.add_mod_right]
           rw [e] at hArr
-          exact hpt₁ _ (by rw [ht] at hArr ⊢; exact hArr) (by rw [ht]; exact h)
+          exact hpt₁ _ (by omega) (by grind)
         · rw [mEdge_def, hψ, ← hpD]
     · obtain ⟨hτs, hlo, hLst⟩ := caseC_facts J hVNT hbox
       have hb : b₁ J = 6 + tpos J.left J.m₁ := by unfold b₁; rw [ite_eq_right hbox]
@@ -223,26 +218,24 @@ theorem map_complete (hP : J.P.Simple) {a : Point} (ha₁ : a.2 ≤ J.left.top.2
         have hsec : t = 0 → r ≠ 0 ∧ r ≠ lL1 J := by
           intro ht
           refine ⟨fun h0 => hnv ?_, by omega⟩
-          rw [hpL, h0, ht, add_zero, Nat.mod_eq_of_lt (by omega)]
-          exact hvM
+          rwa [hpL, h0, ht, add_zero, Nat.mod_eq_of_lt (by omega)]
         refine viaLeft r (by omega) hpL hsec r ?_ ⟨by omega, hgap r, hsplit r, ?_⟩ ?_
         · unfold dq; rw [ite_eq_left (by omega), hb]
         · intro ht h
           have hArr := (genuine_of_attach J hP ha₁ hσ hfree
-            (by rw [lL1_add_lL2]; omega) hsec (hpL ▸ hA) (hpL ▸ hend)).2
+            (by omega) hsec (hpL ▸ hA) (hpL ▸ hend)).2
           have e : (6 + tpos J.left J.m₁ + dq (lL1 J) (lδ J) r) % (chainModel J.left).W.n =
               (b₁ J + r) % (chainModel J.left).W.n := by
             unfold dq; rw [ite_eq_left (by omega), hb]
           rw [e] at hArr
-          exact hpt₁ _ (by rw [ht] at hArr ⊢; exact hArr) (by rw [ht]; exact h)
+          exact hpt₁ _ (by omega) (by grind)
         · rw [mEdge_def, hψ, ← hpD]
       · have hpB : p = (2 * J.whole.m + 6 + (r - 2 * J.m₁)) % (chainModel J.whole).W.n := by
           rw [hpD]; congr 1; unfold gW; omega
         have hsec : t = 0 → 1 ≤ r - 2 * J.m₁ := by
           intro ht; by_contra h0
           apply hnv
-          rw [hpB, ht, show r - 2 * J.m₁ = 0 by omega, add_zero, Nat.mod_eq_of_lt (by omega)]
-          exact htopC
+          rwa [hpB, ht, show r - 2 * J.m₁ = 0 by omega, add_zero, Nat.mod_eq_of_lt (by omega)]
         have e : (b₁ J + r) % (chainModel J.left).W.n =
             (2 * J.left.m + 6 + (r - 2 * J.m₁)) % (chainModel J.left).W.n := by
           rw [hb, hτ0]; congr 1; omega
@@ -252,7 +245,7 @@ theorem map_complete (hP : J.P.Simple) {a : Point} (ha₁ : a.2 ≤ J.left.top.2
           have hArr := (genuine_of_attach_box J hP hVNT ha₁ hσ hfree (by omega) hsec (hpB ▸ hA)
             (hpB ▸ hend)).2
           rw [← e] at hArr
-          exact hpt₁ _ (by rw [ht] at hArr ⊢; exact hArr) (by rw [ht]; exact h)
+          exact hpt₁ _ (by omega) (by grind)
         · rw [mEdge_def, hψ, ← hpD]
 
 end MapComplete

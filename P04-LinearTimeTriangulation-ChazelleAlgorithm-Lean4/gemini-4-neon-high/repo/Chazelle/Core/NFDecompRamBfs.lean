@@ -92,9 +92,9 @@ theorem ldF_rel {c : Config} (hw : WordsBounded W c) (d f x : ℕ)
     (hb : c.nreg (fb f) + c.nreg x ≤ W) :
     ∃ c' k, Exec P W (ldF d f x) c c' k ∧ k = 2 ∧ c'.nmem = c.nmem ∧ Same [60030, d] c c' ∧
       c'.nreg d = c.nmem (c.nreg (fb f) + c.nreg x) := by
-  obtain ⟨c', k, e, hk, rfl⟩ := ldF_exec (P := P) hw d f x hb
+  obtain ⟨c', k, e, hk, rfl⟩ := ldF_exec hw d f x hb
   refine ⟨_, k, e, hk, rfl, ⟨fun y hy => ?_, rfl, rfl, rfl⟩, by config_simp⟩
-  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hy
+  simp at hy
   config_simp; rw [Machine.upd_other _ _ _ hy.2, Machine.upd_other _ _ _ hy.1]
 
 /-- `stF`, relationally. -/
@@ -102,9 +102,9 @@ theorem stF_rel {c : Config} (hw : WordsBounded W c) (f x v : ℕ) (hv : v ≠ 6
     (hb : c.nreg (fb f) + c.nreg x ≤ W) :
     ∃ c' k, Exec P W (stF f x v) c c' k ∧ k = 2 ∧
       c'.nmem = upd c.nmem (c.nreg (fb f) + c.nreg x) (c.nreg v) ∧ Same [60030] c c' := by
-  obtain ⟨c', k, e, hk, rfl⟩ := stF_exec (P := P) hw f x v hv hb
+  obtain ⟨c', k, e, hk, rfl⟩ := stF_exec hw f x v hv hb
   refine ⟨_, k, e, hk, rfl, ⟨fun y hy => ?_, rfl, rfl, rfl⟩⟩
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hy
+  simp at hy
   config_simp; rw [Machine.upd_other _ _ _ hy]
 
 /-- **Reading a chord of the current list** and its endpoints. -/
@@ -117,7 +117,7 @@ theorem bfsRead_exec {A R K CB RB LB : ℕ} {up dn : ℕ → ℕ} {c : Config} (
       Same [60030, 60032, 60033, 60034, 60035] c c' ∧ c'.nreg 60032 = i ∧
       c'.nreg 60034 = up i ∧ c'.nreg 60035 = dn i := by
   have o := hR.one; have tw := hR.two; have hcb := hR.rCB; have hlb := hR.rLB
-  have hi' : c.nmem (LB + (L + t)) = i := by rw [← Nat.add_assoc]; exact hi
+  have hi' : c.nmem (LB + (L + t)) = i := by grind
   unfold bfsRead
   exec_block
   all_goals first
@@ -125,14 +125,9 @@ theorem bfsRead_exec {A R K CB RB LB : ℕ} {up dn : ℕ → ℕ} {c : Config} (
        omega)
     | skip
   refine ⟨rfl, rfl, ⟨fun x hx => ?_, rfl, rfl, rfl⟩, ?_, ?_, ?_⟩
-  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hx
-    config_simp
-    simp only [Machine.upd_other _ _ _ hx.1, Machine.upd_other _ _ _ hx.2.1,
-      Machine.upd_other _ _ _ hx.2.2.1, Machine.upd_other _ _ _ hx.2.2.2.1,
-      Machine.upd_other _ _ _ hx.2.2.2.2]
-  · config_simp; rw [h28, h21, hlb, hi']
-  · config_simp; simp only [h28, h21, hi', hcb, hlb, o, tw]; convert hup using 2; ring
-  · config_simp; simp only [h28, h21, hi', hcb, hlb, o, tw]; convert hdn using 2; ring
+  · simp_all
+  · simp_all
+  all_goals grind
 
 /-- **Discovering a region**: the six stores of `bfsNew`. -/
 theorem bfsNew_exec {A R K CB RB LB : ℕ} {c : Config} (hw : WordsBounded W c)
@@ -160,14 +155,10 @@ theorem bfsNew_exec {A R K CB RB LB : ℕ} {c : Config} (hw : WordsBounded W c)
     | skip
   refine ⟨rfl, ⟨fun x hx hxa => ?_, rfl, rfl, rfl, fun a ha => ?_⟩, ⟨fun x hx => ?_, rfl, rfl, rfl⟩,
     ?_, fun j hj => ?_⟩
-  · unfold Prot at hx; config_simp; simp (disch := omega) only [Machine.upd_other]
-  · config_simp
-    simp only [b1, b2, b3, b4, b5, b6, h36, h26, h32]
-    simp (disch := omega) only [Machine.upd_other]
-  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hx
-    config_simp
-    simp only [Machine.upd_other _ _ _ hx.1, Machine.upd_other _ _ _ hx.2]
-  · config_simp; rw [h26, o]
+  · grind [Prot]
+  · grind
+  · simp_all
+  · config_omega
   · config_simp
     simp only [b1, b2, b3, b4, b5, b6, h36, h26, h29, h32, h37, o]
     simp only [fv_store hi hj, fv_store hs hj, fv_store htl hj]
@@ -179,13 +170,7 @@ theorem bfsNew_exec {A R K CB RB LB : ℕ} {c : Config} (hw : WordsBounded W c)
     · simp
     · simp
     · unfold BFields at hnf
-      have h1 : f ≠ 1 := by omega
-      have h2 : f ≠ 2 := by omega
-      have h3 : f ≠ 3 := by omega
-      have h4 : f ≠ 4 := by omega
-      have h5 : f ≠ 5 := by omega
-      have h6 : f ≠ 6 := by omega
-      simp [h1, h2, h3, h4, h5, h6]
+      grind
 
 /-- The other endpoint of the chord and the side bit. -/
 theorem bfsSel_exec {c : Config} (hw : WordsBounded W c) {u d r : ℕ} (h34 : c.nreg 60034 = u)
@@ -197,18 +182,13 @@ theorem bfsSel_exec {c : Config} (hw : WordsBounded W c) {u d r : ℕ} (h34 : c.
   have hsame : ∀ (a b : ℕ), Same [60036, 60037] c
       { c with nreg := upd (upd c.nreg 60036 a) 60037 b } := fun a b =>
     ⟨fun x hx => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hx
+      simp at hx
       config_simp; rw [Machine.upd_other _ _ _ hx.2, Machine.upd_other _ _ _ hx.1], rfl, rfl, rfl⟩
   by_cases hu : u = r
-  · refine ifEqN_eq (by rw [h34, h29, hu]) ?_
-    exec_block
-    exact ⟨by omega, rfl, hsame _ _, by config_simp; rw [h35, ite_eq_left hu],
-      by config_simp; rw [o, ite_eq_left hu]⟩
-  · refine ifEqN_ne (by rw [h34, h29]; exact hu) ?_
-    exec_block
-    intro k' hk'
-    exact ⟨by omega, rfl, hsame _ _, by config_simp; rw [h34, ite_eq_right hu],
-      by config_simp; rw [z, ite_eq_right hu]⟩
+  · refine ifEqN_eq (by omega) ?_
+    exec_block_grind
+  · refine ifEqN_ne (by omega) ?_
+    exec_block_grind
 
 /-- **One chord scan** of the search realises `bstep`. -/
 theorem bfsInner_exec {A R K CB RB LB : ℕ} {up dn : ℕ → ℕ} {c : Config} (hw : WordsBounded W c)
@@ -226,9 +206,9 @@ theorem bfsInner_exec {A R K CB RB LB : ℕ} {up dn : ℕ → ℕ} {c : Config} 
       (∀ x, (x = 60025 ∨ x = 60027 ∨ x = 60028 ∨ x = 60029) → c'.nreg x = c.nreg x) := by
   have hA12 : A ≤ W := by omega
   set s := (if up i = r then dn i else up i) with hsdef
-  have hsR : s < R := by rw [hsdef]; split_ifs <;> omega
+  have hsR : s < R := by grind
   have b2 := hR.b 2 (by norm_num)
-  simp only [Nat.reduceAdd] at b2
+  simp at b2
   unfold bfsInner
   obtain ⟨c1, k1, e1, rfl, m1, s1, r32, r34, r35⟩ :=
     bfsRead_exec (P := P) hw hR hA12 h28 h21 hLt hi hup hdn hCB
@@ -247,11 +227,11 @@ theorem bfsInner_exec {A R K CB RB LB : ℕ} {up dn : ℕ → ℕ} {c : Config} 
   have hvis : c3.nreg 60038 = st.vis s := by rw [r38]; exact (hE s hsR).2.1
   have s13 : Same [60030, 60032, 60033, 60034, 60035, 60036, 60037, 60038] c c3 :=
     ((s1.mono (by simp)).trans (s2.mono (by simp))).trans (s3.mono (by simp))
-  have m13 : c3.nmem = c.nmem := by rw [m3, m2, m1]
+  have m13 : c3.nmem = c.nmem := by simp_all
   refine spec_seq ⟨c1, 12, e1, spec_seq ⟨c2, k2, e2, spec_seq ⟨c3, 2, e3, ?_⟩⟩⟩
   by_cases hv : st.vis s = 1
   · -- `s` was already visited
-    have hbs : bstep up dn r st i = st := by unfold bstep; rw [← hsdef, ite_eq_left hv]
+    have hbs : bstep up dn r st i = st := by grind [bstep]
     rw [hbs]
     refine spec_seq (ifEqN_eq (by rw [hvis, hv, hR3.one]) (spec_skip hw3 ?_))
     refine spec_instr (Exec.addN hw3 _ _ _ (by
@@ -275,9 +255,8 @@ theorem bfsInner_exec {A R K CB RB LB : ℕ} {up dn : ℕ → ℕ} {c : Config} 
       (by rw [s13.1 _ (by simp), h29]) (by rw [s3.1 _ (by simp), s2.1 _ (by simp), r32])
       (by rw [s3.1 _ (by simp), r37]) hsR htlR (by omega)
     refine ⟨c4, 13, e4, fun k' hk' => ?_⟩
-    have hw4 := e4.wb_right
     have hR4 : DRegs A R K CB RB LB c4 := hR3.frame hf4
-    refine spec_instr (Exec.addN hw4 _ _ _ (by
+    refine spec_instr (Exec.addN e4.wb_right _ _ _ (by
       rw [s4.1 _ (by simp), s13.1 _ (by simp), h21, hR4.one]; omega)) fun hw5 => ?_
     unfold bstep
     rw [← hsdef, ite_eq_right hv]
@@ -294,10 +273,9 @@ theorem bfsInner_exec {A R K CB RB LB : ℕ} {up dn : ℕ → ℕ} {c : Config} 
       obtain ⟨v1, v2, v3, v4, v5, v6, -⟩ := hv4 j hj
       rw [m13] at v1 v2 v3 v4 v5 v6
       rw [v1, v2, v3, v4, v5, v6, o1, o2, o3, o4, o5, o6]
-      simp only [Function.update_apply, and_self]
-    · config_simp
-      rw [(hv4 j hj).2.2.2.2.2.2 f hf hnf, m13]
-    · config_simp; rw [r26]
+      simp [Function.update_apply, and_self]
+    · simp_all
+    · config_omega
     · config_simp; rw [s4.1 _ (by simp), s13.1 _ (by simp), h21, hR4.one]
     · config_simp
       rw [Machine.upd_other _ _ _ (by omega), s4.1 _ (by simp; omega)]
@@ -361,7 +339,7 @@ theorem bfsInnerLoop_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K
       -- the invariant of the partial fold
       have hIt := fold_inv hends hlists hh (l.take t) [] (fun j hj => hmem j (List.mem_of_mem_take hj)) hI
       obtain ⟨-, mo⟩ := fold_mono hends hlists r (l.take t) st
-      have hordt : (F t).ord h = r := mo h hh
+      have hordt := mo h hh
       have hht : h < (F t).tl := lt_of_lt_of_le hh (fold_mono hends hlists r (l.take t) st).1
       have hIt' : BInv R K up dn lst h (l.take t).reverse (F t) := by simpa using hIt
       have hstep := bstep_inv hends hlists hIt' hht (i := i) (by rw [hordt]; exact hil)
@@ -388,7 +366,7 @@ theorem bfsInnerLoop_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K
   rw [hx' 60027 (by simp), h27] at htest
   have htl : c'.nreg 60021 = l.length := by omega
   have hFl : F l.length = bouter up dn lst st h := by
-    simp only [F, List.take_length, bouter, ← hrdef, ← hldef]
+    simp [F, List.take_length, bouter, ← hrdef, ← hldef]
   rw [htl, hFl] at hE' h26'
   refine ⟨c', k, e, by rw [h21] at hk; omega, hw', hf', hE', hF', h26', hx' 60025 (by simp)⟩
 
@@ -411,16 +389,11 @@ theorem bfsDeq_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB RB
        omega)
     | skip
   refine ⟨rfl, rfl, ⟨fun x hx => ?_, rfl, rfl, rfl⟩, ?_, ?_, ?_, ?_, ?_⟩
-  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hx
-    config_simp
-    simp only [Machine.upd_other _ _ _ hx.1, Machine.upd_other _ _ _ hx.2.1,
-      Machine.upd_other _ _ _ hx.2.2.1, Machine.upd_other _ _ _ hx.2.2.2.1,
-      Machine.upd_other _ _ _ hx.2.2.2.2.1, Machine.upd_other _ _ _ hx.2.2.2.2.2.1,
-      Machine.upd_other _ _ _ hx.2.2.2.2.2.2]
-  · config_simp; rw [b1, h25, hr']
-  · config_simp; rw [h25, o]
-  · config_simp; simp only [b1, h25, hr', hrb, tw]; convert hlen using 2; ring
-  · config_simp; simp only [b1, h25, hr', hrb, o, tw]; congr 1; ring
+  · simp_all
+  · simp_all
+  · config_omega
+  · grind
+  · grind
   · config_simp
 
 /-- **The search**: from the initialised fields, the queue is run to exhaustion; the memory then
@@ -441,7 +414,7 @@ theorem bfsS_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB RB L
     exec_block
     · omega
     · omega
-    · exact ⟨rfl, rfl⟩
+    · simp_all
   have hf1 : DFr (A + 12) (A + 12 + 19 * R) c c1 := by
     rw [hc1]
     refine DFr.nreg _ fun r hr _ => ?_
@@ -467,9 +440,9 @@ theorem bfsS_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB RB L
       obtain ⟨d1, k1, e1, rfl, m1, s1, r29, r25, r27, r28, r21⟩ :=
         bfsDeq_exec (P := P) hwd hRd hAW (h := h) (r := st.ord h) rfl (by omega) (hEd h (by omega)).1
           hlen hRB
-      have hRd1 : DRegs A R K CB RB LB d1 := hRd.of_same s1 (by simp [Prot])
+      have hRd1 := hRd.of_same s1 (by simp [Prot])
       obtain ⟨d2, k2, e2, hk2, hw2, hf2, hE2, hF2, h262, h252⟩ :=
-        bfsInnerLoop_exec (P := P) e1.wb_right hRd1 hAW (by rw [m1]; exact hEnvd) hends hlists hKR
+        bfsInnerLoop_exec e1.wb_right hRd1 hAW (by rw [m1]; exact hEnvd) hends hlists hKR
           hId htest (by rw [m1]; exact hEd) r29 (by rw [r28, m1]) r27 r21
           (by rw [s1.1 _ (by simp)]; exact h26d)
       have hdg := hdeg _ hr
@@ -487,14 +460,11 @@ theorem bfsS_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB RB L
       by rw [hc1]; exact fun _ _ _ _ _ => rfl⟩
   have hl := hI.h_lt
   rw [h26] at htest
-  have hhe : c'.nreg 60025 = st.tl := by
-    rcases hl with hl | ⟨hl, -⟩
-    · omega
-    · exact hl
+  have hhe : c'.nreg 60025 = st.tl := by omega
   rw [hhe] at hI
-  have h25 : c1.nreg 60025 = 0 := by rw [hc1]; config_simp
+  have h25 : c1.nreg 60025 = 0 := by simp_all
   unfold bfsS
-  simp only [h25, Nat.sub_zero] at hk
+  simp [h25] at hk
   refine ⟨c', 2 + k, .seq e1 e, by omega, hw', hf', hF, st, hI, hE⟩
 
 end loops

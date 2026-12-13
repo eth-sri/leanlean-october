@@ -39,10 +39,7 @@ theorem side_const {L d b v w : ℝ} (hd : d = 0 ∨ L ≤ d) (hb : b = 0 ∨ L 
     | (exact ⟨by linarith, by linarith⟩)
     | (exfalso; rcases h' with h' | h' <;> linarith)
 
-theorem out_of {L y : ℝ} (hy : 0 ≤ y) (h : ¬ (0 < y ∧ y < L)) : y = 0 ∨ L ≤ y := by
-  rcases hy.lt_or_eq with hy | hy
-  · right; by_contra h'; exact h ⟨hy, lt_of_not_ge h'⟩
-  · left; exact hy.symm
+theorem out_of {L y : ℝ} (hy : 0 ≤ y) (h : ¬ (0 < y ∧ y < L)) : y = 0 ∨ L ≤ y := by grind
 
 /-- **The side of the node chord is the same for all offsets left by the tests.** -/
 theorem stretch_side {L da βb : ℝ} (hda0 : 0 ≤ da) (hβ0 : 0 ≤ βb) (hne : da ≠ βb)

@@ -46,23 +46,15 @@ noncomputable def bruteList (C : Chain) : List (ℕ × ℕ × ℕ) :=
   ((entries C.m).filter fun e => decide (Emit C e.1 e.2)).map fun e => trip C e.1 e.2
 
 theorem mem_entries {m : ℕ} {e : ℕ × ℕ} : e ∈ entries m ↔ e.1 ≤ 2 * m ∧ e.2 ≤ 1 := by
-  unfold entries
-  simp only [List.mem_flatMap, List.mem_range, List.mem_cons, List.not_mem_nil, or_false]
-  constructor
-  · rintro ⟨i, hi, rfl | rfl⟩ <;> simp <;> omega
-  · rintro ⟨h1, h2⟩
-    refine ⟨e.1, by omega, ?_⟩
-    rcases Nat.le_one_iff_eq_zero_or_eq_one.1 h2 with h | h
-    · left; ext <;> simp [h]
-    · right; ext <;> simp [h]
+  simp [entries, List.mem_flatMap, List.mem_range]
+  grind
 
 theorem entries_nodup (m : ℕ) : (entries m).Nodup := by
   unfold entries
   rw [List.nodup_flatMap]
   refine ⟨fun i _ => by simp, List.nodup_range.pairwise_of_forall_ne fun a _ b _ hab => ?_⟩
   refine List.disjoint_left.2 fun x hx hx' => hab ?_
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hx hx'
-  rcases hx with rfl | rfl <;> rcases hx' with h | h <;> simp only [Prod.mk.injEq] at h <;> omega
+  grind
 
 /-- The vertex chord attached at the walk vertex of an emitted entry (parameter `0`). -/
 theorem vert_attach0 (hP : C.P.Simple) (hDH : DistinctHeights C.P) {i : ℕ} (hi : i ≤ 2 * C.m)
@@ -79,7 +71,7 @@ theorem entry_ok (hP : C.P.Simple) (hDH : DistinctHeights C.P) {i d : ℕ} (hi :
     (recOf (trip C i d)).toSet (chainModel C) C.P = C.chordSet (C.sideIdx C.sideBeta i) (sig d) ∧
       (recOf (trip C i d)).Attached (chainModel C) C.P ∧ (trip C i d).1 < C.P.n ∧
       C.DirFree (C.sideIdx C.sideBeta i) (sig d) := by
-  set k := C.sideIdx C.sideBeta i with hkd
+  set k := C.sideIdx C.sideBeta i
   have hk : k ≤ C.m := C.sideIdx_le _ _
   obtain ⟨hf, hvpos, hvA⟩ := vert_attach hP hDH hi (sig_cases d) he
   obtain ⟨-, hfpos, hfA⟩ := far_attach hDH hk (sig_cases d) hf
@@ -97,7 +89,7 @@ theorem entry_ok (hP : C.P.Simple) (hDH : DistinctHeights C.P) {i d : ℕ} (hi :
       unfold CRec.toSet recOf CRec.lpos CRec.rpos
       simp only
       rw [hvpos, hfpos, hvk, hh, C.chordSet_eq_hseg, min_eq_left, max_eq_right] <;>
-        simp only [Chain.chordEnd_fst] <;> linarith
+        simp [Chain.chordEnd_fst] <;> linarith
     refine ⟨hset, ?_, hn, hf⟩
     unfold CRec.Attached
     rw [hset, ht]
@@ -111,7 +103,7 @@ theorem entry_ok (hP : C.P.Simple) (hDH : DistinctHeights C.P) {i d : ℕ} (hi :
       unfold CRec.toSet recOf CRec.lpos CRec.rpos
       simp only
       rw [hvpos, hfpos, hvk, hh, C.chordSet_eq_hseg, min_eq_right, max_eq_left] <;>
-        simp only [Chain.chordEnd_fst] <;> linarith
+        simp [Chain.chordEnd_fst] <;> linarith
     refine ⟨hset, ?_, hn, hf⟩
     unfold CRec.Attached
     rw [hset, ht]
@@ -123,8 +115,7 @@ theorem mem_bruteList {x : ℕ × ℕ × ℕ} :
   unfold bruteList
   simp only [List.mem_map, List.mem_filter, decide_eq_true_eq, mem_entries]
   constructor
-  · rintro ⟨e, ⟨⟨h1, h2⟩, h3⟩, rfl⟩
-    exact ⟨e.1, e.2, h1, h2, h3, rfl⟩
+  · grind
   · rintro ⟨i, d, h1, h2, h3, rfl⟩
     exact ⟨(i, d), ⟨⟨h1, h2⟩, h3⟩, rfl⟩
 
@@ -179,7 +170,7 @@ theorem chord_inj (hP : C.P.Simple) (hDH : DistinctHeights C.P) {i d i' d' : ℕ
     rw [hEq] at hend
     obtain ⟨t, ht0, ht1, hpt⟩ := hend
     have h1 := congrArg Prod.fst hpt
-    simp only [Chain.chordEnd_fst] at h1
+    simp [Chain.chordEnd_fst] at h1
     rcases hσ with rfl | rfl <;> rcases hσ' with rfl | rfl
     · exact hne' rfl
     · nlinarith
@@ -212,8 +203,8 @@ theorem bruteList_ok (hP : C.P.Simple) (hDH : DistinctHeights C.P) :
     rw [List.map_map]
     refine List.Nodup.map_on ?_ ((entries_nodup C.m).filter _)
     rintro ⟨i, d⟩ he ⟨i', d'⟩ he' heq
-    simp only [List.mem_filter, decide_eq_true_eq, mem_entries] at he he'
-    simp only [Function.comp] at heq
+    simp [List.mem_filter, mem_entries] at he he'
+    simp [Function.comp] at heq
     rw [(entry_ok hP hDH he.1.1 he.2).1, (entry_ok hP hDH he'.1.1 he'.2).1] at heq
     obtain ⟨h1, h2⟩ := chord_inj hP hDH he.1.1 he.1.2 he'.1.1 he'.1.2 he.2 he'.2 heq
     rw [h1, h2]
@@ -233,7 +224,7 @@ theorem bruteList_set (hP : C.P.Simple) (hDH : DistinctHeights C.P) :
     exact bruteList_sub hP hDH hx
   · intro hc
     obtain ⟨k, σ, hk, hσ, hf, rfl⟩ := hc
-    have hcA : C.chordSet k σ ∈ (chainModel C).Adm :=
+    have hcA :=
       Merge.chords_subset_augChords C ⟨k, σ, hk, hσ, hf, rfl⟩
     obtain ⟨a, b, -, hcab, -, hopen, hWa, hWb⟩ := (walkAx_chainModel hP).ends _ hcA
     -- the vertex is an endpoint
@@ -247,8 +238,7 @@ theorem bruteList_set (hP : C.P.Simple) (hDH : DistinctHeights C.P) :
         · exact absurd (hs ▸ hopen s ⟨hs0, hs1⟩) hvD
         · right; rw [hs, hs1, Geometry.lerp_one]
       · left; rw [hs, ← hs0, Geometry.lerp_zero]
-    have hWv : WalkEnd (chainModel C).W (C.chordSet k σ) (C.vertex k) := by
-      rcases hvab with h | h <;> rw [h] <;> assumption
+    have hWv : WalkEnd (chainModel C).W (C.chordSet k σ) (C.vertex k) := by grind
     obtain ⟨p, t, hA, hpt⟩ := hWv.1
     obtain ⟨hp, ht0, ht1, -, r, hr, hloc⟩ := hA
     obtain ⟨rfl, i, hi, rfl, hik⟩ := pos_of_vertex hP hp ht0 ht1 hk hpt
@@ -258,7 +248,7 @@ theorem bruteList_set (hP : C.P.Simple) (hDH : DistinctHeights C.P) :
     have hε0 : 0 < ε := lt_min (by linarith) hpos
     have hmem : rayPt (C.vertex k) σ ε ∈ C.chordSet k σ := by
       rw [C.chordSet_eq_image hk hσ hf]
-      exact ⟨ε, ⟨hε0.le, min_le_right _ _⟩, rfl⟩
+      grind
     have hne : rayPt (C.vertex k) σ ε ≠ C.vertex k := by
       intro e
       have := congrArg Prod.fst e
@@ -267,7 +257,7 @@ theorem bruteList_set (hP : C.P.Simple) (hDH : DistinctHeights C.P) :
     have hdist : dist (rayPt (C.vertex k) σ ε) (C.vertex k) < r := by
       rw [FuseMath.dist_rayPt _ hσ hε0.le]
       exact lt_of_le_of_lt (min_le_left _ _) (by linarith)
-    have hl := hloc _ hmem (by rw [hpt]; exact hne) (by rw [hpt]; exact hdist)
+    have hl := hloc _ hmem (by grind) (by grind)
     rw [← hpt, FuseMath.sideLeft_rayPt hε0, hpt] at hl
     have hvi : C.vertex k = vPt C i := by unfold vPt; rw [hik]
     rw [hvi] at hl
@@ -277,7 +267,7 @@ theorem bruteList_set (hP : C.P.Simple) (hDH : DistinctHeights C.P) :
       rcases hσ with rfl | rfl
       · exact ⟨0, by omega, rfl⟩
       · exact ⟨1, le_rfl, rfl⟩
-    have he : Emit C i d := by unfold Emit; rw [hsd]; exact hemit
+    have he : Emit C i d := by unfold Emit; rwa [hsd]
     refine ⟨trip C i d, mem_bruteList.2 ⟨i, d, hi, hd, he, rfl⟩, ?_⟩
     rw [(entry_ok hP hDH hi he).1, hsd, hik]
 

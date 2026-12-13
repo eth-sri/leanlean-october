@@ -54,7 +54,6 @@ theorem gradeGran_succ_le {n g : ℕ} (hn : 2 ≤ n) (hg : g ≤ topGrade n) :
   have hg2 : g ≤ 2 ^ g := Nat.lt_two_pow_self.le
   omega
 
-set_option maxHeartbeats 32000000 in
 /-- **All grades.** -/
 theorem gradesL_exec {sB sL sG : Stmt} {κB κL : ℕ} {κG : ℕ → ℕ} (hB : BruteM sB κB)
     (hL : L41M O sL κL) (hGr : GranM sG κG) (hV : O.Valid) (hG : GoodEnv P)
@@ -73,7 +72,7 @@ theorem gradesL_exec {sB sL sG : Stmt} {κB κL : ℕ} {κG : ℕ → ℕ} (hB :
   set F := gT κB κL κG O.κ P.n with hF
   obtain ⟨A0, hA0⟩ : ∃ A0, c.nreg ALLOC = A0 := ⟨_, rfl⟩
   rw [hA0] at hW ⊢
-  have hWn : P.n + 3 ≤ W := by unfold hostWords at hWh; omega
+  have hWn : P.n + 3 ≤ W := by grind [hostWords]
   let I : Config → Prop := fun c' => ∃ g h' R', g ≤ p + 1 ∧ WordsBounded W c' ∧
     GradeInv O P c' g h' hp R' S D ∧ A0 ≤ c'.nreg ALLOC ∧
     c'.nreg ALLOC ≤ A0 + ∑ j ∈ Finset.range g, F j ∧
@@ -90,7 +89,7 @@ theorem gradesL_exec {sB sL sG : Stmt} {κB κL : ℕ} {κG : ℕ → ℕ} (hB :
     unfold upT; rw [← hp_def, ← hF, Finset.range_eq_Ico, Finset.sum_Ico_consecutive _ (by omega) hg,
       Finset.range_eq_Ico]
   obtain ⟨c', k, e, ⟨g, h', R', hgp, hw', hI', a1, a2, mm, mr, mo, fr, frr⟩, htest, hk, hψ⟩ :=
-    whileLtN_potential_lb' (P := P) (W := W) (a := 170007) (b := 170006)
+    whileLtN_potential_lb' (a := 170007) (b := 170006)
       (body := gradeB sB sL sG O.prep) I
       (fun c' => ∑ j ∈ Finset.Ico (c'.nreg 170007) (p + 1), F j)
       (fun c' => c'.nreg ALLOC) (fun c' ⟨_, _, _, _, h, _⟩ => h)
@@ -108,7 +107,7 @@ theorem gradesL_exec {sB sL sG : Stmt} {κB κL : ℕ} {κG : ℕ → ℕ} (hB :
           fun a ha => by rw [r3 a (by omega), mr a ha], by rw [o3, mo],
           fun r hr => by rw [f3 r hr, fr r hr], fun r hr => by rw [ff3 r hr, frr r hr]⟩, ?_,
           by omega⟩
-        · rw [Finset.sum_range_succ]; omega
+        · grind
         · rw [hI3.1.r07, hI2.1.r07]; omega) hI0
   have hgp' : g = p + 1 := by rw [hI'.1.r07, hI'.2.2.2.2.1] at htest; omega
   subst hgp'

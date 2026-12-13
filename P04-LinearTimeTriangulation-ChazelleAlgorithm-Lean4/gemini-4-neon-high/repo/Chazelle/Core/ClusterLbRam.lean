@@ -97,7 +97,7 @@ theorem lbBody_exec {c : Config} (hw : WordsBounded W c) {lo hi key bACT bFIRST 
     · refine ⟨rfl, ‹_›, rfl, by config_simp; rw [hj, hR.one]; omega, by config_simp; exact hpos, ?_,
         fun r hr => ?_, rfl, rfl, rfl⟩
       · config_simp; rw [hpos, hj, hR.one, hR.rPOW, show j + 1 - 1 = j by omega, hpow]
-      · simp only [Machine.upd_apply]; unfold LbRG at hr; split_ifs <;> omega
+      · grind [LbRG]
   have hR1 := hR.of_frame hr1
   by_cases hbig : hi < pos + 2 ^ j
   · -- out of range: skip
@@ -127,11 +127,10 @@ theorem lbBody_exec {c : Config} (hw : WordsBounded W c) {lo hi key bACT bFIRST 
       · refine ⟨rfl, ‹_›, rfl, ?_, fun r h1 h2 => ?_, rfl, rfl, rfl⟩
         · config_simp; rw [hR1.rFPRE, hR1.rFIRST, hR1.rACT, ht1, hR1.one,
             show bACT + (pos + 2 ^ j) - 1 = bACT + (pos + 2 ^ j - 1) by omega]; rfl
-        · simp only [Machine.upd_apply, h1, h2, ite_false]
+        · simp_all
     subst hk1 hk2'
     have hkey2 : c2.nreg 130310 = key := by rw [hr2 _ (by decide) (by decide)]; exact hR1.rkey
-    have hkk : c2.nreg 130315 = keyOf c.nmem bACT bFIRST bFPRE (pos + 2 ^ j - 1) := by
-      rw [hk2, hm1]
+    have hkk : c2.nreg 130315 = keyOf c.nmem bACT bFIRST bFPRE (pos + 2 ^ j - 1) := by simp_all
     have hframe : ∀ c3 : Config, (∀ r, ¬ LbRG r → c3.nreg r = c2.nreg r) →
         ∀ r, ¬ LbRG r → c3.nreg r = c.nreg r := by
       intro c3 h3 r hr
@@ -140,20 +139,13 @@ theorem lbBody_exec {c : Config} (hw : WordsBounded W c) {lo hi key bACT bFIRST 
     by_cases hlt : keyOf c.nmem bACT bFIRST bFPRE (pos + 2 ^ j - 1) < key
     · have e3 := Exec.copyN (P := P) hw2' 130311 130316
       refine ⟨_, 4 + ((7 + (1 + 1)) + 2), .seq e1 (.ifLtN_false (by rw [hR1.rhi, ht1]; exact hbig)
-        (.seq e2 (.ifLtN_true (by rw [hkk, hkey2]; exact hlt) e3))), by omega, ?_, ?_, ?_, ?_,
+        (.seq e2 (.ifLtN_true (by omega) e3))), by omega, ?_, ?_, ?_, ?_,
         ?_, ?_, pos + 2 ^ j, ?_, hstep1 ⟨by omega, hlt⟩⟩
-      · simp [hm2, hm1]
-      · refine hframe _ (fun r hr => ?_)
-        simp only [Machine.upd_apply]; unfold LbRG at hr; split_ifs <;> omega
-      · simp [hrr2, hrr1]
-      · simp [hrm2, hrm1]
-      · simp [ho2, ho1]
-      · simp only [Machine.upd_apply]
-        rw [ite_eq_right (by decide), hr2 _ (by decide) (by decide), hj1]
-      · simp only [Machine.upd_same]
-        rw [hr2 _ (by decide) (by decide), ht1]
+      · simp_all
+      · grind [LbRG]
+      all_goals simp_all
     · refine ⟨c2, 4 + ((7 + (0 + 2)) + 2), .seq e1 (.ifLtN_false (by rw [hR1.rhi, ht1]; exact hbig)
-        (.seq e2 (.ifLtN_false (by rw [hkk, hkey2]; exact hlt) (.skip hw2')))), by omega,
+        (.seq e2 (.ifLtN_false (by omega) (.skip hw2')))), by omega,
         hm2.trans hm1, hframe _ (fun _ _ => rfl), hrr2.trans hrr1, hrm2.trans hrm1,
         ho2.trans ho1, by rw [hr2 _ (by decide) (by decide), hj1], pos,
         by rw [hr2 _ (by decide) (by decide), hpos1], hstep2 (fun h => hlt h.2)⟩
@@ -180,7 +172,7 @@ theorem lbStmt_exec {c : Config} (hw : WordsBounded W c) {lo hi key bACT bFIRST 
     exec_block
     refine ⟨rfl, ‹_›, rfl, by config_simp; exact hR.rLP, by config_simp; exact hR.rlo,
       fun r hr => ?_, rfl, rfl, rfl⟩
-    simp only [Machine.upd_apply]; unfold LbRG at hr; split_ifs <;> omega
+    simp [Machine.upd_apply]; unfold LbRG at hr; split_ifs <;> omega
   obtain ⟨c', k, e, ⟨hw', hm', hr', hrr', hrm', ho', j, pos, hj, hpos, hjL, hI⟩, htest, hk⟩ :=
     Exec.whileLtN_potential (P := P) (W := W) (a := 130009) (b := 130312) (body := lbBody)
     (fun c' => WordsBounded W c' ∧ c'.nmem = c.nmem ∧ (∀ r, ¬ LbRG r → c'.nreg r = c.nreg r) ∧
@@ -192,13 +184,12 @@ theorem lbStmt_exec {c : Config} (hw : WordsBounded W c) {lo hi key bACT bFIRST 
       have hR2 := hR.of_frame hr2
       rw [hR2.zero, hj] at htest
       obtain ⟨j', rfl⟩ : ∃ j', j = j' + 1 := ⟨j - 1, by omega⟩
-      have hs2 : Sorted (keyOf c2.nmem bACT bFIRST bFPRE) lo hi := by rw [hm2]; exact hs
-      have hI2 : LbInv (keyOf c2.nmem bACT bFIRST bFPRE) lo hi key pos (j' + 1) := by
-        rw [hm2]; exact hI
-      have hpow2 : c2.nmem (bPOW + j') = 2 ^ j' := by rw [hm2]; exact hpow j' (by omega)
+      have hs2 : Sorted (keyOf c2.nmem bACT bFIRST bFPRE) lo hi := by simp_all
+      have hI2 : LbInv (keyOf c2.nmem bACT bFIRST bFPRE) lo hi key pos (j' + 1) := by simp_all
+      have hpow2 : c2.nmem (bPOW + j') = 2 ^ j' := by simp_all
       have hp : 2 ^ j' ≤ 2 ^ LP := Nat.pow_le_pow_right (by norm_num) (by omega)
       obtain ⟨c3, k3, e3, hk3, hm3, hr3, hrr3, hrm3, ho3, hj3, pos', hpos3, hI3⟩ :=
-        lbBody_exec (P := P) hw2' hR2 hs2 hpos hj (by omega) hpow2 hI2 hwpow hwact (by omega)
+        lbBody_exec hw2' hR2 hs2 hpos hj (by omega) hpow2 hI2 hwpow hwact (by omega)
           (fun i a b => by rw [hm2]; exact hwf i a b)
       refine ⟨c3, k3, e3, ⟨e3.wb_right, hm3.trans hm2, fun r hr => (hr3 r hr).trans (hr2 r hr),
         hrr3.trans hrr2, hrm3.trans hrm2, ho3.trans ho2, j', pos', hj3, hpos3, by omega,
@@ -246,16 +237,7 @@ theorem cntIn_eq {κ : ℕ → ℕ} {lo hi a b p1 p2 : ℕ} (_hab : a ≤ b)
     (b2 : ∀ i, lo ≤ i → i < p2 → κ i < b) (a2 : ∀ i, p2 ≤ i → i < hi → b ≤ κ i) :
     cntIn κ lo hi a b = p2 - p1 := by
   unfold cntIn
-  have : (Finset.Ico lo hi).filter (fun i => a ≤ κ i ∧ κ i < b) = Finset.Ico p1 p2 := by
-    ext i
-    simp only [Finset.mem_filter, Finset.mem_Ico]
-    constructor
-    · rintro ⟨⟨c, d⟩, e, f⟩
-      constructor
-      · by_contra hc; have := b1 i c (by omega); omega
-      · by_contra hc; have := a2 i (by omega) d; omega
-    · rintro ⟨c, d⟩
-      refine ⟨⟨by omega, by omega⟩, a1 i c (by omega), b2 i (by omega) d⟩
+  have : (Finset.Ico lo hi).filter (fun i => a ≤ κ i ∧ κ i < b) = Finset.Ico p1 p2 := by grind
   rw [this, Nat.card_Ico]
 
 /-- The registers read by the good test. -/
@@ -313,20 +295,20 @@ theorem goodStmt_exec {c : Config} (hw : WordsBounded W c)
     · rw [hR.rFPRE, hR.rz]; exact hwz1
     · refine ⟨rfl, ‹_›, rfl, by config_simp; rw [hR.rFPRE, hR.rz], fun r h1 h2 => ?_, rfl, rfl,
         rfl⟩
-      simp only [Machine.upd_apply, h1, h2, ite_false]
+      simp [h1, h2]
   have hR1 : GoodRegs c1 lo hi z bACT bFIRST bFPRE bPOW LP bFSZ :=
     hR.of_frame (fun r hr => hr1 r (fun e => hr (by rw [e]; unfold GoodRG; omega))
       (fun e => hr (by rw [e]; unfold GoodRG; omega)))
   have hL1 := hR1.lb
   rw [hkey1] at hL1
   obtain ⟨c2, k2, e2, hk2, hm2, hr2, hrr2, hrm2, ho2, hp1a, hp1b, hb1, ha1⟩ :=
-    lbStmt_exec (P := P) hw1 hL1 (by rw [hm1]; exact hs) hlh (by rw [hm1]; exact hpow) hLP hwpow
-      hwact hw2 (by rw [hm1]; exact hwf)
+    lbStmt_exec (P := P) hw1 hL1 (by grind) hlh (by grind) hLP hwpow
+      hwact hw2 (by grind)
   rw [hm1] at hb1 ha1
   have hR2 : GoodRegs c2 lo hi z bACT bFIRST bFPRE bPOW LP bFSZ :=
     hR1.of_frame (fun r hr => hr2 r (fun h => hr (Or.inl ⟨by unfold LbRG at h; omega,
       by unfold LbRG at h; omega⟩)))
-  have hkey2 : c2.nreg 130310 = c.nmem (bFPRE + z) := by rw [hr2 _ (by unfold LbRG; omega), hkey1]
+  have hkey2 : c2.nreg 130310 = c.nmem (bFPRE + z) := by grind [LbRG]
   set p1 := c2.nreg 130311
   have hw2' := e2.wb_right
   -- save `p1`, key := FPRE[z] + FSZ[z]
@@ -342,7 +324,7 @@ theorem goodStmt_exec {c : Config} (hw : WordsBounded W c)
     · refine ⟨rfl, ‹_›, by rw [hm2, hm1], by config_simp; rfl, ?_, fun r h1 h2 h3 h4 => ?_, rfl,
         rfl, rfl⟩
       · config_simp; rw [hkey2, hR2.rFSZ, hR2.rz, hm2, hm1]
-      · simp only [Machine.upd_apply, h1, h2, h3, h4, ite_false]
+      · simp_all
   have hR3 : GoodRegs c3 lo hi z bACT bFIRST bFPRE bPOW LP bFSZ :=
     hR2.of_frame (fun r hr => hr3 r (fun e => hr (by rw [e]; unfold GoodRG; omega))
       (fun e => hr (by rw [e]; unfold GoodRG; omega)) (fun e => hr (by rw [e]; unfold GoodRG; omega))
@@ -350,10 +332,10 @@ theorem goodStmt_exec {c : Config} (hw : WordsBounded W c)
   have hL3 := hR3.lb
   rw [hkey3] at hL3
   obtain ⟨c4, k4, e4, hk4, hm4, hr4, hrr4, hrm4, ho4, hp2a, hp2b, hb2, ha2⟩ :=
-    lbStmt_exec (P := P) hw3 hL3 (by rw [hm3]; exact hs) hlh (by rw [hm3]; exact hpow) hLP hwpow
-      hwact hw2 (by rw [hm3]; exact hwf)
+    lbStmt_exec (P := P) hw3 hL3 (by grind) hlh (by grind) hLP hwpow
+      hwact hw2 (by grind)
   rw [hm3] at hb2 ha2
-  have hs4 : c4.nreg 130332 = p1 := by rw [hr4 _ (by unfold LbRG; omega), hs3]
+  have hs4 : c4.nreg 130332 = p1 := by grind [LbRG]
   have hR4 : GoodRegs c4 lo hi z bACT bFIRST bFPRE bPOW LP bFSZ :=
     hR3.of_frame (fun r hr => hr4 r (fun h => hr (Or.inl ⟨by unfold LbRG at h; omega,
       by unfold LbRG at h; omega⟩)))
@@ -369,9 +351,8 @@ theorem goodStmt_exec {c : Config} (hw : WordsBounded W c)
       (∀ r, r ≠ 130334 → c5.nreg r = c4.nreg r) ∧ c5.rreg = c4.rreg ∧ c5.rmem = c4.rmem ∧
       c5.output = c4.output := by
     exec_block
-    · config_simp; rw [hs4]; omega
-    · refine ⟨rfl, ‹_›, rfl, by config_simp; rw [hs4]; omega, fun r h1 => ?_, rfl, rfl, rfl⟩
-      simp only [Machine.upd_apply, h1, ite_false]
+    · config_omega
+    · grind
   have hW5 : c5.nreg 130302 = hi - lo := by
     rw [hr5 _ (by decide)]; exact hR4.rW
   have hframe : ∀ c6 : Config, (∀ r, r ≠ 130331 → c6.nreg r = c5.nreg r) →
@@ -391,17 +372,13 @@ theorem goodStmt_exec {c : Config} (hw : WordsBounded W c)
       (.seq e5 (.ifLtN_true hgood e6))))), by omega, ?_, hframe _ (fun r hr => by simp [hr]),
       by simp [hrr5, hrr4, hrr3, hrr2, hrr1], by simp [hrm5, hrm4, hrm3, hrm2, hrm1],
       by simp [ho5, ho4, ho3, ho2, ho1], by simp, ?_⟩
-    · simp [hm5, hm4, hm3]
-    · simp only [Machine.upd_same, true_iff]
-      rw [hW5, hd5] at hgood; rw [hcnt]; exact hgood
+    all_goals simp_all
   · have e6 := Exec.constN (P := P) hw5 130331 0 (by omega)
     refine ⟨_, 2 + (k2 + (4 + (k4 + (2 + (1 + 2))))), .seq e1 (.seq e2 (.seq e3 (.seq e4
       (.seq e5 (.ifLtN_false hgood e6))))), by omega, ?_, hframe _ (fun r hr => by simp [hr]),
       by simp [hrr5, hrr4, hrr3, hrr2, hrr1], by simp [hrm5, hrm4, hrm3, hrm2, hrm1],
       by simp [ho5, ho4, ho3, ho2, ho1], by simp, ?_⟩
-    · simp [hm5, hm4, hm3]
-    · simp only [Machine.upd_same, zero_ne_one, false_iff]
-      rw [hW5, hd5] at hgood; rw [hcnt]; exact hgood
+    all_goals simp_all
 
 /-! ## The climb -/
 
@@ -525,29 +502,25 @@ theorem climbBody_exec {c : Config} (hw : WordsBounded W c)
       c1.nreg 130343 = bUP + j * N ∧ c1.nreg 130330 = up^[2 ^ j] x ∧
       (∀ r, r ≠ 130342 → r ≠ 130343 → r ≠ 130333 → r ≠ 130330 → c1.nreg r = c.nreg r) ∧
       c1.rreg = c.rreg ∧ c1.rmem = c.rmem ∧ c1.output = c.output := by
-    have hbj : bUP + (j + 1) * N - N = bUP + j * N := by
-      rw [show (j + 1) * N = j * N + N by ring]; omega
+    have hbj : bUP + (j + 1) * N - N = bUP + j * N := by grind
     exec_block
     · config_simp; rw [hb, hC.rN, hx, hbj]; exact hjN
     · refine ⟨rfl, ‹_›, rfl, by config_simp; rw [hj, hC.one]; omega,
         by config_simp; rw [hb, hC.rN, hbj], ?_, fun r h1 h2 h3 h4 => ?_, rfl, rfl, rfl⟩
       · config_simp; rw [hb, hC.rN, hx, hbj, htab]
-      · simp only [Machine.upd_apply, h1, h2, h3, h4, ite_false]
+      · simp_all
   have hC1 : ClimbCtx c1 lo hi bACT bFIRST bFPRE bPOW LP bFSZ bUP L N :=
     hC.of_frame (fun r hr => hr1 r (fun e => hr (by rw [e]; unfold ClimbRG; omega))
       (fun e => hr (by rw [e]; unfold ClimbRG; omega))
       (fun e => hr (by rw [e]; unfold ClimbRG GoodRG; omega))
       (fun e => hr (by rw [e]; unfold ClimbRG; omega)))
-  have hM1 : ClimbMem c1.nmem W lo hi bACT bFIRST bFPRE bPOW LP bFSZ bUP L N up := by
-    rw [hm1]; exact hM
+  have hM1 : ClimbMem c1.nmem W lo hi bACT bFIRST bFPRE bPOW LP bFSZ bUP L N up := by simp_all
   obtain ⟨c2, k2, e2, hk2, hm2, hr2, hrr2, hrm2, ho2, hle2, hg2⟩ :=
     good_in_ctx (P := P) hw1 hC1 hM1 hz1 hzN
   rw [hm1] at hg2
   have hone2 : c2.nreg 130001 = 1 := by rw [hr2 _ (by unfold GoodRG; omega)]; exact hC1.one
-  have hx2 : c2.nreg 130341 = x := by
-    rw [hr2 _ (by unfold GoodRG; omega), hr1 _ (by decide) (by decide) (by decide) (by decide), hx]
-  have hz2 : c2.nreg 130330 = up^[2 ^ j] x := by
-    rw [hr2 _ (by unfold GoodRG; omega), hz1]
+  have hx2 : c2.nreg 130341 = x := by grind [GoodRG]
+  have hz2 : c2.nreg 130330 = up^[2 ^ j] x := by grind [GoodRG]
   have hframe : ∀ c3 : Config, (∀ r, r ≠ 130341 → c3.nreg r = c2.nreg r) →
       ∀ r, ¬ ClimbRG r → c3.nreg r = c.nreg r := by
     intro c3 h3 r hr
@@ -557,14 +530,13 @@ theorem climbBody_exec {c : Config} (hw : WordsBounded W c)
         (fun e => hr (by rw [e]; unfold ClimbRG; omega))
         (fun e => hr (by rw [e]; unfold ClimbRG GoodRG; omega))
         (fun e => hr (by rw [e]; unfold ClimbRG; omega))]
-  have hj2 : c2.nreg 130342 = j := by rw [hr2 _ (by unfold GoodRG; omega), hj1]
-  have hb2 : c2.nreg 130343 = bUP + j * N := by rw [hr2 _ (by unfold GoodRG; omega), hb1]
+  have hj2 : c2.nreg 130342 = j := by grind [GoodRG]
+  have hb2 : c2.nreg 130343 = bUP + j * N := by grind [GoodRG]
   obtain ⟨n, hn⟩ := hanc
   subst hk1
   by_cases hbad : c2.nreg 130331 < c2.nreg 130001
   · -- not good: move
-    have hng : ¬ GdF c.nmem bACT bFIRST bFPRE bFSZ lo hi (up^[2 ^ j] x) := by
-      intro h; have := hg2.mpr h; rw [hone2] at hbad; omega
+    have hng : ¬ GdF c.nmem bACT bFIRST bFPRE bFSZ lo hi (up^[2 ^ j] x) := by simp_all
     have e3 := Exec.copyN (P := P) e2.wb_right 130341 130330
     refine ⟨_, 4 + (k2 + (1 + 1)), .seq e1 (.seq e2 (.ifLtN_true hbad e3)), by omega,
       by simp [hm2, hm1], hframe _ (fun r hr => by simp [hr]), by simp [hrr2, hrr1],
@@ -598,29 +570,19 @@ theorem climbStmt_exec {c : Config} (hw : WordsBounded W c)
     hC.of_frame (fun r hr => by
       simp only [c0, Machine.upd_apply]
       rw [ite_eq_right (fun e => hr (by rw [e]; unfold ClimbRG; omega))])
-  have hz0 : c0.nreg 130330 = y := by simp [c0, hy]
+  have hz0 : c0.nreg 130330 = y := by grind
   obtain ⟨c1, k1, e1, hk1, hm1, hr1, hrr1, hrm1, ho1, hle1, hg1⟩ :=
-    good_in_ctx (P := P) e0.wb_right hC0 (by simpa [c0] using hM) hz0 hyN
+    good_in_ctx (P := P) e0.wb_right hC0 (by omega) hz0 hyN
   have hm1' : c1.nmem = c.nmem := hm1
   rw [show c0.nmem = c.nmem from rfl] at hg1
   have hC1 : ClimbCtx c1 lo hi bACT bFIRST bFPRE bPOW LP bFSZ bUP L N :=
     hC0.of_frame (fun r hr => hr1 r (fun h => hr (Or.inl h)))
-  have hy1 : c1.nreg 130340 = y := by
-    rw [hr1 _ (by unfold GoodRG; omega)]; simp [c0, hy]
-  have hframe1 : ∀ r, ¬ ClimbRG r → c1.nreg r = c.nreg r := by
-    intro r hr
-    rw [hr1 r (fun h => hr (Or.inl h))]
-    simp only [c0, Machine.upd_apply]
-    rw [ite_eq_right (fun e => hr (by rw [e]; unfold ClimbRG; omega))]
+  have hy1 : c1.nreg 130340 = y := by grind [GoodRG]
+  have hframe1 : ∀ r, ¬ ClimbRG r → c1.nreg r = c.nreg r := by grind [ClimbRG]
   have hone1 := hC1.one
-  have hup_lt : ∀ n g, g < N → up^[n] g < N := by
-    intro n; induction n with
-    | zero => intro g hg; exact hg
-    | succ n ih => intro g hg; rw [Function.iterate_succ_apply]; exact ih _ (hM.up_lt g hg)
   by_cases hbad : c1.nreg 130331 < c1.nreg 130001
   · -- `y` is not good: the loop
-    have hng : ¬ GdF c.nmem bACT bFIRST bFPRE bFSZ lo hi y := by
-      intro h; have := hg1.mpr h; rw [hone1] at hbad; omega
+    have hng : ¬ GdF c.nmem bACT bFIRST bFPRE bFSZ lo hi y := by simp_all
     obtain ⟨c2, k2, e2, hk2, hw2, hm2, hx2, hj2, hb2, hr2, hrr2, hrm2, ho2⟩ : ∃ c2 k2,
         Exec P W (block [.copyN 130341 130340, .copyN 130342 130345, .copyN 130343 130327])
           c1 c2 k2 ∧ k2 = 3 ∧ WordsBounded W c2 ∧ c2.nmem = c1.nmem ∧ c2.nreg 130341 = y ∧
@@ -631,14 +593,14 @@ theorem climbStmt_exec {c : Config} (hw : WordsBounded W c)
       exec_block
       refine ⟨rfl, ‹_›, rfl, by config_simp; exact hy1, by config_simp; exact hC1.rL,
         by config_simp; exact hC1.rUPE, fun r h1 h2 h3 => ?_, rfl, rfl, rfl⟩
-      simp only [Machine.upd_apply, h1, h2, h3, ite_false]
+      simp [h1, h2, h3]
     have hC2 : ClimbCtx c2 lo hi bACT bFIRST bFPRE bPOW LP bFSZ bUP L N :=
       hC1.of_frame (fun r hr => hr2 r (fun e => hr (by rw [e]; unfold ClimbRG; omega))
         (fun e => hr (by rw [e]; unfold ClimbRG; omega))
         (fun e => hr (by rw [e]; unfold ClimbRG; omega)))
     obtain ⟨c3, k3, e3, ⟨hw3, hm3, hr3, hrr3, hrm3, ho3, x, j, hx3, hj3, hb3, hxN, hjL, hI3,
         hanc3⟩, htest, hk3⟩ :=
-      Exec.whileLtN_potential (P := P) (W := W) (a := 130009) (b := 130342) (body := climbBody)
+      Exec.whileLtN_potential (a := 130009) (b := 130342) (body := climbBody)
       (fun c' => WordsBounded W c' ∧ c'.nmem = c.nmem ∧
         (∀ r, ¬ ClimbRG r → c'.nreg r = c2.nreg r) ∧ c'.rreg = c2.rreg ∧ c'.rmem = c2.rmem ∧
         c'.output = c2.output ∧ ∃ x j, c'.nreg 130341 = x ∧ c'.nreg 130342 = j ∧
@@ -650,8 +612,7 @@ theorem climbStmt_exec {c : Config} (hw : WordsBounded W c)
         have hC4 := hC2.of_frame hr4
         rw [hC4.zero, hj4] at htest
         obtain ⟨j', rfl⟩ : ∃ j', j = j' + 1 := ⟨j - 1, by omega⟩
-        have hM4 : ClimbMem c4.nmem W lo hi bACT bFIRST bFPRE bPOW LP bFSZ bUP L N up := by
-          rw [hm4]; exact hM
+        have hM4 : ClimbMem c4.nmem W lo hi bACT bFIRST bFPRE bPOW LP bFSZ bUP L N up := by simp_all
         rw [← hm4] at hI4
         obtain ⟨c5, k5, e5, hk5, hm5, hr5, hrr5, hrm5, ho5, hj5, hb5, x', hx5, hxN5, hI5, hanc5⟩ :=
           climbBody_exec (P := P) hw4 hC4 hM4 hx4 hj4 (by omega) hb4 hxN4 hI4 hanc4
@@ -671,7 +632,7 @@ theorem climbStmt_exec {c : Config} (hw : WordsBounded W c)
     obtain ⟨hfb, hfg⟩ := hI3.final
     -- `f := UP_0[x]`
     have htab := hM.tab 0 hL x hxN
-    simp only [Nat.zero_mul, add_zero, pow_zero, Function.iterate_one] at htab
+    simp [add_zero, pow_zero, Function.iterate_one] at htab
     have hwx : bUP + x ≤ W := by
       have := hM.wup
       have : x < L * N := lt_of_lt_of_le hxN (by nlinarith)
@@ -685,42 +646,30 @@ theorem climbStmt_exec {c : Config} (hw : WordsBounded W c)
       · rw [hC3.rUP, hx3]; exact hwx
       · refine ⟨rfl, ‹_›, rfl, by config_simp; rw [hC3.rUP, hx3, hm3, htab], fun r h1 h2 => ?_,
           rfl, rfl, rfl⟩
-        simp only [Machine.upd_apply, h1, h2, ite_false]
+        simp [h1, h2]
     subst hk2 hk4
     refine ⟨c4, _, .seq e0 (.seq e1 (.ifLtN_true hbad
       (.seq e2 (.seq e3 e4)))), ?_, hm4.trans hm3, fun r hr => ?_, ?_, ?_, ?_, ?_, ?_⟩
     · have : (34 * LP + 34) * (L + 2) = (34 * LP + 34) * L + 2 * (34 * LP + 34) := by ring
       rw [hj2] at hk3
       omega
-    · rw [hr4 r (fun e => hr (by rw [e]; unfold ClimbRG GoodRG; omega))
-        (fun e => hr (by rw [e]; unfold ClimbRG; omega)), hr3 r hr,
-        hr2 r (fun e => hr (by rw [e]; unfold ClimbRG; omega))
-          (fun e => hr (by rw [e]; unfold ClimbRG; omega))
-          (fun e => hr (by rw [e]; unfold ClimbRG; omega))]
-      exact hframe1 r hr
-    · rw [hrr4, hrr3, hrr2, hrr1]
-    · rw [hrm4, hrm3, hrm2, hrm1]
-    · rw [ho4, ho3, ho2, ho1]
+    · grind [ClimbRG, GoodRG]
+    · grind
+    · grind
+    · grind
     · rw [hf4]; exact hM.up_lt x hxN
-    · obtain ⟨n, hn⟩ := hanc3
-      exact Or.inr ⟨x, n, hn, hfb, hfg, hf4⟩
+    · grind
   · -- `y` is good
-    have hgd : GdF c.nmem bACT bFIRST bFPRE bFSZ lo hi y := by
-      rw [hone1] at hbad; exact hg1.mp (by omega)
+    have hgd : GdF c.nmem bACT bFIRST bFPRE bFSZ lo hi y := by grind
     have e2 := Exec.copyN (P := P) e1.wb_right 130344 130340
     refine ⟨_, 1 + (k1 + (1 + 2)), .seq e0 (.seq e1 (.ifLtN_false hbad e2)), ?_, hm1', ?_, ?_, ?_,
       ?_, ?_, Or.inl ⟨hgd, ?_⟩⟩
-    · have : (34 * LP + 34) * (L + 2) ≥ 34 * LP + 25 := by nlinarith
-      omega
-    · intro r hr
-      simp only [Machine.upd_apply]
-      rw [ite_eq_right (fun e => hr (by rw [e]; unfold ClimbRG; omega))]
-      exact hframe1 r hr
+    · grind
+    · grind [ClimbRG]
     · exact hrr1
     · exact hrm1
     · exact ho1
-    · simp only [Machine.upd_same]; rw [hy1]; exact hyN
-    · simp only [Machine.upd_same]; rw [hy1]
+    all_goals simp_all
 
 end proofs
 

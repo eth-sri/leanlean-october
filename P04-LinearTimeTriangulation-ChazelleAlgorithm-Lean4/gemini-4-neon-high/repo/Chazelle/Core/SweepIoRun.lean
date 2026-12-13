@@ -54,7 +54,7 @@ def dstI : Instr → ℕ
 
 theorem regI_other (m f : ℕ → ℕ) (i : Instr) {q : ℕ} (hq : dstI i ≠ q) :
     regI m i f q = f q := by
-  cases i <;> simp only [regI, dstI] at hq ⊢ <;> exact upd_other _ _ _ (Ne.symm hq)
+  cases i <;> simp [regI, dstI] at hq ⊢ <;> exact upd_other _ _ _ (Ne.symm hq)
 
 /-- **A block leaves the registers it does not write.** -/
 theorem regB_other (m : ℕ → ℕ) : ∀ (l : List Instr) (f : ℕ → ℕ) {q : ℕ},
@@ -86,14 +86,14 @@ theorem alloc_not_io : bandOf ALLOC ∉ ioBands := by decide
 
 theorem fix_not_scr {q : ℕ} (h : IFix q) : ¬ IScr q := by
   rintro (h' | h')
-  · unfold IFix at h; omega
+  · grind [IFix]
   · unfold IFix at h
     rw [band_sw (by omega) (by omega)] at h'
     exact absurd h' (by decide)
 
 theorem alloc_not_scr : ¬ IScr ALLOC := by
   rintro (h | h)
-  · unfold ALLOC at h; omega
+  · grind [ALLOC]
   · exact absurd h (by decide)
 
 theorem scr_band {r : ℕ} (h : IScr r) : bandOf r ∈ ioBands := by
@@ -106,7 +106,7 @@ theorem scr_band {r : ℕ} (h : IScr r) : bandOf r ∈ ioBands := by
 /-- **The invariant of the answer stage** relative to `c₀`. -/
 structure IInv (W : ℕ) (c₀ c : Config) : Prop where
   hw : WordsBounded W c
-  hin : ∀ q, IFix q → c.nreg q = c₀.nreg q
+  hin : ∀ q, (h : IFix q := by simp only [IFix, sw]; omega) → c.nreg q = c₀.nreg q
   hA : c₀.nreg ALLOC ≤ c.nreg ALLOC
   hm : ∀ a, a < c₀.nreg ALLOC → c.nmem a = c₀.nmem a
   hrm : ∀ a, a < c₀.nreg ALLOC → c.rmem a = c₀.rmem a
@@ -148,6 +148,10 @@ theorem IRS.mono {s : Stmt} {K K' : ℕ} {Q Q' : Config → Prop} (h : IRS P W c
   obtain ⟨c', k, ex, hk, hI, hfr, hq⟩ := h
   exact ⟨c', k, ex, by omega, hI, hfr, hQ c' hq⟩
 
+theorem IRS.weaken {s : Stmt} {K K' : ℕ} {Q : Config → Prop} (h : IRS P W c₀ s c K Q)
+    (hK : K ≤ K' := by (try simp only [List.length_cons, List.length_nil]); omega) :
+    IRS P W c₀ s c K' Q := h.mono hK fun _ h => h
+
 theorem IRS.seq {s t : Stmt} {K₁ K₂ : ℕ} {Q₁ Q₂ : Config → Prop} (h₁ : IRS P W c₀ s c K₁ Q₁)
     (h₂ : ∀ c₁, IInv W c₀ c₁ → c.nreg ALLOC ≤ c₁.nreg ALLOC → c₁.nreg ALLOC ≤ c.nreg ALLOC + K₁ →
       Q₁ c₁ → IRS P W c₀ t c₁ K₂ Q₂) : IRS P W c₀ (.seq s t) c (K₁ + K₂) Q₂ := by
@@ -185,7 +189,7 @@ theorem IInv.regs {c' : Config} {k : ℕ} (hI : IInv W c₀ c) (hw : WordsBounde
     (hr : ∀ r, ¬ IScr r → c'.nreg r = c.nreg r)
     (hrr : c'.rreg = c.rreg) (hm : c'.nmem = c.nmem) (hrm : c'.rmem = c.rmem)
     (ho : c'.output = c.output) : IInv W c₀ c' ∧ IFr c c' k := by
-  have hA : c'.nreg ALLOC = c.nreg ALLOC := hr ALLOC alloc_not_scr
+  have hA := hr ALLOC alloc_not_scr
   refine ⟨⟨hw, fun q hq => (hr q (fix_not_scr hq)).trans (hI.hin q hq), by rw [hA]; exact hI.hA,
     fun a ha => by rw [hm]; exact hI.hm a ha, fun a ha => by rw [hrm]; exact hI.hrm a ha⟩,
     fun r hr' _ => hr r (fun h => hr' (scr_band h)), fun r _ => by rw [hrr], ho, by omega,
@@ -249,9 +253,9 @@ theorem IRS.store {a v : ℕ} (hI : IInv W c₀ c) (ha : c₀.nreg ALLOC ≤ c.n
     IRS P W c₀ (.instr (.storeN a v)) c 1
       (fun c' => c' = { c with nmem := upd c.nmem (c.nreg a) (c.nreg v) }) := by
   have ex := Exec.storeN (P := P) hI.hw a v
-  refine ⟨_, 1, ex, le_rfl, ⟨ex.wb_right, hI.hin, hI.hA, fun b hb => ?_, hI.hrm⟩,
+  refine ⟨_, 1, ex, le_rfl, ⟨ex.wb_right, fun q hq => hI.hin q hq, hI.hA, fun b hb => ?_, hI.hrm⟩,
     ⟨fun _ _ _ => rfl, fun _ _ => rfl, rfl, le_rfl, Nat.le_add_right _ _⟩, rfl⟩
-  simp only [upd]
+  simp [upd]
   rw [ite_eq_right (by omega)]
   exact hI.hm b hb
 

@@ -61,7 +61,7 @@ theorem approach_edge (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm) (
     (happ : ∀ᶠ s in 𝓝[>] (0 : ℝ), rayPt (sidePt M.W p t) τ s ∈ U) :
     ¬ M.IsCut F (p + t) ∧ M.Faces p t U := by
   obtain ⟨r, hr, hsf⟩ := sector_free hM hF hfin hp ht.1.le ht.2
-  have hUfree : U ⊆ freeIn M.D F := Chazelle.Chain.regionsIn_subset hU
+  have hUfree := Chazelle.Chain.regionsIn_subset hU
   have hne := hM.nd p hp
   have hball : ∀ᶠ s in 𝓝[>] (0 : ℝ), rayPt (sidePt M.W p t) τ s ∈ ball (sidePt M.W p t) r := by
     filter_upwards [self_mem_nhdsWithin, Ioo_mem_nhdsGT hr] with s hs hs'
@@ -89,13 +89,13 @@ theorem approach_edge (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm) (
         have := congrArg Prod.fst h
         simp only [rayPt_fst] at this
         rcases hτ with rfl | rfl <;> linarith
-      · rw [dist_rayPt _ (by rcases hτ with rfl | rfl <;> norm_num) hs₂0.le]; exact hs₂r
+      · rw [dist_rayPt _ (by grind) hs₂0.le]; exact hs₂r
     have h1 := (sideLeft_edge hne ht _).1 (hsec 1 one_pos)
     have h2 := (sideLeft_edge hne ht _).1 hx₂
     have hw0 : det (M.W.vtx p) (M.W.vtx ((p + 1) % M.W.n)) (sidePt M.W p t) = 0 :=
       Geometry.det_lerp_self _ _ _
     unfold det at h1 h2 hw0
-    simp only [rayPt_fst, rayPt_snd] at h1 h2
+    simp [rayPt_fst, rayPt_snd] at h1 h2
     rcases hτ with rfl | rfl <;> nlinarith
   refine ⟨hcut, ?_⟩
   have hfreeS : ∀ x ∈ ball (sidePt M.W p t) r, sideLeft M.W p t x → x ∈ freeIn M.D F := by
@@ -137,7 +137,7 @@ theorem approach_vertex (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm)
       (0 < sideCross ((τ, 0) : Point) (M.W.vtx ((p + M.W.n - 1) % M.W.n) - M.W.vtx p) →
         ∀ᶠ s in 𝓝[>] (0 : ℝ), M.Faces (p - 1) (1 - s) U)) := by
   obtain ⟨r, hr, hsf⟩ := sector_free hM hF hfin hp le_rfl one_pos
-  have hUfree : U ⊆ freeIn M.D F := Chazelle.Chain.regionsIn_subset hU
+  have hUfree := Chazelle.Chain.regionsIn_subset hU
   have hne := hM.nd p hp
   have hball : ∀ᶠ s in 𝓝[>] (0 : ℝ), rayPt (sidePt M.W p 0) τ s ∈ ball (sidePt M.W p 0) r := by
     filter_upwards [self_mem_nhdsWithin, Ioo_mem_nhdsGT hr] with s hs hs'
@@ -151,15 +151,15 @@ theorem approach_vertex (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm)
     exact (hUfree hs).2 ⟨c, hc, hsc⟩
   have hn0 : 0 < M.W.n := by omega
   have hwv : sidePt M.W p 0 = M.W.vtx p := Chazelle.Chain.sidePt_zero _ _
-  set v := M.W.vtx p with hv
-  set a := M.W.vtx ((p + M.W.n - 1) % M.W.n) with ha
-  set b := M.W.vtx ((p + 1) % M.W.n) with hb
+  set v := M.W.vtx p
+  set a := M.W.vtx ((p + M.W.n - 1) % M.W.n)
+  set b := M.W.vtx ((p + 1) % M.W.n)
   have hbv : b ≠ v := fun h => hne h.symm
   have hav : a ≠ v := by
     have := hM.nd _ (Nat.mod_lt (p + M.W.n - 1) hn0)
     rwa [prev_succ_mod hp] at this
-  have hB0 : b - v ≠ 0 := sub_ne_zero.2 hbv
-  have hA0 : a - v ≠ 0 := sub_ne_zero.2 hav
+  have hB0 := sub_ne_zero.2 hbv
+  have hA0 := sub_ne_zero.2 hav
   have hsecv : ∀ x, sideLeft M.W p 0 x ↔ sideCcw (b - v) (x - v) (a - v) :=
     fun x => sideLeft_zero _ _ _
   have hs₁B' : rayPt v τ s₁ ∈ ball v r := by rw [← hwv]; exact hs₁B
@@ -174,21 +174,19 @@ theorem approach_vertex (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm)
       exact hcut ⟨c, hcF, p, 0, hxc c hcF hxc', rfl⟩
     obtain ⟨-, hHc, hoff⟩ := Chazelle.Chain.sideSector hav hbv (S := ∅) hr (fun _ _ h => h.elim)
     have hHfree : ball v r ∩ {x | sideLeftOf a v b x} ⊆ freeIn M.D F := fun x hx =>
-      hfreeS x (by rw [hwv]; exact hx.1) ((sideLeft_zero _ _ _).2 hx.2)
+      hfreeS x (by grind) ((sideLeft_zero _ _ _).2 hx.2)
     have hs₁H : rayPt v τ s₁ ∈ ball v r ∩ {x | sideLeftOf a v b x} := by
       refine ⟨hs₁B', ?_⟩
       have := hsec s₁ hs₁pos'
       rw [hwv] at this
       exact (sideLeft_zero _ _ _).1 this
     have hHU := subset_region hU hHc hHfree hs₁H hs₁U'
-    refine ⟨?_, ?_⟩
-    · filter_upwards [hoff] with s hs
-      filter_upwards [hs] with δ hδ
-      have := hHU hδ.2
+    constructor
+    all_goals (filter_upwards [hoff] with s hs)
+    all_goals (filter_upwards [hs] with δ hδ)
+    · have := hHU hδ.2
       rwa [one_mul] at this
-    · filter_upwards [hoff] with s hs
-      filter_upwards [hs] with δ hδ
-      have := hHU hδ.1
+    · have := hHU hδ.1
       rw [one_mul] at this
       show Jordan.offset (M.W.vtx (p - 1)) (M.W.vtx ((p - 1 + 1) % M.W.n)) (1 - s) δ ∈ U
       rw [Nat.sub_add_cancel hp1, Nat.mod_eq_of_lt hp, ← prev_mod hp hp1]
@@ -209,7 +207,7 @@ theorem approach_vertex (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm)
       have := congrArg Prod.fst h
       simp only [rayPt_fst] at this
       rcases hτ with rfl | rfl <;> linarith
-    · rw [dist_rayPt _ (by rcases hτ with rfl | rfl <;> norm_num) hs₂0.le]; exact hs₂r
+    · rw [dist_rayPt _ (by grind) hs₂0.le]; exact hs₂r
   have hττ : τ * τ = 1 := by rcases hτ with rfl | rfl <;> norm_num
   have hdm0 : ((-τ, 0) : Point) ≠ 0 := by
     intro h; have := congrArg Prod.fst h; simp only [Prod.fst_zero] at this
@@ -235,11 +233,11 @@ theorem approach_vertex (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm)
     set k := -(τ * (b.1 - v.1)) with hk
     have hk0 : 0 < k := by rw [hk]; nlinarith
     set s := min d k / 2 with hs
-    have hmin : 0 < min d k := lt_min hd hk0
+    have hmin := lt_min hd hk0
     have hs0 : 0 < s := by rw [hs]; linarith
-    have hsd : s < d := by rw [hs]; linarith [min_le_left d k]
-    have hsk : s ≤ k := by rw [hs]; linarith [min_le_right d k]
-    have hmem : rayPt v (-τ) s ∈ M.D := by rw [← hwv]; exact hcD s hs0 hsd
+    have hsd : s < d := by grind
+    have hsk : s ≤ k := by grind
+    have hmem : rayPt v (-τ) s ∈ M.D := by simp_all
     apply hM.trace p hp (s / k) (div_nonneg hs0.le hk0.le) ((div_le_one hk0).2 hsk)
     have e : sidePt M.W p (s / k) = rayPt v (-τ) s := by
       unfold sidePt
@@ -249,9 +247,9 @@ theorem approach_vertex (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm)
           rw [div_mul_eq_mul_div, div_eq_iff hk0.ne', hk]
           linear_combination (-(s * (b.1 - v.1))) * hττ
         rw [← h3]
-      · simp only [lerp_snd, rayPt_snd]
+      · simp [lerp_snd, rayPt_snd]
         rw [show (M.W.vtx ((p + 1) % M.W.n)).2 = b.2 from rfl, hb2]; ring
-    rw [e]; exact hmem
+    rwa [e]
   -- the ray is on one side of the chord
   have hdich : 0 < sideCross (b - v) ((τ, 0) : Point) ∨ 0 < sideCross ((τ, 0) : Point) (a - v) := by
     rcases hdp with ⟨-, h2, -⟩ | ⟨-, h2⟩ | ⟨-, -, h3⟩ | ⟨h1, h2, h3⟩
@@ -274,7 +272,7 @@ theorem approach_vertex (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm)
   have hray : ∀ x ∈ ball v r, sideLeft M.W p 0 x → x ∈ ⋃₀ F →
       ∃ s' : ℝ, 0 ≤ s' ∧ x - v = s' • ((-τ, 0) : Point) := by
     rintro x hx hxl ⟨c', hc', hxc'⟩
-    have hA'' := (hsf x (by rw [hwv]; exact hx) hxl).2 c' hc' hxc'
+    have hA'' := (hsf x (by grind) hxl).2 c' hc' hxc'
     obtain ⟨d', -, hpts, -, -⟩ := attached_opposite hM (hF hc') hA'' hτ (havoid c' hc')
     obtain ⟨s', hs'0, -, hxs'⟩ := hpts x hxc'
     refine ⟨s', hs'0, ?_⟩
@@ -291,7 +289,7 @@ theorem approach_vertex (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm)
     have hHfree : ball v r ∩ {x | sideLeftOf (v + ((-τ, 0) : Point)) v b x} ⊆
         freeIn M.D F := by
       intro x hx
-      have hxs : sideLeft M.W p 0 x :=
+      have hxs :=
         (hsecv x).2 (Chazelle.Chain.sideCcw_sub_left hB0 hdm (hHsec x hx))
       refine hchord x hx.1 hxs ?_
       intro hxF
@@ -300,7 +298,7 @@ theorem approach_vertex (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm)
       rw [hxs'] at h5
       refine Chazelle.Chain.sideCcw_not_ray_right hdm0 ?_ ?_ h5
       · unfold sideCross; simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul]; ring
-      · unfold sideDot; simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
+      · unfold sideDot; simp [smul_eq_mul]
         nlinarith [mul_nonneg hs'0 (mul_self_nonneg τ)]
     have hs₁H : rayPt v τ s₁ ∈ ball v r ∩ {x | sideLeftOf (v + ((-τ, 0) : Point)) v b x} := by
       refine ⟨hs₁B', ?_⟩
@@ -323,7 +321,7 @@ theorem approach_vertex (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm)
     have hHfree : ball v r ∩ {x | sideLeftOf a v (v + ((-τ, 0) : Point)) x} ⊆
         freeIn M.D F := by
       intro x hx
-      have hxs : sideLeft M.W p 0 x :=
+      have hxs :=
         (hsecv x).2 (Chazelle.Chain.sideCcw_sub_right hB0 hdm0 hA0 hdm (hHsec x hx))
       refine hchord x hx.1 hxs ?_
       intro hxF
@@ -332,7 +330,7 @@ theorem approach_vertex (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm)
       rw [hxs'] at h5
       refine Chazelle.Chain.sideCcw_not_ray_left hdm0 ?_ ?_ h5
       · unfold sideCross; simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul]; ring
-      · unfold sideDot; simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
+      · unfold sideDot; simp [smul_eq_mul]
         nlinarith [mul_nonneg hs'0 (mul_self_nonneg τ)]
     have hs₁H : rayPt v τ s₁ ∈ ball v r ∩ {x | sideLeftOf a v (v + ((-τ, 0) : Point)) x} := by
       refine ⟨hs₁B', ?_⟩
@@ -345,8 +343,7 @@ theorem approach_vertex (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm)
     have := hHU hδ.1
     rw [one_mul] at this
     show Jordan.offset (M.W.vtx (p - 1)) (M.W.vtx ((p - 1 + 1) % M.W.n)) (1 - s) δ ∈ U
-    rw [Nat.sub_add_cancel hp1, Nat.mod_eq_of_lt hp, ← prev_mod hp hp1]
-    exact this
+    rwa [Nat.sub_add_cancel hp1, Nat.mod_eq_of_lt hp, ← prev_mod hp hp1]
 
 end Approach
 
@@ -411,20 +408,15 @@ theorem pos_tour_of_mem_set (C : Chain) (β : Bool) {p : ℕ} (hp : p < (C.sideW
   rcases C.sideWalk_pos_cases β hp ht with (hp5 | ⟨rfl, htp⟩) | ⟨i, hi, rfl, hit⟩
   · exfalso
     interval_cases p
-    · rw [h0] at hb; simp only at hb; have := (abs_le.1 hb.2).2; linarith
-    · rw [h1] at hb; simp only at hb; have := (abs_le.1 hb.1).1; linarith
-    · rw [h2] at hb; simp only at hb; have := (abs_le.1 hb.2).1; linarith
-    · rw [h3] at hb; simp only at hb; have := (abs_le.1 hb.1).2; linarith
-    · rw [h4] at hb; simp only at hb; have := (abs_le.1 hb.2).2; linarith
+    · grind
+    · grind
+    · grind
+    · grind
+    · grind
     · rw [h5] at htop; simp only at htop; nlinarith
   · exfalso
     rw [h6] at htop; simp only at htop; nlinarith
-  · refine ⟨i, ?_, rfl⟩
-    rcases lt_or_eq_of_le hi with hi | rfl
-    · exact hi
-    · exfalso
-      apply hne
-      rw [hit rfl, Chazelle.Chain.sidePt_zero, C.sideWalk_vtx_tour β le_rfl, C.sideTour_two_m]
+  · grind
 
 /-- A horizontal subchord through an endpoint of a horizontal chord contains the start of the
 ray from that endpoint along the chord. -/
@@ -442,19 +434,19 @@ theorem ray_sub_hseg {y a b y' a' b' : ℝ} (hab' : a' < b')
   simp only at hy1 ha1 hb1 hy2 ha2 hb2
   rcases hτ with rfl | rfl <;> rcases hwend with rfl | rfl <;> simp only at hwy hwa hwb
   · refine ⟨b' - a, by linarith, fun s hs0 hs1 _ => ⟨?_, ?_, ?_⟩⟩ <;>
-      simp only [rayPt_fst, rayPt_snd] <;> linarith
+      simp [rayPt_fst, rayPt_snd] <;> linarith
   · refine ⟨1, one_pos, fun s hs0 _ hc => ?_⟩
     exfalso
     obtain ⟨-, -, h⟩ := hc
-    simp only [rayPt_fst] at h
+    simp [rayPt_fst] at h
     linarith
   · refine ⟨1, one_pos, fun s hs0 _ hc => ?_⟩
     exfalso
     obtain ⟨-, h, -⟩ := hc
-    simp only [rayPt_fst] at h
+    simp [rayPt_fst] at h
     linarith
   · refine ⟨b - a', by linarith, fun s hs0 hs1 _ => ⟨?_, ?_, ?_⟩⟩ <;>
-      simp only [rayPt_fst, rayPt_snd] <;> linarith
+      simp [rayPt_fst, rayPt_snd] <;> linarith
 
 section Junction
 
@@ -475,7 +467,7 @@ theorem right_vtx0 : (chainModel J.right).W.vtx (6 + tpos J.right 0) = J.shared 
   have hn₂ := cm_n J.right
   have hτ := tpos_lt J.right 0
   have := walk_tour J.right 0 0 (by omega)
-  rw [add_zero, Nat.mod_eq_of_lt (by rw [hn₂]; omega), tourV_right_zero] at this
+  rw [add_zero, Nat.mod_eq_of_lt (by omega), tourV_right_zero] at this
   exact this
 
 /-- In case G, the vertex after the gap is the top of `C₂`. -/
@@ -531,9 +523,9 @@ theorem query_right (hP : J.P.Simple) {S₂ : Set (Set Point)}
   have hCorr := corr_right0 J hP hS₂ hS₂f
   have hM := hCorr.hM
   have hM₂ := hCorr.hM₂
-  have hFs : F₂plus J S₂ ⊆ Merge.augChords J.whole := F₂plus_subset J hS₂
-  have hFf : (F₂plus J S₂).Finite := F₂plus_finite J hS₂f
-  have hGd : G ∈ regionsIn J.whole.dom (F₂plus J S₂) := hG
+  have hFs := F₂plus_subset J hS₂
+  have hFf := F₂plus_finite J hS₂f
+  have hGd := hG
   have hGfree : G ⊆ freeIn J.whole.dom (F₂plus J S₂) := Chazelle.Chain.regionsIn_subset hGd
   have hfree : Merge.FreeAt J.whole z σ := hini.mono fun t ht => (hGfree ht).1
   have hz' : z.2 ≤ J.whole.top.2 := hz.trans J.right_top_le
@@ -544,7 +536,7 @@ theorem query_right (hP : J.P.Simple) {S₂ : Set (Set Point)}
   have hnσ : -σ = 1 ∨ -σ = -1 := by rcases hσ with rfl | rfl <;> norm_num
   have hback : ∀ s, rayPt w (-σ) s = rayPt z σ (T - s) := by
     intro s; apply point_ext <;> simp [rayPt, hwdef]; ring
-  have hwy : w.2 = z.2 := by simp [hwdef, rayPt]
+  have hwy : w.2 = z.2 := by rfl
   have hbackG : ∀ s, 0 < s → s < T → rayPt w (-σ) s ∈ G := fun s h0 h1 => by
     rw [hback]; exact hray _ (by linarith) (by linarith)
   have happG : ∀ᶠ s in 𝓝[>] (0 : ℝ), rayPt w (-σ) s ∈ G := by
@@ -552,9 +544,7 @@ theorem query_right (hP : J.P.Simple) {S₂ : Set (Set Point)}
     exact hbackG s hs.1 hs.2
   have hbackD : ∀ s, 0 < s → s < T → rayPt w (-σ) s ∈ J.right.dom := fun s h0 h1 => by
     refine dom_right J ?_ ?_
-    · rw [hback]; exact hdom _ (by linarith) (by linarith)
-    · simp only [rayPt_snd]; rw [hwy]; exact hz
-  -- the hit point is neither the shared vertex nor the top of `C₂`
+    all_goals simp_all
   have hwv : w ≠ J.shared := fun h => hw1 (h ▸ J.shared_mem_left)
   have hwt : w ≠ J.right.top := by
     intro hwt
@@ -568,14 +558,14 @@ theorem query_right (hP : J.P.Simple) {S₂ : Set (Set Point)}
       unfold Chain.DirFree
       filter_upwards [Ioo_mem_nhdsGT hT] with s hs
       rw [hvert, ← hwt, hback]
-      exact hdom _ (by linarith [hs.2]) (by linarith [hs.1])
+      exact hdom _ (by grind) (by grind)
     have he : J.whole.chordSet (J.m₁ + J.right.topIdx) (-σ) ∈ F₂plus J S₂ :=
       Or.inr ⟨-σ, hnσ, hdf, rfl⟩
     obtain ⟨hpar, -, -⟩ := Merge.hit_of_freeAt J.whole (J.whole.vertex_snd_le_top hkt) hnσ hdf
     have hpar' : 0 < J.whole.chordParam (J.m₁ + J.right.topIdx) (-σ) := hpar
     set s := min (T / 2) (J.whole.chordParam (J.m₁ + J.right.topIdx) (-σ) / 2) with hs
-    have hs0 : 0 < s := lt_min (by linarith) (by linarith)
-    have hsT : s < T := lt_of_le_of_lt (min_le_left _ _) (by linarith)
+    have hs0 : 0 < s := by simp_all
+    have hsT : s < T := by simp_all
     have hsP : s < J.whole.chordParam (J.m₁ + J.right.topIdx) (-σ) :=
       lt_of_le_of_lt (min_le_right _ _) (by linarith)
     have hmem : rayPt w (-σ) s ∈ J.whole.chordSet (J.m₁ + J.right.topIdx) (-σ) := by
@@ -586,11 +576,7 @@ theorem query_right (hP : J.P.Simple) {S₂ : Set (Set Point)}
     exact (hGfree (hbackG s hs0 hsT)).2 ⟨_, he, hmem⟩
   -- a position of the walk of `C₂` at the hit point, whose sector contains the backward ray
   have hT2' : (0 : ℝ) < T / 2 := by linarith
-  have hee : w ≠ rayPt w (-σ) (T / 2) := by
-    intro h
-    have := congrArg Prod.fst h
-    simp only [rayPt_fst] at this
-    rcases hσ with rfl | rfl <;> linarith
+  have hee : w ≠ rayPt w (-σ) (T / 2) := by grind
   have hopen : ∀ s ∈ Ioo (0 : ℝ) 1, lerp w (rayPt w (-σ) (T / 2)) s ∈ J.right.dom := by
     intro s hs
     have e : lerp w (rayPt w (-σ) (T / 2)) s = rayPt w (-σ) (s * (T / 2)) := by
@@ -599,9 +585,9 @@ theorem query_right (hP : J.P.Simple) {S₂ : Set (Set Point)}
     exact hbackD _ (by nlinarith [hs.1]) (by nlinarith [hs.2])
   have hP₂ : J.right.P.Simple := hP
   obtain ⟨p₂, t₂, hp₂, ht₂, ht₂1, hpt₂, hl₂⟩ :=
-    J.right.sideSees_chordEnd hP₂ J.right.sideBeta hee (by simp [rayPt]) hopen (Or.inl hw2)
+    J.right.sideSees_chordEnd hP₂ J.right.sideBeta hee (by simp) hopen (Or.inl hw2)
   obtain ⟨i, hi, rfl⟩ := pos_tour_of_mem_set J.right J.right.sideBeta hp₂ ht₂ ht₂1
-    (by rw [hpt₂]; exact hw2) (by rw [hpt₂]; exact hwt)
+    (by grind) (by grind)
   -- the corresponding position of the walk of `C`
   obtain ⟨d, hd, hdq⟩ := right_cover₂ J hi
   have hn₂ := cm_n J.right
@@ -609,7 +595,7 @@ theorem query_right (hP : J.P.Simple) {S₂ : Set (Set Point)}
   have hg' : 6 + tpos J.right 0 < (chainModel J.right).W.n := hCorr.hg'
   have hpos₂ : (6 + tpos J.right 0 + dq (rL1 J) (rδ J) d) % (chainModel J.right).W.n = i + 6 := by
     rw [hdq, show i + 6 = 6 + i by ring]
-    exact add_dOf hg' (by rw [hn₂]; omega)
+    exact add_dOf hg' (by omega)
   have hpt₂' : sidePt (chainModel J.right).W (i + 6) t₂ = w := hpt₂
   set P := (6 + tpos J.whole J.m₁ + d) % (chainModel J.whole).W.n with hPdef
   have hPn : P < (chainModel J.whole).W.n := Nat.mod_lt _ hCorr.n_pos
@@ -711,13 +697,13 @@ theorem query_right (hP : J.P.Simple) {S₂ : Set (Set Point)}
   have hzV : ∀ᶠ s in 𝓝[>] (0 : ℝ), rayPt z σ s ∈ V := by
     have hall := ray_subset_region J.right hS₂ hV hnσ hT hbackD happV
     filter_upwards [Ioo_mem_nhdsGT hT] with s hs
-    have := hall (T - s) (by linarith [hs.2]) (by linarith [hs.1])
+    have := hall (T - s) (by grind) (by grind)
     rwa [hback, show T - (T - s) = s by ring] at this
   refine ⟨V, hV, hzV, ?_⟩
   have happV' : ∀ᶠ s in 𝓝[>] (0 : ℝ),
       rayPt (sidePt (chainModel J.right).W (i + 6) t₂) (-σ) s ∈ V := by
-    rw [hpt₂']; exact happV
-  have hFs' : F₂plus J S₂ ⊆ (chainModel J.whole).Adm := hFs
+    rwa [hpt₂']
+  have hFs' := hFs
   have hS₂' : S₂ ⊆ (chainModel J.right).Adm := hS₂
   rcases ht₂.lt_or_eq with htpos | ht0
   · -- inside a walk edge: the position itself
@@ -789,9 +775,8 @@ theorem query_right (hP : J.P.Simple) {S₂ : Set (Set Point)}
     exact ⟨d, hd, s, hs, hnc, hfW, by rw [hpos₂]; exact hfV⟩
   · obtain ⟨s, ⟨⟨hfW, hfV⟩, hnc⟩, hs⟩ := ((key.and
       (eventually_not_cut_before hM hFs' hFf (P : ℝ))).and (Ioo_mem_nhdsGT one_pos)).exists
-    have hn0 : 0 < (chainModel J.whole).W.n := hCorr.n_pos
     have hPm : (6 + tpos J.whole J.m₁ + (d - 1)) % (chainModel J.whole).W.n = P - 1 := by
-      rw [← mod_pred_mod hn0 _ (show 1 ≤ d by omega)]
+      rw [← mod_pred_mod hCorr.n_pos _ (show 1 ≤ d by omega)]
       exact prev_mod hPn hP1
     have hdq1 : dq (rL1 J) (rδ J) (d - 1) = dq (rL1 J) (rδ J) d - 1 := by
       unfold dq; split_ifs <;> omega
@@ -805,8 +790,8 @@ theorem query_right (hP : J.P.Simple) {S₂ : Set (Set Point)}
       push_cast
       rw [show (P : ℝ) - 1 + (1 - s) = P - s by ring]
       exact hnc
-    · rw [hPm]; exact hfW
-    · rw [hPm₂]; exact hfV
+    · rwa [hPm]
+    · rwa [hPm₂]
 
 end Query
 

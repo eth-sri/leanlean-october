@@ -77,7 +77,7 @@ theorem offerRel_lift {P : Polygon} {J : Merge.Junction} {c c₃ c' : Config} {e
   have eBF := hB _ (Or.inl rfl)
   have eBE := hB _ (Or.inr (Or.inl rfl))
   have eBH := hB _ (Or.inr (Or.inr (Or.inl rfl)))
-  have eLb : lblOf c₃ bN bL = lblOf c bN bL :=
+  have eLb :=
     lblOf_congr (fun q hq => hB q (Or.inr (Or.inr (Or.inr hq))))
   obtain ⟨o1, o2, o3, o4, o5, o6⟩ := hO
   rw [eKE, eKH] at o3 o4 o5 o6
@@ -146,7 +146,7 @@ theorem evCand_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
   have hσ : σ = 1 ∨ σ = -1 := by rw [hσd]; unfold dirOf; split_ifs <;> simp
   obtain ⟨hmd, hmwf, hm0, hcd⟩ := E.md hI
   subst hse
-  set lo := ShotList.loSet (chainModel J.left) (Qof P) c.nmem (c.nreg wGB) L.length [] with hlo
+  set lo := ShotList.loSet (chainModel J.left) (Qof P) c.nmem (c.nreg wGB) L.length []
   -- the rejection
   have rejQ : ∀ c' : Config,
       (∀ r, bandOf r ∉ oracleBands → ¬ CandR r → r ≠ ALLOC → c'.nreg r = c.nreg r) →
@@ -178,7 +178,7 @@ theorem evCand_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
       hm0 (E.ctx1' hI) hcd hL hgK hAB harcs hsym hsl haR hav ha₁ hD hroom1) ?_)
     (by unfold evCandK; omega) (fun _ h => h)
   rintro c₁ hI₁ hA₁ hA₁' ⟨⟨f1, f2, f3⟩, fr1⟩
-  have k01 : c₁.nreg K0 = 0 := (E.hK.fix hI₁).1
+  have k01 := (E.hK.fix hI₁).1
   have keep1 : ∀ r, 240000 ≤ r → r < 250000 → ¬ ShW r → c₁.nreg r = c.nreg r :=
     fun r h1 h2 h3 => fr1.1 r (not_oracle_sw h1 h2) h3 (by unfold ALLOC; omega)
   have nShW : ∀ r, ShW r → CandR r := fun r hr => by
@@ -205,10 +205,10 @@ theorem evCand_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
       refine IRS.mono (K := KG + 56496 + 2) (IRS.ifT (by rw [k01]; exact hAr) ?_) (by omega)
         (fun _ h => h)
       -- 2. the genuineness check
-      have eD1 : c₁.nreg oD = c.nreg oD := keep1 _ (by unfold oD sw; norm_num) (by unfold oD sw; norm_num)
+      have eD1 : c₁.nreg oD = c.nreg oD := keep1 _ (by decide) (by decide)
         (by unfold ShW RS oD eF eNo sw; omega)
-      have habs1 : AbsRec P c₁ oAbsA (s.eval (Qof P)).1 J.left.radius := ShotList.absRec_copy habs
-        (keep1 _ (by unfold oAbsA sw; norm_num) (by unfold oAbsA sw; norm_num)
+      have habs1 := ShotList.absRec_copy habs
+        (keep1 _ (by decide) (by decide)
           (by unfold ShW RS oAbsA eF eNo sw; omega))
         (keep1 _ (by unfold oAbsA sw; norm_num) (by unfold oAbsA sw; norm_num)
           (by unfold ShW RS oAbsA eF eNo sw; omega))
@@ -295,7 +295,7 @@ theorem evCand_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
             rw [ite_eq_right hd1, ite_eq_right hd1, Visibility.rayPt_fst, h1, h2]
             constructor <;> intro h <;> linarith
         have hbFr := hbF'.congr hfarIff
-        have k03 : c₃.nreg K0 = 0 := (E.hK.fix hI₃).1
+        have k03 := (E.hK.fix hI₃).1
         have keep3 : ∀ r, ¬ (cAW ≤ r ∧ r ≤ cFr) → bandOf r ∉ oracleBands → r ≠ ALLOC →
             c₃.nreg r = c₂.nreg r := fun r h1 h2 h3 => frF.1 r h2 h1 h3
         have nF : ∀ r, cAW ≤ r ∧ r ≤ cFr → CandR r := fun r hr => by
@@ -308,12 +308,12 @@ theorem evCand_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
             (not_oracle_sw (by unfold BestR LblR bF bE bH bN bL sw at hr; omega)
               (by unfold BestR LblR bF bE bH bN bL sw at hr; omega))
             (by unfold BestR LblR bF bE bH bN bL ALLOC sw at *; omega)
-        have hA3c : c.nreg ALLOC ≤ c₃.nreg ALLOC := hA2c.trans frF.2.1
+        have hA3c := hA2c.trans frF.2.1
         have hm3c : ∀ x, x < c.nreg ALLOC → c₃.nmem x = c.nmem x := fun x hx =>
           (frF.2.2 x (by omega)).trans (hm2c x hx)
         by_cases hFr : c₃.nreg K0 < c₃.nreg cFr
         · rw [k03] at hFr
-          have hlt : τ < (Merge.rend ch).1 - (Merge.lend ch).1 := hbFr.2.1 (by have := hbFr.1; omega)
+          have hlt := hbFr.2.1 (by have := hbFr.1; omega)
           refine IRS.mono (K := 22300 + 2) (IRS.ifT (by rw [k03]; exact hFr) ?_) (by omega)
             (fun _ h => h)
           -- 4. the accepting tail
@@ -336,7 +336,7 @@ theorem evCand_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
           have eS3 : c₃.nreg oS = c.nreg oS := kc3 _ (Or.inl ⟨by unfold oS sw; omega, by unfold oS sw; omega⟩)
           have eU3 : c₃.nreg oUp = c.nreg oUp := kc3 _ (Or.inl ⟨by unfold oUp sw; omega, by unfold oUp sw; omega⟩)
           have eN3 : c₃.nreg oDn = c.nreg oDn := kc3 _ (Or.inl ⟨by unfold oDn sw; omega, by unfold oDn sw; omega⟩)
-          have eT3 : c₃.nreg cTB = c.nreg cTB := (E.tb' hI₃).trans (E.tb' hI).symm
+          have eT3 := (E.tb' hI₃).trans (E.tb' hI).symm
           have hTW3 : c₃.nreg cTB + 3 * (2 * c₃.nreg oK + c₃.nreg oS) + 2 ≤ W := by
             rw [E.tb' hI₃, eK3, eS3]; have := E.hTW; omega
           have hroomA : c₃.nreg ALLOC + 22300 ≤ W := by
@@ -376,7 +376,7 @@ theorem evCand_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
             have hacc' := accAt_lift hs3 hA3c hm3c (hacc hMV)
             rw [hdd, hpd] at hacc'
             refine ⟨_, ?_, hacc'⟩
-            have hM : WalkAx (chainModel J.whole) := FactsChain.walkAx J.whole hP
+            have hM := FactsChain.walkAx J.whole hP
             obtain ⟨-, hmem, hS, hpt, -⟩ := hacc'.1
             exact (hM.attach_unique (F₂plus_subset J hS₂ hmem) hS h1 (by rw [hpt, h2])).2
         · rw [k03] at hFr
@@ -404,7 +404,7 @@ theorem evCand_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
       have hA0' : c₁.nreg eA ≠ 1 := by omega
       refine IRS.mono (K := 0 + 2) (IRS.ifF (by rw [k01]; exact hAr) (IRS.skip hI₁ rfl)) (by omega) ?_
       rintro c' rfl
-      refine rejQ c₁ frR1 hA₁ (fun x hx => fr1.2.2 x hx) best1 ?_
+      refine rejQ c₁ frR1 hA₁ fr1.2.2 best1 ?_
       intro p t h1 h2 h3 h4 h5 h6
       obtain ⟨hg, -, d, -, -, harr⟩ := prep p t h1 h2 h3 h4 h5
       have := huq _ hg h6
@@ -414,7 +414,7 @@ theorem evCand_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
     have hF0 : c₁.nreg eF ≠ 1 := by omega
     refine IRS.mono (K := 0 + 2) (IRS.ifF (by rw [k01]; exact hF) (IRS.skip hI₁ rfl)) (by omega) ?_
     rintro c' rfl
-    refine rejQ c₁ frR1 hA₁ (fun x hx => fr1.2.2 x hx) best1 ?_
+    refine rejQ c₁ frR1 hA₁ fr1.2.2 best1 ?_
     intro p t h1 h2 h3 h4 h5 h6
     obtain ⟨hg, -⟩ := prep p t h1 h2 h3 h4 h5
     exact hF0 (f2 _ hg h6)

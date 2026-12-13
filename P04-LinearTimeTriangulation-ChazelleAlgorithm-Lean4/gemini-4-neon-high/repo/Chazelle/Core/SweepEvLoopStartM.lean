@@ -52,7 +52,7 @@ theorem chordFamily_pair (J : Merge.Junction) {S₂ : Set (Set Point)}
     (hS₂ : S₂ ⊆ Merge.augChords J.right) (hS₂f : S₂.Finite) :
     ∃ Q : Polygon, (chainModel J.right).ChordFamily Q S₂ ∧
       (chainModel J.whole).ChordFamily Q (F₂plus J S₂) := by
-  have hfin : (S₂ ∪ F₂plus J S₂).Finite := hS₂f.union (F₂plus_finite J hS₂f)
+  have hfin := hS₂f.union (F₂plus_finite J hS₂f)
   refine ⟨hPolyS _ hfin, ⟨hS₂f, hS₂, fun c hc => hPolyS_vtx hfin (Or.inl hc) (hS₂ hc)⟩,
     ⟨F₂plus_finite J hS₂f, F₂plus_subset J hS₂, fun c hc =>
       hPolyS_vtx hfin (Or.inr hc) (F₂plus_subset J hS₂ hc)⟩⟩
@@ -125,7 +125,6 @@ theorem stops_two (hP : J.P.Simple) (hN : IsNF (chainModel J.right) (Qof P) N₂
   obtain ⟨p02, t02⟩ := pos_eq_of_oW hP hS₂ hS₂f a0.1 a2.1 a0.2.1 a0.2.2.1 a2.2.1 a2.2.2.1 e02
   -- the chords are pairwise distinct (no duplicate stops)
   have hl : (stopsOf J (Qof P) N₂ rs).length = rs.length := by simp [stopsOf]
-  have hnd := hst.2.2.2
   have dist : ∀ a b (ha : a < rs.length) (hb : b < rs.length), a ≠ b →
       (rs[a]).1 = (rs[b]).1 →
       (chainModel J.whole).param (Qof P) ⟨(rs[a]).1, (rs[a]).2.1⟩ =
@@ -134,7 +133,7 @@ theorem stops_two (hP : J.P.Simple) (hN : IsNF (chainModel J.right) (Qof P) N₂
         stopSet J (Qof P) N₂ (rs[b]).2.2.1 (rs[b]).2.2.2.1 (rs[b]).2.2.2.2 := by
     intro a b ha hb hab h1 h2 h3
     apply hab
-    have := (List.Nodup.getElem_inj_iff hnd (hi := by rw [hl]; exact ha) (hj := by rw [hl]; exact hb)).1 (by
+    have := (List.Nodup.getElem_inj_iff hst.2.2.2 (hi := by rw [hl]; exact ha) (hj := by rw [hl]; exact hb)).1 (by
       rw [stopsOf_getElem ha, stopsOf_getElem hb, h2, h1, h3])
     exact this
   have d01 := dist i (i + 1) (by omega) (by omega) (by omega) p01 t01
@@ -167,7 +166,6 @@ noncomputable def pK0 (J : Merge.Junction) : ℕ := (gW J + Lst J) % (chainModel
 
 /-! ## The invariant at the start -/
 
-set_option maxHeartbeats 4000000 in
 /-- **The invariant at the start key.**  The label set contains the labels of every anchored stop
 at the start key; if there is none, it is `{V}` for the region `V` faced before the end of the
 right stretch. -/
@@ -191,7 +189,7 @@ theorem evInv_start {P : Polygon} {J : Merge.Junction} {N₂ : NF} (hP : J.P.Sim
   have hC := corr_right0 J hP hS₂ hS₂f
   obtain ⟨Q', hQ₂, hQF⟩ := chordFamily_pair J hS₂ hS₂f
   obtain ⟨⟨hpKn, -, -⟩, hoK, hstop⟩ := startMathTask P J N₂ hP hN
-  set pK := (gW J + Lst J) % (chainModel J.whole).W.n with hpKd
+  set pK := (gW J + Lst J) % (chainModel J.whole).W.n
   have hoK' : oW J ((pK : ℝ) + 0) = Lst J := by exact_mod_cast hoK
   have hL0 := Lst_pos J
   -- every chord at the start key is a stop at the start key
@@ -199,23 +197,22 @@ theorem evInv_start {P : Polygon} {J : Merge.Junction} {N₂ : NF} (hP : J.P.Sim
       ∃ i, ∃ hi : i < rs.length, soff P J rs[i] = Lst J ∧
         stopSet J (Qof P) N₂ (rs[i]).2.2.1 (rs[i]).2.2.2.1 (rs[i]).2.2.2.2 = e := by
     intro e he hA
-    have hmem := hst.2.1 e he (hstop e he hA) pK 0 hA (by rw [hoK'])
+    have hmem := hst.2.1 e he (hstop e he hA) pK 0 hA (by linarith)
     obtain ⟨k, hk, hkx⟩ := List.mem_iff_getElem.1 hmem
     have hk' : k < rs.length := by simpa [stopsOf] using hk
     rw [stopsOf_getElem hk'] at hkx
-    simp only [Prod.mk.injEq] at hkx
+    simp at hkx
     obtain ⟨h1, h2, h3⟩ := hkx
     refine ⟨k, hk', ?_, h3⟩
     unfold soff
-    rw [h2, h1]
-    exact hoK'
+    rwa [h2, h1]
   -- a stop at the start key is attached at the start key
   have stopAt : ∀ i (hi : i < rs.length), soff P J rs[i] = Lst J →
       SideAttach (chainModel J.whole).W
         (stopSet J (Qof P) N₂ (rs[i]).2.2.1 (rs[i]).2.2.2.1 (rs[i]).2.2.2.2) pK 0 := by
     intro i hi ho
     obtain ⟨-, -, hA, -⟩ := stop_facts hst hi
-    have e : soff P J rs[i] = oW J ((pK : ℝ) + 0) := by rw [ho, hoK']
+    have e : soff P J rs[i] = oW J ((pK : ℝ) + 0) := by linarith
     obtain ⟨h1, h2⟩ := pos_eq_of_oW hP hS₂ hS₂f hA.1 hpKn hA.2.1 hA.2.2.1 le_rfl one_pos e
     rw [h2, h1] at hA
     exact hA
@@ -223,8 +220,7 @@ theorem evInv_start {P : Polygon} {J : Merge.Junction} {N₂ : NF} (hP : J.P.Sim
   · obtain ⟨i₀, hi₀, ho₀, ha₀⟩ := hanc
     have hZ := (stop_facts hst hi₀).1
     have hZK := stopAt i₀ hi₀ ho₀
-    have hZb : ¬ EvBrk J (stopSet J (Qof P) N₂ (rs[i₀]).2.2.1 (rs[i₀]).2.2.2.1
-        (rs[i₀]).2.2.2.2) := ((haux i₀ hi₀).2.1).1 ha₀
+    have hZb := ((haux i₀ hi₀).2.1).1 ha₀
     rw [← hoK']
     by_cases hpock : ∃ e ∈ F₂plus J S₂, SideAttach (chainModel J.whole).W e pK 0 ∧
         ∃ (q : ℕ) (s : ℝ), SideAttach (chainModel J.whole).W e q s ∧ oW J (q + s) = 0
@@ -234,15 +230,15 @@ theorem evInv_start {P : Polygon} {J : Merge.Junction} {N₂ : NF} (hP : J.P.Sim
         obtain ⟨rfl, rfl⟩ := hC.hM.attach_unique (hC.hF he) heK hQ h
         rw [hoK'] at hQ0
         linarith
-      exact evInv_pocket he heK hQ hne (by rw [hoK']) hQ0 Λ
+      exact evInv_pocket he heK hQ hne (by linarith) hQ0 Λ
     push Not at hpock
     unfold EvBrk at hZb
     push Not at hZb
     obtain ⟨pz, tz, hZz, hzL⟩ := hZb
-    exact evInv_anchor hP hQ₂ hQF (noTieV hP hS₂) hpKn le_rfl one_pos (by rw [hoK']) hZ hZK hZz
+    exact evInv_anchor hP hQ₂ hQF (noTieV hP hS₂) hpKn le_rfl one_pos (by linarith) hZ hZK hZz
       hzL (fun e he heK q s hQ => hpock e he heK q s hQ) (fun e he heK hnb _ => by
         obtain ⟨j, hj, hoj, rfl⟩ := atKey e he heK
-        have haj : (ax[j]'(by omega)).1 = 1 := ((haux j hj).2.1).2 hnb
+        have haj := ((haux j hj).2.1).2 hnb
         exact evSideLab_mono (hΛ j hj hoj haj)
           ((haux j hj).2.2.2.2.2.1 haj (fun q s hQ => hpock _ he heK q s hQ)))
   · push Not at hanc

@@ -74,7 +74,7 @@ theorem rayHitSet_nonempty (r : ℝ) (A : Set Point) (v : Point) {σ : ℝ} (hσ
   refine ⟨|r| + |v.1| + 1, by positivity, Or.inl ?_⟩
   intro hbox
   have hx := abs_lt.1 hbox.1
-  simp only [rayPt_fst] at hx
+  simp [rayPt_fst] at hx
   have h1 := le_abs_self r
   have h2 := neg_abs_le v.1
   have h3 := le_abs_self v.1
@@ -91,7 +91,7 @@ theorem rayHit_le {r : ℝ} {A : Set Point} {v : Point} {σ t : ℝ} (ht : t ∈
 theorem rayHitSet_union (r : ℝ) (A B : Set Point) (v : Point) (σ : ℝ) :
     rayHitSet r (A ∪ B) v σ = rayHitSet r A v σ ∪ rayHitSet r B v σ := by
   ext t
-  simp only [rayHitSet, mem_ofPred_eq, mem_union]
+  simp [rayHitSet, mem_ofPred_eq, mem_union]
   tauto
 
 /-- **First hit against a union**: the ray hits `A ∪ B` first at the earlier of its first hits
@@ -202,14 +202,14 @@ theorem vertex_inj (C : Chain) (hP : C.P.Simple) {a b : ℕ} (ha : a ≤ C.m) (h
     (h : C.vertex a = C.vertex b) : a = b := by
   have hm := C.m_lt
   have h1 := simple_vtx_inj hP (C.edgeIdx_lt a) (C.edgeIdx_lt b) h
-  have h2 : a ≡ b [MOD C.P.n] := Nat.ModEq.add_left_cancel' C.s h1
+  have h2 := Nat.ModEq.add_left_cancel' C.s h1
   unfold Nat.ModEq at h2
   rwa [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at h2
 
 /-- Distinct chain edges have distinct indices in the polygon. -/
 theorem edgeIdx_inj (C : Chain) {a b : ℕ} (ha : a < C.P.n) (hb : b < C.P.n)
     (h : C.edgeIdx a = C.edgeIdx b) : a = b := by
-  have h2 : a ≡ b [MOD C.P.n] := Nat.ModEq.add_left_cancel' C.s h
+  have h2 := Nat.ModEq.add_left_cancel' C.s h
   unfold Nat.ModEq at h2
   rwa [Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hb] at h2
 
@@ -238,7 +238,7 @@ theorem segment_rayPt_subset (v : Point) (σ : ℝ) {t t' : ℝ} (ht : 0 ≤ t) 
     · simp only [rayPt_fst]
       field_simp
       ring
-    · simp only [rayPt_snd, sub_self, mul_zero, add_zero]
+    · simp_all
   · have ht0 : t = 0 := le_antisymm (h0 ▸ htt') ht
     rw [ht0, rayPt_zero]
     exact Geometry.left_mem_segment _ _
@@ -305,9 +305,7 @@ theorem whole_vertex_add (j : ℕ) : J.whole.vertex (J.m₁ + j) = J.right.verte
   rw [Nat.add_assoc]
 
 /-- The first vertex of `C₂` is the shared vertex. -/
-theorem right_vertex_zero : J.right.vertex 0 = J.shared := by
-  show J.P.vtx ((J.s + J.m₁ + 0) % J.P.n) = J.P.vtx ((J.s + J.m₁) % J.P.n)
-  rw [Nat.add_zero]
+theorem right_vertex_zero : J.right.vertex 0 = J.shared := by rfl
 
 /-- Vertex `m₁` of `C` is the shared vertex. -/
 theorem whole_vertex_m₁ : J.whole.vertex J.m₁ = J.shared := rfl
@@ -333,8 +331,7 @@ theorem whole_set : J.whole.set = J.left.set ∪ J.right.set := by
   · rintro (⟨k, hk, hp⟩ | ⟨j, hj, hp⟩)
     · exact ⟨k, by rw [whole_m]; rw [left_m] at hk; omega, hp⟩
     · refine ⟨J.m₁ + j, by rw [whole_m]; rw [right_m] at hj; omega, ?_⟩
-      rw [whole_chainEdge_add]
-      exact hp
+      rwa [whole_chainEdge_add]
 
 /-- `C₁ ⊆ C`. -/
 theorem left_set_subset : J.left.set ⊆ J.whole.set := by
@@ -369,8 +366,8 @@ theorem left_inter_right (hP : J.P.Simple) : J.left.set ∩ J.right.set = {J.sha
     rw [left_m] at hk
     rw [right_m] at hj
     have hn := J.add_le
-    have hpk' : p ∈ J.whole.chainEdge k := hpk
-    have hpj' : p ∈ J.whole.chainEdge (J.m₁ + j) := by rw [whole_chainEdge_add]; exact hpj
+    have hpk' := hpk
+    have hpj' : p ∈ J.whole.chainEdge (J.m₁ + j) := by rwa [whole_chainEdge_add]
     have hwP : J.whole.P.Simple := hP
     obtain ⟨h1, h2⟩ := mem_chainEdge_inter J.whole hwP (a := k) (b := J.m₁ + j)
       (by show k < J.P.n; omega) (by show J.m₁ + j < J.P.n; omega) (by omega) hpk' hpj'
@@ -378,12 +375,12 @@ theorem left_inter_right (hP : J.P.Simple) : J.left.set ∩ J.right.set = {J.sha
         a = b := fun a b ha hb h => vertex_inj J.whole hwP ha hb h
     rw [mem_singleton_iff]
     rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2
-    · have := hinj _ _ (by omega) (by omega) (h1.symm.trans h2); omega
-    · have := hinj _ _ (by omega) (by omega) (h1.symm.trans h2); omega
+    · grind
+    · grind
     · have := hinj _ _ (by omega) (by omega) (h1.symm.trans h2)
       rw [h1, show k + 1 = J.m₁ by omega]
       rfl
-    · have := hinj _ _ (by omega) (by omega) (h1.symm.trans h2); omega
+    · grind
   · rintro p rfl
     exact ⟨J.shared_mem_left, J.shared_mem_right⟩
 

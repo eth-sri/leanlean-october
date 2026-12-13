@@ -58,8 +58,7 @@ theorem diagList_length_le_tables (Q : Polygon) (T : TrapTable) (C : List ChordR
     (diagList Q T C).length ≤ T.length + C.length := by
   unfold diagList
   have h1 := (List.dedup_sublist ((trapPairs Q T ++ chordPairs C).map sortPair)).length_le
-  have h2 : (trapPairs Q T).length ≤ T.length := by
-    unfold trapPairs; rw [List.length_map]; exact List.length_filter_le _ _
+  have h2 : (trapPairs Q T).length ≤ T.length := by grind [trapPairs]
   have h3 : (chordPairs C).length = C.length := List.length_map _
   rw [List.length_map, List.length_append] at h1
   omega
@@ -76,10 +75,10 @@ theorem finalStage : Core.FinalStageSpec := by
   obtain ⟨T, Cs, hT, hC, h9991, hTab, h9993, hCab, hTB, hCB, hout0⟩ := hready
   have hPQ' := hPQ
   obtain ⟨ε, -, hQe, hag⟩ := hPQ'
-  have hQn : Q.n = P.n := hPQ.n_eq
-  have hn3 : 3 ≤ P.n := hQn ▸ hQ.1
-  have hTL : T.length ≤ 2 * P.n + 1 := hQn ▸ hT.length_le hQ
-  have hCL : Cs.length ≤ 2 * P.n := hQn ▸ hC.length_le
+  have hQn := hPQ.n_eq
+  have hn3 := hQn ▸ hQ.1
+  have hTL := hQn ▸ hT.length_le hQ
+  have hCL := hQn ▸ hC.length_le
   set A := c.nreg Core.ALLOC with hA
   set M := T.length + Cs.length with hM
   change c.nreg 9991 = T.length at h9991
@@ -89,32 +88,24 @@ theorem finalStage : Core.FinalStageSpec := by
   change c.nreg 9990 + 4 * T.length ≤ c.nreg 9999 at hTB
   change c.nreg 9992 + 3 * Cs.length ≤ c.nreg 9999 at hCB
   have hA' : c.nreg 9999 = A := rfl
-  have hW : A + 100 * (P.n + 1) ≤ W := hroom
+  have hW := hroom
   have hML : M ≤ 4 * P.n + 1 := by omega
   -- 1. the layout
   unfold finalStmt
   refine spec_seq ?_
-  exec_block
-  · omega
-  · config_simp; rw [h9991, h9993]; omega
-  · config_simp; rw [hA', h9991, h9993]; omega
-  · config_simp; rw [hA', h9991, h9993]; omega
-  · config_simp; rw [hA', h9991, h9993]; omega
+  exec_block_auto
   refine spec_name fun c₁ hc₁ => ?_
   have hw₁ : WordsBounded W c₁ := by rw [hc₁]; assumption
-  have r1 : ∀ r, r ≠ 200 → r ≠ 201 → r ≠ 202 → r ≠ 252 → r ≠ 253 → c₁.nreg r = c.nreg r := by
-    intro r a b d e f; rw [hc₁]; config_simp
-    simp only [Machine.upd_apply, a, b, d, e, f, ite_false]
-  have c200 : c₁.nreg 200 = A := by rw [hc₁]; config_simp; exact hA'
+  have r1 : ∀ r, r ≠ 200 → r ≠ 201 → r ≠ 202 → r ≠ 252 → r ≠ 253 → c₁.nreg r = c.nreg r := by simp_all
+  have c200 : c₁.nreg 200 = A := by simp_all
   have c201 : c₁.nreg 201 = A + 2 * M := by
     rw [hc₁]; config_simp; rw [hA', h9991, h9993]; ring
-  have c202 : c₁.nreg 202 = A + 2 * M + P.n := by
-    rw [hc₁]; config_simp; rw [hA', h9991, h9993]; ring
-  have c252 : c₁.nreg 252 = P.n := by rw [hc₁]; config_simp
-  have c253 : c₁.nreg 253 = M := by rw [hc₁]; config_simp; rw [h9991, h9993]
+  have c202 : c₁.nreg 202 = A + 2 * M + P.n := by simp_all
+  have c252 : c₁.nreg 252 = P.n := by simp_all
+  have c253 : c₁.nreg 253 = M := by simp_all
   have m1 : c₁.nmem = c.nmem := by rw [hc₁]
   -- 2. the diagonal list
-  refine spec_seq (spec_use (diagStmt_exec (P := P) (Q := Q) (W := W) hQ hQn hT hC
+  refine spec_seq (spec_use (diagStmt_exec hQ hQn hT hC
     (DB := A) (HB := A + 2 * M) (SB := A + 2 * M + P.n) (M := M) c₁ hw₁ c200 c201 c202
     (by rw [r1 9991 (by decide) (by decide) (by decide) (by decide) (by decide), h9991])
     (by rw [r1 9993 (by decide) (by decide) (by decide) (by decide) (by decide), h9993])
@@ -124,49 +115,39 @@ theorem finalStage : Core.FinalStageSpec := by
     (by rw [r1 9992 (by decide) (by decide) (by decide) (by decide) (by decide)]; omega)
     le_rfl le_rfl (by omega) le_rfl (by omega)) ?_)
   rintro c₂ k₂ hk₂ hw₂ ⟨E, hE, h206, hband, hfn₂, hfr₂, hnm₂, hrm₂, hout₂⟩
-  have hED : EnumDiags Q E := EnumDiags.perm (enumDiags_diagList hQ hT hC) hE.symm
-  have hElen : E.length ≤ M := hE.length_eq ▸ diagList_length_le_tables Q T Cs
-  have hElen' : E.length ≤ 4 * P.n + 1 := hQn ▸ (hE.length_eq ▸ diagList_length_le hQ hT hC)
+  have hED := EnumDiags.perm (enumDiags_diagList hQ hT hC) hE.symm
+  have hElen := hE.length_eq ▸ diagList_length_le_tables Q T Cs
+  have hElen' := hQn ▸ (hE.length_eq ▸ diagList_length_le hQ hT hC)
   have hElt : ∀ d ∈ E, d.1 < P.n ∧ d.2 < P.n ∧ d.1 ≠ d.2 := by
     intro d hd
     have := diagList_lt hQ hT hC (hE.mem_iff.1 hd)
     rw [hQn] at this
-    exact ⟨by omega, this.2, by omega⟩
-  set ND := E.length with hND
-  set NN := P.n + 2 * ND with hNN
+    omega
+  set ND := E.length
+  set NN := P.n + 2 * ND
   set B := A + 2 * M + P.n + M with hB
   -- 3. the orientation
-  refine spec_seq (spec_use (orientStmt_exec (P := P) (W := W) hPQ hQ c₂ hw₂ (by omega)) ?_)
+  refine spec_seq (spec_use (orientStmt_exec hPQ hQ c₂ hw₂ (by omega)) ?_)
   rintro c₃ k₃ hk₃ hw₃ ⟨hσ₃, hfn₃, hfr₃, hnm₃, hrm₃, hout₃⟩
-  have R3 : ∀ r, (r < 203 ∨ 227 < r) → (r < 230 ∨ 236 < r) → c₃.nreg r = c₁.nreg r := by
-    intro r h1 h2; rw [hfn₃ r h2, hfn₂ r h1]
-  -- 4. the splitting registers
+  have R3 : ∀ r, (r < 203 ∨ 227 < r) → (r < 230 ∨ 236 < r) → c₃.nreg r = c₁.nreg r := by simp_all
   refine spec_seq ?_
-  exec_block
-  · rw [R3 202 (by omega) (by omega), R3 253 (by omega) (by omega), c202, c253]; omega
+  exec_block_grind
   refine spec_name fun c₄ hc₄ => ?_
   have hw₄ : WordsBounded W c₄ := by rw [hc₄]; assumption
-  have c4_100 : c₄.nreg 100 = B := by
-    rw [hc₄]; config_simp; rw [R3 202 (by omega) (by omega), R3 253 (by omega) (by omega), c202,
-      c253]
-  have c4_101 : c₄.nreg 101 = A := by
-    rw [hc₄]; config_simp; rw [R3 200 (by omega) (by omega), c200]
-  have c4_102 : c₄.nreg 102 = ND := by
-    rw [hc₄]; config_simp; rw [hfn₃ 206 (by omega), h206]
+  have c4_100 : c₄.nreg 100 = B := by simp_all
+  have c4_101 : c₄.nreg 101 = A := by simp_all
+  have c4_102 : c₄.nreg 102 = ND := by simp_all
   have c4σ : c₄.rreg 100 = orient Q := by rw [hc₄]; config_simp; exact hσ₃
-  have m4 : c₄.nmem = c₂.nmem := by rw [hc₄]; config_simp; exact hnm₃
-  -- 5. the splitting
+  have m4 : c₄.nmem = c₂.nmem := by simp_all
   have hband₄ : ∀ j < ND, c₄.nmem (A + 2 * j) = (E.getD j (0, 0)).1 ∧
       c₄.nmem (A + 2 * j + 1) = (E.getD j (0, 0)).2 := by
     intro j hj; rw [m4]; exact hband j hj
-  refine spec_seq (spec_use (splitStmt_exec (P := P) (W := W) (B := B) (DB := A) (ND := ND)
+  refine spec_seq (spec_use (splitStmt_exec (B := B) (DB := A) (ND := ND)
     (NN := NN) (σ := orient Q) (D := E) c₄ hw₄ c4_100 c4_101 c4_102 c4σ rfl rfl hElt (by omega)
     hband₄ (Or.inl (by omega)) (by omega) (by omega)) ?_)
   rintro c₅ k₅ hk₅ hw₅ ⟨hS₅, h115, hfn₅, hfr₅, hnm₅, hrm₅, hout₅⟩
   -- 6. the output registers
-  have e252 : c₅.nreg 252 = P.n := by
-    rw [hfn₅ 252 (by omega), hc₄]; config_simp
-    rw [R3 252 (by omega) (by omega), c252]
+  have e252 : c₅.nreg 252 = P.n := by simp_all
   refine spec_seq ?_
   exec_block
   · config_simp; rw [hS₅.r109, e252]; omega
@@ -196,14 +177,14 @@ theorem finalStage : Core.FinalStageSpec := by
     intro y hy
     rw [m6]
     exact ⟨hS₅.mem.vtx y (by omega), hS₅.mem.nxt y (by omega)⟩
-  refine spec_use (outStmt_exec (P := P) (W := W) hX c₆ hw₆ hBands
+  refine spec_use (outStmt_exec hX c₆ hw₆ hBands
     (by rw [hc₆]; config_simp; exact h115)
     (by rw [hc₆]; config_simp; rw [hS₅.r109, e252])
     (by rw [hc₆]; config_simp; exact hS₅.r106)
     (by rw [hc₆]; config_simp; exact hS₅.r105)
     (by rw [hc₆]; config_simp; rw [hS₅.r109, e252, h115]) (by omega)) ?_
   rintro c₇ k₇ hk₇ hw₇ ⟨X, hX7, hout₇⟩
-  refine ⟨?_, ?_⟩
+  constructor
   · -- the cost
     have hrc : runCost P (orient Q) (initState P.n) E ≤ 2 * 11 * E.length := by
       refine runCost_le E (initState P.n) (fun d hd => (hElt d hd).2.2) fun v => ?_
@@ -211,16 +192,8 @@ theorem finalStage : Core.FinalStageSpec := by
       have h2 := countP_diagList_le hQ hT hC v
       rw [← hE.countP_eq] at h2
       omega
-    have hk₂' : k₂ ≤ 202 * T.length + 174 * Cs.length + 5 * P.n + 20 := hk₂
-    nlinarith
-  · rw [hout₇, hc₆]
-    config_simp
-    rw [hout₅, hc₄]
-    config_simp
-    rw [hout₃, hout₂, hc₁]
-    config_simp
-    rw [hout0, List.nil_append]
-    exact hX7
+    omega
+  · simp_all
 
 end
 

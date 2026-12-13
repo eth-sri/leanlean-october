@@ -31,18 +31,18 @@ theorem QAt.nodeNa_eq (h : QAt P m O E V H C N B k) {u : ℕ} (hu : u < V.A) :
   have hN := h.isNF
   have hm := h.nodeMem
   obtain ⟨reg, -, hA, -⟩ := NFLoc.isNF_arcs hN
-  have huA : u < N.arcs.length := by rw [← h.hA]; exact hu
+  have huA : u < N.arcs.length := by rwa [← h.hA]
   have hj0 : nodeArc0 m V u = sj N u := by
     have := hm.nf.2.2.2.2.2.2.2.2.1 u (by rw [NFLoc.seq_length hN]; exact huA)
-    unfold nodeArc0 sj; rw [← hm.SB]; exact this
-  have hj0A : sj N u < N.arcs.length := NFLoc.seq_lt hN huA
+    unfold nodeArc0 sj; rwa [← hm.SB]
+  have hj0A := NFLoc.seq_lt hN huA
   have hr : nodeReg m V u = rgi N u := by
     have := (hm.nf.2.2.2.2.2.2.1 _ hj0A).1
-    unfold nodeReg rgi; rw [hj0, ← hm.AB]; exact this
+    unfold nodeReg rgi; rwa [hj0, ← hm.AB]
   have hrR : rgi N u < N.regions.length := (hA.1 _ hj0A).1
   obtain ⟨hna, -, -, hlist, -⟩ := hm.nf.2.2.2.2.2.2.2.1 _ hrR
   have hna' : nodeNa m V u = (N.region (rgi N u)).arcs.length := by
-    unfold nodeNa; rw [hr, ← hm.RB]; exact hna
+    unfold nodeNa; rwa [hr, ← hm.RB]
   refine ⟨hna', hrR, fun t ht => ?_⟩
   rw [hna'] at ht
   unfold nodeArc nodeLs; rw [hr, ← hm.RB, ← hm.LB]; exact hlist t ht
@@ -78,16 +78,12 @@ theorem QAt.nodeCost_le (h : QAt P m O E V H C N B k) (hP : C.P.Simple) {u : ℕ
     have hjA := ((h.qmem (W := E) le_rfl).node u hu).2.2.2.2 i hi.2
     obtain ⟨e1, e2⟩ := h.arcLen_eq hjA.1
     obtain ⟨b1, b2⟩ := scanLen_le hP hC e2
-    have hb : arcLenM m V (nodeArc m V u i) ≤ min (m (O + 2)) (2 * V.m + 7) + 10 := by
-      rw [e1, hVm]
-      rcases le_total (m (O + 2)) (2 * C.m + 7) with hh | hh
-      · rw [min_eq_left hh]; omega
-      · rw [min_eq_right hh]; omega
+    have hb : arcLenM m V (nodeArc m V u i) ≤ min (m (O + 2)) (2 * V.m + 7) + 10 := by grind
     omega
   unfold nodeCostFrom
   have := Finset.sum_le_card_nsmul _ _ _ hterm
   rw [Nat.card_Ico, Nat.sub_zero, smul_eq_mul] at this
-  have h5' : nodeNa m V u ≤ 5 := by rw [hna]; exact h5
+  have h5' : nodeNa m V u ≤ 5 := by omega
   have := Nat.mul_le_mul_right (1132 * (min (m (O + 2)) (2 * V.m + 7) + 11) + 40) h5'
   omega
 
@@ -114,11 +110,11 @@ theorem QAt.clusSize_le (h : QAt P m O E V H C N B k) (l : ℕ) : clusSize m V l
   have h1 : (((Finset.range V.μ).filter fun u => lab m V u = l).filter
       fun v => m (V.FL + v) = 1).card ≤ V.nD := by
     refine le_trans (Finset.card_le_card ?_) h.flagged_le
-    intro v hv; simp only [Finset.mem_filter] at hv ⊢; exact ⟨hv.1.1, hv.2⟩
+    intro v hv; simp [Finset.mem_filter] at hv ⊢; exact ⟨hv.1.1, hv.2⟩
   have h2 : (((Finset.range V.μ).filter fun u => lab m V u = l).filter
       fun v => ¬ m (V.FL + v) = 1).card ≤ k ^ 2 := by
     refine le_trans (Finset.card_le_card ?_) (h.clus l)
-    intro v hv; simp only [Finset.mem_filter] at hv ⊢; exact ⟨hv.1.1, hv.2, hv.1.2⟩
+    intro v hv; simp [Finset.mem_filter] at hv ⊢; exact ⟨hv.1.1, hv.2, hv.1.2⟩
   have := h.nD_le
   omega
 

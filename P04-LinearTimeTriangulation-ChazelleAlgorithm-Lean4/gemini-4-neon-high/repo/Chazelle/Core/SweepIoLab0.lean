@@ -57,33 +57,13 @@ def lab0Kt (κL T Fg D : ℕ) : ℕ :=
   (2 + κL * (T + 1)) + (gapK T + (3 + (slotK * 12 + (2 + (gB D + symShotK Fg (18 * (D + 1)))))))
 
 theorem lab0_cost (κL T Fg D : ℕ) :
-    lab0Kt κL T Fg D ≤ (κL + 20000000) * (D + 2) * (Fg + T + 1) := by
+    lab0Kt κL T Fg D ≤ (κL + 35000000) * (D + 2) * (Fg + T + 1) := by
   unfold lab0Kt gapK lh1K slotK gB regK arcK symShotK ShotList.shotCost offerK
-  have h1 : κL * (T + 1) ≤ κL * (D + 2) * (Fg + T + 1) := by
-    rw [mul_assoc]
-    apply Nat.mul_le_mul_left
-    nlinarith
-  have h2 : (18 * (D + 1) + 1) * (16 * Fg + 500000) ≤ 9500000 * (D + 2) * (Fg + 1) := by
-    nlinarith
-  have h3 : 9500000 * (D + 2) * (Fg + 1) ≤ 9500000 * (D + 2) * (Fg + T + 1) := by
-    apply Nat.mul_le_mul_left; omega
-  have h4 : 5500 * (T + 1) ≤ 5500 * (D + 2) * (Fg + T + 1) := by
-    rw [mul_assoc]
-    apply Nat.mul_le_mul_left
-    nlinarith
-  have h5 : (D + 2) ≤ (D + 2) * (Fg + T + 1) := Nat.le_mul_of_pos_right _ (by omega)
-  have e : (κL + 20000000) * (D + 2) * (Fg + T + 1) =
-      κL * (D + 2) * (Fg + T + 1) + 20000000 * ((D + 2) * (Fg + T + 1)) := by ring
-  rw [e]
-  have e2 : 9500000 * (D + 2) * (Fg + T + 1) = 9500000 * ((D + 2) * (Fg + T + 1)) := by ring
-  have e3 : 5500 * (D + 2) * (Fg + T + 1) = 5500 * ((D + 2) * (Fg + T + 1)) := by ring
-  rw [e2] at h3
-  rw [e3] at h4
-  nlinarith
+  grind
 
 theorem symShotK_mono {Fg K K' : ℕ} (h : K ≤ K') : symShotK Fg K ≤ symShotK Fg K' := by
   unfold symShotK ShotList.shotCost
-  have := Nat.mul_le_mul_right (16 * Fg + 500000) (Nat.add_le_add_right h 1)
+  have := Nat.mul_le_mul_right (16 * Fg + 1100000) (Nat.add_le_add_right h 1)
   omega
 
 section Run
@@ -95,26 +75,15 @@ theorem eIn_val (m f : ℕ → ℕ) (hk : f K1 = 1) :
     regB m eIn f eR0 = f S0C.lsI - 1 - 1 ∧
     ∀ q, q ≠ eR0 → q ≠ eR1 → q ≠ eR2 → regB m eIn f q = f q := by
   have hk' : f 240611 = 1 := hk
-  refine ⟨?_, ?_, ?_, fun q h0 h1 h2 => regB_other _ _ _ (fun i hi => ?_)⟩
-  · simp only [eIn, regB, regI, upd, eR0, eR1, eR2, S0C.lsI, K1, sw]
-    simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false]
-  · simp only [eIn, regB, regI, upd, eR0, eR1, eR2, S0C.lsI, K1, sw]
-    simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false, hk']
-  · simp only [eIn, regB, regI, upd, eR0, eR1, eR2, S0C.lsI, K1, sw]
-    simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false, hk']
-  · simp only [eIn, List.mem_cons, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl <;> simp only [dstI] <;> intro h <;> subst h <;> simp_all
+  simp [eIn, eR0, eR1, eR2, S0C.lsI, K1, sw, hk', regB, regI, upd]; grind
 
 theorem gIn_val (m f : ℕ → ℕ) :
     regB m gIn f gNF = f (sw 4) ∧ regB m gIn f gC = 18 ∧
     ∀ q, q ≠ gNF → q ≠ gC → regB m gIn f q = f q := by
   refine ⟨?_, ?_, fun q h0 h1 => regB_other _ _ _ (fun i hi => ?_)⟩
-  · simp only [gIn, regB, regI, upd, gNF, gC, sw]
-    simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false]
-  · simp only [gIn, regB, regI, upd, gNF, gC, sw]
-    simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false]
-  · simp only [gIn, List.mem_cons, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl <;> simp only [dstI] <;> intro h <;> subst h <;> simp_all
+  · rfl
+  · rfl
+  simp [gIn] at hi; grind [dstI]
 
 end Run
 
@@ -125,12 +94,10 @@ theorem acc_regs {j : ℕ} (hj : j ≤ 12) : 240000 ≤ accA + j ∧ accA + j < 
     accA + j ≠ ALLOC := by
   unfold accA sw ALLOC; omega
 
-set_option maxHeartbeats 32000000 in
-set_option maxRecDepth 40000 in
 /-- **The label candidates of a side-0 query** from the binary search in the log. -/
 theorem lab0_of (hLS : S0C.LSearchSpec) : Lab0Spec := by
   obtain ⟨ls, κL, hls⟩ := lsBody_of hLS
-  refine ⟨lab0S ls, fun D => (κL + 20000000) * (D + 2), ?_⟩
+  refine ⟨lab0S ls, fun D => (κL + 35000000) * (D + 2), ?_⟩
   intro sh Bs F X Ok hsh hBs hXl P W c₀ c J H N₁ N₂ E L s z hA hI hz hzs hzt hfree hzPn hpp
     harr hs hsl hseval hbR hacc hroom
   beta_reduce at hroom ⊢
@@ -150,7 +117,7 @@ theorem lab0_of (hLS : S0C.LSearchSpec) : Lab0Spec := by
     (search_irs hls hA hI hz hzPn hpp harr (by omega)) ?_).mono
     (le_trans (le_of_eq rfl) hcost) (fun _ h => h)
   rintro c₂ hI₂ hA₂ hA₂' ⟨t_le, t_lt, t_ge, fr2, m2⟩
-  set t := c₂.nreg S0C.lsI with ht
+  set t := c₂.nreg S0C.lsI
   set G := c₂.nreg ALLOC with hG
   -- 2. the gap regions
   refine IRS.seq (K₁ := gapK (c₀.nreg TLR)) (K₂ := 3 + (slotK * 12 + (2 + (gB (c₀.nreg (sw 6)) + symShotK (F (c₀.nreg (sw 5))) (18 * (c₀.nreg (sw 6) + 1))))))
@@ -159,8 +126,8 @@ theorem lab0_of (hLS : S0C.LSearchSpec) : Lab0Spec := by
   -- 3. the entries
   have k3 := hK.fix hI₃
   refine IRS.seq (K₁ := 3) (K₂ := slotK * 12 + (2 + (gB (c₀.nreg (sw 6)) + symShotK (F (c₀.nreg (sw 5))) (18 * (c₀.nreg (sw 6) + 1)))))
-    ((IRS.block eIn hI₃ ⟨iscr_sw (by decide) (by decide), iscr_sw (by decide) (by decide),
-      iscr_sw (by decide) (by decide), trivial⟩).mono (by simp [eIn]) (fun _ h => h)) ?_
+    ((IRS.block eIn hI₃ ⟨iscr_sw, iscr_sw,
+      iscr_sw, trivial⟩).mono (by simp [eIn]) (fun _ h => h)) ?_
   rintro c₄ hI₄ hA₄ hA₄' rfl
   obtain ⟨e2v, e1v, e0v, eo⟩ := eIn_val c₃.nmem c₃.nreg k3.2.1
   set c₄ : Config := { c₃ with nreg := regB c₃.nmem eIn c₃.nreg } with hc₄
@@ -174,9 +141,9 @@ theorem lab0_of (hLS : S0C.LSearchSpec) : Lab0Spec := by
   -- 4. the slots
   have hK₄ := hK.fix hI₄
   have f300 : ∀ c', IInv W c₀ c' → c'.nreg (sw 300) = rd c₀ bSweep 300 := fun c' h =>
-    h.hin _ (by unfold IFix sw; omega)
+    h.hin _
   have f301 : ∀ c', IInv W c₀ c' → c'.nreg (sw 301) = rd c₀ bSweep 301 := fun c' h =>
-    h.hin _ (by unfold IFix sw; omega)
+    h.hin _
   have hlog := hA.hlog
   have hitems : ∀ p ∈ slotPairs, ¬ SlotW p.1 ∧ ¬ SlotW p.2 ∧ p.1 ≠ ALLOC ∧ p.2 ≠ ALLOC ∧
       c₄.nreg p.2 ≤ 3 := by
@@ -194,14 +161,14 @@ theorem lab0_of (hLS : S0C.LSearchSpec) : Lab0Spec := by
       · rw [hK₄.2.2.2.2.2.2]
   refine IRS.seq (K₁ := slotK * 12) (K₂ := 2 + (gB (c₀.nreg (sw 6)) + symShotK (F (c₀.nreg (sw 5))) (18 * (c₀.nreg (sw 6) + 1))))
     (slots_irs slotPairs hI₄ hK hitems
-      (by rw [f300 _ hI₄, f301 _ hI₄]; have := hI₄.hA; omega) (by rw [egL4, eA4]; omega)
+      (by rw [f300 _ hI₄, f301 _ hI₄]; have := hI₄.hA; omega) (by omega)
       (by rw [eA4]; simp [slotPairs]; omega)) ?_
   rintro c₅ hI₅ hA₅ hA₅' ⟨s1, s2, s3, s4⟩
   simp only [show slotPairs.length = 12 from rfl] at s1 s4
   -- 5. the inputs of the gather
   refine IRS.seq (K₁ := 2) (K₂ := gB (c₀.nreg (sw 6)) + symShotK (F (c₀.nreg (sw 5))) (18 * (c₀.nreg (sw 6) + 1)))
-    ((IRS.block gIn hI₅ ⟨iscr_sw (by decide) (by decide),
-      ⟨iscr_sw (by decide) (by decide), by have := hA.hWm; omega⟩, trivial⟩).mono
+    ((IRS.block gIn hI₅ ⟨iscr_sw,
+      ⟨iscr_sw, by have := hA.hWm; omega⟩, trivial⟩).mono
       (by simp [gIn]) (fun _ h => h)) ?_
   rintro c₆ hI₆ hA₆ hA₆' rfl
   obtain ⟨n6, c6v, go⟩ := gIn_val c₅.nmem c₅.nreg
@@ -217,9 +184,9 @@ theorem lab0_of (hLS : S0C.LSearchSpec) : Lab0Spec := by
   -- the words of the list
   have hI4m : ∀ a, a < c₀.nreg ALLOC → c₄.nmem a = c₀.nmem a := fun a ha => hI₄.hm a ha
   have gap1 : ∀ i, i < 3 → c₆.nmem (G + i) = (Sweep.nbrRegs N₂ j₁).getD i 0 := fun i hi => by
-    rw [em6, s3 _ (by rw [eA4]; omega), em4]; exact (g5 i hi).1
+    rw [em6, s3 _ (by omega), em4]; exact (g5 i hi).1
   have gap2 : ∀ i, i < 3 → c₆.nmem (G + 3 + i) = (Sweep.nbrRegs N₂ j₂).getD i 0 := fun i hi => by
-    rw [em6, s3 _ (by rw [eA4]; omega), em4]; exact (g5 i hi).2
+    rw [em6, s3 _ (by omega), em4]; exact (g5 i hi).2
   have slotw : ∀ idx, idx < 12 → c₆.nmem (G + 6 + idx) =
       slotVal c₄.nmem (rd c₀ bSweep 300) (rd c₀ bSweep 301) (c₄.nmem G)
         (c₄.nreg (slotPairs.getD idx (0, 0)).1) (c₄.nreg (slotPairs.getD idx (0, 0)).2) := by
@@ -253,7 +220,7 @@ theorem lab0_of (hLS : S0C.LSearchSpec) : Lab0Spec := by
         rw [List.getD_eq_getElem _ _ (by simp [slotPairs]; omega)]; exact List.getElem_mem _
       exact slot_lt _ _ (hitems _ hmem).2.2.2.2
   -- 6. the gather
-  set rs : List ℕ := (List.range 18).map (fun i => c₆.nmem (G + i)) with hrs_def
+  set rs := (List.range 18).map (fun i => c₆.nmem (G + i))
   have hrs_len : rs.length = 18 := by simp [rs]
   have hrs_get : ∀ j, j < 18 → rs.getD j 0 = c₆.nmem (G + j) := fun j hj => by
     simp [rs, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hj]
@@ -271,15 +238,15 @@ theorem lab0_of (hLS : S0C.LSearchSpec) : Lab0Spec := by
     rw [hrs_len] at this
     unfold gB; omega
   have n6' : c₆.nreg gNF = c₀.nreg (sw 4) := by
-    show regB _ _ _ _ = _; rw [n6]; exact hI₅.hin _ (by unfold IFix sw; omega)
+    show regB _ _ _ _ = _; rw [n6]; exact hI₅.hin _
   refine IRS.seq (K₁ := gB (c₀.nreg (sw 6)))
     (K₂ := symShotK (F (c₀.nreg (sw 5))) (18 * (c₀.nreg (sw 6) + 1)))
     ((gather_irs (C := J.right) (N := N₂) (B := c₀.nreg (sw 4)) (E := E) (rs := rs) hI₆ hK
       (hA.ctxR hI₆) ⟨by decide, by decide, by unfold GSet sw; omega⟩ hP hN
       (hA.hN₂.transport (fun a ha => hI₆.hm a (by have := hA.hE; omega))) n6'
       (hA.hE.trans hI₆.hA) hrs (fun j hj => by rw [egL6, hrs_get j (by omega)])
-      (by rw [egL6, eA6, hrs_len]) (by show regB _ _ _ _ = _; rw [c6v, hrs_len])
-      (by rw [eA6]; have := hA₆'; omega)).mono hgK (fun _ h => h)) ?_
+      (by omega) (by grind)
+      (by omega)).mono hgK (fun _ h => h)) ?_
   rintro c₇ hI₇ hA₇ hA₇' ⟨⟨w1, w2, w3, w4, w5, w6, -, -, -⟩, hctx7⟩
   -- 7. the shot
   have hlen : (regArcs N₂ rs).length ≤ 18 * (c₀.nreg (sw 6) + 1) := by
@@ -299,7 +266,7 @@ theorem lab0_of (hLS : S0C.LSearchSpec) : Lab0Spec := by
       fr2 r h1 (by unfold sw; omega) h4]
   have qD7 : c₇.nreg qD = c.nreg qD :=
     keep7 _ (nO _ (by decide) (by decide)) (by decide) (by decide) (by decide)
-  have hs7 : SymPtIn c₇ sO s := symPtIn_copy hs
+  have hs7 := symPtIn_copy hs
     (keep7 _ (nO _ (by decide) (by decide)) (by decide) (by decide) (by decide))
     (keep7 _ (nO _ (by decide) (by decide)) (by decide) (by decide) (by decide))
     (keep7 _ (nO _ (by decide) (by decide)) (by decide) (by decide) (by decide))
@@ -310,7 +277,7 @@ theorem lab0_of (hLS : S0C.LSearchSpec) : Lab0Spec := by
     obtain ⟨hj1, hj2, hj3, hj4, hj5⟩ := acc_regs hj
     exact keep7 _ (nO _ hj1 hj2) hj3 hj4 hj5
   have hK₇ := hK.fix hI₇
-  have hzD : z ∈ J.right.dom := S0C.z_mem_right_dom hA.hP hz hzs hzt
+  have hzD := S0C.z_mem_right_dom hA.hP hz hzs hzt
   have hbox := J.right.dom_subset_box hzD
   have hMod : ModB J (c.nreg bL) (c.nreg bR) (c₇.nreg K1) = J.right := by
     rw [hK₇.2.1, hbR]; simp [ModB]
@@ -328,7 +295,7 @@ theorem lab0_of (hLS : S0C.LSearchSpec) : Lab0Spec := by
       rw [List.getD_eq_getElem _ _ hj]; exact List.getElem_mem _))
   refine (symShot_irs (C := J.right) (H := H) (md := sw 31) (base := gBase) (cnt := gK)
     (dsc := sw 21) (tg := K1) hsh hBs hXl hI₇ hK hA.hG hA.hWh hA.hX hA.hcap hA.hOk₂
-    (hA.mdR hI₇) hA.hostReg hctx7 harcs (by rw [w1, w2, w3]) hs7 hsl hseval hzD hbox.1 hbox.2
+    (hA.mdR hI₇) hA.hostReg hctx7 harcs (by omega) hs7 hsl hseval hzD hbox.1 hbox.2
     hzt hacc7 (by rw [hK₇.2.1]; omega) hMod rfl
     ⟨by unfold SRegOK; decide, by unfold SRegOK; decide, by unfold SRegOK; decide,
       by unfold SRegOK; decide, by unfold SRegOK; decide⟩
@@ -368,14 +335,14 @@ theorem lab0_of (hLS : S0C.LSearchSpec) : Lab0Spec := by
       rcases hcase with h | ⟨hi0, h⟩ | h
       · have hi := hidx.1
         rcases hti with hti | hti
-        · exact lab i eR2 (Or.inr (Or.inr rfl)) (by rw [eR2v, hti]) hi h
-        · exact lab i eR1 (Or.inr (Or.inl rfl)) (by rw [eR1v]; omega) hi h
+        · exact lab i eR2 (Or.inr (Or.inr rfl)) (by omega) hi h
+        · exact lab i eR1 (Or.inr (Or.inl rfl)) (by omega) hi h
       · have hi := hidx.1
         rcases hti with hti | hti
-        · exact lab (i - 1) eR1 (Or.inr (Or.inl rfl)) (by rw [eR1v]; omega) (by omega) h
-        · exact lab (i - 1) eR0 (Or.inl rfl) (by rw [eR0v]; omega) (by omega) h
+        · exact lab (i - 1) eR1 (Or.inr (Or.inl rfl)) (by omega) (by omega) h
+        · exact lab (i - 1) eR0 (Or.inl rfl) (by omega) (by omega) h
       · obtain ⟨hV', hW⟩ := gap_pos J h
-        have hn2 : (chainModel J.right).W.n = 2 * J.right.m + 7 := cm_n J.right
+        have hn2 := cm_n J.right
         rcases hW with hW | hW
         · obtain ⟨r, hr, hrV⟩ := gap_reg hP hN (p := 2 * J.right.m + 6) (by omega) (by omega)
             hj₁.1 hj₁.2.1 hj₁.2.2 hV' (Or.inl hW)
@@ -391,7 +358,7 @@ theorem lab0_of (hLS : S0C.LSearchSpec) : Lab0Spec := by
           rw [← add_assoc, gap2 ii hii3, List.getD_eq_getElem _ _ hii, hir, hrV]
     obtain ⟨hfreeR, hexit⟩ := exit_mem_gather hP hN (rs := rs) (m := c₇.nmem)
       (A := c₆.nreg ALLOC) w4 (valid q hq18) (mem_rs q hq18) hzt hσ (by rw [hqV]; exact hray)
-    exact hcomp hfreeR (by rw [w1, w2]; exact hexit)
+    exact hcomp hfreeR (by grind)
   · unfold sw at h2 h3 h4
     rw [k8 r h1 (by unfold RS; omega) (by unfold accA sw; omega) h5]
     exact keep7 r h1 (by unfold sw; omega) (by unfold sw; omega) h5

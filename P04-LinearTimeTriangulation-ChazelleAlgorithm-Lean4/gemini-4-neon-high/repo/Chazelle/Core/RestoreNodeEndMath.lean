@@ -37,15 +37,14 @@ theorem inE_iff (hS : Stretch M Cα g g' L) {p : ℕ} (hp : p < (chainModel Cα)
       rw [show p + (chainModel Cα).W.n - g' = (p - g') + (chainModel Cα).W.n by omega,
         Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
     rw [e]
-    have hc : ((p - g' : ℕ) : ℝ) = (p : ℝ) - g' := by push_cast [Nat.cast_sub hge]; ring
+    have hc : ((p - g' : ℕ) : ℝ) = (p : ℝ) - g' := by simp_all
     constructor
     · rintro ⟨-, h2, h3⟩
-      refine ⟨?_, ?_⟩
+      constructor
       · rcases h3 with h3 | h3
         · have : (1 : ℝ) ≤ ((p - g' : ℕ) : ℝ) := by exact_mod_cast (show 1 ≤ p - g' by omega)
           linarith
-        · have : (0 : ℝ) ≤ ((p - g' : ℕ) : ℝ) := Nat.cast_nonneg _
-          linarith
+        · linarith
       · have : ((p - g' : ℕ) : ℝ) + 1 ≤ L := by exact_mod_cast (show p - g' + 1 ≤ L by omega)
         linarith
     · rintro ⟨h1, h2⟩
@@ -63,7 +62,7 @@ theorem inE_iff (hS : Stretch M Cα g g' L) {p : ℕ} (hp : p < (chainModel Cα)
         p + (chainModel Cα).W.n - g' := Nat.mod_eq_of_lt (by omega)
     rw [e]
     constructor
-    · rintro ⟨h1, -⟩; omega
+    · omega
     · rintro ⟨-, h2⟩
       exfalso
       have : (L : ℝ) ≤ ((p + (chainModel Cα).W.n - g' : ℕ) : ℝ) := by
@@ -71,9 +70,7 @@ theorem inE_iff (hS : Stretch M Cα g g' L) {p : ℕ} (hp : p < (chainModel Cα)
       linarith
 
 /-- The parameter of a vertex position is `0`. -/
-theorem key_vtx (M : Model) (Q : Polygon) (p : ℕ) : M.key Q ⟨p, 0⟩ = p := by
-  show (p : ℝ) + M.param Q ⟨p, 0⟩ = p
-  rw [show M.param Q ⟨p, 0⟩ = 0 from rfl, add_zero]
+theorem key_vtx (M : Model) (Q : Polygon) (p : ℕ) : M.key Q ⟨p, 0⟩ = p := by simp_all
 
 /-- The comparison of `(p, 0)` and `(p, h)` tells whether the parameter is positive. -/
 theorem key_pz (M : Model) (Q : Polygon) (p h : ℕ) :

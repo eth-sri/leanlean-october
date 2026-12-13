@@ -108,13 +108,11 @@ theorem sig_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) (h
   have ex := e1.seq (e2.seq (e3.seq (e4.seq (e5.seq (e6.seq (e7.seq e8))))))
   have fb := exec_frameB ex (B := Bk) (by decide)
   refine ⟨c8, _, ex, by simp only [List.length_cons, List.length_nil] at hk7; omega, fb, ?_, ?_⟩
-  · by_cases h : c.nreg 10009 < 3
-    · rw [hf1 h]; exact hb1
-    · rw [hf2 h]; exact hb2
+  · omega
   · have hm := signTest_iff_lex P hG.2 s₁ s₂ s₃ hl₁ hl₂ hl₃ (c.nreg 10009)
     by_cases h : c.nreg 10009 < 3
-    · rw [hf1 h, hpos, hm.1 h]
-    · rw [hf2 h, hzero, hm.2 (by omega)]
+    · simp_all
+    · grind
 
 /-! ## The mathematics of the comparison -/
 
@@ -348,15 +346,7 @@ theorem kerPart_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 3 ≤ 
         c₁.nreg 10009 = 1 ∧ c₁.nreg 10015 = c.nreg 10501 - 1 ∧
         c₁.nreg 10016 = c.nreg 10012 - 1 ∧ c₁.nreg 10007 = c.nreg 10501 - 1 ∧
         c₁.nreg 50102 = 1 ∧ c₁.nreg 10502 = c.nreg 10502) := by
-    exec_block
-    · omega
-    · omega
-    · omega
-    · omega
-    · omega
-    · refine ⟨rfl, ?_⟩
-      config_simp
-      simp [h1]
+    exec_block_auto
   obtain ⟨q13, q0, q3, q6, q9, q15, q16, q7, q102, q502⟩ := q
   have w₁ := e₁.wb_right
   -- the two orders
@@ -367,24 +357,16 @@ theorem kerPart_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 3 ≤ 
       c₂.nreg 10004 = (if c.nreg 10502 < 2 then c.nreg 10012 - 1 else c.nreg 10501 - 1) ∧
       (∀ r, r ≠ 10001 → r ≠ 10004 → c₂.nreg r = c₁.nreg r) := by
     by_cases hd : c.nreg 10502 < 2
-    · refine spec_ifLtN_true (by rw [q502, q13]; exact hd) ?_
-      exec_block
-      refine ⟨by omega, ?_, ?_, fun r h1 h2 => ?_⟩
-      · config_simp; rw [ite_eq_left hd, q15]
-      · config_simp; rw [ite_eq_left hd, q16]
-      · simp [h1, h2]
-    · refine spec_ifLtN_false (by rw [q502, q13]; exact hd) ?_
-      exec_block
-      refine ⟨by omega, ?_, ?_, fun r h1 h2 => ?_⟩
-      · config_simp; rw [ite_eq_right hd, q16]
-      · config_simp; rw [ite_eq_right hd, q15]
-      · simp [h1, h2]
+    · refine spec_ifLtN_true (by omega) ?_
+      exec_block_grind
+    · refine spec_ifLtN_false (by omega) ?_
+      exec_block_grind
   have w₂ := e₂.wb_right
-  set a := (if c.nreg 10502 < 2 then c.nreg 10501 - 1 else c.nreg 10012 - 1) with ha
-  set b := (if c.nreg 10502 < 2 then c.nreg 10012 - 1 else c.nreg 10501 - 1) with hb
-  have hal : a < P.n := by rw [ha]; split_ifs <;> omega
-  have hbl : b < P.n := by rw [hb]; split_ifs <;> omega
-  obtain ⟨c₃, k₃, e₃, hk₃, f₃, bit₃, sig₃⟩ := sig_exec (P := P) c₂ w₂ hG hW
+  set a := (if c.nreg 10502 < 2 then c.nreg 10501 - 1 else c.nreg 10012 - 1)
+  set b := (if c.nreg 10502 < 2 then c.nreg 10012 - 1 else c.nreg 10501 - 1)
+  have hal : a < P.n := by grind
+  have hbl : b < P.n := by grind
+  obtain ⟨c₃, k₃, e₃, hk₃, f₃, bit₃, sig₃⟩ := sig_exec c₂ w₂ hG hW
     (s₁ := .vtx a) (s₂ := .vtx b) (s₃ := .vtx (c.nreg 10501 - 1))
     (by rw [r₂ _ (by omega) (by omega), q9]; omega) hal hbl (show c.nreg 10501 - 1 < P.n by omega)
     ⟨by rw [r₂ _ (by omega) (by omega), q0], a₁⟩ ⟨by rw [r₂ _ (by omega) (by omega), q3], a₄⟩
@@ -392,27 +374,14 @@ theorem kerPart_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 3 ≤ 
   have w₃ := e₃.wb_right
   have n102 : c₃.nreg 50102 = 1 := by
     rw [f₃.1 _ (by decide), r₂ _ (by omega) (by omega), q102]
-  have op : c₂.nreg 10009 = 1 := by rw [r₂ _ (by omega) (by omega), q9]
+  have op : c₂.nreg 10009 = 1 := by simp_all
   rw [op] at sig₃
   refine ⟨_, _, .seq e₁ (.seq e₂ (.seq e₃ (Exec.subN w₃ 50102 50102 10010))), by omega, ?_⟩
   config_simp
   rw [n102]
   simp only [SignTest, SymPt.eval] at sig₃
   by_cases hd : c.nreg 10502 < 2
-  · rw [ite_eq_left hd]
-    rw [ha, hb, ite_eq_left hd, ite_eq_left hd] at sig₃
-    by_cases ht : ((Qof P).vtx (c.nreg 10501 - 1)).2 < ((Qof P).vtx (c.nreg 10012 - 1)).2
-    · rw [sig₃.2 ht]; simp [ht]
-    · have : c₃.nreg 10010 = 0 := by
-        have h' := mt sig₃.1 ht; omega
-      rw [this]; simp [ht]
-  · rw [ite_eq_right hd]
-    rw [ha, hb, ite_eq_right hd, ite_eq_right hd] at sig₃
-    by_cases ht : ((Qof P).vtx (c.nreg 10012 - 1)).2 < ((Qof P).vtx (c.nreg 10501 - 1)).2
-    · rw [sig₃.2 ht]; simp [ht]
-    · have : c₃.nreg 10010 = 0 := by
-        have h' := mt sig₃.1 ht; omega
-      rw [this]; simp [ht]
+  all_goals grind
 
 /-- The decision on a loaded position. -/
 theorem cmpPos_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 3 ≤ W) (c : Config)
@@ -430,45 +399,40 @@ theorem cmpPos_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 3 ≤ W
   by_cases t2 : c.nreg 10500 < c.nreg 10011
   · rw [ite_eq_left t2]
     refine spec_ifLtN_true t2 (spec_instr (Exec.constN hw _ _ (by omega)) fun _ => ?_)
-    exact ⟨by omega, by config_simp; simp⟩
+    simp_all
   rw [ite_eq_right t2]
   refine spec_ifLtN_false t2 ?_
   by_cases t3 : c.nreg 10501 < 1
   · rw [ite_eq_left t3]
-    refine spec_ifLtN_true (by rw [h1]; exact t3)
+    refine spec_ifLtN_true (by omega)
       (spec_instr (Exec.constN hw _ _ (by omega)) fun _ => ?_)
-    exact ⟨by omega, by config_simp; simp⟩
+    simp_all
   rw [ite_eq_right t3]
-  refine spec_ifLtN_false (by rw [h1]; exact t3) ?_
+  refine spec_ifLtN_false (by omega) ?_
   by_cases t4 : c.nreg 10502 < 1
   · rw [ite_eq_left t4]
-    exact spec_ifLtN_true (by rw [h1]; exact t4) (spec_skip hw ⟨by omega, by rw [h1]; rfl⟩)
+    exact spec_ifLtN_true (by omega) (spec_skip hw ⟨by omega, by rw [h1]; rfl⟩)
   rw [ite_eq_right t4]
-  refine spec_ifLtN_false (by rw [h1]; exact t4) ?_
+  refine spec_ifLtN_false (by omega) ?_
   by_cases t5 : c.nreg 10012 < 1
   · rw [ite_eq_left t5]
-    exact spec_ifLtN_true (by rw [h1]; exact t5) (spec_skip hw ⟨by omega, by rw [h1]; rfl⟩)
+    exact spec_ifLtN_true (by omega) (spec_skip hw ⟨by omega, by rw [h1]; rfl⟩)
   rw [ite_eq_right t5]
-  refine spec_ifLtN_false (by rw [h1]; exact t5) ?_
+  refine spec_ifLtN_false (by omega) ?_
   have hn : P.n ≤ W := by omega
   refine spec_seq ⟨_, _, Exec.inputSize hw 10014 hn, ?_⟩
   have w₁ := WordsBounded.upd_nreg hw hn c.pc (r := 10014)
   by_cases t6 : P.n < c.nreg 10012
   · rw [ite_eq_left t6]
-    refine spec_ifLtN_true (by config_simp; exact t6)
+    refine spec_ifLtN_true (by config_omega)
       (spec_instr (Exec.constN w₁ _ _ (by omega)) fun _ => ?_)
-    exact ⟨by omega, by config_simp; simp⟩
+    simp_all
   rw [ite_eq_right t6]
-  refine spec_ifLtN_false (by config_simp; exact t6) ?_
-  obtain ⟨c', k, e, hk, hr⟩ := kerPart_exec (P := P) hG hW _ w₁ (by config_simp; exact h1)
-    (by config_simp; omega) (by config_simp; exact hxn) (by config_simp; omega)
-    (by config_simp; omega)
-  refine ⟨c', k, e, by omega, ?_⟩
-  rw [hr]
-  config_simp
-
-/-- **The comparison procedure** computes the bit of `cmpPrC`: the decision on the start of arc
-`lr 100` (`0` out of range). -/
+  refine spec_ifLtN_false (by config_omega) ?_
+  obtain ⟨c', k, e, hk, hr⟩ := kerPart_exec hG hW _ w₁ (by config_omega)
+    (by config_omega) (by config_omega) (by config_omega)
+    (by config_omega)
+  grind
 theorem keyCmp_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 3 ≤ W) (c : Config)
     (hw : WordsBounded W c) (hxn : c.nreg 10501 ≤ P.n)
     (hAB : c.nreg 10503 + 5 * c.nreg 10504 ≤ W) :
@@ -481,7 +445,7 @@ theorem keyCmp_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 3 ≤ W
   refine spec_seq ⟨_, _, Exec.constN hw 50102 1 (by omega), ?_⟩
   by_cases hj : c.nreg 50100 < c.nreg 10504
   · rw [ite_eq_left hj]
-    refine spec_ifLtN_true (by config_simp; exact hj) ?_
+    refine spec_ifLtN_true (by config_omega) ?_
     obtain ⟨c₁, k₁, e₁, hk₁, q⟩ : ∃ c₁ k₁, Exec P W loadPos
         { c with nreg := upd c.nreg 50102 1 } c₁ k₁ ∧ k₁ = 8 ∧
         (c₁.nreg 10011 = c.nmem (c.nreg 10503 + 5 * c.nreg 50100 + 1) ∧
@@ -489,25 +453,17 @@ theorem keyCmp_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 3 ≤ W
           c₁.nreg 50102 = 1 ∧ c₁.nreg 10500 = c.nreg 10500 ∧ c₁.nreg 10501 = c.nreg 10501 ∧
           c₁.nreg 10502 = c.nreg 10502) := by
       unfold loadPos
-      exec_block
-      · config_simp; omega
-      · config_simp; omega
-      · config_simp; omega
-      · config_simp; omega
-      · config_simp; omega
-      · config_simp; omega
-      · refine ⟨rfl, ?_⟩
-        config_simp
-        refine ⟨?_, ?_⟩ <;> congr 1 <;> omega
+      exec_block_auto
+      · grind
     obtain ⟨q11, q12, q102, q500, q501, q502⟩ := q
-    obtain ⟨c₂, k₂, e₂, hk₂, hr⟩ := cmpPos_exec (P := P) hG hW c₁ e₁.wb_right q102
-      (by rw [q501]; exact hxn)
+    obtain ⟨c₂, k₂, e₂, hk₂, hr⟩ := cmpPos_exec hG hW c₁ e₁.wb_right q102
+      (by omega)
     refine ⟨c₂, k₁ + k₂, .seq e₁ e₂, by omega, ?_⟩
     rw [hr, q11, q12, q500, q501, q502]
   · rw [ite_eq_right hj]
-    refine spec_ifLtN_false (by config_simp; exact hj)
+    refine spec_ifLtN_false (by config_omega)
       (spec_instr (Exec.constN w₀ _ _ (by omega)) fun _ => ?_)
-    exact ⟨by omega, by config_simp; rfl⟩
+    simp_all
 
 /-! ## The contract of the search -/
 
@@ -527,12 +483,13 @@ theorem cmpJ_stable (x : WPos) (d AB A SB A₀ : ℕ) (m₀ : ℕ → ℕ) :
   intro c c' h hr _ hm _ _
   obtain ⟨h0, h1, h2, h3, h4, h6, h5⟩ := h
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, fun a ha => (hm a ha).trans (h5 a ha)⟩
-  · rw [hr _ (by decide) (by decide), h0]
-  · rw [hr _ (by decide) (by decide), h1]
-  · rw [hr _ (by decide) (by decide), h2]
-  · rw [hr _ (by decide) (by decide), h3]
-  · rw [hr _ (by decide) (by decide), h4]
-  · rw [hr _ (by decide) (by decide), h6]
+  all_goals try rw [hr _ (by decide) (by decide)]
+  · rw [h0]
+  · rw [h1]
+  · rw [h2]
+  · rw [h3]
+  · rw [h4]
+  · rw [h6]
 
 /-- **Target 1: the comparison procedure meets the contract of the binary search**, with the
 invariant `CmpJ` and the predicate `cmpPr`, in at most `275` steps, writing only `lr 101`,
@@ -542,23 +499,24 @@ theorem keyCmp_predOK {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 3 ≤
     PredOK P W keyCmp {bSign} (CmpJ x d AB A SB A₀ m₀) (cmpPr P x d AB A m₀) 275 := by
   intro c hw hJ
   obtain ⟨h0, h1, h2, h3, h4, h6, h5⟩ := hJ
-  obtain ⟨c', k, e, hk, hr⟩ := keyCmp_exec (P := P) hG hW c hw (by rw [h1]; exact hx)
-    (by rw [h3, h4]; omega)
+  obtain ⟨c', k, e, hk, hr⟩ := keyCmp_exec hG hW c hw (by omega)
+    (by omega)
   have fb := exec_frameB e wr_keyCmp
-  have hB : ∀ r, Bcmp r = false → c'.nreg r = c.nreg r := fb.1
+  have hB := fb.1
   refine ⟨c', k, e, hk, ⟨?_, ?_, ?_, ?_, ?_, ?_, fun a ha => by rw [fb.2.2.1]; exact h5 a ha⟩, ?_,
     ?_, ?_, fb.2.2.1, fb.2.2.2.1, fb.2.2.2.2⟩
-  · rw [hB _ (by decide), h0]
-  · rw [hB _ (by decide), h1]
-  · rw [hB _ (by decide), h2]
-  · rw [hB _ (by decide), h3]
-  · rw [hB _ (by decide), h4]
-  · rw [hB _ (by decide), h6]
+  all_goals try rw [hB _ (by decide)]
+  · rw [h0]
+  · rw [h1]
+  · rw [h2]
+  · rw [h3]
+  · rw [h4]
+  · rw [h6]
   · rw [hr, h0, h1, h2, h3, h4]
     unfold cmpPr
     by_cases hj : c.nreg 50100 < A
     · rw [ite_eq_left hj, ite_eq_left hj, h5 _ (by omega), h5 _ (by omega)]
-    · rw [ite_eq_right hj, ite_eq_right hj]
+    · grind
   · intro r r0 r1 r2 hb
     apply hB
     unfold Bcmp Bk

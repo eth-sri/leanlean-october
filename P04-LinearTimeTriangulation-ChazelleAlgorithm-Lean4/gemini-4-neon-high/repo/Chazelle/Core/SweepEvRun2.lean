@@ -23,7 +23,6 @@ open Machine Machine.Stmt Programs SweepIo SweepPrim WalkEmbed SweepRam Sweep
 def runProg (prep start win key : Stmt) (mk2 orgs mkG : Stmt → Stmt) (sh : Stmt) : Stmt :=
   .seq prep (.seq (mk2 sh) (.seq start (.whileLtN dF K1 (iter win key orgs sh (mkG sh)))))
 
-set_option maxHeartbeats 8000000 in
 /-- **The run steps meet `RunTask`.** -/
 theorem runTask_of (hGen : GenTask) (hStop : StopTask) (hWin : WinTask) (hOrgs : OrgsTask)
     (hKey : KeyTask) (hPrep : PrepTask) (hL0 : LoopStartTask) (hL1 : StepTask) (hL2 : DoneTask)
@@ -45,13 +44,12 @@ theorem runTask_of (hGen : GenTask) (hStop : StopTask) (hWin : WinTask) (hOrgs :
   have hcnt : (keyS P J N₁ N₂).ncard ≤ 4 * N₂.nChords + 2 * N₁.nChords + 9 := hcnt0
   have hPl : J.left.P.Simple := E.ctx1.2.2.2.2.1
   have hreg := hRA J.left (Qof P) N₁ (c₀.nreg (sw 6)) hPl E.hNF₁ E.hdeg₁
-  have hT := E.hTLR
   have hsum := run_cost (D := c₀.nreg (sw 6)) (Fg := F (c₀.nreg (sw 5)))
     (L := Nat.clog 2 (N₁.nChords + N₂.nChords + 1)) (T := c₀.nreg TLR)
     (K' := N₁.nChords + N₂.nChords + 1) (n := (keyS P J N₁ N₂).ncard) (κWD := κW (c₀.nreg (sw 6)))
     (κGD := κG (c₀.nreg (sw 6))) (κO := κO) (κK := κK) (κP := κP) (κSD := κS (c₀.nreg (sw 6)))
     (κS0D := κS0 (c₀.nreg (sw 6)))
-    (KG := κG (c₀.nreg (sw 6)) * (F (c₀.nreg (sw 5)) + c₀.nreg TLR + 1)) rfl hT (by omega)
+    (KG := κG (c₀.nreg (sw 6)) * (F (c₀.nreg (sw 5)) + c₀.nreg TLR + 1)) rfl E.hTLR (by omega)
     (by omega) rfl
   unfold runProg
   refine IRS.mono (IRS.seq (hPr sh Bs F X Ok P W c₀ c₀ J N₁ N₂ E hI0 E.hTA.symm (by

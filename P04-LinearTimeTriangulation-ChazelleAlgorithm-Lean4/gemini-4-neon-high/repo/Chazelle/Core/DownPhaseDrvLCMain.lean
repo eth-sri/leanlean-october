@@ -50,10 +50,7 @@ theorem lv_n0 : ∃ n₀ : ℕ, ∀ n, n₀ ≤ n → 2 ^ (Cost.ceilBeta (topGra
   have hcb := five_ceilBeta_le p
   have h1 : 2 ^ (Cost.ceilBeta p + 13) ≤ 2 ^ (p - 2) :=
     Nat.pow_le_pow_right (by norm_num) (by omega)
-  have h2 : 200 ≤ 2 ^ (p - 2) := by
-    have : (2 : ℕ) ^ 8 ≤ 2 ^ (p - 2) := Nat.pow_le_pow_right (by norm_num) (by omega)
-    have h256 : (2 : ℕ) ^ 8 = 256 := by norm_num
-    omega
+  have h2 : 200 ≤ 2 ^ (p - 2) := by grind
   have h3 : 2 ^ (p - 1) = 2 * 2 ^ (p - 2) := by
     rw [← pow_succ']; congr 1; omega
   omega
@@ -110,17 +107,10 @@ theorem lvNch_mul (μ : ℕ) :
 /-- `lvNch μ ≤ 223 · 2^μ`. -/
 theorem lvNch_le_pow (μ : ℕ) : DrvR.lvNch μ ≤ 223 * 2 ^ μ := by
   have h := lvNch_mul μ
-  have h1 : 3072 ≤ 3 * 2 ^ (Cost.ceilBeta μ + 10) + 1 := by
-    have : (2 : ℕ) ^ 10 ≤ 2 ^ (Cost.ceilBeta μ + 10) := Nat.pow_le_pow_right (by norm_num) (by omega)
-    have h10 : (2 : ℕ) ^ 10 = 1024 := by norm_num
-    omega
+  have h1 : 3072 ≤ 3 * 2 ^ (Cost.ceilBeta μ + 10) + 1 := by grind
   have h2 : DrvR.lvNch μ * 3072 ≤ DrvR.lvNch μ * (3 * 2 ^ (Cost.ceilBeta μ + 10) + 1) :=
     Nat.mul_le_mul_left _ h1
-  have h3 : 1 ≤ 2 ^ μ := Nat.one_le_two_pow
-  generalize DrvR.lvNch μ * (3 * 2 ^ (Cost.ceilBeta μ + 10) + 1) = a at h h2
-  generalize 2 ^ μ = T at h h3 ⊢
-  generalize DrvR.lvNch μ = L at h2 ⊢
-  omega
+  grind
 
 /-- `lvNch μ ≤ 223 E^60`. -/
 theorem lvNch_le_E (μ : ℕ) : (DrvR.lvNch μ : ℝ) ≤ 223 * E μ ^ 60 := by
@@ -137,17 +127,8 @@ theorem lvNch_le_E (μ : ℕ) : (DrvR.lvNch μ : ℝ) ≤ 223 * E μ ^ 60 := by
     nlinarith
   have h15 := E15_le μ
   have hL : (0 : ℝ) ≤ (DrvR.lvNch μ : ℝ) := Nat.cast_nonneg _
-  have hEp : 0 < E μ ^ 15 := pow_pos (E_pos μ) 15
+  have hEp := pow_pos (E_pos μ) 15
   rw [two_pow_eq_E μ] at hR
-  have h1 : (DrvR.lvNch μ : ℝ) * (3072 * E μ ^ 15) ≤ 683760 * E μ ^ 75 :=
-    le_trans (mul_le_mul_of_nonneg_left (by linarith) hL) hR
-  have e75 : E μ ^ 75 = E μ ^ 15 * E μ ^ 60 := by rw [← pow_add]
-  rw [e75] at h1
-  have h2 : (DrvR.lvNch μ : ℝ) * 3072 ≤ 683760 * E μ ^ 60 := by
-    have : E μ ^ 15 * ((DrvR.lvNch μ : ℝ) * 3072) ≤ E μ ^ 15 * (683760 * E μ ^ 60) := by
-      nlinarith
-    exact le_of_mul_le_mul_left this hEp
-  have : (0 : ℝ) ≤ E μ ^ 60 := E_pow_nonneg μ 60
   nlinarith
 
 /-! ## The oracle costs at `γ_r = lvGr μ` -/
@@ -187,7 +168,7 @@ theorem cutGran_lvGr_le (μ : ℕ) : (cutGran (DrvR.lvGr μ) : ℝ) ≤ 19216 * 
 theorem rpow_lvGr_le (μ : ℕ) :
     (rpowCeil (cutGran (DrvR.lvGr μ) * (DrvR.lvGr μ + 1) ^ 2) ((1 : ℝ) / 3) : ℝ) ≤
       11001 * E μ ^ 11 := by
-  have hE1 : 1 ≤ E μ := E_one_le μ
+  have hE1 := E_one_le μ
   have hH := cutGran_lvGr_le μ
   have hG := lvGr_le_E μ
   have hG1 : ((DrvR.lvGr μ : ℕ) : ℝ) + 1 ≤ 8193 * E μ ^ 15 := by
@@ -282,13 +263,8 @@ theorem hTerm_le {μ : ℕ} (h : 15 ≤ μ) :
 theorem clog_lvNch_le (μ : ℕ) : Nat.clog 2 (4 * DrvR.lvNch μ + 4) ≤ μ + 10 := by
   apply Nat.clog_le_of_le_pow
   have h := lvNch_le_pow μ
-  have h1 : 1 ≤ 2 ^ μ := Nat.one_le_two_pow
-  have e : 2 ^ (μ + 10) = 1024 * 2 ^ μ := by rw [pow_add]; ring
-  rw [e]
-  generalize 2 ^ μ = T at h h1 ⊢
-  omega
+  grind
 
-set_option maxHeartbeats 1000000 in
 /-- **The cost arithmetic of one level (D11).** -/
 theorem lvCostSpec : DrvR.LvCostSpec := by
   refine ⟨lv_n0, fun κo => ⟨200000000000 * (κo ^ 2 + 1), fun μ hμ => ?_⟩⟩
@@ -307,9 +283,7 @@ theorem lvCostSpec : DrvR.LvCostSpec := by
   have hκ : ∀ c : ℕ, c ≤ 200000000000 → c * lemma41Nat μ ≤
       200000000000 * (κo ^ 2 + 1) * (lemma41Nat μ + 1) := fun c hc => by
     have h1 : c * lemma41Nat μ ≤ 200000000000 * lemma41Nat μ := Nat.mul_le_mul_right _ hc
-    have h2 : 200000000000 * lemma41Nat μ ≤ 200000000000 * (κo ^ 2 + 1) * (lemma41Nat μ + 1) := by
-      rw [Nat.mul_assoc]
-      exact Nat.mul_le_mul_left _ (by nlinarith)
+    have h2 : 200000000000 * lemma41Nat μ ≤ 200000000000 * (κo ^ 2 + 1) * (lemma41Nat μ + 1) := by grind
     exact h1.trans h2
   refine ⟨?_, ?_, ?_⟩
   · -- the chords

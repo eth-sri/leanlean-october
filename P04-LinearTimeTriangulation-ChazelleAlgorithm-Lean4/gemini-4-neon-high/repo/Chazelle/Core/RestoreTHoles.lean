@@ -76,13 +76,20 @@ theorem TInv.chainS (hE : TGood P W M N c₀) (hI : TInv W c₀ c) {C : Chain}
   have hcw := hE.hwfMD.2 h0
   obtain ⟨-, -, hEb, -⟩ := hcw.2 H₀ C₀ hC₀
   have hC₀' : ChainDescAt c.nmem (c.nreg 83020) (Qof P) H₀ C₀ := by
-    rw [hI.h20]; exact chainDesc_agree hC₀ hcw.1 hEb (fun a ha => hI.hm a ha)
-  have e1 : C₀ = C' := NFLoc.chain_eq_of_desc hC₀' hC
-  have e2 : H₀ = H := NFLoc.hostAt_unique hC₀'.1 hC.1
+    rw [hI.h20]; exact chainDesc_agree hC₀ hcw.1 hEb hI.hm
+  have e1 := NFLoc.chain_eq_of_desc hC₀' hC
+  have e2 := NFLoc.hostAt_unique hC₀'.1 hC.1
   subst e1 e2
   exact ⟨H₀, C₀, hC, hM', hwf, hE.hsimp h0 H₀ C₀ hC₀, hE.hreg h0 H₀ C₀ hC₀⟩
 
 /-! ## The contract -/
+
+/-- **The holes in the registers** `bOut + 9 … bOut + 15` are proper and cover the point `z`. -/
+def HoleOutG (bOut : ℕ) (M : Model) (Q : Polygon) (c : Config) (z : Point) : Prop :=
+  c.nreg (bOut + 9) ≤ 3 ∧
+    (∀ j < c.nreg (bOut + 9), c.nreg (bOut + 10 + 2 * j) < M.W.n ∧
+      c.nreg (bOut + 11 + 2 * j) < M.W.n ∧ c.nreg (bOut + 10 + 2 * j) ≠ c.nreg (bOut + 11 + 2 * j)) ∧
+    Cover M Q (ShotList.holeList c bOut) z ∧ Near M Q (ShotList.holeList c bOut) z
 
 /-- **The holes in the registers** `84009 … 84015` are proper and cover the point `z`. -/
 def HoleOut (M : Model) (Q : Polygon) (c : Config) (z : Point) : Prop :=
@@ -92,6 +99,8 @@ def HoleOut (M : Model) (Q : Polygon) (c : Config) (z : Point) : Prop :=
     Cover M Q (ShotList.holeList c 84000) z ∧ Near M Q (ShotList.holeList c 84000) z
 
 /-- The scratch registers of `holeS`. -/
+def holeLG (bIn bOut : ℕ) : List ℕ := chainHLG bIn bOut ++ [bIn + 92, bIn + 93]
+
 def holeL : List ℕ := chainHL ++ [83092, 83093]
 
 theorem holeAt_eq (c : Config) (j : ℕ) :
@@ -100,9 +109,13 @@ theorem holeAt_eq (c : Config) (j : ℕ) :
 
 /-! ## Hole arithmetic -/
 
+theorem hole_memG {bOut : ℕ} {c : Config} {j : ℕ} (hj : j < c.nreg (bOut + 9)) (h3 : c.nreg (bOut + 9) ≤ 3) :
+    ShotList.holeAt c bOut j ∈ ShotList.holeList c bOut :=
+  List.mem_map.2 ⟨j, List.mem_range.2 (by show j < min (c.nreg (bOut + 9)) 3; omega), rfl⟩
+
 theorem hole_mem {c : Config} {j : ℕ} (hj : j < c.nreg 84009) (h3 : c.nreg 84009 ≤ 3) :
     ShotList.holeAt c 84000 j ∈ ShotList.holeList c 84000 :=
-  List.mem_map.2 ⟨j, List.mem_range.2 (by show j < min (c.nreg 84009) 3; omega), rfl⟩
+  hole_memG hj h3
 
 theorem prevV_lt {n q : ℕ} (hn : 0 < n) : prevV n q < n := Nat.mod_lt _ hn
 
@@ -136,10 +149,10 @@ theorem holeS_int (hE : TGood P W (interiorModel (Qof P)) N c₀) (hI : TInv W c
     (h1 : c₀.nmem (c₀.nreg 83000) = 1) :
     RS P W c₀ holeS c 40 (fun c' => HoleOut (interiorModel (Qof P)) (Qof P) c'
       ((interiorModel (Qof P)).pos (Qof P) ⟨c₀.nreg 83005, c₀.nreg 83006⟩) ∧ Out c c' holeL) := by
-  have h05 : c.nreg 83005 = c₀.nreg 83005 := hI.hin _ (by norm_num) (by norm_num)
-  have h06 : c.nreg 83006 = c₀.nreg 83006 := hI.hin _ (by norm_num) (by norm_num)
+  have h05 := hI.hin 83005
+  have h06 := hI.hin 83006
   have hn : (interiorModel (Qof P)).W.n = P.n := interior_n
-  have hn3 : 3 ≤ P.n := hE.hG.1.1
+  have hn3 := hE.hG.1.1
   have hQ : (Qof P).Simple := (shearInvariance (epsOf P) P).1 hE.hG.1
   have hWs : (interiorModel (Qof P)).W.Simple := (FactsInterior.interiorWalk_spec hQ).1
   have g21 : ¬ c.nreg 83021 < c.nreg 83023 := by rw [hI.h21, hI.h23, h1]; omega
@@ -160,7 +173,6 @@ theorem holeS_int (hE : TGood P W (interiorModel (Qof P)) N c₀) (hI : TInv W c
   have hp := hE.hxp
   refine ⟨by omega, fun j hj => ?_, ?_, ?_⟩
   · obtain rfl : j = 0 := by omega
-    show c'.nreg 84010 < _ ∧ c'.nreg 84011 < _ ∧ c'.nreg 84010 ≠ c'.nreg 84011
     rw [hn, v10, v11]
     refine ⟨?_, Nat.mod_lt _ (by omega), ?_⟩
     · split_ifs
@@ -211,127 +223,115 @@ theorem sOf_sideS {C : Chain} {b : ℕ} (hb : b = 1 ↔ C.sideBeta = true) :
 
 theorem holeL_scr : ∀ r ∈ holeL, Scr r := by
   intro r hr
-  simp only [holeL, chainHL, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+  simp [holeL, chainHL] at hr
   unfold Scr; omega
 
 set_option maxHeartbeats 1600000 in
-/-- **The holes of the candidate in a chain model** (`chainH`): pairs of distinct walk vertices
-covering the candidate point. -/
-theorem holeS_chain (hE : TGood P W M N c₀) (hI : TInv W c₀ c) {C₀ : Chain}
-    (hM₀ : M = chainModel C₀) :
-    RS P W c₀ holeS c 100 (fun c' => HoleOut M (Qof P) c'
-      (M.pos (Qof P) ⟨c₀.nreg 83005, c₀.nreg 83006⟩) ∧ Out c c' holeL) := by
-  obtain ⟨H, C, hC, hM, hwf, hsimp, -⟩ := hI.chainS hE hM₀
-  subst hM
-  have h05 : c.nreg 83005 = c₀.nreg 83005 := hI.hin _ (by norm_num) (by norm_num)
-  have h06 : c.nreg 83006 = c₀.nreg 83006 := hI.hin _ (by norm_num) (by norm_num)
+theorem chainHG_exec (bIn bOut : ℕ) (hd : bIn + 120 ≤ bOut ∨ bOut + 20 ≤ bIn)
+    {c : Config} (hw : WordsBounded W c) {H : Host} {C : Chain}
+    (hC : ChainDescAt c.nmem (c.nreg (bIn + 20)) (Qof P) H C)
+    (hwf : c.nreg (bIn + 20) + 5 ≤ c.nreg ALLOC) (hsimp : C.P.Simple) (hWm : 2 * C.m + 7 ≤ W)
+    (h22 : c.nreg (bIn + 22) = 0) (h23 : c.nreg (bIn + 23) = 1)
+    (hxp : ProperPos (chainModel C) (Qof P) P.n ⟨c.nreg (bIn + 5), c.nreg (bIn + 6)⟩)
+    (hxe : c.nreg (bIn + 5) < (chainModel C).W.n)
+    (hxc : c.nreg (bIn + 6) = 0 ∨ 0 < (chainModel C).param (Qof P) ⟨c.nreg (bIn + 5), c.nreg (bIn + 6)⟩)
+    (hxC : (chainModel C).pos (Qof P) ⟨c.nreg (bIn + 5), c.nreg (bIn + 6)⟩ ∈ C.set) :
+    ∃ c' k, Exec P W (chainHG bIn bOut) c c' k ∧ k ≤ 99 ∧ HoleOutG bOut (chainModel C) (Qof P) c'
+      ((chainModel C).pos (Qof P) ⟨c.nreg (bIn + 5), c.nreg (bIn + 6)⟩) ∧ Out c c' (holeLG bIn bOut) := by
   have hm1 := C.one_le
   have hn : (chainModel C).W.n = 2 * C.m + 7 := C.sideWalk_n _
-  have hWm : 2 * C.m + 7 ≤ W := hE.hWm C rfl
-  have hz0 : c₀.nmem (c₀.nreg 83000) = 0 := (chainDesc_of hE.hMD rfl).1
-  have g21 : c.nreg 83021 < c.nreg 83023 := by rw [hI.h21, hI.h23, hz0]; omega
-  -- the candidate
-  set x : WPos := ⟨c₀.nreg 83005, c₀.nreg 83006⟩ with hxdef
-  obtain ⟨he6, hvtx, hedge⟩ := chain_x_cases hE.hxp hE.hxe hE.hxc (hE.hxC C rfl)
-  have hxe : c₀.nreg 83005 < 2 * C.m + 7 := by rw [← hn]; exact hE.hxe
-  -- the descriptor words
-  set B := c.nreg 83020 with hBdef
+  set x : WPos := ⟨c.nreg (bIn + 5), c.nreg (bIn + 6)⟩ with hxdef
+  obtain ⟨he6, hvtx, hedge⟩ := chain_x_cases hxp hxe hxc hxC
+  have hxe' : c.nreg (bIn + 5) < 2 * C.m + 7 := by omega
+  set B := c.nreg (bIn + 20) with hBdef
   obtain ⟨-, -, hs1, hs2, hs3, hs4⟩ := hC
-  have hBW : B + 4 ≤ W := by
-    have := hwf.1; have := hI.hw.1 ALLOC; omega
+  have hBW : B + 4 ≤ W := by have := hw.1 ALLOC; omega
   obtain ⟨c₁, k₁, hk₁, e₁, v97, v98, v99, v100, v101, v90, v96, v103, v104, o₁⟩ :=
-    chainPre_exec (P := P) hI.hw (B := B) rfl hI.h23 hs2 hs3 rfl hBW hWm
-  obtain ⟨c₂, k₂, hk₂, e₂, v102, o₂⟩ := sS_exec (P := P) e₁.wb_right v99 v100 v98
-    (by rw [o₁.1 _ (by decide)]; exact hI.h23)
+    chainPreG_exec bIn bOut (P := P) hw (B := B) rfl h23 hs2 hs3 rfl hBW hWm
+  obtain ⟨c₂, k₂, hk₂, e₂, v102, o₂⟩ := sSG_exec bIn (P := P) e₁.wb_right v99 v100 v98
+    (by rw [o₁.1 _ (by simp [chainHLG]; omega)]; exact h23)
   have hS : sOf C.m C.topIdx (c.nmem (B + 4)) = C.sideS C.sideBeta := sOf_sideS hs4
   rw [hS] at v102
   have hSle := C.sideS_lt C.sideBeta
   set S := C.sideS C.sideBeta with hSdef
-  have hi : c₀.nreg 83005 - 6 ≤ 2 * C.m := by omega
-  obtain ⟨c₃, k₃, hk₃, e₃, v106, o₃⟩ := jS_exec (P := P) e₂.wb_right (m := C.m) (i := c₀.nreg 83005 - 6) (by omega) v102
-    (by rw [o₂.1 _ (by decide), v104, h05]) (by rw [o₂.1 _ (by decide), v100]) hSle hi
-    (by omega)
-  set j := (S + (c₀.nreg 83005 - 6)) % (2 * C.m) with hjdef
+  have hi : c.nreg (bIn + 5) - 6 ≤ 2 * C.m := by omega
+  obtain ⟨c₃, k₃, hk₃, e₃, v106, o₃⟩ := jSG_exec bIn (P := P) e₂.wb_right (m := C.m) (i := c.nreg (bIn + 5) - 6)
+    (by omega) v102 (by rw [o₂.1 _ (by simp), v104]) (by rw [o₂.1 _ (by simp), v100]) hSle hi (by omega)
+  set j := (S + (c.nreg (bIn + 5) - 6)) % (2 * C.m) with hjdef
   have hj : j < 2 * C.m := Nat.mod_lt _ (by omega)
-  -- registers carried to the branch
   have o₁₃ := (o₁.trans o₂).trans o₃
-  have r05 : c₃.nreg 83005 = c₀.nreg 83005 := by rw [o₁₃.1 _ (by decide), h05]
-  have r06 : c₃.nreg 83006 = c₀.nreg 83006 := by rw [o₁₃.1 _ (by decide), h06]
-  have r22 : c₃.nreg 83022 = 0 := by rw [o₁₃.1 _ (by decide), hI.h22]
-  have r23 : c₃.nreg 83023 = 1 := by rw [o₁₃.1 _ (by decide), hI.h23]
-  have r100 : c₃.nreg 83100 = 2 * C.m := by rw [o₃.1 _ (by decide), o₂.1 _ (by decide), v100]
-  have r102 : c₃.nreg 83102 = S := by rw [o₃.1 _ (by decide), v102]
-  have r103 : c₃.nreg 83103 = 6 := by rw [o₃.1 _ (by decide), o₂.1 _ (by decide), v103]
-  have r97 : c₃.nreg 83097 = C.m := by rw [o₃.1 _ (by decide), o₂.1 _ (by decide), v97]
-  have r98 : c₃.nreg 83098 = C.topIdx := by rw [o₃.1 _ (by decide), o₂.1 _ (by decide), v98]
-  have r101 : c₃.nreg 83101 = 7 := by rw [o₃.1 _ (by decide), o₂.1 _ (by decide), v101]
-  have r96 : c₃.nreg 83096 = 2 := by rw [o₃.1 _ (by decide), o₂.1 _ (by decide), v96]
-  have r90 : c₃.nreg 83090 = 2 * C.m + 7 := by rw [o₃.1 _ (by decide), o₂.1 _ (by decide), v90]
-  have hL₁₃ : ∀ r ∈ chainHL ++ [83102] ++ [83105, 83106], r ∈ holeL := by
-    intro r hr; simp only [holeL, chainHL, List.mem_append, List.mem_cons, List.not_mem_nil,
-      or_false] at hr ⊢; omega
+  have nm13 : ∀ k, k ≤ 23 → bIn + k ∉ chainHLG bIn bOut ++ [bIn + 102] ++ [bIn + 105, bIn + 106] := fun k hk => by
+    simp [chainHLG]; omega
+  have r05 : c₃.nreg (bIn + 5) = c.nreg (bIn + 5) := o₁₃.1 _ (nm13 5 (by omega))
+  have r06 : c₃.nreg (bIn + 6) = c.nreg (bIn + 6) := o₁₃.1 _ (nm13 6 (by omega))
+  have r22 : c₃.nreg (bIn + 22) = 0 := by rw [o₁₃.1 _ (nm13 22 (by omega)), h22]
+  have r23 : c₃.nreg (bIn + 23) = 1 := by rw [o₁₃.1 _ (nm13 23 (by omega)), h23]
+  have r100 : c₃.nreg (bIn + 100) = 2 * C.m := by rw [o₃.1 _ (by simp), o₂.1 _ (by simp), v100]
+  have r102 : c₃.nreg (bIn + 102) = S := by rw [o₃.1 _ (by simp), v102]
+  have r103 : c₃.nreg (bIn + 103) = 6 := by rw [o₃.1 _ (by simp), o₂.1 _ (by simp), v103]
+  have r97 : c₃.nreg (bIn + 97) = C.m := by rw [o₃.1 _ (by simp), o₂.1 _ (by simp), v97]
+  have r98 : c₃.nreg (bIn + 98) = C.topIdx := by rw [o₃.1 _ (by simp), o₂.1 _ (by simp), v98]
+  have r101 : c₃.nreg (bIn + 101) = 7 := by rw [o₃.1 _ (by simp), o₂.1 _ (by simp), v101]
+  have r96 : c₃.nreg (bIn + 96) = 2 := by rw [o₃.1 _ (by simp), o₂.1 _ (by simp), v96]
+  have r90 : c₃.nreg (bIn + 90) = 2 * C.m + 7 := by rw [o₃.1 _ (by simp), o₂.1 _ (by simp), v90]
   have hpos : (chainModel C).pos (Qof P) x =
       Chazelle.Chain.sidePt (chainModel C).W x.edge ((chainModel C).param (Qof P) x) := rfl
-  by_cases hh : c₀.nreg 83006 = 0
-  · -- a tour vertex
-    have g06 : ¬ c₃.nreg 83022 < c₃.nreg 83006 := by rw [r22, r06, hh]; omega
-    obtain ⟨c₄, k₄, hk₄, e₄, w9, w10, w11, w12, w13, wtop, o₄⟩ := vtxH_exec (P := P)
-      e₃.wb_right r97 r98 r100 r101 r96 r90 r103 r102 (by rw [v106]) r23 hSle hj hWm
-    have ex : Exec P W holeS c c₄ (k₁ + (k₂ + (k₃ + (k₄ + 2))) + 1) :=
-      .ifLtN_true g21 (.seq e₁ (.seq e₂ (.seq e₃ (.ifLtN_false g06 e₄))))
-    have ho : Out c c₄ holeL := (o₁₃.trans o₄).mono (fun r hr => by
-      simp only [holeL, chainHL, List.mem_append, List.mem_cons, List.not_mem_nil,
-        or_false] at hr ⊢; omega)
-    refine RS.out hI holeL_scr ex (by omega) ho ⟨?_, ho⟩
-    set k := Chazelle.Chain.sideE C.m j with hkdef
+  have ha0 : ∀ c', ShotList.holeAt c' bOut 0 = (⟨c'.nreg (bOut + 10), 0⟩, ⟨c'.nreg (bOut + 11), 0⟩) :=
+    fun c' => rfl
+  have ha1 : ∀ c', ShotList.holeAt c' bOut 1 = (⟨c'.nreg (bOut + 12), 0⟩, ⟨c'.nreg (bOut + 13), 0⟩) :=
+    fun c' => by simp only [ShotList.holeAt, show bOut + 10 + 2 * 1 = bOut + 12 by omega,
+      show bOut + 11 + 2 * 1 = bOut + 13 by omega]
+  have ha2 : ∀ c', ShotList.holeAt c' bOut 2 = (⟨c'.nreg (bOut + 14), 0⟩, ⟨c'.nreg (bOut + 15), 0⟩) :=
+    fun c' => by simp only [ShotList.holeAt, show bOut + 10 + 2 * 2 = bOut + 14 by omega,
+      show bOut + 11 + 2 * 2 = bOut + 15 by omega]
+  by_cases hh : c.nreg (bIn + 6) = 0
+  · have g06 : ¬ c₃.nreg (bIn + 22) < c₃.nreg (bIn + 6) := by rw [r22, r06, hh]; omega
+    obtain ⟨c₄, k₄, hk₄, e₄, w9, w10, w11, w12, w13, wtop, o₄⟩ := vtxHG_exec bIn bOut hd (P := P)
+      e₃.wb_right r97 r98 r100 r101 r96 r90 r103 r102 (by omega) r23 hSle hj hWm
+    have ex : Exec P W (chainHG bIn bOut) c c₄ (k₁ + (k₂ + (k₃ + (k₄ + 2)))) :=
+      .seq e₁ (.seq e₂ (.seq e₃ (.ifLtN_false g06 e₄)))
+    have ho : Out c c₄ (holeLG bIn bOut) := (o₁₃.trans o₄).mono (fun r hr => by
+      simp [holeLG, chainHLG] at hr ⊢; omega)
+    refine ⟨c₄, _, ex, by omega, ?_, ho⟩
+    set k := Chazelle.Chain.sideE C.m j
     have hk : k ≤ C.m := Chazelle.Chain.sideE_le hj.le
     have ha := candIdx_le (m := C.m) (j := k) hSle (by omega)
     have hb := candIdx_le (m := C.m) (j := 2 * C.m - k) hSle (by omega)
-    have h9 : c₄.nreg 84009 = 2 ∨ c₄.nreg 84009 = 3 := by rw [w9]; split_ifs <;> simp
-    have m0 : (⟨c₄.nreg 84010, 0⟩, ⟨c₄.nreg 84011, 0⟩) ∈ ShotList.holeList c₄ 84000 :=
-      hole_mem (c := c₄) (j := 0) (by omega) (by omega)
-    have m1 : (⟨c₄.nreg 84012, 0⟩, ⟨c₄.nreg 84013, 0⟩) ∈ ShotList.holeList c₄ 84000 :=
-      hole_mem (c := c₄) (j := 1) (by omega) (by omega)
+    have h9 : c₄.nreg (bOut + 9) = 2 ∨ c₄.nreg (bOut + 9) = 3 := by rw [w9]; split_ifs <;> simp
+    have m0 : (⟨c₄.nreg (bOut + 10), 0⟩, ⟨c₄.nreg (bOut + 11), 0⟩) ∈ ShotList.holeList c₄ bOut :=
+      ha0 c₄ ▸ hole_memG (bOut := bOut) (c := c₄) (j := 0) (by omega) (by omega)
+    have m1 : (⟨c₄.nreg (bOut + 12), 0⟩, ⟨c₄.nreg (bOut + 13), 0⟩) ∈ ShotList.holeList c₄ bOut :=
+      ha1 c₄ ▸ hole_memG (bOut := bOut) (c := c₄) (j := 1) (by omega) (by omega)
     have va : vHole (chainModel C).W.n (candIdx C.m S k + 6) =
-        (⟨c₄.nreg 84010, 0⟩, ⟨c₄.nreg 84011, 0⟩) := by
+        (⟨c₄.nreg (bOut + 10), 0⟩, ⟨c₄.nreg (bOut + 11), 0⟩) := by
       rw [hn, vHole_six (by omega), w10, w11]
     have vb : vHole (chainModel C).W.n (candIdx C.m S (2 * C.m - k) + 6) =
-        (⟨c₄.nreg 84012, 0⟩, ⟨c₄.nreg 84013, 0⟩) := by
+        (⟨c₄.nreg (bOut + 12), 0⟩, ⟨c₄.nreg (bOut + 13), 0⟩) := by
       rw [hn, vHole_six (by omega), w12, w13]
     refine ⟨by omega, fun q hq => ?_, ?_, ?_⟩
     · rcases (by omega : q = 0 ∨ q = 1 ∨ q = 2) with rfl | rfl | rfl
-      · show c₄.nreg 84010 < _ ∧ c₄.nreg 84011 < _ ∧ c₄.nreg 84010 ≠ c₄.nreg 84011
-        rw [hn, w10, w11]
-        exact ⟨by omega, Nat.mod_lt _ (by omega), vtx_hole_ne ha⟩
-      · show c₄.nreg 84012 < _ ∧ c₄.nreg 84013 < _ ∧ c₄.nreg 84012 ≠ c₄.nreg 84013
-        rw [hn, w12, w13]
-        exact ⟨by omega, Nat.mod_lt _ (by omega), vtx_hole_ne hb⟩
-      · have ht : k = C.topIdx := by
-          by_contra hne; rw [w9, ite_eq_right hne] at hq; omega
+      · simp only [show bOut + 10 + 2 * 0 = bOut + 10 by omega, show bOut + 11 + 2 * 0 = bOut + 11 by omega]
+        rw [hn, w10, w11]; exact ⟨by omega, Nat.mod_lt _ (by omega), vtx_hole_ne ha⟩
+      · simp only [show bOut + 10 + 2 * 1 = bOut + 12 by omega, show bOut + 11 + 2 * 1 = bOut + 13 by omega]
+        rw [hn, w12, w13]; exact ⟨by omega, Nat.mod_lt _ (by omega), vtx_hole_ne hb⟩
+      · have ht : k = C.topIdx := by by_contra hne; rw [w9, ite_eq_right hne] at hq; omega
         obtain ⟨t14, t15⟩ := wtop ht
-        show c₄.nreg 84014 < _ ∧ c₄.nreg 84015 < _ ∧ c₄.nreg 84014 ≠ c₄.nreg 84015
-        rw [hn, t14, t15]
-        omega
+        simp only [show bOut + 10 + 2 * 2 = bOut + 14 by omega, show bOut + 11 + 2 * 2 = bOut + 15 by omega]
+        rw [hn, t14, t15]; omega
     · have hv := (hvtx hh).2
       have hsi : C.sideIdx C.sideBeta (x.edge - 6) = k := by rw [C.sideIdx_eq]
-      rw [hsi] at hv
-      rw [hv]
-      refine cover_chain_vertex hsimp hk (by rw [va]; exact m0) (by rw [vb]; exact m1)
-        (fun ht => ?_) (Qof P)
+      rw [hsi] at hv; rw [hv]
+      refine cover_chain_vertex hsimp hk (by rw [va]; exact m0) (by rw [vb]; exact m1) (fun ht => ?_) (Qof P)
       obtain ⟨t14, t15⟩ := wtop ht
-      have h93 : c₄.nreg 84009 = 3 := by rw [w9, ite_eq_left ht]
-      have m2 : (⟨c₄.nreg 84014, 0⟩, ⟨c₄.nreg 84015, 0⟩) ∈ ShotList.holeList c₄ 84000 :=
-        hole_mem (c := c₄) (j := 2) (by omega) (by omega)
-      rw [hn, show 2 * C.m + 6 = 2 * C.m + 6 from rfl, vHole_six (by omega), t14, t15,
-        Nat.mod_self] at *
-      rw [← t14, ← t15]
-      exact m2
+      have h93 : c₄.nreg (bOut + 9) = 3 := by rw [w9, ite_eq_left ht]
+      have m2 : (⟨c₄.nreg (bOut + 14), 0⟩, ⟨c₄.nreg (bOut + 15), 0⟩) ∈ ShotList.holeList c₄ bOut :=
+        ha2 c₄ ▸ hole_memG (bOut := bOut) (c := c₄) (j := 2) (by omega) (by omega)
+      rw [hn, vHole_six (by omega), Nat.mod_self]; rw [t14, t15] at m2; exact m2
     · intro g hg p' τ hp' h0 h1 hkk
       have hn3 : 3 ≤ (chainModel C).W.n := by rw [hn]; omega
       have hv := (hvtx hh).2
       have hsi : C.sideIdx C.sideBeta (x.edge - 6) = k := by rw [C.sideIdx_eq]
-      rw [hsi] at hv
-      rw [hv]
+      rw [hsi] at hv; rw [hv]
       have hW : (chainModel C).W = C.sideWalk C.sideBeta := rfl
       have cv := cand_vertex C C.sideBeta hk
       have za : (chainModel C).W.vtx (candIdx C.m S k + 6) = C.vertex k := by
@@ -340,23 +340,14 @@ theorem holeS_chain (hE : TGood P W M N c₀) (hI : TInv W c₀ c) {C₀ : Chain
         rw [hW, C.sideWalk_vtx_tour _ cv.2.1, Chain.sideTour, cv.2.2]
       simp only [ShotList.holeList, List.mem_map, List.mem_range] at hg
       obtain ⟨q, hq, rfl⟩ := hg
-      have hq' : q < min (c₄.nreg 84009) 3 := hq
+      have hq' : q < min (c₄.nreg (bOut + 9)) 3 := hq
       rcases (by omega : q = 0 ∨ q = 1 ∨ q = 2) with rfl | rfl | rfl
-      · have e : ShotList.holeAt c₄ 84000 0 =
-            vHole (chainModel C).W.n (candIdx C.m S k + 6) := by rw [va]; rfl
-        rw [e] at hkk
-        exact near_vHole _ _ hn3 (by rw [hn]; omega) za hp' h0 h1 hkk
-      · have e : ShotList.holeAt c₄ 84000 1 =
-            vHole (chainModel C).W.n (candIdx C.m S (2 * C.m - k) + 6) := by rw [vb]; rfl
-        rw [e] at hkk
-        exact near_vHole _ _ hn3 (by rw [hn]; omega) zb hp' h0 h1 hkk
-      · have ht : k = C.topIdx := by
-          by_contra hne; rw [w9, ite_eq_right hne] at hq'; omega
+      · rw [ha0, ← va] at hkk; exact near_vHole _ _ hn3 (by rw [hn]; omega) za hp' h0 h1 hkk
+      · rw [ha1, ← vb] at hkk; exact near_vHole _ _ hn3 (by rw [hn]; omega) zb hp' h0 h1 hkk
+      · have ht : k = C.topIdx := by by_contra hne; rw [w9, ite_eq_right hne] at hq'; omega
         obtain ⟨t14, t15⟩ := wtop ht
-        have e : ShotList.holeAt c₄ 84000 2 = vHole (chainModel C).W.n (2 * C.m + 6) := by
-          rw [hn, vHole_six (by omega), Nat.mod_self]
-          show ((⟨c₄.nreg 84014, 0⟩, ⟨c₄.nreg 84015, 0⟩) : WPos × WPos) = _
-          rw [t14, t15]
+        have e : ShotList.holeAt c₄ bOut 2 = vHole (chainModel C).W.n (2 * C.m + 6) := by
+          rw [ha2, hn, vHole_six (by omega), Nat.mod_self, t14, t15]
         rw [e] at hkk
         have e2m : C.sideIdx C.sideBeta (2 * C.m) = C.sideIdx C.sideBeta 0 := by
           rw [C.sideIdx_eq, C.sideIdx_eq, Nat.add_mod_right, Nat.add_zero]
@@ -365,78 +356,80 @@ theorem holeS_chain (hE : TGood P W M N c₀) (hI : TInv W c₀ c) {C₀ : Chain
         have ztop : (chainModel C).W.vtx (2 * C.m + 6) = C.vertex k := by
           rw [hW, C.sideWalk_vtx_tour _ le_rfl, Chain.sideTour, e2m, h6, ht]; rfl
         exact near_vHole _ _ hn3 (by rw [hn]; omega) ztop hp' h0 h1 hkk
-  · -- inside a tour edge
-    have hh0 : 0 < c₀.nreg 83006 := Nat.pos_of_ne_zero hh
-    have g06 : c₃.nreg 83022 < c₃.nreg 83006 := by rw [r22, r06]; exact hh0
+  · have hh0 : 0 < c.nreg (bIn + 6) := Nat.pos_of_ne_zero hh
+    have g06 : c₃.nreg (bIn + 22) < c₃.nreg (bIn + 6) := by rw [r22, r06]; exact hh0
     obtain ⟨hi2, hτ, hτ1⟩ := hedge hh0
-    have hi2' : c₀.nreg 83005 - 6 < 2 * C.m := hi2
-    have he6' : 6 ≤ c₀.nreg 83005 := he6
-    obtain ⟨c₄, k₄, hk₄, e₄, w9, w10, w11, w12, w13, o₄⟩ := edgeH_exec (P := P)
+    have hi2' : c.nreg (bIn + 5) - 6 < 2 * C.m := hi2
+    have he6' : 6 ≤ c.nreg (bIn + 5) := he6
+    obtain ⟨c₄, k₄, hk₄, e₄, w9, w10, w11, w12, w13, o₄⟩ := edgeHG_exec bIn bOut hd (P := P)
       e₃.wb_right r100 v106 r102 r103 r23 r05 hj hSle (by omega) hWm
-    have ex : Exec P W holeS c c₄ (k₁ + (k₂ + (k₃ + (k₄ + 1))) + 1) :=
-      .ifLtN_true g21 (.seq e₁ (.seq e₂ (.seq e₃ (.ifLtN_true g06 e₄))))
-    have ho : Out c c₄ holeL := (o₁₃.trans o₄).mono (fun r hr => by
-      simp only [holeL, chainHL, List.mem_append, List.mem_cons, List.not_mem_nil,
-        or_false] at hr ⊢; omega)
-    refine RS.out hI holeL_scr ex (by omega) ho ⟨?_, ho⟩
+    have ex : Exec P W (chainHG bIn bOut) c c₄ (k₁ + (k₂ + (k₃ + (k₄ + 1)))) :=
+      .seq e₁ (.seq e₂ (.seq e₃ (.ifLtN_true g06 e₄)))
+    have ho : Out c c₄ (holeLG bIn bOut) := (o₁₃.trans o₄).mono (fun r hr => by
+      simp only [holeLG, chainHLG, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; omega)
+    refine ⟨c₄, _, ex, by omega, ?_, ho⟩
     have htw := (tour_twin C hi2).1
-    have htt : tourTwin C (c₀.nreg 83005 - 6) = candIdx C.m S (2 * C.m - 1 - j) := rfl
+    have htt : tourTwin C (c.nreg (bIn + 5) - 6) = candIdx C.m S (2 * C.m - 1 - j) := rfl
     rw [htt] at htw
-    have m0 : (⟨c₄.nreg 84010, 0⟩, ⟨c₄.nreg 84011, 0⟩) ∈ ShotList.holeList c₄ 84000 :=
-      hole_mem (c := c₄) (j := 0) (by omega) (by omega)
-    have m1 : (⟨c₄.nreg 84012, 0⟩, ⟨c₄.nreg 84013, 0⟩) ∈ ShotList.holeList c₄ 84000 :=
-      hole_mem (c := c₄) (j := 1) (by omega) (by omega)
+    have m0 : (⟨c₄.nreg (bOut + 10), 0⟩, ⟨c₄.nreg (bOut + 11), 0⟩) ∈ ShotList.holeList c₄ bOut :=
+      ha0 c₄ ▸ hole_memG (bOut := bOut) (c := c₄) (j := 0) (by omega) (by omega)
+    have m1 : (⟨c₄.nreg (bOut + 12), 0⟩, ⟨c₄.nreg (bOut + 13), 0⟩) ∈ ShotList.holeList c₄ bOut :=
+      ha1 c₄ ▸ hole_memG (bOut := bOut) (c := c₄) (j := 1) (by omega) (by omega)
     refine ⟨by omega, fun q hq => ?_, ?_, ?_⟩
     · rcases (by omega : q = 0 ∨ q = 1) with rfl | rfl
-      · show c₄.nreg 84010 < _ ∧ c₄.nreg 84011 < _ ∧ c₄.nreg 84010 ≠ c₄.nreg 84011
+      · simp only [show bOut + 10 + 2 * 0 = bOut + 10 by omega, show bOut + 11 + 2 * 0 = bOut + 11 by omega]
         rw [hn, w10, w11]; omega
-      · show c₄.nreg 84012 < _ ∧ c₄.nreg 84013 < _ ∧ c₄.nreg 84012 ≠ c₄.nreg 84013
+      · simp only [show bOut + 10 + 2 * 1 = bOut + 12 by omega, show bOut + 11 + 2 * 1 = bOut + 13 by omega]
         rw [hn, w12, w13]; omega
-    · have e1 : eHole (chainModel C).W.n (c₀.nreg 83005 - 6 + 6) =
-          (⟨c₄.nreg 84010, 0⟩, ⟨c₄.nreg 84011, 0⟩) := by
-        unfold eHole
-        rw [hn, w10, w11, Nat.mod_eq_of_lt (by omega), show c₀.nreg 83005 - 6 + 6 =
-          c₀.nreg 83005 by omega]
-      have e2 : eHole (chainModel C).W.n (tourTwin C (c₀.nreg 83005 - 6) + 6) =
-          (⟨c₄.nreg 84012, 0⟩, ⟨c₄.nreg 84013, 0⟩) := by
-        unfold eHole
-        rw [htt, hn, w12, w13, Nat.mod_eq_of_lt (by omega)]
-      have hcov := cover_chain_edge hsimp hi2 hτ hτ1 (by rw [e1]; exact m0)
-        (by rw [e2]; exact m1) (Qof P)
-      rw [show c₀.nreg 83005 - 6 + 6 = c₀.nreg 83005 by omega] at hcov
-      rw [hpos]
-      exact hcov
+    · have e1 : eHole (chainModel C).W.n (c.nreg (bIn + 5) - 6 + 6) =
+          (⟨c₄.nreg (bOut + 10), 0⟩, ⟨c₄.nreg (bOut + 11), 0⟩) := by
+        unfold eHole; rw [hn, w10, w11, Nat.mod_eq_of_lt (by omega), show c.nreg (bIn + 5) - 6 + 6 = c.nreg (bIn + 5) by omega]
+      have e2 : eHole (chainModel C).W.n (tourTwin C (c.nreg (bIn + 5) - 6) + 6) =
+          (⟨c₄.nreg (bOut + 12), 0⟩, ⟨c₄.nreg (bOut + 13), 0⟩) := by
+        unfold eHole; rw [htt, hn, w12, w13, Nat.mod_eq_of_lt (by omega)]
+      have hcov := cover_chain_edge hsimp hi2 hτ hτ1 (by rw [e1]; exact m0) (by rw [e2]; exact m1) (Qof P)
+      rw [show c.nreg (bIn + 5) - 6 + 6 = c.nreg (bIn + 5) by omega] at hcov
+      rw [hpos]; exact hcov
     · intro g hg p' τ' hp' h0 h1 hkk
       simp only [ShotList.holeList, List.mem_map, List.mem_range] at hg
       obtain ⟨q, hq, rfl⟩ := hg
-      have hq' : q < min (c₄.nreg 84009) 3 := hq
-      have htw2 : tourTwin C (c₀.nreg 83005 - 6) < 2 * C.m := (tour_twin C hi2').1
+      have hq' : q < min (c₄.nreg (bOut + 9)) 3 := hq
+      have htw2 : tourTwin C (c.nreg (bIn + 5) - 6) < 2 * C.m := (tour_twin C hi2).1
       rcases (by omega : q = 0 ∨ q = 1) with rfl | rfl
-      · have e : ShotList.holeAt c₄ 84000 0 = eHole (chainModel C).W.n (c₀.nreg 83005) := by
-          rw [holeAt_eq]; unfold eHole
-          show ((⟨c₄.nreg 84010, 0⟩, ⟨c₄.nreg 84011, 0⟩) : WPos × WPos) = _
-          rw [hn, w10, w11, Nat.mod_eq_of_lt (by omega)]
+      · have e : ShotList.holeAt c₄ bOut 0 = eHole (chainModel C).W.n (c.nreg (bIn + 5)) := by
+          rw [ha0]; unfold eHole; rw [hn, w10, w11, Nat.mod_eq_of_lt (by omega)]
+        rw [e] at hkk; exact near_eHole _ _ (by rw [hn]; omega) ⟨_, hτ.le, hτ1.le, rfl⟩ hp' h0 h1 hkk
+      · have e : ShotList.holeAt c₄ bOut 1 = eHole (chainModel C).W.n (tourTwin C (c.nreg (bIn + 5) - 6) + 6) := by
+          rw [ha1]; unfold eHole; rw [htt, hn, w12, w13, Nat.mod_eq_of_lt (by omega)]
         rw [e] at hkk
-        exact near_eHole _ _ (by rw [hn]; omega) ⟨_, hτ.le, hτ1.le, rfl⟩ hp' h0 h1 hkk
-      · have e2 : eHole (chainModel C).W.n (tourTwin C (c₀.nreg 83005 - 6) + 6) =
-            (⟨c₄.nreg 84012, 0⟩, ⟨c₄.nreg 84013, 0⟩) := by
-          unfold eHole
-          rw [htt, hn, w12, w13, Nat.mod_eq_of_lt (by omega)]
-        have e : ShotList.holeAt c₄ 84000 1 =
-            eHole (chainModel C).W.n (tourTwin C (c₀.nreg 83005 - 6) + 6) := by
-          rw [holeAt_eq, e2]
-        rw [e] at hkk
-        obtain ⟨-, a1, a2⟩ := tour_twin C hi2'
-        rw [show c₀.nreg 83005 - 6 + 6 = c₀.nreg 83005 by omega] at a1 a2
-        have zt : Chazelle.Chain.sidePt (chainModel C).W (tourTwin C (c₀.nreg 83005 - 6) + 6)
+        obtain ⟨-, a1, a2⟩ := tour_twin C hi2
+        rw [show c.nreg (bIn + 5) - 6 + 6 = c.nreg (bIn + 5) by omega] at a1 a2
+        have zt : Chazelle.Chain.sidePt (chainModel C).W (tourTwin C (c.nreg (bIn + 5) - 6) + 6)
             (1 - (chainModel C).param (Qof P) x) = (chainModel C).pos (Qof P) x := by
-          show Geometry.lerp ((chainModel C).wa (tourTwin C (c₀.nreg 83005 - 6) + 6))
-            ((chainModel C).wb (tourTwin C (c₀.nreg 83005 - 6) + 6)) _ =
-            Geometry.lerp ((chainModel C).wa (c₀.nreg 83005)) ((chainModel C).wb (c₀.nreg 83005))
+          show Geometry.lerp ((chainModel C).wa (tourTwin C (c.nreg (bIn + 5) - 6) + 6))
+            ((chainModel C).wb (tourTwin C (c.nreg (bIn + 5) - 6) + 6)) _ =
+            Geometry.lerp ((chainModel C).wa (c.nreg (bIn + 5))) ((chainModel C).wb (c.nreg (bIn + 5)))
               ((chainModel C).param (Qof P) x)
-          rw [a1, a2]
-          ext <;> simp [Geometry.lerp] <;> ring
+          rw [a1, a2]; ext <;> simp [Geometry.lerp] <;> ring
         exact near_eHole _ _ (by rw [hn]; omega) ⟨_, by linarith, by linarith, zt⟩ hp' h0 h1 hkk
+
+/-- **The holes of the candidate in a chain model** (`chainH`): pairs of distinct walk vertices
+covering the candidate point. -/
+theorem holeS_chain (hE : TGood P W M N c₀) (hI : TInv W c₀ c) {C₀ : Chain}
+    (hM₀ : M = chainModel C₀) :
+    RS P W c₀ holeS c 100 (fun c' => HoleOut M (Qof P) c'
+      (M.pos (Qof P) ⟨c₀.nreg 83005, c₀.nreg 83006⟩) ∧ Out c c' holeL) := by
+  obtain ⟨H, C, hC, hM, hwf, hsimp, -⟩ := hI.chainS hE hM₀
+  subst hM
+  have h05 := hI.hin 83005
+  have h06 := hI.hin 83006
+  have hz0 := (chainDesc_of hE.hMD rfl).1
+  have g21 : c.nreg 83021 < c.nreg 83023 := by rw [hI.h21, hI.h23, hz0]; omega
+  obtain ⟨c', k, ex, hk, hout, ho⟩ := chainHG_exec 83000 84000 (Or.inl (by decide)) hI.hw hC hwf.1 hsimp
+    (hE.hWm C rfl) hI.h22 hI.h23 (by rw [h05, h06]; exact hE.hxp) (by rw [h05]; exact hE.hxe)
+    (by rw [h05, h06]; exact hE.hxc) (by rw [h05, h06]; exact hE.hxC C rfl)
+  rw [h05, h06] at hout
+  exact RS.out hI holeL_scr (.ifLtN_true g21 ex) (by omega) ho ⟨hout, ho⟩
 
 /-- **The holes of the candidate** (both models): pairs of distinct walk vertices covering the
 candidate point; only the scratch registers `holeL` change. -/
@@ -446,7 +439,7 @@ theorem holeS_rs (hE : TGood P W M N c₀) (hI : TInv W c₀ c) :
   rcases hE.kind with ⟨-, C, hM⟩ | ⟨h1, hM, -⟩
   · exact holeS_chain hE hI hM
   · subst hM
-    exact (holeS_int hE hI h1).mono (by omega) (fun _ h => h)
+    exact (holeS_int hE hI h1).weaken
 
 end
 

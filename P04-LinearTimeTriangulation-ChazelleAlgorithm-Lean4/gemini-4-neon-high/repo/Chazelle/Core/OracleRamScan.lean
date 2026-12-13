@@ -194,7 +194,7 @@ def BW (r : ℕ) : Bool := BE r || decide (r = 120071) || decide (r = 120060)
 theorem wr_wstep : wr BW wstep = true := by decide
 
 theorem BW_const (r : ℕ) (h1 : 120010 ≤ r) (h2 : r ≤ 120049) : BW r = false := by
-  simp only [BW, BE, Bk, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega
+  simp [BW, BE, Bk]; omega
 
 open Classical in
 /-- **The new best after walk edge `w`.** -/
@@ -248,7 +248,7 @@ theorem wstep_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 4 * P.n + 8 �
       c₃.nreg 120060 = tci C (w - 6) ∧ (∀ r, r ≠ 120060 → c₃.nreg r = c₂.nreg r) := by
     have hm2 : c₂.nreg 120016 = C.m := by rw [R₂ _ (by decide), hq.m, hv.m]
     by_cases hlt : tj C (w - 6) < C.m
-    · refine ⟨_, _, .ifLtN_true (by rw [htj, hm2]; exact hlt) (Exec.copyN e₂.wb_right _ _),
+    · refine ⟨_, _, .ifLtN_true (by omega) (Exec.copyN e₂.wb_right _ _),
         by omega, ?_, fun r hr => ?_⟩
       · config_simp; rw [htj]; unfold tci; rw [ite_eq_left hlt]
       · config_simp; upd_solve
@@ -262,7 +262,7 @@ theorem wstep_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 4 * P.n + 8 �
         · config_simp
           rw [R₂ _ (by decide), R₂ _ (by decide), hq.twoM, hq.one, htj, hv.m]
         · config_simp; upd_solve
-      refine ⟨c₃, _, .ifLtN_false (by rw [htj, hm2]; exact hlt) e₃, by omega, ?_, r₃⟩
+      refine ⟨c₃, _, .ifLtN_false (by omega) e₃, by omega, ?_, r₃⟩
       rw [v₃]; unfold tci; rw [ite_eq_right hlt]
   have R₃ : ∀ r, r ≠ 120071 → r ≠ 120060 → c₃.nreg r = c.nreg r := fun r h1 h2 =>
     (r₃ r h2).trans (R₂ r h1)
@@ -310,7 +310,7 @@ theorem wupd_step {P : Polygon} {C : Chain} {V : QV} {z : Point} (hs : SemOK P C
   by_cases h : 6 ≤ w ∧ w < 2 * C.m + 6
   · rw [ite_eq_left h, ite_eq_left h]
     exact fold_step hs.hv.CQ hs.hv.s.symm hs.hD (tci_lt C _) hs.zy hs.σ hs.zo hS
-  · rw [ite_eq_right h, ite_eq_right h, Set.union_empty]; exact hS
+  · rwa [ite_eq_right h, ite_eq_right h, Set.union_empty]
 
 end
 

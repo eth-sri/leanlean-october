@@ -41,10 +41,7 @@ theorem AbsRec.weak {P : Polygon} {c : Config} {r : ℕ} {x R : ℝ} (h : AbsRec
     AbsRecW P c r x R := by
   obtain ⟨hR, h⟩ := h
   refine ⟨hR, ?_⟩
-  rcases h with h | h | ⟨h1, h2, h3⟩
-  · exact Or.inl h
-  · exact Or.inr (Or.inl h)
-  · exact Or.inr (Or.inr ⟨h1, h2.le, h3⟩)
+  grind
 
 theorem AbsRecW.kind {P : Polygon} {c : Config} {r : ℕ} {x R : ℝ} (h : AbsRecW P c r x R) :
     c.nreg r ≤ 2 := by
@@ -53,10 +50,7 @@ theorem AbsRecW.kind {P : Polygon} {c : Config} {r : ℕ} {x R : ℝ} (h : AbsRe
 theorem AbsRecW.bounds {P : Polygon} {c : Config} {r : ℕ} {x R : ℝ} (h : AbsRecW P c r x R) :
     -R ≤ x ∧ x ≤ R := by
   obtain ⟨hR, h⟩ := h
-  rcases h with ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, hx, -⟩
-  · constructor <;> linarith
-  · constructor <;> linarith
-  · exact abs_le.1 hx
+  grind
 
 /-- A weak record describes one abscissa once the registers are fixed. -/
 theorem AbsRecW.copy {P : Polygon} {c c' : Config} {r r' : ℕ} {x R : ℝ} (h : AbsRecW P c r x R)
@@ -66,14 +60,14 @@ theorem AbsRecW.copy {P : Polygon} {c c' : Config} {r r' : ℕ} {x R : ℝ} (h :
   obtain ⟨hR, hk⟩ := h
   refine ⟨hR, ?_⟩
   rcases hk with ⟨k, hx⟩ | ⟨k, hx⟩ | ⟨k, hx, s, hs, hl, he⟩
-  · exact Or.inl ⟨h0.trans k, hx⟩
-  · exact Or.inr (Or.inl ⟨h0.trans k, hx⟩)
+  · simp_all
+  · simp_all
   · refine Or.inr (Or.inr ⟨h0.trans k, hx, s, ?_, hl, he⟩)
     have e1 : r' + 1 + 1 = r' + 2 := by omega
     have e2 : r + 1 + 1 = r + 2 := by omega
     have e3 : r' + 1 + 2 = r' + 3 := by omega
     have e4 : r + 1 + 2 = r + 3 := by omega
-    exact NFLoc.symPtIn_copy hs h1 (by rw [e1, e2]; exact h2) (by rw [e3, e4]; exact h3)
+    exact NFLoc.symPtIn_copy hs h1 (by omega) (by omega)
 
 /-! ## Abscissae -/
 
@@ -105,7 +99,7 @@ theorem xLess_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) (c : Config) (hw : Word
   have bB := hB.bounds
   have fr : ∀ v, FrameB (Bkb dst) c ({ c with nreg := upd c.nreg dst v } : Config) := fun v =>
     ⟨fun r hr => by
-      simp only [Bkb, Bool.or_eq_false_iff, beq_eq_false_iff_ne] at hr
+      simp [Bkb] at hr
       simp [hr.2], fun _ _ => rfl, rfl, rfl, rfl⟩
   unfold xLess
   by_cases a0 : c.nreg a < c.nreg K1
@@ -115,17 +109,16 @@ theorem xLess_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) (c : Config) (hw : Word
     by_cases b0 : c.nreg b < c.nreg K1
     · have hxb : xb = -R := by
         rcases hB.2 with ⟨_, h⟩ | ⟨h', _⟩ | ⟨h', _⟩ <;> [exact h; omega; omega]
-      obtain ⟨bt, ex⟩ := bit_const (P := P) c hw (by omega) dst 0 (by norm_num)
+      obtain ⟨bt, ex⟩ := bit_const c hw (by omega) dst 0 (by norm_num)
         (p := xa < xb) (by rw [hxa, hxb]; simp)
       exact ⟨_, _, .ifLtN_true a0 (.ifLtN_true b0 ex), by norm_num, bt, fr 0⟩
     · have hlt : xa < xb := by
         rcases hB.2 with ⟨h', _⟩ | ⟨_, h⟩ | ⟨_, hx, s, -, -, -⟩
         · omega
-        · rw [hxa, h]; linarith
+        · linarith
         · rcases hok with hne | ⟨-, hs⟩
-          · rw [hxa] at hne ⊢; exact lt_of_le_of_ne bB.1 hne
-          · rw [hxa]; exact (abs_lt.1 (hs (by omega))).1
-      obtain ⟨bt, ex⟩ := bit_const (P := P) c hw (by omega) dst 1 le_rfl (p := xa < xb)
+          all_goals grind
+      obtain ⟨bt, ex⟩ := bit_const c hw (by omega) dst 1 le_rfl (p := xa < xb)
         ⟨fun _ => hlt, fun _ => rfl⟩
       exact ⟨_, _, .ifLtN_true a0 (.ifLtN_false b0 ex), by norm_num, bt, fr 1⟩
   by_cases a2 : c.nreg K1 < c.nreg a
@@ -147,11 +140,7 @@ theorem xLess_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) (c : Config) (hw : Word
   by_cases b2 : c.nreg K1 < c.nreg b
   · have hxb : xb = R := by
       rcases hB.2 with ⟨h', _⟩ | ⟨_, h⟩ | ⟨h', _⟩ <;> [omega; exact h; omega]
-    have hlt : xa < xb := by
-      rw [hxb]
-      rcases hok with hne | ⟨hs, -⟩
-      · rw [hxb] at hne; exact lt_of_le_of_ne (abs_le.1 hxa).2 hne
-      · exact (abs_lt.1 (hs ka)).2
+    have hlt : xa < xb := by grind
     obtain ⟨bt, ex⟩ := bit_const (P := P) c hw (by omega) dst 1 le_rfl (p := xa < xb)
       ⟨fun _ => hlt, fun _ => rfl⟩
     exact ⟨_, _, .ifLtN_false a0 (.ifLtN_false a2 (.ifLtN_false b0 (.ifLtN_true b2 ex))),
@@ -182,7 +171,7 @@ theorem HRecS.bounds {c : Config} {r : ℕ} {y R : ℝ} (hR : 0 < R) (h : HRecS 
   rcases h with ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, hy, -⟩
   · constructor <;> linarith
   · constructor <;> linarith
-  · exact ⟨(abs_lt.1 hy).1.le, (abs_lt.1 hy).2.le⟩
+  · grind
 
 theorem HRecS.copy {c c' : Config} {r r' : ℕ} {y R : ℝ} (h : HRecS P c r y R)
     (h0 : c'.nreg r' = c.nreg r) (h1 : c'.nreg (r' + 1) = c.nreg (r + 1))
@@ -211,7 +200,7 @@ theorem hLess_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) (c : Config) (hw : Word
   have bB := hB.bounds hR
   have fr : ∀ v, FrameB (Bkb dst) c ({ c with nreg := upd c.nreg dst v } : Config) := fun v =>
     ⟨fun r hr => by
-      simp only [Bkb, Bool.or_eq_false_iff, beq_eq_false_iff_ne] at hr
+      simp [Bkb] at hr
       simp [hr.2], fun _ _ => rfl, rfl, rfl, rfl⟩
   unfold hLess
   by_cases a0 : c.nreg a < c.nreg K1
@@ -220,15 +209,15 @@ theorem hLess_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) (c : Config) (hw : Word
     by_cases b0 : c.nreg b < c.nreg K1
     · have hyb : yb = -R := by
         rcases hB with ⟨_, h⟩ | ⟨h', _⟩ | ⟨h', _⟩ <;> [exact h; omega; omega]
-      obtain ⟨bt, ex⟩ := bit_const (P := P) c hw (by omega) dst 0 (by norm_num)
+      obtain ⟨bt, ex⟩ := bit_const c hw (by omega) dst 0 (by norm_num)
         (p := ya < yb) (by rw [hya, hyb]; simp)
       exact ⟨_, _, .ifLtN_true a0 (.ifLtN_true b0 ex), by norm_num, bt, fr 0⟩
     · have hlt : ya < yb := by
         rcases hB with ⟨h', _⟩ | ⟨_, h⟩ | ⟨_, hy, -⟩
         · omega
-        · rw [hya, h]; linarith
-        · rw [hya]; exact (abs_lt.1 hy).1
-      obtain ⟨bt, ex⟩ := bit_const (P := P) c hw (by omega) dst 1 le_rfl (p := ya < yb)
+        · linarith
+        · grind
+      obtain ⟨bt, ex⟩ := bit_const c hw (by omega) dst 1 le_rfl (p := ya < yb)
         ⟨fun _ => hlt, fun _ => rfl⟩
       exact ⟨_, _, .ifLtN_true a0 (.ifLtN_false b0 ex), by norm_num, bt, fr 1⟩
   by_cases a2 : c.nreg K1 < c.nreg a
@@ -331,7 +320,7 @@ theorem hEq_exec (hG : GoodEnv P) (hW : 1 ≤ W) (c : Config) (hw : WordsBounded
     constructor
     · intro he
       by_contra hne
-      exact hD _ _ (by rw [hQn]; exact la) (by rw [hQn]; exact lb) hne he
+      exact hD _ _ (by omega) (by omega) hne he
     · intro he; rw [he]
   by_cases t5 : c.nreg (a + 2) < c.nreg (b + 2)
   · obtain ⟨c₂, e, bt, h⟩ := fin 0 (by norm_num) ⟨fun h => absurd h (by norm_num),

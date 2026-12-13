@@ -24,7 +24,6 @@ section kept
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 8000000 in
 open Classical in
 /-- **A kept chord.** -/
 theorem keptS_exec (d : Config) (hw : WordsBounded W d) (hG : GoodEnv P) {li : Bool}
@@ -81,13 +80,12 @@ theorem keptS_exec (d : Config) (hw : WordsBounded W d) (hG : GoodEnv P) {li : B
       d1.nreg 217070 = d.nreg 217055 ∧ d1.nreg 217071 = d.nreg 217056 ∧
       d1.nreg 217072 = d.nreg 217057 ∧ d1.nreg 217080 = d.nreg 217070 ∧
       d1.nreg 217081 = d.nreg 217071 ∧ d1.nreg 217082 = d.nreg 217072 := by
-    exec_block
-    refine ⟨by omega, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> config_simp
+    exec_block_auto
   have f1 : FrameB (fun r => decide ((217070 ≤ r ∧ r ≤ 217072) ∨ (217080 ≤ r ∧ r ≤ 217082))) d d1 :=
-    exec_frameB e1 (by decide)
+    exec_frameB e1
   have hw1 := e1.wb_right
   have q1 : ∀ r, r < 217070 ∨ (217072 < r ∧ r < 217080) ∨ 217082 < r → d1.nreg r = d.nreg r :=
-    fun r hr => f1.1 r (by simp only [decide_eq_false_iff_not]; omega)
+    fun r hr => f1.1 r (by simp; omega)
   have enc1 : Enc d1 sL := by rw [enc_iff, a70, a71, a72]; exact encL
   -- step 2: left interior edge
   obtain ⟨d2, k2, e2, hk2, v2, f2⟩ := peS_exec (P := P) d1 hw1 hsL enc1 hnW
@@ -100,10 +98,9 @@ theorem keptS_exec (d : Config) (hw : WordsBounded W d) (hG : GoodEnv P) {li : B
         .copyN 217072 217082]) d2 d3 k3 ∧ k3 ≤ 4 ∧
       d3.nreg 217084 = d2.nreg 217100 ∧ d3.nreg 217070 = d2.nreg 217080 ∧
       d3.nreg 217071 = d2.nreg 217081 ∧ d3.nreg 217072 = d2.nreg 217082 := by
-    exec_block
-    refine ⟨by omega, ?_, ?_, ?_, ?_⟩ <;> config_simp
+    exec_block_auto
   have f3 : FrameB (fun r => decide ((217070 ≤ r ∧ r ≤ 217072) ∨ r = 217084)) d2 d3 :=
-    exec_frameB e3 (by decide)
+    exec_frameB e3
   have hw3 := e3.wb_right
   have enc3 : Enc d3 sR := by
     refine encR.congr ?_ ?_ ?_
@@ -113,8 +110,8 @@ theorem keptS_exec (d : Config) (hw : WordsBounded W d) (hG : GoodEnv P) {li : B
   -- globals in `d3`
   have q3 : ∀ r, (r < 217070 ∨ (217072 < r ∧ r < 217080) ∨ (217087 < r ∧ r < 217100)) →
       d3.nreg r = d.nreg r := fun r hr => by
-    rw [f3.1 _ (by simp only [decide_eq_false_iff_not]; omega),
-      f2.1 _ (by simp only [Bpe, decide_eq_false_iff_not]; omega), q1 _ (by omega)]
+    rw [f3.1 _ (by simp; omega),
+      f2.1 _ (by simp [Bpe]; omega), q1 _ (by omega)]
   -- step 4: right interior edge
   obtain ⟨d4, k4, e4, hk4, v4, f4⟩ := peS_exec (P := P) d3 hw3 hsR enc3 hnW
     (by rw [q3 _ (by omega), h20]) (by rw [q3 _ (by omega), h26]) (by rw [q3 _ (by omega), h27])
@@ -128,12 +125,12 @@ theorem keptS_exec (d : Config) (hw : WordsBounded W d) (hG : GoodEnv P) {li : B
     exec_block
     refine ⟨by omega, ?_, ?_, ?_⟩ <;> config_simp
   have f5 : FrameB (fun r => decide (r = 217085 ∨ r = 217110 ∨ r = 217111)) d4 d5 :=
-    exec_frameB e5 (by decide)
+    exec_frameB e5
   have hw5 := e5.wb_right
   have q5 : ∀ r, (r < 217070 ∨ (217072 < r ∧ r < 217080) ∨ (217087 < r ∧ r < 217100)) →
       d5.nreg r = d.nreg r := fun r hr => by
-    rw [f5.1 _ (by simp only [decide_eq_false_iff_not]; omega),
-      f4.1 _ (by simp only [Bpe, decide_eq_false_iff_not]; omega), q3 _ hr]
+    rw [f5.1 _ (by simp; omega),
+      f4.1 _ (by simp [Bpe]; omega), q3 _ hr]
   have m5 : d5.nmem = d.nmem := by
     rw [f5.2.2.1, f4.2.2.1, f3.2.2.1, f2.2.2.1, f1.2.2.1]
   have eL : d5.nreg 217084 = pEdge li (Qof P).n sL := by
@@ -159,12 +156,12 @@ theorem keptS_exec (d : Config) (hw : WordsBounded W d) (hG : GoodEnv P) {li : B
     exec_block
     refine ⟨by omega, ?_, ?_, ?_⟩ <;> config_simp
   have f7 : FrameB (fun r => decide (r = 217086 ∨ r = 217110 ∨ r = 217111)) d6 d7 :=
-    exec_frameB e7 (by decide)
+    exec_frameB e7
   have hw7 := e7.wb_right
   have q7 : ∀ r, (r < 217070 ∨ (217072 < r ∧ r < 217080) ∨ (217087 < r ∧ r < 217100)) →
       d7.nreg r = d.nreg r := fun r hr => by
-    rw [f7.1 _ (by simp only [decide_eq_false_iff_not]; omega),
-      f6.1 _ (by simp only [Bbkt, decide_eq_false_iff_not]; omega), q5 _ hr]
+    rw [f7.1 _ (by simp; omega),
+      f6.1 _ (by simp [Bbkt]; omega), q5 _ hr]
   have m7 : d7.nmem = d.nmem := by rw [f7.2.2.1, f6.2.2.1, m5]
   -- step 8: right bucket
   obtain ⟨d8, k8, e8, hk8, ⟨tR, htR, honR, v8⟩, f8⟩ := bktS_exec (P := P) d7 hw7 hG (li := li)
@@ -181,7 +178,7 @@ theorem keptS_exec (d : Config) (hw : WordsBounded W d) (hG : GoodEnv P) {li : B
   -- values in `d8`
   have q8 : ∀ r, (r < 217070 ∨ (217072 < r ∧ r < 217080) ∨ (217087 < r ∧ r < 217100)) →
       d8.nreg r = d.nreg r := fun r hr => by
-    rw [f8.1 _ (by simp only [Bbkt, decide_eq_false_iff_not]; omega), q7 _ hr]
+    rw [f8.1 _ (by simp [Bbkt]; omega), q7 _ hr]
   have m8 : d8.nmem = d.nmem := by rw [f8.2.2.1, m7]
   have r45 : d8.nreg 217045 = LxB + 3 * cnt := by rw [q8 _ (by omega), h45]
   have r46 : d8.nreg 217046 = BkB + 2 * cnt := by rw [q8 _ (by omega), h46]
@@ -214,11 +211,9 @@ theorem keptS_exec (d : Config) (hw : WordsBounded W d) (hG : GoodEnv P) {li : B
     refine ⟨by omega, ?_, ?_, ?_, ?_⟩ <;> config_simp
     · rw [m8, r45, r27, r46, r50, r84, r85, r86, kR,
         show LxB + 3 * cnt + 1 + 1 = LxB + 3 * cnt + 2 by omega]
-    · omega
-    · omega
-    · omega
+    all_goals omega
   have ex : Exec P W keptS d d9 (k1 + (k2 + (k3 + (k4 + (k5 + (k6 + (k7 + (k8 + k9)))))))) := by
-    simp only [keptS, seqs_cons₂, seqs_one]
+    simp [keptS, seqs_cons₂, seqs_one]
     exact .seq e1 (.seq e2 (.seq e3 (.seq e4 (.seq e5 (.seq e6 (.seq e7 (.seq e8 e9)))))))
   have hk : k1 + (k2 + (k3 + (k4 + (k5 + (k6 + (k7 + (k8 + k9))))))) ≤ 604 * nRA + 120 := by
     omega

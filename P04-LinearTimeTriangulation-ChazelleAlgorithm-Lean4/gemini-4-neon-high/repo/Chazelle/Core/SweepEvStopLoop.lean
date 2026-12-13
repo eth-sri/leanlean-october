@@ -51,7 +51,7 @@ theorem slInc_irs (hK : Consts c₀) : ∀ (n : ℕ) {c : Config}, IInv W c₀ c
       refine IRS.ofExec hI ex le_rfl (fun r _ hr => ?_) rfl (fun _ _ => rfl) rfl rfl
         (by dsimp only; rw [upd_same]; omega) (by dsimp only; rw [upd_same, k1]) rfl
       dsimp only; rw [upd_other _ _ _ hr]
-    refine (IRS.seq (K₂ := n) h1 ?_).mono (by omega) (fun _ h => h)
+    refine (IRS.seq (K₂ := n) h1 ?_).weaken
     rintro c₁ hI₁ - - rfl
     have hA : ({ c with nreg := upd c.nreg ALLOC (c.nreg ALLOC + c.nreg K1) } : Config).nreg ALLOC =
         c.nreg ALLOC + 1 := by dsimp only; rw [upd_same, k1]
@@ -74,7 +74,7 @@ theorem slRawV_congr {J : Merge.Junction} {N : NF} {m m' : ℕ → ℕ} {RB i : 
     unfold rawAux
     rw [h 6 (by norm_num), h 7 (by norm_num), h 8 (by norm_num), h 9 (by norm_num),
       h 10 (by norm_num)]
-  unfold RawV at *; rw [e1, e2, e3]; exact hv
+  unfold RawV at *; rwa [e1, e2, e3]
 
 /-- **The invariant of the origin loop** (`M1` the configuration after `md2Init`, the raw array
 at `A0 = M1.ALLOC`, `u` codes done, the set `D` of done codes). -/
@@ -99,9 +99,7 @@ theorem slpOrgR_S2R {r : ℕ} (h : SOrgR r) : S2R r := by
   rcases h with h | h | h | h | h
   · exact Or.inl h
   · right; right; subst h; unfold gRC sw; omega
-  · right; right; unfold sw at *; omega
-  · right; right; unfold sw at *; omega
-  · right; right; unfold sw at *; omega
+  all_goals (right; right; unfold sw at *; omega)
 
 /-- The model context of `C₂` along the invariant. -/
 theorem SlpInv.ctx {J : Merge.Junction} {N₂ : NF} {c M1 c' : Config} {u : ℕ}
@@ -110,11 +108,11 @@ theorem SlpInv.ctx {J : Merge.Junction} {N₂ : NF} {c M1 c' : Config} {u : ℕ}
     (hIM : IInv W c₀ M1) (hI' : IInv W c₀ c') :
     MCtx P W J.right N₂ (c₀.nreg TBR) gMD2 gCD2 (sw 4) c' := by
   have hA1 : M1.nreg ALLOC ≤ c'.nreg ALLOC := by have := hS.room; omega
-  refine hctx.transport (fun r hr => ?_) (fun a ha => hS.memM a ha) hA1
+  refine hctx.transport (fun r hr => ?_) hS.memM hA1
   rcases hr with rfl | rfl | rfl | rfl | rfl
   · exact hS.regM.1
   · exact hS.regM.2
-  · exact (hI'.hin _ (by unfold IFix sw; omega)).trans (hIM.hin _ (by unfold IFix sw; omega)).symm
+  · exact (hI'.hin _).trans (hIM.hin _).symm
   · exact (hI'.hin _ (by unfold IFix TBR sw; omega)).trans
       (hIM.hin _ (by unfold IFix TBR sw; omega)).symm
   · exact (hI'.hin _ (by unfold IFix TLR sw; omega)).trans
@@ -136,11 +134,11 @@ theorem slOrg_step {J : Merge.Junction} {N₂ : NF} {M1 c' c'' : Config} {u : �
     fun i hi j hj => o5 _ (by have := hS.room; have := hS.cnt; nlinarith) (Or.inl (by nlinarith))
   have hR : ∀ r, 240000 ≤ r → r < 250000 → ¬ SOrgR r → c''.nreg r = c'.nreg r := fun r h1 h2 h3 =>
     o7 r (not_oracle_sw h1 h2) h3 (by unfold ALLOC; omega)
-  have rB : c''.nreg gRB = c'.nreg gRB := hR _ (by unfold gRB sw; omega) (by unfold gRB sw; omega)
+  have rB := hR gRB (by decide) (by decide)
     (by unfold SOrgR gRB gRC sw; omega)
-  have rM : c''.nreg gMD2 = c'.nreg gMD2 := hR _ (by unfold gMD2 sw; omega)
+  have rM := hR gMD2 (by decide)
     (by unfold gMD2 sw; omega) (by unfold SOrgR gMD2 gRC sw; omega)
-  have rC : c''.nreg gCD2 = c'.nreg gCD2 := hR _ (by unfold gCD2 sw; omega)
+  have rC := hR gCD2 (by decide)
     (by unfold gCD2 sw; omega) (by unfold SOrgR gCD2 gRC sw; omega)
   refine ⟨⟨by rw [rB, hS.rb], by have := hS.room; omega, by omega,
     fun i hi => ?_, fun kind k b hD hOD p t hA hL => ?_, fun a ha => ?_,
@@ -167,14 +165,14 @@ theorem SlpInv.regChange {J : Merge.Junction} {N₂ : NF} {c M1 c' c'' : Config}
     (hr : ∀ r, ¬ (sw 4010 ≤ r ∧ r < sw 5000) → c''.nreg r = c'.nreg r)
     (hm : c''.nmem = c'.nmem) : SlpInv P J N₂ c M1 u D c'' := by
   have e : ∀ r, r < sw 4010 → c''.nreg r = c'.nreg r := fun r hr' => hr r (by omega)
-  have eA : c''.nreg ALLOC = c'.nreg ALLOC := e _ (by unfold ALLOC sw; omega)
-  have eB : c''.nreg gRB = c'.nreg gRB := e _ (by unfold gRB sw; omega)
-  have eC : c''.nreg gRC = c'.nreg gRC := e _ (by unfold gRC sw; omega)
+  have eA := e ALLOC (by decide)
+  have eB := e gRB (by decide)
+  have eC := e gRC (by decide)
   refine ⟨by rw [eB]; exact h.rb, by rw [eA]; exact h.room, by rw [eC]; exact h.cnt,
     fun i hi => by rw [hm]; exact h.valid i (by rw [← eC]; exact hi),
     fun kind k b hD hOD p t hA hL => ?_, fun a ha => by rw [hm]; exact h.memM a ha,
-    ⟨by rw [e _ (by unfold gMD2 sw; omega)]; exact h.regM.1,
-      by rw [e _ (by unfold gCD2 sw; omega)]; exact h.regM.2⟩, fun r h0 h1 h2 => ?_⟩
+    ⟨by rw [e _ (by decide)]; exact h.regM.1,
+      by rw [e _ (by decide)]; exact h.regM.2⟩, fun r h0 h1 h2 => ?_⟩
   · obtain ⟨i, hi, e1⟩ := h.compl kind k b hD hOD p t hA hL
     exact ⟨i, by rw [eC]; exact hi, by rw [hm]; exact e1⟩
   · rw [← h.regs r h0 h1 h2]
@@ -200,16 +198,15 @@ theorem slCode_irs {J : Merge.Junction} {N₂ : NF} {c₁ M1 : Config} {o : Stmt
     IRS P W c₀ (slCode o kd ins b) c (3 + Ko kd) (fun c' => SlpInv P J N₂ c₁ M1 (u + 1)
       (fun kind k b' => D kind k b' ∨ (kind = kd ∧ k = kv ∧ b' = b)) c' ∧
       c'.nreg slK = c.nreg slK ∧ c'.nreg slN = c.nreg slN ∧ c'.nreg slV = c.nreg slV) := by
-  have hKc := hA0.fix hI
   have ok : okB W c.nmem [.constN oKd kd, ins, .constN oB b] c.nreg := by
     rcases hins with ⟨rfl, -⟩ | ⟨rfl, -⟩
-    · exact ⟨⟨iscr_sw (by unfold oKd sw; omega) (by unfold oKd sw; omega), by omega⟩,
-        ⟨iscr_sw (by unfold oKk sw; omega) (by unfold oKk sw; omega), by omega⟩,
-        ⟨iscr_sw (by unfold oB sw; omega) (by unfold oB sw; omega), by omega⟩, trivial⟩
-    · exact ⟨⟨iscr_sw (by unfold oKd sw; omega) (by unfold oKd sw; omega), by omega⟩,
-        iscr_sw (by unfold oKk sw; omega) (by unfold oKk sw; omega),
-        ⟨iscr_sw (by unfold oB sw; omega) (by unfold oB sw; omega), by omega⟩, trivial⟩
-  refine (IRS.seq (K₂ := Ko kd) (IRS.block _ hI ok) ?_).mono (by simp) (fun _ h => h)
+    · exact ⟨⟨iscr_sw, by omega⟩,
+        ⟨iscr_sw, by omega⟩,
+        ⟨iscr_sw, by omega⟩, trivial⟩
+    · exact ⟨⟨iscr_sw, by omega⟩,
+        iscr_sw,
+        ⟨iscr_sw, by omega⟩, trivial⟩
+  refine (IRS.seq (K₂ := Ko kd) (IRS.block _ hI ok) ?_).weaken
   rintro c₂ hI₂ - - hc2
   have vals : c₂.nreg oKd = kd ∧ c₂.nreg oKk = kv ∧ c₂.nreg oB = b ∧
       (∀ r, r ≠ oKd → r ≠ oKk → r ≠ oB → c₂.nreg r = c.nreg r) ∧ c₂.nmem = c.nmem := by
@@ -221,11 +218,11 @@ theorem slCode_irs {J : Merge.Junction} {N₂ : NF} {c₁ M1 : Config} {o : Stmt
       refine ⟨trivial, trivial, trivial, fun r h1 h2 h3 => ?_, trivial⟩
       simp only [h1, h2, h3, ite_false]
   obtain ⟨v1, v2, v3, v4, v5⟩ := vals
-  have hS2 : SlpInv P J N₂ c₁ M1 u D c₂ := hS.regChange (fun r hr => v4 r
+  have hS2 := hS.regChange (fun r hr => v4 r
     (fun h => hr (by subst h; unfold oKd sw; omega)) (fun h => hr (by subst h; unfold oKk sw; omega))
     (fun h => hr (by subst h; unfold oB sw; omega))) v5
-  have hA2 : c₂.nreg ALLOC = c.nreg ALLOC := v4 _ (by unfold oKd ALLOC sw; omega)
-    (by unfold oKk ALLOC sw; omega) (by unfold oB ALLOC sw; omega)
+  have hA2 : c₂.nreg ALLOC = c.nreg ALLOC := v4 _ (by decide)
+    (by decide) (by decide)
   have hO2 := hO c₂ hI₂ (hS2.ctx hctx hIM hI₂) (by rw [v1]; exact hkd) (by rw [v3]; exact hb)
     (by rw [v1, v2]; exact hk) (by rw [hS2.rb]; exact hIM.hA)
     (by rw [hS2.rb]; have := hS2.room; have := hS2.cnt; omega)
@@ -235,15 +232,15 @@ theorem slCode_irs {J : Merge.Junction} {N₂ : NF} {c₁ M1 : Config} {o : Stmt
   obtain ⟨h1, h2⟩ := slOrg_step hS2 hu hc'
   rw [v1, v2, v3] at h1
   refine ⟨h1, ?_, ?_, ?_⟩
-  · rw [h2 _ (not_oracle_sw (by unfold slK sw; omega) (by unfold slK sw; omega))
+  · rw [h2 _ (not_oracle_sw (by decide) (by decide))
       (by unfold SOrgR slK gRC sw; omega) (by unfold slK ALLOC sw; omega),
-      v4 _ (by unfold slK oKd sw; omega) (by unfold slK oKk sw; omega) (by unfold slK oB sw; omega)]
-  · rw [h2 _ (not_oracle_sw (by unfold slN sw; omega) (by unfold slN sw; omega))
+      v4 _ (by decide) (by decide) (by decide)]
+  · rw [h2 _ (not_oracle_sw (by decide) (by decide))
       (by unfold SOrgR slN gRC sw; omega) (by unfold slN ALLOC sw; omega),
-      v4 _ (by unfold slN oKd sw; omega) (by unfold slN oKk sw; omega) (by unfold slN oB sw; omega)]
-  · rw [h2 _ (not_oracle_sw (by unfold slV sw; omega) (by unfold slV sw; omega))
+      v4 _ (by decide) (by decide) (by decide)]
+  · rw [h2 _ (not_oracle_sw (by decide) (by decide))
       (by unfold SOrgR slV gRC sw; omega) (by unfold slV ALLOC sw; omega),
-      v4 _ (by unfold slV oKd sw; omega) (by unfold slV oKk sw; omega) (by unfold slV oB sw; omega)]
+      v4 _ (by decide) (by decide) (by decide)]
 
 
 /-- The allocation of the raw array: `44` words per round, `slV` rounds. -/
@@ -256,32 +253,29 @@ theorem slAlloc_irs (hK : Consts c₀) (hI : IInv W c₀ c) (h0 : c.nreg slK = 0
       c'.nreg ALLOC = c.nreg ALLOC + 44 * c.nreg slV ∧ c'.nreg slK = c.nreg slV ∧
       (∀ r, r ≠ slK → r ≠ ALLOC → c'.nreg r = c.nreg r) ∧ c'.nmem = c.nmem) := by
   set V := c.nreg slV
-  have hVW : V ≤ W := by omega
   refine (IRS.while (Kb := 45) (fun c' => c'.nreg ALLOC = c.nreg ALLOC + 44 * c'.nreg slK ∧
       c'.nreg slK ≤ V ∧ (∀ r, r ≠ slK → r ≠ ALLOC → c'.nreg r = c.nreg r) ∧ c'.nmem = c.nmem)
       (fun c' => V - c'.nreg slK) ?_ ?_ hI ⟨by rw [h0]; ring, by omega, fun _ _ _ => rfl, rfl⟩
       (by rw [h0]; omega)).mono (by rw [h0]; omega) ?_
   · rintro c' ⟨-, -, hr, -⟩ ht
-    rw [hr slV (by unfold slV slK sw; omega) (by unfold slV ALLOC sw; omega)] at ht; omega
+    rw [hr slV (by decide) (by decide)] at ht; omega
   · rintro c' hI' ⟨a1, a2, a3, a4⟩ ht hroom'
-    have hV' : c'.nreg slV = V := a3 slV (by unfold slV slK sw; omega) (by unfold slV ALLOC sw; omega)
+    have hV' := a3 slV (by decide) (by decide)
     rw [hV'] at ht
     refine IRS.seq (K₂ := 1) (slInc_irs hK 44 hI' (by omega)) ?_
     rintro c₁ hI₁ - - ⟨b1, b2, b3⟩
-    have k1 : c₁.nreg K1 = 1 := (hK.fix hI₁).2.1
-    have hk1 : c₁.nreg slK = c'.nreg slK := b2 _ (by unfold slK ALLOC sw; omega)
-    refine (IRS.block [.addN slK slK K1] hI₁ ⟨⟨iscr_sw (by unfold slK sw; omega)
-      (by unfold slK sw; omega), by rw [k1, hk1]; omega⟩, trivial⟩).mono le_rfl ?_
+    have k1 := (hK.fix hI₁).2.1
+    have hk1 : c₁.nreg slK = c'.nreg slK := b2 _ (by decide)
+    refine (IRS.block [.addN slK slK K1] hI₁ ⟨⟨iscr_sw, by rw [k1, hk1]; omega⟩, trivial⟩).mono le_rfl ?_
     rintro c'' rfl
-    have v : ∀ r, r ≠ slK → regB c₁.nmem [.addN slK slK K1] c₁.nreg r = c₁.nreg r := by
-      intro r hr; simp only [regB, regI]; exact upd_other _ _ _ hr
+    have v : ∀ r, r ≠ slK → regB c₁.nmem [.addN slK slK K1] c₁.nreg r = c₁.nreg r := by simp [regB, regI, upd]; grind
     have vk : regB c₁.nmem [.addN slK slK K1] c₁.nreg slK = c'.nreg slK + 1 := by
-      simp only [regB, regI, upd_same, k1, hk1]
+      simp [regB, regI, k1, hk1]
     dsimp only
-    refine ⟨⟨by rw [v _ (by unfold slK ALLOC sw; omega), b1, a1, vk]; ring, by rw [vk]; omega,
+    refine ⟨⟨by rw [v _ (by decide), b1, a1, vk]; ring, by rw [vk]; omega,
       fun r h1 h2 => by rw [v r h1, b2 r h2, a3 r h1 h2], by rw [b3, a4]⟩, by rw [vk]; omega⟩
   · rintro c' ⟨⟨a1, a2, a3, a4⟩, a5⟩
-    have hV' : c'.nreg slV = V := a3 slV (by unfold slV slK sw; omega) (by unfold slV ALLOC sw; omega)
+    have hV' := a3 slV (by decide) (by decide)
     rw [hV'] at a5
     have : c'.nreg slK = V := by omega
     exact ⟨by rw [a1, this], this, a3, a4⟩
@@ -324,24 +318,21 @@ theorem slKLoop_irs {J : Merge.Junction} {N₂ : NF} {c₁ M1 : Config} {o : Stm
     rw [hN'] at ht
     set k := c'.nreg slK with hk_def
     refine (IRS.seq (K₂ := 4 + Ko 1) (slCode_irs (kd := 1) (b := 0) hctx hO hK hIM hI' hS'
-      (Or.inr ⟨rfl, rfl⟩) (by norm_num) (by norm_num) (fun _ => ht) (by omega) (by omega)) ?_).mono
-      (by omega) (fun _ h => h)
+      (Or.inr ⟨rfl, rfl⟩) (by norm_num) (by norm_num) (fun _ => ht) (by omega) (by omega)) ?_).weaken
     rintro c₂ hI₂ - hA₂' ⟨hS₂, k2, n2, -⟩
     refine (IRS.seq (K₂ := 1) (slCode_irs (kd := 1) (b := 1) hctx hO hK hIM hI₂ hS₂
       (Or.inr ⟨rfl, rfl⟩) (by norm_num) (by norm_num) (fun _ => by rw [k2]; exact ht)
-      (by omega) (by omega)) ?_).mono (by omega) (fun _ h => h)
+      (by omega) (by omega)) ?_).weaken
     rintro c₃ hI₃ - - ⟨hS₃, k3, n3, -⟩
-    have k1 : c₃.nreg K1 = 1 := (hK.fix hI₃).2.1
-    refine (IRS.block [.addN slK slK K1] hI₃ ⟨⟨iscr_sw (by unfold slK sw; omega)
-      (by unfold slK sw; omega), by rw [k1, k3, k2]; omega⟩, trivial⟩).mono le_rfl ?_
+    have k1 := (hK.fix hI₃).2.1
+    refine (IRS.block [.addN slK slK K1] hI₃ ⟨⟨iscr_sw, by rw [k1, k3, k2]; omega⟩, trivial⟩).mono le_rfl ?_
     rintro c'' rfl
-    have v : ∀ r, r ≠ slK → regB c₃.nmem [.addN slK slK K1] c₃.nreg r = c₃.nreg r := by
-      intro r hr; simp only [regB, regI]; exact upd_other _ _ _ hr
+    have v : ∀ r, r ≠ slK → regB c₃.nmem [.addN slK slK K1] c₃.nreg r = c₃.nreg r := by simp [regB, regI, upd]; grind
     have vk : regB c₃.nmem [.addN slK slK K1] c₃.nreg slK = k + 1 := by
-      simp only [regB, regI, upd_same, k1, k3, k2, hk_def]
+      simp [regB, regI, k1, k3, k2, hk_def]
     have hS₄ := hS₃.regChange (c'' := { c₃ with nreg := regB c₃.nmem [.addN slK slK K1] c₃.nreg })
       (fun r hr => v r (fun h => hr (by subst h; unfold slK sw; omega))) rfl
-    refine ⟨⟨?_, by dsimp only; rw [v _ (by unfold slN slK sw; omega), n3, n2, hN'],
+    refine ⟨⟨?_, by dsimp only; rw [v _ (by decide), n3, n2, hN'],
       by dsimp only; rw [vk]; omega⟩, by dsimp only; rw [vk]; omega⟩
     dsimp only at hS₄ ⊢
     rw [vk]
@@ -445,7 +436,7 @@ theorem stopTask_of (hO : OrgTask) (hS : SortTask) : StopTask := by
   -- the setup
   have hKc1 := hK.fix hI₁
   have hNW : NFWithin c₁.nmem (c₁.nreg (sw 4)) (c₀.nreg ALLOC) N₂ := by
-    rw [hI₁.hin _ (by unfold IFix sw; omega)]
+    rw [hI₁.hin _]
     exact E.hNW₂.transport fun b hb => hI₁.hm b hb
   have hK2m : c₁.nmem (c₁.nreg (sw 4)) = K₂ := hNW.holds.1
   have k2c : c₁.nreg K2 = 2 := hKc1.2.2.2.2.2.1
@@ -453,9 +444,9 @@ theorem stopTask_of (hO : OrgTask) (hS : SortTask) : StopTask := by
     simp only [slSetup, okB, okI, regI, gRB, gRC, slN, slV, slK, K2, ALLOC, sw, Nat.reduceAdd]
       at hK2m k2c ⊢
     simp only [upd, Nat.reduceEqDiff, ite_true, ite_false, hK2m, k2c]
-    refine ⟨iscr_sw (by norm_num) (by norm_num), ⟨iscr_sw (by norm_num) (by norm_num), by omega⟩,
-      iscr_sw (by norm_num) (by norm_num), ⟨iscr_sw (by norm_num) (by norm_num), ?_⟩,
-      ⟨iscr_sw (by norm_num) (by norm_num), by omega⟩, trivial⟩
+    refine ⟨iscr_sw, ⟨iscr_sw, by omega⟩,
+      iscr_sw, ⟨iscr_sw, ?_⟩,
+      ⟨iscr_sw, by omega⟩, trivial⟩
     have := hI₁.hw; omega
   refine IRS.seq (K₂ := R2) (IRS.block _ hI₁ okS) ?_
   rintro M1 hIM hAMa hAMb hM1
@@ -469,9 +460,9 @@ theorem stopTask_of (hO : OrgTask) (hS : SortTask) : StopTask := by
     refine ⟨trivial, trivial, trivial, trivial, trivial, fun r h1 h2 h3 h4 h5 => ?_, trivial⟩
     simp only [h1, h2, h3, h4, h5, ite_false]
   obtain ⟨v1, v2, v3, v4, v5, v6, v7⟩ := vals
-  have hAM : M1.nreg ALLOC = c₁.nreg ALLOC := v6 _ (by unfold gRB ALLOC sw; omega)
-    (by unfold gRC ALLOC sw; omega) (by unfold slN ALLOC sw; omega) (by unfold slV ALLOC sw; omega)
-    (by unfold slK ALLOC sw; omega)
+  have hAM := v6 ALLOC (by decide)
+    (by decide) (by decide) (by decide)
+    (by decide)
   have hctxM : MCtx P W J.right N₂ (c₀.nreg TBR) gMD2 gCD2 (sw 4) M1 := by
     refine hctx₁.transport (fun r hr => ?_) (fun a _ => by rw [v7]) (by rw [hAM])
     rcases hr with rfl | rfl | rfl | rfl | rfl <;>
@@ -485,19 +476,18 @@ theorem stopTask_of (hO : OrgTask) (hS : SortTask) : StopTask := by
     (by rw [v4, hR2]) (fun _ h => h)
   rintro c₃ hI₃ hA3a hA3b ⟨a3, k3, r3, m3⟩
   refine IRS.seq (K₂ := R4) (IRS.block [.constN slK 0] hI₃
-    ⟨⟨iscr_sw (by unfold slK sw; omega) (by unfold slK sw; omega), Nat.zero_le _⟩, trivial⟩) ?_
+    ⟨⟨iscr_sw, Nat.zero_le _⟩, trivial⟩) ?_
   rintro c₄ hI₄ hA4a hA4b hc4
-  have v4' : ∀ r, r ≠ slK → c₄.nreg r = c₃.nreg r := fun r hr => by
-    rw [hc4]; simp only [regB, regI]; exact upd_other _ _ _ hr
-  have k4 : c₄.nreg slK = 0 := by rw [hc4]; simp only [regB, regI, upd_same]
+  have v4' : ∀ r, r ≠ slK → c₄.nreg r = c₃.nreg r := by simp [hc4, regB, regI, upd]; grind
+  have k4 : c₄.nreg slK = 0 := by rw [hc4]; simp [regB, regI]
   have m4 : c₄.nmem = c₃.nmem := by rw [hc4]
   have r4 : ∀ r, r ≠ slK → r ≠ ALLOC → c₄.nreg r = M1.nreg r := fun r h1 h2 => by
     rw [v4' r h1, r3 r h1 h2]
   have hA4 : c₄.nreg ALLOC = M1.nreg ALLOC + 44 * (K₂ + 2) := by
-    rw [v4' _ (by unfold slK ALLOC sw; omega), a3, v4]
+    rw [v4' _ (by decide), a3, v4]
   have hS4 : SlpInv P J N₂ c M1 0 (fun _ _ _ => False) c₄ := by
-    refine ⟨by rw [r4 _ (by unfold gRB slK sw; omega) (by unfold gRB ALLOC sw; omega), v1, hAM],
-      by rw [hA4]; omega, by rw [r4 _ (by unfold gRC slK sw; omega) (by unfold gRC ALLOC sw; omega),
+    refine ⟨by rw [r4 _ (by decide) (by decide), v1, hAM],
+      by rw [hA4]; omega, by rw [r4 _ (by decide) (by decide),
       v2], fun i hi => ?_, fun _ _ _ h => h.elim, fun a _ => by rw [m4, m3],
       ⟨r4 _ (by unfold gMD2 slK sw; omega) (by unfold gMD2 ALLOC sw; omega),
         r4 _ (by unfold gCD2 slK sw; omega) (by unfold gCD2 ALLOC sw; omega)⟩,
@@ -609,7 +599,7 @@ theorem stopTask_of (hO : OrgTask) (hS : SortTask) : StopTask := by
     exact ⟨hpw, hk2, hb1, fun h => (hk1 h).1⟩
   · -- the auxiliary data
     intro i hi
-    simp only [List.length_map] at hi
+    simp [List.length_map] at hi
     rw [hget i hi, hget i hi]
     exact (hval _ (List.getElem_mem hi)).2.2
   · rw [hO11 a (by omega), hS9.memM a (by omega), hMc a ha]

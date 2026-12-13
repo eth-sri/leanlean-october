@@ -50,8 +50,8 @@ theorem no_label_of_pocket (hP : J.P.Simple) {S₂ : Set (Set Point)}
   rintro V ⟨d, hd, t, ht, hc, hf, -⟩
   have hC := corr_right0 J hP hS₂ hS₂f
   have hn := hC.n_pos
-  set n := (chainModel J.whole).W.n with hndef
-  set g := 6 + tpos J.whole J.m₁ with hgdef
+  set n := (chainModel J.whole).W.n
+  set g := 6 + tpos J.whole J.m₁
   have hg : g < n := hC.hg
   have hg0 : (0 : ℝ) ≤ (g : ℝ) := Nat.cast_nonneg _
   have hgn : (g : ℝ) < n := by exact_mod_cast hg
@@ -69,12 +69,8 @@ theorem no_label_of_pocket (hP : J.P.Simple) {S₂ : Set (Set Point)}
   have hyrl : (d : ℝ) + t < ((rL1 J + rL2 J : ℕ) : ℝ) := by
     have : (d : ℝ) + 1 ≤ ((rL1 J + rL2 J : ℕ) : ℝ) := by exact_mod_cast hd
     linarith [ht.2]
-  have hy0 : (0 : ℝ) < d + t := by have := ht.1; positivity
-  have hxy : (px : ℝ) + tx ≠ (((g + d) % n : ℕ) : ℝ) + t := by
-    intro h
-    have := congrArg (off n g) h
-    rw [hoy] at this
-    linarith
+  have hy0 : (0 : ℝ) < d + t := by grind
+  have hxy : (px : ℝ) + tx ≠ (((g + d) % n : ℕ) : ℝ) + t := by grind
   have hxa : (px : ℝ) + tx ≠ pa + ta := fun h => hcx ⟨e, he, pa, ta, hA, h⟩
   have hxb : (px : ℝ) + tx ≠ pb + tb := fun h => hcx ⟨e, he, pb, tb, hB, h⟩
   have hya : (((g + d) % n : ℕ) : ℝ) + t ≠ pa + ta := fun h => hc ⟨e, he, pa, ta, hA, h⟩
@@ -83,10 +79,8 @@ theorem no_label_of_pocket (hP : J.P.Simple) {S₂ : Set (Set Point)}
   rw [hoy, hBo]
   unfold Btw
   constructor
-  · intro _ h2
-    rcases h2 with ⟨h3, h4⟩ | ⟨h3, h4⟩ <;> linarith
-  · intro _
-    right; constructor <;> linarith
+  · grind
+  · grind
 
 /-- **The two attachments of a chord are its two ends**: the chord leaves them in opposite
 directions. -/
@@ -98,23 +92,23 @@ theorem dir_opposite {M : Model} (hM : WalkAx M) {e : Set Point} (he : e ∈ M.A
   obtain ⟨a', b', -, hcab', hend⟩ := end_of_not_mem hM he
   have hAe := hA.2.2.2.1
   have hBe := hB.2.2.2.1
-  have hAD : sidePt M.W pa ta ∉ M.D := hM.trace pa hA.1 ta hA.2.1 hA.2.2.1.le
-  have hBD : sidePt M.W pb tb ∉ M.D := hM.trace pb hB.1 tb hB.2.1 hB.2.2.1.le
+  have hAD := hM.trace pa hA.1 ta hA.2.1 hA.2.2.1.le
+  have hBD := hM.trace pb hB.1 tb hB.2.1 hB.2.2.1.le
   have hA' := hend _ hAe hAD
   have hB' := hend _ hBe hBD
   rw [hcab'] at hAe hBe ⊢
   intro z hz
   obtain ⟨s, hs0, hs1, rfl⟩ := Geometry.mem_segment_iff_lerp.1 hz
-  have ha'e : a' ∈ e := by rw [hcab']; exact Geometry.left_mem_segment _ _
-  have hb'e : b' ∈ e := by rw [hcab']; exact Geometry.right_mem_segment _ _
+  have ha'e : a' ∈ e := by grind
+  have hb'e : b' ∈ e := by grind
   have h1 := hdA a' ha'e
   have h2 := hdA b' hb'e
-  simp only [Geometry.lerp_fst]
+  simp [Geometry.lerp_fst]
   rcases hA' with hA' | hA' <;> rcases hB' with hB' | hB'
-  · exact absurd (hA'.trans hB'.symm) hAB
+  · simp_all
   · rw [hB']; rw [hA'] at h2; nlinarith
   · rw [hB']; rw [hA'] at h1; nlinarith
-  · exact absurd (hA'.trans hB'.symm) hAB
+  · simp_all
 
 /-- **The initial label**: the region faced just before the start of the `C₁` part (the copy of the
 shared vertex at offset `L`) has the label `λ₀` faced in the model of `C₂` just before the end of

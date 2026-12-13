@@ -31,18 +31,16 @@ theorem surj_range {N : ℕ} {f : ℕ → ℕ} (hlt : ∀ i, i < N → f i < N)
     (hinj : ∀ i j, i < N → j < N → f i = f j → i = j) : ∀ p, p < N → ∃ i, i < N ∧ f i = p := by
   intro p hp
   have := Finset.surjOn_of_injOn_of_card_le f (s := Finset.range N) (t := Finset.range N)
-    (fun i hi => by simp only [Finset.coe_range, Set.mem_Iio] at hi ⊢; exact hlt i hi)
+    (fun i hi => by simp [Finset.coe_range, Set.mem_Iio] at hi ⊢; exact hlt i hi)
     (fun i hi j hj h => by
-      simp only [Finset.coe_range, Set.mem_Iio] at hi hj; exact hinj i j hi hj h) le_rfl
+      simp [Finset.coe_range, Set.mem_Iio] at hi hj; exact hinj i j hi hj h) le_rfl
   obtain ⟨i, hi, hfi⟩ := this (by simp [hp] : p ∈ (Finset.range N : Set ℕ))
-  simp only [Finset.coe_range, Set.mem_Iio] at hi
-  exact ⟨i, hi, hfi⟩
+  grind
 
 section proofs
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 8000000 in
 /-- **Stage D.** -/
 theorem stageD_exec {g : GV} {c : Config} (hw : WordsBounded W c) (hG : GR g c)
     {lev hl blk : ℕ → ℕ}
@@ -87,7 +85,7 @@ theorem stageD_exec {g : GV} {c : Config} (hw : WordsBounded W c) (hG : GR g c)
     (by unfold FillRG; omega) (by omega) (by omega)
   have f1 : PFr StDRG (DMem g) c c1 := hf1.mono (fun r h => by unfold FillRG at h; unfold StDRG; omega)
     (fun a h => by unfold DMem; omega)
-  have hG1 : GR g c1 := hG.frame (fun r hr => f1.1 r (by unfold GRReg at hr; unfold StDRG; omega))
+  have hG1 := hG.frame (fun r hr => f1.1 r (by unfold GRReg at hr; unfold StDRG; omega))
   -- the inversion
   obtain ⟨c2, k2, e2, hk2, hw2, h800, h801, h802, hf2, hm2⟩ : ∃ c2 k2, Exec P W
       (block [.copyN 130800 130059, .copyN 130801 130062, .copyN 130802 130014]) c1 c2 k2 ∧
@@ -100,17 +98,17 @@ theorem stageD_exec {g : GV} {c : Config} (hw : WordsBounded W c) (hG : GR g c)
     simp only; unfold StDRG at hr
     repeat (rw [Machine.upd_other _ _ _ (by omega)])
   have f2 := f1.trans hf2
-  have hG2 : GR g c2 := hG.frame (fun r hr => f2.1 r (by unfold GRReg at hr; unfold StDRG; omega))
+  have hG2 := hG.frame (fun r hr => f2.1 r (by unfold GRReg at hr; unfold StDRG; omega))
   have rd2 := rd c2 f2
-  obtain ⟨c3, k3, e3, hk3, hw3, hf3, hinv3⟩ := invStmt_exec (P := P) hw2 hG2.one h800 h801 h802
+  obtain ⟨c3, k3, e3, hk3, hw3, hf3, hinv3⟩ := invStmt_exec hw2 hG2.one h800 h801 h802
     (fun i hi => by rw [rd2.1 _ (by omega)]; exact hpre_lt i hi)
     (fun i j hi hj h => hpre_inj i j hi hj (by rwa [rd2.1 _ (by omega), rd2.1 _ (by omega)] at h))
     (by omega) (by omega) (by omega) (by omega)
-  have f3 : PFr StDRG (DMem g) c c3 := f2.trans (hf3.mono (fun r h => by
+  have f3 := f2.trans (hf3.mono (fun r h => by
     unfold InvRG at h; unfold StDRG; omega) (fun a h => by unfold DMem; omega))
-  have hG3 : GR g c3 := hG.frame (fun r hr => f3.1 r (by unfold GRReg at hr; unfold StDRG; omega))
+  have hG3 := hG.frame (fun r hr => f3.1 r (by unfold GRReg at hr; unfold StDRG; omega))
   have rd3 := rd c3 f3
-  set inv : ℕ → ℕ := fun p => c3.nmem (g.base 32 + p) with hinvd
+  set inv : ℕ → ℕ  := fun p => c3.nmem (g.base 32 + p)
   have hinvpre : ∀ i, i < g.N → inv (c.nmem (g.base 29 + i)) = i := fun i hi => by
     have := hinv3 i hi; rw [rd2.1 _ (by omega)] at this; exact this
   have hsurj := surj_range hpre_lt hpre_inj
@@ -124,11 +122,11 @@ theorem stageD_exec {g : GV} {c : Config} (hw : WordsBounded W c) (hG : GR g c)
     rw [rd3.2 _ (by omega) (by omega)]; exact hhl l hl'
   have hblk3 : ∀ l, l < g.μ → c3.nmem (g.base 35 + l) = blk l := fun l hl' => by
     rw [rd3.2 _ (by omega) (by omega)]; exact hblk l hl'
-  obtain ⟨c4, k4, e4, hk4, hw4, hf4, hcnt4⟩ := bcS_exec (P := P) hw3 hG3 hlev3 hlt hhl3 hhl1 hblk3
+  obtain ⟨c4, k4, e4, hk4, hw4, hf4, hcnt4⟩ := bcS_exec hw3 hG3 hlev3 hlt hhl3 hhl1 hblk3
     hblt hW
-  have f4 : PFr StDRG (DMem g) c c4 := f3.trans (hf4.mono (fun r h => h)
+  have f4 := f3.trans (hf4.mono (fun r h => h)
     (fun a h => by unfold DMem; omega))
-  have hG4 : GR g c4 := hG.frame (fun r hr => f4.1 r (by unfold GRReg at hr; unfold StDRG; omega))
+  have hG4 := hG.frame (fun r hr => f4.1 r (by unfold GRReg at hr; unfold StDRG; omega))
   obtain ⟨c5, k5, e5, hk5, hw5, hf5, hcnt5⟩ := pfxS_exec (P := P) hw4 hG4 hcnt4 hW
   have f45 : PFr StDRG (fun a => g.base 42 ≤ a ∧ a < g.base 42 + g.μ) c3 c5 := hf4.trans hf5
   have f5 : PFr StDRG (DMem g) c c5 := f3.trans (f45.mono (fun r h => h)
@@ -150,7 +148,7 @@ theorem stageD_exec {g : GV} {c : Config} (hw : WordsBounded W c) (hG : GR g c)
     (fun l hl' => by rw [rd5.2 _ (by omega) (by omega)]; exact hblk l hl') hblt
     (fun v hv => ⟨hpre_lt _ (hfst_lt v hv), hinvpre _ (hfst_lt v hv), hvf v hv⟩)
     (fun p hp h => by
-      simp only [hkey]; rw [h]; exact (hinv_lt p hp).2)
+      simp [hkey]; rw [h]; exact (hinv_lt p hp).2)
     hcnt5 hW
   have f6 : PFr StDRG (DMem g) c c6 := f5.trans (hf6.mono (fun r h => h)
     (fun a h => by unfold PlMem at h; unfold DMem; omega))

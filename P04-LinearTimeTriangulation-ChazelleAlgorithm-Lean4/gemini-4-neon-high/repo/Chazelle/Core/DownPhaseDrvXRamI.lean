@@ -23,7 +23,6 @@ section ch
 
 variable {P : Polygon} {W : ℕ} {v : XV} {N NR : NF} {ras : ℕ → ℕ} {A0 : ℕ} {mem0 : ℕ → ℕ}
 
-set_option maxHeartbeats 8000000 in
 open Classical in
 /-- **One chord record of `N_R`.** -/
 theorem chS_exec (E : XE P W v N NR ras A0 mem0) (d : Config) (hw : WordsBounded W d)
@@ -63,14 +62,14 @@ theorem chS_exec (E : XE P W v N NR ras A0 mem0) (d : Config) (hw : WordsBounded
     · config_simp; rw [h40, hg.r27]; omega
     · config_simp; rw [h40, hg.r27]; omega
     · config_simp; rw [h40, mh, hg.r27]; omega
-    · refine ⟨by omega, ?_, ?_, ?_, ?_, ?_⟩ <;> config_simp <;> simp only [h40, hg.r27]
+    · refine ⟨by omega, ?_, ?_, ?_, ?_, ?_⟩ <;> config_simp <;> simp [h40, hg.r27]
       · exact mh
-      · exact k1' _ (by omega)
-      · exact k2' _ (by omega)
+      · omega
+      · omega
       · rw [mh]
-      · exact k1' _ (by omega)
+      · omega
   have f1 : FrameB (fun r => decide ((217050 ≤ r ∧ r ≤ 217053) ∨ r = 217060 ∨ r = 217104)) d d1 :=
-    exec_frameB e1 (by decide)
+    exec_frameB e1
   have hw1 := e1.wb_right
   have g1 : XG P v d1 := hg.frameM (FrameB.toM f1) (by decide)
   have m1 : d1.nmem = d.nmem := f1.2.2.1
@@ -89,10 +88,9 @@ theorem chS_exec (E : XE P W v N NR ras A0 mem0) (d : Config) (hw : WordsBounded
       d3.nreg 217054 = d2.nreg 217064 ∧ d3.nreg 217055 = d2.nreg 217070 ∧
       d3.nreg 217056 = d2.nreg 217071 ∧ d3.nreg 217057 = d2.nreg 217072 ∧
       d3.nreg 217060 = d2.nreg 217052 := by
-    exec_block
-    refine ⟨by omega, ?_, ?_, ?_, ?_, ?_⟩ <;> config_simp
+    exec_block_auto
   have f3 : FrameB (fun r => decide ((217054 ≤ r ∧ r ≤ 217057) ∨ r = 217060)) d2 d3 :=
-    exec_frameB e3 (by decide)
+    exec_frameB e3
   have hw3 := e3.wb_right
   have g3 : XG P v d3 := g2.frameM (FrameB.toM f3) (by decide)
   have c50 : d3.nreg 217050 = (NR.chord i).h := by
@@ -115,10 +113,10 @@ theorem chS_exec (E : XE P W v N NR ras A0 mem0) (d : Config) (hw : WordsBounded
   -- the registers kept from `d`
   have q4 : ∀ r, (r = 217038 ∨ r = 217039 ∨ r = 217040 ∨ r = 217045 ∨ r = 217046) →
       d4.nreg r = d.nreg r := fun r hr => by
-    rw [f4.1 _ (by simp only [Bcls, decide_eq_false_iff_not]; omega),
-      f3.1 _ (by simp only [decide_eq_false_iff_not]; omega),
-      f2.1 _ (by simp only [Bcls, decide_eq_false_iff_not]; omega),
-      f1.1 _ (by simp only [decide_eq_false_iff_not]; omega)]
+    rw [f4.1 _ (by simp [Bcls]; omega),
+      f3.1 _ (by simp; omega),
+      f2.1 _ (by simp [Bcls]; omega),
+      f1.1 _ (by simp; omega)]
   have c53 : d4.nreg 217053 = (NR.chord i).h + 1 := by
     rw [f4.1 _ (by decide), f3.1 _ (by decide), f2.1 _ (by decide), a53]
   have c50' : d4.nreg 217050 = (NR.chord i).h := by rw [f4.1 _ (by decide), c50]
@@ -154,7 +152,7 @@ theorem chS_exec (E : XE P W v N NR ras A0 mem0) (d : Config) (hw : WordsBounded
         (by rw [E.hA]; exact E.hA2) hnW g4.r20 g4.r26 g4.r27 (g4.r30.trans E.hA.symm) g4.r31
         g4.r32 g4.r33 g4.r44 c50' c53 (by rw [q4 _ (by omega), h38])
         (by rw [q4 _ (by omega), h45]) (by rw [q4 _ (by omega), h46])
-        (by have := E.hK; omega) (by have := E.hK; omega) (by have := E.hK; omega)
+        (by omega) (by omega) (by omega)
       have p39 : d5.nreg 217039 = i := by
         rw [f5.1 _ (by decide), q4 _ (by omega), h39]
       have p40 : d5.nreg 217040 = v.CB + 5 * i := by
@@ -190,11 +188,10 @@ theorem chS_exec (E : XE P W v N NR ras A0 mem0) (d : Config) (hw : WordsBounded
       d6.nreg 217038 = d5.nreg 217038 ∧ d6.nreg 217045 = d5.nreg 217045 ∧
       d6.nreg 217046 = d5.nreg 217046 := by
     have r27 := g5.r27
-    exec_block
-    all_goals (try (config_simp; omega))
-  have f6 : FrameB (fun r => decide (r = 217039 ∨ r = 217040)) d5 d6 := exec_frameB e6 (by decide)
+    exec_block_auto
+  have f6 : FrameB (fun r => decide (r = 217039 ∨ r = 217040)) d5 d6 := exec_frameB e6
   have ex : Exec P W chS d d6 (k1 + (k2 + (k3 + (k4 + (k5 + k6))))) := by
-    simp only [chS, seqs_cons₂, seqs_one]
+    simp [chS, seqs_cons₂, seqs_one]
     exact .seq e1 (.seq e2 (.seq e3 (.seq e4 (.seq e5 e6))))
   have hk : k1 + (k2 + (k3 + (k4 + (k5 + k6)))) ≤ 24000 := by omega
   refine ⟨d6, _, ex, hk, w39, w40, fun hk => ?_, fun hk => ?_, exec_frameM ex wrM_ch⟩

@@ -39,7 +39,7 @@ theorem l41_exec {O : OracleIface} (hG : GoodEnv P) (hWh : hostWords P.n ≤ W)
         IsCanonicalNF (chainModel C) (Qof P) N (gradeGran lam) 4) ∧
       Frame l41Bands c c' k := by
   have hAl : ALLOC = 9999 := rfl
-  have hWn : P.n + 3 ≤ W := by unfold hostWords at hWh; omega
+  have hWn : P.n + 3 ≤ W := by grind [hostWords]
   have hR : Robust A c.nmem (fun m' => GradeRaw O P m' h A) := hX
   have hBig0 : 40 * lam ^ 2 + 169 * lam + 84 + 11 * (cover lam (a + L) a).length ≤
       l41Big κ F G H lam a L := by unfold l41Big; omega
@@ -57,7 +57,7 @@ theorem l41_exec {O : OracleIface} (hG : GoodEnv P) (hWh : hostWords P.n ≤ W)
   obtain ⟨j, hj⟩ : ∃ j, (cover lam (a + L) a).length = j := ⟨_, rfl⟩
   rw [hj] at hk8 h8A hLev s8_14 s8_66 hj2l hj2 hBig0
   have c85 : ∀ r, 160000 ≤ r → r < 160090 → ¬ CovRG r → ¬ L0RG r → r ≠ 160066 →
-      c8.nreg r = c5.nreg r := fun r a1 a2 a3 a4 a5 => fr8 r a3 a4 a5 (by rw [hAl]; omega)
+      c8.nreg r = c5.nreg r := fun r a1 a2 a3 a4 a5 => fr8 r a3 a4 a5 (by omega)
   have s8 : ∀ r, (r = 160000 ∨ r = 160024 ∨ r = 160032 ∨ r = 160033 ∨ r = 160080 ∨
       r = 160081 ∨ r = 160083 ∨ r = 160084) → c8.nreg r = c5.nreg r := fun r hr =>
     c85 r (by omega) (by omega) (by unfold CovRG AscRG; omega) (by unfold L0RG; omega) (by omega)
@@ -69,8 +69,7 @@ theorem l41_exec {O : OracleIface} (hG : GoodEnv P) (hWh : hostWords P.n ≤ W)
   have hcj : Nat.clog 2 j ≤ Nat.clog 2 lam + 1 := clog_le_of_le_two_mul hj2l
   have hfl : fuseLoss = 1 := rfl
   have hGcap := gradeGran_cap (g := lam) h7
-  have hG0cl : gradeGran (lam - 1) + Nat.clog 2 j ≤ gradeGran lam := by
-    rw [hfl] at hstep; omega
+  have hG0cl : gradeGran (lam - 1) + Nat.clog 2 j ≤ gradeGran lam := by grind
   have hXs : (gradeCtx O).holds P c8.nmem h (c8.nreg ALLOC) := by
     rw [h8A]
     exact (gradeCtx O).mono _ _ _ _ _ (by omega)
@@ -92,7 +91,7 @@ theorem l41_exec {O : OracleIface} (hG : GoodEnv P) (hWh : hostWords P.n ≤ W)
     unfold nd at this
     rw [List.getD_eq_getElem _ _ hk] at this
     unfold leafP at hxl
-    simp only [decide_eq_false_iff_not] at hxl
+    simp at hxl
     omega
   have hTC := totCost_le κ F G H hF hGm hH (Gl := gradeGran lam) (G0 := gradeGran (lam - 1))
     (J := j) (L := L)
@@ -116,7 +115,7 @@ theorem l41_exec {O : OracleIface} (hG : GoodEnv P) (hWh : hostWords P.n ≤ W)
       (by rw [s8 _ (by decide)]; exact s81) (by rw [s8 _ (by decide)]; exact s83)
       (by rw [s8 _ (by decide)]; exact s84) hGcapX (by omega) j (leafShp lam (a + L) a)
       (gradeGran (lam - 1)) c8 (by omega) hst0
-      (by rw [h8A]; omega)
+      (by omega)
   obtain ⟨hw9, -, -, ⟨B9, h9_66, hB9, hLev9⟩, -, -, hfirst, hsum, -, -, hone, -, hAs9, hm98,
     hrm98, ho98, fr98, frr98, -, -⟩ := hst9
   -- the single node
@@ -127,25 +126,23 @@ theorem l41_exec {O : OracleIface} (hG : GoodEnv P) (hWh : hostWords P.n ≤ W)
     obtain ⟨x, hx⟩ := List.length_eq_one_iff.mp hlen'
     subst hx
     simpa [nd] using hsum
-  have hCs' : C.s = a := by rw [hCs]; exact hfirst
+  have hCs' : C.s = a := by omega
   have nLv : ∀ r, (r < 160000 ∨ 170000 ≤ r) → ¬ LvRG r := fun r hr => by
     unfold LvRG PairRG DescRG RbRG; omega
   have s9_24 : c9.nreg 160024 = 1 := by
     rw [fr98 _ (bandOK_l41 (by decide) (by decide)) (by unfold LvRG PairRG DescRG RbRG; decide)
-      (by rw [hAl]; decide), s8 _ (by decide)]; exact s24
-  have hB9W : B9 + 1 ≤ W := by have := hw9.1 ALLOC; omega
+      (by omega), s8 _ (by decide)]; exact s24
+  have hB9W : B9 + 1 ≤ W := by omega
   obtain ⟨c10, k10, e10, hk10, hw10, t04, fr10, hm10, hrr10, hrm10, ho10⟩ :=
     epiB_exec (P := P) hw9 h9_66 s9_24 hB9W
   have c10A : c10.nreg ALLOC = c9.nreg ALLOC :=
-    fr10 _ (by rw [hAl]; decide) (by rw [hAl]; decide)
+    fr10 _ (by omega) (by omega)
   obtain ⟨-, hCP, -, -, -, -, N, hNW, hc⟩ := hN
-  simp only [Nat.mul_zero, Nat.add_zero] at hNW
+  simp at hNW
   rw [hγ1] at hc
   refine ⟨c10, k5 + (k8 + (k9 + k10)), .seq e5 (.seq e8 (.seq e9 e10)), ?_,
     ⟨C, N, hCP, hCs', hCm', ?_, hc⟩, ?_⟩
-  · have hs : k5 + (k8 + (k9 + k10)) ≤ 40 * lam ^ 2 + 169 * lam + 84 + 11 * j +
-        Nat.clog 2 j * (lvBound κ F G H (gradeGran lam) (gradeGran (lam - 1)) j L (leafKb lam a L) + 2) := by omega
-    rw [hBig2] at hs; exact hs
+  · omega
   · rw [c10A, hm10, t04]; exact hNW
   · refine ⟨fun r hr hra => ?_, fun r hr => ?_, fun x hx => ?_, fun x hx => ?_, ?_, ?_, ?_⟩
     · obtain ⟨hr1, hr2⟩ := bandOf_not_l41 hr
@@ -154,11 +151,10 @@ theorem l41_exec {O : OracleIface} (hG : GoodEnv P) (hWh : hostWords P.n ≤ W)
       exact fr5 r hr1 hra
     · obtain ⟨hr1, hr2⟩ := bandOf_not_l41 hr
       rw [hrr10, frr98 r hr2 (nLv r hr1), rr8, rr5]
-    · rw [hA] at hx; rw [hm10, hm98 x (by omega), m8c x hx]
-    · rw [hA] at hx; rw [hrm10, hrm98 x (by omega), rm8, rm5]
-    · rw [ho10, ho98, o8, o5]
-    · rw [c10A, hA]; omega
-    · rw [c10A, hA]; omega
+    · grind
+    · grind
+    · simp_all
+    all_goals omega
 
 end proofs
 

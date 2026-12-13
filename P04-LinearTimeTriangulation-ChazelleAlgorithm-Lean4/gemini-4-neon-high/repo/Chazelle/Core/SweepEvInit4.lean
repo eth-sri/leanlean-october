@@ -86,7 +86,6 @@ theorem chainCtx_of {P : Polygon} {W : ℕ} {c : Config} {H : Host} {J : Merge.J
   unfold hostWords at hWh
   exact ⟨hG, by unfold hostWords; omega, hw, ⟨H, hd, hJW.2.2.2 H hJ.2.2.1⟩, hP, by omega⟩
 
-set_option maxRecDepth 20000 in
 /-- **The run of the initialisation** from the stage-0 state. -/
 theorem initE_exec {P : Polygon} {W : ℕ} {c : Config} {H : Host} {J : Merge.Junction}
     (hw : WordsBounded W c) (h0 : St0S P c H J) (hG : GoodEnv P) (hWh : hostWords P.n ≤ W)
@@ -101,10 +100,10 @@ theorem initE_exec {P : Polygon} {W : ℕ} {c : Config} {H : Host} {J : Merge.Ju
   set a₂ := c.nmem (c.nreg (sw 4) + 1) with ha₂
   have h0' := h0
   obtain ⟨h90, h91, h92, h93, hJ, hJW, d20, w20, d21, w21, -⟩ := h0'
-  have hWn : 2 * (chainModel J.whole).W.n ≤ W := walk_two_le hJW.2.2.1 hJ.2.2 hWh
+  have hWn := walk_two_le hJW.2.2.1 hJ.2.2 hWh
   -- part A
   obtain ⟨c₁, kA, eA, hkA, mA, rrA, rmA, oA, keepA, KA, MA, gwA, o2m, om, otop, oS, o2m6⟩ :=
-    initRA_exec (P := P) hw h0 hWn
+    initRA_exec hw h0 hWn
   have hA₁ : c₁.nreg ALLOC = c.nreg ALLOC := keepA _ (by unfold ALLOC sw; omega)
   have fA : Frame ioBands c c₁ kA := frame_regs kA (fun r hr => keepA r (by
     by_contra h; exact hr (sw_io (by unfold sw at h; omega) (by unfold sw at h; omega)))) rrA mA rmA oA
@@ -114,7 +113,7 @@ theorem initE_exec {P : Polygon} {W : ℕ} {c : Config} {H : Host} {J : Merge.Ju
     (chainCtx_of hG hWh hP hJ hJW d20 w20).transport k20 (fun a _ => by rw [mA])
       (by rw [hA₁])
   obtain ⟨c₂, kS, eS, hkS, fS, ⟨s, hs, hsl, hse⟩, keepS⟩ :=
-    symS_exec (P := P) eA.wb_right hctx (by rw [hA₁]; omega)
+    symS_exec (P := P) eA.wb_right hctx (by omega)
   have hA₂ := fS.2.2.2.2.2.2
   have hA₂' := fS.2.2.2.2.2.1
   have kS' : ∀ r, 240000 ≤ r → r < 250000 → (r < sw 645 ∨ sw 647 < r) →
@@ -162,10 +161,10 @@ theorem initE_exec {P : Polygon} {W : ℕ} {c : Config} {H : Host} {J : Merge.Ju
   have eC := Exec.copyN (P := P) hw₄ cTB ALLOC
   set c₅ : Config := { c₄ with nreg := upd c₄.nreg cTB (c₄.nreg ALLOC) } with hc₅
   have fC : Frame ioBands c₄ c₅ 1 := frame_regs 1 (fun r hr => by
-    simp only [hc₅]; rw [upd_other _ _ _ (by rintro rfl; exact hr (sw_io (by swoInit2) (by swoInit2)))])
+    simp [hc₅]; rw [upd_other _ _ _ (by rintro rfl; exact hr (sw_io (by swoInit2) (by swoInit2)))])
     rfl rfl rfl rfl
   have k5 : ∀ r, r ≠ cTB → c₅.nreg r = c₄.nreg r := fun r h => by
-    simp only [hc₅]; rw [upd_other _ _ _ h]
+    simp [hc₅]; rw [upd_other _ _ _ h]
   -- registers kept from part `A` on
   have keepR : ∀ r, bandOf r ∉ oracleBands → r ≠ ALLOC → (r < sw 645 ∨ sw 647 < r) →
       (r < sw 700 ∨ sw 715 ≤ r) → r ≠ MD₁ → r ≠ CD₁ → r ≠ TBR → r ≠ TLR → r ≠ cTB →
@@ -221,7 +220,6 @@ theorem initE_exec {P : Polygon} {W : ℕ} {c : Config} {H : Host} {J : Merge.Ju
     rw [k5 MD₁ (by swoInit2), keepT MD₁ (by swoInit4) (by swoInit4) (by swoInit4) (by swoInit4) (by swoInit4) (by swoInit4)
       (by swoInit4) (by swoInit4), mdM, tmem _ (by omega), m0M]
   · intro i hi
-    show c₄.nmem (c₅.nreg MD₁ + 1 + i) = _
     rw [k5 MD₁ (by swoInit2), keepT MD₁ (by swoInit4) (by swoInit4) (by swoInit4) (by swoInit4) (by swoInit4) (by swoInit4)
       (by swoInit4) (by swoInit4), mdM, tmem _ (by omega), mcM i hi, k20', fS.2.2.1 _ (by
         have := w20.1; omega), mA]

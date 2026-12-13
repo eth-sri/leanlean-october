@@ -56,7 +56,7 @@ theorem exitKeys_subset_cuts : exitKeys M F U ⊆ {x | M.IsCut F x} := by
 theorem vtxKeys_finite : (vtxKeys M F U).Finite := by
   refine ((Finset.range M.W.n).finite_toSet.image (fun k : ℕ => (k : ℝ))).subset ?_
   rintro x ⟨k, hk, rfl, -⟩
-  exact ⟨k, by simpa using hk, rfl⟩
+  simp_all
 
 theorem hostKeys_finite (hM : WalkAx M) (hF : F ⊆ M.Adm) (hfin : F.Finite) :
     (hostKeys M F U).Finite :=
@@ -66,7 +66,7 @@ theorem hostKeys_finite (hM : WalkAx M) (hF : F ⊆ M.Adm) (hfin : F.Finite) :
 theorem hostKeys_bounds {x : ℝ} (hx : x ∈ hostKeys M F U) : 0 ≤ x ∧ x < M.W.n := by
   rcases hx with hx | ⟨k, hk, rfl, -⟩
   · exact WalkAx.cut_bounds (exitKeys_subset_cuts hx)
-  · exact ⟨Nat.cast_nonneg k, by exact_mod_cast hk⟩
+  · simp_all
 
 /-- Distinct chords of a finite admissible family do not meet in the domain. -/
 theorem chord_disj (hM : WalkAx M) (hF : F ⊆ M.Adm) (hfin : F.Finite) {c c' : Set Point}
@@ -86,7 +86,7 @@ theorem ev_Ioo_lt {a b : ℝ} (h : a < b) : ∀ᶠ ε in 𝓝[<] b, ε ∈ Ioo a
 /-- The start of a cyclic interval is not inside it. -/
 theorem not_sideInArc_left (a b : ℝ) : ¬ sideInArc a b a := by
   unfold sideInArc; split_ifs with h
-  · exact fun h' => lt_irrefl _ h'.1
+  · simp_all
   · rintro (h' | h')
     · exact lt_irrefl _ h'
     · exact h h'
@@ -94,7 +94,7 @@ theorem not_sideInArc_left (a b : ℝ) : ¬ sideInArc a b a := by
 /-- The end of a cyclic interval is not inside it. -/
 theorem not_sideInArc_right (a b : ℝ) : ¬ sideInArc a b b := by
   unfold sideInArc; split_ifs with h
-  · exact fun h' => lt_irrefl _ h'.2
+  · simp_all
   · rintro (h' | h')
     · exact h h'
     · exact lt_irrefl _ h'
@@ -107,7 +107,7 @@ theorem eventually_in_arc {a b k : ℝ} (hk : sideInArc a b k) :
   · filter_upwards [self_mem_nhdsWithin, Ioo_mem_nhdsGT (show (0 : ℝ) < b - k by linarith)]
       with ε hε hε'
     have : (0 : ℝ) < ε := hε
-    exact ⟨by linarith, by linarith [hε'.2]⟩
+    grind
   · rcases hk with hk | hk
     · filter_upwards [self_mem_nhdsWithin] with ε hε
       have : (0 : ℝ) < ε := hε

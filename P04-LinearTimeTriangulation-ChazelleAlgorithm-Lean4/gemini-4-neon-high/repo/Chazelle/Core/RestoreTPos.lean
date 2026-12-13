@@ -36,11 +36,10 @@ theorem chord_height_lt {C : Chain} (hP : C.P.Simple) {c : Set Point}
     (hc : c ∈ (chainModel C).Adm) {z : Point} (hz : z ∈ c) : |z.2| < C.radius := by
   have hGM : GoodModel (chainModel C) := Or.inl ⟨C, hP, rfl⟩
   obtain ⟨y, a, b, hH, rfl⟩ := adm_hchord hGM hc
-  have hy : z.2 = y := hz.1
   have hm : (((a + b) / 2, y) : Point) ∈ (chainModel C).D :=
     hH.open_mem _ (by linarith [hH.lt]) (by linarith [hH.lt])
   have := (C.dom_subset_box hm).2
-  rw [hy]; exact this
+  rwa [hz.1]
 
 /-- **A position at which an admissible chord is attached** is a valid input of `offCmp`. -/
 theorem posOK_of_attach {C : Chain} (hP : C.P.Simple) {Q : Polygon} {n : ℕ} {x : WPos}
@@ -64,7 +63,7 @@ theorem chord_posOK (hP : C.P.Simple) (hNF : IsNF (chainModel C) (Qof P) N) {i :
   have hQ : (Qof P).n = P.n := shear_n _ _
   have hadm : (N.chord i).toSet (chainModel C) (Qof P) ∈ (chainModel C).Adm :=
     hFam.2.1 ⟨_, chord_mem_list hi, rfl⟩
-  have hhn : (N.chord i).h + 1 ≤ P.n := by have := hh i hi; omega
+  have hhn : (N.chord i).h + 1 ≤ P.n := by simp_all
   exact ⟨posOK_of_attach hP hadm (hat i hi).1 hhn, posOK_of_attach hP hadm (hat i hi).2 hhn⟩
 
 /-- **The ends of the arc records** of a nonempty family are valid inputs of `offCmp`. -/
@@ -84,7 +83,7 @@ theorem arc_posOK (hP : C.P.Simple) (hNF : IsNF (chainModel C) (Qof P) N)
     obtain ⟨hpp, htt⟩ := sideKey_inj hx.1 hx.2.1 hA.2.1 hA.2.2.1 hk
     rw [← hpp, ← htt] at hA
     exact posOK_of_attach hP (hFam.2.1 hc) hA (by rw [← hQ]; exact hx.2.2)
-  exact ⟨key _ hs hcs, key _ he hce⟩
+  simp_all
 
 /-- **The left end of an attached admissible record is left of its right end.** -/
 theorem endpoints_lt {M : Model} (hM : WalkAx M) {Q : Polygon} {r : CRec}
@@ -103,11 +102,7 @@ theorem endpoints_lt {M : Model} (hM : WalkAx M) {Q : Polygon} {r : CRec}
     linarith
   have ha : a ∈ r.toSet M Q := by rw [hcab]; exact Geometry.left_mem_segment _ _
   have hb : b ∈ r.toSet M Q := by rw [hcab]; exact Geometry.right_mem_segment _ _
-  exact hab (Geometry.point_ext ((hsub a ha).trans (hsub b hb).symm) hy)
-
-/-- **The exit scan is complete**: an attached admissible record whose left end is the walk vertex
-`(p, 0)` contains ray points arbitrarily close to the vertex in direction `1`; one whose right end
-is the vertex, in direction `-1`. -/
+  grind
 theorem exit_block {M : Model} (hM : WalkAx M) {Q : Polygon} {cr : CRec}
     (hadm : cr.toSet M Q ∈ M.Adm) (hat : cr.Attached M Q) {p : ℕ} {σ : ℝ}
     (hσ : σ = 1 ∨ σ = -1)
@@ -124,8 +119,8 @@ theorem exit_block {M : Model} (hM : WalkAx M) {Q : Polygon} {cr : CRec}
     obtain ⟨s, hs0, -, hx⟩ := hall _ hat.2.2.2.2.1
     rw [epr] at hx
     have e1 : (M.pos Q cr.rpos).1 = (sidePt M.W p 0).1 - s := by
-      rw [hx]; simp only [Visibility.rayPt]; ring
-    have e2 : sidePt M.W p 0 = M.pos Q cr.lpos := by rw [← epl, hl, h0]
+      rw [hx]; simp [Visibility.rayPt]; ring
+    have e2 : sidePt M.W p 0 = M.pos Q cr.lpos := by simp_all
     rw [e2] at e1
     linarith
   · have hA := hat.2
@@ -133,9 +128,8 @@ theorem exit_block {M : Model} (hM : WalkAx M) {Q : Polygon} {cr : CRec}
     obtain ⟨d, -, hall, -, -⟩ := attached_opposite hM hadm hA hσ hav
     obtain ⟨s, hs0, -, hx⟩ := hall _ hat.1.2.2.2.1
     rw [epl] at hx
-    have e1 : (M.pos Q cr.lpos).1 = (sidePt M.W p 0).1 + s := by
-      rw [hx]; simp only [Visibility.rayPt]; ring
-    have e2 : sidePt M.W p 0 = M.pos Q cr.rpos := by rw [← epr, hl, h0]
+    have e1 : (M.pos Q cr.lpos).1 = (sidePt M.W p 0).1 + s := by simp_all
+    have e2 : sidePt M.W p 0 = M.pos Q cr.rpos := by simp_all
     rw [e2] at e1
     linarith
 

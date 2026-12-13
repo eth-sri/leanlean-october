@@ -287,9 +287,7 @@ theorem weakTriangulates_combineTri {l : List ℕ} {D : List (ℕ × ℕ)} (h : 
   refine splitAll_induction (motive := fun l D => DiagSystem P l D →
     (∀ m ∈ splitAll l D, WeakTriangulates (subPoly P m) (T m)) →
       WeakTriangulates (subPoly P l) (combineTri T l D)) ?_ ?_ l D
-  · intro l _ hT
-    rw [combineTri_nil]
-    exact hT l (by rw [splitAll_nil]; exact List.mem_singleton_self l)
+  · simp_all
   · intro l d D ih₁ ih₂ h hT
     rw [combineTri_cons]
     exact weakTriangulates_split h.simple (h.diag d List.mem_cons_self)
@@ -309,8 +307,7 @@ theorem map_relabelList_combineTri {l : List ℕ} {D : List (ℕ × ℕ)} (h : D
     (∀ m ∈ splitAll l D, WeakTriangulates (subPoly P m) (T m)) →
       (combineTri T l D).map (relabelList l) =
         (splitAll l D).flatMap (fun m => (T m).map (relabelList m))) ?_ ?_ l D
-  · intro l _ _
-    rw [combineTri_nil, splitAll_nil, List.flatMap_singleton]
+  · simp_all
   · intro l d D ih₁ ih₂ h hT
     have hd := h.diag d List.mem_cons_self
     have hT₁ : ∀ m ∈ splitAll (splitFst l d) (diagsFst l d D),

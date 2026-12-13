@@ -59,7 +59,7 @@ theorem interiorWalk_n (Q : Polygon) : (interiorWalk Q).n = Q.n := by
 
 theorem rev_vtx (Q : Polygon) {p : ℕ} (hp : p < Q.n) :
     Polygon.vtx ⟨Q.vertices.reverse⟩ p = Q.vtx (Q.n - 1 - p) := by
-  simp only [Polygon.vtx, List.getD_eq_getElem?_getD]
+  simp [Polygon.vtx, List.getD_eq_getElem?_getD]
   rw [List.getElem?_reverse hp]
   rfl
 
@@ -67,12 +67,11 @@ theorem walk_vtx (hli : li = true ↔ Mountain.LeftInside Q) {p : ℕ} (hp : p <
     (interiorWalk Q).vtx p = Q.vtx (wStart li Q.n p) := by
   unfold interiorWalk wStart
   by_cases h : Mountain.LeftInside Q
-  · rw [ite_eq_left h, hli.2 h]
-    rfl
+  · simp_all
   · have : li = false := by
       cases hb : li
       · rfl
-      · exact absurd (hli.1 hb) h
+      · simp_all
     rw [ite_eq_right h, this]
     exact rev_vtx Q hp
 
@@ -128,8 +127,7 @@ theorem param_eq {p h : ℕ} (hp : p < Q.n) :
 theorem pos_snd {p h : ℕ} (hp : p < Q.n) :
     ((interiorModel Q).pos Q ⟨p, h + 1⟩).2 = (Q.vtx h).2 := by
   have hne := wa_wb_snd_ne hQ hDH hli hp
-  have hd : ((interiorModel Q).wb p).2 - ((interiorModel Q).wa p).2 ≠ 0 := sub_ne_zero.2 hne.symm
-  simp only [Model.pos, Geometry.lerp_snd]
+  simp [Model.pos, Geometry.lerp_snd]
   rw [param_eq hQ hDH hli hp]
   field_simp
   ring
@@ -139,7 +137,7 @@ theorem pos_start {p h : ℕ} (hp : p < Q.n) (hh : h = wStart li Q.n p) :
     (interiorModel Q).pos Q ⟨p, h + 1⟩ = Q.vtx h := by
   have hpar : (interiorModel Q).param Q ⟨p, h + 1⟩ = 0 := by
     rw [param_eq hQ hDH hli hp, wa_eq hQ hDH hli hp, ← hh, sub_self, zero_div]
-  simp only [Model.pos]
+  simp [Model.pos]
   rw [hpar, Geometry.lerp_zero, wa_eq hQ hDH hli hp, ← hh]
 
 /-- **A position at a vertex, with parameter in `[0, 1)`, is on an edge starting there.** -/
@@ -185,8 +183,7 @@ theorem start_of_pos {p h : ℕ} (hp : p < Q.n) (hh : h < Q.n)
       have hj1 : j = Q.n - 1 - p := by rw [hj]; simp [wStart, hb]
       have hj'1 : j' = Q.n - 1 - (p + 1) % Q.n := by rw [hj']; simp [wEnd, wStart, hb]
       refine ⟨j', hj'n, Or.inr ⟨rfl, ?_⟩, ?_⟩
-      · rw [hj1, hj'1, hmod p hp, hmod _ (by split_ifs <;> omega)]
-        split_ifs <;> omega
+      · grind
       · have hjs : (j' + 1) % Q.n = j := by
           rw [hj1, hj'1, hmod p hp, hmod _ (by split_ifs <;> omega)]
           split_ifs <;> omega
@@ -272,9 +269,9 @@ theorem mem_full_iff {x : ℕ × ℕ × ℕ} (hx : (recOf x).Attached (interiorM
           have := hch.open_mem _ h1 h2
           rwa [show (((Q.vtx i).1, y) : Point) = Q.vtx i from point_ext rfl rfl] at this) hvD
       · right
-        exact start_of_pos hQ hDH hli hrp hi hr0 hr1 (by rw [hR]; exact point_ext h2.symm rfl)
+        exact start_of_pos hQ hDH hli hrp hi hr0 hr1 (by grind)
     · left
-      exact start_of_pos hQ hDH hli hlp hi hl0 hl1 (by rw [hL]; exact point_ext h1 rfl)
+      exact start_of_pos hQ hDH hli hlp hi hl0 hl1 (by grind)
   · -- a kept triple: the chord is the vertex chord of `h`
     have key : ∀ σ : ℝ, (σ = 1 ∨ σ = -1) →
         (∀ t, 0 < t → t < b - a → rayPt (Q.vtx h) σ t ∈ Q.filled \ Q.boundary) →

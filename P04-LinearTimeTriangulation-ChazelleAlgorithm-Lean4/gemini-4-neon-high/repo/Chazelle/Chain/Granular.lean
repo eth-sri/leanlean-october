@@ -98,12 +98,7 @@ theorem sum_dart_fst_filter (s : Finset V) (f : V → ℕ) :
 theorem sum_dart_fst (f : V → ℕ) :
     ∑ d : G.Dart, f d.fst = ∑ v, G.degree v * f v := by
   have h := sum_dart_fst_filter G univ f
-  simp only [mem_univ, filter_true] at h
-  exact h
-
-omit [DecidableEq V] in
-/-- Summing over the second vertex of all darts is the same as over the first vertex (the
-darts come in reversed pairs). -/
+  simp_all
 theorem sum_dart_snd (f : V → ℕ) :
     ∑ d : G.Dart, f d.snd = ∑ d : G.Dart, f d.fst := by
   exact Fintype.sum_equiv
@@ -114,14 +109,7 @@ theorem sum_dart_snd (f : V → ℕ) :
 theorem card_dart_fst_filter (s : Finset V) :
     #((univ : Finset G.Dart).filter (fun d => d.fst ∈ s)) = ∑ v ∈ s, G.degree v := by
   have h := sum_dart_fst_filter G s (fun _ => 1)
-  simp only [mul_one, sum_const, smul_eq_mul] at h
-  simpa using h
-
-omit [DecidableEq V] in
-/-- **Many low-degree incidences.**  In a finite tree with `N` vertices whose degrees are at
-most `4` (in fact any degrees), `N - 1` is at most twice the sum of the degrees of the vertices
-of degree `≤ 2`.  (This is the paper's "the edges incident upon a node of degree `< 3` account
-for at least a fixed fraction of all the edges".) -/
+  simp_all
 theorem card_sub_one_le_two_mul_sum_low (hG : G.IsTree) :
     Fintype.card V - 1 ≤ 2 * ∑ v ∈ (univ : Finset V) with G.degree v ≤ 2, G.degree v := by
   classical

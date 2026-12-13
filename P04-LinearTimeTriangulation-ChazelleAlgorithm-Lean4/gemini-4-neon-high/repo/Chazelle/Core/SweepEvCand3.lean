@@ -39,12 +39,12 @@ theorem arrival_unique {C : Chain} (hP : C.P.Simple) {a : Point} (ha : a.2 ≤ C
   obtain ⟨hτ, hdom, hwD⟩ := hg
   set w := rayPt a σ τ with hw
   have hback : ∀ s, rayPt w (-σ) s = rayPt a σ (τ - s) := fun s => rayPt_back a σ τ s
-  have hw2 : w.2 ≤ C.top.2 := by rw [hw, rayPt_snd]; exact ha
+  have hw2 : w.2 ≤ C.top.2 := by simp_all
   have hnσ : -σ = 1 ∨ -σ = -1 := by rcases hσ with rfl | rfl <;> norm_num
   have hfree : FreeAt C w (-σ) := by
     filter_upwards [Ioo_mem_nhdsGT hτ] with s hs
-    rw [hback]; exact hdom _ (by linarith [hs.2]) (by linarith [hs.1])
-  have he : Merge.shoot C w (-σ) ∈ Merge.augChords C :=
+    rw [hback]; exact hdom _ (by grind) (by grind)
+  have he :=
     Merge.shoot_mem_augChords C hw2 hwD hnσ hfree
   obtain ⟨hT, -, -⟩ := Merge.hit_of_freeAt C hw2 hnσ hfree
   have hev : ∀ᶠ s in 𝓝[>] (0 : ℝ), rayPt w (-σ) s ∈ Merge.shoot C w (-σ) := by
@@ -66,7 +66,7 @@ theorem arrival_unique {C : Chain} (hP : C.P.Simple) {a : Point} (ha : a.2 ≤ C
     rw [← hpt] at hsec hev' he'
     have := sideAttach_of_along C hP he' hq hu0 hu1 hnσ hsec hev'
     rwa [hpt] at this
-  have hM : WalkAx (chainModel C) := FactsChain.walkAx C hP
+  have hM := FactsChain.walkAx C hP
   exact hM.attach_unique he (att hA) (att hA') (by rw [hA.2.2.2.1, hA'.2.2.2.1])
 
 /-- **A walk position strictly inside the height band of the box** is a `PosW` position. -/
@@ -98,7 +98,7 @@ def CandOK (P : Polygon) (J : Merge.Junction) (S₂ : Set (Set Point)) (a : Poin
 /-- `b₁ < n₁`. -/
 theorem b₁_lt : b₁ J < (chainModel J.left).W.n := by
   have := tpos_lt J.left J.m₁
-  have hn : (chainModel J.left).W.n = 2 * J.left.m + 7 := cm_n J.left
+  have hn := cm_n J.left
   have hm1 : J.left.m = J.m₁ := rfl
   unfold b₁; split_ifs <;> omega
 
@@ -155,11 +155,11 @@ theorem candOK_of {P : Polygon} (hP : J.P.Simple) {S₂ : Set (Set Point)}
     have hRR : J.whole.radius = J.right.radius := rfl
     rw [hRR]
     exact lt_of_le_of_lt (J.right.abs_le_coordBound_of_mem_set haR).2 J.right.coordBound_lt_radius
-  · rw [hhit, hR]; exact hlt
+  · linarith
 
 /-- **The `C₁` part is read within one turn of the walk of `C₁`.** -/
 theorem E₁_le (hP : J.P.Simple) : E₁ J ≤ (chainModel J.left).W.n := by
-  have hn : (chainModel J.whole).W.n = 2 * J.whole.m + 7 := cm_n J.whole
+  have hn := cm_n J.whole
   have hn₁ : (chainModel J.left).W.n = 2 * J.left.m + 7 := cm_n J.left
   have hm1 : J.left.m = J.m₁ := rfl
   by_cases hVNT : VNotTop J

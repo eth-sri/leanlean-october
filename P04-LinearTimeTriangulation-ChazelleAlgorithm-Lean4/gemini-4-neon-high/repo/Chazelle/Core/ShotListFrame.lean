@@ -52,10 +52,9 @@ theorem FrameR.trans {B : Finset ℕ} {Wr : ℕ → Prop} {c c₁ c₂ : Config}
   obtain ⟨r₂, rr₂, m₂, rm₂, o₂, a₂, b₂⟩ := h₂
   refine ⟨fun r hr ha hw => ?_, fun r hr hw => ?_, fun a ha => ?_, fun a ha => ?_, o₂.trans o₁,
     a₁.trans a₂, by omega⟩
-  · rw [r₂ r hr ha hw, r₁ r hr ha hw]
-  · rw [rr₂ r hr hw, rr₁ r hr hw]
-  · rw [m₂ a (lt_of_lt_of_le ha a₁), m₁ a ha]
-  · rw [rm₂ a (lt_of_lt_of_le ha a₁), rm₁ a ha]
+  · simp_all
+  · simp_all
+  all_goals grind
 
 theorem FrameR.mono {B B' : Finset ℕ} {Wr Wr' : ℕ → Prop} {c c' : Config} {k k' : ℕ}
     (h : FrameR B Wr c c' k) (hB : B ⊆ B') (hW : ∀ r, Wr r → Wr' r) (hk : k ≤ k') :
@@ -97,18 +96,7 @@ theorem hostAt_agree {m m' : ℕ → ℕ} {h E : ℕ} {H : Host} (hH : HostAt m 
     (hE : h + 3 * H.length + 4 ≤ E) (he : ∀ a, a < E → m' a = m a) : HostAt m' h H := by
   obtain ⟨h0, h1⟩ := hH
   refine ⟨by rw [he _ (by omega)]; exact h0, fun i hi => ?_⟩
-  have := h1 i hi
-  revert this
-  cases H.getD i (.run 0 0) with
-  | run a l =>
-    intro h; simp only at h ⊢
-    rw [he _ (by omega), he _ (by omega), he _ (by omega)]; exact h
-  | pt x =>
-    cases x with
-    | vtx j => intro h; simp only at h ⊢; rw [he _ (by omega), he _ (by omega)]; exact h
-    | onEdge e j =>
-      intro h; simp only at h ⊢
-      rw [he _ (by omega), he _ (by omega), he _ (by omega)]; exact h
+  grind
 
 /-- **A copied chain descriptor** (host layout below `E`, the five words copied to `d`). -/
 theorem chainDescAt_copy {m m' : ℕ → ℕ} {bw d E : ℕ} {Q : Polygon} {H : Host} {C : Chain}
@@ -121,7 +109,7 @@ theorem chainDescAt_copy {m m' : ℕ → ℕ} {bw d E : ℕ} {Q : Polygon} {H : 
   have c2 := hc 2 (by omega)
   have c3 := hc 3 (by omega)
   have c4 := hc 4 (by omega)
-  simp only [add_zero] at c0
+  simp [add_zero] at c0
   refine ⟨?_, h1, by rw [c1]; exact h2, by rw [c2]; exact h3, by rw [c3]; exact h4,
     by rw [c4]; exact h5⟩
   rw [c0]
@@ -135,13 +123,13 @@ theorem chainWF_copy {P : Polygon} {m m' : ℕ → ℕ} {bw d E E' : ℕ} {H : H
   obtain ⟨hl, hHW, hEb, hs⟩ := hwf.2 H C hC
   refine ⟨hd, fun H' C' hC' => ?_⟩
   have c0 : m' d = m bw := by simpa using hc 0 (by omega)
-  have hH' : HostAt m' (m bw) H := hostAt_agree hC.1 hEb he
-  have hHH : H' = H := NFLoc.hostAt_unique (by rw [← c0]; exact hC'.1) hH'
+  have hH' := hostAt_agree hC.1 hEb he
+  have hHH := NFLoc.hostAt_unique (by rw [← c0]; exact hC'.1) hH'
   subst hHH
   refine ⟨hl, hHW, by rw [c0]; omega, ?_⟩
   have e1 : C'.s = C.s := by rw [← hC'.2.2.1, ← hC.2.2.1, hc 1 (by omega)]
   have e2 : C'.P = C.P := by rw [hC'.2.1, hC.2.1]
-  rw [e1, e2]; exact hs
+  rwa [e1, e2]
 
 
 end

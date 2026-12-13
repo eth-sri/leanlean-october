@@ -85,9 +85,7 @@ theorem first_code {i : ℕ} (hi : i < L.length) :
     evOf M Q L (E.getD ((word M Q L E).idxOf i) 0) = e1 M Q L i := by
   obtain ⟨hlt, hget, -⟩ := h.first_e1 hi
   unfold evs at hget
-  rw [getElem?_map, getElem?_eq_getElem hlt, Option.map_some, Option.some_inj] at hget
-  rw [List.getD_eq_getElem?_getD, getElem?_eq_getElem hlt, Option.getD_some]
-  exact hget
+  simp_all
 
 /-- The first occurrence of chord `i` is an event of chord `i`. -/
 theorem first_div {i : ℕ} (hi : i < L.length) :
@@ -112,13 +110,13 @@ theorem first_parity {i : ℕ} (hi : i < L.length) :
     by_contra hodd
     rw [ite_eq_right hodd] at hcode
     have := congrArg (fun e : Ev => e.2.1) hcode
-    simp only [eL, eR] at this
+    simp [eL, eR] at this
     exact hne this.symm
   · rw [he1] at hcode
     refine ⟨fun hev => ?_, fun hlt => absurd hlt (not_lt.2 hle)⟩
     rw [ite_eq_left hev] at hcode
     have := congrArg (fun e : Ev => e.2.1) hcode
-    simp only [eL, eR] at this
+    simp [eL, eR] at this
     exact absurd this hne
 
 /-- **The chord record** from the first occurrence `m` of the chord: `up`/`dn` are the label
@@ -135,9 +133,7 @@ theorem chordRec_eq {i : ℕ} (hi : i < L.length) :
   rw [word_eq] at hp
   unfold chordRec
   rw [h.outside_eq hi, word_eq]
-  by_cases hk : kl M Q L i < kr M Q L i
-  · rw [ite_eq_left hk, ite_eq_left hk, ite_eq_left (hp.2 hk), ite_eq_left (hp.2 hk)]
-  · rw [ite_eq_right hk, ite_eq_right hk, ite_eq_right (fun h' => hk (hp.1 h')), ite_eq_right (fun h' => hk (hp.1 h'))]
+  simp_all
 
 /-- The word is a parenthesis word. -/
 theorem word_ok : BuildStack.NoCross (E.map (· / 2)) ∧ BuildStack.Twice (E.map (· / 2)) := by
@@ -153,12 +149,9 @@ end Input
 theorem push_iff {w : List ℕ} (htw : BuildStack.Twice w) (hnc : BuildStack.NoCross w) {m : ℕ}
     (hm : m < w.length) :
     (BuildStack.run (w.take m)).head? = some w[m] ↔ w[m] ∈ w.take m := by
-  have hpre : w.take m ++ [w[m]] ++ w.drop (m + 1) = w := by
-    rw [append_assoc, singleton_append, ← drop_eq_getElem_cons hm, take_append_drop]
+  have hpre : w.take m ++ [w[m]] ++ w.drop (m + 1) = w := by simp_all
   have hxw : w.count w[m] = 2 := htw _ (getElem_mem hm)
-  have hcx : (w.take m).count w[m] ≤ 1 := by
-    have := congrArg (count w[m]) hpre
-    rw [count_append, count_append, count_singleton_self] at this; omega
+  have hcx : (w.take m).count w[m] ≤ 1 := by grind
   rw [BuildStack.run_eq_openList htw hnc (take_prefix m w), ← count_pos_iff]
   constructor
   · intro hh

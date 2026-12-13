@@ -53,7 +53,7 @@ theorem vtop_cases (hv : ¬ VNotTop J) :
 
 /-- **The shared vertex is the top of `C`** (`¬ VNotTop`). -/
 theorem shared_eq_top (hv : ¬ VNotTop J) : J.shared = J.whole.top := by
-  have hn : (chainModel J.whole).W.n = 2 * J.whole.m + 7 := cm_n J.whole
+  have hn := cm_n J.whole
   have hτ := tpos_lt J.whole J.m₁
   have hm : J.whole.m = J.m₁ + J.m₂ := rfl
   have h1 := J.one_le_m₁
@@ -110,7 +110,7 @@ theorem box_agree (hv : ¬ VNotTop J) :
   rw [h1, h2]
   refine boxPt_congr ?_ ?_ e
   · rw [← shared_eq_top J hv, left_top_eq J hv]
-  · exact (FuseMath.radius_of_P J (C' := J.left) rfl).symm
+  · rfl
 
 /-! ## Offsets of the left stretch in all cases -/
 
@@ -122,7 +122,7 @@ noncomputable def lOff : ℕ :=
 the tour of `C`, else `2 m₂ + 7` (the box block of `C` is passed in between). -/
 theorem lOff_eq : lOff J = if tpos J.whole J.m₁ + 2 * J.m₂ < 2 * J.whole.m then 2 * J.m₂
     else 2 * J.m₂ + 7 := by
-  have hn : (chainModel J.whole).W.n = 2 * J.whole.m + 7 := cm_n J.whole
+  have hn := cm_n J.whole
   have hτ := tpos_lt J.whole J.m₁
   have hm : J.whole.m = J.m₁ + J.m₂ := rfl
   have h1 := J.one_le_m₁
@@ -140,7 +140,7 @@ theorem lOff_eq : lOff J = if tpos J.whole J.m₁ + 2 * J.m₂ < 2 * J.whole.m t
 
 /-- The left stretch fits after its base offset. -/
 theorem lOff_add_llen : lOff J + llen J ≤ (chainModel J.whole).W.n := by
-  have hn : (chainModel J.whole).W.n = 2 * J.whole.m + 7 := cm_n J.whole
+  have hn := cm_n J.whole
   have hτ := tpos_lt J.whole J.m₁
   have hm : J.whole.m = J.m₁ + J.m₂ := rfl
   have h1 := J.one_le_m₁
@@ -148,7 +148,7 @@ theorem lOff_add_llen : lOff J + llen J ≤ (chainModel J.whole).W.n := by
   unfold llen
   rw [tpos_second J]
   by_cases h : tpos J.whole J.m₁ + 2 * J.m₂ < 2 * J.whole.m
-  · rw [Nat.mod_eq_of_lt h]; split_ifs <;> omega
+  · grind
   · have e : (tpos J.whole J.m₁ + 2 * J.m₂) % (2 * J.whole.m) =
         tpos J.whole J.m₁ + 2 * J.m₂ - 2 * J.whole.m := by
       rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
@@ -167,7 +167,7 @@ theorem off_left_gen {d : ℕ} (hd : d < llen J) {t : ℝ} (ht : 0 ≤ t) (ht1 :
     off (chainModel J.whole).W.n ((6 + tpos J.whole J.m₁ : ℕ) : ℝ)
       ((((6 + tpos J.whole (J.m₁ + 2 * J.m₂) + d) % (chainModel J.whole).W.n : ℕ) : ℝ) + t) =
       (lOff J : ℝ) + d + t := by
-  have hn : (chainModel J.whole).W.n = 2 * J.whole.m + 7 := cm_n J.whole
+  have hn := cm_n J.whole
   have hτ := tpos_lt J.whole J.m₁
   have hτ' := tpos_lt J.whole (J.m₁ + 2 * J.m₂)
   have hg : 6 + tpos J.whole J.m₁ < (chainModel J.whole).W.n := by omega
@@ -194,7 +194,7 @@ theorem cut_of_genuine_gen (hP : J.P.Simple) {a : Point}
       off (chainModel J.whole).W.n ((6 + tpos J.whole J.m₁ : ℕ) : ℝ)
         ((((6 + tpos J.whole (J.m₁ + 2 * J.m₂) + d) % (chainModel J.whole).W.n : ℕ) : ℝ) + t) =
         (lOff J : ℝ) + d + t := by
-  refine ⟨?_, ?_⟩
+  constructor
   · unfold Merge.shoot
     rw [hhit]
     exact attach_whole_of_arrival J hP hσ hτ hd hsec hA
@@ -208,7 +208,7 @@ theorem off_box_pos {d : ℕ} (hd : d < 7) {t : ℝ} (ht : 0 ≤ t) (ht1 : t < 1
     off (chainModel J.whole).W.n ((6 + tpos J.whole J.m₁ : ℕ) : ℝ)
       ((((2 * J.whole.m + 6 + d) % (chainModel J.whole).W.n : ℕ) : ℝ) + t) =
       ((2 * J.whole.m - tpos J.whole J.m₁ : ℕ) : ℝ) + d + t := by
-  have hn : (chainModel J.whole).W.n = 2 * J.whole.m + 7 := cm_n J.whole
+  have hn := cm_n J.whole
   have hτ := tpos_lt J.whole J.m₁
   have hg : 6 + tpos J.whole J.m₁ < (chainModel J.whole).W.n := by omega
   rw [show 2 * J.whole.m + 6 + d = 6 + tpos J.whole J.m₁ + (2 * J.whole.m - tpos J.whole J.m₁ + d)
@@ -263,9 +263,9 @@ theorem genuine_of_attach_box (hP : J.P.Simple) (hv : ¬ VNotTop J)
   · refine ⟨hA₁.1, hA₁.2.1, hA₁.2.2.1, hpt, ?_⟩
     obtain ⟨r, hr, hnear⟩ := hA₁.2.2.2.2
     set s := min (T / 2) (r / 2) with hs
-    have hs0 : 0 < s := lt_min (by linarith) (by linarith)
-    have hsT : s < T := lt_of_le_of_lt (min_le_left _ _) (by linarith)
-    have hsr : s < r := lt_of_le_of_lt (min_le_right _ _) (by linarith)
+    have hs0 : 0 < s := by simp_all
+    have hsT : s < T := by simp_all
+    have hsr : s < r := by simp_all
     have hmem : rayPt (rayPt a σ T) (-σ) s ∈ Merge.shoot J.whole a σ := by
       unfold Merge.shoot
       rw [← hT, rayPt_back]
@@ -282,12 +282,12 @@ theorem genuine_of_attach_box (hP : J.P.Simple) (hv : ¬ VNotTop J)
       rcases hσ with rfl | rfl <;> linarith
     have hnσ : -σ = 1 ∨ -σ = -1 := by rcases hσ with rfl | rfl <;> norm_num
     have hdist : dist (rayPt (rayPt a σ T) (-σ) s) (rayPt a σ T) < r := by
-      rw [dist_rayPt _ hnσ hs0.le]; exact hsr
-    have hl := hnear _ hmem (by rw [hpt]; exact hne) (by rw [hpt]; exact hdist)
+      rwa [dist_rayPt _ hnσ hs0.le]
+    have hl := hnear _ hmem (by grind) (by grind)
     have h1 : sideLeft (chainModel J.left).W ((2 * J.left.m + 6 + d) % (chainModel J.left).W.n) t
         (rayPt (sidePt (chainModel J.left).W
           ((2 * J.left.m + 6 + d) % (chainModel J.left).W.n) t) (-σ) s) := by
-      rw [hpt]; exact hl
+      rwa [hpt]
     have := (sideLeft_rayPt_iff _ _ t (-σ) hs0 one_pos).1 h1
     rwa [hpt] at this
 

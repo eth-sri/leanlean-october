@@ -46,11 +46,8 @@ theorem BcutR_false {r : ℕ} (hr : bandOf r ∉ oracleBands) : BcutR r = false 
   have h15 : (15 : ℕ) ∈ oracleBands := by decide
   unfold bandOf at hr
   unfold BcutR
-  have a1 : r / 10000 ≠ 1 := fun h => hr (h ▸ h1)
-  have a5 : r / 10000 ≠ 5 := fun h => hr (h ▸ h5)
-  have a14 : r / 10000 ≠ 14 := fun h => hr (h ▸ h14)
-  have a15 : r / 10000 ≠ 15 := fun h => hr (h ▸ h15)
-  simp [a1, a5, a14, a15]
+  have a1 : r / 10000 ≠ 1 := by grind
+  grind
 
 theorem chainModel_ne_interior' (C : Chain) (Q : Polygon) : chainModel C ≠ interiorModel Q := by
   intro h
@@ -62,7 +59,7 @@ theorem modelDesc_chain {m : ℕ → ℕ} {B : ℕ} {Q : Polygon} {M : Model} {C
     (h : ModelDescAt m B Q M) (hM : M = chainModel C) :
     m B = 0 ∧ ∃ H C', ChainDescAt m (B + 1) Q H C' ∧ M = chainModel C' := by
   rcases h with ⟨h0, H, C', hC, hM'⟩ | ⟨-, -, hI⟩
-  · exact ⟨h0, H, C', hC, hM'⟩
+  · grind
   · exact absurd (hM.symm.trans hI) (chainModel_ne_interior' C Q)
 
 /-- **A chain descriptor determines the chain.** -/
@@ -70,16 +67,12 @@ theorem chainDesc_unique {m : ℕ → ℕ} {B : ℕ} {Q : Polygon} {H H' : Host}
     (h : ChainDescAt m B Q H C) (h' : ChainDescAt m B Q H' C') : C = C' := by
   obtain ⟨h1, h2, h3, h4, -⟩ := h
   obtain ⟨h1', h2', h3', h4', -⟩ := h'
-  have hH : H = H' := NFLoc.hostAt_unique h1 h1'
+  have hH := NFLoc.hostAt_unique h1 h1'
   subst hH
   obtain ⟨P, s, m, a, b⟩ := C
   obtain ⟨P', s', m', a', b'⟩ := C'
   simp only at h2 h2' h3 h3' h4 h4'
-  subst h2 h2'
-  have e1 : s = s' := h3.symm.trans h3'
-  have e2 : m = m' := h4.symm.trans h4'
-  subst e1 e2
-  rfl
+  simp_all
 
 /-- The constant of the arc-cutter. -/
 def κc : ℕ := 2500000
@@ -91,10 +84,10 @@ theorem Bcut_false {r : ℕ} (hr : bandOf r ∉ oracleBands) (ha : r ≠ ALLOC) 
   have h15 : (15 : ℕ) ∈ oracleBands := by decide
   unfold bandOf at hr
   unfold Bcut
-  have a1 : r / 10000 ≠ 1 := fun h => hr (h ▸ h1)
-  have a5 : r / 10000 ≠ 5 := fun h => hr (h ▸ h5)
-  have a14 : r / 10000 ≠ 14 := fun h => hr (h ▸ h14)
-  have a15 : r / 10000 ≠ 15 := fun h => hr (h ▸ h15)
+  have a1 : r / 10000 ≠ 1 := by grind
+  have a5 : r / 10000 ≠ 5 := by grind
+  have a14 : r / 10000 ≠ 14 := by grind
+  have a15 : r / 10000 ≠ 15 := by grind
   have a9 : r ≠ 9999 := ha
   simp [a1, a5, a14, a15, a9]
 
@@ -105,13 +98,13 @@ theorem cutter_ok (O : OracleIface) :
   intro P W c hw hpre hcost
   obtain ⟨hG, hHW, hX, hcap, hMDWF, M, hMD, hOk, hsP, heP, hs1, he1, -, hin2, hwt⟩ := hpre
   -- the inputs
-  set MD := c.nreg 150000 with hMDd
+  set MD := c.nreg 150000
   set γ := c.nreg 150009 with hγd
-  set h := c.nreg 150013 with hhd
+  set h := c.nreg 150013
   set A₀ := c.nreg ALLOC with hA₀
   set m₀ := c.nmem with hm₀
-  set s : WPos := ⟨c.nreg 150001, c.nreg 150002⟩ with hsd
-  set e : WPos := ⟨c.nreg 150003, c.nreg 150004⟩ with hed
+  set s : WPos  := ⟨c.nreg 150001, c.nreg 150002⟩
+  set e : WPos  := ⟨c.nreg 150003, c.nreg 150004⟩
   replace hX : Robust A₀ m₀ (fun m' => GradeRaw O P m' h A₀) := hX
   replace hcap : γ ≤ 2 ^ (m₀ h - 1) := hcap
   replace hMDWF : ModelDescWF P A₀ m₀ MD := hMDWF
@@ -130,13 +123,13 @@ theorem cutter_ok (O : OracleIface) :
   obtain ⟨hMD6, hwf6⟩ := hMDWF
   obtain ⟨hD5, hwfC⟩ := hwf6 h0
   obtain ⟨hlen, hHwf, hHA, hsC⟩ := hwfC H C hD
-  have hn3 : 3 ≤ P.n := Chazelle.Jordan.simple_three_le hG.1
+  have hn3 := Chazelle.Jordan.simple_three_le hG.1
   have hAW : A₀ ≤ W := by omega
-  have hnW : (chainModel C).W.n = 2 * C.m + 7 := chainModel_n C
+  have hnW := chainModel_n C
   rw [hnW] at hs1 he1
   have S : SEnv O P C H (m₀ (MD + 1)) h γ m₀ A₀ W :=
     ⟨hD.2.1, hD.1, hHA, hHwf, hlen, hsC, hX, hcap, hAW, hHW, by omega, hG⟩
-  have hin : e.hgt = 0 ∨ (chainModel C).InnerPt ((chainModel C).pos (Qof P) e) := hin2
+  have hin := hin2
   -- `2 γ ≤ W`
   have hγW : 2 * γ ≤ W := by
     have hG0 := hX.holds
@@ -149,8 +142,8 @@ theorem cutter_ok (O : OracleIface) :
   have hlog := Nat.log_le_clog 2 γ
   have hκ : κc = 2500000 := rfl
   -- the set-up
-  obtain ⟨c₁, k₁, Nmax, e₁, hk₁, hI₁, hlt, fr₁, m₁⟩ := cutInit_exec (P := P) c hw (m₀ := m₀)
-    (fun a _ => rfl) rfl rfl hγW (by rw [hκ] at hcost; linarith)
+  obtain ⟨c₁, k₁, Nmax, e₁, hk₁, hI₁, hlt, fr₁, m₁⟩ := cutInit_exec c hw (m₀ := m₀)
+    (fun a _ => rfl) rfl rfl hγW (by grind)
   have g₁ : ∀ x, 150000 ≤ x → x < 150100 → c₁.nreg x = c.nreg x := fun x h1 h2 =>
     fr₁ x (by omega)
   -- the core
@@ -164,7 +157,7 @@ theorem cutter_ok (O : OracleIface) :
   have hq : ps.length ≤ Nmax := by linarith
   -- the finish
   obtain ⟨c₃, k₃, e₃, hk₃, o10, om, omo, oA, oAk, or₃, orr, orm, oo⟩ :=
-    cutFin_exec (P := P) c₂ e₂.wb_right hI₂ hq
+    cutFin_exec c₂ e₂.wb_right hI₂ hq
   have ex : Exec P W cutter c c₃ (k₁ + (k₂ + k₃)) := by
     unfold cutter; exact .seq e₁ (.seq e₂ e₃)
   have fM := BuildRam.exec_frameM ex wrM_cutter
@@ -173,7 +166,7 @@ theorem cutter_ok (O : OracleIface) :
   have hrec := hI₂.recs
   rw [List.take_of_length_le hq] at hrec
   have hne := arc.ne
-  have hpos : 0 < ps.length := List.length_pos_of_ne_nil hne
+  have hpos := List.length_pos_of_ne_nil hne
   refine ⟨c₃, k₁ + (k₂ + k₃), ex, ?_, ?_, ?_⟩
   · -- the cost
     show k₁ + (k₂ + k₃) ≤ κc * (Nat.clog 2 γ + 1)

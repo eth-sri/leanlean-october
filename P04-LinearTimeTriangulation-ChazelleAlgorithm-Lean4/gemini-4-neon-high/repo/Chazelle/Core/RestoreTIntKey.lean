@@ -39,15 +39,14 @@ theorem key_lt_lex {M : Model} {Q : Polygon} {n : ℕ} {x y : WPos} (hx : Proper
   · intro h
     rcases lt_trichotomy x.edge y.edge with h' | h' | h'
     · exact Or.inl h'
-    · refine Or.inr ⟨h', ?_⟩
-      rw [h'] at h; linarith
+    · simp_all
     · exfalso
       have : (y.edge : ℝ) + 1 ≤ x.edge := by exact_mod_cast h'
       linarith
   · rintro (h | ⟨h, h'⟩)
     · have : (x.edge : ℝ) + 1 ≤ y.edge := by exact_mod_cast h
       linarith
-    · rw [h]; linarith
+    · simp_all
 
 /-- The index in `Q` of vertex `e` of the interior walk, for the orientation bit `bit`. -/
 def iIdx (bit n e : ℕ) : ℕ := if bit = 1 then e else n - 1 - e
@@ -62,12 +61,9 @@ theorem interior_wa {bit : ℕ} (hbit : bit = 1 ↔ Mountain.LeftInside (Qof P))
     (interiorModel (Qof P)).wa e = (Qof P).vtx (iIdx bit P.n e) := by
   have hn : (Qof P).n = P.n := shear_n _ _
   unfold Model.wa
-  simp only [interiorModel]
-  rw [interiorWalk_vtx _ (by rw [hn]; exact he), hn]
-  unfold iIdx
-  by_cases h : bit = 1
-  · rw [ite_eq_left (hbit.1 h), ite_eq_left h]
-  · rw [ite_eq_right (fun h' => h (hbit.2 h')), ite_eq_right h]
+  simp [interiorModel]
+  rw [interiorWalk_vtx _ (by omega), hn]
+  grind [iIdx]
 
 theorem interior_hgtY {bit : ℕ} (hbit : bit = 1 ↔ Mountain.LeftInside (Qof P)) {x : WPos}
     (he : x.edge < P.n) :
@@ -76,7 +72,7 @@ theorem interior_hgtY {bit : ℕ} (hbit : bit = 1 ↔ Mountain.LeftInside (Qof P
   · simp only [Model.hgtY, hIdx]
     rw [interior_wa hbit he]
     simp
-  · simp [Model.hgtY, hIdx]
+  · rfl
 
 theorem iIdx_lt {bit n e : ℕ} (he : e < n) : iIdx bit n e < n := by
   unfold iIdx; split_ifs <;> omega
@@ -92,10 +88,10 @@ theorem interior_wb {bit : ℕ} (hbit : bit = 1 ↔ Mountain.LeftInside (Qof P))
     (interiorModel (Qof P)).wb e = (Qof P).vtx (iIdx bit P.n ((e + 1) % P.n)) := by
   have hn : (Qof P).n = P.n := shear_n _ _
   have hW : (interiorModel (Qof P)).W.n = P.n := by
-    simp only [interiorModel]; rw [interiorWalk_n, hn]
+    simp [interiorModel]; rw [interiorWalk_n, hn]
   unfold Model.wb
   rw [hW]
-  have := interior_wa (P := P) hbit (e := (e + 1) % P.n) (Nat.mod_lt _ (by omega))
+  have := interior_wa hbit (e := (e + 1) % P.n) (Nat.mod_lt _ (by omega))
   unfold Model.wa at this
   exact this
 
@@ -169,22 +165,17 @@ theorem iEdge_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) {c : Config} (hw : Word
   obtain ⟨c₁, k₁, e₁, hk₁, q01, q02, hm₁⟩ : ∃ c₁ k₁, Exec P W
       (block [.copyN 50000 83000, .copyN 50002 a]) c c₁ k₁ ∧ k₁ = 2 ∧
       c₁.nreg 50000 = c.nreg 83000 ∧ c₁.nreg 50002 = c.nreg a ∧ c₁.nmem = c.nmem := by
-    exec_block
-    refine ⟨rfl, by config_simp, ?_, rfl⟩
-    config_simp
-    rw [upd_ne (by omega)]
-  obtain ⟨c₂, k₂, e₂, hk₂, r41, r44⟩ := intIdx_exec (P := P) hW c₁ e₁.wb_right
-    (by rw [q02]; exact ha) (by rw [q01]; exact hD)
+    exec_block_grind
+  obtain ⟨c₂, k₂, e₂, hk₂, r41, r44⟩ := intIdx_exec hW c₁ e₁.wb_right
+    (by omega) (by omega)
   rw [q01, q02, hm₁, hmd] at r41 r44
   obtain ⟨c₃, k₃, e₃, hk₃, s40, s41, s43, s44, s121⟩ : ∃ c₃ k₃, Exec P W
       (block [.copyN 50121 50041, .constN 50040 0, .constN 50043 0]) c₂ c₃ k₃ ∧ k₃ = 3 ∧
       c₃.nreg 50040 = 0 ∧ c₃.nreg 50041 = c₂.nreg 50041 ∧ c₃.nreg 50043 = 0 ∧
       c₃.nreg 50044 = c₂.nreg 50044 ∧ c₃.nreg 50121 = c₂.nreg 50041 := by
     have w₂ := e₂.wb_right
-    exec_block
-    · omega
-    · omega
-    · exact ⟨rfl, by config_simp, by config_simp, by config_simp, by config_simp, by config_simp⟩
+    exec_block_auto
+    · simp_all
   have hn : 0 < P.n := by omega
   have hia : iIdx bit P.n (c.nreg a) < P.n := iIdx_lt ha
   have hib : iIdx bit P.n ((c.nreg a + 1) % P.n) < P.n := iIdx_lt (Nat.mod_lt _ hn)
@@ -196,12 +187,11 @@ theorem iEdge_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) {c : Config} (hw : Word
       (block [.copyN 50120 10502, .constN 50032 1]) c₄ c₅ k₅ ∧ k₅ = 2 ∧
       c₅.nreg 50120 = c₄.nreg 10502 ∧ c₅.nreg 50121 = c₄.nreg 50121 ∧ c₅.nreg 50032 = 1 := by
     have w₄ := e₄.wb_right
-    exec_block
-    · omega
-    · exact ⟨rfl, by config_simp, by config_simp, by config_simp⟩
+    exec_block_auto
+    · simp_all
   refine ⟨c₅, _, .seq e₁ (.seq e₂ (.seq e₃ (.seq e₄ e₅))), by omega, ?_, ?_, t32⟩
   · rw [t120, d₄, dirCode_eq]
-    simp only [SymPt.eval]
+    simp [SymPt.eval]
     rw [interior_wa hbit ha, interior_wb hbit ha]
   · rw [t121, g121, s121, r41]; rfl
 
@@ -234,7 +224,7 @@ def BiE (r : ℕ) : Bool := Bdir r || r == 50000 || r == 50002 || r == 50120 || 
 theorem wr_iEdge (a : ℕ) : wr BiE (iEdge a) = true := by
   have h1 : wr BiE intIdx = true := wr_mono wr_intIdx (fun r h => by simp [BiE, h])
   have h2 : wr BiE dirTail = true := wr_mono wr_dirTail (fun r h => by simp [BiE, h])
-  simp only [iEdge, wr, block, wrOK, h1, h2, Bool.and_true, Bool.true_and]
+  simp [iEdge, wr, block, wrOK, h1, h2]
   decide
 
 /-- The height index selection. -/
@@ -246,11 +236,9 @@ theorem hSel_exec {c : Config} (hw : WordsBounded W c) {src dst : ℕ} (h32 : c.
   unfold hSel
   by_cases h : c.nreg src < c.nreg 50032
   · refine spec_ifLtN_true h (spec_instr (Exec.copyN hw _ _) fun _ => ⟨by omega, ?_, ?_⟩)
-    · simp only [upd_eq]; rw [ite_eq_left (by omega)]
-    · intro r hr; exact upd_ne hr
+    all_goals simp_all
   · refine spec_ifLtN_false h (spec_instr (Exec.subN hw _ _ _) fun _ => ⟨by omega, ?_, ?_⟩)
-    · simp only [upd_eq]; rw [ite_eq_right (by omega), h32]
-    · intro r hr; exact upd_ne hr
+    all_goals simp_all
 
 /-- **The comparison on one edge** (interior model). -/
 theorem iSame_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) {c : Config} (hw : WordsBounded W c)
@@ -291,13 +279,8 @@ theorem iSame_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) {c : Config} (hw : Word
       c₄.nreg 50044 = c₃.nreg 50123 ∧
       ∀ r, r ≠ 50040 → r ≠ 50041 → r ≠ 50043 → r ≠ 50044 → c₄.nreg r = c₃.nreg r := by
     have w₃ := e₃.wb_right
-    exec_block
-    · omega
-    · omega
-    · refine ⟨rfl, by config_simp, by config_simp, by config_simp, by config_simp, ?_⟩
-      intro r h1 h2 h3 h4
-      simp [upd, h1, h2, h3, h4]
-  have hn := hxe
+    exec_block_auto
+    · simp_all
   have hhx : hIdx bit P.n ⟨c.nreg a, c.nreg b⟩ < P.n := hIdx_lt hxe hx.2.2
   have hhy : hIdx bit P.n ⟨c.nreg d, c.nreg e⟩ < P.n := hIdx_lt (by rw [← hsame]; exact hxe) hy.2.2
   obtain ⟨c₅, k₅, e₅, hk₅, f₅, d₅⟩ := dirTail_exec (P := P) hG hW c₄ e₄.wb_right
@@ -324,7 +307,7 @@ theorem iSame_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) {c : Config} (hw : Word
     show upd c₅.nreg 50032 1 10502 = _
     rw [upd_ne (by decide), d₅]; rfl
   obtain ⟨c₇, k₇, e₇, hk₇, b1, b2, i1, i2⟩ := iDecide_exec (P := P) e₆.wb_right (by omega)
-    (by show upd c₅.nreg 50032 1 50032 = 1; exact upd_eq) p10 p11
+    (by grind) p10 p11
     (by rw [p120]; exact dirCode_le_two _ _) (by rw [p02]; exact dirOf_le _ _)
   refine ⟨c₇, k₁ + (k₂ + (k₃ + (k₄ + (k₅ + (1 + k₇))))),
     .seq e₁ (.seq e₂ (.seq e₃ (.seq e₄ (.seq e₅ (.seq e₆ e₇))))), by omega, ⟨b1, ?_⟩, ⟨b2, ?_⟩⟩
@@ -374,20 +357,16 @@ theorem iKey_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) {c : Config} (hw : Words
       (block [.constN 50210 0, .constN 50211 0]) c c₁ k₁ ∧ k₁ = 2 ∧ c₁.nreg 50210 = 0 ∧
       c₁.nreg 50211 = 0 ∧ (∀ r, 80000 ≤ r → r < 90000 → c₁.nreg r = c.nreg r) ∧
       c₁.nmem = c.nmem := by
-    exec_block
-    · omega
-    · omega
-    · refine ⟨rfl, by config_simp, by config_simp, fun r h1 h2 => ?_, rfl⟩
-      simp [upd, show r ≠ 50210 by omega, show r ≠ 50211 by omega]
+    exec_block_auto
+    · grind
   have w₁ := e₁.wb_right
   have ea := (g₁ a ha8.1 ha8.2).symm
   have eb := (g₁ b hb8.1 hb8.2).symm
   have ed := (g₁ d hd8.1 hd8.2).symm
   have ee := (g₁ e he8.1 he8.2).symm
   simp only [ea, eb, ed, ee] at hx hy hxe _hye ⊢
-  have hmd' : c₁.nmem (c₁.nreg 83000 + 1) = bit := by
-    rw [hm₁, g₁ 83000 (by norm_num) (by norm_num)]; exact hmd
-  have hD' : c₁.nreg 83000 + 1 ≤ W := by rw [g₁ 83000 (by norm_num) (by norm_num)]; exact hD
+  have hmd' : c₁.nmem (c₁.nreg 83000 + 1) = bit := by simp_all
+  have hD' : c₁.nreg 83000 + 1 ≤ W := by simp_all
   unfold iKey
   refine spec_seq ⟨c₁, k₁, e₁, ?_⟩
   by_cases t1 : c₁.nreg a < c₁.nreg d
@@ -408,13 +387,13 @@ theorem iKey_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) {c : Config} (hw : Words
         · intro h; omega
         · intro h
           rcases (key_lt_lex hx hy).1 h with h' | ⟨h', -⟩ <;> simp only at h' <;> omega
-      · simp only [upd_eq, true_iff]
+      · simp [true_iff]
         exact (key_lt_lex hy hx).2 (Or.inl t2)
     · have hsame : c₁.nreg a = c₁.nreg d := by omega
       refine spec_ifLtN_false t1 (spec_ifLtN_false t2 ?_)
-      obtain ⟨c', k, ex, hk, b1, b2⟩ := iSame_exec (P := P) hG hW w₁ hbit hmd' hD' h8 q10 q11
+      obtain ⟨c', k, ex, hk, b1, b2⟩ := iSame_exec hG hW w₁ hbit hmd' hD' h8 q10 q11
         hsame hx hy hxe
-      exact ⟨c', k, ex, by omega, b1, b2⟩
+      grind
 
 end
 

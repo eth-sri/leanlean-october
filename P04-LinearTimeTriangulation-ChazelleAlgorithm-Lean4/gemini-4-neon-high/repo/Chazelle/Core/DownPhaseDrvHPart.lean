@@ -67,8 +67,7 @@ theorem chTest_exec (d : Config) (hw : WordsBounded W d) {li : Bool} {n : ℕ} {
     by_cases hL : (N.chord i).lpos = x
     · have hL' := lpos_eq_iff.1 hL
       refine spec_ifLtN_true (by config_simp; simp only [h55, hi, hK.one, e5, hh, hlp, h46, h47]; omega) ?_
-      exec_block
-      · omega
+      exec_block_auto
       refine ⟨by omega, ?_, rfl⟩
       simp only [hL, ↓reduceIte]
       refine ⟨?_, ?_, ?_⟩ <;> config_simp <;>
@@ -78,8 +77,7 @@ theorem chTest_exec (d : Config) (hw : WordsBounded W d) {li : Bool} {n : ℕ} {
       by_cases hR : (N.chord i).rpos = x
       · have hR' := rpos_eq_iff.1 hR
         refine spec_ifLtN_true (by config_simp; simp only [h55, hi, hK.one, e5, hh, hrp, h46, h47]; omega) ?_
-        exec_block
-        · omega
+        exec_block_auto
         refine ⟨by omega, ?_, rfl⟩
         simp only [hL, hR, ↓reduceIte]
         refine ⟨?_, ?_, ?_⟩ <;> config_simp <;>
@@ -88,7 +86,7 @@ theorem chTest_exec (d : Config) (hw : WordsBounded W d) {li : Bool} {n : ℕ} {
         refine spec_ifLtN_false (by config_simp; simp only [h55, hi, hK.one, e5, hh, hrp, h46, h47]; omega) ?_
         refine spec_skip ‹_› ⟨by omega, ?_, rfl⟩
         simp only [hL, hR, ↓reduceIte]
-        refine ⟨?_, ?_, ?_⟩ <;> config_simp
+        simp_all
   exact ⟨d', k, ex, hk, hpost, hm, exec_frameM ex (by decide)⟩
 
 
@@ -110,7 +108,6 @@ theorem find_take_succ {l : List ℕ} {p : ℕ → Bool} {v : ℕ} (hv : v < l.l
   rw [List.take_add_one, List.find?_append, List.getElem?_eq_getElem hv, Option.toList_some,
     List.find?_singleton, List.getD_eq_getElem _ _ hv]
 
-set_option maxHeartbeats 1000000 in
 /-- **The partner search.** -/
 theorem partS_exec (d : Config) (hw : WordsBounded W d) {li : Bool} {n : ℕ} {N : NF} {r : ℕ}
     {x : WPos} (hK : Kst n li d) (hF : HFacts n N r)
@@ -136,10 +133,7 @@ theorem partS_exec (d : Config) (hw : WordsBounded W d) {li : Bool} {n : ℕ} {N
         (block [.copyN 215052 215046, .copyN 215053 215047, .constN 215054 0, .constN 215055 0])
         d d₀ k₀ ∧ k₀ = 4 ∧ d₀.nreg 215052 = x.edge ∧ d₀.nreg 215053 = x.hgt ∧
         d₀.nreg 215054 = 0 ∧ d₀.nreg 215055 = 0 ∧ d₀.nmem = d.nmem := by
-      exec_block
-      · omega
-      · omega
-      refine ⟨rfl, ?_, ?_, ?_, ?_, rfl⟩ <;> config_simp <;> simp only [h46, h47]
+      exec_block_auto
     exact ⟨d₀, k₀, e₀, hk₀, a52, a53, a54, a55, m₀, exec_frameM e₀ (by decide)⟩
   -- the loop
   let Inv : ℕ → Config → Prop := fun v e => WordsBounded W e ∧ e.nreg 215055 = v ∧
@@ -155,10 +149,9 @@ theorem partS_exec (d : Config) (hw : WordsBounded W d) {li : Bool} {n : ℕ} {N
       have g : ∀ q, Bpart q = false → e.nreg q = d.nreg q := fe.1
       have Ke : Kst n li e := hK.frame fe (by decide)
       have hfs := find_take_succ (p := pmatch N x) hv
-      have hmem : cs.getD v 0 ∈ cs := by
-        rw [List.getD_eq_getElem _ _ hv]; exact List.getElem_mem hv
+      have hmem : cs.getD v 0 ∈ cs := by simp_all
       obtain ⟨hi1, hil, hir, hih⟩ := hF.hch _ hmem
-      have Ke' : e.nreg 215020 = 1 := Ke.one
+      have Ke' := Ke.one
       obtain ⟨e', k, ex, hk, p55, p52, p53, p54, pm⟩ : ∃ e' k, Exec P W chBody e e' k ∧ k ≤ 33 ∧
           e'.nreg 215055 = v + 1 ∧
           e'.nreg 215052 = (resOf N x ((cs.take (v + 1)).find? (pmatch N x))).edge ∧
@@ -170,11 +163,10 @@ theorem partS_exec (d : Config) (hw : WordsBounded W d) {li : Bool} {n : ℕ} {N
         cases hfound : (cs.take v).find? (pmatch N x) with
         | some i₀ =>
           rw [hfound] at e52 e53 e54
-          simp only [Option.isSome_some, ↓reduceIte] at e54
+          simp [Option.isSome_some] at e54
           refine spec_ifLtN_false (by omega) ?_
           refine spec_skip hwe ?_
-          exec_block
-          · omega
+          exec_block_auto
           rw [hfs, hfound, Option.some_or]
           refine ⟨by omega, ?_, ?_, ?_, ?_, rfl⟩ <;> config_simp
           · omega
@@ -183,34 +175,33 @@ theorem partS_exec (d : Config) (hw : WordsBounded W d) {li : Bool} {n : ℕ} {N
           · simpa using e54
         | none =>
           rw [hfound] at e52 e53 e54
-          simp only [Option.isSome_none, Bool.false_eq_true, ↓reduceIte, resOf] at e52 e53 e54
+          simp [Option.isSome_none, resOf] at e52 e53 e54
           refine spec_ifLtN_true (by omega) ?_
           set i := cs.getD v 0 with hidef
           obtain ⟨r1, r2, r3, r4⟩ := hrec i hi1
           obtain ⟨c1, c2⟩ := hch v hv
           have t46 : e.nreg 215046 = x.edge := by rw [g _ (by decide), h46]
           have t47 : e.nreg 215047 = x.hgt := by rw [g _ (by decide), h47]
-          have t27 : e.nreg 215027 = d.nreg 215027 := g _ (by decide)
-          have t29 : e.nreg 215029 = d.nreg 215029 := g _ (by decide)
-          have t25 : e.nreg 215025 = d.nreg 215025 := g _ (by decide)
-          have ti : e.nmem (e.nreg 215027 + (e.nreg 215029 + v)) = i := by rw [me, t27, t29, c1]
-          have tiW : e.nreg 215027 + (e.nreg 215029 + v) ≤ W := by rw [t27, t29]; exact c2
-          have th : e.nmem (e.nreg 215025 + 5 * i) = (N.chord i).h := by rw [me, t25, r1]
-          have tl : e.nmem (e.nreg 215025 + 5 * i + 1) = (N.chord i).lp := by rw [me, t25, r2]
-          have tr : e.nmem (e.nreg 215025 + 5 * i + 2) = (N.chord i).rp := by rw [me, t25, r3]
-          have tW : e.nreg 215025 + 5 * i + 2 ≤ W := by rw [t25]; exact r4
-          refine spec_use (chTest_exec (P := P) e hwe Ke t46 t47 e55 ti tiW th tl tr tW hxe hxh
+          have t27 := g 215027 (by decide)
+          have t29 := g 215029 (by decide)
+          have t25 := g 215025 (by decide)
+          have ti : e.nmem (e.nreg 215027 + (e.nreg 215029 + v)) = i := by simp_all
+          have tiW : e.nreg 215027 + (e.nreg 215029 + v) ≤ W := by omega
+          have th : e.nmem (e.nreg 215025 + 5 * i) = (N.chord i).h := by simp_all
+          have tl : e.nmem (e.nreg 215025 + 5 * i + 1) = (N.chord i).lp := by simp_all
+          have tr : e.nmem (e.nreg 215025 + 5 * i + 2) = (N.chord i).rp := by simp_all
+          have tW : e.nreg 215025 + 5 * i + 2 ≤ W := by omega
+          refine spec_use (chTest_exec e hwe Ke t46 t47 e55 ti tiW th tl tr tW hxe hxh
             hil hir hih hW) ?_
           intro c₁ k₁ hk₁ hw₁ ⟨hpost, hm₁, hf₁⟩
           have q55 : c₁.nreg 215055 = v := by rw [hf₁.1 _ (by decide), e55]
           have q20 : c₁.nreg 215020 = 1 := by rw [hf₁.1 _ (by decide), Ke']
-          exec_block
-          · omega
+          exec_block_auto
           rw [hfs, hfound, Option.none_or]
           refine ⟨by omega, ?_, ?_, ?_, ?_, ?_⟩ <;> config_simp
           · omega
           all_goals by_cases hL : (N.chord i).lpos = x <;> by_cases hR : (N.chord i).rpos = x <;>
-            simp only [hL, hR, ↓reduceIte] at hpost <;>
+            simp [hL, hR] at hpost <;>
             simp only [pmatch, hL, hR, or_true, or_false, decide_true, decide_false,
               ↓reduceIte, resOf, Option.isSome_some, Option.isSome_none, Bool.false_eq_true,
               hpost.1, hpost.2.1, hpost.2.2, e52, e53, e54, hm₁]

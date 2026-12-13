@@ -28,8 +28,6 @@ theorem keepR_of {r : ℕ} (h : (240000 ≤ r ∧ r < 240700) ∨ (242400 ≤ r 
 variable {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx} {Ok : Polygon → Model → Prop}
   {P : Polygon} {W : ℕ} {c₀ : Config} {J : Merge.Junction} {N₁ N₂ : NF}
 
-set_option maxHeartbeats 16000000 in
-set_option maxRecDepth 100000 in
 /-- **One iteration of the event loop.** -/
 theorem iter_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) {win key g : Stmt} {orgs : Stmt → Stmt}
     {KW KK κO KG : ℕ} (hgen : GenOK P W c₀ J g KG)
@@ -84,19 +82,17 @@ theorem iter_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) {win key g : Stmt
     hfrW r (band_sw_not ⟨h.1, h.2.1⟩) h.2.2.1 (by have := h.1; unfold ALLOC; omega)
   -- 2. the reset
   refine IRS.seq (K₁ := resetL.length) (K₂ := ((12 * (c₀.nreg (sw 6)) + 8) * (odK (F (c₀.nreg (sw 5))) (c₀.nreg (sw 6)) KG + κO) + κO) + KK)
-    (IRS.block resetL hIw ⟨⟨iscr_sw (by unfold bF sw; omega) (by unfold bF sw; omega), by omega⟩,
-      ⟨iscr_sw (by unfold bN sw; omega) (by unfold bN sw; omega), by omega⟩, trivial⟩) ?_
+    (IRS.block resetL hIw ⟨⟨iscr_sw, by omega⟩,
+      ⟨iscr_sw, by omega⟩, trivial⟩) ?_
   rintro cs hIs hAs hAs' rfl
   have hrl : resetL.length = 2 := rfl
   set cs : Config := { cw with nreg := regB cw.nmem resetL cw.nreg } with hcsd
-  have hsF : cs.nreg bF = 0 := by
-    simp only [hcsd, resetL, regB, regI, upd, bF, bN, sw]; simp
-  have hsN : cs.nreg bN = 0 := by
-    simp only [hcsd, resetL, regB, regI, upd, bF, bN, sw]; simp
+  have hsF : cs.nreg bF = 0 := by rfl
+  have hsN : cs.nreg bN = 0 := by rfl
   have hsO : ∀ r, r ≠ bF → r ≠ bN → cs.nreg r = cw.nreg r := fun r h1 h2 =>
     regB_other _ _ _ (by
       intro i hi
-      simp only [resetL, List.mem_cons, List.not_mem_nil, or_false] at hi
+      simp [resetL] at hi
       rcases hi with rfl | rfl
       · exact Ne.symm h1
       · exact Ne.symm h2)
@@ -105,19 +101,19 @@ theorem iter_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) {win key g : Stmt
     (hsO r h.2.2.2.1 h.2.2.2.2.1).trans (keepW r h)
   have hmS : ∀ x, x < c.nreg ALLOC → cs.nmem x = c.nmem x := fun x hx => hmW x hx
   -- the window registers, kept by the reset
-  have sGK : cs.nreg wGK = cw.nreg wGK := hsO _ (by unfold wGK bF sw; omega) (by unfold wGK bN sw; omega)
-  have sGB : cs.nreg wGB = cw.nreg wGB := hsO _ (by unfold wGB bF sw; omega) (by unfold wGB bN sw; omega)
-  have sX : cs.nreg wX = cw.nreg wX := hsO _ (by unfold wX bF sw; omega) (by unfold wX bN sw; omega)
-  have sE : cs.nreg wE = cw.nreg wE := hsO _ (by unfold wE bF sw; omega) (by unfold wE bN sw; omega)
-  have sH : cs.nreg wH = cw.nreg wH := hsO _ (by unfold wH bF sw; omega) (by unfold wH bN sw; omega)
+  have sGK := hsO wGK (by decide) (by decide)
+  have sGB := hsO wGB (by decide) (by decide)
+  have sX := hsO wX (by decide) (by decide)
+  have sE := hsO wE (by decide) (by decide)
+  have sH := hsO wH (by decide) (by decide)
   -- kept registers
-  have kTB : cs.nreg cTB = c.nreg cTB := keepS _ (keepR_of (by unfold cTB sw; omega))
-  have kaB : cs.nreg aB = c.nreg aB := keepS _ (keepR_of (by unfold aB sw; omega))
-  have ksC : cs.nreg sC = c.nreg sC := keepS _ (keepR_of (by unfold sC sw; omega))
-  have ksB : cs.nreg sB = c.nreg sB := keepS _ (keepR_of (by unfold sB sw; omega))
-  have kkE : cs.nreg kE = c.nreg kE := keepS _ (keepR_of (by unfold kE sw; omega))
-  have kkH : cs.nreg kH = c.nreg kH := keepS _ (keepR_of (by unfold kH sw; omega))
-  have kkN : cs.nreg kN = c.nreg kN := keepS _ (keepR_of (by unfold kN sw; omega))
+  have kTB := keepS cTB (keepR_of (by decide))
+  have kaB := keepS aB (keepR_of (by decide))
+  have ksC := keepS sC (keepR_of (by decide))
+  have ksB := keepS sB (keepR_of (by decide))
+  have kkE := keepS kE (keepR_of (by decide))
+  have kkH := keepS kH (keepR_of (by decide))
+  have kkN := keepS kN (keepR_of (by decide))
   have kgN : cs.nreg gN = c.nreg gN := keepS _ (keepR_of (by unfold gN sw; omega))
   have klB : cs.nreg lB = c.nreg lB := keepS _ (keepR_of (by unfold lB sw; omega))
   have klC : cs.nreg lC = c.nreg lC := keepS _ (keepR_of (by unfold lC sw; omega))
@@ -173,7 +169,7 @@ theorem iter_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) {win key g : Stmt
     have hok := (hauxok i hi).2.2.2.2.2.2.1
     unfold parOf
     rw [kaB, hmS _ (by have := hL.lay5; omega)]
-    rw [hA.2.2.2.2]; exact hok
+    rwa [hA.2.2.2.2]
   refine IRS.seq (K₁ := ((12 * (c₀.nreg (sw 6)) + 8) * (odK (F (c₀.nreg (sw 5))) (c₀.nreg (sw 6)) KG + κO) + κO)) (K₂ := KK)
     (horgs (orgDo sh g) (odK (F (c₀.nreg (sw 5))) (c₀.nreg (sw 6)) KG) _ hod hstab ∅ cs hIs (batch_base hsF (by omega))
       (fun i hi => by
@@ -194,7 +190,7 @@ theorem iter_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) {win key g : Stmt
   have hmO : ∀ x, cs.nreg cTB + 6 * N₂.nChords ≤ x → x < c.nreg ALLOC → co.nmem x = c.nmem x :=
     fun x h1 h2 => (hBA.memT x (by omega) (Or.inr h1)).trans (hmS x h2)
   -- registers at `co`
-  have oaB : co.nreg aB = c.nreg aB := keepOC _ (keepR_of (by unfold aB sw; omega))
+  have oaB := keepOC aB (keepR_of (by decide))
   have osC : co.nreg sC = c.nreg sC := keepOC _ (keepR_of (by unfold sC sw; omega))
   have osB : co.nreg sB = c.nreg sB := keepOC _ (keepR_of (by unfold sB sw; omega))
   have okE : co.nreg kE = c.nreg kE := keepOC _ (keepR_of (by unfold kE sw; omega))
@@ -236,7 +232,7 @@ theorem iter_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) {win key g : Stmt
     (fun i hi => by
       rw [osC] at hi
       rw [(hstopM i hi).1, (hstopM i hi).2]
-      have hi' : i < rs.length := by rw [hlen]; exact hi
+      have hi' : i < rs.length := by rwa [hlen]
       obtain ⟨r1, r2, -⟩ := hrecs i hi'
       unfold stopE stopH; rw [r1, r2]
       exact (hword _ (by rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi']; exact List.getElem_mem hi')).1)

@@ -39,8 +39,8 @@ theorem highList_nodup (D r : ℕ) : (highList N D r).Nodup := List.nodup_range.
 theorem chords_map_nodup (hN : IsNF M Q N) : (N.chords.map fun x => x.toSet M Q).Nodup := by
   rw [List.nodup_iff_injective_get]
   rintro ⟨i, hi⟩ ⟨j, hj⟩ h
-  simp only [List.get_eq_getElem, List.getElem_map] at h
-  simp only [List.length_map] at hi hj
+  simp [List.get_eq_getElem, List.getElem_map] at h
+  simp [List.length_map] at hi hj
   have e : ∀ k (hk : k < N.chords.length), N.chords[k] = N.chord k := fun k hk => by
     unfold NF.chord; rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk,
       Option.getD_some]
@@ -76,9 +76,9 @@ theorem fst_inj {l : List (ℕ × (ℕ × ℕ × ℕ))} (hl : (l.map Prod.fst).N
   | cons a l ih =>
     simp only [List.map_cons, List.nodup_cons, List.mem_map] at hl
     rcases List.mem_cons.1 hp with h1 | h1 <;> rcases List.mem_cons.1 hp' with h2 | h2
-    · rw [h1, h2]
-    · exact absurd ⟨p', h2, by rw [← h, h1]⟩ hl.1
-    · exact absurd ⟨p, h1, by rw [h, h2]⟩ hl.1
+    · simp_all
+    · simp_all
+    · grind
     · exact ih hl.2 h1 h2
 
 /-- The data of the end of a region loop. -/
@@ -119,8 +119,7 @@ theorem round_list_ok (hM : WalkAx M) (hN : IsNF M Q N) (hregs : NFRegs M Q N re
       fun x => (recOf x).toSet M Q)).subset ?_, fun c ⟨x, hx, hc⟩ => hc ▸ (hmem x hx).1,
     fun c ⟨x, hx, hc⟩ => ⟨x.1, (hmem x hx).2.1, _, _, hc⟩⟩, ?_, fun x hx => (hmem x hx).2.2,
     fun x hx => (hmem x hx).2.1⟩
-  · rintro c ⟨x, hx, rfl⟩
-    exact List.mem_map_of_mem (f := fun x => (recOf x).toSet M Q) hx
+  · grind
   · rw [List.map_append]
     refine List.nodup_append.2 ⟨?_, ?_, ?_⟩
     · have : (oldL N).map (fun x => (recOf x).toSet M Q) = N.chords.map fun x => x.toSet M Q := by
@@ -152,10 +151,10 @@ theorem round_lset {newL : List (ℕ × (ℕ × ℕ × ℕ))} :
     · left
       obtain ⟨y, hy, rfl⟩ := hx
       exact ⟨y, hy, rfl⟩
-    · right; exact ⟨p, hp, rfl⟩
+    · grind
   · rintro (⟨y, hy, rfl⟩ | ⟨p, hp, rfl⟩)
     · exact ⟨_, Or.inl ⟨y, hy, rfl⟩, rfl⟩
-    · exact ⟨_, Or.inr ⟨p, hp, rfl⟩, rfl⟩
+    · grind
 
 /-- **The new chords of a round are round data.** -/
 theorem round_data (hM : WalkAx M) (_hN : IsNF M Q N) (hregs : NFRegs M Q N reg) {D : ℕ}

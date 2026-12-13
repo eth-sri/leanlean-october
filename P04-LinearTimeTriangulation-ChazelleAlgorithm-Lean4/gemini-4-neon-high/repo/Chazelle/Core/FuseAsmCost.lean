@@ -20,7 +20,7 @@ open MergeAsm
 
 theorem piece_le (κ T S Fg : ℕ) (hT : T ≤ 8 * S) :
     κ * T * (Fg + Nat.clog 2 T + 1) ≤ 32 * κ * (S * (Fg + Nat.clog 2 S + 1)) := by
-  have hc : Nat.clog 2 T ≤ 3 + Nat.clog 2 S := (clog_mono hT).trans (clog_8 S)
+  have hc := (clog_mono hT).trans (clog_8 S)
   have h4 : Fg + Nat.clog 2 T + 1 ≤ 4 * (Fg + Nat.clog 2 S + 1) := by omega
   calc κ * T * (Fg + Nat.clog 2 T + 1) ≤ κ * (8 * S) * (4 * (Fg + Nat.clog 2 S + 1)) :=
         Nat.mul_le_mul (Nat.mul_le_mul le_rfl hT) h4
@@ -29,8 +29,7 @@ theorem piece_le (κ T S Fg : ℕ) (hT : T ≤ 8 * S) :
 theorem nlog_le (K S Fg : ℕ) (hK : K ≤ 8 * S) :
     K * (Nat.clog 2 K + 1) ≤ 32 * (S * (Fg + Nat.clog 2 S + 1)) := by
   have := piece_le 1 K S Fg hK
-  have h2 : K * (Nat.clog 2 K + 1) ≤ 1 * K * (Fg + Nat.clog 2 K + 1) := by
-    rw [Nat.one_mul]; exact Nat.mul_le_mul le_rfl (by omega)
+  have h2 : K * (Nat.clog 2 K + 1) ≤ 1 * K * (Fg + Nat.clog 2 K + 1) := by grind
   omega
 
 /-- The cost bound of the fusion. -/
@@ -58,7 +57,7 @@ theorem fuse_total {κs : ℕ → ℕ} {κB D K₁ K₂ L₀ L₁ Kc Kd Fg k₁ 
   rw [← hY] at p₂ p₄ p₆ p₇
   obtain ⟨SY, hSY⟩ : ∃ x, x = S * Y := ⟨_, rfl⟩
   rw [← hSY] at p₂ p₄ p₆ p₇
-  have hS1 : S ≤ SY := by rw [hSY]; exact Nat.le_mul_of_pos_right _ (by omega)
+  have hS1 : S ≤ SY := by simp_all
   have hS0 : 1 ≤ S := by omega
   unfold SortR.sortCost at h₆
   have e7 : κB * (Kd * (Nat.clog 2 Kd + 1) + 1) ≤ κB * (32 * SY + 1) :=
@@ -68,7 +67,7 @@ theorem fuse_total {κs : ℕ → ℕ} {κB D K₁ K₂ L₀ L₁ Kc Kd Fg k₁ 
     Nat.mul_le_mul le_rfl (by omega)
   obtain ⟨A, hA⟩ : ∃ x, x = κs D * SY := ⟨_, rfl⟩
   obtain ⟨B, hB⟩ : ∃ x, x = κB * SY := ⟨_, rfl⟩
-  have eA : 32 * κs D * SY = 32 * A := by rw [hA]; ring
+  have eA : 32 * κs D * SY = 32 * A := by linarith
   rw [eA] at p₂ p₄
   rw [← hB] at e7'
   have goal : fuseκ κs κB D * S * Y = 400000 * A + 400000 * B + 400000 * SY := by

@@ -28,7 +28,7 @@ variable {J : Merge.Junction}
 theorem edge_corr (hP : J.P.Simple) {d : ℕ} {t : ℝ} (hv : MValid J d t) (htp : 0 < t) (s : ℝ) :
     sidePt (chainModel J.whole).W (mEdge J d) s =
       sidePt (chainModel J.left).W ((b₁ J + d) % (chainModel J.left).W.n) s := by
-  have hn : (chainModel J.whole).W.n = 2 * J.whole.m + 7 := cm_n J.whole
+  have hn := cm_n J.whole
   have hn₁ : (chainModel J.left).W.n = 2 * J.left.m + 7 := cm_n J.left
   have hm : J.whole.m = J.m₁ + J.m₂ := rfl
   have hm1 : J.left.m = J.m₁ := rfl
@@ -36,7 +36,6 @@ theorem edge_corr (hP : J.P.Simple) {d : ℕ} {t : ℝ} (hv : MValid J d t) (htp
   have hτ₁ := tpos_lt J.left J.m₁
   have hτw := tpos_lt J.whole J.m₁
   obtain ⟨hdE, hgap, hsplit, -⟩ := hv
-  have ht0 : t ≠ 0 := htp.ne'
   have viaGen : ∀ d' : ℕ, d' < lL1 J + lL2 J →
       (b₁ J + d) % (chainModel J.left).W.n =
         (6 + tpos J.left J.m₁ + dq (lL1 J) (lδ J) d') % (chainModel J.left).W.n →
@@ -69,19 +68,19 @@ theorem edge_corr (hP : J.P.Simple) {d : ℕ} {t : ℝ} (hv : MValid J d t) (htp
     rw [hb] at viaGen ⊢
     by_cases hdl : d < lL1 J
     · have hψ : ψ J d = d := by unfold ψ; rw [ite_eq_right (by omega)]
-      refine viaGen d (by omega) ?_ (by rw [hψ, hlOff])
+      refine viaGen d (by omega) ?_ (by omega)
       unfold dq; rw [ite_eq_left hdl]
     · by_cases hδ : lδ J = 0
       · have := lL2_of_lδ hδ; omega
       · have hδ' : 0 < lδ J := by omega
         obtain ⟨h7, hl1, hl2, hτp, hτl⟩ := left_G hδ'
         rw [h7] at hgap hsplit hdE
-        have hd1 : d ≠ lL1 J := fun hd1 => hsplit ⟨by omega, hd1, ht0⟩
+        have hd1 : d ≠ lL1 J := by grind
         have hd2 : lL1 J + 7 ≤ d := by
           by_contra h; exact hgap ⟨by omega, by omega, by omega⟩
         have hψ : ψ J d = d - 7 := by
           unfold ψ; rw [ite_eq_left ⟨hδ', by omega⟩, ite_eq_right (by omega), h7]
-        refine viaGen (d - 7) (by omega) ?_ (by rw [hψ, hlOff])
+        refine viaGen (d - 7) (by omega) ?_ (by omega)
         unfold dq; rw [ite_eq_right (by omega), h7, show d - 7 + 7 = d by omega]
   · obtain ⟨hτ0, hδ0, hl1, hl2, hll⟩ := nvt_left J hP hVNT
     have hψ : ψ J d = d := by unfold ψ; rw [ite_eq_right (by omega)]
@@ -120,7 +119,7 @@ theorem param_corr (hP : J.P.Simple) {d : ℕ} {t : ℝ} (hv : MValid J d t) (ht
       (chainModel J.left).param Q ⟨(b₁ J + d) % (chainModel J.left).W.n, h⟩ := by
   have e0 := edge_corr hP hv htp 0
   have e1 := edge_corr hP hv htp 1
-  simp only [Chazelle.Chain.sidePt_zero] at e0
+  simp [Chazelle.Chain.sidePt_zero] at e0
   have hwa : (chainModel J.whole).wa (mEdge J d) =
       (chainModel J.left).wa ((b₁ J + d) % (chainModel J.left).W.n) := e0
   have hwb : (chainModel J.whole).wb (mEdge J d) =

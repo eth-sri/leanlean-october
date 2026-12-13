@@ -42,10 +42,7 @@ theorem pre_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) (h
       c'.nreg 90019 = 1 ∧ c'.nreg 90010 = c.nmem (c.nreg 90001) ∧
       (∀ r, r ≠ 90019 → r ≠ 90010 → c'.nreg r = c.nreg r) ∧ c'.rreg = c.rreg ∧
       c'.nmem = c.nmem ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
-  exec_block
-  · exact hW
-  · refine ⟨rfl, ?_, ?_, fun r x1 x2 => ?_, rfl, rfl, rfl, rfl⟩ <;>
-      simp (disch := omega) only [Machine.upd_same, Machine.upd_other]
+  exec_block_grind
 
 theorem empty_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) :
     ∃ c' k, Exec P W emptyS c c' k ∧ k = 2 ∧
@@ -53,11 +50,8 @@ theorem empty_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) 
       (∀ r, r ≠ 90095 → r ≠ 90028 → c'.nreg r = c.nreg r) ∧ c'.rreg = c.rreg ∧
       c'.nmem = c.nmem ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
   unfold emptyS
-  exec_block
-  · omega
-  · omega
-  · refine ⟨rfl, ?_, ?_, fun r x1 x2 => ?_, rfl, rfl, rfl, rfl⟩ <;>
-      simp (disch := omega) only [Machine.upd_same, Machine.upd_other]
+  exec_block_auto
+  · simp_all
 
 theorem granular_empty {M : Model} {F : Set (Set Point)} {γ : ℕ} (hF : F = ∅)
     (h : M.Semigranular F γ) : M.Granular F γ := by
@@ -146,15 +140,15 @@ theorem granularize (hB : BuildNFSpec) (hD : DecompSpec) : GranularizeSpec := by
     have hm₂ : c₂.nmem = c.nmem := by rw [m₂, m₁]
     obtain ⟨c₃, k₃, e₃, hk₃, ⟨N', hA', hW', hN', hF', hdec'⟩, F₃⟩ := bd_exec (L := []) hsB hsD
       e₂.wb_right hG hWh (by rw [R₂ _ (by decide) (by decide), q0])
-      (by rw [R₂ _ (by decide) (by decide), q2]) s28 s95 (by rw [A₂, hm₂]; exact hwf)
-      (by rw [hm₂]; exact hMD) hGM (fun i hi => by simp at hi) (by rw [A₂]; simp)
+      (by rw [R₂ _ (by decide) (by decide), q2]) s28 s95 (by grind)
+      (by grind) hGM (fun i hi => by simp at hi) (by simp)
       ⟨by rw [show {c | ∃ x ∈ ([] : List (ℕ × ℕ × ℕ)), c = (recOf x).toSet M (Qof P)} =
           N.F M (Qof P) from hl]; exact hNF.1, List.nodup_nil, fun x hx => by simp at hx,
         fun x hx => by simp at hx⟩
-      (by rw [hl]; exact hdeg)
+      (by grind)
       (by rw [A₂]; unfold costBD; simp; omega)
     have e₁₂ : Exec P W (.ifLtN 90010 90019 emptyS mainStmt) c₁ c₂ (k₂ + 1) :=
-      .ifLtN_true (by rw [p10, p19]; omega) e₂
+      .ifLtN_true (by omega) e₂
     refine ⟨c₃, _, .seq e₁ (.seq e₁₂ e₃), ?_, ?_, ?_⟩
     · unfold costBD at hk₃; simp at hk₃; omega
     · rw [A₂] at hA'
@@ -171,9 +165,9 @@ theorem granularize (hB : BuildNFSpec) (hD : DecompSpec) : GranularizeSpec := by
     have hct := cost_total (κB := κB) (κD := κD) (D := D) hAr hRr (le_refl K)
     rw [← hXd] at hct
     obtain ⟨c₂, k₂, L, e₂, hk₂, s00, s02, s95, hLK, hlist, hLB, hok, hsub, hdg, hgr, G₂⟩ :=
-      main_exec (P := P) w₁ q0 q1 q2 q3 hG hWh (by rw [A₁, m₁]; exact hwf)
-        (by rw [m₁]; exact hMD) hGM (by rw [A₁, m₁]; exact hNW) hNF hne hdeg hsemi
-        (by rw [A₁]; nlinarith)
+      main_exec (P := P) w₁ q0 q1 q2 q3 hG hWh (by grind)
+        (by grind) hGM (by grind) hNF hne hdeg hsemi
+        (by omega)
     have hmono : costBD κB κD D L.length ≤ costBD κB κD D K := costBD_mono hLK
     have A₂ := G₂.2.2.2.2.2.2
     have hlow : ∀ a, a < c.nreg ALLOC → c₂.nmem a = c.nmem a := fun a ha => by
@@ -181,9 +175,9 @@ theorem granularize (hB : BuildNFSpec) (hD : DecompSpec) : GranularizeSpec := by
     obtain ⟨hMD₂, hwf₂⟩ := desc_agree' hwf hMD hlow
     obtain ⟨c₃, k₃, e₃, hk₃, ⟨N', hA', hW', hN', hF', hdec'⟩, F₃⟩ := bd_exec hsB hsD
       e₂.wb_right hG hWh s00 s02 rfl s95 (hwf₂.mono (by rw [← A₁]; exact G₂.2.2.2.2.2.1))
-      hMD₂ hGM hlist hLB hok hdg (by rw [A₁] at A₂; nlinarith)
+      hMD₂ hGM hlist hLB hok hdg (by omega)
     have e₁₂ : Exec P W (.ifLtN 90010 90019 emptyS mainStmt) c₁ c₂ (k₂ + 2) :=
-      .ifLtN_false (by rw [p10, p19]; omega) e₂
+      .ifLtN_false (by omega) e₂
     have hA₂ : c.nreg ALLOC ≤ c₂.nreg ALLOC := by rw [← A₁]; exact G₂.2.2.2.2.2.1
     refine ⟨c₃, _, .seq e₁ (.seq e₁₂ e₃), ?_, ?_, ?_⟩
     · omega

@@ -37,11 +37,7 @@ theorem hseg_near {y a b : ℝ} (hab : a < b) {e : Point} (he : e ∈ hseg y a b
     rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq, hy, sub_self, abs_zero,
       show e.1 + δ - e.1 = δ by ring]
     exact max_eq_left (abs_nonneg _)
-  have hne : ∀ δ : ℝ, δ ≠ 0 → ((e.1 + δ, y) : Point) ≠ e := by
-    intro δ hδ h
-    have := congrArg Prod.fst h
-    simp only at this
-    exact hδ (by linarith)
+  have hne : ∀ δ : ℝ, δ ≠ 0 → ((e.1 + δ, y) : Point) ≠ e := by grind
   rcases heb.lt_or_eq with h | h
   · set δ := min (r / 2) ((b - e.1) / 2) with hδ
     have hδ0 : 0 < δ := lt_min (by linarith) (by linarith)
@@ -72,7 +68,7 @@ theorem pos_eq_of_sector {M : Model} (hM : WalkAx M) {c : Set Point} (hc : c ∈
   obtain ⟨hp, ht0, ht1, hmem, rA, hrA, hsA⟩ := hA
   obtain ⟨rS, hrS, hS⟩ := hsec
   obtain ⟨a, b, hab, hcab, -, hopen, hEa, hEb⟩ := hM.ends c hc
-  set e := sidePt M.W p t with he
+  set e := sidePt M.W p t
   have heD : e ∉ M.D := hM.trace p hp t ht0 ht1.le
   have hend : WalkEnd M.W c e := by
     rw [hcab] at hmem
@@ -80,15 +76,15 @@ theorem pos_eq_of_sector {M : Model} (hM : WalkAx M) {c : Set Point} (hc : c ∈
     rcases hs0.lt_or_eq with h0 | h0
     · rcases hs1.lt_or_eq with h1 | h1
       · exact absurd (hs ▸ hopen s ⟨h0, h1⟩) heD
-      · rw [h1, Chazelle.Geometry.lerp_one] at hs; rw [hs]; exact hEb
-    · rw [← h0, Chazelle.Geometry.lerp_zero] at hs; rw [hs]; exact hEa
+      · rw [h1, Chazelle.Geometry.lerp_one] at hs; rwa [hs]
+    · rw [← h0, Chazelle.Geometry.lerp_zero] at hs; rwa [hs]
   by_contra hne
   have hne' : p = p' → t ≠ t' := fun h1 h2 => hne ⟨h1.symm, h2.symm⟩
   obtain ⟨r, hr, hdis⟩ := hend.2 p p' t t' hp ht0 ht1 hp' ht' ht1' hne' rfl hpt
   obtain ⟨x, hx, hxe, hxd⟩ := hnear (min r (min rA rS)) (lt_min hr (lt_min hrA hrS))
   have h1 : dist x e < r := lt_of_lt_of_le hxd (min_le_left _ _)
-  have h2 : dist x e < rA := lt_of_lt_of_le hxd ((min_le_right _ _).trans (min_le_left _ _))
-  have h3 : dist x e < rS := lt_of_lt_of_le hxd ((min_le_right _ _).trans (min_le_right _ _))
+  have h2 : dist x e < rA := by simp_all
+  have h3 : dist x e < rS := by simp_all
   exact hdis x (mem_ball.2 h1) (hsA x hx hxe h2) (hS x hx hxe h3)
 
 variable {Q : Polygon} {C : Chain}
@@ -113,7 +109,7 @@ theorem lerp_snd_ne {A B : Point} (h : A.2 ≠ B.2) {s : ℝ} (hs : s ∈ Ioo (0
       (lerp A B s).2 < max A.2 B.2 := by
   rw [Chazelle.Geometry.lerp_snd]
   obtain ⟨h0, h1⟩ := hs
-  have hd : B.2 - A.2 ≠ 0 := sub_ne_zero.2 (Ne.symm h)
+  have hd := sub_ne_zero.2 (Ne.symm h)
   refine ⟨fun e => hd ?_, fun e => hd ?_, ?_⟩
   · have : s * (B.2 - A.2) = 0 := by linarith
     rcases mul_eq_zero.1 this with h' | h'
@@ -147,9 +143,9 @@ theorem openLast_mem_dom {s : ℝ} (hs : s ∈ Ioo (0 : ℝ) 1) :
     lerp (Q.vtx C.m) (Q.vtx 0) s ∈ C.dom := by
   have hmn := T.hm
   have hm1 := C.one_le
-  have hh : (Q.vtx C.m).2 ≠ (Q.vtx 0).2 := hD C.m 0 (by omega) (by omega) (by omega)
+  have hh := hD C.m 0 (by omega) (by omega) (by omega)
   obtain ⟨hne1, hne2, hlt⟩ := lerp_snd_ne hh hs
-  set e := lerp (Q.vtx C.m) (Q.vtx 0) s with he
+  set e := lerp (Q.vtx C.m) (Q.vtx 0) s
   have heE : e ∈ Q.edge C.m := by
     rw [T.last_edge]; exact Chazelle.Geometry.lerp_mem_segment _ _ hs.1.le hs.2.le
   have hefill : e ∈ Q.filled := Or.inl ⟨C.m, by omega, heE⟩
@@ -215,14 +211,14 @@ theorem inner_of_interior {c : Set Point} (hc : c ∈ (chainModel C).Adm) {p : �
   obtain ⟨j, hj, s, hs0, hs1, hjs⟩ :=
     FactsInterior.exists_pos_of_mem_boundary (W := interiorWalk Q) (by rw [hWb]; exact hebd)
   rw [hIn] at hj
-  obtain ⟨rI, hrI, hI⟩ := FactsInterior.interior_left hWs hWo (by rw [hIn]; exact hj) hs0 hs1
+  obtain ⟨rI, hrI, hI⟩ := FactsInterior.interior_left hWs hWo (by linarith) hs0 hs1
   -- the points of the chord near the end are in the interior walk's sector
   have hsecI : ∃ r > 0, ∀ x ∈ hseg y a b, x ≠ e → dist x e < r →
       sideLeft (interiorWalk Q) j s x := by
     refine ⟨min rN rI, lt_min hrN hrI, fun x hx hxe hxd => ?_⟩
     refine hI x ?_ ?_
     · rw [mem_ball, hjs]; exact lt_of_lt_of_le hxd (min_le_right _ _)
-    · rw [hWf, hWb]; exact hN x hx hxe (lt_of_lt_of_le hxd (min_le_left _ _))
+    · simp_all
   obtain ⟨rS, hrS, hS⟩ := hsecI
   -- points of the chord have the height of the end
   have hey : e.2 = y := hemem.1
@@ -239,7 +235,7 @@ theorem inner_of_interior {c : Set Point} (hc : c ∈ (chainModel C).Adm) {p : �
     · -- the first vertex of the run
       obtain ⟨rfl, rfl⟩ := hj0
       have hev : e = (interiorWalk Q).vtx 0 := by rw [← hjs, Chazelle.Chain.sidePt_zero]
-      obtain ⟨hi1, hprev⟩ := uturn_zero hQ T hD hli (by rw [← hev]; exact htopc)
+      obtain ⟨hi1, hprev⟩ := uturn_zero hQ T hD hli (by grind)
       have hv0 : W.vtx (c0 C li) = (interiorWalk Q).vtx 0 := by
         have := vtx_c0 hQ T hD hli (j := 0) (by omega); rwa [zero_add] at this
       have hv1 : W.vtx (c0 C li + 1) = (interiorWalk Q).vtx 1 := by
@@ -253,7 +249,7 @@ theorem inner_of_interior {c : Set Point} (hc : c ∈ (chainModel C).Adm) {p : �
             Nat.add_mod_right, Nat.mod_eq_of_lt (by unfold c0; omega)]; exact hprev)
           (by rw [hWn, Nat.mod_eq_of_lt (by unfold c0; omega)]; exact hv1)
           (by rw [hv0]; exact iw_snd_ne hQ T hD hli (by omega) (by omega) (by omega))
-          (by rw [hv0, ← hev]; exact hxy x hx) (by rw [hv0, ← hev]; exact hxe)⟩ hnearc
+          (by grind) (by rw [hv0, ← hev]; exact hxe)⟩ hnearc
       obtain ⟨hp', -⟩ := hpos
       refine ⟨by omega, by omega, fun h => ?_⟩
       omega
@@ -291,7 +287,7 @@ theorem inner_of_interior {c : Set Point} (hc : c ∈ (chainModel C).Adm) {p : �
     · -- the last vertex of the run
       subst hs
       have hev : e = (interiorWalk Q).vtx C.m := by rw [← hjs, Chazelle.Chain.sidePt_zero]
-      obtain ⟨hi1, hnext⟩ := uturn_last hQ T hD hli (by rw [← hev]; exact htopc)
+      obtain ⟨hi1, hnext⟩ := uturn_last hQ T hD hli (by grind)
       have hvm : W.vtx (c0 C li + C.m) = (interiorWalk Q).vtx C.m := by
         have := vtx_c0 hQ T hD hli (j := C.m) le_rfl; rwa [add_comm] at this
       have hvm1 : W.vtx (c0 C li + C.m - 1) = (interiorWalk Q).vtx (C.m - 1) := by
@@ -306,9 +302,9 @@ theorem inner_of_interior {c : Set Point} (hc : c ∈ (chainModel C).Adm) {p : �
             Nat.add_mod_right, Nat.mod_eq_of_lt (by unfold c0; omega)]; exact hvm1)
           (by rw [hWn, Nat.mod_eq_of_lt (by unfold c0; omega)]; exact hnext)
           (by rw [hvm]; exact iw_snd_ne hQ T hD hli (by omega) (by omega) (by omega))
-          (by rw [hvm, ← hev]; exact hxy x hx) (by rw [hvm, ← hev]; exact hxe)⟩ hnearc
+          (by grind) (by rw [hvm, ← hev]; exact hxe)⟩ hnearc
       obtain ⟨hp', ht'⟩ := hpos
-      exact ⟨by omega, by omega, fun _ => ht'.symm⟩
+      grind
 
 end
 

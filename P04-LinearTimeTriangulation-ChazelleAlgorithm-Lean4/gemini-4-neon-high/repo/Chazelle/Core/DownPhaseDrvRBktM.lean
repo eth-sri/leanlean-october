@@ -86,7 +86,7 @@ theorem bstart_all {n A : ℕ} (hA : ∀ q, q < n → bk q ≤ A) : bstart bk n 
   | succ n ih =>
     have ih' := ih fun q hq => hA q (by omega)
     unfold bstart at ih' ⊢
-    simp only [bcnt_succ, Finset.sum_add_distrib, ih']
+    simp [bcnt_succ, Finset.sum_add_distrib, ih']
     rw [Finset.sum_eq_single (bk n) (fun b _ hb => ite_eq_right (Ne.symm hb))
       (fun h => absurd (Finset.mem_range.2 (by have := hA n (by omega); omega)) h), ite_eq_left rfl]
 
@@ -95,8 +95,7 @@ def bktPre (bk : ℕ → ℕ) (n b base : ℕ) : List ℕ :=
   (List.range b).flatMap fun b' => (bfilt bk n b').map (base + ·)
 
 theorem getD_append_right' {l₁ l₂ : List ℕ} {i d : ℕ} (h : l₁.length ≤ i) :
-    (l₁ ++ l₂).getD i d = l₂.getD (i - l₁.length) d := by
-  simp only [List.getD_eq_getElem?_getD, List.getElem?_append_right h]
+    (l₁ ++ l₂).getD i d = l₂.getD (i - l₁.length) d := by grind
 
 theorem bktPre_succ (n b base : ℕ) :
     bktPre bk n (b + 1) base = bktPre bk n b base ++ (bfilt bk n b).map (base + ·) := by
@@ -125,7 +124,7 @@ theorem bfilt_getD {n q b : ℕ} (hq : q < n) (hb : bk q = b) :
       rcases Nat.lt_or_ge q m with h | h
       · obtain ⟨t, ht⟩ := ih h
         rw [bfilt_succ, ht]
-        exact ⟨t ++ (if bk m = b then [m] else []), by simp⟩
+        simp_all
       · have hqm : q = m := by omega
         subst hqm
         exact ⟨[], by rw [bfilt_succ, ite_eq_left hb]⟩
@@ -157,8 +156,8 @@ theorem bktList_getD_slot {n A base q : ℕ} (hq : q < n) (hA : bk q ≤ A) :
     have h1 := bcnt_mono (bk := bk) (show q + 1 ≤ n by omega) (bk q)
     rw [bcnt_succ, ite_eq_left rfl] at h1
     unfold bcnt at h1 ⊢; omega
-  rw [List.getD_append _ _ _ _ (by rw [List.length_map]; exact hlt)]
-  rw [List.getD_eq_getElem _ _ (by rw [List.length_map]; exact hlt), List.getElem_map]
+  rw [List.getD_append _ _ _ _ (by grind)]
+  rw [List.getD_eq_getElem _ _ (by grind), List.getElem_map]
   have := bfilt_getD (bk := bk) hq rfl
   rw [List.getD_eq_getElem _ _ hlt] at this
   rw [this]
@@ -188,7 +187,7 @@ theorem slot_inj {n q q' : ℕ} (hq : q < n) (hq' : q' < n) (h : slot bk n q = s
     · exact he
     · have := slot_range (bk := bk) hq; have := slot_range (bk := bk) hq'
       have := bstart_mono (bk := bk) n (show bk q' + 1 ≤ bk q by omega); omega
-  have hc : bcnt bk q (bk q) = bcnt bk q' (bk q) := by unfold slot at h; rw [hb] at h ⊢; omega
+  have hc : bcnt bk q (bk q) = bcnt bk q' (bk q) := by grind [slot]
   rcases Nat.lt_trichotomy q q' with hl | he | hl
   · have := bcnt_mono (bk := bk) (show q + 1 ≤ q' by omega) (bk q)
     rw [bcnt_succ, ite_eq_left rfl] at this; omega
@@ -202,7 +201,7 @@ theorem exists_slot {n A p : ℕ} (hA : ∀ q, q < n → bk q ≤ A) (hp : p < n
   let f : Fin n → Fin n := fun q => ⟨slot bk n q, slot_lt q.2 hA⟩
   have hf : Function.Injective f := fun a b h => Fin.ext (slot_inj a.2 b.2 (congrArg Fin.val h))
   obtain ⟨q, hq⟩ := (Finite.injective_iff_surjective.1 hf) ⟨p, hp⟩
-  exact ⟨q, q.2, congrArg Fin.val hq⟩
+  grind
 
 /-- **A memory segment with `base + q` at every slot is the bucket list.** -/
 theorem seg_eq_bktList {m : ℕ → ℕ} {R n A base : ℕ} (hA : ∀ q, q < n → bk q ≤ A)
@@ -211,10 +210,10 @@ theorem seg_eq_bktList {m : ℕ → ℕ} {R n A base : ℕ} (hA : ∀ q, q < n �
   intro p hp _
   rw [seg_length] at hp
   obtain ⟨q, hq, rfl⟩ := exists_slot hA hp
-  have e1 : (seg m R n)[slot bk n q]'(by rw [seg_length]; exact hp) = m (R + slot bk n q) := by
+  have e1 : (seg m R n)[slot bk n q]'(by omega) = m (R + slot bk n q) := by
     simp [seg]
   have e2 := bktList_getD_slot (bk := bk) (base := base) hq (hA q hq)
-  rw [List.getD_eq_getElem _ _ (by rw [bktList_length hA]; exact hp)] at e2
+  rw [List.getD_eq_getElem _ _ (by omega)] at e2
   rw [e1, e2, h q hq]
 
 end

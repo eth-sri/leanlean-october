@@ -81,7 +81,7 @@ theorem nArc_piece {C : Chain} (hP : C.P.Simple) {N : NF} (hNF : IsNF (chainMode
     · exact Or.inl h
     · right
       set v := Restore.normOf (chainModel C) (Qof P) u
-      have hve : v.edge < (chainModel C).W.n := by rw [he']; exact hue
+      have hve : v.edge < (chainModel C).W.n := by rwa [he']
       have hb : v.edge ≠ 0 ∧ v.edge ≠ 2 ∧ v.edge ≠ 4 := by
         refine ⟨fun h0 => ?_, fun h0 => ?_, fun h0 => ?_⟩ <;>
         · have := Model.param_horizontal (M := chainModel C) (Q := Qof P) (x := v)
@@ -105,12 +105,12 @@ theorem boxHole_ok (C : Chain) (hP : C.P.Simple) (Q : Polygon) {e h : ℕ} (he :
       Restore.Near (chainModel C) Q [(⟨e, 0⟩, ⟨e + 1, 0⟩)] ((chainModel C).pos Q ⟨e, h⟩) := by
   have hn : (chainModel C).W.n = 2 * C.m + 7 := C.sideWalk_n _
   have hm := C.one_le
-  have hen : e + 1 < (chainModel C).W.n := by rcases he with rfl | rfl <;> omega
+  have hen : e + 1 < (chainModel C).W.n := by omega
   have kv : ∀ q : ℕ, (chainModel C).key Q ⟨q, 0⟩ = q := fun q => by
     show (q : ℝ) + (chainModel C).param Q ⟨q, 0⟩ = q
     rw [show (chainModel C).param Q ⟨q, 0⟩ = 0 from rfl, add_zero]
-  have k0 : (chainModel C).key Q ⟨e, 0⟩ = e := kv e
-  have k1 : (chainModel C).key Q ⟨e + 1, 0⟩ = ((e + 1 : ℕ) : ℝ) := kv (e + 1)
+  have k0 := kv e
+  have k1 := kv (e + 1)
   refine ⟨fun p t hp ht0 ht1 hz => ?_, fun g hg p τ hp hτ0 hτ1 hc => ?_⟩
   · obtain ⟨rfl, rfl⟩ := SweepPrim.wall_unique C hP he h0 h1 hp ht0 ht1 hz
     refine ⟨_, List.mem_singleton_self _, ?_⟩
@@ -120,7 +120,7 @@ theorem boxHole_ok (C : Chain) (hP : C.P.Simple) (Q : Polygon) {e h : ℕ} (he :
     push_cast
     rw [ite_eq_left (by linarith)]
     constructor <;> linarith
-  · simp only [List.mem_singleton] at hg
+  · simp at hg
     subst hg
     simp only at hc
     rw [k0, k1] at hc
@@ -178,14 +178,14 @@ theorem LCtx.transport {C : Chain} {N : NF} {E : ℕ} {c c' : Config} (h : LCtx 
   have rTL := hr TLR (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
   rcases hmd with ⟨-, H, C', hC', hMC⟩ | ⟨h1, -⟩
   swap
-  · rw [hm0] at h1; omega
+  · omega
   obtain ⟨w1, w2, w3⟩ := ShotList.modelDesc_keep hmwf hm0 hC' hm hA
   refine ⟨hG, hWh, hctx.transport rCD hm hA, by rw [rCD, rMD, hcd], ?_, by rw [rMD]; exact w1,
     by rw [rMD]; exact w2, hP, by rw [rNF]; exact hNW.transport (fun a ha => hm a (by omega)),
     by omega, hNF, fun j hj => ?_, by rw [rTL]; exact hbig, by rw [rTB]; exact hTB,
     by rw [rTB, rTL]; omega⟩
   · rw [rMD]; exact Or.inl ⟨w2, H, C', w3, hMC⟩
-  · rw [rTL] at hj; rw [rTB, hm _ (by omega)]; exact htab j hj
+  · grind
 
 /-! ## The gather of the three regions -/
 
@@ -195,8 +195,6 @@ def lhGather : Stmt := .seq (block [.copyN gNF lNF, .copyN gL lL, .copyN gC K3])
 /-- The registers of the gather call. -/
 def GCall (r : ℕ) : Prop := sw 1000 ≤ r ∧ r ≤ sw 1021
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 /-- **The gather of the three regions** of the local hit. -/
 theorem lhGather_irs {C : Chain} {N : NF} {E : ℕ} {rs : List ℕ} (hI : IInv W c₀ c)
     (hK : Consts c₀) (hL : LCtx P W C N E c) (hrs3 : rs.length = 3)
@@ -213,10 +211,10 @@ theorem lhGather_irs {C : Chain} {N : NF} {E : ℕ} {rs : List ℕ} (hI : IInv W
       (∀ r, bandOf r ∉ oracleBands → ¬ GCall r → r ≠ ALLOC → c'.nreg r = c.nreg r)) := by
   have hK₀ := hK.fix hI
   have hok : okB W c.nmem [.copyN gNF lNF, .copyN gL lL, .copyN gC K3] c.nreg :=
-    ⟨iscr_sw (by unfold gNF sw; norm_num) (by unfold gNF sw; norm_num),
-      iscr_sw (by unfold gL sw; norm_num) (by unfold gL sw; norm_num),
-      iscr_sw (by unfold gC sw; norm_num) (by unfold gC sw; norm_num), trivial⟩
-  refine IRS.seq (K₂ := gatherK N rs) (IRS.block _ hI hok) ?_ |>.mono (by simp) (fun _ h => h)
+    ⟨iscr_sw,
+      iscr_sw,
+      iscr_sw, trivial⟩
+  refine IRS.seq (K₂ := gatherK N rs) (IRS.block _ hI hok) ?_ |>.weaken
   rintro c₁ hI₁ - - hc1
   have v1 : c₁.nreg gNF = c.nreg lNF ∧ c₁.nreg gL = c.nreg lL ∧ c₁.nreg gC = 3 := by
     rw [hc1]
@@ -228,26 +226,22 @@ theorem lhGather_irs {C : Chain} {N : NF} {E : ℕ} {rs : List ℕ} (hI : IInv W
     · show regB c.nmem [.copyN gNF lNF, .copyN gL lL, .copyN gC K3] c.nreg gC = _
       simp only [regB, regI, upd, gNF, gL, gC, lNF, lL, K3, sw]; simp
       exact hK₀.2.2.2.2.2.2
-  have k1 : ∀ r, r ≠ gNF → r ≠ gL → r ≠ gC → c₁.nreg r = c.nreg r := by
-    intro r h1 h2 h3; rw [hc1]
-    exact regB_other _ _ _ (fun i hi => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl | rfl <;> simp only [dstI] <;> intro h <;> subst h <;> simp_all)
+  have k1 : ∀ r, r ≠ gNF → r ≠ gL → r ≠ gC → c₁.nreg r = c.nreg r := by intros; simp [hc1, regB, regI, upd]; grind
   have hm1 : c₁.nmem = c.nmem := by rw [hc1]
-  have hA1 : c₁.nreg ALLOC = c.nreg ALLOC := k1 _ (by unfold gNF ALLOC sw; omega)
-    (by unfold gL ALLOC sw; omega) (by unfold gC ALLOC sw; omega)
-  have hL1 : LCtx P W C N E c₁ := hL.transport (fun r hr => k1 r
+  have hA1 : c₁.nreg ALLOC = c.nreg ALLOC := k1 _ (by decide)
+    (by decide) (by decide)
+  have hL1 := hL.transport (fun r hr => k1 r
     (by rcases hr with rfl | rfl | rfl | rfl | rfl <;> unfold gNF <;> simp [lMD, lCD, lNF, TBR, TLR, sw])
     (by rcases hr with rfl | rfl | rfl | rfl | rfl <;> unfold gL <;> simp [lMD, lCD, lNF, TBR, TLR, sw])
     (by rcases hr with rfl | rfl | rfl | rfl | rfl <;> unfold gC <;> simp [lMD, lCD, lNF, TBR, TLR, sw]))
     (fun a _ => by rw [hm1]) hA1.ge
   refine (gather_irs (rs := rs) hI₁ hK hL1.hctx ⟨by unfold lCD sw; norm_num, by unfold lCD sw; norm_num,
     fun h => by unfold GSet lCD sw at h; omega⟩ hL1.hP hL1.hNF (B := c₁.nreg lNF) hL1.hNW
-    (by rw [v1.1, k1 lNF (by unfold lNF gNF sw; norm_num) (by unfold lNF gL sw; norm_num)
-      (by unfold lNF gC sw; norm_num)]) hL1.hE hrs
+    (by rw [v1.1, k1 lNF (by decide) (by decide)
+      (by decide)]) hL1.hE hrs
     (fun j hj => by rw [hm1, v1.2.1]; rw [hrs3] at hj; exact hlist j hj)
-    (by rw [v1.2.1, hA1, hrs3]; exact hLA) (by rw [v1.2.2, hrs3])
-    (by rw [hA1]; omega)).mono le_rfl ?_
+    (by omega) (by omega)
+    (by omega)).mono le_rfl ?_
   rintro c' ⟨⟨w1, w2, w3, w4, w5, w6, -, -, -⟩, -⟩
   rw [hA1] at w1 w3 w4 w5
   refine ⟨w1, w2, w3, w4, fun a ha => by rw [w5 a ha, hm1], fun r hr hg hra => ?_⟩
@@ -272,8 +266,6 @@ def lhHoles : Stmt :=
 def HSet (r : ℕ) : Prop := (241309 ≤ r ∧ r ≤ 241315) ∨ (243000 ≤ r ∧ r < 243200) ∨ r = lO ∨
   r = lO + 1
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 /-- **The holes** at the position `x = (lE, lH)`. -/
 theorem lhHoles_irs {C : Chain} (hI : IInv W c₀ c) (hK : Consts c₀) (hctx : ChainCtx P W c lCD C)
     (he : c.nreg lE < (chainModel C).W.n)
@@ -291,35 +283,29 @@ theorem lhHoles_irs {C : Chain} (hI : IInv W c₀ c) (hK : Consts c₀) (hctx : 
   set x : WPos := ⟨c.nreg lE, c.nreg lH⟩ with hx
   have hn : (chainModel C).W.n = 2 * C.m + 7 := C.sideWalk_n _
   have hm1 := C.one_le
-  have hnW : 2 * C.m + 7 ≤ W := hctx.2.2.2.2.2
   unfold lhHoles
   by_cases hbox : c.nreg lE < c.nreg K6
   · rw [k6] at hbox
-    have hb : c.nreg lE = 1 ∨ c.nreg lE = 3 := by
-      rcases hloc with h | ⟨h, -⟩
-      · exact h
-      · omega
+    have hb : c.nreg lE = 1 ∨ c.nreg lE = 3 := by omega
     have hpar0 : 0 < (chainModel C).param (Qof P) x := ShootCut.box_param_pos' C (Qof P) hbox hpp.1 hy
     have hok : okB W c.nmem boxL c.nreg := by
       simp only [boxL, okB, okI, regI, upd, lE, K1, sw]
       simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_false]
       have e1 : c.nreg 240611 = 1 := k1
       have eE : c.nreg 241103 = c.nreg lE := rfl
-      refine ⟨⟨iscr_sw (by norm_num) (by norm_num), by omega⟩, iscr_sw (by norm_num) (by norm_num),
-        ⟨iscr_sw (by norm_num) (by norm_num), by rw [e1, eE]; omega⟩, trivial⟩
-    refine (IRS.ifT (by rw [k6]; exact hbox) (IRS.block _ hI hok)).mono (by simp [boxL]) ?_
+      refine ⟨⟨iscr_sw, by omega⟩, iscr_sw,
+        ⟨iscr_sw, by rw [e1, eE]; omega⟩, trivial⟩
+    refine (IRS.ifT (by omega) (IRS.block _ hI hok)).mono (by simp [boxL]) ?_
     rintro c' rfl
     have e1 : c.nreg 240611 = 1 := k1
-    have v9 : regB c.nmem boxL c.nreg 241309 = 1 := by
-      simp only [boxL, regB, regI, upd, lE, K1, sw]; simp
-    have v10 : regB c.nmem boxL c.nreg 241310 = c.nreg lE := by
-      simp only [boxL, regB, regI, upd, lE, K1, sw]; simp
+    have v9 : regB c.nmem boxL c.nreg 241309 = 1 := by rfl
+    have v10 : regB c.nmem boxL c.nreg 241310 = c.nreg lE := by rfl
     have v11 : regB c.nmem boxL c.nreg 241311 = c.nreg lE + 1 := by
-      simp only [boxL, regB, regI, upd, lE, K1, sw]; simp [e1]
+      simp [boxL, regB, regI, upd, lE, K1, sw]; simp [e1]
     have vo : ∀ r, r ≠ 241309 → r ≠ 241310 → r ≠ 241311 → regB c.nmem boxL c.nreg r = c.nreg r :=
       fun r h1 h2 h3 => regB_other _ _ _ (fun i hi => by
         simp only [boxL, List.mem_cons, List.not_mem_nil, or_false] at hi
-        rcases hi with rfl | rfl | rfl <;> simp only [dstI] <;> omega)
+        grind [dstI])
     set c' : Config := { c with nreg := regB c.nmem boxL c.nreg } with hc'
     have hl : ShotList.holeList c' 241300 = [(⟨c.nreg lE, 0⟩, ⟨c.nreg lE + 1, 0⟩)] := by
       rw [holeList_one _ v9]
@@ -333,54 +319,36 @@ theorem lhHoles_irs {C : Chain} (hI : IInv W c₀ c) (hK : Consts c₀) (hctx : 
     refine ⟨⟨by rw [c9]; norm_num, fun j hj => ?_, by rw [hl]; exact hcov, by rw [hl]; exact hnear⟩,
       fun r hr hh hra => ?_, ?_, rfl⟩
     · rw [c9] at hj
-      have : j = 0 := by omega
-      subst this
-      show regB c.nmem boxL c.nreg 241310 < _ ∧ regB c.nmem boxL c.nreg 241311 < _ ∧
-        regB c.nmem boxL c.nreg 241310 ≠ regB c.nmem boxL c.nreg 241311
-      rw [v10, v11]
-      refine ⟨he, by rcases hb with h | h <;> omega, by omega⟩
+      grind
     · exact vo r (fun h => hh (Or.inl (by omega))) (fun h => hh (Or.inl (by omega)))
         (fun h => hh (Or.inl (by omega)))
-    · exact vo ALLOC (by unfold ALLOC; omega) (by unfold ALLOC; omega) (by unfold ALLOC; omega)
+    · rfl
   · -- a point of the chain: `chainH`
     rw [k6] at hbox
-    have h6 : 6 ≤ c.nreg lE := by omega
-    have hxC : (chainModel C).pos (Qof P) x ∈ C.set := by
-      rcases hloc with h | ⟨-, h⟩
-      · omega
-      · exact h
-    refine (IRS.ifF (by rw [k6]; exact hbox) ?_).mono (K := 11198) (by omega) (fun _ h => h)
+    have hxC : (chainModel C).pos (Qof P) x ∈ C.set := by grind
+    refine (IRS.ifF (by omega) ?_).mono (K := 11198) (by omega) (fun _ h => h)
     -- copy the position
     have hok1 : okB W c.nmem [.copyN 243005 lE, .copyN 243006 lH] c.nreg :=
-      ⟨iscr_sw (by norm_num) (by norm_num), iscr_sw (by norm_num) (by norm_num), trivial⟩
+      ⟨iscr_sw, iscr_sw, trivial⟩
     refine IRS.seq (IRS.block _ hI hok1) ?_ |>.mono (K := 2 + (11015 + (3 + 100))) (by omega)
       (fun _ h => h)
     rintro c₁ hI₁ - - hc1
-    have v15 : c₁.nreg 243005 = c.nreg lE := by
-      rw [hc1]; show regB c.nmem [.copyN 243005 lE, .copyN 243006 lH] c.nreg 243005 = _
-      simp only [regB, regI, upd, lE, lH, sw]; simp
-    have v16 : c₁.nreg 243006 = c.nreg lH := by
-      rw [hc1]; show regB c.nmem [.copyN 243005 lE, .copyN 243006 lH] c.nreg 243006 = _
-      simp only [regB, regI, upd, lE, lH, sw]; simp
-    have k1o : ∀ r, r ≠ 243005 → r ≠ 243006 → c₁.nreg r = c.nreg r := by
-      intro r h1 h2; rw [hc1]
-      exact regB_other _ _ _ (fun i hi => by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
-        rcases hi with rfl | rfl <;> simp only [dstI] <;> omega)
+    have v15 : c₁.nreg 243005 = c.nreg lE := by simp only [hc1, lE, lH, sw, regB, regI, upd]; grind
+    have v16 : c₁.nreg 243006 = c.nreg lH := by simp only [hc1, lE, lH, sw, regB, regI, upd]; grind
+    have k1o : ∀ r, r ≠ 243005 → r ≠ 243006 → c₁.nreg r = c.nreg r := by intros; simp [hc1, regB, regI, upd]; grind
     have hm1 : c₁.nmem = c.nmem := by rw [hc1]
-    have hA1 : c₁.nreg ALLOC = c.nreg ALLOC := k1o _ (by unfold ALLOC; omega) (by unfold ALLOC; omega)
-    have hctx1 : ChainCtx P W c₁ lCD C := hctx.transport (k1o _ (by unfold lCD sw; omega)
-      (by unfold lCD sw; omega)) (fun a _ => by rw [hm1]) hA1.ge
+    have hA1 : c₁.nreg ALLOC = c.nreg ALLOC := k1o _ (by decide) (by decide)
+    have hctx1 : ChainCtx P W c₁ lCD C := hctx.transport (k1o _ (by decide)
+      (by decide)) (fun a _ => by rw [hm1]) hA1.ge
     -- normalise it
-    have hpp1 : ProperPos (chainModel C) (Qof P) P.n ⟨c₁.nreg 243005, c₁.nreg 243006⟩ := by
-      rw [v15, v16]; exact hpp
+    have hpp1 : ProperPos (chainModel C) (Qof P) P.n ⟨c₁.nreg 243005, c₁.nreg 243006⟩ := by simp_all
     refine IRS.seq (normS_exact (normS_irs (dsc := lCD) (pe := 243005) (ph := 243006) (o := lO) hI₁
       (hK.fix hI₁) hctx1 ⟨by unfold lCD sw; norm_num, by unfold lCD sw; norm_num, by norm_num,
         by norm_num, by norm_num, by norm_num⟩
       ⟨by unfold lO sw; norm_num, by unfold lO sw; norm_num, by unfold lO sw; norm_num,
         by unfold lO sw; norm_num, by unfold lO sw; norm_num, by unfold lO sw; norm_num, by norm_num⟩
-      (by rw [v15]; exact he) hpp1 (fun h' => by rw [v15] at h'; omega)
-      (by rw [hA1]; omega)) ⟨by norm_num, by unfold lO sw; norm_num⟩) ?_
+      (by omega) hpp1 (fun h' => by rw [v15] at h'; omega)
+      (by omega)) ⟨by norm_num, by unfold lO sw; norm_num⟩) ?_
     rintro c₂ hI₂ - - ⟨⟨n25, n26, k2, -, -⟩, hA2, hm2⟩
     obtain ⟨hNP, hne, hnpos, -, hncase⟩ := Restore.normOf_facts hpp
     have hu2 : (⟨c₂.nreg 243005, c₂.nreg 243006⟩ : WPos) = Restore.normOf (chainModel C) (Qof P) x := by
@@ -397,24 +365,14 @@ theorem lhHoles_irs {C : Chain} (hI : IInv W c₀ c) (hK : Consts c₀) (hctx : 
         (by unfold lCD ALLOC sw; omega)) (fun a _ => by rw [hm2]) hA2.ge
     -- the descriptor and the constants
     have hok3 : okB W c₂.nmem [.copyN 243020 lCD, .constN 243022 0, .constN 243023 1] c₂.nreg :=
-      ⟨iscr_sw (by norm_num) (by norm_num), ⟨iscr_sw (by norm_num) (by norm_num), Nat.zero_le _⟩,
-        ⟨iscr_sw (by norm_num) (by norm_num), by omega⟩, trivial⟩
+      ⟨iscr_sw, ⟨iscr_sw, Nat.zero_le _⟩,
+        ⟨iscr_sw, by omega⟩, trivial⟩
     refine IRS.seq (IRS.block _ hI₂ hok3) ?_
     rintro c₃ hI₃ - - hc3
-    have v20 : c₃.nreg 243020 = c₂.nreg lCD := by
-      rw [hc3]; show regB c₂.nmem [.copyN 243020 lCD, .constN 243022 0, .constN 243023 1] c₂.nreg 243020 = _
-      simp only [regB, regI, upd, lCD, sw]; simp
-    have v22 : c₃.nreg 243022 = 0 := by
-      rw [hc3]; show regB c₂.nmem [.copyN 243020 lCD, .constN 243022 0, .constN 243023 1] c₂.nreg 243022 = _
-      simp only [regB, regI, upd, lCD, sw]; simp
-    have v23 : c₃.nreg 243023 = 1 := by
-      rw [hc3]; show regB c₂.nmem [.copyN 243020 lCD, .constN 243022 0, .constN 243023 1] c₂.nreg 243023 = _
-      simp only [regB, regI, upd, lCD, sw]; simp
-    have k3o : ∀ r, r ≠ 243020 → r ≠ 243022 → r ≠ 243023 → c₃.nreg r = c₂.nreg r := by
-      intro r h1 h2 h3; rw [hc3]
-      exact regB_other _ _ _ (fun i hi => by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
-        rcases hi with rfl | rfl | rfl <;> simp only [dstI] <;> omega)
+    have v20 : c₃.nreg 243020 = c₂.nreg lCD := by simp only [hc3, lCD, sw, regB, regI, upd]; grind
+    have v22 : c₃.nreg 243022 = 0 := by simp only [hc3, lCD, sw, regB, regI, upd]; grind
+    have v23 : c₃.nreg 243023 = 1 := by simp only [hc3, lCD, sw, regB, regI, upd]; grind
+    have k3o : ∀ r, r ≠ 243020 → r ≠ 243022 → r ≠ 243023 → c₃.nreg r = c₂.nreg r := by intros; simp [hc3, regB, regI, upd]; grind
     have hm3 : c₃.nmem = c₂.nmem := by rw [hc3]
     have hA3 : c₃.nreg ALLOC = c₂.nreg ALLOC := k3o _ (by unfold ALLOC; omega) (by unfold ALLOC; omega)
       (by unfold ALLOC; omega)
@@ -428,7 +386,7 @@ theorem lhHoles_irs {C : Chain} (hI : IInv W c₀ c) (hK : Consts c₀) (hctx : 
       (by rw [h35, h36, hu2, hh6]; exact hncase) (by rw [h35, h36, hu2, hnpos]; exact hxC)
     have hHL : ∀ r, r ∈ holeL → HSet r := by
       intro r hr
-      simp only [holeL, chainHL, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+      simp [holeL, chainHL] at hr
       unfold HSet; omega
     refine IRS.ofExec hI₃ ex (by omega) (fun r hr hra => hOut.1 r (fun h => hr (by
       have := hHL r h; unfold HSet lO sw at this
@@ -455,10 +413,7 @@ theorem firstHit_exit (C : Chain) {A : Set Point} {z : Point} {σ t : ℝ} (hσ 
     (hT : rayPt z σ (C.hitParam z σ) ∈ A) : t = C.hitParam z σ := by
   obtain ⟨hT0, -, hdom⟩ := Merge.hit_of_freeAt C hzt hσ hf
   obtain ⟨ht0, htA, hbefore⟩ := hF
-  rcases lt_trichotomy t (C.hitParam z σ) with h | h | h
-  · exact absurd (hdom t ht0 h) (hA htA)
-  · exact h
-  · exact absurd hT (hbefore _ hT0 h)
+  grind
 
 /-- The shot block preparation. -/
 def shPrepL : List Instr :=
@@ -480,16 +435,13 @@ theorem shPrepL_val (m f : ℕ → ℕ) :
     regB m shPrepL f 241308 = f (sw 10) ∧
     (∀ q, (q < 241300 ∨ 241308 < q) → regB m shPrepL f q = f q) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun q hq => regB_other _ _ _ (fun i hi => by
-    simp only [shPrepL, List.mem_cons, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [dstI] <;>
-      omega)⟩ <;>
-  · simp only [shPrepL, regB, regI, upd, lMD, gBase, gK, lE, lH, lD, sw]; simp
+    simp [shPrepL] at hi
+    grind [dstI])⟩ <;>
+  · rfl
 
 /-- The cost of the shot and its offer. -/
 def shotOfferK (Fg K : ℕ) : ℕ := 9 + (ShotList.shotCost Fg K + (offerFK + 2))
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 20000 in
 /-- **The shot of the local hit** and the offer of its hit (filtered). -/
 theorem lhShotOffer_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
     {Ok : Polygon → Model → Prop} (hsh : ShooterOK sh Bs F X Ok) (hBs : Bs ⊆ oracleBands)
@@ -530,20 +482,20 @@ theorem lhShotOffer_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : Mem
         c.nreg ALLOC ≤ c'.nreg ALLOC ∧ (∀ a, a < c.nreg ALLOC → c'.nmem a = c.nmem a)) := by
   have hK₀ := hK.fix hI
   set x : WPos := ⟨c.nreg lE, c.nreg lH⟩ with hx
-  set z := (chainModel C).pos (Qof P) x with hz
+  set z := (chainModel C).pos (Qof P) x
   set σ := dirOf (c.nreg lD) with hσ
-  set K := (regArcs N rs).length with hKd
+  set K := (regArcs N rs).length
   have hσ' : σ = 1 ∨ σ = -1 := by rw [hσ]; unfold dirOf; split_ifs <;> simp
   have hWh := hL.hWh
   have hW2 : 2 ≤ W := by unfold hostWords at hWh; have := hL.hG.1.1; nlinarith
   -- 1. prepare the shot block
   have hok : okB W c.nmem shPrepL c.nreg := by
     simp only [shPrepL, okB, okI]
-    exact ⟨iscr_sw (by norm_num) (by norm_num), iscr_sw (by norm_num) (by norm_num),
-      iscr_sw (by norm_num) (by norm_num), ⟨iscr_sw (by norm_num) (by norm_num), hW2⟩,
-      iscr_sw (by norm_num) (by norm_num), iscr_sw (by norm_num) (by norm_num),
-      iscr_sw (by norm_num) (by norm_num), iscr_sw (by norm_num) (by norm_num),
-      iscr_sw (by norm_num) (by norm_num), trivial⟩
+    exact ⟨iscr_sw, iscr_sw,
+      iscr_sw, ⟨iscr_sw, hW2⟩,
+      iscr_sw, iscr_sw,
+      iscr_sw, iscr_sw,
+      iscr_sw, trivial⟩
   refine IRS.seq (K₂ := ShotList.shotCost (F (c₀.nreg (sw 5))) K + (offerFK + 2))
     (IRS.block shPrepL hI hok) ?_ |>.mono (by simp [shPrepL, shotOfferK]) (fun _ h => h)
   rintro c₁ hI₁ - - hc1
@@ -551,54 +503,50 @@ theorem lhShotOffer_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : Mem
   have hm1 : c₁.nmem = c.nmem := by rw [hc1]
   have q1 : ∀ q, (q < 241300 ∨ 241308 < q) → c₁.nreg q = c.nreg q := fun q hq => by
     rw [hc1]; exact po q hq
-  have hA1 : c₁.nreg ALLOC = c.nreg ALLOC := q1 _ (by unfold ALLOC; omega)
-  have c0 : c₁.nreg RS = c.nreg lMD := by rw [hc1]; exact p0
-  have c1' : c₁.nreg (RS + 1) = c.nreg gBase := by rw [hc1]; exact p1
+  have hA1 : c₁.nreg ALLOC = c.nreg ALLOC := q1 _ (by decide)
+  have c0 : c₁.nreg RS = c.nreg lMD := by rwa [hc1]
+  have c1' : c₁.nreg (RS + 1) = c.nreg gBase := by rwa [hc1]
   have c2' : c₁.nreg (RS + 2) = K := by rw [hc1]; show regB _ _ _ 241302 = _; rw [p2, hgK]
   have c7 : c₁.nreg (RS + 7) = c₀.nreg (sw 5) := by
-    rw [hc1]; show regB _ _ _ 241307 = _; rw [p7]; exact hI.hin _ (by unfold IFix sw; omega)
+    rw [hc1]; show regB _ _ _ 241307 = _; rw [p7]; exact hI.hin _
   have c8 : c₁.nreg (RS + 8) = c₀.nreg (sw 10) := by
-    rw [hc1]; show regB _ _ _ 241308 = _; rw [p8]; exact hI.hin _ (by unfold IFix sw; omega)
+    rw [hc1]; show regB _ _ _ 241308 = _; rw [p8]; exact hI.hin _
   have hhl : ShotList.holeList c₁ RS = ShotList.holeList c RS := by
     unfold ShotList.holeList ShotList.holeAt
-    rw [q1 (RS + 9) (by unfold RS; omega)]
+    rw [q1 (RS + 9) (by decide)]
     congr 1
     funext j
     rw [q1 (RS + 10 + 2 * j) (by unfold RS; omega), q1 (RS + 11 + 2 * j) (by unfold RS; omega)]
   have hori : OriginIn c₁ (RS + 3) (.walk x) := by
     refine ⟨?_, ?_, ?_⟩
-    · rw [hc1]; exact p3
-    · rw [hc1]; exact p4
-    · rw [hc1]; exact p5
+    · rwa [hc1]
+    · rwa [hc1]
+    · rwa [hc1]
   -- 2. the precondition of the shot
-  have hL1 : LCtx P W C N E c₁ := hL.transport (fun r hr => q1 r (by
+  have hL1 := hL.transport (fun r hr => q1 r (by
       rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp [lMD, lCD, lNF, TBR, TLR, sw]))
     (fun a _ => by rw [hm1]) hA1.ge
-  have hlow : ∀ a, a < c₀.nreg ALLOC → c₁.nmem a = c₀.nmem a := hI₁.hm
+  have hlow := hI₁.hm
   have hX1 : X.holds P c₁.nmem (c₁.nreg (RS + 8)) (c₁.nreg ALLOC) := by
     rw [c8]
     exact X.mono _ _ _ _ _ hI₁.hA (X.local_ _ _ _ _ _ (fun a ha => (hlow a ha).symm) hX)
   have hcap1 : c₁.nreg (RS + 7) ≤ X.cap P c₁.nmem (c₁.nreg (RS + 8)) := by
-    rw [c7, c8, hXl P c₀.nmem c₁.nmem _ _ (fun a ha => hlow a ha) hX]; exact hcap
+    rwa [c7, c8, hXl P c₀.nmem c₁.nmem _ _ hlow hX]
   have hmd := hL1.hmd
-  have hm0 := hL1.hm0
-  have hmwf := hL1.hmwf
-  have hreg := hL1.hctx.hostReg
   obtain ⟨-, -, hwfC, ⟨H, hCD, -⟩, hP, hWm⟩ := hL1.hctx
-  have hcd1 := hL1.hcd
   obtain ⟨ho3, ho2, hcov, hnear⟩ := hho
-  have h9 : c₁.nreg (RS + 9) = c.nreg 241309 := q1 _ (by unfold RS; omega)
-  have hRS1 : c₁.nreg RS + 1 = c₁.nreg lCD := by rw [hcd1, c0, q1 lMD (by unfold lMD sw; omega)]
+  have h9 : c₁.nreg (RS + 9) = c.nreg 241309 := q1 _ (by decide)
+  have hRS1 : c₁.nreg RS + 1 = c₁.nreg lCD := by rw [hL1.hcd, c0, q1 lMD (by decide)]
   have pre : ShotList.ShotPre X Ok RS P W c₁ := by
-    refine ⟨hL.hG, hWh, hX1, hcap1, by rw [c0, ← q1 lMD (by unfold lMD sw; omega)]; exact hmwf,
-      by rw [c0, ← q1 lMD (by unfold lMD sw; omega)]; exact hm0,
+    refine ⟨hL.hG, hWh, hX1, hcap1, by rw [c0, ← q1 lMD (by decide)]; exact hL1.hmwf,
+      by rw [c0, ← q1 lMD (by decide)]; exact hL1.hm0,
       by rw [c1', c2', hA1]; exact hAB, by rw [h9]; exact ho3, H, C, by rw [hRS1]; exact hCD,
-      by rw [hRS1]; exact hreg, hOk, hWm, fun j hj => ?_, fun j hj => ?_, .walk x, hori,
+      by rw [hRS1]; exact hL1.hctx.hostReg, hOk, hWm, fun j hj => ?_, fun j hj => ?_, .walk x, hori,
       ⟨he, hpp.2.2⟩, Or.inr ⟨Restore.innerPt_chain_walk C (Qof P) he hpp.1 hpp.2.1.le hy,
         fun x' hx' => by cases hx'; exact hpp⟩, hy, ?_⟩
     · rw [c2'] at hj
       rw [c1', hm1, harcs j hj, c7]
-      have hmem : (regArcs N rs).getD j 0 ∈ regArcs N rs := getD_mem_of_lt hj
+      have hmem := getD_mem_of_lt hj
       exact nArc_piece hP hL.hNF hsg (hrs _ hmem)
     · rw [h9] at hj
       rw [q1 (RS + 10 + 2 * j) (by unfold RS; omega), q1 (RS + 11 + 2 * j) (by unfold RS; omega)]
@@ -617,10 +565,10 @@ theorem lhShotOffer_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : Mem
     |>.mono (by rw [c7, c2']) (fun _ h => h)
   rintro c₂ hI₂ - hAb ⟨hpost, k2, hA2, hm2⟩
   have hmdC : ModelDescAt c₁.nmem (c₁.nreg RS) (Qof P) (chainModel C) := by
-    rw [c0, ← q1 lMD (by unfold lMD sw; omega)]; exact hmd
+    rwa [c0, ← q1 lMD (by decide)]
   obtain ⟨hfl, A, hlo, hhi, hyes, hno⟩ := hpost (chainModel C) (.walk x) hmdC hori
   have hσ6 : dirOf (c₁.nreg (RS + 6)) = σ := by
-    rw [hσ]; congr 1; rw [hc1]; exact p6
+    rw [hσ]; congr 1; rwa [hc1]
   rw [hσ6] at hyes hno
   have hev : Origin.eval (chainModel C) (Qof P) (Origin.walk x) = z := rfl
   rw [hev] at hyes hno
@@ -630,7 +578,7 @@ theorem lhShotOffer_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : Mem
     intro w hw
     have := hhi hw
     unfold ShotList.hiSet at this
-    simp only [Set.mem_iUnion] at this
+    simp [Set.mem_iUnion] at this
     obtain ⟨j, -, hj⟩ := this
     exact Sweep.arcSet_subset_compl_dom C hP _ _ hj
   -- registers after the shot
@@ -638,12 +586,12 @@ theorem lhShotOffer_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : Mem
     fun r h1 h2 h3 => k2 r (not_oracle_sw h1 h2) (by unfold ALLOC; omega) h3
   have keepc : ∀ r, 240000 ≤ r → r < 250000 → (r < RS ∨ RS + 299 < r) → c₂.nreg r = c.nreg r :=
     fun r h1 h2 h3 => (keep2 r h1 h2 (by omega)).trans (q1 r (by unfold RS at h3; omega))
-  have t2 : c₂.nreg lT = c.nreg lT := keepc _ (by unfold lT sw; norm_num) (by unfold lT sw; norm_num)
-    (by unfold lT RS sw; omega)
-  have d2 : c₂.nreg lD = c.nreg lD := keepc _ (by unfold lD sw; norm_num) (by unfold lD sw; norm_num)
-    (by unfold lD RS sw; omega)
-  have n2 : c₂.nreg lN = c.nreg lN := keepc _ (by unfold lN sw; norm_num) (by unfold lN sw; norm_num)
-    (by unfold lN RS sw; omega)
+  have t2 : c₂.nreg lT = c.nreg lT := keepc _ (by decide) (by decide)
+    (by decide)
+  have d2 : c₂.nreg lD = c.nreg lD := keepc _ (by decide) (by decide)
+    (by decide)
+  have n2 : c₂.nreg lN = c.nreg lN := keepc _ (by decide) (by decide)
+    (by decide)
   have cd2 : c₂.nreg lCD = c.nreg lCD := keepc _ (by unfold lCD sw; norm_num) (by unfold lCD sw; norm_num)
     (by unfold lCD RS sw; omega)
   have a2 : ∀ j, j ≤ 12 → c₂.nreg (accA + j) = c.nreg (accA + j) := fun j hj =>
@@ -695,7 +643,7 @@ theorem lhShotOffer_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : Mem
       (by rw [t2, hMod]; exact hpp2) (by rw [t2, hMod, d2]; exact hpos2) (by rw [hR] at hy; exact hy)
       hroom2)).mono (by omega) ?_
     rintro c' ⟨⟨L', hacc', hL', hcomp⟩, k3, hA3, hm3⟩
-    simp only [d2, t2, hMod] at hacc' hL' hcomp
+    simp [d2, t2, hMod] at hacc' hL' hcomp
     refine ⟨L', hacc', ?_, fun hf hzt hlo' => ?_, fun r hr hrs hra hro hro1 hrA => ?_,
       hA2'.trans hA3, fun a ha => by rw [hm3 a (by omega)]; exact hm2' a ha⟩
     · rcases hL' with h | ⟨h, hg⟩
@@ -708,7 +656,7 @@ theorem lhShotOffer_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : Mem
         k2 r hr hrA hrs]
       exact q1 r (by unfold RS at hrs; omega)
   · refine (IRS.ifF hflag (IRS.skip (K := offerFK) hI₂ ⟨L, hacc2, Or.inl rfl, fun hf hzt hlo' => ?_,
-      fun r hr hrs hra hro hro1 hrA => ?_, hA2', hm2'⟩)).mono (by omega) (fun _ h => h)
+      fun r hr hrs hra hro hro1 hrA => ?_, hA2', hm2'⟩)).weaken
     · rw [k0₂] at hflag
       exact absurd (complete hf hzt hlo').1 (by omega)
     · rw [k2 r hr hrA hrs]

@@ -40,7 +40,7 @@ theorem repFrom_nil (li : Bool) (i : ℕ) : RepFrom li Q S R [] i := fun j hj =>
 theorem repFrom_single {li : Bool} {s : SymPt} {i : ℕ}
     (h : RepPt li Q S R (i % nk (interiorModel Q) S R) s) : RepFrom li Q S R [s] i := by
   intro j hj
-  simp only [List.length_singleton] at hj
+  simp at hj
   obtain rfl : j = 0 := by omega
   simpa using h
 
@@ -66,7 +66,7 @@ theorem repFrom_flatMap {li : Bool} (G : ℕ → List SymPt) (d J : ℕ → ℕ)
     obtain ⟨h1, h2⟩ := ih fun t ht => hG t (by omega)
     obtain ⟨h3, h4⟩ := hG k (by omega)
     rw [List.range_succ, List.flatMap_append, List.flatMap_singleton]
-    refine ⟨repFrom_append h1 (by rw [h2]; exact h3), ?_⟩
+    refine ⟨repFrom_append h1 (by grind), ?_⟩
     rw [List.length_append, h2, h4, grpOff_succ]
 
 theorem repFrom_rotate {li : Bool} {L : List SymPt} {i : ℕ}
@@ -96,12 +96,12 @@ theorem regHost_pts (li : Bool) (n : ℕ) (N : NF) (r : ℕ) :
       else ((walkItems li n N r).flatMap (wpts li n)).reverse := by
   unfold regHost Host.pts
   cases li
-  · simp only [Bool.false_eq_true, ite_false]
+  · simp
     rw [List.reverse_flatMap]
     congr 1
     funext it
     simp [wpts]
-  · simp only [ite_true]
+  · simp
     congr 1
 
 theorem wpts_pt (li : Bool) (n : ℕ) (x : SymPt) : wpts li n (.pt x) = [x] := by

@@ -52,7 +52,7 @@ open Chazelle.Geometry (lerp lerp_fst lerp_snd det_lerp det_cyclic det_cyclic_ri
 /-- Composition of `lerp` along one line. -/
 theorem lerp_lerp (a b : Point) (s₁ s₂ τ : ℝ) :
     lerp (lerp a b s₁) (lerp a b s₂) τ = lerp a b ((1 - τ) * s₁ + τ * s₂) := by
-  apply point_ext <;> simp only [lerp_fst, lerp_snd] <;> ring
+  apply point_ext <;> simp [lerp_fst, lerp_snd] <;> ring
 
 /-- A point of a line lying (in parameter) between two points of the line is in their segment. -/
 theorem lerp_mem_segment_lerp (a b : Point) {s₁ s₂ s : ℝ} (h1 : s₁ ≤ s) (h2 : s ≤ s₂) :
@@ -80,7 +80,7 @@ theorem exists_zero_of_affine_pair {α γ : ℝ → ℝ}
   have hγc : Continuous γ := by
     have : γ = fun t => (1 - t) * γ 0 + t * γ 1 := funext hγ
     rw [this]; fun_prop
-  have hm : Continuous fun t => min (α t) (γ t) := hαc.min hγc
+  have hm := hαc.min hγc
   have hmem : (0 : ℝ) ∈ Icc (min (α 1) (γ 1)) (min (α 0) (γ 0)) := by
     refine ⟨?_, le_min h0 h0'⟩
     rcases h1 with h1 | h1
@@ -114,8 +114,8 @@ theorem exists_side_point {u v w : Point} (hdet : det u v w ≠ 0) {c : ℝ} (hc
   obtain ⟨hp1, -, hp3⟩ := (mem_triangle_iff_bary hdet).1 hpΔ
   obtain ⟨t, ht0, ht1, hαt, hγt, hzero⟩ := exists_zero_of_affine_pair
     (α := fun t => bary₁ u v w (lerp p b t)) (γ := fun t => bary₃ u v w (lerp p b t))
-    (fun t => by simp only [lerp_zero, lerp_one, bary₁_lerp])
-    (fun t => by simp only [lerp_zero, lerp_one, bary₃_lerp])
+    (fun t => by simp [lerp_zero, lerp_one, bary₁_lerp])
+    (fun t => by simp [lerp_zero, lerp_one, bary₃_lerp])
     (by simpa using hp1) (by simpa using hp3) (by simpa using hbneg)
   refine ⟨lerp p b t, ?_, ?_, ?_, hzero⟩
   · exact segment_subset_of_convex (segment_convex a b) hp (right_mem_segment a b)
@@ -142,8 +142,8 @@ theorem no_transversal {u v w : Point} (hdet : det u v w ≠ 0) {E : Set Point}
     exact hbΔ ((mem_triangle_iff_bary hdet).2 ⟨hcon.1, hb.le, hcon.2⟩)
   obtain ⟨t, ht0, ht1, hαt, hγt, hzero⟩ := exists_zero_of_affine_pair
     (α := fun t => bary₁ u v w (lerp q b t)) (γ := fun t => bary₃ u v w (lerp q b t))
-    (fun t => by simp only [lerp_zero, lerp_one, bary₁_lerp])
-    (fun t => by simp only [lerp_zero, lerp_one, bary₃_lerp])
+    (fun t => by simp [lerp_zero, lerp_one, bary₁_lerp])
+    (fun t => by simp [lerp_zero, lerp_one, bary₃_lerp])
     (by simpa using hq1.le) (by simpa using hq3.le) (by simpa using hbneg)
   have ht0' : 0 < t := by
     rcases ht0.lt_or_eq with h | h
@@ -151,7 +151,7 @@ theorem no_transversal {u v w : Point} (hdet : det u v w ≠ 0) {E : Set Point}
     · subst h
       rw [lerp_zero] at hzero
       rcases hzero with h | h <;> linarith
-  have hy : lerp q b t ∈ E := hqb (lerp_mem_segment q b ht0 ht1)
+  have hy := hqb (lerp_mem_segment q b ht0 ht1)
   have hyΔ : lerp q b t ∈ convexHull ℝ ({u, v, w} : Set Point) := by
     refine (mem_triangle_iff_bary hdet).2 ⟨hαt, ?_, hγt⟩
     rw [bary₂_lerp, hq2]
@@ -189,7 +189,6 @@ theorem eq_of_mem_edge_of_mem_side {P : Polygon} (hP : P.Simple) {i : ℕ} (hi :
     (hside : y ∈ Chazelle.segment (P.vtx 0) (P.vtx 1) ∨
       y ∈ Chazelle.segment (P.vtx (P.n - 1)) (P.vtx 0)) :
     y = P.vtx 1 ∨ y = P.vtx (P.n - 1) := by
-  have hn := simple_three_le hP
   have h0 : 0 < P.n := by omega
   have hv : P.vtx 0 ∉ P.edge i := by
     intro h
@@ -199,7 +198,7 @@ theorem eq_of_mem_edge_of_mem_side {P : Polygon} (hP : P.Simple) {i : ℕ} (hi :
   rcases hside with h | h
   · rw [← edge_zero P (by omega)] at h
     rcases simple_endpoint_of_mem_two hP h0 hi (Ne.symm hi0) h hy with h' | h'
-    · rw [h'] at hy; exact absurd hy hv
+    · simp_all
     · rw [succ_zero_mod P (by omega)] at h'; exact Or.inl h'
   · rw [← edge_last P h0] at h
     rcases simple_endpoint_of_mem_two hP (by omega) hi (Ne.symm hin) h hy with h' | h'
@@ -217,13 +216,12 @@ theorem bary₂_le_of_mem_edge {P : Polygon} (hP : P.Simple)
     {i : ℕ} (hi : i < P.n) (hi0 : i ≠ 0) (hin : i ≠ P.n - 1) {p : Point} (hp : p ∈ P.edge i)
     (hpΔ : p ∈ convexHull ℝ ({P.vtx (P.n - 1), P.vtx 0, P.vtx 1} : Set Point)) :
     bary₂ (P.vtx (P.n - 1)) (P.vtx 0) (P.vtx 1) p ≤ c := by
-  have hn := simple_three_le hP
   by_contra hlt
   rw [not_le] at hlt
   have hsucc : (i + 1) % P.n = i + 1 := Nat.mod_eq_of_lt (by omega)
   have haΔ := hvert i hi hi0
-  have hbΔ := hvert ((i + 1) % P.n) (Nat.mod_lt _ (by omega)) (by rw [hsucc]; omega)
-  have hpab : p ∈ Chazelle.segment (P.vtx i) (P.vtx ((i + 1) % P.n)) := hp
+  have hbΔ := hvert ((i + 1) % P.n) (Nat.mod_lt _ (by omega)) (by omega)
+  have hpab := hp
   have key : ∃ y ∈ Chazelle.segment (P.vtx i) (P.vtx ((i + 1) % P.n)),
       y ∈ convexHull ℝ ({P.vtx (P.n - 1), P.vtx 0, P.vtx 1} : Set Point) ∧
         c < bary₂ (P.vtx (P.n - 1)) (P.vtx 0) (P.vtx 1) y ∧
@@ -249,8 +247,7 @@ theorem bary₂_le_of_mem_edge {P : Polygon} (hP : P.Simple)
     · exact Or.inl (mem_segment_of_bary₁_eq_zero hdet hyΔ h)
     · exact Or.inr (mem_segment_of_bary₃_eq_zero hdet hyΔ h)
   rcases eq_of_mem_edge_of_mem_side hP hi hi0 hin hy hside with h | h
-  · rw [h, bary₂_vertex_right] at hyc; linarith
-  · rw [h, bary₂_vertex_left] at hyc; linarith
+  all_goals grind
 
 /-- A vertex of `P` in the fan triangle, other than vertices `0` and `1`, is off the edge
 `v w`: its first barycentric coordinate is positive. -/
@@ -259,7 +256,6 @@ theorem bary₁_vtx_pos {P : Polygon} (hP : P.Simple)
     (hk0 : k ≠ 0) (hk1 : k ≠ 1)
     (hkΔ : P.vtx k ∈ convexHull ℝ ({P.vtx (P.n - 1), P.vtx 0, P.vtx 1} : Set Point)) :
     0 < bary₁ (P.vtx (P.n - 1)) (P.vtx 0) (P.vtx 1) (P.vtx k) := by
-  have hn := simple_three_le hP
   obtain ⟨h1, -, -⟩ := (mem_triangle_iff_bary hdet).1 hkΔ
   refine lt_of_le_of_ne h1 fun h => ?_
   have hmem := mem_segment_of_bary₁_eq_zero hdet hkΔ h.symm
@@ -276,7 +272,6 @@ theorem bary₃_vtx_pos {P : Polygon} (hP : P.Simple)
     (hk0 : k ≠ 0) (hkn : k ≠ P.n - 1)
     (hkΔ : P.vtx k ∈ convexHull ℝ ({P.vtx (P.n - 1), P.vtx 0, P.vtx 1} : Set Point)) :
     0 < bary₃ (P.vtx (P.n - 1)) (P.vtx 0) (P.vtx 1) (P.vtx k) := by
-  have hn := simple_three_le hP
   obtain ⟨-, -, h3⟩ := (mem_triangle_iff_bary hdet).1 hkΔ
   refine lt_of_le_of_ne h3 fun h => ?_
   have hmem := mem_segment_of_bary₃_eq_zero hdet hkΔ h.symm
@@ -330,8 +325,8 @@ theorem chord_apex_not_mem_boundary {P : Polygon} (hP : P.Simple)
   intro q hq hqv hqz hqB
   have hn := simple_three_le hP
   obtain ⟨t, ht0, ht1, rfl⟩ := mem_segment_iff_lerp.1 hq
-  have ht0' : 0 < t := lt_of_le_of_ne ht0 fun h => hqv (by rw [← h, lerp_zero])
-  have ht1' : t < 1 := lt_of_le_of_ne ht1 fun h => hqz (by rw [h, lerp_one])
+  have ht0' := lt_of_le_of_ne ht0 fun h => hqv (by rw [← h, lerp_zero])
+  have ht1' := lt_of_le_of_ne ht1 fun h => hqz (by rw [h, lerp_one])
   have hz1 := bary₁_vtx_pos hP hdet hk (by omega) (by omega) hkΔ
   have hz3 := bary₃_vtx_pos hP hdet hk (by omega) (by omega) hkΔ
   obtain ⟨-, hz2, -⟩ := (mem_triangle_iff_bary hdet).1 hkΔ
@@ -371,8 +366,7 @@ theorem vert_le_zero_of_none {P : Polygon}
   intro j hj hj0 hjΔ
   rcases hnone j hj hjΔ with h | h | h
   · exact absurd h hj0
-  · rw [h, bary₂_vertex_right]
-  · rw [h, bary₂_vertex_left]
+  all_goals simp_all
 
 /-- **The base chord avoids the boundary.**  If no vertex other than `u, v, w` lies in the fan
 triangle (and `n ≥ 4`), the open chord from `w = vtx 1` to `u = vtx (n - 1)` avoids the
@@ -434,24 +428,23 @@ theorem chord_base_not_mem_boundary {P : Polygon} (hP : P.Simple) (h4 : 4 ≤ P.
     intro h
     rcases hnone i hi h with h' | h' | h'
     · exact absurd h' hi0
-    · rw [h', bary₂_vertex_right]
+    · simp_all
     · exact absurd h' hin
   have hbΔ : P.vtx ((i + 1) % P.n) ∈ Δ → bary₂ u v w (P.vtx ((i + 1) % P.n)) = 0 := by
     intro h
     rcases hnone _ (Nat.mod_lt _ (by omega)) h with h' | h' | h'
     · omega
-    · rw [h', bary₂_vertex_right]
-    · rw [h', bary₂_vertex_left]
-  -- transversal case
+    · omega
+    · simp_all
   by_cases hpos : 0 < bary₂ u v w (P.vtx i) ∨ 0 < bary₂ u v w (P.vtx ((i + 1) % P.n))
   · rcases hpos with h | h
     · exact no_transversal hdet hD
         (segment_subset_of_convex (segment_convex _ _) hqab (left_mem_segment _ _))
-        (by rw [hq1]; exact ht0') (by rw [hq3]; linarith) hq2 h
+        (by linarith) (by linarith) hq2 h
         (fun hΔ => by linarith [haΔ hΔ])
     · exact no_transversal hdet hD
         (segment_subset_of_convex (segment_convex _ _) hqab (right_mem_segment _ _))
-        (by rw [hq1]; exact ht0') (by rw [hq3]; linarith) hq2 h
+        (by linarith) (by linarith) hq2 h
         (fun hΔ => by linarith [hbΔ hΔ])
   -- collinear case: the edge lies on the line `w u`
   rw [not_or, not_lt, not_lt] at hpos
@@ -478,8 +471,7 @@ theorem chord_base_not_mem_boundary {P : Polygon} (hP : P.Simple) (h4 : 4 ≤ P.
       mul_nonpos_of_nonneg_of_nonpos hτ0 hpos.2
     have h3 : τ * bary₂ u v w (P.vtx ((i + 1) % P.n)) = 0 := by linarith
     rcases mul_eq_zero.1 h3 with h | h
-    · rw [h, lerp_zero] at hqτ
-      exact hqvtx _ hi hqτ
+    · simp_all
     · exact hne h
   have hcol : ∀ x : Point, bary₂ u v w x = 0 → ∃ s, x = lerp w u s := by
     intro x hx
@@ -572,8 +564,7 @@ theorem segment_subset_filled_of_open {P : Polygon} (hP : P.Simple) {a b : Point
     Chazelle.segment a b ⊆ P.filled := by
   have hS : IsPreconnected (lerp a b '' Ioo (0 : ℝ) 1) :=
     isPreconnected_Ioo.image _ (continuous_lerp a b).continuousOn
-  have hSb : lerp a b '' Ioo (0 : ℝ) 1 ⊆ P.boundaryᶜ := by
-    rintro _ ⟨t, ht, rfl⟩; exact hoff t ht
+  have hSb : lerp a b '' Ioo (0 : ℝ) 1 ⊆ P.boundaryᶜ := by grind
   intro p hp
   obtain ⟨t, ht0, ht1, rfl⟩ := mem_segment_iff_lerp.1 hp
   rcases ht0.lt_or_eq with ht0 | rfl
@@ -582,8 +573,8 @@ theorem segment_subset_filled_of_open {P : Polygon} (hP : P.Simple) {a b : Point
       rw [mem_filled_iff hP hoff',
         parity_eq_of_isPreconnected P hS hSb ⟨t, ⟨ht0, ht1⟩, rfl⟩ ⟨t₀, ht₀, rfl⟩]
       exact (mem_filled_iff hP (hoff t₀ ht₀)).1 hin
-    · rw [lerp_one]; exact hb
-  · rw [lerp_zero]; exact ha
+    · rwa [lerp_one]
+  · rwa [lerp_zero]
 
 /-- Points close to `v` on the open segment from `v` to a point `x` with positive first and
 third barycentric coordinates are interior. -/
@@ -612,15 +603,13 @@ theorem exists_diagonal_of_lexMin {P : Polygon} (hP : P.Simple) (h4 : 4 ≤ P.n)
     ∃ s L, IsDiagonal P s L ∧
       Chazelle.segment (P.vtx (s % P.n)) (P.vtx ((s + L) % P.n)) ⊆ P.filled := by
   classical
-  have hn := simple_three_le hP
   have hdet := det_ne_zero_of_lexMin hP hmin
   obtain ⟨σ, hσ, hpos⟩ : ∃ σ : ℝ, (σ = 1 ∨ σ = -1) ∧
       0 < σ * det (P.vtx (P.n - 1)) (P.vtx 0) (P.vtx 1) := by
     rcases lt_or_gt_of_ne hdet with h | h
-    · exact ⟨-1, Or.inr rfl, by linarith⟩
-    · exact ⟨1, Or.inl rfl, by linarith⟩
+    all_goals simp_all
   set Δ := convexHull ℝ ({P.vtx (P.n - 1), P.vtx 0, P.vtx 1} : Set Point) with hΔ
-  set I : Finset ℕ := (Finset.range P.n).filter (fun j => 2 ≤ j ∧ j + 2 ≤ P.n ∧ P.vtx j ∈ Δ)
+  set I := (Finset.range P.n).filter (fun j => 2 ≤ j ∧ j + 2 ≤ P.n ∧ P.vtx j ∈ Δ)
     with hI
   by_cases hne : I.Nonempty
   · -- a vertex inside the fan: the chord from `v` to a maximal one
@@ -628,17 +617,17 @@ theorem exists_diagonal_of_lexMin {P : Polygon} (hP : P.Simple) (h4 : 4 ≤ P.n)
       (fun j => bary₂ (P.vtx (P.n - 1)) (P.vtx 0) (P.vtx 1) (P.vtx j)) hne
     rw [hI, Finset.mem_filter, Finset.mem_range] at hkI
     obtain ⟨hk, hk2, hkn, hkΔ⟩ := hkI
-    have hk20 : 0 ≤ bary₂ (P.vtx (P.n - 1)) (P.vtx 0) (P.vtx 1) (P.vtx k) :=
+    have hk20 :=
       ((mem_triangle_iff_bary hdet).1 hkΔ).2.1
     have hmax' : ∀ j, j < P.n → j ≠ 0 → P.vtx j ∈ Δ →
         bary₂ (P.vtx (P.n - 1)) (P.vtx 0) (P.vtx 1) (P.vtx j) ≤
           bary₂ (P.vtx (P.n - 1)) (P.vtx 0) (P.vtx 1) (P.vtx k) := by
       intro j hj hj0 hjΔ
       by_cases hj1 : j = 1
-      · rw [hj1, bary₂_vertex_right]; exact hk20
+      · simp_all
       by_cases hjn : j = P.n - 1
-      · rw [hjn, bary₂_vertex_left]; exact hk20
-      exact hmax j (by rw [hI, Finset.mem_filter, Finset.mem_range]; exact ⟨hj, by omega, by omega, hjΔ⟩)
+      · simp_all
+      exact hmax j (by grind)
     have hvz : P.vtx 0 ≠ P.vtx k := simple_vtx_ne hP (by omega) hk (by omega)
     have hchord := chord_apex_not_mem_boundary hP hdet hk hk2 hkn hkΔ hmax'
     refine ⟨0, k, ⟨hk2, hkn, ?_⟩, ?_⟩
@@ -660,7 +649,7 @@ theorem exists_diagonal_of_lexMin {P : Polygon} (hP : P.Simple) (h4 : 4 ≤ P.n)
       apply hne
       refine ⟨j, ?_⟩
       rw [hI, Finset.mem_filter, Finset.mem_range]
-      exact ⟨hj, by omega, by omega, hjΔ⟩
+      grind
     have hvert := vert_le_zero_of_none hnone
     have hchord := chord_base_not_mem_boundary hP h4 hdet hnone
     have hwu : P.vtx 1 ≠ P.vtx (P.n - 1) := simple_vtx_ne hP (by omega) (by omega) (by omega)
@@ -668,7 +657,7 @@ theorem exists_diagonal_of_lexMin {P : Polygon} (hP : P.Simple) (h4 : 4 ≤ P.n)
       rw [Nat.mod_eq_of_lt (by omega)]; omega
     have h1 : 1 % P.n = 1 := Nat.mod_eq_of_lt (by omega)
     refine ⟨1, P.n - 2, ⟨by omega, by omega, ?_⟩, ?_⟩
-    · rw [h1, hL]; exact hchord
+    · simp_all
     · rw [h1, hL]
       -- the midpoint of the base, joined to the sector at `v` through the open triangle
       set m := lerp (P.vtx 1) (P.vtx (P.n - 1)) (1 / 2) with hm
@@ -688,7 +677,7 @@ theorem exists_diagonal_of_lexMin {P : Polygon} (hP : P.Simple) (h4 : 4 ≤ P.n)
           · rw [bary₁_lerp, bary₁_vertex_mid, hm1]; nlinarith [hs.1]
           · rw [bary₂_lerp, bary₂_vertex_mid hdet, hm2]; nlinarith
           · rw [bary₃_lerp, bary₃_vertex_mid, hm3]; nlinarith [hs.1]
-        · rw [lerp_one]; exact hmB
+        · rwa [lerp_one]
       have hmconn : IsPreconnected (lerp (P.vtx 0) m '' Ioc (0 : ℝ) 1) :=
         isPreconnected_Ioc.image _ (continuous_lerp _ _).continuousOn
       have hmsub : lerp (P.vtx 0) m '' Ioc (0 : ℝ) 1 ⊆ P.boundaryᶜ := by
@@ -730,8 +719,8 @@ theorem exists_diagonal {P : Polygon} (hP : P.Simple) (h4 : 4 ≤ P.n) :
     ∃ s L, IsDiagonal P s L ∧
       Chazelle.segment (P.vtx (s % P.n)) (P.vtx ((s + L) % P.n)) ⊆ P.filled := by
   obtain ⟨m, hm, hmin⟩ := exists_lexMin P (by omega)
-  have hQ : (P.rotate m).Simple := simple_rotate P m hP
-  have hQ4 : 4 ≤ (P.rotate m).n := by rw [n_rotate]; exact h4
+  have hQ := simple_rotate P m hP
+  have hQ4 : 4 ≤ (P.rotate m).n := by rwa [n_rotate]
   have hQmin : ∀ i, i < (P.rotate m).n → lexLE ((P.rotate m).vtx 0) ((P.rotate m).vtx i) := by
     rw [n_rotate]; exact rotate_lexMin P hm hmin
   obtain ⟨s, L, hd, hsub⟩ := exists_diagonal_of_lexMin hQ hQ4 hQmin

@@ -54,8 +54,7 @@ theorem F_buildNF (M : Model) (Q : Polygon) (L : List (ℕ × ℕ × ℕ)) (E : 
   · rintro ⟨x, hx, rfl⟩
     obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.1 hx
     refine ⟨_, ⟨i, hi, rfl⟩, ?_⟩
-    have : L.getD i (0, 0, 0) = L[i] := by
-      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]
+    have : L.getD i (0, 0, 0) = L[i] := by simp_all
     unfold BuildNF.chordRec
     rw [this]
     rfl
@@ -69,11 +68,8 @@ theorem chord_eq_of_sub {D : Set Point} {y₁ a₁ b₁ y₂ a₂ b₂ y a b : �
   obtain ⟨ey₂, ha₂, hb₂⟩ := hseg_sub hab.le s₂
   have hm : (((a + b) / 2, y) : Point) ∈ hseg y a b := ⟨rfl, by linarith, by linarith⟩
   rcases Chazelle.Chain.hchordIn_inter h₁ h₂ (s₁ hm) (s₂ hm) with ⟨e1, e2, e3⟩ | ⟨hp, -⟩
-  · rw [e1, e2, e3]
-  · exfalso
-    rcases hp with hp | hp
-    · have := congrArg Prod.fst hp; simp only at this; linarith
-    · have := congrArg Prod.fst hp; simp only at this; linarith
+  · simp_all
+  · grind
 
 variable {P : Polygon} {C : Chain} {N : NF}
 
@@ -105,10 +101,9 @@ theorem nodup_triples_toSet {Q : Polygon} (hN : IsNF (chainModel C) Q N) :
     ((triplesOf N).map fun x => (recOf x).toSet (chainModel C) Q).Nodup := by
   obtain ⟨-, hdist, -⟩ := hN
   unfold triplesOf
-  rw [List.map_map]
-  rw [List.nodup_iff_injective_getElem]
+  rw [List.map_map, List.nodup_iff_injective_getElem]
   intro i j hij
-  simp only [List.getElem_map, Function.comp] at hij
+  simp [List.getElem_map, Function.comp] at hij
   have e1 : N.chord i.1 = N.chords[i.1]'(by simpa using i.2) := by
     unfold NF.chord
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem, Option.getD_some]
@@ -126,14 +121,13 @@ theorem ncard_F {M : Model} {Q : Polygon} {N : NF}
     (N.F M Q).ncard = N.chords.length := by
   have hF : N.F M Q = {c | c ∈ N.chords.map fun r => r.toSet M Q} := by
     ext c
-    simp only [NF.F, mem_ofPred_eq, List.mem_map]
+    simp [NF.F, mem_ofPred_eq, List.mem_map]
     constructor
-    · rintro ⟨r, hr, rfl⟩; exact ⟨r, hr, rfl⟩
-    · rintro ⟨r, hr, rfl⟩; exact ⟨r, hr, rfl⟩
+    all_goals (rintro ⟨r, hr, rfl⟩; exact ⟨r, hr, rfl⟩)
   have hnd : (N.chords.map fun r => r.toSet M Q).Nodup := by
     rw [List.nodup_iff_injective_getElem]
     intro i j hij
-    simp only [List.getElem_map] at hij
+    simp [List.getElem_map] at hij
     have e1 : N.chord i.1 = N.chords[i.1]'(by simpa using i.2) := by
       unfold NF.chord
       rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem, Option.getD_some]
@@ -141,7 +135,7 @@ theorem ncard_F {M : Model} {Q : Polygon} {N : NF}
       unfold NF.chord
       rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem, Option.getD_some]
     exact Fin.ext (hdist i.1 j.1 (by unfold NF.nChords; simpa using i.2)
-      (by unfold NF.nChords; simpa using j.2) (by rw [e1, e2]; exact hij))
+      (by unfold NF.nChords; simpa using j.2) (by grind))
   rw [hF, show {c | c ∈ N.chords.map fun r => r.toSet M Q} =
       ((N.chords.map fun r => r.toSet M Q).toFinset : Set (Set Point)) by
     ext c; simp, Set.ncard_coe_finset, List.toFinset_card_of_nodup hnd, List.length_map]
@@ -159,7 +153,7 @@ theorem famOf_transL (hN : IsNF (chainModel C) Q N) :
       Trans.pieces Q (N.F (chainModel C) Q) := by
   have hmn := T.hm
   have hm1 := C.one_le
-  have hh' : (Q.vtx C.m).2 ≠ (Q.vtx 0).2 := hD C.m 0 (by omega) (by omega) (by omega)
+  have hh' := hD C.m 0 (by omega) (by omega) (by omega)
   ext d
   constructor
   · rintro ⟨x', hx', rfl⟩
@@ -188,12 +182,10 @@ theorem famOf_transL (hN : IsNF (chainModel C) Q N) :
 theorem chordTriplesOK_transL (hN : IsNF (chainModel C) Q N)
     (hFam : (interiorModel Q).ChordFamily Q (Trans.pieces Q (N.F (chainModel C) Q))) :
     ChordTriplesOK (interiorModel Q) Q (transL li Q.n (c0 C li) (triplesOf N)) := by
-  have hmn := T.hm
-  have hm1 := C.one_le
   refine ⟨?_, ?_, ?_, ?_⟩
   · have := famOf_transL hQ T hD hli hN
     unfold famOf at this
-    rw [this]; exact hFam
+    rwa [this]
   · unfold transL
     rw [List.map_map]
     refine List.Nodup.map_on (fun x hx x' hx' hxx => ?_)
@@ -204,7 +196,7 @@ theorem chordTriplesOK_transL (hN : IsNF (chainModel C) Q N)
     obtain ⟨h1', h2', h3', -⟩ := triples_props hN hxm'
     obtain ⟨hA, hsub, -⟩ := rec_kept hQ T hD hli h1 h2 h3 hk
     obtain ⟨hA', hsub', -⟩ := rec_kept hQ T hD hli h1' h2' h3' hk'
-    simp only [Function.comp] at hxx
+    simp [Function.comp] at hxx
     rw [hxx] at hsub
     obtain ⟨y, a, b, hch, -, hcab⟩ := h2
     obtain ⟨y', a', b', hch', -, hcab'⟩ := h2'

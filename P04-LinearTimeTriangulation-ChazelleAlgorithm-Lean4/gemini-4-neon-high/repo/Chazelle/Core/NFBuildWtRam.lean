@@ -39,31 +39,7 @@ theorem arcWtNat_eq_wtF {lo hi ea eb pz lt : ℕ} {fa fb : ℝ} {counted : ℕ �
     (hlt : lt = 1 ↔ (ea : ℝ) + fa < eb + fb) :
     arcWtNat lo hi ea fa eb fb = wtF lo hi ea eb pz lt := by
   unfold arcWtNat wtF keyCeil
-  by_cases hl : (ea : ℝ) + fa < eb + fb
-  · rw [ite_eq_left hl, ite_eq_left (hlt.2 hl)]
-    by_cases hcb : counted eb
-    · by_cases hf : fb = 0
-      · have : pz = 0 := by
-          by_contra h; have := hpz.1 (by omega); exact this.2 hf
-        rw [ite_eq_left hf, this, Nat.add_zero]
-      · have : pz = 1 := hpz.2 ⟨hcb, hf⟩
-        rw [ite_eq_right hf, this]
-    · have : pz = 0 := by by_contra h; exact hcb (hpz.1 (by omega)).1
-      rw [this, Nat.add_zero]
-      have hn := (not_congr hc).1 hcb
-      split_ifs <;> omega
-  · rw [ite_eq_right hl, ite_eq_right (fun h => hl (hlt.1 h))]
-    by_cases hcb : counted eb
-    · by_cases hf : fb = 0
-      · have : pz = 0 := by
-          by_contra h; have := hpz.1 (by omega); exact this.2 hf
-        rw [ite_eq_left hf, this, Nat.add_zero]
-      · have : pz = 1 := hpz.2 ⟨hcb, hf⟩
-        rw [ite_eq_right hf, this]
-    · have : pz = 0 := by by_contra h; exact hcb (hpz.1 (by omega)).1
-      rw [this, Nat.add_zero]
-      have hn := (not_congr hc).1 hcb
-      split_ifs <;> omega
+  grind
 
 /-- The counted interval of a described model. -/
 def loOf (m : ℕ → ℕ) (D : ℕ) : ℕ := if m D = 0 then 6 else 0
@@ -122,24 +98,17 @@ theorem lohiS_exec {P : Polygon} {W : ℕ} (d : Config) (hw : WordsBounded W d) 
     exact ⟨d', k, x, hk, h1, h2, h3, h4, exec_frameB x wr_lohiS⟩
   unfold lohiS
   refine spec_seq ?_
-  exec_block
-  · omega
+  exec_block_auto
   by_cases h0 : d.nmem D = 0
   · have hW' := hW h0
-    refine spec_ifLtN_true (by config_simp; rw [hD, h0]; omega) ?_
-    exec_block
-    · omega
-    · omega
-    · config_simp; rw [hD]; omega
-    · config_simp; rw [hD, show 3 + D = D + 3 by omega]; omega
+    refine spec_ifLtN_true (by grind) ?_
+    exec_block_grind
     · refine ⟨by omega, ?_, ?_, ?_, rfl⟩ <;> config_simp
       · unfold loOf; rw [ite_eq_left h0]
       · unfold hdOf; rw [ite_eq_left h0, hD, show 3 + D = D + 3 by omega]; ring
       · rw [hD]
-  · refine spec_ifLtN_false (by config_simp; rw [hD]; omega) ?_
-    exec_block
-    · omega
-    · omega
+  · refine spec_ifLtN_false (by grind) ?_
+    exec_block_auto
     · refine ⟨by omega, ?_, ?_, ?_, rfl⟩ <;> config_simp
       · unfold loOf; rw [ite_eq_right h0]
       · unfold hdOf; rw [ite_eq_right h0]
@@ -153,14 +122,9 @@ def pzR : Stmt := Stmt.ren σ Gran.pzStmt
 /-- The registers `pzR` writes. -/
 def BpzR (r : ℕ) : Bool := Gran.Bpz (σ r)
 
-theorem wr_pzR : wr BpzR pzR = true := by
-  rw [pzR, wr_ren σ_σ]
-  have : (fun r => BpzR (σ r)) = Gran.Bpz := by funext r; simp [BpzR, σ_σ]
-  rw [this]; exact Gran.wr_pzStmt
-
 theorem BpzR_true {r : ℕ} (h : BpzR r = true) :
     (10000 ≤ r ∧ r < 10503) ∨ (40000 < r ∧ r < 40100) ∨ (41110 ≤ r ∧ r < 41120) := by
-  simp only [BpzR, Gran.Bpz, Bdir, Bool.or_eq_true, decide_eq_true_eq] at h
+  simp [BpzR, Gran.Bpz, Bdir] at h
   unfold σ at h
   split_ifs at h <;> omega
 
@@ -174,15 +138,15 @@ theorem pzR_exec {P : Polygon} {W : ℕ} {M : Model} (hG : GoodEnv P) (hW : P.n 
     ∃ d' k, Exec P W pzR d d' k ∧ k ≤ 6000 ∧ FrameB BpzR d d' ∧ d'.nreg 41112 ≤ 1 ∧
       (d'.nreg 41112 = 1 ↔ M.counted e ∧ M.param (Qof P) ⟨e, h⟩ ≠ 0) := by
   have hw' : WordsBounded W (cfgRen σ d) := (wordsBounded_ren σ_σ d).2 hw
-  obtain ⟨c', k, ex, hk, hfr, h1, h2⟩ := Gran.pz_exec (P := P) (W := W) hG hW (cfgRen σ d) hw'
+  obtain ⟨c', k, ex, hk, hfr, h1, h2⟩ := Gran.pz_exec hG hW (cfgRen σ d) hw'
     (MD := D) (e := e) (h := h) h40 hM h23 h19 h110 h111 he hh hDW hCW
   refine ⟨cfgRen σ c', k, exec_of_ren σ_σ ex, hk, ⟨fun r hr => ?_, fun r hr => ?_, hfr.2.2.1,
     hfr.2.2.2.1, hfr.2.2.2.2⟩, h1, h2⟩
   · have := hfr.1 (σ r) hr
-    simp only [cfgRen_nreg, σ_σ] at this ⊢
+    simp [cfgRen_nreg, σ_σ] at this ⊢
     exact this
   · have := hfr.2.1 (σ r) hr
-    simp only [cfgRen, σ_σ] at this ⊢
+    simp [cfgRen, σ_σ] at this ⊢
     exact this
 
 /-! ## The weight on the machine -/
@@ -195,15 +159,7 @@ def wtG (lo h ea eb pz lt : ℕ) : ℕ :=
 /-- The shifted form. -/
 theorem wtF_eq_wtG {lo hi ea eb pz lt : ℕ} (hlh : lo ≤ hi) (hpz : pz = 1 → lo ≤ eb)
     (hpz1 : pz ≤ 1) : wtF lo hi ea eb pz lt = wtG lo (hi - lo) ea eb pz lt := by
-  unfold wtF wtG
-  have : pz = 0 ∨ pz = 1 := by omega
-  rcases this with rfl | rfl
-  · split_ifs <;> simp only [Nat.min_def, Nat.max_def] <;> split_ifs <;> omega
-  · have := hpz rfl
-    split_ifs <;> simp only [Nat.min_def, Nat.max_def] <;> split_ifs <;> omega
-
-/-- `wtG` of `lo = r44020`, `h = r44021`, `ea = r42110`, `eb = r42113`, `pz = r41112`,
-`lt = r43120` into `r43121`. -/
+  grind [wtF, wtG]
 def wtS : Stmt :=
   .seq (block [.subN 43122 42113 44020, .addN 43122 43122 41112, .subN 43127 42110 44020])
     (.ifLtN 43120 43011
@@ -231,35 +187,29 @@ theorem wtS_exec {P : Polygon} {W : ℕ} (d : Config) (hw : WordsBounded W d)
   refine spec_seq ?_
   exec_block
   · config_simp; exact hs
-  set t := d.nreg 42113 - d.nreg 44020 + d.nreg 41112 with ht
-  set u := d.nreg 42110 - d.nreg 44020 with hu
+  set t := d.nreg 42113 - d.nreg 44020 + d.nreg 41112
+  set u := d.nreg 42110 - d.nreg 44020
   by_cases hl : d.nreg 43120 < 1
-  · refine spec_ifLtN_true (by config_simp; rw [h1]; exact hl) ?_
+  · refine spec_ifLtN_true (by config_omega) ?_
     rw [ite_eq_right (by omega)]
     refine spec_seq ?_
     by_cases a1 : u < d.nreg 44021
-    · refine spec_ifLtN_true (by config_simp; exact a1)
+    · refine spec_ifLtN_true (by config_omega)
         (spec_instr (Exec.copyN ‹_› _ _) fun hw₂ => ?_)
-      exec_block
-      refine ⟨by omega, ?_⟩
-      config_simp
-      rw [min_eq_left a1.le]
-    · refine spec_ifLtN_false (by config_simp; exact a1)
+      exec_block_auto
+    · refine spec_ifLtN_false (by config_omega)
         (spec_instr (Exec.copyN ‹_› _ _) fun hw₂ => ?_)
-      exec_block
-      refine ⟨by omega, ?_⟩
-      config_simp
-      rw [min_eq_right (not_lt.1 a1)]
-  · refine spec_ifLtN_false (by config_simp; rw [h1]; exact hl) ?_
+      exec_block_auto
+  · refine spec_ifLtN_false (by config_omega) ?_
     rw [ite_eq_left (by omega)]
     refine spec_seq ?_
     by_cases a1 : t < d.nreg 44021
-    · refine spec_ifLtN_true (by config_simp; exact a1)
+    · refine spec_ifLtN_true (by config_omega)
         (spec_instr (Exec.copyN ‹_› _ _) fun hw₂ => ?_)
       refine spec_instr (Exec.subN hw₂ _ _ _) fun _ => ⟨by omega, ?_⟩
       config_simp
       rw [min_eq_left a1.le]
-    · refine spec_ifLtN_false (by config_simp; exact a1)
+    · refine spec_ifLtN_false (by config_omega)
         (spec_instr (Exec.copyN ‹_› _ _) fun hw₂ => ?_)
       refine spec_instr (Exec.subN hw₂ _ _ _) fun _ => ⟨by omega, ?_⟩
       config_simp

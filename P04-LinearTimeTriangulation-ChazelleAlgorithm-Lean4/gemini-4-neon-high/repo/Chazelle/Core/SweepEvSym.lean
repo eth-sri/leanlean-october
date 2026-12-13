@@ -132,8 +132,7 @@ theorem symInt_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
     rw [upd_other _ _ _ (by decide), h02]
   have q32 : c₅.nreg 50032 = 1 := by
     rw [r₅ _ (by decide) (by decide) (by decide), hE₄.r32]
-  have ht' : 0 < (chainModel C).param (Qof P) ⟨i + 6, hc⟩ := by
-    rw [show i + 6 = e by omega]; exact ht
+  have ht' : 0 < (chainModel C).param (Qof P) ⟨i + 6, hc⟩ := by simp_all
   obtain ⟨hEi, hpt⟩ := tour_pt hE.hG hE.hP hreg hNn hlt x₁ x₂ l₁ l₂ v₁ v₂ ht'
   have hc1 : 1 ≤ hc := by
     rcases Nat.eq_zero_or_pos hc with rfl | h
@@ -150,10 +149,7 @@ theorem symInt_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
   have ex : Exec P W symInt c c₆ (1 + (k₂ + (1 + (k₄ + (k₅ + k₆))))) :=
     .seq e₁ (.seq e₂ (.seq e₃ (.seq e₄ (.seq e₅ e₆))))
   refine ⟨c₆, _, ex, by have := hE.hlen; omega, _, q, ⟨hEi, by omega⟩, ?_⟩
-  rw [show e = i + 6 by omega, hpt]
-
-/-- The input condition of `symAt`: a tour position with a normalised height code, a regular
-host. -/
+  simp_all
 def SymIn (P : Polygon) (_ : ℕ) (C : Chain) (c : Config) : Prop :=
   6 ≤ c.nreg 50201 ∧ c.nreg 50201 < 2 * C.m + 6 ∧
     ProperPos (chainModel C) (Qof P) P.n ⟨c.nreg 50201, c.nreg 50202⟩ ∧
@@ -180,7 +176,7 @@ theorem symAt_meets : Meets symAt primBands (PrimPre SymIn) (PrimPost SymOut)
     obtain ⟨c', k, ex, hk, s, hs⟩ := symVtx_exec c hE i01 h6 (by omega) (hnorm.1 hc0)
     exact ⟨c', _, .ifLtN_true hz ex, by omega, s, hs⟩
   · have hc0 : c₀.nreg 50202 ≠ 0 := by rw [← i02]; rw [hE.r32] at hz; omega
-    have hpos : 0 < (chainModel C).param (Qof P) ⟨c₀.nreg 50201, c₀.nreg 50202⟩ :=
+    have hpos :=
       lt_of_le_of_ne hp0 (fun h => hc0 (hnorm.2 h.symm))
     obtain ⟨c', k, ex, hk, s, hs⟩ := symInt_exec c hE hregH i01 i02 h6 hen hpos hhn
     exact ⟨c', _, .ifLtN_false hz ex, by omega, s, hs⟩
@@ -228,27 +224,27 @@ theorem callSym_irs {dsc re rh o : ℕ} {C : Chain} (hI : IInv W c₀ c)
     (outs := [(o, 50210), (o + 1, 50211), (o + 2, 50212)]) symAt_meets
     primBands_oracle hI
     (nodup3 (by norm_num) (by norm_num) (by norm_num))
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]; omega)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+    (by simp; omega)
+    (by simp
         exact ⟨band5_oracle (by norm_num) (by norm_num), band5_oracle (by norm_num) (by norm_num),
           band5_oracle (by norm_num) (by norm_num)⟩)
     (nodup3 (by omega) (by omega) (by omega))
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]; omega)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]; omega)
+    (by simp; omega)
+    (by simp; omega)
     (fun c₁ hm hA e1 e2 => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at e1
+      simp at e1
       obtain ⟨g0, g1, g2⟩ := e1
       have hctx₁ := hctx.transport g0 (fun a _ => by rw [hm]) (by rw [hA])
       refine primPre_of hctx₁ ⟨?_, ?_, ?_, ?_, ?_⟩
-      · rw [g1]; exact h6
-      · rw [g1]; exact hen
+      · rwa [g1]
+      · rwa [g1]
       · rw [g1, g2]; exact hpp
       · rw [g1, g2]; exact hnorm
       · rw [hm, g0]; exact hctx.hostReg)
-    (by simp only [List.length_cons, List.length_nil]; omega)
+    (by omega)
   refine h.mono (by simp) ?_
   rintro c' ⟨c₁, c₂, hm, e1, e2, hpost, f1, hk, hA, hm'⟩
-  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at e1 f1
+  simp at e1 f1
   obtain ⟨g0, g1, g2⟩ := e1
   obtain ⟨k0, k1, k2⟩ := f1
   obtain ⟨H, hC, -⟩ := hctx.2.2.2.1
@@ -256,7 +252,7 @@ theorem callSym_irs {dsc re rh o : ℕ} {C : Chain} (hI : IInv W c₀ c)
   obtain ⟨s, hs, hsl, hse⟩ := hpost H C hC₁
   rw [g1, g2] at hse
   refine ⟨⟨s, symPtIn_transport hs k0 k1 k2, hsl, hse⟩, fun r hr h0 hra => hk r hr
-    (by simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false]; omega)
+    (by simp; omega)
     hra, hA, hm'⟩
 
 end

@@ -41,7 +41,7 @@ theorem sub_of_mem_dom (hP : J.P.Simple) {S₂ : Set (Set Point)}
     (hS₂ : S₂ ⊆ Merge.augChords J.right) {e c : Set Point}
     (he : e ∈ (chainModel J.whole).Adm) (hc : c ∈ S₂) {K : Point} (hKe : K ∈ e) (hKc : K ∈ c)
     (hKD : K ∈ J.right.dom) : e ⊆ c := by
-  have hM : WalkAx (chainModel J.whole) := FactsChain.walkAx J.whole hP
+  have hM := FactsChain.walkAx J.whole hP
   obtain ⟨y, l, r, hH, hy, hceq, -, -⟩ := Merge.augChords_spec (hS₂ hc)
   obtain ⟨a, b, hab, heab, hab2, hopen, -, -⟩ := hM.ends e he
   subst hceq
@@ -50,11 +50,11 @@ theorem sub_of_mem_dom (hP : J.P.Simple) {S₂ : Set (Set Point)}
   have hl : l < K.1 := by
     rcases hKl.lt_or_eq with h | h
     · exact h
-    · exfalso; apply hH.left_not; rw [h, ← hKpt]; exact hKD
+    · exfalso; apply hH.left_not; rwa [h, ← hKpt]
   have hr : K.1 < r := by
     rcases hKr.lt_or_eq with h | h
     · exact h
-    · exfalso; apply hH.right_not; rw [← h, ← hKpt]; exact hKD
+    · exfalso; apply hH.right_not; rwa [← h, ← hKpt]
   have hya : a.2 = y := by
     have := hKe; rw [heab] at this
     obtain ⟨v, -, -, hv⟩ := Geometry.mem_segment_iff_lerp.1 this
@@ -66,7 +66,7 @@ theorem sub_of_mem_dom (hP : J.P.Simple) {S₂ : Set (Set Point)}
     intro u₁ u₂ hu₁ hu₂ x hx1 hx2
     have hd : (lerp a b u₂).1 - (lerp a b u₁).1 ≠ 0 := by linarith
     have hne : b.1 - a.1 ≠ 0 := by
-      intro h0; apply hd; simp only [Geometry.lerp_fst]; rw [show b.1 = a.1 by linarith]; ring
+      intro h0; apply hd; simp [Geometry.lerp_fst]; rw [show b.1 = a.1 by linarith]; ring
     set s := u₁ + (u₂ - u₁) * ((x - (lerp a b u₁).1) / ((lerp a b u₂).1 - (lerp a b u₁).1))
       with hs
     have hq : 0 < (x - (lerp a b u₁).1) / ((lerp a b u₂).1 - (lerp a b u₁).1) :=
@@ -80,15 +80,14 @@ theorem sub_of_mem_dom (hP : J.P.Simple) {S₂ : Set (Set Point)}
       · constructor <;> nlinarith [hu₁.2, hu₂.1]
     have hpt : lerp a b s = ((x, y) : Point) := by
       have e1 : (lerp a b u₂).1 - (lerp a b u₁).1 = (u₂ - u₁) * (b.1 - a.1) := by
-        simp only [Geometry.lerp_fst]; ring
+        simp [Geometry.lerp_fst]; ring
       apply point_ext
-      · simp only [Geometry.lerp_fst]
+      · simp [Geometry.lerp_fst]
         rw [hs, e1]
-        have hu' : u₂ - u₁ ≠ 0 := sub_ne_zero.2 (Ne.symm hu)
         field_simp
-        simp only [Geometry.lerp_fst]
+        simp [Geometry.lerp_fst]
         ring
-      · simp only [Geometry.lerp_snd]; rw [← hab2, hya]; ring
+      · simp [Geometry.lerp_snd]; rw [← hab2, hya]; ring
     rw [← hpt]; exact hopen s hs01
   intro z hz
   have hz' := hz
@@ -98,7 +97,7 @@ theorem sub_of_mem_dom (hP : J.P.Simple) {S₂ : Set (Set Point)}
   rw [heab] at hK'
   obtain ⟨u₁, hu₁0, hu₁1, hKu⟩ := Geometry.mem_segment_iff_lerp.1 hK'
   have hzy : (lerp a b u₂).2 = y := by
-    simp only [Geometry.lerp_snd]; rw [← hab2, hya]; ring
+    simp [Geometry.lerp_snd]; rw [← hab2, hya]; ring
   refine ⟨hzy, ?_, ?_⟩
   · by_contra hc
     push Not at hc
@@ -117,11 +116,11 @@ theorem tie_parent (hP : J.P.Simple) {S₂ : Set (Set Point)}
     (hA : SideAttach (chainModel J.whole).W e p t) (hA' : SideAttach (chainModel J.whole).W e' p t)
     (hKD : sidePt (chainModel J.whole).W p t ∈ J.right.dom) :
     ∃ c ∈ S₂, e ⊆ c ∧ e' ⊆ c := by
-  have hM : WalkAx (chainModel J.whole) := FactsChain.walkAx J.whole hP
-  have hFs : F₂plus J S₂ ⊆ (chainModel J.whole).Adm := F₂plus_subset J hS₂
-  set K := sidePt (chainModel J.whole).W p t with hK
-  have hKe : K ∈ e := hA.2.2.2.1
-  have hKe' : K ∈ e' := hA'.2.2.2.1
+  have hM := FactsChain.walkAx J.whole hP
+  have hFs := F₂plus_subset J hS₂
+  set K := sidePt (chainModel J.whole).W p t
+  have hKe := hA.2.2.2.1
+  have hKe' := hA'.2.2.2.1
   rcases F₂plus_cases J hS₂ he with ⟨c, hc, hec⟩ | ⟨hv, hvy⟩ | ⟨ht, hty⟩
   · exact ⟨c, hc, hec, sub_of_mem_dom J hP hS₂ (hFs he') hc hKe' (hec hKe) hKD⟩
   all_goals
@@ -133,38 +132,34 @@ theorem tie_parent (hP : J.P.Simple) {S₂ : Set (Set Point)}
     have hdir := hM.tie_pair hFs he he' (Ne.symm hne) hA hA'
   · -- both through the shared vertex
     have hvD : J.shared ≠ K := fun h => J.right.not_mem_set_of_mem_dom (h ▸ hKD) J.shared_mem_right
-    have hvK : J.shared.2 = K.2 := (hvy K hKe).symm
+    have hvK := (hvy K hKe).symm
     have h1 : J.shared.1 ≠ K.1 := fun h => hvD (point_ext h hvK)
     rcases hdir with ⟨h2, h3⟩ | ⟨h2, h3⟩
-    · have := h2 _ hv; have := h3 _ hv'; exact h1 (by linarith)
-    · have := h2 _ hv; have := h3 _ hv'; exact h1 (by linarith)
+    all_goals (have := h2 _ hv; have := h3 _ hv'; exact h1 (by linarith))
   · -- the shared vertex and the top of `C₂` at one height: they coincide
-    have hvt : J.shared = J.right.top := shared_eq_top_of_snd J
+    have hvt := shared_eq_top_of_snd J
       (show J.shared.2 = J.right.top.2 by rw [(hvy K hKe).symm.trans (hty' K hKe')]).ge
     have hvD : J.shared ≠ K := fun h => J.right.not_mem_set_of_mem_dom (h ▸ hKD) J.shared_mem_right
-    have hvK : J.shared.2 = K.2 := (hvy K hKe).symm
-    have h1 : J.shared.1 ≠ K.1 := fun h => hvD (point_ext h hvK)
+    have hvK := (hvy K hKe).symm
+    have h1 : J.shared.1 ≠ K.1 := by grind
     rw [← hvt] at ht'
     rcases hdir with ⟨h2, h3⟩ | ⟨h2, h3⟩
-    · have := h2 _ hv; have := h3 _ ht'; exact h1 (by linarith)
-    · have := h2 _ hv; have := h3 _ ht'; exact h1 (by linarith)
+    all_goals (have := h2 _ hv; have := h3 _ ht'; exact h1 (by linarith))
   · have hvt : J.shared = J.right.top := shared_eq_top_of_snd J
       (show J.shared.2 = J.right.top.2 by rw [(hvy' K hKe').symm.trans (hty K hKe)]).ge
     have hvD : J.shared ≠ K := fun h => J.right.not_mem_set_of_mem_dom (h ▸ hKD) J.shared_mem_right
-    have hvK : J.shared.2 = K.2 := (hvy' K hKe').symm
-    have h1 : J.shared.1 ≠ K.1 := fun h => hvD (point_ext h hvK)
+    have hvK := (hvy' K hKe').symm
+    have h1 : J.shared.1 ≠ K.1 := by grind
     rw [← hvt] at ht
     rcases hdir with ⟨h2, h3⟩ | ⟨h2, h3⟩
-    · have := h2 _ ht; have := h3 _ hv'; exact h1 (by linarith)
-    · have := h2 _ ht; have := h3 _ hv'; exact h1 (by linarith)
+    all_goals (have := h2 _ ht; have := h3 _ hv'; exact h1 (by linarith))
   · -- both through the top of `C₂`
     have htD : J.right.top ≠ K := fun h =>
       J.right.not_mem_set_of_mem_dom (h ▸ hKD) J.right.top_mem_set
-    have htK : J.right.top.2 = K.2 := (hty K hKe).symm
+    have htK := (hty K hKe).symm
     have h1 : J.right.top.1 ≠ K.1 := fun h => htD (point_ext h htK)
     rcases hdir with ⟨h2, h3⟩ | ⟨h2, h3⟩
-    · have := h2 _ ht; have := h3 _ ht'; exact h1 (by linarith)
-    · have := h2 _ ht; have := h3 _ ht'; exact h1 (by linarith)
+    all_goals (have := h2 _ ht; have := h3 _ ht'; exact h1 (by linarith))
 
 /-- **A chord of `F₂⁺` inside a chord `c ∈ S₂`, attached at a point of the domain of `C₂`, is the
 chord seen from an endpoint of `c`**: from the left end in the direction `1` or from the right end
@@ -175,8 +170,8 @@ theorem piece_of_parent (hP : J.P.Simple) {S₂ : Set (Set Point)}
     (hKD : sidePt (chainModel J.whole).W p t ∈ J.right.dom) :
     (FreeAt J.whole (Merge.lend c) 1 ∧ e = Merge.shoot J.whole (Merge.lend c) 1) ∨
       (FreeAt J.whole (Merge.rend c) (-1) ∧ e = Merge.shoot J.whole (Merge.rend c) (-1)) := by
-  have hM : WalkAx (chainModel J.whole) := FactsChain.walkAx J.whole hP
-  have hFs : F₂plus J S₂ ⊆ (chainModel J.whole).Adm := F₂plus_subset J hS₂
+  have hM := FactsChain.walkAx J.whole hP
+  have hFs := F₂plus_subset J hS₂
   obtain ⟨y, l, r, hH, hy, hceq, hl, hr⟩ := Merge.augChords_spec (hS₂ hc)
   have hlD : ((l, y) : Point) ∉ J.whole.dom := fun h => hH.left_not (dom_right J h hy)
   have hrD : ((r, y) : Point) ∉ J.whole.dom := fun h => hH.right_not (dom_right J h hy)
@@ -191,7 +186,7 @@ theorem piece_of_parent (hP : J.P.Simple) {S₂ : Set (Set Point)}
       rcases he with ((⟨c₁, hc₁, hfree, rfl⟩ | ⟨c₁, hc₁, hfree, rfl⟩) | hsh) | htop
       · have hc₁S : c₁ ∈ S₂ := by simpa using hc₁
         have ho : Merge.lend c₁ ∈ Merge.shoot J.whole (Merge.lend c₁) 1 := origin_mem J
-        have hsub : Merge.shoot J.whole (Merge.lend c₁) 1 ⊆ c₁ :=
+        have hsub :=
           Merge.Junction.shoot_lend_subset J (Or.inr (hS₂ hc₁S))
         obtain ⟨y₁, l₁, r₁, hH₁, -, hc₁eq, hl₁, -⟩ := Merge.augChords_spec (hS₂ hc₁S)
         have hsame : c₁ = c := by
@@ -205,10 +200,10 @@ theorem piece_of_parent (hP : J.P.Simple) {S₂ : Set (Set Point)}
             · exact hH.left_not (h ▸ hKD)
             · exact hH.right_not (h ▸ hKD)
         subst hsame
-        left; rw [← hl]; exact ho
+        left; rwa [← hl]
       · have hc₁S : c₁ ∈ S₂ := by simpa using hc₁
         have ho : Merge.rend c₁ ∈ Merge.shoot J.whole (Merge.rend c₁) (-1) := origin_mem J
-        have hsub : Merge.shoot J.whole (Merge.rend c₁) (-1) ⊆ c₁ :=
+        have hsub :=
           Merge.Junction.shoot_rend_subset J (Or.inr (hS₂ hc₁S))
         obtain ⟨y₁, l₁, r₁, hH₁, -, hc₁eq, -, hr₁⟩ := Merge.augChords_spec (hS₂ hc₁S)
         have hsame : c₁ = c := by
@@ -222,7 +217,7 @@ theorem piece_of_parent (hP : J.P.Simple) {S₂ : Set (Set Point)}
             · exact hH.left_not (h ▸ hKD)
             · exact hH.right_not (h ▸ hKD)
         subst hsame
-        right; rw [← hr]; exact ho
+        right; rwa [← hr]
       · obtain ⟨σ, -, -, rfl⟩ := hsh
         have hv : J.shared ∈ J.whole.chordSet J.m₁ σ := by
           have : J.whole.vertex J.m₁ = J.shared := rfl
@@ -236,8 +231,8 @@ theorem piece_of_parent (hP : J.P.Simple) {S₂ : Set (Set Point)}
         rcases hvl.lt_or_eq with h1 | h1
         · rcases hvr.lt_or_eq with h2 | h2
           · exact absurd (by rw [hvpt]; exact hH.open_mem _ h1 h2) hvD
-          · right; rw [← h2, ← hvpt]; exact hv
-        · left; rw [h1, ← hvpt]; exact hv
+          · right; rwa [← h2, ← hvpt]
+        · left; rwa [h1, ← hvpt]
       · obtain ⟨σ, -, -, rfl⟩ := htop
         have hv' : J.whole.vertex (J.m₁ + J.right.topIdx) = J.right.top := by
           rw [Merge.Junction.whole_vertex_add]; rfl
@@ -252,8 +247,8 @@ theorem piece_of_parent (hP : J.P.Simple) {S₂ : Set (Set Point)}
         rcases hvl.lt_or_eq with h1 | h1
         · rcases hvr.lt_or_eq with h2 | h2
           · exact absurd (by rw [hvpt]; exact hH.open_mem _ h1 h2) hvD
-          · right; rw [← h2, ← hvpt]; exact hv
-        · left; rw [h1, ← hvpt]; exact hv
+          · right; rwa [← h2, ← hvpt]
+        · left; rwa [h1, ← hvpt]
     · have hvc := hec hv
       rw [hceq] at hvc
       obtain ⟨hvy, hvl, hvr⟩ := hvc
@@ -263,8 +258,8 @@ theorem piece_of_parent (hP : J.P.Simple) {S₂ : Set (Set Point)}
       rcases hvl.lt_or_eq with h1 | h1
       · rcases hvr.lt_or_eq with h2 | h2
         · exact absurd (by rw [hvpt]; exact hH.open_mem _ h1 h2) hvD
-        · right; rw [← h2, ← hvpt]; exact hv
-      · left; rw [h1, ← hvpt]; exact hv
+        · right; rwa [← h2, ← hvpt]
+      · left; rwa [h1, ← hvpt]
     · have hvc := hec ht
       rw [hceq] at hvc
       obtain ⟨hvy, hvl, hvr⟩ := hvc
@@ -274,13 +269,13 @@ theorem piece_of_parent (hP : J.P.Simple) {S₂ : Set (Set Point)}
       rcases hvl.lt_or_eq with h1 | h1
       · rcases hvr.lt_or_eq with h2 | h2
         · exact absurd (by rw [hvpt]; exact hH.open_mem _ h1 h2) hvD
-        · right; rw [← h2, ← hvpt]; exact ht
-      · left; rw [h1, ← hvpt]; exact ht
+        · right; rwa [← h2, ← hvpt]
+      · left; rwa [h1, ← hvpt]
   -- the chord seen from that end
   rcases hend with hle | hre
   · obtain ⟨σ, hσ, hfree, heq⟩ := chord_eq_shoot_of_end J.whole (hFs he) hle hlD
     rcases hσ with rfl | rfl
-    · left; rw [hl]; exact ⟨hfree, heq⟩
+    · simp_all
     · exfalso
       -- the chord seen to the west from the left end leaves `c`
       obtain ⟨hT0, -, -⟩ := Merge.hit_of_freeAt J.whole
@@ -290,7 +285,7 @@ theorem piece_of_parent (hP : J.P.Simple) {S₂ : Set (Set Point)}
       have := hec hmem
       rw [hceq] at this
       obtain ⟨-, h1, -⟩ := this
-      simp only [rayPt_fst] at h1
+      simp [rayPt_fst] at h1
       linarith
   · obtain ⟨σ, hσ, hfree, heq⟩ := chord_eq_shoot_of_end J.whole (hFs he) hre hrD
     rcases hσ with rfl | rfl
@@ -302,9 +297,9 @@ theorem piece_of_parent (hP : J.P.Simple) {S₂ : Set (Set Point)}
       have := hec hmem
       rw [hceq] at this
       obtain ⟨-, -, h1⟩ := this
-      simp only [rayPt_fst] at h1
+      simp [rayPt_fst] at h1
       linarith
-    · right; rw [hr]; exact ⟨hfree, heq⟩
+    · simp_all
 
 end Machine
 

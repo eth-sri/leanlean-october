@@ -39,12 +39,7 @@ theorem sig_lt (li : Bool) {K : ℕ} (hK : 0 < K) (i0 k : ℕ) : sig li K i0 k <
 theorem sig_next {li : Bool} {K i0 k : ℕ} (hk : k < K) (hn : kNext li k < K)
     (h0 : li = false → 1 ≤ k) : sig li K i0 (kNext li k) = (sig li K i0 k + 1) % K := by
   unfold sig rho kNext
-  rw [Nat.mod_add_mod]
-  cases li
-  · have := h0 rfl
-    simp only [Bool.false_eq_true, ite_false] at hn ⊢
-    congr 1; omega
-  · simp only [ite_true]; congr 1
+  grind
 
 /-- The previous host point along the inner side is the previous host key. -/
 theorem sig_prev {li : Bool} {K i0 k : ℕ} (hk : k < K) (hp : kPrev li k < K)
@@ -54,10 +49,10 @@ theorem sig_prev {li : Bool} {K i0 k : ℕ} (hk : k < K) (hp : kPrev li k < K)
   rw [show (i0 + (if li = true then k else K - 1 - k)) % K + K - 1 =
     (i0 + (if li = true then k else K - 1 - k)) % K + (K - 1) by omega, Nat.mod_add_mod]
   cases li
-  · simp only [Bool.false_eq_true, ite_false] at hp ⊢
+  · simp at hp ⊢
     rw [show i0 + (K - 1 - k) + (K - 1) = i0 + (K - 1 - (k + 1)) + K by omega, Nat.add_mod_right]
   · have := h0 rfl
-    simp only [ite_true] at hp ⊢
+    simp at hp ⊢
     rw [show i0 + k + (K - 1) = i0 + (k - 1) + K by omega, Nat.add_mod_right]
 
 section
@@ -100,14 +95,13 @@ omit Y in
 theorem kn_le (_Y : XCtx P li L E reg r C NR i0 g) {p : ℕ} :
     kNext (decide (tU C.m C.topIdx C.sideBeta p < C.m)) (tK C.m C.topIdx C.sideBeta p) ≤ C.m ∧
       (decide (tU C.m C.topIdx C.sideBeta p < C.m) = false → 1 ≤ tK C.m C.topIdx C.sideBeta p) := by
-  have hm1 := C.one_le
-  have hu := tU_lt (T := C.topIdx) C.sideBeta hm1 p
+  have hu := tU_lt (T := C.topIdx) C.sideBeta C.one_le p
   unfold kNext
   by_cases h : tU C.m C.topIdx C.sideBeta p < C.m
-  · rw [decide_eq_true h, tK_eq_of_lt h]; simp only [ite_true]
-    exact ⟨by omega, fun h' => absurd h' (by decide)⟩
+  · rw [decide_eq_true h, tK_eq_of_lt h]; simp
+    simp_all
   · rw [decide_eq_false h, tK_eq_of_ge (not_lt.1 h)]
-    simp only [Bool.false_eq_true, ite_false]; omega
+    simp; omega
 
 /-- **Inner position inside a tour edge**: a position of `G` with the same left half-plane. -/
 theorem inner_edge {p : ℕ} (h6 : 6 ≤ p) (hp : p < 2 * C.m + 6) {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1)
@@ -188,12 +182,12 @@ theorem outer_edge {p : ℕ} (h6 : 6 ≤ p) (hp : p < 2 * C.m + 6) {t : ℝ} (ht
     unfold kNext
     cases li
     · simp only [Bool.not_false, ite_true, Bool.false_eq_true, ite_false]; omega
-    · simp only [Bool.not_true, Bool.false_eq_true, ite_false, ite_true]
+    · simp [Bool.not_true]
       have := hk1 rfl; omega
   have hkn' : kNext (!li) kc < xK := by omega
   have hsn : sig li xK i0 kc = (sig li xK i0 (kNext (!li) kc) + 1) % xK := by
     conv_lhs => rw [← hback]
-    refine sig_next hkn' (by rw [hback]; omega) (fun hl => ?_)
+    refine sig_next hkn' (by omega) (fun hl => ?_)
     subst hl; unfold kNext; simp only [Bool.not_false, ite_true]; omega
   rw [Y.vtx_sig (by omega)] at hv0
   rw [Y.vtx_sig hkn'] at hv1
@@ -291,7 +285,7 @@ theorem meet_of_attach (Y : XCtx P li L E reg r C NR i0 g) {c : Set Point}
     DownDrv.interiorWalk_hostPoly Y.X.hQ Y.X.hFam Y.X.hne Y.X.hR
   have hReq := DownDrv.region_eq_intHost Y.X.hQ Y.X.hFam Y.X.hne Y.X.hR
   obtain ⟨hq, hs0, hs1, hmem, rA, hrA, hsec⟩ := hA
-  obtain ⟨r', hr', hcl⟩ := hMH.clean q (by rw [hW]; exact hq) s hs0 hs1
+  obtain ⟨r', hr', hcl⟩ := hMH.clean q (by grind) s hs0 hs1
   rw [hW] at hcl
   obtain ⟨y₀, a, b, hab, rfl⟩ := hc
   obtain ⟨x, hxc, hne, hxd⟩ := Extract.exists_near_mem hab hmem (lt_min hrA hr')
@@ -300,7 +294,7 @@ theorem meet_of_attach (Y : XCtx P li L E reg r C NR i0 g) {c : Set Point}
     by_contra hxD
     exact hcl x (show dist x _ < r' from lt_of_lt_of_le hxd (min_le_right _ _)) hxD hxl
   refine ⟨x, hxc, ?_⟩
-  rw [hReq]; exact hxD
+  rwa [hReq]
 
 end
 

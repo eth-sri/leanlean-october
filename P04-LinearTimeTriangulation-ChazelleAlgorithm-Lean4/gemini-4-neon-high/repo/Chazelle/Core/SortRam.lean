@@ -218,8 +218,7 @@ theorem takeL_exec (c : Config) (hc : WordsBounded W c) (h1 : c.nreg 30007 + c.n
   · exact h1
   · config_simp; exact h2
   · config_simp; exact h3
-  · refine ⟨rfl, by config_simp, by config_simp, fun r h1 h2 h3 => ?_, rfl, rfl, rfl⟩
-    simp [h1, h2, h3]
+  · simp_all
 
 /-- `takeR`: `dst[k] := src[j]`, `j := j + 1` (scratch `sr 16`, `sr 18`). -/
 theorem takeR_exec (c : Config) (hc : WordsBounded W c) (h1 : c.nreg 30007 + c.nreg 30014 ≤ W)
@@ -234,8 +233,7 @@ theorem takeR_exec (c : Config) (hc : WordsBounded W c) (h1 : c.nreg 30007 + c.n
   · exact h1
   · config_simp; exact h2
   · config_simp; exact h3
-  · refine ⟨rfl, by config_simp, by config_simp, fun r h1 h2 h3 => ?_, rfl, rfl, rfl⟩
-    simp [h1, h2, h3]
+  · simp_all
 
 /-- `cmpLoad`: `sr 0 := src[i]`, `sr 1 := src[j]` (scratch `sr 16`). -/
 theorem cmpLoad_exec (c : Config) (hc : WordsBounded W c) (h1 : c.nreg 30007 + c.nreg 30013 ≤ W)
@@ -249,8 +247,7 @@ theorem cmpLoad_exec (c : Config) (hc : WordsBounded W c) (h1 : c.nreg 30007 + c
   exec_block
   · exact h1
   · config_simp; exact h2
-  · refine ⟨rfl, by config_simp, by config_simp, fun r h1 h2 h3 => ?_, rfl, rfl, rfl, rfl⟩
-    simp [h1, h2, h3]
+  · simp_all
 
 /-- `addN` with its effect spelled out. -/
 theorem addN_char {c : Config} (hc : WordsBounded W c) (r x y : ℕ) (h : c.nreg x + c.nreg y ≤ W) :
@@ -276,11 +273,11 @@ theorem clamp_exec {c : Config} (hc : WordsBounded W c) (r x : ℕ) (hr : r ≠ 
     ∃ c' k, Exec P W (clamp r x) c c' k ∧ k ≤ 3 ∧
       c'.nreg = upd c.nreg r (min (c.nreg x + c.nreg 30009) (c.nreg 30004)) ∧
       c'.nmem = c.nmem ∧ c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
-  obtain ⟨c₁, e₁, n₁, m₁, rr₁, rm₁, o₁⟩ := addN_char (P := P) hc r x 30009 h
+  obtain ⟨c₁, e₁, n₁, m₁, rr₁, rm₁, o₁⟩ := addN_char hc r x 30009 h
   have hK : c₁.nreg 30004 = c.nreg 30004 := by rw [n₁, Machine.upd_other _ _ _ (Ne.symm hr)]
-  have hR : c₁.nreg r = c.nreg x + c.nreg 30009 := by rw [n₁, Machine.upd_same]
+  have hR : c₁.nreg r = c.nreg x + c.nreg 30009 := by simp_all
   by_cases ht : c₁.nreg 30004 < c₁.nreg r
-  · obtain ⟨c₂, e₂, n₂, m₂, rr₂, rm₂, o₂⟩ := copyN_char (P := P) e₁.wb_right r 30004
+  · obtain ⟨c₂, e₂, n₂, m₂, rr₂, rm₂, o₂⟩ := copyN_char e₁.wb_right r 30004
     refine ⟨c₂, _, .seq e₁ (.ifLtN_true ht e₂), le_refl _, ?_, m₂.trans m₁, rr₂.trans rr₁,
       rm₂.trans rm₁, o₂.trans o₁⟩
     rw [n₂, hK, n₁, Machine.upd_upd_same]
@@ -317,9 +314,7 @@ theorem swap_exec {c : Config} (hc : WordsBounded W c) (h : c.nreg 30009 + c.nre
   unfold swapBlock
   exec_block
   · config_simp; exact h
-  · refine ⟨rfl, by config_simp, by config_simp, by config_simp, fun r h1 h2 h3 h4 => ?_, rfl,
-      rfl, rfl, rfl⟩
-    simp [h1, h2, h3, h4]
+  · simp_all
 
 end pieces
 
@@ -341,8 +336,7 @@ theorem seg_eq_nil {m : ℕ → ℕ} {p n : ℕ} (h : n = 0) : seg m p n = [] :=
 
 /-- Rewriting the bounds of a segment. -/
 theorem seg_arg {m : ℕ → ℕ} {p p' n n' : ℕ} (hp : p = p') (hn : n = n') :
-    seg m p n = seg m p' n' := by
-  subst hp hn; rfl
+    seg m p n = seg m p' n' := by simp_all
 
 /-! ## The merge loop -/
 
@@ -446,13 +440,13 @@ theorem stepL (hJs : JStable J A₀) {c : Config}
   have k₃ : c₃.nreg 30015 = c.nreg 30015 := hr₃ _ (by omega) (by omega) (by omega)
   have o₃ : c₃.nreg 30006 = 1 := (hr₃ _ (by omega) (by omega) (by omega)).trans h.one
   obtain ⟨c₄, e₄, n₄, m₄, rr₄, rm₄, o₄⟩ := addN_char (P := P) w₃ 30015 30015 30006
-    (by rw [k₃, o₃]; omega)
+    (by omega)
   refine ⟨c₃, c₄, e₃, e₄, ?_, by rw [n₄, Machine.upd_same, k₃, o₃]⟩
   have w₄ : WordsBounded W c₄ := e₄.wb_right
   -- the new memory
   have hm₄ : c₄.nmem = upd c.nmem (dst + c.nreg 30015) (c.nmem (src + c.nreg 30013)) := by
     rw [m₄, hm₃, h.rsrc, h.rdst]
-  have hlok : lo ≤ c.nreg 30015 := by have := h.lo_i; have := h.mid_j; omega
+  have hlok : lo ≤ c.nreg 30015 := by omega
   have hkhi : c.nreg 30015 < hi := by omega
   obtain ⟨sa, sb, sm⟩ := store_facts h (v := c.nmem (src + c.nreg 30013)) hlok hkhi
   -- registers
@@ -477,7 +471,7 @@ theorem stepL (hJs : JStable J A₀) {c : Config}
     rw [drop_of_seg h.ma, drop_of_seg h.ma, seg_pos (by omega)]
     congr 1
     · congr 1; omega
-    · apply seg_arg <;> omega
+    · grind
   have hout := h.out
   rw [hA] at hout
   have hstep := merge_step_left hout (fun y ys' hy => by
@@ -531,13 +525,13 @@ theorem stepR (hJs : JStable J A₀) {c : Config}
   have k₃ : c₃.nreg 30015 = c.nreg 30015 := hr₃ _ (by omega) (by omega) (by omega)
   have o₃ : c₃.nreg 30006 = 1 := (hr₃ _ (by omega) (by omega) (by omega)).trans h.one
   obtain ⟨c₄, e₄, n₄, m₄, rr₄, rm₄, o₄⟩ := addN_char (P := P) w₃ 30015 30015 30006
-    (by rw [k₃, o₃]; omega)
+    (by omega)
   refine ⟨c₃, c₄, e₃, e₄, ?_, by rw [n₄, Machine.upd_same, k₃, o₃]⟩
   have w₄ : WordsBounded W c₄ := e₄.wb_right
   -- the new memory
   have hm₄ : c₄.nmem = upd c.nmem (dst + c.nreg 30015) (c.nmem (src + c.nreg 30014)) := by
     rw [m₄, hm₃, h.rsrc, h.rdst]
-  have hlok : lo ≤ c.nreg 30015 := by have := h.lo_i; have := h.mid_j; omega
+  have hlok : lo ≤ c.nreg 30015 := by omega
   have hkhi : c.nreg 30015 < hi := by omega
   obtain ⟨sa, sb, sm⟩ := store_facts h (v := c.nmem (src + c.nreg 30014)) hlok hkhi
   -- registers
@@ -562,7 +556,7 @@ theorem stepR (hJs : JStable J A₀) {c : Config}
     rw [drop_of_seg h.mb, drop_of_seg h.mb, seg_pos (by omega)]
     congr 1
     · congr 1; omega
-    · apply seg_arg <;> omega
+    · grind
   have hout := h.out
   rw [hB] at hout
   have hstep := merge_step_right hout (fun x xs' hx => by
@@ -658,13 +652,13 @@ theorem mergeBody_inv {cmp : Stmt} {κ : ℕ} (hcmp : CmpOK P W cmp Bc J le κ)
       rw [x₁, y₁, h.rsrc] at bit₂
       by_cases hle : le (c.nmem (src + c.nreg 30013)) (c.nmem (src + c.nreg 30014)) = true
       · rw [ite_eq_left hle] at bit₂
-        obtain ⟨c₃, c₄, e₃, e₄, I₄, k₄⟩ := stepL (P := P) hJs I₂ (by rw [i₂]; exact hi1)
+        obtain ⟨c₃, c₄, e₃, e₄, I₄, k₄⟩ := stepL hJs I₂ (by rw [i₂]; exact hi1)
           (fun _ => by rw [mm₂, i₂, j₂]; exact hle)
         refine ⟨c₄, _, .seq (.ifLtN_true t1 (.ifLtN_true t2 (.seq e₁ (.seq e₂
           (.ifLtN_false (by rw [bit₂, I₂.one]; decide) e₃))))) e₄, I₄, by omega,
           by rw [k₄, k₂e]⟩
       · rw [ite_eq_right hle] at bit₂
-        obtain ⟨c₃, c₄, e₃, e₄, I₄, k₄⟩ := stepR (P := P) hJs I₂ (by rw [j₂]; exact hj1)
+        obtain ⟨c₃, c₄, e₃, e₄, I₄, k₄⟩ := stepR hJs I₂ (by rw [j₂]; exact hj1)
           (fun _ => by rw [mm₂, i₂, j₂]; simpa using hle)
         refine ⟨c₄, _, .seq (.ifLtN_true t1 (.ifLtN_true t2 (.seq e₁ (.seq e₂
           (.ifLtN_true (by rw [bit₂, I₂.one]; decide) e₃))))) e₄, I₄, by omega,
@@ -688,7 +682,7 @@ theorem mergeLoop_inv {cmp : Stmt} {κ : ℕ} (hcmp : CmpOK P W cmp Bc J le κ)
   obtain ⟨c', k, e, I', hex, hk⟩ := Exec.whileLtN_bounded
     (MergeInv W J le Bc A₀ c₀ cS src dst lo mid hi a b) (fun d => hi - d.nreg 30015) (κ + 14)
     (fun _ h => h.wb) (fun d hd ht => by
-      obtain ⟨d', k, e, I, hk, hk'⟩ := mergeBody_inv (P := P) hcmp hJs hB hd ht
+      obtain ⟨d', k, e, I, hk, hk'⟩ := mergeBody_inv hcmp hJs hB hd ht
       have := hd.rhi
       exact ⟨d', k, e, I, hk, by rw [hk']; omega⟩) h
   refine ⟨c', k, e, I', hk, ?_⟩
@@ -747,17 +741,15 @@ theorem mpass_take_step (hw : 0 < w) {lo mid hi t : ℕ} (hlo : lo = t * (2 * w)
       List.merge ((l.drop lo).take (mid - lo)) ((l.drop mid).take (hi - mid)) le := by
   have e1 : l.take hi = l.take lo ++ (l.drop lo).take (hi - lo) := by
     rw [← List.take_add]; congr 1; omega
-  have hlen : (l.take lo).length = t * (2 * w) := by
-    rw [List.length_take, ← hlo]; omega
+  have hlen : (l.take lo).length = t * (2 * w) := by grind
   have hb : hi - lo ≤ 2 * w := by omega
-  have hlen2 : ((l.drop lo).take (hi - lo)).length ≤ 2 * w := by
-    rw [List.length_take]; exact (Nat.min_le_left _ _).trans hb
+  have hlen2 : ((l.drop lo).take (hi - lo)).length ≤ 2 * w := by simp_all
   rw [e1, mpass_append hw t _ _ hlen, mpass_small hw _ hlen2]
   congr 2
-  · rw [List.take_take]; congr 1; omega
+  · grind
   · rw [List.drop_take, List.drop_drop]
     by_cases h : lo + w ≤ l.length
-    · rw [show lo + w = mid by omega]; congr 1; omega
+    · grind
     · rw [List.drop_of_length_le (l := l) (by omega), List.drop_of_length_le (l := l) (by omega)]
       simp
 
@@ -906,7 +898,7 @@ theorem pairLoop_inv {cmp : Stmt} {κ : ℕ} (hcmp : CmpOK P W cmp Bc J le κ)
       seg c'.nmem dst K = mpass le w l := by
   obtain ⟨c', k, e, I', hex, hk⟩ := Exec.whileLtN_potential
     (PairInv W J le Bc A₀ c₀ cP src dst w K l) (fun d => (κ + 30) * (K - d.nreg 30010))
-    (fun _ h => h.wb) (fun d hd ht => pairBody_inv (P := P) hcmp hJs hB hd ht) h
+    (fun _ h => h.wb) (fun d hd ht => pairBody_inv hcmp hJs hB hd ht) h
   have hK := I'.rK
   have hlo := I'.lo_K
   have hlK : c'.nreg 30010 = K := by omega
@@ -973,7 +965,7 @@ theorem passBody_inv {cmp : Stmt} {κ : ℕ} (hcmp : CmpOK P W cmp Bc J le κ)
   obtain ⟨c₂, k₂, e₂, I₂, hk₂, hlo₂, hseg₂⟩ := pairLoop_inv (P := P) hcmp hJs hB I₁
   have hw₂ := I₂.rw
   obtain ⟨c₃, k₃, e₃, rfl, s₃, d₃, w₃, r₃, m₃, rr₃, rm₃, o₃⟩ := swap_exec (P := P) I₂.wb
-    (by rw [hw₂]; omega)
+    (by omega)
   have sl₃ : SL A₀ c₂ c₃ := ⟨fun r hb _ => by
       have := bandOf_sort hb; exact r₃ r (by omega) (by omega) (by omega) (by omega), rr₃,
     fun x _ => by rw [m₃], rm₃, o₃⟩
@@ -1013,20 +1005,17 @@ theorem passLoop_inv {cmp : Stmt} {κ : ℕ} (hcmp : CmpOK P W cmp Bc J le κ)
     (fun d => ∃ q, PassInv W J le Bc A₀ c₀ cC K L q d)
     (fun d => Nat.clog 2 K - Nat.log 2 (d.nreg 30009)) ((κ + 30) * K + 7)
     (fun _ ⟨_, h⟩ => h.wb) (fun d ⟨q, hd⟩ ht => by
-      obtain ⟨d', k, e, I, hk⟩ := passBody_inv (P := P) hcmp hJs hB trans total hd ht
+      obtain ⟨d', k, e, I, hk⟩ := passBody_inv hcmp hJs hB trans total hd ht
       refine ⟨d', k, e, ⟨q + 1, I⟩, hk, ?_⟩
       have h1 := hd.rw
-      have h2 := I.rw
-      have h3 := hd.rK
-      rw [h1, h3] at ht
-      have hq : q < Nat.clog 2 K := (Nat.lt_clog_iff_pow_lt (by norm_num)).2 ht
-      rw [h1, h2, Nat.log_pow (by norm_num), Nat.log_pow (by norm_num)]
+      rw [h1, hd.rK] at ht
+      have hq := (Nat.lt_clog_iff_pow_lt (by norm_num)).2 ht
+      rw [h1, I.rw, Nat.log_pow (by norm_num), Nat.log_pow (by norm_num)]
       omega) ⟨p, h⟩
   refine ⟨c', k, e, ⟨p', I'⟩, by rw [h.rw, Nat.log_pow (by norm_num)] at hk; exact hk, ?_⟩
   obtain ⟨l, hl, hperm, hs⟩ := I'.lst
-  have hw := I'.rw
   have hK := I'.rK
-  rw [hw, hK] at hex
+  rw [I'.rw, hK] at hex
   refine ⟨l, hl, hperm, pairwise_of_chunkSorted hs ?_⟩
   rw [← hl, seg_length]; omega
 
@@ -1052,9 +1041,7 @@ theorem copyBody_exec {c : Config} (hc : WordsBounded W c) (h1 : c.nreg 30003 + 
   · config_simp; exact h2
   · config_simp; exact h3
   · config_simp; exact h4
-  · refine ⟨rfl, by config_simp, by config_simp, by config_simp, fun r h1 h2 h3 h4 => ?_, rfl,
-      rfl, rfl⟩
-    simp [h1, h2, h3, h4]
+  · simp_all
 
 /-- `sortInit`: the constants, the arrays `A₀ = ALLOC`, `A₀ + K`, `i := 0`; cost `5`. -/
 theorem sortInit_exec {c : Config} (hc : WordsBounded W c) (h1 : 2 ≤ W)
@@ -1070,9 +1057,7 @@ theorem sortInit_exec {c : Config} (hc : WordsBounded W c) (h1 : 2 ≤ W)
   · omega
   · config_simp; exact h2
   · omega
-  · refine ⟨rfl, by config_simp, by config_simp, by config_simp, by config_simp, by config_simp,
-      fun r h1 h2 h3 h4 h5 => ?_, rfl, rfl, rfl, rfl⟩
-    simp [h1, h2, h3, h4, h5]
+  · simp_all
 
 variable {J : Config → Prop} {Bc : Finset ℕ} {A₀ : ℕ}
 
@@ -1139,8 +1124,7 @@ theorem copyLoop_inv (hJs : JStable J A₀) {c : Config} (h : CopyInv W J Bc A�
           congr 2
           exact (hd.loc.2.2.1 _ (by omega)) }) h
   have := I'.iK
-  have hK := I'.rK
-  rw [hK] at hex
+  rw [I'.rK] at hex
   exact ⟨c', k, e, I', by omega, hk, hψ⟩
 
 end copy
@@ -1156,20 +1140,7 @@ theorem sortCost_ge (κ K : ℕ) :
   nlinarith
 
 /-- The cost bound leaves room for the two arrays. -/
-theorem sortCost_room (κ K : ℕ) : 2 * K + 2 ≤ sortCost κ K := by
-  unfold sortCost
-  have h1 : K ≤ K * (Nat.clog 2 K + 1) := Nat.le_mul_of_pos_right _ (Nat.succ_pos _)
-  have h2 : 30 * (K + 1) ≤ (κ + 30) * (K * (Nat.clog 2 K + 1) + 1) :=
-    Nat.mul_le_mul (by omega) (by omega)
-  omega
-
-/-- **The sort meets its specification** (at the level of executions).  From a word-bounded
-configuration `c` satisfying `J`, with the items `L` stored at `S = sr 3` below the allocator,
-`K = |L|` in `sr 4`, and room for `sortCost κ K` cells above the allocator, `sortStmt cmp` runs in
-at most `sortCost κ K` steps and leaves in `sr 5` the base of a fresh array (between the old and
-the new allocator) holding a permutation of `L` sorted for `le`; it keeps `J` and respects
-`Frame (insert bSort Bc)`.  Hypotheses on the comparator: `CmpOK` with bands `Bc ∌ bSort`, `le`
-transitive and total, and `J` insensitive to the sort's own writes (`JStable`). -/
+theorem sortCost_room (κ K : ℕ) : 2 * K + 2 ≤ sortCost κ K := by grind [sortCost]
 theorem sortStmt_exec {P : Polygon} {W : ℕ} {cmp : Stmt} {Bc : Finset ℕ} {J : Config → Prop}
     {le : ℕ → ℕ → Bool} {κ : ℕ} (hcmp : CmpOK P W cmp Bc J le κ) (hB : bSort ∉ Bc)
     (trans : ∀ a b c, le a b → le b c → le a c) (total : ∀ a b, le a b || le b a)
@@ -1188,7 +1159,7 @@ theorem sortStmt_exec {P : Polygon} {W : ℕ} {cmp : Stmt} {Bc : Finset ℕ} {J 
   have hA : c.nreg 9999 = A₀ := rfl
   -- initialisation
   obtain ⟨c₁, k₁, e₁, rfl, o₁, t₁, s₁, d₁, i₁, r₁, m₁, rr₁, rm₁, out₁⟩ := sortInit_exec (P := P) hw
-    (by omega) (by rw [hA, hK]; omega)
+    (by omega) (by omega)
   have sl₁ : SL A₀ c c₁ := ⟨fun r hb _ => by
       have := bandOf_sort hb; exact r₁ r (by omega) (by omega) (by omega) (by omega) (by omega),
     rr₁, fun x _ => by rw [m₁], rm₁, out₁⟩
@@ -1283,12 +1254,12 @@ theorem sort_meets {cmp : Stmt} {Bc : Finset ℕ} (hB : bSort ∉ Bc) (κ : ℕ)
   set L := seg c.nmem (c.nreg 30003) (c.nreg 30004) with hL
   have hlen : L.length = c.nreg 30004 := seg_length
   obtain ⟨c', k, e, hk, hJ', hfr, h1, h2, L', h3, h4, h5⟩ := sortStmt_exec (P := P) hcmp hB htr hto
-    hw hJ hJs L (by rw [hlen]) hlen.symm (by rw [hlen, ← e3, ← e4]; exact hS)
+    hw hJ hJs L (by rw [hlen]) hlen.symm (by omega)
     (by rw [hlen, ← e4]; exact hroom)
   refine ⟨c', k, e, by rw [e4, ← hlen]; exact hk, ⟨by rw [e5]; exact h1,
     by rw [e5, e4, ← hlen]; exact h2, ?_, ?_⟩, hfr⟩
-  · rw [e5, e4, e3, ← hlen, h3, hlen]; exact h4
-  · rw [e5, e4, ← hlen, h3]; exact h5
+  · simp_all
+  · simp_all
 
 end
 

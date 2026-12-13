@@ -63,7 +63,7 @@ theorem nf_chords_ncard {C : Chain} {Q : Polygon} {N : NF} (hN : IsNF (chainMode
 theorem NodeOK.chords_le {P : Polygon} {m : ℕ → ℕ} {A hp d f : ℕ} {C : Chain} {γ : ℕ}
     (hG : GoodEnv P) (h : NodeOK P m A hp d f C γ) : m f * γ ≤ 60 * (2 * C.m + 7) := by
   obtain ⟨-, hCP, -, -, -, -, N, hN, hc⟩ := h
-  have hQ : (Qof P).Simple := (shearInvariance (epsOf P) P).1 hG.1
+  have hQ := (shearInvariance (epsOf P) P).1 hG.1
   have hGM : GoodModel (chainModel C) := Or.inl ⟨C, by rw [hCP]; exact hQ, rfl⟩
   have hM := walkAx_of_goodModel hGM
   have hF := hc.1.1
@@ -98,7 +98,7 @@ theorem forStep2 {ri rn : ℕ} {body : Stmt} (I : ℕ → Config → Prop) (N : 
     ∃ c' k, Exec P W (.whileLtN ri rn body) c c' k ∧
       k ≤ (∑ q ∈ range ((N + 1) / 2), (b q + 2)) + 2 ∧ I ((N + 1) / 2) c' ∧
       c'.nreg ALLOC ≤ c.nreg ALLOC + k := by
-  obtain ⟨c', k, e, ⟨p', hIp, hp'⟩, htest, hk, hψ⟩ := whileLtN_potential_lb' (P := P) (W := W)
+  obtain ⟨c', k, e, ⟨p', hIp, hp'⟩, htest, hk, hψ⟩ := whileLtN_potential_lb'
     (a := ri) (b := rn) (body := body) (fun c => ∃ p, I p c ∧ p ≤ (N + 1) / 2)
     (fun c => ∑ q ∈ Ico (c.nreg ri / 2) ((N + 1) / 2), (b q + 2)) (fun c => c.nreg ALLOC)
     (fun c ⟨p, h, _⟩ => (hI p c h).1)
@@ -112,7 +112,7 @@ theorem forStep2 {ri rn : ℕ} {body : Stmt} (I : ℕ → Config → Prop) (N : 
         Finset.sum_eq_sum_Ico_succ_bot (show p < (N + 1) / 2 by omega)]
       omega) ⟨0, hc, Nat.zero_le _⟩
   obtain ⟨-, hri, hrn⟩ := hI p' c' hIp
-  have hpn : p' = (N + 1) / 2 := by rw [hri, hrn] at htest; omega
+  have hpn : p' = (N + 1) / 2 := by omega
   subst hpn
   refine ⟨c', k, e, ?_, hIp, hψ⟩
   obtain ⟨-, hri0, -⟩ := hI 0 c hc
@@ -158,7 +158,6 @@ theorem bandOK_l41 {r : ℕ} (h1 : 160000 ≤ r) (h2 : r < 170000) :
     bandOf r ∉ mergeBands ∪ oracleBands := by
   rw [bandOf_l41 h1 h2]; exact band_l41_notin
 
-set_option maxHeartbeats 16000000 in
 /-- **The pair loop of a level.** -/
 theorem pairL_exec (hG : GoodEnv P) (hWh : hostWords P.n ≤ W) (hWn : P.n + 3 ≤ W)
     {sM : Stmt} {κ F G H : ℕ → ℕ} {X : MemCtx} {Ok : Polygon → Model → Prop}
@@ -181,28 +180,28 @@ theorem pairL_exec (hG : GoodEnv P) (hWh : hostWords P.n ≤ W) (hWn : P.n + 3 �
       k ≤ (∑ q ∈ range (ns.length / 2), (pairCost κ F G H ns γ₀ q + 331)) + 2 ∧
       c'.nreg ALLOC ≤ A0 + k ∧ PairSt P W X c0 A0 B hp hX tgt ns (pairCost κ F G H ns γ₀) (ns.length / 2) c' := by
   have hAl : ALLOC = 9999 := rfl
-  set j := ns.length with hjdef
-  set pcs := pairCost κ F G H ns γ₀ with hpcs
+  set j := ns.length
+  set pcs := pairCost κ F G H ns γ₀
   have hnp : (j - 1 + 1) / 2 = j / 2 := by congr 1; omega
   have hsum_mono : ∀ p, p ≤ j / 2 → ∑ q ∈ range p, (pcs q + 8) ≤
       ∑ q ∈ range (j / 2), (pcs q + 8) := fun p hp =>
     Finset.sum_le_sum_of_subset (Finset.range_subset_range.mpr hp)
-  obtain ⟨c', k, e, hk, hI, hψ⟩ := forStep2 (P := P) (W := W) (ri := 160062) (rn := 160067)
+  obtain ⟨c', k, e, hk, hI, hψ⟩ := forStep2 (ri := 160062) (rn := 160067)
     (body := pairS sM) (PairSt P W X c0 A0 B hp hX tgt ns pcs) (j - 1) (fun q => pcs q + 329)
     (fun p c h => ⟨h.1, h.2.1, by
       rw [h.2.2.2.2.2.2.2.2.2.1 _ (bandOK_l41 (by omega) (by omega)) (not_pairRG (by omega))
-        (by rw [hAl]; omega)]; exact h67⟩)
+        (by omega)]; exact h67⟩)
     (fun p c hp h => by
       obtain ⟨hwc, c62, c65, c64, cA0, cA1, cm, crm, co, cr, crr, cX, ccap, ee, hee, hprev⟩ := h
       have cr' : ∀ r, 160000 ≤ r → r < 160035 → c.nreg r = c0.nreg r := fun r a b =>
         cr r (bandOK_l41 a (by omega)) (not_pairRG (by omega)) (by rw [hAl]; omega)
       have cr'' : ∀ r, 160065 < r → r < 160090 → c.nreg r = c0.nreg r := fun r a b =>
         cr r (bandOK_l41 (by omega) (by omega)) (not_pairRG (by omega)) (by rw [hAl]; omega)
-      set A := c.nreg ALLOC with hAdef
+      set A := c.nreg ALLOC
       have hp1 : 2 * p + 1 < j := by omega
       obtain ⟨C1, s1, m1', n1⟩ := hL (2 * p) (by omega)
       obtain ⟨C2, s2, m2', n2⟩ := hL (2 * p + 1) hp1
-      have cmA : ∀ a, a < A0 → c.nmem a = c0.nmem a := cm
+      have cmA := cm
       have n1c := (n1.agree cmA).mono cA0
       have n2c := (n2.agree cmA).mono cA0
       have hcons : C2.s = C1.s + C1.m := by rw [s1, s2, m1', hc (2 * p) hp1]
@@ -250,17 +249,17 @@ theorem pairL_exec (hG : GoodEnv P) (hWh : hostWords P.n ≤ W) (hWn : P.n + 3 �
       · rw [hA'', Finset.sum_range_succ]; omega
       · rcases Nat.lt_or_ge q p with hqp | hqp
         · obtain ⟨a1, a2, a3, C', b1, b2, b3⟩ := hee q hqp
-          simp only [show q ≠ p by omega, ite_false]
+          simp [show q ≠ p by omega]
           refine ⟨a1, by omega, fun hq1 => ?_, C', b1, b2, ?_⟩
-          · simp only [show q - 1 ≠ p by omega, ite_false]
+          · simp [show q - 1 ≠ p by omega]
             rw [mem'' _ (by omega)]; exact a3 hq1
           · rw [mem'' _ (by omega), mem'' _ (by omega), hA'']
             exact (b3.agree mem'').mono (by omega)
         · have hqe : q = p := by omega
           subst hqe
-          simp only [ite_true]
+          simp
           refine ⟨by omega, by omega, fun hq1 => ?_, C, ?_, ?_, ?_⟩
-          · simp only [show q - 1 ≠ q by omega, ite_false]
+          · simp [show q - 1 ≠ q by omega]
             rw [w2, hprev hq1]
           · rw [hCs, s1]
           · rw [hCm, m1', m2']

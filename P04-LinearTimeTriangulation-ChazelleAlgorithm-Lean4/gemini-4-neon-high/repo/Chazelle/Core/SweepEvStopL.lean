@@ -35,20 +35,10 @@ def KLt (a b : ℝ × ℕ) : Prop := a.1 < b.1 ∨ (a.1 = b.1 ∧ a.2 < b.2)
 
 theorem KLe.trans {a b c : ℝ × ℕ} (h1 : KLe a b) (h2 : KLe b c) : KLe a c := by
   unfold KLe at *
-  rcases h1 with h1 | ⟨h1, h1'⟩ <;> rcases h2 with h2 | ⟨h2, h2'⟩
-  · exact Or.inl (h1.trans h2)
-  · exact Or.inl (by rw [← h2]; exact h1)
-  · exact Or.inl (by rw [h1]; exact h2)
-  · exact Or.inr ⟨h1.trans h2, h1'.trans h2'⟩
+  grind
 
 theorem KLe.total (a b : ℝ × ℕ) : KLe a b ∨ KLe b a := by
-  unfold KLe
-  rcases lt_trichotomy a.1 b.1 with h | h | h
-  · exact Or.inl (Or.inl h)
-  · rcases le_total a.2 b.2 with h' | h'
-    · exact Or.inl (Or.inr ⟨h, h'⟩)
-    · exact Or.inr (Or.inr ⟨h.symm, h'⟩)
-  · exact Or.inr (Or.inl h)
+  grind [KLe]
 
 theorem KLt.of_le_ne {a b : ℝ × ℕ} (h : KLe a b) (hne : a ≠ b) : KLt a b := by
   rcases h with h | ⟨h1, h2⟩
@@ -58,11 +48,6 @@ theorem KLt.of_le_ne {a b : ℝ × ℕ} (h : KLe a b) (hne : a ≠ b) : KLt a b 
 theorem KLt.ne {a b : ℝ × ℕ} (h : KLt a b) : a ≠ b := by
   rintro rfl
   rcases h with h | ⟨-, h⟩ <;> exact lt_irrefl _ h
-
-theorem KLt.le {a b : ℝ × ℕ} (h : KLt a b) : KLe a b := by
-  rcases h with h | ⟨h1, h2⟩
-  · exact Or.inl h
-  · exact Or.inr ⟨h1, h2.le⟩
 
 theorem KLt.fst_le {a b : ℝ × ℕ} (h : KLt a b) : a.1 ≤ b.1 := by
   rcases h with h | ⟨h1, -⟩
@@ -95,9 +80,8 @@ theorem DInv.step {L : List α} (hs : L.Pairwise (fun x y => KLe (key x) (key y)
     {O : List α} (h : DInv key L i O) {x : α} (hx : L[i]? = some x) :
     ((i = 0 ∨ ∀ x', L[i - 1]? = some x' → key x' ≠ key x) → DInv key L (i + 1) (O ++ [x])) ∧
       ((0 < i ∧ ∀ x', L[i - 1]? = some x' → key x' = key x) → DInv key L (i + 1) O) := by
-  have hi : i < L.length := by
-    by_contra h'; push Not at h'; rw [List.getElem?_eq_none h'] at hx; cases hx
-  have hxL : x ∈ L := List.mem_of_getElem? hx
+  have hi : i < L.length := by grind
+  have hxL := List.mem_of_getElem? hx
   constructor
   · intro hcase
     -- the last kept key is below the key of `x`
@@ -117,9 +101,9 @@ theorem DInv.step {L : List α} (hs : L.Pairwise (fun x y => KLe (key x) (key y)
           have := List.pairwise_iff_getElem.1 hs (i - 1) i (by omega) hi (by omega)
           rw [List.getElem?_eq_getElem (by omega)] at hx'
           rw [List.getElem?_eq_getElem hi] at hx
-          simp only [Option.some.injEq] at hx hx'
+          simp at hx hx'
           rwa [hx, hx'] at this
-        have hlt : KLt (key x') (key x) := KLt.of_le_ne hle hne
+        have hlt := KLt.of_le_ne hle hne
         -- every kept key is at most the last one
         rcases List.getLast?_eq_some_iff.1 hyl with ⟨O', rfl⟩
         rcases List.mem_append.1 hy with hy | hy
@@ -128,25 +112,22 @@ theorem DInv.step {L : List α} (hs : L.Pairwise (fun x y => KLe (key x) (key y)
           rw [hkl] at h2
           rcases h2 with h2 | ⟨h2, h2'⟩ <;> rcases hlt with h3 | ⟨h3, h3'⟩
           · exact Or.inl (h2.trans h3)
-          · exact Or.inl (by rw [← h3]; exact h2)
-          · exact Or.inl (by rw [h2]; exact h3)
+          · exact Or.inl (by linarith)
+          · exact Or.inl (by linarith)
           · exact Or.inr ⟨h2.trans h3, h2'.trans h3'⟩
-        · simp at hy; rw [hy, hkl]; exact hlt
+        · simp at hy; rwa [hy, hkl]
     refine ⟨fun y hy => ?_, ?_, fun j hj x'' hx'' => ?_, fun x'' _ hx'' => ?_, fun h' => by omega⟩
     · rcases List.mem_append.1 hy with hy | hy
       · exact h.sub y hy
-      · simp at hy; rw [hy]; exact hxL
+      · simp_all
     · rw [List.pairwise_append]
       exact ⟨h.inc, List.pairwise_singleton _ _, fun a ha b hb => by
         simp at hb; rw [hb]; exact hlast a ha⟩
     · rcases (show j < i ∨ j = i by omega) with hj | rfl
       · obtain ⟨y, hy, hk⟩ := h.cov j hj x'' hx''
         exact ⟨y, List.mem_append_left _ hy, hk⟩
-      · rw [hx] at hx''; cases hx''
-        exact ⟨x, by simp, rfl⟩
-    · simp only [Nat.add_sub_cancel] at hx''
-      rw [hx] at hx''; cases hx''
-      exact ⟨x, by simp, rfl⟩
+      · simp_all
+    · simp_all
   · rintro ⟨hpos, heq⟩
     obtain ⟨x', hx'⟩ : ∃ x', L[i - 1]? = some x' :=
       ⟨L[i - 1], List.getElem?_eq_getElem (by omega)⟩
@@ -156,7 +137,7 @@ theorem DInv.step {L : List α} (hs : L.Pairwise (fun x y => KLe (key x) (key y)
       · rw [hx] at hx''; cases hx''
         obtain ⟨y, hy, hk⟩ := h.cov (j - 1) (by omega) x' hx'
         exact ⟨y, hy, by rw [hk, heq x' hx']⟩
-    · simp only [Nat.add_sub_cancel] at hx''
+    · simp at hx''
       rw [hx] at hx''; cases hx''
       obtain ⟨y, hy, hk⟩ := h.last x' hpos hx'
       exact ⟨y, hy, by rw [hk, heq x' hx']⟩
@@ -212,8 +193,8 @@ theorem raw_eq_of_key (hP : J.P.Simple) (hN : IsNF (chainModel J.right) (Qof P) 
   refine ⟨he, ht, ?_⟩
   have hm := (stop_mem hP hN hok hf).1
   have hm' := (stop_mem hP hN hok' hf').1
-  have ha : rSet P J N r ∈ Merge.augChords J.whole := F₂plus_subset J hS₂.2.1 hm
-  have ha' : rSet P J N r' ∈ Merge.augChords J.whole := F₂plus_subset J hS₂.2.1 hm'
+  have ha := F₂plus_subset J hS₂.2.1 hm
+  have ha' := F₂plus_subset J hS₂.2.1 hm'
   have hpt : sidePt (chainModel J.whole).W r.1 (rPar P J r) =
       sidePt (chainModel J.whole).W r'.1 (rPar P J r') := by rw [he, ht]
   rw [hend, hend', h2] at hpt
@@ -235,12 +216,7 @@ theorem raw_dc_eq (hP : J.P.Simple) (hN : IsNF (chainModel J.right) (Qof P) N)
       sidePt (chainModel J.whole).W r'.1 (rPar P J r') := by rw [he, ht]
   rw [hend, hend', ← hs] at hpt
   have hne := lend_ne_rend ha
-  have hdd : d = d' := by
-    split_ifs at hpt with h1 h2 h2
-    · omega
-    · exact absurd hpt hne
-    · exact absurd hpt.symm hne
-    · omega
+  have hdd : d = d' := by grind
   unfold rKey
   rw [offK_eq, offK_eq, hdd]
   show ((oW J (r.1 + rPar P J r)), d') = (oW J (r'.1 + rPar P J r'), d')
@@ -259,7 +235,7 @@ theorem stopsOK_of' {α : Type*} (hP : J.P.Simple) (hN : IsNF (chainModel J.righ
     (hinc : O.Pairwise (fun x y => KLt (rKey P J (rec x) (dc x)) (rKey P J (rec y) (dc y))))
     (hcov : ∀ x ∈ RS, ∃ y ∈ O, rKey P J (rec y) (dc y) = rKey P J (rec x) (dc x)) :
     StopsOK J (N.F (chainModel J.right) (Qof P)) (stopsOf J (Qof P) N (O.map rec)) := by
-  have hO : ∀ y ∈ O, RawOK P J N (rec y) (dc y) := fun y hy => hok y (hsub y hy)
+  have hO : ∀ y ∈ O, RawOK P J N (rec y) (dc y) := by simp_all
   have hst : stopsOf J (Qof P) N (O.map rec) =
       O.map (fun y => ((rec y).1, rPar P J (rec y), rSet P J N (rec y))) := by
     unfold stopsOf; rw [List.map_map]; rfl
@@ -279,7 +255,7 @@ theorem stopsOK_of' {α : Type*} (hP : J.P.Simple) (hN : IsNF (chainModel J.righ
   · rw [List.pairwise_map]
     exact hinc.imp fun {a b} h => by
       have := KLt.fst_le h
-      simp only [rKey, offK_eq] at this
+      simp [rKey, offK_eq] at this
       exact this
   · rw [List.Nodup, List.pairwise_map]
     refine List.Pairwise.imp_of_mem (fun {a b} ha hb h heq => ?_) hinc

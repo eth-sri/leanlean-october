@@ -26,8 +26,7 @@ namespace FuseAsm
 open Chazelle.Merge (lend rend FreeAt shoot freeAt_vertex shoot_vertex)
 
 theorem getD_lt {α : Type*} {l : List α} {i : ℕ} (h : i < l.length) (d : α) :
-    l.getD i d = l[i] := by
-  simp [List.getD_eq_getElem?_getD, h]
+    l.getD i d = l[i] := by simp_all
 
 variable (J : Merge.Junction)
 
@@ -38,13 +37,7 @@ def shots (Z : Set (Point × ℝ)) : Set (Set Point) :=
 theorem shots_union (Z Z' : Set (Point × ℝ)) : shots J (Z ∪ Z') = shots J Z ∪ shots J Z' := by
   ext d
   simp only [shots, Set.mem_union, Set.mem_ofPred_eq]
-  constructor
-  · rintro ⟨x, hx | hx, h⟩
-    · exact Or.inl ⟨x, hx, h⟩
-    · exact Or.inr ⟨x, hx, h⟩
-  · rintro (⟨x, hx, h⟩ | ⟨x, hx, h⟩)
-    · exact ⟨x, Or.inl hx, h⟩
-    · exact ⟨x, Or.inr hx, h⟩
+  grind
 
 /-- Queries whose direction is not free contribute nothing: dropping them keeps the shots. -/
 theorem shots_eq_of {Z Z' : Set (Point × ℝ)} (hsub : Z ⊆ Z')
@@ -89,35 +82,20 @@ theorem top_eq_shots : topChords J = shots J (topQ J) := by
   ext d
   simp only [topChords, topIdxs, Finset.mem_insert, Finset.mem_singleton, Set.mem_union,
     Set.mem_ofPred_eq]
-  constructor
-  · rintro ⟨k, hk | hk, h⟩ <;> subst hk
-    · exact Or.inl h
-    · exact Or.inr h
-  · rintro (h | h)
-    · exact ⟨_, Or.inl rfl, h⟩
-    · exact ⟨_, Or.inr rfl, h⟩
+  simp_all
 
 theorem cap_eq_shots : capChords J = shots J (capQ J) := by
   ext d
   simp only [capChords, shots, capQ, Set.mem_ofPred_eq]
   constructor
-  · rintro ⟨he, hf, rfl⟩; exact ⟨_, ⟨he, rfl⟩, hf, rfl⟩
-  · rintro ⟨x, ⟨he, rfl⟩, hf, rfl⟩; exact ⟨he, hf, rfl⟩
+  all_goals simp_all
 
 theorem fusion_eq_shots (S₁ S₂ : Set (Set Point)) :
     J.fusion S₁ S₂ = shots J (endQ (S₁ ∪ S₂)) ∪ shots J (vtxQ J J.m₁) := by
   rw [← shared_eq_shots, endQ, shots_union]
   ext d
   simp only [Merge.Junction.fusion, shots, Set.mem_union, Set.mem_ofPred_eq]
-  constructor
-  · rintro ((⟨c, hc, hf, rfl⟩ | ⟨c, hc, hf, rfl⟩) | h)
-    · exact Or.inl (Or.inl ⟨_, ⟨c, hc, rfl⟩, hf, rfl⟩)
-    · exact Or.inl (Or.inr ⟨_, ⟨c, hc, rfl⟩, hf, rfl⟩)
-    · exact Or.inr h
-  · rintro ((⟨x, ⟨c, hc, rfl⟩, hf, rfl⟩ | ⟨x, ⟨c, hc, rfl⟩, hf, rfl⟩) | h)
-    · exact Or.inl (Or.inl ⟨c, hc, hf, rfl⟩)
-    · exact Or.inl (Or.inr ⟨c, hc, hf, rfl⟩)
-    · exact Or.inr h
+  simp_all
 
 /-- **The fused family as a set of shots.** -/
 theorem fused_eq_shots (S₁ S₂ : Set (Set Point)) :

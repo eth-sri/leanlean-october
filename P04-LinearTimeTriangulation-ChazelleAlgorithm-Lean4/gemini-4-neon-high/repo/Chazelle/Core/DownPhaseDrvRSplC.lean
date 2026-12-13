@@ -20,19 +20,17 @@ open Machine Machine.Stmt Programs SortL BuildRam SignK
 
 theorem wrM_spl2 : wrM (fun r => decide (40000 ≤ r ∧ r ≤ 40002)) spl2 = true := by decide
 
-theorem notin_rot {x a b c : ℕ} (h : x ∉ ({a, b, c} : Finset ℕ)) : x ∉ ({c, a, b} : Finset ℕ) := by
-  simp only [Finset.mem_insert, Finset.mem_singleton] at h ⊢; tauto
+theorem notin_rot {x a b c : ℕ} (h : x ∉ ({a, b, c} : Finset ℕ)) : x ∉ ({c, a, b} : Finset ℕ) := by simp_all
 
 theorem band4_notin {r : ℕ} (h : bandOf r ∉ ({bSort, bSign, bBuild} : Finset ℕ)) :
     r < 40000 ∨ 50000 ≤ r := by
-  simp only [Finset.mem_insert, Finset.mem_singleton, bandOf, bSort, bSign, bBuild] at h; omega
+  simp [bandOf, bSort, bSign, bBuild] at h; omega
 theorem wrM_spl3 : wrM (fun r => decide (210031 ≤ r ∧ r ≤ 210033)) spl3 = true := by decide
 
 section exec
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 2000000 in
 /-- **The records of `L'` and the bucket arguments.** -/
 theorem splB1_exec (hWn : hostWords P.n ≤ W) (c : Config) (hw : WordsBounded W c)
     {D B' K K₂ A : ℕ} {M : Model} {L' : List (ℕ × ℕ × ℕ)}
@@ -58,22 +56,21 @@ theorem splB1_exec (hWn : hostWords P.n ≤ W) (c : Config) (hw : WordsBounded W
   obtain ⟨c₁, k₁, e₁, hk₁, v0, v1, v2, hm₁⟩ : ∃ c₁ k₁, Exec P W spl2 c c₁ k₁ ∧ k₁ = 3 ∧
       c₁.nreg 40000 = D ∧ c₁.nreg 40001 = B' ∧ c₁.nreg 40002 = K + K₂ ∧ c₁.nmem = c.nmem := by
     unfold spl2
-    exec_block
-    refine ⟨rfl, ?_, ?_, ?_, rfl⟩ <;> config_simp <;> (try simp only [h01, h26, h25])
+    exec_block_auto
   have f₁ := exec_frameM e₁ wrM_spl2
   have g₁ : ∀ r, (r < 40000 ∨ 40002 < r) → c₁.nreg r = c.nreg r := fun r hr =>
-    f₁.1 r (by simp only [decide_eq_false_iff_not]; omega)
+    f₁.1 r (by simp; omega)
   have hA₁' : c₁.nreg ALLOC = c.nreg ALLOC := g₁ _ (by decide)
   -- the records
   obtain ⟨c₂, k₂, e₂, hk₂, w₂, F₂, d1, d2, d3, -, -, -, -, hrec, -, hA₂⟩ :=
-    DownNF.phaseAS_exec (P := P) hWn c₁ e₁.wb_right (M := M) (L := L') (D := D) (B := B')
-      (SE := c₁.nreg 40004) hok (by rw [hm₁]; exact hCL) (by rw [hA₁', hA, hlen]) v0 v1
-      (by rw [v2, hlen]) rfl (by rw [hA₁', hlen]; omega)
+    DownNF.phaseAS_exec hWn c₁ e₁.wb_right (M := M) (L := L') (D := D) (B := B')
+      (SE := c₁.nreg 40004) hok (by grind) (by omega) v0 v1
+      (by omega) rfl (by omega)
   rw [hA₁'] at hrec hA₂ d2
   rw [hlen] at hA₂ hk₂ d3
   have b21 : ∀ r, 210000 ≤ r → r < 220000 → bandOf r ∉ ({bBuild, bSort, bSign} : Finset ℕ) := by
     intro r h1 h2
-    simp only [Finset.mem_insert, Finset.mem_singleton, bandOf, bSort, bSign, bBuild]
+    simp [bandOf, bSort, bSign, bBuild]
     omega
   have g₂ : ∀ r, 210000 ≤ r → r < 220000 → c₂.nreg r = c.nreg r := fun r h1 h2 => by
     rw [F₂.1 r (b21 r h1 h2) (by unfold ALLOC; omega), g₁ r (by omega)]
@@ -85,14 +82,10 @@ theorem splB1_exec (hWn : hostWords P.n ≤ W) (c : Config) (hw : WordsBounded W
     have a23 := g₂ 210023 (by norm_num) (by norm_num)
     have a27 := g₂ 210027 (by norm_num) (by norm_num)
     unfold spl3
-    exec_block
-    refine ⟨rfl, ?_, ?_, ?_, rfl⟩ <;> config_simp
-    · rw [a28, h28]
-    · rw [a23, h23]
-    · rw [a27, h27]
+    exec_block_auto
   have f₃ := exec_frameM e₃ wrM_spl3
   have g₃ : ∀ r, (r < 210031 ∨ 210033 < r) → c₃.nreg r = c₂.nreg r := fun r hr =>
-    f₃.1 r (by simp only [decide_eq_false_iff_not]; omega)
+    f₃.1 r (by simp; omega)
   refine ⟨c₃, k₁ + (k₂ + k₃), .seq e₁ (.seq e₂ e₃), by omega, e₃.wb_right,
     by rw [g₃ _ (by decide)]; exact d1, by rw [g₃ _ (by decide)]; exact d2,
     by rw [g₃ _ (by decide)]; exact d3, u31, u32, u33, by rw [g₃ _ (by decide)]; exact hA₂,
@@ -100,10 +93,10 @@ theorem splB1_exec (hWn : hostWords P.n ≤ W) (c : Config) (hw : WordsBounded W
     fun r hr => ?_, fun a ha => ?_, ?_⟩
   · rw [hm₃, F₂.2.2.1 a (by rw [hA₁']; exact ha), hm₁]
   · rw [g₃ r hr', F₂.1 r (notin_rot hr) hra]
-    exact f₁.1 r (by simp only [decide_eq_false_iff_not]; have := band4_notin hr; omega)
+    exact f₁.1 r (by simp; have := band4_notin hr; omega)
   · rw [exec_frameM2 e₃ (BN := fun r => decide (210031 ≤ r ∧ r ≤ 210033)) (BR := fun _ => false)
       (by decide) r rfl, F₂.2.1 r (notin_rot hr)]
-    exact f₁.2.1 r (by simp only [decide_eq_false_iff_not]; have := band4_notin hr; omega)
+    exact f₁.2.1 r (by simp; have := band4_notin hr; omega)
   · rw [f₃.2.2.1, F₂.2.2.2.1 a (by rw [hA₁']; exact ha), f₁.2.2.1]
   · rw [f₃.2.2.2, F₂.2.2.2.2.1, f₁.2.2.2]
 
@@ -111,7 +104,6 @@ theorem splB1_exec (hWn : hostWords P.n ≤ W) (c : Config) (hw : WordsBounded W
 noncomputable def splB2Cost (bk : ℕ → ℕ) (n A : ℕ) : ℕ :=
   21 * (A + 1) + 21 * n + 31 + ∑ b ∈ Finset.range (A + 1), (bsCost bk n b + 2) + 2
 
-set_option maxHeartbeats 4000000 in
 /-- **The sorted new codes, from the records.** -/
 theorem splB2_exec (hG : GoodEnv P) (hWn : hostWords P.n ≤ W) (c : Config)
     (hw : WordsBounded W c) {D T BB n A base : ℕ} {M : Model} {L' : List (ℕ × ℕ × ℕ)}
@@ -160,8 +152,7 @@ theorem splB2_exec (hG : GoodEnv P) (hWn : hostWords P.n ≤ W) (c : Config)
       ok := hok,
       recs := fun q hq => by
         obtain ⟨r1, r2, r3, r4⟩ := hrec q hq
-        exact ⟨by rw [hlow5 _ (by omega)]; exact r1, by rw [hlow5 _ (by omega)]; exact r2,
-          by rw [hlow5 _ (by omega)]; exact r3, by rw [hlow5 _ (by omega)]; exact r4⟩
+        grind
       hT := hT, codes := hcodes }
   have Ibs : BsI P W c₅ c₅.nmem bk n A base A₂ (A₂ + (A + 1)) (A₂ + (A + 1) + (A + 1)) D T M L'
       0 c₅ :=
@@ -179,8 +170,7 @@ theorem splB2_exec (hG : GoodEnv P) (hWn : hostWords P.n ≤ W) (c : Config)
   have hle : ∑ b ∈ Finset.range (A + 1), bsCost bk n b ≤
       ∑ b ∈ Finset.range (A + 1), (bsCost bk n b + 2) :=
     Finset.sum_le_sum fun b _ => by omega
-  have hroom' : c₅.nreg ALLOC + (∑ b ∈ Finset.range (A + 1), bsCost bk n b) + 1 ≤ W := by
-    rw [g₅ _ (by decide), bA]; unfold splB2Cost at hroom; omega
+  have hroom' : c₅.nreg ALLOC + (∑ b ∈ Finset.range (A + 1), bsCost bk n b) + 1 ≤ W := by grind [splB2Cost]
   obtain ⟨c₆, k₆, e₆, I₆, hk₆, hA₆⟩ := bsLoop_exec Ebs Ibs hroom'
   obtain ⟨hperm, hsort⟩ := bs_result Ebs I₆ hmono
   have hc5A : c₅.nreg ALLOC = A₂ + (A + 1) + (A + 1) + n := by rw [g₅ _ (by decide), bA]
@@ -189,10 +179,10 @@ theorem splB2_exec (hG : GoodEnv P) (hWn : hostWords P.n ≤ W) (c : Config)
     by rw [I₆.r48]; have := I₆.alloc; omega, by unfold splB2Cost; omega,
     fun a ha => by rw [I₆.low a (by omega), hlow5 a ha], I₆.r40, I₆.r42, I₆.r42', I₆.r34,
     fun r hr hr' hra => ?_, fun r hr hr' => ?_, fun a ha => ?_, ?_⟩
-  · have hb : Bbl r = false := by simp only [Bbl, decide_eq_false_iff_not]; omega
+  · have hb : Bbl r = false := by simp [Bbl]; omega
     rw [I₆.fr r hr hb hra, g₅ r (by omega), bfr r (by
-      simp only [Bbkt, Bool.or_eq_false_iff, decide_eq_false_iff_not]; exact ⟨by omega, hra⟩)]
-  · have hb : Bbl r = false := by simp only [Bbl, decide_eq_false_iff_not]; omega
+      simp [Bbkt]; exact ⟨by omega, hra⟩)]
+  · have hb : Bbl r = false := by simp [Bbl]; omega
     rw [I₆.rr r hr hb, show c₅.rreg = c₄.rreg from rfl, brr']
   · rw [I₆.rm a (by omega), show c₅.rmem = c₄.rmem from rfl, brm]
   · rw [I₆.out, show c₅.output = c₄.output from rfl, bout]

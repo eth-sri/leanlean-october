@@ -38,10 +38,10 @@ def BitIs (c : Config) (r : ℕ) (p : Prop) : Prop := c.nreg r ≤ 1 ∧ (c.nreg
 
 theorem BitIs.of_eq {c c' : Config} {r r' : ℕ} {p : Prop} (h : BitIs c r p)
     (he : c'.nreg r' = c.nreg r) : BitIs c' r' p := by
-  unfold BitIs at *; rw [he]; exact h
+  unfold BitIs at *; rwa [he]
 
 theorem BitIs.congr {c : Config} {r : ℕ} {p q : Prop} (h : BitIs c r p) (hpq : p ↔ q) :
-    BitIs c r q := ⟨h.1, h.2.trans hpq⟩
+    BitIs c r q := by simp_all
 
 theorem BitIs.dec {c : Config} {r : ℕ} {p : Prop} (h : BitIs c r p) :
     decide (c.nreg r = 1) = true ↔ p := by rw [decide_eq_true_iff]; exact h.2
@@ -53,7 +53,7 @@ theorem BitIs.const_zero {c : Config} {r : ℕ} {p : Prop} (h : c.nreg r = 0) (h
     BitIs c r p := ⟨by omega, fun h' => by omega, fun h' => absurd h' hp⟩
 
 theorem bk_false {r : ℕ} (h : 10500 ≤ r) : Bk r = false := by
-  simp only [Bk, decide_eq_false_iff_not, not_and, not_lt]; omega
+  simp [Bk, not_lt]; omega
 
 /-! ## Four comparison bits -/
 
@@ -69,8 +69,8 @@ def B4 (base r : ℕ) : Bool := Bk r || decide (base ≤ r ∧ r < base + 4)
 theorem wr_cmp4 (v x base : ℕ) : wr (B4 base) (cmp4 v x base) = true := by
   have h := fun (a b d op dst : ℕ) (hd : base ≤ dst ∧ dst < base + 4) =>
     wr_mono (wr_kbit a b d op dst) (B' := B4 base) (fun r hr => by
-      simp only [Bkb, Bool.or_eq_true, beq_iff_eq] at hr
-      simp only [B4, Bool.or_eq_true, decide_eq_true_eq]
+      simp [Bkb] at hr
+      simp [B4]
       rcases hr with hr | rfl
       · exact Or.inl hr
       · exact Or.inr hd)
@@ -95,7 +95,7 @@ theorem cmp4_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 3 ≤ W) 
   have keep : ∀ {c₁ c₂ : Config} {dst : ℕ}, FrameB (Bkb dst) c₁ c₂ → base ≤ dst →
       ∀ {r : ℕ} {s : SymPt}, 10500 ≤ r → r + 3 ≤ base → SymPtIn c₁ r s → SymPtIn c₂ r s :=
     fun hf hd r s hr hrb hs => symPtIn_of_eq hs fun j h1 h2 => hf.1 j (by
-      simp only [Bkb, bk_false (show 10500 ≤ j by omega), Bool.false_or, beq_eq_false_iff_ne]
+      simp [Bkb, bk_false (show 10500 ≤ j by omega), Bool.false_or]
       omega)
   obtain ⟨c₁, k₁, e₁, hk₁, f₁, b₁, t₁⟩ := kbit_exec (op := 1) (dst := base) hG hW c hw hv hx hv (by omega) (by norm_num)
     hlv hlx hlv hsv hsx hsv
@@ -115,7 +115,7 @@ theorem cmp4_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 3 ≤ W) 
     .seq e₁ (.seq e₂ (.seq e₃ e₄))
   have kp : ∀ {c₁ c₂ : Config} {dst : ℕ}, FrameB (Bkb dst) c₁ c₂ → ∀ {r : ℕ}, 10500 ≤ r →
       r ≠ dst → c₂.nreg r = c₁.nreg r := fun hf r hr hne => hf.1 r (by
-        simp only [Bkb, bk_false hr, Bool.false_or, beq_eq_false_iff_ne]; exact hne)
+        simp [Bkb, bk_false hr, Bool.false_or]; exact hne)
   refine ⟨c₄, _, ex, by omega, exec_frameB ex (wr_cmp4 v x base), ?_, ?_, ?_, ⟨b₄, t₄⟩⟩
   · refine BitIs.of_eq ⟨b₁, t₁⟩ ?_
     rw [kp f₄ (by omega) (by omega), kp f₃ (by omega) (by omega), kp f₂ (by omega) (by omega)]
@@ -181,7 +181,7 @@ theorem secGen_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
   have e₃ := Exec.copyN (P := P) e₂.wb_right 50120 50121
   have hE₃ := hE₂.step e₃ (by decide)
   obtain ⟨c₄, k₄, e₄, hk₄, f₄, hE₄, sv, iv, lv, vv, -⟩ := tvLoad_exec _ hE₃
-    (i := i) (by simp [r121₂]) (by omega) (dst := 50133) (by norm_num)
+    (i := i) (by config_omega) (by omega) (dst := 50133) (by norm_num)
   have ia₄ : SymPtIn c₄ 50130 sa := symPtIn_keep (symPtIn_of_eq ia fun j h1 h2 => by
     simp only [upd]; rw [ite_eq_right (by omega)]) f₄ (by intro j h1 h2; interval_cases j <;> decide)
   have r121₄ : c₄.nreg 50121 = i := by rw [f₄.1 _ (by decide)]; simp [r121₂]
@@ -222,11 +222,10 @@ theorem secGen_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
   have hE₈ := hE₇.frame f₈ e₈.wb_right (by decide)
   have hE₉ := hE₈.frame f₉ e₉.wb_right (by decide)
   have hE₁₀ := hE₉.frame f₁₀ e₁₀.wb_right (by decide)
-  have hlen := hE.hlen
   refine ⟨c₁₀, _, ex, by omega, exec_frameB ex wr_secGen, hE₁₀, ?_⟩
-  simp only [Ys, Xs, va, vv, vb] at b1 b2 b3 b4 b5 b6 b7 b8
+  simp [Ys, Xs, va, vv, vb] at b1 b2 b3 b4 b5 b6 b7 b8
   have t9' := t9; have t10' := t10
-  simp only [SignTest, va, vv, vb] at t9' t10'
+  simp [SignTest, va, vv, vb] at t9' t10'
   refine ⟨((b1.keep f₈ (by decide)).keep f₉ (by decide)).keep f₁₀ (by decide),
     ((b2.keep f₈ (by decide)).keep f₉ (by decide)).keep f₁₀ (by decide),
     ((b3.keep f₈ (by decide)).keep f₉ (by decide)).keep f₁₀ (by decide),
@@ -246,12 +245,12 @@ theorem BitIs.of_bf {c : Config} {r : ℕ} {f : BF} {v : ℕ → Bool} {p : Prop
 /-- The orientation at the first top corner (`slitTop → top → b`). -/
 theorem det_slitTop_first (C : Chain) (b : Point) :
     det C.slitTop C.top b = (C.radius - C.top.2) * (b.1 - C.top.1) := by
-  simp only [det, Chain.slitTop]; ring
+  simp [det, Chain.slitTop]; ring
 
 /-- The orientation at the last top corner (`a → top → slitTop`). -/
 theorem det_slitTop_last (C : Chain) (a : Point) :
     det a C.top C.slitTop = (C.radius - C.top.2) * (C.top.1 - a.1) := by
-  simp only [det, Chain.slitTop]; ring
+  simp [det, Chain.slitTop]; ring
 
 theorem walk_vtx_six (C : Chain) : (chainModel C).W.vtx 6 = C.top := C.sideWalk_vtx_six _
 
@@ -280,7 +279,7 @@ theorem secFirst_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config
   have e₁ := Exec.copyN (P := P) hE.wb 50120 50121
   have hE₁ := hE.step e₁ (by decide)
   obtain ⟨c₂, k₂, e₂, hk₂, f₂, hE₂, sv, iv, lv, vv, -⟩ := tvLoad_exec _ hE₁
-    (i := 0) (by simp [h121]) (by omega) (dst := 50133) (by norm_num)
+    (i := 0) (by config_omega) (by omega) (dst := 50133) (by norm_num)
   have r121₂ : c₂.nreg 50121 = 0 := by rw [f₂.1 _ (by decide)]; simp [h121]
   have e₃ := Exec.addN (P := P) e₂.wb_right 50120 50121 50032
     (by rw [r121₂, hE₂.r32]; omega)
@@ -298,10 +297,7 @@ theorem secFirst_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config
         c₆.nreg 50149 = c₅.nreg 50143 ∧
         ∀ r, r ≠ 50145 → r ≠ 50146 → r ≠ 50147 → r ≠ 50148 → r ≠ 50149 →
           c₆.nreg r = c₅.nreg r) := by
-    exec_block
-    all_goals try omega
-    refine ⟨rfl, by config_simp, by config_simp, by config_simp, by config_simp, by config_simp,
-      fun r h1 h2 h3 h4 h5 => by simp [h1, h2, h3, h4, h5]⟩
+    exec_block_grind
   obtain ⟨q45, q46, q47, q48, q49, qr⟩ := q
   have w₆ := e₆.wb_right
   have f₆ := exec_frameB e₆ (B := fun r => decide (50145 ≤ r ∧ r < 50150)) (by decide)
@@ -315,7 +311,6 @@ theorem secFirst_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config
   have hE₅ := hE₄.frame f₅ e₅.wb_right (by decide)
   have hE₆ := hE₅.frame f₆ w₆ (by decide)
   have hE₇ := hE₆.frame f₇ e₇.wb_right (by decide)
-  have hlen := hE.hlen
   have hsz : (BF.and (.not (.var 50143)) (.not (.var 50144))).size = 5 := rfl
   refine ⟨c₇, _, ex, by rw [hsz] at hk₇; omega, exec_frameB ex wr_secFirst, hE₇, ?_⟩
   have v6 : (chainModel C).W.vtx (0 + 6) = C.top := walk_vtx_six C
@@ -325,8 +320,6 @@ theorem secFirst_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config
     f₇.1 r (by simp only [BF.wset, decide_eq_false_iff_not]; omega)
   have k₅₇ : ∀ r, r < 50145 → c₇.nreg r = c₅.nreg r := fun r hr => by
     rw [k₆₇ r (by omega), qr r (by omega) (by omega) (by omega) (by omega) (by omega)]
-  have hb3 := b3.dec
-  have hb4 := b4.dec
   refine ⟨b1.of_eq (k₅₇ _ (by norm_num)), b2.of_eq (k₅₇ _ (by norm_num)),
     b3.of_eq (k₅₇ _ (by norm_num)), b4.of_eq (k₅₇ _ (by norm_num)), ?_, ?_, ?_, ?_, ?_, ?_⟩
   · exact BitIs.const_one (by rw [k₆₇ _ (by norm_num), q45]) (by simp [Chain.slitTop]; exact hR)
@@ -347,12 +340,11 @@ theorem secFirst_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config
   · refine BitIs.of_bf v₇ ?_
     simp only [BF.eval, Bool.and_eq_true, Bool.not_eq_true']
     rw [det_slitTop_first]
-    have hd : 0 < C.radius - C.top.2 := by linarith
     set x := ((chainModel C).W.vtx (1 + 6)).1
     have e3 : (decide (c₆.nreg 50143 = 1)) = false ↔ ¬ (C.top.1 < x) := by
-      rw [qr _ (by decide) (by decide) (by decide) (by decide) (by decide), ← hb3]; simp
+      rw [qr _ (by decide) (by decide) (by decide) (by decide) (by decide), ← b3.dec]; simp
     have e4 : (decide (c₆.nreg 50144 = 1)) = false ↔ ¬ (x < C.top.1) := by
-      rw [qr _ (by decide) (by decide) (by decide) (by decide) (by decide), ← hb4]; simp
+      rw [qr _ (by decide) (by decide) (by decide) (by decide) (by decide), ← b4.dec]; simp
     rw [e3, e4]
     constructor
     · rintro ⟨h1, h2⟩
@@ -382,7 +374,6 @@ theorem secLast_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
       CEnv P W H C c' ∧ BitsOK c' ((chainModel C).W.vtx ((2 * C.m - 1) + 6)) C.top C.slitTop := by
   have hG := hE.hG
   have hW := hE.hW
-  have hm1 := C.one_le
   have e₁ := Exec.subN (P := P) hE.wb 50120 50121 50032
   have hE₁ := hE.step e₁ (by decide)
   obtain ⟨c₂, k₂, e₂, hk₂, f₂, hE₂, sa, ia, la, va, -⟩ := tvLoad_exec _ hE₁
@@ -391,7 +382,7 @@ theorem secLast_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
   have e₃ := Exec.copyN (P := P) e₂.wb_right 50120 50121
   have hE₃ := hE₂.step e₃ (by decide)
   obtain ⟨c₄, k₄, e₄, hk₄, f₄, hE₄, sv, iv, lv, vv, -⟩ := tvLoad_exec _ hE₃
-    (i := 2 * C.m) (by simp [r121₂]) le_rfl (dst := 50133) (by norm_num)
+    (i := 2 * C.m) (by config_omega) le_rfl (dst := 50133) (by norm_num)
   have ia₄ : SymPtIn c₄ 50130 sa := symPtIn_keep (symPtIn_of_eq ia fun j h1 h2 => by
     simp only [upd]; rw [ite_eq_right (by omega)]) f₄ (by intro j h1 h2; interval_cases j <;> decide)
   obtain ⟨c₅, k₅, e₅, hk₅, f₅, b5, b6, b7, b8⟩ := cmp4_exec (base := 50145) hG hW c₄
@@ -403,10 +394,7 @@ theorem secLast_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
         c₆.nreg 50149 = c₅.nreg 50148 ∧
         ∀ r, r ≠ 50141 → r ≠ 50142 → r ≠ 50143 → r ≠ 50144 → r ≠ 50149 →
           c₆.nreg r = c₅.nreg r) := by
-    exec_block
-    all_goals try omega
-    refine ⟨rfl, by config_simp, by config_simp, by config_simp, by config_simp, by config_simp,
-      fun r h1 h2 h3 h4 h5 => by simp [h1, h2, h3, h4, h5]⟩
+    exec_block_grind
   obtain ⟨q41, q42, q43, q44, q49, qr⟩ := q
   have w₆ := e₆.wb_right
   have f₆ := exec_frameB e₆ (B := fun r => decide (50141 ≤ r ∧ r < 50150)) (by decide)
@@ -420,7 +408,6 @@ theorem secLast_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
   have hE₅ := hE₄.frame f₅ e₅.wb_right (by decide)
   have hE₆ := hE₅.frame f₆ w₆ (by decide)
   have hE₇ := hE₆.frame f₇ e₇.wb_right (by decide)
-  have hlen := hE.hlen
   have hsz : (BF.and (.not (.var 50147)) (.not (.var 50148))).size = 5 := rfl
   refine ⟨c₇, _, ex, by rw [hsz] at hk₇; omega, exec_frameB ex wr_secLast, hE₇, ?_⟩
   have vl : (chainModel C).W.vtx (2 * C.m + 6) = C.top := walk_vtx_last C
@@ -428,8 +415,6 @@ theorem secLast_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
   have hR := C.top_snd_lt_radius
   have k₆₇ : ∀ r, r < 50150 → c₇.nreg r = c₆.nreg r := fun r hr =>
     f₇.1 r (by simp only [BF.wset, decide_eq_false_iff_not]; omega)
-  have hb7 := b7.dec
-  have hb8 := b8.dec
   refine ⟨?_, ?_, ?_, ?_, b5.of_eq (by rw [k₆₇ _ (by norm_num), qr _ (by decide) (by decide)
     (by decide) (by decide) (by decide)]), b6.of_eq (by rw [k₆₇ _ (by norm_num), qr _ (by decide)
     (by decide) (by decide) (by decide) (by decide)]), b7.of_eq (by rw [k₆₇ _ (by norm_num),
@@ -454,12 +439,11 @@ theorem secLast_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
   · refine BitIs.of_bf v₇ ?_
     simp only [BF.eval, Bool.and_eq_true, Bool.not_eq_true']
     rw [det_slitTop_last]
-    have hd : 0 < C.radius - C.top.2 := by linarith
     set x := ((chainModel C).W.vtx ((2 * C.m - 1) + 6)).1
     have e7 : (decide (c₆.nreg 50147 = 1)) = false ↔ ¬ (C.top.1 < x) := by
-      rw [qr _ (by decide) (by decide) (by decide) (by decide) (by decide), ← hb7]; simp
+      rw [qr _ (by decide) (by decide) (by decide) (by decide) (by decide), ← b7.dec]; simp
     have e8 : (decide (c₆.nreg 50148 = 1)) = false ↔ ¬ (x < C.top.1) := by
-      rw [qr _ (by decide) (by decide) (by decide) (by decide) (by decide), ← hb8]; simp
+      rw [qr _ (by decide) (by decide) (by decide) (by decide) (by decide), ← b8.dec]; simp
     rw [e7, e8]
     constructor
     · rintro ⟨h1, h2⟩
@@ -478,8 +462,7 @@ theorem SecProp_congr {sp oP oZ b2p b2n b1p b1n a2p a2n a1p a1n sp' oP' oZ' b2p'
     (h5 : b2n ↔ b2n') (h6 : b1p ↔ b1p') (h7 : b1n ↔ b1n') (h8 : a2p ↔ a2p') (h9 : a2n ↔ a2n')
     (h10 : a1p ↔ a1p') (h11 : a1n ↔ a1n') :
     SecProp sp oP oZ b2p b2n b1p b1n a2p a2n a1p a1n ↔
-      SecProp sp' oP' oZ' b2p' b2n' b1p' b1n' a2p' a2n' a1p' a1n' := by
-  rw [h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11]
+      SecProp sp' oP' oZ' b2p' b2n' b1p' b1n' a2p' a2n' a1p' a1n' := by simp_all
 
 /-- The direction bit: `50140 := [σ = 1]`. -/
 def spBit : Stmt :=
@@ -540,7 +523,7 @@ theorem secAt_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
   set c₁ : Config := { c with nreg := upd c.nreg 50123 (c.nreg 50053 + c.nreg 50053) } with hc₁
   have hE₁ : CEnv P W H C c₁ := hE.frame (exec_frameB e₁ (B := fun r => r == 50123)
     (by decide)) e₁.wb_right (by decide)
-  have q121 : c₁.nreg 50121 = i := by rw [hc₁]; simp [h121]
+  have q121 : c₁.nreg 50121 = i := by simp_all
   have q123 : c₁.nreg 50123 = 2 * C.m := by rw [hc₁]; simp [hE.r53]; ring
   have q32 : c₁.nreg 50032 = 1 := hE₁.r32
   -- the ten bits
@@ -553,19 +536,19 @@ theorem secAt_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
     by_cases h0 : i = 0
     · subst h0
       obtain ⟨c₂, k₂, e₂, hk₂, f₂, hE₂, hb⟩ := secFirst_exec c₁ hE₁ q121
-      refine ⟨c₂, _, .ifLtN_true (by rw [q121, q32]; omega) e₂, by omega, f₂, hE₂, C.slitTop,
+      refine ⟨c₂, _, .ifLtN_true (by omega) e₂, by omega, f₂, hE₂, C.slitTop,
         (chainModel C).W.vtx (1 + 6), fun x => ?_, by rw [walk_vtx_six]; exact hb⟩
       rw [sideLeft_tour_iff C (by omega), ite_eq_left rfl, ite_eq_right (by omega)]
     · by_cases h2 : i < 2 * C.m
       · obtain ⟨c₂, k₂, e₂, hk₂, f₂, hE₂, hb⟩ := secGen_exec c₁ hE₁ q121 (by omega) h2
-        refine ⟨c₂, _, .ifLtN_false (by rw [q121, q32]; omega)
-          (.ifLtN_true (by rw [q121, q123]; exact h2) e₂), by omega, f₂, hE₂, _, _,
+        refine ⟨c₂, _, .ifLtN_false (by omega)
+          (.ifLtN_true (by omega) e₂), by omega, f₂, hE₂, _, _,
           fun x => ?_, hb⟩
         rw [sideLeft_tour_iff C hi, ite_eq_right h0, ite_eq_right (by omega)]
       · have hi2 : i = 2 * C.m := by omega
-        obtain ⟨c₂, k₂, e₂, hk₂, f₂, hE₂, hb⟩ := secLast_exec c₁ hE₁ (by rw [q121, hi2])
-        refine ⟨c₂, _, .ifLtN_false (by rw [q121, q32]; omega)
-          (.ifLtN_false (by rw [q121, q123]; exact h2) e₂), by omega, f₂, hE₂,
+        obtain ⟨c₂, k₂, e₂, hk₂, f₂, hE₂, hb⟩ := secLast_exec c₁ hE₁ (by omega)
+        refine ⟨c₂, _, .ifLtN_false (by omega)
+          (.ifLtN_false (by omega) e₂), by omega, f₂, hE₂,
           (chainModel C).W.vtx ((2 * C.m - 1) + 6), C.slitTop, fun x => ?_,
           by rw [hi2, walk_vtx_last]; exact hb⟩
         rw [sideLeft_tour_iff C hi, ite_eq_right h0, ite_eq_left hi2]
@@ -582,27 +565,27 @@ theorem secAt_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
     unfold spBit
     refine spec_seq ⟨_, 1, e, ?_⟩
     by_cases hl : σ < 1
-    · refine spec_ifLtN_true (by simp [s₂, p₂, hl]) (spec_skip w ⟨by omega, ?_, ?_⟩)
+    · refine spec_ifLtN_true (by config_omega) (spec_skip w ⟨by omega, ?_, ?_⟩)
       · exact BitIs.const_zero (by simp) (by omega)
-      · intro r hr; simp [hr]
-    · refine spec_ifLtN_false (by simp [s₂, p₂, hl]) ?_
+      · simp_all
+    · refine spec_ifLtN_false (by config_omega) ?_
       by_cases hg : 1 < σ
-      · refine spec_ifLtN_true (by simp [s₂, p₂, hg]) (spec_skip w ⟨by omega, ?_, ?_⟩)
+      · refine spec_ifLtN_true (by config_omega) (spec_skip w ⟨by omega, ?_, ?_⟩)
         · exact BitIs.const_zero (by simp) (by omega)
-        · intro r hr; simp [hr]
-      · refine spec_ifLtN_false (by simp [s₂, p₂, hg])
+        · simp_all
+      · refine spec_ifLtN_false (by config_omega)
           (spec_instr (Exec.constN w _ _ (by omega)) fun _ => ⟨by omega, ?_, ?_⟩)
         · exact BitIs.const_one (by simp) (by omega)
-        · intro r hr; simp [hr]
+        · simp_all
   have w₃ := e₃.wb_right
   obtain ⟨h41, h42, h43, h44, h45, h46, h47, h48, h49, h50⟩ := hbits
   have k3 : ∀ {r : ℕ} {p : Prop}, r ≠ 50140 → BitIs c₂ r p → BitIs c₃ r p :=
     fun hr h => h.of_eq (r₃ _ hr)
   -- the formula
-  obtain ⟨c₄, k₄, e₄, hk₄, v₄, f₄⟩ := BF.compile_exec (P := P) (by have := hE.hW; omega) secF
+  obtain ⟨c₄, k₄, e₄, hk₄, v₄, f₄⟩ := BF.compile_exec (P := P) (by omega) secF
     50300 c₃ w₃ (secBF_vars (by
       intro r hr
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      simp at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
       · exact ⟨by norm_num, b₃.1⟩
       · exact ⟨by norm_num, (k3 (by norm_num) h49).1⟩

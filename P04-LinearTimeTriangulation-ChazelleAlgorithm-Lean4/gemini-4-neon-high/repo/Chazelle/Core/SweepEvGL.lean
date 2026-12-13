@@ -48,7 +48,7 @@ theorem side_meets_comp (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm)
   obtain ⟨e, f, hef, hZef, hPe, hopen'⟩ : ∃ e f : Point, e ≠ f ∧ Z = Chazelle.segment e f ∧
       sidePt M.W pz tz = e ∧ ∀ s ∈ Ioo (0 : ℝ) 1, Geometry.lerp e f s ∈ M.D := by
     rcases hM.attach_endpoint hopen hPZ with h | h
-    · exact ⟨a, b, hab, hZab, h, hopen⟩
+    · grind
     · refine ⟨b, a, hab.symm, by rw [hZab]; exact Chazelle.Jordan.segment_comm a b, h, fun s hs => ?_⟩
       rw [Geometry.lerp_symm]
       exact hopen (1 - s) ⟨by linarith [hs.2], by linarith [hs.1]⟩
@@ -70,7 +70,7 @@ theorem side_meets_comp (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm)
     exact hM.trace pz (by have := hPZ.1; exact this) tz hPZ.2.1 hPZ.2.2.1.le (hPe ▸ hzD')
   have hdist : dist z e < min r r' := hsb
   have hzL : Chazelle.Chain.sideLeft M.W pz tz z :=
-    hleft z hzZ (by rw [hPe]; exact hze) (by rw [hPe]; exact lt_of_lt_of_le hdist (min_le_right _ _))
+    hleft z hzZ (by grind) (by rw [hPe]; exact lt_of_lt_of_le hdist (min_le_right _ _))
   have hzK : z ∈ connectedComponentIn (M.D \ c) k :=
     hs z (by rw [mem_ball, hPe]; exact lt_of_lt_of_le hdist (min_le_left _ _)) hzL
   -- the component is open, so the points just beside `z` are in it
@@ -180,8 +180,7 @@ theorem evGL (hP : J.P.Simple) {S₂ : Set (Set Point)} (hS₂ : S₂ ⊆ Merge.
   obtain ⟨x0, x1⟩ := Corr.key_mem hp ht.1.le ht.2
   obtain ⟨y0, y1⟩ := Corr.key_mem hp' ht'.1.le ht'.2
   have hk := WalkAx.key_ne_of_pt_ne (M := chainModel J.whole) hA hB hAB
-  have hxy : (p : ℝ) + t ≠ p' + t' := by
-    intro h; rw [h] at hlt; exact lt_irrefl _ hlt
+  have hxy : (p : ℝ) + t ≠ p' + t' := by grind
   have hxa : (p : ℝ) + t ≠ pa + ta := fun h => hnc ⟨c, hc, pa, ta, hA, h⟩
   have hxb : (p : ℝ) + t ≠ pb + tb := fun h => hnc ⟨c, hc, pb, tb, hB, h⟩
   have hya : (p' : ℝ) + t' ≠ pa + ta := fun h => hnc' ⟨c, hc, pa, ta, hA, h⟩
@@ -207,7 +206,7 @@ theorem evGL (hP : J.P.Simple) {S₂ : Set (Set Point)} (hS₂ : S₂ ⊆ Merge.
     · rcases lt_or_gt_of_ne h3 with h6 | h6
       · -- the other end before `x`: `x` is enclosed
         exact hE ⟨c, hc, qb, qa, sb, sa, hQB, hQA, hQAB.symm, hbrk qb sb hQB, h6, Or.inl h1⟩
-      · exact hout ⟨h6, h5⟩
+      · simp_all
     · -- the other end after `y`: `y` is enclosed
       exact hE' ⟨c, hc, qa, qb, sa, sb, hQA, hQB, hQAB, hbrk qa sa hQA, h2, Or.inl h5⟩
   unfold Btw at hs
@@ -223,12 +222,12 @@ theorem evGL (hP : J.P.Simple) {S₂ : Set (Set Point)} (hS₂ : S₂ ⊆ Merge.
           (oW J (p' + t') < oW J (pa + ta) ∧ oW J (pa + ta) < oW J (p + t))) := by
         rintro (h | h)
         · exact ha h
-        · linarith [h.1, h.2]
+        · linarith
       have h2 : ¬ ((oW J (p + t) < oW J (pb + tb) ∧ oW J (pb + tb) < oW J (p' + t')) ∨
           (oW J (p' + t') < oW J (pb + tb) ∧ oW J (pb + tb) < oW J (p + t))) := by
         rintro (h | h)
         · exact hb h
-        · linarith [h.1, h.2]
+        · linarith
       exact h1 (hs.2 h2)
     exact key hB hA hAB.symm hb.1 hb.2 hoxa.symm hoya.symm ha
 

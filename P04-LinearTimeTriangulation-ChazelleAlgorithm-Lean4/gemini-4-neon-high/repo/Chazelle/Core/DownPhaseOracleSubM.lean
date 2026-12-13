@@ -65,7 +65,7 @@ theorem of_rng1 {n cs L v : ℕ} (hcs : cs < n) (h1 : cs ≤ v) (h2 : v ≤ rY1 
     InCh n cs L v := by
   unfold rY1 at h2
   refine ⟨v - cs, by split_ifs at h2 <;> omega, ?_⟩
-  rw [show cs + (v - cs) = v by omega, Nat.mod_eq_of_lt (by split_ifs at h2 <;> omega)]
+  rw [show cs + (v - cs) = v by omega, Nat.mod_eq_of_lt (by grind)]
 
 theorem of_rng2 {n cs L v : ℕ} (hcs : cs < n) (hL : L < n) (h1 : rX2 n cs L ≤ v)
     (h2 : v ≤ rY2 n cs L) : InCh n cs L v := by
@@ -105,7 +105,7 @@ theorem topIdx_ch (hD : DistinctHeights Q) {u L : ℕ} {h1 : 1 ≤ L} {h2 : L + 
     (ch Q u L h1 h2).topIdx = (v + Q.n - cStart Q u L) % Q.n ∧
       (cStart Q u L + (ch Q u L h1 h2).topIdx) % Q.n = v := by
   obtain ⟨j, hj, rfl⟩ := hv
-  have hT : (ch Q u L h1 h2).topIdx = j :=
+  have hT :=
     topIdx_of_max (C := ch Q u L h1 h2) hD hj (fun k hk => by
       rw [ch_vertex, ch_vertex]; exact hmax k hk)
   refine ⟨?_, by rw [hT]⟩
@@ -136,7 +136,7 @@ of `Q` taken modulo `n`. -/
 theorem sideBeta_ch {C : Chain} (hC : C.P = Q) (hD : DistinctHeights Q) (hT0 : 0 < C.topIdx)
     {v : ℕ} (hv : v = (C.s + C.topIdx) % Q.n) :
     C.sideBeta = true ↔ BetaF (Q.vtx ((v + Q.n - 1) % Q.n)) (Q.vtx v) (Q.vtx ((v + 1) % Q.n)) := by
-  have hDH : DistinctHeights C.P := by rw [hC]; exact hD
+  have hDH : DistinctHeights C.P := by rwa [hC]
   have hn : 1 < Q.n := by have := C.add_one_le; have := C.one_le; rw [hC] at *; omega
   have eA : C.vertex (C.topIdx - 1) = Q.vtx ((v + Q.n - 1) % Q.n) := by
     show C.P.vtx ((C.s + (C.topIdx - 1)) % C.P.n) = _
@@ -149,17 +149,7 @@ theorem sideBeta_ch {C : Chain} (hC : C.P = Q) (hD : DistinctHeights Q) (hT0 : 0
     rw [hC, hv, Nat.mod_add_mod, Nat.add_assoc]
   rw [Brute.sideBeta_iff (C := C) hDH hT0, eA, eT, eB]
   unfold BetaF
-  constructor
-  · rintro (h | ⟨h1, h3⟩ | h | h)
-    · exact Or.inl h
-    · exact Or.inr (Or.inl ⟨not_lt.2 h1.le, h1.ne, h3⟩)
-    · exact Or.inr (Or.inr (Or.inl h))
-    · exact Or.inr (Or.inr (Or.inr h))
-  · rintro (h | ⟨h1, h2, h3⟩ | h | h)
-    · exact Or.inl h
-    · exact Or.inr (Or.inl ⟨lt_of_le_of_ne (not_lt.1 h1) h2, h3⟩)
-    · exact Or.inr (Or.inr (Or.inl h))
-    · exact Or.inr (Or.inr (Or.inr h))
+  grind
 
 /-! ## The boundary symbolic point of a hit, in closed form -/
 
@@ -207,7 +197,7 @@ theorem hitSym_ch {C : Chain} {v : ℕ} (hv : v = (C.s + C.topIdx) % C.P.n) {e h
     hitSym C e h = hitSymV C.P.n C.s C.m (sSV C.sideBeta C.topIdx C.m) v e h := by
   unfold hitSym hitSymV
   by_cases h6 : e < 6 ∨ 2 * C.m + 6 ≤ e
-  · rw [ite_eq_left h6, ite_eq_left h6, hv]
+  · simp_all
   · rw [ite_eq_right h6, ite_eq_right h6]
     have e1 : cVtx C e = cVtxV C.P.n C.s C.m (sSV C.sideBeta C.topIdx C.m) (e - 6) := by
       rw [← cVtx_ch (by omega), show e - 6 + 6 = e by omega]

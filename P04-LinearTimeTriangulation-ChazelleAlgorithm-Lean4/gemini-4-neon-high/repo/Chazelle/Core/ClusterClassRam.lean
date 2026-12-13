@@ -121,10 +121,10 @@ theorem cpStmt_exec {c : Config} (hw : WordsBounded W c) (hzero : c.nreg 130009 
       c1.nreg 130640 = g ∧ c1.nreg 130637 = 0 ∧ (∀ r, ¬ CpRG r → c1.nreg r = c.nreg r) ∧
       c1.rreg = c.rreg ∧ c1.rmem = c.rmem ∧ c1.output = c.output ∧ c1.nmem = c.nmem := by
     exec_block
-    all_goals first | omega | (config_simp; simp only [hSO, hSF, hX]; omega) | skip
-    refine ⟨rfl, ‹_›, by config_simp; simp only [hSO, hSF, hX]; rfl, by config_simp,
+    all_goals first | omega | (config_simp; simp [hSO, hSF, hX]; omega) | skip
+    refine ⟨rfl, ‹_›, by config_simp; simp [hSO, hSF, hX]; rfl, by config_simp,
       fun r hr => ?_, rfl, rfl, rfl, rfl⟩
-    simp only [Machine.upd_apply]; unfold CpRG at hr; split_ifs <;> omega
+    simp [Machine.upd_apply]; unfold CpRG at hr; split_ifs <;> omega
   obtain ⟨z1, x1, f1, so1, sf1, fp1, pr1, sz1⟩ := fr c1 h1r
   -- the down test
   obtain ⟨c2, k2, e2, hk2, hw2, h2r, h2m, hdown, hndown, hrr2, hrm2, ho2⟩ : ∃ c2 k2,
@@ -136,18 +136,16 @@ theorem cpStmt_exec {c : Config} (hw : WordsBounded W c) (hzero : c.nreg 130009 
       c2.rreg = c.rreg ∧ c2.rmem = c.rmem ∧ c2.output = c.output := by
     unfold downS
     by_cases hg0 : c1.nreg 130009 < c1.nreg 130640
-    · rw [z1, h1g] at hg0
-      obtain ⟨c3, k3, e3, hk3, hw3, h3p, h3r, hrr3, hrm3, ho3, hm3⟩ : ∃ c3 k3, Exec P W
+    all_goals (rw [z1, h1g] at hg0)
+    · obtain ⟨c3, k3, e3, hk3, hw3, h3p, h3r, hrr3, hrm3, ho3, hm3⟩ : ∃ c3 k3, Exec P W
           (block [.addN 130641 130634 130640, .loadN 130641 130641]) c1 c3 k3 ∧ k3 = 2 ∧
           WordsBounded W c3 ∧ c3.nreg 130641 = fp g ∧ (∀ r, r ≠ 130641 → c3.nreg r = c1.nreg r) ∧
           c3.rreg = c1.rreg ∧ c3.rmem = c1.rmem ∧ c3.output = c1.output ∧ c3.nmem = c1.nmem := by
         exec_block
-        · rw [fp1, h1g]; omega
-        · refine ⟨rfl, ‹_›, by config_simp; rw [fp1, h1g, hm1], fun r hr => ?_, rfl, rfl, rfl,
-            rfl⟩
-          simp only [Machine.upd_apply, hr, ite_false]
-      have h3x : c3.nreg 130630 = X := (h3r _ (by omega)).trans x1
-      have h3g : c3.nreg 130640 = g := (h3r _ (by omega)).trans h1g
+        · omega
+        · grind
+      have h3x := (h3r 130630 (by omega)).trans x1
+      have h3g := (h3r 130640 (by omega)).trans h1g
       obtain ⟨c4, k4, e4, hk4, hR4⟩ := eqThen_exec (P := P) (S := setDown) hw3 130641 130630
         (R := fun c4 => WordsBounded W c4 ∧ (∀ r, ¬ CpRG r → c4.nreg r = c.nreg r) ∧
           c4.nmem = c.nmem ∧ ((g ≠ 0 ∧ fp g = X) → c4.nreg 130637 = 1 ∧ c4.nreg 130638 = pr g ∧
@@ -179,10 +177,9 @@ theorem cpStmt_exec {c : Config} (hw : WordsBounded W c) (hzero : c.nreg 130009 
             by rw [ho3, ho1]⟩
           rw [h3r r (by unfold CpRG at hr; omega)]; exact h1r r hr)
       obtain ⟨hw4, h4r, h4m, hd4, hnd4, hrr4, hrm4, ho4⟩ := hR4
-      refine ⟨c4, k3 + k4 + 1, .ifLtN_true (by rw [z1, h1g]; exact hg0) (.seq e3 e4), by omega,
+      refine ⟨c4, k3 + k4 + 1, .ifLtN_true (by omega) (.seq e3 e4), by omega,
         hw4, h4r, h4m, hd4, hnd4, hrr4, hrm4, ho4⟩
-    · rw [z1, h1g] at hg0
-      refine ⟨c1, 0 + 2, .ifLtN_false (by rw [z1, h1g]; exact hg0) (.skip hw1), by omega, hw1,
+    · refine ⟨c1, 0 + 2, .ifLtN_false (by rw [z1, h1g]; exact hg0) (.skip hw1), by omega, hw1,
         h1r, hm1, fun h => absurd h.1 (by omega), fun _ => h1m, hrr1, hrm1, ho1⟩
   obtain ⟨z2, x2, f2, so2, sf2, fp2, pr2, sz2⟩ := fr c2 h2r
   -- the up test
@@ -196,15 +193,9 @@ theorem cpStmt_exec {c : Config} (hw : WordsBounded W c) (hzero : c.nreg 130009 
     by_cases hd : g ≠ 0 ∧ fp g = X
     · -- the down test succeeded
       obtain ⟨m1, ma, mb⟩ := hdown hd
-      refine ⟨c2, 0 + 1, .ifLtN_true (by rw [z2, m1]; omega) (.skip hw2), by omega, hw2, h2r, h2m,
+      refine ⟨c2, 0 + 1, .ifLtN_true (by omega) (.skip hw2), by omega, hw2, h2r, h2m,
         fun κ => ?_, hrr2, hrm2, ho2⟩
-      unfold inClass ClassTest
-      rw [ite_eq_left hd, m1, ma, mb]
-      constructor
-      · rintro (⟨-, h⟩ | ⟨h, -⟩)
-        · exact h
-        · omega
-      · intro h; exact Or.inl ⟨rfl, h⟩
+      grind [inClass, ClassTest]
     · have m0 := hndown hd
       have hni : ∀ κ, inClass sO sF fp pr sz 0 X f κ ↔
           (f ≠ 0 ∧ sO (fp f) = X) ∧ ¬ (pr f ≤ κ ∧ κ < pr f + sz f) := by
@@ -212,11 +203,10 @@ theorem cpStmt_exec {c : Config} (hw : WordsBounded W c) (hzero : c.nreg 130009 
         unfold inClass
         rw [ite_eq_right hd]
         by_cases hu : f ≠ 0 ∧ sO (fp f) = X
-        · rw [ite_eq_left hu]; exact ⟨fun h => ⟨hu, h⟩, fun h => h.2⟩
-        · rw [ite_eq_right hu]; exact ⟨fun h => h.elim, fun h => absurd h.1 hu⟩
+        all_goals simp_all
       by_cases hf0 : c2.nreg 130009 < c2.nreg 130631
-      · rw [z2, f2] at hf0
-        have hfpf := hM.fp_lt f hfN
+      all_goals (rw [z2, f2] at hf0)
+      · have hfpf := hM.fp_lt f hfN
         obtain ⟨c3, k3, e3, hk3, hw3, h3q, h3r, hrr3, hrm3, ho3, hm3⟩ : ∃ c3 k3, Exec P W
             (block [.addN 130641 130634 130631, .loadN 130641 130641, .addN 130641 130632 130641,
               .loadN 130641 130641]) c2 c3 k3 ∧ k3 = 4 ∧ WordsBounded W c3 ∧
@@ -227,7 +217,7 @@ theorem cpStmt_exec {c : Config} (hw : WordsBounded W c) (hzero : c.nreg 130009 
           all_goals first | omega | (config_simp; simp only [fp2, so2, f2, h2m]; omega) | skip
           refine ⟨rfl, ‹_›, by config_simp; simp only [fp2, so2, f2, h2m]; rfl, fun r hr => ?_,
             rfl, rfl, rfl, rfl⟩
-          simp only [Machine.upd_apply, hr, ite_false]
+          simp [hr]
         have h3x : c3.nreg 130630 = X := (h3r _ (by omega)).trans x2
         obtain ⟨c4, k4, e4, hk4, hR4⟩ := eqThen_exec (P := P) (S := setUp) hw3 130641 130630
           (R := fun c4 => WordsBounded W c4 ∧ (∀ r, ¬ CpRG r → c4.nreg r = c.nreg r) ∧
@@ -274,8 +264,7 @@ theorem cpStmt_exec {c : Config} (hw : WordsBounded W c) (hzero : c.nreg 130009 
         refine ⟨c4, _, .ifLtN_false (show ¬ c2.nreg 130009 < c2.nreg 130637 by rw [z2, m0]; omega)
           (.ifLtN_true (show c2.nreg 130009 < c2.nreg 130631 by rw [z2, f2]; exact hf0) (.seq e3 e4)), by omega, hw4, h4r, h4m, h4t,
           hrr4, hrm4, ho4⟩
-      · rw [z2, f2] at hf0
-        refine ⟨c2, 0 + 2 + 2, .ifLtN_false (show ¬ c2.nreg 130009 < c2.nreg 130637 by rw [z2, m0]; omega)
+      · refine ⟨c2, 0 + 2 + 2, .ifLtN_false (show ¬ c2.nreg 130009 < c2.nreg 130637 by rw [z2, m0]; omega)
           (.ifLtN_false (show ¬ c2.nreg 130009 < c2.nreg 130631 by rw [z2, f2]; exact hf0)
             (.skip hw2)), by omega, hw2, h2r, h2m,
           fun κ => ?_, hrr2, hrm2, ho2⟩

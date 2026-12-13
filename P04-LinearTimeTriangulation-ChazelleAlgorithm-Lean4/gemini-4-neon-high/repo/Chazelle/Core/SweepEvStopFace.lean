@@ -91,8 +91,7 @@ theorem frc_box_noncut (hP : C.P.Simple) (hN : IsNF (chainModel C) (Qof P) N) {e
   rw [hv] at hs
   have hr := C.radius_pos
   rcases ShootCut.walk_vtx_box (C := C) (q := e) (by omega) with h | h <;> rw [h] at hs
-  · rw [abs_of_pos hr] at hs; exact lt_irrefl _ hs
-  · rw [abs_neg, abs_of_pos hr] at hs; exact lt_irrefl _ hs
+  all_goals grind
 
 end Box
 

@@ -42,11 +42,11 @@ theorem starStage_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W
       c'.nreg 110072 = A₁ + R ∧ c'.nreg 110073 = A₁ + R + chCap A ∧
       c'.nreg 110074 = (starList (fun q => rg (σ q)) A).length ∧
       PairsAt c'.nmem (A₁ + R) (A₁ + R + chCap A) (starList (fun q => rg (σ q)) A) := by
-  obtain ⟨c₁, k₁, e₁, hk₁, F₁, a9, a60, afr⟩ := frS_exec (P := P) hw hM hNB h2 hR hAB hSB hA h1 hAl
+  obtain ⟨c₁, k₁, e₁, hk₁, F₁, a9, a60, afr⟩ := frS_exec hw hM hNB h2 hR hAB hSB hA h1 hAl
     hNBA hSA hABA hρR (by omega)
   have hM₁ : RgMem c₁.nmem AB SB A σ rg := hM.congr (X := A₁) F₁.2.2.1 hSA hABA
-  have K : ∀ r, BFR r = false → c₁.nreg r = c.nreg r := F₁.1
-  obtain ⟨c₂, k₂, e₂, hk₂, F₂, b9, b72, b73, -, b74, pairs⟩ := iS_exec (P := P) e₁.wb_right hM₁
+  have K := F₁.1
+  obtain ⟨c₂, k₂, e₂, hk₂, F₂, b9, b72, b73, -, b74, pairs⟩ := iS_exec e₁.wb_right hM₁
     (by rw [K _ (by decide), hAB]) (by rw [K _ (by decide), hSB]) (by rw [K _ (by decide), hA])
     (by rw [K _ (by decide), h1]) a60 a9 (by omega) (by omega) (by omega) hρR afr (by omega)
   refine ⟨c₂, _, .seq e₁ e₂, by omega,
@@ -68,31 +68,27 @@ theorem zipStage_exec {P : Polygon} {W lo : ℕ} {C : Chain} {N : NF} {V : QV} {
       c'.nreg 110295 = (OracleQ.zipRaw C (Qof P) N).length ∧
       PairsAt c'.nmem A₃ (A₃ + zCap V.A) (OracleQ.zipRaw C (Qof P) N) ∧ ZEnv P W lo C N V c' := by
   obtain ⟨c₁, k₁, e₁, hk₁, F₁, a9, a93, a94, a97, a95, pairs₁, Z₁⟩ :=
-    zS_exec (P := P) hw h hAl hlo (by omega)
-  have hA : V.A = N.arcs.length := h.loc.holds.1.A
+    zS_exec hw h hAl hlo (by omega)
   have hlen : (emitted (OracleQ.zipSk C (Qof P) N) V.A ++ emitted (OracleQ.zipEk C (Qof P) N) V.A).length ≤
       2 * V.A := by
     rw [List.length_append]
     have := emitted_length_le (OracleQ.zipSk C (Qof P) N) V.A
     have := emitted_length_le (OracleQ.zipEk C (Qof P) N) V.A
     omega
-  obtain ⟨c₂, k₂, e₂, hk₂, r₂, rr₂, rm₂, o₂, cnt, ⟨pairs₂, mem₂⟩, Z₂⟩ := spS_exec (P := P)
+  obtain ⟨c₂, k₂, e₂, hk₂, r₂, rr₂, rm₂, o₂, cnt, ⟨pairs₂, mem₂⟩, Z₂⟩ := spS_exec
     e₁.wb_right Z₁ a93 a94 a95 hlo (by have hz : zCap V.A = 2 * V.A + 5 := rfl; omega)
     (by have hz : zCap V.A = 2 * V.A + 5 := rfl; omega)
   have hz : zCap V.A = 2 * V.A + 5 := rfl
-  have hsplen : (OracleQ.zipSp C (Qof P) N).length ≤ 5 := by
-    unfold OracleQ.zipSp OracleQ.zipSpO
-    exact (List.length_filterMap_le _ _).trans (by simp)
+  have hsplen : (OracleQ.zipSp C (Qof P) N).length ≤ 5 := by grind [OracleQ.zipSp, OracleQ.zipSpO]
   have hraw : OracleQ.zipRaw C (Qof P) N = (emitted (OracleQ.zipSk C (Qof P) N) V.A ++
       emitted (OracleQ.zipEk C (Qof P) N) V.A) ++ OracleQ.zipSp C (Qof P) N := by
-    rw [hA]; rfl
+    rw [h.loc.holds.1.A]; rfl
   refine ⟨c₂, _, .seq e₁ e₂, by omega, (F₁.mono (fun r hr => by simp [hr]) le_rfl).trans ?_, by rw [r₂ _ (by decide), a9],
     by rw [r₂ _ (by decide), a93], by rw [r₂ _ (by decide), a94], ?_, ?_, Z₂⟩
   · refine ⟨fun r hr => ?_, fun r hr => ?_, fun a ha => mem₂ a (Or.inl (by omega)),
       fun a _ => by rw [rm₂], by rw [o₂]⟩
-    · simp only [Bool.or_eq_false_iff] at hr; exact r₂ r hr.2
-    · simp only [Bool.or_eq_false_iff] at hr; exact rr₂ r hr.2
-  · rw [cnt, hraw]; simp only [List.length_append]
+    all_goals simp_all
+  · grind
   · rw [hraw]
     refine PairsAt.append (fun t ht => ?_) pairs₂
     rw [mem₂ _ (Or.inl (by omega)), mem₂ _ (Or.inr (Or.inl ⟨by omega, by omega⟩))]
@@ -125,17 +121,14 @@ theorem PF.gf {B : ℕ → Bool} {S : Finset ℕ} {lo lo' : ℕ} {c c' : Config}
     (hlo : lo ≤ lo') : GF S lo c c' := by
   refine ⟨fun r hr hra => h.1 r ?_, fun r _ => hrr r, fun a ha => h.2.2.1 a (by omega),
     fun a ha => h.2.2.2.1 a (by omega), h.2.2.2.2⟩
-  by_contra h'; simp only [Bool.not_eq_false] at h'
-  rcases hB r h' with h'' | h''
-  · exact hr h''
-  · exact hra h''
+  by_contra h'; simp [Bool.not_eq_false] at h'
+  grind
 
 /-! ## The deduplication -/
 
 /-- **The sorted, deduplicated zipper pairs after the star chords.** -/
 def dedupStage : Stmt := .seq dSort (.seq (.instr (.copyN 60008 60003)) dEmit)
 
-set_option maxHeartbeats 2000000 in
 theorem dedupStage_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c)
     {CH1 CH2 nI Z1 Z2 n A₄ : ℕ} (h72 : c.nreg 110072 = CH1) (h73 : c.nreg 110073 = CH2)
     (h74 : c.nreg 110074 = nI) (h93 : c.nreg 110293 = Z1) (h94 : c.nreg 110294 = Z2)
@@ -171,8 +164,8 @@ theorem dedupStage_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded 
       (fun i => c.nmem (Z1 + i)) (fun i => c.nmem (Z2 + i)) c₂ :=
     ⟨by rw [R₂ _ (by decide), v4], by rw [R₂ _ (by decide), v5], R₂ _ (by decide),
       by rw [R₂ _ (by decide), g11], by rw [R₂ _ (by decide), g12],
-      ⟨fun t _ => rfl, hlt, fun i hi => F₁.2.2.1 _ (by rw [hA₄]; omega),
-        fun i hi => F₁.2.2.1 _ (by rw [hA₄]; omega)⟩⟩
+      ⟨fun t _ => rfl, hlt, fun i hi => F₁.2.2.1 _ (by omega),
+        fun i hi => F₁.2.2.1 _ (by omega)⟩⟩
   obtain ⟨c₃, k₃, e₃, hk₃, r₃, rr₃, cnt₃, pairs₃, mem₃, rm₃, o₃⟩ := dEmit_exec (P := P) e₂.wb_right
     hDE (by rw [R₂ _ (by decide), v1]) (by rw [R₂ _ (by decide), v2])
     (by rw [R₂ _ (by decide), v3]) (by rw [R₂ _ (by decide), v6]) hC hZ hZ12 (by omega)
@@ -183,16 +176,16 @@ theorem dedupStage_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded 
   have K3 : ∀ r, BDB r = false → r ≠ 60010 → r ≠ 60003 → r ≠ 60014 → r ≠ 60008 →
       c₃.nreg r = c₁.nreg r := fun r a b d e f => by rw [r₃ r a b d e, R₂ r f]
   refine ⟨c₃, _, .seq e₁ (.seq e₂ e₃), by omega, fun r hr hra => ?_, fun r hr => ?_,
-    fun a ha => ?_, fun a ha => by rw [rm₃, F₁.2.2.2.1 a (by rw [hA₄]; exact ha)],
+    fun a ha => ?_, fun a ha => by rw [rm₃, F₁.2.2.2.1 a (by omega)],
     by rw [o₃, F₁.2.2.2.2], ?_, ?_, ?_, ?_, ?_, D, ?_, hDl, pairs₃, dedup_nodup hsort,
     fun x => mem_dedup hsurj hlt⟩
   · have h6 : ¬ bandOf r = 6 := fun h => hr (by simp [dBands, bDecomp, h])
     unfold bandOf at h6
-    rw [K3 r (by simp only [BDB, decide_eq_false_iff_not]; omega) (by omega) (by omega)
+    rw [K3 r (by simp [BDB]; omega) (by omega) (by omega)
       (by omega) (by omega), F₁.1 r hr hra]
   · have h6 : ¬ bandOf r = 6 := fun h => hr (by simp [dBands, bDecomp, h])
     unfold bandOf at h6
-    rw [rr₃ r (by simp only [BDB, decide_eq_false_iff_not]; omega)]
+    rw [rr₃ r (by simp [BDB]; omega)]
     exact F₁.2.1 r hr
   · rw [mem₃ a (by omega)]
     exact F₁.2.2.1 a (by rw [hA₄]; omega)

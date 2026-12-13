@@ -75,15 +75,14 @@ theorem concatPath_last (f g : ℕ → Point) {L L' : ℕ} (hjoin : f L = g 0) :
     concatPath f g L (L + L') = g L' := by
   unfold concatPath
   rcases Nat.eq_zero_or_pos L' with rfl | h
-  · rw [ite_eq_left (by omega), Nat.add_zero, hjoin]
-  · rw [ite_eq_right (by omega), Nat.add_sub_cancel_left]
+  all_goals simp_all
 
 /-- The reverse of a good path is a good path. -/
 theorem goodPath_reverse {f : ℕ → Point} {L : ℕ} (hf : C.GoodPath f L) :
     C.GoodPath (revPath f L) L := by
   intro i hi
   have : L - i = (L - (i + 1)) + 1 := by omega
-  simp only [revPath]
+  simp [revPath]
   rw [this, Geometry.segment_comm]
   exact hf _ (by omega)
 
@@ -119,8 +118,8 @@ theorem Anchorable.not_mem_dom {q : Point} (hq : C.Anchorable q) : q ∉ C.dom :
   rcases hq with h | h | h | h
   · exact C.not_mem_set_of_mem_dom hd h
   · exact C.not_mem_slit_of_mem_dom hd h
-  · exact absurd hd.1.1 (by rw [h]; exact lt_irrefl _)
-  · exact absurd hd.1.2 (by rw [h]; exact lt_irrefl _)
+  · exact absurd hd.1.1 (by linarith)
+  · exact absurd hd.1.2 (by linarith)
 
 theorem slitTop_mem_slit : C.slitTop ∈ C.slit := Geometry.right_mem_segment _ _
 
@@ -133,8 +132,7 @@ theorem vertical_side_subset {p q : Point} (hpq : p.1 = q.1) (hp : |p.1| = C.rad
   have hx1 := fst_eq_of_mem_segment_vertical hpq hx
   intro hd
   have := hd.1.1
-  rw [hx1, hp] at this
-  exact lt_irrefl _ this
+  simp_all
 
 /-- A horizontal segment on a side `|y| = R` of the box is outside the domain. -/
 theorem horizontal_side_subset {p q : Point} (hpq : p.2 = q.2) (hp : |p.2| = C.radius) :
@@ -143,9 +141,7 @@ theorem horizontal_side_subset {p q : Point} (hpq : p.2 = q.2) (hp : |p.2| = C.r
   obtain ⟨t, -, -, rfl⟩ := hx
   intro hd
   have := hd.1.2
-  simp only at this
-  rw [← hpq, sub_self, mul_zero, add_zero, hp] at this
-  exact lt_irrefl _ this
+  simp_all
 
 /-- A segment inside a chain edge is outside the domain. -/
 theorem segment_subset_of_mem_chainEdge {j : ℕ} (hj : j < C.m) {p q : Point}
@@ -240,7 +236,7 @@ theorem exists_anchor {q : Point} (hq : C.Anchorable q) :
     intro i hi
     have : i = 0 := by omega
     subst this
-    simp only [ite_true, zero_add, one_ne_zero, ite_false]
+    simp [zero_add, one_ne_zero]
     intro x hx
     apply C.slit_subset_dom_compl
     exact Geometry.segment_subset_of_convex (Geometry.segment_convex _ _) hq
@@ -252,7 +248,7 @@ theorem exists_anchor {q : Point} (hq : C.Anchorable q) :
     rcases Nat.lt_succ_iff.1 hi |>.lt_or_eq with h | h
     · have : i = 0 := by omega
       subst this
-      simp only [ite_true, zero_add, one_ne_zero, ite_false]
+      simp [zero_add, one_ne_zero]
       exact C.vertical_side_subset rfl hq
     · subst h
       simp only [one_ne_zero, ite_false, ite_true, show (1 + 1 : ℕ) = 2 from rfl,
@@ -264,12 +260,12 @@ theorem exists_anchor {q : Point} (hq : C.Anchorable q) :
     refine ⟨fun i => if i = 0 then q else if i = 1 then (C.radius, q.2)
       else if i = 2 then (C.radius, C.radius) else C.slitTop, 3, by simp, by simp, ?_⟩
     intro i hi
-    have hR : |C.radius| = C.radius := abs_of_pos C.radius_pos
+    have hR := abs_of_pos C.radius_pos
     rcases Nat.lt_succ_iff.1 hi |>.lt_or_eq with h | h
     · rcases Nat.lt_succ_iff.1 h |>.lt_or_eq with h' | h'
       · have : i = 0 := by omega
         subst this
-        simp only [ite_true, zero_add, one_ne_zero, ite_false]
+        simp [zero_add, one_ne_zero]
         exact C.horizontal_side_subset rfl hq
       · subst h'
         simp only [one_ne_zero, ite_false, ite_true, show (1 + 1 : ℕ) = 2 from rfl,
@@ -345,25 +341,18 @@ theorem exists_walk_parity_flip {a b : Point} (ha : C.Anchorable a) (hb : C.Anch
   obtain ⟨fb, Lb, hb0, hbL, hfb⟩ := C.exists_anchor hb
   set path := concatPath fb (revPath fa La) Lb with hpath_def
   have hjoin : fb Lb = revPath fa La 0 := by simp [revPath, hbL, haL]
-  have hpath : C.GoodPath path (Lb + La) := C.goodPath_concat hfb (C.goodPath_reverse hfa) hjoin
+  have hpath := C.goodPath_concat hfb (C.goodPath_reverse hfa) hjoin
   have hend : path (Lb + La) = a := by
     rw [hpath_def, concatPath_last _ _ hjoin]
     simp [revPath, ha0]
   have hp0 : path 0 = b := by rw [hpath_def, concatPath_zero, hb0]
-  have hM : 0 < Lb + La := by
-    by_contra h
-    push Not at h
-    have hLa : La = 0 := by omega
-    have hLb : Lb = 0 := by omega
-    subst hLa hLb
-    apply hab
-    rw [← ha0, ← hb0, haL, hbL]
+  have hM : 0 < Lb + La := by grind
   refine ⟨walkPoly a path (Lb + La), ?_, ?_⟩
   · rw [← hp0]
     exact C.walkPoly_boundary_subset hpath hend hM
   · have h0n : 0 < (walkPoly a path (Lb + La)).n := by rw [walkPoly_n]; omega
     have hzΓ : z ∈ (walkPoly a path (Lb + La)).edge 0 := by
-      rw [walkPoly_edge_zero a path hM, hp0]; exact hz
+      rwa [walkPoly_edge_zero a path hM, hp0]
     have hv0 : (walkPoly a path (Lb + La)).vtx 0 = a := by
       rw [walkPoly, funPoly_vtx _ (by omega), walkFun_zero]
     have hv1 : (walkPoly a path (Lb + La)).vtx ((0 + 1) % (walkPoly a path (Lb + La)).n) = b := by
@@ -371,7 +360,7 @@ theorem exists_walk_parity_flip {a b : Point} (ha : C.Anchorable a) (hb : C.Anch
         walkFun_succ, hp0]
     have hne : ((walkPoly a path (Lb + La)).vtx 0).1 ≠
         ((walkPoly a path (Lb + La)).vtx ((0 + 1) % (walkPoly a path (Lb + La)).n)).1 := by
-      rw [hv0, hv1]; exact hab
+      rwa [hv0, hv1]
     have hzu : z ≠ (walkPoly a path (Lb + La)).vtx 0 := by
       rw [hv0]; rintro rfl; exact Anchorable.not_mem_dom C ha hzd
     have hzv : z ≠ (walkPoly a path (Lb + La)).vtx ((0 + 1) % (walkPoly a path (Lb + La)).n) := by

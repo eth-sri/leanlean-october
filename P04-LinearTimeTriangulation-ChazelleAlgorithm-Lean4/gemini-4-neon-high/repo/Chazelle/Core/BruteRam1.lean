@@ -70,21 +70,13 @@ theorem initS_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c)
       c'.nreg 180023 = c.nreg 180001 + 1 ∧ c'.nreg 180025 = 2 * c.nreg 180001 + 1 ∧
       FrameB (fun r => decide (180010 ≤ r ∧ r < 180030)) c c' := by
   unfold initS
-  exec_block
-  · omega
-  · omega
-  · config_simp; omega
-  · omega
-  · omega
-  · omega
-  · config_simp; omega
-  · config_simp; omega
+  exec_block_auto
   · refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ⟨fun r hr => ?_, fun r _ => rfl, rfl, rfl, rfl⟩⟩
     all_goals first
       | (simp (disch := omega) only [Config.nreg_mk, Machine.upd_same, Machine.upd_other]; omega)
       | simp (disch := omega) only [Config.nreg_mk, Machine.upd_same, Machine.upd_other]
       | skip
-    simp only [decide_eq_false_iff_not] at hr
+    simp at hr
     simp (disch := omega) only [Config.nreg_mk, Machine.upd_other]
 
 
@@ -105,13 +97,10 @@ theorem andS_exec {P : Polygon} {W : ℕ} (hW : 2 ≤ W) (c : Config) (hw : Word
     ∃ c' k, Exec P W (andS d x y) c c' k ∧ k = 2 ∧ c'.nreg d = c.nreg x + c.nreg y - 1 ∧
       FrameB (fun r => decide (r = d)) c c' := by
   unfold andS
-  exec_block
-  · config_simp; omega
+  exec_block_auto
   · refine ⟨rfl, ?_, ⟨fun r hr => ?_, fun r _ => rfl, rfl, rfl, rfl⟩⟩
-    · simp (disch := omega) only [Config.nreg_mk, Machine.upd_same, Machine.upd_other]
-      rw [h1]
-    · simp only [decide_eq_false_iff_not] at hr
-      simp (disch := omega) only [Config.nreg_mk, Machine.upd_other]
+    · grind
+    · simp_all
 
 theorem orS_exec {P : Polygon} {W : ℕ} (hW : 2 ≤ W) (c : Config) (hw : WordsBounded W c)
     {d x y t : ℕ} (hd : d ≠ 180011) (ht : t ≠ 180011) (hdt : d ≠ t) (h1 : c.nreg 180011 = 1)
@@ -120,13 +109,10 @@ theorem orS_exec {P : Polygon} {W : ℕ} (hW : 2 ≤ W) (c : Config) (hw : Words
       c'.nreg d = (c.nreg x + c.nreg y) - (c.nreg x + c.nreg y - 1) ∧
       FrameB (fun r => decide (r = d ∨ r = t)) c c' := by
   unfold orS
-  exec_block
-  · config_simp; omega
+  exec_block_auto
   · refine ⟨rfl, ?_, ⟨fun r hr => ?_, fun r _ => rfl, rfl, rfl, rfl⟩⟩
-    · simp (disch := omega) only [Config.nreg_mk, Machine.upd_same, Machine.upd_other]
-      rw [h1]
-    · simp only [decide_eq_false_iff_not, not_or] at hr
-      simp (disch := omega) only [Config.nreg_mk, Machine.upd_other]
+    · grind
+    · simp_all
 
 theorem notS_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c)
     {d x : ℕ} (_hd : d ≠ 180011) (h1 : c.nreg 180011 = 1) :
@@ -135,10 +121,7 @@ theorem notS_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c)
   unfold notS
   exec_block
   refine ⟨rfl, ?_, ⟨fun r hr => ?_, fun r _ => rfl, rfl, rfl, rfl⟩⟩
-  · simp (disch := omega) only [Config.nreg_mk, Machine.upd_same, Machine.upd_other]
-    rw [h1]
-  · simp only [decide_eq_false_iff_not] at hr
-    simp (disch := omega) only [Config.nreg_mk, Machine.upd_other]
+  all_goals simp_all
 
 /-! ## The top index -/
 
@@ -168,23 +151,19 @@ theorem topBody_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 3 ≤ 
       c₁.nreg 180021 = a + b ∧ c₁.nreg 180022 = a + k ∧ FrameB Btop c c₁ ∧
       ∀ r, r ≠ 180021 → r ≠ 180022 → c₁.nreg r = c.nreg r := by
     exec_block
-    · config_simp; rw [h0, h13]; omega
-    · config_simp; rw [h0, h20]; omega
+    · config_omega
+    · config_omega
     · refine ⟨rfl, ?_, ?_, ⟨fun r hr => ?_, fun r _ => rfl, rfl, rfl, rfl⟩, fun r h1 h2 => ?_⟩
-      · simp (disch := omega) only [Config.nreg_mk, Machine.upd_same, Machine.upd_other]
-        rw [h0, h13]
-      · simp (disch := omega) only [Config.nreg_mk, Machine.upd_same, Machine.upd_other]
-        rw [h0, h20]
-      · unfold Btop at hr
-        simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not] at hr
-        simp (disch := omega) only [Config.nreg_mk, Machine.upd_other]
-      · simp (disch := omega) only [Config.nreg_mk, Machine.upd_other]
+      · simp_all
+      · simp_all
+      · grind [Btop]
+      · simp_all
   obtain ⟨c₂, k₂, e₂, hk₂, F₂, bit₂, sig₂⟩ := testS_exec (P := P) hG hW (op := 1) (by omega)
     (x := .v 180021) (y := .v 180022) (z := .v 180021) (d := 180029) (Or.inr (by omega))
     (Or.inr (by omega)) (Or.inr (by omega)) c₁ e₁.wb_right
-    (by simp only [Src.pt, SymPt.Lt]; omega) (by simp only [Src.pt, SymPt.Lt]; omega)
-    (by simp only [Src.pt, SymPt.Lt]; omega)
-  simp only [Src.pt, SymPt.eval, SignTest, q21, q22] at sig₂
+    (by simp [Src.pt, SymPt.Lt]; omega) (by simp [Src.pt, SymPt.Lt]; omega)
+    (by simp [Src.pt, SymPt.Lt]; omega)
+  simp [Src.pt, SymPt.eval, SignTest, q21, q22] at sig₂
   have k2 : ∀ r, Bt 180029 r = false → c₂.nreg r = c₁.nreg r := F₂.1
   have c11 : c₂.nreg 180011 = 1 := by
     rw [k2 _ (by decide), R₁' _ (by decide) (by decide), h11]
@@ -197,31 +176,23 @@ theorem topBody_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 3 ≤ 
       c₃.nreg 180020 = k ∧ FrameB Btop c₂ c₃ := by
     by_cases ht : ((Qof P).vtx (a + b)).2 < ((Qof P).vtx (a + k)).2
     · have h1 : c₂.nreg 180029 = 1 := sig₂.2 ht
-      refine ⟨_, _, .ifLtN_false (by rw [h1, c11]; omega) (Exec.copyN w₂ 180013 180020), le_refl _,
+      refine ⟨_, _, .ifLtN_false (by omega) (Exec.copyN w₂ 180013 180020), le_refl _,
         ?_, ?_, ⟨fun r hr => ?_, fun r _ => rfl, rfl, rfl, rfl⟩⟩
-      · simp [ht, c20]
+      · simp_all
       · simp [c20]
-      · unfold Btop at hr
-        simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not] at hr
-        simp (disch := omega) only [Config.nreg_mk, Machine.upd_other]
+      · grind [Btop]
     · have h1 : c₂.nreg 180029 = 0 := by have := mt sig₂.1 ht; omega
-      exact ⟨_, _, .ifLtN_true (by rw [h1, c11]; omega) (.skip w₂), by omega,
+      exact ⟨_, _, .ifLtN_true (by omega) (.skip w₂), by omega,
         by rw [ite_eq_right ht, c13], c20, FrameB.refl _ _⟩
   have e₄ := Exec.addN (P := P) e₃.wb_right 180020 180020 180011 (by
     rw [q20, R₃.1 _ (by decide), c11]; omega)
   refine ⟨_, _, .seq e₁ (.seq e₂ (.seq e₃ e₄)), by omega, ?_, ?_, ?_⟩
   · refine (R₁.trans (frameB_mono F₂ ?_)).trans (R₃.trans ⟨fun r hr => ?_, fun r _ => rfl, rfl, rfl, rfl⟩)
-    · intro r hr
-      unfold Btop at hr; unfold Bt
-      simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not] at hr ⊢
-      exact ⟨hr.1, by omega⟩
-    · unfold Btop at hr
-      simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not] at hr
-      simp (disch := omega) only [Config.nreg_mk, Machine.upd_other]
-  · simp only [Config.nreg_mk, Machine.upd_same]
+    · grind [Btop, Bt]
+    · grind [Btop]
+  · simp [Config.nreg_mk]
     rw [q20, R₃.1 _ (by decide), c11]
-  · simp (disch := omega) only [Config.nreg_mk, Machine.upd_other]
-    exact q13
+  · simp_all
 
 /-- **The top-index scan**: register `180013` receives the index of the highest vertex among
 `v_a, …, v_{a+m}` (at most `254 m + 256` steps). -/
@@ -234,12 +205,10 @@ theorem topS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 3 ≤ W) 
   obtain ⟨c₁, k₁, e₁, hk₁, q13, q20, R₁⟩ : ∃ c₁ k₁, Exec P W
       (block [.constN 180013 0, .constN 180020 1]) c c₁ k₁ ∧ k₁ = 2 ∧
       c₁.nreg 180013 = 0 ∧ c₁.nreg 180020 = 1 ∧ FrameB Btop c c₁ := by
-    exec_block
-    · omega
-    · omega
+    exec_block_auto
     · refine ⟨rfl, by config_simp, by config_simp, ⟨fun r hr => ?_, fun r _ => rfl, rfl, rfl, rfl⟩⟩
       unfold Btop at hr
-      simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not] at hr
+      simp at hr
       simp (disch := omega) only [Config.nreg_mk, Machine.upd_other]
   let I : Config → Prop := fun d => WordsBounded W d ∧ FrameB Btop c d ∧
     1 ≤ d.nreg 180020 ∧ d.nreg 180020 ≤ m + 1 ∧ d.nreg 180013 < d.nreg 180020 ∧
@@ -249,7 +218,7 @@ theorem topS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 3 ≤ W) 
   have keep : ∀ d r, FrameB Btop c d → Btop r = false → d.nreg r = c.nreg r := fun d r h hr =>
     h.1 r hr
   obtain ⟨c₂, k₂, e₂, ⟨w₂, F₂, h₁, h₂, h₃, h₄⟩, hex, hk₂⟩ :=
-    Exec.whileLtN_bounded (P := P) (W := W) (a := 180020) (b := 180023) (body := topBody) I
+    Exec.whileLtN_bounded (a := 180020) (b := 180023) (body := topBody) I
       (fun d => m + 1 - d.nreg 180020) 253 (fun d hd => hd.1)
       (by
         intro d ⟨wd, Fd, d1, d2, d3, d4⟩ hlt
@@ -259,7 +228,7 @@ theorem topS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 3 ≤ W) 
           (by rw [keep d _ Fd (by decide), h0]) (by rw [keep d _ Fd (by decide), h11]) rfl rfl
           (by omega) (by omega)
         refine ⟨d', k', e', ⟨e'.wb_right, Fd.trans F', by omega, by omega, ?_, ?_⟩, hk', by omega⟩
-        · rw [q13', q20']; split_ifs <;> omega
+        · grind
         · intro i hi
           rw [q20'] at hi
           rw [q13']

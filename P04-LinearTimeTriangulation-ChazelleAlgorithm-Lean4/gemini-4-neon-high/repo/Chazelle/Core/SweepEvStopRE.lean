@@ -80,15 +80,15 @@ theorem winCmp_irs (hI : IInv W c₀ c) (hG : GoodEnv P) (hW : P.n + 3 ≤ W) (h
   have kr : ∀ r, 240000 ≤ r → r < 250000 → r ≠ wC1 → c₁.nreg r = c.nreg r := fun r h1 h2 h3 =>
     k1 r (not_oracle_sw h1 h2) h3 (by unfold ALLOC; omega)
   have h₁' : AbsRec P c₁ (r1F + 3) x₁ R := absRec_transport h₁
-    (kr _ (by unfold r1F sw; omega) (by unfold r1F sw; omega) (by unfold r1F wC1 sw; omega))
-    (kr _ (by unfold r1F sw; omega) (by unfold r1F sw; omega) (by unfold r1F wC1 sw; omega))
-    (kr _ (by unfold r1F sw; omega) (by unfold r1F sw; omega) (by unfold r1F wC1 sw; omega))
-    (kr _ (by unfold r1F sw; omega) (by unfold r1F sw; omega) (by unfold r1F wC1 sw; omega))
+    (kr _ (by decide) (by decide) (by decide))
+    (kr _ (by decide) (by decide) (by decide))
+    (kr _ (by decide) (by decide) (by decide))
+    (kr _ (by decide) (by decide) (by decide))
   have h₂' : AbsRec P c₁ (r2F + 3) x₂ R := absRec_transport h₂
-    (kr _ (by unfold r2F sw; omega) (by unfold r2F sw; omega) (by unfold r2F wC1 sw; omega))
-    (kr _ (by unfold r2F sw; omega) (by unfold r2F sw; omega) (by unfold r2F wC1 sw; omega))
-    (kr _ (by unfold r2F sw; omega) (by unfold r2F sw; omega) (by unfold r2F wC1 sw; omega))
-    (kr _ (by unfold r2F sw; omega) (by unfold r2F sw; omega) (by unfold r2F wC1 sw; omega))
+    (kr _ (by decide) (by decide) (by decide))
+    (kr _ (by decide) (by decide) (by decide))
+    (kr _ (by decide) (by decide) (by decide))
+    (kr _ (by decide) (by decide) (by decide))
   refine IRS.seq (K₁ := 269) (K₂ := 3) (callAbsCmp_irs hI₁ hG hW
     ⟨by unfold r2F sw; omega, by unfold r2F sw; omega, by unfold r1F sw; omega,
       by unfold r1F sw; omega⟩ ⟨by unfold wC2 sw; omega, by unfold wC2 sw; omega⟩ h₂' h₁'
@@ -98,22 +98,21 @@ theorem winCmp_irs (hI : IInv W c₀ c) (hG : GoodEnv P) (hW : P.n + 3 ≤ W) (h
     fun r h1 h2 h3 h4 => (k2 r (not_oracle_sw h1 h2) h4 (by unfold ALLOC; omega)).trans
       (kr r h1 h2 h3)
   have c2B : c₂.nreg oB = b := by
-    rw [kr2 _ (by unfold oB sw; omega) (by unfold oB sw; omega) (by unfold oB wC1 sw; omega)
-      (by unfold oB wC2 sw; omega), hB]
+    rw [kr2 _ (by decide) (by decide) (by decide)
+      (by decide), hB]
   have c2K0 : c₂.nreg K0 = 0 := by
-    rw [kr2 _ (by unfold K0 sw; omega) (by unfold K0 sw; omega) (by unfold K0 wC1 sw; omega)
-      (by unfold K0 wC2 sw; omega)]; exact hK.1
+    rw [kr2 _ (by decide) (by decide) (by decide)
+      (by decide)]; exact hK.1
   have c2C1 : c₂.nreg wC1 = c₁.nreg wC1 :=
-    k2 _ (not_oracle_sw (by unfold wC1 sw; omega) (by unfold wC1 sw; omega))
-      (by unfold wC1 wC2 sw; omega) (by unfold wC1 ALLOC sw; omega)
+    k2 _ (not_oracle_sw (by decide) (by decide))
+      (by decide) (by decide)
   have fr : ∀ c', (∀ q, q ≠ wBit → c'.nreg q = c₂.nreg q) →
       c'.nmem = c₂.nmem → EFr (fun r => r = wC1 ∨ r = wC2 ∨ r = wBit) c c' := by
     intro c' hq hm
     refine ⟨fun r hr hX hra => ?_, ?_, fun a ha => ?_⟩
-    · rw [hq r (fun h => hX (Or.inr (Or.inr h))), k2 r hr (fun h => hX (Or.inr (Or.inl h))) hra,
-        k1 r hr (fun h => hX (Or.inl h)) hra]
-    · rw [hq _ (by unfold ALLOC wBit sw; omega)]; omega
-    · rw [hm, m2 a (by omega), m1 a ha]
+    · simp_all
+    · rw [hq _ (by decide)]; omega
+    · grind
   refine IRS.ite (fun h => ?_) (fun h => ?_)
   · have hb1' : b = 1 := by rw [c2K0, c2B] at h; omega
     refine (copy1_irs hI₂ ⟨by unfold wBit sw; omega, by unfold wBit sw; omega⟩).mono le_rfl ?_
@@ -131,7 +130,7 @@ theorem winCmp_irs (hI : IInv W c₀ c) (hG : GoodEnv P) (hW : P.n + 3 ≤ W) (h
 theorem dirOf_rev' {b : ℕ} (hb : b ≤ 1) : dirOf (1 - b) = -dirOf b := by
   rcases Nat.le_one_iff_eq_zero_or_eq_one.1 hb with rfl | rfl
   · rw [show 1 - 0 = 1 from rfl, dirOf_one, dirOf_zero]; norm_num
-  · rw [show 1 - 1 = 0 from rfl, dirOf_one, dirOf_zero]
+  · rfl
 
 /-- A candidate position: of the class of `convS`, its point on the chain or on a wall. -/
 theorem winPos {C : Chain} {Q : Polygon} {n : ℕ} {a : Point} {σ τ : ℝ} {x : WPos}
@@ -140,13 +139,13 @@ theorem winPos {C : Chain} {Q : Polygon} {n : ℕ} {a : Point} {σ τ : ℝ} {x 
     (hy : |a.2| < C.radius) :
     PosClass C Q x ∧ (rayPt a σ τ ∈ C.set ∨
       (|(rayPt a σ τ).1| = C.radius ∧ |(rayPt a σ τ).2| < C.radius)) := by
-  have hy' : |((chainModel C).pos Q x).2| < C.radius := by rw [hpos, rayPt_snd]; exact hy
+  have hy' : |((chainModel C).pos Q x).2| < C.radius := by simp_all
   rcases hon with h | h | h
   · refine ⟨posClass_of he hpp.1 hpp.2.1 hy' (Or.inl ?_), Or.inl h⟩
     rw [hpos]; exact C.snd_le_top_of_mem_set h
   · refine ⟨posClass_of he hpp.1 hpp.2.1 hy' (Or.inr (by rw [hpos]; exact h)), Or.inr ⟨h, ?_⟩⟩
-    rw [rayPt_snd]; exact hy
-  · rw [rayPt_snd] at h; rw [h] at hy; exact absurd hy (lt_irrefl _)
+    rwa [rayPt_snd]
+  · simp_all
 
 /-- **The selected position in the walk of `C`.** -/
 theorem winConv_irs {J : Merge.Junction} (hP : J.P.Simple) (hI : IInv W c₀ c) (hK : Consts c₀)
@@ -171,35 +170,35 @@ theorem winConv_irs {J : Merge.Junction} (hP : J.P.Simple) (hI : IInv W c₀ c) 
     refine IRS.seq (K₁ := 22) (K₂ := 1) (convL_irs hP hI hK hfx
       ⟨by unfold r1F cX sw; omega, by unfold r1F cT sw; omega, by unfold r1F cDd sw; omega,
         by unfold r1F sw; omega⟩
-      ⟨iscr_sw (by unfold wnE sw; omega) (by unfold wnE sw; omega), by unfold wnE cX sw; omega,
+      ⟨iscr_sw, by unfold wnE cX sw; omega,
         by unfold wnE cT sw; omega, by unfold wnE cDd sw; omega⟩ a3 hW) ?_
     rintro c₁ hI₁ - - ⟨v1, v2, v3, k1, m1⟩
     refine (copy1_irs hI₁ ⟨by unfold wnH sw; omega, by unfold wnH sw; omega⟩).mono le_rfl ?_
     rintro c' ⟨b1, b2, b3⟩
-    have eE : c'.nreg wnE = c₁.nreg wnE := b2 _ (by unfold wnE wnH sw; omega)
+    have eE := b2 wnE (by decide)
     have eH : c'.nreg wnH = c.nreg (r1F + 2) := by
       rw [b1, k1 _ (by unfold CvSet wnE cX cT cDd r1F sw; omega)]
     refine ⟨by rw [eE]; exact v1, ?_, by rw [eE, eH, v3, a4], fun r hr hr2 => ?_, by rw [b3, m1]⟩
     · rw [eE, eH]
       exact ⟨by rw [v2]; exact a2.1, by rw [v2]; exact a2.2.1, a2.2.2⟩
-    · rw [b2 r hr2, k1 r hr]
+    · simp_all
   · have hw : c.nreg wBit ≠ 1 := by rw [hK0] at h; omega
     obtain ⟨a1, a2, a3, a4⟩ := h0 hw
     refine IRS.seq (K₁ := 22) (K₂ := 1) (convR_irs hP hI hK hfx
       ⟨by unfold r2F cX sw; omega, by unfold r2F cT sw; omega, by unfold r2F cDd sw; omega,
         by unfold r2F sw; omega⟩
-      ⟨iscr_sw (by unfold wnE sw; omega) (by unfold wnE sw; omega), by unfold wnE cX sw; omega,
+      ⟨iscr_sw, by unfold wnE cX sw; omega,
         by unfold wnE cT sw; omega, by unfold wnE cDd sw; omega⟩ a3 hW) ?_
     rintro c₁ hI₁ - - ⟨v1, v2, v3, k1, m1⟩
     refine (copy1_irs hI₁ ⟨by unfold wnH sw; omega, by unfold wnH sw; omega⟩).mono le_rfl ?_
     rintro c' ⟨b1, b2, b3⟩
-    have eE : c'.nreg wnE = c₁.nreg wnE := b2 _ (by unfold wnE wnH sw; omega)
+    have eE := b2 wnE (by decide)
     have eH : c'.nreg wnH = c.nreg (r2F + 2) := by
       rw [b1, k1 _ (by unfold CvSet wnE cX cT cDd r2F sw; omega)]
     refine ⟨by rw [eE]; exact v1, ?_, by rw [eE, eH, v3, a4], fun r hr hr2 => ?_, by rw [b3, m1]⟩
     · rw [eE, eH]
       exact ⟨by rw [v2]; exact a2.1, by rw [v2]; exact a2.2.1, a2.2.2⟩
-    · rw [b2 r hr2, k1 r hr]
+    · simp_all
 
 /-! ## The far end and its attachment -/
 
@@ -223,13 +222,13 @@ theorem stWin_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
         ((chainModel J.whole).param (Qof P) ⟨c'.nreg (a1F + 1), c'.nreg (a1F + 2)⟩) ∧
       EFr WinR c c') := by
   have hP := E.hP
-  have hb : b ≤ 1 := hD.ok.2.1
+  have hb := hD.ok.2.1
   have hσ := SweepStop.dirOf_cases' b
   obtain ⟨-, ha2, hay, -, -⟩ := stOrig_facts hP E.hNF₂ hD.ok
-  set a := stOrig J (Qof P) N₂ kind k b with ha
+  set a := stOrig J (Qof P) N₂ kind k b
   set σ := dirOf b with hσdef
-  have hf : FreeAt J.whole a σ := hD.free
-  have hf2 : FreeAt J.right a σ := free_right hf ha2
+  have hf := hD.free
+  have hf2 := free_right hf ha2
   have hK := E.hK.fix hI
   -- the candidate of `C₂`
   obtain ⟨τ₂, t2p, t2on, t2e, t2pp, t2pos, t2abs, t2g⟩ := h2.2.1 (h2.2.2 hf2)
@@ -281,8 +280,8 @@ theorem stWin_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
       refine ⟨by rw [w1]; norm_num, fun hw => by rw [w1] at hw; exact absurd hw (by norm_num),
         fun _ => win_only2 ha2 hσ hf (fun g => hf0 (hGood1 g)) t2h, ?_⟩
       refine ⟨fun r _ hX _ => w2 r (fun h => hX (Or.inr (Or.inr h))), ?_, fun a _ => by rw [w3]⟩
-      rw [w2 _ (by unfold ALLOC wBit sw; omega)]
-  refine IRS.seq (K₁ := 543) (K₂ := 25 + 35007) hsel ?_ |>.mono (by norm_num) (fun _ h => h)
+      rw [w2 _ (by decide)]
+  refine IRS.seq (K₁ := 543) (K₂ := 25 + 35007) hsel ?_ |>.weaken
   rintro c₁ hI₁ - hA₁ ⟨s1, s2, s3, s4⟩
   have k1 : ∀ r, 240000 ≤ r → r < 250000 → r ≠ wC1 → r ≠ wC2 → r ≠ wBit → c₁.nreg r = c.nreg r :=
     fun r h1 h2 h3 h4 h5 => s4.1 r (not_oracle_sw h1 h2) (by tauto) (by unfold ALLOC; omega)
@@ -292,11 +291,11 @@ theorem stWin_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
       (by unfold r1F wC2 sw; omega) (by unfold r1F wBit sw; omega),
      k1 _ (by unfold r2F sw; omega) (by unfold r2F sw; omega) (by unfold r2F wC1 sw; omega)
       (by unfold r2F wC2 sw; omega) (by unfold r2F wBit sw; omega)⟩
-  have hyL : |a.2| < J.left.radius := hay
+  have hyL := hay
   have hfar : farPt J.whole a σ = rayPt a σ (J.whole.hitParam a σ) := rfl
   have hc1 : c₁.nreg K0 = 0 := by
-    rw [k1 _ (by unfold K0 sw; omega) (by unfold K0 sw; omega) (by unfold K0 wC1 sw; omega)
-      (by unfold K0 wC2 sw; omega) (by unfold K0 wBit sw; omega)]; exact hK.1
+    rw [k1 _ (by decide) (by decide) (by decide)
+      (by decide) (by decide)]; exact hK.1
   have hconv := winConv_irs (Z := farPt J.whole a σ) hP hI₁ E.hK (E.fx hI₁)
     (by have := E.hWn; omega)
     (fun hw => by
@@ -311,13 +310,12 @@ theorem stWin_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
   rintro c₂ hI₂ - hA₂ ⟨v1, v2, v3, k2, m2⟩
   have hfx₂ := E.fx hI₂
   have kA : c₂.nreg ALLOC = c₁.nreg ALLOC := k2 _ (by unfold CvSet wnE cX cT cDd ALLOC sw; omega)
-    (by unfold wnH ALLOC sw; omega)
+    (by decide)
   have c2NB : c₂.nreg oNB = 1 - b := by
     rw [k2 _ (by unfold CvSet wnE cX cT cDd oNB sw; omega) (by unfold wnH oNB sw; omega),
-      k1 _ (by unfold oNB sw; omega) (by unfold oNB sw; omega) (by unfold oNB wC1 sw; omega)
-        (by unfold oNB wC2 sw; omega) (by unfold oNB wBit sw; omega), hNB]
-  have hyZ : |((chainModel J.whole).pos (Qof P) ⟨c₂.nreg wnE, c₂.nreg wnH⟩).2| < J.whole.radius := by
-    rw [v3, hfar, rayPt_snd]; exact hay
+      k1 _ (by decide) (by decide) (by decide)
+        (by decide) (by decide), hNB]
+  have hyZ : |((chainModel J.whole).pos (Qof P) ⟨c₂.nreg wnE, c₂.nreg wnH⟩).2| < J.whole.radius := by simp_all
   refine (callArr_irs hI₂ hfx₂.ctxW ⟨by unfold sw; omega, by unfold sw; omega,
     by unfold wnE sw; omega, by unfold wnE sw; omega, by unfold wnH sw; omega,
     by unfold wnH sw; omega, by unfold oNB sw; omega, by unfold oNB sw; omega⟩
@@ -328,10 +326,7 @@ theorem stWin_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
   have hfb := far_free J.whole (le_trans ha2 J.right_top_le) hσ hf
   have hexist := (freeAt_iff_arr J.whole hP hσ' hZ).1 hfb
   rw [neg_neg] at hexist
-  have hf1 : c'.nreg a1F = 1 := by
-    by_contra hne
-    obtain ⟨p, t, hA⟩ := hexist
-    exact f3 hne p t hA
+  have hf1 : c'.nreg a1F = 1 := by grind
   obtain ⟨e1, e2, e3⟩ := f2 hf1
   refine ⟨e1, e2, e3, fun r hr hX hra => ?_, ?_, fun x hx => ?_⟩
   · have hX' : ¬ ((sw 700 ≤ r ∧ r < sw 2200) ∨ (sw 3000 ≤ r ∧ r < sw 4000) ∨

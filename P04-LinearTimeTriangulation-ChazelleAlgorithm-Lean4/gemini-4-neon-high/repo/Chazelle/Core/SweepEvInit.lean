@@ -81,18 +81,16 @@ def regA : List Instr :=
     .addN iT (sw 21) K2, .loadN cm iT, .addN iT (sw 21) K3, .loadN cTop iT,
     .addN iT (sw 21) K4, .loadN iB iT]
 
-set_option maxRecDepth 20000 in
 theorem regA_ok {W : ℕ} (m f : ℕ → ℕ) (hW : 6 ≤ W) (h1 : f (sw 47) + f (sw 49) ≤ W)
     (h2 : f (sw 42) + f (sw 43) ≤ W) (h3 : f (sw 35) - (f (sw 42) + f (sw 43)) + f (sw 49) ≤ W)
     (h4 : f (sw 40) + (f (sw 42) + f (sw 43)) ≤ W) (h5 : f (sw 45) + f (sw 35) ≤ W)
     (h6 : f (sw 21) + 4 ≤ W) : okW W m regA f := by
-  simp only [sw, Nat.reduceAdd] at *
+  simp [sw] at *
   simp only [regA, okW, okWI, regI, K0, K1, K2, K3, K4, K5, K6, cGW, cN1, cNW, cLL, cLD, cLE, c2m,
     c2m6, iL, iT, cE1, iG, iO, cm, cTop, iB, sw, Machine.upd_same, ne_eq, Machine.upd_other,
     Nat.reduceAdd, Nat.reduceEqDiff, not_false_eq_true, and_true, true_and]
   omega
 
-set_option maxRecDepth 20000 in
 theorem regA_val (m f : ℕ → ℕ) :
     regB m regA f K0 = 0 ∧ regB m regA f K1 = 1 ∧ regB m regA f K6 = 6 ∧
     regB m regA f K4 = 4 ∧ regB m regA f K5 = 5 ∧ regB m regA f K2 = 2 ∧
@@ -105,17 +103,14 @@ theorem regA_val (m f : ℕ → ℕ) :
     regB m regA f iG = f (sw 40) + (f (sw 42) + f (sw 43)) ∧
     regB m regA f iO = f (sw 45) + f (sw 35) - f (sw 40) ∧
     regB m regA f cm = m (f (sw 21) + 2) ∧ regB m regA f cTop = m (f (sw 21) + 3) ∧
-    regB m regA f iB = m (f (sw 21) + 4) := by
-  simp only [regA, regB, regI, K0, K1, K2, K3, K4, K5, K6, cGW, cN1, cNW, cLL, cLD, cLE, c2m,
-    c2m6, iL, iT, cE1, iG, iO, cm, cTop, iB, sw, Machine.upd_same, ne_eq, Machine.upd_other,
-    Nat.reduceAdd, Nat.reduceEqDiff, not_false_eq_true, and_true]
+    regB m regA f iB = m (f (sw 21) + 4) := by simp only [regA, regB, regI, K0, K1, K2, K3, K4, K5, K6, cGW, cN1, cNW, cLL, cLD, cLE, c2m, c2m6, iL, iT, cE1, iG, iO, cm, cTop, iB, sw, upd]; grind
 
 theorem regA_other (m f : ℕ → ℕ) {r : ℕ} (hr : r < sw 610 ∨ sw 705 ≤ r) :
     regB m regA f r = f r := by
   apply regB_other
   intro i hi
-  simp only [regA, List.mem_cons, List.not_mem_nil, or_false] at hi
-  simp only [sw] at hr
+  simp [regA] at hi
+  simp [sw] at hr
   rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
   simp only [dstI, K0, K1, K2, K3, K4, K5, K6, cGW, cN1, cNW, cLL, cLD, cLE, c2m, c2m6, iL, iT,
@@ -152,8 +147,8 @@ theorem exec_ite_upd {P : Polygon} {W : ℕ} {c : Config} {a b r : ℕ}
       { c with nreg := upd c.nreg r (if c.nreg a < c.nreg b then u else v) }
       (if c.nreg a < c.nreg b then 2 else 3) := by
   by_cases h : c.nreg a < c.nreg b
-  · simp only [h, ↓reduceIte]; exact .ifLtN_true h hi
-  · simp only [h, ↓reduceIte]; exact .ifLtN_false h hj
+  · simp [h]; exact .ifLtN_true h hi
+  · simp [h]; exact .ifLtN_false h hj
 
 theorem glS_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) :
     ∃ k, Exec P W glS c { c with nreg := upd c.nreg cGL (if c.nreg iG < c.nreg (sw 35) then c.nreg iG else c.nreg iG - c.nreg (sw 35)) } k ∧
@@ -212,7 +207,6 @@ theorem initRA_exec_regs {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded
   obtain ⟨k₄, e₄, hk₄⟩ := sideSS_exec (P := P) e₃.wb_right
   exact ⟨_, .seq e₀ (.seq e₁ (.seq e₂ (.seq e₃ e₄))), by simp only [regA] at *; simp; omega⟩
 
-set_option maxRecDepth 20000 in
 /-- The values of `fIA`. -/
 theorem fIA_val (m f : ℕ → ℕ) :
     fIA m f K0 = 0 ∧ fIA m f K1 = 1 ∧ fIA m f K6 = 6 ∧ fIA m f K4 = 4 ∧ fIA m f K5 = 5 ∧
@@ -233,13 +227,13 @@ theorem fIA_val (m f : ℕ → ℕ) :
       else (f (sw 34) - f (sw 92)) - m (f (sw 21) + 3)) := by
   have hv := regA_val m f
   have o : ∀ q, q < sw 610 ∨ sw 705 ≤ q → regB m regA f q = f q := fun q hq => regA_other m f hq
-  have o35 := o (sw 35) (by unfold sw; omega)
-  have o33 := o (sw 33) (by unfold sw; omega)
-  have o91 := o (sw 91) (by unfold sw; omega)
-  have o46 := o (sw 46) (by unfold sw; omega)
+  have o35 := o (sw 35) (by decide)
+  have o33 := o (sw 33) (by decide)
+  have o91 := o (sw 91) (by decide)
+  have o46 := o (sw 46) (by decide)
   obtain ⟨v0, v1, v6, v4, v5, v2, v3, vgw, vn1, vnw, vll, vld, vle, v2m, v2m6, vL, vE, vG, vO', vm,
     vt, vB⟩ := hv
-  simp only [fIA]
+  simp [fIA]
   simp only [K0, K1, K2, K3, K4, K5, K6, cGW, cN1, cNW, cLL, cLD, cLE, c2m, c2m6, iL, cE1, iG,
     iO, cm, cTop, iB, cGL, cB1, cS, sw, Nat.reduceAdd] at *
   simp only [Machine.upd_same, ne_eq, Machine.upd_other, Nat.reduceEqDiff, not_false_eq_true,
@@ -258,19 +252,13 @@ theorem ite_sub_mod {x n : ℕ} (h : x < 2 * n) : (if x < n then x else x - n) =
 theorem rlen_le (J : Merge.Junction) : Lst J ≤ 2 * J.m₂ + 7 := by
   rw [Lst_rlen]; unfold rlen; split_ifs <;> omega
 
-theorem lL1_le (J : Merge.Junction) : lL1 J ≤ 2 * J.m₁ + 7 := by
-  have := tpos_lt J.left J.m₁
-  have hm : J.left.m = J.m₁ := rfl
-  unfold lL1; split
-  · omega
-  · split <;> omega
+theorem lL1_le (J : Merge.Junction) : lL1 J ≤ 2 * J.m₁ + 7 := by grind [lL1]
 
 theorem lδ_le (J : Merge.Junction) : lδ J ≤ 7 := by
   unfold lδ; split
   · omega
   · split <;> omega
 
-set_option maxRecDepth 20000 in
 /-- **The first part of the initialisation**: the constants, `MapK`, `cGW` and the constants of
 the classification except the top of `C₁`, from the stage-0 state.  Only `sw 610 … 704` change. -/
 theorem initRA_exec {P : Polygon} {W : ℕ} {c : Config} {H : Host} {J : Merge.Junction}
@@ -302,24 +290,23 @@ theorem initRA_exec {P : Polygon} {W : ℕ} {c : Config} {H : Host} {J : Merge.J
   have hll := lL1_le J
   have hld := lδ_le J
   have one₁ := J.one_le_m₁
-  have hd21 : c.nreg (sw 21) + 5 ≤ c.nreg ALLOC := w21.1
+  have hd21 := w21.1
   have hAW := hw.1 ALLOC
   have hok : okW W c.nmem regA c.nreg := regA_ok _ _ (by omega)
-    (by rw [l2, l4]; omega) (by rw [r2, r3]; omega) (by rw [h35, r2, r3, l4]; omega)
-    (by rw [r0, r2, r3]; omega) (by rw [l0, h35]; omega) (by omega)
-  obtain ⟨k, ex, hk⟩ := initRA_exec_regs (P := P) hw hok
+    (by omega) (by omega) (by omega)
+    (by omega) (by omega) (by omega)
+  obtain ⟨k, ex, hk⟩ := initRA_exec_regs hw hok
   obtain ⟨v0, v1, v6, v4, v5, v2, v3, vgw, vn1, vnw, vll, vld, vle, v2m, v2m6, vE, vG, vB1, vm,
     vt, vS⟩ := fIA_val c.nmem c.nreg
-  have hHm : c.nmem (c.nreg (sw 21) + 2) = J.right.m := d21.2.2.2.1
-  have hHt : c.nmem (c.nreg (sw 21) + 3) = J.right.topIdx := d21.2.2.2.2.1
-  have hHb : c.nmem (c.nreg (sw 21) + 4) = 1 ↔ J.right.sideBeta = true := d21.2.2.2.2.2
+  have hHt := d21.2.2.2.2.1
+  have hHb := d21.2.2.2.2.2
   refine ⟨_, k, ex, hk, rfl, rfl, rfl, rfl, fun r hr => ?_, ⟨v0, v1, v6, v4, v5, v2, v3⟩,
     ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · simp only [fIA]
-    simp only [cGL, iO, cB1, cS, sw] at hr ⊢
+  · simp [fIA]
+    simp [cGL, iO, cB1, cS, sw] at hr ⊢
     rw [upd_other _ _ _ (by omega), upd_other _ _ _ (by omega), upd_other _ _ _ (by omega),
       upd_other _ _ _ (by omega)]
-    exact regA_other _ _ (by simp only [sw]; omega)
+    exact regA_other _ _ (by simp [sw]; omega)
   · -- b₁
     show fIA c.nmem c.nreg cB1 = b₁ J
     rw [vB1, r2, r3, l0, h35, r0, h33, h91, l1, ← hLst]
@@ -334,8 +321,7 @@ theorem initRA_exec {P : Polygon} {W : ℕ} {c : Config} {H : Host} {J : Merge.J
       rw [hn]
     rw [hO]
     split_ifs <;> omega
-  · show fIA c.nmem c.nreg cN1 = _
-    rw [vn1, h33, hn₁]
+  · linarith
   · show fIA c.nmem c.nreg cE1 = E₁ J
     rw [vE, h35, r2, r3, l4]
     unfold E₁
@@ -356,7 +342,7 @@ theorem initRA_exec {P : Polygon} {W : ℕ} {c : Config} {H : Host} {J : Merge.J
   · show fIA c.nmem c.nreg c2m = _
     rw [v2m, h34, h92]; omega
   · show fIA c.nmem c.nreg cm = _
-    rw [vm, hHm]
+    rw [vm, d21.2.2.2.1]
   · show fIA c.nmem c.nreg cTop = _
     rw [vt, hHt]
   · show fIA c.nmem c.nreg cS = _

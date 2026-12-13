@@ -76,7 +76,7 @@ theorem flag_of {n U' F : ℕ} (hn : 0 < n) (hU' : U' ≤ F) (hF : F < U' + n) :
     (if U' % n = F % n then 0 else 1) = (if U' < F then 1 else 0) := by
   by_cases h : U' < F
   · rw [ite_eq_right (resid_gap hn h hF).1, ite_eq_left h]
-  · rw [show U' = F by omega, ite_eq_left rfl, ite_eq_right (lt_irrefl F)]
+  · grind
 
 /-- **One iteration of the main loop.** -/
 theorem loopBody_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {emit : Stmt}
@@ -95,12 +95,10 @@ theorem loopBody_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {emit : Stmt}
   have hn0 : 0 < n := by omega
   set c := d.nreg 150040 with hc
   set U := Uof U₀ n c with hUdef
-  have hU0 : U₀ ≤ U := by rw [hUdef]; unfold Uof; omega
+  have hU0 : U₀ ≤ U := by grind [Uof]
   have hUlt : U < U₀ + n := Uof_lt hn0
   have hmod : U % n = c := Uof_mod hn0 (by omega)
-  have hUF : U < F := by
-    rw [R.h90, h42] at ht
-    by_contra h'; rw [ite_eq_right h'] at ht; omega
+  have hUF : U < F := by grind
   have hFU := L.hUF
   have hFn : F < U + n := by omega
   obtain ⟨hne, hgap⟩ := resid_gap hn0 hUF hFn
@@ -116,7 +114,7 @@ theorem loopBody_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {emit : Stmt}
     have hc' : c < 2 * C.m + 6 := by rw [R.h32] at hc2; exact hc2
     have hlimF : U + limOf C c f ≤ F := by
       unfold limOf; split_ifs at hgap ⊢ <;> omega
-    have hlimγ : limOf C c f ≤ γ := L.hΓ U _ hU0 hlimF (by rw [← hn, hmod]; omega)
+    have hlimγ : limOf C c f ≤ γ := L.hΓ U _ hU0 hlimF (by grind)
       (by rw [← hn, hmod]; unfold limOf; split_ifs <;> omega)
     obtain ⟨d₁, k₁, Lc, ps'', ex₁, hk₁, post⟩ := cStep_exec S (hE.mono fun pc hp => hp.1)
       (ps := ps₀ ++ ps') d hw R hm hc.symm hf41 h6 hc' hF5 hne hlimγ hI
@@ -166,7 +164,7 @@ theorem loopBody_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {emit : Stmt}
       fun r h1 h2 h3 h4 => (hkeep r h1 h2 h3 h4).trans (hkI r h1 h2 h3 h4),
       by rw [a40]; omega, by rw [a40]; omega, by rw [hU']; omega, ?_,
       ps' ++ ps'', by rw [hU']; exact hpath',
-      hE.stable _ _ _ (by rw [← List.append_assoc]; exact post.hI) (exec_frameB ex₂ (by decide)),
+      hE.stable _ _ _ (by rw [← List.append_assoc]; exact post.hI) (exec_frameB ex₂),
       fun pc hp => by
         rcases List.mem_append.1 hp with hp | hp
         · exact hok pc hp
@@ -217,11 +215,11 @@ theorem loopBody_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {emit : Stmt}
       fun r h1 h2 h3 h4 => (hkeep r h1 h2 h3 h4).trans (hkI r h1 h2 h3 h4),
       by rw [a40], by rw [a40]; omega, by rw [hU']; omega, ?_,
       ps' ++ [uPc C.m], by rw [hU']; exact hpath',
-      hE.stable _ _ _ (by rw [← List.append_assoc]; exact hI₁) (exec_frameB ex₂ (by decide)),
+      hE.stable _ _ _ (by grind) (exec_frameB ex₂),
       fun pc hp => by
         rcases List.mem_append.1 hp with hp | hp
         · exact hok pc hp
-        · simp only [List.mem_singleton] at hp; rw [hp]; exact uPc_ok P C m₀ h γ, ?_⟩,
+        · simp at hp; rw [hp]; exact uPc_ok P C m₀ h γ, ?_⟩,
       by omega, by rw [hU']; exact hμ⟩
     · rw [o42, hU', o40, kp _ (Or.inl ⟨by omega, by omega⟩) (by omega), hf41, ← hmod']
       exact flag_of hn0 hF7 (by omega)
@@ -231,7 +229,7 @@ theorem loopBody_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {emit : Stmt}
         have := Nat.mul_le_mul_left (2 * (Nat.log 2 γ + 1)) (show
           mu C (Qof P).n H F (U + 7) + 1 ≤ mu C (Qof P).n H F U by omega)
         rw [Nat.mul_add, mul_one] at this; exact this
-      simp only [List.length_singleton]
+      simp [List.length_singleton]
       omega
 
 /-- **The main loop**, from the first walk vertex (unwrapped `U₀`) to the final one (`F`). -/
@@ -245,7 +243,7 @@ theorem mainLoop_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {emit : Stmt}
       Uof U₀ (2 * C.m + 7) (d'.nreg 150040) = F ∧
       k ≤ ((2 * K + 90) * (Nat.log 2 γ + 1) + 1702) *
         mu C (Qof P).n H F (Uof U₀ (2 * C.m + 7) (d.nreg 150040)) + 2 := by
-  obtain ⟨d', k, ex, hL', hx, hk⟩ := Exec.whileLtN_bounded (P := P) (a := 150090) (b := 150042)
+  obtain ⟨d', k, ex, hL', hx, hk⟩ := Exec.whileLtN_bounded (a := 150090) (b := 150042)
     (body := .seq (.ifLtN 150040 150032 (cStep emit) (uStep emit)) setFlag)
     (LoopI P C H Hh MD h γ mode s e m₀ A₀ W I ps₀ U₀ F μ₀ dI)
     (fun d => mu C (Qof P).n H F (Uof U₀ (2 * C.m + 7) (d.nreg 150040)))
@@ -255,8 +253,7 @@ theorem mainLoop_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {emit : Stmt}
   obtain ⟨-, R', -, -, -, -, hUF, h42, -⟩ := hL'
   rw [R'.h90, h42] at hx
   by_contra hne
-  rw [ite_eq_left (lt_of_le_of_ne hUF hne)] at hx
-  omega
+  grind
 
 end
 

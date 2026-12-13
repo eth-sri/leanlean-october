@@ -66,11 +66,11 @@ theorem evShot_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
   have hK := hK₀.fix hI
   set a := s.eval (Qof P) with ha
   set σ := dirOf (c.nreg oD) with hσ
-  set K := L.length with hKd
+  set K := L.length
   have hσ' : σ = 1 ∨ σ = -1 := by rw [hσ]; unfold dirOf; split_ifs <;> simp
   have hW2 : 2 ≤ W := by unfold hostWords at hWh; have := hG.1.1; nlinarith
   have hPW : P.n + 3 ≤ W := by unfold hostWords at hWh; omega
-  have haD : a ∈ J.left.dom := origin_mem_left_dom hP haR hav ha₁
+  have haD := origin_mem_left_dom hP haR hav ha₁
   have hR₁ : J.left.radius = J.right.radius := rfl
   have hay : |a.2| < J.left.radius := by
     rw [hR₁]
@@ -78,12 +78,12 @@ theorem evShot_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
   -- 1. prepare the shot block
   have hok : okB W c.nmem evPrepL c.nreg := by
     simp only [evPrepL, okB, okI]
-    exact ⟨iscr_sw (by norm_num) (by norm_num), iscr_sw (by norm_num) (by norm_num),
-      iscr_sw (by norm_num) (by norm_num), iscr_sw (by norm_num) (by norm_num),
-      iscr_sw (by norm_num) (by norm_num), iscr_sw (by norm_num) (by norm_num),
-      iscr_sw (by norm_num) (by norm_num), iscr_sw (by norm_num) (by norm_num),
-      iscr_sw (by norm_num) (by norm_num), ⟨iscr_sw (by norm_num) (by norm_num), by omega⟩,
-      iscr_sw (by unfold eRD sw; norm_num) (by unfold eRD sw; norm_num), trivial⟩
+    exact ⟨iscr_sw, iscr_sw,
+      iscr_sw, iscr_sw,
+      iscr_sw, iscr_sw,
+      iscr_sw, iscr_sw,
+      iscr_sw, ⟨iscr_sw, by omega⟩,
+      iscr_sw, trivial⟩
   refine IRS.seq (K₂ := ShotList.shotCost (F (c₀.nreg (sw 5))) K + 49989)
     (IRS.block evPrepL hI hok) ?_ |>.mono
     (by simp only [evPrepL, evShotK, List.length_cons, List.length_nil]; omega) (fun _ h => h)
@@ -92,16 +92,16 @@ theorem evShot_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
   have hm1 : c₁.nmem = c.nmem := by rw [hc1]
   have q1 : ∀ q, (q < 241300 ∨ 241309 < q) → q ≠ eRD → c₁.nreg q = c.nreg q := fun q hq hq' => by
     rw [hc1]; exact po q hq hq'
-  have hA1 : c₁.nreg ALLOC = c.nreg ALLOC := q1 _ (by unfold ALLOC; omega) (by unfold eRD ALLOC sw; omega)
-  have c0 : c₁.nreg RS = c.nreg MD₁ := by rw [hc1]; exact p0
-  have c1' : c₁.nreg (RS + 1) = c.nreg wGB := by rw [hc1]; exact p1
+  have hA1 : c₁.nreg ALLOC = c.nreg ALLOC := q1 _ (by decide) (by decide)
+  have c0 : c₁.nreg RS = c.nreg MD₁ := by rwa [hc1]
+  have c1' : c₁.nreg (RS + 1) = c.nreg wGB := by rwa [hc1]
   have c2' : c₁.nreg (RS + 2) = K := by rw [hc1]; show regB _ _ _ 241302 = _; rw [p2, hgK]
-  have c6 : c₁.nreg (RS + 6) = c.nreg oD := by rw [hc1]; exact p6
+  have c6 : c₁.nreg (RS + 6) = c.nreg oD := by rwa [hc1]
   have c7 : c₁.nreg (RS + 7) = c₀.nreg (sw 5) := by
-    rw [hc1]; show regB _ _ _ 241307 = _; rw [p7]; exact hI.hin _ (by unfold IFix sw; omega)
+    rw [hc1]; show regB _ _ _ 241307 = _; rw [p7]; exact hI.hin _
   have c8 : c₁.nreg (RS + 8) = c₀.nreg (sw 10) := by
-    rw [hc1]; show regB _ _ _ 241308 = _; rw [p8]; exact hI.hin _ (by unfold IFix sw; omega)
-  have c9 : c₁.nreg (RS + 9) = 0 := by rw [hc1]; exact p9
+    rw [hc1]; show regB _ _ _ 241308 = _; rw [p8]; exact hI.hin _
+  have c9 : c₁.nreg (RS + 9) = 0 := by rwa [hc1]
   have cR : c₁.nreg eRD = 1 - c.nreg oD := by
     rw [hc1]; show regB c.nmem evPrepL c.nreg eRD = _; rw [pR, show c.nreg K1 = 1 from hK.2.1]
   have hhl : ShotList.holeList c₁ RS = [] := by
@@ -111,16 +111,16 @@ theorem evShot_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
     exact symPtIn_transport hs (by rw [hc1]; exact p3) (by rw [hc1]; exact p4)
       (by rw [hc1]; exact p5)
   -- 2. the precondition of the shot
-  have hlow : ∀ a, a < c₀.nreg ALLOC → c₁.nmem a = c₀.nmem a := hI₁.hm
+  have hlow := hI₁.hm
   have hX1 : X.holds P c₁.nmem (c₁.nreg (RS + 8)) (c₁.nreg ALLOC) := by
     rw [c8]
     exact X.mono _ _ _ _ _ hI₁.hA (X.local_ _ _ _ _ _ (fun a ha => (hlow a ha).symm) hX)
   have hcap1 : c₁.nreg (RS + 7) ≤ X.cap P c₁.nmem (c₁.nreg (RS + 8)) := by
-    rw [c7, c8, hXl P c₀.nmem c₁.nmem _ _ (fun a ha => hlow a ha) hX]; exact hcap
+    rwa [c7, c8, hXl P c₀.nmem c₁.nmem _ _ hlow hX]
   have hreg := hctx.hostReg
   obtain ⟨-, -, -, ⟨H, hCD, -⟩, -, hWm⟩ := id hctx
   have hmD : ModelDescAt c₁.nmem (c₁.nreg RS) (Qof P) (chainModel J.left) := by
-    rw [c0, hm1]; exact hmd
+    rwa [c0, hm1]
   have hRS1 : c₁.nreg RS + 1 = c.nreg CD₁ := by rw [c0, hcd]
   have pre : ShotList.ShotPre X Ok RS P W c₁ := by
     refine ⟨hG, hWh, hX1, hcap1, by rw [c0, hm1, hA1]; exact hmwf, by rw [c0, hm1]; exact hm0,
@@ -137,12 +137,12 @@ theorem evShot_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
       rw [hR]; exact (J.right.abs_le_coordBound_of_mem_set haR).2
     · intro p t hp ht0 ht1 hpt
       exfalso
-      have hM : WalkAx (chainModel J.left) := FactsChain.walkAx J.left hP
+      have hM := FactsChain.walkAx J.left hP
       apply hM.trace p hp t ht0 ht1
       show sidePt (chainModel J.left).W p t ∈ J.left.dom
       have : sidePt (chainModel J.left).W p t = Geometry.lerp ((chainModel J.left).wa p)
           ((chainModel J.left).wb p) t := rfl
-      rw [this, hpt]; exact haD
+      rwa [this, hpt]
   -- 3. the shot
   refine IRS.seq (K₂ := 49989 - 11 + 11)
     (shot_irs hsh hBs hXl hI₁ pre (by rw [c7, c2', hA1]; unfold evShotK at hroom; omega)) ?_
@@ -165,11 +165,11 @@ theorem evShot_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
   have keep2 : ∀ r, 240000 ≤ r → r < 250000 → ¬ (RS ≤ r ∧ r < RS + 300) →
       c₂.nreg r = c₁.nreg r :=
     fun r h1 h2 h3 => k2 r (not_oracle_sw h1 h2) (by unfold ALLOC; omega) h3
-  have hA2' : c.nreg ALLOC ≤ c₂.nreg ALLOC := hA1 ▸ hA2
+  have hA2' := hA1 ▸ hA2
   have hm2' : ∀ a, a < c.nreg ALLOC → c₂.nmem a = c.nmem a := fun a ha => by
     rw [hm2 a (by omega), hm1]
   have cd2 : c₂.nreg CD₁ = c.nreg CD₁ :=
-    (keep2 _ (by unfold CD₁ sw; norm_num) (by unfold CD₁ sw; norm_num) (by unfold CD₁ RS sw; omega)).trans
+    (keep2 _ (by decide) (by decide) (by decide)).trans
       (q1 _ (by unfold CD₁ sw; omega) (by unfold CD₁ eRD sw; omega))
   have hctx2 : ChainCtx P W c₂ CD₁ J.left := hctx.transport cd2 hm2' hA2'
   have eR2 : c₂.nreg eRD = 1 - c.nreg oD :=
@@ -187,13 +187,11 @@ theorem evShot_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
   -- 4. copy the flag
   have hok3 : okB W c₂.nmem [.copyN eF 241320] c₂.nreg :=
     ⟨iscr_sw (by unfold eF sw; norm_num) (by unfold eF sw; norm_num), trivial⟩
-  refine IRS.seq (K₁ := 1) (K₂ := 49977) (IRS.block [.copyN eF 241320] hI₂ hok3) ?_ |>.mono
-    (by norm_num) (fun _ h => h)
+  refine IRS.seq (K₁ := 1) (K₂ := 49977) (IRS.block [.copyN eF 241320] hI₂ hok3) ?_ |>.weaken
   rintro c₃ hI₃ - - hc3
   have v3 : c₃.nreg eF = c₂.nreg 241320 := by
     rw [hc3]; simp [regB, regI, eF, sw]
-  have k3 : ∀ r, r ≠ eF → c₃.nreg r = c₂.nreg r := fun r hr => by
-    rw [hc3]; simp only [regB, regI]; exact upd_other _ _ _ hr
+  have k3 : ∀ r, r ≠ eF → c₃.nreg r = c₂.nreg r := by simp [hc3, regB, regI, upd]; grind
   have hm3 : c₃.nmem = c₂.nmem := by rw [hc3]
   have hA3 : c₃.nreg ALLOC = c₂.nreg ALLOC := k3 _ (by unfold eF ALLOC sw; omega)
   have fr3 : EFr ShW c c₃ := fr2.trans ⟨fun r _ hX _ => k3 r (fun h => hX (Or.inr ⟨by rw [h], by
@@ -221,12 +219,12 @@ theorem evShot_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
     obtain ⟨t, hFH, hpp2, he2, hpos2⟩ := hyes h1
     have hpos2' : (chainModel J.left).pos (Qof P) ⟨c₂.nreg 241321, c₂.nreg 241322⟩ = rayPt a σ t :=
       hpos2
-    have he2' : c₂.nreg 241321 < (chainModel J.left).W.n := he2
+    have he2' := he2
     have hpp2' : ProperPos (chainModel J.left) (Qof P) P.n ⟨c₂.nreg 241321, c₂.nreg 241322⟩ := hpp2
     have e3 : c₃.nreg 241321 = c₂.nreg 241321 := k3 _ (by unfold eF sw; omega)
     have h3' : c₃.nreg 241322 = c₂.nreg 241322 := k3 _ (by unfold eF sw; omega)
     have hctx3 : ChainCtx P W c₃ CD₁ J.left :=
-      hctx2.transport (k3 _ (by unfold CD₁ eF sw; omega)) (fun a _ => by rw [hm3]) hA3.ge
+      hctx2.transport (k3 _ (by decide)) (fun a _ => by rw [hm3]) hA3.ge
     have eR3 : c₃.nreg eRD = 1 - c.nreg oD := (k3 _ (by unfold eRD eF sw; omega)).trans eR2
     have hK1 : evShotK (F (c₀.nreg (sw 5))) K = ShotList.shotCost (F (c₀.nreg (sw 5))) K + 50000 :=
       rfl
@@ -241,8 +239,7 @@ theorem evShot_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
       ⟨by unfold CD₁ sw; norm_num, by unfold CD₁ sw; norm_num, by norm_num, by norm_num, by norm_num,
         by norm_num, by unfold eRD sw; norm_num, by unfold eRD sw; norm_num⟩
       ⟨by unfold eA sw; norm_num, by unfold eA sw; norm_num⟩ (by rw [e3]; exact he2')
-      (by rw [e3, h3']; exact hpp2') (by rw [e3, h3', hpos2']; exact hay) hroom3) ?_ |>.mono
-      (by norm_num) (fun _ h => h)
+      (by rw [e3, h3']; exact hpp2') (by rw [e3, h3', hpos2']; exact hay) hroom3) ?_ |>.weaken
     rintro c₄ hI₄ hA₄ hA₄' ⟨harr, k4, hal4, hm4⟩
     unfold ArrAt at harr
     rw [e3, h3', eR3, hpos2'] at harr
@@ -250,22 +247,22 @@ theorem evShot_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
     have k4' : ∀ r, bandOf r ∉ oracleBands → (r < eA ∨ eA + 2 < r) → r ≠ ALLOC →
         c₄.nreg r = c₃.nreg r := fun r hr h hra => k4 r hr (by rcases h with h | h <;> omega)
           (by rcases h with h | h <;> omega) (by rcases h with h | h <;> omega) hra
-    have fr4 : EFr ShW c c₄ := fr3.trans ⟨fun r hr hX hra => k4' r hr (by
+    have fr4 := fr3.trans ⟨fun r hr hX hra => k4' r hr (by
       by_contra h; push Not at h; exact hX (Or.inr ⟨by unfold eF eA sw at *; omega,
         by unfold eA eNo sw at *; omega⟩)) hra, hal4, hm4⟩
     have eF4 : c₄.nreg eF = 1 := by
-      rw [k4' eF (not_oracle_sw (by unfold eF sw; norm_num) (by unfold eF sw; norm_num))
-        (by unfold eF eA sw; omega) (by unfold eF ALLOC sw; omega), v3, h1]
+      rw [k4' eF (not_oracle_sw (by decide) (by decide))
+        (by decide) (by decide), v3, h1]
     obtain ⟨hfA, hA1', hA0⟩ := harr
-    have hk04 : c₄.nreg K0 = 0 := (hK₀.fix hI₄).1
+    have hk04 := (hK₀.fix hI₄).1
     by_cases ha4 : c₄.nreg K0 < c₄.nreg eA
     · -- normalise the arrival position
       rw [hk04] at ha4
       have hfa1 : c₄.nreg eA = 1 := by omega
       obtain ⟨hpe, hppA, hArr⟩ := hA1' hfa1
       have hctx4 : ChainCtx P W c₄ CD₁ J.left := hctx3.transport (k4' _
-        (not_oracle_sw (by unfold CD₁ sw; norm_num) (by unfold CD₁ sw; norm_num))
-        (by unfold CD₁ eA sw; omega) (by unfold CD₁ ALLOC sw; omega)) hm4 hal4
+        (not_oracle_sw (by decide) (by decide))
+        (by decide) (by decide)) hm4 hal4
       refine (IRS.ifT (by rw [hk04]; exact ha4) (normS_irs (dsc := CD₁) (pe := eA + 1) (ph := eA + 2)
         (o := eNo) hI₄ (hK₀.fix hI₄) hctx4
         ⟨by unfold CD₁ sw; norm_num, by unfold CD₁ sw; norm_num, by unfold eA sw; norm_num,
@@ -280,23 +277,22 @@ theorem evShot_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
         (by rw [hA3] at hA₄'; omega))).mono
         (by norm_num) ?_
       rintro c₅ ⟨n1, n2, k5, hal5, hm5⟩
-      have k5' : ∀ r, bandOf r ∉ oracleBands → r ≠ eA + 2 → r ≠ eNo → r ≠ eNo + 1 → r ≠ ALLOC →
-          c₅.nreg r = c₄.nreg r := k5
+      have k5' := k5
       obtain ⟨hppN, hparN, hposN, hnz⟩ := nhgt_facts hppA
       have eA5 : c₅.nreg eA = 1 := by
-        rw [k5' eA (not_oracle_sw (by unfold eA sw; norm_num) (by unfold eA sw; norm_num))
-          (by unfold eA; omega) (by unfold eA eNo sw; omega) (by unfold eA eNo sw; omega)
-          (by unfold eA ALLOC sw; omega), hfa1]
+        rw [k5' eA (not_oracle_sw (by decide) (by decide))
+          (by decide) (by decide) (by decide)
+          (by decide), hfa1]
       have eF5 : c₅.nreg eF = 1 := by
-        rw [k5' eF (not_oracle_sw (by unfold eF sw; norm_num) (by unfold eF sw; norm_num))
-          (by unfold eF eA sw; omega) (by unfold eF eNo sw; omega) (by unfold eF eNo sw; omega)
-          (by unfold eF ALLOC sw; omega), eF4]
+        rw [k5' eF (not_oracle_sw (by decide) (by decide))
+          (by decide) (by decide) (by decide)
+          (by decide), eF4]
       refine ⟨⟨by rw [eF5], fun _ _ _ => eF5, fun _ => ⟨t, hFH.1, huniq t hFH, by rw [eA5],
         fun _ => ?_, fun h => absurd eA5 h⟩⟩, fr4.trans ⟨fun r hr hX hra => k5' r hr ?_ ?_ ?_ hra,
           hal5, hm5⟩⟩
       · rw [n1, n2]
         refine ⟨hpe, hppN, ?_, hnz⟩
-        rw [hparN]; exact hArr
+        rwa [hparN]
       · intro h; exact hX (Or.inr ⟨by rw [h]; unfold eF eA sw; omega, by rw [h]; unfold eA eNo sw; omega⟩)
       · intro h; exact hX (Or.inr ⟨by rw [h]; unfold eF eNo sw; omega, by rw [h]; omega⟩)
       · intro h; exact hX (Or.inr ⟨by rw [h]; unfold eF eNo sw; omega, by rw [h]⟩)

@@ -54,7 +54,7 @@ theorem phase1_exec {c : Config} (hw : WordsBounded W c) {g : GV} (hg : gOf c = 
   rw [hg] at hk1 hG1
   -- stage A
   obtain ⟨c2, k2, e2, hk2, hw2, hG2, hf2, T, hA2⟩ := stageA_exec (P := P) hw1 hG1
-    (by rw [hm1]; exact hmap) hpl.1 hμ hμN hO hR hV hL hEND
+    (by grind) hpl.1 hμ hμN hO hR hV hL hEND
   -- stage B1
   obtain ⟨c3, k3, e3, hk3, hw3, hf3, a, ha, hB3⟩ := stageB1_exec (P := P) hw2 hG2 hA2 hμ hO hR
     hV hEND
@@ -128,13 +128,13 @@ theorem phase1_exec {c : Config} (hw : WordsBounded W c) {g : GV} (hg : gOf c = 
     have hl := hA5.lev_lt ⟨w, hw⟩; have e := hA5.lev ⟨w, hw⟩
     simp only at e
     have hlw : c5.nmem (g.base 3 + w) < g.μ := by rw [e]; exact hl
-    simp only [boOf, blkOf]
+    simp [boOf, blkOf]
     rw [k56 (g.base 3 + w) (by unfold DMem; omega), k56 (g.base 36 + c5.nmem (g.base 3 + w))
       (by unfold DMem; omega), k56 (g.base 35 + c5.nmem (g.base 3 + w)) (by unfold DMem; omega)]
   have hkey : ∀ w, w < g.μ → c5.nmem (g.base 29 + c5.nmem (g.base 0 + w)) =
       keyOf' g c6.nmem w := fun w hw => by
     have := hA5.first_lt w hw
-    simp only [keyOf']
+    simp [keyOf']
     rw [k56 (g.base 0 + w) (by unfold DMem; omega), k56 (g.base 29 + c5.nmem (g.base 0 + w))
       (by unfold DMem; omega)]
   have hm06 : ∀ x, x < g.A0 → c6.nmem x = c.nmem x := fun x hx => by

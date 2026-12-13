@@ -40,15 +40,10 @@ theorem star_dual_enc {opp fp fpi : ℕ → ℕ} (hopp : ∀ d : Fin N, opp d = 
     by_cases h1 : e < N
     · exact ⟨.inl ⟨e, h1⟩, rfl⟩
     · by_cases h2 : e < 2 * N
-      · exact ⟨.inr (.inl ⟨e - N, by omega⟩), by simp only [enc]; omega⟩
-      · exact ⟨.inr (.inr ⟨e - 2 * N, by omega⟩), by simp only [enc]; omega⟩
+      · exact ⟨.inr (.inl ⟨e - N, by omega⟩), by simp [enc]; omega⟩
+      · exact ⟨.inr (.inr ⟨e - 2 * N, by omega⟩), by simp [enc]; omega⟩
   · rcases x with d | d | d
-    · show G.opp d = enc N (starOpp M (.inl d))
-      rw [(hSO d d.2).1, hopp]; rfl
-    · show G.opp (N + d) = enc N (starOpp M (.inr (.inl d)))
-      rw [(hSO d d.2).2.1]; rfl
-    · show G.opp (2 * N + d) = enc N (starOpp M (.inr (.inr d)))
-      rw [(hSO d d.2).2.2]; rfl
+    all_goals simp_all
   · rcases x with d | d | d
     · show G.rot d = enc N ((star M).fperm (.inl d))
       rw [(hSR d d.2).1, star_fperm_inl, hfp]; rfl
@@ -57,12 +52,7 @@ theorem star_dual_enc {opp fp fpi : ℕ → ℕ} (hopp : ∀ d : Fin N, opp d = 
     · show G.rot (2 * N + d) = enc N ((star M).fperm (.inr (.inr d)))
       rw [(hSR d d.2).2.2, star_fperm_inr_inr, hfpi]; rfl
   · rcases x with d | d | d
-    · show G.vert d = ((starFace M (.inl d) : Fin N) : ℕ)
-      rw [(hSF d d.2).1]; rfl
-    · show G.vert (N + d) = ((starFace M (.inr (.inl d)) : Fin N) : ℕ)
-      rw [(hSF d d.2).2.1]; rfl
-    · show G.vert (2 * N + d) = ((starFace M (.inr (.inr d)) : Fin N) : ℕ)
-      rw [(hSF d d.2).2.2, hfpi]; rfl
+    all_goals simp_all
 
 variable {T : SpanTree M} {a : F → Fin N} {ha : ∀ g, M.face (a g) = g}
 
@@ -132,9 +122,8 @@ theorem att_fun {att : ℕ → ℕ} (hlt : ∀ d : Fin N, att d < N)
   let rep : F → Fin N := fun g => Classical.choose (M.face_surj g)
   have hrep : ∀ g, M.face (rep g) = g := fun g => Classical.choose_spec (M.face_surj g)
   refine ⟨fun g => ⟨att (rep g), hlt _⟩, fun g => ?_, fun d => ?_⟩
-  · rw [hface (rep g) (hlt _), hrep]
-  · show att (rep (M.face d)) = att d
-    exact hconst _ _ (hrep _)
+  · simp_all
+  · grind
 
 end
 

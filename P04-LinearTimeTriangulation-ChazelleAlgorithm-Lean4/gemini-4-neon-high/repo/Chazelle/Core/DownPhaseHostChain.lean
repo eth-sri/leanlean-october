@@ -93,12 +93,11 @@ theorem arc_chain (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S)
       nk (interiorModel Q) S R + d ≤ nk (interiorModel Q) S R - 1 := by
   set M := interiorModel Q
   set N := nk M S R
-  set s := (g + 1) % N with hs
+  set s := (g + 1) % N
   have hsN : s < N := Nat.mod_lt _ (by omega)
   set kl := (i_l + N - s) % N with hkl
   have hklN : kl < N := Nat.mod_lt _ (by omega)
-  have hM : WalkAx M := walkAx_interiorModel hQ
-  have hF := hFam.2.1
+  have hM := walkAx_interiorModel hQ
   have hfin := hFam.1
   -- the key of chain vertex `0` is a cut
   obtain ⟨c, hc, p, p', t, t', hA, hB, ha, hb, hAB⟩ := hgc
@@ -125,8 +124,7 @@ theorem arc_chain (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S)
             rcases Nat.lt_or_ge (g + 1) N with h2 | h2
           · rw [Nat.mod_eq_of_lt h1, Nat.mod_eq_of_lt h2] at this; omega
           · rw [Nat.mod_eq_of_lt h1, show g + 1 = N by omega, Nat.mod_self] at this; omega
-          · omega
-          · omega
+          all_goals omega
         · have := e1.trans e2.symm
           rcases Nat.lt_or_ge ((i_l + (j - 1)) % N + 1) N with h1 | h1 <;>
             rcases Nat.lt_or_ge (g + 1) N with h2 | h2
@@ -143,7 +141,7 @@ theorem arc_chain (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S)
           rw [Nat.add_mod ((i_l + (j - 1)) % N) 1, Nat.mod_mod, ← Nat.add_mod]; ring_nf
         rw [e3] at hy
         exact hgaps (j - 1) (by omega) y hy0 hyn hy
-      exact not_arc_and_chord hM hF hfin hN2 hg hAG ⟨c, hc, p, p', t, t', hA, hB, ha, hb, hAB⟩
+      exact not_arc_and_chord hM hFam.2.1 hfin hN2 hg hAG ⟨c, hc, p, p', t, t', hA, hB, ha, hb, hAB⟩
   -- hence no wrap-around
   by_contra hwrap
   push Not at hwrap

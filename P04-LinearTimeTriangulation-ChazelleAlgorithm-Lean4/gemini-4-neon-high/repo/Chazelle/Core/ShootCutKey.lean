@@ -28,10 +28,8 @@ namespace ShootCut
 /-- An integer `m` with `x + m n ∈ (0, 2n)` for `x ∈ [0, n)` is `0` or `1`. -/
 theorem int01 {n x : ℝ} {m : ℤ} (hn : 0 < n) (hx0 : 0 ≤ x) (hxn : x < n) (h1 : 0 < x + m * n)
     (h2 : x + m * n < 2 * n) : m = 0 ∨ m = 1 := by
-  have a1 : (m : ℝ) > -1 := by
-    by_contra h; push Not at h; nlinarith
-  have a2 : (m : ℝ) < 2 := by
-    by_contra h; push Not at h; nlinarith
+  have a1 : (m : ℝ) > -1 := by nlinarith
+  have a2 : (m : ℝ) < 2 := by nlinarith
   have b1 : m > -1 := by exact_mod_cast a1
   have b2 : m < 2 := by exact_mod_cast a2
   omega
@@ -109,16 +107,16 @@ theorem e6_of_kpath {n : ℝ} (hn : 0 < n) :
     have hne' : ps ≠ [] := by rintro rfl; simp at hi
     have hlast : (pc :: ps).getLast hne = ps.getLast hne' := List.getLast_cons hne'
     rcases i with _ | i
-    · simp only [List.getElem_cons_zero]
+    · simp [List.getElem_cons_zero]
       rw [hlast]
       have hbp := hb pc (by simp)
-      have hbl := hb (ps.getLast hne') (by simp [List.getLast_mem])
+      have hbl := hb (ps.getLast hne') (by simp)
       exact sideInArc_unw hn hbp.1.1 hbp.1.2 hbl.2.1 hbl.2.2 hbp.2.1 hbp.2.2 hs he
         (KPath.last hp hne') hV (hp.lt hne') hT
-    · simp only [List.getElem_cons_succ]
+    · simp [List.getElem_cons_succ]
       rw [hlast]
-      exact e6_of_kpath hn hp (by linarith) (fun q hq => hb q (by simp [hq])) hne' i
-        (by simp at hi; omega)
+      exact e6_of_kpath hn hp (by linarith) (fun q hq => hb q (by grind)) hne' i
+        (by grind)
 
 /-- **A path of walk vertices** is a path of unwrapped keys. -/
 theorem kpath_of_upath {n : ℕ} : ∀ {u : ℕ} {ps : List Pc} {u' : ℕ}, UPath n u ps u' →

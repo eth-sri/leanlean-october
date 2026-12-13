@@ -48,7 +48,6 @@ section proofs
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 8000000 in
 theorem preB_exec {c : Config} (hw : WordsBounded W c) {ptr A : ℕ}
     (h65 : c.nreg 160065 = ptr) (h24 : c.nreg 160024 = 1) (h81 : c.nreg 160081 = 5)
     (hA : c.nreg ALLOC = A) (hW : ptr + 3 ≤ W) (hWA : A + 5 ≤ W) :
@@ -63,18 +62,16 @@ theorem preB_exec {c : Config} (hw : WordsBounded W c) {ptr A : ℕ}
   rw [hAl] at hA ⊢
   unfold preB
   exec_block
-  all_goals try (config_simp; (try simp only [h65, h24, h81, hA]); omega)
+  all_goals try (config_simp; (try simp [h65, h24, h81, hA]); omega)
   refine ⟨rfl, ‹_›, ?_, ?_, ?_, ?_, ?_, ?_, fun r a1 a2 a3 a4 a5 a6 a7 => ?_, rfl, rfl, rfl, rfl⟩
-  · config_simp; simp only [h65]
-  · config_simp; simp only [h65, h24]
-  · config_simp; simp only [h65, h24]
-  · config_simp; simp only [h65, h24]
-  · config_simp; simp only [hA]
-  · config_simp; simp only [hA, h81]
-  · simp only
-    repeat (rw [Machine.upd_other _ _ _ (by omega)])
+  · simp_all
+  · simp_all
+  · simp_all
+  · simp_all
+  · config_omega
+  · config_omega
+  · simp_all
 
-set_option maxHeartbeats 8000000 in
 theorem setupB_exec {c : Config} (hw : WordsBounded W c) :
     ∃ c' k, Exec P W setupB c c' k ∧ k = 9 ∧ WordsBounded W c' ∧
       rd c' bMerge 0 = c.nreg 160035 ∧ rd c' bMerge 1 = c.nreg 160036 ∧
@@ -93,7 +90,6 @@ theorem setupB_exec {c : Config} (hw : WordsBounded W c) :
   simp only
   repeat (rw [Machine.upd_other _ _ _ (by omega)])
 
-set_option maxHeartbeats 8000000 in
 theorem postB_exec {c : Config} (hw : WordsBounded W c) {E TD f prev ptr i j : ℕ}
     (hA : c.nreg ALLOC = E) (h37 : c.nreg 160037 = TD) (h8 : c.nreg 100008 = f)
     (h63 : c.nreg 160063 = prev) (h65 : c.nreg 160065 = ptr) (h62 : c.nreg 160062 = i)
@@ -112,21 +108,7 @@ theorem postB_exec {c : Config} (hw : WordsBounded W c) {E TD f prev ptr i j : �
   have hAl : ALLOC = 9999 := rfl
   rw [hAl] at hA ⊢
   unfold postB
-  exec_block
-  all_goals try (config_simp; (try simp only [hA, h65, h62, h64, h24, h80, h83, h84]); omega)
-  refine ⟨rfl, ‹_›, ?_, ?_, ?_, fun a ha => ?_, ?_, ?_, ?_, ?_, ?_,
-    fun r a1 a2 a3 a4 a5 a6 a7 => ?_, rfl, rfl, rfl⟩
-  · config_simp; simp only [hA, h37, h24, Machine.upd_apply]; split_ifs <;> omega
-  · config_simp; simp only [hA, h8, h24, Machine.upd_apply]; split_ifs <;> omega
-  · config_simp; simp only [hA, h63, h24, Machine.upd_apply]; split_ifs <;> omega
-  · config_simp; simp only [hA, h24, Machine.upd_apply]; split_ifs <;> first | omega
-  · config_simp; simp only [hA, h83]
-  · config_simp; simp only [hA]
-  · config_simp; simp only [h65, h84]
-  · config_simp; simp only [h62, h80]
-  · config_simp; simp only [h64, h24]
-  · simp only
-    repeat (rw [Machine.upd_other _ _ _ (by omega)])
+  exec_block_grind
 
 end proofs
 

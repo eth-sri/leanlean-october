@@ -56,19 +56,9 @@ theorem localK_lin (T Fg Da Dc : ℕ) :
 theorem genK_le (Fg D T : ℕ) : genK Fg D T ≤ κGen D * (Fg + T + 1) := by
   unfold genK κGen
   rw [localK_lin]
-  set A := localK 0 0 (D + 1) D
-  set B := 16 * (3 * (D + 1) + 1) with hB
-  have e1 : (3 * (D + 1) + 1) * (16 * Fg) = B * Fg := by rw [hB]; ring
-  have e2 : (A + B + 50000) * (Fg + T + 1) =
-      A * Fg + A * T + A + B * Fg + B * T + B + 50000 * Fg + 50000 * T + 50000 := by ring
-  rw [e1, e2]
-  have := Nat.zero_le (A * Fg)
-  have := Nat.zero_le (A * T)
-  have := Nat.zero_le (B * T)
-  omega
+  grind
 
-theorem dirOf_pm (v : ℕ) : dirOf v = 1 ∨ dirOf v = -1 := by
-  unfold dirOf; split_ifs <;> simp
+theorem dirOf_pm (v : ℕ) : dirOf v = 1 ∨ dirOf v = -1 := by grind [dirOf]
 
 /-! ## The contract -/
 
@@ -106,7 +96,7 @@ theorem genOK_mkG (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) :
   -- 1. the inputs of the local hit
   refine (IRS.seq (K₁ := 9) (K₂ := 42030 + (localK T Fg (D + 1) D + (269 + 2)))
     ((IRS.block gSetL hI₁ (gSet_ok _ _ (Nat.zero_le _))).mono (by simp [gSetL])
-      (fun _ h => h)) ?_).mono (by omega) (fun _ h => h)
+      (fun _ h => h)) ?_).weaken
   rintro c₂ hI₂ hA₂ hA₂' hc₂
   obtain ⟨v1, v2, v3, v4, v5, v6, v7, v8, v9, vo⟩ := gSet_val c₁.nmem c₁.nreg
   have g2 : ∀ q, (q < 241100 ∨ 241107 < q) → q ≠ accA → c₂.nreg q = c₁.nreg q := fun q h h' => by
@@ -137,18 +127,10 @@ theorem genOK_mkG (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) :
   have k3' : ∀ r, r ≠ lH → 241000 ≤ r → r < 242200 → (r < sw 720 ∨ sw 726 < r) →
       c₃.nreg r = c₂.nreg r := fun r h1 h2 h3 h4 =>
     k3 r (not_oracle_sw (by omega) (by omega)) h1 h4 (by unfold ALLOC; omega)
-  have s3D : c₃.nreg lD = 1 - c₁.nreg oD := by
-    rw [k3' lD (by unfold lD lH sw; omega) (by unfold lD sw; omega) (by unfold lD sw; omega)
-      (Or.inr (by unfold lD sw; omega))]; exact s2D
-  have s3N : c₃.nreg lN = 2 * J.left.m + 7 := by
-    rw [k3' lN (by unfold lN lH sw; omega) (by unfold lN sw; omega) (by unfold lN sw; omega)
-      (Or.inr (by unfold lN sw; omega))]; exact s2N
-  have s3T : c₃.nreg lT = 0 := by
-    rw [k3' lT (by unfold lT lH sw; omega) (by unfold lT sw; omega) (by unfold lT sw; omega)
-      (Or.inr (by unfold lT sw; omega))]; exact s2T
-  have s3A : c₃.nreg accA = 0 := by
-    rw [k3' accA (by unfold accA lH sw; omega) (by unfold accA sw; omega)
-      (by unfold accA sw; omega) (Or.inr (by unfold accA sw; omega))]; exact s2A
+  have s3D : c₃.nreg lD = 1 - c₁.nreg oD := by grind [lD, lH, sw]
+  have s3N : c₃.nreg lN = 2 * J.left.m + 7 := by grind [lN, lH, sw]
+  have s3T : c₃.nreg lT = 0 := by grind [lT, lH, sw]
+  have s3A : c₃.nreg accA = 0 := by grind [accA, lH, sw]
   have s3MD : c₃.nreg lMD = c₃.nreg MD₁ := by
     rw [k3' lMD (by unfold lMD lH sw; omega) (by unfold lMD sw; omega) (by unfold lMD sw; omega)
       (Or.inr (by unfold lMD sw; omega)), s2MD, hI₁.hin _ (by unfold IFix MD₁ sw; omega),
@@ -159,7 +141,7 @@ theorem genOK_mkG (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) :
       hI₃.hin _ (by unfold IFix CD₁ sw; omega)]
   have s3NF : c₃.nreg lNF = c₀.nreg (sw 3) := by
     rw [k3' lNF (by unfold lNF lH sw; omega) (by unfold lNF sw; omega) (by unfold lNF sw; omega)
-      (Or.inr (by unfold lNF sw; omega)), s2NF, hI₁.hin _ (by unfold IFix sw; omega)]
+      (Or.inr (by unfold lNF sw; omega)), s2NF, hI₁.hin _]
   -- 3. the local hit
   have hTBR₃ : c₃.nreg TBR = c₀.nreg TBR := hI₃.hin _ (by unfold IFix TBR sw; omega)
   have hTLR₃ : c₃.nreg TLR = c₀.nreg TLR := hI₃.hin _ (by unfold IFix TLR sw; omega)
@@ -198,7 +180,7 @@ theorem genOK_mkG (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) :
     ((localHit_irs (C := J.left) (N := N₁) (Mod := fun _ => J.left) (R₀ := J.left.radius)
       (L := ∅) (Da := D + 1) (Dc := D) (x := xs) (d := 1 - c₁.nreg oD)
       E.hsh E.hBs E.hXl hI₃ E.hK hL₃ E.hX E.hcap E.hOk₁ E.hsg₁ hAr hCh s3E s3H s3D he hkpp
-      (by rw [hposxs, hw2]; exact hay) hlocs hacc (by rw [s3T]; omega) rfl rfl s3N
+      (by rw [hposxs, hw2]; exact hay) hlocs hacc (by omega) rfl rfl s3N
       (by rw [hTLR₃]; show c₃.nreg ALLOC + localK T Fg (D + 1) D ≤ W; omega)).mono
         (by rw [hTLR₃]) (fun _ h => h)) ?_
   rintro c₄ hI₄ hA₄ hA₄' ⟨⟨L', hacc', -, hL', hgeo⟩, k4, hA₄'', m₄⟩
@@ -212,17 +194,13 @@ theorem genOK_mkG (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) :
   obtain ⟨hfree, hmem⟩ := hgeo hgeo'
   rw [hposxs, hrev] at hfree hmem hacc' hL'
   obtain ⟨hf1, hf0, hf⟩ := hacc'
-  have hflag : c₄.nreg accA = 1 := by
-    by_contra hne
-    have h0 : c₄.nreg accA = 0 := by omega
-    rw [hf0 h0] at hmem
-    exact hmem
+  have hflag : c₄.nreg accA = 1 := by grind
   obtain ⟨τm, hτm, hmin, -, -, -, -, habsH⟩ := hf hflag
   have hσ'' : -σ = 1 ∨ -σ = -1 := by rcases hσ' with h | h <;> rw [h] <;> norm_num
   have hτeq : τm = J.left.hitParam w (-σ) :=
     lh_min hσ'' (by rw [hw2]; exact ha₁) (fun t ht => by
       rcases hL' t ht with h | h
-      · exact absurd h (Set.notMem_empty t)
+      · simp_all
       · exact h) hfree hmem hτm hmin
   rw [hτeq] at habsH
   obtain ⟨gp, gn⟩ := genuine_iff_abs hσ' haD hwD hτ ha₁ hfree

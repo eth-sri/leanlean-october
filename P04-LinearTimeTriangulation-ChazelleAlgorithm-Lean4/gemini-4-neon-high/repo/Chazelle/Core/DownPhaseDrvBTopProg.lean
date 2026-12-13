@@ -80,41 +80,39 @@ def Bres (r : ℕ) : Bool := decide (r = 219302) || decide (r = 9999)
 /-- The registers `tArgs` writes. -/
 def Bargs (r : ℕ) : Bool := decide (210020 ≤ r ∧ r ≤ 210024) || decide (219300 ≤ r ∧ r ≤ 219307)
 
-theorem bres_false {r : ℕ} (h1 : r ≠ 219302) (h2 : r ≠ 9999) : Bres r = false := by
-  simp only [Bres, Bool.or_eq_false_iff, decide_eq_false_iff_not]; exact ⟨h1, h2⟩
+theorem bres_false {r : ℕ} (h1 : r ≠ 219302) (h2 : r ≠ 9999) : Bres r = false := by simp [Bres]; grind
 
 theorem bpre_false {r : ℕ} (h1 : r ≠ 212019) (h2 : r < 219300 ∨ 219303 < r) : Bpre r = false := by
-  simp only [Bpre, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega
+  simp [Bpre]; omega
 
 theorem bargs_false {r : ℕ} (h1 : r < 210020 ∨ 210024 < r) (h2 : r < 219300 ∨ 219307 < r) :
     Bargs r = false := by
-  simp only [Bargs, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega
+  simp [Bargs]; omega
 
 theorem inDrv_pre : DrvD.InDrv Bpre := by
   intro r hr
-  simp only [Bpre, Bool.or_eq_true, decide_eq_true_eq] at hr
+  simp [Bpre] at hr
   exact ⟨DrvD.mem_drvBands (by omega) (by omega), by unfold ALLOC; omega⟩
 
 theorem inDrv_args : DrvD.InDrv Bargs := by
   intro r hr
-  simp only [Bargs, Bool.or_eq_true, decide_eq_true_eq] at hr
+  simp [Bargs] at hr
   exact ⟨DrvD.mem_drvBands (by omega) (by omega), by unfold ALLOC; omega⟩
 
 theorem inDrv_drop : DrvD.InDrv (fun r => decide (200000 ≤ r ∧ r ≤ 200003)) := by
   intro r hr
-  simp only [decide_eq_true_eq] at hr
+  simp at hr
   exact ⟨DrvD.mem_drvBands (by omega) (by omega), by unfold ALLOC; omega⟩
 
 theorem inDrv_bld : DrvD.InDrv (fun r => decide (40000 ≤ r ∧ r ≤ 40004)) := by
   intro r hr
-  simp only [decide_eq_true_eq] at hr
+  simp at hr
   exact ⟨DrvD.mem_drvBands (by omega) (by omega), by unfold ALLOC; omega⟩
 
 section exec
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 1000000 in
 /-- `tPre`. -/
 theorem tPre_exec (c : Config) (hw : WordsBounded W c) (hW : 2 * P.n + 1 ≤ W) :
     ∃ c' k, Exec P W tPre c c' k ∧ k = 5 ∧ c'.nreg 212019 = c.nreg ALLOC ∧
@@ -125,12 +123,12 @@ theorem tPre_exec (c : Config) (hw : WordsBounded W c) (hW : 2 * P.n + 1 ≤ W) 
         c'.nreg 219303 = 2 * P.n) := by
     unfold tPre
     exec_block
-    all_goals try (config_simp; omega)
+    all_goals try (config_omega)
     refine ⟨rfl, ?_, ?_, ?_, ?_⟩
     all_goals config_simp
     all_goals (try rfl)
     all_goals omega
-  exact ⟨c', k, ex, hk, q.1, q.2.1, q.2.2.1, q.2.2.2, exec_frameB ex (by decide)⟩
+  exact ⟨c', k, ex, hk, q.1, q.2.1, q.2.2.1, q.2.2.2, exec_frameB ex⟩
 
 /-- **The reservation** of `5 R` words. -/
 theorem tRes_exec {c : Config} (hw : WordsBounded W c) {R : ℕ} (h03 : c.nreg 219303 = R)
@@ -148,12 +146,10 @@ theorem tRes_exec {c : Config} (hw : WordsBounded W c) {R : ℕ} (h03 : c.nreg 2
     obtain ⟨e', k, ex, hk, q⟩ : ∃ e' k, Exec P W tResBody e e' k ∧ k = 6 ∧
         (e'.nreg 219302 = j + 1 ∧ e'.nreg 9999 = c.nreg ALLOC + 5 * (j + 1)) := by
       unfold tResBody
-      exec_block
-      all_goals try (config_simp; (try simp only [h1, h3, h4']); omega)
-      refine ⟨rfl, ?_, ?_⟩ <;> config_simp <;> simp only [h1, h3, h4']; omega
-    have hf' : FrameB Bres e e' := exec_frameB ex (by decide)
+      exec_block_auto
+    have hf' : FrameB Bres e e' := exec_frameB ex
     have hnot : ∀ r, bandOf r ∉ DrvR.drvBands → r ≠ ALLOC → Bres r = false := fun r hr hra => by
-      simp only [Bres, Bool.or_eq_false_iff, decide_eq_false_iff_not]
+      simp [Bres]
       refine ⟨fun h => hr (by rw [h]; exact DrvD.mem_drvBands (by norm_num) (by norm_num)), hra⟩
     refine ⟨e', k, ex, ⟨ex.wb_right, q.1, (hf'.1 _ (by decide)).trans h2,
       (hf'.1 _ (by decide)).trans h3, by show e'.nreg 9999 = _; rw [q.2], hf.trans hf', hj⟩,
@@ -170,13 +166,12 @@ theorem tRes_exec {c : Config} (hw : WordsBounded W c) {R : ℕ} (h03 : c.nreg 2
       rw [h1, h2] at ht
       obtain ⟨e', k, ex, hI', RF', hk⟩ := key j e ht hI
       exact ⟨e', k, ex, ⟨j + 1, hI'⟩, RF', by omega, by rw [h1, hI'.2.1]; omega⟩) ⟨0, I0⟩
-  have hjR : j = R := by rw [h1, h2] at hx; omega
+  have hjR : j = R := by omega
   subst hjR
   refine ⟨c', k, ex, ?_, h4, hf, RFl⟩
   rw [h02] at hk
   simpa using hk
 
-set_option maxHeartbeats 2000000 in
 /-- `tArgs`. -/
 theorem tArgs_exec (c : Config) (hw : WordsBounded W c) {B₂ H MX K₂ : ℕ}
     (h19 : c.nreg 212019 = B₂) (h05 : c.nreg 210005 = H) (h18 : c.nreg 212018 = MX)
@@ -188,13 +183,9 @@ theorem tArgs_exec (c : Config) (hw : WordsBounded W c) {B₂ H MX K₂ : ℕ}
       (c'.nreg 210020 = B₂ ∧ c'.nreg 210021 = K₂ ∧ c'.nreg 210022 = B₂ + 6 * P.n ∧
         c'.nreg 210023 = c.nmem (H + 1) ∧ c'.nreg 210024 = 4 * MX) := by
     unfold tArgs
-    exec_block
-    all_goals try (config_simp; (try simp only [h19, h05, h18, h20]); omega)
-    refine ⟨rfl, ?_, ?_, ?_, ?_, ?_⟩ <;> config_simp <;> (try simp only [h19, h05, h18, h20]) <;>
-      (try omega)
-  exact ⟨c', k, ex, hk, q.1, q.2.1, q.2.2.1, q.2.2.2.1, q.2.2.2.2, exec_frameB ex (by decide)⟩
+    exec_block_grind
+  exact ⟨c', k, ex, hk, q.1, q.2.1, q.2.2.1, q.2.2.2.1, q.2.2.2.2, exec_frameB ex⟩
 
-set_option maxHeartbeats 1000000 in
 /-- `tDrop`. -/
 theorem tDrop_exec (c : Config) (hw : WordsBounded W c) :
     ∃ c' k, Exec P W tDrop c c' k ∧ k = 4 ∧ c'.nreg 200000 = c.nreg 210001 ∧
@@ -207,9 +198,8 @@ theorem tDrop_exec (c : Config) (hw : WordsBounded W c) :
     unfold tDrop
     exec_block
     refine ⟨rfl, ?_, ?_, ?_, ?_⟩ <;> config_simp
-  exact ⟨c', k, ex, hk, q.1, q.2.1, q.2.2.1, q.2.2.2, exec_frameB ex (by decide)⟩
+  exact ⟨c', k, ex, hk, q.1, q.2.1, q.2.2.1, q.2.2.2, exec_frameB ex⟩
 
-set_option maxHeartbeats 1000000 in
 /-- `tBld`. -/
 theorem tBld_exec (c : Config) (hw : WordsBounded W c) :
     ∃ c' k, Exec P W tBld c c' k ∧ k = 4 ∧ c'.nreg 40000 = c.nreg 210001 ∧
@@ -222,7 +212,7 @@ theorem tBld_exec (c : Config) (hw : WordsBounded W c) :
     unfold tBld
     exec_block
     refine ⟨rfl, ?_, ?_, ?_, ?_⟩ <;> config_simp
-  exact ⟨c', k, ex, hk, q.1, q.2.1, q.2.2.1, q.2.2.2, exec_frameB ex (by decide)⟩
+  exact ⟨c', k, ex, hk, q.1, q.2.1, q.2.2.1, q.2.2.2, exec_frameB ex⟩
 
 /-- `tOut`. -/
 theorem tOut_exec (c : Config) (hw : WordsBounded W c) :
@@ -233,7 +223,7 @@ theorem tOut_exec (c : Config) (hw : WordsBounded W c) :
     unfold tOut
     exec_block
     refine ⟨rfl, ?_⟩; config_simp
-  exact ⟨c', k, ex, hk, q, exec_frameB ex (by decide)⟩
+  exact ⟨c', k, ex, hk, q, exec_frameB ex⟩
 
 end exec
 

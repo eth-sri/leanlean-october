@@ -29,9 +29,8 @@ theorem labLay_good {g : GV} {W : ℕ} (hμ : g.μ ≤ g.N) (hO : g.bO + g.N ≤
   have b0 := g.base_eq 0; have b1 := g.base_eq 1; have b2 := g.base_eq 2; have b3 := g.base_eq 3
   have b4 := g.base_eq 4; have b5 := g.base_eq 5; have b48 := g.base_eq 48
   refine ⟨fun b n h => ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  all_goals simp only [labLay, Disj] at *
-  · rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-      refine ⟨?_, ?_, ?_, ?_⟩ <;> omega
+  all_goals simp [labLay, Disj] at *
+  · omega
   all_goals first | omega
 
 /-- The layout registers of the labelling. -/
@@ -50,7 +49,6 @@ section proofs
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 4000000 in
 theorem labS_exec {g : GV} {F : Type} [Fintype F] [DecidableEq F]
     {M : CombMap (Fin g.μ) F (Fin g.N)} {c : Config} (hw : WordsBounded W c) (hG : GR g c)
     (hmap : MapArrays c.nmem g.bO g.bR g.bV g.μ g.N M)
@@ -107,7 +105,7 @@ theorem labS_exec {g : GV} {F : Type} [Fintype F] [DecidableEq F]
   · rw [hfr.1 r (by unfold LScr Scr; unfold LabRG at hr; omega)]
     exact g1 r (by unfold LabRG at hr; omega)
   · rw [hfr.2.2.2.2 a (by
-      simp only [Lay.Written, hY, labLay]
+      simp [Lay.Written, hY, labLay]
       have : g.μ + 3 ≤ g.U := by omega
       omega), hm1]
   · have hx' : (Y.env c1.nmem).vb x ≠ 1 := by
@@ -116,9 +114,9 @@ theorem labS_exec {g : GV} {F : Type} [Fintype F] [DecidableEq F]
     have hy' : (Y.env c1.nmem).vb y ≠ 1 := by
       show view c1.nmem (g.base 48) g.μ y ≠ 1
       rw [view_lt hy, hm1]; exact h1y
-    have := hlab x y (by rw [hnv]; exact hx) (by rw [hnv]; exact hy) hx' hy'
+    have := hlab x y (by omega) (by omega) hx' hy'
     rw [henv] at this
-    simp only [labV, hY, labLay, view_lt hx, view_lt hy] at this
+    simp [labV, hY, labLay, view_lt hx, view_lt hy] at this
     exact this
 
 end proofs

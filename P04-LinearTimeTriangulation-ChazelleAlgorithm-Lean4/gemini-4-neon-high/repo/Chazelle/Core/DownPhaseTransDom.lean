@@ -73,10 +73,10 @@ theorem Top.filled_below_top (hQ : Q.Simple) (T : Top Q C) {z : Point} (hz : z �
   have hsub : f '' Icc 0 L ⊆ Q.boundaryᶜ := by
     rintro _ ⟨t, ht, rfl⟩ hb
     have := T.boundary_le_top hb
-    simp only [hf] at this
+    simp [hf] at this
     linarith [ht.1]
   have hw : f L ∉ Q.filled := Chazelle.Jordan.far_not_mem_filled Q (Or.inr (Or.inr (Or.inl (by
-    simp only [hf, hL]; linarith [le_abs_self z.2, neg_abs_le z.2]))))
+    simp [hf, hL]; linarith [le_abs_self z.2, neg_abs_le z.2]))))
   have hzT : z ∈ f '' Icc 0 L := ⟨0, ⟨le_rfl, hL0⟩, by simp [hf]⟩
   exact FactsInterior.subset_exterior hQ hpre hsub ⟨L, ⟨hL0, le_rfl⟩, rfl⟩ hw hzT hz
 
@@ -97,7 +97,7 @@ theorem Top.interior_sub_dom (hQ : Q.Simple) (T : Top Q C) :
     exact ⟨lt_of_le_of_lt hsq.1 this, lt_of_le_of_lt hsq.2 this⟩
   · obtain ⟨h1, h2, -⟩ := C.mem_slit_iff.1 hs
     have h3 := T.filled_below_top hQ hzf
-    have hzt : z = C.top := Prod.ext h1 (le_antisymm h3 h2)
+    have hzt := Prod.ext h1 (le_antisymm h3 h2)
     exact hzb (T.set_sub (hzt ▸ C.top_mem_set))
 
 /-- The last edge of `Q`. -/
@@ -116,8 +116,8 @@ theorem Top.boundary_dom (T : Top Q C) {z : Point} (hz : z ∈ Q.boundary) (hzD 
   subst him
   rw [T.last_edge] at hzi
   obtain ⟨s, hs0, hs1, rfl⟩ := Chazelle.Geometry.mem_segment_iff_lerp.1 hzi
-  have hm0 : C.vertex C.m = Q.vtx C.m := T.vertex_eq (by have := T.hm; omega)
-  have h00 : C.vertex 0 = Q.vtx 0 := T.vertex_eq T.n_pos
+  have hm0 := T.vertex_eq (by omega)
+  have h00 := T.vertex_eq T.n_pos
   refine ⟨s, ⟨?_, ?_⟩, rfl⟩
   · rcases hs0.lt_or_eq with h | h
     · exact h

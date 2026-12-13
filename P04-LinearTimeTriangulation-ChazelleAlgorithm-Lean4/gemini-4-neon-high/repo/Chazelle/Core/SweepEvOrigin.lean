@@ -43,7 +43,7 @@ variable {J : Merge.Junction}
 /-- **The point of the start key** (offset `Lst`) is the shared vertex. -/
 theorem start_key_pt (hP : J.P.Simple) :
     sidePt (chainModel J.whole).W ((gW J + Lst J) % (chainModel J.whole).W.n) 0 = J.shared := by
-  have hn : (chainModel J.whole).W.n = 2 * J.whole.m + 7 := cm_n J.whole
+  have hn := cm_n J.whole
   have hm : J.whole.m = J.m₁ + J.m₂ := rfl
   have hτ' := tpos_lt J.whole (J.m₁ + 2 * J.m₂)
   by_cases hlt : Lst J < lOff J
@@ -65,7 +65,7 @@ theorem start_key_pt (hP : J.P.Simple) :
 theorem Lst_lt_of_dom (hP : J.P.Simple) {p : ℕ} {t : ℝ} (hp : p < (chainModel J.whole).W.n)
     (ht0 : 0 ≤ t) (ht1 : t < 1) (hD : sidePt (chainModel J.whole).W p t ∈ J.right.dom) :
     (Lst J : ℝ) < oW J (p + t) := by
-  have hn : (chainModel J.whole).W.n = 2 * J.whole.m + 7 := cm_n J.whole
+  have hn := cm_n J.whole
   have hτw := tpos_lt J.whole J.m₁
   have hg : gW J < (chainModel J.whole).W.n := by unfold gW; omega
   have hvD : J.shared ∉ J.right.dom := fun h =>
@@ -89,7 +89,7 @@ theorem Lst_lt_of_dom (hP : J.P.Simple) {p : ℕ} {t : ℝ} (hp : p < (chainMode
         have h1' : D ≤ Lst J := by exact_mod_cast h1
         have h2' : Lst J < D + 1 := by exact_mod_cast h2
         omega
-      have ht : t = 0 := by rw [hDL] at hL; linarith
+      have ht : t = 0 := by simp_all
       have hpD : p = (gW J + Lst J) % (chainModel J.whole).W.n := by
         rw [← hDL, hDdef, add_dOf hg hp]
       rw [hpD, ht, start_key_pt hP] at hD
@@ -117,7 +117,7 @@ theorem origin_hit (hP : J.P.Simple) {c : Set Point} (hc : c ∈ Merge.augChords
   have hfree := whole_free_end hP haR hav hfr
   obtain ⟨hτ, hwD, hint⟩ := Merge.hit_of_freeAt J.whole (le_trans ha₂ J.right_top_le) hσ hfree
   obtain ⟨-, -, hint₂⟩ := Merge.hit_of_freeAt J.right ha₂ hσ hfr
-  exact ⟨hσ, hfree, hτ, hwD, hint, hint₂ _ hτ hlt⟩
+  simp_all
 
 /-- A point of the chord from a valid origin, off the domain of `C` and other than the origin, is
 the hit point. -/
@@ -142,7 +142,7 @@ theorem origin_not_stop (hP : J.P.Simple) {S₂ : Set (Set Point)}
     ¬ StopChord2 J S₂ (Merge.shoot J.whole a σ) := by
   obtain ⟨-, -, -, -, -, hwR⟩ := origin_hit hP hc ha haR hav hlt
   have key : ∀ b, b ∈ Merge.shoot J.whole a σ → b ∉ J.whole.dom → b ≠ a → b ∈ J.right.dom :=
-    fun b hb hbD hba => by rw [origin_end hP hc ha haR hav hlt hb hbD hba]; exact hwR
+    fun b hb hbD hba => by rwa [origin_end hP hc ha haR hav hlt hb hbD hba]
   have hset : ∀ b, b ∈ J.right.set → b ∉ J.whole.dom := fun b hb hd =>
     J.whole.not_mem_set_of_mem_dom hd (J.right_set_subset hb)
   rintro ((⟨σ', -, -, he⟩ | ⟨c', hc', b, σ', hb, hbR, -, he⟩) | ⟨σ', -, -, he⟩)
@@ -175,14 +175,14 @@ theorem origin_attach (hP : J.P.Simple) {S₂ : Set (Set Point)}
       sidePt (chainModel J.whole).W p t = rayPt a σ (J.whole.hitParam a σ) ∧
       (Lst J : ℝ) < oW J (p + t) ∧ sidePt (chainModel J.whole).W p t ≠ J.shared := by
   obtain ⟨-, hfree, -, hwD, -, hwR⟩ := origin_hit hP (hS₂ hc) ha haR hav hlt
-  have hM : WalkAx (chainModel J.whole) := FactsChain.walkAx J.whole hP
-  have he : Merge.shoot J.whole a σ ∈ F₂plus J S₂ := shoot_end_mem hc ha hfree
+  have hM := FactsChain.walkAx J.whole hP
+  have he := shoot_end_mem hc ha hfree
   have hadm := F₂plus_subset J hS₂ he
   have hw : rayPt a σ (J.whole.hitParam a σ) ∈ Merge.shoot J.whole a σ :=
     Geometry.right_mem_segment _ _
   obtain ⟨p, t, hA, hpt⟩ := endpoint_attach hM hadm hw hwD
   refine ⟨p, t, hA.1, hA.2.1, hA.2.2.1, hA, hpt,
-    Lst_lt_of_dom hP hA.1 hA.2.1 hA.2.2.1 (by rw [hpt]; exact hwR), fun h => ?_⟩
+    Lst_lt_of_dom hP hA.1 hA.2.1 hA.2.2.1 (by grind), fun h => ?_⟩
   rw [hpt] at h
   rw [h] at hwR
   exact J.right.not_mem_set_of_mem_dom hwR J.shared_mem_right
@@ -196,24 +196,7 @@ theorem chord_of_end {c c' : Set Point} (hc : c ∈ Merge.augChords J.right)
   obtain ⟨-, -, -, hR', -, -⟩ := right_hit_end hc' ha'
   obtain ⟨y, l, r, -, -, rfl, hl, hr⟩ := Merge.augChords_spec hc
   obtain ⟨y', l', r', -, -, rfl, hl', hr'⟩ := Merge.augChords_spec hc'
-  rw [hl, hr] at hR
-  rw [hl', hr'] at hR'
-  simp only at hR hR'
-  rcases ha with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  · rcases ha' with ⟨-, h⟩ | ⟨h, -⟩
-    · rw [hl, hl'] at h
-      obtain ⟨h1, h2⟩ := Prod.ext_iff.1 h
-      simp only at h1 h2
-      subst h1 h2
-      rw [show r = r' by linarith]
-    · norm_num at h
-  · rcases ha' with ⟨h, -⟩ | ⟨-, h⟩
-    · norm_num at h
-    · rw [hr, hr'] at h
-      obtain ⟨h1, h2⟩ := Prod.ext_iff.1 h
-      simp only at h1 h2
-      subst h1 h2
-      rw [show l = l' by linarith]
+  grind
 
 /-- **The chord from a valid origin determines the origin, the direction and the chord of `C₂`.** -/
 theorem origin_inj (hP : J.P.Simple) {c c' : Set Point} (hc : c ∈ Merge.augChords J.right)
@@ -269,8 +252,7 @@ theorem query_chord {Q : Polygon} {N : NF} {j : ℕ} (hj : j < 2 * N.nChords) :
     exact List.getElem_mem _
   · unfold endDir endOrigin
     by_cases h : j % 2 = 0
-    · exact Or.inl ⟨by simp [h], by simp [h]⟩
-    · exact Or.inr ⟨by simp [h], by simp [h]⟩
+    all_goals simp_all
 
 end Origin
 
@@ -280,11 +262,11 @@ theorem originTask : SweepEv.OriginTask := by
   have hS₂ : N.F (chainModel J.right) Q ⊆ Merge.augChords J.right := hN.1.2.1
   refine ⟨fun j hj haR hav hat hlt => ?_, fun j j' hj hj' haR hav _hat hlt haR' hav' _hat' hlt'
     heq => ?_⟩
-  · obtain ⟨hc, ha⟩ := query_chord (J := J) (Q := Q) hj
+  · obtain ⟨hc, ha⟩ := query_chord (J := J) hj
     exact ⟨origin_not_stop hP hS₂ (hS₂ hc) ha haR hav hat hlt,
       origin_attach hP hS₂ hc ha haR hav hlt⟩
-  · obtain ⟨hc, ha⟩ := query_chord (J := J) (Q := Q) hj
-    obtain ⟨hc', ha'⟩ := query_chord (J := J) (Q := Q) hj'
+  · obtain ⟨hc, ha⟩ := query_chord (J := J) hj
+    obtain ⟨hc', ha'⟩ := query_chord (J := J) hj'
     obtain ⟨-, hσ, hcc⟩ := origin_inj hP (hS₂ hc) (hS₂ hc') ha ha' haR hav hlt haR' hav' hlt' heq
     have hk := hN.2.1 (j / 2) (j' / 2) (by omega) (by omega) hcc
     have hpar : j % 2 = j' % 2 := by

@@ -52,12 +52,9 @@ theorem rinv_start (h : Rooted R K up dn ord pos prg pch) {σ : RS}
     exact absurd hact hact'
   i6 t _ _ _ := by
     refine ⟨?_, Or.inl rfl⟩
-    have : sz R prg pch σ.rem t ≤ R := by
-      classical
-      unfold sz sub
-      exact (Finset.card_filter_le _ _).trans (by rw [Finset.card_range])
+    have : sz R prg pch σ.rem t ≤ R := by grind [sz, sub]
     have := h.hR
-    simp only [Function.iterate_zero, id]
+    simp [Function.iterate_zero, id]
     omega
   i7 _ := ⟨fun e he => by rw [hrem e he]; omega, hact, hside⟩
   i8 hj := absurd hj (by norm_num)
@@ -84,10 +81,7 @@ theorem rounds_le_self (D K : ℕ) : rounds D K ≤ K := by
       · rcases ih with ih | ih
         · left; have := hstep_lt D _ hpos; omega
         · omega
-  have hK : (hstep D)^[K] K = 0 := by
-    rcases key K with h | h
-    · omega
-    · exact h
+  have hK : (hstep D)^[K] K = 0 := by grind
   exact Nat.find_min' _ hK
 
 end start
@@ -128,13 +122,13 @@ theorem roundsS_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB R
   have hf3 : DFr (A + 12) (A + 12 + 19 * R) c c3 :=
     DFr.nreg _ fun r hr _ => by
       unfold Prot at hr
-      simp only [hc2, hc1]
+      simp [hc2, hc1]
       rw [Machine.upd_other _ _ _ (by omega), Machine.upd_other _ _ _ (by omega),
         Machine.upd_other _ _ _ (by omega)]
   have m3 : c3.nmem = c.nmem := rfl
-  have r22 : c3.nreg 60022 = 0 := by simp only [hc3, hc2, hc1]; config_simp
-  have r23 : c3.nreg 60023 = 0 := by simp only [hc3, hc2, hc1]; config_simp
-  have r24 : c3.nreg 60024 = 0 := by simp only [hc3, hc2, hc1]; config_simp
+  have r22 : c3.nreg 60022 = 0 := by rfl
+  have r23 : c3.nreg 60023 = 0 := by rfl
+  have r24 : c3.nreg 60024 = 0 := by rfl
   have hI0 : RInv R K D (tv mB A R 3) (tv mB A R 4) (tv mB A R 5) (tv mB A R 6) 0
       (rsOf c3.nmem A R (c3.nreg 60024) (c3.nreg 60023)) (fun _ => ∅) (fun _ => 0) :=
     rinv_start h (fun e he => by

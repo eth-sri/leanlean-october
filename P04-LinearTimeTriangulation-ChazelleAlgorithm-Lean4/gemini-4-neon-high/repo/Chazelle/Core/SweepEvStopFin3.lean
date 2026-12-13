@@ -41,7 +41,6 @@ noncomputable def slfOff (P : Polygon) (J : Merge.Junction) (c : Config) (e h : 
 variable {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx} {Ok : Polygon → Model → Prop}
   {P : Polygon} {W : ℕ} {c₀ c : Config} {J : Merge.Junction} {N₁ N₂ : NF}
 
-set_option maxHeartbeats 4000000 in
 /-- **One comparison.** -/
 theorem slfCmp_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c₀ c) {ex hx y o : ℕ}
     (hr : 240000 ≤ ex ∧ ex < 250000 ∧ 240000 ≤ hx ∧ hx < 250000 ∧ 240000 ≤ y ∧ y < 250000)
@@ -56,13 +55,13 @@ theorem slfCmp_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
       (∀ r, bandOf r ∉ oracleBands → r ≠ o → r ≠ o + 1 → r ≠ ALLOC → c'.nreg r = c.nreg r) ∧
       c.nreg ALLOC ≤ c'.nreg ALLOC ∧ (∀ a, a < c.nreg ALLOC → c'.nmem a = c.nmem a)) := by
   have hgw := E.gw' hI
-  have k0 : c.nreg K0 = 0 := (E.hK.fix hI).1
+  have k0 := (E.hK.fix hI).1
   have hgn : gW J < (chainModel J.whole).W.n := by
     unfold gW; rw [cm_n]; have := tpos_lt J.whole J.m₁; omega
-  refine (callOff_irs (P := P) (C := J.whole) hI (E.ctxW' hI)
+  refine (callOff_irs (C := J.whole) hI (E.ctxW' hI)
     ⟨by unfold sw; omega, by unfold sw; omega, hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2.1,
       hr.2.2.2.2.2, by unfold K0 sw; omega, by unfold K0 sw; omega, by unfold cGW sw; omega,
-      by unfold cGW sw; omega⟩ ho hex hyn (by rw [hgw]; exact hgn) hpp
+      by unfold cGW sw; omega⟩ ho hex hyn (by omega) hpp
     (by rw [k0]; exact ⟨le_rfl, zero_lt_one, Nat.zero_le _⟩) h6 (fun _ => h6y) hroom).mono le_rfl ?_
   rintro c' ⟨b1, b2, fr, hA, hm⟩
   rw [hgw, k0] at b1 b2
@@ -70,7 +69,7 @@ theorem slfCmp_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
       (e : ℝ) + (chainModel J.whole).param (Qof P) ⟨e, h⟩ := fun _ _ => rfl
   have hy0 : off (chainModel J.whole).W.n (gW J : ℝ)
       ((chainModel J.whole).key (Qof P) ⟨c.nreg y, 0⟩) = v := by
-    rw [hk]; exact hv
+    rwa [hk]
   rw [hy0] at b1 b2
   exact ⟨b1, b2, fr, hA, hm⟩
 
@@ -103,15 +102,15 @@ theorem slfAnc_irs (hI : IInv W c₀ c) (k0 : c.nreg K0 = 0) (hb0 : c.nreg slfO 
   by_cases h0 : c.nreg K0 < c.nreg slfO
   · refine (IRS.ifT h0 (set1_irs hI hr hW)).mono (by norm_num) ?_
     rintro c' ⟨h1, h2, h3⟩
-    exact ⟨by omega, ⟨fun _ => Or.inl (by omega), fun _ => h1⟩, h2, h3⟩
-  · refine (IRS.ifF h0 ?_).mono le_rfl (fun _ h => h)
+    grind
+  · refine (IRS.ifF (K := 3) h0 ?_).weaken
     by_cases h4 : c.nreg K0 < c.nreg (slfO + 4)
     · refine (IRS.ifT h4 (set1_irs hI hr hW)).mono (by norm_num) ?_
       rintro c' ⟨h1, h2, h3⟩
-      exact ⟨by omega, ⟨fun _ => Or.inr (by omega), fun _ => h1⟩, h2, h3⟩
+      grind
     · refine (IRS.ifF h4 (set1_irs hI hr (by omega))).mono (by norm_num) ?_
       rintro c' ⟨h1, h2, h3⟩
-      exact ⟨by omega, ⟨fun h => by omega, fun h => by omega⟩, h2, h3⟩
+      simp_all
 
 /-- The facts of a position compared in the offsets step. -/
 def SlfPos (P : Polygon) (J : Merge.Junction) (c : Config) (e h : ℕ) : Prop :=
@@ -120,13 +119,12 @@ def SlfPos (P : Polygon) (J : Merge.Junction) (c : Config) (e h : ℕ) : Prop :=
 
 theorem SlfPos.congr {e h : ℕ} {c c' : Config} (hp : SlfPos P J c e h) (he : c'.nreg e = c.nreg e)
     (hh : c'.nreg h = c.nreg h) : SlfPos P J c' e h := by
-  unfold SlfPos at *; rw [he, hh]; exact hp
+  unfold SlfPos at *; rwa [he, hh]
 
 theorem slfOff_congr {e h : ℕ} {c c' : Config} (he : c'.nreg e = c.nreg e)
     (hh : c'.nreg h = c.nreg h) : slfOff P J c' e h = slfOff P J c e h := by
   unfold slfOff; rw [he, hh]
 
-set_option maxHeartbeats 4000000 in
 /-- **Comparing a position with the start and the base.** -/
 theorem slfCmp2_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c₀ c) {ex hx o : ℕ}
     (hr : 240000 ≤ ex ∧ ex < 250000 ∧ 240000 ≤ hx ∧ hx < 250000)
@@ -161,11 +159,8 @@ theorem slfCmp2_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c
   rw [slfOff_congr e1 h1] at b2
   refine ⟨b1.of_eq (fr2 o (band_sw_not ⟨by omega, by omega⟩) (by omega) (by omega)
     (by unfold ALLOC; omega)), b2, ⟨fun r hb hr' ha => ?_, hA₁.trans hA2, fun a ha => ?_⟩⟩
-  · simp only [not_and_or, not_le] at hr'
-    rw [fr2 r hb (by omega) (by omega) ha, fr1 r hb (by omega) (by omega) ha]
-  · rw [hm2 a (by omega), hm1 a ha]
+  all_goals grind
 
-set_option maxHeartbeats 8000000 in
 /-- **The offsets step.** -/
 theorem slfOffs_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c₀ c)
     (hp₀ : SlfPos P J c (oF0 + 1) (oF0 + 2)) (hp₁ : SlfPos P J c (a1F + 1) (a1F + 2))
@@ -185,38 +180,37 @@ theorem slfOffs_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c
   have k0 := (E.hK.fix hI).1
   unfold slfOffs
   refine IRS.seq (K₁ := 2 * 11008) (K₂ := 2 * 11008 + 5) (slfCmp2_irs E hI r0 hO
-    (by unfold oF0 slfO sw; omega) (by unfold oF0 slfO sw; omega) hp₀ (by omega)) ?_
+    (by decide) (by decide) hp₀ (by omega)) ?_
   rintro c₁ hI₁ hA₁ hA₁' ⟨b0, b3, fr1⟩
   have k1 : ∀ r, 240000 ≤ r → r < 250000 → (r < slfO ∨ slfO + 3 < r) → c₁.nreg r = c.nreg r :=
     fun r h1 h2 h3 => fr1.1 r (band_sw_not ⟨h1, h2⟩) (by omega) (by unfold ALLOC; omega)
-  have e1 := k1 (a1F + 1) r1.1 r1.2.1 (by unfold a1F slfO sw; omega)
-  have h1 := k1 (a1F + 2) r1.2.2.1 r1.2.2.2 (by unfold a1F slfO sw; omega)
+  have e1 := k1 (a1F + 1) r1.1 r1.2.1 (by decide)
+  have h1 := k1 (a1F + 2) r1.2.2.1 r1.2.2.2 (by decide)
   refine IRS.seq (K₁ := 2 * 11008) (K₂ := 5) (slfCmp2_irs E hI₁ r1
-    (o := slfO + 4) (by unfold slfO sw; omega)
-    (by unfold a1F slfO sw; omega) (by unfold a1F slfO sw; omega) (hp₁.congr e1 h1)
+    (o := slfO + 4) (by decide)
+    (by decide) (by decide) (hp₁.congr e1 h1)
     (by omega)) ?_
   rintro c₂ hI₂ hA₂ hA₂' ⟨b4, b7, fr2⟩
   rw [slfOff_congr e1 h1] at b4 b7
   have k2 : ∀ r, 240000 ≤ r → r < 250000 → (r < slfO + 4 ∨ slfO + 4 + 3 < r) →
       c₂.nreg r = c₁.nreg r :=
     fun r h1 h2 h3 => fr2.1 r (band_sw_not ⟨h1, h2⟩) (by omega) (by unfold ALLOC; omega)
-  have b0' := b0.of_eq (k2 slfO (by unfold slfO sw; omega) (by unfold slfO sw; omega) (by omega))
-  have b3' := b3.of_eq (k2 (slfO + 3) (by unfold slfO sw; omega) (by unfold slfO sw; omega)
+  have b0' := b0.of_eq (k2 slfO (by decide) (by decide) (by omega))
+  have b3' := b3.of_eq (k2 (slfO + 3) (by decide) (by decide)
     (by omega))
   refine (slfAnc_irs hI₂ (E.hK.fix hI₂).1 b0'.1 b4.1 (by omega)).mono le_rfl ?_
   rintro c₃ ⟨a1, a2, a3, a4⟩
   have hne : ∀ q, (q < slfA ∨ slfA < q) → c₃.nreg q = c₂.nreg q := fun q hq => a3 q (by omega)
-  refine ⟨b0'.of_eq (hne _ (by unfold slfO slfA sw; omega)),
-    b3'.of_eq (hne _ (by unfold slfO slfA sw; omega)),
-    b4.of_eq (hne _ (by unfold slfO slfA sw; omega)),
-    b7.of_eq (hne _ (by unfold slfO slfA sw; omega)), a1, ?_, ?_⟩
+  refine ⟨b0'.of_eq (hne _ (by decide)),
+    b3'.of_eq (hne _ (by decide)),
+    b4.of_eq (hne _ (by decide)),
+    b7.of_eq (hne _ (by decide)), a1, ?_, ?_⟩
   · rw [a2, b0'.2, b4.2]
   · refine (fr1.mono fun r hr => ?_).trans ((fr2.mono fun r hr => ?_).trans
       ⟨fun r _ hr _ => a3 r (fun h => hr (by subst h; unfold slfOffR slfA sw; omega)),
-        (a3 ALLOC (by unfold ALLOC slfA sw; omega)).ge,
+        (a3 ALLOC (by decide)).ge,
         fun a _ => by rw [a4]⟩)
-    · unfold slfOffR slfO sw at *; omega
-    · unfold slfOffR slfO sw at *; omega
+    all_goals (unfold slfOffR slfO sw at *; omega)
 
 end
 

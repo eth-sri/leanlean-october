@@ -37,14 +37,14 @@ theorem cross_sides {P : Polygon} (hP : P.Simple) {i : ℕ} (hi : i < P.n) {t₀
         (lerp (P.vtx i) (P.vtx ((i + 1) % P.n)) t₀).2) : Point) ∈ P.filled ↔
       (((lerp (P.vtx i) (P.vtx ((i + 1) % P.n)) t₀).1 + ε,
         (lerp (P.vtx i) (P.vtx ((i + 1) % P.n)) t₀).2) : Point) ∉ P.filled) := by
-  set u := P.vtx i with hu
-  set v := P.vtx ((i + 1) % P.n) with hv
+  set u := P.vtx i
+  set v := P.vtx ((i + 1) % P.n)
   set w := lerp u v t₀ with hw
   obtain ⟨r, hr, hstrip⟩ := Chazelle.Jordan.strip hP hi ht₀
   have hcont1 : Continuous (fun δ : ℝ => offset u v t₀ δ) := by unfold offset; fun_prop
   have hcont2 : Continuous (fun δ : ℝ => offset u v t₀ (-δ)) := by unfold offset; fun_prop
-  have h0 : offset u v t₀ 0 = w := by simp [offset, hw]
-  have h0' : offset u v t₀ (-0) = w := by simp [offset, hw]
+  have h0 : offset u v t₀ 0 = w := by simp_all
+  have h0' : offset u v t₀ (-0) = w := by simp_all
   have hev1 : ∀ᶠ δ in 𝓝[>] (0 : ℝ), offset u v t₀ δ ∈ ball w r :=
     (hcont1.tendsto 0).mono_left nhdsWithin_le_nhds (by rw [h0]; exact ball_mem_nhds w hr)
   have hev2 : ∀ᶠ δ in 𝓝[>] (0 : ℝ), offset u v t₀ (-δ) ∈ ball w r :=
@@ -52,11 +52,11 @@ theorem cross_sides {P : Polygon} (hP : P.Simple) {i : ℕ} (hi : i < P.n) {t₀
   obtain ⟨δ, hδs, hδ1, hδ2, hδ0⟩ := ((Chazelle.Jordan.edge_sides hP hi ht₀).and
     (hev1.and (hev2.and self_mem_nhdsWithin))).exists
   have hδ0' : (0 : ℝ) < δ := hδ0
-  have huv : u ≠ v := fun e => hh (by rw [e])
+  have huv : u ≠ v := by grind
   have hsq := Chazelle.Jordan.sqLen_pos huv
   -- the two half-disks
-  set Hp := ball w r ∩ {x | 0 < (1 : ℝ) * Chazelle.det u v x} with hHp
-  set Hm := ball w r ∩ {x | 0 < (-1 : ℝ) * Chazelle.det u v x} with hHm
+  set Hp := ball w r ∩ {x | 0 < (1 : ℝ) * Chazelle.det u v x}
+  set Hm := ball w r ∩ {x | 0 < (-1 : ℝ) * Chazelle.det u v x}
   have hpre : ∀ σ : ℝ, IsPreconnected (ball w r ∩ {x | 0 < σ * Chazelle.det u v x}) := fun σ =>
     ((convex_ball w r).inter (Chazelle.Jordan.convex_det_pos u v σ)).isPreconnected
   have hsub : ∀ σ : ℝ, ball w r ∩ {x | 0 < σ * Chazelle.det u v x} ⊆ P.boundaryᶜ := fun σ =>
@@ -91,7 +91,7 @@ theorem cross_sides {P : Polygon} (hP : P.Simple) {i : ℕ} (hi : i < P.n) {t₀
     have := hdet (-1); rw [show w.1 + -1 * ε = w.1 - ε by ring] at this; rw [this]; ring
   have hdp : Chazelle.det u v ((w.1 + ε, w.2) : Point) = -(ε * (v.2 - u.2)) := by
     have := hdet 1; rw [show w.1 + 1 * ε = w.1 + ε by ring] at this; rw [this]; ring
-  have hLR : offset u v t₀ δ ∈ P.filled ↔ offset u v t₀ (-δ) ∉ P.filled := hδs
+  have hLR := hδs
   rcases lt_or_gt_of_ne (sub_ne_zero.2 (Ne.symm hh)) with hneg | hpos
   · -- `v.2 < u.2`: the right neighbour is on the positive side
     have hpH : ((w.1 + ε, w.2) : Point) ∈ Hp := ⟨hp, by
@@ -111,7 +111,7 @@ theorem cross_sides {P : Polygon} (hP : P.Simple) {i : ℕ} (hi : i < P.n) {t₀
       show 0 < -1 * _; rw [hdp]; nlinarith⟩
     have e1 := FactsInterior.filled_iff_of_preconnected hP (hpre 1) (hsub 1) hmH hL
     have e2 := FactsInterior.filled_iff_of_preconnected hP (hpre (-1)) (hsub (-1)) hpH hR
-    rw [e1, e2]; exact hLR
+    rwa [e1, e2]
 
 variable {Q : Polygon} {C : Chain}
 
@@ -121,9 +121,9 @@ theorem sub_chord {y a b x : ℝ} (hab : a ≤ x ∧ x ≤ b)
     (ha : ((a, y) : Point) ∉ Q.filled \ Q.boundary) (hb : ((b, y) : Point) ∉ Q.filled \ Q.boundary)
     (hx : ((x, y) : Point) ∈ Q.filled \ Q.boundary) (hQ : Q.Simple) :
     ∃ a' b', a ≤ a' ∧ a' < x ∧ x < b' ∧ b' ≤ b ∧ IsHChordIn (Q.filled \ Q.boundary) y a' b' := by
-  have hDo : IsOpen (Q.filled \ Q.boundary) := Chazelle.Jordan.isOpen_filled_sdiff_boundary hQ
+  have hDo := Chazelle.Jordan.isOpen_filled_sdiff_boundary hQ
   have hcont : Continuous (fun t : ℝ => ((t, y) : Point)) := by fun_prop
-  have hclo : IsClosed {t : ℝ | ((t, y) : Point) ∉ Q.filled \ Q.boundary} :=
+  have hclo :=
     hDo.isClosed_compl.preimage hcont
   -- the left end
   set A := Icc a x ∩ {t : ℝ | ((t, y) : Point) ∉ Q.filled \ Q.boundary} with hA
@@ -132,7 +132,7 @@ theorem sub_chord {y a b x : ℝ} (hab : a ≤ x ∧ x ≤ b)
   have hAbdd : BddAbove A := ⟨x, fun t ht => ht.1.2⟩
   have ha'A := hAc.csSup_mem hAne hAbdd
   set a' := sSup A with ha'
-  have ha'x : a' < x := lt_of_le_of_ne ha'A.1.2 (fun e => ha'A.2 (by rw [e]; exact hx))
+  have ha'x : a' < x := by grind
   have hleft : ∀ t, a' < t → t ≤ x → ((t, y) : Point) ∈ Q.filled \ Q.boundary := by
     intro t ht1 ht2
     by_contra hn
@@ -145,7 +145,7 @@ theorem sub_chord {y a b x : ℝ} (hab : a ≤ x ∧ x ≤ b)
   have hBbdd : BddBelow B := ⟨x, fun t ht => ht.1.1⟩
   have hb'B := hBc.csInf_mem hBne hBbdd
   set b' := sInf B with hb'
-  have hxb' : x < b' := lt_of_le_of_ne hb'B.1.1 (fun e => hb'B.2 (by rw [← e]; exact hx))
+  have hxb' : x < b' := by grind
   have hright : ∀ t, x ≤ t → t < b' → ((t, y) : Point) ∈ Q.filled \ Q.boundary := by
     intro t ht1 ht2
     by_contra hn
@@ -180,10 +180,9 @@ theorem one_piece (hQ : Q.Simple) (T : Top Q C) (hh : (Q.vtx C.m).2 ≠ (Q.vtx 0
       ((e, y) : Point) ∈ closure (Q.filled \ Q.boundary) →
       ∃ s ∈ Ioo (0 : ℝ) 1, ((e, y) : Point) = lerp (Q.vtx C.m) (Q.vtx 0) s := by
     intro e hae heb hnD hcl
-    have hf : ((e, y) : Point) ∈ Q.filled :=
+    have hf :=
       closure_minimal (fun z hz => hz.1) (Chazelle.Jordan.isClosed_filled Q) hcl
-    have hbd : ((e, y) : Point) ∈ Q.boundary := by
-      by_contra h; exact hnD ⟨hf, h⟩
+    have hbd : ((e, y) : Point) ∈ Q.boundary := by simp_all
     exact T.boundary_dom hbd (hc.open_mem e hae heb)
   -- the parameter on `e_{n-1}` is determined by the height
   have hs_eq : ∀ e e' s s' : ℝ, ((e, y) : Point) = lerp (Q.vtx C.m) (Q.vtx 0) s →
@@ -193,13 +192,9 @@ theorem one_piece (hQ : Q.Simple) (T : Top Q C) (hh : (Q.vtx C.m).2 ≠ (Q.vtx 0
     have h2' := congrArg Prod.snd h'
     have h1 := congrArg Prod.fst h
     have h1' := congrArg Prod.fst h'
-    simp only [Chazelle.Geometry.lerp_fst, Chazelle.Geometry.lerp_snd] at h1 h1' h2 h2'
-    have hne : (Q.vtx 0).2 - (Q.vtx C.m).2 ≠ 0 := sub_ne_zero.2 (Ne.symm hh)
-    have hss : s = s' := by
-      have : (s - s') * ((Q.vtx 0).2 - (Q.vtx C.m).2) = 0 := by linarith
-      rcases mul_eq_zero.1 this with h | h
-      · linarith
-      · exact absurd h hne
+    simp [Chazelle.Geometry.lerp_fst, Chazelle.Geometry.lerp_snd] at h1 h1' h2 h2'
+    have hne := sub_ne_zero.2 (Ne.symm hh)
+    have hss : s = s' := by simp_all
     subst hss
     exact ⟨rfl, by linarith⟩
   -- closure points
@@ -238,7 +233,7 @@ theorem one_piece (hQ : Q.Simple) (T : Top Q C) (hh : (Q.vtx C.m).2 ≠ (Q.vtx 0
     obtain ⟨rfl, rfl⟩ := hs_eq _ _ _ _ e e'
     have hmn : C.m < Q.n := by have := T.hm; omega
     have hsucc : (C.m + 1) % Q.n = 0 := by rw [T.hm, Nat.mod_self]
-    have hh' : (Q.vtx C.m).2 ≠ (Q.vtx ((C.m + 1) % Q.n)).2 := by rw [hsucc]; exact hh
+    have hh' : (Q.vtx C.m).2 ≠ (Q.vtx ((C.m + 1) % Q.n)).2 := by rwa [hsucc]
     obtain ⟨ε₀, hε₀, hcross⟩ := cross_sides hQ hmn hs hh'
     rw [hsucc, ← e] at hcross
     set ε := min (ε₀ / 2) (min ((b₁ - a₁) / 2) ((b₂ - b₁) / 2)) with hεd
@@ -290,7 +285,7 @@ theorem chordFamily_pieces (T : Top Q C) {F₀ : Set (Set Point)}
     rw [hcab] at s1 s2
     exact one_piece hQ T hh hc h₁.1 h₂.1 s1 s2
   have hfin : (pieces Q F₀).Finite :=
-    Set.Finite.of_finite_image (hF₀.1.subset (by rintro _ ⟨d, hd, rfl⟩; exact hf d hd)) hinj
+    Set.Finite.of_finite_image (hF₀.1.subset (by grind)) hinj
   refine ⟨⟨hfin, fun d hd => hd.1, fun d hd => ?_⟩, ?_⟩
   · obtain ⟨c, hc, hdc⟩ := hd.2
     obtain ⟨h, hh', a, b, rfl⟩ := hF₀.2.2 c hc
@@ -298,7 +293,7 @@ theorem chordFamily_pieces (T : Top Q C) {F₀ : Set (Set Point)}
     have e := hdc (show ((a', y') : Point) ∈ hseg y' a' b' from ⟨rfl, le_rfl, hc'.lt.le⟩)
     refine ⟨h, by rw [← T.hP]; exact hh', a', b', ?_⟩
     rw [show y' = (C.P.vtx h).2 from e.1, T.hP]
-  · exact Set.ncard_le_ncard_of_injOn f (fun d hd => hf d hd) hinj hF₀.1
+  · exact Set.ncard_le_ncard_of_injOn f hf hinj hF₀.1
 
 end
 

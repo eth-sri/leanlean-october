@@ -49,11 +49,7 @@ def ClosedArc (a b x : ℝ) : Prop := sideInArc a b x ∨ x = a ∨ x = b
 /-- Facts about an interval `(A, B)` (keys in `[0, n)`) containing the key `0`. -/
 theorem cyc_zero {A B : ℝ} (hA0 : 0 ≤ A) (hAB : A ≠ B) (hi : sideInArc A B 0) : 0 < B ∧ B < A := by
   unfold sideInArc at hi
-  split_ifs at hi with h
-  · linarith [hi.1]
-  · rcases hi with hi | hi
-    · linarith
-    · exact ⟨hi, lt_of_le_of_ne (not_lt.1 h) (Ne.symm hAB)⟩
+  grind
 
 /-- Outside an interval `(A, B)` containing `0`. -/
 theorem cyc_zero_out {A B u : ℝ} (hBA : B < A) (h : ¬ sideInArc A B u) : B ≤ u ∧ u ≤ A := by
@@ -65,12 +61,7 @@ theorem cyc_zero_out {A B u : ℝ} (hBA : B < A) (h : ¬ sideInArc A B u) : B �
 /-- On the closed interval `[A, B]` containing `0` inside. -/
 theorem cyc_zero_closed {A B x : ℝ} (hBA : B < A) (h : ClosedArc A B x) : A ≤ x ∨ x ≤ B := by
   unfold ClosedArc sideInArc at h
-  rw [ite_eq_right (not_lt.2 hBA.le)] at h
-  rcases h with (h | h) | h | h
-  · exact Or.inl h.le
-  · exact Or.inr h.le
-  · exact Or.inl h.ge
-  · exact Or.inr h.le
+  grind
 
 /-- **Domination when `a'` is strictly inside `Aⱼ`** (keys rotated so that `a` is at `0`). -/
 theorem cyc_dom_open {A B A' B' x x' a' u : ℝ} (hA0 : 0 ≤ A) (_hB'0 : 0 ≤ B') (_hx0 : 0 ≤ x)
@@ -108,30 +99,10 @@ theorem cyc_dom_open {A B A' B' x x' a' u : ℝ} (hA0 : 0 ≤ A) (_hB'0 : 0 ≤ 
   constructor
   · intro h
     unfold sideInArc at h ⊢
-    rw [ite_eq_left ha'0]
-    split_ifs at h with hxx'
-    · rcases huj' with hu | hu <;> constructor <;> linarith [h.1, h.2]
-    · have hxA : A ≤ x := by
-        rcases h7 with h7 | h7
-        · exact h7
-        · exfalso; exact hxx (le_antisymm (by linarith) (not_lt.1 hxx'))
-      rcases h with h | h
-      · linarith
-      · rcases huj' with hu | hu <;> constructor <;> linarith
+    grind
   · intro h
     unfold sideInArc at h ⊢
-    rw [ite_eq_right (not_lt.2 ha'0.le)]
-    left
-    split_ifs at h with hxx'
-    · rcases huj' with hu | hu <;> linarith [h.1, h.2]
-    · rcases h with h | h
-      · rcases huj' with hu | hu <;> linarith
-      · have hxB : x ≤ B := by
-          rcases h7 with h7 | h7
-          · exfalso
-            exact hxx (le_antisymm (not_lt.1 hxx') (by linarith))
-          · exact h7
-        linarith
+    grind
 
 /-- **Domination when `a' = x'`** (keys rotated so that `a` is at `0`). -/
 theorem cyc_dom_same {A B x k u : ℝ} (hA0 : 0 ≤ A) (hAB : A ≠ B) (hi : sideInArc A B 0)
@@ -145,29 +116,10 @@ theorem cyc_dom_same {A B x k u : ℝ} (hA0 : 0 ≤ A) (hAB : A ≠ B) (hi : sid
   constructor
   · intro h
     unfold sideInArc at h ⊢
-    rw [ite_eq_left hk0]
-    split_ifs at h with hxk'
-    · rcases h7 with h7 | h7 <;> constructor <;> linarith [h.1, h.2]
-    · have hxA : A ≤ x := by
-        rcases h7 with h7 | h7
-        · exact h7
-        · exfalso; exact hxk (le_antisymm (by linarith) (not_lt.1 hxk'))
-      rcases h with h | h
-      · linarith
-      · constructor <;> linarith
+    grind
   · intro h
     unfold sideInArc at h ⊢
-    rw [ite_eq_right (not_lt.2 hk0.le)]
-    left
-    split_ifs at h with hkx
-    · linarith [h.1]
-    · rcases h with h | h
-      · exact h
-      · have hxB : x ≤ B := by
-          rcases h7 with h7 | h7
-          · exfalso; exact hxk (le_antisymm (not_lt.1 hkx) (by linarith))
-          · exact h7
-        linarith
+    grind
 
 /-- A start or an end version of `cyc_nosep`: the start of an interval is on the side of its
 interior points (with respect to two keys outside the interval). -/
@@ -219,8 +171,8 @@ theorem cyc_closed_side {a b y w k k' : ℝ} (hy : sideInArc a b y)
     (hw : ClosedArc a b w) (hk : ¬ sideInArc a b k) (hk' : ¬ sideInArc a b k') (hkk : k ≠ k')
     (hwk : w ≠ k) (hwk' : w ≠ k') :
     sideInArc k k' w ↔ sideInArc k k' y := by
-  have hyk : y ≠ k := fun h => hk (h ▸ hy)
-  have hyk' : y ≠ k' := fun h => hk' (h ▸ hy)
+  have hyk : y ≠ k := by grind
+  have hyk' : y ≠ k' := by grind
   rcases hw with hw | rfl | rfl
   · by_cases hyw : y = w
     · rw [hyw]
@@ -295,8 +247,7 @@ theorem closedArc_rot {n g a b x : ℝ} (hg0 : 0 ≤ g) (hgn : g < n) (ha0 : 0 �
   constructor
   · rintro (h | rfl | rfl)
     · exact Or.inl h
-    · exact Or.inr (Or.inl rfl)
-    · exact Or.inr (Or.inr rfl)
+    all_goals simp_all
   · rintro (h | h | h)
     · exact Or.inl h
     · exact Or.inr (Or.inl (off_inj hg0 hgn hx0 hxn ha0 han h))
@@ -319,14 +270,10 @@ theorem attach_key_cases (hM : WalkAx M) {e : Set Point} (he : e ∈ M.Adm) {pa 
     obtain ⟨h1, h2⟩ := attach_unique hM he h hq hpt
     rw [h1, h2]
   rcases ha with ha | ha <;> rcases hb with hb | hb
-  · exact absurd (ha.trans hb.symm) hAB
-  · rcases hx with hx | hx
-    · exact Or.inl (key pa ta hA (hx.trans ha.symm))
-    · exact Or.inr (key pb tb hB (hx.trans hb.symm))
-  · rcases hx with hx | hx
-    · exact Or.inr (key pb tb hB (hx.trans hb.symm))
-    · exact Or.inl (key pa ta hA (hx.trans ha.symm))
-  · exact absurd (ha.trans hb.symm) hAB
+  · simp_all
+  · grind
+  · grind
+  · simp_all
 
 /-- **The pruning lemma.**  Let `Aᵢ = (aᵢ, bᵢ)` and `Aⱼ = (aⱼ, bⱼ)` be two distinct arcs of the
 region `R` of the nonempty family `S`.  Let the admissible chord `e_a` be attached at `A`, with key
@@ -349,11 +296,11 @@ theorem prune (hM : WalkAx M) {S : Set (Set Point)} (_hS : S ⊆ M.Adm) (hfin : 
     (hxa : (px : ℝ) + tx ≠ pa + ta) (hxa' : (px : ℝ) + tx ≠ pa' + ta') :
     ¬ sideInArc aj bj (pa' + ta') ∧ ∀ y, sideInArc aj bj y →
       (sideInArc (pa + ta) (pa' + ta') (px + tx) ↔ sideInArc (pa + ta) (pa' + ta') y) := by
-  set n : ℝ := (M.W.n : ℝ) with hn
-  set ka : ℝ := (pa : ℝ) + ta with hkad
-  set ka' : ℝ := (pa' : ℝ) + ta' with hka'd
-  set kx : ℝ := (px : ℝ) + tx with hkxd
-  set kx' : ℝ := (px' : ℝ) + tx' with hkx'd
+  set n := (M.W.n : ℝ)
+  set ka := (pa : ℝ) + ta
+  set ka' := (pa' : ℝ) + ta'
+  set kx := (px : ℝ) + tx
+  set kx' := (px' : ℝ) + tx'
   obtain ⟨hka0, hkan⟩ := key_range hA
   obtain ⟨hka'0, hka'n⟩ := key_range hA'
   obtain ⟨hkx0, hkxn⟩ := key_range hX
@@ -362,12 +309,12 @@ theorem prune (hM : WalkAx M) {S : Set (Set Point)} (_hS : S ⊆ M.Adm) (hfin : 
   obtain ⟨hcaj, hcbj, hab'⟩ := WalkAx.arc_cuts hne hAj
   obtain ⟨hai0, hain, hbi0, hbin, -, hnoi, -⟩ := hAi
   obtain ⟨haj0, hajn, hbj0, hbjn, -, hnoj, -⟩ := hAj
-  have hkk : ka ≠ ka' := key_ne_of_attach hA hA' hAA'
-  have hxx : kx ≠ kx' := key_ne_of_attach hX hX' hXX'
+  have hkk := key_ne_of_attach hA hA' hAA'
+  have hxx := key_ne_of_attach hX hX' hXX'
   -- the two open arcs are disjoint
-  have hF1 : ¬ sideInArc ai bi aj := fun h => hnoi _ h hcaj
-  have hF1' : ¬ sideInArc ai bi bj := fun h => hnoi _ h hcbj
-  have hF1'' : ¬ sideInArc aj bj ai := fun h => hnoj _ h hcai
+  have hF1 : ¬ sideInArc ai bi aj := by grind
+  have hF1' : ¬ sideInArc ai bi bj := by grind
+  have hF1'' : ¬ sideInArc aj bj ai := by grind
   have disj : ∀ z, sideInArc ai bi z → ¬ sideInArc aj bj z := by
     intro z h1 h2
     rcases cyc_overlap hab hab' hij h1 h2 with h | h
@@ -387,13 +334,11 @@ theorem prune (hM : WalkAx M) {S : Set (Set Point)} (_hS : S ⊆ M.Adm) (hfin : 
   have crot := fun {a b x : ℝ} (ha0 : 0 ≤ a) (han : a < n) (hb0 : 0 ≤ b) (hbn : b < n)
       (hx0 : 0 ≤ x) (hxn : x < n) =>
     closedArc_rot (n := n) (g := ka) hka0 hkan ha0 han hb0 hbn hx0 hxn
-  have o0 : off n ka ka = 0 := WalkEmbed.off_self n ka
+  have o0 := WalkEmbed.off_self n ka
   have on0 : ∀ {x}, 0 ≤ x → 0 ≤ off n ka x := fun h => WalkEmbed.off_nonneg h hkan
-  have onn : ∀ {x}, x < n → off n ka x < n := fun h => WalkEmbed.off_lt h hka0
   have oinj : ∀ {x y}, 0 ≤ x → x < n → 0 ≤ y → y < n → off n ka x = off n ka y → x = y :=
     fun hx0 hxn hy0 hyn h => off_inj hka0 hkan hx0 hxn hy0 hyn h
-  have hi' : sideInArc (off n ka ai) (off n ka bi) 0 := by
-    rw [← o0]; exact (rot hai0 hain hbi0 hbin hka0 hkan).1 hka
+  have hi' : sideInArc (off n ka ai) (off n ka bi) 0 := by grind
   have habo : off n ka ai ≠ off n ka bi := fun h => hab (oinj hai0 hain hbi0 hbin h)
   -- (a) `a'` is not inside `Aⱼ`
   have ha'j : ¬ sideInArc aj bj ka' := by

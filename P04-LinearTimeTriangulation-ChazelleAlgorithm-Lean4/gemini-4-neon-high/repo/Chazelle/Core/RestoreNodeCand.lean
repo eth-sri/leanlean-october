@@ -43,7 +43,7 @@ theorem end_cand (hE : FGood E c₀) (hS : Stretch E.M Cα g g' L) {c : Set Poin
     rw [endM_param hS hd, endM_pos hS hd]
     unfold endCode
     split_ifs with hk
-    · exact ⟨rfl, rfl⟩
+    · simp_all
     · have h0 : t = 0 := by
         rw [key_pz] at hk; push Not at hk; exact le_antisymm hk ht0
       have e : (chainModel Cα).param (Qof E.P) ⟨g' + d, 0⟩ =

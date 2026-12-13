@@ -86,10 +86,7 @@ theorem qSet_exec (c : Config) (hw : WordsBounded W c) (h1 : c.nreg K1 = 1) {en 
       c'.nreg 120004 = c.nreg 140008 := by
     unfold qSet
     simp only [K1]
-    exec_block
-    all_goals first | omega | (config_simp; rw [h55, h1']; omega) | skip
-    refine ⟨rfl, ?_, by config_simp, by config_simp, by config_simp, by config_simp⟩
-    config_simp; rw [h55, h1']
+    exec_block_grind
   exact ⟨c', k, ex, hk, v0, v1, v2, v3, v4, exec_frameB ex wr_qSet⟩
 
 /-- The registers written by `qHit`. -/
@@ -119,11 +116,7 @@ theorem qHit_exec (c : Config) (hw : WordsBounded W c) (h1 : c.nreg K1 = 1)
       c₂.nreg 140222 = 1 ∧ c₂.nreg 140223 = e' ∧ c₂.nreg 140224 = h ∧
       ∀ r, (r < 140220 ∨ 140225 ≤ r) → c₂.nreg r = c₁.nreg r := by
     have w₁ := e₁.wb_right
-    exec_block
-    all_goals first | omega | skip
-    refine ⟨rfl, by config_simp, by config_simp, by config_simp, by config_simp; exact q06,
-      by config_simp; exact q36, fun r hr => ?_⟩
-    simp only [upd]; split_ifs <;> first | rfl | omega
+    exec_block_grind
   have ex : Exec P W qHit c c₂ (k₁ + k₂) := .seq e₁ e₂
   obtain ⟨ho1, ho2, ho3, ho4, ho5⟩ := hout
   have hnW : (chainModel C).W.n = 2 * C.m + 7 := chainModel_n C
@@ -173,7 +166,7 @@ theorem pieceK1_exec {O : OracleIface} (hV : O.Valid) (c : Config) (hw : WordsBo
   unfold pieceK1
   by_cases t0 : c.nreg 140237 < c.nreg K1
   · -- no query: no hit
-    have hN := hq0 (by rw [k1] at t0; omega)
+    have hN := hq0 (by omega)
     obtain ⟨x₁, c₁', r₁⟩ := hB.cand
     have hu := cand_union E.hσ c₁' (show Cand S z σ 0 0 from ⟨fun h => absurd h (by norm_num),
       fun _ => hN⟩)
@@ -181,7 +174,7 @@ theorem pieceK1_exec {O : OracleIface} (hV : O.Valid) (c : Config) (hw : WordsBo
     exact ⟨c, _, .ifLtN_true t0 (.skip hw), by omega, CandAt.of_cand hB.1 hu r₁,
       frame_of_frameB (FrameB.refl (fun _ => false) c) (fun r h => by simp at h) _,
       fun _ _ _ _ => rfl, E⟩
-  have hq : c.nreg 140237 = 1 := by rw [k1] at t0; omega
+  have hq : c.nreg 140237 = 1 := by omega
   obtain ⟨hyk, o, hoIn, hoLt, hrel⟩ := hq1 hq
   -- the origin is at the height of a vertex of `Q`
   obtain ⟨-, hzR, -, hhi, hzh⟩ : c.nreg 140234 = 1 ∧ |z.2| < C.radius ∧
@@ -192,7 +185,7 @@ theorem pieceK1_exec {O : OracleIface} (hV : O.Valid) (c : Config) (hw : WordsBo
   -- the query inputs
   obtain ⟨c₁, k₁, e₁, hk₁, v0, v1, v2, v3, v4, f₁⟩ := qSet_exec (P := P) c hw k1 h55 hWen
   have kq₁ : ∀ r, r ≠ 140350 → ¬ (120000 ≤ r ∧ r < 120005) → c₁.nreg r = c.nreg r :=
-    fun r h1 h2 => f₁.1 r (by simp [h1]; omega)
+    fun r h1 h2 => f₁.1 r (by grind)
   have hm₁ : c₁.nmem = c.nmem := f₁.2.2.1
   have hA₁ : c₁.nreg ALLOC = c.nreg ALLOC := kq₁ _ (by decide) (by simp [ALLOC])
   have hoIn₁ : QOriginIn c₁ (bandReg bOQuery 1) o := qOriginIn_copy hoIn v1 v2 v3
@@ -212,7 +205,7 @@ theorem pieceK1_exec {O : OracleIface} (hV : O.Valid) (c : Config) (hw : WordsBo
       ((c₁.nmem (c₁.nmem (rd c₁ bOQuery 0) + 2) : ℝ) + 1) ^ ((2 : ℝ) / 3) + 1)⌉₊ ≤ Kq
     rw [hm₁, hq0']; exact hcost
   obtain ⟨Hs, Cα, hCd, hCs⟩ := hCα
-  have hpost := post₂ Hs Cα o (by rw [hm₁, hq0']; exact hCd) hoIn₁
+  have hpost := post₂ Hs Cα o (by grind) hoIn₁
   have hdir₁ : dirOf (rd c₁ bOQuery 4) = σ := by show dirOf (c₁.nreg 120004) = σ; rw [v4, h08]
   rw [hdir₁] at hpost
   -- the frame of the query
@@ -225,10 +218,10 @@ theorem pieceK1_exec {O : OracleIface} (hV : O.Valid) (c : Config) (hw : WordsBo
   have k₂' : ∀ r, 140000 ≤ r → r < 160000 → c₂.nreg r = c₁.nreg r := fun r h1 h2 =>
     kq₂ r (band14 r h1 h2) (by unfold ALLOC; omega)
   have hE₂ : ShEnv P W H C z σ c₂ := by
-    refine ShEnv.of_agree E (fun r hr hra => ?_) (fun a ha => ?_) (by rw [← hA₁]; exact Fa1)
+    refine ShEnv.of_agree E (fun r hr hra => ?_) (fun a ha => ?_) (by omega)
     · have h14 : 140000 ≤ r ∧ r < 160000 := by unfold envR K1 ALLOC at hr; unfold ALLOC at hra; omega
       rw [k₂' r h14.1 h14.2, kq₁ r (by unfold envR K1 ALLOC at hr; omega) (by omega)]
-    · rw [Fm a (by rw [hA₁]; exact ha), hm₁]
+    · rw [Fm a (by omega), hm₁]
   have hSC : ∀ x ∈ S, InC C x := fun x hx => block_inC hw1 hp6 hp hx
   have htr := query_transfer (S := S) (z := z) E.hσ hrel (by rw [hCs]) hSC
   rw [hCs] at hpost
@@ -251,21 +244,21 @@ theorem pieceK1_exec {O : OracleIface} (hV : O.Valid) (c : Config) (hw : WordsBo
       FrameB (fun r => Bqh r || r == 140220) c₂ c₃ := by
     by_cases t1 : c₂.nreg 120005 < c₂.nreg K1
     · have hN := htr.2 (hpost.2 (by rw [k1₂] at t1; show c₂.nreg 120005 ≠ 1; omega))
-      obtain ⟨c₃, k, ex, hk, ca, -⟩ := cand0_exec (P := P) (C := C) c₂ w₂ hN
+      obtain ⟨c₃, k, ex, hk, ca, -⟩ := cand0_exec (C := C) c₂ w₂ hN
       exact ⟨c₃, _, .ifLtN_true t1 ex, by omega, ca, exec_frameB ex wr_c0⟩
     by_cases t2 : c₂.nreg K1 < c₂.nreg 120005
     · have hN := htr.2 (hpost.2 (by rw [k1₂] at t2; show c₂.nreg 120005 ≠ 1; omega))
-      obtain ⟨c₃, k, ex, hk, ca, -⟩ := cand0_exec (P := P) (C := C) c₂ w₂ hN
+      obtain ⟨c₃, k, ex, hk, ca, -⟩ := cand0_exec (C := C) c₂ w₂ hN
       exact ⟨c₃, _, .ifLtN_false t1 (.ifLtN_true t2 ex), by omega, ca, exec_frameB ex wr_c0⟩
     have hf : c₂.nreg 120005 = 1 := by rw [k1₂] at t1 t2; omega
     obtain ⟨t', hF', he'n, hXe⟩ := hpost.1 hf
     obtain ⟨hFz, hXz⟩ := htr.1 t' hF'
-    set X := rayPt (o.eval (Qof P) Cα σ) σ t' with hX
+    set X := rayPt (o.eval (Qof P) Cα σ) σ t'
     have hXS : X ∈ S := by rw [← hXz]; exact hFz.2.1
     have hXy : X.2 = z.2 := by rw [← hXz, rayPt_snd]
     set e' := rd c₂ bOQuery 6 with he'def
-    have hout := k1_hit (C := C) hD hQs hblk hw1 (by rw [hQn]; exact hxw) hp6 hp hdir hXS hXe
-      (by rw [hQn]; exact he'n) (by rw [hQn]; exact hhi) (by rw [hXy, hzh])
+    have hout := k1_hit (C := C) hD hQs hblk hw1 (by omega) hp6 hp hdir hXS hXe
+      (by omega) (by rw [hQn]; exact hhi) (by rw [hXy, hzh])
     rw [hQn] at hout
     obtain ⟨c₃, k, ex, hk, ca, f⟩ := qHit_exec (P := P) (C := C) (S := S) (X := X) c₂ w₂ k1₂ r50 r56
       r57 r58 rfl r36 hdir (by omega) hW2
@@ -296,16 +289,16 @@ theorem pieceK1_exec {O : OracleIface} (hV : O.Valid) (c : Config) (hw : WordsBo
         · exact Or.inl hb
         · exact Or.inr (Or.inl hb)) le_rfl
     have F3 : Frame oracleBands c₂ c₃ k₃ := frame_ob fc (fun r hr => by
-      simp only [Bqh, Bko, Bool.or_eq_true, beq_iff_eq, decide_eq_true_eq] at hr
+      simp [Bqh, Bko] at hr
       unfold bandOf ALLOC; omega) k₃
     have F4 : Frame oracleBands c₃ c₄ k₄ := frame_ob fm (fun r hr => by
-      simp only [Bmrg, Bk, Bool.or_eq_true, beq_iff_eq, decide_eq_true_eq] at hr
+      simp [Bmrg, Bk] at hr
       unfold bandOf ALLOC; omega) k₄
     have := ((F1.trans F2).trans F3).trans F4
-    simp only [Finset.union_self] at this
+    simp [Finset.union_self] at this
     exact this.mono le_rfl (by omega)
   · intro r h1 h2 hr
-    simp only [Wk1, Bool.or_eq_false_iff, decide_eq_false_iff_not, beq_eq_false_iff_ne] at hr
+    simp [Wk1] at hr
     rw [fm.1 r (by simp [Bmrg, Bk]; omega), fc.1 r (by simp [Bqh, Bko]; omega),
       k₂' r h1 h2, kq₁ r (by omega) (by omega)]
 

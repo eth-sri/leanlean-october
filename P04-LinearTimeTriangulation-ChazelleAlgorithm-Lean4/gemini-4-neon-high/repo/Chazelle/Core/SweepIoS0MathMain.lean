@@ -52,7 +52,7 @@ theorem case_C4 (hP : J.P.Simple) {Q : Polygon} {N₂ : NF} {T : ℕ → Option 
     ∃ j, j < 2 * N₂.nChords ∧ T j = some (pz, tz) ∧ endDir j = -σ ∧
       endOrigin J Q N₂ j ∈ J.right.set ∧ endOrigin J Q N₂ j ≠ J.shared ∧
       endOrigin J Q N₂ j ≠ J.right.top ∧ endOrigin J Q N₂ j = o := by
-  have hd : d = 1 ∨ d = -1 := by rcases ho with ⟨h, -⟩ | ⟨h, -⟩ <;> simp [h]
+  have hd : d = 1 ∨ d = -1 := by grind
   have ho2 : o.2 ≤ J.right.top.2 := J.right.snd_le_top_of_mem_set hoR
   have ho2' : o.2 ≤ J.whole.top.2 := ho2.trans J.right_top_le
   have key : ∀ j, j < 2 * N₂.nChords → endOrigin J Q N₂ j = o → endDir j = d →
@@ -60,8 +60,8 @@ theorem case_C4 (hP : J.P.Simple) {Q : Polygon} {N₂ : NF} {T : ℕ → Option 
         endOrigin J Q N₂ j ∈ J.right.set ∧ endOrigin J Q N₂ j ≠ J.shared ∧
         endOrigin J Q N₂ j ≠ J.right.top ∧ endOrigin J Q N₂ j = o := by
     intro j hj hoj hdj
-    obtain ⟨-, hm⟩ := hT j hj (by rw [hoj]; exact hoR) (by rw [hoj]; exact hov)
-      (by rw [hoj]; exact hot)
+    obtain ⟨-, hm⟩ := hT j hj (by grind) (by grind)
+      (by grind)
     rw [hoj, hdj] at hm
     rcases hTj : T j with _ | ⟨p, t⟩
     · rw [hTj] at hm
@@ -79,13 +79,10 @@ theorem case_C4 (hP : J.P.Simple) {Q : Polygon} {N₂ : NF} {T : ℕ → Option 
       have harr : Arrival (chainModel J.whole).W z (-σ) p t := arrival_of_attach hσ hatt hpt hev
       have hg : Genuine J.whole o d (J.whole.hitParam o d) :=
         (genuine_iff J.whole ho2' hd).2 ⟨hfo, rfl⟩
-      have h1 : Arrival (chainModel J.whole).W (rayPt o d (J.whole.hitParam o d)) d p t := by
-        rw [hoz, hdσ]; exact harr
-      have h2 : Arrival (chainModel J.whole).W (rayPt o d (J.whole.hitParam o d)) d pz tz := by
-        rw [hoz, hdσ]; exact hA
+      have h1 : Arrival (chainModel J.whole).W (rayPt o d (J.whole.hitParam o d)) d p t := by simp_all
+      have h2 : Arrival (chainModel J.whole).W (rayPt o d (J.whole.hitParam o d)) d pz tz := by simp_all
       obtain ⟨rfl, rfl⟩ := arrival_unique hP ho2' hd hg h1 h2
-      exact ⟨j, hj, hTj, by rw [hdj, hdσ], by rw [hoj]; exact hoR, by rw [hoj]; exact hov,
-        by rw [hoj]; exact hot, hoj⟩
+      grind
   obtain ⟨r, hr, rfl⟩ := hc
   obtain ⟨k, hk, hkr⟩ := List.mem_iff_getElem.1 hr
   have hck : N₂.chord k = r := by unfold NF.chord; rw [List.getD_eq_getElem _ _ hk, hkr]
@@ -125,7 +122,7 @@ theorem case_C3 (hP : J.P.Simple) {Q : Polygon} {N₂ : NF}
     · rw [hpt]; exact hsec
     · rw [hpt]; exact hev
   obtain ⟨r, hr, hre⟩ := List.mem_map.1 (hS.2.1 e he hstop pz tz hatt hLst)
-  simp only [Prod.mk.injEq] at hre
+  simp at hre
   obtain ⟨h1, h2, h3⟩ := hre
   refine ⟨r, hr, h1, h2, ?_⟩
   set o' := SweepIo.stopOrig J Q N₂ r.2.2.1 r.2.2.2.1 r.2.2.2.2 with ho'
@@ -178,12 +175,12 @@ theorem case_C3 (hP : J.P.Simple) {Q : Polygon} {N₂ : NF}
         · exact h
       · -- out of range: the slit top's vertical line
         push Not at hk
-        have h1' := endOrigin_big J Q N₂ (j := j) (by rw [hj2]; exact hk)
-        exact Prod.ext h1' (by rw [hey _ hme, hey _ htope])
+        have h1' := endOrigin_big J Q N₂ (j := j) (by omega)
+        exact Prod.ext h1' (by grind)
   -- the direction
   have hd'c : d' = 1 ∨ d' = -1 := dirOf_cases _
   rw [ho'top] at hsh
-  have hzs : z ∈ Merge.shoot J.whole J.right.top d' := by rw [hsh]; exact hze
+  have hzs : z ∈ Merge.shoot J.whole J.right.top d' := by simp_all
   unfold Merge.shoot at hzs
   obtain ⟨lam, hlam0, hlam1, hzl⟩ := Geometry.mem_segment_iff_lerp.1 hzs
   have hz1 := congrArg Prod.fst hzl
@@ -192,7 +189,6 @@ theorem case_C3 (hP : J.P.Simple) {Q : Polygon} {N₂ : NF}
   rw [rayPt_fst] at hw1
   have hτ' := Merge.hitParam_nonneg J.whole J.right.top d'
   refine ⟨?_, ho'top⟩
-  show d' = -σ
   rcases hd'c with h | h <;> rcases hσ with rfl | rfl <;> rw [h] at hz1 hτ' ⊢ <;>
     first | rfl | (exfalso; nlinarith [mul_nonneg hlam0 hτ']) | norm_num
 
@@ -218,7 +214,7 @@ theorem side0Math : Side0MathSpec := by
   have hzR := left_pt_right_dom J hP hzL hzv hz2
   obtain ⟨hpz, htz0, htz1, hpt, hsec⟩ := hA
   have hLst : (Lst J : ℝ) < oW J (pz + tz) :=
-    Lst_lt_of_dom hP hpz htz0 htz1 (by rw [hpt]; exact hzR)
+    Lst_lt_of_dom hP hpz htz0 htz1 (by grind)
   refine ⟨hLst.le, fun i hi => ?_⟩
   have hz₁ : z.2 ≤ J.left.top.2 := J.left.snd_le_top_of_mem_set hzL
   have hzD : z ∉ J.whole.dom := fun h =>
@@ -242,7 +238,7 @@ theorem side0Math : Side0MathSpec := by
       · exact (end_off_right J (hS₂ hc')).1
       · exact (end_off_right J (hS₂ hc')).2.1
     have hoD : o ∉ J.whole.dom := fun h => hoR' (J.mem_right_dom_of_whole ho2 h)
-    have hzo : z ≠ o := fun h => hoR' (h ▸ hzR)
+    have hzo : z ≠ o := by grind
     obtain ⟨hwo, hdσ, hoz, hT0, hends, hey⟩ :=
       along_end J (F₂plus_subset J hS₂ he) hσ hd hzD hoD hzo heo hfo hev
     have hze : z ∈ e := by rw [heo, ← hoz]; exact Geometry.right_mem_segment _ _
@@ -251,11 +247,11 @@ theorem side0Math : Side0MathSpec := by
     · -- (C3): a top chord
       subst hot
       right; right; left
-      have heo' : e = Merge.shoot J.whole J.right.top (-σ) := by rw [heo, hdσ]
-      have hfo' : FreeAt J.whole J.right.top (-σ) := by rw [← hdσ]; exact hfo
+      have heo' : e = Merge.shoot J.whole J.right.top (-σ) := by simp_all
+      have hfo' : FreeAt J.whole J.right.top (-σ) := by simp_all
       obtain ⟨r, hr, h1, h2, h3, h4⟩ := case_C3 J hP hN hstops hσ hzR he hfo' heo' hze
         (fun p hp hpD => hends p hp hpD) hey hc.2 hT0 hwo ⟨hpz, htz0, htz1, hpt, hsec⟩ hLst.le hev
-      exact ⟨r, hr, h1, h2, h3, by rw [h4, hwo]⟩
+      grind
     · rcases hkind with rfl | rfl | ⟨c, hc', hco⟩
       · exact absurd J.shared_mem_left hc.2
       · exact absurd rfl hot
@@ -263,8 +259,8 @@ theorem side0Math : Side0MathSpec := by
         right; right; right
         have hov : o ≠ J.shared := fun h => hc.2 (h ▸ J.shared_mem_left)
         obtain ⟨j, hj, hTj, hdj, h1, h2, h3, h4⟩ := case_C4 J hP htab hσ hzR hc' hco hfo hc.1
-          hov hot hdσ hoz ⟨hpz, htz0, htz1, hpt, hsec⟩ (by rw [← heo]; exact hev)
-        exact ⟨j, hj, hTj, hdj, h1, h2, h3, by rw [h4, hwo]⟩
+          hov hot hdσ hoz ⟨hpz, htz0, htz1, hpt, hsec⟩ (by grind)
+        grind
   · -- the ray starts in a region of `F₂⁺`
     rw [neg_neg] at hsec
     have hFam := chordFamily_hPoly J.whole (F₂plus_finite J hS₂f) (F₂plus_subset J hS₂)
@@ -279,8 +275,8 @@ theorem side0Math : Side0MathSpec := by
     obtain ⟨V, hV, hVray, hlab⟩ := query_right J hP hS₂ hS₂f hU hz2 hσ hray hc.1 hc.2
     obtain ⟨hil, hlo, hhi⟩ := hi
     have hlen : (logOf J (Qof P) N₂ ls).length = ls.length := List.length_map _
-    have hres := labels_of_log J hP hS₂ hS₂f hlog (i := i) (by rw [hlen]; exact hil) hpz htz0
-      htz1 hLst hlo (fun h => hhi (by rw [hlen] at h; exact h)) hU hface' V hV hlab
+    have hres := labels_of_log J hP hS₂ hS₂f hlog (i := i) (by omega) hpz htz0
+      htz1 hLst hlo (fun h => hhi (by omega)) hU hface' V hV hlab
     right; left
     exact ⟨hR2, V, hV, hres, hVray⟩
 

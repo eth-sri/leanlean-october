@@ -63,7 +63,7 @@ theorem downStepG (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S)
   have hTadm : T ⊆ I.Adm := fun c hc => by
     rcases hmem c hc with hcS | ⟨R, hR, hcR⟩
     · exact hFam.2.1 hcS
-    · exact (hloc R hR c hcR).1
+    · grind
   have hX1 : I.ChordFamily Q T := by
     refine ⟨hTfin, hTadm, fun c hc => ?_⟩
     rcases hmem c hc with hcS | ⟨R, hR, hcR⟩

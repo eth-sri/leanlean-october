@@ -43,7 +43,7 @@ theorem vertsIn_le_arcWt (Q : Polygon) (a b : ℝ) :
   refine ⟨hp, trivial, ?_⟩
   obtain ⟨t, h1, h2⟩ := ((cyc_open hin).and
     (Ioo_mem_nhdsGT (show (0 : ℝ) < 1 by norm_num))).exists
-  exact ⟨t, h2.1, h2.2, h1⟩
+  grind
 
 /-- **An arc weighs at most the weight of its region.** -/
 theorem arcWt_le_weight {Q : Polygon} (hQ : Q.Simple) {S : Set (Set Point)}
@@ -68,7 +68,7 @@ theorem region_arcs_nodup (r : ℕ) :
       Option.getD_some]
     exact List.nodup_range.filter _
   · rw [List.getD_eq_getElem?_getD]
-    simp only [BuildNF.buildNF, List.getElem?_map]
+    simp [BuildNF.buildNF, List.getElem?_map]
     rw [List.getElem?_eq_none (by simp; omega)]
     simp
 
@@ -78,8 +78,8 @@ theorem arcs_length_le (B : BaseCtx Q L E reg li) {r : ℕ}
     ((BuildNF.buildNF (interiorModel Q) Q L E).region r).arcs.length ≤
       (interiorModel Q).deg ((BuildNF.buildNF (interiorModel Q) Q L E).F (interiorModel Q) Q)
         (reg r) + 1 := by
-  set N := BuildNF.buildNF (interiorModel Q) Q L E with hN
-  set S := N.F (interiorModel Q) Q with hS
+  set N := BuildNF.buildNF (interiorModel Q) Q L E
+  set S := N.F (interiorModel Q) Q
   have hR := B.hregs.1.1 r hr
   obtain ⟨hfin, hcard⟩ := arcsPerRegion (interiorModel Q) Q S (Or.inr ⟨Q, B.hQ, rfl⟩) B.fam _ hR
   set f : ℕ → ℝ × ℝ := fun j => ((interiorModel Q).key Q (N.arc j).s,
@@ -101,7 +101,7 @@ theorem arcs_length_le (B : BaseCtx Q L E reg li) {r : ℕ}
   have h2 : (((N.region r).arcs.toFinset.image f : Finset (ℝ × ℝ)) : Set (ℝ × ℝ)) ⊆
       {ab : ℝ × ℝ | (interiorModel Q).IsArc S (reg r) ab.1 ab.2} := by
     intro ab hab
-    simp only [Finset.coe_image, List.coe_toFinset, Set.mem_image, mem_ofPred_eq] at hab
+    simp [Finset.coe_image, List.coe_toFinset, Set.mem_image, mem_ofPred_eq] at hab
     obtain ⟨j, hj, rfl⟩ := hab
     exact hmem j hj
   have h3 := Set.ncard_le_ncard h2 hfin
@@ -142,7 +142,7 @@ theorem regPts_length_le (B : BaseCtx Q L E reg li) {r : ℕ}
     rw [wlist_length, DownMath.regHost_pts]
     split_ifs
     · exact hlen
-    · rw [List.length_reverse]; exact hlen
+    · rwa [List.length_reverse]
   rw [hlenP]
   have hM := walkAx_interiorModel B.hQ
   have hnk := DownDrv.nk_le hM B.fam.2.1 B.fam.1 (reg r)
@@ -182,7 +182,7 @@ theorem arcCnt_le (B : BaseCtx Q L E reg li) {r : ℕ}
     (hwt _ hR))
   have hE : 0 < E.length := by rw [B.hperm.length_eq, List.length_range]; have := B.hK; omega
   have hA := DrvD.arcs_length (M := interiorModel Q) (Q := Q) (E := E) B.hK
-  have hjA' : j < (gapStarts (interiorModel Q) Q L E).length := by rw [← hA]; exact hjA
+  have hjA' : j < (gapStarts (interiorModel Q) Q L E).length := by omega
   obtain ⟨sn, s0, s1⟩ := evPos_ok B (DrvD.gs_lt_len hjA')
   obtain ⟨en, e0, e1⟩ := evPos_ok B (Nat.mod_lt (DrvD.gs (interiorModel Q) Q L E j + 1) hE)
   rw [← DrvD.arc_s B.hK hjA'] at sn s0 s1
@@ -207,7 +207,7 @@ theorem arcCnt_le (B : BaseCtx Q L E reg li) {r : ℕ}
         WalkAx.vertsIn (interiorModel Q) ((interiorModel Q).key Q s)
           ((interiorModel Q).key Q e) := by
       intro v hv
-      simp only [Finset.coe_Ioo, Set.mem_Ioo] at hv
+      simp [Finset.coe_Ioo, Set.mem_Ioo] at hv
       refine ⟨by rw [hn]; omega, ?_⟩
       unfold sideInArc; rw [ite_eq_left hk]
       have h1 : (s.edge : ℝ) + 1 ≤ v := by exact_mod_cast hv.1
@@ -250,7 +250,7 @@ theorem arcCnt_le (B : BaseCtx Q L E reg li) {r : ℕ}
     have hd : Disjoint (Finset.Ioo s.edge Q.n) (Finset.Ico 0 e.edge) := by
       rw [Finset.disjoint_left]
       intro v h1 h2
-      simp only [Finset.mem_Ioo, Finset.mem_Ico] at h1 h2
+      simp [Finset.mem_Ioo] at h1 h2
       omega
     rw [Finset.card_union_of_disjoint hd, Nat.card_Ioo, Nat.card_Ico] at this
     omega
@@ -266,7 +266,7 @@ theorem arcWt_zero (Q : Polygon) : (interiorModel Q).arcWt 0 0 = Q.n := by
     ext p
     simp only [mem_ofPred_eq, hn]
     constructor
-    · exact fun h => h.1
+    · omega
     · intro h
       refine ⟨h, trivial, 1 / 2, by norm_num, by norm_num, ?_⟩
       unfold sideInArc; rw [ite_eq_right (lt_irrefl _)]; left; positivity
@@ -283,13 +283,10 @@ theorem n_le_of_empty {Q : Polygon} (hQ : Q.Simple) {E : List ℕ} (hE : E = [])
   have hL : ChordTriplesOK I Q [] := ⟨⟨by simp, by simp, by simp⟩, by simp, by simp, by simp⟩
   have hNF : IsNF I Q N := DownMath.isNF_build hQ hL (by simp) (by simp)
   obtain ⟨-, -, -, reg, hRC, -, hAO, -⟩ := id hNF
-  have hA : N.arcs = [⟨0, ⟨0, 0⟩, ⟨0, 0⟩⟩] := by
-    show BuildNF.arcList I Q [] [] = _
-    unfold BuildNF.arcList
-    rw [ite_eq_left (show ([] : List (ℕ × ℕ × ℕ)).length = 0 from rfl)]
-  have h0 : 0 < N.arcs.length := by rw [hA]; simp
+  have hA : N.arcs = [⟨0, ⟨0, 0⟩, ⟨0, 0⟩⟩] := by rfl
+  have h0 : 0 < N.arcs.length := by simp_all
   obtain ⟨hreg, harc⟩ := hAO.1 0 h0
-  have ha : N.arc 0 = ⟨0, ⟨0, 0⟩, ⟨0, 0⟩⟩ := by unfold NF.arc; rw [hA]; rfl
+  have ha : N.arc 0 = ⟨0, ⟨0, 0⟩, ⟨0, 0⟩⟩ := by rfl
   rw [ha] at hreg harc
   have hk : I.key Q ⟨0, 0⟩ = 0 := by
     unfold Model.key Model.param; simp

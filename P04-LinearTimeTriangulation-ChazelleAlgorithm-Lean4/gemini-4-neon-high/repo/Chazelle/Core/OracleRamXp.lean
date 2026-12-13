@@ -69,9 +69,8 @@ theorem xpVtx_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) 
     ∃ c' k, Exec P W xpVtx c c' k ∧ k = 2 ∧ c'.nreg 120123 = 0 ∧ c'.nreg 120124 = c.nreg 120022 ∧
       (∀ r, r ≠ 120123 → r ≠ 120124 → c'.nreg r = c.nreg r) := by
   unfold xpVtx
-  exec_block
-  · omega
-  · exact ⟨rfl, by config_simp, by config_simp, fun r h1 h2 => by config_simp; upd_solve⟩
+  exec_block_auto
+  · simp_all
 
 theorem xpEdge_exec {P : Polygon} {W : ℕ} (hW : 4 * P.n + 8 ≤ W) {C : Chain} {V : QV}
     (hv : QVOK P C V) (c : Config) (hw : WordsBounded W c) (hq : QConst P V c)
@@ -107,7 +106,7 @@ theorem xpEdge_exec {P : Polygon} {W : ℕ} (hW : 4 * P.n + 8 ≤ W) {C : Chain}
       c₃.nreg 120126 = tci C (w - 6) ∧ (∀ r, r ≠ 120126 → c₃.nreg r = c₂.nreg r) := by
     have hm2 : c₂.nreg 120016 = C.m := by rw [R₂ _ (by decide), hq.m, hv.m]
     by_cases hlt : tj C (w - 6) < C.m
-    · refine ⟨_, _, .ifLtN_true (by rw [htj, hm2]; exact hlt) (Exec.copyN e₂.wb_right _ _),
+    · refine ⟨_, _, .ifLtN_true (by omega) (Exec.copyN e₂.wb_right _ _),
         by omega, ?_, fun r hr => ?_⟩
       · config_simp; rw [htj]; unfold tci; rw [ite_eq_left hlt]
       · config_simp; upd_solve
@@ -121,7 +120,7 @@ theorem xpEdge_exec {P : Polygon} {W : ℕ} (hW : 4 * P.n + 8 ≤ W) {C : Chain}
         · config_simp
           rw [R₂ _ (by decide), R₂ _ (by decide), hq.twoM, hq.one, htj, hv.m]
         · config_simp; upd_solve
-      refine ⟨c₃, _, .ifLtN_false (by rw [htj, hm2]; exact hlt) e₃, by omega, ?_, r₃⟩
+      refine ⟨c₃, _, .ifLtN_false (by omega) e₃, by omega, ?_, r₃⟩
       rw [v₃]; unfold tci; rw [ite_eq_right hlt]
   have hci := tci_lt C (w - 6)
   obtain ⟨c₄, e₄, v₄, r₄, -⟩ := add_exec (P := P) e₃.wb_right 120126 120126 120015 (by
@@ -137,17 +136,15 @@ theorem xpEdge_exec {P : Polygon} {W : ℕ} (hW : 4 * P.n + 8 ≤ W) {C : Chain}
       (c₆.nreg 120123 = 1 ∧ c₆.nreg 120124 = c₅.nreg 120126 ∧ c₆.nreg 120125 = c₅.nreg 120121 ∧
         ∀ r, r ≠ 120123 → r ≠ 120124 → r ≠ 120125 → c₆.nreg r = c₅.nreg r) := by
     have w₅ := e₅.wb_right
-    exec_block
-    · omega
-    · exact ⟨rfl, by config_simp, by config_simp, by config_simp,
-        fun r h1 h2 h3 => by config_simp; upd_solve⟩
+    exec_block_auto
+    · simp_all
   obtain ⟨x123, x124, x125, r₆⟩ := v₆
   have R : ∀ r, (r < 120123 ∨ 120127 < r) → c₆.nreg r = c.nreg r := fun r hr => by
     rw [r₆ r (by omega) (by omega) (by omega), r₅ r (by omega), r₄ r (by omega), r₃ r (by omega),
       R₂ r (by omega)]
   refine ⟨c₆, _, .seq e₁ (.seq e₂ (.seq e₃ (.seq e₄ (.seq e₅ e₆)))), by omega, x123, ?_, ?_, R⟩
   · rw [x124, v₅]; unfold eIdx; rw [Nat.add_comm]
-  · rw [x125, r₅ _ (by decide), r₄ _ (by decide), r₃ _ (by decide), R₂ _ (by decide)]
+  · simp_all
 
 open Classical in
 /-- **The class and symbolic point of the endpoint** `(w, h + 1)` (`w` in `120120`, `h` in
@@ -167,13 +164,13 @@ theorem xpS_exec {P : Polygon} {W : ℕ} (hW : 4 * P.n + 8 ≤ W) {C : Chain} {V
   obtain ⟨w, hwdef⟩ : ∃ w, c.nreg 120120 = w := ⟨_, rfl⟩
   rw [hwdef]
   by_cases h1 : w = 1
-  · obtain ⟨c₁, e₁, v₁, -⟩ := const_exec (P := P) hw 120122 0 (by omega)
+  · obtain ⟨c₁, e₁, v₁, -⟩ := const_exec hw 120122 0 (by omega)
     refine ⟨c₁, _, ifEq_eq_exec (by rw [hwdef, hq.one, h1]) e₁, by omega, ?_, ?_⟩
     · rw [v₁]; unfold xpClass; rw [ite_eq_left h1]
     · intro h; unfold xpClass at h; rw [ite_eq_left h1] at h; omega
-  obtain ⟨c₁, e₁, v₁, r₁⟩ := const_exec (P := P) hw 120126 3 (by omega)
+  obtain ⟨c₁, e₁, v₁, r₁⟩ := const_exec hw 120126 3 (by omega)
   by_cases h3 : w = 3
-  · obtain ⟨c₂, e₂, v₂, -⟩ := const_exec (P := P) e₁.wb_right 120122 2 (by omega)
+  · obtain ⟨c₂, e₂, v₂, -⟩ := const_exec e₁.wb_right 120122 2 (by omega)
     obtain ⟨k', ex', hk'⟩ := ifEq_ne_exec (a := 120120) (b := 120011)
       (S := .instr (.constN 120122 0))
       (by rw [hwdef, hq.one]; exact h1)
@@ -185,12 +182,11 @@ theorem xpS_exec {P : Polygon} {W : ℕ} (hW : 4 * P.n + 8 ≤ W) {C : Chain} {V
     · intro h; unfold xpClass at h; rw [ite_eq_right h1, ite_eq_left h3] at h; omega
   have hcl : xpClass w = 1 := by unfold xpClass; rw [ite_eq_right h1, ite_eq_right h3]
   rw [hcl]
-  obtain ⟨c₂, e₂, v₂, r₂⟩ := const_exec (P := P) e₁.wb_right 120122 1 (by omega)
+  obtain ⟨c₂, e₂, v₂, r₂⟩ := const_exec e₁.wb_right 120122 1 (by omega)
   have hq₂ : QConst P V c₂ := hq.congr fun r h1' h2' => by
     rw [r₂ r (by omega), r₁ r (by omega)]
-  have x120 : c₂.nreg 120120 = w := by rw [r₂ _ (by decide), r₁ _ (by decide), hwdef]
-  have x121 : c₂.nreg 120121 = c.nreg 120121 := by rw [r₂ _ (by decide), r₁ _ (by decide)]
-  -- the class-1 part
+  have x120 : c₂.nreg 120120 = w := by simp_all
+  have x121 : c₂.nreg 120121 = c.nreg 120121 := by simp_all
   obtain ⟨c₃, k₃, e₃, hk₃, v₃, s₃⟩ : ∃ c₃ k₃, Exec P W
       (.ifLtN 120120 120028 xpVtx (.ifLtN 120120 120029 xpEdge xpVtx)) c₂ c₃ k₃ ∧ k₃ ≤ 23 ∧
       c₃.nreg 120122 = 1 ∧ SymPtIn c₃ 120123 (xpSym C V P.n w (c.nreg 120121)) := by
@@ -198,7 +194,7 @@ theorem xpS_exec {P : Polygon} {W : ℕ} (hW : 4 * P.n + 8 ≤ W) {C : Chain} {V
         d.nreg 120122 = 1 → d.nreg 120022 = V.tv → ∃ d' k, Exec P W xpVtx d d' k ∧ k = 2 ∧
           d'.nreg 120122 = 1 ∧ SymPtIn d' 120123 (xpSym C V P.n w (c.nreg 120121)) := by
       intro hn d hd h22 htv
-      obtain ⟨d', k, ex, hk, a1, a2, a3⟩ := xpVtx_exec (P := P) d hd (by omega)
+      obtain ⟨d', k, ex, hk, a1, a2, a3⟩ := xpVtx_exec d hd (by omega)
       refine ⟨d', k, ex, hk, by rw [a3 _ (by decide) (by decide)]; exact h22, ?_⟩
       unfold xpSym; rw [ite_eq_right hn]
       exact ⟨a1, by rw [a2, htv]⟩
@@ -206,8 +202,8 @@ theorem xpS_exec {P : Polygon} {W : ℕ} (hW : 4 * P.n + 8 ≤ W) {C : Chain} {V
     · obtain ⟨d', k, ex, hk, a, b⟩ := vtxcase (by omega) c₂ e₂.wb_right v₂ hq₂.tv
       exact ⟨d', _, .ifLtN_true (by rw [x120, hq₂.six]; exact h6) ex, by omega, a, b⟩
     by_cases hE : w < 2 * V.m + 6
-    · obtain ⟨d', k, ex, hk, a1, a2, a3, a4⟩ := xpEdge_exec (P := P) hW hv c₂ e₂.wb_right hq₂
-        (by rw [x120]; omega) (by rw [x120]; exact hE)
+    · obtain ⟨d', k, ex, hk, a1, a2, a3, a4⟩ := xpEdge_exec hW hv c₂ e₂.wb_right hq₂
+        (by omega) (by omega)
       refine ⟨d', _, .ifLtN_false (by rw [x120, hq₂.six]; exact h6)
         (.ifLtN_true (by rw [x120, hq₂.tEnd]; exact hE) ex), by omega,
         by rw [a4 _ (by omega), v₂], ?_⟩
@@ -316,33 +312,18 @@ theorem clsDec_exec {P : Polygon} {W : ℕ} (hW : 3 ≤ W) {v0 v2 : ℕ} (hv0 : 
         (c.nreg 120122 = 2 ∧ v2 = 1)) := by
   unfold clsDec
   by_cases h0 : c.nreg 120122 < 1
-  · obtain ⟨c₁, e₁, v₁, -⟩ := const_exec (P := P) hw 120128 v0 (by omega)
-    refine ⟨c₁, _, .ifLtN_true (by rw [hone]; exact h0) e₁, by omega, by rw [v₁]; exact hv0, ?_⟩
-    rw [v₁]; constructor
-    · intro h; exact Or.inl ⟨by omega, h⟩
-    · rintro (⟨-, h⟩ | ⟨h, -⟩ | ⟨h, -⟩)
-      · exact h
-      · omega
-      · omega
+  · obtain ⟨c₁, e₁, v₁, -⟩ := const_exec hw 120128 v0 (by omega)
+    refine ⟨c₁, _, .ifLtN_true (by omega) e₁, by omega, by rw [v₁]; exact hv0, ?_⟩
+    omega
   by_cases h1 : c.nreg 120122 < 2
   · obtain ⟨c₁, k₁, e₁, hk₁, b₁, v₁⟩ := hS1 (by omega)
-    refine ⟨c₁, _, .ifLtN_false (by rw [hone]; exact h0) (.ifLtN_true (by rw [htwo]; exact h1) e₁),
+    refine ⟨c₁, _, .ifLtN_false (by omega) (.ifLtN_true (by omega) e₁),
       by omega, b₁, ?_⟩
-    rw [v₁]; constructor
-    · intro h; exact Or.inr (Or.inl ⟨by omega, h⟩)
-    · rintro (⟨h, -⟩ | ⟨-, h⟩ | ⟨h, -⟩)
-      · omega
-      · exact h
-      · omega
-  · obtain ⟨c₁, e₁, v₁, -⟩ := const_exec (P := P) hw 120128 v2 (by omega)
-    refine ⟨c₁, _, .ifLtN_false (by rw [hone]; exact h0) (.ifLtN_false (by rw [htwo]; exact h1) e₁),
+    grind
+  · obtain ⟨c₁, e₁, v₁, -⟩ := const_exec hw 120128 v2 (by omega)
+    refine ⟨c₁, _, .ifLtN_false (by omega) (.ifLtN_false (by omega) e₁),
       by omega, by rw [v₁]; exact hv2, ?_⟩
-    rw [v₁]; constructor
-    · intro h; exact Or.inr (Or.inr ⟨by omega, h⟩)
-    · rintro (⟨h, -⟩ | ⟨h, -⟩ | ⟨-, h⟩)
-      · omega
-      · omega
-      · exact h
+    omega
 
 /-- The class-`1` point and the constants after `xpS`. -/
 theorem after_xp {P : Polygon} {W : ℕ} (hW : 4 * P.n + 8 ≤ W) {C : Chain} {V : QV}
@@ -351,9 +332,9 @@ theorem after_xp {P : Polygon} {W : ℕ} (hW : 4 * P.n + 8 ≤ W) {C : Chain} {V
       c₁.nreg 120122 = xpClass (c.nreg 120120) ∧
       (xpClass (c.nreg 120120) = 1 →
         SymPtIn c₁ 120123 (xpSym C V P.n (c.nreg 120120) (c.nreg 120121))) := by
-  obtain ⟨c₁, k₁, e₁, hk₁, f₁, v₁, s₁⟩ := xpS_exec (P := P) hW hv c hw hq
+  obtain ⟨c₁, k₁, e₁, hk₁, f₁, v₁, s₁⟩ := xpS_exec hW hv c hw hq
   exact ⟨c₁, k₁, e₁, hk₁, f₁, hq.frame f₁ fun r h1 h2 => by
-    simp only [BX, decide_eq_false_iff_not, not_and, not_le]; omega, v₁, s₁⟩
+    simp [BX, not_le]; omega, v₁, s₁⟩
 
 /-- **`z.1 < x`.** -/
 theorem gtZS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 4 * P.n + 8 ≤ W) {C : Chain}
@@ -384,20 +365,12 @@ theorem gtZS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 4 * P.n + 8 ≤
         refine ⟨c₃, _, .ifLtN_true (by rw [hq₁.two]; exact hk2) (.seq e₂ e₃), by omega,
           by rw [v₃]; exact b₂, ?_⟩
         rw [v₃, g₂, hzo]
-        simp only [SignTest]
+        simp [SignTest]
         rfl)
   refine ⟨c₂, _, .seq e₁ e₂, by omega, exec_frameB (.seq e₁ e₂) wr_gtZS, b₂, ?_⟩
   rw [v₂, v₁]
   unfold EndGtZ
-  have := xpClass_le (c.nreg 120120)
-  constructor
-  · rintro (⟨-, h⟩ | ⟨h1, h2⟩ | ⟨h1, -⟩)
-    · omega
-    · exact Or.inr ⟨h1, h2⟩
-    · exact Or.inl h1
-  · rintro (h | ⟨h1, h2⟩)
-    · exact Or.inr (Or.inr ⟨h, rfl⟩)
-    · exact Or.inr (Or.inl ⟨h1, h2⟩)
+  grind
 
 /-- **`x < z.1`.** -/
 theorem ltZS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 4 * P.n + 8 ≤ W) {C : Chain}
@@ -432,20 +405,12 @@ theorem ltZS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 4 * P.n + 8 ≤
         refine ⟨c₃, _, .ifLtN_true (by rw [hq₁.two]; exact hk2) (.seq e₂ e₃), by omega,
           by rw [v₃]; exact b₂, ?_⟩
         rw [v₃, g₂, hzo]
-        simp only [SignTest]
+        simp [SignTest]
         rfl)
   refine ⟨c₂, _, .seq e₁ e₂, by omega, exec_frameB (.seq e₁ e₂) wr_ltZS, b₂, ?_⟩
   rw [v₂, v₁]
   unfold EndLtZ
-  have := xpClass_le (c.nreg 120120)
-  constructor
-  · rintro (⟨h1, -⟩ | ⟨h1, h2⟩ | ⟨-, h⟩)
-    · exact Or.inl h1
-    · exact Or.inr ⟨h1, h2⟩
-    · omega
-  · rintro (h | ⟨h1, h2⟩)
-    · exact Or.inl ⟨h, rfl⟩
-    · exact Or.inr (Or.inl ⟨h1, h2⟩)
+  simp_all
 
 /-- **`x < x_D`.** -/
 theorem ltDS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 4 * P.n + 8 ≤ W) {C : Chain}
@@ -468,22 +433,14 @@ theorem ltDS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 4 * P.n + 8 ≤
         (.regs 120123) (.edge 120051 120023) (.vtx 120022) c₁ e₁.wb_right (by decide) (by decide)
         (by decide) hpt rfl rfl hl (show (SymPt.onEdge _ _).Lt P.n from
           ⟨by rw [x51]; exact heD, by rw [hq₁.hz]; exact hv.hz_lt⟩) (by rw [hq₁.tv]; exact htv)
-      obtain ⟨c₃, e₃, v₃, -⟩ := copy_exec (P := P) e₂.wb_right 120128 10010
+      obtain ⟨c₃, e₃, v₃, -⟩ := copy_exec e₂.wb_right 120128 10010
       refine ⟨c₃, _, .seq e₂ e₃, by omega, by rw [v₃]; exact b₂, ?_⟩
       rw [v₃, g₂]
-      simp only [SignTest, SymPt.eval, xpX, xe, x51, hq₁.hz])
+      simp [SignTest, SymPt.eval, xpX, xe, x51, hq₁.hz])
   refine ⟨c₂, _, .seq e₁ e₂, by omega, exec_frameB (.seq e₁ e₂) wr_ltDS, b₂, ?_⟩
   rw [v₂, v₁]
   unfold EndLtD
-  have := xpClass_le (c.nreg 120120)
-  constructor
-  · rintro (⟨h1, -⟩ | ⟨h1, h2⟩ | ⟨-, h⟩)
-    · exact Or.inl h1
-    · exact Or.inr ⟨h1, h2⟩
-    · omega
-  · rintro (h | ⟨h1, h2⟩)
-    · exact Or.inl ⟨h, rfl⟩
-    · exact Or.inr (Or.inl ⟨h1, h2⟩)
+  simp_all
 
 /-- **`x_D < x`.** -/
 theorem gtDS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 4 * P.n + 8 ≤ W) {C : Chain}
@@ -506,22 +463,14 @@ theorem gtDS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 4 * P.n + 8 ≤
         (.edge 120051 120023) (.regs 120123) (.vtx 120022) c₁ e₁.wb_right (by decide) (by decide)
         (by decide) rfl hpt rfl (show (SymPt.onEdge _ _).Lt P.n from
           ⟨by rw [x51]; exact heD, by rw [hq₁.hz]; exact hv.hz_lt⟩) hl (by rw [hq₁.tv]; exact htv)
-      obtain ⟨c₃, e₃, v₃, -⟩ := copy_exec (P := P) e₂.wb_right 120128 10010
+      obtain ⟨c₃, e₃, v₃, -⟩ := copy_exec e₂.wb_right 120128 10010
       refine ⟨c₃, _, .seq e₂ e₃, by omega, by rw [v₃]; exact b₂, ?_⟩
       rw [v₃, g₂]
-      simp only [SignTest, SymPt.eval, xpX, xe, x51, hq₁.hz])
+      simp [SignTest, SymPt.eval, xpX, xe, x51, hq₁.hz])
   refine ⟨c₂, _, .seq e₁ e₂, by omega, exec_frameB (.seq e₁ e₂) wr_gtDS, b₂, ?_⟩
   rw [v₂, v₁]
   unfold EndGtD
-  have := xpClass_le (c.nreg 120120)
-  constructor
-  · rintro (⟨-, h⟩ | ⟨h1, h2⟩ | ⟨h1, -⟩)
-    · omega
-    · exact Or.inr ⟨h1, h2⟩
-    · exact Or.inl h1
-  · rintro (h | ⟨h1, h2⟩)
-    · exact Or.inr (Or.inr ⟨h, rfl⟩)
-    · exact Or.inr (Or.inl ⟨h1, h2⟩)
+  grind
 
 end
 

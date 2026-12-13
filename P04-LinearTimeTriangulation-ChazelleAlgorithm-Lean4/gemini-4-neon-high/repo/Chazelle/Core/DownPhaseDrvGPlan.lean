@@ -94,7 +94,7 @@ theorem runLeaves_gaps {n C p a ℓ : ℕ} (hC : 1 ≤ C) (hn : 2 ≤ n) (hℓ :
         lastEnd (runLeaves n C p a ℓ) e ≤ p + ℓ - 1) := by
   have hu : (a + 1) % n < n := Nat.mod_lt _ (by omega)
   by_cases h3 : ℓ < 3
-  · left; exact ⟨by unfold runLeaves; rw [ite_eq_left h3], Or.inl h3⟩
+  · grind [runLeaves]
   by_cases hdg : Degen n a ℓ
   · left
     refine ⟨?_, Or.inr hdg⟩
@@ -112,19 +112,19 @@ theorem runLeaves_gaps {n C p a ℓ : ℕ} (hC : 1 ≤ C) (hn : 2 ≤ n) (hℓ :
   · obtain ⟨g1, g2⟩ := chunks_gaps hC (ℓ - 2) (p + 1) ((a + 1) % n) e (p + 2 - e) (by omega) he
       (by omega)
     rw [g2]
-    exact ⟨g1, by omega, by omega⟩
+    grind
   · by_cases h1 : n - 1 - (a + 1) % n = 0
     · have h2 : 1 ≤ ℓ - 2 - (n - (a + 1) % n) := by omega
       rw [h1, chunks_zero, List.nil_append]
       obtain ⟨g1, g2⟩ := chunks_gaps hC (ℓ - 2 - (n - (a + 1) % n)) (p + 1 + (n - (a + 1) % n)) 0
         e (p + 2 - e) h2 (by omega) (by omega)
       rw [g2]
-      exact ⟨g1, by omega, by omega⟩
+      grind
     · obtain ⟨g1, g2⟩ := chunks_gaps hC (n - 1 - (a + 1) % n) (p + 1) ((a + 1) % n) e (p + 2 - e)
         (by omega) he (by omega)
       by_cases h2 : ℓ - 2 - (n - (a + 1) % n) = 0
       · rw [h2, chunks_zero, List.append_nil, g2]
-        exact ⟨g1, by omega, by omega⟩
+        grind
       · obtain ⟨k1, k2⟩ := chunks_gaps hC (ℓ - 2 - (n - (a + 1) % n)) (p + 1 + (n - (a + 1) % n)) 0
           (p + 1 + (n - 1 - (a + 1) % n)) (p + 2 - e) (by omega) (by omega) (by omega)
         have hl : lastEnd (chunks C (p + 1) ((a + 1) % n) (n - 1 - (a + 1) % n) ++
@@ -133,7 +133,7 @@ theorem runLeaves_gaps {n C p a ℓ : ℕ} (hC : 1 ≤ C) (hn : 2 ≤ n) (hℓ :
           rw [lastEnd_append, g2, k2]
         rw [hl]
         refine ⟨gapsLe_append _ _ e _ _ g1 ?_, by omega, by omega⟩
-        rw [g2]; exact k1
+        rwa [g2]
 
 /-! ## The gaps of a host -/
 
@@ -227,8 +227,7 @@ theorem degCount_le_one {Q : Polygon} {H : Host} (hS : (H.poly Q).Simple) :
   obtain ⟨hl', hm'⟩ := hd'
   subst hl hl'
   set G := H₁ ++ HostItem.run a 3 :: (H₃ ++ HostItem.run a' 3 :: H₄) with hG
-  have hG' : G = (H₁ ++ HostItem.run a 3 :: H₃) ++ HostItem.run a' 3 :: H₄ := by
-    rw [hG]; simp
+  have hG' : G = (H₁ ++ HostItem.run a 3 :: H₃) ++ HostItem.run a' 3 :: H₄ := by simp_all
   have p1 := DownMath.pts_append_run Q.n H₁ (H₃ ++ HostItem.run a' 3 :: H₄) a 3
     (k := 1) (by omega)
   have p2 := DownMath.pts_append_run Q.n (H₁ ++ HostItem.run a 3 :: H₃) H₄ a' 3

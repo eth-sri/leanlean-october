@@ -45,7 +45,7 @@ theorem loSet_congr {M : Model} {Q : Polygon} {m m' : ℕ → ℕ} {A K : ℕ}
       h _ (by omega) (by omega)]
   ext x
   unfold ShotList.loSet
-  simp only [mem_ofPred_eq]
+  simp [mem_ofPred_eq]
   constructor
   · rintro ⟨p, t, h1, h2, h3, ⟨j, hj, hc⟩, h4, h5⟩
     exact ⟨p, t, h1, h2, h3, ⟨j, hj, by rwa [ha j hj] at hc⟩, h4, h5⟩
@@ -174,14 +174,14 @@ theorem orgDo_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
         (by rw [hsd]; exact hs) (by unfold orgDoK at hroom; omega)) ?_)
     (by unfold orgDoK; omega) (fun _ h => h)
   rintro c₁ hI₁ hA₁ hA₁' ⟨-, vUp, vDn, vD, vE, vC, vFE, vFC, fr₁, -, hm₁⟩
-  simp only [hkd, hsd] at vUp vDn vD vE vC vFE vFC
+  simp [hkd, hsd] at vUp vDn vD vE vC vFE vFC
   obtain ⟨hpp', -, hpos', hnorm'⟩ := nhgt_facts hEp
   have hE1 : c₁.nreg oE < 2 * J.right.m + 7 := by rw [vE]; have := cm_n J.right; omega
   have hpp1 : ProperPos (chainModel J.right) (Qof P) P.n ⟨c₁.nreg oE, c₁.nreg oC⟩ := by
-    rw [vE, vC]; exact hpp'
+    rwa [vE, vC]
   have hnorm1 : c₁.nreg oC = 0 ↔
       (chainModel J.right).param (Qof P) ⟨c₁.nreg oE, c₁.nreg oC⟩ = 0 := by
-    rw [vE, vC]; exact hnorm'
+    rwa [vE, vC]
   have hpos1 : (chainModel J.right).pos (Qof P) ⟨c₁.nreg oE, c₁.nreg oC⟩ =
       endOrigin J (Qof P) N₂ (2 * k + s) := by
     rw [vE, vC, hpos', hO]
@@ -203,12 +203,12 @@ theorem orgDo_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
     (band_sw_not (by unfold BestR LblR bF bE bH bN bL sw at hr; omega))
     (by unfold BestR LblR bF bE bH bN bL sw at hr; unfold sw; omega)
     (by unfold BestR LblR bF bE bH bN bL sw at hr; unfold ALLOC; omega)
-  have kE2 : c₂.nreg kE = c.nreg kE := keep2 _ (band_sw_not (by unfold kE sw; omega))
-    (by unfold kE sw; omega) (by unfold kE ALLOC sw; omega)
-  have kH2 : c₂.nreg kH = c.nreg kH := keep2 _ (band_sw_not (by unfold kH sw; omega))
-    (by unfold kH sw; omega) (by unfold kH ALLOC sw; omega)
+  have kE2 : c₂.nreg kE = c.nreg kE := keep2 _ (band_sw_not (by decide))
+    (by decide) (by decide)
+  have kH2 : c₂.nreg kH = c.nreg kH := keep2 _ (band_sw_not (by decide))
+    (by decide) (by decide)
   have same2 : SameKB c c₂ := ⟨kE2, kH2, best2⟩
-  have k1 : c₂.nreg K1 = 1 := (E.hK.fix hI₂).2.1
+  have k1 := (E.hK.fix hI₂).2.1
   -- the rejection (class `0` or `2`)
   have rejQ : c₂.nreg oCl ≠ 1 →
       CandRes P J (N₂.F (chainModel J.right) (Qof P)) (c.nreg cTB) (2 * k + s)
@@ -253,23 +253,22 @@ theorem orgDo_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
   obtain ⟨haR, hav, hat, ha₁⟩ := cl1iff.1 hcl
   obtain ⟨sy, hsym, hsl, hse⟩ := clsym hcl
   -- 3. the abscissa
-  have eE2 : c₂.nreg oE = c₁.nreg oE := keep21 _ (band_sw_not (by unfold oE sw; omega))
-    (by unfold oE oCl sw; omega) (by unfold oE ALLOC sw; omega)
-  have eC2 : c₂.nreg oC = c₁.nreg oC := keep21 _ (band_sw_not (by unfold oC sw; omega))
-    (by unfold oC oCl sw; omega) (by unfold oC ALLOC sw; omega)
+  have eE2 : c₂.nreg oE = c₁.nreg oE := keep21 _ (band_sw_not (by decide))
+    (by decide) (by decide)
+  have eC2 : c₂.nreg oC = c₁.nreg oC := keep21 _ (band_sw_not (by decide))
+    (by decide) (by decide)
   have hpos2 : (chainModel J.right).pos (Qof P) ⟨c₂.nreg oE, c₂.nreg oC⟩ =
       endOrigin J (Qof P) N₂ (2 * k + s) := by rw [eE2, eC2, hpos1]
   have hy2 : |((chainModel J.right).pos (Qof P) ⟨c₂.nreg oE, c₂.nreg oC⟩).2| < J.right.radius := by
-    rw [hpos2, hO]; exact hband
+    rwa [hpos2, hO]
   refine IRS.seq (K₁ := 16707) (K₂ := evCandK (F (c₀.nreg (sw 5))) L.length KG)
     (callAbs_irs hI₂ (E.ctx2' hI₂)
-      (by unfold oE oC sw; omega) (by unfold oAbsA sw; omega)
+      (by decide) (by decide)
       (by rw [eE2, vE]; exact hEe) (by rw [eE2, eC2]; exact hpp1) hy2
       (by unfold orgDoK at hroom; omega)) ?_
   rintro c₃ hI₃ hA₃ hA₃' ⟨habs3, fr₃, -, hm₃⟩
   rw [hpos2] at habs3
-  have keep32 : ∀ r, bandOf r ∉ oracleBands → (r < oAbsA ∨ oAbsA + 3 < r) → r ≠ ALLOC →
-      c₃.nreg r = c₂.nreg r := fr₃
+  have keep32 := fr₃
   have keep3 : ∀ r, bandOf r ∉ oracleBands → (r < sw 2202 ∨ sw 2232 < r) → r ≠ ALLOC →
       c₃.nreg r = c.nreg r := fun r h1 h2 h3 =>
     (keep32 r h1 (by unfold oAbsA sw at *; omega) h3).trans (keep2 r h1 h2 h3)
@@ -288,39 +287,39 @@ theorem orgDo_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
     fun r h1 h2 => keep31 r (band_sw_not ⟨h1, by unfold oCl sw at h2; omega⟩) h2
       (by unfold ALLOC; omega)
   have same3 : SameKB c c₃ :=
-    ⟨r3 _ (by unfold kE sw; omega) (by unfold kE sw; omega) (by unfold kE sw; omega),
-      r3 _ (by unfold kH sw; omega) (by unfold kH sw; omega) (by unfold kH sw; omega), best3⟩
+    ⟨r3 _ (by decide) (by decide) (by decide),
+      r3 _ (by decide) (by decide) (by decide), best3⟩
   have eGK : c₃.nreg wGK = c.nreg wGK :=
-    r3 _ (by unfold wGK sw; omega) (by unfold wGK sw; omega) (by unfold wGK sw; omega)
+    r3 _ (by decide) (by decide) (by decide)
   have eGB : c₃.nreg wGB = c.nreg wGB :=
-    r3 _ (by unfold wGB sw; omega) (by unfold wGB sw; omega) (by unfold wGB sw; omega)
+    r3 _ (by decide) (by decide) (by decide)
   have eK : c₃.nreg oK = k := by
-    rw [r3 _ (by unfold oK sw; omega) (by unfold oK sw; omega) (by unfold oK sw; omega), hkd]
+    rw [r3 _ (by decide) (by decide) (by decide), hkd]
   have eS : c₃.nreg oS = s := by
-    rw [r3 _ (by unfold oS sw; omega) (by unfold oS sw; omega) (by unfold oS sw; omega), hsd]
+    rw [r3 _ (by decide) (by decide) (by decide), hsd]
   have eUp : c₃.nreg oUp = (N₂.chord k).up := by
-    rw [r31 _ (by unfold oUp sw; omega) (by unfold oUp oCl sw; omega), vUp]
+    rw [r31 _ (by decide) (by decide), vUp]
   have eDn : c₃.nreg oDn = (N₂.chord k).dn := by
-    rw [r31 _ (by unfold oDn sw; omega) (by unfold oDn oCl sw; omega), vDn]
+    rw [r31 _ (by decide) (by decide), vDn]
   have eD : c₃.nreg oD = if s = 0 then 1 else 0 := by
-    rw [r31 _ (by unfold oD sw; omega) (by unfold oD oCl sw; omega), vD]
+    rw [r31 _ (by decide) (by decide), vD]
   have eFE : c₃.nreg oFE = (farEnd N₂ k s).edge := by
-    rw [r31 _ (by unfold oFE sw; omega) (by unfold oFE oCl sw; omega), vFE]
+    rw [r31 _ (by decide) (by decide), vFE]
   have eFC : c₃.nreg oFC = (farEnd N₂ k s).hgt := by
-    rw [r31 _ (by unfold oFC sw; omega) (by unfold oFC oCl sw; omega), vFC]
+    rw [r31 _ (by decide) (by decide), vFC]
   have eTB : c₃.nreg cTB = c.nreg cTB :=
     (hI₃.hin _ (by unfold IFix cTB sw; omega)).trans (hI.hin _ (by unfold IFix cTB sw; omega)).symm
-  have hsym3 : SymPtIn c₃ oSym sy := symPtIn_transport hsym
-    (keep32 _ (band_sw_not (by unfold oSym sw; omega)) (by unfold oSym oAbsA sw; omega)
-      (by unfold oSym ALLOC sw; omega))
-    (keep32 _ (band_sw_not (by unfold oSym sw; omega)) (by unfold oSym oAbsA sw; omega)
-      (by unfold oSym ALLOC sw; omega))
-    (keep32 _ (band_sw_not (by unfold oSym sw; omega)) (by unfold oSym oAbsA sw; omega)
-      (by unfold oSym ALLOC sw; omega))
+  have hsym3 := symPtIn_transport hsym
+    (keep32 _ (band_sw_not (by decide)) (by decide)
+      (by decide))
+    (keep32 _ (band_sw_not (by decide)) (by decide)
+      (by decide))
+    (keep32 _ (band_sw_not (by decide)) (by decide)
+      (by decide))
   have hfar3 : (chainModel J.right).pos (Qof P) ⟨c₃.nreg oFE, c₃.nreg oFC⟩ =
       if c₃.nreg oD = 1 then Merge.rend ((N₂.chord k).toSet (chainModel J.right) (Qof P))
       else Merge.lend ((N₂.chord k).toSet (chainModel J.right) (Qof P)) := by
-    rw [eFE, eFC, eD]; exact hFar
+    rwa [eFE, eFC, eD]
   have hch : (N₂.chord k).toSet (chainModel J.right) (Qof P) ∈ N₂.F (chainModel J.right) (Qof P) := by
     refine ⟨N₂.chord k, ?_, rfl⟩
     unfold NF.chord
@@ -349,7 +348,7 @@ theorem orgDo_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
     fun hnv => absurd ⟨haR, hav, hat⟩ hnv, fun r h1 h2 h3 => ?_, by omega⟩
   unfold OrgR at h2
   push Not at h2
-  rw [hfr r h1 (fun h => h2.1 h) h3]
+  rw [hfr r h1 h2.1 h3]
   exact keep3 r h1 (by unfold sw at *; omega) h3
 
 end

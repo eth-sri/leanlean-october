@@ -97,13 +97,11 @@ theorem natPow_le_two_rpow (k M : ℕ) (hM : M ≠ 0) (n : ℕ) :
     (n : ℝ) ^ k ≤ (2 * k * M : ℝ) ^ k * (2 : ℝ) ^ ((n : ℝ) / M) := by
   rcases Nat.eq_zero_or_pos k with hk | hk
   · subst hk
-    simp only [pow_zero, one_mul]
+    simp [pow_zero, one_mul]
     exact Real.one_le_rpow (by norm_num) (by positivity)
   · have hkM : k * M ≠ 0 := Nat.mul_ne_zero (Nat.pos_iff_ne_zero.mp hk) hM
-    have hkR : (k : ℝ) ≠ 0 := by exact_mod_cast (Nat.pos_iff_ne_zero.mp hk)
-    have hMR : (M : ℝ) ≠ 0 := by exact_mod_cast hM
     have h1 := nat_le_two_rpow (k * M) hkM n
-    have h2 : (n : ℝ) ^ k ≤ (2 * ((k * M : ℕ) : ℝ) * (2 : ℝ) ^ ((n : ℝ) / ((k * M : ℕ) : ℝ))) ^ k :=
+    have h2 :=
       pow_le_pow_left₀ (Nat.cast_nonneg n) h1 k
     rw [mul_pow] at h2
     have h3 : ((2 : ℝ) ^ ((n : ℝ) / ((k * M : ℕ) : ℝ))) ^ k = (2 : ℝ) ^ ((n : ℝ) / M) := by
@@ -111,10 +109,7 @@ theorem natPow_le_two_rpow (k M : ℕ) (hM : M ≠ 0) (n : ℕ) :
       congr 1
       push_cast
       field_simp
-    rw [h3] at h2
-    push_cast at h2
-    calc (n : ℝ) ^ k ≤ (2 * (k * M : ℝ)) ^ k * (2 : ℝ) ^ ((n : ℝ) / M) := h2
-      _ = (2 * k * M : ℝ) ^ k * (2 : ℝ) ^ ((n : ℝ) / M) := by ring
+    grind
 
 /-- Finite geometric series with ratio `2^(-1/M)`: `Σ_{g<n} 2^(-g/M) ≤ 4M`. -/
 theorem sum_two_rpow_neg_le (M : ℕ) (hM : M ≠ 0) (n : ℕ) :
@@ -195,8 +190,7 @@ theorem two_rpow_mul_two_rpow (x y : ℝ) : (2 : ℝ) ^ x * (2 : ℝ) ^ y = (2 :
   (Real.rpow_add (by norm_num) x y).symm
 
 /-- Monotonicity of `2^x` in the real exponent. -/
-theorem two_rpow_le_two_rpow {x y : ℝ} (h : x ≤ y) : (2 : ℝ) ^ x ≤ (2 : ℝ) ^ y :=
-  Real.rpow_le_rpow_of_exponent_le (by norm_num) h
+theorem two_rpow_le_two_rpow {x y : ℝ} (h : x ≤ y) : (2 : ℝ) ^ x ≤ (2 : ℝ) ^ y := by simp_all
 
 /-- Positivity of `2^x`. -/
 theorem two_rpow_pos (x : ℝ) : 0 < (2 : ℝ) ^ x := Real.rpow_pos_of_pos (by norm_num) x

@@ -73,14 +73,8 @@ variable {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx} {Ok : Poly
 theorem kqLblOf_copy {c c' : Config} {N L N' L' : ℕ} (hN : c'.nreg N' = c.nreg N)
     (hL : ∀ i, i < 4 → c'.nreg (L' + i) = c.nreg (L + i)) : lblOf c' N' L' = lblOf c N L := by
   unfold lblOf
-  rw [hN]
-  apply List.map_congr_left
-  intro i hi
-  rw [List.mem_range] at hi
-  exact hL i (by omega)
+  simp_all
 
-set_option maxHeartbeats 16000000 in
-set_option maxRecDepth 100000 in
 /-- **The steps before the skipping.** -/
 theorem pre_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hId : IInv W c₀ d)
     (hpk : PosW P J (d.nreg kqE) (d.nreg kqH))
@@ -99,10 +93,9 @@ theorem pre_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hId : IInv W c₀
   unfold kqPre
   refine (IRS.seq (K₁ := 5) (K₂ := 11025) (IRS.block setKL hId (by
     simp only [setKL, okB, okI]
-    exact ⟨iscr_sw' (by norm_num) (by norm_num), iscr_sw' (by norm_num) (by norm_num),
-      ⟨iscr_sw' (by norm_num) (by norm_num), by omega⟩, ⟨iscr_sw' (by norm_num) (by norm_num),
-        by omega⟩, ⟨iscr_sw' (by norm_num) (by norm_num), by omega⟩, trivial⟩)) ?_).mono le_rfl
-    (fun _ h => h)
+    exact ⟨iscr_sw', iscr_sw',
+      ⟨iscr_sw', by omega⟩, ⟨iscr_sw',
+        by omega⟩, ⟨iscr_sw', by omega⟩, trivial⟩)) ?_).weaken
   rintro d₁ hI₁ hA₁ hA₁' hd₁
   have v1 : d₁.nreg kE = d.nreg kqE := by rw [hd₁]; simp [setKL, regB, regI, upd, kE, kH, dF, kqB, kqA, kqE, sw]
   have v2 : d₁.nreg kH = d.nreg kqH := by rw [hd₁]; simp [setKL, regB, regI, upd, kE, kH, dF, kqB, kqA, kqH, sw]
@@ -155,7 +148,7 @@ theorem pre_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hId : IInv W c₀
       by_cases h2 : d₂.nreg K0 < d₂.nreg kqO
       · rw [k02] at h2
         have hlt := b1.2.1 (by have := b1.1; omega)
-        refine IRS.mono (K := 0 + 2) (IRS.ifT (by rw [k02]; exact h2) (IRS.skip hI₂ rfl))
+        refine IRS.mono (K := 0 + 2) (IRS.ifT (by omega) (IRS.skip hI₂ rfl))
           (by norm_num) ?_
         rintro d' rfl
         have eB : d₂.nreg kqB = 0 := (kp2 _ (by simp)).trans v4
@@ -166,8 +159,8 @@ theorem pre_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hId : IInv W c₀
           fun h => by have := b1.2.2 h; omega
         have heq : offK P J (d.nreg bE) (d.nreg bH) = offK P J (d.nreg kqE) (d.nreg kqH) :=
           le_antisymm (not_lt.1 hnlt) (hmin h1)
-        refine IRS.mono (K := 1 + 2) (IRS.ifF (by rw [k02]; exact h2) (IRS.block _ hI₂
-          ⟨⟨iscr_sw' (by norm_num) (by norm_num), hW⟩, trivial⟩)) (by norm_num) ?_
+        refine IRS.mono (K := 1 + 2) (IRS.ifF (by omega) (IRS.block _ hI₂
+          ⟨⟨iscr_sw', hW⟩, trivial⟩)) (by norm_num) ?_
         rintro d' hd'
         have w1 : d'.nreg kqB = 1 := by rw [hd']; simp [regB, regI]
         have w2 : ∀ r, r ≠ kqB → d'.nreg r = d₂.nreg r := fun r hr => by
@@ -195,17 +188,17 @@ theorem pre_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hId : IInv W c₀
         offK P J (d.nreg bE) (d.nreg bH) = offK P J (d.nreg kqE) (d.nreg kqH))) := by
     intro d' fr hB' hk
     refine ⟨fr1.trans (fr2.trans fr), ?_, ?_, ?_, ?_, by omega, by rw [hB']; exact hbiff⟩
-    · rw [hk _ (Or.inl rfl), kp2 _ (Or.inl rfl), v1]
-    · rw [hk _ (Or.inr (Or.inl rfl)), kp2 _ (Or.inr (Or.inl rfl)), v2]
-    · rw [hk _ (Or.inr (Or.inr (Or.inl rfl))), kp2 _ (Or.inr (Or.inr (Or.inl rfl))), v3]
-    · rw [hk _ (Or.inr (Or.inr (Or.inr rfl))), kp2 _ (Or.inr (Or.inr (Or.inr rfl))), v5]
+    · simp_all
+    · simp_all
+    · simp_all
+    · simp_all
   unfold initLab
   by_cases h3 : d₂.nreg K0 < d₂.nreg kqB
   · rw [hK₂.1] at h3
     have hB1 : d₂.nreg kqB = 1 := by omega
     refine IRS.mono (K := 5 + 2) (IRS.ifT (by rw [hK₂.1]; exact h3) (IRS.block cpBestL hI₂ (by
       simp only [cpBestL, okB, okI]
-      exact ⟨iscr_sw' (by norm_num) (by norm_num), iscr_sw' (by norm_num) (by norm_num),
+      exact ⟨iscr_sw', iscr_sw',
         iscr_sw (by unfold kqL sw; norm_num) (by unfold kqL sw; norm_num),
         iscr_sw (by unfold kqL sw; norm_num) (by unfold kqL sw; norm_num),
         iscr_sw (by unfold kqL sw; norm_num) (by unfold kqL sw; norm_num), trivial⟩)))
@@ -213,11 +206,7 @@ theorem pre_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hId : IInv W c₀
     rintro d' hd'
     have fr3 : EFr PreR d₂ d' := by
       rw [hd']; exact kqEfr_block _ (by simp [cpBestL, dstI, PreR, LblR, kqN, kqL, sw]) (by unfold PreR; kqr)
-    have w0 : ∀ r, r = kE ∨ r = kH ∨ r = dF ∨ r = kqA ∨ r = kqB → d'.nreg r = d₂.nreg r := by
-      intro r hr
-      rw [hd']
-      rcases hr with rfl | rfl | rfl | rfl | rfl <;>
-        simp [cpBestL, regB, regI, upd, kE, kH, dF, kqA, kqB, kqN, kqL, sw]
+    have w0 : ∀ r, r = kE ∨ r = kH ∨ r = dF ∨ r = kqA ∨ r = kqB → d'.nreg r = d₂.nreg r := by simp only [hd', cpBestL, kE, kH, dF, kqA, kqB, kqN, kqL, sw, regB, regI, upd]; grind
     have wN : d'.nreg kqN = d.nreg bN := by
       rw [hd', ← eBN]; simp [cpBestL, regB, regI, upd, kqN, kqL, bN, bL, sw]
     have wL : ∀ i, i < 4 → d'.nreg (kqL + i) = d.nreg (bL + i) := by
@@ -230,7 +219,7 @@ theorem pre_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hId : IInv W c₀
   · rw [hK₂.1] at h3
     have hB0 : d₂.nreg kqB ≠ 1 := by omega
     refine IRS.mono (K := 1 + 2) (IRS.ifF (by rw [hK₂.1]; exact h3) (IRS.block _ hI₂
-      ⟨⟨iscr_sw' (by norm_num) (by norm_num), by omega⟩, trivial⟩)) (by norm_num) ?_
+      ⟨⟨iscr_sw', by omega⟩, trivial⟩)) (by norm_num) ?_
     rintro d' hd'
     have fr3 : EFr PreR d₂ d' := by
       rw [hd']; exact kqEfr_block _ (by simp [dstI, PreR, LblR]) (by unfold PreR; kqr)
@@ -243,7 +232,6 @@ theorem pre_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hId : IInv W c₀
     · rw [w0 _ (by kqr)] at h; exact absurd h hB0
     · unfold lblOf; rw [wN]; rfl
 
-set_option maxHeartbeats 4000000 in
 /-- **The new label list.** -/
 theorem fin_irs (hId : IInv W c₀ d) (hK₀ : Consts c₀) (hB : d.nreg kqB ≤ 1)
     (hA : d.nreg kqA ≤ 1) :
@@ -259,10 +247,10 @@ theorem fin_irs (hId : IInv W c₀ d) (hK₀ : Consts c₀) (hB : d.nreg kqB ≤
         lblOf d' kN kL = lblOf d kqN kqL ∧ d'.nreg kN = d.nreg kqN)) := by
     refine (IRS.block cpLabL hId (by
       simp only [cpLabL, okB, okI]
-      exact ⟨iscr_sw' (by norm_num) (by norm_num), iscr_sw' (by norm_num) (by norm_num),
-        iscr_sw (by unfold kL sw; norm_num) (by unfold kL sw; norm_num),
-        iscr_sw (by unfold kL sw; norm_num) (by unfold kL sw; norm_num),
-        iscr_sw (by unfold kL sw; norm_num) (by unfold kL sw; norm_num), trivial⟩)).mono le_rfl ?_
+      exact ⟨iscr_sw', iscr_sw',
+        iscr_sw,
+        iscr_sw,
+        iscr_sw, trivial⟩)).mono le_rfl ?_
     rintro d' hd'
     have wN : d'.nreg kN = d.nreg kqN := by
       rw [hd']; simp [cpLabL, regB, regI, upd, kN, kL, kqN, kqL, sw]
@@ -273,7 +261,7 @@ theorem fin_irs (hId : IInv W c₀ d) (hK₀ : Consts c₀) (hB : d.nreg kqB ≤
       have h3 : r ≠ kL + 2 := fun h => hr (Or.inr ⟨by omega, by omega⟩)
       have h4 : r ≠ kL + 3 := fun h => hr (Or.inr ⟨by omega, by omega⟩)
       rw [hd']
-      simp only [cpLabL, regB, regI]
+      simp [cpLabL, regB, regI]
       rw [upd_other _ _ _ h4, upd_other _ _ _ h3, upd_other _ _ _ h2, upd_other _ _ _ h1,
         upd_other _ _ _ h0]
     · rw [hd']
@@ -282,14 +270,13 @@ theorem fin_irs (hId : IInv W c₀ d) (hK₀ : Consts c₀) (hB : d.nreg kqB ≤
   by_cases h1 : d.nreg K0 < d.nreg kqB
   · refine (IRS.ifT h1 cp).mono (by norm_num) (fun _ ⟨a, b, e⟩ => ⟨a, b, e, fun h => ?_⟩)
     rw [hK.1] at h1; exact absurd (Or.inl (by omega)) h
-  · refine (IRS.ifF (K := 5 + 2) h1 ?_).mono (by norm_num) (fun _ h => h)
+  · refine (IRS.ifF (K := 5 + 2) h1 ?_).weaken
     by_cases h2 : d.nreg K0 < d.nreg kqA
     · refine (IRS.ifT h2 cp).mono le_rfl (fun _ ⟨a, b, e⟩ => ⟨a, b, e, fun h => ?_⟩)
       rw [hK.1] at h2; exact absurd (Or.inr (by omega)) h
     · refine IRS.ifF h2 (IRS.skip hId ⟨fun _ _ => rfl, rfl, fun h => ?_, fun _ _ => rfl⟩)
       rw [hK.1] at h1 h2; omega
 
-set_option maxHeartbeats 4000000 in
 /-- **The log record.** -/
 theorem writeLog_irs (hId : IInv W c₀ d) (hK₀ : Consts c₀) (hA : c₀.nreg ALLOC ≤ d.nreg lB)
     (hW : d.nreg lB + 7 * d.nreg lC + 7 ≤ W) :
@@ -305,7 +292,7 @@ theorem writeLog_irs (hId : IInv W c₀ d) (hK₀ : Consts c₀) (hA : c₀.nreg
   have hK1 := hK.2.1
   unfold writeLog
   refine IRS.seq (K₁ := 5) (K₂ := 15) (IRS.block logAddrL hId (by
-    simp only [lC, lB, sw, Nat.reduceAdd] at hW
+    simp [lC, lB, sw] at hW
     simp [logAddrL, okB, okI, regI, upd, kqX, kqY, lC, lB, sw, IScr]
     omega)) ?_
   rintro d₁ hI₁ - - hd₁
@@ -315,13 +302,13 @@ theorem writeLog_irs (hId : IInv W c₀ d) (hK₀ : Consts c₀) (hA : c₀.nreg
     rw [hd₁]; simp [logAddrL, regB, regI, upd, h1, h2]
   have m1 : d₁.nmem = d.nmem := by rw [hd₁]
   have hK₁ := hK₀.fix hI₁
-  refine IRS.seq (K₁ := 14) (K₂ := 1) (storeL_irs (x := kqX) (iscr_sw' (by norm_num) (by norm_num))
+  refine IRS.seq (K₁ := 14) (K₂ := 1) (storeL_irs (x := kqX) (iscr_sw')
     (by kqr) logRegs hI₁ hK₁.2.1 (by simp [logRegs, kE, kH, kN, kL, kqX, sw])
-    (by rw [a1]; omega) (by rw [a1]; simp [logRegs]; omega)) ?_
+    (by omega) (by rw [a1]; simp [logRegs]; omega)) ?_
   rintro d₂ hI₂ - - ⟨s1, s2, s3⟩
   have hK₂ := hK₀.fix hI₂
   have eLC : d₂.nreg lC = d.nreg lC := (s3 _ (by kqr)).trans (a2 _ (by kqr) (by kqr))
-  refine (IRS.block [.addN lC lC K1] hI₂ ⟨⟨iscr_sw' (by norm_num) (by norm_num),
+  refine (IRS.block [.addN lC lC K1] hI₂ ⟨⟨iscr_sw',
     by rw [eLC, hK₂.2.1]; omega⟩, trivial⟩).mono le_rfl ?_
   rintro d' hd'
   have w2 : ∀ r, r ≠ lC → d'.nreg r = d₂.nreg r := fun r hr => by

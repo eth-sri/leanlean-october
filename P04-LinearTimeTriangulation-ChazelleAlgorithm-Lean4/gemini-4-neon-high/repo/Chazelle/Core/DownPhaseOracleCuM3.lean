@@ -120,8 +120,7 @@ theorem slotOK_out {P : Polygon} {m : ℕ → ℕ} {E Hγ e₁ : ℕ} {Va Vb : �
   have hQ : (Qof P).n = P.n := qn'
   set ps := (List.range sl.q).map (rdPc m sl.L) with hps
   have hlen : ps.length = sl.q := by simp [hps]
-  have hne : ps ≠ [] := by
-    intro h; have := congrArg List.length h; rw [hlen] at this; simp at this; omega
+  have hne : ps ≠ [] := by grind
   have hget : ∀ i (hi : i < ps.length), ps[i]'hi = rdPc m sl.L i := fun i hi => by
     simp [hps]
   -- the order facts in list form
@@ -153,8 +152,8 @@ theorem slotOK_out {P : Polygon} {m : ℕ → ℕ} {E Hγ e₁ : ℕ} {Va Vb : �
     obtain ⟨m1, m2, m3⟩ := hmono i (by omega)
     rw [hget] at m1 m2 m3
     have hp := hv i hi'
-    have hsP : ProperPos (chainModel C) (Qof P) (Qof P).n (rdPc m sl.L i).s := by rw [hQ]; exact hp.1
-    have heP : ProperPos (chainModel C) (Qof P) (Qof P).n (rdPc m sl.L i).e := by rw [hQ]; exact hp.2.1
+    have hsP : ProperPos (chainModel C) (Qof P) (Qof P).n (rdPc m sl.L i).s := by simp_all
+    have heP : ProperPos (chainModel C) (Qof P) (Qof P).n (rdPc m sl.L i).e := by simp_all
     obtain ⟨a1, a2, -⟩ := str_edge S hsP (r1.trans m1) ((m2.le.trans m3).trans r2)
     obtain ⟨b1, b2, -⟩ := str_edge S heP (r1.trans (m1.trans m2.le)) (m3.trans r2)
     have hℓ := S.hℓ

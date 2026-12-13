@@ -64,8 +64,6 @@ theorem mem_curLab {P : Polygon} {J : Merge.Junction} {N₂ : NF} {c : Config} {
   · right; right; left; exact ⟨by omega, rfl⟩
   · right; right; right; exact ⟨by omega, rfl⟩
 
-set_option maxHeartbeats 32000000 in
-set_option maxRecDepth 20000 in
 /-- **Task L0: the start of the event loop.** -/
 theorem loopStartTask : LoopStartTask := by
   refine ⟨start, fun _ => 200000, ?_⟩
@@ -112,10 +110,10 @@ theorem loopStartTask : LoopStartTask := by
   have lB' : c'.nreg lB = c.nreg lB := keep 2430 (by norm_num) (nS _ (by norm_num))
   have TB' : c'.nreg cTB = c.nreg cTB := keep 661 (by norm_num) (nS _ (by norm_num))
   -- the stop data
-  have hSD' : StopData P J N₂ c' rs ax := stopData_transport' hSD sC' sB' aB' (fun a ha =>
+  have hSD' := stopData_transport' hSD sC' sB' aB' (fun a ha =>
     mem a (by omega) (Or.inr (by omega)))
-  have hSR' : StopRecsAt c'.nmem (c'.nreg sB) rs := hSD'.2.2.1
-  have hlen' : rs.length = c'.nreg sC := hSD'.1
+  have hSR' := hSD'.2.2.1
+  have hlen' := hSD'.1
   -- the start key
   obtain ⟨hpw, hoK, -⟩ := startMathTask P J N₂ hP hNF
   have hkey : keyOff P J c' = Lst J := by
@@ -135,7 +133,7 @@ theorem loopStartTask : LoopStartTask := by
     · rintro _ ⟨l, hl', rfl⟩
       have hx := haux i hi
       rw [List.getD_eq_getElem _ _ hi, List.getD_eq_getElem _ _ (by omega)] at hx
-      have hnl : (ax[i]'(by omega)).2.1 ≤ 2 := hx.2.2.1
+      have hnl := hx.2.2.1
       have hl'' : l ∈ axLabs (ax.getD i d5) := by
         rw [List.getD_eq_getElem _ _ (show i < ax.length by omega)]
         unfold axLabs
@@ -143,8 +141,7 @@ theorem loopStartTask : LoopStartTask := by
         rcases hl' with ⟨h0, rfl⟩ | ⟨h1, rfl⟩ | ⟨h2, rfl⟩ | ⟨h3, rfl⟩
         · simp [h0]
         · simp [h1]
-        · omega
-        · omega
+        all_goals omega
       exact mem_curLab (hΛ i hi hik (by rw [List.getD_eq_getElem _ _ (by omega)]; exact hia) l hl'')
     · obtain ⟨h1, h2, h3⟩ := hB (fun i hi hik => by
         rw [List.getD_eq_getElem _ _ (by omega)]; exact hall i hi hik)
@@ -157,12 +154,12 @@ theorem loopStartTask : LoopStartTask := by
         · rfl
         all_goals omega
       · rintro rfl; exact ⟨c'.nreg kL, Or.inl ⟨by omega, rfl⟩, rfl⟩
-  have hinv' : EvInv J S₂ (keyOff P J c') (curLab P J N₂ c') := by rw [hkey]; exact hinv
+  have hinv' : EvInv J S₂ (keyOff P J c') (curLab P J N₂ c') := by rwa [hkey]
   -- the labels are region indices
   have hlabR : ∀ i, i < c'.nreg kN → c'.nreg (kL + i) < N₂.nRegions := fun i hi =>
     lreg _ (List.mem_map.2 ⟨i, List.mem_range.2 (by omega), rfl⟩)
   -- the log record
-  set rec : ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ := (c'.nreg kE, c'.nreg kH, c'.nreg kN, c'.nreg kL,
+  set rec := (c'.nreg kE, c'.nreg kH, c'.nreg kN, c'.nreg kL,
     c'.nreg (kL + 1), c'.nreg (kL + 2), c'.nreg (kL + 3)) with hrec
   have hpar0 : (chainModel J.whole).param (Qof P) ⟨pK0 J, 0⟩ = 0 := rfl
   have hoW : oW J (((pK0 J : ℕ) : ℝ) + (chainModel J.whole).param (Qof P) ⟨pK0 J, 0⟩) = Lst J := by

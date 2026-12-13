@@ -69,16 +69,16 @@ theorem xv_ge (P : Polygon) (C : Chain) (V : QV) {w h : ℕ} (he : EndGood P C V
   rcases xpClass_cases w with h0 | h1 | h2
   · rw [ite_eq_left h0]
   · rw [ite_eq_right (by omega), ite_eq_right (by omega)]; exact (abs_lt.1 (he h1)).1.le
-  · rw [ite_eq_right (by omega), ite_eq_left h2]; linarith
+  · grind
 
 theorem xv_le (P : Polygon) (C : Chain) (V : QV) {w h : ℕ} (he : EndGood P C V w h) :
     xv P C V w h ≤ C.radius := by
   have hR := C.radius_pos
   unfold xv
   rcases xpClass_cases w with h0 | h1 | h2
-  · rw [ite_eq_left h0]; linarith
+  · grind
   · rw [ite_eq_right (by omega), ite_eq_right (by omega)]; exact (abs_lt.1 (he h1)).2.le
-  · rw [ite_eq_right (by omega), ite_eq_left h2]
+  · simp_all
 
 /-- The order of the table on the left ends is the order of their abscissae. -/
 theorem chLe_xv {a b : ℕ} (ha : EndGood P C V (chL m V a) (chH m V a))
@@ -117,23 +117,21 @@ theorem chord_disjoint (h : ChordRecOK P C V m N) {a b : ℕ} (ha : a < V.K) (hb
   have hbb := Hb.lt
   -- a point inside both
   set x := (lb + min ra rb) / 2 with hx
-  have hmin : lb < min ra rb := lt_min hc hbb
-  have hx1 : lb < x := by rw [hx]; linarith
-  have hx2 : x < min ra rb := by rw [hx]; linarith
+  have hmin := lt_min hc hbb
+  have hx1 : lb < x := by linarith
+  have hx2 : x < min ra rb := by linarith
   have hxa : ((x, y) : Point) ∈ hseg y la ra :=
     ⟨rfl, by show la ≤ x; linarith, by show x ≤ ra; linarith [min_le_left ra rb]⟩
   have hxb : ((x, y) : Point) ∈ hseg y lb rb :=
     ⟨rfl, by show lb ≤ x; linarith, by show x ≤ rb; linarith [min_le_right ra rb]⟩
   rcases Chazelle.Chain.hchordIn_inter Ha Hb hxa hxb with ⟨-, e1, e2⟩ | ⟨-, hp⟩
   · -- the same chord
-    have hs : (N.chord a).toSet (chainModel C) (Qof P) = (N.chord b).toSet (chainModel C) (Qof P) := by
-      rw [Sa, Sb, e1, e2]
+    have hs : (N.chord a).toSet (chainModel C) (Qof P) = (N.chord b).toSet (chainModel C) (Qof P) := by simp_all
     obtain ⟨-, hinj, -⟩ := h.hN
     exact hab (hinj a b (show a < N.chords.length by rw [← h.K]; exact ha)
       (show b < N.chords.length by rw [← h.K]; exact hb) hs)
   · rcases hp with e | e
-    · have := congrArg Prod.fst e; simp only at this; linarith
-    · have := congrArg Prod.fst e; simp only at this; linarith [min_le_right ra rb]
+    all_goals simp_all
 
 /-- `EndGtZ` is upward closed along good ends. -/
 theorem endGtZ_mono {w h w' h' : ℕ} (he : EndGood P C V w h) (he' : EndGood P C V w' h')
@@ -150,15 +148,12 @@ theorem endGtZ_mono {w h w' h' : ℕ} (he : EndGood P C V w h) (he' : EndGood P 
   · exfalso
     rw [c0 h0] at hle
     rcases hg with hg | ⟨hg1, -⟩
-    · rw [c2 hg] at hle; linarith
+    · grind
     · rw [c1 hg1] at hle; linarith [(abs_lt.1 (he hg1)).1]
   · right; refine ⟨h1, ?_⟩
     rcases hg with hg | ⟨hg1, hz⟩
     · exfalso; rw [c2 hg, c1 h1] at hle; linarith [(abs_lt.1 (he' h1)).2]
-    · rw [c1 hg1, c1 h1] at hle
-      revert hz; cases V.zo with
-      | none => exact id
-      | some z => intro hz; show z.1 < _; linarith
+    · grind
   · exact Or.inl h2
 
 /-- `EndLtZ` is downward closed along good ends. -/
@@ -177,14 +172,11 @@ theorem endLtZ_mono {w h w' h' : ℕ} (he : EndGood P C V w h) (he' : EndGood P 
   · right; refine ⟨h1, ?_⟩
     rcases hg with hg | ⟨hg1, hz⟩
     · exfalso; rw [c0 hg, c1 h1] at hle; linarith [(abs_lt.1 (he h1)).1]
-    · rw [c1 hg1, c1 h1] at hle
-      revert hz; cases V.zo with
-      | none => exact id
-      | some z => intro hz; show _ < z.1; linarith
+    · grind
   · exfalso
     rw [c2 h2] at hle
     rcases hg with hg | ⟨hg1, -⟩
-    · rw [c0 hg] at hle; linarith
+    · grind
     · rw [c1 hg1] at hle; linarith [(abs_lt.1 (he' hg1)).2]
 
 /-- **The search predicate holds on a prefix of the table.** -/
@@ -193,17 +185,7 @@ theorem chPr_iff (x : ℕ) : chPr P C V m x = true ↔ (x < V.K ∧ (chH m V x <
       (V.σb ≠ 1 → EndLtZ P C V (chL m V x) V.hz))))) := by
   classical
   unfold chPr
-  rw [decide_eq_true_iff]
-  by_cases hσ : V.σb = 1
-  · simp only [hσ, ite_true]; tauto
-  · rw [ite_eq_right hσ]
-    constructor
-    · rintro ⟨h1, h2 | ⟨h3, h4⟩⟩
-      · exact ⟨h1, Or.inl h2⟩
-      · exact ⟨h1, Or.inr ⟨h3, fun h => absurd h hσ, fun _ => h4⟩⟩
-    · rintro ⟨h1, h2 | ⟨h3, -, h5⟩⟩
-      · exact ⟨h1, Or.inl h2⟩
-      · exact ⟨h1, Or.inr ⟨h3, h5 hσ⟩⟩
+  grind
 
 theorem chPr_mono (h : ChordRecOK P C V m N) :
     ∀ i j, i ≤ j → j < V.K → chPr P C V m (chAt m V j) = true →
@@ -213,8 +195,8 @@ theorem chPr_mono (h : ChordRecOK P C V m N) :
   have hle := h.sorted i j hij hj
   obtain ⟨a, hadef⟩ : ∃ a, chAt m V i = a := ⟨_, rfl⟩
   obtain ⟨b, hbdef⟩ : ∃ b, chAt m V j = b := ⟨_, rfl⟩
-  have ha : a < V.K := hadef ▸ h.lt i hi
-  have hb : b < V.K := hbdef ▸ h.lt j hj
+  have ha := hadef ▸ h.lt i hi
+  have hb := hbdef ▸ h.lt j hj
   rw [hadef, hbdef] at hle
   rw [hbdef] at hpj
   rw [hadef]
@@ -225,7 +207,7 @@ theorem chPr_mono (h : ChordRecOK P C V m N) :
   obtain ⟨-, hpj⟩ := hpj
   have hle' := hle
   rcases hle with hlt | ⟨hh, -⟩
-  · left; rcases hpj with h1 | ⟨h1, -⟩ <;> omega
+  · omega
   rcases hpj with h1 | ⟨h1, h2, h3⟩
   · left; omega
   right
@@ -237,8 +219,8 @@ theorem chPr_mono (h : ChordRecOK P C V m N) :
   · intro hσ hg
     apply h2 hσ
     by_cases hab : a = b
-    · rw [← hab]; exact hg
-    have hd := chord_disjoint h ha hb hab hh (by rw [hA', h1]; exact hx)
+    · rwa [← hab]
+    have hd := chord_disjoint h ha hb hab hh (by grind)
     rw [hA', h1] at hd
     exact endGtZ_mono ERa.good ERb.good (by linarith [Hb.lt]) hg
   · intro hσ

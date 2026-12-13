@@ -43,14 +43,10 @@ theorem regLoopSpec_of {s : Stmt} {κR : ℕ} (hS : RegStepSpec s κR) : RegLoop
   -- sizes
   set X := (S₀ + 1) * (Cm + 1) with hXdef
   have hX : 1 ≤ X := Nat.one_le_iff_ne_zero.2 (Nat.mul_ne_zero (by omega) (by omega))
-  have hT : (κR + 60) * (L.length + 1) * (S₀ + 1) * (Cm + 1) = (κR + 60) * (L.length + 1) * X := by
-    rw [hXdef]; ring
-  have hper : κR * (S₀ + 1) * (Cm + 1) = κR * X := by rw [hXdef]; ring
+  have hT : (κR + 60) * (L.length + 1) * (S₀ + 1) * (Cm + 1) = (κR + 60) * (L.length + 1) * X := by ring
+  have hper : κR * (S₀ + 1) * (Cm + 1) = κR * X := by ring
   rw [hT] at hroom ⊢
-  have hKX : L.length + 1 ≤ (κR + 60) * (L.length + 1) * X := by
-    have := room_aux (κR := κR + 0) (X := X) (r := L.length) (K := L.length) le_rfl
-    have h2 : L.length + 1 ≤ (L.length + 1) * X := Nat.le_mul_of_pos_right _ hX
-    nlinarith
+  have hKX : L.length + 1 ≤ (κR + 60) * (L.length + 1) * X := by grind
   have hAW : c.nreg ALLOC ≤ W := by omega
   have hBW : c.nreg 212019 + 10 * P.n ≤ W := by have := hpre.hroom; omega
   -- the facts of the data
@@ -72,16 +68,15 @@ theorem regLoopSpec_of {s : Stmt} {κR : ℕ} (hS : RegStepSpec s κR) : RegLoop
   have hNw := hpre.hNF
   obtain ⟨nb1, -, -, nb4, -, -⟩ := Restore.nf_bounds hNw
   have hR0 := nb4 0 (by rw [hE.nRegions]; omega)
-  have hn : P.n ≤ W := by have := hpre.hWh; unfold hostWords at this; omega
-  -- initialisation
+  have hn : P.n ≤ W := by omega
   obtain ⟨d1, k1, e1, hk1, a00, a01, a02, a10, a11, a12, b02, b03, b05, b06, b14, b16, b17, b31,
       a13, a14, a18, b20, b21, b22, f1⟩ := regInit_exec (P := P) c hw rfl hpre.hK rfl rfl hn
-    (by have := hpre.hWh; unfold hostWords at this; omega) (by omega) (by omega) (by omega)
+    (by omega) (by omega) (by omega) (by omega)
     (by omega) (by have := hpre.hMDW; omega)
   have hw1 := e1.wb_right
   have q1 : ∀ r, Binit r = false → d1.nreg r = c.nreg r := f1.1
   have hfix : ∀ q, (210000 ≤ q ∧ q < 210030) ∨ q = 212019 → Binit q = false := fun q hq => by
-    simp only [Binit, decide_eq_false_iff_not]; omega
+    simp [Binit]; omega
   have hregs : BRegs Ev d1 := by
     refine ⟨a00, a01, a02, a10, ?_, a12, b02, b03, b05, b14, b16, ?_,
       by rw [q1 _ (by decide)], by rw [q1 _ (by decide)]⟩
@@ -101,7 +96,7 @@ theorem regLoopSpec_of {s : Stmt} {κR : ℕ} (hS : RegStepSpec s κR) : RegLoop
     · intro a _; rw [hmem1]
   have hRF1 : Restore.RF DrvR.drvBands (c.nreg 212019) c d1 k1 := by
     have hB : ∀ r, bandOf r ∉ DrvR.drvBands → Binit r = false := fun r hr => by
-      simp only [Binit, decide_eq_false_iff_not]
+      simp [Binit]
       have : r / 10000 ≠ 21 := fun h => hr (by
         show r / 10000 ∈ DrvR.drvBands
         rw [h]; decide)
@@ -117,7 +112,7 @@ theorem regLoopSpec_of {s : Stmt} {κR : ℕ} (hS : RegStepSpec s κR) : RegLoop
   have hI1 : I d1 := ⟨0, by omega, hrst0, a13, by rw [hal1]; omega,
     fun _ _ => rfl⟩
   obtain ⟨d', k', e', ⟨r', hr', rst', h13', hal', keep'⟩, hnot, rf', hk'⟩ :=
-    Restore.whileLtN_frame (P := P) (W := W) (a := 212014) (b := 212013) (body := s)
+    Restore.whileLtN_frame (a := 212014) (b := 212013) (body := s)
       (B := DrvR.drvBands) (A₀ := c.nreg 212019) I (fun d => L.length + 1 - d.nreg 212014) (κR * X)
       (fun d ⟨_, _, h, _⟩ => h.wb)
       (fun d ⟨r, hr, rst, h13, hal, keep⟩ hlt => by
@@ -129,7 +124,7 @@ theorem regLoopSpec_of {s : Stmt} {κR : ℕ} (hS : RegStepSpec s κR) : RegLoop
           rw [Nat.add_mul, Nat.one_mul] at this
           omega
         obtain ⟨d'', k, ex, hk, rst'', rf, kp⟩ := hS Ev hE r d hr1 rst hroomr
-        have hk' : k ≤ κR * X := by rw [← hper]; exact hk
+        have hk' : k ≤ κR * X := by rwa [← hper]
         refine ⟨d'', k, ex, ⟨r + 1, by omega, rst'', by rw [kp _ (Or.inr (Or.inl rfl)), h13],
           ?_, fun q hq => (kp q hq).trans (keep q hq)⟩, rf, hk', ?_⟩
         · have := rf.2.2.2.2.2.2
@@ -148,7 +143,7 @@ theorem regLoopSpec_of {s : Stmt} {κR : ℕ} (hS : RegStepSpec s κR) : RegLoop
   refine ⟨d', k1 + k', .seq e1 e', hk, ?_, hRF1.trans rf'⟩
   -- the postcondition
   have hout := rst'.out
-  have hTL : Ev.TL (Ev.K + 1) = tagLB Ev.li Ev.Q Ev.L Ev.E := Ev.TL_all
+  have hTL := Ev.TL_all
   obtain ⟨m1, m2, m3, m4⟩ := bktMath Ev hE (fun q => d'.nmem (Ev.BK + q)) (d'.nreg 212018)
     hout.bk hout.bk0 rst'.mx
   have hnl : (newLB (liBit c.nmem (c.nreg 210001)) (Qof P) L E).length =

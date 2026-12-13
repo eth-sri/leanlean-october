@@ -66,9 +66,7 @@ theorem find_cost {t f g h a d k : ℕ} (hf : 1 ≤ f) (hg : 1 ≤ g) (hk : k �
     nlinarith
   -- the pair bound
   set P := 10 ^ 9 * 2 * (t + 21) * f * S with hP
-  have hP1 : 1 ≤ P := by
-    rw [hP]; have : 1 ≤ (t + 21) * f * S := Nat.one_le_iff_ne_zero.2 (by positivity)
-    nlinarith
+  have hP1 : 1 ≤ P := by omega
   have hpair : 70 + 11040 + 11040 + 7 + g + 3 + ((10 ^ 9 * (T * S) + 22) * g + 2) + 3 ≤
       (P + 22200) * g := by
     have : (10 ^ 9 * (T * S) + 22) * g ≤ P * g := Nat.mul_le_mul_right _ hKp
@@ -139,13 +137,13 @@ theorem findOK_of {sh cu : Stmt} {Bs Bc Bo : Finset ℕ} {F G H : ℕ → ℕ} {
   have hA : ∀ t, t < k → ArcOK E t := fun t ht => by
     have hch : (E.N.region E.r).chords ≠ [] := fun h => by
       rw [hkdef] at ht; unfold kOf at ht; rw [ite_eq_left h] at ht; omega
-    have hk' : k = (E.N.region E.r).arcs.length := by rw [hkdef]; unfold kOf; rw [ite_eq_right hch]
-    exact hE.arcOK hch (by rw [← hk']; exact ht)
+    have hk' : k = (E.N.region E.r).arcs.length := by grind [kOf]
+    exact hE.arcOK hch (by omega)
   have hPG : ∀ t, t < k → PGood E c₀ Kp t := fun t ht => by
     have hch : (E.N.region E.r).chords ≠ [] := fun h => by
       rw [hkdef] at ht; unfold kOf at ht; rw [ite_eq_left h] at ht; omega
-    have hk' : k = (E.N.region E.r).arcs.length := by rw [hkdef]; unfold kOf; rw [ite_eq_right hch]
-    exact pgood_of hE hch (by rw [← hk']; exact ht) k0K_le
+    have hk' : k = (E.N.region E.r).arcs.length := by grind [kOf]
+    exact pgood_of hE hch (by omega) k0K_le
       (fun Cα N γ' hQ hcan hγ' hm => k1K_le hE hQ hcan hγ' hm)
   have hrun : FRS B P W c₀ (.seq aCntS (outerLoop cu (testS sh))) c₀
       (17 + ((outerK E Kp k + 2) * k + 2)) (fun c' => FWin E c' ∧
@@ -159,13 +157,10 @@ theorem findOK_of {sh cu : Stmt} {Bs Bc Bo : Finset ℕ} {F G H : ℕ → ℕ} {
       (fun c' h' => ⟨h'.1, h'.2.2.2⟩)
   obtain ⟨c', k₁, ex₁, hk₁, hI', hrf, hw', hpd⟩ := hrun
   refine ⟨c', k₀ + k₁, .seq ex₀ ex₁, ?_, ⟨fun q h8 hq => ?_, hw'.1, ?_⟩, ?_⟩
-  · -- the cost
-    show k₀ + k₁ ≤ findκ (c.nreg 81005) * F (c.nreg 81003) * G (c.nreg 81003) *
-      (H (c.nreg 81003) + Nat.clog 2 (c.nreg 81003) + 1)
-    omega
+  · linarith
   · -- the caller's registers
-    have h80 : 80000 ≤ q := by unfold bandOf bRestore at h8; omega
-    rw [hI'.hin q (by unfold FFix; omega), fr q (by unfold IniW; omega)]
+    have h80 : 80000 ≤ q := by grind [bandOf, bRestore]
+    rw [hI'.hin q, fr q (by unfold IniW; omega)]
   · -- soundness and completeness
     intro M' N' reg hMD' hNA' hNF' hregs'
     have hMM : M' = M := NFLoc.modelDesc_unique hMD' hMD

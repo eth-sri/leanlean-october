@@ -53,33 +53,29 @@ theorem flBody_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c)
       (block [.addN 60107 130004 60103, .loadN 60107 60107]) c c₁ k₁ ∧ k₁ = 2 ∧
       c₁.nreg 60107 = c.nmem (FL + v) ∧ (∀ r, r ≠ 60107 → c₁.nreg r = c.nreg r) ∧
       c₁.nmem = c.nmem := by
-    exec_block
-    · rw [hFL, hv]; exact hW
-    · refine ⟨rfl, by config_simp; rw [hFL, hv], fun r hr => ?_, rfl⟩
-      config_simp; simp only [upd_apply, ite_eq_right hr]
+    exec_block_auto
+    · simp_all
   have hW1 : 1 ≤ W := by have := hw.1 120011; rw [h1] at this; exact this
   have w₁ := e₁.wb_right
-  have g1 : c₁.nreg 120011 = 1 := by rw [R₁ _ (by decide), h1]
-  have gv : c₁.nreg 60103 = v := by rw [R₁ _ (by decide), hv]
+  have g1 : c₁.nreg 120011 = 1 := by simp_all
+  have gv : c₁.nreg 60103 = v := by simp_all
   unfold flφ
   by_cases hf : c.nmem (FL + v) = 1
   · simp only [hf, ite_true, reduceCtorEq, false_imp_iff, Option.some.injEq, true_and]
     obtain ⟨c₂, k₂, e₂, hk₂, a, b⟩ : ∃ c₂ k₂, Exec P W (block [.constN 60104 1, .copyN 60105 60103])
         c₁ c₂ k₂ ∧ k₂ = 2 ∧ c₂.nreg 60104 = 1 ∧ c₂.nreg 60105 = v := by
-      exec_block
-      · omega
-      · exact ⟨rfl, by config_simp, by config_simp; exact gv⟩
-    refine ⟨c₂, _, .seq e₁ (.ifLtN_false (by rw [v7, g1, hf]; omega)
-      (.ifLtN_false (by rw [v7, g1, hf]; omega) e₂)), by omega, fun x hx => ?_⟩
+      exec_block_auto
+    refine ⟨c₂, _, .seq e₁ (.ifLtN_false (by omega)
+      (.ifLtN_false (by omega) e₂)), by omega, fun x hx => ?_⟩
     subst hx; exact ⟨a, b, b⟩
   · simp only [hf, ite_false, forall_const, reduceCtorEq, false_imp_iff, and_true]
     rcases Nat.lt_or_gt_of_ne hf with h | h
     · have e₂ := Exec.constN (P := P) w₁ 60104 0 (Nat.zero_le _)
-      exact ⟨_, _, .seq e₁ (.ifLtN_true (by rw [v7, g1]; exact h) e₂), by omega,
+      exact ⟨_, _, .seq e₁ (.ifLtN_true (by omega) e₂), by omega,
         by config_simp⟩
     · have e₂ := Exec.constN (P := P) w₁ 60104 0 (Nat.zero_le _)
-      exact ⟨_, _, .seq e₁ (.ifLtN_false (by rw [v7, g1]; omega)
-        (.ifLtN_true (by rw [v7, g1]; exact h) e₂)), by omega, by config_simp⟩
+      exact ⟨_, _, .seq e₁ (.ifLtN_false (by omega)
+        (.ifLtN_true (by omega) e₂)), by omega, by config_simp⟩
 
 /-- **The list of `D*`.** -/
 def dlS : Stmt :=
@@ -103,14 +99,7 @@ theorem dlS_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) {�
       c₁.nreg 9999 = A₀ + 2 * μ ∧ c₁.nreg 60102 = 0 ∧
       (∀ r, r ≠ 60100 → r ≠ 60101 → r ≠ 9999 → r ≠ 60102 → c₁.nreg r = c.nreg r) ∧
       c₁.nmem = c.nmem ∧ c₁.rreg = c.rreg ∧ c₁.rmem = c.rmem ∧ c₁.output = c.output := by
-    exec_block
-    · config_simp; rw [hAl, hμ]; omega
-    · config_simp; rw [hAl, hμ]; omega
-    · omega
-    · refine ⟨rfl, by config_simp; exact hAl, by config_simp; rw [hAl, hμ],
-        by config_simp; rw [hAl, hμ]; ring, by config_simp, fun r a b d e => ?_, rfl, rfl, rfl, rfl⟩
-      config_simp; simp only [upd_apply]
-      rw [ite_eq_right e, ite_eq_right d, ite_eq_right b, ite_eq_right a]
+    exec_block_grind
   let J : Config → Prop := fun d => d.nreg 130004 = FL ∧ d.nreg 120011 = 1 ∧
     ∀ a, a < A₀ → d.nmem a = c.nmem a
   obtain ⟨c', k, ex, hk, r', rr', cnt, pairs, mem, rm, o, -⟩ := emitS_exec (P := P) (W := W)
@@ -132,11 +121,10 @@ theorem dlS_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) {�
     (by rw [K₁ _ (by decide) (by decide) (by decide) (by decide), hμ])
     (by rw [K₁ _ (by decide) (by decide) (by decide) (by decide), h1]) a100 a101 a102
     (by omega) (by omega)
-  simp only [Nat.add_zero, Nat.zero_add] at cnt pairs mem
+  simp at cnt pairs mem
   refine ⟨c', _, .seq e₁ ex, by omega, fun r hr h9 => ?_, fun r hr => by rw [rr' r hr, rr₁],
     fun a ha => by rw [mem a (Or.inl ha), m₁], by rw [rm, rm₁], by rw [o, o₁], ?_, ?_, cnt, pairs⟩
-  · rw [r' r (by unfold BFl; simp only [decide_eq_false_iff_not]; omega) (by omega) (by omega)
-      (by omega), K₁ r (by omega) (by omega) h9 (by omega)]
+  · grind [BFl]
   · rw [r' _ (by decide) (by decide) (by decide) (by decide), a99]
   · rw [r' _ (by decide) (by decide) (by decide) (by decide), a100]
 
@@ -148,10 +136,10 @@ theorem dl_facts (m : ℕ → ℕ) (FL μ : ℕ) :
     (∀ v, v < μ → m (FL + v) = 1 → ∃ i, i < (emitted (flφ m FL) μ).length ∧
       ((emitted (flφ m FL) μ).getD i (0, 0)).1 = v) ∧
     (emitted (flφ m FL) μ).length = ((Finset.range μ).filter fun v => m (FL + v) = 1).card := by
-  set L := emitted (flφ m FL) μ with hL
+  set L := emitted (flφ m FL) μ
   have hφ : ∀ j x, flφ m FL j = some x → x = (j, j) ∧ m (FL + j) = 1 := fun j x h => by
     unfold flφ at h; split_ifs at h with h'
-    · exact ⟨(Option.some.inj h).symm, h'⟩
+    · simp_all
   refine ⟨fun i hi => ?_, fun v hv hf => ?_, ?_⟩
   · obtain ⟨j, hj, e⟩ := mem_emitted.1 (getD_mem hi)
     obtain ⟨rfl', h'⟩ := hφ j _ e
@@ -164,7 +152,7 @@ theorem dl_facts (m : ℕ → ℕ) (FL μ : ℕ) :
     rw [show L.toFinset = ((Finset.range μ).filter fun v => m (FL + v) = 1).image (fun v => (v, v))
       by
         ext x
-        simp only [List.mem_toFinset, Finset.mem_image, Finset.mem_filter, Finset.mem_range]
+        simp [List.mem_toFinset, Finset.mem_image, Finset.mem_filter, Finset.mem_range]
         constructor
         · intro hx
           obtain ⟨j, hj, e⟩ := mem_emitted.1 hx
@@ -214,8 +202,7 @@ theorem OrdFacts.mono {m m' : ℕ → ℕ} {μ FL LAB DL nD ORD RK X : ℕ}
     rw [h.nD_eq]; congr 1; ext v
     simp only [Finset.mem_filter, Finset.mem_range]
     constructor
-    · rintro ⟨hv, e⟩; exact ⟨hv, by rw [hX _ (by omega)]; exact e⟩
-    · rintro ⟨hv, e⟩; exact ⟨hv, by rw [← hX _ (by omega)]; exact e⟩
+    all_goals grind
   ord_lt i hi := by rw [hX _ (by omega)]; exact h.ord_lt i hi
   ord_inj i j hi hj e := by
     rw [hX _ (by omega), hX _ (by omega)] at e; exact h.ord_inj i j hi hj e
@@ -240,10 +227,8 @@ theorem rkBody_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c)
     obtain ⟨c', k, ex, hk, a, b⟩ := H
     exact ⟨c', k, ex, hk, exec_frameB ex hwr, a, b⟩
   unfold rkBody
-  exec_block
-  · rw [h7, hi]; exact hb1
-  · config_simp; rw [h7, hi, h10]; exact hb2
-  · exact ⟨by omega, by config_simp; rw [h7, hi, h10], by config_simp; exact hi⟩
+  exec_block_auto
+  all_goals simp_all
 
 theorem rkS_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) {μ ORD A : ℕ}
     (h7 : c.nreg 60007 = ORD) (hμ : c.nreg 60034 = μ) (h1 : c.nreg 120011 = 1)
@@ -276,16 +261,14 @@ theorem rkS_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) {�
   refine ⟨c', _, .seq e₁ ex, by nlinarith, fun r hr h9 => ?_, ?_, by rw [rm, F₁.2.2.2.1],
     by rw [o, F₁.2.2.2.2], by rw [r' _ (by decide) (by decide), a10],
     by rw [r' _ (by decide) (by decide), a99], by rw [mm, hm₁]⟩
-  · rw [r' r (by simp only [decide_eq_false_iff_not]; omega) (by omega),
-      F₁.1 r (by simp only [decide_eq_false_iff_not]; omega)]
-  · intro r hr
-    rw [rr' r (by simp only [decide_eq_false_iff_not]; omega), rr₁]
+  · rw [r' r (by simp; omega) (by omega),
+      F₁.1 r (by simp; omega)]
+  · grind
 
 /-- The band-`6` registers kept by `ordStage`. -/
 def OKeep (r : ℕ) : Prop :=
   r < 60004 ∨ (60008 ≤ r ∧ r ≤ 60015) ∨ (60021 ≤ r ∧ r ≤ 60099) ∨ 60115 ≤ r
 
-set_option maxHeartbeats 4000000 in
 theorem ordStage_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c)
     {μ FL LAB A₀ : ℕ} (hμ : c.nreg 60034 = μ) (hFL : c.nreg 130004 = FL)
     (hLAB : c.nreg 130005 = LAB) (h1 : c.nreg 120011 = 1) (hAl : c.nreg ALLOC = A₀)
@@ -303,12 +286,12 @@ theorem ordStage_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W 
   have hAl' : c.nreg 9999 = A₀ := hAl
   -- 1. the list of `D*`
   obtain ⟨c₁, k₁, e₁, hk₁, r₁, rr₁, mem₁, rm₁, o₁, a99, a100, cnt, pairs⟩ :=
-    dlS_exec (P := P) hw hμ hFL h1 hAl' hFA (by have := SortR.sortCost_ge 20 μ; omega)
+    dlS_exec (P := P) hw hμ hFL h1 hAl' hFA (by omega)
   set L := emitted (flφ c.nmem FL) μ with hL
   have hLlen : L.length ≤ μ := emitted_length_le _ _
   -- 2. the inputs of the sort
-  have b130005 : c₁.nreg 130005 = LAB := by rw [r₁ _ (by omega) (by omega), hLAB]
-  have b60034 : c₁.nreg 60034 = μ := by rw [r₁ _ (by omega) (by omega), hμ]
+  have b130005 : c₁.nreg 130005 = LAB := by simp_all
+  have b60034 : c₁.nreg 60034 = μ := by simp_all
   obtain ⟨c₂, k₂, e₂, hk₂, F₂, w4, w5, w6⟩ : ∃ c₂ k₂, Exec P W ordPrep c₁ c₂ k₂ ∧ k₂ = 3 ∧
       FrameB (fun r => decide (60004 ≤ r ∧ r ≤ 60006)) c₁ c₂ ∧ c₂.nreg 60004 = LAB ∧
       c₂.nreg 60005 = LAB ∧ c₂.nreg 60006 = μ := by
@@ -319,9 +302,7 @@ theorem ordStage_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W 
       exact ⟨c₂, k₂, ex, hk, exec_frameB ex hwr, a, b, d⟩
     have w₁ := e₁.wb_right
     unfold ordPrep
-    exec_block
-    exact ⟨rfl, by config_simp; exact b130005, by config_simp; exact b130005,
-      by config_simp; exact b60034⟩
+    exec_block_auto
   have hm₂ : c₂.nmem = c₁.nmem := F₂.2.2.1
   have c99 : c₂.nreg 9999 = A₀ + 2 * μ := by rw [F₂.1 _ (by decide), a99]
   have c1 : c₂.nreg 120011 = 1 := by rw [F₂.1 _ (by decide), r₁ _ (by omega) (by omega), h1]
@@ -333,7 +314,7 @@ theorem ordStage_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W 
   set ORD := c₃.nreg 60007 with hORD
   set A₃ := c₃.nreg 9999 with hA₃
   have mem₃ : ∀ a, a < A₀ + 2 * μ → c₃.nmem a = c₁.nmem a := fun a ha => by
-    rw [F₃.2.2.1 a (by rw [hAL, c99]; exact ha), hm₂]
+    rw [F₃.2.2.1 a (by grind), hm₂]
   -- 4. the ranks
   have d34 : c₃.nreg 60034 = μ := by
     rw [R₃ _ (by unfold bandOf; norm_num) (by decide) (by decide) (by decide) (by decide),
@@ -348,7 +329,7 @@ theorem ordStage_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W 
   have K6 : ∀ r, bandOf r = 6 → OKeep r → c₄.nreg r = c.nreg r := fun r hr hk => by
     unfold OKeep at hk; unfold bandOf at hr
     rw [r₄ r (by omega) (by omega), R₃ r (by unfold bandOf; omega) (by omega) (by omega) (by omega)
-      (by omega), F₂.1 r (by simp only [decide_eq_false_iff_not]; omega),
+      (by omega), F₂.1 r (by simp; omega),
       r₁ r (by omega) (by omega)]
   have g100 : c₄.nreg 60100 = A₀ := by
     rw [r₄ _ (by omega) (by omega), R₃ _ (by unfold bandOf; norm_num) (by decide) (by decide)
@@ -365,22 +346,22 @@ theorem ordStage_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W 
     below₄ _ (by omega)
   obtain ⟨D1, D2, D3⟩ := dl_facts c.nmem FL μ
   refine ⟨c₄, _, ex, ?_, ?_, ?_, ?_, K6, mem, ?_, ?_, ?_, ?_⟩
-  · have := SortR.sortCost_ge 20 μ; omega
+  · omega
   · -- the frame
     have B6 : ∀ r, (decide (bandOf r = 6) || decide (r = 9999)) = true →
         bandOf r ∈ dBands ∨ r = ALLOC := fun r hr => by
-      simp only [Bool.or_eq_true, decide_eq_true_eq] at hr
+      simp at hr
       rcases hr with h | h
       · left; simp [dBands, bDecomp, h]
       · right; exact h
     have FA : FrameN dBands c c₂ := PF.frameN (B := fun r => decide (bandOf r = 6) || decide (r = 9999))
       ⟨fun r hr => by
         have := b6_ne hr
-        rw [F₂.1 r (by simp only [decide_eq_false_iff_not]; omega), r₁ r (by omega) this.1],
+        rw [F₂.1 r (by simp; omega), r₁ r (by omega) this.1],
       fun r hr => by
         have := b6_ne hr
-        rw [F₂.2.1 r (by simp only [decide_eq_false_iff_not]; omega),
-          rr₁ r (by unfold BFl; simp only [decide_eq_false_iff_not]; omega)],
+        rw [F₂.2.1 r (by simp; omega),
+          rr₁ r (by unfold BFl; simp; omega)],
       fun a ha => by rw [hAL, hAl'] at ha; rw [hm₂, mem₁ a ha],
       fun a _ => by rw [F₂.2.2.2.1, rm₁], by rw [F₂.2.2.2.2, o₁]⟩ B6
       (by rw [hAL, F₂.2.1 _ (by decide), rr₁ _ (by decide)])

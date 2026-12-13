@@ -57,7 +57,7 @@ theorem freeOf_anti (P : Polygon) {S T : Set (Set Point)} (h : S ⊆ T) :
 theorem freeOf_insert (P : Polygon) (c : Set Point) (S : Set (Set Point)) :
     freeOf P (insert c S) = freeOf P S \ c := by
   ext p
-  simp only [freeOf, sUnion_insert, Set.mem_sdiff, mem_union]
+  simp [freeOf, sUnion_insert, Set.mem_sdiff, mem_union]
   tauto
 
 theorem mem_regionsOf {P : Polygon} {S : Set (Set Point)} {z : Point} (hz : z ∈ freeOf P S) :
@@ -145,7 +145,7 @@ theorem chords_inter_subset_boundary {P : Polygon} (hP : P.Simple) {c d : Set Po
   intro p hp
   rcases chordSet_inter hP hi hj hσ hτ hiσ hjτ hp with h | ⟨h, -⟩
   · exact absurd h hne
-  · simp only [mem_insert_iff, mem_singleton_iff] at h
+  · simp [mem_insert_iff, mem_singleton_iff] at h
     rcases h with rfl | rfl
     · exact Existence.vtx_mem_boundary P hi
     · exact chordEnd_mem_boundary hP hi hiσ
@@ -157,7 +157,7 @@ theorem chord_sdiff_subset_freeOf {P : Polygon} (hP : P.Simple) {S : Set (Set Po
   rintro p ⟨hp, hpb⟩
   refine ⟨⟨chords_subset_filled hP hc hp, hpb⟩, ?_⟩
   rintro ⟨d, hd, hpd⟩
-  have hne : c ≠ d := fun h => hcS (h ▸ hd)
+  have hne : c ≠ d := by grind
   exact hpb (chords_inter_subset_boundary hP hc (hS hd) hne ⟨hp, hpd⟩)
 
 /-- The interior part of a chord is the open chord. -/
@@ -208,7 +208,7 @@ def arcPoly (P : Polygon) (i m : ℕ) (e : Point) : Polygon :=
 
 theorem arcPoly_vtx_of_lt (P : Polygon) (i : ℕ) {m : ℕ} (e : Point) {k : ℕ} (hk : k < m) :
     (arcPoly P i m e).vtx k = P.vtx ((i + k) % P.n) := by
-  simp only [arcPoly, Polygon.vtx, List.getD_eq_getElem?_getD]
+  simp [arcPoly, Polygon.vtx, List.getD_eq_getElem?_getD]
   rw [List.getElem?_append_left (by simpa using hk), List.getElem?_map, List.getElem?_range hk]
   rfl
 
@@ -218,13 +218,13 @@ theorem arcPoly_vtx_last (P : Polygon) (i m : ℕ) (e : Point) : (arcPoly P i m 
 theorem arcPoly_edge_of_lt (P : Polygon) (i : ℕ) {m : ℕ} (e : Point) {k : ℕ} (hk : k + 1 < m) :
     (arcPoly P i m e).edge k = P.edge ((i + k) % P.n) := by
   unfold Polygon.edge
-  rw [arcPoly_n, Nat.mod_eq_of_lt (by omega : k + 1 < m + 1), arcPoly_vtx_of_lt P i e (by omega),
+  rw [arcPoly_n, Nat.mod_eq_of_lt (by omega), arcPoly_vtx_of_lt P i e (by omega),
     arcPoly_vtx_of_lt P i e hk, Existence.mod_add_one_mod]
 
 theorem arcPoly_edge_pen (P : Polygon) (i : ℕ) {m : ℕ} (e : Point) (hm : 0 < m) :
     (arcPoly P i m e).edge (m - 1) = Chazelle.segment (P.vtx ((i + (m - 1)) % P.n)) e := by
   unfold Polygon.edge
-  rw [arcPoly_n, show m - 1 + 1 = m by omega, Nat.mod_eq_of_lt (by omega : m < m + 1),
+  rw [arcPoly_n, show m - 1 + 1 = m by omega, Nat.mod_eq_of_lt (by omega),
     arcPoly_vtx_of_lt P i e (by omega), arcPoly_vtx_last]
 
 theorem arcPoly_edge_last (P : Polygon) (i : ℕ) {m : ℕ} (e : Point) (hm : 0 < m) :
@@ -242,8 +242,7 @@ theorem arcPoly_edge_subset_boundary (P : Polygon) (hn : 0 < P.n) (i : ℕ) {m :
     exact Existence.edge_subset_boundary P (Nat.mod_lt _ hn)
   · have : k = m - 1 := by omega
     subst this
-    rw [arcPoly_edge_pen P i e hm]
-    exact hpen
+    rwa [arcPoly_edge_pen P i e hm]
 
 /-- The boundary of the walk lies in the boundary of `P` together with the closing segment. -/
 theorem arcPoly_boundary_subset (P : Polygon) (hn : 0 < P.n) (i : ℕ) {m : ℕ} (e : Point)
@@ -271,7 +270,7 @@ theorem exists_walk_parity_flip {P : Polygon} (hP : P.Simple) {i : ℕ} (hi : i 
       ∃ ε₀ > (0 : ℝ), ∀ ε, 0 < ε → ε < ε₀ →
         (z.1, z.2 + ε) ∉ Γ.boundary ∧ (z.1, z.2 - ε) ∉ Γ.boundary ∧
           parity Γ (z.1, z.2 + ε) ≠ parity Γ (z.1, z.2 - ε) := by
-  have hn : 0 < P.n := by have := simple_three_le hP; omega
+  have hn : 0 < P.n := by omega
   obtain ⟨j, hj, hej⟩ := chordEnd_mem_boundary hP hi h
   set e := chordEnd P i σ with he
   set m := (j + P.n - i) % P.n + 1 with hm
@@ -284,16 +283,15 @@ theorem exists_walk_parity_flip {P : Polygon} (hP : P.Simple) {i : ℕ} (hi : i 
     refine Subset.trans ?_ (Existence.edge_subset_boundary P hj)
     exact Geometry.segment_subset_of_convex (Geometry.segment_convex _ _)
       (Geometry.left_mem_segment _ _) hej
-  have hii : i % P.n = i := Nat.mod_eq_of_lt hi
+  have hii := Nat.mod_eq_of_lt hi
   refine ⟨arcPoly P i m e, ?_, ?_⟩
   · refine (arcPoly_boundary_subset P hn i e hm0 hpen).trans ?_
     rw [hii, Geometry.segment_comm]
     exact le_rfl
   · have hzΓ : z ∈ (arcPoly P i m e).edge m := by
-      rw [arcPoly_edge_last P i e hm0, hii, Geometry.segment_comm]
-      exact hz
-    have hmn : m < (arcPoly P i m e).n := by rw [arcPoly_n]; omega
-    have hsucc : (m + 1) % (arcPoly P i m e).n = 0 := by rw [arcPoly_n, Nat.mod_self]
+      rwa [arcPoly_edge_last P i e hm0, hii, Geometry.segment_comm]
+    have hmn : m < (arcPoly P i m e).n := by simp_all
+    have hsucc : (m + 1) % (arcPoly P i m e).n = 0 := by simp_all
     have hv0 : (arcPoly P i m e).vtx 0 = P.vtx i := by
       rw [arcPoly_vtx_of_lt P i e hm0, Nat.add_zero, hii]
     have hne : ((arcPoly P i m e).vtx m).1 ≠ ((arcPoly P i m e).vtx ((m + 1) % (arcPoly P i m e).n)).1 := by
@@ -338,7 +336,7 @@ theorem chord_separates {P : Polygon} (hP : P.Simple) {S : Set (Set Point)} (hS 
     ((by fun_prop : Continuous fun ε : ℝ => ((z.1, z.2 - ε) : Point)).tendsto' 0 z
       (by simp)).mono_left nhdsWithin_le_nhds
   have hzint : z ∈ P.filled \ P.boundary := ⟨chordSet_subset_filled hP hi h hz, hzb⟩
-  have hint : (P.filled \ P.boundary) ∈ 𝓝 z := (isOpen_filled_sdiff_boundary hP).mem_nhds hzint
+  have hint := (isOpen_filled_sdiff_boundary hP).mem_nhds hzint
   -- the other chords: a closed set not containing `z`
   have hK : IsClosed (⋃₀ (S \ {chordSet P i σ})) :=
     isClosed_sUnion_of_subset_chords (fun _ hd => hS hd.1)
@@ -346,7 +344,7 @@ theorem chord_separates {P : Polygon} (hP : P.Simple) {S : Set (Set Point)} (hS 
     rintro ⟨d, ⟨hdS, hdc⟩, hzd⟩
     rw [mem_singleton_iff] at hdc
     exact hzb (chords_inter_subset_boundary hP (hS hc) (hS hdS) (Ne.symm hdc) ⟨hz, hzd⟩)
-  have hKn : (⋃₀ (S \ {chordSet P i σ}))ᶜ ∈ 𝓝 z := hK.isOpen_compl.mem_nhds hzK
+  have hKn := hK.isOpen_compl.mem_nhds hzK
   have hfree : ∀ ε : ℝ, 0 < ε → ∀ p : Point, p.1 = z.1 → p.2 ≠ z.2 →
       p ∈ P.filled \ P.boundary → p ∉ ⋃₀ (S \ {chordSet P i σ}) → p ∈ freeOf P S := by
     intro ε hε p hp1 hp2 hpint hpK
@@ -355,7 +353,7 @@ theorem chord_separates {P : Polygon} (hP : P.Simple) {S : Set (Set Point)} (hS 
     by_cases hdc : d = chordSet P i σ
     · subst hdc
       exact hp2 (chords_snd_eq (hS hc) hpd hz)
-    · exact hpK ⟨d, ⟨hdS, hdc⟩, hpd⟩
+    · simp_all
   have hall : ∀ᶠ ε in 𝓝[>] (0 : ℝ),
       (z.1, z.2 + ε) ∈ freeOf P S ∧ (z.1, z.2 - ε) ∈ freeOf P S ∧
         connectedComponentIn (freeOf P S) (z.1, z.2 + ε) ≠
@@ -399,15 +397,10 @@ theorem convex_halfDisk (w : Point) (r τ : ℝ) : Convex ℝ (halfDisk w r τ) 
   intro p hp q hq a b ha hb hab
   simp only [mem_ofPred_eq] at hp hq ⊢
   simp only [Geometry.add_snd, Geometry.smul_snd]
-  have : τ * (a * p.2 + b * q.2 - w.2) = a * (τ * (p.2 - w.2)) + b * (τ * (q.2 - w.2)) := by
-    linear_combination (τ * w.2) * hab
+  have : τ * (a * p.2 + b * q.2 - w.2) = a * (τ * (p.2 - w.2)) + b * (τ * (q.2 - w.2)) := by grind
   rw [this]
   rcases ha.lt_or_eq with ha' | ha'
-  · exact add_pos_of_pos_of_nonneg (mul_pos ha' hp) (mul_nonneg hb hq.le)
-  · rw [← ha', zero_add] at hab
-    subst hab
-    rw [← ha', zero_mul, zero_add, one_mul]
-    exact hq
+  all_goals nlinarith
 
 theorem isPreconnected_halfDisk (w : Point) (r τ : ℝ) : IsPreconnected (halfDisk w r τ) :=
   (convex_halfDisk w r τ).isPreconnected
@@ -418,38 +411,29 @@ theorem vert_mem_halfDisk {w : Point} {r τ s : ℝ} (hτ : τ = 1 ∨ τ = -1) 
   rw [mem_halfDisk_iff]
   simp only [sub_self, abs_zero, add_sub_cancel_left]
   rcases hτ with rfl | rfl
-  · simp only [one_mul]
-    exact ⟨⟨by linarith, by rw [abs_of_pos hs0]; exact hsr⟩, hs0⟩
-  · simp only [neg_one_mul, abs_neg, mul_neg, neg_neg]
-    exact ⟨⟨by linarith, by rw [abs_of_pos hs0]; exact hsr⟩, hs0⟩
+  all_goals grind
 
 /-- A half-disk around a point at the same height, inside the ball, is inside the half-disk. -/
 theorem halfDisk_mono {w w' : Point} {r r' τ : ℝ} (hh : w'.2 = w.2) (hb : ball w' r' ⊆ ball w r) :
     halfDisk w' r' τ ⊆ halfDisk w r τ := by
   rintro p ⟨hp1, hp2⟩
   refine ⟨hb hp1, ?_⟩
-  simp only [mem_ofPred_eq] at hp2 ⊢
-  rwa [hh] at hp2
-
-/-- Two half-disks on the same side, centred at the same height and at horizontal distance
-less than the first radius, meet. -/
+  simp_all
 theorem halfDisk_inter_nonempty {w w' : Point} {r r' τ : ℝ} (hτ : τ = 1 ∨ τ = -1)
     (hh : w'.2 = w.2) (hx : |w'.1 - w.1| < r) (hr' : 0 < r') :
     (halfDisk w r τ ∩ halfDisk w' r' τ).Nonempty := by
   have hr : 0 < r := lt_of_le_of_lt (abs_nonneg _) hx
   set s := min r r' / 2 with hs
-  have hs0 : 0 < s := by rw [hs]; exact half_pos (lt_min hr hr')
-  have hsr : s < r := by rw [hs]; linarith [min_le_left r r']
-  have hsr' : s < r' := by rw [hs]; linarith [min_le_right r r']
+  have hs0 : 0 < s := by simp_all
+  have hsr : s < r := by grind
+  have hsr' : s < r' := by grind
   refine ⟨(w'.1, w.2 + τ * s), ?_, ?_⟩
   · rw [mem_halfDisk_iff]
     simp only [add_sub_cancel_left]
-    have habs : |τ * s| < r := by
-      rw [abs_mul, abs_of_pos hs0]
-      rcases hτ with rfl | rfl <;> simp [hsr]
+    have habs : |τ * s| < r := by grind
     refine ⟨⟨hx, habs⟩, ?_⟩
-    have : τ * (τ * s) = s := by rcases hτ with rfl | rfl <;> ring
-    rw [this]; exact hs0
+    have : τ * (τ * s) = s := by grind
+    rwa [this]
   · rw [← hh]
     exact vert_mem_halfDisk hτ hs0 hsr'
 
@@ -463,7 +447,7 @@ theorem halfDisk_subset_freeOf_insert {P : Polygon} {S : Set (Set Point)} {c : S
   rintro p ⟨hp1, hp2⟩
   rw [freeOf_insert]
   refine ⟨hball hp1, fun hpc => ?_⟩
-  simp only [mem_ofPred_eq] at hp2
+  simp [mem_ofPred_eq] at hp2
   rw [chords_snd_eq hc hpc hw, sub_self, mul_zero] at hp2
   exact lt_irrefl _ hp2
 
@@ -500,7 +484,7 @@ theorem exists_ball_chord {P : Polygon} (hP : P.Simple) {c : Set Point} (hc : c 
     · rcases hσ with rfl | rfl <;> linarith
     · rcases hσ with rfl | rfl <;> linarith
     · rw [Geometry.point_ext_iff]
-      simp only [rayPt_fst, rayPt_snd]
+      simp [rayPt_fst, rayPt_snd]
       constructor
       · linear_combination (p.1 - ((P.vtx i).1 + σ * t)) * hσσ
       · exact hp2.symm
@@ -524,7 +508,7 @@ theorem halfDisk_all {P : Polygon} (hP : P.Simple) {S : Set (Set Point)} {c : Se
       (halfDisk_subset_freeOf_insert hc hw (hb.trans hRS)) hne
   obtain ⟨i, σ, hi, hσ, h, rfl⟩ := hc
   have hσ1 : |σ| = 1 := by rcases hσ with rfl | rfl <;> simp
-  have hopen : chordSet P i σ \ P.boundary = openChordSet P i σ := chordSet_sdiff_boundary hP hi h
+  have hopen := chordSet_sdiff_boundary hP hi h
   rw [hopen] at hcR hex ⊢
   set v := P.vtx i
   set L := chordParam P i σ
@@ -555,14 +539,14 @@ theorem halfDisk_all {P : Polygon} (hP : P.Simple) {S : Set (Set Point)} {c : Se
   have hTclosed : closure T ∩ Ioo 0 L ⊆ T := by
     rintro t ⟨htc, ht⟩
     set w := rayPt v σ t with hw
-    have hwR : w ∈ R := hcR ⟨t, ht, rfl⟩
+    have hwR := hcR ⟨t, ht, rfl⟩
     obtain ⟨r, hr, hb⟩ := Metric.isOpen_iff.1 hR w hwR
     obtain ⟨t', ht'T, htt'⟩ := Metric.mem_closure_iff.1 htc (r / 2) (half_pos hr)
     obtain ⟨r', hr', -, hU'⟩ := ht'T
     rw [Real.dist_eq] at htt'
     have hwc : w ∈ chordSet P i σ := by
       rw [chordSet_eq_image hP hi h]
-      exact ⟨t, ⟨ht.1.le, ht.2.le⟩, rfl⟩
+      grind
     refine ⟨r, hr, hb, key w hwc r hb ?_⟩
     · have hx : |(rayPt v σ t').1 - w.1| < r := by
         rw [hw]
@@ -576,14 +560,14 @@ theorem halfDisk_all {P : Polygon} (hP : P.Simple) {S : Set (Set Point)} {c : Se
   have hTne : (Ioo 0 L ∩ T).Nonempty := by
     obtain ⟨w, ⟨t, ht, rfl⟩, r, hr, hb, hU'⟩ := hex
     exact ⟨t, ht, r, hr, hb, hU'⟩
-  have hall : Ioo 0 L ⊆ T :=
+  have hall :=
     isPreconnected_Ioo.subset_of_closure_inter_subset hTopen hTne hTclosed
   -- conclusion
   rintro w ⟨t, ht, rfl⟩ r hr hb
   obtain ⟨r₁, hr₁, -, hU'⟩ := hall ht
   have hwc : rayPt v σ t ∈ chordSet P i σ := by
     rw [chordSet_eq_image hP hi h]
-    exact ⟨t, ⟨ht.1.le, ht.2.le⟩, rfl⟩
+    grind
   refine key _ hwc r hb ?_
   · obtain ⟨p, hp1, hp2⟩ := halfDisk_inter_nonempty hτ rfl (by simpa using hr) hr₁
     exact ⟨p, hp1, hU' hp2⟩
@@ -600,7 +584,6 @@ theorem exists_halfDisk_subset {P : Polygon} (hP : P.Simple) {S : Set (Set Point
   set A := freeOf P S with hA
   set A' := freeOf P (insert c S) with hA'
   set R := connectedComponentIn A z₀ with hR
-  have hA'A : A' ⊆ A := freeOf_anti P (subset_insert c S)
   have hA'eq : A' = A \ c := freeOf_insert P c S
   have hz₀A : z₀ ∈ A := chord_sdiff_subset_freeOf hP hS hc hcS hz₀
   have hcR : c \ P.boundary ⊆ R :=
@@ -637,22 +620,16 @@ theorem exists_halfDisk_subset {P : Polygon} (hP : P.Simple) {S : Set (Set Point
   obtain ⟨r, hr, hb, hline⟩ := exists_ball_chord hP hc hRopen hcR hw
   obtain ⟨q, hqU, hdq⟩ := Metric.mem_closure_iff.1 hwc r hr
   have hqb : q ∈ ball w r := by rw [mem_ball, dist_comm]; exact hdq
-  have hqc : q ∉ c := by
-    intro hqc
-    have := hUA' hqU
-    rw [hA'eq] at this
-    exact this.2 hqc
-  have hq2 : q.2 ≠ w.2 := fun h => hqc (hline q hqb h)
+  have hqc : q ∉ c := by grind
+  have hq2 : q.2 ≠ w.2 := by grind
   refine ⟨w, hw, r, hr, if w.2 < q.2 then 1 else -1, ?_, hb, ?_⟩
   · split_ifs <;> simp
   · have hτ : (if w.2 < q.2 then (1 : ℝ) else -1) = 1 ∨ (if w.2 < q.2 then (1 : ℝ) else -1) = -1 := by
       split_ifs <;> simp
     refine subset_regionsOf_of_inter hU (isPreconnected_halfDisk _ _ _)
       (halfDisk_subset_freeOf_insert hc hw.1 (hb.trans hRA)) ⟨q, ⟨hqb, ?_⟩, hqU⟩
-    simp only [mem_ofPred_eq]
-    rcases lt_or_gt_of_ne hq2 with hlt | hlt
-    · rw [ite_eq_right (not_lt.2 hlt.le)]; linarith
-    · rw [ite_eq_left hlt]; linarith
+    simp [mem_ofPred_eq]
+    grind
 
 /-- **Exact splitting.**  Adding a chord `c ∉ S` to a submap `S ⊆ chords P` replaces the region
 `R` of `S` containing the interior of `c` by exactly two regions `R₁ ≠ R₂` with
@@ -662,16 +639,16 @@ theorem regionsOf_insert {P : Polygon} (hP : P.Simple) {S : Set (Set Point)} (hS
     ∃ R ∈ regionsOf P S, c \ P.boundary ⊆ R ∧ ∃ R₁ R₂ : Set Point, R₁ ≠ R₂ ∧ R₁ ∪ R₂ = R \ c ∧
       R₁ ∈ regionsOf P (insert c S) ∧ R₂ ∈ regionsOf P (insert c S) ∧
       regionsOf P (insert c S) = (regionsOf P S \ {R}) ∪ {R₁, R₂} := by
-  have hS' : insert c S ⊆ chords P := insert_subset hc hS
+  have hS' := insert_subset hc hS
   obtain ⟨z₀, hz₀⟩ := (chord_sdiff_nonempty_isPreconnected hP hc).1
   set A := freeOf P S with hA
   set A' := freeOf P (insert c S) with hA'
   set R := connectedComponentIn A z₀ with hR
-  have hA'A : A' ⊆ A := freeOf_anti P (subset_insert c S)
+  have hA'A := freeOf_anti P (subset_insert c S)
   have hA'eq : A' = A \ c := freeOf_insert P c S
   have hz₀A : z₀ ∈ A := chord_sdiff_subset_freeOf hP hS hc hcS hz₀
-  have hRmem : R ∈ regionsOf P S := mem_regionsOf hz₀A
-  have hcR : c \ P.boundary ⊆ R :=
+  have hRmem := mem_regionsOf hz₀A
+  have hcR :=
     (chord_sdiff_nonempty_isPreconnected hP hc).2.subset_connectedComponentIn hz₀
       (chord_sdiff_subset_freeOf hP hS hc hcS)
   have hRopen : IsOpen R := (isOpen_freeOf hP hS).connectedComponentIn
@@ -702,8 +679,8 @@ theorem regionsOf_insert {P : Polygon} (hP : P.Simple) {S : Set (Set Point)} (hS
     obtain ⟨w, hw, r, hr, τ, hτ, hb, hsub⟩ :=
       exists_halfDisk_subset hP hS hc hcS hz₀ hU huU huR
     have hall := halfDisk_all hP hc hRopen hcR hRA hU hτ ⟨w, hw, r, hr, hb, hsub⟩ z₀ hz₀ r₀ hr₀ hb₀
-    have hptU : pt τ ∈ U := hall (hpt τ hτ)
-    have hUeq : U = connectedComponentIn A' (pt τ) := regionsOf_eq_component hU hptU
+    have hptU := hall (hpt τ hτ)
+    have hUeq := regionsOf_eq_component hU hptU
     rcases hτ with rfl | rfl
     · exact Or.inl hUeq
     · exact Or.inr hUeq
@@ -756,7 +733,7 @@ theorem regionsOf_insert {P : Polygon} (hP : P.Simple) {S : Set (Set Point)} (hS
       · exact ⟨hRτR (-1) (Or.inr rfl) hp,
           ((hA'eq ▸ connectedComponentIn_subset _ _ hp) : p ∈ A \ c).2⟩
     · rintro p ⟨hpR, hpc⟩
-      have hpA' : p ∈ A' := by rw [hA'eq]; exact ⟨hRA hpR, hpc⟩
+      have hpA' : p ∈ A' := by grind
       rcases hcases _ (mem_regionsOf hpA') ⟨p, mem_connectedComponentIn hpA', hpR⟩ with h | h
       · exact Or.inl (h ▸ mem_connectedComponentIn hpA')
       · exact Or.inr (h ▸ mem_connectedComponentIn hpA')
@@ -805,13 +782,7 @@ theorem ncard_regionsOf_insert {P : Polygon} (hP : P.Simple) {S : Set (Set Point
     have : p ∈ R₁ ∪ R₂ := Or.inr hp
     rw [hunion] at this
     exact this.1
-  have hdisj : Disjoint (regionsOf P S \ {R}) {R₁, R₂} := by
-    rw [disjoint_iff_forall_ne]
-    rintro U hU V hV rfl
-    simp only [mem_insert_iff, mem_singleton_iff] at hV
-    rcases hV with rfl | rfl
-    · exact hnew _ hR₁ hR₁R hU
-    · exact hnew _ hR₂ hR₂R hU
+  have hdisj : Disjoint (regionsOf P S \ {R}) {R₁, R₂} := by simp_all
   rw [heq]
   refine ⟨hfin.sdiff.union (toFinite _), ?_⟩
   rw [ncard_union_eq hdisj hfin.sdiff (toFinite _), ncard_pair hne,
@@ -828,8 +799,8 @@ theorem regionsOf_finite_ncard {P : Polygon} (hP : P.Simple) {S : Set (Set Point
     rw [regionsOf_empty hP]
     simp
   | @insert c S hcS hSfin ih =>
-    have hS' : S ⊆ chords P := (subset_insert c S).trans hS
-    have hc : c ∈ chords P := hS (mem_insert c S)
+    have hS' := (subset_insert c S).trans hS
+    have hc := hS (mem_insert c S)
     obtain ⟨hfin', hcard⟩ := ih hS'
     obtain ⟨hfin'', hcard''⟩ := ncard_regionsOf_insert hP hS' hc hcS hfin'
     refine ⟨hfin'', ?_⟩

@@ -82,11 +82,7 @@ theorem nChords_build (hQ : Q.Simple) (hL : ChordTriplesOK (interiorModel Q) Q L
 /-- The arcs of region `r` of `buildNF` in record order. -/
 theorem region_arcs_build {r : ℕ} (_hK : 0 < L.length) (hr : r < L.length + 1) :
     ((buildNF (interiorModel Q) Q L E).region r).arcs =
-      BuildNF.regArcs (interiorModel Q) Q L E r := by
-  unfold NF.region buildNF
-  simp only
-  rw [List.getD_eq_getElem _ _ (by simpa using hr)]
-  simp
+      BuildNF.regArcs (interiorModel Q) Q L E r := by grind [NF.region, buildNF]
 
 /-- **The arcs of a region are listed in increasing record order.** -/
 theorem region_arcs_sorted {r : ℕ} (hK : 0 < L.length) (hr : r < L.length + 1) :
@@ -124,7 +120,7 @@ theorem arc_pos (hQ : Q.Simple) (hL : ChordTriplesOK (interiorModel Q) Q L)
         (E.getD u 0 / 2) := by
       unfold NF.chord
       show ((List.range L.length).map (BuildNF.chordRec (interiorModel Q) Q L E)).getD _ _ = _
-      rw [List.getD_eq_getElem _ _ (by rw [List.length_map, List.length_range]; exact hc'),
+      rw [List.getD_eq_getElem _ _ (by grind),
         List.getElem_map, List.getElem_range]
     rw [hchord]
     unfold wposOf
@@ -133,8 +129,7 @@ theorem arc_pos (hQ : Q.Simple) (hL : ChordTriplesOK (interiorModel Q) Q L)
     · right; rfl
   have he : N.arc j = _ := harc
   constructor
-  · rw [show (N.arc j).s = wposOf L (E.getD m 0) by rw [he]]
-    exact hpos m hmE
+  · simp_all
   · rw [show (N.arc j).e = wposOf L (E.getD ((m + 1) % E.length) 0) by rw [he]]
     exact hpos _ (Nat.mod_lt _ (by omega))
 

@@ -68,22 +68,18 @@ theorem tposS_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) 
   set c₁ : Config := { c with nreg := upd c.nreg 50100 (c.nreg 50200) } with hc₁
   have w₁ : WordsBounded W c₁ := e₁.wb_right
   obtain ⟨c₂, k₂, e₂, hk₂, r01, r02, r08, rr₂, rm₂⟩ := readS_exec (P := P) c₁ w₁
-    (X := c.nreg 50200) (by rw [hc₁]; simp) (by rw [hc₁]; exact hC) hXW (by omega)
+    (X := c.nreg 50200) (by grind) (by omega) hXW (by omega)
   have w₂ := e₂.wb_right
   have hS := C.sideS_lt C.sideBeta
   have e₃ := Exec.subN (P := P) w₂ 50103 50108 50102
   set c₃ : Config := { c₂ with nreg := upd c₂.nreg 50103 (c₂.nreg 50108 - c₂.nreg 50102) }
     with hc₃
   have w₃ : WordsBounded W c₃ := e₃.wb_right
-  have v10 : c₃.nreg 50110 = k := by
-    rw [hc₃]; simp only [upd_other _ _ _ (show (50110 : ℕ) ≠ 50103 by decide)]
-    rw [rr₂ _ (by omega)]; rw [hc₁]; simp [hk]
-  have v02 : c₃.nreg 50102 = C.sideS C.sideBeta := by
-    rw [hc₃]; simp only [upd_other _ _ _ (show (50102 : ℕ) ≠ 50103 by decide)]; exact r02
-  have v03 : c₃.nreg 50103 = 2 * C.m - C.sideS C.sideBeta := by
-    rw [hc₃]; simp only [upd_same]; rw [r08, r02]
+  have v10 : c₃.nreg 50110 = k := by simp_all
+  have v02 : c₃.nreg 50102 = C.sideS C.sideBeta := by simp_all
+  have v03 : c₃.nreg 50103 = 2 * C.m - C.sideS C.sideBeta := by simp_all
   obtain ⟨c₄, k₄, e₄, hk₄, v11, r₄⟩ := candR_exec (P := P) c₃ w₃ (j := 50110) (s := 50102)
-    (d := 50103) (dst := 50111) (by rw [v10, v02, v03]; intro h; omega)
+    (d := 50103) (dst := 50111) (by omega)
   have w₄ := e₄.wb_right
   have hc : c₄.nreg 50111 = tpos C k := by
     rw [v11, v10, v02, v03, tpos_eq_cand C (by omega)]; rfl
@@ -93,12 +89,7 @@ theorem tposS_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) 
       c₅.nreg 50201 = 6 + tpos C k ∧
       (∀ r, r ≠ 50112 → r ≠ 50201 → c₅.nreg r = c₄.nreg r) ∧ c₅.nmem = c₄.nmem ∧
       c₅.rreg = c₄.rreg ∧ c₅.rmem = c₄.rmem ∧ c₅.output = c₄.output := by
-    exec_block
-    all_goals try omega
-    all_goals try (config_simp; rw [hc]; omega)
-    refine ⟨rfl, ?_, fun r a1 a2 => ?_, rfl, rfl, rfl, rfl⟩
-    · config_simp; rw [hc]; ring
-    · simp (disch := omega) only [Machine.upd_other]
+    exec_block_grind
   have ex : Exec P W tposS c c₅ ((1 + 0) + (k₂ + ((1 + 0) + (k₄ + k₅)))) :=
     .seq (.seq e₁ (.skip w₁)) (.seq e₂ (.seq (.seq e₃ (.skip w₃)) (.seq e₄ e₅)))
   exact ⟨c₅, _, ex, by omega, q01, exec_frameB ex wr_tposS⟩
@@ -120,7 +111,6 @@ def PtRes (P : Polygon) (C : Chain) (e h ρ hv : ℕ) (l : List (ℕ × ℕ × �
   (∃ e' h', l = [(e', hv + 1, ρ)] ∧ Sweep.Arrival (chainModel C).W
     ((chainModel C).pos (Qof P) ⟨e, h⟩) (-dirOf ρ) e' ((chainModel C).param (Qof P) ⟨e', h'⟩))
 
-set_option maxHeartbeats 4000000 in
 theorem ptQ_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) (hG : GoodEnv P)
     (hHW : hostWords P.n ≤ W) (hwf : ChainWF P (c.nreg ALLOC) c.nmem (c.nreg 50200)) {H : Host}
     {C : Chain} (hC : ChainDescAt c.nmem (c.nreg 50200) (Qof P) H C) (hin : ArrIn P W C c)
@@ -145,12 +135,12 @@ theorem ptQ_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) (h
   obtain ⟨hf1, hyes, hno⟩ := hout
   by_cases hf : c₁.nreg 50210 = 1
   · obtain ⟨-, hpp, harr⟩ := hyes hf
-    have hlt : c₁.nreg 70108 < c₁.nreg 50210 := by rw [g _ (by omega), h08, hf]; omega
-    set a := LB + 3 * pre.length with ha
+    have hlt : c₁.nreg 70108 < c₁.nreg 50210 := by simp_all
+    set a := LB + 3 * pre.length
     have hA₁ : c₁.nreg 9999 = a := by rw [show (9999 : ℕ) = ALLOC from rfl, a₁, hA]
-    have r05 : c₁.nreg 70105 = 1 := by rw [g _ (by omega), h05]
+    have r05 : c₁.nreg 70105 = 1 := by simp_all
     have r24 : c₁.nreg 70124 = c.nreg 70124 := g _ (by omega)
-    have r28 : c₁.nreg 70128 = pre.length := by rw [g _ (by omega), h28]
+    have r28 : c₁.nreg 70128 = pre.length := by simp_all
     have r03 : c₁.nreg 50203 = c.nreg 50203 := g _ (by omega)
     obtain ⟨c₂, k₂, e₂, hk₂, q⟩ : ∃ c₂ k₂, Exec P W ptApp c₁ c₂ k₂ ∧ k₂ = 8 ∧
         (c₂.nreg ALLOC = a + 3 ∧ c₂.nreg 70128 = pre.length + 1 ∧
@@ -168,7 +158,7 @@ theorem ptQ_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) (h
     obtain ⟨q9, q28, qa, qb, qc, qm, qr, qrr, qrm, qo⟩ := q
     have ex : Exec P W ptQ c c₂ (k₁ + (k₂ + 1)) := .seq e₁ (.ifLtN_true hlt e₂)
     refine ⟨c₂, _, [(c₁.nreg 50211, c.nreg 70124 + 1, c.nreg 50203)], ex, by omega,
-      by simp only [List.length_singleton]; omega, by simp,
+      by simp; omega, by simp,
       by rw [q9, List.length_append, List.length_singleton]; omega,
       by rw [q28, List.length_append, List.length_singleton], ?_, fun x hx => ?_,
       fun r hr a2 a3 a4 => ?_, fun r hr => ?_, by rw [qrm, F₁.2.2.2.1], by rw [qo, F₁.2.2.2.2],
@@ -176,17 +166,14 @@ theorem ptQ_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) (h
     · refine chordListAt_append (fun i hi => ?_) ?_ ?_ ?_
       · obtain ⟨b0, b1, b2⟩ := hL i hi
         refine ⟨?_, ?_, ?_⟩
-        · rw [qm _ (Or.inl (by omega)), m₁]; exact b0
-        · rw [qm _ (Or.inl (by omega)), m₁]; exact b1
-        · rw [qm _ (Or.inl (by omega)), m₁]; exact b2
-      · exact qa
-      · exact qb
-      · exact qc
-    · rw [qm x (Or.inl (by omega)), m₁]
+        all_goals try rw [qm _ (Or.inl (by omega))]
+        all_goals simp_all
+      all_goals assumption
+    · simp_all
     · rw [qr r a2 a3 a4]; exact F₁.1 r hr
     · rw [qrr]; exact F₁.2.1 r hr
   · have hf0 : c₁.nreg 50210 = 0 := by omega
-    have hlt : ¬ c₁.nreg 70108 < c₁.nreg 50210 := by rw [hf0]; omega
+    have hlt : ¬ c₁.nreg 70108 < c₁.nreg 50210 := by omega
     have ex : Exec P W ptQ c c₁ (k₁ + (0 + 2)) := .seq e₁ (.ifLtN_false hlt (.skip w₁))
     refine ⟨c₁, _, [], ex, by omega, by simp, by simp, by rw [a₁, hA]; simp,
       by rw [g _ (by omega), h28]; simp, by rw [m₁]; simpa using hL, fun x _ => by rw [m₁],

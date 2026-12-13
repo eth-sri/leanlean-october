@@ -91,17 +91,16 @@ theorem tstR_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) {op : ℕ} (hop : op ≤
       · exact hop'
       · refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, rfl, rfl, rfl, rfl⟩ <;>
           (try intro r hr) <;> config_simp <;>
-          (try simp only [Machine.upd_apply]) <;> (try split_ifs) <;> (try omega) <;>
+          (try simp [Machine.upd_apply]) <;> (try split_ifs) <;> (try omega) <;>
           (repeat rw [ite_eq_right (by omega)])
     refine ⟨c₁, k₁, e₁, hk₁, symPtIn_copy i₁ r0 r1 r2, symPtIn_copy i₂ r3 r4 r5,
       symPtIn_copy i₃ r6 r7 r8, r9, ⟨fun r hr => ?_, fun r _ => by rw [fr.2.1], fr.2.2.1,
       fr.2.2.2.1, fr.2.2.2.2⟩⟩
-    · have : r < 10000 ∨ 10500 ≤ r := by unfold Bk at hr; simp at hr; omega
-      exact fr.1 r (by omega)
+    · grind [Bk]
   have i₁' := i₁
   -- the kernel
   obtain ⟨c₂, k₂, e₂, hk₂, f₂, b₂, s₂'⟩ := sig_exec (P := P) c₁ e₁.wb_right hG hW
-    (by rw [q₉]; exact hop) l₁ l₂ l₃ q₁ q₂ q₃
+    (by omega) l₁ l₂ l₃ q₁ q₂ q₃
   rw [q₉] at s₂'
   -- the answer
   have e₃ := Exec.copyN (P := P) e₂.wb_right d 10010
@@ -110,16 +109,16 @@ theorem tstR_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) {op : ℕ} (hop : op ≤
     by simp [c₃]; exact s₂'⟩
   refine ⟨fun r hr => ?_, fun r hr => ?_, ?_, ?_, ?_⟩
   · have hr' : Bk r = false ∧ r ≠ d := by
-      unfold Brute.Bt at hr; simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not] at hr
+      unfold Brute.Bt at hr; simp at hr
       exact hr
-    simp only [c₃]
+    simp [c₃]
     rw [Machine.upd_other _ _ _ hr'.2, f₂.1 r hr'.1, hf₁.1 r hr'.1]
   · have hr' : Bk r = false := by
-      unfold Brute.Bt at hr; simp only [Bool.or_eq_false_iff] at hr; exact hr.1
-    simp only [c₃]; rw [f₂.2.1 r hr', hf₁.2.1 r hr']
-  · simp only [c₃]; rw [f₂.2.2.1, hf₁.2.2.1]
-  · simp only [c₃]; rw [f₂.2.2.2.1, hf₁.2.2.2.1]
-  · simp only [c₃]; rw [f₂.2.2.2.2, hf₁.2.2.2.2]
+      unfold Brute.Bt at hr; simp at hr; exact hr.1
+    simp [c₃]; rw [f₂.2.1 r hr', hf₁.2.1 r hr']
+  · simp [c₃]; rw [f₂.2.2.1, hf₁.2.2.1]
+  · simp [c₃]; rw [f₂.2.2.2.1, hf₁.2.2.2.1]
+  · simp [c₃]; rw [f₂.2.2.2.2, hf₁.2.2.2.2]
 
 end exec
 

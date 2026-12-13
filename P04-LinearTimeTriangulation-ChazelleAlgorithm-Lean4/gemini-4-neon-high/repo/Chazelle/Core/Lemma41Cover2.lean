@@ -106,14 +106,12 @@ theorem cover_weight_asc {lam b : ℕ} (f : ℕ → ℕ) (hl : 1 ≤ lam) (x : �
             Finset.sum_le_sum_of_subset (Finset.Ico_subset_Ico_left hhg)
           omega
         · have hge : g = lam - 1 := by omega
-          have e2 : 2 ^ lam = 2 * 2 ^ g := by
-            rw [hge, ← pow_succ']; congr 1; omega
+          have e2 : 2 ^ lam = 2 * 2 ^ g := by grind
           rw [pow_succ] at hA
           by_cases hC : b - (x + 2 ^ g) < 2 ^ g
-          · have := cover_weight_desc (lam := lam) (b := b) f g (x + 2 ^ g) (by omega) hd' hC
-            omega
+          · omega
           · have heq : x + 2 ^ g + 2 ^ g = b := by omega
-            have hx' : x + 2 ^ g < b := by have := Nat.one_le_two_pow (n := g); omega
+            have hx' : x + 2 ^ g < b := by omega
             rw [cover_of_lt hx']
             have hok : GradeOK b (x + 2 ^ g) g := ⟨hd', by omega⟩
             have hng : nextG lam b (x + 2 ^ g) = g := by
@@ -121,10 +119,10 @@ theorem cover_weight_asc {lam b : ℕ} (f : ℕ → ℕ) (hl : 1 ≤ lam) (x : �
               have h2 := nextG_le lam b (x + 2 ^ g)
               omega
             rw [hng, cover_of_ge (by omega)]
-            simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero]
+            simp [List.sum_cons, List.sum_nil, add_zero]
             have hI : f g ≤ ∑ k ∈ Ico h lam, f k := by
               have := Finset.single_le_sum (f := f) (fun _ _ => Nat.zero_le _)
-                (show g ∈ Ico h lam by simp only [Finset.mem_Ico]; omega)
+                (show g ∈ Ico h lam by simp [Finset.mem_Ico]; omega)
               exact this
             omega
     · rw [cover_of_ge (by omega)]; simp

@@ -50,7 +50,6 @@ theorem frame_copies {s : Stmt} {c c' : Config} {k : ℕ} (e : Exec P W s c c' k
   frame_of_wr e hs (fun r hr => by simp only [decide_eq_true_eq] at hr; exact hband r hr.1 hr.2)
     (by simp only [decide_eq_false_iff_not]; exact hA)
 
-set_option maxHeartbeats 4000000 in
 /-- **The build.** -/
 theorem buildS_exec {sBd : Stmt} {κBd : ℕ} (hBd : BuildM sBd κBd) (c : Config)
     (hw : WordsBounded W c) (hG : GoodEnv P) (hW : hostWords P.n ≤ W)
@@ -69,16 +68,14 @@ theorem buildS_exec {sBd : Stmt} {κBd : ℕ} (hBd : BuildM sBd κBd) (c : Confi
       (block [.copyN 40000 218010, .copyN 40001 218016, .copyN 40002 218017]) c c₁ k₁ ∧ k₁ = 3 ∧
       c₁.nreg 40000 = c.nreg 218010 ∧ c₁.nreg 40001 = c.nreg 218016 ∧
       c₁.nreg 40002 = c.nreg 218017 ∧ (∀ r, (r < 40000 ∨ 40003 ≤ r) → c₁.nreg r = c.nreg r) := by
-    exec_block
-    refine ⟨rfl, by config_simp, by config_simp, by config_simp, fun r hr => ?_⟩
-    simp only [Config.nreg_mk, upd]; split_ifs <;> first | rfl | omega
+    exec_block_grind
   have w₁ := e₁.wb_right
   have G₁ : Frame DrvR.drvBands c c₁ k₁ := frame_copies e₁ (lo := 40000) (hi := 40003)
     (by decide) (fun r h1 h2 => by rw [DrvT.mem_drvBands]; unfold bandOf; omega)
-    (by unfold ALLOC; omega)
+    (by decide)
   have hm₁ : c₁.nmem = c.nmem := (exec_frameB e₁ (B := fun r => decide (40000 ≤ r ∧ r < 40003))
     (by decide)).2.2.1
-  have hA₁ : c₁.nreg ALLOC = c.nreg ALLOC := r₁ _ (by unfold ALLOC; omega)
+  have hA₁ : c₁.nreg ALLOC = c.nreg ALLOC := r₁ _ (by decide)
   obtain ⟨c₂, k₂, e₂, hk₂, hpost, F₂⟩ := hBd P W c₁ w₁
     ⟨hG, hW, by rw [rdBd0, v0, hm₁, hA₁]; exact hD, M, L, by rw [rdBd0, v0, hm₁]; exact hM, hGM,
       by rw [rdBd2, v2, hK], by rw [rdBd1, v1, hA₁]; exact hB, by rw [rdBd1, v1, hm₁]; exact hCL,
@@ -99,17 +96,16 @@ theorem buildS_exec {sBd : Stmt} {κBd : ℕ} (hBd : BuildM sBd κBd) (c : Confi
     exact ⟨rfl, by config_simp, rfl⟩
   have G₂ : Frame DrvR.drvBands c₁ c₂ k₂ := F₂.mono build_sub le_rfl
   have G₃ : Frame DrvR.drvBands c₂ c₃ k₃ := frame_of_wr e₃ (B := fun r => r == 218018)
-    (by decide) (fun r hr => by simp only [beq_iff_eq] at hr; subst hr; decide) (by decide)
+    (by decide) (fun r hr => by simp at hr; subst hr; decide) (by decide)
   have hA₃ : c₃.nreg ALLOC = c₂.nreg ALLOC := by rw [r₃]; simp [upd, ALLOC]
   refine ⟨c₃, _, .seq e₁ (.seq e₂ e₃), by omega,
     (G₁.trans (G₂.trans G₃)).mono (by simp) (by omega), fun r hr h18 => ?_, N, ?_, ?_, hN3, hN4⟩
-  · rw [r₃]; simp only [upd, ite_eq_right h18]
+  · rw [r₃]; simp [upd, ite_eq_right h18]
     rw [F₂.1 r (by rw [hr]; exact band21_not_build) (by unfold ALLOC bandOf at *; omega),
       r₁ r (by unfold bandOf at hr; omega)]
-  · rw [v18, ← hA₁]; exact hN1
-  · rw [v18, hA₃, r₃]; exact hN2
+  · omega
+  · simp_all
 
-set_option maxHeartbeats 4000000 in
 /-- **The granularity enforcement** (cap `4`, target `γ` from `218007`). -/
 theorem granS_exec {sG : Stmt} {κG : ℕ → ℕ} (hGm : GranM sG κG) (c : Config)
     (hw : WordsBounded W c) (hG : GoodEnv P) (hW : hostWords P.n ≤ W)
@@ -126,23 +122,20 @@ theorem granS_exec {sG : Stmt} {κG : ℕ → ℕ} (hGm : GranM sG κG) (c : Con
       ∃ N', c.nreg ALLOC ≤ c'.nreg 218011 ∧
         NFWithin c'.nmem (c'.nreg 218011) (c'.nreg ALLOC) N' ∧
         IsCanonicalNF M (Qof P) N' (c.nreg 218007) 4 := by
-  have hW1 : 4 ≤ W := by unfold hostWords at hW; omega
+  have hW1 : 4 ≤ W := by omega
   obtain ⟨c₁, k₁, e₁, hk₁, v0, v1, v2, v3, r₁⟩ : ∃ c₁ k₁, Exec P W
       (block [.copyN 90000 218010, .copyN 90001 218018, .constN 90002 4, .copyN 90003 218007])
       c c₁ k₁ ∧ k₁ = 4 ∧
       c₁.nreg 90000 = c.nreg 218010 ∧ c₁.nreg 90001 = c.nreg 218018 ∧ c₁.nreg 90002 = 4 ∧
       c₁.nreg 90003 = c.nreg 218007 ∧ (∀ r, (r < 90000 ∨ 90004 ≤ r) → c₁.nreg r = c.nreg r) := by
-    exec_block
-    all_goals first | omega | skip
-    refine ⟨rfl, by config_simp, by config_simp, by config_simp, by config_simp, fun r hr => ?_⟩
-    simp only [Config.nreg_mk, upd]; split_ifs <;> first | rfl | omega
+    exec_block_grind
   have w₁ := e₁.wb_right
   have G₁ : Frame DrvR.drvBands c c₁ k₁ := frame_copies e₁ (lo := 90000) (hi := 90004)
     (by decide) (fun r h1 h2 => by rw [DrvT.mem_drvBands]; unfold bandOf; omega)
-    (by unfold ALLOC; omega)
+    (by decide)
   have hm₁ : c₁.nmem = c.nmem := (exec_frameB e₁ (B := fun r => decide (90000 ≤ r ∧ r < 90004))
     (by decide)).2.2.1
-  have hA₁ : c₁.nreg ALLOC = c.nreg ALLOC := r₁ _ (by unfold ALLOC; omega)
+  have hA₁ : c₁.nreg ALLOC = c.nreg ALLOC := r₁ _ (by decide)
   have hK : c₁.nmem (c₁.nreg 90001) = N.chords.length := by
     rw [hm₁, v1]; exact hN.nfAt.1
   obtain ⟨c₂, k₂, e₂, hk₂, hpost, F₂⟩ := hGm P W c₁ w₁
@@ -168,15 +161,15 @@ theorem granS_exec {sG : Stmt} {κG : ℕ → ℕ} (hGm : GranM sG κG) (c : Con
     exact ⟨rfl, by config_simp, rfl⟩
   have G₂ : Frame DrvR.drvBands c₁ c₂ k₂ := F₂.mono gran_sub le_rfl
   have G₃ : Frame DrvR.drvBands c₂ c₃ k₃ := frame_of_wr e₃ (B := fun r => r == 218011)
-    (by decide) (fun r hr => by simp only [beq_iff_eq] at hr; subst hr; decide) (by decide)
+    (by decide) (fun r hr => by simp at hr; subst hr; decide) (by decide)
   have hA₃ : c₃.nreg ALLOC = c₂.nreg ALLOC := by rw [r₃]; simp [upd, ALLOC]
   refine ⟨c₃, _, .seq e₁ (.seq e₂ e₃), by omega,
     (G₁.trans (G₂.trans G₃)).mono (by simp) (by omega), fun r hr h11 => ?_, N', ?_, ?_, hN3⟩
-  · rw [r₃]; simp only [upd, ite_eq_right h11]
+  · rw [r₃]; simp [upd, ite_eq_right h11]
     rw [F₂.1 r (by rw [hr]; exact band21_not_gran) (by unfold ALLOC bandOf at *; omega),
       r₁ r (by unfold bandOf at hr; omega)]
-  · rw [v11, ← hA₁]; exact hN1
-  · rw [v11, hA₃, r₃]; exact hN2
+  · omega
+  · simp_all
 
 end exec
 

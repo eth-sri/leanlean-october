@@ -52,9 +52,7 @@ theorem x_skipR (d : Config) (hw : WordsBounded W d) (r : ℕ) :
 
 theorem x_mono {s : Stmt} {d : Config} {K K' : ℕ} {Q : Config → Prop}
     (h : ∃ d' k, Exec P W s d d' k ∧ k ≤ K ∧ Q d') (hK : K ≤ K') :
-    ∃ d' k, Exec P W s d d' k ∧ k ≤ K' ∧ Q d' := by
-  obtain ⟨d', k, e, hk, q⟩ := h
-  exact ⟨d', k, e, by omega, q⟩
+    ∃ d' k, Exec P W s d d' k ∧ k ≤ K' ∧ Q d' := by grind
 
 theorem x_if {a b : ℕ} {t e : Stmt} {d : Config} {K : ℕ} {f g : ℕ → ℕ}
     (ht : d.nreg a < d.nreg b → ∃ d' k, Exec P W t d d' k ∧ k ≤ K ∧ NRegs d d' f)
@@ -74,10 +72,7 @@ theorem x_ifR {a b r : ℕ} {t e : Stmt} {d : Config} {K : ℕ} {v₁ v₂ : ℕ
     ∃ d' k, Exec P W (.ifLtN a b t e) d d' k ∧ k ≤ K + 2 ∧
       NRegs d d' (upd d.nreg r (if d.nreg a < d.nreg b then v₁ else v₂)) := by
   obtain ⟨d', k, ex, hk, hn⟩ := x_if ht he
-  refine ⟨d', k, ex, hk, ?_⟩
-  by_cases h : d.nreg a < d.nreg b
-  · rw [ite_eq_left h] at hn ⊢; exact hn
-  · rw [ite_eq_right h] at hn ⊢; exact hn
+  grind
 
 /-- Sequencing with an `NRegs` first part. -/
 theorem x_seq {s t : Stmt} {d : Config} {K₁ K₂ : ℕ} {Q₁ Q₂ : Config → Prop}
@@ -99,7 +94,7 @@ def Enc (d : Config) : SymPt → Prop
 
 theorem Enc.congr {d d' : Config} {s : SymPt} (h : Enc d s) (h0 : d'.nreg 217070 = d.nreg 217070)
     (h1 : d'.nreg 217071 = d.nreg 217071) (h2 : d'.nreg 217072 = d.nreg 217072) : Enc d' s := by
-  cases s <;> simp only [Enc] at h ⊢ <;> omega
+  cases s <;> simp [Enc] at h ⊢ <;> omega
 
 /-- A host item at address `p` (three words). -/
 def ItemAt (m : ℕ → ℕ) (p : ℕ) : HostItem → Prop
@@ -118,12 +113,11 @@ theorem itemAt_of_hostAt {m : ℕ → ℕ} {B : ℕ} {H : Host} (hH : HostAt m B
   have e1 : B + 1 + 3 * i + 1 = B + 2 + 3 * i := by omega
   have e2 : B + 1 + 3 * i + 2 = B + 3 + 3 * i := by omega
   rcases hx : H.getD i (.run 0 0) with ⟨a, ℓ⟩ | ⟨j | ⟨e, h'⟩⟩ <;> rw [hx] at h <;>
-    simp only [ItemAt, e1, e2] at h ⊢ <;> exact h
+    simp [ItemAt, e1, e2] at h ⊢ <;> exact h
 
 theorem itemWF_of_hostWF {n : ℕ} {H : Host} (hH : HostWF n H) {i : ℕ} (hi : i < H.length) :
     ItemWF n (H.getD i (.run 0 0)) := by
-  have hmem : H.getD i (.run 0 0) ∈ H := by
-    rw [List.getD_eq_getElem _ _ hi]; exact List.getElem_mem hi
+  have hmem : H.getD i (.run 0 0) ∈ H := by simp_all
   have h := hH _ hmem
   rcases hx : H.getD i (.run 0 0) with ⟨a, ℓ⟩ | x <;> rw [hx] at h <;> exact h
 
@@ -145,10 +139,7 @@ theorem run_pts_length (n a ℓ : ℕ) : ((HostItem.run a ℓ).pts n).length = �
   simp [HostItem.pts]
 
 theorem run_pts_getD (n a ℓ : ℕ) {t : ℕ} (ht : t ≤ ℓ) :
-    ((HostItem.run a ℓ).pts n).getD t (.vtx 0) = .vtx ((a + t) % n) := by
-  simp only [HostItem.pts]
-  rw [List.getD_eq_getElem _ _ (by simp; omega)]
-  simp
+    ((HostItem.run a ℓ).pts n).getD t (.vtx 0) = .vtx ((a + t) % n) := by simp [HostItem.pts]; grind
 
 /-! ## `lookS` -/
 
@@ -198,7 +189,6 @@ section look
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 2000000 in
 theorem lookRun_exec (d : Config) (hw : WordsBounded W d) {n a ℓ cum : ℕ}
     (h20 : d.nreg 217020 = n) (h27 : d.nreg 217027 = 1) (h93 : d.nreg 217093 = cum)
     (h95 : d.nreg 217095 = a) (h96 : d.nreg 217096 = ℓ) (ha : a < n) (hℓ : ℓ < n)
@@ -219,51 +209,37 @@ theorem lookRun_exec (d : Config) (hw : WordsBounded W d) {n a ℓ cum : ℕ}
     by_cases c1 : d.nreg 217090 < d.nreg 217093
     · refine spec_ifLtN_true c1 ?_
       refine spec_skip hw ?_
-      exec_block
-      · omega
-      · config_simp; omega
-      · refine ⟨by omega, by config_simp; omega, fun _ => ⟨by config_simp, by config_simp,
-          by config_simp⟩, fun h _ => absurd c1 (by omega)⟩
+      exec_block_auto
+      · grind
     · refine spec_ifLtN_false c1 ?_
       refine spec_seq ?_
       exec_block
       by_cases c2 : ℓ < d.nreg 217090 - cum
-      · refine spec_ifLtN_true (by config_simp; omega) ?_
+      · refine spec_ifLtN_true (by config_omega) ?_
         refine spec_skip ‹_› ?_
-        exec_block
-        · config_simp; omega
-        · config_simp; omega
-        · refine ⟨by omega, by config_simp; omega, fun h => absurd h (by omega),
-            fun _ h => absurd c2 (by omega)⟩
-      · refine spec_ifLtN_false (by config_simp; omega) ?_
+        exec_block_auto
+      · refine spec_ifLtN_false (by config_omega) ?_
         refine spec_seq ?_
-        exec_block
-        · omega
-        · config_simp; omega
+        exec_block_auto
         by_cases c3 : a + (d.nreg 217090 - cum) < n
-        · refine spec_ifLtN_true (by config_simp; omega) ?_
+        · refine spec_ifLtN_true (by config_omega) ?_
           refine spec_skip ‹_› ?_
-          exec_block
-          · config_simp; omega
-          · config_simp; omega
-          · refine ⟨by omega, by config_simp; omega, fun h => absurd h (by omega),
+          exec_block_auto
+          · refine ⟨by omega, by config_omega, fun h => absurd h (by omega),
               fun _ _ => ?_⟩
-            simp only [Enc]
+            simp [Enc]
             config_simp
             rw [Nat.mod_eq_of_lt c3]; omega
-        · refine spec_ifLtN_false (by config_simp; omega) ?_
-          exec_block
-          · config_simp; omega
-          · config_simp; omega
-          · refine ⟨by omega, by config_simp; omega, fun h => absurd h (by omega),
+        · refine spec_ifLtN_false (by config_omega) ?_
+          exec_block_auto
+          · refine ⟨by omega, by config_omega, fun h => absurd h (by omega),
               fun _ _ => ?_⟩
-            simp only [Enc]
+            simp [Enc]
             config_simp
             rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
             omega
   exact ⟨d', k, ex, hk, h1, h2, h3, exec_frameB ex wr_lookRun⟩
 
-set_option maxHeartbeats 1000000 in
 theorem lookPt_exec (d : Config) (hw : WordsBounded W d) {cum : ℕ}
     (h27 : d.nreg 217027 = 1) (h93 : d.nreg 217093 = cum) (hcW : cum + 1 ≤ W) :
     ∃ d' k, Exec P W lookPt d d' k ∧ k ≤ 8 ∧ d'.nreg 217093 = cum + 1 ∧
@@ -282,26 +258,19 @@ theorem lookPt_exec (d : Config) (hw : WordsBounded W d) {cum : ℕ}
     by_cases c1 : d.nreg 217090 < d.nreg 217093
     · refine spec_ifLtN_true c1 ?_
       refine spec_skip hw ?_
-      exec_block
-      · omega
-      · refine ⟨by omega, by config_simp; omega, fun _ => ⟨by config_simp, by config_simp,
-          by config_simp⟩, fun h => absurd c1 (by omega)⟩
+      exec_block_auto
+      · grind
     · refine spec_ifLtN_false c1 ?_
       by_cases c2 : d.nreg 217093 < d.nreg 217090
       · refine spec_ifLtN_true c2 ?_
         refine spec_skip hw ?_
-        exec_block
-        · omega
-        · refine ⟨by omega, by config_simp; omega, fun _ => ⟨by config_simp, by config_simp,
-            by config_simp⟩, fun h => absurd c2 (by omega)⟩
+        exec_block_auto
+        · grind
       · refine spec_ifLtN_false c2 ?_
-        exec_block
-        · config_simp; omega
-        · refine ⟨by omega, by config_simp; omega, fun h => absurd h (by omega),
-            fun _ => ⟨by config_simp, by config_simp, by config_simp⟩⟩
+        exec_block_auto
+        · grind
   exact ⟨d', k, ex, hk, h1, h2, h3, exec_frameB ex wr_lookPt⟩
 
-set_option maxHeartbeats 2000000 in
 /-- **One host item of `lookS`.** -/
 theorem lookBody_exec (d : Config) (hw : WordsBounded W d) {n p cum : ℕ} {it : HostItem}
     (h20 : d.nreg 217020 = n) (h27 : d.nreg 217027 = 1) (h92 : d.nreg 217092 = p)
@@ -324,15 +293,8 @@ theorem lookBody_exec (d : Config) (hw : WordsBounded W d) {n p cum : ℕ} {it :
       (∀ r, r ≠ 217094 → r ≠ 217095 → r ≠ 217096 → r ≠ 217097 → d1.nreg r = d.nreg r) ∧
       d1.nmem = d.nmem ∧ d1.rreg = d.rreg ∧ d1.rmem = d.rmem ∧ d1.output = d.output := by
     unfold lookRd
-    exec_block
-    · config_simp; omega
-    · config_simp; omega
-    · refine ⟨by omega, ?_, ?_, ?_, fun r h1 h2 h3 h4 => ?_, rfl, rfl, rfl, rfl⟩ <;> config_simp
-      · rw [h92]
-      · rw [h92, h27]
-      · rw [h92, h27, show p + 1 + 1 = p + 2 by omega]
-      · simp only [Machine.upd_other _ _ _ h1, Machine.upd_other _ _ _ h2,
-          Machine.upd_other _ _ _ h3, Machine.upd_other _ _ _ h4]
+    exec_block_auto
+    · simp_all
   have hw1 := e1.wb_right
   -- the item
   obtain ⟨d2, k2, e2, hk2, a93, hkeep, henc, f2⟩ : ∃ d2 k2,
@@ -342,54 +304,49 @@ theorem lookBody_exec (d : Config) (hw : WordsBounded W d) {n p cum : ℕ} {it :
         d2.nreg 217072 = d.nreg 217072) ∧
       (cum ≤ d.nreg 217090 → d.nreg 217090 < cum + (it.pts n).length →
         Enc d2 ((it.pts n).getD (d.nreg 217090 - cum) (.vtx 0))) ∧ FrameB Bitem d1 d2 := by
-    have b20 : d1.nreg 217020 = n := by rw [f1 _ (by decide) (by decide) (by decide) (by decide), h20]
-    have b27 : d1.nreg 217027 = 1 := by
-      rw [f1 _ (by decide) (by decide) (by decide) (by decide), h27]
-    have b93 : d1.nreg 217093 = cum := by
-      rw [f1 _ (by decide) (by decide) (by decide) (by decide), h93]
-    have b90 : d1.nreg 217090 = d.nreg 217090 := f1 _ (by decide) (by decide) (by decide) (by decide)
-    have b70 : d1.nreg 217070 = d.nreg 217070 := f1 _ (by decide) (by decide) (by decide) (by decide)
-    have b71 : d1.nreg 217071 = d.nreg 217071 := f1 _ (by decide) (by decide) (by decide) (by decide)
-    have b72 : d1.nreg 217072 = d.nreg 217072 := f1 _ (by decide) (by decide) (by decide) (by decide)
+    have b20 : d1.nreg 217020 = n := by simp_all
+    have b27 : d1.nreg 217027 = 1 := by simp_all
+    have b93 : d1.nreg 217093 = cum := by simp_all
+    have b90 := f1 217090 (by decide) (by decide) (by decide) (by decide)
+    have b70 := f1 217070 (by decide) (by decide) (by decide) (by decide)
+    have b71 := f1 217071 (by decide) (by decide) (by decide) (by decide)
+    have b72 := f1 217072 (by decide) (by decide) (by decide) (by decide)
     rcases it with ⟨a, ℓ⟩ | ⟨j | ⟨e, h⟩⟩
     · obtain ⟨i0, i1, i2⟩ := hit
       obtain ⟨ha, hℓ⟩ := hwf
       rw [run_pts_length] at hcW ⊢
-      obtain ⟨d2, k2, e2, hk2, r93, r1, r2, rf⟩ := lookRun_exec (P := P) d1 hw1 b20 b27 b93
-        (by rw [a95, i1]) (by rw [a96, i2]) ha hℓ hnW (by omega)
-      refine ⟨d2, k2 + 1, .ifLtN_true (by rw [a94, i0, b27]; omega) e2, by omega, r93,
+      obtain ⟨d2, k2, e2, hk2, r93, r1, r2, rf⟩ := lookRun_exec d1 hw1 b20 b27 b93
+        (by omega) (by omega) ha hℓ hnW (by omega)
+      refine ⟨d2, k2 + 1, .ifLtN_true (by omega) e2, by omega, r93,
         fun h => ?_, fun h h' => ?_, rf⟩
-      · obtain ⟨x, y, z⟩ := r1 (by rw [b90]; exact h)
-        exact ⟨x.trans b70, y.trans b71, z.trans b72⟩
+      · omega
       · rw [run_pts_getD n a ℓ (by omega)]
-        have := r2 (by rw [b90]; exact h) (by rw [b90]; omega)
+        have := r2 (by omega) (by omega)
         rwa [b90] at this
     · obtain ⟨i0, i1⟩ := hit
-      obtain ⟨d2, k2, e2, hk2, r93, r1, r2, rf⟩ := lookPt_exec (P := P) d1 hw1 b27 b93
+      obtain ⟨d2, k2, e2, hk2, r93, r1, r2, rf⟩ := lookPt_exec d1 hw1 b27 b93
         (by simp [HostItem.pts] at hcW; omega)
-      refine ⟨d2, k2 + 2, .ifLtN_false (by rw [a94, i0, b27]; omega) e2, by omega,
+      refine ⟨d2, k2 + 2, .ifLtN_false (by omega) e2, by omega,
         by rw [r93]; simp [HostItem.pts], fun h => ?_, fun h h' => ?_, rf⟩
-      · obtain ⟨x, y, z⟩ := r1 (by rw [b90]; omega)
-        exact ⟨x.trans b70, y.trans b71, z.trans b72⟩
-      · simp only [HostItem.pts, List.length_singleton] at h'
+      · omega
+      · simp [HostItem.pts] at h'
         have hk : d.nreg 217090 = cum := by omega
-        obtain ⟨x, y, -⟩ := r2 (by rw [b90]; exact hk)
+        obtain ⟨x, y, -⟩ := r2 (by omega)
         rw [hk, Nat.sub_self]
-        simp only [HostItem.pts, List.getD_cons_zero, Enc]
-        exact ⟨by rw [x, a94, i0], by rw [y, a95, i1]⟩
+        simp [HostItem.pts, Enc]
+        omega
     · obtain ⟨i0, i1, i2⟩ := hit
-      obtain ⟨d2, k2, e2, hk2, r93, r1, r2, rf⟩ := lookPt_exec (P := P) d1 hw1 b27 b93
+      obtain ⟨d2, k2, e2, hk2, r93, r1, r2, rf⟩ := lookPt_exec d1 hw1 b27 b93
         (by simp [HostItem.pts] at hcW; omega)
-      refine ⟨d2, k2 + 2, .ifLtN_false (by rw [a94, i0, b27]; omega) e2, by omega,
+      refine ⟨d2, k2 + 2, .ifLtN_false (by omega) e2, by omega,
         by rw [r93]; simp [HostItem.pts], fun h => ?_, fun h h' => ?_, rf⟩
-      · obtain ⟨x, y, z⟩ := r1 (by rw [b90]; omega)
-        exact ⟨x.trans b70, y.trans b71, z.trans b72⟩
-      · simp only [HostItem.pts, List.length_singleton] at h'
+      · omega
+      · simp [HostItem.pts] at h'
         have hk : d.nreg 217090 = cum := by omega
-        obtain ⟨x, y, z⟩ := r2 (by rw [b90]; exact hk)
+        obtain ⟨x, y, z⟩ := r2 (by omega)
         rw [hk, Nat.sub_self]
-        simp only [HostItem.pts, List.getD_cons_zero, Enc]
-        exact ⟨by rw [x, a94, i0], by rw [y, a95, i1], by rw [z, a96, i2]⟩
+        simp [HostItem.pts, Enc]
+        omega
   have hw2 := e2.wb_right
   -- advance
   have c91 : d2.nreg 217091 = d.nreg 217091 := by
@@ -402,28 +359,18 @@ theorem lookBody_exec (d : Config) (hw : WordsBounded W d) {n p cum : ℕ} {it :
       d3.nreg 217091 = d.nreg 217091 + 1 ∧ d3.nreg 217092 = p + 3 ∧
       (∀ r, r ≠ 217091 → r ≠ 217092 → d3.nreg r = d2.nreg r) := by
     unfold lookNx
-    exec_block
-    · omega
-    · config_simp; omega
-    · config_simp; omega
-    · config_simp; omega
-    · refine ⟨by omega, ?_, ?_, fun r h1 h2 => ?_⟩ <;> config_simp
-      · omega
-      · omega
-      · simp only [Machine.upd_other _ _ _ h1, Machine.upd_other _ _ _ h2]
+    exec_block_auto
+    · simp_all
   have wr3 : wr Blook lookNx = true := by decide
   have wr1 : wr Blook lookRd = true := by decide
   have wr2 : wr Blook (.ifLtN 217094 217027 lookRun lookPt) = true := by decide
   refine ⟨d3, k1 + (k2 + k3), .seq e1 (.seq e2 e3), by omega, a91, a92, ?_, fun h => ?_,
     fun h h' => ?_, (exec_frameB e1 wr1).trans ((exec_frameB e2 wr2).trans (exec_frameB e3 wr3))⟩
-  · rw [f3 _ (by decide) (by decide), a93]
-  · obtain ⟨x, y, z⟩ := hkeep h
-    exact ⟨(f3 _ (by decide) (by decide)).trans x, (f3 _ (by decide) (by decide)).trans y,
-      (f3 _ (by decide) (by decide)).trans z⟩
+  · simp_all
+  · simp_all
   · exact (henc h h').congr (f3 _ (by decide) (by decide)) (f3 _ (by decide) (by decide))
       (f3 _ (by decide) (by decide))
 
-set_option maxHeartbeats 2000000 in
 /-- **`lookS`: host point `k = 217090`** of a well-formed host of at most `64` items. -/
 theorem lookS_exec (d : Config) (hw : WordsBounded W d) {n HB : ℕ} {H : Host}
     (hH : HostAt d.nmem HB H) (hwf : HostWF n H) (hlen : H.length ≤ 64)
@@ -442,12 +389,8 @@ theorem lookS_exec (d : Config) (hw : WordsBounded W d) {n HB : ℕ} {H : Host}
     obtain ⟨d0, k0, e0, hk0, a91, a92, a93⟩ : ∃ d0 k0, Exec P W (block [.constN 217091 0,
         .copyN 217092 217035, .constN 217093 0]) d d0 k0 ∧ k0 ≤ 3 ∧
         d0.nreg 217091 = 0 ∧ d0.nreg 217092 = HB + 1 ∧ d0.nreg 217093 = 0 := by
-      exec_block
-      · omega
-      · omega
-      · refine ⟨by omega, ?_, ?_, ?_⟩ <;> config_simp
-        exact h35
-    exact ⟨d0, k0, e0, hk0, a91, a92, a93, exec_frameB e0 (by decide)⟩
+      exec_block_auto
+    exact ⟨d0, k0, e0, hk0, a91, a92, a93, exec_frameB e0⟩
   -- the loop
   set k := d.nreg 217090 with hkdef
   let Inv : ℕ → Config → Prop := fun j c => WordsBounded W c ∧ c.nreg 217091 = j ∧
@@ -472,7 +415,7 @@ theorem lookS_exec (d : Config) (hw : WordsBounded W d) {n HB : ℕ} {H : Host}
         (by rw [cf.1 _ (by decide), h27]) c92 c93
         (by rw [cf.2.2.1]; exact itemAt_of_hostAt hH hj) (itemWF_of_hostWF hwf hj)
         (by omega) (by omega) (by rw [c91]; omega) hnW
-      have c90 : c.nreg 217090 = k := cf.1 _ (by decide)
+      have c90 := cf.1 217090 (by decide)
       refine ⟨c', kb, eb, ⟨eb.wb_right, by rw [b91, c91], by rw [bf.1 _ (by decide), c34],
         by rw [b92]; ring, by rw [b93, pts_take_succ hj, List.length_append], fun hk => ?_,
         cf.trans bf⟩, hkb⟩

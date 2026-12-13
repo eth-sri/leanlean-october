@@ -299,12 +299,8 @@ theorem gradeGran_step (g : ℕ) :
   unfold gradeGran fuseLoss
   have h1 : 2 ^ Cost.ceilBeta g ≤ 2 ^ Cost.ceilBeta (g + 1) :=
     Nat.pow_le_pow_right (by norm_num) (ceilBeta_mono (Nat.le_succ g))
-  have h2 : Nat.clog 2 g ≤ Nat.clog 2 (g + 1) := Nat.clog_mono_right 2 (Nat.le_succ g)
-  have h3 : g * (Nat.clog 2 g + 2) + (Nat.clog 2 (g + 1) + 1) ≤
-      (g + 1) * (Nat.clog 2 (g + 1) + 2) := by
-    have := Nat.mul_le_mul_left g h2
-    nlinarith
-  omega
+  have h2 := Nat.clog_mono_right 2 (Nat.le_succ g)
+  nlinarith
 
 /-- The revised schedule is monotone. -/
 theorem gradeGran_mono {g g' : ℕ} (h : g ≤ g') : gradeGran g ≤ gradeGran g' := by
@@ -326,14 +322,7 @@ theorem gradeGran_succ_le_two_mul {g : ℕ} (hg : 2 ≤ g) :
       _ = 2 * 2 ^ Cost.ceilBeta g := by rw [pow_succ]; ring
   have h2 := clog_succ_le (g := g) (by omega)
   have hc : 1 ≤ Nat.clog 2 g := Nat.clog_pos (by norm_num) (by omega)
-  have h3 : (g + 1) * (Nat.clog 2 (g + 1) + 2) ≤ 2 * (g * (Nat.clog 2 g + 2)) := by
-    have := Nat.mul_le_mul_left (g + 1) (Nat.add_le_add_right h2 2)
-    nlinarith
-  omega
-
-/-- **The cap condition**: from grade `7` on, `γ'_λ + 1 ≤ 2^(λ-1)`, so the oracles of the grades
-`< λ` (which serve arcs of weight up to `2^(λ-1)`) serve every merge of Lemma 4.1 at grade `λ`
-(inputs `≤ γ'_λ - 1`, fused weights `≤ γ'_λ`). -/
+  nlinarith
 theorem gradeGran_cap {g : ℕ} (hg : lemma41Start ≤ g) : gradeGran g + 1 ≤ 2 ^ (g - 1) := by
   unfold lemma41Start at hg
   induction g, hg using Nat.le_induction with
@@ -360,7 +349,7 @@ most polynomial in `γ`, so they change by constant factors only. -/
 theorem gradeGran_le_real (g : ℕ) :
     (gradeGran g : ℝ) ≤ 1201 * (2 : ℝ) ^ Cost.ceilBeta g := by
   unfold gradeGran fuseLoss
-  have hc : Nat.clog 2 g ≤ g := Cost.clog_two_le_self g
+  have hc := Cost.clog_two_le_self g
   have hpoly : g * (Nat.clog 2 g + 2) ≤ 3 * g ^ 2 := by
     rcases Nat.eq_zero_or_pos g with h0 | hpos
     · subst h0; simp
@@ -376,8 +365,7 @@ theorem gradeGran_le_real (g : ℕ) :
     linarith
   have hpolyR : ((g * (Nat.clog 2 g + 2) : ℕ) : ℝ) ≤ 3 * (g : ℝ) ^ 2 := by exact_mod_cast hpoly
   push_cast at hsq hpolyR ⊢
-  have h2 : (0 : ℝ) ≤ (2 : ℝ) ^ Cost.ceilBeta g := by positivity
-  nlinarith
+  linarith
 
 /-- The oracle grade of a merge at grade `λ`: `⌈log₂ (γ'_λ + 1)⌉ ≤ ⌈βλ⌉ + 11`. -/
 theorem clog_gradeGran_le (g : ℕ) :
@@ -385,9 +373,7 @@ theorem clog_gradeGran_le (g : ℕ) :
   apply Nat.clog_le_of_le_pow
   have h := gradeGran_le_real g
   have hN : gradeGran g ≤ 1201 * 2 ^ Cost.ceilBeta g := by exact_mod_cast h
-  have h1 : 1 ≤ 2 ^ Cost.ceilBeta g := Nat.one_le_two_pow
-  rw [pow_add]
-  omega
+  grind
 
 end
 

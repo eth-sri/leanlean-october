@@ -72,14 +72,14 @@ theorem ctx_of_aenv (hA : AEnv P W X Ok J H N₁ N₂ E c₀) {C : Chain} {cd : 
 theorem sideD₁ (hA : AEnv P W X Ok J H N₁ N₂ E c₀) :
     SideD P W Ok c₀ J.left N₁ E (sw 30) (sw 20) (sw 3) (sw 33) := by
   obtain ⟨-, -, -, -, -, -, d20, w20, -, -, -, -, -, -, h33, -, -, d30, w30, -, -⟩ := hA.hst
-  exact ⟨ctx_of_aenv hA d20 w20 hA.hP (by show J.m₁ ≤ J.m₁ + J.m₂; omega), d30, w30, hA.hmd₁,
+  exact ⟨ctx_of_aenv hA d20 w20 hA.hP (by simp), d30, w30, hA.hmd₁,
     hA.hN₁, hA.hE, hA.hNF₁, hA.hOk₁, hA.hsg₁, hA.hdeg₁, hA.hbig₁, h33⟩
 
 /-- **The side of `C₂`.** -/
 theorem sideD₂ (hA : AEnv P W X Ok J H N₁ N₂ E c₀) :
     SideD P W Ok c₀ J.right N₂ E (sw 31) (sw 21) (sw 4) (sw 34) := by
   obtain ⟨-, -, -, -, -, -, -, -, d21, w21, -, -, -, -, -, h34, -, -, -, d31, w31⟩ := hA.hst
-  exact ⟨ctx_of_aenv hA d21 w21 hA.hP (by show J.m₂ ≤ J.m₁ + J.m₂; omega), d31, w31, hA.hmd₂,
+  exact ⟨ctx_of_aenv hA d21 w21 hA.hP (by simp), d31, w31, hA.hmd₂,
     hA.hN₂, hA.hE, hA.hNF₂, hA.hOk₂, hA.hsg₂, hA.hdeg₂, hA.hbig₂, h34⟩
 
 end AEnv
@@ -102,17 +102,17 @@ theorem lctx_of {Ok : Polygon → Model → Prop} {C : Chain} {N : NF} {E md cd 
   have he : ∀ a, a < c₀.nreg ALLOC → c.nmem a = c₀.nmem a := fun a ha => hI.hm a ha
   have hc : ∀ j, j < 5 → c.nmem (c₀.nreg md + 1 + j) = c₀.nmem (c₀.nreg cd + j) := fun j hj => by
     rw [he _ (by have := hmw.1; omega)]; exact hS.hcopy j hj
-  have hC' : ChainDescAt c.nmem (c₀.nreg md + 1) (Qof P) H C := chainDescAt_copy hC hEb he hc
+  have hC' := chainDescAt_copy hC hEb he hc
   have hw' : ChainWF P (c.nreg ALLOC) c.nmem (c₀.nreg md + 1) :=
     chainWF_copy hwf hC he hc (by have := hmw.1; have := hI.hA; omega) hI.hA
-  have hm0' : c.nmem (c₀.nreg md) = 0 := by rw [he _ (by have := hmw.1; omega)]; exact hm0
+  have hm0' : c.nmem (c₀.nreg md) = 0 := by rwa [he _ (by have := hmw.1; omega)]
   have eTB : c.nreg TBR = c₀.nreg TBR := hI.hin _ (by unfold IFix TBR sw; omega)
   have eTL : c.nreg TLR = c₀.nreg TLR := hI.hin _ (by unfold IFix TLR sw; omega)
   refine ⟨hG, hWh, ⟨hG, hWh, by rw [hcd]; exact hw', ⟨H, by rw [hcd]; exact hC', hreg⟩, hP, hWm⟩,
     by rw [hcd, hmd], by rw [hmd]; exact Or.inl ⟨hm0', H, C, hC', rfl⟩,
     by rw [hmd]; exact ⟨by have := hmw.1; have := hI.hA; omega, fun _ => hw'⟩,
     by rw [hmd]; exact hm0', hP, by rw [hnf]; exact hS.hNW.transport (fun a ha => he a
-      (by have := hS.hE; omega)), by have := hS.hE; have := hI.hA; omega, hS.hNF,
+      (by omega)), by have := hS.hE; have := hI.hA; omega, hS.hNF,
     fun j hj => ?_, by rw [eTL]; exact hS.hbig, by rw [eTB]; exact hTB,
     by rw [eTB, eTL]; have := hI.hA; omega⟩
   rw [eTL] at hj
@@ -147,7 +147,7 @@ theorem setL_val (m f : ℕ → ℕ) {md nf nr e t : ℕ} (hnf : OutL nf) (hnr :
 theorem setL_ok (m f : ℕ → ℕ) {md nf nr e t : ℕ} (_hmd : OutL md) (hW : f md + 1 ≤ W)
     (hk : f K1 = 1) (ht : t ≤ W) : okB W m (setL md nf nr e t) f := by
   have s : ∀ j, 1100 ≤ j → j ≤ 1107 → IScr (sw j) := fun j h1 h2 =>
-    iscr_sw (by unfold sw; omega) (by unfold sw; omega)
+    iscr_sw
   unfold OutL at _hmd
   simp only [setL, okB, okI, regI]
   refine ⟨s 1100 le_rfl (by norm_num), ⟨s 1101 (by norm_num) (by norm_num), ?_⟩,
@@ -155,8 +155,8 @@ theorem setL_ok (m f : ℕ → ℕ) {md nf nr e t : ℕ} (_hmd : OutL md) (hW : 
     s 1104 (by norm_num) (by norm_num), s 1105 (by norm_num) (by norm_num),
     s 1106 (by norm_num) (by norm_num), ⟨s 1107 (by norm_num) le_rfl, ht⟩, trivial⟩
   have e1 : upd f lMD (f md) lMD = f md := upd_same _ _ _
-  have e2 : upd f lMD (f md) K1 = f K1 := upd_other _ _ _ (by unfold K1 lMD sw; omega)
-  rw [e1, e2, hk]; exact hW
+  have e2 : upd f lMD (f md) K1 = f K1 := upd_other _ _ _ (by decide)
+  rwa [e1, e2, hk]
 
 /-- **A local hit with its inputs.** -/
 def lhs (md nf nr e t : ℕ) (sh : Stmt) : Stmt := .seq (block (setL md nf nr e t)) (localHit sh)
@@ -190,7 +190,6 @@ section Run
 variable {X : MemCtx} {Ok : Polygon → Model → Prop} {J : Merge.Junction} {H : Host}
   {N₁ N₂ : NF} {E : ℕ}
 
-set_option maxHeartbeats 4000000 in
 /-- **The local hit with its inputs**: from `AEnv` and the facts `SideD` of a side, at the
 position `x = (e, qH)` of its chain model. -/
 theorem lhs_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} (hsh : ShooterOK sh Bs F X Ok)
@@ -231,7 +230,7 @@ theorem lhs_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} (hsh : ShooterOK
   have hreg₁ : c₁.nreg = regB c.nmem (setL md nf nr e t) c.nreg := by rw [hc₁]
   rw [← hreg₁] at v1 v2 v3 v4 v5 v6 v7 v8 vo
   have r1 : ∀ r, OutL r → c₁.nreg r = c.nreg r := fun r hr => vo r hr
-  have hL : LCtx P W C N E c₁ := lctx_of hS hI₁ hA.htab hA.hTB hA.hTW
+  have hL := lctx_of hS hI₁ hA.htab hA.hTB hA.hTW
     (by rw [v1, hI.hin _ hfm])
     (by rw [v2, hI.hin _ hfm, hK.2.1])
     (by rw [v3, hI.hin _ hfn])
@@ -245,7 +244,7 @@ theorem lhs_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} (hsh : ShooterOK
     (Dc := c₀.nreg (sw 6)) hsh hBs hXl hI₁ hA.hK hL hA.hX hA.hcap hS.hOk hS.hsg hAr hCh rfl rfl rfl
     (by rw [v4]; exact he) (by rw [v4, v5]; exact hpp) (by rw [v4, v5, hz]; exact hy)
     (by rw [v4, v5, hz]; exact hloc)
-    hacc₁ (by rw [v8]; exact ht) (by rw [v8]; exact hMod) hR
+    hacc₁ (by omega) (by rw [v8]; exact hMod) hR
     (by rw [v7, hI.hin _ hfr]; exact hS.hnr)
     (by rw [eTL]; unfold lhsK at hroom; omega)
   rw [eTL] at h
@@ -259,7 +258,7 @@ theorem lhs_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} (hsh : ShooterOK
     fun a ha => ?_⟩
   · rw [fr r h1 h2 h3]
     exact r1 r (by unfold LHW sw at h2; unfold OutL sw; omega)
-  · rw [hm' a (by omega), hm₁]
+  · simp_all
 
 end Run
 

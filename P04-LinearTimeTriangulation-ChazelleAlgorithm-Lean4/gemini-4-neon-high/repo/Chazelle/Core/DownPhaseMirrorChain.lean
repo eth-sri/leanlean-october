@@ -101,7 +101,7 @@ theorem sideE_sym {m : ℕ} (hm : 0 < m) {x y : ℕ} (h : (x + y) % (2 * m) = 0)
     sideE m (x % (2 * m)) = sideE m (y % (2 * m)) := by
   have hX := Nat.mod_lt x (show 0 < 2 * m by omega)
   have hY := Nat.mod_lt y (show 0 < 2 * m by omega)
-  have h' : (x % (2 * m) + y % (2 * m)) % (2 * m) = 0 := by rw [← Nat.add_mod]; exact h
+  have h' : (x % (2 * m) + y % (2 * m)) % (2 * m) = 0 := by rwa [← Nat.add_mod]
   have hs : x % (2 * m) + y % (2 * m) = 0 ∨ x % (2 * m) + y % (2 * m) = 2 * m := by
     by_cases hlt : x % (2 * m) + y % (2 * m) < 2 * m
     · rw [Nat.mod_eq_of_lt hlt] at h'; exact Or.inl h'
@@ -126,11 +126,10 @@ theorem sideWalk_indep (hT : C.topIdx = 0 ∨ C.topIdx = C.m) (β β' : Bool) :
     C.sideWalk β = C.sideWalk β' := by
   have key : ∀ i, C.sideTour true i = C.sideTour false i := fun i => by
     unfold Chazelle.Chain.sideTour Chazelle.Chain.sideIdx Chazelle.Chain.sideS
-    simp only [ite_true, Bool.false_eq_true, ite_false]
+    simp
     rcases hT with h | h
-    · rw [h, show 2 * C.m - 0 + i = i + 2 * C.m * 1 by omega, Nat.add_mul_mod_self_left,
-        zero_add]
-    · rw [h, show 2 * C.m - C.m = C.m by omega]
+    · simp_all
+    · grind
   have hf : C.sideTour β = C.sideTour β' := by
     funext i
     cases β <;> cases β' <;> simp [key]
@@ -171,22 +170,17 @@ theorem sideBeta_mir (hP : C.P.Simple) (h0 : 0 < C.topIdx) (hm : C.topIdx < C.m)
   set A := C.vertex (T + 1) - C.top
   set B := C.vertex (T - 1) - C.top
   set X := C.slitTop - C.top
-  have hA : A ≠ 0 := C.sideVertex_sub_top_ne hP (k := T + 1) (by omega) (by omega)
-  have hB : B ≠ 0 := C.sideVertex_sub_top_ne hP (k := T - 1) (by omega) (by omega)
+  have hA := C.sideVertex_sub_top_ne hP (k := T + 1) (by omega) (by omega)
+  have hB := C.sideVertex_sub_top_ne hP (k := T - 1) (by omega) (by omega)
   have hns := C.sideChain_nonSpike hP h0 hm
-  have hor : sideCcw A X B ∨ sideCcw B X A := Chazelle.Chain.sideCcw_or hA hB hns.1
+  have hor := Chazelle.Chain.sideCcw_or hA hB hns.1
     (C.sideUp_not_ray _ (by omega) hA) (C.sideUp_not_ray _ (by omega) hB)
   have hβ : C.sideBeta = true ↔ sideCcw A X B := C.sideBeta_eq_true_iff
   have e : C.mir.sideBeta = true ↔ sideCcw B X A := by
     rw [Chazelle.Chain.sideBeta_eq_true_iff, topIdx_mir, vertex_mir, vertex_mir, top_mir,
       slitTop_mir, mir_sub, mir_sub, mir_sub, sideCcw_mir]
   cases hb : C.sideBeta
-  · show C.mir.sideBeta = true
-    rw [e]
-    refine hor.resolve_left fun h => ?_
-    have := hβ.2 h
-    rw [hb] at this
-    exact Bool.false_ne_true this
+  · grind
   · show C.mir.sideBeta = false
     rw [← Bool.not_eq_true, e]
     exact Chazelle.Chain.sideCcw_asymm hA hns.1 (hβ.1 hb)
@@ -195,7 +189,7 @@ theorem sideBeta_mir (hP : C.P.Simple) (h0 : 0 < C.topIdx) (hm : C.topIdx < C.m)
 theorem walkMir_sideWalk (hP : C.P.Simple) :
     WalkMir (C.sideWalk C.sideBeta) (C.mir.sideWalk C.mir.sideBeta) 5 := by
   by_cases hT : C.topIdx = 0 ∨ C.topIdx = C.m
-  · have hT' : C.mir.topIdx = 0 ∨ C.mir.topIdx = C.mir.m := by rw [topIdx_mir]; exact hT
+  · have hT' : C.mir.topIdx = 0 ∨ C.mir.topIdx = C.mir.m := by rwa [topIdx_mir]
     rw [sideWalk_indep C.mir hT' C.mir.sideBeta (!C.sideBeta)]
     exact walkMir_sideWalk_not C _
   · push Not at hT
@@ -226,7 +220,7 @@ theorem chords_chain_mir : C.mir.chords = mirF C.chords := by
   constructor
   · rintro ⟨k, σ, hk, hσ, hD, rfl⟩
     refine ⟨k, -σ, hk, by rcases hσ with rfl | rfl <;> norm_num, ?_, ?_⟩
-    · rw [← dirFree_mir, neg_neg]; exact hD
+    · rwa [← dirFree_mir, neg_neg]
     · rw [← neg_neg σ, chordSet_chain_mir, image_mir_image_mir, neg_neg]
   · rintro ⟨k, σ, hk, hσ, hD, hc⟩
     refine ⟨k, -σ, hk, by rcases hσ with rfl | rfl <;> norm_num, (dirFree_mir C k σ).2 hD, ?_⟩
@@ -243,7 +237,7 @@ theorem augChords_mir : Merge.augChords C.mir = mirF (Merge.augChords C) := by
   constructor
   · rintro ⟨y, a, b, hch, hy, rfl⟩
     refine ⟨y, -b, -a, ?_, hy, hseg_mir y a b⟩
-    rw [← isHChordIn_mir, neg_neg, neg_neg]; exact hch
+    rwa [← isHChordIn_mir, neg_neg, neg_neg]
   · rintro ⟨y, a, b, hch, hy, hc⟩
     refine ⟨y, -b, -a, isHChordIn_mir.2 hch, hy, ?_⟩
     rw [← hseg_mir, ← hc, image_mir_image_mir]

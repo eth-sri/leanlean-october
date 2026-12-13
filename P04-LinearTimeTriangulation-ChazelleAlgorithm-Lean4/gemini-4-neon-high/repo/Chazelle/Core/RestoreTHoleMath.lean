@@ -77,10 +77,7 @@ theorem chain_open_positions (hP : C.P.Simple) {i : ℕ} (hi : i < 2 * C.m) {t :
     subst ht'0
     rw [Chazelle.Chain.sidePt_zero, C.sideWalk_vtx_tour _ hi', hz] at heq
     exact C.sideOpen_ne_vertex hP hs heq.symm
-  have hi'2 : i' < 2 * C.m := by
-    rcases hi'.lt_or_eq with h | h
-    · exact h
-    · exact absurd (hit' h) ht'0.ne'
+  have hi'2 : i' < 2 * C.m := by grind
   obtain ⟨k', hk', s', hs', hz', hcov'⟩ := C.sideTour_open C.sideBeta hi'2 ⟨ht'0, ht1'⟩
   -- the same chain edge
   have hkk : k' = k := by
@@ -96,8 +93,7 @@ theorem chain_open_positions (hP : C.P.Simple) {i : ℕ} (hi : i < 2 * C.m) {t :
     have := Jordan.simple_openEdge_not_mem_other hP (C.edgeIdx_lt k') hs' (C.edgeIdx_lt k)
       (Ne.symm hlk)
     apply this
-    rw [show C.P.vtx (C.edgeIdx k') = C.vertex k' from rfl, ← e1 k', h2]
-    exact hmem
+    rwa [show C.P.vtx (C.edgeIdx k') = C.vertex k' from rfl, ← e1 k', h2]
   subst hkk
   -- the tour positions of the chain edge
   rw [C.sideIdx_eq, C.sideIdx_succ] at hcov hcov'
@@ -129,8 +125,8 @@ theorem chain_vertex_positions (hP : C.P.Simple) {k : ℕ} (hk : k ≤ C.m) {p' 
   obtain ⟨h0, i, hi, rfl, hik⟩ := vertex_positions C hP hk hp' ht' ht1' heq
   refine ⟨h0, ?_⟩
   rcases cand_complete C C.sideBeta hi hik with h | h | h
-  · left; rw [h]
-  · right; left; rw [h]
+  · omega
+  · omega
   · right; right; refine ⟨by rw [h], ?_⟩
     rw [← hik, h, C.sideIdx_two_m]
 
@@ -186,9 +182,7 @@ theorem sideInArc_zero_n {a b : ℝ} {n : ℕ} (ha0 : 0 ≤ a) (ha : a < n) (h :
     sideInArc a b (n : ℝ) := by
   unfold sideInArc at h ⊢
   push_cast at h
-  split_ifs at h ⊢ with h1
-  · linarith [h.1]
-  · left; exact ha
+  grind
 
 /-! ## Covering the positions of the origin -/
 
@@ -218,7 +212,7 @@ theorem avoid_of_cover {M : Model} {Q : Polygon} {hs : List (WPos × WPos)} {z :
         obtain ⟨⟨e, h⟩, _⟩ := g; simp only at g1 ⊢; subst g1; exact key_vtx' M Q e
       have e1 : ((p : ℝ) + 1) = ((M.W.n : ℕ) : ℝ) := by exact_mod_cast (show p + 1 = M.W.n by omega)
       rw [e1]
-      exact sideInArc_zero_n (by rw [hk]; exact Nat.cast_nonneg _)
+      exact sideInArc_zero_n (by grind)
         (by rw [hk]; exact_mod_cast g1e) hin
 
 /-- **The chain vertex holes.** -/
@@ -237,10 +231,7 @@ theorem cover_chain_vertex (hP : C.P.Simple) {k : ℕ} (hk : k ≤ C.m) {hs : Li
     simp only [vHole, key_hole]
     subst hpq
     exact vHole_mem (by omega) hq
-  rcases hpc with h | h | ⟨h, hkt⟩
-  · exact mem _ (by omega) h1 h
-  · exact mem _ (by omega) h2 h
-  · exact mem _ (by omega) (h3 hkt) h
+  grind
 
 /-- **The chain edge holes.** -/
 theorem cover_chain_edge (hP : C.P.Simple) {i : ℕ} (hi : i < 2 * C.m) {τ : ℝ} (hτ : 0 < τ)
@@ -255,12 +246,10 @@ theorem cover_chain_edge (hP : C.P.Simple) {i : ℕ} (hi : i < 2 * C.m) {τ : �
       ∃ g ∈ hs, sideInArc ((chainModel C).key Q g.1) ((chainModel C).key Q g.2)
         ((p : ℝ) + t) := fun q _ hm hpq => by
     refine ⟨_, hm, ?_⟩
-    simp only [eHole, key_hole]
+    simp [eHole, key_hole]
     subst hpq
     exact eHole_mem hp htp ht1
-  rcases hpc with h | h
-  · exact mem _ rfl h1 h
-  · exact mem _ rfl h2 h
+  grind
 
 /-- **The interior holes**: the origin has a single position. -/
 theorem cover_unique {M : Model} (hW : M.W.Simple) {e : ℕ} (he : e < M.W.n) {τ : ℝ} (hτ0 : 0 ≤ τ)

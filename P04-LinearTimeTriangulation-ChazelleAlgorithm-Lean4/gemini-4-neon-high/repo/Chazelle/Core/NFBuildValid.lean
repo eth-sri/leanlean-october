@@ -171,7 +171,7 @@ omit h in
 theorem ridx_lt {ℓ : Option ℕ} (hℓ : LabelOK L.length ℓ) : ridx ℓ < L.length + 1 := by
   cases ℓ with
   | none => simp [ridx]
-  | some i => have := hℓ i rfl; simp only [ridx]; omega
+  | some i => have := hℓ i rfl; simp [ridx]; omega
 
 /-- **The region correspondence** of the computed normal form. -/
 theorem regionCorr : RegionCorr M Q (buildNF M Q L E) (regF (M := M) (Q := Q) (L := L) (E := E)) := by
@@ -273,7 +273,7 @@ theorem arcRec_isArc {m : ℕ} (hK : L.length ≠ 0) (hm : m ∈ gapStarts M Q L
   refine ⟨ridx_lt (hC.label_ok _), ?_⟩
   unfold regF
   rw [h.key_arcRec_s hml, h.key_arcRec_e hml]
-  simp only [arcRec]
+  simp [arcRec]
   rw [lab_ridx]
   rcases hgap with hlast | hlt
   · have hS : (evs M Q L E).length = m + 1 := by rw [hlev, hlast]
@@ -340,15 +340,13 @@ theorem arcsOK : ArcsOK M Q (buildNF M Q L E) (regF (M := M) (Q := Q) (L := L) (
       subst this
       rw [harc0]
       refine ⟨by show 0 < L.length + 1; omega, ?_⟩
-      show M.IsArc _ (regF 0) (M.key Q ⟨0, 0⟩) (M.key Q ⟨0, 0⟩)
       rw [hkey0, hreg0]
       exact hC.arc_of_empty hK
     · rw [hA, length_singleton] at hj hj'; omega
     · obtain ⟨rfl, rfl⟩ := hC.gap_of_arc_empty hK harc
       refine ⟨0, by rw [hA]; simp, ?_, ?_, ?_⟩
       · rw [harc0]; show 0 = r; omega
-      · rw [harc0]; exact hkey0
-      · rw [harc0]; exact hkey0
+      all_goals (rw [harc0]; exact hkey0)
     · intro r hr j; rw [← harcsN]; exact hlast r (by rw [nRegions]; exact hr) j
   · have hA : arcList M Q L E = (gapStarts M Q L E).map (arcRec M Q L E) := by
       unfold arcList; rw [ite_eq_right hK]
@@ -357,7 +355,7 @@ theorem arcsOK : ArcsOK M Q (buildNF M Q L E) (regF (M := M) (Q := Q) (L := L) (
     · rw [arc_eq hK hj]
       exact h.arcRec_isArc hK (getElem_mem _)
     · rw [arc_eq hK hj, arc_eq hK hj'] at hkey
-      have hj1 : j < (gapStarts M Q L E).length := hlenA ▸ hj
+      have hj1 := hlenA ▸ hj
       have hj1' : j' < (gapStarts M Q L E).length := hlenA ▸ hj'
       have hmem := fun k (hk : k < (gapStarts M Q L E).length) =>
         (mem_gapStarts (M := M) (Q := Q) (L := L) (E := E)).1 (getElem_mem hk)
@@ -397,10 +395,10 @@ theorem arcsOK : ArcsOK M Q (buildNF M Q L E) (regF (M := M) (Q := Q) (L := L) (
       rw [h.key_arcRec_s hmE, h.key_arcRec_e hmE] at harc'
       refine ⟨j, hjA, ?_, ?_, ?_⟩
       · rw [arc_eq hK hjA]
-        simp only [hjm]
+        simp [hjm]
         exact (h.reg_eq_of_arcs hK hr hreg harc harc').symm
-      · rw [arc_eq hK hjA]; simp only [hjm]; exact h.key_arcRec_s hmE
-      · rw [arc_eq hK hjA]; simp only [hjm]; exact h.key_arcRec_e hmE
+      · rw [arc_eq hK hjA]; simp [hjm]; exact h.key_arcRec_s hmE
+      · rw [arc_eq hK hjA]; simp [hjm]; exact h.key_arcRec_e hmE
     · intro r hr j; rw [← harcsN]; exact hlast r (by rw [nRegions]; exact hr) j
 
 /-! ## Regions and the sequence -/
@@ -491,7 +489,7 @@ theorem seqOK : SeqOK M Q (buildNF M Q L E) := by
     (fun j j' => M.key Q ((buildNF M Q L E).arc j).s ≤ M.key Q ((buildNF M Q L E).arc j').s)
   rw [pairwise_iff_getElem]
   intro j j' hj hj' hjj
-  simp only [getElem_range]
+  simp [getElem_range]
   rw [length_range] at hj hj'
   by_cases hK : L.length = 0
   · have : (arcList M Q L E).length = 1 := by unfold arcList; rw [ite_eq_left hK]; rfl
@@ -511,7 +509,7 @@ theorem seqOK : SeqOK M Q (buildNF M Q L E) := by
 
 /-- The walk positions of the events are positions of the walk proper. -/
 theorem properPos_wposOf {c : ℕ} (hc : c ∈ E) : ProperPos M Q Q.n (wposOf L c) := by
-  have hc2 : c < 2 * L.length := List.mem_range.1 (h.perm.mem_iff.1 hc)
+  have hc2 := List.mem_range.1 (h.perm.mem_iff.1 hc)
   have hi : c / 2 < L.length := by omega
   have hC := h.ctx
   have hh : (crec L (c / 2)).h < Q.n := h.valid.2.2.2 _ (getD_mem hi)
@@ -549,7 +547,6 @@ theorem properPos_arcs {j : ℕ} (hj : j < (arcList M Q L E).length) :
 and no decomposition. -/
 theorem isNF : IsNF M Q (buildNF M Q L E) ∧
     (buildNF M Q L E).chords.map (fun r => (r.h, r.lp, r.rp)) = L ∧ (buildNF M Q L E).dec = [] := by
-  have hC := h.ctx
   refine ⟨⟨?_, fun i i' hi hi' heq => ?_, fun i hi => ?_, regF, h.regionCorr, h.chordSidesOK,
     h.arcsOK, h.regionsOK, h.seqOK, fun i hi => ?_, fun j hj => h.properPos_arcs hj⟩, ?_, rfl⟩
   · rw [h.F_eq]; exact h.valid.1

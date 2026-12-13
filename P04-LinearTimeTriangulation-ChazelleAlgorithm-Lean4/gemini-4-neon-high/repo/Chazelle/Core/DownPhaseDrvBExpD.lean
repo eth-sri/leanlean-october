@@ -42,7 +42,7 @@ theorem ESt.arr {W n PA : ℕ} {li : Bool} {L : List SymPt} {c₀ c : Config}
     rw [List.getD_eq_getElem _ _ (by simpa using hk), List.getElem_reverse,
       ← List.getD_eq_getElem _ (.vtx 0)]
     exact h
-  · simp only [wlist, ↓reduceIte] at hk ⊢
+  · simp [wlist] at hk ⊢
     simpa [slotE] using hS.pts k hk
 
 section exec
@@ -58,19 +58,15 @@ theorem initS_exec (c : Config) (hw : WordsBounded W c) (li : Bool) (NP : ℕ)
       c₁.nmem = c.nmem := by
   unfold initS
   refine spec_seq ?_
-  exec_block
-  · rw [h0]; omega
+  exec_block_auto
   · cases li
-    · refine spec_ifLtN_false (by config_simp; rw [h1, h11]; simp) ?_
-      exec_block
-      · config_simp; rw [h16]; omega
-      · config_simp; rw [h16]; omega
-      · config_simp; rw [h16]; omega
+    · refine spec_ifLtN_false (by grind) ?_
+      exec_block_auto
       · refine ⟨by omega, ?_, ?_, ?_, rfl⟩ <;> config_simp
         · rw [h0]
         · rw [h1]
-        · rw [h16]; simp only [ptrE, Bool.false_eq_true, ↓reduceIte]; omega
-    · refine spec_ifLtN_true (by config_simp; rw [h1, h11]; simp) ?_
+        · rw [h16]; simp [ptrE]; omega
+    · refine spec_ifLtN_true (by grind) ?_
       refine spec_instr (Machine.Exec.copyN ‹_› _ _) fun _ => ?_
       refine ⟨by omega, ?_, ?_, ?_, rfl⟩ <;> config_simp
       · rw [h0]
@@ -102,7 +98,7 @@ theorem expSpec : ExpSpec := by
   rw [hfull] at hS' hk₂
   rw [hz] at hk₂
   refine ⟨c', k₁ + k₂, .seq x₁ x₂, ?_, hS'.arr, fun a ha => hS'.mem a ha, hS'.fr⟩
-  simp only [Host.pts] at hk₂ ⊢
+  simp [Host.pts] at hk₂ ⊢
   omega
 
 end

@@ -52,7 +52,7 @@ theorem hitParam_eq_of_sub {H Q : Polygon} (hH : H.Simple) {p : Point} {σ : ℝ
   rw [mem_Ioi] at hu
   obtain ⟨h1, h2, h3⟩ :=
     Visibility.hit_of_initial hH hσ hu (fun t ht1 ht2 => hsubu ⟨ht1, ht2⟩)
-  have hpos : 0 < hitParam H p σ := lt_of_lt_of_le hu h1
+  have hpos := lt_of_lt_of_le hu h1
   exact ⟨Visibility.hitParam_eq_of_first Q p σ hpos (hbd _ hpos h2 h3)
     (fun s hs1 hs2 => (hsub (h3 s hs1 hs2)).2), hpos, h3⟩
 
@@ -78,7 +78,7 @@ theorem chord_of_host (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S)
   set D := Q.filled \ Q.boundary with hD
   have hRfree := region_sub_free hR
   have hRD : R ⊆ D := fun z hz => (hRfree hz).1
-  have hsub : H.filled \ H.boundary ⊆ D := by rw [hHR]; exact hRD
+  have hsub : H.filled \ H.boundary ⊆ D := by simp_all
   have hσ0 : σ ≠ 0 := by rcases hσ with rfl | rfl <;> norm_num
   set v := Q.vtx i with hvdef
   have hin : ∀ᶠ t in 𝓝[>] (0 : ℝ), rayPt v σ t ∈ H.filled \ H.boundary := by
@@ -98,18 +98,18 @@ theorem chord_of_host (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S)
       refine mem_closure_of_tendsto hlim ?_
       filter_upwards [Ioo_mem_nhdsLT ht] with s hs
       exact hsub (hbefore s hs.1 hs.2)
-    have hzF : z ∈ Q.filled :=
+    have hzF :=
       (Chazelle.Jordan.isClosed_filled Q).closure_subset_iff.2 (fun w hw => hw.1) hzcl
     have hzD : z ∈ D := ⟨hzF, hzQ⟩
     obtain ⟨c, hc, hzc⟩ : ∃ c ∈ S, z ∈ c := by
       rcases hHb hzH with h | ⟨c, hc, h⟩
       · exact absurd h hzQ
-      · exact ⟨c, hc, h⟩
+      · grind
     obtain ⟨y, a, b, hch, rfl⟩ := hFam.2.1 hc
     obtain ⟨hzy, hza, hzb⟩ := hzc
-    have hza' : a < z.1 := lt_of_le_of_ne hza fun e => hch.left_not (by
+    have hza' := lt_of_le_of_ne hza fun e => hch.left_not (by
       rw [show ((a, y) : Point) = z from Prod.ext e hzy.symm]; exact hzD)
-    have hzb' : z.1 < b := lt_of_le_of_ne hzb fun e => hch.right_not (by
+    have hzb' := lt_of_le_of_ne hzb fun e => hch.right_not (by
       rw [show ((b, y) : Point) = z from Prod.ext e.symm hzy.symm]; exact hzD)
     -- a ray point just before `z` lies on the chord
     set δ := min (t / 2) (min (z.1 - a) (b - z.1) / 2) with hδ
@@ -127,7 +127,7 @@ theorem chord_of_host (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S)
     rw [hHR] at hw
     apply (hRfree hw).2
     refine ⟨hseg y a b, hc, ?_, ?_, ?_⟩
-    · show v.2 = y; rw [← hzy]; rfl
+    · simp_all
     · have e : (rayPt v σ (t - δ)).1 = z.1 - σ * δ := by
         rw [hz, Visibility.rayPt_fst, Visibility.rayPt_fst]; ring
       rw [e]; rcases hσ with rfl | rfl <;> linarith
@@ -135,11 +135,11 @@ theorem chord_of_host (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S)
         rw [hz, Visibility.rayPt_fst, Visibility.rayPt_fst]; ring
       rw [e]; rcases hσ with rfl | rfl <;> linarith
   obtain ⟨heq, hpos, hint⟩ := hitParam_eq_of_sub hH hσ0 hin hsub hbd
-  have hdirQ : DirInterior Q i σ := hin.mono fun t ht => hsub ht
+  have hdirQ := hin.mono fun t ht => hsub ht
   have hcs : chordSet Q i σ = chordSet H j σ := by
     unfold chordSet chordEnd chordParam
     rw [hv, ← hvdef, heq]
-  have hTQ : chordParam Q i σ = hitParam H v σ := heq
+  have hTQ := heq
   -- the domain part lies in `R`
   have himg := Visibility.chordSet_eq_image hQ hi hdirQ
   have hinR : ∀ t, 0 < t → t < chordParam Q i σ → rayPt v σ t ∈ R := fun t h1 h2 => by
@@ -147,8 +147,7 @@ theorem chord_of_host (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S)
   refine ⟨hdirQ, hcs, ⟨i, σ, hi, hσ, hdirQ, rfl⟩, fun hS => ?_, ?_⟩
   · -- a point of the open chord would be free and on a chord of `S`
     have hT := Visibility.chordParam_pos hQ hi hdirQ
-    have hmem : rayPt v σ (chordParam Q i σ / 2) ∈ chordSet Q i σ := by
-      rw [himg]; exact ⟨_, ⟨by linarith, by linarith⟩, rfl⟩
+    have hmem : rayPt v σ (chordParam Q i σ / 2) ∈ chordSet Q i σ := by grind
     exact (hRfree (hinR _ (by linarith) (by linarith))).2 ⟨_, hS, hmem⟩
   · rintro z ⟨hz, hzD⟩
     rw [himg] at hz
@@ -178,7 +177,7 @@ theorem hostPoly_bd_sub (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q 
   · left
     rw [← hWb]
     exact sidePt_mem_boundary hp ht0 ht1.le
-  · exact Or.inr ⟨c, hc, hzc⟩
+  · grind
 
 /-- A point of an edge of a simple polygon that is a vertex is the start of the edge (for a
 parameter in `[0, 1)`). -/
@@ -195,7 +194,7 @@ theorem exists_walk_vtx {k : ℕ} (hk : k < Q.n) :
     ∃ k', k' < (interiorWalk Q).n ∧ (interiorWalk Q).vtx k' = Q.vtx k := by
   unfold interiorWalk
   split_ifs
-  · exact ⟨k, hk, rfl⟩
+  · grind
   · refine ⟨Q.n - 1 - k, by rw [FactsInterior.rev_n]; omega, ?_⟩
     rw [FactsInterior.rev_vtx Q _ (by omega), show Q.n - 1 - (Q.n - 1 - k) = k by omega]
 
@@ -205,7 +204,7 @@ theorem vtx_mem_hostPoly (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q
     (hcl : Q.vtx k ∈ closure R) :
     ∃ j, j < (hostPoly Q S R).n ∧ (hostPoly Q S R).vtx j = Q.vtx k := by
   set M := interiorModel Q with hMdef
-  have hM : WalkAx M := walkAx_interiorModel hQ
+  have hM := walkAx_interiorModel hQ
   have hF := hFam.2.1
   have hfin := hFam.1
   have hWs := (FactsInterior.interiorWalk_spec hQ).1
@@ -214,7 +213,7 @@ theorem vtx_mem_hostPoly (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q
   have hvH := frontier_sub_hostBd hQ hFam hne hR hcl hvR
   obtain ⟨i, hi, hzi⟩ := mem_hostPoly_boundary.1 hvH
   have hHn : (hostPoly Q S R).n = nk M S R := hostPoly_n
-  have h3 : 3 ≤ nk M S R := three_le_nk hQ hFam hne hR
+  have h3 := three_le_nk hQ hFam hne hR
   have hN2 : 2 ≤ nk M S R := le_trans (by norm_num) h3
   have hsi : (i + 1) % nk M S R < nk M S R := Nat.mod_lt _ (by omega)
   -- it suffices that the point is one of the two ends of the host edge
@@ -249,13 +248,13 @@ theorem vtx_mem_hostPoly (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q
     split_ifs at hkey hnk with hlt
     · rcases hkey.1.lt_or_eq with h1 | h1
       · rcases hkey.2.lt_or_eq with h2 | h2
-        · exact absurd ⟨h1, h2⟩ hnk
-        · right; rw [hvq, h2]
-      · left; rw [hvq, h1]
+        · grind
+        · simp_all
+      · simp_all
     · push Not at hnk
       rcases hkey with h1 | h1
-      · left; rw [hvq, le_antisymm hnk.1 h1]
-      · right; rw [hvq, le_antisymm h1 hnk.2]
+      · grind
+      · grind
   · -- a chord gap: the host edge is the chord, whose inner points are in the domain
     have hPa : hostPt M.W (hk M S R i) = sidePt M.W p t := by
       rw [ha, hostPt_eq M.W hA.2.1 hA.2.2.1]
@@ -267,7 +266,7 @@ theorem vtx_mem_hostPoly (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q
     rcases hs0.lt_or_eq with h0 | h0
     · rcases hs1.lt_or_eq with h1 | h1
       · exact absurd (hs ▸ hopen s ⟨h0, h1⟩) (fun h => h.2 hvb)
-      · right; rw [hs, h1, Chazelle.Geometry.lerp_one]
+      · simp_all
     · left; rw [hs, ← h0, Chazelle.Geometry.lerp_zero]
 
 /-! ## Completeness (B-M2) -/
@@ -304,8 +303,7 @@ theorem missing_found (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S)
   obtain ⟨j, hj, hjv⟩ := vtx_mem_hostPoly hQ hFam hne hR hi hcl
   refine ⟨R, hR, i, σ, hi, hσ, rfl, hdir, hcR, j, hj, hjv, ?_⟩
   unfold DirInterior
-  rw [hjv, ← region_eq_intHost hQ hFam hne hR]
-  exact hev
+  rwa [hjv, ← region_eq_intHost hQ hFam hne hR]
 
 /-! ## No chord is emitted twice -/
 
@@ -330,12 +328,11 @@ theorem chordSet_inj (hQ : Q.Simple) (hdh : DistinctHeights Q) {i i' : ℕ} (hi 
   subst hii
   refine ⟨rfl, ?_⟩
   -- a point of the open chord of `σ` lies on the side `σ`
-  have hm : rayPt (Q.vtx i) σ (chordParam Q i σ / 2) ∈ chordSet Q i σ' := by
-    rw [← h, himg]; exact ⟨_, ⟨by linarith, by linarith⟩, rfl⟩
+  have hm : rayPt (Q.vtx i) σ (chordParam Q i σ / 2) ∈ chordSet Q i σ' := by grind
   rw [himg'] at hm
   obtain ⟨u, ⟨hu0, -⟩, hu⟩ := hm
   have e := congrArg Prod.fst hu
-  simp only [Visibility.rayPt_fst] at e
+  simp [Visibility.rayPt_fst] at e
   rcases hσ with rfl | rfl <;> rcases hσ' with rfl | rfl
   · rfl
   · exfalso; linarith

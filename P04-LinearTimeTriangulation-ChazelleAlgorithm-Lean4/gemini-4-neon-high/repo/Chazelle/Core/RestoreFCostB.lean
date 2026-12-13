@@ -26,10 +26,10 @@ theorem arcCnt_le_wt {M : Model} {Q : Polygon} {n0 : ℕ}
     arcCnt M.W.n s.edge e.edge
       (if s.edge = e.edge ∧ M.key Q s < M.key Q e then 1 else 0) ≤
         M.arcWt (M.key Q s) (M.key Q e) + 8 := by
-  set n := M.W.n with hndef
+  set n := M.W.n
   have hn : 0 < n := by omega
-  set a := M.key Q s with hadef
-  set b := M.key Q e with hbdef
+  set a := M.key Q s
+  set b := M.key Q e
   have hka : a = s.edge + M.param Q s := rfl
   have hkb : b = e.edge + M.param Q e := rfl
   have hsR : (s.edge : ℝ) + 1 ≤ n := by exact_mod_cast hse
@@ -101,15 +101,14 @@ theorem arcCnt_le_wt {M : Model} {Q : Polygon} {n0 : ℕ}
 /-- At most seven walk edges of a chain model are uncounted. -/
 theorem chain_uncounted_le (C : Chain) :
     {p | p < (chainModel C).W.n ∧ ¬ (chainModel C).counted p}.ncard ≤ 7 := by
-  have hn : (chainModel C).W.n = 2 * C.m + 7 := chainModel_n C
+  have hn := chainModel_n C
   have hsub : {p | p < (chainModel C).W.n ∧ ¬ (chainModel C).counted p} ⊆
       (([0, 1, 2, 3, 4, 5, 2 * C.m + 6].toFinset : Finset ℕ) : Set ℕ) := by
     rintro p ⟨hp, hc⟩
-    simp only [chainModel, not_and, not_lt] at hc
-    simp only [List.coe_toFinset, List.mem_cons, List.not_mem_nil, or_false, Set.mem_ofPred_eq]
+    simp [chainModel, not_lt] at hc
+    simp
     by_cases h6 : 6 ≤ p
-    · have := hc h6; omega
-    · omega
+    all_goals omega
   calc _ ≤ (([0, 1, 2, 3, 4, 5, 2 * C.m + 6].toFinset : Finset ℕ) : Set ℕ).ncard :=
         Set.ncard_le_ncard hsub (Finset.finite_toSet _)
     _ ≤ 7 := by rw [Set.ncard_coe_finset]; exact List.toFinset_card_le _
@@ -122,7 +121,7 @@ theorem arcWt_zero_zero (C : Chain) : (chainModel C).arcWt 0 0 = 2 * C.m := by
   ext p
   simp only [Set.mem_ofPred_eq]
   constructor
-  · rintro ⟨h1, h2, -⟩; exact ⟨h1, h2⟩
+  · simp_all
   · rintro ⟨h1, h2⟩
     refine ⟨h1, h2, 1 / 2, by norm_num, by norm_num, ?_⟩
     unfold sideInArc; rw [ite_eq_right (lt_irrefl _)]
@@ -135,7 +134,7 @@ theorem lcnt_le {Cα : Chain} {Q : Polygon} {N : NF} {γ' : ℕ}
   obtain ⟨hnf, -, hgr, -⟩ := hcan
   have hnf' := hnf
   obtain ⟨hFam, -, -, reg, hRC, -, hArcs, hRg, -, -, hpp⟩ := hnf'
-  have hn : (chainModel Cα).W.n = 2 * Cα.m + 7 := chainModel_n Cα
+  have hn := chainModel_n Cα
   set j := lj N r t with hjdef
   have hjm : j ∈ (N.region r).arcs := by
     rw [hjdef, lj, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem ht, Option.getD_some]
@@ -177,7 +176,7 @@ theorem lcnt_le {Cα : Chain} {Q : Polygon} {N : NF} {γ' : ℕ}
       by_cases h : (N.arc j).s.edge = (N.arc j).e.edge ∧
           (chainModel Cα).key Q (N.arc j).s < (chainModel Cα).key Q (N.arc j).e
       · rw [ite_eq_left ⟨hnc, h⟩, ite_eq_left h]
-      · rw [ite_eq_right (fun h' => h ⟨h'.2.1, h'.2.2⟩), ite_eq_right h]
+      · simp_all
     rw [hw]
     have := arcCnt_le_wt (chain_uncounted_le Cα) hps hpe hse hee hne
     omega
@@ -233,7 +232,6 @@ theorem l23_explicit (M : Model) (Q : Polygon) (F : Set (Set Point)) (γ D : ℕ
   have hW := walkAx_of_goodModel hM
   obtain ⟨hfin, hAdm, -⟩ := hF
   obtain ⟨hn, p₀, hp₀, hc₀⟩ := goodModel_walk M hM
-  show F.ncard * (γ + 1) ≤ 140 * (D + 2) * (M.size + 1)
   rcases Nat.eq_zero_or_pos γ with rfl | hγ
   · rcases F.eq_empty_or_nonempty with rfl | hne
     · simp
@@ -300,17 +298,10 @@ theorem k1K_le (hE : FGood E c₀) {Cα : Chain} {N : NF} {γ' : ℕ} (hQ : Cα.
   have hlb : lbK E + 2 ≤ 2000 * T := by
     unfold lbK vsK tvK hvK csK
     rw [← hTdef]; omega
-  have hC : (dbK E N + 2) * (decDepth 4 N.nChords + 1) ≤ 30000 * 58 * (T * (a + 1)) := by
-    calc (dbK E N + 2) * (decDepth 4 N.nChords + 1) ≤ (30000 * T) * (58 * (a + 1)) :=
-          Nat.mul_le_mul hdb hdd
-      _ = 30000 * 58 * (T * (a + 1)) := by ring
-  have hD : (lbK E + 2) * lmuB Cα (Qof E.P) N ≤ 2000 * 5 * (T * (h + 9)) := by
-    calc (lbK E + 2) * lmuB Cα (Qof E.P) N ≤ (2000 * T) * (5 * (h + 9)) := Nat.mul_le_mul hlb hlm
-      _ = 2000 * 5 * (T * (h + 9)) := by ring
+  have hC : (dbK E N + 2) * (decDepth 4 N.nChords + 1) ≤ 30000 * 58 * (T * (a + 1)) := by nlinarith
+  have hD : (lbK E + 2) * lmuB Cα (Qof E.P) N ≤ 2000 * 5 * (T * (h + 9)) := by nlinarith
   have hR1 : T * (a + 1) ≤ T * (h + a + 1) := Nat.mul_le_mul_left _ (by omega)
-  have hR2 : T * (h + 9) ≤ 9 * (T * (h + a + 1)) := by
-    calc T * (h + 9) ≤ T * (9 * (h + a + 1)) := Nat.mul_le_mul_left _ (by omega)
-      _ = 9 * (T * (h + a + 1)) := by ring
+  have hR2 : T * (h + 9) ≤ 9 * (T * (h + a + 1)) := by grind
   have hR3 : T ≤ T * (h + a + 1) := Nat.le_mul_of_pos_right _ (by omega)
   have hdesc : descK E Cα N (decDepth 4 N.nChords) ≤ 10 ^ 8 * (T * (h + a + 1)) := by
     unfold descK

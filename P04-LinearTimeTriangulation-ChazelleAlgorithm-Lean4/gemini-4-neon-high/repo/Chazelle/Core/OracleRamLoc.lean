@@ -89,18 +89,7 @@ theorem myLoc_exec (hcov : ArcCoverSpec) {P : Polygon} {W : ℕ} {c : Config}
         c₂.nreg 10502 = c₁.nreg 10502 ∧ c₂.nreg 10503 = AB ∧ c₂.nreg 10504 = A ∧
         c₂.nreg 10505 = SB ∧ c₂.nreg 50103 = SB ∧ c₂.nreg 50104 = A) := by
     unfold locSetup
-    exec_block
-    · omega
-    · config_simp; rw [b1]; omega
-    · config_simp; rw [b1]; omega
-    · config_simp; rw [b1]; omega
-    · config_simp; rw [b1]; omega
-    · config_simp; rw [b1]; omega
-    · config_simp; rw [b1]; omega
-    · refine ⟨rfl, ?_⟩
-      config_simp
-      rw [b1, b2, b3, m₁]
-      exact ⟨rfl, rfl, rfl, hA1, rfl, rfl, hA1⟩
+    exec_block_grind
   obtain ⟨q500, q501, q502, q503, q504, q505, q103, q104⟩ := q
   have w₂ := e₂.wb_right
   have f₂ := exec_frameB e₂ wr_locSetup
@@ -120,8 +109,8 @@ theorem myLoc_exec (hcov : ArcCoverSpec) {P : Polygon} {W : ℕ} {c : Config}
     (by decide) (rT := 120041) (rL := 120042) (T := TB) (L := L) (by unfold bandOf bLocate; omega)
     (by unfold bandOf bLocate; omega) w₂ hJ₂ (cmpJ_stable x d AB A SB TB c.nmem)
     (by rw [R₂ _ (by decide) (by decide)]; exact hTBr) (by rw [R₂ _ (by decide) (by decide)]; exact hLr)
-    (fun j hj => by rw [m₂]; exact htab j hj) (by rw [q104]; exact hbig)
-    (by rw [q103, q104]; exact hSB) hTW
+    (fun j hj => by rw [m₂]; exact htab j hj) (by omega)
+    (by omega) hTW
     (fun i j hij hj hprj => by
       rw [q103, m₂] at hprj ⊢
       rw [q104] at hj
@@ -149,9 +138,9 @@ theorem myLoc_exec (hcov : ArcCoverSpec) {P : Polygon} {W : ℕ} {c : Config}
       c₄.nreg 120170 = (if 0 < t then t - 1 else A - 1) := by
     unfold myFinish
     by_cases h0 : 0 < t
-    · exact ⟨_, _, .ifLtN_true (by rw [c12]; exact h0) (Exec.subN w₃ _ _ _), by omega,
+    · exact ⟨_, _, .ifLtN_true (by omega) (Exec.subN w₃ _ _ _), by omega,
         by config_simp; rw [c11, ite_eq_left h0]⟩
-    · exact ⟨_, _, .ifLtN_false (by rw [c12]; exact h0) (Exec.subN w₃ _ _ _), by omega,
+    · exact ⟨_, _, .ifLtN_false (by omega) (Exec.subN w₃ _ _ _), by omega,
         by config_simp; rw [c11, h504, ite_eq_right h0]⟩
   have ex : Exec P W myLoc c c₄ (k₁ + (k₂ + (k₃ + k₄))) := .seq e₁ (.seq e₂ (.seq e₃ e₄))
   have f₃ := exec_frameB e₃ (B := fun r => Bcmp r || decide (50100 ≤ r ∧ r ≤ 50116)) (by decide)
@@ -160,13 +149,10 @@ theorem myLoc_exec (hcov : ArcCoverSpec) {P : Polygon} {W : ℕ} {c : Config}
     (FrameB.mono f₁ fun r hr => by simp [BL, hr]).trans
       ((FrameB.mono f₂ fun r hr => by simp [BL, hr]).trans
         ((FrameB.mono f₃ fun r hr => by
-          simp only [Bool.or_eq_true] at hr
+          simp at hr
           rcases hr with hr | hr <;> simp [BL, hr]).trans
-          (FrameB.mono f₄ fun r hr => by simp only [decide_eq_true_eq] at hr; simp [BL, hr])))
-  refine ⟨c₄, _, ex, ?_, fr, ?_, ?_⟩
-  · omega
-  · rw [v₄]; split_ifs <;> omega
-  · rw [v₄]; exact hpick.2
+          (FrameB.mono f₄ fun r hr => by simp at hr; simp [BL, hr])))
+  grind
 end
 
 end OracleR

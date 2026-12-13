@@ -39,28 +39,13 @@ theorem ccw_half {B A : Point} (hB : B ≠ 0) (hA : A ≠ 0)
     (∀ X : Point, 0 < X.2 → sideCcw B X A) ∨ (∀ X : Point, X.2 < 0 → sideCcw B X A) := by
   unfold sideCcw sideCross sideDot at *
   simp only at hE hW
-  have hB' : B.1 ≠ 0 ∨ B.2 ≠ 0 := by
-    by_contra h; push Not at h; exact hB (Prod.ext h.1 h.2)
+  have hB' : B.1 ≠ 0 ∨ B.2 ≠ 0 := by grind
   have hA' : A.1 ≠ 0 ∨ A.2 ≠ 0 := by
     by_contra h; push Not at h; exact hA (Prod.ext h.1 h.2)
   rcases lt_trichotomy (B.1 * A.2 - B.2 * A.1) 0 with hc | hc | hc
   · -- a reflex sector
-    have e1 : B.2 < 0 ∨ 0 < A.2 := by
-      rcases hE with ⟨h, -⟩ | ⟨-, h⟩ | ⟨h, -⟩ | ⟨h, -⟩
-      · linarith
-      · rcases h with h | h
-        · left; linarith
-        · right; linarith
-      · linarith
-      · linarith
-    have e2 : 0 < B.2 ∨ A.2 < 0 := by
-      rcases hW with ⟨h, -⟩ | ⟨-, h⟩ | ⟨h, -⟩ | ⟨h, -⟩
-      · linarith
-      · rcases h with h | h
-        · left; linarith
-        · right; linarith
-      · linarith
-      · linarith
+    have e1 : B.2 < 0 ∨ 0 < A.2 := by grind
+    have e2 : 0 < B.2 ∨ A.2 < 0 := by grind
     rcases e1 with h1 | h1 <;> rcases e2 with h2 | h2
     · linarith
     · -- both edges point down: the upper half-plane is in the sector
@@ -83,29 +68,12 @@ theorem ccw_half {B A : Point} (hB : B ≠ 0) (hA : A ≠ 0)
   · -- a straight or full sector
     rcases lt_trichotomy (B.1 * A.1 + B.2 * A.2) 0 with hd | hd | hd
     · exfalso
-      have e1 : 0 < -B.2 := by
-        rcases hE with ⟨h, -⟩ | ⟨h, -⟩ | ⟨-, -, h⟩ | ⟨-, h, -⟩
-        · linarith
-        · linarith
-        · linarith
-        · linarith
-      have e2 : 0 < B.2 := by
-        rcases hW with ⟨h, -⟩ | ⟨h, -⟩ | ⟨-, -, h⟩ | ⟨-, h, -⟩
-        · linarith
-        · linarith
-        · linarith
-        · linarith
+      have e1 : 0 < -B.2 := by grind
+      have e2 : 0 < B.2 := by grind
       linarith
     · exfalso
       -- `A`, `B` parallel with zero dot product: one of them is zero
-      have : (B.1 * A.2 - B.2 * A.1) ^ 2 + (B.1 * A.1 + B.2 * A.2) ^ 2 =
-          (B.1 ^ 2 + B.2 ^ 2) * (A.1 ^ 2 + A.2 ^ 2) := by ring
-      rw [hc, hd] at this
-      have hBp : 0 < B.1 ^ 2 + B.2 ^ 2 := by
-        rcases hB' with h | h <;> positivity
-      have hAp : 0 < A.1 ^ 2 + A.2 ^ 2 := by
-        rcases hA' with h | h <;> positivity
-      nlinarith
+      simp_all
     · -- `A`, `B` in the same direction: every direction but theirs is in the sector
       rcases le_or_gt B.2 0 with hb | hb
       · left
@@ -122,10 +90,8 @@ theorem ccw_half {B A : Point} (hB : B ≠ 0) (hA : A ≠ 0)
               mul_neg_of_neg_of_pos hb (by positivity)
             by_contra hn; push Not at hn; nlinarith
           · rw [hb] at hx ⊢
-            have hB1 : B.1 ≠ 0 := by rcases hB' with h | h; exact h; exact absurd hb h
-            have : X.2 = 0 := by
-              have := mul_eq_zero.1 (by linarith : B.1 * X.2 = 0)
-              rcases this with h | h; exact absurd h hB1; exact h
+            have hB1 : B.1 ≠ 0 := by simp_all
+            have : X.2 = 0 := by simp_all
             linarith
         · left; exact hx
       · right
@@ -142,19 +108,7 @@ theorem ccw_half {B A : Point} (hB : B ≠ 0) (hA : A ≠ 0)
         · left; exact hx
   · -- a convex sector cannot contain both horizontal directions
     exfalso
-    have e1 : B.2 < 0 ∧ 0 < A.2 ∨ (B.1 * A.2 - B.2 * A.1 ≤ 0) := by
-      rcases hE with ⟨-, h1, h2⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩
-      · left; exact ⟨by linarith, by linarith⟩
-      · right; linarith
-      · right; linarith
-      · right; linarith
-    have e2 : 0 < B.2 ∧ A.2 < 0 ∨ (B.1 * A.2 - B.2 * A.1 ≤ 0) := by
-      rcases hW with ⟨-, h1, h2⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩
-      · left; exact ⟨by linarith, by linarith⟩
-      · right; linarith
-      · right; linarith
-      · right; linarith
-    rcases e1 with h1 | h1 <;> rcases e2 with h2 | h2 <;> linarith [h1, h2]
+    grind
 
 variable {M : Model}
 
@@ -172,9 +126,7 @@ theorem attach_ray (hM : WalkAx M) {c : Set Point} (hc : c ∈ M.Adm) {p : ℕ} 
     rintro x ⟨⟨p', t', hA'', rfl⟩, -⟩
     exact hM.trace p' hA''.1 t' hA''.2.1 hA''.2.2.1.le
   rcases hM.attach_endpoint hopen hA' with h | h
-  · refine ⟨b, by rw [h]; exact hab.symm, by rw [h]; exact hy.symm, by rw [hcab, h],
-      hout b hb, ?_⟩
-    rw [h]; exact hopen
+  · grind
   · refine ⟨a, by rw [h]; exact hab, by rw [h]; exact hy, by rw [hcab, h, Geometry.segment_comm],
       hout a ha, ?_⟩
     intro s hs
@@ -199,26 +151,26 @@ theorem ray_eq {D : Set Point} {w o o' : Point} (ho : o.2 = w.2) (ho' : o'.2 = w
       have hs : (o.1 - w.1) / (o'.1 - w.1) ∈ Ioo (0 : ℝ) 1 :=
         ⟨div_pos h1 h2, (div_lt_one h2).2 (by linarith)⟩
       refine hoD ?_
-      rw [← lerp_hit ho ho' (s := (o.1 - w.1) / (o'.1 - w.1)) (by have := h1.ne; have := h2.ne; field_simp; ring)]
+      rw [← lerp_hit ho ho' (s := (o.1 - w.1) / (o'.1 - w.1)) (by grind)]
       exact hopen' _ hs
     · -- `o'` inside `[w, o]`
       have hs : (o'.1 - w.1) / (o.1 - w.1) ∈ Ioo (0 : ℝ) 1 :=
         ⟨div_pos_of_neg_of_neg h2 h1, (div_lt_one_of_neg h1).2 (by linarith)⟩
       refine ho'D ?_
-      rw [← lerp_hit ho' ho (s := (o'.1 - w.1) / (o.1 - w.1)) (by have := h1.ne; have := h2.ne; field_simp; ring)]
+      rw [← lerp_hit ho' ho (s := (o'.1 - w.1) / (o.1 - w.1)) (by grind)]
       exact hopen _ hs
-  · exact point_ext h (ho.trans ho'.symm)
+  · grind
   · exfalso
     rcases pos_and_pos_or_neg_and_neg_of_mul_pos hsame with ⟨h1, h2⟩ | ⟨h1, h2⟩
     · have hs : (o'.1 - w.1) / (o.1 - w.1) ∈ Ioo (0 : ℝ) 1 :=
         ⟨div_pos h2 h1, (div_lt_one h1).2 (by linarith)⟩
       refine ho'D ?_
-      rw [← lerp_hit ho' ho (s := (o'.1 - w.1) / (o.1 - w.1)) (by have := h1.ne; have := h2.ne; field_simp; ring)]
+      rw [← lerp_hit ho' ho (s := (o'.1 - w.1) / (o.1 - w.1)) (by grind)]
       exact hopen _ hs
     · have hs : (o.1 - w.1) / (o'.1 - w.1) ∈ Ioo (0 : ℝ) 1 :=
         ⟨div_pos_of_neg_of_neg h1 h2, (div_lt_one_of_neg h2).2 (by linarith)⟩
       refine hoD ?_
-      rw [← lerp_hit ho ho' (s := (o.1 - w.1) / (o'.1 - w.1)) (by have := h1.ne; have := h2.ne; field_simp; ring)]
+      rw [← lerp_hit ho ho' (s := (o.1 - w.1) / (o'.1 - w.1)) (by grind)]
       exact hopen' _ hs
 
 /-- The points of a segment from `w` eventually approach `w`. -/
@@ -241,7 +193,7 @@ theorem attach_ccw (_hM : WalkAx M) {c : Set Point} {p : ℕ} {t : ℝ}
       (sidePrev M.W p t - sidePt M.W p t) := by
   obtain ⟨-, -, -, -, r, hr, hleft⟩ := hA
   obtain ⟨s, ⟨hs1, hd⟩, hs0⟩ := ((lerp_near (sidePt M.W p t) o hr).and self_mem_nhdsWithin).exists
-  have hs0' : (0 : ℝ) < s := hs0
+  have hs0' := hs0
   have hx : lerp (sidePt M.W p t) o s ∈ c := by
     rw [hco]; exact Geometry.mem_segment_iff_lerp.2 ⟨s, hs0'.le, hs1.le, rfl⟩
   have hl := hleft _ hx (Chazelle.Jordan.lerp_ne_left (Ne.symm ho) hs0') hd
@@ -283,8 +235,7 @@ theorem mem_closure_halfDisk' {w z : Point} {r τ : ℝ} (hτ : τ = 1 ∨ τ = 
   refine ⟨(z.1, w.2 + τ * δ), ?_, ?_⟩
   · rw [mem_halfDisk_iff]
     refine ⟨⟨hz1, ?_⟩, ?_⟩
-    · show |w.2 + τ * δ - w.2| < r
-      rw [add_sub_cancel_left, habs]; exact hδr
+    · simp_all
     · show 0 < τ * (w.2 + τ * δ - w.2)
       rw [add_sub_cancel_left, ← mul_assoc]
       rcases hτ with rfl | rfl <;> norm_num <;> exact hδ0
@@ -317,7 +268,7 @@ theorem attach_closedArc (hM : WalkAx M) {S : Set (Set Point)} (hS : S ⊆ M.Adm
     ∃ a b, M.IsArc S R a b ∧ ClosedArc a b (p + t) := by
   obtain ⟨hp, ht0, ht1, -, rA, hrA, hleftA⟩ := id hA
   have hsys := hM.sys S hS hfin
-  have hRo : IsOpen R := hsys.regionsIn_open subset_rfl hR
+  have hRo := hsys.regionsIn_open subset_rfl hR
   obtain ⟨oe, hoe, hoe2, hes, hoeD, hoeo⟩ := attach_ray hM he hA
   obtain ⟨r₁, hr₁, hfree⟩ := Sweep.sector_free hM hS hfin hp ht0 ht1
   have hav := sidePrev_ne hM hp ht0
@@ -325,12 +276,12 @@ theorem attach_closedArc (hM : WalkAx M) {S : Set (Set Point)} (hS : S ⊆ M.Adm
   -- a point of `e` near the attachment, in `R`
   obtain ⟨se, ⟨hse1, hsed⟩, hse0⟩ := ((lerp_near (sidePt M.W p t) oe (lt_min hr₁ hrA)).and
     self_mem_nhdsWithin).exists
-  have hse0' : (0 : ℝ) < se := hse0
-  set ze := lerp (sidePt M.W p t) oe se with hze
-  have hzeD : ze ∈ M.D := hoeo se ⟨hse0', hse1⟩
+  have hse0' := hse0
+  set ze := lerp (sidePt M.W p t) oe se
+  have hzeD := hoeo se ⟨hse0', hse1⟩
   have hzee : ze ∈ e := by
     rw [hes]; exact Geometry.mem_segment_iff_lerp.2 ⟨se, hse0'.le, hse1.le, rfl⟩
-  have hzeR : ze ∈ R := heR ⟨hzee, hzeD⟩
+  have hzeR := heR ⟨hzee, hzeD⟩
   have hzel : sideLeft M.W p t ze :=
     hleftA ze hzee (Chazelle.Jordan.lerp_ne_left (Ne.symm hoe) hse0')
       (lt_of_lt_of_le hsed (min_le_right _ _))
@@ -339,11 +290,8 @@ theorem attach_closedArc (hM : WalkAx M) {S : Set (Set Point)} (hS : S ⊆ M.Adm
   · -- **a chord `c` of `S` is attached at the same position**
     obtain ⟨c, hc, hAc⟩ := hB
     obtain ⟨oc, hoc, hoc2, hcs, hocD, hoco⟩ := attach_ray hM (hS hc) hAc
-    set w := sidePt M.W p t with hw
-    have hdx : ∀ o : Point, o ≠ w → o.2 = w.2 → o.1 - w.1 ≠ 0 := by
-      intro o ho ho2 h0
-      exact ho (point_ext (by linarith) ho2)
-    -- `e` and `c` leave in opposite directions
+    set w := sidePt M.W p t
+    have hdx : ∀ o : Point, o ≠ w → o.2 = w.2 → o.1 - w.1 ≠ 0 := by grind
     have hopp : (oe.1 - w.1) * (oc.1 - w.1) < 0 := by
       rcases lt_trichotomy ((oe.1 - w.1) * (oc.1 - w.1)) 0 with h | h | h
       · exact h
@@ -383,9 +331,7 @@ theorem attach_closedArc (hM : WalkAx M) {S : Set (Set Point)} (hS : S ⊆ M.Adm
     obtain ⟨τ, hτ, hhalf⟩ : ∃ τ : ℝ, (τ = 1 ∨ τ = -1) ∧ ∀ X : Point, 0 < τ * X.2 →
         sideCcw (sideNext M.W p - w) X (sidePrev M.W p t - w) := by
       rcases ccw_half (sub_ne_zero_of_ne hbv) (sub_ne_zero_of_ne hav) hE hW with h | h
-      · exact ⟨1, Or.inl rfl, fun X hX => h X (by linarith)⟩
-      · exact ⟨-1, Or.inr rfl, fun X hX => h X (by linarith)⟩
-    -- the half-disk is free
+      all_goals simp_all
     have hH : halfDisk w r₁ τ ⊆ freeIn M.D S := by
       intro x hx
       have hxl : sideLeft M.W p t x := by
@@ -417,7 +363,7 @@ theorem attach_closedArc (hM : WalkAx M) {S : Set (Set Point)} (hS : S ⊆ M.Adm
     -- `R` touches `c`
     obtain ⟨sc, ⟨hsc1, hscd⟩, hsc0⟩ := ((lerp_near w oc hr₁).and
       self_mem_nhdsWithin).exists
-    have hsc0' : (0 : ℝ) < sc := hsc0
+    have hsc0' := hsc0
     have htR : TouchesIn M.D c R := by
       refine ⟨lerp w oc sc, ⟨?_, hoco sc ⟨hsc0', hsc1⟩⟩, closure_mono hHR
         (mem_closure_halfDisk' hτ hr₁ (hy2 sc oc hoc2) (hx1 sc oc hoc2 hscd))⟩
@@ -457,7 +403,7 @@ theorem attach_closedArc (hM : WalkAx M) {S : Set (Set Point)} (hS : S ⊆ M.Adm
       obtain ⟨hxD, hxc⟩ := hfree x hx.1 hx.2
       exact ⟨hxD, fun ⟨c, hc, hxc'⟩ => hB c hc (hxc c hc hxc')⟩
     have hzeL : ze ∈ L := ⟨hsed, hzel⟩
-    have hLR : L ⊆ R :=
+    have hLR :=
       Chazelle.Chain.subset_regionsIn_of_inter hR hpre hLfree ⟨ze, hzeL, hzeR⟩
     -- the arc around the key
     obtain ⟨X, hX, l, r, harc, hin⟩ := hM.arc_around hS hfin hne hcut
@@ -470,12 +416,11 @@ theorem attach_closedArc (hM : WalkAx M) {S : Set (Set Point)} (hS : S ⊆ M.Adm
       · exact mul_pos hx (by linarith)
     have hfX : ∀ᶠ s in 𝓝[>] (0 : ℝ), s < 1 ∧ M.Faces p (t + s * (1 - t)) X := by
       filter_upwards [Ioo_mem_nhdsGT one_pos, hscale.eventually (cyc_open hin)] with s hs hk
-      have hs0 : (0 : ℝ) < s := hs.1
+      have hs0 := hs.1
       refine ⟨hs.2, harc.2.2.2.2.2.2 p _ hp (by nlinarith) (by nlinarith [mul_pos (sub_pos.2 hs.2) (sub_pos.2 ht1)]) ?_⟩
-      rw [← add_assoc]; exact hk
+      rwa [← add_assoc]
     obtain ⟨s, hs1, hs2⟩ := (hoff.and hfX).exists
-    have h2 : ∀ᶠ δ in 𝓝[>] (0 : ℝ),
-        offset (M.wa p) (M.wb p) (t + s * (1 - t)) (δ * (1 - t)) ∈ X :=
+    have h2 :=
       hscale.eventually hs2.2
     obtain ⟨δ, hδ1, hδ2⟩ := (hs1.and h2).exists
     have e : offset (sidePt M.W p t) (sideNext M.W p) s (1 * δ) =

@@ -29,9 +29,9 @@ theorem arc_index (hE : FGood E c₀) {reg : ℕ → Set Point}
     ∃ t, t < (E.N.region E.r).arcs.length ∧ E.M.key (Qof E.P) (arcOf E.N E.r t).s = a ∧
       E.M.key (Qof E.P) (arcOf E.N E.r t).e = b := by
   obtain ⟨-, -, hArcs, -⟩ := hregs
-  have hr : E.r < E.N.nRegions := hE.hr
+  have hr := hE.hr
   obtain ⟨j, hj, hjr, hs, he⟩ := hArcs.2.2.1 E.r hr a b h
-  have hjm : j ∈ (E.N.region E.r).arcs := (hArcs.2.2.2 E.r hr j).2 ⟨hj, hjr⟩
+  have hjm := (hArcs.2.2.2 E.r hr j).2 ⟨hj, hjr⟩
   obtain ⟨t, ht, htj⟩ := List.mem_iff_getElem.1 hjm
   refine ⟨t, ht, ?_, ?_⟩ <;>
   · unfold arcOf
@@ -52,9 +52,9 @@ theorem closedArc_unwrap {n a b x : ℝ} (ha : 0 ≤ a ∧ a < n) (hb : 0 ≤ b 
   rw [unwrapK_self] at hc
   constructor
   · rintro (h | rfl | rfl)
-    · have := hc.1 h; exact ⟨this.1.le, this.2.le⟩
+    · grind
     · rw [unwrapK_self]; exact ⟨le_rfl, hub.le⟩
-    · exact ⟨hub.le, le_rfl⟩
+    · grind
   · rintro ⟨h1, h2⟩
     rcases h1.lt_or_eq with h1 | h1
     · rcases h2.lt_or_eq with h2 | h2
@@ -89,7 +89,7 @@ theorem not_countOK_same_arc {M : Model} {S : Set (Set Point)} {R : Set Point} {
     intro k₁ k₂ hk₁ hk₂ h1 h2 h3
     suffices hE0 : sideExits M S R k₁ k₂ = ∅ by rw [hE0, Set.ncard_empty]
     ext c
-    simp only [Set.mem_empty_iff_false, iff_false]
+    simp [Set.mem_empty_iff_false, iff_false]
     rintro ⟨hc, p, t, hat, hin⟩
     have hpt : 0 ≤ (p : ℝ) + t ∧ (p : ℝ) + t < M.W.n := by
       obtain ⟨hp, ht0, ht1, -⟩ := hat
@@ -103,8 +103,7 @@ theorem not_countOK_same_arc {M : Model} {S : Set (Set Point)} {R : Set Point} {
     exact hnc _ this ⟨c, hc.1, p, t, hat, rfl⟩
   rintro ⟨c1, c2⟩
   rcases lt_or_gt_of_ne hux with h | h
-  · have := hempty x y hx hy x1 h y2; omega
-  · have := hempty y x hy hx y1 h x2; omega
+  all_goals simp_all
 
 
 /-! ## The setup of completeness -/
@@ -140,9 +139,7 @@ theorem key_attach_ne {W : Polygon} {p p' : ℕ} {t t' : ℝ} (ht : 0 ≤ t ∧ 
     have h1' : p < p' + 1 := by exact_mod_cast h1
     have h2' : p' < p + 1 := by exact_mod_cast h2
     omega
-  subst hp
-  have : t = t' := by linarith
-  exact hne (by rw [this])
+  simp_all
 
 /-- **The setup of completeness.** -/
 theorem good_set (hE : FGood E c₀) {reg : ℕ → Set Point}
@@ -153,7 +150,7 @@ theorem good_set (hE : FGood E c₀) {reg : ℕ → Set Point}
   obtain ⟨hFam, -, -, -⟩ := hE.hNF
   have hregs' := hregs
   obtain ⟨hRC, -, hArcs, hRg⟩ := hregs'
-  have hr : E.r < E.N.nRegions := hE.hr
+  have hr := hE.hr
   have hU := hRC.1 E.r hr
   set S := E.N.F E.M (Qof E.P)
   -- the region has an exit chord
@@ -163,7 +160,7 @@ theorem good_set (hE : FGood E c₀) {reg : ℕ → Set Point}
       unfold Model.deg
       rw [Set.ncard_eq_zero (hs := (hFam.1.subset fun c hc => hc.1))]
       ext c
-      simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_and]
+      simp [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
       rintro ⟨r', hr', rfl⟩ htc
       obtain ⟨i, hi, hir⟩ := List.mem_iff_getElem.1 hr'
       have hci : E.N.chord i = r' := by
@@ -191,14 +188,12 @@ theorem good_set (hE : FGood E c₀) {reg : ℕ → Set Point}
   obtain ⟨ti, hti, hai, hbi⟩ := arc_index hE hregs hA₁
   obtain ⟨tj, htj, haj, hbj⟩ := arc_index hE hregs hA₂
   have hcnt := counts_of_splitsWell hM hFam.2.1 hFam.1 hU hadm hXA hOA hne' hgc.2.2.2.2.2.2.2.2
-  have hXk : 0 ≤ (X.edge : ℝ) + 0 ∧ (X.edge : ℝ) + 0 < E.M.W.n := by
-    have : (X.edge : ℝ) + 1 ≤ E.M.W.n := by exact_mod_cast hXe
-    constructor <;> linarith [(Nat.cast_nonneg X.edge : (0 : ℝ) ≤ X.edge)]
+  have hXk : 0 ≤ (X.edge : ℝ) + 0 ∧ (X.edge : ℝ) + 0 < E.M.W.n := by simp_all
   have hOk : 0 ≤ (po : ℝ) + tq ∧ (po : ℝ) + tq < E.M.W.n := by
     obtain ⟨hp, ht0, ht1, -⟩ := hOA
     have : (po : ℝ) + 1 ≤ E.M.W.n := by exact_mod_cast hp
     constructor <;> linarith [(Nat.cast_nonneg po : (0 : ℝ) ≤ po)]
-  have hkne : (X.edge : ℝ) + 0 ≠ (po : ℝ) + tq :=
+  have hkne :=
     key_attach_ne ⟨le_rfl, one_pos⟩ ⟨hOA.2.1, hOA.2.2.1⟩ hne'
   refine ⟨X, σ, T, po, tq, ti, tj, ⟨hch, hgc, hXA, hOA, hne', fun C hC => ?_, hti, htj,
     by unfold aK bK; rw [hai, hbi]; exact hX₁, by unfold aK bK; rw [haj, hbj]; exact hX₂, ?_,
@@ -214,7 +209,7 @@ theorem good_set (hE : FGood E c₀) {reg : ℕ → Set Point}
     rw [hai, haj] at hab
     subst hab
     -- the two arcs are one record
-    have hr' : E.r < E.N.nRegions := hr
+    have hr' := hr
     have mem : ∀ t, t < (E.N.region E.r).arcs.length →
         (E.N.region E.r).arcs.getD t 0 < E.N.arcs.length ∧
           (E.N.arc ((E.N.region E.r).arcs.getD t 0)).reg = E.r := fun t ht => by

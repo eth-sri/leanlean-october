@@ -67,10 +67,10 @@ theorem half_walk2 (hP : J.P.Simple) {Q : Polygon}
   induction N using Nat.strong_induction_on with
   | _ N ih =>
   intro d t f pf tf V hV hN hd ht0 ht1 hd0 hf hfA hfF hNF hS hori htrack
-  set W := (chainModel J.whole).W with hWdef
-  set g := 6 + tpos J.whole J.m₁ with hgdef
-  set L := rL1 J + rL2 J with hLdef
-  have hoN : off W.n (g : ℝ) ((((g + d) % W.n : ℕ) : ℝ) + t) = d + t := hC.off_M hd ht0 ht1
+  set W := (chainModel J.whole).W
+  set g := 6 + tpos J.whole J.m₁
+  set L := rL1 J + rL2 J
+  have hoN := hC.off_M hd ht0 ht1
   have hN0 : 0 < off W.n (g : ℝ) ((((g + d) % W.n : ℕ) : ℝ) + t) := by
     rw [hoN]
     rcases ht0.lt_or_eq with h | h
@@ -94,12 +94,7 @@ theorem half_walk2 (hP : J.P.Simple) {Q : Polygon}
     fun hpre => chord_bound hM hFs hf hfA hfF hNF hρ hG hS hθ hori hg0 hgn hN0 hNL hpre
   by_cases hin : 0 < off W.n (g : ℝ) (pf + tf) ∧ off W.n (g : ℝ) (pf + tf) < ((L : ℕ) : ℝ)
   swap
-  · right; left
-    refine hthrough fun _ _ _ _ _ _ _ _ => Or.inr ?_
-    by_contra hc
-    push Not at hc
-    exact hin ⟨hc.2, hc.1⟩
-  -- the far end is in the right stretch
+  · grind
   obtain ⟨hpf, hoF⟩ := hC.decomp hfF.1 hfF.2.1 hfF.2.2.1
   set d' := dOf W.n g pf with hd'def
   have hd' : d' < L := by
@@ -150,7 +145,7 @@ theorem half_walk2 (hP : J.P.Simple) {Q : Polygon}
           obtain ⟨hseg', -, -, -, -⟩ := hM.attach_seg (hFs hf') hA' hB (Ne.symm hBne)
           rw [hseg'] at hz
           obtain ⟨s, hs0, hs1, rfl⟩ := Geometry.mem_segment_iff_lerp.1 hz
-          simp only [Geometry.lerp_fst] at hz'
+          simp [Geometry.lerp_fst] at hz'
           have : θ * ρ * (Bp.1 - (Pf.1 + s * (Bp.1 - Pf.1))) =
               (1 - s) * (θ * ρ * (Bp.1 - Pf.1)) := by ring
           nlinarith
@@ -262,9 +257,7 @@ theorem end_bound2 (hP : J.P.Simple) {Q : Polygon}
   · rw [hoF0]
     have : (d : ℝ) + 1 ≤ ((rL1 J + rL2 J : ℕ) : ℝ) := by exact_mod_cast hd
     linarith
-  · by_contra hc
-    push Not at hc
-    exact hBout ⟨hc.2, hc.1⟩
+  · grind
 
 /-- A gap pair of `G` and a label of `G` make the (K3) alternative. -/
 theorem gapPair_label (hP : J.P.Simple) {S₂ : Set (Set Point)}
@@ -297,36 +290,28 @@ theorem label_side_gen2 (hP : J.P.Simple) {Q : Polygon}
     (hL : RLabel J S₂ G V') : V' = V ∨ (GapLab J S₂ V' ∧ GapLab J S₂ V) := by
   have hC := corr_right0 J hP hS₂.2.1 hS₂.1
   have hM := hC.hM
-  have hFs : F₂plus J S₂ ⊆ (chainModel J.whole).Adm := hC.hF
-  have hcx : c ∈ S₂x J S₂ := subset_S₂x J S₂ hc
+  have hFs := hC.hF
+  have hcx := subset_S₂x J S₂ hc
   rcases local_step2 J hP hS₂ hF hd ht0 ht1 hsec he hcx hec heA hρ hG hV hGs hVs with
     hRL | ⟨rfl, f', hf', hne, hA', hS', hpart⟩
   · exact label_right3 J hP hS₂.2.1 hS₂.1 hG hV' hV hL hRL
-  have hd0 : d ≠ 0 := (hsec rfl).1
-  set W := (chainModel J.whole).W with hWdef
-  set A := (6 + tpos J.whole J.m₁ + d) % W.n with hAdef
+  have hd0 := (hsec rfl).1
+  set W := (chainModel J.whole).W
+  set A := (6 + tpos J.whole J.m₁ + d) % W.n
   obtain ⟨pb, tb, hB, hBne⟩ := hM.other_attach (hFs he) heA
   obtain ⟨pb', tb', hB', hBne'⟩ := hM.other_attach (hFs hf') hA'
   obtain ⟨-, hy, -⟩ := hM.attach_seg (hFs he) heA hB (Ne.symm hBne)
   obtain ⟨-, hy', -⟩ := hM.attach_seg (hFs hf') hA' hB' (Ne.symm hBne')
-  set Pa := sidePt W A 0 with hPadef
-  set Bp := sidePt W pb tb with hBpdef
-  set Bq := sidePt W pb' tb' with hBqdef
-  have h1 : Bp.1 ≠ Pa.1 := fun h => hBne (Geometry.point_ext h hy.symm)
-  have h1' : Bq.1 ≠ Pa.1 := fun h => hBne' (Geometry.point_ext h hy'.symm)
+  set Pa := sidePt W A 0
+  set Bp := sidePt W pb tb
+  set Bq := sidePt W pb' tb'
+  have h1 : Bp.1 ≠ Pa.1 := by grind
+  have h1' : Bq.1 ≠ Pa.1 := by grind
   have hopp := tie_opposite hM hFs he hf' hne heA hA' hB.2.2.2.1 hB'.2.2.2.1 h1 h1'
   obtain ⟨θ, hθ, hori⟩ := exists_sign hρ (sub_ne_zero.2 (Ne.symm h1))
   have hθρ : θ * ρ * (θ * ρ) = 1 := by
     rcases hθ with rfl | rfl <;> rcases hρ with rfl | rfl <;> norm_num
-  have hori' : 0 < -θ * ρ * (Pa.1 - Bq.1) := by
-    have e1 : -θ * ρ * (Pa.1 - Bq.1) = θ * ρ * (Bq.1 - Pa.1) := by ring
-    rw [e1]
-    have hprod : 0 < (θ * ρ * (Pa.1 - Bp.1)) * (θ * ρ * (Bq.1 - Pa.1)) := by
-      have e2 : (θ * ρ * (Pa.1 - Bp.1)) * (θ * ρ * (Bq.1 - Pa.1)) =
-          (θ * ρ * (θ * ρ)) * (-((Bp.1 - Pa.1) * (Bq.1 - Pa.1))) := by ring
-      rw [e2, hθρ, one_mul]
-      linarith
-    exact pos_of_mul_pos_right hprod hori.le
+  have hori' : 0 < -θ * ρ * (Pa.1 - Bq.1) := by nlinarith
   have hθ' : -θ = 1 ∨ -θ = -1 := by rcases hθ with rfl | rfl <;> norm_num
   rcases end_bound2 J hP hS₂ hF hρ hθ hG hV hd hd0 he heA hB hBne hGs hori
       (Or.inl ⟨c, hcx, hec, hVs⟩) with hRL | hb1 | hgp

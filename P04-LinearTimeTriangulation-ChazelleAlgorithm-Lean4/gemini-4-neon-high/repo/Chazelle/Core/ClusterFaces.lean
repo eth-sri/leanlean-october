@@ -106,7 +106,7 @@ theorem fpStmt_exec {c : Config} (hw : WordsBounded W c) (hone : c.nreg 130001 =
     (rn := 130523) (body := fpBody) (Rg := FpRG) (by unfold FpRG; omega)
     (by unfold FpRG; omega) (bOut := bF) (n := N) (j₀ := 0) (B := 7)
     (fun d => c.nmem (bR + c.nmem (bO + d))) e0.wb_right
-    (by simp only [c1, Machine.upd_same])
+    (by grind)
     (by simp only [c1]; rw [Machine.upd_other _ _ _ (by omega)]; exact hN) (Nat.zero_le _)
     (fun j c2 _ hjn hw2 hi2 hf2 => by
       have hf12 := hf1.trans hf2
@@ -126,7 +126,7 @@ theorem fpStmt_exec {c : Config} (hw : WordsBounded W c) (hone : c.nreg 130001 =
       · config_simp; rw [rF, hi2]; omega
       · config_simp; rw [hi2, r1]; omega
       · refine ⟨le_refl _, by config_simp; rw [hi2, r1], fun r hr => ?_, rfl, rfl, rfl, ?_⟩
-        · simp only [Machine.upd_apply]; unfold FpRG at hr; split_ifs <;> omega
+        · simp [Machine.upd_apply]; unfold FpRG at hr; split_ifs <;> omega
         · config_simp; rw [rF, hi2, rR, rO, mO, mR])
   refine ⟨c', 1 + k, .seq e0 e, by omega, hw', ?_, fun d hd => hI d (Nat.zero_le _) hd⟩
   exact (hf1.trans hf').mono (fun r h => h)
@@ -179,10 +179,10 @@ theorem teStmt_exec {c : Config} (hw : WordsBounded W c) (hone : c.nreg 130001 =
     exec_block
     refine ⟨rfl, ‹_›, by config_simp; exact hT, by config_simp; exact hN,
       by config_simp; exact hzero, PFr.nreg (PFr.refl c) (fun r hr => ?_)⟩
-    simp only [Machine.upd_apply]; unfold TeRG at hr; split_ifs <;> omega
+    simp [Machine.upd_apply]; unfold TeRG at hr; split_ifs <;> omega
   have hone1 : c1.nreg 130001 = 1 := (hr1.1 _ (by unfold TeRG; omega)).trans hone
   obtain ⟨c2, k2, e2, hk2, hf2, hfill⟩ := fillStmt_exec (P := P) e1.wb_right hone1
-    (by rw [h150, h151]; exact hwT) (by rw [h151]; exact hNW)
+    (by omega) (by omega)
   rw [h150, h151, h152] at hfill
   rw [h151] at hk2
   have hr2 : PFr TeRG (fun a => bT ≤ a ∧ a < bT + N) c c2 :=
@@ -193,7 +193,6 @@ theorem teStmt_exec {c : Config} (hw : WordsBounded W c) (hone : c.nreg 130001 =
   have hr3 : PFr TeRG (fun a => bT ≤ a ∧ a < bT + N) c c3 :=
     PFr.nreg hr2 (fun r hr => by
       simp only [Machine.upd_apply]; unfold TeRG at hr; split_ifs <;> omega)
-  have hone3 : c3.nreg 130001 = 1 := (hr3.1 _ (by unfold TeRG; omega)).trans hone
   obtain ⟨c', k, e, hk, hw', hi', hn', hf', hI⟩ := forN (P := P) (W := W) (ri := 130545)
     (rn := 130543) (body := teBody)
     (fun j c4 => WordsBounded W c4 ∧ c4.nreg 130545 = j ∧ c4.nreg 130543 = μ ∧
@@ -219,10 +218,10 @@ theorem teStmt_exec {c : Config} (hw : WordsBounded W c) (hone : c.nreg 130001 =
           c5.rreg = c4.rreg ∧ c5.rmem = c4.rmem ∧ c5.output = c4.output := by
         unfold teBody
         exec_block
-        all_goals try (config_simp; simp only [rT, rO, rP, hi4, mP, mO, r1]; omega)
+        all_goals try (config_simp; simp [rT, rO, rP, hi4, mP, mO, r1]; omega)
         refine ⟨rfl, ‹_›, by config_simp; rw [hi4, r1], fun r hr => ?_, ?_, rfl, rfl, rfl⟩
-        · simp only [Machine.upd_apply]; unfold TeRG at hr; split_ifs <;> omega
-        · config_simp; simp only [rT, rO, rP, hi4, mP, mO, r1]
+        · simp [Machine.upd_apply]; unfold TeRG at hr; split_ifs <;> omega
+        · config_simp; simp [rT, rO, rP, hi4, mP, mO, r1]
       refine ⟨c5, k5, e5, by omega, hw5, h5n, by rw [h5r _ (by unfold TeRG; omega), hn4],
         ⟨fun r hr => (h5r r hr).trans (hf4.1 r hr), h5rr.trans hf4.2.1, h5rm.trans hf4.2.2.1,
           h5o.trans hf4.2.2.2.1, fun a ha => ?_⟩, by omega, fun d hd => ?_⟩
@@ -290,9 +289,6 @@ theorem Orb.symm (hf : InjOn f N) {a b : ℕ} (ha : a < N) (h : Orb f a b) : Orb
   rw [hij, ← Function.iterate_add_apply, show per f N a - j + j = per f N a by omega,
     iterate_per hf ha]
 
-theorem Orb.lt (hf : InjOn f N) {a b : ℕ} (ha : a < N) (h : Orb f a b) : b < N := by
-  obtain ⟨i, rfl⟩ := h; exact hf.iterate_lt i ha
-
 open Classical in
 /-- The least dart of the cycle of `e`. -/
 noncomputable def minOrb (f : ℕ → ℕ) (e : ℕ) : ℕ := Nat.find (⟨e, orb_refl e⟩ : ∃ d, Orb f d e)
@@ -312,11 +308,8 @@ theorem minOrb_min {d e : ℕ} (h : Orb f d e) : minOrb f e ≤ d := by
 /-- Darts on one cycle have the same least dart. -/
 theorem minOrb_eq (hf : InjOn f N) {d e : ℕ} (hd : d < N) (h : Orb f d e) :
     minOrb f e = minOrb f d := by
-  have he := h.lt hf hd
   have h1 := minOrb_orb (f := f) e
   have h2 := minOrb_orb (f := f) d
-  have hme : minOrb f e < N := lt_of_le_of_lt (minOrb_le e) he
-  have hmd : minOrb f d < N := lt_of_le_of_lt (minOrb_le d) hd
   apply le_antisymm
   · exact minOrb_min (h2.trans h)
   · exact minOrb_min (h1.trans (h.symm hf hd))
@@ -353,9 +346,7 @@ section att
 
 variable {P : Polygon} {W : ℕ}
 
-theorem unv_le (m : ℕ → ℕ) (bA N : ℕ) : unv m bA N ≤ N := by
-  unfold unv
-  exact (Finset.card_filter_le _ _).trans (by rw [Finset.card_range])
+theorem unv_le (m : ℕ → ℕ) (bA N : ℕ) : unv m bA N ≤ N := by grind [unv]
 
 /-- Setting a cell with `N` to `d < N` decreases the unvisited count. -/
 theorem unv_upd {m : ℕ → ℕ} {bA N x d : ℕ} (hx : x < N) (hmx : m (bA + x) = N) (hd : d < N) :
@@ -370,16 +361,11 @@ theorem unv_upd {m : ℕ → ℕ} {bA N x d : ℕ} (hx : x < N) (hmx : m (bA + x
     · rintro ⟨hy, hmy⟩
       by_cases hyx : y = x
       · left; exact hyx
-      · right; refine ⟨hy, ?_⟩; rw [ite_eq_right (by omega)]; exact hmy
+      · simp_all
     · rintro (rfl | ⟨hy, hmy⟩)
-      · exact ⟨hx, hmx⟩
-      · refine ⟨hy, ?_⟩
-        split_ifs at hmy with h
-        · omega
-        · exact hmy
-  rw [this, Finset.card_insert_of_notMem]
-  rw [Finset.mem_filter, Machine.upd_same]
-  intro h; omega
+      · omega
+      · grind
+  grind
 
 /-- The context of the walk. -/
 structure WalkCtx (c : Config) (bF bA N : ℕ) : Prop where
@@ -431,8 +417,7 @@ theorem walkS_exec {c : Config} (hw : WordsBounded W c) {bF bA N d : ℕ}
     (fun c2 ⟨hw2, j, hj, hej, hcj, hdj, hf2, hm2⟩ htest => by
       have hC2 := hC.of_frame hf2.1
       rw [hC2.zero, hcj] at htest
-      have hjp : j < per f N d := by
-        by_contra h; rw [ite_eq_right h] at htest; omega
+      have hjp : j < per f N d := by grind
       set e := f^[j] d
       have heN : e < N := hf.iterate_lt j hdN
       have hme : c2.nmem (bA + e) = N := by
@@ -461,7 +446,7 @@ theorem walkS_exec {c : Config} (hw : WordsBounded W c) {bF bA N d : ℕ}
           simp only [hC2.rA, hC2.rF, hej, hdj]
           rw [Machine.upd_other _ _ _ (by omega)]
           exact hfe
-        · simp only [Machine.upd_apply]; unfold AttRG at hr; split_ifs <;> omega
+        · grind [AttRG]
         · config_simp; simp only [hC2.rA, hej, hdj]
       have hone3 : c3.nreg 130001 = 1 := (h3r _ (by unfold AttRG; omega)).trans hC2.one
       -- the test `e' ≠ d`
@@ -566,10 +551,10 @@ theorem attStmt_exec {c : Config} (hw : WordsBounded W c) (hone : c.nreg 130001 
     exec_block
     refine ⟨rfl, ‹_›, by config_simp; exact hA, by config_simp; exact hN,
       by config_simp; exact hN, PFr.nreg (PFr.refl c) (fun r hr => ?_)⟩
-    simp only [Machine.upd_apply]; unfold AttRG at hr; split_ifs <;> omega
+    simp [Machine.upd_apply]; unfold AttRG at hr; split_ifs <;> omega
   have hone1 : c1.nreg 130001 = 1 := (hr1.1 _ (by unfold AttRG; omega)).trans hone
   obtain ⟨c2, k2, e2, hk2, hf2, hfill⟩ := fillStmt_exec (P := P) e1.wb_right hone1
-    (by rw [h150, h151]; exact hwA) (by rw [h151]; exact hNW)
+    (by omega) (by omega)
   rw [h150, h151, h152] at hfill
   rw [h151] at hk2
   have hr2 : PFr AttRG (fun a => bA ≤ a ∧ a < bA + N) c c2 :=
@@ -601,7 +586,7 @@ theorem attStmt_exec {c : Config} (hw : WordsBounded W c) (hone : c.nreg 130001 
         · rw [hC4.rA, hd4]; omega
         · refine ⟨rfl, ‹_›, by config_simp; rw [hC4.rA, hd4], by config_simp; exact hd4,
             fun r hr => ?_, rfl, rfl, rfl, rfl⟩
-          simp only [Machine.upd_apply]; unfold AttRG at hr; split_ifs <;> omega
+          simp [Machine.upd_apply]; unfold AttRG at hr; split_ifs <;> omega
       have hC5 := hC4.of_frame h5r
       have hf5 : PFr AttRG (fun a => bA ≤ a ∧ a < bA + N) c c5 :=
         ⟨fun r hr => (h5r r hr).trans (hf4.1 r hr), hrr5.trans hf4.2.1, hrm5.trans hf4.2.2.1,
@@ -620,14 +605,14 @@ theorem attStmt_exec {c : Config} (hw : WordsBounded W c) (hone : c.nreg 130001 
         · show c5.nmem (bA + x) = _
           rw [hm5, hI4 x hx]
           by_cases hx1 : minOrb f x < d
-          · rw [ite_eq_left hx1, ite_eq_left (by omega)]
+          · grind
           · have hne : minOrb f x ≠ d := by
               intro h
               have horb : Orb f d x := h ▸ minOrb_orb x
               have := minOrb_eq hf htest horb
               omega
             rw [ite_eq_right hx1, ite_eq_right (by omega)]
-        · simp only [Machine.upd_same, h5d, hC5.one, hm5]
+        · simp [h5d, hC5.one, hm5]
           subst hk5
           omega
       · -- a new cycle: walk
@@ -659,15 +644,13 @@ theorem attStmt_exec {c : Config} (hw : WordsBounded W c) (hone : c.nreg 130001 
           · rw [ite_eq_right horb, hm5, hI4 x hx]
             have hne : minOrb f x ≠ d := fun h => horb (h ▸ minOrb_orb x)
             by_cases hx1 : minOrb f x < d
-            · rw [ite_eq_left hx1, ite_eq_left (by omega)]
-            · rw [ite_eq_right hx1, ite_eq_right (by omega)]
-        · simp only [Machine.upd_same, h6d, hC6.one]
+            all_goals grind
+        · simp [h6d, hC6.one]
           subst hk5
           have := unv_le c6.nmem bA N
           have h56 : unv c5.nmem bA N = unv c4.nmem bA N := by rw [hm5]
           omega)
     ⟨e3.wb_right, 0, by simp [c3], Nat.zero_le _, hr3, fun x hx => by
-      show c2.nmem (bA + x) = _
       rw [hfill x hx, ite_eq_right (by omega)]⟩
   have hC' := hC.of_frame hf'.1
   rw [hd, hC'.rN] at htest

@@ -56,7 +56,7 @@ theorem pos_lt_of (h : SortedDarts M G K s) {t t' : ℕ} (ht : t < M) (_ht' : t'
     (hp : PLt (G (s t), K (s t)) (G (s t'), K (s t'))) : t < t' := by
   by_contra hc
   rcases eq_or_lt_of_le (not_lt.1 hc) with e | e
-  · subst e; unfold PLt at hp; simp at hp
+  · grind [PLt]
   · have := h.sorted t' t e ht
     unfold PLt at hp this; simp only at hp this; omega
 
@@ -74,7 +74,7 @@ theorem rotN_spec (h : SortedDarts M G K s) {t : ℕ} (ht : t < M) :
     · have := h.sorted t (t + 1) (by omega) h1
       unfold PLt at this; simp only at this; omega
     · obtain ⟨t', ht', rfl⟩ := h.surj f hf
-      have hlt : t < t' := pos_lt_of h ht ht' (Or.inr ⟨hg.symm, hk⟩)
+      have hlt := pos_lt_of h ht ht' (Or.inr ⟨hg.symm, hk⟩)
       rcases eq_or_lt_of_le (show t + 1 ≤ t' by omega) with e | e
       · subst e; exact le_rfl
       · have := h.sorted (t + 1) t' e ht'
@@ -83,7 +83,7 @@ theorem rotN_spec (h : SortedDarts M G K s) {t : ℕ} (ht : t < M) :
     refine ⟨h.lt _ f1, f2, Or.inr ⟨fun f hf hg => ?_, fun f hf hg => ?_⟩⟩
     · obtain ⟨t', ht', rfl⟩ := h.surj f hf
       by_contra hc
-      have hlt : t < t' := pos_lt_of h ht ht' (Or.inr ⟨hg.symm, by omega⟩)
+      have hlt := pos_lt_of h ht ht' (Or.inr ⟨hg.symm, by omega⟩)
       apply hn
       refine ⟨by omega, ?_⟩
       have a := h.sorted t (t + 1) (by omega) (by omega)

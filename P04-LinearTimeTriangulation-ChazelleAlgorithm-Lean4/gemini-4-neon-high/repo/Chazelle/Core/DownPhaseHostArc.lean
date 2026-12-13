@@ -43,12 +43,7 @@ theorem unwrapK_bounds {n l x : ℝ} (hl : 0 ≤ l ∧ l < n) (hx : 0 ≤ x ∧ 
   unfold unwrapK; split_ifs with h <;> constructor <;> linarith
 
 theorem wrapK_unwrapK {n l x : ℝ} (hx : 0 ≤ x ∧ x < n) : wrapK n (unwrapK n l x) = x := by
-  unfold unwrapK wrapK
-  split_ifs with h1 h2 h2
-  · rfl
-  · exfalso; exact h2 hx.2
-  · exfalso; linarith [hx.1]
-  · ring
+  grind [unwrapK, wrapK]
 
 /-- The unwrapped key of the host key `j` steps after `i₀`. -/
 noncomputable def ukey (M : Model) (F : Set (Set Point)) (U : Set Point) (i₀ j : ℕ) : ℝ :=
@@ -66,7 +61,7 @@ theorem ukey_mono {i₀ j j' : ℕ} (hi₀ : i₀ < nk M F U) (hjj : j < j') (hj
   unfold ukey
   split_ifs with h1 h2 h2
   · exact hk_strictMono hM hF hfin (by omega) h2
-  · have := hb _ h1; have := hb (i₀ + j' - nk M F U) (by omega); linarith
+  · grind
   · omega
   · have := hk_strictMono (U := U) hM hF hfin (i := i₀ + j - nk M F U)
       (j := i₀ + j' - nk M F U) (by omega) (by omega)
@@ -79,8 +74,8 @@ theorem wrapK_ukey {i₀ j : ℕ} (hi₀ : i₀ < nk M F U) (hj : j < nk M F U) 
   unfold ukey wrapK
   split_ifs with h1 h2 h2
   · rw [Nat.mod_eq_of_lt h1]
-  · exfalso; exact h2 (hb _ h1).2
-  · exfalso; have := hb (i₀ + j - nk M F U) (by omega); linarith
+  · simp_all
+  · grind
   · rw [add_sub_cancel_right, show (i₀ + j) % nk M F U = i₀ + j - nk M F U by
       rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]]
 
@@ -92,7 +87,7 @@ theorem ukey_eq_unwrap {i₀ j : ℕ} (hi₀ : i₀ < nk M F U) (hj : j < nk M F
   · rw [Nat.mod_eq_of_lt h1]
   · exfalso; rw [Nat.mod_eq_of_lt h1] at h2
     rcases Nat.eq_zero_or_pos j with hj0 | hj0
-    · subst hj0; exact h2 (by rw [add_zero])
+    · simp_all
     · exact h2 (hk_strictMono hM hF hfin (by omega) h1).le
   · exfalso
     rw [show (i₀ + j) % nk M F U = i₀ + j - nk M F U by
@@ -154,7 +149,7 @@ theorem arc_keys (hM : WalkAx M) (hF : F ⊆ M.Adm) (hfin : F.Finite) (hne : F.N
     exact Or.inl ⟨c, hc, ht, p, t, hA, h⟩
   obtain ⟨i_l, hil, hl⟩ := exists_hk hM hF hfin hlK
   obtain ⟨i_r, hir, hr⟩ := exists_hk hM hF hfin hrK
-  have hne' : i_l ≠ i_r := fun h => hlr (by rw [← hl, ← hr, h])
+  have hne' : i_l ≠ i_r := by grind
   have hN2 : 2 ≤ N := by omega
   set d := (i_r + N - i_l) % N with hd
   have hdN : d < N := Nat.mod_lt _ (by omega)
@@ -171,7 +166,7 @@ theorem arc_keys (hM : WalkAx M) (hF : F ⊆ M.Adm) (hfin : F.Finite) (hne : F.N
   -- the unwrapped keys
   have huk : ∀ j, j < N → ukey M F U i_l j = unwrapK n l (hk M F U ((i_l + j) % N)) := by
     intro j hj; rw [ukey_eq_unwrap hM hF hfin hil hj, hl]
-  have hud : ukey M F U i_l d = unwrapK n l r := by rw [huk d hdN, hid, hr]
+  have hud : ukey M F U i_l d = unwrapK n l r := by simp_all
   have hu0 : ukey M F U i_l 0 = l := by rw [ukey_zero hil, hl]
   have hmem : ∀ j, j < N → 0 ≤ hk M F U ((i_l + j) % N) ∧ hk M F U ((i_l + j) % N) < n :=
     fun j _ => hb _ (Nat.mod_lt _ (by omega))
@@ -190,7 +185,7 @@ theorem arc_keys (hM : WalkAx M) (hF : F ⊆ M.Adm) (hfin : F.Finite) (hne : F.N
     have hK := hk_mem (U := U) hM hF hfin (Nat.mod_lt (i_l + j) (show 0 < N by omega))
     rcases hK with hx | ⟨k, -, e, -⟩
     · exact absurd (exitKeys_subset_cuts hx) (harc.2.2.2.2.2.1 _ (hin j hj0 hjd))
-    · exact ⟨k, e⟩
+    · simp_all
   · -- every vertex key inside is one of them
     rintro x hx0 hxn hxin ⟨k, rfl⟩
     have hkn : k < M.W.n := by
@@ -198,9 +193,9 @@ theorem arc_keys (hM : WalkAx M) (hF : F ⊆ M.Adm) (hfin : F.Finite) (hne : F.N
       exact_mod_cast this
     have hxK : (k : ℝ) ∈ hostKeys M F U := Or.inr ⟨k, hkn, rfl, l, r, harc, hxin⟩
     obtain ⟨i, hi, hik⟩ := exists_hk hM hF hfin hxK
-    set j := (i + N - i_l) % N with hj
+    set j := (i + N - i_l) % N
     have hjN : j < N := Nat.mod_lt _ (by omega)
-    have hij : (i_l + j) % N = i := add_steps_mod hil hi
+    have hij := add_steps_mod hil hi
     have hxb : 0 ≤ (k : ℝ) ∧ (k : ℝ) < n := ⟨hx0, hxn⟩
     have hxu := (cyc_unwrap hlb hlb hrb hxb hlr').1 hxin
     rw [unwrapK_self, ← hik, ← hij, ← huk j hjN] at hxu
@@ -266,7 +261,7 @@ theorem hostPt_wrap_lerp (W : Polygon) (hn : 0 < W.n) {p : ℕ} (hp : p < 2 * W.
         have : (p : ℝ) < n := lt_of_le_of_lt hy1 h
         exact_mod_cast this
       rw [show y = (p : ℝ) + (y - p) by ring, hostPt_eq W ht0 ht1, Nat.mod_eq_of_lt hpn]
-      simp only [add_sub_cancel_left]
+      simp
       rfl
     · push Not at h
       have hpn : n ≤ p := by
@@ -322,8 +317,8 @@ theorem arc_piece (hM : WalkAx M) (hF : F ⊆ M.Adm) (hfin : F.Finite) {l r : �
   have hdN := hA.hdN
   have hb : ∀ i, i < N → 0 ≤ hk M F U i ∧ hk M F U i < n := fun i hi =>
     hostKeys_bounds (hk_mem hM hF hfin hi)
-  have hlb : 0 ≤ l ∧ l < n := hA.hl ▸ hb i_l hil
-  have hn : 0 < n := lt_of_le_of_lt hlb.1 hlb.2
+  have hlb := hA.hl ▸ hb i_l hil
+  have hn := lt_of_le_of_lt hlb.1 hlb.2
   have hnN : 0 < M.W.n := by
     have : (0 : ℝ) < (M.W.n : ℝ) := hn
     exact_mod_cast this
@@ -349,13 +344,13 @@ theorem arc_piece (hM : WalkAx M) (hF : F ⊆ M.Adm) (hfin : F.Finite) {l r : �
   have hbp : ukey M F U i_l (j + 1) ≤ p + 1 := by
     by_contra hbp
     push Not at hbp
-    set k : ℝ := (p : ℝ) + 1
-    have hk1 : l < k := lt_of_le_of_lt hla hap
-    have hk2 : k < unwrapK n l r := lt_of_lt_of_le hbp hbr
-    have hk3 : k < l + n := lt_trans hk2 hur
-    have hwk := ArcT.wrapK_nonneg (n := n) (le_trans hlb.1 hk1.le) (by linarith [hlb.2])
-    have hwl := ArcT.wrapK_lt hn (le_trans hlb.1 hk1.le) (by linarith [hlb.2])
-    have huw : unwrapK n l (wrapK n k) = k := unwrapK_wrapK hlb.1 hn hk1.le hk3
+    set k := (p : ℝ) + 1
+    have hk1 := lt_of_le_of_lt hla hap
+    have hk2 := lt_of_lt_of_le hbp hbr
+    have hk3 := lt_trans hk2 hur
+    have hwk := ArcT.wrapK_nonneg (n := n) (le_trans hlb.1 hk1.le) (by linarith)
+    have hwl := ArcT.wrapK_lt hn (le_trans hlb.1 hk1.le) (by linarith)
+    have huw := unwrapK_wrapK hlb.1 hn hk1.le hk3
     have hlr' : unwrapK n l l < unwrapK n l r := by rw [unwrapK_self]; exact lt_trans hk1 hk2
     have hin : sideInArc l r (wrapK n k) := by
       rw [cyc_unwrap hlb hlb hrb ⟨hwk, hwl⟩ hlr', unwrapK_self, huw]

@@ -70,8 +70,8 @@ theorem cntBelow_gap {n : ℝ} {S : List Ev} (hs : S.Pairwise (EvLe n)) {m : ℕ
     intro a ha
     obtain ⟨j, hj, rfl⟩ := mem_take_iff_getElem.1 ha
     have := kap_mono hs (show j ≤ m by omega) (by omega)
-    rw [kap_eq (by omega : j < S.length)] at this
-    simp only [decide_eq_true_eq]; linarith
+    rw [kap_eq (by omega)] at this
+    simp; linarith
   have hd : (S.drop (m + 1)).countP (fun e => decide (e.2.1 < y)) = 0 := by
     rw [countP_eq_zero]
     intro a ha
@@ -79,7 +79,7 @@ theorem cntBelow_gap {n : ℝ} {S : List Ev} (hs : S.Pairwise (EvLe n)) {m : ℕ
     have hj' : m + 1 + j < S.length := by omega
     have := kap_mono hs (show m + 1 ≤ m + 1 + j by omega) hj'
     rw [kap_eq hj'] at this
-    simp only [decide_eq_true_eq, not_lt]; linarith
+    simp [not_lt]; linarith
   rw [ht, hd, add_zero]
 
 /-- No event below the first key. -/
@@ -90,7 +90,7 @@ theorem cntBelow_first {n : ℝ} {S : List Ev} (hs : S.Pairwise (EvLe n))
   intro a ha
   obtain ⟨k, hk, hka⟩ := index_of_mem ha
   have := kap_mono hs (Nat.zero_le k) hk
-  simp only [decide_eq_true_eq, not_lt]; linarith
+  simp [not_lt]; linarith
 
 /-- Every event below a key above the last key. -/
 theorem cntBelow_last {n : ℝ} {S : List Ev} (hs : S.Pairwise (EvLe n)) (hS : 0 < S.length)
@@ -100,7 +100,7 @@ theorem cntBelow_last {n : ℝ} {S : List Ev} (hs : S.Pairwise (EvLe n)) (hS : 0
   intro a ha
   obtain ⟨k, hk, hka⟩ := index_of_mem ha
   have := kap_mono hs (show k ≤ S.length - 1 by omega) (by omega)
-  simp only [decide_eq_true_eq]; linarith
+  simp; linarith
 
 end
 
@@ -206,7 +206,7 @@ theorem arc_of_wrap (hK : 0 < L.length) :
     obtain ⟨k2, hk2, e2k⟩ := BuildSort.index_of_mem (h.e2_mem hK)
     have := BuildSort.kap_mono h.sorted (Nat.zero_le k1) hk1
     have := BuildSort.kap_mono h.sorted (show k2 ≤ S.length - 1 by omega) (by omega)
-    simp only [e1, e2] at e1k e2k
+    simp [e1, e2] at e1k e2k
     linarith [h.lo_lt_hi hK]
   have hin : ∀ x, sideInArc (kap S (S.length - 1)) (kap S 0) x ↔
       kap S (S.length - 1) < x ∨ x < kap S 0 := by
@@ -251,10 +251,10 @@ theorem gap_of_arc (hK : 0 < L.length) {U : Set Point} {a b : ℝ}
   · left
     have hin : ∀ x, sideInArc a b x ↔ a < x ∧ x < b := by
       intro x; unfold sideInArc; rw [ite_eq_left hlt]
-    have hex : ∃ j, a < kap S j ∧ j < S.length := ⟨k₂, by rw [hk₂e]; exact hlt, hk₂⟩
+    have hex : ∃ j, a < kap S j ∧ j < S.length := by grind
     set j₀ := Nat.find hex with hj₀
     obtain ⟨hj₀a, hj₀l⟩ := Nat.find_spec hex
-    have hmin : ∀ j < j₀, ¬ (a < kap S j ∧ j < S.length) := fun j hj => Nat.find_min hex hj
+    have hmin : ∀ j < j₀, ¬ (a < kap S j ∧ j < S.length) := by simp_all
     have hj₀pos : j₀ ≠ 0 := by
       intro h0
       have := BuildSort.kap_mono h.sorted (Nat.zero_le k₁) hk₁
@@ -264,9 +264,7 @@ theorem gap_of_arc (hK : 0 < L.length) {U : Set Point} {a b : ℝ}
       by_contra hc
       have := BuildSort.kap_mono h.sorted (show j₀ ≤ k₁ by omega) hk₁
       rw [hk₁e] at this; linarith
-    have hm1 : kap S (j₀ - 1) ≤ a := by
-      by_contra hc; push Not at hc
-      exact hmin (j₀ - 1) (by omega) ⟨hc, by omega⟩
+    have hm1 : kap S (j₀ - 1) ≤ a := by grind
     have hm2 : a ≤ kap S (j₀ - 1) := by
       have := BuildSort.kap_mono h.sorted hk₁m (by omega)
       rwa [hk₁e] at this
@@ -278,8 +276,7 @@ theorem gap_of_arc (hK : 0 < L.length) {U : Set Point} {a b : ℝ}
       push Not at hc
       exact hfree _ ((hin _).2 ⟨hj₀a, hc⟩) (h.kap_cut hj₀l)
     refine ⟨j₀ - 1, by omega, ?_, by linarith, ?_⟩
-    · rw [Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 hj₀pos)]; linarith
-    · rw [Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 hj₀pos)]; linarith
+    all_goals (rw [Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 hj₀pos)]; linarith)
   · right
     have hin : ∀ x, sideInArc a b x ↔ a < x ∨ x < b := by
       intro x; unfold sideInArc; rw [ite_eq_right (not_lt.2 hgt.le)]
@@ -334,8 +331,7 @@ theorem gap_of_arc_empty (hK : L.length = 0) {U : Set Point} {a b : ℝ}
   have hF := h.fam_empty hK
   obtain ⟨-, -, -, -, hcuts, -⟩ := harc
   rcases hcuts with ⟨⟨c, hc, -⟩, -⟩ | ⟨-, ha, hb⟩
-  · rw [hF] at hc; exact absurd hc (Set.notMem_empty c)
-  · exact ⟨ha, hb⟩
+  all_goals simp_all
 
 
 end Ctx

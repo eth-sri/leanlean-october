@@ -69,7 +69,7 @@ theorem lvRegE_exec (c : Config) (hw : WordsBounded W c) :
   by_cases h : c.nreg 211013 < c.nreg 217011
   · have e := Exec.copyN (P := P) hw 211013 217011
     refine ⟨_, _, .ifLtN_true h e, by omega, ?_⟩
-    simp only [Machine.upd_same]; omega
+    simp; omega
   · exact ⟨_, _, .ifLtN_false h (.skip hw), by omega, by omega⟩
 
 theorem lvRegD_exec (c : Config) (hw : WordsBounded W c) {T j p ℓ b tot : ℕ}
@@ -81,23 +81,8 @@ theorem lvRegD_exec (c : Config) (hw : WordsBounded W c) {T j p ℓ b tot : ℕ}
       c'.nmem (T + 3 * j + 2) = b ∧
       (∀ a, (a < T + 3 * j ∨ T + 3 * j + 3 ≤ a) → c'.nmem a = c.nmem a) ∧
       c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
-  have wp := hw.1 217010
-  have wl := hw.1 217011
-  have wb := hw.1 217012
   unfold lvRegD
-  exec_block
-  all_goals try (config_simp; (try simp only [h09, h10, h14, h17, h11, h12, ht]); omega)
-  refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · config_simp; simp only [ht, h11]
-  · config_simp; simp only [h10, h14]
-  · config_simp; simp only [h09, h10, h14, h17, h11, h12, Machine.upd_apply]; split_ifs <;> omega
-  · config_simp; simp only [h09, h10, h14, h17, h11, h12, Machine.upd_apply]; split_ifs <;> omega
-  · config_simp; simp only [h09, h10, h14, h17, h11, h12, Machine.upd_apply]; split_ifs <;> omega
-  · intro a ha; config_simp; simp only [h09, h10, h14, Machine.upd_apply]
-    split_ifs <;> first | rfl | omega
-  · config_simp
-  · config_simp
-  · config_simp
+  exec_block_grind
 
 end exec
 
@@ -112,7 +97,7 @@ theorem g0_facts (μ : ℕ) :
     2 * gradeGran μ ≤ 3 * 2 ^ (Cost.ceilBeta μ + 10) ∧ 128 ≤ 3 * 2 ^ (Cost.ceilBeta μ + 10) ∧
       3 * 2 ^ (Cost.ceilBeta μ + 10) ≤ 4096 * 2 ^ Cost.ceilBeta μ := by
   have h := gradeGran_le_nat μ
-  have e : 2 ^ (Cost.ceilBeta μ + 10) = 1024 * 2 ^ Cost.ceilBeta μ := by rw [pow_add]; ring
+  have e : 2 ^ (Cost.ceilBeta μ + 10) = 1024 * 2 ^ Cost.ceilBeta μ := by ring
   have h1 : 1 ≤ 2 ^ Cost.ceilBeta μ := Nat.one_le_two_pow
   rw [e]; omega
 

@@ -44,12 +44,8 @@ theorem fpBody_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c)
     obtain ⟨c', k, ex, hk, a, b⟩ := H
     exact ⟨c', k, ex, hk, exec_frameB ex hwr, a, b⟩
   unfold fpBody
-  exec_block
-  · config_simp; rw [h7, h60, hi, h1]; omega
-  · config_simp; rw [h7, h60, hi, h1, h50, show M - i - 1 = M - 1 - i by omega]; omega
-  · config_simp; rw [h7, h60, hi, h1, h50, h61, show M - i - 1 = M - 1 - i by omega]; exact hFW
-  · exact ⟨by omega, by config_simp; rw [h7, h60, hi, h1, h50, h61,
-      show M - i - 1 = M - 1 - i by omega], by config_simp; rw [h60, hi, h1]; omega⟩
+  exec_block_auto
+  all_goals grind
 
 /-- The environment of `fpS`. -/
 def FPJ (Sb VT M FPb : ℕ) (m₀ : ℕ → ℕ) (c : Config) : Prop :=
@@ -89,7 +85,7 @@ theorem fpS_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c)
           c.nmem (VT + c.nmem (Sb + (M - 1 - i))) := by rw [e1]; exact am _ (by omega)
       have hg' := hG _ hs'
       obtain ⟨d', k, ex, hk, F, v1, v2⟩ := fpBody_exec hwd a7 a50 a60 a61 a1 hri hi
-        (by omega) (by omega) (by rw [e1]; exact hs') (by rw [e2]; omega)
+        (by omega) (by omega) (by omega) (by omega)
       exact ⟨d', k, ex, hk, F, by rw [v1, e2], v2⟩)
     hw hJ hJ.2.2.1 hJ.2.2.2.2.1 (by omega)
   exact ⟨c', k, ex, by nlinarith, r', rr', mm, rm, o, J'⟩
@@ -113,10 +109,9 @@ theorem fpN_congr {M : ℕ} {G s G' s' : ℕ → ℕ} (h : ∀ t, t < M → G (s
     obtain ⟨a1, a2, a3⟩ := fpN_spec' (G := G) (s := s) ht
     obtain ⟨b1, b2, b3⟩ := fpN_spec' (G := G') (s := s') ht
     conv_rhs => rw [e]
-    exact le_antisymm (a3 _ b1 (by rw [h _ b1, b2, e]))
-      (b3 _ a1 (by rw [← h _ a1, a2, e]))
-  · have hex' : ¬ ∃ t, t < M ∧ G' (s' t) = v := fun ⟨t, ht, e⟩ => hex ⟨t, ht, by rw [h t ht]; exact e⟩
-    unfold fpN; rw [dite_eq_right hex, dite_eq_right hex']
+    exact le_antisymm (a3 _ b1 (by grind))
+      (b3 _ a1 (by grind))
+  · grind [fpN]
 
 /-- **The first-position array** holds `fpN`. -/
 theorem fp_scat {M FPb : ℕ} {G s g : ℕ → ℕ} (hg : ∀ i, i < M → g i = FPb + G (s (M - 1 - i)))
@@ -124,8 +119,7 @@ theorem fp_scat {M FPb : ℕ} {G s g : ℕ → ℕ} (hg : ∀ i, i < M → g i =
     scat m g (fun i => M - 1 - i) M (FPb + G (s t)) = fpN M G s (G (s t)) := by
   obtain ⟨f1, f2, f3⟩ := fpN_spec' (G := G) (s := s) ht
   set t₀ := fpN M G s (G (s t))
-  have ha : FPb + G (s t) = g (M - 1 - t₀) := by
-    rw [hg _ (by omega), show M - 1 - (M - 1 - t₀) = t₀ by omega, f2]
+  have ha : FPb + G (s t) = g (M - 1 - t₀) := by grind
   rw [ha, scat_at (by omega) fun j hj hij e => by
     rw [hg _ hj, hg _ (by omega), show M - 1 - (M - 1 - t₀) = t₀ by omega, f2] at e
     have := f3 (M - 1 - j) (by omega) (by omega)
@@ -138,10 +132,7 @@ theorem rotN_congr {M : ℕ} {G s G' s' : ℕ → ℕ} (hs : ∀ t, t < M → s 
   unfold rotN
   have e1 := fpN_congr h (G (s t))
   have hf := (fpN_spec' (G := G) (s := s) ht).1
-  by_cases hc : t + 1 < M ∧ G (s (t + 1)) = G (s t)
-  · rw [ite_eq_left hc, ite_eq_left ⟨hc.1, by rw [← h _ hc.1, ← h _ ht]; exact hc.2⟩, hs _ hc.1]
-  · rw [ite_eq_right hc, ite_eq_right (fun hc' => hc ⟨hc'.1, by rw [h _ hc'.1, h _ ht]; exact hc'.2⟩),
-      ← h _ ht, ← e1, hs _ hf]
+  grind
 
 theorem SortedSeq.congr {pr pr' s : ℕ → ℕ} {n : ℕ} (h : SortedSeq (fun i => (pr i, pr' i)) s n)
     {q q' : ℕ → ℕ} (hq : ∀ t, t < n → pr (s t) = q (s t) ∧ pr' (s t) = q' (s t)) :
@@ -194,13 +185,7 @@ theorem rPre_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c)
     obtain ⟨c', k, ex, hk, a, b, d, e⟩ := H
     exact ⟨c', k, ex, hk, exec_frameB ex hwr, a, b, d, e⟩
   unfold rPre
-  exec_block
-  · rw [h7, hi]; omega
-  · config_simp; rw [h7, hi, h62]; omega
-  · config_simp; rw [h7, hi, h50]; omega
-  · config_simp; rw [hi, h1]; omega
-  · exact ⟨rfl, by config_simp; rw [h7, hi], by config_simp; rw [h7, hi, h62],
-      by config_simp; rw [h7, hi, h50], by config_simp; rw [hi, h1]⟩
+  exec_block_grind
 
 theorem rNext_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c)
     {VT a : ℕ} (h50 : c.nreg 60050 = VT) (h1 : c.nreg 120011 = 1) (h66 : c.nreg 60066 = a)
@@ -214,10 +199,8 @@ theorem rNext_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c)
     obtain ⟨c', k, ex, hk, x, y⟩ := H
     exact ⟨c', k, ex, hk, exec_frameB ex hwr, x, y⟩
   unfold rNext
-  exec_block
-  · rw [h66, h1]; omega
-  · config_simp; rw [h66, h1, h50]; omega
-  · exact ⟨rfl, by config_simp; rw [h66, h1], by config_simp; rw [h66, h1, h50]⟩
+  exec_block_auto
+  all_goals simp_all
 
 theorem rFb_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c)
     {Sb FPb g : ℕ} (h7 : c.nreg 60007 = Sb) (h61 : c.nreg 60061 = FPb) (h67 : c.nreg 60067 = g)
@@ -231,10 +214,8 @@ theorem rFb_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c)
     obtain ⟨c', k, ex, hk, x⟩ := H
     exact ⟨c', k, ex, hk, exec_frameB ex hwr, x⟩
   unfold rFb
-  exec_block
-  · rw [h61, h67]; omega
-  · config_simp; rw [h61, h67, h7]; omega
-  · exact ⟨rfl, by config_simp; rw [h61, h67, h7]⟩
+  exec_block_auto
+  all_goals simp_all
 
 theorem rotBody_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c)
     {Sb VT M FPb ROTb N t : ℕ} {m₁ : ℕ → ℕ} (hJ : RotJ Sb VT M FPb ROTb m₁ c)
@@ -260,12 +241,12 @@ theorem rotBody_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c
   have mF : ∀ v, v < N → c.nmem (FPb + v) = m₁ (FPb + v) := fun v hv => am _ (by omega)
   have hst := hs t ht
   have hGt := hG _ hst
-  obtain ⟨c₁, k₁, e₁, hk₁, F₁, p66, p64, p67, p69⟩ := rPre_exec (P := P) hw a7 a50 a62 a1 hi
+  obtain ⟨c₁, k₁, e₁, hk₁, F₁, p66, p64, p67, p69⟩ := rPre_exec hw a7 a50 a62 a1 hi
     (by omega) (by rw [mS t ht]; omega) (by rw [mS t ht]; omega)
   rw [mS t ht] at p64 p67
   rw [mV _ hst] at p67
   have K₁ : ∀ r, r = 60007 ∨ r = 60050 ∨ r = 60060 ∨ r = 60061 ∨ r = 120011 →
-      c₁.nreg r = c.nreg r := fun r hr => F₁.1 r (by simp only [decide_eq_false_iff_not]; omega)
+      c₁.nreg r = c.nreg r := fun r hr => F₁.1 r (by simp; omega)
   have m₁e : c₁.nmem = c.nmem := F₁.2.2.1
   -- the fallback: `s (fpN (G (s t)))`
   have fb : ∀ d, WordsBounded W d → d.nmem = c.nmem → d.nreg 60007 = Sb → d.nreg 60061 = FPb →
@@ -277,21 +258,20 @@ theorem rotBody_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c
     have q1 : d.nmem (FPb + m₁ (VT + m₁ (Sb + t))) =
         fpN M (fun d => m₁ (VT + d)) (fun t => m₁ (Sb + t)) (m₁ (VT + m₁ (Sb + t))) := by
       rw [hm, mF _ hGt, hfp t ht]
-    obtain ⟨d', k, ex, hk, F, v⟩ := rFb_exec (P := P) hwd h7 h61 h67 (by omega)
+    obtain ⟨d', k, ex, hk, F, v⟩ := rFb_exec hwd h7 h61 h67 (by omega)
       (by rw [q1]; have := hfpl t ht; omega)
     refine ⟨d', k, ex, hk, by rw [F.1 _ (by decide), h64], ?_⟩
     rw [v, q1, hm, mS _ (hfpl t ht)]
   unfold rotBody
   by_cases hn : t + 1 < M
   · have hs1 := hs (t + 1) hn
-    have hG1 := hG _ hs1
-    obtain ⟨c₂, k₂, e₂, hk₂, F₂, x65, x70⟩ := rNext_exec (P := P) e₁.wb_right
+    obtain ⟨c₂, k₂, e₂, hk₂, F₂, x65, x70⟩ := rNext_exec e₁.wb_right
       (by rw [K₁ _ (by omega), a50]) (by rw [K₁ _ (by omega), a1]) p66 (by omega)
       (by rw [m₁e, show Sb + t + 1 = Sb + (t + 1) by omega, mS _ hn]; omega)
     rw [m₁e, show Sb + t + 1 = Sb + (t + 1) by omega, mS _ hn] at x65 x70
     rw [mV _ hs1] at x70
     have K₂ : ∀ r, r = 60007 ∨ r = 60061 ∨ r = 60064 ∨ r = 60067 →
-        c₂.nreg r = c₁.nreg r := fun r hr => F₂.1 r (by simp only [decide_eq_false_iff_not]; omega)
+        c₂.nreg r = c₁.nreg r := fun r hr => F₂.1 r (by simp; omega)
     have hm₂ : c₂.nmem = c.nmem := F₂.2.2.1.trans m₁e
     have b7 : c₂.nreg 60007 = Sb := by rw [K₂ _ (by omega), K₁ _ (by omega), a7]
     have b61 : c₂.nreg 60061 = FPb := by rw [K₂ _ (by omega), K₁ _ (by omega), a61]
@@ -301,8 +281,8 @@ theorem rotBody_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c
         if m₁ (VT + m₁ (Sb + (t + 1))) = m₁ (VT + m₁ (Sb + t)) then m₁ (Sb + (t + 1)) else
           m₁ (Sb + fpN M (fun d => m₁ (VT + d)) (fun t => m₁ (Sb + t))
             (m₁ (VT + m₁ (Sb + t)))) := by
-      unfold rotN; simp only [hn, true_and]
-    have hc1 : c₁.nreg 60069 < c₁.nreg 60060 := by rw [p69, K₁ _ (by omega), a60]; exact hn
+      unfold rotN; simp [hn]
+    have hc1 : c₁.nreg 60069 < c₁.nreg 60060 := by rwa [p69, K₁ _ (by omega), a60]
     rcases lt_trichotomy (m₁ (VT + m₁ (Sb + (t + 1)))) (m₁ (VT + m₁ (Sb + t))) with h | h | h
     · obtain ⟨c₃, k₃, e₃, hk₃, v64, v65⟩ := fb c₂ e₂.wb_right hm₂ b7 b61 b67 b64
       refine ⟨c₃, _, .seq e₁ (.ifLtN_true hc1 (.seq e₂ (.ifLtN_true (by rw [x70, b67]; exact h)
@@ -314,7 +294,7 @@ theorem rotBody_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c
       refine ⟨c₃, _, .seq e₁ (.ifLtN_true hc1 (.seq e₂ (.ifLtN_false (by rw [x70, b67]; omega)
         (.ifLtN_true (by rw [x70, b67]; exact h) e₃)))), by omega, v64,
         by rw [v65, hrot, ite_eq_right (by omega)]⟩
-  · have hc1 : ¬ c₁.nreg 60069 < c₁.nreg 60060 := by rw [p69, K₁ _ (by omega), a60]; exact hn
+  · have hc1 : ¬ c₁.nreg 60069 < c₁.nreg 60060 := by rwa [p69, K₁ _ (by omega), a60]
     obtain ⟨c₃, k₃, e₃, hk₃, v64, v65⟩ := fb c₁ e₁.wb_right m₁e
       (by rw [K₁ _ (by omega), a7]) (by rw [K₁ _ (by omega), a61]) p67 p64
     refine ⟨c₃, _, .seq e₁ (.ifLtN_false hc1 e₃), by omega, v64, ?_⟩

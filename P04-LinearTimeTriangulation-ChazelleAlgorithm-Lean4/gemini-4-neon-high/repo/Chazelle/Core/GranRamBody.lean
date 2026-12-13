@@ -50,12 +50,12 @@ theorem bx_le {E : Env} {st : St} (hE : E.Good) (h : StatOK E st) {j : ℕ} (hj 
   unfold Env.sz cntIn bB
   have hnE : E.n = E.M.W.n := rfl
   cases hch : E.ch with
-  | false => simp only [Bool.false_eq_true, ite_false]; omega
+  | false => simp; omega
   | true =>
     have hn := hE.hn hch
-    simp only [ite_true]
+    simp
     rw [hch] at hcnt
-    simp only [Bool.true_eq_false, false_or] at hcnt
+    simp at hcnt
     by_cases hz : st.pz j = 1
     · have := hcnt.1 (h2.1 hz).1
       omega
@@ -76,8 +76,8 @@ theorem MS.pop {W : ℕ} {E : Env} {d : Dm} {A₀ : ℕ} {m₀ : ℕ → ℕ} {P
   · simp [upd, show r ≠ 90050 by omega]
   · obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15⟩ := h.enc
     exact ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15⟩
-  · simp only [upd, ite_true, St.pop]; rw [h.top, h.cst.one]
-  · simp only [upd, show (90051 : ℕ) ≠ 90050 by decide, ite_false, St.pop]; exact h.nlive
+  · simp [upd, St.pop]; rw [h.top, h.cst.one]
+  · simp [upd, show (90051 : ℕ) ≠ 90050 by decide, St.pop]; exact h.nlive
 
 /-! ## The front -/
 
@@ -215,9 +215,9 @@ theorem nd_exec {P : Polygon} {W : ℕ} {E : Env} {d : Dm} {st : St} {c : Config
       · rw [hC.bNd1, h62, e2, hC.bCnt, e4]
       · exact hC.two
   obtain ⟨q68, q69, q70, q71, q21⟩ := q
-  obtain ⟨c₂, k₂, ex₂, hk₂, b₂, r₂, -⟩ := bitSet_exec (P := P) (rk := 90070) (rd := 90072) c₁
+  obtain ⟨c₂, k₂, ex₂, hk₂, b₂, r₂, -⟩ := bitSet_exec (rk := 90070) (rd := 90072) c₁
     ex₁.wb_right (by have := hD.W1; omega) q21 (by rw [q70]; exact hL0)
-  obtain ⟨c₃, k₃, ex₃, hk₃, b₃, r₃, -⟩ := bitSet_exec (P := P) (rk := 90071) (rd := 90073) c₂
+  obtain ⟨c₃, k₃, ex₃, hk₃, b₃, r₃, -⟩ := bitSet_exec (rk := 90071) (rd := 90073) c₂
     ex₂.wb_right (by have := hD.W1; omega) (by rw [r₂ _ (by decide), q21])
     (by rw [r₂ _ (by decide), q71]; exact hL1)
   refine ⟨c₃, _, .seq ex₁ (.seq ex₂ ex₃), by omega, ?_, ?_, ?_, ?_⟩
@@ -249,11 +249,11 @@ theorem maxStmt_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c
     ∃ c' k, Exec P W maxStmt c c' k ∧ k ≤ 9 ∧
       c'.nreg 90078 = max (max (c.nreg 90074) (c.nreg 90075)) (max (c.nreg 90076) (c.nreg 90077)) ∧
       (∀ r, r ≠ 90078 → r ≠ 90079 → c'.nreg r = c.nreg r) ∧ c'.nmem = c.nmem := by
-  obtain ⟨c₁, k₁, e₁, hk₁, m₁, r₁, n₁⟩ := maxSet_exec (P := P) (ra := 90074) (rb := 90075)
+  obtain ⟨c₁, k₁, e₁, hk₁, m₁, r₁, n₁⟩ := maxSet_exec (ra := 90074) (rb := 90075)
     (rd := 90079) c hw
-  obtain ⟨c₂, k₂, e₂, hk₂, m₂, r₂, n₂⟩ := maxSet_exec (P := P) (ra := 90076) (rb := 90077)
+  obtain ⟨c₂, k₂, e₂, hk₂, m₂, r₂, n₂⟩ := maxSet_exec (ra := 90076) (rb := 90077)
     (rd := 90078) c₁ e₁.wb_right
-  obtain ⟨c₃, k₃, e₃, hk₃, m₃, r₃, n₃⟩ := maxSet_exec (P := P) (ra := 90078) (rb := 90079)
+  obtain ⟨c₃, k₃, e₃, hk₃, m₃, r₃, n₃⟩ := maxSet_exec (ra := 90078) (rb := 90079)
     (rd := 90078) c₂ e₂.wb_right
   refine ⟨c₃, _, .seq e₁ (.seq e₂ e₃), by omega, ?_, fun r a1 a2 => ?_, by rw [n₃, n₂, n₁]⟩
   · rw [m₃, m₂, r₂ _ (by decide), m₁, r₁ _ (by decide), r₁ _ (by decide)]
@@ -333,7 +333,7 @@ theorem mu_exec {P : Polygon} {W : ℕ} {E : Env} {d : Dm} {st : St} {c : Config
   rw [← hD.A] at hn0 hn1
   have hC₁ : Cst c₁ E d := hC.frame fun r hr _ => qr r (by omega) (by omega) (by omega)
     (by omega) (by omega)
-  obtain ⟨c₂, k₂, ex₂, hk₂, j₂, f₂⟩ := jwStmt_exec (P := P) c₁ ex₁.wb_right hW1 hC₁
+  obtain ⟨c₂, k₂, ex₂, hk₂, j₂, f₂⟩ := jwStmt_exec c₁ ex₁.wb_right hW1 hC₁
     (by rw [qm]; exact henc) (cc := cc) (k := st.nd0 cc) q86 q87
     (by rw [qr _ (by decide) (by decide) (by decide) (by decide) (by decide), h68])
     (by rw [qr _ (by decide) (by decide) (by decide) (by decide) (by decide), h69])
@@ -389,7 +389,7 @@ theorem mu_exec {P : Polygon} {W : ℕ} {E : Env} {d : Dm} {st : St} {c : Config
     rw [f₅.1 _ (by decide), qr' _ (by decide) (by decide), q3r _ (by decide),
       g₂ _ (by decide), q75]
   rw [v74, v75, v76, j₅]
-  simp only [ite_false]
+  simp
 
 end
 

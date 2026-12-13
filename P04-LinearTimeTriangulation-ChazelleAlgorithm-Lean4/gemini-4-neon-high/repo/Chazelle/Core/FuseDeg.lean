@@ -54,8 +54,7 @@ theorem fuse_endm (hP : J.P.Simple) {S₁ S₂ : Set (Set Point)} (h₁ : S₁ �
         ∃ e ∈ J.fusion S₁ S₂ ∪ glueChords J, Merge.rend c ∈ e ∧ e ⊆ c) := by
   obtain ⟨hl, hr⟩ := Merge.Junction.end_mem_fusion J hP h₁ h₂ hc
   refine ⟨fun h => ?_, fun h => ?_⟩
-  · obtain ⟨e, he, h'⟩ := hl h; exact ⟨e, Or.inl he, h'⟩
-  · obtain ⟨e, he, h'⟩ := hr h; exact ⟨e, Or.inl he, h'⟩
+  all_goals grind
 
 theorem sideOK_left (hP : J.P.Simple) (hgen : SharedGeneric J) {Q : Polygon}
     {S₁ S₂ : Set (Set Point)} (hS₁ : (chainModel J.left).ChordFamily Q S₁)
@@ -124,9 +123,7 @@ theorem thr_ncard (hP : J.P.Simple) {F : Set (Set Point)} (hFA : F ⊆ (chainMod
   have hsub : {f | f ∈ F ∧ Thr J f} ⊆ ({c | c ∈ F ∧ J.shared ∈ c} ∪
       {c | c ∈ F ∧ J.left.top ∈ c}) ∪ {c | c ∈ F ∧ J.right.top ∈ c} := by
     rintro f ⟨hf, h | h | h⟩
-    · exact Or.inl (Or.inl ⟨hf, h⟩)
-    · exact Or.inl (Or.inr ⟨hf, h⟩)
-    · exact Or.inr ⟨hf, h⟩
+    all_goals simp_all
   calc {f | f ∈ F ∧ Thr J f}.ncard
       ≤ (({c | c ∈ F ∧ J.shared ∈ c} ∪ {c | c ∈ F ∧ J.left.top ∈ c}) ∪
           {c | c ∈ F ∧ J.right.top ∈ c}).ncard :=
@@ -147,7 +144,7 @@ theorem nc_ncard (hP : J.P.Simple) {F : Set (Set Point)} (hFA : F ⊆ (chainMode
   have hM : WalkAx M := walkAx_chainModel hP
   have hn := cm_n J.whole
   set P0 : Finset ℕ := Finset.range 6 ∪ {2 * J.whole.m + 6} with hP0
-  have hP0c : P0.card ≤ 7 := (Finset.card_union_le _ _).trans (by simp)
+  have hP0c : P0.card ≤ 7 := by simp_all
   set X : ℕ → Set (Set Point) := fun p =>
     {f | f ∈ exits M F R ∧ ∃ t : ℝ, SideAttach M.W f p t} with hX
   have hXp : ∀ p, (X p).ncard ≤ 6 := by
@@ -192,7 +189,7 @@ theorem glue_thr {f : Set Point}
     (hf : f ∈ glueChords J ∨ f ∈ J.sharedChords) : Thr J f ∨ f ∈ capChords J := by
   rcases hf with (⟨k, hk, σ, -, -, rfl⟩ | hcap) | ⟨σ, -, -, rfl⟩
   · left
-    simp only [topIdxs, Finset.mem_insert, Finset.mem_singleton] at hk
+    simp [topIdxs] at hk
     have hmem : J.whole.vertex k ∈ J.whole.chordSet k σ := Geometry.left_mem_segment _ _
     rcases hk with rfl | rfl
     · right; left; exact hmem
@@ -210,10 +207,7 @@ theorem fused_parent {S₁ S₂ : Set (Set Point)} (h₁ : S₁ ⊆ Merge.augCho
     ∃ c ∈ S₁ ∪ S₂, (f = Merge.shoot J.whole (Merge.lend c) 1 ∨
       f = Merge.shoot J.whole (Merge.rend c) (-1)) ∧ f ⊆ c ∧
       (Merge.lend c ∈ f ∨ Merge.rend c ∈ f) := by
-  have hc' : ∀ c ∈ S₁ ∪ S₂, c ∈ Merge.augChords J.left ∪ Merge.augChords J.right := by
-    rintro c (hc | hc)
-    · exact Or.inl (h₁ hc)
-    · exact Or.inr (h₂ hc)
+  have hc' : ∀ c ∈ S₁ ∪ S₂, c ∈ Merge.augChords J.left ∪ Merge.augChords J.right := by grind
   rcases hf with (⟨c, hc, -, rfl⟩ | ⟨c, hc, -, rfl⟩) | hd
   · exact ⟨c, hc, Or.inl rfl, J.shoot_lend_subset (hc' c hc),
       Or.inl (Geometry.left_mem_segment _ _)⟩
@@ -244,12 +238,12 @@ theorem four_pieces (hP : J.P.Simple) :
   obtain ⟨gA, gA', LA, gB, gB', LB, hA, hB, hsA, hsB, hcovL⟩ :=
     side_two_pieces J hP (C' := J.left) rfl (J₀ := J.m₁ + 2 * J.m₂) (J₀' := J.m₁)
       (ℓ := 2 * J.m₁) (fun e he => tourV_left J he)
-      (by rw [tourV_left J (by omega), tourV_left_zero]; rfl) (by simp) (by rw [hwm]; omega)
+      (by rw [tourV_left J (by omega), tourV_left_zero]; rfl) (by simp) (by omega)
       (left_box_eq J)
   obtain ⟨gC, gC', LC, gD, gD', LD, hC, hD, hsC, hsD, hcovR⟩ :=
     side_two_pieces J hP (C' := J.right) rfl (J₀ := J.m₁) (J₀' := 0)
       (ℓ := 2 * J.m₂) (fun e he => tourV_right J he)
-      (by rw [tourV_right J (by omega), tourV_right_zero]; rfl) (by simp) (by rw [hwm]; omega)
+      (by rw [tourV_right J (by omega), tourV_right_zero]; rfl) (by simp) (by omega)
       (right_box_eq J)
   refine ⟨gA, gA', LA, gB, gB', LB, gC, gC', LC, gD, gD', LD, hA, hB, hC, hD, hsA, hsB, hsC, hsD,
     fun p hp hc => ?_⟩
@@ -260,12 +254,10 @@ theorem four_pieces (hP : J.P.Simple) :
   have hrel := tpos_rel J
   rw [hwm] at hrel
   rcases cover_arith h1 h2 hτlt hrel (show i < 2 * (J.m₁ + J.m₂) by omega) with hin | hin
-  · rcases hcovL _ hp (by rw [hn, hwm]; exact hin) with h | h
+  · rcases hcovL _ hp (by grind) with h | h
     · exact Or.inl h
-    · exact Or.inr (Or.inl h)
-  · rcases hcovR _ hp (by rw [hn, hwm]; exact hin) with h | h
-    · exact Or.inr (Or.inr (Or.inl h))
-    · exact Or.inr (Or.inr (Or.inr h))
+    · omega
+  · simp_all
 
 /-- An exit chord faced next to an attachment inside a piece is of type (I) or crossing. -/
 theorem in_piece (hP : J.P.Simple) {C' : Chain} {Q : Polygon} {Si Sj S' : Set (Set Point)}
@@ -282,24 +274,21 @@ theorem in_piece (hP : J.P.Simple) {C' : Chain} {Q : Polygon} {Si Sj S' : Set (S
     (hA : SideAttach (chainModel J.whole).W f p t) (hadj : Adj (chainModel J.whole) S' R p t)
     (hdp : dOf (chainModel J.whole).W.n g p < L) :
     f ∈ TypeI J C' Si S' R g g' L ∨ f ∈ CrossX (chainModel J.whole) S' R g L := by
-  have hpd : (g + dOf (chainModel J.whole).W.n g p) % (chainModel J.whole).W.n = p :=
+  have hpd :=
     add_dOf hpc.1 hA.1
   rw [← hpd] at hA hadj
   by_cases h0 : 0 < (dOf (chainModel J.whole).W.n g p : ℝ) + t
   · exact classify J hP hS hpc hjend hjnd hf hpar hcnt hsh hdp hA.2.1 hA.2.2.1 h0 hA hadj
   · exfalso
-    have ht : t = 0 := le_antisymm (by
+    have ht := le_antisymm (by
       have := (Nat.cast_nonneg (dOf (chainModel J.whole).W.n g p) : (0 : ℝ) ≤ _); linarith)
       hA.2.1
-    have hd : dOf (chainModel J.whole).W.n g p = 0 := by
-      have : (dOf (chainModel J.whole).W.n g p : ℝ) ≤ 0 := by linarith
-      exact_mod_cast le_antisymm this (Nat.cast_nonneg _)
+    have hd : dOf (chainModel J.whole).W.n g p = 0 := by simp_all
     rw [hd, ht, add_zero, Nat.mod_eq_of_lt hpc.1] at hA
     have hmem := hA.2.2.2.1
     rw [Chazelle.Chain.sidePt_zero] at hmem
     rcases hstart with h | h
-    · exact hsh (h ▸ hmem)
-    · exact htop (h ▸ hmem)
+    all_goals simp_all
 
 
 theorem cap_ncard : (capChords J).ncard ≤ 1 :=

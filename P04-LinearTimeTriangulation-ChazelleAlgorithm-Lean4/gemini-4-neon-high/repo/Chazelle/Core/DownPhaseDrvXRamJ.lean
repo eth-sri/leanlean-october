@@ -46,29 +46,16 @@ theorem xL_not {P : Polygon} {v : XV} {NR : NF} {i : ℕ} (h : ¬ kR P v (NR.cho
     xL P v NR (i + 1) = xL P v NR i := by
   unfold xL; rw [kl_succ, ite_eq_right h, List.append_nil]
 
-theorem xL_length_le (P : Polygon) (v : XV) (NR : NF) (i : ℕ) : (xL P v NR i).length ≤ i := by
-  unfold xL kl
-  rw [List.length_map]
-  exact (List.length_filter_le _ _).trans (by rw [List.length_range])
+theorem xL_length_le (P : Polygon) (v : XV) (NR : NF) (i : ℕ) : (xL P v NR i).length ≤ i := by grind [xL, kl]
 
 theorem endPos_append {L M : List (ℕ × ℕ × ℕ)} {q : ℕ} (hq : q < 2 * L.length) :
-    endPos (L ++ M) q = endPos L q := by
-  unfold endPos
-  rw [List.getD_append _ _ _ _ (by omega)]
+    endPos (L ++ M) q = endPos L q := by grind [endPos]
 
 theorem endPos_last_l (L : List (ℕ × ℕ × ℕ)) (x : ℕ × ℕ × ℕ) :
-    endPos (L ++ [x]) (2 * L.length) = (recOf x).lpos := by
-  unfold endPos
-  rw [ite_eq_left (by omega), show 2 * L.length / 2 = L.length by omega,
-    List.getD_append_right _ _ _ _ (le_refl _), Nat.sub_self]
-  rfl
+    endPos (L ++ [x]) (2 * L.length) = (recOf x).lpos := by grind [endPos]
 
 theorem endPos_last_r (L : List (ℕ × ℕ × ℕ)) (x : ℕ × ℕ × ℕ) :
-    endPos (L ++ [x]) (2 * L.length + 1) = (recOf x).rpos := by
-  unfold endPos
-  rw [ite_eq_right (by omega), show (2 * L.length + 1) / 2 = L.length by omega,
-    List.getD_append_right _ _ _ _ (le_refl _), Nat.sub_self]
-  rfl
+    endPos (L ++ [x]) (2 * L.length + 1) = (recOf x).rpos := by grind [endPos]
 
 theorem stMem_apply (P : Polygon) (v : XV) (N : NF) (mm : ℕ → ℕ) (cnt : ℕ) (c : CRec) (a : ℕ) :
     stMem P v N mm cnt c a =
@@ -76,15 +63,12 @@ theorem stMem_apply (P : Polygon) (v : XV) (N : NF) (mm : ℕ → ℕ) (cnt : �
       else if a = v.BkB + 2 * cnt then keyBkt (Qof P) N (xP P v c.h c.lp)
       else if a = v.LxB + 3 * cnt + 2 then (xP P v c.h c.rp).edge
       else if a = v.LxB + 3 * cnt + 1 then (xP P v c.h c.lp).edge
-      else if a = v.LxB + 3 * cnt then c.h else mm a := by
-  unfold stMem
-  simp only [Machine.upd_apply]
+      else if a = v.LxB + 3 * cnt then c.h else mm a := by rfl
 
 section loop
 
 variable {P : Polygon} {W : ℕ} {v : XV} {N NR : NF} {ras : ℕ → ℕ} {A0 : ℕ} {mem0 : ℕ → ℕ}
 
-set_option maxHeartbeats 8000000 in
 /-- **The loop over the chord records.** -/
 theorem loopS_exec (E : XE P W v N NR ras A0 mem0) (d : Config) (hw : WordsBounded W d)
     (hmem : ∀ a, a < A0 → d.nmem a = mem0 a) (hg : XG P v d) (h39 : d.nreg 217039 = 0)
@@ -116,7 +100,7 @@ theorem loopS_exec (E : XE P W v N NR ras A0 mem0) (d : Config) (hw : WordsBound
       have hlen := xL_length_le P v NR i
       obtain ⟨c', kc, ec, hkc, b39, b40, bk, bn, bf⟩ := chS_exec E c hwc cmem cg hi hlen c39 c40
         c38 c45 c46
-      have cg' : XG P v c' := cg.frameM bf (by decide)
+      have cg' := cg.frameM bf (by decide)
       refine ⟨c', kc, ec, ⟨ec.wb_right, b39, by rw [bf.1 _ (by decide), c28], cg', b40, ?_⟩, hkc⟩
       by_cases hk : kR P v (NR.chord i)
       · obtain ⟨m', d38, d45, d46⟩ := bk hk
@@ -133,15 +117,11 @@ theorem loopS_exec (E : XE P W v N NR ras A0 mem0) (d : Config) (hw : WordsBound
           · rw [List.getD_append _ _ _ _ hq']
             obtain ⟨x1, x2, x3⟩ := clist q hq'
             refine ⟨?_, ?_, ?_⟩
-            · rw [stMem_apply]; split_ifs <;> first | omega
-            · rw [stMem_apply]; split_ifs <;> first | omega
-            · rw [stMem_apply]; split_ifs <;> first | omega
+            all_goals (rw [stMem_apply]; split_ifs <;> first | omega)
           · subst hq'
             rw [List.getD_append_right _ _ _ _ (le_refl _), Nat.sub_self]
             refine ⟨?_, ?_, ?_⟩
-            · rw [stMem_apply]; split_ifs <;> first | omega | rfl
-            · rw [stMem_apply]; split_ifs <;> first | omega | rfl
-            · rw [stMem_apply]; split_ifs <;> first | omega | rfl
+            all_goals (rw [stMem_apply]; split_ifs <;> first | omega | rfl)
         · rw [m']
           by_cases hq' : q < 2 * (xL P v NR i).length
           · rw [endPos_append hq', ← cbkt q hq', stMem_apply]

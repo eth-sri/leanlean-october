@@ -331,15 +331,8 @@ theorem gw_eq (hE : E.Good) (h : StatOK E st) {a b : ℕ} (ha : a < E.A) (hb : b
       (¬ E.M.counted (E.edge b) → st.pz b = 0) := by
     refine ⟨fun hc => ?_, fun hc => ?_⟩
     · unfold bump
-      by_cases hz : E.par b = 0
-      · rw [ite_eq_right (by rw [hz]; exact lt_irrefl 0)]
-        by_contra h'
-        have : st.pz b = 1 := by omega
-        exact (hpz.1 this).2 hz
-      · rw [ite_eq_left (lt_of_le_of_ne pb0 (Ne.symm hz))]
-        exact (hpz.2 ⟨hc, hz⟩).symm
-    · by_contra h'
-      exact hc (hpz.1 (by omega)).1
+      grind
+    · grind
   have hb01 : bump (E.par b) ≤ 1 := by unfold bump; split_ifs <;> omega
   have hnE : E.n = E.M.W.n := rfl
   unfold gwt Env.sz
@@ -354,50 +347,36 @@ theorem gw_eq (hE : E.Good) (h : StatOK E st) {a b : ℕ} (ha : a < E.A) (hb : b
     rw [ite_eq_left hlt, ite_eq_left hkl]
     cases hch : E.ch with
     | false =>
-      have hc : E.M.counted (E.edge b) := hcnt.2 (Or.inl hch)
+      have hc := hcnt.2 (Or.inl hch)
       have := hbx.1 hc
-      unfold cntIn bB; simp only [Bool.false_eq_true, ite_false]
+      unfold cntIn bB; simp
       omega
     | true =>
       have hn' := hn hch
       rw [hch] at hcnt
-      simp only [Bool.true_eq_false, false_or] at hcnt
+      simp at hcnt
       unfold cntIn bB
-      simp only [ite_true]
+      simp
       by_cases hc : E.M.counted (E.edge b)
-      · have := hcnt.1 hc
-        have := hbx.1 hc
-        simp only [min_def, max_def]
-        split_ifs <;> omega
-      · have h1 := mt hcnt.2 hc
-        have := hbx.2 hc
-        simp only [min_def, max_def]
-        split_ifs <;> omega
+      all_goals grind
   · have hlt' : b < a := by omega
     have hkl := key_strict hE hlt' ha
     have hle := edge_mono hE hb ha hkl
     rw [ite_eq_right hlt, ite_eq_right (not_lt.2 hkl.le)]
     cases hch : E.ch with
     | false =>
-      have hc : E.M.counted (E.edge b) := hcnt.2 (Or.inl hch)
+      have hc := hcnt.2 (Or.inl hch)
       have := hbx.1 hc
-      unfold cntIn bB; simp only [Bool.false_eq_true, ite_false]
+      unfold cntIn bB; simp
       omega
     | true =>
       have hn' := hn hch
       rw [hch] at hcnt
-      simp only [Bool.true_eq_false, false_or] at hcnt
+      simp at hcnt
       unfold cntIn bB
-      simp only [ite_true]
+      simp
       by_cases hc : E.M.counted (E.edge b)
-      · have := hcnt.1 hc
-        have := hbx.1 hc
-        simp only [min_def, max_def]
-        split_ifs <;> omega
-      · have h1 := mt hcnt.2 hc
-        have := hbx.2 hc
-        simp only [min_def, max_def]
-        split_ifs <;> omega
+      all_goals grind
 
 /-- `size` by integer arithmetic. -/
 theorem size_eq (hE : E.Good) : E.M.size = cntIn E.ch E.m 0 E.n := by
@@ -405,10 +384,7 @@ theorem size_eq (hE : E.Good) : E.M.size = cntIn E.ch E.m 0 E.n := by
   unfold Model.size
   congr 1
   ext p
-  simp only [mem_ofPred_eq]
-  constructor
-  · rintro ⟨h1, h2⟩; exact ⟨h1, h2, Nat.zero_le _, h1⟩
-  · rintro ⟨h1, h2, -, -⟩; exact ⟨h1, h2⟩
+  simp_all
 
 /-! ## The end of the run -/
 

@@ -19,12 +19,10 @@ open SortL (seg)
 
 @[expose] public section
 
-theorem clog_two_two : Nat.clog 2 2 = 1 := by
-  simpa using Nat.clog_pow 2 1 (by norm_num)
+theorem clog_two_two : Nat.clog 2 2 = 1 := by rfl
 
 theorem splBands_sub : ({bDownDrv, bBuild, bSort, bSign} : Finset ℕ) ⊆ DrvR.drvBands := by decide
 
-set_option maxHeartbeats 32000000 in
 /-- **One round.** -/
 theorem round_step {E : DEnv} (hE : DGood E) {t : ℕ} {c : Config} (hI : RInv E t c)
     (ht : t < E.d0) :
@@ -80,7 +78,7 @@ theorem round_step {E : DEnv} (hE : DGood E) {t : ℕ} {c : Config} (hI : RInv E
     f₅.1 q (by simpa using hq)
   have m₅ : c₅.nmem = c₄.nmem := f₅.2.2.1
   have A₄ : B₀ + 5 * R ≤ c₄.nreg ALLOC := by rw [← A₃]; exact RF₄.2.2.2.2.2.1
-  have A₅ : c₅.nreg ALLOC = c₄.nreg ALLOC := g₅ _ (by unfold ALLOC; omega)
+  have A₅ : c₅.nreg ALLOC = c₄.nreg ALLOC := g₅ _ (by grind)
   have F5 : ∀ q, (210000 ≤ q ∧ q < 216012) ∨ (216060 ≤ q ∧ q < 220000) →
       ¬ (210020 ≤ q ∧ q ≤ 210024) → c₅.nreg q = c.nreg q := fun q hq hq' =>
     (g₅ q hq').trans (F4 q hq)
@@ -191,7 +189,7 @@ theorem round_step {E : DEnv} (hE : DGood E) {t : ℕ} {c : Config} (hI : RInv E
     (by have h1 := w₆.1 216000; rw [K6 _ (by norm_num) (by norm_num), hI.r00] at h1; omega)
   have g₇ : ∀ q, q ≠ 216010 → c₇.nreg q = c₆.nreg q := fun q hq => f₇.1 q (by simpa using hq)
   have m₇ : c₇.nmem = c₆.nmem := f₇.2.2.1
-  have A₇ : c₇.nreg ALLOC = c₆.nreg ALLOC := g₇ _ (by unfold ALLOC; omega)
+  have A₇ : c₇.nreg ALLOC = c₆.nreg ALLOC := g₇ _ (by grind)
   -- frames
   have RF₄' : Restore.RF DrvR.drvBands E.A₀ c₃ c₄ k₄ := RF.base RF₄ hA0B
   have RF₅ : Restore.RF DrvR.drvBands E.A₀ c₄ c₅ k₅ :=

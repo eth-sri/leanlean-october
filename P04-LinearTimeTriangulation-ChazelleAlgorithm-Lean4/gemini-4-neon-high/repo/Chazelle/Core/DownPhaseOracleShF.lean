@@ -52,10 +52,10 @@ theorem frontI_exec (c : Config) (hw : WordsBounded W c) (hG : GoodEnv P)
   -- save
   obtain ⟨c₁, e₁, a10, a13, ar, arr, am, arm, ao⟩ := saveS_exec (P := P) 140000 (by norm_num) c hw
   have w₁ := e₁.wb_right
-  have aA : c₁.nreg ALLOC = c.nreg ALLOC := ar _ (by unfold ALLOC; omega)
+  have aA : c₁.nreg ALLOC = c.nreg ALLOC := ar _ (by decide)
   have F₁ : Frame ioBands c c₁ 11 := frameIO_of_frameB
     (B := fun r => decide (170000 ≤ r ∧ r < 170014))
-    (fun r hr => io_of_band (Or.inl (by simp at hr; omega)))
+    (fun r hr => io_of_band (Or.inl (by grind)))
     ⟨fun r hr => ar r (by simpa using hr), fun r _ => by rw [arr], am, arm, ao⟩ 11
   have hlow := ShootCut.grade_low hX
   have a0 : c₁.nreg 170000 = c.nreg 140000 := a10 0 (by norm_num)
@@ -63,8 +63,8 @@ theorem frontI_exec (c : Config) (hw : WordsBounded W c) (hG : GoodEnv P)
   -- the constants and the host record
   obtain ⟨c₂, k₂, e₂, hk₂, hk₂', b10, b11, b12, b18, b19, b16, b17, b14, b14', b15, bA, b70, bm0,
       bm1, bm2, bm3, bmlo, br, brr, brm, bo⟩ := initI_exec (P := P) c₁ w₁
-    (by rw [a0]; have := hw.1 ALLOC; omega) (by rw [a13']; have := hlow.1; have := hw.1 ALLOC; omega)
-    (by rw [aA]; exact hroom) (by omega) (by omega)
+    (by omega) (by omega)
+    (by omega) (by omega) (by omega)
   have w₂ := e₂.wb_right
   have F₂ : Frame ioBands c₁ c₂ k₂ := by
     refine ⟨fun r hr ha => br r ?_, fun r _ => by rw [brr], fun a ha => bmlo a ha,
@@ -79,16 +79,16 @@ theorem frontI_exec (c : Config) (hw : WordsBounded W c) (hG : GoodEnv P)
   have hcopy : ∀ r, 170000 ≤ r → r < 170010 → c₂.nreg r = c₁.nreg r := fun r h1 h2 =>
     br r (by unfold BinitR; omega)
   have ho₂ : OriginIn c₂ 170005 o := by
-    have e5 : c₂.nreg 170005 = c.nreg 140005 := by rw [hcopy _ (by norm_num) (by norm_num)]; exact a10 5 (by norm_num)
-    have e6 : c₂.nreg 170006 = c.nreg 140006 := by rw [hcopy _ (by norm_num) (by norm_num)]; exact a10 6 (by norm_num)
-    have e7 : c₂.nreg 170007 = c.nreg 140007 := by rw [hcopy _ (by norm_num) (by norm_num)]; exact a10 7 (by norm_num)
+    have e5 : c₂.nreg 170005 = c.nreg 140005 := by grind
+    have e6 : c₂.nreg 170006 = c.nreg 140006 := by grind
+    have e7 : c₂.nreg 170007 = c.nreg 140007 := by grind
     exact ShotList.originIn_copy ho e5 e6 e7
   obtain ⟨c₃, k₃, e₃, hk₃, s₃, r₃, m₃, rr₃, rm₃, o₃⟩ := originI_exec (P := P) c₂ w₂ hn3 b11 b10 b12
-    b18 b19 (by rw [b14, a0, am]; exact hbit) b14' ho₂ hol (by omega)
+    b18 b19 (by grind) b14' ho₂ hol (by omega)
   have F₃ : Frame ioBands c₂ c₃ k₃ := frameIO_of_frameB
     (B := fun r => decide (r = 170020 ∨ r = 170021 ∨ r = 170022 ∨ r = 170092 ∨ r = 170095 ∨
       r = 170096))
-    (fun r hr => io_of_band (Or.inl (by simp at hr; omega)))
+    (fun r hr => io_of_band (Or.inl (by grind)))
     ⟨fun r hr => r₃ r (by unfold BorgR; simpa using hr), fun r _ => by rw [rr₃], m₃, rm₃, o₃⟩ k₃
   have k3 : ∀ r, ¬ BorgR r → c₃.nreg r = c₂.nreg r := r₃
   have g : ∀ r, ¬ BorgR r → ¬ BinitR r → c₃.nreg r = c₁.nreg r := fun r h1 h2 => by
@@ -97,8 +97,7 @@ theorem frontI_exec (c : Config) (hw : WordsBounded W c) (hG : GoodEnv P)
     rw [g _ (by unfold BorgR; omega) (by unfold BinitR; omega)]; exact a10 i hi
   have q : ∀ r, ¬ BorgR r → c₃.nreg r = c₂.nreg r := k3
   have ex : Exec P W frontI c c₃ (11 + (k₂ + k₃)) := .seq e₁ (.seq e₂ e₃)
-  have cA : c₃.nreg ALLOC = c.nreg ALLOC + 8 := by
-    rw [q _ (by unfold BorgR ALLOC; omega), bA, aA]
+  have cA : c₃.nreg ALLOC = c.nreg ALLOC + 8 := by grind [BorgR, ALLOC]
   refine ⟨c₃, _, ex, by omega, ⟨hG, hHW, gs 1 (by norm_num), gs 2 (by norm_num),
     gs 3 (by norm_num), gs 4 (by norm_num), gs 8 (by norm_num), gs 9 (by norm_num),
     by rw [g _ (by unfold BorgR; omega) (by unfold BinitR; omega)]; exact a13',

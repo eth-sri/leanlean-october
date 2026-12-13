@@ -46,10 +46,7 @@ def SecProp (sp oP oZ b2p b2n b1p b1n a2p a2n a1p a1n : Prop) : Prop :=
 theorem prod_nonneg_of_cross_zero {B A : Point} (h : sideCross B A = 0) :
     0 ≤ (B.1 * A.1) * (B.2 * A.2) := by
   unfold sideCross at h
-  have : (B.1 * A.1) * (B.2 * A.2) = (B.1 * A.2) * (B.1 * A.2) := by
-    have e : B.2 * A.1 = B.1 * A.2 := by linarith
-    calc (B.1 * A.1) * (B.2 * A.2) = (B.1 * A.2) * (B.2 * A.1) := by ring
-      _ = (B.1 * A.2) * (B.1 * A.2) := by rw [e]
+  have : (B.1 * A.1) * (B.2 * A.2) = (B.1 * A.2) * (B.1 * A.2) := by grind
   rw [this]; exact mul_self_nonneg _
 
 /-- The sign of the dot product of parallel vectors, negative case. -/
@@ -62,17 +59,9 @@ theorem dot_neg_iff_of_cross_zero {B A : Point} (h : sideCross B A = 0) :
       (B.1 < 0 ∧ 0 < A.1)) ↔ (B.2 * A.2 < 0 ∨ B.1 * A.1 < 0) by
     rw [mul_neg_iff, mul_neg_iff]; tauto]
   constructor
-  · intro hs
-    by_contra hc
-    push Not at hc
-    linarith [hc.1, hc.2]
+  · grind
   · rintro (h2 | h2)
-    · have : B.1 * A.1 ≤ 0 := by
-        by_contra hc; push Not at hc; nlinarith
-      linarith
-    · have : B.2 * A.2 ≤ 0 := by
-        by_contra hc; push Not at hc; nlinarith
-      linarith
+    all_goals nlinarith
 
 /-- The sign of the dot product of parallel vectors, positive case. -/
 theorem dot_pos_iff_of_cross_zero {B A : Point} (h : sideCross B A = 0) :
@@ -84,31 +73,20 @@ theorem dot_pos_iff_of_cross_zero {B A : Point} (h : sideCross B A = 0) :
       (B.1 < 0 ∧ A.1 < 0)) ↔ (0 < B.2 * A.2 ∨ 0 < B.1 * A.1) by
     rw [mul_pos_iff, mul_pos_iff]; tauto]
   constructor
-  · intro hs
-    by_contra hc
-    push Not at hc
-    linarith [hc.1, hc.2]
+  · grind
   · rintro (h1 | h1)
-    · have : 0 ≤ B.1 * A.1 := by
-        by_contra hc; push Not at hc; nlinarith
-      linarith
-    · have : 0 ≤ B.2 * A.2 := by
-        by_contra hc; push Not at hc; nlinarith
-      linarith
+    all_goals nlinarith
 
 /-- **The left sector test for a horizontal direction** as a Boolean function of sign bits. -/
 theorem sideCcw_horiz_iff (B A : Point) {s : ℝ} (hs : s = 1 ∨ s = -1) :
     sideCcw B ((s, 0) : Point) A ↔
       SecProp (s = 1) (0 < sideCross B A) (sideCross B A = 0) (0 < B.2) (B.2 < 0) (0 < B.1)
         (B.1 < 0) (0 < A.2) (A.2 < 0) (0 < A.1) (A.1 < 0) := by
-  have hneg : sideCross B A < 0 ↔ ¬ 0 < sideCross B A ∧ ¬ sideCross B A = 0 := by
-    constructor
-    · intro h; exact ⟨not_lt.2 h.le, h.ne⟩
-    · rintro ⟨h1, h2⟩; push Not at h1; exact lt_of_le_of_ne h1 h2
+  have hneg : sideCross B A < 0 ↔ ¬ 0 < sideCross B A ∧ ¬ sideCross B A = 0 := by grind
   have hBXne : sideCross B ((s, 0) : Point) ≠ 0 ↔ (0 < B.2 ∨ B.2 < 0) := by
     have e : sideCross B ((s, 0) : Point) = -(s * B.2) := by unfold sideCross; ring
     rw [e, ne_eq, neg_eq_zero, mul_eq_zero, not_or]
-    have hs0 : s ≠ 0 := by rcases hs with rfl | rfl <;> norm_num
+    have hs0 : s ≠ 0 := by grind
     constructor
     · rintro ⟨-, h⟩
       rcases lt_or_gt_of_ne h with h | h
@@ -130,7 +108,7 @@ theorem sideCcw_horiz_iff (B A : Point) {s : ℝ} (hs : s = 1 ∨ s = -1) :
     · rw [dot_neg_iff_of_cross_zero hz, dot_pos_iff_of_cross_zero hz]
       simp only [hz, lt_irrefl, not_false_eq_true, true_and, false_and, not_true_eq_false,
         false_or]
-    · simp only [hz, false_and, or_false, not_false_eq_true, true_and, and_true]
+    · simp_all
   · have hBX : 0 < sideCross B ((-1, 0) : Point) ↔ 0 < B.2 := by
       unfold sideCross; constructor <;> intro h <;> simp at h ⊢ <;> linarith
     have hXA : 0 < sideCross ((-1, 0) : Point) A ↔ A.2 < 0 := by
@@ -144,7 +122,7 @@ theorem sideCcw_horiz_iff (B A : Point) {s : ℝ} (hs : s = 1 ∨ s = -1) :
     · rw [dot_neg_iff_of_cross_zero hz, dot_pos_iff_of_cross_zero hz]
       simp only [hz, lt_irrefl, not_false_eq_true, true_and, false_and, not_true_eq_false,
         false_or]
-    · simp only [hz, false_and, or_false, not_false_eq_true, true_and, and_true]
+    · simp_all
 
 
 /-- **The left sector of a corner for a horizontal direction** in terms of the comparisons of
@@ -157,7 +135,7 @@ theorem sideLeftOf_horiz_iff (a v b : Point) {s : ℝ} (hs : s = 1 ∨ s = -1) :
   have hx : Visibility.rayPt v s 1 - v = ((s, 0) : Point) := by
     refine Prod.ext ?_ ?_ <;> simp [Visibility.rayPt]
   rw [hx, sideCcw_horiz_iff _ _ hs, Chazelle.Chain.sideCross_corner]
-  simp only [Prod.fst_sub, Prod.snd_sub, sub_pos, sub_neg]
+  simp [Prod.fst_sub, Prod.snd_sub, sub_pos, sub_neg]
 
 /-- The sector formula as a Boolean formula over bit registers `r₀ … r₁₀` (in the order of the
 arguments of `SecProp`). -/
@@ -187,9 +165,9 @@ theorem secBF_eval (v : ℕ → Bool) (sp oP oZ b2p b2n b1p b1n a2p a2n a1p a1n 
 theorem secBF_vars {p : ℕ → Prop} {sp oP oZ b2p b2n b1p b1n a2p a2n a1p a1n : ℕ}
     (h : ∀ r ∈ [sp, oP, oZ, b2p, b2n, b1p, b1n, a2p, a2n, a1p, a1n], p r) :
     (secBF sp oP oZ b2p b2n b1p b1n a2p a2n a1p a1n).VarsOK p := by
-  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at h
+  simp at h
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := h
-  simp only [secBF, BF.VarsOK, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, and_self]
+  simp [secBF, BF.VarsOK, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, and_self]
 
 end
 

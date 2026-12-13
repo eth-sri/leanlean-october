@@ -72,23 +72,13 @@ theorem exists_injOn_level {φ : Point →ₗ[ℝ] ℝ} (hφ : φ ≠ 0) (u : �
     constructor <;> nlinarith [sq_nonneg α, sq_nonneg β]
   refine ⟨lin (-β) α, ?_⟩
   intro x hx y hy hxy
-  simp only [Set.mem_ofPred_eq] at hx hy
+  simp [Set.mem_ofPred_eq] at hx hy
   rw [linearMap_apply_eq φ x, ← hα, ← hβ] at hx
   rw [linearMap_apply_eq φ y, ← hα, ← hβ] at hy
-  simp only [lin_apply] at hxy
-  have e1 : α * x.1 + β * x.2 = α * y.1 + β * y.2 := by rw [hx, hy]
-  have h1 : (α ^ 2 + β ^ 2) * (x.1 - y.1) = 0 := by linear_combination α * e1 - β * hxy
-  have h2 : (α ^ 2 + β ^ 2) * (x.2 - y.2) = 0 := by linear_combination β * e1 + α * hxy
-  rcases mul_eq_zero.1 h1 with h | h
-  · exact absurd h hαβ
-  rcases mul_eq_zero.1 h2 with h' | h'
-  · exact absurd h' hαβ
-  apply point_ext <;> linarith
-
-/-! ### Faces: a hull in a half-plane meets the boundary line in a face -/
-
-/-- If a finite set `s` lies in the half-plane `{φ ≤ u}`, then the part of its convex hull
-on the line `{φ = u}` is the convex hull of the points of `s` on that line. -/
+  simp [lin_apply] at hxy
+  have e1 : α * x.1 + β * x.2 = α * y.1 + β * y.2 := by linarith
+  have h1 : (α ^ 2 + β ^ 2) * (x.1 - y.1) = 0 := by grind
+  grind
 theorem convexHull_inter_level_le (s : Finset Point) (φ : Point →ₗ[ℝ] ℝ) (u : ℝ)
     (hs : ∀ y ∈ s, φ y ≤ u) :
     convexHull ℝ (s : Set Point) ∩ {x | φ x = u} =
@@ -96,26 +86,22 @@ theorem convexHull_inter_level_le (s : Finset Point) (φ : Point →ₗ[ℝ] ℝ
   classical
   apply Set.Subset.antisymm
   · rintro x ⟨hx, hxu⟩
-    simp only [Set.mem_ofPred_eq] at hxu
+    simp [Set.mem_ofPred_eq] at hxu
     obtain ⟨w, hw0, hw1, hwx⟩ := Finset.mem_convexHull'.1 hx
     -- all weight sits on vertices with `φ y = u`
     have hsum : ∑ y ∈ s, w y * (u - φ y) = 0 := by
       have hφx : φ x = ∑ y ∈ s, w y * φ y := by
         rw [← hwx, map_sum]
-        simp only [map_smul, smul_eq_mul]
+        simp [map_smul, smul_eq_mul]
       have : ∑ y ∈ s, w y * (u - φ y) = u * ∑ y ∈ s, w y - ∑ y ∈ s, w y * φ y := by
         rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
         apply Finset.sum_congr rfl
         intro y _; ring
       rw [this, hw1, ← hφx, hxu]; ring
-    have hzero : ∀ y ∈ s, w y * (u - φ y) = 0 :=
+    have hzero :=
       (Finset.sum_eq_zero_iff_of_nonneg
         (fun y hy => mul_nonneg (hw0 y hy) (sub_nonneg.2 (hs y hy)))).1 hsum
-    have hw' : ∀ y ∈ s, w y ≠ 0 → φ y = u := by
-      intro y hy hwy
-      rcases mul_eq_zero.1 (hzero y hy) with h | h
-      · exact absurd h hwy
-      · linarith
+    have hw' : ∀ y ∈ s, w y ≠ 0 → φ y = u := by grind
     have hcoe : ((s.filter (fun y => φ y = u) : Finset Point) : Set Point) =
         (s : Set Point) ∩ {x | φ x = u} := by
       rw [Finset.coe_filter]; rfl
@@ -137,8 +123,7 @@ theorem convexHull_inter_level_ge (s : Finset Point) (φ : Point →ₗ[ℝ] ℝ
     (hs : ∀ y ∈ s, u ≤ φ y) :
     convexHull ℝ (s : Set Point) ∩ {x | φ x = u} =
       convexHull ℝ ((s : Set Point) ∩ {x | φ x = u}) := by
-  have hL : {x : Point | (-φ) x = -u} = {x | φ x = u} := by
-    ext x; simp only [Set.mem_ofPred_eq, LinearMap.neg_apply, neg_inj]
+  have hL : {x : Point | (-φ) x = -u} = {x | φ x = u} := by simp_all
   rw [← hL]
   exact convexHull_inter_level_le s (-φ) (-u)
     (fun y hy => by rw [LinearMap.neg_apply]; linarith [hs y hy])
@@ -151,9 +136,9 @@ theorem triangle_inter_level_le (a b c : Point) (φ : Point →ₗ[ℝ] ℝ) (u 
   classical
   have h := convexHull_inter_level_le ({a, b, c} : Finset Point) φ u (by
     intro y hy
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hy
+    simp at hy
     rcases hy with rfl | rfl | rfl <;> assumption)
-  simpa only [Finset.coe_insert, Finset.coe_singleton] using h
+  simpa [Finset.coe_insert, Finset.coe_singleton] using h
 
 /-- The triangle version of `convexHull_inter_level_ge`. -/
 theorem triangle_inter_level_ge (a b c : Point) (φ : Point →ₗ[ℝ] ℝ) (u : ℝ)
@@ -163,9 +148,9 @@ theorem triangle_inter_level_ge (a b c : Point) (φ : Point →ₗ[ℝ] ℝ) (u 
   classical
   have h := convexHull_inter_level_ge ({a, b, c} : Finset Point) φ u (by
     intro y hy
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hy
+    simp at hy
     rcases hy with rfl | rfl | rfl <;> assumption)
-  simpa only [Finset.coe_insert, Finset.coe_singleton] using h
+  simpa [Finset.coe_insert, Finset.coe_singleton] using h
 
 /-! ### Intersections of convex hulls on a line -/
 
@@ -174,11 +159,11 @@ theorem exists_le_le_of_mem_convexHull_real {A : Set ℝ} {x : ℝ} (hx : x ∈ 
     ∃ a₁ ∈ A, ∃ a₂ ∈ A, a₁ ≤ x ∧ x ≤ a₂ := by
   suffices hS : convexHull ℝ A ⊆ {y : ℝ | ∃ a₁ ∈ A, ∃ a₂ ∈ A, a₁ ≤ y ∧ y ≤ a₂} from hS hx
   refine convexHull_min ?_ ?_
-  · intro y hy; exact ⟨y, hy, y, hy, le_rfl, le_rfl⟩
+  · grind
   · rw [convex_iff_ordConnected]
     refine ⟨?_⟩
     rintro y ⟨a₁, ha₁, -, -, hy₁, -⟩ z ⟨-, -, a₂, ha₂, -, hz₂⟩ w ⟨hw₁, hw₂⟩
-    exact ⟨a₁, ha₁, a₂, ha₂, hy₁.trans hw₁, hw₂.trans hz₂⟩
+    grind
 
 /-- A real number between two points of `A` lies in the convex hull of `A`. -/
 theorem mem_convexHull_real_of_between {A : Set ℝ} {a₁ a₂ y : ℝ} (h₁ : a₁ ∈ A) (h₂ : a₂ ∈ A)
@@ -232,17 +217,17 @@ theorem convexHull_inter_convexHull_of_injOn {L : Set Point} (hL : Convex ℝ L)
       obtain ⟨z, hz, hzy⟩ := hmem
       have : z = y := hψ (hAL hz) (hB hy) hzy
       subst this
-      exact ⟨z, hAB z hy hz, rfl⟩
+      grind
     have hBA' : ∀ y ∈ ψ '' A, y ∈ convexHull ℝ (ψ '' B) → y ∈ ψ '' B := by
       rintro _ ⟨y, hy, rfl⟩ hmem
       rw [← LinearMap.image_convexHull] at hmem
       obtain ⟨z, hz, hzy⟩ := hmem
       have : z = y := hψ (hBL hz) (hA hy) hzy
       subst this
-      exact ⟨z, hBA z hy hz, rfl⟩
+      grind
     have hx' : ψ x ∈ convexHull ℝ (ψ '' A) ∩ convexHull ℝ (ψ '' B) := by
       rw [← LinearMap.image_convexHull, ← LinearMap.image_convexHull]
-      exact ⟨Set.mem_image_of_mem ψ hxA, Set.mem_image_of_mem ψ hxB⟩
+      grind
     rw [convexHull_inter_convexHull_real hAB' hBA', ← hψ.image_inter hA hB,
       ← LinearMap.image_convexHull] at hx'
     obtain ⟨z, hz, hzx⟩ := hx'
@@ -294,8 +279,8 @@ theorem conforming_of_disjoint_interiors {a b c d e f : Point}
     rw [← hφl_apply, h0] at h1 h2
     simp at h1 h2
     linarith
-  set L : Set Point := {x | φl x = u} with hLdef
-  have hL : Convex ℝ L := convex_level φl u
+  set L : Set Point  := {x | φl x = u}
+  have hL := convex_level φl u
   obtain ⟨ψ, hψ⟩ := exists_injOn_level hφ0 u
   -- the intersection lies on the line
   have hsub : convexHull ℝ ({a, b, c} : Set Point) ∩ convexHull ℝ ({d, e, f} : Set Point) ⊆ L :=
@@ -313,25 +298,24 @@ theorem conforming_of_disjoint_interiors {a b c d e f : Point}
       (convexHull ℝ ({a, b, c} : Set Point) ∩ L) ∩ (convexHull ℝ ({d, e, f} : Set Point) ∩ L) := by
     ext x
     constructor
-    · intro hx; exact ⟨⟨hx.1, hsub hx⟩, ⟨hx.2, hsub hx⟩⟩
-    · rintro ⟨⟨h1, -⟩, ⟨h2, -⟩⟩; exact ⟨h1, h2⟩
+    all_goals grind
   rw [hinter, hface₁, hface₂]
   -- the two faces on the line
   have hAB : ∀ y ∈ ({d, e, f} : Set Point) ∩ L,
       y ∈ convexHull ℝ (({a, b, c} : Set Point) ∩ L) → y ∈ ({a, b, c} : Set Point) ∩ L := by
     rintro y ⟨hy, hyL⟩ hmem
-    exact ⟨hv₁ y hy (convexHull_mono Set.inter_subset_left hmem), hyL⟩
+    grind
   have hBA : ∀ y ∈ ({a, b, c} : Set Point) ∩ L,
       y ∈ convexHull ℝ (({d, e, f} : Set Point) ∩ L) → y ∈ ({d, e, f} : Set Point) ∩ L := by
     rintro y ⟨hy, hyL⟩ hmem
-    exact ⟨hv₂ y hy (convexHull_mono Set.inter_subset_left hmem), hyL⟩
+    grind
   rw [convexHull_inter_convexHull_of_injOn hL ψ hψ Set.inter_subset_right Set.inter_subset_right
     hAB hBA]
   congr 1
   ext x
   constructor
-  · rintro ⟨⟨h1, -⟩, ⟨h2, -⟩⟩; exact ⟨h1, h2⟩
-  · rintro ⟨h1, h2⟩; exact ⟨⟨h1, hV ⟨h1, h2⟩⟩, ⟨h2, hV ⟨h1, h2⟩⟩⟩
+  · simp_all
+  · grind
 
 /-- The conformity criterion for the specification's triangles: two valid triangles of `P`
 with disjoint interiors, such that every vertex of either lying in the other triangle is one

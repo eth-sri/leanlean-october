@@ -50,12 +50,12 @@ structure HEnv (W n : ℕ) (N : NF) (r : ℕ) (li : Bool) (T : ℕ) (d : Config)
 theorem HEnv.keep {W n : ℕ} {N : NF} {r : ℕ} {li : Bool} {T : ℕ} {d d' : Config}
     (h : HEnv W n N r li T d) (hf : FrameM Bdyn d d') (hm : ∀ a, a < T → d'.nmem a = d.nmem a) :
     HEnv W n N r li T d' := by
-  have g : ∀ q, Bdyn q = false → d'.nreg q = d.nreg q := hf.1
-  have g25 : d'.nreg 215025 = d.nreg 215025 := g _ (by decide)
-  have g26 : d'.nreg 215026 = d.nreg 215026 := g _ (by decide)
-  have g27 : d'.nreg 215027 = d.nreg 215027 := g _ (by decide)
-  have g28 : d'.nreg 215028 = d.nreg 215028 := g _ (by decide)
-  have g29 : d'.nreg 215029 = d.nreg 215029 := g _ (by decide)
+  have g := hf.1
+  have g25 := g 215025 (by decide)
+  have g26 := g 215026 (by decide)
+  have g27 := g 215027 (by decide)
+  have g28 := g 215028 (by decide)
+  have g29 := g 215029 (by decide)
   refine ⟨h.K.frame hf (by decide), h.F, by rw [g _ (by decide), h.aR],
     by rw [g _ (by decide), h.kR], by rw [g _ (by decide), h.tR], fun t ht => ?_, fun v hv => ?_,
     fun j hj => ?_, fun i hi => ?_, h.hT, h.hn, h.hn0⟩
@@ -82,7 +82,6 @@ section exec
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 1000000 in
 /-- **Loading the arcs of iteration `t`** and their ends. -/
 theorem ldS_exec (d : Config) (hw : WordsBounded W d) {n : ℕ} {N : NF} {r : ℕ} {li : Bool} {T t : ℕ}
     (hE : HEnv W n N r li T d) (h41 : d.nreg 215041 = t) (ht : t < (N.region r).arcs.length) :
@@ -102,8 +101,8 @@ theorem ldS_exec (d : Config) (hw : WordsBounded W d) {n : ℕ} {N : NF} {r : �
   obtain ⟨p1, p2, p3, p4, p5⟩ := hE.arcR _ (hE.F.harc _ (hmem t ht)).1
   rw [mod_succ_of_lt ht]
   by_cases hlt : t + 1 < (N.region r).arcs.length
-  · simp only [hlt, ↓reduceIte]
-    obtain ⟨c1, c2⟩ := hE.arcs (t + 1) hlt
+  all_goals (simp only [hlt, ↓reduceIte])
+  · obtain ⟨c1, c2⟩ := hE.arcs (t + 1) hlt
     obtain ⟨q1, q2, q3, q4, q5⟩ := hE.arcR _ (hE.F.harc _ (hmem _ hlt)).1
     obtain ⟨d', k, ex, hk, h1, h2, h3, h4, h5, h6, hm⟩ : ∃ d' k, Exec P W ldS d d' k ∧ k ≤ 30 ∧
         d'.nreg 215046 = (N.arc ((N.region r).arcs.getD t 0)).e.edge ∧
@@ -126,8 +125,7 @@ theorem ldS_exec (d : Config) (hw : WordsBounded W d) {n : ℕ} {N : NF} {r : �
         simp only [h41, K.one, K.three, b1, c1, add_5, add_1_1, p3, p4, q1, q2,
           q3, q4]
     exact ⟨d', k, ex, hk, h1, h2, h3, h4, h5, h6, hm, exec_frameM ex wrM_ldS⟩
-  · simp only [hlt, ↓reduceIte]
-    have h0 : 0 < (N.region r).arcs.length := by omega
+  · have h0 : 0 < (N.region r).arcs.length := by omega
     obtain ⟨c1, c2⟩ := hE.arcs 0 h0
     rw [Nat.add_zero] at c1 c2
     obtain ⟨q1, q2, q3, q4, q5⟩ := hE.arcR _ (hE.F.harc _ (hmem _ h0)).1
@@ -168,20 +166,15 @@ theorem cpEm_exec (a b : ℕ) (hb : b ≠ 215064) (d : Config)
   set d₁ : Config := { d with nreg := upd d.nreg 215064 (d.nreg a) } with hd₁
   set d₂ : Config := { d₁ with nreg := upd d₁.nreg 215065 (d₁.nreg b) } with hd₂
   have g : ∀ q, q ≠ 215064 → q ≠ 215065 → d₂.nreg q = d.nreg q := fun q h1 h2 => by
-    rw [hd₂, hd₁]; simp only [Machine.upd_other _ _ _ h1, Machine.upd_other _ _ _ h2]
+    rw [hd₂, hd₁]; simp [Machine.upd_other _ _ _ h1, Machine.upd_other _ _ _ h2]
   have K₂ : Kst n li d₂ := ⟨by rw [g _ (by decide) (by decide), hK.one],
     by rw [g _ (by decide) (by decide), hK.nn], by rw [g _ (by decide) (by decide), hK.zero],
     by rw [g _ (by decide) (by decide), hK.three], by rw [g _ (by decide) (by decide), hK.two],
     by rw [g _ (by decide) (by decide), hK.li]⟩
   have B₂ : Buf n T xs d₂ := ⟨hB.1, by rw [g _ (by decide) (by decide), hB.2.1],
     by rw [g _ (by decide) (by decide), hB.2.2.1], by rw [g _ (by decide) (by decide), hB.2.2.2]⟩
-  have v64 : d₂.nreg 215064 = e := by
-    rw [hd₂, hd₁]; simp only [Machine.upd_other _ _ _ (show (215064 : ℕ) ≠ 215065 by decide),
-      Machine.upd_same, h1]
-  have v65 : d₂.nreg 215065 = h := by
-    rw [hd₂, hd₁]
-    simp only [Machine.upd_same]
-    rw [Machine.upd_other _ _ _ hb, h2]
+  have v64 : d₂.nreg 215064 = e := by simp_all
+  have v65 : d₂.nreg 215065 = h := by simp_all
   have eb : Exec P W (block [.copyN 215064 a, .copyN 215065 b]) d d₂ 2 :=
     .seq e₁ (.seq e₂ (.skip e₂.wb_right))
   have fb : FrameM (fun q => decide (q = 215064) || decide (q = 215065)) d d₂ :=
@@ -190,8 +183,8 @@ theorem cpEm_exec (a b : ℕ) (hb : b ≠ 215064) (d : Config)
     hW1 hW2 hW3
   refine ⟨d₃, 2 + k₃, .seq eb e₃, by omega, B₃, fun x hx => by rw [m₃ x hx], ?_⟩
   exact (fb.mono fun q hq => by
-      simp only [Bool.or_eq_true, decide_eq_true_eq] at hq ⊢; omega).trans
-    (f₃.mono fun q hq => by simp only [Bool.or_eq_true] at hq ⊢; exact Or.inl (Or.inl hq))
+      simp at hq ⊢; omega).trans
+    (f₃.mono fun q hq => by simp at hq ⊢; exact Or.inl (Or.inl hq))
 
 theorem wpos_ne {p s : WPos} (h : p ≠ s) : ¬ (p.edge = s.edge ∧ p.hgt = s.hgt) := by
   rintro ⟨h1, h2⟩; apply h; cases p; cases s; simp_all
@@ -211,34 +204,29 @@ theorem junS_exec (d : Config) (hw : WordsBounded W d) {li : Bool} {n T : ℕ} {
       d d₁ k₁ ∧ k₁ = 7 ∧
       d₁.nreg 215060 = p.edge - s.edge + (s.edge - p.edge) + (p.hgt - s.hgt + (s.hgt - p.hgt)) ∧
       d₁.nmem = d.nmem := by
-    exec_block
-    all_goals try (config_simp; (try simp only [h52, h53, h48, h49]); omega)
-    refine ⟨rfl, ?_, rfl⟩
-    config_simp; simp only [h52, h53, h48, h49]
+    exec_block_auto
   have f₁ : FrameM (fun q => decide (q = 215060) || decide (q = 215061) || decide (q = 215063))
     d d₁ := exec_frameM e₁ (by decide)
   have K₁ := hK.frame f₁ (by decide)
   have B₁ := hB.frame f₁ (by decide) m₁
   have F₁ : FrameM Bjun d d₁ := f₁.mono fun q hq => by
-    simp only [Bjun, Bem, Bool.or_eq_true, decide_eq_true_eq] at hq ⊢; omega
+    simp [Bjun, Bem] at hq ⊢; omega
   by_cases hps : p = s
   · have h0 : d₁.nreg 215060 = 0 := by rw [v60, hps]; omega
     refine ⟨d₁, 7 + (0 + 1), (Exec.seq e₁ (.ifLtN_true (by rw [h0, K₁.one]; omega)
       (.skip e₁.wb_right))).cast (by omega), by omega, ?_, fun x _ => by rw [m₁], F₁⟩
-    simp only [hps, ↓reduceIte, List.append_nil]; exact B₁
+    simp [hps]; exact B₁
   · have hne := wpos_ne hps
-    have h1 : 1 ≤ d₁.nreg 215060 := by rw [v60]; omega
-    obtain ⟨d₂, k₂, e₂, hk₂, B₂, m₂, f₂⟩ := cpEm_exec (P := P) 215052 215053 (by decide) d₁
+    obtain ⟨d₂, k₂, e₂, hk₂, B₂, m₂, f₂⟩ := cpEm_exec 215052 215053 (by decide) d₁
       e₁.wb_right K₁ (by rw [f₁.1 _ (by decide), h52]) (by rw [f₁.1 _ (by decide), h53]) B₁ hW1
       hW2 (by omega)
     refine ⟨d₂, k₁ + (k₂ + 2), .seq e₁ (.ifLtN_false (by rw [K₁.one]; omega) e₂), by omega, ?_,
       fun x hx => by rw [m₂ x hx, m₁], F₁.trans (f₂.mono fun q hq => ?_)⟩
-    · simp only [hps, ↓reduceIte]; exact B₂
-    · simp only [Bjun, Bool.or_eq_true, decide_eq_true_eq] at hq ⊢
+    · simp [hps]; exact B₂
+    · simp [Bjun] at hq ⊢
       rcases hq with (h | h) | h
       · exact Or.inl h
-      · right; omega
-      · right; omega
+      all_goals (right; omega)
 
 theorem partner_bounds {n : ℕ} {N : NF} {r : ℕ} (hF : HFacts n N r) {x : WPos}
     (hx : x.edge < n) (hxh : x.hgt ≤ n) :
@@ -249,8 +237,8 @@ theorem partner_bounds {n : ℕ} {N : NF} {r : ℕ} (hF : HFacts n N r) {x : WPo
   | some i =>
     have hi := List.mem_of_find?_eq_some hf
     obtain ⟨-, hl, hr, hh⟩ := hF.hch i hi
-    simp only [resOf]
-    split_ifs <;> simp only [CRec.lpos, CRec.rpos] <;> omega
+    simp [resOf]
+    split_ifs <;> simp [CRec.lpos, CRec.rpos] <;> omega
 
 theorem sub_Bdyn {B : ℕ → Bool} (h : ∀ q, B q = true → q = 215011 ∨ q = 215012 ∨
     (215040 ≤ q ∧ q < 216000)) {c c' : Config} (hf : FrameM B c c') : FrameM Bdyn c c' :=
@@ -261,7 +249,6 @@ theorem sub_Bdyn {B : ℕ → Bool} (h : ∀ q, B q = true → q = 215011 ∨ q 
     · exact Or.inl (Or.inr h)
     · exact Or.inr h
 
-set_option maxHeartbeats 2000000 in
 /-- **One iteration of the arc loop**: appends `arcIt li n N r t`. -/
 theorem arcBody_exec (d : Config) (hw : WordsBounded W d) {n : ℕ} {N : NF} {r : ℕ} {li : Bool}
     {T t : ℕ} (hE : HEnv W n N r li T d) (h41 : d.nreg 215041 = t)
@@ -286,7 +273,7 @@ theorem arcBody_exec (d : Config) (hw : WordsBounded W d) {n : ℕ} {N : NF} {r 
     have : (n + 3) * t ≤ (n + 3) * 4 := Nat.mul_le_mul_left _ (by omega)
     omega
   -- loading
-  obtain ⟨d₁, k₁, e₁, hk₁, v46, v47, v48, v49, v50, v51, m₁, f₁⟩ := ldS_exec (P := P) d hw hE h41 ht
+  obtain ⟨d₁, k₁, e₁, hk₁, v46, v47, v48, v49, v50, v51, m₁, f₁⟩ := ldS_exec d hw hE h41 ht
   have K₁ := hE.K.frame f₁ (by decide)
   have B₁ := hB.frame f₁ (by decide) m₁
   have g₁ : ∀ q, Bld q = false → d₁.nreg q = d.nreg q := f₁.1
@@ -311,7 +298,7 @@ theorem arcBody_exec (d : Config) (hw : WordsBounded W d) {n : ℕ} {N : NF} {r 
   have g₃ : ∀ q, Bjun q = false → d₃.nreg q = d₂.nreg q := f₃.1
   set ys := xs ++ (if partner N r (N.arc jp).e = (N.arc j).s then []
     else [ptI li n (partner N r (N.arc jp).e) false]) with hys
-  have hyl : ys.length ≤ xs.length + 1 := by rw [hys, List.length_append]; split_ifs <;> simp
+  have hyl : ys.length ≤ xs.length + 1 := by grind
   have hyp : ptsLen n ys ≤ ptsLen n xs + 1 := by
     rw [hys, ptsLen_append]; split_ifs
     · simp [ptsLen_nil]
@@ -329,7 +316,7 @@ theorem arcBody_exec (d : Config) (hw : WordsBounded W d) {n : ℕ} {N : NF} {r 
     (by rw [g₄ _ (by decide), g₃ _ (by decide), g₂ _ (by decide), v48])
     (by rw [g₄ _ (by decide), g₃ _ (by decide), g₂ _ (by decide), v50])
     (by rw [g₄ _ (by decide), g₃ _ (by decide), g₂ _ (by decide), v51]) hse hee B₄
-    (by simp only [List.length_append, List.length_singleton]; omega)
+    (by grind)
     (by rw [ptsLen_append, ptE, ptsLen_pt]; omega) (by omega)
   have K₅ := K₄.frame f₅ (by decide)
   have g₅ : ∀ q, Brun q = false → d₅.nreg q = d₄.nreg q := f₅.1
@@ -342,7 +329,7 @@ theorem arcBody_exec (d : Config) (hw : WordsBounded W d) {n : ℕ} {N : NF} {r 
     (h := (N.arc j).e.hgt)
     e₅.wb_right K₅ v72
     (by rw [g₅ _ (by decide), g₄ _ (by decide), g₃ _ (by decide), g₂ _ (by decide), v51]) B₅
-    (by simp only [List.length_append, List.length_singleton]; omega)
+    (by grind)
     (by simp only [ptsLen_append, ptE, ptsLen_pt]; omega)
     (by split_ifs <;> [have := Nat.mod_lt ((N.arc j).e.edge + n - 1) hE.hn0; skip] <;> omega)
   have K₆ := K₅.frame f₆ (by decide)
@@ -361,22 +348,20 @@ theorem arcBody_exec (d : Config) (hw : WordsBounded W d) {n : ℕ} {N : NF} {r 
   refine ⟨d₇, k₁ + (k₂ + (k₃ + (k₄ + (k₅ + (k₆ + (1 + 0)))))),
     .seq e₁ (.seq e₂ (.seq e₃ (.seq e₄ (.seq e₅ (.seq e₆ (.seq e₇ (.skip e₇.wb_right))))))),
     by omega, ?_, ?_, fun a ha => ?_, ?_⟩
-  · simp only [hd₇, Programs.Config.nreg_mk, Machine.upd_same, r41, K₆.one]
+  · simp [hd₇, Programs.Config.nreg_mk, r41, K₆.one]
   · have e : pre li n N r (t + 1) = ys ++ [ptE li n (N.arc j).s.edge (N.arc j).s.hgt] ++
         runItems li n (N.arc j).s (N.arc j).e ++
         [ptE li n (if atVtx li n (N.arc j).e then ((N.arc j).e.edge + n - 1) % n
           else (N.arc j).e.edge) (N.arc j).e.hgt] := by
       rw [pre_succ, hys]
-      simp only [arcIt, arcItems, List.append_assoc]
+      simp [arcIt, arcItems, List.append_assoc]
       rfl
     rw [e]; exact B₇
-  · show d₆.nmem a = d.nmem a
-    rw [m₆ a (by simp only [List.length_append]; omega), m₅ a (by simp only [List.length_append]; omega),
-      m₄ a (by omega), m₃ a (by omega), m₂, m₁]
+  · grind
   · refine ((((((sub_Bdyn ?_ f₁).trans (sub_Bdyn ?_ f₂)).trans (sub_Bdyn ?_ f₃)).trans
       (sub_Bdyn ?_ f₄)).trans (sub_Bdyn ?_ f₅)).trans (sub_Bdyn ?_ f₆)).trans (sub_Bdyn ?_ f₇) <;>
       intro q hq <;>
-      simp only [Bld, Bpart, Bjun, Bem, Brun, Bool.or_eq_true, decide_eq_true_eq] at hq <;> omega
+      simp [Bld, Bpart, Bjun, Bem, Brun] at hq <;> omega
 
 end exec
 

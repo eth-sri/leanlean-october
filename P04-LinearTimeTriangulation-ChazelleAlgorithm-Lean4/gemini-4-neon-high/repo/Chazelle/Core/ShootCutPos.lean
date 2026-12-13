@@ -68,9 +68,9 @@ theorem vtxPt_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) (d : Config) (hw : Wor
   have g₁ : ∀ x, (x < 150060 ∨ 150080 ≤ x) → d₁.nreg x = d.nreg x := fun x hx =>
     fr₁.1 x (bloc_false hx)
   have hlo : Hh + 3 + 3 * r < A₀ := by omega
-  have e67 : d₁.nreg 150067 = m₀ (Hh + 1 + 3 * r) := by rw [h67, hm _ (by omega)]
-  have e68 : d₁.nreg 150068 = m₀ (Hh + 2 + 3 * r) := by rw [h68, hm _ (by omega)]
-  have e69 : d₁.nreg 150069 = m₀ (Hh + 3 + 3 * r) := by rw [h69, hm _ (by omega)]
+  have e67 : d₁.nreg 150067 = m₀ (Hh + 1 + 3 * r) := by grind
+  have e68 : d₁.nreg 150068 = m₀ (Hh + 2 + 3 * r) := by grind
+  have e69 : d₁.nreg 150069 = m₀ (Hh + 3 + 3 * r) := by simp_all
   obtain ⟨hit, hc2⟩ := NFLoc.hostAt_item S.hH hr
   have hsucc := NFLoc.preLen_succ P.n H hr
   have hwf := S.hwf _ (List.getElem_mem hr)
@@ -105,12 +105,12 @@ theorem vtxPt_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) (d : Config) (hw : Wor
     exact ⟨d₂, _, sp, ex, by omega, exec_frameB ex wr_vtxPt, hin, hlt, hwalk sp hsp⟩
   by_cases hc0 : d₁.nreg 150067 < d₁.nreg 150091
   · -- a run
-    have hk0 : m₀ (Hh + 1 + 3 * r) = 0 := by rw [← e67]; omega
+    have hk0 : m₀ (Hh + 1 + 3 * r) = 0 := by omega
     set a := m₀ (Hh + 2 + 3 * r)
     set ℓ := m₀ (Hh + 3 + 3 * r)
     have hrun : H[r] = .run a ℓ := by rw [hit, hk0]; rfl
     rw [hrun] at hwf hsucc hpts
-    simp only [NFLoc.itemCnt] at hsucc
+    simp [NFLoc.itemCnt] at hsucc
     obtain ⟨ha, hℓ⟩ := hwf
     set t := u - NFLoc.preLen P.n H r
     have ht : t ≤ ℓ := by omega
@@ -120,25 +120,25 @@ theorem vtxPt_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) (d : Config) (hw : Wor
               (.instr (.subN 150046 150075 150027)))
             (.instr (.constN 150045 0)))) d₁ d₂ k₂ ∧ k₂ ≤ 5 ∧
         d₂.nreg 150045 = 0 ∧ d₂.nreg 150046 = (a + t) % P.n := by
-      refine spec_seq (spec_instr (Exec.addN w₁ _ _ _ (by rw [e68, h66]; omega)) fun w' => ?_)
+      refine spec_seq (spec_instr (Exec.addN w₁ _ _ _ (by omega)) fun w' => ?_)
       by_cases hlt : a + t < P.n
-      · refine spec_seq (spec_ifLtN_true (by config_simp; rw [e68, h66, b27]; exact hlt)
+      · refine spec_seq (spec_ifLtN_true (by config_omega)
           (spec_instr (Exec.copyN w' _ _) fun w'' => ?_))
         refine spec_instr (Exec.constN w'' _ _ (by omega)) fun _ => ⟨by omega, by config_simp, ?_⟩
         config_simp; rw [e68, h66, Nat.mod_eq_of_lt hlt]
-      · refine spec_seq (spec_ifLtN_false (by config_simp; rw [e68, h66, b27]; exact hlt)
+      · refine spec_seq (spec_ifLtN_false (by config_omega)
           (spec_instr (Exec.subN w' _ _ _) fun w'' => ?_))
         refine spec_instr (Exec.constN w'' _ _ (by omega)) fun _ => ⟨by omega, by config_simp, ?_⟩
         config_simp
         rw [e68, h66, b27, Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
     exact fin d₂ (k₂ + 1) (.vtx ((a + t) % P.n)) (.ifLtN_true hc0 ex₂) (by omega) ⟨o45, o46⟩
-      (Nat.mod_lt _ (by have := S.hn; omega)) (by rw [hpts, NFLoc.run_pts_getElem? _ _ _ ht])
+      (Nat.mod_lt _ (by omega)) (by rw [hpts, NFLoc.run_pts_getElem? _ _ _ ht])
   · have hk1 : 1 ≤ m₀ (Hh + 1 + 3 * r) := by rw [← e67]; omega
     rcases hH : H[r] with ⟨a, ℓ⟩ | x
     · exfalso; rw [hit] at hH; unfold NFLoc.itemOf at hH; rw [ite_eq_right (by omega)] at hH
       split_ifs at hH
     rw [hH] at hwf hsucc hpts
-    simp only [NFLoc.itemCnt] at hsucc
+    simp [NFLoc.itemCnt] at hsucc
     have ht0 : u - NFLoc.preLen P.n H r = 0 := by omega
     rw [ht0] at hpts
     have hsp : (H.pts P.n)[u]? = some x := by rw [hpts]; rfl
@@ -150,9 +150,7 @@ theorem vtxPt_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) (d : Config) (hw : Wor
       obtain ⟨d₂, k₂, ex₂, hk₂, o45, o46⟩ : ∃ d₂ k₂, Exec P W
           (block [.constN 150045 0, .copyN 150046 150068]) d₁ d₂ k₂ ∧ k₂ = 2 ∧
           d₂.nreg 150045 = 0 ∧ d₂.nreg 150046 = m₀ (Hh + 2 + 3 * r) := by
-        exec_block
-        all_goals first | omega | skip
-        exact ⟨rfl, by config_simp, by config_simp; exact e68⟩
+        exec_block_auto
       rw [hx] at hsp hwf
       exact fin d₂ _ (.vtx (m₀ (Hh + 2 + 3 * r))) (.ifLtN_false hc0 (.ifLtN_true hc1 ex₂))
         (by omega) ⟨o45, o46⟩ hwf hsp
@@ -164,9 +162,7 @@ theorem vtxPt_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) (d : Config) (hw : Wor
           (block [.constN 150045 1, .copyN 150046 150068, .copyN 150047 150069]) d₁ d₂ k₂ ∧
           k₂ = 3 ∧ d₂.nreg 150045 = 1 ∧ d₂.nreg 150046 = m₀ (Hh + 2 + 3 * r) ∧
           d₂.nreg 150047 = m₀ (Hh + 3 + 3 * r) := by
-        exec_block
-        all_goals first | omega | skip
-        exact ⟨rfl, by config_simp, by config_simp; exact e68, by config_simp; exact e69⟩
+        exec_block_auto
       rw [hx] at hsp hwf
       exact fin d₂ _ (.onEdge (m₀ (Hh + 2 + 3 * r)) (m₀ (Hh + 3 + 3 * r)))
         (.ifLtN_false hc0 (.ifLtN_false hc1 ex₂)) (by omega) ⟨o45, o46, o47⟩ hwf hsp
@@ -192,17 +188,15 @@ theorem dirP_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {MD : ℕ} (hD : ChainD
       (block [.copyN 50000 150000, .copyN 50002 150049]) d d₁ k₁ ∧ k₁ = 2 ∧
       d₁.nreg 50000 = MD ∧ d₁.nreg 50002 = p ∧
       (∀ r, r ≠ 50000 → r ≠ 50002 → d₁.nreg r = d.nreg r) ∧ d₁.nmem = d.nmem := by
-    exec_block
-    refine ⟨rfl, by config_simp; exact h00, by config_simp; exact h49, fun r h1 h2 => ?_, rfl⟩
-    simp only [upd]; split_ifs <;> first | rfl | omega
+    exec_block_grind
   have hC : ChainDescAt d₁.nmem (d₁.nreg 50000 + 1) (Qof P) H C := by
     rw [o0, m₁]
     exact chainDesc_agree' hD (by omega) (by rw [hHh]; exact le_trans S.hHA le_rfl)
-      (fun a ha => hm a (by have := S.hHA; rw [hHh] at *; omega))
+      (fun a ha => hm a (by omega))
   obtain ⟨d₂, k₂, e₂, hk₂, fr₂, o₂⟩ := NFLoc.chainDir_exec (P := P) S.hG (by omega) d₁ e₁.wb_right
     hC (by rw [o0]; have := S.hAW; omega)
     (by rw [o0, m₁, hm _ (by omega), hHh]; have := S.hHA; have := S.hAW; omega) S.hwf S.hs
-    (by rw [hN]; omega) (by rw [o2]; exact hp)
+    (by omega) (by omega)
   have e₃ := Exec.copyN (P := P) e₂.wb_right 150059 10502
   refine ⟨_, k₁ + (k₂ + 1), .seq e₁ (.seq e₂ e₃), by have := S.hlen; omega, ?_,
     fun r h1 h2 h3 h4 => ?_, ?_⟩
@@ -213,13 +207,7 @@ theorem dirP_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {MD : ℕ} (hD : ChainD
 
 theorem dirOf_eq_zero {a b : ℝ} : NFLoc.dirOf a b = 0 ↔ a = b := by
   unfold NFLoc.dirOf
-  constructor
-  · intro h; split_ifs at h with h1 h2 <;> first | omega | (exact le_antisymm (not_lt.1 h2) (not_lt.1 h1))
-  · rintro rfl; simp
-
-/-- **Is the parameter of the position `⟨p, j + 1⟩` positive?** (`6 ≤ p ≤ 2m + 6`): `150089`
-is `1` iff the walk edge is not horizontal and the height of `Q.vtx j` differs from the height of
-the start of the edge. -/
+  grind
 theorem posP_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {MD : ℕ}
     (hD : ChainDescAt m₀ (MD + 1) (Qof P) H C) (hMD : MD + 6 ≤ A₀) (hHh : m₀ (MD + 1) = Hh)
     (d : Config) (hw : WordsBounded W d) (hm : ∀ a, a < A₀ → d.nmem a = m₀ a)
@@ -248,10 +236,10 @@ theorem posP_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {MD : ℕ}
       rw [g₁ 150091 (by omega) (by omega) (by omega), R.h91, o59] at h59; omega
     have e₂ := Exec.constN (P := P) w₁ 150089 0 (by omega)
     refine hfin _ _ (by unfold posP; exact .seq ex₁ (.ifLtN_true h59 e₂)) (by omega) ?_
-      (by config_simp <;> omega)
+      (by simp)
     config_simp
     rw [dirOf_eq_zero] at hz
-    simp only [zero_ne_one, false_iff, not_and, not_not]
+    simp [zero_ne_one, false_iff, not_not]
     intro h; exact absurd hz h
   · have hnz : NFLoc.dirOf ((chainModel C).wa p).2 ((chainModel C).wb p).2 ≠ 0 := by
       rw [g₁ 150091 (by omega) (by omega) (by omega), R.h91, o59] at h59; omega
@@ -259,12 +247,12 @@ theorem posP_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {MD : ℕ}
     have e₂ := Exec.copyN (P := P) w₁ 150044 150049
     set d₂ := ({ d₁ with nreg := upd d₁.nreg 150044 (d₁.nreg 150049) } : Config) with hd₂
     have g₂ : ∀ r, 150000 ≤ r → r < 150100 → r ≠ 150059 → r ≠ 150044 → d₂.nreg r = d.nreg r :=
-      fun r h1 h2 h3 h4 => by simp only [hd₂, upd]; rw [ite_eq_right h4]; exact g₁ r h1 h2 h3
+      fun r h1 h2 h3 h4 => by simp [hd₂, upd]; rw [ite_eq_right h4]; exact g₁ r h1 h2 h3
     have R₂ : ChainRegs C (H.pts P.n).length Hh d₂ := R.of_frame fun r hr => g₂ r (by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; omega) (by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; omega) (by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; omega) (by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; omega)
+      simp at hr; omega) (by
+      simp at hr; omega) (by
+      simp at hr; omega) (by
+      simp at hr; omega)
     obtain ⟨d₃, k₃, sp, ex₃, hk₃, fr₃, in₃, lt₃, ev₃⟩ := vtxPt_exec S d₂ e₂.wb_right
       (fun a ha => by rw [show d₂.nmem = d₁.nmem from rfl, m₁]; exact hm a ha) R₂
       (by rw [g₂ _ (by omega) (by omega) (by omega) (by omega), h27])
@@ -289,7 +277,7 @@ theorem posP_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {MD : ℕ}
     have e₆ := Exec.copyN (P := P) ex₅.wb_right 150089 10502
     set d₆ := ({ d₅ with nreg := upd d₅.nreg 150089 (d₅.nreg 10502) } : Config) with hd₆
     have o89 : d₆.nreg 150089 = NFLoc.dirOf ((chainModel C).W.vtx p).2 ((Qof P).vtx j).2 := by
-      simp only [hd₆, upd, ↓reduceIte]; rw [o₅, ev₃]; rfl
+      simp [hd₆, upd]; rw [o₅, ev₃]; rfl
     have c90 : d₆.nreg 150090 = 0 := by
       simp only [hd₆, upd]; rw [ite_eq_right (by omega), fr₅.1 _ (by decide), r₄]
     have w₆ := e₆.wb_right
@@ -302,16 +290,16 @@ theorem posP_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {MD : ℕ}
     by_cases hy : ((chainModel C).W.vtx p).2 = ((Qof P).vtx j).2
     · have hz : d₆.nreg 150089 = 0 := by rw [o89, dirOf_eq_zero]; exact hy
       have ht : ¬ d₆.nreg 150090 < d₆.nreg 150089 := by omega
-      refine hfin d₆ _ (ex_pre d₆ 2 (.ifLtN_false ht (.skip w₆))) (by have := S.hlen; omega)
+      refine hfin d₆ _ (ex_pre d₆ 2 (.ifLtN_false ht (.skip w₆))) (by omega)
         ?_ (by omega)
-      rw [hz]; simp only [zero_ne_one, false_iff, not_and, not_not]; intro _; exact hy
+      rw [hz]; simp [zero_ne_one, false_iff, not_not]; intro _; exact hy
     · have hz : d₆.nreg 150089 ≠ 0 := by rw [o89, Ne, dirOf_eq_zero]; exact hy
       have ht : d₆.nreg 150090 < d₆.nreg 150089 := by omega
       have e₇ := Exec.constN (P := P) w₆ 150089 1 (by omega)
-      refine hfin _ _ (ex_pre _ 2 (.ifLtN_true ht e₇)) (by have := S.hlen; omega) ?_
-        (by config_simp <;> omega)
+      refine hfin _ _ (ex_pre _ 2 (.ifLtN_true ht e₇)) (by omega) ?_
+        (by config_omega)
       config_simp
-      exact ⟨fun _ => ⟨hnz, hy⟩, fun _ => trivial⟩
+      simp_all
 
 /-- **Is the start before the end** (both on the walk edge `p`, height codes `h₁, h₂ ≥ 1`)?
 `150089` is `1` iff the edge is not horizontal and the heights of `Q.vtx (h₁ - 1)` and
@@ -343,15 +331,15 @@ theorem keyLess_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {MD : ℕ}
           NFLoc.dirOf ((Qof P).vtx (h₁ - 1)).2 ((Qof P).vtx (h₂ - 1)).2 = D)) ∧
         d'.nreg 150089 ≤ 1 :=
     fun d' k ex hk h1 h2 => ⟨d', k, ex, hk, exec_frameB ex wr_keyLess, h1, h2⟩
-  have b91 : d₁.nreg 150091 = 1 := by rw [g₁ 150091 (by omega) (by omega) (by omega), h91]
+  have b91 : d₁.nreg 150091 = 1 := by simp_all
   by_cases h59 : d₁.nreg 150059 < d₁.nreg 150091
   · have hz : D = 0 := by rw [b91, o59] at h59; omega
     have e₂ := Exec.constN (P := P) w₁ 150089 0 (by omega)
     refine hfin _ _ (by unfold keyLess; exact .seq ex₁ (.ifLtN_true h59 e₂)) (by omega) ?_
-      (by config_simp <;> omega)
+      (by simp)
     config_simp
     rw [hDdef, dirOf_eq_zero] at hz
-    simp only [zero_ne_one, false_iff, not_and]
+    simp [zero_ne_one, false_iff]
     intro h; exact absurd hz h
   · have hnz : D ≠ 0 := by rw [b91, o59] at h59; omega
     have hnz' := hnz
@@ -363,8 +351,7 @@ theorem keyLess_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {MD : ℕ}
       exec_block
       all_goals first | omega | skip
       refine ⟨rfl, ⟨by config_simp, ?_⟩, ⟨by config_simp, ?_⟩, by config_simp; exact o59⟩
-      · config_simp; rw [g₁ 150002 (by omega) (by omega) (by omega), h02, b91]
-      · config_simp; rw [g₁ 150004 (by omega) (by omega) (by omega), h04, b91]
+      all_goals simp_all
     obtain ⟨d₃, k₃, ex₃, hk₃, fr₃, o₃⟩ := NFLoc.dirTail_exec (P := P) S.hG (by omega) d₂
       ex₂.wb_right (show (SymPt.vtx (h₁ - 1)).Lt P.n from by show h₁ - 1 < P.n; omega)
       (show (SymPt.vtx (h₂ - 1)).Lt P.n from by show h₂ - 1 < P.n; omega) a₂ b₂
@@ -381,21 +368,21 @@ theorem keyLess_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {MD : ℕ}
       exact .seq ex₁ (.ifLtN_false h59 (.seq ex₂ (.seq ex₃ e₄)))
     by_cases hlt : d₃.nreg 10502 < d₃.nreg 150059
     · have e₄ := Exec.constN (P := P) w₃ 150089 0 (by omega)
-      refine hfin _ _ (pre _ _ (.ifLtN_true hlt e₄)) (by have := S.hlen; omega) ?_
-        (by config_simp <;> omega)
+      refine hfin _ _ (pre _ _ (.ifLtN_true hlt e₄)) (by omega) ?_
+        (by simp)
       config_simp
-      simp only [zero_ne_one, false_iff, not_and]
+      simp [zero_ne_one, false_iff]
       intro _ h; rw [o10, c59] at hlt; omega
     · by_cases hgt : d₃.nreg 150059 < d₃.nreg 10502
       · have e₄ := Exec.constN (P := P) w₃ 150089 0 (by omega)
         refine hfin _ _ (pre _ _ (.ifLtN_false hlt (.ifLtN_true hgt e₄)))
-          (by have := S.hlen; omega) ?_ (by config_simp <;> omega)
+          (by omega) ?_ (by simp)
         config_simp
-        simp only [zero_ne_one, false_iff, not_and]
+        simp [zero_ne_one, false_iff]
         intro _ h; rw [o10, c59] at hgt; omega
       · have e₄ := Exec.constN (P := P) w₃ 150089 1 (by omega)
         refine hfin _ _ (pre _ _ (.ifLtN_false hlt (.ifLtN_false hgt e₄)))
-          (by have := S.hlen; omega) ?_ (by config_simp <;> omega)
+          (by omega) ?_ (by simp)
         config_simp
         refine ⟨fun _ => ⟨hnz', ?_⟩, fun _ => trivial⟩
         rw [o10, c59] at hlt hgt; omega

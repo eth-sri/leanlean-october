@@ -99,10 +99,7 @@ theorem slack76_cubic (g : ℕ) :
     (g : ℝ) ^ 3 * (2 : ℝ) ^ (-(g : ℝ) / 75) ≤ 34200 ^ 3 * (2 : ℝ) ^ (-(g : ℝ) / 76) := by
   have h := natPow_le_two_rpow 3 5700 (by norm_num) g
   have hpos : 0 ≤ (2 : ℝ) ^ (-(g : ℝ) / 75) := (two_rpow_pos _).le
-  have h' : (g : ℝ) ^ 3 ≤ 34200 ^ 3 * (2 : ℝ) ^ ((g : ℝ) / 5700) := by
-    have e : (2 * ((3 : ℕ) : ℝ) * ((5700 : ℕ) : ℝ)) = 34200 := by norm_num
-    rw [e] at h
-    exact_mod_cast h
+  have h' : (g : ℝ) ^ 3 ≤ 34200 ^ 3 * (2 : ℝ) ^ ((g : ℝ) / 5700) := by linarith
   calc (g : ℝ) ^ 3 * (2 : ℝ) ^ (-(g : ℝ) / 75)
       ≤ (34200 ^ 3 * (2 : ℝ) ^ ((g : ℝ) / 5700)) * (2 : ℝ) ^ (-(g : ℝ) / 75) :=
         mul_le_mul_of_nonneg_right h' hpos
@@ -134,20 +131,9 @@ theorem slack76_linear (g : ℕ) :
 /-- `2^(-λ/5) ≤ 2^(-λ/76)` and `2^(-λ) ≤ 2^(-λ/76)`. -/
 theorem two_rpow_neg_div5_le (g : ℕ) : (2 : ℝ) ^ (-(g : ℝ) / 5) ≤ (2 : ℝ) ^ (-(g : ℝ) / 76) := by
   apply two_rpow_le_two_rpow
-  have : (0 : ℝ) ≤ g := Nat.cast_nonneg g
-  linarith
-
-/-! ### Per-chain cost bounds -/
-
-/-- Lemma 4.1's per-chain time bound (without its constant): `λ² ⌈log₂ λ⌉ 2^(λ(1 - β/3 + 4β²/3))`,
-i.e. `λ² ⌈log₂ λ⌉ 2^((74/75)λ)`. -/
+  grind
 @[expose] noncomputable def lemma41Bound (g : ℕ) : ℝ :=
   (g : ℝ) ^ 2 * (Nat.clog 2 g : ℝ) * (2 : ℝ) ^ ((1 - beta / 3 + 4 * beta ^ 2 / 3) * g)
-
-/-- Lemma 3.6's preprocessing bound (without its constant) for a grade-`g` chain:
-`m ⌈log₂ m⌉ / γ + 1` with `m = 2^g + 1` vertices and `γ = 2^⌈βg⌉`. -/
-@[expose] noncomputable def lemma36PrepBound (g : ℕ) : ℝ :=
-  ((2 : ℝ) ^ g + 1) * (Nat.clog 2 (2 ^ g + 1) : ℝ) / (2 : ℝ) ^ (ceilBeta g) + 1
 
 theorem lemma41Bound_eq (g : ℕ) :
     lemma41Bound g = (g : ℝ) ^ 2 * (Nat.clog 2 g : ℝ) * (2 : ℝ) ^ ((74 / 75 : ℝ) * g) := by
@@ -159,26 +145,7 @@ theorem lemma41Bound_nonneg (g : ℕ) : 0 ≤ lemma41Bound g := by
   have := two_rpow_pos ((74 / 75 : ℝ) * g)
   positivity
 
-/-! ### Processing a grade; the whole up phase -/
-
-/-- Time to process grade `g` (Chazelle p. 516–518), for `n = 2^p + 1`: there are `2^(p-g)`
-chains in grade `g`; for each we pay a constant `c₀` (naive processing of the early grades and
-bookkeeping), `c₁` times Lemma 4.1's bound (computing its canonical submap), and `c₂` times
-Lemma 3.6's preprocessing bound (with `γ = 2^⌈βg⌉`). -/
-@[expose] noncomputable def upGradeCost (c₀ c₁ c₂ : ℝ) (p g : ℕ) : ℝ :=
-  (2 : ℝ) ^ (p - g) * (c₀ + c₁ * lemma41Bound g + c₂ * lemma36PrepBound g)
-
-/-- Total up-phase time: processing grades `0, 1, …, p`. -/
-@[expose] noncomputable def upPhaseCost (c₀ c₁ c₂ : ℝ) (p : ℕ) : ℝ :=
-  ∑ g ∈ range (p + 1), upGradeCost c₀ c₁ c₂ p g
-
-/-- The explicit up-phase per-grade constant `c₀ + 34200³ c₁ + 27 c₂`. -/
-@[expose] noncomputable def upSlackConst (c₀ c₁ c₂ : ℝ) : ℝ := c₀ + 34200 ^ 3 * c₁ + 27 * c₂
-
-/-! ### Lemma 4.1's internal arithmetic -/
-
-/-- **Granularity reset cost in Lemma 4.1 (p. 517).**
-`Σ_{0 ≤ k < λ} 2^(k - ⌈βk⌉) ≤ 10 · 2^((1-β)λ)` (the paper: `O(2^(λ(1-β)))`). -/
+/-- **Granularity reset cost in Lemma 4.1 (p. 517).** -/
 theorem resetCost_le (lam : ℕ) :
     ∑ k ∈ range lam, (2 : ℝ) ^ (k - ceilBeta k) ≤ 10 * (2 : ℝ) ^ ((1 - beta) * lam) := by
   set r := (2 : ℝ) ^ ((4 : ℝ) / 5) with hr
@@ -191,40 +158,21 @@ theorem resetCost_le (lam : ℕ) :
     rw [beta_eq] at this
     linarith
   refine le_trans (Finset.sum_le_sum hterm) ?_
-  -- r ≥ 2^(1/5) ≥ 1 + 1/10
   have hu := sub_one_ge_of_pow_eq_two (N := 5) (by norm_num) (Real.rpow_nonneg (by norm_num) _)
     (two_rpow_one_div_pow 5 (by norm_num))
   have hr1 : (2 : ℝ) ^ ((1 : ℝ) / ((5 : ℕ) : ℝ)) ≤ r := by
     rw [hr]; apply two_rpow_le_two_rpow; norm_num
-  have hr11 : 1 + 1 / 10 ≤ r := by push_cast at hu hr1 ⊢; linarith
+  have hr11 : 1 + 1 / 10 ≤ r := by linarith
   have hr0 : 1 < r := by linarith
   rw [geom_sum_eq hr0.ne']
   have hrl : r ^ lam = (2 : ℝ) ^ ((1 - beta) * lam) := by
     rw [hr, ← Real.rpow_mul_natCast (by norm_num), beta_eq]
-    congr 1
-    ring
+    congr 1; ring
   rw [hrl]
   have hpos : 0 < r - 1 := by linarith
   rw [div_le_iff₀ hpos]
   have h2 : 0 < (2 : ℝ) ^ ((1 - beta) * lam) := two_rpow_pos _
   nlinarith
-
-/-- The time of one merge at grade `λ` (Lemma 3.5 with `f(γ) = λ2^(β²λ/3 + 2βλ/3)`,
-`g(γ) = λ`, `h(γ) = 2^(β²λ)`, input curves with `m` vertices in total; p. 518):
-`λ² (m / 2^(βλ)) 2^(β²λ/3 + 2βλ/3) (2^(β²λ) + ⌈log₂ m⌉)`. -/
-@[expose] noncomputable def mergeCost (lam m : ℕ) : ℝ :=
-  (lam : ℝ) ^ 2 * ((m : ℝ) / (2 : ℝ) ^ (beta * lam)) *
-    (2 : ℝ) ^ (beta ^ 2 * lam / 3 + 2 * beta * lam / 3) *
-      ((2 : ℝ) ^ (beta ^ 2 * lam) + (Nat.clog 2 m : ℝ))
-
-/-! ### Lemma 4.1 with the `+1` terms of Lemma 3.5, and the assembled per-chain bound -/
-
-/-- Lemma 3.5's bound for one merge at grade `λ`, keeping the `+1` of `(n₁/γ₁ + n₂/γ₂ + 1)`:
-`λ² (m / 2^(βλ) + 1) 2^(β²λ/3 + 2βλ/3) (2^(β²λ) + ⌈log₂ m⌉)` (the paper drops the `+1`). -/
-@[expose] noncomputable def mergeCostFull (lam m : ℕ) : ℝ :=
-  (lam : ℝ) ^ 2 * ((m : ℝ) / (2 : ℝ) ^ (beta * lam) + 1) *
-    (2 : ℝ) ^ (beta ^ 2 * lam / 3 + 2 * beta * lam / 3) *
-      ((2 : ℝ) ^ (beta ^ 2 * lam) + (Nat.clog 2 m : ℝ))
 
 end
 

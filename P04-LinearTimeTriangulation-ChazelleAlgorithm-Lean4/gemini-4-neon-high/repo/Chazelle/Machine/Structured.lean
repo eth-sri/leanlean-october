@@ -106,25 +106,6 @@ variable {P : Polygon} {c : Config}
 @[simp] theorem effect_mulR (r a b : ℕ) :
     (Instr.mulR r a b).effect P c =
       some { c with rreg := upd c.rreg r (c.rreg a * c.rreg b) } := rfl
-theorem effect_divR (r a b : ℕ) (hb : c.rreg b ≠ 0) :
-    (Instr.divR r a b).effect P c =
-      some { c with rreg := upd c.rreg r (c.rreg a / c.rreg b) } := by
-  simp [effect, hb]
-@[simp] theorem effect_loadR (r a : ℕ) :
-    (Instr.loadR r a).effect P c =
-      some { c with rreg := upd c.rreg r (c.rmem (c.nreg a)) } := rfl
-@[simp] theorem effect_storeR (a r : ℕ) :
-    (Instr.storeR a r).effect P c =
-      some { c with rmem := upd c.rmem (c.nreg a) (c.rreg r) } := rfl
-@[simp] theorem effect_readX (r a : ℕ) :
-    (Instr.readX r a).effect P c =
-      some { c with rreg := upd c.rreg r (P.vtx (c.nreg a)).1 } := rfl
-@[simp] theorem effect_readY (r a : ℕ) :
-    (Instr.readY r a).effect P c =
-      some { c with rreg := upd c.rreg r (P.vtx (c.nreg a)).2 } := rfl
-@[simp] theorem effect_emit (a b d : ℕ) :
-    (Instr.emit a b d).effect P c =
-      some { c with output := c.output ++ [(c.nreg a, c.nreg b, c.nreg d)] } := rfl
 @[simp] theorem effect_halt : (Instr.halt).effect P c = none := rfl
 @[simp] theorem effect_jump (l : ℕ) : (Instr.jump l).effect P c = none := rfl
 @[simp] theorem effect_brLtN (a b l : ℕ) : (Instr.brLtN a b l).effect P c = none := rfl
@@ -133,14 +114,14 @@ theorem effect_divR (r a b : ℕ) (hb : c.rreg b ≠ 0) :
 /-- The effect is insensitive to the program counter. -/
 theorem effect_setPc (ins : Instr) (p : ℕ) :
     ins.effect P { c with pc := p } = (ins.effect P c).map (fun c' => { c' with pc := p }) := by
-  cases ins <;> simp only [effect, Option.map_some, Option.map_none]
+  cases ins <;> simp [effect, Option.map_some, Option.map_none]
   split <;> simp_all
 
 /-- `step` on a straight-line instruction is `effect` followed by `pc + 1`. -/
 theorem step_eq_effect {prog : Program} {ins : Instr} (h : prog[c.pc]? = some ins)
     (hs : ins.IsStraight) :
     step prog P c = (ins.effect P c).map (fun c' => { c' with pc := c.pc + 1 }) := by
-  cases ins <;> simp only [step, effect, h, Option.map_some, Option.map_none] <;>
+  cases ins <;> simp [step, effect, h, Option.map_some, Option.map_none] <;>
     first
     | rfl
     | (split <;> rfl)
@@ -373,16 +354,8 @@ theorem mulR (r a b : ℕ) :
     Exec P W (.instr (.mulR r a b)) c { c with rreg := upd c.rreg r (c.rreg a * c.rreg b) } 1 :=
   .instr (by simp) rfl hw hw
 
-theorem divR (r a b : ℕ) (hb : c.rreg b ≠ 0) :
-    Exec P W (.instr (.divR r a b)) c { c with rreg := upd c.rreg r (c.rreg a / c.rreg b) } 1 :=
-  .instr (by simp) (Instr.effect_divR r a b hb) hw hw
-
 theorem loadR (r a : ℕ) :
     Exec P W (.instr (.loadR r a)) c { c with rreg := upd c.rreg r (c.rmem (c.nreg a)) } 1 :=
-  .instr (by simp) rfl hw hw
-
-theorem storeR (a r : ℕ) :
-    Exec P W (.instr (.storeR a r)) c { c with rmem := upd c.rmem (c.nreg a) (c.rreg r) } 1 :=
   .instr (by simp) rfl hw hw
 
 theorem readX (r a : ℕ) :
@@ -402,14 +375,12 @@ end instrRules
 
 /-! #### Blocks -/
 
-theorem block_nil {c : Config} (hw : WordsBounded W c) : Exec P W (block []) c c 0 :=
-  .skip hw
+theorem block_nil {c : Config} (hw : WordsBounded W c) : Exec P W (block []) c c 0 := .skip hw
 
-/-- Prepend one instruction to a block: cost `k + 1`. -/
 theorem block_cons {i : Instr} {l : List Instr} {c c₁ c' : Config} {k : ℕ}
     (h₁ : Exec P W (.instr i) c c₁ 1) (h₂ : Exec P W (block l) c₁ c' k) :
-    Exec P W (block (i :: l)) c c' (k + 1) :=
-  (Exec.seq h₁ h₂).cast (Nat.add_comm _ _)
+    Exec P W (block (i :: l)) c c' (k + 1) := by
+  rw [Stmt.block_cons, Nat.add_comm]; exact Exec.seq h₁ h₂
 
 /-! #### Loops with a potential -/
 
@@ -429,10 +400,7 @@ theorem loop_potential (test : Config → Prop) (body loop : Stmt)
   induction hn : Φ c using Nat.strong_induction_on generalizing c with
   | _ n ih =>
     by_cases ht : test c
-    · obtain ⟨c₁, k₁, hb, hI₁, hΦ⟩ := hbody c hc ht
-      obtain ⟨c', k₂, hl, hI', ht', hk₂⟩ := ih (Φ c₁) (by omega) hI₁ rfl
-      exact ⟨c', k₁ + 2 + k₂, htrue c c₁ c' k₁ k₂ ht hb hl, hI', ht', by omega⟩
-    · exact ⟨c, 2, hfalse c ht (hI c hc), hc, ht, by omega⟩
+    all_goals grind
 
 /-- Loop rule with a potential for `whileLtN a b body`: total cost `≤ Φ c + 2`. -/
 theorem whileLtN_potential {a b : ℕ} {body : Stmt} (I : Config → Prop) (Φ : Config → ℕ)
@@ -510,12 +478,12 @@ theorem Exec.runsTo {P : Polygon} {W : ℕ} {s : Stmt} {c c' : Config} {k : ℕ}
       exact this
     exact RunsTo.single hw hw' hst
   | @seq s t c c₁ c₂ k₁ k₂ _ _ ih₁ ih₂ =>
-    simp only [compile] at hq
+    simp [compile] at hq
     have h₁ := ih₁ hq.of_append_left
-    have h₂ := ih₂ (hq.of_append_right.cast (by rw [length_compile]))
+    have h₂ := ih₂ (hq.of_append_right.cast (by simp))
     exact (h₁.trans h₂).cast_end (setPc_congr (by rw [codeSize_seq]; omega))
   | @ifLtN_true a b t e c c' k ht _ ih =>
-    simp only [compile] at hq
+    simp [compile] at hq
     have h0 : q[base]? = some (.brLtN a b (base + 2 + codeSize e)) := hq.head
     have hqt : SubAt (compile t (base + 2 + codeSize e)) q (base + 2 + codeSize e) :=
       hq.tail.of_append_right.tail.cast (by rw [length_compile]; omega)
@@ -526,11 +494,11 @@ theorem Exec.runsTo {P : Polygon} {W : ℕ} {s : Stmt} {c c' : Config} {k : ℕ}
     exact (RunsTo.cons hw hst hrun).cast_end
       (setPc_congr (by rw [codeSize_ifLtN]; omega))
   | @ifLtN_false a b t e c c' k ht _ ih =>
-    simp only [compile] at hq
+    simp [compile] at hq
     have h0 : q[base]? = some (.brLtN a b (base + 2 + codeSize e)) := hq.head
     have hqe : SubAt (compile e (base + 1)) q (base + 1) := hq.tail.of_append_left
     have hj : q[base + 1 + codeSize e]? = some (.jump (base + 2 + codeSize e + codeSize t)) :=
-      hq.tail.of_append_right.cast (by rw [length_compile]) |>.head
+      hq.tail.of_append_right.cast (by simp) |>.head
     have hst : step q P { c with pc := base } = some { c with pc := base + 1 } :=
       step_brLtN_false h0 ht
     have hrun := ih hqe
@@ -541,7 +509,7 @@ theorem Exec.runsTo {P : Polygon} {W : ℕ} {s : Stmt} {c c' : Config} {k : ℕ}
     exact ((RunsTo.cons hw hst hrun).snoc hstj hrun.wb_end).cast_end
       (setPc_congr (by rw [codeSize_ifLtN]; omega))
   | @ifLtR_true a b t e c c' k ht _ ih =>
-    simp only [compile] at hq
+    simp [compile] at hq
     have h0 : q[base]? = some (.brLtR a b (base + 2 + codeSize e)) := hq.head
     have hqt : SubAt (compile t (base + 2 + codeSize e)) q (base + 2 + codeSize e) :=
       hq.tail.of_append_right.tail.cast (by rw [length_compile]; omega)
@@ -552,11 +520,11 @@ theorem Exec.runsTo {P : Polygon} {W : ℕ} {s : Stmt} {c c' : Config} {k : ℕ}
     exact (RunsTo.cons hw hst hrun).cast_end
       (setPc_congr (by rw [codeSize_ifLtR]; omega))
   | @ifLtR_false a b t e c c' k ht _ ih =>
-    simp only [compile] at hq
+    simp [compile] at hq
     have h0 : q[base]? = some (.brLtR a b (base + 2 + codeSize e)) := hq.head
     have hqe : SubAt (compile e (base + 1)) q (base + 1) := hq.tail.of_append_left
     have hj : q[base + 1 + codeSize e]? = some (.jump (base + 2 + codeSize e + codeSize t)) :=
-      hq.tail.of_append_right.cast (by rw [length_compile]) |>.head
+      hq.tail.of_append_right.cast (by simp) |>.head
     have hst : step q P { c with pc := base } = some { c with pc := base + 1 } :=
       step_brLtR_false h0 ht
     have hrun := ih hqe
@@ -567,7 +535,7 @@ theorem Exec.runsTo {P : Polygon} {W : ℕ} {s : Stmt} {c c' : Config} {k : ℕ}
     exact ((RunsTo.cons hw hst hrun).snoc hstj hrun.wb_end).cast_end
       (setPc_congr (by rw [codeSize_ifLtR]; omega))
   | @whileLtN_false a b body c ht hw =>
-    simp only [compile] at hq
+    simp [compile] at hq
     have h0 : q[base]? = some (.brLtN a b (base + 2)) := hq.head
     have h1 : q[base + 1]? = some (.jump (base + 3 + codeSize body)) := hq.tail.head
     have hst : step q P { c with pc := base } = some { c with pc := base + 1 } :=
@@ -581,12 +549,12 @@ theorem Exec.runsTo {P : Polygon} {W : ℕ} {s : Stmt} {c c' : Config} {k : ℕ}
       (setPc_congr (by rw [codeSize_whileLtN]; omega))
   | @whileLtN_true a b body c c₁ c' k₁ k₂ ht _ _ ih₁ ih₂ =>
     have hq' := hq
-    simp only [compile] at hq
+    simp [compile] at hq
     have h0 : q[base]? = some (.brLtN a b (base + 2)) := hq.head
     have hqb : SubAt (compile body (base + 2)) q (base + 2) :=
       hq.tail.tail.of_append_left.cast (by omega)
     have hj : q[base + 2 + codeSize body]? = some (.jump base) :=
-      hq.tail.tail.of_append_right.cast (by rw [length_compile]) |>.head
+      hq.tail.tail.of_append_right.cast (by simp) |>.head
     have hst : step q P { c with pc := base } = some { c with pc := base + 2 } :=
       step_brLtN_true h0 ht
     have hrun := ih₁ hqb
@@ -596,7 +564,7 @@ theorem Exec.runsTo {P : Polygon} {W : ℕ} {s : Stmt} {c c' : Config} {k : ℕ}
     have hw : WordsBounded W { c with pc := base } := hrun.wb_start
     exact (((RunsTo.cons hw hst hrun).snoc hstj hrun.wb_end).trans hrest).cast (by omega)
   | @whileLtR_false a b body c ht hw =>
-    simp only [compile] at hq
+    simp [compile] at hq
     have h0 : q[base]? = some (.brLtR a b (base + 2)) := hq.head
     have h1 : q[base + 1]? = some (.jump (base + 3 + codeSize body)) := hq.tail.head
     have hst : step q P { c with pc := base } = some { c with pc := base + 1 } :=
@@ -610,12 +578,12 @@ theorem Exec.runsTo {P : Polygon} {W : ℕ} {s : Stmt} {c c' : Config} {k : ℕ}
       (setPc_congr (by rw [codeSize_whileLtR]; omega))
   | @whileLtR_true a b body c c₁ c' k₁ k₂ ht _ _ ih₁ ih₂ =>
     have hq' := hq
-    simp only [compile] at hq
+    simp [compile] at hq
     have h0 : q[base]? = some (.brLtR a b (base + 2)) := hq.head
     have hqb : SubAt (compile body (base + 2)) q (base + 2) :=
       hq.tail.tail.of_append_left.cast (by omega)
     have hj : q[base + 2 + codeSize body]? = some (.jump base) :=
-      hq.tail.tail.of_append_right.cast (by rw [length_compile]) |>.head
+      hq.tail.tail.of_append_right.cast (by simp) |>.head
     have hst : step q P { c with pc := base } = some { c with pc := base + 2 } :=
       step_brLtR_true h0 ht
     have hrun := ih₁ hqb
@@ -638,7 +606,6 @@ theorem runsWithin_of_exec {P : Polygon} {W : ℕ} {s : Stmt} {c' : Config} {k :
   have hh : AtHalt (compile s 0 ++ [Instr.halt]) { c' with pc := codeSize s } := by
     unfold AtHalt
     have : codeSize s = (compile s 0).length := (length_compile s 0).symm
-    show (compile s 0 ++ [Instr.halt])[codeSize s]? = some Instr.halt
     rw [this]
     exact List.getElem?_concat_length
   have := runsWithin_of_runsTo hrun hh

@@ -32,8 +32,6 @@ theorem m2c_regs {r : ℕ} (h : r = m2F ∨ r = m2F + 1 ∨ r = m2F + 2 ∨ r = 
   · exact Or.inr (Or.inr (Or.inl ⟨by simp [m2F, sw], by simp [m2F, sw]⟩))
   · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by simp [r2F, sw], by simp [r2F, sw]⟩)))
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 20000 in
 /-- **Shared and top codes.** -/
 theorem m2cS_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c₀ c)
     (hM : MCtx P W J.right N₂ (c₀.nreg TBR) gMD2 gCD2 (sw 4) c)
@@ -61,7 +59,7 @@ theorem m2cS_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c₀
     (C := J.right) hI (E.ctx2' hI)
     ⟨by simp [sw], by simp [sw], by simp [oPE, sw], by simp [oPE, sw], by simp [oPH, sw],
       by simp [oPH, sw], by simp [oB, sw], by simp [oB, sw]⟩
-    ⟨by simp [m2F, sw], by simp [m2F, sw]⟩ hpe hpp (by rw [hpt]; exact hay') (by omega)) ?_
+    ⟨by simp [m2F, sw], by simp [m2F, sw]⟩ hpe hpp (by grind) (by omega)) ?_
   rintro c₁ hI₁ - hA₁' ⟨hArr, k1, hA1, hm1⟩
   have k1' : ∀ r, bandOf r ∉ oracleBands → ¬ M2R r → r ≠ ALLOC → c₁.nreg r = c.nreg r :=
     fun r h1 h2 h3 => k1 r h1 (fun e => h2 (m2c_regs (Or.inl e)))
@@ -90,7 +88,7 @@ theorem m2cS_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c₀
     have hnf : ¬ FreeAt J.right a (dirOf (c.nreg oB)) := fun hf => by
       obtain ⟨p, t, hpt'⟩ := noArr hf
       exact hf3 hne p t hpt'
-    refine (IRS.ifT (by rw [hK1]; exact hfl) (IRS.reg (r := r2F) (v := 0) hI₁
+    refine (IRS.ifT (by omega) (IRS.reg (r := r2F) (v := 0) hI₁
       (iscr_sw (by simp [r2F, sw]) (by simp [r2F, sw]))
       (Exec.constN hI₁.hw r2F 0 (Nat.zero_le _)))).mono (by omega) ?_
     rintro c₂ rfl
@@ -114,11 +112,11 @@ theorem m2cS_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c₀
       have := harr.2.2.2.2
       rw [neg_neg] at this
       rw [hxa, eB]; exact this
-    refine (IRS.ifF (by rw [hK1]; exact hfl) (m2c_lh_irs E hI₁ hM₁ (e := pE2) (h := pH2)
-      ⟨by simp [pE2, lE, sw], by simp [pE2, lH, sw]⟩ (by simp [pH2, lE, sw]) (by rw [eB]; exact hb)
+    refine (IRS.ifF (by omega) (m2c_lh_irs E hI₁ hM₁ (e := pE2) (h := pH2)
+      ⟨by simp [pE2, lE, sw], by simp [pE2, lH, sw]⟩ (by simp [pH2, lE, sw]) (by omega)
       hpe2 hpp2
-      (posClass_of hpe2 hpp2.1 hpp2.2.1 (by rw [hxa]; exact hay') (Or.inl (by rw [hxa]; exact ha2)))
-      (by rw [hxa]; exact hay') (Or.inl (by rw [hxa]; exact haR'))
+      (posClass_of hpe2 hpp2.1 hpp2.2.1 (by grind) (Or.inl (by grind)))
+      (by grind) (Or.inl (by grind))
       (Gd := FreeAt J.right a (dirOf (c.nreg oB)))
       (fun _ => ⟨hsl, by rw [hxa]; exact ha2⟩) (by omega))).mono le_rfl ?_
     rintro c₂ ⟨hres, hfr⟩
@@ -138,8 +136,6 @@ theorem m2cS_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c₀
       by rw [k2 pE2 (Or.inl rfl), k2 pH2 (Or.inr rfl)]; exact harr⟩⟩,
       EFr.trans efr1 (hfr.mono fun r hr => m2c_M2R_lh' hr)⟩
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 20000 in
 /-- **Wall codes.** -/
 theorem m2cW_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c₀ c)
     (hM : MCtx P W J.right N₂ (c₀.nreg TBR) gMD2 gCD2 (sw 4) c)
@@ -151,14 +147,14 @@ theorem m2cW_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c₀
     IRS P W c₀ (m2cW sh) c
       (3 + (lhRunK (c₀.nreg TLR) (F (c₀.nreg (sw 5))) (c₀.nreg (sw 6)) + 7))
       (fun c' => M2Out P J N₂ (c.nreg oKd) (c.nreg oKk) (c.nreg oB) c' ∧ EFr M2R c c') := by
-  set a := stOrig J (Qof P) N₂ (c.nreg oKd) (c.nreg oKk) (c.nreg oB) with ha
+  set a := stOrig J (Qof P) N₂ (c.nreg oKd) (c.nreg oKk) (c.nreg oB)
   have hok := hD.ok
   obtain ⟨-, ha2, hay, -, hax⟩ := stOrig_facts E.hP E.hNF₂ hok
-  have hb : c.nreg oB ≤ 1 := hok.2.1
-  have hkk : c.nreg oKk < N₂.nChords := (hok.2.2.1 hk).1
+  have hb := hok.2.1
+  have hkk := (hok.2.2.1 hk).1
   obtain ⟨hpe, hpp, hcl, hpt, -, hend⟩ := hpos
-  have hxe : (⟨c.nreg oPE, c.nreg oPH⟩ : WPos) = endPos N₂ (c.nreg oKk) (1 - c.nreg oB) := hend hk
-  have hay' : |a.2| < J.right.radius := hay
+  have hxe := hend hk
+  have hay' := hay
   have hsl := m2c_wall_left E.hNF₂ hkk hb
   rw [← hxe] at hsl
   unfold m2cW
@@ -170,21 +166,19 @@ theorem m2cW_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c₀
   rw [hpt] at hres
   exact ⟨⟨hres, fun h => absurd hk h⟩, hfr.mono fun r hr => m2c_M2R_lh' hr⟩
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 20000 in
 /-- **Task M2: the candidate of `C₂`.** -/
 theorem m2Task : M2Task := by
   refine ⟨m2c, fun D => κGen D + 40000, ?_⟩
   intro sh Bs F X Ok P W c₀ c J N₁ N₂ E hI hM hD hpos hroom
   have hK := m2cK_le (c₀.nreg TLR) (F (c₀.nreg (sw 5))) (c₀.nreg (sw 6))
-  have hK1 : c.nreg K1 = 1 := (E.hK.fix hI).2.1
+  have hK1 := (E.hK.fix hI).2.1
   have hr : c.nreg ALLOC + (m2cK (c₀.nreg TLR) (F (c₀.nreg (sw 5))) (c₀.nreg (sw 6)) + 4) ≤ W :=
     le_trans (Nat.add_le_add_left hK _) hroom
   have hr' : c.nreg ALLOC + m2cK (c₀.nreg TLR) (F (c₀.nreg (sw 5))) (c₀.nreg (sw 6)) ≤ W :=
     le_trans (Nat.add_le_add_left (Nat.le_add_right _ _) _) hr
   unfold m2c
   by_cases h0 : c.nreg oKd < c.nreg K1
-  · refine (IRS.ifT h0 (m2cS_irs E hI hM hD hpos (by rw [hK1] at h0; omega) hr')).mono ?_
+  · refine (IRS.ifT h0 (m2cS_irs E hI hM hD hpos (by omega) hr')).mono ?_
       (fun _ h => h)
     exact le_trans (Nat.add_le_add_left (by norm_num) _) hK
   · have hin : IRS P W c₀ (.ifLtN K1 oKd (m2cS sh) (m2cW sh)) c
@@ -192,7 +186,7 @@ theorem m2Task : M2Task := by
         (fun c' => M2Out P J N₂ (c.nreg oKd) (c.nreg oKk) (c.nreg oB) c' ∧ EFr M2R c c') := by
       by_cases h2 : c.nreg K1 < c.nreg oKd
       · exact IRS.ifT (K := m2cK (c₀.nreg TLR) (F (c₀.nreg (sw 5))) (c₀.nreg (sw 6))) h2
-          (m2cS_irs E hI hM hD hpos (by rw [hK1] at h2; omega) hr')
+          (m2cS_irs E hI hM hD hpos (by omega) hr')
       · have hk1 : c.nreg oKd = 1 := by rw [hK1] at h0 h2; omega
         have hle : 3 + (lhRunK (c₀.nreg TLR) (F (c₀.nreg (sw 5))) (c₀.nreg (sw 6)) + 7) ≤
             m2cK (c₀.nreg TLR) (F (c₀.nreg (sw 5))) (c₀.nreg (sw 6)) := by

@@ -82,8 +82,7 @@ theorem walk_tour (J d : ℕ) (hd : tpos C J + d ≤ 2 * C.m) :
   congr 2
   have h := (bS_add_tpos C J).add_right d
   unfold Nat.ModEq at h
-  rw [← Nat.add_assoc]
-  exact h
+  rwa [← Nat.add_assoc]
 
 theorem box_mod {e : ℕ} (he0 : 1 ≤ e) (he : e ≤ 7) : (2 * C.m + 6 + e) % (2 * C.m + 7) = e - 1 := by
   rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
@@ -116,7 +115,7 @@ theorem walk_after (J e : ℕ) (he : e ≤ 2 * C.m) :
   have h2 : J + (2 * C.m - tpos C J) ≡ bS C [MOD 2 * C.m] := by
     apply Nat.ModEq.add_right_cancel' (tpos C J)
     rw [show J + (2 * C.m - tpos C J) + tpos C J = J + 2 * C.m by omega]
-    calc J + 2 * C.m ≡ J + 0 [MOD 2 * C.m] := Nat.ModEq.add_left J (by simp [Nat.ModEq])
+    calc J + 2 * C.m ≡ J + 0 [MOD 2 * C.m] := Nat.ModEq.add_left J (by simp)
       _ = J := by rw [add_zero]
       _ ≡ bS C + tpos C J [MOD 2 * C.m] := h1.symm
   have h3 := h2.add_right e
@@ -155,7 +154,6 @@ theorem counted_iff_box {p : ℕ} (hp : p < (chainModel C).W.n) :
       C.set_subset_box (C.vertex_mem_set (C.sideIdx_le _ _))⟩
   · rintro ⟨h1, h2⟩
     by_contra hc
-    have hR := C.radius_pos
     rcases (show p ≤ 5 ∨ p = 2 * C.m + 6 by omega) with hp5 | rfl
     · interval_cases p
       · exact slitTop_not_mem_box C h1
@@ -203,19 +201,14 @@ theorem top_eq_of_box (hT : ∀ e, e ≤ ℓ → tourV C J e = tourV C' J' e)
   have h4 := walk_tour C' J' (2 * C'.m - tpos C' J') (by have := tpos_lt C' J'; omega)
   rw [add_zero] at h1 h2
   rw [boxPt_zero] at h1 h2
-  rw [← h1, h3, ← h2, h4, ← hss]
-  exact hT _ hsl
-
-/-- **Case Sh** (the box at the same offset strictly inside the stretch of both walks): the walks
-agree along the tour and the box. -/
+  simp_all
 theorem agree_Sh (hT : ∀ e, e ≤ ℓ → tourV C J e = tourV C' J' e) (hR : C.radius = C'.radius)
     (hℓ : ℓ ≤ 2 * C.m) (hℓ' : ℓ ≤ 2 * C'.m)
     (hss : 2 * C.m - tpos C J = 2 * C'.m - tpos C' J') (hsl : 2 * C.m - tpos C J < ℓ) :
     Agree (chainModel C).W (chainModel C').W (6 + tpos C J) (6 + tpos C' J') (ℓ + 7) := by
   have htop := top_eq_of_box hT hss hsl.le
   have ht := tpos_lt C J
-  have ht' := tpos_lt C' J'
-  set s := 2 * C.m - tpos C J with hs
+  set s := 2 * C.m - tpos C J
   intro d hd
   rcases le_or_gt d s with h1 | h1
   · rw [walk_tour C J d (by omega), walk_tour C' J' d (by omega)]
@@ -242,7 +235,7 @@ theorem agree_G1 (hT : ∀ e, e ≤ ℓ → tourV C J e = tourV C' J' e)
     Agree (chainModel C).W (chainModel C').W (6 + tpos C J) (6 + tpos C' J')
       (2 * C'.m - tpos C' J') := by
   intro d hd
-  rw [walk_tour C J d (by have := tpos_lt C J; omega),
+  rw [walk_tour C J d (by omega),
     walk_tour C' J' d (by have := tpos_lt C' J'; omega)]
   exact hT d (by omega)
 
@@ -254,8 +247,6 @@ theorem agree_G2 (hT : ∀ e, e ≤ ℓ → tourV C J e = tourV C' J' e) (hℓ' 
       ((6 + tpos C J + (2 * C'.m - tpos C' J')) % (chainModel C).W.n)
       ((6 + tpos C' J' + (2 * C'.m - tpos C' J') + 7) % (chainModel C').W.n)
       (ℓ - (2 * C'.m - tpos C' J')) := by
-  have ht := tpos_lt C J
-  have ht' := tpos_lt C' J'
   intro d hd
   rw [Nat.mod_add_mod, Nat.mod_add_mod, Nat.add_assoc (6 + tpos C J),
     walk_tour C J _ (by omega), walk_after C' J' d (by omega)]
@@ -273,8 +264,7 @@ variable (J : Merge.Junction)
 `C` read from the copy of the shared vertex left towards `C₁` (tour position `m₁ + 2 m₂`). -/
 theorem tourV_left {e : ℕ} (he : e ≤ 2 * J.m₁) :
     tourV J.whole (J.m₁ + 2 * J.m₂) e = tourV J.left J.m₁ e := by
-  unfold tourV
-  simp only [Merge.Junction.whole_m, Merge.Junction.left_m]
+  simp [tourV, Merge.Junction.whole_m, Merge.Junction.left_m]
   have h1 := J.one_le_m₁
   have h2 := J.one_le_m₂
   rw [Merge.Junction.whole_vertex]
@@ -294,8 +284,7 @@ theorem tourV_left {e : ℕ} (he : e ≤ 2 * J.m₁) :
 `m₁`). -/
 theorem tourV_right {e : ℕ} (he : e ≤ 2 * J.m₂) :
     tourV J.whole J.m₁ e = tourV J.right 0 e := by
-  unfold tourV
-  simp only [Merge.Junction.whole_m, Merge.Junction.right_m, zero_add]
+  simp [tourV, Merge.Junction.whole_m, Merge.Junction.right_m, zero_add]
   have h1 := J.one_le_m₁
   have h2 := J.one_le_m₂
   rw [Nat.mod_eq_of_lt (show J.m₁ + e < 2 * (J.m₁ + J.m₂) by omega)]
@@ -318,8 +307,7 @@ theorem tourV_right {e : ℕ} (he : e ≤ 2 * J.m₂) :
 
 /-- The shared vertex starts the left tour. -/
 theorem tourV_left_zero : tourV J.left J.m₁ 0 = J.shared := by
-  unfold tourV
-  simp only [Merge.Junction.left_m, add_zero]
+  simp [tourV, Merge.Junction.left_m, add_zero]
   rw [Nat.mod_eq_of_lt (by have := J.one_le_m₁; omega)]
   unfold sideE; rw [ite_eq_left le_rfl]; rfl
 
@@ -327,28 +315,20 @@ theorem tourV_left_zero : tourV J.left J.m₁ 0 = J.shared := by
 theorem tourV_left_end : tourV J.left J.m₁ (2 * J.m₁) = J.shared := by
   have := tourV_left_zero J
   unfold tourV at this ⊢
-  rw [← this]
-  congr 2
-  simp only [Merge.Junction.left_m]
-  rw [show J.m₁ + 2 * J.m₁ = J.m₁ + 0 + 2 * J.m₁ by ring, Nat.add_mod_right]
+  simp_all
 
 /-- The shared vertex starts the right tour. -/
-theorem tourV_right_zero : tourV J.right 0 0 = J.shared := by
-  unfold tourV
-  simp only [add_zero, Nat.zero_mod, Chain.sideE_zero]
-  exact J.right_vertex_zero
+theorem tourV_right_zero : tourV J.right 0 0 = J.shared := by rfl
 
 /-- The shared vertex ends the right tour. -/
 theorem tourV_right_end : tourV J.right 0 (2 * J.m₂) = J.shared := by
-  unfold tourV
-  simp only [zero_add, Merge.Junction.right_m, Nat.mod_self, Chain.sideE_zero]
+  simp [tourV, zero_add, Merge.Junction.right_m, Nat.mod_self, Chain.sideE_zero]
   exact J.right_vertex_zero
 
 /-! ### Where the boxes are -/
 
 /-- If the top of `C` lies strictly inside `C₁`, it is the top of `C₁`. -/
 theorem left_topIdx_eq (h : J.whole.topIdx < J.m₁) : J.left.topIdx = J.whole.topIdx := by
-  have hT := J.whole.topIdx_le
   apply le_antisymm
   · refine J.left.topIdx_min (by rw [Merge.Junction.left_m]; omega) fun i hi => ?_
     rw [Merge.Junction.left_m] at hi
@@ -400,25 +380,16 @@ theorem right_sideBeta_eq (h : J.m₁ < J.whole.topIdx) : J.right.sideBeta = J.w
   have hr : J.right.radius = J.whole.radius := rfl
   have htop : J.right.top = J.whole.top := by
     unfold Chain.top; rw [e, hv, show J.m₁ + (J.whole.topIdx - J.m₁) = J.whole.topIdx by omega]
-  unfold Chain.sideBeta Chain.slitTop
-  rw [htop, e, hv, hv, hr,
-    show J.m₁ + (J.whole.topIdx - J.m₁ + 1) = J.whole.topIdx + 1 by omega,
-    show J.m₁ + (J.whole.topIdx - J.m₁ - 1) = J.whole.topIdx - 1 by omega]
-
-/-- **The box of `C` inside the left stretch is the box of `C₁`**: if the box of the walk of `C`
-lies strictly inside the stretch read from the copy of the shared vertex left towards `C₁`, then
-the box of the walk of `C₁` lies at the same offset of the left tour. -/
+  grind [Chain.sideBeta, Chain.slitTop]
 theorem left_box_eq (h : 2 * J.whole.m - tpos J.whole (J.m₁ + 2 * J.m₂) < 2 * J.m₁) :
     2 * J.left.m - tpos J.left J.m₁ = 2 * J.whole.m - tpos J.whole (J.m₁ + 2 * J.m₂) := by
-  have h1 := J.one_le_m₁
-  have h2 := J.one_le_m₂
   have hT := J.whole.topIdx_le
-  simp only [Merge.Junction.whole_m, Merge.Junction.left_m] at hT h ⊢
+  simp [Merge.Junction.whole_m, Merge.Junction.left_m] at hT h ⊢
   unfold tpos bS Chain.sideS at *
-  simp only [Merge.Junction.whole_m, Merge.Junction.left_m] at *
+  simp [Merge.Junction.whole_m, Merge.Junction.left_m] at *
   -- the top of `C` is inside `C₁`
   have hTl : J.whole.topIdx < J.m₁ := by
-    cases hb : J.whole.sideBeta <;> simp only [hb, Bool.false_eq_true, ↓reduceIte] at h
+    cases hb : J.whole.sideBeta <;> simp [hb] at h
     · by_contra hc
       rw [Nat.mod_eq_sub_mod (show 2 * (J.m₁ + J.m₂) ≤
           J.m₁ + 2 * J.m₂ + 2 * (J.m₁ + J.m₂) - (2 * (J.m₁ + J.m₂) - J.whole.topIdx) by omega),
@@ -429,7 +400,7 @@ theorem left_box_eq (h : 2 * J.whole.m - tpos J.whole (J.m₁ + 2 * J.m₂) < 2 
         Nat.mod_eq_of_lt (by omega)] at h
       omega
   rw [left_sideBeta_eq J hTl, left_topIdx_eq J hTl]
-  cases hb : J.whole.sideBeta <;> simp only [Bool.false_eq_true, ↓reduceIte] at h ⊢
+  cases hb : J.whole.sideBeta <;> simp at h ⊢
   · rw [Nat.mod_eq_of_lt (show J.m₁ + 2 * J.m₂ + 2 * (J.m₁ + J.m₂) -
         (2 * (J.m₁ + J.m₂) - J.whole.topIdx) < 2 * (J.m₁ + J.m₂) by omega),
       Nat.mod_eq_of_lt (show J.m₁ + 2 * J.m₁ - (2 * J.m₁ - J.whole.topIdx) < 2 * J.m₁ by omega)]
@@ -445,8 +416,6 @@ theorem left_box_eq (h : 2 * J.whole.m - tpos J.whole (J.m₁ + 2 * J.m₂) < 2 
 /-- **The box of `C` inside the right stretch is the box of `C₂`.** -/
 theorem right_box_eq (h : 2 * J.whole.m - tpos J.whole J.m₁ < 2 * J.m₂) :
     2 * J.right.m - tpos J.right 0 = 2 * J.whole.m - tpos J.whole J.m₁ := by
-  have h1 := J.one_le_m₁
-  have h2 := J.one_le_m₂
   have hT := J.whole.topIdx_le
   simp only [Merge.Junction.whole_m, Merge.Junction.right_m] at hT h ⊢
   unfold tpos bS Chain.sideS at *

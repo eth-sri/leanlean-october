@@ -54,7 +54,7 @@ theorem asm_junction {m m' : ℕ → ℕ} {b0 b1 b2 E E' : ℕ} {H : Host} {J : 
   have hb : m' b2 = m b2 := he _ (by have := ww.1; omega)
   rw [hb] at hH'
   obtain ⟨-, -, hEb, -⟩ := ww.2 H J.whole hJ.2.2
-  have hH : HostAt m' (m b2) H := ShotList.hostAt_agree hJ.2.2.1 hEb he
+  have hH := ShotList.hostAt_agree hJ.2.2.1 hEb he
   rw [NFLoc.hostAt_unique hH' hH]
   exact hreg H hJ.2.2.1
 
@@ -71,7 +71,7 @@ theorem st0S_md {c c' : Config} {H : Host} {J : Merge.Junction} (h : SweepEv.St0
     SweepEv.St0S P c' H J := by
   obtain ⟨h90, h91, h92, h93, hJ, hwf, d20, w20, d21, w21, h23, h24, h40, h45, h33, h34, h35,
     -, -, -, -⟩ := h
-  have r : ∀ j, j < 96 → j ≠ 11 → j ≠ 30 → j ≠ 31 → c'.nreg (sw j) = c.nreg (sw j) := hr
+  have r := hr
   obtain ⟨hJ', hwf'⟩ := asm_junction hJ hwf hm hA
   obtain ⟨d20', w20'⟩ := chainDesc_keep w20 d20 hm hA
   obtain ⟨d21', w21'⟩ := chainDesc_keep w21 d21 hm hA
@@ -86,14 +86,7 @@ theorem st0S_md {c c' : Config} {H : Host} {J : Merge.Junction} (h : SweepEv.St0
     by rw [r 33 (by omega) (by omega) (by omega) (by omega), h33],
     by rw [r 34 (by omega) (by omega) (by omega) (by omega), h34],
     by rw [r 35 (by omega) (by omega) (by omega) (by omega), h35], md30, w30, md31, w31⟩
-  · rw [r 0 (by omega) (by omega) (by omega) (by omega), r 1 (by omega) (by omega) (by omega) (by omega),
-      r 2 (by omega) (by omega) (by omega) (by omega)]; exact hJ'
-  · rw [r 0 (by omega) (by omega) (by omega) (by omega), r 1 (by omega) (by omega) (by omega) (by omega),
-      r 2 (by omega) (by omega) (by omega) (by omega)]; exact hwf'
-  · rw [r 20 (by omega) (by omega) (by omega) (by omega)]; exact d20'
-  · rw [r 20 (by omega) (by omega) (by omega) (by omega)]; exact w20'
-  · rw [r 21 (by omega) (by omega) (by omega) (by omega)]; exact d21'
-  · rw [r 21 (by omega) (by omega) (by omega) (by omega)]; exact w21'
+  all_goals simp_all
 
 /-- **`St0S` survives** a step keeping `sw 0 … 99`, the memory below the allocator, and growing
 the allocator. -/
@@ -137,12 +130,12 @@ theorem out_transport {c c' : Config} {J : Merge.Junction} {N₂ : NF}
     rw [hm _ (by omega), hm (rd c bSweep 302 + 3 * j + 1) (by omega),
       hm (rd c bSweep 302 + 3 * j + 2) (by omega)]
   refine ⟨rs, ls, hrl, fun i hi => ?_, hsok, hrw, hll, fun i hi => ?_, hlok, hlw, ?_, fun j hj => ?_⟩
-  · have hi' : i < rd c bSweep 201 := by rw [← hrl]; exact hi
+  · have hi' : i < rd c bSweep 201 := by rwa [← hrl]
     rw [hm _ (by omega), hm (rd c bSweep 200 + 5 * i + 1) (by omega),
       hm (rd c bSweep 200 + 5 * i + 2) (by omega), hm (rd c bSweep 200 + 5 * i + 3) (by omega),
       hm (rd c bSweep 200 + 5 * i + 4) (by omega)]
     exact hrs i hi
-  · have hi' : i < rd c bSweep 301 := by rw [← hll]; exact hi
+  · have hi' : i < rd c bSweep 301 := by rwa [← hll]
     rw [hm _ (by omega), hm (rd c bSweep 300 + 7 * i + 1) (by omega),
       hm (rd c bSweep 300 + 7 * i + 2) (by omega), hm (rd c bSweep 300 + 7 * i + 3) (by omega),
       hm (rd c bSweep 300 + 7 * i + 4) (by omega), hm (rd c bSweep 300 + 7 * i + 5) (by omega),
@@ -150,10 +143,8 @@ theorem out_transport {c c' : Config} {J : Merge.Junction} {N₂ : NF}
     exact hls i hi
   · intro j hj h1 h2 h3
     have := htab j hj h1 h2 h3
-    rw [htabeq j hj]; exact this
-  · rw [hm _ (by omega), hm (rd c bSweep 302 + 3 * j + 1) (by omega),
-      hm (rd c bSweep 302 + 3 * j + 2) (by omega)]
-    exact htw j hj
+    rwa [htabeq j hj]
+  · grind
 
 /-! ## The environment of the answer phase -/
 

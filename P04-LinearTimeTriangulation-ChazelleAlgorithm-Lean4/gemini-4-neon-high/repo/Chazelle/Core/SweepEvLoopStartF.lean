@@ -21,8 +21,6 @@ open OracleQ (sj sk ek succP predP)
 
 @[expose] public section
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 /-- **The region of `N₂` faced at a walk vertex of `C₂`** (the run step of `face`). -/
 theorem face_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
     {Ok : Polygon → Model → Prop} {P : Polygon} {W : ℕ} {c₀ c : Config} {J : Merge.Junction}
@@ -40,11 +38,11 @@ theorem face_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
   rintro c₁ hI₁ - - ⟨j, hj, hl1, hl2, r0, r1, r2, vSE, vSH, vEE, vEH, hm1, hAl1, hk1⟩
   have hK₁ := E.hK.fix hI₁
   have hfe1 : c₁.nreg fE = c.nreg fE :=
-    hk1 _ (not_oracle_sw (by unfold fE sw; norm_num) (by unfold fE sw; norm_num))
-      (Or.inr (by unfold fE sw; norm_num))
+    hk1 _ (not_oracle_sw (by decide) (by decide))
+      (Or.inr (by decide))
   have hfa1 : c₁.nreg fA = c.nreg fA :=
-    hk1 _ (not_oracle_sw (by unfold fA sw; norm_num) (by unfold fA sw; norm_num))
-      (Or.inr (by unfold fA sw; norm_num))
+    hk1 _ (not_oracle_sw (by decide) (by decide))
+      (Or.inr (by decide))
   have hsj := NFLoc.seq_lt hNF hj
   obtain ⟨⟨pps, hse, hsy⟩, ⟨ppe, hee, hey⟩⟩ := arc_end_facts hP₂ hNF hsj
   have hQn : (Qof P).n = P.n := shear_n _ _
@@ -59,8 +57,7 @@ theorem face_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
     (by rw [hAl1]; exact face_room2 hroom)) ?_
   rintro c₂ hI₂ hA₂ hA₂' ⟨v2SE, v2SH, k2, hA2, hm2⟩
   have hK₂ := E.hK.fix hI₂
-  have n2 : ∀ q, bandOf q ∉ oracleBands → q ≠ fSH → q ≠ fO → q ≠ fO + 1 → q ≠ ALLOC →
-      c₂.nreg q = c₁.nreg q := k2
+  have n2 := k2
   have n2' : ∀ q, (q = fEE ∨ q = fEH ∨ q = fE ∨ q = fA ∨ q = lR0 ∨ q = lR1 ∨ q = lR2) →
       c₂.nreg q = c₁.nreg q := by
     intro q hq
@@ -83,8 +80,7 @@ theorem face_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
     (by rw [n2' fEE (by simp), n2' fEH (by simp), vEE, vEH]; exact hey)
     (by have := hA₂'; rw [hAl1] at this; exact face_room3 hroom this)) ?_
   rintro c₃ hI₃ hA₃ hA₃' ⟨v3EE, v3EH, k3, hA3, hm3⟩
-  have n3 : ∀ q, bandOf q ∉ oracleBands → q ≠ fEH → q ≠ fO → q ≠ fO + 1 → q ≠ ALLOC →
-      c₃.nreg q = c₂.nreg q := k3
+  have n3 := k3
   have n3' : ∀ q, (q = fSE ∨ q = fSH ∨ q = fE ∨ q = fA ∨ q = lR0 ∨ q = lR1 ∨ q = lR2 ∨
       q = K0 ∨ q = K1) → c₃.nreg q = c₂.nreg q := by
     intro q hq
@@ -100,30 +96,21 @@ theorem face_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
   refine (faceSel_irs hI₃ hK₃.1).mono le_rfl ?_
   rintro c₄ ⟨v4R, k4, hm4⟩
   -- the values at the selection
-  have eA : c₃.nreg fA = c.nreg fA := by rw [n3' fA (by simp), n2' fA (by simp), hfa1]
-  have eE : c₃.nreg fE = c.nreg fE := by rw [n3' fE (by simp), n2' fE (by simp), hfe1]
-  have eK1 : c₃.nreg K1 = 1 := hK₃.2.1
-  have eSE : c₃.nreg fSE = (N₂.arc (sj N₂ j)).s.edge := by rw [n3' fSE (by simp), v2SE, vSE]
-  have eSH : c₃.nreg fSH = nhgt (chainModel J.right) (Qof P) (N₂.arc (sj N₂ j)).s := by
-    rw [n3' fSH (by simp), v2SH, vSE, vSH]
-  have eEE : c₃.nreg fEE = (N₂.arc (sj N₂ j)).e.edge := by rw [v3EE, n2' fEE (by simp), vEE]
-  have eEH : c₃.nreg fEH = nhgt (chainModel J.right) (Qof P) (N₂.arc (sj N₂ j)).e := by
-    rw [v3EH, n2' fEE (by simp), n2' fEH (by simp), vEE, vEH]
-  have eR0 : c₃.nreg lR0 = (N₂.arc (sj N₂ (predP N₂.arcs.length j))).reg := by
-    rw [n3' lR0 (by simp), n2' lR0 (by simp), r0]
-  have eR1 : c₃.nreg lR1 = (N₂.arc (sj N₂ j)).reg := by
-    rw [n3' lR1 (by simp), n2' lR1 (by simp), r1]
-  have eR2 : c₃.nreg lR2 = (N₂.arc (sj N₂ (succP N₂.arcs.length j))).reg := by
-    rw [n3' lR2 (by simp), n2' lR2 (by simp), r2]
+  have eA : c₃.nreg fA = c.nreg fA := by simp_all
+  have eE : c₃.nreg fE = c.nreg fE := by simp_all
+  have eK1 := hK₃.2.1
+  have eSE : c₃.nreg fSE = (N₂.arc (sj N₂ j)).s.edge := by simp_all
+  have eSH : c₃.nreg fSH = nhgt (chainModel J.right) (Qof P) (N₂.arc (sj N₂ j)).s := by simp_all
+  have eEE : c₃.nreg fEE = (N₂.arc (sj N₂ j)).e.edge := by simp_all
+  have eEH : c₃.nreg fEH = nhgt (chainModel J.right) (Qof P) (N₂.arc (sj N₂ j)).e := by simp_all
+  have eR0 : c₃.nreg lR0 = (N₂.arc (sj N₂ (predP N₂.arcs.length j))).reg := by simp_all
+  have eR1 : c₃.nreg lR1 = (N₂.arc (sj N₂ j)).reg := by simp_all
+  have eR2 : c₃.nreg lR2 = (N₂.arc (sj N₂ (succP N₂.arcs.length j))).reg := by simp_all
   rw [eA, eE, eK1, eSE, eSH, eEE, eEH, eR0, eR1, eR2] at v4R
   -- the key tests
-  have hS : (N₂.arc (sj N₂ j)).s.edge = c.nreg fE ∧
-      nhgt (chainModel J.right) (Qof P) (N₂.arc (sj N₂ j)).s = 0 ↔
-      sk (chainModel J.right) (Qof P) N₂ j = c.nreg fE :=
+  have hS :=
     (key_eq_nat_iff pps (c.nreg fE)).symm
-  have hE : (N₂.arc (sj N₂ j)).e.edge = c.nreg fE ∧
-      nhgt (chainModel J.right) (Qof P) (N₂.arc (sj N₂ j)).e = 0 ↔
-      ek (chainModel J.right) (Qof P) N₂ j = c.nreg fE :=
+  have hE :=
     (key_eq_nat_iff ppe (c.nreg fE)).symm
   have hjP := OracleQ.predP_lt hj
   have hjN := OracleQ.succP_lt hj
@@ -144,7 +131,7 @@ theorem face_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
     · exact face_after_ne hP₂ hNF hfe hj hl1 hl2 (fun h' => h (hE.2 h'))
   · intro a ha
     rw [hm4, hm3 a (by omega), hm2 a (by omega), hm1]
-  · rw [k4 ALLOC (by unfold ALLOC fR sw; norm_num)]; omega
+  · rw [k4 ALLOC (by decide)]; omega
   · intro r hr hFR hra
     have hout' : ¬ (sw 700 ≤ r ∧ r < sw 2200) := fun h => hFR (Or.inl h)
     unfold sw at hout'
@@ -171,7 +158,7 @@ theorem cst_regs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c₀
   obtain ⟨H, -, hst⟩ := E.hst
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, h40, -, -, h34, -⟩ := hst
   have fx : ∀ k, k < 700 → c.nreg (sw k) = c₀.nreg (sw k) := fun k hk =>
-    hI.hin _ (by unfold IFix sw; omega)
+    hI.hin _
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · rw [fx 41 (by norm_num), show sw 41 = sw (40 + 1) from rfl, h40 1 (by norm_num)]; simp [cstR]
   · rw [fx 42 (by norm_num), show sw 42 = sw (40 + 2) from rfl, h40 2 (by norm_num)]; simp [cstR]
@@ -198,7 +185,7 @@ theorem modR_irs {P : Polygon} {W : ℕ} {c₀ c : Config} {dst a b : ℕ} (hI :
   · refine (IRS.instr1 (i := .subN dst a b) hI hd).mono le_rfl ?_
     rintro c' rfl
     refine ⟨?_, fun q hq => by simp [regI, upd_other _ _ _ hq], rfl⟩
-    simp only [regI, upd_same]
+    simp [regI]
     rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
 
 /-! ## A faced region at a computed vertex -/
@@ -213,8 +200,6 @@ def fposK (L T : ℕ) : ℕ := L + (3 + (1 + 30000 * (T + 1)))
 /-- The registers `fpos` may write besides `FR`. -/
 def FPR (r : ℕ) : Prop := FR r ∨ r = zT ∨ r = fE ∨ r = fA
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 /-- **The region faced at a computed vertex.** -/
 theorem fpos_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
     {Ok : Polygon → Model → Prop} {P : Polygon} {W : ℕ} {c₀ c : Config} {J : Merge.Junction}
@@ -242,10 +227,7 @@ theorem fpos_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
       show regB c.nmem l c.nreg zT < 2 * regB c.nmem l c.nreg (sw 34)
       rw [hv, hl _ (by simp [zT, sw]), h34c]; exact hv2)) ?_
   rintro c₂ hI₂ - - ⟨e2, f2, m2⟩
-  have e2' : c₂.nreg fE = v % (chainModel J.right).W.n := by
-    rw [e2]
-    show regB c.nmem l c.nreg zT % regB c.nmem l c.nreg (sw 34) = _
-    rw [hv, hl _ (by simp [zT, sw]), h34c]
+  have e2' : c₂.nreg fE = v % (chainModel J.right).W.n := by simp_all
   refine IRS.seq (K₁ := 1) (IRS.instr1 (i := .constN fA side) hI₂
     ⟨iscr_sw (by simp [fA, sw]) (by simp [fA, sw]), by have := E.hWh; unfold hostWords at this; omega⟩) ?_
   rintro c₃ hI₃ hA₃ - hc₃
@@ -254,19 +236,18 @@ theorem fpos_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
   have e3A : c₃.nreg fA = side := by rw [hc₃]; simp [regI]
   have hA2 : c₂.nreg ALLOC = c.nreg ALLOC := by
     rw [f2 _ (by simp [ALLOC, fE, sw])]
-    show regB c.nmem l c.nreg ALLOC = _
     exact hl _ (by simp [ALLOC, zT, sw])
   have hA3 : c₃.nreg ALLOC = c.nreg ALLOC := by
     rw [hc₃]; simp [regI, upd_other _ _ _ (show ALLOC ≠ fA by simp [ALLOC, fA, sw])]; exact hA2
-  refine (face_irs E hI₃ (by rw [e3E]; exact Nat.mod_lt _ (by have := hv2; omega))
-    (by rw [e3A]; exact hs) (by
+  refine (face_irs E hI₃ (by rw [e3E]; exact Nat.mod_lt _ (by omega))
+    (by omega) (by
       rw [hA3]; generalize 30000 * (c₀.nreg TLR + 1) = Y at hroom ⊢; omega)).mono le_rfl ?_
   rintro c₄ ⟨r4, hb4, ha4, m4, A4, k4⟩
   rw [e3A, e3E] at hb4 ha4
   refine ⟨r4, hb4, ha4, fun r hr hfp hra => ?_, by omega, fun a ha => ?_⟩
   · rw [k4 r hr (fun h => hfp (Or.inl h)) hra]
     rw [hc₃]
-    simp only [regI]
+    simp [regI]
     rw [upd_other _ _ _ (fun h => hfp (Or.inr (Or.inr (Or.inr h)))),
       f2 r (fun h => hfp (Or.inr (Or.inr (Or.inl h))))]
     exact hl r (fun h => hfp (Or.inr (Or.inl h)))

@@ -55,7 +55,7 @@ theorem off_lt_iff (M : Model) (Q : Polygon) {g : ℕ} (hg : g < M.W.n) {x y : W
   · rintro (h | ⟨h, h'⟩)
     · have : (dOf M.W.n g x.edge : ℝ) + 1 ≤ dOf M.W.n g y.edge := by exact_mod_cast h
       linarith
-    · rw [h]; linarith
+    · simp_all
 
 /-- The parameters of two positions on one edge compare like their keys. -/
 theorem param_lt_iff_same_edge (M : Model) (Q : Polygon) {x y : WPos} (he : x.edge = y.edge) :
@@ -75,21 +75,9 @@ theorem param_lt_iff_same_edge (M : Model) (Q : Polygon) {x y : WPos} (he : x.ed
     unfold dirCode
     constructor
     · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
-      · exact Or.inl ⟨by rw [ite_eq_left h1], h2⟩
-      · exact Or.inr ⟨by rw [ite_eq_right (not_lt.2 h1.le), ite_eq_left h1], h2⟩
-    · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
-      · left
-        refine ⟨?_, h2⟩
-        by_contra hc
-        rw [ite_eq_right hc] at h1
-        split_ifs at h1; omega
-      · right
-        have hn : ¬ (M.wa x.edge).2 < (M.wb x.edge).2 := fun h => by rw [ite_eq_left h] at h1; omega
-        rw [ite_eq_right hn] at h1
-        refine ⟨?_, h2⟩
-        by_contra hc
-        rw [ite_eq_right hc] at h1
-        omega
+      · simp_all
+      · grind
+    · grind
 
 
 /-! ## The machine -/
@@ -130,10 +118,10 @@ theorem yLoadX_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
     refine ⟨by omega, ?_, fun r hr => ?_, fun r h1 h2 h3 => ?_, .vtx (h - 1), ⟨by config_simp,
       ?_⟩, by show h - 1 < P.n; omega, ?_⟩
     · exact hE.keep ‹_› rfl (fun r hr => by
-        simp only [envRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-        simp only [upd]; split_ifs <;> first | rfl | omega)
-    · simp only [upd]; split_ifs <;> first | rfl | omega
-    · simp only [upd]; split_ifs <;> first | rfl | omega
+        simp [envRegs] at hr
+        simp [upd]; split_ifs <;> first | rfl | omega)
+    · grind
+    · grind
     · config_simp; rw [hh, hE.r32]
     · obtain ⟨h', rfl⟩ : ∃ h', h = h' + 1 := ⟨h - 1, by omega⟩
       rfl
@@ -174,10 +162,10 @@ theorem yLoadY_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
     refine ⟨by omega, ?_, fun r hr => ?_, fun r h1 h2 h3 => ?_, .vtx (h - 1), ⟨by config_simp,
       ?_⟩, by show h - 1 < P.n; omega, ?_⟩
     · exact hE.keep ‹_› rfl (fun r hr => by
-        simp only [envRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-        simp only [upd]; split_ifs <;> first | rfl | omega)
-    · simp only [upd]; split_ifs <;> first | rfl | omega
-    · simp only [upd]; split_ifs <;> first | rfl | omega
+        simp [envRegs] at hr
+        simp [upd]; split_ifs <;> first | rfl | omega)
+    · grind
+    · grind
     · config_simp; rw [hh, hE.r32]
     · obtain ⟨h', rfl⟩ : ∃ h', h = h' + 1 := ⟨h - 1, by omega⟩
       rfl
@@ -245,8 +233,8 @@ theorem offOut_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c)
   unfold offOut
   exec_block
   all_goals try omega
-  exact ⟨rfl, ⟨by config_simp; omega, by config_simp; exact hp⟩,
-    ⟨by config_simp; omega, by config_simp; exact hq⟩⟩
+  exact ⟨rfl, ⟨by config_omega, by config_simp; exact hp⟩,
+    ⟨by config_omega, by config_simp; exact hq⟩⟩
 
 /-- **Contract of `offCmp`** (at most `11000` steps). -/
 theorem offCmp_meets : Meets offCmp primBands (PrimPre OffIn) (PrimPost OffOut)
@@ -320,13 +308,13 @@ theorem offCmp_meets : Meets offCmp primBands (PrimPre OffIn) (PrimPost OffOut)
     obtain ⟨c₄, k₄, e₄, hk₄, b0, b1⟩ := offOut_exec (P := P) c₃ e₃.wb_right (a := 1) (b := 0)
       le_rfl (by omega) (by omega) (p := off M.W.n g (M.key (Qof P) x) < off M.W.n g
         (M.key (Qof P) y)) (q := off M.W.n g (M.key (Qof P) y) < off M.W.n g (M.key (Qof P) x))
-      (by rw [hlt]; simp [hd1]) (by
+      (by grind) (by
         rw [hgt]; constructor
         · intro h; omega
         · rintro (h | ⟨h, -⟩)
           · omega
           · rw [h] at hd1; omega)
-    exact ⟨c₄, _, .seq eH (.ifLtN_true (by rw [d42, d44]; exact hd1) e₄),
+    exact ⟨c₄, _, .seq eH (.ifLtN_true (by omega) e₄),
       by omega, b0, b1⟩
   have t1 : ¬ c₃.nreg 50142 < c₃.nreg 50144 := hd1
   rw [d42, d44] at hd1
@@ -341,9 +329,9 @@ theorem offCmp_meets : Meets offCmp primBands (PrimPre OffIn) (PrimPost OffOut)
         · rintro (h | ⟨h, -⟩)
           · omega
           · rw [h] at hd2; omega)
-      (by rw [hgt]; simp [hd2])
+      (by grind)
     exact ⟨c₄, _, .seq eH (.ifLtN_false t1
-      (.ifLtN_true (by rw [d42, d44]; exact hd2) e₄)), by omega, b0, b1⟩
+      (.ifLtN_true (by omega) e₄)), by omega, b0, b1⟩
   have t2 : ¬ c₃.nreg 50144 < c₃.nreg 50142 := hd2
   rw [d42, d44] at hd2
   -- the same walk edge
@@ -366,7 +354,7 @@ theorem offCmp_meets : Meets offCmp primBands (PrimPre OffIn) (PrimPost OffOut)
   have hpy := param_lt_iff_same_edge M (Qof P) (x := y) (y := x) hpq.symm
   rw [hlt', hpx]
   rw [hgt', hpy]
-  simp only [x, y] at hpq ⊢
+  simp [x, y] at hpq ⊢
   rw [← hpq]
   -- the direction of the edge
   have e₄ := Exec.copyN (P := P) e₃.wb_right 50002 50201
@@ -378,7 +366,7 @@ theorem offCmp_meets : Meets offCmp primBands (PrimPre OffIn) (PrimPost OffOut)
         rw [upd_same]; exact g3 50201 (by norm_num) (by norm_num)) (by omega)
   rw [← hM] at d₅
   have g5 : ∀ r, 50200 ≤ r → r < 50210 → c₅.nreg r = c₀.nreg r := fun r h1 h2 => by
-    rw [f₅.1 r (by simp only [Bdir, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega), hc₄]
+    rw [f₅.1 r (by simp [Bdir]; omega), hc₄]
     simp only
     rw [upd_other _ _ _ (by omega), g3 r h1 h2]
   have hdl := dirCode_le_two M px
@@ -391,7 +379,7 @@ theorem offCmp_meets : Meets offCmp primBands (PrimPre OffIn) (PrimPost OffOut)
         (dirCode M px = 2 ∧ M.hgtY (Qof P) ⟨px, qy⟩ < M.hgtY (Qof P) ⟨px, qx⟩))
       (q := (dirCode M px = 1 ∧ M.hgtY (Qof P) ⟨px, qy⟩ < M.hgtY (Qof P) ⟨px, qx⟩) ∨
         (dirCode M px = 2 ∧ M.hgtY (Qof P) ⟨px, qx⟩ < M.hgtY (Qof P) ⟨px, qy⟩))
-      (by rw [h0]; simp) (by rw [h0]; simp)
+      (by omega) (by omega)
     exact ⟨c₆, _, .seq eH (.ifLtN_false t1 (.ifLtN_false t2
       (.seq e₄ (.seq e₅ (.ifLtN_true (by rw [hE₅.r32, d₅]; omega) e₆))))), by omega, b0, b1⟩
   have t3 : ¬ c₅.nreg 10502 < c₅.nreg 50032 := hd0
@@ -421,11 +409,11 @@ theorem offCmp_meets : Meets offCmp primBands (PrimPre OffIn) (PrimPost OffOut)
     e₉.wb_right (by decide)).r32
   have B50 : BitIs c₉ 50150 (M.hgtY (Qof P) ⟨px, qx⟩ < M.hgtY (Qof P) ⟨px, qy⟩) := by
     have := BitIs.keep ⟨b₈, t₈⟩ f₉ (by decide)
-    simp only [SignTest] at this
+    simp [SignTest] at this
     rw [vx, vy] at this; exact this
   have B51 : BitIs c₉ 50151 (M.hgtY (Qof P) ⟨px, qy⟩ < M.hgtY (Qof P) ⟨px, qx⟩) := by
     have : BitIs c₉ 50151 _ := ⟨b₉, t₉⟩
-    simp only [SignTest] at this
+    simp [SignTest] at this
     rw [vx, vy] at this; exact this
   have w₉ := e₉.wb_right
   by_cases hd2' : c₉.nreg 50032 < c₉.nreg 10502

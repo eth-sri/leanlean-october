@@ -47,7 +47,6 @@ structure CovTab (m0 : ℕ → ℕ) (lam b D PW T R0 W : ℕ) : Prop where
   wb : b + 2 ^ lam ≤ W
   wR : R0 + 12 * lam + 6 ≤ W
 
-set_option maxHeartbeats 8000000 in
 /-- **One piece of the cover.** -/
 theorem coverBody_exec {c : Config} (hw : WordsBounded W c) {lam b D PW T hp R0 x cnt : ℕ}
     {m0 : ℕ → ℕ} (hR : CovRegs c lam b D PW T hp) (hT : CovTab m0 lam b D PW T R0 W)
@@ -80,7 +79,7 @@ theorem coverBody_exec {c : Config} (hw : WordsBounded W c) {lam b D PW T hp R0 
   -- the entry
   obtain ⟨c2, k2, e2, hk2, hw2, h17, h18, fr2, hm2, hrr2, hrm2, ho2⟩ := entB_exec (P := P) hw1
     (T := T) (g := g) (q := i)
-    (by rw [g1 _ (by unfold AscRG; omega)]; exact r22) h12 (by rw [h13, hq])
+    (by rw [g1 _ (by unfold AscRG; omega)]; exact r22) h12 (by omega)
     (by rw [g1 _ (by unfold AscRG; omega)]; exact r24)
     (by have := hT.hT; have := hT.wR; omega)
     (by rw [hm1, hm _ (by have := hT.hT; omega)]; have := hT.wR; omega)
@@ -130,7 +129,6 @@ theorem coverBody_exec {c : Config} (hw : WordsBounded W c) {lam b D PW T hp R0 
       fr2 r (by unfold AscRG at hr; omega) (by unfold AscRG at hr; omega)
         (by unfold AscRG at hr; omega), g1 r (by tauto)]
 
-set_option maxHeartbeats 8000000 in
 /-- **The cover loop.** -/
 theorem coverS_exec {c : Config} (hw : WordsBounded W c) {lam b D PW T hp R0 a : ℕ}
     (hR : CovRegs c lam b D PW T hp) (hT : CovTab c.nmem lam b D PW T R0 W)
@@ -171,23 +169,18 @@ theorem coverS_exec {c : Config} (hw : WordsBounded W c) {lam b D PW T hp R0 a :
         Wd ++ [(nextG lam b x, x)], a10, ?_, by rw [a14]; simp, by rw [a15]; simp,
         fun k hk => ?_, fun y hy => ?_⟩, ?_⟩
       · rw [List.append_assoc, List.singleton_append, ← cover_of_lt htest]; exact hWd
-      · simp only [List.length_append, List.length_singleton] at hk
+      · simp [List.length_append] at hk
         rcases Nat.lt_or_ge k Wd.length with h | h
         · obtain ⟨b0, b1, b2⟩ := hrec k h
           rw [List.getD_append _ _ _ _ h]
           refine ⟨by rw [hout3 _ (by omega)]; exact b0, fun j h1 h2 => ?_, ?_⟩
-          · rw [hout3 _ (by omega)]; exact b1 j h1 h2
-          · rw [hout3 _ (by omega)]; exact b2
-        · have hk' : k = Wd.length := by omega
-          subst hk'
-          rw [List.getD_append_right _ _ _ _ le_rfl, Nat.sub_self]
-          simpa using hr3
-      · simp only [List.length_append, List.length_singleton] at hy
-        rw [hout3 y (by omega)]; exact hout y (by omega)
+          · grind
+          · grind
+        · grind
+      · grind
       · rw [a10, hx]
         have e := cover_of_lt (lam := lam) htest
-        have hl2 : (cover lam b x).length = (cover lam b (x + 2 ^ nextG lam b x)).length + 1 := by
-          rw [e, List.length_cons]
+        have hl2 : (cover lam b x).length = (cover lam b (x + 2 ^ nextG lam b x)).length + 1 := by simp_all
         rw [hl2, Nat.mul_add, Nat.mul_one]
         omega)
     ⟨hw, fun r _ => rfl, rfl, rfl, rfl, a, [], h10, by simp [hL], by simp [h14], by simp [h15],

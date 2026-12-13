@@ -51,11 +51,7 @@ theorem mirN_eq (C : Chain) (w hc : ℕ) :
   unfold mirN mirPos mirW0 mirW1; split_ifs <;> rfl
 
 /-- The test fails outside the tour range, whatever the code. -/
-theorem not_inT {R m z w : ℕ} (hR : R < 2 * m) (h : w < 6 ∨ 2 * m + 6 ≤ w) : ¬ inT R m z w := by
-  unfold inT
-  by_cases hz : z = 0
-  · rw [ite_eq_left hz]; omega
-  · rw [ite_eq_right hz]; omega
+theorem not_inT {R m z w : ℕ} (hR : R < 2 * m) (h : w < 6 ∨ 2 * m + 6 ≤ w) : ¬ inT R m z w := by grind [inT]
 
 /-! ## The constants -/
 
@@ -93,8 +89,6 @@ theorem redS_exec {P : Polygon} {W : ℕ} {r nr : ℕ} (_hr : r ≠ nr) (c : Con
     ∃ c' k, Exec P W (redS r nr) c c' k ∧ k ≤ 3 ∧
       c'.nreg r = (if c.nreg r < c.nreg nr then c.nreg r else c.nreg r - c.nreg nr) ∧
       FrameB (fun x => decide (x = r)) c c' := by
-  have hwr : wr (fun x => decide (x = r)) (redS r nr) = true := by
-    simp [redS, wr, wrOK]
   unfold redS
   by_cases h : c.nreg r < c.nreg nr
   · exact ⟨c, 1, .ifLtN_true h (.skip hw), by omega, by rw [ite_eq_left h], FrameB.refl _ _⟩
@@ -126,11 +120,7 @@ theorem posInit_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c
   obtain ⟨c₁, k₁, e₁, hk₁, v₁, r₁⟩ : ∃ c₁ k₁, Exec P W (block [.addN 110059 120019 120019,
       .subN 110059 110059 120021, .subN 110059 110059 120021]) c c₁ k₁ ∧ k₁ = 3 ∧
       c₁.nreg 110059 = 4 * m - 2 * S ∧ (∀ r, r ≠ 110059 → c₁.nreg r = c.nreg r) := by
-    exec_block
-    · rw [h2m]; omega
-    · refine ⟨rfl, ?_, fun r hr => ?_⟩
-      · config_simp; rw [h2m, hS]; omega
-      · config_simp; upd_solve
+    exec_block_grind
   obtain ⟨c₂, k₂, e₂, hk₂, v₂, f₂⟩ := redS_exec (P := P) (r := 110059) (nr := 120019) (by decide) c₁
     e₁.wb_right
   obtain ⟨c₃, k₃, e₃, hk₃, v₃, f₃⟩ := redS_exec (P := P) (r := 110059) (nr := 120019) (by decide) c₂
@@ -150,18 +140,7 @@ theorem posInit_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c
         110057 12) 110050 (c₃.nreg 110059 + 6)) 110051 (c₃.nreg 110059 + 11)) 110052
         (c₃.nreg 110059 + 12)) 110053 (c₃.nreg 110059 + 11 + 2 * m)) 110054
         (c₃.nreg 110059 + 12 + 2 * m) := by
-    exec_block
-    · omega
-    · omega
-    · omega
-    · config_simp; omega
-    · config_simp; omega
-    · config_simp; omega
-    · config_simp; rw [g3]; omega
-    · config_simp; rw [g3]; omega
-    · refine ⟨rfl, ?_⟩
-      config_simp
-      rw [g3]
+    exec_block_grind
   refine ⟨c₄, _, .seq e₁ (.seq e₂ (.seq e₃ e₄)), by omega, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · have f₄ := exec_frameB e₄ (B := BPI) (by decide)
     have f₁ := exec_frameB e₁ (B := BPI) (by decide)
@@ -217,8 +196,7 @@ def BPA (r : ℕ) : Bool := decide (110102 ≤ r ∧ r ≤ 110108)
 
 theorem wr_posA : wr BPA posA = true := by decide
 
-theorem sideE_eq_ite (m j : ℕ) : sideE m j = if m < j then 2 * m - j else j := by
-  unfold sideE; split_ifs <;> omega
+theorem sideE_eq_ite (m j : ℕ) : sideE m j = if m < j then 2 * m - j else j := by grind [sideE]
 
 theorem vaS_exec {P : Polygon} {W : ℕ} {n s m S R : ℕ} {c : Config} (hw : WordsBounded W c)
     (hk : PosK n s m S R c) (h1 : 1 ≤ m) (hmn : m < n) (hsn : s < n) (hS : S ≤ 2 * m)
@@ -260,7 +238,7 @@ theorem vaS_exec {P : Polygon} {W : ℕ} {n s m S R : ℕ} {c : Config} (hw : Wo
     · have ht : c₃.nreg 120016 < c₃.nreg 110107 := by rw [hk₃'.rm, hx]; exact h
       have e := Exec.ifLtN_true (P := P) (W := W) (e := .skip)
         (t := .instr (.subN 110107 120019 110107)) ht (Exec.subN w₃ 110107 120019 110107)
-      refine ⟨_, _, e, by omega, ?_, exec_frameB e (by decide)⟩
+      refine ⟨_, _, e, by omega, ?_, exec_frameB e⟩
       rw [ite_eq_left h]; config_simp; rw [hk₃'.twoM, hx]
     · have ht : ¬ c₃.nreg 120016 < c₃.nreg 110107 := by rw [hk₃'.rm, hx]; exact h
       have e := Exec.ifLtN_false (P := P) (W := W) (t := .instr (.subN 110107 120019 110107))
@@ -275,7 +253,7 @@ theorem vaS_exec {P : Polygon} {W : ℕ} {n s m S R : ℕ} {c : Config} (hw : Wo
   obtain ⟨c₆, k₆, e₆, hk₆, v₆, f₆⟩ := redS_exec (P := P) (r := 110102) (nr := 120010) (by decide)
     c₅ e₅.wb_right
   have ex : Exec P W vaS c c₆ _ := .seq e₁ (.seq e₂ (.seq e₃ (.seq e₄ (.seq e₅ e₆))))
-  refine ⟨c₆, _, ex, by omega, exec_frameB ex (by decide), ?_⟩
+  refine ⟨c₆, _, ex, by omega, exec_frameB ex, ?_⟩
   rw [v₆, v₅, hk₅.rn]
   show _ = (s + sideE m ((S + (w - 6)) % (2 * m))) % n
   rw [hxd]
@@ -298,14 +276,14 @@ theorem nzS_exec {P : Polygon} {W : ℕ} {n s m S R : ℕ} {c : Config} (hw : Wo
   rw [hcd] at hh ⊢
   unfold nzS nzN
   have f₁ : FrameB (fun r => decide (r = 110103 ∨ r = 110108)) c c₁ :=
-    exec_frameB e₁ (by decide)
+    exec_frameB e₁
   by_cases h0 : hc = 0
   · have ht : ¬ c₁.nreg 120012 < c₁.nreg 110101 := by rw [hk₁.zero, hh, h0]; exact Nat.lt_irrefl 0
     have e := Exec.ifLtN_false (P := P) (W := W) (t := ifEq 110101 110108 (.instr (.constN 110103 0))
       (.instr (.copyN 110103 110101))) (e := .instr (.constN 110103 0)) ht
       (Exec.constN w₁ 110103 0 (Nat.zero_le _))
     have ex := Exec.seq e₁ e
-    refine ⟨_, _, ex, by omega, exec_frameB ex (by decide), ?_⟩
+    refine ⟨_, _, ex, by omega, exec_frameB ex, ?_⟩
     rw [ite_eq_left (Or.inl h0)]; config_simp
   · have hpos : c₁.nreg 120012 < c₁.nreg 110101 := by rw [hk₁.zero, hh]; omega
     by_cases hv : hc = va + 1
@@ -314,13 +292,13 @@ theorem nzS_exec {P : Polygon} {W : ℕ} {n s m S R : ℕ} {c : Config} (hw : Wo
         (.instr (.copyN 110103 110101))) (e := .instr (.constN 110103 0)) hpos
         (ifEq_eq_exec hq (Exec.constN w₁ 110103 0 (Nat.zero_le _)))
       have ex := Exec.seq e₁ e
-      refine ⟨_, _, ex, by omega, exec_frameB ex (by decide), ?_⟩
+      refine ⟨_, _, ex, by omega, exec_frameB ex, ?_⟩
       rw [ite_eq_left (Or.inr hv)]; config_simp
     · have hq : c₁.nreg 110101 ≠ c₁.nreg 110108 := by rw [hh, v₁]; exact hv
       obtain ⟨k', e', hk'⟩ := ifEq_ne_exec (P := P) (W := W) (S := .instr (.constN 110103 0))
         hq (Exec.copyN w₁ 110103 110101)
       have ex := Exec.seq e₁ (Exec.ifLtN_true (e := .instr (.constN 110103 0)) hpos e')
-      refine ⟨_, _, ex, by omega, exec_frameB ex (by decide), ?_⟩
+      refine ⟨_, _, ex, by omega, exec_frameB ex, ?_⟩
       rw [ite_eq_right (by omega)]; config_simp; exact hh
 
 theorem flagS_exec {P : Polygon} {W : ℕ} {n s m S R : ℕ} {c : Config} (hw : WordsBounded W c)
@@ -339,36 +317,36 @@ theorem flagS_exec {P : Polygon} {W : ℕ} {n s m S R : ℕ} {c : Config} (hw : 
   have c1 := Exec.constN (P := P) hw 110104 1 hW
   unfold flagS inT
   by_cases h0 : z = 0
-  · simp only [h0, ite_true]
-    refine spec_ifLtN_false (by rw [hk.zero, hz, h0]; exact Nat.lt_irrefl 0) ?_
+  · simp [h0]
+    refine spec_ifLtN_false (by omega) ?_
     by_cases a1 : 6 < w
     · refine spec_ifLtN_true (by rw [hk.six, hwd]; exact a1) ?_
       by_cases a2 : w < 6 + R
       · refine spec_ifLtN_true (by rw [hk.k0, hwd]; exact a2) ⟨_, _, c1, ?_⟩
-        refine ⟨by omega, ?_⟩; config_simp; rw [ite_eq_left (Or.inl ⟨a1, a2⟩)]
+        simp_all
       · refine spec_ifLtN_false (by rw [hk.k0, hwd]; exact a2) ?_
         by_cases a3 : 6 + R < w
         · refine spec_ifLtN_true (by rw [hk.k0, hwd]; exact a3) ?_
           by_cases a4 : w < 2 * m + 6
           · refine spec_ifLtN_true (by rw [hk.tEnd, hwd]; exact a4) ⟨_, _, c1, ?_⟩
-            refine ⟨by omega, ?_⟩; config_simp; rw [ite_eq_left (Or.inr ⟨a3, a4⟩)]
+            simp_all
           · refine spec_ifLtN_false (by rw [hk.tEnd, hwd]; exact a4) ⟨_, _, c0, ?_⟩
-            refine ⟨by omega, ?_⟩; config_simp; rw [ite_eq_right (by omega)]
+            simp_all
         · refine spec_ifLtN_false (by rw [hk.k0, hwd]; exact a3) ⟨_, _, c0, ?_⟩
-          refine ⟨by omega, ?_⟩; config_simp; rw [ite_eq_right (by omega)]
+          simp_all
     · refine spec_ifLtN_false (by rw [hk.six, hwd]; exact a1) ⟨_, _, c0, ?_⟩
-      refine ⟨by omega, ?_⟩; config_simp; rw [ite_eq_right (by omega)]
-  · simp only [h0, ite_false]
+      grind
+  · simp [h0]
     refine spec_ifLtN_true (by rw [hk.zero, hz]; omega) ?_
     by_cases a1 : w < 6
     · refine spec_ifLtN_true (by rw [hk.six, hwd]; exact a1) ⟨_, _, c0, ?_⟩
-      refine ⟨by omega, ?_⟩; config_simp; rw [ite_eq_right (by omega)]
+      simp_all
     · refine spec_ifLtN_false (by rw [hk.six, hwd]; exact a1) ?_
       by_cases a2 : w < 2 * m + 6
       · refine spec_ifLtN_true (by rw [hk.tEnd, hwd]; exact a2) ⟨_, _, c1, ?_⟩
-        refine ⟨by omega, ?_⟩; config_simp; rw [ite_eq_left ⟨by omega, a2⟩]
+        simp_all
       · refine spec_ifLtN_false (by rw [hk.tEnd, hwd]; exact a2) ⟨_, _, c0, ?_⟩
-        refine ⟨by omega, ?_⟩; config_simp; rw [ite_eq_right (by omega)]
+        simp_all
 
 theorem mirS_exec {P : Polygon} {W : ℕ} {n s m S R : ℕ} {c : Config} (hw : WordsBounded W c)
     (hk : PosK n s m S R c) :
@@ -388,7 +366,7 @@ theorem mirS_exec {P : Polygon} {W : ℕ} {n s m S R : ℕ} {c : Config} (hw : W
   unfold mirS mirN
   by_cases h0 : z = 0
   · rw [ite_eq_left h0]
-    refine spec_ifLtN_false (by rw [hk.zero, hz, h0]; exact Nat.lt_irrefl 0) ?_
+    refine spec_ifLtN_false (by omega) ?_
     by_cases a : 6 + R < w
     · have e1 := Exec.subN (P := P) hw 110105 110054 110100
       have e2 := Exec.constN (P := P) e1.wb_right 110106 0 (Nat.zero_le _)
@@ -425,19 +403,17 @@ theorem posA_exec {P : Polygon} {W : ℕ} {n s m S R : ℕ} {c : Config} (hw : W
   rw [hwd]
   unfold posA
   by_cases hout : 2 * m + 6 < w
-  · have ht : c.nreg 120029 < c.nreg 110100 := by rw [hk.tEnd, hwd]; exact hout
+  · have ht : c.nreg 120029 < c.nreg 110100 := by rwa [hk.tEnd, hwd]
     obtain ⟨c', k, ex, hk', v⟩ : ∃ c' k, Exec P W (block [.constN 110103 0, .constN 110104 0]) c c' k ∧
         k = 2 ∧ c'.nreg 110103 = 0 ∧ c'.nreg 110104 = 0 := by
-      exec_block
-      · omega
-      · omega
-      · exact ⟨rfl, by config_simp, by config_simp⟩
+      exec_block_auto
+      · simp_all
     have ex' := Exec.ifLtN_true (e := .seq vaS (.seq nzS (.seq flagS mirS))) ht ex
     refine ⟨c', _, ex', by omega, exec_frameB ex' wr_posA, ?_, fun h => absurd h (by omega)⟩
     rw [v.2, v.1, ite_eq_right (not_inT hR (Or.inr (by omega)))]
   · push Not at hout
-    have hw7 : c.nreg 110100 ≤ 2 * m + 6 := by rw [hwd]; exact hout
-    obtain ⟨c₁, k₁, e₁, hk₁, f₁, v₁⟩ := vaS_exec (P := P) hw hk h1 hmn hsn hS hw7 (by omega)
+    have hw7 : c.nreg 110100 ≤ 2 * m + 6 := by rwa [hwd]
+    obtain ⟨c₁, k₁, e₁, hk₁, f₁, v₁⟩ := vaS_exec hw hk h1 hmn hsn hS hw7 (by omega)
     have K₁ : PosK n s m S R c₁ := hk.congr fun r hr => f₁.1 r (by simp; omega)
     have hva : vaN s m S n w < n := Nat.mod_lt _ (by omega)
     rw [hwd] at v₁
@@ -461,9 +437,7 @@ theorem posA_exec {P : Polygon} {W : ℕ} {n s m S R : ℕ} {c : Config} (hw : W
       have a3 : c₃.nreg 110100 = w := by rw [f₃.1 _ (by decide), a2]
       have b3 : c₃.nreg 110101 = c.nreg 110101 := by rw [f₃.1 _ (by decide), b2]
       rintro d (rfl | rfl | rfl)
-      · exact ⟨a1, b1⟩
-      · exact ⟨a2, b2⟩
-      · exact ⟨a3, b3⟩
+      all_goals omega
     have z4 : c₄.nreg 110103 = nzN (vaN s m S n w) (c.nreg 110101) := by
       rw [f₄.1 _ (by decide), f₃.1 _ (by decide), v₂, (g100 c₁ (Or.inl rfl)).2]
     refine ⟨c₄, _, ex', by omega, exec_frameB ex' wr_posA, ?_, fun _ => ⟨?_, z4, ?_⟩⟩

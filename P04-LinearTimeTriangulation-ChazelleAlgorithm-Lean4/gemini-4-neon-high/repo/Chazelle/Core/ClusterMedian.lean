@@ -39,11 +39,7 @@ theorem cntIn_le_of_sub {κ : ℕ → ℕ} {lo hi a b l r : ℕ}
   unfold cntIn
   rw [← Nat.card_Ico l r]
   refine Finset.card_le_card (fun i hi' => ?_)
-  simp only [Finset.mem_filter, Finset.mem_Ico] at hi' ⊢
-  exact h i hi'.1.1 hi'.1.2 hi'.2.1 hi'.2.2
-
-/-- **The median**: a key interval holding more than half of the sorted keys holds the key of
-the median position. -/
+  simp_all
 theorem median_mem {κ : ℕ → ℕ} {lo hi a b : ℕ} (hs : Sorted κ lo hi)
     (hg : hi - lo < 2 * cntIn κ lo hi a b) :
     a ≤ κ (lo + (hi - lo) / 2) ∧ κ (lo + (hi - lo) / 2) < b := by
@@ -52,7 +48,7 @@ theorem median_mem {κ : ℕ → ℕ} {lo hi a b : ℕ} (hs : Sorted κ lo hi)
     have : cntIn κ lo hi a b = 0 := by
       unfold cntIn
       rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-      intro i hi'; simp only [Finset.mem_Ico] at hi'; omega
+      intro i hi'; simp [Finset.mem_Ico] at hi'; omega
     omega
   set m := lo + (hi - lo) / 2
   have hm : m < hi := by omega
@@ -90,7 +86,7 @@ theorem good_anc_median (hR : R.OK) (hP : R.PreInv pre slot R.n) {κ φ : ℕ �
     have : cntIn κ lo hi (pre z) (pre z + (R.sub z).card) = 0 := by
       unfold cntIn
       rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-      intro i hi'; simp only [Finset.mem_Ico] at hi'; omega
+      intro i hi'; simp [Finset.mem_Ico] at hi'; omega
     omega
   obtain ⟨h1, h2⟩ := median_mem hs hg
   obtain ⟨hφ, hκm⟩ := hκ (lo + (hi - lo) / 2) (by omega) (by omega)
@@ -106,7 +102,7 @@ theorem good_root (hR : R.OK) (hP : R.PreInv pre slot R.n) {κ φ : ℕ → ℕ}
   rw [hP.root, hR.card_sub_root]
   have : (Finset.Ico lo hi).filter (fun i => 0 ≤ κ i ∧ κ i < 0 + R.n) = Finset.Ico lo hi := by
     refine Finset.filter_true_of_mem (fun i hi' => ?_)
-    simp only [Finset.mem_Ico] at hi'
+    simp [Finset.mem_Ico] at hi'
     obtain ⟨a, b⟩ := hκ i hi'.1 hi'.2
     rw [b]
     exact ⟨Nat.zero_le _, by have := hP.pre_lt hR a; omega⟩
@@ -140,8 +136,8 @@ theorem anc_ch_unique (hR : R.OK) {y c c' : ℕ} (hy : y < R.n) (hc : R.Anc c y)
   -- ancestors of `y` are totally ordered
   obtain ⟨m, hm⟩ := hc
   obtain ⟨m', hm'⟩ := hc'
-  have hcn : c < R.n := hm ▸ hR.iterate_up_lt m hy
-  have hcn' : c' < R.n := hm' ▸ hR.iterate_up_lt m' hy
+  have hcn := hm ▸ hR.iterate_up_lt m hy
+  have hcn' := hm' ▸ hR.iterate_up_lt m' hy
   have key : ∀ {a b : ℕ} {i j : ℕ}, R.up^[i] y = a → R.up^[j] y = b → i ≤ j → a < R.n →
       a ≠ R.root → b ≠ R.root → R.par a = R.par b → a = b := by
     intro a b i j hi hj hij ha har hbr hpar
@@ -151,17 +147,11 @@ theorem anc_ch_unique (hR : R.OK) {y c c' : ℕ} (hy : y < R.n) (hc : R.Anc c y)
     have hba : b ≠ a := fun h => hne h.symm
     have h1 := (anc_iff_up hba).mp hab
     rw [show R.up a = R.par a by simp [up, har], hpar] at h1
-    have hbn : b < R.n := hj ▸ hR.iterate_up_lt j hy
+    have hbn := hj ▸ hR.iterate_up_lt j hy
     have := hR.pos_le_of_anc (hR.par_spec hbn hbr).1 h1
     have := (hR.par_spec hbn hbr).2
     omega
-  rcases le_total m m' with h | h
-  · exact key hm hm' h hcn hcr hcr' hp
-  · exact (key hm' hm h hcn' hcr' hcr hp.symm).symm
-
-/-- **The centroid from the climb.**  If every good node is an ancestor of `y`, the result of
-the climb (either `y` good, or `up x` good for an ancestor `x` of `y` that is not good) is a good
-node without good children. -/
+  grind
 theorem centroid_of_climb (hR : R.OK) {Gd : ℕ → Prop} {y f : ℕ} (hy : y < R.n)
     (hanc : ∀ z, z < R.n → Gd z → R.Anc z y)
     (hres : (Gd y ∧ f = y) ∨ ∃ x n, R.up^[n] y = x ∧ ¬ Gd x ∧ Gd (R.up x) ∧ f = R.up x) :
@@ -178,11 +168,10 @@ theorem centroid_of_climb (hR : R.OK) {Gd : ℕ → Prop} {y f : ℕ} (hy : y < 
       intro h
       have : R.up x = x := by simp [up, h]
       rw [this] at hg; exact hng hg
-    have hxn : x < R.n := hx ▸ hR.iterate_up_lt n hy
     refine ⟨hg, fun c hc hcr hpc hgc => hng ?_⟩
     have hupx : R.up x = R.par x := by simp [up, hxr]
-    have := anc_ch_unique hR hy (hanc c hc hgc) ⟨n, hx⟩ hcr hxr (by rw [hpc, hupx])
-    rw [← this]; exact hgc
+    have := anc_ch_unique hR hy (hanc c hc hgc) ⟨n, hx⟩ hcr hxr (by omega)
+    rwa [← this]
 
 end
 

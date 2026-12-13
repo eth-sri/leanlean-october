@@ -39,7 +39,7 @@ theorem region_arcs_le {M : Model} {Q : Polygon} {N : NF} (hM : WalkAx M) (hNF :
     have hj' := List.mem_toFinset.1 hj'
     obtain ⟨hjl, hjr⟩ := (hArcs.2.2.2 r hr j).1 hj
     obtain ⟨hjl', hjr'⟩ := (hArcs.2.2.2 r hr j').1 hj'
-    exact hArcs.2.1 j j' hjl hjl' (by rw [hjr, hjr']) (congrArg Prod.fst he)
+    exact hArcs.2.1 j j' hjl hjl' (by omega) (congrArg Prod.fst he)
   have hsub : f '' (↑l.toFinset : Set ℕ) ⊆ {ab : ℝ × ℝ | M.IsArc (N.F M Q) (reg r) ab.1 ab.2} := by
     rintro _ ⟨j, hj, rfl⟩
     have hj := List.mem_toFinset.1 hj
@@ -80,11 +80,9 @@ theorem arc_isArc (hE : FGood E c₀) {reg : ℕ → Set Point}
     E.M.IsArc (E.N.F E.M (Qof E.P)) (reg E.r) (E.M.key (Qof E.P) (arcOf E.N E.r t).s)
       (E.M.key (Qof E.P) (arcOf E.N E.r t).e) := by
   obtain ⟨-, -, hArcs, -⟩ := hregs
-  have hr : E.r < E.N.nRegions := hE.hr
+  have hr := hE.hr
   set j := (E.N.region E.r).arcs.getD t 0 with hjdef
-  have hjm : j ∈ (E.N.region E.r).arcs := by
-    rw [hjdef, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem ht, Option.getD_some]
-    exact List.getElem_mem ht
+  have hjm : j ∈ (E.N.region E.r).arcs := by simp_all
   obtain ⟨hj, hjr⟩ := (hArcs.2.2.2 E.r hr j).1 hjm
   have := (hArcs.1 j hj).2
   rw [hjr] at this
@@ -99,7 +97,7 @@ theorem arc_ne (hE : FGood E c₀) (hch : (E.N.region E.r).chords ≠ []) {t : �
   rcases hc with ⟨-, -, h⟩ | ⟨hF, -, -⟩
   · exact h
   · exfalso
-    have hr : E.r < E.N.nRegions := hE.hr
+    have hr := hE.hr
     obtain ⟨-, -, -, hRg⟩ := hregs
     obtain ⟨i, hi⟩ := List.exists_mem_of_ne_nil _ hch
     obtain ⟨hi', -⟩ := ((hRg E.r hr).1 i).1 hi

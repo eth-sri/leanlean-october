@@ -87,10 +87,7 @@ theorem sideAttach_of_along (hP : C.P.Simple) {e : Set Point} (he : e ∈ Merge.
         rcases h1.lt_or_eq with h | h
         · exact absurd (by rw [← hzpt]; exact hH.open_mem _ h h2) hzD
         · exact h.symm
-      have hxl' : l < x.1 := by
-        rcases hxl.lt_or_eq with h | h
-        · exact h
-        · exfalso; apply hxz; exact Prod.ext (by rw [← h, hzl]) (by rw [hxy, hzy])
+      have hxl' : l < x.1 := by grind
       have e : x = rayPt z 1 (x.1 - l) :=
         point_ext (by simp [rayPt, hzl]) (by simp [rayPt, hxy, hzy])
       rw [e]; exact hsec' _ (by linarith)
@@ -106,10 +103,7 @@ theorem sideAttach_of_along (hP : C.P.Simple) {e : Set Point} (he : e ∈ Merge.
         rcases h1.lt_or_eq with h | h
         · exact absurd (by rw [← hzpt]; exact hH.open_mem _ h2 h) hzD
         · exact h
-      have hxr' : x.1 < r := by
-        rcases hxr.lt_or_eq with h | h
-        · exact h
-        · exfalso; apply hxz; exact Prod.ext (by rw [h, hzr]) (by rw [hxy, hzy])
+      have hxr' : x.1 < r := by grind
       have e : x = rayPt z (-1) (r - x.1) :=
         point_ext (by simp [rayPt, hzr]) (by simp [rayPt, hxy, hzy])
       rw [e]; exact hsec' _ (by linarith)

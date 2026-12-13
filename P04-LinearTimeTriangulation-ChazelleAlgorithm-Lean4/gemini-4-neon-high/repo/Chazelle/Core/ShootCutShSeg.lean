@@ -34,7 +34,7 @@ def seg (U V : Point) : Set Point := {x | ∃ u : ℝ, 0 ≤ u ∧ u ≤ 1 ∧ x
 
 theorem lerp_lerp (a b : Point) (α β u : ℝ) :
     lerp (lerp a b α) (lerp a b β) u = lerp a b (α + u * (β - α)) := by
-  ext <;> simp only [lerp_fst, lerp_snd] <;> ring
+  ext <;> simp [lerp_fst, lerp_snd] <;> ring
 
 /-- **A sub-segment of a walk edge is the segment between its ends.** -/
 theorem subSeg_eq_seg (M : Model) (p : ℕ) {α β : ℝ} (hαβ : α ≤ β) :
@@ -75,8 +75,8 @@ theorem rayPt_of_x (hσ : σ = 1 ∨ σ = -1) {X : Point} (hX : X.2 = z.2) :
     rayPt z σ (σ * (X.1 - z.1)) = X := by
   have := sigma_sq hσ
   ext
-  · simp only [rayPt_fst]; rw [← mul_assoc, this, one_mul]; ring
-  · simp only [rayPt_snd]; exact hX.symm
+  · simp [rayPt_fst]; rw [← mul_assoc, this, one_mul]; ring
+  · simp_all
 
 /-- **A set meeting the line of the ray in at most one point `X`.** -/
 theorem cand_single {S : Set Point} (hσ : σ = 1 ∨ σ = -1) {X : Point} (hXS : X ∈ S)
@@ -86,7 +86,7 @@ theorem cand_single {S : Set Point} (hσ : σ = 1 ∨ σ = -1) {X : Point} (hXS 
   have key : ∀ t, rayPt z σ t ∈ S → t = σ * (X.1 - z.1) := fun t ht => by
     have := huniq _ ht rfl
     have hx := congrArg Prod.fst this
-    simp only [rayPt_fst] at hx
+    simp [rayPt_fst] at hx
     rw [← hx]; ring_nf; rw [show σ ^ 2 = σ * σ by ring, hσ2]; ring
   by_cases hpos : 0 < σ * (X.1 - z.1)
   · rw [ite_eq_left hpos]
@@ -102,12 +102,8 @@ theorem seg_unique (h : U.2 ≠ V.2) {x x' : Point} (hx : x ∈ seg U V) (hx' : 
     (hy : x.2 = x'.2) : x = x' := by
   obtain ⟨u, -, -, rfl⟩ := hx
   obtain ⟨u', -, -, rfl⟩ := hx'
-  simp only [lerp_snd] at hy
-  have : u = u' := by
-    have hne : V.2 - U.2 ≠ 0 := sub_ne_zero.2 (Ne.symm h)
-    have := mul_right_cancel₀ hne (show u * (V.2 - U.2) = u' * (V.2 - U.2) by linarith)
-    exact this
-  rw [this]
+  simp [lerp_snd] at hy
+  grind
 
 /-- **The hit at a point `X` of a segment with ends at different heights.** -/
 theorem seg_at (hσ : σ = 1 ∨ σ = -1) (h : U.2 ≠ V.2) {X : Point} (hXS : X ∈ seg U V)
@@ -121,7 +117,7 @@ theorem seg_out (hout : ¬ (min U.2 V.2 ≤ z.2 ∧ z.2 ≤ max U.2 V.2)) (x : �
   refine ⟨fun h' => absurd h' (by norm_num), fun _ t _ hS => hout ?_⟩
   obtain ⟨u, h0, h1, he⟩ := hS
   have hy := congrArg Prod.snd he
-  simp only [rayPt_snd, lerp_snd] at hy
+  simp [rayPt_snd, lerp_snd] at hy
   rw [hy]
   constructor
   · rcases le_total U.2 V.2 with hh | hh
@@ -146,10 +142,9 @@ theorem seg_on (hσ : σ = 1 ∨ σ = -1) (h : U.2 = V.2) (hz : z.2 = U.2) (hzS 
       refine ⟨u, h0, h1, ?_⟩
       ext
       · simpa using he
-      · simp only [rayPt_snd, lerp_snd]; rw [hz, h]; ring
-  -- `z` is not between `U` and `V`
+      · simp_all
   have hzn : ∀ u : ℝ, 0 ≤ u → u ≤ 1 → z.1 ≠ U.1 + u * (V.1 - U.1) := fun u h0 h1 he =>
-    hzS ⟨u, h0, h1, Prod.ext (by simpa using he) (by simp only [lerp_snd]; rw [hz, h]; ring)⟩
+    hzS ⟨u, h0, h1, Prod.ext (by simpa using he) (by simp [lerp_snd]; rw [hz, h]; ring)⟩
   have hzU : z.1 ≠ U.1 := fun he => hzn 0 le_rfl zero_le_one (by rw [he]; ring)
   have hzV : z.1 ≠ V.1 := fun he => hzn 1 zero_le_one le_rfl (by rw [he]; ring)
   -- both ends on the same side of `z`
@@ -158,7 +153,7 @@ theorem seg_on (hσ : σ = 1 ∨ σ = -1) (h : U.2 = V.2) (hz : z.2 = U.2) (hzS 
     · intro hU
       by_contra hV
       push Not at hV
-      have hV' : σ * (V.1 - z.1) < 0 := lt_of_le_of_ne hV (fun h0 => by
+      have hV' := lt_of_le_of_ne hV (fun h0 => by
         have : V.1 - z.1 = 0 := by
           rcases hσ with rfl | rfl <;> linarith
         exact hzV (by linarith))
@@ -167,7 +162,7 @@ theorem seg_on (hσ : σ = 1 ∨ σ = -1) (h : U.2 = V.2) (hz : z.2 = U.2) (hzS 
       have hne : V.1 - U.1 ≠ 0 := fun h0 => by
         have : V.1 = U.1 := by linarith
         rw [this] at hV'; linarith
-      have hu : z.1 = U.1 + u * (V.1 - U.1) := by simp only [u]; field_simp; ring
+      have hu : z.1 = U.1 + u * (V.1 - U.1) := by simp [u]; field_simp; ring
       rcases hσ with rfl | rfl
       · have h1 : U.1 > z.1 := by linarith
         have h2 : V.1 < z.1 := by linarith
@@ -180,7 +175,7 @@ theorem seg_on (hσ : σ = 1 ∨ σ = -1) (h : U.2 = V.2) (hz : z.2 = U.2) (hzS 
     · intro hV
       by_contra hU
       push Not at hU
-      have hU' : σ * (U.1 - z.1) < 0 := lt_of_le_of_ne hU (fun h0 => by
+      have hU' := lt_of_le_of_ne hU (fun h0 => by
         have : U.1 - z.1 = 0 := by
           rcases hσ with rfl | rfl <;> linarith
         exact hzU (by linarith))
@@ -188,7 +183,7 @@ theorem seg_on (hσ : σ = 1 ∨ σ = -1) (h : U.2 = V.2) (hz : z.2 = U.2) (hzS 
       have hne : V.1 - U.1 ≠ 0 := fun h0 => by
         have : V.1 = U.1 := by linarith
         rw [this] at hV; linarith
-      have hu : z.1 = U.1 + u * (V.1 - U.1) := by simp only [u]; field_simp; ring
+      have hu : z.1 = U.1 + u * (V.1 - U.1) := by simp [u]; field_simp; ring
       rcases hσ with rfl | rfl
       · have h1 : U.1 < z.1 := by linarith
         have h2 : V.1 > z.1 := by linarith
@@ -202,39 +197,31 @@ theorem seg_on (hσ : σ = 1 ∨ σ = -1) (h : U.2 = V.2) (hz : z.2 = U.2) (hzS 
   · rw [ite_eq_left hU]
     have hV := hside.1 hU
     -- the nearer end
-    set X := if σ * U.1 ≤ σ * V.1 then U.1 else V.1 with hXd
-    have hXU : X = U.1 ∨ X = V.1 := by rw [hXd]; split_ifs <;> simp
-    have hXle : σ * X ≤ σ * U.1 ∧ σ * X ≤ σ * V.1 := by
-      rw [hXd]; split_ifs with hh
-      · exact ⟨le_rfl, hh⟩
-      · push Not at hh; exact ⟨hh.le, le_rfl⟩
-    have hXpos : 0 < σ * (X - z.1) := by rcases hXU with e | e <;> rw [e] <;> assumption
+    set X := if σ * U.1 ≤ σ * V.1 then U.1 else V.1
+    have hXU : X = U.1 ∨ X = V.1 := by grind
+    have hXle : σ * X ≤ σ * U.1 ∧ σ * X ≤ σ * V.1 := by grind
+    have hXpos : 0 < σ * (X - z.1) := by grind
     refine ⟨fun _ => ⟨hXpos, ?_, fun t' h1 h2 hS => ?_⟩, fun h => absurd rfl h⟩
     · rcases hXU with e | e
       · rw [e, rayPt_of_x hσ (by rw [hz])]; exact U_mem_seg U V
       · rw [e, rayPt_of_x hσ (by rw [hz, h])]; exact V_mem_seg U V
     · obtain ⟨u, h0, h1', he⟩ := (hmem t').1 hS
       -- `σ x` of a point of the segment is at least `σ X`
-      have hx : σ * (U.1 + u * (V.1 - U.1)) ≥ σ * X := by
-        have : σ * (U.1 + u * (V.1 - U.1)) = (1 - u) * (σ * U.1) + u * (σ * V.1) := by ring
-        rw [this]; nlinarith [hXle.1, hXle.2]
-      have : σ * (z.1 + σ * t') = σ * z.1 + t' := by
-        rw [mul_add, ← mul_assoc, hσ2, one_mul]
+      have hx : σ * (U.1 + u * (V.1 - U.1)) ≥ σ * X := by nlinarith
+      have : σ * (z.1 + σ * t') = σ * z.1 + t' := by grind
       rw [← he, this] at hx
       linarith
   · rw [ite_eq_right hU]
-    have hV : ¬ 0 < σ * (V.1 - z.1) := fun h' => hU (hside.2 h')
+    have hV : ¬ 0 < σ * (V.1 - z.1) := by simp_all
     refine ⟨fun h => absurd h (by norm_num), fun _ t ht hS => ?_⟩
     obtain ⟨u, h0, h1, he⟩ := (hmem t).1 hS
     push Not at hU hV
-    have e0 : σ * (z.1 + σ * t) = σ * z.1 + t := by rw [mul_add, ← mul_assoc, hσ2, one_mul]
+    have e0 : σ * (z.1 + σ * t) = σ * z.1 + t := by grind
     have e1 : σ * (z.1 + σ * t) = σ * (U.1 + u * (V.1 - U.1)) := by rw [he]
-    have e2 : t = (1 - u) * (σ * (U.1 - z.1)) + u * (σ * (V.1 - z.1)) := by
-      have : σ * z.1 + t = σ * (U.1 + u * (V.1 - U.1)) := by rw [← e0, e1]
-      linarith [this]
+    have e2 : t = (1 - u) * (σ * (U.1 - z.1)) + u * (σ * (V.1 - z.1)) := by linarith
     have p1 : (1 - u) * (σ * (U.1 - z.1)) ≤ 0 :=
       mul_nonpos_of_nonneg_of_nonpos (by linarith) hU
-    have p2 : u * (σ * (V.1 - z.1)) ≤ 0 := mul_nonpos_of_nonneg_of_nonpos h0 hV
+    have p2 := mul_nonpos_of_nonneg_of_nonpos h0 hV
     linarith
 
 end ShootCut

@@ -35,11 +35,10 @@ def enc (N : ℕ) : Fin N ⊕ Fin N ⊕ Fin N → ℕ
   | .inr (.inl d) => N + d
   | .inr (.inr d) => 2 * N + d
 
-theorem enc_lt {N : ℕ} (x : Fin N ⊕ Fin N ⊕ Fin N) : enc N x < 3 * N := by
-  rcases x with d | d | d <;> simp only [enc] <;> omega
+theorem enc_lt {N : ℕ} (x : Fin N ⊕ Fin N ⊕ Fin N) : enc N x < 3 * N := by simp [enc]; grind
 
 theorem enc_inj {N : ℕ} {x y : Fin N ⊕ Fin N ⊕ Fin N} (h : enc N x = enc N y) : x = y := by
-  rcases x with d | d | d <;> rcases y with e | e | e <;> simp only [enc] at h <;>
+  rcases x with d | d | d <;> rcases y with e | e | e <;> simp [enc] at h <;>
     first | (congr 1; exact Fin.ext (by omega)) | (congr 2; exact Fin.ext (by omega)) |
       (exfalso; omega)
 
@@ -84,10 +83,9 @@ theorem inClass_iff (hM : M.Planar) {sopp sface fparN pre sz : ℕ → ℕ} {r0 
     inClass sopp sface fparN pre sz r0 (enc N x) f (pre h) ↔
       x ∈ (starTree T a ha).coDarts ∧ h ∈ (starTree T a ha).cross x := by
   have hSM : (star M).Planar := star_planar M hM
-  set gF : Fin N := (star M).face ((star M).opp x) with hgF
-  have hg : sface (sopp (enc N x)) = (gF : ℕ) := by rw [hsopp, hsface]
-  have hne : ∀ g : Fin N, (g : ℕ) ≠ r0 ↔ g ≠ C.r0 := by
-    intro g; rw [hr0]; exact ⟨fun h e => h (by rw [e]), fun h e => h (Fin.ext e)⟩
+  set gF := (star M).face ((star M).opp x)
+  have hg : sface (sopp (enc N x)) = (gF : ℕ) := by grind
+  have hne : ∀ g : Fin N, (g : ℕ) ≠ r0 ↔ g ≠ C.r0 := by omega
   unfold inClass
   rw [hg]
   by_cases hd : (gF : ℕ) ≠ r0 ∧ fparN gF = enc N x
@@ -99,14 +97,14 @@ theorem inClass_iff (hM : M.Planar) {sopp sface fparN pre sz : ℕ → ℕ} {r0 
   · rw [ite_eq_right hd]
     by_cases hu : (f : ℕ) ≠ r0 ∧ sopp (fparN f) = enc N x
     · rw [ite_eq_left hu]
-      have hf0 : f ≠ C.r0 := (hne f).mp hu.1
+      have hf0 := (hne f).mp hu.1
       have hfx : (star M).opp (C.fpar f) = x := by
         apply enc_inj
         rw [← hsopp, ← hfpar f hf0]; exact hu.2
       rw [← hfx, C.cross_opp_fpar hSM hf0, hint]
       exact ⟨fun h => ⟨(starTree T a ha).opp_mem_coDarts (C.mem f hf0), h⟩, fun h => h.2⟩
     · rw [ite_eq_right hu]
-      simp only [false_iff, not_and]
+      simp [false_iff]
       intro hco _
       obtain ⟨g', hg', rfl | rfl⟩ := (C.mem_coDarts_iff hSM).mp hco
       · -- a parent dart: the down test holds
@@ -146,9 +144,8 @@ theorem mem_liftP {P : Finset ℕ} {x : Fin μ ⊕ F} :
   rw [Finset.mem_map]
   constructor
   · rintro ⟨v, hv, rfl⟩
-    exact ⟨v, rfl, (@Finset.mem_filter _ _ (Classical.decPred _) _ _).mp hv |>.2⟩
-  · rintro ⟨v, rfl, hv⟩
-    exact ⟨v, (@Finset.mem_filter _ _ (Classical.decPred _) _ _).mpr ⟨Finset.mem_univ _, hv⟩, rfl⟩
+    simp_all
+  · simp_all
 
 omit [Fintype F] [DecidableEq F] in
 theorem card_liftP {P : Finset ℕ} (hP : ∀ v ∈ P, v < μ) : (liftP (μ := μ)
@@ -164,8 +161,7 @@ theorem card_liftP {P : Finset ℕ} (hP : ∀ v ∈ P, v < μ) : (liftP (μ := �
     · intro hv
       exact ⟨⟨v, hP v hv⟩, (@Finset.mem_filter _ _ (Classical.decPred _) _ _).mpr
         ⟨Finset.mem_univ _, hv⟩, rfl⟩
-    · rintro ⟨w, hw, rfl⟩
-      exact ((@Finset.mem_filter _ _ (Classical.decPred _) _ _).mp hw).2
+    · grind
   conv_rhs => rw [this]
   rw [Finset.card_map]
 
@@ -175,17 +171,12 @@ theorem card_filter_liftP {P : Finset ℕ} (hP : ∀ v ∈ P, v < μ) (Q : Fin �
     [DecidablePred Q] (Q' : ℕ → Prop) [DecidablePred Q']
     (hQ : ∀ v : Fin μ, (v : ℕ) ∈ P → (Q (.inl v) ↔ Q' v)) :
     ((liftP (μ := μ) (F := F) P).filter Q).card = (P.filter Q').card := by
-  have hP' : ∀ v ∈ P.filter Q', v < μ := fun v hv => hP v (Finset.mem_filter.mp hv).1
+  have hP' : ∀ v ∈ P.filter Q', v < μ := by simp_all
   rw [← card_liftP (μ := μ) (F := F) hP']
   congr 1
   ext x
   rw [Finset.mem_filter, mem_liftP, mem_liftP]
-  constructor
-  · rintro ⟨⟨v, rfl, hv⟩, hq⟩
-    exact ⟨v, rfl, Finset.mem_filter.mpr ⟨hv, (hQ v hv).mp hq⟩⟩
-  · rintro ⟨v, rfl, hv⟩
-    obtain ⟨hv1, hv2⟩ := Finset.mem_filter.mp hv
-    exact ⟨⟨v, rfl, hv1⟩, (hQ v hv1).mpr hv2⟩
+  grind
 
 /-- Positions of a segment and its items. -/
 theorem card_items_filter {act : ℕ → ℕ} {lo hi : ℕ}
@@ -215,7 +206,7 @@ theorem good_iff {first : Fin μ → Fin N} {firstN : ℕ → ℕ}
         pre (firstN (act i)) < pre z + sz z)).card := by
     rw [card_filter_liftP hlt _ (fun v => pre z ≤ pre (firstN v) ∧ pre (firstN v) < pre z + sz z)
       (fun v hv => by
-        simp only [delta, star_face, starFace_inl]
+        simp [delta, star_face, starFace_inl]
         rw [hint, hfN])]
     exact card_items_filter hinj _
   unfold len
@@ -233,8 +224,7 @@ theorem markN_iff (f : Fin N) (v : Fin μ) :
   rw [star_mem_sepSet_inl]
   unfold markN
   constructor
-  · rintro ⟨h, hh⟩; exact hh
-  · intro hh; exact ⟨v.2, hh⟩
+  all_goals simp_all
 
 open Classical in
 /-- **The split, in the terms of the RAM.**  With the centroid `f` (good, no good child) of the
@@ -346,9 +336,9 @@ theorem card_mark_le (f : Fin N) (S : Finset ℕ) (hSμ : ∀ v ∈ S, v < μ) (
       T.level ⟨v, hSμ v hv⟩ + c < j * k + k) :
     (S.filter (fun v => markN T a f v)).card ≤ 3 * k := by
   classical
-  set S' : Finset (Fin μ) := Finset.univ.filter (fun v : Fin μ => (v : ℕ) ∈ S)
+  set S' := Finset.univ.filter (fun v : Fin μ => (v : ℕ) ∈ S)
   have h := star_sep_card T a ha f c j k S' (fun v hv => by
-    have hv' : (v : ℕ) ∈ S := (Finset.mem_filter.mp hv).2
+    have hv' := (Finset.mem_filter.mp hv).2
     exact hS v hv')
   refine le_trans (le_of_eq ?_) h
   rw [← Finset.card_map Fin.valEmbedding]
@@ -359,7 +349,7 @@ theorem card_mark_le (f : Fin N) (S : Finset ℕ) (hSμ : ∀ v ∈ S, v < μ) (
   constructor
   · rintro ⟨hv, hm⟩
     refine ⟨⟨v, hSμ v hv⟩, ⟨hv, ?_⟩, rfl⟩
-    rw [← markN_iff (ha := ha)]; exact hm
+    rwa [← markN_iff (ha := ha)]
   · rintro ⟨w, ⟨hw, hm⟩, rfl⟩
     exact ⟨hw, (markN_iff (ha := ha) f w).mpr hm⟩
 

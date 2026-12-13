@@ -88,7 +88,7 @@ theorem phB_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) (h
   have hNFc : NFAt c.nmem NB N := hNFw c.nmem hagree
   have hmn : C.m < P.n := by have := C.m_lt; rw [hCQ, hQn] at this; exact this
   have hm1 := C.one_le
-  have hW8 : 8 * P.n + 32 ≤ W := by unfold hostWords at hHW; omega
+  have hW8 : 8 * P.n + 32 ≤ W := by grind [hostWords]
   set MD := c.nreg 120040 with hMDdef
   set L := c.nreg 120042 with hLdef
   -- 1. the star chords
@@ -132,7 +132,7 @@ theorem phB_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) (h
         (by rw [mem₁ _ (by omega)]; exact hMD0)
         (fun i hi => by rw [mem₁ _ (by omega)]; exact hmdc i hi) hA₀MD le_rfl
         (fun j hj => by rw [mem₁ _ (by omega), ← hTB]; exact htab j hj) hAlt
-        (by rw [← hTB]; exact hTBA) (by omega) hVMD PL₁.rNB hVTB hVL hVA PL₁.rAB PL₁.rSB (by simp [hV])
+        (by omega) (by omega) hVMD PL₁.rNB hVTB hVL hVA PL₁.rAB PL₁.rSB (by grind)
       pk := hpk.congr fun r hr => K₁ r (by
         simp only [BFR, BIS, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega)
       rMD := rfl
@@ -178,7 +178,7 @@ theorem phB_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) (h
     (by omega) (by omega)
     (by omega)
   have k12₃ : ∀ r, 120010 ≤ r → r ≤ 120049 → c₃.nreg r = c.nreg r := fun r a b => by
-    rw [r₃ r (by simp [dBands, bSort, bDecomp, bOPrep, bandOf]; omega) (by rw [hAL]; omega),
+    rw [r₃ r (by simp [dBands, bSort, bDecomp, bOPrep, bandOf]; omega) (by omega),
       k12₂ r a b, k12₁ r a b]
   -- 4. the numbers of the book
   obtain ⟨c₄, k₄, e₄, hk₄, F₄, w34, w37⟩ : ∃ c₄ k₄, Exec P W setB c₃ c₄ k₄ ∧ k₄ = 3 ∧
@@ -194,21 +194,16 @@ theorem phB_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) (h
     have g48 : c₃.nreg 120048 = 2 := by rw [k12₃ _ (by norm_num) (by norm_num), PL.two]
     have g11 : c₃.nreg 120011 = 1 := by rw [k12₃ _ (by norm_num) (by norm_num), PL.one]
     unfold setB
-    exec_block
-    · rw [g30, g48]; omega
-    · config_simp; rw [g30, g48, g11]; omega
-    · config_simp; rw [g30, g48, g11, cnt]; omega
-    · exact ⟨rfl, by config_simp; rw [g30, g48, g11], by config_simp; rw [g30, g48, g11, cnt]⟩
+    exec_block_auto
   have ex : Exec P W phB c c₄ _ := .seq e₁ (.seq e₂ (.seq e₃ e₄))
   have hA₄ : A₃ + 2 * zCap N.arcs.length = A₃ + 4 * N.arcs.length + 10 := by rw [hzc]; ring
   have k12₄ : ∀ r, 120010 ≤ r → r ≤ 120049 → c₄.nreg r = c.nreg r := fun r a b => by
-    have h4 : (decide (r = 60034 ∨ r = 60037)) = false := by
-      simp only [decide_eq_false_iff_not]; omega
+    have h4 : (decide (r = 60034 ∨ r = 60037)) = false := by grind
     rw [F₄.1 r h4, k12₃ r a b]
   refine ⟨c₄, _, ex, ?_, ?_, k12₄, ?_, ?_, CH1, CH2, Dl, by omega, by rw [F₄.1 _ (by decide), v1],
     by rw [F₄.1 _ (by decide), v2], by rw [F₄.1 _ (by decide), v8], w34,
     by rw [w37, List.length_append], ?_, ?_, ?_, hnd, fun x => ?_, by omega⟩
-  · have := hk₃; omega
+  · omega
   · -- the frame
     have hband : ∀ r, (110000 ≤ r ∧ r < 130000) → bandOf r ∈ bBands := by
       intro r h; simp only [bBands, Finset.mem_insert, Finset.mem_singleton, bOPrep, bOQuery,
@@ -237,17 +232,17 @@ theorem phB_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) (h
         fun a ha => F₂.2.2.1 a (by omega), fun a ha => F₂.2.2.2.1 a (by omega), F₂.2.2.2.2⟩
     have G₃ : GF bBands A₁ c₂ c₃ :=
       ⟨fun r hr hra => r₃ r (fun h => hr (by
-          simp only [dBands, Finset.mem_insert, Finset.mem_singleton] at h
-          simp only [bBands, Finset.mem_insert, Finset.mem_singleton]; tauto)) hra,
+          simp [dBands] at h
+          simp [bBands]; tauto)) hra,
         fun r hr => rr₃ r (fun h => hr (by
-          simp only [dBands, Finset.mem_insert, Finset.mem_singleton] at h
-          simp only [bBands, Finset.mem_insert, Finset.mem_singleton]; tauto)),
+          simp [dBands] at h
+          simp [bBands]; tauto)),
         fun a ha => mem₃ a (Or.inl (by omega)), fun a ha => rm₃ a (by omega), o₃⟩
     have hb6 : ∀ r, bandOf r ∉ bBands → (decide (r = 60034 ∨ r = 60037)) = false := by
       intro r hr
       have : bandOf r ≠ 6 := fun h => hr (by simp [bBands, bDecomp, h])
       unfold bandOf at this
-      simp only [decide_eq_false_iff_not]; omega
+      simp; omega
     have G₄ : GF bBands A₁ c₃ c₄ :=
       ⟨fun r hr _ => F₄.1 r (hb6 r hr), fun r hr => F₄.2.1 r (hb6 r hr),
         fun a _ => by rw [F₄.2.2.1], fun a _ => by rw [F₄.2.2.2.1], F₄.2.2.2.2⟩

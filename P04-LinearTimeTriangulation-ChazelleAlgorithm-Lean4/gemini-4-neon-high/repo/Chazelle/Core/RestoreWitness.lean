@@ -48,14 +48,14 @@ theorem gend_transfer {d d' α : ℝ} {s : Prop} (hα0 : 0 ≤ α) (hα : 0 < α
   refine (side_same hux ?_ ?_).trans (hx hdL)
   · by_cases h : d ≤ ℓ
     · left; linarith
-    · right; push Not at h; by_contra h'; push Not at h'; exact hd ⟨h, h'⟩
+    · simp_all
   · by_cases hin : 0 < α ∧ α < L
     · rw [hα hin.1 hin.2]
       by_cases h : d' ≤ ℓ
       · left; linarith
-      · right; push Not at h; by_contra h'; push Not at h'; exact hd' ⟨h, h'⟩
+      · simp_all
     · rcases out_of hα0 hin with h | h
-      · left; rw [h]; linarith
+      · grind
       · right; linarith
 
 /-- **Transfer of the test conditions** from `x` to an offset `u ≤ x` with no end in
@@ -102,8 +102,7 @@ theorem witness_exists (hαa0 : 0 ≤ αa) (hαa : 0 < αa → αa < L → αa =
       exact hA ⟨by linarith [h.1], lt_of_le_of_ne h.2 (Ne.symm hxa)⟩
     · refine Or.inl (wok_transfer hαa0 hαa hαb0 hαb le_rfl zero_lt_one hx1 (fun h => ?_)
         (fun h => ?_) ⟨hx0, hxL, hxa, hxb, ga, gb⟩)
-      · exact hA ⟨h.1, lt_of_le_of_ne h.2 (Ne.symm hxa)⟩
-      · exact hB ⟨h.1, lt_of_le_of_ne h.2 (Ne.symm hxb)⟩
+      all_goals grind
 
 /-- **Every passing offset is on the side of the good vertex.** -/
 theorem witness_side_ok (hαa0 : 0 ≤ αa) (hαa : 0 < αa → αa < L → αa = db) (hαb0 : 0 ≤ αb)

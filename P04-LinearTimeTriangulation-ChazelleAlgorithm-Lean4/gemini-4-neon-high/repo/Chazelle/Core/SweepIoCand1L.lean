@@ -46,13 +46,12 @@ theorem setL_val (m f : ℕ → ℕ) {md nf nr e t : ℕ} (hmd : OutL md) (hnf :
   obtain ⟨b0, b1, b2, b3, b4, b5, b6, b7⟩ := ne _ hnf
   obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ := ne _ hnr
   obtain ⟨d0, d1, d2, d3, d4, d5, d6, d7⟩ := ne _ he
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun q hq => ?_⟩ <;>
-    simp [setL, regB, regI, upd, lMD, lCD, lNF, lE, lH, lD, lN, lT, sw, K1, qH, qD, *]
+  simp [setL, lMD, lCD, lNF, lE, lH, lD, lN, lT, sw, K1, qH, qD, regB, regI, upd]; grind
 
 theorem setL_ok (m f : ℕ → ℕ) {md nf nr e t : ℕ} (_hmd : OutL md) (hW : f md + 1 ≤ W)
     (hk : f K1 = 1) (ht : t ≤ W) : okB W m (setL md nf nr e t) f := by
   have s : ∀ j, 1100 ≤ j → j ≤ 1107 → IScr (sw j) := fun j h1 h2 =>
-    iscr_sw (by unfold sw; omega) (by unfold sw; omega)
+    iscr_sw
   unfold OutL at _hmd
   simp only [setL, okB, okI, regI]
   refine ⟨s 1100 le_rfl (by norm_num), ⟨s 1101 (by norm_num) (by norm_num), ?_⟩,
@@ -60,8 +59,8 @@ theorem setL_ok (m f : ℕ → ℕ) {md nf nr e t : ℕ} (_hmd : OutL md) (hW : 
     s 1104 (by norm_num) (by norm_num), s 1105 (by norm_num) (by norm_num),
     s 1106 (by norm_num) (by norm_num), ⟨s 1107 (by norm_num) le_rfl, ht⟩, trivial⟩
   have e1 : upd f lMD (f md) lMD = f md := upd_same _ _ _
-  have e2 : upd f lMD (f md) K1 = f K1 := upd_other _ _ _ (by unfold K1 lMD sw; omega)
-  rw [e1, e2, hk]; exact hW
+  have e2 : upd f lMD (f md) K1 = f K1 := upd_other _ _ _ (by decide)
+  rwa [e1, e2, hk]
 
 /-- **A local hit with its inputs.** -/
 def lhs (md nf nr e t : ℕ) (sh : Stmt) : Stmt := .seq (block (setL md nf nr e t)) (localHit sh)
@@ -83,7 +82,6 @@ section Run
 variable {X : MemCtx} {Ok : Polygon → Model → Prop} {J : Merge.Junction} {H : Host}
   {N₁ N₂ : NF} {E : ℕ}
 
-set_option maxHeartbeats 4000000 in
 /-- **The local hit with its inputs** (generic: the local-hit context from the inputs). -/
 theorem lhs_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} (hsh : ShooterOK sh Bs F X Ok)
     (hBs : Bs ⊆ oracleBands) (hXl : X.CapLocal) (hA : AEnv P W X Ok J H N₁ N₂ E c₀)
@@ -121,7 +119,7 @@ theorem lhs_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} (hsh : ShooterOK
   refine IRS.seq (K₁ := 8) (K₂ := localK (c₀.nreg TLR) (F (c₀.nreg (sw 5))) (c₀.nreg (sw 6) + 1)
       (c₀.nreg (sw 6)))
     ((IRS.block (setL md nf nr e t) hI (setL_ok c.nmem c.nreg (om _ hfm) hmdW hK.2.1
-      (by have := hI.hw.1 ALLOC; omega))).mono (by simp [setL]) (fun _ h => h)) ?_
+      (by omega))).mono (by simp [setL]) (fun _ h => h)) ?_
   rintro c₁ hI₁ hA₁ hA₁' hc₁
   subst hc₁
   simp only at *

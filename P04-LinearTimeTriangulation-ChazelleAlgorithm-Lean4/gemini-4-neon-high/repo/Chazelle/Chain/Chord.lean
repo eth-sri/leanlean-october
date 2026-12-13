@@ -68,17 +68,13 @@ theorem hitSet_nonempty {v : Point} (hv : v ∈ box C.radius) {σ : ℝ} (hσ : 
     (C.hitSet v σ).Nonempty := by
   refine ⟨C.radius - σ * v.1, ?_, ?_⟩
   · have := abs_lt.1 hv.1
-    rcases hσ with rfl | rfl <;> simp only [one_mul, neg_one_mul] <;> linarith
+    rcases hσ with rfl | rfl <;> simp [one_mul] <;> linarith
   · intro hmem
-    have hbox := hmem.1
-    have hx := hbox.1
-    simp only [rayPt_fst] at hx
+    have hx := hmem.1.1
+    simp [rayPt_fst] at hx
     have hσ2 : σ * σ = 1 := by rcases hσ with rfl | rfl <;> norm_num
-    have : v.1 + σ * (C.radius - σ * v.1) = σ * C.radius := by linear_combination (-v.1) * hσ2
-    rw [this, abs_mul] at hx
-    have hσ1 : |σ| = 1 := by rcases hσ with rfl | rfl <;> simp
-    rw [hσ1, one_mul, abs_of_pos C.radius_pos] at hx
-    exact lt_irrefl _ hx
+    have : v.1 + σ * (C.radius - σ * v.1) = σ * C.radius := by grind
+    grind
 
 /-- **The first hit.**  If an initial open stretch `(0, t₀)` of the ray from a point of the box
 is in the domain, then the first-hit parameter is at least `t₀`, the first-hit point is outside
@@ -92,7 +88,7 @@ theorem hit_of_initial {v : Point} (hv : v ∈ box C.radius) {σ : ℝ} (hσ : �
     intro t ht
     by_contra h
     exact ht.2 (hint t ht.1 (not_le.1 h))
-  have h1 : t₀ ≤ C.hitParam v σ := le_csInf hne hge
+  have h1 := le_csInf hne hge
   have hset : C.hitSet v σ = {t : ℝ | t₀ ≤ t ∧ rayPt v σ t ∈ C.domᶜ} := by
     ext t
     constructor
@@ -101,7 +97,7 @@ theorem hit_of_initial {v : Point} (hv : v ∈ box C.radius) {σ : ℝ} (hσ : �
   have hclosed : IsClosed (C.hitSet v σ) := by
     rw [hset]
     exact isClosed_Ici.inter (C.isClosed_dom_compl.preimage (continuous_rayPt v σ))
-  have h2 : rayPt v σ (C.hitParam v σ) ∈ C.domᶜ :=
+  have h2 :=
     (hclosed.csInf_mem hne (C.hitSet_bddBelow v σ)).2
   refine ⟨h1, h2, fun t ht1 ht2 => ?_⟩
   by_contra hmem
@@ -177,9 +173,7 @@ theorem chordEnd_ne_vertex {k : ℕ} (hk : k ≤ C.m) {σ : ℝ} (hσ : σ = 1 �
   simp only [chordEnd_fst] at this
   have hpos := C.chordParam_pos hk hσ h
   have : σ * C.chordParam k σ = 0 := by linarith
-  rcases mul_eq_zero.1 this with h' | h'
-  · rcases hσ with rfl | rfl <;> norm_num at h'
-  · exact hpos.ne' h'
+  grind
 
 /-- The far endpoint of a chord, when outside the box, is on the vertical side `x = σ R`. -/
 theorem chordEnd_fst_eq_of_not_mem_box {k : ℕ} (hk : k ≤ C.m) {σ : ℝ} (hσ : σ = 1 ∨ σ = -1)
@@ -193,13 +187,13 @@ theorem chordEnd_fst_eq_of_not_mem_box {k : ℕ} (hk : k ≤ C.m) {σ : ℝ} (h�
   have hle : |(C.chordEnd k σ).1| ≤ C.radius := by
     by_contra hgt
     push Not at hgt
-    set T := C.chordParam k σ with hT
+    set T := C.chordParam k σ
     -- `t := (T + R - σ v.1)/2 ∈ (0, T)` has `|x| > R`
     have hcase : ∀ s, 0 < s → s < T → |(C.vertex k).1 + σ * s| < C.radius := by
       intro s hs1 hs2
       exact (hint s hs1 hs2).1.1
     rcases hσ with rfl | rfl
-    · simp only [chordEnd_fst, one_mul] at hgt
+    · simp [chordEnd_fst, one_mul] at hgt
       have hgt' : C.radius < (C.vertex k).1 + T := by
         rcases lt_abs.1 hgt with h | h
         · exact h
@@ -207,7 +201,7 @@ theorem chordEnd_fst_eq_of_not_mem_box {k : ℕ} (hk : k ≤ C.m) {σ : ℝ} (h�
       have := hcase ((T + C.radius - (C.vertex k).1) / 2) (by linarith) (by linarith)
       rw [one_mul, abs_lt] at this
       linarith [this.2]
-    · simp only [chordEnd_fst, neg_one_mul] at hgt
+    · simp [chordEnd_fst] at hgt
       have hgt' : C.radius < -((C.vertex k).1 + -T) := by
         rcases lt_abs.1 hgt with h | h
         · linarith
@@ -217,16 +211,15 @@ theorem chordEnd_fst_eq_of_not_mem_box {k : ℕ} (hk : k ≤ C.m) {σ : ℝ} (h�
       linarith [this.1]
   have hnot : ¬ |(C.chordEnd k σ).1| < C.radius := fun hlt => hbox ⟨hlt, by
     rw [chordEnd_snd]; exact hv2⟩
-  have habs : |(C.chordEnd k σ).1| = C.radius := le_antisymm hle (not_lt.1 hnot)
+  have habs := le_antisymm hle (not_lt.1 hnot)
   rcases hσ with rfl | rfl
-  · simp only [chordEnd_fst, one_mul] at habs ⊢
+  · simp [chordEnd_fst, one_mul] at habs ⊢
     rcases abs_eq (C.radius_pos.le) |>.1 habs with h | h
     · exact h
     · linarith
-  · simp only [chordEnd_fst, neg_one_mul] at habs ⊢
+  · simp [chordEnd_fst] at habs ⊢
     rcases abs_eq (C.radius_pos.le) |>.1 habs with h | h
-    · linarith
-    · linarith
+    all_goals linarith
 
 /-- **The two kinds of chord.**  The far endpoint lies on the chain (finite chord) or on the
 vertical side `x = σ R` of the box (box chord).  In particular it is never on the open slit. -/
@@ -284,11 +277,11 @@ theorem chordSet_eq_openChordSet_union {k : ℕ} (hk : k ≤ C.m) {σ : ℝ} (h�
   · rintro ⟨t, ⟨ht0, ht1⟩, rfl⟩
     rcases ht0.lt_or_eq with h0 | h0
     · rcases ht1.lt_or_eq with h1 | h1
-      · exact Or.inl ⟨t, ⟨h0, h1⟩, rfl⟩
+      · grind
       · right; right; rw [h1]; rfl
     · right; left; rw [← h0, rayPt_zero]
   · rintro (⟨t, ht, rfl⟩ | rfl | rfl)
-    · exact ⟨t, ⟨ht.1.le, ht.2.le⟩, rfl⟩
+    · grind
     · exact ⟨0, ⟨le_rfl, (C.chordParam_pos hk hσ h).le⟩, rayPt_zero _ _⟩
     · exact ⟨C.chordParam k σ, ⟨(C.chordParam_pos hk hσ h).le, le_rfl⟩, rfl⟩
 
@@ -309,7 +302,7 @@ theorem hchordIn_inter {D : Set Point} {y a b y' a' b' : ℝ} (h : IsHChordIn D 
       ((p = (a, y) ∨ p = (b, y)) ∧ (p = (a', y') ∨ p = (b', y'))) := by
   obtain ⟨hpy, hpa, hpb⟩ := hp
   obtain ⟨hpy', hpa', hpb'⟩ := hp'
-  have hyy : y = y' := hpy.symm.trans hpy'
+  have hyy := hpy.symm.trans hpy'
   subst hyy
   by_cases hend : p.1 = a ∨ p.1 = b
   · have hpD : p ∉ D := by
@@ -319,20 +312,18 @@ theorem hchordIn_inter {D : Set Point} {y a b y' a' b' : ℝ} (h : IsHChordIn D 
       · have : p = (b, y) := Prod.ext he hpy
         rw [this]; exact h.right_not
     right
-    refine ⟨?_, ?_⟩
-    · rcases hend with he | he
-      · exact Or.inl (Prod.ext he hpy)
-      · exact Or.inr (Prod.ext he hpy)
+    constructor
+    · grind
     · by_contra hne
       push Not at hne
-      have ha' : a' < p.1 := lt_of_le_of_ne hpa' (fun e => hne.1 (Prod.ext e.symm hpy))
-      have hb' : p.1 < b' := lt_of_le_of_ne hpb' (fun e => hne.2 (Prod.ext e hpy))
+      have ha' := lt_of_le_of_ne hpa' (fun e => hne.1 (Prod.ext e.symm hpy))
+      have hb' := lt_of_le_of_ne hpb' (fun e => hne.2 (Prod.ext e hpy))
       have := h'.open_mem p.1 ha' hb'
       rw [show ((p.1, y) : Point) = p from Prod.ext rfl hpy.symm] at this
       exact hpD this
   · push Not at hend
-    have ha : a < p.1 := lt_of_le_of_ne hpa (Ne.symm hend.1)
-    have hb : p.1 < b := lt_of_le_of_ne hpb hend.2
+    have ha := lt_of_le_of_ne hpa (Ne.symm hend.1)
+    have hb := lt_of_le_of_ne hpb hend.2
     have hint := h.open_mem p.1 ha hb
     rw [show ((p.1, y) : Point) = p from Prod.ext rfl hpy.symm] at hint
     have ha' : a' < p.1 := by
@@ -383,20 +374,20 @@ theorem isHChordIn_chord {k : ℕ} (hk : k ≤ C.m) {σ : ℝ} (hσ : σ = 1 ∨
   have hvD : C.vertex k ∉ C.dom := fun hd => C.not_mem_set_of_mem_dom hd (C.vertex_mem_set hk)
   rcases hσ with rfl | rfl
   · have hlt : (C.vertex k).1 < (C.chordEnd k 1).1 := by
-      simp only [chordEnd_fst, one_mul]; linarith
+      simp [chordEnd_fst, one_mul]; linarith
     rw [min_eq_left hlt.le, max_eq_right hlt.le]
     refine ⟨hlt, hv ▸ hvD, he ▸ hend, fun x hx1 hx2 => ?_⟩
     have := hint (x - (C.vertex k).1) (by linarith)
-      (by simp only [chordEnd_fst, one_mul] at hx2; linarith)
-    simp only [rayPt, one_mul, add_sub_cancel] at this
+      (by simp [chordEnd_fst, one_mul] at hx2; linarith)
+    simp [rayPt, one_mul, add_sub_cancel] at this
     exact this
   · have hlt : (C.chordEnd k (-1)).1 < (C.vertex k).1 := by
-      simp only [chordEnd_fst, neg_one_mul]; linarith
+      simp [chordEnd_fst]; linarith
     rw [min_eq_right hlt.le, max_eq_left hlt.le]
     refine ⟨hlt, he ▸ hend, hv ▸ hvD, fun x hx1 hx2 => ?_⟩
     have := hint ((C.vertex k).1 - x) (by linarith)
-      (by simp only [chordEnd_fst, neg_one_mul] at hx1; linarith)
-    simp only [rayPt, neg_one_mul, neg_sub, add_sub_cancel] at this
+      (by simp [chordEnd_fst] at hx1; linarith)
+    simp [rayPt, neg_sub, add_sub_cancel] at this
     exact this
 
 /-! ### The set of all chords -/
@@ -410,7 +401,7 @@ theorem chords_subset_image :
       ((↑(Finset.range (C.m + 1)) : Set ℕ) ×ˢ ({1, -1} : Set ℝ)) := by
   rintro S ⟨k, σ, hk, hσ, -, rfl⟩
   refine ⟨(k, σ), ⟨by simp [hk], ?_⟩, rfl⟩
-  simp only [mem_insert_iff, mem_singleton_iff]
+  simp [mem_insert_iff, mem_singleton_iff]
   exact hσ
 
 theorem chords_finite : C.chords.Finite :=

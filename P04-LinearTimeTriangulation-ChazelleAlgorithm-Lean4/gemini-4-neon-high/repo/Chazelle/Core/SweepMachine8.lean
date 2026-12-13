@@ -66,8 +66,8 @@ theorem stretch_end (hP : J.P.Simple)
         ((rL1 J + rL2 J : ℕ) : ℝ) ∧
       sidePt (chainModel J.whole).W pB tB ∈ J.right.set ∧
       sidePt (chainModel J.whole).W pB tB ≠ J.shared := by
-  have hM : WalkAx (chainModel J.whole) := FactsChain.walkAx J.whole hP
-  have hA : e ∈ Merge.augChords J.whole := F₂plus_subset J hS₂ he
+  have hM := FactsChain.walkAx J.whole hP
+  have hA := F₂plus_subset J hS₂ he
   have hvD : J.shared ∉ J.whole.dom := fun hd =>
     J.whole.not_mem_set_of_mem_dom hd (J.left_set_subset J.shared_mem_left)
   -- an end of `e` on `C₂` other than the shared vertex gives the attachment
@@ -154,8 +154,8 @@ theorem next_event_origin (hP : J.P.Simple)
         ((∃ c ∈ S₂, (∃ V, LabS J S₂ L V ∧ Chazelle.Chain.TouchesIn (chainModel J.right).D c V) ∧
           ((σ = 1 ∧ a = Merge.lend c) ∨ (σ = -1 ∧ a = Merge.rend c)) ∧
           a ∈ J.right.set ∧ a ≠ J.shared) ∨ a = J.right.top) := by
-  have hM : WalkAx (chainModel J.whole) := FactsChain.walkAx J.whole hP
-  have hFs : F₂plus J S₂ ⊆ (chainModel J.whole).Adm := hF.2.1
+  have hM := FactsChain.walkAx J.whole hP
+  have hFs := hF.2.1
   have hvD : J.shared ∉ J.whole.dom := fun hd =>
     J.whole.not_mem_set_of_mem_dom hd (J.left_set_subset J.shared_mem_left)
   -- the stretch attachment of `e`
@@ -165,8 +165,8 @@ theorem next_event_origin (hP : J.P.Simple)
       off (chainModel J.whole).W.n ((6 + tpos J.whole J.m₁ : ℕ) : ℝ) (pK + tK) := by linarith
   have heKB : sidePt (chainModel J.whole).W pK tK ≠ sidePt (chainModel J.whole).W pB tB := by
     intro h
-    have := off_right_pt J hP hS₂.2.1 hS₂.1 hpK htK0 htK1 (by rw [h]; exact hBr)
-      (by rw [h]; exact hBv)
+    have := off_right_pt J hP hS₂.2.1 hS₂.1 hpK htK0 htK1 (by grind)
+      (by grind)
     linarith [this.2]
   have hnobr : ∀ e' ∈ F₂plus J S₂, SideAttach (chainModel J.whole).W e' pK tK →
       ∃ (pb : ℕ) (tb : ℝ), SideAttach (chainModel J.whole).W e' pb tb ∧
@@ -175,10 +175,10 @@ theorem next_event_origin (hP : J.P.Simple)
     intro e' he' heK'
     obtain ⟨pb, tb, hb, -, hbL, -⟩ :=
       stretch_end J hP hS₂.2.1 hS₂.1 he' (hstop e' he' heK')
-    exact ⟨pb, tb, hb, hbL⟩
+    grind
   obtain ⟨h, hh, hhK⟩ := next_event_detected J hP hS₂ hF hG hL hvalid hp₀ ht₀ hnc₀ hfG₀ ho₀
     hpK htK0 htK1 hoK hgap he heK heB heKB hB0 hBL hnobr
-  have hhF : h ∈ F₂plus J S₂ := hh.1
+  have hhF := hh.1
   refine ⟨h, hhF, hhK, ?_⟩
   have hns := hstop h hhF hhK
   rcases cand_cases J hS₂.2.1 hh with ⟨c, hc, htouch, hcase⟩ | ⟨σ, hσ, hfree, rfl⟩ |
@@ -195,7 +195,7 @@ theorem next_event_origin (hP : J.P.Simple)
       · intro hlv
         exact hns (Or.inl ⟨-1, Or.inr rfl, by rw [← hlv]; exact hfree, by rw [hlv]⟩)
   · exact absurd (Or.inl ⟨σ, hσ, hfree, rfl⟩) hns
-  · exact ⟨_, σ, hσ, hfree, rfl, Or.inr rfl⟩
+  · grind
 
 end Machine
 

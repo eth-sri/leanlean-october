@@ -63,10 +63,10 @@ theorem BphR_false {r : ℕ} (hr : bandOf r ∉ oracleBands) : BphR r = false :=
   have h5 : (5 : ℕ) ∈ oracleBands := by decide
   have h15 : (15 : ℕ) ∈ oracleBands := by decide
   unfold bandOf at hr
-  have a1 : r / 10000 ≠ 1 := fun h => hr (h ▸ h1)
-  have a5 : r / 10000 ≠ 5 := fun h => hr (h ▸ h5)
-  have a15 : r / 10000 ≠ 15 := fun h => hr (h ▸ h15)
-  simp only [BphR, Bool.or_eq_false_iff, decide_eq_false_iff_not]
+  have a1 : r / 10000 ≠ 1 := by grind
+  have a5 : r / 10000 ≠ 5 := by grind
+  have a15 : r / 10000 ≠ 15 := by grind
+  simp [BphR]
   omega
 
 /-! ## Small facts -/
@@ -111,7 +111,7 @@ theorem one_le_rpowCeil (γ : ℕ) : 1 ≤ rpowCeil (cutGran γ * (γ + 1) ^ 2) 
     unfold cutGran gradeGran
     have := Nat.one_le_two_pow (n := Cost.ceilBeta (Nat.clog 2 γ))
     omega
-  have h2 : 1 ≤ cutGran γ * (γ + 1) ^ 2 := Nat.mul_le_mul h1 (Nat.one_le_pow _ _ (by omega))
+  have h2 : 1 ≤ cutGran γ * (γ + 1) ^ 2 := by grind
   unfold rpowCeil
   apply Nat.one_le_iff_ne_zero.2
   intro h0
@@ -126,14 +126,9 @@ def κs (O : OracleIface) : ℕ := 18900 * (2 * O.κ + 600503) + 3000000
 /-- The step bound of the loop. -/
 theorem loop_budget {κO T R q : ℕ} (hR : 1 ≤ R) (hqT : q ≤ 2100 * T) :
     9 * q * (κO * (R + 1) + 600500 + 2) ≤ 18900 * (2 * κO + 600503) * (T * R) := by
-  have hKR : κO * (R + 1) + 600500 + 2 ≤ (2 * κO + 600503) * R := by
-    have : κO ≤ κO * R := Nat.le_mul_of_pos_right _ hR
-    have : 600503 ≤ 600503 * R := Nat.le_mul_of_pos_right _ hR
-    nlinarith
+  have hKR : κO * (R + 1) + 600500 + 2 ≤ (2 * κO + 600503) * R := by nlinarith
   have := Nat.mul_le_mul (Nat.mul_le_mul_left 9 hqT) hKR
-  have e : 9 * (2100 * T) * ((2 * κO + 600503) * R) = 18900 * (2 * κO + 600503) * (T * R) := by
-    ring
-  omega
+  linarith
 
 /-- **The step bound of the ray-shooter.** -/
 theorem shooter_cost {κO T L R q k₁ k₂ k₃ k₄ k₅ k₆ k₇ : ℕ} (hR : 1 ≤ R) (hLT : L + 1 ≤ T)
@@ -143,28 +138,13 @@ theorem shooter_cost {κO T L R q k₁ k₂ k₃ k₄ k₅ k₆ k₇ : ℕ} (hR 
     (h6 : k₆ ≤ 9 * q * (κO * (R + 1) + 600500 + 2) + 20) (h7 : k₇ ≤ 3) :
     k₁ + (k₂ + (k₃ + (k₄ + k₅) + (k₆ + k₇))) ≤
       (18900 * (2 * κO + 600503) + 3000000) * T * R + (18900 * (2 * κO + 600503) + 3000000) := by
-  have hKR : κO * (R + 1) + 600500 + 2 ≤ (2 * κO + 600503) * R := by
-    have : κO ≤ κO * R := Nat.le_mul_of_pos_right _ hR
-    have : 600503 ≤ 600503 * R := Nat.le_mul_of_pos_right _ hR
-    nlinarith
+  have hKR : κO * (R + 1) + 600500 + 2 ≤ (2 * κO + 600503) * R := by nlinarith
   have hqT : q ≤ 2100 * T := by omega
   have h6' : k₆ ≤ 9 * (2100 * T) * ((2 * κO + 600503) * R) + 20 := by
     have := Nat.mul_le_mul (Nat.mul_le_mul_left 9 hqT) hKR
     omega
   have hTR : T ≤ T * R := Nat.le_mul_of_pos_right _ hR
-  have e : 9 * (2100 * T) * ((2 * κO + 600503) * R) = 18900 * (2 * κO + 600503) * (T * R) := by
-    ring
-  rw [e] at h6'
-  have e2 : (18900 * (2 * κO + 600503) + 3000000) * T * R =
-      18900 * (2 * κO + 600503) * (T * R) + 3000000 * (T * R) := by ring
-  rw [e2]
-  have : 3 * (1 + 9 * q) ≤ 3 + 27 * (2100 * T) := by omega
-  have hT1 : 1 ≤ T := by omega
-  have hk4 : k₄ ≤ 165000 * T + 1912290 := by linarith
-  clear h4 e e2
-  set Y := 18900 * (2 * κO + 600503) * (T * R)
-  set Z := T * R
-  omega
+  grind
 
 theorem originIn_of_eq {c c' : Config} {r : ℕ} {o : Origin} (h : OriginIn c r o)
     (he : ∀ j, r ≤ j → j < r + 3 → c'.nreg j = c.nreg j) : OriginIn c' r o := by
@@ -177,7 +157,7 @@ theorem originIn_of_eq {c c' : Config} {r : ℕ} {o : Origin} (h : OriginIn c r 
 
 theorem Borg_ob (r : ℕ) (h : Borg r = true) :
     (bandOf r = 1 ∨ bandOf r = 5 ∨ bandOf r = 12 ∨ bandOf r = 14) ∧ r ≠ ALLOC := by
-  simp only [Borg, Bld, Bprim, Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq] at h
+  simp [Borg, Bld, Bprim] at h
   unfold bandOf ALLOC
   omega
 
@@ -187,12 +167,12 @@ theorem Bph_false {r : ℕ} (hr : bandOf r ∉ oracleBands) (ha : r ≠ ALLOC) :
   have h14 : (14 : ℕ) ∈ oracleBands := by decide
   have h15 : (15 : ℕ) ∈ oracleBands := by decide
   unfold bandOf at hr
-  have a1 : r / 10000 ≠ 1 := fun h => hr (h ▸ h1)
-  have a5 : r / 10000 ≠ 5 := fun h => hr (h ▸ h5)
-  have a14 : r / 10000 ≠ 14 := fun h => hr (h ▸ h14)
-  have a15 : r / 10000 ≠ 15 := fun h => hr (h ▸ h15)
+  have a1 : r / 10000 ≠ 1 := by grind
+  have a5 : r / 10000 ≠ 5 := by grind
+  have a14 : r / 10000 ≠ 14 := by grind
+  have a15 : r / 10000 ≠ 15 := by grind
   have a9 : r ≠ 9999 := ha
-  simp only [Bph, Bool.or_eq_false_iff, decide_eq_false_iff_not]
+  simp [Bph]
   omega
 
 /-- **The ray-shooter meets `ShooterOK`.** -/
@@ -203,14 +183,14 @@ theorem shooter_ok {O : OracleIface} (hV : O.Valid) :
   intro P W c hw hpre hcost
   obtain ⟨hG, hHW, hX, hcap, hMDWF, hG10, M, hMD, hOk, hsP, heP, hs1, he1, hin1, hin2, hwt, o,
     hoLt, hoIn, hoK, hzA⟩ := hpre
-  set MD := c.nreg 140000 with hMDd
+  set MD := c.nreg 140000
   set γ := c.nreg 140009 with hγd
-  set h := c.nreg 140013 with hhd
+  set h := c.nreg 140013
   set A₀ := c.nreg ALLOC with hA₀
   set m₀ := c.nmem with hm₀
-  set s : WPos := ⟨c.nreg 140001, c.nreg 140002⟩ with hsd
-  set e : WPos := ⟨c.nreg 140003, c.nreg 140004⟩ with hed
-  set R := rpowCeil (cutGran γ * (γ + 1) ^ 2) ((1 : ℝ) / 3) with hRd
+  set s : WPos  := ⟨c.nreg 140001, c.nreg 140002⟩
+  set e : WPos  := ⟨c.nreg 140003, c.nreg 140004⟩
+  set R := rpowCeil (cutGran γ * (γ + 1) ^ 2) ((1 : ℝ) / 3)
   set σ := dirOf (c.nreg 140008) with hσd
   replace hX : Robust A₀ m₀ (fun m' => GradeRaw O P m' h A₀) := hX
   replace hcap : γ ≤ 2 ^ (m₀ h - 1) := hcap
@@ -235,9 +215,9 @@ theorem shooter_ok {O : OracleIface} (hV : O.Valid) :
   obtain ⟨hMD6, hwf6⟩ := hMDWF
   have hwfC := hwf6 h0
   obtain ⟨hlen, hHwf, hHA, hsC⟩ := hwfC.2 H C hD
-  have hn3 : 3 ≤ P.n := Chazelle.Jordan.simple_three_le hG.1
+  have hn3 := Chazelle.Jordan.simple_three_le hG.1
   have hAW : A₀ ≤ W := by omega
-  have hnW : (chainModel C).W.n = 2 * C.m + 7 := chainModel_n C
+  have hnW := chainModel_n C
   rw [hnW] at hs1 he1
   have S : SEnv O P C H (m₀ (MD + 1)) h γ m₀ A₀ W :=
     ⟨hD.2.1, hD.1, hHA, hHwf, hlen, hsC, hX, hcap, hAW, hHW, by omega, hG⟩
@@ -247,15 +227,14 @@ theorem shooter_ok {O : OracleIface} (hV : O.Valid) :
     have := NFLoc.hostAt_unique hD.1 hH'
     subst this; rw [← hQn]; exact hG10 h0 H C hD
   have hγW : 2 * γ ≤ W := by
-    have hG0 := hX.holds
-    have hΛ := hG0.1
+    have hΛ := hX.holds.1
     have h2 : 2 ^ (m₀ h - 1) ≤ 2 ^ topGrade P.n := Nat.pow_le_pow_right (by norm_num) (by omega)
     have h3 := Setup.pow_topGrade_le (n := P.n) (by omega)
     unfold hostWords at hHW
     omega
   have hlog := Nat.log_le_clog 2 γ
-  have hR1 : 1 ≤ R := one_le_rpowCeil γ
-  set T := Nat.clog 2 γ + 1 with hT
+  have hR1 := one_le_rpowCeil γ
+  set T := Nat.clog 2 γ + 1
   have hTR : T ≤ T * R := Nat.le_mul_of_pos_right _ hR1
   have hκ : κs O = 18900 * (2 * O.κ + 600503) + 3000000 := rfl
   have hbig : 3000000 * T ≤ κs O * T * R := by
@@ -264,11 +243,11 @@ theorem shooter_ok {O : OracleIface} (hV : O.Valid) :
     omega
   have hκ3 : 3000000 ≤ κs O := by rw [hκ]; omega
   -- the inputs of the core
-  obtain ⟨c₁, e₁, v₁, k₁, rr₁, m₁, rm₁, o₁⟩ := copies_exec (P := P) (W := W)
+  obtain ⟨c₁, e₁, v₁, k₁, rr₁, m₁, rm₁, o₁⟩ := copies_exec
     [(150000, 140000), (150001, 140001), (150002, 140002), (150003, 140003), (150004, 140004),
       (150009, 140009), (150013, 140013)] c hw (by first | (simp; done) | (simp; omega))
       (by simp)
-  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at v₁
+  simp at v₁
   obtain ⟨v00, v01, v02, v03, v04, v09, v13⟩ := v₁
   have g₁ : ∀ r, r / 10000 ≠ 15 → c₁.nreg r = c.nreg r := fun r hr =>
     k₁ r (by simp; omega)
@@ -279,10 +258,10 @@ theorem shooter_ok {O : OracleIface} (hV : O.Valid) :
   have hoIn₁ : OriginIn c₁ 140005 o :=
     originIn_of_eq hoIn fun j h1 h2 => g₁ j (by omega)
   have q00 : c₁.nreg 140000 = MD := g₁ _ (by norm_num)
-  have qA : c₁.nreg ALLOC = A₀ := g₁ ALLOC (by decide)
-  have hD₁ : ChainDescAt c₁.nmem (c₁.nreg 140000 + 1) (Qof P) H C := by rw [m₁, q00]; exact hD
+  have qA := g₁ ALLOC (by decide)
+  have hD₁ : ChainDescAt c₁.nmem (c₁.nreg 140000 + 1) (Qof P) H C := by rwa [m₁, q00]
   have hwf₁ : ChainWF P (c₁.nreg ALLOC) c₁.nmem (c₁.nreg 140000 + 1) := by
-    rw [m₁, q00, qA]; exact hwfC
+    rwa [m₁, q00, qA]
   have hreg₁ : ∀ H', HostAt c₁.nmem (c₁.nmem (c₁.nreg 140000 + 1)) H' → HostRegular P.n H' := by
     rw [m₁, q00]; exact hreg
   have hroom₁ : c₁.nreg ALLOC + 15800 ≤ W := by rw [qA]; omega
@@ -327,7 +306,7 @@ theorem shooter_ok {O : OracleIface} (hV : O.Valid) :
   have hmem₅ : ∀ a, a < A₀ → c₅.nmem a = m₀ a := fun a ha => by rw [mem₅]; exact hm₄ a ha
   have Fph : Frame oracleBands c₂ c₅ (k₃ + (k₄ + k₅)) :=
     ⟨fun r hr ha => FM.1 r (Bph_false hr ha),
-      fun r hr => BuildRam.exec_frameM2 exph wrM2_shPh r (BphR_false hr), fun a ha => by rw [hmem₅ a (by rw [← A₂]; exact ha), mem₂],
+      fun r hr => BuildRam.exec_frameM2 exph wrM2_shPh r (BphR_false hr), fun a ha => by rw [hmem₅ a (by omega), mem₂],
       fun a _ => by rw [FM.2.2.1], FM.2.2.2, by rw [A₂, a₅]; omega, by rw [A₂]; omega⟩
   -- the loop
   set q := ps.length with hqd
@@ -356,13 +335,13 @@ theorem shooter_ok {O : OracleIface} (hV : O.Valid) :
   have kenv : ∀ r, envR r → r ≠ ALLOC → c₅.nreg r = c₂.nreg r := fun r hr ha => by
     have hb : Bph r = false := by
       unfold envR at hr; unfold ALLOC at ha
-      simp only [Bph, K1, ALLOC, Bool.or_eq_false_iff, decide_eq_false_iff_not] at hr ⊢; omega
+      simp [Bph, K1, ALLOC] at hr ⊢; omega
     exact kph r hb
   have E₅ : ShEnv P W H C (o.eval (chainModel C) (Qof P)) σ c₅ := E₂.of_agree kenv
-    (fun a ha => by rw [hmem₅ a (by rw [← A₂]; exact ha), mem₂]) (by rw [A₂, a₅]; omega)
+    (fun a ha => by rw [hmem₅ a (by omega), mem₂]) (by omega)
   have korg : ∀ r, 140234 ≤ r → r < 140241 → c₅.nreg r = c₂.nreg r := fun r a b => by
     have hb : Bph r = false := by
-      simp only [Bph, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega
+      simp [Bph]; omega
     exact kph r hb
   have Og₅ := Og₂.keep korg
   have h08₅ : dirOf (c₅.nreg 140008) = σ := by
@@ -381,10 +360,7 @@ theorem shooter_ok {O : OracleIface} (hV : O.Valid) :
       c₇ = { c₆ with nreg := c₇.nreg } := by
     have w₆ := e₆.wb_right
     unfold shEpi
-    exec_block
-    all_goals first | omega | skip
-    refine ⟨rfl, by config_simp, by config_simp, by config_simp, fun r h1 h2 h3 => ?_, rfl⟩
-    simp only [upd]; split_ifs <;> first | rfl | omega
+    exec_block_grind
   have F₇ : Frame oracleBands c₆ c₇ k₇ := by
     refine ⟨fun r hr ha => r₇ r ?_ ?_ ?_, fun r _ => by rw [m₇], fun a _ => by rw [m₇],
       fun a _ => by rw [m₇], by rw [m₇], by rw [r₇ _ (by decide) (by decide) (by decide)],
@@ -428,16 +404,16 @@ theorem shooter_ok {O : OracleIface} (hV : O.Valid) :
       rw [u11, u12, hpos]
       have hσ' : σ = 1 ∨ σ = -1 := E₂.hσ
       ext
-      · simp only [Visibility.rayPt_fst]
+      · simp [Visibility.rayPt_fst]
         rcases hσ' with hs | hs <;> rw [hs] <;> ring
-      · simp only [Visibility.rayPt_snd]
+      · simp [Visibility.rayPt_snd]
   · -- the frame
     have F₁ : Frame oracleBands c c₁ 7 := frame_of_frameB fb₁ (fun r hr =>
       ⟨by simp at hr; unfold bandOf; rw [hr]; decide, by simp at hr; unfold ALLOC; omega⟩) 7
     have F₂ : Frame oracleBands c₁ c₂ k₂ := frame_of_frameB f₂ (fun r hr =>
       ⟨oracleBands_mem r (by have := (Borg_ob r hr).1; omega), (Borg_ob r hr).2⟩) k₂
     have F := F₁.trans (F₂.trans (Fph.trans (F₆.trans F₇)))
-    simp only [Finset.union_self] at F
+    simp [Finset.union_self] at F
     exact F
 
 end

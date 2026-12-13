@@ -38,20 +38,7 @@ hold on one pair `{x₁, x₃}` and fail on the other pair `{x₂, x₄}` or con
 theorem interleave_absurd (P : ℝ → Prop) (hconv : ∀ x y z, x < y → y < z → P x → P z → P y)
     {x₁ x₂ x₃ x₄ : ℝ}
     (hord : (x₁ < x₂ ∧ x₂ < x₃ ∧ x₃ < x₄) ∨ (x₄ < x₁ ∧ x₁ < x₂ ∧ x₂ < x₃))
-    (h13 : P x₁ ↔ P x₃) (h24 : P x₂ ↔ P x₄) (h12 : P x₁ ↔ ¬ P x₂) : False := by
-  by_cases h1 : P x₁
-  · have h3 := h13.1 h1
-    have h2 := h12.1 h1
-    rcases hord with ⟨a, b, -⟩ | ⟨-, a, b⟩ <;> exact h2 (hconv _ _ _ a b h1 h3)
-  · have h3 : ¬ P x₃ := fun h => h1 (h13.2 h)
-    have h2 : P x₂ := by by_contra h; exact h1 (h12.2 h)
-    have h4 := h24.1 h2
-    rcases hord with ⟨-, b, c⟩ | ⟨a, b, -⟩
-    · exact h3 (hconv _ _ _ b c h2 h4)
-    · exact h1 (hconv _ _ _ a b h4 h2)
-
-/-- **A chord of the walk cannot separate interleaved pairs of keys** (none of the keys at its
-ends). -/
+    (h13 : P x₁ ↔ P x₃) (h24 : P x₂ ↔ P x₄) (h12 : P x₁ ↔ ¬ P x₂) : False := by grind
 theorem sideInArc_interleave {a b x₁ x₂ x₃ x₄ : ℝ}
     (_hne : ∀ x ∈ ({x₁, x₂, x₃, x₄} : Set ℝ), x ≠ a ∧ x ≠ b)
     (hord : (x₁ < x₂ ∧ x₂ < x₃ ∧ x₃ < x₄) ∨ (x₄ < x₁ ∧ x₁ < x₂ ∧ x₂ < x₃))
@@ -61,24 +48,14 @@ theorem sideInArc_interleave {a b x₁ x₂ x₃ x₄ : ℝ}
   · refine interleave_absurd (sideInArc a b) (fun x y z hxy hyz hx hz => ?_) hord h13 h24 h12
     unfold sideInArc at *
     rw [ite_eq_left hab] at hx hz ⊢
-    exact ⟨by linarith [hx.1], by linarith [hz.2]⟩
+    grind
   · -- the complement of the arc is the convex set `[b, a]` (away from the ends)
     let P : ℝ → Prop := fun x => ¬ sideInArc a b x
     have hP : ∀ x ∈ ({x₁, x₂, x₃, x₄} : Set ℝ), P x ↔ (b ≤ x ∧ x ≤ a) := by
       intro x hx
-      simp only [P, sideInArc, ite_eq_right hab, not_or, not_lt]
-      exact ⟨fun h => ⟨h.2, h.1⟩, fun h => ⟨h.2, h.1⟩⟩
-    have m1 : x₁ ∈ ({x₁, x₂, x₃, x₄} : Set ℝ) := by simp
-    have m2 : x₂ ∈ ({x₁, x₂, x₃, x₄} : Set ℝ) := by simp
-    have m3 : x₃ ∈ ({x₁, x₂, x₃, x₄} : Set ℝ) := by simp
-    have m4 : x₄ ∈ ({x₁, x₂, x₃, x₄} : Set ℝ) := by simp
-    refine interleave_absurd (fun x => b ≤ x ∧ x ≤ a)
-      (fun x y z hxy hyz hx hz => ⟨by linarith [hx.1], by linarith [hz.2]⟩) hord ?_ ?_ ?_
-    · rw [← hP _ m1, ← hP _ m3]; exact not_congr h13
-    · rw [← hP _ m2, ← hP _ m4]; exact not_congr h24
-    · rw [← hP _ m1, ← hP _ m2]
-      simp only [P]
-      tauto
+      simp [P, sideInArc, ite_eq_right hab, not_lt]
+      grind
+    grind
 
 /-- **Pairs of keys of chain points do not interleave.**  Keys lie in `[lo, lo + L]`; each pair
 has its sum congruent to `K` modulo `L`, or is the pair of the two ends `lo`, `lo + L`. -/
@@ -94,7 +71,7 @@ theorem mirror_noncross {L K lo : ℝ} (hL : 0 < L) {k₁ k₂ k₃ k₄ : ℝ}
   rcases P13 with ⟨n, hn⟩ | ⟨e1, e3⟩ | ⟨e1, e3⟩
   · rcases P24 with ⟨n', hn'⟩ | ⟨e2, e4⟩ | ⟨e2, e4⟩
     · -- the two sums differ by a multiple of `L` strictly between `-L` and `L`, and not by `0`
-      have hdiff : (k₂ + k₄) - (k₁ + k₃) = L * ((n' : ℝ) - n) := by rw [hn, hn']; ring
+      have hdiff : (k₂ + k₄) - (k₁ + k₃) = L * ((n' : ℝ) - n) := by linarith
       have key : ∀ z : ℤ, 0 < L * (z : ℝ) → L * (z : ℝ) < L → False := by
         intro z h1 h2
         have h3 : (0 : ℝ) < z := by
@@ -105,12 +82,10 @@ theorem mirror_noncross {L K lo : ℝ} (hL : 0 < L) {k₁ k₂ k₃ k₄ : ℝ}
         have h6 : z < (1 : ℤ) := by exact_mod_cast h4
         omega
       rcases hord with ⟨a, b, c⟩ | ⟨a, b, c⟩
-      · exact key (n' - n) (by push_cast; rw [← hdiff]; linarith) (by push_cast; rw [← hdiff]; linarith)
-      · exact key (n - n') (by push_cast; nlinarith [hdiff]) (by push_cast; nlinarith [hdiff])
-    · rcases hord with ⟨a, b, c⟩ | ⟨a, b, c⟩ <;> linarith
-    · rcases hord with ⟨a, b, c⟩ | ⟨a, b, c⟩ <;> linarith
-  · rcases hord with ⟨a, b, c⟩ | ⟨a, b, c⟩ <;> linarith
-  · rcases hord with ⟨a, b, c⟩ | ⟨a, b, c⟩ <;> linarith
+      · exact key (n' - n) (by grind) (by grind)
+      · exact key (n - n') (by grind) (by grind)
+    all_goals grind
+  all_goals grind
 
 /-! ## The arcs of a normal form in the order of the table -/
 
@@ -151,7 +126,7 @@ theorem sj_inj (hN : IsNF M Q N) {p q : ℕ} (hp : p < N.arcs.length) (hq : q < 
 /-- **Start keys strictly increase along the table** (nonempty family). -/
 theorem starts_lt (hN : IsNF M Q N) (_hGM : GoodModel M) (hne : (N.F M Q).Nonempty) {p q : ℕ}
     (hpq : p < q) (hq : q < N.arcs.length) : sk M Q N p < sk M Q N q := by
-  have hle : sk M Q N p ≤ sk M Q N q := NFLoc.seq_sorted hN hpq.le hq
+  have hle := NFLoc.seq_sorted hN hpq.le hq
   refine lt_of_le_of_ne hle fun heq => ?_
   obtain ⟨reg, hR, hA, harc⟩ := isArc_sj hN (hpq.trans hq)
   have harc' : M.IsArc (N.F M Q) (reg (N.arc (sj N q)).reg) (sk M Q N q) (ek M Q N q) :=
@@ -194,11 +169,11 @@ theorem interior_lt_start (hN : IsNF M Q N) (hGM : GoodModel M) (hne : (N.F M Q)
   by_contra hge
   push Not at hge
   rcases eq_or_lt_of_le hge with he | hlt'
-  · exact hfree κ hκ (he ▸ hcq)
+  · simp_all
   · apply hfree _ _ hcq
     unfold sideInArc at hκ ⊢
     split_ifs at hκ ⊢ with h
-    · exact ⟨hlt, by linarith [hκ.2]⟩
+    · grind
     · exact Or.inl hlt
 
 /-- **The interior of an arc that is not the last lies after its start.** -/
@@ -207,7 +182,6 @@ theorem start_lt_interior (hN : IsNF M Q N) (hGM : GoodModel M) (hne : (N.F M Q)
     (hκ : sideInArc (sk M Q N p) (ek M Q N p) κ) (_hκn : κ < M.W.n) : sk M Q N p < κ := by
   obtain ⟨reg, -, -, harc⟩ := isArc_sj hN (hpq.trans hq)
   obtain ⟨reg', -, -, harc'⟩ := isArc_sj hN hq
-  have hfree := harc.2.2.2.2.2.1
   have hcq := (WalkAx.arc_cuts hne harc').1
   have hlt := starts_lt hN hGM hne hpq hq
   unfold sideInArc at hκ
@@ -216,7 +190,7 @@ theorem start_lt_interior (hN : IsNF M Q N) (hGM : GoodModel M) (hne : (N.F M Q)
   · rcases hκ with h1 | h1
     · exact h1
     · exfalso
-      apply hfree _ _ hcq
+      apply harc.2.2.2.2.2.1 _ _ hcq
       unfold sideInArc
       rw [ite_eq_right h]
       exact Or.inl hlt
@@ -227,18 +201,16 @@ theorem last_interior (hN : IsNF M Q N) (hGM : GoodModel M) (hne : (N.F M Q).Non
     (hκ : sideInArc (sk M Q N q) (ek M Q N q) κ) : sk M Q N q < κ ∨ κ < sk M Q N p := by
   obtain ⟨reg, -, -, harc⟩ := isArc_sj hN hq
   obtain ⟨reg', -, -, harc'⟩ := isArc_sj hN (hpq.trans hq)
-  have hfree := harc.2.2.2.2.2.1
   have hcp := (WalkAx.arc_cuts hne harc').1
-  have hlt := starts_lt hN hGM hne hpq hq
   unfold sideInArc at hκ
   split_ifs at hκ with h
-  · exact Or.inl hκ.1
+  · simp_all
   · rcases hκ with h1 | h1
     · exact Or.inl h1
     · right
       by_contra hge
       push Not at hge
-      apply hfree _ _ hcp
+      apply harc.2.2.2.2.2.1 _ _ hcp
       unfold sideInArc
       rw [ite_eq_right h]
       right
@@ -259,8 +231,7 @@ theorem order4 (hN : IsNF M Q N) (hGM : GoodModel M) (hne : (N.F M Q).Nonempty)
   have a3 := start_lt_interior hN hGM hne h34 h4 hκ₃ hn₃
   have b3 := interior_lt_start hN hGM hne h34 h4 hκ₃
   rcases last_interior hN hGM hne (h12.trans (h23.trans h34)) h4 hκ₄ with c | c
-  · left; exact ⟨by linarith, by linarith, by linarith⟩
-  · right; exact ⟨by linarith, by linarith, by linarith⟩
+  all_goals grind
 
 end ArcOrder
 
@@ -335,7 +306,7 @@ theorem regions_noninterleave (hN : IsNF M Q N) (hGM : GoodModel M) (hne : (N.F 
   have hcutB : M.IsCut (N.F M Q) (pb + tb) := ⟨c, hc, pb, tb, hAb, rfl⟩
   refine sideInArc_interleave (a := pa + ta) (b := pb + tb) ?_ hord e13 e24 hiff
   intro x hx
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx
+  simp [Set.mem_insert_iff, Set.mem_singleton_iff] at hx
   rcases hx with rfl | rfl | rfl | rfl
   · exact ⟨fun h => c₁ (h ▸ hcutA), fun h => c₁ (h ▸ hcutB)⟩
   · exact ⟨fun h => c₂ (h ▸ hcutA), fun h => c₂ (h ▸ hcutB)⟩
@@ -378,7 +349,7 @@ theorem zips_nonCross (C : Chain) (hP : C.P.Simple) {Q : Polygon} {N : NF}
     (hN : IsNF (chainModel C) Q N) (hne : (N.F (chainModel C) Q).Nonempty)
     {L : List (ℕ × ℕ)} (hL : ∀ c ∈ L, ZipOK C Q N c) : OracleBook.NonCross L := by
   have hGM : GoodModel (chainModel C) := Or.inl ⟨C, hP, rfl⟩
-  have hn : (chainModel C).W.n = 2 * C.m + 7 := walk_n C
+  have hn := walk_n C
   intro c hc c' hc' ⟨h1, h2, h3⟩
   obtain ⟨hc12, hc2, pa, pb, ta, tb, hpa, hpb, hta, hta1, htb, htb1, hxa, hab, ia, ib⟩ := hL c hc
   obtain ⟨hc'12, hc'2, pc, pd, tc, td, hpc, hpd, htc, htc1, htd, htd1, hxc, hcd, ic, id⟩ :=
@@ -386,34 +357,26 @@ theorem zips_nonCross (C : Chain) (hP : C.P.Simple) {Q : Polygon} {N : NF}
   have hord := order4 hN hGM hne h1 h2 h3 hc'2 ia ic ib id (key_lt_n hpa hta1)
     (key_lt_n hpc htc1) (key_lt_n hpb htb1)
   rw [hn] at hpa hpb hpc hpd
-  have hxb : Chazelle.Chain.sidePt (chainModel C).W pb tb ∈ C.set := hab ▸ hxa
-  have hxd : Chazelle.Chain.sidePt (chainModel C).W pd td ∈ C.set := hcd ▸ hxc
+  have hxb := hab ▸ hxa
+  have hxd := hcd ▸ hxc
   have ra := key_range C hpa hta hta1 hxa
   have rb := key_range C hpb htb htb1 hxb
   have rc := key_range C hpc htc htc1 hxc
   have rd := key_range C hpd htd htd1 hxd
-  have hneab : (pa : ℝ) + ta ≠ pb + tb := by
-    rcases hord with ⟨a, b, c⟩ | ⟨a, b, c⟩ <;> exact ne_of_lt (by linarith)
-  have hnecd : (pc : ℝ) + tc ≠ pd + td := by
-    rcases hord with ⟨a, b, c⟩ | ⟨a, b, c⟩
-    · exact ne_of_lt (by linarith)
-    · exact ne_of_gt (by linarith)
+  have hneab : (pa : ℝ) + ta ≠ pb + tb := by grind
+  have hnecd : (pc : ℝ) + tc ≠ pd + td := by grind
   have m1 := mirror_sum C hP hpa hpb hta hta1 htb htb1 hxa hab hneab
   have m2 := mirror_sum C hP hpc hpd htc htc1 htd htd1 hxc hcd hnecd
   refine mirror_noncross (L := 2 * C.m) (K := 12 - 2 * C.sideS C.sideBeta) (lo := 6)
-    (by have := C.one_le; positivity) (k₁ := pa + ta) (k₂ := pc + tc) (k₃ := pb + tb)
+    (by grind) (k₁ := pa + ta) (k₂ := pc + tc) (k₃ := pb + tb)
     (k₄ := pd + td) ?_ ?_ ?_ hord
-  · intro k hk
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hk
-    rcases hk with rfl | rfl | rfl | rfl <;> constructor <;> linarith
+  · simp_all
   · rcases m1 with ⟨n, hn'⟩ | h | h
-    · exact Or.inl ⟨n, by rw [hn']⟩
-    · exact Or.inr (Or.inl ⟨h.1, by rw [h.2]; ring⟩)
-    · exact Or.inr (Or.inr ⟨by rw [h.1]; ring, h.2⟩)
+    · simp_all
+    all_goals grind
   · rcases m2 with ⟨n, hn'⟩ | h | h
-    · exact Or.inl ⟨n, by rw [hn']⟩
-    · exact Or.inr (Or.inl ⟨h.1, by rw [h.2]; ring⟩)
-    · exact Or.inr (Or.inr ⟨by rw [h.1]; ring, h.2⟩)
+    · simp_all
+    all_goals grind
 
 end Pages
 

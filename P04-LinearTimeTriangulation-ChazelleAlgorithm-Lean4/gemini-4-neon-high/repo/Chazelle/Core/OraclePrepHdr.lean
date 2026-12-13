@@ -38,33 +38,25 @@ theorem stores_exec {P : Polygon} {W : ℕ} (L : List ℕ) {c : Config} (hw : Wo
     exact ⟨c, 0, .skip hw, rfl, by simpa using hp, fun _ _ => rfl, fun i hi => by simp at hi,
       fun _ _ => rfl, rfl, rfl, rfl⟩
   | cons r L ih =>
-    have hr : r ≠ 110005 := hL r (by simp)
+    have hr := hL r (by simp)
     obtain ⟨c₁, k₁, e₁, hk₁, v5, R₁, m₁, rr₁, rm₁, o₁⟩ : ∃ c₁ k₁, Exec P W
         (block [.storeN 110005 r, .addN 110005 110005 120011]) c c₁ k₁ ∧ k₁ = 2 ∧
         c₁.nreg 110005 = p + 1 ∧ (∀ r', r' ≠ 110005 → c₁.nreg r' = c.nreg r') ∧
         c₁.nmem = upd c.nmem p (c.nreg r) ∧ c₁.rreg = c.rreg ∧ c₁.rmem = c.rmem ∧
         c₁.output = c.output := by
       exec_block
-      · config_simp; rw [hp, h1]; simp at hW; omega
-      · refine ⟨rfl, by config_simp; rw [hp, h1], fun r' hr' => ?_, by config_simp; rw [hp],
-          rfl, rfl, rfl⟩
-        config_simp; rw [upd_other _ _ _ hr']
+      · grind
+      · simp_all
     obtain ⟨c₂, k₂, e₂, hk₂, v5', R₂, m₂, m₂', rr₂, rm₂, o₂⟩ := ih e₁.wb_right v5
-      (by rw [R₁ _ (by decide), h1]) (fun r' hr' => hL r' (by simp [hr']))
-      (by simp at hW; omega)
+      (by rw [R₁ _ (by decide), h1]) (fun r' hr' => hL r' (by grind))
+      (by grind)
     refine ⟨c₂, _, .seq e₁ e₂, by simp; omega, by rw [v5']; simp; omega,
       fun r' hr' => by rw [R₂ r' hr', R₁ r' hr'], fun i hi => ?_, fun a ha => ?_,
       by rw [rr₂, rr₁], by rw [rm₂, rm₁], by rw [o₂, o₁]⟩
     · rcases i with _ | j
-      · rw [Nat.add_zero, m₂' p (Or.inl (by omega)), m₁]; simp [upd]
-      · simp only [List.length_cons] at hi
-        have hj : j < L.length := by omega
-        have := m₂ j hj
-        rw [show p + 1 + j = p + (j + 1) by omega] at this
-        rw [this, List.getD_cons_succ]
-        have hmem : L.getD j 0 ∈ L := by
-          rw [List.getD_eq_getElem _ _ hj]; exact List.getElem_mem hj
-        exact R₁ _ (hL _ (List.mem_cons_of_mem _ hmem))
+      · simp_all
+      · simp at hi
+        grind
     · simp at ha
       rw [m₂' a (by omega), m₁, upd_other _ _ _ (by omega)]
 
@@ -92,19 +84,15 @@ theorem hdrS_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) {
       c₁.nreg 110005 = O ∧
       (∀ r, r ≠ 110003 → r ≠ 110004 → r ≠ 110005 → r ≠ 9999 → c₁.nreg r = c.nreg r) ∧
       c₁.nmem = c.nmem ∧ c₁.rreg = c.rreg ∧ c₁.rmem = c.rmem ∧ c₁.output = c.output := by
-    exec_block
-    · omega
-    · config_simp; rw [hAl]; omega
-    · refine ⟨rfl, by config_simp; exact hAl, by config_simp; rw [hAl], by config_simp; exact hAl,
-        fun r a b d e => ?_, rfl, rfl, rfl, rfl⟩
-      config_simp; simp only [upd_apply]; rw [ite_eq_right b, ite_eq_right e, ite_eq_right d, ite_eq_right a]
-  obtain ⟨c₂, k₂, e₂, hk₂, v5, R₂, mm, mo, rr₂, rm₂, o₂⟩ := stores_exec (P := P) hdrRegs
+    exec_block_auto
+    · simp_all
+  obtain ⟨c₂, k₂, e₂, hk₂, v5, R₂, mm, mo, rr₂, rm₂, o₂⟩ := stores_exec hdrRegs
     e₁.wb_right a5 (by rw [R₁ _ (by decide) (by decide) (by decide) (by decide), h1])
     (by decide) (by simp [hdrRegs]; omega)
   have hl : hdrRegs.length = 18 := rfl
   refine ⟨c₂, _, .seq e₁ e₂, by rw [hk₁, hk₂, hl], by rw [R₂ _ (by decide), a3],
     by rw [R₂ _ (by decide), a9], fun r a b d e => by rw [R₂ r d, R₁ r a b d e],
-    fun i hi h3 => ?_, ?_, fun a ha => by rw [mo a (by rw [hl]; exact ha), m₁],
+    fun i hi h3 => ?_, ?_, fun a ha => by rw [mo a (by omega), m₁],
     by rw [rr₂, rr₁], by rw [rm₂, rm₁], by rw [o₂, o₁]⟩
   · rw [mm i (by rw [hl]; exact hi)]
     have hne : hdrRegs.getD i 0 ≠ 110003 ∧ hdrRegs.getD i 0 ≠ 110004 ∧
@@ -112,7 +100,6 @@ theorem hdrS_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) {
       interval_cases i <;> simp_all [hdrRegs]
     exact R₁ _ hne.1 hne.2.1 hne.2.2.1 hne.2.2.2
   · rw [mm 3 (by rw [hl]; omega)]
-    show c₁.nreg 9999 = O + 18
     exact a9
 
 /-! ## The payment of the allocator -/
@@ -127,7 +114,7 @@ theorem payS_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) {
       c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
   have e₁ := Exec.subN (P := P) hw 110008 9999 120026
   set c₁ : Config := { c with nreg := upd c.nreg 110008 (c.nreg 9999 - c.nreg 120026) } with hc₁
-  have v8 : c₁.nreg 110008 = E - A₀ := by rw [hc₁]; config_simp; rw [hAl, h26]
+  have v8 : c₁.nreg 110008 = E - A₀ := by simp_all
   have R₁ : ∀ r, r ≠ 110008 → c₁.nreg r = c.nreg r := fun r hr => by
     rw [hc₁]; config_simp; rw [upd_other _ _ _ hr]
   let I : ℕ → Config → Prop := fun _ d => WordsBounded W d ∧ d.nreg 110008 = E - A₀ ∧

@@ -19,7 +19,6 @@ open Machine Machine.Stmt Programs SweepIo SweepPrim WalkEmbed SweepRam Sweep
 
 @[expose] public section
 
-set_option maxHeartbeats 2000000 in
 /-- **Task L1: one iteration that does not finish.** -/
 theorem stepTask : StepTask := by
   intro sh Bs F X Ok P W c₀ J N₁ N₂ c cw cs co c' E L hI hd

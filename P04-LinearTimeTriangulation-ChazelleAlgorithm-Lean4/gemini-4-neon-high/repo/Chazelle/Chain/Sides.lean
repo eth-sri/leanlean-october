@@ -1,7 +1,7 @@
 module
 
 public import Chazelle.Chain.Boundary
-public import Chazelle.Jordan.Winding
+public import Chazelle.Mountain.Orientation
 
 /-!
 # Sides of the double boundary: winding numbers, the corrected walk, and Lemma 2.1
@@ -143,8 +143,8 @@ theorem sideDot_self_pos {u : Point} (h : u ≠ 0) : 0 < sideDot u u := by
   unfold sideDot
   by_contra h'
   apply h
-  have h1 : u.1 = 0 := by nlinarith [sq_nonneg u.1, sq_nonneg u.2]
-  have h2 : u.2 = 0 := by nlinarith [sq_nonneg u.1, sq_nonneg u.2]
+  have h1 : u.1 = 0 := by nlinarith
+  have h2 : u.2 = 0 := by simp_all
   exact Prod.ext h1 h2
 
 omit C in
@@ -161,27 +161,18 @@ theorem sideCcw_not_ray_right {B A Y : Point} (hA : A ≠ 0) (hY : sideCross Y A
     unfold sideCross sideDot at *; linear_combination (-(A.1 * B.1 + A.2 * B.2)) * hY
   unfold sideCcw
   rintro (⟨h1, h2, h3⟩ | ⟨h1, h2 | h2⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩)
-  · rw [hY] at h3; exact lt_irrefl _ h3
-  · nlinarith [mul_nonneg hYd (le_of_lt (neg_pos.2 h1))]
-  · rw [hY] at h2; exact lt_irrefl _ h2
-  · rw [h1, mul_zero] at e1
-    have : sideCross B Y = 0 := by
-      rcases mul_eq_zero.1 e1 with h | h
-      · linarith
-      · exact h
+  · linarith
+  · nlinarith
+  · linarith
+  all_goals (rw [h1, mul_zero] at e1)
+  · have : sideCross B Y = 0 := by grind
     rw [this] at h3; exact lt_irrefl _ h3
-  · rw [h1, mul_zero] at e1
-    have hBY : sideCross B Y = 0 := by
-      rcases mul_eq_zero.1 e1 with h | h
-      · linarith
-      · exact h
-    -- `B · Y ≥ 0`
+  · have hBY : sideCross B Y = 0 := by grind
     have e2 : sideDot A A * sideDot B Y = sideDot Y A * sideDot B A := by
       unfold sideCross sideDot at *; linear_combination (B.1 * A.2 - B.2 * A.1) * hY
     rcases h3 with h3 | h3
     · exact h3 hBY
-    · nlinarith [mul_nonneg hYd h2.le]
-
+    · nlinarith
 omit C in
 theorem side_dotDot (B Y A : Point) :
     sideDot B Y * sideDot B A + sideCross B Y * sideCross B A = sideDot B B * sideDot Y A := by
@@ -196,10 +187,10 @@ theorem sideCcw_not_ray_left {B A Y : Point} (hB : B ≠ 0) (hY : sideCross B Y 
   rw [hY, zero_mul, add_zero] at e1
   unfold sideCcw
   rintro (⟨h1, h2, h3⟩ | ⟨h1, h2 | h2⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩)
-  · rw [hY] at h2; exact lt_irrefl _ h2
-  · rw [hY] at h2; exact lt_irrefl _ h2
-  · nlinarith [mul_nonneg hYd (le_of_lt (neg_pos.2 h1))]
-  · rw [hY] at h3; exact lt_irrefl _ h3
+  · linarith
+  · linarith
+  · nlinarith
+  · linarith
   · rcases h3 with h3 | h3
     · exact h3 hY
     · linarith
@@ -218,9 +209,7 @@ theorem sideCcw_sub_left {B X Y A : Point} (hB : B ≠ 0) (h1 : sideCcw B X A)
       by_contra hc
       push Not at hc
       nlinarith [mul_pos hbY hxA, mul_pos hbA hyX, mul_nonpos_of_nonneg_of_nonpos hbX.le hc]
-    · linarith
-    · linarith
-    · linarith
+    all_goals linarith
   · refine Or.inr (Or.inl ⟨hbA, ?_⟩)
     rcases h2 with ⟨-, hbY, -⟩ | ⟨hbX, h2⟩ | ⟨-, -, hbY⟩ | ⟨hbX, hdX, -⟩
     · exact Or.inl hbY
@@ -230,27 +219,19 @@ theorem sideCcw_sub_left {B X Y A : Point} (hB : B ≠ 0) (h1 : sideCcw B X A)
         · exact Or.inl hbY
         · push Not at hbY
           right
-          have hxA : 0 < sideCross X A := by
-            rcases hX with h | h
-            · linarith
-            · exact h
+          have hxA : 0 < sideCross X A := by grind
           by_contra hc
           push Not at hc
           nlinarith [mul_nonpos_of_nonpos_of_nonneg hbY hxA.le, mul_pos (neg_pos.2 hbA) hyX,
             mul_nonneg (neg_pos.2 hbX).le (neg_nonneg.2 hc)]
     · exact Or.inl hbY
     · exfalso
-      have hxA : 0 < sideCross X A := by
-        rcases hX with h | h
-        · rw [hbX] at h; exact absurd h (lt_irrefl _)
-        · exact h
+      have hxA : 0 < sideCross X A := by simp_all
       rw [hbX, zero_mul, add_zero] at D1
       nlinarith [mul_pos hdX (neg_pos.2 hbA), mul_pos hBB hxA]
   · rcases h2 with ⟨-, hbY, -⟩ | ⟨hbX', -⟩ | ⟨hbX', -, -⟩ | ⟨hbX', -, -⟩
     · exact Or.inr (Or.inr (Or.inl ⟨hbA, hdA, hbY⟩))
-    · linarith
-    · linarith
-    · linarith
+    all_goals linarith
   · refine Or.inr (Or.inr (Or.inr ⟨hbA, hdA, ?_⟩))
     by_contra hc
     push Not at hc
@@ -273,9 +254,7 @@ theorem sideCcw_sub_right {B X Y A : Point} (hB : B ≠ 0) (hX : X ≠ 0) (hA : 
       push Not at hc
       nlinarith [mul_pos hbX hyA, mul_neg_of_pos_of_neg hbA hxY',
         mul_nonpos_of_nonpos_of_nonneg hc hxA.le]
-    · linarith
-    · linarith
-    · linarith
+    all_goals linarith
   · refine Or.inr (Or.inl ⟨hbA, ?_⟩)
     rcases h2 with ⟨-, -, hyA⟩ | ⟨hxA, h2⟩ | ⟨hxA, hdXA, hxY⟩ | ⟨hxA, hdXA, -⟩
     · exact Or.inr hyA
@@ -301,10 +280,7 @@ theorem sideCcw_sub_right {B X Y A : Point} (hB : B ≠ 0) (hX : X ≠ 0) (hA : 
       rw [e] at D
       nlinarith [mul_neg_of_neg_of_pos hdXA hxY]
     · exfalso
-      have hbX : 0 < sideCross B X := by
-        rcases hX1 with h | h
-        · exact h
-        · rw [hxA] at h; exact absurd h (lt_irrefl _)
+      have hbX : 0 < sideCross B X := by simp_all
       have D := side_dotCross A X B
       have e1 : sideCross A X = -sideCross X A := sideCross_swap _ _
       have e2 : sideCross A B = -sideCross B A := sideCross_swap _ _
@@ -316,7 +292,7 @@ theorem sideCcw_sub_right {B X Y A : Point} (hB : B ≠ 0) (hX : X ≠ 0) (hA : 
     rw [hbA, zero_mul, add_zero] at D
     have e : sideCross A X = -sideCross X A := sideCross_swap _ _
     rw [e] at D
-    have hxA : 0 < sideCross X A := by nlinarith [mul_neg_of_neg_of_pos hdA hbX]
+    have hxA : 0 < sideCross X A := by nlinarith
     rcases h2 with ⟨-, hxY, hyA⟩ | ⟨hxA', -⟩ | ⟨hxA', -, -⟩ | ⟨hxA', -, -⟩
     · refine Or.inr (Or.inr (Or.inl ⟨hbA, hdA, ?_⟩))
       have hxY' : sideCross Y X < 0 := by rw [sideCross_swap]; linarith
@@ -324,19 +300,14 @@ theorem sideCcw_sub_right {B X Y A : Point} (hB : B ≠ 0) (hX : X ≠ 0) (hA : 
       by_contra hc
       push Not at hc
       nlinarith [mul_pos hbX hyA, mul_nonpos_of_nonpos_of_nonneg hc hxA.le]
-    · linarith
-    · linarith
-    · linarith
+    all_goals linarith
   · refine Or.inr (Or.inr (Or.inr ⟨hbA, hdA, ?_⟩))
     by_contra hc
     push Not at hc
     obtain ⟨hbY, hdY⟩ := hc
     have D := side_dotCross B Y A
     rw [hbA, mul_zero, hbY, zero_mul, add_zero] at D
-    have hyA : sideCross Y A = 0 := by
-      rcases mul_eq_zero.1 D.symm with h | h
-      · linarith
-      · exact h
+    have hyA : sideCross Y A = 0 := by grind
     have DD := side_dotDot B Y A
     rw [hbY, zero_mul, add_zero] at DD
     have hdYA : 0 ≤ sideDot Y A := by nlinarith [mul_nonneg hdY hdA.le]
@@ -353,22 +324,16 @@ theorem sideCcw_asymm {B X A : Point} (hB : B ≠ 0) (hns : sideNonSpike B A)
   intro h2
   rcases h1 with ⟨hbA, hbX, hxA⟩ | ⟨hbA, hX⟩ | ⟨hbA, hdA, hbX⟩ | ⟨hbA, hdA, hX⟩
   · rcases h2 with ⟨h, -, -⟩ | ⟨-, h | h⟩ | ⟨h, -, -⟩ | ⟨h, -, -⟩
-    · linarith
-    · linarith
-    · linarith
-    · linarith
-    · linarith
+    all_goals linarith
   · rcases h2 with ⟨-, h, h'⟩ | ⟨h, -⟩ | ⟨h, -, -⟩ | ⟨h, -, -⟩
-    · rcases hX with hX | hX <;> linarith
-    · linarith
-    · linarith
-    · linarith
+    · grind
+    all_goals linarith
   · have D := side_dotCross B A X
     rw [hbA, zero_mul, add_zero] at D
     rcases h2 with ⟨h, -, -⟩ | ⟨h, -⟩ | ⟨-, -, h⟩ | ⟨-, h, -⟩
     · linarith
     · linarith
-    · nlinarith [mul_neg_of_neg_of_pos hdA hbX]
+    · nlinarith
     · rw [sideDot_comm] at h; linarith
   · exact hns ⟨hbA, hdA⟩
 
@@ -391,7 +356,7 @@ theorem sideCcw_rotate {B X A : Point} (hB : B ≠ 0) (hX : X ≠ 0) (hns : side
       exact Or.inl ⟨by linarith, hxA, by linarith⟩
     · have hxA : 0 < sideCross X A := by
         rcases hX1 with h | h
-        · rw [hbX] at h; exact absurd h (lt_irrefl _)
+        · linarith
         · exact h
       have D := side_dotCross B X A
       rw [hbX, zero_mul, add_zero] at D
@@ -411,7 +376,7 @@ theorem sideCcw_rotate {B X A : Point} (hB : B ≠ 0) (hX : X ≠ 0) (hns : side
     rw [hbA, zero_mul, add_zero] at D
     have eXA : sideCross A X = -sideCross X A := sideCross_swap _ _
     rw [eXA] at D
-    have hxA : 0 < sideCross X A := by nlinarith [mul_neg_of_neg_of_pos hdA hbX]
+    have hxA : 0 < sideCross X A := by nlinarith
     exact Or.inr (Or.inl ⟨by linarith, Or.inl hxA⟩)
   · exact absurd ⟨hbA, hdA⟩ hns
 
@@ -424,15 +389,15 @@ def sideLeftOf (a v b x : Point) : Prop := sideCcw (b - v) (x - v) (a - v)
 
 omit C in
 theorem sideCross_corner (a v b : Point) : sideCross (b - v) (a - v) = det a v b := by
-  unfold sideCross det; simp only [Prod.fst_sub, Prod.snd_sub]; ring
+  unfold sideCross det; simp [Prod.fst_sub, Prod.snd_sub]; ring
 
 omit C in
 theorem sideCross_out (v b x : Point) : sideCross (b - v) (x - v) = det v b x := by
-  unfold sideCross det; simp only [Prod.fst_sub, Prod.snd_sub]; ring
+  unfold sideCross det; simp [Prod.fst_sub, Prod.snd_sub]; ring
 
 omit C in
 theorem sideCross_in (a v x : Point) : sideCross (x - v) (a - v) = det a v x := by
-  unfold sideCross det; simp only [Prod.fst_sub, Prod.snd_sub]; ring
+  unfold sideCross det; simp [Prod.fst_sub, Prod.snd_sub]; ring
 
 omit C in
 theorem sub_ne_zero_of_ne' {a v : Point} (h : a ≠ v) : a - v ≠ 0 := sub_ne_zero.2 h
@@ -445,11 +410,9 @@ theorem sideLeftOf_iff_pos {a v b x : Point} (h : 0 < det a v b) :
   rw [sideCross_corner a v b, sideCross_out v b x, sideCross_in a v x, one_mul, one_mul]
   constructor
   · rintro (⟨-, h2, h3⟩ | ⟨h1, -⟩ | ⟨h1, -⟩ | ⟨h1, -⟩)
-    · exact ⟨h3, h2⟩
-    · linarith
-    · linarith
-    · linarith
-  · rintro ⟨h1, h2⟩; exact Or.inl ⟨h, h2, h1⟩
+    · simp_all
+    all_goals linarith
+  · simp_all
 
 omit C in
 /-- Left sector of a right turn: the union of the two left half-planes. -/
@@ -465,11 +428,9 @@ theorem sideLeftOf_iff_neg {a v b x : Point} (h : det a v b < 0) :
     · linarith
     · left; linarith
     · right; linarith
-    · linarith
-    · linarith
+    all_goals linarith
   · rintro (h1 | h1)
-    · exact Or.inr (Or.inl ⟨h, Or.inl (by linarith)⟩)
-    · exact Or.inr (Or.inl ⟨h, Or.inr (by linarith)⟩)
+    all_goals simp_all
 
 omit C in
 /-- Left sector of a straight corner: the left half-plane. -/
@@ -482,8 +443,8 @@ theorem sideLeftOf_iff_zero {a v b x : Point} (hbv : b ≠ v) (h : det a v b = 0
   rw [sideCross_corner a v b, sideCross_out v b x, sideCross_in a v x, h, one_mul]
   constructor
   · rintro (⟨h1, -⟩ | ⟨h1, -⟩ | ⟨-, -, h3⟩ | ⟨-, h2, -⟩)
-    · exact absurd h1 (lt_irrefl _)
-    · exact absurd h1 (lt_irrefl _)
+    · linarith
+    · linarith
     · nlinarith [mul_pos h3 (neg_pos.2 hd)]
     · linarith
   · intro h1
@@ -512,17 +473,17 @@ theorem sideSector {a v b : Point} (hav : a ≠ v) (hbv : b ≠ v) {S : Set Poin
     have heq : (ball v r ∩ {x | 0 < (-1) * det b v x}) ∪ (ball v r ∩ {x | 0 < (-1) * det v a x}) =
         ball v r ∩ {x | sideLeftOf a v b x} := by
       ext x
-      simp only [mem_union, mem_inter_iff, mem_ofPred_eq, sideLeftOf_iff_neg hneg]
+      simp [mem_union, mem_inter_iff, mem_ofPred_eq, sideLeftOf_iff_neg hneg]
       tauto
     rw [heq] at hss
     exact ⟨hsub, hss.2.1, hss.2.2⟩
   · by_cases hd : sideDot (b - v) (a - v) < 0
     · have hdir : 0 < (v.1 - a.1) * (b.1 - v.1) + (v.2 - a.2) * (b.2 - v.2) := by
-        unfold sideDot at hd; simp only [Prod.fst_sub, Prod.snd_sub] at hd; linarith
+        unfold sideDot at hd; simp [Prod.fst_sub, Prod.snd_sub] at hd; linarith
       have hss := sectorSide_zero hzero hdir hav hr hS0 (σ := 1) one_ne_zero
       have heq : ball v r ∩ {x | 0 < 1 * det a v x} = ball v r ∩ {x | sideLeftOf a v b x} := by
         ext x
-        simp only [mem_inter_iff, mem_ofPred_eq, sideLeftOf_iff_zero hbv hzero hd]
+        simp [mem_inter_iff, mem_ofPred_eq, sideLeftOf_iff_zero hbv hzero hd]
       rw [heq] at hss
       exact ⟨hsub, hss.2.1, hss.2.2⟩
     · -- the full turn: `b` in the direction of `a`
@@ -598,12 +559,12 @@ theorem sideSector {a v b : Point} (hav : a ≠ v) (hbv : b ≠ v) {S : Set Poin
         unfold sideCross sideDot; simp only [hJ, Prod.fst_add, Prod.snd_add, Prod.fst_neg,
           Prod.snd_neg]; ring
       have hdt1 : sideDot B (-B + J) = -sideDot B B := by
-        unfold sideDot; simp only [hJ, Prod.fst_add, Prod.snd_add, Prod.fst_neg, Prod.snd_neg]; ring
+        unfold sideDot; simp [hJ, Prod.fst_add, Prod.snd_add, Prod.fst_neg, Prod.snd_neg]; ring
       have hcr2 : sideCross B (-B - J) = -sideDot B B := by
         unfold sideCross sideDot; simp only [hJ, Prod.fst_sub, Prod.snd_sub, Prod.fst_neg,
           Prod.snd_neg]; ring
       have hdt2 : sideDot B (-B - J) = -sideDot B B := by
-        unfold sideDot; simp only [hJ, Prod.fst_sub, Prod.snd_sub, Prod.fst_neg, Prod.snd_neg]; ring
+        unfold sideDot; simp [hJ, Prod.fst_sub, Prod.snd_sub, Prod.fst_neg, Prod.snd_neg]; ring
       have hp1 : v + ε • (-B + J) ∈ H1 ∩ F := by
         refine ⟨⟨hεb _ (by linarith [norm_nonneg (-B - J : Point)]), ?_⟩,
           ⟨hεb _ (by linarith [norm_nonneg (-B - J : Point)]), ?_⟩⟩
@@ -655,7 +616,7 @@ theorem sideSector {a v b : Point} (hav : a ≠ v) (hbv : b ≠ v) {S : Set Poin
     have heq : ball v r ∩ ({x | 0 < 1 * det a v x} ∩ {x | 0 < 1 * det v b x}) =
         ball v r ∩ {x | sideLeftOf a v b x} := by
       ext x
-      simp only [mem_inter_iff, mem_ofPred_eq, sideLeftOf_iff_pos hpos]
+      simp [mem_inter_iff, mem_ofPred_eq, sideLeftOf_iff_pos hpos]
     rw [heq] at hss
     exact ⟨hsub, hss.2.1, hss.2.2⟩
 
@@ -817,13 +778,13 @@ theorem sideLeft_edge {W : Polygon} {p : ℕ} {t : ℝ} (hne : W.vtx p ≠ W.vtx
   unfold sideLeft sidePrev sideNext
   rw [ite_eq_right ht.1.ne']
   unfold sidePt
-  have hvq : v ≠ lerp u v t := (lerp_ne_right hne ht.2).symm
+  have hvq := (lerp_ne_right hne ht.2).symm
   have h0 : det u (lerp u v t) v = 0 := by
     rw [Geometry.det_lerp_mid, Geometry.det_self_left, Geometry.det_self_right]; ring
   have hd : sideDot (v - lerp u v t) (u - lerp u v t) < 0 := by
     have := sqLen_pos hne
     unfold sideDot sqLen at *
-    simp only [Prod.fst_sub, Prod.snd_sub, lerp_fst, lerp_snd]
+    simp [Prod.fst_sub, Prod.snd_sub, lerp_fst, lerp_snd]
     nlinarith [mul_pos (mul_pos ht.1 (sub_pos.2 ht.2)) this]
   rw [sideLeftOf_iff_zero hvq h0 hd, one_mul, Geometry.det_lerp_mid, Geometry.det_self_left]
   constructor
@@ -837,7 +798,7 @@ theorem sideSectorIn_of_faces {W : Polygon} {D : Set Point} {c₀ : Point} {p : 
     (hf : SideFaces (connectedComponentIn D c₀) (W.vtx p) (W.vtx ((p + 1) % W.n)) t) :
     SideSectorIn W (connectedComponentIn D c₀) p t := by
   obtain ⟨r, hr, hcl⟩ := hcl
-  set H : Set Point := ball (sidePt W p t) r ∩ {x | 0 < 1 * det (W.vtx p) (W.vtx ((p + 1) % W.n)) x}
+  set H := ball (sidePt W p t) r ∩ {x | 0 < 1 * det (W.vtx p) (W.vtx ((p + 1) % W.n)) x}
   have hHc : IsPreconnected H :=
     ((convex_ball _ r).inter (convex_det_pos _ _ 1)).isPreconnected
   have hHD : H ⊆ D := by
@@ -846,7 +807,7 @@ theorem sideSectorIn_of_faces {W : Polygon} {D : Set Point} {c₀ : Point} {p : 
     apply hcl x hx.1 hxD
     rw [sideLeft_edge hne ht]
     have := hx.2
-    simp only [mem_ofPred_eq, one_mul] at this
+    simp [mem_ofPred_eq, one_mul] at this
     exact this
   have hoff : ∀ᶠ δ in 𝓝[>] (0 : ℝ), offset (W.vtx p) (W.vtx ((p + 1) % W.n)) t (1 * δ) ∈ H := by
     filter_upwards [eventually_offset_mem 1 isOpen_ball (mem_ball_self hr), self_mem_nhdsWithin]
@@ -863,8 +824,7 @@ theorem sideSectorIn_of_faces {W : Polygon} {D : Set Point} {c₀ : Point} {p : 
     exact hHc.subset_connectedComponentIn h1 hHD
   refine ⟨r, hr, fun x hx hxl => hHK ⟨hx, ?_⟩⟩
   show 0 < 1 * det _ _ _
-  rw [one_mul, ← sideLeft_edge hne ht]
-  exact hxl
+  rwa [one_mul, ← sideLeft_edge hne ht]
 
 omit C in
 /-- Decomposition of an arc of positions: a position strictly between `A = (pa, ta)` and
@@ -941,12 +901,12 @@ theorem sideFaces_walk_edge {W : Polygon} {D : Set Point} {c₀ : Point} {q : �
     SideFaces (connectedComponentIn D c₀) (W.vtx q) (W.vtx ((q + 1) % W.n)) t' := by
   set t₁ := (lo + min t t') / 2
   set t₂ := (hi + max t t') / 2
-  have h1 : lo < t₁ := by have := lt_min ht.1 ht'.1; simp only [t₁]; linarith
-  have h2 : t₂ < hi := by have := max_lt ht.2 ht'.2; simp only [t₂]; linarith
-  have h3 : t₁ < t := by have := min_le_left t t'; have := ht.1; simp only [t₁]; linarith
-  have h4 : t₁ < t' := by have := min_le_right t t'; have := ht'.1; simp only [t₁]; linarith
-  have h5 : t < t₂ := by have := le_max_left t t'; have := ht.2; simp only [t₂]; linarith
-  have h6 : t' < t₂ := by have := le_max_right t t'; have := ht'.2; simp only [t₂]; linarith
+  have h1 : lo < t₁ := by have := lt_min ht.1 ht'.1; simp [t₁]; linarith
+  have h2 : t₂ < hi := by have := max_lt ht.2 ht'.2; simp [t₂]; linarith
+  have h3 : t₁ < t := by have := min_le_left t t'; have := ht.1; simp [t₁]; linarith
+  have h4 : t₁ < t' := by have := min_le_right t t'; have := ht'.1; simp [t₁]; linarith
+  have h5 : t < t₂ := by have := le_max_left t t'; have := ht.2; simp [t₂]; linarith
+  have h6 : t' < t₂ := by have := le_max_right t t'; have := ht'.2; simp [t₂]; linarith
   refine sideFaces_edge hne ?_ ⟨h3, h5⟩ ⟨h4, h6⟩ hf
   intro s hs
   have hs' : s ∈ Ioo (0 : ℝ) 1 := ⟨by linarith [hs.1], by linarith [hs.2]⟩
@@ -966,10 +926,7 @@ theorem side_mod_cases {x N : ℕ} (hx : x < 2 * N) :
 
 omit C in
 theorem side_idx_succ {N : ℕ} (_hN : 0 < N) (a j : ℕ) :
-    ((a + j) % N + 1) % N = (a + (j + 1)) % N := by
-  rw [Nat.add_mod ((a + j) % N) 1 N, Nat.mod_mod, ← Nat.add_mod, add_assoc]
-
-omit C in
+    ((a + j) % N + 1) % N = (a + (j + 1)) % N := by grind
 theorem side_idx_prev {N : ℕ} (hN : 0 < N) (a j : ℕ) :
     ((a + (j + 1)) % N + N - 1) % N = (a + j) % N := by
   rw [← side_idx_succ hN]
@@ -978,11 +935,6 @@ theorem side_idx_prev {N : ℕ} (hN : 0 < N) (a j : ℕ) :
   · rw [Nat.mod_eq_of_lt h, show (a + j) % N + 1 + N - 1 = (a + j) % N + N by omega,
       Nat.add_mod_right, Nat.mod_mod]
   · rw [h, Nat.mod_self, show 0 + N - 1 = (a + j) % N by omega, Nat.mod_mod]
-
-omit C in
-theorem side_arcLen_pos {N pa pb : ℕ} (hpa : pa < N) (hpb : pb < N) (hab : pa ≠ pb) :
-    1 ≤ (pb + N - pa) % N := by
-  rcases side_mod_cases (show pb + N - pa < 2 * N by omega) with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega
 
 omit C in
 theorem side_arcLen_end {N pa pb : ℕ} (hpa : pa < N) (hpb : pb < N) :
@@ -1028,8 +980,6 @@ theorem sideArc_chain (W : Polygon) {D : Set Point} {pa pb : ℕ} {ta tb : ℝ}
   have hN0 : 0 < W.n := by omega
   obtain ⟨L, hL⟩ : ∃ L, L = (pb + W.n - pa) % W.n := ⟨_, rfl⟩
   have hLlt : L < W.n := hL ▸ Nat.mod_lt _ hN0
-  have hL1 : 1 ≤ L := hL ▸ side_arcLen_pos hpa hpb hab
-  have hDL : (pa + L) % W.n = pb := hL ▸ side_arcLen_end hpa hpb
   have hD0 : (pa + 0) % W.n = pa := by rw [add_zero]; exact Nat.mod_eq_of_lt hpa
   have hDlt : ∀ j, (pa + j) % W.n < W.n := fun j => Nat.mod_lt _ hN0
   have hDne : ∀ j, 1 ≤ j → j ≤ L → (pa + j) % W.n ≠ pa := fun j h1 h2 =>
@@ -1155,11 +1105,11 @@ omit C in
 theorem sideCcw_smul {B X A : Point} {ε : ℝ} (hε : 0 < ε) :
     sideCcw B (ε • X) A ↔ sideCcw B X A := by
   have e1 : sideCross B (ε • X) = ε * sideCross B X := by
-    unfold sideCross; simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul]; ring
+    unfold sideCross; simp [Prod.smul_fst, Prod.smul_snd, smul_eq_mul]; ring
   have e2 : sideCross (ε • X) A = ε * sideCross X A := by
-    unfold sideCross; simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul]; ring
+    unfold sideCross; simp [Prod.smul_fst, Prod.smul_snd, smul_eq_mul]; ring
   have e3 : sideDot B (ε • X) = ε * sideDot B X := by
-    unfold sideDot; simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul]; ring
+    unfold sideDot; simp [Prod.smul_fst, Prod.smul_snd, smul_eq_mul]; ring
   have hpos : ∀ x : ℝ, 0 < ε * x ↔ 0 < x := fun x => mul_pos_iff_of_pos_left hε
   have hneg : ∀ x : ℝ, ε * x < 0 ↔ x < 0 := fun x => by
     constructor
@@ -1169,13 +1119,13 @@ theorem sideCcw_smul {B X A : Point} {ε : ℝ} (hε : 0 < ε) :
     rw [ne_eq, ne_eq, mul_eq_zero, not_or]; exact ⟨fun h => h.2, fun h => ⟨hε.ne', h⟩⟩
   unfold sideCcw
   rw [e1, e2, e3]
-  simp only [hpos, hneg, hne]
+  simp [hpos, hneg, hne]
 
 omit C in
 /-- Reparametrising offsets on a final piece of a segment. -/
 theorem offset_lerp_left (u v : Point) (t s δ : ℝ) :
     offset (lerp u v t) v s δ = offset u v (t + s * (1 - t)) (δ * (1 - t)) := by
-  apply point_ext <;> simp only [offset_fst, offset_snd, lerp_fst, lerp_snd] <;> ring
+  apply point_ext <;> simp [offset_fst, offset_snd, lerp_fst, lerp_snd] <;> ring
 
 omit C in
 /-- **Cutting the walk at an attachment.**  Let the segment `c = [q, q']` (`q ≠ q'`) attach to
@@ -1194,7 +1144,7 @@ theorem sideCut {W : Polygon} {D₀ : Set Point} {p : ℕ} {t : ℝ} {q' : Point
           q' (sidePt W p t) (1 - s) := by
   set q := sidePt W p t with hqdef
   set c := Chazelle.segment q q' with hc
-  set D := D₀ \ c with hD
+  set D := D₀ \ c
   obtain ⟨hp, ht0, ht1, -, ra, hra, hatt⟩ := hA
   obtain ⟨rc, hrc, hcl⟩ := hcl
   have hnext : sideNext W p ≠ q := by
@@ -1221,7 +1171,6 @@ theorem sideCut {W : Polygon} {D₀ : Set Point} {p : ℕ} {t : ℝ} {q' : Point
       · exact hq (sub_eq_zero.1 h1).symm
     have hεd : dist (q + ε • (q' - q)) q < ra := by
       rw [dist_self_add_left, norm_smul, Real.norm_eq_abs, abs_of_pos hε0]
-      have hden : 0 < 2 * (‖q' - q‖ + 1) := by positivity
       calc ε * ‖q' - q‖ < ε * (2 * (‖q' - q‖ + 1)) := by
             nlinarith [norm_nonneg (q' - q)]
         _ = min ra 1 := by rw [hε]; field_simp
@@ -1256,12 +1205,12 @@ theorem sideCut {W : Polygon} {D₀ : Set Point} {p : ℕ} {t : ℝ} {q' : Point
   obtain ⟨s, hs⟩ := hoff.exists
   obtain ⟨δ, hδ⟩ := hs.exists
   set c₀ := offset q' q (1 - s) (1 * δ) with hc₀
-  have hUK : ball q rc ∩ {x | sideLeftOf q' q (sideNext W p) x} ⊆ connectedComponentIn D c₀ :=
+  have hUK :=
     hUc.subset_connectedComponentIn hδ.1 hUD
   refine ⟨c₀, ?_, ?_⟩
   · -- the walk just after `A`, reparametrised
     obtain ⟨s₁, hs₁, hsub⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 hoff
-    have h1t : 0 < 1 - t := sub_pos.2 ht1
+    have h1t := sub_pos.2 ht1
     refine ⟨s₁ * (1 - t), mul_pos (mem_Ioi.1 hs₁) h1t, fun s' hs' => ?_⟩
     have hs'' : s' / (1 - t) ∈ Ioo 0 s₁ :=
       ⟨div_pos hs'.1 h1t, (div_lt_iff₀ h1t).2 hs'.2⟩
@@ -1278,8 +1227,7 @@ theorem sideCut {W : Polygon} {D₀ : Set Point} {p : ℕ} {t : ℝ} {q' : Point
       rw [hqdef]; unfold sidePt sideNext
       rw [offset_lerp_left]
       congr 1
-      · field_simp
-      · field_simp
+      all_goals field_simp
     rw [e] at this
     exact hUK this
   · filter_upwards [hoff] with s hs
@@ -1313,11 +1261,11 @@ theorem sideFaces_chord {D₀ : Set Point} (hD₀ : IsOpen D₀) {a b : Point} (
   set t₁ := min t t' / 2
   set t₂ := (max t t' + 1) / 2
   have h1 : 0 < t₁ := by have := lt_min ht.1 ht'.1; simp only [t₁]; linarith
-  have h2 : t₂ < 1 := by have := max_lt ht.2 ht'.2; simp only [t₂]; linarith
-  have h3 : t₁ < t := by have := min_le_left t t'; have := ht.1; simp only [t₁]; linarith
-  have h4 : t₁ < t' := by have := min_le_right t t'; have := ht'.1; simp only [t₁]; linarith
-  have h5 : t < t₂ := by have := le_max_left t t'; have := ht.2; simp only [t₂]; linarith
-  have h6 : t' < t₂ := by have := le_max_right t t'; have := ht'.2; simp only [t₂]; linarith
+  have h2 : t₂ < 1 := by have := max_lt ht.2 ht'.2; simp [t₂]; linarith
+  have h3 : t₁ < t := by have := min_le_left t t'; have := ht.1; simp [t₁]; linarith
+  have h4 : t₁ < t' := by have := min_le_right t t'; have := ht'.1; simp [t₁]; linarith
+  have h5 : t < t₂ := by have := le_max_left t t'; have := ht.2; simp [t₂]; linarith
+  have h6 : t' < t₂ := by have := le_max_right t t'; have := ht'.2; simp [t₂]; linarith
   refine sideFaces_edge hab ?_ ⟨h3, h5⟩ ⟨h4, h6⟩ h
   intro s hs
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 hD₀ _ (hopen s ⟨by linarith [hs.1], by linarith [hs.2]⟩)
@@ -1373,7 +1321,7 @@ theorem sideArc_split (W : Polygon) {D₀ : Set Point} (hD₀ : IsOpen D₀) {a 
     have e : sidePt W pa ((ta + tb) / 2) = lerp a b (1 / 2) := by
       rw [← hAa, ← hBb]; unfold sidePt
       apply point_ext <;> simp [lerp] <;> ring
-    rw [e]; exact hmid
+    rwa [e]
   -- cleanness for `D`
   have hclean : ∀ p < W.n, ∀ t : ℝ, 0 ≤ t → t < 1 → (p = pa → t ≠ ta) → (p = pb → t ≠ tb) →
       SideClean W D p t := by
@@ -1526,9 +1474,7 @@ theorem sideE_le {m j : ℕ} (hj : j ≤ 2 * m) : sideE m j ≤ m := by
   unfold sideE; split_ifs <;> omega
 
 omit C in
-theorem sideE_zero (m : ℕ) : sideE m 0 = 0 := by simp [sideE]
-
-omit C in
+theorem sideE_zero (m : ℕ) : sideE m 0 = 0 := by rfl
 theorem sideE_two_m (m : ℕ) : sideE m (2 * m) = 0 := by
   unfold sideE; split_ifs <;> omega
 
@@ -1540,11 +1486,11 @@ theorem sideE_sideS (β : Bool) : sideE C.m (C.sideS β % (2 * C.m)) = C.topIdx 
   have hm := C.two_m_pos
   unfold sideS
   cases β
-  · simp only [Bool.false_eq_true, ↓reduceIte]
+  · simp
     rcases Nat.eq_zero_or_pos C.topIdx with h0 | h0
     · rw [h0, Nat.sub_zero, Nat.mod_self, sideE_zero]
     · rw [Nat.mod_eq_of_lt (by omega)]; unfold sideE; split_ifs <;> omega
-  · simp only [↓reduceIte]
+  · simp
     rw [Nat.mod_eq_of_lt (by omega)]; unfold sideE; rw [ite_eq_left hT]
 
 theorem sideIdx_zero (β : Bool) : C.sideIdx β 0 = C.topIdx := by
@@ -1639,7 +1585,7 @@ theorem sideLocal (q : Point) (hq : q ∈ box C.radius) :
       (∃ k < C.m, q ∈ C.chainEdge k ∧ x ∈ C.chainEdge k) ∨ (q ∈ C.slit ∧ x ∈ C.slit) := by
   classical
   obtain ⟨r₁, hr₁, hb₁⟩ := Metric.isOpen_iff.1 (isOpen_box C.radius) q hq
-  set F : Set Point := ⋃ k ∈ (Finset.range C.m).filter (fun k => q ∉ C.chainEdge k), C.chainEdge k
+  set F := ⋃ k ∈ (Finset.range C.m).filter (fun k => q ∉ C.chainEdge k), C.chainEdge k
     with hF
   have hFc : IsClosed F := isClosed_biUnion_finset fun k _ => isClosed_edge C.P _
   have hqF : q ∉ F := by
@@ -1663,10 +1609,10 @@ theorem sideLocal (q : Point) (hq : q ∈ box C.radius) :
     refine ⟨k, hk, ?_, hxk⟩
     by_contra hqk
     apply hb₂ hx2
-    simp only [hF, mem_iUnion, Finset.mem_filter, Finset.mem_range]
+    simp [hF, mem_iUnion, Finset.mem_filter, Finset.mem_range]
     exact ⟨k, ⟨hk, hqk⟩, hxk⟩
   · right
-    have hxs' : x ∈ C.slit := hxd (hb₁ hx1) hxs
+    have hxs' := hxd (hb₁ hx1) hxs
     by_cases hqs : q ∈ C.slit
     · exact ⟨hqs, hxs'⟩
     · exact absurd hxs' (hb₃ hqs x hx3)
@@ -1722,8 +1668,8 @@ theorem sideLeftOf_not_seg_prev {a v b x : Point} (hav : a ≠ v)
   obtain ⟨μ, hμ0, hμ1, rfl⟩ := Geometry.mem_segment_iff_lerp.1 hx
   unfold sideLeftOf
   apply sideCcw_not_ray_right (sub_ne_zero_of_ne' hav)
-  · unfold sideCross; simp only [Prod.fst_sub, Prod.snd_sub, lerp_fst, lerp_snd]; ring
-  · unfold sideDot; simp only [Prod.fst_sub, Prod.snd_sub, lerp_fst, lerp_snd]
+  · unfold sideCross; simp [Prod.fst_sub, Prod.snd_sub, lerp_fst, lerp_snd]; ring
+  · unfold sideDot; simp [Prod.fst_sub, Prod.snd_sub, lerp_fst, lerp_snd]
     nlinarith [mul_nonneg (sub_nonneg.2 hμ1) (add_nonneg (sq_nonneg (a.1 - v.1))
       (sq_nonneg (a.2 - v.2)))]
 
@@ -1733,8 +1679,8 @@ theorem sideLeftOf_not_seg_next {a v b x : Point} (hbv : b ≠ v)
   obtain ⟨μ, hμ0, hμ1, rfl⟩ := Geometry.mem_segment_iff_lerp.1 hx
   unfold sideLeftOf
   apply sideCcw_not_ray_left (sub_ne_zero_of_ne' hbv)
-  · unfold sideCross; simp only [Prod.fst_sub, Prod.snd_sub, lerp_fst, lerp_snd]; ring
-  · unfold sideDot; simp only [Prod.fst_sub, Prod.snd_sub, lerp_fst, lerp_snd]
+  · unfold sideCross; simp [Prod.fst_sub, Prod.snd_sub, lerp_fst, lerp_snd]; ring
+  · unfold sideDot; simp [Prod.fst_sub, Prod.snd_sub, lerp_fst, lerp_snd]
     nlinarith [mul_nonneg hμ0 (add_nonneg (sq_nonneg (b.1 - v.1)) (sq_nonneg (b.2 - v.2)))]
 
 omit C in
@@ -1779,7 +1725,6 @@ theorem sideTour_corner (β : Bool) {i : ℕ} (hi0 : 0 < i) (_hi : i < 2 * C.m) 
         C.sideIdx β (i + 1) + 1 = C.sideIdx β i) ∨
       (C.sideIdx β i = 0 ∧ C.sideIdx β (i - 1) = 1 ∧ C.sideIdx β (i + 1) = 1) ∨
       (C.sideIdx β i = C.m ∧ C.sideIdx β (i - 1) + 1 = C.m ∧ C.sideIdx β (i + 1) + 1 = C.m) := by
-  have hm := C.one_le
   have hm2 := C.two_m_pos
   have e1 : C.sideIdx β i = sideE C.m ((C.sideS β + (i - 1)) % (2 * C.m) + 1) := by
     have := C.sideIdx_succ β (i - 1); rwa [Nat.sub_add_cancel hi0] at this
@@ -1828,7 +1773,7 @@ theorem sideTour_top_mid (β : Bool) {i : ℕ} (hi0 : 0 < i) (hi : i < 2 * C.m)
     rw [C.sideIdx_succ, hji]
   have hne : (j + 1) % (2 * C.m) ≠ S := by
     rw [← hji, hSdef]; intro h
-    have h' : C.sideS β + i ≡ C.sideS β + 0 [MOD 2 * C.m] := by rw [add_zero]; exact h
+    have h' : C.sideS β + i ≡ C.sideS β + 0 [MOD 2 * C.m] := by rwa [add_zero]
     have := Nat.ModEq.add_left_cancel' (C.sideS β) h'
     exact absurd (Nat.ModEq.eq_of_lt_of_lt this hi hm2) (by omega)
   rw [e1] at hiT
@@ -1873,10 +1818,9 @@ theorem sideTour_nbrs (β : Bool) :
 theorem sideTour_top_inner (β : Bool) {i : ℕ} (hi0 : 0 < i) (hi : i < 2 * C.m)
     (hiT : C.sideIdx β i = C.topIdx) : 0 < C.topIdx ∧ C.topIdx < C.m := by
   have hm2 := C.two_m_pos
-  have hT := C.topIdx_le
   have hne : (C.sideS β + i) % (2 * C.m) ≠ C.sideS β % (2 * C.m) := by
     intro h
-    have h' : C.sideS β + i ≡ C.sideS β + 0 [MOD 2 * C.m] := by rw [add_zero]; exact h
+    have h' : C.sideS β + i ≡ C.sideS β + 0 [MOD 2 * C.m] := by rwa [add_zero]
     have := Nat.ModEq.add_left_cancel' (C.sideS β) h'
     exact absurd (Nat.ModEq.eq_of_lt_of_lt this hi hm2) (by omega)
   rw [sideIdx_eq] at hiT
@@ -1892,9 +1836,8 @@ theorem sideTour_top_inner (β : Bool) {i : ℕ} (hi0 : 0 < i) (hi : i < 2 * C.m
 /-- One step of the tour moves to an adjacent chain vertex. -/
 theorem sideTour_step (β : Bool) (i : ℕ) :
     C.sideIdx β (i + 1) = C.sideIdx β i + 1 ∨ C.sideIdx β (i + 1) + 1 = C.sideIdx β i := by
-  have hm2 := C.two_m_pos
   rw [C.sideIdx_succ, sideIdx_eq]
-  have hj := Nat.mod_lt (C.sideS β + i) hm2
+  have hj := Nat.mod_lt (C.sideS β + i) C.two_m_pos
   generalize (C.sideS β + i) % (2 * C.m) = j at hj ⊢
   unfold sideE; split_ifs <;> omega
 
@@ -1920,7 +1863,7 @@ theorem sideChain_meet (hP : C.P.Simple) {k : ℕ} (hk0 : 0 < k) (hkm : k < C.m)
   rw [C.edgeIdx_succ] at h2
   rcases h1 with h1 | h1
   · exfalso
-    have h1' : x = C.vertex (k - 1) := h1
+    have h1' := h1
     rcases h2 with h2 | h2
     · have := C.sideVertex_inj hP (by omega) (by omega) (h1'.symm.trans h2)
       omega
@@ -1934,13 +1877,13 @@ theorem sideChain_nonSpike (hP : C.P.Simple) {k : ℕ} (hk0 : 0 < k) (hkm : k < 
       sideNonSpike (C.vertex (k - 1) - C.vertex k) (C.vertex (k + 1) - C.vertex k) := by
   have hav : C.vertex (k - 1) ≠ C.vertex k := by
     have := C.sideVertex_succ_ne hP (k - 1); rwa [Nat.sub_add_cancel hk0] at this
-  have hvb : C.vertex k ≠ C.vertex (k + 1) := C.sideVertex_succ_ne hP k
+  have hvb := C.sideVertex_succ_ne hP k
   have key : sideCross (C.vertex (k + 1) - C.vertex k) (C.vertex (k - 1) - C.vertex k) = 0 →
       sideDot (C.vertex (k + 1) - C.vertex k) (C.vertex (k - 1) - C.vertex k) < 0 := by
     intro hc
     rw [sideCross_corner] at hc
     have := dir_pos_of_collinear hav hvb (C.sideChain_meet hP hk0 hkm) hc
-    unfold sideDot; simp only [Prod.fst_sub, Prod.snd_sub]; linarith
+    unfold sideDot; simp [Prod.fst_sub, Prod.snd_sub]; linarith
   refine ⟨fun ⟨hc, hd⟩ => absurd (key hc) (not_lt.2 hd.le), fun ⟨hc, hd⟩ => ?_⟩
   rw [sideCross_swap] at hc
   rw [sideDot_comm] at hd
@@ -1956,7 +1899,7 @@ def SideGood (β : Bool) : Prop :=
 theorem sideSlitTop_ne_top : C.slitTop ≠ C.top := by
   intro h
   have := congrArg Prod.snd h
-  simp only [slitTop] at this
+  simp [slitTop] at this
   linarith [C.top_snd_lt_radius]
 
 theorem sideTour_one_ne_top (hP : C.P.Simple) (β : Bool) : C.sideTour β 1 ≠ C.top := by
@@ -1974,7 +1917,6 @@ theorem sideTop_nonSpike (hP : C.P.Simple) (β : Bool) (hT0 : 0 < C.topIdx)
     (hTm : C.topIdx < C.m) :
     sideNonSpike (C.sideTour β 1 - C.top) (C.sideTour β (2 * C.m - 1) - C.top) := by
   obtain ⟨-, -, h1, h2, h3⟩ := C.sideTour_nbrs β
-  have hne := h3 hT0 hTm
   have hns := C.sideChain_nonSpike hP hT0 hTm
   unfold sideTour top
   rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2
@@ -2143,7 +2085,7 @@ theorem sideClean_top_first (hP : C.P.Simple) {β : Bool} (hβ : C.SideGood β) 
   · rw [segment_comm] at hxs
     exact hnb _ (Or.inl (by omega)) (by omega) (hn1 h1) x hxs hxl
   · exact hnb _ (Or.inr rfl) (by omega) (hn2 h1) x hxs hxl
-  · have : x ∈ Chazelle.segment C.slitTop C.top := by rw [segment_comm]; exact hxs
+  · have : x ∈ Chazelle.segment C.slitTop C.top := by rwa [segment_comm]
     exact sideLeftOf_not_seg_prev C.sideSlitTop_ne_top this hxl
 
 /-- **Cleanness at the last corner of the top vertex** (along the chain, then up the slit). -/
@@ -2277,133 +2219,25 @@ theorem sideClean_box_vertex (β : Bool) {p : ℕ} (hp : p ≤ 5) :
   have hr : 0 < C.radius - |C.top.1| := by have := C.abs_top_fst_lt_radius; linarith
   have hta := abs_le.1 (le_refl |C.top.1|)
   have hnext : ((p + 1) % (C.sideWalk β).n) = p + 1 := C.sideWalk_mod_small β (by omega)
+  have hvx : ∀ q ≤ 5, sidePt (C.sideWalk β) q 0 ∉ C.set := fun q hq => by
+    rw [sidePt_zero]
+    interval_cases q <;> apply C.sideNot_mem_set_of_abs <;> right <;>
+      simp [C.sideWalk_vtx_zero, C.sideWalk_vtx_one, C.sideWalk_vtx_two, C.sideWalk_vtx_three,
+        C.sideWalk_vtx_four, C.sideWalk_vtx_five, slitTop, abs_of_pos hR]
+  refine C.sideClean_box (hvx p hp) hr fun x hx hxl => ?_
+  rw [sidePt_zero, mem_ball_iff_abs] at hx
+  rw [sideLeft_zero, hnext] at hxl
   interval_cases p
-  · -- the top of the slit, from the slit to the top side
-    have hset : sidePt (C.sideWalk β) 0 0 ∉ C.set := by
-      rw [sidePt_zero, C.sideWalk_vtx_zero]
-      apply C.sideNot_mem_set_of_abs; right
-      simp only [slitTop]; rw [abs_of_pos hR]
-    refine C.sideClean_box hset hr ?_
-    intro x hx hxl
-    rw [sidePt_zero, C.sideWalk_vtx_zero, mem_ball_iff_abs] at hx
-    rw [sideLeft_zero, C.sideWalk_prev_zero, C.sideWalk_vtx_zero, hnext] at hxl
-    change sideLeftOf C.top C.slitTop (-C.radius, C.radius) x at hxl
-    have hdet : 0 < det C.top C.slitTop (-C.radius, C.radius) := by
-      simp only [det, slitTop]; nlinarith
-    rw [sideLeftOf_iff_pos hdet] at hxl
+  all_goals
+    try rw [C.sideWalk_prev_zero] at hxl
+    try rw [C.sideWalk_prev_small β (by omega) (by omega)] at hxl
+    simp only [C.sideWalk_vtx_zero, C.sideWalk_vtx_one, C.sideWalk_vtx_two, C.sideWalk_vtx_three,
+      C.sideWalk_vtx_four, C.sideWalk_vtx_five, C.sideWalk_vtx_six] at hx hxl
+    rw [sideLeftOf_iff_pos (by simp [det, slitTop]; nlinarith)] at hxl
     obtain ⟨h1, h2⟩ := hxl
-    simp only [det, slitTop, one_mul] at h1 h2 hx
-    obtain ⟨hx1, hx2⟩ := hx
-    rw [abs_lt] at hx1 hx2
-    have e1 : x.1 < C.top.1 := by nlinarith
-    have e2 : x.2 < C.radius := by nlinarith
-    exact ⟨⟨abs_lt.2 ⟨by linarith, by linarith⟩, abs_lt.2 ⟨by linarith, e2⟩⟩,
-      C.sideNot_mem_slit_of_fst (ne_of_lt e1)⟩
-  · have hset : sidePt (C.sideWalk β) 1 0 ∉ C.set := by
-      rw [sidePt_zero, C.sideWalk_vtx_one]
-      apply C.sideNot_mem_set_of_abs; right
-      simp only; rw [abs_of_pos hR]
-    refine C.sideClean_box hset hr ?_
-    intro x hx hxl
-    rw [sidePt_zero, C.sideWalk_vtx_one, mem_ball_iff_abs] at hx
-    rw [sideLeft_zero, C.sideWalk_prev_small β le_rfl (by norm_num), C.sideWalk_vtx_one,
-      hnext] at hxl
-    change sideLeftOf C.slitTop (-C.radius, C.radius) (-C.radius, -C.radius) x at hxl
-    have hdet : 0 < det C.slitTop (-C.radius, C.radius) (-C.radius, -C.radius) := by
-      simp only [det, slitTop]; nlinarith
-    rw [sideLeftOf_iff_pos hdet] at hxl
-    obtain ⟨h1, h2⟩ := hxl
-    simp only [det, slitTop, one_mul] at h1 h2 hx
-    obtain ⟨hx1, hx2⟩ := hx
-    rw [abs_lt] at hx1 hx2
-    have e1 : x.2 < C.radius := by nlinarith
-    have e2 : -C.radius < x.1 := by nlinarith
-    exact ⟨⟨abs_lt.2 ⟨e2, by linarith⟩, abs_lt.2 ⟨by linarith, e1⟩⟩,
-      C.sideNot_mem_slit_of_fst (by linarith)⟩
-  · have hset : sidePt (C.sideWalk β) 2 0 ∉ C.set := by
-      rw [sidePt_zero, C.sideWalk_vtx_two]
-      apply C.sideNot_mem_set_of_abs; right
-      simp only; rw [abs_neg, abs_of_pos hR]
-    refine C.sideClean_box hset hr ?_
-    intro x hx hxl
-    rw [sidePt_zero, C.sideWalk_vtx_two, mem_ball_iff_abs] at hx
-    rw [sideLeft_zero, C.sideWalk_prev_small β (by norm_num) (by norm_num), C.sideWalk_vtx_two,
-      hnext] at hxl
-    change sideLeftOf (-C.radius, C.radius) (-C.radius, -C.radius) (C.radius, -C.radius) x at hxl
-    have hdet : 0 < det (-C.radius, C.radius) (-C.radius, -C.radius) (C.radius, -C.radius) := by
-      simp only [det]; nlinarith
-    rw [sideLeftOf_iff_pos hdet] at hxl
-    obtain ⟨h1, h2⟩ := hxl
-    simp only [det, one_mul] at h1 h2 hx
-    obtain ⟨hx1, hx2⟩ := hx
-    rw [abs_lt] at hx1 hx2
-    have e1 : -C.radius < x.1 := by nlinarith
-    have e2 : -C.radius < x.2 := by nlinarith
-    exact ⟨⟨abs_lt.2 ⟨e1, by linarith⟩, abs_lt.2 ⟨e2, by linarith⟩⟩,
-      C.sideNot_mem_slit_of_fst (by linarith)⟩
-  · have hset : sidePt (C.sideWalk β) 3 0 ∉ C.set := by
-      rw [sidePt_zero, C.sideWalk_vtx_three]
-      apply C.sideNot_mem_set_of_abs; right
-      simp only; rw [abs_neg, abs_of_pos hR]
-    refine C.sideClean_box hset hr ?_
-    intro x hx hxl
-    rw [sidePt_zero, C.sideWalk_vtx_three, mem_ball_iff_abs] at hx
-    rw [sideLeft_zero, C.sideWalk_prev_small β (by norm_num) (by norm_num), C.sideWalk_vtx_three,
-      hnext] at hxl
-    change sideLeftOf (-C.radius, -C.radius) (C.radius, -C.radius) (C.radius, C.radius) x at hxl
-    have hdet : 0 < det (-C.radius, -C.radius) (C.radius, -C.radius) (C.radius, C.radius) := by
-      simp only [det]; nlinarith
-    rw [sideLeftOf_iff_pos hdet] at hxl
-    obtain ⟨h1, h2⟩ := hxl
-    simp only [det, one_mul] at h1 h2 hx
-    obtain ⟨hx1, hx2⟩ := hx
-    rw [abs_lt] at hx1 hx2
-    have e1 : x.1 < C.radius := by nlinarith
-    have e2 : -C.radius < x.2 := by nlinarith
-    exact ⟨⟨abs_lt.2 ⟨by linarith, e1⟩, abs_lt.2 ⟨e2, by linarith⟩⟩,
-      C.sideNot_mem_slit_of_fst (by linarith)⟩
-  · have hset : sidePt (C.sideWalk β) 4 0 ∉ C.set := by
-      rw [sidePt_zero, C.sideWalk_vtx_four]
-      apply C.sideNot_mem_set_of_abs; right
-      simp only; rw [abs_of_pos hR]
-    refine C.sideClean_box hset hr ?_
-    intro x hx hxl
-    rw [sidePt_zero, C.sideWalk_vtx_four, mem_ball_iff_abs] at hx
-    rw [sideLeft_zero, C.sideWalk_prev_small β (by norm_num) (by norm_num), C.sideWalk_vtx_four,
-      hnext] at hxl
-    change sideLeftOf (C.radius, -C.radius) (C.radius, C.radius) C.slitTop x at hxl
-    have hdet : 0 < det (C.radius, -C.radius) (C.radius, C.radius) C.slitTop := by
-      simp only [det, slitTop]; nlinarith
-    rw [sideLeftOf_iff_pos hdet] at hxl
-    obtain ⟨h1, h2⟩ := hxl
-    simp only [det, slitTop, one_mul] at h1 h2 hx
-    obtain ⟨hx1, hx2⟩ := hx
-    rw [abs_lt] at hx1 hx2
-    have e1 : x.1 < C.radius := by nlinarith
-    have e2 : x.2 < C.radius := by nlinarith
-    exact ⟨⟨abs_lt.2 ⟨by linarith, e1⟩, abs_lt.2 ⟨by linarith, e2⟩⟩,
-      C.sideNot_mem_slit_of_fst (by linarith)⟩
-  · have hset : sidePt (C.sideWalk β) 5 0 ∉ C.set := by
-      rw [sidePt_zero, C.sideWalk_vtx_five]
-      apply C.sideNot_mem_set_of_abs; right
-      simp only [slitTop]; rw [abs_of_pos hR]
-    refine C.sideClean_box hset hr ?_
-    intro x hx hxl
-    rw [sidePt_zero, C.sideWalk_vtx_five, mem_ball_iff_abs] at hx
-    rw [sideLeft_zero, C.sideWalk_prev_small β (by norm_num) (by norm_num), C.sideWalk_vtx_five,
-      hnext, C.sideWalk_vtx_six] at hxl
-    change sideLeftOf (C.radius, C.radius) C.slitTop C.top x at hxl
-    have hdet : 0 < det (C.radius, C.radius) C.slitTop C.top := by
-      simp only [det, slitTop]; nlinarith
-    rw [sideLeftOf_iff_pos hdet] at hxl
-    obtain ⟨h1, h2⟩ := hxl
-    simp only [det, slitTop, one_mul] at h1 h2 hx
-    obtain ⟨hx1, hx2⟩ := hx
-    rw [abs_lt] at hx1 hx2
-    have e1 : x.2 < C.radius := by nlinarith
-    have e2 : C.top.1 < x.1 := by nlinarith
-    exact ⟨⟨abs_lt.2 ⟨by linarith, by linarith⟩, abs_lt.2 ⟨by linarith, e1⟩⟩,
-      C.sideNot_mem_slit_of_fst (ne_of_gt e2)⟩
+    simp [det, slitTop, one_mul, abs_lt] at h1 h2 hx
+    exact ⟨⟨abs_lt.2 ⟨by nlinarith, by nlinarith⟩, abs_lt.2 ⟨by nlinarith, by nlinarith⟩⟩,
+      C.sideNot_mem_slit_of_fst (by intro e; nlinarith)⟩
 
 theorem sideClean_box_edge_aux {W : Polygon} {p : ℕ} {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1)
     (hne : W.vtx p ≠ W.vtx ((p + 1) % W.n)) (hset : sidePt W p t ∉ C.set) {r : ℝ} (hr : 0 < r)
@@ -2467,161 +2301,42 @@ theorem sideClean_box_edge (β : Bool) {p : ℕ} (hp : p ≤ 5 ∨ p = 2 * C.m +
   obtain ⟨ht0, ht1⟩ := ht
   rcases hp with hp | hp
   · have hnext : ((p + 1) % (C.sideWalk β).n) = p + 1 := C.sideWalk_mod_small β (by omega)
-    interval_cases p
-    · -- the top side, west of the slit
-      have hne : (C.sideWalk β).vtx 0 ≠ (C.sideWalk β).vtx ((0 + 1) % (C.sideWalk β).n) := by
-        rw [hnext, C.sideWalk_vtx_zero]
-        intro h; have := congrArg Prod.fst h; simp only [slitTop] at this
-        change C.top.1 = -C.radius at this; linarith
-      have hq : sidePt (C.sideWalk β) 0 t = (C.top.1 + t * (-C.radius - C.top.1), C.radius) := by
-        have e1 : (C.sideWalk β).vtx (0 + 1) = (-C.radius, C.radius) := C.sideWalk_vtx_one β
-        unfold sidePt; rw [hnext, C.sideWalk_vtx_zero, e1]
-        apply point_ext <;> simp [lerp, slitTop]
-      have hset : sidePt (C.sideWalk β) 0 t ∉ C.set := by
-        rw [hq]; apply C.sideNot_mem_set_of_abs; right; simp only; rw [abs_of_pos hR]
-      have hr : 0 < min (t * (C.radius + C.top.1)) ((1 - t) * (C.radius + C.top.1)) :=
-        lt_min (by nlinarith) (by nlinarith)
-      refine C.sideClean_box_edge_aux ⟨ht0, ht1⟩ hne hset hr (fun x hx hxl => ?_)
-      rw [hq, mem_ball_iff_abs] at hx
-      rw [hnext, C.sideWalk_vtx_zero] at hxl
-      change 0 < det C.slitTop (-C.radius, C.radius) x at hxl
-      simp only [det, slitTop] at hxl hx
-      obtain ⟨hx1, hx2⟩ := hx
-      rw [abs_lt] at hx1 hx2
-      have hm1 := min_le_left (t * (C.radius + C.top.1)) ((1 - t) * (C.radius + C.top.1))
-      have hm2 := min_le_right (t * (C.radius + C.top.1)) ((1 - t) * (C.radius + C.top.1))
-      have e1 : x.2 < C.radius := by nlinarith
-      exact ⟨⟨abs_lt.2 ⟨by nlinarith, by nlinarith⟩, abs_lt.2 ⟨by nlinarith, e1⟩⟩,
-        C.sideNot_mem_slit_of_fst (by nlinarith)⟩
-    · -- the left side
-      have hne : (C.sideWalk β).vtx 1 ≠ (C.sideWalk β).vtx ((1 + 1) % (C.sideWalk β).n) := by
-        rw [hnext, C.sideWalk_vtx_one]
-        intro h; have := congrArg Prod.snd h
-        change C.radius = -C.radius at this; linarith
-      have hq : sidePt (C.sideWalk β) 1 t = (-C.radius, C.radius - 2 * t * C.radius) := by
-        have e2 : (C.sideWalk β).vtx (1 + 1) = (-C.radius, -C.radius) := C.sideWalk_vtx_two β
-        unfold sidePt; rw [hnext, C.sideWalk_vtx_one, e2]
-        apply point_ext <;> simp [lerp]
-        ring
-      have hset : sidePt (C.sideWalk β) 1 t ∉ C.set := by
-        rw [hq]; apply C.sideNot_mem_set_of_abs; left; simp only; rw [abs_neg, abs_of_pos hR]
-      have hr : 0 < min (min (2 * t * C.radius) (2 * (1 - t) * C.radius)) (C.top.1 + C.radius) :=
-        lt_min (lt_min (by nlinarith) (by nlinarith)) (by linarith)
-      refine C.sideClean_box_edge_aux ⟨ht0, ht1⟩ hne hset hr (fun x hx hxl => ?_)
-      rw [hq, mem_ball_iff_abs] at hx
-      rw [hnext, C.sideWalk_vtx_one] at hxl
-      change 0 < det (-C.radius, C.radius) (C.sideWalk β |>.vtx 2) x at hxl
-      rw [C.sideWalk_vtx_two] at hxl
-      simp only [det] at hxl hx
-      obtain ⟨hx1, hx2⟩ := hx
-      rw [abs_lt] at hx1 hx2
-      have hm1 := min_le_left (min (2 * t * C.radius) (2 * (1 - t) * C.radius)) (C.top.1 + C.radius)
-      have hm2 := min_le_right (min (2 * t * C.radius) (2 * (1 - t) * C.radius)) (C.top.1 + C.radius)
-      have hm3 := min_le_left (2 * t * C.radius) (2 * (1 - t) * C.radius)
-      have hm4 := min_le_right (2 * t * C.radius) (2 * (1 - t) * C.radius)
-      have e1 : -C.radius < x.1 := by nlinarith
-      exact ⟨⟨abs_lt.2 ⟨e1, by nlinarith⟩, abs_lt.2 ⟨by nlinarith, by nlinarith⟩⟩,
-        C.sideNot_mem_slit_of_fst (by nlinarith)⟩
-    · -- the bottom side
-      have hne : (C.sideWalk β).vtx 2 ≠ (C.sideWalk β).vtx ((2 + 1) % (C.sideWalk β).n) := by
-        rw [hnext, C.sideWalk_vtx_two]
-        intro h; have := congrArg Prod.fst h
-        change -C.radius = (C.sideWalk β |>.vtx 3).1 at this
-        rw [C.sideWalk_vtx_three] at this; simp only at this; linarith
-      have hq : sidePt (C.sideWalk β) 2 t = (-C.radius + 2 * t * C.radius, -C.radius) := by
-        unfold sidePt; rw [hnext, C.sideWalk_vtx_two, C.sideWalk_vtx_three]
-        apply point_ext <;> simp [lerp]
-        ring
-      have hset : sidePt (C.sideWalk β) 2 t ∉ C.set := by
-        rw [hq]; apply C.sideNot_mem_set_of_abs; right; simp only; rw [abs_neg, abs_of_pos hR]
-      have hr : 0 < min (min (2 * t * C.radius) (2 * (1 - t) * C.radius)) (C.top.2 + C.radius) :=
-        lt_min (lt_min (by nlinarith) (by nlinarith)) (by linarith)
-      refine C.sideClean_box_edge_aux ⟨ht0, ht1⟩ hne hset hr (fun x hx hxl => ?_)
-      rw [hq, mem_ball_iff_abs] at hx
-      rw [hnext, C.sideWalk_vtx_two, C.sideWalk_vtx_three] at hxl
-      simp only [det] at hxl hx
-      obtain ⟨hx1, hx2⟩ := hx
-      rw [abs_lt] at hx1 hx2
-      have hm1 := min_le_left (min (2 * t * C.radius) (2 * (1 - t) * C.radius)) (C.top.2 + C.radius)
-      have hm2 := min_le_right (min (2 * t * C.radius) (2 * (1 - t) * C.radius)) (C.top.2 + C.radius)
-      have hm3 := min_le_left (2 * t * C.radius) (2 * (1 - t) * C.radius)
-      have hm4 := min_le_right (2 * t * C.radius) (2 * (1 - t) * C.radius)
-      have e1 : -C.radius < x.2 := by nlinarith
-      exact ⟨⟨abs_lt.2 ⟨by nlinarith, by nlinarith⟩, abs_lt.2 ⟨e1, by nlinarith⟩⟩,
-        C.sideNot_mem_slit_of_low (by nlinarith)⟩
-    · -- the right side
-      have hne : (C.sideWalk β).vtx 3 ≠ (C.sideWalk β).vtx ((3 + 1) % (C.sideWalk β).n) := by
-        rw [hnext, C.sideWalk_vtx_three, C.sideWalk_vtx_four]
-        intro h; have := congrArg Prod.snd h; simp only at this; linarith
-      have hq : sidePt (C.sideWalk β) 3 t = (C.radius, -C.radius + 2 * t * C.radius) := by
-        unfold sidePt; rw [hnext, C.sideWalk_vtx_three, C.sideWalk_vtx_four]
-        apply point_ext <;> simp [lerp]
-        ring
-      have hset : sidePt (C.sideWalk β) 3 t ∉ C.set := by
-        rw [hq]; apply C.sideNot_mem_set_of_abs; left; simp only; rw [abs_of_pos hR]
-      have hr : 0 < min (min (2 * t * C.radius) (2 * (1 - t) * C.radius)) (C.radius - C.top.1) :=
-        lt_min (lt_min (by nlinarith) (by nlinarith)) (by linarith)
-      refine C.sideClean_box_edge_aux ⟨ht0, ht1⟩ hne hset hr (fun x hx hxl => ?_)
-      rw [hq, mem_ball_iff_abs] at hx
-      rw [hnext, C.sideWalk_vtx_three, C.sideWalk_vtx_four] at hxl
-      simp only [det] at hxl hx
-      obtain ⟨hx1, hx2⟩ := hx
-      rw [abs_lt] at hx1 hx2
-      have hm1 := min_le_left (min (2 * t * C.radius) (2 * (1 - t) * C.radius)) (C.radius - C.top.1)
-      have hm2 := min_le_right (min (2 * t * C.radius) (2 * (1 - t) * C.radius)) (C.radius - C.top.1)
-      have hm3 := min_le_left (2 * t * C.radius) (2 * (1 - t) * C.radius)
-      have hm4 := min_le_right (2 * t * C.radius) (2 * (1 - t) * C.radius)
-      have e1 : x.1 < C.radius := by nlinarith
-      exact ⟨⟨abs_lt.2 ⟨by nlinarith, e1⟩, abs_lt.2 ⟨by nlinarith, by nlinarith⟩⟩,
-        C.sideNot_mem_slit_of_fst (by nlinarith)⟩
-    · -- the top side, east of the slit
-      have hne : (C.sideWalk β).vtx 4 ≠ (C.sideWalk β).vtx ((4 + 1) % (C.sideWalk β).n) := by
-        rw [hnext, C.sideWalk_vtx_four, C.sideWalk_vtx_five]
-        intro h; have := congrArg Prod.fst h; simp only [slitTop] at this; linarith
-      have hq : sidePt (C.sideWalk β) 4 t = (C.radius + t * (C.top.1 - C.radius), C.radius) := by
-        unfold sidePt; rw [hnext, C.sideWalk_vtx_four, C.sideWalk_vtx_five]
-        apply point_ext <;> simp [lerp, slitTop]
-      have hset : sidePt (C.sideWalk β) 4 t ∉ C.set := by
-        rw [hq]; apply C.sideNot_mem_set_of_abs; right; simp only; rw [abs_of_pos hR]
-      have hr : 0 < min (t * (C.radius - C.top.1)) ((1 - t) * (C.radius - C.top.1)) :=
-        lt_min (by nlinarith) (by nlinarith)
-      refine C.sideClean_box_edge_aux ⟨ht0, ht1⟩ hne hset hr (fun x hx hxl => ?_)
-      rw [hq, mem_ball_iff_abs] at hx
-      rw [hnext, C.sideWalk_vtx_four, C.sideWalk_vtx_five] at hxl
-      simp only [det, slitTop] at hxl hx
-      obtain ⟨hx1, hx2⟩ := hx
-      rw [abs_lt] at hx1 hx2
-      have hm1 := min_le_left (t * (C.radius - C.top.1)) ((1 - t) * (C.radius - C.top.1))
-      have hm2 := min_le_right (t * (C.radius - C.top.1)) ((1 - t) * (C.radius - C.top.1))
-      have e1 : x.2 < C.radius := by nlinarith
-      exact ⟨⟨abs_lt.2 ⟨by nlinarith, by nlinarith⟩, abs_lt.2 ⟨by nlinarith, e1⟩⟩,
-        C.sideNot_mem_slit_of_fst (by nlinarith)⟩
-    · -- down the slit
-      have hne : (C.sideWalk β).vtx 5 ≠ (C.sideWalk β).vtx ((5 + 1) % (C.sideWalk β).n) := by
-        rw [hnext, C.sideWalk_vtx_five, C.sideWalk_vtx_six]; exact C.sideSlitTop_ne_top
-      have hq : sidePt (C.sideWalk β) 5 t = (C.top.1, C.radius + t * (C.top.2 - C.radius)) := by
-        unfold sidePt; rw [hnext, C.sideWalk_vtx_five, C.sideWalk_vtx_six]
-        apply point_ext <;> simp [lerp, slitTop]
-      have hset : sidePt (C.sideWalk β) 5 t ∉ C.set := by
-        rw [hq]; apply C.sideNot_mem_set_of_high; simp only; nlinarith
-      have hr : 0 < min (min (t * (C.radius - C.top.2)) ((1 - t) * (C.radius - C.top.2)))
-          (C.radius - C.top.1) :=
-        lt_min (lt_min (by nlinarith) (by nlinarith)) (by linarith)
-      refine C.sideClean_box_edge_aux ⟨ht0, ht1⟩ hne hset hr (fun x hx hxl => ?_)
-      rw [hq, mem_ball_iff_abs] at hx
-      rw [hnext, C.sideWalk_vtx_five, C.sideWalk_vtx_six] at hxl
-      simp only [det, slitTop] at hxl hx
-      obtain ⟨hx1, hx2⟩ := hx
-      rw [abs_lt] at hx1 hx2
-      have hm1 := min_le_left (min (t * (C.radius - C.top.2)) ((1 - t) * (C.radius - C.top.2)))
-        (C.radius - C.top.1)
-      have hm2 := min_le_right (min (t * (C.radius - C.top.2)) ((1 - t) * (C.radius - C.top.2)))
-        (C.radius - C.top.1)
-      have hm3 := min_le_left (t * (C.radius - C.top.2)) ((1 - t) * (C.radius - C.top.2))
-      have hm4 := min_le_right (t * (C.radius - C.top.2)) ((1 - t) * (C.radius - C.top.2))
-      have e1 : C.top.1 < x.1 := by nlinarith
-      exact ⟨⟨abs_lt.2 ⟨by nlinarith, by nlinarith⟩, abs_lt.2 ⟨by nlinarith, by nlinarith⟩⟩,
-        C.sideNot_mem_slit_of_fst (ne_of_gt e1)⟩
+    set δ := min (min (C.radius + C.top.1) (C.radius - C.top.1))
+      (min (C.radius + C.top.2) (C.radius - C.top.2))
+    have hδ : 0 < δ := lt_min (lt_min (by linarith) (by linarith)) (lt_min (by linarith) (by linarith))
+    have hδ1 : δ ≤ C.radius + C.top.1 := (min_le_left _ _).trans (min_le_left _ _)
+    have hδ2 : δ ≤ C.radius - C.top.1 := (min_le_left _ _).trans (min_le_right _ _)
+    have hδ3 : δ ≤ C.radius + C.top.2 := (min_le_right _ _).trans (min_le_left _ _)
+    have hδ4 : δ ≤ C.radius - C.top.2 := (min_le_right _ _).trans (min_le_right _ _)
+    set r := min t (1 - t) * δ
+    have hr : 0 < r := mul_pos (lt_min ht0 (by linarith)) hδ
+    have hrt1 : r ≤ t * δ := mul_le_mul_of_nonneg_right (min_le_left _ _) hδ.le
+    have hrt2 : r ≤ (1 - t) * δ := mul_le_mul_of_nonneg_right (min_le_right _ _) hδ.le
+    have hr0 : r ≤ δ := hrt1.trans (by nlinarith)
+    refine C.sideClean_box_edge_aux ⟨ht0, ht1⟩ ?_ ?_ hr fun x hx hxl => ?_
+    · rw [hnext]
+      interval_cases p <;> simp only [Nat.reduceAdd, C.sideWalk_vtx_zero, C.sideWalk_vtx_one, C.sideWalk_vtx_two,
+        C.sideWalk_vtx_three, C.sideWalk_vtx_four, C.sideWalk_vtx_five, C.sideWalk_vtx_six] <;>
+        (intro h; have h1 := congrArg Prod.fst h; have h2 := congrArg Prod.snd h; simp [slitTop] at h1 h2; linarith)
+    · unfold sidePt; rw [hnext]
+      interval_cases p <;> simp only [Nat.reduceAdd, C.sideWalk_vtx_zero, C.sideWalk_vtx_one, C.sideWalk_vtx_two,
+        C.sideWalk_vtx_three, C.sideWalk_vtx_four, C.sideWalk_vtx_five, C.sideWalk_vtx_six]
+      all_goals first
+      | (apply C.sideNot_mem_set_of_abs; right; simp [lerp, slitTop, abs_of_pos hR]; done)
+      | (apply C.sideNot_mem_set_of_abs; left; simp [lerp, slitTop, abs_of_pos hR]; done)
+      | (apply C.sideNot_mem_set_of_high; simp [lerp, slitTop]; nlinarith)
+    · unfold sidePt at hx; rw [hnext, mem_ball_iff_abs] at hx; rw [hnext] at hxl
+      clear_value r δ; clear htb hcR
+      interval_cases p <;> simp only [Nat.reduceAdd, C.sideWalk_vtx_zero, C.sideWalk_vtx_one, C.sideWalk_vtx_two,
+        C.sideWalk_vtx_three, C.sideWalk_vtx_four, C.sideWalk_vtx_five, C.sideWalk_vtx_six,
+        lerp, det, slitTop, abs_lt] at hx hxl
+      all_goals
+        have ⟨hx1, hx2⟩ := hx
+        refine ⟨⟨abs_lt.2 ⟨by first | linarith | nlinarith, by first | linarith | nlinarith⟩,
+          abs_lt.2 ⟨by first | linarith | nlinarith, by first | linarith | nlinarith⟩⟩, ?_⟩
+        first
+        | exact C.sideNot_mem_slit_of_low (by linarith)
+        | exact C.sideNot_mem_slit_of_fst (by intro e; first | linarith | nlinarith)
   · rw [hp]; exact C.sideClean_slit_up β ⟨ht0, ht1⟩
 
 /-! ### The corrected walk: nondegeneracy, trace and cleanness of every position -/
@@ -2639,24 +2354,12 @@ theorem sideWalk_lt_cases (β : Bool) {p : ℕ} (hp : p < (C.sideWalk β).n) :
 theorem sideWalk_nd (hP : C.P.Simple) (β : Bool) :
     ∀ p < (C.sideWalk β).n, (C.sideWalk β).vtx p ≠ (C.sideWalk β).vtx ((p + 1) % (C.sideWalk β).n) := by
   intro p hp
-  have hR := C.radius_pos
-  have hta := abs_lt.1 C.abs_top_fst_lt_radius
+  have hR := C.radius_pos; have hta := abs_lt.1 C.abs_top_fst_lt_radius; have htop := C.top_snd_lt_radius
   rcases C.sideWalk_lt_cases β hp with h5 | ⟨i, hi, rfl⟩ | rfl
-  · have hnext : ((p + 1) % (C.sideWalk β).n) = p + 1 := C.sideWalk_mod_small β (by omega)
-    rw [hnext]
-    interval_cases p
-    · rw [C.sideWalk_vtx_zero, show (0 + 1 : ℕ) = 1 from rfl, C.sideWalk_vtx_one]
-      intro h; have := congrArg Prod.fst h; simp only [slitTop] at this; linarith
-    · rw [C.sideWalk_vtx_one, show (1 + 1 : ℕ) = 2 from rfl, C.sideWalk_vtx_two]
-      intro h; have := congrArg Prod.snd h; simp only at this; linarith
-    · rw [C.sideWalk_vtx_two, show (2 + 1 : ℕ) = 3 from rfl, C.sideWalk_vtx_three]
-      intro h; have := congrArg Prod.fst h; simp only at this; linarith
-    · rw [C.sideWalk_vtx_three, show (3 + 1 : ℕ) = 4 from rfl, C.sideWalk_vtx_four]
-      intro h; have := congrArg Prod.snd h; simp only at this; linarith
-    · rw [C.sideWalk_vtx_four, show (4 + 1 : ℕ) = 5 from rfl, C.sideWalk_vtx_five]
-      intro h; have := congrArg Prod.fst h; simp only [slitTop] at this; linarith
-    · rw [C.sideWalk_vtx_five, show (5 + 1 : ℕ) = 6 from rfl, C.sideWalk_vtx_six]
-      exact C.sideSlitTop_ne_top
+  · rw [C.sideWalk_mod_small β (by omega)]
+    interval_cases p <;> simp only [Nat.reduceAdd, C.sideWalk_vtx_zero, C.sideWalk_vtx_one, C.sideWalk_vtx_two,
+      C.sideWalk_vtx_three, C.sideWalk_vtx_four, C.sideWalk_vtx_five, C.sideWalk_vtx_six] <;>
+      (intro h; have h1 := congrArg Prod.fst h; have h2 := congrArg Prod.snd h; simp [slitTop] at h1 h2; linarith)
   · rw [C.sideWalk_next_tour β hi, C.sideWalk_vtx_tour β hi.le, C.sideWalk_vtx_tour β (by omega)]
     unfold sideTour
     rcases C.sideTour_step β i with h | h
@@ -2686,24 +2389,13 @@ theorem sideWalk_trace (β : Bool) :
   intro p hp t ht0 ht1
   have hR := C.radius_pos
   rcases C.sideWalk_lt_cases β hp with h5 | ⟨i, hi, rfl⟩ | rfl
-  · have hnext : ((p + 1) % (C.sideWalk β).n) = p + 1 := C.sideWalk_mod_small β (by omega)
-    unfold sidePt
-    rw [hnext]
-    interval_cases p
-    · rw [C.sideWalk_vtx_zero, show (0 + 1 : ℕ) = 1 from rfl, C.sideWalk_vtx_one]
-      apply C.sideNot_mem_dom_of_abs; right; simp [lerp, slitTop, abs_of_pos hR]
-    · rw [C.sideWalk_vtx_one, show (1 + 1 : ℕ) = 2 from rfl, C.sideWalk_vtx_two]
-      apply C.sideNot_mem_dom_of_abs; left; simp [lerp, abs_of_pos hR]
-    · rw [C.sideWalk_vtx_two, show (2 + 1 : ℕ) = 3 from rfl, C.sideWalk_vtx_three]
-      apply C.sideNot_mem_dom_of_abs; right; simp [lerp, abs_of_pos hR]
-    · rw [C.sideWalk_vtx_three, show (3 + 1 : ℕ) = 4 from rfl, C.sideWalk_vtx_four]
-      apply C.sideNot_mem_dom_of_abs; left; simp [lerp, abs_of_pos hR]
-    · rw [C.sideWalk_vtx_four, show (4 + 1 : ℕ) = 5 from rfl, C.sideWalk_vtx_five]
-      apply C.sideNot_mem_dom_of_abs; right; simp [lerp, slitTop, abs_of_pos hR]
-    · rw [C.sideWalk_vtx_five, show (5 + 1 : ℕ) = 6 from rfl, C.sideWalk_vtx_six]
-      intro hd
-      apply C.not_mem_slit_of_mem_dom hd
-      rw [slit, segment_comm]; exact lerp_mem_segment _ _ ht0 ht1
+  · unfold sidePt; rw [C.sideWalk_mod_small β (by omega)]
+    interval_cases p <;> simp only [Nat.reduceAdd, C.sideWalk_vtx_zero, C.sideWalk_vtx_one, C.sideWalk_vtx_two,
+      C.sideWalk_vtx_three, C.sideWalk_vtx_four, C.sideWalk_vtx_five, C.sideWalk_vtx_six]
+    all_goals first
+    | (apply C.sideNot_mem_dom_of_abs; right; simp [lerp, slitTop, abs_of_pos hR]; done)
+    | (apply C.sideNot_mem_dom_of_abs; left; simp [lerp, slitTop, abs_of_pos hR]; done)
+    | (intro hd; apply C.not_mem_slit_of_mem_dom hd; rw [slit, segment_comm]; exact lerp_mem_segment _ _ ht0 ht1)
   · unfold sidePt
     rw [C.sideWalk_next_tour β hi, C.sideWalk_vtx_tour β hi.le, C.sideWalk_vtx_tour β (by omega)]
     intro hd
@@ -2761,10 +2453,9 @@ theorem sideTop_nonSpike_up (k : ℕ) (hk : k ≤ C.m) :
     sideNonSpike (C.vertex k - C.top) (C.slitTop - C.top) := by
   rintro ⟨hc, hd⟩
   have hy := C.vertex_snd_le_top hk
-  have htop := C.top_snd_lt_radius
   unfold sideCross sideDot at *
-  simp only [Prod.fst_sub, Prod.snd_sub, slitTop, sub_self, mul_zero, sub_zero] at hc hd
-  nlinarith [mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 hy) (sub_pos.2 htop).le]
+  simp [Prod.fst_sub, Prod.snd_sub, slitTop, sub_self, mul_zero, sub_zero] at hc hd
+  nlinarith [mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 hy) (sub_pos.2 C.top_snd_lt_radius).le]
 
 theorem sideTour_one_eq_last (β : Bool) (hT : C.topIdx = 0 ∨ C.topIdx = C.m) :
     C.sideTour β 1 = C.sideTour β (2 * C.m - 1) := by
@@ -2785,10 +2476,10 @@ theorem sideTop_disj (hP : C.P.Simple) {β : Bool} (hβ : C.SideGood β) (x : Po
       ((0 < C.topIdx ∧ C.topIdx < C.m) →
         ¬ (sideLeftOf (C.sideTour β (2 * C.m - 1)) C.top C.slitTop x ∧
           sideLeftOf (C.sideTour β 1) C.top (C.sideTour β (2 * C.m - 1)) x)) := by
-  have hn0 : C.sideTour β 1 - C.top ≠ 0 := sub_ne_zero_of_ne' (C.sideTour_one_ne_top hP β)
-  have hp0 : C.sideTour β (2 * C.m - 1) - C.top ≠ 0 :=
+  have hn0 := sub_ne_zero_of_ne' (C.sideTour_one_ne_top hP β)
+  have hp0 :=
     sub_ne_zero_of_ne' (C.sideTour_last_ne_top hP β)
-  have hU0 : C.slitTop - C.top ≠ 0 := sub_ne_zero_of_ne' C.sideSlitTop_ne_top
+  have hU0 := sub_ne_zero_of_ne' C.sideSlitTop_ne_top
   have hnU := C.sideTop_nonSpike_up _ (C.sideIdx_le β 1)
   unfold sideLeftOf
   refine ⟨?_, ?_, ?_⟩
@@ -2836,7 +2527,6 @@ theorem sidePt_box (β : Bool) (t : ℝ) :
     sidePt (C.sideWalk β) 4 t = (C.radius + t * (C.top.1 - C.radius), C.radius) ∧
     sidePt (C.sideWalk β) 5 t = (C.top.1, C.radius + t * (C.top.2 - C.radius)) ∧
     sidePt (C.sideWalk β) (2 * C.m + 6) t = (C.top.1, C.top.2 + t * (C.radius - C.top.2)) := by
-  have hm := C.one_le
   have h1 : ∀ p, p ≤ 5 → (p + 1) % (C.sideWalk β).n = p + 1 := fun p hp =>
     C.sideWalk_mod_small β (by omega)
   unfold sidePt
@@ -2878,10 +2568,10 @@ theorem sideWalk_box_pt (β : Bool) {p : ℕ} {t : ℝ} (hp : p ≤ 5 ∨ (p = 2
   rcases hp with hp | ⟨rfl, htp⟩
   · interval_cases p
     · rw [e0]
-      refine ⟨C.sideNot_mem_set_of_abs (Or.inr (by simp only; rw [abs_of_pos hR])), ?_⟩
+      refine ⟨C.sideNot_mem_set_of_abs (Or.inr (by grind)), ?_⟩
       intro _ h; simp only [abs_of_pos hR] at h; exact absurd h (lt_irrefl _)
     · rw [e1]
-      refine ⟨C.sideNot_mem_set_of_abs (Or.inl (by simp only; rw [abs_neg, abs_of_pos hR])), ?_⟩
+      refine ⟨C.sideNot_mem_set_of_abs (Or.inl (by grind)), ?_⟩
       intro _ h
       refine ⟨Or.inl ⟨rfl, rfl⟩, ?_⟩
       rcases ht.lt_or_eq with h' | h'
@@ -2889,10 +2579,10 @@ theorem sideWalk_box_pt (β : Bool) {p : ℕ} {t : ℝ} (hp : p ≤ 5 ∨ (p = 2
       · subst h'; simp only [mul_zero, zero_mul, sub_zero, abs_of_pos hR] at h
         exact absurd h (lt_irrefl _)
     · rw [e2]
-      refine ⟨C.sideNot_mem_set_of_abs (Or.inr (by simp only; rw [abs_neg, abs_of_pos hR])), ?_⟩
+      refine ⟨C.sideNot_mem_set_of_abs (Or.inr (by grind)), ?_⟩
       intro _ h; simp only [abs_neg, abs_of_pos hR] at h; exact absurd h (lt_irrefl _)
     · rw [e3]
-      refine ⟨C.sideNot_mem_set_of_abs (Or.inl (by simp only; rw [abs_of_pos hR])), ?_⟩
+      refine ⟨C.sideNot_mem_set_of_abs (Or.inl (by grind)), ?_⟩
       intro _ h
       refine ⟨Or.inr ⟨rfl, rfl⟩, ?_⟩
       rcases ht.lt_or_eq with h' | h'
@@ -2900,7 +2590,7 @@ theorem sideWalk_box_pt (β : Bool) {p : ℕ} {t : ℝ} (hp : p ≤ 5 ∨ (p = 2
       · subst h'; simp only [mul_zero, zero_mul, add_zero, abs_neg, abs_of_pos hR] at h
         exact absurd h (lt_irrefl _)
     · rw [e4]
-      refine ⟨C.sideNot_mem_set_of_abs (Or.inr (by simp only; rw [abs_of_pos hR])), ?_⟩
+      refine ⟨C.sideNot_mem_set_of_abs (Or.inr (by grind)), ?_⟩
       intro _ h; simp only [abs_of_pos hR] at h; exact absurd h (lt_irrefl _)
     · rw [e5]
       refine ⟨C.sideNot_mem_set_of_high (by simp only; nlinarith), ?_⟩
@@ -2961,8 +2651,6 @@ theorem sideDisj_tour (hP : C.P.Simple) {β : Bool} (hβ : C.SideGood β) {i i' 
     (hit : i = 2 * C.m → t = 0) (hit' : i' = 2 * C.m → t' = 0) (hne : i = i' → t ≠ t')
     (heq : sidePt (C.sideWalk β) (i + 6) t = sidePt (C.sideWalk β) (i' + 6) t') (x : Point) :
     ¬ (sideLeft (C.sideWalk β) (i + 6) t x ∧ sideLeft (C.sideWalk β) (i' + 6) t' x) := by
-  have hm := C.one_le
-  -- the vertex case
   have hvv : ∀ j j' : ℕ, j < j' → j' ≤ 2 * C.m → C.sideIdx β j = C.sideIdx β j' →
       ¬ (sideLeft (C.sideWalk β) (j + 6) 0 x ∧ sideLeft (C.sideWalk β) (j' + 6) 0 x) := by
     intro j j' hjj hj' hidx
@@ -2979,11 +2667,11 @@ theorem sideDisj_tour (hP : C.P.Simple) {β : Bool} (hβ : C.SideGood β) {i i' 
           unfold sideTour at *
           rw [hp1, hn1, hT']
           exact d2 ⟨hT0, hTm⟩
-        · subst h2; rw [C.sideLeft_tour_last]; exact d1
+        · subst h2; rwa [C.sideLeft_tour_last]
       · rcases lt_or_eq_of_le hj' with h2 | h2
         · -- two inner visits of the top vertex: impossible
           exfalso
-          have hT' : C.sideIdx β j' = C.topIdx := hidx ▸ hT
+          have hT' := hidx ▸ hT
           obtain ⟨hT0, hTm⟩ := C.sideTour_top_inner β h0 (by omega) hT
           have e1 := (C.sideTour_top_mid β h0 (by omega) hT0 hTm hT).2
           have e2 := (C.sideTour_top_mid β (by omega) h2 hT0 hTm hT').2
@@ -3084,13 +2772,13 @@ theorem sideDisj_tour (hP : C.P.Simple) {β : Bool} (hβ : C.SideGood β) {i i' 
   · -- a vertex and an open edge point cannot coincide
     exfalso
     subst htz'
-    have hil : i < 2 * C.m := lt_of_le_of_ne hi (fun h => htp.ne' (hit h))
+    have hil := lt_of_le_of_ne hi (fun h => htp.ne' (hit h))
     obtain ⟨k, hk, r, hr, hpk, -⟩ := C.sideTour_open β hil ⟨htp, ht1⟩
     rw [hpk, sidePt_zero, C.sideWalk_vtx_tour β hi'] at heq
     exact C.sideOpen_ne_vertex hP hr heq
   · exfalso
     subst htz
-    have hil : i' < 2 * C.m := lt_of_le_of_ne hi' (fun h => htp'.ne' (hit' h))
+    have hil := lt_of_le_of_ne hi' (fun h => htp'.ne' (hit' h))
     obtain ⟨k, hk, r, hr, hpk, -⟩ := C.sideTour_open β hil ⟨htp', ht1'⟩
     rw [hpk, sidePt_zero, C.sideWalk_vtx_tour β hi] at heq
     exact C.sideOpen_ne_vertex hP hr heq.symm
@@ -3209,7 +2897,7 @@ theorem sideInArc_swap {a b x : ℝ} (hab : a ≠ b) (hxa : x ≠ a) (hxb : x �
       by_cases h4 : a < x
       · exact Or.inl h4
       · right
-        have h5 : x < a := lt_of_le_of_ne (not_lt.1 h4) hxa
+        have h5 := lt_of_le_of_ne (not_lt.1 h4) hxa
         by_contra h6
         push Not at h6
         exact h3 ⟨lt_of_le_of_ne h6 (Ne.symm hxb), h5⟩
@@ -3296,7 +2984,7 @@ theorem sideIdx_nbrs_true (hT0 : 0 < C.topIdx) (hTm : C.topIdx < C.m) :
     C.sideIdx true 1 = C.topIdx + 1 ∧ C.sideIdx true (2 * C.m - 1) = C.topIdx - 1 := by
   rw [C.sideIdx_one, C.sideIdx_last]
   have hs : C.sideS true % (2 * C.m) = C.topIdx := by
-    unfold sideS; simp only [↓reduceIte]; exact Nat.mod_eq_of_lt (by omega)
+    unfold sideS; simp; exact Nat.mod_eq_of_lt (by omega)
   rw [hs]
   rcases side_mod_cases (show C.topIdx + (2 * C.m - 1) < 2 * (2 * C.m) by omega) with
     ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rw [h2] <;> unfold sideE <;> split_ifs <;> omega
@@ -3305,7 +2993,7 @@ theorem sideIdx_nbrs_false (hT0 : 0 < C.topIdx) (hTm : C.topIdx < C.m) :
     C.sideIdx false 1 = C.topIdx - 1 ∧ C.sideIdx false (2 * C.m - 1) = C.topIdx + 1 := by
   rw [C.sideIdx_one, C.sideIdx_last]
   have hs : C.sideS false % (2 * C.m) = 2 * C.m - C.topIdx := by
-    unfold sideS; simp only [Bool.false_eq_true, ↓reduceIte]; exact Nat.mod_eq_of_lt (by omega)
+    unfold sideS; simp; exact Nat.mod_eq_of_lt (by omega)
   rw [hs]
   rcases side_mod_cases (show 2 * C.m - C.topIdx + (2 * C.m - 1) < 2 * (2 * C.m) by omega) with
     ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rw [h2] <;> unfold sideE <;> split_ifs <;> omega
@@ -3354,9 +3042,8 @@ theorem sideGood_sideBeta (hP : C.P.Simple) : C.SideGood C.sideBeta := by
   · exact Or.inl hT0
   by_cases hTm : C.topIdx = C.m
   · exact Or.inr (Or.inl hTm)
-  have hT := C.topIdx_le
-  have h0 : 0 < C.topIdx := Nat.pos_of_ne_zero hT0
-  have hm : C.topIdx < C.m := lt_of_le_of_ne hT hTm
+  have h0 := Nat.pos_of_ne_zero hT0
+  have hm := lt_of_le_of_ne C.topIdx_le hTm
   right; right
   have hA := C.sideVertex_sub_top_ne hP (k := C.topIdx + 1) (by omega) (by omega)
   have hB := C.sideVertex_sub_top_ne hP (k := C.topIdx - 1) (by omega) (by omega)
@@ -3393,13 +3080,13 @@ theorem side_overlap {v w e e' : Point} {s₀ : ℝ} (hvw : v ≠ w) (hs0 : 0 �
   have hX1 : e'.1 - e.1 = μ * (w.1 - v.1) := by
     have key : sideDot (w - v) (w - v) * (e'.1 - e.1) =
         sideDot (w - v) (e' - e) * (w.1 - v.1) - sideCross (w - v) (e' - e) * (w.2 - v.2) := by
-      unfold sideDot sideCross; simp only [Prod.fst_sub, Prod.snd_sub]; ring
+      unfold sideDot sideCross; simp [Prod.fst_sub, Prod.snd_sub]; ring
     rw [hc, zero_mul, sub_zero] at key
     rw [hμ, div_mul_eq_mul_div, eq_div_iff hAA.ne']; linarith
   have hX2 : e'.2 - e.2 = μ * (w.2 - v.2) := by
     have key : sideDot (w - v) (w - v) * (e'.2 - e.2) =
         sideDot (w - v) (e' - e) * (w.2 - v.2) + sideCross (w - v) (e' - e) * (w.1 - v.1) := by
-      unfold sideDot sideCross; simp only [Prod.fst_sub, Prod.snd_sub]; ring
+      unfold sideDot sideCross; simp [Prod.fst_sub, Prod.snd_sub]; ring
     rw [hc, zero_mul, add_zero] at key
     rw [hμ, div_mul_eq_mul_div, eq_div_iff hAA.ne']; linarith
   have hμ0 : μ ≠ 0 := by
@@ -3438,8 +3125,8 @@ theorem side_overlap {v w e e' : Point} {s₀ : ℝ} (hvw : v ≠ w) (hs0 : 0 �
   have he2 : e.2 = v.2 + s₀ * (w.2 - v.2) := by rw [he, lerp_snd]
   refine ⟨s, hs, s₀ + s * μ, hlo, hhi, ?_⟩
   apply point_ext
-  · simp only [lerp_fst]; rw [hX1, he1]; ring
-  · simp only [lerp_snd]; rw [hX2, he2]; ring
+  · simp [lerp_fst]; rw [hX1, he1]; ring
+  · simp [lerp_snd]; rw [hX2, he2]; ring
 
 /-- **A chord leaves a chain vertex off the closed rays of its chain edges.** -/
 theorem sideRay_free (hP : C.P.Simple) {j j' : ℕ} (hjj : j' = j + 1 ∨ j' + 1 = j) (hj : j ≤ C.m)
@@ -3533,7 +3220,7 @@ theorem sideAttach_of_left {W : Polygon} {p : ℕ} {t : ℝ} {e e' : Point} (hp 
     · subst h; exact absurd (lerp_zero _ _) hxe
   have e1 : lerp e e' s - e = s • (e' - e) := by
     apply point_ext <;> simp [lerp]
-  rw [e1, sideCcw_smul hs]; exact hl
+  rwa [e1, sideCcw_smul hs]
 
 /-- Some position of the walk `W` at the point `e` has `e'` in its open left sector. -/
 def SideSees (W : Polygon) (e e' : Point) : Prop :=
@@ -3577,7 +3264,6 @@ theorem sideIdx_visit (β : Bool) {j : ℕ} (hj : j < 2 * C.m) :
 theorem sideSees_top (hP : C.P.Simple) (β : Bool) {e' : Point} (hee : C.top ≠ e')
     (hy : C.top.2 = e'.2) (hopen : ∀ s ∈ Ioo (0 : ℝ) 1, lerp C.top e' s ∈ C.dom) :
     SideSees (C.sideWalk β) C.top e' := by
-  have hm := C.one_le
   have hT := C.topIdx_le
   have hU1 : (C.slitTop - C.top).1 = 0 := by simp [slitTop]
   have hU2 : 0 < (C.slitTop - C.top).2 := by simp [slitTop]; linarith [C.top_snd_lt_radius]
@@ -3592,21 +3278,21 @@ theorem sideSees_top (hP : C.P.Simple) (β : Bool) {e' : Point} (hee : C.top ≠
     · rw [C.sideLeft_tour_last β]
       unfold sideLeftOf
       have hB2 : (C.sideTour β (2 * C.m - 1) - C.top).2 ≤ 0 := by
-        simp only [Prod.snd_sub, sideTour]
+        simp [Prod.snd_sub, sideTour]
         linarith [C.vertex_snd_le_top (C.sideIdx_le β (2 * C.m - 1))]
       refine sideCcw_west hU1 hU2 hX2 hlt hB2 (sub_ne_zero_of_ne' (C.sideTour_last_ne_top hP β)) ?_
       exact C.sideRay_free hP (j := C.topIdx) (j' := C.sideIdx β (2 * C.m - 1))
-        (by rcases hn2 with h | h <;> omega) hT (C.sideIdx_le β _) (Ne.symm hee) hopen
+        (by omega) hT (C.sideIdx_le β _) (Ne.symm hee) hopen
   · -- east: the first position of the tour
     refine ⟨0 + 6, 0, by rw [sideWalk_n]; omega, le_rfl, one_pos, ?_, ?_⟩
     · rw [sidePt_zero, C.sideWalk_vtx_tour β (by omega), sideTour_zero]
     · rw [C.sideLeft_tour_first β]
       unfold sideLeftOf
       have hA2 : (C.sideTour β 1 - C.top).2 ≤ 0 := by
-        simp only [Prod.snd_sub, sideTour]; linarith [C.vertex_snd_le_top (C.sideIdx_le β 1)]
+        simp [Prod.snd_sub, sideTour]; linarith [C.vertex_snd_le_top (C.sideIdx_le β 1)]
       refine sideCcw_east hU1 hU2 hX2 hgt hA2 (sub_ne_zero_of_ne' (C.sideTour_one_ne_top hP β)) ?_
       exact C.sideRay_free hP (j := C.topIdx) (j' := C.sideIdx β 1)
-        (by rcases hn1 with h | h <;> omega) hT (C.sideIdx_le β _) (Ne.symm hee) hopen
+        (by omega) hT (C.sideIdx_le β _) (Ne.symm hee) hopen
 
 omit C in
 /-- The full-turn sector at a spike contains every direction off the ray of the spike. -/
@@ -3625,7 +3311,6 @@ theorem sideSees_inner (hP : C.P.Simple) (β : Bool) {j : ℕ} (hj0 : 0 < j) (hj
     (hjT : j ≠ C.topIdx) {e' : Point} (hee : C.vertex j ≠ e')
     (hopen : ∀ s ∈ Ioo (0 : ℝ) 1, lerp (C.vertex j) e' s ∈ C.dom) :
     SideSees (C.sideWalk β) (C.vertex j) e' := by
-  have hm2 := C.two_m_pos
   have hA := sub_ne_zero_of_ne' (C.sideVertex_succ_ne hP j).symm
   have hB := sub_ne_zero_of_ne' (C.sideVertex_pred_ne hP hj0)
   have hns := (C.sideChain_nonSpike hP hj0 hjm).1
@@ -3669,7 +3354,6 @@ theorem sideSees_end (hP : C.P.Simple) (β : Bool) {j : ℕ} (hj : j = 0 ∨ j =
     (hopen : ∀ s ∈ Ioo (0 : ℝ) 1, lerp (C.vertex j) e' s ∈ C.dom) :
     SideSees (C.sideWalk β) (C.vertex j) e' := by
   have hm := C.one_le
-  have hm2 := C.two_m_pos
   obtain ⟨j', hj', hjj, hk2, hk3⟩ : ∃ j', j' ≤ C.m ∧ (j' = j + 1 ∨ j' + 1 = j) ∧
       (∀ i, sideE C.m (j + 1) = C.sideIdx β (i + 1) → C.sideIdx β (i + 1) = j') ∧
       (∀ i, sideE C.m (if j = 0 then 2 * C.m - 1 else j - 1) = C.sideIdx β (i - 1) →
@@ -3717,7 +3401,6 @@ theorem sideSees_open (hP : C.P.Simple) (β : Bool) {k : ℕ} (hk : k < C.m) {s�
     (hs : s₀ ∈ Ioo (0 : ℝ) 1) {e' : Point} (hee : lerp (C.vertex k) (C.vertex (k + 1)) s₀ ≠ e')
     (hopen : ∀ s ∈ Ioo (0 : ℝ) 1, lerp (lerp (C.vertex k) (C.vertex (k + 1)) s₀) e' s ∈ C.dom) :
     SideSees (C.sideWalk β) (lerp (C.vertex k) (C.vertex (k + 1)) s₀) e' := by
-  have hm2 := C.two_m_pos
   have hne := C.sideVertex_succ_ne hP k
   have hdet : det (C.vertex k) (C.vertex (k + 1)) e' ≠ 0 := by
     intro h0
@@ -3725,7 +3408,7 @@ theorem sideSees_open (hP : C.P.Simple) (β : Bool) {k : ℕ} (hk : k < C.m) {s�
         (e' - lerp (C.vertex k) (C.vertex (k + 1)) s₀) = 0 := by
       have e : sideCross (C.vertex (k + 1) - C.vertex k)
           (e' - lerp (C.vertex k) (C.vertex (k + 1)) s₀) = det (C.vertex k) (C.vertex (k + 1)) e' := by
-        unfold sideCross det; simp only [Prod.fst_sub, Prod.snd_sub, lerp_fst, lerp_snd]; ring
+        unfold sideCross det; simp [Prod.fst_sub, Prod.snd_sub, lerp_fst, lerp_snd]; ring
       rw [e, h0]
     obtain ⟨s, hs', t, ht0, ht1, ht⟩ := side_overlap hne hs.1.le hs.2 rfl (Ne.symm hee) hc
       (fun h => absurd h hs.1.ne')
@@ -3744,8 +3427,8 @@ theorem sideSees_open (hP : C.P.Simple) (β : Bool) {k : ℕ} (hk : k < C.m) {s�
     have ht : 1 - s₀ ∈ Ioo (0 : ℝ) 1 := ⟨by linarith [hs.2], by linarith [hs.1]⟩
     refine ⟨i + 6, 1 - s₀, by rw [sideWalk_n]; omega, ht.1.le, ht.2, ?_, ?_⟩
     · unfold sidePt; rw [hv, hv']
-      apply point_ext <;> simp only [lerp_fst, lerp_snd] <;> ring
-    · rw [sideLeft_edge (by rw [hv, hv']; exact hne.symm) ht, hv, hv', Geometry.det_swap12]
+      apply point_ext <;> simp [lerp_fst, lerp_snd] <;> ring
+    · rw [sideLeft_edge (by grind) ht, hv, hv', Geometry.det_swap12]
       linarith
   · -- the forwards passage
     obtain ⟨i, hi, h1, h2, -, -⟩ := C.sideIdx_visit β (j := k) (by omega)
@@ -3757,7 +3440,7 @@ theorem sideSees_open (hP : C.P.Simple) (β : Bool) {k : ℕ} (hk : k < C.m) {s�
       rw [C.sideWalk_next_tour β hi, C.sideWalk_vtx_tour β (by omega)]; unfold sideTour; rw [k2]
     refine ⟨i + 6, s₀, by rw [sideWalk_n]; omega, hs.1.le, hs.2, ?_, ?_⟩
     · unfold sidePt; rw [hv, hv']
-    · rw [sideLeft_edge (by rw [hv, hv']; exact hne) hs, hv, hv']
+    · rw [sideLeft_edge (by grind) hs, hv, hv']
       exact hpos
 
 /-- A point of an open vertical side of the box sees the horizontal direction into the box. -/
@@ -3803,7 +3486,7 @@ theorem sideSees_box (β : Bool) {e e' : Point}
     · unfold sidePt; rw [hp, sideWalk_vtx_one, sideWalk_vtx_two]
       apply point_ext
       · simp only [lerp_fst]; rw [h]; ring
-      · simp only [lerp_snd]
+      · simp [lerp_snd]
         rw [show -C.radius - C.radius = -(2 * C.radius) by ring, mul_neg,
           div_mul_cancel₀ _ (by positivity : (2 * C.radius) ≠ 0)]
         ring

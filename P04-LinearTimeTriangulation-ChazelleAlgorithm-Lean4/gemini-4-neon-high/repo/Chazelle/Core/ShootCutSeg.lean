@@ -40,8 +40,7 @@ theorem wa_succ (M : Model) {p : ℕ} (hp : p + 1 < M.W.n) : M.wa (p + 1) = M.wb
   unfold Model.wa Model.wb; rw [Nat.mod_eq_of_lt hp]
 
 theorem lerp_zero' (a b : Point) : lerp a b 0 = a := by simp [lerp]
-theorem lerp_one' (a b : Point) : lerp a b 1 = b := by
-  ext <;> simp [lerp]
+theorem lerp_one' (a b : Point) : lerp a b 1 = b := by simp_all
 
 /-- **An unwrapped key range inside one walk edge.** -/
 theorem wset_edge (M : Model) {p : ℕ} (hp : p < M.W.n) {s₀ s₁ : ℝ} (h0 : 0 ≤ s₀) (h01 : s₀ ≤ s₁)
@@ -69,7 +68,7 @@ theorem wset_edge (M : Model) {p : ℕ} (hp : p < M.W.n) {s₀ s₁ : ℝ} (h0 :
         have := (Nat.cast_inj (R := ℝ)).1 this; omega
       refine ⟨1, by linarith, by linarith, ?_⟩
       rw [hp'0', hp'0.2, lerp_zero', lerp_one', hpn1, wb_last M hn']
-    · simp only [Int.cast_zero, zero_mul, add_zero] at hj
+    · simp [Int.cast_zero, zero_mul, add_zero] at hj
       -- `p' + t ∈ [p, p + 1]`
       have hlo : (p : ℝ) ≤ p' + t := by linarith
       have hhi : (p' : ℝ) + t ≤ p + 1 := by linarith
@@ -92,13 +91,10 @@ theorem wset_edge (M : Model) {p : ℕ} (hp : p < M.W.n) {s₀ s₁ : ℝ} (h0 :
     · -- `j = 1`: `X = 0`, so `p = 0`, `s₀ = 0`, and the position is the end of the last edge
       push_cast at hj
       have hX : X = 0 := by linarith
-      have hp0 : (p : ℝ) = 0 := by linarith [(Nat.cast_nonneg p : (0 : ℝ) ≤ p)]
+      have hp0 : (p : ℝ) = 0 := by linarith
       have hp0' : p = 0 := by exact_mod_cast hp0
       have hs0 : s₀ = 0 := by linarith
-      have ht : t = 1 := by
-        by_contra hne
-        have := lt_of_le_of_ne ht1 hne
-        linarith
+      have ht : t = 1 := by linarith
       have hp'n1 : p' = M.W.n - 1 := by
         have : ((p' + 1 : ℕ) : ℝ) = M.W.n := by push_cast; linarith
         have := (Nat.cast_inj (R := ℝ)).1 this; omega
@@ -113,8 +109,7 @@ theorem wset_edge (M : Model) {p : ℕ} (hp : p < M.W.n) {s₀ s₁ : ℝ} (h0 :
 noncomputable def hpar (u v : Point) (y : ℝ) : ℝ := (y - u.2) / (v.2 - u.2)
 
 theorem hpar_snd {u v : Point} (huv : u.2 ≠ v.2) (y : ℝ) : (lerp u v (hpar u v y)).2 = y := by
-  unfold hpar
-  simp only [lerp_snd]
+  simp [hpar, lerp_snd]
   have : v.2 - u.2 ≠ 0 := sub_ne_zero.2 (Ne.symm huv)
   field_simp
   ring

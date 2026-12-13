@@ -61,37 +61,25 @@ theorem run_snoc (u : List ℕ) (x : ℕ) : run (u ++ [x]) = step (run u) x := b
 
 theorem mem_openList {u : List ℕ} {x : ℕ} : x ∈ openList u ↔ u.count x = 1 := by
   unfold openList
-  rw [mem_filter, mem_reverse, decide_eq_true_iff]
-  constructor
-  · exact fun h => h.2
-  · intro h
-    exact ⟨count_pos_iff.1 (by omega), h⟩
+  grind
 
 /-- **An opening event pushes.** -/
 theorem openList_snoc_open {u : List ℕ} {x : ℕ} (hx : u.count x = 0) :
     openList (u ++ [x]) = x :: openList u := by
   unfold openList
   rw [reverse_append, reverse_singleton, singleton_append, filter_cons,
-    ite_eq_left (by simp [count_append, hx])]
+    ite_eq_left (by grind)]
   congr 1
   apply filter_congr
-  intro y hy
-  have hyx : y ≠ x := by
-    rintro rfl
-    rw [mem_reverse] at hy
-    exact absurd (count_pos_iff.2 hy) (by omega)
-  simp [count_append, Ne.symm hyx]
-
-/-- **A closing event pops**: if `x` occurs once in `u` and is the latest open chord, reading it
-again removes it. -/
+  grind
 theorem openList_snoc_close {u : List ℕ} {x : ℕ} {rest : List ℕ} (hx : u.count x = 1)
     (hlist : openList u = x :: rest) : openList (u ++ [x]) = rest := by
-  have hxu : x ∈ u.reverse := by rw [mem_reverse]; exact count_pos_iff.1 (by omega)
+  have hxu : x ∈ u.reverse := by grind
   obtain ⟨a, b, hab⟩ := List.append_of_mem hxu
-  have hcnt : u.reverse.count x = 1 := by rw [count_reverse]; exact hx
+  have hcnt : u.reverse.count x = 1 := by rwa [count_reverse]
   rw [hab, count_append, count_cons_self] at hcnt
-  have hxa : x ∉ a := fun h => by have := count_pos_iff.2 h; omega
-  have hxb : x ∉ b := fun h => by have := count_pos_iff.2 h; omega
+  have hxa : x ∉ a := by grind
+  have hxb : x ∉ b := by grind
   unfold openList at hlist ⊢
   rw [hab, filter_append, filter_cons, ite_eq_left (by simpa using hx)] at hlist
   -- the part before `x` contributes nothing
@@ -100,19 +88,19 @@ theorem openList_snoc_close {u : List ℕ} {x : ℕ} {rest : List ℕ} (hx : u.c
     · rfl
     · exfalso
       rw [hfa, cons_append, cons.injEq] at hlist
-      have hz : z ∈ a := mem_of_mem_filter (by rw [hfa]; exact mem_cons_self)
+      have hz := mem_of_mem_filter (by rw [hfa]; exact mem_cons_self)
       exact hxa (hlist.1 ▸ hz)
   rw [ha, nil_append, cons.injEq] at hlist
   rw [reverse_append, reverse_singleton, singleton_append, filter_cons,
-    ite_eq_right (by simp [count_append, hx]), hab, filter_append, filter_cons,
-    ite_eq_right (by simp [count_append, hx]), ← hlist.2]
+    ite_eq_right (by grind), hab, filter_append, filter_cons,
+    ite_eq_right (by grind), ← hlist.2]
   have hcongr : ∀ l : List ℕ, x ∉ l →
       l.filter (fun y => decide ((u ++ [x]).count y = 1)) =
         l.filter (fun y => decide (u.count y = 1)) := by
     intro l hl
     apply filter_congr
     intro y hy
-    have hyx : y ≠ x := fun h => hl (h ▸ hy)
+    have hyx : y ≠ x := by grind
     simp [count_append, Ne.symm hyx]
   rw [hcongr a hxa, hcongr b hxb, ha, nil_append]
 
@@ -120,7 +108,7 @@ theorem openList_snoc_close {u : List ℕ} {x : ℕ} {rest : List ℕ} (hx : u.c
 word, it is that chord. -/
 theorem head_openList {w u v : List ℕ} (htw : Twice w) (hnc : NoCross w) {x : ℕ}
     (hw : w = u ++ [x] ++ v) (hx : u.count x = 1) : ∃ rest, openList u = x :: rest := by
-  have hxo : x ∈ openList u := mem_openList.2 hx
+  have hxo := mem_openList.2 hx
   rcases hlist : openList u with _ | ⟨y, rest⟩
   · rw [hlist] at hxo; exact absurd hxo not_mem_nil
   · refine ⟨rest, ?_⟩
@@ -129,7 +117,7 @@ theorem head_openList {w u v : List ℕ} (htw : Twice w) (hnc : NoCross w) {x : 
     have hxr : x ∈ rest := by
       rw [hlist, mem_cons] at hxo
       exact hxo.resolve_left (Ne.symm hyx)
-    have hy1 : u.count y = 1 := mem_openList.1 (by rw [hlist]; exact mem_cons_self)
+    have hy1 := mem_openList.1 (by rw [hlist]; exact mem_cons_self)
     -- `x` then `y` in `u`
     have h1 : [y, x] <+ u.reverse := by
       have : [y, x] <+ openList u := by
@@ -137,12 +125,12 @@ theorem head_openList {w u v : List ℕ} (htw : Twice w) (hnc : NoCross w) {x : 
       exact this.trans filter_sublist
     have h1' : [x, y] <+ u := by simpa using h1.reverse
     -- `y` occurs again after the current `x`
-    have hyw : w.count y = 2 := htw y (by rw [hw]; simp [count_pos_iff.1 (by omega : 0 < u.count y)])
+    have hyw := htw y (by rw [hw]; simp [count_pos_iff.1 (by omega : 0 < u.count y)])
     have hyv : y ∈ v := by
       rw [hw, count_append, count_append,
         count_eq_zero_of_not_mem (by simp [hyx] : y ∉ [x])] at hyw
       exact count_pos_iff.1 (by omega)
-    have h2 : [x, y] <+ [x] ++ v := (singleton_sublist.2 hyv).cons_cons x
+    have h2 := (singleton_sublist.2 hyv).cons_cons x
     exact hnc x y (Ne.symm hyx) (by rw [hw, append_assoc]; exact h1'.append h2)
 
 /-- **The stack is the list of open chords** on every prefix of a parenthesis word. -/
@@ -156,7 +144,7 @@ theorem run_eq_openList {w : List ℕ} (htw : Twice w) (hnc : NoCross w) :
     obtain ⟨v, hv⟩ := hu
     have ih' := ih ⟨[x] ++ v, by rw [← hv, append_assoc]⟩
     rw [run_snoc, ih']
-    have hxw : w.count x = 2 := htw x (by rw [← hv]; simp)
+    have hxw := htw x (by grind)
     have hcx : u.count x ≤ 1 := by
       rw [← hv, count_append, count_append, count_singleton_self] at hxw; omega
     rcases Nat.lt_or_ge (u.count x) 1 with h0 | h1
@@ -203,13 +191,7 @@ theorem openList_eq_of_prefix {u u' : List ℕ} (h : u <+: u')
     rw [count_append] at h
     have := count_pos_iff.2 hx
     omega
-  rw [hv, nil_append]
-  apply filter_congr
-  intro y _
-  simp only [hiff y]
-
-/-- If `j` is open after `u` and below the latest open chord `i`, then `j` occurs before `i` in
-`u`. -/
+  simp_all
 theorem sublist_of_openList {u : List ℕ} {i j : ℕ} {rest : List ℕ} (h : openList u = i :: rest)
     (hj : j ∈ rest) : [j, i] <+ u := by
   have : [i, j] <+ u.reverse := by
@@ -222,7 +204,7 @@ theorem label_ne_aux {w : List ℕ} (htw : Twice w) (hnc : NoCross w) {m m' : �
     (hj : (w.take m).count j = 1) (hj' : (w.take m').count j ≠ 1) :
     (openList (w.take m)).head? ≠ (openList (w.take m')).head? := by
   intro heq
-  have hjo : j ∈ openList (w.take m) := mem_openList.2 hj
+  have hjo := mem_openList.2 hj
   rcases hl : openList (w.take m) with _ | ⟨i, rest⟩
   · rw [hl] at hjo; exact not_mem_nil hjo
   rw [hl] at heq
@@ -230,12 +212,12 @@ theorem label_ne_aux {w : List ℕ} (htw : Twice w) (hnc : NoCross w) {m m' : �
   · rw [hl'] at heq; simp at heq
   rw [hl', head?_cons, head?_cons, Option.some.injEq] at heq
   subst heq
-  have hi' : (w.take m').count i = 1 := mem_openList.1 (by rw [hl']; exact mem_cons_self)
+  have hi' := mem_openList.1 (by rw [hl']; exact mem_cons_self)
   have hji : j ≠ i := by rintro rfl; exact hj' hi'
   have hjr : j ∈ rest := by
     rw [hl, mem_cons] at hjo; exact hjo.resolve_left hji
   have hsub := sublist_of_openList hl hjr
-  have hi1 : (w.take m).count i = 1 := mem_openList.1 (by rw [hl]; exact mem_cons_self)
+  have hi1 := mem_openList.1 (by rw [hl]; exact mem_cons_self)
   rcases le_total m' m with hle | hle
   · -- `m' ≤ m`: `j` does not occur before `m'`, but `i` does, and `j` precedes `i`
     obtain ⟨z, hz⟩ : ∃ z, w.take m = w.take m' ++ z :=
@@ -261,12 +243,12 @@ theorem label_ne_aux {w : List ℕ} (htw : Twice w) (hnc : NoCross w) {m m' : �
     have hjz : j ∈ z := by
       rw [hz, count_append, hj] at hj'
       exact count_pos_iff.1 (by omega)
-    have hiw : w.count i = 2 := htw i (mem_of_mem_take (count_pos_iff.1 (by omega : 0 < (w.take m).count i)))
+    have hiw := htw i (mem_of_mem_take (count_pos_iff.1 (by omega : 0 < (w.take m).count i)))
     have hw : w = w.take m ++ z ++ w.drop m' := by rw [← hz, take_append_drop]
     have hiy : i ∈ w.drop m' := by
       rw [hw, count_append, count_append, hi1, hiz] at hiw
       exact count_pos_iff.1 (by omega)
-    have h2 : [j] ++ [i] <+ z ++ w.drop m' :=
+    have h2 :=
       (singleton_sublist.2 hjz).append (singleton_sublist.2 hiy)
     exact hnc j i hji (by rw [hw, append_assoc]; exact hsub.append h2)
 

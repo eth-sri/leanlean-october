@@ -46,7 +46,7 @@ theorem chainModel_size (C : Chain) : (chainModel C).size = 2 * C.m := by
   have : {p : ℕ | p < (chainModel C).W.n ∧ (chainModel C).counted p} =
       Set.Ico 6 (2 * C.m + 6) := by
     ext p
-    simp only [Set.mem_ofPred_eq, Set.mem_Ico, hn]
+    simp [Set.mem_ofPred_eq, Set.mem_Ico, hn]
     change p < 2 * C.m + 7 ∧ (6 ≤ p ∧ p < 2 * C.m + 6) ↔ _
     omega
   rw [this, Set.ncard_eq_toFinset_card', Set.toFinset_Ico, Nat.card_Ico]
@@ -82,7 +82,7 @@ theorem sum_nk_le' {Q : Polygon} (hQ : Q.Simple) {S : Set (Set Point)}
     (hFam : (interiorModel Q).ChordFamily Q S) (T : Finset (Set Point))
     (hT : ∀ R ∈ T, R ∈ (interiorModel Q).regions S) :
     ∑ R ∈ T, nk (interiorModel Q) S R ≤ Q.n + 4 * S.ncard := by
-  have hM : WalkAx (interiorModel Q) := walkAx_interiorModel hQ
+  have hM := walkAx_interiorModel hQ
   have hsum := DownDrv.sum_nk_le hM hFam.2.1 hFam.1
   have hsys := hM.sys _ hFam.2.1 hFam.1
   have hRfin : ((interiorModel Q).regions S).Finite :=
@@ -100,19 +100,7 @@ theorem sum_nk_le' {Q : Polygon} (hQ : Q.Simple) {S : Set (Set Point)}
 then `K' (γ + 1) ≤ A ((K + 1) (γ + 1) + B (n + 4 K))`. -/
 theorem level_bound {K K₁ K' A B n γ : ℕ} (h1 : K₁ * (γ + 1) ≤ K * (γ + 1) + B * (n + 4 * K))
     (h2 : K' + 1 ≤ A * (K₁ + 1)) :
-    K' * (γ + 1) ≤ A * ((K + 1) * (γ + 1) + B * (n + 4 * K)) := by
-  calc K' * (γ + 1) ≤ (K' + 1) * (γ + 1) := Nat.mul_le_mul_right _ (Nat.le_succ _)
-    _ ≤ A * (K₁ + 1) * (γ + 1) := Nat.mul_le_mul_right _ h2
-    _ = A * (K₁ * (γ + 1) + (γ + 1)) := by ring
-    _ ≤ A * (K * (γ + 1) + B * (n + 4 * K) + (γ + 1)) :=
-        Nat.mul_le_mul_left _ (Nat.add_le_add_right h1 _)
-    _ = A * ((K + 1) * (γ + 1) + B * (n + 4 * K)) := by ring
-
-/-! ## The transition -/
-
-/-- **Lemma 2.3 for the top chain**: a `γ'_p`-canonical map of the top chain (`m = n - 1`, cap
-`4`) has `K₀ (γ'_p + 1) ≤ 840 (2 (n - 1) + 1)` chords (the hypothesis of
-`DownMath.cnt_trans`). -/
+    K' * (γ + 1) ≤ A * ((K + 1) * (γ + 1) + B * (n + 4 * K)) := by nlinarith
 theorem trans_count {C : Chain} (hP : C.P.Simple) {Q : Polygon} {N : NF} {γ : ℕ}
     (hN : IsCanonicalNF (chainModel C) Q N γ 4) :
     (N.F (chainModel C) Q).ncard * (γ + 1) ≤ 840 * (2 * C.m + 1) := by

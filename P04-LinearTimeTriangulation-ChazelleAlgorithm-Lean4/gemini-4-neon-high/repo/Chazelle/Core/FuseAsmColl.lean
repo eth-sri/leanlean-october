@@ -35,11 +35,7 @@ theorem chordListAt_append {m : ℕ → ℕ} {A : ℕ} {L : List (ℕ × ℕ × 
       simp [List.getD_eq_getElem?_getD, List.getElem?_append_left hlt]
     rw [e]; exact h i hlt
   · have hi' : i = L.length := by omega
-    subst hi'
-    have e : (L ++ [x]).getD L.length (0, 0, 0) = x := by
-      simp [List.getD_eq_getElem?_getD]
-    rw [e]
-    exact ⟨h0, h1, h2⟩
+    simp_all
 
 /-- The invariant of the collection loop. -/
 structure CLI (W : ℕ) (R : List (ℕ × ℕ × ℕ × ℕ)) (RB LB : ℕ) (c₀ c : Config) : Prop where

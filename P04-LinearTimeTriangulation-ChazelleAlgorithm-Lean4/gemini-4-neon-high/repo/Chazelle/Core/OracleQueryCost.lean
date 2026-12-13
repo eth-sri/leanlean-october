@@ -71,25 +71,22 @@ theorem QAt.qcost_le (h : QAt P m O E V H C N B k) :
   have hVm : V.m = C.m := by
     obtain ⟨-, -, -, hd2, -⟩ := h.desc; rw [← h.dm, hd2]
   set γ := m (O + 2) with hγdef
-  set w := min γ (2 * V.m + 7) with hwdef
+  set w := min γ (2 * V.m + 7)
   have hγ1 : 1 ≤ γ := gamma_pos hP hC
   have hKγ : V.K * γ ≤ 60 * (2 * V.m + 7) := h.chords_le
   have hK : V.K ≤ 60 * (2 * V.m + 7) := le_trans (Nat.le_mul_of_pos_right _ hγ1) hKγ
   have hA5 : V.A ≤ 5 * (V.K + 1) := by
     have := arcs_le_regions hP hC
     rw [regions_eq hP hC.1] at this
-    rw [h.hA, h.hK]; exact this
+    rwa [h.hA, h.hK]
   have hμ := h.μ_A
-  have hL : V.L ≤ Nat.clog 2 (V.A + V.K) + 1 := h.L_le
   have hds : dstarCost m V ≤ 7 * k ^ 2 * (NCof w + 6) + 4 := h.dstarCost_le hP
   have hk1 := h.k_pos
   -- the scans
   have hμγ : V.μ * (γ + 1) ≤ 4200 * (2 * V.m + 1) + 8 * (γ + 1) := by
     have h1 : V.μ ≤ 5 * V.K + 8 := by omega
     have h2 : V.K * (γ + 1) ≤ 2 * (V.K * γ) := by nlinarith
-    calc V.μ * (γ + 1) ≤ (5 * V.K + 8) * (γ + 1) := Nat.mul_le_mul_right _ h1
-      _ = 5 * (V.K * (γ + 1)) + 8 * (γ + 1) := by ring
-      _ ≤ 4200 * (2 * V.m + 1) + 8 * (γ + 1) := by omega
+    nlinarith
   have hscan := scan_le_gen (c := 4200) (d := 8) (w := w) hγ1 hμγ h.k_min
     (min_le_left _ _) (min_le_right _ _)
   set G := (γ : ℝ) ^ ((1 : ℝ) / 3) * ((V.m : ℝ) + 1) ^ ((2 : ℝ) / 3) with hG
@@ -113,14 +110,12 @@ theorem QAt.qcost_le (h : QAt P m O E V H C N B k) :
     have e3 : (0 : ℝ) ≤ ((V.m : ℝ) + 1) ^ ((2 : ℝ) / 3) := by positivity
     nlinarith
   have hLR : (V.L : ℝ) ≤ 20200 * G + 1 := by
-    have : (V.L : ℝ) ≤ (Nat.clog 2 (V.A + V.K) : ℝ) + 1 := by exact_mod_cast hL
+    have : (V.L : ℝ) ≤ (Nat.clog 2 (V.A + V.K) : ℝ) + 1 := by exact_mod_cast h.L_le
     linarith
   -- the scans in reals
   set X : ℕ := k ^ 2 with hX
   have hX1 : 1 ≤ X := Nat.one_le_pow _ _ hk1
-  have hscan' : ((w : ℝ) + 1) * (X : ℝ) ≤ 134688 * G := by
-    rw [hX]; push_cast; norm_num at hscan ⊢; linarith
-  -- the cost in naturals
+  have hscan' : ((w : ℝ) + 1) * (X : ℝ) ≤ 134688 * G := by grind
   have hNC : NCof w = 5660 * w + 62500 := by unfold NCof; ring
   have hcost : 100 + (715 * V.L + 700 + dstarCost m V + 4 * candCost V (NCof w) (8 * X) + 500) ≤
       23424 + 22715 * V.L + 7947142 * ((w + 1) * X) := by

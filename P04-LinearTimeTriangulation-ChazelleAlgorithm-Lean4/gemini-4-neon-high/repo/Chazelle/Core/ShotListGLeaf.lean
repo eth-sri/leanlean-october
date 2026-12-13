@@ -68,16 +68,16 @@ theorem leafAccG_exec {P : Polygon} {W : ℕ} {R : ℕ} (c : Config) (hw : Words
       simp only [List.mem_cons, List.not_mem_nil, or_false]
       rintro p (rfl | rfl) q (rfl | rfl) <;> simp)
     (by simp)
-  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at v₂
+  simp at v₂
   obtain ⟨a1, a2⟩ := v₂
   refine ⟨c₂, _, .seq e₁ e₂, rfl, ?_, by rw [a1, r₁ _ (by omega)], by rw [a2, r₁ _ (by omega)],
     ?_⟩
   · rw [f₂.1 _ (by simp), hc₁]; simp
   · have fa : FrameB (fun r => decide (R + 20 ≤ r ∧ r < R + 23)) c c₁ :=
       frameB_mono (exec_frameB e₁ (show wr (Bone (R + 20)) (.instr (.constN (R + 20) 1)) = true by
-        simp [wr, wrOK, Bone])) (fun r hr => by simp only [Bone, beq_iff_eq] at hr; simp [hr])
+        simp [wr, wrOK, Bone])) (fun r hr => by simp [Bone] at hr; simp [hr])
     have fb : FrameB (fun r => decide (R + 20 ≤ r ∧ r < R + 23)) c₁ c₂ :=
-      frameB_mono f₂ (fun r hr => by simp at hr; simp only [decide_eq_true_eq]; omega)
+      frameB_mono f₂ (fun r hr => by simp at hr; simp; omega)
     exact fa.trans fb
 
 /-- The write set of `leafCmpG`. -/
@@ -116,21 +116,21 @@ theorem leafCmpG_exec {P : Polygon} {W : ℕ} {M : Model} {R : ℕ} (hR : RegsOK
     f₁.1 r (opW_R hBx hR h1 h2)
   have keep2 : ∀ r, R ≤ r → r < R + 300 → r ≠ R + 246 → c₂.nreg r = c.nreg r :=
     fun r h1 h2 h3 => by
-      rw [hc₂]; simp only [upd, h3, ↓reduceIte]; exact kR1 r h1 h2
+      rw [hc₂]; simp [upd, h3]; exact kR1 r h1 h2
   have hA2 : c₂.nreg ALLOC = c.nreg ALLOC := by
-    rw [hc₂]; simp only [upd, show ALLOC ≠ R + 246 by unfold ALLOC; omega, ↓reduceIte]
+    rw [hc₂]; simp [upd, show ALLOC ≠ R + 246 by unfold ALLOC; omega]
     exact f₁.1 _ (opW_alloc hBx)
   have F12 : FrameB (BcmpG R Bx) c c₂ := by
     have g1 : FrameB (BcmpG R Bx) c c₁ := frameB_mono f₁ (fun r hr => by simp [BcmpG, hr])
     have g2 : FrameB (BcmpG R Bx) c₁ c₂ := frameB_mono (exec_frameB e₂
       (show wr (Bone (R + 246)) (.instr (.copyN (R + 246) 50210)) = true by
         simp [wr, wrOK, Bone])) (fun r hr => by
-          simp only [Bone, beq_iff_eq] at hr; subst hr; simp [BcmpG])
+          simp [Bone] at hr; subst hr; simp [BcmpG])
     exact g1.trans g2
   have ctx₂ : KCtx P W M R E c₂ := KCtx.of_frameB hR hBo hS hctx w₂ F12 (fun r hr => by
-    simp only [BcmpG, Bool.or_eq_true, decide_eq_true_eq] at hr
+    simp [BcmpG] at hr
     rcases hr with hr | hr
-    · exact Or.inr (Or.inl ⟨by omega, by omega⟩)
+    · omega
     · exact Or.inr (Or.inr (hBx r hr)))
   -- second comparison
   have q := fun i (hi : i < 300) (hne : i ≠ 246) => keep2 (R + i) (by omega) (by omega) (by omega)
@@ -143,7 +143,7 @@ theorem leafCmpG_exec {P : Polygon} {W : ℕ} {M : Model} {R : ℕ} (hR : RegsOK
     (by rw [q 21 (by omega) (by omega), q 22 (by omega) (by omega), q 244 (by omega) (by omega),
       q 245 (by omega) (by omega)]; exact hy.symm)
     (by rw [q 21 (by omega) (by omega), q 22 (by omega) (by omega), ← hy]; exact hY)
-    (by rw [hA2]; exact hroom)
+    (by omega)
   rw [q 21 (by omega) (by omega), q 22 (by omega) (by omega), q 244 (by omega) (by omega),
     q 245 (by omega) (by omega)] at b₃
   have e₄ := Exec.copyN (P := P) e₃.wb_right (R + 247) 50210
@@ -152,17 +152,17 @@ theorem leafCmpG_exec {P : Polygon} {W : ℕ} {M : Model} {R : ℕ} (hR : RegsOK
   · -- the first bit survives
     have b2 : BitIs c₂ (R + 246) ((M.pos (Qof P) ⟨c.nreg (R + 244), c.nreg (R + 245)⟩).1 <
         (M.pos (Qof P) ⟨c.nreg (R + 21), c.nreg (R + 22)⟩).1) :=
-      ⟨by rw [hc₂]; simp only [upd_same]; exact b₁.1,
-        by rw [hc₂]; simp only [upd_same]; exact b₁.2⟩
+      ⟨by rw [hc₂]; simp; exact b₁.1,
+        by rw [hc₂]; simp; exact b₁.2⟩
     refine b2.of_eq ?_
-    simp only [upd, show R + 246 ≠ R + 247 by omega, ↓reduceIte]
+    simp [upd]
     exact f₃.1 _ (opW_R hBx hR (by omega) (by omega))
-  · exact ⟨by simp only [upd_same]; exact b₃.1, by simp only [upd_same]; exact b₃.2⟩
+  · exact ⟨by simp; exact b₃.1, by simp; exact b₃.2⟩
   · have g3 : FrameB (BcmpG R Bx) c₂ c₃ := frameB_mono f₃ (fun r hr => by simp [BcmpG, hr])
     have g4 : FrameB (BcmpG R Bx) c₃ _ := frameB_mono (exec_frameB e₄
       (show wr (Bone (R + 247)) (.instr (.copyN (R + 247) 50210)) = true by
         simp [wr, wrOK, Bone])) (fun r hr => by
-          simp only [Bone, beq_iff_eq] at hr; subst hr; simp [BcmpG])
+          simp [Bone] at hr; subst hr; simp [BcmpG])
     exact F12.trans (g3.trans g4)
 
 /-! ## The running minimum after one hit -/
@@ -211,7 +211,7 @@ theorem leafHitG_exec {P : Polygon} {W : ℕ} {M : Model} {R : ℕ} (hR : RegsOK
   have fB : ∀ {B : ℕ → Bool} {c₀ c' : Config}, FrameB B c₀ c' → (∀ r, B r = true → BhitG R Bx r) →
       FrameB (BhitG R Bx) c₀ c' := fun h hB => frameB_mono h hB
   have f₁' : FrameB (BhitG R Bx) c c₁ := fB f₁ (fun r hr => by
-    simp [candList] at hr; simp only [BhitG, Bool.or_eq_true, decide_eq_true_eq]; left; right
+    simp [candList] at hr; simp [BhitG]; left; right
     omega)
   have ctx₁ : KCtx P W M R E c₁ := KCtx.of_frameB hR hBo hS hctx w₁ f₁' (wrG_hit hBx)
   -- the acceptance
@@ -225,15 +225,15 @@ theorem leafHitG_exec {P : Polygon} {W : ℕ} {M : Model} {R : ℕ} (hR : RegsOK
       unfold hostWords at hHW; omega)
     refine ⟨c', k, ex, hk, ⟨by rw [a0], fun _ => ⟨t, ?_, ?_, ?_, ?_⟩, fun h' => absurd a0 h'⟩,
       fcc.trans (fB fa (fun r hr => by
-        simp only [decide_eq_true_eq] at hr
-        simp only [BhitG, Bool.or_eq_true, decide_eq_true_eq]; left; left; omega))⟩
+        simp at hr
+        simp [BhitG]; left; left; omega))⟩
     · rcases hS' with hS' | ⟨tb, htb, hle⟩
       · exact firstHit_union_right hS' hA
       · exact firstHit_union_le' htb hA hle
-    · rw [a1, a2, h44, h45]; exact hp
-    · rw [a1, h44]; exact he
-    · rw [a1, a2, h44, h45]; exact hpos
-  have c31 : c₁.nreg (R + 31) = 1 := by rw [k1 _ (by omega) (by omega), h31]
+    · simp_all
+    · omega
+    · simp_all
+  have c31 : c₁.nreg (R + 31) = 1 := by simp_all
   by_cases hf : c₁.nreg (R + 20) < c₁.nreg (R + 31)
   · -- no minimum yet
     have hno : NoHit S z σ := best₁.2.2 (by omega)
@@ -242,21 +242,19 @@ theorem leafHitG_exec {P : Polygon} {W : ℕ} {M : Model} {R : ℕ} (hR : RegsOK
   -- compare with the minimum
   have hf1 : c₁.nreg (R + 20) = 1 := by have := best₁.1; omega
   obtain ⟨tb, htb, hpb, heb, hposb⟩ := best₁.2.1 hf1
-  have hyc : (M.pos (Qof P) ⟨c₁.nreg (R + 244), c₁.nreg (R + 245)⟩).2 = z.2 := by
-    rw [p44, p45, hpos]; simp
-  have hyb : (M.pos (Qof P) ⟨c₁.nreg (R + 21), c₁.nreg (R + 22)⟩).2 = z.2 := by
-    rw [hposb]; simp
+  have hyc : (M.pos (Qof P) ⟨c₁.nreg (R + 244), c₁.nreg (R + 245)⟩).2 = z.2 := by simp_all
+  have hyb : (M.pos (Qof P) ⟨c₁.nreg (R + 21), c₁.nreg (R + 22)⟩).2 = z.2 := by simp_all
   obtain ⟨c₂, k₂, e₂, hk₂, b46, b47, f₂⟩ := leafCmpG_exec (P := P) hR hBo hS hx hBx c₁ w₁ ctx₁
-    (by rw [p44, p45]; exact hp) (by rw [p44]; exact he) hpb heb (by rw [hyc, hyb])
-    (by rw [hyc]; exact hz) (by rw [hA1]; exact hroom)
+    (by grind) (by omega) hpb heb (by linarith)
+    (by grind) (by omega)
   rw [p44, p45, hpos, hposb] at b46 b47
   have k2 : ∀ r, R ≤ r → r < R + 246 → c₂.nreg r = c₁.nreg r := fun r h1 h2 =>
     f₂.1 r (by simp only [BcmpG, opW_R hBx hR h1 (by omega), Bool.or_false,
       decide_eq_false_iff_not]; omega)
   have f₂' : FrameB (BhitG R Bx) c c₂ := f₁'.trans (fB f₂ (fun r hr => by
-    simp only [BcmpG, Bool.or_eq_true, decide_eq_true_eq] at hr
+    simp [BcmpG] at hr
     rcases hr with h | h
-    · simp only [BhitG, Bool.or_eq_true, decide_eq_true_eq]; left; right; omega
+    · simp [BhitG]; left; right; omega
     · simp [BhitG, h]))
   -- keeping the minimum
   have keep : tb ≤ t → BestG P M R c₂ (S ∪ A) z σ := fun hle => by
@@ -341,22 +339,20 @@ theorem leafG_exec {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
   set σ := dirOf (c.nreg (R + 6))
   set A := M.arcSet (M.key Q (pieceR c (R + 70)).1) (M.key Q (pieceR c (R + 70)).2)
   -- the shooter's inputs
-  obtain ⟨c₁, k₁, e₁, hk₁, v₁, f₁⟩ := leafSet_exec (P := P) hR c hw
+  obtain ⟨c₁, k₁, e₁, hk₁, v₁, f₁⟩ := leafSet_exec hR c hw
   simp only [setList, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
     forall_eq] at v₁
   obtain ⟨s0, s1, s2, s3, s4, s5, s6, s7, s8, s9, s13⟩ := v₁
   have k1 : ∀ r, ¬ (140000 ≤ r ∧ r < 140014) → c₁.nreg r = c.nreg r := fun r hr =>
     f₁.1 r (by simp [setList]; omega)
-  have hA1 : c₁.nreg ALLOC = c.nreg ALLOC := k1 _ (by unfold ALLOC; omega)
-  have hM1 : c₁.nmem = c.nmem := f₁.2.2.1
+  have hA1 : c₁.nreg ALLOC = c.nreg ALLOC := k1 _ (by decide)
+  have hM1 := f₁.2.2.1
   have hR1 : ∀ i, i < 300 → c₁.nreg (R + i) = c.nreg (R + i) := fun i hi => k1 _ (by omega)
   have hctx0 := hctx
   obtain ⟨⟨hE, hG, hHW, hMD, hmwf, h30, h31, h34⟩, hX, hcap, hOk, hσb, hreg⟩ := hctx0
   have hO1 : OriginIn c₁ (bandReg bShoot 5) o := by
-    refine originIn_copy ho ?_ ?_ ?_ <;> simp only [bandReg, bShoot] <;> norm_num
-    · exact s5
-    · exact s6
-    · exact s7
+    refine originIn_copy ho ?_ ?_ ?_ <;> simp [bandReg, bShoot] <;> norm_num
+    all_goals assumption
   -- the shot
   obtain ⟨c₂, k₂, e₂, hk₂, post₂, fr₂⟩ := hsh P W c₁ e₁.wb_right
     ⟨hG, hHW, by rw [rd_shoot, s13, hM1, hA1]; exact hX,
@@ -373,7 +369,7 @@ theorem leafG_exec {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
     have h2 : k₂ ≤ F (rd c₁ bShoot 9) := hk₂
     rw [rd_shoot, s9] at h2; exact h2
   have post := post₂ M o (by rw [rd_shoot, s0, hM1]; exact hMD) hO1
-  simp only [rd_shoot, Nat.reduceAdd, s1, s2, s3, s4, s8] at post
+  simp [rd_shoot, s1, s2, s3, s4, s8] at post
   obtain ⟨hhit, hnoh⟩ := post
   -- registers of the caller's block survive the shot
   have hR2 : ∀ i, i < 300 → c₂.nreg (R + i) = c.nreg (R + i) := fun i hi => by
@@ -416,7 +412,7 @@ theorem leafG_exec {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
   refine ⟨c₃, _, .seq e₁ (.seq e₂ (.ifLtN_false g1 (.ifLtN_false g2 e₃))), by omega, best₃, ?_⟩
   have F23 : FrameR Bo (fun r => (R + 20 ≤ r ∧ r < R + 23) ∨ (R + 244 ≤ r ∧ r < R + 248))
       c₂ c₃ k₃ := FrameR.of_frameB f₃ (fun r hr => by
-    simp only [BhitG, Bool.or_eq_true, decide_eq_true_eq] at hr
+    simp [BhitG] at hr
     rcases hr with (h' | h') | h'
     · exact Or.inl (Or.inl h')
     · exact Or.inl (Or.inr h')

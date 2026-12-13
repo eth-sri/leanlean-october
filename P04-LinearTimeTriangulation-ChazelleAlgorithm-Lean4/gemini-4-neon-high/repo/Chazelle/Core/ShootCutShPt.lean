@@ -58,14 +58,10 @@ theorem absRec_copy' {P : Polygon} {c c' : Config} {r r' : ℕ} {x R : ℝ} (h :
   obtain ⟨hR, hk⟩ := h
   refine ⟨hR, ?_⟩
   rcases hk with ⟨k, hx⟩ | ⟨k, hx⟩ | ⟨k, hx, s, hs, hl, he⟩
-  · exact Or.inl ⟨h0.trans k, hx⟩
-  · exact Or.inr (Or.inl ⟨h0.trans k, hx⟩)
+  · simp_all
+  · simp_all
   · refine Or.inr (Or.inr ⟨h0.trans k, hx, s, ?_, hl, he⟩)
-    have e1 : r' + 1 + 1 = r' + 2 := by omega
-    have e2 : r + 1 + 1 = r + 2 := by omega
-    have e3 : r' + 1 + 2 = r' + 3 := by omega
-    have e4 : r + 1 + 2 = r + 3 := by omega
-    exact NFLoc.symPtIn_copy hs h1 (by rw [e1, e2]; exact h2) (by rw [e3, e4]; exact h3)
+    exact NFLoc.symPtIn_copy hs h1 (by omega) (by omega)
 
 /-! ## The machine -/
 
@@ -126,10 +122,7 @@ theorem hyV_exec (c : Config) (hw : WordsBounded W c) (hW : 3 ≤ W) {k : ℕ} (
     ∃ c' k', Exec P W (hyV k) c c' k' ∧ k' = 2 ∧ c'.nreg 50214 = k ∧ c'.nreg 50216 = 0 ∧
       ∀ r, r ≠ 50214 → r ≠ 50216 → c'.nreg r = c.nreg r := by
   unfold hyV
-  exec_block
-  all_goals first | omega | skip
-  refine ⟨rfl, by config_simp, by config_simp, fun r h1 h2 => ?_⟩
-  simp only [upd]; split_ifs <;> first | rfl | omega
+  exec_block_grind
 
 theorem abs_top_lt (C : Chain) : |C.top.1| < C.radius :=
   lt_of_le_of_lt (C.abs_le_coordBound_of_mem_set C.top_mem_set).1 C.coordBound_lt_radius
@@ -144,7 +137,7 @@ theorem ptTopV_exec (c : Config) (hE : CEnv P W H C c) :
     ∃ c' k, Exec P W ptTopV c c' k ∧ k ≤ 27 * H.length + 47 ∧
       PtRec P c' (C.top.1, C.radius) C.radius := by
   obtain ⟨c₁, k₁, e₁, hk₁, a₁⟩ := absTop_exec c hE
-  obtain ⟨c₂, k₂, e₂, hk₂, y₂, f₂, r₂⟩ := hyV_exec (P := P) c₁ e₁.wb_right (by have := hE.hW; omega)
+  obtain ⟨c₂, k₂, e₂, hk₂, y₂, f₂, r₂⟩ := hyV_exec c₁ e₁.wb_right (by have := hE.hW; omega)
     (k := 2) (by norm_num)
   refine ⟨c₂, _, .seq e₁ e₂, by omega, absRec_copy' a₁ (r₂ _ (by decide) (by decide))
     (r₂ _ (by decide) (by decide)) (r₂ _ (by decide) (by decide)) (r₂ _ (by decide) (by decide)),
@@ -162,9 +155,7 @@ theorem hxy_exec (c : Config) (hw : WordsBounded W c) (hW : 3 ≤ W) {x y : ℕ}
     all_goals first | omega | skip
     exact ⟨rfl, by config_simp, by config_simp, by config_simp⟩
   refine ⟨c', k, ex, hk, ⟨hR, ?_⟩, ?_, fun h => by rw [v6] at h; exact absurd h (by norm_num)⟩
-  · rcases hx with rfl | rfl
-    · exact Or.inl ⟨v0, px0 rfl⟩
-    · exact Or.inr (Or.inl ⟨v0, px2 rfl⟩)
+  · grind
   · rcases hy with rfl | rfl
     · exact Or.inl ⟨v4, py0 rfl⟩
     · exact Or.inr (Or.inl ⟨v4, py2 rfl⟩)
@@ -190,14 +181,14 @@ theorem ptBoxV_exec (c : Config) (hE : CEnv P W H C c) {e : ℕ} (h01 : c.nreg 5
   have t0 : ¬ c.nreg 50201 < c.nreg 50032 := by rw [h01, hE.r32]; omega
   by_cases h2 : e < 2
   · obtain rfl : e = 1 := by omega
-    obtain ⟨c', k, ex, hk, pr⟩ := hxy_exec (P := P) (C := C) c hw W3 (x := 0) (y := 2) (Or.inl rfl)
+    obtain ⟨c', k, ex, hk, pr⟩ := hxy_exec (C := C) c hw W3 (x := 0) (y := 2) (Or.inl rfl)
       (Or.inr rfl) (pt := (C.sideWalk C.sideBeta).vtx 1) hR (fun _ => by rw [v1])
       (fun h => absurd h (by norm_num)) (fun h => absurd h (by norm_num)) (fun _ => by rw [v1])
     exact ⟨c', _, .ifLtN_false t0 (.ifLtN_true (by rw [h01, hE.r82]; omega) ex), by omega, pr⟩
   have t1 : ¬ c.nreg 50201 < c.nreg 50082 := by rw [h01, hE.r82]; omega
   by_cases h3 : e < 3
   · obtain rfl : e = 2 := by omega
-    obtain ⟨c', k, ex, hk, pr⟩ := hxy_exec (P := P) (C := C) c hw W3 (x := 0) (y := 0) (Or.inl rfl)
+    obtain ⟨c', k, ex, hk, pr⟩ := hxy_exec (C := C) c hw W3 (x := 0) (y := 0) (Or.inl rfl)
       (Or.inl rfl) (pt := (C.sideWalk C.sideBeta).vtx 2) hR (fun _ => by rw [v2])
       (fun h => absurd h (by norm_num)) (fun _ => by rw [v2]) (fun h => absurd h (by norm_num))
     exact ⟨c', _, .ifLtN_false t0 (.ifLtN_false t1 (.ifLtN_true (by rw [h01, hE.r83]; omega)
@@ -205,7 +196,7 @@ theorem ptBoxV_exec (c : Config) (hE : CEnv P W H C c) {e : ℕ} (h01 : c.nreg 5
   have t2 : ¬ c.nreg 50201 < c.nreg 50083 := by rw [h01, hE.r83]; omega
   by_cases h4 : e < 4
   · obtain rfl : e = 3 := by omega
-    obtain ⟨c', k, ex, hk, pr⟩ := hxy_exec (P := P) (C := C) c hw W3 (x := 2) (y := 0) (Or.inr rfl)
+    obtain ⟨c', k, ex, hk, pr⟩ := hxy_exec (C := C) c hw W3 (x := 2) (y := 0) (Or.inr rfl)
       (Or.inl rfl) (pt := (C.sideWalk C.sideBeta).vtx 3) hR (fun h => absurd h (by norm_num))
       (fun _ => by rw [v3]) (fun _ => by rw [v3]) (fun h => absurd h (by norm_num))
     exact ⟨c', _, .ifLtN_false t0 (.ifLtN_false t1 (.ifLtN_false t2 (.ifLtN_true
@@ -213,7 +204,7 @@ theorem ptBoxV_exec (c : Config) (hE : CEnv P W H C c) {e : ℕ} (h01 : c.nreg 5
   have t3 : ¬ c.nreg 50201 < c.nreg 50084 := by rw [h01, hE.r84]; omega
   by_cases h5 : e < 5
   · obtain rfl : e = 4 := by omega
-    obtain ⟨c', k, ex, hk, pr⟩ := hxy_exec (P := P) (C := C) c hw W3 (x := 2) (y := 2) (Or.inr rfl)
+    obtain ⟨c', k, ex, hk, pr⟩ := hxy_exec (C := C) c hw W3 (x := 2) (y := 2) (Or.inr rfl)
       (Or.inr rfl) (pt := (C.sideWalk C.sideBeta).vtx 4) hR (fun h => absurd h (by norm_num))
       (fun _ => by rw [v4]) (fun h => absurd h (by norm_num)) (fun _ => by rw [v4])
     exact ⟨c', _, .ifLtN_false t0 (.ifLtN_false t1 (.ifLtN_false t2 (.ifLtN_false t3
@@ -238,8 +229,7 @@ theorem box_param_pos' (C : Chain) (Q : Polygon) {e hc : ℕ} (he : e < 6)
       rw [pos_eq_sidePt, ← h, Chazelle.Chain.sidePt_zero]
     rw [hv] at hy
     rcases walk_vtx_box C (q := e) (by omega) with h1 | h1 <;> rw [h1] at hy
-    · rw [abs_of_pos C.radius_pos] at hy; exact lt_irrefl _ hy
-    · rw [abs_neg, abs_of_pos C.radius_pos] at hy; exact lt_irrefl _ hy
+    all_goals grind
 
 theorem ptBoxS_exec (c : Config) (hE : CEnv P W H C c) {e hc : ℕ} (h01 : c.nreg 50201 = e)
     (h02 : c.nreg 50202 = hc) (he : e < 6) (hc1 : 1 ≤ hc) (hhn : hc ≤ P.n)
@@ -265,10 +255,10 @@ theorem ptBoxS_exec (c : Config) (hE : CEnv P W H C c) {e hc : ℕ} (h01 : c.nre
     all_goals first | omega | skip
     refine ⟨rfl, by config_simp, ?_, by config_simp, fun r h1 h2 h3 => ?_⟩
     · config_simp; rw [h02, hE.r32]
-    · simp only [upd]; split_ifs <;> first | rfl | omega
+    · simp_all
   have hE₁ : CEnv P W H C c₁ := hE.frame (exec_frameB e₁ (B := fun r => r == 50214 ||
     r == 50215 || r == 50216) (by decide)) e₁.wb_right (by decide)
-  have q01 : c₁.nreg 50201 = e := by rw [r₁ _ (by decide) (by decide) (by decide), h01]
+  have q01 : c₁.nreg 50201 = e := by simp_all
   have hHR : ∀ c' : Config, (∀ r, 50214 ≤ r → r < 50217 → c'.nreg r = c₁.nreg r) →
       HRec P c' 50214 ((chainModel C).pos (Qof P) ⟨e, hc⟩).2 C.radius ∧
         FRec P c' 50216 ((chainModel C).pos (Qof P) ⟨e, hc⟩) := fun c' hk =>
@@ -287,13 +277,13 @@ theorem ptBoxS_exec (c : Config) (hE : CEnv P W H C c) {e hc : ℕ} (h01 : c.nre
   · obtain rfl : e = 1 := by omega
     have e₂ := Exec.constN (P := P) e₁.wb_right 50210 0 (by omega)
     refine ⟨_, _, .seq e₁ (.ifLtN_true (by rw [q01, hE₁.r82]; omega) e₂), by omega,
-      ⟨hR, Or.inl ⟨by simp, by rw [hpt, b1]⟩⟩, hHR _ fun r h1 h2 => by simp only [Config.nreg_mk]; rw [upd_other _ _ _ (by omega)]⟩
+      ⟨hR, Or.inl ⟨by simp, by rw [hpt, b1]⟩⟩, hHR _ fun r h1 h2 => by simp [Config.nreg_mk]; rw [upd_other _ _ _ (by omega)]⟩
   by_cases h4 : e < 4
   · obtain rfl : e = 3 := by omega
     have e₂ := Exec.constN (P := P) e₁.wb_right 50210 2 (by omega)
     refine ⟨_, _, .seq e₁ (.ifLtN_false (by rw [q01, hE₁.r82]; omega)
       (.ifLtN_true (by rw [q01, hE₁.r84]; omega) e₂)), by omega,
-      ⟨hR, Or.inr (Or.inl ⟨by simp, by rw [hpt, b3]⟩)⟩, hHR _ fun r h1 h2 => by simp only [Config.nreg_mk]; rw [upd_other _ _ _ (by omega)]⟩
+      ⟨hR, Or.inr (Or.inl ⟨by simp, by rw [hpt, b3]⟩)⟩, hHR _ fun r h1 h2 => by simp [Config.nreg_mk]; rw [upd_other _ _ _ (by omega)]⟩
   obtain rfl : e = 5 := by omega
   obtain ⟨c₂, k₂, e₂, hk₂, a₂⟩ := absTop_exec c₁ hE₁
   have f₂ := exec_frameB e₂ (B := fun r => Btv 50211 r || r == 50120 || r == 50210)
@@ -341,17 +331,12 @@ theorem ptVtx_exec (c : Config) (hE : CEnv P W H C c) {e hc : ℕ} (h01 : c.nreg
       ∀ r, r ≠ 50210 → r ≠ 50217 → r ≠ 50218 → r ≠ 50219 → r ≠ 50216 → r ≠ 50214 →
         c₃.nreg r = c₂.nreg r := by
     have hw₂ := e₂.wb_right
-    exec_block
-    all_goals first | omega | skip
-    refine ⟨rfl, by config_simp, by config_simp, by config_simp, by config_simp, by config_simp,
-      by config_simp, fun r h1 h2 h3 h4 h5 h6 => ?_⟩
-    simp only [upd]; split_ifs <;> first | rfl | omega
+    exec_block_grind
   have g : ∀ r, 50211 ≤ r → r < 50214 → c₃.nreg r = c₂.nreg r := fun r h1 h2 =>
     r₃ r (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
   have isp₃ : SymPtIn c₃ 50211 sp := symPtIn_of_eq isp fun j h1 h2 => g j h1 h2
   have fsp₃ : SymPtIn c₃ 50217 sp := NFLoc.symPtIn_copy isp q17 q18 q19
-  have c32 : c₃.nreg 50032 = 1 := by rw [r₃ _ (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by decide), s32]
+  have c32 : c₃.nreg 50032 = 1 := by simp_all
   have hw₃ := e₃.wb_right
   -- the height index
   obtain ⟨c₄, k₄, e₄, hk₄, q15, r₄⟩ : ∃ c₄ k₄, Exec P W (.ifLtN 50211 50032
@@ -360,11 +345,11 @@ theorem ptVtx_exec (c : Config) (hE : CEnv P W H C c) {e hc : ℕ} (h01 : c.nreg
     cases sp with
     | vtx k =>
       obtain ⟨i0, i1⟩ := isp₃
-      exact ⟨_, _, .ifLtN_true (by rw [i0, c32]; omega) (Exec.copyN hw₃ _ _), by norm_num,
+      exact ⟨_, _, .ifLtN_true (by omega) (Exec.copyN hw₃ _ _), by norm_num,
         by simp [i1, hIdx], fun r hr => by simp [hr]⟩
     | onEdge e' h' =>
       obtain ⟨i0, i1, i2⟩ := isp₃
-      exact ⟨_, _, .ifLtN_false (by rw [i0, c32]; omega) (Exec.copyN hw₃ _ _), by norm_num,
+      exact ⟨_, _, .ifLtN_false (by omega) (Exec.copyN hw₃ _ _), by norm_num,
         by simp [i2, hIdx], fun r hr => by simp [hr]⟩
   refine ⟨c₄, _, .seq e₁ (.seq e₂ (.seq e₃ e₄)), by omega, ⟨⟨C.radius_pos, Or.inr (Or.inr
     ⟨by rw [r₄ _ (by decide), q10], by rw [hv]; exact lt_of_le_of_lt hb.1 hlt, sp,
@@ -382,11 +367,7 @@ theorem hyI_exec (c : Config) (hw : WordsBounded W c) (hW : 3 ≤ W) (h32 : c.nr
       c'.nreg 50215 = c.nreg 50202 - 1 ∧ c'.nreg 50216 = f ∧
       ∀ r, r ≠ 50214 → r ≠ 50215 → r ≠ 50216 → c'.nreg r = c.nreg r := by
   unfold hyI
-  exec_block
-  all_goals first | omega | skip
-  refine ⟨rfl, by config_simp, ?_, by config_simp, fun r h1 h2 h3 => ?_⟩
-  · config_simp; rw [h32]
-  · simp only [upd]; split_ifs <;> first | rfl | omega
+  exec_block_grind
 
 /-- **The symbolic point inside a tour edge.** -/
 theorem absTour_exec' (c : Config) (hE : CEnv P W H C c) (hreg : HostRegular P.n H) {i hc : ℕ}
@@ -435,7 +416,7 @@ theorem absTour_exec' (c : Config) (hE : CEnv P W H C c) (hreg : HostRegular P.n
     exec_block
     all_goals try omega
     refine ⟨rfl, by config_simp, ⟨by config_simp, by config_simp; exact v₅, ?_⟩, ?_, ?_⟩
-    · config_simp; rw [q02, q32]
+    · config_omega
     · config_simp; exact q02
     · config_simp; exact q32
   obtain ⟨q10, q11, q02', q32'⟩ := q
@@ -485,21 +466,21 @@ theorem ptInt_exec (c : Config) (hE : CEnv P W H C c) (hreg : HostRegular P.n H)
   have hE₁ : CEnv P W H C c₁ := hE.keep e₁.wb_right
     (exec_frameB e₁ (B := fun r => r == 50120 || r == 50143) (by decide)).2.2.1
     (fun r hr => r₁ r (ne_of_mem_of_not_mem hr (by decide)) (ne_of_mem_of_not_mem hr (by decide)))
-  have q02 : c₁.nreg 50202 = hc := by rw [r₁ _ (by decide) (by decide), h02]
+  have q02 : c₁.nreg 50202 = hc := by simp_all
   by_cases hlt : e - 6 < 2 * C.m
   · obtain ⟨c₂, k₂, e₂, hk₂, o10, o02, o32, E, hE', o11, hv⟩ := absTour_exec' c₁ hE₁ hreg
-      (i := e - 6) q20 q02 hlt (by rw [show e - 6 + 6 = e by omega]; exact ht) hhn
+      (i := e - 6) q20 q02 hlt (by grind) hhn
     rw [show e - 6 + 6 = e by omega] at hv
-    obtain ⟨c₃, k₃, e₃, hk₃, y14, y15, y16, r₃⟩ := hyI_exec (P := P) c₂ e₂.wb_right (by omega)
+    obtain ⟨c₃, k₃, e₃, hk₃, y14, y15, y16, r₃⟩ := hyI_exec c₂ e₂.wb_right (by omega)
       o32 (f := 1) le_rfl
     have o11' : SymPtIn c₃ 50211 (.onEdge E (hc - 1)) :=
       symPtIn_of_eq o11 fun j h1 h2 => r₃ j (by omega) (by omega) (by omega)
-    obtain ⟨c₄, e₄, v₄, f₄⟩ := copies_exec (P := P) [(50217, 50211), (50218, 50212),
+    obtain ⟨c₄, e₄, v₄, f₄⟩ := copies_exec [(50217, 50211), (50218, 50212),
       (50219, 50213)] c₃ e₃.wb_right (by decide) (by decide)
-    simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at v₄
+    simp at v₄
     obtain ⟨v17, v18, v19⟩ := v₄
     have k₄ : ∀ r, r ≠ 50217 → r ≠ 50218 → r ≠ 50219 → c₄.nreg r = c₃.nreg r := fun r h1 h2 h3 =>
-      f₄.1 r (by simp [h1, h2, h3])
+      f₄.1 r (by grind)
     have hmem : (chainModel C).pos (Qof P) ⟨e, hc⟩ ∈ C.set := by
       have hei : e = e - 6 + 6 := by omega
       rw [pos_eq_sidePt]
@@ -510,8 +491,8 @@ theorem ptInt_exec (c : Config) (hE : CEnv P W H C c) (hreg : HostRegular P.n H)
     have o11'' : SymPtIn c₄ 50211 (.onEdge E (hc - 1)) :=
       symPtIn_of_eq o11' fun j h1 h2 => k₄ j (by omega) (by omega) (by omega)
     have lt : (SymPt.onEdge E (hc - 1)).Lt P.n := ⟨hE', by omega⟩
-    refine ⟨c₄, _, .seq e₁ (.ifLtN_true (by rw [q20, q43]; exact hlt) (.seq e₂ (.seq e₃ e₄))),
-      by simp only [List.length_cons, List.length_nil]; omega,
+    refine ⟨c₄, _, .seq e₁ (.ifLtN_true (by omega) (.seq e₂ (.seq e₃ e₄))),
+      by simp; omega,
       ⟨⟨hR, Or.inr (Or.inr ⟨by rw [k₄ _ (by decide) (by decide) (by decide),
         r₃ _ (by decide) (by decide) (by decide), o10], lt_of_le_of_lt hb.1 hl, _, o11'', lt,
         by rw [hv]⟩)⟩,
@@ -526,7 +507,7 @@ theorem ptInt_exec (c : Config) (hE : CEnv P W H C c) (hreg : HostRegular P.n H)
       (by decide)
     have o02 : c₂.nreg 50202 = hc := by rw [f₂.1 _ (by decide), q02]
     have o32 : c₂.nreg 50032 = 1 := by rw [f₂.1 _ (by decide), hE₁.r32]
-    obtain ⟨c₃, k₃, e₃, hk₃, y14, y15, y16, r₃⟩ := hyI_exec (P := P) c₂ e₂.wb_right (by omega)
+    obtain ⟨c₃, k₃, e₃, hk₃, y14, y15, y16, r₃⟩ := hyI_exec c₂ e₂.wb_right (by omega)
       o32 (f := 0) (by norm_num)
     -- the point on the up-slit edge
     subst he'
@@ -535,14 +516,14 @@ theorem ptInt_exec (c : Config) (hE : CEnv P W H C c) (hreg : HostRegular P.n H)
     have hpt : (chainModel C).pos (Qof P) ⟨2 * C.m + 6, hc⟩ =
         (C.top.1, C.top.2 + (chainModel C).param (Qof P) ⟨2 * C.m + 6, hc⟩ *
           (C.radius - C.top.2)) := by
-      rw [pos_eq_sidePt]; exact e6
+      rwa [pos_eq_sidePt]
     have htop := C.top_snd_lt_radius
     have htop' := (abs_le.1 (C.abs_le_coordBound_of_mem_set C.top_mem_set).2).1
     have hl := C.coordBound_lt_radius
     have hy : |((chainModel C).pos (Qof P) ⟨2 * C.m + 6, hc⟩).2| < C.radius := by
       rw [hpt, abs_lt]
       constructor <;> nlinarith
-    refine ⟨c₃, _, .seq e₁ (.ifLtN_false (by rw [q20, q43]; exact hlt) (.seq e₂ e₃)),
+    refine ⟨c₃, _, .seq e₁ (.ifLtN_false (by omega) (.seq e₂ e₃)),
       by omega, ⟨?_, Or.inr (Or.inr ⟨y14, hy, by rw [y15, o02]; omega, by rw [y15, o02, hY]⟩),
       fun h => by rw [y16] at h; exact absurd h (by norm_num)⟩, fun h => absurd h (by omega)⟩
     rw [hpt]
@@ -580,28 +561,27 @@ theorem ptKey_meets : Meets ptKey primBands (PrimPre PtIn) (PrimPost PtOut)
   set e := c₀.nreg 50201
   set hc := c₀.nreg 50202
   by_cases h6 : e < 6
-  · have t0 : c.nreg 50201 < c.nreg 50081 := by rw [i01, hE.r81]; exact h6
+  · have t0 : c.nreg 50201 < c.nreg 50081 := by rwa [i01, hE.r81]
     by_cases hh : hc < 1
     · have hc0 : hc = 0 := by omega
       obtain ⟨c', k, ex, hk, pr⟩ := ptBoxV_exec c hE i01 h6
       refine ⟨c', _, .ifLtN_true t0 (.ifLtN_true (by rw [i02, hE.r32]; exact hh) ex), by omega, ?_⟩
       refine ⟨?_, fun h => absurd h (by omega)⟩
       show PtRec P c' ((chainModel C).pos (Qof P) ⟨e, hc⟩) C.radius
-      rw [hc0, pos_box_vtx]; exact pr
+      rwa [hc0, pos_box_vtx]
     · have hy' : |((chainModel C).pos (Qof P) ⟨e, hc⟩).2| < C.radius := by
         rcases hy with h | h
-        · exact absurd h (by omega)
+        · omega
         · exact h
       obtain ⟨c', k, ex, hk, pr⟩ := ptBoxS_exec c hE i01 i02 h6 (by omega) hhn hp0 hy'
       exact ⟨c', _, .ifLtN_true t0 (.ifLtN_false (by rw [i02, hE.r32]; exact hh) ex), by omega,
         pr, fun h => absurd h (by omega)⟩
-  · have t0 : ¬ c.nreg 50201 < c.nreg 50081 := by rw [i01, hE.r81]; exact h6
-    have hen' : e < 2 * C.m + 7 := by rw [← hn]; exact hen
+  · have t0 : ¬ c.nreg 50201 < c.nreg 50081 := by rwa [i01, hE.r81]
+    have hen' : e < 2 * C.m + 7 := by rwa [← hn]
     -- the ordinate is inside the box
     have hy' : |((chainModel C).pos (Qof P) ⟨e, hc⟩).2| < C.radius := by
       rcases hy with h | h
       · have hv : (chainModel C).pos (Qof P) ⟨e, hc⟩ = (chainModel C).W.vtx (e - 6 + 6) := by
-          show (chainModel C).pos (Qof P) ⟨e, hc⟩ = _
           rw [show hc = 0 from h, pos_box_vtx, show e - 6 + 6 = e by omega]; rfl
         have hmem : (chainModel C).W.vtx (e - 6 + 6) ∈ C.set := by
           rw [walk_vtx_tour C (by omega)]; exact C.vertex_mem_set (C.sideIdx_le _ _)

@@ -109,7 +109,7 @@ theorem general_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {emit : Stmt}
   set d₄ := ({ d₃ with nreg := upd d₃.nreg 150043 0 } : Config) with hd₄
   have g₄ : ∀ x, x ≠ 150037 → x ≠ 150038 → x ≠ 150039 → x ≠ 150030 → x ≠ 150041 →
       x ≠ 150043 → d₄.nreg x = d.nreg x := fun x h1 h2 h3 h4 h5 h6 => by
-    simp only [hd₄, upd]; rw [ite_eq_right h6, r₃ x h5, g₂ x h1 h2 h3 h4]
+    simp [hd₄, upd]; rw [ite_eq_right h6, r₃ x h5, g₂ x h1 h2 h3 h4]
   have w₄ := e₄.wb_right
   have R₄ : CoreRegs P C H Hh MD h γ mode s e m₀ d₄ := R.of_low
     (fun r h1 h2 h3 => g₄ r (by omega) (by omega) (by omega) h3 (by omega) (by omega))
@@ -120,22 +120,15 @@ theorem general_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {emit : Stmt}
     (by rw [g₄ _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega), R.chain.h96])
   have hm₄ : ∀ a, a < A₀ → d₄.nmem a = m₀ a := fun a ha => by
     show d₃.nmem a = m₀ a; rw [m₃, m₂, m₁]; exact hm a ha
-  have fr₄ : FrameB Scr d d₄ := ((exec_frameB e₁ (by decide)).trans
-    (exec_frameB e₂ (by decide))).trans ((exec_frameB e₃ (by decide)).trans
-      (exec_frameB e₄ (by decide)))
+  have fr₄ : FrameB Scr d d₄ := ((exec_frameB e₁).trans
+    (exec_frameB e₂)).trans ((exec_frameB e₃).trans
+      (exec_frameB e₄))
   have hI₄ := hE.stable _ _ _ hI fr₄
-  have b38 : d₄.nreg 150038 = if s.edge ≤ 5 ∨ s.edge = 2 * C.m + 6 then 1 else 0 := by
-    simp only [hd₄, upd]; rw [ite_eq_right (by omega), r₃ _ (by omega), r₂ _ (by omega) (by omega)]
-    exact o38
-  have b37 : d₄.nreg 150037 = uIx s.edge := by
-    simp only [hd₄, upd]; rw [ite_eq_right (by omega), r₃ _ (by omega), r₂ _ (by omega) (by omega)]
-    exact o37
-  have b39 : d₄.nreg 150039 = if e.edge ≤ 5 ∨ e.edge = 2 * C.m + 6 then 1 else 0 := by
-    simp only [hd₄, upd]; rw [ite_eq_right (by omega), r₃ _ (by omega)]; exact o39
-  have b30 : d₄.nreg 150030 = uIx e.edge := by
-    simp only [hd₄, upd]; rw [ite_eq_right (by omega), r₃ _ (by omega)]; exact o30
-  have b41 : d₄.nreg 150041 = fOf C.m e.edge := by
-    simp only [hd₄, upd]; rw [ite_eq_right (by omega)]; exact o41
+  have b38 : d₄.nreg 150038 = if s.edge ≤ 5 ∨ s.edge = 2 * C.m + 6 then 1 else 0 := by simp_all
+  have b37 : d₄.nreg 150037 = uIx s.edge := by simp_all
+  have b39 : d₄.nreg 150039 = if e.edge ≤ 5 ∨ e.edge = 2 * C.m + 6 then 1 else 0 := by simp_all
+  have b30 : d₄.nreg 150030 = uIx e.edge := by simp_all
+  have b41 : d₄.nreg 150041 = fOf C.m e.edge := by simp_all
   have b43 : d₄.nreg 150043 = 0 := by simp [hd₄]
   -- the first piece
   obtain ⟨d₅, k₅, p₁, ex₅, hk₅, hI₅, hp₁, hp₁s, hdone, hndone, kp₅, mem₅⟩ :=
@@ -157,7 +150,7 @@ theorem general_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {emit : Stmt}
   have hGc : 2 * K + 90 ≤ (2 * K + 90) * (Nat.log 2 γ + 1) := Nat.le_mul_of_pos_right _ (by omega)
   by_cases hd43 : d₅.nreg 150043 < d₅.nreg 150091
   · -- the main loop and the last piece
-    have hnd : ¬ Done C.m s.edge e.edge := fun hd => by rw [(hdone hd).2, c91] at hd43; omega
+    have hnd : ¬ Done C.m s.edge e.edge := by simp_all
     obtain ⟨hp₁e, h40, h43⟩ := hndone hnd
     obtain ⟨U₀, F, hU₀, hksU, hF, hUF, hFU, hFT, hfin1, hfin2⟩ :=
       plan C (Qof P) hs he hs1 he1 hsame hnd
@@ -184,7 +177,7 @@ theorem general_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {emit : Stmt}
             linarith)
         (by have : ((v + L : ℕ) : ℝ) ≤ F := by exact_mod_cast hvF
             push_cast at this; linarith)) hwt⟩
-    have hI₆ := hE.stable _ _ _ hI₅ (exec_frameB e₆ (by decide))
+    have hI₆ := hE.stable _ _ _ hI₅ (exec_frameB e₆)
     have hL0 : LoopI P C H Hh MD h γ mode s e m₀ A₀ W I (ps₀ ++ [p₁]) U₀ F
         (mu C (Qof P).n H F U₀) d₆ d₆ := by
       refine ⟨w₆, R₅.of_frame' (fun r h1 h2 h3 h4 => r₆ r h4) (by rw [r₆ _ (by omega)]; exact R₅.h90)
@@ -236,7 +229,7 @@ theorem general_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {emit : Stmt}
       unfold genCost
       have := S.hlen
       omega
-    · simp only [List.length_cons, List.length_append]
+    · simp [List.length_append]
       have e1 : 2 * (Nat.log 2 γ + 1) * mu C (Qof P).n H F U₀ ≤ 2 * (Nat.log 2 γ + 1) * 1031 :=
         Nat.mul_le_mul_left _ hμ
       have e2 : 2 * (Nat.log 2 γ + 1) * 1031 + 3 ≤ 2100 * (Nat.log 2 γ + 1) := by omega

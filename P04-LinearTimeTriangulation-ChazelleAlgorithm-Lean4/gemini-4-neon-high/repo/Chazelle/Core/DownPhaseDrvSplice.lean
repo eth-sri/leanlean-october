@@ -53,8 +53,7 @@ theorem buildNF_seq : (buildNF M Q L E).seq = List.range (buildNF M Q L E).arcs.
 /-! ## S-M2 -/
 
 theorem getD_append_left {c : ℕ} (hc : c < 2 * L.length) :
-    (L ++ L₂).getD (c / 2) (0, 0, 0) = L.getD (c / 2) (0, 0, 0) := by
-  rw [List.getD_append _ _ _ _ (by omega)]
+    (L ++ L₂).getD (c / 2) (0, 0, 0) = L.getD (c / 2) (0, 0, 0) := by grind
 
 /-- **Old event codes name the same walk positions after appending chords.** -/
 theorem wposOf_append {c : ℕ} (hc : c < 2 * L.length) : wposOf (L ++ L₂) c = wposOf L c := by

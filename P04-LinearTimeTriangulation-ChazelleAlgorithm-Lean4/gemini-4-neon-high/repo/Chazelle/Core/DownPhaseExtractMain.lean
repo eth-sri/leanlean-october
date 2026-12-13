@@ -38,11 +38,7 @@ theorem cyc_unwrap' {n l a b y : ℝ} (hl : 0 ≤ l ∧ l < n) (ha : 0 ≤ a ∧
     sideInArc a b y ↔ unwrapK n l y < unwrapK n l b ∨ unwrapK n l a < unwrapK n l y := by
   unfold unwrapK at *
   unfold sideInArc
-  split_ifs at * <;> constructor <;> intro h <;> cyc_close2
-
-/-- **An interval inside an arc, unwrapped.**  If `(a, b)` and `(l, r)` share a key `x₀` and
-`(a, b)` contains neither `l` nor `r`, then, unwrapped from `l`, `(a, b)` is an increasing
-sub-interval of `(l, r)`. -/
+  grind
 theorem unwrap_sub {n l r a b x₀ : ℝ} (hl : 0 ≤ l ∧ l < n) (hr : 0 ≤ r ∧ r < n)
     (ha : 0 ≤ a ∧ a < n) (hb : 0 ≤ b ∧ b < n) (hx : 0 ≤ x₀ ∧ x₀ < n)
     (hlr : l < unwrapK n l r) (hab : a ≠ b) (hxab : sideInArc a b x₀)
@@ -92,9 +88,9 @@ theorem arcWt_kept (X : Ctx Q S R) (hg : g < nk (interiorModel Q) S R)
   obtain ⟨p, hp, t, ht, hxab, hncT, hfV⟩ := WalkAx.exists_pos_in_arc hTne harc
   have hncS : ¬ (interiorModel Q).IsCut S (p + t) := fun h => hncT (isCut_mono subset_union_left h)
   obtain ⟨Y, hY, l, r, harcY, hxlr⟩ := hM.arc_around hF hfin X.hne hncS
-  have hfR : (interiorModel Q).Faces p t R := hfV.mono (fun δ h => hVR h)
-  have hfY : (interiorModel Q).Faces p t Y := harcY.2.2.2.2.2.2 p t hp ht.1 ht.2 hxlr
-  have hYR : Y = R := WalkAx.faces_unique hY X.hR hfY hfR
+  have hfR := hfV.mono (fun δ h => hVR h)
+  have hfY := harcY.2.2.2.2.2.2 p t hp ht.1 ht.2 hxlr
+  have hYR := WalkAx.faces_unique hY X.hR hfY hfR
   rw [hYR] at harcY
   obtain ⟨hcl, hcr, -⟩ := WalkAx.arc_cuts X.hne harcY
   have hla : ¬ sideInArc a b l := fun h =>
@@ -111,21 +107,21 @@ theorem arcWt_kept (X : Ctx Q S R) (hg : g < nk (interiorModel Q) S R)
     have : ((p + 1 : ℕ) : ℝ) ≤ ((interiorModel Q).W.n : ℝ) := by exact_mod_cast hp
     push_cast at this
     linarith [ht.2]
-  have hn : (0 : ℝ) < (interiorModel Q).W.n := lt_of_le_of_lt hlb.1 hlb.2
+  have hn := lt_of_le_of_lt hlb.1 hlb.2
   obtain ⟨i_l, d, hA⟩ := arc_keys hM hF hfin X.hne X.hR harcY
   have hl0 : ukey (interiorModel Q) S R i_l 0 = l := by rw [ukey_zero hA.hil, hA.hl]
   have hlrU : l < unwrapK (interiorModel Q).W.n l r := by
     rw [← hA.hud, ← hl0]
     exact ukey_mono hM hF hfin hA.hil hA.hd0 hA.hdN
   obtain ⟨h1, h2⟩ := unwrap_sub hlb hrb ha hb hxb hlrU hab hxab hxlr hla hra
-  have hP : (hostChain Q S R g h3).P.Simple := hostPts_simple X.hQ X.hFam X.hne X.hR
+  have hP := hostPts_simple X.hQ X.hFam X.hne X.hR
   have corr := arcCorr X hg hgc harcY hA hF₁ hVU
   have hrU := (unwrapK_bounds hlb hrb).2
   refine ArcT.arcWt_le (walkAx_chainModel hP) hF₁ hfin₁ hU corr
     (aa := unwrapK (interiorModel Q).W.n l a) (bb := unwrapK (interiorModel Q).W.n l b)
     ?_ h1 ?_ ?_ ?_ harc.2.2.2.2.2.1 harc.2.2.2.2.2.2
   · rw [hl0]; exact (unwrapK_bounds hlb ha).1
-  · rw [hA.hud]; exact h2
+  · rwa [hA.hud]
   · intro x hx0 hxn hx
     exact ⟨unwrapK (interiorModel Q).W.n l x, (cyc_unwrap hlb ha hb ⟨hx0, hxn⟩ h1).1 hx,
       wrapK_unwrapK ⟨hx0, hxn⟩⟩
@@ -168,10 +164,10 @@ theorem interiorWalk_vtx {k : ℕ} (hk : k < (interiorWalk Q).n) :
     unfold interiorWalk; split_ifs
     · rfl
     · exact FactsInterior.rev_n Q
-  have hk' : k < Q.n := hWn ▸ hk
+  have hk' := hWn ▸ hk
   unfold interiorWalk
   split_ifs
-  · exact ⟨k, hk', rfl⟩
+  · grind
   · exact ⟨Q.n - 1 - k, by omega, FactsInterior.rev_vtx Q k hk'⟩
 
 /-- **Host points lie at vertex heights of `Q`.** -/
@@ -184,7 +180,7 @@ theorem host_height (X : Ctx Q S R) {i : ℕ} (hi : i < nk (interiorModel Q) S R
     exact ⟨h, hh, hA.2.2.2.1.1⟩
   · rw [e, show ((k : ℕ) : ℝ) = (k : ℝ) + 0 by ring, hostPt_eq _ le_rfl one_pos,
       Chazelle.Chain.sidePt_zero]
-    obtain ⟨h, hh, e'⟩ := interiorWalk_vtx (Q := Q) hk
+    obtain ⟨h, hh, e'⟩ := interiorWalk_vtx hk
     exact ⟨h, hh, by rw [← e']; rfl⟩
 
 /-- **Every region of the extended family inside `R` lies in a region of `F₁`.** -/

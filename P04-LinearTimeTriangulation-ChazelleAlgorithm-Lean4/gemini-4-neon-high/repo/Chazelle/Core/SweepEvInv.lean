@@ -76,8 +76,7 @@ theorem evInv_mono {S₂ : Set (Set Point)} {oK oK' : ℝ} {Λ : Set (Set Point)
   intro p t hp ht hnc ho hb
   refine h p t hp ht hnc (by linarith) fun e he q s hA h1 h2 => ?_
   rcases le_or_gt (oW J (q + s)) oK' with h3 | h3
-  · exact hbr e he q s hA h1 h3
-  · exact hb e he q s hA h3 h2
+  all_goals grind
 
 /-- **After a pocket key** every position is enclosed. -/
 theorem evInv_pocket {S₂ : Set (Set Point)} {e : Set Point} (he : e ∈ F₂plus J S₂)
@@ -119,13 +118,12 @@ theorem after_pos_exists (hP : J.P.Simple) {S₂ : Set (Set Point)}
       ∀ x, (chainModel J.whole).IsCut (F₂plus J S₂) x → 0 ≤ x → x < (chainModel J.whole).W.n →
         ¬ (oW J (p + t) < oW J x ∧ oW J x < oW J (p + (t + s))) := by
   have hC := corr_right0 J hP hS₂ hS₂f
-  have hM := hC.hM
   obtain ⟨δ, hδ, hfac⟩ := hW
   obtain ⟨δ₁, hδ₁, hsub⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1
-    (eventually_not_cut_after hM hC.hF hC.hfin ((p : ℝ) + t))
+    (eventually_not_cut_after hC.hM hC.hF hC.hfin ((p : ℝ) + t))
   have hδ₁' : (0 : ℝ) < δ₁ := hδ₁
   set s := min (min δ δ₁) (1 - t) / 2 with hs
-  have hm : 0 < min (min δ δ₁) (1 - t) := lt_min (lt_min hδ hδ₁') (by linarith)
+  have hm : 0 < min (min δ δ₁) (1 - t) := by simp_all
   have h1 := min_le_left (min δ δ₁) (1 - t)
   have h2 := min_le_right (min δ δ₁) (1 - t)
   have h3 := min_le_left δ δ₁
@@ -156,7 +154,7 @@ theorem labIn_of_evInv (hP : J.P.Simple) {S₂ : Set (Set Point)}
     (h : EvInv J S₂ (oW J (p + t)) Λ) : LabIn J S₂ p t Λ := by
   intro G hG hW V hV hR
   obtain ⟨s, hs0, hs1, hf, hnc, hoff, hgap⟩ := after_pos_exists hP hS₂ hS₂f hp ht0 ht1 hW
-  have hpos := h p (t + s) hp ⟨by linarith, hs1⟩ hnc (by rw [hoff]; linarith)
+  have hpos := h p (t + s) hp ⟨by linarith, hs1⟩ hnc (by linarith)
     (fun e he q s' hA h1 h2 => by
       obtain ⟨k0, k1⟩ := Corr.key_mem hA.1 hA.2.1 hA.2.2.1
       exact absurd ⟨h1, h2⟩ (hgap _ ⟨e, he, q, s', hA, rfl⟩ k0 k1))

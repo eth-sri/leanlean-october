@@ -41,10 +41,11 @@ theorem CpMem.of_static (hL : S.Lay A0 U W) {m m' : ℕ → ℕ} (h : StaticEq A
   have := hL.hSO; have := hL.hSF; have := hL.hFPAR; have := hL.hFSZ
   refine ⟨hCp.wSO, hCp.wSF, hCp.wFP, hCp.wPR, hCp.wSZ, fun x hx => ?_, fun x hx => ?_,
     fun g hg => ?_, fun g hg => ?_⟩
-  · rw [h _ (by omega)]; exact hCp.so_lt x hx
-  · rw [h _ (by omega)]; exact hCp.sf_lt x hx
-  · rw [h _ (by omega)]; exact hCp.fp_lt g hg
-  · rw [h _ (by omega), h _ (by omega)]; exact hCp.prsz g hg
+  all_goals try rw [h _ (by omega)]
+  · exact hCp.so_lt x hx
+  · exact hCp.sf_lt x hx
+  · exact hCp.fp_lt g hg
+  · rw [h _ (by omega)]; exact hCp.prsz g hg
 
 end
 

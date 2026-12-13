@@ -38,21 +38,10 @@ theorem ratio_mem_iff {a b y : ℝ} (hab : a ≠ b) :
   · rw [ite_eq_left h, le_div_iff₀ (by linarith), div_lt_one (by linarith)]
     constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
   · rw [ite_eq_right (not_lt.2 h.le), div_nonneg_iff, div_lt_one_of_neg (by linarith)]
-    constructor
-    · rintro ⟨h1 | h1, h2⟩
-      · exfalso; linarith [h1.2]
-      · exact ⟨by linarith, by linarith [h1.1]⟩
-    · rintro ⟨h1, h2⟩
-      exact ⟨Or.inr ⟨by linarith, by linarith⟩, by linarith⟩
+    grind
 
 theorem ratio_eq_zero_iff {a b y : ℝ} (hab : a ≠ b) : ratio a b y = 0 ↔ y = a := by
-  unfold ratio
-  rw [div_eq_zero_iff]
-  constructor
-  · rintro (h | h)
-    · linarith
-    · exact absurd (by linarith : b = a) (Ne.symm hab)
-  · intro h; left; linarith
+  grind [ratio]
 
 theorem ratio_lt_iff {a b y y' : ℝ} (hab : a ≠ b) :
     ratio a b y < ratio a b y' ↔ (if a < b then y < y' else y' < y) := by
@@ -77,7 +66,7 @@ theorem ratio_mem_sig_iff {a b y : ℝ} (hab : a ≠ b) :
     (0 ≤ ratio (stretch (bnd C C') (kk C C') a) (stretch (bnd C C') (kk C C') b) (stretch (bnd C C') (kk C C') y) ∧
       ratio (stretch (bnd C C') (kk C C') a) (stretch (bnd C C') (kk C C') b) (stretch (bnd C C') (kk C C') y) < 1) ↔ (0 ≤ ratio a b y ∧ ratio a b y < 1) := by
   rw [ratio_mem_iff (by rwa [Ne, sig_inj]), ratio_mem_iff hab]
-  simp only [sig_lt_iff, sig_le_iff]
+  simp [sig_lt_iff, sig_le_iff]
 
 theorem ratio_eq_zero_sig_iff {a b y : ℝ} (hab : a ≠ b) :
     ratio (stretch (bnd C C') (kk C C') a) (stretch (bnd C C') (kk C C') b) (stretch (bnd C C') (kk C C') y) = 0 ↔ ratio a b y = 0 := by
@@ -87,7 +76,7 @@ theorem ratio_lt_sig_iff {a b y y' : ℝ} (hab : a ≠ b) :
     ratio (stretch (bnd C C') (kk C C') a) (stretch (bnd C C') (kk C C') b) (stretch (bnd C C') (kk C C') y) < ratio (stretch (bnd C C') (kk C C') a) (stretch (bnd C C') (kk C C') b) (stretch (bnd C C') (kk C C') y') ↔
       ratio a b y < ratio a b y' := by
   rw [ratio_lt_iff (by rwa [Ne, sig_inj]), ratio_lt_iff hab]
-  simp only [sig_lt_iff]
+  simp [sig_lt_iff]
 
 /-! ## Positions -/
 
@@ -111,14 +100,14 @@ theorem key_lt_iff_lex (M : Model) (Q : Polygon) {x x' : WPos}
   · intro hlt
     rcases lt_trichotomy x.edge x'.edge with h1 | h1 | h1
     · exact Or.inl h1
-    · right; refine ⟨h1, ?_⟩; rw [h1] at hlt; linarith
+    · simp_all
     · exfalso
       have : (x'.edge : ℝ) + 1 ≤ x.edge := by exact_mod_cast h1
       linarith [hm'.2, hm.1]
   · rintro (h1 | ⟨h1, h2⟩)
     · have : (x.edge : ℝ) + 1 ≤ x'.edge := by exact_mod_cast h1
       linarith [hm.2, hm'.1]
-    · rw [h1]; linarith
+    · simp_all
 
 namespace Twin
 
@@ -144,12 +133,12 @@ theorem param'_eq {Q : Polygon} {x : WPos} {k : ℕ} (hk : x.hgt = k + 1)
       then 0 else ratio (stretch (bnd C C') (kk C C') ((chainModel C).wa x.edge).2)
         (stretch (bnd C C') (kk C C') ((chainModel C).wb x.edge).2) (stretch (bnd C C') (kk C C') (Q.vtx k).2) := by
   rw [param_eq _ Q x k hk, h.wa_eq, h.wb_eq, sig_band hy]
-  simp only [phi, stretchPt]
+  simp [phi, stretchPt]
   by_cases hh : ((chainModel C).wa x.edge).2 = ((chainModel C).wb x.edge).2
   · simp [hh]
   · have hh' : ¬ stretch (bnd C C') (kk C C') ((chainModel C).wa x.edge).2 =
         stretch (bnd C C') (kk C C') ((chainModel C).wb x.edge).2 := fun e => hh (sig_inj.1 e)
-    simp only [hh, hh', ↓reduceIte]
+    simp [hh, hh']
 
 theorem param_mem_iff {Q : Polygon} {x : WPos} (hx : BandPos C C' Q x) :
     (0 ≤ (chainModel C').param Q x ∧ (chainModel C').param Q x < 1) ↔
@@ -185,13 +174,9 @@ theorem param_lt_iff {Q : Polygon} {x x' : WPos} (hx : BandPos C C' Q x) (hx' : 
       (v' = 0 ↔ v = 0) → (u = 0 ∨ v = 0) → (u' < v' ↔ u < v) := by
     intro u v u' v' hu hv hu' hv' hu0 hv0 h0
     rcases h0 with h0 | h0
-    · rw [h0, hu0.2 h0]
-      exact ⟨fun h1 => lt_of_le_of_ne hv (fun e => h1.ne (hv0.2 e.symm).symm),
-        fun h1 => lt_of_le_of_ne hv' (fun e => h1.ne (hv0.1 e.symm).symm)⟩
-    · rw [h0, hv0.2 h0]
-      exact ⟨fun h1 => absurd h1 (not_lt.2 hu'), fun h1 => absurd h1 (not_lt.2 hu)⟩
+    all_goals grind
   by_cases h0 : (chainModel C).param Q x = 0 ∨ (chainModel C).param Q x' = 0
-  · exact hzero _ _ _ _ hm.1 hm'.1 r1.1 r2.1 z1 z2 h0
+  · grind
   push Not at h0
   rcases hx with hx0 | ⟨k, hk, hy⟩
   · exact absurd (by simp [Model.param, hx0]) h0.1
@@ -201,8 +186,8 @@ theorem param_lt_iff {Q : Polygon} {x x' : WPos} (hx : BandPos C C' Q x) (hx' : 
   rw [param_eq _ Q x k hk] at hne0
   rw [h.param'_eq hk hy, h.param'_eq hk' hy', param_eq _ Q x k hk, param_eq _ Q x' k' hk', ← he]
   by_cases hh : ((chainModel C).wa x.edge).2 = ((chainModel C).wb x.edge).2
-  · simp only [hh, ↓reduceIte] at hne0; exact absurd rfl hne0
-  · simp only [hh, ↓reduceIte]; exact ratio_lt_sig_iff hh
+  · simp_all
+  · simp [hh]; exact ratio_lt_sig_iff hh
 
 /-- **Keys are ordered alike in the two models.** -/
 theorem key_lt_iff {Q : Polygon} {x x' : WPos} (hx : BandPos C C' Q x) (hx' : BandPos C C' Q x')
@@ -239,7 +224,7 @@ theorem arcWt_eq {Q : Polygon} {x x' : WPos} (hx : BandPos C C' Q x) (hx' : Band
   unfold arcWtNat keyCeil
   have hlt := h.key_lt_iff hx hx' hm hm'
   unfold Model.key at hlt
-  simp only [hlt, h.param_eq_zero_iff hx']
+  simp [hlt, h.param_eq_zero_iff hx']
 
 end Twin
 

@@ -115,7 +115,7 @@ theorem ptLoad_exec' (c : Config) (hw : WordsBounded W c) (E : LdEnv P W H C c)
   obtain ⟨c₂, k₂, e₂, hk₂, post₂, -⟩ := ptKey_meets P W c₁ e₁.wb_right
     ⟨E.hG, E.hW, by rw [hA₁, m₁, v00]; exact E.hwf, H, C, by rw [m₁, v00]; exact E.hD,
       ⟨by rw [v01]; exact hen, by rw [v01, v02]; exact hp, by rw [v01, v02]; exact hy,
-        by rw [m₁, v00]; exact E.hreg⟩⟩ (by rw [hA₁]; show _ + 15800 ≤ W; omega)
+        by rw [m₁, v00]; exact E.hreg⟩⟩ (by linarith)
   replace hk₂ : k₂ ≤ 15800 := hk₂
   have pr' := post₂ H C (by rw [m₁, v00]; exact E.hD)
   have pr : PtRec P c₂ ((chainModel C).pos (Qof P) ⟨c₁.nreg 50201, c₁.nreg 50202⟩) C.radius :=
@@ -161,8 +161,7 @@ theorem ptLoad_exec' (c : Config) (hw : WordsBounded W c) (E : LdEnv P W H C c)
   · refine ⟨fun r hr => ?_, fun r hr => ?_, ?_, ?_, ?_⟩
     · simp only [Bld, Bool.or_eq_false_iff, decide_eq_false_iff_not] at hr
       rw [g₄ r (by omega), k₃ r (by first | (simp; done) | (simp; omega)), F₂.1 r hr.1.1, k₁' r hr.1.2]
-    · simp only [Bld, Bool.or_eq_false_iff, decide_eq_false_iff_not] at hr
-      show c₃.rreg r = c.rreg r
+    · simp [Bld] at hr
       rw [rr₃, F₂.2.1 r hr.1.1, rr₁]
     · show c₃.nmem = c.nmem; rw [m₃, F₂.2.2.1, m₁]
     · show c₃.rmem = c.rmem; rw [rm₃, F₂.2.2.2.1, rm₁]
@@ -180,7 +179,7 @@ theorem ptLoad_exec (c : Config) (hw : WordsBounded W c) (E : ShEnv P W H C z σ
       PtRecB P c' B ((chainModel C).pos (Qof P) ⟨c.nreg e, c.nreg h⟩) C.radius ∧
       FrameB (Bld B) c c' := by
   obtain ⟨c', k, ex, hk, pr, fr, -⟩ := ptLoad_exec' c hw E.ld he hh hB hen hp hy hroom
-  exact ⟨c', k, ex, hk, pr, fr⟩
+  grind
 
 end
 

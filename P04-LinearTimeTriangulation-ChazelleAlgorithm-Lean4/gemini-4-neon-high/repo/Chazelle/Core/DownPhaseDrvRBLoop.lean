@@ -131,7 +131,6 @@ section exec
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 2000000 in
 theorem bsBody_exec {c₀ : Config} {m₁ bk : ℕ → ℕ} {n A base Cb Sb Rb D T : ℕ} {M : Model}
     {L : List (ℕ × ℕ × ℕ)} (E : BsEnv P W m₁ bk n A base Cb Sb Rb D T M L) {j : ℕ} (hj : j < A + 1)
     {d : Config} (I : BsI P W c₀ m₁ bk n A base Cb Sb Rb D T M L j d)
@@ -164,7 +163,7 @@ theorem bsBody_exec {c₀ : Config} {m₁ bk : ℕ → ℕ} {n A base Cb Sb Rb D
       exec_block
       all_goals try (config_simp; (try simp only [I.r37, I.r50, I.r36, I.r48, hl1, hl2, hst, hcn]); omega)
       refine ⟨rfl, ?_, ?_, ?_, rfl⟩ <;> config_simp <;>
-        simp only [I.r37, I.r50, I.r36, I.r48, hl1, hl2, hst, hcn]; omega
+        simp [I.r37, I.r50, I.r36, I.r48, hl1, hl2, hst, hcn]; omega
     exact ⟨d₁, k₁, e₁, hk₁, v55, v54, v50, hm₁, exec_frameM e₁ wrM_bs1⟩
   have g₁ : ∀ r, Bbl r = false → d₁.nreg r = d.nreg r := hf₁.1
   have w₁ := e₁.wb_right
@@ -174,7 +173,7 @@ theorem bsBody_exec {c₀ : Config} {m₁ bk : ℕ → ℕ} {n A base Cb Sb Rb D
   have hrec₁ : RecsAt d₁.nmem T L := fun c hc => by
     obtain ⟨a1, a2, a3, a4⟩ := E.recs c hc
     have hT := E.hT
-    refine ⟨?_, ?_, ?_, ?_⟩ <;> rw [hlow₁ _ (by rw [E.hR, E.hS]; omega)] <;> assumption
+    grind
   have hA₁ : d₁.nreg ALLOC = d.nreg ALLOC := g₁ _ (by decide)
   have hseg₁ : seg d₁.nmem (Rb + bstart bk n j) (bcnt bk n j) = (bfilt bk n j).map (base + ·) := by
     rw [hm₁]; exact I.todo j le_rfl (by omega)
@@ -197,13 +196,13 @@ theorem bsBody_exec {c₀ : Config} {m₁ bk : ℕ → ℕ} {n A base Cb Sb Rb D
     rw [g₂ _ (b21 _ (by norm_num) (by norm_num)) (by decide) (by decide), v50]
   have v34₂ : d₂.nreg 210034 = 1 := by
     rw [g₂ _ (b21 _ (by norm_num) (by norm_num)) (by decide) (by decide), g₁ _ (by decide), I.r34]
-  have e₃ := Exec.addN (P := P) w₂ 210050 210050 210034 (by rw [v50₂, v34₂]; omega)
+  have e₃ := Exec.addN (P := P) w₂ 210050 210050 210034 (by omega)
   set d₃ : Config := { d₂ with nreg := upd d₂.nreg 210050 (d₂.nreg 210050 + d₂.nreg 210034) }
     with hd₃
   have g₃ : ∀ r, r ≠ 210050 → d₃.nreg r = d₂.nreg r := fun r hr => by rw [hd₃]; simp [hr]
   have bcb : ∀ r, Bbl r = false → Bcb r = false := fun r hb => by
-    simp only [Bbl, decide_eq_false_iff_not] at hb
-    simp only [Bcb, decide_eq_false_iff_not]; omega
+    simp [Bbl] at hb
+    simp [Bcb]; omega
   -- registers of band `bDownDrv` other than the loop's
   have k21 : ∀ r, 210000 ≤ r → r < 220000 → Bbl r = false → d₃.nreg r = d.nreg r := by
     intro r h1 h2 hb
@@ -222,7 +221,7 @@ theorem bsBody_exec {c₀ : Config} {m₁ bk : ℕ → ℕ} {n A base Cb Sb Rb D
     by rw [show d₃.nreg ALLOC = d₂.nreg ALLOC from g₃ _ (by decide)]; have := I.alloc; omega,
     fun a ha => ?_, fun b hb => ?_, fun b hb1 hb2 => ?_, fun r hr hb hra => ?_,
     fun r h1 h2 => ?_, fun r hr hb => ?_, fun a ha => ?_, ?_⟩
-  · rw [hd₃]; simp only [Machine.upd_same]
+  · rw [hd₃]; simp
     rw [v50₂, v34₂]
   · show d₂.nmem a = m₁ a
     rw [hm₂ a (by rw [hA₁]; have := I.alloc; omega) (Or.inl (by omega)), hlow₁ a ha]
@@ -272,7 +271,7 @@ theorem bsLoop_exec {c₀ : Config} {m₁ bk : ℕ → ℕ} {n A base Cb Sb Rb D
     ∃ d' k, Exec P W bsLoop d d' k ∧ BsI P W c₀ m₁ bk n A base Cb Sb Rb D T M L (A + 1) d' ∧
       k ≤ (∑ b ∈ Finset.range (A + 1), (bsCost bk n b + 2)) + 2 ∧
       d'.nreg ALLOC ≤ d.nreg ALLOC + ∑ b ∈ Finset.range (A + 1), bsCost bk n b := by
-  obtain ⟨d', k, ex, ⟨hI, hA⟩, hk⟩ := forLoopSum (P := P) (W := W) (ir := 210050) (nr := 210039)
+  obtain ⟨d', k, ex, ⟨hI, hA⟩, hk⟩ := forLoopSum (ir := 210050) (nr := 210039)
     (fun j e => BsI P W c₀ m₁ bk n A base Cb Sb Rb D T M L j e ∧
       e.nreg ALLOC ≤ d.nreg ALLOC + ∑ b ∈ Finset.range j, bsCost bk n b)
     (bsCost bk n) (A + 1)

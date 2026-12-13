@@ -108,14 +108,7 @@ theorem tk_coord (i : ℕ) {t : ℝ} (ht : 0 ≤ t) (ht1 : t < 1) :
     CCoord C (tk C i t).1 (tk C i t).2 := by
   have hj := tj_lt C i
   unfold tk CCoord
-  split_ifs with h1 h2
-  · exact Or.inl ⟨h1, ht, ht1⟩
-  · rcases eq_or_lt_of_le (show 2 * C.m - tj C i ≤ C.m by omega) with e | e
-    · exact Or.inr ⟨e, rfl⟩
-    · exact Or.inl ⟨e, le_rfl, one_pos⟩
-  · exact Or.inl ⟨by omega, by linarith, by
-      have : 0 < t := lt_of_le_of_ne ht (Ne.symm h2)
-      linarith⟩
+  grind
 
 /-- **The point of a tour position** in chain coordinates. -/
 theorem tour_pt (i : ℕ) (hi : i < 2 * C.m) (t : ℝ) :
@@ -133,14 +126,11 @@ theorem tour_pt (i : ℕ) (hi : i < 2 * C.m) (t : ℝ) :
   have sE3 : ∀ x, C.m ≤ x → sideE C.m x = 2 * C.m - x := fun x hx => by
     unfold sideE
     rcases eq_or_lt_of_le hx with e | e
-    · subst e; simp only [le_refl, ↓reduceIte]; omega
-    · simp [show ¬ x ≤ C.m by omega]
+    · grind
+    · simp_all
   split_ifs with h1 h2
-  · simp only
-    rw [sE1 j h1.le, sE1 (j + 1) (by omega)]
-  · simp only
-    subst h2
-    rw [lerp_zero, lerp_zero, sE3 j (by omega)]
+  · grind
+  · simp_all
   · simp only
     rw [Geometry.lerp_symm, sE3 (j + 1) (by omega), sE3 j (by omega)]
     congr 2; omega
@@ -159,7 +149,7 @@ theorem same_point (hP : C.P.Simple) {i i' : ℕ} (hi : i < 2 * C.m) (hi' : i' <
   split_ifs at hk hτ with h1 h2 h3 h4 h5 h6 h7 h8 <;> simp only at hk hτ
   all_goals first
     | (left
-       have hc : (tj C i : ℝ) = tj C i' := by exact_mod_cast (by omega : tj C i = tj C i')
+       have hc : (tj C i : ℝ) = tj C i' := by exact_mod_cast (by omega)
        linarith)
     | (right
        have hc : (tj C i : ℝ) + tj C i' = 2 * C.m := by
@@ -167,7 +157,7 @@ theorem same_point (hP : C.P.Simple) {i i' : ℕ} (hi : i < 2 * C.m) (hi' : i' <
        linarith)
     | (right
        have hc : (tj C i : ℝ) + tj C i' + 1 = 2 * C.m := by
-         exact_mod_cast (by omega : tj C i + tj C i' + 1 = 2 * C.m)
+         exact_mod_cast (by omega)
        linarith)
     | (exfalso; linarith)
 
@@ -183,9 +173,9 @@ theorem pos_on_chain {p : ℕ} (hp : p < 2 * C.m + 7) {t : ℝ} (ht : 0 ≤ t) (
   · by_cases hl : p = 2 * C.m + 6
     · subst hl
       rcases eq_or_lt_of_le ht with h0 | h0
-      · exact Or.inr ⟨rfl, h0.symm⟩
+      · simp_all
       · exact absurd hx (C.sideWalk_box_pt C.sideBeta (Or.inr ⟨rfl, h0⟩) ht ht1).1
-    · exact Or.inl ⟨by omega, by omega⟩
+    · omega
 
 /-- The closing vertex of the walk is the top, like the first tour vertex. -/
 theorem sidePt_last :

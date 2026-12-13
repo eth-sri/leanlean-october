@@ -61,27 +61,14 @@ theorem key_lt_iff {M : Model} {Q : Polygon} {n : ℕ} {x y : WPos} (hx : NormPo
   · intro h
     rcases lt_trichotomy x.edge y.edge with he | he | he
     · exact Or.inl he
-    · refine Or.inr ⟨he, ?_⟩
-      rw [he] at h
-      have hlt : M.param Q x < M.param Q y := by linarith
-      by_cases hxh : 0 < x.hgt
-      · by_cases hyh : 0 < y.hgt
-        · exact absurd ⟨he, hxh, hyh⟩ hne
-        · rw [py.1 (by omega)] at hlt; linarith
-      · by_cases hyh : 0 < y.hgt
-        · simp [hxh, hyh]
-        · rw [px.1 (by omega), py.1 (by omega)] at hlt; exact absurd hlt (lt_irrefl _)
+    · grind
     · exfalso
       have : (y.edge : ℝ) + 1 ≤ x.edge := by exact_mod_cast he
       linarith
   · rintro (he | ⟨he, hi⟩)
     · have : (x.edge : ℝ) + 1 ≤ y.edge := by exact_mod_cast he
       linarith
-    · rw [he]
-      split_ifs at hi with h1 h2 h2 <;> try omega
-      rw [px.1 (by omega)]
-      have := py.2 h2
-      linarith
+    · grind
 
 /-- The order of two keys is the order of their offsets from `0`. -/
 theorem key_lt_iff_off {M : Model} {Q : Polygon} {x y : WPos} (hx0 : 0 ≤ M.param Q x)
@@ -92,8 +79,7 @@ theorem key_lt_iff_off {M : Model} {Q : Polygon} {x y : WPos} (hx0 : 0 ≤ M.par
     unfold Model.key; have : (0 : ℝ) ≤ x.edge := Nat.cast_nonneg _; linarith
   have k1 : (0 : ℝ) ≤ M.key Q y := by
     unfold Model.key; have : (0 : ℝ) ≤ y.edge := Nat.cast_nonneg _; linarith
-  unfold WalkEmbed.off
-  simp [k0, k1]
+  simp [WalkEmbed.off, k0, k1]
 
 /-! ## The comparison blocks -/
 
@@ -139,17 +125,17 @@ theorem kltB_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) (
   · have ex : Exec P W (kltB eu hu ev hv d z) c _ _ :=
       .ifLtN_false h1 (.ifLtN_false h2 (.ifLtN_true h3 e0))
     refine ⟨_, _, ex, by omega, v0 _ ?_, exec_frameB ex wk⟩
-    rw [hz] at h3; simp only [h3, ↓reduceIte]; split_ifs <;> omega
+    rw [hz] at h3; simp [h3]; split_ifs <;> omega
   by_cases h4 : c.nreg z < c.nreg hv
   · have ex : Exec P W (kltB eu hu ev hv d z) c _ _ :=
       .ifLtN_false h1 (.ifLtN_false h2 (.ifLtN_false h3 (.ifLtN_true h4 e1)))
     refine ⟨_, _, ex, by omega, v1 _ ?_, exec_frameB ex wk⟩
-    rw [hz] at h3 h4; simp only [h4, ↓reduceIte, show ¬ 0 < c.nreg hu from h3]; omega
+    rw [hz] at h3 h4; simp [h4, show ¬ 0 < c.nreg hu from h3]; omega
   · have ex : Exec P W (kltB eu hu ev hv d z) c _ _ :=
       .ifLtN_false h1 (.ifLtN_false h2 (.ifLtN_false h3 (.ifLtN_false h4 e0)))
     refine ⟨_, _, ex, by omega, v0 _ ?_, exec_frameB ex wk⟩
     rw [hz] at h3 h4
-    simp only [show ¬ 0 < c.nreg hv from h4, show ¬ 0 < c.nreg hu from h3, ↓reduceIte]; omega
+    simp [show ¬ 0 < c.nreg hv from h4, show ¬ 0 < c.nreg hu from h3]; omega
 
 /-! ## The selection of the pieces -/
 
@@ -181,36 +167,33 @@ theorem cutK_eq_selT {α : Type} (ka kb kx ky : ℝ) (a b x y : α) {c1 c2 c3 c4
     (h5 : c5 = true ↔ sideInArc kx kb ky) (h6 : c6 = true ↔ kx = ka) :
     cutK ka kb kx ky a b x y =
       (selT true c1 c2 c3 c4 c5 c6).map (fun e => (End.val a b x y e.1, End.val a b x y e.2)) := by
-  unfold cutK selT
-  simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+  simp [cutK, selT, Bool.not_true]
   by_cases q1 : sideInArc kx ky ka
   · have := h1.2 q1
-    simp only [q1, this, ↓reduceIte]
+    simp [q1, this]
     by_cases q2 : sideInArc ka kb ky
     · have := h2.2 q2
-      simp only [q2, this, ↓reduceIte]
+      simp [q2, this]
       by_cases q3 : sideInArc ky kb kx
       · simp [q3, h3.2 q3, End.val]
       · have : c3 = false := by cases c3 <;> simp_all
         simp [q3, this, End.val]
-    · have : c2 = false := by cases c2 <;> simp_all
-      simp [q2, this]
+    · simp_all
   · have e1 : c1 = false := by cases c1 <;> simp_all
-    simp only [q1, e1, ↓reduceIte, Bool.false_eq_true]
+    simp [q1, e1]
     by_cases q4 : sideInArc ka kb kx
-    · simp only [q4, h4.2 q4, ↓reduceIte]
+    · simp [q4, h4.2 q4]
       by_cases q5 : sideInArc kx kb ky
       · simp [q5, h5.2 q5, End.val]
       · have : c5 = false := by cases c5 <;> simp_all
         simp [q5, this, End.val]
     · have e4 : c4 = false := by cases c4 <;> simp_all
-      simp only [q4, e4, ↓reduceIte, Bool.false_eq_true]
+      simp [q4, e4]
       by_cases q6 : kx = ka
-      · simp only [q6, ↓reduceIte, h6.2 q6]
+      · simp [q6, h6.2 q6]
         by_cases q2 : sideInArc ka kb ky
         · simp [q2, h2.2 q2, End.val]
-        · have : c2 = false := by cases c2 <;> simp_all
-          simp [q2, this]
+        · simp_all
       · have e6 : c6 = false := by cases c6 <;> simp_all
         simp [q6, e6, End.val]
 
@@ -279,7 +262,7 @@ theorem putPiece_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W 
   refine ⟨by omega, ?_, fun r hr => ?_, rfl, rfl, rfl, rfl⟩
   · simp only [pieceR, posR, Prod.mk.injEq, WPos.mk.injEq]
     refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;> simp only [upd] <;> split_ifs <;> first | rfl | omega
-  · simp only [upd]; split_ifs <;> first | rfl | omega
+  · grind
 
 theorem selLeaf_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) (hW : 2 ≤ W)
     {L hx hy z N S Cn : ℕ} (hd : SelDisj L hx hy z N S Cn) (hNS : N + 4 ≤ S ∨ S + 4 ≤ N)
@@ -295,8 +278,7 @@ theorem selLeaf_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c
   match tl, htl with
   | [], _ =>
     unfold selLeaf
-    exec_block
-    · omega
+    exec_block_auto
     · refine ⟨by omega, ⟨by simp, by simp, by simp, by simp⟩, fun r h1 _ _ => by simp [upd, h1],
         rfl, rfl, rfl, rfl⟩
   | [p], _ =>
@@ -312,18 +294,16 @@ theorem selLeaf_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c
     have e₂ := Exec.constN (P := P) e₁.wb_right Cn 1 (by omega)
     refine ⟨_, _, .seq e₁ (Exec.block_cons e₂ (Exec.block_nil e₂.wb_right)), by omega,
       ⟨by simp, by simp, fun q hq => ?_, by simp⟩, fun r h1 h2 _ => ?_, m₁, rr₁, rm₁, o₁⟩
-    · simp only [List.map_cons, List.map_nil, List.getElem?_cons_zero, Option.some.injEq] at hq
+    · simp at hq
       subst hq
       rw [← p₁]
-      simp only [pieceR, posR]
-      have : Cn ≠ N ∧ Cn ≠ N + 1 ∧ Cn ≠ N + 2 ∧ Cn ≠ N + 3 := by omega
-      simp [upd, this.1.symm, this.2.1.symm, this.2.2.1.symm, this.2.2.2.symm]
-    · simp only [upd, h1, ↓reduceIte]
-      exact r₁ r h2
+      simp [pieceR, posR]
+      grind
+    · simp_all
   | [p, q], _ =>
     obtain ⟨u, v⟩ := p
     obtain ⟨u', v'⟩ := q
-    obtain ⟨c₁, k₁, e₁, hk₁, p₁, r₁, m₁, rr₁, rm₁, o₁⟩ := putPiece_exec (P := P) c hw (d := N)
+    obtain ⟨c₁, k₁, e₁, hk₁, p₁, r₁, m₁, rr₁, rm₁, o₁⟩ := putPiece_exec c hw (d := N)
       (u := End.regs L hx hy z u) (v := End.regs L hx hy z v)
       (ne u N (Or.inr (Or.inl ⟨le_refl _, by omega⟩))).2
       ⟨(ne v N (Or.inr (Or.inl ⟨le_refl _, by omega⟩))).1,
@@ -346,29 +326,23 @@ theorem selLeaf_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c
       have h2 := ne e (N + 1) (Or.inr (Or.inl ⟨by omega, by omega⟩))
       have h3 := ne e (N + 2) (Or.inr (Or.inl ⟨by omega, by omega⟩))
       have h4 := ne e (N + 3) (Or.inr (Or.inl ⟨by omega, by omega⟩))
-      simp only [posR, WPos.mk.injEq]
-      exact ⟨r₁ _ (by omega), r₁ _ (by omega)⟩
+      simp [posR, WPos.mk.injEq]
+      grind
     refine ⟨_, _, .seq e₁ (.seq e₂ (Exec.block_cons e₃ (Exec.block_nil e₃.wb_right))),
       by omega, ⟨by simp, by simp, fun q hq => ?_, fun q hq => ?_⟩, fun r h1 h2 h3 => ?_,
       m₂.trans m₁, rr₂.trans rr₁, rm₂.trans rm₁, o₂.trans o₁⟩
-    · simp only [List.map_cons, List.map_nil, List.getElem?_cons_zero, Option.some.injEq] at hq
+    · simp at hq
       subst hq
       rw [← p₁]
-      simp only [pieceR, posR, Prod.mk.injEq, WPos.mk.injEq]
-      have : Cn ≠ N ∧ Cn ≠ N + 1 ∧ Cn ≠ N + 2 ∧ Cn ≠ N + 3 := by omega
-      simp only [upd, ↓reduceIte, this.1.symm, this.2.1.symm, this.2.2.1.symm,
-        this.2.2.2.symm]
-      refine ⟨⟨r₂ _ (by omega), r₂ _ (by omega)⟩, r₂ _ (by omega), r₂ _ (by omega)⟩
+      simp [pieceR, posR, WPos.mk.injEq]
+      grind
     · simp only [List.map_cons, List.map_nil, List.getElem?_cons_succ, List.getElem?_cons_zero,
         Option.some.injEq] at hq
       subst hq
       rw [← keep u', ← keep v', ← p₂]
-      simp only [pieceR, posR, Prod.mk.injEq, WPos.mk.injEq]
-      have : Cn ≠ S ∧ Cn ≠ S + 1 ∧ Cn ≠ S + 2 ∧ Cn ≠ S + 3 := by omega
-      simp only [upd, ↓reduceIte, this.1.symm, this.2.1.symm, this.2.2.1.symm,
-        this.2.2.2.symm, and_self]
-    · simp only [upd, h1, ↓reduceIte]
-      rw [r₂ r h3, r₁ r h2]
+      simp [pieceR, posR, WPos.mk.injEq]
+      grind
+    · simp_all
 
 /-- The pieces of the selection, as walk positions read in `c`. -/
 def selPos (c : Config) (L hx hy z : ℕ) (tl : List (End × End)) : List (WPos × WPos) :=
@@ -415,7 +389,7 @@ theorem selB_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) (
           (.ifLtN_false (fun h' => q2 ((t b2).1 h')) ex)), by omega, ?_⟩
         rw [d1, d2]; exact h
     · have d1 : decide (c.nreg c1 = 1) = false := by simp [q1]
-      have n1 : ¬ c.nreg z < c.nreg c1 := fun h' => q1 ((t b1).1 h')
+      have n1 : ¬ c.nreg z < c.nreg c1 := by omega
       by_cases q4 : c.nreg c4 = 1
       · have d4 : decide (c.nreg c4 = 1) = true := by simp [q4]
         by_cases q5 : c.nreg c5 = 1
@@ -430,7 +404,7 @@ theorem selB_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) (
             (.ifLtN_false (fun h' => q5 ((t b5).1 h')) ex))), by omega, ?_⟩
           rw [d1, d4, d5]; exact h
       · have d4 : decide (c.nreg c4 = 1) = false := by simp [q4]
-        have n4 : ¬ c.nreg z < c.nreg c4 := fun h' => q4 ((t b4).1 h')
+        have n4 : ¬ c.nreg z < c.nreg c4 := by omega
         by_cases q6 : c.nreg c6 = 1
         · have d6 : decide (c.nreg c6 = 1) = true := by simp [q6]
           by_cases q2 : c.nreg c2 = 1
@@ -494,12 +468,12 @@ theorem kltSeq_exec {P : Polygon} {W : ℕ} (hW : 1 ≤ W) (z : ℕ) :
       · obtain ⟨a1, a2, a3, a4⟩ := hin u (List.mem_cons_of_mem _ hu')
         simp only [cmpOuts, List.map_cons, List.mem_cons, not_or] at a1 a2 a3 a4 ⊢
         exact ⟨a1.2, a2.2, a3.2, a4.2⟩
-    obtain ⟨c₁, k₁, e₁, hk₁, b₁, f₁⟩ := kltB_exec (P := P) c hw hW eu hu ev hv d z hz
+    obtain ⟨c₁, k₁, e₁, hk₁, b₁, f₁⟩ := kltB_exec c hw hW eu hu ev hv d z hz
     have hzd : z ≠ d := by
       intro h; apply hzo; rw [h]; simp [cmpOuts]
     have z₁ : c₁.nreg z = 0 := by
       have g : Bone d z = false := by simp [Bone, hzd]
-      rw [f₁.1 z g]; exact hz
+      rwa [f₁.1 z g]
     obtain ⟨c₂, k₂, e₂, hk₂, b₂, f₂⟩ := kltSeq_exec hW z t c₁ e₁.wb_right z₁ hok
     have keep1 : ∀ r, r ∉ cmpOuts ((eu, hu, ev, hv, d) :: t) → c₂.nreg r = c.nreg r := by
       intro r hr
@@ -508,23 +482,23 @@ theorem kltSeq_exec {P : Polygon} {W : ℕ} (hW : 1 ≤ W) (z : ℕ) :
         simp only [Bouts, List.contains_eq_mem, decide_eq_false_iff_not]; exact hr.2
       have g1 : Bone d r = false := by simp [Bone, hr.1]
       rw [f₂.1 r g2, f₁.1 r g1]
-    refine ⟨c₂, _, .seq e₁ e₂, by simp only [List.length_cons]; omega, fun u hu' => ?_, ?_⟩
+    refine ⟨c₂, _, .seq e₁ e₂, by simp; omega, fun u hu' => ?_, ?_⟩
     · rcases List.mem_cons.1 hu' with rfl | hu'
       · refine b₁.of_eq (f₂.1 _ ?_)
-        simp only [Bouts, List.contains_eq_mem, decide_eq_false_iff_not]; exact hd
+        simp [Bouts]; exact hd
       · have := b₂ u hu'
         obtain ⟨a1', a2', a3', a4'⟩ := hin u (List.mem_cons_of_mem _ hu')
-        simp only [cmpOuts, List.map_cons, List.mem_cons, not_or] at a1' a2' a3' a4'
+        simp [cmpOuts] at a1' a2' a3' a4'
         rwa [f₁.1 _ (by simp [Bone, a1'.1]), f₁.1 _ (by simp [Bone, a2'.1]),
           f₁.1 _ (by simp [Bone, a3'.1]), f₁.1 _ (by simp [Bone, a4'.1])] at this
     · refine ⟨fun r hr => ?_, fun r hr => ?_, f₂.2.2.1.trans f₁.2.2.1,
         f₂.2.2.2.1.trans f₁.2.2.2.1, f₂.2.2.2.2.trans f₁.2.2.2.2⟩
-      · simp only [Bouts, List.contains_eq_mem, decide_eq_false_iff_not] at hr
+      · simp [Bouts] at hr
         exact keep1 r hr
       · simp only [Bouts, List.contains_eq_mem, decide_eq_false_iff_not, cmpOuts,
           List.map_cons, List.mem_cons, not_or] at hr
         have g2 : Bouts t r = false := by
-          simp only [Bouts, List.contains_eq_mem, decide_eq_false_iff_not]; exact hr.2
+          simp [Bouts]; exact hr.2
         have g1 : Bone d r = false := by simp [Bone, hr.1]
         rw [f₂.2.1 r g2, f₁.2.1 r g1]
 

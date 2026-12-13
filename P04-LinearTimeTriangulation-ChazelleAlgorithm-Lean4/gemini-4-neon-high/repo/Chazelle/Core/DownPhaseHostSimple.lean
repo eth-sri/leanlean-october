@@ -1,6 +1,7 @@
 module
 
 public import Chazelle.Core.DownPhaseHostGap
+public import Chazelle.Core.NFBuildGeom
 public import Chazelle.Core.WalkEmbed
 public import Mathlib.Data.List.GetD
 
@@ -35,100 +36,7 @@ open Chazelle.Geometry (lerp lerp_fst lerp_snd point_ext lerp_mem_segment)
 
 variable {M : Model}
 
-/-- **Every region is faced at a non-cut position inside a walk edge** (`WalkAx.exists_faces`
-with the non-cut property: the position is at a height that is no chord height). -/
-theorem exists_faces_nc (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm) (hfin : F.Finite)
-    {U : Set Point} (hU : U ∈ M.regions F) :
-    ∃ (p : ℕ) (t : ℝ), p < M.W.n ∧ 0 < t ∧ t < 1 ∧ ¬ M.IsCut F (p + t) ∧ M.Faces p t U := by
-  have hsys := hM.sys F hF hfin
-  have hUo : IsOpen U := hsys.regionsIn_open subset_rfl hU
-  obtain ⟨z₀, hz₀⟩ := Chazelle.Chain.regionsIn_nonempty hU
-  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 hUo z₀ hz₀
-  -- a point of `U` at a generic height
-  set B : Set ℝ := {y | ∃ i < M.W.n, (M.W.vtx i).2 = y} ∪ {y | ∃ c ∈ F, ∃ x ∈ c, x.2 = y}
-    with hB
-  have hBfin : B.Finite := by
-    refine Set.Finite.union ?_ (WalkAx.finite_chord_heights hsys)
-    have : {y | ∃ i < M.W.n, (M.W.vtx i).2 = y} = (fun i => (M.W.vtx i).2) '' Iio M.W.n := by
-      ext y; simp [mem_Iio]
-    rw [this]; exact (finite_Iio _).image _
-  obtain ⟨y, hyI, hyB⟩ := ((Ioo_infinite (lt_add_of_pos_right z₀.2 hr)).sdiff hBfin).nonempty
-  set z : Point := (z₀.1, y) with hz
-  have hzU : z ∈ U := by
-    apply hball
-    rw [mem_ball, Prod.dist_eq, Real.dist_eq, Real.dist_eq]
-    simp only [hz, sub_self, abs_zero]
-    rw [max_lt_iff, abs_of_pos (by linarith [hyI.1])]
-    exact ⟨hr, by linarith [hyI.2]⟩
-  have hUfree : U ⊆ freeIn M.D F := Chazelle.Chain.regionsIn_subset hU
-  have hzD : z ∈ M.D := (hUfree hzU).1
-  have hzv : ∀ i < M.W.n, z.2 ≠ (M.W.vtx i).2 := fun i hi h => hyB (Or.inl ⟨i, hi, h.symm⟩)
-  have hzc : ∀ x : Point, x.2 = y → x ∉ ⋃₀ F := by
-    rintro x hx ⟨c, hc, hxc⟩
-    exact hyB (Or.inr ⟨c, hc, x, hxc, hx⟩)
-  obtain ⟨s, hs, hseg, p, hp, t, ht, hq, hup⟩ := hM.reach z hzD hzv
-  set q : Point := (z.1 + s, z.2) with hqdef
-  -- the segment from `z` to `q` (half-open) is in `U`
-  set L := (fun s' : ℝ => ((z.1 + s', z.2) : Point)) '' Ico 0 s with hL
-  have hLc : IsPreconnected L :=
-    isPreconnected_Ico.image _ (by fun_prop : Continuous fun s' : ℝ => ((z.1 + s', z.2) : Point)).continuousOn
-  have hLF : L ⊆ freeIn M.D F := by
-    rintro _ ⟨s', hs', rfl⟩
-    exact ⟨hseg s' hs', hzc _ rfl⟩
-  have hzL : z ∈ L := ⟨0, ⟨le_rfl, hs⟩, by simp [hz]⟩
-  have hLU : L ⊆ U := by
-    rw [Chazelle.Chain.regionsIn_eq_component hU hzU]
-    exact hLc.subset_connectedComponentIn hzL hLF
-  -- a half-disk on the left of the edge at `q` is free
-  have hqF : q ∉ ⋃₀ F := hzc q rfl
-  obtain ⟨r₁, hr₁, hb₁⟩ := Metric.isOpen_iff.1 (hsys.isClosed_sUnion subset_rfl).isOpen_compl q hqF
-  obtain ⟨r₂, hr₂, hcl⟩ := hM.clean p hp t ht.1.le ht.2
-  have hne := hM.nd p hp
-  set u := M.W.vtx p
-  set v := M.W.vtx ((p + 1) % M.W.n)
-  set H : Set Point := ball q (min r₁ r₂) ∩ {x | 0 < 1 * det u v x} with hH
-  have hHc : IsPreconnected H := ((convex_ball _ _).inter (convex_det_pos _ _ 1)).isPreconnected
-  have hHF : H ⊆ freeIn M.D F := by
-    rintro x ⟨hx1, hx2⟩
-    simp only [mem_ofPred_eq, one_mul] at hx2
-    refine ⟨?_, hb₁ (ball_subset_ball (min_le_left _ _) hx1)⟩
-    by_contra hxD
-    refine hcl x ?_ hxD ?_
-    · rw [hq]; exact ball_subset_ball (min_le_right _ _) hx1
-    · rw [sideLeft_edge hne ht]; exact hx2
-  -- a point of the segment lies in the half-disk
-  have hq0 : det u v q = 0 := by
-    rw [← hq]; exact Geometry.det_lerp_self _ _ _
-  set ε := min (min r₁ r₂) s / 2 with hε
-  have hε0 : 0 < ε := by rw [hε]; have := lt_min (lt_min hr₁ hr₂) hs; linarith
-  have hεr : ε < min r₁ r₂ := by rw [hε]; have := min_le_left (min r₁ r₂) s; linarith
-  have hεs : ε < s := by rw [hε]; have := min_le_right (min r₁ r₂) s; linarith
-  have hw : ((z.1 + (s - ε), z.2) : Point) ∈ H := by
-    refine ⟨?_, ?_⟩
-    · rw [mem_ball, Prod.dist_eq, Real.dist_eq, Real.dist_eq]
-      simp only [hqdef, sub_self, abs_zero]
-      rw [max_lt_iff, show z.1 + (s - ε) - (z.1 + s) = -ε by ring, abs_neg, abs_of_pos hε0]
-      exact ⟨hεr, lt_of_le_of_lt le_rfl (lt_min (lt_min hr₁ hr₂) hr₂ |>.trans_le (min_le_left _ _))⟩
-    · simp only [mem_ofPred_eq, one_mul]
-      have e : det u v ((z.1 + (s - ε), z.2) : Point) = det u v q + ε * (v.2 - u.2) := by
-        simp only [hqdef, det]; ring
-      rw [e, hq0]
-      have : 0 < v.2 - u.2 := by linarith
-      nlinarith
-  have hwL : ((z.1 + (s - ε), z.2) : Point) ∈ L := ⟨s - ε, ⟨by linarith, by linarith⟩, rfl⟩
-  have hHU : H ⊆ U := by
-    rw [Chazelle.Chain.regionsIn_eq_component hU (hLU hwL)]
-    exact hHc.subset_connectedComponentIn hw hHF
-  refine ⟨p, t, hp, ht.1, ht.2, ?_, ?_⟩
-  · rintro ⟨c, hc, p', t', hA', heq⟩
-    obtain ⟨rfl, rfl⟩ := key_inj ht.1.le ht.2 hA'.2.1 hA'.2.2.1 heq
-    exact hyB (Or.inr ⟨c, hc, _, hA'.2.2.2.1, by rw [hq]⟩)
-  filter_upwards [hM.eventually_offset_left hp ht (lt_min hr₁ hr₂)] with δ hδ
-  apply hHU
-  refine ⟨by rw [← hq]; exact hδ.1, ?_⟩
-  simp only [mem_ofPred_eq, one_mul]
-  rw [← sideLeft_edge hne ht]
-  exact hδ.2
+abbrev exists_faces_nc := @WalkAx.exists_faces_nc
 
 /-! ## Walk points of keys -/
 
@@ -157,9 +65,9 @@ theorem arcEdge_of_noVertex (W : Polygon) {a b : ℝ} (ha0 : 0 ≤ a) (han : a <
     (hbn : b < W.n) (_hab : a ≠ b) (hnv : ∀ k : ℕ, k < W.n → ¬ sideInArc a b k) :
     ∀ z ∈ Chazelle.segment (hostPt W a) (hostPt W b), ∃ p, p < W.n ∧ ∃ t : ℝ, 0 ≤ t ∧ t < 1 ∧
       z = sidePt W p t ∧ (if a < b then a ≤ p + t ∧ p + t ≤ b else a ≤ p + t ∨ p + t ≤ b) := by
-  set p := ⌊a⌋₊ with hpdef
-  have hp : (p : ℝ) ≤ a := Nat.floor_le ha0
-  have hp1 : a < p + 1 := Nat.lt_floor_add_one a
+  set p := ⌊a⌋₊
+  have hp := Nat.floor_le ha0
+  have hp1 := Nat.lt_floor_add_one a
   have hpn : p < W.n := by
     have : (p : ℝ) < W.n := lt_of_le_of_lt hp han
     exact_mod_cast this
@@ -190,7 +98,7 @@ theorem arcEdge_of_noVertex (W : Polygon) {a b : ℝ} (ha0 : 0 ≤ a) (han : a <
           Nat.mod_eq_of_lt hk]
     · have hb0' : b = 0 := by
         by_contra h
-        have hbpos : 0 < b := lt_of_le_of_ne hb0 (Ne.symm h)
+        have hbpos := lt_of_le_of_ne hb0 (Ne.symm h)
         apply hnv 0 (by omega)
         unfold sideInArc; rw [ite_eq_right hlt]; right; simpa using hbpos
       have hpn1 : p + 1 = W.n := by
@@ -208,14 +116,11 @@ theorem arcEdge_of_noVertex (W : Polygon) {a b : ℝ} (ha0 : 0 ≤ a) (han : a <
   have hlerp : lerp (sidePt W p (a - p)) (sidePt W p t'') s =
       sidePt W p (a - p + s * (t'' - (a - p))) := lerp_lerp _ _ _ _ _
   rw [hlerp]
-  set u := a - p + s * (t'' - (a - p)) with hu
+  set u := a - p + s * (t'' - (a - p))
   have hu0 : a - p ≤ u := by nlinarith
   have hu1 : u ≤ t'' := by nlinarith
   rcases (hu1.trans ht''1).lt_or_eq with hlt1 | heq1
-  · refine ⟨p, hpn, u, by linarith, hlt1, rfl, ?_⟩
-    split_ifs at hkey ⊢ with hab'
-    · rw [hkey]; constructor <;> linarith
-    · left; linarith
+  · grind
   · have ht1 : t'' = 1 := le_antisymm ht''1 (heq1 ▸ hu1)
     refine ⟨(p + 1) % W.n, Nat.mod_lt _ (by omega), 0, le_rfl, one_pos, ?_, ?_⟩
     · rw [heq1, sidePt_one, Chazelle.Chain.sidePt_zero]
@@ -224,7 +129,7 @@ theorem arcEdge_of_noVertex (W : Polygon) {a b : ℝ} (ha0 : 0 ≤ a) (han : a <
           have : ((p + 1 : ℕ) : ℝ) < W.n := by push_cast; linarith
           exact_mod_cast this
         rw [Nat.mod_eq_of_lt hk, hkey, ht1]; push_cast; constructor <;> linarith
-      · rw [hkey.2.1, Nat.mod_self, hkey.1]; right; simp
+      · simp_all
 
 /-! ## Sorted keys -/
 
@@ -279,8 +184,7 @@ theorem pair_ne {N i j : ℕ} (hN : 3 ≤ N) (hi : i < N) (hj : j < N) (hij : i 
     rcases Nat.lt_or_ge (k + 1) N with h | h
     · exact Or.inl ⟨h, Nat.mod_eq_of_lt h⟩
     · exact Or.inr ⟨by omega, by rw [show k + 1 = N by omega, Nat.mod_self]⟩
-  rcases hs i hi with ⟨hi1, ei⟩ | ⟨hi1, ei⟩ <;> rcases hs j hj with ⟨hj1, ej⟩ | ⟨hj1, ej⟩ <;>
-    rw [ei] at h1 h2 <;> rw [ej] at h2 <;> omega
+  grind
 
 /-! ## The host polygon of a region of the interior model -/
 
@@ -353,7 +257,7 @@ theorem three_le (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q F) (hne
     have hWb : M.W.boundary = Q.boundary := (FactsInterior.interiorWalk_spec hQ).2.1
     rw [hWb] at hbd
     exact hmidD.2 hbd
-  · exact ⟨l, hl, r, hrk, _, hf, hlr, Ne.symm hfl, Ne.symm hfr⟩
+  · grind
 
 /-- **H1: the host polygon of a region of an interior submap is simple.**  For a simple polygon
 `Q`, a nonempty chord family `F` of the interior model and a region `U` of `F`, the walk points
@@ -388,12 +292,7 @@ theorem hostPts_simple (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q F
     exact Finset.two_lt_card.2 ⟨x, by simpa using hx, y, by simpa using hy, z, by simpa using hz,
       hxy, hxz, hyz⟩
   set κ : ℕ → ℝ := fun i => L.getD i 0 with hκ
-  have hinj : ∀ i j, i < N → j < N → κ i = κ j → i = j := by
-    intro i j hi hj h
-    by_contra hne'
-    rcases Nat.lt_or_gt_of_ne hne' with h' | h'
-    · exact absurd h (hmono i j h' hj).ne
-    · exact absurd h.symm (hmono j i h' hi).ne
+  have hinj : ∀ i j, i < N → j < N → κ i = κ j → i = j := by simp_all
   have hκmem : ∀ i, i < N → κ i ∈ hostKeys M F U := by
     intro i hi
     rw [← hmemL]; simp only [hκ]; rw [List.getD_eq_getElem _ _ hi]; exact List.getElem_mem hi
@@ -401,7 +300,7 @@ theorem hostPts_simple (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q F
   have hVlen : (hostPts M F U).length = N := by simp [hostPts, hLdef, hN]
   have hVget : ∀ i, i < N → (hostPts M F U).getD i (0, 0) = hostPt M.W (κ i) := by
     intro i hi
-    have hi' : i < (hostPts M F U).length := by rw [hVlen]; exact hi
+    have hi' : i < (hostPts M F U).length := by omega
     rw [List.getD_eq_getElem _ _ hi']
     simp only [hostPts, List.getElem_map, hκ]
     rw [List.getD_eq_getElem _ _ hi]
@@ -481,10 +380,8 @@ theorem hostPts_simple (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q F
   · intro i hi
     rw [hVlen] at hi
     have hb := hostKeys_bounds (hκmem i hi)
-    show 0 ≤ κ i - ⌊κ i⌋₊
     linarith [Nat.floor_le hb.1]
   · intro i _
-    show κ i - ⌊κ i⌋₊ < 1
     linarith [Nat.lt_floor_add_one (κ i)]
   · intro i hi
     rw [hVlen] at hi

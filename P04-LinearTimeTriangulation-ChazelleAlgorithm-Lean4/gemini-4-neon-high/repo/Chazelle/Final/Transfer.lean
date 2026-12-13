@@ -38,7 +38,7 @@ open Chazelle.Mountain (IsMountain ylexLT ylexLE orient orient_eq sign_eq_or_eq_
 /-- The node wedge test reads only orientation signs, which the shear preserves. -/
 theorem nodeWedge_shear (ε : ℝ) (P : Polygon) : nodeWedge (shear ε P) = nodeWedge P := by
   funext σ S z w
-  simp only [nodeWedge, wedgeTest, shear_vtx, det_shearPt]
+  simp [nodeWedge, wedgeTest, shear_vtx, det_shearPt]
 
 /-- The copy search is the same on `P` and on `shear ε P`. -/
 theorem findCopy_shear (ε : ℝ) (P : Polygon) : findCopy (shear ε P) = findCopy P := by
@@ -49,7 +49,7 @@ theorem findCopy_shear (ε : ℝ) (P : Polygon) : findCopy (shear ε P) = findCo
 /-- One splitting step is the same on `P` and on `shear ε P`. -/
 theorem step_shear (ε : ℝ) (P : Polygon) : step (shear ε P) = step P := by
   funext σ S d
-  simp only [step, findCopy_shear]
+  simp [step, findCopy_shear]
 
 /-- **The linked-structure run is the same on `P` and on `shear ε P`.** -/
 theorem runState_shear (ε : ℝ) (P : Polygon) (σ : ℝ) (S : LState) (D : List (ℕ × ℕ)) :
@@ -66,13 +66,13 @@ theorem subPoly_shear (ε : ℝ) (P : Polygon) (l : List ℕ) :
   congr 1
   apply List.map_congr_left
   intro x _
-  simp only [Function.comp, ← shear_vtx]
+  simp [Function.comp, ← shear_vtx]
   rfl
 
 /-- Rotation commutes with the shear. -/
 theorem rotate_shear (ε : ℝ) (R : Polygon) (s : ℕ) :
     (shear ε R).rotate s = shear ε (R.rotate s) := by
-  have hn : (shear ε R).n = R.n := shear_n ε R
+  have hn := shear_n ε R
   unfold Polygon.rotate
   rw [hn]
   simp only [shear_vtx]
@@ -114,10 +114,9 @@ theorem mountain_transfer {ε : ℝ} {P : Polygon} (hag : YlexAgree P (shear ε 
       IsMountain ((subPoly (shear ε P) l.reverse).rotate s)) :
     ∃ s, IsMountain ((subPoly P l).rotate s) ∨ IsMountain ((subPoly P l.reverse).rotate s) := by
   obtain ⟨s, h | h⟩ := h
-  · rw [subPoly_shear, rotate_shear] at h
-    exact ⟨s, Or.inl (isMountain_of_shear hag (vtx_rotate_subPoly hl s) h)⟩
-  · rw [subPoly_shear, rotate_shear] at h
-    exact ⟨s, Or.inr (isMountain_of_shear hag
+  all_goals (rw [subPoly_shear, rotate_shear] at h)
+  · exact ⟨s, Or.inl (isMountain_of_shear hag (vtx_rotate_subPoly hl s) h)⟩
+  · exact ⟨s, Or.inr (isMountain_of_shear hag
       (vtx_rotate_subPoly (fun x hx => hl x (List.mem_reverse.1 hx)) s) h)⟩
 
 /-! ### Weak triangulations -/
@@ -144,93 +143,8 @@ theorem weakTriangulates_shear (ε : ℝ) {R : Polygon} {T : List Polygon.Triang
 
 section Lowest
 
-open Chazelle.Jordan
-open Chazelle.Existence (sector_subset_interior det_ne_zero_of_lexMin)
-open Chazelle.Visibility (transpose transpose_n transpose_vtx transpose_simple
-  mem_transpose_filled_iff)
-open Chazelle.Programs (lexLE)
-open Chazelle.Geometry (lerp det_cyclic)
-open Chazelle.Mountain (det_swap_swap_swap swap_mem_ball_swap_iff orient_eq_of_eventually)
-
-/-- The transposed lowest vertex is lexicographically smallest. -/
-theorem lexMin_transpose {P : Polygon} (hmin : ∀ i < P.n, ylexLE (P.vtx 0) (P.vtx i)) :
-    ∀ i, i < (transpose P).n → lexLE ((transpose P).vtx 0) ((transpose P).vtx i) := by
-  intro i hi
-  rw [transpose_n] at hi
-  rw [transpose_vtx, transpose_vtx]
-  rcases hmin i hi with h | ⟨h1, h2⟩
-  · exact Or.inl h
-  · exact Or.inr ⟨h1, h2⟩
-
-/-- The open sector at a `(y, x)`-smallest vertex `v₀` is interior (generalises
-`Chazelle.Mountain.sector_lowest_subset_interior`). -/
-theorem sector_ylexMin_subset_interior {P : Polygon} (hP : P.Simple)
-    (hmin : ∀ i < P.n, ylexLE (P.vtx 0) (P.vtx i)) {σ : ℝ} (hσ : σ = 1 ∨ σ = -1)
-    (hpos : 0 < σ * det (P.vtx (P.n - 1)) (P.vtx 0) (P.vtx 1)) :
-    ∃ r > 0, ∀ y ∈ ball (P.vtx 0) r,
-      0 < σ * det (P.vtx (P.n - 1)) (P.vtx 0) y → 0 < σ * det (P.vtx 0) (P.vtx 1) y →
-        y ∈ P.filled \ P.boundary := by
-  set T := transpose P with hTdef
-  have hT : T.Simple := transpose_simple hP
-  have hTn : T.n = P.n := transpose_n P
-  have hσ' : -σ = 1 ∨ -σ = -1 := by rcases hσ with rfl | rfl <;> norm_num
-  have hposT : 0 < (-σ) * det (T.vtx (T.n - 1)) (T.vtx 0) (T.vtx 1) := by
-    rw [hTn, hTdef, transpose_vtx, transpose_vtx, transpose_vtx, det_swap_swap_swap]
-    linarith
-  obtain ⟨r, hr, hsec⟩ := sector_subset_interior hT (lexMin_transpose hmin) hσ' hposT
-  refine ⟨r, hr, fun y hy h1 h2 => ?_⟩
-  have := hsec y.swap (by rw [hTdef, transpose_vtx, swap_mem_ball_swap_iff]; exact hy)
-    (by rw [hTn, hTdef, transpose_vtx, transpose_vtx, det_swap_swap_swap]; linarith)
-    (by rw [hTdef, transpose_vtx, transpose_vtx, det_swap_swap_swap]; linarith)
-  rw [Set.mem_sdiff, mem_transpose_filled_iff, Chazelle.Visibility.mem_transpose_boundary_iff,
-    Prod.swap_swap] at this
-  exact this
-
-/-- **The orientation is the sign of the corner at a `(y, x)`-smallest vertex `0`**
-(generalises `Chazelle.Mountain.mountain_orient_det`). -/
-theorem orient_det_pos_of_ylexMin0 {P : Polygon} (hP : P.Simple)
-    (hmin : ∀ i < P.n, ylexLE (P.vtx 0) (P.vtx i)) :
-    0 < orient P * det (P.vtx (P.n - 1)) (P.vtx 0) (P.vtx 1) := by
-  have hn := simple_three_le hP
-  have hdet : det (P.vtx (P.n - 1)) (P.vtx 0) (P.vtx 1) ≠ 0 := by
-    have := det_ne_zero_of_lexMin (transpose_simple hP) (lexMin_transpose hmin)
-    rw [transpose_n, transpose_vtx, transpose_vtx, transpose_vtx, det_swap_swap_swap] at this
-    intro h; apply this; rw [h, neg_zero]
-  obtain ⟨σ, hσ, hpos⟩ : ∃ σ : ℝ, (σ = 1 ∨ σ = -1) ∧
-      0 < σ * det (P.vtx (P.n - 1)) (P.vtx 0) (P.vtx 1) := by
-    rcases lt_or_gt_of_ne hdet with h | h
-    · exact ⟨-1, Or.inr rfl, by linarith⟩
-    · exact ⟨1, Or.inl rfl, by linarith⟩
-  obtain ⟨r, hr, hsec⟩ := sector_ylexMin_subset_interior hP hmin hσ hpos
-  set u := P.vtx (P.n - 1) with hu
-  set v := P.vtx 0 with hv
-  set w := P.vtx 1 with hw
-  have huv : u ≠ v := simple_vtx_ne hP (by omega) (by omega) (by omega)
-  have hsq := sqLen_pos huv
-  have hσ2 : σ * σ = 1 := by rcases hσ with rfl | rfl <;> norm_num
-  have hW : IsOpen (ball v r ∩ {x | 0 < σ * det v w x}) := isOpen_ball.inter (isOpen_det_pos v w σ)
-  have hev : ∀ᶠ s in 𝓝[>] (0 : ℝ), lerp u v (1 - s) ∈ ball v r ∩ {x | 0 < σ * det v w x} ∧
-      s ∈ Ioo (0 : ℝ) 1 := by
-    filter_upwards [(tendsto_lerp_one_sub u v).eventually (isOpen_ball.mem_nhds (mem_ball_self hr)),
-      Ioo_mem_nhdsGT (zero_lt_one' ℝ)] with s hs hs01
-    refine ⟨⟨hs, ?_⟩, hs01⟩
-    show 0 < σ * det v w (lerp u v (1 - s))
-    rw [Geometry.det_lerp, Geometry.det_self_outer, det_cyclic]
-    nlinarith [mul_pos hs01.1 hpos]
-  obtain ⟨s, hsW, hs01⟩ := hev.exists
-  have hsucc : (P.n - 1 + 1) % P.n = 0 := by rw [Nat.sub_add_cancel (by omega), Nat.mod_self]
-  have hor : orient P = σ := by
-    apply orient_eq_of_eventually hP (i := P.n - 1) (by omega) (t := 1 - s)
-      ⟨by linarith [hs01.2], by linarith [hs01.1]⟩ hσ
-    rw [hsucc, ← hu, ← hv]
-    filter_upwards [eventually_offset_mem σ hW hsW, self_mem_nhdsWithin] with δ hδ hδ0
-    have hδ0' : (0 : ℝ) < δ := hδ0
-    refine (hsec _ hδ.1 ?_ hδ.2).1
-    show 0 < σ * det u v (offset u v (1 - s) (σ * δ))
-    rw [det_offset, show σ * (σ * δ * sqLen u v) = (σ * σ) * (δ * sqLen u v) by ring, hσ2, one_mul]
-    exact mul_pos hδ0' hsq
-  rw [hor]
-  exact hpos
+open Chazelle.Jordan (simple_three_le)
+open Chazelle.Mountain (orient_det_pos_of_ylexMin0)
 
 /-- **The orientation from any `(y, x)`-smallest vertex `k`**:
 `0 < orient P * det v_{k-1} v_k v_{k+1}` (indices modulo `n`). -/
@@ -257,9 +171,8 @@ theorem orient_det_pos_of_ylexMin {P : Polygon} (hP : P.Simple) {k : ℕ} (hk : 
   have hor : orient P = orient R := by
     refine Chazelle.Mountain.orient_eq_of_filled_subset hRs hP (i := 0) (j := k) (by omega) hk
       hv0 ?_ (by rw [hR, Chazelle.Existence.filled_rotate])
-    rw [hRn, Nat.zero_add, Nat.mod_eq_of_lt (by omega : 1 < P.n), hv1]
-  rw [hor, ← hv0, ← hv1, ← hvl]
-  exact h
+    rw [hRn, Nat.zero_add, Nat.mod_eq_of_lt (by omega), hv1]
+  rwa [hor, ← hv0, ← hv1, ← hvl]
 
 /-- **The orientation as a computable sign.**  If `k` is a `(y, x)`-smallest vertex and `σ`
 is `1` when the corner determinant at `k` is positive and `-1` otherwise, then

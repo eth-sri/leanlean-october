@@ -53,7 +53,6 @@ theorem sortTask : SortTask := by
   generalize hXd : (S + 1) * (Nat.clog 2 (S + 1) + 1) = XX at hY hX1 hroom ⊢
   generalize hYd : S * (Nat.clog 2 S + 1) = Y at hY hsc
   clear hXd hYd
-  have hw := hI.hw
   obtain ⟨k0, k1, -, -, -, -, -⟩ := E.hK.fix hI
   have hgw : c.nreg cGW = gW J := E.gw' hI
   obtain ⟨hG, hWh, hwf, ⟨H, hC, -⟩, -, hWm⟩ := E.ctxW' hI
@@ -64,7 +63,7 @@ theorem sortTask : SortTask := by
     ssCmp_ok hG hWh hwf hC hWm h11 hRB (fun i hi => (hrec i hi).1) hgn
   -- 1. the indices
   obtain ⟨c₁, k₁, e₁, hk₁, a₁, q0₁, qB₁, t₁, m₁, r₁, rr₁, rm₁, o₁⟩ :=
-    ssIdx_exec (P := P) hw k1 (by omega)
+    ssIdx_exec (P := P) hI.hw k1 (by omega)
   have kr₁ : ∀ r, 240000 ≤ r → r < 250000 → r < sw 3000 ∨ sw 3003 < r →
       c₁.nreg r = c.nreg r := fun r h1 h2 h3 =>
     r₁ r (by unfold ALLOC; omega) (by sshSrt) (by sshSrt) (by sshSrt) (by sshSrt)
@@ -98,7 +97,7 @@ theorem sortTask : SortTask := by
   obtain ⟨c₃, k₃, e₃, hk₃, ⟨p1, p2, pperm, ppair⟩, fr₃⟩ :=
     sort_meets (cmp := ssCmp) bSort_not_ssBc 12000 (fun _ _ _ d => SsCtx J d2 RB S A m₀ d)
       (fun _ _ => ssLe P J m₀ RB S) P W c₂ e₂.wb_right
-      ⟨ctx₂, hcmp, ssCtx_stable (by rw [A₂]; omega), ssLe_trans, ssLe_total,
+      ⟨ctx₂, hcmp, ssCtx_stable (by omega), ssLe_trans, ssLe_total,
         by show c₂.nreg 30003 + c₂.nreg 30004 ≤ c₂.nreg ALLOC; rw [v3, v4, A₂]⟩ hsortroom
   have hk₃' : k₃ ≤ 12030 * (Y + 1) := by
     have : k₃ ≤ sortCost 12000 (c₂.nreg 30004) := hk₃
@@ -115,8 +114,8 @@ theorem sortTask : SortTask := by
     have := pperm; rw [show rd c₂ bSort 4 = S from v4] at this; rw [hLr] at this; exact this
   have ppair' : L.Pairwise fun a b => ssLe P J m₀ RB S a b = true := by
     have := ppair; rw [show rd c₂ bSort 4 = S from v4] at this; exact this
-  have hLm : ∀ x ∈ L, x < S := fun x hx => List.mem_range.1 (pperm'.mem_iff.1 hx)
-  have hLlen : L.length = S := by rw [hL, seg_length]
+  have hLm : ∀ x ∈ L, x < S := by grind
+  have hLlen : L.length = S := by simp_all
   have hLs : L.Pairwise (fun x y => KLe (ssKey P J m₀ RB x) (ssKey P J m₀ RB y)) :=
     ppair'.imp_of_mem fun hx hy h => (ssLe_in (hLm _ hx) (hLm _ hy)).1 h
   -- frame of the sort
@@ -124,7 +123,7 @@ theorem sortTask : SortTask := by
     rw [band_sw h1 h2]; decide
   have kr₃ : ∀ r, 240000 ≤ r → r < 250000 → c₃.nreg r = c₂.nreg r := fun r h1 h2 =>
     fr₃.1 r (fb r h1 h2) (by unfold ALLOC; omega)
-  have hB1 : A + S ≤ c₃.nreg ALLOC := le_trans (by rw [A₂]) fr₃.2.2.2.2.2.1
+  have hB1 : A + S ≤ c₃.nreg ALLOC := by omega
   have hB1' : c₃.nreg ALLOC ≤ A + S + k₃ := by have := fr₃.2.2.2.2.2.2; rw [A₂] at this; exact this
   set B1 := c₃.nreg ALLOC with hB1d
   -- 4. the output arrays
@@ -145,8 +144,7 @@ theorem sortTask : SortTask := by
     rw [k₄ srA0 (by ssoSrt) (by ssoSrt) (by ssoSrt) (by ssoSrt) (by ssoSrt) (by ssoSrt) (by ssoSrt),
       kr₃ srA0 (by ssoSrt) (by ssoSrt), r₂ srA0 (by ssoSrt) (by ssoSrt), q0₁]
   have mA₄ : ∀ a, a < A → c₄.nmem a = m₀ a := fun a ha => by
-    show c₃.nmem a = _
-    rw [fr₃.2.2.1 a (by rw [A₂]; omega)]; exact m₁ a ha
+    rw [fr₃.2.2.1 a (by omega)]; exact m₁ a ha
   have ctx₄ : SsCtx J d2 RB S A m₀ c₄ :=
     ⟨kr₄ (sw 2) (by ssoSrt) (by ssoSrt) (by ssoSrt) (by ssoSrt),
       (kr₄ cGW (by simp [cGW, sw]) (by simp [cGW, sw]) (by simp [cGW, sw])
@@ -163,7 +161,6 @@ theorem sortTask : SortTask := by
         fun i hi => absurd hi (by simp), fun i hi => absurd hi (by simp)⟩,
       regs := fun _ _ _ _ => rfl, rr := fun _ _ => rfl, rm := rfl, out := rfl }
   have hLmem : ∀ i, i < S → c₄.nmem (SBv + i) = L.getD i 0 := fun i hi => by
-    show c₃.nmem _ = _
     rw [hL, ss_seg_getD hi]
   -- 5. the dedupe pass
   obtain ⟨c₅, k₅, e₅, hk5a, hk5b, I5⟩ := ssDedup_exec hcmp hLlen hLm hLs hLmem p2' hRB
@@ -178,9 +175,9 @@ theorem sortTask : SortTask := by
     unfold SoR at hS
     simp only [sw] at hS
     have hn : r ≠ sC := by rintro rfl; exact hS (Or.inr (Or.inl (by simp only [sC, sw]; omega)))
-    rw [regs₅ r ho (by simp only [sw]; omega) hn]
+    rw [regs₅ r ho (by simp [sw]; omega) hn]
     by_cases hb : 240000 ≤ r ∧ r < 250000
-    · exact kr₄ r hb.1 hb.2 (by simp only [sw]; omega) (by simp only [sw]; omega)
+    · exact kr₄ r hb.1 hb.2 (by simp [sw]; omega) (by simp [sw]; omega)
     · have nb : ∀ q, 240000 ≤ q → q < 250000 → r ≠ q := fun q h1 h2 h => hb ⟨h ▸ h1, h ▸ h2⟩
       rw [k₄ r (nb _ (by ssoSrt) (by ssoSrt)) (nb _ (by ssoSrt) (by ssoSrt)) (nb _ (by ssoSrt) (by ssoSrt))
           (nb _ (by ssoSrt) (by ssoSrt)) hA (nb _ (by ssoSrt) (by ssoSrt)) (nb _ (by ssoSrt) (by ssoSrt)),
@@ -201,13 +198,13 @@ theorem sortTask : SortTask := by
     fun a ha => ?_, fun a ha => ?_⟩, ⟨fun r hr hrA => ?_, fun r hr => ?_, ?_, ?_, ?_⟩,
     ⟨O, fun i hi => hLm i (hD.sub i hi), hD.inc, fun i hi => ?_, hC₅, ?_, ?_, ?_, ?_, ?_, ?_,
       fun a ha => mem₅' a ha, fun r h1 h2 h3 => kr₅ r h1 h3 h2⟩⟩
-  · simp only [ssSortIn, ssAllocL, List.length_cons, List.length_nil]
+  · simp [ssSortIn, ssAllocL]
     clear * - hk₁' hk₃' hk5b hY hX1
     omega
   · unfold IFix at hq
     rw [kr₅ q (not_oracle_sw (by omega) (by omega)) (by unfold ALLOC; omega) (by
-      unfold SoR; simp only [sw]; omega)]
-    exact hI.hin q (by unfold IFix; omega)
+      unfold SoR; simp [sw]; omega)]
+    exact hI.hin q
   · rw [A₅]; have := hI.hA; omega
   · rw [mem₅' a (by have := hI.hA; omega)]; exact hI.hm a ha
   · rw [rm₅]
@@ -219,7 +216,7 @@ theorem sortTask : SortTask := by
       intro h
       apply hr
       unfold SoR at h
-      simp only [sw] at h
+      simp [sw] at h
       exact sw_io (by omega) (by omega))
   · rw [rr₅ r (fun h => hr (oracle_sub h))]
     show c₃.rreg r = _
@@ -230,7 +227,7 @@ theorem sortTask : SortTask := by
     rw [rr₁]
   · rw [out₅]; show c₃.output = _; rw [fr₃.2.2.2.2.1]; show c₁.output = _; rw [o₁]
   · rw [A₅]; omega
-  · rw [A₅]; simp only [ssSortIn, ssAllocL, List.length_cons, List.length_nil]
+  · rw [A₅]; simp [ssSortIn, ssAllocL]
     clear * - hk₁' hB1' hk5a
     omega
   · -- covering

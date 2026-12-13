@@ -32,7 +32,7 @@ theorem single_ok (e x0 dir pw : ℕ) {c : ℕ} (hc : c + 1 < 2 * C.m + 7) :
     PcOK P C m h γ ⟨⟨c, 0⟩, ⟨c + 1, 0⟩, 0, e, x0, dir, pw⟩ := by
   refine ⟨proper_vtx' P C _, proper_vtx' P C _, by simp; omega, by simp; omega, Or.inl rfl,
     fun _ => ?_, fun h1 => by simp at h1⟩
-  simp only [key_hgt0]
+  simp [key_hgt0]
   exact wt_within (chainModel C) (e := c) (by push_cast; linarith) le_rfl (by push_cast; linarith)
 
 /-- **The grade of a block of weight at most `γ ≤ cap`** is processed and its granularity is
@@ -40,19 +40,17 @@ at most `cutGran γ`. -/
 theorem block_grade {g Λ : ℕ} (hg : 1 ≤ g) (hγ : 2 ^ g ≤ γ) (hcap : γ ≤ 2 ^ (Λ - 1)) :
     g < Λ ∧ gradeGran g ≤ cutGran γ := by
   have h1 : g ≤ Λ - 1 := by
-    have := (Nat.pow_le_pow_iff_right (by norm_num : 1 < 2)).1 (hγ.trans hcap)
+    have := (Nat.pow_le_pow_iff_right (by omega)).1 (hγ.trans hcap)
     exact this
-  have h2 : 2 ≤ 2 ^ g := by
-    calc 2 = 2 ^ 1 := by norm_num
-      _ ≤ 2 ^ g := Nat.pow_le_pow_right (by norm_num) hg
+  have h2 : 2 ≤ 2 ^ g := by grind
   refine ⟨by
     rcases Nat.eq_zero_or_pos Λ with h0 | h0
-    · subst h0; simp at hcap; omega
+    · omega
     · omega, ?_⟩
   unfold cutGran
   apply gradeGran_mono
   have : 2 ^ g ≤ 2 ^ Nat.clog 2 γ := hγ.trans (Nat.le_pow_clog (by norm_num) γ)
-  exact (Nat.pow_le_pow_iff_right (by norm_num : 1 < 2)).1 this
+  exact (Nat.pow_le_pow_iff_right (by omega)).1 this
 
 /-- **A block of an upward stretch** `[q, q + L]` (walk vertices `c + d ↦ Q.vtx (q + d)`). -/
 theorem blockUp_ok {c q L g b e : ℕ} (hwalk : ∀ d, d ≤ L →
@@ -66,8 +64,8 @@ theorem blockUp_ok {c q L g b e : ℕ} (hwalk : ∀ d, d ≤ L →
   have e1 : (b + 1) * 2 ^ g = b * 2 ^ g + 2 ^ g := by ring
   rcases Nat.eq_zero_or_pos g with rfl | hg
   · simp only [pow_zero, lt_irrefl, ite_false]
-    exact single_ok e (b * 1) 1 1 (by simp at e1 hhi; omega)
-  · simp only [hg, ite_true]
+    exact single_ok e (b * 1) 1 1 (by omega)
+  · simp [hg]
     have hγ : 2 ^ g ≤ γ := by omega
     obtain ⟨hΛ, hgran⟩ := block_grade hg hγ hcap
     refine ⟨proper_vtx' P C _, proper_vtx' P C _, by simp; omega, by simp; omega, Or.inr rfl,
@@ -78,7 +76,7 @@ theorem blockUp_ok {c q L g b e : ℕ} (hwalk : ∀ d, d ≤ L →
       have : b * 2 ^ g ≤ P.n - 2 := by omega
       have := (Nat.le_div_iff_mul_le hp).2 this
       omega
-    · simp only [↓reduceIte]
+    · simp
       rw [Nat.add_assoc, hwalk _ (by omega)]
       congr 1; omega
 
@@ -94,8 +92,8 @@ theorem blockDn_ok {c q L g b e : ℕ} (hwalk : ∀ d, d ≤ L →
   have e1 : (b + 1) * 2 ^ g = b * 2 ^ g + 2 ^ g := by ring
   rcases Nat.eq_zero_or_pos g with rfl | hg
   · simp only [pow_zero, lt_irrefl, ite_false]
-    exact single_ok e (b * 1) 0 1 (by simp at e1 hhi; omega)
-  · simp only [hg, ite_true]
+    exact single_ok e (b * 1) 0 1 (by omega)
+  · simp [hg]
     have hγ : 2 ^ g ≤ γ := by omega
     obtain ⟨hΛ, hgran⟩ := block_grade hg hγ hcap
     refine ⟨proper_vtx' P C _, proper_vtx' P C _, by simp; omega, by simp; omega, Or.inr rfl,
@@ -105,7 +103,7 @@ theorem blockDn_ok {c q L g b e : ℕ} (hwalk : ∀ d, d ≤ L →
       have : b * 2 ^ g ≤ P.n - 2 := by omega
       have := (Nat.le_div_iff_mul_le hp).2 this
       omega
-    · simp only [show (0 : ℕ) ≠ 1 by decide, ↓reduceIte]
+    · simp [show (0 : ℕ) ≠ 1 by decide]
       rw [Nat.add_assoc, hwalk _ (by omega)]
       congr 1; omega
 

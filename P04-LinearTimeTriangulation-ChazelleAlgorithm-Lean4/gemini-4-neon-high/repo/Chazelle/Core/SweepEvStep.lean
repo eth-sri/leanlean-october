@@ -43,10 +43,8 @@ theorem f2_cases {S₂ : Set (Set Point)} (_hS₂ : S₂ ⊆ Merge.augChords J.r
     (∃ σ : ℝ, (σ = 1 ∨ σ = -1) ∧ FreeAt J.whole J.right.top σ ∧
       e = Merge.shoot J.whole J.right.top σ) := by
   rcases he with ((⟨c', hc', hfree, rfl⟩ | ⟨c', hc', hfree, rfl⟩) | hsh) | htop
-  · have hc'S : c' ∈ S₂ := by simpa using hc'
-    exact Or.inl ⟨c', hc'S, _, 1, Or.inl ⟨rfl, rfl⟩, hfree, rfl⟩
-  · have hc'S : c' ∈ S₂ := by simpa using hc'
-    exact Or.inl ⟨c', hc'S, _, -1, Or.inr ⟨rfl, rfl⟩, hfree, rfl⟩
+  · grind
+  · grind
   · obtain ⟨σ, hσ, hfree, rfl⟩ := hsh
     exact Or.inr (Or.inl ⟨σ, hσ, (Merge.freeAt_vertex _ _ _).2 hfree, rfl⟩)
   · obtain ⟨σ, hσ, hfree, rfl⟩ := htop
@@ -109,7 +107,7 @@ theorem nonstop_found (hP : J.P.Simple) {Q : Polygon} {S₂ : Set (Set Point)}
           s ⊆ c)) := by
   have hS₂a := hS₂.2.1
   have hS₂f := hS₂.1
-  have hNTV : NoTieV J S₂ := noTieV hP hS₂a
+  have hNTV := noTieV hP hS₂a
   have hLt : (Lst J : ℝ) < oW J (pK + tK) := by linarith
   obtain ⟨c, hc, a, σ, ha, haR, hav, hat, hfree, rfl⟩ := nonstop_cases hS₂a he hns
   have hsub := shoot_sub_end hS₂a hc ha
@@ -117,21 +115,20 @@ theorem nonstop_found (hP : J.P.Simple) {Q : Polygon} {S₂ : Set (Set Point)}
     ⟨s, hs, hsK, hss⟩ | ⟨h, hh, hhK, a', σ', c', V, hc', hV, hVΛ, hT, ha', ha'R, ha'v, ha't,
       hfree', rfl⟩
   · -- a stop chord at the key: it is the other piece of `c`
-    have hne : Merge.shoot J.whole a σ ≠ s := fun h' => hns (h' ▸ hss)
+    have hne : Merge.shoot J.whole a σ ≠ s := by grind
     have hpar := partner_of_parent hP hS₂a hS₂f hNTV he hs hne hc hsub heK hsK hLt
     refine ⟨c, hc, a, σ, ha, haR, hav, hat, hfree, rfl, Or.inr ⟨s, hs, hsK, hss, ?_⟩⟩
     rcases hpar with ⟨-, rfl⟩ | ⟨-, rfl⟩
     · exact shoot_sub_end hS₂a hc (Or.inl ⟨rfl, rfl⟩)
     · exact shoot_sub_end hS₂a hc (Or.inr ⟨rfl, rfl⟩)
   · by_cases hhe : Merge.shoot J.whole a' σ' = Merge.shoot J.whole a σ
-    · rw [← hhe]
-      exact ⟨c', hc', a', σ', ha', ha'R, ha'v, ha't, hfree', rfl, Or.inl ⟨V, hV, hVΛ, hT⟩⟩
+    · grind
     · -- the other piece of `c'`
       have hsub' := shoot_sub_end hS₂a hc' ha'
       have hpar := partner_of_parent hP hS₂a hS₂f hNTV hh he hhe hc' hsub' hhK heK hLt
       rcases hpar with ⟨hf₁, he₁⟩ | ⟨hf₁, he₁⟩
-      · rw [he₁] at hns ⊢
-        obtain ⟨c₂, hc₂, a₂, σ₂, ha₂, ha₂R, ha₂v, ha₂t, hfree₂, he₂⟩ :=
+      all_goals (rw [he₁] at hns ⊢)
+      · obtain ⟨c₂, hc₂, a₂, σ₂, ha₂, ha₂R, ha₂v, ha₂t, hfree₂, he₂⟩ :=
           nonstop_cases hS₂a (he₁ ▸ he) hns
         have hR : Merge.lend c' ∈ J.right.set := by
           by_contra hn
@@ -142,9 +139,8 @@ theorem nonstop_found (hP : J.P.Simple) {Q : Polygon} {S₂ : Set (Set Point)}
         have ht : Merge.lend c' ≠ J.right.top := by
           intro ht; rw [ht] at hf₁ hns
           exact hns (Or.inr ⟨1, Or.inl rfl, hf₁, rfl⟩)
-        exact ⟨c', hc', _, 1, Or.inl ⟨rfl, rfl⟩, hR, hv, ht, hf₁, rfl, Or.inl ⟨V, hV, hVΛ, hT⟩⟩
-      · rw [he₁] at hns ⊢
-        have hR : Merge.rend c' ∈ J.right.set := by
+        grind
+      · have hR : Merge.rend c' ∈ J.right.set := by
           by_contra hn
           exact hns (Or.inl (Or.inr ⟨c', hc', _, -1, Or.inr ⟨rfl, rfl⟩, hn, hf₁, rfl⟩))
         have hv : Merge.rend c' ≠ J.shared := by
@@ -153,7 +149,7 @@ theorem nonstop_found (hP : J.P.Simple) {Q : Polygon} {S₂ : Set (Set Point)}
         have ht : Merge.rend c' ≠ J.right.top := by
           intro ht; rw [ht] at hf₁ hns
           exact hns (Or.inr ⟨-1, Or.inr rfl, hf₁, rfl⟩)
-        exact ⟨c', hc', _, -1, Or.inr ⟨rfl, rfl⟩, hR, hv, ht, hf₁, rfl, Or.inl ⟨V, hV, hVΛ, hT⟩⟩
+        grind
 
 /-- The right stretch is not empty. -/
 theorem Lst_pos (J : Merge.Junction) : (0 : ℝ) < Lst J := by
@@ -198,8 +194,7 @@ theorem evInv_step (hP : J.P.Simple) {Q : Polygon} {S₂ : Set (Set Point)}
     exact evInv_pocket he heK hQ hne hLst hQ0 Λ'
   push Not at hpock
   rcases hrule with h | ⟨⟨Z, hZ, hZK, hZb⟩, hlab⟩ | ⟨hbr, rfl⟩
-  · obtain ⟨e, he, heK, q, s, hQ, hQ0⟩ := h
-    exact absurd hQ0 (hpock e he heK q s hQ)
+  · grind
   · unfold EvBrk at hZb
     push Not at hZb
     obtain ⟨pz, tz, hZz, hzL⟩ := hZb
@@ -208,7 +203,7 @@ theorem evInv_step (hP : J.P.Simple) {Q : Polygon} {S₂ : Set (Set Point)}
       (fun e he heK hnb _ => hlab e he heK hnb)
   · refine evInv_mono hInv hoL fun e he q s hQ h1 h2 => ?_
     rcases h2.lt_or_eq with h2 | h2
-    · exact absurd ⟨h1, h2⟩ (hgap e he q s hQ)
+    · grind
     · obtain ⟨rfl, rfl⟩ := pos_eq_of_oW hP hS₂a hS₂f hQ.1 hpK hQ.2.1 hQ.2.2.1 htK0 htK1 h2
       exact hbr e he hQ
 

@@ -76,9 +76,9 @@ theorem prepS_spec {c : Config} (hc : WordsBounded W c) {σ : ℝ} {B T0 : ℕ}
   exec_block
   all_goals try omega
   refine Final.spec_name fun c1 hc1 => ?_
-  have hw1 : WordsBounded W c1 := by rw [hc1]; assumption
-  have r1 : c1.rreg 100 = σ := by rw [hc1]; config_simp; exact hσ
-  have r0 : c1.rreg 220000 = 0 := by rw [hc1]; config_simp; simp
+  have hw1 : WordsBounded W c1 := by simp_all
+  have r1 : c1.rreg 100 = σ := by simp_all
+  have r0 : c1.rreg 220000 = 0 := by simp_all
   have hA1 : ∀ bb : Bool, c1.nreg 220000 = P.n ∧ c1.nreg 220001 = 1 ∧ c1.nreg 220002 = 0 ∧
       c1.nreg 220017 = P.n - 1 ∧ c1.nreg 220018 = P.n - 2 ∧ c1.nreg 220019 = 2 ∧
       c1.nreg 220020 = 3 ∧ c1.nreg 220011 = 4 ∧ c1.nreg 220012 = 5 ∧ c1.nreg 220021 = 7 ∧
@@ -98,25 +98,25 @@ theorem prepS_spec {c : Config} (hc : WordsBounded W c) {σ : ℝ} {B T0 : ℕ}
       c2 = { c1 with nreg := upd c1.nreg 220003 (decide (σ < 0)).toNat } := by
     unfold revS
     by_cases hneg : σ < 0
-    · refine spec_ifLtR_true (by rw [r1, r0]; exact hneg)
+    · refine spec_ifLtR_true (by grind)
         (spec_instr (Exec.constN hw1 220003 1 (by omega)) fun _ => ?_)
-      exact ⟨by omega, by simp [hneg]⟩
-    · refine spec_ifLtR_false (by rw [r1, r0]; exact hneg)
+      simp_all
+    · refine spec_ifLtR_false (by grind)
         (spec_instr (Exec.constN hw1 220003 0 (by omega)) fun _ => ?_)
-      exact ⟨by omega, by simp [hneg]⟩
+      grind
   obtain ⟨c2, k2, e2, hk2, rfl⟩ := hrev
   refine spec_seq ⟨_, k2, e2, ?_⟩
   unfold readS
   have hw2 := e2.wb_right
   exec_block
-  all_goals try (config_simp; simp only [b3, b19, b20, b12, b21]; omega)
+  all_goals try (config_simp; simp [b3, b19, b20, b12, b21]; omega)
   all_goals try omega
   refine ⟨by omega, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, fun r hr => ?_, fun r hr => ?_, ?_, ?_, ?_⟩
-  all_goals try (config_simp; simp only [b0, b1, b2, b17, b18, b19, b20, b11, b12, b21, b3, b9999, m1]; done)
+  all_goals try (config_simp; simp [b0, b1, b2, b17, b18, b19, b20, b11, b12, b21, b3, b9999, m1]; done)
   all_goals try (config_simp; done)
   · rw [← fr1 r hr]; simp (disch := omega) only [Machine.upd_other]
-  · rw [← rr1 r hr]
+  · simp_all
   all_goals first | exact m1 | exact rm1 | exact o1
 
 end prep
@@ -154,8 +154,7 @@ theorem decide_orient_neg (Q : Polygon) : decide (Mountain.orient Q < 0) = revOf
 
 /-- Entry `i` of the table of records of the regions. -/
 theorem getD_trapTable {nR : ℕ} {f : ℕ → Final.TrapRec} {i : ℕ} (hi : i < nR) :
-    ((List.range nR).map f).getD i ⟨0, 0, 0, 0⟩ = f i := by
-  rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hi]; rfl
+    ((List.range nR).map f).getD i ⟨0, 0, 0, 0⟩ = f i := by simp_all
 
 /-- A register outside the output bands is at least `240000`. -/
 theorem ge_of_band {r : ℕ} (h : bandOf r ∉ outBands) : 240000 ≤ r := by
@@ -201,28 +200,24 @@ theorem outputSpecH : OutputSpecH := by
   -- stage 3: the regions
   have hent : ∀ r, r < N.nRegions → ∀ t, t < (N.region r).chords.length →
       (N.region r).chords.getD t 0 < N.nChords := fun r hr t ht => by
-    have hmem : (N.region r).chords.getD t 0 ∈ (N.region r).chords := by
-      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem ht, Option.getD_some]
-      exact List.getElem_mem ht
+    have hmem : (N.region r).chords.getD t 0 ∈ (N.region r).chords := by simp_all
     exact (((hregs r hr).1 _).1 hmem).1
   have hrec : ∀ k, k < N.nChords →
       (N.chord k).h < P.n ∧ (N.chord k).lp < P.n ∧ (N.chord k).rp < P.n := fun k hk => by
     obtain ⟨hl, hr, -⟩ := rec_attach hNF hk
-    exact ⟨hhlt k hk, hQn ▸ hl, hQn ▸ hr⟩
+    simp_all
   have hC : RegConsts c2 (revOf (Qof P)) P.n N.nRegions (c.nmem (B + 3)) (c.nmem (B + 7)) T0 :=
     ⟨hA2, by rw [v5, hB2.1], v6, v8, v9, v11, v12, v19, v20⟩
   have hI0 : RegInv W (revOf (Qof P)) P.n N T0 (c.nmem (B + 5)) c.nmem c2 c2 :=
     ⟨e2.wb_right, fun _ _ => rfl, fun _ _ => rfl, rfl, rfl, by rw [v10]; exact Nat.zero_le _,
       by rw [v13, v10]; ring, by rw [v16, v10]; ring, by rw [v9999, v10]; ring,
       fun a _ => by rw [m2, m1], fun s hs => by rw [v10] at hs; exact absurd hs (Nat.not_lt_zero _)⟩
-  obtain ⟨c3, k3, e3, hI3, h10, hk3, hΨ⟩ := regionLoop_spec (P := P) hC hRd rfl rfl rfl
+  obtain ⟨c3, k3, e3, hI3, h10, hk3, hΨ⟩ := regionLoop_spec hC hRd rfl rfl rfl
     (fun r hr => chords_length_le H hr) hent hrec (by omega) (by omega) (by omega) hI0 v10
   obtain ⟨hw3, hfr3, hrr3, hrm3, ho3, -, -, -, hal3, hmem3, hrecs3⟩ := hI3
-  have eall : Exec P W Output.prog c c3 (k1 + (k2 + k3)) := e1.seq (e2.seq e3)
+  have eall := e1.seq (e2.seq e3)
   refine ⟨c3, _, eall, ?_, ?_, ?_⟩
-  · -- cost
-    have : 332 * N.nRegions ≤ 332 * (2 * P.n + 1) := Nat.mul_le_mul_left _ hnR
-    nlinarith
+  · linarith
   · -- the tables
     refine ⟨_, [], hT, vtxChordTable_nil hQ hdh, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · show c3.nreg 9991 = _
@@ -285,10 +280,8 @@ theorem core_of_phasesH (hS : SetupSpec) (hUD : ∃ X : MemCtx, UpPhaseSpec X �
   obtain ⟨bU, hbU⟩ : ∃ b, b = κU * (P.n + 1) := ⟨_, rfl⟩
   obtain ⟨bD, hbD⟩ : ∃ b, b = κD * (P.n + 1) := ⟨_, rfl⟩
   obtain ⟨bO, hbO⟩ : ∃ b, b = κO * (P.n + 1) := ⟨_, rfl⟩
-  have hsum : (κS + κU + κD + κO + 3) * (P.n + 1) = bS + bU + bD + bO + 3 * (P.n + 1) := by
-    subst hbS hbU hbD hbO; ring
-  have hC : (κS + κU + κD + κO) * (P.n + 1) = bS + bU + bD + bO := by
-    subst hbS hbU hbD hbO; ring
+  have hsum : (κS + κU + κD + κO + 3) * (P.n + 1) = bS + bU + bD + bO + 3 * (P.n + 1) := by linarith
+  have hC : (κS + κU + κD + κO) * (P.n + 1) = bS + bU + bD + bO := by linarith
   rw [hsum] at hW
   have hn3 : P.n + 3 ≤ W := by omega
   have hw0 : WordsBounded W initConfig := ⟨fun _ => Nat.zero_le _, fun _ => Nat.zero_le _⟩
@@ -304,7 +297,7 @@ theorem core_of_phasesH (hS : SetupSpec) (hUD : ∃ X : MemCtx, UpPhaseSpec X �
   have ha₂ : c₂.nreg ALLOC ≤ c₁.nreg ALLOC + k₂ := hf₂.2.2.2.2.2.2
   have hset₂ : Robust (c₂.nreg ALLOC) c₂.nmem
       (fun m => SetupAt m (c₂.nreg (coreReg 0)) P.n (c₂.nreg ALLOC)) := by
-    have h0 : c₂.nreg (coreReg 0) = c₁.nreg (coreReg 0) := hkeep₂ 0 (by simp)
+    have h0 := hkeep₂ 0 (by simp)
     rw [h0]
     intro m hm
     have hq := (hq₁.frame hf₂) m hm
@@ -323,8 +316,7 @@ theorem core_of_phasesH (hS : SetupSpec) (hUD : ∃ X : MemCtx, UpPhaseSpec X �
   have ha₄ : c₄.nreg ALLOC ≤ c₃.nreg ALLOC + k₄ := hf₄.2.2.2.2.2.2
   refine ⟨c₄, k₁ + (k₂ + (k₃ + k₄)), .seq e₁ (.seq e₂ (.seq e₃ e₄)), ?_, ?_,
     Qof P, shearRel_Qof (hgood P hP), (hsh (epsOf P) P).1 hP, hq₄⟩
-  · rw [hC]; omega
-  · rw [hC]; omega
+  all_goals (rw [hC]; omega)
 
 end
 

@@ -40,17 +40,17 @@ theorem noTie_top (C : Chain) (hP : C.P.Simple) {F : Set (Set Point)}
       (∀ z ∈ ce, (sidePt (chainModel C).W k 0).1 ≤ z.1) ∧
       (∀ z ∈ cw, z.1 ≤ (sidePt (chainModel C).W k 0).1) := by
     rcases hM.tie_pair hF hc hc' hne hA hA' with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · exact ⟨c, c', hc, hc', hA, hA', h1, h2⟩
-    · exact ⟨c', c, hc', hc, hA', hA, h2, h1⟩
+    · grind
+    · grind
   obtain ⟨-, s₁, s₂, hs₁, hs₂, hsE, hsW⟩ := hM.tie_setup (hF hce) (hF hcw) hAe hAw hE hW
   have v6 : (chainModel C).W.vtx 6 = C.top := by
     rw [cm_W, show (6 : ℕ) = 0 + 6 from rfl, C.sideWalk_vtx_tour _ (by omega), C.sideTour_zero]
-  have v5 : (chainModel C).W.vtx 5 = C.slitTop := by rw [cm_W]; exact C.sideWalk_vtx_five _
+  have v5 : (chainModel C).W.vtx 5 = C.slitTop := by rfl
   have v7 : (chainModel C).W.vtx 7 = C.sideTour C.sideBeta 1 := by
     rw [cm_W, show (7 : ℕ) = 1 + 6 from rfl, C.sideWalk_vtx_tour _ (by omega)]
   have v26 : (chainModel C).W.vtx (2 * C.m + 6) = C.top := by
     rw [cm_W, C.sideWalk_vtx_tour _ le_rfl, C.sideTour_two_m]
-  have v0 : (chainModel C).W.vtx 0 = C.slitTop := by rw [cm_W]; exact C.sideWalk_vtx_zero _
+  have v0 : (chainModel C).W.vtx 0 = C.slitTop := by rfl
   have v25 : (chainModel C).W.vtx (2 * C.m + 5) = C.sideTour C.sideBeta (2 * C.m - 1) := by
     rw [cm_W, show 2 * C.m + 5 = (2 * C.m - 1) + 6 by omega, C.sideWalk_vtx_tour _ (by omega)]
   rcases hk with rfl | rfl
@@ -87,10 +87,7 @@ theorem noTieV_arith {m m₁ m₂ b i : ℕ} (hm : m = m₁ + m₂) (h1 : 1 ≤ 
   set r1 := (b + i) % (2 * m)
   set q2 := (m₁ + 2 * m - b) / (2 * m)
   set r2 := (m₁ + 2 * m - b) % (2 * m)
-  have hq1 : q1 ≤ 2 := by
-    by_contra hc; push Not at hc
-    have : 2 * m * 3 ≤ 2 * m * q1 := Nat.mul_le_mul_left _ hc
-    omega
+  have hq1 : q1 ≤ 2 := by nlinarith
   have hq2 : q2 ≤ 1 := by
     by_contra hc; push Not at hc
     have : 2 * m * 2 ≤ 2 * m * q2 := Nat.mul_le_mul_left _ hc
@@ -112,28 +109,25 @@ variable {J : Merge.Junction}
 theorem noTieV (hP : J.P.Simple) {S₂ : Set (Set Point)} (hS₂ : S₂ ⊆ Merge.augChords J.right) :
     NoTieV J S₂ := by
   intro e he e' he' hne p t hA hA' hpt hL
-  have hF : F₂plus J S₂ ⊆ (chainModel J.whole).Adm := F₂plus_subset J hS₂
-  have hm1 : J.m₁ ≤ J.whole.m := by
-    show J.m₁ ≤ J.m₁ + J.m₂; omega
+  have hF := F₂plus_subset J hS₂
+  have hm1 : J.m₁ ≤ J.whole.m := by simp_all
   obtain ⟨rfl, i, hi, rfl, hidx⟩ := pos_eq_vertex J.whole hP J.whole.sideBeta hA.1 hA.2.1 hA.2.2.1 hm1
     (hpt.trans J.whole_vertex_m₁.symm)
-  have hn : (chainModel J.whole).W.n = 2 * J.whole.m + 7 := cm_n J.whole
+  have hn := cm_n J.whole
   have hτ := tpos_lt J.whole J.m₁
-  have hp : i + 6 < (chainModel J.whole).W.n := hA.1
   have hg : gW J < (chainModel J.whole).W.n := by unfold gW; omega
   have hoff : oW J (((i + 6 : ℕ) : ℝ) + 0) = (dOf (chainModel J.whole).W.n (gW J) (i + 6) : ℝ) :=
-    by rw [oW, off_key' hg hp le_rfl one_pos, add_zero]
+    by rw [oW, off_key' hg hA.1 le_rfl one_pos, add_zero]
   rw [hoff, Lst, rL1_add_rL2] at hL
   have hL' : rlen J < dOf (chainModel J.whole).W.n (gW J) (i + 6) := by exact_mod_cast hL
   have hcase : i = 0 ∨ i = 2 * J.whole.m := by
-    have h2 := J.right.one_le
     have h1 := J.one_le_m₁
     unfold rlen dOf gW tpos at hL'
     rw [hn] at hL'
     rw [Chazelle.Chain.sideIdx_eq] at hidx
-    exact noTieV_arith (m := J.whole.m) (m₁ := J.m₁) (m₂ := J.m₂) (b := bS J.whole) rfl h1 h2
+    exact noTieV_arith (m := J.whole.m) (m₁ := J.m₁) (m₂ := J.m₂) (b := bS J.whole) rfl h1 J.right.one_le
       (bS_le J.whole) hi hidx hL'
-  exact hne (noTie_top J.whole hP hF he he' (by rcases hcase with rfl | rfl <;> simp) hA hA')
+  exact hne (noTie_top J.whole hP hF he he' (by omega) hA hA')
 
 end Sweep
 

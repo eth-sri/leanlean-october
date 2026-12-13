@@ -102,16 +102,16 @@ theorem uPre1_lr : ∀ i ∈ uPre1, LR (dstI i) := by
 theorem pair_union (O : Set ℕ) (k : ℕ) :
     insert (2 * k + 1) (insert (2 * k + 0) O) = O ∪ pairS k := by
   ext j
-  simp only [mem_insert_iff, mem_union, pairS, mem_ofPred_eq]
+  simp [mem_insert_iff, mem_union, pairS, mem_ofPred_eq]
   constructor
   · rintro (h | h | h)
-    · exact Or.inr ⟨1, le_rfl, h⟩
-    · exact Or.inr ⟨0, by omega, h⟩
+    · simp_all
+    · simp_all
     · exact Or.inl h
   · rintro (h | ⟨s, hs, h⟩)
-    · exact Or.inr (Or.inr h)
+    · simp_all
     · rcases (by omega : s = 0 ∨ s = 1) with rfl | rfl
-      · exact Or.inr (Or.inl h)
+      · omega
       · exact Or.inl h
 
 variable {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx} {Ok : Polygon → Model → Prop}
@@ -125,8 +125,7 @@ theorem odPair_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) {od : Stmt} {Ko
     IRS P W c₀ (odPair od) c (2 * Kod + 4) (fun c' => Inv (O ∪ pairS k) c' ∧
       (∀ r, ER r ∨ (LR r ∧ r ≠ oK ∧ r ≠ oS) → c'.nreg r = c.nreg r) ∧ AuxKeep c c') := by
   have hK := E.hK.fix hI
-  have k0 : c.nreg K0 = 0 := hK.1
-  have k1 : c.nreg K1 = 1 := hK.2.1
+  have k0 := hK.1
   refine IRS.mono (K := 2 + (Kod + (2 + Kod))) (IRS.seq (IRS.block uPre0 hI ?_) ?_) (by omega)
     (fun _ h => h)
   · simp [uPre0, okB, okI, IScr, oK, oS, sw]
@@ -137,25 +136,16 @@ theorem odPair_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) {od : Stmt} {Ko
     rw [r1]; simp [uPre0, regB, regI, upd, oK, oS, uK, sw] at hk ⊢; exact hk
   have v1s : c₁.nreg oS = 0 := by
     rw [r1]; simp [uPre0, regB, regI, upd, oK, oS, K0, sw] at k0 ⊢; exact k0
-  have o1 : ∀ r, r ≠ oK → r ≠ oS → c₁.nreg r = c.nreg r := fun r h1 h2 => by
-    rw [r1]
-    exact regB_other _ _ _ (fun i hi he => by
-      simp only [uPre0, List.mem_cons, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl
-      · exact h1 he.symm
-      · exact h2 he.symm)
+  have o1 : ∀ r, r ≠ oK → r ≠ oS → c₁.nreg r = c.nreg r := by intros; simp [r1, uPre0, regB, regI, upd]; grind
   have inv1 : Inv O c₁ := by rw [hc1]; exact inv_blk hst uPre0_lr hinv
-  have nAk : ALLOC ≠ oK := by unfold ALLOC oK sw; omega
-  have nAs : ALLOC ≠ oS := by unfold ALLOC oS sw; omega
-  have eA1 : c₁.nreg ALLOC = c.nreg ALLOC := o1 _ nAk nAs
-  refine IRS.seq (hod O _ hI₁ inv1 (by rw [v1k]; exact hkn) (by rw [v1s]; omega)
+  refine IRS.seq (hod O _ hI₁ inv1 (by omega) (by omega)
     (by omega)) ?_
   rw [v1k, v1s]
   rintro c₂ hI₂ hA2 hA2' ⟨inv2, keep2, aux2⟩
   have hk2 : c₂.nreg uK = k := by
     rw [keep2 _ (Or.inl ⟨by unfold LR uK; simp [sw], by unfold uK oK sw; omega,
       by unfold uK oS sw; omega⟩)]
-    rw [o1 _ (by unfold uK oK sw; omega) (by unfold uK oS sw; omega), hk]
+    rw [o1 _ (by decide) (by decide), hk]
   have hK2 := E.hK.fix hI₂
   refine IRS.seq (IRS.block uPre1 hI₂ ?_) ?_
   · simp [uPre1, okB, okI, IScr, oK, oS, sw]
@@ -167,30 +157,17 @@ theorem odPair_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) {od : Stmt} {Ko
   have v3s : c₃.nreg oS = 1 := by
     have := hK2.2.1
     rw [r3]; simp [uPre1, regB, regI, upd, oK, oS, K1, sw] at this ⊢; exact this
-  have o3 : ∀ r, r ≠ oK → r ≠ oS → c₃.nreg r = c₂.nreg r := fun r h1 h2 => by
-    rw [r3]
-    exact regB_other _ _ _ (fun i hi he => by
-      simp only [uPre1, List.mem_cons, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl
-      · exact h1 he.symm
-      · exact h2 he.symm)
+  have o3 : ∀ r, r ≠ oK → r ≠ oS → c₃.nreg r = c₂.nreg r := by intros; simp [r3, uPre1, regB, regI, upd]; grind
   have inv3 : Inv (insert (2 * k + 0) O) c₃ := by rw [hc3]; exact inv_blk hst uPre1_lr inv2
-  have eA3 : c₃.nreg ALLOC = c₂.nreg ALLOC := o3 _ nAk nAs
-  refine (hod _ _ hI₃ inv3 (by rw [v3k]; exact hkn) (by rw [v3s])
+  refine (hod _ _ hI₃ inv3 (by omega) (by rw [v3s])
     (by omega)).mono le_rfl ?_
   rintro c' ⟨inv', keep', aux'⟩
   rw [v3k, v3s] at inv'
   have ER_ne : ∀ r, ER r → r ≠ oK ∧ r ≠ oS := fun r h =>
     ⟨fun e => er_not_lr h (e ▸ Or.inl rfl), fun e => er_not_lr h (e ▸ Or.inr (Or.inl rfl))⟩
   have keepAll : ∀ r, ER r ∨ (LR r ∧ r ≠ oK ∧ r ≠ oS) → c'.nreg r = c.nreg r := fun r hr => by
-    have hr' : (LR r ∧ r ≠ oK ∧ r ≠ oS) ∨ ER r := by
-      rcases hr with h | h
-      · exact Or.inr h
-      · exact Or.inl h
-    have hne : r ≠ oK ∧ r ≠ oS := by
-      rcases hr with h | h
-      · exact ER_ne r h
-      · exact h.2
+    have hr' : (LR r ∧ r ≠ oK ∧ r ≠ oS) ∨ ER r := by grind
+    have hne : r ≠ oK ∧ r ≠ oS := by grind
     rw [keep' r hr', o3 r hne.1 hne.2, keep2 r hr', o1 r hne.1 hne.2]
   refine ⟨by rw [← pair_union]; exact inv', keepAll, ?_⟩
   have e3 : ∀ r, ER r → c₃.nreg r = c.nreg r := fun r h => by
@@ -199,8 +176,8 @@ theorem odPair_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) {od : Stmt} {Ko
   have hEa : ER aB := by unfold ER; simp
   have hEs : ER sC := by unfold ER; simp
   intro x hx1 hx2
-  rw [aux' x (by rw [e3 _ hEa]; exact hx1) (by rw [e3 _ hEa, e3 _ hEs]; exact hx2), m3,
-    aux2 x (by rw [e1 _ hEa]; exact hx1) (by rw [e1 _ hEa, e1 _ hEs]; exact hx2), m1]
+  rw [aux' x (by grind) (by grind), m3,
+    aux2 x (by grind) (by grind), m1]
 
 /-! ## The chords of one region -/
 
@@ -238,15 +215,13 @@ theorem regHead_val (m f : ℕ → ℕ) (k5 : f K5 = 5) (k2 : f K2 = 2) (k3 : f 
     regB m regHead f uLen = m (m (f (sw 4) + 5) + 5 * f uR + 2) ∧
     regB m regHead f uOff = m (m (f (sw 4) + 5) + 5 * f uR + 3) ∧
     regB m regHead f uR7 = m (f (sw 4) + 7) ∧ regB m regHead f uT = 0 := by
-  simp only [K5, K2, K3, K6, K1, sw] at k5 k2 k3 k6 k1
-  refine ⟨?_, ?_, ?_, ?_⟩ <;>
-    simp [regHead, regB, regI, upd, uA, uY, uLen, uOff, uR7, uT, uR, K5, K2, K3, K6, K1, sw,
-      k5, k2, k3, k6, k1] <;> ring_nf
+  simp [K5, K2, K3, K6, K1, sw] at k5 k2 k3 k6 k1
+  simp [regHead, uA, uY, uLen, uOff, uR7, uT, uR, K5, K2, K3, K6, K1, sw, k5, k2, k3, k6, k1, regB, regI, upd]; grind
 
 theorem regHead_ok (m f : ℕ → ℕ) (k5 : f K5 = 5) (k2 : f K2 = 2) (k3 : f K3 = 3)
     (k6 : f K6 = 6) (k1 : f K1 = 1) (hb1 : f (sw 4) + 7 ≤ W)
     (hb2 : m (f (sw 4) + 5) + 5 * f uR + 3 ≤ W) : okB W m regHead f := by
-  simp only [K5, K2, K3, K6, K1, sw, uR, Nat.reduceAdd] at k5 k2 k3 k6 k1 hb1 hb2
+  simp [K5, K2, K3, K6, K1, sw, uR] at k5 k2 k3 k6 k1 hb1 hb2
   simp [regHead, okB, okI, regI, upd, uA, uY, uLen, uOff, uR7, uT, uR, K5, K2, K3, K6, K1, sw,
     k5, k2, k3, k6, k1, IScr]
   omega
@@ -256,7 +231,7 @@ theorem regBody0_val (m f : ℕ → ℕ) :
   simp [regBody0, regB, regI, upd, uA, uK, uR7, uOff, uT, sw]
 
 theorem regBody0_ok (m f : ℕ → ℕ) (hb : f uR7 + f uOff + f uT ≤ W) : okB W m regBody0 f := by
-  simp only [uR7, uOff, uT, sw, Nat.reduceAdd] at hb
+  simp [uR7, uOff, uT, sw] at hb
   simp [regBody0, okB, okI, regI, upd, uA, uK, uR7, uOff, uT, sw, IScr]
   omega
 
@@ -274,19 +249,8 @@ theorem regO_eq (N : NF) (r : ℕ) : regO N r =
 
 theorem pre_succ (l : List ℕ) (t : ℕ) :
     {j | ∃ t', t' < t + 1 ∧ j ∈ pairS (l.getD t' 0)} =
-      {j | ∃ t', t' < t ∧ j ∈ pairS (l.getD t' 0)} ∪ pairS (l.getD t 0) := by
-  ext j
-  simp only [mem_ofPred_eq, mem_union]
-  constructor
-  · rintro ⟨t', ht', hj⟩
-    rcases (by omega : t' < t ∨ t' = t) with h | rfl
-    · exact Or.inl ⟨t', h, hj⟩
-    · exact Or.inr hj
-  · rintro (⟨t', ht', hj⟩ | hj)
-    · exact ⟨t', by omega, hj⟩
-    · exact ⟨t, by omega, hj⟩
+      {j | ∃ t', t' < t ∧ j ∈ pairS (l.getD t' 0)} ∪ pairS (l.getD t 0) := by grind
 
-set_option maxHeartbeats 4000000 in
 /-- **Both ends of every chord of a region.** -/
 theorem regDo_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) {od : Stmt} {Kod : ℕ}
     {Inv : Set ℕ → Config → Prop} (hod : OdOK P W c₀ N₂ od Kod Inv) (hst : InvStab Inv)
@@ -296,34 +260,32 @@ theorem regDo_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) {od : Stmt} {Kod
       (∀ q, ER q → c'.nreg q = c.nreg q) ∧ AuxKeep c c') := by
   have hK := E.hK.fix hI
   obtain ⟨k0, k1, k6, k4, k5, k2, k3⟩ := hK
-  set D := c₀.nreg (sw 6) with hD
-  set B := c₀.nreg (sw 4) with hBd
-  have hB : c.nreg (sw 4) = B := hI.hin _ (by unfold IFix sw; omega)
+  set D := c₀.nreg (sw 6)
+  set B := c₀.nreg (sw 4)
+  have hB : c.nreg (sw 4) = B := hI.hin _
   have hNW := E.hNW₂
-  have hNA : NFAt c₀.nmem B N₂ := hNW.holds
   obtain ⟨b1, -, -, b4, -, b6⟩ := Restore.nf_bounds hNW
   obtain ⟨-, -, -, reg, hRC, -, -, hRO, -⟩ := E.hNF₂
-  have hlenD : (N₂.region r).chords.length ≤ D := Gran.chords_le E.hNF₂ hRC hRO E.hdeg₂ hrn
-  set R5 := c₀.nmem (B + 5) with hR5
-  set R7 := c₀.nmem (B + 7) with hR7
-  set off := c₀.nmem (R5 + 5 * r + 3) with hoff
+  have hlenD := Gran.chords_le E.hNF₂ hRC hRO E.hdeg₂ hrn
+  set R5 := c₀.nmem (B + 5)
+  set R7 := c₀.nmem (B + 7)
+  set off := c₀.nmem (R5 + 5 * r + 3)
   set len := (N₂.region r).chords.length with hlen
-  have hreg := hNA.2.2.2.2.2.2.2.1 r hrn
-  have hlen0 : c₀.nmem (R5 + 5 * r + 2) = len := hreg.2.1
+  have hreg := hNW.holds.2.2.2.2.2.2.2.1 r hrn
   have hch : ∀ t, t < len → c₀.nmem (R7 + off + t) = (N₂.region r).chords.getD t 0 :=
     fun t ht => hreg.2.2.2.2 t ht
   have hb4 := b4 r hrn
-  have hb6 : ∀ t, t < len → R7 + off + t < c₀.nreg ALLOC := b6 r hrn
+  have hb6 := b6 r hrn
   have hA0 : c₀.nreg ALLOC ≤ c.nreg ALLOC := hI.hA
   have hAW : c.nreg ALLOC ≤ W := hI.hw.1 ALLOC
   have hm5 : c.nmem (B + 5) = R5 := hI.hm _ (by omega)
   -- the head
   have hok : okB W c.nmem regHead c.nreg := regHead_ok _ _ k5 k2 k3 k6 k1
-    (by rw [hB]; omega) (by rw [hB, hm5, hr]; omega)
+    (by omega) (by rw [hB, hm5, hr]; omega)
   obtain ⟨vLen, vOff, vR7, vT⟩ := regHead_val c.nmem c.nreg k5 k2 k3 k6 k1
   rw [hB, hm5, hr, hI.hm _ (by omega)] at vLen vOff
   rw [hB, hI.hm _ (by omega)] at vR7
-  rw [hlen0] at vLen
+  rw [hreg.2.1] at vLen
   refine IRS.mono (K := regHead.length + ((2 * Kod + 8 + 2) * len + 2))
     (IRS.seq (IRS.block regHead hI hok) ?_) ?_ (fun _ h => h)
   rotate_left
@@ -343,11 +305,10 @@ theorem regDo_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) {od : Stmt} {Kod
   let I : Config → Prop := fun c' => Inv (O ∪ S (c'.nreg uT)) c' ∧ c'.nreg uT ≤ len ∧
     c'.nreg uLen = len ∧ c'.nreg uOff = off ∧ c'.nreg uR7 = R7 ∧
     (∀ q, ER q → c'.nreg q = c.nreg q) ∧ AuxKeep c c'
-  have S0 : S 0 = ∅ := by
-    ext j; simp only [S, mem_ofPred_eq, mem_empty_iff_false, iff_false]; rintro ⟨t, ht, -⟩; omega
+  have S0 : S 0 = ∅ := by grind
   have hI1 : I c₁ := by
     refine ⟨?_, ?_, ?_, ?_, ?_, e1, fun x _ _ => by rw [m1]⟩
-    · rw [r1, vT, S0, Set.union_empty]; exact inv1
+    · rwa [r1, vT, S0, Set.union_empty]
     · rw [r1, vT]; omega
     · rw [r1, vLen]
     · rw [r1, vOff]
@@ -385,13 +346,7 @@ theorem regDo_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) {od : Stmt} {Kod
   have inv3 : Inv (O ∪ S t) c₃ := by rw [hc3]; exact inv_blk hst regBody0_lr inv2
   have o3 : ∀ q, ¬ LR q → c₃.nreg q = c₂.nreg q := fun q hq => by
     rw [r3]; exact regB_other _ _ _ (fun i hi he => hq (he ▸ regBody0_lr i hi))
-  have keepL3 : ∀ q, q ≠ uA → q ≠ uK → c₃.nreg q = c₂.nreg q := fun q h1 h2 => by
-    rw [r3]; exact regB_other _ _ _ (fun i hi he => by
-      simp only [regBody0, List.mem_cons, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl | rfl
-      · exact h1 he.symm
-      · exact h1 he.symm
-      · exact h2 he.symm)
+  have keepL3 : ∀ q, q ≠ uA → q ≠ uK → c₃.nreg q = c₂.nreg q := by intros; simp [r3, regBody0, regB, regI, upd]; grind
   have vK : c₃.nreg uK = (N₂.region r).chords.getD t 0 := by
     rw [r3, regBody0_val, hR72, hoff2, hI₂.hm _ hbt, hch t hlt]
   have hkn : (N₂.region r).chords.getD t 0 < N₂.nChords := by
@@ -399,9 +354,7 @@ theorem regDo_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) {od : Stmt} {Kod
       rw [List.getD_eq_getElem _ _ hlt]; exact List.getElem_mem hlt
     exact (((hRO r hrn).1 _).1 hmem).1
   have nA : ALLOC ≠ uA ∧ ALLOC ≠ uK := by unfold ALLOC uA uK sw; omega
-  have eA3 : c₃.nreg ALLOC = c₂.nreg ALLOC := keepL3 _ nA.1 nA.2
   have hl0 : regBody0.length = 3 := rfl
-  have hl1 : uInc.length = 1 := rfl
   rw [hl0] at hA3'
   refine IRS.seq (K₁ := 2 * Kod + 4) (K₂ := uInc.length)
     (odPair_irs E hod hst hI₃ inv3 vK hkn (by omega)) ?_
@@ -414,19 +367,18 @@ theorem regDo_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) {od : Stmt} {Kod
     rw [keep4 q (Or.inr hq'), keepL3 q (by rcases hq with rfl | rfl | rfl | rfl <;>
       simp [uT, uLen, uOff, uR7, uA, sw]) (by rcases hq with rfl | rfl | rfl | rfl <;>
       simp [uT, uLen, uOff, uR7, uK, sw])]
-  have k14 : c₄.nreg K1 = 1 := (E.hK.fix hI₄).2.1
+  have k14 := (E.hK.fix hI₄).2.1
   have hT4 : c₄.nreg uT = t := lr4 _ (Or.inl rfl)
   refine (IRS.block uInc hI₄ ?_).mono le_rfl ?_
   · simp only [uInc, okB, okI]
-    exact ⟨⟨iscr_sw (by unfold uT sw; omega) (by unfold uT sw; omega),
+    exact ⟨⟨iscr_sw,
       by rw [hT4, k14]; have := hI₄.hw.1 uLen; rw [lr4 _ (Or.inr (Or.inl rfl)), hlen2] at this;
          omega⟩, trivial⟩
   rintro c' hc'
   have r' : c'.nreg = regB c₄.nmem uInc c₄.nreg := by rw [hc']
   have vT' : c'.nreg uT = t + 1 := by
     rw [r']; simp [uInc, regB, regI, upd_same]; rw [hT4, k14]
-  have o' : ∀ q, q ≠ uT → c'.nreg q = c₄.nreg q := fun q hq => by
-    rw [r']; simp only [uInc, regB, regI]; exact upd_other _ _ _ hq
+  have o' : ∀ q, q ≠ uT → c'.nreg q = c₄.nreg q := by simp [r', uInc, regB, regI, upd]; grind
   have e3 : ∀ q, ER q → c₃.nreg q = c.nreg q := fun q h => (o3 q (er_not_lr h)).trans (he2 q h)
   have eER : ∀ q, ER q → c'.nreg q = c.nreg q := fun q h => by
     rw [o' q (fun e => er_not_lr h (e ▸ Or.inr (Or.inr ⟨by simp [uT, sw], by simp [uT, sw]⟩))),

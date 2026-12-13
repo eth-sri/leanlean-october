@@ -57,11 +57,11 @@ theorem bookAdj_spineAdj {B : BookData} {u v : ℕ} (huv : u < v) (hv : v < B.N)
   rcases h with rfl | ⟨rfl, hN⟩
   · left
     have := bookAdj_view (B := B) (v := .spF u) (by show u < B.N; omega)
-    simp only [View.tail, View.head] at this
+    simp [View.tail, View.head] at this
     rwa [Nat.mod_eq_of_lt hv] at this
   · right
     have := bookAdj_view (B := B) (v := .spF v) (by show v < B.N; omega)
-    simp only [View.tail, View.head] at this
+    simp [View.tail, View.head] at this
     rwa [show v + 1 = B.N by omega, Nat.mod_self] at this
 
 theorem bookGraph_adj_of_mem {B : BookData} {c : ℕ × ℕ} (hc : c ∈ B.I ∨ c ∈ B.O)
@@ -137,7 +137,7 @@ theorem conn_of_graphOK (hN : IsNF (chainModel C) Q N) {reg : ℕ → Set Point}
     intro p hp h
     have hU : reg (rgi N p) ∈ (chainModel C).regions (N.F (chainModel C) Q) :=
       hR.1 _ (hA.1 _ (NFLoc.seq_lt hN hp)).1
-    have hne' : (reg (rgi N p)).Nonempty := Chazelle.Chain.regionsIn_nonempty (D := (chainModel C).D) hU
+    have hne' := Chazelle.Chain.regionsIn_nonempty (D := (chainModel C).D) hU
     rw [h] at hne'
     exact Set.not_nonempty_empty hne'
   by_cases ha : a.1 < A <;> by_cases hb : b.1 < A
@@ -148,16 +148,16 @@ theorem conn_of_graphOK (hN : IsNF (chainModel C) Q N) {reg : ℕ → Set Point}
       exact hR.2.1 _ _ (hA.1 _ (NFLoc.seq_lt hN ha)).1 (hA.1 _ (NFLoc.seq_lt hN hb)).1 h'
     obtain ⟨m, hm, hmr, hmin, hlink⟩ := hB.I_complete a.1 ha
     obtain ⟨m', hm', hm'r, hmin', hlink'⟩ := hB.I_complete b.1 hb
-    have hmm : m = m' := le_antisymm (hmin m' hm' (hm'r.trans hr.symm))
+    have hmm := le_antisymm (hmin m' hm' (hm'r.trans hr.symm))
       (hmin' m hm (hmr.trans hr))
     subst hmm
-    have hmN : m < B.N := lt_of_lt_of_le hm hB.arcs_le
+    have hmN := lt_of_lt_of_le hm hB.arcs_le
     let mv : Fin B.N := ⟨m, hmN⟩
     have hrg : ∀ v : Fin B.N, v.1 < A → rgi N v.1 = rgi N a.1 →
         rgNode reg N B v = rgNode reg N B a := by
       intro v hv h
       unfold rgNode; rw [BookData.ite_t hv, BookData.ite_t ha, h]
-    have hmv : rgNode reg N B mv = rgNode reg N B a := hrg mv hm hmr
+    have hmv := hrg mv hm hmr
     -- a node of the region is joined to `mv` by one edge (or equals it)
     have link : ∀ v : Fin B.N, v.1 < A → rgi N v.1 = rgi N a.1 →
         (m = v.1 ∨ (m, v.1) ∈ B.I ∨ SpineAdj B.N m v.1) → m ≤ v.1 →
@@ -184,7 +184,7 @@ theorem conn_of_graphOK (hN : IsNF (chainModel C) Q N) {reg : ℕ → Set Point}
         rgNode reg N B v = rgNode reg N B a) a mv := by
       rcases la with e | e
       · rw [e]
-      · exact Relation.ReflTransGen.single (hsym _ _ e)
+      · grind
     have p2 : Relation.ReflTransGen (fun u v => (bookGraph B).Adj u v ∧ rgNode reg N B u = rgNode reg N B a ∧
         rgNode reg N B v = rgNode reg N B a) mv b := by
       rcases lb with e | e
@@ -212,9 +212,9 @@ theorem conn_of_graphOK (hN : IsNF (chainModel C) Q N) {reg : ℕ → Set Point}
         intro u hu v hv
         have hwN : u.1 + k < B.N := by omega
         let w : Fin B.N := ⟨u.1 + k, hwN⟩
-        refine (ih u hu w rfl).tail ⟨?_, hpad w (by show ¬ u.1 + k < A; omega),
+        refine (ih u hu w rfl).tail ⟨?_, hpad w (by grind),
           hpad v (by omega)⟩
-        have hv' : v.1 = w.1 + 1 := by show v.1 = u.1 + k + 1; omega
+        have hv' : v.1 = w.1 + 1 := by omega
         have := bookGraph_adj_of_spine (B := B) (u := w.1) (v := v.1) (by omega) v.2 (Or.inl hv')
         exact this
     rcases le_total a.1 b.1 with hle | hle
@@ -231,11 +231,11 @@ theorem cross_of_graphOK (hP : C.P.Simple) (hN : IsNF (chainModel C) Q N) {reg :
     (hcr : CrossAdj C U V) :
     ∃ a b : Fin B.N, rgNode reg N B a = U ∧ rgNode reg N B b = V ∧ (bookGraph B).Adj a b := by
   obtain ⟨p, q, hp, hq, hpU, hqV, hz⟩ := cross_zip C hP hN hR hA hU hV hUV hcr
-  have hpN : p < B.N := lt_of_lt_of_le hp hB.arcs_le
-  have hqN : q < B.N := lt_of_lt_of_le hq hB.arcs_le
+  have hpN := lt_of_lt_of_le hp hB.arcs_le
+  have hqN := lt_of_lt_of_le hq hB.arcs_le
   refine ⟨⟨p, hpN⟩, ⟨q, hqN⟩, by unfold rgNode; rw [BookData.ite_t hp]; exact hpU,
     by unfold rgNode; rw [BookData.ite_t hq]; exact hqV, ?_⟩
-  have hpq : p ≠ q := fun h => hUV (by rw [← hpU, ← hqV, h])
+  have hpq : p ≠ q := by grind
   rcases lt_or_gt_of_ne hpq with hlt | hlt
   · rcases hB.O_complete p q hlt hq hz with h | h
     · exact bookGraph_adj_of_mem (c := (p, q)) (Or.inr h) hlt hqN

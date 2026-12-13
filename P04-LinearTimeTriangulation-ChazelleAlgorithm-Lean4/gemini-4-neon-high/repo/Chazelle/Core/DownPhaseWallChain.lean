@@ -36,7 +36,7 @@ theorem mem_set_lerp (C : Chain) {z : Point} (hz : z ∈ C.set) :
   obtain ⟨k, hk, hzk⟩ := hz
   rw [C.chainEdge_eq] at hzk
   obtain ⟨t, ht0, ht1, rfl⟩ := hzk
-  exact ⟨k, hk, t, ht0, ht1, rfl⟩
+  grind
 
 /-- Every chain point is at least as high as some vertex. -/
 theorem vertex_below (C : Chain) {z : Point} (hz : z ∈ C.set) :
@@ -70,12 +70,10 @@ theorem chain_above (C : Chain) {y : ℝ} (hno : ∀ z ∈ C.set, z.2 ≠ y) (ht
     · have hpos : 0 < a - b := by linarith
       refine hno _ (hseg ((a - y) / (a - b)) (div_nonneg (by linarith) hpos.le)
         ((div_le_one hpos).2 (by linarith))) ?_
-      show a + (a - y) / (a - b) * (b - a) = y
       field_simp; ring
     · have hpos : 0 < b - a := by linarith
       refine hno _ (hseg ((y - a) / (b - a)) (div_nonneg (by linarith) hpos.le)
         ((div_le_one hpos).2 (by linarith))) ?_
-      show a + (y - a) / (b - a) * (b - a) = y
       field_simp; ring
   have hall : ∀ k, k ≤ C.m → (y < (C.vertex k).2 ↔ y < (C.vertex 0).2) := by
     intro k hk
@@ -83,15 +81,14 @@ theorem chain_above (C : Chain) {y : ℝ} (hno : ∀ z ∈ C.set, z.2 ≠ y) (ht
     | zero => exact Iff.rfl
     | succ k ih => exact (step k (by omega)).symm.trans (ih (by omega))
   have h0 : y < (C.vertex 0).2 := (hall _ C.topIdx_le).1 htop
-  have hv : ∀ k, k ≤ C.m → y < (C.vertex k).2 := fun k hk => (hall k hk).2 h0
+  have hv : ∀ k, k ≤ C.m → y < (C.vertex k).2 := by simp_all
   intro z hz
   obtain ⟨k, hk, t, ht0, ht1, e⟩ := mem_set_lerp C hz
   have h1 := hv k hk.le
   have h2 := hv (k + 1) hk
   rw [e]
   rcases le_total (C.vertex k).2 (C.vertex (k + 1)).2 with h | h
-  · have := mul_nonneg ht0 (sub_nonneg.2 h); linarith
-  · have := mul_le_mul_of_nonpos_right ht1 (sub_nonpos.2 h); linarith
+  all_goals nlinarith
 
 /-! ## Cuts of augmented chords -/
 
@@ -116,7 +113,7 @@ theorem cut_cases (C : Chain) {e : Set Point} {y : ℝ} (hey : ∀ z ∈ e, z.2 
   · rw [sidePt_small C h6, Geometry.lerp_snd] at hpy
     interval_cases p
     · rw [C.sideWalk_vtx_zero, C.sideWalk_vtx_one] at hpy
-      simp only [Chain.slitTop] at hpy; linarith
+      simp [Chain.slitTop] at hpy; linarith
     · rw [C.sideWalk_vtx_one, C.sideWalk_vtx_two] at hpy
       left; exact ⟨rfl, by simp only at hpy; linarith⟩
     · rw [C.sideWalk_vtx_two, C.sideWalk_vtx_three] at hpy
@@ -124,9 +121,9 @@ theorem cut_cases (C : Chain) {e : Set Point} {y : ℝ} (hey : ∀ z ∈ e, z.2 
     · rw [C.sideWalk_vtx_three, C.sideWalk_vtx_four] at hpy
       right; left; exact ⟨rfl, by simp only at hpy; linarith⟩
     · rw [C.sideWalk_vtx_four, C.sideWalk_vtx_five] at hpy
-      simp only [Chain.slitTop] at hpy; linarith
+      simp [Chain.slitTop] at hpy; linarith
     · rw [C.sideWalk_vtx_five, C.sideWalk_vtx_six] at hpy
-      simp only [Chain.slitTop] at hpy; nlinarith
+      simp [Chain.slitTop] at hpy; nlinarith
   · right; right
     refine ⟨h6, fun y' hy' => ?_⟩
     unfold sidePt at hpy
@@ -139,7 +136,7 @@ theorem cut_cases (C : Chain) {e : Set Point} {y : ℝ} (hey : ∀ z ∈ e, z.2 
     · have hp' : p = 2 * C.m + 6 := by omega
       subst hp'
       rw [C.sideWalk_vtx_wrap, walk_last] at hpy
-      simp only [Chain.slitTop] at hpy
+      simp [Chain.slitTop] at hpy
       have := hy' _ C.top_mem_set
       rw [← hpy]; nlinarith
 
@@ -152,7 +149,7 @@ theorem hseg_eq {y u v y' a b : ℝ} (he : hseg y u v = hseg y' a b) (hab : a < 
     y = y' ∧ u = a ∧ v = b := by
   have ha : ((a, y') : Point) ∈ hseg y u v := by rw [he]; exact ⟨rfl, le_rfl, hab.le⟩
   have hb : ((b, y') : Point) ∈ hseg y u v := by rw [he]; exact ⟨rfl, hab.le, le_rfl⟩
-  have hyy : y' = y := ha.1
+  have hyy := ha.1
   subst hyy
   have hu : ((u, y') : Point) ∈ hseg y' a b := by
     rw [← he]; exact ⟨rfl, le_rfl, le_trans ha.2.1 ha.2.2⟩
@@ -168,9 +165,8 @@ theorem rec_facts (hL : ChordTriplesOK (chainModel C) Q L) {x : ℕ × ℕ × �
         (recOf x).toSet (chainModel C) Q = hseg (Q.vtx x.1).2 a b := by
   obtain ⟨y', a, b, hh, hyt, e⟩ := hL.1.2.1 ⟨x, hx, rfl⟩
   have hmem := (hL.2.2.1 x hx).1.2.2.2.1
-  have hmem' : sidePt (C.sideWalk C.sideBeta) (recOf x).lp
-      ((chainModel C).param Q (recOf x).lpos) ∈ hseg y' a b := e ▸ hmem
-  have hyy : (Q.vtx x.1).2 = y' := hmem.1.symm.trans hmem'.1
+  have hmem' := e ▸ hmem
+  have hyy := hmem.1.symm.trans hmem'.1
   rw [← hyy] at hh hyt e
   have hR : |(Q.vtx x.1).2| < C.radius := by
     have hm := hh.open_mem ((a + b) / 2) (by linarith [hh.lt]) (by linarith [hh.lt])
@@ -208,14 +204,7 @@ theorem wall_shape (hL : ChordTriplesOK (chainModel C) Q L) {x : ℕ × ℕ × �
       sidePt (C.sideWalk C.sideBeta) x.2.1 ((chainModel C).param Q (recOf x).lpos) := rfl
   have hpr : (chainModel C).pos Q (recOf x).rpos =
       sidePt (C.sideWalk C.sideBeta) x.2.2 ((chainModel C).param Q (recOf x).rpos) := rfl
-  rw [hpl] at hu'
-  rw [hpr] at hv'
-  have ha : a = -C.radius := by
-    rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2 <;> linarith
-  have hb : b = C.radius := by
-    rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2 <;> linarith
-  subst ha hb
-  exact ⟨e, hh⟩
+  grind
 
 /-- A full-width chord lies below the chain. -/
 theorem wall_below {y : ℝ} (hh : IsHChordIn C.dom y (-C.radius) C.radius) (hyt : y ≤ C.top.2) :
@@ -243,11 +232,10 @@ theorem drop_ok (hP : C.P.Simple) (hL : ChordTriplesOK (chainModel C) Q L) {d γ
   set M := chainModel C
   set F := famOf M Q L
   set F' := famOf M Q (dropWalls L)
-  have hM : WalkAx M := walkAx_of_goodModel (Or.inl ⟨C, hP, rfl⟩)
-  have hFA : F ⊆ M.Adm := hL.1.2.1
+  have hM := walkAx_of_goodModel (Or.inl ⟨C, hP, rfl⟩)
+  have hFA := hL.1.2.1
   have hfin : F.Finite := hL.1.1
   have hsub : F' ⊆ F := famOf_mono fun x hx => (mem_dropWalls.1 hx).1
-  have hR := C.radius_pos
   by_cases hwall : ∃ x ∈ L, WallRec x
   swap
   · push Not at hwall
@@ -255,16 +243,16 @@ theorem drop_ok (hP : C.P.Simple) (hL : ChordTriplesOK (chainModel C) Q L) {d γ
       unfold dropWalls
       rw [filter_eq_self]
       intro x hx; simp [hwall x hx]
-    have hFF : F' = F := by simp only [F', F, hLL]
+    have hFF : F' = F := by grind
     rw [hFF]
     exact ⟨hd, fun U hU => (hγ U hU).trans (by omega)⟩
   -- the highest wall-to-wall chord
   obtain ⟨xs, ⟨hxsL, hxsw⟩, hxsmax⟩ := Set.exists_max_image {x | x ∈ L ∧ WallRec x}
     (fun x => (Q.vtx x.1).2) ((List.finite_toSet L).subset fun x hx => hx.1)
     (by obtain ⟨x, hx, hw⟩ := hwall; exact ⟨x, hx, hw⟩)
-  set ys := (Q.vtx xs.1).2 with hysdef
+  set ys := (Q.vtx xs.1).2
   obtain ⟨-, hysR, hyst, -⟩ := rec_facts hL hxsL
-  have hbelow : ∀ z ∈ C.set, ys < z.2 := wall_below (wall_shape hL hxsL hxsw).2 hyst
+  have hbelow := wall_below (wall_shape hL hxsL hxsw).2 hyst
   -- heights of the kept chords
   have hkept : ∀ x ∈ dropWalls L, ys < (Q.vtx x.1).2 := by
     intro x hx
@@ -309,7 +297,7 @@ theorem drop_ok (hP : C.P.Simple) (hL : ChordTriplesOK (chainModel C) Q L) {d γ
   have hysR' := abs_lt.1 hysR
   refine ⟨?_, ?_⟩
   · -- degrees
-    refine degLe_drop (hM.sys F hFA hfin) hfin hsub hR hysR'.1.le hlt
+    refine degLe_drop (hM.sys F hFA hfin) hfin hsub C.radius_pos hysR'.1.le hlt
       (fun z hz => C.dom_subset_box hz) ?_ ?_ ?_ hd
     · intro z h1 h2 h3 h4
       refine (C.mem_dom_iff).2 ⟨⟨abs_lt.2 ⟨h1, h2⟩, abs_lt.2 ⟨h3, by linarith⟩⟩, fun hz => ?_, fun hz => ?_⟩
@@ -323,7 +311,7 @@ theorem drop_ok (hP : C.P.Simple) (hL : ChordTriplesOK (chainModel C) Q L) {d γ
     · rintro c ⟨x, hx, rfl⟩ hc' z hz
       rw [(rec_facts hL hx).1 z hz]
       by_cases hw : WallRec x
-      · exact hxsmax x ⟨hx, hw⟩
+      · grind
       · exact absurd ⟨x, mem_dropWalls.2 ⟨hx, hw⟩, rfl⟩ hc'
   · -- weights
     set R := C.radius
@@ -396,9 +384,9 @@ theorem chordTriplesOK_of_isNF {M : Model} {N : NF} (hN : IsNF M Q N) :
   · rw [map_map]
     rw [List.nodup_iff_injective_get]
     intro i j e
-    simp only [List.get_eq_getElem, getElem_map, Function.comp_apply] at e
+    simp [List.get_eq_getElem, getElem_map, Function.comp_apply] at e
     have hi := i.2; have hj := j.2
-    simp only [length_map] at hi hj
+    simp [length_map] at hi hj
     have := hinj i j hi hj (by rw [hget i hi, hget j hj]; exact e)
     exact Fin.ext this
   · intro x hx

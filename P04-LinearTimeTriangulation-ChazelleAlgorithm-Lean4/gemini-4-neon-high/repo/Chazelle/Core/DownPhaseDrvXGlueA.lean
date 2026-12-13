@@ -29,10 +29,7 @@ open DrvR (regHost OnArcKey)
 
 /-- An empty region has an empty host. -/
 theorem ga_regHost_nil (li : Bool) (n : ℕ) (N : NF) (r : ℕ) (h : (N.region r).arcs.length = 0) :
-    regHost li n N r = [] := by
-  unfold regHost DrvR.walkItems
-  rw [h]
-  split_ifs <;> simp
+    regHost li n N r = [] := by grind [regHost, DrvR.walkItems]
 
 /-- An end on an arc of the region is on one of the arcs of the arc list, by comparisons. -/
 theorem ga_onArc {P : Polygon} {li : Bool} {N : NF} {r : ℕ}
@@ -44,15 +41,13 @@ theorem ga_onArc {P : Polygon} {li : Bool} {N : NF} {r : ℕ}
     (ho : OnArcKey (Qof P) N j x) :
     ∃ t, t < (N.region r).arcs.length ∧ OnArcP (Qof P) li N (rasOf N r t) x := by
   obtain ⟨t, ht, rfl⟩ := List.mem_iff_getElem.1 hj
-  have e : rasOf N r t = (N.region r).arcs[t] := by
-    unfold rasOf; rw [List.getD_eq_getElem _ _ ht]
+  have e : rasOf N r t = (N.region r).arcs[t] := by grind [rasOf]
   have hjA := hras t ht
   rw [List.getD_eq_getElem _ _ ht] at hjA
   refine ⟨t, ht, ?_⟩
   rw [e]
   exact (onArc_iff hli hdh hn hx (hgood _ hjA).1 (hgood _ hjA).2).1 ho
 
-set_option maxHeartbeats 16000000 in
 /-- **Glue A.** -/
 theorem xeGlue : XEGlue := by
   intro P W c L E C NR hG hWh hb1 hbit hLne hok hperm hsort hdeg hNW hr hHost hHB hCP hCs hCm
@@ -62,8 +57,7 @@ theorem xeGlue : XEGlue := by
   have hn : (Qof P).n = P.n := shear_n _ _
   have hn3 : 3 ≤ (Qof P).n := by have := hQ.1; omega
   have hWn : 256 * P.n + 16 ≤ W := hWh
-  have hli : decide (c.nreg 217002 = 1) = true ↔ Mountain.LeftInside (Qof P) := by
-    rw [decide_eq_true_iff]; exact hbit
+  have hli : decide (c.nreg 217002 = 1) = true ↔ Mountain.LeftInside (Qof P) := by simp_all
   obtain ⟨-, -, -, reg, hRC, hCS, hAO, hRO, -⟩ := DownMath.isNF_build hQ hok hperm hsort
   have X : XHyp P (decide (c.nreg 217002 = 1)) L E reg (c.nreg 217001) C NR :=
     ⟨hG, hli, hLne, hok, hperm, hsort, ⟨hRC, hCS, hAO, hRO⟩, hr, hCP, hCs, hCm, hNR⟩
@@ -75,12 +69,11 @@ theorem xeGlue : XEGlue := by
         (buildNF (interiorModel (Qof P)) (Qof P) L E).arcs.length := fun t ht => (hras1 t ht).1
   -- memory
   have hNat := hNW.holds
-  have hNRat := hNRW.holds
   obtain ⟨b1, -, b3, b4, b5, -⟩ := Restore.nf_bounds hNW
   obtain ⟨c1, c2, -, -, -, -⟩ := Restore.nf_bounds hNRW
   unfold xKappa at hroom
   have hA0W : c.nreg ALLOC ≤ W := by omega
-  have hK : c.nmem (c.nreg 217006) = NR.chords.length := hNRat.1
+  have hK : c.nmem (c.nreg 217006) = NR.chords.length := hNRW.holds.1
   -- the model descriptor is a chain descriptor
   have hMD0 : c.nmem (c.nreg 217005) = 0 := by
     rcases hMDa.holds with ⟨h0, -⟩ | ⟨-, -, hI⟩
@@ -158,7 +151,6 @@ theorem xeGlue : XEGlue := by
           (buildNF (interiorModel (Qof P)) (Qof P) L E) (c.nreg 217001)) (decide (c.nreg 217002 = 1))
           C.m C.topIdx C.sideBeta (NR.chord i).h p) := fun p hp => by
       refine ⟨hp, by simp [xPos], ?_⟩
-      show pEdge _ _ _ < _
       refine pEdge_lt _ (hpt_lt hwf (by omega) ?_)
       have := tK_le C.sideBeta hm1 (T := C.topIdx) p
       omega

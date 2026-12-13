@@ -68,9 +68,9 @@ theorem arcF_rs {f d : ℕ} (hf : f < 5) (hd : Scr d) (hE : TGood P W M N c₀) 
       (fun c' => c'.nreg d = arFld (N.arc (c.nreg 83032)) f ∧ Agr c c' [d]) := by
   obtain ⟨c₁, k₁, e₁, hk₁, v₁, hI₁, hrf₁, h8₁⟩ :=
     tArcF_exec hf (show InR 83032 by unfold InR; omega) hE hI hj hroom
-  obtain ⟨c', k₂, e₂, hk₂, hI', hrf₂, hc'⟩ := RS.copy (P := P) hI₁ (r := d) (a := 50210) hd
+  obtain ⟨c', k₂, e₂, hk₂, hI', hrf₂, hc'⟩ := RS.copy hI₁ (r := d) (a := 50210) hd
   refine ⟨c', k₁ + k₂, .seq e₁ e₂, by omega, hI', hrf₁.trans hrf₂, ?_, ?_⟩
-  · rw [hc', upd_eq, v₁]
+  · simp_all
   · exact (Agr.of_band h8₁ []).trans (Agr.of_upd hc')
 
 /-- The arc at place `t` of the region is an arc record. -/
@@ -78,13 +78,12 @@ theorem arcAt_lt (hE : TGood P W M N c₀) {t : ℕ}
     (ht : t < (N.region (c₀.nreg 83002)).arcs.length) :
     arcAt N (c₀.nreg 83002) t < N.arcs.length ∧
       arcAt N (c₀.nreg 83002) t ∈ (N.region (c₀.nreg 83002)).arcs := by
-  have hr := hE.hr
   obtain ⟨-, -, -, reg, -, -, harcs, -⟩ := hE.hNF
   have hmem : arcAt N (c₀.nreg 83002) t ∈ (N.region (c₀.nreg 83002)).arcs := by
     unfold arcAt
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem ht, Option.getD_some]
     exact List.getElem_mem ht
-  exact ⟨((harcs.2.2.2 _ hr _).1 hmem).1, hmem⟩
+  exact ⟨((harcs.2.2.2 _ hE.hr _).1 hmem).1, hmem⟩
 
 /-- **The ends of the arc at place `t`.** -/
 theorem arcRead_rs (hE : TGood P W M N c₀) (hI : TInv W c₀ c)
@@ -97,27 +96,27 @@ theorem arcRead_rs (hE : TGood P W M N c₀) (hI : TInv W c₀ c)
       c'.nreg 83036 = (N.arc (arcAt N (c₀.nreg 83002) (c.nreg 83030))).e.hgt ∧
       Agr c c' [83032, 83033, 83034, 83035, 83036]) := by
   have hjl := (arcAt_lt hE ht).1
-  set j := arcAt N (c₀.nreg 83002) (c.nreg 83030) with hjdef
+  set j := arcAt N (c₀.nreg 83002) (c.nreg 83030)
   have h1 := tRegItem_exec (f := 1) (tr := 83030) (Or.inl rfl) (by unfold InR; omega) hE hI
-    (by rw [ite_eq_left rfl]; exact ht) (by omega)
+    (by grind) (by omega)
   rw [ite_eq_left rfl] at h1
   refine RS.mono (K := 20 + (1 + (14 + (14 + (14 + 14))))) ?_ (by norm_num) (fun _ h => h)
   refine RS.seq (RS.op h1) fun c₁ hI₁ hA₁ ⟨v₁, h8₁⟩ =>
     RS.seq (RS.copy hI₁ (r := 83032) (a := 50210) (by unfold Scr; omega))
     fun c₂ hI₂ hA₂ hc₂ => ?_
   have q2 : c₂.nreg 83032 = j := by rw [hc₂, upd_eq, v₁]; rfl
-  have a2 : Agr c c₂ [83032] := (Agr.of_band h8₁ []).trans (Agr.of_upd hc₂)
+  have a2 := (Agr.of_band h8₁ []).trans (Agr.of_upd hc₂)
   refine RS.seq (arcF_rs (f := 1) (d := 83033) (by norm_num) (by unfold Scr; omega) hE hI₂
-    (by rw [q2]; exact hjl) (by omega)) fun c₃ hI₃ hA₃ ⟨v₃, a₃⟩ => ?_
+    (by omega) (by omega)) fun c₃ hI₃ hA₃ ⟨v₃, a₃⟩ => ?_
   have q3 : c₃.nreg 83032 = j := by rw [a₃ _ (by norm_num) (by norm_num) (by simp), q2]
   refine RS.seq (arcF_rs (f := 2) (d := 83034) (by norm_num) (by unfold Scr; omega) hE hI₃
-    (by rw [q3]; exact hjl) (by omega)) fun c₄ hI₄ hA₄ ⟨v₄, a₄⟩ => ?_
+    (by omega) (by omega)) fun c₄ hI₄ hA₄ ⟨v₄, a₄⟩ => ?_
   have q4 : c₄.nreg 83032 = j := by rw [a₄ _ (by norm_num) (by norm_num) (by simp), q3]
   refine RS.seq (arcF_rs (f := 3) (d := 83035) (by norm_num) (by unfold Scr; omega) hE hI₄
-    (by rw [q4]; exact hjl) (by omega)) fun c₅ hI₅ hA₅ ⟨v₅, a₅⟩ => ?_
+    (by omega) (by omega)) fun c₅ hI₅ hA₅ ⟨v₅, a₅⟩ => ?_
   have q5 : c₅.nreg 83032 = j := by rw [a₅ _ (by norm_num) (by norm_num) (by simp), q4]
   refine (arcF_rs (f := 4) (d := 83036) (by norm_num) (by unfold Scr; omega) hE hI₅
-    (by rw [q5]; exact hjl) (by omega)).mono le_rfl fun c₆ ⟨v₆, a₆⟩ => ?_
+    (by omega) (by omega)).mono le_rfl fun c₆ ⟨v₆, a₆⟩ => ?_
   have a26 := (((a2.trans a₃).trans a₄).trans a₅).trans a₆
   refine ⟨?_, ?_, ?_, ?_, a26.mono (by simp)⟩
   · rw [a₆ _ (by norm_num) (by norm_num) (by simp), a₅ _ (by norm_num) (by norm_num) (by simp),
@@ -139,7 +138,7 @@ theorem cp2_rs {u v : ℕ} (hu : Scr u) (hv : Scr v) (huv : u ≠ v) (hI : TInv 
   unfold Scr at hu hv
   refine RS.seq (RS.copy hI (r := u) (a := 50210) hu) fun c₁ hI₁ _ h₁ =>
     (RS.copy hI₁ (r := v) (a := 50211) hv).mono le_rfl fun c₂ h₂ => ⟨?_, ?_, ?_⟩
-  · rw [h₂, upd_ne huv, h₁, upd_eq]
+  · simp_all
   · rw [h₂, upd_eq, h₁, upd_ne (by omega)]
   · exact ((Agr.of_upd h₁).trans (Agr.of_upd h₂)).mono (by simp)
 
@@ -181,8 +180,8 @@ theorem cmpArc_rs {kc : ℕ → ℕ → ℕ → ℕ → Stmt} {Kk : ℕ} (hK : K
       BitIs c' 83040 (keyAt M P c 83035 83036 < keyAt M P c₀ 83005 83006) ∧
       BitIs c' 83041 (keyAt M P c 83033 83034 < keyAt M P c 83035 83036) ∧
       Agr c c' [83037, 83038, 83039, 83040, 83041, 83051]) := by
-  have i5 := hI.hin 83005 (by norm_num) (by norm_num)
-  have i6 := hI.hin 83006 (by norm_num) (by norm_num)
+  have i5 := hI.hin 83005
+  have i6 := hI.hin 83006
   have hx : PosG M (Qof P) P.n ⟨c.nreg 83005, c.nreg 83006⟩ := by
     rw [i5, i6]; exact hE.xPosG
   have kx : keyAt M P c₀ 83005 83006 = keyAt M P c 83005 83006 := by
@@ -195,7 +194,7 @@ theorem cmpArc_rs {kc : ℕ → ℕ → ℕ → ℕ → Stmt} {Kk : ℕ} (hK : K
     (by omega)) fun c₁ hI₁ hA₁ ⟨b37, b38, a₁⟩ => ?_
   have g : ∀ q, q ∈ [83033, 83034, 83035, 83036, 83005, 83006] → c₁.nreg q = c.nreg q := by
     intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+    simp at hq
     exact a₁ q (by omega) (by omega) (by simp; omega)
   refine RS.seq (kcmp_rs hK (by unfold InR; omega) (by unfold InR; omega) (by unfold InR; omega)
     (by unfold InR; omega) (by unfold Scr; omega) (by unfold Scr; omega) (by omega) hE hI₁
@@ -205,7 +204,7 @@ theorem cmpArc_rs {kc : ℕ → ℕ → ℕ → ℕ → Stmt} {Kk : ℕ} (hK : K
   have g2 : ∀ q, q ∈ [83033, 83034, 83035, 83036, 83005, 83006] → c₂.nreg q = c.nreg q := by
     intro q hq
     rw [← g q hq]
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+    simp at hq
     exact a₂ q (by omega) (by omega) (by simp; omega)
   refine (kcmp_rs hK (by unfold InR; omega) (by unfold InR; omega) (by unfold InR; omega)
     (by unfold InR; omega) (by unfold Scr; omega) (by unfold Scr; omega) (by omega) hE hI₂
@@ -255,7 +254,7 @@ theorem updIn_rs {pse psx pxe : Prop} (hI : TInv W c₀ c) (h41 : BitIs c 83041 
     (h37 : BitIs c 83037 psx) (h39 : BitIs c 83039 pxe) :
     RS P W c₀ updIn c 7 (fun c' => FlagUpd c c' 83042
       ((pse ∧ psx ∧ pxe) ∨ (¬ pse ∧ (psx ∨ pxe)))) := by
-  have h1 : c.nreg 83023 = 1 := hI.h23
+  have h1 := hI.h23
   have hs : Scr 83042 := by unfold Scr; omega
   unfold updIn
   rcases bit01 h41 with ⟨q41, n41⟩ | ⟨q41, n41⟩ <;>
@@ -285,7 +284,7 @@ def updEq (u v f : ℕ) : Stmt := .ifLtN u 83023 (.ifLtN v 83023 (setF f) .skip)
 theorem updEq_rs {u v f : ℕ} {a b : ℝ} (hf : Scr f) (hI : TInv W c₀ c) (hu : BitIs c u (a < b))
     (hv : BitIs c v (b < a)) :
     RS P W c₀ (updEq u v f) c 5 (fun c' => FlagUpd c c' f (a = b)) := by
-  have h1 : c.nreg 83023 = 1 := hI.h23
+  have h1 := hI.h23
   unfold updEq
   rcases bit01 hu with ⟨qu, nu⟩ | ⟨qu, nu⟩ <;>
   rcases bit01 hv with ⟨qv, nv⟩ | ⟨qv, nv⟩
@@ -294,7 +293,7 @@ theorem updEq_rs {u v f : ℕ} {a b : ℝ} (hf : Scr f) (hI : TInv W c₀ c) (hu
   · exact RS.ifT (by omega) (RS.ifF (by omega)
       (leaf_skip hI (fun h => by rw [h] at nv; exact lt_irrefl _ nv)))
   · exact RS.ifF (by omega) (leaf_skip hI (fun h => by rw [h] at nu; exact lt_irrefl _ nu))
-  · exact RS.ifF (by omega) (leaf_skip hI (fun h => by rw [h] at nu; exact lt_irrefl _ nu))
+  · linarith
 
 
 /-! ## The arc loop -/
@@ -336,15 +335,7 @@ theorem sideInArc_bits {a b x : ℝ} :
   split_ifs with h <;> tauto
 
 theorem lt_succ_exists {p : ℕ → Prop} {t : ℕ} :
-    (∃ t' < t + 1, p t') ↔ (∃ t' < t, p t') ∨ p t := by
-  constructor
-  · rintro ⟨t', h1, h2⟩
-    rcases Nat.lt_succ_iff_lt_or_eq.1 h1 with h | rfl
-    · exact Or.inl ⟨t', h, h2⟩
-    · exact Or.inr h2
-  · rintro (⟨t', h1, h2⟩ | h)
-    · exact ⟨t', by omega, h2⟩
-    · exact ⟨t, by omega, h⟩
+    (∃ t' < t + 1, p t') ↔ (∃ t' < t, p t') ∨ p t := by grind
 
 /-- **One iteration of the arc loop.** -/
 theorem arcBody_rs {kc : ℕ → ℕ → ℕ → ℕ → Stmt} {Kk : ℕ} (hK : KeyOK kc Kk)
@@ -356,14 +347,14 @@ theorem arcBody_rs {kc : ℕ → ℕ → ℕ → ℕ → Stmt} {Kk : ℕ} (hK : 
   obtain ⟨hL, htL, f1, f2, f3, i1, i2, i3, aS⟩ := hA
   set r := c₀.nreg 83002
   set t := c.nreg 83030 with htdef
-  have ht' : t < (N.region r).arcs.length := by rw [← hL]; exact ht
+  have ht' : t < (N.region r).arcs.length := by rwa [← hL]
   obtain ⟨hjl, -⟩ := arcAt_lt hE ht'
   have hpos := hE.arcPosG hne hjl
   unfold arcBody arcKB
   refine RS.seq (arcRead_rs hE hI ht' (by unfold arcKB at hroom; omega))
     fun c₁ hI₁ hA₁ ⟨s1, s2, s3, s4, a₁⟩ => ?_
-  have hs : PosG M (Qof P) P.n ⟨c₁.nreg 83033, c₁.nreg 83034⟩ := by rw [s1, s2]; exact hpos.1
-  have he : PosG M (Qof P) P.n ⟨c₁.nreg 83035, c₁.nreg 83036⟩ := by rw [s3, s4]; exact hpos.2
+  have hs : PosG M (Qof P) P.n ⟨c₁.nreg 83033, c₁.nreg 83034⟩ := by simp_all
+  have he : PosG M (Qof P) P.n ⟨c₁.nreg 83035, c₁.nreg 83036⟩ := by simp_all
   refine RS.seq (cmpArc_rs hK hE hI₁ hs he (by unfold arcKB at hroom; omega))
     fun c₂ hI₂ hA₂ ⟨b37, b38, b39, b40, b41, a₂⟩ => ?_
   have ks : keyAt M P c₁ 83033 83034 = ksAt M P N r t := by
@@ -389,12 +380,11 @@ theorem arcBody_rs {kc : ℕ → ℕ → ℕ → ℕ → Stmt} {Kk : ℕ} (hK : 
     rw [a₅ _ (by norm_num) (by norm_num) (by simp), a₄ _ (by norm_num) (by norm_num) (by simp),
       a₃ _ (by norm_num) (by norm_num) (by simp), a₂ _ (by norm_num) (by norm_num) (by simp),
       a₁ _ (by norm_num) (by norm_num) (by simp)]
-  have e23 : c₅.nreg 83023 = 1 := hI₅.h23
+  have e23 := hI₅.h23
   refine (RS.add hI₅ (r := 83030) (a := 83030) (b := 83023) (by unfold Scr; omega)
     (by rw [e30, e23]; have := hI.hw.1 83031; omega)).mono le_rfl fun c₆ h₆ => ?_
   have a₆ : Agr c₅ c₆ [83030] := Agr.of_upd h₆
-  have e6 : c₆.nreg 83030 = t + 1 := by rw [h₆, upd_eq, e30, e23]
-  -- the chain of agreements
+  have e6 : c₆.nreg 83030 = t + 1 := by simp_all
   have a16 := ((((a₁.trans a₂).trans a₃).trans a₄).trans a₅).trans a₆
   have g : ∀ q, 80000 ≤ q → q < 90000 → q ∉ [83030, 83032, 83033, 83034, 83035, 83036, 83037,
       83038, 83039, 83040, 83041, 83042, 83043, 83044, 83051] → c₆.nreg q = c.nreg q :=
@@ -415,7 +405,7 @@ theorem arcBody_rs {kc : ℕ → ℕ → ℕ → ℕ → Stmt} {Kk : ℕ} (hK : 
     rw [a₄ _ (by norm_num) (by norm_num) (by simp), a₃ _ (by norm_num) (by norm_num) (by simp),
       a₂ _ (by norm_num) (by norm_num) (by simp), a₁ _ (by norm_num) (by norm_num) (by simp)]
   refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, e6⟩
-  · rw [g 83031 (by norm_num) (by norm_num) (by simp)]; exact hL
+  · rwa [g 83031 (by norm_num) (by norm_num) (by simp)]
   · rw [e6, g 83031 (by norm_num) (by norm_num) (by simp)]; omega
   · rw [fl42]; exact u2 (by rw [o42]; exact f1)
   · rw [fl43]; exact v2 (by rw [o43]; exact f2)
@@ -452,8 +442,7 @@ theorem exists_place {N : NF} {r : ℕ} {p : ℕ → Prop} :
     obtain ⟨t, ht, rfl⟩ := List.getElem_of_mem hj
     refine ⟨t, ht, ?_⟩
     unfold arcAt
-    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem ht, Option.getD_some]
-    exact hp
+    rwa [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem ht, Option.getD_some]
 
 /-- **Contract of the arc scan**: the three flags. -/
 theorem arcScan_rs {kc : ℕ → ℕ → ℕ → ℕ → Stmt} {Kk : ℕ} (hK : KeyOK kc Kk)
@@ -485,19 +474,13 @@ theorem arcScan_rs {kc : ℕ → ℕ → ℕ → ℕ → Stmt} {Kk : ℕ} (hK : 
       (Agr.of_band h8₄ [])).trans (Agr.of_upd h₅)).trans (Agr.of_upd h₆) |>.mono (by simp)
   have e31 : c₆.nreg 83031 = (N.region (c₀.nreg 83002)).arcs.length := by
     rw [h₆, upd_ne (by norm_num), h₅, upd_eq, v₄]; rfl
-  have e30 : c₆.nreg 83030 = 0 := by rw [h₆, upd_eq]
-  have e42 : c₆.nreg 83042 = 0 := by
-    rw [h₆, upd_ne (by norm_num), h₅, upd_ne (by norm_num), h8₄ _ (by norm_num) (by norm_num),
-      h₃, upd_ne (by norm_num), h₂, upd_ne (by norm_num), h₁, upd_eq]
-  have e43 : c₆.nreg 83043 = 0 := by
-    rw [h₆, upd_ne (by norm_num), h₅, upd_ne (by norm_num), h8₄ _ (by norm_num) (by norm_num),
-      h₃, upd_ne (by norm_num), h₂, upd_eq]
-  have e44 : c₆.nreg 83044 = 0 := by
-    rw [h₆, upd_ne (by norm_num), h₅, upd_ne (by norm_num), h8₄ _ (by norm_num) (by norm_num),
-      h₃, upd_eq]
+  have e30 : c₆.nreg 83030 = 0 := by simp_all
+  have e42 : c₆.nreg 83042 = 0 := by simp_all
+  have e43 : c₆.nreg 83043 = 0 := by simp_all
+  have e44 : c₆.nreg 83044 = 0 := by simp_all
   have hI0 : ArcI M P N c₀ c₆ c₆ := by
     refine ⟨e31, by omega, by omega, by omega, by omega, ?_, ?_, ?_, Agr.refl _ _⟩ <;>
-    · rw [e30]; simp only [Nat.not_lt_zero, false_and, exists_false, iff_false]; omega
+    · rw [e30]; simp [false_and, iff_false]; omega
   have hμ : (arcKB Kk + 2) * (c₆.nreg 83031 - c₆.nreg 83030) =
       (arcKB Kk + 2) * (N.region (c₀.nreg 83002)).arcs.length := by
     rw [e31, e30, Nat.sub_zero]
@@ -535,9 +518,9 @@ theorem chF_rs {f d : ℕ} (hf : f < 5) (hd : Scr d) (hE : TGood P W M N c₀) (
       (fun c' => c'.nreg d = crFld (N.chord (c.nreg 83032)) f ∧ Agr c c' [d]) := by
   obtain ⟨c₁, k₁, e₁, hk₁, v₁, hI₁, hrf₁, h8₁⟩ :=
     tChordF_exec hf (show InR 83032 by unfold InR; omega) hE hI hi hroom
-  obtain ⟨c', k₂, e₂, hk₂, hI', hrf₂, hc'⟩ := RS.copy (P := P) hI₁ (r := d) (a := 50210) hd
+  obtain ⟨c', k₂, e₂, hk₂, hI', hrf₂, hc'⟩ := RS.copy hI₁ (r := d) (a := 50210) hd
   refine ⟨c', k₁ + k₂, .seq e₁ e₂, by omega, hI', hrf₁.trans hrf₂, ?_, ?_⟩
-  · rw [hc', upd_eq, v₁]
+  · simp_all
   · exact (Agr.of_band h8₁ []).trans (Agr.of_upd hc')
 
 /-- The chord at place `t` of the region is a chord record. -/
@@ -545,13 +528,12 @@ theorem chordAt_lt (hE : TGood P W M N c₀) {t : ℕ}
     (ht : t < (N.region (c₀.nreg 83002)).chords.length) :
     chordAt N (c₀.nreg 83002) t < N.nChords ∧
       chordAt N (c₀.nreg 83002) t ∈ (N.region (c₀.nreg 83002)).chords := by
-  have hr := hE.hr
   obtain ⟨-, -, -, reg, -, -, -, hregs, -⟩ := hE.hNF
   have hmem : chordAt N (c₀.nreg 83002) t ∈ (N.region (c₀.nreg 83002)).chords := by
     unfold chordAt
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem ht, Option.getD_some]
     exact List.getElem_mem ht
-  exact ⟨(((hregs _ hr).1 _).1 hmem).1, hmem⟩
+  exact ⟨(((hregs _ hE.hr).1 _).1 hmem).1, hmem⟩
 
 /-- **Reading the relevant end of the chord at place `83030`** into `83048`, `83047`. -/
 def endRead : Stmt :=
@@ -578,26 +560,25 @@ theorem endRead_rs (hE : TGood P W M N c₀) (hI : TInv W c₀ c)
     fun c₂ hI₂ hA₂ hc₂ => ?_
   have q2 : c₂.nreg 83032 = chordAt N (c₀.nreg 83002) (c.nreg 83030) := by
     rw [hc₂, upd_eq, v₁]; rfl
-  have a2 : Agr c c₂ [83032] := (Agr.of_band h8₁ []).trans (Agr.of_upd hc₂)
+  have a2 := (Agr.of_band h8₁ []).trans (Agr.of_upd hc₂)
   refine RS.seq (chF_rs (f := 0) (d := 83047) (by norm_num) (by unfold Scr; omega) hE hI₂
-    (by rw [q2]; exact hil) (by omega)) fun c₃ hI₃ hA₃ ⟨v₃, a₃⟩ => ?_
+    (by omega) (by omega)) fun c₃ hI₃ hA₃ ⟨v₃, a₃⟩ => ?_
   have q3 : c₃.nreg 83032 = chordAt N (c₀.nreg 83002) (c.nreg 83030) := by
     rw [a₃ _ (by norm_num) (by norm_num) (by simp), q2]
-  have e23 : c₃.nreg 83023 = 1 := hI₃.h23
+  have e23 := hI₃.h23
   have hh : (N.chord (chordAt N (c₀.nreg 83002) (c.nreg 83030))).h < P.n := by
     obtain ⟨-, -, -, reg, -, -, -, -, -, hh, -⟩ := hE.hNF
     have := hh _ hil
     rwa [show (Qof P).n = P.n from shear_n _ _] at this
   refine RS.seq (RS.add hI₃ (r := 83047) (a := 83047) (b := 83023) (by unfold Scr; omega)
-    (by rw [v₃, e23, q2]; have := hE.hW; unfold hostWords at this; simp only [crFld]; omega))
+    (by rw [v₃, e23, q2]; have := hE.hW; unfold hostWords at this; simp [crFld]; omega))
     fun c₄ hI₄ hA₄ h₄ => ?_
-  have q4 : c₄.nreg 83032 = chordAt N (c₀.nreg 83002) (c.nreg 83030) := by
-    rw [h₄, upd_ne (by norm_num), q3]
+  have q4 : c₄.nreg 83032 = chordAt N (c₀.nreg 83002) (c.nreg 83030) := by simp_all
   have v4 : c₄.nreg 83047 = (N.chord (chordAt N (c₀.nreg 83002) (c.nreg 83030))).h + 1 := by
     rw [h₄, upd_eq, v₃, e23, q2]; rfl
   have a4 : Agr c c₄ [83032, 83047] :=
     ((a2.trans a₃).trans (Agr.of_upd h₄)).mono (by simp)
-  have i8 : c₄.nreg 83008 = c₀.nreg 83008 := hI₄.hin 83008 (by norm_num) (by norm_num)
+  have i8 : c₄.nreg 83008 = c₀.nreg 83008 := hI₄.hin 83008
   have e23' : c₄.nreg 83023 = 1 := hI₄.h23
   have fin : ∀ f, f < 5 → (f = 1 ↔ c₀.nreg 83008 = 1) → (f = 2 ↔ c₀.nreg 83008 ≠ 1) →
       RS P W c₀ (chF f 83048) c₄ 14 (fun c' =>
@@ -606,7 +587,7 @@ theorem endRead_rs (hE : TGood P W M N c₀) (hI : TInv W c₀ c)
       c'.nreg 83047 = (endPos (c₀.nreg 83008) (N.chord (chordAt N (c₀.nreg 83002)
         (c.nreg 83030)))).hgt ∧
       Agr c c' [83032, 83047, 83048]) := fun f hf h1 h2 =>
-    (chF_rs (f := f) (d := 83048) hf (by unfold Scr; omega) hE hI₄ (by rw [q4]; exact hil)
+    (chF_rs (f := f) (d := 83048) hf (by unfold Scr; omega) hE hI₄ (by omega)
       (by omega)).mono le_rfl fun c₅ ⟨v₅, a₅⟩ => by
       refine ⟨?_, ?_, (a4.trans a₅).mono (by simp)⟩
       · rw [v₅, q4]
@@ -658,15 +639,15 @@ theorem exitBody_rs {kc : ℕ → ℕ → ℕ → ℕ → Stmt} {Kk : ℕ} (hK :
     RS P W c₀ (exitBody kc) c (exitKB Kk) (fun c' => ExitI M P N c₀ cS c' ∧
       c'.nreg 83030 = c.nreg 83030 + 1) := by
   obtain ⟨hL, htL, f1, i1, aS⟩ := hA
-  have ht' : c.nreg 83030 < (N.region (c₀.nreg 83002)).chords.length := by rw [← hL]; exact ht
+  have ht' : c.nreg 83030 < (N.region (c₀.nreg 83002)).chords.length := by rwa [← hL]
   obtain ⟨hil, -⟩ := chordAt_lt hE ht'
   have hpos := endPos_posG hE hil (c₀.nreg 83008)
   unfold exitBody exitKB
   refine RS.seq (endRead_rs hE hI ht' (by unfold exitKB at hroom; omega))
     fun c₁ hI₁ hA₁ ⟨s1, s2, a₁⟩ => ?_
-  have hy : PosG M (Qof P) P.n ⟨c₁.nreg 83048, c₁.nreg 83047⟩ := by rw [s1, s2]; exact hpos
-  have i5 := hI₁.hin 83005 (by norm_num) (by norm_num)
-  have i6 := hI₁.hin 83006 (by norm_num) (by norm_num)
+  have hy : PosG M (Qof P) P.n ⟨c₁.nreg 83048, c₁.nreg 83047⟩ := by simp_all
+  have i5 := hI₁.hin 83005
+  have i6 := hI₁.hin 83006
   have hx : PosG M (Qof P) P.n ⟨c₁.nreg 83005, c₁.nreg 83006⟩ := by
     rw [i5, i6]; exact hE.xPosG
   refine RS.seq (kcmp_rs hK (by unfold InR; omega) (by unfold InR; omega) (by unfold InR; omega)
@@ -676,15 +657,15 @@ theorem exitBody_rs {kc : ℕ → ℕ → ℕ → ℕ → Stmt} {Kk : ℕ} (hK :
   have e30 : c₃.nreg 83030 = c.nreg 83030 := by
     rw [a₃ _ (by norm_num) (by norm_num) (by simp), a₂ _ (by norm_num) (by norm_num) (by simp),
       a₁ _ (by norm_num) (by norm_num) (by simp)]
-  have e23 : c₃.nreg 83023 = 1 := hI₃.h23
+  have e23 := hI₃.h23
   refine (RS.add hI₃ (r := 83030) (a := 83030) (b := 83023) (by unfold Scr; omega)
     (by rw [e30, e23]; have := hI.hw.1 83031; omega)).mono le_rfl fun c₄ h₄ => ?_
-  have e4 : c₄.nreg 83030 = c.nreg 83030 + 1 := by rw [h₄, upd_eq, e30, e23]
+  have e4 : c₄.nreg 83030 = c.nreg 83030 + 1 := by simp_all
   have a14 := ((a₁.trans a₂).trans a₃).trans (Agr.of_upd h₄)
   have g : ∀ q, 80000 ≤ q → q < 90000 →
       q ∉ [83030, 83032, 83037, 83038, 83046, 83047, 83048] → c₄.nreg q = c.nreg q :=
     fun q h1 h2 hq => a14 q h1 h2 (fun h => hq (by simp at h ⊢; omega))
-  have fl : c₄.nreg 83046 = c₃.nreg 83046 := by rw [h₄, upd_ne (by norm_num)]
+  have fl : c₄.nreg 83046 = c₃.nreg 83046 := by simp_all
   have o46 : c₂.nreg 83046 = c.nreg 83046 := by
     rw [a₂ _ (by norm_num) (by norm_num) (by simp), a₁ _ (by norm_num) (by norm_num) (by simp)]
   have kx : M.key (Qof P) ⟨c₁.nreg 83005, c₁.nreg 83006⟩ = M.key (Qof P) (xOf c₀) := by
@@ -693,7 +674,7 @@ theorem exitBody_rs {kc : ℕ → ℕ → ℕ → ℕ → Stmt} {Kk : ℕ} (hK :
       kendAt M P N (c₀.nreg 83002) (c₀.nreg 83008) (c.nreg 83030) := by
     rw [s1, s2]; rfl
   refine ⟨⟨?_, ?_, ?_, ?_, ?_⟩, e4⟩
-  · rw [g 83031 (by norm_num) (by norm_num) (by simp)]; exact hL
+  · rwa [g 83031 (by norm_num) (by norm_num) (by simp)]
   · rw [e4, g 83031 (by norm_num) (by norm_num) (by simp)]; omega
   · rw [fl]; exact v2 (by rw [o46]; exact f1)
   · rw [fl, v1, o46, i1, e4, lt_succ_exists, ky, kx]
@@ -721,31 +702,12 @@ theorem exists_cplace {N : NF} {r : ℕ} {p : ℕ → Prop} :
     obtain ⟨t, ht, rfl⟩ := List.getElem_of_mem hi
     refine ⟨t, ht, ?_⟩
     unfold chordAt
-    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem ht, Option.getD_some]
-    exact hp
+    rwa [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem ht, Option.getD_some]
 
 theorem not_clear_iff {M : Model} {P : Polygon} {N : NF} {r : ℕ} {x : WPos} {σb : ℕ} :
     ¬ Clear M P N r x σb ↔ ∃ i ∈ (N.region r).chords,
       M.key (Qof P) (endPos σb (N.chord i)) = M.key (Qof P) x := by
-  unfold Clear endPos
-  constructor
-  · intro h
-    by_contra hne
-    push Not at hne
-    apply h
-    intro i hi
-    have := hne i hi
-    by_cases hσ : σb = 1
-    · rw [ite_eq_left hσ] at this; exact ⟨fun _ => this, fun h' => absurd hσ h'⟩
-    · rw [ite_eq_right hσ] at this; exact ⟨fun h' => absurd h' hσ, fun _ => this⟩
-  · rintro ⟨i, hi, h⟩ hc
-    obtain ⟨h1, h2⟩ := hc i hi
-    by_cases hσ : σb = 1
-    · rw [ite_eq_left hσ] at h; exact h1 hσ h
-    · rw [ite_eq_right hσ] at h; exact h2 hσ h
-
-/-- **Contract of the exit scan**: the flag `83046` is `1` iff some exit chord of the region
-leaves the candidate in the direction. -/
+  grind [Clear, endPos]
 theorem exitScan_rs {kc : ℕ → ℕ → ℕ → ℕ → Stmt} {Kk : ℕ} (hK : KeyOK kc Kk)
     (hE : TGood P W M N c₀) (hI : TInv W c₀ c)
     (hroom : c.nreg ALLOC + exitScanK Kk (N.region (c₀.nreg 83002)).chords.length ≤ W) :
@@ -768,13 +730,11 @@ theorem exitScan_rs {kc : ℕ → ℕ → ℕ → ℕ → Stmt} {Kk : ℕ} (hK :
       (Agr.of_upd h₄)).mono (by simp)
   have e31 : c₄.nreg 83031 = (N.region (c₀.nreg 83002)).chords.length := by
     rw [h₄, upd_ne (by norm_num), h₃, upd_eq, v₂]; rfl
-  have e30 : c₄.nreg 83030 = 0 := by rw [h₄, upd_eq]
-  have e46 : c₄.nreg 83046 = 0 := by
-    rw [h₄, upd_ne (by norm_num), h₃, upd_ne (by norm_num), h8₂ _ (by norm_num) (by norm_num),
-      h₁, upd_eq]
+  have e30 : c₄.nreg 83030 = 0 := by simp_all
+  have e46 : c₄.nreg 83046 = 0 := by simp_all
   have hI0 : ExitI M P N c₀ c₄ c₄ := by
     refine ⟨e31, by omega, by omega, ?_, Agr.refl _ _⟩
-    rw [e30]; simp only [Nat.not_lt_zero, false_and, exists_false, iff_false]; omega
+    rw [e30]; simp [false_and, iff_false]; omega
   have hμ : (exitKB Kk + 2) * (c₄.nreg 83031 - c₄.nreg 83030) =
       (exitKB Kk + 2) * (N.region (c₀.nreg 83002)).chords.length := by
     rw [e31, e30, Nat.sub_zero]

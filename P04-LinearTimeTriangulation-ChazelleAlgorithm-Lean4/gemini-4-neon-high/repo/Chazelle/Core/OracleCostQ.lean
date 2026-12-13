@@ -32,7 +32,7 @@ theorem arcWt_le_gamma {M : Model} (hGM : GoodModel M) {F : Set (Set Point)}
   have hM := walkAx_of_goodModel hGM
   have hbdd : BddAbove ((fun ab : ℝ × ℝ => M.arcWt ab.1 ab.2) '' {ab | M.IsArc F U ab.1 ab.2}) :=
     ((hM.arcs_bound hF.2.1 hF.1 hU).1.image _).bddAbove
-  have hle : M.arcWt a b ≤ M.weight F U := le_csSup hbdd ⟨(a, b), harc, rfl⟩
+  have hle := le_csSup hbdd ⟨(a, b), harc, rfl⟩
   exact hle.trans (hsg U hU)
 
 /-- A finite set of counted edges met by an interval bounds its weight from below. -/
@@ -42,8 +42,7 @@ theorem card_le_arcWt {M : Model} {a b : ℝ} (T : Finset ℕ)
   unfold Model.arcWt
   rw [← Set.ncard_coe_finset]
   refine Set.ncard_le_ncard (fun q hq => ?_) ((Set.finite_Iio M.W.n).subset fun p hp => hp.1)
-  obtain ⟨h1, h2, h3⟩ := hT q hq
-  exact ⟨h1, h2, 1 / 2, by norm_num, by norm_num, h3⟩
+  grind
 
 /-- **`γ ≥ 1`** for a `γ`-canonical normal form of a chain. -/
 theorem gamma_pos (hP : C.P.Simple) (hC : IsCanonicalNF (chainModel C) Q N γ 4) : 1 ≤ γ := by
@@ -51,13 +50,13 @@ theorem gamma_pos (hP : C.P.Simple) (hC : IsCanonicalNF (chainModel C) Q N γ 4)
   have hM := walkAx_of_goodModel hGM
   have hF := hC.1.1
   have hsg := hC.2.2.1.semigranular
-  have hnW : (chainModel C).W.n = 2 * C.m + 7 := walk_n C
+  have hnW := walk_n C
   have hm1 := C.one_le
   by_contra h0
   have hγ : γ = 0 := by omega
   subst hγ
   by_cases hne : (N.F (chainModel C) Q).Nonempty
-  · exact hM.not_semigranular_zero hF.2.1 hF.1 hne (p₀ := 6) (by rw [hnW]; omega)
+  · exact hM.not_semigranular_zero hF.2.1 hF.1 hne (p₀ := 6) (by omega)
       (show 6 ≤ 6 ∧ 6 < 2 * C.m + 6 by omega) hsg
   · rw [Set.not_nonempty_iff_eq_empty] at hne
     obtain ⟨U, hU, a, b, harc⟩ := (arcCover (chainModel C) Q _ hGM hF).1
@@ -80,16 +79,9 @@ theorem card_counted_ge (m : ℕ) (S : Finset ℕ) (hS : ∀ q ∈ S, q < 2 * m 
   classical
   have h := Finset.card_filter_add_card_filter_not (s := S)
     (fun q => 6 ≤ q ∧ q < 2 * m + 6)
-  have hsub : S.filter (fun q => ¬ (6 ≤ q ∧ q < 2 * m + 6)) ⊆ Finset.range 6 ∪ {2 * m + 6} := by
-    intro q hq
-    rw [Finset.mem_filter] at hq
-    have := hS q hq.1
-    rw [Finset.mem_union, Finset.mem_range, Finset.mem_singleton]
-    omega
+  have hsub : S.filter (fun q => ¬ (6 ≤ q ∧ q < 2 * m + 6)) ⊆ Finset.range 6 ∪ {2 * m + 6} := by grind
   have hc := Finset.card_le_card hsub
-  have hc2 : (Finset.range 6 ∪ {2 * m + 6}).card ≤ 7 :=
-    (Finset.card_union_le _ _).trans (by simp)
-  omega
+  grind
 
 /-- **The walk edges scanned for an arc.** -/
 theorem scanLen_le (hP : C.P.Simple) (hC : IsCanonicalNF (chainModel C) Q N γ 4) {p : ℕ}
@@ -99,12 +91,11 @@ theorem scanLen_le (hP : C.P.Simple) (hC : IsCanonicalNF (chainModel C) Q N γ 4
   classical
   have hGM : GoodModel (chainModel C) := Or.inl ⟨C, hP, rfl⟩
   have hN := hC.1
-  have hsg := hC.2.2.1.semigranular
   have hnW : (chainModel C).W.n = 2 * C.m + 7 := walk_n C
   obtain ⟨reg, hR, hA, harc⟩ := isArc_sj hN hp
   have hU : reg (N.arc (sj N p)).reg ∈ (chainModel C).regions (N.F (chainModel C) Q) :=
     hR.1 _ (hA.1 _ (NFLoc.seq_lt hN hp)).1
-  have hwt := arcWt_le_gamma hGM hN.1 hsg hU harc
+  have hwt := arcWt_le_gamma hGM hN.1 hC.2.2.1.semigranular hU harc
   obtain ⟨-, -, -, -, -, -, -, -, -, -, hpp⟩ := id hN
   obtain ⟨⟨hs0, hs1, -⟩, ⟨he0, he1, -⟩⟩ := hpp _ (NFLoc.seq_lt hN hp)
   set se := (N.arc (sj N p)).s.edge
@@ -144,7 +135,7 @@ theorem scanLen_le (hP : C.P.Simple) (hC : IsCanonicalNF (chainModel C) Q N γ 4
     rw [Nat.card_Ioo] at hc
     constructor <;> omega
   · rw [ite_eq_right hwr]
-    have hab : ¬ (sk (chainModel C) Q N p < ek (chainModel C) Q N p) := fun h => hwr (hw.1 h)
+    have hab : ¬ (sk (chainModel C) Q N p < ek (chainModel C) Q N p) := by simp_all
     have hab' := hab
     rw [hsk, hek] at hab'
     have hes : ee ≤ se := by
@@ -181,7 +172,7 @@ theorem region_arcs_le (hP : C.P.Simple) (hC : IsCanonicalNF (chainModel C) Q N 
   have hGM : GoodModel (chainModel C) := Or.inl ⟨C, hP, rfl⟩
   have hM := walkAx_of_goodModel hGM
   obtain ⟨hF, -, -, reg, hR, -, hA, hRs, -⟩ := hC.1
-  have hU : reg r ∈ (chainModel C).regions (N.F (chainModel C) Q) := hR.1 r hr
+  have hU := hR.1 r hr
   have hnd := (hRs r hr).2.2.1
   set L := (N.region r).arcs
   set f : ℕ → ℝ × ℝ := fun j => ((chainModel C).key Q (N.arc j).s, (chainModel C).key Q (N.arc j).e)
@@ -201,7 +192,7 @@ theorem region_arcs_le (hP : C.P.Simple) (hC : IsCanonicalNF (chainModel C) Q N 
   have hL : L.length = ({j | j ∈ L} : Set ℕ).ncard := by
     rw [show ({j | j ∈ L} : Set ℕ) = ↑L.toFinset by ext; simp, Set.ncard_coe_finset,
       List.toFinset_card_of_nodup hnd]
-  have h1 : ({j | j ∈ L} : Set ℕ).ncard = (f '' {j | j ∈ L}).ncard := (Set.InjOn.ncard_image hinj).symm
+  have h1 := (Set.InjOn.ncard_image hinj).symm
   have h2 := Set.ncard_le_ncard hsub hfin
   omega
 

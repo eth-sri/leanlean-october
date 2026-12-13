@@ -43,34 +43,34 @@ theorem exec_natOnly {P : Polygon} {W : ℕ} {s : Stmt} {c c' : Config} {k : ℕ
   induction h with
   | skip _ => exact ⟨rfl, rfl, rfl⟩
   | @instr ins c c' _ he _ _ =>
-    simp only [natOnly] at hs
-    cases ins <;> simp only [natOK, Bool.false_eq_true] at hs <;>
-      simp only [Instr.effect, Option.some.injEq] at he <;>
+    simp [natOnly] at hs
+    cases ins <;> simp [natOK] at hs <;>
+      simp [Instr.effect] at he <;>
       subst he <;>
       exact ⟨rfl, rfl, rfl⟩
   | seq _ _ ih₁ ih₂ =>
-    simp only [natOnly, Bool.and_eq_true] at hs
+    simp [natOnly] at hs
     obtain ⟨a1, a2, a3⟩ := ih₁ hs.1
     obtain ⟨b1, b2, b3⟩ := ih₂ hs.2
-    exact ⟨b1.trans a1, b2.trans a2, b3.trans a3⟩
+    simp_all
   | ifLtN_true _ _ ih =>
-    simp only [natOnly, Bool.and_eq_true] at hs; exact ih hs.1
+    simp [natOnly] at hs; exact ih hs.1
   | ifLtN_false _ _ ih =>
-    simp only [natOnly, Bool.and_eq_true] at hs; exact ih hs.2
+    simp [natOnly] at hs; exact ih hs.2
   | ifLtR_true _ _ ih =>
-    simp only [natOnly, Bool.and_eq_true] at hs; exact ih hs.1
+    simp [natOnly] at hs; exact ih hs.1
   | ifLtR_false _ _ ih =>
-    simp only [natOnly, Bool.and_eq_true] at hs; exact ih hs.2
+    simp [natOnly] at hs; exact ih hs.2
   | whileLtN_false _ _ => exact ⟨rfl, rfl, rfl⟩
   | whileLtN_true _ _ _ ih₁ ih₂ =>
     obtain ⟨a1, a2, a3⟩ := ih₁ hs
     obtain ⟨b1, b2, b3⟩ := ih₂ hs
-    exact ⟨b1.trans a1, b2.trans a2, b3.trans a3⟩
+    simp_all
   | whileLtR_false _ _ => exact ⟨rfl, rfl, rfl⟩
   | whileLtR_true _ _ _ ih₁ ih₂ =>
     obtain ⟨a1, a2, a3⟩ := ih₁ hs
     obtain ⟨b1, b2, b3⟩ := ih₂ hs
-    exact ⟨b1.trans a1, b2.trans a2, b3.trans a3⟩
+    simp_all
 
 /-! ## Counting -/
 
@@ -79,20 +79,13 @@ theorem cntInit_succ (i : ℕ) (f g : ℕ → ℕ) (j : ℕ) :
       (if g i = j then 1 else 0) := by
   unfold cntInit
   rw [Finset.range_add_one, Finset.filter_insert, Finset.filter_insert]
-  have h1 : i ∉ Finset.filter (fun u => f u = j) (Finset.range i) := by simp
-  have h2 : i ∉ Finset.filter (fun u => g u = j) (Finset.range i) := by simp
-  split_ifs with a b b
-  · rw [Finset.card_insert_of_notMem h1, Finset.card_insert_of_notMem h2]; ring
-  · rw [Finset.card_insert_of_notMem h1]; ring
-  · rw [Finset.card_insert_of_notMem h2]; ring
-  · ring
+  grind
 
 theorem cntInit_congr {i : ℕ} {f g f' g' : ℕ → ℕ} (hf : ∀ u, u < i → f' u = f u)
     (hg : ∀ u, u < i → g' u = g u) (j : ℕ) : cntInit i f' g' j = cntInit i f g j := by
   unfold cntInit
   congr 2
-  · exact Finset.filter_congr fun u hu => by rw [hf u (Finset.mem_range.1 hu)]
-  · exact Finset.filter_congr fun u hu => by rw [hg u (Finset.mem_range.1 hu)]
+  all_goals grind
 
 /-! ## The program -/
 
@@ -155,22 +148,21 @@ theorem srchStore_exec {P : Polygon} {W MD NFH b0 : ℕ} {M : Model} {N : NF} {x
   obtain ⟨b1, b2, b3, b4, b5, b6, b7, b8, b9⟩ := hbs
   have hA0 : 0 < N.arcs.length := by
     obtain ⟨j, hj, -⟩ := cut_pk hNF hGM hcut; omega
-  have hN : NFAt c.nmem NFH N := hNW.holds
   obtain ⟨hNB, hNAB, hNSB⟩ := NFLoc.nfWithin_bounds hNW hNF hA0
   obtain ⟨hDW, hCWf⟩ := NFLoc.locChainWF_of hwf (by omega) hWh
-  have hW3 : P.n + 3 ≤ W := by unfold hostWords at hWh; omega
+  have hW3 : P.n + 3 ≤ W := by grind [hostWords]
   have hst : ∀ j, j < N.arcs.length → ProperPos M (Qof P) P.n (N.arc j).s := fun j hj => by
     obtain ⟨-, -, -, -, -, -, -, -, -, -, hpp⟩ := hNF
     have := (hpp j hj).1
     have hQn : (Qof P).n = P.n := shear_n _ _
     rwa [hQn] at this
-  have hxe : x = ⟨c.nreg 50002, c.nreg 50003⟩ := by rw [h52, h53]
-  obtain ⟨c₁, k₁, e₁, hk₁, F₁, t0, tlt, tpk⟩ := pos_exec (P := P) (W := W) (c := c) hw
+  have hxe : x = ⟨c.nreg 50002, c.nreg 50003⟩ := by simp_all
+  obtain ⟨c₁, k₁, e₁, hk₁, F₁, t0, tlt, tpk⟩ := pos_exec (c := c) hw
     ⟨hG, hW3, by rw [h50]; exact hDW, by rw [h50]; exact hCWf, M, by rw [h50]; exact hMD,
-      by rw [h52]; exact he⟩ hG hW3 (M := M) (N := N) (by rw [h50]; exact hMD) hGM
-    (by rw [h51]; exact hN) hNF hne (by rw [← hxe]; exact hx) (by rw [h53]; exact hx1)
-    (by rw [← hxe]; exact hcut) hst (by rw [h51]; omega) (by rw [h51]; omega)
-    (by rw [h51]; omega) hroom
+      by rw [h52]; exact he⟩ hG hW3 (M := M) (N := N) (by grind) hGM
+    (by rw [h51]; exact hNW.holds) hNF hne (by grind) (by omega)
+    (by grind) hst (by omega) (by grind)
+    (by grind) hroom
   rw [← hxe] at tpk
   obtain ⟨fr, frr, fm, frm, fo, fa1, fa2⟩ := F₁
   have w₁ := e₁.wb_right
@@ -201,11 +193,11 @@ theorem srchStore_exec {P : Polygon} {W MD NFH b0 : ℕ} {M : Model} {N : NF} {x
   obtain ⟨q1, q2⟩ := q
   have NO := exec_natOnly e₂ (by simp [ndStore, natOnly, natOK, block])
   have a2' : c₂.nreg ALLOC = c₁.nreg ALLOC :=
-    q2 _ (by unfold ALLOC; omega) (by unfold ALLOC; omega) (by unfold ALLOC; omega)
+    q2 _ (by decide) (by decide) (by decide)
   refine ⟨c₂, _, c₁.nreg 50105 - 1, .seq e₁ e₂, by omega, tlt, tpk, fun a ha => ?_,
     fun r a1 a2 a3 a4 a5 => ?_, fun r hr => ?_, fun a ha => ?_, ?_, by rw [a2']; exact fa1, ?_⟩
   · rw [q1, fm (Cb + (c₁.nreg 50105 - 1)) (by omega)]
-    simp only [upd]
+    simp [upd]
     split_ifs
     · rfl
     · rfl
@@ -213,8 +205,8 @@ theorem srchStore_exec {P : Polygon} {W MD NFH b0 : ℕ} {M : Model} {N : NF} {x
   · rw [q2 r a3 a4 a5]; exact fr r a1 a2
   · rw [NO.1]; exact frr r hr
   · rw [NO.2.1]; exact frm a ha
-  · rw [NO.2.2]; exact fo
-  · rw [a2']; omega
+  · rwa [NO.2.2]
+  · omega
 
 /-! ## The query setups -/
 
@@ -227,12 +219,7 @@ theorem ndA_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) {M
       (∀ r, r ≠ 50000 → r ≠ 50001 → r ≠ 50002 → r ≠ 50003 → r ≠ 90090 → r ≠ 90091 →
         r ≠ 90074 → c'.nreg r = c.nreg r) := by
   unfold ndA
-  exec_block
-  all_goals try (simp (disch := omega) only [Machine.upd_same,
-    Machine.upd_other, h00, h01, h71, h19, hh]; omega)
-  refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, rfl, fun r a1 a2 a3 a4 a5 a6 a7 => ?_⟩ <;>
-    simp (disch := omega) only [Machine.upd_same,
-      Machine.upd_other, h00, h01, h71, h19, hh, hlp]
+  exec_block_grind
 
 theorem ndC_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) {MD NFH p rp : ℕ}
     (h00 : c.nreg 90000 = MD) (h01 : c.nreg 90001 = NFH) (h71 : c.nreg 90071 = p)
@@ -242,12 +229,7 @@ theorem ndC_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) {M
       (∀ r, r ≠ 50000 → r ≠ 50001 → r ≠ 50002 → r ≠ 50003 → r ≠ 90074 →
         c'.nreg r = c.nreg r) := by
   unfold ndC
-  exec_block
-  all_goals try (simp (disch := omega) only [Machine.upd_same,
-    Machine.upd_other, h00, h01, h71, h21]; omega)
-  refine ⟨rfl, ?_, ?_, ?_, ?_, rfl, fun r a1 a2 a3 a4 a5 => ?_⟩ <;>
-    simp (disch := omega) only [Machine.upd_same,
-      Machine.upd_other, h00, h01, h71, h21, hrp]
+  exec_block_grind
 
 theorem ndE_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) {p i : ℕ}
     (h71 : c.nreg 90071 = p) (h70 : c.nreg 90070 = i) (h76 : c.nreg 90076 = 5)
@@ -255,12 +237,7 @@ theorem ndE_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) {p
     ∃ c' k, Exec P W ndE c c' k ∧ k = 2 ∧ c'.nreg 90071 = p + 5 ∧ c'.nreg 90070 = i + 1 ∧
       c'.nmem = c.nmem ∧ (∀ r, r ≠ 90070 → r ≠ 90071 → c'.nreg r = c.nreg r) := by
   unfold ndE
-  exec_block
-  all_goals try (simp (disch := omega) only [Machine.upd_same,
-    Machine.upd_other, h71, h70, h76, h19]; omega)
-  refine ⟨rfl, ?_, ?_, rfl, fun r a1 a2 => ?_⟩ <;>
-    simp (disch := omega) only [Machine.upd_same, Machine.upd_other, h71, h70,
-      h76, h19]
+  exec_block_grind
 
 /-! ## The loop -/
 
@@ -315,14 +292,8 @@ structure NdI (P : Polygon) (W : ℕ) (d : Dm) (M : Model) (N : NF) (c₀ c : Co
   mem : ∀ a, a < c₀.nreg ALLOC → (a < d.b0 + d.oNd0 ∨ d.b0 + d.oDeg ≤ a) →
     (a < d.b0 + d.oCnt ∨ d.b0 + d.oNxt ≤ a) → c.nmem a = c₀.nmem a
 
-theorem cntInit_le (i : ℕ) (f g : ℕ → ℕ) (j : ℕ) : cntInit i f g j ≤ 2 * i := by
-  unfold cntInit
-  have h1 := Finset.card_filter_le (Finset.range i) (fun u => f u = j)
-  have h2 := Finset.card_filter_le (Finset.range i) (fun u => g u = j)
-  rw [Finset.card_range] at h1 h2
-  omega
+theorem cntInit_le (i : ℕ) (f g : ℕ → ℕ) (j : ℕ) : cntInit i f g j ≤ 2 * i := by grind [cntInit]
 
-set_option maxHeartbeats 4000000 in
 theorem ndBody_exec {P : Polygon} {W MD NFH CB : ℕ} {d : Dm} {M : Model} {N : NF}
     {c₀ c : Config} (hE : NdEnv P W MD NFH CB d M N c₀) (hI : NdI P W d M N c₀ c)
     (ht : c.nreg 90070 < N.nChords) :
@@ -344,18 +315,16 @@ theorem ndBody_exec {P : Polygon} {W MD NFH CB : ℕ} {d : Dm} {M : Model} {N : 
   generalize hii : c.nreg 90070 = i at ht hle hp al2 hnd0 hnd1 hcnt
   have hi1 : (i + 1) * (2 * L + 30) ≤ K * (2 * L + 30) := Nat.mul_le_mul_right _ (by omega)
   have hmi : i * (2 * L + 30) + (2 * L + 30) = (i + 1) * (2 * L + 30) := by ring
-  have hK1 : 30 ≤ K * (2 * L + 30) := by
-    have : 1 * 30 ≤ K * (2 * L + 30) := Nat.mul_le_mul (by omega) (by omega)
-    omega
+  have hK1 : 30 ≤ K * (2 * L + 30) := by omega
   have hQn : (Qof P).n = P.n := shear_n _ _
   -- memory below `b0`
   have hb0 : ∀ a, a < d.b0 → c.nmem a = c₀.nmem a := fun a ha =>
     hm a (by omega) (by left; omega) (by left; omega)
   obtain ⟨ch0, ch1, ch2⟩ := hE.chords i ht
   rw [hE.r13] at hp
-  have v0 : c.nmem (CB + 5 * i) = (N.chord i).h := by rw [hb0 _ (by omega), ch0]
-  have v1 : c.nmem (CB + 5 * i + 1) = (N.chord i).lp := by rw [hb0 _ (by omega), ch1]
-  have v2 : c.nmem (CB + 5 * i + 2) = (N.chord i).rp := by rw [hb0 _ (by omega), ch2]
+  have v0 : c.nmem (CB + 5 * i) = (N.chord i).h := by grind
+  have v1 : c.nmem (CB + 5 * i + 1) = (N.chord i).lp := by grind
+  have v2 : c.nmem (CB + 5 * i + 2) = (N.chord i).rp := by grind
   have hBc : Bases c d := hE.bases.frame fun q a1 a2 => r9 q (by omega) (by omega)
     (by simp [Binit]; omega)
   have c00 : c.nreg 90000 = MD := by rw [r9 _ (by norm_num) (by norm_num) (by decide), hE.r00]
@@ -460,7 +429,7 @@ theorem ndBody_exec {P : Polygon} {W MD NFH CB : ℕ} {d : Dm} {M : Model} {N : 
       have := cntInit_le i (fun u => c.nmem (d.b0 + d.oNd0 + u))
         (fun u => c.nmem (d.b0 + d.oNd1 + u)) x0
       have hK30 : K * 30 ≤ K * (2 * L + 30) := Nat.mul_le_mul_left _ (by omega)
-      simp only [upd]
+      simp [upd]
       split_ifs <;> omega)
   have w₄ := e₄.wb_right
   have g₄ : ∀ r, 90000 ≤ r → r < 100000 → Binit r = false → c₄.nreg r = c.nreg r :=
@@ -492,7 +461,7 @@ theorem ndBody_exec {P : Polygon} {W MD NFH CB : ℕ} {d : Dm} {M : Model} {N : 
       upd (upd m1 (d.b0 + d.oNd1 + i) x1) (d.b0 + d.oCnt + x1) (m1 (d.b0 + d.oCnt + x1) + 1) a := by
     intro a ha
     rw [dm, M4 a (by omega), bm]
-    simp only [upd]
+    simp [upd]
     split_ifs
     · rw [H2 _ (by omega)]
     · rfl
@@ -509,19 +478,19 @@ theorem ndBody_exec {P : Polygon} {W MD NFH CB : ℕ} {d : Dm} {M : Model} {N : 
     by rw [d70], by omega⟩
   · rw [dr _ (by decide) (by decide), c4_76]
   · have h3' := h3
-    simp only [Binit, decide_eq_false_iff_not] at h3'
+    simp [Binit] at h3'
     rw [dr r (by omega) (by omega), g₄ r h1 h2 h3, r9 r h1 h2 h3]
   · have hb9 : ¬ (90000 ≤ r ∧ r < 100000) := by
-      intro h; apply h1; simp only [bandOf, bGran, Finset.mem_insert, Finset.mem_singleton]
+      intro h; apply h1; simp [bandOf, bGran]
       omega
     have h15 : bandOf r ∉ ({bLocate, bSign} : Finset ℕ) := by
       intro h; apply h1
-      simp only [Finset.mem_insert, Finset.mem_singleton] at h ⊢
+      simp at h ⊢
       rcases h with h | h
       · exact Or.inl h
       · exact Or.inr (Or.inl h)
     have hn5 : ¬ (50000 ≤ r ∧ r < 60000) := by
-      intro h; apply h15; simp only [bandOf, bLocate, Finset.mem_insert, Finset.mem_singleton]
+      intro h; apply h15; simp [bandOf, bLocate]
       omega
     rw [dr r (by omega) (by omega), R4 r h15 h2 (by omega) (by omega) (by omega),
       br r (by omega) (by omega) (by omega) (by omega) (by omega),
@@ -538,7 +507,7 @@ theorem ndBody_exec {P : Polygon} {W MD NFH CB : ℕ} {d : Dm} {M : Model} {N : 
       hm1]
     by_cases hui : u = i
     · subst hui
-      rw [Machine.upd_other _ _ _ (by omega)]; simp only [Machine.upd_same]
+      rw [Machine.upd_other _ _ _ (by omega)]; simp
       exact ⟨x0lt, x0pk⟩
     · rw [Machine.upd_other _ _ _ (by omega), Machine.upd_other _ _ _ (by omega)]
       exact hnd0 u (by omega)
@@ -546,7 +515,7 @@ theorem ndBody_exec {P : Polygon} {W MD NFH CB : ℕ} {d : Dm} {M : Model} {N : 
     rw [M5 _ (by omega), Machine.upd_other _ _ _ (by omega)]
     by_cases hui : u = i
     · subst hui
-      simp only [Machine.upd_same]
+      simp
       exact ⟨x1lt, x1pk⟩
     · rw [Machine.upd_other _ _ _ (by omega), hm1, Machine.upd_other _ _ _ (by omega),
         Machine.upd_other _ _ _ (by omega)]
@@ -589,35 +558,33 @@ theorem ndLoop_exec {P : Polygon} {W MD NFH CB : ℕ} {d : Dm} {M : Model} {N : 
       NdI P W d M N c₀ c' ∧ c'.nreg 90070 = N.nChords ∧ c'.nreg ALLOC ≤ c₀.nreg ALLOC + k := by
   obtain ⟨c₁, k₁, e₁, hk₁, q, q0⟩ : ∃ c₁ k₁, Exec P W (block [.constN 90070 0, .copyN 90071 90013,
       .constN 90076 5]) c₀ c₁ k₁ ∧ k₁ = 3 ∧ NdI P W d M N c₀ c₁ ∧ c₁.nreg 90070 = 0 := by
-    exec_block
-    · omega
-    · omega
+    exec_block_auto
     · refine ⟨rfl, ⟨by assumption, ?_, ?_, ?_, fun r h1 h2 h3 => ?_, fun r h1 h2 => ?_,
         fun r _ => rfl, fun a _ => rfl, rfl, ?_, ?_, fun u hu => ?_, fun u hu => ?_,
         fun j hj => ?_, fun a _ _ _ => rfl⟩, ?_⟩
-      · config_simp; omega
-      · config_simp; omega
+      · config_omega
+      · config_omega
       · config_simp
-      · simp only [Binit, decide_eq_false_iff_not] at h3
-        config_simp; simp only [upd]; split_ifs <;> first | rfl | omega
+      · simp [Binit] at h3
+        config_simp; simp [upd]; split_ifs <;> first | rfl | omega
       · have : r < 90000 ∨ 100000 ≤ r := by
           by_contra hc; apply h1; simp only [bandOf, bGran, Finset.mem_insert,
             Finset.mem_singleton]; omega
-        config_simp; simp only [upd]; split_ifs <;> first | rfl | omega
+        config_simp; simp [upd]; split_ifs <;> first | rfl | omega
+      · rfl
       · config_simp; simp only [upd, ALLOC]; simp
-      · config_simp; simp only [upd, ALLOC]; simp
-      · simp [upd] at hu
-      · simp [upd] at hu
+      · simp_all
+      · simp_all
       · config_simp; rw [hE.cnt0 j hj]; simp [cntInit]
       · config_simp
-  obtain ⟨c', k, e, I', hx, hk, hA'⟩ := SortR.whileLtN_potential_lb (P := P) (W := W)
+  obtain ⟨c', k, e, I', hx, hk, hA'⟩ := SortR.whileLtN_potential_lb
     (a := 90070) (b := 90010) (body := ndBody) (NdI P W d M N c₀)
     (fun c => (N.nChords - c.nreg 90070) * (2 * NFLoc.locCost 5100 N.arcs.length + 32))
     (fun c => c.nreg ALLOC) (fun _ h => h.wb)
     (fun c I ht => by
       have t : c.nreg 90070 < N.nChords := by
         rw [I.r9 90010 (by norm_num) (by norm_num) (by decide), hE.r10] at ht; exact ht
-      obtain ⟨c', k, e, I', hk, hi, ha⟩ := ndBody_exec (P := P) hE I t
+      obtain ⟨c', k, e, I', hk, hi, ha⟩ := ndBody_exec hE I t
       refine ⟨c', k, e, I', ?_, ha⟩
       rw [hi]
       have : N.nChords - c.nreg 90070 = (N.nChords - (c.nreg 90070 + 1)) + 1 := by omega
@@ -627,8 +594,7 @@ theorem ndLoop_exec {P : Polygon} {W MD NFH CB : ℕ} {d : Dm} {M : Model} {N : 
     rw [I'.r9 90010 (by norm_num) (by norm_num) (by decide), hE.r10] at hx
     have := I'.i_le; omega
   refine ⟨c', _, .seq e₁ e, ?_, I', hK', ?_⟩
-  · rw [q0, Nat.sub_zero] at hk
-    omega
+  · grind
   · have h1 := q.al1
     have h2 := q.al2
     rw [q0, Nat.zero_mul, Nat.add_zero] at h2

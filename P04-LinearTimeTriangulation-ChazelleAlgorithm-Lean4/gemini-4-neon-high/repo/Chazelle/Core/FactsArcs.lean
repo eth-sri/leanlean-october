@@ -58,7 +58,7 @@ theorem cyc_rot {a b c : ℝ} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
   have := lt_or_gt_of_ne hac
   have := lt_or_gt_of_ne hbc
   unfold sideInArc
-  split_ifs <;> constructor <;> intro h <;> cyc_close
+  grind
 
 /-- Two keys in an interval free of `A` and `B` are on the same side of `A, B`. -/
 theorem cyc_nosep {a x y A B : ℝ} (hy : sideInArc a x y) (hA : ¬ sideInArc a x A)
@@ -68,7 +68,7 @@ theorem cyc_nosep {a x y A B : ℝ} (hy : sideInArc a x y) (hA : ¬ sideInArc a 
   have := lt_or_gt_of_ne hxB
   have := lt_or_gt_of_ne hAB
   unfold sideInArc at *
-  split_ifs at * <;> constructor <;> intro h <;> cyc_close
+  grind
 
 /-- Extending an arc `(a, b)` a little past its end `b` (to `x`, with no `a` in `(b, x]`). -/
 theorem cyc_ext {a b x y k : ℝ} (hab : a ≠ b) (hy : sideInArc a b y) (hbx : b < x)
@@ -81,7 +81,7 @@ theorem cyc_ext {a b x y k : ℝ} (hab : a ≠ b) (hy : sideInArc a b y) (hbx : 
     split_ifs at * <;> cyc_close
   · unfold sideInArc at *
     split_ifs at * <;> intro h <;> cyc_close
-  · rintro rfl; exact hkx ⟨hbx, le_rfl⟩
+  · grind
 
 /-- Past the end `b` of an interval free of `k`, a key `x` is between `b` and `k`. -/
 theorem cyc_after {b x k : ℝ} (hbx : b < x) (hkb : k ≠ b) (hkx : ¬ (b < k ∧ k ≤ x)) :
@@ -116,8 +116,7 @@ theorem finite_chord_ends (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Ad
   obtain ⟨s, hs0, hs1, rfl⟩ := Geometry.mem_segment_iff_lerp.1 hx
   rcases hs0.lt_or_eq with h0 | h0
   · rcases hs1.lt_or_eq with h1 | h1
-    · exact absurd (hopen s ⟨h0, h1⟩) hxD
-    · right; rw [h1, Geometry.lerp_one]; rfl
+    all_goals simp_all
   · left; rw [← h0, Geometry.lerp_zero]
 
 /-- **The cut keys are finitely many.** -/
@@ -152,7 +151,7 @@ theorem attach_unique (hM : WalkAx M) {c : Set Point} (hc : c ∈ M.Adm) {p p' :
   obtain ⟨e', hend, hseq, he'⟩ : ∃ e', WalkEnd M.W (Chazelle.segment a b) (sidePt M.W p t) ∧
       Chazelle.segment a b = Chazelle.segment (sidePt M.W p t) e' ∧ e' ≠ sidePt M.W p t := by
     rcases hM.attach_endpoint hopen hA with h | h
-    · exact ⟨b, h ▸ ha, by rw [h], by rw [h]; exact hab.symm⟩
+    · grind
     · exact ⟨a, h ▸ hb, by rw [h, Geometry.segment_comm], by rw [h]; exact hab⟩
   obtain ⟨-, hdisj⟩ := hend
   obtain ⟨r, hr, hsep⟩ := hdisj p p' t t' hA.1 hA.2.1 hA.2.2.1 hA'.1 hA'.2.1 hA'.2.2.1
@@ -164,7 +163,7 @@ theorem attach_unique (hM : WalkAx M) {c : Set Point} (hc : c ∈ M.Adm) {p p' :
   have hρ0 : 0 < ρ := lt_min hr (lt_min hr₁ hr₂)
   have hn : 0 < dist q e' + 1 := by positivity
   set s := min (ρ / (dist q e' + 1)) (1 / 2) with hs
-  have hs0 : 0 < s := lt_min (div_pos hρ0 hn) (by norm_num)
+  have hs0 : 0 < s := by simp_all
   have hs1 : s < 1 := lt_of_le_of_lt (min_le_right _ _) (by norm_num)
   set x := lerp q e' s with hx
   have hxc : x ∈ Chazelle.segment q e' := lerp_mem_segment _ _ hs0.le hs1.le
@@ -182,7 +181,7 @@ theorem attach_unique (hM : WalkAx M) {c : Set Point} (hc : c ∈ M.Adm) {p p' :
       _ = ρ := div_mul_cancel₀ _ hn.ne'
   rw [hseq] at h₁ h₂
   have hl₁ := h₁ x hxc hxq (hdist.trans_le ((min_le_right _ _).trans (min_le_left _ _)))
-  have hl₂ := h₂ x hxc (by rw [← heq]; exact hxq) (by
+  have hl₂ := h₂ x hxc (by grind) (by
     rw [← heq]; exact hdist.trans_le ((min_le_right _ _).trans (min_le_right _ _)))
   exact hsep x (by rw [mem_ball]; exact hdist.trans_le (min_le_left _ _)) hl₁ hl₂
 
@@ -192,25 +191,16 @@ theorem other_attach (hM : WalkAx M) {c : Set Point} (hc : c ∈ M.Adm) {p : ℕ
     ∃ p' t', SideAttach M.W c p' t' ∧ sidePt M.W p' t' ≠ sidePt M.W p t := by
   obtain ⟨a, b, hab, hcab, -, hopen, ⟨⟨pa, ta, hAa, hAa'⟩, -⟩, ⟨⟨pb, tb, hBb, hBb'⟩, -⟩⟩ :=
     hM.ends c hc
-  have hA' := hA
-  rw [hcab] at hA'
-  rcases hM.attach_endpoint hopen hA' with h | h
-  · exact ⟨pb, tb, hBb, by rw [hBb', h]; exact hab.symm⟩
-  · exact ⟨pa, ta, hAa, by rw [hAa', h]; exact hab⟩
-
-/-! ## The region of the exit chords -/
-
-/-- **A region is a region of its exit chords**: if `U` is a region of `F`, it is the component
-of `u ∈ U` in the free set of the chords of `F` touching `U`. -/
+  grind
 theorem region_of_exits {F : Set (Set Point)} (hsys : ChordSystem M.D F) {U : Set Point}
     (hU : U ∈ regionsIn M.D F) {u : Point} (hu : u ∈ U) :
     U = connectedComponentIn (freeIn M.D {c | c ∈ F ∧ TouchesIn M.D c U}) u := by
-  set T := {c | c ∈ F ∧ TouchesIn M.D c U} with hT
+  set T := {c | c ∈ F ∧ TouchesIn M.D c U}
   have hTF : T ⊆ F := fun c hc => hc.1
-  have hUF : U ⊆ freeIn M.D F := Chazelle.Chain.regionsIn_subset hU
-  have hUT : U ⊆ freeIn M.D T := hUF.trans (Chazelle.Chain.freeIn_anti M.D hTF)
+  have hUF := Chazelle.Chain.regionsIn_subset hU
+  have hUT := hUF.trans (Chazelle.Chain.freeIn_anti M.D hTF)
   have hUc := Chazelle.Chain.regionsIn_isPreconnected hU
-  have hUo : IsOpen U := hsys.regionsIn_open subset_rfl hU
+  have hUo := hsys.regionsIn_open subset_rfl hU
   apply Subset.antisymm (hUc.subset_connectedComponentIn hu hUT)
   refine isPreconnected_connectedComponentIn.subset_of_closure_inter_subset hUo
     ⟨u, mem_connectedComponentIn (hUT hu), hu⟩ ?_
@@ -220,7 +210,7 @@ theorem region_of_exits {F : Set (Set Point)} (hsys : ChordSystem M.D F) {U : Se
     refine ⟨hxT.1, ?_⟩
     rintro ⟨c, hc, hxc'⟩
     exact hxT.2 ⟨c, ⟨hc, x, ⟨hxc', hxT.1⟩, hxc⟩, hxc'⟩
-  have hpre : IsPreconnected (closure U ∩ freeIn M.D F) :=
+  have hpre :=
     hUc.subset_closure (subset_inter subset_closure hUF) inter_subset_left
   have := hpre.subset_connectedComponentIn ⟨subset_closure hu, hUF hu⟩ inter_subset_right
   rw [← Chazelle.Chain.regionsIn_eq_component hU hu] at this
@@ -240,7 +230,7 @@ theorem exists_after (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm) (h
     by_cases hk : (p : ℝ) + t < k
     · filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < k - (p + t) by linarith)] with ε hε
       rintro ⟨-, h2⟩; linarith [hε.2]
-    · exact Eventually.of_forall fun ε h => hk h.1
+    · simp_all
   obtain ⟨ε, h1, h2⟩ := (hall.and (Ioo_mem_nhdsGT (show (0 : ℝ) < 1 - t by linarith))).exists
   exact ⟨t + ε, ⟨by linarith [h2.1], by linarith [h2.2]⟩, fun k hk => h1 k hk⟩
 
@@ -254,11 +244,11 @@ theorem exists_in_arc {F : Set (Set Point)} {U : Set Point} {a b : ℝ}
   set ε := if a < b then min (1 - t) (b - a) / 2 else (1 - t) / 2 with hε
   have hε0 : 0 < ε := by
     rw [hε]; split_ifs with h
-    · have := lt_min (show 0 < 1 - t by linarith) (show 0 < b - a by linarith); linarith
+    · simp_all
     · linarith
   have hε1 : ε < 1 - t := by
     rw [hε]; split_ifs with h
-    · have := min_le_left (1 - t) (b - a); linarith
+    · grind
     · linarith
   have hin : sideInArc a b (p + (t + ε)) := by
     unfold sideInArc
@@ -269,8 +259,7 @@ theorem exists_in_arc {F : Set (Set Point)} {U : Set Point} {a b : ℝ}
         have := lt_min (show 0 < 1 - t by linarith) (show 0 < b - a by linarith); linarith
       constructor <;> linarith
     · left; linarith
-  exact ⟨t + ε, ⟨by linarith, by linarith⟩, hin, harc _ hin,
-    hfac p (t + ε) hp (by linarith) (by linarith) hin⟩
+  grind
 
 /-- Unpacking an arc of a nonempty family. -/
 theorem arc_cuts {F : Set (Set Point)} (hne : F.Nonempty) {U : Set Point} {a b : ℝ}
@@ -285,7 +274,7 @@ theorem exists_exit_at_end (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.A
     (hfin : F.Finite) (hne : F.Nonempty) {U : Set Point} (hU : U ∈ M.regions F) {a b : ℝ}
     (harc : M.IsArc F U a b) :
     ∃ c ∈ {c | c ∈ F ∧ TouchesIn M.D c U}, ∃ p t, SideAttach M.W c p t ∧ b = p + t := by
-  set T := {c | c ∈ F ∧ TouchesIn M.D c U} with hT
+  set T := {c | c ∈ F ∧ TouchesIn M.D c U}
   have hTF : T ⊆ F := fun c hc => hc.1
   have hTfin : T.Finite := hfin.subset hTF
   have hsys := hM.sys F hF hfin
@@ -300,16 +289,16 @@ theorem exists_exit_at_end (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.A
   obtain ⟨c₀, hc₀, pb, tb, hB₀, hb⟩ := hcutb
   obtain ⟨tx, htx, hxfree⟩ := hM.exists_after hF hfin hB₀.1 hB₀.2.1 hB₀.2.2.1
   have htx' : tx ∈ Ioo (0 : ℝ) 1 := ⟨by linarith [hB₀.2.1, htx.1], htx.2⟩
-  have hbx : b < pb + tx := by rw [hb]; linarith [htx.1]
-  have hxcut : ¬ M.IsCut F (pb + tx) := fun h => hxfree _ h ⟨by linarith, le_rfl⟩
+  have hbx : b < pb + tx := by simp_all
+  have hxcut : ¬ M.IsCut F (pb + tx) := by grind
   rw [← hb] at hxfree
   -- the region of `F` faced at `x` is `U`
   obtain ⟨V, hV, hxV⟩ := hM.exists_faces_of_not_cut hF hfin hB₀.1 htx' hxcut
   obtain ⟨v, hv⟩ := Chazelle.Chain.regionsIn_nonempty hV
   obtain ⟨u, hu⟩ := Chazelle.Chain.regionsIn_nonempty hU
-  have hVfree : V ⊆ freeIn M.D T :=
+  have hVfree :=
     (Chazelle.Chain.regionsIn_subset hV).trans (Chazelle.Chain.freeIn_anti M.D hTF)
-  set VT := connectedComponentIn (freeIn M.D T) v with hVT
+  set VT := connectedComponentIn (freeIn M.D T) v
   have hVVT : V ⊆ VT :=
     (Chazelle.Chain.regionsIn_isPreconnected hV).subset_connectedComponentIn hv hVfree
   have hVTr : VT ∈ M.regions T := ⟨v, hVfree hv, rfl⟩
@@ -376,12 +365,12 @@ theorem arcs_bound (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm) (hfi
     {ab : ℝ × ℝ | M.IsArc F U ab.1 ab.2}.Finite ∧
       {ab : ℝ × ℝ | M.IsArc F U ab.1 ab.2}.ncard ≤ M.deg F U + 1 := by
   classical
-  set S := {ab : ℝ × ℝ | M.IsArc F U ab.1 ab.2} with hS
+  set S := {ab : ℝ × ℝ | M.IsArc F U ab.1 ab.2}
   rcases F.eq_empty_or_nonempty with rfl | hne
   · have hsub : S ⊆ {((0 : ℝ), (0 : ℝ))} := by
       rintro ⟨a, b⟩ h
       rcases h.2.2.2.2.1 with ⟨⟨c, hc, -⟩, -⟩ | ⟨-, rfl, rfl⟩
-      · exact absurd hc (notMem_empty c)
+      · simp_all
       · rfl
     refine ⟨(finite_singleton _).subset hsub, ?_⟩
     calc S.ncard ≤ ({((0 : ℝ), (0 : ℝ))} : Set (ℝ × ℝ)).ncard :=
@@ -409,7 +398,7 @@ theorem arcs_bound (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm) (hfi
       rw [← heq] at hA'
       simp only at hb hb'
       set c := f (a, b)
-      have hc : c ∈ F := hcT.1
+      have hc := hcT.1
       obtain ⟨-, hcutb, hab0⟩ := arc_cuts hne hab
       obtain ⟨-, hcutb', hab0'⟩ := arc_cuts hne hab'
       have hfree := hab.2.2.2.2.2.1

@@ -74,23 +74,22 @@ theorem Kept.ne_alloc {r : ℕ} (h : Kept r) : r ≠ ALLOC := by
 theorem Kept.not_mem {r : ℕ} {B : Finset ℕ} (h : Kept r) (hsub : ∀ b ∈ B, 1 ≤ b ∧ b ≤ 24)
     (h23 : bCore ∉ B) (h17 : bUp ∉ B) : bandOf r ∉ B := by
   rcases h with ⟨h1 | h1, -⟩ | ⟨h, -⟩
-  · intro hm; have := hsub _ hm; unfold OutB at h1; omega
-  · rw [h1]; exact h23
-  · rw [h]; exact h17
+  · grind [OutB]
+  · rwa [h1]
+  · rwa [h]
 
 /-- A register of an outside band is outside a set of phase bands. -/
 theorem OutB.not_mem {r : ℕ} {B : Finset ℕ} (h : OutB (bandOf r))
-    (hsub : ∀ b ∈ B, 1 ≤ b ∧ b ≤ 24) : bandOf r ∉ B := by
-  intro hm; have := hsub _ hm; unfold OutB at h; omega
+    (hsub : ∀ b ∈ B, 1 ≤ b ∧ b ≤ 24) : bandOf r ∉ B := by grind [OutB]
 
 /-- A kept register is in one of the listed ranges. -/
 theorem Kept.range {r : ℕ} (h : Kept r) :
     r < 10000 ∨ r = 230000 ∨ 250000 ≤ r ∨ (170000 ≤ r ∧ r < 170030) ∨
       (170035 ≤ r ∧ r ≤ 170037) ∨ (170080 ≤ r ∧ r < 180000) := by
   rcases h with ⟨h1 | h1, -⟩ | ⟨h, h'⟩
-  · unfold OutB bandOf at h1; omega
+  · grind [OutB, bandOf]
   · omega
-  · unfold bandOf bUp at h; omega
+  · grind [bandOf, bUp]
 
 /-- The registers of `URegs`. -/
 def URegR (r : ℕ) : Prop := (170000 ≤ r ∧ r < 170015) ∨ (170019 ≤ r ∧ r < 170030) ∨ r = 170037
@@ -126,7 +125,6 @@ theorem chain_eq {C C' : Chain} (h1 : C.P = C'.P) (h2 : C.s = C'.s) (h3 : C.m = 
     C = C' := by
   cases C; cases C'; simp only at h1 h2 h3; subst h1 h2 h3; rfl
 
-set_option maxHeartbeats 16000000 in
 /-- **The cell of a chain.** -/
 theorem cellB_exec {c : Config} (hw : WordsBounded W c) {A d f o x i s pg q t : ℕ}
     (hA : c.nreg ALLOC = A) (h30 : c.nreg 170030 = d) (h31 : c.nreg 170031 = f)
@@ -151,24 +149,18 @@ theorem cellB_exec {c : Config} (hw : WordsBounded W c) {A d f o x i s pg q t : 
     h20, h21, h25, h26]); omega)
   refine ⟨rfl, ‹_›, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun a h1 => ?_,
     fun r a1 a2 a3 a4 a5 a6 a7 => ?_, rfl, rfl, rfl⟩
-  · config_simp; simp only [hA, h25]
-  · config_simp; simp only [hA]
-  · config_simp; simp only [h15, h20]
-  · config_simp; simp only [h16, h10]
-  · config_simp; simp only [h35, h26]
-  · config_simp; simp only [h36, h21]
-  · config_simp; simp only [hA, h20, h30, h31, h32, h18, Machine.upd_apply]
-    split_ifs <;> first | omega
-  · config_simp; simp only [hA, h20, h30, h31, h32, h18, Machine.upd_apply]
-    split_ifs <;> first | omega
-  · config_simp; simp only [hA, h20, h30, h31, h32, h18, Machine.upd_apply]
-    split_ifs <;> first | omega
-  · config_simp; simp only [hA, h20, h30, h31, h32, h18, Machine.upd_apply]
-    split_ifs <;> first | omega
-  · config_simp; simp only [hA, h20, h30, h31, h32, h18, Machine.upd_apply]
-    split_ifs <;> first | omega
-  · simp only
-    repeat (rw [Machine.upd_other _ _ _ (by omega)])
+  · config_omega
+  · config_omega
+  · config_omega
+  · config_omega
+  · config_omega
+  · config_omega
+  · grind
+  · simp_all
+  · simp_all
+  · simp_all
+  · grind
+  · simp_all
 
 end proofs
 

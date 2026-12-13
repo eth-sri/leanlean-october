@@ -19,8 +19,6 @@ open Chazelle.Merge (FreeAt)
 
 @[expose] public section
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 200000 in
 /-- **Task B: the brute-force shot at `N₁`.** -/
 theorem bruteTask : BruteTask := by
   refine ⟨stbProg, stbK, ?_⟩
@@ -45,11 +43,10 @@ theorem bruteTask : BruteTask := by
   obtain ⟨-, -, -, -, -, -, d20, w20, -⟩ := hst
   have hctx20 : ChainCtx P W { c with nreg := regB c.nmem stbPre c.nreg } (sw 20) J.left :=
     (chainCtx_of E.hG E.hWh hP hJ₀ E.hJWF d20 w20).transport
-      (hI₁.hin _ (by unfold IFix sw; omega)) (fun a ha => hI₁.hm a ha) hI₁.hA
-  have hNW : NFWithin ({ c with nreg := regB c.nmem stbPre c.nreg } : Config).nmem
-      (c₀.nreg (sw 3)) (c₀.nreg ALLOC) N₁ :=
+      (hI₁.hin _) (fun a ha => hI₁.hm a ha) hI₁.hA
+  have hNW :=
     E.hNW₁.transport (fun a ha => hI₁.hm a ha)
-  refine IRS.seq (bLoop_irs hI₁ E.hK hctx20 hP hNF hNW (hI₁.hin _ (by unfold IFix sw; omega))
+  refine IRS.seq (bLoop_irs hI₁ E.hK hctx20 hP hNF hNW (hI₁.hin _)
     hI₁.hA (by simp only; rw [eA1]; omega)) ?_
   rintro c₂ hI₂ hA₂ hA₂' hBW
   obtain ⟨w1, w2, -, w4, -, w6, w7, w8, w9⟩ := hBW
@@ -67,11 +64,9 @@ theorem bruteTask : BruteTask := by
     · rw [show sO + 2 = sw 3233 from rfl, keep 3233 (by norm_num) (by unfold BSet sw; omega)]
       exact p3
   have d2 : c₂.nreg qD = c.nreg brOD := by
-    rw [show qD = sw 3212 from rfl, keep 3212 (by norm_num) (by unfold BSet sw; omega)]
-    exact p4
+    rwa [show qD = sw 3212 from rfl, keep 3212 (by norm_num) (by unfold BSet sw; omega)]
   have a2 : c₂.nreg accA = 0 := by
-    rw [show accA = sw 2000 from rfl, keep 2000 (by norm_num) (by unfold BSet sw; omega)]
-    exact p5
+    rwa [show accA = sw 2000 from rfl, keep 2000 (by norm_num) (by unfold BSet sw; omega)]
   have hacc : AccOK P accA (fun _ => J.left) J.left.radius (s.eval (Qof P))
       (dirOf (c₂.nreg qD)) ∅ c₂ := accOK_init _ _ _ _ _ a2
   have hK2 := E.hK.fix hI₂
@@ -93,7 +88,7 @@ theorem bruteTask : BruteTask := by
   have hss := symShot_irs (C := J.left) (H := H) (md := MD₁) (base := SweepIo.bBase)
     (cnt := SweepIo.bN) (dsc := CD₁) (tg := K0) (Mod := fun _ => J.left) (R₀ := J.left.radius)
     (L := ∅) (s := s) (z := s.eval (Qof P)) E.hsh E.hBs E.hXl hI₂ E.hK E.hG E.hWh E.hX E.hcap E.hOk₁
-    hmd hreg (E.ctx1' hI₂) harcs (by rw [w1, hN1, w6]) hs2 hsl rfl hzD hz1 hz2 hzt
+    hmd hreg (E.ctx1' hI₂) harcs (by omega) hs2 hsl rfl hzD hz1 hz2 hzt
     hacc (by rw [hK2.1]; omega) rfl rfl
     ⟨sregOK_sw (by norm_num) (by norm_num) (by norm_num),
       sregOK_sw (by norm_num) (by norm_num) (by norm_num),
@@ -133,7 +128,7 @@ theorem bruteTask : BruteTask := by
   · rw [q0] at h1
     obtain ⟨τ, hτ, hmin, -, hpp, he, hpos, hrec⟩ := fs h1
     rcases hL' with rfl | ⟨τ₀, rfl, hτ0, hon⟩
-    · exact absurd hτ (Set.notMem_empty _)
+    · simp_all
     · have eτ : τ = τ₀ := by simpa using hτ
       subst eτ
       refine ⟨τ, hτ0, hon, by rw [q1]; exact he, by rw [q1, q2]; exact hpp,
@@ -145,7 +140,7 @@ theorem bruteTask : BruteTask := by
         · have := q3 2 (by norm_num); omega
         · have := q3 3 (by norm_num); omega
       · have := hmem hf
-        simp only [Set.mem_insert_iff, Set.mem_empty_iff_false, or_false] at this
+        simp at this
         exact this.symm
   · rw [q0]
     have hne : L' ≠ ∅ := fun h => by rw [h] at hmem; exact Set.notMem_empty _ (hmem hf)

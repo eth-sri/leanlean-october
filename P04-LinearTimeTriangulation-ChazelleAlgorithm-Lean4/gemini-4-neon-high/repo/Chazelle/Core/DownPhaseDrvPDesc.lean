@@ -51,13 +51,7 @@ theorem descS_exec (c : Config) (hw : WordsBounded W c) (h20 : c.nreg 218020 = 0
   rw [e] at hA'
   unfold descS
   rw [e]
-  exec_block
-  all_goals first | (config_simp; rw [hA', h21]; omega) | skip
-  refine ⟨rfl, ?_, ?_, fun r h1 h2 h3 => ?_, rfl, rfl, rfl, fun a ha => ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  all_goals rw [e] at *
-  all_goals config_simp
-  all_goals simp only [hA', h20, h21]
-  all_goals (simp only [upd]; split_ifs <;> first | rfl | omega)
+  exec_block_grind
 
 end exec
 

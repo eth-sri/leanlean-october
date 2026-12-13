@@ -34,7 +34,7 @@ theorem cntLt_succ (f : ℕ → ℕ) (n b : ℕ) : cntLt f n (b + 1) = cntLt f n
 
 theorem cntLt_mono (f : ℕ → ℕ) (n : ℕ) {b b' : ℕ} (h : b ≤ b') : cntLt f n b ≤ cntLt f n b' := by
   unfold cntLt; apply Finset.card_le_card; intro v hv
-  simp only [Finset.mem_filter] at hv ⊢; exact ⟨hv.1, by omega⟩
+  simp [Finset.mem_filter] at hv ⊢; exact ⟨hv.1, by omega⟩
 
 variable {μ : ℕ} {bo key : ℕ → ℕ}
 
@@ -42,7 +42,7 @@ theorem rk_lt {v : ℕ} (hv : v < μ) : rk μ bo key v < cntBelow bo μ (bo v) :
   unfold rk cntBelow
   apply Finset.card_lt_card
   rw [Finset.ssubset_iff_of_subset (fun w hw => by
-    simp only [Finset.mem_filter] at hw ⊢; exact ⟨hw.1, hw.2.1⟩)]
+    simp [Finset.mem_filter] at hw ⊢; exact ⟨hw.1, hw.2.1⟩)]
   exact ⟨v, by simp [hv], by simp⟩
 
 theorem rk_lt_rk {v w : ℕ} (hw : w < μ) (hb : bo w = bo v) (hk : key w < key v) :
@@ -50,7 +50,7 @@ theorem rk_lt_rk {v w : ℕ} (hw : w < μ) (hb : bo w = bo v) (hk : key w < key 
   unfold rk
   apply Finset.card_lt_card
   rw [Finset.ssubset_iff_of_subset (fun x hx => by
-    simp only [Finset.mem_filter] at hx ⊢; exact ⟨hx.1, by rw [hx.2.1, hb], by omega⟩)]
+    simp [Finset.mem_filter] at hx ⊢; exact ⟨hx.1, by rw [hx.2.1, hb], by omega⟩)]
   exact ⟨w, by simp [hw, hb, hk], by simp⟩
 
 theorem rk_eq_cB {v : ℕ} : rk μ bo key v = cB μ bo key (key v) (bo v) := rfl
@@ -68,7 +68,7 @@ theorem plPos_inj (hinj : ∀ v w, v < μ → w < μ → key v = key w → v = w
     have h3 := cntLt_mono bo μ (show bo v + 1 ≤ bo w by omega); omega
   · rcases lt_trichotomy (key v) (key w) with hk | hk | hk
     · have := rk_lt_rk (bo := bo) (key := key) hv hb hk; unfold plPos at h; rw [hb] at h; omega
-    · exact hinj v w hv hw hk
+    · grind
     · have := rk_lt_rk (bo := bo) (key := key) hw hb.symm hk; unfold plPos at h; rw [hb] at h; omega
   · have h1 := plPos_lt (bo := bo) (key := key) hw; have h2 := plPos_ge (μ := μ) (bo := bo) (key := key) v
     have h3 := cntLt_mono bo μ (show bo w + 1 ≤ bo v by omega); omega
@@ -87,20 +87,17 @@ theorem exists_plPos (hinj : ∀ v w, v < μ → w < μ → key v = key w → v 
   have hsub : T.image (plPos μ bo key) ⊆ Finset.Ico (cntLt bo μ b) (cntLt bo μ (b + 1)) := by
     intro x hx
     obtain ⟨v, hv, rfl⟩ := Finset.mem_image.mp hx
-    simp only [hT, Finset.mem_filter, Finset.mem_range] at hv
+    simp [hT, Finset.mem_filter, Finset.mem_range] at hv
     have := plPos_lt (bo := bo) (key := key) hv.1; have := plPos_ge (μ := μ) (bo := bo) (key := key) v
-    rw [hv.2] at *; simp only [Finset.mem_Ico]; omega
+    rw [hv.2] at *; simp [Finset.mem_Ico]; omega
   have hcard : (T.image (plPos μ bo key)).card = cntBelow bo μ b := by
     rw [Finset.card_image_of_injOn (fun v hv w hw h => by
-      simp only [hT, Finset.coe_filter, Finset.mem_range, Set.mem_ofPred_eq] at hv hw
+      simp [hT, Finset.coe_filter, Finset.mem_range, Set.mem_ofPred_eq] at hv hw
       exact plPos_inj hinj hv.1 hw.1 h)]
     rfl
   have heq := Finset.eq_of_subset_of_card_le hsub (by rw [hcard, Nat.card_Ico, cntLt_succ]; omega)
-  have hi : i ∈ Finset.Ico (cntLt bo μ b) (cntLt bo μ (b + 1)) := by simp [h1, h2]
-  rw [← heq] at hi
-  obtain ⟨v, hv, rfl⟩ := Finset.mem_image.mp hi
-  simp only [hT, Finset.mem_filter, Finset.mem_range] at hv
-  exact ⟨v, hv.1, hv.2, rfl⟩
+  have hi : i ∈ Finset.Ico (cntLt bo μ b) (cntLt bo μ (b + 1)) := by simp_all
+  grind
 
 /-- One step of the scan: the item of key `j`. -/
 theorem cB_succ_of (hinj : ∀ v w, v < μ → w < μ → key v = key w → v = w) {v j b : ℕ}
@@ -109,39 +106,22 @@ theorem cB_succ_of (hinj : ∀ v w, v < μ → w < μ → key v = key w → v = 
   unfold cB
   split_ifs with hb
   · rw [← Finset.card_insert_of_notMem (s := (Finset.range μ).filter _) (a := v) (by simp; omega)]
-    apply congrArg Finset.card; ext w; simp only [Finset.mem_filter, Finset.mem_insert, Finset.mem_range]
-    constructor
-    · rintro ⟨h1, h2, h3⟩
-      rcases Nat.lt_or_ge (key w) j with h | h
-      · exact Or.inr ⟨h1, h2, h⟩
-      · exact Or.inl (hinj w v h1 hv (by omega))
-    · rintro (rfl | ⟨h1, h2, h3⟩)
-      · exact ⟨hv, hb, by omega⟩
-      · exact ⟨h1, h2, by omega⟩
-  · refine (congrArg Finset.card ?_).trans (Nat.add_zero _).symm; ext w; simp only [Finset.mem_filter, Finset.mem_range]
-    constructor
-    · rintro ⟨h1, h2, h3⟩
-      rcases Nat.lt_or_ge (key w) j with h | h
-      · exact ⟨h1, h2, h⟩
-      · have := hinj w v h1 hv (by omega); subst this; exact absurd h2 hb
-    · rintro ⟨h1, h2, h3⟩; exact ⟨h1, h2, by omega⟩
+    apply congrArg Finset.card; ext w; simp [Finset.mem_filter, Finset.mem_range]
+    grind
+  · refine (congrArg Finset.card ?_).trans (Nat.add_zero _).symm; ext w; simp [Finset.mem_filter, Finset.mem_range]
+    grind
 
 /-- One step of the scan without an item of block `b`. -/
 theorem cB_succ_none {j b : ℕ} (h : ∀ w, w < μ → key w = j → bo w ≠ b) :
     cB μ bo key (j + 1) b = cB μ bo key j b := by
-  unfold cB; apply congrArg Finset.card; ext w; simp only [Finset.mem_filter, Finset.mem_range]
-  constructor
-  · rintro ⟨h1, h2, h3⟩
-    rcases Nat.lt_or_ge (key w) j with h' | h'
-    · exact ⟨h1, h2, h'⟩
-    · exact absurd h2 (h w h1 (by omega))
-  · rintro ⟨h1, h2, h3⟩; exact ⟨h1, h2, by omega⟩
+  unfold cB; apply congrArg Finset.card; ext w; simp [Finset.mem_filter, Finset.mem_range]
+  grind
 
 theorem cB_full {n b : ℕ} (h : ∀ w, w < μ → key w < n) : cB μ bo key n b = cntBelow bo μ b := by
   unfold cB cntBelow; apply congrArg Finset.card; ext w; simp only [Finset.mem_filter, Finset.mem_range]
   constructor
-  · rintro ⟨h1, h2, _⟩; exact ⟨h1, h2⟩
-  · rintro ⟨h1, h2⟩; exact ⟨h1, h2, h w h1⟩
+  · omega
+  · simp_all
 
 theorem plPos_lt_μ {v : ℕ} (hv : v < μ) (_hb : bo v < μ) : plPos μ bo key v < μ := by
   have := plPos_lt (bo := bo) (key := key) hv; have := cntLt_le bo μ (bo v + 1); omega
@@ -170,21 +150,21 @@ theorem PlInv.step (hinj : ∀ v w, v < μ → w < μ → key v = key w → v = 
   refine ⟨fun b hb' => ?_, fun w hw => ?_, fun w hw hbw hkw => ?_⟩
   · rw [cB_succ_of hinj hv hk]
     by_cases hbb : bo v = b
-    · subst hbb; rw [Machine.upd_same, ite_eq_left rfl, hqe]; omega
+    · grind
     · rw [Machine.upd_other _ _ _ (by omega), Machine.upd_other _ _ _ (by omega),
         Machine.upd_other _ _ _ (by omega), hI.cnt b hb', ite_eq_right hbb, Nat.add_zero]
   · rw [Machine.upd_other _ _ _ (by omega)]
     by_cases hwv : w = v
-    · subst hwv; rw [Machine.upd_same, ite_eq_left ⟨hb, by omega⟩]
+    · simp_all
     · rw [Machine.upd_other _ _ _ (by omega), Machine.upd_other _ _ _ (by omega), hI.pos w hw]
       have : key w ≠ j := fun h => hwv (hinj w v hw hv (by omega))
       by_cases hc : bo w < μ ∧ key w < j
-      · rw [ite_eq_left hc, ite_eq_left ⟨hc.1, by omega⟩]
-      · rw [ite_eq_right hc, ite_eq_right (fun h => hc ⟨h.1, by omega⟩)]
+      · grind
+      · grind
   · have hqw := plPos_lt_μ (key := key) hw hbw
     rw [Machine.upd_other _ _ _ (by omega), Machine.upd_other _ _ _ (by omega)]
     by_cases hwv : w = v
-    · subst hwv; rw [Machine.upd_same]
+    · simp_all
     · have hne : plPos μ bo key w ≠ plPos μ bo key v := fun h => hwv (plPos_inj hinj hw hv h)
       rw [Machine.upd_other _ _ _ (by omega)]
       exact hI.act w hw hbw (by
@@ -198,12 +178,7 @@ theorem PlInv.skip {a1 a2 a3 : ℕ} {m0 m : ℕ → ℕ} {j : ℕ}
   refine ⟨fun b hb => ?_, fun w hw => ?_, fun w hw hbw hkw => ?_⟩
   · rw [cB_succ_none (fun w hw hk h => hn w hw hk (by omega))]; exact hI.cnt b hb
   · rw [hI.pos w hw]
-    by_cases hc : bo w < μ ∧ key w < j
-    · rw [ite_eq_left hc, ite_eq_left ⟨hc.1, by omega⟩]
-    · rw [ite_eq_right hc, ite_eq_right (fun h => hc ⟨h.1, by
-        rcases Nat.lt_or_ge (key w) j with h' | h'
-        · exact h'
-        · exact absurd h.1 (hn w hw (by omega))⟩)]
+    grind
   · exact hI.act w hw hbw (by
       rcases Nat.lt_or_ge (key w) j with h' | h'
       · exact h'

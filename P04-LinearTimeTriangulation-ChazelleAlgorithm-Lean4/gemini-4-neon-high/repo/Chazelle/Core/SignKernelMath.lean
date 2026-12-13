@@ -98,7 +98,7 @@ theorem pe_pos_of_lexPos {L : List ℝ} (h : lexPos L) :
           (by rw [pe_cons_zero]; exact h)
       exact nhdsWithin_le_nhds hc
     · filter_upwards [ih h2, self_mem_nhdsWithin] with ε hε hε0
-      simp only [pe, h1, zero_add]
+      simp [pe, h1, zero_add]
       exact mul_pos hε0 hε
 
 /-- A lexicographically negative list gives an eventually negative function. -/
@@ -113,7 +113,7 @@ theorem pe_neg_of_lexNeg {L : List ℝ} (h : lexNeg L) :
           (by rw [pe_cons_zero]; exact h)
       exact nhdsWithin_le_nhds hc
     · filter_upwards [ih h2, self_mem_nhdsWithin] with ε hε hε0
-      simp only [pe, h1, zero_add]
+      simp [pe, h1, zero_add]
       exact mul_neg_of_pos_of_neg hε0 hε
 
 /-- **Eventual sign of a coefficient polynomial**: for all small `ε > 0` the sign of `pe L ε`
@@ -139,8 +139,8 @@ theorem pos_iff_lexPos {L : List ℝ} {ε : ℝ}
   refine ⟨fun hp => ?_, h.1⟩
   rcases lex_trichotomy L with h' | h' | h'
   · exact h'
-  · rw [h.2.2 h'] at hp; exact (lt_irrefl 0 hp).elim
-  · exact (lt_asymm hp (h.2.1 h')).elim
+  · simp_all
+  · grind
 
 /-- At a point where the eventual sign rules hold, vanishing is `allZero`. -/
 theorem zero_iff_allZero {L : List ℝ} {ε : ℝ}
@@ -148,9 +148,9 @@ theorem zero_iff_allZero {L : List ℝ} {ε : ℝ}
     pe L ε = 0 ↔ allZero L := by
   refine ⟨fun hp => ?_, h.2.2⟩
   rcases lex_trichotomy L with h' | h' | h'
-  · exact ((h.1 h').ne' hp).elim
+  · simp_all
   · exact h'
-  · exact ((h.2.1 h').ne hp).elim
+  · simp_all
 
 /-! ## Homogeneous representation of symbolic points -/
 
@@ -206,14 +206,7 @@ theorem edge_x_mul (u w v : Point) (ε : ℝ) (hne : (w.2 - u.2) + ε * (w.1 - u
         ((w.1 - u.1) / ((w.2 + ε * w.1) - (u.2 + ε * u.1)))) *
       ((w.2 - u.2) + ε * (w.1 - u.1)) =
     u.1 * (w.2 - u.2) + (v.2 - u.2) * (w.1 - u.1) +
-      ε * (u.1 * (w.1 - u.1) + (v.1 - u.1) * (w.1 - u.1)) := by
-  have e : (w.2 + ε * w.1) - (u.2 + ε * u.1) = (w.2 - u.2) + ε * (w.1 - u.1) := by ring
-  rw [e]
-  field_simp
-  ring
-
-/-- **Correctness of `edgeRep`**: for all small `ε > 0` it represents the point of the
-sheared segment at the sheared height of `v`. -/
+      ε * (u.1 * (w.1 - u.1) + (v.1 - u.1) * (w.1 - u.1)) := by grind
 theorem edgeRep_spec (u w v : Point) :
     ∀ᶠ ε in 𝓝[>] (0 : ℝ), RepOK (edgeRep u w v)
       (u.1 + ((v.2 + ε * v.1) - (u.2 + ε * u.1)) *
@@ -240,12 +233,11 @@ theorem edgeRep_spec (u w v : Point) :
     dsimp only
     linear_combination (-1 : ℝ) * this
   simp only [h2, ↓reduceIte]
-  have h0 : w.2 - u.2 = 0 := le_antisymm (not_lt.1 h2) (not_lt.1 h1)
+  have h0 := le_antisymm (not_lt.1 h2) (not_lt.1 h1)
   by_cases h3 : w.1 - u.1 < 0
   · simp only [h3, ↓reduceIte]
     filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
-    have hlt : (w.2 - u.2) + ε * (w.1 - u.1) < 0 := by
-      rw [h0, zero_add]; exact mul_neg_of_pos_of_neg hε h3
+    have hlt : (w.2 - u.2) + ε * (w.1 - u.1) < 0 := by nlinarith
     have := edge_x_mul u w v ε hlt.ne
     refine ⟨by dsimp only [Rep.neg]; linarith, ?_, rfl⟩
     dsimp only [Rep.neg]
@@ -254,13 +246,13 @@ theorem edgeRep_spec (u w v : Point) :
   by_cases h4 : 0 < w.1 - u.1
   · simp only [h4, ↓reduceIte]
     filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
-    have hlt : 0 < (w.2 - u.2) + ε * (w.1 - u.1) := by rw [h0, zero_add]; exact mul_pos hε h4
+    have hlt : 0 < (w.2 - u.2) + ε * (w.1 - u.1) := by simp_all
     have := edge_x_mul u w v ε hlt.ne'
     refine ⟨hlt, ?_, rfl⟩
     dsimp only
     linear_combination (-1 : ℝ) * this
   simp only [h4, ↓reduceIte]
-  have h5 : w.1 - u.1 = 0 := le_antisymm (not_lt.1 h4) (not_lt.1 h3)
+  have h5 := le_antisymm (not_lt.1 h4) (not_lt.1 h3)
   refine Eventually.of_forall fun ε => ⟨by norm_num, ?_, rfl⟩
   dsimp only
   rw [h5]
@@ -330,7 +322,7 @@ def testPoly (op : ℕ) (a b c : Rep) : List ℝ :=
 /-- The value of `pe` on a five-coefficient list. -/
 theorem pe_five (c0 c1 c2 c3 c4 ε : ℝ) :
     pe [c0, c1, c2, c3, c4] ε = c0 + ε * c1 + ε ^ 2 * c2 + ε ^ 3 * c3 + ε ^ 4 * c4 := by
-  simp only [pe]
+  simp [pe]
   ring
 
 /-- Where the representations are correct, `xPoly` is `(x_b - x_a) d_a d_b`. -/
@@ -360,7 +352,7 @@ theorem pe_dPoly {a b c : Rep} {p q r : Point} {ε : ℝ} (ha : RepOK a p ε) (h
           ((b.d0 + ε * b.d1) * ((b.y0 + ε * b.y1) - (a.y0 + ε * a.y1))) := by
     rw [dPoly, pe_five]; ring
   rw [e, ha.2.1, hb.2.1, hc.2.1, ← ha.2.2, ← hb.2.2, ← hc.2.2]
-  simp only [det]
+  simp [det]
   ring
 
 /-! ## From the eventual value to the value at `epsOf P` -/
@@ -387,16 +379,16 @@ theorem signTest_iff_pe {a b c : Rep} {p q r : Point} {ε : ℝ} (ha : RepOK a p
   refine ⟨fun hop => ?_, fun hop => ?_⟩
   · match op, hop with
     | 0, _ =>
-      simp only [SignTest, testPoly]
+      simp [SignTest, testPoly]
       rw [pe_xPoly ha hb, mul_pos_iff_of_pos_right hab, sub_pos]
     | 1, _ =>
-      simp only [SignTest, testPoly]
+      simp [SignTest, testPoly]
       rw [pe_yPoly ha hb, sub_pos]
     | 2, _ =>
-      simp only [SignTest, testPoly]
+      simp [SignTest, testPoly]
       rw [pe_dPoly ha hb hc, mul_pos_iff_of_pos_right habc]
   · subst hop
-    simp only [SignTest, testPoly]
+    simp [SignTest, testPoly]
     rw [pe_dPoly ha hb hc, mul_eq_zero, or_iff_left habc.ne']
 
 /-- **The sign tests in `Qof P` are lexicographic sign conditions** on coefficient lists

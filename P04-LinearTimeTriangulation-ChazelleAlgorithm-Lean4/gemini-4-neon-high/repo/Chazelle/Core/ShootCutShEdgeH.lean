@@ -73,19 +73,16 @@ theorem PtRecB.keep {c c' : Config} {B : ℕ} {q : Point} {R : ℝ} (h : PtRecB 
 
 theorem Bkb_bedge {dst : ℕ} (hd : Bedge dst = true) (r : ℕ) (h : Bkb dst r = true) :
     Bedge r = true := by
-  simp only [Bkb, Bk, Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq] at h
+  simp [Bkb, Bk] at h
   rcases h with h | rfl
   · simp [Bedge, Bprim]; omega
   · exact hd
 
 theorem Bld_bedge {B : ℕ} (hB : 140262 ≤ B ∧ B + 11 ≤ 140330) (r : ℕ) (h : Bld B r = true) :
     Bedge r = true := by
-  simp only [Bld, Bool.or_eq_true, decide_eq_true_eq] at h
-  simp only [Bedge, Bool.or_eq_true, decide_eq_true_eq]
-  rcases h with (h | h) | h
-  · exact Or.inl (Or.inl (Or.inl h))
-  · exact Or.inl (Or.inl (Or.inr h))
-  · exact Or.inr (by omega)
+  simp [Bld] at h
+  simp [Bedge]
+  grind
 
 /-! ## The ends at one height -/
 
@@ -96,12 +93,10 @@ def PosAt (P : Polygon) (C : Chain) (c : Config) (e h : ℕ) (q : Point) : Prop 
 
 theorem PosAt.keep {c c' : Config} {e h : ℕ} {q : Point} (hp : PosAt P C c e h q)
     (he : c'.nreg e = c.nreg e) (hh : c'.nreg h = c.nreg h) : PosAt P C c' e h q := by
-  unfold PosAt at *; rw [he, hh]; exact hp
+  unfold PosAt at *; rwa [he, hh]
 
 theorem ne_of_seg {U V z X : Point} (hz : z ∉ seg U V) (hX : X ∈ seg U V) (hy : z.2 = X.2) :
-    X.1 ≠ z.1 := fun h => hz (by
-  have : z = X := Prod.ext h.symm hy
-  rw [this]; exact hX)
+    X.1 ≠ z.1 := by grind
 
 theorem eqTree_exec (c : Config) (hw : WordsBounded W c) (E : ShEnv P W H C z σ c)
     {pU pV : Point} (rU : PtRecB P c 140270 pU C.radius) (rV : PtRecB P c 140281 pV C.radius)
@@ -118,17 +113,17 @@ theorem eqTree_exec (c : Config) (hw : WordsBounded W c) (E : ShEnv P W H C z σ
   · have hzU : ¬ z.2 = pU.2 := fun h => by have := b12.2.2 h; rw [E.k1] at t0; omega
     rw [show edgeSel _ _ _ _ _ _ _ _ = 0 by unfold edgeSel; rw [ite_eq_left hUV,
       ite_eq_right hzU]] at hc
-    obtain ⟨c', k, ex, hk, ca, f⟩ := cand0_exec (P := P) (C := C) (z := z) (σ := σ) c hw
+    obtain ⟨c', k, ex, hk, ca, f⟩ := cand0_exec (C := C) (z := z) (σ := σ) c hw
       (hc.2 (by norm_num))
     exact ⟨c', _, .ifLtN_true t0 ex, by omega, ca, f⟩
-  have hzU : z.2 = pU.2 := b12.2.1 (by have := b12.1; rw [E.k1] at t0; omega)
-  obtain ⟨c₁, k₁, e₁, hk₁, a₁, f₁⟩ := aheadT_exec (P := P) c hw E (A := 140270) (dst := 140314)
+  have hzU := b12.2.1 (by have := b12.1; rw [E.k1] at t0; omega)
+  obtain ⟨c₁, k₁, e₁, hk₁, a₁, f₁⟩ := aheadT_exec c hw E (A := 140270) (dst := 140314)
     (by norm_num) (by norm_num) rU.1 (ne_of_seg hz (U_mem_seg pU pV) hzU)
   have E₁ := E.frame f₁ fun r hr => by
     have := Bedge_env r hr
     cases h : Bkb 140314 r
     · rfl
-    · exact absurd (Bkb_bedge (by decide) r h) (by rw [this]; decide)
+    · exact absurd (Bkb_bedge (by decide) r h) (by grind)
   have kp : ∀ r, 140260 ≤ r → r < 140300 → r ≠ 140314 → c₁.nreg r = c.nreg r := fun r h1 h2 h3 =>
     f₁.1 r (by simp [Bkb, Bk]; omega)
   have rU₁ := rU.keep fun r h1 h2 => kp r (by omega) (by omega) (by omega)
@@ -139,23 +134,23 @@ theorem eqTree_exec (c : Config) (hw : WordsBounded W c) (E : ShEnv P W H C z σ
     (kp _ (by norm_num) (by norm_num) (by norm_num))
   have fe₁ : FrameB Bedge c c₁ := FrameB.wk f₁ (Bkb_bedge (by decide))
   have w₁ := e₁.wb_right
-  have t0' : ¬ c.nreg 140312 < c.nreg K1 := t0
+  have t0' := t0
   by_cases t1 : c₁.nreg 140314 < c₁.nreg K1
   · have hA : ¬ 0 < σ * (pU.1 - z.1) := fun h => by
       have := a₁.2.2 h; rw [E₁.k1] at t1; omega
     rw [show edgeSel _ _ _ _ _ _ _ _ = 0 by unfold edgeSel; rw [ite_eq_left hUV,
       ite_eq_left hzU, ite_eq_right hA]] at hc
-    obtain ⟨c', k, ex, hk, ca, f⟩ := cand0_exec (P := P) (C := C) (z := z) (σ := σ) c₁ w₁
+    obtain ⟨c', k, ex, hk, ca, f⟩ := cand0_exec (C := C) (z := z) (σ := σ) c₁ w₁
       (hc.2 (by norm_num))
     exact ⟨c', _, .ifLtN_false t0' (.seq e₁ (.ifLtN_true t1 ex)), by omega, ca, fe₁.trans f⟩
-  have hA : 0 < σ * (pU.1 - z.1) := a₁.2.1 (by have := a₁.1; rw [E₁.k1] at t1; omega)
-  obtain ⟨c₂, k₂, e₂, hk₂, a₂, f₂⟩ := nearT_exec (P := P) c₁ w₁ E₁ (dst := 140316) (by norm_num)
+  have hA := a₁.2.1 (by have := a₁.1; rw [E₁.k1] at t1; omega)
+  obtain ⟨c₂, k₂, e₂, hk₂, a₂, f₂⟩ := nearT_exec c₁ w₁ E₁ (dst := 140316) (by norm_num)
     rU₁.1 rV₁.1
   have E₂ := E₁.frame f₂ fun r hr => by
     have := Bedge_env r hr
     cases h : Bkb 140316 r
     · rfl
-    · exact absurd (Bkb_bedge (by decide) r h) (by rw [this]; decide)
+    · exact absurd (Bkb_bedge (by decide) r h) (by grind)
   have kp₂ : ∀ r, 140260 ≤ r → r < 140300 → r ≠ 140316 → c₂.nreg r = c₁.nreg r :=
     fun r h1 h2 h3 => f₂.1 r (by simp [Bkb, Bk]; omega)
   have rU₂ := rU₁.keep fun r h1 h2 => kp₂ r (by omega) (by omega) (by omega)
@@ -214,11 +209,11 @@ theorem xTree_exec (c : Config) (hw : WordsBounded W c) (E : ShEnv P W H C z σ 
   have fe₁ : FrameB Bedge c c₁ := frameB_upd c _ (by decide)
   have E₁ := E.frame fe₁ Bedge_env
   have q04 : c₁.nreg 140304 = i + 1 := by rw [hc₁]; simp [h36, E.k1]
-  have q62 : c₁.nreg 140262 = p := by rw [g₁ _ (by decide), h62]
+  have q62 : c₁.nreg 140262 = p := by simp_all
   have hA₁ : c₁.nreg ALLOC = c.nreg ALLOC := g₁ _ (by decide)
-  obtain ⟨c₂, k₂, e₂, hk₂, r₂, f₂⟩ := ptLoad_exec (P := P) c₁ e₁.wb_right E₁ (e := 140262)
-    (h := 140304) (B := 140292) (by norm_num) (by norm_num) (by norm_num) (by rw [q62]; exact hpn)
-    (by rw [q62, q04]; exact hpp) (Or.inr (by rw [q62, q04]; exact hqR)) (by rw [hA₁]; exact hroom)
+  obtain ⟨c₂, k₂, e₂, hk₂, r₂, f₂⟩ := ptLoad_exec c₁ e₁.wb_right E₁ (e := 140262)
+    (h := 140304) (B := 140292) (by norm_num) (by norm_num) (by norm_num) (by omega)
+    (by grind) (Or.inr (by grind)) (by omega)
   rw [q62, q04] at r₂
   have fe₂ : FrameB Bedge c₁ c₂ := FrameB.wk f₂ (Bld_bedge (by norm_num))
   have E₂ := E₁.frame fe₂ Bedge_env
@@ -334,17 +329,17 @@ theorem midTree_exec (c : Config) (hw : WordsBounded W c) (E : ShEnv P W H C z �
         c₄.nreg (140234 + 1) = 0 ∧ c₄.nreg (140234 + 2) < P.n ∧
         z.2 = ((Qof P).vtx (c₄.nreg (140234 + 2))).2 := by
       rcases E₄.oy with ⟨_, h⟩ | ⟨_, h⟩ | h
-      · exfalso; rw [h] at hmid; rcases hmid with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> linarith
-      · exfalso; rw [h] at hmid; rcases hmid with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> linarith
+      · grind
+      · grind
       · exact h
     set i := c₄.nreg (140234 + 2) with hi_def
     have hm := mid_pos (chainModel C) (Qof P) (p := p) (h := i) hα hαβ hβ (by
       rw [← hpU, ← hpV, ← hzi]; exact hmid)
     rw [← hpU, ← hpV] at hm
     obtain ⟨hmem, hy, hp0, hp1⟩ := hm
-    exact xTree_exec c₄ w₄ E₄ (p := p) (i := i) q₄ rfl hmem (by rw [hy, ← hzi])
-      ⟨hp0.le, hp1, show i + 1 ≤ P.n by omega⟩ hpn (by rw [hy, ← hzi]; exact hzR) hUV hz
-      (by rw [a₄]; exact hroom)
+    exact xTree_exec c₄ w₄ E₄ (p := p) (i := i) q₄ rfl hmem (by linarith)
+      ⟨hp0.le, hp1, show i + 1 ≤ P.n by omega⟩ hpn (by grind) hUV hz
+      (by omega)
   have ocase : ¬ ((pU.2 < z.2 ∧ z.2 < pV.2) ∨ (pV.2 < z.2 ∧ z.2 < pU.2)) →
       ∃ c' k, Exec P W cand0 c₄ c' k ∧ k = 1 ∧ CandAt P C c' 140220 (seg pU pV) z σ ∧
         FrameB Bedge c₄ c' := fun hmid => by
@@ -352,10 +347,7 @@ theorem midTree_exec (c : Config) (hw : WordsBounded W c) (E : ShEnv P W H C z �
     rintro ⟨h1, h2⟩
     apply hmid
     rcases le_total pU.2 pV.2 with h | h
-    · rw [min_eq_left h] at h1; rw [max_eq_right h] at h2
-      exact Or.inl ⟨lt_of_le_of_ne h1 (Ne.symm hzU), lt_of_le_of_ne h2 hzV⟩
-    · rw [min_eq_right h] at h1; rw [max_eq_left h] at h2
-      exact Or.inr ⟨lt_of_le_of_ne h1 (Ne.symm hzV), lt_of_le_of_ne h2 hzU⟩
+    all_goals grind
   have k1 := E₄.k1
   unfold midTree
   -- the tree
@@ -397,7 +389,7 @@ theorem endCase_exec (c : Config) (hw : WordsBounded W c) (E : ShEnv P W H C z �
     ∃ c' k, Exec P W (.seq (aheadT A 140314) (.ifLtN 140314 K1 cand0 (candFrom A e h))) c c' k ∧
       k ≤ 270 ∧ CandAt P C c' 140220 (seg pU pV) z σ ∧ FrameB Bedge c c' := by
   have hW : P.n + 3 ≤ W := by have := E.hW; unfold hostWords at this; omega
-  obtain ⟨c₁, k₁, e₁, hk₁, a₁, f₁⟩ := aheadT_exec (P := P) c hw E (A := A) (dst := 140314)
+  obtain ⟨c₁, k₁, e₁, hk₁, a₁, f₁⟩ := aheadT_exec c hw E (A := A) (dst := 140314)
     (by omega) (by norm_num) rq.1 (ne_of_seg hz hq hqz.symm)
   have E₁ := E.bkb (by decide) f₁
   have kp : ∀ r, 140262 ≤ r → r < 140310 → c₁.nreg r = c.nreg r := fun r h1 h2 =>
@@ -411,12 +403,12 @@ theorem endCase_exec (c : Config) (hw : WordsBounded W c) (E : ShEnv P W H C z �
   · have hA' : ¬ 0 < σ * (q.1 - z.1) := fun h => by
       have := a₁.2.2 h; rw [E₁.k1] at t; omega
     rw [ite_eq_right hA'] at hc
-    obtain ⟨c', k, ex, hk, ca, f⟩ := cand0_exec (P := P) (C := C) (z := z) (σ := σ) c₁ w₁
+    obtain ⟨c', k, ex, hk, ca, f⟩ := cand0_exec (C := C) (z := z) (σ := σ) c₁ w₁
       (hc.2 (by norm_num))
     exact ⟨c', _, .seq e₁ (.ifLtN_true t ex), by omega, ca, fe₁.trans f⟩
   · have hA' : 0 < σ * (q.1 - z.1) := a₁.2.1 (by have := a₁.1; rw [E₁.k1] at t; omega)
     rw [ite_eq_left hA'] at hc
-    obtain ⟨c', k, ex, hk, ca, f⟩ := candFrom_exec (P := P) (C := C) (S := seg pU pV) c₁ w₁
+    obtain ⟨c', k, ex, hk, ca, f⟩ := candFrom_exec (C := C) (S := seg pU pV) c₁ w₁
       (by omega) (A := A) (e := e) (h := h) (by omega) (by omega) (by omega) rq₁.1 (hc.1 rfl)
       pq₁.2.1 pq₁.2.2 (by rw [pq₁.1, ← hqz])
     exact ⟨c', _, .seq e₁ (.ifLtN_false t ex), by omega, ca, fe₁.trans f⟩
@@ -437,11 +429,11 @@ theorem neTree_exec (c : Config) (hw : WordsBounded W c) (E : ShEnv P W H C z σ
     · have hzV : z.2 ≠ pV.2 := fun h => by have := b13.2.2 h; rw [k1] at t13; omega
       obtain ⟨c', k, ex, hk, ca, f⟩ := midTree_exec c hw E rU rV h62 geo hUV hzU hzV hz hroom
       exact ⟨c', _, .ifLtN_true t12 (.ifLtN_true t13 ex), by omega, ca, f⟩
-    have hzV : z.2 = pV.2 := b13.2.1 (by have := b13.1; rw [k1] at t13; omega)
+    have hzV := b13.2.1 (by have := b13.1; rw [k1] at t13; omega)
     obtain ⟨c', k, ex, hk, ca, f⟩ := endCase_exec c hw E (V_mem_seg pU pV) hzV.symm hUV hz
       (A := 140281) (e := 140265) (h := 140266) (by norm_num) (by norm_num) (by norm_num) rV pV'
     exact ⟨c', _, .ifLtN_true t12 (.ifLtN_false t13 ex), by omega, ca, f⟩
-  have hzU : z.2 = pU.2 := b12.2.1 (by have := b12.1; rw [k1] at t12; omega)
+  have hzU := b12.2.1 (by have := b12.1; rw [k1] at t12; omega)
   obtain ⟨c', k, ex, hk, ca, f⟩ := endCase_exec c hw E (U_mem_seg pU pV) hzU.symm hUV hz
     (A := 140270) (e := 140263) (h := 140264) (by norm_num) (by norm_num) (by norm_num) rU pU'
   exact ⟨c', _, .ifLtN_false t12 ex, by omega, ca, f⟩
@@ -459,12 +451,11 @@ theorem edgeH_exec (c : Config) (hw : WordsBounded W c) (E : ShEnv P W H C z σ 
     (hroom : c.nreg ALLOC + 50000 ≤ W) :
     ∃ c' k, Exec P W edgeH c c' k ∧ k ≤ 50000 ∧ CandAt P C c' 140220 (seg pU pV) z σ ∧
       FrameB Bedge c c' := by
-  have hW : P.n + 3 ≤ W := by have := E.hW; unfold hostWords at this; omega
   have hR := C.radius_pos
   -- `U`
   obtain ⟨⟨pUe, pUp, pUn⟩, pUy⟩ := iU
-  obtain ⟨c₁, k₁, e₁, hk₁, rU₁, f₁⟩ := ptLoad_exec (P := P) c hw E (e := 140263) (h := 140264)
-    (B := 140270) (by norm_num) (by norm_num) (by norm_num) pUn pUp (by rw [pUe]; exact pUy)
+  obtain ⟨c₁, k₁, e₁, hk₁, rU₁, f₁⟩ := ptLoad_exec c hw E (e := 140263) (h := 140264)
+    (B := 140270) (by norm_num) (by norm_num) (by norm_num) pUn pUp (by grind)
     (by omega)
   rw [pUe] at rU₁
   have fe₁ : FrameB Bedge c c₁ := FrameB.wk f₁ (Bld_bedge (by norm_num))
@@ -474,12 +465,12 @@ theorem edgeH_exec (c : Config) (hw : WordsBounded W c) (E : ShEnv P W H C z σ 
   have hA₁ : c₁.nreg ALLOC = c.nreg ALLOC := f₁.1 ALLOC (by simp [Bld, Bprim, ALLOC])
   -- `V`
   obtain ⟨⟨pVe, pVp, pVn⟩, pVy⟩ := iV
-  obtain ⟨c₂, k₂, e₂, hk₂, rV₂, f₂⟩ := ptLoad_exec (P := P) c₁ e₁.wb_right E₁ (e := 140265)
+  obtain ⟨c₂, k₂, e₂, hk₂, rV₂, f₂⟩ := ptLoad_exec c₁ e₁.wb_right E₁ (e := 140265)
     (h := 140266) (B := 140281) (by norm_num) (by norm_num) (by norm_num)
     (by rw [kp₁ _ (by norm_num) (by norm_num)]; exact pVn)
     (by rw [kp₁ _ (by norm_num) (by norm_num), kp₁ _ (by norm_num) (by norm_num)]; exact pVp)
     (by rw [kp₁ _ (by norm_num) (by norm_num), kp₁ _ (by norm_num) (by norm_num), pVe]; exact pVy)
-    (by rw [hA₁]; omega)
+    (by omega)
   rw [kp₁ _ (by norm_num) (by norm_num), kp₁ _ (by norm_num) (by norm_num), pVe] at rV₂
   have fe₂ : FrameB Bedge c₁ c₂ := FrameB.wk f₂ (Bld_bedge (by norm_num))
   have E₂ := E₁.frame fe₂ Bedge_env
@@ -490,15 +481,11 @@ theorem edgeH_exec (c : Config) (hw : WordsBounded W c) (E : ShEnv P W H C z σ 
   have rU₂ := rU₁.keep fun r h1 h2 => kp₂ r (by omega) (by omega)
   have pU₂ : PosAt P C c₂ 140263 140264 pU := by
     refine PosAt.keep ⟨pUe, pUp, pUn⟩ ?_ ?_
-    · rw [kp₂ _ (by norm_num) (by norm_num), kp₁ _ (by norm_num) (by norm_num)]
-    · rw [kp₂ _ (by norm_num) (by norm_num), kp₁ _ (by norm_num) (by norm_num)]
+    all_goals rw [kp₂ _ (by norm_num) (by norm_num), kp₁ _ (by norm_num) (by norm_num)]
   have pV₂ : PosAt P C c₂ 140265 140266 pV := by
     refine PosAt.keep ⟨pVe, pVp, pVn⟩ ?_ ?_
-    · rw [kp₂ _ (by norm_num) (by norm_num), kp₁ _ (by norm_num) (by norm_num)]
-    · rw [kp₂ _ (by norm_num) (by norm_num), kp₁ _ (by norm_num) (by norm_num)]
-  have q62 : c₂.nreg 140262 = p := by
-    rw [kp₂ _ (by norm_num) (by norm_num), kp₁ _ (by norm_num) (by norm_num), h62]
-  -- the three height bits
+    all_goals rw [kp₂ _ (by norm_num) (by norm_num), kp₁ _ (by norm_num) (by norm_num)]
+  have q62 : c₂.nreg 140262 = p := by simp_all
   have hEqStep : ∀ (c₀ : Config) (a b dst : ℕ) (ya yb : ℝ), WordsBounded W c₀ →
       ShEnv P W H C z σ c₀ → 140311 ≤ dst → dst < 140314 → HRecS P c₀ a ya C.radius →
       HRecS P c₀ b yb C.radius →
@@ -526,13 +513,13 @@ theorem edgeH_exec (c : Config) (hw : WordsBounded W c) (E : ShEnv P W H C z σ 
     rw [kp₅ r (by omega), kp₄ r (by omega), kp₃ r (by omega)]
   have pU₅ := pU₂.keep (kk _ (by norm_num) (by norm_num)) (kk _ (by norm_num) (by norm_num))
   have pV₅ := pV₂.keep (kk _ (by norm_num) (by norm_num)) (kk _ (by norm_num) (by norm_num))
-  have q62' : c₅.nreg 140262 = p := by rw [kk _ (by norm_num) (by norm_num), q62]
+  have q62' : c₅.nreg 140262 = p := by simp_all
   have b11' : BitIs c₅ 140311 (pU.2 = pV.2) :=
     (b11.of_eq (kp₄ _ (by norm_num))).of_eq (kp₅ _ (by norm_num))
   have b12' : BitIs c₅ 140312 (z.2 = pU.2) := b12.of_eq (kp₅ _ (by norm_num))
   have hA₅ : c₅.nreg ALLOC = c.nreg ALLOC := by
     rw [kp₅ _ (by decide), kp₄ _ (by decide), kp₃ _ (by decide), hA₂]
-  have fe : FrameB Bedge c c₅ := (((fe₁.trans fe₂).trans fe₃).trans fe₄).trans fe₅
+  have fe := (((fe₁.trans fe₂).trans fe₃).trans fe₄).trans fe₅
   have w₅ := e₅.wb_right
   have hpre : ∀ {s : Stmt} {c' : Config} {k : ℕ}, Exec P W s c₅ c' k →
       Exec P W (.seq (ptLoad 140263 140264 140270) (.seq (ptLoad 140265 140266 140281)
@@ -543,7 +530,7 @@ theorem edgeH_exec (c : Config) (hw : WordsBounded W c) (E : ShEnv P W H C z σ 
   by_cases t11 : c₅.nreg 140311 < c₅.nreg K1
   · have hUV : pU.2 ≠ pV.2 := fun h => by have := b11'.2.2 h; rw [E₅.k1] at t11; omega
     obtain ⟨c', k, ex, hk, ca, f⟩ := neTree_exec c₅ w₅ E₅ rU₅ rV₅ pU₅ pV₅ q62' geo hUV b12' b13
-      hz (by rw [hA₅]; omega)
+      hz (by omega)
     exact ⟨c', _, hpre (.ifLtN_true t11 ex), by omega, ca, fe.trans f⟩
   · have hUV : pU.2 = pV.2 := b11'.2.1 (by have := b11'.1; rw [E₅.k1] at t11; omega)
     obtain ⟨c', k, ex, hk, ca, f⟩ := eqTree_exec c₅ w₅ E₅ rU₅ rV₅ pU₅ pV₅ hUV b12' hz

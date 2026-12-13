@@ -28,7 +28,6 @@ open Chazelle.Chain (SideAttach sidePt)
 /-- **The stretch labels.** -/
 def slProg (fr : Stmt) : Stmt := .seq (normS (sw 2) slfSE slfSH sflN) (.seq slAr fr)
 
-set_option maxHeartbeats 4000000 in
 theorem strLabTask : StrLabTask := by
   obtain ⟨fr, κF, HF⟩ := faceRTask
   refine ⟨slProg fr, fun D => 11041 + κF D, ?_⟩
@@ -85,7 +84,7 @@ theorem strLabTask : StrLabTask := by
   have g0 := hfx₁.r40 1 (by norm_num)
   have g2 := hfx₁.r40 2 (by norm_num)
   have g4 := hfx₁.r40 4 (by norm_num)
-  simp only [cstR, List.getD_cons_zero, List.getD_cons_succ] at g0 g2 g4
+  simp [cstR] at g0 g2 g4
   have e41 : c₁.nreg (sw 41) = 6 + tpos J.right 0 := g0
   have e42 : c₁.nreg (sw 42) = rL1 J := g2
   have e44 : c₁.nreg (sw 44) = rδ J := g4
@@ -93,12 +92,12 @@ theorem strLabTask : StrLabTask := by
   have hK₁ := E.hK.fix hI₁
   refine IRS.seq (K₁ := 26) (K₂ := κF D * (T + 1)) (slAr_irs (n := (chainModel J.whole).W.n)
     (g := gW J) (g' := 6 + tpos J.right 0) (n₂ := (chainModel J.right).W.n) hI₁
-    (by rw [c1E]; exact hE) (by rw [hfx₁.nw, hn]) hfx₁.gw hgn e41 (by rw [hfx₁.n2, hn₂])
-    (by rw [hn₂]; omega) hK₁.1 hK₁.2.1 (by rw [e42, e44, c1E]; exact hq)
-    (by rw [e42, e44, c1E]; exact hq1) (by have := E.hWn; omega) (by rw [hn, hn₂]; omega)
-    (by rw [e44, hn₂]; omega)) ?_
+    (by omega) (by rw [hfx₁.nw, hn]) hfx₁.gw hgn e41 (by rw [hfx₁.n2, hn₂])
+    (by omega) hK₁.1 hK₁.2.1 (by grind)
+    (by grind) (by have := E.hWn; omega) (by omega)
+    (by omega)) ?_
   rintro c₂ hI₂ - - ⟨v1, v2, v3, v4, kp⟩
-  simp only [e42, e44, c1E, c1H] at v1 v2 v3 v4
+  simp [e42, e44, c1E, c1H] at v1 v2 v3 v4
   have hcpA : c₂.nreg fpE = cpA J d := v1
   have hv3 : c₂.nreg fqE = if H = 0 then cpB J d else cpA J d := v3
   have hpar : (chainModel J.right).param (Qof P) ⟨cpA J d, H⟩ = t := by

@@ -35,11 +35,11 @@ theorem Chained.get {x y : WPos} {ps : List Pc} (h : Chained x ps y) :
       cases ps with
       | nil => simp at hi
       | cons q qs =>
-        simp only [List.getElem_cons_zero, List.getElem_cons_succ]
+        simp [List.getElem_cons_zero, List.getElem_cons_succ]
         exact h2.1.symm
     | succ i =>
-      simp only [List.getElem_cons_succ]
-      exact ih h2 i (by simp at hi ⊢; omega)
+      simp [List.getElem_cons_succ]
+      exact ih h2 i (by grind)
 
 theorem Chained.append' : ∀ {x y z : WPos} {ps qs : List Pc}, Chained x ps y → Chained y qs z →
     Chained x (ps ++ qs) z
@@ -82,13 +82,12 @@ theorem key_range {N : ℕ} {x : WPos} (hx : ProperPos (chainModel C) Q N x)
   have := key_bounds hx
   have e : (x.edge : ℝ) + 1 ≤ ((2 * C.m + 7 : ℕ) : ℝ) := by exact_mod_cast h1
   constructor
-  · linarith [show (0 : ℝ) ≤ x.edge by positivity]
-  · linarith
+  all_goals linarith
 
 theorem T_unw (k k' : ℝ) (n : ℝ) : ∃ j : ℤ, k + len n k k' = k' + j * n := by
   unfold len
   split_ifs
-  · exact ⟨0, by ring⟩
+  · simp_all
   · exact ⟨1, by push_cast; ring⟩
 
 /-- **A single piece** `[s, e]`. -/
@@ -101,7 +100,7 @@ theorem arcOK_single {N : ℕ} {s e : WPos} (hs : ProperPos (chainModel C) Q N s
   refine ⟨by simp, hps, by simp [hpe], fun i hi => by simp at hi, fun i hi => by simp at hi, ?_,
     fun pc hpc => ?_⟩
   swap
-  · rw [List.mem_singleton] at hpc; subst hpc; exact ⟨Or.inl hps, Or.inl hpe⟩
+  · simp_all
   have hl := len_pos ((2 * C.m + 7 : ℕ) : ℝ) ((chainModel C).key Q s) ((chainModel C).key Q e)
     ks.2 ke.1
   refine ⟨⟨0, by simp [hps]⟩, (chainModel C).key Q s + len ((2 * C.m + 7 : ℕ) : ℝ)
@@ -138,13 +137,13 @@ theorem arcOK_general {P : Polygon} {m₀ : ℕ → ℕ} {h γ : ℕ} {s e : WPo
         len ((2 * C.m + 7 : ℕ) : ℝ) ((chainModel C).key (Qof P) s) ((chainModel C).key (Qof P) e)))
     (hok : ∀ pc ∈ p₁ :: (loop ++ fin), PcOK P C m₀ h γ pc) :
     ArcOK C (Qof P) s e (p₁ :: (loop ++ fin)) := by
-  set n := 2 * C.m + 7 with hn
+  set n := 2 * C.m + 7
   set M := chainModel C
   set Q := Qof P
   set ks := M.key Q s
   set ke := M.key Q e
-  set T := ks + len (n : ℝ) ks ke with hT
-  have hn0 : (0 : ℝ) < (n : ℝ) := by rw [hn]; positivity
+  set T := ks + len (n : ℝ) ks ke
+  have hn0 : (0 : ℝ) < (n : ℝ) := by grind
   have kS := key_range hs hs1
   have kE := key_range he he1
   have hTle : T ≤ ks + n := by
@@ -171,7 +170,7 @@ theorem arcOK_general {P : Polygon} {m₀ : ℕ → ℕ} {h γ : ℕ} {s e : WPo
     obtain ⟨j, hj⟩ := KPath.last hkp hne
     obtain ⟨j', hj'⟩ := hTu
     have hb := (pcOK_keys (hok _ (List.getLast_mem hne))).2
-    exact key_eq_of_unw hn0 hb kE (i := j) (j := j') (by rw [← hj, ← hj'])
+    exact key_eq_of_unw hn0 hb kE (i := j) (j := j') (by linarith)
   -- consecutive
   have hch : Chained s (p₁ :: (loop ++ fin)) ((p₁ :: (loop ++ fin)).getLast hne).e := by
     have hc : ∃ y, Chained s (p₁ :: (loop ++ fin)) y := by
@@ -180,12 +179,12 @@ theorem arcOK_general {P : Polygon} {m₀ : ℕ → ℕ} {h γ : ℕ} {s e : WPo
       · exact ⟨e, hp₁s, by rw [hp₁e]; exact Chained.append' hl ⟨rfl, rfl⟩⟩
       · exact ⟨_, hp₁s, by rw [hp₁e, List.append_nil]; exact hl⟩
     obtain ⟨y, hy⟩ := hc
-    rw [Chained.last hy hne]; exact hy
+    rwa [Chained.last hy hne]
   refine ⟨hne, hp₁s, hlast, fun i hi => Chained.get hch i hi, fun i hi => ?_, hkp, ?_⟩
   swap
   · intro pc hpc
     rcases List.mem_cons.1 hpc with rfl | hpc
-    · exact ⟨Or.inl hp₁s, Or.inr (by rw [hp₁e])⟩
+    · simp_all
     rcases List.mem_append.1 hpc with hpc | hpc
     · have := UPath.ends hloop pc hpc; exact ⟨Or.inr this.1, Or.inr this.2⟩
     · rcases hfin with ⟨rfl, _⟩ | ⟨rfl, _⟩

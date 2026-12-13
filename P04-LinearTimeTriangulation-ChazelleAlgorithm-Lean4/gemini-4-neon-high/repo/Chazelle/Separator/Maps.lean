@@ -95,10 +95,6 @@ section Finite
 
 variable [Finite D]
 
-/-- Faces are the cycles of the face permutation. -/
-theorem face_eq_iff_sameCycle {d e : D} : M.face d = M.face e ↔ M.fperm.SameCycle d e :=
-  ⟨M.sameCycle_of_face d e, fun h => eq_of_sameCycle M.fperm M.face M.face_fperm h⟩
-
 end Finite
 
 /-! ### Maps from bare permutations -/
@@ -124,9 +120,7 @@ theorem card_darts_even (M : CombMap V F D) : 2 ∣ Fintype.card D := by
   have hs : M.opp.support = Finset.univ := by
     ext d; simp [Perm.mem_support, M.opp_ne]
   have := Perm.two_dvd_card_support h2
-  rwa [hs, Finset.card_univ] at this
-
-omit [Fintype V] [Fintype F] in
+  simp_all
 /-- Every edge has two darts: `|D| = 2E`. -/
 theorem two_mul_numE : 2 * M.numE = Fintype.card D := by
   have := M.card_darts_even

@@ -44,8 +44,8 @@ theorem outS_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) {
       c'.nmem = c.nmem ∧ c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
   unfold outS
   exec_block
-  all_goals try (config_simp; (try simp only [h05, h14, h20]); omega)
-  refine ⟨rfl, ‹_›, by config_simp; exact h05, by config_simp; simp only [h14, h20],
+  all_goals try (config_simp; (try simp [h05, h14, h20]); omega)
+  refine ⟨rfl, ‹_›, by config_simp; exact h05, by config_simp; simp [h14, h20],
     fun r a1 a2 a3 => ?_, rfl, rfl, rfl, rfl⟩
   simp only
   repeat (rw [Machine.upd_other _ _ _ (by omega)])
@@ -65,7 +65,7 @@ theorem upPhase_of (hV : O.Valid) (hL41 : Lemma41Spec O) (hBr : BruteSpec) :
   clear hB hL hGr
   refine ⟨upS sB sL sG O.prep, K + 300, fun P W c hw ⟨hG, hWn3, hSet⟩ hbud => ?_⟩
   have hAl : ALLOC = 9999 := rfl
-  have hn3 : 3 ≤ P.n := hG.1.1
+  have hn3 := hG.1.1
   have hn : 2 ≤ P.n := by omega
   obtain ⟨A0, hA0⟩ : ∃ A0, c.nreg ALLOC = A0 := ⟨_, rfl⟩
   obtain ⟨S, hS0⟩ : ∃ S, c.nreg (coreReg 0) = S := ⟨_, rfl⟩
@@ -75,7 +75,7 @@ theorem upPhase_of (hV : O.Valid) (hL41 : Lemma41Spec O) (hBr : BruteSpec) :
     have := hbud; beta_reduce at this; rw [hA0, hKn] at this; exact this
   have hWh : hostWords P.n ≤ W := by unfold hostWords; omega
   obtain ⟨sS0, sS1, sST, sSA⟩ := hSet.holds
-  have h230 : c.nreg 230000 = S := hS0
+  have h230 := hS0
   -- initA
   obtain ⟨c1, k1, e1, hk1, hw1, i20, i21, i22, i23, i25, i26, i29, i37, i00, i01, i02, i06, i28,
       fr1, hm1, hrr1, hrm1, ho1⟩ :=
@@ -84,7 +84,7 @@ theorem upPhase_of (hV : O.Valid) (hL41 : Lemma41Spec O) (hBr : BruteSpec) :
     rw [fr1 _ (by rw [hAl]; unfold bandOf bUp; omega)]; exact hA0
   -- halfS
   obtain ⟨c2, k2, e2, hk2, hw2, j03, a21, a22, a23, hHalf, hm2, fr2, hrr2, hrm2, ho2⟩ :=
-    halfS_exec (P := P) hw1 hA1 i01 i20 i21 (by omega)
+    halfS_exec hw1 hA1 i01 i20 i21 (by omega)
   obtain ⟨A2, hA2⟩ : ∃ A2, c2.nreg ALLOC = A2 := ⟨_, rfl⟩
   rw [hA2] at a21 a22 a23
   -- initH
@@ -97,9 +97,9 @@ theorem upPhase_of (hV : O.Valid) (hL41 : Lemma41Spec O) (hBr : BruteSpec) :
   -- initR
   obtain ⟨c4, k4, e4, hk4, hw4, r05, A4e, w0, w1, w2, w3, r07, r08, r09, r10, r11, r12, r14, r19,
       r15, r16, r35, r36, mw4, fr4, hrr4, hrm4, ho4⟩ :=
-    initR_exec (P := P) (S := S) (D := A0) (n1 := P.n - 1) hw3 A3e
+    initR_exec (S := S) (D := A0) (n1 := P.n - 1) hw3 A3e
       (by rw [u3 _ (by omega) (by omega) (by unfold HalfRG; omega) (by omega)]; exact i00)
-      (by rw [fr3 _ (by unfold bandOf bL41; omega) (by omega) (by rw [hAl]; omega)]; exact j03)
+      (by rw [fr3 _ (by decide) (by omega) (by rw [hAl]; omega)]; exact j03)
       (by rw [u3 _ (by omega) (by omega) (by unfold HalfRG; omega) (by omega)]; exact i28)
       (by rw [u3 _ (by omega) (by omega) (by unfold HalfRG; omega) (by omega)]; exact i20)
       (by rw [u3 _ (by omega) (by omega) (by unfold HalfRG; omega) (by omega)]; exact i21)
@@ -132,7 +132,7 @@ theorem upPhase_of (hV : O.Valid) (hL41 : Lemma41Spec O) (hBr : BruteSpec) :
       U _ (by omega) (by omega) (by unfold HalfRG; omega) (by omega) (by unfold InitRRG; omega) _ i00,
       U _ (by omega) (by omega) (by unfold HalfRG; omega) (by omega) (by unfold InitRRG; omega) _ i02,
       by rw [fr4 _ (by unfold InitRRG; omega) (by rw [hAl]; omega),
-        fr3 _ (by unfold bandOf bL41; omega) (by omega) (by rw [hAl]; omega)]; exact j03,
+        fr3 _ (by decide) (by omega) (by rw [hAl]; omega)]; exact j03,
       U _ (by omega) (by omega) (by unfold HalfRG; omega) (by omega) (by unfold InitRRG; omega) _ i06,
       by rw [r09]; simp; omega, r15, r16, r35, r36, ?_⟩
     rw [A4e]
@@ -147,7 +147,7 @@ theorem upPhase_of (hV : O.Valid) (hL41 : Lemma41Spec O) (hBr : BruteSpec) :
     have e1 : m (A2 + 7 + 1) = S := (hm _ (by omega)).trans w1
     have e2 : m (A2 + 7 + 2) = A2 + 7 + 4 := (hm _ (by omega)).trans w2
     have e3 : m (A2 + 7 + 3) = A0 := (hm _ (by omega)).trans w3
-    obtain ⟨t0, t1, t2, t3⟩ := hSet m (fun a ha => m0 a ha)
+    obtain ⟨t0, t1, t2, t3⟩ := hSet m m0
     refine ⟨⟨by rw [e0]; omega, by rw [e1]; exact ⟨t0, t1, t2, le_refl _⟩,
       fun x hx => by rw [e3, m3 _ (by omega)]; exact hHalf x hx,
       L41.hostAt_agree hH3 rfl (by omega) m4, by omega,
@@ -168,14 +168,14 @@ theorem upPhase_of (hV : O.Valid) (hL41 : Lemma41Spec O) (hBr : BruteSpec) :
   rw [hR5'] at hrow
   -- the outputs
   obtain ⟨c6, k6, e6, hk6, hw6, o1, o2, fr6, hm6, hrr6, hrm6, ho6⟩ :=
-    outS_exec (P := P) hw5 hu5.r05 hu5.r14 hu5.r20 (by omega)
-  have hA6 : c6.nreg ALLOC = c5.nreg ALLOC := fr6 _ (by rw [hAl]; omega) (by rw [hAl]; omega)
+    outS_exec hw5 hu5.r05 hu5.r14 hu5.r20 (by omega)
+  have hA6 := fr6 ALLOC (by rw [hAl]; omega) (by rw [hAl]; omega)
     (by rw [hAl]; omega)
   -- the frame of the phase
   have hout : ∀ r, bandOf r ∉ phaseBands → r ≠ ALLOC → c6.nreg r = c.nreg r := by
     intro r h1 h2
     have hb : OutB (bandOf r) := by
-      unfold phaseBands at h1; simp only [Finset.mem_Icc, not_and_or, not_le] at h1
+      unfold phaseBands at h1; simp [Finset.mem_Icc, not_le] at h1
       unfold OutB; omega
     have hr : r < 10000 ∨ 250000 ≤ r := by unfold OutB bandOf at hb; omega
     rw [fr6 r (by omega) (by omega) (by omega), f5 r (Or.inl ⟨Or.inl hb, h2⟩),
@@ -186,7 +186,7 @@ theorem upPhase_of (hV : O.Valid) (hL41 : Lemma41Spec O) (hBr : BruteSpec) :
     rw [fr6 _ (by omega) (by omega) (by omega),
       f5 _ (Or.inl ⟨Or.inr rfl, by rw [hAl]; omega⟩),
       fr4 _ (by unfold InitRRG; omega) (by rw [hAl]; omega),
-      fr3 _ (by unfold bandOf bL41; omega) (by omega) (by rw [hAl]; omega),
+      fr3 _ (by decide) (by omega) (by rw [hAl]; omega),
       fr2 _ (by unfold HalfRG; omega) (by rw [hAl]; omega), fr1 _ (by unfold bandOf bUp; omega)]
   have mem5 : ∀ a, a < A0 → c5.nmem a = c.nmem a := fun a ha => by
     rw [m5 a (by rw [A4e]; omega), mw4 a (Or.inl (by omega)), hm3 a (Or.inl (by omega)),
@@ -197,7 +197,7 @@ theorem upPhase_of (hV : O.Valid) (hL41 : Lemma41Spec O) (hBr : BruteSpec) :
     show _ ≤ (K + 300) * (P.n + 1)
     rw [hKn]; omega
   · intro i hi
-    simp only [Finset.mem_singleton] at hi
+    simp at hi
     subst hi
     exact hkeep
   · show (gradeCtx O).holds P c6.nmem (c6.nreg 230001) (c6.nreg ALLOC)
@@ -207,17 +207,17 @@ theorem upPhase_of (hV : O.Valid) (hL41 : Lemma41Spec O) (hBr : BruteSpec) :
     rw [hm6, o1, hmh5, show topGrade P.n + 1 - 1 = topGrade P.n by omega]
     exact Nat.le_pow_clog (by norm_num) _
   · obtain ⟨hN, -⟩ := hT5.2.2.2.2.2.2.2.2 (topGrade P.n) 0 (by omega) hc1
-    simp only [rowE, hR5', Nat.mul_zero, Nat.add_zero] at hN
+    simp [rowE, hR5'] at hN
     let C0 := gChain P (topGrade P.n) 0 hn hc1
     obtain ⟨-, -, -, -, -, -, N, hNW, hc⟩ := hN C0 rfl rfl rfl
     refine ⟨C0, N, ⟨rfl, by show gradeStart (topGrade P.n) 0 = 0; unfold gradeStart; simp,
       by show gradeLen P.n (topGrade P.n) 0 + 1 = P.n; rw [gradeLen_top hn]; omega⟩, ?_, hc⟩
     show Robust (c6.nreg ALLOC) c6.nmem fun m => NFAt m (c6.nreg 230002) N
-    rw [hm6, o2, hA6]; exact hNW
+    rwa [hm6, o2, hA6]
   · refine ⟨hout, fun r h1 => ?_, fun a ha => by rw [hm6, mem5 a (by omega)],
       fun a ha => ?_, by rw [ho6, o5, ho4, ho3, ho2, ho1], by omega, by omega⟩
     · have hb : OutB (bandOf r) := by
-        unfold phaseBands at h1; simp only [Finset.mem_Icc, not_and_or, not_le] at h1
+        unfold phaseBands at h1; simp [Finset.mem_Icc, not_le] at h1
         unfold OutB; omega
       rw [hrr6, ff5 r hb, hrr4, hrr3, hrr2, hrr1]
     · rw [hrm6, rm5 a (by rw [A4e]; omega), hrm4, hrm3, hrm2, hrm1]

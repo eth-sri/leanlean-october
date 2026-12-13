@@ -48,23 +48,16 @@ theorem block_top {m : ℕ → ℕ} {h A : ℕ} (hR : Robust A m fun m' => Grade
   obtain ⟨H, C, N, hC, hwf, hP, -, -, hs, hmm, -⟩ := hR.holds.2.2.2 g b hg hbc
   have hD5 : blkD m h g b + 5 ≤ A := hwf.1
   have hQ : (Qof P).n = P.n := shear_n _ _
-  have hlen : C.m = 2 ^ g := by
-    rw [hmm]; unfold gradeLen
-    have : (b + 1) * 2 ^ g = b * 2 ^ g + 2 ^ g := by ring
-    omega
+  have hlen : C.m = 2 ^ g := by grind [gradeLen]
   have hsC : C.s = b * 2 ^ g := hs
   have hT : m (blkD m h g b + 3) = C.topIdx := hC.2.2.2.2.1
-  have hx : C.s + C.m < (Qof P).n := by
-    rw [hQ, hlen, hsC]
-    have : (b + 1) * 2 ^ g = b * 2 ^ g + 2 ^ g := by ring
-    omega
+  have hx : C.s + C.m < (Qof P).n := by grind
   refine ⟨h2, hr, by unfold ShootCut.entryAddr at hE; omega, by omega, ?_, fun k hk => ?_⟩
   · rw [hT, ← hlen]; exact C.topIdx_le
   · have hk' : k ≤ C.m := by rw [hlen]; exact hk
     have h1 := C.vertex_snd_le_top hk'
     rw [ShootCut.grade_vertex hP hx hk', hsC] at h1
     rw [hT]
-    show _ ≤ ((Qof P).vtx (b * 2 ^ g + C.topIdx)).2
     have := ShootCut.grade_vertex hP hx C.topIdx_le
     rw [hsC] at this
     rw [← this]
@@ -77,9 +70,9 @@ theorem topIdx_of_max {C : Chain} (hD : DistinctHeights C.P) {j : ℕ} (hj : j �
   have h1 := C.topIdx_min hj hmax
   have h2 := C.vertex_snd_le_top hj
   have h3 := hmax C.topIdx C.topIdx_le
-  have heq : (C.vertex j).2 = (C.vertex C.topIdx).2 := le_antisymm h2 h3
+  have heq := le_antisymm h2 h3
   by_contra hne
-  have hlt : C.topIdx < j := lt_of_le_of_ne h1 hne
+  have hlt := lt_of_le_of_ne h1 hne
   refine hD _ _ (C.edgeIdx_lt j) (C.edgeIdx_lt C.topIdx) ?_ heq
   intro he
   have := C.sideEdgeIdx_inj hj C.topIdx_le he

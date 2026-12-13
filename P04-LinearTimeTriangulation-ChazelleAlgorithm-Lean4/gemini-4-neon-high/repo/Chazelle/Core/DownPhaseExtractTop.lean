@@ -84,24 +84,19 @@ theorem corner_inner (X : Ctx Q S R) {l r : ℝ} {i_l d : ℕ}
   set k := kIdx (nk (interiorModel Q) S R) g i_l + j with hkdef
   set v := (hostChain Q S R g h3).vertex k with hvdef
   set W := (interiorModel Q).W with hW
-  have hv : v = W.vtx (p % W.n) := by
-    rw [hv0, hK, hpK, sub_self, Chazelle.Geometry.lerp_zero]
+  have hv : v = W.vtx (p % W.n) := by simp_all
   have hτ₁ : 0 < ukey (interiorModel Q) S R i_l (j + 1) - p := by rw [hpK, ← hK]; linarith
   have hnext : (hostChain Q S R g h3).vertex (k + 1) - v =
       (ukey (interiorModel Q) S R i_l (j + 1) - p) • (W.vtx ((p % W.n + 1) % W.n) - v) := by
     rw [hv1, hv0, hK, hpK, sub_self, ExtG.lerp_sub_lerp, sub_zero,
       Chazelle.Geometry.lerp_zero]
-  have hvB : v = W.vtx ((p' % W.n + 1) % W.n) := by
-    rw [hv1', hK, ← hp'K]
-    push_cast
-    rw [show (p' : ℝ) + 1 - p' = 1 by ring, Chazelle.Geometry.lerp_one]
+  have hvB : v = W.vtx ((p' % W.n + 1) % W.n) := by simp_all
   have hτ₀ : 0 < 1 - (ukey (interiorModel Q) S R i_l (j - 1) - p') := by
     have : ukey (interiorModel Q) S R i_l j = (p' : ℝ) + 1 := by rw [hK, ← hp'K]; push_cast; ring
     linarith
   have hprev : (hostChain Q S R g h3).vertex (kIdx (nk (interiorModel Q) S R) g i_l + (j - 1)) - v =
       (1 - (ukey (interiorModel Q) S R i_l (j - 1) - p')) • (W.vtx (p' % W.n) - v) := by
-    have hB : v = lerp (W.vtx (p' % W.n)) (W.vtx ((p' % W.n + 1) % W.n)) 1 := by
-      rw [Chazelle.Geometry.lerp_one]; exact hvB
+    have hB : v = lerp (W.vtx (p' % W.n)) (W.vtx ((p' % W.n + 1) % W.n)) 1 := by simp_all
     rw [hv0', hB, ExtG.lerp_sub_lerp, Chazelle.Geometry.lerp_one]
     apply Prod.ext <;> simp <;> ring
   have hPn : p % W.n < W.n := Nat.mod_lt _ hn
@@ -120,14 +115,13 @@ theorem top_not_inner (X : Ctx Q S R) {l r : ℝ} {i_l d : ℕ}
     {j : ℕ} (hj0 : 0 < j) (hjd : j < d)
     (hT : kIdx (nk (interiorModel Q) S R) g i_l + j = (hostChain Q S R g h3).topIdx)
     (hb : (hostChain Q S R g h3).sideBeta = true) : False := by
-  have hM := X.walkAx
   have hF := X.hFam.2.1
   have hfin := X.hFam.1
-  have hdN : d < nk (interiorModel Q) S R := hA.hdN
+  have hdN := hA.hdN
   obtain ⟨hWs, hWb, hWf, hWo⟩ := FactsInterior.interiorWalk_spec X.hQ
   obtain ⟨P, hPn, hPkey, hvP, hsec⟩ := corner_inner (g := g) (h3 := h3) X hA hj0 hjd
-  set C := hostChain Q S R g h3 with hC
-  set W := (interiorModel Q).W with hW
+  set C := hostChain Q S R g h3
+  set W := (interiorModel Q).W
   set k := kIdx (nk (interiorModel Q) S R) g i_l + j with hkdef
   set v := C.vertex k with hvdef
   -- the slit direction is in the left sector
@@ -139,8 +133,7 @@ theorem top_not_inner (X : Ctx Q S R) {l r : ℝ} {i_l d : ℕ}
     have e2 : C.topIdx - 1 = kIdx (nk (interiorModel Q) S R) g i_l + (j - 1) := by
       rw [← hT, hkdef]; omega
     unfold sideLeftOf
-    rw [← e1, ← e2, ← htop]
-    exact hbeta
+    rwa [← e1, ← e2, ← htop]
   have hup : ∀ ε : ℝ, 0 < ε → sideLeft W P 0 (v + ε • (C.slitTop - v)) := by
     intro ε hε
     rw [← hsec]
@@ -152,7 +145,7 @@ theorem top_not_inner (X : Ctx Q S R) {l r : ℝ} {i_l d : ℕ}
     exact this.2 hslit
   -- the vertex position is inside the arc
   have hkey : (P : ℝ) + 0 = hk (interiorModel Q) S R ((i_l + j) % nk (interiorModel Q) S R) := by
-    rw [add_zero, hPkey, wrapK_ukey hM hF hfin hA.hil (by omega)]
+    rw [add_zero, hPkey, wrapK_ukey X.walkAx hF hfin hA.hil (by omega)]
   have hin := (hA.inner j hj0 hjd).2
   rw [← hkey] at hin
   have hncut : ¬ (interiorModel Q).IsCut S (P + 0) := harc.2.2.2.2.2.1 _ hin
@@ -168,17 +161,14 @@ theorem top_not_inner (X : Ctx Q S R) {l r : ℝ} {i_l d : ℕ}
   have hrad : v.2 < C.radius := by rw [← htop]; exact C.top_snd_lt_radius
   set ε := min r₀ rC / (2 * (C.radius - v.2)) with hε
   have hε0 : 0 < ε := div_pos (lt_min hr₀ hrC) (by linarith)
-  set y := v + ε • (C.slitTop - v) with hy
-  have hy2 : y.2 = v.2 + ε * (C.radius - v.2) := by
-    show (v + ε • (C.slitTop - v)).2 = _
-    simp only [Prod.snd_add, Prod.smul_snd, Prod.snd_sub, smul_eq_mul]
-    rfl
+  set y := v + ε • (C.slitTop - v)
+  have hy2 : y.2 = v.2 + ε * (C.radius - v.2) := rfl
   have hy1 : y.1 = v.1 := by
     show (v + ε • (C.slitTop - v)).1 = _
     simp only [Prod.fst_add, Prod.smul_fst, Prod.fst_sub, smul_eq_mul]
     rw [show C.slitTop.1 = C.top.1 from rfl, htop]
     ring
-  have hpos : 0 < ε * (C.radius - v.2) := mul_pos hε0 (by linarith)
+  have hpos : 0 < ε * (C.radius - v.2) := by simp_all
   have hdist : dist y v = min r₀ rC / 2 := by
     rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq, hy1, hy2, sub_self, abs_zero,
       show v.2 + ε * (C.radius - v.2) - v.2 = ε * (C.radius - v.2) by ring,
@@ -217,9 +207,8 @@ theorem no_split (X : Ctx Q S R) (hg : g < nk (interiorModel Q) S R)
   · rw [hs]
     rcases hc with hb | hT | hT
     · exact fun hT => top_not_inner X harc hA hj0 hjd hT hb
-    · omega
-    · omega
-  · rw [hs]; omega
+    all_goals omega
+  · omega
 
 /-- **Side `A` along an arc is contiguous.** -/
 theorem tourA_arc (X : Ctx Q S R) (hg : g < nk (interiorModel Q) S R)
@@ -242,7 +231,7 @@ theorem tourA_arc (X : Ctx Q S R) (hg : g < nk (interiorModel Q) S R)
     rw [show kIdx (nk (interiorModel Q) S R) g i_l + (j + 1) =
       kIdx (nk (interiorModel Q) S R) g i_l + j + 1 by ring,
       TourA.tourA_succ (C := C) (β := C.sideBeta) (k := kIdx (nk (interiorModel Q) S R) g i_l + j)
-        (by have := C.one_le; omega)
+        (by omega)
         (show kIdx (nk (interiorModel Q) S R) g i_l + j + 1 ≠ _ from
           no_split (h3 := h3) X hg hgc harc hA (j := j + 1) (by omega) hj),
       ih (by omega)]

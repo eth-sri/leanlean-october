@@ -91,7 +91,6 @@ theorem single_child {n g i : ℕ} (hn : 2 ≤ n) (hg : 1 ≤ g) (hi : i < grade
     have := gradeLen_succ_one (g := g - 1) (i := i) hn (by rw [hgg]; exact hi) (by omega)
     rw [hgg] at this; exact this.symm
 
-set_option maxHeartbeats 32000000 in
 /-- **The normal form of chain `(g, i)`**, all three cases. -/
 theorem nfU_exec {sB sL sG : Stmt} {κB κL : ℕ} {κG : ℕ → ℕ}
     (hB : Meets sB bruteBands
@@ -182,13 +181,13 @@ theorem nfU_exec {sB sL sG : Stmt} {κB κL : ℕ} {κG : ℕ → ℕ}
     have hpow : κB * (gradeLen P.n g i + 1) ^ 3 ≤ κB * (2 ^ g + 1) ^ 3 :=
       Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (by omega) 3)
     obtain ⟨c', k, e, hk, hw', a1, a2, ⟨C, N, hCP, hCs, hCm, hNW, hc⟩, m1, m2, o, fr, frr⟩ :=
-      nfU_brute (P := P) (sL := sL) (sG := sG) hB hG hWh hw hu.r07 hu.r37 hg7 h16 h17 hu.r11
-        hl1 (by unfold gradeStart at hfit ⊢; omega) (one_le_gradeGran g)
+      nfU_brute (sL := sL) (sG := sG) hB hG hWh hw hu.r07 hu.r37 hg7 h16 h17 hu.r11
+        hl1 (by omega) (one_le_gradeGran g)
         (by
           rcases Nat.eq_zero_or_pos g with h0 | h0
           · left; subst h0; have := gradeLen_le P.n 0 i; simp at this; omega
           · exact Or.inr (two_le_gradeGran h0))
-        (by rw [hA]; omega)
+        (by omega)
     refine ⟨c', k, e, by omega, hw', by omega, by omega, fun C' a b f => ?_,
       fun a ha => m1 a (by omega), fun a ha => m2 a (by omega), o,
       fun r hr => fr r (hk0 r hr) (hkm r hr) (hk31 r hr) (hk34 r hr) (hkA r hr),
@@ -203,12 +202,12 @@ theorem nfU_exec {sB sL sG : Stmt} {κB κL : ℕ} {κG : ℕ → ℕ}
     obtain ⟨hTab, hmh, hR⟩ := hTh
     by_cases hlen : 2 ^ (g - 1) < gradeLen P.n g i
     · -- Lemma 4.1
-      have hX : (gradeCtx O).holds P c.nmem h A :=
+      have hX :=
         holds_of_upTab hn (robust_of hT le_rfl fun m' h' => h'.1)
       obtain ⟨c', k, e, hk, hw', a1, a2, ⟨C, N, hCP, hCs, hCm, hNW, hc⟩, m1, m2, o, fr, frr⟩ :=
-        nfU_l41 (P := P) (sB := sB) (sG := sG) hL hG hWh hw hu.r07 hu.r37 hg7 hu.r19 hu.r05 h16
-          h17 (by rw [hA]; exact hX) (by omega) (by unfold gradeStart at hfit ⊢; omega) hlen hl2
-          (by rw [hA]; omega)
+        nfU_l41 (sB := sB) (sG := sG) hL hG hWh hw hu.r07 hu.r37 hg7 hu.r19 hu.r05 h16
+          h17 (by grind) (by omega) (by omega) hlen hl2
+          (by omega)
       refine ⟨c', k, e, by omega, hw', by omega, by omega, fun C' a b f => ?_,
       fun a ha => m1 a (by omega), fun a ha => m2 a (by omega), o,
         fun r hr => fr r (hk0 r hr) (hkm r hr) (hk31 r hr) (hk34 r hr) (hkA r hr),
@@ -226,7 +225,7 @@ theorem nfU_exec {sB sL sG : Stmt} {κB κL : ℕ} {κG : ℕ → ℕ}
       rw [hR'] at hrw
       obtain ⟨hNL, -⟩ := hE (g - 1) (2 * i) hgm h2i
       have e6 : ∀ x, x + 3 * (2 * i) = x + 6 * i := fun x => by ring
-      simp only [rowE, hR', e6] at hNL
+      simp [rowE, hR', e6] at hNL
       have hsc' : gradeStart (g - 1) (2 * i) = gradeStart g i := by
         rw [← gradeStart_succ, show g - 1 + 1 = g by omega]
       obtain ⟨-, -, -, -, -, -, N, hNW, hc⟩ := hNL C0 rfl hsc'.symm hlc.symm
@@ -244,7 +243,7 @@ theorem nfU_exec {sB sL sG : Stmt} {κB κL : ℕ} {κG : ℕ → ℕ}
         omega
       have hcm := clogCost_mono (κG 4) hFB
       obtain ⟨c', k, e, hk, hw', a1, a2, ⟨N', hNW', hc'⟩, m1, m2, o, fr, frr⟩ :=
-        nfU_gran (P := P) (sB := sB) (sL := sL) (C := C0) (N := N) (hp := hp) (q := 6 * i)
+        nfU_gran (sB := sB) (sL := sL) (C := C0) (N := N) (hp := hp) (q := 6 * i)
           hGr hG hWh hw hu.r07 hu.r37 hg7 hu.r19 h17 (by omega) hu.r14 h35 (by omega) rfl hA
           h30 hu.r11 hu.r20 hu.r25 hu.r26 hu.r29 (hdesc C0 rfl rfl rfl) hdh hd5 (by omega) rfl
           (by show gradeStart g i + gradeLen P.n g i + 1 ≤ P.n; exact hfit) hNW hc

@@ -51,20 +51,14 @@ theorem sum_cntBelow (f : ℕ → ℕ) (n j : ℕ) :
     unfold cntLt cntBelow
     rw [← Finset.card_union_of_disjoint]
     · congr 1
-      ext v; simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_range]
-      constructor
-      · rintro (⟨a, b⟩ | ⟨a, b⟩) <;> exact ⟨a, by omega⟩
-      · rintro ⟨a, b⟩
-        rcases Nat.lt_or_ge (f v) j with h | h
-        · exact Or.inl ⟨a, h⟩
-        · exact Or.inr ⟨a, by omega⟩
+      ext v; simp [Finset.mem_filter, Finset.mem_range]
+      omega
     · rw [Finset.disjoint_left]
       intro v h1 h2
-      simp only [Finset.mem_filter] at h1 h2
+      simp [Finset.mem_filter] at h1 h2
       omega
 
-theorem cntLt_le (f : ℕ → ℕ) (n j : ℕ) : cntLt f n j ≤ n := by
-  unfold cntLt; exact (Finset.card_filter_le _ _).trans (by simp)
+theorem cntLt_le (f : ℕ → ℕ) (n j : ℕ) : cntLt f n j ≤ n := by grind [cntLt]
 
 /-- One block of the prefix sums. -/
 def pfxBody : Stmt := block [.addN 130858 130072 130856, .loadN 130859 130858,
@@ -78,7 +72,6 @@ section proofs
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 4000000 in
 theorem bcS_exec {g : GV} {c : Config} (hw : WordsBounded W c) (hG : GR g c)
     {lev hl blk : ℕ → ℕ} (hlev : ∀ v, v < g.μ → c.nmem (g.base 3 + v) = lev v)
     (hlt : ∀ v, v < g.μ → lev v < g.μ) (hhl : ∀ l, l < g.μ → c.nmem (g.base 36 + l) = hl l)
@@ -174,7 +167,7 @@ theorem bcS_exec {g : GV} {c : Config} (hw : WordsBounded W c) (hG : GR g c)
               · simp only; unfold BCRG at hr
                 repeat (rw [Machine.upd_other _ _ _ (by omega)])
               · config_simp; rw [r72', r65', h52, mb', Machine.upd_other _ _ _ (by
-                  simp only [hAm] at ha; omega)]
+                  simp [hAm] at ha; omega)]
               · config_simp; rw [r72', r65', h52, mb', mc, r1']
               · config_simp; exact h50
           refine ⟨c6, k6 + 1, .ifLtN_true (by rw [h53, r1']; exact hp) e6, by omega, hw6, hf6,
@@ -201,10 +194,10 @@ theorem bcS_exec {g : GV} {c : Config} (hw : WordsBounded W c) (hG : GR g c)
               unfold BCRG at hr; omega)], rfl, rfl, rfl, fun a _ => rfl⟩
       refine ⟨_, k4 + (k5 + 1), .seq e4 (.seq e5 e7), by omega, e7.wb_right, ?_, ?_,
         hf3.trans (((hf4.mono (fun r h => h) (fun a h => h.elim)).trans (hf5.trans hf7)).mono
-          (fun r h => by simp only [BCRG, StDRG] at h ⊢; omega) (fun a h => h)), hm5⟩
-      · simp only [Machine.upd_same]
+          (fun r h => by simp [BCRG, StDRG] at h ⊢; omega) (fun a h => h)), hm5⟩
+      · simp
         rw [h50', hf5.1 _ (by unfold BCRG; omega), r1']
-      · simp only [Machine.upd_other _ _ _ (show (130011 : ℕ) ≠ 130850 by omega)]
+      · simp
         rw [hf5.1 _ (by unfold BCRG; omega), hf4.1 _ (by unfold BCRG; omega)]; exact hn3)
     (j₀ := 0) ⟨e2.wb_right, by simp [c2], hG2.rμ, f2, fun b hb => by
       rw [show c2.nmem = c1.nmem from rfl, hz1 b hb]; simp [cntBelow]⟩ (Nat.zero_le _)
@@ -252,9 +245,9 @@ theorem pfxS_exec {g : GV} {c : Config} (hw : WordsBounded W c) (hG : GR g c) {f
       · refine ⟨le_refl _, ‹_›, by config_simp; rw [hi2, r1], by config_simp; exact hn2,
           by config_simp; rw [ha2, r72, hi2, mj, hsum], hf2.trans ⟨fun r hr => ?_, rfl, rfl, rfl,
           fun a ha => ?_⟩, fun b hb => ?_, fun b hb1 hb2 => ?_⟩
-        · simp only; simp only [StDRG] at hr
+        · simp only; simp [StDRG] at hr
           repeat (rw [Machine.upd_other _ _ _ (by omega)])
-        · config_simp; rw [r72, hi2, Machine.upd_other _ _ _ (by simp only [hAm] at ha; omega)]
+        · config_simp; rw [r72, hi2, Machine.upd_other _ _ _ (by simp [hAm] at ha; omega)]
         · config_simp; rw [r72, hi2, ha2, Machine.upd_apply]
           split_ifs with h
           · rw [show b = j by omega]

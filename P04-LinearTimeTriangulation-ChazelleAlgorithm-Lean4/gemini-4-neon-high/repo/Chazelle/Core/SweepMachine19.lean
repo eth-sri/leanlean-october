@@ -34,8 +34,7 @@ theorem far_attach {M : Model} (hM : WalkAx M) {e : Set Point} (he : e ∈ M.Adm
     ∃ (p : ℕ) (t : ℝ), SideAttach M.W e p t ∧ sidePt M.W p t ≠ x := by
   obtain ⟨a, b, hab, -, -, -, ⟨⟨pa, ta, hAa, hAa'⟩, -⟩, ⟨⟨pb, tb, hBb, hBb'⟩, -⟩⟩ := hM.ends e he
   by_cases hxa : x = a
-  · exact ⟨pb, tb, hBb, by rw [hBb', hxa]; exact Ne.symm hab⟩
-  · exact ⟨pa, ta, hAa, by rw [hAa']; exact Ne.symm hxa⟩
+  all_goals grind
 
 section Machine
 

@@ -28,7 +28,7 @@ theorem walk_vtx_tpos (C : Chain) {k : ℕ} (hk : k ≤ C.m) :
   have hτ := tpos_lt C k
   have h1 := C.one_le
   have := walk_tour C k 0 (by omega)
-  rw [Nat.add_zero, Nat.mod_eq_of_lt (by rw [hn]; omega)] at this
+  rw [Nat.add_zero, Nat.mod_eq_of_lt (by omega)] at this
   rw [this]
   unfold tourV
   rw [Nat.add_zero, Nat.mod_eq_of_lt (by omega)]
@@ -59,14 +59,11 @@ variable (J : Merge.Junction)
 
 theorem sharedV_left : sharedV J = J.left.vertex J.m₁ := rfl
 
-theorem sharedU_left : sharedU J = J.left.vertex (J.m₁ - 1 + 1 - 1) := by
-  rw [show J.m₁ - 1 + 1 - 1 = J.m₁ - 1 by omega]; rfl
+theorem sharedU_left : sharedU J = J.left.vertex (J.m₁ - 1 + 1 - 1) := by rfl
 
-theorem sharedV_right : sharedV J = J.right.vertex 0 := by
-  unfold sharedV; rw [← Merge.Junction.whole_vertex_add, Nat.add_zero]
+theorem sharedV_right : sharedV J = J.right.vertex 0 := by rfl
 
-theorem sharedW_right : sharedW J = J.right.vertex 1 := by
-  unfold sharedW; rw [Merge.Junction.whole_vertex_add]
+theorem sharedW_right : sharedW J = J.right.vertex 1 := by rfl
 
 /-- The ratio of the nearer arm to the far arm is in `(0, 1)`. -/
 theorem ratio_mem {a b : ℝ} (hab : 0 < a * b) (hle : |b| ≤ |a|) (hne : a ≠ b) :
@@ -97,7 +94,7 @@ theorem capPos₀ (Q : Polygon) (hgen : SharedGeneric J) (hx : SharedExtremum J)
   have hfar : capFar J = sharedU J := by unfold capFar; exact ite_eq_right hu
   have hm := J.one_le_m₁
   set M := chainModel J.left
-  have ha : M.W.vtx (6 + tpos J.left J.m₁) = sharedV J := walk_vtx_tpos J.left (by show J.m₁ ≤ J.m₁; exact le_rfl)
+  have ha : M.W.vtx (6 + tpos J.left J.m₁) = sharedV J := walk_vtx_tpos J.left (by simp)
   have hb : M.W.vtx ((6 + tpos J.left J.m₁ + 1) % M.W.n) = sharedU J := by
     have := tpos_lt J.left J.m₁
     have hlm : J.left.m = J.m₁ := rfl
@@ -161,8 +158,7 @@ theorem capDir_eq {ρ : ℕ} (h : ρ ≤ 1 ∧ (ρ = 1 ↔ ¬ (capNear J).1 < (c
     dirOf ρ = capDir J := by
   unfold dirOf capDir
   by_cases hc : (capNear J).1 < (capOrigin J).1
-  · rw [ite_eq_left hc, ite_eq_right (fun h1 => (h.2.1 h1) hc)]
-  · rw [ite_eq_right hc, ite_eq_left (h.2.2 hc)]
+  all_goals simp_all
 
 end
 

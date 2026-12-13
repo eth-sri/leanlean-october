@@ -65,8 +65,7 @@ def drvBands : Finset ℕ := phaseBands.erase bCore
 theorem bCore_notin_drvBands : bCore ∉ drvBands := by
   unfold drvBands; simp
 
-theorem bDownDrv_mem_drvBands : bDownDrv ∈ drvBands := by
-  unfold drvBands phaseBands bDownDrv bCore; decide
+theorem bDownDrv_mem_drvBands : bDownDrv ∈ drvBands := by decide
 
 theorem drvBands_subset : drvBands ⊆ phaseBands := Finset.erase_subset _ _
 
@@ -105,7 +104,7 @@ theorem EnvD.transport {X : MemCtx} (hX : X.CapLocal) {P : Polygon} {W : ℕ} {c
   · rw [h0]; exact setup_transport hS hm hA
   · rw [h1]
     exact X.mono P _ _ _ _ hA (X.local_ P c.nmem c'.nmem _ _ (fun a ha => (hm a ha).symm) hXh)
-  · rw [h1, hX P c.nmem c'.nmem _ _ hm hXh]; exact hcap
+  · rwa [h1, hX P c.nmem c'.nmem _ _ hm hXh]
 
 /-- **The environment survives every frame that does not write the core band.** -/
 theorem EnvD.frame {X : MemCtx} (hX : X.CapLocal) {P : Polygon} {W : ℕ} {B : Finset ℕ}
@@ -157,10 +156,10 @@ theorem InvAt.transport {cnt : ℕ → ℕ} {P : Polygon} {c c' : Config} {lam :
   have h1 := hr 1 le_rfl (by norm_num)
   refine ⟨by rw [h1]; omega, by rw [h1]; exact (hDa.transport hm).mono hA, L, E, ?_, ?_, ?_, ?_, ?_, hok, hperm, hsort, ?_,
     hdeg, hwt, hcnt⟩
-  · rw [hr 3 (by norm_num) (by norm_num)]; exact hK
-  · rw [hr 2 (by norm_num) (by norm_num)]; omega
+  · simp_all
+  · grind
   · rw [hr 2 (by norm_num) (by norm_num)]; exact (hLa.transport hm).mono hA
-  · rw [hr 4 (by norm_num) (by norm_num)]; omega
+  · grind
   · rw [hr 4 (by norm_num) (by norm_num)]; exact (hEa.transport hm).mono hA
   · rw [hr 5 (by norm_num) (by norm_num)]; exact (hN.transport hm).mono hA
 
@@ -170,8 +169,7 @@ theorem InvAt.len_le {cnt : ℕ → ℕ} {P : Polygon} {c : Config} {lam : ℕ}
     rd c bDownDrv 3 ≤
       cnt lam * (2 ^ topGrade P.n + 2 ^ Cost.ceilBeta lam) / 2 ^ Cost.ceilBeta lam := by
   obtain ⟨-, -, L, E, hK, -, -, -, -, -, -, -, -, -, -, hcnt⟩ := h
-  rw [hK, Nat.le_div_iff_mul_le (by positivity)]
-  exact hcnt
+  rwa [hK, Nat.le_div_iff_mul_le (by positivity)]
 
 /-! ## The component contracts -/
 

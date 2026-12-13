@@ -48,13 +48,12 @@ def ridx : Option ℕ → ℕ
 /-- The label of a region index. -/
 def lab (r : ℕ) : Option ℕ := if r = 0 then none else some (r - 1)
 
-theorem lab_ridx (ℓ : Option ℕ) : lab (ridx ℓ) = ℓ := by
-  cases ℓ <;> simp [lab, ridx]
+theorem lab_ridx (ℓ : Option ℕ) : lab (ridx ℓ) = ℓ := by simp [lab, ridx]; grind
 
 theorem ridx_lab (r : ℕ) : ridx (lab r) = r := by
   unfold lab; split_ifs with h
   · rw [h]; rfl
-  · simp only [ridx]; omega
+  · simp [ridx]; omega
 
 variable (M : Model) (Q : Polygon) (L : List (ℕ × ℕ × ℕ)) (E : List ℕ)
 

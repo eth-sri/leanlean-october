@@ -70,10 +70,10 @@ theorem topIdx_iff (C : Chain) {i : ℕ} (hi : i ≤ 2 * C.m) :
   rw [Chain.sideIdx_eq]
   unfold midT sideE Chain.sideS
   cases hβ : C.sideBeta
-  · simp only [Bool.false_eq_true, ite_false]
+  · simp
     rw [mod_three h2m (show 2 * C.m - C.topIdx + i < 3 * (2 * C.m) by omega)]
     split_ifs <;> omega
-  · simp only [ite_true]
+  · simp
     rw [mod_three h2m (show C.topIdx + i < 3 * (2 * C.m) by omega)]
     split_ifs <;> omega
 
@@ -85,7 +85,7 @@ theorem nhgt_eq_zero_iff (M : Model) (Q : Polygon) (u : WPos) :
   unfold nhgt Restore.normOf
   split_ifs with h
   · simp [h]
-  · simp only [h, iff_false]
+  · simp [h, iff_false]
     intro h0
     apply h
     obtain ⟨e, hh⟩ := u
@@ -100,7 +100,7 @@ theorem atEnd_iff (C : Chain) (hP : C.P.Simple) {k : ℕ} (hk : k = 0 ∨ k = C.
     (h1 : (chainModel C).param Q x < 1) :
     (chainModel C).pos Q x = C.vertex k ↔ (chainModel C).param Q x = 0 ∧
       (x.edge = 6 + tpos C k ∨ (x.edge = 2 * C.m + 6 ∧ tpos C k = 0)) := by
-  have hkm : k ≤ C.m := by rcases hk with rfl | rfl <;> omega
+  have hkm : k ≤ C.m := by omega
   rw [pos_eq_sidePt' C Q x, vtx_pos_iff C hP hkm hx h0 h1]
   have hn := cm_n C
   constructor

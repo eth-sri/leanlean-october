@@ -80,8 +80,7 @@ theorem itBody_exec {P : Polygon} {W Hh u : ℕ} {H : Host} {m : ℕ → ℕ} {d
     · config_simp; rw [ha, E.h91]; omega
     · config_simp; rw [ha, E.h91]; omega
     · refine ⟨rfl, by config_simp; rw [ha, E.mem], ?_, ?_⟩
-      · config_simp; rw [ha, E.h91, E.mem]; congr 1; omega
-      · config_simp; rw [ha, E.h91, E.mem]; congr 1; omega
+      all_goals (config_simp; rw [ha, E.h91, E.mem]; congr 1; omega)
   have f₁ := exec_frameB e₁ (B := Bl [150067, 150068, 150069, 150075]) (by decide)
   have g := fun r (hr : Bl [150067, 150068, 150069, 150075] r = false) => f₁.1 r hr
   have g21 : d₁.nreg 150021 = Hh := (g _ (by decide)).trans E.h21
@@ -92,7 +91,7 @@ theorem itBody_exec {P : Polygon} {W Hh u : ℕ} {H : Host} {m : ℕ → ℕ} {d
   have g77 : d₁.nreg 150077 = H.length := (g _ (by decide)).trans E.h77
   have g91 : d₁.nreg 150091 = 1 := (g _ (by decide)).trans E.h91
   have g93 : d₁.nreg 150093 = 3 := (g _ (by decide)).trans E.h93
-  have gm : d₁.nmem = m := f₁.2.2.1.trans E.mem
+  have gm := f₁.2.2.1.trans E.mem
   have w₁ := e₁.wb_right
   -- the count of the item
   obtain ⟨d₂, k₂, e₂, hk₂, l78⟩ : ∃ d₂ k₂, Exec P W (.ifLtN 150067 150091
@@ -102,14 +101,10 @@ theorem itBody_exec {P : Polygon} {W Hh u : ℕ} {H : Host} {m : ℕ → ℕ} {d
     rw [hpre, ← hcnt]
     by_cases hkind : k < 1
     · rw [ite_eq_left hkind]
-      refine spec_ifLtN_true (by rw [l67, g91]; exact hkind) ?_
-      exec_block
-      · rw [g73, l69]; have := hpre; rw [← hcnt, ite_eq_left hkind] at this; omega
-      · config_simp; rw [g73, l69, g91]; have := hpre; rw [← hcnt, ite_eq_left hkind] at this
-        omega
-      · exact ⟨by omega, by config_simp; rw [g73, l69, g91]; ring⟩
+      refine spec_ifLtN_true (by omega) ?_
+      exec_block_grind
     · rw [ite_eq_right hkind]
-      refine spec_ifLtN_false (by rw [l67, g91]; exact hkind)
+      refine spec_ifLtN_false (by omega)
         (spec_instr (Exec.addN e₁.wb_right _ _ _ (by
           rw [g73, g91]; have := hpre; rw [← hcnt, ite_eq_right hkind] at this; omega))
           fun _ => ⟨by omega, by config_simp; rw [g73, g91]⟩)
@@ -122,51 +117,39 @@ theorem itBody_exec {P : Polygon} {W Hh u : ℕ} {H : Host} {m : ℕ → ℕ} {d
         d₃.nreg 150066 = u - preLen P.n H i ∧ d₃.nreg 150079 = i ∧
         d₃.nreg 150065 = H.length := by
       unfold itFound
-      exec_block
-      refine ⟨rfl, ?_, ?_, ?_⟩
-      · config_simp; rw [h2 _ (by omega), h2 _ (by omega), g64, g73]
-      · config_simp; rw [h2 _ (by omega), g65]
-      · config_simp; rw [h2 _ (by omega), g77]
+      exec_block_grind
     have f₃ := exec_frameB e₃ (B := Bl [150065, 150066, 150079]) (by decide)
     have h3 : ∀ r, r ≠ 150065 → r ≠ 150066 → r ≠ 150079 → d₃.nreg r = d₂.nreg r :=
       fun r h1 h2' h3' => f₃.1 r (by simp [Bl, h1, h2', h3'])
-    have t1 : d₂.nreg 150064 < d₂.nreg 150078 := by rw [h2 _ (by omega), g64, l78]; exact hf
+    have t1 : d₂.nreg 150064 < d₂.nreg 150078 := by simp_all
     refine ⟨d₃, k₁ + (k₂ + (k₃ + 1)), .seq e₁ (.seq e₂ (.ifLtN_true t1 e₃)),
       ⟨⟨e₃.wb_right, f₃.2.2.1.trans (f₂.2.2.1.trans gm), ?_, ?_, ?_, ?_, ?_⟩, by omega,
         Or.inr ⟨o65, ?_⟩⟩, by omega, by omega⟩
-    · rw [h3 _ (by omega) (by omega) (by omega), h2 _ (by omega), g21]
-    · rw [h3 _ (by omega) (by omega) (by omega), h2 _ (by omega), g91]
-    · rw [h3 _ (by omega) (by omega) (by omega), h2 _ (by omega), g93]
-    · rw [h3 _ (by omega) (by omega) (by omega), h2 _ (by omega), g64]
-    · rw [h3 _ (by omega) (by omega) (by omega), h2 _ (by omega), g77]
+    all_goals try rw [h3 _ (by omega) (by omega) (by omega)]
+    · simp_all
+    · simp_all
+    · simp_all
+    · simp_all
+    · simp_all
     · rw [o79]
       refine ⟨ht, hpi, hf, o66, ?_, ?_, ?_⟩
-      · rw [h3 _ (by omega) (by omega) (by omega), h2 _ (by omega), l67]
-      · rw [h3 _ (by omega) (by omega) (by omega), h2 _ (by omega), l68]
-      · rw [h3 _ (by omega) (by omega) (by omega), h2 _ (by omega), l69]
+      all_goals try rw [h3 _ (by omega) (by omega) (by omega)]
+      all_goals simp_all
   · -- the next item
     obtain ⟨d₃, k₃, e₃, hk₃, o73, o65, o74⟩ : ∃ d₃ k₃, Exec P W itNext d₂ d₃ k₃ ∧ k₃ = 3 ∧
         d₃.nreg 150073 = preLen P.n H (i + 1) ∧ d₃.nreg 150065 = i + 1 ∧
         d₃.nreg 150074 = Hh + 1 + 3 * (i + 1) := by
       unfold itNext
-      exec_block
-      · config_simp; rw [h2 _ (by omega), h2 _ (by omega), g65, g91]; omega
-      · config_simp; rw [h2 _ (by omega), h2 _ (by omega), g74, g93]; omega
-      · refine ⟨rfl, by config_simp; rw [l78], ?_, ?_⟩
-        · config_simp; rw [h2 _ (by omega), h2 _ (by omega), g65, g91]
-        · config_simp; rw [h2 _ (by omega), h2 _ (by omega), g74, g93]; ring
+      exec_block_grind
     have f₃ := exec_frameB e₃ (B := Bl [150065, 150073, 150074]) (by decide)
     have h3 : ∀ r, r ≠ 150065 → r ≠ 150073 → r ≠ 150074 → d₃.nreg r = d₂.nreg r :=
       fun r h1 h2' h3' => f₃.1 r (by simp [Bl, h1, h2', h3'])
-    have t1 : ¬ d₂.nreg 150064 < d₂.nreg 150078 := by rw [h2 _ (by omega), g64, l78]; exact hf
+    have t1 : ¬ d₂.nreg 150064 < d₂.nreg 150078 := by simp_all
     refine ⟨d₃, k₁ + (k₂ + (k₃ + 2)), .seq e₁ (.seq e₂ (.ifLtN_false t1 e₃)),
       ⟨⟨e₃.wb_right, f₃.2.2.1.trans (f₂.2.2.1.trans gm), ?_, ?_, ?_, ?_, ?_⟩, by omega,
         Or.inl ⟨by rw [o73, o65], by rw [o65]; omega, by rw [o74, o65]⟩⟩, by omega, by omega⟩
-    · rw [h3 _ (by omega) (by omega) (by omega), h2 _ (by omega), g21]
-    · rw [h3 _ (by omega) (by omega) (by omega), h2 _ (by omega), g91]
-    · rw [h3 _ (by omega) (by omega) (by omega), h2 _ (by omega), g93]
-    · rw [h3 _ (by omega) (by omega) (by omega), h2 _ (by omega), g64]
-    · rw [h3 _ (by omega) (by omega) (by omega), h2 _ (by omega), g77]
+    all_goals try rw [h3 _ (by omega) (by omega) (by omega)]
+    all_goals simp_all
 
 /-- **The item of a host point** (at most `22 |H| + 10` steps). -/
 theorem itLook_exec {P : Polygon} {W Hh u : ℕ} {H : Host} {m : ℕ → ℕ} (c : Config)
@@ -183,14 +166,14 @@ theorem itLook_exec {P : Polygon} {W Hh u : ℕ} {H : Host} {m : ℕ → ℕ} (c
     exec_block
     · omega
     · omega
-    · config_simp; rw [h21, h91]; omega
+    · config_omega
     · refine ⟨rfl, ⟨⟨‹_›, by config_simp; exact hm, by config_simp; exact h21,
         by config_simp; exact h91, by config_simp; exact h93, by config_simp; exact h64, ?_⟩,
         by config_simp; omega, Or.inl ⟨?_, ?_, ?_⟩⟩⟩
-      · config_simp; rw [h21, hm, hlen]
-      · config_simp; rw [preLen_zero]
+      · simp_all
+      · rfl
       · config_simp; rw [preLen_zero]; omega
-      · config_simp; rw [h21, h91]
+      · config_omega
   obtain ⟨c₂, k₂, e₂, I₂, hx₂, hk₂⟩ := Exec.whileLtN_bounded (P := P) (a := 150065)
     (b := 150077) (body := itBody) (ItI W P.n Hh u H m) (fun d => H.length - d.nreg 150065) 20
     (fun d hd => hd.1.wb) (fun d hd ht => by
@@ -211,9 +194,7 @@ theorem itLook_exec {P : Polygon} {W Hh u : ℕ} {H : Host} {m : ℕ → ℕ} (c
   obtain ⟨o65, hk₃, hr₃, hm₃⟩ := o65
   have ex : Exec P W itLook c c₃ (k₁ + (k₂ + k₃)) := .seq e₁ (.seq e₂ e₃)
   refine ⟨c₃, _, ex, ?_, exec_frameB ex wr_itLook, ?_⟩
-  · have : H.length - c₁.nreg 150065 ≤ H.length := by omega
-    have := Nat.mul_le_mul_left 22 this
-    omega
+  · omega
   · rw [o65]
     obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := hfound
     exact ⟨h1, h2, h3, by rw [hr₃ _ (by omega)]; exact h4, by rw [hr₃ _ (by omega)]; exact h5,
@@ -248,8 +229,7 @@ theorem sideE_jOf {S i m : ℕ} (hS : S ≤ 2 * m) (hi : i ≤ 2 * m) (hm : 1 �
       unfold Chazelle.Chain.sideE; split_ifs <;> omega
 
 /-- The chain index as the machine computes it. -/
-theorem kOf_eq (m J : ℕ) : (if J < m then J else 2 * m - J) = Chazelle.Chain.sideE m J := by
-  unfold Chazelle.Chain.sideE; split_ifs <;> omega
+theorem kOf_eq (m J : ℕ) : (if J < m then J else 2 * m - J) = Chazelle.Chain.sideE m J := by grind [Chazelle.Chain.sideE]
 
 /-- The facts `locV` needs about the chain registers. -/
 structure ChainRegs (C : Chain) (N Hh : ℕ) (c : Config) : Prop where
@@ -286,16 +266,15 @@ theorem locV_exec {P : Polygon} {W : ℕ} {C : Chain} {H : Host} {Hh v : ℕ} {m
         ((C.sideS C.sideBeta + (v - 6)) % (2 * C.m))) % (H.pts P.n).length ∧
       ItFound P.n Hh (c'.nreg 150064) H m c' (c'.nreg 150065) := by
   have hS := C.sideS_lt C.sideBeta
-  have hm1 := C.one_le
-  set S := C.sideS C.sideBeta with hSdef
-  set i := v - 6 with hi
+  set S := C.sideS C.sideBeta
+  set i := v - 6
   set J := jOf S i (2 * C.m) with hJ
-  have hJle : J ≤ 2 * C.m := by rw [hJ]; unfold jOf; split_ifs <;> omega
-  have hk := sideE_jOf hS (show i ≤ 2 * C.m by omega) hm1
+  have hJle : J ≤ 2 * C.m := by grind [jOf]
+  have hk := sideE_jOf hS (show i ≤ 2 * C.m by omega) C.one_le
   rw [← hJ] at hk
-  set k := Chazelle.Chain.sideE C.m ((S + i) % (2 * C.m)) with hkdef
+  set k := Chazelle.Chain.sideE C.m ((S + i) % (2 * C.m))
   have hkm : k ≤ C.m := by rw [← hk]; exact Chazelle.Chain.sideE_le hJle
-  set N := (H.pts P.n).length with hN
+  set N := (H.pts P.n).length
   -- straight part
   obtain ⟨c₁, k₁, e₁, hk₁, o60, o75⟩ : ∃ c₁ k₁, Exec P W (block [.subN 150060 150044 150096,
       .subN 150075 150029 150028]) c c₁ k₁ ∧ k₁ = 2 ∧ c₁.nreg 150060 = i ∧
@@ -306,7 +285,7 @@ theorem locV_exec {P : Polygon} {W : ℕ} {C : Chain} {H : Host} {Hh v : ℕ} {m
     · config_simp; rw [R.h29, R.h28]
   have f₁ := exec_frameB e₁ (B := Bl [150060, 150075]) (by decide)
   have R₁ : ChainRegs C N Hh c₁ := R.of_frame fun r hr => f₁.1 r (by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    simp at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
   have w₁ := e₁.wb_right
   -- `J`
@@ -314,10 +293,10 @@ theorem locV_exec {P : Polygon} {W : ℕ} {C : Chain} {H : Host} {Hh v : ℕ} {m
       (.instr (.addN 150061 150028 150060)) (.instr (.subN 150061 150060 150075))) c₁ c₂ k₂ ∧
       k₂ ≤ 3 ∧ c₂.nreg 150061 = J ∧ ∀ r, r ≠ 150061 → c₂.nreg r = c₁.nreg r := by
     by_cases h : i < 2 * C.m - S
-    · refine spec_ifLtN_true (by rw [o60, o75]; exact h) (spec_instr (Exec.addN w₁ _ _ _
+    · refine spec_ifLtN_true (by omega) (spec_instr (Exec.addN w₁ _ _ _
         (by rw [R₁.h28, o60]; omega)) fun _ => ⟨by omega, ?_, fun r hr => by simp [hr]⟩)
       config_simp; rw [R₁.h28, o60, hJ]; unfold jOf; rw [ite_eq_left (by omega)]
-    · refine spec_ifLtN_false (by rw [o60, o75]; exact h) (spec_instr (Exec.subN w₁ _ _ _)
+    · refine spec_ifLtN_false (by omega) (spec_instr (Exec.subN w₁ _ _ _)
         fun _ => ⟨by omega, ?_, fun r hr => by simp [hr]⟩)
       config_simp; rw [o60, o75, hJ]; unfold jOf; rw [ite_eq_right (by omega)]; omega
   have w₂ := e₂.wb_right
@@ -330,14 +309,12 @@ theorem locV_exec {P : Polygon} {W : ℕ} {C : Chain} {H : Host} {Hh v : ℕ} {m
     have e23 : c₂.nreg 150023 = C.m := by rw [r₂ _ (by omega), R₁.h23]
     have e29 : c₂.nreg 150029 = 2 * C.m := by rw [r₂ _ (by omega), R₁.h29]
     by_cases h : J < C.m
-    · refine spec_ifLtN_true (by rw [o61, e23]; exact h) ?_
-      exec_block
-      · omega
+    · refine spec_ifLtN_true (by omega) ?_
+      exec_block_auto
       · refine ⟨by omega, ?_, by simp [h], by simp, fun r h1 h2 => by simp [h1, h2]⟩
         config_simp; rw [o61, ← hk, ← kOf_eq, ite_eq_left h]
-    · refine spec_ifLtN_false (by rw [o61, e23]; exact h) ?_
-      exec_block
-      · omega
+    · refine spec_ifLtN_false (by omega) ?_
+      exec_block_auto
       · refine ⟨by omega, ?_, by simp [h], by simp, fun r h1 h2 => by simp [h1, h2]⟩
         config_simp; rw [o61, e29, ← hk, ← kOf_eq, ite_eq_right h]
   have w₃ := e₃.wb_right
@@ -351,12 +328,12 @@ theorem locV_exec {P : Polygon} {W : ℕ} {C : Chain} {H : Host} {Hh v : ℕ} {m
         (.instr (.subN 150064 150075 150026)))) c₃ c₄ k₄ ∧ k₄ ≤ 4 ∧
       c₄.nreg 150064 = (C.s + k) % N ∧
       ∀ r, r ≠ 150064 → r ≠ 150075 → c₄.nreg r = c₃.nreg r := by
-    refine spec_seq (spec_instr (Exec.addN w₃ _ _ _ (by rw [e22, o62]; omega)) fun w' => ?_)
+    refine spec_seq (spec_instr (Exec.addN w₃ _ _ _ (by omega)) fun w' => ?_)
     by_cases h : C.s + k < N
-    · refine spec_ifLtN_true (by config_simp; rw [e22, o62, e26]; exact h)
+    · refine spec_ifLtN_true (by config_omega)
         (spec_instr (Exec.copyN w' _ _) fun _ => ⟨by omega, ?_, fun r h1 h2 => by simp [h1, h2]⟩)
       config_simp; rw [e22, o62, Nat.mod_eq_of_lt h]
-    · refine spec_ifLtN_false (by config_simp; rw [e22, o62, e26]; exact h)
+    · refine spec_ifLtN_false (by config_omega)
         (spec_instr (Exec.subN w' _ _ _) fun _ => ⟨by omega, ?_, fun r h1 h2 => by simp [h1, h2]⟩)
       config_simp; rw [e22, o62, e26, Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
   have w₄ := e₄.wb_right
@@ -367,13 +344,13 @@ theorem locV_exec {P : Polygon} {W : ℕ} {C : Chain} {H : Host} {Hh v : ℕ} {m
     rw [r₄ r (hne _ (by simp)) (hne _ (by simp)), r₃ r (hne _ (by simp)) (hne _ (by simp)),
       r₂ r (hne _ (by simp))]
   have R₄ : ChainRegs C N Hh c₄ := R₁.of_frame fun r hr => f₄₃ r (by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    simp at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
   have m₄ : c₄.nmem = m := by
     rw [← hm, ← f₁.2.2.1]
     exact (exec_frameB (.seq e₂ (.seq e₃ e₄)) (B := Bl [150061, 150062, 150063, 150064, 150075])
       (by decide)).2.2.1
-  obtain ⟨c₅, k₅, e₅, hk₅, f₅, found⟩ := itLook_exec (P := P) c₄ w₄ m₄ hH R₄.h21 R₄.h91 R₄.h93
+  obtain ⟨c₅, k₅, e₅, hk₅, f₅, found⟩ := itLook_exec c₄ w₄ m₄ hH R₄.h21 R₄.h91 R₄.h93
     o64 haW (by omega) (Nat.mod_lt _ (by omega))
   have ex : Exec P W locV c c₅ (k₁ + (k₂ + (k₃ + (k₄ + k₅)))) := by
     unfold locV
@@ -383,7 +360,7 @@ theorem locV_exec {P : Polygon} {W : ℕ} {C : Chain} {H : Host} {Hh v : ℕ} {m
   · rw [f₅.1 _ (by decide), r₄ _ (by omega) (by omega), r₃ _ (by omega) (by omega), o61]
   · rw [f₅.1 _ (by decide), r₄ _ (by omega) (by omega), o62]
   · rw [f₅.1 _ (by decide), r₄ _ (by omega) (by omega), o63]
-  · rw [f₅.1 _ (by decide), r₄ _ (by omega) (by omega)]; exact o63'
+  · rwa [f₅.1 _ (by decide), r₄ _ (by omega) (by omega)]
   · rw [f₅.1 _ (by decide), o64]
   · rw [show c₅.nreg 150064 = (C.s + k) % N by rw [f₅.1 _ (by decide), o64]]
     exact found

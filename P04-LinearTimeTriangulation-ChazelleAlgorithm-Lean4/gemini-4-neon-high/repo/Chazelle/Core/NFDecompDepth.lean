@@ -68,9 +68,7 @@ theorem hstep_exists (D K : ℕ) : ∃ i, (hstep D)^[i] K = 0 := by
         · right; rw [h0]; exact Nat.le_zero.1 (hstep_le D 0)
         · left; have := hstep_lt D ((hstep D)^[i] K) (by omega); omega
       · right; rw [h1]; exact Nat.le_zero.1 (hstep_le D 0)
-  rcases this K with h1 | h1
-  · omega
-  · exact h1
+  grind
 
 /-- The number of rounds: the least `i` with `hstep D ^[i] K = 0`. -/
 noncomputable def rounds (D K : ℕ) : ℕ := Nat.find (hstep_exists D K)
@@ -94,7 +92,7 @@ theorem iter_D_half {D : ℕ} (hD : 1 ≤ D) (m : ℕ) : 2 * (hstep D)^[D] m ≤
     | succ i ih =>
       rw [Function.iterate_succ_apply']
       set x := (hstep D)^[i] m
-      have hx : hstep D x ≤ x := hstep_le D x
+      have hx := hstep_le D x
       have hDx : D * hstep D x ≤ (D - 1) * x := by
         unfold hstep
         have := Nat.div_mul_le_self ((D - 1) * x) D

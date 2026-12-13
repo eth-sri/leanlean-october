@@ -117,12 +117,10 @@ theorem tU_lt {m T : ℕ} (β : Bool) (hm : 1 ≤ m) (p : ℕ) : tU m T β p < 2
 theorem tK_le {m T : ℕ} (β : Bool) (hm : 1 ≤ m) (p : ℕ) : tK m T β p ≤ m :=
   Chazelle.Chain.sideE_le (tU_lt β hm p).le
 
-theorem tK_eq_of_lt {m T : ℕ} {β : Bool} {p : ℕ} (h : tU m T β p < m) : tK m T β p = tU m T β p := by
-  unfold tK sideE; rw [ite_eq_left h.le]
+theorem tK_eq_of_lt {m T : ℕ} {β : Bool} {p : ℕ} (h : tU m T β p < m) : tK m T β p = tU m T β p := by grind [tK, sideE]
 
 theorem tK_eq_of_ge {m T : ℕ} {β : Bool} {p : ℕ} (h : m ≤ tU m T β p) :
-    tK m T β p = 2 * m - tU m T β p := by
-  unfold tK sideE; split_ifs with h' <;> omega
+    tK m T β p = 2 * m - tU m T β p := by grind [tK, sideE]
 
 theorem tK_eq_zero_iff {m T : ℕ} (β : Bool) (hm : 1 ≤ m) (p : ℕ) :
     tK m T β p = 0 ↔ tU m T β p = 0 := by
@@ -130,9 +128,7 @@ theorem tK_eq_zero_iff {m T : ℕ} (β : Bool) (hm : 1 ≤ m) (p : ℕ) :
   unfold tK sideE; split_ifs <;> omega
 
 theorem tK_eq_m_iff {m T : ℕ} (β : Bool) (hm : 1 ≤ m) (p : ℕ) :
-    tK m T β p = m ↔ tU m T β p = m := by
-  have := tU_lt (T := T) β hm p
-  unfold tK sideE; split_ifs <;> omega
+    tK m T β p = m ↔ tU m T β p = m := by grind [tK, sideE]
 
 /-- The last walk edge (up the slit) has the tour position of the first one. -/
 theorem tU_last (m T : ℕ) (β : Bool) : tU m T β (2 * m + 6) = tU m T β 6 := by
@@ -143,18 +139,10 @@ theorem tK_last (m T : ℕ) (β : Bool) : tK m T β (2 * m + 6) = tK m T β 6 :=
   unfold tK; rw [tU_last]
 
 /-- `ivB` is an involution. -/
-theorem ivB_ivB (li : Bool) {n p : ℕ} (hp : p < n) : ivB li n (ivB li n p) = p := by
-  unfold ivB; cases li <;> simp; omega
+theorem ivB_ivB (li : Bool) {n p : ℕ} (hp : p < n) : ivB li n (ivB li n p) = p := by grind [ivB]
 
 /-- `qE` is an involution. -/
-theorem qE_qE (li : Bool) {n e : ℕ} (he : e < n) : qE li n (qE li n e) = e := by
-  unfold qE
-  cases li
-  · simp only [Bool.false_eq_true, ite_false]
-    by_cases h : e + 1 < n
-    · rw [ite_eq_left h, ite_eq_left (by omega)]; omega
-    · rw [ite_eq_right h, ite_eq_right (by omega)]; omega
-  · simp
+theorem qE_qE (li : Bool) {n e : ℕ} (he : e < n) : qE li n (qE li n e) = e := by grind [qE]
 
 end
 

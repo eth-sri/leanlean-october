@@ -57,14 +57,13 @@ theorem dir_correct {M : Model} {Q : Polygon} (hDH : DistinctHeights Q) {Cα : C
   rw [hQ] at hmn
   have v0 : Cα.vertex 0 = Q.vtx Cα.s := by
     unfold Chain.vertex Chain.edgeIdx; rw [hQ, Nat.add_zero, Nat.mod_eq_of_lt hsP]
-  have vm : Cα.vertex Cα.m = Q.vtx ((Cα.s + Cα.m) % Q.n) := by
-    unfold Chain.vertex Chain.edgeIdx; rw [hQ]
+  have vm : Cα.vertex Cα.m = Q.vtx ((Cα.s + Cα.m) % Q.n) := by grind [Chain.vertex, Chain.edgeIdx]
   have hs0 : (s + 0) % M.W.n = s := by rw [Nat.add_zero, Nat.mod_eq_of_lt hsn]
   rcases hdir with hu | hd
   · have e := hu 0 (Nat.zero_le _)
     rw [hs0, v0] at e
     have hhs : h = Cα.s := by
-      by_contra hne; exact hDH h Cα.s hh hsP hne (by rw [hy, e])
+      by_contra hne; exact hDH h Cα.s hh hsP hne (by grind)
     rw [ite_eq_left hhs]
     intro d hd'; rw [hu d hd', ShootCut.tourV_up Cα hd']
   · have e := hd 0 (Nat.zero_le _)

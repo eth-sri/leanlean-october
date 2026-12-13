@@ -29,7 +29,7 @@ theorem robust_addr3' {E : ℕ} {m : ℕ → ℕ} {b₁ p₂ t v : ℕ} (hp₂ :
     (h : Robust E m fun m' => m' (m' b₁ + m' p₂ + t) = v) : m b₁ + m p₂ + t < E := by
   have hb₁ : b₁ < E := by
     by_contra hge
-    set Z := E + b₁ + m p₂ + t + 1 with hZ
+    set Z := E + b₁ + m p₂ + t + 1
     have := h (Function.update (Function.update m b₁ Z) (Z + m p₂ + t) (v + 1))
       (fun a ha => by rw [Function.update_of_ne (by omega), Function.update_of_ne (by omega)])
     simp only at this
@@ -40,10 +40,7 @@ theorem robust_addr3' {E : ℕ} {m : ℕ → ℕ} {b₁ p₂ t v : ℕ} (hp₂ :
   by_contra hge
   have := h (Function.update m (m b₁ + m p₂ + t) (v + 1)) (fun a ha => by
     rw [Function.update_of_ne (by omega)])
-  simp only at this
-  rw [Function.update_of_ne (show b₁ ≠ m b₁ + m p₂ + t by omega),
-    Function.update_of_ne (show p₂ ≠ m b₁ + m p₂ + t by omega), Function.update_self] at this
-  omega
+  grind
 
 /-- **The words of a normal form readable below `E`** lie below `E`. -/
 theorem nf_bounds {m : ℕ → ℕ} {B E : ℕ} {N : NF} (h : NFWithin m B E N) :
@@ -55,24 +52,24 @@ theorem nf_bounds {m : ℕ → ℕ} {B E : ℕ} {N : NF} (h : NFWithin m B E N) 
       m (B + 7) + m (m (B + 5) + 5 * r + 1) + t < E) ∧
     (∀ r, r < N.nRegions → ∀ t, t < (N.region r).chords.length →
       m (B + 7) + m (m (B + 5) + 5 * r + 3) + t < E) := by
-  have hB : B + 11 < E := robust_addr (v := N.dec.length) fun m' hm' => (h m' hm').2.2.2.2.1
+  have hB := robust_addr (v := N.dec.length) fun m' hm' => (h m' hm').2.2.2.2.1
   have hreg : ∀ r, r < N.nRegions → m (B + 5) + 5 * r + 4 < E := fun r hr => by
     have := robust_addr2 (b := B + 5) (o := 5 * r + 4) (v := (N.region r).wt)
       (fun m' hm' => by
         have := ((h m' hm').2.2.2.2.2.2.2.1 r hr).2.2.1
-        simpa only [Nat.add_assoc] using this)
+        simpa [Nat.add_assoc] using this)
     omega
   refine ⟨by omega, fun i hi => ?_, fun j hj => ?_, hreg, fun r hr t ht => ?_,
     fun r hr t ht => ?_⟩
   · have := robust_addr2 (b := B + 3) (o := 5 * i + 4) (v := (N.chord i).dn)
       (fun m' hm' => by
         have := ((h m' hm').2.2.2.2.2.1 i hi).2.2.2.2
-        simpa only [Nat.add_assoc] using this)
+        simpa [Nat.add_assoc] using this)
     omega
   · have := robust_addr2 (b := B + 4) (o := 5 * j + 4) (v := (N.arc j).e.hgt)
       (fun m' hm' => by
         have := ((h m' hm').2.2.2.2.2.2.1 j hj).2.2.2.2
-        simpa only [Nat.add_assoc] using this)
+        simpa [Nat.add_assoc] using this)
     omega
   · have hp := hreg r hr
     exact robust_addr3' (p₂ := m (B + 5) + 5 * r + 1) (by omega)
@@ -103,7 +100,7 @@ theorem callB {p : Stmt} {K : ℕ} {Pre : Polygon → ℕ → Config → Prop}
       (∀ r, r ∉ l.map Prod.fst → c₁.nreg r = c.nreg r) ∧ c₁.nmem = c.nmem ∧
       Exec P W (.seq (block (copies l)) p) c c' k ∧ k ≤ l.length + K ∧ Post P c₁ c' ∧
       Frame primBands c c' k := by
-  obtain ⟨c₁, e₁, h1, h2, h3, h4, h5, h6⟩ := copies_exec (P := P) l c hw hd hnd
+  obtain ⟨c₁, e₁, h1, h2, h3, h4, h5, h6⟩ := copies_exec l c hw hd hnd
   have hf₁ : Frame {bLocate} c c₁ l.length := frame_copies hl h2 h3 h4 h5 h6
   have hA₁ : c₁.nreg ALLOC = c.nreg ALLOC := h2 ALLOC (by
     intro h
@@ -111,15 +108,14 @@ theorem callB {p : Stmt} {K : ℕ} {Pre : Polygon → ℕ → Config → Prop}
     have := hl q hq
     unfold ALLOC at hq'; omega)
   obtain ⟨c', k, e, hk, hpost, hf⟩ := hp P W c₁ e₁.wb_right (hPre c₁ h1 h2 h4)
-    (by rw [hA₁]; exact hroom)
+    (by grind)
   refine ⟨c₁, c', l.length + k, h1, h2, h4, .seq e₁ e, by simp only at hk; omega, hpost, ?_⟩
   exact (hf₁.trans hf).mono (by simp [primBands]) le_rfl
 
 variable {P : Polygon} {W : ℕ} {M : Model} {N : NF} {c₀ c : Config}
 
 theorem hl_loc {l : List (ℕ × ℕ)} (h : ∀ q ∈ l, 50200 ≤ q.1 ∧ q.1 < 50210) :
-    ∀ q ∈ l, 50000 ≤ q.1 ∧ q.1 < 60000 := fun q hq => ⟨by have := h q hq; omega,
-  by have := h q hq; omega⟩
+    ∀ q ∈ l, 50000 ≤ q.1 ∧ q.1 < 60000 := by grind
 
 /-- **The length of a list of region `83002`**: `f = 0` its arcs, `f = 2` its exit chords. -/
 def tRegLen (f : ℕ) : Stmt := .seq (block (copies [(50200, 83001), (50201, 83002)])) (regRd f)
@@ -132,11 +128,11 @@ theorem tRegLen_exec {f : ℕ} (hf : f = 0 ∨ f = 2) (hE : TGood P W M N c₀)
   have hN := hI.nfWithin hE
   have hNA := hN.holds
   have hr := hE.hr
-  have r02 := hI.hin 83002 (by norm_num) (by norm_num)
+  have r02 := hI.hin 83002
   have hb := nf_bounds hN
-  have hAW : c₀.nreg ALLOC ≤ W := (hI.hA.trans (hI.hw.1 ALLOC))
+  have hAW := (hI.hA.trans (hI.hw.1 ALLOC))
   obtain ⟨c₁, c', k, h1, -, hm1, ex, hk, hpost, hf⟩ := callB (regRd_meets (f := f)
-    (by rcases hf with rfl | rfl <;> simp)) [(50200, 83001), (50201, 83002)]
+    (by omega)) [(50200, 83001), (50201, 83002)]
     (by simp) (by simp) (hl_loc (by simp)) hI.hw (fun c₁ h1 _ hm => by
       have q0 := h1 (50200, 83001) (by simp)
       have q1 := h1 (50201, 83002) (by simp)
@@ -149,7 +145,7 @@ theorem tRegLen_exec {f : ℕ} (hf : f = 0 ∨ f = 2) (hE : TGood P W M N c₀)
   have q1 := h1 (50201, 83002) (by simp)
   simp only at q0 q1
   refine ⟨c', k, ex, by simp at hk; omega, ?_, hI.prim ex.wb_right hf⟩
-  rw [hpost N (by rw [hm1, q0]; exact hNA) (by rw [q1, r02]; exact hr), q1, r02]
+  rw [hpost N (by grind) (by rw [q1, r02]; exact hr), q1, r02]
 
 /-- **Item `t` (register `tr`) of a list of region `83002`**: `f = 1` its arcs, `f = 3` its exit
 chords. -/
@@ -162,7 +158,7 @@ theorem nfLst_meets (f : ℕ) : Meets (nfLst f) {bLocate}
       c.nmem (c.nmem (c.nreg 50200 + 7) + nfVal 5 5 f c + c.nreg 50202))
     (fun _ _ => 17) := by
   intro P W c hw h _
-  obtain ⟨c', j, e, hj, v, fr⟩ := nfLst_exec (P := P) f c hw h
+  obtain ⟨c', j, e, hj, v, fr⟩ := nfLst_exec f c hw h
   exact ⟨c', j, e, by show _ ≤ 17; omega, v, Bidx_frame fr _⟩
 
 theorem tRegItem_exec {f tr : ℕ} (hf : f = 1 ∨ f = 3) (htr : InR tr) (hE : TGood P W M N c₀)
@@ -176,11 +172,10 @@ theorem tRegItem_exec {f tr : ℕ} (hf : f = 1 ∨ f = 3) (htr : InR tr) (hE : T
       TStep W c₀ c c' k := by
   unfold InR at htr
   have hN := hI.nfWithin hE
-  have hNA := hN.holds
   have hr := hE.hr
-  have r02 := hI.hin 83002 (by norm_num) (by norm_num)
+  have r02 := hI.hin 83002
   have hb := nf_bounds hN
-  have hAW : c₀.nreg ALLOC ≤ W := (hI.hA.trans (hI.hw.1 ALLOC))
+  have hAW := (hI.hA.trans (hI.hw.1 ALLOC))
   have hl : [(50200, 83001), (50201, 83002), (50202, tr)].map Prod.fst = [50200, 50201, 50202] :=
     rfl
   obtain ⟨c₁, c', k, h1, -, hm1, ex, hk, hpost, hf'⟩ := callB (nfLst_meets f)
@@ -188,7 +183,7 @@ theorem tRegItem_exec {f tr : ℕ} (hf : f = 1 ∨ f = 3) (htr : InR tr) (hE : T
     (by simp only [List.mem_cons, List.not_mem_nil, or_false]
         rintro q (rfl | rfl | rfl) s (rfl | rfl | rfl) <;>
         simp only <;> omega)
-    (by rw [hl]; decide) (hl_loc (by simp)) hI.hw (fun c₁ h1 _ hm => by
+    (by simp) (hl_loc (by simp)) hI.hw (fun c₁ h1 _ hm => by
       have q0 := h1 (50200, 83001) (by simp)
       have q1 := h1 (50201, 83002) (by simp)
       have q2 := h1 (50202, tr) (by simp)
@@ -197,9 +192,7 @@ theorem tRegItem_exec {f tr : ℕ} (hf : f = 1 ∨ f = 3) (htr : InR tr) (hE : T
       rw [hm, q0, q1, q2, r02]
       have h5 := hb.2.2.2.1 _ hr
       rcases hf with rfl | rfl
-      · rw [ite_eq_left rfl] at ht
-        have := hb.2.2.2.2.1 _ hr _ ht
-        refine ⟨⟨by omega, by omega⟩, by omega, by omega⟩
+      · grind
       · rw [ite_eq_right (by decide)] at ht
         have := hb.2.2.2.2.2 _ hr _ ht
         refine ⟨⟨by omega, by omega⟩, by omega, by omega⟩) hroom
@@ -211,7 +204,7 @@ theorem tRegItem_exec {f tr : ℕ} (hf : f = 1 ∨ f = 3) (htr : InR tr) (hE : T
   rw [hpost]
   unfold nfVal
   rw [hm1, q0, q1, q2, r02]
-  have hR := hNA.2.2.2.2.2.2.2.1 _ hr
+  have hR := hN.holds.2.2.2.2.2.2.2.1 _ hr
   rcases hf with rfl | rfl
   · rw [ite_eq_left rfl] at ht ⊢
     exact hR.2.2.2.1 _ ht
@@ -230,7 +223,7 @@ theorem tChordF_exec {f ir : ℕ} (hf : f < 5) (hir : InR ir) (hE : TGood P W M 
   have hN := hI.nfWithin hE
   have hNA := hN.holds
   have hb := nf_bounds hN
-  have hAW : c₀.nreg ALLOC ≤ W := (hI.hA.trans (hI.hw.1 ALLOC))
+  have hAW := (hI.hA.trans (hI.hw.1 ALLOC))
   obtain ⟨c₁, c', k, h1, -, hm1, ex, hk, hpost, hf'⟩ := callB (chordRd_meets hf)
     [(50200, 83001), (50201, ir)]
     (by simp only [List.mem_cons, List.not_mem_nil, or_false]
@@ -248,7 +241,7 @@ theorem tChordF_exec {f ir : ℕ} (hf : f < 5) (hir : InR ir) (hE : TGood P W M 
   have q1 := h1 (50201, ir) (by simp)
   simp only at q0 q1
   refine ⟨c', k, ex, by simp at hk; omega, ?_, hI.prim ex.wb_right hf'⟩
-  rw [hpost N (by rw [hm1, q0]; exact hNA) (by rw [q1]; exact hi), q1]
+  rw [hpost N (by grind) (by rw [q1]; exact hi), q1]
 
 /-- **Field `f` of arc `j` (register `jr`).** -/
 def tArcF (f jr : ℕ) : Stmt := .seq (block (copies [(50200, 83001), (50201, jr)])) (arcRd f)
@@ -262,7 +255,7 @@ theorem tArcF_exec {f jr : ℕ} (hf : f < 5) (hjr : InR jr) (hE : TGood P W M N 
   have hN := hI.nfWithin hE
   have hNA := hN.holds
   have hb := nf_bounds hN
-  have hAW : c₀.nreg ALLOC ≤ W := (hI.hA.trans (hI.hw.1 ALLOC))
+  have hAW := (hI.hA.trans (hI.hw.1 ALLOC))
   obtain ⟨c₁, c', k, h1, -, hm1, ex, hk, hpost, hf'⟩ := callB (arcRd_meets hf)
     [(50200, 83001), (50201, jr)]
     (by simp only [List.mem_cons, List.not_mem_nil, or_false]
@@ -280,7 +273,7 @@ theorem tArcF_exec {f jr : ℕ} (hf : f < 5) (hjr : InR jr) (hE : TGood P W M N 
   have q1 := h1 (50201, jr) (by simp)
   simp only at q0 q1
   refine ⟨c', k, ex, by simp at hk; omega, ?_, hI.prim ex.wb_right hf'⟩
-  rw [hpost N (by rw [hm1, q0]; exact hNA) (by rw [q1]; exact hj), q1]
+  rw [hpost N (by grind) (by omega), q1]
 
 end
 

@@ -71,16 +71,12 @@ variable {P : Polygon} {W : ℕ} {c₀ c : Config}
 theorem stLoad_val (m f : ℕ → ℕ) (hk1 : f K1 = 1) :
     regB m lsStLoad f zE = m (f sB + 5 * f sP) ∧ regB m lsStLoad f zH = m (f sB + 5 * f sP + 1) := by
   have e1 : f 240611 = 1 := hk1
-  simp only [lsStLoad, regB, regI, upd, zX, zE, zH, sP, sB, K1, sw]
-  simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false, e1]
-  exact ⟨congrArg m (by ring), congrArg m (by ring)⟩
+  simp [lsStLoad, regB, regI, upd, zX, zE, zH, sP, sB, K1, sw]
+  simp [e1]
+  grind
 
 theorem stLoad_other (m f : ℕ → ℕ) {q : ℕ} (h1 : q ≠ zX) (h2 : q ≠ zE) (h3 : q ≠ zH) :
-    regB m lsStLoad f q = f q :=
-  regB_other m lsStLoad f (fun i hi => by
-    simp only [lsStLoad, List.mem_cons, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      simp only [dstI] <;> intro h <;> subst h <;> simp_all)
+    regB m lsStLoad f q = f q := by exact regB_other _ _ _ fun i hi => by simp [lsStLoad] at hi; grind [dstI]
 
 theorem stLoad_ok (m f : ℕ → ℕ) (hk1 : f K1 = 1) (hb : f sB + 5 * f sP + 1 ≤ W) :
     okB W m lsStLoad f := by
@@ -88,20 +84,16 @@ theorem stLoad_ok (m f : ℕ → ℕ) (hk1 : f K1 = 1) (hb : f sB + 5 * f sP + 1
   have hb' : f 242600 + 5 * f 242450 + 1 ≤ W := hb
   have s : ∀ j, 700 ≤ j → j < 10000 → IScr (240000 + j) := fun j h1 h2 =>
     iscr_sw (by omega) (by omega)
-  simp only [lsStLoad, okB, okI, regI, upd, zX, zE, zH, sP, sB, K1, sw]
-  simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false, e1]
-  exact ⟨⟨s 2485 (by norm_num) (by norm_num), by omega⟩, ⟨s 2485 (by norm_num) (by norm_num),
-    by omega⟩, ⟨s 2485 (by norm_num) (by norm_num), by omega⟩,
-    ⟨s 2485 (by norm_num) (by norm_num), by omega⟩, s 2480 (by norm_num) (by norm_num),
-    ⟨s 2485 (by norm_num) (by norm_num), by omega⟩, s 2481 (by norm_num) (by norm_num), trivial⟩
+  simp [lsStLoad, okB, okI, regI, upd, zX, zE, zH, sP, sB, K1, sw]
+  grind
 
 theorem stAux_val (m f : ℕ → ℕ) (hk1 : f K1 = 1) :
     regB m stAux f zA = m (f aB + 5 * f sP) ∧ regB m stAux f zN = m (f aB + 5 * f sP + 1) ∧
     regB m stAux f zL = m (f aB + 5 * f sP + 2) ∧ regB m stAux f zM = m (f aB + 5 * f sP + 3) := by
   have e1 : f 240611 = 1 := hk1
-  simp only [stAux, regB, regI, upd, zX, zA, zN, zL, zM, sP, aB, K1, sw]
-  simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false, e1]
-  exact ⟨congrArg m (by ring), congrArg m (by ring), congrArg m (by ring), congrArg m (by ring)⟩
+  simp [stAux, regB, regI, upd, zX, zA, zN, zL, zM, sP, aB, K1, sw]
+  simp [e1]
+  grind
 
 theorem stAux_other (m f : ℕ → ℕ) {q : ℕ} (h1 : q ≠ zX) (h2 : q ≠ zA) (h3 : q ≠ zN)
     (h4 : q ≠ zL) (h5 : q ≠ zM) : regB m stAux f q = f q :=
@@ -116,14 +108,8 @@ theorem stAux_ok (m f : ℕ → ℕ) (hk1 : f K1 = 1) (hb : f aB + 5 * f sP + 3 
   have hb' : f 242602 + 5 * f 242450 + 3 ≤ W := hb
   have s : ∀ j, 700 ≤ j → j < 10000 → IScr (240000 + j) := fun j h1 h2 =>
     iscr_sw (by omega) (by omega)
-  simp only [stAux, okB, okI, regI, upd, zX, zA, zN, zL, zM, sP, aB, K1, sw]
-  simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false, e1]
-  exact ⟨⟨s 2485 (by norm_num) (by norm_num), by omega⟩, ⟨s 2485 (by norm_num) (by norm_num),
-    by omega⟩, ⟨s 2485 (by norm_num) (by norm_num), by omega⟩,
-    ⟨s 2485 (by norm_num) (by norm_num), by omega⟩, s 2486 (by norm_num) (by norm_num),
-    ⟨s 2485 (by norm_num) (by norm_num), by omega⟩, s 2487 (by norm_num) (by norm_num),
-    ⟨s 2485 (by norm_num) (by norm_num), by omega⟩, s 2488 (by norm_num) (by norm_num),
-    ⟨s 2485 (by norm_num) (by norm_num), by omega⟩, s 2489 (by norm_num) (by norm_num), trivial⟩
+  simp [stAux, okB, okI, regI, upd, zX, zA, zN, zL, zM, sP, aB, K1, sw]
+  grind
 
 /-! ## Label lists -/
 
@@ -136,24 +122,17 @@ def axLabs (x : ℕ × ℕ × ℕ × ℕ × ℕ) : List ℕ :=
   if x.1 = 1 then (if 0 < x.2.1 then [x.2.2.1] else []) ++ (if 1 < x.2.1 then [x.2.2.2.1] else [])
   else []
 
-theorem st_addL_self {l : List ℕ} (h : l.length < 4) (v : ℕ) : v ∈ addL l v := by
-  unfold addL; split_ifs with h1
-  · rcases h1 with h1 | h1
-    · exact h1
-    · omega
-  · simp
+theorem st_addL_self {l : List ℕ} (h : l.length < 4) (v : ℕ) : v ∈ addL l v := by grind [addL]
 
-theorem st_addL_len (l : List ℕ) (v : ℕ) : (addL l v).length ≤ l.length + 1 := by
-  unfold addL; split_ifs <;> simp
+theorem st_addL_len (l : List ℕ) (v : ℕ) : (addL l v).length ≤ l.length + 1 := by grind [addL]
 
 theorem labAdd_len (l : List ℕ) (n a b : ℕ) : (labAdd l n a b).length ≤ l.length + 2 := by
   unfold labAdd
   have h1 := st_addL_len l a
   split_ifs with h2 h3
   · have := st_addL_len (addL l a) b; omega
-  · have := st_addL_len l b; omega
   · omega
-  · omega
+  all_goals omega
 
 theorem labAdd_old {l : List ℕ} {n a b x : ℕ} (h : x ∈ l) : x ∈ labAdd l n a b := by
   unfold labAdd
@@ -167,16 +146,15 @@ theorem labAdd_mem {l : List ℕ} {n a b x : ℕ} (h : x ∈ labAdd l n a b) :
     rcases mem_addL h with h | h
     · rcases mem_addL h with h | h
       · exact Or.inl h
-      · exact Or.inr (Or.inl ⟨by omega, h⟩)
-    · exact Or.inr (Or.inr ⟨h1, h⟩)
+      · omega
+    · omega
   · rw [ite_eq_right h1] at h
     by_cases h0 : 0 < n
     · rw [ite_eq_left h0] at h
       rcases mem_addL h with h | h
       · exact Or.inl h
-      · exact Or.inr (Or.inl ⟨h0, h⟩)
-    · rw [ite_eq_right h0] at h
-      exact Or.inl h
+      · omega
+    · simp_all
 
 theorem labAdd_new {l : List ℕ} (hl : l.length ≤ 2) {n a b x : ℕ}
     (h : (0 < n ∧ x = a) ∨ (1 < n ∧ x = b)) : x ∈ labAdd l n a b := by
@@ -197,7 +175,6 @@ theorem lblR_facts : IScr kN ∧ (∀ i, i < 4 → IScr (kL + i)) ∧ (∀ i, i 
     fun i hi => by unfold kN kL sw; omega,
     by rintro k (rfl | rfl | rfl | rfl) <;> simp [LblR, kN, kL, K1, K2, K3, K4, sw]⟩
 
-set_option maxHeartbeats 4000000 in
 /-- A conditional label: append the value of `r` if `g < zN`. -/
 theorem condLab_irs (hI : IInv W c₀ c) (hK : Consts c₀) (hN : c.nreg kN ≤ 4) {g r : ℕ}
     (hrN : r ≠ kN) (hrL : ∀ i, i < 4 → r ≠ kL + i) (hW : 4 ≤ W) :
@@ -209,11 +186,9 @@ theorem condLab_irs (hI : IInv W c₀ c) (hK : Consts c₀) (hN : c.nreg kN ≤ 
   refine IRS.ite (K := 30) (fun h => ?_) (fun h => ?_)
   · refine (addLab_irs hI (hK.fix hI) hsN hsL hNL hrN hrL hKN hN hW).mono le_rfl ?_
     rintro c' ⟨h1, h2, h3, h4⟩
-    exact ⟨h1, by rw [ite_eq_left h]; exact h2, h3, h4⟩
+    simp_all
   · exact IRS.skip hI ⟨hN, by rw [ite_eq_right h], fun _ _ => rfl, rfl⟩
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 /-- **The labels of the loaded auxiliary record.** -/
 theorem stLabs_irs (hI : IInv W c₀ c) (hK : Consts c₀) (hN : c.nreg kN ≤ 4)
     (hA1 : c.nreg zA ≤ 1) (hW : 4 ≤ W) :
@@ -225,16 +200,14 @@ theorem stLabs_irs (hI : IInv W c₀ c) (hK : Consts c₀) (hN : c.nreg kN ≤ 4
   have k1 := (hK.fix hI).2.1
   unfold stLabs
   by_cases hz : c.nreg zA < c.nreg K1
-  · refine (IRS.ifT hz (IRS.skip (K := 68) hI ⟨hN, ?_, ?_, fun _ _ _ => rfl, rfl⟩)).mono
-      (by omega) (fun _ h => h)
-    · rw [ite_eq_right (by rw [k1] at hz; omega)]
-    · rw [ite_eq_right (by rw [k1] at hz; omega)]
+  · refine (IRS.ifT hz (IRS.skip (K := 68) hI ⟨hN, ?_, ?_, fun _ _ _ => rfl, rfl⟩)).weaken
+    all_goals (rw [ite_eq_right (by omega)])
   · have hz1 : c.nreg zA = 1 := by rw [k1] at hz; omega
     refine (IRS.ifF hz ?_).mono (K := 68 + 2) le_rfl (fun _ h => h)
-    simp only [hz1, ite_true]
+    simp [hz1]
     -- set the flag
     refine IRS.seq (K₁ := 1) (K₂ := 67) (IRS.instr1 (i := .constN aF 1) hI
-      ⟨iscr_sw (by unfold aF sw; norm_num) (by unfold aF sw; norm_num), by omega⟩) ?_
+      ⟨iscr_sw, by omega⟩) ?_
     rintro c₁ hI₁ - - hc₁
     have f1 : ∀ q, q ≠ aF → c₁.nreg q = c.nreg q := fun q hq => by
       rw [hc₁]; simp [regI, upd_other _ _ _ hq]
@@ -245,31 +218,26 @@ theorem stLabs_irs (hI : IInv W c₀ c) (hK : Consts c₀) (hN : c.nreg kN ≤ 4
       unfold lblOf
       rw [f1 _ nN]
       refine List.map_congr_left fun i hi => f1 _ ?_
-      simp only [List.mem_range] at hi
+      simp [List.mem_range] at hi
       unfold kL aF sw; omega
-    have zN1 : c₁.nreg zN = c.nreg zN := f1 _ (by unfold zN aF sw; omega)
-    have zL1 : c₁.nreg zL = c.nreg zL := f1 _ (by unfold zL aF sw; omega)
-    have zM1 : c₁.nreg zM = c.nreg zM := f1 _ (by unfold zM aF sw; omega)
+    have zN1 : c₁.nreg zN = c.nreg zN := f1 _ (by decide)
+    have zL1 : c₁.nreg zL = c.nreg zL := f1 _ (by decide)
+    have zM1 : c₁.nreg zM = c.nreg zM := f1 _ (by decide)
     have k0₁ := (hK.fix hI₁).1
     -- the first label
     refine IRS.seq (K₁ := 32) (K₂ := 32 + 3) (condLab_irs (g := K0) (r := zL) hI₁ hK
-      (by rw [f1 _ nN]; exact hN) (by unfold zL kN sw; omega)
-      (fun i hi => by unfold zL kL sw; omega) hW) ?_ |>.mono (by omega) (fun _ h => h)
+      (by grind) (by decide)
+      (fun i hi => by unfold zL kL sw; omega) hW) ?_ |>.weaken
     rintro c₂ hI₂ - - ⟨n2, l2, f2, m2⟩
     have nL : ∀ q, (q = zN ∨ q = zM ∨ q = aF ∨ q = K1) → ¬ LblR kN kL q := by
       rintro q (rfl | rfl | rfl | rfl) <;> simp [LblR, kN, kL, zN, zM, aF, K1, sw]
     have k1₂ := (hK.fix hI₂).2.1
-    refine (condLab_irs (g := K1) (r := zM) hI₂ hK n2 (by unfold zM kN sw; omega)
+    refine (condLab_irs (g := K1) (r := zM) hI₂ hK n2 (by decide)
       (fun i hi => by unfold zM kL sw; omega) hW).mono (by omega) ?_
     rintro c₃ ⟨n3, l3, f3, m3⟩
     refine ⟨n3, ?_, ?_, fun q hq hqa => ?_, by rw [m3, m2, m1]⟩
-    · rw [l3, l2, hlbl1, f2 _ (nL _ (Or.inl rfl)), f2 _ (nL _ (Or.inr (Or.inl rfl))), k1₂, k0₁,
-        zN1, zL1, zM1]
-      unfold labAdd
-      rfl
-    · rw [f3 _ (nL _ (Or.inr (Or.inr (Or.inl rfl)))), f2 _ (nL _ (Or.inr (Or.inr (Or.inl rfl)))),
-        v1]
-    · rw [f3 _ hq, f2 _ hq, f1 _ hqa]
+    · grind [labAdd]
+    all_goals simp_all
 
 /-! ## The state of the stop steps -/
 
@@ -295,7 +263,7 @@ def WS (q : ℕ) : Prop :=
 theorem ws_stR {q : ℕ} (h : WS q) : StR q := by
   unfold WS LblR at h
   unfold StR
-  simp only [zX, zE, zH, zO, zA, zN, zL, zM, aF, sP, kE, kH, kN, kL, gN, gR, dF, lC, sw] at h ⊢
+  simp [zX, zE, zH, zO, zA, zN, zL, zM, aF, sP, kE, kH, kN, kL, gN, gR, dF, lC, sw] at h ⊢
   omega
 
 theorem lblOf_congrK {c c' : Config} (h : ∀ q, LblR kN kL q → c'.nreg q = c.nreg q) :
@@ -303,7 +271,7 @@ theorem lblOf_congrK {c c' : Config} (h : ∀ q, LblR kN kL q → c'.nreg q = c.
   unfold lblOf
   rw [h kN (Or.inl rfl)]
   refine List.map_congr_left fun i hi => h _ (Or.inr ?_)
-  simp only [List.mem_range] at hi
+  simp [List.mem_range] at hi
   omega
 
 theorem stI_congr {P : Polygon} {J : Merge.Junction} {N₂ : NF} {rs ax : List (ℕ × ℕ × ℕ × ℕ × ℕ)}
@@ -315,9 +283,9 @@ theorem stI_congr {P : Polygon} {J : Merge.Junction} {N₂ : NF} {rs ax : List (
   have hP := hr sP (Or.inr (Or.inr rfl))
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := h
   refine ⟨by rw [hN]; exact h1, by rw [hP]; exact h2, by rw [hP]; exact h3,
-    fun i hi hi' => h4 i hi (by rw [hP] at hi'; exact hi'), by rw [hl, hP]; exact h5,
-    fun i hi v hv => by rw [hl]; exact h6 i (by rw [hP] at hi; exact hi) v hv,
-    fun v hv => h7 v (by rw [hl] at hv; exact hv), by rw [hA]; exact h8, by rw [hA, hP]; exact h9⟩
+    fun i hi hi' => h4 i hi (by omega), by rw [hl, hP]; exact h5,
+    fun i hi v hv => by rw [hl]; exact h6 i (by omega) v hv,
+    fun v hv => h7 v (by grind), by rw [hA]; exact h8, by rw [hA, hP]; exact h9⟩
 
 end
 

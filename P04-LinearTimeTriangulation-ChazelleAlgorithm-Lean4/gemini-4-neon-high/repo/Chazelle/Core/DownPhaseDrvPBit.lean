@@ -47,7 +47,7 @@ theorem sideCcw_up' {a v b : Point} {h : ℝ} (hh : 0 < h) (ha : a.2 < v.2) :
   by_cases hb : b.2 = v.2
   swap
   · exact Brute.sideCcw_up hh ha hb
-  have e1 : sideCross (b - v) (a - v) = det a v b := Chain.sideCross_corner a v b
+  have e1 := Chain.sideCross_corner a v b
   have hdet : det a v b = (b.1 - v.1) * (a.2 - v.2) := by
     rw [← e1]; unfold sideCross; simp only [Prod.fst_sub, Prod.snd_sub]; rw [hb]; ring
   have e2 : sideCross (b - v) ((0 : ℝ), h) = h * (b.1 - v.1) := by
@@ -64,9 +64,8 @@ theorem sideCcw_up' {a v b : Point} {h : ℝ} (hh : 0 < h) (ha : a.2 < v.2) :
   · have p1 : 0 < (b.1 - v.1) * (a.2 - v.2) := mul_pos_of_neg_of_neg (by linarith) (by linarith)
     have p2 : h * (b.1 - v.1) < 0 := mul_neg_of_pos_of_neg hh (by linarith)
     constructor
-    · rintro (⟨-, h2, -⟩ | ⟨h2, -⟩ | ⟨h2, -⟩ | ⟨h2, -⟩) <;> linarith
-    · rintro (⟨-, h2, -⟩ | ⟨h2, -⟩ | ⟨h2, -⟩ | ⟨h2, -⟩) <;> linarith
-  · rw [h1]; simp
+    all_goals (rintro (⟨-, h2, -⟩ | ⟨h2, -⟩ | ⟨h2, -⟩ | ⟨h2, -⟩) <;> linarith)
+  · simp_all
   · have p1 : (b.1 - v.1) * (a.2 - v.2) < 0 := mul_neg_of_pos_of_neg (by linarith) (by linarith)
     have p2 : 0 < h * (b.1 - v.1) := mul_pos hh (by linarith)
     exact iff_of_true (Or.inr (Or.inl ⟨p1, Or.inl p2⟩)) (Or.inr (Or.inl ⟨p1, Or.inl h1⟩))
@@ -86,18 +85,7 @@ theorem sideBeta_iff' (C : Chain) (h0 : 0 < C.topIdx) :
       rw [e]; exact C.vertex_snd_le_top hi)
     omega
   rw [sideCcw_up' (by linarith [C.top_snd_lt_radius]) ha]
-  unfold IOrc.BetaF
-  constructor
-  · rintro (h | ⟨h1, h3⟩ | h | h)
-    · exact Or.inl h
-    · exact Or.inr (Or.inl ⟨not_lt.2 h1.le, h1.ne, h3⟩)
-    · exact Or.inr (Or.inr (Or.inl h))
-    · exact Or.inr (Or.inr (Or.inr h))
-  · rintro (h | ⟨h1, h2, h3⟩ | h | h)
-    · exact Or.inl h
-    · exact Or.inr (Or.inl ⟨lt_of_le_of_ne (not_lt.1 h1) h2, h3⟩)
-    · exact Or.inr (Or.inr (Or.inl h))
-    · exact Or.inr (Or.inr (Or.inr h))
+  grind [IOrc.BetaF]
 
 /-! ## Host chains -/
 
@@ -131,7 +119,7 @@ theorem hchain_topIdx (hC : C.P = H.poly (Qof P)) (hsm : C.s + C.m < (H.pts P.n)
     (hlt : ∀ j, j < T → Yh P H (C.s + j) < Yh P H (C.s + T)) : C.topIdx = T := by
   have ev : ∀ j, j ≤ C.m → (C.vertex j).2 = Yh P H (C.s + j) := fun j hj => by
     rw [hchain_vertex_lt hC (by omega)]; rfl
-  have h1 : C.topIdx ≤ T := C.topIdx_min hT (fun i hi => by rw [ev i hi, ev T hT]; exact hle i hi)
+  have h1 := C.topIdx_min hT (fun i hi => by rw [ev i hi, ev T hT]; exact hle i hi)
   by_contra hne
   have h2 := C.vertex_snd_le_top hT
   unfold Chain.top at h2
@@ -147,14 +135,13 @@ theorem hchain_topIdx_leaf (hC : C.P = H.poly (Qof P)) (hsm : C.s + C.m < (H.pts
     (hle : ∀ j, j ≤ C.m → IOrc.Y P (a + j) ≤ IOrc.Y P (a + T)) : C.topIdx = T := by
   have ev : ∀ j, j ≤ C.m → (C.vertex j).2 = IOrc.Y P (a + j) := fun j hj => by
     rw [hchain_vertex_lt hC (by omega), hpt j hj]; rfl
-  have h1 : C.topIdx ≤ T := C.topIdx_min hT (fun i hi => by rw [ev i hi, ev T hT]; exact hle i hi)
   by_contra hne
   have h2 := C.vertex_snd_le_top hT
   unfold Chain.top at h2
   rw [ev T hT, ev _ C.topIdx_le] at h2
   have h3 := hle _ C.topIdx_le
   have hn : (Qof P).n = P.n := shear_n _ _
-  exact hD (a + C.topIdx) (a + T) (by rw [hn]; have := C.topIdx_le; omega) (by rw [hn]; omega)
+  exact hD (a + C.topIdx) (a + T) (by rw [hn]; have := C.topIdx_le; omega) (by omega)
     (by omega) (le_antisymm h3 h2)
 
 /-- **The orientation bit of a host chain** from the host points before, at and after the top. -/
@@ -204,17 +191,17 @@ def Bbit (r : ℕ) : Bool :=
 
 theorem wr_betaS : wr Bbit betaS = true := by
   have h : wr Bbit lookStmt = true := SweepPrim.wr_mono wr_lookStmt (fun r hr => by
-    simp only [Bhost, Bool.or_eq_true, decide_eq_true_eq] at hr
-    simp only [Bbit, Bool.or_eq_true, decide_eq_true_eq]; omega)
+    simp [Bhost] at hr
+    simp [Bbit]; omega)
   have hk : ∀ a b d op dst, 170000 ≤ dst → dst < 170100 → wr Bbit (kbit a b d op dst) = true :=
     fun a b d op dst h1 h2 => SweepPrim.wr_mono (SweepPrim.wr_kbit _ _ _ _ _) (fun r hr => by
-      simp only [SweepPrim.Bkb, Bool.or_eq_true, beq_iff_eq] at hr
-      simp only [Bbit, Bool.or_eq_true, decide_eq_true_eq]
+      simp [SweepPrim.Bkb] at hr
+      simp [Bbit]
       rcases hr with hr | hr
       · exact Or.inl (Or.inl (Or.inl (Or.inr hr)))
       · subst hr; left; left; right; omega)
   have hl : wr Bbit IOrc.logI = true := by
-    simp only [IOrc.logI, IOrc.setB, wr, block, wrOK]; decide
+    simp [IOrc.logI, IOrc.setB, wr, block, wrOK]; decide
   simp only [betaS, bitI, nbrS, lkTo, testsS, wr, block, wrOK, h, hl,
     hk _ _ _ _ 170082 (by norm_num) (by norm_num), hk _ _ _ _ 170083 (by norm_num) (by norm_num),
     hk _ _ _ _ 170085 (by norm_num) (by norm_num), hk _ _ _ _ 170086 (by norm_num) (by norm_num),
@@ -240,9 +227,7 @@ theorem lkTo_exec {H : Host} {m₀ : ℕ → ℕ} {HB : ℕ} (E : ScE P W H m₀
   obtain ⟨c₁, k₁, e₁, hk₁, v71, r₁, m₁⟩ : ∃ c₁ k₁, Exec P W (block [.copyN 50071 src])
       c c₁ k₁ ∧ k₁ = 1 ∧ c₁.nreg 50071 = p ∧ (∀ r, r ≠ 50071 → c₁.nreg r = c.nreg r) ∧
       c₁.nmem = c.nmem := by
-    exec_block
-    refine ⟨rfl, by config_simp; exact hsrc, fun r hr => ?_, rfl⟩
-    simp only [Config.nreg_mk, upd, ite_eq_right hr]
+    exec_block_grind
   have E₁ : HostEnv W HB H.length m₀ c₁ := ⟨e₁.wb_right, by rw [r₁ _ (by decide)]; exact hE.h60,
     by rw [r₁ _ (by decide)]; exact hE.h61, by rw [r₁ _ (by decide)]; exact hE.h67,
     by rw [r₁ _ (by decide)]; exact hE.h68, by rw [r₁ _ (by decide)]; exact hE.h69,
@@ -255,10 +240,10 @@ theorem lkTo_exec {H : Host} {m₀ : ℕ → ℕ} {HB : ℕ} (E : ScE P W H m₀
       (∀ r, r ≠ d → r ≠ d + 1 → r ≠ d + 2 → c₃.nreg r = c₂.nreg r) ∧ c₃.nmem = c₂.nmem := by
     exec_block
     refine ⟨rfl, symPtIn_copy s₂ ?_ ?_ ?_, fun r h1 h2 h3 => ?_, rfl⟩
-    · simp only [Config.nreg_mk, upd]; split_ifs <;> first | rfl | omega
-    · simp only [Config.nreg_mk, upd]; split_ifs <;> first | rfl | omega
-    · simp only [Config.nreg_mk, upd]; split_ifs <;> first | rfl | omega
-    · simp only [Config.nreg_mk, upd, ite_eq_right h1, ite_eq_right h2, ite_eq_right h3]
+    · simp_all
+    · grind
+    · grind
+    · simp_all
   have ex : Exec P W (lkTo src d) c c₃ (k₁ + (k₂ + k₃)) := .seq e₁ (.seq e₂ e₃)
   refine ⟨c₃, _, ex, by omega, ⟨e₃.wb_right, ?_, ?_, ?_, ?_, ?_, by rw [m₃]; exact E₂.mem⟩, s₃,
     fun r h0 h1 h2 h3 => ?_, by rw [m₃, F₂.2.2.1, m₁]⟩
@@ -283,26 +268,23 @@ theorem nbrS_exec (c : Config) (hw : WordsBounded W c) {s T N : ℕ} (h01 : c.nr
       c c₁ k₁ ∧ k₁ = 3 ∧ c₁.nreg 218050 = s + T ∧ c₁.nreg 218051 = s + T - 1 ∧
       c₁.nreg 218052 = s + T + 1 ∧
       (∀ r, r ≠ 218050 → r ≠ 218051 → r ≠ 218052 → c₁.nreg r = c.nreg r) ∧ c₁.nmem = c.nmem := by
-    exec_block
-    · config_simp; rw [h01, h13]; omega
-    · config_simp; rw [h01, h13, h21]; omega
+    exec_block_auto
     refine ⟨rfl, by config_simp; rw [h01, h13], by config_simp; rw [h01, h13, h21],
       by config_simp; rw [h01, h13, h21], fun r a b d => ?_, rfl⟩
-    simp only [Config.nreg_mk, upd, ite_eq_right a, ite_eq_right b, ite_eq_right d]
+    simp [Config.nreg_mk, upd, ite_eq_right a, ite_eq_right b, ite_eq_right d]
   have w₁ := e₁.wb_right
   have n₁ : c₁.nreg 218012 = N := by rw [r₁ _ (by norm_num) (by norm_num) (by norm_num), h12]
   by_cases hc : c₁.nreg 218052 < c₁.nreg 218012
   · refine spec_seq ⟨c₁, k₁, e₁, spec_ifLtN_true hc (spec_skip w₁ ⟨by omega, v50, v51, ?_, r₁, m₁⟩)⟩
-    rw [v52, Nat.mod_eq_of_lt (by rw [v52, n₁] at hc; exact hc)]
+    rw [v52, Nat.mod_eq_of_lt (by omega)]
   · refine spec_seq ⟨c₁, k₁, e₁, spec_ifLtN_false hc ?_⟩
-    exec_block
-    · omega
+    exec_block_auto
     refine ⟨by omega, by config_simp; exact v50, by config_simp; exact v51, ?_, fun r a b d => ?_,
       m₁⟩
     · config_simp
       rw [v52, n₁] at hc
       rw [show s + T + 1 = N by omega, Nat.mod_self]
-    · simp only [Config.nreg_mk, upd, ite_eq_right d]; exact r₁ r a b d
+    · simp_all
 
 theorem bkb_ne {r d : ℕ} (h : r < 10000 ∨ 10500 ≤ r) (hd : r ≠ d) : SweepPrim.Bkb d r = false := by
   simp only [SweepPrim.Bkb, Bk, Bool.or_eq_false_iff, decide_eq_false_iff_not,
@@ -386,7 +368,6 @@ theorem testsS_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) (c : Config) (hw : Wor
   · refine b₅.of_eq ?_
     rw [r₆ _ (by norm_num) (by norm_num)]
 
-set_option maxHeartbeats 2000000 in
 /-- **The orientation bit**: `218014 := 1` iff the top offset `T` (`218013`) is positive and the
 six sign tests at the host points `s + T - 1`, `s + T`, `(s + T + 1) mod N` give `BetaF`. -/
 theorem betaS_exec {H : Host} {m₀ : ℕ → ℕ} {HB : ℕ} (E : ScE P W H m₀ HB) (c : Config)
@@ -414,12 +395,11 @@ theorem betaS_exec {H : Host} {m₀ : ℕ → ℕ} {HB : ℕ} (E : ScE P W H m�
     refine spec_ifLtN_false hc ?_
     obtain ⟨c', k, e, hk, v⟩ : ∃ c' k, Exec P W (block [.constN 218014 0]) c c' k ∧ k = 1 ∧
         c'.nreg 218014 = 0 := by
-      exec_block
-      · omega
+      exec_block_auto
       exact ⟨rfl, by config_simp⟩
     exact ⟨c', k, e, by omega, exec_frameB (Exec.ifLtN_false hc e) wr_betaS, by omega,
       by rw [v]; simp [hT0]⟩
-  have hT1 : 1 ≤ T := by rw [h20, hT] at hc; omega
+  have hT1 : 1 ≤ T := by omega
   refine spec_ifLtN_true hc ?_
   -- the indices
   obtain ⟨c₁, k₁, e₁, hk₁, v50, v51, v52, r₁, m₁⟩ := nbrS_exec (P := P) c hw hs hT h21 h12 hT1
@@ -451,8 +431,8 @@ theorem betaS_exec {H : Host} {m₀ : ℕ → ℕ} {HB : ℕ} (E : ScE P W H m�
   have sV₄ : SymPtIn c₄ 218056 (pt H P.n (s + T)) := by
     refine symPtIn_copy sV₃ ?_ ?_ ?_
     all_goals exact r₄ _ (by decide) (by decide) (by decide) (by decide)
-  have hA := pt_lt (n := P.n) (i := s + T - 1) E.hwf E.npos (by rw [hN]; omega)
-  have hV := pt_lt (n := P.n) (i := s + T) E.hwf E.npos (by rw [hN]; omega)
+  have hA := pt_lt (n := P.n) (i := s + T - 1) E.hwf E.npos (by omega)
+  have hV := pt_lt (n := P.n) (i := s + T) E.hwf E.npos (by omega)
   have hB := pt_lt (n := P.n) (i := (s + T + 1) % N) E.hwf E.npos
     (by rw [hN]; exact Nat.mod_lt _ hNpos)
   -- the tests
@@ -461,12 +441,11 @@ theorem betaS_exec {H : Host} {m₀ : ℕ → ℕ} {HB : ℕ} (E : ScE P W H m�
   have w₅ := e₅.wb_right
   obtain ⟨c₆, k₆, e₆, hk₆, v12, r₆⟩ : ∃ c₆ k₆, Exec P W (block [.constN 170012 0]) c₅ c₆ k₆ ∧
       k₆ = 1 ∧ c₆.nreg 170012 = 0 ∧ c₆ = { c₅ with nreg := upd c₅.nreg 170012 0 } := by
-    exec_block
-    · omega
+    exec_block_auto
     exact ⟨rfl, by config_simp, rfl⟩
   have w₆ := e₆.wb_right
   have bit6 : ∀ {r : ℕ} {p : Prop}, BitIs c₅ r p → r ≠ 170012 → BitIs c₆ r p :=
-    fun h hr => h.of_eq (by rw [r₆]; simp only [upd, ite_eq_right hr])
+    fun h hr => h.of_eq (by rw [r₆]; simp [upd, ite_eq_right hr])
   obtain ⟨c₇, k₇, e₇, hk₇, b, hb, rfl, hbit⟩ := IOrc.logI_exec (P := P) c₆ w₆ v12 (by omega)
     (bit6 bpp (by decide)) (bit6 bp0 (by decide)) (bit6 bbx (by decide)) (bit6 bax (by decide))
     (bit6 bby (by decide)) (bit6 bby' (by decide)) (fun h0 hp => by rw [h0] at hp; exact lt_irrefl _ hp)
@@ -480,7 +459,7 @@ theorem betaS_exec {H : Host} {m₀ : ℕ → ℕ} {HB : ℕ} (E : ScE P W H m�
   refine ⟨c₈, _, ex, by omega, exec_frameB (Exec.ifLtN_true hc ex) wr_betaS, by omega, ?_⟩
   rw [v14, hbit]
   unfold IOrc.BetaF
-  exact ⟨fun h => ⟨hT1, h⟩, fun h => h.2⟩
+  simp_all
 
 end exec
 

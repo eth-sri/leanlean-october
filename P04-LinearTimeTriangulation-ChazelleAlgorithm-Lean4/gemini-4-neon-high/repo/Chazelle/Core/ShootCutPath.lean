@@ -103,12 +103,11 @@ theorem card_Ico_succ {U U' F : ℕ} (h : U < U') (hU : U < F) (hb : BrkU C nQ H
   have hsub : insert U ((Finset.Ico U' F).filter (BrkU C nQ H)) ⊆
       (Finset.Ico U F).filter (BrkU C nQ H) := by
     intro x hx
-    simp only [Finset.mem_insert, Finset.mem_filter, Finset.mem_Ico] at hx ⊢
+    simp [Finset.mem_filter, Finset.mem_Ico] at hx ⊢
     rcases hx with rfl | hx
-    · exact ⟨⟨le_rfl, hU⟩, hb⟩
-    · exact ⟨⟨by omega, hx.1.2⟩, hx.2⟩
-  have hnot : U ∉ (Finset.Ico U' F).filter (BrkU C nQ H) := by
-    simp only [Finset.mem_filter, Finset.mem_Ico]; omega
+    · simp_all
+    · grind
+  have hnot : U ∉ (Finset.Ico U' F).filter (BrkU C nQ H) := by simp_all
   have := Finset.card_le_card hsub
   rw [Finset.card_insert_of_notMem hnot] at this
   exact this
@@ -129,19 +128,16 @@ theorem mu_lt {F U U' : ℕ} (h : U < U') (hF : U' ≤ F)
     by_cases hU : BrkU C nQ H U
     · have := card_Ico_succ (F := U') h h hU
       omega
-    · have : (if U < U' ∧ ¬ BrkU C nQ H U then 1 else 0) = 1 := ite_eq_left ⟨h, hU⟩
-      omega
+    · simp_all
   · unfold mu
     by_cases hU : BrkU C nQ H U
     · have := card_Ico_succ (F := F) h (by omega) hU
       split_ifs <;> omega
-    · rw [ite_eq_right (fun h' => h'.2 hb), ite_eq_left ⟨by omega, hU⟩]
-      omega
+    · grind
 
 /-- The potential is at most `2 · #breakpoints + 1`. -/
 theorem mu_le (F U : ℕ) :
-    mu C nQ H F U ≤ 2 * ((Finset.Ico U F).filter (BrkU C nQ H)).card + 1 := by
-  unfold mu; split_ifs <;> omega
+    mu C nQ H F U ≤ 2 * ((Finset.Ico U F).filter (BrkU C nQ H)).card + 1 := by grind [mu]
 
 /-- **Few breakpoints within one lap.** -/
 theorem card_brkU_le (hn : 0 < nQ) (hwf : HostWF nQ H) {U F : ℕ}
@@ -150,7 +146,7 @@ theorem card_brkU_le (hn : 0 < nQ) (hwf : HostWF nQ H) {U F : ℕ}
   classical
   have hinj : Set.InjOn (fun x => x % (2 * C.m + 7)) ((Finset.Ico U F).filter (BrkU C nQ H) : Set ℕ) := by
     intro x hx y hy hxy
-    simp only [Finset.coe_filter, Finset.mem_Ico, Set.mem_ofPred_eq] at hx hy
+    simp [Finset.coe_filter, Finset.mem_Ico, Set.mem_ofPred_eq] at hx hy
     simp only at hxy
     have hN : 0 < 2 * C.m + 7 := by omega
     rcases Nat.lt_or_ge x y with h | h
@@ -168,12 +164,12 @@ theorem card_brkU_le (hn : 0 < nQ) (hwf : HostWF nQ H) {U F : ℕ}
       insert (2 * C.m + 6) (((Finset.range (2 * C.m)).filter (Brk C nQ H)).image (· + 6)) := by
     intro ρ hρ
     obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 hρ
-    simp only [Finset.mem_filter] at hx
+    simp [Finset.mem_filter] at hx
     rcases hx.2 with h | ⟨h6, hlt, hb⟩
-    · exact Finset.mem_insert.2 (Or.inl h)
+    · simp_all
     · refine Finset.mem_insert.2 (Or.inr (Finset.mem_image.2 ⟨x % (2 * C.m + 7) - 6, ?_,
         by omega⟩))
-      simp only [Finset.mem_filter, Finset.mem_range]
+      simp [Finset.mem_filter, Finset.mem_range]
       exact ⟨by omega, hb⟩
   have h1 := Finset.card_le_card himg
   rw [Finset.card_image_of_injOn hinj] at h1
@@ -184,7 +180,7 @@ theorem card_brkU_le (hn : 0 < nQ) (hwf : HostWF nQ H) {U F : ℕ}
   have h4 := card_brk_le C hn hwf
   have h4' : ((Finset.range (2 * C.m)).filter (Brk C nQ H)).card ≤ 2 + 8 * H.length :=
     le_trans (Finset.card_le_card fun i hi => by
-      simp only [Finset.mem_filter] at hi ⊢; exact ⟨hi.1, hi.2⟩) h4
+      simp [Finset.mem_filter] at hi ⊢; exact ⟨hi.1, hi.2⟩) h4
   omega
 
 end ShootCut

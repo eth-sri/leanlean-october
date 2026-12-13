@@ -98,7 +98,7 @@ theorem degLe_drop {D : Set Point} {F F' : Set (Set Point)} (hsys : ChordSystem 
         · by_cases hwy : w.2 < yp
           · exact Or.inl ⟨⟨hb1.1, hb1.2⟩, ⟨hb2.1, hwy⟩⟩
           · have := hclU' hwc
-            simp only [mem_ofPred_eq] at this
+            simp [mem_ofPred_eq] at this
             exact Or.inr (hfreeX w hwfree (hclU w hwc (by linarith)))
         · exact Or.inr (hfreeX w hwfree hwc)
     refine le_trans (Set.ncard_le_ncard ?_ hfin') (hd X hXr)
@@ -108,7 +108,7 @@ theorem degLe_drop {D : Set Point} {F F' : Set (Set Point)} (hsys : ChordSystem 
     have hz := closure_mono hsubW hzW
     rw [closure_union] at hz
     rcases hz with hz | hz
-    · exact hclU z hz (by linarith)
+    · grind
     · exact hz
   · -- `W` misses the dropped chords: it is a region of `F`
     have hWF : W ⊆ freeIn D F := by

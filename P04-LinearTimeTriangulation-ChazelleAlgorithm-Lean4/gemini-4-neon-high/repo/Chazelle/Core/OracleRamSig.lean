@@ -51,9 +51,7 @@ def SymSrc.Out : SymSrc → Prop
 theorem FrameB.mono {B B' : ℕ → Bool} {c c' : Config} (h : FrameB B c c')
     (hB : ∀ r, B r = true → B' r = true) : FrameB B' c c' := by
   refine ⟨fun r hr => h.1 r ?_, fun r hr => h.2.1 r ?_, h.2.2.1, h.2.2.2.1, h.2.2.2.2⟩ <;>
-  · by_contra h'
-    simp only [Bool.not_eq_false] at h'
-    rw [hB r h'] at hr; exact Bool.noConfusion hr
+  · grind
 
 instance (s : SymSrc) : Decidable s.Out := by
   cases s <;> unfold SymSrc.Out <;> infer_instance
@@ -71,18 +69,18 @@ theorem wr_load (t : ℕ) (ht : 10000 ≤ t ∧ t + 2 < 10500) (s : SymSrc) :
 theorem holds_congr {c c' : Config} {s : SymSrc} {p : SymPt} (hs : s.Out)
     (hc : ∀ r, Bk r = false → c'.nreg r = c.nreg r) (h : s.Holds c p) : s.Holds c' p := by
   cases s with
-  | vtx r => simp only [SymSrc.Holds] at h ⊢; rw [hc r hs]; exact h
+  | vtx r => simp [SymSrc.Holds] at h ⊢; rwa [hc r hs]
   | edge re rh =>
-    simp only [SymSrc.Holds] at h ⊢; rw [hc re hs.1, hc rh hs.2]; exact h
+    simp [SymSrc.Holds] at h ⊢; rwa [hc re hs.1, hc rh hs.2]
   | regs r =>
-    simp only [SymSrc.Holds] at h ⊢
+    simp [SymSrc.Holds] at h ⊢
     cases p with
     | vtx i =>
-      simp only [SymPtIn] at h ⊢
-      rw [hc r hs.1, hc (r + 1) hs.2.1]; exact h
+      simp [SymPtIn] at h ⊢
+      rwa [hc r hs.1, hc (r + 1) hs.2.1]
     | onEdge e h' =>
-      simp only [SymPtIn] at h ⊢
-      rw [hc r hs.1, hc (r + 1) hs.2.1, hc (r + 2) hs.2.2]; exact h
+      simp [SymPtIn] at h ⊢
+      rwa [hc r hs.1, hc (r + 1) hs.2.1, hc (r + 2) hs.2.2]
 
 /-- Close a goal about explicit register updates by case analysis. -/
 macro "upd_solve" : tactic =>
@@ -100,8 +98,7 @@ theorem load_exec {P : Polygon} {W : ℕ} (t : ℕ) (hW : 1 ≤ W) (s : SymSrc) 
     subst hp
     have h1 := hts r hs
     simp only [SymSrc.load]
-    exec_block
-    · omega
+    exec_block_auto
     · refine ⟨by omega, ?_, fun r' h1' h2' h3' => ?_⟩
       · simp only [SymPtIn]
         config_simp
@@ -114,8 +111,7 @@ theorem load_exec {P : Polygon} {W : ℕ} (t : ℕ) (hW : 1 ≤ W) (s : SymSrc) 
     have h1 := hts re hs.1
     have h2 := hts rh hs.2
     simp only [SymSrc.load]
-    exec_block
-    · omega
+    exec_block_auto
     · refine ⟨by omega, ?_, fun r' h1' h2' h3' => ?_⟩
       · simp only [SymPtIn]
         config_simp
@@ -145,7 +141,7 @@ theorem load_exec {P : Polygon} {W : ℕ} (t : ℕ) (hW : 1 ≤ W) (s : SymSrc) 
 
 theorem Bk_false_ne {r : ℕ} (h : Bk r = false) (t : ℕ) (ht : 10000 ≤ t ∧ t + 2 < 10500) :
     r ≠ t ∧ r ≠ t + 1 ∧ r ≠ t + 2 := by
-  simp only [Bk, decide_eq_false_iff_not, not_and, not_lt] at h
+  simp [Bk, not_lt] at h
   omega
 
 /-- **The sign kernel on three sources.** -/
@@ -177,10 +173,10 @@ theorem sgnS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 3 ≤ W) 
     intro d t q hq d' hd
     cases q with
     | vtx i =>
-      simp only [SymPtIn] at hq ⊢
+      simp [SymPtIn] at hq ⊢
       rw [hd t (Or.inl rfl), hd (t + 1) (Or.inr (Or.inl rfl))]; exact hq
     | onEdge e h =>
-      simp only [SymPtIn] at hq ⊢
+      simp [SymPtIn] at hq ⊢
       rw [hd t (Or.inl rfl), hd (t + 1) (Or.inr (Or.inl rfl)), hd (t + 2) (Or.inr (Or.inr rfl))]
       exact hq
   have j₁ : SymPtIn c₄ 10000 p₁ := keep c₁ 10000 p₁ i₁ c₄ fun r hr => by
@@ -194,13 +190,13 @@ theorem sgnS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 3 ≤ W) 
     rw [hc₄]; config_simp
     rw [Machine.upd_other _ _ _ (by omega)]
   obtain ⟨c₅, k₅, e₅, hk₅, f₅, bit₅, sig₅⟩ := sig_exec (P := P) c₄ w₄ hG hW
-    (by rw [hc₄]; config_simp; omega) l₁ l₂ l₃ j₁ j₂ j₃
+    (by grind) l₁ l₂ l₃ j₁ j₂ j₃
   have op₄ : c₄.nreg 10009 = op := by rw [hc₄]; config_simp
   rw [op₄] at sig₅
   have f₄ : FrameB Bk c₃ c₄ := by
     refine ⟨fun r hr => ?_, fun _ _ => rfl, rfl, rfl, rfl⟩
     rw [hc₄]; config_simp
-    rw [Machine.upd_other _ _ _ (by simp only [Bk, decide_eq_false_iff_not, not_and, not_lt] at hr; omega)]
+    rw [Machine.upd_other _ _ _ (by simp [Bk, not_lt] at hr; omega)]
   refine ⟨c₅, k₁ + (k₂ + (k₃ + (1 + k₅))), .seq e₁ (.seq e₂ (.seq e₃ (.seq e₄ e₅))), by omega,
     f₁.trans (f₂.trans (f₃.trans (f₄.trans f₅))), bit₅, sig₅⟩
 

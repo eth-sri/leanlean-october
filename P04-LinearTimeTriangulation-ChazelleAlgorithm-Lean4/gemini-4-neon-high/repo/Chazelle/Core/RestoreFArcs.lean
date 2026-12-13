@@ -22,7 +22,7 @@ variable {E : FEnv} {c₀ : Config}
 theorem FGood.kind (hE : FGood E c₀) :
     (∃ C : Chain, C.P.Simple ∧ E.M = chainModel C) ∨ E.M = interiorModel (Qof E.P) := by
   rcases hE.hOkM _ _ hE.hOk with ⟨H, C, -, -, -, hs, hM⟩ | hI
-  · exact Or.inl ⟨C, hs, hM⟩
+  · grind
   · exact Or.inr hI
 
 theorem FGood.end_ok (hE : FGood E c₀) {x : WPos}
@@ -53,7 +53,7 @@ theorem FGood.end_ok (hE : FGood E c₀) {x : WPos}
     have hn3 : 3 ≤ (Qof E.P).n := by rw [hQn]; exact hE.hG.1.1
     obtain ⟨e, h⟩ := x
     exact innerPt_mi_edge (ShootCut.goodEnv_distinct hE.hG) hn3
-      (by rw [IOrc.mi_n] at hxe; exact hxe) (by rw [hM] at hp'; exact hp') hx.2.1
+      (by rw [IOrc.mi_n] at hxe; exact hxe) (by grind) hx.2.1
 
 theorem FGood.arc_abs (hE : FGood E c₀) (hne : (E.N.F E.M (Qof E.P)).Nonempty) {j : ℕ}
     (hj : j < E.N.arcs.length) :
@@ -73,7 +73,7 @@ theorem FGood.arc_abs (hE : FGood E c₀) (hne : (E.N.F E.M (Qof E.P)).Nonempty)
 /-- **The arcs of a region with an exit chord.** -/
 theorem FGood.arcOK (hE : FGood E c₀) (hch : (E.N.region E.r).chords ≠ []) {t : ℕ}
     (ht : t < (E.N.region E.r).arcs.length) : ArcOK E t := by
-  have hr : E.r < E.N.nRegions := hE.hr
+  have hr := hE.hr
   obtain ⟨-, -, -, reg, hRC, -, hArcs, hRg, -, -, hpp⟩ := hE.hNF
   have hQn : (Qof E.P).n = E.P.n := shear_n _ _
   -- the family is nonempty
@@ -86,9 +86,7 @@ theorem FGood.arcOK (hE : FGood E c₀) (hch : (E.N.region E.r).chords ≠ []) {
       exact List.getElem_mem hi'
     exact ⟨_, E.N.chord i, hmem, rfl⟩
   set j := (E.N.region E.r).arcs.getD t 0 with hjdef
-  have hjm : j ∈ (E.N.region E.r).arcs := by
-    rw [hjdef, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem ht, Option.getD_some]
-    exact List.getElem_mem ht
+  have hjm : j ∈ (E.N.region E.r).arcs := by simp_all
   obtain ⟨hj, -⟩ := (hArcs.2.2.2 E.r hr j).1 hjm
   obtain ⟨hjr, harc⟩ := hArcs.1 j hj
   have hU := hRC.1 _ hjr
@@ -96,8 +94,8 @@ theorem FGood.arcOK (hE : FGood E c₀) (hch : (E.N.region E.r).chords ≠ []) {
   obtain ⟨sy, ey⟩ := hE.arc_abs hne hj
   have hs := hE.end_ok (hpp j hj).1 ha sy
   have he := hE.end_ok (hpp j hj).2 hb ey
-  have hps : ProperPos E.M (Qof E.P) E.P.n (E.N.arc j).s := by rw [← hQn]; exact (hpp j hj).1
-  have hpe : ProperPos E.M (Qof E.P) E.P.n (E.N.arc j).e := by rw [← hQn]; exact (hpp j hj).2
+  have hps : ProperPos E.M (Qof E.P) E.P.n (E.N.arc j).s := by simp_all
+  have hpe : ProperPos E.M (Qof E.P) E.P.n (E.N.arc j).e := by simp_all
   exact ⟨ht, hj, hs.1, he.1, hps, hpe, sy, ey, hs.2, he.2,
     (BoxT.arcWt_le_weight (hArcs.1 j hj).2).trans (hE.hsg _ hU)⟩
 

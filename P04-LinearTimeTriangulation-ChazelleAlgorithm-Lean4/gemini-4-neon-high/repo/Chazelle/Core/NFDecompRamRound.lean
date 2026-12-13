@@ -42,7 +42,7 @@ variable {P : Polygon} {W : ℕ}
 /-- An instruction not writing the numeric register `x` keeps it. -/
 theorem nreg_effect {x : ℕ} {ins : Instr} {c c' : Config} (he : ins.effect P c = some c')
     (hx : ndst ins ≠ some x) : c'.nreg x = c.nreg x := by
-  cases ins <;> simp only [ndst, ne_eq, Option.some.injEq] at hx <;> simp [Instr.effect] at he
+  cases ins <;> simp [ndst] at hx <;> simp [Instr.effect] at he
   all_goals first
     | (subst he; rfl)
     | (subst he; exact Machine.upd_other _ _ _ (Ne.symm hx))
@@ -56,12 +56,12 @@ theorem nreg_of_noWr {x : ℕ} {s : Stmt} {c c' : Config} {k : ℕ} (h : Exec P 
   | instr _ he _ _ =>
     exact nreg_effect he (by simpa [NoWr] using hs)
   | seq _ _ ih1 ih2 =>
-    simp only [NoWr, Bool.and_eq_true] at hs
+    simp [NoWr] at hs
     rw [ih2 hs.2, ih1 hs.1]
-  | ifLtN_true _ _ ih => simp only [NoWr, Bool.and_eq_true] at hs; exact ih hs.1
-  | ifLtN_false _ _ ih => simp only [NoWr, Bool.and_eq_true] at hs; exact ih hs.2
-  | ifLtR_true _ _ ih => simp only [NoWr, Bool.and_eq_true] at hs; exact ih hs.1
-  | ifLtR_false _ _ ih => simp only [NoWr, Bool.and_eq_true] at hs; exact ih hs.2
+  | ifLtN_true _ _ ih => simp [NoWr] at hs; exact ih hs.1
+  | ifLtN_false _ _ ih => simp [NoWr] at hs; exact ih hs.2
+  | ifLtR_true _ _ ih => simp [NoWr] at hs; exact ih hs.1
+  | ifLtR_false _ _ ih => simp [NoWr] at hs; exact ih hs.2
   | whileLtN_false _ _ => rfl
   | whileLtN_true _ _ _ ih1 ih2 => rw [ih2 hs, ih1 hs]
   | whileLtR_false _ _ => rfl
@@ -99,14 +99,14 @@ theorem round_facts (h : Rooted R K up dn ord pos prg pch)
     (∀ r, r < R → top r ≠ r → pch r < R) ∧ top 0 = 0 := by
   have hKR : K < R := by have := h.hR; omega
   have hR0 : 0 < R := by omega
-  have top0 : top 0 = 0 := top_self h hch hT hB hI hR0 (Or.inl rfl)
+  have top0 := top_self h hch hT hB hI hR0 (Or.inl rfl)
   refine ⟨fun u hu => top_self h hch hT hB hI (hT u hu).1 (hT u hu).2.1, fun x hx htx => ?_,
     fun t ht htt ha hs => ?_, fun e he hp => ?_, fun r hr htr => ?_, top0⟩
   · have htop := (top_iff h hch hT hB hI hx).1 htx
     rcases (hB x hx htop).2 with ⟨b1, -⟩ | ⟨b1, b2, b3, -⟩
-    · exact ⟨by rw [b1]; exact hx, fun hh => absurd b1 hh⟩
+    · omega
     · refine ⟨b1, fun _ => ?_⟩
-      have hnt : ¬ IsTop pch σ.rem (best x) := AncX.not_top b2 (Ne.symm b3)
+      have hnt := AncX.not_top b2 (Ne.symm b3)
       have hb0 : best x ≠ 0 := fun h0 => hnt (Or.inl h0)
       have := h.pch_lt _ b1 hb0
       omega
@@ -128,7 +128,7 @@ section roundmem
 variable {A R K : ℕ}
 
 /-- The chord-pass and region-pass fields are disjoint. -/
-theorem cpf_not_rpf {f : ℕ} (h : CPF f) : ¬ RPF f := by unfold CPF at h; unfold RPF; omega
+theorem cpf_not_rpf {f : ℕ} (h : CPF f) : ¬ RPF f := by grind [CPF, RPF]
 
 /-- **The memory of a round.** -/
 theorem round_mem {m0 m2 m3 m4 : ℕ → ℕ} {root fin root' fin' : ℕ} (hK : K < R)
@@ -169,13 +169,13 @@ theorem round_mem {m0 m2 m3 m4 : ℕ → ℕ} {root fin root' fin' : ℕ} (hK : 
   have chord : ∀ f, CPF f → ∀ F : ℕ → ℕ, (∀ e, e < K → cpv m2 A R K f e = F e) →
       (∀ e, K ≤ e → F e = tv m0 A R f e) → tv m4 A R f = F := by
     intro f hc F hF1 hF2
-    have hf : f < 19 := by unfold CPF at hc; omega
+    have hf : f < 19 := by grind [CPF]
     funext e
     unfold tv
     by_cases he : e < R
     · rw [ite_eq_left he, h34 f e hf he, ite_eq_right (cpf_not_rpf hc), h23 f e hf he]
       by_cases heK : e < K
-      · rw [ite_eq_left ⟨heK, hc⟩, hF1 e heK]
+      · simp_all
       · rw [ite_eq_right (fun hh => heK hh.1), hF2 e (by omega), tv_lt he,
           h02 f e hf (by unfold CPF at hc; omega) (by unfold CPF at hc; omega)
             (by unfold CPF at hc; omega) (by unfold CPF at hc; omega) he]
@@ -188,26 +188,26 @@ theorem round_mem {m0 m2 m3 m4 : ℕ → ℕ} {root fin root' fin' : ℕ} (hK : 
       fv m3 A R f x = tv m0 A R f x :=
     fun f x hf hc h7 h8 h9 h10 hx => by rw [r2 f x hf hc hx, h02 f x hf h7 h8 h9 h10 hx, tv_lt hx]
   have a8 : ∀ x, x < R → fv m3 A R 8 x = tv m2 A R 8 x := fun x hx => by
-    rw [r2 8 x (by norm_num) (by unfold CPF; omega) hx, tv_lt hx]
+    rw [r2 8 x (by norm_num) (by decide) hx, tv_lt hx]
   have a9 : ∀ x, x < R → fv m3 A R 9 x = tv m2 A R 9 x := fun x hx => by
-    rw [r2 9 x (by norm_num) (by unfold CPF; omega) hx, tv_lt hx]
+    rw [r2 9 x (by norm_num) (by decide) hx, tv_lt hx]
   have a4 : ∀ x, x < R → fv m3 A R 4 x = tv m0 A R 4 x := fun x hx =>
-    r0 4 x (by norm_num) (by unfold CPF; omega) (by norm_num) (by norm_num) (by norm_num)
+    r0 4 x (by norm_num) (by decide) (by norm_num) (by norm_num) (by norm_num)
       (by norm_num) hx
   have a5 : ∀ x, x < R → fv m3 A R 5 x = tv m0 A R 5 x := fun x hx =>
-    r0 5 x (by norm_num) (by unfold CPF; omega) (by norm_num) (by norm_num) (by norm_num)
+    r0 5 x (by norm_num) (by decide) (by norm_num) (by norm_num) (by norm_num)
       (by norm_num) hx
   have a13 : ∀ x, x < R → fv m3 A R 13 x = tv m0 A R 13 x := fun x hx =>
-    r0 13 x (by norm_num) (by unfold CPF; omega) (by norm_num) (by norm_num) (by norm_num)
+    r0 13 x (by norm_num) (by decide) (by norm_num) (by norm_num) (by norm_num)
       (by norm_num) hx
   have a14 : ∀ x, x < R → fv m3 A R 14 x = tv m0 A R 14 x := fun x hx =>
-    r0 14 x (by norm_num) (by unfold CPF; omega) (by norm_num) (by norm_num) (by norm_num)
+    r0 14 x (by norm_num) (by decide) (by norm_num) (by norm_num) (by norm_num)
       (by norm_num) hx
   have a15 : ∀ x, x < R → fv m3 A R 15 x = tv m0 A R 15 x := fun x hx =>
-    r0 15 x (by norm_num) (by unfold CPF; omega) (by norm_num) (by norm_num) (by norm_num)
+    r0 15 x (by norm_num) (by decide) (by norm_num) (by norm_num) (by norm_num)
       (by norm_num) hx
   have a0 : ∀ x, x < R → fv m3 A R 0 x = tv m0 A R 0 x := fun x hx =>
-    r0 0 x (by norm_num) (by unfold CPF; omega) (by norm_num) (by norm_num) (by norm_num)
+    r0 0 x (by norm_num) (by decide) (by norm_num) (by norm_num) (by norm_num)
       (by norm_num) hx
   have a12 : ∀ e, e < R → fv m3 A R 12 e = N.pend e := fun e he => by
     rw [h23 12 e (by norm_num) he]
@@ -216,7 +216,7 @@ theorem round_mem {m0 m2 m3 m4 : ℕ → ℕ} {root fin root' fin' : ℕ} (hK : 
       unfold cpv; rw [hnxt]; rfl
     · rw [ite_eq_right (fun hh => heK hh.1), h02 12 e (by norm_num) (by norm_num) (by norm_num)
         (by norm_num) (by norm_num) he, hN]
-      simp only [next, nPend, ite_eq_right heK, rsOf, tv_lt he]
+      simp [next, nPend, ite_eq_right heK, rsOf, tv_lt he]
   have hb' : ∀ r, r < R → tv m2 A R 8 r = r → tv m0 A R 13 r = 1 → tv m2 A R 9 r < R :=
     fun r hr h8 h13 => by
       rw [tv_lt hr] at h8 ⊢
@@ -242,18 +242,54 @@ theorem round_mem {m0 m2 m3 m4 : ℕ → ℕ} {root fin root' fin' : ℕ} (hK : 
   rw [eta]
   unfold rsOf
   congr 1
-  · exact chord 11 (by unfold CPF; omega) _ (fun e he => by unfold cpv; rw [hnxt]; rfl)
-      (fun e he => by rw [hN]; simp only [next, ite_eq_right (show ¬ e < K by omega), rsOf])
-  · exact chord 12 (by unfold CPF; omega) _ (fun e he => by unfold cpv; rw [hnxt]; rfl)
-      (fun e he => by rw [hN]; simp only [next, nPend, ite_eq_right (show ¬ e < K by omega), rsOf])
-  · refine region 13 (by unfold RPF; omega) (by norm_num) _ (fun r hr => ?_) (fun r hr => ?_)
+  · exact chord 11 (by decide) _ (fun e he => by unfold cpv; rw [hnxt]; rfl)
+      (fun e he => by rw [hN]; simp [next, ite_eq_right (show ¬ e < K by omega), rsOf])
+  · exact chord 12 (by decide) _ (fun e he => by unfold cpv; rw [hnxt]; rfl)
+      (fun e he => by rw [hN]; simp [next, nPend, ite_eq_right (show ¬ e < K by omega), rsOf])
+  · refine region 13 (by decide) (by norm_num) _ (fun r hr => ?_) (fun r hr => ?_)
     · unfold rpv
       rw [a8 r hr, a13 r hr, a9 r hr, a14 r hr, a15 r hr, hN]
       by_cases ht : tv m2 A R 8 r = r
       · by_cases ha : tv m0 A R 13 r = 1
         · have hbr := hb' r hr ht ha
           rw [a4 _ hbr, a5 _ hbr]
-          simp only [next, rsOf, ite_eq_left hr]
+          simp [next, rsOf, ite_eq_left hr]
+          clear * - ht ha
+          split_ifs <;> simp_all
+        · simp [next, rsOf, ite_eq_left hr]
+          clear * - ht ha
+          split_ifs <;> simp_all
+      · rw [a4 r hr, a5 r hr, a12 _ (hp' r hr ht), hN]
+        simp [next, rsOf, ite_eq_left hr]
+        clear * - ht
+        split_ifs <;> simp_all
+    · rw [hN]; simp [next, rsOf, ite_eq_right (show ¬ r < R by omega), tv]
+  · refine region 14 (by decide) (by norm_num) _ (fun r hr => ?_) (fun r hr => ?_)
+    · unfold rpv
+      rw [a8 r hr, a13 r hr, a9 r hr, a14 r hr, a15 r hr, hN]
+      by_cases ht : tv m2 A R 8 r = r
+      · by_cases ha : tv m0 A R 13 r = 1
+        · have hbr := hb' r hr ht ha
+          rw [a4 _ hbr, a5 _ hbr]
+          simp [next, rsOf, ite_eq_left hr]
+          clear * - ht ha
+          split_ifs <;> simp_all
+        · simp [next, rsOf, ite_eq_left hr]
+          clear * - ht ha
+          split_ifs <;> simp_all
+      · rw [a4 r hr, a5 r hr, a12 _ (hp' r hr ht), hN]
+        simp [next, rsOf, ite_eq_left hr]
+        clear * - ht
+        split_ifs <;> simp_all
+    · rw [hN]; simp [next, rsOf, ite_eq_right (show ¬ r < R by omega), tv]
+  · refine region 15 (by decide) (by norm_num) _ (fun r hr => ?_) (fun r hr => ?_)
+    · unfold rpv
+      rw [a8 r hr, a13 r hr, a9 r hr, a14 r hr, a15 r hr, hN]
+      by_cases ht : tv m2 A R 8 r = r
+      · by_cases ha : tv m0 A R 13 r = 1
+        · have hbr := hb' r hr ht ha
+          rw [a4 _ hbr, a5 _ hbr]
+          simp [next, rsOf, ite_eq_left hr]
           clear * - ht ha
           split_ifs <;> simp_all
         · simp only [next, rsOf, ite_eq_left hr]
@@ -264,49 +300,13 @@ theorem round_mem {m0 m2 m3 m4 : ℕ → ℕ} {root fin root' fin' : ℕ} (hK : 
         clear * - ht
         split_ifs <;> simp_all
     · rw [hN]; simp only [next, rsOf, ite_eq_right (show ¬ r < R by omega), tv]
-  · refine region 14 (by unfold RPF; omega) (by norm_num) _ (fun r hr => ?_) (fun r hr => ?_)
-    · unfold rpv
-      rw [a8 r hr, a13 r hr, a9 r hr, a14 r hr, a15 r hr, hN]
-      by_cases ht : tv m2 A R 8 r = r
-      · by_cases ha : tv m0 A R 13 r = 1
-        · have hbr := hb' r hr ht ha
-          rw [a4 _ hbr, a5 _ hbr]
-          simp only [next, rsOf, ite_eq_left hr]
-          clear * - ht ha
-          split_ifs <;> simp_all
-        · simp only [next, rsOf, ite_eq_left hr]
-          clear * - ht ha
-          split_ifs <;> simp_all
-      · rw [a4 r hr, a5 r hr, a12 _ (hp' r hr ht), hN]
-        simp only [next, rsOf, ite_eq_left hr]
-        clear * - ht
-        split_ifs <;> simp_all
-    · rw [hN]; simp only [next, rsOf, ite_eq_right (show ¬ r < R by omega), tv]
-  · refine region 15 (by unfold RPF; omega) (by norm_num) _ (fun r hr => ?_) (fun r hr => ?_)
-    · unfold rpv
-      rw [a8 r hr, a13 r hr, a9 r hr, a14 r hr, a15 r hr, hN]
-      by_cases ht : tv m2 A R 8 r = r
-      · by_cases ha : tv m0 A R 13 r = 1
-        · have hbr := hb' r hr ht ha
-          rw [a4 _ hbr, a5 _ hbr]
-          simp only [next, rsOf, ite_eq_left hr]
-          clear * - ht ha
-          split_ifs <;> simp_all
-        · simp only [next, rsOf, ite_eq_left hr]
-          clear * - ht ha
-          split_ifs <;> simp_all
-      · rw [a4 r hr, a5 r hr, a12 _ (hp' r hr ht), hN]
-        simp only [next, rsOf, ite_eq_left hr]
-        clear * - ht
-        split_ifs <;> simp_all
-    · rw [hN]; simp only [next, rsOf, ite_eq_right (show ¬ r < R by omega), tv]
-  · exact chord 16 (by unfold CPF; omega) _ (fun e he => by unfold cpv; rw [hnxt]; rfl)
+  · exact chord 16 (by decide) _ (fun e he => by unfold cpv; rw [hnxt]; rfl)
       (fun e he => by rw [hN]; simp only [next, ite_eq_right (show ¬ e < K by omega), rsOf])
-  · exact chord 17 (by unfold CPF; omega) _ (fun e he => by unfold cpv; rw [hnxt]; rfl)
+  · exact chord 17 (by decide) _ (fun e he => by unfold cpv; rw [hnxt]; rfl)
       (fun e he => by rw [hN]; simp only [next, ite_eq_right (show ¬ e < K by omega), rsOf])
-  · exact chord 18 (by unfold CPF; omega) _ (fun e he => by unfold cpv; rw [hnxt]; rfl)
+  · exact chord 18 (by decide) _ (fun e he => by unfold cpv; rw [hnxt]; rfl)
       (fun e he => by rw [hN]; simp only [next, ite_eq_right (show ¬ e < K by omega), rsOf])
-  · refine region 0 (by unfold RPF; omega) (by norm_num) _ (fun r hr => ?_) (fun r hr => ?_)
+  · refine region 0 (by decide) (by norm_num) _ (fun r hr => ?_) (fun r hr => ?_)
     · unfold rpv
       rw [a8 r hr, a13 r hr, a9 r hr, a14 r hr, a15 r hr, a0 r hr, hN]
       by_cases ht : tv m2 A R 8 r = r
@@ -348,14 +348,14 @@ variable {P : Polygon} {W : ℕ} {A R K D CB RB LB : ℕ}
 theorem CPFacts.congr {m m' : ℕ → ℕ} (hF : CPFacts m A R K)
     (hs : ∀ f u, f < 19 → ¬ CPF f → u < R → fv m' A R f u = fv m A R f u) : CPFacts m' A R K := by
   have hKR := hF.hKR
-  have h6 := fun u => hs 6 u (by norm_num) (by unfold CPF; omega)
-  have h3 := fun u => hs 3 u (by norm_num) (by unfold CPF; omega)
-  have h8 := fun u => hs 8 u (by norm_num) (by unfold CPF; omega)
-  have h9 := fun u => hs 9 u (by norm_num) (by unfold CPF; omega)
-  have h4 := fun u => hs 4 u (by norm_num) (by unfold CPF; omega)
-  have h13 := fun u => hs 13 u (by norm_num) (by unfold CPF; omega)
-  have h14 := fun u => hs 14 u (by norm_num) (by unfold CPF; omega)
-  have h15 := fun u => hs 15 u (by norm_num) (by unfold CPF; omega)
+  have h6 := fun u => hs 6 u (by norm_num) (by decide)
+  have h3 := fun u => hs 3 u (by norm_num) (by decide)
+  have h8 := fun u => hs 8 u (by norm_num) (by decide)
+  have h9 := fun u => hs 9 u (by norm_num) (by decide)
+  have h4 := fun u => hs 4 u (by norm_num) (by decide)
+  have h13 := fun u => hs 13 u (by norm_num) (by decide)
+  have h14 := fun u => hs 14 u (by norm_num) (by decide)
+  have h15 := fun u => hs 15 u (by norm_num) (by decide)
   refine ⟨hKR, fun e' he' => ?_, fun u hu => ?_, fun u hu => ?_, fun x hx htx => ?_,
     fun t ht htt ha hs2 => ?_⟩
   · obtain ⟨a1, a2, a3⟩ := hF.chOf e' he'
@@ -395,14 +395,14 @@ theorem roundBody_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB
   have sv : ∀ f u, (f = 1 ∨ f = 3 ∨ f = 4 ∨ f = 5 ∨ f = 6) → u < R →
       fv c.nmem A R f u = tv mB A R f u := fun f u hf hu => by rw [hst f u hf hu, tv_lt hu]
   -- pass 1
-  obtain ⟨c1, k1, e1, hk1, hw1, hf1, hv1⟩ := p1S_exec (P := P) hw hR hAW h
+  obtain ⟨c1, k1, e1, hk1, hw1, hf1, hv1⟩ := p1S_exec hw hR hAW h
     (rem := tv c.nmem A R 11) (fun u hu => sv 1 u (by simp) hu) (fun u hu => sv 3 u (by simp) hu)
     (fun u hu => sv 4 u (by simp) hu) (fun u hu => (tv_lt hu).symm) h7
   have hR1 := hR.frame hf1
   have f01 : ∀ f u, f < 19 → f ≠ 7 → u < R → fv c1.nmem A R f u = fv c.nmem A R f u :=
     fun f u hf h7 hu => by rw [hv1 f u hf hu, ite_eq_right h7]
   -- pass 2
-  obtain ⟨c2, k2, e2, hk2, hw2, hf2, hag, hv2⟩ := p2S_exec (P := P) hw1 hR1 hAW h
+  obtain ⟨c2, k2, e2, hk2, hw2, hf2, hag, hv2⟩ := p2S_exec hw1 hR1 hAW h
     (rem := tv c.nmem A R 11)
     (fun u hu => by rw [f01 1 u (by norm_num) (by norm_num) hu]; exact sv 1 u (by simp) hu)
     (fun u hu => by rw [f01 3 u (by norm_num) (by norm_num) hu]; exact sv 3 u (by simp) hu)
@@ -415,8 +415,8 @@ theorem roundBody_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB
     fun f u hf h7 h8 h9 h10 hu => by rw [hv2 f u hf h8 h9 h10 hu, f01 f u hf h7 hu]
   -- the top pass, characterised
   set σ := rsOf c.nmem A R (c.nreg 60024) (c.nreg 60023) with hσ
-  set prg := tv mB A R 3 with hprg
-  set pch := tv mB A R 4 with hpch
+  set prg := tv mB A R 3
+  set pch := tv mB A R 4
   set top := tv c2.nmem A R 8 with htop
   set best := tv c2.nmem A R 9 with hbest
   set bestv := tv c2.nmem A R 10 with hbestv
@@ -424,7 +424,7 @@ theorem roundBody_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB
   have hT : ∀ u, u < R → top u < R ∧ IsTop pch σ.rem (top u) ∧ AncX R prg pch σ.rem (top u) u :=
     fun u hu => by
       have := (hag u hu).1
-      simp only [t3Of] at this
+      simp [t3Of] at this
       rw [htop, tv_lt hu, this]; exact hT' u hu
   have hB : ∀ t, t < R → IsTop pch σ.rem t →
       (∀ c, c < R → AncX R prg pch σ.rem t c → c ≠ t → cval R prg pch σ.rem t c ≤ bestv t) ∧
@@ -433,7 +433,7 @@ theorem roundBody_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB
           bestv t = cval R prg pch σ.rem t (best t))) := fun t ht htt => by
     have a2 := (hag t ht).2.1
     have a3 := (hag t ht).2.2
-    simp only [t3Of] at a2 a3
+    simp [t3Of] at a2 a3
     rw [hbest, hbestv, tv_lt ht, tv_lt ht, a2, a3]; exact hB' t ht htt
   obtain ⟨F1, F2, F3, F4, F5, F6⟩ := round_facts h hch hT hB hI
   -- conversions at `c2`
@@ -460,7 +460,7 @@ theorem roundBody_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB
       rw [Q2 15 t (by norm_num) (by omega) ht] at hs
       rw [Q2 14 t (by norm_num) (by omega) ht]; exact F3 t ht htt ha hs
   -- the chord pass
-  obtain ⟨c3, k3, e3, hk3, hw3, hf3, hv3⟩ := cpS_exec (P := P) hw2 hR2 hAW hF2
+  obtain ⟨c3, k3, e3, hk3, hw3, hf3, hv3⟩ := cpS_exec hw2 hR2 hAW hF2
     (fun e he hp => by
       have he' : e < R := by omega
       rw [Q2 12 e (by norm_num) (by omega) he'] at hp
@@ -471,8 +471,8 @@ theorem roundBody_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB
     fun f u hf hc hu => by rw [hv3 f u hf hu, ite_eq_right (fun hh => hc hh.2)]
   have hF3 := hF2.congr f23
   -- the root step
-  obtain ⟨c4, k4, e4, hk4, m4, s4, r24⟩ := rootS_exec (P := P) hw3 hR3 hAW hF3
-    (by rw [f23 8 0 (by norm_num) (by unfold CPF; omega) hR0, T8 0 hR0]; exact F6)
+  obtain ⟨c4, k4, e4, hk4, m4, s4, r24⟩ := rootS_exec hw3 hR3 hAW hF3
+    (by rw [f23 8 0 (by norm_num) (by decide) hR0, T8 0 hR0]; exact F6)
   have hR4 := hR3.of_same s4 (by simp [Prot])
   -- the region pass
   have n23 : c3.nreg 60023 = c.nreg 60023 := by
@@ -483,13 +483,13 @@ theorem roundBody_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB
     rw [nreg_of_noWr e4 w10, nreg_of_noWr e3 w7, nreg_of_noWr e2 w4, nreg_of_noWr e1 w1]
   have n23' : c4.nreg 60023 = c.nreg 60023 := by rw [nreg_of_noWr e4 w11, n23]
   have g8 : ∀ u, u < R → fv c4.nmem A R 8 u = top u := fun u hu => by
-    rw [m4, f23 8 u (by norm_num) (by unfold CPF; omega) hu, T8 u hu]
+    rw [m4, f23 8 u (by norm_num) (by decide) hu, T8 u hu]
   have g9 : ∀ u, u < R → fv c4.nmem A R 9 u = best u := fun u hu => by
-    rw [m4, f23 9 u (by norm_num) (by unfold CPF; omega) hu, T9 u hu]
+    rw [m4, f23 9 u (by norm_num) (by decide) hu, T9 u hu]
   have gQ : ∀ f u, f < 19 → ¬ CPF f → 11 ≤ f → u < R → fv c4.nmem A R f u = tv c.nmem A R f u :=
     fun f u hf hc hf' hu => by rw [m4, f23 f u hf hc hu, Q2 f u hf (by omega) hu]
   have g4 : ∀ u, u < R → fv c4.nmem A R 4 u = pch u := fun u hu => by
-    rw [m4, f23 4 u (by norm_num) (by unfold CPF; omega) hu, S2 4 u (by simp) hu]
+    rw [m4, f23 4 u (by norm_num) (by decide) hu, S2 4 u (by simp) hu]
   obtain ⟨c5, k5, e5, hk5, hw5, hf5, r23, hv5⟩ := rpS_exec (P := P) e4.wb_right hR4 hAW
     (fun r hr htr ha => by
       rw [g8 r hr] at htr; rw [g9 r hr]; exact (F2 r hr htr).1)

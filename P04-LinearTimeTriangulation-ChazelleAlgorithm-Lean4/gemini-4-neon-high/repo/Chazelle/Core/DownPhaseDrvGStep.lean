@@ -59,7 +59,6 @@ section exec
 
 variable {O : OracleIface} {P : Polygon} {W : ℕ} {R : RData}
 
-set_option maxHeartbeats 4000000 in
 /-- **One piece**: computed, then merged into the accumulated chain (or becoming it). -/
 theorem pcS_exec {sp sM : Stmt} {κP κs : ℕ} {κ : ℕ → ℕ}
     (hsp : PcMeets O sp κP)
@@ -126,22 +125,22 @@ theorem pcS_exec {sp sM : Stmt} {κP κs : ℕ} {κ : ℕ → ℕ}
         · exact E₁.r204
       exact ⟨d₂, k₂, e₂, hk₂, v10, v11, v12, v13, v22, m₂, exec_frameM e₂ (by decide)⟩
     have fr₂ : Frame drvBands d₁ d₂ k₂ := frame_band (fun q hq => by
-      simp only [Bool.or_eq_true, decide_eq_true_eq] at hq; simp only [bandOf, bDownDrv]; omega)
+      simp at hq; simp [bandOf, bDownDrv]; omega)
       g₂ m₂ k₂
     have hA₂ : d₂.nreg ALLOC = d₁.nreg ALLOC := fr₂.2.2.2.2.2.1.antisymm' (by
       have := fr₂.2.2.2.2.2.2; have := g₂.1 ALLOC (by decide); omega)
     refine ⟨d₂, k₀ + (k₀' + (k₂ + 1)), .seq e₀ (.seq e₀' (.ifLtN_true (by
       rw [r22, f0, E₁.r230]; omega) e₂)), by unfold pcB; omega, E₁.keep (fun q hq => g₂.1 q (by
       obtain ⟨-, -, b3, b4⟩ := envRegs_band q hq
-      simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega))
+      simp; omega))
       (fun a ha => by rw [m₂]) (by omega), ?_, fun q hq hq' => ?_, ?_⟩
-    · simp only [↓reduceIte, Nat.zero_add]
+    · simp
       refine ⟨v22, v12, v13, by rw [v10, hA₂]; exact q4.1, by rw [v10]; have := hE.alloc; omega,
         by rw [v11]; have := hE.alloc; omega, fun C hP hs hm => ?_⟩
       obtain ⟨r1, N, r2, r3⟩ := q5 C hP hs hm
       rw [v10, v11, hA₂, m₂]
       exact ⟨Robust.imp r1 fun _ h => ⟨h.1, h.2.2, h.2.1⟩, N, r2, r3⟩
-    · rw [g₂.1 q (by simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega)]
+    · rw [g₂.1 q (by simp; omega)]
       exact q1 q hq (by omega)
     · have := fr₁.trans fr₂
       rw [Finset.union_self] at this
@@ -162,20 +161,19 @@ theorem pcS_exec {sp sM : Stmt} {κP κs : ℕ} {κ : ℕ → ℕ}
         exact r41
       exact ⟨d₂, k₂, e₂, hk₂, v14, v15, v16, m₂, exec_frameM e₂ (by decide)⟩
     have fr₂ : Frame drvBands d₁ d₂ k₂ := frame_band (fun q hq => by
-      simp only [decide_eq_true_eq] at hq; simp only [bandOf, bDownDrv]; omega) g₂ m₂ k₂
+      simp at hq; simp [bandOf, bDownDrv]; omega) g₂ m₂ k₂
     have hA₂ : d₂.nreg ALLOC = d₁.nreg ALLOC := g₂.1 ALLOC (by decide)
     have E₂ : REnv R d₂ := E₁.keep (fun q hq => g₂.1 q (by
       obtain ⟨-, -, b3, -⟩ := envRegs_band q hq
-      simp only [decide_eq_false_iff_not]; omega)) (fun a ha => by rw [m₂]) (by omega)
+      simp; omega)) (fun a ha => by rw [m₂]) (by omega)
     have A₂ : AccOK P R d₂ s γ := (A.keep fr₁ fun q hq => q1 q (by
       rcases hq with h | h | h | h | h <;> subst h <;> simp [bandOf, bDownDrv])
       (by omega)).keep fr₂ fun q hq => g₂.1 q (by
-        simp only [decide_eq_false_iff_not]; omega)
+        simp; omega)
     -- the two chains
     let C1 : Chain := ⟨R.H.poly (Qof P), 0, s, hs, by rw [hNPn]; omega⟩
     let C2 : Chain := ⟨R.H.poly (Qof P), s, m, hm1, by rw [hNPn]; omega⟩
-    have hlen : C1.m + C2.m + 1 ≤ C1.P.n := by
-      show s + m + 1 ≤ (R.H.poly (Qof P)).n; rw [hNPn]; exact hsm
+    have hlen : C1.m + C2.m + 1 ≤ C1.P.n := by linarith
     obtain ⟨hd1R, N1, hN1, hc1⟩ := A₂.desc C1 rfl rfl rfl
     obtain ⟨hd2R, N2, hN2, hc2⟩ := q5 C2 rfl rfl rfl
     -- the junction and the degree
@@ -243,7 +241,7 @@ theorem pcS_exec {sp sM : Stmt} {κP κs : ℕ} {κ : ℕ → ℕ}
       subst hC
       rw [w10]
       exact ⟨wR, N, wN, wc⟩
-    · rw [wq q hq (by omega), g₂.1 q (by simp only [decide_eq_false_iff_not]; omega)]
+    · rw [wq q hq (by omega), g₂.1 q (by simp; omega)]
       exact q1 q hq (by omega)
     · have := (fr₁.trans fr₂).trans (fr₃.mono mgBands_subset (le_refl _))
       rw [Finset.union_self, Finset.union_self] at this

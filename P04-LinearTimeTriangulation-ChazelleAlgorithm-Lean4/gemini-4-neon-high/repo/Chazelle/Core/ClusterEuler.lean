@@ -73,10 +73,8 @@ theorem OK.surj (hR : R.OK) {h : ℕ} (hh : h < R.n) : ∃ i, i < R.n ∧ R.q i 
     rw [Finset.card_image_of_injOn, Finset.card_range]
     intro i hi j hj hij
     exact hR.q_inj i (Finset.mem_range.mp hi) j (Finset.mem_range.mp hj) hij
-  have heq := Finset.eq_of_subset_of_card_le hsub (by rw [hcard, Finset.card_range])
-  have : h ∈ (Finset.range R.n).image R.q := by rw [heq]; exact Finset.mem_range.mpr hh
-  obtain ⟨i, hi, hqi⟩ := Finset.mem_image.mp this
-  exact ⟨i, Finset.mem_range.mp hi, hqi⟩
+  have heq := Finset.eq_of_subset_of_card_le hsub (by grind)
+  grind
 
 open Classical in
 /-- The position of a node in the queue. -/
@@ -151,7 +149,7 @@ theorem OK.anc_antisymm (hR : R.OK) {g h : ℕ} (hh : h < R.n) (hg : g < R.n) (h
   have := hR.pos_le_of_anc hg h2
   have e1 := (hR.pos_spec hg).2
   have e2 := (hR.pos_spec hh).2
-  rw [← e1, ← e2, show R.pos g = R.pos h by omega]
+  grind
 
 /-- The root is an ancestor of every node. -/
 theorem OK.anc_root (hR : R.OK) {h : ℕ} (hh : h < R.n) : R.Anc R.root h := by
@@ -180,7 +178,7 @@ theorem OK.sub_eq (hR : R.OK) {g : ℕ} (hg : g < R.n) :
     R.sub g = insert g ((R.ch g).biUnion R.sub) := by
   classical
   ext h
-  simp only [sub, ch, Finset.mem_insert, Finset.mem_biUnion, Finset.mem_filter, Finset.mem_range]
+  simp [sub, ch, Finset.mem_biUnion, Finset.mem_filter, Finset.mem_range]
   constructor
   · rintro ⟨hh, hgh⟩
     by_cases heq : h = g
@@ -206,7 +204,7 @@ theorem OK.sub_eq (hR : R.OK) {g : ℕ} (hg : g < R.n) :
           have hup : R.up h = R.par h := by simp [up, hr]
           by_cases hpg : R.par h = g
           · exact ⟨h, ⟨hh, hr, hpg⟩, hh, anc_refl h⟩
-          · obtain ⟨c, hc, -, hch⟩ := ih (R.up h) (hR.up_lt hh) hm (by rw [hup]; exact hpg)
+          · obtain ⟨c, hc, -, hch⟩ := ih (R.up h) (hR.up_lt hh) hm (by omega)
             exact ⟨c, hc, hh, hch.trans (anc_up h)⟩
       exact key m h hh hm heq
   · rintro (rfl | ⟨c, ⟨hc, hcr, hpc⟩, hh, hch⟩)
@@ -221,7 +219,7 @@ theorem OK.sub_disjoint (hR : R.OK) {g c c' : ℕ} (hc : c ∈ R.ch g) (hc' : c'
   classical
   rw [Finset.disjoint_left]
   intro h h1 h2
-  simp only [sub, ch, Finset.mem_filter, Finset.mem_range] at h1 h2 hc hc'
+  simp [sub, ch, Finset.mem_filter, Finset.mem_range] at h1 h2 hc hc'
   -- both `c` and `c'` are ancestors of `h`, so one is an ancestor of the other
   have key : ∀ m m' h, R.up^[m] h = c → R.up^[m'] h = c' → R.Anc c c' ∨ R.Anc c' c := by
     intro m m' h hm hm'
@@ -243,17 +241,16 @@ theorem OK.sub_disjoint (hR : R.OK) {g c c' : ℕ} (hc : c ∈ R.ch g) (hc' : c'
     rw [hup y hy hyr hpy] at h1
     have h2 : R.Anc g x := by rw [← hup x hx hxr hpx]; exact anc_up x
     have hgn : g < R.n := by rw [← hpx]; exact (hR.par_spec hx hxr).1
-    have hxg : x = g := hR.anc_antisymm hgn hx h1 h2
+    have hxg := hR.anc_antisymm hgn hx h1 h2
     have hl := hR.par_spec hx hxr
     rw [hpx, ← hxg] at hl
     omega
   rcases key m m' h hm hm' with h3 | h3
-  · exact hne (hchild c c' hc.1 hc'.1 hc.2.1 hc'.2.1 hc.2.2 hc'.2.2 h3)
-  · exact hne (hchild c' c hc'.1 hc.1 hc'.2.1 hc.2.1 hc'.2.2 hc.2.2 h3).symm
+  all_goals grind
 
 /-- A child comes after its parent in the queue. -/
 theorem OK.pos_ch (hR : R.OK) {g c : ℕ} (hc : c ∈ R.ch g) : R.pos g < R.pos c := by
-  simp only [ch, Finset.mem_filter, Finset.mem_range] at hc
+  simp [ch, Finset.mem_filter, Finset.mem_range] at hc
   have := hR.par_spec hc.1 hc.2.1
   rw [hc.2.2] at this
   exact this.2
@@ -261,7 +258,7 @@ theorem OK.pos_ch (hR : R.OK) {g c : ℕ} (hc : c ∈ R.ch g) : R.pos g < R.pos 
 /-- A node is not a descendant of its own children. -/
 theorem OK.notMem_sub_ch (hR : R.OK) {g c : ℕ} (hc : c ∈ R.ch g) : g ∉ R.sub c := by
   intro hg
-  simp only [sub, Finset.mem_filter, Finset.mem_range] at hg
+  simp [sub, Finset.mem_filter, Finset.mem_range] at hg
   have := hR.pos_le_of_anc hg.1 hg.2
   have := hR.pos_ch hc
   omega
@@ -274,7 +271,7 @@ theorem OK.card_sub (hR : R.OK) {g : ℕ} (hg : g < R.n) :
   · omega
   · intro c hc c' hc' hne
     exact hR.sub_disjoint hc hc' hne
-  · simp only [Finset.mem_biUnion, not_exists, not_and]
+  · simp [Finset.mem_biUnion, not_exists]
     intro c hc
     exact hR.notMem_sub_ch hc
 
@@ -283,7 +280,7 @@ theorem OK.card_sub_root (hR : R.OK) : (R.sub R.root).card = R.n := by
   classical
   have : R.sub R.root = Finset.range R.n := by
     ext h
-    simp only [sub, Finset.mem_filter, Finset.mem_range, and_iff_left_iff_imp]
+    simp [sub, Finset.mem_filter, Finset.mem_range, and_iff_left_iff_imp]
     exact fun hh => hR.anc_root hh
   rw [this, Finset.card_range]
 
@@ -300,10 +297,10 @@ theorem SizeInv.init {sz : ℕ → ℕ} (h : ∀ g, g < R.n → sz g = 1) (hR : 
   intro g hg
   have hempty : (R.ch g).filter (fun c => R.n ≤ R.pos c) = ∅ := by
     refine Finset.filter_false_of_mem (fun c hc => ?_)
-    simp only [ch, Finset.mem_filter, Finset.mem_range] at hc
+    simp [ch, Finset.mem_filter, Finset.mem_range] at hc
     have := (hR.pos_spec hc.1).1
     omega
-  rw [h g hg, hempty, Finset.sum_empty]; rfl
+  simp_all
 
 /-- At an entry, the size array holds the true size. -/
 theorem SizeInv.eq_card (hR : R.OK) {sz : ℕ → ℕ} {i : ℕ} (hS : R.SizeInv sz (i + 1))
@@ -323,44 +320,31 @@ theorem SizeInv.step (hR : R.OK) {sz : ℕ → ℕ} {i : ℕ} (hS : R.SizeInv sz
   have hq := hR.q_lt i hi
   have hr : R.q i ≠ R.root := by
     intro h; have := hR.q_inj i hi 0 hR.n_pos h; omega
-  have hpos : R.pos (R.q i) = i := hR.pos_q hi
+  have hpos := hR.pos_q hi
   intro g hg
   have hch : ∀ c, c ∈ (R.ch g).filter (fun c => i ≤ R.pos c) ↔
       c ∈ (R.ch g).filter (fun c => i + 1 ≤ R.pos c) ∨ (c = R.q i ∧ R.par (R.q i) = g) := by
     intro c
-    simp only [Finset.mem_filter, ch, Finset.mem_range]
+    simp [Finset.mem_filter, ch, Finset.mem_range]
     constructor
     · rintro ⟨⟨hc, hcr, hpc⟩, hic⟩
       by_cases hci : R.pos c = i
       · right
         have := (hR.pos_spec hc).2
         rw [hci] at this
-        exact ⟨this.symm, by rw [this]; exact hpc⟩
-      · exact Or.inl ⟨⟨hc, hcr, hpc⟩, by omega⟩
-    · rintro (⟨⟨hc, hcr, hpc⟩, hic⟩ | ⟨rfl, hpg⟩)
-      · exact ⟨⟨hc, hcr, hpc⟩, by omega⟩
-      · exact ⟨⟨hq, hr, hpg⟩, by omega⟩
+        simp_all
+      · omega
+    · grind
   by_cases hpg : R.par (R.q i) = g
   · subst hpg
     rw [Function.update_self, hS _ hg, hS.eq_card hR hi]
     have hset : (R.ch (R.par (R.q i))).filter (fun c => i ≤ R.pos c) =
         insert (R.q i) ((R.ch (R.par (R.q i))).filter (fun c => i + 1 ≤ R.pos c)) := by
       ext c; rw [hch c, Finset.mem_insert]; tauto
-    rw [hset, Finset.sum_insert]
-    · ring
-    · simp only [Finset.mem_filter]; omega
+    grind
   · rw [Function.update_of_ne (Ne.symm hpg), hS _ hg]
     congr 1
-    refine Finset.sum_congr ?_ (fun _ _ => rfl)
-    ext c
-    rw [hch c]
-    constructor
-    · intro h
-      exact Or.inl h
-    · intro h
-      rcases h with h | h
-      · exact h
-      · exact absurd h.2 hpg
+    simp_all
 
 /-- At the end of the size loop, the sizes are the true sizes. -/
 theorem SizeInv.final (hR : R.OK) {sz : ℕ → ℕ} (hS : R.SizeInv sz 1) {g : ℕ} (hg : g < R.n) :
@@ -375,10 +359,7 @@ theorem mem_ch {g x : ℕ} : x ∈ R.ch g ↔ x < R.n ∧ x ≠ R.root ∧ R.par
   simp [ch]
 
 /-- A subtree has at most `n` nodes. -/
-theorem card_sub_le (g : ℕ) : (R.sub g).card ≤ R.n := by
-  classical
-  unfold sub
-  exact (Finset.card_filter_le _ _).trans (by rw [Finset.card_range])
+theorem card_sub_le (g : ℕ) : (R.sub g).card ≤ R.n := by grind [sub]
 
 /-- During the size loop, sizes are at most the true sizes. -/
 theorem SizeInv.le (hR : R.OK) {sz : ℕ → ℕ} {i : ℕ} (hS : R.SizeInv sz i) {g : ℕ}
@@ -449,7 +430,7 @@ theorem PreInv.step (hR : R.OK) {pre slot : ℕ → ℕ} {i : ℕ} (hP : R.PreIn
   rw [hposc, ← hp_def] at hpp
   rw [← hp_def] at hpn
   have hpq : R.q (R.pos p) = p := (hR.pos_spec hpn).2
-  have hpc : p ≠ c := fun h => by rw [h] at hpp; omega
+  have hpc : p ≠ c := by grind
   -- facts about processed entries
   have hne : ∀ j, j < i → R.q j ≠ c := by
     intro j hj h; have := hR.q_inj j (by omega) i hi h; omega
@@ -470,11 +451,7 @@ theorem PreInv.step (hR : R.OK) {pre slot : ℕ → ℕ} {i : ℕ} (hP : R.PreIn
       have hb := hP.bound (R.pos p) hpp
       rw [hpq] at hb
       have hcp : c ∈ R.ch p := mem_ch.mpr ⟨hcn, hcr, rfl⟩
-      have hsub : insert c ((R.ch p).filter (fun x => R.pos x < i)) ⊆ R.ch p := by
-        intro x hx
-        rcases Finset.mem_insert.mp hx with rfl | hx
-        · exact hcp
-        · exact (Finset.mem_filter.mp hx).1
+      have hsub : insert c ((R.ch p).filter (fun x => R.pos x < i)) ⊆ R.ch p := by grind
       have hsum := Finset.sum_le_sum_of_subset (f := fun x => (R.sub x).card) hsub
       rw [Finset.sum_insert (fun h => by
         rw [Finset.mem_filter, hposc] at h; exact lt_irrefl _ h.2)] at hsum
@@ -494,16 +471,12 @@ theorem PreInv.step (hR : R.OK) {pre slot : ℕ → ℕ} {i : ℕ} (hP : R.PreIn
           constructor
           · rintro ⟨⟨hx, hxr, hxp⟩, hxi⟩
             rcases Nat.lt_succ_iff_lt_or_eq.mp hxi with hxi | hxi
-            · exact Or.inr ⟨⟨hx, hxr, hxp⟩, hxi⟩
+            · omega
             · left
               have := (hR.pos_spec hx).2
               rw [hxi] at this; exact this.symm
-          · rintro (rfl | ⟨hx, hxi⟩)
-            · exact ⟨⟨hcn, hcr, by rw [hjp]⟩, by omega⟩
-            · exact ⟨hx, by omega⟩
-        rw [hset, hjp, Function.update_self, Finset.sum_insert (fun h => by
-          rw [Finset.mem_filter, hposc] at h; exact lt_irrefl _ h.2), hslot_p]
-        ring
+          · grind
+        grind
       · have hset : (R.ch (R.q j)).filter (fun x => R.pos x < i + 1) =
             (R.ch (R.q j)).filter (fun x => R.pos x < i) := by
           ext x
@@ -517,15 +490,11 @@ theorem PreInv.step (hR : R.OK) {pre slot : ℕ → ℕ} {i : ℕ} (hP : R.PreIn
               obtain ⟨hxn, -, hxp⟩ := mem_ch.mp hx
               have := (hR.pos_spec hxn).2
               rw [hxi] at this
-              exact hjp (by rw [← hxp, ← this])
-          · rintro ⟨hx, hxi⟩; exact ⟨hx, by omega⟩
+              exact hjp (by grind)
+          · grind
         rw [hset, Function.update_of_ne hjp]
         exact hP.slotEq j hj
-    · -- the new entry
-      rw [hji, Function.update_self, Function.update_self]
-      have hempty : (R.ch c).filter (fun x => R.pos x < i + 1) = ∅ :=
-        Finset.filter_false_of_mem (fun x hx => by have := hchild_pos x hx; omega)
-      rw [hempty, Finset.sum_empty]; rfl
+    · simp_all
   · -- nesting
     rcases Nat.lt_succ_iff_lt_or_eq.mp hj with hj | hji
     · obtain ⟨n1, n2⟩ := hP.nest j hj0 hj
@@ -535,16 +504,11 @@ theorem PreInv.step (hR : R.OK) {pre slot : ℕ → ℕ} {i : ℕ} (hP : R.PreIn
           have := hR.q_inj j (by omega) 0 hR.n_pos h'; omega)).2
         rw [h, hposc, hR.pos_q (by omega)] at this
         omega
-      rw [pre_old j hj, Function.update_of_ne hqp]
-      refine ⟨n1, ?_⟩
-      rw [Function.update_of_ne hqp]
-      by_cases hjp : R.par (R.q j) = p
-      · rw [hjp, Function.update_self]; rw [hjp] at n2; omega
-      · rw [Function.update_of_ne hjp]; exact n2
+      grind
     · rw [hji, Function.update_self, Function.update_of_ne hpc, Function.update_of_ne hpc,
         Function.update_self]
       constructor
-      · rw [hslot_p]; omega
+      · omega
       · exact le_refl _
   · -- disjointness
     have hcase : ∀ j j', 0 < j → j < i → j' = i → R.par (R.q j) = R.par (R.q j') →
@@ -560,9 +524,9 @@ theorem PreInv.step (hR : R.OK) {pre slot : ℕ → ℕ} {i : ℕ} (hP : R.PreIn
       rcases Nat.lt_succ_iff_lt_or_eq.mp hj' with hj' | hji'
     · rw [pre_old j hj, pre_old j' hj']
       exact hP.disj j j' hj0 hj hj0' hj' hjj' hpar
-    · exact Or.inl (hcase j j' hj0 hj hji' hpar)
-    · exact Or.inr (hcase j' j hj0' hj' hji hpar.symm)
-    · exact absurd (hji.trans hji'.symm) hjj'
+    · simp_all
+    · simp_all
+    · omega
 
 section final
 
@@ -571,7 +535,7 @@ variable {pre slot : ℕ → ℕ}
 theorem one_le_card_sub {g : ℕ} (hg : g < R.n) : 1 ≤ (R.sub g).card := by
   classical
   refine Finset.card_pos.mpr ⟨g, ?_⟩
-  simp only [sub, Finset.mem_filter, Finset.mem_range]
+  simp [sub, Finset.mem_filter, Finset.mem_range]
   exact ⟨hg, anc_refl g⟩
 
 /-- At the end, every next free slot is at the end of the interval. -/
@@ -635,11 +599,11 @@ theorem OK.exists_ch_anc (hR : R.OK) {p g : ℕ} (hg : g < R.n) (hpg : R.Anc p g
   classical
   have hpn : p < R.n := by obtain ⟨m, rfl⟩ := hpg; exact hR.iterate_up_lt m hg
   have hmem : g ∈ R.sub p := by
-    simp only [sub, Finset.mem_filter, Finset.mem_range]; exact ⟨hg, hpg⟩
+    simp [sub, Finset.mem_filter, Finset.mem_range]; exact ⟨hg, hpg⟩
   rw [hR.sub_eq hpn, Finset.mem_insert, Finset.mem_biUnion] at hmem
   rcases hmem with h | ⟨c, hc, hgc⟩
   · exact absurd h.symm hne
-  · simp only [sub, Finset.mem_filter, Finset.mem_range] at hgc
+  · simp [sub, Finset.mem_filter, Finset.mem_range] at hgc
     exact ⟨c, hc, hgc.2⟩
 
 /-- The key step of the disjointness of unrelated nodes (the later one's parent). -/
@@ -652,7 +616,7 @@ theorem PreInv.disj_step (hR : R.OK) (hP : R.PreInv pre slot R.n) {g h : ℕ} (h
   have hr : h ≠ R.root := fun hr => hhg (hr ▸ hR.anc_root hg)
   obtain ⟨hpn, hpp⟩ := hR.par_spec hh hr
   have hup : R.up h = R.par h := by simp [up, hr]
-  have hph : R.Anc (R.par h) h := hup ▸ anc_up h
+  have hph := hup ▸ anc_up h
   obtain ⟨nh1, nh2⟩ := hP.nest_final hR hh hr
   have hσh := one_le_card_sub (R := R) hh
   have hσg := one_le_card_sub (R := R) hg
@@ -662,7 +626,7 @@ theorem PreInv.disj_step (hR : R.OK) (hP : R.PreInv pre slot R.n) {g h : ℕ} (h
   · have hpne : R.par h ≠ g := fun h' => hgp (h' ▸ anc_refl _)
     obtain ⟨c, hc, hcg⟩ := hR.exists_ch_anc hg hpg hpne
     obtain ⟨hcn, hcr, hcp⟩ := mem_ch.mp hc
-    have hch : c ≠ h := fun h' => hhg (h' ▸ hcg)
+    have hch : c ≠ h := by grind
     -- `c` and `h` are distinct children of `p`
     obtain ⟨pcn, pcq⟩ := hR.pos_spec hcn
     obtain ⟨phn, phq⟩ := hR.pos_spec hh
@@ -672,7 +636,7 @@ theorem PreInv.disj_step (hR : R.OK) (hP : R.PreInv pre slot R.n) {g h : ℕ} (h
       · exact h0
     have hh0 : 0 < R.pos h := by omega
     have hd := hP.disj (R.pos c) (R.pos h) hc0 pcn hh0 phn
-      (fun e => hch (by rw [← pcq, ← phq, e])) (by rw [pcq, phq, hcp])
+      (fun e => hch (by grind)) (by grind)
     rw [pcq, phq] at hd
     obtain ⟨a1, a2⟩ := hP.anc_le hR hg hcg
     omega
@@ -713,7 +677,7 @@ theorem PreInv.anc_iff (hR : R.OK) (hP : R.PreInv pre slot R.n) {g h : ℕ} (hg 
   · rintro ⟨h1, h2⟩
     by_contra hgh
     by_cases hhg : R.Anc h g
-    · have hne : h ≠ g := fun e => hgh (by rw [e]; exact anc_refl g)
+    · have hne : h ≠ g := fun e => hgh (by grind)
       have := hP.anc_lt hR hg hhg hne
       omega
     · have := hP.disj_unrel hR g h hg hh hgh hhg

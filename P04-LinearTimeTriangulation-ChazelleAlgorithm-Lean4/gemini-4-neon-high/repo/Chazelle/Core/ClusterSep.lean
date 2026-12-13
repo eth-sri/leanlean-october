@@ -61,17 +61,13 @@ theorem exists_label' (hM : M.Planar) (δ : V → D) (hδ : ∀ v, M.vert (δ v)
     · by_cases h1 : e = d
       · subst h1; exact absurd hxd (T.face_notMem_cross hM hd)
       · by_cases h2 : e = M.opp d
-        · subst h2; left; rw [M.opp_opp]; exact hdf
+        · subst h2; left; rwa [M.opp_opp]
         · exact Or.inr ⟨d, hd, hdf, T.cross_closed (T.mem_Sd.mpr ⟨he, h1, h2⟩) hxd⟩
-  have hmem : M.face (δ v) ∈ U :=
+  have hmem :=
     mem_of_eqvGen (M.faceRel T.coDarts) U hstep
       (fun x y hxy hy => hstep y x (faceRel_opp T.coDarts_oppClosed hxy) hy)
       (T.eqvGen_faceRel_coDarts hM.1 f (M.face (δ v))) (Or.inl rfl)
-  rcases hmem with h | h
-  · exact absurd h hfv
-  · exact h
-
-omit [DecidableEq F] in
+  grind
 /-- The label of a vertex is unique. -/
 theorem label_unique' (hM : M.Planar) {d d' : D} (hd : d ∈ T.coDarts) (hd' : d' ∈ T.coDarts)
     (hf : M.face d' = M.face d) {g : F} (hg : g ∈ T.cross d) (hg' : g ∈ T.cross d') : d = d' :=
@@ -167,21 +163,13 @@ theorem coDarts_eq (hM : M.Planar) : T.coDarts = C.treeDarts := by
       Finset.card_univ]
     omega
   have hco := T.card_coDarts hM
-  have hF : 0 < Fintype.card F := Fintype.card_pos_iff.mpr ⟨C.r0⟩
+  have hF := Fintype.card_pos_iff.mpr ⟨C.r0⟩
   exact (Finset.eq_of_subset_of_card_le hsub (by omega)).symm
 
 theorem mem_coDarts_iff (hM : M.Planar) {e : D} :
     e ∈ T.coDarts ↔ ∃ g, g ≠ C.r0 ∧ (e = C.fpar g ∨ e = M.opp (C.fpar g)) := by
   rw [C.coDarts_eq hM]
-  unfold treeDarts
-  simp only [Finset.mem_union, Finset.mem_image, Finset.mem_erase, Finset.mem_univ, and_true]
-  constructor
-  · rintro (⟨g, hg, rfl⟩ | ⟨g, hg, rfl⟩)
-    · exact ⟨g, hg, Or.inl rfl⟩
-    · exact ⟨g, hg, Or.inr rfl⟩
-  · rintro ⟨g, hg, rfl | rfl⟩
-    · exact Or.inl ⟨g, hg, rfl⟩
-    · exact Or.inr ⟨g, hg, rfl⟩
+  grind [treeDarts]
 
 /-- **The side entered through a parent dart is the subtree below it.** -/
 theorem cross_fpar (hM : M.Planar) {g : F} (hg : g ≠ C.r0) (h : F) :
@@ -196,31 +184,28 @@ theorem cross_fpar (hM : M.Planar) {g : F} (hg : g ≠ C.r0) (h : F) :
       obtain ⟨he1, hne1, hne2⟩ := T.mem_Sd.mp he
       obtain ⟨x', hx'0, rfl | rfl⟩ := (C.mem_coDarts_iff hM).mp he1
       · -- crossing down the parent dart of `x'`
-        have hx'g : x' ≠ g := fun h => hne1 (by rw [h])
+        have hx'g : x' ≠ g := by grind
         show C.IsDesc _ g
-        rw [C.head x' hx'0, C.isDesc_parent_iff hx'g, C.parent_of_ne hx'0]
-        exact hx
+        rwa [C.head x' hx'0, C.isDesc_parent_iff hx'g, C.parent_of_ne hx'0]
       · -- crossing up to the parent
-        have hx'g : x' ≠ g := fun h => hne2 (by rw [h])
+        have hx'g : x' ≠ g := by grind
         show C.IsDesc _ g
-        simp only [Set.mem_ofPred_eq] at hx
+        simp [Set.mem_ofPred_eq] at hx
         rw [C.head x' hx'0, C.isDesc_parent_iff hx'g, C.parent_of_ne hx'0] at hx
-        rw [M.opp_opp]
-        exact hx
+        rwa [M.opp_opp]
     · rintro x y ⟨e, he, rfl, rfl⟩ hy
       obtain ⟨he1, hne1, hne2⟩ := T.mem_Sd.mp he
       obtain ⟨x', hx'0, rfl | rfl⟩ := (C.mem_coDarts_iff hM).mp he1
       · have hx'g : x' ≠ g := fun h => hne1 (by rw [h])
         show C.IsDesc _ g
-        simp only [Set.mem_ofPred_eq] at hy
+        simp [Set.mem_ofPred_eq] at hy
         rw [C.head x' hx'0, C.isDesc_parent_iff hx'g, C.parent_of_ne hx'0] at hy
         exact hy
       · have hx'g : x' ≠ g := fun h => hne2 (by rw [h])
         show C.IsDesc _ g
-        simp only [Set.mem_ofPred_eq] at hy
+        simp [Set.mem_ofPred_eq] at hy
         rw [M.opp_opp] at hy
-        rw [C.head x' hx'0, C.isDesc_parent_iff hx'g, C.parent_of_ne hx'0]
-        exact hy
+        rwa [C.head x' hx'0, C.isDesc_parent_iff hx'g, C.parent_of_ne hx'0]
   · -- every descendant reaches `g` along parent darts other than `fpar g`
     rintro ⟨n, hn⟩
     induction n generalizing h with
@@ -245,8 +230,7 @@ theorem cross_fpar (hM : M.Planar) {g : F} (hg : g ≠ C.r0) (h : F) :
             rw [heq]; exact C.head g hg
           have l1 := C.lev g hg
           have l2 := C.lev h hh0
-          rw [← a1] at l1; rw [a2] at l2
-          omega
+          grind
       · exact (C.parent_of_ne hh0).symm
 
 /-- **The side entered through the opposite of a parent dart is the complement of the subtree.** -/

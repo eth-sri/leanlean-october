@@ -51,11 +51,7 @@ theorem kBody_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) 
   have hb : (j + 1) ^ 3 ≤ 8 * j ^ 3 := by nlinarith [sq_nonneg j, pow_pos (by omega : 0 < j) 2]
   have hsq : 0 ≤ j ^ 2 := Nat.zero_le _
   unfold kBody
-  exec_block
-  all_goals (try config_simp)
-  all_goals (try rw [h0, h1, h2, hone])
-  all_goals (try nlinarith)
-  all_goals (try (refine ⟨rfl, ?_, ?_⟩ <;> ring))
+  exec_block_grind
 
 theorem kS_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) {μ : ℕ}
     (hμ : c.nreg 60034 = μ) (hone : c.nreg 120011 = 1) (hW : 8 * μ + 8 ≤ W) :
@@ -72,8 +68,8 @@ theorem kS_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) {μ
     · omega
     · omega
     · refine ⟨rfl, by config_simp, by config_simp, by config_simp, fun r hr => ?_⟩
-      unfold BK3 at hr; simp only [decide_eq_false_iff_not] at hr
-      config_simp; simp only [upd_apply]; rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
+      unfold BK3 at hr; simp at hr
+      config_simp; simp [upd_apply]; rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
   let I : Config → Prop := fun d => WordsBounded W d ∧ d.nreg 60034 = μ ∧ d.nreg 120011 = 1 ∧
     ∃ j, 1 ≤ j ∧ d.nreg 60090 = j ∧ d.nreg 60091 = j ^ 2 ∧ d.nreg 60092 = j ^ 3 ∧
       (j = 1 ∨ (j - 1) ^ 3 < μ)
@@ -90,12 +86,12 @@ theorem kS_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) {μ
           j + 1, by omega, v0, v1, v2, Or.inr (by simpa using ht)⟩, ?_, Nat.zero_le _⟩
         rw [v0, d0]; omega) hI₁
   refine ⟨c₂, _, .seq e₁ e₂, ?_, exec_frameB (.seq e₁ e₂) hwr, by rw [b0]; exact hj1, ?_, ?_⟩
-  · rw [a0] at hk₂; omega
+  · omega
   · rw [b0]; rw [b2] at hn
     have : c₂.nreg 60034 = μ := by
       rw [(exec_frameB e₂ (B := BK3) (by decide)).1 _ (by decide), R₁ _ (by decide), hμ]
     rw [this] at hn; omega
-  · rw [b0]; exact hjm
+  · simp_all
 
 /-! ## The call -/
 
@@ -118,10 +114,9 @@ theorem card_fin_filter (n : ℕ) (p : ℕ → Prop) [DecidablePred p]
   simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and, Fin.valEmbedding_apply,
     Finset.mem_range]
   constructor
-  · rintro ⟨v, hv, rfl⟩; exact ⟨v.2, hv⟩
+  · grind
   · rintro ⟨h, hp⟩; exact ⟨⟨x, h⟩, hp, rfl⟩
 
-set_option maxHeartbeats 2000000 in
 open Classical in
 theorem clStage_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) {B : BookData}
     {Bh A : ℕ} (hBh : c.nreg 60071 = Bh) (hμ : c.nreg 60034 = B.N) (hE : c.nreg 60037 = B.E)
@@ -173,7 +168,7 @@ theorem clStage_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c
   obtain ⟨c₃, k₃, e₃, hk₃, post, F₃⟩ := clusterProg_meets P W c₂ e₂.wb_right
     ⟨hPW, by rw [r3]; exact kpos, by rw [r1, r3]; exact kcube, fun m' hm' => by
       rw [r0, r1, r2]
-      exact (hR m' (fun a ha => by rw [hm' a (by rw [A₂]; exact ha), m₂])).1⟩ hcost
+      exact (hR m' (fun a ha => by rw [hm' a (by omega), m₂])).1⟩ hcost
   beta_reduce at hk₃
   rw [r1, r2] at hk₃
   obtain ⟨p4, p5, p4', p5', pcard, pwalk, pclus⟩ := post

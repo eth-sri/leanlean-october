@@ -125,24 +125,23 @@ theorem sideS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 3 ≤ W)
       c'.nreg 180077 ≤ 1 ∧
       (c'.nreg 180077 = 1 ↔ 0 < sig d * (edgeXk C j k - (C.vertex k).1)) := by
   have lk : C.s + k < P.n := by omega
-  have lj : C.s + j < P.n := by omega
   by_cases hd : d = 0
   · subst hd
-    obtain ⟨c', k', e, hk', F, b, hb⟩ := testS_exec (P := P) hG hW (op := 0) (by omega)
+    obtain ⟨c', k', e, hk', F, b, hb⟩ := testS_exec hG hW (op := 0) (by omega)
       (x := .v 180035) (y := .e 180053 180035) (z := .v 180053) (d := 180077) (Or.inr (by omega))
       ⟨Or.inr (by omega), Or.inr (by omega)⟩ (Or.inr (by omega)) c hw
-      (by simp only [Src.pt, SymPt.Lt]; omega) (by simp only [Src.pt, SymPt.Lt]; omega)
-      (by simp only [Src.pt, SymPt.Lt]; omega)
-    simp only [Src.pt, SymPt.eval, SignTest, h35, h53] at hb
+      (by simp [Src.pt, SymPt.Lt]; omega) (by simp [Src.pt, SymPt.Lt]; omega)
+      (by simp [Src.pt, SymPt.Lt]; omega)
+    simp [Src.pt, SymPt.eval, SignTest, h35, h53] at hb
     rw [edgeXQ hC hsn hj hk, vtxQ hC hsn (by omega) lk] at hb
     refine ⟨c', k', e, hk', F, b, ?_⟩
     rw [hb, sig_zero, one_mul, sub_pos]
-  · obtain ⟨c', k', e, hk', F, b, hb⟩ := testS_exec (P := P) hG hW (op := 0) (by omega)
+  · obtain ⟨c', k', e, hk', F, b, hb⟩ := testS_exec hG hW (op := 0) (by omega)
       (x := .e 180053 180035) (y := .v 180035) (z := .v 180053) (d := 180077)
       ⟨Or.inr (by omega), Or.inr (by omega)⟩ (Or.inr (by omega)) (Or.inr (by omega)) c hw
-      (by simp only [Src.pt, SymPt.Lt]; omega) (by simp only [Src.pt, SymPt.Lt]; omega)
-      (by simp only [Src.pt, SymPt.Lt]; omega)
-    simp only [Src.pt, SymPt.eval, SignTest, h35, h53] at hb
+      (by simp [Src.pt, SymPt.Lt]; omega) (by simp [Src.pt, SymPt.Lt]; omega)
+      (by simp [Src.pt, SymPt.Lt]; omega)
+    simp [Src.pt, SymPt.eval, SignTest, h35, h53] at hb
     rw [edgeXQ hC hsn hj hk, vtxQ hC hsn (by omega) lk] at hb
     refine ⟨c', k', by unfold sideS; rw [ite_eq_right hd]; exact e, hk', F, b, ?_⟩
     rw [hb, sig_one hd]
@@ -157,23 +156,23 @@ theorem nearS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 3 ≤ W)
       (c'.nreg 180078 = 1 ↔ sig d * edgeXk C j k < sig d * edgeXk C b k) := by
   by_cases hd : d = 0
   · subst hd
-    obtain ⟨c', k', e, hk', F, b', hb'⟩ := testS_exec (P := P) hG hW (op := 0) (by omega)
+    obtain ⟨c', k', e, hk', F, b', hb'⟩ := testS_exec hG hW (op := 0) (by omega)
       (x := .e 180053 180035) (y := .e 180055 180035) (z := .v 180053) (d := 180078)
       ⟨Or.inr (by omega), Or.inr (by omega)⟩ ⟨Or.inr (by omega), Or.inr (by omega)⟩
       (Or.inr (by omega)) c hw
-      (by simp only [Src.pt, SymPt.Lt]; omega) (by simp only [Src.pt, SymPt.Lt]; omega)
-      (by simp only [Src.pt, SymPt.Lt]; omega)
-    simp only [Src.pt, SymPt.eval, SignTest, h35, h53, h55] at hb'
+      (by simp [Src.pt, SymPt.Lt]; omega) (by simp [Src.pt, SymPt.Lt]; omega)
+      (by simp [Src.pt, SymPt.Lt]; omega)
+    simp [Src.pt, SymPt.eval, SignTest, h35, h53, h55] at hb'
     rw [edgeXQ hC hsn hj hk, edgeXQ hC hsn hb hk] at hb'
     refine ⟨c', k', e, hk', F, b', ?_⟩
     rw [hb', sig_zero, one_mul, one_mul]
-  · obtain ⟨c', k', e, hk', F, b', hb'⟩ := testS_exec (P := P) hG hW (op := 0) (by omega)
+  · obtain ⟨c', k', e, hk', F, b', hb'⟩ := testS_exec hG hW (op := 0) (by omega)
       (x := .e 180055 180035) (y := .e 180053 180035) (z := .v 180053) (d := 180078)
       ⟨Or.inr (by omega), Or.inr (by omega)⟩ ⟨Or.inr (by omega), Or.inr (by omega)⟩
       (Or.inr (by omega)) c hw
-      (by simp only [Src.pt, SymPt.Lt]; omega) (by simp only [Src.pt, SymPt.Lt]; omega)
-      (by simp only [Src.pt, SymPt.Lt]; omega)
-    simp only [Src.pt, SymPt.eval, SignTest, h35, h53, h55] at hb'
+      (by simp [Src.pt, SymPt.Lt]; omega) (by simp [Src.pt, SymPt.Lt]; omega)
+      (by simp [Src.pt, SymPt.Lt]; omega)
+    simp [Src.pt, SymPt.eval, SignTest, h35, h53, h55] at hb'
     rw [edgeXQ hC hsn hj hk, edgeXQ hC hsn hb hk] at hb'
     refine ⟨c', k', by unfold nearS; rw [ite_eq_right hd]; exact e, hk', F, b', ?_⟩
     rw [hb', sig_one hd]
@@ -212,25 +211,24 @@ theorem candS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 3 ≤ W)
   obtain ⟨h0, h1, h11, h35⟩ := hS
   rcases hsj : scan C k (sig d) j with _ | b
   · rw [hsj] at hE
-    simp only [Enc] at hE
+    simp [Enc] at hE
     obtain ⟨c', k', e, hk', q52, q51, R⟩ : ∃ c' k', Exec P W
         (block [.copyN 180052 180050, .constN 180051 1]) c c' k' ∧ k' = 2 ∧
         c'.nreg 180052 = j ∧ c'.nreg 180051 = 1 ∧
         FrameB (fun r => decide (r = 180052 ∨ r = 180051)) c c' := by
-      exec_block
-      · omega
+      exec_block_auto
       · refine ⟨rfl, ?_, ?_, ⟨fun r hr => ?_, fun r _ => rfl, rfl, rfl, rfl⟩⟩
         · simp (disch := omega) only [Config.nreg_mk, Machine.upd_same, Machine.upd_other]
           exact h50
         · simp (disch := omega) only [Config.nreg_mk, Machine.upd_same, Machine.upd_other]
-        · simp only [decide_eq_false_iff_not, not_or] at hr
+        · simp at hr
           simp (disch := omega) only [Config.nreg_mk, Machine.upd_other]
     refine ⟨c', _, .ifLtN_true (by rw [hE, h11]; omega) e, by omega, sc_of_two (by omega)
       (by omega) R, by rw [R.1 _ (by decide), h50], ?_⟩
-    simp only [upd1, Enc]
+    simp [upd1, Enc]
     exact ⟨q51, q52⟩
   · rw [hsj] at hE
-    simp only [Enc] at hE
+    simp [Enc] at hE
     obtain ⟨hf, hb⟩ := hE
     have hbm := hsc b hsj
     have e₁ := Exec.addN (P := P) hw 180055 180000 180052 (by rw [h0, hb]; have := hw.1 180055; omega)
@@ -238,7 +236,7 @@ theorem candS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 3 ≤ W)
       with hc₁
     have R₁ : ∀ r, r ≠ 180055 → c₁.nreg r = c.nreg r := fun r hr => by rw [hc₁]; simp [hr]
     have q55 : c₁.nreg 180055 = C.s + b := by rw [hc₁]; simp [h0, hb]
-    obtain ⟨c₂, k₂, e₂, hk₂, F₂, bit₂, t₂⟩ := nearS_exec (P := P) (d := d) hG hW hC hsn hj hbm hk
+    obtain ⟨c₂, k₂, e₂, hk₂, F₂, bit₂, t₂⟩ := nearS_exec (d := d) hG hW hC hsn hj hbm hk
       c₁ e₁.wb_right (by rw [R₁ _ (by decide), h35]) (by rw [R₁ _ (by decide), h53]) q55
     have k11 : c₂.nreg 180011 = 1 := by rw [F₂.1 _ (by decide), R₁ _ (by decide), h11]
     have k50 : c₂.nreg 180050 = j := by rw [F₂.1 _ (by decide), R₁ _ (by decide), h50]
@@ -246,7 +244,7 @@ theorem candS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 3 ≤ W)
     have k51 : c₂.nreg 180051 = 1 := by rw [F₂.1 _ (by decide), R₁ _ (by decide), hf]
     have w₂ := e₂.wb_right
     have F₁ : FrameB Bsc c c₁ := ⟨fun r hr => R₁ r (by
-      unfold Bsc at hr; simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not] at hr; omega),
+      unfold Bsc at hr; simp at hr; omega),
       fun r _ => rfl, rfl, rfl, rfl⟩
     by_cases hn : sig d * edgeXk C j k < sig d * edgeXk C b k
     · have e₃ := Exec.copyN (P := P) w₂ 180052 180050
@@ -255,16 +253,16 @@ theorem candS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 3 ≤ W)
         (F₁.trans (sc_of_bt (by omega) F₂)).trans ⟨fun r hr => ?_, fun r _ => rfl, rfl, rfl, rfl⟩,
         ?_, ?_⟩
       · have : r ≠ 180052 := by
-          unfold Bsc at hr; simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not] at hr; omega
+          unfold Bsc at hr; simp at hr; omega
         simp [this]
       · simp [k50]
-      · simp only [upd1, Enc, ite_eq_left hn]
+      · simp [upd1, Enc, ite_eq_left hn]
         simp [k51, k50]
     · have h0' : c₂.nreg 180078 = 0 := by have := mt t₂.1 hn; omega
       refine ⟨_, _, .ifLtN_false (by rw [hf, h11]; omega) (.seq e₁ (.seq e₂
         (.ifLtN_true (by rw [h0', k11]; omega) (.skip w₂)))), by omega,
         F₁.trans (sc_of_bt (by omega) F₂), k50, ?_⟩
-      simp only [upd1, Enc, ite_eq_right hn]
+      simp [upd1, Enc, ite_eq_right hn]
       exact ⟨k51, k52⟩
 
 /-! ## One step of the scan -/
@@ -296,33 +294,33 @@ theorem scanBody_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 8 ≤
         rw [h0, h50]
       · simp (disch := omega) only [Config.nreg_mk, Machine.upd_same, Machine.upd_other]
         rw [h0, h50, h11]
-      · simp only [decide_eq_false_iff_not, not_or] at hr
+      · simp at hr
         simp (disch := omega) only [Config.nreg_mk, Machine.upd_other]
   have G₁ := sc_of_two (by omega) (by omega) R₁
   have S₁ := hS0.keep G₁
   -- the four height tests
-  obtain ⟨c₂, k₂, e₂, hk₂, F₂, b56, t56⟩ := testV_exec (P := P) hG (by omega) (op := 1) (by omega)
+  obtain ⟨c₂, k₂, e₂, hk₂, F₂, b56, t56⟩ := testV_exec hG (by omega) (op := 1) (by omega)
     (r₁ := 180053) (r₂ := 180035) (r₃ := 180053) (d := 180056) (Or.inr (by omega))
     (Or.inr (by omega)) (Or.inr (by omega)) c₁ e₁.wb_right q53 S₁.2.2.2 q53 lj lk lj
   have S₂ := S₁.keep (sc_of_bt (by omega) F₂)
   have q53₂ : c₂.nreg 180053 = C.s + j := by rw [F₂.1 _ (by decide), q53]
   have q54₂ : c₂.nreg 180054 = C.s + j + 1 := by rw [F₂.1 _ (by decide), q54]
-  obtain ⟨c₃, k₃, e₃, hk₃, F₃, b57, t57⟩ := testV_exec (P := P) hG (by omega) (op := 1) (by omega)
+  obtain ⟨c₃, k₃, e₃, hk₃, F₃, b57, t57⟩ := testV_exec hG (by omega) (op := 1) (by omega)
     (r₁ := 180035) (r₂ := 180054) (r₃ := 180053) (d := 180057) (Or.inr (by omega))
     (Or.inr (by omega)) (Or.inr (by omega)) c₂ e₂.wb_right S₂.2.2.2 q54₂ q53₂ lk lj1 lj
   have S₃ := S₂.keep (sc_of_bt (by omega) F₃)
   have q53₃ : c₃.nreg 180053 = C.s + j := by rw [F₃.1 _ (by decide), q53₂]
   have q54₃ : c₃.nreg 180054 = C.s + j + 1 := by rw [F₃.1 _ (by decide), q54₂]
-  obtain ⟨c₄, k₄, e₄, hk₄, F₄, b58, t58⟩ := testV_exec (P := P) hG (by omega) (op := 1) (by omega)
+  obtain ⟨c₄, k₄, e₄, hk₄, F₄, b58, t58⟩ := testV_exec hG (by omega) (op := 1) (by omega)
     (r₁ := 180054) (r₂ := 180035) (r₃ := 180053) (d := 180058) (Or.inr (by omega))
     (Or.inr (by omega)) (Or.inr (by omega)) c₃ e₃.wb_right q54₃ S₃.2.2.2 q53₃ lj1 lk lj
   have S₄ := S₃.keep (sc_of_bt (by omega) F₄)
   have q53₄ : c₄.nreg 180053 = C.s + j := by rw [F₄.1 _ (by decide), q53₃]
-  obtain ⟨c₅, k₅, e₅, hk₅, F₅, b59, t59⟩ := testV_exec (P := P) hG (by omega) (op := 1) (by omega)
+  obtain ⟨c₅, k₅, e₅, hk₅, F₅, b59, t59⟩ := testV_exec hG (by omega) (op := 1) (by omega)
     (r₁ := 180035) (r₂ := 180053) (r₃ := 180053) (d := 180059) (Or.inr (by omega))
     (Or.inr (by omega)) (Or.inr (by omega)) c₄ e₄.wb_right S₄.2.2.2 q53₄ q53₄ lk lj lj
   have S₅ := S₄.keep (sc_of_bt (by omega) F₅)
-  simp only [SignTest] at t56 t57 t58 t59
+  simp [SignTest] at t56 t57 t58 t59
   rw [vtxQ hC hsn (by omega) lj, vtxQ hC hsn (by omega) lk] at t56 t59
   rw [vtxQ hC hsn (by omega) lk, show C.s + j + 1 = C.s + (j + 1) by ring,
     vtxQ hC hsn (by omega) (by omega)] at t57 t58
@@ -335,12 +333,12 @@ theorem scanBody_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 8 ≤
   rw [← r57] at b57 t57
   rw [← r58] at b58 t58
   have W2 : 2 ≤ W := by omega
-  obtain ⟨c₆, k₆, e₆, hk₆, v₆, F₆⟩ := andS_exec (P := P) W2 c₅ e₅.wb_right (d := 180056)
+  obtain ⟨c₆, k₆, e₆, hk₆, v₆, F₆⟩ := andS_exec W2 c₅ e₅.wb_right (d := 180056)
     (x := 180056) (y := 180057) (by decide) S₅.2.2.1 b56 b57
   have A₆ := and_bit b56 b57
   rw [← v₆, t56, t57] at A₆
   have S₆ := S₅.keep (sc_of_one (by omega) F₆)
-  obtain ⟨c₇, k₇, e₇, hk₇, v₇, F₇⟩ := andS_exec (P := P) W2 c₆ e₆.wb_right (d := 180058)
+  obtain ⟨c₇, k₇, e₇, hk₇, v₇, F₇⟩ := andS_exec W2 c₆ e₆.wb_right (d := 180058)
     (x := 180058) (y := 180059) (by decide) S₆.2.2.1 (by rw [fr1 F₆ (by decide)]; exact b58)
     (by rw [fr1 F₆ (by decide)]; exact b59)
   have A₇ := and_bit (show c₆.nreg 180058 ≤ 1 by rw [fr1 F₆ (by decide)]; exact b58)
@@ -348,7 +346,7 @@ theorem scanBody_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 8 ≤
   rw [← v₇, fr1 F₆ (by decide), fr1 F₆ (by decide), t58, t59] at A₇
   have S₇ := S₆.keep (sc_of_one (by omega) F₇)
   have x56 : c₇.nreg 180056 = c₆.nreg 180056 := fr1 F₇ (by decide)
-  obtain ⟨c₈, k₈, e₈, hk₈, v₈, F₈⟩ := orS_exec (P := P) W2 c₇ e₇.wb_right (d := 180076)
+  obtain ⟨c₈, k₈, e₈, hk₈, v₈, F₈⟩ := orS_exec W2 c₇ e₇.wb_right (d := 180076)
     (x := 180056) (y := 180058) (t := 180079) (by decide) (by decide) (by decide) S₇.2.2.1
     (by rw [x56]; exact A₆.1) A₇.1
   have A₈ := or_bit (show c₇.nreg 180056 ≤ 1 by rw [x56]; exact A₆.1) A₇.1
@@ -427,24 +425,21 @@ theorem scanS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 8 ≤ W)
   obtain ⟨c₁, k₁, e₁, hk₁, q50, q51, q52, R₁⟩ : ∃ c₁ k₁, Exec P W
       (block [.constN 180050 0, .constN 180051 0, .constN 180052 0]) c c₁ k₁ ∧ k₁ = 3 ∧
       c₁.nreg 180050 = 0 ∧ c₁.nreg 180051 = 0 ∧ c₁.nreg 180052 = 0 ∧ FrameB Bsc c c₁ := by
-    exec_block
-    · omega
-    · omega
-    · omega
+    exec_block_auto
     · refine ⟨rfl, by config_simp, by config_simp, by config_simp,
         ⟨fun r hr => ?_, fun r _ => rfl, rfl, rfl, rfl⟩⟩
-      unfold Bsc at hr; simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not] at hr
+      unfold Bsc at hr; simp at hr
       simp (disch := omega) only [Config.nreg_mk, Machine.upd_other]
   let I : Config → Prop := fun e => WordsBounded W e ∧ FrameB Bsc c e ∧ SI C (C.s + k) e ∧
     e.nreg 180050 ≤ C.m ∧ Enc (e.nreg 180051) (e.nreg 180052) (scan C k (sig d) (e.nreg 180050))
   have hI : I c₁ := ⟨e₁.wb_right, R₁, hS.keep R₁, by omega, by rw [q50, q51]; rfl⟩
   obtain ⟨c₂, k₂, e₂, ⟨w₂, F₂, S₂, l₂, E₂⟩, hex, hk₂⟩ :=
-    Exec.whileLtN_bounded (P := P) (W := W) (a := 180050) (b := 180001) (body := scanBody d) I
+    Exec.whileLtN_bounded (a := 180050) (b := 180001) (body := scanBody d) I
       (fun e => C.m - e.nreg 180050) 1600 (fun e he => he.1)
       (by
         intro e ⟨we, Fe, Se, le, Ee⟩ hlt
         rw [Se.2.1] at hlt
-        obtain ⟨e', k', ex, hk', F', q50', E'⟩ := scanBody_exec (P := P) (d := d) hG hW hC hsn
+        obtain ⟨e', k', ex, hk', F', q50', E'⟩ := scanBody_exec (d := d) hG hW hC hsn
           hlt hk e we Se rfl Ee (fun b hb => by
             have := (scan_some hb).1; omega)
         refine ⟨e', k', ex, ⟨ex.wb_right, Fe.trans F', Se.keep F', by omega, by rw [q50']; exact E'⟩,

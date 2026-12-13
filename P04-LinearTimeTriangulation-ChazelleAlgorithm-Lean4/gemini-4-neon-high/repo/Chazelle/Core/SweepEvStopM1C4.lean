@@ -28,8 +28,6 @@ theorem efr_regs {S Z : ℕ → Prop} {c c' : Config} (hS : ∀ r, S r → Z r)
     EFr Z c c' :=
   ⟨fun r a b d => h r a (fun x => b (hS r x)) d, ha, hm⟩
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
 /-- **The top code.** -/
 theorem m1cK2_irs {br : Stmt → Stmt} {κB : ℕ} (hBr : StbBody br κB)
     (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c₀ c)
@@ -103,18 +101,18 @@ theorem m1cK2_irs {br : Stmt → Stmt} {κB : ℕ} (hBr : StbBody br κB)
     have hokB : okB W c₂.nmem [Instr.copyN brOD oB] c₂.nreg :=
       ⟨iscr_sw (by unfold brOD sw; omega) (by unfold brOD sw; omega), trivial⟩
     refine (IRS.seq (K₁ := 1) (K₂ := KB + 7)
-      ((IRS.block [Instr.copyN brOD oB] hI₂ hokB).mono (by simp) (fun _ h => h)) ?_).mono
+      ((IRS.block [Instr.copyN brOD oB] hI₂ hokB).weaken) ?_).mono
       (show 1 + (KB + 7) ≤ KB + 10 by omega) (fun _ h => h)
     rintro c₃ hI₃ hA₃ hA₃' hc3
     have v3 : c₃.nreg brOD = c.nreg oB := by
-      rw [hc3]; simp only [regB, regI, upd_same]; exact eB
+      rw [hc3]; simp [regB, regI]; exact eB
     have vo3 : ∀ q, q ≠ brOD → c₃.nreg q = c₂.nreg q :=
-      fun q hq => by rw [hc3]; simp only [regB, regI]; exact upd_other _ _ _ hq
+      fun q hq => by rw [hc3]; simp [regB, regI]; exact upd_other _ _ _ hq
     have hm3 : c₃.nmem = c₂.nmem := by rw [hc3]
     have hA3eq : c₃.nreg ALLOC = c₂.nreg ALLOC := vo3 _ (by unfold brOD ALLOC sw; omega)
     have fr3 : EFr M1R c₂ c₃ :=
       efr_regs (S := fun r => r = brOD) (fun r h => by rw [h]; unfold brOD M1R sw; omega)
-        (fun r _ b _ => vo3 r b) (by rw [hA3eq]) (fun _ _ => by rw [hm3])
+        (fun r _ b _ => vo3 r b) (by omega) (fun _ _ => by rw [hm3])
     -- the symbolic point is still at `brOS`
     have kS : ∀ i, i < 3 → c₃.nreg (brOS + i) = c₁.nreg (brOS + i) := fun i hi => by
       rw [vo3 _ (by unfold brOS brOD sw; omega)]
@@ -126,8 +124,8 @@ theorem m1cK2_irs {br : Stmt → Stmt} {κB : ℕ} (hBr : StbBody br κB)
     have hbr := hBr sh Bs F X Ok P W c₀ c₃ J N₁ N₂ E hI₃ sp hsp3 hlt
       (by rw [hev]; exact top_not_left E.hP htop0) (by rw [hev]; exact hab.1)
       (by rw [hev]; exact hab.2) (by rw [hev]; exact hle)
-      (by rw [v3]; exact hb)
-      (by rw [hA3eq]; omega)
+      (by omega)
+      (by omega)
     rw [← hKBd] at hbr
     refine IRS.seq (K₁ := KB) (K₂ := 7) hbr ?_
     rintro c₄ hI₄ hA₄ hA₄' ⟨g1, gs, gf, gm, ga, gr⟩

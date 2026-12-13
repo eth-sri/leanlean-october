@@ -25,7 +25,6 @@ variable {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx} {Ok : Poly
 theorem regArcs_single (N : NF) (r : ℕ) : regArcs N [r] = (N.region r).arcs := by
   simp [regArcs]
 
-set_option maxHeartbeats 8000000 in
 /-- **The mathematics of the window.** -/
 theorem win_math (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) {e h : ℕ} (hpw : PosW P J e h)
     (hL : (Lst J : ℝ) ≤ offK P J e h) {o' : ℕ} (ho' : o' < N₁.arcs.length) {c' : Config}
@@ -62,7 +61,7 @@ theorem win_math (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) {e h : ℕ} (hpw 
   have ht00 : 0 ≤ t₀ := hpw.2.1.1
   have ht01 : t₀ < 1 := hpw.2.1.2.1
   have hu0 : off M.W.n (b₁ J) x₀ = (kd J e : ℝ) + t₀ := key₁_off hP hpw hL
-  have hoL : offK P J e h = (Lst J : ℝ) + ψ J (kd J e) + t₀ := by rw [hoff, hψ0]
+  have hoL : offK P J e h = (Lst J : ℝ) + ψ J (kd J e) + t₀ := by simp_all
   have hn₁ : 0 < M.W.n := by rw [hMd, win_n₁_eq]; omega
   have hke : ke₁ J e < M.W.n := Nat.mod_lt _ hn₁
   have hppx : ProperPos M (Qof P) P.n ⟨ke₁ J e, h⟩ := by
@@ -103,9 +102,8 @@ theorem win_math (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) {e h : ℕ} (hpw 
     rw [hab0.1, hab0.2]
     unfold CIn sideInArc
     rcases lt_trichotomy ((((b₁ J + d) % M.W.n : ℕ) : ℝ) + t) 0 with h' | h' | h'
-    · left; rw [ite_eq_right (lt_irrefl 0)]; right; exact h'
-    · right; left; exact h'
-    · left; rw [ite_eq_right (lt_irrefl 0)]; left; exact h'
+    · linarith
+    all_goals simp_all
   have hFne : (N₁.F M (Qof P)).Nonempty := Set.nonempty_iff_ne_empty.2 hF
   obtain ⟨hin, hdec⟩ := hne hFne
   have hab := (OracleQ.arc_facts hNF hFne ho').2.2.1
@@ -124,14 +122,14 @@ theorem win_math (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) {e h : ℕ} (hpw 
       ((d : ℝ) + t ≤ dE + tE ∨ (dE : ℝ) + tE < kd J e + t₀) →
       sidePt M.W ((b₁ J + d) % M.W.n) t ∈ ShotList.loSet M (Qof P) c'.nmem (c'.nreg wGB) l.length [] :=
     fun d t hd ht0 ht1 hlt hup => cover_arc hP hNF hg hll ho' hol hxr.1 hxr.2 hab hin hd ht0 ht1
-      (by rw [hu0]; exact hlt) (by rw [hUE, hu0]; exact hup)
+      (by linarith) (by grind)
   rw [hUE', hUx] at hdec
   rcases hdec with ⟨hX, hc⟩ | ⟨hX, hnp, hδ, hd0, hl1d, hdE, hwE, hwH⟩ |
       ⟨hX, hnp, hncl, hdE, hwE, hwH⟩
   · -- part end
     rw [← hMd] at hc
     refine ⟨by omega, fun h0 => by omega, fun d t hv ht0 ht1 hlt _ => ?_⟩
-    refine cov d t hv.1 ht0 ht1 (by rw [← hu0]; exact hbeyond d t hv ht0 ht1 hlt) ?_
+    refine cov d t hv.1 ht0 ht1 (by grind) ?_
     rcases hc with hp | hE
     · exact Or.inr hp
     · left

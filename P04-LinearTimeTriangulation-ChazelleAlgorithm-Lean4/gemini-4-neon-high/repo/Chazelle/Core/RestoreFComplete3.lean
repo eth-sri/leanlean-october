@@ -35,8 +35,7 @@ theorem uncounted_le (hE : FGood E c₀) : {p | p < E.M.W.n ∧ ¬ E.M.counted p
       simp only [List.coe_toFinset, List.mem_cons, List.not_mem_nil, or_false,
         mem_ofPred_eq]
       by_cases h6 : 6 ≤ p
-      · have := hc h6; omega
-      · omega
+      all_goals omega
     calc _ ≤ (([0, 1, 2, 3, 4, 5, 2 * C.m + 6].toFinset : Finset ℕ) : Set ℕ).ncard :=
           Set.ncard_le_ncard hsub (Finset.finite_toSet _)
       _ ≤ 7 := by rw [Set.ncard_coe_finset]; exact List.toFinset_card_le _
@@ -111,12 +110,12 @@ theorem pair_complete (hE : FGood E c₀) {reg : ℕ → Set Point}
   · -- a kind-1 piece
     obtain ⟨Hs, Cα, N, γ', hK, J, hV, htest, hst1, hst2⟩ := hPD.2 hk1
     obtain ⟨-, Hs', Cα', N', hCD', -, -, hset', hwt', hPW', -, -⟩ := hk1w i' hi' hk1
-    have hCC : Cα' = Cα := ShootCut.chainDesc_unique hCD' hK.hCD
+    have hCC := ShootCut.chainDesc_unique hCD' hK.hCD
     subst hCC
     obtain ⟨hpw0, hpw3, -, hpwe, -⟩ := hPW'
     set n := E.M.W.n with hndef
-    set s := c₃.nmem (L + 1 + 7 * i' + 0) with hsdef
-    have hs : s < n := (hpos i' hi').2.2.1
+    set s := c₃.nmem (L + 1 + 7 * i' + 0)
+    have hs := (hpos i' hi').2.2.1
     have hmn : Cα'.m < n := hK.hmn
     have hm1 := Cα'.one_le
     have kS : psK E c₃.nmem L i' = (s : ℝ) := by
@@ -160,11 +159,10 @@ theorem pair_complete (hE : FGood E c₀) {reg : ℕ → Set Point}
     have htc : 0 < c₃.nreg 81141 ∨ c₃.nreg 81021 ≤ c₃.nreg 81140 :=
       far_range hE₃ (far := ⟨c₃.nreg 81140, c₃.nreg 81141⟩) (by show _ < n; rw [h40]; exact hAOK.se)
         (fun C hC => by
-          show |(E.M.pos (Qof E.P) ⟨c₃.nreg 81140, c₃.nreg 81141⟩).2| < C.radius
           rw [h40, h41]; exact hAOK.sy C hC)
     have hij := hG.hij
     have hXj := hG.hXj
-    simp only [aK, bK] at hij hXj
+    simp [aK, bK] at hij hXj
     -- the good vertex in the stretches
     have hgood : ∀ g dX : ℕ, (g + dX) % n = X.edge →
         GoodCand E.M (Qof E.P) (E.N.F E.M (Qof E.P)) (reg E.r) ⟨(g + dX) % n, 0⟩ σ T ∧

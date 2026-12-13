@@ -55,7 +55,7 @@ variable {P : Polygon} {W : ℕ}
 theorem arr_start {c : Config} (hw : WordsBounded W c) {bO n : ℕ} :
     Exec P W (.instr (.constN 130554 0)) c { c with nreg := upd c.nreg 130554 0 } 1 ∧
     PFr ArrRG (fun a => bO + 0 ≤ a ∧ a < bO + n) c { c with nreg := upd c.nreg 130554 0 } := by
-  refine ⟨Exec.constN (P := P) hw 130554 0 (by omega), PFr.nreg (PFr.refl c) (fun r hr => ?_)⟩
+  refine ⟨Exec.constN hw 130554 0 (by omega), PFr.nreg (PFr.refl c) (fun r hr => ?_)⟩
   simp only [Machine.upd_apply]; unfold ArrRG at hr; split_ifs <;> omega
 
 /-- **Affine fill**: `OUT[i] = a + i` for `i < n`. -/
@@ -68,7 +68,7 @@ theorem affStmt_exec {c : Config} (hw : WordsBounded W c) (hone : c.nreg 130001 
   obtain ⟨c', k, e, hk, hw', -, hf', hI⟩ := mapLoop (P := P) (W := W) (ri := 130554)
     (rn := 130552) (body := affBody) (Rg := ArrRG) (by unfold ArrRG; omega)
     (by unfold ArrRG; omega) (bOut := bO) (n := n) (j₀ := 0) (B := 4) (fun i => a + i)
-    e0.wb_right (by simp only [Machine.upd_same])
+    e0.wb_right (by simp)
     (by simp only; rw [Machine.upd_other _ _ _ (by omega)]; exact hn) (Nat.zero_le _)
     (fun j c2 _ hjn hw2 hi2 hf2 => by
       have r0 : ∀ r, ¬ ArrRG r → c2.nreg r = c.nreg r := (hf1.trans hf2).1
@@ -77,10 +77,10 @@ theorem affStmt_exec {c : Config} (hw : WordsBounded W c) (hone : c.nreg 130001 
       have r1 := (r0 130001 (by unfold ArrRG; omega)).trans hone
       unfold affBody
       exec_block
-      all_goals try (config_simp; simp only [rO, ra, r1, hi2]; omega)
+      all_goals try (config_simp; simp [rO, ra, r1, hi2]; omega)
       refine ⟨le_refl _, by config_simp; rw [hi2, r1], fun r hr => ?_, rfl, rfl, rfl, ?_⟩
-      · simp only [Machine.upd_apply]; unfold ArrRG at hr; split_ifs <;> omega
-      · config_simp; simp only [rO, ra, hi2])
+      · simp [Machine.upd_apply]; unfold ArrRG at hr; split_ifs <;> omega
+      · config_simp; simp [rO, ra, hi2])
   refine ⟨c', 1 + k, .seq e0 e, by omega, hw', (hf1.trans hf').mono (fun r h => h)
     (fun x hx => by obtain ⟨h1, h2⟩ := hx; exact ⟨by omega, h2⟩),
     fun i hi => hI i (Nat.zero_le _) hi⟩
@@ -98,7 +98,7 @@ theorem shStmt_exec {c : Config} (hw : WordsBounded W c) (hone : c.nreg 130001 =
   obtain ⟨c', k, e, hk, hw', -, hf', hI'⟩ := mapLoop (P := P) (W := W) (ri := 130554)
     (rn := 130552) (body := shBody) (Rg := ArrRG) (by unfold ArrRG; omega)
     (by unfold ArrRG; omega) (bOut := bO) (n := n) (j₀ := 0) (B := 6)
-    (fun i => a + c.nmem (bI + i)) e0.wb_right (by simp only [Machine.upd_same])
+    (fun i => a + c.nmem (bI + i)) e0.wb_right (by simp)
     (by simp only; rw [Machine.upd_other _ _ _ (by omega)]; exact hn) (Nat.zero_le _)
     (fun j c2 _ hjn hw2 hi2 hf2 => by
       have hf12 := hf1.trans hf2
@@ -111,10 +111,10 @@ theorem shStmt_exec {c : Config} (hw : WordsBounded W c) (hone : c.nreg 130001 =
       have := hwa j hjn
       unfold shBody
       exec_block
-      all_goals try (config_simp; simp only [rO, rI, ra, r1, hi2, mI]; omega)
+      all_goals try (config_simp; simp [rO, rI, ra, r1, hi2, mI]; omega)
       refine ⟨le_refl _, by config_simp; rw [hi2, r1], fun r hr => ?_, rfl, rfl, rfl, ?_⟩
-      · simp only [Machine.upd_apply]; unfold ArrRG at hr; split_ifs <;> omega
-      · config_simp; simp only [rO, rI, ra, hi2, mI])
+      · simp [Machine.upd_apply]; unfold ArrRG at hr; split_ifs <;> omega
+      · config_simp; simp [rO, rI, ra, hi2, mI])
   refine ⟨c', 1 + k, .seq e0 e, by omega, hw', (hf1.trans hf').mono (fun r h => h)
     (fun x hx => by obtain ⟨h1, h2⟩ := hx; exact ⟨by omega, h2⟩),
     fun i hi => hI' i (Nat.zero_le _) hi⟩
@@ -131,7 +131,7 @@ theorem eqStmt_exec {c : Config} (hw : WordsBounded W c) (hone : c.nreg 130001 =
   obtain ⟨c', k, e, hk, hw', -, hf', hI'⟩ := mapLoop (P := P) (W := W) (ri := 130554)
     (rn := 130552) (body := eqBody) (Rg := ArrRG) (by unfold ArrRG; omega)
     (by unfold ArrRG; omega) (bOut := bO) (n := n) (j₀ := 0) (B := 10)
-    (fun i => if c.nmem (bI + i) = i then 1 else 0) e0.wb_right (by simp only [Machine.upd_same])
+    (fun i => if c.nmem (bI + i) = i then 1 else 0) e0.wb_right (by simp)
     (by simp only; rw [Machine.upd_other _ _ _ (by omega)]; exact hn) (Nat.zero_le _)
     (fun j c2 _ hjn hw2 hi2 hf2 => by
       have hf12 := hf1.trans hf2
@@ -149,13 +149,13 @@ theorem eqStmt_exec {c : Config} (hw : WordsBounded W c) (hone : c.nreg 130001 =
           c3.rreg = c2.rreg ∧ c3.rmem = c2.rmem ∧ c3.output = c2.output ∧
           c3.nmem = upd c2.nmem (bO + j) 0 := by
         exec_block
-        all_goals try (config_simp; simp only [rO, rI, hi2, mI]; omega)
+        all_goals try (config_simp; simp [rO, rI, hi2, mI]; omega)
         refine ⟨rfl, ‹_›, ?_, ?_, ?_, fun r hr => ?_, rfl, rfl, rfl, ?_⟩
-        · config_simp; simp only [rI, hi2, mI]
-        · config_simp; simp only [rO, hi2]
+        · simp_all
+        · config_omega
         · config_simp; exact hi2
-        · simp only [Machine.upd_apply]; unfold ArrRG at hr; split_ifs <;> omega
-        · config_simp; simp only [rO, hi2, r0']
+        · grind [ArrRG]
+        · simp_all
       have hone3 : c3.nreg 130001 = 1 := (h3r _ (by unfold ArrRG; omega)).trans r1
       -- the test and the increment
       have hfin : ∀ c4 k4, Exec P W (.ifLtN 130555 130554 .skip
@@ -167,27 +167,25 @@ theorem eqStmt_exec {c : Config} (hw : WordsBounded W c) (hone : c.nreg 130001 =
             c'.rmem = c2.rmem ∧ c'.output = c2.output ∧
             c'.nmem = upd c2.nmem (bO + j) (if c.nmem (bI + j) = j then 1 else 0) := by
         intro c4 k4 e4 hr4 hrr4 hrm4 ho4 hm4 hk4
-        have hw4 := e4.wb_right
-        have e5 := Exec.addN (P := P) hw4 130554 130554 130001 (by
+        have e5 := Exec.addN (P := P) e4.wb_right 130554 130554 130001 (by
           rw [hr4, h3i, hone3]; omega)
         refine ⟨_, k3 + (k4 + 1), .seq e3 (.seq e4 e5), by omega, by simp [hr4, h3i, hone3],
           fun r hr => ?_, hrr4.trans hrr3, hrm4.trans hrm3, ho4.trans ho3, by simp [hm4]⟩
-        simp only [Machine.upd_apply]
+        simp [Machine.upd_apply]
         rw [ite_eq_right (by unfold ArrRG at hr; omega), hr4, h3r r hr]
       by_cases h1 : c3.nreg 130555 < c3.nreg 130554
       · refine hfin c3 (0 + 1) (.ifLtN_true h1 (.skip hw3)) rfl rfl rfl rfl ?_ (by omega)
-        rw [hm3, ite_eq_right (by rw [h3v, h3i] at h1; omega)]
+        rw [hm3, ite_eq_right (by omega)]
       · by_cases h2 : c3.nreg 130554 < c3.nreg 130555
         · refine hfin c3 (0 + 1 + 2) (.ifLtN_false h1 (.ifLtN_true h2 (.skip hw3))) rfl rfl rfl
             rfl ?_ (by omega)
-          rw [hm3, ite_eq_right (by rw [h3v, h3i] at h2; omega)]
+          rw [hm3, ite_eq_right (by omega)]
         · have e4 := Exec.storeN (P := P) hw3 130556 130001
           refine hfin _ (1 + 2 + 2) (.ifLtN_false h1 (.ifLtN_false h2 e4)) rfl rfl rfl rfl ?_
             (by omega)
-          show upd c3.nmem (c3.nreg 130556) (c3.nreg 130001) = _
-          rw [hm3, h3a, hone3, ite_eq_left (by rw [h3v, h3i] at h1 h2; omega)]
+          rw [hm3, h3a, hone3, ite_eq_left (by omega)]
           funext x
-          simp only [Machine.upd_apply]
+          simp [Machine.upd_apply]
           split_ifs <;> rfl)
   refine ⟨c', 1 + k, .seq e0 e, by omega, hw', (hf1.trans hf').mono (fun r h => h)
     (fun x hx => by obtain ⟨h1, h2⟩ := hx; exact ⟨by omega, h2⟩),

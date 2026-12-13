@@ -88,10 +88,7 @@ theorem param_of_lerp (M : Model) (Q : Polygon) {q h : ℕ} {s : ℝ}
       else ((Q.vtx h).2 - (M.W.vtx q).2) /
         ((M.W.vtx ((q + 1) % M.W.n)).2 - (M.W.vtx q).2)) = s
   rw [ite_eq_right hne, ← hy, Chazelle.Geometry.lerp_snd]
-  have hd : (M.W.vtx ((q + 1) % M.W.n)).2 - (M.W.vtx q).2 ≠ 0 := sub_ne_zero.2 (Ne.symm hne)
-  rw [show (M.W.vtx q).2 + s * ((M.W.vtx ((q + 1) % M.W.n)).2 - (M.W.vtx q).2) -
-      (M.W.vtx q).2 = s * ((M.W.vtx ((q + 1) % M.W.n)).2 - (M.W.vtx q).2) by ring,
-    mul_div_assoc, div_self hd, mul_one]
+  grind
 
 /-- A horizontal segment inside another. -/
 theorem hseg_sub {y a b y' a' b' : ℝ} (hab' : a' ≤ b') (h : hseg y' a' b' ⊆ hseg y a b) :
@@ -109,8 +106,8 @@ theorem hseg_end {D : Set Point} {y a b : ℝ} (h : IsHChordIn D y a b) {e : Poi
     · exfalso; apply heD
       rw [show e = ((e.1, y) : Point) from Prod.ext rfl hy]
       exact h.open_mem _ ha' hb'
-    · right; exact Prod.ext hb' hy
-  · left; exact Prod.ext ha'.symm hy
+    · grind
+  · grind
 
 /-- **Attachment of an interior chord at a position with the right point.** -/
 theorem attach_int {Q : Polygon} (hQ : Q.Simple) {y a b : ℝ}
@@ -121,8 +118,7 @@ theorem attach_int {Q : Polygon} (hQ : Q.Simple) {y a b : ℝ}
     SideAttach (interiorWalk Q) (hseg y a b) q u := by
   obtain ⟨hWs, hWb, hWf, hWo⟩ := FactsInterior.interiorWalk_spec hQ
   have hIn : (interiorWalk Q).n = Q.n := Trans.iw_n
-  have h' : IsHChordIn ((interiorWalk Q).filled \ (interiorWalk Q).boundary) y a b := by
-    rw [hWf, hWb]; exact h
+  have h' : IsHChordIn ((interiorWalk Q).filled \ (interiorWalk Q).boundary) y a b := by simp_all
   obtain ⟨ha, hb⟩ := FactsInterior.hchord_end_mem_boundary h'
   have hopen := FactsInterior.hchord_open h'
   have hab : ((a, y) : Point) ≠ (b, y) := fun e => h.lt.ne (congrArg Prod.fst e)
@@ -132,7 +128,7 @@ theorem attach_int {Q : Polygon} (hQ : Q.Simple) {y a b : ℝ}
     intro e e' hE hqe
     obtain ⟨p, t, hAt, hpt'⟩ := hE.1
     obtain ⟨hp, ht0, ht1, -⟩ := id hAt
-    obtain ⟨rfl, rfl⟩ := FactsInterior.pos_unique hWs hp (by rw [hIn]; exact hq) ht0 ht1 hu0 hu1
+    obtain ⟨rfl, rfl⟩ := FactsInterior.pos_unique hWs hp (by omega) ht0 ht1 hu0 hu1
       (hpt'.trans hqe.symm)
     exact hAt
   rcases hpt with hpt | hpt
@@ -156,11 +152,7 @@ theorem iw_ends (_hQ : Q.Simple) (T : Trans.Top Q C) (_hD : Trans.DistinctH Q)
       ((interiorWalk Q).vtx C.m = Q.vtx 0 ∨ (interiorWalk Q).vtx C.m = Q.vtx C.m) := by
   have hmn := T.hm
   rw [iw_vtx_idx hli (by omega), iw_vtx_idx hli (by omega)]
-  unfold idxI
-  by_cases h : li = true
-  · rw [ite_eq_left h, ite_eq_left h]; exact ⟨Or.inl rfl, Or.inr rfl⟩
-  · rw [ite_eq_right h, ite_eq_right h, show Q.n - 1 - 0 = C.m by omega, show Q.n - 1 - C.m = 0 by omega]
-    exact ⟨Or.inr rfl, Or.inl rfl⟩
+  grind [idxI]
 
 /-- **(E1) On the inner run** the interior parameter and point are the chain ones. -/
 theorem inner_param {h p : ℕ} (hp1 : c0 C li ≤ p) (hp2 : p < c0 C li + C.m) :
@@ -214,7 +206,7 @@ theorem paramC_c0_zero_iff {h : ℕ} (hh : h < Q.n) :
   · intro h'
     by_contra hne
     exact hD _ _ hh (idxI_lt (by omega)) hne h'
-  · intro h'; rw [h']
+  · simp_all
 
 /-- **The test of the filter**: an inner end in geometric terms. -/
 theorem innerE_iff {h p : ℕ} (hh : h < Q.n) :
@@ -312,7 +304,7 @@ theorem last_edge_pt {h : ℕ} {s : ℝ} (hs : s ∈ Ioo (0 : ℝ) 1)
         lerp (Q.vtx C.m) (Q.vtx 0) s := by
   have hmn := T.hm
   have hIn : (interiorWalk Q).n = Q.n := Trans.iw_n
-  have hwrap : (C.m + 1) % (interiorWalk Q).n = 0 := by rw [hIn, ← hmn, Nat.mod_self]
+  have hwrap : (C.m + 1) % (interiorWalk Q).n = 0 := by simp_all
   have hne := iw_edge_ne hQ T hD hli (q := C.m) (by omega)
   have hv0 := iw_vtx_idx hli (Q := Q) (j := 0) (by omega)
   have hvm := iw_vtx_idx hli (Q := Q) (j := C.m) (by omega)
@@ -370,7 +362,7 @@ theorem other_end {y a b : ℝ} (hc : hseg y a b ∈ (chainModel C).Adm) {h : �
       rw [e1]
       exact ⟨ht0, ht1, e2⟩
     · rw [ite_eq_right (by omega)]
-      have hwrap : (C.m + 1) % (interiorWalk Q).n = 0 := by rw [hIn, ← hmn, Nat.mod_self]
+      have hwrap : (C.m + 1) % (interiorWalk Q).n = 0 := by simp_all
       have hpar : (interiorModel Q).param Q ⟨C.m, h + 1⟩ = 0 := by
         refine param_of_lerp (interiorModel Q) Q (iw_edge_ne hQ T hD hli (by omega)) ?_
         show (lerp ((interiorWalk Q).vtx C.m) ((interiorWalk Q).vtx ((C.m + 1) %
@@ -393,10 +385,10 @@ theorem other_end {y a b : ℝ} (hc : hseg y a b ∈ (chainModel C).Adm) {h : �
         rwa [zero_add] at this
       have hy0 : ((interiorWalk Q).vtx 0).2 = y := by rw [← hpt]; exact hmem.1
       rcases (iw_ends hQ T hD hli).1 with e | e <;> rw [e] at hy0
-      · exact hne2 (by rw [hzy, hy0])
-      · exact hne1 (by rw [hzy, hy0])
+      · exact hne2 (by linarith)
+      · exact hne1 (by linarith)
     rw [ite_eq_right hJ]
-    exact last_edge_pt hQ T hD hli hs (by rw [hzy, hy])
+    exact last_edge_pt hQ T hD hli hs (by grind)
 
 omit hQ T hD hli in
 /-- The piece of a chord of the chain model, as a horizontal segment. -/
@@ -433,11 +425,11 @@ theorem mapped_end {y a b : ℝ} (hc : hseg y a b ∈ (chainModel C).Adm)
         ((interiorModel Q).param Q ⟨mapE Q.n (c0 C li) p, h + 1⟩) = z := by
   have hmn := T.hm
   have hm1 := C.one_le
-  have hh' : (Q.vtx C.m).2 ≠ (Q.vtx 0).2 := hD C.m 0 (by omega) (by omega) (by omega)
+  have hh' := hD C.m 0 (by omega) (by omega) (by omega)
   obtain ⟨-, ha', hb'⟩ := piece_bounds hQ T hD hli hch' hsub
   have hlt' := hch'.lt
   obtain ⟨hzbA, hzbB⟩ := piece_ends_bd hQ T hD hch'
-  set t := (chainModel C).param Q ⟨p, h + 1⟩ with ht
+  set t := (chainModel C).param Q ⟨p, h + 1⟩
   have hA' := hA
   obtain ⟨hp, ht0, ht1, -⟩ := hA'
   by_cases hI : c0 C li ≤ p ∧ p < c0 C li + C.m ∧ ¬ (p = c0 C li ∧ t = 0)
@@ -449,24 +441,10 @@ theorem mapped_end {y a b : ℝ} (hc : hseg y a b ∈ (chainModel C).Adm)
     obtain ⟨rfl, rfl, rfl⟩ := Merge.hseg_inj hch''.lt.le heq
     rw [mapE_eq hQ T hD hli, ite_eq_left ⟨h1, h2⟩]
     obtain ⟨e1, e2⟩ := inner_param hQ T hD hli (h := h) h1 h2
-    rw [e1, e2]
-    refine ⟨ht0, ht1, ?_⟩
-    rcases hz with ⟨rfl, hpt⟩ | ⟨rfl, hpt⟩
-    · rcases hend with h4 | h4
-      · exact h4
-      · exfalso
-        have := congrArg Prod.fst (h4.symm.trans hpt)
-        simp only at this
-        linarith
-    · rcases hend with h4 | h4
-      · exfalso
-        have := congrArg Prod.fst (h4.symm.trans hpt)
-        simp only at this
-        linarith
-      · exact h4
+    grind
   · -- not inner: the chord's end or the crossing with the last edge
     refine other_end hQ T hD hli hc hh hy hA hI ?_ ?_
-    · rcases hz with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> rfl
+    · grind
     rcases hz with ⟨rfl, hpt⟩ | ⟨rfl, hpt⟩
     · rcases ha'.lt_or_eq with hlt | heq
       · right
@@ -475,7 +453,7 @@ theorem mapped_end {y a b : ℝ} (hc : hseg y a b ∈ (chainModel C).Adm)
         subst heq
         refine ⟨hpt.symm, b' - a, by linarith, fun x hx hxe hxd => ?_⟩
         obtain ⟨hxy, hxa, -⟩ := hx
-        have hx1 : x.1 ≠ a := fun e => hxe (Prod.ext e hxy)
+        have hx1 : x.1 ≠ a := by grind
         have hd : |x.1 - a| < b' - a := by
           have := hxd
           rw [Prod.dist_eq, Real.dist_eq] at this
@@ -490,7 +468,7 @@ theorem mapped_end {y a b : ℝ} (hc : hseg y a b ∈ (chainModel C).Adm)
         subst heq
         refine ⟨hpt.symm, b' - a', by linarith, fun x hx hxe hxd => ?_⟩
         obtain ⟨hxy, -, hxb⟩ := hx
-        have hx1 : x.1 ≠ b' := fun e => hxe (Prod.ext e hxy)
+        have hx1 : x.1 ≠ b' := by grind
         have hd : |x.1 - b'| < b' - a' := by
           have := hxd
           rw [Prod.dist_eq, Real.dist_eq] at this
@@ -540,11 +518,11 @@ theorem rec_kept {x : ℕ × ℕ × ℕ} (hx : x.1 < Q.n)
     · obtain ⟨h1, h2, h3⟩ := (innerE_iff hQ T hD hli hx).1 hk'
       obtain ⟨y', a', b', hch', hsub, -⟩ := piece_at_inner hQ T hD hli hcA hAL h1 h2 h3
       obtain ⟨rfl, -, -⟩ := piece_bounds hQ T hD hli hch' hsub
-      exact ⟨a', b', hch', hsub⟩
+      grind
     · obtain ⟨h1, h2, h3⟩ := (innerE_iff hQ T hD hli hx).1 hk'
       obtain ⟨y', a', b', hch', hsub, -⟩ := piece_at_inner hQ T hD hli hcA hAR h1 h2 h3
       obtain ⟨rfl, -, -⟩ := piece_bounds hQ T hD hli hch' hsub
-      exact ⟨a', b', hch', hsub⟩
+      grind
   obtain ⟨a', b', hch', hsub⟩ := hpiece
   obtain ⟨hl0, hl1, hlpt⟩ := mapped_end hQ T hD hli hcA hch hx hy (p := x.2.1) hAL hch' hsub
     (Or.inl ⟨rfl, heL⟩)
@@ -561,11 +539,10 @@ theorem rec_kept {x : ℕ × ℕ × ℕ} (hx : x.1 < Q.n)
     have := T.hm
     unfold mapE; split_ifs <;> omega
   refine ⟨by rw [hset]; exact ⟨y, a', b', hch', rfl⟩, by rw [hset, hcab]; exact hsub, ?_, ?_⟩
-  · show SideAttach (interiorWalk Q) _ _ _
-    rw [hset]
+  all_goals (show SideAttach (interiorWalk Q) _ _ _)
+  · rw [hset]
     exact attach_int hQ hch' (hmapLt _) hl0 hl1 (Or.inl hlpt)
-  · show SideAttach (interiorWalk Q) _ _ _
-    rw [hset]
+  · rw [hset]
     exact attach_int hQ hch' (hmapLt _) hr0 hr1 (Or.inr hrpt)
 
 /-- **A dropped record** contains no interior chord. -/
@@ -592,11 +569,11 @@ theorem rec_dropped {x : ℕ × ℕ × ℕ} (hx : x.1 < Q.n)
   have hkL : ¬ (c0 C li ≤ x.2.1 ∧ x.2.1 < c0 C li + C.m ∧
       ¬ (x.2.1 = c0 C li ∧ (chainModel C).param Q ⟨x.2.1, x.1 + 1⟩ = 0)) := by
     rw [← innerE_iff hQ T hD hli hx]
-    unfold keepT at hk; simp only [Bool.or_eq_false_iff] at hk; rw [hk.1]; simp
+    unfold keepT at hk; simp at hk; rw [hk.1]; simp
   have hkR : ¬ (c0 C li ≤ x.2.2 ∧ x.2.2 < c0 C li + C.m ∧
       ¬ (x.2.2 = c0 C li ∧ (chainModel C).param Q ⟨x.2.2, x.1 + 1⟩ = 0)) := by
     rw [← innerE_iff hQ T hD hli hx]
-    unfold keepT at hk; simp only [Bool.or_eq_false_iff] at hk; rw [hk.2]; simp
+    unfold keepT at hk; simp at hk; rw [hk.2]; simp
   -- an end of the piece inside the chord is on the open last edge
   have hlast : ∀ e : ℝ, a < e → e < b → ((e, y) : Point) ∈ Q.boundary →
       ∃ s ∈ Ioo (0 : ℝ) 1, ((e, y) : Point) = lerp (Q.vtx C.m) (Q.vtx 0) s :=
@@ -613,7 +590,7 @@ theorem rec_dropped {x : ℕ × ℕ × ℕ} (hx : x.1 < Q.n)
       rw [heL]
       refine ⟨b' - a', by linarith, fun z hz hze hzd => ?_⟩
       obtain ⟨hzy, hza, -⟩ := hz
-      have hz1 : z.1 ≠ a' := fun e => hze (Prod.ext e hzy)
+      have hz1 : z.1 ≠ a' := by grind
       have hd : |z.1 - a'| < b' - a' := by
         rw [Prod.dist_eq, Real.dist_eq] at hzd
         exact lt_of_le_of_lt (le_max_left _ _) hzd
@@ -621,8 +598,7 @@ theorem rec_dropped {x : ℕ × ℕ × ℕ} (hx : x.1 < Q.n)
       rw [show z = ((z.1, y) : Point) from Prod.ext rfl hzy]
       exact hch'.open_mem _ (lt_of_le_of_ne hza (Ne.symm hz1)) (by linarith)
     rcases special_end hQ T hD hli hcA (p := x.2.1) hAL hnear hkL with ⟨-, -, hpt⟩ | ⟨-, -, hpt⟩
-    · left; rw [← heL, hpt]
-    · right; rw [← heL, hpt]
+    all_goals simp_all
   have hvR : b' = b → ((b, y) : Point) = (interiorWalk Q).vtx 0 ∨
       ((b, y) : Point) = (interiorWalk Q).vtx C.m := by
     intro heq
@@ -634,7 +610,7 @@ theorem rec_dropped {x : ℕ × ℕ × ℕ} (hx : x.1 < Q.n)
       rw [heR]
       refine ⟨b' - a', by linarith, fun z hz hze hzd => ?_⟩
       obtain ⟨hzy, -, hzb⟩ := hz
-      have hz1 : z.1 ≠ b' := fun e => hze (Prod.ext e hzy)
+      have hz1 : z.1 ≠ b' := by grind
       have hd : |z.1 - b'| < b' - a' := by
         rw [Prod.dist_eq, Real.dist_eq] at hzd
         exact lt_of_le_of_lt (le_max_left _ _) hzd
@@ -642,9 +618,7 @@ theorem rec_dropped {x : ℕ × ℕ × ℕ} (hx : x.1 < Q.n)
       rw [show z = ((z.1, y) : Point) from Prod.ext rfl hzy]
       exact hch'.open_mem _ (by linarith) (lt_of_le_of_ne hzb hz1)
     rcases special_end hQ T hD hli hcA (p := x.2.2) hAR hnear hkR with ⟨-, -, hpt⟩ | ⟨-, -, hpt⟩
-    · left; rw [← heR, hpt]
-    · right; rw [← heR, hpt]
-  -- heights
+    all_goals simp_all
   have hends := iw_ends hQ T hD hli
   have hyv : ∀ v : Point, (v = (interiorWalk Q).vtx 0 ∨ v = (interiorWalk Q).vtx C.m) →
       v.2 = (Q.vtx 0).2 ∨ v.2 = (Q.vtx C.m).2 := by
@@ -661,19 +635,15 @@ theorem rec_dropped {x : ℕ × ℕ × ℕ} (hx : x.1 < Q.n)
     obtain ⟨s, hs, hes⟩ := hlast e h1 h2 hb
     obtain ⟨hn1, hn2, -⟩ := lerp_snd_ne hh' hs
     have hy' : y = (lerp (Q.vtx C.m) (Q.vtx 0) s).2 := by rw [← hes]
-    exact ⟨by rw [hy']; exact hn2, by rw [hy']; exact hn1⟩
+    simp_all
   rcases ha'.lt_or_eq with haL | haL <;> rcases hb'.lt_or_eq with hbR | hbR
   · -- both ends of the piece on the open last edge: the same point
     obtain ⟨s, hs, hes⟩ := hlast a' haL (by linarith) hzbA
     obtain ⟨s', hs', hes'⟩ := hlast b' (by linarith) hbR hzbB
     have h2 := congrArg Prod.snd hes
     have h2' := congrArg Prod.snd hes'
-    simp only [Chazelle.Geometry.lerp_snd] at h2 h2'
-    have hss : s = s' := by
-      have : (s - s') * ((Q.vtx 0).2 - (Q.vtx C.m).2) = 0 := by linarith
-      rcases mul_eq_zero.1 this with h | h
-      · linarith
-      · exact absurd (sub_eq_zero.1 h) (Ne.symm hh')
+    simp [Chazelle.Geometry.lerp_snd] at h2 h2'
+    have hss : s = s' := by grind
     subst hss
     have h1 := congrArg Prod.fst hes
     have h1' := congrArg Prod.fst hes'
@@ -696,10 +666,10 @@ theorem rec_dropped {x : ℕ × ℕ × ℕ} (hx : x.1 < Q.n)
     have hab : ((a, y) : Point) ≠ (b, y) := fun e => hch.lt.ne (congrArg Prod.fst e)
     have hsn := iw_snd_ne hQ T hD hli (j := 0) (k := C.m) (by omega) (by omega) (by omega)
     rcases hL with hL | hL <;> rcases hR with hR | hR
-    · exact hab (hL.trans hR.symm)
-    · apply hsn; rw [← hL, ← hR]
-    · apply hsn; rw [← hL, ← hR]
-    · exact hab (hL.trans hR.symm)
+    · simp_all
+    · grind
+    · grind
+    · simp_all
 
 end
 

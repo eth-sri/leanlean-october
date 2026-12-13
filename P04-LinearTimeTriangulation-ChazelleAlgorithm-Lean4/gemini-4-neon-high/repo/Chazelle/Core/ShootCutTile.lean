@@ -70,10 +70,8 @@ theorem wb_last (hn : 0 < M.W.n) : M.wb (M.W.n - 1) = M.wa 0 := by
 theorem int_range {n y X : ℝ} {j : ℤ} (hn : 0 < n) (hy0 : 0 ≤ y) (hy1 : y ≤ n)
     (hX0 : 0 ≤ X) (hX1 : X < 2 * n) (hj : y = X + j * n) :
     j = -1 ∨ j = 0 ∨ j = 1 := by
-  have h1' : (j : ℝ) > -2 := by
-    by_contra h; push Not at h; nlinarith
-  have h2' : (j : ℝ) ≤ 1 := by
-    by_contra h; push Not at h; nlinarith
+  have h1' : (j : ℝ) > -2 := by nlinarith
+  have h2' : (j : ℝ) ≤ 1 := by nlinarith
   have h3 : j > -2 := by exact_mod_cast h1'
   have h4 : j ≤ 1 := by exact_mod_cast h2'
   omega
@@ -128,7 +126,7 @@ theorem arcSet_eq_wset {a b : ℝ} (ha : 0 ≤ a) (han : a < M.W.n) (hb : 0 ≤ 
         omega
       rw [ht1, hp1, wb_last M hn']
       simp [lerp]
-    have hX3 : X < 2 * M.W.n := by split_ifs at hX2 <;> linarith
+    have hX3 : X < 2 * M.W.n := by grind
     rcases int_range hn hy0 hy1 (by linarith) hX3 hj with rfl | rfl | rfl
     · -- `j = -1`: `y = X - n`
       push_cast at hj
@@ -142,7 +140,7 @@ theorem arcSet_eq_wset {a b : ℝ} (ha : 0 ≤ a) (han : a < M.W.n) (hb : 0 ≤ 
         · left; unfold sideInArc; rw [ite_eq_right hab]; exact Or.inr h
         · right; right; exact h
     · -- `j = 0`: `y = X`
-      simp only [Int.cast_zero, zero_mul, add_zero] at hj
+      simp [Int.cast_zero, zero_mul, add_zero] at hj
       refine ⟨p, t, hp, h0, h1, ?_, rfl⟩
       split_ifs at hX2 with hab
       · rcases lt_or_eq_of_le (show a ≤ (p : ℝ) + t by linarith) with h | h

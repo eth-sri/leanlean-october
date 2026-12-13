@@ -102,7 +102,7 @@ theorem irs_ifEq {a b : ℕ} {t e : Stmt} {K : ℕ} {Q : Config → Prop}
     IRS P W c₀ (ifEq a b t e) c (K + 4) Q := by
   unfold ifEq
   by_cases h1 : c.nreg a < c.nreg b
-  · exact (IRS.ifT h1 (he (by omega))).mono (by omega) (fun _ h => h)
+  · exact (IRS.ifT h1 (he (by omega))).weaken
   · refine (IRS.ifF h1 ?_).mono (K := K + 2 + 2) (by omega) (fun _ h => h)
     by_cases h2 : c.nreg b < c.nreg a
     · exact IRS.ifT h2 (he (by omega))
@@ -210,7 +210,6 @@ theorem fin2 {z : Point} {c' : Config} {L : Set ℝ} (hM : Mid P J z c c' L)
 /-- A register outside `sw 4807 … 4813`. -/
 def OutM (r : ℕ) : Prop := r < sw 4807 ∨ sw 4813 < r
 
-set_option maxHeartbeats 1000000 in
 theorem midB_irs (hI : IInv W c₀ c) (hK : Consts c) (hctx : ChainCtx P W c (sw 21) J.right) :
     IRS P W c₀ midB c 20 (fun c' => c'.nreg tgt = 6 + midT J.right ∧
       (∀ r, OutM r → c'.nreg r = c.nreg r) ∧ c'.nmem = c.nmem) := by
@@ -227,7 +226,7 @@ theorem midB_irs (hI : IInv W c₀ c) (hK : Consts c) (hctx : ChainCtx P W c (sw
   have kk3 : c.nreg 240616 = 3 := k3
   have kk4 : c.nreg 240613 = 4 := k4
   have s : ∀ j, 4807 ≤ j → j ≤ 4813 → IScr (sw j) := fun j h1 h2 =>
-    iscr_sw (by unfold sw; omega) (by unfold sw; omega)
+    iscr_sw
   -- the block
   have v : regB c.nmem midL c.nreg m2 = J.right.m ∧
       regB c.nmem midL c.nreg ti = J.right.topIdx ∧
@@ -237,11 +236,11 @@ theorem midB_irs (hI : IInv W c₀ c) (hK : Consts c) (hctx : ChainCtx P W c (sw
       (∀ r, OutM r → regB c.nmem midL c.nreg r = c.nreg r) := by
     simp only [midL, regB, regI, upd, tmp, m2, ti, bt, dd, m2x, sw, K2, K3, K4]
     refine ⟨?_, ?_, ?_, ?_, ?_, fun r hr => ?_⟩
-    · simp [kk2, a2]
-    · simp [kk3, a3]
-    · simp [kk4, a4]
-    · simp [kk3, a3]; ring
-    · simp [kk2, a2]; ring
+    · simp_all
+    · simp_all
+    · simp_all
+    · grind
+    · grind
     · unfold OutM sw at hr
       simp only [show r ≠ 244811 by omega, show r ≠ 244808 by omega, show r ≠ 244809 by omega,
         show r ≠ 244810 by omega, show r ≠ 244812 by omega, show r ≠ 244813 by omega,
@@ -282,8 +281,7 @@ theorem midB_irs (hI : IInv W c₀ c) (hK : Consts c) (hctx : ChainCtx P W c (sw
   · simp only at hb
     have hβ : J.right.sideBeta = true := vb.1 (by rw [hb]; exact e1)
     have hmid : midT J.right = 2 * J.right.m - 2 * J.right.topIdx := by unfold midT; rw [ite_eq_left hβ]
-    refine (fin [.subN tgt m2x dd, .addN tgt tgt K6] _ rfl hI₁ (by simp) ?_ ?_ ?_).mono
-      (by norm_num) (fun _ h => h)
+    refine (fin [.subN tgt m2x dd, .addN tgt tgt K6] _ rfl hI₁ (by simp) ?_ ?_ ?_).weaken
     · simp only [okB, okI, regI]
       refine ⟨st, ⟨st, ?_⟩, trivial⟩
       simp only [upd, tgt, m2x, dd, K6, sw] at *
@@ -301,8 +299,7 @@ theorem midB_irs (hI : IInv W c₀ c) (hK : Consts c) (hctx : ChainCtx P W c (sw
       rw [vi, vm] at hl
       have hmid : midT J.right = 2 * J.right.topIdx := by
         unfold midT; rw [ite_eq_right hβ, ite_eq_left hl]
-      refine (fin [.addN tgt dd K6] _ rfl hI₁ (by simp) ?_ ?_ ?_).mono
-        (by norm_num) (fun _ h => h)
+      refine (fin [.addN tgt dd K6] _ rfl hI₁ (by simp) ?_ ?_ ?_).weaken
       · simp only [okB, okI]
         refine ⟨⟨st, ?_⟩, trivial⟩
         rw [vd, e6]; omega
@@ -315,8 +312,7 @@ theorem midB_irs (hI : IInv W c₀ c) (hK : Consts c) (hctx : ChainCtx P W c (sw
       rw [vi, vm] at hl
       have hmid : midT J.right = 0 := by
         unfold midT; rw [ite_eq_right hβ, ite_eq_right hl]
-      refine (fin [.copyN tgt K6] _ rfl hI₁ (by simp) ?_ ?_ ?_).mono
-        (by norm_num) (fun _ h => h)
+      refine (fin [.copyN tgt K6] _ rfl hI₁ (by simp) ?_ ?_ ?_).weaken
       · simp only [okB, okI]
         exact ⟨st, trivial⟩
       · simp [dstI]

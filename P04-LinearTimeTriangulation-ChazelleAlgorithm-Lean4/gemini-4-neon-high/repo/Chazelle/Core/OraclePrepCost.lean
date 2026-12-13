@@ -45,9 +45,7 @@ theorem clCost_le {μ E K : ℕ} (h : μ + E ≤ 64 * (K + 1)) :
 theorem clog_le_Fb {x K : ℕ} (h : x ≤ 64 * (K + 1)) : Nat.clog 2 x ≤ Fb K := by
   unfold Fb
   have := Nat.clog_mono_right 2 h
-  calc Nat.clog 2 x ≤ Nat.clog 2 (64 * (K + 1)) := this
-    _ ≤ 1 * (Nat.clog 2 (64 * (K + 1)) + 1) := by omega
-    _ ≤ (K + 1) * (Nat.clog 2 (64 * (K + 1)) + 1) := Nat.mul_le_mul_right _ (by omega)
+  grind
 
 theorem mul_clog_le_Fb {a x K : ℕ} (ha : a ≤ 5 * (K + 1)) (h : x ≤ 64 * (K + 1)) :
     a * (Nat.clog 2 x + 1) ≤ 5 * Fb K := by
@@ -57,11 +55,9 @@ theorem mul_clog_le_Fb {a x K : ℕ} (ha : a ≤ 5 * (K + 1)) (h : x ≤ 64 * (K
         Nat.mul_le_mul ha (by omega)
     _ = 5 * ((K + 1) * (Nat.clog 2 (64 * (K + 1)) + 1)) := by ring
 
-theorem one_le_Fb (K : ℕ) : 1 ≤ Fb K := by
-  unfold Fb; exact Nat.mul_pos (by omega) (by omega)
+theorem one_le_Fb (K : ℕ) : 1 ≤ Fb K := by grind [Fb]
 
-theorem K_le_Fb (K : ℕ) : K + 1 ≤ Fb K := by
-  unfold Fb; exact Nat.le_mul_of_pos_right _ (by omega)
+theorem K_le_Fb (K : ℕ) : K + 1 ≤ Fb K := by grind [Fb]
 
 /-- **The unit against the budget of the specification.** -/
 theorem Fb_le {K m : ℕ} (hm : 1 ≤ m) (hK : K ≤ 60 * (2 * m + 7)) :

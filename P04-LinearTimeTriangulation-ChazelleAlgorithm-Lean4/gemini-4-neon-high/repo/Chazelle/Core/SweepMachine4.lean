@@ -45,13 +45,7 @@ theorem tpos_second : tpos J.whole (J.m₁ + 2 * J.m₂) =
     (tpos J.whole J.m₁ + 2 * J.m₂) % (2 * J.whole.m) := by
   unfold tpos
   have hb := bS_le J.whole
-  rw [Nat.mod_add_mod]
-  congr 1
-  have : J.whole.m = J.m₁ + J.m₂ := rfl
-  omega
-
-/-- **The shared vertex is not the top of `C`** (arithmetic form): neither copy of the shared vertex
-is at the ends of the tour.  (When it is, the box block of `C` lies between the two stretches.) -/
+  grind
 def VNotTop : Prop :=
   0 < tpos J.whole J.m₁ ∧ tpos J.whole J.m₁ + 2 * J.m₂ ≠ 2 * J.whole.m
 
@@ -115,8 +109,7 @@ theorem attach_left_of_arrival {C : Chain} {a : Point} {σ : ℝ} (hσ : σ = 1 
   have e : lerp a (rayPt a σ τ) u = rayPt (rayPt a σ τ) (-σ) (τ * (1 - u)) := by
     apply point_ext <;> simp [rayPt, lerp]; ring
   rw [e]
-  have h1 : sideLeft (chainModel C).W p t (rayPt (sidePt (chainModel C).W p t) (-σ) 1) := by
-    rw [hpt]; exact hsec
+  have h1 : sideLeft (chainModel C).W p t (rayPt (sidePt (chainModel C).W p t) (-σ) 1) := by simp_all
   have := (sideLeft_rayPt_iff _ p t (-σ) one_pos (show 0 < τ * (1 - u) by nlinarith)).1 h1
   rwa [hpt] at this
 
@@ -166,9 +159,9 @@ theorem genuine_of_attach (hP : J.P.Simple) {a : Point}
   · refine ⟨hA₁.1, hA₁.2.1, hA₁.2.2.1, hpt, ?_⟩
     obtain ⟨r, hr, hnear⟩ := hA₁.2.2.2.2
     set s := min (T / 2) (r / 2) with hs
-    have hs0 : 0 < s := lt_min (by linarith) (by linarith)
-    have hsT : s < T := lt_of_le_of_lt (min_le_left _ _) (by linarith)
-    have hsr : s < r := lt_of_le_of_lt (min_le_right _ _) (by linarith)
+    have hs0 : 0 < s := by simp_all
+    have hsT : s < T := by simp_all
+    have hsr : s < r := by simp_all
     have hmem : rayPt (rayPt a σ T) (-σ) s ∈ Merge.shoot J.whole a σ := by
       unfold Merge.shoot
       rw [← hT, rayPt_back]
@@ -186,7 +179,7 @@ theorem genuine_of_attach (hP : J.P.Simple) {a : Point}
     have hnσ : -σ = 1 ∨ -σ = -1 := by rcases hσ with rfl | rfl <;> norm_num
     have hdist : dist (rayPt (rayPt a σ T) (-σ) s) (rayPt a σ T) < r := by
       rw [dist_rayPt _ hnσ hs0.le]; exact hsr
-    have hl := hnear _ hmem (by rw [hpt]; exact hne) (by rw [hpt]; exact hdist)
+    have hl := hnear _ hmem (by grind) (by grind)
     have h1 : sideLeft (chainModel J.left).W
         ((6 + tpos J.left J.m₁ + dq (lL1 J) (lδ J) d) % (chainModel J.left).W.n) t
         (rayPt (sidePt (chainModel J.left).W

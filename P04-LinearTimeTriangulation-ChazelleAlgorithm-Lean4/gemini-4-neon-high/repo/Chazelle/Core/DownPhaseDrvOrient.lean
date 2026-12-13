@@ -38,9 +38,9 @@ theorem arcEdge_pair (W : Polygon) {a b : ℝ} (ha0 : 0 ≤ a) (han : a < W.n) (
     (hbn : b < W.n) (_hab : a ≠ b) (hnv : ∀ k : ℕ, k < W.n → ¬ sideInArc a b k) :
     ∃ p, p < W.n ∧ ∃ t'' : ℝ, a - p < t'' ∧ t'' ≤ 1 ∧ 0 ≤ a - p ∧
       hostPt W a = sidePt W p (a - p) ∧ hostPt W b = sidePt W p t'' := by
-  set p := ⌊a⌋₊ with hpdef
-  have hp : (p : ℝ) ≤ a := Nat.floor_le ha0
-  have hp1 : a < p + 1 := Nat.lt_floor_add_one a
+  set p := ⌊a⌋₊
+  have hp := Nat.floor_le ha0
+  have hp1 := Nat.lt_floor_add_one a
   have hpn : p < W.n := by
     have : (p : ℝ) < W.n := lt_of_le_of_lt hp han
     exact_mod_cast this
@@ -68,7 +68,7 @@ theorem arcEdge_pair (W : Polygon) {a b : ℝ} (ha0 : 0 ≤ a) (han : a < W.n) (
         Nat.mod_eq_of_lt hk]
   · have hb0' : b = 0 := by
       by_contra h
-      have hbpos : 0 < b := lt_of_le_of_ne hb0 (Ne.symm h)
+      have hbpos := lt_of_le_of_ne hb0 (Ne.symm h)
       apply hnv 0 (by omega)
       unfold sideInArc; rw [ite_eq_right hlt]; right; simpa using hbpos
     have hpn1 : p + 1 = W.n := by
@@ -94,8 +94,7 @@ theorem hostPoly_orient (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q 
   have hRo : IsOpen R := hsys.regionsIn_open subset_rfl hR
   have hH : (hostPoly Q S R).Simple := hostPts_simple hQ hFam hne hR
   have X : Extract.Ctx Q S R := ⟨hQ, hFam, hne, hR⟩
-  have h3 := X.three
-  have hN2 : 2 ≤ nk M S R := le_trans (by norm_num) h3
+  have hN2 : 2 ≤ nk M S R := le_trans (by norm_num) X.three
   obtain ⟨hWs, hWb, hWf, hWo⟩ := FactsInterior.interiorWalk_spec hQ
   obtain ⟨z, hzR, hzV⟩ := exists_mem_off_heights hRo (Chazelle.Chain.regionsIn_nonempty hR)
     ((Finset.range Q.n).image (fun i => (Q.vtx i).2))
@@ -111,12 +110,8 @@ theorem hostPoly_orient (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q 
   obtain ⟨hb, hhb, hBy⟩ := Extract.host_height X hi'
   have hPy : P.2 = A.2 + lam * (B.2 - A.2) := by
     have := congrArg Prod.snd he; simpa [lerp] using this
-  have hlam0 : lam ≠ 0 := by
-    intro h0; rw [h0] at hPy
-    exact hvQ ha hha (by rw [← hAy]; simpa [hPdef] using hPy)
-  have hlam1 : lam ≠ 1 := by
-    intro h1; rw [h1] at hPy
-    exact hvQ hb hhb (by rw [← hBy]; simp [hPdef] at hPy ⊢; linarith)
+  have hlam0 : lam ≠ 0 := by grind
+  have hlam1 : lam ≠ 1 := by grind
   have hlam' : lam ∈ Ioo (0 : ℝ) 1 :=
     ⟨lt_of_le_of_ne hlam.1 (Ne.symm hlam0), lt_of_le_of_ne hlam.2 hlam1⟩
   -- the gap is an arc gap
@@ -130,8 +125,7 @@ theorem hostPoly_orient (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q 
     have hB' : B = sidePt M.W p' t' := by rw [hBdef, hkb, hostPt_eq M.W hB.2.1 hB.2.2.1]
     have e1 : A.2 = (Q.vtx h).2 := by rw [hA']; exact hA.2.2.2.1.1
     have e2 : B.2 = (Q.vtx h).2 := by rw [hB']; exact hB.2.2.2.1.1
-    rw [e1, e2, sub_self, mul_zero, add_zero] at hPy
-    exact hvQ h hh hPy
+    simp_all
   have hb1 := hostKeys_bounds (hk_mem hM hF hfin hi)
   have hb2 := hostKeys_bounds (hk_mem hM hF hfin hsi)
   have hnv : ∀ k : ℕ, k < M.W.n →
@@ -148,7 +142,7 @@ theorem hostPoly_orient (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q 
   have hvi : (hostPoly Q S R).vtx i = A := hostPoly_vtx hi
   have hvi' : (hostPoly Q S R).vtx ((i + 1) % (hostPoly Q S R).n) = B := by
     rw [hHn]; exact hostPoly_vtx hsi
-  have hiH : i < (hostPoly Q S R).n := by rw [hHn]; exact hi
+  have hiH : i < (hostPoly Q S R).n := by linarith
   have hcpos : 0 < t'' - τ₀ := by linarith
   set t' := τ₀ + lam * (t'' - τ₀) with ht'
   have ht'I : t' ∈ Ioo (0 : ℝ) 1 := by
@@ -156,7 +150,6 @@ theorem hostPoly_orient (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q 
     · have : 0 < lam * (t'' - τ₀) := mul_pos hlam'.1 hcpos; linarith
     · have : lam * (t'' - τ₀) < 1 * (t'' - τ₀) := mul_lt_mul_of_pos_right hlam'.2 hcpos
       linarith
-  have hWn : (interiorWalk Q).n = M.W.n := rfl
   have hpW : p < (interiorWalk Q).n := hp
   have hoff : ∀ δ : ℝ, Chazelle.Jordan.offset ((hostPoly Q S R).vtx i)
       ((hostPoly Q S R).vtx ((i + 1) % (hostPoly Q S R).n)) lam δ =

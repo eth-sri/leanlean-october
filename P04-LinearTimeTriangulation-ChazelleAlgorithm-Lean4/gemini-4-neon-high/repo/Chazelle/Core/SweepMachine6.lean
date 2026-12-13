@@ -41,20 +41,20 @@ theorem chord_eq_shoot_of_end (C : Chain) {h : Set Point} (hh : h ∈ Merge.augC
       · exact absurd (by rw [hw']; exact hH.open_mem _ h1 h2) hwD
       · exact Or.inr h2
     · exact Or.inl h1.symm
-  have hwy' : w.2 ≤ C.top.2 := by rw [hwy]; exact hy
+  have hwy' : w.2 ≤ C.top.2 := by rwa [hwy]
   rcases hend with hl | hr
   · -- from the left end, to the right
     have hfree : FreeAt C w 1 := by
       filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < r - l by linarith)] with s hs
       rw [show rayPt w 1 s = ((w.1 + s, y) : Point) from
-        point_ext (by simp [rayPt]) (by simp [rayPt, hwy])]
-      exact hH.open_mem _ (by linarith [hs.1]) (by linarith [hs.2])
+        point_ext (by simp) (by simp [rayPt, hwy])]
+      exact hH.open_mem _ (by grind) (by grind)
     obtain ⟨hT, hTD, hTdom⟩ := Merge.hit_of_freeAt C hwy' (Or.inl rfl) hfree
     have hTeq : C.hitParam w 1 = r - l := by
       rcases lt_trichotomy (C.hitParam w 1) (r - l) with h | h | h
       · exfalso; apply hTD
         rw [show rayPt w 1 (C.hitParam w 1) = ((w.1 + C.hitParam w 1, y) : Point) from
-          point_ext (by simp [rayPt]) (by simp [rayPt, hwy])]
+          point_ext (by simp) (by simp [rayPt, hwy])]
         exact hH.open_mem _ (by linarith) (by linarith)
       · exact h
       · exfalso
@@ -73,7 +73,7 @@ theorem chord_eq_shoot_of_end (C : Chain) {h : Set Point} (hh : h ∈ Merge.augC
         (div_le_one (by linarith)).2 (by linarith), ?_⟩
       apply point_ext
       · simp only [Geometry.lerp_fst, rayPt_fst, hl]
-        rw [show l + 1 * (r - l) - l = r - l by ring, div_mul_cancel₀ _ (by linarith : r - l ≠ 0)]
+        rw [show l + 1 * (r - l) - l = r - l by ring, div_mul_cancel₀ _ (by linarith)]
         ring
       · simp [lerp, rayPt, hzy, hwy]
     · rintro ⟨u, hu0, hu1, rfl⟩
@@ -83,7 +83,7 @@ theorem chord_eq_shoot_of_end (C : Chain) {h : Set Point} (hh : h ∈ Merge.augC
       filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < r - l by linarith)] with s hs
       rw [show rayPt w (-1) s = ((w.1 - s, y) : Point) from
         point_ext (by simp [rayPt]; ring) (by simp [rayPt, hwy])]
-      exact hH.open_mem _ (by linarith [hs.2]) (by linarith [hs.1])
+      exact hH.open_mem _ (by grind) (by grind)
     obtain ⟨hT, hTD, hTdom⟩ := Merge.hit_of_freeAt C hwy' (Or.inr rfl) hfree
     have hTeq : C.hitParam w (-1) = r - l := by
       rcases lt_trichotomy (C.hitParam w (-1)) (r - l) with h | h | h
@@ -109,7 +109,7 @@ theorem chord_eq_shoot_of_end (C : Chain) {h : Set Point} (hh : h ∈ Merge.augC
       apply point_ext
       · simp only [Geometry.lerp_fst, rayPt_fst, hr]
         rw [show r + -1 * (r - l) - r = -(r - l) by ring, mul_neg,
-          div_mul_cancel₀ _ (by linarith : r - l ≠ 0)]
+          div_mul_cancel₀ _ (by linarith)]
         ring
       · simp [lerp, rayPt, hzy, hwy]
     · rintro ⟨u, hu0, hu1, rfl⟩
@@ -130,7 +130,7 @@ theorem cand_cases {S₂ : Set (Set Point)} (hS₂ : S₂ ⊆ Merge.augChords J.
     (∃ σ : ℝ, (σ = 1 ∨ σ = -1) ∧ FreeAt J.whole J.right.top σ ∧
       h = Merge.shoot J.whole J.right.top σ) := by
   obtain ⟨hF, hc⟩ := hh
-  have hA : h ∈ Merge.augChords J.whole := F₂plus_subset J hS₂ hF
+  have hA := F₂plus_subset J hS₂ hF
   have hvD : J.shared ∉ J.whole.dom := fun hd =>
     J.whole.not_mem_set_of_mem_dom hd (J.left_set_subset J.shared_mem_left)
   have htD : J.right.top ∉ J.whole.dom := fun hd =>

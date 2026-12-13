@@ -92,7 +92,7 @@ theorem LFr.nreg {Y : Lay} {c0 c : Config} (hf : LFr Y c0 c) {f : ℕ → ℕ}
   ⟨fun r hr => (hfr r hr).trans (hf.1 r hr), hf.2.1, hf.2.2.1, hf.2.2.2.1, hf.2.2.2.2⟩
 
 theorem Regs0.lfr {Y : Lay} {c0 c : Config} (h : Regs0 Y c0) (hf : LFr Y c0 c) : Regs0 Y c := by
-  have k : ∀ r, ¬ LScr r → c.nreg r = c0.nreg r := hf.1
+  have k := hf.1
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := h
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     (rwa [k _ (by unfold LScr Scr; omega)])
@@ -123,12 +123,12 @@ theorem fillLoop_exec (hY : Y.Good W) {c : Config} (hw : WordsBounded W c) (hR :
       · config_simp; rw [hR1.one]; omega
       · refine ⟨⟨‹_›, ?_, ?_, fun x hx => ?_⟩, ?_⟩
         · refine ⟨fun r hr => ?_, hf1.2.1, hf1.2.2.1, hf1.2.2.2.1, fun a ha => ?_⟩
-          · simp only [Machine.upd_apply]
+          · simp [Machine.upd_apply]
             split_ifs with h1 h2
             · exact absurd (Or.inr (Or.inr (Or.inr ⟨by omega, by omega⟩))) (h1 ▸ hr)
             · exact absurd (Or.inr (Or.inr (Or.inr ⟨by omega, by omega⟩))) (h2 ▸ hr)
             · exact hf1.1 r hr
-          · simp only [Machine.upd_apply, hR1.rLab]
+          · simp [Machine.upd_apply, hR1.rLab]
             unfold Lay.Written at ha
             split_ifs with h1
             · omega
@@ -205,12 +205,10 @@ theorem drvBody_exec (hY : Y.Good W) (hR : Regs0 Y cE) (hok : (Y.env cE.nmem).OK
         c3.nreg 130140 = c.nreg 130140 + 1 ∧ c3.nmem = c2.nmem := by
     intro c2 hw2 hf2 hv2 hL2
     have hone : c2.nreg 130001 = 1 := (hR.lfr hf2).one
-    have e := Exec.addN (P := P) hw2 130140 130140 130001 (by rw [hone, hv2]; omega)
+    have e := Exec.addN (P := P) hw2 130140 130140 130001 (by omega)
     refine ⟨_, e, ⟨e.wb_right, LFr.nreg hf2 (fun r hr => ?_), ?_, ?_⟩, ?_, rfl⟩
     · rw [Machine.upd_other _ _ _ (fun h => hr (Or.inr (Or.inr (Or.inr ⟨by omega, by omega⟩))))]
-    · simp only [Machine.upd_same]; rw [hone, hv2]; omega
-    · simp only [Machine.upd_same]; rw [hone, hv2]; exact hL2
-    · simp only [Machine.upd_same]; rw [hone, hv2]
+    all_goals simp_all
   obtain ⟨c1, k1, e1, hk1, hw1, hm1, hX1, hr1, hrr1, hrm1, ho1⟩ : ∃ c1 k1,
       Exec P W (block [.addN 130141 130105 130140, .loadN 130142 130141]) c c1 k1 ∧ k1 = 2 ∧
       WordsBounded W c1 ∧ c1.nmem = c.nmem ∧
@@ -221,7 +219,7 @@ theorem drvBody_exec (hY : Y.Good W) (hR : Regs0 Y cE) (hok : (Y.env cE.nmem).OK
     · rw [hRc.rVB]; omega
     · refine ⟨rfl, ‹_›, rfl, by config_simp; rw [hRc.rVB, rvb], fun r h1 h2 => ?_, rfl, rfl,
         rfl⟩
-      simp only [Machine.upd_apply, h1, h2, ite_false]
+      simp [h1, h2]
   have hf1 : LFr Y cE c1 := by
     refine ⟨fun r hr => ?_, hrr1.trans hI.fr.2.1, hrm1.trans hI.fr.2.2.1, ho1.trans hI.fr.2.2.2.1,
       fun a ha => by rw [hm1]; exact hI.fr.2.2.2.2 a ha⟩
@@ -240,7 +238,7 @@ theorem drvBody_exec (hY : Y.Good W) (hR : Regs0 Y cE) (hok : (Y.env cE.nmem).OK
   · -- blocked: skip
     obtain ⟨c3, e3, hD3, hv3, hm3⟩ := fin c1 hw1 hf1 hv1 (by
       rw [hm1]; exact hI.inv.skip (Or.inl hvb))
-    refine ⟨c3, 2 + (4 + 1), .seq (hk1 ▸ e1) (.seq (ifNe1_skip hw1 hone1 (by rw [hX1]; exact hvb))
+    refine ⟨c3, 2 + (4 + 1), .seq (hk1 ▸ e1) (.seq (ifNe1_skip hw1 hone1 (by omega))
       e3), hD3, ?_⟩
     have := hpot c3 hv3 (hm3.trans hm1)
     omega
@@ -257,7 +255,7 @@ theorem drvBody_exec (hY : Y.Good W) (hR : Regs0 Y cE) (hok : (Y.env cE.nmem).OK
       · rw [hRc1.rLab, hv1]; omega
       · refine ⟨rfl, ‹_›, hm1, by config_simp; rw [hRc1.rLab, hv1, hm1, rlab], fun r h1 h2 => ?_,
           rfl, rfl, rfl⟩
-        simp only [Machine.upd_apply, h1, h2, ite_false]
+        simp [h1, h2]
     have hf2 : LFr Y cE c2 := by
       refine ⟨fun r hr => ?_, hrr2.trans hf1.2.1, hrm2.trans hf1.2.2.1, ho2.trans hf1.2.2.2.1,
         fun a ha => by rw [hm2]; exact hI.fr.2.2.2.2 a ha⟩
@@ -269,7 +267,7 @@ theorem drvBody_exec (hY : Y.Good W) (hR : Regs0 Y cE) (hok : (Y.env cE.nmem).OK
     by_cases hl : labV Y c.nmem (c.nreg 130140) < Y.nv
     · -- labelled: skip
       obtain ⟨c3, e3, hD3, hv3, hm3⟩ := fin c2 hw2 hf2 hv2 (by
-        rw [hm2]; exact hI.inv.skip (Or.inr (by simp only [Lay.env_nv]; omega)))
+        rw [hm2]; exact hI.inv.skip (Or.inr (by simp [Lay.env_nv]; omega)))
       have hlt2 : c2.nreg 130142 < c2.nreg 130110 := by rw [hX2, hRc2.rn]; exact hl
       have eU : Exec P W unlabB c1 c2 (k2 + (0 + 1)) :=
         Exec.seq e2 (.ifLtN_true hlt2 (.skip hw2))
@@ -294,7 +292,7 @@ theorem drvBody_exec (hY : Y.Good W) (hR : Regs0 Y cE) (hok : (Y.env cE.nmem).OK
           h2.wb_right, hm2, ?_, ?_, fun r a b => ?_, rfl, rfl, rfl⟩
         · simp [hv2]
         · simp [hv2]
-        · simp [a, b]
+        · simp_all
       have hf3 : LFr Y cE c3 := by
         refine ⟨fun r hr => ?_, hrr3.trans hf2.2.1, hrm3.trans hf2.2.2.1, ho3.trans hf2.2.2.2.1,
           fun a ha => by rw [hm3]; exact hI.fr.2.2.2.2 a ha⟩
@@ -370,7 +368,7 @@ theorem labelStmt_exec (hY : Y.Good W) {c : Config} (hw : WordsBounded W c) (hR 
       ⟨by omega, by omega⟩)))))
   have henv3 : Y.env c3.nmem = Y.env c.nmem := hf3.env hY
   have hD3 : DI Y W c c3 := ⟨e3.wb_right, hf3, by simp [c3], by
-    simp only [c3, Machine.upd_same]
+    simp [c3]
     exact Env.LInv.init (fun x hx => hlab2 x hx)⟩
   obtain ⟨c4, k4, e4, hD4, htest, hk4⟩ := whileLtN_pot (P := P) (W := W) (a := 130140)
     (b := 130110) (body := drvBody) (DI Y W c) (drvPot Y (Y.env c.nmem)) (fun c h => h.wb)
@@ -388,12 +386,7 @@ theorem labelStmt_exec (hY : Y.Good W) {c : Config} (hw : WordsBounded W c) (hR 
   refine ⟨c4, 1 + (k2 + (1 + k4)), .seq e1 (.seq e2 (.seq e3 e4)), ?_, hD4.wb, hD4.fr, hfin1,
     hfin2⟩
   -- the cost
-  have hU3 : unlab Y c3.nmem = Finset.range Y.nv := by
-    unfold unlab
-    ext x
-    simp only [Finset.mem_filter, Finset.mem_range, and_iff_left_iff_imp]
-    intro hx
-    exact hlab2 x hx
+  have hU3 : unlab Y c3.nmem = Finset.range Y.nv := by grind [unlab]
   have hpot3 : drvPot Y (Y.env c.nmem) c3 = 40 * Y.nv + 70 * Y.nv + 50 * Y.N := by
     unfold drvPot
     have hsd : ∑ x ∈ Finset.range Y.nv, (Y.env c.nmem).deg x = Y.N := hok.sum_deg

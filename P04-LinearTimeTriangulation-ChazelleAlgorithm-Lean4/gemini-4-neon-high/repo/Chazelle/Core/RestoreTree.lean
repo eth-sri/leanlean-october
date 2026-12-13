@@ -55,7 +55,7 @@ theorem cover {D : ℕ} (hT : Dec.RecTree N D) {k : ℕ} (hk : k < N.nChords) {r
 /-- A point of the open part of a chord record. -/
 theorem exists_chord_pt (hM : WalkAx M) (hN : IsNF M Q N) {i : ℕ} (hi : i < N.nChords) :
     ∃ z, z ∈ (N.chord i).toSet M Q ∧ z ∈ M.D := by
-  have hc : (N.chord i).toSet M Q ∈ M.Adm := hN.1.2.1 ⟨N.chord i, Dec.chord_mem hi, rfl⟩
+  have hc := hN.1.2.1 ⟨N.chord i, Dec.chord_mem hi, rfl⟩
   obtain ⟨a, b, -, heq, -, hopen, -, -⟩ := hM.ends _ hc
   refine ⟨Geometry.lerp a b (1 / 2), ?_, hopen _ ⟨by norm_num, by norm_num⟩⟩
   rw [heq]; exact Geometry.lerp_mem_segment _ _ (by norm_num) (by norm_num)
@@ -74,14 +74,14 @@ theorem adj_same_comp (hM : WalkAx M) (hN : IsNF M Q N) (hS : ChordSidesOK M Q N
     {w : Point} :
     reg (N.chord i).up ⊆ connectedComponentIn (M.D \ (N.chord k).toSet M Q) w ↔
       reg (N.chord i).dn ⊆ connectedComponentIn (M.D \ (N.chord k).toSet M Q) w := by
-  set c := (N.chord k).toSet M Q with hc
+  set c := (N.chord k).toSet M Q
   have hsys := hM.sys _ hN.1.2.1 hN.1.1
   have hci : (N.chord i).toSet M Q ∈ N.F M Q := ⟨N.chord i, Dec.chord_mem hi, rfl⟩
   have hck : c ∈ N.F M Q := ⟨N.chord k, Dec.chord_mem hk, rfl⟩
   obtain ⟨z, hzc, hzD⟩ := exists_chord_pt hM hN hi
   have hzc' : z ∉ c := fun h => hsys.inter_subset_compl hci hck hne ⟨hzc, h⟩ hzD
-  have hcl : IsClosed c := hsys.isClosed_chord hck
-  have hopen : IsOpen (M.D \ c) := hM.isOpen.sdiff hcl
+  have hcl := hsys.isClosed_chord hck
+  have hopen := hM.isOpen.sdiff hcl
   obtain ⟨ρ, hρ, hball⟩ := Metric.isOpen_iff.1 hopen z ⟨hzD, hzc'⟩
   obtain ⟨hup, hdn, hside⟩ := hS i hi
   obtain ⟨ε₀, hε₀, hε⟩ := hside z hzc hzD
@@ -98,13 +98,13 @@ theorem adj_same_comp (hM : WalkAx M) (hN : IsNF M Q N) (hS : ChordSidesOK M Q N
     rw [max_eq_right hε0.le]; linarith [min_le_right (ε₀ / 2) (ρ / 2)]
   have hregsub : ∀ r, r < N.nRegions → reg r ⊆ M.D \ c := fun r hr x hx =>
     ⟨(regionsIn_subset (hR r hr) hx).1, fun hxc => (regionsIn_subset (hR r hr) hx).2 ⟨c, hck, hxc⟩⟩
-  have hballP : IsPreconnected (ball z ρ) := (convex_ball z ρ).isPreconnected
+  have hballP := (convex_ball z ρ).isPreconnected
   constructor
   · intro h
-    have hb : ball z ρ ⊆ connectedComponentIn (M.D \ c) w := sub_comp hballP hball hbu (h hu)
+    have hb := sub_comp hballP hball hbu (h hu)
     exact sub_comp (regionsIn_isPreconnected (hR _ hdn)) (hregsub _ hdn) hd (hb hbd)
   · intro h
-    have hb : ball z ρ ⊆ connectedComponentIn (M.D \ c) w := sub_comp hballP hball hbd (h hd)
+    have hb := sub_comp hballP hball hbd (h hd)
     exact sub_comp (regionsIn_isPreconnected (hR _ hup)) (hregsub _ hup) hu (hb hbu)
 
 /-- The components of `D \ c` of the regions below and above a chord `c`. -/
@@ -115,13 +115,13 @@ theorem comps_of (hM : WalkAx M) (hN : IsNF M Q N) (hS : ChordSidesOK M Q N reg)
       reg (N.chord k).up ⊆ connectedComponentIn (M.D \ (N.chord k).toSet M Q) zu ∧
       Disjoint (connectedComponentIn (M.D \ (N.chord k).toSet M Q) zd)
         (connectedComponentIn (M.D \ (N.chord k).toSet M Q) zu) := by
-  set c := (N.chord k).toSet M Q with hc
+  set c := (N.chord k).toSet M Q
   have hsys := hM.sys _ hN.1.2.1 hN.1.1
   have hck : c ∈ N.F M Q := ⟨N.chord k, Dec.chord_mem hk, rfl⟩
   obtain ⟨z, hzc, hzD⟩ := exists_chord_pt hM hN hk
   obtain ⟨hup, hdn, hside⟩ := hS k hk
   obtain ⟨ε₀, hε₀, hε⟩ := hside z hzc hzD
-  have hsub : ({c} : Set (Set Point)) ⊆ N.F M Q := singleton_subset_iff.2 hck
+  have hsub := singleton_subset_iff.2 hck
   obtain ⟨ε₁, hε₁, hsep⟩ := hsys.chord_separates_in hsub (mem_singleton c) hzc hzD
   set ε := min (ε₀ / 2) (ε₁ / 2) with hεdef
   have hε0 : 0 < ε := lt_min (by linarith) (by linarith)
@@ -150,11 +150,10 @@ theorem side_sub (hM : WalkAx M) (hN : IsNF M Q N) (hS : ChordSidesOK M Q N reg)
   | refl => exact h₀
   | @tail s s' _ hadj ih =>
     obtain ⟨i, hi, hik, hh⟩ := hadj
-    have hne : (N.chord i).toSet M Q ≠ (N.chord k).toSet M Q := fun e => hik (hinj i k hi hk e)
+    have hne : (N.chord i).toSet M Q ≠ (N.chord k).toSet M Q := by grind
     have key := adj_same_comp hM hN hS hR hk hi hik hne (w := w)
     rcases hh with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · rw [← h2]; rw [← h1] at ih; exact key.1 ih
-    · rw [← h1]; rw [← h2] at ih; exact key.2 ih
+    all_goals simp_all
 
 /-- **Deciding the side of a region.**  Let the walk position `(p, t)` inside an edge face the
 region `reg r`, and the position `(p₀, t₀)` inside an edge face the region below the chord `k`.
@@ -178,9 +177,9 @@ theorem decide_side (hGM : GoodModel M) (hN : IsNF M Q N) {D : ℕ} (hT : Dec.Re
       r ∈ N.highSide k) := by
   have hM := walkAx_of_goodModel hGM
   have hR := hcorr.1
-  set c := (N.chord k).toSet M Q with hc
+  set c := (N.chord k).toSet M Q
   have hck : c ∈ N.F M Q := ⟨N.chord k, Dec.chord_mem hk, rfl⟩
-  have hcA : c ∈ M.Adm := hN.1.2.1 hck
+  have hcA := hN.1.2.1 hck
   obtain ⟨K₁, K₂, hK, ⟨c₁, hK₁⟩, ⟨c₂, hK₂⟩, hsec₁, hsec₂⟩ := hM.split hcA hA hB hAB
   obtain ⟨zd, zu, hdK, huK, hdisj⟩ := comps_of hM hN hS hR hk
   have hregsub : ∀ r, r < N.nRegions → reg r ⊆ M.D \ c := fun r hr x hx =>
@@ -215,11 +214,11 @@ theorem decide_side (hGM : GoodModel M) (hN : IsNF M Q N) {D : ℕ} (hT : Dec.Re
       obtain ⟨x, hx⟩ := hne r hr
       obtain ⟨y, hy⟩ := hne _ hdn
       -- `K` is the component of `zu` (through `x`) and of `zd` (through `y`)
-      have e1 : connectedComponentIn (M.D \ c) zu = K :=
+      have e1 :=
         (ceq (h1 hx) (hKw ▸ hrK hx)).trans hKw.symm
-      have e2 : connectedComponentIn (M.D \ c) zd = K :=
+      have e2 :=
         (ceq (hdK hy) (hKw ▸ hdK' hy)).trans hKw.symm
-      exact hdisj.notMem_of_mem_left (hdK hy) (by rw [e1, ← e2]; exact hdK hy)
+      exact hdisj.notMem_of_mem_left (hdK hy) (by grind)
   have diff : ∀ K K' : Set Point, ∀ w w', K = connectedComponentIn (M.D \ c) w →
       K' = connectedComponentIn (M.D \ c) w' → Disjoint K K' →
       reg r ⊆ K → reg (N.chord k).dn ⊆ K' → r ∈ N.highSide k := by
@@ -229,24 +228,18 @@ theorem decide_side (hGM : GoodModel M) (hN : IsNF M Q N) {D : ℕ} (hT : Dec.Re
       have h1 := hlow r h
       obtain ⟨x, hx⟩ := hne r hr
       obtain ⟨y, hy⟩ := hne _ hdn
-      have e1 : connectedComponentIn (M.D \ c) zd = K :=
+      have e1 :=
         (ceq (h1 hx) (hKw ▸ hrK hx)).trans hKw.symm
-      have e2 : connectedComponentIn (M.D \ c) zd = K' :=
+      have e2 :=
         (ceq (hdK hy) (hKw' ▸ hdK' hy)).trans hKw'.symm
       exact hKK.notMem_of_mem_left (e1 ▸ hdK hy) (e2 ▸ hdK hy)
     · exact h
-  have hdisj12 : Disjoint K₁ K₂ := by
-    rw [hK₁, hK₂]; rw [hK₁, hK₂] at hK; exact components_disjoint hK
+  have hdisj12 : Disjoint K₁ K₂ := by grind
   constructor
   · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
-    · exact same K₁ c₁ hK₁ (inK r hr p t hp ht ht1 hf K₁ c₁ hK₁ (hsec₁ p hp t ht.le ht1 h1))
-        (inK _ hdn p₀ t₀ hp₀ ht₀ ht₀1 hf₀ K₁ c₁ hK₁ (hsec₁ p₀ hp₀ t₀ ht₀.le ht₀1 h2))
-    · exact same K₂ c₂ hK₂ (inK r hr p t hp ht ht1 hf K₂ c₂ hK₂ (hsec₂ p hp t ht.le ht1 h1))
-        (inK _ hdn p₀ t₀ hp₀ ht₀ ht₀1 hf₀ K₂ c₂ hK₂ (hsec₂ p₀ hp₀ t₀ ht₀.le ht₀1 h2))
+    all_goals grind
   · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
-    · exact diff K₁ K₂ c₁ c₂ hK₁ hK₂ hdisj12
-        (inK r hr p t hp ht ht1 hf K₁ c₁ hK₁ (hsec₁ p hp t ht.le ht1 h1))
-        (inK _ hdn p₀ t₀ hp₀ ht₀ ht₀1 hf₀ K₂ c₂ hK₂ (hsec₂ p₀ hp₀ t₀ ht₀.le ht₀1 h2))
+    · grind
     · exact diff K₂ K₁ c₂ c₁ hK₂ hK₁ hdisj12.symm
         (inK r hr p t hp ht ht1 hf K₂ c₂ hK₂ (hsec₂ p hp t ht.le ht1 h1))
         (inK _ hdn p₀ t₀ hp₀ ht₀ ht₀1 hf₀ K₁ c₁ hK₁ (hsec₁ p₀ hp₀ t₀ ht₀.le ht₀1 h2))

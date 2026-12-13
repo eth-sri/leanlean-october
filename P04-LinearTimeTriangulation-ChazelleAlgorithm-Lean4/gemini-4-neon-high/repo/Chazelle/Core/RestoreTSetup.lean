@@ -32,7 +32,7 @@ theorem walk_le_W {m : ℕ → ℕ} {MD A : ℕ} (hMD : ModelDescAt m MD (Qof P)
   have hm := C'.m_lt
   have e : C.m = C'.m := by
     have := congrArg (fun M : Model => M.W.n) (hM.symm.trans hM')
-    simp only [chainModel_n'] at this
+    simp [chainModel_n'] at this
     omega
   unfold hostWords at hW
   omega
@@ -70,16 +70,10 @@ theorem tSetup_exec (hw : WordsBounded W c) (hMD : c.nreg 83000 + 6 ≤ c.nreg A
       (∀ r, r ≠ 83020 → r ≠ 83021 → r ≠ 83022 → r ≠ 83023 → c'.nreg r = c.nreg r) ∧
       c'.rreg = c.rreg ∧ c'.nmem = c.nmem ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
     unfold tSetup
-    exec_block
-    · omega
-    · omega
-    · config_simp; omega
-    · refine ⟨rfl, by config_simp, by config_simp, by config_simp, by config_simp, ?_, rfl, rfl,
-        rfl, rfl⟩
-      intro r h1 h2 h3 h4
-      simp [upd, h1, h2, h3, h4]
-  have hA : c'.nreg ALLOC = c.nreg ALLOC := hr ALLOC (by unfold ALLOC; omega)
-    (by unfold ALLOC; omega) (by unfold ALLOC; omega) (by unfold ALLOC; omega)
+    exec_block_auto
+    · simp_all
+  have hA := hr ALLOC (by decide)
+    (by decide) (by decide) (by decide)
   refine ⟨c', k, ex, hk, ⟨ex.wb_right, fun q h1 h2 => hr q (by omega) (by omega) (by omega)
     (by omega), by omega, fun a _ => by rw [hm], q20, q21, q22, q23⟩, ?_⟩
   exact rf_of_regs (fun r hr' => hr r (by omega) (by omega) (by omega) (by omega)) hrr hm hrm ho

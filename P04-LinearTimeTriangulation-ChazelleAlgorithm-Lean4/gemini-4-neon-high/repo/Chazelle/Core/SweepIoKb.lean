@@ -36,7 +36,6 @@ theorem symPtIn_copy {c c' : Config} {r r' : ℕ} {s : SymPt} (h : SymPtIn c r s
   | vtx i => obtain ⟨a, b⟩ := h; exact ⟨h0.trans a, h1.trans b⟩
   | onEdge e hh => obtain ⟨a, b, d⟩ := h; exact ⟨h0.trans a, h1.trans b, h2.trans d⟩
 
-set_option maxRecDepth 20000 in
 /-- **The symbolic point of a tour or top position.** -/
 theorem callSym_irs {dsc re rh o : ℕ} {C : Chain} (hI : IInv W c₀ c)
     (hctx : ChainCtx P W c dsc C)
@@ -59,15 +58,15 @@ theorem callSym_irs {dsc re rh o : ℕ} {C : Chain} (hI : IInv W c₀ c)
     (outs := [(o, 50210), (o + 1, 50211), (o + 2, 50212), (o + 3, 50213)]) symKey_meets
     primBands_oracle hI
     (nodup3 (by norm_num) (by norm_num) (by norm_num))
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]; omega)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+    (by simp; omega)
+    (by simp
         exact ⟨band5_oracle (by norm_num) (by norm_num), band5_oracle (by norm_num) (by norm_num),
           band5_oracle (by norm_num) (by norm_num)⟩)
     (nodup4 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega))
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]; omega)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]; omega)
+    (by simp; omega)
+    (by simp; omega)
     (fun c₁ hm hA e1 e2 => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at e1
+      simp at e1
       obtain ⟨g0, g1, g2⟩ := e1
       have hctx₁ := hctx.transport g0 (fun a _ => by rw [hm]) (by rw [hA])
       refine primPre_of hctx₁ ⟨⟨⟨?_, ?_, ?_⟩, ?_⟩, ?_⟩
@@ -76,10 +75,10 @@ theorem callSym_irs {dsc re rh o : ℕ} {C : Chain} (hI : IInv W c₀ c)
       · rw [g1, g2]; exact hy
       · rw [hm, g0]; exact hctx.hostReg
       · rw [g1, g2]; exact hcls)
-    (by simp only [List.length_cons, List.length_nil]; omega)
+    (by simp; omega)
   refine h.mono (by simp) ?_
   rintro c' ⟨c₁, c₂, hm, e1, e2, hpost, f1, hk, hA, hm'⟩
-  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at e1 f1
+  simp at e1 f1
   obtain ⟨g0, g1, g2⟩ := e1
   obtain ⟨k0, k1, k2, k3⟩ := f1
   obtain ⟨H, hC, -⟩ := hctx.2.2.2.1
@@ -88,7 +87,7 @@ theorem callSym_irs {dsc re rh o : ℕ} {C : Chain} (hI : IInv W c₀ c)
   rw [g1, g2] at hev
   refine ⟨sp, symPtIn_copy hsp k1 (by rw [show o + 1 + 1 = o + 2 by omega, k2])
     (by rw [show o + 1 + 2 = o + 3 by omega, k3]), hlt, hev, fun r hr h0 hra => hk r hr
-    (by simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false]; omega)
+    (by simp; omega)
     hra, hA, hm'⟩
 
 /-! ## One sign test -/
@@ -113,12 +112,12 @@ theorem kbit_meets {op : ℕ} (hop : op ≤ 3) :
     (by norm_num) (by norm_num) hop la lb ld ha hb hd
   refine ⟨c', k, ex, hk, ⟨hle, fun sa' sb' sd' ha' hb' hd' => ?_⟩, NFLoc.frame_of_frameB hfr
     (fun r hr => ?_) k⟩
-  · rw [symPtIn_unique ha' ha, symPtIn_unique hb' hb, symPtIn_unique hd' hd]; exact hiff
-  · simp only [Bkb, WalkKey.Bk, Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq] at hr
-    refine ⟨?_, ?_⟩
+  · rwa [symPtIn_unique ha' ha, symPtIn_unique hb' hb, symPtIn_unique hd' hd]
+  · simp [Bkb, WalkKey.Bk] at hr
+    constructor
     · have : bandOf r = 1 := by unfold bandOf; rcases hr with h | h <;> omega
       rw [this]; decide
-    · unfold ALLOC; rcases hr with h | h <;> omega
+    · grind [ALLOC]
 
 /-- The sign test `op` of the symbolic points at `a` and `b` into `o`. -/
 def callKb (a b op o : ℕ) : Stmt :=
@@ -129,7 +128,6 @@ theorem bSign_oracle {r : ℕ} (h1 : 10000 ≤ r) (h2 : r < 20000) : bandOf r �
   have : bandOf r = 1 := by unfold bandOf; omega
   rw [this]; decide
 
-set_option maxRecDepth 20000 in
 /-- **One sign test.** -/
 theorem callKb_irs {a b op o : ℕ} (hop : op ≤ 3) (hI : IInv W c₀ c) (hG : GoodEnv P)
     (hW : P.n + 3 ≤ W) (ha : 240000 ≤ a ∧ a + 2 < 250000) (hb : 240000 ≤ b ∧ b + 2 < 250000)
@@ -146,27 +144,27 @@ theorem callKb_irs {a b op o : ℕ} (hop : op ≤ 3) (hI : IInv W c₀ c) (hG : 
       (10505, b + 2), (10506, a), (10507, a + 1), (10508, a + 2)])
     (outs := [(o, 10520)]) (kbit_meets hop) (by decide) hI
     (by simp)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]; omega)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+    (by simp; omega)
+    (by simp
         refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> exact bSign_oracle (by norm_num) (by norm_num))
     (by simp)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq]; omega)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq]; omega)
+    (by simp; omega)
+    (by simp; omega)
     (fun c₁ hm hA e1 e2 => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at e1
+      simp at e1
       obtain ⟨g0, g1, g2, g3, g4, g5, g6, g7, g8⟩ := e1
       exact ⟨hG, hW, sa, sb, sa, symPtIn_copy hsa g0 g1 g2, symPtIn_copy hsb g3 g4 g5,
         symPtIn_copy hsa g6 g7 g8, hla, hlb, hla⟩)
-    (by simp only [List.length_cons, List.length_nil]; omega)
+    (by simp; omega)
   refine h.mono (by simp) ?_
   rintro c' ⟨c₁, c₂, hm, e1, e2, hpost, f1, hk, hA, hm'⟩
-  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at e1 f1
+  simp at e1 f1
   obtain ⟨g0, g1, g2, g3, g4, g5, g6, g7, g8⟩ := e1
   obtain ⟨hle, hiff⟩ := hpost
   have := hiff sa sb sa (symPtIn_copy hsa g0 g1 g2) (symPtIn_copy hsb g3 g4 g5)
     (symPtIn_copy hsa g6 g7 g8)
   refine ⟨by rw [f1]; exact hle, by rw [f1]; exact this, fun r hr h0 hra => hk r hr
-    (by simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false]
+    (by simp
         exact h0) hra, hA, hm'⟩
 
 end

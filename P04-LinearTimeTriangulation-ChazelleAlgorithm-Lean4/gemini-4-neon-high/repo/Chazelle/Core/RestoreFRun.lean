@@ -36,7 +36,7 @@ def FFix (q : ℕ) : Prop := (80000 ≤ q ∧ q < 81007) ∨ (81011 ≤ q ∧ q 
 initialisation. -/
 structure FInv (W : ℕ) (c₀ c : Config) : Prop where
   hw : WordsBounded W c
-  hin : ∀ q, FFix q → c.nreg q = c₀.nreg q
+  hin : ∀ q, (h : FFix q := by unfold FFix; omega) → c.nreg q = c₀.nreg q
   hA : c₀.nreg ALLOC ≤ c.nreg ALLOC
   hm : ∀ a, a < c₀.nreg ALLOC → c.nmem a = c₀.nmem a
 
@@ -51,6 +51,10 @@ theorem FRS.mono {s : Stmt} {K K' : ℕ} {Q Q' : Config → Prop} (h : FRS B P W
     (hK : K ≤ K') (hQ : ∀ c', Q c' → Q' c') : FRS B P W c₀ s c K' Q' := by
   obtain ⟨c', k, ex, hk, hI, hrf, hq⟩ := h
   exact ⟨c', k, ex, by omega, hI, hrf, hQ c' hq⟩
+
+theorem FRS.weaken {s : Stmt} {K K' : ℕ} {Q : Config → Prop} (h : FRS B P W c₀ s c K Q)
+    (hK : K ≤ K' := by (try simp only [List.length_cons, List.length_nil]); omega) :
+    FRS B P W c₀ s c K' Q := h.mono hK fun _ h => h
 
 theorem FRS.seq {s t : Stmt} {K₁ K₂ : ℕ} {Q₁ Q₂ : Config → Prop} (h₁ : FRS B P W c₀ s c K₁ Q₁)
     (h₂ : ∀ c₁, FInv W c₀ c₁ → c₁.nreg ALLOC ≤ c.nreg ALLOC + K₁ → Q₁ c₁ →
@@ -233,7 +237,7 @@ def dstI : Instr → ℕ
 
 theorem regI_other (m f : ℕ → ℕ) (i : Instr) {q : ℕ} (hq : dstI i ≠ q) :
     regI m i f q = f q := by
-  cases i <;> simp only [regI, dstI] at hq ⊢ <;> exact upd_ne (Ne.symm hq)
+  cases i <;> simp [regI, dstI] at hq ⊢ <;> exact upd_ne (Ne.symm hq)
 
 /-- **A block leaves the registers it does not write.** -/
 theorem regB_other (m : ℕ → ℕ) : ∀ (l : List Instr) (f : ℕ → ℕ) {q : ℕ},
@@ -259,7 +263,7 @@ theorem FRS.prim (hB : dBands ⊆ B) {s : Stmt} {c' : Config} {k k' K : ℕ} {Q 
     fun a ha => (hf.2.2.1 a (by have := hI.hA; omega)).trans (hI.hm a ha)⟩,
     (RF.of_frame hf hI.hA).mono (primBands_sub.trans hB) le_rfl, hq⟩
   unfold FFix at hq
-  rw [h8 q (by omega) (by omega)]; exact hI.hin q (by unfold FFix; omega)
+  rw [h8 q (by omega) (by omega)]; exact hI.hin q
 
 end
 

@@ -38,25 +38,18 @@ theorem onArc_bits (Q : Polygon) (li : Bool) (N : NF) (j : ℕ) (x : WPos) :
             (if (if PosLt Q li x (N.arc j).e then 1 else 0) < 1 then 0 else 1) else 1)
         else (if (if PosLt Q li (N.arc j).s x then 1 else 0) < 1 then 0 else
           (if (if PosLt Q li x (N.arc j).e then 1 else 0) < 1 then 0 else 1)))
-      else 1) else 1 : ℕ) = if OnArcP Q li N j x then 1 else 0 := by
-  unfold OnArcP
-  by_cases p1 : PosEq x (N.arc j).s <;> by_cases p2 : PosEq x (N.arc j).e <;>
-    by_cases p3 : PosLt Q li (N.arc j).s (N.arc j).e <;> by_cases p4 : PosLt Q li (N.arc j).s x <;>
-    by_cases p5 : PosLt Q li x (N.arc j).e <;> simp [p1, p2, p3, p4, p5]
+      else 1) else 1 : ℕ) = if OnArcP Q li N j x then 1 else 0 := by grind [OnArcP]
 
 open Classical in
 theorem bktF_bits (A j : ℕ) (a b c : Prop) [Decidable a] [Decidable b] [Decidable c] :
     (if (if a then 1 else 0) < 1 then (if (if b then 1 else 0) < 1 then
         (if (if c then 1 else 0) < 1 then 0 else 2 * j + 2) else 2 * ((j + 1) % A) + 1)
-      else 2 * j + 1 : ℕ) = bktF A j a b c := by
-  unfold bktF
-  by_cases p1 : a <;> by_cases p2 : b <;> by_cases p3 : c <;> simp [p1, p2, p3]
+      else 2 * j + 1 : ℕ) = bktF A j a b c := by grind [bktF]
 
 section body
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 8000000 in
 open Classical in
 /-- **One arc of the bucket loop.** -/
 theorem bktBody_exec (d : Config) (hw : WordsBounded W d) (hG : GoodEnv P) {li : Bool} {N : NF}
@@ -105,9 +98,9 @@ theorem bktBody_exec (d : Config) (hw : WordsBounded W d) (hG : GoodEnv P) {li :
   have c21 : d3.nreg 217121 = (N.arc j).e.hgt := by
     rw [n3.other (by decide), n2.other (by decide), a21]
   have q3 : ∀ r, Bbkt r = false → d3.nreg r = d.nreg r := fun r hr => by
-    rw [n3.other (by simp only [Bbkt, decide_eq_false_iff_not] at hr; omega),
-      n2.other (by simp only [Bbkt, decide_eq_false_iff_not] at hr; omega),
-      g1 r (by simp only [Bbkt, Brd, decide_eq_false_iff_not] at hr ⊢; omega)]
+    rw [n3.other (by simp [Bbkt] at hr; omega),
+      n2.other (by simp [Bbkt] at hr; omega),
+      g1 r (by simp [Bbkt, Brd] at hr ⊢; omega)]
   have b22 : d3.nreg 217122 = if PosEq x (N.arc j).s then 1 else 0 := by
     rw [n3.other (by decide), n2.same, g1 217110 (by decide), g1 217111 (by decide), h10, h11, a18,
       a19]
@@ -124,7 +117,7 @@ theorem bktBody_exec (d : Config) (hw : WordsBounded W d) (hG : GoodEnv P) {li :
     (c := 217120) (e := 217121) (dst := 217124) (n := (Qof P).n) (li := li)
     (by rw [q3 _ (by decide), h20]) (by rw [q3 _ (by decide), h26]) (by rw [q3 _ (by decide), h27])
     (by rw [c18]; exact hs.2.2) hnW hW1 (by decide) (by decide) (by decide) (by decide)
-  have f4 : FrameB (Bon 217124) d3 d4 := exec_frameB e4 (by decide)
+  have f4 : FrameB (Bon 217124) d3 d4 := exec_frameB e4
   have hw4 := e4.wb_right
   obtain ⟨d5, k5, e5, hk5, v5⟩ := posLtOn_exec (P := P) d4 hw4 (a := 217118) (b := 217119)
     (c := 217110) (e := 217111) (dst := 217125) (n := (Qof P).n) (li := li)
@@ -133,7 +126,7 @@ theorem bktBody_exec (d : Config) (hw : WordsBounded W d) (hG : GoodEnv P) {li :
     (by rw [f4.1 _ (by decide), q3 _ (by decide), h27])
     (by rw [f4.1 _ (by decide), c18]; exact hs.2.2) hnW hW1 (by decide) (by decide) (by decide)
     (by decide)
-  have f5 : FrameB (Bon 217125) d4 d5 := exec_frameB e5 (by decide)
+  have f5 : FrameB (Bon 217125) d4 d5 := exec_frameB e5
   have hw5 := e5.wb_right
   obtain ⟨d6, k6, e6, hk6, v6⟩ := posLtOn_exec (P := P) d5 hw5 (a := 217110) (b := 217111)
     (c := 217120) (e := 217121) (dst := 217126) (n := (Qof P).n) (li := li)
@@ -142,7 +135,7 @@ theorem bktBody_exec (d : Config) (hw : WordsBounded W d) (hG : GoodEnv P) {li :
     (by rw [f5.1 _ (by decide), f4.1 _ (by decide), q3 _ (by decide), h27])
     (by rw [f5.1 _ (by decide), f4.1 _ (by decide), c10]; exact hx.2.2) hnW hW1 (by decide)
     (by decide) (by decide) (by decide)
-  have f6 : FrameB (Bon 217126) d5 d6 := exec_frameB e6 (by decide)
+  have f6 : FrameB (Bon 217126) d5 d6 := exec_frameB e6
   have hw6 := e6.wb_right
   have b24 : d6.nreg 217124 = if PosLt (Qof P) li (N.arc j).s (N.arc j).e then 1 else 0 := by
     rw [f6.1 _ (by decide), f5.1 _ (by decide), v4, c18, c19, c20, c21, hse]
@@ -155,7 +148,7 @@ theorem bktBody_exec (d : Config) (hw : WordsBounded W d) (hG : GoodEnv P) {li :
       c20, c21, hxe]
   have q6 : ∀ r, Bbkt r = false → d6.nreg r = d.nreg r := fun r hr => by
     have hr' : Bon 217124 r = false ∧ Bon 217125 r = false ∧ Bon 217126 r = false := by
-      simp only [Bbkt, Bon, decide_eq_false_iff_not] at hr ⊢; omega
+      simp [Bbkt, Bon] at hr ⊢; omega
     rw [f6.1 _ hr'.2.2, f5.1 _ hr'.2.1, f4.1 _ hr'.1, q3 r hr]
   have b22' : d6.nreg 217122 = if PosEq x (N.arc j).s then 1 else 0 := by
     rw [f6.1 _ (by decide), f5.1 _ (by decide), f4.1 _ (by decide), b22]
@@ -168,7 +161,7 @@ theorem bktBody_exec (d : Config) (hw : WordsBounded W d) (hG : GoodEnv P) {li :
     rw [n7.same, b22', b23', b24, b25, b26]
     exact onArc_bits (Qof P) li N j x
   have q7 : ∀ r, Bbkt r = false → d7.nreg r = d.nreg r := fun r hr => by
-    rw [n7.other (by simp only [Bbkt, decide_eq_false_iff_not] at hr; omega), q6 r hr]
+    rw [n7.other (by simp [Bbkt] at hr; omega), q6 r hr]
   -- the bucket
   have j16 : d7.nreg 217116 = j := by
     rw [n7.other (by decide), f6.1 _ (by decide), f5.1 _ (by decide), f4.1 _ (by decide),
@@ -203,21 +196,21 @@ theorem bktBody_exec (d : Config) (hw : WordsBounded W d) (hG : GoodEnv P) {li :
         have ex : Exec P W (.ifLtN 217115 217027
             (.ifLtN 217127 217027 .skip (.seq bktFS (block [.constN 217115 1]))) .skip) d7 d9
             (k8 + k9 + 2 + 1) :=
-          .ifLtN_true (by rw [p15, c27]; exact c1)
-            (.ifLtN_false (by rw [b27, c27, ite_eq_left c2]; omega) (.seq e8 e9))
+          .ifLtN_true (by omega)
+            (.ifLtN_false (by grind) (.seq e8 e9))
         refine ⟨d9, _, ex, by omega, ?_, ?_, ?_⟩
         · rw [n9.same, ite_eq_left ⟨c1, c2⟩]
         · rw [n9.other (by decide), w12, b22'', b23'', b25'',
             ite_eq_left (show d.nreg 217115 < 1 ∧ OnArcP (Qof P) li N j x from ⟨c1, c2⟩)]
           exact bktF_bits _ _ _ _ _
-        · exact (FrameB.trans ⟨fun r hr => f8.1 r (by simp only [BbktF, decide_eq_false_iff_not] at hr ⊢; omega),
-            fun r hr => f8.2.1 r (by simp only [BbktF, decide_eq_false_iff_not] at hr ⊢; omega),
-            f8.2.2⟩ (exec_frameB e9 (by decide)))
+        · exact (FrameB.trans ⟨fun r hr => f8.1 r (by simp [BbktF] at hr ⊢; omega),
+            fun r hr => f8.2.1 r (by simp [BbktF] at hr ⊢; omega),
+            f8.2.2⟩ (exec_frameB e9))
       · have ex : Exec P W (.ifLtN 217115 217027
             (.ifLtN 217127 217027 .skip (.seq bktFS (block [.constN 217115 1]))) .skip) d7 d7
             (0 + 1 + 1) :=
-          .ifLtN_true (by rw [p15, c27]; exact c1)
-            (.ifLtN_true (by rw [b27, c27, ite_eq_right c2]; omega) (.skip hw7))
+          .ifLtN_true (by omega)
+            (.ifLtN_true (by grind) (.skip hw7))
         refine ⟨d7, _, ex, by omega, ?_, ?_, FrameB.refl _ _⟩
         · rw [p15, ite_eq_right (show ¬ (d.nreg 217115 < 1 ∧ OnArcP (Qof P) li N j x) from
             fun h => c2 h.2)]
@@ -225,7 +218,7 @@ theorem bktBody_exec (d : Config) (hw : WordsBounded W d) (hG : GoodEnv P) {li :
             fun h => c2 h.2)]
     · have ex : Exec P W (.ifLtN 217115 217027
           (.ifLtN 217127 217027 .skip (.seq bktFS (block [.constN 217115 1]))) .skip) d7 d7
-          (0 + 2) := .ifLtN_false (by rw [p15, c27]; exact c1) (.skip hw7)
+          (0 + 2) := .ifLtN_false (by omega) (.skip hw7)
       refine ⟨d7, _, ex, by omega, ?_, ?_, FrameB.refl _ _⟩
       · rw [p15, ite_eq_right (show ¬ (d.nreg 217115 < 1 ∧ OnArcP (Qof P) li N j x) from
           fun h => c1 h.1)]
@@ -244,20 +237,13 @@ theorem bktBody_exec (d : Config) (hw : WordsBounded W d) (hG : GoodEnv P) {li :
       .addN 217113 217113 217027]) d8 d9 k9 ∧ k9 ≤ 2 ∧ d9.nreg 217113 = d.nreg 217113 + 1 ∧
       d9.nreg 217114 = d.nreg 217114 + 1 ∧
       (∀ r, r ≠ 217113 → r ≠ 217114 → d9.nreg r = d8.nreg r) := by
-    exec_block
-    · omega
-    · config_simp; omega
-    · refine ⟨by omega, ?_, ?_, fun r h1 h2 => ?_⟩ <;> config_simp
-      · omega
-      · omega
-      · simp only [Machine.upd_other _ _ _ h1, Machine.upd_other _ _ _ h2]
+    exec_block_grind
   have ex : Exec P W bktBody d d9 (k1 + (k2 + (k3 + (k4 + (k5 + (k6 + (k7 + (k8 + k9)))))))) := by
-    simp only [bktBody, seqs_cons₂, seqs_one]
+    simp [bktBody, seqs_cons₂, seqs_one]
     exact .seq e1 (.seq e2 (.seq e3 (.seq e4 (.seq e5 (.seq e6 (.seq e7 (.seq e8 e9)))))))
   exact ⟨d9, _, ex, by omega, w13, w14, by rw [g9 _ (by decide) (by decide), v15],
     by rw [g9 _ (by decide) (by decide), v12], exec_frameB ex wr_bktBody⟩
 
-set_option maxHeartbeats 4000000 in
 open Classical in
 /-- **`bktS`: the bucket of the position `⟨217110, 217111⟩`** (it lies on the closure of an arc
 of the region). -/
@@ -286,30 +272,25 @@ theorem bktS_exec (d : Config) (hw : WordsBounded W d) (hG : GoodEnv P) {li : Bo
     obtain ⟨d0, k0, e0, hk0, a13, a14, a15⟩ : ∃ d0 k0, Exec P W (block [.constN 217113 0,
         .copyN 217114 217033, .constN 217115 0, .constN 217112 0]) d d0 k0 ∧ k0 ≤ 4 ∧
         d0.nreg 217113 = 0 ∧ d0.nreg 217114 = RA ∧ d0.nreg 217115 = 0 := by
-      exec_block
-      · omega
-      · omega
-      · omega
-      · refine ⟨by omega, ?_, ?_, ?_⟩ <;> config_simp
-        exact h33
-    exact ⟨d0, k0, e0, hk0, a13, a14, a15, exec_frameB e0 (by decide)⟩
+      exec_block_auto
+    exact ⟨d0, k0, e0, hk0, a13, a14, a15, exec_frameB e0⟩
   let Inv : ℕ → Config → Prop := fun t c => WordsBounded W c ∧ c.nreg 217113 = t ∧
     c.nreg 217032 = nRA ∧ c.nreg 217114 = RA + t ∧ c.nreg 217115 ≤ 1 ∧
     (c.nreg 217115 = 1 → ∃ t', t' < t ∧ OnArcP (Qof P) li N (ras t') x ∧
       c.nreg 217112 = bktF N.arcs.length (ras t') (PosEq x (N.arc (ras t')).s)
         (PosEq x (N.arc (ras t')).e) (PosLt (Qof P) li (N.arc (ras t')).s x)) ∧
     (c.nreg 217115 = 0 → ∀ t', t' < t → ¬ OnArcP (Qof P) li N (ras t') x) ∧ FrameB Bbkt d c
-  obtain ⟨d', k', e', ⟨-, -, -, -, h15, hfound, hnot, f'⟩, hk'⟩ := DrvR.forLoop (P := P) (W := W)
+  obtain ⟨d', k', e', ⟨-, -, -, -, h15, hfound, hnot, f'⟩, hk'⟩ := DrvR.forLoop
     (ir := 217113) (nr := 217032) (body := bktBody) Inv 300 nRA
     (fun t c hc => ⟨hc.1, hc.2.1, hc.2.2.1⟩)
     (fun t c ht hc => by
       obtain ⟨hwc, c13, c32, c14, c15, cfound, cnot, cf⟩ := hc
-      have g : ∀ r, Bbkt r = false → c.nreg r = d.nreg r := cf.1
-      have cm : c.nmem = d.nmem := cf.2.2.1
+      have g := cf.1
+      have cm := cf.2.2.1
       obtain ⟨hR1, hR2⟩ := hRm t ht
       obtain ⟨hgs, hge⟩ := hgood _ hR2
       obtain ⟨m1, m2, m3, m4⟩ := hAm _ hR2
-      obtain ⟨c', kb, eb, hkb, b13, b14, b15, b12, bf⟩ := bktBody_exec (P := P) c hwc hG (li := li)
+      obtain ⟨c', kb, eb, hkb, b13, b14, b15, b12, bf⟩ := bktBody_exec c hwc hG (li := li)
         (N := N) (x := x) (AB := AB) hR2 hx hgs hge (by rw [c14, cm]; exact hR1)
         (by rw [cm]; exact m1) (by rw [cm]; exact m2) (by rw [cm]; exact m3)
         (by rw [cm]; exact m4) (hAW _ hR2) h2A hnW (by omega) (by omega)

@@ -36,7 +36,6 @@ section exec
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 1000000 in
 theorem cpBody_exec (d : Config) (hw : WordsBounded W d) {i S D : ℕ}
     (h60 : d.nreg 210060 = i) (h62 : d.nreg 210062 = S) (h63 : d.nreg 210063 = D)
     (h34 : d.nreg 210034 = 1) (hW1 : S + i ≤ W) (hW2 : D + i ≤ W) (hW3 : i + 1 ≤ W) :
@@ -45,9 +44,7 @@ theorem cpBody_exec (d : Config) (hw : WordsBounded W d) {i S D : ℕ}
   obtain ⟨d', k, ex, hk, h1, h2⟩ : ∃ d' k, Exec P W cpBody d d' k ∧ k = 5 ∧
       d'.nreg 210060 = i + 1 ∧ d'.nmem = upd d.nmem (D + i) (d.nmem (S + i)) := by
     unfold cpBody
-    exec_block
-    all_goals try (config_simp; (try simp only [h60, h62, h63, h34]); omega)
-    refine ⟨rfl, ?_, ?_⟩ <;> config_simp <;> simp [h60, h62, h63, h34]
+    exec_block_grind
   exact ⟨d', k, ex, hk, h1, h2, exec_frameM ex wrM_cpBody⟩
 
 /-- **The copy.** -/

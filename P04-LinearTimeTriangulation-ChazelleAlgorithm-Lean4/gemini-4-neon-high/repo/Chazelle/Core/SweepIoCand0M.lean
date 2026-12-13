@@ -92,9 +92,8 @@ theorem logIdx_exists {Q : Polygon} {N : NF} {S₂ : Set (Set Point)}
     · simp at hlen
     · simp only [logOf, List.map_cons, List.head?_cons, Option.mem_def, Option.some.injEq,
         forall_eq'] at hhead
-      unfold logKey
-      simp only [logOf, List.map_cons, List.getD_cons_zero]
-      rw [hhead]; exact hx
+      simp [logKey, logOf]
+      rwa [hhead]
   classical
   set p : ℕ → Prop := fun i => oW J (logKey J Q N ls i) ≤ oW J x
   refine ⟨Nat.findGreatest p (ls.length - 1), by
@@ -102,7 +101,7 @@ theorem logIdx_exists {Q : Polygon} {N : NF} {S₂ : Set (Set Point)}
     Nat.findGreatest_spec (P := p) (m := 0) (Nat.zero_le _) h0, fun hi => ?_⟩
   have := Nat.findGreatest_is_greatest (P := p) (n := ls.length - 1) (k := Nat.findGreatest p (ls.length - 1) + 1)
     (by omega) (by omega)
-  simp only [p, not_le] at this
+  simp [p, not_le] at this
   exact this
 
 /-! ## The shared vertex among the positions of `M₁` -/
@@ -119,15 +118,7 @@ theorem shared_iff₁ (hP : J.P.Simple) (Q : Polygon) {x : WPos}
       (x.edge = cstL J 1 ∨ (x.edge + 1 = 2 * J.m₁ + 7 ∧ cstL J 1 = 6)) := by
   have e : J.shared = J.left.vertex J.left.m := rfl
   rw [e, atEnd_iff J.left hP (Or.inr rfl) Q hx h0 h1, cstL_one]
-  have hm : J.left.m = J.m₁ := rfl
-  rw [hm]
-  constructor
-  · rintro ⟨ht, h | ⟨h, h'⟩⟩
-    · exact ⟨ht, Or.inl (by omega)⟩
-    · exact ⟨ht, Or.inr ⟨by omega, by omega⟩⟩
-  · rintro ⟨ht, h | ⟨h, h'⟩⟩
-    · exact ⟨ht, Or.inl (by omega)⟩
-    · exact ⟨ht, Or.inr ⟨by omega, by omega⟩⟩
+  simp_all
 
 /-! ## The geometric conditions of the local hits -/
 
@@ -139,23 +130,20 @@ theorem lhGeo_query {P : Polygon} {q : ℕ × ℕ × ℕ} (hq : QueryOK J (Qof P
     LHGeo P J.left ⟨q.1, q.2.1⟩ q.2.2 := by
   have hQn : (Qof P).n = P.n := shear_n _ _
   obtain ⟨-, hh1, hh2, -, -, htop, hsec⟩ := hq
-  simp only [sideChain_zero'] at htop hsec
+  simp [sideChain_zero'] at htop hsec
   refine ⟨q.2.1 - 1, by simp only; omega, by rw [← hQn]; omega, hht.symm, ?_, htop⟩
   have e : rayPt ((chainModel J.left).pos (Qof P) ⟨q.1, q.2.1⟩) (dirOf q.2.2) 1 =
       (((chainModel J.left).pos (Qof P) ⟨q.1, q.2.1⟩).1 + dirOf q.2.2,
         ((chainModel J.left).pos (Qof P) ⟨q.1, q.2.1⟩).2) := by
     simp [rayPt]
-  rw [e]; exact hsec
+  rwa [e]
 
 /-- `sideLeft` at a position depends only on the edge ends when the parameter is positive. -/
 theorem sideLeft_congr {W W' : Polygon} {p p' : ℕ} {t : ℝ} (ht : t ≠ 0)
     (ha : W.vtx p = W'.vtx p') (hb : W.vtx ((p + 1) % W.n) = W'.vtx ((p' + 1) % W'.n))
     (x : Point) : sideLeft W p t x ↔ sideLeft W' p' t x := by
   unfold sideLeft sidePrev sideNext sidePt
-  rw [ite_eq_right ht, ite_eq_right ht, ha, hb]
-
-/-- **The box twin**: a query position on a vertical side of the box satisfies `LHGeo` in the
-model of `C₂` when it is not above the top of `C₂`. -/
+  simp_all
 theorem lhGeo_box {P : Polygon} {x : WPos} {d : ℕ} (he : x.edge = 1 ∨ x.edge = 3)
     (hg : LHGeo P J.left x d)
     (hy : |((chainModel J.left).pos (Qof P) x).2| < J.left.radius)
@@ -176,10 +164,9 @@ theorem lhGeo_box {P : Polygon} {x : WPos} {d : ℕ} (he : x.edge = 1 ∨ x.edge
     rcases he with h' | h' <;> rw [h'] at hy
     · rw [J.left.sideWalk_vtx_one] at hy; simp [abs_of_pos hR] at hy
     · rw [J.left.sideWalk_vtx_three] at hy; simp [abs_of_pos hR] at hy
-  have hx : (chainModel J.right).pos (Qof P) ⟨x.edge, x.hgt⟩ =
-      (chainModel J.left).pos (Qof P) ⟨x.edge, x.hgt⟩ := hpos.symm
+  have hx := hpos.symm
   refine ⟨⟨h, hxh, hhn, ?_, ?_, ?_⟩, hx⟩
-  · rw [hx]; exact hyz
+  · rwa [hx]
   · rw [hx, show (chainModel J.right).param (Qof P) x = (chainModel J.left).param (Qof P) x
       from hpar.symm]
     exact (sideLeft_congr ht ha hb _).1 hsec
@@ -195,14 +182,14 @@ theorem lhGeo_arr {P : Polygon} {C : Chain} {z : Point} {σ : ℝ} {p : ℕ} {t 
   obtain ⟨hp, ht0, ht1, hpt, hsec⟩ := harr
   rw [neg_neg] at hsec
   have hsec' : sideLeft (chainModel C).W p t (rayPt (sidePt (chainModel C).W p t) σ 1) := by
-    rw [hpt]; exact hsec
-  have hy : ((Qof P).vtx h).2 = (sidePt (chainModel C).W p t).2 := by rw [hpt]; exact hhz
+    rwa [hpt]
+  have hy : ((Qof P).vtx h).2 = (sidePt (chainModel C).W p t).2 := by rwa [hpt]
   have epar := param_of_arrival (Qof P) ht0 ht1 hy hsec'
   have epos := pos_of_arrival (Qof P) ht0 ht1 hy hsec'
   rw [hpt] at epos
   refine ⟨⟨h, rfl, hh, by rw [epos]; exact hhz, ?_, by rw [epos]; exact htop⟩, epos, epar⟩
   simp only
-  rw [epos, epar, hd]; exact hsec
+  rwa [epos, epar, hd]
 
 
 /-! ## Positions -/
@@ -237,7 +224,7 @@ theorem shared_pos₂ (hP : J.P.Simple) (Q : Polygon) {h : ℕ} (hh : (Q.vtx h).
       one_pos).2 ⟨rfl, tpos J.right 0, by omega, by rw [cstR_one]; ring,
         (endIdx J.right (Or.inl rfl) (by omega)).2 (Or.inl rfl)⟩
     rw [Chazelle.Chain.sidePt_zero] at this
-    rw [← J.right_vertex_zero]; exact this
+    rwa [← J.right_vertex_zero]
   have hpar : (chainModel J.right).param Q ⟨cstR J 1, h + 1⟩ = 0 := by
     unfold Model.param
     simp only
@@ -245,7 +232,7 @@ theorem shared_pos₂ (hP : J.P.Simple) (Q : Polygon) {h : ℕ} (hh : (Q.vtx h).
     · rfl
     · rw [hwa, hh]; simp
   refine ⟨hlt, hpar, ?_⟩
-  unfold Model.pos; rw [hpar]; simp only [Geometry.lerp]; simpa using hwa
+  unfold Model.pos; rw [hpar]; simp [Geometry.lerp]; simpa using hwa
 
 
 /-- A position on a vertical side of the box is not a point of the chain. -/
@@ -259,8 +246,7 @@ theorem box_not_mem {C : Chain} {Q : Polygon} {x : WPos} (he : x.edge = 1 ∨ x.
   have hW : (chainModel C).W = C.sideWalk C.sideBeta := rfl
   rw [hW] at hb
   rcases he with h | h <;> rw [h] at hb
-  · rw [b1] at hb; simp only at hb; rw [abs_neg, abs_of_pos hR] at hb; linarith
-  · rw [b3] at hb; simp only at hb; rw [abs_of_pos hR] at hb; linarith
+  all_goals grind
 
 end
 

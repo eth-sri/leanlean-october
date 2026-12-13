@@ -121,7 +121,7 @@ end ELay
 
 theorem Regs_of_pfr {L : ELay} {c0 c : Config} (h : L.Regs c0) (hf : PFr ERG L.WR c0 c) :
     L.Regs c := by
-  have k : ∀ r, ¬ ERG r → c.nreg r = c0.nreg r := hf.1
+  have k := hf.1
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := h
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> (rwa [k _ (by unfold ERG; omega)])
 
@@ -131,17 +131,11 @@ section proofs
 
 variable {P : Polygon} {W : ℕ} {L : ELay} {c0 : Config}
 
-theorem ELay.tree_root (m : ℕ → ℕ) : (L.tree m).root = m L.bQ := by
-  simp [BTree.root, ELay.tree]
+theorem ELay.tree_root (m : ℕ → ℕ) : (L.tree m).root = m L.bQ := by rfl
 
 /-- The view of an array after a store at one of its cells. -/
 theorem fun_upd (m : ℕ → ℕ) (b x v : ℕ) :
-    (fun g => upd m (b + x) v (b + g)) = Function.update (fun g => m (b + g)) x v := by
-  funext g
-  rw [Machine.upd_apply]
-  by_cases h : g = x
-  · subst h; simp
-  · rw [ite_eq_right (by omega), Function.update_of_ne h]
+    (fun g => upd m (b + x) v (b + g)) = Function.update (fun g => m (b + g)) x v := by grind
 
 /-- **One step of the size loop.** -/
 theorem sizeBody_exec (hL : L.Good c0.nmem W) (hR0 : L.Regs c0) (hR : (L.tree c0.nmem).OK)
@@ -179,11 +173,11 @@ theorem sizeBody_exec (hL : L.Good c0.nmem W) (hR0 : L.Regs c0) (hR : (L.tree c0
     Nat.add_sub_cancel, r1, r2, r3]; omega)
   refine ⟨rfl, ‹_›, ?_, by config_simp; rw [hi, hRc.one]; omega, ?_⟩
   · refine PFr.nreg_nmem hf (fun r hr => ?_) ?_
-    · simp only [Machine.upd_apply]; unfold ERG at hr; split_ifs <;> omega
-    · simp only [hRc.rQ, hRc.rPar, hRc.rVert, hRc.rSz, hi, hRc.one, Nat.add_sub_cancel, r1, r2, r3]
+    · simp [Machine.upd_apply]; unfold ERG at hr; split_ifs <;> omega
+    · simp [hRc.rQ, hRc.rPar, hRc.rVert, hRc.rSz, hi, hRc.one, r1, r2, r3]
       unfold ELay.WR; omega
   · config_simp
-    simp only [hRc.rQ, hRc.rPar, hRc.rVert, hRc.rSz, hi, hRc.one, Nat.add_sub_cancel, r1, r2, r3]
+    simp [hRc.rQ, hRc.rPar, hRc.rVert, hRc.rSz, hi, hRc.one, r1, r2, r3]
     rw [fun_upd]
     exact hstep
 
@@ -260,15 +254,14 @@ theorem preBody_exec (hL : L.Good c0.nmem W) (hR0 : L.Regs c0) (hR : (L.tree c0.
   have hσ := BTree.one_le_card_sub (R := R) hqn
   have d1 := hL.dSz; have d2 := hL.dSl; have d3 := hL.dPS
   unfold Disj at d1 d2 d3
-  have r5' : ∀ X, upd c.nmem (L.bPre + R.q i) X (L.bSz + R.q i) = (R.sub (R.q i)).card := by
-    intro X; rw [Machine.upd_other _ _ _ (by omega), r5]
+  have r5' : ∀ X, upd c.nmem (L.bPre + R.q i) X (L.bSz + R.q i) = (R.sub (R.q i)).card := by grind
   unfold preBody
   exec_block
   all_goals try (config_simp; simp only [hRc.rQ, hRc.rPar, hRc.rVert, hRc.rSz, hRc.rPre,
     hRc.rSlot, hi, hRc.one, r1, r2, r3, r4, r5']; omega)
   refine ⟨rfl, ‹_›, ?_, by config_simp; rw [hi, hRc.one], ?_, ?_⟩
   · refine PFr.of_eq hf (fun r hr => ?_) (fun a ha => ?_)
-    · simp only [Machine.upd_apply]; unfold ERG at hr; split_ifs <;> omega
+    · simp [Machine.upd_apply]; unfold ERG at hr; split_ifs <;> omega
     · simp only [hRc.rQ, hRc.rPar, hRc.rVert, hRc.rSz, hRc.rPre, hRc.rSlot, hi, hRc.one, r1, r2,
         r3, r4, r5', Machine.upd_apply]
       unfold ELay.WR at ha
@@ -316,7 +309,7 @@ theorem preInit_exec (hL : L.Good c0.nmem W) (hR0 : L.Regs c0) (hR : (L.tree c0.
   all_goals try (config_simp; simp only [hRc.rQ, hRc.rPre, hRc.rSlot, r1]; omega)
   refine ⟨rfl, ‹_›, ?_, by config_simp, ?_, ?_⟩
   · refine PFr.of_eq hf (fun r hr => ?_) (fun a ha => ?_)
-    · simp only [Machine.upd_apply]; unfold ERG at hr; split_ifs <;> omega
+    · grind [ERG]
     · simp only [hRc.rQ, hRc.rPre, hRc.rSlot, r1, Machine.upd_apply]
       unfold ELay.WR at ha
       split_ifs <;> omega
@@ -355,10 +348,10 @@ theorem eulerStmt_exec (hL : L.Good c0.nmem W) (hR0 : L.Regs c0) (hR : (L.tree c
     · simp [hR0.rn]
     · simp
     · refine PFr.nreg (PFr.refl c0) (fun r hr => ?_)
-      simp only [Machine.upd_apply]; unfold ERG at hr; split_ifs <;> omega
+      simp [Machine.upd_apply]; unfold ERG at hr; split_ifs <;> omega
   have hone1 : c1.nreg 130001 = 1 := (Regs_of_pfr hR0 hr1).one
   obtain ⟨c2, k2, e2, hk2, hf2, hfill⟩ := fillStmt_exec (P := P) hw1 hone1
-    (by rw [h150, h151]; exact hL.wSz) (by rw [h151]; omega)
+    (by omega) (by omega)
   have hr2 : PFr ERG L.WR c0 c2 := hr1.trans (hf2.mono (fun r hr => by
     unfold FillScr at hr; unfold ERG; omega) (fun a ha => by
       rw [h150, h151] at ha; unfold ELay.WR; omega))

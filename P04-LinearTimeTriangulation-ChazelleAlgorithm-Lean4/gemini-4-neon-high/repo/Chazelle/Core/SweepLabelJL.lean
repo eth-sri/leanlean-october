@@ -72,12 +72,11 @@ theorem off_vertexEnd (hP : C.P.Simple) {p : ℕ} (hp : p < (chainModel C).W.n) 
   obtain ⟨rfl, i, hi, rfl, hidx⟩ := pos_eq_vertex C hP C.sideBeta hp ht ht1 le_rfl h
   have hn := cm_n C
   have hτ := tpos_lt C C.m
-  have hm := C.two_m_pos
-  rw [off_key' (by rw [hn]; omega) hp le_rfl zero_lt_one, add_zero]
+  rw [off_key' (by omega) hp le_rfl zero_lt_one, add_zero]
   have h0 : (bS C + i) % (2 * C.m) = C.m := by
     rw [Chain.sideIdx_eq] at hidx
     unfold Chain.sideE at hidx
-    have := Nat.mod_lt (C.sideS C.sideBeta + i) hm
+    have := Nat.mod_lt (C.sideS C.sideBeta + i) C.two_m_pos
     split_ifs at hidx
     · exact hidx
     · omega
@@ -86,8 +85,7 @@ theorem off_vertexEnd (hP : C.P.Simple) {p : ℕ} (hp : p < (chainModel C).W.n) 
   rw [hn]
   unfold tpos
   rcases this with h | ⟨h1, h2⟩
-  · left; rw [h]; simp
-  · right; exact ⟨h1, by rw [h2]; push_cast; ring⟩
+  all_goals simp_all
 
 end VertexEnd
 
@@ -109,7 +107,7 @@ def F₁plus (S₁ : Set (Set Point)) : Set (Set Point) := J.fusion S₁ ∅ ∪
 theorem topChords₁_subset_chords : topChords₁ J ⊆ J.whole.chords := by
   rintro d ⟨σ, hσ, hfree, rfl⟩
   have := J.left.topIdx_le
-  exact ⟨_, σ, by simp only [Merge.Junction.whole_m, Merge.Junction.left_m] at this ⊢; omega,
+  exact ⟨_, σ, by simp [Merge.Junction.whole_m, Merge.Junction.left_m] at this ⊢; omega,
     hσ, hfree, rfl⟩
 
 theorem F₁plus_subset {S₁ : Set (Set Point)} (hS₁ : S₁ ⊆ Merge.augChords J.left) :

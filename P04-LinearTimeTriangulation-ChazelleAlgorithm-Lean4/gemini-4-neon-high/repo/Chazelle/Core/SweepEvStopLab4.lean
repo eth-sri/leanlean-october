@@ -65,20 +65,7 @@ theorem slb_part2_core (hP : J.P.Simple) {Q : Polygon} {S₂ : Set (Set Point)}
   have faced := fun (hfac : FacedSide (chainModel J.whole)
       ((gW J + d) % (chainModel J.whole).W.n) t ρ dir G) =>
     slb_faced hP hS₂ hd ht0 ht1 hd1 hG hfac hρd hVa hVb ha hb0 hb1
-  by_cases huniq : ∀ e' ∈ F₂plus J S₂, SideAttach (chainModel J.whole).W e'
-      ((gW J + d) % (chainModel J.whole).W.n) t → e' = e
-  · exact faced (hfo.1 huniq)
-  push Not at huniq
-  obtain ⟨e', he', hA', hne⟩ := huniq
-  obtain ⟨ht, hne', hdn, hup⟩ := hfo.2 e' he' hne hA'
-  subst ht
-  rcases lt_or_gt_of_ne hne' with h | h
-  · rcases hρ with rfl | rfl
-    · exact hmid e' he' hne hA' rfl ((hdn h).1 rfl)
-    · exact faced ((hdn h).2 rfl)
-  · rcases hρ with rfl | rfl
-    · exact faced ((hup h).2 rfl)
-    · exact hmid e' he' hne hA' rfl ((hup h).1 rfl)
+  grind
 
 /-- **The middle region of a tie at the split vertex.** -/
 theorem slb_split_middle (hSG : SplitGapTask) (hP : J.P.Simple) {Q : Polygon}
@@ -113,8 +100,8 @@ theorem labTask_of (hSG : SplitGapTask) : LabTask := by
   by_cases hsp : t = 0 ∧ d = rL1 J
   · -- the split vertex
     obtain ⟨rfl, rfl⟩ := hsp
-    have hd0' : rL1 J ≠ 0 := hd0 rfl
-    have hlt : rL1 J < Lst J := hd
+    have hd0' := hd0 rfl
+    have hlt := hd
     have hδ := slb_rδ_pos hlt
     refine ⟨fun c hc hec Vu hVu Vd hVd hsu hsd => ?_, fun hnf Va hVa Vb hVb ha hb0 hb1 => ?_⟩
     · intro G hG ρ hρ hS
@@ -127,9 +114,7 @@ theorem labTask_of (hSG : SplitGapTask) : LabTask := by
         · exact ⟨Vg, Or.inr hgVg, hgVg.2.1, valid_of_rlabel J hP hS₂.2.1 hS₂.1 hG hgVg.2.1 hRLg⟩
         · exact slb_split_middle hSG hP hS₂ hF he hf' hf'ne hlt hd0' hA hf'A hK hρ hG hS hf'S
             hVΛ hV
-      rcases hρ with rfl | rfl
-      · exact key Vu (Set.mem_insert _ _) hVu hsu
-      · exact key Vd (Set.mem_insert_of_mem _ rfl) hVd hsd
+      grind
     · intro G hG ρ hρ hS
       exact slb_part2_core hP hS₂ hF he hd le_rfl zero_lt_one hd1 hA hVa hVb ha hb0 hb1 hρ hG hS
         (fun e' he' hne hA' _ hS' => slb_split_middle hSG hP hS₂ hF he he' hne hlt hd0' hA hA'

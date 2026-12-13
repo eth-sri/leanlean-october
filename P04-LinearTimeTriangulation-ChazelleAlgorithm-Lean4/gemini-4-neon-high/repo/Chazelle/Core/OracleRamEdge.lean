@@ -51,7 +51,7 @@ theorem modSub_exec {P : Polygon} {W : ℕ} {r nr : ℕ} (_hr : r ≠ nr) (c : C
     refine ⟨by omega, ?_, fun r' h' => ?_, rfl, rfl, rfl, rfl⟩
     · config_simp
       rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-    · config_simp; rw [Machine.upd_other _ _ _ h']
+    · simp_all
 
 /-! ## The semantics of one test -/
 
@@ -221,39 +221,39 @@ theorem spansS_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) (hD : DistinctHeights 
   suffices H : ∃ c' k, Exec P W spansS c c' k ∧ k ≤ 520 ∧ c'.nreg 120063 ≤ 1 ∧
       (c'.nreg 120063 = 1 ↔ Spans (Qof P) e hz) by
     obtain ⟨c', k, ex, hk, hb1, hb⟩ := H
-    exact ⟨c', k, ex, hk, exec_frameB ex (by decide), hb1, hb⟩
+    exact ⟨c', k, ex, hk, exec_frameB ex, hb1, hb⟩
   by_cases h1 : hz = e
-  · obtain ⟨c₁, e₁, v₁, -⟩ := const_exec (P := P) hw 120063 1 (by omega)
+  · obtain ⟨c₁, e₁, v₁, -⟩ := const_exec hw 120063 1 (by omega)
     refine ⟨c₁, _, ifEq_eq_exec (T := ifEq 120023 120062 (.instr (.constN 120063 1)) _) h1 e₁,
       by omega, by rw [v₁], ?_⟩
     rw [v₁, hsp]; simp [h1]
   by_cases h2 : hz = e1
-  · obtain ⟨c₁, e₁, v₁, -⟩ := const_exec (P := P) hw 120063 1 (by omega)
+  · obtain ⟨c₁, e₁, v₁, -⟩ := const_exec hw 120063 1 (by omega)
     obtain ⟨k', ex', hk'⟩ := ifEq_ne_exec (S := .instr (.constN 120063 1)) h1
       (ifEq_eq_exec (T := _) h2 e₁)
     refine ⟨c₁, k', ex', by omega, by rw [v₁], ?_⟩
     rw [v₁, hsp]; simp [h2]
   -- two height tests
   have hl : ∀ i, i < P.n → (SymPt.vtx i).Lt P.n := fun i hi => hi
-  obtain ⟨c₁, k₁, e₁, hk₁, f₁, b₁, s₁⟩ := sgnS_exec (P := P) hG hW 1 (by norm_num)
+  obtain ⟨c₁, k₁, e₁, hk₁, f₁, b₁, s₁⟩ := sgnS_exec hG hW 1 (by norm_num)
     (.vtx 120061) (.vtx 120023) (.vtx 120061) c hw (by decide) (by decide) (by decide)
     rfl rfl rfl (hl _ he) (hl _ hhz) (hl _ he)
-  obtain ⟨c₂, e₂, v₂, r₂⟩ := copy_exec (P := P) e₁.wb_right 120064 10010
+  obtain ⟨c₂, e₂, v₂, r₂⟩ := copy_exec e₁.wb_right 120064 10010
   have g₂ : ∀ r, Bk r = false → r ≠ 120064 → c₂.nreg r = c.nreg r := fun r hr hr' =>
     (r₂ r hr').trans (f₁.1 r hr)
   have x61 : c₂.nreg 120061 = e := g₂ _ (by decide) (by decide)
   have x62 : c₂.nreg 120062 = e1 := g₂ _ (by decide) (by decide)
   have x23 : c₂.nreg 120023 = hz := g₂ _ (by decide) (by decide)
-  obtain ⟨c₃, k₃, e₃, hk₃, f₃, b₃, s₃⟩ := sgnS_exec (P := P) hG hW 1 (by norm_num)
+  obtain ⟨c₃, k₃, e₃, hk₃, f₃, b₃, s₃⟩ := sgnS_exec hG hW 1 (by norm_num)
     (.vtx 120023) (.vtx 120062) (.vtx 120061) c₂ e₂.wb_right (by decide) (by decide) (by decide)
-    rfl rfl rfl (by rw [x23]; exact hl _ hhz) (by rw [x62]; exact hl _ he1n)
-    (by rw [x61]; exact hl _ he)
-  obtain ⟨c₄, e₄, v₄, r₄⟩ := copy_exec (P := P) e₃.wb_right 120065 10010
+    rfl rfl rfl (by grind) (by grind)
+    (by grind)
+  obtain ⟨c₄, e₄, v₄, r₄⟩ := copy_exec e₃.wb_right 120065 10010
   rw [x61, x62, x23] at s₃
-  simp only [SignTest, SymPt.eval] at s₁ s₃
+  simp [SignTest, SymPt.eval] at s₁ s₃
   have t1 : c₄.nreg 120064 = c₁.nreg 10010 := by
     rw [r₄ _ (by decide), f₃.1 _ (by decide), v₂]
-  have t2 : c₄.nreg 120065 = c₃.nreg 10010 := v₄
+  have t2 := v₄
   have ne1 := hD hz e (by omega) (by omega) h1
   have ne2 := hD hz e1 (by omega) (by omega) h2
   -- the final comparison of the two bits
@@ -261,10 +261,10 @@ theorem spansS_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) (hD : DistinctHeights 
       (.instr (.constN 120063 1)) (.instr (.constN 120063 0))) c₄ c₅ k₅ ∧ k₅ ≤ 6 ∧
       c₅.nreg 120063 ≤ 1 ∧ (c₅.nreg 120063 = 1 ↔ c₁.nreg 10010 = c₃.nreg 10010) := by
     by_cases hq : c₄.nreg 120064 = c₄.nreg 120065
-    · obtain ⟨c₅, e₅, v₅, -⟩ := const_exec (P := P) e₄.wb_right 120063 1 (by omega)
+    · obtain ⟨c₅, e₅, v₅, -⟩ := const_exec e₄.wb_right 120063 1 (by omega)
       refine ⟨c₅, _, ifEq_eq_exec hq e₅, by omega, by rw [v₅], ?_⟩
       rw [v₅, ← t1, ← t2]; simp [hq]
-    · obtain ⟨c₅, e₅, v₅, -⟩ := const_exec (P := P) e₄.wb_right 120063 0 (by omega)
+    · obtain ⟨c₅, e₅, v₅, -⟩ := const_exec e₄.wb_right 120063 0 (by omega)
       obtain ⟨k', ex', hk'⟩ := ifEq_ne_exec (S := .instr (.constN 120063 1)) hq e₅
       refine ⟨c₅, k', ex', by omega, by rw [v₅]; omega, ?_⟩
       rw [v₅, ← t1, ← t2]; simp [hq]
@@ -277,25 +277,7 @@ theorem spansS_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) (hD : DistinctHeights 
   obtain ⟨k₆, ex₆, hk₆⟩ := ifEq_ne_exec (S := .instr (.constN 120063 1)) h2 ex
   obtain ⟨k₇, ex₇, hk₇⟩ := ifEq_ne_exec (S := .instr (.constN 120063 1)) h1 ex₆
   refine ⟨c₅, k₇, ex₇, by omega, u₅, ?_⟩
-  rw [v₅, hsp]
-  simp only [h1, h2, false_or, or_self]
-  constructor
-  · intro hq
-    by_cases ha : ((Qof P).vtx e).2 < ((Qof P).vtx hz).2
-    · have := s₁.2 ha
-      left; refine ⟨ha, ?_⟩
-      exact s₃.1 (by omega)
-    · have h0 : c₁.nreg 10010 = 0 := by have := mt s₁.1 ha; omega
-      right
-      refine ⟨?_, lt_of_le_of_ne (not_lt.1 ha) ne1⟩
-      have h0' : c₃.nreg 10010 = 0 := by omega
-      have := mt s₃.2 (by omega)
-      exact lt_of_le_of_ne (not_lt.1 this) (Ne.symm ne2)
-  · rintro (⟨ha, hb⟩ | ⟨ha, hb⟩)
-    · have := s₁.2 ha; have := s₃.2 hb; omega
-    · have h0 : ¬ ((Qof P).vtx e).2 < ((Qof P).vtx hz).2 := by linarith
-      have h0' : ¬ ((Qof P).vtx hz).2 < ((Qof P).vtx e1).2 := by linarith
-      have := mt s₁.1 h0; have := mt s₃.1 h0'; omega
+  grind
 
 /-- **The ahead test.** -/
 theorem aheadS_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) {σb : ℕ} {zo : Option Point}
@@ -307,38 +289,38 @@ theorem aheadS_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) {σb : ℕ} {zo : Opti
   suffices H : ∃ c' k, Exec P W aheadS c c' k ∧ k ≤ 250 ∧ c'.nreg 120066 ≤ 1 ∧
       (c'.nreg 120066 = 1 ↔ Ahead (sgnOf σb) zo (xe (Qof P) (c.nreg 120061) (c.nreg 120023))) by
     obtain ⟨c', k, ex, hk, hb1, hb⟩ := H
-    exact ⟨c', k, ex, hk, exec_frameB ex (by decide), hb1, hb⟩
+    exact ⟨c', k, ex, hk, exec_frameB ex, hb1, hb⟩
   rcases horg with ⟨hk2, rfl⟩ | ⟨hk2, p, hp, hpin, rfl⟩
-  · obtain ⟨c₁, e₁, v₁, -⟩ := const_exec (P := P) hw 120066 1 (by omega)
+  · obtain ⟨c₁, e₁, v₁, -⟩ := const_exec hw 120066 1 (by omega)
     exact ⟨c₁, _, .ifLtN_false (by omega) e₁, by omega, by rw [v₁], by rw [v₁]; simp [Ahead]⟩
   · have hle : (SymPt.onEdge (c.nreg 120061) (c.nreg 120023)).Lt P.n := ⟨he, hhz⟩
-    have hlv : (SymPt.vtx (c.nreg 120061)).Lt P.n := he
+    have hlv := he
     by_cases hs : σb < 1
     · have hσv : sgnOf σb = -1 := by unfold sgnOf; rw [ite_eq_right (by omega)]
-      obtain ⟨c₁, k₁, e₁, hk₁, f₁, b₁, s₁⟩ := sgnS_exec (P := P) hG hW 0 (by norm_num)
+      obtain ⟨c₁, k₁, e₁, hk₁, f₁, b₁, s₁⟩ := sgnS_exec hG hW 0 (by norm_num)
         (.edge 120061 120023) (.regs 120025) (.vtx 120061) c hw (by decide) (by decide)
         (by decide) rfl hpin rfl hle hp hlv
-      obtain ⟨c₂, e₂, v₂, -⟩ := copy_exec (P := P) e₁.wb_right 120066 10010
+      obtain ⟨c₂, e₂, v₂, -⟩ := copy_exec e₁.wb_right 120066 10010
       refine ⟨c₂, _, .ifLtN_true (by omega) (.ifLtN_true (by omega) (.seq e₁ e₂)), by omega,
         by rw [v₂]; exact b₁, ?_⟩
       rw [v₂, s₁, hσv]
       simp only [SignTest, SymPt.eval, Ahead, xe]
       constructor
-      · intro h; exact Or.inr ⟨by norm_num, h⟩
+      · simp_all
       · rintro (⟨h, -⟩ | ⟨-, h⟩)
         · norm_num at h
         · exact h
     · have hσv : sgnOf σb = 1 := by unfold sgnOf; rw [ite_eq_left (by omega)]
-      obtain ⟨c₁, k₁, e₁, hk₁, f₁, b₁, s₁⟩ := sgnS_exec (P := P) hG hW 0 (by norm_num)
+      obtain ⟨c₁, k₁, e₁, hk₁, f₁, b₁, s₁⟩ := sgnS_exec hG hW 0 (by norm_num)
         (.regs 120025) (.edge 120061 120023) (.vtx 120061) c hw (by decide) (by decide)
         (by decide) hpin rfl rfl hp hle hlv
-      obtain ⟨c₂, e₂, v₂, -⟩ := copy_exec (P := P) e₁.wb_right 120066 10010
+      obtain ⟨c₂, e₂, v₂, -⟩ := copy_exec e₁.wb_right 120066 10010
       refine ⟨c₂, _, .ifLtN_true (by omega) (.ifLtN_false (by omega) (.seq e₁ e₂)), by omega,
         by rw [v₂]; exact b₁, ?_⟩
       rw [v₂, s₁, hσv]
       simp only [SignTest, SymPt.eval, Ahead, xe]
       constructor
-      · intro h; exact Or.inl ⟨by norm_num, h⟩
+      · simp_all
       · rintro (⟨-, h⟩ | ⟨h, -⟩)
         · exact h
         · norm_num at h
@@ -348,9 +330,7 @@ theorem takeS_exec (c : Config) (hw : WordsBounded W c) (hW : 1 ≤ W) :
     ∃ c' k, Exec P W takeS c c' k ∧ k ≤ 3 ∧ c'.nreg 120050 = 1 ∧
       c'.nreg 120051 = c.nreg 120061 ∧ c'.nreg 120052 = c.nreg 120060 := by
   unfold takeS
-  exec_block
-  · omega
-  · refine ⟨by omega, by config_simp, by config_simp, by config_simp⟩
+  exec_block_auto
 
 open Classical in
 /-- **The comparison with the best hit, and the update.** -/
@@ -367,15 +347,15 @@ theorem betterS_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) {s hz σb : ℕ} (c :
       bestOf c' = if (∀ cb, bestOf c = some cb → BetterC (Qof P) s hz (sgnOf σb)
         (c.nreg 120060) cb) then some (c.nreg 120060) else bestOf c by
     obtain ⟨c', k, ex, hk, hb', hv⟩ := H
-    exact ⟨c', k, ex, hk, exec_frameB ex (by decide), hb', hv⟩
-  set ci := c.nreg 120060 with hci
+    exact ⟨c', k, ex, hk, exec_frameB ex, hb', hv⟩
+  set ci := c.nreg 120060
   have hen : c.nreg 120061 < P.n := by rw [he]; exact Nat.mod_lt _ hn
   -- taking the edge
   have take : ∀ d : Config, WordsBounded W d → d.nreg 120060 = ci →
       d.nreg 120061 = eIdx P.n s ci →
       ∃ d' k, Exec P W takeS d d' k ∧ k ≤ 3 ∧ BestOK P.n s mb d' ∧ bestOf d' = some ci := by
     intro d hd h60 h61
-    obtain ⟨d', k, ex, hk, v50, v51, v52⟩ := takeS_exec (P := P) d hd (by omega)
+    obtain ⟨d', k, ex, hk, v50, v51, v52⟩ := takeS_exec d hd (by omega)
     refine ⟨d', k, ex, hk, ⟨by omega, fun _ => ⟨by rw [v51, v52, h61, h60], by rw [v52, h60]; exact hcim⟩⟩, ?_⟩
     unfold bestOf; rw [ite_eq_left v50, v52, h60]
   by_cases hf : c.nreg 120050 < 1
@@ -389,7 +369,7 @@ theorem betterS_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) {s hz σb : ℕ} (c :
     have hebn : c.nreg 120051 < P.n := by rw [heb]; exact Nat.mod_lt _ hn
     have hl1 : (SymPt.onEdge (c.nreg 120051) (c.nreg 120023)).Lt P.n := ⟨hebn, by omega⟩
     have hl2 : (SymPt.onEdge (c.nreg 120061) (c.nreg 120023)).Lt P.n := ⟨hen, by omega⟩
-    have hlv : (SymPt.vtx (c.nreg 120061)).Lt P.n := hen
+    have hlv := hen
     -- the comparison bit
     obtain ⟨c₂, k₂, e₂, hk₂, g₂, u₂, v₂⟩ : ∃ c₂ k₂, Exec P W (.ifLtN 120024 120011
         (.seq (sgnS 0 (.edge 120051 120023) (.edge 120061 120023) (.vtx 120061))
@@ -401,30 +381,30 @@ theorem betterS_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) {s hz σb : ℕ} (c :
       have ee : ∀ x, eIdx (Qof P).n s x = eIdx P.n s x := fun x => by rw [hQn]
       by_cases hs : σb < 1
       · have hσv : sgnOf σb = -1 := by unfold sgnOf; rw [ite_eq_right (by omega)]
-        obtain ⟨c₁, k₁, e₁, hk₁, f₁, b₁, s₁⟩ := sgnS_exec (P := P) hG hW 0 (by norm_num)
+        obtain ⟨c₁, k₁, e₁, hk₁, f₁, b₁, s₁⟩ := sgnS_exec hG hW 0 (by norm_num)
           (.edge 120051 120023) (.edge 120061 120023) (.vtx 120061) c hw (by decide) (by decide)
           (by decide) rfl rfl rfl hl1 hl2 hlv
-        obtain ⟨c₂, e₂, v₂, r₂⟩ := copy_exec (P := P) e₁.wb_right 120067 10010
+        obtain ⟨c₂, e₂, v₂, r₂⟩ := copy_exec e₁.wb_right 120067 10010
         refine ⟨c₂, _, .ifLtN_true (by omega) (.seq e₁ e₂), by omega,
           fun r hr hr' => (r₂ r hr').trans (f₁.1 r hr), by rw [v₂]; exact b₁, ?_⟩
         rw [v₂, s₁, hσv]
         simp only [SignTest, SymPt.eval, BetterC, xe, ee, ← he, ← heb, hhz]
         constructor
-        · intro h; exact Or.inr ⟨by norm_num, h⟩
+        · simp_all
         · rintro (⟨h, -⟩ | ⟨-, h⟩)
           · norm_num at h
           · exact h
       · have hσv : sgnOf σb = 1 := by unfold sgnOf; rw [ite_eq_left (by omega)]
-        obtain ⟨c₁, k₁, e₁, hk₁, f₁, b₁, s₁⟩ := sgnS_exec (P := P) hG hW 0 (by norm_num)
+        obtain ⟨c₁, k₁, e₁, hk₁, f₁, b₁, s₁⟩ := sgnS_exec hG hW 0 (by norm_num)
           (.edge 120061 120023) (.edge 120051 120023) (.vtx 120061) c hw (by decide) (by decide)
           (by decide) rfl rfl rfl hl2 hl1 hlv
-        obtain ⟨c₂, e₂, v₂, r₂⟩ := copy_exec (P := P) e₁.wb_right 120067 10010
+        obtain ⟨c₂, e₂, v₂, r₂⟩ := copy_exec e₁.wb_right 120067 10010
         refine ⟨c₂, _, .ifLtN_false (by omega) (.seq e₁ e₂), by omega,
           fun r hr hr' => (r₂ r hr').trans (f₁.1 r hr), by rw [v₂]; exact b₁, ?_⟩
         rw [v₂, s₁, hσv]
         simp only [SignTest, SymPt.eval, BetterC, xe, ee, ← he, ← heb, hhz]
         constructor
-        · intro h; exact Or.inl ⟨by norm_num, h⟩
+        · simp_all
         · rintro (⟨-, h⟩ | ⟨h, -⟩)
           · exact h
           · norm_num at h
@@ -443,14 +423,13 @@ theorem betterS_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) {s hz σb : ℕ} (c :
         BetterC (Qof P) s hz (sgnOf σb) ci (c.nreg 120052) := by
       rw [hsome]
       constructor
-      · intro h; exact h _ rfl
-      · intro h cb hcb; cases hcb; exact h
+      all_goals simp_all
     by_cases hbt : c₂.nreg 120067 < 1
-    · refine ⟨c₂, _, .ifLtN_false (by omega) (.seq e₂ (.ifLtN_true (by rw [c11]; exact hbt)
+    · refine ⟨c₂, _, .ifLtN_false (by omega) (.seq e₂ (.ifLtN_true (by omega)
         (.skip e₂.wb_right))), by omega, hb₂, ?_⟩
       rw [hbo₂, ite_eq_right (fun h => by have := v₂.2 (hall.1 h); omega)]
     · obtain ⟨c₃, k₃, e₃, hk₃, hb₃, hv₃⟩ := take c₂ e₂.wb_right c60 c61
-      refine ⟨c₃, _, .ifLtN_false (by omega) (.seq e₂ (.ifLtN_false (by rw [c11]; exact hbt)
+      refine ⟨c₃, _, .ifLtN_false (by omega) (.seq e₂ (.ifLtN_false (by omega)
         e₃)), by omega, hb₃, ?_⟩
       rw [hv₃, ite_eq_left (hall.2 (v₂.1 (by omega)))]
 
@@ -469,10 +448,10 @@ theorem originOK_congr {c c' : Config} {zo : Option Point}
   · refine Or.inr ⟨by rw [h _ le_rfl (by norm_num)]; exact h1, p, hp, ?_, h2⟩
     cases p with
     | vtx i =>
-      simp only [SymPtIn] at hin ⊢
-      rw [h _ le_rfl (by norm_num), h 120026 (by norm_num) (by norm_num)]; exact hin
+      simp [SymPtIn] at hin ⊢
+      rwa [h _ le_rfl (by norm_num), h 120026 (by norm_num) (by norm_num)]
     | onEdge e h' =>
-      simp only [SymPtIn] at hin ⊢
+      simp [SymPtIn] at hin ⊢
       rw [h _ le_rfl (by norm_num), h 120026 (by norm_num) (by norm_num),
         h 120027 (by norm_num) le_rfl]; exact hin
 
@@ -484,44 +463,40 @@ theorem edgeT_exec (hG : GoodEnv P) (hW : 2 * P.n + 3 ≤ W) (hD : DistinctHeigh
     ∃ c' k, Exec P W edgeT c c' k ∧ k ≤ 1100 ∧ FrameB BE c c' ∧ BestOK P.n s mb c' ∧
       bestOf c' = upd1 (Qof P) s hz (sgnOf σb) zo (bestOf c) (c.nreg 120060) := by
   have hQn : (Qof P).n = P.n := shear_n _ _
-  have hn : 0 < P.n := by have := hc.s_lt; omega
+  have hn : 0 < P.n := by omega
   have hsn := hc.s_lt
   suffices H : ∃ c' k, Exec P W edgeT c c' k ∧ k ≤ 1100 ∧ BestOK P.n s mb c' ∧
       bestOf c' = upd1 (Qof P) s hz (sgnOf σb) zo (bestOf c) (c.nreg 120060) by
     obtain ⟨c', k, ex, hk, hb', hv⟩ := H
     exact ⟨c', k, ex, hk, exec_frameB ex wr_edgeT, hb', hv⟩
   -- e := (s + ci) mod n
-  obtain ⟨c₁, e₁, v₁, r₁, -⟩ := add_exec (P := P) hw 120061 120015 120060
+  obtain ⟨c₁, e₁, v₁, r₁, -⟩ := add_exec hw 120061 120015 120060
     (by rw [hc.rs]; omega)
   rw [hc.rs] at v₁
-  obtain ⟨c₂, k₂, e₂, hk₂, v₂, r₂, -⟩ := modSub_exec (P := P) (r := 120061) (nr := 120010)
+  obtain ⟨c₂, k₂, e₂, hk₂, v₂, r₂, -⟩ := modSub_exec (r := 120061) (nr := 120010)
     (by decide) c₁ e₁.wb_right (by rw [v₁, r₁ _ (by decide), hc.n]; omega)
   rw [v₁, r₁ _ (by decide), hc.n] at v₂
-  obtain ⟨c₃, e₃, v₃, r₃, -⟩ := add_exec (P := P) e₂.wb_right 120062 120061 120011 (by
+  obtain ⟨c₃, e₃, v₃, r₃, -⟩ := add_exec e₂.wb_right 120062 120061 120011 (by
     rw [v₂, r₂ _ (by decide), r₁ _ (by decide), hc.one]
     have := Nat.mod_lt (s + c.nreg 120060) hn; omega)
   rw [v₂, r₂ _ (by decide), r₁ _ (by decide), hc.one] at v₃
-  obtain ⟨c₄, k₄, e₄, hk₄, v₄, r₄, -⟩ := modSub_exec (P := P) (r := 120062) (nr := 120010)
+  obtain ⟨c₄, k₄, e₄, hk₄, v₄, r₄, -⟩ := modSub_exec (r := 120062) (nr := 120010)
     (by decide) c₃ e₃.wb_right (by
       rw [v₃, r₃ _ (by decide), r₂ _ (by decide), r₁ _ (by decide), hc.n]
       have := Nat.mod_lt (s + c.nreg 120060) hn; omega)
   rw [v₃, r₃ _ (by decide), r₂ _ (by decide), r₁ _ (by decide), hc.n] at v₄
-  set ci := c.nreg 120060 with hci_def
+  set ci := c.nreg 120060
   have R₄ : ∀ r, r ≠ 120061 → r ≠ 120062 → c₄.nreg r = c.nreg r := fun r h1 h2 => by
     rw [r₄ r h2, r₃ r h2, r₂ r h1, r₁ r h1]
   have x61 : c₄.nreg 120061 = eIdx P.n s ci := by rw [r₄ _ (by decide), r₃ _ (by decide)]; exact v₂
-  have x62 : c₄.nreg 120062 = (c₄.nreg 120061 + 1) % P.n := by rw [v₄, x61]; rfl
+  have x62 : c₄.nreg 120062 = (c₄.nreg 120061 + 1) % P.n := by grind
   have hen : eIdx P.n s ci < P.n := Nat.mod_lt _ hn
   have x23 : c₄.nreg 120023 = hz := (R₄ _ (by decide) (by decide)).trans hc.rhz
-  have e0 : Exec P W (.seq (.instr (.addN 120061 120015 120060)) (.seq (modSub 120061 120010)
-      (.seq (.instr (.addN 120062 120061 120011)) (modSub 120062 120010)))) c c₄
-      (1 + (k₂ + (1 + k₄))) := .seq e₁ (.seq e₂ (.seq e₃ e₄))
-  -- the height range
-  obtain ⟨c₅, k₅, e₅, hk₅, -, u₅, v₅⟩ := spansS_exec (P := P) hG (by omega) hD c₄ e₄.wb_right
-    (by rw [x61]; exact hen) x62 (by rw [x23]; exact hc.hz_lt)
+  obtain ⟨c₅, k₅, e₅, hk₅, -, u₅, v₅⟩ := spansS_exec hG (by omega) hD c₄ e₄.wb_right
+    (by omega) x62 (by rw [x23]; exact hc.hz_lt)
   have f₅ := exec_frameB e₅ (B := fun r => Bk r || decide (120063 ≤ r ∧ r ≤ 120065)) (by decide)
   have R₅ : ∀ r, Bk r = false → (r < 120063 ∨ 120065 < r) → c₅.nreg r = c₄.nreg r :=
-    fun r h1 h2 => f₅.1 r (by simp only [h1, Bool.false_or, decide_eq_false_iff_not]; omega)
+    fun r h1 h2 => f₅.1 r (by grind)
   rw [x61, x23] at v₅
   have hQe : eIdx (Qof P).n s ci = eIdx P.n s ci := by rw [hQn]
   have hbo₅ : bestOf c₅ = bestOf c := by
@@ -539,30 +514,30 @@ theorem edgeT_exec (hG : GoodEnv P) (hW : 2 * P.n + 3 ≤ W) (hD : DistinctHeigh
   have c11 : c₅.nreg 120011 = 1 := (G₅ _ (by decide) (by omega)).trans hc.one
   by_cases hsp : c₅.nreg 120063 < 1
   · -- not in range: nothing changes
-    have hnsp : ¬ Spans (Qof P) (eIdx P.n s ci) hz := fun h => by have := v₅.2 h; omega
+    have hnsp : ¬ Spans (Qof P) (eIdx P.n s ci) hz := by simp_all
     refine ⟨c₅, _, .seq e₁ (.seq e₂ (.seq e₃ (.seq e₄ (.seq e₅ (.ifLtN_true
-      (by rw [c11]; exact hsp) (.skip e₅.wb_right)))))), by omega, hb₅, ?_⟩
+      (by omega) (.skip e₅.wb_right)))))), by omega, hb₅, ?_⟩
     unfold upd1 HitC
     rw [hQe, ite_eq_right (fun h => hnsp h.1.1), hbo₅]
-  have hsp1 : Spans (Qof P) (eIdx P.n s ci) hz := v₅.1 (by omega)
+  have hsp1 := v₅.1 (by omega)
   -- ahead
   have x61' : c₅.nreg 120061 = eIdx P.n s ci := (R₅ _ (by decide) (by omega)).trans x61
   have x23' : c₅.nreg 120023 = hz := (R₅ _ (by decide) (by omega)).trans x23
-  obtain ⟨c₆, k₆, e₆, hk₆, -, u₆, v₆⟩ := aheadS_exec (P := P) hG (by omega) (σb := σb) (zo := zo)
-    c₅ e₅.wb_right (by rw [x61']; exact hen) (by rw [x23']; exact hc.hz_lt) c11
+  obtain ⟨c₆, k₆, e₆, hk₆, -, u₆, v₆⟩ := aheadS_exec hG (by omega) (σb := σb) (zo := zo)
+    c₅ e₅.wb_right (by omega) (by rw [x23']; exact hc.hz_lt) c11
     ((G₅ _ (by decide) (by omega)).trans hc.two) ((G₅ _ (by decide) (by omega)).trans hc.rσ)
     hc.σle (originOK_congr (fun r h1 h2 => G₅ r (by
-      simp only [Bk, decide_eq_false_iff_not, not_and, not_lt]; omega) (by omega)) hc.org)
+      simp [Bk, not_lt]; omega) (by omega)) hc.org)
   rw [x61', x23'] at v₆
   have f₆ := exec_frameB e₆ (B := fun r => Bk r || decide (r = 120066)) (by decide)
   have R₆ : ∀ r, Bk r = false → r ≠ 120066 → c₆.nreg r = c₅.nreg r :=
-    fun r h1 h2 => f₆.1 r (by simp only [h1, Bool.false_or, decide_eq_false_iff_not]; exact h2)
+    fun r h1 h2 => f₆.1 r (by grind)
   have c11' : c₆.nreg 120011 = 1 := (R₆ _ (by decide) (by decide)).trans c11
   by_cases hah : c₆.nreg 120066 < 1
   · have hna : ¬ Ahead (sgnOf σb) zo (xe (Qof P) (eIdx P.n s ci) hz) := fun h => by
       have := v₆.2 h; omega
     refine ⟨c₆, _, .seq e₁ (.seq e₂ (.seq e₃ (.seq e₄ (.seq e₅ (.ifLtN_false
-      (by rw [c11]; exact hsp) (.seq e₆ (.ifLtN_true (by rw [c11']; exact hah)
+      (by omega) (.seq e₆ (.ifLtN_true (by omega)
         (.skip e₆.wb_right)))))))),
       by omega, ?_, ?_⟩
     · unfold BestOK
@@ -574,11 +549,11 @@ theorem edgeT_exec (hG : GoodEnv P) (hW : 2 * P.n + 3 ≤ W) (hD : DistinctHeigh
       unfold bestOf
       rw [R₆ 120050 (by decide) (by decide), R₆ 120052 (by decide) (by decide)]
       exact hbo₅
-  have hah1 : Ahead (sgnOf σb) zo (xe (Qof P) (eIdx P.n s ci) hz) := v₆.1 (by omega)
+  have hah1 := v₆.1 (by omega)
   -- the comparison and the update
   have G₆ : ∀ r, Bk r = false → (r < 120061 ∨ 120066 < r) → c₆.nreg r = c.nreg r :=
     fun r h1 h2 => (R₆ r h1 (by omega)).trans (G₅ r h1 (by omega))
-  obtain ⟨c₇, k₇, e₇, hk₇, -, hb₇, v₇⟩ := betterS_exec (P := P) hG (by omega) (s := s) (hz := hz)
+  obtain ⟨c₇, k₇, e₇, hk₇, -, hb₇, v₇⟩ := betterS_exec hG (by omega) (s := s) (hz := hz)
     (σb := σb) c₆ e₆.wb_right (by
       rw [R₆ _ (by decide) (by decide), x61', G₆ _ (by decide) (by omega)]) hn
     ((R₆ _ (by decide) (by decide)).trans x23') hc.hz_lt c11'
@@ -595,14 +570,11 @@ theorem edgeT_exec (hG : GoodEnv P) (hW : 2 * P.n + 3 ≤ W) (hD : DistinctHeigh
     exact hbo₅
   rw [c60, hbo₆] at v₇
   refine ⟨c₇, _, .seq e₁ (.seq e₂ (.seq e₃ (.seq e₄ (.seq e₅ (.ifLtN_false
-    (by rw [c11]; exact hsp) (.seq e₆ (.ifLtN_false (by rw [c11']; exact hah) e₇))))))),
+    (by omega) (.seq e₆ (.ifLtN_false (by omega) e₇))))))),
     by omega, hb₇, ?_⟩
   rw [v₇]
   unfold upd1 HitC
-  rw [hQe]
-  by_cases hall : ∀ cb, bestOf c = some cb → BetterC (Qof P) s hz (sgnOf σb) ci cb
-  · rw [ite_eq_left hall, ite_eq_left ⟨⟨hsp1, hah1⟩, hall⟩]
-  · rw [ite_eq_right hall, ite_eq_right (fun h => hall h.2)]
+  grind
 
 end Exec
 

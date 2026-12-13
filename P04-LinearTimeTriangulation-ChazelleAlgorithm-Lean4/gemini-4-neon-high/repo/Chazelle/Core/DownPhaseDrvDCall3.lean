@@ -29,7 +29,7 @@ theorem inDrv_app : InDrv Bapp := by
   rcases hr with (h | h) | h
   · exact inDrv_appT r h
   · exact inDrv_scan r h
-  · exact inDrv_eq (q := 216022) (by norm_num) (by norm_num) (by unfold ALLOC; norm_num) r h
+  · exact inDrv_eq (q := 216022) (by norm_num) (by norm_num) (by decide) r h
 
 theorem bapp_of_appT (r : ℕ) (h : BappT r = true) : Bapp r = true := by
   simp [Bapp, h]
@@ -41,7 +41,7 @@ theorem bapp_of_22 (r : ℕ) (h : decide (r = 216022) = true) : Bapp r = true :=
   simp [Bapp, h]
 
 theorem bapp_of_40 (r : ℕ) (h : decide (r = 216040) = true) : Bapp r = true := by
-  simp only [decide_eq_true_eq] at h
+  simp at h
   subst h
   decide
 
@@ -52,7 +52,6 @@ theorem degOf_le {M : Model} {Q : Polygon} {L : List (ℕ × ℕ × ℕ)} {E : L
   rw [region_buildNF hr]
   exact (List.length_filter_le _ _).trans (by simp)
 
-set_option maxHeartbeats 16000000 in
 /-- **One call of the splitting step.** -/
 theorem call_step {E : REnv} {c₀ : Config} (hE : RGood E c₀)
     {newL : List (ℕ × (ℕ × ℕ × ℕ))} {c : Config} (hI : RegI E c₀ newL c)
@@ -68,28 +67,27 @@ theorem call_step {E : REnv} {c₀ : Config} (hE : RGood E c₀)
       (∀ q, FixR q → c'.nreg q = c.nreg q) ∧
       c'.nreg 216030 = c.nreg 216030 ∧ c'.nreg 216031 = c.nreg 216031 ∧
       c'.nreg 230001 = c.nreg 230001 := by
-  set r := c.nreg 216030 with hrd
+  set r := c.nreg 216030
   set i := newL.length with hid
   have hGM := E.hGM hE.hG
   have hNF := hE.hNF
   have hQn : (Qof E.P).n = E.P.n := shear_n _ _
   have hW3 : E.P.n + 3 ≤ E.W := by have := hE.hWh; unfold hostWords at this; omega
-  have hRN : E.N.nRegions = E.R := E.nRegions_N
-  have hrN : r < E.N.nRegions := by rw [hRN]; exact hr
+  have hrN : r < E.N.nRegions := by rwa [E.nRegions_N]
   -- the registers of `c`
-  have RR : ∀ q, FixR q → c.nreg q = c₀.nreg q := hI.regs
-  have c001 : c.nreg 210001 = E.MD := (RR _ (Or.inl ⟨by norm_num, by norm_num⟩)).trans hE.r001
-  have c00 : c.nreg 216000 = E.d0 := (RR _ (Or.inl ⟨by norm_num, by norm_num⟩)).trans hE.r00
-  have c01 : c.nreg 216001 = E.γ := (RR _ (Or.inl ⟨by norm_num, by norm_num⟩)).trans hE.r01
-  have c02 : c.nreg 216002 = 1 := (RR _ (Or.inl ⟨by norm_num, by norm_num⟩)).trans hE.r02
-  have c03 : c.nreg 216003 = 0 := (RR _ (Or.inl ⟨by norm_num, by norm_num⟩)).trans hE.r03
-  have c04 : c.nreg 216004 = 4 := (RR _ (Or.inl ⟨by norm_num, by norm_num⟩)).trans hE.r04
-  have c05 : c.nreg 216005 = 2 := (RR _ (Or.inl ⟨by norm_num, by norm_num⟩)).trans hE.r05
-  have c12 : c.nreg 216012 = E.H := (RR _ (Or.inl ⟨by norm_num, by norm_num⟩)).trans hE.r12
+  have RR := hI.regs
+  have c001 := (RR 210001 (Or.inl (by omega))).trans hE.r001
+  have c00 := (RR 216000 (Or.inl (by omega))).trans hE.r00
+  have c01 := (RR 216001 (Or.inl (by omega))).trans hE.r01
+  have c02 := (RR 216002 (Or.inl (by omega))).trans hE.r02
+  have c03 := (RR 216003 (Or.inl (by omega))).trans hE.r03
+  have c04 := (RR 216004 (Or.inl (by omega))).trans hE.r04
+  have c05 := (RR 216005 (Or.inl (by omega))).trans hE.r05
+  have c12 := (RR 216012 (Or.inl (by omega))).trans hE.r12
   have c14 : c.nreg 216014 = c₀.nmem (E.H + 4) :=
-    (RR _ (Or.inl ⟨by norm_num, by norm_num⟩)).trans hE.r14
+    (RR _ (Or.inl (by omega))).trans hE.r14
   have c16 : c.nreg 216016 = c₀.nmem (E.H + 7) :=
-    (RR _ (Or.inl ⟨by norm_num, by norm_num⟩)).trans hE.r16
+    (RR _ (Or.inl (by omega))).trans hE.r16
   have c17 : c.nreg 216017 = E.A := (RR _ (Or.inl ⟨by norm_num, by norm_num⟩)).trans hE.r17
   -- sizes and bounds
   have hir : i ≤ r := by
@@ -101,18 +99,17 @@ theorem call_step {E : REnv} {c₀ : Config} (hE : RGood E c₀)
       degOf_le (M := E.M) (Q := E.Q) (E := E.E) (r := r) (by have := hr; unfold REnv.R at this; omega)
     omega
   have hBK : E.BK = E.B₀ + 3 * E.R := rfl
-  have hA0B : E.A₀ ≤ E.B₀ := hE.hA₀
-  have hc0A : E.BK + 2 * E.R ≤ c₀.nreg ALLOC := hE.alloc
-  have hcA : c₀.nreg ALLOC ≤ c.nreg ALLOC := hI.alloc
-  have hWA : c.nreg ALLOC ≤ E.W := hI.wb.1 ALLOC
+  have hA0B := hE.hA₀
+  have hc0A := hE.alloc
+  have hcA := hI.alloc
+  have hWA := hI.wb.1 ALLOC
   have hroom : c.nreg ALLOC + E.Bf + 2 ≤ E.W := by
     have h1 := hI.room
     have h2 := hE.room
     have : E.Bf + 2 ≤ (E.Bf + 2) * (E.R - c.nreg 216030) := Nat.le_mul_of_pos_right _ (by omega)
     omega
   have hBKi : E.BK + 2 * i + 2 ≤ c.nreg ALLOC := by omega
-  have hB3i : E.B₀ + 3 * i + 3 ≤ E.BK := by rw [hBK]; omega
-  -- the memory
+  have hB3i : E.B₀ + 3 * i + 3 ≤ E.BK := by omega
   have hNW₀ := hE.hNW
   have hareas := Gran.nf_areas hNW₀
   have hNAt₀ := hNW₀.nfAt
@@ -124,18 +121,18 @@ theorem call_step {E : REnv} {c₀ : Config} (hE : RGood E c₀)
   have g₁ : ∀ q, ¬ (81000 ≤ q ∧ q ≤ 81006) → c₁.nreg q = c.nreg q := fun q hq =>
     f₁.1 q (by simpa using hq)
   have m₁ : c₁.nmem = c.nmem := f₁.2.2.1
-  have A₁ : c₁.nreg ALLOC = c.nreg ALLOC := g₁ _ (by unfold ALLOC; omega)
-  have agree₁ : ∀ a, a < E.A₀ → c₁.nmem a = E.m₀ a := by rw [m₁]; exact agree
+  have A₁ : c₁.nreg ALLOC = c.nreg ALLOC := g₁ _ (by decide)
+  have agree₁ : ∀ a, a < E.A₀ → c₁.nmem a = E.m₀ a := by rwa [m₁]
   obtain ⟨hMD₁, hwf₁⟩ := Gran.desc_agree' hE.hwf hE.hMD agree₁
   have hNW₁ : NFWithin c₁.nmem E.H (c₁.nreg ALLOC) E.N := by
     rw [m₁, A₁]; exact (hNW₀.transport hI.low).mono (by omega)
   have hctx : c₁.nreg 81004 = E.ctx := by rw [a4, hI.rctx]
-  have hMD' : c₁.nreg 81000 = E.MD := by rw [a0, c001]
-  have hH' : c₁.nreg 81001 = E.H := by rw [a1, c12]
+  have hMD' : c₁.nreg 81000 = E.MD := by omega
+  have hH' : c₁.nreg 81001 = E.H := by omega
   have hγ' : c₁.nreg 81003 = E.γ := by rw [a3, c01]
-  have hd' : c₁.nreg 81005 = E.d0 := by rw [a5, c00]
-  have h4' : c₁.nreg 81006 = 4 := by rw [a6, c04]
-  have hone : c₁.nmem E.MD = 1 := desc_one hMD₁
+  have hd' : c₁.nreg 81005 = E.d0 := by omega
+  have h4' : c₁.nreg 81006 = 4 := by omega
+  have hone := desc_one hMD₁
   -- 2. the splitting step
   have hroomF : c₁.nreg ALLOC + E.κf (c₁.nreg 81005) * E.F (c₁.nreg 81003) *
       E.G (c₁.nreg 81003) * (E.Hc (c₁.nreg 81003) + Nat.clog 2 (c₁.nreg 81003) + 1) ≤ E.W := by
@@ -144,11 +141,11 @@ theorem call_step {E : REnv} {c₀ : Config} (hE : RGood E c₀)
     unfold Restore.costF at this
     omega
   have hXh : E.X.holds E.P c₁.nmem E.ctx (c₁.nreg ALLOC) :=
-    E.X.mono _ _ _ _ _ (by rw [A₁]; omega)
+    E.X.mono _ _ _ _ _ (by omega)
       (E.X.local_ _ _ _ _ _ (fun a ha => (agree₁ a ha).symm) hE.hX)
   obtain ⟨c₂, k₂, e₂, hk₂, ⟨-, -, Ppost⟩, F₂⟩ := hE.hF E.P E.W c₁ w₁
     ⟨hE.hG, hE.hWh, by rw [hctx]; exact hXh, by rw [hγ', hctx]; exact hE.hcap _ agree₁,
-      by rw [hMD']; exact hwf₁.mono (by rw [A₁]; omega),
+      by rw [hMD']; exact hwf₁.mono (by omega),
       fun h0 => by rw [hMD', hone] at h0; exact absurd h0 (by norm_num),
       fun h0 => by rw [hMD', hone] at h0; exact absurd h0 (by norm_num),
       E.M, E.N, by rw [hMD']; exact hMD₁, hGM, rfl, by rw [hH']; exact hNW₁, hNF,
@@ -156,12 +153,12 @@ theorem call_step {E : REnv} {c₀ : Config} (hE : RGood E c₀)
   beta_reduce at hk₂
   rw [hd', hγ'] at hk₂
   have w₂ := e₂.wb_right
-  obtain ⟨hsnd, hcpl⟩ := Ppost E.M E.N E.reg (by rw [hMD']; exact hMD₁)
+  obtain ⟨hsnd, hcpl⟩ := Ppost E.M E.N E.reg (by grind)
     (by rw [hH']; exact hNW₁.nfAt) hNF hE.hregs
-  have hDH : DistinctHeights (Qof E.P) := (goodShear_epsOf hE.hG.2).2.1
-  have hdegr : E.M.deg (E.N.F E.M E.Q) (E.reg r) = Restore.degOf E.N r :=
+  have hDH := (goodShear_epsOf hE.hG.2).2.1
+  have hdegr :=
     Gran.deg_region hNF hE.hregs.1 hE.hregs.2.2.2 hrN
-  have hflag : c₂.nreg 81007 = 1 := hcpl (by rw [h4']; exact fullDegLe_interior (E.hQ hE.hG) hDH)
+  have hflag := hcpl (by rw [h4']; exact fullDegLe_interior (E.hQ hE.hG) hDH)
     (by rw [h4', a2, hdegr]; exact hhigh)
   obtain ⟨s1, s2, s3, s4⟩ := hsnd hflag
   rw [a2] at s4
@@ -171,14 +168,12 @@ theorem call_step {E : REnv} {c₀ : Config} (hE : RGood E c₀)
     (find_keeps F₂ (Or.inl ⟨h1, h2⟩)).trans (g₁ q (by omega))
   have K2c : c₂.nreg 230001 = c.nreg 230001 := (find_keeps F₂ (Or.inr rfl)).trans (g₁ _ (by omega))
   have mem₂ : ∀ a, a < c.nreg ALLOC → c₂.nmem a = c.nmem a := fun a ha => by
-    rw [F₂.2.2.1 a (by rw [A₁]; exact ha), m₁]
+    rw [F₂.2.2.1 a (by omega), m₁]
   -- 3. the test
-  have htest : c₂.nreg 216003 < c₂.nreg 81007 := by
-    rw [K2 _ (by norm_num) (by norm_num), c03, hflag]; norm_num
-  -- 4. appending the triple
+  have htest : c₂.nreg 216003 < c₂.nreg 81007 := by simp_all
   set RB := c₀.nmem (E.H + 5) with hRB
   have hp : c₂.nreg 216031 = RB + 2 + 5 * r := by rw [K2 _ (by norm_num) (by norm_num), hI.ptr]
-  have hRBr : RB + 5 * r + 4 < E.B₀ := hareas.2.2.1 r hrN
+  have hRBr := hareas.2.2.1 r hrN
   have hnA : 0 < (E.N.region r).arcs.length := by
     have hne : (E.N.F E.M E.Q).Nonempty := by
       refine ⟨(E.N.chord 0).toSet E.M E.Q, E.N.chord 0, ?_, rfl⟩
@@ -197,8 +192,8 @@ theorem call_step {E : REnv} {c₀ : Config} (hE : RGood E c₀)
     (by rw [K2 _ (by norm_num) (by norm_num), hI.dst])
     (by rw [K2 _ (by norm_num) (by norm_num), hI.cnt])
     (by rw [K2 _ (by norm_num) (by norm_num), c02]) (by rw [K2 _ (by norm_num) (by norm_num), c05])
-    hp (by rw [K2 _ (by norm_num) (by norm_num), c16]) (by unfold REnv.BK at hc0A; omega)
-    (by unfold REnv.BK at hc0A; omega) (by omega) (by rw [hm2]; omega)
+    hp (by rw [K2 _ (by norm_num) (by norm_num), c16]) (by omega)
+    (by omega) (by omega) (by omega)
     (by have := hE.hG; have h' : c₂.nreg 81008 < (Qof E.P).n := s2; omega) (by omega)
   have w₃ := e₃.wb_right
   rw [show RB + 2 + 5 * r - 2 = RB + 5 * r by omega, mem₂ _ (by omega), hI.low _ (by omega)] at d42
@@ -224,11 +219,11 @@ theorem call_step {E : REnv} {c₀ : Config} (hE : RGood E c₀)
   have hex : ∀ s, s < 2 → ∃ j ∈ (E.N.region r).arcs, matchB E.N.arcs.length j
       (tA E.M (Qof E.P) E.N (endPos t s) j) (tB E.M (Qof E.P) E.N (endPos t s) j) = true :=
     fun s hs => hex_of hGM hE.hok hE.hperm hE.hsort hKpos hE.hregs hrN hfound hs
-  have hNA : (E.N.region r).arcs.length = c₀.nmem (RB + 5 * r) :=
+  have hNA :=
     ((hNAt₀.2.2.2.2.2.2.2.1 r hrN).1).symm
   -- 5. the first scan
   have S1 := hscan c₃.nmem agree₃ w₃.2 0 (by norm_num)
-  have hH7 : E.H + 7 < E.B₀ := hareas.1
+  have hH7 := hareas.1
   rw [agree₃ (E.H + 4) (by omega), agree₃ (E.H + 7) (by omega), agree₃ (E.H + 5) (by omega),
     ← hRB, agree₃ (RB + 5 * r + 1) (by omega)] at S1
   have e40 : c₃.nreg 216040 = (endPos t 0).edge := by rw [d40]; rfl
@@ -236,12 +231,12 @@ theorem call_step {E : REnv} {c₀ : Config} (hE : RGood E c₀)
   have r3 : ∀ q, BappT q = false → 210000 ≤ q → q < 220000 → c₃.nreg q = c.nreg q :=
     fun q hq h1 h2 => (g₃ q hq).trans (K2 q h1 h2)
   obtain ⟨c₄, k₄, e₄, hk₄, fd₀, f₄⟩ := scanS_exec S1 c₃ w₃ rfl e40 e41
-    (by rw [d42, hNA]) (by rw [d43])
+    (by grind) (by rw [d43])
     (by rw [r3 _ (by decide) (by norm_num) (by norm_num), c14, ← agree₃ _ (by omega)])
     (by rw [r3 _ (by decide) (by norm_num) (by norm_num), c17]; rfl)
     (by rw [r3 _ (by decide) (by norm_num) (by norm_num), c02])
     (by rw [r3 _ (by decide) (by norm_num) (by norm_num), c03])
-    (by rw [d400]) (hex 0 (by norm_num))
+    (by omega) (hex 0 (by norm_num))
   have w₄ := e₄.wb_right
   have g₄ : ∀ q, Bscan q = false → c₄.nreg q = c₃.nreg q := f₄.1
   -- 6. the first bucket
@@ -255,14 +250,13 @@ theorem call_step {E : REnv} {c₀ : Config} (hE : RGood E c₀)
   have ex₆ := Exec.copyN (P := E.P) w₅ 216040 81010
   set c₆ : Config := { c₅ with nreg := upd c₅.nreg 216040 (c₅.nreg 81010) } with hc₆
   have w₆ := ex₆.wb_right
-  have f₆ : FrameB (fun r => decide (r = 216040)) c₅ c₆ := exec_frameB ex₆ (by decide)
+  have f₆ : FrameB (fun r => decide (r = 216040)) c₅ c₆ := exec_frameB ex₆
   have g56 : ∀ q, q ≠ 216040 → c₆.nreg q = c₅.nreg q := fun q hq => by
     rw [hc₆]; simp [hq]
   have g5 : ∀ q, q ≠ 216022 → c₅.nreg q = c₄.nreg q := fun q hq => f₅.1 q (by simpa using hq)
   -- 8. the second scan
   have agree₆ : ∀ a, a < E.B₀ → c₆.nmem a = c₀.nmem a := fun a ha => by
-    show c₅.nmem a = _
-    rw [m₅, Machine.upd_other _ _ _ (by unfold REnv.BK at *; omega), f₄.2.2.1, agree₃ a ha]
+    rw [m₅, Machine.upd_other _ _ _ (by omega), f₄.2.2.1, agree₃ a ha]
   have S2 := hscan c₆.nmem agree₆ w₆.2 1 (by norm_num)
   rw [agree₆ (E.H + 4) (by omega), agree₆ (E.H + 7) (by omega), agree₆ (E.H + 5) (by omega),
     ← hRB, agree₆ (RB + 5 * r + 1) (by omega)] at S2
@@ -270,7 +264,7 @@ theorem call_step {E : REnv} {c₀ : Config} (hE : RGood E c₀)
       q < 220000 → c₆.nreg q = c.nreg q := fun q h1 h2 h3 h4 h5 h6 => by
     rw [g56 q h4, g5 q h3, g₄ q h1, r3 q h2 h5 h6]
   have e40' : c₆.nreg 216040 = (endPos t 1).edge := by
-    rw [hc₆]; simp only [Machine.upd_same]
+    rw [hc₆]; simp
     rw [g5 _ (by norm_num), g₄ _ (by decide), g₃ _ (by decide)]
     rfl
   have e41' : c₆.nreg 216041 = (endPos t 1).hgt := by
@@ -308,7 +302,6 @@ theorem call_step {E : REnv} {c₀ : Config} (hE : RGood E c₀)
   have m78 : c₈.nmem = upd (upd c₃.nmem (E.BK + 2 * i) (c₄.nreg 216053)) (E.BK + 2 * i + 1)
       (c₇.nreg 216053) := by
     rw [m₈, f₇.2.2.1]
-    show upd c₅.nmem _ _ = _
     rw [m₅, f₄.2.2.1]
   have mlow : ∀ a, a < E.B₀ → c₈.nmem a = c.nmem a := fun a ha => by
     rw [m78, Machine.upd_other _ _ _ (by omega), Machine.upd_other _ _ _ (by omega), low₃ a ha,
@@ -331,7 +324,7 @@ theorem call_step {E : REnv} {c₀ : Config} (hE : RGood E c₀)
       rw [f₈.1 q (by simpa using h2), f₇.1 q h1, g56 q h3, g5 q h2, g₄ q h1]
   have fixq : ∀ q, FixR q → Bapp q = false := fun q hq => by
     unfold FixR at hq
-    simp only [Bapp, BappT, Bscan, BuildRam.Bhalf, Bool.or_eq_false_iff, decide_eq_false_iff_not]
+    simp [Bapp, BappT, Bscan, BuildRam.Bhalf]
     omega
   refine ⟨c₈, _, t, eCall, ?_, RF₁.trans (RF₂.trans RF₃), e₈.wb_right, hfound, ?_, ?_, ?_, ?_, ?_,
     mlow, fun q hq => ?_, ?_, ?_, ?_⟩

@@ -100,7 +100,7 @@ theorem symInt_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
   have q32 : c₅.nreg 50032 = 1 := by
     rw [r₅ _ (by decide) (by decide) (by decide), hE₄.r32]
   obtain ⟨hEi, hx⟩ := tour_abs hE.hG hE.hP hreg hNn hlt x₁ x₂ l₁ l₂ v₁ v₂
-    (hc := hc) (by rw [show i + 6 = e by omega]; exact ht)
+    (hc := hc) (by grind)
   have hc1 : 1 ≤ hc := by
     rcases Nat.eq_zero_or_pos hc with rfl | h
     · exact absurd (show (chainModel C).param (Qof P) ⟨e, 0⟩ = 0 from rfl) (ne_of_gt ht)
@@ -115,7 +115,7 @@ theorem symInt_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
     config_simp; rw [q02, q32]
   obtain ⟨q10, q11⟩ := q
   have ex : Exec P W absInt c c₆ (k₁ + (k₂ + (1 + (k₄ + (k₅ + k₆))) + 1)) :=
-    .seq e₁ (.ifLtN_true (by rw [q20, q43]; exact hlt) (.seq e₂ (.seq e₃ (.seq e₄
+    .seq e₁ (.ifLtN_true (by omega) (.seq e₂ (.seq e₃ (.seq e₄
       (.seq e₅ e₆)))))
   refine ⟨c₆, _, ex, by have := hE.hlen; omega, q10, _, q11, ⟨hEi, by omega⟩, ?_⟩
   have hne := ne_of_param_pos ht
@@ -124,7 +124,7 @@ theorem symInt_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
     obtain ⟨h', rfl⟩ : ∃ h', hc = h' + 1 := ⟨hc - 1, by omega⟩
     rfl
   apply Prod.ext
-  · rw [show e = i + 6 by omega, hx]
+  · simp_all
   · rw [hy]; rfl
 
 /-- **Contract of `absKey` for tour and top positions: the symbolic point of the position.** -/

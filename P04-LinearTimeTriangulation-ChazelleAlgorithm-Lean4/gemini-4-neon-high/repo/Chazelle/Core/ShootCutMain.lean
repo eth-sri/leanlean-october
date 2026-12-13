@@ -25,9 +25,7 @@ theorem cutterOK_mono {cu : Stmt} {B : Finset ℕ} {G G' H : ℕ → ℕ} {X : M
   intro P W c hw hpre hcost
   obtain ⟨c', k, ex, hk, post, fr⟩ := hc P W c hw hpre (by
     have := hG (rd c bCut 9); dsimp only at hcost ⊢; omega)
-  refine ⟨c', k, ex, le_trans hk (hG _), fun M hM => ?_, fr⟩
-  obtain ⟨a, b, c3, rest⟩ := post M hM
-  exact ⟨a, b, le_trans c3 (hG _), rest⟩
+  grind
 
 /-- **WP-G.** -/
 theorem shootCutSpec (O : OracleIface) (hV : O.Valid) : ShootCutSpec O := by

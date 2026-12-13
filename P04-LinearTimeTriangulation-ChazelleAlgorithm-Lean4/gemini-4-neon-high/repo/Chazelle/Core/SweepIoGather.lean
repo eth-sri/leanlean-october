@@ -107,25 +107,18 @@ theorem put4_irs (hI : IInv W c₀ c) (hK : Consts c) (hroom : c.nreg ALLOC + 4 
     all_goals try (config_simp; omega)
     refine ⟨rfl, ?_, fun r hr => ?_, ?_, rfl, rfl, rfl⟩
     · config_simp; omega
-    · config_simp
-      simp only [upd, ite_eq_right hr]
+    · simp_all
     · config_simp
       simp only [k1, mem4]
   obtain ⟨c', k, ex, hk, h1, h2, h3, h4, h5, h6⟩ := ex
   refine IRS.ofExec hI ex (by omega) (fun r _ hr => h2 r hr) h4 (fun a ha => ?_) h5 h6
-    (by show c.nreg 9999 ≤ c'.nreg 9999; omega) (by show c'.nreg 9999 ≤ c.nreg 9999 + k; omega)
+    (by grind) (by grind)
     ⟨h1, h2, h3, h4, h5, h6⟩
   rw [h3]
   have h0 : c₀.nreg 9999 ≤ c.nreg 9999 := hI.hA
   have ha' : a < c₀.nreg 9999 := ha
   unfold mem4
-  simp only [upd]
-  rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
-
-/-! ## Exact frames from write sets -/
-
-/-- **A write set gives an exact frame**: registers outside `B`, the memories and the output are
-kept. -/
+  grind
 theorem IRS.addFrameB {s : Stmt} {B : ℕ → Bool} {K : ℕ} {Q : Config → Prop}
     (hs : SignK.wr B s = true) (h : IRS P W c₀ s c K Q) :
     IRS P W c₀ s c K (fun c' => Q c' ∧ SignK.FrameB B c c') := by
@@ -151,10 +144,7 @@ theorem normS_exact {dsc pe ph o : ℕ} {Q : Config → Prop} {K : ℕ}
   rintro c' ⟨hq, hf⟩
   refine ⟨hq, hf.1 _ ?_, hf.2.2.1⟩
   unfold BnS Bprim ALLOC
-  have h1 : (9999 : ℕ) ≠ ph := by omega
-  have h2 : (9999 : ℕ) ≠ o := by omega
-  have h3 : (9999 : ℕ) ≠ o + 1 := by omega
-  simp [h1, h2, h3]
+  grind
 
 /-! ## The arcs of a list of regions -/
 
@@ -169,11 +159,7 @@ theorem regArcs_take_succ (N : NF) (rs : List ℕ) {i : ℕ} (hi : i < rs.length
     regArcs N (rs.take (i + 1)) = regArcs N (rs.take i) ++ (N.region (rs.getD i 0)).arcs := by
   unfold regArcs
   rw [List.take_add_one, List.flatMap_append, List.getElem?_eq_getElem hi]
-  simp only [Option.toList_some, List.flatMap_cons, List.flatMap_nil, List.append_nil]
-  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]
-
-/-- **The ends of an arc** of a valid normal form of a chain model: proper positions on walk
-edges, inside the height band of the box unless on a horizontal box edge. -/
+  simp_all
 theorem arc_end_facts {C : Chain} (hP : C.P.Simple) {N : NF}
     (hNF : IsNF (chainModel C) (Qof P) N) {a : ℕ} (ha : a < N.arcs.length) :
     (ProperPos (chainModel C) (Qof P) P.n (N.arc a).s ∧ (N.arc a).s.edge < (chainModel C).W.n ∧
@@ -204,13 +190,10 @@ theorem arc_end_facts {C : Chain} (hP : C.P.Simple) {N : NF}
     omega
   rcases (N.F (chainModel C) (Qof P)).eq_empty_or_nonempty with hF | hF
   · rcases hcase with ⟨⟨c, hc, -⟩, -⟩ | ⟨-, h1, h2⟩
-    · rw [hF] at hc; exact absurd hc (Set.notMem_empty c)
-    have zs := hzero _ hps h1
-    have ze := hzero _ hpe h2
-    exact ⟨⟨hps, hedge _ hps hsn, fun _ h => absurd zs h⟩,
-      ⟨hpe, hedge _ hpe hen, fun _ h => absurd ze h⟩⟩
+    · simp_all
+    simp_all
   · have hab := Restore.arc_abs_lt hP hNF hF ha
-    exact ⟨⟨hps, hedge _ hps hsn, fun _ _ _ _ => hab.1⟩, ⟨hpe, hedge _ hpe hen, fun _ _ _ _ => hab.2⟩⟩
+    simp_all
 
 /-! ## The machine -/
 
@@ -282,7 +265,7 @@ theorem gRead_val (m f : ℕ → ℕ) (hk1 : f K1 = 1) :
   have e1 : f 240611 = 1 := hk1
   simp only [gRead, regB, regI, upd, gX, gLs, gT, gA, gA4, gS, gS1, gE, gE1, K1, sw]
   simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false, e1]
-  refine ⟨congrArg m (by ring), congrArg m (by ring), congrArg m (by ring), congrArg m (by ring)⟩
+  grind
 
 theorem gRead_other (m f : ℕ → ℕ) {q : ℕ} (h1 : q ≠ gX) (h2 : q ≠ gA) (h3 : q ≠ gS)
     (h4 : q ≠ gS1) (h5 : q ≠ gE) (h6 : q ≠ gE1) : regB m gRead f q = f q :=
@@ -294,30 +277,24 @@ theorem gRead_other (m f : ℕ → ℕ) {q : ℕ} (h1 : q ≠ gX) (h2 : q ≠ gA
 theorem gRead_ok (m f : ℕ → ℕ) (hk1 : f K1 = 1) (hb : f gLs + f gT ≤ W)
     (hb2 : f gA4 + 5 * m (f gLs + f gT) + 4 ≤ W) : okB W m gRead f := by
   have e1 : f 240611 = 1 := hk1
-  have s1 : IScr (240000 + 1015) := iscr_sw (by norm_num) (by norm_num)
-  have s2 : IScr (240000 + 1014) := iscr_sw (by norm_num) (by norm_num)
-  have s3 : IScr (240000 + 1016) := iscr_sw (by norm_num) (by norm_num)
-  have s4 : IScr (240000 + 1017) := iscr_sw (by norm_num) (by norm_num)
-  have s5 : IScr (240000 + 1018) := iscr_sw (by norm_num) (by norm_num)
-  have s6 : IScr (240000 + 1019) := iscr_sw (by norm_num) (by norm_num)
+  have s1 : IScr (240000 + 1015) := iscr_sw
+  have s2 : IScr (240000 + 1014) := iscr_sw
+  have s3 : IScr (240000 + 1016) := iscr_sw
+  have s4 : IScr (240000 + 1017) := iscr_sw
+  have s5 : IScr (240000 + 1018) := iscr_sw
+  have s6 : IScr (240000 + 1019) := iscr_sw
   have hb' : f 241010 + f 241008 ≤ W := hb
   have hb2' : f 241011 + 5 * m (f 241010 + f 241008) + 4 ≤ W := hb2
   simp only [gRead, okB, okI, regI, upd, gX, gLs, gT, gA, gA4, gS, gS1, gE, gE1, K1, sw]
-  simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false, e1] at s1 s2 s3 s4 s5 s6 ⊢
-  refine ⟨⟨s1, hb'⟩, s2, ⟨s1, by omega⟩, ⟨s1, by omega⟩, ⟨s1, by omega⟩, ⟨s1, by omega⟩,
-    ⟨s1, by omega⟩, s3, ⟨s1, by omega⟩, s4, ⟨s1, by omega⟩, s5, ⟨s1, by omega⟩, s6, trivial⟩
+  grind
 
 theorem getD_append_left {l l' : List ℕ} {n d : ℕ} (h : n < l.length) :
-    (l ++ l').getD n d = l.getD n d := by
-  simp [List.getD_eq_getElem?_getD, List.getElem?_append_left h]
+    (l ++ l').getD n d = l.getD n d := by grind
 
-theorem getD_append_last {l : List ℕ} {a d : ℕ} : (l ++ [a]).getD l.length d = a := by
-  simp [List.getD_eq_getElem?_getD]
+theorem getD_append_last {l : List ℕ} {a d : ℕ} : (l ++ [a]).getD l.length d = a := by simp_all
 
 /-! ## One arc -/
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 /-- **One arc of the gather.** -/
 theorem gArc_irs {dsc : ℕ} {C : Chain} {N : NF} {B E : ℕ} {cS : Config} {rs : List ℕ} {i : ℕ}
     (hI : IInv W c₀ c) (hK : Consts c₀) (hctx : ChainCtx P W c dsc C)
@@ -334,31 +311,28 @@ theorem gArc_irs {dsc : ℕ} {C : Chain} {N : NF} {B E : ℕ} {cS : Config} {rs 
   set r := rs.getD i 0 with hr
   set t := c.nreg gT with htd
   set pre := regArcs N (rs.take i) ++ (N.region r).arcs.take t with hpre
-  have htl : t < (N.region r).arcs.length := by rw [← hgN]; exact ht
+  have htl : t < (N.region r).arcs.length := by omega
   set a := (N.region r).arcs.getD t 0 with had
-  have ham : a ∈ (N.region r).arcs := by
-    rw [had, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem htl, Option.getD_some]
-    exact List.getElem_mem htl
+  have ham : a ∈ (N.region r).arcs := by simp_all
   have ha : a < N.arcs.length := by
     obtain ⟨-, -, -, reg, -, -, hArcs, -⟩ := hNF
     exact ((hArcs.2.2.2 r hri a).1 ham).1
   -- the memory of the normal form
-  have hAW : cS.nreg ALLOC ≤ c.nreg ALLOC := by rw [w3]; omega
+  have hAW : cS.nreg ALLOC ≤ c.nreg ALLOC := by omega
   have hNWc : NFWithin c.nmem B E N := hNW.transport (fun a' ha' => w5 a' (by omega))
   have hNA : NFAt c.nmem B N := hNWc.holds
   obtain ⟨b1, -, b3, b4, b5, -⟩ := Restore.nf_bounds hNWc
   have hgNF : c.nreg gNF = B := by
     rw [w6 gNF (not_oracle_sw (by unfold gNF sw; norm_num) (by unfold gNF sw; norm_num))
-      (fun h => by unfold GSet gNF sw at h; omega) (by unfold gNF ALLOC sw; omega), hBS]
+      (fun h => by unfold GSet gNF sw at h; omega) (by grind), hBS]
   have m4 : cS.nmem (B + 4) = c.nmem (B + 4) := (w5 _ (by omega)).symm
   have m5 : cS.nmem (B + 5) = c.nmem (B + 5) := (w5 _ (by omega)).symm
   have m7 : cS.nmem (B + 7) = c.nmem (B + 7) := (w5 _ (by omega)).symm
   have hreg := (hNA.2.2.2.2.2.2.2.1 r hri)
   have mr1 : cS.nmem (c.nmem (B + 5) + 5 * r + 1) = c.nmem (c.nmem (B + 5) + 5 * r + 1) :=
-    (w5 _ (by have := b4 r hri; omega)).symm
-  have vLs : c.nreg gLs = c.nmem (B + 7) + c.nmem (c.nmem (B + 5) + 5 * r + 1) := by
-    rw [hgLs (by omega), hBS, m7, m5, mr1]
-  have vA4 : c.nreg gA4 = c.nmem (B + 4) := by rw [w7, hBS, m4]
+    (w5 _ (by grind)).symm
+  have vLs : c.nreg gLs = c.nmem (B + 7) + c.nmem (c.nmem (B + 5) + 5 * r + 1) := by grind
+  have vA4 : c.nreg gA4 = c.nmem (B + 4) := by simp_all
   have hblt := b5 r hri t htl
   have hat : c.nmem (c.nreg gLs + c.nreg gT) = a := by
     rw [vLs]; exact hreg.2.2.2.1 t htl
@@ -488,7 +462,7 @@ theorem gArc_irs {dsc : ℕ} {C : Chain} {N : NF} {B E : ℕ} {cS : Config} {rs 
     have e3 : c₄.nreg 241008 = t := k4T
     simp only [okB, okI, regI, upd, gK, gT, K1, sw]
     simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_false, e1, e2, e3]
-    exact ⟨⟨iscr_sw (by norm_num) (by norm_num), hpl⟩, ⟨iscr_sw (by norm_num) (by norm_num), htW⟩,
+    exact ⟨⟨iscr_sw, hpl⟩, ⟨iscr_sw, htW⟩,
       trivial⟩
   refine (IRS.block _ hI₄ hok5).mono (by simp) ?_
   rintro c₅ rfl
@@ -552,7 +526,6 @@ theorem gArc_irs {dsc : ℕ} {C : Chain} {N : NF} {B E : ℕ} {cS : Config} {rs 
     rw [hA5, w3]
     simp; ring
   · intro k hk
-    show ShotList.arcAt c₄.nmem _ k = _
     rw [hmem5]
     unfold mem4
     simp only [List.length_append, List.length_cons, List.length_nil] at hk
@@ -564,7 +537,6 @@ theorem gArc_irs {dsc : ℕ} {C : Chain} {N : NF} {B E : ℕ} {cS : Config} {rs 
       unfold nArc
       rw [← ns, ← ne']
   · intro a' ha'
-    show c₄.nmem a' = _
     rw [hmem5]
     unfold mem4
     simp only [upd]
@@ -627,7 +599,6 @@ theorem gArc_irs {dsc : ℕ} {C : Chain} {N : NF} {B E : ℕ} {cS : Config} {rs 
   · rfl
   · refine hctx.transport (k15 _ (not_oracle_sw hd.1 hd.2.1) hd.2.2 (by unfold ALLOC; omega))
       (fun a' ha' => ?_) (by show c.nreg ALLOC ≤ regB _ _ _ ALLOC; rw [hA5]; omega)
-    show c₄.nmem a' = _
     rw [hm4, hm3', hA3']
     unfold mem4
     simp only [upd]
@@ -671,35 +642,25 @@ theorem gRegHead_val (m f : ℕ → ℕ) (hk1 : f K1 = 1) :
   have e1 : f 240611 = 1 := hk1
   simp only [gRegHead, regB, regI, upd, gX, gL, gI, gR, gR5, gN, gLs, K1, sw]
   simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false, e1]
-  exact ⟨trivial, congrArg m (by ring), congrArg m (by ring)⟩
+  grind
 
 theorem gRegHead_other (m f : ℕ → ℕ) {q : ℕ} (h1 : q ≠ gX) (h2 : q ≠ gR) (h3 : q ≠ gN)
-    (h4 : q ≠ gLs) : regB m gRegHead f q = f q :=
-  regB_other m gRegHead f (fun i hi => by
-    simp only [gRegHead, List.mem_cons, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [dstI] <;>
-      intro h <;> subst h <;> simp_all)
+    (h4 : q ≠ gLs) : regB m gRegHead f q = f q := by exact regB_other _ _ _ fun i hi => by simp [gRegHead] at hi; grind [dstI]
 
 theorem gRegHead_ok (m f : ℕ → ℕ) (hk1 : f K1 = 1) (hb : f gL + f gI ≤ W)
     (hb2 : f gR5 + 5 * m (f gL + f gI) + 1 ≤ W) : okB W m gRegHead f := by
   have e1 : f 240611 = 1 := hk1
-  have s1 : IScr (240000 + 1015) := iscr_sw (by norm_num) (by norm_num)
-  have s2 : IScr (240000 + 1007) := iscr_sw (by norm_num) (by norm_num)
-  have s3 : IScr (240000 + 1009) := iscr_sw (by norm_num) (by norm_num)
-  have s4 : IScr (240000 + 1010) := iscr_sw (by norm_num) (by norm_num)
+  have s1 : IScr (240000 + 1015) := iscr_sw
+  have s2 : IScr (240000 + 1007) := iscr_sw
+  have s3 : IScr (240000 + 1009) := iscr_sw
+  have s4 : IScr (240000 + 1010) := iscr_sw
   have hb' : f 241001 + f 241006 ≤ W := hb
   have hb2' : f 241012 + 5 * m (f 241001 + f 241006) + 1 ≤ W := hb2
   simp only [gRegHead, okB, okI, regI, upd, gX, gL, gI, gR, gR5, gN, gLs, K1, sw]
-  simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false, e1] at s1 s2 s3 s4 ⊢
-  refine ⟨⟨s1, hb'⟩, s2, ⟨s1, by omega⟩, ⟨s1, by omega⟩, ⟨s1, by omega⟩, ⟨s1, by omega⟩,
-    s3, ⟨s1, by omega⟩, s4, trivial⟩
+  grind
 
-theorem getD_mem_of_lt {l : List ℕ} {i : ℕ} (h : i < l.length) : l.getD i 0 ∈ l := by
-  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h, Option.getD_some]
-  exact List.getElem_mem h
+theorem getD_mem_of_lt {l : List ℕ} {i : ℕ} (h : i < l.length) : l.getD i 0 ∈ l := by simp_all
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 /-- **One region of the gather.** -/
 theorem gReg_irs {dsc : ℕ} {C : Chain} {N : NF} {B E : ℕ} {cS : Config} {rs : List ℕ}
     (hI : IInv W c₀ c) (hK : Consts c₀) (hd : 240000 ≤ dsc ∧ dsc < 250000 ∧ ¬ GSet dsc)
@@ -720,7 +681,7 @@ theorem gReg_irs {dsc : ℕ} {C : Chain} {N : NF} {B E : ℕ} {cS : Config} {rs 
   set r := rs.getD i 0 with hrd
   have hr : r < N.nRegions := hrs r (getD_mem_of_lt hi)
   set na := (N.region r).arcs.length with hna
-  have hAW : cS.nreg ALLOC ≤ c.nreg ALLOC := by rw [w3]; omega
+  have hAW : cS.nreg ALLOC ≤ c.nreg ALLOC := by omega
   have hNWc : NFWithin c.nmem B E N := hNW.transport (fun a' ha' => w5 a' (by omega))
   have hNA : NFAt c.nmem B N := hNWc.holds
   obtain ⟨b1, -, -, b4, b5, -⟩ := Restore.nf_bounds hNWc
@@ -728,17 +689,14 @@ theorem gReg_irs {dsc : ℕ} {C : Chain} {N : NF} {B E : ℕ} {cS : Config} {rs 
     fun q _ h1 h2 => not_oracle_sw h1 h2
   have hgL : c.nreg gL = cS.nreg gL := w6 gL (not_oracle_sw (by unfold gL sw; norm_num)
     (by unfold gL sw; norm_num)) (fun h => by unfold GSet gL sw at h; omega)
-    (by unfold gL ALLOC sw; omega)
-  have hmL : c.nmem (c.nreg gL + i) = r := by
-    rw [hgL, w5 _ (by omega), hL i hi]
+    (by grind)
+  have hmL : c.nmem (c.nreg gL + i) = r := by grind
   have m5 : cS.nmem (B + 5) = c.nmem (B + 5) := (w5 _ (by omega)).symm
   have m7 : cS.nmem (B + 7) = c.nmem (B + 7) := (w5 _ (by omega)).symm
-  have vR5 : c.nreg gR5 = c.nmem (B + 5) := by rw [w8, hBS, m5]
+  have vR5 : c.nreg gR5 = c.nmem (B + 5) := by simp_all
   have hreg := hNA.2.2.2.2.2.2.2.1 r hr
   have hb4 := b4 r hr
-  have hLW : c.nreg gL + i ≤ W := by
-    have := hI.hw.1 ALLOC; rw [hgL]; omega
-  -- the head of the region
+  have hLW : c.nreg gL + i ≤ W := by omega
   have hok : okB W c.nmem gRegHead c.nreg := gRegHead_ok _ _ hK₀.2.1 hLW
     (by rw [hmL, vR5]; have := hI.hw.1 ALLOC; omega)
   refine IRS.mono (K := gRegHead.length + (3 + (1 + ((arcK + 2) * na + 2 + 1))))
@@ -769,17 +727,10 @@ theorem gReg_irs {dsc : ℕ} {C : Chain} {N : NF} {B E : ℕ} {cS : Config} {rs 
       have hb := b5 r hr 0 hp
       refine (IRS.ifT hlt (IRS.reg hI₁ (iscr_sw (by unfold gLs sw; norm_num)
         (by unfold gLs sw; norm_num)) (Exec.addN hI₁.hw gLs gLs gL7 ?_))).mono (by omega) ?_
-      · show regB c.nmem gRegHead c.nreg gLs + c₁.nreg gL7 ≤ W
-        rw [v1Ls, hL7]; have := hI.hw.1 ALLOC; omega
-      · rintro c' rfl
-        refine ⟨rfl, fun q hq => by simp only; rw [upd_other _ _ _ hq],
-          fun _ => ?_⟩
-        simp only [upd_same]
-        show regB c.nmem gRegHead c.nreg gLs + c₁.nreg gL7 = _
-        rw [v1Ls, hL7]; ring
+      · simp [hL7]; grind
+      · simp [hL7, upd]; grind
     · have hlt : ¬ c₁.nreg K0 < c₁.nreg gN := by rw [k0]; rw [show c₁.nreg gN = na from v1N]; omega
-      exact (IRS.ifF hlt (IRS.skip (K := 1) hI₁ ⟨rfl, fun _ _ => rfl, fun h => absurd h hp⟩)).mono
-        (by omega) (fun _ h => h)
+      exact (IRS.ifF hlt (IRS.skip (K := 1) hI₁ ⟨rfl, fun _ _ => rfl, fun h => absurd h hp⟩)).weaken
   refine IRS.seq step2 ?_
   rintro c₂ hI₂ hA₂ hA₂' ⟨hm2, k2, v2Ls⟩
   have hfr : ∀ g, GFree g → dsc ≠ g := fun g hg h => hd.2.2 (by rw [h]; exact gfree_gset hg)
@@ -876,10 +827,7 @@ theorem gPot_succ (N : NF) (rs : List ℕ) {i : ℕ} (hi : i < rs.length) :
 theorem gHead_val (m f : ℕ → ℕ) :
     regB m gHead f gBase = f ALLOC ∧ regB m gHead f gK = 0 ∧ regB m gHead f gI = 0 ∧
     regB m gHead f gA4 = m (f gNF + f K4) ∧ regB m gHead f gR5 = m (f gNF + f K5) ∧
-    regB m gHead f gL7 = m (f gNF + f K5 + f K2) := by
-  simp only [gHead, regB, regI, upd, gX, gNF, gBase, gK, gI, gA4, gR5, gL7, K4, K5, K2, ALLOC, sw]
-  simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false]
-  exact ⟨trivial, trivial, trivial, trivial, trivial, trivial⟩
+    regB m gHead f gL7 = m (f gNF + f K5 + f K2) := by simp only [gHead, regB, regI, upd, gX, gNF, gBase, gK, gI, gA4, gR5, gL7, K4, K5, K2, ALLOC, sw]; grind
 
 theorem gHead_other (m f : ℕ → ℕ) {q : ℕ} (h : ¬ GSet q) : regB m gHead f q = f q :=
   regB_other m gHead f (fun i hi => by
@@ -888,8 +836,6 @@ theorem gHead_other (m f : ℕ → ℕ) {q : ℕ} (h : ¬ GSet q) : regB m gHead
       intro he <;> subst he <;> apply h <;>
       simp [GSet, gX, gBase, gK, gI, gA4, gR5, gL7, sw])
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 /-- **The gather**: the normalised arcs of the listed regions, in order, at the allocator. -/
 theorem gather_irs {dsc : ℕ} {C : Chain} {N : NF} {B E : ℕ} {rs : List ℕ}
     (hI : IInv W c₀ c) (hK : Consts c₀) (hctx : ChainCtx P W c dsc C)
@@ -905,7 +851,6 @@ theorem gather_irs {dsc : ℕ} {C : Chain} {N : NF} {B E : ℕ} {rs : List ℕ}
   have hK₀ := hK.fix hI
   obtain ⟨k0, k1, k6, k4, k5, k2, k3⟩ := hK₀
   obtain ⟨b1, -⟩ := Restore.nf_bounds hNW
-  have hBW : B + 7 ≤ W := by have := hI.hw.1 ALLOC; omega
   have hok : okB W c.nmem gHead c.nreg := by
     have e4 : c.nreg 240613 = 4 := k4
     have e5 : c.nreg 240614 = 5 := k5
@@ -916,11 +861,7 @@ theorem gather_irs {dsc : ℕ} {C : Chain} {N : NF} {B E : ℕ} {rs : List ℕ}
     simp only [gHead, okB, okI, regI, upd, gX, gNF, gBase, gK, gI, gA4, gR5, gL7, K4, K5, K2,
       ALLOC, sw]
     simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false, e4, e5, e2, eB]
-    refine ⟨s 1004 (by norm_num) (by norm_num), ⟨s 1005 (by norm_num) (by norm_num), by omega⟩,
-      ⟨s 1006 (by norm_num) (by norm_num), by omega⟩, ⟨s 1015 (by norm_num) (by norm_num), by omega⟩,
-      s 1011 (by norm_num) (by norm_num), ⟨s 1015 (by norm_num) (by norm_num), by omega⟩,
-      s 1012 (by norm_num) (by norm_num), ⟨s 1015 (by norm_num) (by norm_num), by omega⟩,
-      s 1013 (by norm_num) (by norm_num), trivial⟩
+    grind
   refine IRS.mono (K := gHead.length + (gPot N rs 0 + 2)) (IRS.seq (IRS.block gHead hI hok) ?_)
     (by simp [gHead, gatherK, gPot]; omega) (fun _ h => h)
   rintro c₁ hI₁ hA₁ hA₁' rfl

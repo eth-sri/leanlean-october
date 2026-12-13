@@ -109,10 +109,7 @@ theorem xAt_mem_edge (hDH : DistinctHeights C.P) {j k : ℕ} (hj : j < C.m)
     ChainObs.vertex_snd_ne hDH (by omega) (by omega) (by omega)
   rw [C.chainEdge_eq, Visibility.mem_segment_iff_xAt hne]
   refine ⟨⟨?_, ?_⟩, rfl⟩ <;> rcases hs with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> simp only
-  · exact (min_le_left _ _).trans h1.le
-  · exact (min_le_right _ _).trans h1.le
-  · exact h2.le.trans (le_max_right _ _)
-  · exact h2.le.trans (le_max_left _ _)
+  all_goals grind
 
 /-- **The far end of a vertex chord** is the nearest candidate point, or on the box. -/
 theorem far_end (hDH : DistinctHeights C.P) {k : ℕ} (hk : k ≤ C.m) {σ : ℝ}
@@ -122,7 +119,7 @@ theorem far_end (hDH : DistinctHeights C.P) {k : ℕ} (hk : k ≤ C.m) {σ : ℝ
     (scan C k σ C.m = none → C.chordEnd k σ = (σ * C.radius, (C.vertex k).2)) := by
   obtain ⟨hpos, hend, hint⟩ := C.chord_spec hk hσ hf
   have hσσ : σ * σ = 1 := by rcases hσ with rfl | rfl <;> norm_num
-  set v := C.vertex k with hv
+  set v := C.vertex k
   have he1 : (C.chordEnd k σ).1 = v.1 + σ * C.chordParam k σ := rfl
   have he2 : (C.chordEnd k σ).2 = v.2 := rfl
   -- candidates are not nearer than the end
@@ -133,7 +130,7 @@ theorem far_end (hDH : DistinctHeights C.P) {k : ℕ} (hk : k ≤ C.m) {σ : ℝ
     have hin := hint _ hx hlt
     have hpt : rayPt v σ (σ * (edgeXk C j k - v.1)) = ((edgeXk C j k, v.2) : Point) := by
       ext
-      · simp only [rayPt]; rw [← mul_assoc, hσσ]; ring
+      · simp [rayPt]; rw [← mul_assoc, hσσ]; ring
       · rfl
     rw [hpt] at hin
     exact C.not_mem_set_of_mem_dom hin ⟨j, hj, xAt_mem_edge hDH hj hs⟩
@@ -176,7 +173,7 @@ theorem far_end (hDH : DistinctHeights C.P) {k : ℕ} (hk : k ≤ C.m) {σ : ℝ
     rw [hX, he1]
     have : σ * (v.1 + σ * C.chordParam k σ - v.1) = C.chordParam k σ := by
       rw [add_sub_cancel_left, ← mul_assoc, hσσ, one_mul]
-    rw [this]; exact hpos
+    rwa [this]
   -- candidate points are inside the box
   have hbox : ∀ j, Cand C k σ j → σ * edgeXk C j k < C.radius := by
     rintro j ⟨hj, hs, -⟩
@@ -184,8 +181,7 @@ theorem far_end (hDH : DistinctHeights C.P) {k : ℕ} (hk : k ≤ C.m) {σ : ℝ
     have h1 := (abs_lt.1 hmem.1)
     simp only at h1
     rcases hσ with rfl | rfl
-    · linarith
-    · linarith
+    all_goals linarith
   refine ⟨fun b hb => ?_, fun hb => ?_⟩
   · obtain ⟨-, hcb, hmin⟩ := scan_some hb
     have hA' := hA b hcb
@@ -202,21 +198,14 @@ theorem far_end (hDH : DistinctHeights C.P) {k : ℕ} (hk : k ≤ C.m) {σ : ℝ
         have : σ * (edgeXk C b k - v.1) = σ * edgeXk C b k - σ * v.1 := by ring
         rw [this] at hA'
         linarith
-      have h3 : edgeXk C b k = (C.chordEnd k σ).1 := by
-        rcases hσ with rfl | rfl
-        · linarith
-        · linarith
-      refine ⟨?_, hcb⟩
-      ext
-      · exact h3.symm
-      · exact he2
+      have h3 : edgeXk C b k = (C.chordEnd k σ).1 := by grind
+      grind
     · exfalso
       have h1 := hbox b hcb
       have : σ * (edgeXk C b k - v.1) = σ * edgeXk C b k - σ * v.1 := by ring
       rw [this] at hA'
-      have hv1 : v.1 + σ * C.chordParam k σ = σ * C.radius := by rw [← he1]; exact hwall
-      have : σ * (v.1 + σ * C.chordParam k σ) = σ * v.1 + C.chordParam k σ := by
-        rw [mul_add, ← mul_assoc, hσσ, one_mul]
+      have hv1 : v.1 + σ * C.chordParam k σ = σ * C.radius := by rwa [← he1]
+      have : σ * (v.1 + σ * C.chordParam k σ) = σ * v.1 + C.chordParam k σ := by grind
       rw [hv1, ← mul_assoc, hσσ, one_mul] at this
       linarith
   · rcases C.chordEnd_cases hk hσ hf with hset | hwall

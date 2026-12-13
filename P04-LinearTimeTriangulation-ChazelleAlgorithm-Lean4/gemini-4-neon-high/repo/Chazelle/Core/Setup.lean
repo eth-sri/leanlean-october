@@ -68,7 +68,7 @@ theorem ceilBeta_eq (i : ℕ) : Cost.ceilBeta i = (i + 4) / 5 := by
     have h' : (i : ℝ) ≤ 5 * (((i + 4) / 5 : ℕ) : ℝ) := by exact_mod_cast h
     linarith
   · rcases Nat.eq_zero_or_pos ((i + 4) / 5) with h0 | hpos
-    · rw [h0]; exact Nat.zero_le _
+    · omega
     · have hlt : (i + 4) / 5 - 1 < ⌈(1 / 5 : ℝ) * i⌉₊ := by
         rw [Nat.lt_ceil]
         have h : 5 * ((i + 4) / 5 - 1) < i := by omega
@@ -81,7 +81,7 @@ theorem ceilBeta_eq (i : ℕ) : Cost.ceilBeta i = (i + 4) / 5 := by
 theorem pow_topGrade_le {n : ℕ} (hn : 1 ≤ n) : 2 ^ topGrade n ≤ 2 * n := by
   unfold topGrade
   rcases Nat.eq_zero_or_pos (Nat.clog 2 (n - 1)) with h0 | hpos
-  · rw [h0]; omega
+  · grind
   · have hlt : 2 ^ (Nat.clog 2 (n - 1) - 1) < n - 1 :=
       (Nat.lt_clog_iff_pow_lt (by norm_num)).mp (by omega)
     have : 2 ^ Nat.clog 2 (n - 1) = 2 * 2 ^ (Nat.clog 2 (n - 1) - 1) := by
@@ -164,13 +164,7 @@ def InvB (W n S : ℕ) (c0 c : Config) : Prop :=
 theorem initS_spec {P : Polygon} {W : ℕ} (c : Config) (hc : WordsBounded W c) (hW : P.n + 5 ≤ W) :
     ∃ c' k, Exec P W initS c c' k ∧ k = 7 ∧ InvA W P.n c c' ∧ c'.nreg 20004 = 0 := by
   unfold initS
-  exec_block
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+  exec_block_auto
   · refine ⟨rfl, ⟨‹_›, ⟨fun r hr h1 h2 => ?_, rfl, rfl, rfl, fun a _ => rfl⟩, rfl, rfl,
       by config_simp, by config_simp, by config_simp, by config_simp, by config_simp,
       by config_simp; rfl, by config_simp; exact Nat.zero_le _⟩, by config_simp⟩
@@ -223,35 +217,17 @@ theorem headerS_spec {P : Polygon} {W : ℕ} (c0 c : Config) (hI : InvA W P.n c0
       c'.nreg 20005 = 0 := by
   obtain ⟨hw, ⟨hr, hrr, hrm, ho, hmem⟩, hA, hm, h0, h1, h2, h9, h13, h3, h4⟩ := hI
   unfold headerS
-  exec_block
-  · config_simp; rw [hA, h1]; omega
-  · config_simp; rw [hA, h13]; omega
-  · config_simp; rw [hA, h1]; omega
-  · config_simp; rw [hA, h1, hp]; omega
-  · config_simp; rw [hA, h1, hp, h13]; omega
-  · omega
-  · omega
-  · omega
-  · omega
-  · config_simp; rw [hp, h13]; omega
+  exec_block_auto
   · refine ⟨rfl, ⟨‹_›, ⟨fun r hr' h1' h2' => ?_, hrr, hrm, ho, fun a ha => ?_⟩, rfl,
       by config_simp; exact h0, by config_simp; exact h1, by config_simp; exact h9,
       by config_simp; exact h13, by config_simp; exact hp, by config_simp; exact hA,
-      by config_simp; rw [hp, h13], by config_simp; omega, by config_simp; rfl,
+      by config_simp; rw [hp, h13], by config_omega, by config_simp; rfl,
       by config_simp; rw [hA, h1], by config_simp; rw [hA, h1, hp, h13]; omega,
       by config_simp, by config_simp, by config_simp; rw [hA, h13],
       ?_, ?_, fun j hj => by config_simp at hj; omega⟩, by config_simp⟩
     · simp (disch := omega) only [Machine.upd_other]; exact hr r hr' h1' h2'
-    · config_simp
-      rw [hA, h1, hp]
-      simp (disch := omega) only [Machine.upd_other]
-      rw [hm]
-    · config_simp
-      rw [hA, h1, hp, h0]
-      simp (disch := omega) only [Machine.upd_other, Machine.upd_same]
-    · config_simp
-      rw [hA, h1, hp]
-      simp only [Machine.upd_same]
+    · grind
+    all_goals simp_all
 
 
 /-- An `if` with a false condition. -/
@@ -284,32 +260,24 @@ theorem bodyB_post {W n S : ℕ} {c0 c c' : Config} (hI : InvB W n S c0 c)
     rw [hmem, Machine.upd_apply, Machine.upd_apply, g11, g10, g7, g3]
   refine ⟨hw', ⟨fun r h1 h2 h3' => ?_, hrr.trans hrr0, hrm.trans hrm0, ho.trans ho0,
     fun a ha => ?_⟩, hS, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [hreg r (by omega) (by omega) (by omega) h2 (by omega) (by omega) (by omega)]
-    exact hr r h1 h2 h3'
-  · rw [hmem', iteF (by omega), iteF (by omega)]; exact hmem0 a ha
-  · rw [hreg _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by decide)]; exact g0
-  · rw [hreg _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by decide)]; exact g1
-  · rw [hreg _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by decide)]; exact g9
-  · rw [hreg _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by decide)]; exact g13
-  · rw [hreg _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by decide)]; exact g4
-  · rw [hreg _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by decide)]; exact g12
-  · rw [hreg _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by decide)]; exact g6
+  · grind
+  · grind
+  · simp_all
+  · simp_all
+  · simp_all
+  · simp_all
+  · simp_all
+  · simp_all
+  · simp_all
   · omega
-  · rw [h3, h5, g3, pow_succ]; ring
+  · grind
   · omega
   · omega
-  · rw [h7, h5]
-  · rw [h5]; omega
   · omega
-  · rw [hmem', iteF (by omega), iteF (by omega)]; exact gm0
-  · rw [hmem', iteF (by omega), iteF (by omega)]; exact gm1
+  · omega
+  · omega
+  · grind
+  · grind
   · intro j hj
     rw [h5] at hj
     rcases Nat.lt_succ_iff_lt_or_eq.mp hj with hj | hj
@@ -329,50 +297,41 @@ theorem bodyB_spec {P : Polygon} {W S : ℕ} (c0 c : Config) (hI : InvB W P.n S 
       c'.nreg 9999 ≤ c.nreg 9999 + k := by
   have hI0 := hI
   obtain ⟨hw, -, -, g0, g1, g9, g13, g4, g12, g6, gi, g3, g10, g11, g7, g8, gA, -, -, -⟩ := hI
-  have hlt : c.nreg 20005 < topGrade P.n + 2 := by rw [g6] at ht; exact ht
+  have hlt : c.nreg 20005 < topGrade P.n + 2 := by omega
   have hp2 := pow_topGrade_le hn
   have hpl := topGrade_lt hn
   have hpow : 2 ^ (c.nreg 20005 + 1) ≤ 2 ^ (topGrade P.n + 2) :=
     Nat.pow_le_pow_right (by norm_num) (by omega)
-  have hpow2 : 2 ^ (topGrade P.n + 2) = 4 * 2 ^ topGrade P.n := by rw [pow_add]; ring
-  have hpow' : 2 ^ (c.nreg 20005 + 1) = 2 ^ c.nreg 20005 + 2 ^ c.nreg 20005 := by
-    rw [pow_succ]; ring
+  have hpow2 : 2 ^ (topGrade P.n + 2) = 4 * 2 ^ topGrade P.n := by ring
+  have hpow' : 2 ^ (c.nreg 20005 + 1) = 2 ^ c.nreg 20005 + 2 ^ c.nreg 20005 := by omega
   unfold bodyB
   refine spec_seq ?_
   exec_block
-  · rw [g3]; omega
-  · config_simp; rw [g10, g1]; omega
-  · config_simp; rw [g11, g1]; omega
-  · config_simp; rw [gA, g13]; omega
-  · config_simp; rw [g1]; omega
+  · linarith
+  · config_omega
+  · config_omega
+  · config_omega
+  · config_omega
   · by_cases hT : c.nreg 20008 < 1
     · refine spec_seq ?_
-      refine spec_ifLtN_true (by config_simp; rw [g1]; exact hT) ?_
-      exec_block
-      · config_simp; rw [g7, g1]; omega
-      · config_simp; rw [g9]; omega
+      refine spec_ifLtN_true (by config_omega) ?_
+      exec_block_auto
       · refine ⟨bodyB_post hI0 ‹_› (fun r a b c d e f g => ?_) rfl rfl rfl ?_ hlt
           (by config_simp) (by config_simp; rw [g1]) (by config_simp; rw [g1])
           (by config_simp; rw [g13]) (by config_simp; rw [g1]) ?_ ?_, by omega, ?_, ?_⟩
-        · config_simp; simp (disch := omega) only [Machine.upd_other]
+        · simp_all
         · config_simp
-        · config_simp; rw [g7, g1]; omega
-        · config_simp; rw [g1, g9]; omega
-        · config_simp; rw [g1]; omega
-        · config_simp; rw [g13]; omega
+        all_goals config_omega
     · refine spec_seq ?_
-      refine spec_ifLtN_false (by config_simp; rw [g1]; exact hT) ?_
+      refine spec_ifLtN_false (by config_omega) ?_
       refine spec_skip ‹_› ?_
       exec_block
       refine ⟨bodyB_post hI0 ‹_› (fun r a b c d e f g => ?_) rfl rfl rfl ?_ hlt
         (by config_simp) (by config_simp; rw [g1]) (by config_simp; rw [g1])
         (by config_simp; rw [g13]) (by config_simp; rw [g1]) ?_ ?_, by omega, ?_, ?_⟩
-      · config_simp; simp (disch := omega) only [Machine.upd_other]
+      · simp_all
       · config_simp
-      · config_simp; rw [g7]; omega
-      · config_simp; rw [g1]; omega
-      · config_simp; rw [g1]; omega
-      · config_simp; rw [g13]; omega
+      all_goals config_omega
 
 
 /-- The table loop writes both tables. -/
@@ -396,14 +355,14 @@ theorem loopB_spec {P : Polygon} {W S : ℕ} (c0 c : Config) (hI : InvB W P.n S 
 theorem prog_meets : SetupSpec := by
   refine ⟨prog, 64, ?_⟩
   intro P W c hw ⟨hge, _hn3⟩ hroom
-  have hn : 3 ≤ P.n := hge.1.1
+  have hn := hge.1.1
   have hAL : ALLOC = 9999 := rfl
   have hc0 : coreReg 0 = 230000 := rfl
   rw [hAL] at hroom
   have hpl := topGrade_lt (by omega : 1 ≤ P.n)
-  obtain ⟨c1, k1, e1, hk1, hI1, hq1⟩ := initS_spec c hw (P := P) (by nlinarith)
+  obtain ⟨c1, k1, e1, hk1, hI1, hq1⟩ := initS_spec c hw (by nlinarith)
   obtain ⟨c2, k2, e2, hk2, hI2, hq2⟩ := loopA_spec c c1 hI1 hq1 (by omega) (by nlinarith)
-  have hA2 : c2.nreg 9999 = c.nreg 9999 := hI2.2.2.1
+  have hA2 := hI2.2.2.1
   obtain ⟨c3, k3, e3, hk3, hI3, hi3⟩ := headerS_spec c c2 hI2 hq2 (by nlinarith)
   have hA3 : c3.nreg 9999 = c.nreg 9999 + 2 := by
     have := hI3.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
@@ -412,7 +371,7 @@ theorem prog_meets : SetupSpec := by
   obtain ⟨hw4, ⟨hr, hrr, hrm, ho, hmem⟩, -, -, -, -, -, -, g12, -, -, -, -, -, -, -, gA, gm0,
     gm1, gmj⟩ := hI4
   have e5c := Exec.copyN (P := P) hw4 230000 20012
-  have e5 : Exec P W finS c4 { c4 with nreg := upd c4.nreg 230000 (c4.nreg 20012) } 1 :=
+  have e5 :=
     Exec.block_cons e5c (Exec.block_nil e5c.wb_right)
   refine ⟨_, k1 + (k2 + (k3 + (k4 + 1))), e1.seq (e2.seq (e3.seq (e4.seq e5))), by nlinarith,
     ?_, ?_⟩
@@ -421,16 +380,16 @@ theorem prog_meets : SetupSpec := by
       Nat.reduceEqDiff]
     rw [g12, gA, hi4]
     intro m hm
-    have hr' : ∀ a, a < c.nreg 9999 + 2 + 2 * (topGrade P.n + 2) → m a = c4.nmem a := hm
+    have hr' := hm
     refine ⟨?_, ?_, fun i hi => ?_, by omega⟩
-    · rw [hr' _ (by omega)]; exact gm0
-    · rw [hr' _ (by omega)]; exact gm1
+    · rwa [hr' _ (by omega)]
+    · rwa [hr' _ (by omega)]
     · rw [hr' _ (by omega), hr' _ (by omega), ceilBeta_eq]
       exact gmj i (by omega)
   · refine ⟨fun r hr1 hr2 => ?_, fun r _ => congrFun hrr r, fun a ha => hmem a ha,
       fun a _ => congrFun hrm a,
       ho, ?_, ?_⟩
-    · simp only [phaseBands, bandOf, Finset.mem_Icc, not_and_or, not_le] at hr1
+    · simp [phaseBands, bandOf, Finset.mem_Icc, not_le] at hr1
       rw [hAL] at hr2
       simp (disch := omega) only [Machine.upd_other]
       exact hr r (by omega) hr2 (by omega)

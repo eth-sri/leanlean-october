@@ -43,7 +43,7 @@ theorem sideInArc_eventually_sub {a b x : ℝ} (h : sideInArc a b x) :
   · filter_upwards [self_mem_nhdsWithin, Ioo_mem_nhdsGT (show (0 : ℝ) < x - a by linarith [h.1])]
       with s hs hs'
     have : (0 : ℝ) < s := hs
-    exact ⟨by linarith [hs'.2], by linarith [h.2]⟩
+    grind
   · rcases h with h | h
     · filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < x - a by linarith)] with s hs
       left; linarith [hs.2]
@@ -70,12 +70,12 @@ theorem gap_reg {C : Chain} (hP : C.P.Simple) {Q : Polygon} {N : NF}
     {V : Set Point} (hV : V ∈ (chainModel C).regions (N.F (chainModel C) Q))
     (hW : AfterFaces (chainModel C) p 0 V ∨ BeforeFaces (chainModel C) p 0 V) :
     ∃ r ∈ nbrRegs N j, regOf (chainModel C) Q N r = V := by
-  set M := chainModel C with hMdef
+  set M := chainModel C
   set F := N.F M Q with hFdef
   have hGM : GoodModel M := Or.inl ⟨C, hP, rfl⟩
-  have hM : WalkAx M := walkAx_of_goodModel hGM
-  have hFam : M.ChordFamily Q F := hN.1
-  have hF : F ⊆ M.Adm := hFam.2.1
+  have hM := walkAx_of_goodModel hGM
+  have hFam := hN.1
+  have hF := hFam.2.1
   have hfin : F.Finite := hFam.1
   obtain ⟨hRC, -, hArcs, -⟩ := regOf_spec hN
   have hp' : ((p : ℝ) + 0) = p := add_zero _
@@ -83,7 +83,7 @@ theorem gap_reg {C : Chain} (hP : C.P.Simple) {Q : Polygon} {N : NF}
   · obtain ⟨c, hc, -⟩ := id hcut
     have hne : F.Nonempty := ⟨c, hc⟩
     obtain ⟨hfa, hfb⟩ := faced_arcs hM hF hfin hp (le_refl (0 : ℝ)) zero_lt_one (fun _ => hp1)
-      (by rw [hp']; exact hcut) hV
+      (by grind) hV
     obtain ⟨r, hr, rfl⟩ := regOf_surj hN hV
     refine ⟨r, ?_, rfl⟩
     rcases hW with hW | hW
@@ -115,7 +115,7 @@ theorem gap_reg {C : Chain} (hP : C.P.Simple) {Q : Polygon} {N : NF}
         refine ⟨u, hu, fun s hs0 hsu hs1 => ?_⟩
         refine harc0.2.2.2.2.2.2 p (0 + s) hp (by linarith) hs1 ?_
         have := hsub s hs0 hsu
-        rw [zero_add]; exact this
+        rwa [zero_add]
       exact after_unique zero_lt_one hU₀m hV hA0 hW
     · obtain ⟨u, hu, hsub⟩ := exists_Ioo_of_eventually (sideInArc_eventually_sub hin)
       have hB0 : BeforeFaces M p 0 U₀ := by
@@ -143,7 +143,7 @@ theorem gap_pos (J : Merge.Junction) {S₂ : Set (Set Point)} {V : Set Point}
         BeforeFaces (chainModel J.right) 6 0 V) := by
   obtain ⟨hδ, hV, hW⟩ := h
   refine ⟨hV, ?_⟩
-  have hn : (chainModel J.right).W.n = 2 * J.right.m + 7 := cm_n J.right
+  have hn := cm_n J.right
   have ht := tpos_lt J.right 0
   have hm2 : J.right.m = J.m₂ := rfl
   have key : rL1 J = 2 * J.right.m - tpos J.right 0 ∧ rδ J = 7 := by
@@ -215,22 +215,21 @@ theorem exit_mem_gather {P : Polygon} {C : Chain} (hP : C.P.Simple) {N : NF}
     (hray : ∀ᶠ s in 𝓝[>] (0 : ℝ), rayPt z σ s ∈ regOf (chainModel C) (Qof P) N r) :
     FreeAt C z σ ∧ rayPt z σ (C.hitParam z σ) ∈
       ShotList.loSet (chainModel C) (Qof P) m A (regArcs N rs).length [] := by
-  set M := chainModel C with hMdef
-  set F := N.F M (Qof P) with hFdef
-  have hFam : M.ChordFamily (Qof P) F := hN.1
+  set M := chainModel C
+  set F := N.F M (Qof P)
   obtain ⟨hRC, -, hArcs, -⟩ := regOf_spec hN
-  have hU : regOf M (Qof P) N r ∈ M.regions F := hRC.1 r hr
-  have hfree : FreeAt C z σ :=
+  have hU := hRC.1 r hr
+  have hfree :=
     hray.mono fun t ht => (Chazelle.Chain.regionsIn_subset (show regOf M (Qof P) N r ∈
       Chazelle.Chain.regionsIn C.dom F from hU) ht).1
   refine ⟨hfree, ?_⟩
-  set K := (regArcs N rs).length with hK
+  set K := (regArcs N rs).length
   set L := (List.range K).map (fun i => (M.key (Qof P) (ShotList.arcAt m A i).1,
     M.key (Qof P) (ShotList.arcAt m A i).2)) with hLdef
   have hL : ∀ a b, M.IsArc F (regOf M (Qof P) N r) a b → (a, b) ∈ L := by
     intro a b harc
     obtain ⟨i₀, hi₀, hir, his, hie⟩ := hArcs.2.2.1 r hr a b harc
-    have hmem : i₀ ∈ (N.region r).arcs := (hArcs.2.2.2 r hr i₀).2 ⟨hi₀, hir⟩
+    have hmem := (hArcs.2.2.2 r hr i₀).2 ⟨hi₀, hir⟩
     have hmem' : i₀ ∈ regArcs N rs := List.mem_flatMap.2 ⟨r, hrs, hmem⟩
     obtain ⟨k, hk, hki⟩ := List.mem_iff_getElem.1 hmem'
     refine List.mem_map.2 ⟨k, List.mem_range.2 hk, ?_⟩
@@ -240,7 +239,7 @@ theorem exit_mem_gather {P : Polygon} {C : Chain} (hP : C.P.Simple) {N : NF}
     unfold nArc
     simp only
     rw [(Restore.normOf_facts hps).2.2.2.1, (Restore.normOf_facts hpe).2.2.2.1, his, hie]
-  have hFh := firstHit_arcs C hP hFam hU hzt hσ hray L hL
+  have hFh := firstHit_arcs C hP hN.1 hU hzt hσ hray L hL
   have hw := hFh.2.1
   simp only [mem_iUnion] at hw
   obtain ⟨ab, hab, hwab⟩ := hw

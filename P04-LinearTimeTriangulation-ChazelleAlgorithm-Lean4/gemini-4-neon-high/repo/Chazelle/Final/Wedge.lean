@@ -86,16 +86,15 @@ theorem wedgeSign_cases_aux (c a₁ a₂ : ℝ)
       have ha₁ : a₁ = 0 :=
         le_antisymm h₁.1 (by by_contra h; push Not at h; linarith [h₂ (by linarith)])
       exact Or.inr ⟨ha₁, by nlinarith⟩
-  · simp only [lt_irrefl, ite_false, neg_zero] at h₁ h₂
-    exact Or.inl ⟨by linarith, by simp⟩
+  · grind
   · rw [ite_eq_left hc] at h₁
     rw [ite_eq_right (by linarith), ite_eq_left (by linarith)] at h₂
     push Not at h₁ h₂
     by_cases hL : a₂ = 0
-    · exact Or.inl ⟨hL, by nlinarith⟩
-    · have ha₂ : 0 < a₂ := lt_of_le_of_ne (by linarith [h₂.2]) (Ne.symm hL)
+    · simp_all
+    · have ha₂ : 0 < a₂ := lt_of_le_of_ne (by linarith) (Ne.symm hL)
       have ha₁ : a₁ = 0 :=
-        le_antisymm (by by_contra h; push Not at h; linarith [h₁ h]) (by linarith [h₂.1])
+        le_antisymm (by grind) (by linarith)
       exact Or.inr ⟨ha₁, by nlinarith⟩
 
 /-- **Failing both sides.**  If the determinants fail the wedge sign logic on both sides `s` and
@@ -104,8 +103,8 @@ the stated sign of the other determinant relative to `D`. -/
 theorem wedgeSign_cases {s D L₁ L₂ : ℝ} (hs : s = 1 ∨ s = -1) (h₁ : ¬ wedgeSign s D L₁ L₂)
     (h₂ : ¬ wedgeSign (-s) D L₁ L₂) :
     (L₂ = 0 ∧ 0 ≤ L₁ * D) ∨ (L₁ = 0 ∧ 0 ≤ L₂ * D) := by
-  have hss : s * s = 1 := by rcases hs with rfl | rfl <;> norm_num
-  have hs0 : s ≠ 0 := by rcases hs with rfl | rfl <;> norm_num
+  have hss : s * s = 1 := by grind
+  have hs0 : s ≠ 0 := by grind
   unfold wedgeSign at h₁ h₂
   simp only [neg_mul] at h₂
   rcases wedgeSign_cases_aux (s * D) (s * L₁) (s * L₂) h₁ h₂ with ⟨e, h⟩ | ⟨e, h⟩
@@ -127,14 +126,14 @@ theorem wedgeTest_lerp (s : ℝ) (p a q b : Point) {ε : ℝ} (hε : 0 < ε) :
   have k : ∀ u : ℝ, 0 < s * (ε * u) ↔ 0 < s * u := by
     intro u
     rw [show s * (ε * u) = ε * (s * u) by ring]
-    exact ⟨fun h => pos_of_mul_pos_right h hε.le, fun h => mul_pos hε h⟩
+    simp_all
   unfold wedgeTest
   rw [h1, h2, k, k]
 
 /-- A point on the segment `p a` or `a q` fails the wedge test (on either side). -/
 theorem not_wedgeTest_of_mem_edges {s : ℝ} {p a q x : Point}
     (hx : x ∈ Chazelle.segment p a ∨ x ∈ Chazelle.segment a q) : ¬ wedgeTest s p a q x := by
-  have hc : det a q p = det p a q := det_cyclic p a q
+  have hc := det_cyclic p a q
   rcases hx with hx | hx
   · obtain ⟨t, ht0, ht1, rfl⟩ := mem_segment_iff_lerp.1 hx
     have e1 : det p a (lerp p a t) = 0 := by rw [det_lerp]; simp
@@ -143,12 +142,12 @@ theorem not_wedgeTest_of_mem_edges {s : ℝ} {p a q x : Point}
     unfold wedgeTest
     rw [e1, e2, mul_zero]
     split_ifs with h h'
-    · exact fun h'' => lt_irrefl _ h''.1
+    · simp_all
     · rintro (h'' | h'')
       · exact lt_irrefl _ h''
       · nlinarith
     · intro h''
-      have : s * det p a q = 0 := by linarith [not_lt.1 h, not_lt.1 h']
+      have : s * det p a q = 0 := by linarith
       nlinarith
   · obtain ⟨t, ht0, ht1, rfl⟩ := mem_segment_iff_lerp.1 hx
     have e1 : det p a (lerp a q t) = t * det p a q := by
@@ -157,7 +156,7 @@ theorem not_wedgeTest_of_mem_edges {s : ℝ} {p a q x : Point}
     unfold wedgeTest
     rw [e1, e2, mul_zero]
     split_ifs with h h'
-    · exact fun h'' => lt_irrefl _ h''.2
+    · simp_all
     · rintro (h'' | h'')
       · nlinarith
       · exact lt_irrefl _ h''
@@ -179,12 +178,12 @@ theorem sector_spec {s : ℝ} (hs : s = 1 ∨ s = -1) :
         x ∉ Q.boundary ∧ (x ∈ Q.filled ↔ s = orient Q) := by
   have hn := simple_three_le hQ
   obtain ⟨r, hr, hball⟩ := Chazelle.Existence.boundary_near_vtx hQ hk
-  set p := Q.vtx (prevIdx Q k) with hp
-  set a := Q.vtx k with ha
-  set q := Q.vtx ((k + 1) % Q.n) with hq
-  have hss : s * s = 1 := by rcases hs with rfl | rfl <;> norm_num
-  have haq : a ≠ q := simple_vtx_succ_ne hQ hk
-  set S : Set Point := ball a r ∩ {x | wedgeTest s p a q x} with hS
+  set p := Q.vtx (prevIdx Q k)
+  set a := Q.vtx k
+  set q := Q.vtx ((k + 1) % Q.n)
+  have hss : s * s = 1 := by grind
+  have haq := simple_vtx_succ_ne hQ hk
+  set S := ball a r ∩ {x | wedgeTest s p a q x} with hS
   -- the sector avoids the boundary
   have hSb : S ⊆ Q.boundaryᶜ := by
     rintro x ⟨hxb, hxw⟩ hxB
@@ -193,7 +192,7 @@ theorem sector_spec {s : ℝ} (hs : s = 1 ∨ s = -1) :
   have hSc : IsPreconnected S := by
     by_cases hc : 0 < s * det p a q
     · have e : S = ball a r ∩ ({x | 0 < s * det p a x} ∩ {x | 0 < s * det a q x}) := by
-        ext x; simp only [hS, mem_inter_iff, Set.mem_ofPred_eq, wedgeTest, hc, ite_true]
+        ext x; simp [hS, mem_inter_iff, Set.mem_ofPred_eq, wedgeTest, hc]
       rw [e]
       exact ((convex_ball a r).inter ((convex_det_pos p a s).inter
         (convex_det_pos a q s))).isPreconnected
@@ -207,7 +206,7 @@ theorem sector_spec {s : ℝ} (hs : s = 1 ∨ s = -1) :
         have htq : Tendsto (fun ε : ℝ => a + ε • ((a - p) - (q - a))) (𝓝[>] 0) (𝓝 a) := by
           have hcont : Continuous fun ε : ℝ => a + ε • ((a - p) - (q - a)) := by fun_prop
           have := hcont.tendsto 0
-          simp only [zero_smul, add_zero] at this
+          simp [zero_smul, add_zero] at this
           exact this.mono_left nhdsWithin_le_nhds
         obtain ⟨ε, hεb, hε0⟩ :=
           ((htq.eventually (isOpen_ball.mem_nhds (mem_ball_self hr))).and
@@ -222,18 +221,18 @@ theorem sector_spec {s : ℝ} (hs : s = 1 ∨ s = -1) :
         · show 0 < s * det a q (a + ε • ((a - p) - (q - a)))
           rw [e2]; nlinarith
       · have e : S = ball a r ∩ {x | 0 < s * det a q x} := by
-          ext x; simp only [hS, mem_inter_iff, Set.mem_ofPred_eq, wedgeTest, hc, hc', ite_false]
+          ext x; simp [hS, mem_inter_iff, Set.mem_ofPred_eq, wedgeTest, hc, hc']
         rw [e]
         exact ((convex_ball a r).inter (convex_det_pos a q s)).isPreconnected
   -- a point of the sector whose membership is known
-  set U : Set Point := ball a r ∩ {x | 0 < s * det p a q → 0 < s * det p a x} with hU
+  set U := ball a r ∩ {x | 0 < s * det p a q → 0 < s * det p a x} with hU
   have hUo : IsOpen U := by
     by_cases hc : 0 < s * det p a q
     · have e : U = ball a r ∩ {x | 0 < s * det p a x} := by
-        ext x; simp only [hU, mem_inter_iff, Set.mem_ofPred_eq]; tauto
+        ext x; simp [hU, mem_inter_iff, Set.mem_ofPred_eq]; tauto
       rw [e]; exact isOpen_ball.inter (isOpen_det_pos p a s)
     · have e : U = ball a r := by
-        ext x; simp only [hU, mem_inter_iff, Set.mem_ofPred_eq]; tauto
+        ext x; simp [hU, mem_inter_iff, Set.mem_ofPred_eq]; tauto
       rw [e]; exact isOpen_ball
   have ht_ev : ∀ᶠ t in 𝓝[>] (0 : ℝ), lerp a q t ∈ U ∧ t ∈ Ioo (0 : ℝ) 1 := by
     filter_upwards [(tendsto_lerp_zero a q).eventually (isOpen_ball.mem_nhds (mem_ball_self hr)),
@@ -256,10 +255,10 @@ theorem sector_spec {s : ℝ} (hs : s = 1 ∨ s = -1) :
     show wedgeTest s p a q y
     unfold wedgeTest
     split_ifs with hc hc'
-    · exact ⟨hδU.2 hc, hdet⟩
+    · simp_all
     · exact Or.inr hdet
     · exact hdet
-  have hyb : y ∉ Q.boundary := hSb hyS
+  have hyb := hSb hyS
   have hyf : y ∈ Q.filled ↔ s = orient Q := by
     rcases sign_eq_or_eq_neg hs (orient_eq Q) with e | e
     · refine iff_of_true ?_ e
@@ -271,7 +270,7 @@ theorem sector_spec {s : ℝ} (hs : s = 1 ∨ s = -1) :
         exact orient_ne_zero Q this
   refine ⟨r, hr, fun x hxb hxw => ?_⟩
   have hxS : x ∈ S := ⟨hxb, hxw⟩
-  have hxB : x ∉ Q.boundary := hSb hxS
+  have hxB := hSb hxS
   refine ⟨hxB, ?_⟩
   rw [mem_filled_iff hQ hxB, parity_eq_of_isPreconnected Q hSc hSb hxS hyS,
     ← mem_filled_iff hQ hyb]
@@ -294,7 +293,7 @@ theorem eventually_interior_of_wedge {b : Point}
     (hw : wedgeTest (orient Q) (Q.vtx (prevIdx Q k)) (Q.vtx k) (Q.vtx ((k + 1) % Q.n)) b) :
     ∀ᶠ ε in 𝓝[>] (0 : ℝ), lerp (Q.vtx k) b ε ∈ Q.filled \ Q.boundary := by
   filter_upwards [eventually_wedge hQ hk (orient_eq Q) hw] with ε hε
-  exact ⟨hε.2.2 rfl, hε.1⟩
+  simp_all
 
 /-- **Wedge ⇒ interior**, as an existence statement: some `lerp a b ε` with `ε ∈ (0, 1)` is
 interior. -/
@@ -314,9 +313,9 @@ theorem wedge_of_interior {b : Point} (hba : b ≠ Q.vtx k)
   have hn := simple_three_le hQ
   set p := Q.vtx (prevIdx Q k) with hp
   set a := Q.vtx k with ha
-  set q := Q.vtx ((k + 1) % Q.n) with hq
+  set q := Q.vtx ((k + 1) % Q.n)
   have hpa : p ≠ a := simple_vtx_ne hQ (prevIdx_lt Q hk) hk (prevIdx_ne Q hn hk)
-  have haq : a ≠ q := simple_vtx_succ_ne hQ hk
+  have haq := simple_vtx_succ_ne hQ hk
   have hbd : ∀ ε ∈ Ioo (0 : ℝ) 1, lerp a b ε ∉ Q.boundary := fun ε hε => (hin ε hε).2
   have seg_aq : ∀ t : ℝ, 0 ≤ t → t ≤ 1 → lerp a q t ∈ Q.boundary := fun t h0 h1 =>
     ⟨k, hk, mem_segment_iff_lerp.2 ⟨t, h0, h1, rfl⟩⟩
@@ -329,7 +328,7 @@ theorem wedge_of_interior {b : Point} (hba : b ≠ Q.vtx k)
     intro w hw μ hμ hb
     have e : lerp a b (1 / (μ + 1)) = lerp a w (μ / (μ + 1)) := by
       rw [hb]
-      apply point_ext <;> simp only [Chazelle.Geometry.lerp_fst, Chazelle.Geometry.lerp_snd] <;>
+      apply point_ext <;> simp [Chazelle.Geometry.lerp_fst, Chazelle.Geometry.lerp_snd] <;>
         field_simp <;> ring
     have h1 : 1 / (μ + 1) < 1 := by rw [div_lt_one (by linarith)]; linarith
     have h2 : μ / (μ + 1) ≤ 1 := by rw [div_le_one (by linarith)]; linarith
@@ -343,20 +342,20 @@ theorem wedge_of_interior {b : Point} (hba : b ≠ Q.vtx k)
     rcases lt_trichotomy μ 0 with h | h | h
     · have hDD : det p a q * det p a q ≤ 0 := by nlinarith
       have hD : det p a q = 0 := mul_self_eq_zero.1 (le_antisymm hDD (mul_self_nonneg _))
-      have hD' : det a q p = 0 := by rw [det_cyclic]; exact hD
+      have hD' : det a q p = 0 := by rwa [det_cyclic]
       obtain ⟨ν, hν⟩ := exists_lerp_of_det_eq_zero haq hD'
       rcases lt_trichotomy ν 0 with hν0 | hν0 | hν0
       · have hν' : ν ≠ 0 := hν0.ne
         refine ray p seg_ap (μ / ν) (div_pos_of_neg_of_neg h hν0) ?_
         rw [hμ, hν]
-        apply point_ext <;> simp only [Chazelle.Geometry.lerp_fst, Chazelle.Geometry.lerp_snd] <;>
+        apply point_ext <;> simp [Chazelle.Geometry.lerp_fst, Chazelle.Geometry.lerp_snd] <;>
           field_simp <;> ring
       · exact hpa (by rw [hν, hν0, lerp_zero])
       · -- the two edges at `a` would overlap
         set t := min ν 1 / 2 with ht
-        have ht0 : 0 < t := by rw [ht]; exact div_pos (lt_min hν0 one_pos) two_pos
+        have ht0 : 0 < t := by simp_all
         have htν : t < ν := by rw [ht]; linarith [min_le_left ν 1]
-        have ht1 : t ≤ 1 := by rw [ht]; linarith [min_le_right ν 1]
+        have ht1 : t ≤ 1 := by grind
         have hz1 : lerp a q t ∈ Q.edge k := mem_segment_iff_lerp.2 ⟨t, ht0.le, ht1, rfl⟩
         have hν' : ν ≠ 0 := hν0.ne'
         have hz2 : lerp a q t ∈ Q.edge (prevIdx Q k) := by
@@ -364,7 +363,7 @@ theorem wedge_of_interior {b : Point} (hba : b ≠ Q.vtx k)
           refine mem_segment_iff_lerp.2 ⟨t / ν, by positivity,
             by rw [div_le_one hν0]; exact htν.le, ?_⟩
           rw [hν]
-          apply point_ext <;> simp only [Chazelle.Geometry.lerp_fst, Chazelle.Geometry.lerp_snd] <;>
+          apply point_ext <;> simp [Chazelle.Geometry.lerp_fst, Chazelle.Geometry.lerp_snd] <;>
             field_simp <;> ring
         have hint := Chazelle.Jordan.simple_edge_inter hQ (prevIdx_lt Q hk) hk
           (prevIdx_ne Q hn hk)
@@ -375,7 +374,7 @@ theorem wedge_of_interior {b : Point} (hba : b ≠ Q.vtx k)
         rcases hz1' with e | e
         · rw [← hp, hν] at e
           exact absurd (Chazelle.Geometry.lerp_injective haq e) htν.ne
-        · have e' : lerp a q t = lerp a q 0 := by rw [lerp_zero]; exact e
+        · have e' : lerp a q t = lerp a q 0 := by rwa [lerp_zero]
           exact absurd (Chazelle.Geometry.lerp_injective haq e') ht0.ne'
     · exact hba (by rw [hμ, h, lerp_zero])
     · exact ray q seg_aq μ h hμ
@@ -396,12 +395,12 @@ theorem wedge_of_interior {b : Point} (hba : b ≠ Q.vtx k)
       rcases lt_trichotomy μ 1 with h | h | h
       · refine ray p seg_ap (1 - μ) (by linarith) ?_
         rw [hμ]
-        apply point_ext <;> simp only [Chazelle.Geometry.lerp_fst, Chazelle.Geometry.lerp_snd] <;>
+        apply point_ext <;> simp [Chazelle.Geometry.lerp_fst, Chazelle.Geometry.lerp_snd] <;>
           ring
-      · exact hba (by rw [hμ, h, lerp_one])
+      · exact hba (by grind)
       · have hDD : det p a q * det p a q ≤ 0 := by nlinarith
         have hD : det p a q = 0 := mul_self_eq_zero.1 (le_antisymm hDD (mul_self_nonneg _))
-        exact line_case (by rw [eL2, hD, mul_zero]) (by rw [hD, mul_zero])
+        exact line_case (by grind) (by grind)
 
 /-- **Exclusion.**  If the open segment from `a = Q.vtx k` to `b` lies in a set `U` disjoint from
 the interior of `Q` (e.g. the interior of another piece of a subdivision), then `b` fails the
@@ -442,7 +441,7 @@ theorem wedge_of_isDiag {l : List ℕ} (hQ : (subPoly P l).Simple) {d : ℕ × �
     {i : ℕ} (hi : i < l.length) (hx : l.getD i 0 = d.1) :
     wedgeTest (orient (subPoly P l)) ((subPoly P l).vtx (prevIdx (subPoly P l) i))
       ((subPoly P l).vtx i) ((subPoly P l).vtx ((i + 1) % (subPoly P l).n)) (P.vtx d.2) := by
-  have hi' : i < (subPoly P l).n := by rw [n_subPoly]; exact hi
+  have hi' : i < (subPoly P l).n := by simp_all
   have ha : (subPoly P l).vtx i = P.vtx d.1 := by rw [vtx_subPoly_getD P l hi, hx]
   refine wedge_of_interior hQ hi' (by rw [ha]; exact (hd.vtx_ne P hQ).symm) ?_
   intro ε hε
@@ -461,9 +460,9 @@ theorem orient_arcList {l : List ℕ} (hQ : (subPoly P l).Simple) {s L : ℕ} (h
     rw [n_subPoly, hlen]; exact Nat.mod_eq_of_lt (by omega)
   refine (orient_eq_of_filled_subset hA hQ (i := 0) (j := s) (by rw [n_subPoly, hlen]; omega)
     (by rw [n_subPoly]; exact hs) ?_ ?_ hsub).symm
-  · rw [vtx_subPoly_getD P _ (by rw [hlen]; omega), vtx_subPoly_getD P _ hs,
+  · rw [vtx_subPoly_getD P _ (by omega), vtx_subPoly_getD P _ hs,
       getD_arcList hL (Nat.zero_le _), Nat.add_zero, Nat.mod_eq_of_lt hs]
-  · rw [hn1, vtx_subPoly_getD P _ (by rw [hlen]; omega), n_subPoly,
+  · rw [hn1, vtx_subPoly_getD P _ (by omega), n_subPoly,
       vtx_subPoly_getD P _ (Nat.mod_lt _ (by omega)), getD_arcList hL hL1]
 
 /-- **The first piece of a split inherits the orientation.** -/

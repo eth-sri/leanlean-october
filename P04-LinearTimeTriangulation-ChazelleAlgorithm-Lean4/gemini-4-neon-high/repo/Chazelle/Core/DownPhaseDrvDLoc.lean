@@ -45,9 +45,8 @@ def arcOfB (A b : ℕ) : ℕ := if b = 0 ∨ A ≤ b then A - 1 else b - 1
 theorem arcOfB_bktB {A j : ℕ} (hj : j < A) (t₂ : Bool) : arcOfB A (bktB A j t₂) = j := by
   unfold arcOfB bktB
   by_cases h : j + 1 < A
-  · rw [ite_eq_left h, ite_eq_right (by omega)]; omega
-  · rw [ite_eq_right h]
-    cases t₂ <;> simp <;> omega
+  · simp_all
+  · grind
 
 /-- **A match gives the bucket condition.** -/
 theorem bkt_of_match (N : NF) {x : ℝ} {j : ℕ} (hj : j < N.arcs.length) {t₁ t₂ : Bool}
@@ -57,24 +56,19 @@ theorem bkt_of_match (N : NF) {x : ℝ} {j : ℕ} (hj : j < N.arcs.length) {t₁
   unfold bktB
   by_cases h : j + 1 < N.arcs.length
   · rw [ite_eq_left h] at hm ⊢
-    simp only [Bool.and_eq_true] at hm
+    simp at hm
     right; left
-    exact ⟨by omega, h, by rw [Nat.add_sub_cancel]; exact h₁.1 hm.1,
-      by rw [Nat.add_sub_cancel]; exact h₂.1 hm.2⟩
+    simp_all
   · rw [ite_eq_right h] at hm ⊢
     have hjA : j = N.arcs.length - 1 := by omega
     by_cases ht : t₂ = true
     · rw [ite_eq_left ht]
       left
-      exact ⟨rfl, by rw [← hjA]; exact h₂.1 ht⟩
+      simp_all
     · rw [ite_eq_right ht]
-      have ht1 : t₁ = true := by
-        simp only [Bool.or_eq_true] at hm
-        rcases hm with h' | h'
-        · exact absurd h' ht
-        · exact h'
+      have ht1 : t₁ = true := by simp_all
       right; right
-      exact ⟨rfl, by rw [← hjA]; exact h₁.1 ht1⟩
+      simp_all
 
 /-! ## The ends of a new chord lie on arcs of its region -/
 
@@ -89,7 +83,7 @@ theorem exists_closedArc (hM : WalkAx M) {N : NF} {reg : ℕ → Set Point} (hNF
     he hw.1 hw.2.1 hA
   obtain ⟨j, hj, hjr, hs, he'⟩ := hregs.2.2.1.2.2.1 r hr a b harc
   refine ⟨j, (hregs.2.2.1.2.2.2 r hr j).2 ⟨hj, hjr⟩, hj, ?_⟩
-  rw [hs, he']; exact hcl
+  rwa [hs, he']
 
 variable {L : List (ℕ × ℕ × ℕ)} {E : List ℕ}
 
@@ -105,24 +99,18 @@ theorem match_of_closedArc (hK : 0 < L.length) (hE : 0 < E.length) {j : ℕ}
   by_cases h : j + 1 < (buildNF M Q L E).arcs.length
   · rw [ite_eq_left h]
     have hlt := key_s_lt_e (M := M) (Q := Q) hK hE (j := j) (by rw [← arcs_length hK]; exact h)
-    simp only [Bool.and_eq_true]
+    simp
     rcases hc with hc | hc | hc
     · unfold sideInArc at hc
       rw [ite_eq_left hlt] at hc
-      exact ⟨h₁.2 hc.1.le, h₂.2 hc.2.le⟩
-    · exact ⟨h₁.2 hc.ge, h₂.2 (hc ▸ hlt.le)⟩
-    · exact ⟨h₁.2 (hc ▸ hlt.le), h₂.2 hc.le⟩
+      grind
+    all_goals grind
   · rw [ite_eq_right h]
-    simp only [Bool.or_eq_true]
+    simp
     rcases hc with hc | hc | hc
     · unfold sideInArc at hc
-      split_ifs at hc
-      · exact Or.inl (h₂.2 hc.2.le)
-      · rcases hc with hc | hc
-        · exact Or.inr (h₁.2 hc.le)
-        · exact Or.inl (h₂.2 hc.le)
-    · exact Or.inr (h₁.2 hc.ge)
-    · exact Or.inl (h₂.2 hc.le)
+      grind
+    all_goals simp_all
 
 /-! ## Bucket sizes -/
 

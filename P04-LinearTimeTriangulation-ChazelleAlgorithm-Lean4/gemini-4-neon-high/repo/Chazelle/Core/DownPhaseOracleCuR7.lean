@@ -34,22 +34,18 @@ theorem roomC_two {A A' k₃ lg lg₁ Gg cl W : ℕ}
     (hk : k₃ ≤ 2 * Gg + 1204 * lg₁ + 2600) (hl₁ : lg₁ ≤ cl + 1)
     (hl : lg ≤ cl + 1) : A' + 2 * Gg + 1204 * lg + 2600 ≤ W := by omega
 
-set_option maxRecDepth 20000 in
 theorem costC_one {k₂ k₃ lg Gg cl : ℕ} (h2 : k₂ = 5) (h3 : k₃ ≤ 2 * Gg + 1204 * lg + 2600)
     (hl : lg ≤ cl + 1) : k₂ + k₃ + 1 ≤ 4 * Gg + 2408 * (cl + 1) + 5300 := by omega
 
-set_option maxRecDepth 20000 in
 theorem costC_two {k₂ k₃ k₄ k₅ lg lg₁ Gg cl : ℕ} (h2 : k₂ = 5)
     (h3 : k₃ ≤ 2 * Gg + 1204 * lg₁ + 2600) (h4 : k₄ ≤ 8) (h5 : k₅ ≤ 2 * Gg + 1204 * lg + 2600)
     (hl₁ : lg₁ ≤ cl + 1) (hl : lg ≤ cl + 1) :
     k₂ + (k₃ + (k₄ + k₅)) + 2 ≤ 4 * Gg + 2408 * (cl + 1) + 5300 := by omega
 
-set_option maxRecDepth 20000 in
 theorem roomC_asm {A k₁ k₂ len Gg cl W : ℕ} (h : A + (172 * Gg + 2408 * (cl + 1) + 6300) ≤ W)
     (hk₁ : k₁ ≤ 900) (hk₂ : k₂ ≤ 4 * Gg + 2408 * (cl + 1) + 5300) (hl : len ≤ 4 * Gg) :
     A + k₁ + k₂ + 42 * len + 60 ≤ W := by omega
 
-set_option maxRecDepth 20000 in
 theorem costC_q {k₁ k₂ k₃ len Gg cl : ℕ} (hk₁ : k₁ ≤ 900)
     (hk₂ : k₂ ≤ 4 * Gg + 2408 * (cl + 1) + 5300) (hk₃ : k₃ ≤ 42 * len + 60) (hl : len ≤ 4 * Gg) :
     k₁ + (k₂ + k₃) ≤ 172 * Gg + 2408 * (cl + 1) + 6300 := by omega
@@ -89,21 +85,21 @@ theorem queryC_exec {cu : Stmt} {G H : ℕ → ℕ}
   -- the normalized query
   obtain ⟨c₁, k₁, e₁, hk₁, a30, a31, a32, F₁⟩ := normI_exec c hw hS he1 he2 hh1 hh2 q.hs.1
   obtain ⟨hpS, hxy, hmod, heen, hee, hL1, hwtL, hwtn⟩ := qplan q
-  set x := (interiorModel (Qof P)).param (Qof P) ⟨s.e₁, s.h₁⟩ with hx
+  set x := (interiorModel (Qof P)).param (Qof P) ⟨s.e₁, s.h₁⟩
   set ee := eeOf (Qof P) s.e₁ s.h₁ s.e₂ (nh (Qof P) s.e₂ s.h₂) with heed
   set t₂ := (interiorModel (Qof P)).param (Qof P) ⟨s.e₂, s.h₂⟩ with ht₂
-  set V0 : ℝ := (s.e₁ : ℝ) + ((0 : ℕ) : ℝ) + x with hV0
-  set V1 : ℝ := (s.e₁ : ℝ) + ee + t₂ with hV1
+  set V0 := (s.e₁ : ℝ) + ((0 : ℕ) : ℝ) + x with hV0
+  set V1 := (s.e₁ : ℝ) + ee + t₂ with hV1
   have w₁ := e₁.wb_right
   have f₁ : ∀ r, Bnorm r = false → c₁.nreg r = c.nreg r := F₁.1
   have S₁ : SEnv P W O s c₁ := hS.keep (fun r h1 h2 => f₁ r (by
-    simp only [Bnorm, Bk, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega))
+    simp [Bnorm, Bk]; omega))
     (fun a _ => by rw [F₁.2.2.1]) (by rw [f₁ _ (by decide)])
   have Fr₁ : Frame ioBands c c₁ k₁ := frameIO_of_frameB (B := Bnorm) (fun r hr => io_of_band (by
-    simp only [Bnorm, Bk, Bool.or_eq_true, decide_eq_true_eq] at hr; omega)) F₁ k₁
+    simp [Bnorm, Bk] at hr; omega)) F₁ k₁
   have hA₁ : c₁.nreg ALLOC = c.nreg ALLOC := f₁ _ (by decide)
   have fs : ∀ j, j < 4 → c₁.nreg (170200 + 5 * j) = 0 := fun j hj => by
-    rw [f₁ _ (by simp only [Bnorm, Bk, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega)]
+    rw [f₁ _ (by simp [Bnorm, Bk]; omega)]
     exact hfree j hj
   have T₁ : SlotSt P (H s.γ) (G s.γ) s.e₁ V0 V0 0 c₁ := by
     refine ⟨?_, fun j _ hj => fs j hj, fun j hj => by rw [fs j hj]; omega, fun sl hsl => ?_⟩
@@ -111,14 +107,14 @@ theorem queryC_exec {cu : Stmt} {G H : ℕ → ℕ}
     · rw [slotsOf_nil fs] at hsl; simp at hsl
   have bandSet : ∀ {d d' : Config}, FrameB Bset d d' → ∀ r, (r < 170033 ∨ 170038 ≤ r) →
       d'.nreg r = d.nreg r := fun F r hr => F.1 r (by
-        simp only [Bset, decide_eq_false_iff_not]; omega)
+        simp [Bset]; omega)
   have keepSet : ∀ {d d' : Config}, FrameB Bset d d' → SEnv P W O s d → SEnv P W O s d' :=
     fun F hS' => hS'.keep (fun r h1 h2 => bandSet F r (by omega)) (fun a _ => by rw [F.2.2.1])
-      (by rw [bandSet F _ (by unfold ALLOC; omega)])
+      (by rw [bandSet F _ (by decide)])
   have keepSetT : ∀ {d d' : Config} {V : ℝ} {k : ℕ}, FrameB Bset d d' →
       SlotSt P (H s.γ) (G s.γ) s.e₁ V0 V k d → SlotSt P (H s.γ) (G s.γ) s.e₁ V0 V k d' :=
     fun F hT => hT.keep (fun r h1 h2 => bandSet F r (by omega)) (fun a _ => by rw [F.2.2.1])
-      (by rw [bandSet F _ (by unfold ALLOC; omega)])
+      (by rw [bandSet F _ (by decide)])
   -- the branch
   have hbr : ∃ c₂ k₂, Exec P W (branchC cu) c₁ c₂ k₂ ∧
       k₂ ≤ 4 * G s.γ + 2408 * (Nat.clog 2 s.γ + 1) + 5300 ∧
@@ -129,13 +125,13 @@ theorem queryC_exec {cu : Stmt} {G H : ℕ → ℕ}
       have hcond : c₁.nreg 170032 < c₁.nreg 170010 := by rw [a32, S₁.r10, ← hQ]; omega
       obtain ⟨hsub, hset, hwL⟩ := plan_one q hL
       rw [← heed] at hsub hwL
-      obtain ⟨c₂, k₂, e₂, hk₂, b33, b34, b35, b36, b37, Fs⟩ := setOne_exec (P := P) c₁ w₁
+      obtain ⟨c₂, k₂, e₂, hk₂, b33, b34, b35, b36, b37, Fs⟩ := setOne_exec c₁ w₁
       have S₂ := keepSet Fs S₁
       have T₂ := keepSetT Fs T₁
       have hLγ : spanL ee (nh (Qof P) s.e₂ s.h₂) ≤ s.γ := hwL ▸ hwt
       have hlog := log_le_clog_succ hL1 hLγ
       have hA₂ : c₂.nreg ALLOC = c.nreg ALLOC := by
-        rw [bandSet Fs _ (by unfold ALLOC; omega), hA₁]
+        rw [bandSet Fs _ (by decide), hA₁]
       obtain ⟨c₃, k₃, e₃, hk₃, T₃, S₃, F₃, g₃⟩ := sqC_exec hcu c₂ e₂.wb_right S₂
         (b33.trans S₁.r1) (b34.trans S₁.r2) (b35.trans a31) (b36.trans a30) (b37.trans a32)
         hsub hLγ (off := 0) (by rw [Nat.add_zero, Nat.mod_eq_of_lt q.he₁]) (b := 0) (by norm_num)
@@ -156,11 +152,11 @@ theorem queryC_exec {cu : Stmt} {G H : ℕ → ℕ}
       have hmod2 : ((s.e₁ + 2) % (Qof P).n + (ee - 2)) % (Qof P).n = s.e₂ := by
         rw [Nat.mod_add_mod, show s.e₁ + 2 + (ee - 2) = s.e₁ + ee by omega, hmod]
       -- the first sub-query
-      obtain ⟨c₂, k₂, e₂, hk₂, b33, b34, b35, b36, b37, Fs⟩ := setTwoA_exec (P := P) c₁ w₁ (by omega)
+      obtain ⟨c₂, k₂, e₂, hk₂, b33, b34, b35, b36, b37, Fs⟩ := setTwoA_exec c₁ w₁ (by omega)
       have S₂ := keepSet Fs S₁
       have T₂ := keepSetT Fs T₁
       have hA₂ : c₂.nreg ALLOC = c.nreg ALLOC := by
-        rw [bandSet Fs _ (by unfold ALLOC; omega), hA₁]
+        rw [bandSet Fs _ (by decide), hA₁]
       have hlogA := log_le_clog_succ (L := 2) (γ := s.γ) (by norm_num) (by omega)
       obtain ⟨c₃, k₃, e₃, hk₃, T₃, S₃, F₃, g₃⟩ := sqC_exec hcu c₂ e₂.wb_right S₂ (u := s.e₁)
         (L := 2) (sh₀ := s.h₁) (ee := 2) (eh := 0)
@@ -169,12 +165,12 @@ theorem queryC_exec {cu : Stmt} {G H : ℕ → ℕ}
         (by norm_num) T₂ (by rw [hA₂]; exact roomC_one hroom hlogA)
       -- the second sub-query
       have c31 : c₃.nreg 170031 = ee := by
-        rw [g₃ _ (by norm_num) (by norm_num) (by decide), bandSet Fs _ (by omega)]; exact a31
+        rwa [g₃ _ (by norm_num) (by norm_num) (by decide), bandSet Fs _ (by omega)]
       have c30 : c₃.nreg 170030 = nh (Qof P) s.e₂ s.h₂ := by
-        rw [g₃ _ (by norm_num) (by norm_num) (by decide), bandSet Fs _ (by omega)]; exact a30
+        rwa [g₃ _ (by norm_num) (by norm_num) (by decide), bandSet Fs _ (by omega)]
       have c32 : c₃.nreg 170032 = spanL ee (nh (Qof P) s.e₂ s.h₂) := by
-        rw [g₃ _ (by norm_num) (by norm_num) (by decide), bandSet Fs _ (by omega)]; exact a32
-      obtain ⟨c₄, k₄, e₄, hk₄, d33, d34, d35, d36, d37, Ft⟩ := setTwoB_exec (P := P) c₃
+        rwa [g₃ _ (by norm_num) (by norm_num) (by decide), bandSet Fs _ (by omega)]
+      obtain ⟨c₄, k₄, e₄, hk₄, d33, d34, d35, d36, d37, Ft⟩ := setTwoB_exec c₃
         e₃.wb_right S₃ he1
       have S₄ := keepSet Ft S₃
       have hA₄ : c₄.nreg ALLOC ≤ c.nreg ALLOC + k₃ := by

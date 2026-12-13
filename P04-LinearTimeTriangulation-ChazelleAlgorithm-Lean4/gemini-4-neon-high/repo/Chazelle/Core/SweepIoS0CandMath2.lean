@@ -34,7 +34,7 @@ theorem gW_lt (J : Merge.Junction) : (gW J : ℝ) < (chainModel J.whole).W.n := 
   rw [cm_n]
   have := tpos_lt J.whole J.m₁
   unfold gW
-  exact_mod_cast (by omega : 6 + tpos J.whole J.m₁ < 2 * J.whole.m + 7)
+  exact_mod_cast (by omega)
 
 /-- **An attachment of a chord of `F₂⁺` on the `C₁` part is a key of the event log.** -/
 theorem cut_key (J : Merge.Junction) {S₂ : Set (Set Point)} {es : List (ℕ × ℝ × Set (Set Point))}
@@ -44,12 +44,11 @@ theorem cut_key (J : Merge.Junction) {S₂ : Set (Set Point)} {es : List (ℕ ×
   obtain ⟨hne, hmem, hhead, hsort, hgap, hlast, -⟩ := hL
   set n := (chainModel J.whole).W.n with hn
   set x : ℝ := p + t with hx
-  have hpn := hA.1
   have ht0 := hA.2.1
   have ht1 := hA.2.2.1
   have hx0 : 0 ≤ x := by positivity
   have hxn : x < n := by
-    have : (p : ℝ) + 1 ≤ n := by exact_mod_cast hpn
+    have : (p : ℝ) + 1 ≤ n := by exact_mod_cast hA.1
     linarith
   have hcut : (chainModel J.whole).IsCut (F₂plus J S₂) x := ⟨e, he, p, t, hA, rfl⟩
   have hlen : 0 < es.length := List.length_pos_iff.2 hne
@@ -62,7 +61,6 @@ theorem cut_key (J : Merge.Junction) {S₂ : Set (Set Point)} {es : List (ℕ ×
   have hK0 : oW J (K 0) ≤ oW J x := by
     have h := hhead (es.getD 0 (0, 0, ∅)) (by
       rw [hget 0 hlen, List.head?_eq_getElem?, List.getElem?_eq_getElem hlen]; rfl)
-    show oW J (K 0) ≤ _
     rw [show K 0 = _ from rfl, h]; exact hst
   -- the last key not after `x`
   set i := Nat.findGreatest (fun i => oW J (K i) ≤ oW J x) (es.length - 1) with hi
@@ -72,8 +70,7 @@ theorem cut_key (J : Merge.Junction) {S₂ : Set (Set Point)} {es : List (ℕ ×
     have : i ≤ es.length - 1 := Nat.findGreatest_le _
     omega
   have hKi := hmem _ (hmemi i hil)
-  have hKi0 : 0 ≤ K i := by have := hKi.2.1; have : (0 : ℝ) ≤ (es.getD i (0, 0, ∅)).1 := by positivity
-                            simp only [K]; linarith
+  have hKi0 : 0 ≤ K i := by grind
   have hKin : K i < n := by
     have h1 := hKi.1; have h2 := hKi.2.2.1
     have : ((es.getD i (0, 0, ∅)).1 : ℝ) + 1 ≤ n := by exact_mod_cast h1
@@ -88,12 +85,11 @@ theorem cut_key (J : Merge.Junction) {S₂ : Set (Set Point)} {es : List (ℕ ×
             (n := es.length - 1) (k := i + 1) (by omega) (by omega)
         exact hgap i hnext x hcut hx0 hxn ⟨hlt, not_le.1 hnot⟩
       · have hlast' : es.getLast? = some (es.getD i (0, 0, ∅)) := by
-          rw [List.getLast?_eq_getElem?, hget i hil]
-          rw [show es.length - 1 = i by omega, List.getElem?_eq_getElem hil]
+          rw [List.getLast?_eq_getElem?, hget i hil, show es.length - 1 = i by omega, List.getElem?_eq_getElem hil]
         have := hlast _ (by rw [hlast']; rfl) x hcut hx0 hxn
         exact this ⟨hlt, off_lt hxn hgW0⟩
     · exact h
-  have hkx : K i = x := off_inj hgW0 (gW_lt J) hKi0 hKin hx0 hxn heq
+  have hkx := off_inj hgW0 (gW_lt J) hKi0 hKin hx0 hxn heq
   obtain ⟨h1, h2⟩ := key_split hKi.2.1 hKi.2.2.1 ht0 ht1 hkx
   exact ⟨i, hil, h1, h2⟩
 
@@ -105,9 +101,7 @@ theorem stopRecs_unique {m : ℕ → ℕ} {A : ℕ} {rs rs' : List (ℕ × ℕ �
   intro i hi hi'
   obtain ⟨a1, a2, a3, a4, a5⟩ := h i hi
   obtain ⟨b1, b2, b3, b4, b5⟩ := h' i hi'
-  rw [List.getD_eq_getElem _ _ hi] at a1 a2 a3 a4 a5
-  rw [List.getD_eq_getElem _ _ hi'] at b1 b2 b3 b4 b5
-  ext <;> simp only [← a1, ← a2, ← a3, ← a4, ← a5, b1, b2, b3, b4, b5]
+  grind
 
 /-- The key of a log record in the event log. -/
 theorem logOf_getD (J : Merge.Junction) (Q : Polygon) (N : NF)
@@ -163,10 +157,10 @@ theorem tab_cand (J : Merge.Junction) {Q : Polygon} {N : NF} {T : ℕ → Option
     have hc := chord_mem_F (M := chainModel J.right) (Q := Q) hk
     unfold endOrigin endDir at hfree ⊢
     by_cases h : j % 2 = 0
-    · simp only [h, ite_true] at hfree ⊢
+    · simp [h] at hfree ⊢
       left; left
       exact ⟨_, Or.inr hc, hfree, rfl⟩
-    · simp only [h, ite_false] at hfree ⊢
+    · simp [h] at hfree ⊢
       left; right
       exact ⟨_, Or.inr hc, hfree, rfl⟩
 
@@ -187,33 +181,7 @@ theorem valid_iff (J : Merge.Junction) (hP : J.right.P.Simple) (Q : Polygon) {x 
   have hsh := atEnd_iff J.right hP (k := 0) (Or.inl rfl) Q hx h0 h1
   have htop := atTop_iff J.right hP Q hx h0 h1
   rw [Merge.Junction.right_vertex_zero] at hsh
-  rw [hmem]
-  constructor
-  · rintro ⟨hm, hs, ht⟩
-    rcases hm with ⟨h6, h5⟩ | ⟨he, hh⟩
-    · refine ⟨h6, h5, ?_⟩
-      by_cases hh : x.hgt = 0
-      · right
-        have hp0 := hnorm.1 hh
-        refine ⟨fun h => ht (htop.2 ⟨hp0, Or.inl h⟩), fun h => hs (hsh.2 ⟨hp0, Or.inl h⟩),
-          fun h => ht (htop.2 ⟨hp0, Or.inr (Or.inr h)⟩)⟩
-      · left; exact hh
-    · exact absurd (htop.2 ⟨hnorm.1 hh, Or.inr (Or.inl he)⟩) ht
-  · rintro ⟨h6, h5, hc⟩
-    refine ⟨Or.inl ⟨h6, h5⟩, fun h => ?_, fun h => ?_⟩
-    · obtain ⟨hp0, he⟩ := hsh.1 h
-      rcases hc with hc | ⟨-, hc, -⟩
-      · exact hc (hnorm.2 hp0)
-      · rcases he with he | ⟨he, -⟩
-        · exact hc he
-        · omega
-    · obtain ⟨hp0, he⟩ := htop.1 h
-      rcases hc with hc | ⟨hc1, -, hc3⟩
-      · exact hc (hnorm.2 hp0)
-      · rcases he with he | he | he
-        · exact hc1 he
-        · omega
-        · exact hc3 he
+  grind
 
 end
 

@@ -49,16 +49,16 @@ theorem sideCcw_mir (B X A : Point) : sideCcw (mir A) (mir X) (mir B) ↔ sideCc
     rw [h1, h2]; ring
   have hdAB : sideDot A B = sideDot B A := by unfold sideDot; ring
   unfold sideCcw
-  simp only [sideCross_mir, sideDot_mir, hdAB]
+  simp [sideCross_mir, sideDot_mir, hdAB]
   constructor
   · rintro (⟨h1, h2, h3⟩ | ⟨h1, h2⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩)
-    · exact Or.inl ⟨h1, h3, h2⟩
-    · exact Or.inr (Or.inl ⟨h1, h2.symm⟩)
+    · simp_all
+    · grind
     · refine Or.inr (Or.inr (Or.inl ⟨h1, h2, ?_⟩))
       rw [h1, mul_zero, add_zero] at e1
       rcases hBB.lt_or_eq with hB | hB
       · nlinarith
-      · exact absurd (hB0 hB.symm) (ne_of_lt h2)
+      · simp_all
     · refine Or.inr (Or.inr (Or.inr ⟨h1, h2, ?_⟩))
       rw [h1, mul_zero, add_zero] at e1
       rw [h1, zero_mul, add_zero] at e2
@@ -70,15 +70,15 @@ theorem sideCcw_mir (B X A : Point) : sideCcw (mir A) (mir X) (mir B) ↔ sideCc
           · exact h3 h
           · linarith
         · right; nlinarith
-      · exact absurd (hB0 hB.symm) (ne_of_gt h2)
+      · simp_all
   · rintro (⟨h1, h2, h3⟩ | ⟨h1, h2⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩)
-    · exact Or.inl ⟨h1, h3, h2⟩
-    · exact Or.inr (Or.inl ⟨h1, h2.symm⟩)
+    · simp_all
+    · grind
     · refine Or.inr (Or.inr (Or.inl ⟨h1, h2, ?_⟩))
       rw [h1, mul_zero, add_zero] at e1
       rcases hBB.lt_or_eq with hB | hB
       · nlinarith
-      · exact absurd (hB0 hB.symm) (ne_of_lt h2)
+      · simp_all
     · refine Or.inr (Or.inr (Or.inr ⟨h1, h2, ?_⟩))
       rw [h1, mul_zero, add_zero] at e1
       rw [h1, zero_mul, add_zero] at e2
@@ -91,7 +91,7 @@ theorem sideCcw_mir (B X A : Point) : sideCcw (mir A) (mir X) (mir B) ↔ sideCc
           · exact h3 h
           · linarith
         · right; nlinarith
-      · exact absurd (hB0 hB.symm) (ne_of_gt h2)
+      · simp_all
 
 theorem sideLeftOf_mir (a v b x : Point) :
     sideLeftOf (mir b) (mir v) (mir a) (mir x) ↔ sideLeftOf a v b x := by
@@ -101,8 +101,8 @@ theorem sideLeftOf_mir (a v b x : Point) :
 /-- Reversing an edge flips the offset side. -/
 theorem offset_rev (u v : Point) (t δ : ℝ) : offset v u t (-δ) = offset u v (1 - t) δ := by
   apply Prod.ext
-  · simp only [Chazelle.Jordan.offset_fst]; ring
-  · simp only [Chazelle.Jordan.offset_snd]; ring
+  · simp [Chazelle.Jordan.offset_fst]; ring
+  · simp [Chazelle.Jordan.offset_snd]; ring
 
 /-! ## Mirrored walks -/
 
@@ -206,9 +206,9 @@ theorem posMir_key {n c p' : ℕ} (hc : c < n) (hp : p' < n) {t' : ℝ} (ht0 : 0
     ((posMir n c p' t').1 : ℝ) + (posMir n c p' t').2 = rk n c (p' + t') := by
   unfold posMir
   by_cases ht : t' = 0
-  · simp only [ht, ↓reduceIte, add_zero]
+  · simp [ht, add_zero]
     exact (rk_nat hc hp).symm
-  · simp only [ht, ↓reduceIte]
+  · simp [ht]
     exact (rk_edge hc hp (lt_of_le_of_ne ht0 (Ne.symm ht)) ht1).symm
 
 namespace WalkMir
@@ -229,9 +229,9 @@ theorem sidePt_mir {p' : ℕ} (hp : p' < W.n) (t' : ℝ) :
     sidePt W' p' t' = mir (sidePt W (posMir W.n c p' t').1 (posMir W.n c p' t').2) := by
   unfold posMir
   by_cases ht : t' = 0
-  · simp only [ht, ↓reduceIte]
+  · simp [ht]
     rw [Chazelle.Chain.sidePt_zero, Chazelle.Chain.sidePt_zero, h.vtx p' hp]
-  · simp only [ht, ↓reduceIte]
+  · simp [ht]
     unfold sidePt
     rw [h.n_eq, h.vtx p' hp, h.vtx ((p' + 1) % W.n) (Nat.mod_lt _ h.n_pos),
       idx_next h.n_pos hp, idx_succ h.n_pos hp, ← Chazelle.Geometry.lerp_symm, mir_lerp]
@@ -263,9 +263,7 @@ theorem sideAttach_mir {p' : ℕ} (hp : p' < W.n) {t' : ℝ} (ht0 : 0 ≤ t') (h
   unfold SideAttach
   rw [h.sidePt_mir hp, mem_image_mir, mir_mir, h.n_eq]
   simp only [Set.forall_mem_image, mir_injective.ne_iff, dist_mir, h.sideLeft_mir hp ht1]
-  constructor
-  · rintro ⟨-, -, -, h4, h5⟩; exact ⟨b1, b2, b3, h4, h5⟩
-  · rintro ⟨-, -, -, h4, h5⟩; exact ⟨hp, ht0, ht1, h4, h5⟩
+  simp_all
 
 end WalkMir
 

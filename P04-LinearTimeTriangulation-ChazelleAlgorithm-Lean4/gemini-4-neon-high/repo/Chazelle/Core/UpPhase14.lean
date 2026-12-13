@@ -22,7 +22,6 @@ section proofs
 
 variable {O : OracleIface} {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 32000000 in
 /-- **All chains of grade `g`.** -/
 theorem chainsL_exec {sB sL sG : Stmt} {κB κL : ℕ} {κG : ℕ → ℕ}
     (hB : Meets sB bruteBands
@@ -76,8 +75,8 @@ theorem chainsL_exec {sB sL sG : Stmt} {κB κL : ℕ} {κG : ℕ → ℕ}
       (∀ r, Kept r → r ≠ 170015 → r ≠ 170016 → r ≠ 170017 → r ≠ 170018 → r ≠ 170035 →
         r ≠ 170036 → c'.nreg r = c.nreg r) ∧
       (∀ r, OutB (bandOf r) → c'.rreg r = c.rreg r) := by
-  set cnt := gradeCount P.n g with hcnt
-  set K := stepB κB κL κG O.κ g with hK
+  set cnt := gradeCount P.n g
+  set K := stepB κB κL κG O.κ g
   let I : Config → Prop := fun c' => ∃ i, i ≤ cnt ∧ WordsBounded W c' ∧
     URegs c' P.n hp h g cnt (gradeGran g) (gradeCount P.n (g - 1)) R ∧
     c'.nreg 170015 = i ∧ c'.nreg 170016 = gradeStart g i ∧ c'.nreg 170035 = 6 * i ∧
@@ -94,16 +93,14 @@ theorem chainsL_exec {sB sL sG : Stmt} {κB κL : ℕ} {κG : ℕ → ℕ}
     fun _ _ => rfl, fun _ _ => rfl, rfl, fun _ _ _ _ _ _ _ _ => rfl, fun _ _ => rfl⟩
   obtain ⟨c', k, e, ⟨i, hic, hw', hu', i15, i16, i35, i36, a1, a2, hM', mm, mr, mo, fr, frr⟩,
       htest, hk, hψ⟩ :=
-    whileLtN_potential_lb' (P := P) (W := W) (a := 170015) (b := 170008)
+    whileLtN_potential_lb' (a := 170015) (b := 170008)
       (body := chainS sB sL sG O.prep) I (fun c' => (cnt - c'.nreg 170015) * (K + 2))
       (fun c' => c'.nreg ALLOC) (fun c' ⟨_, _, h, _⟩ => h)
       (fun c2 ⟨i, hic, hw2, hu2, i15, i16, i35, i36, a1, a2, hM2, mm, mr, mo, fr, frr⟩ htest => by
         rw [i15, hu2.r08] at htest
         have hKm : i * (K + 2) + (K + 2) ≤ cnt * (K + 2) := by
           rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ htest
-        have hW2 : c2.nreg ALLOC + K + 6 ≤ W := by
-          have : (cnt + 1) * (K + 8) = cnt * (K + 2) + 6 * cnt + K + 8 := by ring
-          omega
+        have hW2 : c2.nreg ALLOC + K + 6 ≤ W := by linarith
         obtain ⟨c3, k3, e3, hk3, hw3, b1, b2, hu3, j15, j16, j35, j36, hM3, m3, r3, o3, f3,
             ff3⟩ :=
           chainS_exec (O := O) (sB := sB) (sL := sL) (sG := sG) hB hL hGr hV hG hWh hn hw2 hu2
@@ -113,7 +110,7 @@ theorem chainsL_exec {sB sL sG : Stmt} {κB κL : ℕ} {κG : ℕ → ℕ}
           fun a ha => by rw [r3 a (by omega), mr a ha], by rw [o3, mo],
           fun r hr a1 a2 a3 a4 a5 a6 => by rw [f3 r hr a1 a2 a3 a4 a5 a6, fr r hr a1 a2 a3 a4 a5 a6],
           fun r hr => by rw [ff3 r hr, frr r hr]⟩, ?_, by omega⟩
-        · rw [Nat.succ_mul]; omega
+        · linarith
         · rw [j15, i15]
           have : (cnt - i) * (K + 2) = (cnt - (i + 1)) * (K + 2) + (K + 2) := by
             rw [← Nat.succ_mul]; congr 1; omega

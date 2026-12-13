@@ -81,10 +81,10 @@ theorem AncX.pos_le {a b : ℕ} (hab : AncX R prg pch rem a b) (hb : b < R) :
   | tail hax hxc ih =>
     rename_i x c
     obtain ⟨hc, hc0, hpc, -⟩ := hxc
-    have hxR : x < R := hpc ▸ h.prg_lt c hc hc0
-    have hlt : pos x < pos c := hpc ▸ h.pos_prg c hc hc0
+    have hxR := hpc ▸ h.prg_lt c hc hc0
+    have hlt := hpc ▸ h.pos_prg c hc hc0
     obtain ⟨ha, hle, -⟩ := ih hxR
-    exact ⟨ha, by omega, fun _ => by omega⟩
+    omega
 
 theorem AncX.antisymm {a b : ℕ} (hab : AncX R prg pch rem a b) (hba : AncX R prg pch rem b a)
     (hb : b < R) : a = b := by
@@ -125,7 +125,7 @@ omit h in
 /-- A proper descendant is not a top. -/
 theorem AncX.not_top {a b : ℕ} (hab : AncX R prg pch rem a b) (hne : a ≠ b) : ¬ IsTop pch rem b := by
   rcases hab.cases_tail with e | ⟨x, -, hx⟩
-  · exact (hne e.symm).elim
+  · omega
   · obtain ⟨-, hb0, -, hr⟩ := hx
     rintro (h0 | h1)
     · exact hb0 h0
@@ -146,7 +146,7 @@ theorem exists_top {u : ℕ} (hu : u < R) : ∃ t, IsTop pch rem t ∧ AncX R pr
   | _ n ih =>
     by_cases ht : IsTop pch rem u
     · exact ⟨u, ht, ReflTransGen.refl⟩
-    · simp only [IsTop, not_or] at ht
+    · simp [IsTop] at ht
       have hpR := h.prg_lt u hu ht.1
       obtain ⟨t, htt, hta⟩ := ih (pos (prg u)) (hp ▸ h.pos_prg u hu ht.1) hpR rfl
       exact ⟨t, htt, hta.tail ⟨hu, ht.1, rfl, ht.2⟩⟩
@@ -180,12 +180,12 @@ theorem AncX.of_keep {rem' : ℕ → ℕ} {a b : ℕ} (hab : AncX R prg pch rem 
   | refl => exact ReflTransGen.refl
   | tail hax hxc ih =>
     rename_i x c
-    have hc : AncX R prg pch rem a c := hax.tail hxc
+    have hc := hax.tail hxc
     refine (ih fun w hw1 hw2 hw3 => hkeep w hw1 (hw2.tail hxc) hw3).tail ?_
     obtain ⟨h1, h2, h3, _⟩ := hxc
     refine ⟨h1, h2, h3, hkeep c hc ReflTransGen.refl ?_⟩
     intro hca
-    have hxR : x < R := h3 ▸ h.prg_lt c h1 h2
+    have hxR := h3 ▸ h.prg_lt c h1 h2
     have h5 := (AncX.pos_le h hax hxR).2.1
     have h6 := h.pos_prg c h1 h2
     rw [h3, hca] at h6
@@ -232,15 +232,13 @@ theorem Rooted.pch_inj {s s' : ℕ} (hs : s < R) (hs' : s' < R) (h0 : s ≠ 0) (
   have p2 := h.pos_prg s' hs' h0'
   rcases h.ends s hs h0 with ⟨a1, a2⟩ | ⟨a1, a2⟩ <;>
     rcases h.ends s' hs' h0' with ⟨b1, b2⟩ | ⟨b1, b2⟩ <;> rw [he] at a1 a2
-  · exact hne (a2.symm.trans b2)
+  · omega
   · -- `s = prg s'` and `s' = prg s`
-    have e1 : s = prg s' := a2.symm.trans b2
-    have e2 : s' = prg s := b1.symm.trans a1
+    have e1 := a2.symm.trans b2
+    have e2 := b1.symm.trans a1
     rw [← e1] at p2; rw [← e2] at p1; omega
-  · have e1 : s = prg s' := a1.symm.trans b1
-    have e2 : s' = prg s := b2.symm.trans a2
-    rw [← e1] at p2; rw [← e2] at p1; omega
-  · exact hne (a1.symm.trans b1)
+  · grind
+  · omega
 
 /-- With no chord removed below `K`, every region is in the component of the root. -/
 theorem anc_root_of {u : ℕ} (hu : u < R) (hrem : ∀ e, e < K → rem e ≠ 1) :
@@ -291,7 +289,7 @@ theorem mem_sub {u v : ℕ} : v ∈ sub R prg pch rem u ↔ v < R ∧ AncX R prg
 omit h in
 theorem mem_kids {u c : ℕ} : c ∈ kids R prg pch rem u ↔ ChX R prg pch rem u c := by
   classical
-  simp only [kids, mem_filter, mem_range, and_iff_right_iff_imp]
+  simp [kids, mem_filter, mem_range, and_iff_right_iff_imp]
   exact fun hc => hc.1
 
 omit h in
@@ -386,14 +384,14 @@ theorem pigeon {s : Finset ℕ} (f : ℕ → ℕ) (u m D : ℕ) (e : Prop) [Deci
     (∃ c ∈ s, m ≤ D * f c) ∨ (e ∧ m ≤ D * u) := by
   classical
   by_contra hno
-  simp only [not_or, not_exists, not_and, not_le] at hno
+  simp [not_exists, not_le] at hno
   obtain ⟨h1, h2⟩ := hno
-  have hs : ∑ c ∈ s, D * f c ≤ ∑ c ∈ s, m := Finset.sum_le_sum fun c hc => (h1 c hc).le
+  have hs := Finset.sum_le_sum fun c hc => (h1 c hc).le
   rw [← Finset.mul_sum, Finset.sum_const, smul_eq_mul] at hs
   by_cases he : e
   · have h2' := h2 he
     rw [ite_eq_left he] at hcard
-    have : D * m = D * (∑ c ∈ s, f c) + D * u := by rw [← hsum]; ring
+    have : D * m = D * (∑ c ∈ s, f c) + D * u := by grind
     have h3 : D * m < (s.card + 1) * m := by nlinarith
     have h4 : (s.card + 1) * m ≤ D * m := Nat.mul_le_mul_right _ hcard
     omega
@@ -404,7 +402,7 @@ theorem pigeon {s : Finset ℕ} (f : ℕ → ℕ) (u m D : ℕ) (e : Prop) [Deci
       rcases Finset.eq_empty_or_nonempty s with h0 | h0
       · rw [h0, Finset.sum_empty] at hsum; omega
       · exact h0
-    have hs' : ∑ c ∈ s, D * f c < ∑ c ∈ s, m := Finset.sum_lt_sum_of_nonempty hne h1
+    have hs' := Finset.sum_lt_sum_of_nonempty hne h1
     rw [← Finset.mul_sum, Finset.sum_const, smul_eq_mul, hsum] at hs'
     have h4 : s.card * m ≤ D * m := Nat.mul_le_mul_right _ hcard
     omega
@@ -459,42 +457,20 @@ theorem exists_good
     by_cases e : t = v
     · rw [hn_def, e]
     · have := sz_lt h htv e hvR; omega
-  have hcard : (kids R prg pch rem v).card + (if v ≠ t then 1 else 0) ≤ D := by
-    have hd := hdeg v hvR
-    by_cases e : v = t
-    · rw [ite_eq_right (not_not.2 e)]
-      have : 0 ≤ (if v = 0 then 0 else 1) := Nat.zero_le _
-      omega
-    · rw [ite_eq_left e]
-      rw [ite_eq_right (hvt e)] at hd
-      omega
+  have hcard : (kids R prg pch rem v).card + (if v ≠ t then 1 else 0) ≤ D := by grind
   have hsum : ∑ c ∈ kids R prg pch rem v, sz R prg pch rem c +
       (if v ≠ t then n - sz R prg pch rem v else 0) = n - 1 := by
     by_cases e : v = t
-    · rw [ite_eq_right (not_not.2 e), add_zero]
-      rw [e] at hrec ⊢; omega
-    · rw [ite_eq_left e]
-      omega
+    · simp_all
+    · grind
   rcases pigeon (fun c => sz R prg pch rem c) _ (n - 1) D (v ≠ t) hsum hcard
     (fun hh => ite_eq_right hh) (by omega) with
     ⟨c, hc, hc'⟩ | ⟨hne, hu⟩
   · have hc2 := hsmall c hc
     rw [mem_kids] at hc
     refine ⟨c, hc.1, htv.tail hc, ?_, ?_⟩
-    · intro e
-      rw [e] at hc
-      have h4 := h.pos_prg t hc.1 hc.2.1
-      rw [hc.2.2.1] at h4
-      have := (htv.pos_le h hvR).2.1
-      omega
-    · have : min (sz R prg pch rem c) (n - sz R prg pch rem c) = sz R prg pch rem c :=
-        min_eq_left (by omega)
-      rw [this]; exact hc'
-  · rw [ite_eq_left hne] at hu
-    refine ⟨v, hvR, htv, hne, ?_⟩
-    have : min (sz R prg pch rem v) (n - sz R prg pch rem v) = n - sz R prg pch rem v :=
-      min_eq_right (by omega)
-    rw [this]; exact hu
+    all_goals grind
+  · grind
 
 end sep
 

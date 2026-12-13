@@ -87,11 +87,10 @@ theorem run_up (hP : C.P = H.poly Q) {i d : ℕ} (hJ : tJ C i + d ≤ C.m) (hi :
   have hlen := NFLoc.preLen_mono Q.n H (show r + 1 ≤ H.length by omega)
   rw [NFLoc.preLen_length] at hlen
   rw [hrun] at hsucc
-  simp only [NFLoc.itemCnt] at hsucc
+  simp [NFLoc.itemCnt] at hsucc
   -- host index
   have hidx : (C.s + sideE C.m (tJ C (i + d))) % C.P.n = NFLoc.preLen Q.n H r + (t + d) := by
-    rw [sideE_up C hJ, ← Nat.add_assoc, Nat.add_mod, hu, Nat.mod_eq_of_lt (show d < C.P.n by omega)]
-    rw [Nat.mod_eq_of_lt (by omega)]
+    rw [sideE_up C hJ, ← Nat.add_assoc, Nat.add_mod, hu, Nat.mod_eq_of_lt (show d < C.P.n by omega), Nat.mod_eq_of_lt (by omega)]
     omega
   have hpt : (H.pts Q.n)[(C.s + sideE C.m (tJ C (i + d))) % C.P.n]? =
       some (SymPt.vtx ((a + (t + d)) % Q.n)) := by
@@ -118,15 +117,11 @@ theorem run_down (hP : C.P = H.poly Q) {i d : ℕ} (hm : C.m ≤ tJ C i) (hJ : t
   have hlen := NFLoc.preLen_mono Q.n H (show r + 1 ≤ H.length by omega)
   rw [NFLoc.preLen_length] at hlen
   rw [hrun] at hsucc
-  simp only [NFLoc.itemCnt] at hsucc
-  have hkd : d ≤ sideE C.m (tJ C i) := by
-    have := sideE_down C (d := d) hm hJ
-    have hle := Chazelle.Chain.sideE_le (m := C.m) (j := tJ C i) (tJ_lt C i).le
-    unfold sideE at *
-    split_ifs at * <;> omega
+  simp [NFLoc.itemCnt] at hsucc
+  have hkd : d ≤ sideE C.m (tJ C i) := by grind [sideE]
   have hidx : (C.s + sideE C.m (tJ C (i + d))) % C.P.n = NFLoc.preLen Q.n H r + (t - d) := by
     rw [sideE_down C hm hJ]
-    have hpos : 0 < C.P.n := C.n_pos
+    have hpos := C.n_pos
     have e := Nat.div_add_mod (C.s + sideE C.m (tJ C i)) C.P.n
     rw [hu] at e
     have e2 : C.s + (sideE C.m (tJ C i) - d) =
@@ -136,7 +131,7 @@ theorem run_down (hP : C.P = H.poly Q) {i d : ℕ} (hm : C.m ≤ tJ C i) (hJ : t
   have hpt : (H.pts Q.n)[(C.s + sideE C.m (tJ C (i + d))) % C.P.n]? =
       some (SymPt.vtx ((a + (t - d)) % Q.n)) := by
     rw [hidx, NFLoc.pts_getElem? (p := NFLoc.preLen Q.n H r + (t - d)) Q.n H hr (by omega)
-        (by rw [hrun]; simp only [NFLoc.itemCnt]; omega),
+        (by rw [hrun]; simp [NFLoc.itemCnt]; omega),
       hrun, show NFLoc.preLen Q.n H r + (t - d) - NFLoc.preLen Q.n H r = t - d by omega,
       NFLoc.run_pts_getElem? _ _ _ (by omega)]
   rw [show i + d + 6 = (i + d) + 6 by ring, walk_vtx C _ hi,

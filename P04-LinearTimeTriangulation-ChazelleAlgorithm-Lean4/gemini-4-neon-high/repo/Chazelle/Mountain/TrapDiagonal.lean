@@ -116,12 +116,12 @@ theorem exists_diag_index {P : Polygon} (hn : 3 ≤ P.n) {t b : ℕ} (ht : t < P
   rw [succIdx_eq P hb] at h2
   rcases le_or_gt t b with hle | hlt
   · refine ⟨b - t, ?_, ?_, ?_⟩
-    · split_ifs at h1 h2 <;> omega
-    · split_ifs at h1 h2 <;> omega
+    · grind
+    · grind
     · rw [Nat.add_sub_cancel' hle]; exact Nat.mod_eq_of_lt hb
   · refine ⟨b + P.n - t, ?_, ?_, ?_⟩
-    · split_ifs at h1 h2 <;> omega
-    · split_ifs at h1 h2 <;> omega
+    · grind
+    · grind
     · rw [show t + (b + P.n - t) = b + P.n by omega, Nat.add_mod_right]
       exact Nat.mod_eq_of_lt hb
 
@@ -160,19 +160,19 @@ theorem edgeX_le_top (hP : P.Simple) (hq : q ∈ freeRegion P) (hT : IsTrap P q 
   have hfy' : edgeX P j y - edgeX P i y = 0 := hfy
   have hb := hT.bot_lt
   have hzi : ((edgeX P i y, y) : Point) ∈ P.edge i :=
-    hT.mem_edgeL (by show y₁ ≤ y; linarith [hy.1]) (by show y ≤ y₂; exact hy.2.le) rfl
+    hT.mem_edgeL (by grind) (by grind) rfl
   have hzj : ((edgeX P i y, y) : Point) ∈ P.edge j :=
-    hT.mem_edgeR (by show y₁ ≤ y; linarith [hy.1]) (by show y ≤ y₂; exact hy.2.le)
-      (by show edgeX P i y = edgeX P j y; linarith)
+    hT.mem_edgeR (by grind) (by grind)
+      (by grind)
   rcases simple_endpoint_of_mem_two hP hT.hi hT.hj (hT.ne hP hq.1) hzi hzj with hz | hz
   · have h := hT.no_vertex i hT.hi
     rw [← hz] at h
-    exact h (by show y₁ < y; linarith [hy.1]) hy.2 le_rfl
-      (by show edgeX P i y ≤ edgeX P j y; linarith)
+    exact h (by grind) hy.2 le_rfl
+      (by linarith)
   · have h := hT.no_vertex _ (succIdx_lt P hT.hi)
     rw [← hz] at h
-    exact h (by show y₁ < y; linarith [hy.1]) hy.2 le_rfl
-      (by show edgeX P i y ≤ edgeX P j y; linarith)
+    exact h (by grind) hy.2 le_rfl
+      (by linarith)
 
 /-- **The bottom side is not reversed**: `edgeX P i y₁ ≤ edgeX P j y₁`. -/
 theorem edgeX_le_bot (hP : P.Simple) (hq : q ∈ freeRegion P) (hT : IsTrap P q i j y₁ y₂) :
@@ -188,50 +188,40 @@ theorem edgeX_le_bot (hP : P.Simple) (hq : q ∈ freeRegion P) (hT : IsTrap P q 
   have hfy' : edgeX P j y - edgeX P i y = 0 := hfy
   have ht := hT.lt_top
   have hzi : ((edgeX P i y, y) : Point) ∈ P.edge i :=
-    hT.mem_edgeL (by show y₁ ≤ y; exact hy.1.le) (by show y ≤ y₂; linarith [hy.2]) rfl
+    hT.mem_edgeL (by grind) (by grind) rfl
   have hzj : ((edgeX P i y, y) : Point) ∈ P.edge j :=
-    hT.mem_edgeR (by show y₁ ≤ y; exact hy.1.le) (by show y ≤ y₂; linarith [hy.2])
-      (by show edgeX P i y = edgeX P j y; linarith)
+    hT.mem_edgeR (by grind) (by grind)
+      (by grind)
   rcases simple_endpoint_of_mem_two hP hT.hi hT.hj (hT.ne hP hq.1) hzi hzj with hz | hz
   · have h := hT.no_vertex i hT.hi
     rw [← hz] at h
-    exact h hy.1 (by show y < y₂; linarith [hy.2]) le_rfl
-      (by show edgeX P i y ≤ edgeX P j y; linarith)
+    exact h hy.1 (by grind) le_rfl
+      (by linarith)
   · have h := hT.no_vertex _ (succIdx_lt P hT.hi)
     rw [← hz] at h
-    exact h hy.1 (by show y < y₂; linarith [hy.2]) le_rfl
-      (by show edgeX P i y ≤ edgeX P j y; linarith)
+    exact h hy.1 (by grind) le_rfl
+      (by linarith)
 
 /-- Strictly between the two heights, the left side line is strictly left of the right one. -/
 theorem edgeX_lt (hP : P.Simple) (hq : q ∈ freeRegion P) (hT : IsTrap P q i j y₁ y₂) {y : ℝ}
     (h1 : y₁ < y) (h2 : y < y₂) : edgeX P i y < edgeX P j y := by
   have hq' := hT.q_mem hP hq.1
-  have hqlt : edgeX P i q.2 < edgeX P j q.2 := hq'.2.2.1.trans hq'.2.2.2
+  have hqlt := hq'.2.2.1.trans hq'.2.2.2
   have hb := hT.edgeX_le_bot hP hq
   have ht := hT.edgeX_le_top hP hq
-  have h12 := hT.bot_lt
-  have h23 := hT.lt_top
   rcases le_or_gt y q.2 with hle | hlt
   · obtain ⟨l, hl0, hl1, hy⟩ : ∃ l : ℝ, 0 < l ∧ l ≤ 1 ∧ y = (1 - l) * y₁ + l * q.2 := by
       refine ⟨(y - y₁) / (q.2 - y₁), div_pos (by linarith) (by linarith), ?_, ?_⟩
       · rw [div_le_one (by linarith)]; linarith
-      · have hne : q.2 - y₁ ≠ 0 := by linarith
-        field_simp
-        ring
+      · grind
     rw [hy, edgeX_combo P i (by ring), edgeX_combo P j (by ring)]
-    have e1 := mul_nonneg (sub_nonneg.2 hl1) (sub_nonneg.2 hb)
-    have e2 := mul_pos hl0 (sub_pos.2 hqlt)
-    linarith
+    nlinarith
   · obtain ⟨l, hl0, hl1, hy⟩ : ∃ l : ℝ, 0 ≤ l ∧ l < 1 ∧ y = (1 - l) * q.2 + l * y₂ := by
       refine ⟨(y - q.2) / (y₂ - q.2), div_nonneg (by linarith) (by linarith), ?_, ?_⟩
       · rw [div_lt_one (by linarith)]; linarith
-      · have hne : y₂ - q.2 ≠ 0 := by linarith
-        field_simp
-        ring
+      · grind
     rw [hy, edgeX_combo P i (by ring), edgeX_combo P j (by ring)]
-    have e1 := mul_pos (sub_pos.2 hl1) (sub_pos.2 hqlt)
-    have e2 := mul_nonneg hl0 (sub_nonneg.2 ht)
-    linarith
+    nlinarith
 
 /-- The midpoint of the horizontal section at a height strictly between the two heights lies in
 the trapezoid. -/
@@ -343,9 +333,9 @@ theorem not_both_on_left (hP : P.Simple) (hq : q ∈ freeRegion P) (hT : IsTrap 
   have hBy := hT.botVtx_snd hP hq
   have h12 := (hT.bot_lt.trans hT.lt_top).le
   have hTe : P.vtx (topVtx P i j y₂) ∈ P.edge i :=
-    hT.mem_edgeL (by rw [hTy]; exact h12) (by rw [hTy]) (by rw [hTy]; exact hT1)
+    hT.mem_edgeL (by grind) (by rw [hTy]) (by grind)
   have hBe : P.vtx (botVtx P i j y₁) ∈ P.edge i :=
-    hT.mem_edgeL (by rw [hBy]) (by rw [hBy]; exact h12) (by rw [hBy]; exact hB1)
+    hT.mem_edgeL (by rw [hBy]) (by grind) (by grind)
   have hne := hT.topVtx_ne_botVtx hP hq
   have hsucc := succIdx_lt P hT.hi
   rcases eq_endpoint_of_vtx_mem_edge hP ht hT.hi hTe with e1 | e1 <;>
@@ -353,10 +343,10 @@ theorem not_both_on_left (hP : P.Simple) (hq : q ∈ freeRegion P) (hT : IsTrap 
   · exact hne ((simple_vtx_inj hP ht hT.hi e1).trans (simple_vtx_inj hP hb hT.hi e2).symm)
   · have f1 := simple_vtx_inj hP ht hT.hi e1
     have f2 := simple_vtx_inj hP hb hsucc e2
-    exact h1 (by rw [f2, f1])
+    exact h1 (by grind)
   · have f1 := simple_vtx_inj hP ht hsucc e1
     have f2 := simple_vtx_inj hP hb hT.hi e2
-    exact h2 (by rw [f1, f2])
+    exact h2 (by grind)
   · exact hne ((simple_vtx_inj hP ht hsucc e1).trans (simple_vtx_inj hP hb hsucc e2).symm)
 
 /-- If the top and bottom vertices are not adjacent in `P`, they do not both lie on the line
@@ -372,9 +362,9 @@ theorem not_both_on_right (hP : P.Simple) (hq : q ∈ freeRegion P) (hT : IsTrap
   have hBy := hT.botVtx_snd hP hq
   have h12 := (hT.bot_lt.trans hT.lt_top).le
   have hTe : P.vtx (topVtx P i j y₂) ∈ P.edge j :=
-    hT.mem_edgeR (by rw [hTy]; exact h12) (by rw [hTy]) (by rw [hTy]; exact hT1)
+    hT.mem_edgeR (by grind) (by rw [hTy]) (by grind)
   have hBe : P.vtx (botVtx P i j y₁) ∈ P.edge j :=
-    hT.mem_edgeR (by rw [hBy]) (by rw [hBy]; exact h12) (by rw [hBy]; exact hB1)
+    hT.mem_edgeR (by rw [hBy]) (by grind) (by grind)
   have hne := hT.topVtx_ne_botVtx hP hq
   have hsucc := succIdx_lt P hT.hj
   rcases eq_endpoint_of_vtx_mem_edge hP ht hT.hj hTe with e1 | e1 <;>
@@ -382,10 +372,10 @@ theorem not_both_on_right (hP : P.Simple) (hq : q ∈ freeRegion P) (hT : IsTrap
   · exact hne ((simple_vtx_inj hP ht hT.hj e1).trans (simple_vtx_inj hP hb hT.hj e2).symm)
   · have f1 := simple_vtx_inj hP ht hT.hj e1
     have f2 := simple_vtx_inj hP hb hsucc e2
-    exact h1 (by rw [f2, f1])
+    exact h1 (by grind)
   · have f1 := simple_vtx_inj hP ht hsucc e1
     have f2 := simple_vtx_inj hP hb hT.hj e2
-    exact h2 (by rw [f1, f2])
+    exact h2 (by grind)
   · exact hne ((simple_vtx_inj hP ht hsucc e1).trans (simple_vtx_inj hP hb hsucc e2).symm)
 
 /-- **The open diagonal lies in the open trapezoid** when the top and bottom vertices are not
@@ -409,9 +399,7 @@ theorem diag_lerp_mem_trapSet (hP : P.Simple) (hq : q ∈ freeRegion P)
   · show edgeX P i (lerp _ _ s).2 < (lerp _ _ s).1
     rw [edgeX_lerp_snd, lerp_fst, hTy, hBy]
     rcases lt_or_eq_of_le hTi with hlt | heq
-    · have e1 := mul_pos (sub_pos.2 hs1) (sub_pos.2 hlt)
-      have e2 := mul_nonneg hs0.le (sub_nonneg.2 hBi)
-      linarith
+    · nlinarith
     · have hlt' : edgeX P i y₁ < (P.vtx (botVtx P i j y₁)).1 :=
         lt_of_le_of_ne hBi (fun e => hnotL ⟨heq.symm, e.symm⟩)
       have e1 := mul_nonneg (sub_nonneg.2 hs1.le) (sub_nonneg.2 hTi)
@@ -420,9 +408,7 @@ theorem diag_lerp_mem_trapSet (hP : P.Simple) (hq : q ∈ freeRegion P)
   · show (lerp _ _ s).1 < edgeX P j (lerp _ _ s).2
     rw [edgeX_lerp_snd, lerp_fst, hTy, hBy]
     rcases lt_or_eq_of_le hTj with hlt | heq
-    · have e1 := mul_pos (sub_pos.2 hs1) (sub_pos.2 hlt)
-      have e2 := mul_nonneg hs0.le (sub_nonneg.2 hBj)
-      linarith
+    · nlinarith
     · have hlt' : (P.vtx (botVtx P i j y₁)).1 < edgeX P j y₁ :=
         lt_of_le_of_ne hBj (fun e => hnotR ⟨heq, e⟩)
       have e1 := mul_nonneg (sub_nonneg.2 hs1.le) (sub_nonneg.2 hTj)
@@ -440,8 +426,8 @@ theorem diag_segment_cases (hP : P.Simple) (hq : q ∈ freeRegion P) (hT : IsTra
   rcases hs0.lt_or_eq with hs0 | rfl
   · rcases hs1.lt_or_eq with hs1 | rfl
     · exact Or.inr (Or.inr (hT.diag_lerp_mem_trapSet hP hq h1 h2 hs0 hs1))
-    · exact Or.inr (Or.inl (lerp_one _ _))
-  · exact Or.inl (lerp_zero _ _)
+    · simp_all
+  · simp_all
 
 /-- **The diagonal lemma.**  If the top and bottom vertices of a trapezoid are not adjacent in
 `P`, the segment between them is an interior diagonal: `IsDiagonal P s L` with
@@ -455,7 +441,7 @@ theorem exists_isDiagonal (hP : P.Simple) (hq : q ∈ freeRegion P) (hT : IsTrap
   have hb := hT.botVtx_lt hP hq
   have hne := hT.topVtx_ne_botVtx hP hq
   obtain ⟨L, hL2, hLn, hsL⟩ := exists_diag_index (simple_three_le hP) ht hb hne h1 h2
-  have hs : topVtx P i j y₂ % P.n = topVtx P i j y₂ := Nat.mod_eq_of_lt ht
+  have hs := Nat.mod_eq_of_lt ht
   refine ⟨topVtx P i j y₂, L, ⟨hL2, hLn, ?_⟩, hs, hsL, ?_⟩
   · rw [hs, hsL]
     intro p hp hpT hpB
@@ -535,13 +521,13 @@ theorem left_le_of_subset (hP : P.Simple) (hq : q ∈ freeRegion P) (hT : IsTrap
     have hij := hT.edgeX_lt hP hq hy.1 hy.2
     have hmin1 := min_le_left (edgeX P i' y) (edgeX P j y)
     have hmin2 := min_le_right (edgeX P i' y) (edgeX P j y)
-    have hlt2 : edgeX P i y < min (edgeX P i' y) (edgeX P j y) := lt_min hlt hij
+    have hlt2 := lt_min hlt hij
     have hp : (((edgeX P i y + min (edgeX P i' y) (edgeX P j y)) / 2, y) : Point) ∈
         trapSet P i j y₁ y₂ :=
       ⟨hy.1, hy.2,
         by show edgeX P i y < (edgeX P i y + min (edgeX P i' y) (edgeX P j y)) / 2; linarith,
         by show (edgeX P i y + min (edgeX P i' y) (edgeX P j y)) / 2 < edgeX P j y; linarith⟩
-    have h2 : edgeX P i' y < (edgeX P i y + min (edgeX P i' y) (edgeX P j y)) / 2 :=
+    have h2 :=
       (hsub hp).2.2.1
     linarith
   have hcl := (isClosed_le (continuous_edgeX P i') (continuous_edgeX P i)).closure_subset_iff.2
@@ -562,13 +548,13 @@ theorem right_le_of_subset (hP : P.Simple) (hq : q ∈ freeRegion P) (hT : IsTra
     have hij := hT.edgeX_lt hP hq hy.1 hy.2
     have hmax1 := le_max_left (edgeX P i y) (edgeX P j' y)
     have hmax2 := le_max_right (edgeX P i y) (edgeX P j' y)
-    have hlt2 : max (edgeX P i y) (edgeX P j' y) < edgeX P j y := max_lt hij hlt
+    have hlt2 := max_lt hij hlt
     have hp : (((max (edgeX P i y) (edgeX P j' y) + edgeX P j y) / 2, y) : Point) ∈
         trapSet P i j y₁ y₂ :=
       ⟨hy.1, hy.2,
         by show edgeX P i y < (max (edgeX P i y) (edgeX P j' y) + edgeX P j y) / 2; linarith,
         by show (max (edgeX P i y) (edgeX P j' y) + edgeX P j y) / 2 < edgeX P j y; linarith⟩
-    have h2 : (max (edgeX P i y) (edgeX P j' y) + edgeX P j y) / 2 < edgeX P j' y :=
+    have h2 :=
       (hsub hp).2.2.2
     linarith
   have hcl := (isClosed_le (continuous_edgeX P j) (continuous_edgeX P j')).closure_subset_iff.2
@@ -582,28 +568,28 @@ theorem topVtx_eq_of_trapSet_eq (hP : P.Simple) (hq : q ∈ freeRegion P)
     (hT : IsTrap P q i j y₁ y₂) {q' : Point} {i' j' : ℕ} {y₁' y₂' : ℝ} (hq' : q' ∈ freeRegion P)
     (hT' : IsTrap P q' i' j' y₁' y₂') (h : trapSet P i j y₁ y₂ = trapSet P i' j' y₁' y₂') :
     topVtx P i j y₂ = topVtx P i' j' y₂' ∧ botVtx P i j y₁ = botVtx P i' j' y₁' := by
-  have hsub : trapSet P i j y₁ y₂ ⊆ trapSet P i' j' y₁' y₂' := h.subset
-  have hsub' : trapSet P i' j' y₁' y₂' ⊆ trapSet P i j y₁ y₂ := h.symm.subset
-  have hy2 : y₂ = y₂' :=
+  have hsub := h.subset
+  have hsub' := h.symm.subset
+  have hy2 :=
     le_antisymm (hT.top_le_of_subset hP hq hT' hsub) (hT'.top_le_of_subset hP hq' hT hsub')
-  have hy1 : y₁ = y₁' :=
+  have hy1 :=
     le_antisymm (hT'.bot_le_of_subset hP hq' hT hsub') (hT.bot_le_of_subset hP hq hT' hsub)
   have h12 := (hT.bot_lt.trans hT.lt_top).le
   have h12' := (hT'.bot_lt.trans hT'.lt_top).le
   have hI2 : y₂ ∈ Icc y₁ y₂ := ⟨h12, le_rfl⟩
-  have hI2' : y₂ ∈ Icc y₁' y₂' := by rw [hy2]; exact ⟨h12', le_rfl⟩
+  have hI2' : y₂ ∈ Icc y₁' y₂' := by simp_all
   have hI1 : y₁ ∈ Icc y₁ y₂ := ⟨le_rfl, h12⟩
-  have hI1' : y₁ ∈ Icc y₁' y₂' := by rw [hy1]; exact ⟨le_rfl, h12'⟩
-  have hi2 : edgeX P i y₂ = edgeX P i' y₂ :=
+  have hI1' : y₁ ∈ Icc y₁' y₂' := by simp_all
+  have hi2 :=
     le_antisymm (hT'.left_le_of_subset hP hq' hT hsub' y₂ hI2')
       (hT.left_le_of_subset hP hq hT' hsub y₂ hI2)
-  have hj2 : edgeX P j y₂ = edgeX P j' y₂ :=
+  have hj2 :=
     le_antisymm (hT.right_le_of_subset hP hq hT' hsub y₂ hI2)
       (hT'.right_le_of_subset hP hq' hT hsub' y₂ hI2')
-  have hi1 : edgeX P i y₁ = edgeX P i' y₁ :=
+  have hi1 :=
     le_antisymm (hT'.left_le_of_subset hP hq' hT hsub' y₁ hI1')
       (hT.left_le_of_subset hP hq hT' hsub y₁ hI1)
-  have hj1 : edgeX P j y₁ = edgeX P j' y₁ :=
+  have hj1 :=
     le_antisymm (hT.right_le_of_subset hP hq hT' hsub y₁ hI1)
       (hT'.right_le_of_subset hP hq' hT hsub' y₁ hI1')
   have hS2 : sideVtxSet P i j y₂ = sideVtxSet P i' j' y₂' := by

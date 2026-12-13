@@ -40,30 +40,21 @@ theorem sector_horiz {a v b : Point} {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) (hb :
   obtain ⟨a1, a2⟩ := a
   obtain ⟨v1, v2⟩ := v
   simp only [sideCross, sideDot, Prod.fst_sub, Prod.snd_sub, ne_eq] at hb ha ⊢
-  have hB : b2 - v2 ≠ 0 := sub_ne_zero.2 hb
-  have hA : a2 - v2 ≠ 0 := sub_ne_zero.2 ha
+  have hB := sub_ne_zero.2 hb
+  have hA := sub_ne_zero.2 ha
   set B1 := b1 - v1
   set B2 := b2 - v2
   set A1 := a1 - v1
   set A2 := a2 - v2
   have hS : 0 < A1 ^ 2 + A2 ^ 2 := by positivity
   have hA2 : 0 < A2 ^ 2 := by positivity
-  have hBA : B2 * A2 ≠ 0 := mul_ne_zero hB hA
+  have hBA := mul_ne_zero hB hA
   rcases lt_trichotomy (B1 * A2 - B2 * A1) 0 with hd | hd | hd
   · -- reflex
-    constructor
-    · rintro (⟨h1, -⟩ | ⟨-, h2⟩ | ⟨h1, -⟩ | ⟨h1, -⟩)
-      · linarith
-      · exact Or.inr ⟨by linarith, h2⟩
-      · linarith
-      · linarith
-    · rintro (⟨h1, -⟩ | ⟨-, h2⟩)
-      · linarith
-      · exact Or.inr (Or.inl ⟨hd, h2⟩)
+    grind
   · -- collinear
     have hcol : B1 * A2 = B2 * A1 := by linarith
-    have hdot : (B1 * A1 + B2 * A2) * A2 ^ 2 = B2 * A2 * (A1 ^ 2 + A2 ^ 2) := by
-      linear_combination (A1 * A2) * hcol
+    have hdot : (B1 * A1 + B2 * A2) * A2 ^ 2 = B2 * A2 * (A1 ^ 2 + A2 ^ 2) := by grind
     have hdpos : 0 < B1 * A1 + B2 * A2 ↔ 0 < B2 * A2 := by
       constructor
       · intro h; have := mul_pos h hA2; rw [hdot] at this
@@ -87,7 +78,7 @@ theorem sector_horiz {a v b : Point} {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) (hb :
       · rintro (⟨h1, -⟩ | ⟨h1, -⟩ | ⟨-, -, h3⟩ | ⟨-, h2, -⟩)
         · linarith
         · linarith
-        · exact Or.inr ⟨by linarith, Or.inl h3⟩
+        · simp_all
         · refine Or.inr ⟨by linarith, ?_⟩
           have hp := hdpos.1 h2
           rcases lt_or_gt_of_ne hB with hb' | hb' <;> rcases lt_or_gt_of_ne hA with ha' | ha' <;>
@@ -98,18 +89,9 @@ theorem sector_horiz {a v b : Point} {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) (hb :
           · refine Or.inr (Or.inr (Or.inl ⟨by linarith, hdneg.2 hn, ?_⟩))
             rcases lt_or_gt_of_ne hB with hb' | hb' <;> rcases lt_or_gt_of_ne hA with ha' | ha' <;>
               rcases h2 with h2 | h2 <;> first | linarith | nlinarith
-          · refine Or.inr (Or.inr (Or.inr ⟨by linarith, hdpos.2 hp, Or.inl ?_⟩))
-            intro h; apply hB; linarith
+          · simp_all
   · -- convex
-    constructor
-    · rintro (⟨-, h2, h3⟩ | ⟨h1, -⟩ | ⟨h1, -⟩ | ⟨h1, -⟩)
-      · exact Or.inl ⟨hd, h2, h3⟩
-      · linarith
-      · linarith
-      · linarith
-    · rintro (⟨-, h2, h3⟩ | ⟨h1, -⟩)
-      · exact Or.inl ⟨hd, h2, h3⟩
-      · exact absurd hd h1
+    grind
 
 
 /-- **Inside a walk edge** the sector test is the turn from the edge. -/
@@ -119,8 +101,7 @@ theorem left_inside_iff {M : Model} {P : Polygon} {x : WPos} {σb : ℕ}
   unfold LeftB TurnNB
   have hne := SweepPrim.ne_of_param_pos h0
   rw [SweepPrim.pos_eq_sidePt, SweepPrim.sideLeft_interior h0 h1 hne]
-  unfold sideCross
-  simp only [Prod.fst_sub, Prod.snd_sub]
+  simp [sideCross, Prod.fst_sub, Prod.snd_sub]
   constructor <;> intro h <;> linarith
 
 /-- **At a walk vertex** whose neighbours are at other heights the sector test is decided by the

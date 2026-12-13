@@ -56,7 +56,6 @@ def qvFin (P : Polygon) (m₀ : ℕ → ℕ) (D NB A K POS FL LAB DL nD ORD RK C
 def hdrVals (D NB γ E A POS FL LAB DL nD ORD RK CH K MD TB L μ : ℕ) : List ℕ :=
   [D, NB, γ, E, A, POS, FL, LAB, DL, nD, ORD, RK, CH, K, MD, TB, L, μ]
 
-set_option maxHeartbeats 16000000 in
 /-- **The structure from the memory facts.** -/
 theorem qat_of {P : Polygon} {m m₀ : ℕ → ℕ} {A₀ D NB γ O E : ℕ} {H : Host} {C : Chain}
     {N : NF} {B : BookData} {k POS FL LAB DL nD ORD RK CH MD TB L : ℕ} {Vc : QV}
@@ -93,18 +92,18 @@ theorem qat_of {P : Polygon} {m m₀ : ℕ → ℕ} {A₀ D NB γ O E : ℕ} {H 
   have hsimp : C.P.Simple := by rw [hCQ]; exact (shearInvariance (epsOf P) P).1 hG.1
   have hA0 := arcs_pos hsimp hN
   obtain ⟨hNB7, hABb, hSBb⟩ := NFLoc.nfWithin_bounds hNFw hN hA0
-  have hNB11 : NB + 11 < A₀ := NFLoc.robust_addr (fun m' hm' => (hNFw m' hm').2.2.2.2.1)
+  have hNB11 := NFLoc.robust_addr (fun m' hm' => (hNFw m' hm').2.2.2.2.1)
   obtain ⟨hDA, hall⟩ := hwf
   obtain ⟨hHl, hHwf, hHb, hCs⟩ := hall H C hD
   have hOE : O + 18 ≤ E := by omega
   have hA₀O : A₀ ≤ O := by omega
   have ag0 : ∀ a, a < A₀ → m'' a = m₀ a := fun a ha => by rw [hm'' a (by omega), hagree a ha]
   have agE : ∀ a, a < O → m'' a = m a := fun a ha => hm'' a (by omega)
-  have hNF'' : NFAt m'' NB N := hNFw m'' ag0
-  have hD'' : ChainDescAt m'' D (Qof P) H C := chainDescAt_agree hD hDA hHb ag0
-  set A := N.arcs.length with hAdef
-  set K := N.chords.length with hKdef
-  set V := qvFin P m₀ D NB A K POS FL LAB DL nD ORD RK CH MD TB L with hV
+  have hNF'' := hNFw m'' ag0
+  have hD'' := chainDescAt_agree hD hDA hHb ag0
+  set A := N.arcs.length
+  set K := N.chords.length
+  set V := qvFin P m₀ D NB A K POS FL LAB DL nD ORD RK CH MD TB L
   have hVA : V.A = A := rfl
   have hVK : V.K = K := rfl
   have hVL : V.L = L := rfl
@@ -116,7 +115,7 @@ theorem qat_of {P : Polygon} {m m₀ : ℕ → ℕ} {A₀ D NB γ O E : ℕ} {H 
     have h1 : Robust A₀ m₀ fun m' => m' (m' (NB + 3) + (5 * i + 4)) = (N.chord i).dn :=
       fun m' hm' => by
         have := ((hNFw m' hm').2.2.2.2.2.1 i hi).2.2.2.2
-        simpa only [Nat.add_assoc] using this
+        simpa [Nat.add_assoc] using this
     have := (NFLoc.robust_addr2 h1).2; omega
   refine ⟨V, H, C, N, B, k, ?_⟩
   exact
@@ -158,14 +157,14 @@ theorem qat_of {P : Polygon} {m m₀ : ℕ → ℕ} {A₀ D NB γ O E : ℕ} {H 
       nSB := by show m'' (NB + 6) = m₀ (NB + 6); exact ag0 _ (by omega)
       nLB := by show m'' (NB + 7) = m₀ (NB + 7); exact ag0 _ (by omega)
       nf := by show NFAt m'' NB N; exact hNF''
-      canon := by rw [hh 2 (by norm_num)]; exact hcan
+      canon := by rwa [hh 2 (by norm_num)]
       hA := rfl
       hK := rfl
       regs := fun r hr => by
         have h1 : Robust A₀ m₀ fun m' => m' (m' (NB + 5) + (5 * r + 4)) = (N.region r).wt :=
           fun m' hm' => by
             have := ((hNFw m' hm').2.2.2.2.2.2.2.1 r hr).2.2.1
-            simpa only [Nat.add_assoc] using this
+            simpa [Nat.add_assoc] using this
         obtain ⟨h5, h54⟩ := NFLoc.robust_addr2 h1
         refine ⟨by show m₀ (NB + 5) + 5 * r + 4 < E; omega, fun t ht => ?_⟩
         show m₀ (NB + 7) + m'' (m₀ (NB + 5) + 5 * r + 1) + t < E
@@ -178,7 +177,7 @@ theorem qat_of {P : Polygon} {m m₀ : ℕ → ℕ} {A₀ D NB γ O E : ℕ} {H 
               m₀ (NB + 7) + m₀ (m₀ (NB + 5) + 5 * r + 1) + t
             rw [hm' (NB + 7) (by omega), hm' (NB + 5) (by omega), hm' _ (by omega)])
           (fun m' hm' => ((hNFw m' hm').2.2.2.2.2.2.2.1 r hr).2.2.2.1 t ht)
-        have h' : m₀ (NB + 7) + m₀ (m₀ (NB + 5) + 5 * r + 1) + t < A₀ := this
+        have h' := this
         omega
       pos := fun j hj => by
         rw [hVA] at hj

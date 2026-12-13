@@ -80,12 +80,10 @@ theorem beforeFaces_of_inArc {F : Set (Set Point)} {U : Set Point} {a b : ℝ}
       fun _ s hs0 hs1 => ?_⟩
     have h1 := min_le_left 1 ((M.W.n : ℝ) - a)
     have h2 := min_le_right 1 ((M.W.n : ℝ) - a)
-    have e : (0 + M.W.n - 1) % M.W.n = M.W.n - 1 := by
-      rw [Nat.zero_add]; exact Nat.mod_eq_of_lt (by omega)
+    have e : (0 + M.W.n - 1) % M.W.n = M.W.n - 1 := by simp_all
     rw [e]
     refine harc.2.2.2.2.2.2 (M.W.n - 1) (1 - s) (by omega) (by linarith) (by linarith) ?_
-    have e2 : ((M.W.n - 1 : ℕ) : ℝ) + (1 - s) = (M.W.n : ℝ) - s := by
-      rw [Nat.cast_sub (by omega)]; push_cast; ring
+    have e2 : ((M.W.n - 1 : ℕ) : ℝ) + (1 - s) = (M.W.n : ℝ) - s := by simp_all
     rw [e2]
     unfold sideInArc
     rw [ite_eq_right hb]
@@ -95,10 +93,8 @@ theorem beforeFaces_of_inArc {F : Set (Set Point)} {U : Set Point} {a b : ℝ}
     have h2 := min_le_right δ 1
     rw [prev_mod hp hp1]
     refine harc.2.2.2.2.2.2 (p - 1) (1 - s) (by omega) (by linarith) (by linarith) ?_
-    have e2 : ((p - 1 : ℕ) : ℝ) + (1 - s) = (p : ℝ) - s := by
-      rw [Nat.cast_sub hp1]; push_cast; ring
-    rw [e2]
-    exact (h s hs0 (by linarith)).1
+    have e2 : ((p - 1 : ℕ) : ℝ) + (1 - s) = (p : ℝ) - s := by simp_all
+    simp_all
 
 /-- **The empty family**: the region of any arc is faced at every position inside a walk edge. -/
 theorem faces_of_empty {F : Set (Set Point)} {U : Set Point} {a b : ℝ} (harc : M.IsArc F U a b)
@@ -110,10 +106,7 @@ theorem faces_of_empty {F : Set (Set Point)} {U : Set Point} {a b : ℝ} (harc :
   refine harc.2.2.2.2.2.2 p t hp ht0 ht1 ?_
   rw [hab.1, hab.2]
   unfold sideInArc
-  rw [ite_eq_right (lt_irrefl 0)]
-  left
-  have : (0 : ℝ) ≤ p := Nat.cast_nonneg p
-  linarith
+  grind
 
 theorem afterFaces_of_empty {F : Set (Set Point)} {U : Set Point} {a b : ℝ}
     (harc : M.IsArc F U a b) (hF : F = ∅) {p : ℕ} (hp : p < M.W.n) : AfterFaces M p 0 U :=
@@ -139,7 +132,7 @@ theorem key_eq_nat_iff {Q : Polygon} {n : ℕ} {x : WPos} (hx : ProperPos M Q n 
     have e2 : fe < x.edge + 1 := by exact_mod_cast h2
     have he : x.edge = fe := by omega
     refine ⟨he, ?_⟩
-    have hpar : M.param Q x = 0 := by rw [he] at hk; linarith
+    have hpar : M.param Q x = 0 := by simp_all
     unfold Restore.normOf; rw [ite_eq_left hpar]
   · rintro ⟨he, hh⟩
     have hpar : M.param Q x = 0 := by
@@ -204,7 +197,7 @@ theorem face_after_eq (hE : ek (chainModel C) (Qof P) N j = fe) :
   obtain ⟨-, harcN⟩ := arc_regOf hN (OracleQ.succP_lt hj)
   by_cases hF : N.F (chainModel C) (Qof P) = ∅
   · exact afterFaces_of_empty harcN hF hfe
-  have hne : (N.F (chainModel C) (Qof P)).Nonempty := Set.nonempty_iff_ne_empty.2 hF
+  have hne := Set.nonempty_iff_ne_empty.2 hF
   have hGM : GoodModel (chainModel C) := Or.inl ⟨C, hP, rfl⟩
   obtain ⟨-, hce, -, -⟩ := OracleQ.arc_facts hN hne hj
   rw [hE] at hce
@@ -237,7 +230,7 @@ theorem face_after_ne (_hP : C.P.Simple) (hN : IsNF (chainModel C) (Qof P) N)
   obtain ⟨-, harc⟩ := arc_regOf hN hj
   by_cases hF : N.F (chainModel C) (Qof P) = ∅
   · exact afterFaces_of_empty harc hF hfe
-  have hne : (N.F (chainModel C) (Qof P)).Nonempty := Set.nonempty_iff_ne_empty.2 hF
+  have hne := Set.nonempty_iff_ne_empty.2 hF
   by_cases hc : (chainModel C).IsCut (N.F (chainModel C) (Qof P)) fe
   · rcases hl2 hc with hs | he
     · obtain ⟨-, -, hne', -⟩ := OracleQ.arc_facts hN hne hj
@@ -257,7 +250,7 @@ theorem face_before_eq (hS : sk (chainModel C) (Qof P) N j = fe) :
   obtain ⟨-, harcP⟩ := arc_regOf hN (OracleQ.predP_lt hj)
   by_cases hF : N.F (chainModel C) (Qof P) = ∅
   · exact beforeFaces_of_empty harcP hF hfe
-  have hne : (N.F (chainModel C) (Qof P)).Nonempty := Set.nonempty_iff_ne_empty.2 hF
+  have hne := Set.nonempty_iff_ne_empty.2 hF
   have hGM : GoodModel (chainModel C) := Or.inl ⟨C, hP, rfl⟩
   have hM := walkAx_chainModel hP
   have h1 := one_le_of_arc_end hP hN hne hj (Or.inl hS)
@@ -286,7 +279,7 @@ theorem face_before_ne (hS : sk (chainModel C) (Qof P) N j ≠ fe) :
   obtain ⟨-, harc⟩ := arc_regOf hN hj
   by_cases hF : N.F (chainModel C) (Qof P) = ∅
   · exact beforeFaces_of_empty harc hF hfe
-  have hne : (N.F (chainModel C) (Qof P)).Nonempty := Set.nonempty_iff_ne_empty.2 hF
+  have hne := Set.nonempty_iff_ne_empty.2 hF
   by_cases hc : (chainModel C).IsCut (N.F (chainModel C) (Qof P)) fe
   · rcases hl2 hc with hs | he
     · exact absurd hs hS

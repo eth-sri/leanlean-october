@@ -57,26 +57,14 @@ theorem stopRecs_congr {m m' : ℕ → ℕ} {A : ℕ} {rs : List (ℕ × ℕ × 
     StopRecsAt m' A rs := by
   intro i hi
   obtain ⟨a1, a2, a3, a4, a5⟩ := h i hi
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · rw [hm _ (by omega)]; exact a1
-  · rw [hm _ (by omega)]; exact a2
-  · rw [hm _ (by omega)]; exact a3
-  · rw [hm _ (by omega)]; exact a4
-  · rw [hm _ (by omega)]; exact a5
+  grind
 
 theorem logRecs_congr {m m' : ℕ → ℕ} {A : ℕ} {ls : List (ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ)}
     (h : LogRecsAt m A ls) (hm : ∀ a, a < A + 7 * ls.length → m' a = m a) :
     LogRecsAt m' A ls := by
   intro i hi
   obtain ⟨a1, a2, a3, a4, a5, a6, a7⟩ := h i hi
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [hm _ (by omega)]; exact a1
-  · rw [hm _ (by omega)]; exact a2
-  · rw [hm _ (by omega)]; exact a3
-  · rw [hm _ (by omega)]; exact a4
-  · rw [hm _ (by omega)]; exact a5
-  · rw [hm _ (by omega)]; exact a6
-  · rw [hm _ (by omega)]; exact a7
+  grind
 
 /-- **`OD` is local.** -/
 theorem OD.congr {P : Polygon} {J : Merge.Junction} {N : NF} {m m' : ℕ → ℕ}
@@ -84,10 +72,7 @@ theorem OD.congr {P : Polygon} {J : Merge.Junction} {N : NF} {m m' : ℕ → ℕ
     (h : OD P J N m AS S AL E AT rs ls) {A₀ : ℕ} (hm : ∀ a, a < A₀ → m' a = m a)
     (hS : AS + 5 * S ≤ A₀) (hE : AL + 7 * E ≤ A₀) (hT : AT + 3 * (2 * N.nChords) ≤ A₀) :
     OD P J N m' AS S AL E AT rs ls := by
-  have ht : ∀ j, j < 2 * N.nChords → tabOf J (Qof P) m' AT j = tabOf J (Qof P) m AT j := by
-    intro j hj
-    unfold tabOf
-    rw [hm _ (by omega), hm (AT + 3 * j + 1) (by omega), hm (AT + 3 * j + 2) (by omega)]
+  have ht : ∀ j, j < 2 * N.nChords → tabOf J (Qof P) m' AT j = tabOf J (Qof P) m AT j := by grind [tabOf]
   refine ⟨h.rl, stopRecs_congr h.rr (fun a ha => hm a (by rw [h.rl] at ha; omega)), h.rok, h.rw,
     h.ll, logRecs_congr h.lr (fun a ha => hm a (by rw [h.ll] at ha; omega)), h.lok, h.lw,
     fun j hj => ?_, fun j hj => ?_⟩
@@ -102,7 +87,7 @@ variable {P : Polygon} {J : Merge.Junction} {N : NF} {m : ℕ → ℕ} {AS S AL 
 
 theorem OD.logW (h : OD P J N m AS S AL E AT rs ls) {j : ℕ} (hj : j < E) :
     PosW P J (m (AL + 7 * j)) (m (AL + 7 * j + 1)) := by
-  have hj' : j < ls.length := by rw [h.ll]; exact hj
+  have hj' : j < ls.length := by rwa [h.ll]
   obtain ⟨a1, a2, -⟩ := h.lr j hj'
   rw [a1, a2, List.getD_eq_getElem _ _ hj']
   exact h.lw _ (List.getElem_mem _)
@@ -110,7 +95,7 @@ theorem OD.logW (h : OD P J N m AS S AL E AT rs ls) {j : ℕ} (hj : j < E) :
 theorem OD.stopR (h : OD P J N m AS S AL E AT rs ls) {x : ℕ} (hx : x < S) :
     PosW P J (m (AS + 5 * x)) (m (AS + 5 * x + 1)) ∧ m (AS + 5 * x + 2) ≤ 2 ∧
       m (AS + 5 * x + 4) ≤ 1 ∧ (m (AS + 5 * x + 2) = 1 → m (AS + 5 * x + 3) < N.nChords) := by
-  have hx' : x < rs.length := by rw [h.rl]; exact hx
+  have hx' : x < rs.length := by rwa [h.rl]
   obtain ⟨a1, a2, a3, a4, a5⟩ := h.rr x hx'
   rw [a1, a2, a3, a4, a5, List.getD_eq_getElem _ _ hx']
   exact h.rw _ (List.getElem_mem _)
@@ -130,8 +115,8 @@ theorem stop_step (h : OD P J N m AS S AL E AT rs ls) (hP : J.P.Simple)
         (chainModel J.whole).param (Qof P) ⟨m (AS + 5 * x), m (AS + 5 * x + 1)⟩ ∧
       SlotVal P J (stopPos P J N (m (AS + 5 * x + 2)) (m (AS + 5 * x + 3)) (m (AS + 5 * x + 4)))
         (sOf (m (AS + 5 * x + 4))) (logPt P J m AL t) := by
-  have hx' : x < rs.length := by rw [h.rl]; exact hx
-  set r := rs[x] with hr
+  have hx' : x < rs.length := by rwa [h.rl]
+  set r := rs[x]
   have hmem : r ∈ rs := List.getElem_mem _
   obtain ⟨a1, a2, a3, a4, a5⟩ := h.rr x hx'
   rw [List.getD_eq_getElem _ _ hx'] at a1 a2 a3 a4 a5
@@ -153,8 +138,7 @@ theorem stop_step (h : OD P J N m AS S AL E AT rs ls) (hP : J.P.Simple)
     rw [e2, ← a1, ← a2]
     show sidePt _ (m (AL + 7 * t)) _ = _
     rw [e1]
-  rw [hpt]
-  exact hc
+  rwa [hpt]
 
 /-- **The regular endpoint queries** by an index test on the normalised end position. -/
 theorem valid_test (hP : J.P.Simple) (hN : IsNF (chainModel J.right) (Qof P) N) {k s : ℕ}
@@ -168,8 +152,7 @@ theorem valid_test (hP : J.P.Simple) (hN : IsNF (chainModel J.right) (Qof P) N) 
   have hv := valid_iff J hP (Qof P)
     (x := ⟨(endPos N k s).edge, nhgt (chainModel J.right) (Qof P) (endPos N k s)⟩) f1 f2.1 f2.2.1 f4
   unfold ValidO
-  rw [← f3]
-  exact hv
+  rwa [← f3]
 
 /-- **A regular table entry with flag `1`**: the answer `t` of the search for its position is a
 log record with that key, and the normalised end position is a good slot content for it. -/
@@ -186,7 +169,7 @@ theorem tab_step (h : OD P J N m AS S AL E AT rs ls) (hN : IsNF (chainModel J.ri
           ⟨m (AT + 3 * (2 * k + s) + 1), m (AT + 3 * (2 * k + s) + 2)⟩ ∧
       SlotVal P J ⟨(endPos N k s).edge, nhgt (chainModel J.right) (Qof P) (endPos N k s)⟩ s
         (logPt P J m AL t) := by
-  set j := 2 * k + s with hjdef
+  set j := 2 * k + s
   have hj : j < 2 * N.nChords := by omega
   obtain ⟨hon, hsh, htop⟩ := hv
   have hTj : tabOf J (Qof P) m AT j =
@@ -203,12 +186,7 @@ theorem tab_step (h : OD P J N m AS S AL E AT rs ls) (hN : IsNF (chainModel J.ri
   obtain ⟨f1, f2, f3, -⟩ := endPos_facts hN hk hs
   refine ⟨f1, f2, ?_⟩
   rw [f3]
-  have hd : dS s = endDir j := by
-    unfold dS endDir
-    rcases Nat.le_one_iff_eq_zero_or_eq_one.1 hs with rfl | rfl
-    · simp [hjdef]
-    · have : (2 * k + 1) % 2 = 1 := by omega
-      simp [hjdef, this]
+  have hd : dS s = endDir j := by grind [dS, endDir]
   rw [hd]
   have hpt : logPt P J m AL t = sidePt (chainModel J.whole).W (m (AT + 3 * j + 1))
       ((chainModel J.whole).param (Qof P) ⟨m (AT + 3 * j + 1), m (AT + 3 * j + 2)⟩) := by
@@ -216,8 +194,7 @@ theorem tab_step (h : OD P J N m AS S AL E AT rs ls) (hN : IsNF (chainModel J.ri
     rw [e2]
     show sidePt _ (m (AL + 7 * t)) _ = _
     rw [e1]
-  rw [hpt]
-  exact hc
+  rwa [hpt]
 
 end steps
 
@@ -244,8 +221,7 @@ theorem SInv.zero {P : Polygon} {J : Merge.Junction} {N : NF} {AS AL E AT B : �
     fun j hj => absurd hj (Nat.not_lt_zero _)⟩
   have h0 : m (slotA B i s) = 0 := hz _ (by unfold slotA; omega) (by unfold slotA; omega)
   unfold SlotOK
-  rw [h0]
-  exact ⟨Nat.zero_le _, fun h => absurd h (by norm_num)⟩
+  omega
 
 /-- **The invariant is local** below the end of the slot table. -/
 theorem SInv.congr {P : Polygon} {J : Merge.Junction} {N : NF} {AS AL E AT B : ℕ}
@@ -266,10 +242,10 @@ theorem SInv.congr {P : Polygon} {J : Merge.Junction} {N : NF} {AS AL E AT B : �
     exact h1 i hi s hs
   · obtain ⟨i, hi, e1, e2, e3⟩ := h2 y hy
     refine ⟨i, hi, ?_, ?_, ?_⟩
-    · rw [hL0 i hi, hm (AS + 5 * y) (by omega), e1]
-    · rw [hL i hi, hm (AS + 5 * y) (by omega), hm (AS + 5 * y + 1) (by omega), e2]
+    · grind
+    · grind
     · rw [hm (AS + 5 * y + 4) (by omega), hB0 i hi _ (ini_sOf_le _), e3]
-  · have hf' : m (AT + 3 * j) = 1 := by rw [← hm _ (by omega)]; exact hf
+  · have hf' : m (AT + 3 * j) = 1 := by rwa [← hm _ (by omega)]
     obtain ⟨i, hi, e1, e2, e3⟩ := h3 j hj hv hf'
     refine ⟨i, hi, ?_, ?_, ?_⟩
     · rw [hL0 i hi, hm (AT + 3 * j + 1) (by omega), e1]
@@ -290,7 +266,7 @@ theorem SInv.store {P : Polygon} {J : Merge.Junction} {N : NF} {AS AL E AT B : �
     intro i hi s' hs' hf
     by_cases hit : i = t ∧ s' = s
     · obtain ⟨rfl, rfl⟩ := hit; exact slotW_flag
-    · rw [slotW_other (by simpa using slot_sep (d := 0) hs' hs (by norm_num) hit)]; exact hf
+    · rwa [slotW_other (by simpa using slot_sep (d := 0) hs' hs (by norm_num) hit)]
   have hL : ∀ i, i < E → logPos (slotW m B t s e h) AL i = logPos m AL i := fun i hi => by
     unfold logPos; rw [hlow _ (by omega), hlow (AL + 7 * i + 1) (by omega)]
   have hL0 : ∀ i, i < E → slotW m B t s e h (AL + 7 * i) = m (AL + 7 * i) :=
@@ -298,10 +274,10 @@ theorem SInv.store {P : Polygon} {J : Merge.Junction} {N : NF} {AS AL E AT B : �
   refine ⟨⟨slotOK_store hE ht hs h1 hv, fun y hy => ?_, fun j hj hv' hf => ?_⟩, slotW_flag⟩
   · obtain ⟨i, hi, e1, e2, e3⟩ := h2 y hy
     refine ⟨i, hi, ?_, ?_, ?_⟩
-    · rw [hL0 i hi, hlow (AS + 5 * y) (by omega), e1]
-    · rw [hL i hi, hlow (AS + 5 * y) (by omega), hlow (AS + 5 * y + 1) (by omega), e2]
+    · grind
+    · grind
     · rw [hlow (AS + 5 * y + 4) (by omega)]; exact hfl i hi _ (ini_sOf_le _) e3
-  · have hf' : m (AT + 3 * j) = 1 := by rw [← hlow _ (by omega)]; exact hf
+  · have hf' : m (AT + 3 * j) = 1 := by rwa [← hlow _ (by omega)]
     obtain ⟨i, hi, e1, e2, e3⟩ := h3 j hj hv' hf'
     refine ⟨i, hi, ?_, ?_, ?_⟩
     · rw [hL0 i hi, hlow (AT + 3 * j + 1) (by omega), e1]
@@ -333,14 +309,11 @@ theorem SInv.extT {P : Polygon} {J : Merge.Junction} {N : NF} {AS AL E AT B : �
     SInv P J N AS AL E AT B m x (kk + 1) := by
   obtain ⟨h1, h2, h3⟩ := h
   refine ⟨h1, h2, fun j hj => ?_⟩
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | rfl
-  · exact h3 j hj
-  · exact hx
+  grind
 
 theorem logPt_congr {P : Polygon} {J : Merge.Junction} {m m' : ℕ → ℕ} {AL t B : ℕ}
     (hm : ∀ a, a < B → m' a = m a) (ht : AL + 7 * t + 1 < B) :
-    logPt P J m' AL t = logPt P J m AL t := by
-  unfold logPt logPos; rw [hm _ (by omega), hm (AL + 7 * t + 1) ht]
+    logPt P J m' AL t = logPt P J m AL t := by grind [logPt, logPos]
 
 /-- **The step of a stop record**: a good slot written at the answer of the search. -/
 theorem SInv.stopStep {P : Polygon} {J : Merge.Junction} {N : NF} {AS AL E AT B : ℕ}
@@ -366,7 +339,7 @@ theorem SInv.stopStep {P : Polygon} {J : Merge.Junction} {N : NF} {AS AL E AT B 
       slotW_other (Or.inl (by unfold slotA; omega)), hm _ (by omega), hm (AS + 5 * x + 1) (by omega)]
   · have h4 : slotW m B t (sOf (m (AS + 5 * x + 4))) eV hV (AS + 5 * x + 4) = m (AS + 5 * x + 4) :=
       slotW_other (Or.inl (by unfold slotA; omega))
-    rw [h4]; exact h2
+    rwa [h4]
 
 /-- **The step of a regular table entry with flag `1`.** -/
 theorem SInv.tabStep {P : Polygon} {J : Merge.Junction} {N : NF} {AS AL E AT B : ℕ}

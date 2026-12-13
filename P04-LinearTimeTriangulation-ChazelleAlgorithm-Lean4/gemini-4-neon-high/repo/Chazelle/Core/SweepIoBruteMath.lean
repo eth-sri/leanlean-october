@@ -43,11 +43,11 @@ theorem key_in_arc (C : Chain) (hP : C.P.Simple) {Q : Polygon} {N : NF}
     (hN : IsNF (chainModel C) Q N) {p : ℕ} {t : ℝ} (hkey : 0 < (p : ℝ) + t) :
     ∃ j < N.arcs.length, ShotList.CIn ((chainModel C).key Q (N.arc j).s)
       ((chainModel C).key Q (N.arc j).e) (p + t) := by
-  set M := chainModel C with hMd
-  set F := N.F M Q with hFd
+  set M := chainModel C
+  set F := N.F M Q
   have hGM : GoodModel M := Or.inl ⟨C, hP, rfl⟩
-  have hM : WalkAx M := walkAx_of_goodModel hGM
-  have hFam : M.ChordFamily Q F := hN.1
+  have hM := walkAx_of_goodModel hGM
+  have hFam := hN.1
   obtain ⟨hRC, -, hArcs, -⟩ := regOf_spec hN
   have ofArc : ∀ U ∈ M.regions F, ∀ a b, M.IsArc F U a b →
       ∃ j < N.arcs.length, M.key Q (N.arc j).s = a ∧ M.key Q (N.arc j).e = b := by
@@ -55,7 +55,7 @@ theorem key_in_arc (C : Chain) (hP : C.P.Simple) {Q : Polygon} {N : NF}
     obtain ⟨r, hr, hrU⟩ := hRC.2.2 U hU
     rw [← hrU] at harc
     obtain ⟨j, hj, -, hs, he⟩ := hArcs.2.2.1 r hr a b harc
-    exact ⟨j, hj, hs, he⟩
+    grind
   by_cases hcut : M.IsCut F ((p : ℝ) + t)
   · obtain ⟨c, hc, p', t', hAc, hk⟩ := hcut
     obtain ⟨U, -, -, r, hU, -, -, harc, -, -⟩ := hM.attach_face hFam.2.1 hFam.1 hc hAc
@@ -76,7 +76,7 @@ theorem exit_in_arcs (C : Chain) (hP : C.P.Simple) {Q : Polygon} {N : NF}
         ((chainModel C).key Q (N.arc j).e) (p + t)) ∧
       lerp ((chainModel C).wa p) ((chainModel C).wb p) t = rayPt z σ (C.hitParam z σ) := by
   obtain ⟨hT, hwD, hdom⟩ := Merge.hit_of_freeAt C hz hσ hf
-  set T := C.hitParam z σ with hTdef
+  set T := C.hitParam z σ
   set w := rayPt z σ T with hw
   -- the height is inside the box
   have hzR : |z.2| < C.radius := by
@@ -93,7 +93,7 @@ theorem exit_in_arcs (C : Chain) (hP : C.P.Simple) {Q : Polygon} {N : NF}
         have hε0 : 0 < ε := lt_min (by linarith) (by linarith)
         have hεT : ε < T := lt_of_le_of_lt (min_le_left _ _) (by linarith)
         have hbox := C.dom_subset_box (hdom (T - ε) (by linarith) (by linarith))
-        have h1 : |(rayPt z σ (T - ε)).1| < C.radius := hbox.1
+        have h1 := hbox.1
         have h2 : |w.1| ≤ |(rayPt z σ (T - ε)).1| + ε := by
           have e : w.1 = (rayPt z σ (T - ε)).1 + σ * ε := by simp [hw, rayPt]; ring
           rw [e]
@@ -119,8 +119,8 @@ theorem exit_in_arcs (C : Chain) (hP : C.P.Simple) {Q : Polygon} {N : NF}
     rw [e]
     exact hdom _ (by nlinarith [hs.2]) (by nlinarith [hs.1])
   obtain ⟨p, t, hp, ht, ht1, hpt, -⟩ :=
-    C.sideSees_chordEnd hP C.sideBeta hee (by simp [rayPt]) hopen he
-  have hpt' : sidePt (chainModel C).W p t = w := hpt
+    C.sideSees_chordEnd hP C.sideBeta hee (by simp) hopen he
+  have hpt' := hpt
   have hkey : 0 < (p : ℝ) + t := by
     by_contra hle
     push Not at hle
@@ -134,12 +134,11 @@ theorem exit_in_arcs (C : Chain) (hP : C.P.Simple) {Q : Polygon} {N : NF}
     have h0 : sidePt (chainModel C).W 0 0 = C.slitTop := by
       rw [Chazelle.Chain.sidePt_zero]; rfl
     have := congrArg Prod.snd (hpt'.symm.trans h0)
-    simp only [hw, rayPt_snd, Chain.slitTop] at this
+    simp [hw, rayPt_snd, Chain.slitTop] at this
     rw [this] at hzR
-    have hR := C.radius_pos
-    rw [abs_of_pos hR] at hzR
+    rw [abs_of_pos C.radius_pos] at hzR
     exact lt_irrefl _ hzR
-  obtain ⟨j, hj, hin⟩ := key_in_arc C hP hN (Q := Q) hkey
+  obtain ⟨j, hj, hin⟩ := key_in_arc C hP hN hkey
   exact ⟨p, t, hp, ht, ht1.le, ⟨j, hj, hin⟩, hpt'⟩
 
 /-! ## A point strictly inside the box -/
@@ -169,10 +168,9 @@ theorem innerPt_box (C : Chain) {z : Point} (h1 : |z.1| < C.radius) (h2 : |z.2| 
   have v2 : (chainModel C).W.vtx 2 = (-C.radius, -C.radius) := rfl
   have v3 : (chainModel C).W.vtx 3 = (C.radius, -C.radius) := rfl
   refine ⟨⟨2, 1, by omega, by omega, ?_, ?_⟩, ⟨1, 3, by omega, by omega, ?_, ?_⟩⟩
-  · rw [v2]; simp only; linarith
-  · rw [v1]; simp only; linarith
-  · rw [v1]; simp only; linarith
-  · rw [v3]; simp only; linarith
+  · simp_all
+  · simp_all
+  all_goals grind
 
 /-- **A walk position not above the top** is a point of the chain or of the box. -/
 theorem walk_hit_onCB (C : Chain) (Q : Polygon) {n : ℕ} {x : WPos}
@@ -203,7 +201,7 @@ theorem AEnv.ctxL (hA : AEnv P W X Ok J H N₁ N₂ E c₀) (hI : IInv W c₀ c)
   change 2 * (J.m₁ + J.m₂) + 7 ≤ W at hWm
   have h0 : ChainCtx P W c₀ (sw 20) J.left :=
     ⟨hA.hG, hA.hWh, w20, ⟨H, d20, hA.hostReg⟩, hA.hP, by change 2 * J.m₁ + 7 ≤ W; omega⟩
-  exact h0.transport (hI.hin _ (by unfold IFix sw; omega)) hI.hm hI.hA
+  exact h0.transport (hI.hin _) hI.hm hI.hA
 
 /-- **The chain descriptor of `C₂`** at `sw 21`. -/
 theorem AEnv.ctxR (hA : AEnv P W X Ok J H N₁ N₂ E c₀) (hI : IInv W c₀ c) :
@@ -213,7 +211,7 @@ theorem AEnv.ctxR (hA : AEnv P W X Ok J H N₁ N₂ E c₀) (hI : IInv W c₀ c)
   change 2 * (J.m₁ + J.m₂) + 7 ≤ W at hWm
   have h0 : ChainCtx P W c₀ (sw 21) J.right :=
     ⟨hA.hG, hA.hWh, w21, ⟨H, d21, hA.hostReg⟩, hA.hP, by change 2 * J.m₂ + 7 ≤ W; omega⟩
-  exact h0.transport (hI.hin _ (by unfold IFix sw; omega)) hI.hm hI.hA
+  exact h0.transport (hI.hin _) hI.hm hI.hA
 
 /-- The facts about a copied model descriptor at a run configuration. -/
 def MdFacts (P : Polygon) (c : Config) (B : ℕ) (H : Host) (C : Chain) : Prop :=
@@ -237,14 +235,14 @@ theorem mdFacts_of {B d : ℕ} {C : Chain} (hI : IInv W c₀ c)
 theorem AEnv.mdL (hA : AEnv P W X Ok J H N₁ N₂ E c₀) (hI : IInv W c₀ c) :
     MdFacts P c (c.nreg (sw 30)) H J.left := by
   obtain ⟨-, -, -, -, -, -, d20, w20, -, -, -, -, -, -, -, -, -, d30, w30, -, -⟩ := hA.hst
-  rw [hI.hin _ (by unfold IFix sw; omega)]
+  rw [hI.hin _]
   exact mdFacts_of hI d20 w20 d30 w30 hA.hmd₁
 
 /-- **The model descriptor of `C₂`** at `sw 31`. -/
 theorem AEnv.mdR (hA : AEnv P W X Ok J H N₁ N₂ E c₀) (hI : IInv W c₀ c) :
     MdFacts P c (c.nreg (sw 31)) H J.right := by
   obtain ⟨-, -, -, -, -, -, -, -, d21, w21, -, -, -, -, -, -, -, -, -, d31, w31⟩ := hA.hst
-  rw [hI.hin _ (by unfold IFix sw; omega)]
+  rw [hI.hin _]
   exact mdFacts_of hI d21 w21 d31 w31 hA.hmd₂
 
 end Env

@@ -66,18 +66,12 @@ theorem fst_eq_crossX {v a p : Point} (hp : p ∈ Chazelle.segment v a) (hh : p.
     p.1 = crossX v a p.2 := by
   obtain ⟨t, -, -, rfl⟩ := hp
   simp only at hh ⊢
-  have hne : a.2 - v.2 ≠ 0 := by
-    intro h0
-    apply hh
-    rw [h0, mul_zero, add_zero]
   unfold crossX
-  rw [show v.2 + t * (a.2 - v.2) - v.2 = t * (a.2 - v.2) by ring, mul_div_assoc, div_self hne,
-    mul_one]
+  simp_all
 
 /-- An open interval contains a point different from two given reals. -/
 theorem exists_Ioo_avoid {lo hi : ℝ} (h : lo < hi) (c₁ c₂ : ℝ) :
     ∃ x, lo < x ∧ x < hi ∧ x ≠ c₁ ∧ x ≠ c₂ := by
-  have hd : 0 < hi - lo := by linarith
   by_cases hA : lo + (hi - lo) / 4 ≠ c₁ ∧ lo + (hi - lo) / 4 ≠ c₂
   · exact ⟨_, by linarith, by linarith, hA.1, hA.2⟩
   by_cases hB : lo + (hi - lo) / 2 ≠ c₁ ∧ lo + (hi - lo) / 2 ≠ c₂
@@ -85,11 +79,7 @@ theorem exists_Ioo_avoid {lo hi : ℝ} (h : lo < hi) (c₁ c₂ : ℝ) :
   by_cases hC : lo + 3 * (hi - lo) / 4 ≠ c₁ ∧ lo + 3 * (hi - lo) / 4 ≠ c₂
   · exact ⟨_, by linarith, by linarith, hC.1, hC.2⟩
   exfalso
-  rw [not_and_or, not_not, not_not] at hA hB hC
-  rcases hA with hA | hA <;> rcases hB with hB | hB <;> rcases hC with hC | hC <;> linarith
-
-/-- The position of `x` relative to two cut points `m ≤ M`: `0` left of `m`, `1` between them,
-`2` right of `M`. -/
+  grind
 noncomputable def piece3 (m M x : ℝ) : Fin 3 := if x < m then 0 else if x < M then 1 else 2
 
 /-- Two points off the cut points, in the same piece: everything between them avoids the cut
@@ -98,37 +88,7 @@ theorem piece3_between_aux {m M x x' z : ℝ} (hmM : m ≤ M) (hxm : x ≠ m) (h
     (hxm' : x' ≠ m) (hxM' : x' ≠ M) (h : piece3 m M x = piece3 m M x')
     (hz1 : min x x' ≤ z) (hz2 : z ≤ max x x') : z ≠ m ∧ z ≠ M := by
   unfold piece3 at h
-  have hz1' := hz1
-  have hz2' := hz2
-  by_cases ha : x < m
-  · by_cases hb : x' < m
-    · have := max_lt ha hb
-      constructor <;> intro hz <;> linarith
-    · rw [ite_eq_left ha, ite_eq_right hb] at h
-      split_ifs at h <;> exact absurd h (by decide)
-  · by_cases hb : x' < m
-    · rw [ite_eq_right ha, ite_eq_left hb] at h
-      split_ifs at h <;> exact absurd h (by decide)
-    · rw [ite_eq_right ha, ite_eq_right hb] at h
-      have h1 : m < x := lt_of_le_of_ne (not_lt.1 ha) (Ne.symm hxm)
-      have h2 : m < x' := lt_of_le_of_ne (not_lt.1 hb) (Ne.symm hxm')
-      by_cases hc : x < M
-      · by_cases hd : x' < M
-        · have h3 := lt_min h1 h2
-          have h4 := max_lt hc hd
-          constructor <;> intro hz <;> linarith
-        · rw [ite_eq_left hc, ite_eq_right hd] at h
-          exact absurd h (by decide)
-      · by_cases hd : x' < M
-        · rw [ite_eq_right hc, ite_eq_left hd] at h
-          exact absurd h (by decide)
-        · have h5 : M < x := lt_of_le_of_ne (not_lt.1 hc) (Ne.symm hxM)
-          have h6 : M < x' := lt_of_le_of_ne (not_lt.1 hd) (Ne.symm hxM')
-          have h3 := lt_min h5 h6
-          constructor <;> intro hz <;> linarith
-
-/-- Two points off two cut points `c₁`, `c₂`, in the same piece: everything between them avoids
-the cut points. -/
+  grind
 theorem piece3_between {c₁ c₂ x x' z : ℝ} (hx1 : x ≠ c₁) (hx2 : x ≠ c₂) (hx1' : x' ≠ c₁)
     (hx2' : x' ≠ c₂) (h : piece3 (min c₁ c₂) (max c₁ c₂) x = piece3 (min c₁ c₂) (max c₁ c₂) x')
     (hz1 : min x x' ≤ z) (hz2 : z ≤ max x x') : z ≠ c₁ ∧ z ≠ c₂ := by
@@ -152,11 +112,11 @@ theorem ncard_le_three_of_near {P : Polygon} (hP : P.Simple) {k : ℕ} (hk : k <
       ∃ x, |x - (P.vtx k).1| < r ∧ ((x, h) : Point) ∈ R ∧ x ≠ c₁ h ∧ x ≠ c₂ h) :
     S.ncard ≤ 3 := by
   obtain ⟨r, hr, hball⟩ := boundary_near_vtx hP hk
-  set v := P.vtx k with hv
-  set a := P.vtx (prevIdx P k) with ha
-  set b := P.vtx ((k + 1) % P.n) with hb
+  set v := P.vtx k
+  set a := P.vtx (prevIdx P k)
+  set b := P.vtx ((k + 1) % P.n)
   have hSfin : S.Finite := (regions_finite hP).subset hS
-  have hF' : F ≤ 𝓝 v.2 := hF.trans nhdsWithin_le_nhds
+  have hF' := hF.trans nhdsWithin_le_nhds
   -- a common height `h`
   have hev1 : ∀ᶠ h in F, ∀ R ∈ S, ∃ x, |x - v.1| < r ∧ ((x, h) : Point) ∈ R ∧
       x ≠ crossX v a h ∧ x ≠ crossX v b h :=
@@ -184,7 +144,7 @@ theorem ncard_le_three_of_near {P : Polygon} (hP : P.Simple) {k : ℕ} (hk : k <
     intro R hR R' hR' hpiece
     obtain ⟨hxR1, hxR2, hxR3, hxR4⟩ := hx R hR
     obtain ⟨hxR1', hxR2', hxR3', hxR4'⟩ := hx R' hR'
-    set T : Set Point := (fun z : ℝ => ((z, h) : Point)) '' Icc (min (x R) (x R'))
+    set T := (fun z : ℝ => ((z, h) : Point)) '' Icc (min (x R) (x R'))
       (max (x R) (x R')) with hT
     have hTc : IsPreconnected T :=
       isPreconnected_Icc.image _ (Continuous.continuousOn (by fun_prop))
@@ -204,8 +164,8 @@ theorem ncard_le_three_of_near {P : Polygon} (hP : P.Simple) {k : ℕ} (hk : k <
       · rw [Geometry.segment_comm] at hq
         exact hzne.1 (fst_eq_crossX hq h2)
       · exact hzne.2 (fst_eq_crossX hq h2)
-    have hRfree : ((x R, h) : Point) ∈ freeRegion P := regions_subset (hS hR) hxR2
-    have hTi : T ⊆ P.filled \ P.boundary :=
+    have hRfree := regions_subset (hS hR) hxR2
+    have hTi :=
       subset_interior_of_isPreconnected hP hTc hTb hpT hRfree.1
     have hTf : T ⊆ freeRegion P := by
       intro q hq
@@ -241,7 +201,7 @@ theorem trapData_eventually_below {P : Polygon} (hP : P.Simple) (D : TrapData P)
       x ≠ c₁ h ∧ x ≠ c₂ h := by
   obtain ⟨-, hky, hk1, hk2⟩ := hk
   rw [hky]
-  have h12 : D.y₁ < D.y₂ := D.isTrap.bot_lt.trans D.isTrap.lt_top
+  have h12 := D.isTrap.bot_lt.trans D.isTrap.lt_top
   have e2 : ∀ᶠ h in 𝓝 D.y₂, edgeX P D.i h < (P.vtx k).1 + r :=
     (continuous_edgeX P D.i).continuousAt.eventually_lt continuousAt_const (by linarith)
   have e3 : ∀ᶠ h in 𝓝 D.y₂, (P.vtx k).1 - r < edgeX P D.j h :=
@@ -268,7 +228,7 @@ theorem trapData_eventually_above {P : Polygon} (hP : P.Simple) (D : TrapData P)
       x ≠ c₁ h ∧ x ≠ c₂ h := by
   obtain ⟨-, hky, hk1, hk2⟩ := hk
   rw [hky]
-  have h12 : D.y₁ < D.y₂ := D.isTrap.bot_lt.trans D.isTrap.lt_top
+  have h12 := D.isTrap.bot_lt.trans D.isTrap.lt_top
   have e2 : ∀ᶠ h in 𝓝 D.y₁, edgeX P D.i h < (P.vtx k).1 + r :=
     (continuous_edgeX P D.i).continuousAt.eventually_lt continuousAt_const (by linarith)
   have e3 : ∀ᶠ h in 𝓝 D.y₁, (P.vtx k).1 - r < edgeX P D.j h :=
@@ -315,7 +275,7 @@ theorem topRegions_ncard_le {P : Polygon} (hP : P.Simple) (k : ℕ) : (topRegion
     exact trapData_eventually_below hP D hD hr c₁ c₂
   · have : topRegions P k = ∅ := by
       ext R
-      simp only [mem_empty_iff_false, iff_false]
+      simp [mem_empty_iff_false, iff_false]
       rintro ⟨D, -, hD⟩
       exact hk hD.1
     rw [this, ncard_empty]
@@ -330,7 +290,7 @@ theorem botRegions_ncard_le {P : Polygon} (hP : P.Simple) (k : ℕ) : (botRegion
     exact trapData_eventually_above hP D hD hr c₁ c₂
   · have : botRegions P k = ∅ := by
       ext R
-      simp only [mem_empty_iff_false, iff_false]
+      simp [mem_empty_iff_false, iff_false]
       rintro ⟨D, -, hD⟩
       exact hk hD.1
     rw [this, ncard_empty]
@@ -436,8 +396,8 @@ theorem ncard_vtxChords_snd_dir_le {P : Polygon} (hP : P.Simple) (v : ℕ) (σ :
       chordEnd P d.1 σ = P.vtx d.2}.ncard ≤ 1 := by
   rw [ncard_le_one_iff ((vtxChords_finite hP).subset fun _ h => h.1)]
   rintro d d' ⟨hd, hdv, hdir, hend⟩ ⟨hd', hdv', hdir', hend'⟩
-  have h1 : d.1 = d'.1 := chord_src_unique hP hd.1 hd'.1 hdir hdir'
-    (by rw [hend, hend', hdv, hdv'])
+  have h1 := chord_src_unique hP hd.1 hd'.1 hdir hdir'
+    (by grind)
   exact Prod.ext h1 (hdv.trans hdv'.symm)
 
 /-- **At most two vertex-to-vertex chords end at `v`** (one per direction). -/
@@ -450,8 +410,7 @@ theorem ncard_vtxChords_snd_le {P : Polygon} (hP : P.Simple) (v : ℕ) :
     rintro d ⟨hd, hdv⟩
     obtain ⟨-, -, σ, hσ, hdir, hend⟩ := id hd
     rcases hσ with rfl | rfl
-    · exact Or.inl ⟨hd, hdv, hdir, hend⟩
-    · exact Or.inr ⟨hd, hdv, hdir, hend⟩
+    all_goals simp_all
   calc _ ≤ _ := ncard_le_ncard hsub
         ((vtxChords_finite hP).subset (by rintro d (h | h) <;> exact h.1))
     _ ≤ _ := ncard_union_le _ _
@@ -476,8 +435,7 @@ theorem card_incident_le {P : Polygon} (hP : P.Simple) (v : ℕ) : (incident P v
     rintro d ((h | h) | (h | h))
     · exact Or.inl h.1
     · exact Or.inl h.1
-    · exact Or.inr h.1
-    · exact Or.inr h.1
+    all_goals exact Or.inr h.1
   calc (incident P v).ncard ≤ ((A ∪ B) ∪ (C ∪ E)).ncard := ncard_le_ncard hsub hfin
     _ ≤ (A ∪ B).ncard + (C ∪ E).ncard := ncard_union_le _ _
     _ ≤ (A.ncard + B.ncard) + (C.ncard + E.ncard) :=

@@ -42,8 +42,7 @@ theorem stepRes {rs : List (ℕ × ℕ × ℕ × ℕ × ℕ)} {s s' : ℕ}
     (ha : ∀ hi : s < rs.length, soff P J rs[s] = Lst J → s' = s + 1)
     (hb : (∀ hi : s < rs.length, soff P J rs[s] ≠ Lst J) → s' = s) (j : ℕ) (hj : j = s) :
     (∀ hi : j < rs.length, soff P J rs[j] = Lst J → s' = j + 1) ∧
-      ((∀ hi : j < rs.length, soff P J rs[j] ≠ Lst J) → s' = j) := by
-  subst hj; exact ⟨ha, hb⟩
+      ((∀ hi : j < rs.length, soff P J rs[j] ≠ Lst J) → s' = j) := by simp_all
 
 /-- **The pointer after two stop steps** skips exactly the stops at the start key. -/
 theorem ptr_char (hP : J.P.Simple) (hN : IsNF (chainModel J.right) (Qof P) N₂)
@@ -57,14 +56,8 @@ theorem ptr_char (hP : J.P.Simple) (hN : IsNF (chainModel J.right) (Qof P) N₂)
     ∀ i (hi : i < rs.length), i < s2 ↔ soff P J rs[i] = Lst J := by
   have ge : ∀ i (hi : i < rs.length), (Lst J : ℝ) ≤ soff P J rs[i] := fun i hi =>
     (stop_facts hst hi).2.2.2
-  have s1le : s1 ≤ 1 := by
-    by_cases h : ∃ hi : 0 < rs.length, soff P J rs[0] = Lst J
-    · obtain ⟨hi, h⟩ := h; have := h1a hi h; omega
-    · push Not at h; have := h1b h; omega
-  have s2ge : s1 ≤ s2 := by
-    by_cases h : ∃ hi : s1 < rs.length, soff P J rs[s1] = Lst J
-    · obtain ⟨hi, h⟩ := h; have := h2a hi h; omega
-    · push Not at h; have := h2b h; omega
+  have s1le : s1 ≤ 1 := by grind
+  have s2ge : s1 ≤ s2 := by grind
   intro i hi
   refine ⟨hat i hi, fun hie => ?_⟩
   rcases (by omega : i = 0 ∨ i = 1 ∨ 2 ≤ i) with rfl | rfl | h2
@@ -104,17 +97,17 @@ theorem stopData_transport {P : Polygon} {J : Merge.Junction} {N₂ : NF} {c c' 
 
 theorem fpr_stR {r : ℕ} (h : FPR r) : StR r := by
   unfold FPR FR at h; unfold StR
-  simp only [zT, fE, fA, fR, kE, kH, kN, kL, gN, gR, sP, dF, lC, sw] at h ⊢
+  simp [zT, fE, fA, fR, kE, kH, kN, kL, gN, gR, sP, dF, lC, sw] at h ⊢
   omega
 
 theorem lblR_stR {r : ℕ} (h : LblR kN kL r) : StR r := by
   unfold LblR at h; unfold StR
-  simp only [kE, kH, kN, kL, gN, gR, sP, dF, lC, sw] at h ⊢
+  simp [kE, kH, kN, kL, gN, gR, sP, dF, lC, sw] at h ⊢
   omega
 
 theorem gapR_stR {r : ℕ} (h : GapR r) : StR r := by
   unfold GapR at h; unfold StR
-  simp only [kE, kH, kN, kL, gN, gR, sP, dF, lC, sw] at h ⊢
+  simp [kE, kH, kN, kL, gN, gR, sP, dF, lC, sw] at h ⊢
   omega
 
 /-- The raw post of the start. -/

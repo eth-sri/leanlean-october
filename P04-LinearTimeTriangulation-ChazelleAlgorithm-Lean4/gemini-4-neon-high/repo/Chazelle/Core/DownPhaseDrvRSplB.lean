@@ -29,7 +29,7 @@ theorem chordListAt_of_seg {m m' : ℕ → ℕ} {B A : ℕ} {L : List (ℕ × �
     exact this
   obtain ⟨h1, h2, h3⟩ := h i hi
   refine ⟨?_, ?_, ?_⟩
-  · rw [e (3 * i) (by omega)]; exact h1
+  · simp_all
   · rw [show A + 3 * i + 1 = A + (3 * i + 1) by ring, e _ (by omega),
       show B + (3 * i + 1) = B + 3 * i + 1 by ring]; exact h2
   · rw [show A + 3 * i + 2 = A + (3 * i + 2) by ring, e _ (by omega),
@@ -44,11 +44,7 @@ theorem chordListAt_append {m : ℕ → ℕ} {A : ℕ} {L L₂ : List (ℕ × �
   rcases Nat.lt_or_ge i L.length with h | h
   · rw [List.getD_append _ _ _ _ h]; exact h₁ i h
   · obtain ⟨a1, a2, a3⟩ := h₂ (i - L.length) (by omega)
-    rw [List.getD_append_right _ _ _ _ h]
-    refine ⟨?_, ?_, ?_⟩
-    · rw [← a1]; congr 1; omega
-    · rw [← a2]; congr 1; omega
-    · rw [← a3]; congr 1; omega
+    grind
 
 /-- The registers `spl0 ; cpS ; spl1 ; cpS` writes. -/
 def BsA (r : ℕ) : Bool :=
@@ -67,7 +63,7 @@ theorem FrameM.of_s1 {c c' : Config} (h : FrameM Bs1 c c') : FrameM BsA c c' :=
     simp only [Bs1, BsA, Bool.or_eq_true, decide_eq_true_eq] at hr ⊢; omega
 
 theorem Bcp_BsA {r : ℕ} (h : Bcp r = true) : BsA r = true := by
-  simp only [Bcp, BsA, Bool.or_eq_true, decide_eq_true_eq] at h ⊢; omega
+  simp [Bcp, BsA] at h ⊢; omega
 
 theorem FrameM.of_cp {c c' : Config} (h : FrameM Bcp c c') : FrameM BsA c c' :=
   h.mono fun _r hr => Bcp_BsA hr
@@ -76,7 +72,6 @@ section exec
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 4000000 in
 /-- **The new chord list.** -/
 theorem splA_exec (c : Config) (hw : WordsBounded W c) {B K B₂ K₂ : ℕ}
     {L L₂ : List (ℕ × ℕ × ℕ)} (h02 : c.nreg 210002 = B) (h03 : c.nreg 210003 = K)
@@ -106,7 +101,7 @@ theorem splA_exec (c : Config) (hw : WordsBounded W c) {B K B₂ K₂ : ℕ}
       (try simp only [h02, h03, h21, show c.nreg 9999 = A₀ from rfl]) <;> omega
   have f₁ := exec_frameM e₁ wrM_spl0
   -- copy `L`
-  obtain ⟨c₂, k₂, e₂, hk₂, w₂, hs₂, hm₂, f₂⟩ := cpS_exec (P := P) e₁.wb_right v61 v62 v63 v34
+  obtain ⟨c₂, k₂, e₂, hk₂, w₂, hs₂, hm₂, f₂⟩ := cpS_exec e₁.wb_right v61 v62 v63 v34
     (Or.inl (by omega)) (by omega) (by omega)
   have g₂ : ∀ r, Bcp r = false → c₂.nreg r = c₁.nreg r := f₂.1
   -- the second copy's arguments
@@ -118,14 +113,11 @@ theorem splA_exec (c : Config) (hw : WordsBounded W c) {B K B₂ K₂ : ℕ}
     have h26' : c₂.nreg 210026 = A₀ := by rw [g₂ _ (by decide), v26]
     have h67' : c₂.nreg 210067 = 3 * K := by rw [g₂ _ (by decide), v67]
     unfold spl1
-    exec_block
-    all_goals try (config_simp; (try simp only [h21', h20', h26', h67']); omega)
-    refine ⟨rfl, ?_, ?_, ?_, rfl⟩ <;> config_simp <;> (try simp only [h21', h20', h26', h67']);
-      omega
+    exec_block_auto
   have f₃ := exec_frameM e₃ wrM_spl1
   have g₃ : ∀ r, Bs1 r = false → c₃.nreg r = c₂.nreg r := f₃.1
   -- copy `L₂`
-  obtain ⟨c₄, k₄, e₄, hk₄, w₄, hs₄, hm₄, f₄⟩ := cpS_exec (P := P) e₃.wb_right w61 w62 w63
+  obtain ⟨c₄, k₄, e₄, hk₄, w₄, hs₄, hm₄, f₄⟩ := cpS_exec e₃.wb_right w61 w62 w63
     (by rw [g₃ _ (by decide), g₂ _ (by decide), v34]) (Or.inl (by omega)) (by omega) (by omega)
   have g₄ : ∀ r, Bcp r = false → c₄.nreg r = c₃.nreg r := f₄.1
   have k : ∀ r, Bcp r = false → Bs1 r = false → c₄.nreg r = c₁.nreg r := fun r h1 h2 => by
@@ -144,7 +136,7 @@ theorem splA_exec (c : Config) (hw : WordsBounded W c) {B K B₂ K₂ : ℕ}
     · rw [← hK, ← hK₂, hs₄, hm₃]
       apply seg_congr; intro i hi
       rw [hm₂ _ (Or.inl (by omega)), hm₁]
-  · rw [hm₄ _ (Or.inl (by omega)), hm₃, hm₂ _ (Or.inl (by omega)), hm₁]
+  · grind
   · funext r
     exact exec_frameM2 (.seq e₁ (.seq e₂ (.seq e₃ e₄))) (BN := BsA) (BR := fun _ => false)
       (by decide) r rfl

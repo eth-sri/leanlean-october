@@ -53,7 +53,7 @@ theorem ylexLT_trichotomy (p q : Point) : ylexLT p q ∨ p = q ∨ ylexLT q p :=
   · exact Or.inl (Or.inl h)
   · rcases lt_trichotomy p.1 q.1 with h' | h' | h'
     · exact Or.inl (Or.inr ⟨h, h'⟩)
-    · exact Or.inr (Or.inl (Prod.ext h' h))
+    · grind
     · exact Or.inr (Or.inr (Or.inr ⟨h.symm, h'⟩))
   · exact Or.inr (Or.inr (Or.inl h))
 

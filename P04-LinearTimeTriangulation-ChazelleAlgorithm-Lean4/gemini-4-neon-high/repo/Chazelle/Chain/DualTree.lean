@@ -41,9 +41,9 @@ theorem mem_closure_halfDisk {w : Point} {r τ : ℝ} (hτ : τ = 1 ∨ τ = -1)
   rw [Metric.mem_closure_iff]
   intro ε hε
   set s := min ε r / 2 with hs
-  have hs0 : 0 < s := by rw [hs]; exact half_pos (lt_min hε hr)
+  have hs0 : 0 < s := by simp_all
   have hsε : s < ε := by rw [hs]; linarith [min_le_left ε r]
-  have hsr : s < r := by rw [hs]; linarith [min_le_right ε r]
+  have hsr : s < r := by grind
   refine ⟨(w.1, w.2 + τ * s), vert_mem_halfDisk hτ hs0 hsr, ?_⟩
   rw [dist_comm, dist_eq_norm, Prod.norm_def]
   simp only [Geometry.sub_fst, Geometry.sub_snd, sub_self, norm_zero, add_sub_cancel_left,
@@ -57,8 +57,8 @@ theorem ChordSystem.touches_of_subset_split (hF : ChordSystem D F) {S : Set (Set
     (hU : U ∈ regionsIn D (insert c S)) (hUR : U ⊆ R) : TouchesIn D c U := by
   obtain ⟨z₀, hz₀⟩ := (hF.chord_inter_nonempty_isPreconnected hc).1
   obtain ⟨u, hu⟩ := regionsIn_nonempty hU
-  have hReq : R = connectedComponentIn (freeIn D S) z₀ := regionsIn_eq_component hR (hcR hz₀)
-  have huR : u ∈ connectedComponentIn (freeIn D S) z₀ := hReq ▸ hUR hu
+  have hReq := regionsIn_eq_component hR (hcR hz₀)
+  have huR := hReq ▸ hUR hu
   obtain ⟨w, hw, r, hr, τ, hτ, -, hsub⟩ := hF.exists_halfDisk_subset hS hc hcS hz₀ hU hu huR
   exact ⟨w, hw, closure_mono hsub (mem_closure_halfDisk hτ hr)⟩
 
@@ -84,16 +84,9 @@ theorem ChordSystem.touches_iff_of_split (hF : ChordSystem D F) {S : Set (Set Po
   · rintro ⟨z, hz, hzW⟩
     by_contra hnot
     push Not at hnot
-    have hW' : W ∈ regionsIn D S \ {R} := by
-      rw [heq] at hW
-      rcases hW with h | h
-      · exact h
-      · simp only [mem_insert_iff, mem_singleton_iff] at h
-        rcases h with rfl | rfl
-        · exact absurd rfl hnot.1
-        · exact absurd rfl hnot.2
+    have hW' : W ∈ regionsIn D S \ {R} := by simp_all
     rw [Set.mem_sdiff, mem_singleton_iff] at hW'
-    have hdisj : Disjoint (closure W) R :=
+    have hdisj :=
       (regionsIn_disjoint_of_ne hW'.1 hR hW'.2).closure_left (hF.regionsIn_open hS hR)
     exact hdisj.notMem_of_mem_left hzW (hcR hz)
   · rintro (rfl | rfl)
@@ -106,7 +99,7 @@ theorem ChordSystem.touches_iff (hF : ChordSystem D F) {S : Set (Set Point)} (hS
     ∃ R₁ R₂ : Set Point, R₁ ≠ R₂ ∧ ∀ W ∈ regionsIn D S, TouchesIn D c W ↔ W = R₁ ∨ W = R₂ := by
   have hS' : S \ {c} ⊆ F := fun _ h => hS h.1
   have hcS' : c ∉ S \ {c} := fun h => h.2 rfl
-  have hins : insert c (S \ {c}) = S := insert_sdiff_singleton.trans (insert_eq_of_mem hc)
+  have hins := insert_sdiff_singleton.trans (insert_eq_of_mem hc)
   obtain ⟨R, hR, hcR, R₁, R₂, hne, hunion, hR₁, hR₂, heq⟩ :=
     hF.regionsIn_insert hS' (hS hc) hcS'
   refine ⟨R₁, R₂, hne, ?_⟩
@@ -118,13 +111,7 @@ theorem ChordSystem.touches_split_or (hF : ChordSystem D F) {c c' : Set Point} (
     (hc' : c' ∈ F) (hne : c ≠ c') {R R₁ R₂ : Set Point} (hunion : R₁ ∪ R₂ = R \ c)
     (h : TouchesIn D c' R) : TouchesIn D c' R₁ ∨ TouchesIn D c' R₂ := by
   obtain ⟨z, hz, hzR⟩ := h
-  have hsub : R ⊆ R₁ ∪ R₂ ∪ c := by
-    intro p hp
-    by_cases hpc : p ∈ c
-    · exact Or.inr hpc
-    · left
-      rw [hunion]
-      exact ⟨hp, hpc⟩
+  have hsub : R ⊆ R₁ ∪ R₂ ∪ c := by simp_all
   have hcl : closure R ⊆ closure R₁ ∪ closure R₂ ∪ c := by
     refine (closure_mono hsub).trans ?_
     rw [closure_union, closure_union, (hF.isClosed_chord hc).closure_eq]
@@ -174,7 +161,7 @@ theorem ChordSystem.dualGraph_reachable_insert (hF : ChordSystem D F) {S : Set (
       (dualGraphIn D (insert c S)).Reachable U V := by
   obtain ⟨R, hR, hcR, R₁, R₂, hne, hunion, hR₁, hR₂, heq⟩ := hF.regionsIn_insert hS hc hcS
   have htouch := hF.touches_iff_of_split hS hc hcS hR hcR hunion hR₁ hR₂ heq
-  set G' := dualGraphIn D (insert c S) with hG'
+  set G' := dualGraphIn D (insert c S)
   have hR₁R : R₁ ⊆ R := fun p hp => by
     have : p ∈ R₁ ∪ R₂ := Or.inl hp
     rw [hunion] at this
@@ -183,7 +170,7 @@ theorem ChordSystem.dualGraph_reachable_insert (hF : ChordSystem D F) {S : Set (
     have : p ∈ R₁ ∪ R₂ := Or.inr hp
     rw [hunion] at this
     exact this.1
-  have hadj12 : G'.Adj R₁ R₂ :=
+  have hadj12 :=
     dualGraphIn_adj_of_touches (mem_insert c S) hR₁ hR₂ hne ((htouch R₁ hR₁).2 (Or.inl rfl))
       ((htouch R₂ hR₂).2 (Or.inr rfl))
   -- old regions other than `R` differ from the two new ones
@@ -197,11 +184,7 @@ theorem ChordSystem.dualGraph_reachable_insert (hF : ChordSystem D F) {S : Set (
     · rintro rfl
       obtain ⟨p, hp⟩ := regionsIn_nonempty hR₂
       exact hdisj.notMem_of_mem_left hp (hR₂R hp)
-  have hold : ∀ V ∈ regionsIn D S, V ≠ R → V ∈ regionsIn D (insert c S) := by
-    intro V hV hVR
-    rw [heq]
-    exact Or.inl ⟨hV, hVR⟩
-  -- the map from old regions to new regions
+  have hold : ∀ V ∈ regionsIn D S, V ≠ R → V ∈ regionsIn D (insert c S) := by simp_all
   let φ : Set Point → Set Point := fun U => if U = R then R₁ else U
   have hφR : φ R = R₁ := by simp [φ]
   have hφ : ∀ U, U ≠ R → φ U = U := fun U h => by simp [φ, h]
@@ -209,9 +192,9 @@ theorem ChordSystem.dualGraph_reachable_insert (hF : ChordSystem D F) {S : Set (
   have hedgeR : ∀ V ∈ regionsIn D S, V ≠ R → ∀ c' ∈ S, TouchesIn D c' R → TouchesIn D c' V →
       G'.Reachable R₁ V := by
     intro V hV hVR c' hc' hR' hV'
-    have hV'' : V ∈ regionsIn D (insert c S) := hold V hV hVR
+    have hV'' := hold V hV hVR
     have hne' := hnotR V hV hVR
-    have hcc' : c ≠ c' := fun h => hcS (h ▸ hc')
+    have hcc' : c ≠ c' := by grind
     rcases hF.touches_split_or hc (hS hc') hcc' hunion hR' with h1 | h2
     · exact (dualGraphIn_adj_of_touches (mem_insert_of_mem c hc') hR₁ hV'' hne'.1.symm h1
         hV').reachable
@@ -222,7 +205,7 @@ theorem ChordSystem.dualGraph_reachable_insert (hF : ChordSystem D F) {S : Set (
     obtain ⟨hU, hV, hUV', c', hc', hU', hV'⟩ := hUV
     by_cases hUR : U = R
     · subst hUR
-      have hVR : V ≠ U := Ne.symm hUV'
+      have hVR := Ne.symm hUV'
       rw [hφR, hφ V hVR]
       exact hedgeR V hV hVR c' hc' hU' hV'
     · by_cases hVR : V = R
@@ -246,7 +229,7 @@ theorem ChordSystem.dualGraph_reachable_insert (hF : ChordSystem D F) {S : Set (
     · rw [mem_singleton_iff] at hUR
       have := hreach U R (ih U hU R hR)
       rwa [hφ U hUR, hφR] at this
-    · simp only [mem_insert_iff, mem_singleton_iff] at hU
+    · simp [mem_insert_iff, mem_singleton_iff] at hU
       rcases hU with rfl | rfl
       · exact SimpleGraph.Reachable.refl _
       · exact hadj12.reachable.symm
@@ -264,7 +247,7 @@ theorem ChordSystem.dualGraph_reachable (hF : ChordSystem D F) (hD : IsPreconnec
     rw [regionsIn_empty hD hne, mem_singleton_iff] at hU hV
     rw [hU, hV]
   | @insert c S hcS hSfin ih =>
-    have hS' : S ⊆ F := (subset_insert c S).trans hS
+    have hS' := (subset_insert c S).trans hS
     exact hF.dualGraph_reachable_insert hS' (hS (mem_insert c S)) hcS (ih hS')
 
 /-- The regions of a submap form a nonempty set. -/

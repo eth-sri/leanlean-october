@@ -62,32 +62,26 @@ theorem cyc_end {n a b x y : ℝ} (hxy : x ≠ y) (hx0 : 0 ≤ x) (hxn : x < n) 
     by_cases hab : a < b
     · simp only [ite_eq_left hab] at hnot hpt
       obtain ⟨z, -, hz2, hz3, -⟩ := hpt (y - 1) (by linarith)
-      have hay : a < y := lt_trans hz3 hz2
-      have hby : b < y := by
-        rcases lt_or_ge b y with h | h
-        · exact h
-        · exact absurd ⟨hay, lt_of_le_of_ne h (by intro e; exact hyb (by linarith))⟩ hnot
-      obtain ⟨z, hz1, -, -, hz4⟩ := hpt b hby
-      linarith
+      have hay := lt_trans hz3 hz2
+      have hby : b < y := by grind
+      grind
     · simp only [ite_eq_right hab] at hnot hpt
       push Not at hnot
-      have hby : b < y := lt_of_le_of_ne hnot.2 (by intro e; exact hyb (by linarith))
+      have hby := lt_of_le_of_ne hnot.2 (by intro e; exact hyb (by linarith))
       obtain ⟨z, hz1, hz2, hz3⟩ := hpt b hby
       rcases hz3 with h | h <;> linarith [hnot.1]
   · subst hy
-    have hx : 0 < x := lt_of_le_of_ne hx0 (Ne.symm hxy)
+    have hx := lt_of_le_of_ne hx0 (Ne.symm hxy)
     unfold sideInArc at hnot
     by_cases hab : a < b
-    · have hz := hsub ((max x b + n) / 2) (by have := le_max_left x b; linarith)
-        (by have := max_lt hxn hbn; linarith)
+    · have hz := hsub ((max x b + n) / 2) (by grind)
+        (by grind)
         (by unfold sideInArc; rw [ite_eq_right (not_lt.2 hx.le)]; left
             have := le_max_left x b; have := max_lt hxn hbn; linarith)
       unfold sideInArc at hz
       rw [ite_eq_left hab] at hz
       have := le_max_right x b; have := max_lt hxn hbn; linarith [hz.2]
-    · rw [ite_eq_right hab] at hnot
-      push Not at hnot
-      exact hyb (le_antisymm hb0 hnot.2)
+    · grind
 
 /-- A horizontal direction is not strictly inside an arc of horizontal directions that is not a
 spike. -/
@@ -98,9 +92,9 @@ theorem not_sideCcw_flat {B X A : Point} (hB : B.2 = 0) (hX : X.2 = 0) (hA : A.2
   have e2 : Chazelle.Chain.sideCross B X = 0 := by
     unfold Chazelle.Chain.sideCross; rw [hB, hX]; ring
   rintro (⟨h1, -⟩ | ⟨h1, -⟩ | ⟨-, -, h3⟩ | ⟨-, h4, -⟩)
-  · rw [e1] at h1; exact lt_irrefl _ h1
-  · rw [e1] at h1; exact lt_irrefl _ h1
-  · rw [e2] at h3; exact lt_irrefl _ h3
+  · linarith
+  · linarith
+  · linarith
   · exact hns ⟨e1, h4⟩
 
 section
@@ -112,8 +106,8 @@ theorem pEdge_rep (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S) {li
     (hli : li = true ↔ Mountain.LeftInside Q) (hdh : DistinctHeights Q) {ι : ℕ}
     (hι : ι < nk (interiorModel Q) S R) {s : SymPt} (hs : RepPt li Q S R ι s) :
     pEdge li Q.n s = ⌊hk (interiorModel Q) S R ι⌋₊ := by
-  have hM : WalkAx (interiorModel Q) := walkAx_interiorModel hQ
-  have hn3 : 3 ≤ Q.n := Chazelle.Jordan.simple_three_le hQ
+  have hM := walkAx_interiorModel hQ
+  have hn3 := Chazelle.Jordan.simple_three_le hQ
   have hb := hostKeys_bounds (hk_mem hM hFam.2.1 hFam.1 hι)
   have hW : (interiorModel Q).W = interiorWalk Q := rfl
   rw [hW, walk_n] at hb
@@ -136,7 +130,7 @@ theorem pEdge_rep (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S) {li
     have hprev : (⌊κ⌋₊ + Q.n - 1) % Q.n < Q.n := Nat.mod_lt _ (by omega)
     have hsucc : ((⌊κ⌋₊ + Q.n - 1) % Q.n + 1) % Q.n = ⌊κ⌋₊ := by
       have := succ_prevIdx (N := Q.n) hp; unfold prevIdx at this; exact this
-    simp only [pEdge]
+    simp [pEdge]
     rw [qE_qE li hprev, hsucc]
     have hpt : hostPt (interiorModel Q).W κ = Q.vtx (ivB li Q.n ⌊κ⌋₊) := by
       unfold hostPt; rw [← hint, sub_self, Chazelle.Chain.sidePt_zero, hW, DownMath.walk_vtx hli hp]
@@ -144,9 +138,8 @@ theorem pEdge_rep (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S) {li
     have hh : h = ivB li Q.n ⌊κ⌋₊ := by
       by_contra hne; exact hdh _ _ hhn (ivB_lt li hp) hne hy
     rw [ite_eq_left hh]
-  · simp only [pEdge]
-    rw [qE_qE li hp]
-    rw [ite_eq_right]
+  · simp [pEdge]
+    rw [qE_qE li hp, ite_eq_right]
     intro hh
     rw [hh] at hy
     have hf0 : 0 ≤ κ - ⌊κ⌋₊ := by have := Nat.floor_le hb.1; linarith
@@ -181,11 +174,7 @@ theorem iparam {li : Bool} (hli : li = true ↔ Mountain.LeftInside Q) (hdh : Di
   show (if ((interiorModel Q).wa q).2 = ((interiorModel Q).wb q).2 then 0
     else ((Q.vtx h).2 - ((interiorModel Q).wa q).2) /
       (((interiorModel Q).wb q).2 - ((interiorModel Q).wa q).2)) = τ
-  rw [ha, hb, ite_eq_right hd]
-  have hne : (Q.vtx (ivB li Q.n ((q + 1) % Q.n))).2 - (Q.vtx (ivB li Q.n q)).2 ≠ 0 :=
-    sub_ne_zero.2 (Ne.symm hd)
-  rw [div_eq_iff hne]
-  linarith
+  grind
 
 end
 
@@ -220,13 +209,12 @@ theorem not_attach_flat {y a b : ℝ} (hab : a < b) {q : ℕ} (hq : q < xK) {t :
   obtain ⟨x, hxc, hxne, hxd⟩ := Extract.exists_near_mem hab hmem hrA
   have hx := (Chazelle.Chain.sideLeft_edge hne ht x).1 (hsec x hxc hxne hxd)
   rw [Y.gn] at hx
-  have hzy : (sidePt xG q t).2 = y := hmem.1
-  have hxy : x.2 = y := hxc.1
+  have hzy := hmem.1
   unfold sidePt at hzy
   rw [Y.gn, Chazelle.Geometry.lerp_snd, ← hflat] at hzy
   have hy : ((xG).vtx q).2 = y := by linarith
   unfold det at hx
-  rw [hxy, ← hflat, hy] at hx
+  rw [hxc.1, ← hflat, hy] at hx
   simp only [sub_self, mul_zero] at hx
   exact lt_irrefl _ hx
 
@@ -253,15 +241,13 @@ theorem not_attach_junction {y a b : ℝ} (hab : a < b) {ι : ℕ} (hι : ι < x
   have hns := FactsInterior.corner_nonSpike Y.gSimple hσ
   unfold Chazelle.Jordan.prevIdx at hns
   rw [Chazelle.Chain.sidePt_zero] at hmem
-  have hzy : ((xG).vtx ι).2 = y := hmem.1
-  have hxy : x.2 = y := hxc.1
+  have hzy := hmem.1
+  have hxy := hxc.1
   unfold prevIdx at h2
   rw [Y.gn] at hns hx
   unfold sideLeftOf at hx
   refine not_sideCcw_flat ?_ ?_ ?_ hns hx
-  · simp only [Prod.snd_sub]; rw [← h1]; ring
-  · simp only [Prod.snd_sub]; rw [hxy, hzy]; ring
-  · simp only [Prod.snd_sub]; rw [h2]; ring
+  all_goals simp_all
 
 end XCtx
 

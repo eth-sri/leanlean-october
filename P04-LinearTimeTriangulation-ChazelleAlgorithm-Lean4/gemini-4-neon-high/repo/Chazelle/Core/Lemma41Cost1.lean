@@ -48,19 +48,16 @@ theorem sum_pairs (g : ℕ → ℕ) : ∀ p : ℕ,
 theorem sublist_sum_le {l₁ l₂ : List ℕ} (h : l₁.Sublist l₂) : l₁.sum ≤ l₂.sum := by
   induction h with
   | slnil => simp
-  | cons a _ ih => simp only [List.sum_cons]; omega
-  | cons_cons a _ ih => simp only [List.sum_cons]; omega
+  | cons a _ ih => simp [List.sum_cons]; omega
+  | cons_cons a _ ih => simp [List.sum_cons]; omega
 
 /-- Two entries weigh at most the total. -/
 theorem pair_le_sum (ns : List Shp) {q : ℕ} (hq : q < ns.length / 2) :
     (nd ns (2 * q)).2.1 + (nd ns (2 * q + 1)).2.1 ≤ (ns.map fun x => x.2.1).sum := by
   rw [← sum_range_nd]
-  have hsub : ({2 * q, 2 * q + 1} : Finset ℕ) ⊆ range ns.length := by
-    intro x hx; simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-    simp only [Finset.mem_range]; omega
+  have hsub : ({2 * q, 2 * q + 1} : Finset ℕ) ⊆ range ns.length := by grind
   have := Finset.sum_le_sum_of_subset (f := fun k => (nd ns k).2.1) hsub
-  rw [Finset.sum_pair (by omega)] at this
-  exact this
+  simp_all
 
 /-- **One merge.** -/
 theorem pairCost_le (κ F G H : ℕ → ℕ) (hF : Monotone F) (hG : Monotone G) (hH : Monotone H)
@@ -104,9 +101,7 @@ theorem lvCost_le (κ F G H : ℕ → ℕ) (hF : Monotone F) (hG : Monotone G) (
     nlinarith
   unfold lvCost
   rw [← hp]
-  have h6 : 13 * ((ns.length + 1) / 2) ≤ 13 * ns.length := by omega
-  have h7 : Φ * ((ns.map kb).sum + ns.length) = (ns.map kb).sum * Φ + ns.length * Φ := by ring
-  omega
+  grind
 
 theorem kb_split (G0 : ℕ) : ∀ ns : List Shp, (ns.map kb).sum =
     ((ns.filter (leafP G0)).map kb).sum + ((ns.filter fun x => !leafP G0 x).map kb).sum

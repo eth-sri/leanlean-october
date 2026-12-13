@@ -43,21 +43,15 @@ theorem items_card {act : ℕ → ℕ} {p : ℕ × ℕ} (h : Set.InjOn act (Fins
   rw [Finset.card_image_of_injOn h, Nat.card_Ico]
 
 theorem mem_items {act : ℕ → ℕ} {p : ℕ × ℕ} {v : ℕ} :
-    v ∈ items act p ↔ ∃ i, p.1 ≤ i ∧ i < p.2 ∧ act i = v := by
-  unfold items
-  simp only [Finset.mem_image, Finset.mem_Ico]
-  constructor
-  · rintro ⟨i, ⟨a, b⟩, c⟩; exact ⟨i, a, b, c⟩
-  · rintro ⟨i, a, b, c⟩; exact ⟨i, ⟨a, b⟩, c⟩
+    v ∈ items act p ↔ ∃ i, p.1 ≤ i ∧ i < p.2 ∧ act i = v := by grind [items]
 
 /-- Items only depend on the array inside the segment. -/
 theorem items_congr {act act' : ℕ → ℕ} {p : ℕ × ℕ}
     (h : ∀ i, p.1 ≤ i → i < p.2 → act' i = act i) : items act' p = items act p := by
   ext v
-  simp only [mem_items]
+  simp [mem_items]
   constructor
-  · rintro ⟨i, a, b, c⟩; exact ⟨i, a, b, by rw [← h i a b]; exact c⟩
-  · rintro ⟨i, a, b, c⟩; exact ⟨i, a, b, by rw [h i a b]; exact c⟩
+  all_goals grind
 
 section stack
 
@@ -122,7 +116,7 @@ theorem SplitOK.e_mono {act act' : ℕ → ℕ} {p : ℕ × ℕ} {e : ℕ → �
   | succ n ih =>
     rcases Nat.lt_or_ge t (n + 1) with h | h
     · exact le_trans (ih (by omega) (by omega)) (hS.mono n (by omega))
-    · rw [show t = n + 1 by omega]
+    · grind
 
 theorem SplitOK.scls_in {act act' : ℕ → ℕ} {p : ℕ × ℕ} {e : ℕ → ℕ} {sep : Finset ℕ}
     (hS : SplitOK (μ := μ) (k := k) (Adj := Adj) act act' p e sep) {t : ℕ} (ht : t < 3) :
@@ -136,9 +130,9 @@ theorem SplitOK.scls_inj {act act' : ℕ → ℕ} {p : ℕ × ℕ} {e : ℕ → 
   have a := hS.e_mono (Nat.zero_le t) (by omega)
   have b := hS.e_mono (show t + 1 ≤ 3 by omega) le_rfl
   intro x hx y hy hxy
-  simp only [Finset.coe_Ico, Set.mem_Ico] at hx hy
-  exact hS.inj (by simp only [Finset.coe_Ico, Set.mem_Ico]; omega)
-    (by simp only [Finset.coe_Ico, Set.mem_Ico]; omega) hxy
+  simp [Finset.coe_Ico, Set.mem_Ico] at hx hy
+  exact hS.inj (by grind)
+    (by grind) hxy
 
 /-- Distinct classes are disjoint. -/
 theorem SplitOK.scls_disj {act act' : ℕ → ℕ} {p : ℕ × ℕ} {e : ℕ → ℕ} {sep : Finset ℕ}
@@ -148,13 +142,13 @@ theorem SplitOK.scls_disj {act act' : ℕ → ℕ} {p : ℕ × ℕ} {e : ℕ →
   intro v hv hv'
   obtain ⟨i, a, b, c⟩ := mem_items.mp hv
   obtain ⟨i', a', b', c'⟩ := mem_items.mp hv'
-  simp only [scls] at a b a' b'
+  simp [scls] at a b a' b'
   have h0 := hS.e_mono (Nat.zero_le t) (by omega)
   have h0' := hS.e_mono (Nat.zero_le t') (by omega)
   have h3 := hS.e_mono (show t + 1 ≤ 3 by omega) le_rfl
   have h3' := hS.e_mono (show t' + 1 ≤ 3 by omega) le_rfl
-  have := hS.inj (by simp only [Finset.coe_Ico, Set.mem_Ico]; omega)
-    (by simp only [Finset.coe_Ico, Set.mem_Ico]; omega) (c.trans c'.symm)
+  have := hS.inj (by grind)
+    (by grind) (c.trans c'.symm)
   subst this
   rcases Nat.lt_or_gt_of_ne hne with h | h
   · have := hS.e_mono (show t + 1 ≤ t' by omega) (by omega); omega
@@ -180,7 +174,7 @@ theorem SInv.split {act act' : ℕ → ℕ} {p : ℕ × ℕ} {rest news : List (
   -- the old live segments other than `p` are untouched
   have hold : ∀ q, Lv (p :: rest) fin q → q ≠ p → items act' q = items act q := by
     intro q hq hqp
-    refine items_congr (fun i a b => hS.out i ?_ (by have := hrng q hq; omega))
+    refine items_congr (fun i a b => hS.out i ?_ (by grind))
     rcases hI.rdisj q p hq hLp hqp with h | h | h | h
     · left; omega
     · right; omega
@@ -192,17 +186,14 @@ theorem SInv.split {act act' : ℕ → ℕ} {p : ℕ × ℕ} {rest news : List (
     intro q hq
     rcases hq with hq | hq
     · rcases List.mem_append.mp hq with hq | hq
-      · obtain ⟨t, ht, rfl, hb⟩ := (hnews q).mp hq
-        exact Or.inr ⟨t, ht, rfl, by omega⟩
+      · grind
       · refine Or.inl ⟨Or.inl (List.mem_cons_of_mem _ hq), fun h => ?_⟩
         subst h
         exact (List.nodup_cons.mp hI.nodup).1 hq
     · rcases Finset.mem_union.mp hq with hq | hq
       · refine Or.inl ⟨Or.inr hq, fun h => ?_⟩
         subst h; exact hI.sf q List.mem_cons_self hq
-      · obtain ⟨hq1, hq2⟩ := Finset.mem_filter.mp hq
-        obtain ⟨t, ht, rfl⟩ := Finset.mem_image.mp hq1
-        exact Or.inr ⟨t, Finset.mem_range.mp ht, rfl, hq2.1⟩
+      · grind
   have hcls_live : ∀ t, t < 3 → 0 < len (scls e t) → Lv (news ++ rest) fin' (scls e t) := by
     intro t ht hpos
     by_cases hb : s < len (scls e t)
@@ -219,8 +210,8 @@ theorem SInv.split {act act' : ℕ → ℕ} {p : ℕ × ℕ} {rest news : List (
   have hclsp : ∀ t, t < 3 → scls e t ≠ p ∧ len (scls e t) < len p := by
     intro t ht
     have := hS.half t ht
-    have hl : len (scls e t) < len p := by unfold len at *; simp only [scls] at *; omega
-    exact ⟨fun h => by rw [h] at hl; omega, hl⟩
+    have hl : len (scls e t) < len p := by unfold len at *; simp [scls] at *; omega
+    grind
   have hnew_items : ∀ t, t < 3 → ∀ v ∈ items act' (scls e t), v ∈ items act p ∧ v ∉ sep :=
     fun t ht => hS.inparts t ht
   have hsep_off : ∀ v ∈ sep, v ∉ D ∧ v ∉ H := fun v hv => hoffp v (hS.sub hv)
@@ -229,8 +220,8 @@ theorem SInv.split {act act' : ℕ → ℕ} {p : ℕ × ℕ} {rest news : List (
     intro t ht q hq hqp
     obtain ⟨a, b, c⟩ := hS.scls_in ht
     rcases hI.rdisj q p hq hLp hqp with h | h | h | h
-    · right; left; simp only [scls]; omega
-    · left; simp only [scls]; omega
+    · right; left; simp [scls]; omega
+    · left; simp [scls]; omega
     · right; right; right; omega
     · unfold len at hbig; omega
   refine ⟨fun q hq => ?_, fun q hq => ?_, fun q hq v hv => ?_, ?_, fun q hq hqf => ?_,
@@ -244,7 +235,7 @@ theorem SInv.split {act act' : ℕ → ℕ} {p : ℕ × ℕ} {rest news : List (
   · -- injective
     rcases hlive q hq with ⟨h1, h2⟩ | ⟨t, ht, rfl, _⟩
     · intro i hi j hj hij
-      simp only [Finset.coe_Ico, Set.mem_Ico] at hi hj
+      simp [Finset.coe_Ico, Set.mem_Ico] at hi hj
       have ho : ∀ i, q.1 ≤ i → i < q.2 → act' i = act i := by
         intro i a b
         refine hS.out i ?_ (by have := hrng q h1; omega)
@@ -269,7 +260,7 @@ theorem SInv.split {act act' : ℕ → ℕ} {p : ℕ × ℕ} {rest news : List (
     have hrd := hI.rdisj _ p hq2' hLp hne
     obtain ⟨a, b, c⟩ := hS.scls_in ht
     unfold len at hb hbig
-    simp only [scls] at hrd hb
+    simp [scls] at hrd hb
     rcases hrd with h | h | h | h <;> omega
   · -- stack and finished disjoint
     rcases List.mem_append.mp hq with hq | hq
@@ -280,9 +271,9 @@ theorem SInv.split {act act' : ℕ → ℕ} {p : ℕ × ℕ} {rest news : List (
         have hrd := hI.rdisj _ p hL' hLp (hclsp t ht).1
         obtain ⟨a, b, c⟩ := hS.scls_in ht
         unfold len at hb hbig
-        simp only [scls] at hrd hb
+        simp [scls] at hrd hb
         rcases hrd with h | h | h | h <;> omega
-      · have := (Finset.mem_filter.mp h).2.2; omega
+      · grind
     · rcases Finset.mem_union.mp hqf with h | h
       · exact hI.sf q (List.mem_cons_of_mem _ hq) h
       · obtain ⟨hq1, hq2⟩ := Finset.mem_filter.mp h
@@ -292,17 +283,16 @@ theorem SInv.split {act act' : ℕ → ℕ} {p : ℕ × ℕ} {rest news : List (
         obtain ⟨a, b, c⟩ := hS.scls_in (Finset.mem_range.mp ht)
         have := hq2.1
         unfold len at this hbig
-        simp only [scls] at hrd this
+        simp [scls] at hrd this
         rcases hrd with h | h | h | h <;> omega
   · -- range disjointness
     rcases hlive q hq with ⟨h1, h2⟩ | ⟨t, ht, rfl, _⟩ <;>
       rcases hlive q' hq' with ⟨h1', h2'⟩ | ⟨t', ht', rfl, _⟩
     · exact hI.rdisj q q' h1 h1' hne
-    · have := hrd_cls_old t' ht' q h1 h2
-      unfold RDisj at this ⊢; omega
-    · exact hrd_cls_old t ht q' h1' h2'
+    · grind [RDisj]
+    · simp_all
     · have htt : t ≠ t' := fun h => hne (by rw [h])
-      simp only [RDisj, scls]
+      simp [RDisj, scls]
       rcases Nat.lt_or_gt_of_ne htt with h | h
       · left; exact hS.e_mono (show t + 1 ≤ t' by omega) (by omega)
       · right; left; exact hS.e_mono (show t' + 1 ≤ t by omega) (by omega)
@@ -319,12 +309,12 @@ theorem SInv.split {act act' : ℕ → ℕ} {p : ℕ × ℕ} {rest news : List (
     · exact hS.scls_disj ht ht' (fun h => hne (by rw [h]))
   · -- large on the stack
     rcases List.mem_append.mp hq with hq | hq
-    · obtain ⟨t, ht, rfl, hb⟩ := (hnews q).mp hq; exact hb
+    · grind
     · exact hI.big q (List.mem_cons_of_mem _ hq)
   · -- small finished
     rcases Finset.mem_union.mp hq with h | h
     · exact hI.small q h
-    · exact (Finset.mem_filter.mp h).2.2
+    · simp_all
   · -- cover
     rw [Finset.mem_union, not_or] at h2
     obtain ⟨q, hq, hvq⟩ := hI.cover v hv h1 h2.1
@@ -370,10 +360,10 @@ theorem SInv.split {act act' : ℕ → ℕ} {p : ℕ × ℕ} {rest news : List (
     rw [Finset.disjoint_union_left]
     exact ⟨hI.hD, Finset.disjoint_left.mpr (fun v hv => (hsep_off v hv).2)⟩
   · -- the potential
-    have hdisjDs : Disjoint D sep := Finset.disjoint_right.mpr (fun v hv => (hsep_off v hv).1)
+    have hdisjDs := Finset.disjoint_right.mpr (fun v hv => (hsep_off v hv).1)
     rw [Finset.card_union_of_disjoint hdisjDs]
     have hpot := hI.pot
-    have hpr : p ∉ rest := (List.nodup_cons.mp hI.nodup).1
+    have hpr := (List.nodup_cons.mp hI.nodup).1
     rw [List.toFinset_cons, Finset.sum_insert (by simpa using hpr)] at hpot
     rw [List.toFinset_append]
     have hdn : Disjoint news.toFinset rest.toFinset := by
@@ -387,7 +377,7 @@ theorem SInv.split {act act' : ℕ → ℕ} {p : ℕ × ℕ} {rest news : List (
           have hrd := hI.rdisj _ p hq2' hLp (hclsp t ht).1
           obtain ⟨a, b, c⟩ := hS.scls_in ht
           unfold len at hb hbig
-          simp only [scls] at hrd hb
+          simp [scls] at hrd hb
           rcases hrd with h | h | h | h <;> omega)) (List.mem_toFinset.mp h1)
           (List.mem_toFinset.mp h2)
     rw [Finset.sum_union hdn]
@@ -422,7 +412,7 @@ theorem SInv.split {act act' : ℕ → ℕ} {p : ℕ × ℕ} {rest news : List (
     omega
   · -- the split counter
     have hpot := hI.pot2
-    have hpr : p ∉ rest := (List.nodup_cons.mp hI.nodup).1
+    have hpr := (List.nodup_cons.mp hI.nodup).1
     rw [List.toFinset_cons, Finset.sum_insert (by simpa using hpr)] at hpot
     rw [List.toFinset_append]
     have hdn : Disjoint news.toFinset rest.toFinset := by
@@ -434,7 +424,7 @@ theorem SInv.split {act act' : ℕ → ℕ} {p : ℕ × ℕ} {rest news : List (
       have hrd := hI.rdisj _ p hq2' hLp (hclsp t ht).1
       obtain ⟨a, b, c⟩ := hS.scls_in ht
       unfold len at hb hbig
-      simp only [scls] at hrd hb
+      simp [scls] at hrd hb
       rcases hrd with h | h | h | h <;> omega
     rw [Finset.sum_union hdn]
     have hsub : news.toFinset ⊆ (Finset.range 3).image (scls e) := by
@@ -475,19 +465,11 @@ theorem split_size_pot (m : ℕ → ℕ) (M : ℕ) (hsum : ∑ t ∈ Finset.rang
         exact Nat.size_shiftLeft (by omega) 1
       calc m t * Nat.size (m t) + m t = m t * (Nat.size (m t) + 1) := by ring
         _ ≤ m t * Nat.size M := Nat.mul_le_mul_left _ (by omega)
-  have h1 : ∑ t ∈ Finset.range 3, (m t * Nat.size (m t) + m t) ≤
-      ∑ t ∈ Finset.range 3, m t * Nat.size M :=
+  have h1 :=
     Finset.sum_le_sum (fun t ht => hsz t (Finset.mem_range.mp ht))
   rw [Finset.sum_add_distrib, ← Finset.sum_mul] at h1
-  have h2 : (∑ t ∈ Finset.range 3, m t) * Nat.size M ≤ M * Nat.size M :=
-    Nat.mul_le_mul_right _ hsum
-  -- `M ≤ |P| size |P| - Σ |C| size |C|` needs `M ≤ (M - Σ) size M + Σ`: fine when `size M ≥ 1`
   rcases Nat.eq_zero_or_pos M with hM | hM
-  · subst hM
-    have : ∀ t ∈ Finset.range 3, m t = 0 := fun t ht => by
-      have := hhalf t (Finset.mem_range.mp ht); omega
-    rw [Finset.sum_congr rfl (fun t ht => by rw [this t ht])]
-    simp
+  · simp_all
   · have hs1 : 1 ≤ Nat.size M := Nat.size_pos.mpr hM
     have h3 : (M - ∑ t ∈ Finset.range 3, m t) ≤ (M - ∑ t ∈ Finset.range 3, m t) * Nat.size M :=
       Nat.le_mul_of_pos_right _ hs1

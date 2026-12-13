@@ -71,9 +71,9 @@ theorem rowBody_exec {c : Config} (hw : WordsBounded W c) {j p x Al : ℕ}
     split_ifs <;> first | omega
   · config_simp; simp only [h42, h22, h41, h20, h21, Machine.upd_apply]
     split_ifs <;> first | omega
-  · config_simp; simp only [h42, h22, h41, h20, h21, Machine.upd_apply]
+  · config_simp; simp [h42, h22, h41, h20, h21, Machine.upd_apply]
     split_ifs <;> first | omega
-  · config_simp; simp only [h42, h22, h41, h20, h21, Machine.upd_apply]
+  · config_simp; simp [h42, h22, h41, h20, h21, Machine.upd_apply]
     split_ifs <;> first | omega
   · unfold RowBRG at h1
     simp only
@@ -104,8 +104,8 @@ theorem rowS_exec {c : Config} (hw : WordsBounded W c) {hp g x cnt R' : ℕ}
       c1.rmem = c.rmem ∧ c1.output = c.output := by
     rw [hAl] at hA
     exec_block
-    all_goals try (config_simp; (try simp only [hA, h08]); omega)
-    refine ⟨rfl, ‹_›, by config_simp; exact h08, by config_simp; simp only [hA, h08]; omega,
+    all_goals try (config_simp; (try simp [hA, h08]); omega)
+    refine ⟨rfl, ‹_›, by config_simp; exact h08, by config_simp; simp [hA, h08]; omega,
       by config_simp; exact h18, by config_simp; exact hA, fun r hr => ?_, rfl, rfl, rfl, rfl⟩
     unfold RowRG at hr
     simp only
@@ -139,9 +139,9 @@ theorem rowS_exec {c : Config} (hw : WordsBounded W c) {hp g x cnt R' : ℕ}
         rw [k29, j40] at htest
         obtain ⟨j', rfl⟩ : ∃ j', j = j' + 1 := ⟨j - 1, by omega⟩
         -- the cell of chain `j'`
-        have hx4 : c2.nreg 170042 + 4 ≤ R' := (hCj.holds).1
+        have hx4 := (hCj.holds).1
         obtain ⟨c3, k3, e3, hk3, hw3, l40, l41, l42, lA, w0, w1, w2, mw, fr3, hrr3, hrm3, ho3⟩ :=
-          rowBody_exec (P := P) hw2 j40 j41 rfl rfl k20 k21 k22 (by omega) (by omega)
+          rowBody_exec hw2 j40 j41 rfl rfl k20 k21 k22 (by omega) (by omega)
             (by omega) (by rw [jA]; omega) (by omega)
         have e3' : R' + 3 * (j' + 1) - 3 = R' + 3 * j' := by omega
         rw [e3'] at l41 w0 w1 w2 mw
@@ -183,7 +183,7 @@ theorem rowS_exec {c : Config} (hw : WordsBounded W c) {hp g x cnt R' : ℕ}
     rw [k29, j40] at htest; omega
   subst hj0
   refine ⟨c', k1 + k, .seq e1 e, by rw [i40] at hk; omega, hw', by rw [jA]; simp, by
-    rw [jA]; rw [c1A] at hψ; omega, j44, fun i h => hE i (by omega) h, fun a ha => hmem a (by omega),
+    rw [jA, c1A] at hψ; omega, j44, fun i h => hE i (by omega) h, fun a ha => hmem a (by omega),
     fun r h1 h2 => by rw [fr r h1 h2, g1 r h1], by rw [hrr], by rw [hrm], by rw [ho]⟩
 
 end proofs

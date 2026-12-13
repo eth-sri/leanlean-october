@@ -97,7 +97,7 @@ theorem noHit_chain_of_hit (C : Chain) {z : Point} (hz : z.2 ≤ C.top.2) {σ : 
     (hσ : σ = 1 ∨ σ = -1) (hfree : Merge.FreeAt C z σ)
     (hmem : rayPt z σ (C.hitParam z σ) ∉ C.set) : NoHit C.set z σ := by
   obtain ⟨hT, hnd, hdom⟩ := Merge.hit_of_freeAt C hz hσ hfree
-  set T := C.hitParam z σ with hTdef
+  set T := C.hitParam z σ
   have hout : rayPt z σ T ∉ Chain.box C.radius := by
     rcases (Merge.not_mem_dom_iff C (p := rayPt z σ T) (by simpa using hz)).1 hnd with h | h
     · exact h
@@ -108,10 +108,10 @@ theorem noHit_chain_of_hit (C : Chain) {z : Point} (hz : z.2 ≤ C.top.2) {σ : 
   have hbt := C.set_subset_box htC
   rcases lt_trichotomy t T with hlt | heq | hgt
   · exact C.not_mem_set_of_mem_dom (hdom t ht hlt) htC
-  · exact hmem (heq ▸ htC)
+  · simp_all
   · -- the box is convex: `T` lies between `T / 2` and `t`, both inside the box
     apply hout
-    simp only [Chain.mem_box_iff, rayPt_fst, rayPt_snd] at hin hbt ⊢
+    simp [Chain.mem_box_iff, rayPt_fst, rayPt_snd] at hin hbt ⊢
     refine ⟨?_, hin.2⟩
     rw [abs_lt] at hin hbt ⊢
     rcases hσ with rfl | rfl <;> constructor <;> nlinarith [hin.1.1, hin.1.2, hbt.1.1, hbt.1.2]
@@ -128,10 +128,7 @@ theorem hitParam_eq_of_interval (C : Chain) {z : Point} (hz : z.2 ≤ C.top.2) {
     filter_upwards [Ioo_mem_nhdsGT hT] with t ht
     exact hdom t ht.1 ht.2
   obtain ⟨h1, h2, h3⟩ := Merge.hit_of_freeAt C hz hσ hfree
-  rcases lt_trichotomy (C.hitParam z σ) T with hlt | heq | hgt
-  · exact absurd (hdom _ h1 hlt) h2
-  · exact heq
-  · exact absurd (h3 T hT hgt) hend
+  grind
 
 /-- A point of the ray at a parameter of the interval `(a, s)` of a region is in the domain. -/
 theorem mem_dom_of_region (C : Chain) {F : Set (Set Point)} {V : Set Point}
@@ -150,11 +147,11 @@ theorem arcHit_left (C : Chain) (hP : C.P.Simple) {Q : Polygon} {F : Set (Set Po
     (hin : ∀ t, a < t → t < s → rayPt z σ t ∈ V) (hs : rayPt z σ s ∉ C.dom) :
     ArcHit C F V (rayPt z σ s) := by
   set z' := rayPt z σ a with hz'
-  have hz'2 : z'.2 ≤ C.top.2 := by simpa [hz'] using hz
+  have hz'2 : z'.2 ≤ C.top.2 := by simp_all
   have hini : ∀ᶠ u in 𝓝[>] (0 : ℝ), rayPt z' σ u ∈ V := by
     filter_upwards [Ioo_mem_nhdsGT (sub_pos.2 has)] with u hu
     rw [hz', rayPt_rayPt]
-    exact hin _ (by linarith [hu.1]) (by linarith [hu.2])
+    exact hin _ (by grind) (by grind)
   obtain ⟨x, y, harc, hmem⟩ := Sweep.local_shoot C hP hFam hV hz'2 hσ hini
   have hhit : C.hitParam z' σ = s - a := by
     refine hitParam_eq_of_interval C hz'2 hσ (sub_pos.2 has) (fun u hu hus => ?_) ?_
@@ -173,12 +170,12 @@ theorem arcHit_right (C : Chain) (hP : C.P.Simple) {Q : Polygon} {F : Set (Set P
     (hin : ∀ t, s < t → t < b → rayPt z σ t ∈ V) (hs : rayPt z σ s ∉ C.dom) :
     ArcHit C F V (rayPt z σ s) := by
   set z' := rayPt z σ b with hz'
-  have hz'2 : z'.2 ≤ C.top.2 := by simpa [hz'] using hz
+  have hz'2 : z'.2 ≤ C.top.2 := by simp_all
   have hnσ : -σ = 1 ∨ -σ = -1 := by rcases hσ with rfl | rfl <;> norm_num
   have hini : ∀ᶠ u in 𝓝[>] (0 : ℝ), rayPt z' (-σ) u ∈ V := by
     filter_upwards [Ioo_mem_nhdsGT (sub_pos.2 hsb)] with u hu
     rw [hz', rayPt_rayPt_neg]
-    exact hin _ (by linarith [hu.2]) (by linarith [hu.1])
+    exact hin _ (by grind) (by grind)
   obtain ⟨x, y, harc, hmem⟩ := Sweep.local_shoot C hP hFam hV hz'2 hnσ hini
   have hhit : C.hitParam z' (-σ) = b - s := by
     refine hitParam_eq_of_interval C hz'2 hnσ (sub_pos.2 hsb) (fun u hu hus => ?_) ?_
@@ -221,19 +218,18 @@ theorem interval_subset_region (C : Chain) {F : Set (Set Point)} {V : Set Point}
     (hV : V ∈ (chainModel C).regions F) {z : Point} {σ a b : ℝ}
     (hfree : ∀ t, a < t → t < b → rayPt z σ t ∈ freeIn C.dom F) {t₀ : ℝ} (ht₀a : a < t₀)
     (ht₀b : t₀ < b) (hin : rayPt z σ t₀ ∈ V) : ∀ t, a < t → t < b → rayPt z σ t ∈ V := by
-  have hV' : V ∈ regionsIn C.dom F := hV
+  have hV' := hV
   have hc : IsPreconnected (rayPt z σ '' Ioo a b) :=
     isPreconnected_Ioo.image _ (Chazelle.Visibility.continuous_rayPt z σ).continuousOn
   have hsub := Sweep.subset_region hV' hc (by rintro _ ⟨t, ht, rfl⟩; exact hfree t ht.1 ht.2)
     ⟨t₀, ⟨ht₀a, ht₀b⟩, rfl⟩ hin
-  intro t ha hb
-  exact hsub ⟨t, ⟨ha, hb⟩, rfl⟩
+  grind
 
 /-- A free open interval of the ray lies in one region. -/
 theorem exists_region_of_interval (C : Chain) {F : Set (Set Point)} {z : Point} {σ a b : ℝ}
     (hab : a < b) (hfree : ∀ t, a < t → t < b → rayPt z σ t ∈ freeIn C.dom F) :
     ∃ V ∈ (chainModel C).regions F, ∀ t, a < t → t < b → rayPt z σ t ∈ V := by
-  have hm : rayPt z σ ((a + b) / 2) ∈ freeIn C.dom F := hfree _ (by linarith) (by linarith)
+  have hm : rayPt z σ ((a + b) / 2) ∈ freeIn C.dom F := by grind
   refine ⟨_, Chazelle.Chain.mem_regionsIn hm, ?_⟩
   exact interval_subset_region C (Chazelle.Chain.mem_regionsIn hm) hfree (by linarith)
     (by linarith) (mem_connectedComponentIn hm)
@@ -246,7 +242,7 @@ theorem exists_gap {X : Set ℝ} (hX : X.Finite) {t₁ : ℝ} (ht₁ : 0 < t₁)
   · obtain ⟨s, hs, hmax⟩ := Set.exists_max_image (X ∩ Ioo 0 t₁) id (hX.inter_of_left _) hne
     refine ⟨s, hs.2.1.le, hs.2.2, Or.inr ⟨hs.2.1, hs.1⟩, fun t hst ht1 htX => ?_⟩
     have := hmax t ⟨htX, lt_trans hs.2.1 hst, ht1⟩
-    simp only [id] at this
+    simp [id] at this
     linarith
   · refine ⟨0, le_rfl, ht₁, Or.inl rfl, fun t ht0 ht1 htX => hne ⟨t, htX, ht0, ht1⟩⟩
 
@@ -265,7 +261,7 @@ theorem ray_path (C : Chain) (hP : C.P.Simple) {Q : Polygon} {F : Set (Set Point
     ∀ (n : ℕ) (t₁ : ℝ) (R : Set Point), ({t : ℝ | rayPt z σ t ∈ C.set} ∩ Ioo 0 t₁).ncard = n →
       0 < t₁ → t₁ ≤ T → R ∈ (chainModel C).regions F →
       (∀ᶠ t in 𝓝[<] t₁, rayPt z σ t ∈ R) → Relation.ReflTransGen (RayStep C F z σ T) U R := by
-  set X := {t : ℝ | rayPt z σ t ∈ C.set} with hXdef
+  set X := {t : ℝ | rayPt z σ t ∈ C.set}
   intro n
   induction n using Nat.strong_induction_on with
   | _ n ih =>
@@ -279,11 +275,11 @@ theorem ray_path (C : Chain) (hP : C.P.Simple) {Q : Polygon} {F : Set (Set Point
   rcases hsX with rfl | ⟨hspos, hsX⟩
   · -- no crossing: the ray is in one region on `(0, t₁)`
     obtain ⟨t'', ht''U, ht''⟩ := (hUi.and (Ioo_mem_nhdsGT ht₁)).exists
-    have hU' : U ∈ regionsIn C.dom F := hU
-    have hR' : R ∈ regionsIn C.dom F := hR
+    have hU' := hU
+    have hR' := hR
     rcases Chazelle.Chain.regionsIn_eq_or_disjoint hU' hR' with e | hdis
     · rw [e]
-    · exact absurd (hRall t'' ht''.1 ht''.2) (Set.disjoint_left.1 hdis ht''U)
+    · grind
   · -- the last crossing `s`: the region `A` just before it
     obtain ⟨s', hs'0, hs's, -, hgap'⟩ := exists_gap hfin hspos
     have hfree' : ∀ t, s' < t → t < s → rayPt z σ t ∈ freeIn C.dom F := fun t h1 h2 =>
@@ -304,10 +300,10 @@ theorem ray_path (C : Chain) (hP : C.P.Simple) {Q : Polygon} {F : Set (Set Point
       arcHit_right C hP hFam hR hz hσ hst hRall hsdom⟩
     · filter_upwards [Ioo_mem_nhdsGT (sub_pos.2 hs's)] with u hu
       rw [rayPt_rayPt_neg]
-      exact hAall _ (by linarith [hu.2]) (by linarith [hu.1])
+      exact hAall _ (by grind) (by grind)
     · filter_upwards [Ioo_mem_nhdsGT (sub_pos.2 hst)] with u hu
       rw [rayPt_rayPt]
-      exact hRall _ (by linarith [hu.1]) (by linarith [hu.2])
+      exact hRall _ (by grind) (by grind)
 
 /-- The initial part of a free ray avoiding the chords lies in a region. -/
 theorem exists_initial_region (C : Chain) {F : Set (Set Point)} {z : Point} {σ : ℝ}
@@ -345,22 +341,19 @@ theorem finite_crossings (C : Chain)
   have hsub : {t : ℝ | rayPt z σ t ∈ C.set} ⊆
       ⋃ k ∈ Finset.range C.m, {t : ℝ | rayPt z σ t ∈ C.chainEdge k} := by
     rintro t ⟨k, hk, hmem⟩
-    simp only [Finset.mem_range, mem_iUnion, mem_ofPred_eq]
+    simp [Finset.mem_range, mem_iUnion, mem_ofPred_eq]
     exact ⟨k, hk, hmem⟩
   refine Set.Finite.subset (Set.Finite.biUnion (Finset.range C.m).finite_toSet fun k hk => ?_) hsub
   refine Set.Subsingleton.finite fun a ha b hb => ?_
-  have hk : k < C.m := Finset.mem_range.1 hk
-  simp only [mem_ofPred_eq, C.chainEdge_eq] at ha hb
+  have hk := Finset.mem_range.1 hk
+  simp [mem_ofPred_eq, C.chainEdge_eq] at ha hb
   obtain ⟨s₁, -, -, h₁⟩ := ha
   obtain ⟨s₂, -, -, h₂⟩ := hb
   have hy1 := congrArg Prod.snd h₁
   have hy2 := congrArg Prod.snd h₂
-  simp only [rayPt_snd] at hy1 hy2
-  have hd : (C.vertex (k + 1)).2 - (C.vertex k).2 ≠ 0 := sub_ne_zero.2 (hne k hk).symm
-  have hs : s₁ = s₂ := by
-    have : s₁ * ((C.vertex (k + 1)).2 - (C.vertex k).2) =
-        s₂ * ((C.vertex (k + 1)).2 - (C.vertex k).2) := by linarith
-    exact mul_right_cancel₀ hd this
+  simp [rayPt_snd] at hy1 hy2
+  have hd := sub_ne_zero.2 (hne k hk).symm
+  have hs : s₁ = s₂ := by simp_all
   apply rayPt_injective z hσ
   rw [h₁, h₂, hs]
 
@@ -393,16 +386,9 @@ theorem label_of_path {ι : Type*} (G : SimpleGraph ι) (Dm : ι → Prop) (ℓ 
       rcases hbc' with e | hadj
       · rw [e]
       · refine hlab _ _ (SimpleGraph.Walk.cons hadj SimpleGraph.Walk.nil) ?_
-        intro x hx
-        simp only [SimpleGraph.Walk.support_cons, SimpleGraph.Walk.support_nil,
-          List.mem_cons, List.not_mem_nil, or_false] at hx
-        rcases hx with rfl | rfl
-        · exact hb
-        · exact hc
+        simp_all
     rcases ih with e | ⟨hi, -, hl⟩
-    · subst e
-      exact Or.inr ⟨hb, hc, hℓ⟩
-    · exact Or.inr ⟨hi, hc, hl.trans hℓ⟩
+    all_goals simp_all
 
 /-! ## Degenerate starts: along a chord, and from the box -/
 
@@ -412,7 +398,7 @@ theorem rayPt_mem_box (C : Chain) {z : Point} (hz1 : |z.1| ≤ C.radius) (hz2 : 
     {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) {t : ℝ} (ht : 0 < t) (htT : t < C.radius - σ * z.1) :
     rayPt z σ t ∈ Chain.box C.radius := by
   refine ⟨?_, by simpa using hz2⟩
-  simp only [rayPt_fst]
+  simp [rayPt_fst]
   rw [abs_le] at hz1
   rw [abs_lt]
   rcases hσ with rfl | rfl <;> constructor <;> linarith [hz1.1, hz1.2]
@@ -424,37 +410,27 @@ theorem walk_n (C : Chain) : (chainModel C).W.n = 2 * C.m + 7 := C.sideWalk_n C.
 theorem key_box_left (C : Chain) (Q : Polygon) (h : ℕ) :
     (chainModel C).key Q ⟨1, h + 1⟩ = 1 + (C.radius - (Q.vtx h).2) / (2 * C.radius) := by
   have hR := C.radius_pos
-  have h2 : (1 + 1) % (chainModel C).W.n = 2 := by rw [walk_n]; exact Nat.mod_eq_of_lt (by omega)
+  have h2 : (1 + 1) % (chainModel C).W.n = 2 := rfl
   unfold Model.key Model.param Model.wa Model.wb
   simp only [h2]
   show ((1 : ℕ) : ℝ) + (if ((C.sideWalk C.sideBeta).vtx 1).2 = ((C.sideWalk C.sideBeta).vtx 2).2
     then 0 else ((Q.vtx h).2 - ((C.sideWalk C.sideBeta).vtx 1).2) /
       (((C.sideWalk C.sideBeta).vtx 2).2 - ((C.sideWalk C.sideBeta).vtx 1).2)) = _
   rw [C.sideWalk_vtx_one, C.sideWalk_vtx_two]
-  simp only
-  rw [ite_eq_right (by linarith)]
-  push_cast
-  congr 1
-  field_simp
-  ring
+  grind
 
 /-- The key of the box position of a leftward query from the height of vertex `h`. -/
 theorem key_box_right (C : Chain) (Q : Polygon) (h : ℕ) :
     (chainModel C).key Q ⟨3, h + 1⟩ = 3 + ((Q.vtx h).2 + C.radius) / (2 * C.radius) := by
   have hR := C.radius_pos
-  have h4 : (3 + 1) % (chainModel C).W.n = 4 := by rw [walk_n]; exact Nat.mod_eq_of_lt (by omega)
+  have h4 : (3 + 1) % (chainModel C).W.n = 4 := rfl
   unfold Model.key Model.param Model.wa Model.wb
   simp only [h4]
   show ((3 : ℕ) : ℝ) + (if ((C.sideWalk C.sideBeta).vtx 3).2 = ((C.sideWalk C.sideBeta).vtx 4).2
     then 0 else ((Q.vtx h).2 - ((C.sideWalk C.sideBeta).vtx 3).2) /
       (((C.sideWalk C.sideBeta).vtx 4).2 - ((C.sideWalk C.sideBeta).vtx 3).2)) = _
   rw [C.sideWalk_vtx_three, C.sideWalk_vtx_four]
-  simp only
-  rw [ite_eq_right (by linarith)]
-  push_cast
-  congr 1
-  field_simp
-  ring
+  grind
 
 /-! ## The first naive scan -/
 
@@ -509,7 +485,7 @@ theorem cluster_query_nodes (C : Chain) (hP : C.P.Simple) {Q : Polygon} {F : Set
     have hc := hconn a b (ha.trans hb.symm)
     refine Relation.ReflTransGen.mono (fun u v huv => ?_) _ _ hc
     obtain ⟨hadj, hu, hv⟩ := huv
-    exact ⟨Or.inr hadj, hnotD V hV u (hu.trans ha), hnotD V hV v (hv.trans ha)⟩
+    grind
   have key : ∀ V, Relation.ReflTransGen (RayStep C F z σ T) U V →
       V = U ∨ ∀ v, rg v = V → ∃ u, rg u = U ∧ Relation.ReflTransGen S u v := by
     intro V hUV
@@ -517,13 +493,13 @@ theorem cluster_query_nodes (C : Chain) (hP : C.P.Simple) {Q : Polygon} {F : Set
     | refl => exact Or.inl rfl
     | @tail W X _ hWX ih =>
       obtain ⟨hWr, hXr, hcr, s, hs0, hsT, hWa, hXa⟩ := hWX
-      have hWhit : ∃ s, 0 < s ∧ s < T ∧ ArcHit C F W (rayPt z σ s) := ⟨s, hs0, hsT, hWa⟩
-      have hXhit : ∃ s, 0 < s ∧ s < T ∧ ArcHit C F X (rayPt z σ s) := ⟨s, hs0, hsT, hXa⟩
+      have hWhit : ∃ s, 0 < s ∧ s < T ∧ ArcHit C F W (rayPt z σ s) := by grind
+      have hXhit : ∃ s, 0 < s ∧ s < T ∧ ArcHit C F X (rayPt z σ s) := by grind
       by_cases hWX : W = X
       · subst hWX; exact ih
       · right
         obtain ⟨a, b, ha, hb, hab⟩ := hG W X hWr hXr hWX hcr
-        have hstep : S a b := ⟨Or.inr hab, hnotD W hWhit a ha, hnotD X hXhit b hb⟩
+        have hstep : S a b := by grind
         intro v hv
         have hbv := hinside X hXhit b v hb hv
         rcases ih with e | ih
@@ -532,10 +508,7 @@ theorem cluster_query_nodes (C : Chain) (hP : C.P.Simple) {Q : Polygon} {F : Set
         · obtain ⟨u, hu, hua⟩ := ih a ha
           exact ⟨u, hu, (hua.tail hstep).trans hbv⟩
   rcases key _ hpath with e | h
-  · refine ⟨iR, e, ?_⟩
-    by_cases hDR : Dm iR
-    · exact Or.inl hDR
-    · exact Or.inr ⟨hDR, rfl⟩
+  · grind
   · obtain ⟨u, hu, hpu⟩ := h iR rfl
     refine ⟨u, hu, ?_⟩
     rcases label_of_path G Dm ℓ hlab (r := S) (fun a b hab => ⟨hab.2.1, hab.2.2, hab.1⟩) hpu with
@@ -543,8 +516,8 @@ theorem cluster_query_nodes (C : Chain) (hP : C.P.Simple) {Q : Polygon} {F : Set
     · subst e
       by_cases hDR : Dm u
       · exact Or.inl hDR
-      · exact Or.inr ⟨hDR, rfl⟩
-    · exact Or.inr ⟨h1, h3⟩
+      · simp_all
+    · simp_all
 
 end OracleQ
 

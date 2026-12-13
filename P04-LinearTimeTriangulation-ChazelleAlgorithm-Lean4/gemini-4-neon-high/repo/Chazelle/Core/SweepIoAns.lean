@@ -52,7 +52,7 @@ theorem seesInWhole_hit (Q : Polygon) (i : ℕ) (q : ℕ × ℕ × ℕ) {z : Poi
   rw [hhit.2] at hT0
   obtain ⟨hs, hat⟩ := record_ok (chainModel J.whole) Q hσ hT0 hh hz hw hAz hAw ⟨hl, hr⟩
   refine seesInWhole_of_answer J Q i q _ ?_ ?_ <;> simp only [hzq, hσq]
-  · exact ⟨fun _ => hhit.1, fun _ => trivial⟩
+  · simp_all
   · intro _
     refine ⟨?_, hat⟩
     rw [hs]
@@ -63,9 +63,9 @@ theorem seesInWhole_hit (Q : Polygon) (i : ℕ) (q : ℕ × ℕ × ℕ) {z : Poi
 theorem seesInWhole_notFree' (Q : Polygon) (i : ℕ) (q : ℕ × ℕ × ℕ) {z : Point} {σ : ℝ}
     (hzq : (chainModel (sideChain J i)).pos Q ⟨q.1, q.2.1⟩ = z) (hσq : dirOf q.2.2 = σ)
     (hnf : ¬ FreeAt J.whole z σ) (r : ℕ × ℕ × ℕ × ℕ) (hr : r.1 ≠ 1) : SeesInWhole J Q i q r := by
-  refine seesInWhole_of_answer J Q i q r ?_ ?_ <;> simp only [hzq, hσq]
-  · exact ⟨fun h => absurd h hr, fun h => absurd h hnf⟩
-  · exact fun h => absurd h hr
+  refine seesInWhole_of_answer J Q i q r ?_ ?_ <;> simp [hzq, hσq]
+  · simp_all
+  · omega
 
 /-! ## The candidate principle -/
 
@@ -74,12 +74,12 @@ theorem whole_of_genuine_above₁ {z : Point} (hz₂ : z.2 ≤ J.right.top.2)
     (hz₁ : J.left.top.2 < z.2) {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) {τ₂ : ℝ}
     (h₂ : Genuine J.right z σ τ₂) : FreeAt J.whole z σ ∧ J.whole.hitParam z σ = τ₂ := by
   obtain ⟨hf₂, he₂⟩ := (genuine_iff J.right hz₂ hσ).1 h₂
-  refine ⟨?_, ?_⟩
+  constructor
   · rw [freeAt_whole_iff J (hz₂.trans J.right_top_le)]
     filter_upwards [hf₂] with t ht2
     refine ⟨J.right.dom_subset_box ht2, fun hmem => ?_, J.right.not_mem_set_of_mem_dom ht2⟩
     have := J.left.snd_le_top_of_mem_set hmem
-    simp only [rayPt_snd] at this
+    simp [rayPt_snd] at this
     linarith
   · have e : J.whole.hitParam z σ = J.right.hitParam z σ := by
       rw [whole_hitParam_eq_min J (hz₂.trans J.right_top_le) hσ,
@@ -107,15 +107,15 @@ theorem not_sideLeft_horizontal {W : Polygon} {p : ℕ} {t : ℝ} (ht0 : 0 < t) 
   set b := sideNext W p with hb
   have hb' : b = W.vtx ((p + 1) % W.n) := rfl
   set v := sidePt W p t with hv
-  have hv1 : v.1 = a.1 + t * (b.1 - a.1) := by rw [hv, hb']; rfl
+  have hv1 : v.1 = a.1 + t * (b.1 - a.1) := by rfl
   have hv2 : v.2 = a.2 := by
     rw [hv]; show a.2 + t * ((W.vtx ((p + 1) % W.n)).2 - a.2) = a.2; rw [← hh]; ring
-  have hb2 : b.2 = a.2 := by rw [hb']; exact hh.symm
-  have eB1 : (b - v).1 = (1 - t) * (b.1 - a.1) := by simp only [Prod.fst_sub]; rw [hv1]; ring
-  have eB2 : (b - v).2 = 0 := by simp only [Prod.snd_sub]; rw [hb2, hv2]; ring
-  have eA1 : (a - v).1 = -t * (b.1 - a.1) := by simp only [Prod.fst_sub]; rw [hv1]; ring
-  have eA2 : (a - v).2 = 0 := by simp only [Prod.snd_sub]; rw [hv2]; ring
-  have eX2 : (rayPt v σ 1 - v).2 = 0 := by simp only [Prod.snd_sub, rayPt_snd]; ring
+  have hb2 : b.2 = a.2 := by simp_all
+  have eB1 : (b - v).1 = (1 - t) * (b.1 - a.1) := by simp [Prod.fst_sub]; rw [hv1]; ring
+  have eB2 : (b - v).2 = 0 := by simp_all
+  have eA1 : (a - v).1 = -t * (b.1 - a.1) := by simp_all
+  have eA2 : (a - v).2 = 0 := by simp_all
+  have eX2 : (rayPt v σ 1 - v).2 = 0 := by simp_all
   have hBA : sideCross (b - v) (a - v) = 0 := by unfold sideCross; rw [eB2, eA2]; ring
   have hBX : sideCross (b - v) (rayPt v σ 1 - v) = 0 := by unfold sideCross; rw [eB2, eX2]; ring
   have hdot : sideDot (b - v) (a - v) ≤ 0 := by
@@ -183,10 +183,10 @@ theorem recordData_of_arrival (Q : Polygon) {z : Point} {σ : ℝ} (hσ : σ = 1
   obtain ⟨hpz, htz0, htz1, hptz, hsecz⟩ := hAz
   obtain ⟨hpw, htw0, htw1, hptw, hsecw⟩ := hAw
   rw [neg_neg] at hsecz
-  have hsz : sideLeft M.W pz tz (rayPt (sidePt M.W pz tz) σ 1) := by rw [hptz]; exact hsecz
-  have hsw : sideLeft M.W pw tw (rayPt (sidePt M.W pw tw) (-σ) 1) := by rw [hptw]; exact hsecw
-  have hyz : (Q.vtx h).2 = (sidePt M.W pz tz).2 := by rw [hptz]; exact hh
-  have hyw : (Q.vtx h).2 = (sidePt M.W pw tw).2 := by rw [hptw]; exact hh
+  have hsz : sideLeft M.W pz tz (rayPt (sidePt M.W pz tz) σ 1) := by rwa [hptz]
+  have hsw : sideLeft M.W pw tw (rayPt (sidePt M.W pw tw) (-σ) 1) := by rwa [hptw]
+  have hyz : (Q.vtx h).2 = (sidePt M.W pz tz).2 := by rwa [hptz]
+  have hyw : (Q.vtx h).2 = (sidePt M.W pw tw).2 := by rwa [hptw]
   have ez := param_of_arrival Q htz0 htz1 hyz hsz
   have ew := param_of_arrival Q htw0 htw1 hyw hsw
   -- the attachments
@@ -195,18 +195,17 @@ theorem recordData_of_arrival (Q : Polygon) {z : Point} {σ : ℝ} (hσ : σ = 1
   have hAz' : Arrival M.W (rayPt (rayPt z σ T) (-σ) T) (-σ) pz tz := by
     rw [hw']
     refine ⟨hpz, htz0, htz1, hptz, ?_⟩
-    rw [neg_neg]; exact hsecz
+    rwa [neg_neg]
   have att_z := attach_left_of_arrival hnσ hT hAz'
   rw [hw', Geometry.segment_comm] at att_z
   have att_w := attach_left_of_arrival hσ hT ⟨hpw, htw0, htw1, hptw, hsecw⟩
   refine ⟨hh, ?_, ?_, ?_, ?_, fun h1 => ?_, fun h1 => ?_⟩
   · rw [pos_of_arrival Q htz0 htz1 hyz hsz, hptz]
   · rw [pos_of_arrival Q htw0 htw1 hyw hsw, hptw]
-  · rw [ez]; exact att_z
-  · rw [ew]; exact att_w
+  · rwa [ez]
+  · rwa [ew]
   · simp [h1]
-  · have : σ ≠ 1 := by rw [h1]; norm_num
-    simp [this]
+  · grind
 
 end RecordJ
 

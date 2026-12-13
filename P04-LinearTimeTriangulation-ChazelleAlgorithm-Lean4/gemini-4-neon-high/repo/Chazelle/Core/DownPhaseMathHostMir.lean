@@ -30,16 +30,15 @@ theorem hostPt_mir (hQ : Q.Simple) {x' : ℝ} (hx0 : 0 ≤ x') (hxn : x' < (inte
       mir (hostPt (interiorModel Q).W (rk (interiorModel Q).W.n (Q.n - 1) x')) := by
   have h := modelMir_interior hQ
   have hn := h.walk.n_pos
-  have hc := h.walk.c_lt
-  set p := ⌊x'⌋₊ with hp
+  set p := ⌊x'⌋₊
   set t := x' - ⌊x'⌋₊ with ht
   have ht0 : 0 ≤ t := by rw [ht]; linarith [Nat.floor_le hx0]
   have ht1 : t < 1 := by rw [ht]; linarith [Nat.lt_floor_add_one x']
   have hpn : p < (interiorModel Q).W.n := by
     have : (p : ℝ) < (interiorModel Q).W.n := lt_of_le_of_lt (Nat.floor_le hx0) hxn
     exact_mod_cast this
-  have hx : x' = p + t := by rw [ht]; ring
-  have hkey := posMir_key hc hpn ht0 ht1
+  have hx : x' = p + t := by linarith
+  have hkey := posMir_key h.walk.c_lt hpn ht0 ht1
   obtain ⟨b1, b2, b3⟩ := posMir_bounds (c := Q.n - 1) (p' := p) hn ht0 ht1
   have hs := h.walk.sidePt_mir hpn t
   have e1 : hostPt (interiorModel Q.mir).W x' = sidePt (interiorModel Q.mir).W p t := by
@@ -61,7 +60,6 @@ theorem hostKeys_mir (hQ : Q.Simple) (_hFam : (interiorModel Q).ChordFamily Q S)
       rk (interiorModel Q).W.n (Q.n - 1) x' ∈ hostKeys (interiorModel Q) S R := by
   have h := modelMir_interior hQ
   have hc := h.walk.c_lt
-  have hrk := rk_bounds hc hx0 hxn
   have hT : ∀ c : Set Point, TouchesIn (interiorModel Q.mir).D (mir '' c) (mir '' R) ↔
       TouchesIn (interiorModel Q).D c R := by
     intro c; rw [h.D]; exact touchesIn_mir
@@ -73,16 +71,16 @@ theorem hostKeys_mir (hQ : Q.Simple) (_hFam : (interiorModel Q).ChordFamily Q S)
   · rintro (⟨c', hc', ht', p', t', hA', rfl⟩ | ⟨k, hk, rfl, a', b', harc', hin'⟩)
     · -- an exit key
       left
-      have hp : p' < (interiorModel Q).W.n := h.n_eq ▸ hA'.1
+      have hp := h.n_eq ▸ hA'.1
       have hA'' : SideAttach (interiorModel Q.mir).W (mir '' (mir '' c')) p' t' := by
         rwa [image_mir_image_mir]
       rw [h.walk.sideAttach_mir hp hA'.2.1 hA'.2.2.1] at hA''
       refine ⟨mir '' c', mem_mirF.1 hc', ?_, _, _, hA'', ?_⟩
-      · rw [← hT, image_mir_image_mir]; exact ht'
+      · rwa [← hT, image_mir_image_mir]
       · rw [posMir_key hc hp hA'.2.1 hA'.2.2.1]
     · -- a vertex key
       right
-      have hk' : k < (interiorModel Q).W.n := h.n_eq ▸ hk
+      have hk' := h.n_eq ▸ hk
       have ha0 := harc'.1
       have han := harc'.2.1
       have hb0 := harc'.2.2.1
@@ -96,7 +94,7 @@ theorem hostKeys_mir (hQ : Q.Simple) (_hFam : (interiorModel Q).ChordFamily Q S)
   · rintro (⟨c, hc', ht, p, t, hA, hx⟩ | ⟨k, hk, hkx, a, b, harc, hin⟩)
     · -- an exit key
       left
-      have hp : p < (interiorModel Q.mir).W.n := h.n_eq.symm ▸ hA.1
+      have hp := h.n_eq.symm ▸ hA.1
       have hA'' : SideAttach (interiorModel Q).W (mir '' (mir '' c)) p t := by
         rwa [image_mir_image_mir]
       rw [h.walk.symm.sideAttach_mir hp hA.2.1 hA.2.2.1] at hA''
@@ -130,11 +128,11 @@ theorem hk_mir : ∃ a, nk (interiorModel Q.mir) (mirF S) (mir '' R) = nk (inter
   classical
   set I := interiorModel Q with hI
   set I' := interiorModel Q.mir with hI'
-  set K := nk I S R with hK
-  set n := I.W.n with hn
+  set K := nk I S R
+  set n := I.W.n
   set c := Q.n - 1 with hcdef
   have h := modelMir_interior hQ
-  have hc : c < n := h.walk.c_lt
+  have hc := h.walk.c_lt
   have hM : WalkAx I := walkAx_interiorModel hQ
   have hF := hFam.2.1
   have hfin := hFam.1
@@ -145,11 +143,7 @@ theorem hk_mir : ∃ a, nk (interiorModel Q.mir) (mirF S) (mir '' R) = nk (inter
   have hex : ∃ i, K ≤ i ∨ (c : ℝ) < hk I S R i := ⟨K, Or.inl le_rfl⟩
   set a := Nat.find hex with ha
   have haK : a ≤ K := Nat.find_min' hex (Or.inl le_rfl)
-  have hlow : ∀ i, i < a → hk I S R i ≤ c := by
-    intro i hi
-    have := Nat.find_min hex hi
-    push Not at this
-    exact this.2
+  have hlow : ∀ i, i < a → hk I S R i ≤ c := by simp_all
   have hhigh : ∀ i, a ≤ i → i < K → (c : ℝ) < hk I S R i := by
     intro i hai hi
     rcases Nat.find_spec hex with h1 | h1
@@ -161,18 +155,18 @@ theorem hk_mir : ∃ a, nk (interiorModel Q.mir) (mirF S) (mir '' R) = nk (inter
   set σ : ℕ → ℕ := fun j => (a + K - 1 - j) % K with hσ
   have hσlo : ∀ j, j < a → σ j = a - 1 - j := by
     intro j hj
-    simp only [hσ]
+    simp [hσ]
     rw [show a + K - 1 - j = (a - 1 - j) + K by omega, Nat.add_mod_right,
       Nat.mod_eq_of_lt (by omega)]
   have hσhi : ∀ j, a ≤ j → j < K → σ j = a + K - 1 - j := by
     intro j hj hjK
-    simp only [hσ]
+    simp [hσ]
     rw [Nat.mod_eq_of_lt (by omega)]
   have hσlt : ∀ j, j < K → σ j < K := fun j _ => Nat.mod_lt _ (by omega)
   have hσσ : ∀ i, i < K → σ (σ i) = i := by
     intro i hi
     by_cases hia : i < a
-    · rw [hσlo i hia, hσlo _ (by omega)]; omega
+    · grind
     · rw [hσhi i (by omega) hi, hσhi _ (by omega) (by omega)]; omega
   -- the reflected keys
   have hrklo : ∀ i, i < a → rk n c (hk I S R i) = c - hk I S R i := by
@@ -217,7 +211,7 @@ theorem hk_mir : ∃ a, nk (interiorModel Q.mir) (mirF S) (mir '' R) = nk (inter
       rw [hostKeys_mir hQ hFam hne hR r0 rn, rk_rk hc hb'.1 hb'.2]
       exact hk_mem hM hF hfin (hσlt j hj)
     · intro hx
-      have hM' : WalkAx I' := walkAx_interiorModel (mir_simple Q hQ)
+      have hM' := walkAx_interiorModel (mir_simple Q hQ)
       have hxb := hostKeys_bounds hx
       rw [h.n_eq] at hxb
       have := (hostKeys_mir hQ hFam hne hR hxb.1 hxb.2).1 hx
@@ -226,7 +220,7 @@ theorem hk_mir : ∃ a, nk (interiorModel Q.mir) (mirF S) (mir '' R) = nk (inter
       rw [hσσ i hi, hie, rk_rk hc hxb.1 hxb.2]
   -- `L'` is the sorted host key list
   have hfin' : (hostKeys I' (mirF S) (mir '' R)).Finite := by
-    have hM' : WalkAx I' := walkAx_interiorModel (mir_simple Q hQ)
+    have hM' := walkAx_interiorModel (mir_simple Q hQ)
     have hFam' := (h.chordFamily Q S).2 hFam
     exact hostKeys_finite hM' hFam'.2.1 hFam'.1
   have hsortL' : L'.Pairwise (· < ·) := by
@@ -272,13 +266,13 @@ theorem chordGap_mir {g : ℕ} (hC : ChordGap (interiorModel Q) S R g) {j : ℕ}
     obtain ⟨b1, b2, b3⟩ := posMir_bounds (c := Q.n - 1) (p' := q) hn hAq.2.1 hAq.2.2.1
     have hpp := posMir_posMir hc hAq.1 hAq.2.2.1
     refine ⟨?_, posMir_key hc hAq.1 hAq.2.1 hAq.2.2.1, ?_⟩
-    · rw [h.walk.sideAttach_mir b1 b2 b3, hpp]; exact hAq
+    · rwa [h.walk.sideAttach_mir b1 b2 b3, hpp]
     · rw [h.walk.sidePt_mir b1, hpp]
   obtain ⟨hB', hk', hs'⟩ := hmir p' t' hA'
   obtain ⟨hB, hk0, hs⟩ := hmir p t hA
   refine ⟨mir '' c0, image_mem_mirF.2 hc0, _, _, _, _, hB', hB, ?_, ?_, ?_⟩
-  · rw [h1, e2, hk']
-  · rw [h2, e1, hk0]
+  · simp_all
+  · simp_all
   · rw [hs', hs]; exact fun e => hne' (mir_injective e).symm
 
 end

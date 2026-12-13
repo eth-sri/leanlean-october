@@ -118,7 +118,6 @@ def costA (K A R D : ℕ) : ℕ :=
   30 + (4 * R + 4 * D + 32 + 3 * (dmOf K A R D 0).oEnd) + (15 * K + 5) +
     (5 * (dmOf K A R D 0).cap + 4) + ((9 * D + 24) * R + 6)
 
-set_option maxHeartbeats 4000000 in
 theorem initA_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c)
     {MD NFH D γ : ℕ} {M : Model} {N : NF} {reg : ℕ → Set Point}
     (h0 : c.nreg 90000 = MD) (h1 : c.nreg 90001 = NFH) (h2 : c.nreg 90002 = D)

@@ -79,7 +79,7 @@ theorem Shift.sec_eq (H : Shift Q C c₀) (T : Top Q C) (hQ : Q.Simple) {j : ℕ
       hM.nd j hjn
     have hne1 : (C.sideWalk C.sideBeta).vtx (j + c₀) ≠
         (C.sideWalk C.sideBeta).vtx ((j + c₀ + 1) % (C.sideWalk C.sideBeta).n) := by
-      rw [H.next_chain hj H.le, H.vtx j hj.le, H.vtx (j + 1) hj, ← next_W T hj]; exact hne2
+      rwa [H.next_chain hj H.le, H.vtx j hj.le, H.vtx (j + 1) hj, ← next_W T hj]
     rw [Chazelle.Chain.sideLeft_edge hne1 ⟨hs, hs1⟩, Chazelle.Chain.sideLeft_edge hne2 ⟨hs, hs1⟩,
       H.next_chain hj H.le, H.vtx j hj.le, H.vtx (j + 1) hj, next_W T hj]
   · subst hs
@@ -97,7 +97,7 @@ theorem piece_of_attach (hQ : Q.Simple) (T : Top Q C) {F₀ : Set (Set Point)}
   obtain ⟨hWs, hWb, hWf, hWo⟩ := FactsInterior.interiorWalk_spec hQ
   obtain ⟨hp, hs0, hs1, hmem, r, hr, hnear⟩ := hA
   obtain ⟨r', hr', hclean⟩ := FactsInterior.clean hWs hWo hp hs0 hs1
-  set P := sidePt (interiorWalk Q) j s with hPdef
+  set P := sidePt (interiorWalk Q) j s
   obtain ⟨y, a, b, hch, -, rfl⟩ := hF₀ hc
   have hdom := T.interior_sub_dom hQ
   -- points of the chord near `P` are interior
@@ -105,33 +105,32 @@ theorem piece_of_attach (hQ : Q.Simple) (T : Top Q C) {F₀ : Set (Set Point)}
     intro x hx hne hd
     by_contra hxD
     have hl := hnear x hx hne (lt_of_lt_of_le hd (min_le_left _ _))
-    exact hclean x (lt_of_lt_of_le hd (min_le_right _ _)) (by rw [hWb, hWf]; exact hxD) hl
-  have hrr : 0 < min r r' := lt_min hr hr'
+    exact hclean x (lt_of_lt_of_le hd (min_le_right _ _)) (by grind) hl
+  have hrr := lt_min hr hr'
   obtain ⟨hPy, hPa, hPb⟩ := hmem
   have hPab : P.1 = a ∨ P.1 = b := by
     by_contra h; push Not at h
     exact hP (by
       have e : P = (P.1, y) := Prod.ext rfl hPy
       rw [e]; exact hch.open_mem _ (lt_of_le_of_ne hPa (Ne.symm h.1)) (lt_of_le_of_ne hPb h.2))
-  have hab := hch.lt
   have hdist : ∀ t : ℝ, dist ((t, y) : Point) P = |t - P.1| := by
     intro t
     rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq, hPy, sub_self, abs_zero]
     exact max_eq_left (abs_nonneg _)
   set δ := min (min r r') (b - a) / 2 with hδ
-  have hδ0 : 0 < δ := by have := lt_min hrr (sub_pos.2 hab); rw [hδ]; linarith
+  have hδ0 : 0 < δ := by have := lt_min hrr (sub_pos.2 hch.lt); rw [hδ]; linarith
   have hδ1 : δ < min r r' := by have := min_le_left (min r r') (b - a); rw [hδ]; linarith
   have hδ2 : δ < b - a := by have := min_le_right (min r r') (b - a); rw [hδ]; linarith
   have hPne : ∀ t : ℝ, t ≠ P.1 → ((t, y) : Point) ≠ P := fun t ht e => ht (by rw [← e])
   rcases hPab with hPa' | hPb'
   · -- `P` is the left end
     have hz := hin (a + δ, y) ⟨rfl, by linarith, by linarith⟩ (hPne _ (by linarith))
-      (by rw [hdist, hPa', show a + δ - a = δ by ring, abs_of_pos hδ0]; exact hδ1)
+      (by grind)
     obtain ⟨a', b', ha', ha'x, hxb', hb', hch'⟩ := sub_chord ⟨by linarith, by linarith⟩
       (fun h => hch.left_not (hdom h)) (fun h => hch.right_not (hdom h)) hz hQ
     have ha'a : a' = a := by
       by_contra hne
-      have hlt : a < a' := lt_of_le_of_ne ha' (Ne.symm hne)
+      have hlt := lt_of_le_of_ne ha' (Ne.symm hne)
       exact hch'.left_not (hin (a', y) ⟨rfl, ha', by linarith⟩ (hPne _ (by linarith))
         (by rw [hdist, hPa', abs_of_pos (by linarith)]; linarith))
     subst ha'a
@@ -141,12 +140,12 @@ theorem piece_of_attach (hQ : Q.Simple) (T : Top Q C) {F₀ : Set (Set Point)}
       hnear x ⟨hx.1, hx.2.1, by linarith [hx.2.2]⟩ hne hd⟩
   · -- `P` is the right end
     have hz := hin (b - δ, y) ⟨rfl, by linarith, by linarith⟩ (hPne _ (by linarith))
-      (by rw [hdist, hPb', show b - δ - b = -δ by ring, abs_neg, abs_of_pos hδ0]; exact hδ1)
+      (by grind)
     obtain ⟨a', b', ha', ha'x, hxb', hb', hch'⟩ := sub_chord ⟨by linarith, by linarith⟩
       (fun h => hch.left_not (hdom h)) (fun h => hch.right_not (hdom h)) hz hQ
     have hb'b : b' = b := by
       by_contra hne
-      have hlt : b' < b := lt_of_le_of_ne hb' hne
+      have hlt := lt_of_le_of_ne hb' hne
       exact hch'.right_not (hin (b', y) ⟨rfl, by linarith, hb'⟩ (hPne _ (by linarith))
         (by rw [hdist, hPb', abs_of_neg (by linarith)]; linarith))
     subst hb'b
@@ -176,7 +175,7 @@ theorem transCorr (H : Shift Q C c₀) (T : Top Q C) (hQ : Q.Simple) (hP : C.P.S
     refine ⟨?_, sub_nonneg.2 (Nat.floor_le hx.1.le), by linarith [Nat.lt_floor_add_one x], hfl, ?_⟩
     · have : (⌊x⌋₊ : ℝ) < C.m := lt_of_le_of_lt (Nat.floor_le hx.1.le) hx.2
       exact_mod_cast this
-    · rw [hfl]; push_cast; ring
+    · simp_all
   refine ⟨le_rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [hWn]; exact_mod_cast T.n_pos
   · rw [hWn, zero_add]; exact_mod_cast (show C.m ≤ Q.n by omega)
@@ -188,14 +187,14 @@ theorem transCorr (H : Shift Q C c₀) (T : Top Q C) (hQ : Q.Simple) (hP : C.P.S
     have h2 : ((C.m + c₀ : ℕ) : ℝ) < ((2 * C.m + 7 : ℕ) : ℝ) := by exact_mod_cast (by omega)
     push_cast at h2 ⊢; linarith
   · intro y h1 h2
-    refine ⟨y - c₀, ⟨by simp only [zero_add] at h1; linarith, by linarith⟩, by ring⟩
+    refine ⟨y - c₀, ⟨by simp [zero_add] at h1; linarith, by linarith⟩, by ring⟩
   · intro x hx hv k hk
     have hkc : c₀ ≤ k := by
       have : (c₀ : ℝ) < k := by rw [← hk]; linarith [hx.1]
       exact_mod_cast this.le
     exact hv (k - c₀) (by push_cast [hkc]; linarith)
   · intro x hx hnv hnv'
-    simp only [NonVtx, not_forall, not_not] at hnv
+    simp [NonVtx, not_forall] at hnv
     obtain ⟨k, hk⟩ := hnv
     exact hnv' (k + c₀) (by rw [hk]; push_cast; ring)
   · -- cuts
@@ -203,8 +202,7 @@ theorem transCorr (H : Shift Q C c₀) (T : Top Q C) (hQ : Q.Simple) (hP : C.P.S
     obtain ⟨hjm, ht0, ht1, hfl, hfr⟩ := hpos x hx
     set j := ⌊x⌋₊ with hj
     set s := x - j with hs
-    have hkey : ((p₁ : ℕ) : ℝ) + t₁ = ((j + c₀ : ℕ) : ℝ) + s := by
-      rw [← he, hs]; push_cast; ring
+    have hkey : ((p₁ : ℕ) : ℝ) + t₁ = ((j + c₀ : ℕ) : ℝ) + s := by grind
     obtain ⟨rfl, rfl⟩ := Chazelle.Chain.sideKey_inj hA₁.2.1 hA₁.2.2.1 ht0 ht1 hkey
     have hsj : s = 0 → 1 ≤ j := by
       intro h0
@@ -265,7 +263,7 @@ theorem piece_wt (H : Shift Q C c₀) (T : Top Q C) (hQ : Q.Simple) (hP : C.P.Si
   · intro x _ hxn hx
     exact ⟨x, (hplain x).1 hx, wrapK_self hxn⟩
   · intro xx hxx
-    rw [wrapK_self (by rw [hWn]; linarith [hxx.2])]
+    rw [wrapK_self (by grind)]
     exact (hplain xx).2 hxx
   · intro x hx
     exact harc.2.2.2.2.2.1 x (hsub x ((hplain x).1 hx).1 ((hplain x).1 hx).2)
@@ -283,10 +281,7 @@ theorem arcWt_last (T : Top Q C) : (interiorModel Q).arcWt C.m 0 ≤ 1 := by
         have hm0 : ¬ ((C.m : ℝ) < 0) := by push Not; positivity
         unfold sideInArc at hx
         rw [ite_eq_right hm0] at hx
-        have h1 : (C.m : ℝ) < p + 1 := by
-          rcases hx with h | h
-          · linarith
-          · exfalso; have : (0 : ℝ) ≤ p := Nat.cast_nonneg p; linarith
+        have h1 : (C.m : ℝ) < p + 1 := by grind
         have h2 : C.m < p + 1 := by exact_mod_cast h1
         have := T.hm
         show p = C.m
@@ -309,7 +304,7 @@ theorem arcWt_le_trans (H : Shift Q C c₀) (T : Top Q C) (hQ : Q.Simple) (hP : 
     piece_wt H T hQ hP hF₀ hfin hU hVU harc h0 hab' hm hsub
   -- membership in the last edge interval
   have hlastI : ∀ x : ℝ, (C.m : ℝ) < x → sideInArc (C.m : ℝ) 0 x := fun x hx => by
-    unfold sideInArc; rw [ite_eq_right (by push Not; exact hm0)]; exact Or.inl hx
+    unfold sideInArc; rw [ite_eq_right (by simp)]; exact Or.inl hx
   by_cases hab : a < b
   · have hin : ∀ x, sideInArc a b x ↔ a < x ∧ x < b := fun x => by
       unfold sideInArc; rw [ite_eq_left hab]
@@ -352,7 +347,7 @@ theorem arcWt_le_trans (H : Shift Q C c₀) (T : Top Q C) (hQ : Q.Simple) (hP : 
     have hb'0 : 0 ≤ b' := le_min hb0 hm0
     have hb'm : b' ≤ C.m := min_le_right _ _
     have hK : ∀ x, sideInArc (C.m : ℝ) b' x ↔ (C.m : ℝ) < x ∨ x < b' := fun x => by
-      unfold sideInArc; rw [ite_eq_right (by push Not; exact hb'm)]
+      unfold sideInArc; rw [ite_eq_right (by linarith)]
     -- the wrap-around interval `(m, b')` weighs at most `w + 1`
     have hKw : (interiorModel Q).arcWt (C.m : ℝ) b' ≤ w + 1 := by
       rcases hb'0.lt_or_eq with hpos | hzero

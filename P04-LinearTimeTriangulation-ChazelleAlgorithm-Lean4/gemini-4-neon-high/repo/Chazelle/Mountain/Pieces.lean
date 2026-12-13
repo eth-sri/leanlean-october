@@ -69,7 +69,7 @@ theorem exists_minimal_idx {r : α → α → Prop} (hr : StrictTotal r) {f : �
   | zero => omega
   | succ N ih =>
     rcases Nat.eq_zero_or_pos N with rfl | hN
-    · exact ⟨0, by omega, fun j hj hjk => by omega⟩
+    · simp_all
     · obtain ⟨k, hk, hmin⟩ := ih hN (fun i j hi hj h => hinj i j (by omega) (by omega) h)
       have hne : f k ≠ f N := fun h => by
         have := hinj k N (by omega) (by omega) h
@@ -78,8 +78,7 @@ theorem exists_minimal_idx {r : α → α → Prop} (hr : StrictTotal r) {f : �
       · refine ⟨k, by omega, fun j hj hjk => ?_⟩
         rcases Nat.lt_or_ge j N with hjN | hjN
         · exact hmin j hjN hjk
-        · obtain rfl : j = N := by omega
-          exact h
+        · grind
       · refine ⟨N, by omega, fun j hj hjk => ?_⟩
         have hjN : j < N := by omega
         by_cases hjk' : j = k
@@ -214,14 +213,7 @@ theorem exists_pos_le_of_pos (f : ℕ → ℝ) (n : ℕ) : ∃ g > 0, ∀ j < n,
   | succ N ih =>
     obtain ⟨g, hg, hle⟩ := ih
     by_cases h : 0 < f N
-    · refine ⟨min g (f N), lt_min hg h, fun j hj hfj => ?_⟩
-      rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | rfl
-      · exact (min_le_left _ _).trans (hle j hj hfj)
-      · exact min_le_right _ _
-    · refine ⟨g, hg, fun j hj hfj => ?_⟩
-      rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | rfl
-      · exact hle j hj hfj
-      · exact absurd hfj h
+    all_goals grind
 
 /-- **(b) Free points are dense in the interior.**  Every open set containing an interior point
 of a simple polygon contains a free point (interior, off every chord); it can be taken directly
@@ -229,27 +221,20 @@ above the given point. -/
 theorem exists_free_of_isOpen {P : Polygon} (hP : P.Simple) {U : Set Point} (hU : IsOpen U)
     {z : Point} (hz : z ∈ U) (hzi : z ∈ P.filled \ P.boundary) :
     ∃ p ∈ U, p ∈ freeRegion P ∧ p.1 = z.1 ∧ z.2 < p.2 := by
-  have hV : IsOpen (U ∩ (P.filled \ P.boundary)) := hU.inter (isOpen_filled_sdiff_boundary hP)
+  have hV := hU.inter (isOpen_filled_sdiff_boundary hP)
   obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 hV z ⟨hz, hzi⟩
   have hfin : (((Finset.range P.n).image (fun k => (P.vtx k).2 - z.2) : Finset ℝ) :
       Set ℝ).Finite := Finset.finite_toSet _
   obtain ⟨s, hs, hsnot⟩ := ((Set.Ioo_infinite hε).sdiff hfin).nonempty
   have hmem : ((z.1, z.2 + s) : Point) ∈ ball z ε := by
     rw [mem_ball_iff_abs]
-    simp only [sub_self, abs_zero, add_sub_cancel_left]
-    exact ⟨hε, by rw [abs_of_pos hs.1]; exact hs.2⟩
+    simp [sub_self, abs_zero, add_sub_cancel_left]
+    grind
   refine ⟨(z.1, z.2 + s), (hball hmem).1, ⟨(hball hmem).2, ?_⟩, rfl, by
     simp only; linarith [hs.1]⟩
   intro hc
   obtain ⟨k, hk, hks⟩ := chordUnion_snd hc
-  apply hsnot
-  simp only [Finset.coe_image, Finset.coe_range, Set.mem_image, Set.mem_Iio]
-  exact ⟨k, hk, by simp only at hks; linarith⟩
-
-/-! ### (c) The regions touching a vertex -/
-
-/-- If the point `lerp p v t` (`t < 1`) lies on the segment `[v, c]`, then `p` lies on `[v, c]`
-or is at least as far from `v` as `c`. -/
+  grind
 theorem mem_segment_or_far {p v c : Point} {t : ℝ} (ht1 : t < 1)
     (hx : Geometry.lerp p v t ∈ Chazelle.segment v c) :
     p ∈ Chazelle.segment v c ∨ dist c v ≤ dist p v := by
@@ -257,12 +242,12 @@ theorem mem_segment_or_far {p v c : Point} {t : ℝ} (ht1 : t < 1)
   have h1t : 0 < 1 - t := by linarith
   have e1 : p.1 - v.1 = (s / (1 - t)) * (c.1 - v.1) := by
     have := congrArg Prod.fst hxs
-    simp only [Geometry.lerp] at this
+    simp [Geometry.lerp] at this
     field_simp
     linarith
   have e2 : p.2 - v.2 = (s / (1 - t)) * (c.2 - v.2) := by
     have := congrArg Prod.snd hxs
-    simp only [Geometry.lerp] at this
+    simp [Geometry.lerp] at this
     field_simp
     linarith
   have hμ : 0 ≤ s / (1 - t) := div_nonneg hs0 h1t.le
@@ -292,11 +277,11 @@ theorem exists_ball_vtx_mem_closure {P : Polygon} (hP : P.Simple) {k : ℕ} (hk 
   have hbv : 0 < dist b v := dist_pos.2 (simple_vtx_succ_ne hP hk).symm
   obtain ⟨g, hg, hgle⟩ := exists_pos_le_of_pos (fun j => |(P.vtx j).2 - v.2|) P.n
   set r := min (min r₁ (dist a v)) (min (dist b v) g) with hr
-  have hr0 : 0 < r := lt_min (lt_min hr₁ hav) (lt_min hbv hg)
+  have hr0 : 0 < r := by simp_all
   have hrr₁ : r ≤ r₁ := (min_le_left _ _).trans (min_le_left _ _)
-  have hra : r ≤ dist a v := (min_le_left _ _).trans (min_le_right _ _)
-  have hrb : r ≤ dist b v := (min_le_right _ _).trans (min_le_left _ _)
-  have hrg : r ≤ g := (min_le_right _ _).trans (min_le_right _ _)
+  have hra : r ≤ dist a v := by simp_all
+  have hrb : r ≤ dist b v := by simp_all
+  have hrg : r ≤ g := by simp_all
   -- the case of a point at a different height
   have key : ∀ p ∈ ball v r, p ∈ freeRegion P → p.2 ≠ v.2 →
       v ∈ closure (connectedComponentIn (freeRegion P) p) := by
@@ -306,7 +291,7 @@ theorem exists_ball_vtx_mem_closure {P : Polygon} (hP : P.Simple) {k : ℕ} (hk 
     have hSball : S ⊆ ball v r := by
       rintro _ ⟨t, ht, rfl⟩
       rw [Geometry.lerp_eq_smul_add_smul]
-      exact (convex_ball v r) hp (mem_ball_self hr0) (by linarith [ht.2]) ht.1 (by ring)
+      exact (convex_ball v r) hp (mem_ball_self hr0) (by grind) ht.1 (by ring)
     have hSb : ∀ x ∈ S, x ∉ P.boundary := by
       rintro _ ⟨t, ht, rfl⟩ hxb
       rcases hball _ (ball_subset_ball hrr₁ (hSball ⟨t, ht, rfl⟩)) hxb with hx | hx
@@ -336,11 +321,10 @@ theorem exists_ball_vtx_mem_closure {P : Polygon} (hP : P.Simple) {k : ℕ} (hk 
         rw [Geometry.lerp_snd]
         have : p.2 + t * (v.2 - p.2) - v.2 = (1 - t) * (p.2 - v.2) := by ring
         rw [this]
-        exact mul_ne_zero (by linarith [ht.2]) (sub_ne_zero.2 hpy)
+        exact mul_ne_zero (by grind) (sub_ne_zero.2 hpy)
       have h1 := hgle j hj (by
-        show 0 < |(P.vtx j).2 - v.2|
         rw [← hjy]; exact abs_pos.2 hne)
-      have h1' : g ≤ |(Geometry.lerp p v t).2 - v.2| := by rw [hjy]; exact h1
+      have h1' : g ≤ |(Geometry.lerp p v t).2 - v.2| := by simp_all
       linarith [hxv.2]
     have hsub : S ⊆ connectedComponentIn (freeRegion P) p :=
       hSc.subset_connectedComponentIn hpS hSf
@@ -360,13 +344,13 @@ theorem exists_ball_vtx_mem_closure {P : Polygon} (hP : P.Simple) {k : ℕ} (hk 
       ⟨mem_connectedComponentIn hpf, hp⟩
     have hp' : ((p.1, p.2 + δ / 2) : Point) ∈ ball p δ := by
       rw [mem_ball_iff_abs]
-      simp only [sub_self, abs_zero, add_sub_cancel_left]
-      exact ⟨hδ, by rw [abs_of_pos (by linarith)]; linarith⟩
+      simp [sub_self, abs_zero, add_sub_cancel_left]
+      grind
     obtain ⟨hp'C, hp'b⟩ := hδsub hp'
     have hp'f : ((p.1, p.2 + δ / 2) : Point) ∈ freeRegion P := connectedComponentIn_subset _ _ hp'C
-    have := key _ hp'b hp'f (by simp only; rw [hpy]; linarith)
+    have := key _ hp'b hp'f (by linarith)
     rwa [← connectedComponentIn_eq hp'C] at this
-  · exact key p hp hpf hpy
+  · simp_all
 
 /-- **(c) The trapezoid of a free point near a vertex.**  Around a vertex `v = P.vtx k` there is a
 ball such that every free point `p` in it has trapezoid data `D` (with `D.q = p`) whose region
@@ -381,7 +365,7 @@ theorem exists_ball_vtx_trapData {P : Polygon} (hP : P.Simple) {k : ℕ} (hk : k
   obtain ⟨i, j, y₁, y₂, hT, hreg⟩ := exists_isTrap_region_eq hP hpf
   let D : TrapData P := ⟨p, i, j, y₁, y₂, hpf, hT⟩
   have hDreg : D.region = connectedComponentIn (freeRegion P) p := hreg.symm
-  have hvc : P.vtx k ∈ closure D.region := by rw [hDreg]; exact h p hp hpf
+  have hvc : P.vtx k ∈ closure D.region := by grind
   exact ⟨D, rfl, hT.q_mem hP hpf.1, hvc, D.vtx_mem_closure_region hk hvc⟩
 
 /-- A vertex in the closure of a region, strictly below one of its points, is on the closed
@@ -429,16 +413,12 @@ theorem gap_adjacent_or_chord {P : Polygon} (hP : P.Simple) {y₀ ε : ℝ} (hε
     (hgap : ∀ j < P.n, (P.vtx j).2 = y₀ → (P.vtx m).1 < (P.vtx j).1 →
       (P.vtx j).1 < (P.vtx k).1 → False) :
     (k = (m + 1) % P.n ∨ m = (k + 1) % P.n) ∨ ((k, m) ∈ vtxChords P ∧ (m, k) ∈ vtxChords P) := by
-  have hmk : m ≠ k := by rintro rfl; exact lt_irrefl _ hlt
+  have hmk : m ≠ k := by grind
   by_cases hB : ∃ x, (P.vtx m).1 < x ∧ x < (P.vtx k).1 ∧ ((x, y₀) : Point) ∈ P.boundary
   · -- a boundary point in the gap: the segment is a horizontal edge
     left
     obtain ⟨x, hx1, hx2, hxb⟩ := hB
-    have hnv : ∀ j, j < P.n → ((x, y₀) : Point) ≠ P.vtx j := by
-      intro j hj h
-      have h1 : (P.vtx j).1 = x := (congrArg Prod.fst h).symm
-      have h2 : (P.vtx j).2 = y₀ := (congrArg Prod.snd h).symm
-      exact hgap j hj h2 (by rw [h1]; exact hx1) (by rw [h1]; exact hx2)
+    have hnv : ∀ j, j < P.n → ((x, y₀) : Point) ≠ P.vtx j := by grind
     obtain ⟨g, hg, t, ht, hxe⟩ := exists_openEdge_of_mem_boundary P hxb hnv
     by_cases hh : NonHoriz P g
     · exact absurd (side_edge_false hε hU (e := (x, y₀)) rfl (hnear x hx1 hx2) hg hh
@@ -449,11 +429,9 @@ theorem gap_adjacent_or_chord {P : Polygon} (hP : P.Simple) {y₀ ε : ℝ} (hε
       set e2 := P.vtx ((g + 1) % P.n) with he2
       have hx1e : x = e1.1 + t * (e2.1 - e1.1) := congrArg Prod.fst hxe
       have hy1e : y₀ = e1.2 + t * (e2.2 - e1.2) := congrArg Prod.snd hxe
-      have he1y : e1.2 = y₀ := by rw [hy1e, ← hh]; ring
-      have he2y : e2.2 = y₀ := by rw [← hh, he1y]
-      have hne12 : e1.1 ≠ e2.1 := by
-        intro h
-        exact simple_vtx_succ_ne hP hg (Geometry.point_ext h (he1y.trans he2y.symm))
+      have he1y : e1.2 = y₀ := by simp_all
+      have he2y : e2.2 = y₀ := by linarith
+      have hne12 : e1.1 ≠ e2.1 := by grind
       have hg1 := succIdx_lt P hg
       -- the endpoints of the edge are not in the gap
       have hout1 : ¬ ((P.vtx m).1 < e1.1 ∧ e1.1 < (P.vtx k).1) :=
@@ -468,7 +446,7 @@ theorem gap_adjacent_or_chord {P : Polygon} (hP : P.Simple) {y₀ ε : ℝ} (hε
           · rw [min_eq_left h12.le]
             by_contra hcon
             push Not at hcon
-            have : e1.1 < x := by rw [hx1e]; nlinarith [ht.1]
+            have : e1.1 < x := by simp_all
             exact hout1 ⟨by linarith, by linarith⟩
           · rw [min_eq_right h12.le]
             by_contra hcon
@@ -489,7 +467,7 @@ theorem gap_adjacent_or_chord {P : Polygon} (hP : P.Simple) {y₀ ε : ℝ} (hε
       have hkg := (simple_vtx_mem_edge_iff hP hk hg).1 (hmem k hk hky hlt.le le_rfl)
       have hmg := (simple_vtx_mem_edge_iff hP hm hg).1 (hmem m hm hmy le_rfl hlt.le)
       rcases hkg with hkg | hkg <;> rcases hmg with hmg | hmg
-      · exact absurd (hmg.symm.trans hkg) hmk
+      · omega
       · right
         rw [← hkg, hmg, prevIdx_succ P hm]
       · left
@@ -507,14 +485,14 @@ theorem gap_adjacent_or_chord {P : Polygon} (hP : P.Simple) {y₀ ε : ℝ} (hε
       have htend : Tendsto (fun s : ℝ => ((x, y₀ + ε * s) : Point)) (𝓝[>] 0) (𝓝 (x, y₀)) := by
         have hc : Continuous fun s : ℝ => ((x, y₀ + ε * s) : Point) := by fun_prop
         have := hc.tendsto 0
-        simp only [mul_zero, add_zero] at this
+        simp [mul_zero, add_zero] at this
         exact this.mono_left nhdsWithin_le_nhds
       have hcl : ((x, y₀) : Point) ∈ closure U := by
         refine mem_closure_of_tendsto htend ?_
         filter_upwards [htend.eventually (hnear x hx1 hx2), self_mem_nhdsWithin] with s hs hs0
         apply hs
         have hs0' : (0 : ℝ) < s := hs0
-        simp only [add_sub_cancel_left]
+        simp [add_sub_cancel_left]
         rcases hε with rfl | rfl <;> nlinarith
       exact (isClosed_filled P).closure_subset (closure_mono (fun _ h => (hU h).1) hcl)
     have hd : 0 < (P.vtx k).1 - (P.vtx m).1 := by linarith
@@ -526,7 +504,7 @@ theorem gap_adjacent_or_chord {P : Polygon} (hP : P.Simple) {y₀ ε : ℝ} (hε
         have : rayPt (P.vtx k) (-1) t = (((P.vtx k).1 - t, y₀) : Point) := by
           rw [Geometry.point_ext_iff]; simp [hky]; ring
         rw [this]
-        exact hint _ (by linarith [ht.2]) (by linarith [ht.1])
+        exact hint _ (by grind) (by grind)
       have hpar : chordParam P k (-1) = (P.vtx k).1 - (P.vtx m).1 := by
         apply chordParam_eq_of_first P k (-1) hd
         · have : rayPt (P.vtx k) (-1) ((P.vtx k).1 - (P.vtx m).1) = P.vtx m := by
@@ -547,7 +525,7 @@ theorem gap_adjacent_or_chord {P : Polygon} (hP : P.Simple) {y₀ ε : ℝ} (hε
         have : rayPt (P.vtx m) 1 t = (((P.vtx m).1 + t, y₀) : Point) := by
           rw [Geometry.point_ext_iff]; simp [hmy]
         rw [this]
-        exact hint _ (by linarith [ht.1]) (by linarith [ht.2])
+        exact hint _ (by grind) (by grind)
       have hpar : chordParam P m 1 = (P.vtx k).1 - (P.vtx m).1 := by
         apply chordParam_eq_of_first P m 1 hd
         · have : rayPt (P.vtx m) 1 ((P.vtx k).1 - (P.vtx m).1) = P.vtx k := by
@@ -585,11 +563,11 @@ theorem TrapData.attached_top {P : Polygon} (hP : P.Simple) (D : TrapData P) {k 
       refine lt_of_le_of_ne (htmin k hk) (fun h => htop ?_)
       exact simple_vtx_inj hP hk.1 htmem.1
         (Geometry.point_ext h.symm (hk.2.1.trans htmem.2.1.symm))
-    set S : Set ℕ := {j | j ∈ sideVtxSet P D.i D.j D.y₂ ∧ (P.vtx j).1 < (P.vtx k).1} with hS
+    set S : Set ℕ  := {j | j ∈ sideVtxSet P D.i D.j D.y₂ ∧ (P.vtx j).1 < (P.vtx k).1}
     have hSfin : S.Finite := (sideVtxSet_finite P D.i D.j D.y₂).subset fun _ h => h.1
     have hSne : S.Nonempty := ⟨D.top, htmem, hkt⟩
     obtain ⟨hmS, hmmax⟩ := rightmostVtx_spec P hSfin hSne
-    set m := rightmostVtx P S with hmdef
+    set m := rightmostVtx P S
     refine ⟨m, hmS.1.1, Or.inr ⟨hmS.1.2.1.trans hk.2.1.symm, hmS.2⟩, ?_⟩
     have hres := gap_adjacent_or_chord hP (Or.inr rfl) (D.region_subset_interior hP)
       hmS.1.1 hk.1 hmS.1.2.1 hk.2.1 hmS.2
@@ -613,7 +591,7 @@ theorem ylexLE_of_mem_segment {a b p : Point} (hab : ylexLE a b)
     · left; simp only; nlinarith
     · right; subst ht; simp
   · right; simp only; constructor
-    · rw [h1]; ring
+    · simp_all
     · nlinarith
 
 /-- Moving from `x` towards a strictly `ylexLT`-smaller point decreases strictly. -/
@@ -630,11 +608,11 @@ theorem convex_ylexLT_lower (x : Point) : Convex ℝ {y : Point | ylexLT y x} :=
   change ylexLT _ _ at hy
   change ylexLT _ _ at hz
   show (a • y + b • z).2 < x.2 ∨ ((a • y + b • z).2 = x.2 ∧ (a • y + b • z).1 < x.1)
-  have e2 : a * x.2 + b * x.2 = x.2 := by rw [← add_mul, hab, one_mul]
-  have e1 : a * x.1 + b * x.1 = x.1 := by rw [← add_mul, hab, one_mul]
+  have e2 : a * x.2 + b * x.2 = x.2 := by grind
+  have e1 : a * x.1 + b * x.1 = x.1 := by grind
   rcases ha.lt_or_eq with ha' | ha'
   · rcases hb.lt_or_eq with hb' | hb'
-    · simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
+    · simp [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
       rcases hy with hy | ⟨hy1, hy2⟩ <;> rcases hz with hz | ⟨hz1, hz2⟩
       · left
         linarith [mul_lt_mul_of_pos_left hy ha', mul_lt_mul_of_pos_left hz hb']
@@ -670,8 +648,7 @@ theorem IsPiece.interior_subset {P : Polygon} {l : List ℕ} (hl : IsPiece P l) 
     (subPoly P l).filled \ (subPoly P l).boundary ⊆ P.filled \ P.boundary := by
   intro y hy
   refine ⟨hl.filled_subset hy.1, hl.not_boundary y ?_⟩
-  rw [interior_filled hl.simple]
-  exact hy
+  rwa [interior_filled hl.simple]
 
 /-- A point of the segment attached at a vertex of a piece that is interior to the piece yields
 a contradiction. -/
@@ -679,10 +656,10 @@ theorem IsPiece.not_mem_attached {P : Polygon} {l : List ℕ} (hl : IsPiece P l)
     (hK : K < P.n) (hm : m < P.n) (he : IsPieceEdge P K m) {y : Point}
     (hy : y ∈ Chazelle.segment (P.vtx K) (P.vtx m))
     (hyi : y ∈ (subPoly P l).filled \ (subPoly P l).boundary) : False := by
-  have hyi' : y ∈ interior (subPoly P l).filled := by rw [interior_filled hl.simple]; exact hyi
+  have hyi' : y ∈ interior (subPoly P l).filled := by rwa [interior_filled hl.simple]
   rcases he.segment_cases hK hm with h | ⟨d, hd, h⟩
   · exact hl.not_boundary y hyi' (h hy)
-  · exact hl.not_diag d hd y hyi' (by rw [← h]; exact hy)
+  · exact hl.not_diag d hd y hyi' (by grind)
 
 /-- **A piece has no reflex local minimum.**  If vertex `k` of a piece `Q = subPoly P l` is a
 strict `ylexLT`-local minimum, then near `Q.vtx k` no point strictly `ylexLT`-below it is
@@ -701,11 +678,11 @@ theorem IsPiece.locMin_lower_exterior {P : Polygon} (hP : P.Simple) {l : List �
     apply hl.lt
     rw [hKdef, EarClip.getD_eq_getElem_of_lt _ _ hkQ]
     exact List.getElem_mem hkQ
-  have hxK : Q.vtx k = P.vtx K := vtx_subPoly_getD P l hkQ
+  have hxK := vtx_subPoly_getD P l hkQ
   obtain ⟨r₁, hr₁, hr₁b⟩ := lower_halfBall_not_boundary hQ hk
   obtain ⟨r₂, hr₂, hr₂D⟩ := exists_ball_vtx_trapData hP hK
   refine ⟨min r₁ r₂, lt_min hr₁ hr₂, fun y₀ hy₀ hy₀lt hy₀i => ?_⟩
-  set x := Q.vtx k with hx
+  set x := Q.vtx k
   set r := min r₁ r₂ with hr
   -- the lower half-ball is interior to `Q`
   have hB : ∀ y ∈ ball x r, ylexLT y x → y ∈ Q.filled \ Q.boundary := by
@@ -717,7 +694,7 @@ theorem IsPiece.locMin_lower_exterior {P : Polygon} (hP : P.Simple) {l : List �
   -- a free point of `P` just below `x`
   have hWo : IsOpen (ball x r ∩ {y : Point | y.2 < x.2}) :=
     isOpen_ball.inter (isOpen_lt continuous_snd continuous_const)
-  have hr0 : 0 < r := lt_min hr₁ hr₂
+  have hr0 := lt_min hr₁ hr₂
   have hz : ((x.1, x.2 - r / 2) : Point) ∈ ball x r ∩ {y : Point | y.2 < x.2} := by
     refine ⟨?_, by simp only [Set.mem_ofPred_eq]; linarith⟩
     rw [mem_ball_iff_abs]
@@ -730,7 +707,7 @@ theorem IsPiece.locMin_lower_exterior {P : Polygon} (hP : P.Simple) {l : List �
   obtain ⟨p, ⟨hpb, hpy⟩, hpf, -, -⟩ := exists_free_of_isOpen hP hWo hz hzi
   obtain ⟨D, -, hpD, hvD, -⟩ := hr₂D p (by rw [← hxK]; exact ball_subset_ball (min_le_right _ _) hpb) hpf
   have hKtop : K ∈ sideVtxSet P D.i D.j D.y₂ :=
-    D.mem_top_of_lt hK hvD hpD (by rw [← hxK]; exact hpy)
+    D.mem_top_of_lt hK hvD hpD (by grind)
   obtain ⟨m, hm, hmlt, hme⟩ := D.attached_top hP hKtop
   rw [← hxK] at hmlt
   -- a point of the attached segment close to `x`

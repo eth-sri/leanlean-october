@@ -41,12 +41,7 @@ theorem key_inj {p p' : ℕ} {t t' : ℝ} (ht : 0 ≤ t) (ht1 : t < 1) (ht' : 0 
   have h2 : (p' : ℝ) < p + 1 := by linarith
   have h1' : p < p' + 1 := by exact_mod_cast h1
   have h2' : p' < p + 1 := by exact_mod_cast h2
-  have hpp : p = p' := by omega
-  subst hpp
-  exact ⟨rfl, by linarith⟩
-
-/-- The closed key interval of host edge `i` (of `N` edges, keys `κ`): `[κ i, κ (i+1)]`, and for
-the last edge the wrapped interval `[κ (N-1), ∞) ∪ (-∞, κ 0]`. -/
+  grind
 def InKeyIv (κ : ℕ → ℝ) (N i : ℕ) (x : ℝ) : Prop :=
   if i + 1 < N then κ i ≤ x ∧ x ≤ κ (i + 1) else κ i ≤ x ∨ x ≤ κ 0
 
@@ -56,16 +51,12 @@ theorem inKeyIv_inter {κ : ℕ → ℝ} {N i j : ℕ} (hmono : ∀ a b, a < b �
     (hxj : InKeyIv κ N j x) :
     ∃ k, k < N ∧ (k = i ∨ k = (i + 1) % N) ∧ (k = j ∨ k = (j + 1) % N) ∧ x = κ k := by
   -- strict monotonicity turns key comparisons into index comparisons
-  have hle : ∀ a b, a < N → b < N → κ a ≤ κ b → a ≤ b := by
-    intro a b ha hb hab
-    by_contra h
-    have := hmono b a (by omega) ha
-    linarith
+  have hle : ∀ a b, a < N → b < N → κ a ≤ κ b → a ≤ b := by grind
   have hN0 : 0 < N := by omega
   unfold InKeyIv at hxi hxj
   -- wlog-free case analysis
   by_cases hi1 : i + 1 < N <;> by_cases hj1 : j + 1 < N <;>
-    simp only [hi1, hj1, ↓reduceIte] at hxi hxj
+    simp [hi1, hj1] at hxi hxj
   · -- both unwrapped
     rcases Nat.lt_or_gt_of_ne hij with h | h
     · -- i < j: κ i ≤ x ≤ κ (i+1) ≤ κ j ≤ x
@@ -90,7 +81,7 @@ theorem inKeyIv_inter {κ : ℕ → ℝ} {N i j : ℕ} (hmono : ∀ a b, a < b �
     · have h1 := hle i 0 hi hN0 (le_trans hxi.1 h)
       have hi0 : i = 0 := by omega
       subst hi0
-      exact ⟨0, hN0, Or.inl rfl, Or.inr hsj.symm, le_antisymm h hxi.1⟩
+      grind
   · -- i is the last edge
     have hsi : (i + 1) % N = 0 := by rw [show i + 1 = N by omega, Nat.mod_self]
     rcases hxi with h | h
@@ -101,8 +92,8 @@ theorem inKeyIv_inter {κ : ℕ → ℝ} {N i j : ℕ} (hmono : ∀ a b, a < b �
     · have h1 := hle j 0 hj hN0 (le_trans hxj.1 h)
       have hj0 : j = 0 := by omega
       subst hj0
-      exact ⟨0, hN0, Or.inr hsi.symm, Or.inl rfl, le_antisymm h hxj.1⟩
-  · exact absurd (by omega : i = j) hij
+      grind
+  · omega
 
 variable (W : Polygon) (D : Set Point) (V : List Point) (pp : ℕ → ℕ) (tt : ℕ → ℝ)
 
@@ -217,7 +208,7 @@ theorem simple : (⟨V⟩ : Polygon).Simple := by
   · intro i j hi hj hij
     apply Set.Subset.antisymm
     · rintro z ⟨hzi, hzj⟩
-      simp only [Polygon.edge, hn, hv] at hzi hzj
+      simp [Polygon.edge, hn, hv] at hzi hzj
       by_cases hzD : z ∈ D
       · -- both edges are chord edges, and `z` is in both open parts
         exfalso
@@ -226,7 +217,7 @@ theorem simple : (⟨V⟩ : Polygon).Simple := by
             ChordEdge D V k ∧ ∃ s : ℝ, 0 < s ∧ s < 1 ∧
               z = lerp (V.getD k (0, 0)) (V.getD ((k + 1) % V.length) (0, 0)) s := by
           intro k hk hzk
-          have hzb : z ∉ W.boundary := h.disj z hzD
+          have hzb := h.disj z hzD
           obtain ⟨s, hs0, hs1, hzs⟩ := Chazelle.Geometry.mem_segment_iff_lerp.1 hzk
           have hs0' : 0 < s := by
             rcases hs0.lt_or_eq with h' | h'
@@ -251,9 +242,9 @@ theorem simple : (⟨V⟩ : Polygon).Simple := by
         obtain ⟨rfl, rfl⟩ := FactsInterior.pos_unique h.wsimple hp hp' ht0 ht1 ht0' ht1'
           (hzp.symm.trans hzp')
         obtain ⟨k, hk, hki', hkj', hx⟩ := inKeyIv_inter h.mono hi hj hij hki hkj
-        have hzk : z = V.getD k (0, 0) := hzp.trans (h.eq_vtx_of_key hk ht0 ht1 hx)
-        simp only [Polygon.commonEndpoints, hn, hv]
-        refine ⟨?_, ?_⟩
+        have hzk := hzp.trans (h.eq_vtx_of_key hk ht0 ht1 hx)
+        simp [Polygon.commonEndpoints, hn, hv]
+        constructor
         · rcases hki' with rfl | rfl
           · exact Or.inl hzk
           · exact Or.inr hzk
@@ -261,8 +252,8 @@ theorem simple : (⟨V⟩ : Polygon).Simple := by
           · exact Or.inl hzk
           · exact Or.inr hzk
     · rintro z ⟨hz1, hz2⟩
-      simp only [Polygon.edge, hn, hv]
-      refine ⟨?_, ?_⟩
+      simp [Polygon.edge, hn, hv]
+      constructor
       · rcases hz1 with rfl | rfl
         · exact Chazelle.Geometry.left_mem_segment _ _
         · exact Chazelle.Geometry.right_mem_segment _ _

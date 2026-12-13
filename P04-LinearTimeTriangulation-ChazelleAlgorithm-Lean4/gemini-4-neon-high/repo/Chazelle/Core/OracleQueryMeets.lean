@@ -23,10 +23,10 @@ open OracleQ OracleBook NFLoc
 theorem qOriginIn_unique {c : Config} {r : ℕ} {o o' : QOrigin} (h : QOriginIn c r o)
     (h' : QOriginIn c r o') : o = o' := by
   rcases o with (i | ⟨e, hh⟩) | hh <;> rcases o' with (i' | ⟨e', hh'⟩) | hh' <;>
-    simp only [QOriginIn, SymPtIn] at h h' <;>
+    simp [QOriginIn, SymPtIn] at h h' <;>
     first
       | (exfalso; omega)
-      | (simp only [QOrigin.sym.injEq, SymPt.vtx.injEq, SymPt.onEdge.injEq, QOrigin.box.injEq]
+      | (simp [QOrigin.sym.injEq, SymPt.vtx.injEq, SymPt.onEdge.injEq, QOrigin.box.injEq]
          omega)
 
 /-- The registers written by the query lie in the bands `bSign`, `bLocate`, `bOQuery`. -/
@@ -54,7 +54,7 @@ theorem query_meets {bands : Finset ℕ} (hb : bSign ∈ bands ∧ bLocate ∈ b
       (fun _ c => ⌈(κ : ℝ) * ((c.nmem (rd c bOQuery 0 + 2) : ℝ) ^ ((1 : ℝ) / 3) *
         ((c.nmem (c.nmem (rd c bOQuery 0) + 2) : ℝ) + 1) ^ ((2 : ℝ) / 3) + 1)⌉₊) := by
   intro P W c hw ⟨hG, hHW, ⟨E, hE, hOE, hrob⟩, o, hol, ho⟩ _
-  set O := rd c bOQuery 0 with hOdef
+  set O := rd c bOQuery 0
   obtain ⟨V, H, C, N, B, k, hA⟩ := hrob.holds
   have hEW : E ≤ W := by rw [← hE]; exact hw.2 _
   have hn : 1 ≤ P.n := by
@@ -81,8 +81,8 @@ theorem query_meets {bands : Finset ℕ} (hb : bSign ∈ bands ∧ bLocate ∈ b
     exact_mod_cast this.trans (Nat.le_ceil _)
   · -- the answer
     intro H' C' o' hC' ho'
-    have hCC : C' = C := NFLoc.chain_eq_of_desc hC' (by rw [hA.lD]; exact hA.desc)
-    have hoo : o' = o := qOriginIn_unique ho' ho
+    have hCC := NFLoc.chain_eq_of_desc hC' (by rw [hA.lD]; exact hA.desc)
+    have hoo := qOriginIn_unique ho' ho
     subst hCC hoo
     exact hans
   · rcases BQ_band hr with h | h | h <;> rw [h]

@@ -43,22 +43,7 @@ vertex. -/
 theorem param_eq_zero_iff (M : Model) (Q : Polygon) (x : WPos) :
     M.param Q x = 0 ↔ (x.hgt = 0 ∨ (M.wa x.edge).2 = (M.wb x.edge).2 ∨
       (Q.vtx (x.hgt - 1)).2 = (M.wa x.edge).2) := by
-  unfold Model.param
-  rcases x with ⟨e, h⟩
-  cases h with
-  | zero => simp
-  | succ h =>
-    simp only [Nat.add_sub_cancel, Nat.add_eq_zero_iff, one_ne_zero, and_false, false_or]
-    split_ifs with hh
-    · simp [hh]
-    · rw [div_eq_zero_iff, sub_eq_zero, sub_eq_zero]
-      constructor
-      · rintro (h1 | h1)
-        · exact Or.inr h1
-        · exact absurd h1.symm hh
-      · rintro (h1 | h1)
-        · exact absurd h1 hh
-        · exact Or.inl h1
+  grind [Model.param]
 
 /-- A positive parameter lies on a non-horizontal edge. -/
 theorem ne_of_param_pos {M : Model} {Q : Polygon} {x : WPos} (h : 0 < M.param Q x) :
@@ -70,10 +55,9 @@ theorem sideLeft_interior {W : Polygon} {p : ℕ} {t s : ℝ} (ht : 0 < t) (ht1 
     (hne : (W.vtx p).2 ≠ (W.vtx ((p + 1) % W.n)).2) :
     sideLeft W p t (Visibility.rayPt (sidePt W p t) s 1) ↔
       s * ((W.vtx ((p + 1) % W.n)).2 - (W.vtx p).2) < 0 := by
-  have hne' : W.vtx p ≠ W.vtx ((p + 1) % W.n) := fun h => hne (by rw [h])
+  have hne' : W.vtx p ≠ W.vtx ((p + 1) % W.n) := by grind
   rw [Chazelle.Chain.sideLeft_edge hne' ⟨ht, ht1⟩]
-  unfold sidePt
-  simp only [det, Visibility.rayPt, Geometry.lerp_fst, Geometry.lerp_snd]
+  simp [sidePt, det, Visibility.rayPt, Geometry.lerp_fst, Geometry.lerp_snd]
   constructor <;> intro h <;> nlinarith
 
 /-- The interior sign test is the turning code `1`. -/
@@ -95,18 +79,8 @@ theorem box_param_pos (C : Chain) {Q : Polygon} {x : WPos} (he : x.edge < 6)
   exfalso
   rw [pos_eq_sidePt, ← h] at hy
   obtain ⟨h0, h1, h2, h3, h4, h5, -⟩ := C.sidePt_box C.sideBeta 0
-  have hR := C.radius_pos
   have hw : (chainModel C).W = C.sideWalk C.sideBeta := rfl
-  rw [hw] at hy
-  rcases x with ⟨e, k⟩
-  simp only at he hy
-  interval_cases e
-  · rw [h0] at hy; simp [abs_of_pos hR] at hy
-  · rw [h1] at hy; simp [abs_of_pos hR] at hy
-  · rw [h2] at hy; simp [abs_of_pos hR] at hy
-  · rw [h3] at hy; simp [abs_of_pos hR] at hy
-  · rw [h4] at hy; simp [abs_of_pos hR] at hy
-  · rw [h5] at hy; simp [abs_of_pos hR] at hy
+  grind
 
 /-! ## The machine -/
 
@@ -130,14 +104,14 @@ theorem intOut_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c)
       fun r hr => by simp [hr, r₁ r hr]⟩
   by_cases h0 : t < 1
   · obtain ⟨c', k, e, hk, h1, h2⟩ := fin 0 (by omega) (by omega)
-    exact ⟨c', _, .seq e₁ (.ifLtN_true (by rw [o₁, p₁]; exact h0) e), by omega, h1, h2⟩
+    exact ⟨c', _, .seq e₁ (.ifLtN_true (by omega) e), by omega, h1, h2⟩
   by_cases h2 : 1 < t
   · obtain ⟨c', k, e, hk, h1, h3⟩ := fin 0 (by omega) (by omega)
-    exact ⟨c', _, .seq e₁ (.ifLtN_false (by rw [o₁, p₁]; exact h0)
-      (.ifLtN_true (by rw [o₁, p₁]; exact h2) e)), by omega, h1, h3⟩
+    exact ⟨c', _, .seq e₁ (.ifLtN_false (by omega)
+      (.ifLtN_true (by omega) e)), by omega, h1, h3⟩
   · obtain ⟨c', k, e, hk, h1, h3⟩ := fin 1 le_rfl (by omega)
-    exact ⟨c', _, .seq e₁ (.ifLtN_false (by rw [o₁, p₁]; exact h0)
-      (.ifLtN_false (by rw [o₁, p₁]; exact h2) e)), by omega, h1, h3⟩
+    exact ⟨c', _, .seq e₁ (.ifLtN_false (by omega)
+      (.ifLtN_false (by omega) e)), by omega, h1, h3⟩
 
 /-- The vertex case: the sector procedure at the tour vertex `e - 6`, answer copied. -/
 def vtxOut : Stmt :=
@@ -203,10 +177,10 @@ theorem leftSec_meets : Meets leftSec primBands (PrimPre LeftIn) (PrimPost LeftO
   have i02 := hinp 50202 (by norm_num) (by norm_num)
   have i03 := hinp 50203 (by norm_num) (by norm_num)
   unfold LeftOut
-  set e := c₀.nreg 50201 with he_def
-  set hc := c₀.nreg 50202 with hc_def
+  set e := c₀.nreg 50201
+  set hc := c₀.nreg 50202
   set σ := c₀.nreg 50203 with hσ_def
-  set M := chainModel C with hM
+  set M := chainModel C
   set x : WPos := ⟨e, hc⟩ with hx
   have hn : M.W.n = 2 * C.m + 7 := C.sideWalk_n _
   have hlen := hE.hlen
@@ -217,10 +191,10 @@ theorem leftSec_meets : Meets leftSec primBands (PrimPre LeftIn) (PrimPost LeftO
   have hE₁ : CEnv P W H C c₁ := hE.frame (exec_frameB e₁ (B := fun r => r == 50002)
     (by decide)) e₁.wb_right (by decide)
   obtain ⟨c₂, k₂, e₂, hk₂, f₂, hE₂, d₂⟩ := dirAt_exec c₁ hE₁ (e := e)
-    (by rw [hc₁]; simp [i01]) (by omega)
+    (by grind) (by omega)
   have w₂ := e₂.wb_right
   have g₂ : ∀ r, 50200 ≤ r → r < 50210 → c₂.nreg r = c₀.nreg r := fun r h1 h2 => by
-    rw [f₂.1 r (by simp only [Bdir, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega),
+    rw [f₂.1 r (by simp [Bdir]; omega),
       hc₁]
     simp only
     rw [upd_other _ _ _ (by omega), hinp r h1 h2]
@@ -235,8 +209,8 @@ theorem leftSec_meets : Meets leftSec primBands (PrimPre LeftIn) (PrimPost LeftO
         BitIs c' 50210 (sideLeft M.W e (M.param (Qof P) x)
           (Visibility.rayPt (M.pos (Qof P) x) (dirOf σ) 1)) := by
     intro c₃ hE₃ d₃ s₃ hpos
-    obtain ⟨c', k, ex, hk, b, -⟩ := intOut_exec (P := P) c₃ hE₃.wb (by omega) hE₃.r32
-      (by rw [d₃]; exact dirCode_le_two _ _)
+    obtain ⟨c', k, ex, hk, b, -⟩ := intOut_exec c₃ hE₃.wb (by omega) hE₃.r32
+      (by grind)
     refine ⟨c', k, ex, hk, b.congr ?_⟩
     rw [d₃, s₃, ← interior_bit, pos_eq_sidePt]
     exact (sideLeft_interior hpos hp1 (ne_of_param_pos hpos)).symm
@@ -249,18 +223,17 @@ theorem leftSec_meets : Meets leftSec primBands (PrimPre LeftIn) (PrimPost LeftO
     intro c₃ hE₃ e₃ s₃ h6 h0
     obtain ⟨c', k, ex, hk, b⟩ := vtxOut_exec c₃ hE₃ e₃ h6 (by omega)
     refine ⟨c', k, ex, hk, ?_⟩
-    rw [h0, pos_eq_sidePt, h0, Chazelle.Chain.sidePt_zero, ← s₃]
-    exact b
+    rwa [h0, pos_eq_sidePt, h0, Chazelle.Chain.sidePt_zero, ← s₃]
   by_cases hsm : e < 6
   · -- the box block
-    have hpos : 0 < M.param (Qof P) x := box_param_pos C hsm hp0 hy
+    have hpos := box_param_pos C hsm hp0 hy
     obtain ⟨c', k, ex, hk, b⟩ := interior c₂ hE₂ d₂ q03 hpos
     exact ⟨c', _, .seq e₁ (.seq e₂ (.ifLtN_true (by rw [q01, hE₂.r81]; exact hsm) ex)),
       by omega, b⟩
-  have t1 : ¬ c₂.nreg 50201 < c₂.nreg 50081 := by rw [q01, hE₂.r81]; exact hsm
+  have t1 : ¬ c₂.nreg 50201 < c₂.nreg 50081 := by rwa [q01, hE₂.r81]
   by_cases hh0 : hc < 1
   · obtain ⟨c', k, ex, hk, b⟩ := vertex c₂ hE₂ q01 q03 (by omega)
-      ((param_eq_zero_iff _ _ _).2 (Or.inl (by simp [hx]; omega)))
+      ((param_eq_zero_iff _ _ _).2 (Or.inl (by grind)))
     exact ⟨c', _, .seq e₁ (.seq e₂ (.ifLtN_false t1 (.ifLtN_true
       (by rw [q02, hE₂.r32]; exact hh0) ex))), by omega, b⟩
   have t2 : ¬ c₂.nreg 50202 < c₂.nreg 50032 := by rw [q02, hE₂.r32]; exact hh0
@@ -282,7 +255,7 @@ theorem leftSec_meets : Meets leftSec primBands (PrimPre LeftIn) (PrimPost LeftO
   have hE₃ : CEnv P W H C c₃ := hE₂.frame (exec_frameB e₃ (B := fun r => r == 50120)
     (by decide)) e₃.wb_right (by decide)
   obtain ⟨c₄, k₄, e₄, hk₄, f₄, hE₄, sa, ia, la, va, -⟩ := tvLoad_exec c₃ hE₃ (i := e - 6)
-    (by rw [hc₃]; simp only [upd_same]; rw [q01, hE₂.r81]) (by omega)
+    (by rw [hc₃]; simp; rw [q01, hE₂.r81]) (by omega)
     (dst := 50133) (by norm_num)
   have w₄ := e₄.wb_right
   obtain ⟨c₅, k₅, e₅, hk₅, q⟩ : ∃ c₅ k₅, Exec P W (block [.constN 50160 0,

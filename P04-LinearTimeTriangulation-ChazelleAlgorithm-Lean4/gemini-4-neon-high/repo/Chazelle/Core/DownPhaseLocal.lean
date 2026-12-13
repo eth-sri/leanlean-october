@@ -50,11 +50,11 @@ theorem near_sub_region (hQ : Q.Simple) {F : Set (Set Point)}
     (hU : U ∈ (interiorModel Q).regions F)
     (hfU : ∀ᶠ s in 𝓝[>] (0 : ℝ), (interiorModel Q).Faces p (t + s * (1 - t)) U) :
     ∃ r > 0, ∀ x ∈ ball (sidePt (interiorModel Q).W p t) r, x ∈ (interiorModel Q).D → x ∈ U := by
-  set M := interiorModel Q with hMdef
+  set M := interiorModel Q
   set W := M.W
   set z := sidePt W p t with hz
   obtain ⟨hWs, hWb, hWf, hWo⟩ := FactsInterior.interiorWalk_spec hQ
-  have hM : WalkAx M := walkAx_interiorModel hQ
+  have hM := walkAx_interiorModel hQ
   have hD : M.D = W.filled \ W.boundary := by
     show Q.filled \ Q.boundary = (interiorWalk Q).filled \ (interiorWalk Q).boundary
     rw [hWb, hWf]
@@ -64,9 +64,9 @@ theorem near_sub_region (hQ : Q.Simple) {F : Set (Set Point)}
   have hzF : ∀ c ∈ F, z ∉ c := by
     intro c hc hzc
     obtain ⟨y, a, b, hh, rfl⟩ := hF hc
-    have hzD : z ∉ M.D := hM.trace p hp t ht0 ht1.le
+    have hzD := hM.trace p hp t ht0 ht1.le
     have hab := hh.lt
-    have hzy : z.2 = y := hzc.1
+    have hzy := hzc.1
     refine hcut ⟨hseg y a b, hc, p, t, ⟨hp, ht0, ht1, hzc, min (b - a) rL,
       lt_min (by linarith) hrL, fun x hx hxz hdist => ?_⟩, rfl⟩
     have hd1 : |x.1 - z.1| < b - a := by
@@ -83,14 +83,14 @@ theorem near_sub_region (hQ : Q.Simple) {F : Set (Set Point)}
         (lt_of_le_of_ne hzc.2.2 hne.2)
       rw [← hzy] at this
       exact this
-    have hx1 : x.1 ≠ z.1 := fun e => hxz (Prod.ext e (hxy.trans hzy.symm))
+    have hx1 : x.1 ≠ z.1 := by grind
     have hxD : x ∈ M.D := by
       have hxo : a < x.1 ∧ x.1 < b := by
         rcases hzend with he | he <;> rw [abs_lt] at hd1 <;> refine ⟨?_, ?_⟩
-        · exact lt_of_le_of_ne hx.2.1 (fun e => hx1 (by rw [he, e]))
+        · exact lt_of_le_of_ne hx.2.1 (fun e => hx1 (by linarith))
         · linarith
         · linarith
-        · exact lt_of_le_of_ne hx.2.2 (fun e => hx1 (by rw [he, e]))
+        · exact lt_of_le_of_ne hx.2.2 (fun e => hx1 (by linarith))
       have := hh.open_mem x.1 hxo.1 hxo.2
       rw [← hxy] at this; exact this
     refine hleft x (lt_of_lt_of_le hdist (min_le_right _ _)) ?_
@@ -104,8 +104,8 @@ theorem near_sub_region (hQ : Q.Simple) {F : Set (Set Point)}
   set r := min rF (min rL rC)
   have hr : 0 < r := lt_min hrF (lt_min hrL hrC)
   have hrF' : r ≤ rF := min_le_left _ _
-  have hrL' : r ≤ rL := le_trans (min_le_right _ _) (min_le_left _ _)
-  have hrC' : r ≤ rC := le_trans (min_le_right _ _) (min_le_right _ _)
+  have hrL' : r ≤ rL := by grind
+  have hrC' : r ≤ rC := by grind
   -- the corner
   have hnd := hM.nd p hp
   have hbv : sideNext W p ≠ z := by
@@ -132,7 +132,7 @@ theorem near_sub_region (hQ : Q.Simple) {F : Set (Set Point)}
     exact hclean x (lt_of_lt_of_le hx hrC') (by rw [hWb, hWf]; exact hxD) hxl)
   obtain ⟨hsub, hpre, hoff⟩ := hsec
   set L := ball z r ∩ {x | sideLeftOf (sidePrev W p t) z (sideNext W p) x}
-  have hLfree : L ⊆ freeIn M.D F := fun x hx => not_not.1 (hsub hx)
+  have hLfree : L ⊆ freeIn M.D F := by simp_all
   -- the sector meets `U`
   have hmeet : (L ∩ U).Nonempty := by
     have h1 : ∀ᶠ s in 𝓝[>] (0 : ℝ), (∀ᶠ δ in 𝓝[>] (0 : ℝ),

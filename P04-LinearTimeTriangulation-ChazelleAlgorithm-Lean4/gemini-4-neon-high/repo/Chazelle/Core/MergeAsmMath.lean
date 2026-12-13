@@ -60,7 +60,7 @@ theorem chainModel_size (C : Chain) : (chainModel C).size = 2 * C.m := by
   have e : {p : ℕ | p < (chainModel C).W.n ∧ (chainModel C).counted p} =
       ((Finset.Ico 6 (2 * C.m + 6) : Finset ℕ) : Set ℕ) := by
     ext p
-    simp only [mem_ofPred_eq, Finset.coe_Ico, Set.mem_Ico, chainModel_n]
+    simp [mem_ofPred_eq, Finset.coe_Ico, Set.mem_Ico, chainModel_n]
     show p < 2 * C.m + 7 ∧ (6 ≤ p ∧ p < 2 * C.m + 6) ↔ _
     omega
   rw [e, Set.ncard_coe_finset, Nat.card_Ico]
@@ -107,9 +107,7 @@ theorem nChords_le_canonical {c : ℕ → ℕ} (hc : ∀ (M : Model) (Q : Polygo
   rw [Gran.ncard_F hnf] at h
   have hs := size_le_n (chainModel C)
   rw [chainModel_n] at hs
-  calc N.nChords ≤ N.nChords * (γ + 1) := Nat.le_mul_of_pos_right _ (by omega)
-    _ ≤ c D * ((chainModel C).size + 1) := h
-    _ ≤ c D * (2 * C.m + 8) := Nat.mul_le_mul_left _ (by omega)
+  nlinarith
 
 /-! ## `Nat.clog` arithmetic -/
 

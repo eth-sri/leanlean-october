@@ -59,10 +59,9 @@ theorem kqIsOne_irs {r : ℕ} {s : Stmt} {K : ℕ} {Q : Config → Prop} (hI : I
   unfold kqIsOne
   by_cases h1 : c.nreg K0 < c.nreg r
   · by_cases h2 : c.nreg r < c.nreg K2
-    · exact (IRS.ifT h1 (IRS.ifT h2 (hs (by omega)))).mono (by omega) (fun _ h => h)
-    · exact (IRS.ifT h1 (IRS.ifF h2 (IRS.skip (K := 0) hI (hq (by omega))))).mono (by omega)
-        (fun _ h => h)
-  · exact (IRS.ifF h1 (IRS.skip (K := 0) hI (hq (by omega)))).mono (by omega) (fun _ h => h)
+    · exact (IRS.ifT h1 (IRS.ifT h2 (hs (by omega)))).weaken
+    · exact (IRS.ifT h1 (IRS.ifF h2 (IRS.skip (K := 0) hI (hq (by omega))))).weaken
+  · exact (IRS.ifF h1 (IRS.skip (K := 0) hI (hq (by omega)))).weaken
 
 /-! ## Offer to the running minimum -/
 
@@ -94,22 +93,18 @@ theorem kqTake_irs (hI : IInv W c₀ c) (hW : 1 ≤ W) :
       c'.nreg kqH = c.nreg kqSH ∧ EFr OffR c c') := by
   refine (IRS.block kqTake hI ?_).mono le_rfl ?_
   · simp only [kqTake, okB, okI]
-    exact ⟨⟨iscr_sw' (by norm_num) (by norm_num), hW⟩, iscr_sw' (by norm_num) (by norm_num),
-      iscr_sw' (by norm_num) (by norm_num), trivial⟩
+    exact ⟨⟨iscr_sw', hW⟩, iscr_sw',
+      iscr_sw', trivial⟩
   · rintro c' rfl
     refine ⟨?_, ?_, ?_, ⟨fun r _ hr hra => ?_, ?_, fun a _ => rfl⟩⟩
-    · simp [kqTake, regB, regI, upd, kqF, kqE, kqH, kqSE, kqSH, sw]
-    · simp [kqTake, regB, regI, upd, kqF, kqE, kqH, kqSE, kqSH, sw]
-    · simp [kqTake, regB, regI, upd, kqF, kqE, kqH, kqSE, kqSH, sw]
+    · rfl
+    · rfl
+    · rfl
     · unfold OffR at hr
-      simp only [kqTake, regB, regI]
+      simp [kqTake, regB, regI]
       rw [upd_other _ _ _ (by tauto), upd_other _ _ _ (by tauto), upd_other _ _ _ (by tauto)]
-    · simp only [kqTake, regB, regI]
-      rw [upd_other _ _ _ (by unfold ALLOC kqH sw; omega),
-        upd_other _ _ _ (by unfold ALLOC kqE sw; omega),
-        upd_other _ _ _ (by unfold ALLOC kqF sw; omega)]
+    · rfl
 
-set_option maxHeartbeats 4000000 in
 /-- **The offer.** -/
 theorem offerQ_irs {J : Merge.Junction} (hI : IInv W c₀ c) (hK : Consts c)
     (hctx : ChainCtx P W c (sw 2) J.whole) (hgw : c.nreg cGW = gW J)
@@ -131,7 +126,7 @@ theorem offerQ_irs {J : Merge.Junction} (hI : IInv W c₀ c) (hK : Consts c)
         by unfold kqSH sw; norm_num, by unfold kqSH sw; norm_num, by unfold kqE sw; norm_num,
         by unfold kqE sw; norm_num, by unfold kqH sw; norm_num, by unfold kqH sw; norm_num,
         by unfold cGW sw; norm_num, by unfold cGW sw; norm_num⟩
-      ⟨by unfold kqO sw; norm_num, by unfold kqO sw; norm_num⟩ hq.1 htP.1 (by rw [hgw]; exact hgn)
+      ⟨by unfold kqO sw; norm_num, by unfold kqO sw; norm_num⟩ hq.1 htP.1 (by omega)
       hq.2.1 htP.2.1 hq.2.2 htP.2.2 hroom) ?_
     rintro c₁ hI₁ hA₁ hA₁' ⟨b1, -, k₁, ha₁, hm₁⟩
     rw [hgw'] at b1
@@ -152,7 +147,7 @@ theorem offerQ_irs {J : Merge.Junction} (hI : IInv W c₀ c) (hK : Consts c)
     by_cases h2 : c₁.nreg K0 < c₁.nreg kqO
     · rw [k01] at h2
       have hlt := b1.2.1 (by have := b1.1; omega)
-      refine IRS.mono (K := 3 + 2) (IRS.ifT (by rw [k01]; exact h2) (kqTake_irs hI₁ hW1))
+      refine IRS.mono (K := 3 + 2) (IRS.ifT (by omega) (kqTake_irs hI₁ hW1))
         (by norm_num) ?_
       rintro c' ⟨e1, e2, e3, fr2⟩
       rw [keep _ (Or.inr (Or.inr (Or.inr (Or.inl rfl))))] at e2
@@ -162,7 +157,7 @@ theorem offerQ_irs {J : Merge.Junction} (hI : IInv W c₀ c) (hK : Consts c)
     · rw [k01] at h2
       have hnlt : ¬ offK P J (c.nreg kqSE) (c.nreg kqSH) < offK P J (c.nreg kqE) (c.nreg kqH) :=
         fun h => by have := b1.2.2 h; omega
-      refine IRS.mono (K := 0 + 2) (IRS.ifF (by rw [k01]; exact h2) (IRS.skip hI₁ rfl))
+      refine IRS.mono (K := 0 + 2) (IRS.ifF (by omega) (IRS.skip hI₁ rfl))
         (by norm_num) ?_
       rintro c' rfl
       have eF := keep _ (Or.inl rfl)
@@ -235,7 +230,7 @@ theorem ldStop_irs (hI : IInv W c₀ c) (hK1 : c.nreg K1 = 1)
       c'.nreg kqSE = c.nmem (c.nreg sB + 5 * c.nreg sP) ∧
       c'.nreg kqSH = c.nmem (c.nreg sB + 5 * c.nreg sP + 1) ∧
       (∀ q, q ≠ kqX → q ≠ kqSE → q ≠ kqSH → c'.nreg q = c.nreg q) ∧ c'.nmem = c.nmem) := by
-  simp only [sw, K1, sB, sP, Nat.reduceAdd] at hK1 hW
+  simp [sw, K1, sB, sP] at hK1 hW
   refine (IRS.block ldStopL hI ?_).mono le_rfl ?_
   · simp [ldStopL, okB, okI, regI, upd, kqX, kqSE, kqSH, sP, sB, K1, sw, IScr, hK1]
     omega
@@ -254,7 +249,7 @@ theorem ldAux_irs (hI : IInv W c₀ c) (hW : c.nreg aB + 5 * c.nreg sP ≤ W) :
       c'.nreg kqX = c.nreg aB + 5 * c.nreg sP ∧
       c'.nreg kqV = c.nmem (c.nreg aB + 5 * c.nreg sP) ∧
       (∀ q, q ≠ kqX → q ≠ kqV → c'.nreg q = c.nreg q) ∧ c'.nmem = c.nmem) := by
-  simp only [sw, aB, sP, Nat.reduceAdd] at hW
+  simp [sw, aB, sP] at hW
   refine (IRS.block ldAuxL hI ?_).mono le_rfl ?_
   · simp [ldAuxL, okB, okI, regI, upd, kqX, kqV, sP, aB, sw, IScr]
     omega
@@ -270,7 +265,7 @@ theorem ldNext_irs {r : ℕ} (hr : r = kqV ∨ r = kqY) (hI : IInv W c₀ c) (hK
     IRS P W c₀ (block [.addN kqX kqX K1, .loadN r kqX]) c 2 (fun c' =>
       c'.nreg kqX = c.nreg kqX + 1 ∧ c'.nreg r = c.nmem (c.nreg kqX + 1) ∧
       (∀ q, q ≠ kqX → q ≠ r → c'.nreg q = c.nreg q) ∧ c'.nmem = c.nmem) := by
-  simp only [sw, K1, kqX, Nat.reduceAdd] at hK1 hW
+  simp [sw, K1, kqX] at hK1 hW
   refine (IRS.block _ hI ?_).mono le_rfl ?_
   · rcases hr with rfl | rfl <;>
     simp [okB, okI, kqX, kqV, kqY, K1, sw, IScr, hK1] <;> omega

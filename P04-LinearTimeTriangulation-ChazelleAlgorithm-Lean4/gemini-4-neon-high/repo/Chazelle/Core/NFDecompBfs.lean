@@ -95,8 +95,8 @@ theorem binv_start (hR : 1 ≤ R) {st : BS} (hv : ∀ r, r < R → st.vis r = if
     subst this; rw [ho, hv 0 hR]; exact ⟨hR, rfl⟩
   ord_inj q q' hq hq' _ := by omega
   vis_ord r hr hvr := by
-    have : r = 0 := by by_contra h0; rw [hv r hr, ite_eq_right h0] at hvr; omega
-    exact ⟨0, by omega, by rw [ho, this]⟩
+    have : r = 0 := by simp_all
+    simp_all
   root := ho
   disc q hq hq' := by omega
   closed q hq := absurd hq (Nat.not_lt_zero _)
@@ -107,20 +107,12 @@ theorem bstep_inv {h : ℕ} {done : List ℕ} {st : BS} (hI : BInv R K up dn lst
     (hh : h < st.tl) {i : ℕ} (hi : i ∈ lst (st.ord h)) :
     BInv R K up dn lst h (i :: done) (bstep up dn (st.ord h) st i) := by
   obtain ⟨hrR, hrv⟩ := hI.ord_lt h hh
-  set r := st.ord h with hrdef
+  set r := st.ord h
   obtain ⟨hiK, hir⟩ := (hlists r hrR i).1 hi
   obtain ⟨hu, hd, hne⟩ := hends i hiK
   set s := (if up i = r then dn i else up i) with hsdef
-  have hsR : s < R := by rw [hsdef]; split_ifs <;> assumption
-  -- the two endpoints are `r` and `s`
-  have hpair : (up i = r ∧ dn i = s) ∨ (up i = s ∧ dn i = r) := by
-    by_cases hu' : up i = r
-    · left; exact ⟨hu', by rw [hsdef, ite_eq_left hu']⟩
-    · right
-      refine ⟨by rw [hsdef, ite_eq_right hu'], ?_⟩
-      rcases hir with e | e
-      · exact absurd e hu'
-      · exact e
+  have hsR : s < R := by grind
+  have hpair : (up i = r ∧ dn i = s) ∨ (up i = s ∧ dn i = r) := by grind
   unfold bstep
   rw [← hsdef]
   by_cases hvs : st.vis s = 1
@@ -129,13 +121,13 @@ theorem bstep_inv {h : ℕ} {done : List ℕ} {st : BS} (hI : BInv R K up dn lst
     intro i' hi'
     rcases List.mem_cons.1 hi' with rfl | hi'
     · rcases hpair with ⟨a1, a2⟩ | ⟨a1, a2⟩
-      · rw [a1, a2]; exact ⟨hrv, hvs⟩
-      · rw [a1, a2]; exact ⟨hvs, hrv⟩
+      all_goals (rw [a1, a2])
+      all_goals omega
     · exact hI.closed_cur i' hi'
   · rw [ite_eq_right hvs]
     -- `s` is new
     have hsnew : ∀ q, q < st.tl → st.ord q ≠ s := fun q hq e => hvs (e ▸ (hI.ord_lt q hq).2)
-    have hsr : s ≠ r := fun e => hvs (e ▸ hrv)
+    have hsr : s ≠ r := by omega
     have hs0 : s ≠ 0 := fun e => hsnew 0 hI.tl_pos (hI.root.trans e.symm)
     have htlR : st.tl < R := by
       -- the queue holds `tl` distinct regions other than `s`
@@ -161,10 +153,10 @@ theorem bstep_inv {h : ℕ} {done : List ℕ} {st : BS} (hI : BInv R K up dn lst
       have hv2 : st.vis (st.prg (st.ord q)) = 1 := by rw [hpq]; exact (hI.ord_lt q' (by omega)).2
       apply hvs
       rcases hends' with ⟨a1, a2⟩ | ⟨a1, a2⟩ <;> rcases hpair with ⟨b1, b2⟩ | ⟨b1, b2⟩
-      · rw [← b2, a2]; exact hv1
-      · rw [← b1, a1]; exact hv2
-      · rw [← b2, a2]; exact hv2
-      · rw [← b1, a1]; exact hv1
+      · rwa [← b2, a2]
+      · rwa [← b1, a1]
+      · rwa [← b2, a2]
+      · rwa [← b1, a1]
     have hord_old : ∀ q, q < st.tl → Function.update st.ord st.tl s q = st.ord q :=
       fun q hq => Function.update_of_ne (by omega) _ _
     constructor
@@ -174,7 +166,7 @@ theorem bstep_inv {h : ℕ} {done : List ℕ} {st : BS} (hI : BInv R K up dn lst
     · intro q hq
       dsimp only at hq ⊢
       by_cases hqt : q = st.tl
-      · subst hqt; simp only [Function.update_self]; exact ⟨hsR, trivial⟩
+      · simp_all
       · have hq' : q < st.tl := by omega
         rw [hord_old q hq']
         refine ⟨(hI.ord_lt q hq').1, ?_⟩
@@ -184,10 +176,8 @@ theorem bstep_inv {h : ℕ} {done : List ℕ} {st : BS} (hI : BInv R K up dn lst
       dsimp only at hq hq' e
       by_cases h1 : q = st.tl <;> by_cases h2 : q' = st.tl
       · omega
-      · rw [h1, Function.update_self, hord_old q' (by omega)] at e
-        exact absurd e.symm (hsnew q' (by omega))
-      · rw [h2, Function.update_self, hord_old q (by omega)] at e
-        exact absurd e (hsnew q (by omega))
+      · grind
+      · grind
       · rw [hord_old q (by omega), hord_old q' (by omega)] at e
         exact hI.ord_inj q q' (by omega) (by omega) e
     · intro v hv hvv
@@ -196,30 +186,14 @@ theorem bstep_inv {h : ℕ} {done : List ℕ} {st : BS} (hI : BInv R K up dn lst
       · exact ⟨st.tl, by omega, by rw [Function.update_self, hvs']⟩
       · rw [Function.update_of_ne hvs'] at hvv
         obtain ⟨q, hq, e⟩ := hI.vis_ord v hv hvv
-        exact ⟨q, by omega, by rw [hord_old q hq, e]⟩
+        grind
     · dsimp only
       rw [hord_old 0 hI.tl_pos]; exact hI.root
     · intro q hq0 hq
       dsimp only at hq
       by_cases hqt : q = st.tl
       · subst hqt
-        unfold Disc
-        dsimp only
-        simp only [Function.update_self]
-        refine ⟨hs0, hiK, ⟨h, hh, by rw [hord_old h hh]⟩, ?_, ?_, ?_⟩
-        · rcases hpair with ⟨a1, a2⟩ | ⟨a1, a2⟩
-          · exact Or.inl ⟨a1, a2⟩
-          · exact Or.inr ⟨a1, a2⟩
-        · by_cases hu' : up i = r
-          · rw [ite_eq_left hu']
-            rcases hpair with ⟨-, a2⟩ | ⟨a1, -⟩
-            · exact ⟨fun _ => a2, fun _ => rfl⟩
-            · exact absurd (a1.symm.trans hu') hsr
-          · rw [ite_eq_right hu']
-            rcases hpair with ⟨a1, -⟩ | ⟨-, a2⟩
-            · exact absurd a1 hu'
-            · exact ⟨fun h0 => absurd h0 (by norm_num), fun e => absurd (a2.symm.trans e) (Ne.symm hsr)⟩
-        · simp
+        grind [Disc]
       · have hq' : q < st.tl := by omega
         obtain ⟨d1, d2, ⟨q', hq'', d3⟩, d4, d5, d6⟩ := hI.disc q hq0 hq'
         have hne' := hsnew q hq'
@@ -227,31 +201,22 @@ theorem bstep_inv {h : ℕ} {done : List ℕ} {st : BS} (hI : BInv R K up dn lst
         dsimp only
         rw [hord_old q hq', Function.update_of_ne hne', Function.update_of_ne hne',
           Function.update_of_ne hne', Function.update_of_ne (hinew q hq0 hq')]
-        exact ⟨d1, d2, ⟨q', hq'', by rw [d3, hord_old q' (by omega)]⟩, d4, d5, d6⟩
+        grind
     · intro q hq i' hi'
       dsimp only at hi' ⊢
       rw [hord_old q (by omega)] at hi'
       obtain ⟨c1, c2⟩ := hI.closed q hq i' hi'
-      constructor
-      · by_cases e : up i' = s
-        · rw [e, Function.update_self]
-        · rw [Function.update_of_ne e]; exact c1
-      · by_cases e : dn i' = s
-        · rw [e, Function.update_self]
-        · rw [Function.update_of_ne e]; exact c2
+      grind
     · intro i' hi'
       dsimp only
-      have hvis : ∀ v, st.vis v = 1 → Function.update st.vis s 1 v = 1 := by
-        intro v hv
-        by_cases e : v = s
-        · rw [e, Function.update_self]
-        · rw [Function.update_of_ne e]; exact hv
+      have hvis : ∀ v, st.vis v = 1 → Function.update st.vis s 1 v = 1 := by grind
       rcases List.mem_cons.1 hi' with rfl | hi'
       · rcases hpair with ⟨a1, a2⟩ | ⟨a1, a2⟩
-        · rw [a1, a2, Function.update_self]; exact ⟨hvis r hrv, rfl⟩
-        · rw [a1, a2, Function.update_self]; exact ⟨rfl, hvis r hrv⟩
+        all_goals (rw [a1, a2, Function.update_self])
+        · exact ⟨hvis r hrv, rfl⟩
+        · exact ⟨rfl, hvis r hrv⟩
       · obtain ⟨c1, c2⟩ := hI.closed_cur i' hi'
-        exact ⟨hvis _ c1, hvis _ c2⟩
+        simp_all
 
 /-- A scan never changes the queue up to the old tail, nor the tail downwards. -/
 theorem bstep_mono (r : ℕ) (st : BS) (i : ℕ) :
@@ -259,9 +224,9 @@ theorem bstep_mono (r : ℕ) (st : BS) (i : ℕ) :
       ∀ q, q < st.tl → (bstep up dn r st i).ord q = st.ord q := by
   unfold bstep
   by_cases hv : st.vis (if up i = r then dn i else up i) = 1
-  · rw [ite_eq_left hv]; exact ⟨le_rfl, fun _ _ => rfl⟩
+  · simp_all
   · rw [ite_eq_right hv]
-    exact ⟨by dsimp only; omega, fun q hq => Function.update_of_ne (by omega) _ _⟩
+    grind
 
 theorem fold_mono (r : ℕ) (l : List ℕ) (st : BS) :
     st.tl ≤ (l.foldl (bstep up dn r) st).tl ∧
@@ -272,7 +237,7 @@ theorem fold_mono (r : ℕ) (l : List ℕ) (st : BS) :
     rw [List.foldl_cons]
     obtain ⟨a1, a2⟩ := bstep_mono hends hlists r st i
     obtain ⟨b1, b2⟩ := ih (bstep up dn r st i)
-    exact ⟨a1.trans b1, fun q hq => (b2 q (by omega)).trans (a2 q hq)⟩
+    grind
 
 /-- Scanning a prefix of the list of the head region. -/
 theorem fold_inv {h : ℕ} {st : BS} (hh : h < st.tl) :
@@ -286,7 +251,7 @@ theorem fold_inv {h : ℕ} {st : BS} (hh : h < st.tl) :
     rw [List.foldl_cons]
     have h1 := bstep_inv hends hlists hI hh (hl i (List.mem_cons_self))
     obtain ⟨m1, m2⟩ := bstep_mono hends hlists (st.ord h) st i
-    have hord : (bstep up dn (st.ord h) st i).ord h = st.ord h := m2 h hh
+    have hord := m2 h hh
     have := ih (st := bstep up dn (st.ord h) st i) (by omega) (i :: done)
       (fun j hj => by rw [hord]; exact hl j (List.mem_cons_of_mem _ hj)) h1
     rw [hord] at this
@@ -299,12 +264,12 @@ theorem bouter_inv {h : ℕ} {st : BS} (hI : BInv R K up dn lst h [] st) (hh : h
   rw [List.append_nil] at hI'
   obtain ⟨m1, m2⟩ := fold_mono hends hlists (st.ord h) (lst (st.ord h)) st
   unfold bouter
-  set st' := (lst (st.ord h)).foldl (bstep up dn (st.ord h)) st with hst'
-  have hord : st'.ord h = st.ord h := m2 h hh
+  set st' := (lst (st.ord h)).foldl (bstep up dn (st.ord h)) st
+  have hord := m2 h hh
   refine { hI' with h_lt := ?_, closed := ?_, closed_cur := fun i hi => by simp at hi }
   · by_cases e : h + 1 < st'.tl
     · exact Or.inl e
-    · exact Or.inr ⟨by omega, rfl⟩
+    · grind
   · intro q hq i hi
     by_cases e : q = h
     · subst e
@@ -329,7 +294,7 @@ theorem bfs_all {st : BS} (hI : BInv R K up dn lst st.tl [] st) : st.tl = R := b
       rename_i b c
       obtain ⟨i, hi, hh⟩ := hbc
       obtain ⟨hu, hd, -⟩ := hends i hi
-      have hb : b < R := by rcases hh with ⟨e, -⟩ | ⟨-, e⟩ <;> rw [← e] <;> assumption
+      have hb : b < R := by omega
       obtain ⟨q, hq, hqb⟩ := hI.vis_ord b hb (ih hb)
       have hmem : i ∈ lst (st.ord q) := by
         rw [hqb, hlists b hb]
@@ -338,8 +303,7 @@ theorem bfs_all {st : BS} (hI : BInv R K up dn lst st.tl [] st) : st.tl = R := b
         · exact ⟨hi, Or.inr e⟩
       obtain ⟨c1, c2⟩ := hI.closed q hq i hmem
       rcases hh with ⟨-, e⟩ | ⟨e, -⟩
-      · rw [← e]; exact c2
-      · rw [← e]; exact c1
+      all_goals rwa [← e]
   -- so the queue holds all regions
   have himg : range R ⊆ (range st.tl).image st.ord := by
     intro r hr
@@ -364,7 +328,7 @@ theorem bfs_cover {st : BS} (hI : BInv R K up dn lst st.tl [] st) :
       rename_i b c
       obtain ⟨i, hi, hh⟩ := hbc
       obtain ⟨hu, hd, -⟩ := hends i hi
-      have hb : b < R := by rcases hh with ⟨e, -⟩ | ⟨-, e⟩ <;> rw [← e] <;> assumption
+      have hb : b < R := by omega
       obtain ⟨q, hq, hqb⟩ := hI.vis_ord b hb (ih hb)
       have hmem : i ∈ lst (st.ord q) := by
         rw [hqb, hlists b hb]
@@ -373,8 +337,7 @@ theorem bfs_cover {st : BS} (hI : BInv R K up dn lst st.tl [] st) :
         · exact ⟨hi, Or.inr e⟩
       obtain ⟨c1, c2⟩ := hI.closed q hq i hmem
       rcases hh with ⟨-, e⟩ | ⟨e, -⟩
-      · rw [← e]; exact c2
-      · rw [← e]; exact c1
+      all_goals rwa [← e]
   exact fun r hr => hI.vis_ord r hr (hvis r hr)
 
 open Classical in
@@ -391,12 +354,7 @@ theorem bfs_rooted {st : BS} (hI : BInv R K up dn lst st.tl [] st) :
   have htl := bfs_all hends hlists hcount hconn hI
   have hcov := bfs_cover hends hlists hcount hconn hI
   -- positions
-  have hposs : ∀ r, r < R → bpos st r < st.tl ∧ st.ord (bpos st r) = r := by
-    intro r hr
-    have hex : ∃ q, q < st.tl ∧ st.ord q = r := hcov r hr
-    unfold bpos
-    rw [dite_eq_left hex]
-    exact Nat.find_spec hex
+  have hposs : ∀ r, r < R → bpos st r < st.tl ∧ st.ord (bpos st r) = r := by grind [bpos]
   have hpos_ord : ∀ q, q < R → bpos st (st.ord q) = q := by
     intro q hq
     have h1 := hposs (st.ord q) (hI.ord_lt q (by omega)).1
@@ -414,33 +372,17 @@ theorem bfs_rooted {st : BS} (hI : BInv R K up dn lst st.tl [] st) :
     intro s hs hs0
     obtain ⟨-, -, ⟨q', hq', hpq⟩, -, -, -⟩ := hdisc s hs hs0
     rw [(hposs s hs).2] at hpq
-    have hq'R : q' < R := by have := (hposs s hs).1; omega
+    have hq'R : q' < R := by grind
     refine ⟨by rw [hpq]; exact (hI.ord_lt q' (by omega)).1, ?_⟩
-    rw [hpq, hpos_ord q' hq'R]; exact hq'
+    rwa [hpq, hpos_ord q' hq'R]
   have hdisc' : ∀ s, s < R → s ≠ 0 → st.pch s < K ∧
       ((up (st.pch s) = st.prg s ∧ dn (st.pch s) = s) ∨ (up (st.pch s) = s ∧ dn (st.pch s) = st.prg s)) ∧
       (st.isdn s = 1 ↔ dn (st.pch s) = s) ∧ st.chOf (st.pch s) = s := by
     intro s hs hs0
     obtain ⟨-, d2, -, d4, d5, d6⟩ := hdisc s hs hs0
     rw [(hposs s hs).2] at d2 d4 d5 d6
-    exact ⟨d2, d4, d5, d6⟩
-  -- parent chords are injective
-  have hinj : ∀ s s', s < R → s' < R → s ≠ 0 → s' ≠ 0 → st.pch s = st.pch s' → s = s' := by
-    intro s s' hs hs' h0 h0' he
-    by_contra hne
-    have p1 := (hprg s hs h0).2
-    have p2 := (hprg s' hs' h0').2
-    rcases (hdisc' s hs h0).2.1 with ⟨a1, a2⟩ | ⟨a1, a2⟩ <;>
-      rcases (hdisc' s' hs' h0').2.1 with ⟨b1, b2⟩ | ⟨b1, b2⟩ <;> rw [he] at a1 a2
-    · exact hne (a2.symm.trans b2)
-    · have e1 : s = st.prg s' := a2.symm.trans b2
-      have e2 : s' = st.prg s := b1.symm.trans a1
-      rw [← e1] at p2; rw [← e2] at p1; omega
-    · have e1 : s = st.prg s' := a1.symm.trans b1
-      have e2 : s' = st.prg s := b2.symm.trans a2
-      rw [← e1] at p2; rw [← e2] at p1; omega
-    · exact hne (a1.symm.trans b1)
-  -- so they are onto the chords
+    omega
+  have hinj : ∀ s s', s < R → s' < R → s ≠ 0 → s' ≠ 0 → st.pch s = st.pch s' → s = s' := by grind
   have hsurj : ∀ i, i < K → ∃ s, s < R ∧ s ≠ 0 ∧ st.pch s = i := by
     have himg : ((range R).erase 0).image st.pch = range K := by
       apply Finset.eq_of_subset_of_card_le
@@ -461,7 +403,7 @@ theorem bfs_rooted {st : BS} (hI : BInv R K up dn lst st.tl [] st) :
     rw [Finset.mem_image] at this
     obtain ⟨s, hs, e⟩ := this
     rw [Finset.mem_erase, Finset.mem_range] at hs
-    exact ⟨s, hs.2, hs.1, e⟩
+    grind
   refine ⟨⟨hcount, fun q hq => (hI.ord_lt q (by omega)).1, fun r hr => by
       have := (hposs r hr).1; omega, fun r hr => (hposs r hr).2, hpos_ord, hI.root,
       fun s hs h0 => (hprg s hs h0).1, fun s hs h0 => (hprg s hs h0).2,

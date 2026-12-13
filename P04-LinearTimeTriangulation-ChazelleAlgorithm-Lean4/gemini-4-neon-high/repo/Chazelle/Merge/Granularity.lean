@@ -87,7 +87,7 @@ theorem exists_removal_split (hF : ChordSystem D F) {S : Set (Set Point)} (hS : 
   have hcT : c ∉ S \ {c} := fun h => h.2 rfl
   obtain ⟨P, hP, hcP⟩ := exists_region_of_chord hF hT (hS hc) hcT
   obtain ⟨R₁, R₂, h⟩ := exists_split hF hT (hS hc) hcT hP hcP
-  exact ⟨P, R₁, R₂, h⟩
+  grind
 
 theorem insert_sdiff_self {S : Set (Set Point)} {c : Set Point} (hc : c ∈ S) :
     insert c (S \ {c}) = S :=
@@ -103,7 +103,7 @@ theorem mem_sdiff_of_not_touches (hF : ChordSystem D F) {S : Set (Set Point)} (h
   have hcT : c ∉ S \ {c} := fun h => h.2 rfl
   obtain ⟨P, R₁, R₂, h⟩ := exists_removal_split hF hS hc
   have hins := insert_sdiff_self hc
-  have hX' : X ∈ regionsIn D (insert c (S \ {c})) := by rw [hins]; exact hX
+  have hX' : X ∈ regionsIn D (insert c (S \ {c})) := by rwa [hins]
   rcases h.mem_cases hX' with ⟨hXT, hXP⟩ | rfl | rfl
   · refine ⟨hXT, ?_⟩
     rw [← h.exits_other hF hT hXT hXP, hins]
@@ -146,8 +146,7 @@ theorem contractionCondIn_iff {wt : Set (Set Point) → Set Point → ℕ} {S : 
     by_contra hle
     push Not at hle
     refine h c ⟨hc, U, hU, V, hV, hne, hcU, hcV, hlow, fun W' hW' hUW' => ?_⟩
-    rw [regionsIn_eq_of_subset hW' hW (regionsIn_nonempty hU) hUW' hUW]
-    exact hle
+    rwa [regionsIn_eq_of_subset hW' hW (regionsIn_nonempty hU) hUW' hUW]
 
 /-- The two regions touched by a removable chord are the two halves `R₁`, `R₂` of the removal
 split. -/
@@ -156,7 +155,7 @@ theorem IsSplit.eq_pair_of_touches (hF : ChordSystem D F) {S : Set (Set Point)} 
     (hU : U ∈ regionsIn D S) (hcU : TouchesIn D c U) : U = R₁ ∨ U = R₂ := by
   have hT : S \ {c} ⊆ F := fun _ h => hS h.1
   have hcT : c ∉ S \ {c} := fun h => h.2 rfl
-  have hU' : U ∈ regionsIn D (insert c (S \ {c})) := by rw [insert_sdiff_self hc]; exact hU
+  have hU' : U ∈ regionsIn D (insert c (S \ {c})) := by rwa [insert_sdiff_self hc]
   exact (h.touches_iff hF hT (hS hc) hcT U hU').1 hcU
 
 /-! ### Which chords can become removable -/
@@ -174,7 +173,7 @@ theorem removable_of_removable_sdiff (hF : ChordSystem D F)
     (hsep : ∀ X ∈ regionsIn D S, TouchesIn D c' X → ¬ TouchesIn D c X)
     (h : Removable D wt γ (S \ {c'}) c) : Removable D wt γ S c := by
   obtain ⟨hcT', U, hU, V, hV, hne, hcU, hcV, hlow, hW⟩ := h
-  have hc : c ∈ S := hcT'.1
+  have hc := hcT'.1
   have hT' : S \ {c'} ⊆ F := fun _ h => hS h.1
   have hc'T' : c' ∉ S \ {c'} := fun h => h.2 rfl
   have hins' := insert_sdiff_self hc'
@@ -191,7 +190,7 @@ theorem removable_of_removable_sdiff (hF : ChordSystem D F)
   have hold : ∀ X ∈ regionsIn D (S \ {c'}), TouchesIn D c X →
       X ∈ regionsIn D S ∧ exitsIn D S X = exitsIn D (S \ {c'}) X := by
     intro X hX hcX
-    have hXP : X ≠ P' := fun h' => hnotP' X h' hcX
+    have hXP : X ≠ P' := by grind
     have e := hs'.exits_other hF hT' hX hXP
     rw [hins'] at e
     exact ⟨by rw [← hins']; exact hs'.mem_of_ne hX hXP, e⟩
@@ -201,7 +200,7 @@ theorem removable_of_removable_sdiff (hF : ChordSystem D F)
   -- the merged region of `c` is not touched by `c'`, so its weight is unchanged
   intro W hW' hUW
   have hS1 : S \ {c} ⊆ F := fun _ h => hS h.1
-  have hc'1 : c' ∈ S \ {c} := ⟨hc', fun h' => hcc (mem_singleton_iff.1 h').symm⟩
+  have hc'1 : c' ∈ S \ {c} := by grind
   obtain ⟨P, R₁, R₂, hs⟩ := exists_removal_split hF hS hc
   have hWP : W = P := by
     refine regionsIn_eq_of_subset hW' hs.mem (regionsIn_nonempty hUS) hUW ?_

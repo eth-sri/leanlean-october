@@ -138,13 +138,11 @@ theorem step_arith {p b b' K K' n c c' A B G : ℕ}
     calc K * X ≤ c * (P + X) := hK
       _ ≤ c * (P + P) := Nat.mul_le_mul_left _ (by omega)
       _ = 2 * c * P := by ring
-  have hn2 : n ≤ 2 * P := by have : 1 ≤ P := Nat.one_le_two_pow; omega
+  have hn2 : n ≤ 2 * P := by omega
   have eAn : A * B * n ≤ 2 * A * B * P := by
     calc A * B * n ≤ A * B * (2 * P) := Nat.mul_le_mul_left _ hn2
       _ = 2 * A * B * P := by ring
-  have e0 : K' * Y ≤ A * (K * Y) + A * Y + A * B * n + 4 * A * B * K := by
-    calc K' * Y ≤ A * (K + 1) * Y + A * B * (n + 4 * K) := h1
-      _ = A * (K * Y) + A * Y + A * B * n + 4 * A * B * K := by ring
+  have e0 : K' * Y ≤ A * (K * Y) + A * Y + A * B * n + 4 * A * B * K := by linarith
   rcases hc with hc | ⟨rfl, hAc, hABc, h8, h32⟩
   · have eKY : A * (K * Y) ≤ 2 * A * c * P := by
       calc A * (K * Y) ≤ A * (K * X) := Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ hYX)
@@ -183,9 +181,7 @@ theorem step_arith {p b b' K K' n c c' A B G : ℕ}
         _ = 8 * A * B * P := by ring
         _ ≤ c' * P := Nat.mul_le_mul_right _ hABc
     have eA : A * Y ≤ c' * Y := Nat.mul_le_mul_right _ hAc
-    have e0' : K' * Y ≤ A * (K * Y) + A * Y + A * B * n + 4 * (A * B * K) := by
-      have : 4 * A * B * K = 4 * (A * B * K) := by ring
-      omega
+    have e0' : K' * Y ≤ A * (K * Y) + A * Y + A * B * n + 4 * (A * B * K) := by linarith
     rw [mul_add]
     omega
 
@@ -207,8 +203,8 @@ theorem cnt_step {A B : ℕ} (hA : 1 ≤ A) {lam p K K' n G : ℕ} (h16 : 16 ≤
   · -- both levels above the threshold
     have hlam : cntLam A B ≤ lam := by omega
     right
-    have e1 : cnt A B lam = cntBase A B := by unfold cnt; rw [ite_eq_left hlam]
-    have e2 : cnt A B (Cost.ceilBeta lam + 11) = cntBase A B := by unfold cnt; rw [ite_eq_left hbig]
+    have e1 : cnt A B lam = cntBase A B := by grind [cnt]
+    have e2 : cnt A B (Cost.ceilBeta lam + 11) = cntBase A B := by grind [cnt]
     obtain ⟨h8, h32⟩ := big_of_ge hlam
     rw [e1, e2]
     refine ⟨rfl, by unfold cntBase; omega, by unfold cntBase; omega, h8, h32⟩
@@ -221,7 +217,7 @@ theorem cnt_step {A B : ℕ} (hA : 1 ≤ A) {lam p K K' n G : ℕ} (h16 : 16 ≤
         cnt A B lam = (cntG A B)^[k] (cntBase A B) := by
       by_cases hl : cntLam A B ≤ lam
       · exact ⟨0, by omega, by unfold cnt; rw [ite_eq_left hl]; rfl⟩
-      · exact ⟨cntLam A B - lam, by omega, by unfold cnt; rw [ite_eq_right hl]⟩
+      · grind [cnt]
     rw [e2, ek, ← Function.iterate_succ_apply' (cntG A B)]
     exact iterate_le_iterate hA B _ hk
 

@@ -71,22 +71,21 @@ theorem end_cases {y a b : ℝ} (h : IsHChordIn C.dom y a b) (hy : y ≤ C.top.2
     (he : C.Anchorable e) (he2 : e.2 = y) :
     e ∈ C.set ∨ (|e.1| = C.radius ∧ |e.2| < C.radius) := by
   have hmid := h.open_mem ((a + b) / 2) (by linarith [h.lt]) (by linarith [h.lt])
-  have hyR : |y| < C.radius := (C.dom_subset_box hmid).2
+  have hyR := (C.dom_subset_box hmid).2
   rcases he with h1 | h1 | h1 | h1
   · exact Or.inl h1
   · left
     obtain ⟨e1, e2, -⟩ := C.mem_slit_iff.1 h1
     have : e = C.top := point_ext e1 (le_antisymm (he2 ▸ hy) e2)
     rw [this]; exact C.top_mem_set
-  · exact Or.inr ⟨h1, he2 ▸ hyR⟩
-  · exact absurd (he2 ▸ h1) (ne_of_lt hyR)
+  all_goals simp_all
 
 /-- The walk-end condition at an endpoint of an augmented chord. -/
 theorem walkEnd (hP : C.P.Simple) {e e' : Point} (hee : e ≠ e') (hy : e.2 = e'.2)
     (hopen : ∀ s ∈ Ioo (0 : ℝ) 1, lerp e e' s ∈ C.dom)
     (he : e ∈ C.set ∨ (|e.1| = C.radius ∧ |e.2| < C.radius)) :
     WalkEnd (C.sideWalk C.sideBeta) (Chazelle.segment e e') e := by
-  refine ⟨?_, ?_⟩
+  constructor
   · obtain ⟨p, t, hp, ht, ht1, hpt, hl⟩ := C.sideSees_chordEnd hP C.sideBeta hee hy hopen he
     exact ⟨p, t, sideAttach_of_left hp ht ht1 hpt hl, hpt⟩
   · intro p p' t t' hp ht ht1 hp' ht' ht1' hne h1 h2
@@ -107,7 +106,7 @@ theorem vertex_mem_walk {k : ℕ} (hk : k ≤ C.m) :
 theorem tour_edges {k : ℕ} (hk : k < C.m) :
     (∃ i < 2 * C.m, C.sideIdx C.sideBeta i = k ∧ C.sideIdx C.sideBeta (i + 1) = k + 1) ∧
       (∃ i < 2 * C.m, C.sideIdx C.sideBeta i = k + 1 ∧ C.sideIdx C.sideBeta (i + 1) = k) := by
-  refine ⟨?_, ?_⟩
+  constructor
   · obtain ⟨i, hi, h1, h2, -⟩ := C.sideIdx_visit C.sideBeta (j := k) (by omega)
     refine ⟨i, hi, ?_, ?_⟩
     · rw [h1]; unfold sideE; split_ifs <;> omega
@@ -136,11 +135,11 @@ theorem reach {z : Point} (hz : z ∈ C.dom)
   have hz1 := abs_lt.1 (hbox z hz).1
   have hz2 := abs_lt.1 (hbox z hz).2
   -- `z.2` is not the height of the top of the box, nor of a chain vertex
-  have hzR : z.2 ≠ C.radius := fun h => hzv 0 (by omega) (by rw [C.sideWalk_vtx_zero]; exact h)
+  have hzR : z.2 ≠ C.radius := by grind
   have hzv' : ∀ k ≤ C.m, z.2 ≠ (C.vertex k).2 := by
     intro k hk h
     obtain ⟨i, hi, hvi⟩ := vertex_mem_walk C hk
-    exact hzv i hi (by rw [hvi]; exact h)
+    exact hzv i hi (by grind)
   -- the exit point is at abscissa at most `R`
   have hqR : z.1 + s ≤ C.radius := by
     by_contra hgt
@@ -156,17 +155,16 @@ theorem reach {z : Point} (hz : z ∈ C.dom)
       rw [C.chainEdge_eq] at hmem
       obtain ⟨s₀, hs₀0, hs₀1, he⟩ := Geometry.mem_segment_iff_lerp.1 hmem
       have he2 := congrArg Prod.snd he
-      simp only [lerp_snd] at he2
+      simp [lerp_snd] at he2
       have hs₀0' : 0 < s₀ := by
         rcases hs₀0.lt_or_eq with h | h
         · exact h
-        · exfalso; apply hzv' k hk.le; rw [he2, ← h]; ring
+        · grind
       have hs₀1' : s₀ < 1 := by
         rcases hs₀1.lt_or_eq with h | h
         · exact h
-        · exfalso; apply hzv' (k + 1) hk; rw [he2, h]; ring
-      have hne : (C.vertex k).2 ≠ (C.vertex (k + 1)).2 := by
-        intro h; apply hzv' k hk.le; rw [he2, ← h]; ring
+        · grind
+      have hne : (C.vertex k).2 ≠ (C.vertex (k + 1)).2 := by grind
       obtain ⟨⟨i, hi, hi1, hi2⟩, ⟨i', hi', hi1', hi2'⟩⟩ := tour_edges C hk
       have hvi : W.vtx (i + 6) = C.vertex k := by
         rw [hW, C.sideWalk_vtx_tour _ hi.le, sideTour, hi1]
@@ -182,7 +180,7 @@ theorem reach {z : Point} (hz : z ∈ C.dom)
       · refine ⟨i' + 6, by omega, 1 - s₀, ⟨by linarith, by linarith⟩, ?_,
           by rw [hvi', hvi1']; exact hdn⟩
         unfold sidePt; rw [hvi', hvi1', he]
-        apply point_ext <;> simp only [lerp_fst, lerp_snd] <;> ring
+        apply point_ext <;> simp [lerp_fst, lerp_snd] <;> ring
     · -- on the slit, above the top vertex
       have hslit : ((z.1 + s, z.2) : Point) ∈ C.slit := by
         by_contra h; exact hq ⟨hqbox, hqset, h⟩
@@ -192,7 +190,7 @@ theorem reach {z : Point} (hz : z ∈ C.dom)
         rcases e2.lt_or_eq with h | h
         · exact h
         · exact absurd h.symm (hzv' C.topIdx C.topIdx_le)
-      have hzR' : z.2 < C.radius := lt_of_le_of_ne e3 hzR
+      have hzR' := lt_of_le_of_ne e3 hzR
       have hv0 : W.vtx (2 * C.m + 6) = C.top := by
         rw [hW, C.sideWalk_vtx_tour _ le_rfl, C.sideTour_two_m]
       have hv1 : W.vtx ((2 * C.m + 6 + 1) % W.n) = C.slitTop := by

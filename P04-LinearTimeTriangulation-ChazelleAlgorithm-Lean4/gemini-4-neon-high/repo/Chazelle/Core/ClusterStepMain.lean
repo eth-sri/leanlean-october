@@ -25,14 +25,9 @@ def e4 (a b c d : ℕ) : ℕ → ℕ
   | 2 => c
   | _ => d
 
-theorem mem_optSeg {s a b : ℕ} {q : ℕ × ℕ} : q ∈ optSeg s a b ↔ q = (a, b) ∧ s < b - a := by
-  unfold optSeg
-  split_ifs with h
-  · simp [h]
-  · simp [h]
+theorem mem_optSeg {s a b : ℕ} {q : ℕ × ℕ} : q ∈ optSeg s a b ↔ q = (a, b) ∧ s < b - a := by grind [optSeg]
 
-theorem sum_optSeg (g : ℕ × ℕ → ℕ) (s a b : ℕ) : ((optSeg s a b).map g).sum ≤ g (a, b) := by
-  unfold optSeg; split_ifs <;> simp
+theorem sum_optSeg (g : ℕ × ℕ → ℕ) (s a b : ℕ) : ((optSeg s a b).map g).sum ≤ g (a, b) := by grind [optSeg]
 
 section step
 

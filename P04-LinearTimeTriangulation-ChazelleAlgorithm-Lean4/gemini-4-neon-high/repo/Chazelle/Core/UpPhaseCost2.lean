@@ -35,9 +35,7 @@ theorem gT_le (κB κL : ℕ) (κG : ℕ → ℕ) (κO n g : ℕ) :
   set cnt := gradeCount n g with hcnt
   have h1 : gT κB κL κG κO n g ≤ (cnt + 1) * (S + 19) + 17 * g + 100 := by
     have e : (cnt + 1) * (S + 19) = cnt * (S + 19) + S + 19 := by ring
-    have e2 : stepB κB κL κG κO g = S := hS.symm
-    have e3 : gradeCount n g = cnt := hcnt.symm
-    unfold gT gradeC; rw [e2, e3]; omega
+    unfold gT gradeC; rw [hS.symm, hcnt.symm]; omega
   have h1' : (gT κB κL κG κO n g : ℝ) ≤ ((cnt : ℝ) + 1) * ((S : ℝ) + 19) + 17 * g + 100 := by
     exact_mod_cast h1
   have hSt := stepB_le κB κL κG κO g
@@ -73,8 +71,8 @@ theorem gT_le (κB κL : ℕ) (κG : ℕ → ℕ) (κO n g : ℕ) :
 theorem upT_le_real (κB κL : ℕ) (κG : ℕ → ℕ) (κO n : ℕ) (hn : 2 ≤ n) :
     (upT κB κL κG κO n : ℝ) ≤ (312 * K1 κB κL κG κO + 3200) * n := by
   set p := topGrade n with hp
-  set K := K1 κB κL κG κO with hK
-  have hK0 : 0 ≤ K := K1_nonneg κB κL κG κO
+  set K := K1 κB κL κG κO
+  have hK0 := K1_nonneg κB κL κG κO
   unfold upT
   rw [← hp]
   push_cast
@@ -98,7 +96,7 @@ theorem upT_le_real (κB κL : ℕ) (κG : ℕ → ℕ) (κO n : ℕ) (hn : 2 �
     have h1 := sum_pow_two (p + 1)
     have h2 := two_pow_le_of_le_top hn (le_refl (topGrade n))
     rw [← hp] at h2
-    have h3 : ∑ g ∈ Finset.range (p + 1), 2 ^ g ≤ 4 * n := by rw [pow_succ] at h1; omega
+    have h3 : ∑ g ∈ Finset.range (p + 1), 2 ^ g ≤ 4 * n := by omega
     exact_mod_cast h3
   have hC : ∑ g ∈ Finset.range (p + 1), (17 * (g : ℝ) + 100) ≤ 3200 * n := by
     have h1 : ∀ g ∈ Finset.range (p + 1), (17 * (g : ℝ) + 100) ≤ 17 * p + 100 := fun g hg => by
@@ -117,10 +115,7 @@ theorem upT_le_real (κB κL : ℕ) (κG : ℕ → ℕ) (κO n : ℕ) (hn : 2 �
     linarith
   have hn0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
   have i1 := mul_le_mul_of_nonneg_left hA (show 0 ≤ K * (n : ℝ) by positivity)
-  have i2 : K * 2 * ∑ g ∈ Finset.range (p + 1), (2 : ℝ) ^ g ≤ 8 * (K * n) := by
-    have := mul_le_mul_of_nonneg_left hB (show 0 ≤ K * 2 by positivity)
-    have e : K * 2 * (4 * (n : ℝ)) = 8 * (K * n) := by ring
-    linarith
+  have i2 : K * 2 * ∑ g ∈ Finset.range (p + 1), (2 : ℝ) ^ g ≤ 8 * (K * n) := by nlinarith
   have e3 : (312 * K + 3200) * (n : ℝ) = 312 * (K * n) + 3200 * n := by ring
   linarith
 

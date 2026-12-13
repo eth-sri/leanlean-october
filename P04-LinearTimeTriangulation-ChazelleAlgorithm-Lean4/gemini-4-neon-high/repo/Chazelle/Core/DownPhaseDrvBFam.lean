@@ -50,8 +50,7 @@ theorem F_build (M : Model) (Q : Polygon) (L : List (ℕ × ℕ × ℕ)) (E : Li
   · rintro ⟨x, hx, rfl⟩
     obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.1 hx
     refine ⟨_, ⟨i, hi, rfl⟩, ?_⟩
-    have : L.getD i (0, 0, 0) = L[i] := by
-      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]
+    have : L.getD i (0, 0, 0) = L[i] := by simp_all
     unfold BuildNF.chordRec
     rw [this]
     rfl
@@ -75,16 +74,16 @@ theorem chords_family {Q : Polygon} (hQ : Q.Simple) {c : Set Point} (hc : c ∈ 
 theorem host_pts_lt {n : ℕ} (hn : 0 < n) {H : Host} (hH : HostWF n H) :
     ∀ s ∈ H.pts n, s.Lt n := by
   intro s hs
-  simp only [Host.pts, List.mem_flatMap] at hs
+  simp [Host.pts, List.mem_flatMap] at hs
   obtain ⟨it, hit, hs⟩ := hs
   have hwf := hH it hit
   cases it with
   | run a ℓ =>
-    simp only [HostItem.pts, List.mem_map, List.mem_range] at hs
+    simp [HostItem.pts, List.mem_map, List.mem_range] at hs
     obtain ⟨k, -, rfl⟩ := hs
     exact Nat.mod_lt _ hn
   | pt x =>
-    simp only [HostItem.pts, List.mem_singleton] at hs
+    simp [HostItem.pts] at hs
     subst hs; exact hwf
 
 theorem wlist_mem {li : Bool} {pts : List SymPt} {s : SymPt} (h : s ∈ wlist li pts) : s ∈ pts := by
@@ -140,7 +139,6 @@ theorem BaseCtx.fam (B : BaseCtx Q L E reg li) :
     (interiorModel Q).ChordFamily Q ((buildNF (interiorModel Q) Q L E).F (interiorModel Q) Q) :=
   (DownMath.isNF_build B.hQ B.hL B.hperm B.hsort).1
 
-set_option maxHeartbeats 2000000 in
 /-- The facts of a new chord. -/
 theorem newL_mem (B : BaseCtx Q L E reg li) {x : ℕ × ℕ × ℕ}
     (hx : x ∈ newL li Q (buildNF (interiorModel Q) Q L E)) :
@@ -158,7 +156,7 @@ theorem newL_mem (B : BaseCtx Q L E reg li) {x : ℕ × ℕ × ℕ}
   obtain ⟨hR, hl⟩ := region_facts (B.rc hr) B.hli
   have := regList_sound B.hQ B.hdh B.hli B.fam hR hl hxr
   rw [F_build] at this
-  exact ⟨r, hr, hxr, this⟩
+  grind
 
 /-- **The new chord list is valid** with the old one. -/
 theorem newL_ok (B : BaseCtx Q L E reg li) :
@@ -204,7 +202,7 @@ theorem newL_ok (B : BaseCtx Q L E reg li) :
         have hreg := B.hregs.1
         rcases Chazelle.Chain.regionsIn_eq_or_disjoint (hreg.1 r hr) (hreg.1 r' hr') with h | h
         · exact hreg.2.1 r r' hr hr' h
-        · exact absurd (h.le_bot ⟨hcR hz, hcR' hz⟩) (by simp)
+        · grind
     · intro c hc c' hc' hcc
       subst hcc
       obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hc
@@ -258,9 +256,7 @@ theorem run_pts_lt (hQ : Q.Simple) :
   have hn : 0 < Q.n := by have := hQ.1; omega
   refine host_pts_lt hn ?_ s (wlist_mem hs)
   intro it hit
-  simp only [List.mem_singleton] at hit
-  subst hit
-  exact ⟨by omega, by omega⟩
+  simp_all
 
 theorem regOK0 (hQ : Q.Simple) (hli : li = true ↔ Mountain.LeftInside Q) :
     RegOK Q ∅ (interiorModel Q).D (polyOf Q (wlist li (Host.pts Q.n [HostItem.run 0 (Q.n - 1)]))) := by

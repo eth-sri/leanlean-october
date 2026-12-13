@@ -47,8 +47,7 @@ theorem offset_fst (u v : Point) (t δ : ℝ) :
   simp [offset, nrm, lerp]; ring
 
 theorem offset_snd (u v : Point) (t δ : ℝ) :
-    (offset u v t δ).2 = u.2 + t * (v.2 - u.2) + δ * (v.1 - u.1) := by
-  simp [offset, nrm, lerp]
+    (offset u v t δ).2 = u.2 + t * (v.2 - u.2) + δ * (v.1 - u.1) := by rfl
 
 /-- The squared length of a nondegenerate segment is positive. -/
 theorem sqLen_pos {u v : Point} (h : u ≠ v) : 0 < sqLen u v := by
@@ -56,10 +55,9 @@ theorem sqLen_pos {u v : Point} (h : u ≠ v) : 0 < sqLen u v := by
   apply h
   unfold sqLen at h'
   rw [not_lt] at h'
-  have h1 : (v.1 - u.1) ^ 2 = 0 := by nlinarith [sq_nonneg (v.1 - u.1), sq_nonneg (v.2 - u.2)]
-  have h2 : (v.2 - u.2) ^ 2 = 0 := by nlinarith [sq_nonneg (v.1 - u.1), sq_nonneg (v.2 - u.2)]
-  rw [pow_eq_zero_iff (by norm_num)] at h1 h2
-  exact point_ext (by linarith) (by linarith)
+  have h1 : (v.1 - u.1) ^ 2 = 0 := by nlinarith
+  have h2 : (v.2 - u.2) ^ 2 = 0 := by simp_all
+  grind
 
 /-- The offset point lies on the `δ`-side of the line: `det u v (offset u v t δ) = δ * sqLen`. -/
 theorem det_offset (u v : Point) (t δ : ℝ) : det u v (offset u v t δ) = δ * sqLen u v := by
@@ -75,7 +73,7 @@ theorem det_offset_gen (p q u v : Point) (t δ : ℝ) :
 
 /-- Reversing the segment exchanges the two sides. -/
 theorem offset_reverse (u v : Point) (s δ : ℝ) : offset v u s δ = offset u v (1 - s) (-δ) := by
-  apply point_ext <;> simp only [offset_fst, offset_snd] <;> ring
+  apply point_ext <;> simp [offset_fst, offset_snd] <;> ring
 
 theorem continuous_offset (u v : Point) (t : ℝ) : Continuous (offset u v t) := by
   unfold offset; fun_prop
@@ -87,7 +85,7 @@ theorem eventually_offset_mem (σ : ℝ) {u v : Point} {t : ℝ} {W : Set Point}
     (continuous_offset u v t).comp (continuous_const.mul continuous_id)
   have ht : Tendsto (fun δ : ℝ => offset u v t (σ * δ)) (𝓝[>] 0) (𝓝 (lerp u v t)) := by
     have := hc.tendsto 0
-    simp only [mul_zero, offset_zero] at this
+    simp [mul_zero, offset_zero] at this
     exact this.mono_left nhdsWithin_le_nhds
   exact ht.eventually (hW.mem_nhds h)
 
@@ -97,14 +95,14 @@ theorem tendsto_lerp_one_sub (a v : Point) :
   have hc : Continuous fun s : ℝ => lerp a v (1 - s) :=
     (continuous_lerp a v).comp (continuous_const.sub continuous_id)
   have := hc.tendsto 0
-  simp only [sub_zero, lerp_one] at this
+  simp [sub_zero, lerp_one] at this
   exact this.mono_left nhdsWithin_le_nhds
 
 /-- `lerp v b s → v` as `s → 0⁺`. -/
 theorem tendsto_lerp_zero (v b : Point) :
     Tendsto (fun s : ℝ => lerp v b s) (𝓝[>] 0) (𝓝 v) := by
   have := (continuous_lerp v b).tendsto 0
-  simp only [lerp_zero] at this
+  simp [lerp_zero] at this
   exact this.mono_left nhdsWithin_le_nhds
 
 /-! ### Half-planes -/
@@ -112,16 +110,15 @@ theorem tendsto_lerp_zero (v b : Point) :
 /-- `det a b` is affine: its value at a convex combination. -/
 theorem det_combo (a b x y : Point) (s t : ℝ) (hst : s + t = 1) :
     det a b (s • x + t • y) = s * det a b x + t * det a b y := by
-  unfold det
-  simp only [Geometry.add_fst, Geometry.add_snd, Geometry.smul_fst, Geometry.smul_snd]
+  simp [det]
   have : t = 1 - s := by linarith
   subst this; ring
 
 /-- An open half-plane `{0 < σ * det a b x}` is convex. -/
 theorem convex_det_pos (a b : Point) (σ : ℝ) : Convex ℝ {x : Point | 0 < σ * det a b x} := by
   intro x hx y hy s t hs ht hst
-  have hx' : 0 < σ * det a b x := hx
-  have hy' : 0 < σ * det a b y := hy
+  have hx' := hx
+  have hy' := hy
   show 0 < σ * det a b (s • x + t • y)
   rw [det_combo a b x y s t hst]
   rcases eq_or_lt_of_le hs with h | h
@@ -158,7 +155,7 @@ theorem prevIdx_eq (P : Polygon) {i : ℕ} (hi : i < P.n) :
 theorem succIdx_eq (P : Polygon) {i : ℕ} (hi : i < P.n) :
     (i + 1) % P.n = if i + 1 = P.n then 0 else i + 1 := by
   split_ifs with h
-  · rw [h, Nat.mod_self]
+  · simp_all
   · exact Nat.mod_eq_of_lt (by omega)
 
 theorem prevIdx_lt (P : Polygon) {i : ℕ} (hi : i < P.n) : prevIdx P i < P.n := by
@@ -227,12 +224,12 @@ theorem simple_vtx_succ_ne {P : Polygon} (hP : P.Simple) {i : ℕ} (hi : i < P.n
 
 theorem lerp_ne_left {u v : Point} (huv : u ≠ v) {t : ℝ} (ht : 0 < t) : lerp u v t ≠ u := by
   intro h
-  have h' : lerp u v t = lerp u v 0 := by rw [lerp_zero]; exact h
+  have h' : lerp u v t = lerp u v 0 := by rwa [lerp_zero]
   exact ht.ne' (lerp_injective huv h')
 
 theorem lerp_ne_right {u v : Point} (huv : u ≠ v) {t : ℝ} (ht : t < 1) : lerp u v t ≠ v := by
   intro h
-  have h' : lerp u v t = lerp u v 1 := by rw [lerp_one]; exact h
+  have h' : lerp u v t = lerp u v 1 := by rwa [lerp_one]
   exact ht.ne (lerp_injective huv h')
 
 /-- A point of the open edge `i` lies on no other edge. -/
@@ -291,12 +288,10 @@ theorem exists_openEdge_of_mem_boundary (P : Polygon) {q : Point} (hq : q ∈ P.
 theorem exists_ball_disjoint_edges (P : Polygon) (J : Finset ℕ) {q : Point}
     (hq : ∀ j ∈ J, q ∉ P.edge j) : ∃ r > 0, ∀ x ∈ ball q r, ∀ j ∈ J, x ∉ P.edge j := by
   have hc : IsClosed (⋃ j ∈ J, P.edge j) := isClosed_biUnion_finset fun j _ => isClosed_edge P j
-  have hq' : q ∈ (⋃ j ∈ J, P.edge j)ᶜ := by
-    simp only [mem_compl_iff, mem_iUnion, not_exists]
-    exact fun j hj h => hq j hj h
+  have hq' : q ∈ (⋃ j ∈ J, P.edge j)ᶜ := by simp_all
   obtain ⟨r, hr, hsub⟩ := Metric.isOpen_iff.1 hc.isOpen_compl q hq'
   refine ⟨r, hr, fun x hx j hj hxj => hsub hx ?_⟩
-  simp only [mem_iUnion]
+  simp [mem_iUnion]
   exact ⟨j, hj, hxj⟩
 
 /-! ### The strip lemma -/
@@ -321,7 +316,7 @@ theorem strip {P : Polygon} (hP : P.Simple) {i : ℕ} (hi : i < P.n) {t₀ : ℝ
       (x ∈ P.boundary ↔ det (P.vtx i) (P.vtx ((i + 1) % P.n)) x = 0) := by
   set u := P.vtx i with hu
   set v := P.vtx ((i + 1) % P.n) with hv
-  have huv : u ≠ v := simple_vtx_succ_ne hP hi
+  have huv := simple_vtx_succ_ne hP hi
   have hsq := sqLen_pos huv
   set q := lerp u v t₀ with hq
   -- the closed set to avoid
@@ -335,7 +330,7 @@ theorem strip {P : Polygon} (hP : P.Simple) {i : ℕ} (hi : i < P.n) {t₀ : ℝ
         (isClosed_le (continuous_along v u) continuous_const)
   have hqC : q ∉ C := by
     rintro (h | h | h)
-    · simp only [mem_iUnion, Finset.mem_erase, Finset.mem_range] at h
+    · simp [mem_iUnion, Finset.mem_erase, Finset.mem_range] at h
       obtain ⟨j, ⟨hji, hj⟩, hmem⟩ := h
       exact simple_openEdge_not_mem_other hP hi ht₀ hj hji hmem
     · have := h.2
@@ -346,17 +341,13 @@ theorem strip {P : Polygon} (hP : P.Simple) {i : ℕ} (hi : i < P.n) {t₀ : ℝ
       nlinarith [mul_pos (sub_pos.2 ht₀.2) hsq]
   obtain ⟨r, hr, hsub⟩ := Metric.isOpen_iff.1 hCc.isOpen_compl q hqC
   refine ⟨r, hr, fun x hx => ?_⟩
-  have hxC : x ∉ C := hsub hx
+  have hxC := hsub hx
   constructor
   · rintro ⟨j, hj, hxj⟩
     by_cases hji : j = i
     · subst hji
       exact det_eq_zero_of_mem_segment hxj
-    · exfalso
-      apply hxC
-      left
-      simp only [mem_iUnion, Finset.mem_erase, Finset.mem_range]
-      exact ⟨j, ⟨hji, hj⟩, hxj⟩
+    · simp_all
   · intro hdet
     obtain ⟨s, rfl⟩ := exists_lerp_of_det_eq_zero huv hdet
     have h1 : 0 < s := by
@@ -392,8 +383,7 @@ theorem SectorSide.reverse {S U : Set Point} {a v b : Point} {σ : ℝ}
   filter_upwards [h.2.2] with s hs
   filter_upwards [hs] with δ hδ
   rw [offset_reverse v b, offset_reverse a v] at hδ
-  simp only [sub_sub_cancel, neg_mul] at hδ ⊢
-  exact ⟨hδ.2, hδ.1⟩
+  simp_all
 
 /-- Left turn, left side: the convex sector. -/
 theorem sectorSide_pos_left {a v b : Point} (h : 0 < det a v b) (hav : a ≠ v) (hvb : v ≠ b)
@@ -472,7 +462,7 @@ theorem sectorSide_pos_right {a v b : Point} (h : 0 < det a v b) (hav : a ≠ v)
     have ht : Tendsto (fun ε : ℝ => v + ε • ((v - a) - (b - v))) (𝓝[>] 0) (𝓝 v) := by
       have hc : Continuous fun ε : ℝ => v + ε • ((v - a) - (b - v)) := by fun_prop
       have := hc.tendsto 0
-      simp only [zero_smul, add_zero] at this
+      simp [zero_smul, add_zero] at this
       exact this.mono_left nhdsWithin_le_nhds
     obtain ⟨ε, hεb, hε0⟩ :=
       (ht.eventually (isOpen_ball.mem_nhds (mem_ball_self hr))).and self_mem_nhdsWithin |>.exists
@@ -481,13 +471,10 @@ theorem sectorSide_pos_right {a v b : Point} (h : 0 < det a v b) (hav : a ≠ v)
     refine IsPreconnected.union (v + ε • ((v - a) - (b - v))) ⟨hεb, ?_⟩ ⟨hεb, ?_⟩
       ((convex_ball v r).inter (convex_det_pos a v (-1))).isPreconnected
       ((convex_ball v r).inter (convex_det_pos v b (-1))).isPreconnected
-    · show 0 < (-1) * det a v (v + ε • ((v - a) - (b - v)))
-      rw [hd1]; nlinarith [mul_pos hε0' h]
-    · show 0 < (-1) * det v b (v + ε • ((v - a) - (b - v)))
-      rw [hd2]; nlinarith [mul_pos hε0' h]
+    all_goals simp_all
   · have h1 : ∀ᶠ s in 𝓝[>] (0 : ℝ), lerp a v (1 - s) ∈ ball v r :=
       (tendsto_lerp_one_sub a v).eventually (isOpen_ball.mem_nhds (mem_ball_self hr))
-    have h2 : ∀ᶠ s in 𝓝[>] (0 : ℝ), lerp v b s ∈ ball v r :=
+    have h2 :=
       (tendsto_lerp_zero v b).eventually (isOpen_ball.mem_nhds (mem_ball_self hr))
     filter_upwards [h1, h2] with s hs1 hs2
     filter_upwards [eventually_offset_mem (-1) isOpen_ball hs1,
@@ -556,7 +543,7 @@ theorem dir_pos_of_collinear {a v b : Point} (hav : a ≠ v) (hvb : v ≠ b)
       exact hvb (hmeet this).symm
     · have hτ : lerp v (lerp a v s) (1 / (1 - s)) = a := by
         have h1s : (1 - s) ≠ 0 := by intro h'; linarith
-        apply point_ext <;> simp only [lerp_fst, lerp_snd] <;> field_simp <;> ring
+        apply point_ext <;> simp [lerp_fst, lerp_snd] <;> field_simp <;> ring
       have hmem : lerp v (lerp a v s) (1 / (1 - s)) ∈ Chazelle.segment v (lerp a v s) := by
         apply lerp_mem_segment
         · positivity
@@ -588,7 +575,7 @@ theorem sectorSide_exists {a v b : Point} (hav : a ≠ v) (hvb : v ≠ b)
       exact ⟨_, this⟩
     · exact ⟨_, (sectorSide_pos_left hpos' hvb.symm hav.symm hr hS').reverse⟩
   · exact ⟨_, sectorSide_zero hzero (dir_pos_of_collinear hav hvb hmeet hzero) hav hr hS
-      (by rcases hσ with rfl | rfl <;> norm_num)⟩
+      (by grind)⟩
   · rcases hσ with rfl | rfl
     · exact ⟨_, sectorSide_pos_left hpos hav hvb hr hS⟩
     · exact ⟨_, sectorSide_pos_right hpos hav hvb hr hS⟩
@@ -600,19 +587,19 @@ theorem vertex_sector {P : Polygon} (hP : P.Simple) {i : ℕ} (hi : i < P.n) {σ
     (hσ : σ = 1 ∨ σ = -1) :
     ∃ U, SectorSide P.boundary U (P.vtx (prevIdx P i)) (P.vtx i) (P.vtx ((i + 1) % P.n)) σ := by
   have hn := simple_three_le hP
-  set j := prevIdx P i with hj
-  have hjn : j < P.n := prevIdx_lt P hi
-  have hji : j ≠ i := prevIdx_ne P hn hi
-  have hjs : j ≠ (i + 1) % P.n := prevIdx_ne_succIdx P hn hi
-  have hsucc : (j + 1) % P.n = i := prevIdx_succ P hi
-  have hav : P.vtx j ≠ P.vtx i := simple_vtx_ne hP hjn hi hji
-  have hvb : P.vtx i ≠ P.vtx ((i + 1) % P.n) := simple_vtx_succ_ne hP hi
-  have hab : P.vtx j ≠ P.vtx ((i + 1) % P.n) := simple_vtx_ne hP hjn (succIdx_lt P hi) hjs
+  set j := prevIdx P i
+  have hjn := prevIdx_lt P hi
+  have hji := prevIdx_ne P hn hi
+  have hjs := prevIdx_ne_succIdx P hn hi
+  have hsucc := prevIdx_succ P hi
+  have hav := simple_vtx_ne hP hjn hi hji
+  have hvb := simple_vtx_succ_ne hP hi
+  have hab := simple_vtx_ne hP hjn (succIdx_lt P hi) hjs
   have hmeet : Chazelle.segment (P.vtx j) (P.vtx i) ∩
       Chazelle.segment (P.vtx i) (P.vtx ((i + 1) % P.n)) ⊆ {P.vtx i} := by
     intro p hp
     have : p ∈ P.edge j ∩ P.edge i := by
-      rw [edge_prevIdx P hi]; exact hp
+      rwa [edge_prevIdx P hi]
     rw [simple_edge_inter hP hjn hi hji] at this
     obtain ⟨h1, h2⟩ := this
     rw [hsucc] at h1
@@ -623,7 +610,7 @@ theorem vertex_sector {P : Polygon} (hP : P.Simple) {i : ℕ} (hi : i < P.n) {σ
     · rfl
   have hother : ∀ k ∈ ((Finset.range P.n).erase i).erase j, P.vtx i ∉ P.edge k := by
     intro k hk hmem
-    simp only [Finset.mem_erase, Finset.mem_range] at hk
+    simp [Finset.mem_erase, Finset.mem_range] at hk
     rcases (simple_vtx_mem_edge_iff hP hi hk.2.2).1 hmem with h | h
     · exact hk.2.1 h
     · exact hk.1 h
@@ -637,9 +624,8 @@ theorem vertex_sector {P : Polygon} (hP : P.Simple) {i : ℕ} (hi : i < P.n) {σ
     · by_cases hkj : k = j
       · subst hkj
         left
-        rw [← edge_prevIdx P hi]
-        exact hxk
-      · exact absurd hxk (hball x hx k (by simp [Finset.mem_erase, hki, hkj, hk]))
+        rwa [← edge_prevIdx P hi]
+      · simp_all
   exact sectorSide_exists hav hvb hmeet hr hS hσ
 
 end

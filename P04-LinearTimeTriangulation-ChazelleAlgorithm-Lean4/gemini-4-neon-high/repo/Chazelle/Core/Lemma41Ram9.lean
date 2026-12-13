@@ -114,7 +114,7 @@ theorem pairUp_gran_pos {l : List Shp} {t : ℕ} (hγ : ∀ k, k < l.length → 
   intro k hk
   rw [pairUp_length] at hk
   rcases Nat.lt_or_ge k (l.length / 2) with h1 | h1
-  · rw [nd_pairUp_merge l t k h1]; exact ht
+  · rwa [nd_pairUp_merge l t k h1]
   · have hodd : l.length % 2 = 1 := by omega
     have := nd_pairUp_carry l t hodd
     rw [show k = l.length / 2 by omega, this]
@@ -139,7 +139,6 @@ section proofs
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 8000000 in
 theorem carryB_exec {c : Config} (hw : WordsBounded W c) {E ptr prev j : ℕ}
     (hA : c.nreg ALLOC = E) (h65 : c.nreg 160065 = ptr) (h63 : c.nreg 160063 = prev)
     (h64 : c.nreg 160064 = j) (h24 : c.nreg 160024 = 1) (h83 : c.nreg 160083 = 3)
@@ -154,21 +153,8 @@ theorem carryB_exec {c : Config} (hw : WordsBounded W c) {E ptr prev j : ℕ}
   have hAl : ALLOC = 9999 := rfl
   rw [hAl] at hA ⊢
   unfold carryB
-  exec_block
-  all_goals try (config_simp; (try simp only [hA, h65, h64, h24, h83]); omega)
-  refine ⟨rfl, ‹_›, ?_, ?_, ?_, fun a ha => ?_, ?_, ?_, ?_,
-    fun r a1 a2 a3 a4 a5 a6 a7 => ?_, rfl, rfl, rfl⟩
-  · config_simp; simp only [hA, h65, h24, Machine.upd_apply]; split_ifs <;> omega
-  · config_simp; simp only [hA, h65, h24, Machine.upd_apply]; split_ifs <;> omega
-  · config_simp; simp only [hA, h63, h24, Machine.upd_apply]; split_ifs <;> omega
-  · config_simp; simp only [hA, h24, Machine.upd_apply]; split_ifs <;> first | omega
-  · config_simp; simp only [hA, h83]
-  · config_simp; simp only [hA]
-  · config_simp; simp only [h64, h24]
-  · simp only
-    repeat (rw [Machine.upd_other _ _ _ (by omega)])
+  exec_block_grind
 
-set_option maxHeartbeats 16000000 in
 /-- **The carry.** -/
 theorem carryS_exec {X : MemCtx} {c0 c : Config} {A0 B hp hX tgt : ℕ} {ns : List Shp}
     {pcs : ℕ → ℕ} (hj : 1 ≤ ns.length)
@@ -192,14 +178,11 @@ theorem carryS_exec {X : MemCtx} {c0 c : Config} {A0 B hp hX tgt : ℕ} {ns : Li
   set np := j / 2 with hnp
   have hlen' : (pairUp ns tgt).length = (j + 1) / 2 := pairUp_length ns tgt
   have c14 : c.nreg 160014 = j := by
-    rw [cr _ (bandOK_l41 (by omega) (by omega)) (not_pairRG (by omega)) (by rw [hAl]; omega)]
-    exact h14
+    rwa [cr _ (bandOK_l41 (by omega) (by omega)) (not_pairRG (by omega)) (by omega)]
   have c24 : c.nreg 160024 = 1 := by
-    rw [cr _ (bandOK_l41 (by omega) (by omega)) (not_pairRG (by omega)) (by rw [hAl]; omega)]
-    exact h24
+    rwa [cr _ (bandOK_l41 (by omega) (by omega)) (not_pairRG (by omega)) (by omega)]
   have c83 : c.nreg 160083 = 3 := by
-    rw [cr _ (bandOK_l41 (by omega) (by omega)) (not_pairRG (by omega)) (by rw [hAl]; omega)]
-    exact h83
+    rwa [cr _ (bandOK_l41 (by omega) (by omega)) (not_pairRG (by omega)) (by omega)]
   -- the merged nodes as cells
   have merged : ∀ (m : ℕ → ℕ) (A : ℕ), c.nreg ALLOC ≤ A →
       (∀ a, a < c.nreg ALLOC → m a = c.nmem a) → ∀ q, q < np →
@@ -217,9 +200,9 @@ theorem carryS_exec {X : MemCtx} {c0 c : Config} {A0 B hp hX tgt : ℕ} {ns : Li
     have hj1 : j - 1 = 2 * np := by omega
     obtain ⟨C, s1, m1, n1⟩ := hL (j - 1) (by omega)
     obtain ⟨c', k, e, hk, hw', w0, w1, w2, hm', hA', q63, q64, fr', hrr', hrm', ho'⟩ :=
-      carryB_exec (P := P) hwc rfl c65 rfl c64 c24 c83 hW (by omega) (by omega)
+      carryB_exec hwc rfl c65 rfl c64 c24 c83 hW (by omega) (by omega)
     have hptr : B + 4 * np = B + 2 * (j - 1) := by omega
-    refine ⟨c', k + 1, .ifLtN_true (by rw [c62, c14]; exact hodd) e, by omega, hw',
+    refine ⟨c', k + 1, .ifLtN_true (by omega) e, by omega, hw',
       by omega, by omega, by omega, fun a ha => hm' a (Or.inl ha), hrm', ho', hrr',
       fun r h1 h2 => fr' r (by unfold PairRG at h1; omega) (by unfold PairRG at h1; omega)
         (by unfold PairRG at h1; omega) (by unfold PairRG at h1; omega)
@@ -228,17 +211,17 @@ theorem carryS_exec {X : MemCtx} {c0 c : Config} {A0 B hp hX tgt : ℕ} {ns : Li
       fun q hq => ?_, ?_, fun q hq => ?_⟩
     · rw [hlen'] at hq
       rcases Nat.lt_or_ge q np with hq1 | hq1
-      · simp only [show q ≠ np by omega, ite_false]
+      · simp [show q ≠ np by omega]
         obtain ⟨a1, a2, C', b1, b2, b3⟩ := merged c'.nmem (c'.nreg ALLOC) (by omega)
           (fun a ha => hm' a (Or.inl ha)) q hq1
         exact ⟨a1, fun h => by rw [a2 h]; simp [show q - 1 ≠ np by omega], C', b1, b2, b3⟩
       · have hq2 : q = np := by omega
         subst hq2
-        simp only [ite_true]
+        simp
         have hcarry := nd_pairUp_carry ns tgt (by omega)
         rw [← hnp] at hcarry
         refine ⟨by omega, fun h => ?_, C, ?_, ?_, ?_⟩
-        · simp only [show np - 1 ≠ np by omega, ite_false]
+        · simp [show np - 1 ≠ np by omega]
           rw [w2, hprev (by omega)]
         · rw [hcarry, s1]
         · rw [hcarry, m1]
@@ -248,8 +231,8 @@ theorem carryS_exec {X : MemCtx} {c0 c : Config} {A0 B hp hX tgt : ℕ} {ns : Li
     · rw [q63, hlen']; simp [show (j + 1) / 2 - 1 = np by omega]
     · rw [hlen'] at hq
       rcases Nat.lt_or_ge q np with hq1 | hq1
-      · simp only [show q ≠ np by omega, ite_false]; exact (hee q hq1).1
-      · simp only [show q = np by omega, ite_true]; exact cA0
+      · simp [show q ≠ np by omega]; exact (hee q hq1).1
+      · simp [show q = np by omega]; exact cA0
   · -- nothing to carry
     have heven : 2 * np = j := by omega
     refine ⟨c, 2, .ifLtN_false (by rw [c62, c14]; exact hodd) (.skip hwc), by omega, hwc,

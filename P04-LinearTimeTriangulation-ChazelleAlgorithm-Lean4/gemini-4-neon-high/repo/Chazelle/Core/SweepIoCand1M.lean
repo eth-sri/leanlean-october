@@ -61,9 +61,7 @@ theorem whole_hit_cases {z : Point} {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) (hz₁
     J.whole.hitParam z σ = J.left.hitParam z σ ∨ J.whole.hitParam z σ = J.right.hitParam z σ := by
   rw [whole_hitParam_eq_min J (hz₂.trans J.right_top_le) hσ, left_hitParam_eq J hz₁,
     right_hitParam_eq J hz₂]
-  rcases min_choice (J.left.hitParam z σ) (J.right.hitParam z σ) with h | h
-  · left; exact h
-  · right; exact h
+  grind
 
 theorem whole_hit_above {z : Point} {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) (hz₂ : z.2 ≤ J.right.top.2)
     (hz₁ : J.left.top.2 < z.2) (hf : FreeAt J.right z σ) :
@@ -76,13 +74,13 @@ end M
 theorem hit_onCB (C : Chain) {z : Point} {σ : ℝ} (hz : z.2 ≤ C.top.2) (hσ : σ = 1 ∨ σ = -1)
     (hf : FreeAt C z σ) : 0 < C.hitParam z σ ∧ OnCB C (rayPt z σ (C.hitParam z σ)) := by
   obtain ⟨hT, hout, hin⟩ := Merge.hit_of_freeAt C hz hσ hf
-  set T := C.hitParam z σ with hTd
+  set T := C.hitParam z σ
   refine ⟨hT, ?_⟩
   rcases (Merge.not_mem_dom_iff C (p := rayPt z σ T) (by rw [rayPt_snd]; exact hz)).1 hout with
     hb | hs
   · -- on the box boundary
     have hR := C.radius_pos
-    have h2 : |z.2| < C.radius := (C.dom_subset_box (hin (T / 2) (by linarith) (by linarith))).2
+    have h2 := (C.dom_subset_box (hin (T / 2) (by linarith) (by linarith))).2
     have h1 : |z.1 + σ * T| ≤ C.radius := by
       by_contra hgt
       push Not at hgt
@@ -91,21 +89,21 @@ theorem hit_onCB (C : Chain) {z : Point} {σ : ℝ} (hz : z.2 ≤ C.top.2) (hσ 
       set t := T - min (T / 2) (δ / 2) with ht
       have hm1 : min (T / 2) (δ / 2) ≤ T / 2 := min_le_left _ _
       have hm2 : min (T / 2) (δ / 2) ≤ δ / 2 := min_le_right _ _
-      have hm0 : 0 < min (T / 2) (δ / 2) := lt_min (by linarith) (by linarith)
+      have hm0 : 0 < min (T / 2) (δ / 2) := by simp_all
       have hd := (C.dom_subset_box (hin t (by linarith) (by linarith))).1
-      simp only [rayPt_fst] at hd
+      simp [rayPt_fst] at hd
       have hσa : |σ| = 1 := by rcases hσ with rfl | rfl <;> norm_num
       have e : z.1 + σ * T = (z.1 + σ * t) + σ * (T - t) := by ring
       have h3 : |z.1 + σ * T| ≤ |z.1 + σ * t| + |σ * (T - t)| := by
         rw [e]; exact abs_add_le _ _
       have h4 : |σ * (T - t)| = T - t := by
-        rw [abs_mul, hσa, one_mul, abs_of_nonneg (by rw [ht]; linarith)]
+        rw [abs_mul, hσa, one_mul, abs_of_nonneg (by linarith)]
       rw [h4] at h3
       have h5 : T - t = min (T / 2) (δ / 2) := by rw [ht]; ring
       linarith
     have : ¬ (|z.1 + σ * T| < C.radius ∧ |z.2| < C.radius) := hb
     right; left
-    simp only [rayPt_fst]
+    simp [rayPt_fst]
     by_contra hne
     exact this ⟨lt_of_le_of_ne h1 hne, h2⟩
   · exact Or.inl hs

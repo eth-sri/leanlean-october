@@ -73,14 +73,14 @@ theorem takeL_val (m f : ℕ → ℕ) {A e h t : ℕ} (_he : e < A ∨ A + 12 < 
     (∀ q, (q < A ∨ A + 7 < q) → regB m (takeL A e h t) f q = f q) := by
   simp only [takeL, regB, regI, upd]
   refine ⟨by simp, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun q hq => ?_⟩
-  · simp (disch := omega) only [ite_eq_right, ite_true]
-  · simp (disch := omega) only [ite_eq_right, ite_true]
-  · simp (disch := omega) only [ite_eq_right, ite_true]
-  · simp (disch := omega) only [ite_eq_right, ite_true]
-  · simp (disch := omega) only [ite_eq_right, ite_true]
-  · simp (disch := omega) only [ite_eq_right, ite_true]
-  · simp (disch := omega) only [ite_eq_right, ite_true]
-  · simp (disch := omega) only [ite_eq_right]
+  · simp_all
+  · grind
+  · grind
+  · simp_all
+  · simp_all
+  · simp_all
+  · simp_all
+  · grind
 
 /-- **Taking a candidate** that precedes every offered one. -/
 theorem take_irs {A e h t : ℕ} {Mod : ℕ → Chain} {R₀ : ℝ} {z : Point} {σ : ℝ} {L : Set ℝ}
@@ -95,11 +95,7 @@ theorem take_irs {A e h t : ℕ} {Mod : ℕ → Chain} {R₀ : ℝ} {z : Point} 
       AccOK P A Mod R₀ z σ (insert τ L) c' ∧ (∀ r, (r < A ∨ A + 7 < r) → c'.nreg r = c.nreg r) ∧
       c'.nmem = c.nmem) := by
   have sc : ∀ j, j ≤ 7 → IScr (A + j) := fun j hj => iscr_sw (by omega) (by omega)
-  have hok : okB W c.nmem (takeL A e h t) c.nreg := by
-    simp only [takeL, okB, okI]
-    exact ⟨sc 1 (by norm_num), sc 2 (by norm_num), sc 3 (by norm_num), sc 4 (by norm_num),
-      sc 5 (by norm_num), sc 6 (by norm_num), sc 7 (by norm_num),
-      ⟨by simpa using sc 0 (by norm_num), hW1⟩, trivial⟩
+  have hok : okB W c.nmem (takeL A e h t) c.nreg := by simp [takeL, okB, okI, IScr]; grind
   refine (IRS.block _ hI hok).mono (by simp [takeL]) ?_
   rintro c' rfl
   obtain ⟨v0, v1, v2, v3, v4, v5, v6, v7, vo⟩ := takeL_val c.nmem c.nreg hout.1 hout.2.1 hout.2.2
@@ -110,12 +106,9 @@ theorem take_irs {A e h t : ℕ} {Mod : ℕ → Chain} {R₀ : ℝ} {z : Point} 
     by rw [v1, v3]; exact he, by rw [v1, v2, v3]; exact hpos, ?_⟩⟩, vo, trivial⟩
   · rcases hτ' with rfl | hτ'
     · exact le_rfl
-    · exact hmin τ' hτ'
+    · simp_all
   · refine absRec_transport (c := c) hrec ?_ ?_ ?_ ?_
-    · show regB c.nmem (takeL A e h t) c.nreg (A + 4) = _; rw [v4]
-    · show regB c.nmem (takeL A e h t) c.nreg (A + 4 + 1) = _; rw [show A + 4 + 1 = A + 5 by omega, v5]
-    · show regB c.nmem (takeL A e h t) c.nreg (A + 4 + 2) = _; rw [show A + 4 + 2 = A + 6 by omega, v6]
-    · show regB c.nmem (takeL A e h t) c.nreg (A + 4 + 3) = _; rw [show A + 4 + 3 = A + 7 by omega, v7]
+    all_goals omega
 
 /-- An abscissa record determines its abscissa. -/
 theorem absRec_val {r : ℕ} {x x' R : ℝ} (h : AbsRec P c r x R) (h' : AbsRec P c r x' R) :
@@ -130,8 +123,6 @@ theorem absRec_val {r : ℕ} {x x' R : ℝ} (h : AbsRec P c r x R) (h' : AbsRec 
 theorem dirOf_eq_one {d : ℕ} (h : d = 1) : dirOf d = 1 := by simp [dirOf, h]
 theorem dirOf_eq_neg {d : ℕ} (h : d ≠ 1) : dirOf d = -1 := by simp [dirOf, h]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 /-- **An offer**: the accumulator keeps the earliest candidate. -/
 theorem offer_irs {A dsc e h t dR : ℕ} {Mod : ℕ → Chain} {R₀ : ℝ} {z : Point} {L : Set ℝ}
     {τ : ℝ} (hI : IInv W c₀ c) (hK : Consts c₀) (hG : GoodEnv P) (hW3 : P.n + 3 ≤ W)
@@ -176,7 +167,7 @@ theorem offer_irs {A dsc e h t dR : ℕ} {Mod : ℕ → Chain} {R₀ : ℝ} {z :
   have d1 := keep dR hregs.2.2.2.2.2.2.2.2.1 hregs.2.2.2.2.2.2.2.2.2 (by omega)
   have a1 : ∀ j, j ≤ 7 → c₁.nreg (A + j) = c.nreg (A + j) := fun j hj =>
     keep _ (by omega) (by omega) (by omega)
-  have a0 : c₁.nreg A = c.nreg A := by simpa using a1 0 (by norm_num)
+  have a0 : c₁.nreg A = c.nreg A := by grind
   have k1₁ : c₁.nreg K1 = 1 := (hK.fix hI₁).2.1
   have k0₁ : c₁.nreg K0 = 0 := (hK.fix hI₁).1
   -- the final frame of a take
@@ -186,14 +177,14 @@ theorem offer_irs {A dsc e h t dR : ℕ} {Mod : ℕ → Chain} {R₀ : ℝ} {z :
     rw [hk r (by omega)]; exact k1' r hr1 (by omega) hr3
   by_cases hf : c₁.nreg A < c₁.nreg K1
   · -- the accumulator is empty: take
-    have hf0 : c.nreg A = 0 := by rw [k1₁, a0] at hf; omega
-    have hL : L = ∅ := hacc.2.1 hf0
+    have hf0 : c.nreg A = 0 := by omega
+    have hL := hacc.2.1 hf0
     refine (IRS.ifT hf (take_irs (L := L) (τ := τ) (Mod := Mod) hI₁ hW1 hA ⟨hout.2.1, hout.2.2.1, hout.2.2.2.1⟩
-      (by rw [hL]; simp) (by rw [t1]; exact htag) (by rw [t1, e1]; exact he)
-      (by rw [t1, e1, h1]; exact hpp) (by rw [t1, e1, h1, hpos]) hrec₁)).mono (by omega) ?_
+      (by grind) (by omega) (by grind)
+      (by grind) (by grind) hrec₁)).mono (by omega) ?_
     rintro c' ⟨hacc', hk, hm⟩
     have hAc : c'.nreg ALLOC = c₁.nreg ALLOC := hk _ (by unfold ALLOC; omega)
-    refine ⟨hacc', fin_take c' hk, by rw [hAc]; exact hal₁, fun a ha => by rw [hm]; exact hm₁ a ha⟩
+    simp_all
   · -- compare with the kept candidate
     have hf1 : c.nreg A = 1 := by
       rw [k1₁, a0] at hf; have := hacc.1; omega
@@ -227,14 +218,14 @@ theorem offer_irs {A dsc e h t dR : ℕ} {Mod : ℕ → Chain} {R₀ : ℝ} {z :
         (by unfold offerK at hroom; omega)) ?_
       rintro c₂ hI₂ hA₂ hA₂' ⟨hbit, k2, hal₂, hm₂⟩
       have hb' := (hiff _ _ hxa hxb)
-      have k2' : ∀ r, bandOf r ∉ oracleBands → r ≠ A + 12 → r ≠ ALLOC → c₂.nreg r = c₁.nreg r := k2
+      have k2' := k2
       have keep2 : ∀ r, 240000 ≤ r → r < 250000 → r ≠ A + 12 → c₂.nreg r = c₁.nreg r :=
         fun r h1 h2 h3 => k2' r (nob r h1 h2) h3 (by unfold ALLOC; omega)
       have k0₂ : c₂.nreg K0 = 0 := (hK.fix hI₂).1
       by_cases hc : c₂.nreg K0 < c₂.nreg (A + 12)
       · -- take
         rw [k0₂] at hc
-        have hlt : τ < τa := hb'.1 (hbit.2.1 (by have := hbit.1; omega))
+        have hlt := hb'.1 (hbit.2.1 (by have := hbit.1; omega))
         refine (IRS.ifT (by rw [k0₂]; exact hc) (take_irs (L := L) (τ := τ) (Mod := Mod) hI₂ hW1 hA
           ⟨hout.2.1, hout.2.2.1, hout.2.2.2.1⟩ (fun τ' hτ' => (hlt.trans_le (hmin τ' hτ')).le)
           (by rw [keep2 t (by omega) (by omega) (by omega), t1]; exact htag)
@@ -258,8 +249,7 @@ theorem offer_irs {A dsc e h t dR : ℕ} {Mod : ℕ → Chain} {R₀ : ℝ} {z :
         rw [k0₂] at hc
         have hge : ¬ τ < τa := fun h' => by
           have := (hbit.2.2 (hb'.2 h')); omega
-        refine (IRS.ifF (by rw [k0₂]; exact hc) (IRS.skip (K := 8) hI₂ ?_)).mono (by omega)
-          (fun _ h => h)
+        refine (IRS.ifF (by rw [k0₂]; exact hc) (IRS.skip (K := 8) hI₂ ?_)).weaken
         refine ⟨⟨?_, fun h0 => ?_, fun _ => ⟨τa, Set.mem_insert_of_mem _ hτa, fun τ' hτ' => ?_, ?_⟩⟩,
           fun r hr1 hr2 hr3 => ?_, hal₁.trans hal₂, fun a ha => by rw [hm₂ a (by omega)]; exact hm₁ a ha⟩
         · rw [keep2 A (by omega) (by omega) (by omega), a0]; exact hacc.1
@@ -299,7 +289,7 @@ theorem offer_irs {A dsc e h t dR : ℕ} {Mod : ℕ → Chain} {R₀ : ℝ} {z :
     refine (IRS.ifF hf ?_).mono (K := 269 + 10 + 4 + 2) (by omega) (fun _ h => h)
     by_cases hd0 : c₁.nreg dR < c₁.nreg K1
     · have hs : σ = -1 := by rw [hσ]; apply dirOf_eq_neg; rw [k1₁, d1] at hd0; omega
-      exact (IRS.ifT hd0 (cmp _ _ (Or.inl ⟨rfl, rfl⟩) (hfneg hs))).mono (by omega) (fun _ h => h)
+      exact (IRS.ifT hd0 (cmp _ _ (Or.inl ⟨rfl, rfl⟩) (hfneg hs))).weaken
     · refine (IRS.ifF hd0 ?_).mono (K := 269 + 10 + 4) (by omega) (fun _ h => h)
       by_cases hd1 : c₁.nreg K1 < c₁.nreg dR
       · have hs : σ = -1 := by rw [hσ]; apply dirOf_eq_neg; rw [k1₁, d1] at hd1; omega
@@ -365,12 +355,8 @@ theorem slit_above (C : Chain) (Q : Polygon) {n : ℕ} {x : WPos}
   · rw [hpos, h, b5]; simp only
     have : 0 < (1 - t) * (C.radius - C.top.2) := mul_pos (by linarith [hp.2.1]) (by linarith)
     nlinarith
-  · rw [hpos, h, b6]; simp only
-    have : 0 < t * (C.radius - C.top.2) := mul_pos ht (by linarith)
-    linarith
+  · simp_all
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 /-- **A filtered offer.** -/
 theorem offerF_irs {A dsc e h t dR nR o : ℕ} {Mod : ℕ → Chain} {R₀ : ℝ} {z : Point}
     {L : Set ℝ} {τ : ℝ} (hI : IInv W c₀ c) (hK : Consts c₀) (hG : GoodEnv P) (hW3 : P.n + 3 ≤ W)
@@ -425,8 +411,8 @@ theorem offerF_irs {A dsc e h t dR nR o : ℕ} {Mod : ℕ → Chain} {R₀ : ℝ
   have ds1 := keep1 dsc hregs.1 hregs.2.1 (Ne.symm hdist.2.2.2.2.2.2.2.2.2.2.2.2.1)
     (Ne.symm hdist.2.2.2.2.2.2.2.2.2.2.2.1) (Ne.symm hdist.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2)
   have a1 : ∀ j, j ≤ 12 → c₁.nreg (A + j) = c.nreg (A + j) := fun j hj =>
-    keep1 _ (by omega) (by omega) (by rcases hout.2.2.1 with h' | h' <;> omega)
-      (by rcases hout.2.2.2.2.2 with h' | h' <;> omega) (by rcases hout.2.2.2.2.2 with h' | h' <;> omega)
+    keep1 _ (by omega) (by omega) (by omega)
+      (by omega) (by omega)
   -- the normalised position
   set u : WPos := ⟨c.nreg e, c.nreg h⟩ with hu
   obtain ⟨hNP, hue, hup, -, hcase⟩ := Restore.normOf_facts hpp
@@ -435,16 +421,15 @@ theorem offerF_irs {A dsc e h t dR nR o : ℕ} {Mod : ℕ → Chain} {R₀ : ℝ
     rcases hn' : Restore.normOf (chainModel C) (Qof P) u with ⟨e', h'⟩
     rw [hn'] at hue; simp only at hue ⊢; rw [hue]
   have hpp1 : ProperPos (chainModel C) (Qof P) P.n ⟨c₁.nreg e, c₁.nreg h⟩ := by rw [hu1]; exact hNP.1
-  have hpos1 : (chainModel C).pos (Qof P) ⟨c₁.nreg e, c₁.nreg h⟩ = rayPt z σ τ := by
-    rw [hu1, hup]; exact hpos
-  have he1 : c₁.nreg e < (chainModel C).W.n := by rw [n1e]; exact he
+  have hpos1 : (chainModel C).pos (Qof P) ⟨c₁.nreg e, c₁.nreg h⟩ = rayPt z σ τ := by simp_all
+  have he1 : c₁.nreg e < (chainModel C).W.n := by omega
   have hcase1 : c₁.nreg h = 0 ∨ 0 < (chainModel C).param (Qof P) ⟨c₁.nreg e, c₁.nreg h⟩ := by
     rw [hu1, n1h]; unfold nhgt; exact hcase
   have hacc1 : AccOK P A Mod R₀ z σ L c₁ := by
     obtain ⟨f1, f2, f3⟩ := hacc
     have a0 : c₁.nreg A = c.nreg A := by simpa using a1 0 (by norm_num)
-    refine ⟨by rw [a0]; exact f1, fun h0 => f2 (by rw [← a0]; exact h0), fun h1 => ?_⟩
-    obtain ⟨τa, hτa, hmin, htagA, hppA, heA, hposA, hrecA⟩ := f3 (by rw [← a0]; exact h1)
+    refine ⟨by rw [a0]; exact f1, fun h0 => f2 (by omega), fun h1 => ?_⟩
+    obtain ⟨τa, hτa, hmin, htagA, hppA, heA, hposA, hrecA⟩ := f3 (by omega)
     rw [a1 1 (by norm_num), a1 2 (by norm_num), a1 3 (by norm_num)]
     exact ⟨τa, hτa, hmin, htagA, hppA, heA, hposA, absRec_transport hrecA (a1 4 (by norm_num))
       (by rw [show A + 4 + 1 = A + 5 by omega]; exact a1 5 (by norm_num))
@@ -536,8 +521,7 @@ theorem offerF_irs {A dsc e h t dR nR o : ℕ} {Mod : ℕ → Chain} {R₀ : ℝ
   · -- a box edge below `5`
     rw [k5] at hlt5
     refine (IRS.ifT (by rw [k5]; exact hlt5) ((doOffer c₁ hI₁ rfl rfl t1 d1 rfl rfl (fun _ _ => rfl)
-      hctx1 (by rw [hal1]; unfold offerFK at hroom; omega) ?_).mono le_rfl ?_)).mono
-      (by omega) (fun _ h => h)
+      hctx1 (by rw [hal1]; unfold offerFK at hroom; omega) ?_).mono le_rfl ?_)).weaken
     · rw [← hpos1]
       exact walk_pos_good C (Qof P) he1 hpp1 (by show c₁.nreg e ≠ 5; omega)
         (fun h' => by change c₁.nreg e = 2 * C.m + 6 at h'; omega)
@@ -588,7 +572,7 @@ theorem offerF_irs {A dsc e h t dR nR o : ℕ} {Mod : ℕ → Chain} {R₀ : ℝ
       by_cases hb1 : upd c₁.nreg o (c₁.nreg e + c₁.nreg K1) o < upd c₁.nreg o (c₁.nreg e + c₁.nreg K1) nR
       · rw [upd_same, n2, hn, k1₁] at hb1
         refine IRS.ifT (by simp only; rw [upd_same, n2, hn, k1₁]; exact hb1)
-          ((off2 ?_).mono le_rfl ?_) |>.mono (by omega) (fun _ h => h)
+          ((off2 ?_).mono le_rfl ?_) |>.weaken
         · rw [← hpos1]
           exact walk_pos_good C (Qof P) he1 hpp1 (by show c₁.nreg e ≠ 5; omega)
             (fun h' => by change c₁.nreg e = 2 * C.m + 6 at h'; omega)
@@ -600,7 +584,7 @@ theorem offerF_irs {A dsc e h t dR nR o : ℕ} {Mod : ℕ → Chain} {R₀ : ℝ
         by_cases hb2 : upd c₁.nreg o (c₁.nreg e + c₁.nreg K1) nR < upd c₁.nreg o (c₁.nreg e + c₁.nreg K1) o
         · rw [upd_same, n2, hn, k1₁] at hb2
           refine IRS.ifT (by simp only; rw [upd_same, n2, hn, k1₁]; exact hb2)
-            ((off2 ?_).mono le_rfl ?_) |>.mono (by omega) (fun _ h => h)
+            ((off2 ?_).mono le_rfl ?_) |>.weaken
           · rw [← hpos1]
             exact walk_pos_good C (Qof P) he1 hpp1 (by show c₁.nreg e ≠ 5; omega)
               (fun h' => by change c₁.nreg e = 2 * C.m + 6 at h'; omega)
@@ -626,7 +610,6 @@ theorem offerF_irs {A dsc e h t dR nR o : ℕ} {Mod : ℕ → Chain} {R₀ : ℝ
             · rw [k0₂, h2] at hb3
               rw [← hpos1]
               exact walk_pos_good C (Qof P) he1 hpp1 (by show c₁.nreg e ≠ 5; omega) (fun _ => by
-                show (chainModel C).param (Qof P) ⟨c₁.nreg e, c₁.nreg h⟩ = 0
                 rw [show c₁.nreg h = 0 by omega]; rfl)
             · rintro c' ⟨hL', hk', ha', hm'⟩
               exact ⟨hL', finish c' hk' ha' hm'⟩
@@ -645,8 +628,8 @@ theorem AccOK.transport {A : ℕ} {Mod : ℕ → Chain} {R₀ : ℝ} {z : Point}
     AccOK P A Mod R₀ z σ L c' := by
   obtain ⟨f1, f2, f3⟩ := h
   have a0 : c'.nreg A = c.nreg A := by simpa using hr 0 (by norm_num)
-  refine ⟨by rw [a0]; exact f1, fun h0 => f2 (by rw [← a0]; exact h0), fun h1 => ?_⟩
-  obtain ⟨τa, hτa, hmin, htagA, hppA, heA, hposA, hrecA⟩ := f3 (by rw [← a0]; exact h1)
+  refine ⟨by rw [a0]; exact f1, fun h0 => f2 (by omega), fun h1 => ?_⟩
+  obtain ⟨τa, hτa, hmin, htagA, hppA, heA, hposA, hrecA⟩ := f3 (by omega)
   rw [hr 1 (by norm_num), hr 2 (by norm_num), hr 3 (by norm_num)]
   exact ⟨τa, hτa, hmin, htagA, hppA, heA, hposA, absRec_transport hrecA (hr 4 (by norm_num))
     (by rw [show A + 4 + 1 = A + 5 by omega]; exact hr 5 (by norm_num))

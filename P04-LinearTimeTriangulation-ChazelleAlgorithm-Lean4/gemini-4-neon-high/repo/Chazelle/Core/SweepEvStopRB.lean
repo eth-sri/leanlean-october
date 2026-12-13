@@ -76,16 +76,12 @@ theorem save_irs (hI : IInv W c₀ c) {F : ℕ} (hF : 244000 ≤ F ∧ F + 6 < 2
     (hσ : σ = 1 ∨ σ = -1) :
     IRS P W c₀ (block (saveL F)) c 7 (fun c' => ResOK P C a σ G F c' ∧
       (∀ q, (q < F ∨ F + 6 < q) → c'.nreg q = c.nreg q) ∧ c'.nmem = c.nmem) := by
-  have hok : okB W c.nmem (saveL F) c.nreg := by
-    simp only [saveL, okB, okI]
-    exact ⟨iscr_sw (by omega) (by omega), iscr_sw (by omega) (by omega),
-      iscr_sw (by omega) (by omega), iscr_sw (by omega) (by omega), iscr_sw (by omega) (by omega),
-      iscr_sw (by omega) (by omega), iscr_sw (by omega) (by omega), trivial⟩
+  have hok : okB W c.nmem (saveL F) c.nreg := by simp [saveL, okB, okI, IScr]; grind
   refine (IRS.block _ hI hok).mono (by simp [saveL]) ?_
   rintro c' hc'
   obtain ⟨v0, v1, v2, v3, v4, v5, v6, vo⟩ := save_val c.nmem c.nreg hF
   have e : ∀ q v, regB c.nmem (saveL F) c.nreg q = v → c'.nreg q = v := fun q v h => by
-    rw [hc']; exact h
+    rwa [hc']
   have hm : c'.nmem = c.nmem := by rw [hc']
   refine ⟨?_, fun q hq => e q _ (vo q hq), hm⟩
   obtain ⟨hf1, hf0, hf⟩ := hacc
@@ -96,17 +92,11 @@ theorem save_irs (hI : IInv W c₀ c) {F : ℕ} (hF : 244000 ≤ F ∧ F + 6 < 2
     refine ⟨τ, hτ0, hon, by rw [e _ _ v1]; exact hen, by rw [e _ _ v1, e _ _ v2]; exact hpp,
       by rw [e _ _ v1, e _ _ v2]; exact hpos, ?_, fun hg => ?_⟩
     · refine absRec_transport (c := c) hrec (e _ _ v3) ?_ ?_ ?_
-      · rw [show F + 3 + 1 = F + 4 by omega]; exact e _ _ v4
-      · rw [show F + 3 + 2 = F + 5 by omega]; exact e _ _ v5
-      · rw [show F + 3 + 3 = F + 6 by omega]; exact e _ _ v6
+      all_goals simp_all
     · obtain ⟨hfree, hmem⟩ := hG hg
       exact lh_min hσ (ha hg) hL hfree hmem hτ hmin
   · rw [e _ _ v0]
-    obtain ⟨-, hmem⟩ := hG hg
-    by_contra hne
-    have h0 : c.nreg accA = 0 := by omega
-    rw [hf0 h0] at hmem
-    exact hmem
+    grind
 
 end
 

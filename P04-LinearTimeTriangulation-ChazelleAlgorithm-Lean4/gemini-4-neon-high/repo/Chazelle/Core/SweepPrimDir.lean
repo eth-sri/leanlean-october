@@ -47,9 +47,9 @@ def Bprim (r : ℕ) : Bool :=
 def primBands : Finset ℕ := {bSign, bLocate}
 
 theorem Bprim_band (r : ℕ) (h : Bprim r = true) : bandOf r ∈ primBands ∧ r ≠ ALLOC := by
-  simp only [Bprim, Bool.or_eq_true, decide_eq_true_eq] at h
+  simp [Bprim] at h
   refine ⟨?_, by unfold ALLOC; omega⟩
-  simp only [primBands, bandOf, bSign, bLocate, Finset.mem_insert, Finset.mem_singleton]
+  simp [primBands, bandOf, bSign, bLocate]
   omega
 
 /-- **The precondition of a primitive**: good environment, word bound, a well-formed chain
@@ -125,14 +125,13 @@ theorem dirAt_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
   have hQn : (Qof P).n = P.n := shear_n _ _
   have hNlen := hE.n_eq
   have hmN := C.m_lt
-  have hT := C.topIdx_le
   have hm1 := C.one_le
   -- the core
   obtain ⟨c₁, k₁, e₁, hk₁, d₁⟩ : ∃ c₁ k₁, Exec P W dirCore c c₁ k₁ ∧ k₁ ≤ 70 * H.length + 600 ∧
       c₁.nreg 10502 = dirCode (chainModel C) e := by
     by_cases hsm : e < 6
-    · obtain ⟨c₂, k₂, e₂, hk₂, d₂⟩ := smallDir_exec (P := P) c hw (by omega) hE.r32 hE.r82
-        hE.r83 hE.r84 hE.r85 (by rw [h02]; exact hsm)
+    · obtain ⟨c₂, k₂, e₂, hk₂, d₂⟩ := smallDir_exec c hw (by omega) hE.r32 hE.r82
+        hE.r83 hE.r84 hE.r85 (by omega)
       refine ⟨c₂, _, .ifLtN_true (by rw [h02, hE.r81]; exact hsm) e₂, by omega, ?_⟩
       rw [d₂, h02, chain_dirCode_small C hsm]
     obtain ⟨c₂, k₂, e₂, hk₂, q56, q57, r₂⟩ : ∃ c₂ k₂, Exec P W
@@ -149,13 +148,13 @@ theorem dirAt_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
       have hH₂ : HostAt c₂.nmem (c.nreg 50060) H := by
         have f₂ := exec_frameB e₂ (B := Bl [50056, 50057]) (by decide)
         rw [f₂.2.2.1]; exact hE.hH
-      obtain ⟨c₃, k₃, e₃, hk₃, sp₁, sp₂, hsp₁, hsp₂, d₃⟩ := chGeneral_exec (P := P) hG hW c₂ w₂
-        hH₂ hE.wf hE.aW hE.NW hE.hs (by rw [← hNlen]; exact hmN) hT hi
+      obtain ⟨c₃, k₃, e₃, hk₃, sp₁, sp₂, hsp₁, hsp₂, d₃⟩ := chGeneral_exec hG hW c₂ w₂
+        hH₂ hE.wf hE.aW hE.NW hE.hs (by omega) C.topIdx_le hi
         (by rw [r₂ _ (by omega) (by omega), hE.r32]) (by rw [r₂ _ (by omega) (by omega)])
         (by rw [r₂ _ (by omega) (by omega), hE.r52]) p53
         (by rw [r₂ _ (by omega) (by omega), hE.r54]) rfl q56
       refine ⟨c₃, _, .ifLtN_false (by rw [h02, hE.r81]; exact hsm)
-        (.seq e₂ (.ifLtN_true (by rw [q57, p53]; exact hg) e₃)), by omega, ?_⟩
+        (.seq e₂ (.ifLtN_true (by omega) e₃)), by omega, ?_⟩
       rw [d₃, show e = (e - 6) + 6 by omega, chain_dirCode_tour C hi]
       obtain ⟨i1, i2⟩ := sideIdx_pair C (e - 6)
       have hS : (if c₂.nreg 50055 = 1 then C.topIdx else 2 * C.m - C.topIdx) =
@@ -170,11 +169,11 @@ theorem dirAt_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
       rw [chain_vertex_host C hE.hP _ (by rw [hQn]; exact hsp₁),
         chain_vertex_host C hE.hP _ (by rw [hQn]; exact hsp₂)]
     · have hlast : e = 2 * C.m + 6 := by omega
-      have hsm' : ¬ c.nreg 50002 < c.nreg 50081 := by rw [h02, hE.r81]; exact hsm
-      have hg' : ¬ c₂.nreg 50057 < c₂.nreg 50053 := by rw [q57, p53]; exact hg
+      have hsm' : ¬ c.nreg 50002 < c.nreg 50081 := by rwa [h02, hE.r81]
+      have hg' : ¬ c₂.nreg 50057 < c₂.nreg 50053 := by rwa [q57, p53]
       refine ⟨{ c₂ with nreg := upd c₂.nreg 10502 1 }, _, .ifLtN_false hsm'
         (.seq e₂ (.ifLtN_false hg' (Exec.constN w₂ _ _ (by omega)))), by omega, ?_⟩
-      simp only [upd_same]
+      simp
       rw [hlast, chain_dirCode_last]
   have f₁ := exec_frameB e₁ wr_dirCore
   have w₁ := e₁.wb_right
@@ -184,7 +183,7 @@ theorem dirAt_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
   have w₂ : WordsBounded W c₂ := e₂.wb_right
   have m₂ : c₂.nmem = c.nmem := by rw [hc₂]; exact f₁.2.2.1
   have k₂ : ∀ r, Bdc r = false → r ≠ 50032 → c₂.nreg r = c.nreg r := fun r hr h => by
-    rw [hc₂]; simp only [upd]; rw [ite_eq_right h]; exact f₁.1 r hr
+    rw [hc₂]; simp [upd]; rw [ite_eq_right h]; exact f₁.1 r hr
   obtain ⟨c₃, k₃, e₃, hk₃, f₃, n63, E₃⟩ := cnt_exec (P := P) (n := P.n) c₂ w₂
     (by rw [m₂]; exact hE.hH) (k₂ _ (by decide) (by decide))
     hE.aW (by have := hE.NW; omega)
@@ -197,7 +196,7 @@ theorem dirAt_exec {P : Polygon} {W : ℕ} {H : Host} {C : Chain} (c : Config)
   refine ⟨c₄, _, ex, by omega, exec_frameB ex wr_dirAt, ?_, ?_⟩
   · refine hE.keep e₄.wb_right (by rw [hc₄]; show c₃.nmem = c.nmem; rw [f₃.2.2.1, m₂])
       fun r hr => ?_
-    simp only [envRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
+    simp [envRegs] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
       rfl | rfl | rfl
     · rw [r₄ _ (by decide), f₃.1 _ (by decide), hc₂]; simp [hE.r32]
@@ -248,41 +247,41 @@ theorem turnOut_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c
     ⟨_, 1, Exec.constN hw _ _ (by omega), rfl, by simp [hvt], fun r hr => by simp [hr]⟩
   unfold turnCode at fin
   by_cases h0 : c.nreg 10502 < c.nreg 50032
-  · obtain ⟨c', k, e, hk, h1, h2⟩ := fin 0 (by omega) (by rw [h32] at h0; simp [show c.nreg 10502 = 0 by omega])
+  · obtain ⟨c', k, e, hk, h1, h2⟩ := fin 0 (by omega) (by grind)
     exact ⟨c', _, .ifLtN_true h0 e, by omega, h1, h2⟩
   rw [h32] at h0
-  have g0 : ¬ c.nreg 10502 < c.nreg 50032 := by rw [h32]; exact h0
+  have g0 : ¬ c.nreg 10502 < c.nreg 50032 := by rwa [h32]
   by_cases hs : c.nreg 50203 < c.nreg 50032
   · rw [h32] at hs
-    have gs : c.nreg 50203 < c.nreg 50032 := by rw [h32]; exact hs
+    have gs : c.nreg 50203 < c.nreg 50032 := by rwa [h32]
     by_cases h2 : c.nreg 50032 < c.nreg 10502
     · rw [h32] at h2
-      obtain ⟨c', k, e, hk, h1, h3⟩ := fin 2 le_rfl (by split_ifs <;> omega)
-      exact ⟨c', _, .ifLtN_false g0 (.ifLtN_true gs (.ifLtN_true (by rw [h32]; exact h2) e)),
+      obtain ⟨c', k, e, hk, h1, h3⟩ := fin 2 le_rfl (by grind)
+      exact ⟨c', _, .ifLtN_false g0 (.ifLtN_true gs (.ifLtN_true (by omega) e)),
         by omega, h1, h3⟩
     · rw [h32] at h2
-      obtain ⟨c', k, e, hk, h1, h3⟩ := fin 1 (by omega) (by split_ifs <;> omega)
-      exact ⟨c', _, .ifLtN_false g0 (.ifLtN_true gs (.ifLtN_false (by rw [h32]; exact h2) e)),
+      obtain ⟨c', k, e, hk, h1, h3⟩ := fin 1 (by omega) (by grind)
+      exact ⟨c', _, .ifLtN_false g0 (.ifLtN_true gs (.ifLtN_false (by omega) e)),
         by omega, h1, h3⟩
   rw [h32] at hs
-  have gs : ¬ c.nreg 50203 < c.nreg 50032 := by rw [h32]; exact hs
+  have gs : ¬ c.nreg 50203 < c.nreg 50032 := by rwa [h32]
   by_cases hs2 : 1 < c.nreg 50203
-  · have gs2 : c.nreg 50032 < c.nreg 50203 := by rw [h32]; exact hs2
+  · have gs2 : c.nreg 50032 < c.nreg 50203 := by rwa [h32]
     by_cases h2 : 1 < c.nreg 10502
-    · obtain ⟨c', k, e, hk, h1, h3⟩ := fin 2 le_rfl (by split_ifs <;> omega)
+    · obtain ⟨c', k, e, hk, h1, h3⟩ := fin 2 le_rfl (by grind)
       exact ⟨c', _, .ifLtN_false g0 (.ifLtN_false gs (.ifLtN_true gs2
-        (.ifLtN_true (by rw [h32]; exact h2) e))), by omega, h1, h3⟩
-    · obtain ⟨c', k, e, hk, h1, h3⟩ := fin 1 (by omega) (by split_ifs <;> omega)
+        (.ifLtN_true (by omega) e))), by omega, h1, h3⟩
+    · obtain ⟨c', k, e, hk, h1, h3⟩ := fin 1 (by omega) (by grind)
       exact ⟨c', _, .ifLtN_false g0 (.ifLtN_false gs (.ifLtN_true gs2
-        (.ifLtN_false (by rw [h32]; exact h2) e))), by omega, h1, h3⟩
-  · have gs2 : ¬ c.nreg 50032 < c.nreg 50203 := by rw [h32]; exact hs2
+        (.ifLtN_false (by omega) e))), by omega, h1, h3⟩
+  · have gs2 : ¬ c.nreg 50032 < c.nreg 50203 := by rwa [h32]
     by_cases h2 : 1 < c.nreg 10502
-    · obtain ⟨c', k, e, hk, h1, h3⟩ := fin 1 (by omega) (by split_ifs <;> omega)
+    · obtain ⟨c', k, e, hk, h1, h3⟩ := fin 1 (by omega) (by grind)
       exact ⟨c', _, .ifLtN_false g0 (.ifLtN_false gs (.ifLtN_false gs2
-        (.ifLtN_true (by rw [h32]; exact h2) e))), by omega, h1, h3⟩
-    · obtain ⟨c', k, e, hk, h1, h3⟩ := fin 2 le_rfl (by split_ifs <;> omega)
+        (.ifLtN_true (by omega) e))), by omega, h1, h3⟩
+    · obtain ⟨c', k, e, hk, h1, h3⟩ := fin 2 le_rfl (by grind)
       exact ⟨c', _, .ifLtN_false g0 (.ifLtN_false gs (.ifLtN_false gs2
-        (.ifLtN_false (by rw [h32]; exact h2) e))), by omega, h1, h3⟩
+        (.ifLtN_false (by omega) e))), by omega, h1, h3⟩
 
 theorem dirCode_le_two (M : Model) (e : ℕ) : dirCode M e ≤ 2 := by
   unfold dirCode; split_ifs <;> omega
@@ -293,7 +292,7 @@ theorem sgnCode_turnNext (M : Model) (p σ : ℕ) :
       turnCode (dirCode M p) σ := by
   have e : sideCross (M.W.vtx ((p + 1) % M.W.n) - M.W.vtx p) ((dirOf σ, 0) : Point) =
       -(dirOf σ * ((M.W.vtx ((p + 1) % M.W.n)).2 - (M.W.vtx p).2)) := by
-    unfold sideCross; simp only [Prod.fst_sub, Prod.snd_sub]; ring
+    unfold sideCross; simp [Prod.fst_sub, Prod.snd_sub]; ring
   rw [e]
   unfold sgnCode turnCode dirCode Model.wa Model.wb dirOf
   split_ifs <;> first | rfl | omega | (exfalso; linarith)
@@ -313,7 +312,7 @@ theorem sgnCode_turnPrev (M : Model) {p : ℕ} (hp : p < M.W.n) (σ : ℕ) :
         Nat.mod_eq_of_lt hp]
   rw [← sgnCode_turnNext M _ σ, hq]
   congr 1
-  unfold sideCross; simp only [Prod.fst_sub, Prod.snd_sub]; ring
+  unfold sideCross; simp [Prod.fst_sub, Prod.snd_sub]; ring
 
 end
 

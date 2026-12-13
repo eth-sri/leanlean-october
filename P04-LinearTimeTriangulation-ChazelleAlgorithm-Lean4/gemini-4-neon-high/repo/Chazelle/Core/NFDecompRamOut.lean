@@ -79,17 +79,9 @@ theorem fcBody_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB RB
   · unfold Prot at hr
     config_simp
     simp (disch := omega) only [Machine.upd_other]
-  · config_simp
-    simp only [b16, b17, b18, b19, h20, o]
-    simp (disch := omega) only [Machine.upd_other]
-  · config_simp; rw [h20, o]
-  · config_simp
-    simp only [b16, b17, b18, b19, h20, o]
-    simp (disch := omega) only [Machine.upd_other]
-    unfold fv
-    funext a
-    simp only [Machine.upd_apply]
-    split_ifs <;> first | rfl | omega
+  · grind
+  · config_omega
+  · grind [fv]
 
 /-- The node table value at address `a` (relative to `DB = A + 12 + 19 R`). -/
 def ntv (m : ℕ → ℕ) (A R a : ℕ) : ℕ :=
@@ -125,7 +117,7 @@ theorem fcS_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB RB LB
         unfold fv; rw [hvd, ite_eq_right (by omega)]
       refine ⟨d', 15, e', ⟨e'.wb_right, hfd.trans hf'', by omega, fun a => ?_⟩, by omega⟩
       rw [hm', h20', hfv 16 (by norm_num), hfv 17 (by norm_num), hfv 18 (by norm_num)]
-      simp only [Machine.upd_apply]
+      simp [Machine.upd_apply]
       rw [hvd a]
       unfold ntv
       split_ifs <;> first
@@ -141,11 +133,7 @@ theorem fcS_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB RB LB
       simp only [hc1]; config_simp; rw [ite_eq_right (by omega)]⟩
   have hR' := hR.frame hf'
   rw [hR'.rK] at htest
-  have hjK : c'.nreg 60020 = K := by omega
-  have h0 : c1.nreg 60020 = 0 := by simp only [hc1]; config_simp
-  rw [h0] at hk
-  refine ⟨c', k, e, by omega, hw', hf', fun a => ?_⟩
-  rw [hv' a, hjK]
+  grind
 
 end fc
 
@@ -173,7 +161,7 @@ theorem hdrS_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB RB L
   side_tac
   refine ⟨by omega, ?_, fun r h1 h2 h3 h4 => ?_, rfl, rfl, rfl, ?_⟩
   · config_simp; exact rA
-  · config_simp; simp (disch := omega) only [Machine.upd_other]
+  · simp_all
   · config_simp
     simp only [b0, b19, o, t, rA, rK, rR, hB]
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun a ha => ?_⟩ <;>

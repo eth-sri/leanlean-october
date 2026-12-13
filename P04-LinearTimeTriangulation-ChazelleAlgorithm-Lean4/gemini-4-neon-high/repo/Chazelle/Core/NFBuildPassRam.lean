@@ -68,7 +68,7 @@ theorem exec_frameM {P : Polygon} {W : ℕ} {B : ℕ → Bool} {s : Stmt} {c c' 
   | skip _ => exact FrameM.refl B _
   | @instr ins c c' _ he _ _ =>
     simp only [wrM] at hs
-    cases ins <;> simp only [wrOKM, wrOK, Bool.false_eq_true] at hs <;>
+    cases ins <;> simp [wrOKM, wrOK] at hs <;>
       simp only [Instr.effect, Option.some.injEq] at he <;>
       (try split at he) <;> (try simp only [Option.some.injEq, reduceCtorEq] at he) <;> subst he <;>
       refine ⟨fun j hj => ?_, fun j hj => ?_, rfl, rfl⟩ <;>
@@ -78,48 +78,20 @@ theorem exec_frameM {P : Polygon} {W : ℕ} {B : ℕ → Bool} {s : Stmt} {c c' 
          · subst hh; simp_all
          · rfl)
   | seq _ _ ih₁ ih₂ =>
-    simp only [wrM, Bool.and_eq_true] at hs
+    simp [wrM] at hs
     exact (ih₁ hs.1).trans (ih₂ hs.2)
   | ifLtN_true _ _ ih =>
-    simp only [wrM, Bool.and_eq_true] at hs; exact ih hs.1
+    simp [wrM] at hs; exact ih hs.1
   | ifLtN_false _ _ ih =>
-    simp only [wrM, Bool.and_eq_true] at hs; exact ih hs.2
+    simp [wrM] at hs; exact ih hs.2
   | ifLtR_true _ _ ih =>
-    simp only [wrM, Bool.and_eq_true] at hs; exact ih hs.1
+    simp [wrM] at hs; exact ih hs.1
   | ifLtR_false _ _ ih =>
-    simp only [wrM, Bool.and_eq_true] at hs; exact ih hs.2
+    simp [wrM] at hs; exact ih hs.2
   | whileLtN_false _ _ => exact FrameM.refl B _
   | whileLtN_true _ _ _ ih₁ ih₂ => exact (ih₁ hs).trans (ih₂ hs)
   | whileLtR_false _ _ => exact FrameM.refl B _
   | whileLtR_true _ _ _ ih₁ ih₂ => exact (ih₁ hs).trans (ih₂ hs)
-
-/-- A write set without stores allows stores. -/
-theorem wrM_of_wr {B : ℕ → Bool} {s : Stmt} (h : wr B s = true) : wrM B s = true := by
-  induction s with
-  | skip => rfl
-  | instr i => simp only [wr] at h; simp only [wrM]; cases i <;> simp_all [wrOK, wrOKM]
-  | seq s t ihs iht =>
-    simp only [wr, Bool.and_eq_true] at h; simp only [wrM, ihs h.1, iht h.2, Bool.and_self]
-  | ifLtN a b s t ihs iht =>
-    simp only [wr, Bool.and_eq_true] at h; simp only [wrM, ihs h.1, iht h.2, Bool.and_self]
-  | ifLtR a b s t ihs iht =>
-    simp only [wr, Bool.and_eq_true] at h; simp only [wrM, ihs h.1, iht h.2, Bool.and_self]
-  | whileLtN a b s ih => simp only [wr] at h; simp only [wrM, ih h]
-  | whileLtR a b s ih => simp only [wr] at h; simp only [wrM, ih h]
-
-theorem wrM_mono {B B' : ℕ → Bool} (hB : ∀ r, B r = true → B' r = true) {s : Stmt}
-    (h : wrM B s = true) : wrM B' s = true := by
-  induction s with
-  | skip => rfl
-  | instr i => simp only [wrM] at h ⊢; cases i <;> simp_all [wrOK, wrOKM]
-  | seq s t ihs iht =>
-    simp only [wrM, Bool.and_eq_true] at h; simp only [wrM, ihs h.1, iht h.2, Bool.and_self]
-  | ifLtN a b s t ihs iht =>
-    simp only [wrM, Bool.and_eq_true] at h; simp only [wrM, ihs h.1, iht h.2, Bool.and_self]
-  | ifLtR a b s t ihs iht =>
-    simp only [wrM, Bool.and_eq_true] at h; simp only [wrM, ihs h.1, iht h.2, Bool.and_self]
-  | whileLtN a b s ih => simp only [wrM] at h; simp only [wrM, ih h]
-  | whileLtR a b s ih => simp only [wrM] at h; simp only [wrM, ih h]
 
 section exec
 
@@ -143,7 +115,7 @@ theorem curS_exec (d : Config) (hw : WordsBounded W d) {c T : ℕ} (hc : d.nmem 
   have w₀ := x₀.wb_right
   obtain ⟨d₁, k₁, x₁, hk₁, e₁, g₁, p₁, fr₁, m₁, -, -, -, a₁⟩ := loadRec_exec (P := P) d₀ w₀
     (src := 43110) (ad := 43111) (o := 42110) (c := c) (T := T)
-    (by rw [hd₀]; simp [hc]) (by rw [hd₀]; simp [hT]) (by rw [hd₀]; simp [h1])
+    (by grind) (by grind) (by grind)
     (by norm_num) (by norm_num) (by norm_num) (by omega) (by norm_num) (by norm_num)
   have w₁ := x₁.wb_right
   have o₁ : d₁.nreg 42102 = 1 := by
@@ -162,18 +134,10 @@ theorem curS_exec (d : Config) (hw : WordsBounded W d) {c T : ℕ} (hc : d.nmem 
       k₂ = 3 ∧ d₂.nreg 43113 = d.nmem (T + 4 * c + 3) ∧
       d₂.nreg 43114 = d.nmem (T + 4 * c + 3) + 1 ∧
       (∀ r, r ≠ 43111 → r ≠ 43113 → r ≠ 43114 → d₂.nreg r = d₁.nreg r) := by
-    exec_block
-    · rw [a₁, o₁]; omega
-    · config_simp; rw [a₁, o₁, o₁', mm₁]; exact hxW
-    · refine ⟨rfl, ?_, ?_, fun r r1 r2 r3 => ?_⟩ <;> config_simp
-      · rw [a₁, o₁, mm₁]
-      · rw [a₁, o₁, o₁', mm₁]
-      · simp (disch := omega) only [upd_other]
+    exec_block_grind
   obtain ⟨b3, b4, g₂⟩ := v₂
   refine ⟨d₂, _, .seq x₀ (.seq x₁ x₂), by omega, ?_, ?_, ?_, b3, b4⟩
-  · rw [g₂ _ (by norm_num) (by norm_num) (by norm_num), e₁, hd₀]
-  · rw [g₂ _ (by norm_num) (by norm_num) (by norm_num), g₁, hd₀]
-  · rw [g₂ _ (by norm_num) (by norm_num) (by norm_num), p₁, hd₀]
+  all_goals simp_all
 
 
 theorem wr_topS (dst : ℕ) : wr (fun r => decide (r = dst ∨ r = 43116)) (topS dst) = true := by
@@ -191,15 +155,11 @@ theorem topS_exec (d : Config) (hw : WordsBounded W d) {dst : ℕ} (h0 : d.nreg 
     exact ⟨d', k, x, hk, hv, exec_frameB x (wr_topS dst)⟩
   unfold topS
   by_cases hs : d.nreg 43101 = 0
-  · refine spec_ifLtN_false (by rw [h0, hs]; omega) (spec_instr (Exec.constN hw _ _ (by
+  · refine spec_ifLtN_false (by omega) (spec_instr (Exec.constN hw _ _ (by
       have := hw.1 43010; omega)) fun _ => ⟨by omega, ?_⟩)
     simp [hs]
-  · refine spec_ifLtN_true (by rw [h0]; omega) ?_
-    exec_block
-    · exact hSW
-    · refine ⟨by omega, ?_⟩
-      config_simp
-      rw [ite_eq_right hs, h1]
+  · refine spec_ifLtN_true (by omega) ?_
+    exec_block_grind
 
 /-- Five consecutive words written at `b`. -/
 def wr5 (m : ℕ → ℕ) (b v0 v1 v2 v3 v4 : ℕ) (a : ℕ) : ℕ :=
@@ -232,7 +192,7 @@ theorem chordS_exec (d : Config) (hw : WordsBounded W d) {x B CT : ℕ} (hx : d.
     | (config_simp; simp (config := { failIfUnchanged := false }) only [hx, hB, hCT, h1]; omega)
     | skip
   by_cases hp : d.nreg 42112 < 1
-  · refine spec_ifLtN_true (by config_simp; rw [h1]; exact hp) ?_
+  · refine spec_ifLtN_true (by config_omega) ?_
     exec_block
     all_goals first
       | (config_simp; simp (config := { failIfUnchanged := false }) only [hx, hB, hCT, h1]; omega)
@@ -242,17 +202,17 @@ theorem chordS_exec (d : Config) (hw : WordsBounded W d) {x B CT : ℕ} (hx : d.
     funext a
     simp only [hx, hB, hCT, h1, ite_eq_left hp, upd_apply, wr5]
     by_cases e0 : a = CT + 5 * x
-    · subst e0; ifs_omega; congr 1; omega
+    · grind
     by_cases e1 : a = CT + 5 * x + 1
-    · subst e1; ifs_omega; congr 1; omega
+    · grind
     by_cases e2 : a = CT + 5 * x + 2
-    · subst e2; ifs_omega; congr 1; omega
+    · grind
     by_cases e3 : a = CT + 5 * x + 3
     · subst e3; ifs_omega
     by_cases e4 : a = CT + 5 * x + 4
     · subst e4; ifs_omega
     ifs_omega
-  · refine spec_ifLtN_false (by config_simp; rw [h1]; exact hp) ?_
+  · refine spec_ifLtN_false (by config_omega) ?_
     exec_block
     all_goals first
       | (config_simp; simp (config := { failIfUnchanged := false }) only [hx, hB, hCT, h1]; omega)
@@ -262,11 +222,11 @@ theorem chordS_exec (d : Config) (hw : WordsBounded W d) {x B CT : ℕ} (hx : d.
     funext a
     simp only [hx, hB, hCT, h1, ite_eq_right hp, upd_apply, wr5]
     by_cases e0 : a = CT + 5 * x
-    · subst e0; ifs_omega; congr 1; omega
+    · grind
     by_cases e1 : a = CT + 5 * x + 1
-    · subst e1; ifs_omega; congr 1; omega
+    · grind
     by_cases e2 : a = CT + 5 * x + 2
-    · subst e2; ifs_omega; congr 1; omega
+    · grind
     by_cases e3 : a = CT + 5 * x + 3
     · subst e3; ifs_omega
     by_cases e4 : a = CT + 5 * x + 4
@@ -300,14 +260,14 @@ theorem stepS_exec (d : Config) (hw : WordsBounded W d) {x B CT ST : ℕ} (hx : 
     obtain ⟨d₁, k₁, x₁, hk₁, m₁, f₁⟩ := chordS_exec (P := P) d hw hx hB hCT h1 hBW hCW
     have w₁ := x₁.wb_right
     have r₁ : ∀ r, (r < 43130 ∨ 43135 ≤ r) → d₁.nreg r = d.nreg r := fun r hr =>
-      f₁.1 r (by simp only [decide_eq_false_iff_not]; omega)
+      f₁.1 r (by simp; omega)
     unfold pushS
     refine spec_seq ⟨d₁, k₁, x₁, ?_⟩
     exec_block
-    · rw [r₁ _ (by norm_num), r₁ _ (by norm_num), hST]; exact hSW
-    · config_simp; rw [r₁ _ (by norm_num), r₁ _ (by norm_num), h1]; exact hsW
+    · simp_all
+    · simp_all
     · refine ⟨by omega, ?_, ?_⟩ <;> config_simp
-      · rw [r₁ _ (by norm_num), r₁ _ (by norm_num), h1]
+      · simp_all
       · rw [r₁ _ (by norm_num), r₁ _ (by norm_num), r₁ _ (by norm_num), hST, m₁]; rfl
   unfold stepS
   by_cases a1 : d.nreg 43115 < d.nreg 43114

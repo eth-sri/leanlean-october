@@ -60,14 +60,7 @@ theorem fuseList_set {S₁ S₂ : Set (Set Point)} {L₀ L₁ : List (ℕ × ℕ
       ← shots_eq_of J hC.1 hC.2, shots_union, ← e₀, ← e₁]
     ext c
     simp only [Set.mem_union, Set.mem_ofPred_eq]
-    constructor
-    · rintro ⟨x, hx, rfl⟩
-      rcases List.mem_append.1 ((hD x).1 hx) with h | h
-      · exact Or.inl ⟨x, h, rfl⟩
-      · exact Or.inr ⟨x, h, rfl⟩
-    · rintro (⟨x, h, rfl⟩ | ⟨x, h, rfl⟩)
-      · exact ⟨x, (hD x).2 (List.mem_append_left _ h), rfl⟩
-      · exact ⟨x, (hD x).2 (List.mem_append_right _ h), rfl⟩
+    grind
   · rcases List.mem_append.1 ((hD x).1 hx) with h | h
     · exact a₀ x h
     · exact a₁ x h
@@ -86,16 +79,16 @@ theorem fuseList_ok (hP : J.P.Simple) (hQ : DistinctHeights Q) (hgen : SharedGen
   obtain ⟨hset, hatt⟩ := fuseList_set J Q hA hC hD
   have hadm := FuseDeg.fuse_adm J hgen hS₁.2.1 hS₂.2.1
   have hmemF : ∀ x ∈ D, (recOf x).toSet (chainModel J.whole) Q ∈ (chainModel J.whole).Adm :=
-    fun x hx => hadm (by rw [← hset]; exact ⟨x, hx, rfl⟩)
+    fun x hx => hadm (by grind)
   refine ⟨⟨⟨?_, ?_, ?_⟩, ?_, fun x hx => (hatt x hx).1, fun x hx => (hatt x hx).2⟩, hset, ?_⟩
   · have : {c | ∃ x ∈ D, c = (recOf x).toSet (chainModel J.whole) Q} =
         (fun x => (recOf x).toSet (chainModel J.whole) Q) '' {x | x ∈ D} := by
       ext c; simp only [Set.mem_ofPred_eq, Set.mem_image]
       constructor
-      · rintro ⟨x, hx, rfl⟩; exact ⟨x, hx, rfl⟩
-      · rintro ⟨x, hx, rfl⟩; exact ⟨x, hx, rfl⟩
+      · grind
+      · grind
     rw [this]; exact (D.finite_toSet).image _
-  · rintro c ⟨x, hx, rfl⟩; exact hmemF x hx
+  · simp_all
   · rintro c ⟨x, hx, rfl⟩
     exact ⟨x.1, (hatt x hx).2, _, _, rfl⟩
   · refine hnd.map_on fun x hx y hy he => ?_

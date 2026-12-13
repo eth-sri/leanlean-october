@@ -58,16 +58,7 @@ theorem pos_eq_vertex (hP : C.P.Simple) (β : Bool) {p : ℕ} (hp : p < (C.sideW
   rcases C.sideWalk_pos_cases β hp ht with (hp5 | ⟨rfl, htp⟩) | ⟨i, hi, rfl, hit⟩
   · exfalso
     interval_cases p
-    · rw [h0] at h; have := congrArg Prod.snd h; simp only at this
-      have := (abs_le.1 hb.2).2; linarith
-    · rw [h1] at h; have := congrArg Prod.fst h; simp only at this
-      have := (abs_le.1 hb.1).1; linarith
-    · rw [h2] at h; have := congrArg Prod.snd h; simp only at this
-      have := (abs_le.1 hb.2).1; linarith
-    · rw [h3] at h; have := congrArg Prod.fst h; simp only at this
-      have := (abs_le.1 hb.1).2; linarith
-    · rw [h4] at h; have := congrArg Prod.snd h; simp only at this
-      have := (abs_le.1 hb.2).2; linarith
+    all_goals try (grind)
     · rw [h5] at h; have := congrArg Prod.snd h; simp only at this
       nlinarith
   · exfalso
@@ -75,10 +66,7 @@ theorem pos_eq_vertex (hP : C.P.Simple) (β : Bool) {p : ℕ} (hp : p < (C.sideW
     nlinarith
   · rcases ht.lt_or_eq with htp | rfl
     · exfalso
-      have hi2 : i < 2 * C.m := by
-        rcases lt_or_eq_of_le hi with h' | h'
-        · exact h'
-        · exact absurd (hit h') htp.ne'
+      have hi2 : i < 2 * C.m := by grind
       rw [C.sidePt_tour β hi2] at h
       unfold Chain.sideTour at h
       rcases C.sideTour_step β i with hs | hs
@@ -103,8 +91,7 @@ theorem vertex0_arith {m b i : ℕ} (hm : 0 < m) (hb : b ≤ 2 * m) (hi : i ≤ 
       ((0 + 2 * m - b) % (2 * m) = 0 ∧
         (i + 6 + (2 * m + 7) - (6 + (0 + 2 * m - b) % (2 * m))) % (2 * m + 7) = 2 * m) := by
   obtain ⟨q, hq⟩ := Nat.dvd_of_mod_eq_zero h
-  have hq2 : q ≤ 2 := by
-    by_contra hc; push Not at hc; nlinarith
+  have hq2 : q ≤ 2 := by nlinarith
   have hτ : (0 + 2 * m - b) % (2 * m) = if b = 0 then 0 else 2 * m - b := by
     split_ifs with hb0
     · subst hb0; simp
@@ -126,12 +113,11 @@ theorem off_vertex0 (hP : C.P.Simple) {p : ℕ} (hp : p < (chainModel C).W.n) {t
   obtain ⟨rfl, i, hi, rfl, hidx⟩ := pos_eq_vertex C hP C.sideBeta hp ht ht1 (Nat.zero_le _) h
   have hn := cm_n C
   have hτ := tpos_lt C 0
-  have hm := C.two_m_pos
-  rw [off_key' (by rw [hn]; omega) hp le_rfl zero_lt_one, add_zero]
+  rw [off_key' (by omega) hp le_rfl zero_lt_one, add_zero]
   have h0 : (bS C + i) % (2 * C.m) = 0 := by
     rw [Chain.sideIdx_eq] at hidx
     unfold Chain.sideE at hidx
-    have := Nat.mod_lt (C.sideS C.sideBeta + i) hm
+    have := Nat.mod_lt (C.sideS C.sideBeta + i) C.two_m_pos
     split_ifs at hidx
     · exact hidx
     · omega
@@ -140,8 +126,7 @@ theorem off_vertex0 (hP : C.P.Simple) {p : ℕ} (hp : p < (chainModel C).W.n) {t
   rw [hn]
   unfold tpos
   rcases this with h | ⟨h1, h2⟩
-  · left; rw [h]; simp
-  · right; exact ⟨h1, by rw [h2]; push_cast; ring⟩
+  all_goals simp_all
 
 end Vertex
 
@@ -165,7 +150,7 @@ def F₂plus (S₂ : Set (Set Point)) : Set (Set Point) := J.fusion ∅ S₂ ∪
 theorem topChords₂_subset_chords : topChords₂ J ⊆ J.whole.chords := by
   rintro d ⟨σ, hσ, hfree, rfl⟩
   have := J.right.topIdx_le
-  exact ⟨_, σ, by simp only [Merge.Junction.whole_m, Merge.Junction.right_m] at this ⊢; omega,
+  exact ⟨_, σ, by simp [Merge.Junction.whole_m, Merge.Junction.right_m] at this ⊢; omega,
     hσ, hfree, rfl⟩
 
 theorem F₂plus_subset {S₂ : Set (Set Point)} (hS₂ : S₂ ⊆ Merge.augChords J.right) :
@@ -187,8 +172,7 @@ theorem augChords_nest {C : Chain} {e e' : Set Point} (he : e ∈ Merge.augChord
     ⟨rfl, by simp only; linarith, by simp only; linarith⟩
   rcases Chain.hchordIn_inter hh hh' hp (h hp) with ⟨rfl, rfl, rfl⟩ | ⟨h1, -⟩
   · rfl
-  · exfalso
-    rcases h1 with h1 | h1 <;> have := congrArg Prod.fst h1 <;> simp only at this <;> linarith
+  · grind
 
 /-- **Endpoints of the chords of `S₂`** other than the shared vertex lie on chords of the fusion
 inside them. -/

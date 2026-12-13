@@ -98,11 +98,7 @@ theorem cutK0_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) 
       c'.nmem (p + 1) = 0 ∧ (∀ a, a < p → c'.nmem a = c.nmem a) ∧
       (∀ x, x ≠ 140000 → c'.nreg x = c.nreg x) := by
   unfold cutK0
-  exec_block
-  all_goals first | (config_simp; rw [h00, h03]; omega) | skip
-  refine ⟨rfl, ?_, ?_, ?_, fun a ha => ?_, fun x hx => ?_⟩
-  all_goals simp only [upd, Config.nreg_mk, Config.nmem_mk, h00, h03, h06]
-  all_goals first | (split_ifs <;> first | rfl | omega) | skip
+  exec_block_grind
 
 theorem cutK1_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) {p en : ℕ}
     (h00 : c.nreg 140000 = p) (h03 : c.nreg 140003 = 1) (h55 : c.nreg 150055 = en)
@@ -112,12 +108,7 @@ theorem cutK1_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) 
       (∀ a, a < p → c'.nmem a = c.nmem a) ∧
       (∀ x, x ≠ 140000 → x ≠ 140004 → x ≠ 140005 → c'.nreg x = c.nreg x) := by
   unfold cutK1
-  exec_block
-  all_goals first | (config_simp; rw [h00, h03]; omega) | (config_simp; rw [h55, h03]; omega) |
-    skip
-  refine ⟨rfl, ?_, ?_, ?_, fun a ha => ?_, fun x h1 h2 h3 => ?_⟩
-  all_goals simp only [upd, Config.nreg_mk, Config.nmem_mk, h00, h03, h55]
-  all_goals first | (split_ifs <;> first | rfl | omega) | skip
+  exec_block_grind
 
 /-! ## The contract of `cutEmit` -/
 
@@ -142,7 +133,7 @@ theorem recOK_append {m₀ mem mem' : ℕ → ℕ} {L : ℕ} {ps : List Pc} {pc 
       mem' (L + 1 + 7 * ps.length + 6) = m₀ (pc.entry + 1)) :
     RecOK m₀ mem' L (ps ++ [pc]) := by
   intro i hi
-  simp only [List.length_append, List.length_singleton] at hi
+  simp [List.length_append, List.length_singleton] at hi
   rcases (show i < ps.length ∨ i = ps.length by omega) with hlt | rfl
   · rw [List.getElem_append_left hlt]
     obtain ⟨a0, a1, a2, a3, a4, a56⟩ := hold i hlt
@@ -150,10 +141,8 @@ theorem recOK_append {m₀ mem mem' : ℕ → ℕ} {L : ℕ} {ps : List Pc} {pc 
       by rw [hsame _ (by omega)]; exact a2, by rw [hsame _ (by omega)]; exact a3,
       by rw [hsame _ (by omega)]; exact a4, fun hk => ?_⟩
     obtain ⟨b5, b6⟩ := a56 hk
-    exact ⟨by rw [hsame _ (by omega)]; exact b5, by rw [hsame _ (by omega)]; exact b6⟩
-  · rw [List.getElem_append_right (le_refl _)]
-    simp only [Nat.sub_self, List.getElem_cons_zero]
-    exact ⟨h0, h1, h2, h3, h4, h56⟩
+    grind
+  · simp_all
 
 /-- **The contract of the arc-cutter's `emit`.** -/
 theorem cutEmit_ok (S : SEnv O P C H Hh h γ m₀ A₀ W) (Nmax : ℕ) :
@@ -179,8 +168,7 @@ theorem cutEmit_ok (S : SEnv O P C H Hh h γ m₀ A₀ W) (Nmax : ℕ) :
       obtain ⟨c₁, k₁, e₁, hk₁, q00, q0, q1, q2, q3, q4, qm, qr⟩ := cutStore_exec (P := P) c hw hp h1
         (by omega)
       have w₁ := e₁.wb_right
-      have b03 : c₁.nreg 140003 = 1 := by rw [qr _ (by omega), h1]
-      -- the handles
+      have b03 : c₁.nreg 140003 = 1 := by simp_all
       obtain ⟨c₂, k₂, e₂, hk₂, q20, q5, q6, qm₂, qr₂⟩ : ∃ c₂ k₂, Exec P W
           (.ifLtN 150054 140003 cutK0 cutK1) c₁ c₂ k₂ ∧ k₂ ≤ 9 ∧ c₂.nreg 140000 = p + 7 ∧
           (pc.kind = 1 → c₂.nmem (p + 5) = m₀ pc.entry ∧ c₂.nmem (p + 6) = m₀ (pc.entry + 1)) ∧
@@ -201,39 +189,33 @@ theorem cutEmit_ok (S : SEnv O P C H Hh h γ m₀ A₀ W) (Nmax : ℕ) :
             (by rw [qr _ (by omega)]; exact (r55 hk1).1) (by omega) (by omega)
           refine ⟨c₂, _, .ifLtN_false t e₂, by omega, by rw [a0], fun _ => ⟨?_, ?_⟩, trivial,
             am, ar⟩
-          · rw [a5, qm _ (by omega), hm _ (by omega)]
-          · rw [a6, qm _ (by omega), hm _ (by omega)]
+          all_goals grind
       have w₂ := e₂.wb_right
-      have b02 : c₂.nreg 140002 = ps.length := by
-        rw [qr₂ _ (by omega) (by omega) (by omega), qr _ (by omega), hc]
-      have b03' : c₂.nreg 140003 = 1 := by rw [qr₂ _ (by omega) (by omega) (by omega), b03]
-      have e₃ := Exec.addN (P := P) w₂ 140002 140002 140003 (by rw [b02, b03']; omega)
+      have b02 : c₂.nreg 140002 = ps.length := by simp_all
+      have b03' : c₂.nreg 140003 = 1 := by simp_all
+      have e₃ := Exec.addN (P := P) w₂ 140002 140002 140003 (by omega)
       set c₃ := ({ c₂ with nreg := upd c₂.nreg 140002 (c₂.nreg 140002 + c₂.nreg 140003) } :
         Config) with hc₃
       have g₃ : ∀ x, x ≠ 140000 → x ≠ 140002 → x ≠ 140004 → x ≠ 140005 →
           c₃.nreg x = c.nreg x := fun x h1 h2 h3 h4 => by
-        simp only [hc₃, upd]; rw [ite_eq_right h2, qr₂ x h1 h3 h4, qr x h1]
+        simp [hc₃, upd]; rw [ite_eq_right h2, qr₂ x h1 h3 h4, qr x h1]
       have mem3 : ∀ a, a < p → c₃.nmem a = c.nmem a := fun a ha => by
         show c₂.nmem a = c.nmem a; rw [qm₂ a (by omega), qm a ha]
       refine ⟨c₃, _, .ifLtN_true t₀ (.seq e₁ (.seq e₂ e₃)), by omega, ⟨?_, ?_, ?_, ?_, ?_, hLW,
         fun a ha => by rw [mem3 a (by omega)]; exact hm a ha, ?_, ?_, ?_⟩, fun r hr => ?_,
         fun a ha => mem3 a (by omega)⟩
       · rw [g₃ _ (by decide) (by decide) (by decide) (by decide)]; exact hA
-      · rw [g₃ _ (by omega) (by omega) (by omega) (by omega)]; exact hB
-      · rw [g₃ _ (by omega) (by omega) (by omega) (by omega)]; exact h1
-      · rw [g₃ _ (by omega) (by omega) (by omega) (by omega)]; exact h0
-      · rw [g₃ _ (by omega) (by omega) (by omega) (by omega)]; exact hL
-      · simp only [hc₃, upd]
-        rw [ite_eq_right (by omega), q20, List.length_append, List.length_singleton,
-          min_eq_left (by omega)]
-        omega
-      · simp only [hc₃, upd, ↓reduceIte]
-        rw [b02, b03', List.length_append, List.length_singleton, min_eq_left (by omega)]
+      · simp_all
+      · simp_all
+      · simp_all
+      · simp_all
+      · grind
+      · simp_all
       · rw [List.take_of_length_le (by simp; omega)]
         refine recOK_append hrec (fun a ha => mem3 a ha) ?_ ?_ ?_ ?_ ?_ ?_
-        · show c₂.nmem p = _; rw [qm₂ _ (by omega), q0, r50]
-        · show c₂.nmem (p + 1) = _; rw [qm₂ _ (by omega), q1, r51]
-        · show c₂.nmem (p + 2) = _; rw [qm₂ _ (by omega), q2, r52]
+        · simp_all
+        · simp_all
+        · simp_all
         · show c₂.nmem (p + 3) = _; rw [qm₂ _ (by omega), q3, r53]
         · show c₂.nmem (p + 4) = _; rw [qm₂ _ (by omega), q4, r54]
         · intro hk; exact q5 hk

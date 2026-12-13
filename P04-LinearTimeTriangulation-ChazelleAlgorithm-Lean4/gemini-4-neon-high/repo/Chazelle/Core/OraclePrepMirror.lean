@@ -38,7 +38,7 @@ theorem mod_le_two {x M : ℕ} (_hM : 0 < M) (hx : x ≤ 2 * M) :
   rcases Nat.lt_or_ge x (2 * M) with h | h
   · rcases mod_lt_two h with h' | h'
     · exact Or.inl h'
-    · exact Or.inr (Or.inl ⟨h'.1, h, h'.2⟩)
+    · omega
   · have : x = 2 * M := by omega
     subst this
     exact Or.inr (Or.inr ⟨rfl, by rw [Nat.mul_mod_left]⟩)
@@ -82,8 +82,7 @@ theorem vaIdx_succ_ne {w : ℕ} (h6 : 6 ≤ w) (h7 : w < 2 * C.m + 6) :
   obtain ⟨k, k', hk, hk', hkk⟩ : ∃ k k', sideE C.m ((S + i) % (2 * C.m)) = k ∧
       sideE C.m ((S + (i + 1)) % (2 * C.m)) = k' ∧ (k' = k + 1 ∨ k = k' + 1) := by
     refine ⟨_, _, rfl, rfl, ?_⟩
-    have e1 : (S + (i + 1)) % (2 * C.m) = ((S + i) % (2 * C.m) + 1) % (2 * C.m) := by
-      rw [← Nat.add_assoc, Nat.add_mod (S + i) 1, Nat.mod_eq_of_lt (show 1 < 2 * C.m by omega)]
+    have e1 : (S + (i + 1)) % (2 * C.m) = ((S + i) % (2 * C.m) + 1) % (2 * C.m) := by grind
     rw [e1]
     have hX : (S + i) % (2 * C.m) < 2 * C.m := Nat.mod_lt _ (by omega)
     generalize (S + i) % (2 * C.m) = X at hX ⊢
@@ -140,20 +139,17 @@ theorem param_eq_zero_iff (hD : DistinctHeights C.P) {w hc : ℕ} (h6 : 6 ≤ w)
   · have hiff : ((if h + 1 = 0 ∨ h + 1 = vaIdx C w + 1 then 0 else h + 1) = 0) ↔
         h = vaIdx C w := by
       by_cases e : h = vaIdx C w
-      · rw [ite_eq_left (Or.inr (by rw [e]))]; simp [e]
-      · have : ¬(h + 1 = 0 ∨ h + 1 = vaIdx C w + 1) := by omega
-        rw [ite_eq_right this]; simp [e]
+      all_goals simp_all
     rw [hiff, param_of_ne C hD h6 h7, walk_vtx C h6 h7]
     have hne := walk_nonhoriz C hD h6 h7
     rw [walk_vtx C h6 h7] at hne
-    have hd : ((chainModel C).W.vtx ((w + 1) % (chainModel C).W.n)).2 -
-        (C.P.vtx (vaIdx C w)).2 ≠ 0 := sub_ne_zero.2 (Ne.symm hne)
+    have hd := sub_ne_zero.2 (Ne.symm hne)
     rw [div_eq_zero_iff, sub_eq_zero, or_iff_left hd]
     constructor
     · intro e
       by_contra hne'
       exact hD _ _ (by omega) (vaIdx_lt C w) hne' e
-    · intro e; rw [e]
+    · simp_all
 
 theorem key_eq_param (w hc : ℕ) :
     (chainModel C).key C.P ⟨w, hc⟩ = w + (chainModel C).param C.P ⟨w, hc⟩ := rfl
@@ -164,9 +160,7 @@ theorem floor_eq {w w2 : ℕ} {t t2 : ℝ} (ht : 0 ≤ t) (ht1 : t < 1) (ht2 : 0
   have b : (w : ℝ) < w2 + 1 := by linarith
   have a' : w2 < w + 1 := by exact_mod_cast a
   have b' : w < w2 + 1 := by exact_mod_cast b
-  have e : w2 = w := by omega
-  subst e
-  exact ⟨rfl, by linarith⟩
+  grind
 
 theorem nz_of_ne {w hc : ℕ} (h : nz C w hc ≠ 0) : nz C w hc = hc := by
   unfold nz at *; split_ifs at * with h' <;> first | exact absurd rfl h | rfl
@@ -199,8 +193,7 @@ theorem key_eq_iff (hD : DistinctHeights C.P) {w hc w2 hc2 : ℕ} (h6 : 6 ≤ w)
       obtain ⟨h2, rfl⟩ : ∃ h2, hc2 = h2 + 1 := ⟨hc2 - 1, by omega⟩
       rw [param_of_ne C hD h6 h7, param_of_ne C hD h6 h7] at ht
       have hne := walk_nonhoriz C hD h6 h7
-      have hd : ((chainModel C).W.vtx ((w2 + 1) % (chainModel C).W.n)).2 -
-          ((chainModel C).W.vtx w2).2 ≠ 0 := sub_ne_zero.2 (Ne.symm hne)
+      have hd := sub_ne_zero.2 (Ne.symm hne)
       rw [div_left_inj' hd, sub_left_inj] at ht
       by_contra hne'
       exact hD h2 h1 (by omega) (by omega) (fun e => hne' (by rw [e])) ht
@@ -255,16 +248,13 @@ theorem rev_idx {w : ℕ} (h6 : 6 ≤ w) (h7 : w < 2 * C.m + 6) :
   rw [e1, hi', show w + 1 - 6 = i + 1 by omega]
   -- the residues
   have hX := mod_lt_two (x := S + i) (M := M) (by omega)
-  have hY := mod_lt_two (x := S + i') (M := M) (by split_ifs at hi'M <;> omega)
+  have hY := mod_lt_two (x := S + i') (M := M) (by grind)
   have hR4 := mod_le_two (x := 4 * C.m - 2 * S) (M := M) (by omega) (by omega)
   rw [← hRdef] at hR4
   obtain ⟨X, hXd⟩ : ∃ X, (S + i) % M = X := ⟨_, rfl⟩
   obtain ⟨Y, hYd⟩ : ∃ Y, (S + i') % M = Y := ⟨_, rfl⟩
-  have hXY : Y = M - 1 - X := by
-    rw [hXd] at hX; rw [hYd] at hY
-    split_ifs at hi'M <;> rcases hX with ⟨a, b⟩ | ⟨a, b⟩ <;> rcases hY with ⟨c, d⟩ | ⟨c, d⟩ <;>
-      rcases hR4 with ⟨e, f⟩ | ⟨e, f, g⟩ | ⟨e, f⟩ <;> omega
-  have hXM : X < M := by rw [← hXd]; exact Nat.mod_lt _ (by omega)
+  have hXY : Y = M - 1 - X := by grind
+  have hXM : X < M := by omega
   have e2 : (S + (i + 1)) % M = (X + 1) % M := by
     rw [← Nat.add_assoc, Nat.add_mod, hXd, Nat.mod_eq_of_lt (show 1 < M by omega)]
   have e3 : (S + (i' + 1)) % M = (Y + 1) % M := by
@@ -323,12 +313,11 @@ theorem mir_key (hD : DistinctHeights C.P) {w hc : ℕ} (h6 : 6 ≤ w) (h7 : w <
       have := walk_nonhoriz C hD h6 h7.le
       rw [walk_vtx C h6 h7.le, walk_next C h6 h7] at this
       exact sub_ne_zero.2 (Ne.symm this)
-    have hba : a - b ≠ 0 := fun e => hab (by linarith)
+    have hba : a - b ≠ 0 := by grind
     set t := (chainModel C).param C.P ⟨w, h + 1⟩ with htdef
-    have hpt : (chainModel C).param C.P ⟨mirW1 C w, h + 1⟩ = 1 - t := by
-      rw [ht', ht]; field_simp; ring
+    have hpt : (chainModel C).param C.P ⟨mirW1 C w, h + 1⟩ = 1 - t := by grind
     have ht0 : t ≠ 0 := fun e => h0 ((param_eq_zero_iff C hD h6 h7.le hh).1 e)
-    have htp : 0 < t := lt_of_le_of_ne hp.1 (Ne.symm ht0)
+    have htp := lt_of_le_of_ne hp.1 (Ne.symm ht0)
     refine ⟨?_, by rw [hpt]; linarith [hp.2], by rw [hpt]; linarith, hh, hm1.1, hm1.2.le,
       fun _ => by rw [hpt]; linarith [hp.2]⟩
     rw [key_eq_param, key_eq_param, hpt, ← htdef]
@@ -392,7 +381,7 @@ theorem inI_iff (hD : DistinctHeights C.P) {w hc : ℕ} (hw : w < 2 * C.m + 7) (
         · right; refine ⟨?_, by exact_mod_cast b⟩
           exact_mod_cast (show rT C + 6 < w by omega)
     · have ht0 : t ≠ 0 := fun e => h0 ((param_eq_zero_iff C hD hin.1 hin.2.le hh).1 e)
-      have htp : 0 < t := lt_of_le_of_ne hp.1 (Ne.symm ht0)
+      have htp := lt_of_le_of_ne hp.1 (Ne.symm ht0)
       rw [ite_eq_right h0]
       simp only [hin, and_self, iff_true]
       have h6 : (6 : ℝ) ≤ w := by exact_mod_cast hin.1
@@ -412,13 +401,12 @@ theorem inI_iff (hD : DistinctHeights C.P) {w hc : ℕ} (hw : w < 2 * C.m + 7) (
     · have : (w : ℝ) + 1 ≤ 6 := by exact_mod_cast (show w + 1 ≤ 6 by omega)
       rintro (⟨a, -⟩ | ⟨a, -⟩)
       · linarith [hp.2]
-      · linarith [hp.2, (Nat.cast_nonneg (rT C) : (0 : ℝ) ≤ _)]
+      · linarith
     · have hw' : w = 2 * C.m + 6 := by omega
-      have : (2 * C.m + 6 : ℝ) = w := by rw [hw']; push_cast; ring
+      have : (2 * C.m + 6 : ℝ) = w := by simp_all
       have hRl : (rT C : ℝ) + 1 ≤ 2 * C.m := by exact_mod_cast hR
       rintro (⟨-, b⟩ | ⟨-, b⟩)
-      · linarith [hp.1]
-      · linarith [hp.1]
+      all_goals linarith [hp.1]
 
 end OracleQ
 

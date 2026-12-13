@@ -42,7 +42,7 @@ theorem LbInv.step {κ : ℕ → ℕ} {lo hi x pos j : ℕ} (hs : Sorted κ lo h
     (pos + 2 ^ j ≤ hi ∧ κ (pos + 2 ^ j - 1) < x → LbInv κ lo hi x (pos + 2 ^ j) j) ∧
     (¬ (pos + 2 ^ j ≤ hi ∧ κ (pos + 2 ^ j - 1) < x) → LbInv κ lo hi x pos j) := by
   have hp := Nat.one_le_two_pow (n := j)
-  have hpow : 2 ^ (j + 1) = 2 ^ j + 2 ^ j := by rw [pow_succ]; ring
+  have hpow : 2 ^ (j + 1) = 2 ^ j + 2 ^ j := by omega
   constructor
   · rintro ⟨h1, h2⟩
     refine ⟨by have := hI.lo_le; omega, h1, fun i hi1 hi2 => ?_, fun h => ?_⟩
@@ -64,7 +64,7 @@ theorem LbInv.final {κ : ℕ → ℕ} {lo hi x pos : ℕ} (hs : Sorted κ lo hi
     (∀ i, lo ≤ i → i < pos → κ i < x) ∧ (∀ i, pos ≤ i → i < hi → x ≤ κ i) := by
   refine ⟨hI.below, fun i hi1 hi2 => ?_⟩
   have := hI.above (by simp; omega)
-  simp only [pow_zero, Nat.add_sub_cancel] at this
+  simp [pow_zero] at this
   exact le_trans this (hs pos i (hI.lo_le) hi1 hi2)
 
 /-! ## Climb -/

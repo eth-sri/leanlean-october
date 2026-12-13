@@ -92,9 +92,8 @@ theorem wbStmt_exec {P : Polygon} {W : ℕ} {E : Env} {d : Dm} {S : St} {c : Con
   have k44 : c₁.nreg 90044 = d.b0 + d.oTmp := by rw [qr _ (by decide) (by decide), hC.bTmp]
   have k43 : c₁.nreg 90043 = d.b0 + d.oStk := by rw [qr _ (by decide) (by decide), hC.bStk]
   have k19 : c₁.nreg 90019 = 1 := by rw [qr _ (by decide) (by decide), hC.one]
-  have k100 : c₁.nreg 90100 = L.length := by rw [qr _ (by decide) (by decide), h100]
-  have k103 : c₁.nreg 90103 = d.b0 + d.oEx + d.D * X := by
-    rw [qr _ (by decide) (by decide), h103]
+  have k100 : c₁.nreg 90100 = L.length := by simp_all
+  have k103 : c₁.nreg 90103 = d.b0 + d.oEx + d.D * X := by simp_all
   obtain ⟨c', k, e, I', hx, hk⟩ := Exec.whileLtN_bounded (P := P) (a := 90101) (b := 90100)
     (body := wbBody) (WbI W d S X (top - 1) L c₁) (fun d' => L.length - d'.nreg 90101) 8
     (fun _ h => h.wb)
@@ -135,7 +134,7 @@ theorem wbStmt_exec {P : Polygon} {W : ℕ} {E : Env} {d : Dm} {S : St} {c : Con
             (fun u _ => ?_)
           · simp only [St.wb]
             by_cases hx' : x = X
-            · simp only [hx', true_and]
+            · simp [hx']
               by_cases hu : u = t
               · rw [ite_eq_left (by omega), ite_eq_left hu, hu]
               · rw [ite_eq_right hu]
@@ -153,7 +152,7 @@ theorem wbStmt_exec {P : Polygon} {W : ℕ} {E : Env} {d : Dm} {S : St} {c : Con
               · rw [ite_eq_right hu', ite_eq_right (by omega)]
         · intro r a1 a2 a3
           config_simp
-          simp only [upd, a1, a2, a3, ite_false]
+          simp [upd, a1, a2, a3]
           exact hr₂ r a1 a2 a3
         · intro a ha
           config_simp
@@ -208,16 +207,16 @@ theorem tailStmt_exec {P : Polygon} {W : ℕ} {E : Env} {d : Dm} {S : St} {c : C
   · config_simp; rw [hC.bWt, h64]; omega
   · config_simp; rw [hC.bLive, h62]; omega
   · omega
-  · config_simp; rw [h108, h100]; omega
+  · config_omega
   · refine ⟨rfl, ?_, ?_, ?_, fun r a1 a2 a3 a4 => by simp [upd, a1, a2, a3, a4], ?_⟩ <;>
       config_simp
     · rw [hC.bDeg, h64, hC.bWt, hC.bLive, h62, h100, h78]
       exact ((henc.set_deg hX len).set_wt hX μ).set_live hcc 0
-    · rw [h108, h100]
+    · omega
     · rw [hC.one]
     · intro a ha
       rw [hC.bDeg, h64, hC.bWt, hC.bLive, h62]
-      simp only [upd]
+      simp [upd]
       rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
 
 /-! ## The ring -/
@@ -241,8 +240,8 @@ theorem unlinkS_exec {P : Polygon} {W : ℕ} {E : Env} {d : Dm} {S : St} {c : Co
       (∀ a, (a < d.b0 + d.oNxt ∨ d.b0 + d.oEg ≤ a) → c'.nmem a = c.nmem a) := by
   have hb := hD.base
   obtain ⟨y1, y2, y3, y4, y5, y6, y7, y8, y9, y10, y11, y12, y13, y14, y15⟩ := d.lay
-  have ep : c.nmem (d.b0 + d.oPrv + j) = S.prv j := henc.prv j hjA
-  have en : c.nmem (d.b0 + d.oNxt + j) = S.nxt j := henc.nxt j hjA
+  have ep := henc.prv j hjA
+  have en := henc.nxt j hjA
   unfold unlinkS
   exec_block
   · rw [hC.bPrv, hj]; omega
@@ -255,7 +254,7 @@ theorem unlinkS_exec {P : Polygon} {W : ℕ} {E : Env} {d : Dm} {S : St} {c : Co
       exact (henc.set_nxt hp (S.nxt j)).set_prv hn (S.prv j)
     · intro a ha
       rw [hC.bPrv, hC.bNxt, hj, ep, en]
-      simp only [upd]
+      simp [upd]
       rw [ite_eq_right (by omega), ite_eq_right (by omega)]
 
 /-- Decrement the count at position `r rn`. -/
@@ -271,7 +270,7 @@ theorem decS_exec {P : Polygon} {W : ℕ} {E : Env} {d : Dm} {S : St} {c : Confi
       (∀ a, (a < d.b0 + d.oCnt ∨ d.b0 + d.oNxt ≤ a) → c'.nmem a = c.nmem a) := by
   have hb := hD.base
   obtain ⟨y1, y2, y3, y4, y5, y6, y7, y8, y9, y10, y11, y12, y13, y14, y15⟩ := d.lay
-  have ec : c.nmem (d.b0 + d.oCnt + j) = S.cnt j := henc.cnt j hjA
+  have ec := henc.cnt j hjA
   unfold decS
   exec_block
   · rw [hC.bCnt, hj]; omega
@@ -298,7 +297,7 @@ theorem optUnl_exec {P : Polygon} {W : ℕ} {E : Env} {d : Dm} {S : St} {c : Con
     exact ⟨c, _, .ifLtN_true (by rw [hbit, hC.one]; decide) (.skip hw), by omega, henc,
       fun _ _ _ _ => rfl, fun _ _ => rfl⟩
   | true =>
-    obtain ⟨c', k, e, hk, h1, h2, h3⟩ := unlinkS_exec (P := P) hw hC henc hD h5 h6 h7 hj hjA hp hn
+    obtain ⟨c', k, e, hk, h1, h2, h3⟩ := unlinkS_exec hw hC henc hD h5 h6 h7 hj hjA hp hn
     exact ⟨c', _, .ifLtN_false (by rw [hbit, hC.one]; decide) e, by omega, h1, h2, h3⟩
 
 /-- Unlink the dying positions and decrement the counts. -/
@@ -311,17 +310,15 @@ def St.rg (S : St) (n1 n2 : ℕ) : St :=
   let S3 := (S.optUnl (decide (S.cnt n1 = 1)) n1).optUnl (decide (S.cnt n2 = 1)) n2
   { S3 with cnt := Function.update (Function.update S.cnt n1 (S.cnt n1 - 1)) n2 (S.cnt n2 - 1) }
 
-theorem optUnl_cnt (S : St) (b : Bool) (j : ℕ) : (S.optUnl b j).cnt = S.cnt := by
-  unfold St.optUnl; split_ifs <;> rfl
+theorem optUnl_cnt (S : St) (b : Bool) (j : ℕ) : (S.optUnl b j).cnt = S.cnt := by grind [St.optUnl]
 
 theorem optUnl_bound {S : St} {A : ℕ} (b : Bool) {j j' : ℕ} (hn : S.nxt j < A) (hp : S.prv j < A)
     (hn' : S.nxt j' < A) (hp' : S.prv j' < A) :
     (S.optUnl b j).nxt j' < A ∧ (S.optUnl b j).prv j' < A := by
   unfold St.optUnl St.unl
   split_ifs
-  · simp only [Function.update_apply]
-    constructor <;> split_ifs <;> assumption
-  · exact ⟨hn', hp'⟩
+  · grind
+  · omega
 
 theorem ringStmt_exec {P : Polygon} {W : ℕ} {E : Env} {d : Dm} {S : St} {c : Config}
     (hw : WordsBounded W c) (hC : Cst c E d) (henc : Enc c.nmem d S) (hD : DimOK E d W)
@@ -357,11 +354,9 @@ theorem ringStmt_exec {P : Polygon} {W : ℕ} {E : Env} {d : Dm} {S : St} {c : C
   · refine E₄.st_congr (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl)
       (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ _ _ => rfl) (fun j _ => ?_)
       (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl)
-    simp only [St.rg, optUnl_cnt, Function.update_apply, ite_eq_right (Ne.symm hne)]
-  · intro r a1 a2 a3
-    rw [r₄ r a1 a2, r₃ r a1 a2, r₂ r a1 a2 a3, r₁ r a1 a2 a3]
-  · intro a ha
-    rw [m₄ a (by omega), m₃ a (by omega), m₂ a (by omega), m₁ a (by omega)]
+    simp [St.rg, optUnl_cnt, Function.update_apply, ite_eq_right (Ne.symm hne)]
+  · simp_all
+  · grind
 
 end
 

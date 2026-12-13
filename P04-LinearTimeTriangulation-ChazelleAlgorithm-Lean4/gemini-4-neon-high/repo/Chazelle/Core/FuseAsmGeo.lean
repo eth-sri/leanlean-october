@@ -29,18 +29,17 @@ theorem sideE_succ_m {m : ℕ} (hm : 1 ≤ m) : sideE m ((m + 1) % (2 * m)) = m 
   unfold sideE
   rcases Nat.lt_or_ge (m + 1) (2 * m) with h | h
   · rw [Nat.mod_eq_of_lt h, ite_eq_right (by omega)]; omega
-  · have : m = 1 := by omega
-    subst this; simp
+  · grind
 
 /-- The walk vertex after the shared vertex in the walk of `C₁` is `u`. -/
 theorem left_next : (chainModel J.left).W.vtx (6 + tpos J.left J.m₁ + 1) = sharedU J := by
   have hn := cm_n J.left
   have hτ := tpos_lt J.left J.m₁
   have := walk_tour J.left J.m₁ 1 (by omega)
-  rw [Nat.mod_eq_of_lt (by rw [hn]; omega)] at this
+  rw [Nat.mod_eq_of_lt (by omega)] at this
   rw [this]
   unfold tourV
-  simp only [Merge.Junction.left_m]
+  simp [Merge.Junction.left_m]
   rw [sideE_succ_m J.one_le_m₁]
   rfl
 
@@ -49,10 +48,9 @@ theorem right_next : (chainModel J.right).W.vtx (6 + tpos J.right 0 + 1) = share
   have hn := cm_n J.right
   have hτ := tpos_lt J.right 0
   have := walk_tour J.right 0 1 (by omega)
-  rw [Nat.mod_eq_of_lt (by rw [hn]; omega)] at this
+  rw [Nat.mod_eq_of_lt (by omega)] at this
   rw [this]
-  unfold tourV
-  simp only [Merge.Junction.right_m, zero_add]
+  simp [tourV, Merge.Junction.right_m, zero_add]
   have h1 : 1 % (2 * J.m₂) = 1 := Nat.mod_eq_of_lt (by have := J.one_le_m₂; omega)
   rw [h1]
   have h2 : sideE J.m₂ 1 = 1 := by unfold sideE; rw [ite_eq_left J.one_le_m₂]

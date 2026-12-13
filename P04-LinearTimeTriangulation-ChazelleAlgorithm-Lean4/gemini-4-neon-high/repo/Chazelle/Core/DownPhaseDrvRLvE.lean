@@ -25,7 +25,6 @@ section exec
 variable {P : Polygon} {W : ℕ}
 
 open Classical in
-set_option maxHeartbeats 8000000 in
 /-- **One iteration of the region loop.** -/
 theorem lvBody_exec {O : OracleIface} {sH sR sX : Stmt} {κH κR κX : ℕ}
     (hH : HostMeets sH κH) (hR : RegMeets O sR κR) (hX : ExtMeets sX κX)
@@ -86,15 +85,14 @@ theorem lvBody_exec {O : OracleIface} {sH sR sX : Stmt} {κH κR κX : ℕ}
   -- B: the arguments of the region procedure
   obtain ⟨cB, kB, eB, hkB, d00, d01, d02, d03, d04, d05⟩ := lvRegB_exec (P := P) cH hwH
   have gB : FrameB BregB cH cB := exec_frameB eB wr_lvRegB
-  have hwB := eB.wb_right
   have AB : cB.nreg ALLOC = cH.nreg ALLOC := gB.1 _ (by decide)
   have kHq : ∀ q, bandOf q = bDownDrv → (q < 215000 ∨ 216000 ≤ q) → cH.nreg q = c.nreg q :=
     fun q hq hr => (keepH q hq hr).trans (gA.1 q (by
-      simp only [BregA, decide_eq_false_iff_not]; omega))
+      simp [BregA]; omega))
   have core : ∀ q, bandOf q ∉ ({bDownDrv} : Finset ℕ) → q ≠ ALLOC → cH.nreg q = c.nreg q :=
     fun q hq hA => (frH.1 q hq hA).trans (gA.1 q (by
-      simp only [Finset.mem_singleton, bandOf, bDownDrv] at hq
-      simp only [BregA, decide_eq_false_iff_not]; omega))
+      simp [bandOf, bDownDrv] at hq
+      simp [BregA]; omega))
   have mB : ∀ a, a < c.nreg ALLOC → cB.nmem a = c.nmem a := fun a ha => by
     rw [gB.2.2.1, frH.2.2.1 a (by omega), gA.2.2.1]
   have envB : EnvD (gradeCtx O) P W cB := ctx.envD
@@ -123,7 +121,7 @@ theorem lvBody_exec {O : OracleIface} {sH sR sX : Stmt} {κH κR κX : ℕ}
     omega
   -- R: the region procedure
   obtain ⟨cR, kR, eR, hkR, frR, keepR, e10, e11, e12, e12', hmwf, hmd, NRj, hNRj, hcj⟩ :=
-    callR hR cB hwB ctx.good ctx.wh (HB := HB) (H := H) d00 (by rw [d01, b12])
+    callR hR cB eB.wb_right ctx.good ctx.wh (HB := HB) (H := H) d00 (by rw [d01, b12])
       (by rw [d02, kHq _ (by decide) (by decide), f02]; exact ctx.r02)
       (by rw [d03, kHq _ (by decide) (by decide), f04]; exact ctx.r04)
       (by rw [d04, kHq _ (by decide) (by decide), f06]; exact ctx.r06) g31 hXB
@@ -137,11 +135,10 @@ theorem lvBody_exec {O : OracleIface} {sH sR sX : Stmt} {κH κR κX : ℕ}
   have AR' : cB.nreg ALLOC ≤ cR.nreg ALLOC := frR.2.2.2.2.2.1
   have kRq : ∀ q, bandOf q = bDownDrv → (q < 218000 ∨ 220000 ≤ q) → ¬(219200 ≤ q ∧ q ≤ 219205) →
       cR.nreg q = cH.nreg q := fun q hq hr hb => (keepR q hq hr).trans (gB.1 q (by
-        simp only [BregB, decide_eq_false_iff_not]; omega))
+        simp [BregB]; omega))
   -- C: the arguments of the extraction
   obtain ⟨cC, kC, eC, hkC, x00, x01, x02, x03, x04, x05, x06⟩ := lvRegC_exec (P := P) cR hwR
   have gC : FrameB BregC cR cC := exec_frameB eC wr_lvRegC
-  have hwC := eC.wb_right
   have AC : cC.nreg ALLOC = cR.nreg ALLOC := gC.1 _ (by decide)
   have mC : ∀ a, a < c.nreg ALLOC → cC.nmem a = c.nmem a := fun a ha => by
     rw [gC.2.2.1, frR.2.2.1 a (by omega), mB a ha]
@@ -162,7 +159,7 @@ theorem lvBody_exec {O : OracleIface} {sH sR sX : Stmt} {κH κR κX : ℕ}
     omega
   -- X: the extraction
   obtain ⟨cX, kX, eX, hkX, frX, keepX, Lj, y1, y2, y3, y4, y5, y6, y7, y8, y9, y10⟩ :=
-    callX hX cC hwC ctx.good ctx.wh ctx.hL ctx.ok ctx.perm ctx.sort ctx.deg ctx.regs hnfC
+    callX hX cC eC.wb_right ctx.good ctx.wh ctx.hL ctx.ok ctx.perm ctx.sort ctx.deg ctx.regs hnfC
       (by rw [x02, kRq _ (by decide) (by decide) (by decide), kHq _ (by decide) (by decide), f08]
           exact ctx.r08)
       (by rw [x02, kRq _ (by decide) (by decide) (by decide), kHq _ (by decide) (by decide), f08]
@@ -177,7 +174,7 @@ theorem lvBody_exec {O : OracleIface} {sH sR sX : Stmt} {κH κR κX : ℕ}
   have AX : cX.nreg ALLOC ≤ cC.nreg ALLOC + kX := frX.2.2.2.2.2.2
   have AX' : cC.nreg ALLOC ≤ cX.nreg ALLOC := frX.2.2.2.2.2.1
   have kXq : ∀ q, bandOf q = bDownDrv → q < 215000 → cX.nreg q = c.nreg q := fun q hq hr => by
-    rw [keepX q hq (by omega), gC.1 q (by simp only [BregC, decide_eq_false_iff_not]; omega),
+    rw [keepX q hq (by omega), gC.1 q (by simp [BregC]; omega),
       kRq q hq (by omega) (by omega), kHq q hq (by omega)]
   -- the length of the new kept list
   have hLj : Lj.length ≤ lvNch μ := by
@@ -206,14 +203,13 @@ theorem lvBody_exec {O : OracleIface} {sH sR sX : Stmt} {κH κR κX : ℕ}
   -- E: the largest length
   obtain ⟨cE, kE, eE, hkE, z13⟩ := lvRegE_exec (P := P) cX hwX
   have gE : FrameB BregE cX cE := exec_frameB eE wr_lvRegE
-  have hwE := eE.wb_right
   have kEq : ∀ q, q ≠ 211013 → cE.nreg q = cX.nreg q := fun q hq => gE.1 q (by
-    simp only [BregE, decide_eq_false_iff_not]; exact hq)
+    simp [BregE]; exact hq)
   -- D: the table entry
   have hNK1 : (j + 1) * lvNch μ ≤ (j + 1) * Kb := Nat.mul_le_mul_left _ (by omega)
   have hjm : (j + 1) * lvNch μ = j * lvNch μ + lvNch μ := by ring
   obtain ⟨cD, kD, eD, hkD, w12, w10, wp, wl, wb, wm, wrr, wrm, wout⟩ :=
-    lvRegD_exec (P := P) cE hwE (T := T) (j := j) (ℓ := Lj.length)
+    lvRegD_exec (P := P) cE eE.wb_right (T := T) (j := j) (ℓ := Lj.length)
       (tot := ((List.range j).flatMap Lx).length)
       (by rw [kEq _ (by decide), kXq _ (by decide) (by decide)]; exact f09)
       (by rw [kEq _ (by decide), kXq _ (by decide) (by decide)]; exact h10)
@@ -222,9 +218,8 @@ theorem lvBody_exec {O : OracleIface} {sH sR sX : Stmt} {κH κR κX : ℕ}
       (by rw [kEq _ (by decide), kXq _ (by decide) (by decide)]; exact htot)
       (by omega) (by omega) (by omega)
   have gD : FrameM BregD cE cD := exec_frameM eD wrM_lvRegD
-  have hwD := eD.wb_right
   have kDq : ∀ q, q ≠ 211020 → q ≠ 211012 → q ≠ 211010 → cD.nreg q = cE.nreg q := fun q h1 h2 h3 =>
-    gD.1 q (by simp only [BregD, decide_eq_false_iff_not]; omega)
+    gD.1 q (by simp [BregD]; omega)
   have AD : cD.nreg ALLOC = cX.nreg ALLOC := by
     rw [kDq _ (by decide) (by decide) (by decide), kEq _ (by decide)]
   -- the memory
@@ -236,27 +231,27 @@ theorem lvBody_exec {O : OracleIface} {sH sR sX : Stmt} {κH κR κX : ℕ}
     intro q hq hA
     have h21 : bandOf q ≠ bDownDrv := fun h => hq (h ▸ bDownDrv_mem_drvBands)
     have hr : q < 210000 ∨ 220000 ≤ q := by
-      simp only [bandOf, bDownDrv] at h21; omega
+      simp [bandOf, bDownDrv] at h21; omega
     rw [kDq q (by omega) (by omega) (by omega), kEq q (by omega),
       frX.1 q (fun h => hq (by
         have : ({bDownDrv, bSign, bLocate, bBuild, bSort} : Finset ℕ) ⊆ drvBands := by decide
         exact this h)) hA,
-      gC.1 q (by simp only [BregC, decide_eq_false_iff_not]; omega),
-      frR.1 q hq hA, gB.1 q (by simp only [BregB, decide_eq_false_iff_not]; omega),
-      core q (by simp only [Finset.mem_singleton]; exact h21) hA]
+      gC.1 q (by simp [BregC]; omega),
+      frR.1 q hq hA, gB.1 q (by simp [BregB]; omega),
+      core q (by simp; exact h21) hA]
   have hrob : ∀ q, bandOf q ∉ drvBands → cD.rreg q = c.rreg q := by
     intro q hq
     have h21 : bandOf q ≠ bDownDrv := fun h => hq (h ▸ bDownDrv_mem_drvBands)
     have hr : q < 210000 ∨ 220000 ≤ q := by
-      simp only [bandOf, bDownDrv] at h21; omega
-    rw [wrr, gE.2.1 q (by simp only [BregE, decide_eq_false_iff_not]; omega),
+      simp [bandOf, bDownDrv] at h21; omega
+    rw [wrr, gE.2.1 q (by simp [BregE]; omega),
       frX.2.1 q (fun h => hq (by
         have : ({bDownDrv, bSign, bLocate, bBuild, bSort} : Finset ℕ) ⊆ drvBands := by decide
         exact this h)),
-      gC.2.1 q (by simp only [BregC, decide_eq_false_iff_not]; omega),
-      frR.2.1 q hq, gB.2.1 q (by simp only [BregB, decide_eq_false_iff_not]; omega),
-      frH.2.1 q (by simp only [Finset.mem_singleton]; exact h21),
-      gA.2.1 q (by simp only [BregA, decide_eq_false_iff_not]; omega)]
+      gC.2.1 q (by simp [BregC]; omega),
+      frR.2.1 q hq, gB.2.1 q (by simp [BregB]; omega),
+      frH.2.1 q (by simp; exact h21),
+      gA.2.1 q (by simp [BregA]; omega)]
   have hrm : ∀ a, a < c.nreg ALLOC → cD.rmem a = c.rmem a := fun a ha => by
     rw [wrm, gE.2.2.2.1, frX.2.2.2.1 a (by omega), gC.2.2.2.1, frR.2.2.2.1 a (by omega),
       gB.2.2.2.1, frH.2.2.2.1 a (by omega), gA.2.2.2.1]
@@ -273,8 +268,8 @@ theorem lvBody_exec {O : OracleIface} {sH sR sX : Stmt} {κH κR κX : ℕ}
     hkX.trans (Nat.mul_le_mul_left _ (by omega))
   refine ⟨cD, _, ex, ?_, by omega, by omega⟩
   have hb21 : ∀ q, (210000 ≤ q ∧ q < 215000) → bandOf q = bDownDrv := fun q hq => by
-    simp only [bandOf, bDownDrv]; omega
-  refine ⟨hwD, w10, ?_, ?_, fun a ha => by rw [hmD a (by omega) (by omega)]; exact hmem a ha,
+    simp [bandOf, bDownDrv]; omega
+  refine ⟨eD.wb_right, w10, ?_, ?_, fun a ha => by rw [hmD a (by omega) (by omega)]; exact hmem a ha,
     fun a ha => by rw [hrm a (by omega)]; exact hrmem a ha,
     fun q hq hA => by rw [hob q hq hA]; exact hoth q hq hA,
     fun q hq => by rw [hrob q hq]; exact hroth q hq, by rw [hoD]; exact hout, by omega,
@@ -301,28 +296,28 @@ theorem lvBody_exec {O : OracleIface} {sH sR sX : Stmt} {κH κR κX : ℕ}
     · have e1 : (List.range j).flatMap (fun r => if r = j then Lj else Lx r) =
           (List.range j).flatMap Lx :=
         List.flatMap_congr (fun r hr => by
-          simp only [show r ≠ j by have := List.mem_range.1 hr; omega, ↓reduceIte])
+          simp [show r ≠ j by have := List.mem_range.1 hr; omega])
       rw [w12, List.range_succ, List.flatMap_append, List.length_append, e1,
         List.flatMap_singleton]
-      simp only [↓reduceIte]
+      simp
     · intro r hr
       rw [m13]
       by_cases h : r = j
       · simp only [h, ↓reduceIte]; omega
-      · simp only [h, ↓reduceIte]; have := hMx r (by omega); omega
+      · simp [h]; have := hMx r (by omega); omega
     · rw [m13]
       rcases hM0 with h0 | ⟨r, hr, hr'⟩
       · by_cases hl : Lj.length = 0
         · left; omega
-        · right; exact ⟨j, by omega, by simp only [↓reduceIte]; omega⟩
+        · right; exact ⟨j, by omega, by simp; omega⟩
       · right
         by_cases hl : Lj.length ≤ c.nreg 211013
-        · exact ⟨r, by omega, by simp only [show r ≠ j by omega, ↓reduceIte]; omega⟩
-        · exact ⟨j, by omega, by simp only [↓reduceIte]; omega⟩
+        · exact ⟨r, by omega, by simp [show r ≠ j by omega]; omega⟩
+        · exact ⟨j, by omega, by simp; omega⟩
     · intro r hr
       by_cases h : r = j
       · subst h
-        simp only [↓reduceIte]
+        simp
         refine ⟨⟨hostChainOf_P _ _ hpt3, hostChainOf_s _ _ hpt3, hostChainOf_m _ _ hpt3, hcj,
           by rw [ctx.r06]; exact e12, by rw [ctx.r06]; exact e12', y7, y8, y9,
           fun q hq => (y10 q hq).2⟩, ?_⟩
@@ -334,7 +329,7 @@ theorem lvBody_exec {O : OracleIface} {sH sR sX : Stmt} {κH κR κX : ℕ}
           exact clAt_congr y6 fun x hx1 hx2 => by rw [wm x (by right; omega), gE.2.2.1]
         · rw [wb, wm _ (by right; omega), gE.2.2.1]
           exact (y10 q hq).1
-      · simp only [h, ↓reduceIte]
+      · simp [h]
         obtain ⟨h1, h2⟩ := hdat r (by omega)
         refine ⟨h1, h2.transport (by omega) (fun a ha => ?_) (by omega)⟩
         obtain ⟨ha1, ha2⟩ := ha
@@ -355,7 +350,7 @@ theorem lvLoop_exec {O : OracleIface} {sH sR sX : Stmt} {κH κR κX : ℕ}
     {c : Config} (hinv0 : LvInv O P W c₁ L E reg Kb 0 c) :
     ∃ c' k, Exec P W (lvLoop sH sR sX) c c' k ∧ LvInv O P W c₁ L E reg Kb (L.length + 1) c' ∧
       k ≤ (Kb + 2) * (L.length + 1) + 2 ∧ c'.nreg ALLOC ≤ c.nreg ALLOC + k := by
-  obtain ⟨c', k, ex, hI, hk, hA⟩ := forLoopA (P := P) (W := W) (ir := 211010) (nr := 211011)
+  obtain ⟨c', k, ex, hI, hk, hA⟩ := forLoopA (ir := 211010) (nr := 211011)
     (fun j c => LvInv O P W c₁ L E reg Kb j c) Kb (L.length + 1)
     (fun j c h => ⟨h.1, h.2.1, h.2.2.1⟩)
     (fun j c hj h => lvBody_exec hH hR hX hR1 hLM ctx hKb hroom hj h) hinv0 (Nat.zero_le _)

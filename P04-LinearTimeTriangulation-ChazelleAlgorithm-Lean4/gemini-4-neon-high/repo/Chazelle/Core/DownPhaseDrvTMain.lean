@@ -39,20 +39,17 @@ def TransCnt (cnt : ℕ → ℕ) : Prop :=
 theorem transCnt_cnt {A : ℕ} (hA : 1 ≤ A) (B : ℕ) : TransCnt (DownMath.cnt A B) :=
   fun _ _ _ hn hK₀ hK => DownMath.cnt_trans hA B hn hK₀ hK
 
-theorem mem_drvBands {b : ℕ} : b ∈ DrvR.drvBands ↔ 1 ≤ b ∧ b ≤ 24 ∧ b ≠ 23 := by
-  unfold DrvR.drvBands phaseBands bCore
-  simp only [Finset.mem_erase, Finset.mem_Icc]
-  omega
+theorem mem_drvBands {b : ℕ} : b ∈ DrvR.drvBands ↔ 1 ≤ b ∧ b ≤ 24 ∧ b ≠ 23 := by grind [DrvR.drvBands, phaseBands, bCore]
 
 /-- A frame of the driver's bands from a write-set frame not touching the allocator. -/
 theorem frame_drv {B : ℕ → Bool} {c c' : Config} {k : ℕ} (F : FrameM B c c')
     (hB : ∀ r, B r = true → bandOf r ∈ DrvR.drvBands) (hA : B ALLOC = false)
     (hm : ∀ a, a < c.nreg ALLOC → c'.nmem a = c.nmem a) : Frame DrvR.drvBands c c' k := by
-  have hAA : c'.nreg ALLOC = c.nreg ALLOC := F.1 _ hA
+  have hAA := F.1 ALLOC hA
   have hnot : ∀ r, bandOf r ∉ DrvR.drvBands → B r = false := fun r hr => by
     cases h : B r
     · rfl
-    · exact absurd (hB r h) hr
+    · simp_all
   exact ⟨fun r hr _ => F.1 r (hnot r hr), fun r hr => F.2.1 r (hnot r hr), hm,
     fun a _ => by rw [F.2.2.1], F.2.2.2, by rw [hAA], by rw [hAA]; omega⟩
 
@@ -66,13 +63,8 @@ variable {P : Polygon} {W : ℕ}
 
 /-- The `LeftInside` bit as a register value. -/
 theorem bit_eq {b : ℕ} {p : Prop} [Decidable p] (hb : b ≤ 1) (h : b = 1 ↔ p) :
-    b = if decide p then 1 else 0 := by
-  by_cases hp : p
-  · simp only [hp, decide_true, ite_true]; exact h.2 hp
-  · simp only [hp, decide_false, Bool.false_eq_true, ite_false]
-    by_contra hb0; exact hp (h.1 (by omega))
+    b = if decide p then 1 else 0 := by grind
 
-set_option maxHeartbeats 8000000 in
 /-- **The transition meets its contract**, for every count function satisfying the
 transition count condition. -/
 theorem transSpec_of {X : MemCtx} {cnt : ℕ → ℕ} (hcnt : TransCnt cnt) :
@@ -92,7 +84,7 @@ theorem transSpec_of {X : MemCtx} {cnt : ℕ → ℕ} (hcnt : TransCnt cnt) :
   obtain ⟨hok, hdeg, hwt, hlen, hcount⟩ := trans_math hG hC hN hli
   set L := transL li P.n (c0 C li) (triplesOf N) with hL
   set K₀ := N.chords.length with hK₀
-  have hFK : (N.F (chainModel C) (Qof P)).ncard = K₀ := ncard_F hN.1.2.1
+  have hFK := ncard_F hN.1.2.1
   rw [hFK] at hlen hcount
   have hcost := trans_cost_le hn3 hlen hcount
   set A := c.nreg ALLOC with hA
@@ -102,44 +94,40 @@ theorem transSpec_of {X : MemCtx} {cnt : ℕ → ℕ} (hcnt : TransCnt cnt) :
   have hA₁ : c₁.nreg ALLOC = A := F₁.1 _ (by decide)
   -- 2. the shift
   obtain ⟨c₂, k₂, e₂, hk₂, v10, v14, v15, v16, v01, F₂, m₂⟩ :=
-    c0S_exec hG hWh hC (li := li) c₁ e₁.wb_right hb₁ (by rw [hA₁]; unfold κT at hroom; omega)
+    c0S_exec hG hWh hC (li := li) c₁ e₁.wb_right hb₁ (by omega)
   have hA₂ : c₂.nreg ALLOC = A := by rw [F₂.1 _ (by decide), hA₁]
   have hcore₂ : c₂.nreg 230002 = c.nreg (coreReg 2) := by
     rw [F₂.1 _ (by decide), F₁.1 _ (by decide)]; rfl
   have hlow₂ : ∀ a, a < A → c₂.nmem a = c.nmem a := fun a ha => by
-    rw [m₂ a (by rw [hA₁]; exact ha), m₁]
+    rw [m₂ a (by omega), m₁]
   have hNr₂ : Robust (c₂.nreg ALLOC) c₂.nmem (fun m => NFAt m (c₂.nreg 230002) N) := by
     rw [hA₂, hcore₂]; exact hNr.transport hlow₂
   -- 3. the filter
   obtain ⟨c₃, k₃, e₃, hk₃, hk₃', f21, f22, f36, f99, fCL, fD0, fD1, fmem, fg, frr, frm, fo⟩ :=
-    filtS_exec c₂ e₂.wb_right (n := P.n) (c₀ := c0 C li) hNr₂ v01 (by rw [v10, hCm])
-      v14 (by rw [v15, hCm]) v16 (by rw [hA₂]; omega)
+    filtS_exec c₂ e₂.wb_right (n := P.n) (c₀ := c0 C li) hNr₂ v01 (by omega)
+      v14 (by omega) v16 (by omega)
   rw [hA₂] at f21 f22 f99 fCL fD0 fD1 fmem
   -- 4. the inputs of the build
-  obtain ⟨c₄, k₄, e₄, hk₄, s0, s1, s2, F₄, m₄⟩ := setB_exec (P := P) c₃ e₃.wb_right
+  obtain ⟨c₄, k₄, e₄, hk₄, s0, s1, s2, F₄, m₄⟩ := setB_exec c₃ e₃.wb_right
   have hA₄ : c₄.nreg ALLOC = A + 6 + 3 * K₀ := by rw [F₄.1 _ (by decide), f99]
-  have hlenK : L.length ≤ K₀ := by
-    have := transL_length_le li P.n (c0 C li) (triplesOf N)
-    unfold triplesOf at this; rw [List.length_map] at this; exact this
-  -- 5. the build
+  have hlenK : L.length ≤ K₀ := by omega
   have hdesc : ModelDescAt c₄.nmem A (Qof P) (interiorModel (Qof P)) := by
     right
     refine ⟨by rw [m₄, fD0], ?_, rfl⟩
     rw [m₄, fD1]
     cases h : li
-    · simp only [Bool.false_eq_true, ite_false]
-      exact ⟨fun h0 => absurd h0 (by norm_num), fun h1 => by
-        have := hli.2 h1; rw [h] at this; exact absurd this (by simp)⟩
-    · simp only [ite_true]
-      exact ⟨fun _ => hli.1 h, fun _ => trivial⟩
+    · simp
+      simp_all
+    · simp
+      simp_all
   obtain ⟨c₅, k₅, e₅, hk₅, ⟨E, hperm, hsort, hE1, hE2, hNB, hNF⟩, g₅, F₅⟩ :=
     buildT_exec hG hWh c₄ e₄.wb_right (M := interiorModel (Qof P)) (L := L) (D := A)
       (B := A + 6) (by rw [hA₄]; exact ⟨by omega, fun h => by rw [m₄, fD0] at h; omega⟩)
-      hdesc (Or.inr ⟨_, hQ, rfl⟩) hok (by rw [m₄]; exact fCL) (by rw [hA₄]; omega)
-      (by rw [s0, f21]) (by rw [s1, f22]) (by rw [s2, f36])
-      (by rw [hA₄]; unfold κT at hcost hroom; omega)
+      hdesc (Or.inr ⟨_, hQ, rfl⟩) hok (by grind) (by omega)
+      (by omega) (by omega) (by grind)
+      (by omega)
   -- 6. the registers of the driver
-  obtain ⟨c₆, k₆, e₆, hk₆, w1, w2, w3, w4, w5, F₆, m₆⟩ := finT_exec (P := P) c₅ e₅.wb_right
+  obtain ⟨c₆, k₆, e₆, hk₆, w1, w2, w3, w4, w5, F₆, m₆⟩ := finT_exec c₅ e₅.wb_right
   have hA₆ : c₆.nreg ALLOC = c₅.nreg ALLOC := F₆.1 _ (by decide)
   have h5 : ∀ r, 190021 ≤ r → r ≤ 190036 → c₅.nreg r = c₄.nreg r := fun r h1 h2 =>
     g₅ r (by rw [band_of_range (lo := 19) (by omega) (by omega)]; simp [bBuild, bSort, bSign])
@@ -155,9 +143,7 @@ theorem transSpec_of {X : MemCtx} {cnt : ℕ → ℕ} (hcnt : TransCnt cnt) :
     rw [m₆, F₅.2.2.1 a ha, m₄]
   refine ⟨c₆, k₁ + (k₂ + (k₃ + (k₄ + (k₅ + k₆)))),
     .seq e₁ (.seq e₂ (.seq e₃ (.seq e₄ (.seq e₅ e₆)))), ?_, ?_, ?_⟩
-  · -- the cost
-    show _ ≤ κT * (P.n + 1)
-    omega
+  · linarith
   · -- the invariant `Inv(p)`
     show c₆.nreg 210001 + 6 ≤ c₆.nreg ALLOC ∧ _
     refine ⟨by rw [r1, hA₆]; omega, ?_, L, E, ?_, ?_, ?_, ?_, ?_, hok, hperm, hsort, ?_, ?_, ?_,
@@ -166,12 +152,10 @@ theorem transSpec_of {X : MemCtx} {cnt : ℕ → ℕ} (hcnt : TransCnt cnt) :
         (interiorModel (Qof P)))
       rw [r1]
       intro m' hm'
-      have e0 : m' A = c₄.nmem A := by
-        rw [hm' A (by rw [hA₆]; omega), hlow₅ A (by rw [hA₄]; omega), m₄]
-      have e1 : m' (A + 1) = c₄.nmem (A + 1) := by
-        rw [hm' (A + 1) (by rw [hA₆]; omega), hlow₅ (A + 1) (by rw [hA₄]; omega), m₄]
+      have e0 : m' A = c₄.nmem A := by grind
+      have e1 : m' (A + 1) = c₄.nmem (A + 1) := by grind
       rcases hdesc with ⟨h0, -⟩ | ⟨h0, h1, h2⟩
-      · rw [m₄, fD0] at h0; omega
+      · simp_all
       · exact Or.inr ⟨by rw [e0]; exact h0, by rw [e1]; exact h1, h2⟩
     · show c₆.nreg 210003 = L.length; exact r3
     · show c₆.nreg 210002 + 3 * L.length ≤ c₆.nreg ALLOC
@@ -181,11 +165,10 @@ theorem transSpec_of {X : MemCtx} {cnt : ℕ → ℕ} (hcnt : TransCnt cnt) :
       intro m' hm' i hi
       obtain ⟨a1, a2, a3⟩ := fCL i hi
       have hq : ∀ q, q < 3 → m' (A + 6 + 3 * i + q) = c₃.nmem (A + 6 + 3 * i + q) := fun q hq => by
-        rw [hm' _ (by rw [hA₆]; omega), hlow₅ _ (by rw [hA₄]; omega)]
+        rw [hm' _ (by omega), hlow₅ _ (by omega)]
       refine ⟨?_, ?_, ?_⟩
-      · have := hq 0 (by norm_num); rw [Nat.add_zero] at this; rw [this]; exact a1
-      · rw [hq 1 (by norm_num)]; exact a2
-      · rw [hq 2 (by norm_num)]; exact a3
+      · grind
+      all_goals simp_all
     · show c₆.nreg 210004 + 2 * L.length ≤ c₆.nreg ALLOC
       rw [w4, hA₆]; exact hE1
     · show Robust (c₆.nreg ALLOC) c₆.nmem (fun m => seg m (c₆.nreg 210004) (2 * L.length) = E)
@@ -204,12 +187,12 @@ theorem transSpec_of {X : MemCtx} {cnt : ℕ → ℕ} (hcnt : TransCnt cnt) :
     · exact hcnt P.n L.length K₀ (Nat.le_pow_clog (by norm_num) _) hcount hlenK
   · -- the frame
     have G₁ : Frame DrvR.drvBands c c₁ k₁ := frame_drv F₁ (fun r hr => by
-        unfold B19 at hr; simp only [decide_eq_true_eq] at hr
+        unfold B19 at hr; simp at hr
         rw [band_of_range (lo := 19) (by omega) (by omega), mem_drvBands]; omega)
       (by decide) (fun a _ => by rw [m₁])
     have G₂ : Frame DrvR.drvBands c₁ c₂ k₂ := frame_drv F₂ (fun r hr => by
         unfold Bc0 Brute.Bm B19 WalkKey.Bk at hr
-        simp only [Bool.or_eq_true, decide_eq_true_eq] at hr
+        simp at hr
         rw [mem_drvBands]; unfold bandOf; omega)
       (by decide) m₂
     have G₃ : Frame DrvR.drvBands c₂ c₃ k₃ := by
@@ -220,20 +203,20 @@ theorem transSpec_of {X : MemCtx} {cnt : ℕ → ℕ} (hcnt : TransCnt cnt) :
       push Not at hc
       exact hr (by rw [band_of_range (lo := 19) (by omega) (by omega), mem_drvBands]; omega)
     have G₄ : Frame DrvR.drvBands c₃ c₄ k₄ := frame_drv F₄ (fun r hr => by
-        unfold BsetB at hr; simp only [decide_eq_true_eq] at hr
+        unfold BsetB at hr; simp at hr
         rw [band_of_range (lo := 4) (by omega) (by omega), mem_drvBands]; omega)
       (by decide) (fun a _ => by rw [m₄])
     have G₅ : Frame DrvR.drvBands c₄ c₅ k₅ := F₅.mono (by
         intro b hb
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hb
+        simp at hb
         rw [mem_drvBands]
         rcases hb with rfl | rfl | rfl | rfl <;> simp [bBuild, bSort, bSign, bTrans]) le_rfl
     have G₆ : Frame DrvR.drvBands c₅ c₆ k₆ := frame_drv F₆ (fun r hr => by
-        unfold BfinT at hr; simp only [decide_eq_true_eq] at hr
+        unfold BfinT at hr; simp at hr
         rw [band_of_range (lo := 21) (by omega) (by omega), mem_drvBands]; omega)
       (by decide) (fun a _ => by rw [m₆])
     have := G₁.trans (G₂.trans (G₃.trans (G₄.trans (G₅.trans G₆))))
-    simpa only [Finset.union_self] using this
+    simpa [Finset.union_self] using this
 
 /-- **The transition contract** for the count function of the driver. -/
 theorem transSpec {X : MemCtx} {A : ℕ} (hA : 1 ≤ A) (B : ℕ) :

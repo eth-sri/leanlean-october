@@ -34,7 +34,6 @@ def endPart (S G : ℕ) : Stmt := .seq (sqInit S G) (.seq qlLoop sqMid)
 def Bend (S r : ℕ) : Bool := decide (70100 ≤ r ∧ r ≤ 70108) || r == 70128 || r == 70131 ||
   r == 70132 || r == S || r == ALLOC
 
-set_option maxHeartbeats 16000000 in
 theorem endPart_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) {S G : ℕ}
     (hS : S = 70150 ∨ S = 70151) (hGr : G = 70003 ∨ G = 70004) {A : ℕ} {N : NF}
     {M : Model} (hN : NFWithin c.nmem (c.nreg G) A N) (hA : A ≤ c.nreg ALLOC)
@@ -51,13 +50,13 @@ theorem endPart_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c
       (∀ r, Bend S r = false → c'.nreg r = c.nreg r) ∧ c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧
       c'.output = c.output := by
   obtain ⟨A₀, hA₀⟩ : ∃ x, c.nreg ALLOC = x := ⟨_, rfl⟩
-  have hA' : c.nreg 9999 = A₀ := hA₀
+  have hA' := hA₀
   obtain ⟨Hd, hHd⟩ : ∃ x, c.nreg G = x := ⟨_, rfl⟩
   rw [hHd] at hN
   have hat := hN.nfAt
   obtain ⟨hK, -, -, -, -, hch, -⟩ := hat
   obtain ⟨hB7, hch', -⟩ := Gran.nf_areas hN
-  set K := N.nChords with hKdef
+  set K := N.nChords
   have hKc : c.nmem Hd = K := hK
   obtain ⟨CB, hCB⟩ : ∃ x, c.nmem (Hd + 3) = x := ⟨_, rfl⟩
   rw [hCB] at hch hch'
@@ -101,7 +100,7 @@ theorem endPart_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c
       c₃.nmem = c₂.nmem ∧ c₃.rreg = c₂.rreg ∧ c₃.rmem = c₂.rmem ∧ c₃.output = c₂.output := by
     unfold sqMid
     exec_block
-    all_goals try (simp only [r00]; omega)
+    all_goals try (simp [r00]; omega)
     refine ⟨rfl, ?_, fun r h => ?_, rfl, rfl, rfl, rfl⟩
     all_goals simp (disch := omega) only [Machine.upd_same, Machine.upd_other,
       r00]
@@ -111,15 +110,10 @@ theorem endPart_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c
   have hS' : S ≠ ALLOC := by rcases hS with rfl | rfl <;> decide
   refine ⟨c₃, _, ex, by omega, by omega, ?_, ?_, by rw [t28, hlen], ?_, ?_, ?_, fun a ha => ?_,
     fun r hr => ?_, by rw [trr, I₂.rr, qrr], by rw [trm, I₂.rm, qrm], by rw [tou, I₂.out, qo]⟩
-  · rw [tr _ (by rcases hS with rfl | rfl <;> decide), g₂ _ (by rcases hS with rfl | rfl <;> decide)
-      (by rcases hS with rfl | rfl <;> decide) (by rcases hS with rfl | rfl <;> decide)
-      (by rcases hS with rfl | rfl <;> decide) (by rcases hS with rfl | rfl <;> decide) hS', qS,
-      hA₀]
+  · grind
   · rw [tr _ (by decide), I₂.alloc, h₂, hlen, hA₀]; ring
-  · rw [tr _ (by decide), g₂ _ (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by decide), q05]
-  · rw [tr _ (by decide), g₂ _ (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by decide), q08]
+  · grind
+  · grind
   · rw [tm, hA₀]
     have hdone := I₂.done
     rw [h₂] at hdone

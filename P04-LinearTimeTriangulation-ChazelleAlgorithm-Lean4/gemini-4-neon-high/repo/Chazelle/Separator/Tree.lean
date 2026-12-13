@@ -137,8 +137,7 @@ theorem eq_of_isAnc_of_level_eq {v v' u : V} (h : T.IsAnc v u) (h' : T.IsAnc v' 
   · rw [T.iterate_parent_eq_root hn, T.iterate_parent_eq_root (by omega)]
   · by_cases hn' : T.level u ≤ n'
     · omega
-    · have : n = n' := by omega
-      rw [this]
+    · grind
 
 end Basic
 
@@ -153,8 +152,8 @@ def IsTreeDart (d : D) : Prop := ∃ v, v ≠ T.root ∧ (d = T.par v ∨ d = M.
 theorem par_ne_opp_par {v w : V} (hv : v ≠ T.root) (hw : w ≠ T.root) :
     T.par v ≠ M.opp (T.par w) := by
   intro h
-  have h1 : T.level (M.head (T.par w)) + 1 = T.level w := T.level_head_par w hw
-  have h2 : T.level (M.head (T.par v)) + 1 = T.level v := T.level_head_par v hv
+  have h1 := T.level_head_par w hw
+  have h2 := T.level_head_par v hv
   have e1 : M.head (T.par w) = v := by
     rw [← T.vert_par v hv, h]; rfl
   have e2 : M.head (T.par v) = w := by
@@ -175,16 +174,7 @@ def treeDarts : Finset D :=
     ((Finset.univ.filter (· ≠ T.root)).image (fun v => M.opp (T.par v)))
 
 /-- Membership in the tree darts. -/
-theorem mem_treeDarts {d : D} : d ∈ T.treeDarts ↔ T.IsTreeDart d := by
-  simp only [treeDarts, Finset.mem_union, Finset.mem_image, Finset.mem_filter,
-    Finset.mem_univ, true_and, IsTreeDart]
-  constructor
-  · rintro (⟨v, hv, rfl⟩ | ⟨v, hv, rfl⟩)
-    · exact ⟨v, hv, Or.inl rfl⟩
-    · exact ⟨v, hv, Or.inr rfl⟩
-  · rintro ⟨v, hv, rfl | rfl⟩
-    · exact Or.inl ⟨v, hv, rfl⟩
-    · exact Or.inr ⟨v, hv, rfl⟩
+theorem mem_treeDarts {d : D} : d ∈ T.treeDarts ↔ T.IsTreeDart d := by simp [treeDarts, Finset.mem_union, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, IsTreeDart]; grind
 
 /-- The tree darts form an edge set. -/
 theorem opp_mem_treeDarts {d : D} (hd : d ∈ T.treeDarts) : M.opp d ∈ T.treeDarts := by
@@ -203,14 +193,14 @@ theorem card_treeDarts : T.treeDarts.card = 2 * (Fintype.card V - 1) := by
           Finset.card_univ]
       omega
     · intro v hv w hw h
-      simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hv hw
+      simp [Finset.coe_filter, Finset.mem_univ, Set.mem_ofPred_eq] at hv hw
       exact T.par_injective hv hw (M.opp_injective h)
     · intro v hv w hw h
-      simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hv hw
+      simp [Finset.coe_filter, Finset.mem_univ, Set.mem_ofPred_eq] at hv hw
       exact T.par_injective hv hw h
   · rw [Finset.disjoint_left]
     intro d hd hd'
-    simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and] at hd hd'
+    simp [Finset.mem_image, Finset.mem_filter, Finset.mem_univ] at hd hd'
     obtain ⟨v, hv, rfl⟩ := hd
     obtain ⟨w, hw, h⟩ := hd'
     exact T.par_ne_opp_par hv hw h.symm
@@ -232,7 +222,7 @@ theorem reachable_of_connected (hM : M.Connected) (r u : V) : M.graph.Reachable 
   refine hM {x | M.graph.Reachable r (M.vert x)} ?_ ?_ d0 (by simp [hd0]) d
   · intro x hx; simpa [M.vert_rot] using hx
   · intro x hx
-    simp only [Set.mem_ofPred_eq] at hx ⊢
+    simp [Set.mem_ofPred_eq] at hx ⊢
     by_cases h : M.vert x = M.vert (M.opp x)
     · rwa [← h]
     · exact hx.trans (SimpleGraph.Adj.reachable ⟨h, x, rfl, rfl⟩)
@@ -267,12 +257,7 @@ theorem exists_bfsTree (hM : M.Connected) (r : V) :
   let par : V → D := fun v =>
     if hv : v = r then d0 else Classical.choose (M.exists_dart_toward hM r v hv)
   refine ⟨⟨r, fun v => M.graph.dist r v, par, by simp, ?_, ?_⟩, rfl, fun v => rfl⟩
-  · intro v hv
-    simp only [par, dite_eq_right hv]
-    exact (Classical.choose_spec (M.exists_dart_toward hM r v hv)).1
-  · intro v hv
-    simp only [par, dite_eq_right hv]
-    exact (Classical.choose_spec (M.exists_dart_toward hM r v hv)).2
+  all_goals grind
 
 end BFS
 

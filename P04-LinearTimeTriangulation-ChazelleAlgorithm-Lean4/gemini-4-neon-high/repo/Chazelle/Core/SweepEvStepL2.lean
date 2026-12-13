@@ -41,8 +41,7 @@ theorem stp_pre_frame (hW : WinOut P J N₁ c cw) (hR : ResetRel cw cs) :
   refine ⟨fun k hk => ?_, fun x hx => by rw [hR.1, hmW x hx], ?_, ?_⟩
   · rw [hR.2.2.2 _ (by unfold bF sw; omega) (by unfold bN sw; omega)]
     exact stp_win_keep hregW hk
-  · exact hR.2.2.2 _ (by unfold bF wGB sw; omega) (by unfold bN wGB sw; omega)
-  · exact hR.2.2.2 _ (by unfold bF wGK sw; omega) (by unfold bN wGK sw; omega)
+  all_goals exact hR.2.2.2 _ (by decide) (by decide)
 
 /-- **A stop chord attached on the `C₁` part is a stop record.** -/
 theorem stp_stop_at (L : LoopInv P J N₁ N₂ c₀ c) {s : Set Point}
@@ -58,7 +57,7 @@ theorem stp_stop_at (L : LoopInv P J N₁ N₂ c₀ c) {s : Set Point}
   have hmem := hok.2.1 s hs hss p t hsA hL
   obtain ⟨r, hr, hreq⟩ := List.mem_map.1 hmem
   obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hr
-  simp only [Prod.mk.injEq] at hreq
+  simp at hreq
   obtain ⟨h1, h2, h3⟩ := hreq
   obtain ⟨e0, e1, -⟩ := hrec i hi
   rw [List.getD_eq_getElem _ _ hi] at e0 e1
@@ -67,7 +66,7 @@ theorem stp_stop_at (L : LoopInv P J N₁ N₂ c₀ c) {s : Set Point}
     rw [e0, e1]
     show oW J ((rs[i].1 : ℝ) + (chainModel J.whole).param (Qof P) ⟨rs[i].1, rs[i].2.1⟩) = _
     rw [h2, h1]
-  exact ⟨rs, ax, hD, i, hi, h1, h2, h3, hlen ▸ hi, hoff⟩
+  grind
 
 /-- **Every stop record is a cut** of `F₂⁺` on the `C₁` part. -/
 theorem stp_stop_cut (L : LoopInv P J N₁ N₂ c₀ c) {i : ℕ} (hi : i < c.nreg sC) :
@@ -76,7 +75,7 @@ theorem stp_stop_cut (L : LoopInv P J N₁ N₂ c₀ c) {i : ℕ} (hi : i < c.nr
       StopChord2 J (N₂.F (chainModel J.right) (Qof P)) e := by
   obtain ⟨rs, ax, hD⟩ := L.stops
   obtain ⟨hlen, -, hrec, -, hok, -⟩ := hD
-  have hi' : i < rs.length := hlen ▸ hi
+  have hi' := hlen ▸ hi
   have hmem : (stopsOf J (Qof P) N₂ rs)[i]'(by simpa [stopsOf] using hi') ∈
       stopsOf J (Qof P) N₂ rs := List.getElem_mem _
   obtain ⟨h1, h2, h3, -⟩ := hok.1 _ hmem
@@ -106,7 +105,7 @@ theorem stp_stop_near (L : LoopInv P J N₁ N₂ c₀ c) {o : ℝ} (ho : keyOff 
       by_contra h
       have := (L.ptrL i' hi').2 (not_lt.1 h)
       omega
-    have hle : stopOff P J c i' ≤ o := hio ▸ L.sorted i' i h2 hi
+    have hle := hio ▸ L.sorted i' i h2 hi
     obtain ⟨e, he, q, s, hA, hq, -⟩ := stp_stop_cut L hi'
     rcases hle.lt_or_eq with h | h
     · rw [hq] at hgt h
@@ -115,12 +114,7 @@ theorem stp_stop_near (L : LoopInv P J N₁ N₂ c₀ c) {o : ℝ} (ho : keyOff 
   by_contra hne
   have h2 : c.nreg sP + 2 ≤ i := by omega
   have := L.two (c.nreg sP) (by omega)
-  rw [hat _ le_rfl (by omega), hat _ (by omega) h2] at this
-  exact lt_irrefl _ this
-
-/-- **The chord of `S₂` of a non-stop chord at the first cut beyond the key is tried** in the
-iteration: it touches a region of the label set or a gap region (`regO`), or contains a stop chord
-at the cut, the stop `sP` or `sP + 1` (`parO`). -/
+  simp_all
 theorem stp_query_tried (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (L : LoopInv P J N₁ N₂ c₀ c)
     (hW : WinOut P J N₁ c cw) (hR : ResetRel cw cs) {o : ℝ} (ho : keyOff P J c < o)
     (hgap : ∀ e ∈ F₂plus J (N₂.F (chainModel J.right) (Qof P)), ∀ (q : ℕ) (s : ℝ),
@@ -152,7 +146,7 @@ theorem stp_query_tried (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (L : LoopI
         2 * k + s ∈ regO N₂ l := by
       intro l hl hlV
       refine ⟨k, ((hRO l hl).1 k).2 ⟨hk, ?_⟩, s, hs, rfl⟩
-      rw [← hci, hlV]; exact hT
+      rwa [← hci, hlV]
     rcases hVΛ with ⟨l, hl, hlV⟩ | hg
     · obtain ⟨u, hu, hu4, rfl⟩ : ∃ u, u < c.nreg kN ∧ u < 4 ∧ l = c.nreg (kL + u) := by
         rcases hl with h | h | h | h
@@ -173,7 +167,7 @@ theorem stp_query_tried (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (L : LoopI
     obtain ⟨rs, ax, hD, i, hi, -, -, hset, hic, hio⟩ := stp_stop_at L hs₀ hss hsA hL
     have hnear := stp_stop_near L ho hgap hic (hio.trans hoK)
     obtain ⟨-, hax, -, hrecA, -, -, hauxOK, -⟩ := hD
-    have hiA : i < ax.length := hax ▸ hi
+    have hiA := hax ▸ hi
     have hok := hauxOK i hi
     rw [List.getD_eq_getElem _ _ hi, hset, List.getD_eq_getElem _ _ hiA] at hok
     obtain ⟨-, -, -, -, -, -, hparle, hpar, -⟩ := hok
@@ -217,7 +211,7 @@ theorem stp_accepted_of_found (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (L :
   have hS₂ : (chainModel J.right).ChordFamily (Qof P) S₂ := E.hNF₂.1
   have hS₂a : S₂ ⊆ Merge.augChords J.right := hS₂.2.1
   have hF := F₂plus_chordFamily E
-  have hLst : (Lst J : ℝ) < oW J (p + t) := lt_of_le_of_lt L.keyL hlt
+  have hLst := lt_of_le_of_lt L.keyL hlt
   obtain ⟨ch, hch, a, σ, ha, haR, hav, hat, hfree, rfl, hsrc⟩ :=
     nonstop_found hP hS₂ hF L.keyL L.inv hA.1 hA.2.1 hA.2.2.1 hlt hgap he hA hst
   obtain ⟨k, hk, hkch, htried⟩ := stp_query_tried E L hW hR hlt hgap rfl hch hsrc
@@ -226,7 +220,7 @@ theorem stp_accepted_of_found (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (L :
   have hpt := attach_far hP hσ haR hav hfree hA hLst.le
   have hnv : sidePt (chainModel J.whole).W p t ≠ J.shared := by
     intro h
-    have hm : J.shared ∈ Merge.shoot J.whole a σ := h ▸ hA.2.2.2.1
+    have hm := h ▸ hA.2.2.2.1
     have hvD : J.shared ∉ J.whole.dom := fun hd =>
       J.whole.not_mem_set_of_mem_dom hd (J.left_set_subset J.shared_mem_left)
     obtain ⟨σ', hσ', hfr, he'⟩ := chord_eq_shoot_of_end J.whole (F₂plus_subset J hS₂a he) hm hvD
@@ -243,15 +237,11 @@ theorem stp_accepted_of_found (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (L :
     unfold endOrigin endDir
     rcases ha with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · refine ⟨2 * k, by omega, by omega, ⟨0, by omega, by omega⟩, ?_, ?_⟩
-      · rw [ite_eq_left (by omega), show 2 * k / 2 = k by omega]
-      · rw [ite_eq_left (by omega)]
+      all_goals simp_all
     · refine ⟨2 * k + 1, by omega, by omega, ⟨1, le_rfl, rfl⟩, ?_, ?_⟩
-      · rw [ite_eq_right (by omega), show (2 * k + 1) / 2 = k by omega]
-      · rw [ite_eq_right (by omega)]
-  have hjO' : j ∈ iterO N₂ cs := by
-    obtain ⟨s, hs, rfl⟩ := hji
-    exact htried s hs
-  -- the hit is on the gathered arcs
+      · grind
+      · simp_all
+  have hjO' : j ∈ iterO N₂ cs := by grind
   obtain ⟨-, -, eGB, eGK⟩ := stp_pre_frame hW hR
   obtain ⟨rs₁, -, -, hgk, -, -, -, -, -, hcov, -, -⟩ := hW
   have hoffd : (Lst J : ℝ) + ψ J d + t = oW J (p + t) := by
@@ -264,11 +254,10 @@ theorem stp_accepted_of_found (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (L :
     have hin := hcov d t hMV hA.2.1 hA.2.2.1 (by rw [hoffd]; exact hlt) (fun h0 => by
       rw [hoffd]; exact hwin h0)
     rw [hArr.2.2.2.1, ← hgk] at hin
-    rw [hR.1, eGB, eGK]
-    exact hin
+    rwa [hR.1, eGB, eGK]
   obtain ⟨h, hh, hmA⟩ := hBA.comp j hjO' hj ⟨by rw [hjO]; exact haR, by rw [hjO]; exact hav,
-    by rw [hjO]; exact hat⟩ p t (by rw [hjO, hjD]; exact hA) (by rw [hjO, hjD]; exact hpt) hLst
-    hnv (by rw [hjO, hjD]; exact hlt') (by rw [hjO, hjD]; exact hlo)
+    by rw [hjO]; exact hat⟩ p t (by grind) (by grind) hLst
+    hnv (by grind) (by grind)
   exact ⟨k, hk, a, σ, ha, haR, hav, hat, hfree, rfl, hlt', j, hj, hjk, hjO, hjD, h, hh, hmA⟩
 
 end

@@ -48,11 +48,7 @@ positive. -/
 noncomputable def edgeHit (z : Point) (σ : ℝ) (e h : ℕ) : Option ℝ :=
   if Spans Q e h ∧ 0 < σ * (xe Q e h - z.1) then some (σ * (xe Q e h - z.1)) else none
 
-theorem sigma_sq {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) : σ * σ = 1 := by
-  rcases hσ with rfl | rfl <;> norm_num
-
-/-- A ray point at the height of the ray lies on a non-horizontal edge iff the height is in range
-and the abscissa is the edge's. -/
+theorem sigma_sq {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) : σ * σ = 1 := by grind
 theorem rayPt_mem_edge_iff {e h : ℕ} (hne : (Q.vtx e).2 ≠ (Q.vtx ((e + 1) % Q.n)).2)
     {z : Point} (hz : z.2 = (Q.vtx h).2) {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) (t : ℝ) :
     rayPt z σ t ∈ Q.edge e ↔ Spans Q e h ∧ t = σ * (xe Q e h - z.1) := by
@@ -65,10 +61,7 @@ theorem rayPt_mem_edge_iff {e h : ℕ} (hne : (Q.vtx e).2 ≠ (Q.vtx ((e + 1) % 
   constructor
   · rintro ⟨hsp, hx'⟩
     refine ⟨hsp, ?_⟩
-    have : σ * (z.1 + σ * t) = σ * xe Q e h := by rw [hx']
-    have e2 : σ * (z.1 + σ * t) = σ * z.1 + (σ * σ) * t := by ring
-    rw [e2, hs] at this
-    linarith
+    grind
   · rintro ⟨hsp, rfl⟩
     refine ⟨hsp, ?_⟩
     have e2 : z.1 + σ * (σ * (xe Q e h - z.1)) = z.1 + (σ * σ) * (xe Q e h - z.1) := by ring
@@ -98,34 +91,30 @@ theorem spans_iff (hD : DistinctHeights Q) {e h : ℕ} (he : e < Q.n) (hh : h < 
   constructor
   · rintro ⟨h1, h2⟩
     by_cases hhe : h = e
-    · exact Or.inl (Or.inl hhe)
+    · omega
     by_cases hhe1 : h = (e + 1) % Q.n
-    · exact Or.inl (Or.inr hhe1)
+    · omega
     have n1 := hD h e hh he hhe
     have n2 := hD h _ hh he1 hhe1
     right
     rcases le_total (Q.vtx e).2 (Q.vtx ((e + 1) % Q.n)).2 with hle | hle
-    · rw [min_eq_left hle] at h1; rw [max_eq_right hle] at h2
-      exact Or.inl ⟨lt_of_le_of_ne h1 (Ne.symm n1), lt_of_le_of_ne h2 n2⟩
-    · rw [min_eq_right hle] at h1; rw [max_eq_left hle] at h2
-      exact Or.inr ⟨lt_of_le_of_ne h1 (Ne.symm n2), lt_of_le_of_ne h2 n1⟩
+    all_goals grind
   · rintro ((rfl | rfl) | ⟨h1, h2⟩ | ⟨h1, h2⟩)
-    · exact ⟨min_le_left _ _, le_max_left _ _⟩
-    · exact ⟨min_le_right _ _, le_max_right _ _⟩
-    · exact ⟨(min_le_left _ _).trans h1.le, h2.le.trans (le_max_right _ _)⟩
-    · exact ⟨(min_le_right _ _).trans h1.le, h2.le.trans (le_max_left _ _)⟩
+    · simp_all
+    · simp_all
+    all_goals grind
 
 /-- **Ahead of the origin, by a sign test.** -/
 theorem ahead_iff {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) (x z : ℝ) :
     0 < σ * (x - z) ↔ (σ = 1 ∧ z < x) ∨ (σ = -1 ∧ x < z) := by
   rcases hσ with rfl | rfl
   · constructor
-    · intro h; left; exact ⟨rfl, by linarith⟩
+    · simp_all
     · rintro (⟨-, h⟩ | ⟨h, -⟩)
       · linarith
       · norm_num at h
   · constructor
-    · intro h; right; exact ⟨rfl, by linarith⟩
+    · simp_all
     · rintro (⟨h, -⟩ | ⟨-, h⟩)
       · norm_num at h
       · linarith
@@ -135,12 +124,12 @@ theorem better_iff {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) (x x' z : ℝ) :
     σ * (x - z) < σ * (x' - z) ↔ (σ = 1 ∧ x < x') ∨ (σ = -1 ∧ x' < x) := by
   rcases hσ with rfl | rfl
   · constructor
-    · intro h; left; exact ⟨rfl, by linarith⟩
+    · simp_all
     · rintro (⟨-, h⟩ | ⟨h, -⟩)
       · linarith
       · norm_num at h
   · constructor
-    · intro h; right; exact ⟨rfl, by linarith⟩
+    · simp_all
     · rintro (⟨h, -⟩ | ⟨-, h⟩)
       · norm_num at h
       · linarith
@@ -179,10 +168,10 @@ theorem tour_seg (i : ℕ) :
   have sE3 : ∀ x, C.m ≤ x → sideE C.m x = 2 * C.m - x := fun x hx => by
     unfold sideE
     rcases eq_or_lt_of_le hx with e | e
-    · subst e; simp only [le_refl, ↓reduceIte]; omega
-    · simp [show ¬ x ≤ C.m by omega]
+    · grind
+    · simp_all
   split_ifs with h1
-  · rw [sE1 j h1.le, sE1 (j + 1) (by omega)]
+  · grind
   · rw [sE3 j (by omega), sE3 (j + 1) (by omega), Geometry.segment_comm,
       show 2 * C.m - (j + 1) = 2 * C.m - 1 - j by omega,
       show 2 * C.m - j = 2 * C.m - 1 - j + 1 by omega]
@@ -200,14 +189,13 @@ theorem mem_scanSet_iff (Q : Polygon) (N : NF) (p : ℕ) (x : Point) :
   · rintro ⟨k, hk, i, hi, hidx, hx⟩
     refine ⟨k, hk, ?_⟩
     unfold wseg
-    rw [hidx, ite_eq_left (show 6 ≤ i + 6 ∧ i + 6 < 2 * C.m + 6 by omega), show i + 6 - 6 = i by omega, ← tour_seg]
-    exact hx
+    rwa [hidx, ite_eq_left (show 6 ≤ i + 6 ∧ i + 6 < 2 * C.m + 6 by omega), show i + 6 - 6 = i by omega, ← tour_seg]
   · rintro ⟨k, hk, hx⟩
     unfold wseg at hx
     split_ifs at hx with hw
     · refine ⟨k, hk, scanIdx (chainModel C).W.n N p k - 6, by omega, by omega, ?_⟩
-      rw [tour_seg]; exact hx
-    · exact absurd hx (Set.notMem_empty x)
+      rwa [tour_seg]
+    · simp_all
 
 end Tour
 

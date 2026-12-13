@@ -40,10 +40,10 @@ theorem top_corner_sub (C : Chain) (hP : C.P.Simple) (x : Point) :
     (sideLeftOf (C.sideTour C.sideBeta (2 * C.m - 1)) C.top C.slitTop x →
       sideLeftOf (C.sideTour C.sideBeta (2 * C.m - 1)) C.top (C.sideTour C.sideBeta 1) x) := by
   set β := C.sideBeta
-  have hN0 : C.sideTour β 1 - C.top ≠ 0 := sub_ne_zero.2 (C.sideTour_one_ne_top hP β)
-  have hP0 : C.sideTour β (2 * C.m - 1) - C.top ≠ 0 :=
+  have hN0 := sub_ne_zero.2 (C.sideTour_one_ne_top hP β)
+  have hP0 :=
     sub_ne_zero.2 (C.sideTour_last_ne_top hP β)
-  have hU0 : C.slitTop - C.top ≠ 0 := sub_ne_zero.2 C.sideSlitTop_ne_top
+  have hU0 := sub_ne_zero.2 C.sideSlitTop_ne_top
   unfold sideLeftOf
   by_cases hT : C.topIdx = 0 ∨ C.topIdx = C.m
   · rw [← C.sideTour_one_eq_last β hT]
@@ -63,8 +63,8 @@ theorem top_corner_sub (C : Chain) (hP : C.P.Simple) (x : Point) :
   · have hmain : sideCcw (C.sideTour β 1 - C.top) (C.slitTop - C.top)
         (C.sideTour β (2 * C.m - 1) - C.top) := by
       rcases C.sideGood_sideBeta hP with h | h | h
-      · exact absurd (Or.inl h) hT
-      · exact absurd (Or.inr h) hT
+      · omega
+      · omega
       · exact h
     exact ⟨fun h => Chazelle.Chain.sideCcw_sub_left hN0 hmain h,
       fun h => Chazelle.Chain.sideCcw_sub_right hN0 hU0 hP0 hmain h⟩
@@ -89,8 +89,7 @@ theorem sideLeft_top_last (C : Chain) (x : Point) :
   have h1 : (2 * C.m + 6 + (2 * C.m + 7) - 1) % (2 * C.m + 7) = (2 * C.m - 1) + 6 := by
     rw [show 2 * C.m + 6 + (2 * C.m + 7) - 1 = ((2 * C.m - 1) + 6) + (2 * C.m + 7) by omega,
       Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
-  have h2 : (2 * C.m + 6 + 1) % (2 * C.m + 7) = 0 := by
-    rw [show 2 * C.m + 6 + 1 = 2 * C.m + 7 by ring, Nat.mod_self]
+  have h2 : (2 * C.m + 6 + 1) % (2 * C.m + 7) = 0 := by simp_all
   rw [h1, h2, C.sideWalk_vtx_tour _ (show 2 * C.m - 1 ≤ 2 * C.m by omega),
     C.sideWalk_vtx_tour _ (le_refl (2 * C.m)), C.sideTour_two_m, C.sideWalk_vtx_zero]
 
@@ -171,7 +170,7 @@ theorem attach_of_sector {W W' : Polygon} {c : Set Point} {p p' : ℕ}
     (hsec : ∀ x, sideLeft W p 0 x → sideLeft W' p' 0 x) : SideAttach W' c p' 0 := by
   obtain ⟨-, -, -, hw, r, hr, hl⟩ := hA
   refine ⟨hp', le_rfl, zero_lt_one, by rw [hpt]; exact hw, r, hr, fun x hx hxw hxd => ?_⟩
-  exact hsec x (hl x hx (by rwa [hpt] at hxw) (by rwa [hpt] at hxd))
+  exact hsec x (hl x hx (by grind) (by grind))
 
 /-- **An attachment at either copy of the top of `C₁` gives an attachment at the split vertex.** -/
 theorem attach_split_of_left (hP : J.P.Simple) 
@@ -248,35 +247,35 @@ theorem genuine_of_split (hP : J.P.Simple) {a : Point}
   have hPw : σ = 1 → ¬ ((J.left.sideTour J.left.sideBeta (2 * J.left.m - 1)).2 = J.left.top.2 ∧
       (J.left.sideTour J.left.sideBeta (2 * J.left.m - 1)).1 ≤ J.left.top.1) := by
     rintro rfl ⟨h1, h2⟩
-    set P := J.left.sideTour J.left.sideBeta (2 * J.left.m - 1) with hPdef
-    have hlt : P.1 < J.left.top.1 := lt_of_le_of_ne h2 (fun h => hPne (Prod.ext h h1))
+    set P := J.left.sideTour J.left.sideBeta (2 * J.left.m - 1)
+    have hlt := lt_of_le_of_ne h2 (fun h => hPne (Prod.ext h h1))
     set d := J.left.top.1 - P.1 with hd
-    have hd0 : 0 < d := by rw [hd]; linarith
+    have hd0 : 0 < d := by linarith
     set ε := min T d / 2 with hε
     have hε0 : 0 < ε := by rw [hε]; exact half_pos (lt_min hT0 hd0)
     have hεT : ε < T := by rw [hε]; linarith [min_le_left T d]
     have hεd : ε < d := by rw [hε]; linarith [min_le_right T d]
     have hin := hdom (T - ε) (by linarith) (by linarith)
     have hu0 : 0 ≤ 1 - ε / d := by rw [sub_nonneg, div_le_one hd0]; linarith
-    have hu1 : 1 - ε / d < 1 := by have := div_pos hε0 hd0; linarith
+    have hu1 : 1 - ε / d < 1 := by simp_all
     have hm := J.left.sideWalk_tour_pt_mem J.left.sideBeta (i := 2 * J.left.m - 1) (by omega)
       (fun h => by omega) hu0 hu1
     unfold sidePt at hm
     rw [hW1, hW2] at hm
     have heq : rayPt a 1 (T - ε) = Geometry.lerp P J.left.top (1 - ε / d) := by
       ext
-      · simp only [rayPt_fst, Geometry.lerp_fst]
-        rw [sub_mul, one_mul, div_mul_cancel₀ _ hd0.ne']; rw [hd] at *; linarith
-      · simp only [rayPt_snd, Geometry.lerp_snd]; rw [h1, hya]; ring
+      · simp [rayPt_fst, Geometry.lerp_fst]
+        rw [sub_mul, one_mul, div_mul_cancel₀ _ hd0.ne', hd] at *; linarith
+      · simp [rayPt_snd, Geometry.lerp_snd]; rw [h1, hya]; ring
     rw [← heq] at hm
     exact J.whole.not_mem_set_of_mem_dom hin (J.left_set_subset hm)
   have hNe : σ = -1 → ¬ ((J.left.sideTour J.left.sideBeta 1).2 = J.left.top.2 ∧
       J.left.top.1 ≤ (J.left.sideTour J.left.sideBeta 1).1) := by
     rintro rfl ⟨h1, h2⟩
     set N := J.left.sideTour J.left.sideBeta 1 with hNdef
-    have hlt : J.left.top.1 < N.1 := lt_of_le_of_ne h2 (fun h => hNne (Prod.ext h.symm h1))
+    have hlt : J.left.top.1 < N.1 := by grind
     set d := N.1 - J.left.top.1 with hd
-    have hd0 : 0 < d := by rw [hd]; linarith
+    have hd0 : 0 < d := by linarith
     set ε := min T d / 2 with hε
     have hε0 : 0 < ε := by rw [hε]; exact half_pos (lt_min hT0 hd0)
     have hεT : ε < T := by rw [hε]; linarith [min_le_left T d]
@@ -290,9 +289,9 @@ theorem genuine_of_split (hP : J.P.Simple) {a : Point}
     rw [hW6, hW7] at hm
     have heq : rayPt a (-1) (T - ε) = Geometry.lerp J.left.top N (ε / d) := by
       ext
-      · simp only [rayPt_fst, Geometry.lerp_fst]
+      · simp [rayPt_fst, Geometry.lerp_fst]
         rw [div_mul_cancel₀ _ hd0.ne']; linarith
-      · simp only [rayPt_snd, Geometry.lerp_snd]; rw [h1, hya]; ring
+      · simp [rayPt_snd, Geometry.lerp_snd]; rw [h1, hya]; ring
     rw [← heq] at hm
     exact J.whole.not_mem_set_of_mem_dom hin (J.left_set_subset hm)
   set N := J.left.sideTour J.left.sideBeta 1
@@ -300,7 +299,7 @@ theorem genuine_of_split (hP : J.P.Simple) {a : Point}
   set t := J.left.top with ht
   have hU1 : (J.left.slitTop - t).1 = 0 := by simp [Chazelle.Chain.slitTop, t]
   have hU2 : 0 < (J.left.slitTop - t).2 := by
-    simp only [Chazelle.Chain.slitTop, Prod.snd_sub, t]; linarith [J.left.top_snd_lt_radius]
+    simp [Chazelle.Chain.slitTop, Prod.snd_sub, t]; linarith [J.left.top_snd_lt_radius]
   have hsub : ∀ s : ℝ, rayPt t s 1 - t = ((s, 0) : Point) := by
     intro s; ext <;> simp [rayPt]
   refine ⟨⟨hT0, fun s h0 h1 => dom_left J (hdom s h0 h1) (by simpa [rayPt] using ha₁), ?_⟩, ?_, ?_⟩
@@ -322,7 +321,7 @@ theorem genuine_of_split (hP : J.P.Simple) {a : Point}
     unfold sideLeftOf
     rw [show -(-1 : ℝ) = 1 by norm_num, hsub]
     refine Chazelle.Chain.sideCcw_east hU1 hU2 rfl one_pos
-      (by simp only [Prod.snd_sub]; linarith) (sub_ne_zero.2 (J.left.sideTour_one_ne_top hPl _)) ?_
+      (by simp [Prod.snd_sub]; linarith) (sub_ne_zero.2 (J.left.sideTour_one_ne_top hPl _)) ?_
     unfold sideCross sideDot; simp only [Prod.fst_sub, Prod.snd_sub]; rintro ⟨h1, h2⟩
     exact hNe rfl ⟨by linarith, by linarith⟩
 

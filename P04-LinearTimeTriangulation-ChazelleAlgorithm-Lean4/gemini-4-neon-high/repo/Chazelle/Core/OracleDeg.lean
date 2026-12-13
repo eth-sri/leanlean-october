@@ -77,7 +77,7 @@ theorem deg_answer {m : ℕ → ℕ} {N : NF} (h : ChordRecOK P C V m N) {z : Po
     rw [hσ1]
     by_cases hp : C.radius ≤ z.1
     · -- past the box
-      have hnh := noHit_past hcs (Or.inl rfl) (by rw [one_mul]; exact hp) (A := C.set) (z := z)
+      have hnh := noHit_past hcs (Or.inl rfl) (by linarith) (A := C.set) (z := z)
       have hc2 : xpClass (chR m V i) ≠ 1 := by
         intro hc1
         rcases hgt with h2 | ⟨-, hz⟩
@@ -86,7 +86,7 @@ theorem deg_answer {m : ℕ → ℕ} {N : NF} (h : ChordRecOK P C V m N) {z : Po
           rcases hs.zo with e | ⟨e, hz1⟩
           · rw [e] at hz; simp only at hz; linarith
           · rw [hσ1] at hz1; linarith
-      exact ⟨fun hf1 => absurd hf1 (by rw [h0 hc2]; omega), fun _ => hnh⟩
+      exact ⟨fun hf1 => absurd hf1 (by omega), fun _ => hnh⟩
     have hnp : NotPast C V z := ⟨fun _ => by push Not at hp; exact hp, fun h' => absurd hσ h'⟩
     have hb := (endGtZ_iff hσ hs.zo hnp ER.good).1 hgt
     have ha := not_lt.1 (fun h' => hdeg ((endGtZ_iff hσ hs.zo hnp EL.good).2 h'))
@@ -105,13 +105,12 @@ theorem deg_answer {m : ℕ → ℕ} {N : NF} (h : ChordRecOK P C V m N) {z : Po
         exact not_mem_set_of_chord hC (by
           have : max z.1 (-C.radius) < z.1 + s := max_lt (by linarith) hx
           linarith) hsb
-    have hpos := ER.1
     refine ⟨fun hf1 => ?_, fun hf1 => ?_⟩
     · have hc1 : xpClass (chR m V i) = 1 := by
         by_contra hc; have := h0 hc; omega
       obtain ⟨-, he⟩ := h1 hc1
       obtain ⟨hmem, hlt, hedge⟩ := ER.2.1 hc1
-      rw [hpos] at hmem hedge
+      rw [ER.1] at hmem hedge
       have hpt : rayPt z 1 (b - z.1) = ((b, ((Qof P).vtx V.hz).2) : Point) := by
         rw [rayPt_right, hy]; ring_nf
       refine ⟨b - z.1, ⟨by linarith, by rw [hpt]; exact hmem, fun s hs0 hsl => hfree s hs0 (by
@@ -160,7 +159,7 @@ theorem deg_answer {m : ℕ → ℕ} {N : NF} (h : ChordRecOK P C V m N) {z : Po
           rcases hs.zo with e | ⟨e, hz1⟩
           · rw [e] at hz; simp only at hz; linarith
           · rw [hσ1] at hz1; linarith
-      exact ⟨fun hf1 => absurd hf1 (by rw [h0 hc2]; omega), fun _ => hnh⟩
+      exact ⟨fun hf1 => absurd hf1 (by omega), fun _ => hnh⟩
     have hnp : NotPast C V z := ⟨fun h' => absurd h' hσ, fun _ => by push Not at hp; exact hp⟩
     have ha := (endLtZ_iff hσ hs.zo hnp EL.good).1 hlt'
     have hb := not_lt.1 (fun h' => hdeg ((endLtZ_iff hσ hs.zo hnp ER.good).2 h'))
@@ -178,13 +177,12 @@ theorem deg_answer {m : ℕ → ℕ} {N : NF} (h : ChordRecOK P C V m N) {z : Po
         exact not_mem_set_of_chord hC hsa (by
           have : z.1 - s < min z.1 C.radius := lt_min (by linarith) hx
           linarith)
-    have hpos := EL.1
     refine ⟨fun hf1 => ?_, fun hf1 => ?_⟩
     · have hc1 : xpClass (chL m V i) = 1 := by
         by_contra hc; have := h0 hc; omega
       obtain ⟨-, he⟩ := h1 hc1
       obtain ⟨hmem, hlt, hedge⟩ := EL.2.1 hc1
-      rw [hpos] at hmem hedge
+      rw [EL.1] at hmem hedge
       have hpt : rayPt z (-1) (z.1 - a) = ((a, ((Qof P).vtx V.hz).2) : Point) := by
         rw [rayPt_left, hy]; ring_nf
       refine ⟨z.1 - a, ⟨by linarith, by rw [hpt]; exact hmem, fun s hs0 hsl => hfree s hs0 (by

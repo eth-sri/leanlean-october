@@ -1,7 +1,8 @@
 module
 
 public import Chazelle.Merge.Augmented
-public import Chazelle.Chain.Weight
+public import Chazelle.Chain.Arcs
+public import Chazelle.Chain.Granular
 
 /-!
 # Conformality restoration (Chazelle §3.2, Lemmas 3.3 and 3.4), Euclidean part
@@ -149,7 +150,7 @@ theorem exists_split (hF : ChordSystem D F) {S : Set (Set Point)} (hS : S ⊆ F)
     {e : Set Point} (he : e ∈ F) (heS : e ∉ S) {R : Set Point} (hR : R ∈ regionsIn D S)
     (heR : e ∩ D ⊆ R) : ∃ R₁ R₂ : Set Point, IsSplit D S e R R₁ R₂ := by
   obtain ⟨R', hR', heR', R₁, R₂, hne, hunion, h1, h2, heq⟩ := hF.regionsIn_insert hS he heS
-  have hRR' : R = R' :=
+  have hRR' :=
     regionsIn_eq_of_subset hR hR' (hF.chord_inter_nonempty_isPreconnected he).1 heR heR'
   subst hRR'
   exact ⟨R₁, R₂, ⟨hR, heR, hne, hunion, h1, h2, heq⟩⟩
@@ -175,9 +176,7 @@ theorem mem_cases (h : IsSplit D S e R R₁ R₂) {P : Set Point}
     (P ∈ regionsIn D S ∧ P ≠ R) ∨ P = R₁ ∨ P = R₂ := by
   rw [h.eq] at hP
   rcases hP with ⟨h1, h2⟩ | h3
-  · exact Or.inl ⟨h1, h2⟩
-  · simp only [mem_insert_iff, mem_singleton_iff] at h3
-    exact Or.inr h3
+  all_goals simp_all
 
 /-- An old region other than `R` is disjoint from `R`. -/
 theorem disjoint_of_ne (h : IsSplit D S e R R₁ R₂) {P : Set Point} (hP : P ∈ regionsIn D S)
@@ -202,7 +201,7 @@ theorem mem_of_ne (h : IsSplit D S e R R₁ R₂) {P : Set Point} (hP : P ∈ re
 theorem not_touches (hF : ChordSystem D F) (hS : S ⊆ F) (h : IsSplit D S e R R₁ R₂)
     {P : Set Point} (hP : P ∈ regionsIn D S) (hPR : P ≠ R) : ¬ TouchesIn D e P := by
   rintro ⟨z, hz, hzP⟩
-  have hdisj : Disjoint (closure P) R :=
+  have hdisj :=
     (h.disjoint_of_ne hP hPR).closure_left (hF.regionsIn_open hS h.mem)
   exact hdisj.notMem_of_mem_left hzP (h.sub hz)
 
@@ -235,7 +234,7 @@ theorem exits_eq_union (hF : ChordSystem D F) (hS : S ⊆ F) (he : e ∈ F) (heS
   ext c
   constructor
   · rintro ⟨hcW, hcR⟩
-    have hce : e ≠ c := fun hce => heS (hce ▸ hW hcW)
+    have hce : e ≠ c := by grind
     rcases hF.touches_split_or he (hS (hW hcW)) hce h.union hcR with h1 | h2
     · exact Or.inl ⟨hcW, h1⟩
     · exact Or.inr ⟨hcW, h2⟩
@@ -249,25 +248,21 @@ theorem exits_disjoint (hF : ChordSystem D F) (hS : S ⊆ F) (he : e ∈ F)
   refine Set.disjoint_left.2 fun c hc1 hc2 => ?_
   obtain ⟨hcW, h1⟩ := hc1
   obtain ⟨-, h2⟩ := hc2
-  have hcS : c ∈ S := hW hcW
+  have hcS := hW hcW
   -- `c` touches a region `Z ≠ R` of `S`
   obtain ⟨Z₁, Z₂, hZne, hZ₁, hZ₂, htZ, -⟩ := regionsIn_erase hF hS hcS
-  have hZ : ∃ Z ∈ regionsIn D S, Z ≠ R ∧ TouchesIn D c Z := by
-    by_cases hZ₁R : Z₁ = R
-    · refine ⟨Z₂, hZ₂, fun h' => hZne (hZ₁R.trans h'.symm), (htZ Z₂ hZ₂).2 (Or.inr rfl)⟩
-    · exact ⟨Z₁, hZ₁, hZ₁R, (htZ Z₁ hZ₁).2 (Or.inl rfl)⟩
+  have hZ : ∃ Z ∈ regionsIn D S, Z ≠ R ∧ TouchesIn D c Z := by grind
   obtain ⟨Z, hZ, hZR, hcZ⟩ := hZ
-  have hS' : insert e S ⊆ F := insert_subset he hS
+  have hS' := insert_subset he hS
   obtain ⟨Y₁, Y₂, -, -, -, htY, -⟩ := regionsIn_erase hF hS' (mem_insert_of_mem e hcS)
   have e1 := (htY R₁ h.mem₁).1 h1
   have e2 := (htY R₂ h.mem₂).1 h2
   have e3 := (htY Z (h.mem_of_ne hZ hZR)).1 hcZ
-  have n1 : Z ≠ R₁ := h.ne_of_mem_old hZ hZR
-  have n2 : Z ≠ R₂ := h.symm.ne_of_mem_old hZ hZR
-  have hne := h.ne
+  have n1 := h.ne_of_mem_old hZ hZR
+  have n2 := h.symm.ne_of_mem_old hZ hZR
   rcases e1 with e1 | e1 <;> rcases e2 with e2 | e2 <;> rcases e3 with e3 | e3 <;>
     first
-    | exact hne (e1.trans e2.symm)
+    | exact h.ne (e1.trans e2.symm)
     | exact n1 (e3.trans e1.symm)
     | exact n2 (e3.trans e2.symm)
 
@@ -285,7 +280,7 @@ theorem exits_insert₁ (hF : ChordSystem D F) (hS : S ⊆ F) (he : e ∈ F) (he
     (exitsIn D (insert e S) R₁).ncard = (exitsIn D S R₁).ncard + 1 := by
   have : exitsIn D (insert e S) R₁ = insert e (exitsIn D S R₁) := by
     ext c
-    simp only [exitsIn, mem_insert_iff, mem_ofPred_eq]
+    simp [exitsIn, mem_insert_iff, mem_ofPred_eq]
     constructor
     · rintro ⟨rfl | hc, ht⟩
       · exact Or.inl rfl
@@ -309,9 +304,8 @@ theorem exits_other (hF : ChordSystem D F) (hS : S ⊆ F) (h : IsSplit D S e R R
   constructor
   · rintro ⟨rfl | hc, ht⟩
     · exact absurd ht (h.not_touches hF hS hP hPR)
-    · exact ⟨hc, ht⟩
-  · rintro ⟨hc, ht⟩
-    exact ⟨Or.inr hc, ht⟩
+    · simp_all
+  · simp_all
 
 end IsSplit
 
@@ -320,25 +314,14 @@ end IsSplit
 theorem exitsIn_insert_of_touches {W : Set (Set Point)} {e U : Set Point}
     (h : TouchesIn D e U) : exitsIn D (insert e W) U = insert e (exitsIn D W U) := by
   ext c
-  simp only [exitsIn, mem_insert_iff, mem_ofPred_eq]
-  constructor
-  · rintro ⟨rfl | hc, ht⟩
-    · exact Or.inl rfl
-    · exact Or.inr ⟨hc, ht⟩
-  · rintro (rfl | ⟨hc, ht⟩)
-    · exact ⟨Or.inl rfl, h⟩
-    · exact ⟨Or.inr hc, ht⟩
+  simp [exitsIn, mem_insert_iff, mem_ofPred_eq]
+  grind
 
 theorem exitsIn_insert_of_not_touches {W : Set (Set Point)} {e U : Set Point}
     (h : ¬ TouchesIn D e U) : exitsIn D (insert e W) U = exitsIn D W U := by
   ext c
-  simp only [exitsIn, mem_insert_iff, mem_ofPred_eq]
-  constructor
-  · rintro ⟨rfl | hc, ht⟩
-    · exact absurd ht h
-    · exact ⟨hc, ht⟩
-  · rintro ⟨hc, ht⟩
-    exact ⟨Or.inr hc, ht⟩
+  simp [exitsIn, mem_insert_iff, mem_ofPred_eq]
+  grind
 
 /-! ### Lemma 3.3: a region with many exit chords contains a splitting chord -/
 
@@ -353,7 +336,7 @@ theorem mem_regionsIn_of_interiorChords_eq_empty (hF : ChordSystem D F) {S : Set
     refine ⟨hqS.1, ?_⟩
     rintro ⟨e, he, hqe⟩
     have heS : e ∉ S := fun heS => hqS.2 ⟨e, heS, hqe⟩
-    have hsub : e ∩ D ⊆ R :=
+    have hsub :=
       subset_regionsIn_of_inter hR (hF.chord_inter_nonempty_isPreconnected he).2
         (hF.chord_inter_subset_freeIn hS he heS) ⟨q, ⟨hqe, hqS.1⟩, hq⟩
     have hmem : e ∈ interiorChords D F S R := ⟨he, heS, hsub⟩
@@ -403,13 +386,10 @@ theorem splitStatement_aux (hF : ChordSystem D F) {Δ n : ℕ} (ih : SplitStatem
       ∀ P ∈ regionsIn D (insert f S), P ⊆ R → 2 ≤ (exitsIn D W P).ncard := by
   classical
   have hS' : insert e S ⊆ F := insert_subset he hS
-  have heW : e ∉ W := fun h' => heS (hW h')
+  have heW : e ∉ W := by grind
   set a₁ := (exitsIn D W R₁).ncard with ha₁
   set W' : Set (Set Point) := if a₁ = 1 then insert e W else W with hW'def
-  have hW'2 : W' ⊆ insert e W := by
-    rw [hW'def]; split_ifs
-    · exact subset_rfl
-    · exact subset_insert e W
+  have hW'2 : W' ⊆ insert e W := by grind
   have hW'3 : W' ⊆ insert e S := hW'2.trans (insert_subset_insert hW)
   -- the counted exit chords of `R₂` now include `e` iff `a₁ = 1`
   have hcount : (exitsIn D W' R₂).ncard = a₁ + (exitsIn D W R₂).ncard := by
@@ -455,11 +435,10 @@ theorem splitStatement_aux (hF : ChordSystem D F) {Δ n : ℕ} (ih : SplitStatem
   have hΔ' : ∀ U ∈ regionsIn D F, U ⊆ R₂ → (exitsIn D F U).ncard ≤ Δ :=
     fun U hU hUR => hΔ U hU (hUR.trans h.sub₂)
   have hdeg' : Δ < (exitsIn D W' R₂).ncard := by
-    rw [hcount, ha₁, ← h.ncard_exits hF hS he heS hW]
-    exact hdeg
+    rwa [hcount, ha₁, ← h.ncard_exits hF hS he heS hW]
   obtain ⟨f, hf, hfS', hfR₂, hQ⟩ := ih (insert e S) W' R₂ hS' hW'3 h.mem₂ hint hΔ' hdeg'
-  have hfS : f ∉ S := fun h' => hfS' (mem_insert_of_mem e h')
-  have hfe : f ≠ e := fun h' => hfS' (h' ▸ mem_insert e S)
+  have hfS : f ∉ S := by simp_all
+  have hfe : f ≠ e := by simp_all
   refine ⟨f, hf, hfS, hfR₂.trans h.sub₂, ?_⟩
   intro P hP hPR
   obtain ⟨Q₁, Q₂, hQs⟩ := exists_split hF hS' hf hfS' h.mem₂ hfR₂
@@ -475,18 +454,15 @@ theorem splitStatement_aux (hF : ChordSystem D F) {Δ n : ℕ} (ih : SplitStatem
     · exact hQs.sub₁
     · exact hQs.sub₂
   have hR₁mem : R₁ ∈ regionsIn D (insert f (insert e S)) := hQs.mem_of_ne h.mem₁ h.ne
-  have hT : insert f S ⊆ F := insert_subset hf hS
-  have heT : e ∉ insert f S := by
-    rintro (h' | h')
-    · exact hfe h'.symm
-    · exact heS h'
-  have hswap : insert e (insert f S) = insert f (insert e S) := insert_comm e f S
+  have hT := insert_subset hf hS
+  have heT : e ∉ insert f S := by grind
+  have hswap := insert_comm e f S
   have htR₁ : TouchesIn D e R₁ := h.touches₁ hF hS he heS
   obtain ⟨P₀, hP₀, heP₀⟩ := exists_region_of_chord hF hT he heT
   obtain ⟨P₁, P₂, hPs⟩ := exists_split hF hT he heT hP₀ heP₀
   by_cases hPP : P = P₀
   · subst hPP
-    have hW_T : W ⊆ insert f S := hW.trans (subset_insert f S)
+    have hW_T := hW.trans (subset_insert f S)
     rw [hPs.ncard_exits hF hT he heT hW_T]
     have hP₁mem : P₁ ∈ regionsIn D (insert f (insert e S)) := by rw [← hswap]; exact hPs.mem₁
     have hP₂mem : P₂ ∈ regionsIn D (insert f (insert e S)) := by rw [← hswap]; exact hPs.mem₂
@@ -507,10 +483,7 @@ theorem splitStatement_aux (hF : ChordSystem D F) {Δ n : ℕ} (ih : SplitStatem
   · have hPe : ¬ TouchesIn D e P := hPs.not_touches hF hT hP hPP
     have hPmem : P ∈ regionsIn D (insert f (insert e S)) := by
       rw [← hswap]; exact hPs.mem_of_ne hP hPP
-    have hP1 : P ≠ R₁ := fun h' => hPe (h' ▸ htR₁)
-    have hq := hQ P hPmem (hK P hPmem hPR hP1)
-    have := hN1 P hPe
-    omega
+    grind
 
 /-- **Lemma 3.3, induction.** -/
 theorem splitStatement (hF : ChordSystem D F) (Δ : ℕ) : ∀ n, SplitStatement D F Δ n := by
@@ -518,7 +491,7 @@ theorem splitStatement (hF : ChordSystem D F) (Δ : ℕ) : ∀ n, SplitStatement
   induction n with
   | zero =>
     intro S W R hS hW hR hn hΔ hdeg
-    have hempty : interiorChords D F S R = ∅ :=
+    have hempty :=
       (ncard_eq_zero (interiorChords_finite hF S R)).1 (Nat.le_zero.1 hn)
     exact absurd (exits_le_of_interiorChords_eq_empty hF hS hW hR hempty hΔ) (not_le.2 hdeg)
   | succ n ih =>
@@ -561,15 +534,7 @@ theorem edgeOfIn_eq (hF : ChordSystem D F) {S : Set (Set Point)} (hS : S ⊆ F) 
   have h := hF.touches_iff hS hc
   unfold edgeOfIn
   rw [dite_eq_left h]
-  obtain ⟨-, hspec⟩ := Classical.choose_spec (Classical.choose_spec h)
-  rcases (hspec U hU).1 hcU with rfl | rfl <;> rcases (hspec V hV).1 hcV with rfl | rfl
-  · exact absurd rfl hne
-  · rfl
-  · exact Sym2.eq_swap
-  · exact absurd rfl hne
-
-/-- **Distinct chords give distinct edges of the dual tree** (the dual graph has no multiple
-edges: it is a tree with exactly `|S|` edges). -/
+  grind
 theorem edgeOfIn_injOn (hF : ChordSystem D F) (hD : IsPreconnected D) (hne : D.Nonempty)
     {S : Set (Set Point)} (hS : S ⊆ F) : InjOn (edgeOfIn D S) S := by
   have hfin : S.Finite := hF.finite.subset hS
@@ -580,7 +545,7 @@ theorem edgeOfIn_injOn (hF : ChordSystem D F) (hD : IsPreconnected D) (hne : D.N
     Nat.card_le_card_of_injective _
       (SimpleGraph.Embedding.mapEdgeSet (SimpleGraph.Embedding.induce (regionsIn D S))).injective
   have h2 := hF.dualTree_card_edgeSet hD hne hS
-  simp only [Nat.card_coe_set_eq] at h1 h2
+  simp [Nat.card_coe_set_eq] at h1 h2
   have h3 : (dualGraphIn D S).edgeSet.ncard ≤ (edgeOfIn D S '' S).ncard :=
     ncard_le_ncard hsub (hfin.image _)
   have h4 : (edgeOfIn D S '' S).ncard ≤ S.ncard := ncard_image_le hfin
@@ -606,10 +571,9 @@ theorem ncard_neighborsIn_eq_exits (hF : ChordSystem D F) (hD : IsPreconnected D
     have hex : ∃ X ∈ regionsIn D S, X ≠ U ∧ TouchesIn D c X := by
       obtain ⟨Z₁, Z₂, hZne, hZ₁, hZ₂, htZ, -⟩ := regionsIn_erase hF hS hc
       by_cases h1 : Z₁ = U
-      · exact ⟨Z₂, hZ₂, fun h' => hZne (h1.trans h'.symm), (htZ Z₂ hZ₂).2 (Or.inr rfl)⟩
-      · exact ⟨Z₁, hZ₁, h1, (htZ Z₁ hZ₁).2 (Or.inl rfl)⟩
+      all_goals grind
     have := Classical.choose_spec hex
-    simp only [other, dite_eq_left hex]
+    simp [other, dite_eq_left hex]
     exact ⟨this.1, this.2.1, this.2.2⟩
   -- the other region is the unique region `≠ U` touched by the chord
   have huniq : ∀ c ∈ exitsIn D S U, ∀ X ∈ regionsIn D S, X ≠ U → TouchesIn D c X →
@@ -669,7 +633,7 @@ theorem finsum_regions_insert (hF : ChordSystem D F) (hD : IsPreconnected D) (hn
     (insert_sdiff_singleton.trans (insert_eq_of_mem h.mem)).symm
   have hdisj : Disjoint (regionsIn D S \ {R}) {R₁, R₂} := by
     refine Set.disjoint_left.2 fun X hX hX' => ?_
-    simp only [mem_insert_iff, mem_singleton_iff] at hX'
+    simp [mem_insert_iff, mem_singleton_iff] at hX'
     rcases hX' with rfl | rfl
     · exact h.ne_of_mem_old hX.1 hX.2 rfl
     · exact h.symm.ne_of_mem_old hX.1 hX.2 rfl
@@ -696,7 +660,7 @@ theorem potential_insert (hF : ChordSystem D F) (hD : IsPreconnected D) (hne : D
   unfold potential
   rw [finsum_regions_insert hF hD hne hS h (fun X => (exitsIn D S X).ncard - Δ)
     (fun X => (exitsIn D (insert e S) X).ncard - Δ)
-    (fun X hX hXR => by simp only [h.exits_other hF hS hX hXR]),
+    (fun X hX hXR => by simp [h.exits_other hF hS hX hXR]),
     h.exits_insert₁ hF hS he heS, h.exits_insert₂ hF hS he heS]
 
 theorem potential_empty (hD : IsPreconnected D) (hne : D.Nonempty) (Δ : ℕ) :
@@ -715,8 +679,8 @@ theorem potential_le (hF : ChordSystem D F) (hD : IsPreconnected D) (hne : D.Non
   induction S, hfin using Set.Finite.induction_on with
   | empty => rw [potential_empty hD hne]; exact Nat.zero_le _
   | @insert c S hcS hSfin ih =>
-    have hS' : S ⊆ F := (subset_insert c S).trans hS
-    have hc : c ∈ F := hS (mem_insert c S)
+    have hS' := (subset_insert c S).trans hS
+    have hc := hS (mem_insert c S)
     obtain ⟨R, hR, hcR⟩ := exists_region_of_chord hF hS' hc hcS
     obtain ⟨R₁, R₂, h⟩ := exists_split hF hS' hc hcS hR hcR
     have e1 := potential_insert hF hD hne hS' hc hcS h Δ
@@ -731,13 +695,6 @@ separates the exit chords of `R` into two groups of at least two. -/
 def ConfStep (D : Set Point) (F : Set (Set Point)) (Δ : ℕ) (S S' : Set (Set Point)) : Prop :=
   ∃ R ∈ regionsIn D S, Δ < (exitsIn D S R).ncard ∧ ∃ e ∈ F, e ∉ S ∧ e ∩ D ⊆ R ∧
     S' = insert e S ∧ ∀ P ∈ regionsIn D (insert e S), P ⊆ R → 2 ≤ (exitsIn D S P).ncard
-
-/-- A restoration step adds exactly one chord of the full map. -/
-theorem ConfStep.subset (hF : ChordSystem D F) {Δ : ℕ} {S S' : Set (Set Point)}
-    (h : ConfStep D F Δ S S') (hS : S ⊆ F) : S' ⊆ F ∧ S ⊆ S' ∧ S'.ncard = S.ncard + 1 := by
-  obtain ⟨-, -, -, e, he, heS, -, rfl, -⟩ := h
-  exact ⟨insert_subset he hS, subset_insert e S,
-    ncard_insert_of_notMem heS (hF.finite.subset hS)⟩
 
 /-! ### The chain instances -/
 

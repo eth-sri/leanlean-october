@@ -41,8 +41,7 @@ theorem chordPos_eq (hN : IsNF M Q N) (hdh : DistinctHeights Q) {x x' : WPos}
   obtain ⟨-, hA', ek', eh', hh', hy'⟩ := chordPos_attach hN hi' hxi'
   rw [ek, ek'] at hk
   obtain ⟨he, hp⟩ := key_inj hA.2.1 hA.2.2.1 hA'.2.1 hA'.2.2.1 hk
-  have hyy : (Q.vtx (N.chord i).h).2 = (Q.vtx (N.chord i').h).2 := by
-    rw [← hy, ← hy', he, hp]
+  have hyy : (Q.vtx (N.chord i).h).2 = (Q.vtx (N.chord i').h).2 := by simp_all
   have hhh : (N.chord i).h = (N.chord i').h := by
     by_contra hne; exact hdh _ _ hh hh' hne hyy
   cases x; cases x'
@@ -79,7 +78,7 @@ theorem atVtx_iff {N : NF} (hN : IsNF (interiorModel Q) Q N) (hdh : DistinctHeig
       (interiorModel Q).key Q x = ⌊(interiorModel Q).key Q x⌋₊ := by
   obtain ⟨i, hi, hxi⟩ := hx
   obtain ⟨-, hA, ek, eh, hh, hy⟩ := chordPos_attach hN hi hxi
-  have hp : x.edge < Q.n := walk_n Q ▸ hA.1
+  have hp := walk_n Q ▸ hA.1
   have hW : (interiorModel Q).W = interiorWalk Q := rfl
   rw [ek, floor_add hA.2.1 hA.2.2.1]
   unfold atVtx
@@ -111,25 +110,18 @@ theorem partner_spec {N : NF} {r : ℕ} {x : WPos}
         (x = (N.chord i).rpos ∧ partner N r x = (N.chord i).lpos) := by
   obtain ⟨i, hi, hx⟩ := hxc
   set p : ℕ → Bool := fun i => decide ((N.chord i).lpos = x ∨ (N.chord i).rpos = x) with hp
-  have hsome : ((N.region r).chords.find? p).isSome := by
-    rw [List.find?_isSome]
-    refine ⟨i, hi, ?_⟩
-    simp only [hp, decide_eq_true_eq]
-    rcases hx with h | h
-    · exact Or.inl h.symm
-    · exact Or.inr h.symm
+  have hsome : ((N.region r).chords.find? p).isSome := by grind
   obtain ⟨i₀, h₀⟩ := Option.isSome_iff_exists.1 hsome
   have hpi := List.find?_some h₀
   have hmi := List.mem_of_find?_eq_some h₀
-  simp only [hp, decide_eq_true_eq] at hpi
+  simp [hp] at hpi
   refine ⟨i₀, hmi, ?_⟩
   unfold partner
   rw [show (N.region r).chords.find? (fun i => decide ((N.chord i).lpos = x ∨ (N.chord i).rpos = x))
     = some i₀ from h₀]
   simp only
   by_cases hl : (N.chord i₀).lpos = x
-  · left; rw [ite_eq_left hl]; exact ⟨hl.symm, rfl⟩
-  · right; rw [ite_eq_right hl]; exact ⟨(hpi.resolve_left hl).symm, rfl⟩
+  all_goals simp_all
 
 /-! ## The arcs of a region record -/
 

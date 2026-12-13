@@ -108,18 +108,17 @@ theorem node_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B)
       NodeRaw E c₀ Cα Nα k c c') := by
   obtain ⟨r30, r31, r32, r33, r34, r35⟩ := hR
   have hS := hP.hS
-  have hn : 0 < E.M.W.n := by have := hS.hg; omega
   have hsimp : Cα.P.Simple := by rw [hP.hQ]; exact (shearInvariance (epsOf E.P) E.P).1 hE.hG.1
   have hGα : GoodModel (chainModel Cα) := Or.inl ⟨Cα, hsimp, rfl⟩
   have hMα := walkAx_of_goodModel hGα
   obtain ⟨hpA, hpB⟩ := chord_posOK hsimp hP.hNα hk
   have hat := hP.hNα.2.2.1 k hk
   obtain ⟨dd, hDec⟩ := hP.hDec
-  have hdec : Nα.dec.length = Nα.nChords := hDec.1
+  have hdec := hDec.1
   obtain ⟨-, -, -, regα, h1α, h2α, h3α, h4α, -, hhα, -⟩ := id hP.hNα
   have hregsα : NFRegs (chainModel Cα) (Qof E.P) Nα regα := ⟨h1α, h2α, h3α, h4α⟩
   have hneα : (Nα.F (chainModel Cα) (Qof E.P)).Nonempty := ⟨_, _, Dec.chord_mem hk, rfl⟩
-  have hdn : (Nα.chord k).dn < Nα.nRegions := (h2α k hk).2.1
+  have hdn := (h2α k hk).2.1
   obtain ⟨har, hj, -⟩ := region_arc hMα hP.hNα hregsα hneα hdn
   have hpS := (arc_posOK hsimp hP.hNα hneα hj).1
   have hhn : (Nα.chord k).h < E.P.n := by
@@ -127,17 +126,17 @@ theorem node_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B)
   have hnW : E.P.n ≤ E.W := by have := hE.hWh; unfold hostWords at this; omega
   have hyc : ∀ z ∈ (Nα.chord k).toSet (chainModel Cα) (Qof E.P), z.2 = ((Qof E.P).vtx (Nα.chord k).h).2 :=
     fun z hz => by unfold CRec.toSet Visibility.hseg at hz; exact hz.1
-  have hgL : g' + L ≤ 2 * Cα.m + 6 := hS.hgL
+  have hgL := hS.hgL
   have hL0 := hS.hL0
   have hLn := hS.hLn
   have h6 := hS.h6
   -- the chord
   refine (FRS.seq (K₂ := 2 * efK E + wsK + 10 + 25 + scK + 4) (chordLoad_fs hE hB hI (N := Nα)
-    (by rw [r34]; exact hP.hNW) hx (by omega) (by rw [show 2 * k / 2 = k by omega]; omega)
+    (by rw [r34]; exact hP.hNW) hx (by omega) (by grind)
     (by unfold ndK at hroom; omega)) (fun c₁ hI₁ hA₁ ⟨u21, u52, u53, u54, u55, u56, f₁⟩ => ?_)).mono
     (by unfold ndK; omega) (fun _ h => h)
   rw [show 2 * k / 2 = k by omega] at u21 u52 u53 u54 u55 u56
-  have F1 : ∀ q, ¬ (81120 ≤ q ∧ q ≤ 81124) → ¬ (81152 ≤ q ∧ q ≤ 81158) → c₁.nreg q = c.nreg q := f₁
+  have F1 := f₁
   have sT : ∀ {x y : Config}, SRegs x g g' L Dα Bα →
       (∀ q, 81130 ≤ q → q ≤ 81135 → y.nreg q = x.nreg q) → SRegs y g g' L Dα Bα := by
     intro x y hs h
@@ -166,20 +165,19 @@ theorem node_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B)
     rw [x30, x31, xp, show g' + d - g' = d by omega] at hr ⊢
     rw [x52, x55]
     exact end_cand hE hS hd hpo hAt hyc hr hσb
-  have hgn : g < E.M.W.n := hS.hg
+  have hgn := hS.hg
   have hWm := hP.hWm
   have hJ₁ : c₁.nreg 81140 < E.M.W.n ∧
       ProperPos E.M (Qof E.P) E.P.n ⟨c₁.nreg 81140, c₁.nreg 81141⟩ := by
-    rw [F1 81140 (by omega) (by omega), F1 81141 (by omega) (by omega)]; exact hJ
+    rwa [F1 81140 (by omega) (by omega), F1 81141 (by omega) (by omega)]
   have fl₁ : c₁.nreg 81007 = c.nreg 81007 := F1 _ (by omega) (by omega)
   -- the left end
   refine (FRS.seq (K₂ := efK E + wsK + 10 + 25 + scK + 4) (endFull_fs hE hB hBT hI₁ hw₁
-    (s := 81160) (p := 81153) (σ := 1) ⟨by norm_num, by norm_num⟩ (Or.inl rfl) le_rfl
+    (s := 81160) (p := 81153) (σ := 1) (by omega) (Or.inl rfl) le_rfl
     (by rw [s1.2.2.2.1]; exact hP.hwf) (by rw [s1.2.2.2.1]; exact hP.hD) hWm
     (by rw [s1.2.1]; exact h6) (by rw [s1.1]; exact hgn) (by rw [s1.2.2.2.2.2, s1.2.1]; omega)
     (by rw [u53, u55]; exact hpA) (candE c₁ 81153 _ 0 s1 u53 u52 u55 hat.1 hpA) hJ₁
-    (by unfold ndK at hroom; omega)) (fun c₂ hI₂ hA₂ ⟨hw₂, f₂, m₂, R₂⟩ => ?_)).mono
-    (by omega) (fun _ h => h)
+    (by unfold ndK at hroom; omega)) (fun c₂ hI₂ hA₂ ⟨hw₂, f₂, m₂, R₂⟩ => ?_)).weaken
   have e2 : ∀ q, 81100 ≤ q → q ≤ 81159 → c₂.nreg q = c₁.nreg q :=
     fun q a b => f₂ q (by omega) (by omega) (by unfold EndW KeyW VertW; omega)
   have s2 := sT s1 (fun q a b => e2 q (by omega) (by omega))
@@ -195,12 +193,11 @@ theorem node_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B)
     rw [e2 81140 (by norm_num) (by norm_num), e2 81141 (by norm_num) (by norm_num)]; exact hJ₁
   -- the right end
   refine (FRS.seq (K₂ := wsK + 10 + 25 + scK + 4) (endFull_fs hE hB hBT hI₂ hw₂
-    (s := 81170) (p := 81154) (σ := 0) ⟨by norm_num, by norm_num⟩ (Or.inr rfl) (by norm_num)
+    (s := 81170) (p := 81154) (σ := 0) (by omega) (Or.inr rfl) (by norm_num)
     (by rw [s2.2.2.2.1]; exact hP.hwf) (by rw [s2.2.2.2.1]; exact hP.hD) hWm
     (by rw [s2.2.1]; exact h6) (by rw [s2.1]; exact hgn) (by rw [s2.2.2.2.2.2, s2.2.1]; omega)
     (by rw [v54, v55]; exact hpB) (candE c₂ 81154 _ 0 s2 v54 v52 v55 hat.2 hpB) hJ₂
-    (by unfold ndK at hroom; omega)) (fun c₃ hI₃ hA₃ ⟨hw₃, f₃, m₃, R₃⟩ => ?_)).mono
-    (by omega) (fun _ h => h)
+    (by unfold ndK at hroom; omega)) (fun c₃ hI₃ hA₃ ⟨hw₃, f₃, m₃, R₃⟩ => ?_)).weaken
   have e3 : ∀ q, 81100 ≤ q → q ≤ 81169 → c₃.nreg q = c₂.nreg q :=
     fun q a b => f₃ q (by omega) (by omega) (by unfold EndW KeyW VertW; omega)
   have s3 := sT s2 (fun q a b => e3 q (by omega) (by omega))
@@ -225,8 +222,7 @@ theorem node_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B)
     (by rw [s3.1]; exact hgn) (by rw [s3.2.2.1]; exact hLn) (by rw [s3.2.1, s3.2.2.1]; omega)
     (by rw [s3.2.2.1]; exact hL0) (by rw [s3.2.1, s3.2.2.1]; exact hpA')
     (by rw [s3.2.1, s3.2.2.1]; exact hpB')
-    (by unfold ndK at hroom; omega)) (fun c₄ hI₄ hA₄ ⟨x81, xC, xAll, f₄⟩ => ?_)).mono
-    (by omega) (fun _ h => h)
+    (by unfold ndK at hroom; omega)) (fun c₄ hI₄ hA₄ ⟨x81, xC, xAll, f₄⟩ => ?_)).weaken
   have e4 : ∀ q, 81000 ≤ q → q ≤ 81179 → c₄.nreg q = c₃.nreg q :=
     fun q a b => f₄ q (by omega) (by omega) (by unfold WsW KeyW; omega)
   have s4 := sT s3 (fun q a b => e4 q (by omega) (by omega))
@@ -234,7 +230,7 @@ theorem node_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B)
   -- the children
   refine (FRS.seq (K₂ := 25 + scK + 4) (kidLoad_fs hE hB hI₄ (N := Nα)
     (by rw [s4.2.2.2.2.1]; exact hP.hNW) (by rw [x21, hdec]; exact hk))
-    (fun c₅ hI₅ hA₅ ⟨kl, kh, f₅⟩ => ?_)).mono (by omega) (fun _ h => h)
+    (fun c₅ hI₅ hA₅ ⟨kl, kh, f₅⟩ => ?_)).weaken
   rw [x21] at kl kh
   have s5 := sT s4 (fun q a b => f₅ q (by omega) (by omega) (by omega))
   have y56 : c₅.nreg 81156 = (Nα.chord k).dn := by
@@ -242,7 +238,7 @@ theorem node_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B)
   -- the reference arc
   refine (FRS.seq (K₂ := scK + 4) (refLoad_fs hE hB hI₅ (N := Nα)
     (by rw [s5.2.2.2.2.1]; exact hP.hNW) (by rw [y56]; exact hdn) (by rw [y56]; exact har)
-    (by rw [y56]; exact hj)) (fun c₆ hI₆ hA₆ ⟨rs, rh, f₆⟩ => ?_)).mono (by omega) (fun _ h => h)
+    (by rw [y56]; exact hj)) (fun c₆ hI₆ hA₆ ⟨rs, rh, f₆⟩ => ?_)).weaken
   rw [y56] at rs rh
   have e64 : ∀ q, 81120 ≤ q → q < 83000 → c₆.nreg q = c₄.nreg q := fun q a b => by
     rw [f₆ q (by omega) (by omega) (by omega) (by omega), f₅ q (by omega) (by omega) (by omega)]
@@ -251,7 +247,7 @@ theorem node_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B)
   have s6 := sT s5 (fun q a b => f₆ q (by omega) (by omega) (by omega) (by omega))
   have z81 : c₆.nreg 81181 = c₄.nreg 81181 := e64 _ (by norm_num) (by norm_num)
   have z83 : c₆.nreg 81183 = c₄.nreg 81183 := e64 _ (by norm_num) (by norm_num)
-  have z11 : c₆.nreg 81011 = 0 := by rw [hI₆.hin _ (by unfold FFix; omega), hE.k0]
+  have z11 : c₆.nreg 81011 = 0 := by rw [hI₆.hin _, hE.k0]
   have z53 : c₆.nreg 81153 = (Nα.chord k).lp := by rw [e6 _ (by norm_num) (by norm_num), w53]
   have z54 : c₆.nreg 81154 = (Nα.chord k).rp := by rw [e6 _ (by norm_num) (by norm_num), w54]
   have z55 : c₆.nreg 81155 = (Nα.chord k).h + 1 := by
@@ -330,8 +326,7 @@ theorem node_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B)
     have e' : ∀ q, c'.nreg q = regB c₆.nmem [.copyN 81150 81118] c₆.nreg q := fun q => by rw [h']
     have f' : ∀ q, q ≠ 81150 → c'.nreg q = c₆.nreg q := fun q hq => by
       rw [e']; simp [regB, regI, upd, hq]
-    have v' : c'.nreg 81150 = (Nα.dnode k).lo := by
-      rw [e']; simp only [regB, regI, upd, ite_true]; exact z18
+    have v' : c'.nreg 81150 = (Nα.dnode k).lo := by simp [e', regB, regI, upd]; grind
     exact fin c' (fun q _ _ hq => f' q (fun e => hq (by unfold ScW; omega))) (Or.inl v')
       (fun h => absurd h h0)
 

@@ -86,29 +86,23 @@ theorem between_open {M : Model} (hM : WalkAx M) {f : Set Point} (hf : f ∈ M.A
   have hwD : w ∉ M.D := by
     obtain ⟨⟨p, t, hA, rfl⟩, -⟩ := hwe
     exact hM.trace p hA.1 t hA.2.1 hA.2.2.1.le
-  simp only [one_mul] at hqw
+  simp [one_mul] at hqw
   have hstrict : ∀ {y : Point}, y ∈ f → y ∈ M.D → y.2 = w.2 ∧ q.1 < y.1 ∧ y.1 < w.1 := by
     intro y hy hyD
     rw [hce] at hy
     obtain ⟨h1, h2, h3⟩ := mem_seg_sigma hqy (Or.inl rfl) (by simpa using hqw) hy
-    simp only [one_mul] at h2 h3
-    refine ⟨h1, lt_of_le_of_ne h2 fun h => ?_, lt_of_le_of_ne h3 fun h => ?_⟩
-    · have : y = q := Geometry.point_ext h.symm (h1.trans hqy.symm)
-      exact hqD (this ▸ hyD)
-    · have : y = w := Geometry.point_ext h h1
-      exact hwD (this ▸ hyD)
+    simp [one_mul] at h2 h3
+    grind
   obtain ⟨hz2, hzq, hzw⟩ := hstrict hz hzD
   obtain ⟨-, hz'q, hz'w⟩ := hstrict hz' hz'D
   rw [hz2]
   refine (open_pt hqy (Or.inl rfl) hop ?_ ?_).2
-  · simp only [one_mul]
+  · simp [one_mul]
     rcases le_total z.1 z'.1 with h | h
-    · rw [min_eq_left h] at hx1; linarith
-    · rw [min_eq_right h] at hx1; linarith
-  · simp only [one_mul]
+    all_goals grind
+  · simp [one_mul]
     rcases le_total z.1 z'.1 with h | h
-    · rw [max_eq_right h] at hx2; linarith
-    · rw [max_eq_left h] at hx2; linarith
+    all_goals grind
 
 /-! ## The region of `Sᵢ` on the side of `R` of a chord -/
 
@@ -134,7 +128,7 @@ theorem phi_mem_or_empty (M M' : Model) (Si : Set (Set Point)) (R f : Set Point)
     Phi M M' Si R f ∈ M'.regions Si ∨ Phi M M' Si R f = ∅ := by
   unfold Phi
   split_ifs with h
-  · exact Or.inl (Classical.choose_spec h).1
+  · grind
   · exact Or.inr rfl
 
 
@@ -156,8 +150,8 @@ theorem phi_eq (hP : J.P.Simple) {C' : Chain} (hC'P : C'.P = J.P) (hset : C'.set
     (hV : V ∈ (chainModel C').regions Si)
     (hzV : ∀ᶠ δ in 𝓝[>] (0 : ℝ), ((z₁.1, z₁.2 + τ * δ) : Point) ∈ V) :
     Phi (chainModel J.whole) (chainModel C') Si R f = V := by
-  set M := chainModel J.whole with hMdef
-  set M' := chainModel C' with hM'def
+  set M := chainModel J.whole
+  set M' := chainModel C'
   have hM : WalkAx M := walkAx_chainModel hP
   have hso : sideOf M R f = τ := by
     unfold sideOf
@@ -171,12 +165,12 @@ theorem phi_eq (hP : J.P.Simple) {C' : Chain} (hC'P : C'.P = J.P) (hset : C'.set
   have hex : ∃ z ∈ f, z ∈ M.D := ⟨z₁, hz₁, hz₁D⟩
   have hm : midOf M f ∈ f ∧ midOf M f ∈ M.D := by
     unfold midOf; rw [dite_eq_left hex]; exact Classical.choose_spec hex
-  set m := midOf M f with hmdef
-  have hm2 : m.2 = z₁.2 := snd_eq_of_mem hM (hF hf) hz₁ hm.1
+  set m := midOf M f
+  have hm2 := snd_eq_of_mem hM (hF hf) hz₁ hm.1
   have hgood : ∀ x ∈ Icc (min z₁.1 m.1) (max z₁.1 m.1),
       HalfIn (freeIn C'.dom Si) τ ((x, z₁.2) : Point) := by
     intro x hx
-    have hxD : ((x, z₁.2) : Point) ∈ M.D := between_open hM (hF hf) hz₁ hz₁D hm.1 hm.2 hx.1 hx.2
+    have hxD := between_open hM (hF hf) hz₁ hz₁D hm.1 hm.2 hx.1 hx.2
     refine halfIn_side J hP hC'P hset hSiA hSifin (halfIn_of_mem J.whole.isOpen_dom τ hxD) ?_
     rcases hh.lt_or_eq with hlt | heq
     · exact Or.inl hlt
@@ -190,8 +184,7 @@ theorem phi_eq (hP : J.P.Simple) {C' : Chain} (hC'P : C'.P = J.P) (hset : C'.set
   have hW₀r : W₀ ∈ M'.regions Si := ⟨w, hw, rfl⟩
   have hz₁W : ∀ᶠ δ in 𝓝[>] (0 : ℝ), ((z₁.1, z₁.2 + τ * δ) : Point) ∈ W₀ := by
     rcases le_total z₁.1 m.1 with h | h
-    · rw [min_eq_left h] at h1; exact h1
-    · rw [max_eq_left h] at h2; exact h2
+    all_goals simp_all
   have hmW : ∀ᶠ δ in 𝓝[>] (0 : ℝ), ((m.1, m.2 + τ * δ) : Point) ∈ W₀ := by
     rw [hm2]
     rcases le_total z₁.1 m.1 with h | h
@@ -204,7 +197,7 @@ theorem phi_eq (hP : J.P.Simple) {C' : Chain} (hC'P : C'.P = J.P) (hset : C'.set
     obtain ⟨δ, h3, h4⟩ := (hX'.and hY').exists
     exact (Chazelle.Chain.regionsIn_eq_or_disjoint hX hY).resolve_right
       (fun hd => hd.le_bot ⟨h3, h4⟩)
-  have hWV : W₀ = V := hmeet hW₀r hV hz₁W hzV
+  have hWV := hmeet hW₀r hV hz₁W hzV
   have hPhi : ∃ U ∈ M'.regions Si, ∀ᶠ δ in 𝓝[>] (0 : ℝ),
       (((midOf M f).1, (midOf M f).2 + sideOf M R f * δ) : Point) ∈ U := by
     rw [hso]; exact ⟨W₀, hW₀r, hmW⟩
@@ -229,8 +222,8 @@ theorem parent_touch (hP : J.P.Simple) {C' : Chain} (hC'P : C'.P = J.P)
       (∃ (p : ℕ) (t : ℝ), SideAttach (chainModel J.whole).W f p t ∧
         Adj (chainModel J.whole) F R p t) ∧
       c ∈ exits (chainModel C') Si (Phi (chainModel J.whole) (chainModel C') Si R f) := by
-  set M := chainModel J.whole with hMdef
-  set M' := chainModel C' with hM'def
+  set M := chainModel J.whole
+  set M' := chainModel C'
   have hM : WalkAx M := walkAx_chainModel hP
   have hP' : C'.P.Simple := hC'P ▸ hP
   obtain ⟨y, a, b, hH, hy, hceq, hl, hr⟩ := Merge.augChords_spec (hSi.2.1 hc)
@@ -262,9 +255,9 @@ theorem parent_touch (hP : J.P.Simple) {C' : Chain} (hC'P : C'.P = J.P)
     · refine ⟨1, Or.inl rfl, fun z _ _ x _ => ?_⟩
       rcases hcase with h | h
       · exact Or.inl h
-      · exact Or.inr (Or.inl ⟨h, hy⟩)
+      · simp_all
     · push Not at hcase
-      have hyt : y = C'.top.2 := le_antisymm hy hcase.1
+      have hyt := le_antisymm hy hcase.1
       have htop : C'.top.1 ≤ a ∨ b ≤ C'.top.1 := by
         by_contra h
         push Not at h
@@ -274,7 +267,7 @@ theorem parent_touch (hP : J.P.Simple) {C' : Chain} (hC'P : C'.P = J.P)
       rcases htop with ht | ht
       · refine ⟨1, Or.inl rfl, fun z hz hzD x hx => Or.inr (Or.inr ?_)⟩
         have := (hopen z hz hzD).2.1
-        intro h; simp only [one_mul] at hx; linarith
+        intro h; simp [one_mul] at hx; linarith
       · refine ⟨-1, Or.inr rfl, fun z hz hzD x hx => Or.inr (Or.inr ?_)⟩
         have := (hopen z hz hzD).2.2
         intro h; linarith
@@ -292,15 +285,15 @@ theorem parent_touch (hP : J.P.Simple) {C' : Chain} (hC'P : C'.P = J.P)
       (∀ᶠ δ in 𝓝[>] (0 : ℝ), ((z₀.1, z₀.2 + τ * δ) : Point) ∈ V) ∧
       (∀ᶠ δ in 𝓝[>] (0 : ℝ), ((z₁.1, z₀.2 + τ * δ) : Point) ∈ V) := by
     rcases hσ with rfl | rfl
-    · simp only [one_mul] at hσ01 hgood'
+    · simp [one_mul] at hσ01 hgood'
       obtain ⟨w, hw, h1, h2⟩ := strip_const hτ hσ01 fun x hx => hgood' x hx.1 hx.2
       exact ⟨_, ⟨w, hw, rfl⟩, h1, h2⟩
-    · simp only [neg_mul, one_mul, neg_le_neg_iff] at hσ01 hgood'
+    · simp [neg_mul, one_mul, neg_le_neg_iff] at hσ01 hgood'
       obtain ⟨w, hw, h1, h2⟩ := strip_const hτ hσ01 fun x hx => hgood' x hx.2 hx.1
       exact ⟨_, ⟨w, hw, rfl⟩, h2, h1⟩
   have hPhi : Phi M M' Si R f = V := by
     refine phi_eq J hP hC'P hset hSi.2.1 hSi.1 hF hfin hR hf hτ hsidef hz₁f hz₁D
-      (by rw [hz₁y, hz₀y]; exact hy) hV ?_
+      (by linarith) hV ?_
     rw [hz₁y]; exact hV₁
   refine ⟨f, hf, hRf, hadjf, hc, z₀, ⟨hec hz₀e, ?_⟩, ?_⟩
   · show z₀ ∈ C'.dom
@@ -331,18 +324,18 @@ theorem parents_ncard_le (hP : J.P.Simple) {C' : Chain} (hC'P : C'.P = J.P)
     (hR : R ∈ (chainModel J.whole).regions F) {D : ℕ} (hdeg : (chainModel C').DegLe Si D) :
     {c | c ∈ Si ∧ ∃ e ∈ exits (chainModel J.whole) F R, e ⊆ c}.ncard ≤
       D * (adjExits (chainModel J.whole) F R).ncard := by
-  set M := chainModel J.whole with hMdef
-  set M' := chainModel C' with hM'def
+  set M := chainModel J.whole
+  set M' := chainModel C'
   have hsub : {c | c ∈ Si ∧ ∃ e ∈ exits M F R, e ⊆ c} ⊆
       ⋃ f ∈ adjExits M F R, exits M' Si (Phi M M' Si R f) := by
     rintro c ⟨hc, e, ⟨he, hRe⟩, hec⟩
     obtain ⟨f, hf, hRf, hadj, hcf⟩ :=
       parent_touch J hP hC'P hset hSi hF hfin hends hR he hRe hc hec
-    simp only [Set.mem_iUnion]
+    simp [Set.mem_iUnion]
     exact ⟨f, ⟨⟨hf, hRf⟩, hadj⟩, hcf⟩
   refine (Set.ncard_le_ncard hsub (hSi.1.subset ?_)).trans ?_
   · intro c hc
-    simp only [Set.mem_iUnion] at hc
+    simp [Set.mem_iUnion] at hc
     obtain ⟨f, -, hc, -⟩ := hc
     exact hc
   · refine ncard_biUnion_le_mul (hfin.subset fun f hf => hf.1.1) _ fun f _ => ?_
@@ -351,7 +344,7 @@ theorem parents_ncard_le (hP : J.P.Simple) {C' : Chain} (hC'P : C'.P = J.P)
     · have : exits M' Si (Phi M M' Si R f) = ∅ := by
         rw [h]
         ext c
-        simp only [exits, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_and]
+        simp [exits, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
         rintro - ⟨z, -, hz⟩
         rw [closure_empty] at hz
         exact hz

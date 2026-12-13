@@ -17,17 +17,17 @@ namespace SweepEv
 
 /-- The per-unit cost of one iteration. -/
 def iterA (D κWD κGD κO κK : ℕ) : ℕ :=
-  4 * κWD + 2 + (12 * D + 8) * ((2 * D + 3) * 500016 + 166500 + 4 * κGD + κO) + κO + κK
+  4 * κWD + 2 + (12 * D + 8) * ((2 * D + 3) * 1100016 + 166500 + 4 * κGD + κO) + κO + κK
 
 /-- The constant of the run steps. -/
 def runA (D κWD κGD κO κK κP κSD κS0D : ℕ) : ℕ :=
   10 * iterA D κWD κGD κO κK + 22 + 4 * κS0D + κP + κSD
 
 theorem odK_le {Fg D KG Z : ℕ} (hF : Fg + 1 ≤ Z) :
-    odK Fg D KG ≤ ((2 * D + 3) * 500016 + 166500) * Z + KG := by
+    odK Fg D KG ≤ ((2 * D + 3) * 1100016 + 166500) * Z + KG := by
   unfold odK orgDoK evCandK evShotK ShotList.shotCost
-  have h1 : 16 * Fg + 500000 ≤ 500016 * Z := by omega
-  have h2 : (2 * (D + 1) + 1) * (16 * Fg + 500000) ≤ (2 * (D + 1) + 1) * (500016 * Z) :=
+  have h1 : 16 * Fg + 1100000 ≤ 1100016 * Z := by omega
+  have h2 : (2 * (D + 1) + 1) * (16 * Fg + 1100000) ≤ (2 * (D + 1) + 1) * (1100016 * Z) :=
     Nat.mul_le_mul_left _ h1
   nlinarith
 
@@ -40,11 +40,11 @@ theorem iterK_le {Fg D T L KG κWD κGD κO κK Z : ℕ} (hZ : Z = Fg + L + 1) (
   have hW : κWD * (T + 1) ≤ κWD * (4 * Z) := Nat.mul_le_mul_left _ hT4
   have hG : KG ≤ κGD * (4 * Z) := by rw [hKG]; exact Nat.mul_le_mul_left _ hF4
   have hO := odK_le (Fg := Fg) (D := D) (KG := KG) (Z := Z) (by omega)
-  have hO2 : odK Fg D KG + κO ≤ ((2 * D + 3) * 500016 + 166500 + 4 * κGD + κO) * Z := by
+  have hO2 : odK Fg D KG + κO ≤ ((2 * D + 3) * 1100016 + 166500 + 4 * κGD + κO) * Z := by
     have : κO ≤ κO * Z := Nat.le_mul_of_pos_right _ hZ1
     nlinarith
   have hO3 : (12 * D + 8) * (odK Fg D KG + κO) ≤
-      (12 * D + 8) * (((2 * D + 3) * 500016 + 166500 + 4 * κGD + κO) * Z) :=
+      (12 * D + 8) * (((2 * D + 3) * 1100016 + 166500 + 4 * κGD + κO) * Z) :=
     Nat.mul_le_mul_left _ hO2
   have hk1 : κO ≤ κO * Z := Nat.le_mul_of_pos_right _ hZ1
   have hk2 : κK ≤ κK * Z := Nat.le_mul_of_pos_right _ hZ1

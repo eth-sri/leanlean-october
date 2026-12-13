@@ -39,17 +39,11 @@ open Chazelle.Chain (sideInArc)
 a `Frame S`. -/
 theorem frame_of_frameB {B : ℕ → Bool} {S : Finset ℕ} {c c' : Config} (h : FrameB B c c')
     (hB : ∀ r, B r = true → bandOf r ∈ S ∧ r ≠ ALLOC) (k : ℕ) : Frame S c c' k := by
-  have hA : B ALLOC = false := by
-    by_contra h'
-    exact (hB ALLOC (by simpa using h')).2 rfl
+  have hA : B ALLOC = false := by grind
   have hal := h.1 ALLOC hA
   refine ⟨fun r hr _ => h.1 r ?_, fun r hr => h.2.1 r ?_, fun a _ => by rw [h.2.2.1],
     fun a _ => by rw [h.2.2.2.1], h.2.2.2.2, by rw [hal], by rw [hal]; omega⟩
-  · by_contra h'
-    exact hr (hB r (by simpa using h')).1
-  · by_contra h'
-    exact hr (hB r (by simpa using h')).1
-
+  all_goals grind
 /-! ## The direction procedure -/
 
 /-- The registers a direction procedure may write: `10000 … 10502` (the sign kernel and the
@@ -84,20 +78,10 @@ def Bloc (r : ℕ) : Bool :=
 theorem wr_locSetup : wr Bloc locSetup = true := by decide
 
 theorem Bloc_band (r : ℕ) (h : Bloc r = true) : bandOf r ∈ ({bLocate, bSign} : Finset ℕ) ∧
-    r ≠ ALLOC := by
-  unfold Bloc at h
-  simp only [Bool.or_eq_true, decide_eq_true_eq] at h
-  unfold bandOf bLocate bSign ALLOC
-  simp only [Finset.mem_insert, Finset.mem_singleton]
-  omega
+    r ≠ ALLOC := by grind [Bloc, bandOf, bLocate, bSign, ALLOC]
 
 theorem Bdir_band (r : ℕ) (h : Bdir r = true) : bandOf r ∈ ({bLocate, bSign} : Finset ℕ) ∧
-    r ≠ ALLOC := by
-  unfold Bdir at h
-  simp only [Bool.or_eq_true, decide_eq_true_eq] at h
-  unfold bandOf bLocate bSign ALLOC
-  simp only [Finset.mem_insert, Finset.mem_singleton]
-  omega
+    r ≠ ALLOC := by grind [Bdir, bandOf, bLocate, bSign, ALLOC]
 
 /-! ## Uniqueness of what the layout determines -/
 
@@ -116,7 +100,7 @@ theorem cRec_ext {a b : CRec} (h1 : a.h = b.h) (h2 : a.lp = b.lp) (h3 : a.rp = b
 /-- The layout determines the arc records. -/
 theorem nfAt_arcs_eq {m : ℕ → ℕ} {B : ℕ} {N N' : NF} (h : NFAt m B N) (h' : NFAt m B N') :
     N'.arcs = N.arcs := by
-  have hl : N'.arcs.length = N.arcs.length := h'.2.1.symm.trans h.2.1
+  have hl := h'.2.1.symm.trans h.2.1
   apply List.ext_getElem hl
   intro j hj hj'
   have e := h.2.2.2.2.2.2.1 j hj'
@@ -130,7 +114,7 @@ theorem nfAt_arcs_eq {m : ℕ → ℕ} {B : ℕ} {N N' : NF} (h : NFAt m B N) (h
 /-- The layout determines the chord records. -/
 theorem nfAt_chords_eq {m : ℕ → ℕ} {B : ℕ} {N N' : NF} (h : NFAt m B N) (h' : NFAt m B N') :
     N'.chords = N.chords := by
-  have hl : N'.chords.length = N.chords.length := h'.1.symm.trans h.1
+  have hl := h'.1.symm.trans h.1
   apply List.ext_getElem hl
   intro j hj hj'
   have e := h.2.2.2.2.2.1 j hj'
@@ -153,8 +137,7 @@ theorem cmpPr_eq {P : Polygon} {M : Model} {N : NF} {m : ℕ → ℕ} {B : ℕ} 
   unfold cmpPr
   rw [ite_eq_left hj]
   obtain ⟨-, e1, e2, -⟩ := hN.2.2.2.2.2.2.1 j hj
-  have hs : (⟨m (m (B + 4) + 5 * j + 1), m (m (B + 4) + 5 * j + 2)⟩ : WPos) = (N.arc j).s := by
-    rw [e1, e2]
+  have hs : (⟨m (m (B + 4) + 5 * j + 1), m (m (B + 4) + 5 * j + 2)⟩ : WPos) = (N.arc j).s := by simp_all
   rw [hs]
   exact keyDec_iff hx (hst j hj)
 

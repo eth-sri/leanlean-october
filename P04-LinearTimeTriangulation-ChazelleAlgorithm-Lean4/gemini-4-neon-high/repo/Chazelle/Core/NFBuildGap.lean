@@ -40,17 +40,13 @@ theorem take_cntBelow {n : ℝ} {S : List Ev} (hs : S.Pairwise (EvLe n)) {x : �
     unfold cntBelow at ih' ⊢
     rw [countP_cons, filter_cons]
     by_cases he : e.2.1 < x
-    · simp only [he, decide_true, ite_true]
-      rw [take_succ_cons, ih']
+    · simp_all
     · have hgt : x < e.2.1 := lt_of_le_of_ne (not_lt.1 he) (Ne.symm (hx e mem_cons_self))
       have hall : ∀ f ∈ S, ¬ f.2.1 < x := fun f hf h =>
         absurd (h.trans_le' (key_le_of_evLe (hs.1 f hf))) (by linarith)
-      have h0 : S.countP (fun e => decide (e.2.1 < x)) = 0 := by
-        rw [countP_eq_zero]; intro f hf; simpa using hall f hf
-      have h1 : S.filter (fun e => decide (e.2.1 < x)) = [] := by
-        rw [filter_eq_nil_iff]; intro f hf; simpa using hall f hf
-      simp only [he, decide_false, ite_false, h0, h1, add_zero, Bool.false_eq_true]
-      rfl
+      have h0 : S.countP (fun e => decide (e.2.1 < x)) = 0 := by grind
+      have h1 : S.filter (fun e => decide (e.2.1 < x)) = [] := by grind
+      grind
 
 /-- The chord word of the events below a key. -/
 theorem take_map_cntBelow {n : ℝ} {S : List Ev} (hs : S.Pairwise (EvLe n)) {x : ℝ}
@@ -70,28 +66,14 @@ theorem count_two {l : List Ev} (hnd : l.Nodup) {j : ℕ} {a b : Ev} (hab : a �
     rw [map_cons, count_cons, ih']
     by_cases hf : f.1 = j
     · rcases hsub f mem_cons_self hf with rfl | rfl
-      · have hbl : b ∈ f :: l ↔ b ∈ l := by
-          rw [mem_cons]; exact ⟨fun h => h.resolve_left (Ne.symm hab), Or.inr⟩
-        simp only [hbl, mem_cons_self, ite_true, hnd.1, ite_false, hf, beq_self_eq_true]
-        all_goals omega
-      · have hal : a ∈ f :: l ↔ a ∈ l := by
-          rw [mem_cons]; exact ⟨fun h => h.resolve_left hab, Or.inr⟩
-        simp only [hal, mem_cons_self, ite_true, hnd.1, ite_false, hf, beq_self_eq_true]
+      · grind
+      · simp_all
     · have hfa : f ≠ a := fun h => hf (h ▸ ha)
-      have hfb : f ≠ b := fun h => hf (h ▸ hb)
-      have hal : a ∈ f :: l ↔ a ∈ l := by
-        rw [mem_cons]; exact ⟨fun h => h.resolve_left (Ne.symm hfa), Or.inr⟩
-      have hbl : b ∈ f :: l ↔ b ∈ l := by
-        rw [mem_cons]; exact ⟨fun h => h.resolve_left (Ne.symm hfb), Or.inr⟩
-      have : (f.1 == j) = false := by simpa using hf
-      simp only [hal, hbl, this]
-      simp
+      grind
 
 /-- In a list split at `e`, the events on the left are `EvLe`-below `e`. -/
 theorem evLe_of_mem_left {n : ℝ} {u v : List Ev} {e f : Ev}
-    (hs : (u ++ e :: v).Pairwise (EvLe n)) (hf : f ∈ u) : EvLe n f e := by
-  rw [pairwise_append] at hs
-  exact hs.2.2 f hf e mem_cons_self
+    (hs : (u ++ e :: v).Pairwise (EvLe n)) (hf : f ∈ u) : EvLe n f e := by grind
 
 /-- In a list split at `e`, the events on the right are `EvLe`-above `e`. -/
 theorem evLe_of_mem_right {n : ℝ} {u v : List Ev} {e f : Ev}
@@ -101,12 +83,7 @@ theorem evLe_of_mem_right {n : ℝ} {u v : List Ev} {e f : Ev}
 
 /-- An event of a list split at `e`, other than `e`, is on the left or on the right. -/
 theorem mem_split_of_ne {u v : List Ev} {e f : Ev} (hf : f ∈ u ++ e :: v) (hne : f ≠ e) :
-    f ∈ u ∨ f ∈ v := by
-  rw [mem_append, mem_cons] at hf
-  rcases hf with h | h | h
-  · exact Or.inl h
-  · exact absurd h hne
-  · exact Or.inr h
+    f ∈ u ∨ f ∈ v := by simp_all
 
 end
 

@@ -66,15 +66,14 @@ theorem iEdge_ends (hn : 3 ≤ Q.n) {e : ℕ} (he : e < Q.n) :
       (iv Q (iEdge Q e) = (e + 1) % Q.n ∧ iv Q ((iEdge Q e + 1) % Q.n) = e) := by
   unfold iEdge iv
   by_cases hL : Mountain.LeftInside Q
-  · simp only [hL, ↓reduceIte]
-    left; simp
-  · simp only [hL, ↓reduceIte]
+  · simp_all
+  · simp [hL]
     right
     by_cases h1 : e + 1 < Q.n
-    · simp only [h1, ↓reduceIte]
+    · simp [h1]
       rw [Nat.mod_eq_of_lt (show Q.n - 2 - e + 1 < Q.n by omega), Nat.mod_eq_of_lt h1]
       omega
-    · simp only [h1, ↓reduceIte]
+    · simp [h1]
       rw [show Q.n - 1 + 1 = Q.n by omega, Nat.mod_self, show e + 1 = Q.n by omega, Nat.mod_self]
       omega
 
@@ -97,7 +96,7 @@ theorem param_between {a b y : ℝ} (h : (a < y ∧ y < b) ∨ (b < y ∧ y < a)
   rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
   · have hb : 0 < b - a := by linarith
     constructor
-    · exact div_pos (by linarith) hb
+    · simp_all
     · rw [div_lt_one hb]; linarith
   · have hb : b - a < 0 := by linarith
     constructor
@@ -111,7 +110,7 @@ theorem iPos_spec (hD : DistinctHeights Q) (hn : 3 ≤ Q.n) {s : SymPt} (hs : BS
       (interiorModel Q).pos Q (iPos Q s) = s.eval Q := by
   cases s with
   | vtx q =>
-    have hq : q < Q.n := hs
+    have hq := hs
     refine ⟨⟨le_rfl, zero_lt_one, Nat.zero_le _⟩, iv_lt hq, ?_⟩
     show lerp ((interiorModel Q).wa (iv Q q)) ((interiorModel Q).wb (iv Q q)) 0 = Q.vtx q
     rw [lerp_zero, mi_wa (iv_lt hq), iv_iv hq]
@@ -132,22 +131,24 @@ theorem iPos_spec (hD : DistinctHeights Q) (hn : 3 ≤ Q.n) {s : SymPt} (hs : BS
       simp only
       rw [ite_eq_right hnh, hwa, hwb]
       rcases iEdge_ends hn he with ⟨e1, e2⟩ | ⟨e1, e2⟩
-      · rw [e1, e2]; exact param_between hbt
-      · rw [e1, e2]; exact param_between hbt.symm
+      all_goals (rw [e1, e2])
+      · exact param_between hbt
+      · exact param_between hbt.symm
     refine ⟨⟨hpar.1.le, hpar.2, by show h + 1 ≤ Q.n; omega⟩, hp, ?_⟩
     have hok : HostEdgeOK Q.n (.vtx (iv Q (iEdge Q e))) (.vtx (iv Q ((iEdge Q e + 1) % Q.n))) := by
       rcases iEdge_ends hn he with ⟨e1, e2⟩ | ⟨e1, e2⟩
-      · rw [e1, e2]; exact Or.inl rfl
-      · rw [e1, e2]; exact Or.inr rfl
+      all_goals (rw [e1, e2])
+      · exact Or.inl rfl
+      · exact Or.inr rfl
     have := ShootCut.pos_eq_onEdge (interiorModel Q) hD (by omega) (p := iEdge Q e) (h := h)
       (sp₁ := .vtx (iv Q (iEdge Q e))) (sp₂ := .vtx (iv Q ((iEdge Q e + 1) % Q.n))) hwa hwb
       (iv_lt hp) (iv_lt (Nat.mod_lt _ (by omega))) hok hnh
     rw [show iPos Q (.onEdge e h) = ⟨iEdge Q e, h + 1⟩ from rfl, this]
     congr 1
     rcases iEdge_ends hn he with ⟨e1, e2⟩ | ⟨e1, e2⟩
-    · rw [e1, e2]; simp [ShootCut.edgeOf]
-    · rw [e1, e2]
-      simp only [ShootCut.edgeOf]
+    all_goals (rw [e1, e2])
+    · simp [ShootCut.edgeOf]
+    · simp only [ShootCut.edgeOf]
       rw [ite_eq_right]
       intro hc
       -- `e = (e + 2) mod n` is impossible for `n ≥ 3`
@@ -182,10 +183,7 @@ theorem cm_vtx_tour {e : ℕ} (h6 : 6 ≤ e) (he : e ≤ 2 * C.m + 6) :
   show (C.sideWalk C.sideBeta).vtx (i + 6) = _
   rw [C.sideWalk_vtx_tour _ (by omega)]
   unfold Chain.sideTour Chain.vertex Chain.edgeIdx cVtx
-  rw [show i + 6 - 6 = i by omega]
-
-/-- The points of the walk edges `0 … 5` of a chain model (the box and the slit down) are not
-on the chain. -/
+  simp_all
 theorem box_pos_not_mem {e : ℕ} (he : e < 6) {t : ℝ} (_ht0 : 0 ≤ t) (ht1 : t < 1) :
     lerp ((chainModel C).W.vtx e) ((chainModel C).W.vtx ((e + 1) % (chainModel C).W.n)) t ∉
       C.set := by
@@ -194,7 +192,7 @@ theorem box_pos_not_mem {e : ℕ} (he : e < 6) {t : ℝ} (_ht0 : 0 ≤ t) (ht1 :
   have htop := C.snd_le_top_of_mem_set hmem
   have hR := C.radius_pos
   have hTR := C.top_snd_lt_radius
-  have hn : (chainModel C).W.n = 2 * C.m + 7 := chainModel_n C
+  have hn := chainModel_n C
   have hm := C.one_le
   rw [hn] at hmem hb htop
   simp only [Chain.mem_box_iff] at hb
@@ -205,45 +203,40 @@ theorem box_pos_not_mem {e : ℕ} (he : e < 6) {t : ℝ} (_ht0 : 0 ≤ t) (ht1 :
     have e1 : (chainModel C).W.vtx 1 = (-C.radius, C.radius) := rfl
     rw [e0, e1] at hb
     simp only [Chain.slitTop, Chazelle.Geometry.lerp_snd] at hb
-    have : |C.radius + t * (C.radius - C.radius)| = C.radius := by
-      rw [sub_self, mul_zero, add_zero, abs_of_pos hR]
+    have : |C.radius + t * (C.radius - C.radius)| = C.radius := by grind
     linarith [hb.2]
   · rw [Nat.mod_eq_of_lt (by omega)] at hb
     have e0 : (chainModel C).W.vtx 1 = (-C.radius, C.radius) := rfl
     have e1 : (chainModel C).W.vtx 2 = (-C.radius, -C.radius) := rfl
     rw [e0, e1] at hb
     simp only [Chazelle.Geometry.lerp_fst] at hb
-    have : |-C.radius + t * (-C.radius - -C.radius)| = C.radius := by
-      rw [sub_self, mul_zero, add_zero, abs_neg, abs_of_pos hR]
+    have : |-C.radius + t * (-C.radius - -C.radius)| = C.radius := by grind
     linarith [hb.1]
   · rw [Nat.mod_eq_of_lt (by omega)] at hb
     have e0 : (chainModel C).W.vtx 2 = (-C.radius, -C.radius) := rfl
     have e1 : (chainModel C).W.vtx 3 = (C.radius, -C.radius) := rfl
     rw [e0, e1] at hb
     simp only [Chazelle.Geometry.lerp_snd] at hb
-    have : |-C.radius + t * (-C.radius - -C.radius)| = C.radius := by
-      rw [sub_self, mul_zero, add_zero, abs_neg, abs_of_pos hR]
+    have : |-C.radius + t * (-C.radius - -C.radius)| = C.radius := by grind
     linarith [hb.2]
   · rw [Nat.mod_eq_of_lt (by omega)] at hb
     have e0 : (chainModel C).W.vtx 3 = (C.radius, -C.radius) := rfl
     have e1 : (chainModel C).W.vtx 4 = (C.radius, C.radius) := rfl
     rw [e0, e1] at hb
     simp only [Chazelle.Geometry.lerp_fst] at hb
-    have : |C.radius + t * (C.radius - C.radius)| = C.radius := by
-      rw [sub_self, mul_zero, add_zero, abs_of_pos hR]
+    have : |C.radius + t * (C.radius - C.radius)| = C.radius := by grind
     linarith [hb.1]
   · rw [Nat.mod_eq_of_lt (by omega)] at hb
     have e0 : (chainModel C).W.vtx 4 = (C.radius, C.radius) := rfl
     have e1 : (chainModel C).W.vtx 5 = C.slitTop := rfl
     rw [e0, e1] at hb
     simp only [Chain.slitTop, Chazelle.Geometry.lerp_snd] at hb
-    have : |C.radius + t * (C.radius - C.radius)| = C.radius := by
-      rw [sub_self, mul_zero, add_zero, abs_of_pos hR]
+    have : |C.radius + t * (C.radius - C.radius)| = C.radius := by grind
     linarith [hb.2]
   · rw [Nat.mod_eq_of_lt (by omega)] at htop
     have e0 : (chainModel C).W.vtx 5 = C.slitTop := rfl
     rw [e0, hs] at htop
-    simp only [Chain.slitTop, Chazelle.Geometry.lerp_snd] at htop
+    simp [Chain.slitTop, Chazelle.Geometry.lerp_snd] at htop
     nlinarith
 
 /-- **The boundary symbolic point of a hit**: a proper chain-model position (edge `< 2m + 7`)
@@ -264,7 +257,7 @@ theorem hitSym_spec (hD : DistinctHeights C.P) {e h : ℕ}
   by_cases hslit : 2 * C.m + 6 ≤ e
   · -- the slit up from the top: the point is the top
     have he' : e = 2 * C.m + 6 := by omega
-    simp only [hbox, hslit, or_true, ↓reduceIte]
+    simp [hbox, hslit, or_true]
     refine ⟨Nat.mod_lt _ C.n_pos, ?_⟩
     have hwa : (chainModel C).wa e = C.top := by
       unfold Model.wa
@@ -280,7 +273,7 @@ theorem hitSym_spec (hD : DistinctHeights C.P) {e h : ℕ}
     have hTR := C.top_snd_lt_radius
     have ht : (chainModel C).param C.P ⟨e, h⟩ = 0 := by nlinarith
     rw [ht, lerp_zero]; rfl
-  simp only [hbox, hslit, or_self, ↓reduceIte]
+  simp [hbox, hslit, or_self]
   -- a walk edge of the double boundary
   have hwa : (chainModel C).wa e = C.P.vtx (cVtx C e) := cm_vtx_tour C (by omega) (by omega)
   have hwb : (chainModel C).wb e = C.P.vtx (cVtx C (e + 1)) := by
@@ -306,7 +299,7 @@ theorem hitSym_spec (hD : DistinctHeights C.P) {e h : ℕ}
   have hnh : ((chainModel C).wa e).2 ≠ ((chainModel C).wb e).2 := by
     rw [hwa, hwb]; exact hD _ _ (cVtx_lt C e) (cVtx_lt C (e + 1)) hne
   by_cases hv : h = 0 ∨ h - 1 = cVtx C e
-  · simp only [hv, ↓reduceIte]
+  · simp [hv]
     refine ⟨cVtx_lt C e, ?_⟩
     have ht : (chainModel C).param C.P ⟨e, h⟩ = 0 := by
       by_cases hz : h = 0
@@ -320,7 +313,7 @@ theorem hitSym_spec (hD : DistinctHeights C.P) {e h : ℕ}
         rw [h0, sub_self, zero_div]
     show C.P.vtx (cVtx C e) = lerp _ _ _
     rw [ht, lerp_zero, hwa]
-  · simp only [hv, ↓reduceIte]
+  · simp [hv]
     push Not at hv
     obtain ⟨h0, hne'⟩ := hv
     obtain ⟨h', rfl⟩ : ∃ h', h = h' + 1 := ⟨h - 1, by omega⟩
@@ -373,7 +366,7 @@ theorem hitSym_spec (hD : DistinctHeights C.P) {e h : ℕ}
     simp only [ShootCut.edgeOf]
     split_ifs with hcase
     · refine ⟨cVtx_lt C e, hh', ?_⟩
-      rw [← hcase]; exact hbt
+      rwa [← hcase]
     · refine ⟨cVtx_lt C (e + 1), hh', ?_⟩
       have hc2 : cVtx C e = (cVtx C (e + 1) + 1) % C.P.n := by
         simp only [HostEdgeOK] at hcons
@@ -389,17 +382,14 @@ end chain
 theorem innerPt_chain (C : Chain) {z : Point} (h1 : |z.1| ≤ Jordan.coordBound C.P)
     (h2 : |z.2| ≤ Jordan.coordBound C.P) : (chainModel C).InnerPt z := by
   have hR := C.coordBound_lt_radius
-  have hn : (chainModel C).W.n = 2 * C.m + 7 := chainModel_n C
+  have hn := chainModel_n C
   have hm := C.one_le
   have v1 : (chainModel C).W.vtx 1 = (-C.radius, C.radius) := rfl
   have v2 : (chainModel C).W.vtx 2 = (-C.radius, -C.radius) := rfl
   have v3 : (chainModel C).W.vtx 3 = (C.radius, -C.radius) := rfl
   rw [abs_le] at h1 h2
   refine ⟨⟨2, 1, by omega, by omega, ?_, ?_⟩, ⟨1, 3, by omega, by omega, ?_, ?_⟩⟩
-  · rw [v2]; simp only; linarith
-  · rw [v1]; simp only; linarith
-  · rw [v1]; simp only; linarith
-  · rw [v3]; simp only; linarith
+  all_goals grind
 
 /-- **Inner points of the interior model lie within the coordinate bound of `Q`.** -/
 theorem innerPt_interior_bound {z : Point} (h : (interiorModel Q).InnerPt z) :
@@ -415,7 +405,7 @@ theorem innerPt_interior_bound {z : Point} (h : (interiorModel Q).InnerPt z) :
   have a2 := abs_le.1 (Jordan.abs_snd_vtx_le_coordBound Q (iv_lt hq))
   have a3 := abs_le.1 (Jordan.abs_fst_vtx_le_coordBound Q (iv_lt hp'))
   have a4 := abs_le.1 (Jordan.abs_fst_vtx_le_coordBound Q (iv_lt hq'))
-  refine ⟨abs_le.2 ⟨by linarith, by linarith⟩, abs_le.2 ⟨by linarith, by linarith⟩⟩
+  grind
 
 end
 

@@ -38,7 +38,6 @@ section proofs
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 8000000 in
 theorem halfBody_exec {c : Config} (hw : WordsBounded W c) {D t y Al : ℕ}
     (h03 : c.nreg 170003 = D) (h40 : c.nreg 170040 = t) (h41 : c.nreg 170041 = y)
     (hA : c.nreg ALLOC = Al) (h20 : c.nreg 170020 = 1) (h21 : c.nreg 170021 = 2)
@@ -53,19 +52,16 @@ theorem halfBody_exec {c : Config} (hw : WordsBounded W c) {D t y Al : ℕ}
   rw [hAl] at hA ⊢
   unfold halfBody
   exec_block
-  all_goals try (config_simp; (try simp only [h03, h40, h41, hA, h20, h21]); omega)
+  all_goals try (config_simp; (try simp [h03, h40, h41, hA, h20, h21]); omega)
   refine ⟨rfl, ‹_›, ?_, ?_, ?_, ?_, ?_, fun a h1 h2 => ?_, fun r h1 h2 => ?_, rfl, rfl, rfl⟩
-  · config_simp; simp only [h40, h21]
-  · config_simp; simp only [h41, h20]
-  · config_simp; simp only [hA, h21]
-  · config_simp; simp only [h03, h40, h41, h20, Machine.upd_apply]; split_ifs <;> omega
-  · config_simp; simp only [h03, h40, h41, h20, Machine.upd_apply]; split_ifs <;> omega
-  · config_simp; simp only [h03, h40, h20, Machine.upd_apply]; split_ifs <;> first | omega
-  · unfold HalfBRG at h1
-    simp only
-    repeat (rw [Machine.upd_other _ _ _ (by omega)])
+  · config_omega
+  · config_omega
+  · config_omega
+  · simp_all
+  · simp_all
+  · simp_all
+  · grind [HalfBRG]
 
-set_option maxHeartbeats 16000000 in
 /-- **The halving table on the RAM.** -/
 theorem halfS_exec {c : Config} (hw : WordsBounded W c) {n D : ℕ}
     (hA : c.nreg ALLOC = D) (h01 : c.nreg 170001 = n) (h20 : c.nreg 170020 = 1)
@@ -103,9 +99,9 @@ theorem halfS_exec {c : Config} (hw : WordsBounded W c) {n D : ℕ}
       (fun c' => 9 * (n + 2 - c'.nreg 170040)) (fun c' => c'.nreg ALLOC) (fun c' h => h.1)
       (fun c2 ⟨hw2, t, ht, h40, h41, h42, h03, hA2, hent, hlow, fr2, hrr2, hrm2, ho2⟩ htest => by
         rw [h40, h42] at htest
-        have g : ∀ r, ¬ HalfRG r → r ≠ ALLOC → c2.nreg r = c.nreg r := fr2
+        have g := fr2
         obtain ⟨c3, k3, e3, hk3, hw3, q40, q41, qA, qm0, qm1, qm, fr3, hrr3, hrm3, ho3⟩ :=
-          halfBody_exec (P := P) hw2 h03 h40 h41 hA2
+          halfBody_exec hw2 h03 h40 h41 hA2
             (by rw [g _ (by unfold HalfRG; omega) (by rw [hAl]; omega)]; exact h20)
             (by rw [g _ (by unfold HalfRG; omega) (by rw [hAl]; omega)]; exact h21)
             (by omega) (by omega) (by omega)
@@ -132,7 +128,7 @@ theorem halfS_exec {c : Config} (hw : WordsBounded W c) {n D : ℕ}
         fun x hx => by omega, fun a _ => by rw [hm1], fun r h1 _ => r1 r h1, hrr1, hrm1, ho1⟩
   rw [h40', h42'] at htest
   have hk' : k ≤ 9 * (n + 2) + 2 := by
-    have := hk; simp only [i40, Nat.sub_zero] at this; exact this
+    have := hk; simp [i40] at this; exact this
   have hψ' : c'.nreg ALLOC ≤ c1.nreg ALLOC + k := hψ
   have hA1 : c1.nreg ALLOC = D := by rw [r1 _ (by unfold HalfRG; rw [hAl]; omega)]; exact hA
   refine ⟨c', k1 + k, .seq e1 e, ?_, hw', h03', by omega, by omega, by omega,

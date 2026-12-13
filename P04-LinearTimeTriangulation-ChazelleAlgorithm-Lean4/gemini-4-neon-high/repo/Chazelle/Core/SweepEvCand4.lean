@@ -30,8 +30,6 @@ theorem mEdge_eq {J : Merge.Junction} (d : ℕ) :
 theorem ψ_le (J : Merge.Junction) (d : ℕ) : ψ J d ≤ d := by
   unfold ψ; split_ifs <;> omega
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 100000 in
 /-- **The accepting tail.** -/
 theorem evAccT_irs {J : Merge.Junction} {S₂ : Set (Set Point)} (hI : IInv W c₀ c)
     (hK₀ : Consts c₀) (hM₀ : MapK J c₀) (hP : J.P.Simple) (hS₂ : S₂ ⊆ Merge.augChords J.right)
@@ -67,43 +65,43 @@ theorem evAccT_irs {J : Merge.Junction} {S₂ : Set (Set Point)} (hI : IInv W c�
   have hgn : gW J < (chainModel J.whole).W.n := by
     unfold gW; rw [cm_n]; have := tpos_lt J.whole J.m₁; omega
   set n₁ := (chainModel J.left).W.n with hn₁
-  set d := (c.nreg (eA + 1) + n₁ - b₁ J) % n₁ with hd
-  set hN := c.nreg (eA + 2) with hhN
+  set d := (c.nreg (eA + 1) + n₁ - b₁ J) % n₁
+  set hN := c.nreg (eA + 2)
   -- 1. the map
   refine IRS.seq (K₁ := 20) (K₂ := 22280) (mapC_irs hI hK₀ hM₀ hpA (by omega)) ?_
   rintro c₁ hI₁ hA₁ hA₁' ⟨m1, m2, m3, m4, m5, m6⟩
   have kk₁ : ∀ r, r ≠ cD → r ≠ cV → r ≠ cPs → c₁.nreg r = c.nreg r := m5
   have k01 : c₁.nreg K0 = 0 := (hK₀.fix hI₁).1
-  have hA1 : c₁.nreg ALLOC = c.nreg ALLOC := kk₁ _ (by unfold cD ALLOC sw; omega)
-    (by unfold cV ALLOC sw; omega) (by unfold cPs ALLOC sw; omega)
+  have hA1 : c₁.nreg ALLOC = c.nreg ALLOC := kk₁ _ (by decide)
+    (by decide) (by decide)
   have nCD : ∀ r, CandR r ∨ r = ALLOC ∨ True := fun _ => Or.inr (Or.inr trivial)
   by_cases hv : c₁.nreg K0 < c₁.nreg cV
   · rw [k01] at hv
     have hv1 : c₁.nreg cV = 1 := by omega
-    have hMV : SweepEv.MVal J d hN := m3.1 hv1
-    have hps : c₁.nreg cPs = ψ J d := m4 hv1
-    refine IRS.mono (K := 22278 + 2) (IRS.ifT (by rw [k01]; exact hv) ?_) le_rfl (fun _ h => h)
+    have hMV := m3.1 hv1
+    have hps := m4 hv1
+    refine IRS.mono (K := 22278 + 2) (IRS.ifT (by omega) ?_) le_rfl (fun _ h => h)
     have hψn : ψ J d < (chainModel J.whole).W.n := by
       have := ψ_le J d
-      have : d < n₁ := Nat.mod_lt _ (by rw [hn₁, cm_n]; omega)
+      have : d < n₁ := Nat.mod_lt _ (by omega)
       omega
     -- 2. the walk edge
-    refine IRS.seq (K₁ := 4) (K₂ := 22274) (mapE_irs hI₁ hM₀ (by rw [hps]; exact hψn) hW) ?_
+    refine IRS.seq (K₁ := 4) (K₂ := 22274) (mapE_irs hI₁ hM₀ (by linarith) hW) ?_
     rintro c₂ hI₂ hA₂ hA₂' ⟨e2, k2, mm2⟩
     rw [hps, mEdge_eq] at e2
     have kk₂ : ∀ r, r ≠ cD → r ≠ cV → r ≠ cPs → r ≠ cME → c₂.nreg r = c.nreg r := fun r h1 h2 h3 h4 =>
       (k2 r h4).trans (kk₁ r h1 h2 h3)
-    have eTB : c₂.nreg cTB = c.nreg cTB := kk₂ _ (by unfold cTB cD sw; omega) (by unfold cTB cV sw; omega)
-      (by unfold cTB cPs sw; omega) (by unfold cTB cME sw; omega)
-    have eK : c₂.nreg oK = c.nreg oK := kk₂ _ (by unfold oK cD sw; omega) (by unfold oK cV sw; omega)
-      (by unfold oK cPs sw; omega) (by unfold oK cME sw; omega)
-    have eS : c₂.nreg oS = c.nreg oS := kk₂ _ (by unfold oS cD sw; omega) (by unfold oS cV sw; omega)
-      (by unfold oS cPs sw; omega) (by unfold oS cME sw; omega)
-    have eH2 : c₂.nreg (eA + 2) = hN := kk₂ _ (by unfold eA cD sw; omega) (by unfold eA cV sw; omega)
-      (by unfold eA cPs sw; omega) (by unfold eA cME sw; omega)
+    have eTB : c₂.nreg cTB = c.nreg cTB := kk₂ _ (by decide) (by decide)
+      (by decide) (by decide)
+    have eK : c₂.nreg oK = c.nreg oK := kk₂ _ (by decide) (by decide)
+      (by decide) (by decide)
+    have eS : c₂.nreg oS = c.nreg oS := kk₂ _ (by decide) (by decide)
+      (by decide) (by decide)
+    have eH2 : c₂.nreg (eA + 2) = hN := kk₂ _ (by decide) (by decide)
+      (by decide) (by decide)
     -- 3. the table write
-    refine IRS.seq (K₁ := 16) (K₂ := 22258) (tabW_irs hI₂ hK₀ (by rw [eTB]; exact hT)
-      (by rw [eTB, eK, eS]; exact hTW)) ?_
+    refine IRS.seq (K₁ := 16) (K₂ := 22258) (tabW_irs hI₂ hK₀ (by omega)
+      (by omega)) ?_
     rintro c₃ hI₃ hA₃ hA₃' ⟨mm3, k3⟩
     have kk₃ : ∀ r, r ≠ cD → r ≠ cV → r ≠ cPs → r ≠ cME → r ≠ cTA → c₃.nreg r = c.nreg r :=
       fun r h1 h2 h3 h4 h5 => (k3 r h5).trans (kk₂ r h1 h2 h3 h4)
@@ -111,20 +109,20 @@ theorem evAccT_irs {J : Merge.Junction} {S₂ : Set (Set Point)} (hI : IInv W c�
       kk₃ r (by unfold cD sw at *; omega) (by unfold cV sw at *; omega) (by unfold cPs sw at *; omega)
         (by unfold cME sw at *; omega) (by unfold cTA sw at *; omega)
     have eME3 : c₃.nreg cME = mEdge J d := by
-      rw [k3 _ (by unfold cME cTA sw; omega), e2]
-    have eH3 : c₃.nreg (eA + 2) = hN := by rw [k3 _ (by unfold eA cTA sw; omega), eH2]
-    have hA3 : c₃.nreg ALLOC = c.nreg ALLOC := kk₃' _ (by unfold ALLOC sw; omega)
+      rw [k3 _ (by decide), e2]
+    have eH3 : c₃.nreg (eA + 2) = hN := by rw [k3 _ (by decide), eH2]
+    have hA3 : c₃.nreg ALLOC = c.nreg ALLOC := kk₃' _ (by decide)
     -- the candidate
     have hcand := candOK_of (S₂ := S₂) hP hS₂ hS₂f hch ha haR hav ha₁ hg hlt hpA hpp hnorm hA hMV
     have hposW : PosW P J (c₃.nreg cME) (c₃.nreg (eA + 2)) := by
       rw [eME3, eH3]; exact hcand.2.2.2.2.2.1
     have hctx₃ : ChainCtx P W c₃ (sw 2) J.whole :=
-      hctx₀.transport (hI₃.hin _ (by unfold IFix sw; omega)) hI₃.hm hI₃.hA
+      hctx₀.transport (hI₃.hin _) hI₃.hm hI₃.hA
     have hgw₃ : c₃.nreg cGW = gW J := (hI₃.hin _ (by unfold IFix cGW sw; omega)).trans hgw₀
     have sameB : ∀ r, BestR r → c₃.nreg r = c.nreg r := fun r hr => kk₃' r
       (by unfold BestR LblR bF bE bH bN bL sw at hr; unfold sw; omega)
-    have eKE : c₃.nreg kE = c.nreg kE := kk₃' _ (by unfold kE sw; omega)
-    have eKH : c₃.nreg kH = c.nreg kH := kk₃' _ (by unfold kH sw; omega)
+    have eKE : c₃.nreg kE = c.nreg kE := kk₃' _ (by decide)
+    have eKH : c₃.nreg kH = c.nreg kH := kk₃' _ (by decide)
     have eUp : c₃.nreg oUp = c.nreg oUp := kk₃' _ (by unfold oUp sw; omega)
     have eDn : c₃.nreg oDn = c.nreg oDn := kk₃' _ (by unfold oDn sw; omega)
     have eBF := sameB _ (Or.inl rfl)

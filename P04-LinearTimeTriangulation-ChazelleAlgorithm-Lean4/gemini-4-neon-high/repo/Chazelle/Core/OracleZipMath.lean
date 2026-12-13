@@ -58,43 +58,27 @@ theorem same_point_of_opp {i i' : ℕ} (hi : i < 2 * C.m) (hi' : i' < 2 * C.m) {
         have : ((a + b : ℕ) : ℝ) = ((2 * C.m : ℕ) : ℝ) := by push_cast; linarith
         exact_mod_cast this
       unfold tk
-      rw [← hadef, ← hbdef]
-      split_ifs <;> simp only at * <;> first | (exfalso; omega) | (congr 1; omega) | simp_all
+      grind
     · have htp : 0 < t := by
         by_contra hc; push Not at hc
         have : t = 0 := le_antisymm hc ht
         rw [this] at h1; linarith
-      have htp' : 0 < t' := by
-        by_contra hc; push Not at hc
-        have : t' = 0 := le_antisymm hc ht'
-        rw [this] at h1; linarith
+      have htp' : 0 < t' := by linarith
       have hab : a + b + 1 = 2 * C.m := by
         have : ((a + b + 1 : ℕ) : ℝ) = ((2 * C.m : ℕ) : ℝ) := by push_cast; linarith
         exact_mod_cast this
-      unfold tk
-      rw [← hadef, ← hbdef, ite_eq_right htp.ne', ite_eq_right htp'.ne']
-      split_ifs with h1' h2'
-      · exfalso; omega
-      · show cp C a t = cp C (2 * C.m - b - 1) (1 - t')
-        rw [show 2 * C.m - b - 1 = a by omega, show 1 - t' = t by linarith]
-      · show cp C (2 * C.m - a - 1) (1 - t) = cp C b t'
-        rw [show 2 * C.m - a - 1 = b by omega, show 1 - t = t' by linarith]
-      · exfalso; omega
+      grind [tk]
   · have ht0 : t = 0 := by
       have : (0 : ℝ) ≤ a := Nat.cast_nonneg a
       have : (0 : ℝ) ≤ b := Nat.cast_nonneg b
       linarith
-    have ht0' : t' = 0 := by
-      have : (0 : ℝ) ≤ a := Nat.cast_nonneg a
-      have : (0 : ℝ) ≤ b := Nat.cast_nonneg b
-      linarith
+    have ht0' : t' = 0 := by linarith
     subst ht0 ht0'
     have hab : a + b = 0 := by
       have : ((a + b : ℕ) : ℝ) = 0 := by push_cast; linarith
       exact_mod_cast this
     unfold tk
-    rw [← hadef, ← hbdef]
-    rw [show a = 0 by omega, show b = 0 by omega]
+    simp_all
 
 /-- A walk position with key in `[6, 2 m + 6]` is a tour position, up to the closing vertex. -/
 theorem tour_norm {p : ℕ} (hp : p < 2 * C.m + 7) {t : ℝ} (ht : 0 ≤ t) (ht1 : t < 1)
@@ -122,7 +106,6 @@ theorem same_point_of_sum {p p' : ℕ} (hp : p < 2 * C.m + 7) (hp' : p' < 2 * C.
     (h6' : (6 : ℝ) ≤ p' + t') (h7' : (p' : ℝ) + t' ≤ 2 * C.m + 6)
     {z : ℤ} (hz : ((p : ℝ) + t) + (p' + t') = 12 - 2 * C.sideS C.sideBeta + 2 * C.m * z) :
     sidePt (C.sideWalk C.sideBeta) p t = sidePt (C.sideWalk C.sideBeta) p' t' := by
-  have hm := C.one_le
   obtain ⟨i, e, hi, he, hk, hpt⟩ := tour_norm C hp ht ht1 h6 h7
   obtain ⟨i', e', hi', he', hk', hpt'⟩ := tour_norm C hp' ht' ht1' h6' h7'
   rw [hpt, hpt']
@@ -140,7 +123,7 @@ theorem same_point_of_sum {p p' : ℕ} (hp : p < 2 * C.m + 7) (hp' : p' < 2 * C.
     rw [hb]; exact_mod_cast e2
   have hA := tj_lt C i
   have hB := tj_lt C i'
-  set A : ℝ := ((tj C i + tj C i' : ℕ) : ℝ) + t + t' with hAdef
+  set A := ((tj C i + tj C i' : ℕ) : ℝ) + t + t' with hAdef
   have hAz : ∃ w : ℤ, A = 2 * C.m * w := by
     have ee : (e : ℝ) + e' = 2 * C.m * ((if e = 0 then 0 else 1) + (if e' = 0 then 0 else 1) : ℤ) := by
       rcases he with rfl | rfl <;> rcases he' with rfl | rfl <;>
@@ -150,13 +133,13 @@ theorem same_point_of_sum {p p' : ℕ} (hp : p < 2 * C.m + 7) (hp' : p' < 2 * C.
     have := hk; have := hk'
     linarith
   obtain ⟨w, hw⟩ := hAz
-  have hA0 : 0 ≤ A := by rw [hAdef]; positivity
+  have hA0 : 0 ≤ A := by linarith
   have hA4 : A < 4 * C.m := by
     rw [hAdef]; push_cast
     have : ((tj C i : ℕ) : ℝ) + 1 ≤ 2 * C.m := by exact_mod_cast hA
     have : ((tj C i' : ℕ) : ℝ) + 1 ≤ 2 * C.m := by exact_mod_cast hB
     linarith
-  have hm0 : (0 : ℝ) < C.m := by exact_mod_cast hm
+  have hm0 : (0 : ℝ) < C.m := by exact_mod_cast C.one_le
   have hw0 : 0 ≤ w := by
     by_contra hc; push Not at hc
     have : (w : ℝ) ≤ -1 := by exact_mod_cast (show w ≤ -1 by omega)
@@ -261,16 +244,8 @@ theorem int_of_noCut_left (hN : IsNF (chainModel C) Q N) (hne : (N.F (chainModel
   obtain ⟨hs, he, -, -⟩ := arc_facts hN hne hp
   set s := sk (chainModel C) Q N p
   set e := ek (chainModel C) Q N p
-  have hsL : ¬ (L < s ∧ s ≤ κ) := fun h => hno s h.1 h.2 hs
-  have heL : ¬ (L < e ∧ e ≤ κ) := fun h => hno e h.1 h.2 he
   unfold sideInArc at hκ ⊢
-  split_ifs at hκ ⊢ with h
-  · constructor
-    · by_contra hc; push Not at hc; exact hsL ⟨by linarith, by linarith⟩
-    · linarith [hκ.2]
-  · rcases hκ with hk | hk
-    · left; by_contra hc; push Not at hc; exact hsL ⟨by linarith, by linarith⟩
-    · right; linarith
+  grind
 
 /-- **An interval starting at an interior key and free of cuts lies in the arc.** -/
 theorem int_of_noCut_right (hN : IsNF (chainModel C) Q N) (hne : (N.F (chainModel C) Q).Nonempty)
@@ -282,16 +257,8 @@ theorem int_of_noCut_right (hN : IsNF (chainModel C) Q N) (hne : (N.F (chainMode
   obtain ⟨hs, he, -, -⟩ := arc_facts hN hne hq
   set s := sk (chainModel C) Q N q
   set e := ek (chainModel C) Q N q
-  have hsL : ¬ (κ ≤ s ∧ s < R) := fun h => hno s h.1 h.2 hs
-  have heL : ¬ (κ ≤ e ∧ e < R) := fun h => hno e h.1 h.2 he
   unfold sideInArc at hκ ⊢
-  split_ifs at hκ ⊢ with h
-  · constructor
-    · linarith [hκ.1]
-    · by_contra hc; push Not at hc; exact heL ⟨by linarith, by linarith⟩
-  · rcases hκ with hk | hk
-    · left; linarith
-    · right; by_contra hc; push Not at hc; exact heL ⟨by linarith, by linarith⟩
+  grind
 
 /-- A cut just before an interval inside an arc is the start of the arc. -/
 theorem start_eq_of (hN : IsNF (chainModel C) Q N) (hne : (N.F (chainModel C) Q).Nonempty)
@@ -305,20 +272,9 @@ theorem start_eq_of (hN : IsNF (chainModel C) Q N) (hne : (N.F (chainModel C) Q)
   have hss : ¬ sideInArc s e s := by unfold sideInArc; split_ifs <;> simp; linarith
   have hκ := hin κ hcκ le_rfl
   by_contra hne'
-  have hs1 : ¬ (c < s ∧ s ≤ κ) := fun h => hss (hin s h.1 h.2)
   apply hfree c _ hc
   unfold sideInArc at hκ ⊢
-  split_ifs at hκ ⊢ with h
-  · refine ⟨?_, by linarith [hκ.2]⟩
-    rcases lt_or_gt_of_ne hne' with h' | h'
-    · exact h'
-    · exfalso; exact hs1 ⟨h', by linarith [hκ.1]⟩
-  · rcases hκ with hk | hk
-    · left
-      rcases lt_or_gt_of_ne hne' with h' | h'
-      · exact h'
-      · exfalso; exact hs1 ⟨h', hk.le⟩
-    · right; linarith
+  grind
 
 /-- A cut just after an interval inside an arc is the end of the arc. -/
 theorem end_eq_of (hN : IsNF (chainModel C) Q N) (hne : (N.F (chainModel C) Q).Nonempty)
@@ -332,24 +288,9 @@ theorem end_eq_of (hN : IsNF (chainModel C) Q N) (hne : (N.F (chainModel C) Q).N
   have hee : ¬ sideInArc s e e := by unfold sideInArc; split_ifs <;> simp; linarith
   have hκ := hin κ le_rfl hcκ
   by_contra hne'
-  have he1 : ¬ (κ ≤ e ∧ e < c) := fun h => hee (hin e h.1 h.2)
   apply hfree c _ hc
   unfold sideInArc at hκ ⊢
-  split_ifs at hκ ⊢ with h
-  · refine ⟨by linarith [hκ.1], ?_⟩
-    rcases lt_or_gt_of_ne hne' with h' | h'
-    · exfalso; exact he1 ⟨by linarith [hκ.2], h'⟩
-    · exact h'
-  · rcases hκ with hk | hk
-    · left; linarith
-    · right
-      rcases lt_or_gt_of_ne hne' with h' | h'
-      · exfalso; exact he1 ⟨hk.le, h'⟩
-      · exact h'
-
-/-- **The core of the zipper**: two arcs containing `κ` and its reflection `a + b - κ` in the
-interval `[a, b]` meet at the ends of `[a, b]`, at the start of the first (its reflection in the
-second), or at the end of the second (its reflection in the first). -/
+  grind
 theorem zip_core (hN : IsNF (chainModel C) Q N) (hP : C.P.Simple)
     (hne : (N.F (chainModel C) Q).Nonempty) {p q : ℕ} (hp : p < N.arcs.length)
     (hq : q < N.arcs.length) {a b κ : ℝ} (haκ : a < κ) (hκb : κ < b)
@@ -365,20 +306,14 @@ theorem zip_core (hN : IsNF (chainModel C) Q N) (hP : C.P.Simple)
   have hGM : GoodModel (chainModel C) := Or.inl ⟨C, hP, rfl⟩
   have hM := walkAx_of_goodModel hGM
   set F := N.F (chainModel C) Q
-  have hCu : {x : ℝ | (chainModel C).IsCut F x}.Finite := hM.finite_cuts hN.1.2.1 hN.1.1
+  have hCu := hM.finite_cuts hN.1.2.1 hN.1.1
   set Cu := hCu.toFinset
-  set Z : Finset ℝ := insert a ((Cu.filter (fun c => a < c ∧ c < κ)) ∪
+  set Z := insert a ((Cu.filter (fun c => a < c ∧ c < κ)) ∪
     ((Cu.filter (fun c => a < c ∧ c < b ∧ a + b - c < κ)).image (fun c => a + b - c))) with hZ
   have haZ : a ∈ Z := Finset.mem_insert_self _ _
   set L := Z.max' ⟨a, haZ⟩ with hL
-  have hLa : a ≤ L := Z.le_max' a haZ
-  have hZlt : ∀ x ∈ Z, x < κ := by
-    intro x hx
-    rw [hZ, Finset.mem_insert, Finset.mem_union, Finset.mem_filter, Finset.mem_image] at hx
-    rcases hx with rfl | ⟨-, -, h⟩ | ⟨c, hc, rfl⟩
-    · exact haκ
-    · exact h
-    · rw [Finset.mem_filter] at hc; exact hc.2.2.2
+  have hLa := Z.le_max' a haZ
+  have hZlt : ∀ x ∈ Z, x < κ := by grind
   have hLκ : L < κ := hZlt L (Z.max'_mem _)
   have hcutκ : ¬ (chainModel C).IsCut F κ := not_cut_of_int hN hne hp hκp
   have hcutκ' : ¬ (chainModel C).IsCut F (a + b - κ) := not_cut_of_int hN hne hq hκq
@@ -429,7 +364,6 @@ theorem zip_core (hN : IsNF (chainModel C) Q N) (hP : C.P.Simple)
     right; right
     rw [Finset.mem_filter] at hc
     obtain ⟨hc, c1, c2, c3⟩ := hc
-    have hcL' : c = a + b - L := by linarith
     have he := end_eq_of hN hne hq (hCu.mem_toFinset.1 hc) (show a + b - κ < c by linarith)
       (fun x h1 h2 => hin2 x h1 (by linarith))
     rw [he]
@@ -459,9 +393,9 @@ theorem zip_cases (hN : IsNF (chainModel C) Q N) (hP : C.P.Simple)
     (hq : q < N.arcs.length) (hpq : p ≠ q) (hZ : ZipRel C Q N p q) : ZipGen C Q N p q := by
   have hGM : GoodModel (chainModel C) := Or.inl ⟨C, hP, rfl⟩
   obtain ⟨p₁, p₂, t₁, t₂, h1, h2, h3, h4, h5, h6, hx, he, i1, i2⟩ := hZ
-  have hnW : (chainModel C).W.n = 2 * C.m + 7 := walk_n C
+  have hnW := walk_n C
   rw [hnW] at h1 h2
-  have hx' : sidePt (chainModel C).W p₂ t₂ ∈ C.set := he ▸ hx
+  have hx' := he ▸ hx
   obtain ⟨r1, r2⟩ := key_range C h1 h3 h4 hx
   obtain ⟨r1', r2'⟩ := key_range C h2 h5 h6 hx'
   have hkk : (p₁ : ℝ) + t₁ ≠ p₂ + t₂ := fun e => hpq (interior_unique hN hGM hne hp hq i1 (e ▸ i2))
@@ -494,35 +428,34 @@ theorem zip_cases (hN : IsNF (chainModel C) Q N) (hP : C.P.Simple)
     unfold mk at e
     split_ifs at e with h
     swap
-    · exfalso; exact hkk (le_antisymm (by linarith) (by linarith))
-    have hk : κ = κT C := le_antisymm h (by linarith)
-    have hk' : κ' = 2 * C.m + 6 := by rw [e, hk]; ring
+    · grind
+    have hk := le_antisymm h (by linarith)
+    have hk' : κ' = 2 * C.m + 6 := by linarith
     exact top κ κ' (Or.inr (Or.inl hk)) (Or.inr (Or.inr hk')) hkk i1 i2
   -- the mirror
   by_cases h6k : κ = 6
-  · exact top κ κ' (Or.inl h6k) (Or.inr (Or.inl (by rw [e, h6k, hmk6]))) hkk i1 i2
+  · exact top κ κ' (Or.inl h6k) (Or.inr (Or.inl (by grind))) hkk i1 i2
   by_cases hTk : κ = κT C
-  · exact top κ κ' (Or.inr (Or.inl hTk)) (Or.inl (by rw [e, hTk, hmkT])) hkk i1 i2
+  · exact top κ κ' (Or.inr (Or.inl hTk)) (Or.inl (by grind)) hkk i1 i2
   by_cases hlk : κ = 2 * C.m + 6
-  · exact top κ κ' (Or.inr (Or.inr hlk)) (Or.inr (Or.inl (by rw [e, hlk, hmkl]))) hkk i1 i2
+  · exact top κ κ' (Or.inr (Or.inr hlk)) (Or.inr (Or.inl (by grind))) hkk i1 i2
   rcases lt_or_gt_of_ne hTk with hlt | hgt
   · -- the first half
-    have h6' : 6 < κ := lt_of_le_of_ne (by linarith) (Ne.symm h6k)
+    have h6' := lt_of_le_of_ne (by linarith) (Ne.symm h6k)
     have hmk : ∀ x, 6 < x → x < κT C → mk C x = 6 + κT C - x := fun x a b => by
       unfold mk; rw [ite_eq_left b.le]
-    have hq' : sideInArc (sk (chainModel C) Q N q) (ek (chainModel C) Q N q) (6 + κT C - κ) := by
-      rw [← hmk κ h6' hlt, ← e]; exact i2
+    have hq' : sideInArc (sk (chainModel C) Q N q) (ek (chainModel C) Q N q) (6 + κT C - κ) := by simp_all
     rcases zip_core hN hP hne hp hq h6' hlt hmk i1 hq' with ⟨a1, a2⟩ | ⟨a1, a2, a3⟩ | ⟨a1, a2, a3⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by linarith, a1, a2⟩)))
     · exact Or.inr (Or.inl ⟨Or.inl ⟨a1, a2⟩, a3⟩)
     · exact Or.inr (Or.inr (Or.inl ⟨Or.inl ⟨a1, a2⟩, a3⟩))
   · -- the second half
-    have hl' : κ < 2 * C.m + 6 := lt_of_le_of_ne (by linarith) hlk
+    have hl' := lt_of_le_of_ne (by linarith) hlk
     have hmk : ∀ x, κT C < x → x < 2 * C.m + 6 → mk C x = κT C + (2 * C.m + 6) - x :=
       fun x a b => by unfold mk; rw [ite_eq_right (not_le.2 a)]; ring
     have hq' : sideInArc (sk (chainModel C) Q N q) (ek (chainModel C) Q N q)
         (κT C + (2 * C.m + 6) - κ) := by
-      rw [← hmk κ hgt hl', ← e]; exact i2
+      rwa [← hmk κ hgt hl', ← e]
     rcases zip_core hN hP hne hp hq hgt hl' hmk i1 hq' with ⟨a1, a2⟩ | ⟨a1, a2, a3⟩ | ⟨a1, a2, a3⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨a1, a2⟩)))
     · exact Or.inr (Or.inl ⟨Or.inr ⟨a1, a2⟩, a3⟩)
@@ -555,18 +488,17 @@ theorem zipRel_of_mk {p q : ℕ} {κ : ℝ} (h6 : 6 ≤ κ) (h7 : κ ≤ 2 * C.m
   obtain ⟨a1, a2, z, hz⟩ := mk_facts C h6 h7
   obtain ⟨p₁, t₁, h1, h2, h3, e1⟩ := key_decomp h6 h7
   obtain ⟨p₂, t₂, h1', h2', h3', e2⟩ := key_decomp a1 a2
-  have hnW : (chainModel C).W.n = 2 * C.m + 7 := walk_n C
+  have hnW := walk_n C
   refine ⟨p₁, p₂, t₁, t₂, by rw [hnW]; exact h1, by rw [hnW]; exact h1', h2, h3, h2', h3',
-    pt_on_chain h1 h2 h3 (by rw [e1]; exact h6) (by rw [e1]; exact h7), ?_,
+    pt_on_chain h1 h2 h3 (by grind) (by grind), ?_,
     by rw [e1]; exact hp, by rw [e2]; exact hq⟩
-  exact same_point_of_sum C h1 h1' h2 h3 h2' h3' (by rw [e1]; exact h6) (by rw [e1]; exact h7)
-    (by rw [e2]; exact a1) (by rw [e2]; exact a2) (z := z) (by rw [e1, e2]; exact hz)
+  exact same_point_of_sum C h1 h1' h2 h3 h2' h3' (by grind) (by grind)
+    (by grind) (by grind) (z := z) (by grind)
 
 /-- The top keys have one point: the top. -/
 theorem top_keys_same {x y : ℝ} (hx : TopKey C x) (hy : TopKey C y) :
     ∃ p₁ p₂ : ℕ, p₁ < 2 * C.m + 7 ∧ p₂ < 2 * C.m + 7 ∧ (p₁ : ℝ) = x ∧ (p₂ : ℝ) = y ∧
       sidePt (C.sideWalk C.sideBeta) p₁ 0 = sidePt (C.sideWalk C.sideBeta) p₂ 0 := by
-  have hm := C.one_le
   have hr := rT_lt C
   -- the three keys as naturals with the top as point
   have key : ∀ x, TopKey C x → ∃ p : ℕ, p < 2 * C.m + 7 ∧ (p : ℝ) = x ∧
@@ -598,7 +530,7 @@ theorem zipRel_of_gen (hN : IsNF (chainModel C) Q N) (_hP : C.P.Simple)
     (hq : q < N.arcs.length) (hG : ZipGen C Q N p q) : ZipRel C Q N p q := by
   have hT6 := κT_ge C
   have hT7 := κT_lt C
-  have hnW : (chainModel C).W.n = 2 * C.m + 7 := walk_n C
+  have hnW := walk_n C
   obtain ⟨-, -, hne_p, -⟩ := arc_facts hN hne hp
   obtain ⟨-, -, hne_q, -⟩ := arc_facts hN hne hq
   -- points just after the start / before the end of an arc are inside it
@@ -630,16 +562,15 @@ theorem zipRel_of_gen (hN : IsNF (chainModel C) Q N) (_hP : C.P.Simple)
       one_pos, ?_, c, by rw [add_zero, b1]; exact i1, by rw [add_zero, b2]; exact i2⟩
     have hx6 : 6 ≤ x ∧ x ≤ 2 * C.m + 6 := by
       rcases hx with rfl | rfl | rfl <;> constructor <;> linarith
-    exact pt_on_chain a1 le_rfl one_pos (by rw [b1]; simp; exact hx6.1)
-      (by rw [b1]; simp; exact hx6.2)
+    exact pt_on_chain a1 le_rfl one_pos (by linarith)
+      (by linarith)
   · -- the start of `p`
     obtain ⟨δ', hδ', hAs⟩ := after_start p hp
     set s := sk (chainModel C) Q N p
     obtain ⟨a, b, h6a, has, hsb, hb, hmk⟩ : ∃ a b : ℝ, 6 ≤ a ∧ a < s ∧ s < b ∧ b ≤ 2 * C.m + 6 ∧
         ∀ x, a < x → x < b → mk C x = a + b - x := by
       rcases hI with ⟨h1, h2⟩ | ⟨h1, h2⟩
-      · exact ⟨6, κT C, le_rfl, h1, h2, hT7.le, mk1⟩
-      · exact ⟨κT C, 2 * C.m + 6, hT6, h1, h2, le_rfl, mk2⟩
+      all_goals grind
     set ε := min (min δ δ') (b - s) / 2 with hε
     have hε0 : 0 < ε := by
       have := lt_min (lt_min hδ hδ') (show 0 < b - s by linarith); linarith
@@ -658,8 +589,7 @@ theorem zipRel_of_gen (hN : IsNF (chainModel C) Q N) (_hP : C.P.Simple)
     obtain ⟨a, b, h6a, has, hsb, hb, hmk⟩ : ∃ a b : ℝ, 6 ≤ a ∧ a < e ∧ e < b ∧ b ≤ 2 * C.m + 6 ∧
         ∀ x, a < x → x < b → mk C x = a + b - x := by
       rcases hI with ⟨h1, h2⟩ | ⟨h1, h2⟩
-      · exact ⟨6, κT C, le_rfl, h1, h2, hT7.le, mk1⟩
-      · exact ⟨κT C, 2 * C.m + 6, hT6, h1, h2, le_rfl, mk2⟩
+      all_goals grind
     set ε := min (min δ δ') (e - a) / 2 with hε
     have hε0 : 0 < ε := by
       have := lt_min (lt_min hδ hδ') (show 0 < e - a by linarith); linarith
@@ -667,13 +597,12 @@ theorem zipRel_of_gen (hN : IsNF (chainModel C) Q N) (_hP : C.P.Simple)
     have hε2 : ε < δ' := by
       have := min_le_left (min δ δ') (e - a); have := min_le_right δ δ'; linarith
     have hε3 : ε < e - a := by have := min_le_right (min δ δ') (e - a); linarith
-    have hme : mk C e = a + b - e := hmk e has hsb
-    refine zipRel_of_mk (κ := mk C e + ε) (by rw [hme]; linarith) (by rw [hme]; linarith)
+    have hme := hmk e has hsb
+    refine zipRel_of_mk (κ := mk C e + ε) (by linarith) (by linarith)
       (hA ε hε0 hε1) ?_
-    rw [hmk _ (by rw [hme]; linarith) (by rw [hme]; linarith), hme]
+    rw [hmk _ (by linarith) (by linarith), hme]
     convert hBe ε hε0 hε2 using 1; ring
   · -- the first half from its ends
-    have hmk6 : mk C 6 = κT C := by unfold mk; rw [ite_eq_left hT6]; ring
     set ε := min (min δ δ') (κT C - 6) / 2 with hε
     have hε0 : 0 < ε := by
       have := lt_min (lt_min hδ hδ') (show 0 < κT C - 6 by linarith); linarith
@@ -742,7 +671,7 @@ theorem int_nhd {s e x : ℝ} (h : sideInArc s e x) : ∃ δ > (0 : ℝ), ∀ ε
     sideInArc s e (x - ε) ∧ sideInArc s e (x + ε) := by
   unfold sideInArc at h ⊢
   split_ifs at h ⊢ with hse
-  · refine ⟨min (x - s) (e - x), lt_min (by linarith [h.1]) (by linarith [h.2]), fun ε e1 e2 => ?_⟩
+  · refine ⟨min (x - s) (e - x), lt_min (by grind) (by grind), fun ε e1 e2 => ?_⟩
     have := min_le_left (x - s) (e - x); have := min_le_right (x - s) (e - x)
     exact ⟨⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩⟩
   · rcases h with h | h
@@ -807,9 +736,9 @@ theorem before_unique (hN : IsNF (chainModel C) Q N) (hP : C.P.Simple)
   have hGM : GoodModel (chainModel C) := Or.inl ⟨C, hP, rfl⟩
   obtain ⟨δ, hδ, h⟩ := h
   obtain ⟨δ', hδ', h'⟩ := h'
-  have e0 : 0 < min δ δ' / 2 := by have := lt_min hδ hδ'; linarith
-  have e1 : min δ δ' / 2 < δ := by have := min_le_left δ δ'; linarith
-  have e2 : min δ δ' / 2 < δ' := by have := min_le_right δ δ'; linarith
+  have e0 : 0 < min δ δ' / 2 := by simp_all
+  have e1 : min δ δ' / 2 < δ := by grind
+  have e2 : min δ δ' / 2 < δ' := by grind
   exact interior_unique hN hGM hne hq hq' (h _ e0 e1) (h' _ e0 e2)
 
 theorem after_unique (hN : IsNF (chainModel C) Q N) (hP : C.P.Simple)
@@ -819,9 +748,9 @@ theorem after_unique (hN : IsNF (chainModel C) Q N) (hP : C.P.Simple)
   have hGM : GoodModel (chainModel C) := Or.inl ⟨C, hP, rfl⟩
   obtain ⟨δ, hδ, h⟩ := h
   obtain ⟨δ', hδ', h'⟩ := h'
-  have e0 : 0 < min δ δ' / 2 := by have := lt_min hδ hδ'; linarith
-  have e1 : min δ δ' / 2 < δ := by have := min_le_left δ δ'; linarith
-  have e2 : min δ δ' / 2 < δ' := by have := min_le_right δ δ'; linarith
+  have e0 : 0 < min δ δ' / 2 := by simp_all
+  have e1 : min δ δ' / 2 < δ := by grind
+  have e2 : min δ δ' / 2 < δ' := by grind
   exact interior_unique hN hGM hne hq hq' (h _ e0 e1) (h' _ e0 e2)
 
 end Zip

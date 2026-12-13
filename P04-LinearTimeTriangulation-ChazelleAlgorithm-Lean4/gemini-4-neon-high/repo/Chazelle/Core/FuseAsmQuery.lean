@@ -41,7 +41,7 @@ theorem queryOK_ends (J : Merge.Junction) (Q : Polygon) (i : ℕ) (r : CRec)
   set C := sideChain J i
   set M := chainModel C
   obtain ⟨y, a, b, hIH, hytop, hc⟩ := hadm
-  have hab : a < b := hIH.lt
+  have hab := hIH.lt
   have hdef : r.toSet M Q = hseg (Q.vtx r.h).2 (M.pos Q r.lpos).1 (M.pos Q r.rpos).1 := rfl
   obtain ⟨⟨hpl, htl0, htl1, hml, rl, hrl, hsl⟩, ⟨hpr, htr0, htr1, hmr, rr, hrr, hsr⟩⟩ := hA
   have el : M.pos Q r.lpos = sidePt M.W r.lp (M.param Q r.lpos) := rfl
@@ -64,7 +64,7 @@ theorem queryOK_ends (J : Merge.Junction) (Q : Polygon) (i : ℕ) (r : CRec)
   -- the sectors
   have secL : sideLeft M.W r.lp (M.param Q r.lpos) (rayPt (M.pos Q r.lpos) 1 1) := by
     set s := min (rl / 2) ((b - a) / 2)
-    have hs : 0 < s := lt_min (by linarith) (by linarith)
+    have hs : 0 < s := by grind
     have hx : rayPt (M.pos Q r.lpos) 1 s ∈ r.toSet M Q := by
       rw [hc, pl]; refine ⟨rfl, ?_, ?_⟩ <;> simp [rayPt] <;>
         (have := min_le_right (rl / 2) ((b - a) / 2); linarith)
@@ -78,7 +78,7 @@ theorem queryOK_ends (J : Merge.Junction) (Q : Polygon) (i : ℕ) (r : CRec)
     exact (Sweep.sideLeft_rayPt_iff _ _ _ 1 hs one_pos).1 h
   have secR : sideLeft M.W r.rp (M.param Q r.rpos) (rayPt (M.pos Q r.rpos) (-1) 1) := by
     set s := min (rr / 2) ((b - a) / 2)
-    have hs : 0 < s := lt_min (by linarith) (by linarith)
+    have hs : 0 < s := by grind
     have hx : rayPt (M.pos Q r.rpos) (-1) s ∈ r.toSet M Q := by
       rw [hc, pr]; refine ⟨rfl, ?_, ?_⟩ <;> simp [rayPt] <;>
         (have := min_le_right (rr / 2) ((b - a) / 2); linarith)
@@ -94,11 +94,11 @@ theorem queryOK_ends (J : Merge.Junction) (Q : Polygon) (i : ℕ) (r : CRec)
     ⟨hpr, by show 1 ≤ r.h + 1; omega, by show r.h + 1 ≤ Q.n; omega, htr0, htr1, ?_, ?_⟩,
     by rw [pl, hL], by rw [pr, hR]⟩
   · show (M.pos Q r.lpos).2 ≤ C.top.2
-    rw [pl]; exact hytop
+    rwa [pl]
   · show sideLeft M.W r.lp (M.param Q r.lpos) ((M.pos Q r.lpos).1 + dirOf 1, (M.pos Q r.lpos).2)
     rw [ray_one]; simpa [dirOf] using secL
   · show (M.pos Q r.rpos).2 ≤ C.top.2
-    rw [pr]; exact hytop
+    rwa [pr]
   · show sideLeft M.W r.rp (M.param Q r.rpos) ((M.pos Q r.rpos).1 + dirOf 0, (M.pos Q r.rpos).2)
     rw [ray_one]; simpa [dirOf] using secR
 
@@ -126,12 +126,10 @@ theorem rec_eq_of_toSet {M : Model} (hM : WalkAx M) {Q : Polygon} (hQ : Distinct
   have pyr' : (M.pos Q r'.rpos).2 = (Q.vtx r'.h).2 := by rw [er]; exact hmr'.1
   have hhh : r.h = r'.h := by
     by_contra hne'; exact hQ _ _ hh hh' hne' hy
-  have ptl : sidePt M.W r.lp (M.param Q r.lpos) = sidePt M.W r'.lp (M.param Q r'.lpos) := by
-    rw [← el, ← el]; exact Prod.ext hl (by rw [pyl, pyl', hhh])
-  have ptr : sidePt M.W r.rp (M.param Q r.rpos) = sidePt M.W r'.rp (M.param Q r'.rpos) := by
-    rw [← er, ← er]; exact Prod.ext hr (by rw [pyr, pyr', hhh])
-  have hA'l : SideAttach M.W (r.toSet M Q) r'.lp (M.param Q r'.lpos) := he ▸ hA'.1
-  have hA'r : SideAttach M.W (r.toSet M Q) r'.rp (M.param Q r'.rpos) := he ▸ hA'.2
+  have ptl : sidePt M.W r.lp (M.param Q r.lpos) = sidePt M.W r'.lp (M.param Q r'.lpos) := by grind
+  have ptr : sidePt M.W r.rp (M.param Q r.rpos) = sidePt M.W r'.rp (M.param Q r'.rpos) := by grind
+  have hA'l := he ▸ hA'.1
+  have hA'r := he ▸ hA'.2
   exact ⟨hhh, (hM.attach_unique hadm hA.1 hA'l ptl).1, (hM.attach_unique hadm hA.2 hA'r ptr).1⟩
 
 /-- The side chains share the ambient polygon of the junction. -/
@@ -175,13 +173,13 @@ theorem arrival_of_free (J : Merge.Junction) (hP : J.P.Simple) (i : ℕ) {z : Po
     intro s hs
     rw [lerp_rayPt]
     have hTu : T = u / 2 := rfl
-    have hm : rayPt z σ (s * T) ∈ J.whole.dom := hsub ⟨mul_pos hs.1 hT, by
+    have hm := hsub ⟨mul_pos hs.1 hT, by
       have := hs.2; rw [hTu]; nlinarith⟩
     exact dom_side J i hm (by simpa [rayPt] using hz2)
   obtain ⟨p, t, hp, ht0, ht1, hpt, hl⟩ :=
-    C.sideSees_chordEnd hPC C.sideBeta hee (by simp [rayPt]) hopen (Or.inl hz)
+    C.sideSees_chordEnd hPC C.sideBeta hee (by simp) hopen (Or.inl hz)
   have hpt' : sidePt (chainModel C).W p t = z := hpt
-  have hl' : sideLeft (chainModel C).W p t (rayPt z σ T) := hl
+  have hl' := hl
   refine ⟨p, t, hp, ht0, ht1, hpt', ?_⟩
   rw [neg_neg]
   have h1 : sideLeft (chainModel C).W p t (rayPt (sidePt (chainModel C).W p t) σ T) := by
@@ -198,7 +196,7 @@ theorem param_of_vertex (M : Model) (Q : Polygon) (p h : ℕ) (hy : (Q.vtx h).2 
   simp only
   split_ifs
   · rfl
-  · rw [hy, sub_self, zero_div]
+  · simp_all
 
 /-- **A query from a departure position**: a position with the direction `dirOf ρ` in its left
 sector (`Sweep.Arrival` for `-dirOf ρ`, as `arrivalPos` reports it), written with the height code

@@ -59,9 +59,8 @@ theorem loadC_exec (c : Config) (hw : WordsBounded W c) (hW : 1 ≤ W) :
       c'.nreg 170099 = c.nmem (c.nreg 150000) ∧ c'.nreg 170098 = 1 by
     obtain ⟨c', k, e, h1, h2, h3⟩ := h
     exact ⟨c', k, e, h1, h2, h3, exec_frameB e hwr⟩
-  exec_block
-  · omega
-  exact ⟨rfl, by config_simp, by config_simp⟩
+  exec_block_auto
+  simp_all
 
 /-- **The interior cutter.** -/
 theorem interiorCutter_of {cu : Stmt} {G H : ℕ → ℕ}
@@ -76,7 +75,7 @@ theorem interiorCutter_of {cu : Stmt} {G H : ℕ → ℕ}
   obtain ⟨c₁, k₁, e₁, hk₁, a99, a98, F₁⟩ := loadC_exec (P := P) c hw (by omega)
   have w₁ := e₁.wb_right
   have f₁ : ∀ r, r ≠ 170098 → r ≠ 170099 → c₁.nreg r = c.nreg r := fun r h1 h2 =>
-    F₁.1 r (by simp [h1, h2])
+    F₁.1 r (by grind)
   have Fr₁ : Frame ioBands c c₁ k₁ := frameIO_of_frameB (fun r h => load_io h) F₁ k₁
   have rk : ∀ i, i < 20 → rd c₁ bCut i = rd c bCut i := fun i hi =>
     f₁ _ (by unfold bandReg bCut; omega) (by unfold bandReg bCut; omega)
@@ -91,7 +90,7 @@ theorem interiorCutter_of {cu : Stmt} {G H : ℕ → ℕ}
   have r13 := rk 13 (by norm_num)
   by_cases hk : c.nmem (c.nreg 150000) = 0
   · -- a chain descriptor: the chain cutter itself
-    have hlt : c₁.nreg 170099 < c₁.nreg 170098 := by rw [a99, a98, hk]; omega
+    have hlt : c₁.nreg 170099 < c₁.nreg 170098 := by omega
     have hOk' := okModel_of_okI hMD hk hOk
     obtain ⟨c₂, k₂, e₂, hk₂, hpost, F₂⟩ := hcu P W c₁ w₁ (by
       beta_reduce
@@ -107,13 +106,13 @@ theorem interiorCutter_of {cu : Stmt} {G H : ℕ → ℕ}
       rw [r9] at hk₂
       have : G (rd c bCut 9) + 3 ≤ GI G (rd c bCut 9) := by unfold GI; omega
       omega
-    · have hp := hpost M' (by rw [r0, hm₁]; exact hM')
+    · have hp := hpost M' (by grind)
       simp only [r1, r2, r3, r4, r9, hA₁] at hp
       obtain ⟨p1, p2, p3, prest⟩ := hp
       have : G (rd c bCut 9) ≤ GI G (rd c bCut 9) := by unfold GI; omega
-      exact ⟨p1, p2, p3.trans this, prest⟩
+      grind
   · -- the interior model
-    have hge : ¬ c₁.nreg 170099 < c₁.nreg 170098 := by rw [a99, a98]; omega
+    have hge : ¬ c₁.nreg 170099 < c₁.nreg 170098 := by omega
     obtain ⟨hk1, hbit, hMI⟩ : c.nmem (rd c bCut 0) = 1 ∧
         (c.nmem (rd c bCut 0 + 1) = 1 ↔ Mountain.LeftInside (Qof P)) ∧
         M = interiorModel (Qof P) := by

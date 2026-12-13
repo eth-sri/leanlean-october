@@ -43,16 +43,16 @@ theorem vtx_eq_chord_endpoint_of_common {P : Polygon} (hP : P.Simple) {s L : ℕ
   have hn : 0 < P.n := by have := hP.1; omega
   have hidx := hP.2.1 _ _ (Nat.mod_lt _ hn) (Nat.mod_lt _ hn) h
   by_cases hkL : k = L
-  · exact Or.inr (by rw [hkL])
+  · simp_all
   rcases Nat.lt_or_ge m P.n with hm | hm
   · have := rot_index_inj (n := P.n) (s := s) (i := k) (j := m) (by omega) hm hidx
     omega
   · have hmn : m = P.n := by omega
     rw [hmn, Nat.add_mod_right] at hidx
     have := rot_index_inj (n := P.n) (s := s) (i := k) (j := 0) (by omega) hn
-      (by rw [hidx, Nat.add_zero])
+      (by omega)
     subst this
-    exact Or.inl (by rw [Nat.add_zero])
+    exact Or.inl (by simp)
 
 /-- **The boundaries of the two arcs meet only on the chord.** -/
 theorem boundary_arc_inter {P : Polygon} (hP : P.Simple) {s L : ℕ} (hL : L ≤ P.n) :
@@ -76,7 +76,7 @@ theorem boundary_arc_inter {P : Polygon} (hP : P.Simple) {s L : ℕ} (hL : L ≤
       obtain ⟨h₁, h₂⟩ := hmem
       rw [mod_add_one_mod] at h₁
       rw [mod_add_one_mod] at h₂
-      simp only [Nat.add_assoc] at h₂
+      simp [Nat.add_assoc] at h₂
       have key : ∀ k m, k ≤ L → L ≤ m → m ≤ P.n → p = P.vtx ((s + k) % P.n) →
           p = P.vtx ((s + m) % P.n) →
           p ∈ segment (P.vtx (s % P.n)) (P.vtx ((s + L) % P.n)) := by
@@ -91,7 +91,7 @@ theorem boundary_arc_inter {P : Polygon} (hP : P.Simple) {s L : ℕ} (hL : L ≤
       · exact key (i + 1) (L + j) (by omega) (by omega) (by omega) h₁ h₂
       · exact key (i + 1) (L + (j + 1)) (by omega) (by omega) (by omega) h₁ h₂
     · exact hpc
-  · rw [segment_comm]; exact hpc
+  · rwa [segment_comm]
 
 /-! ### The hypotheses of the splitting lemma -/
 
@@ -117,9 +117,7 @@ theorem filled_xor_arcs (hP : P.Simple) (hd : IsDiagonal P s L) (z : Point)
   have hL : L ≤ P.n := by have := hd.2.1; omega
   rw [mem_filled_iff hP hzP, mem_filled_iff (simple_arc P s L hP hd) hz₁,
     mem_filled_iff (simple_arc_compl P s L hP hd) hz₂, parity_split P s L hL z]
-  generalize parity (P.arc s L) z = a
-  generalize parity (P.arc ((s + L) % P.n) (P.n - L)) z = b
-  cases a <;> cases b <;> simp
+  grind
 
 /-- **The filled region of `P` is the union of the filled regions of the two arcs.** -/
 theorem filled_eq_union_arcs (hP : P.Simple) (hd : IsDiagonal P s L)

@@ -61,7 +61,7 @@ theorem chord_transfer (hP : J.P.Simple) {C' : Chain} (hP' : C'.P.Simple)
     rw [h, add_zero] at hdt; exact_mod_cast hdt
   set p' := (g' + d) % W'.n
   set q := sidePt W' p' t
-  have hq : q ∈ c := hc.2.2.2.1
+  have hq := hc.2.2.2.1
   have hqd : q ∉ C'.dom := (walkAx_chainModel hP').trace _ hc.1 t ht ht1.le
   obtain ⟨y, a, b, hH, hy, hceq, hl, hr⟩ := Merge.augChords_spec (hsub hcS)
   have hqe : q = (a, y) ∨ q = (b, y) := by
@@ -74,7 +74,7 @@ theorem chord_transfer (hP : J.P.Simple) {C' : Chain} (hP' : C'.P.Simple)
           hqd
       · right; exact Prod.ext h2 hq2
     · left; exact Prod.ext h1.symm hq2
-  have hpt : sidePt W ((g + d) % W.n) t = q := hA.sidePt_eq hd t
+  have hpt := hA.sidePt_eq hd t
   have hleft := hA.sideLeft_eq hn hn' hd hdt'
   by_cases hv : q = J.shared
   · obtain ⟨r, hr0, hsec⟩ := hc.2.2.2.2
@@ -88,22 +88,22 @@ theorem chord_transfer (hP : J.P.Simple) {C' : Chain} (hP' : C'.P.Simple)
       rcases hqe with hqa | hqb
       · refine ⟨1, Or.inl rfl, (sideLeft_rayPt hε0).1 (hsec _ ?_ ?_ ?_), ?_⟩
         · show rayPt q 1 ε ∈ c
-          rw [hceq, hqa]; refine ⟨rfl, ?_, ?_⟩ <;> simp only [rayPt] <;> linarith
-        · intro e; have := congrArg Prod.fst e; simp only [rayPt] at this; linarith
+          rw [hceq, hqa]; refine ⟨rfl, ?_, ?_⟩ <;> simp [rayPt] <;> linarith
+        · intro e; have := congrArg Prod.fst e; simp [rayPt] at this; linarith
         · rw [dist_rayPt _ (Or.inl rfl) hε0.le]; exact hεr
         · rw [hqa, hceq]
           exact Merge.shoot_subset_pos J.whole hab (by rw [← hr]; exact (hends c hcS).2)
       · refine ⟨-1, Or.inr rfl, (sideLeft_rayPt hε0).1 (hsec _ ?_ ?_ ?_), ?_⟩
         · show rayPt q (-1) ε ∈ c
-          rw [hceq, hqb]; refine ⟨rfl, ?_, ?_⟩ <;> simp only [rayPt] <;> linarith
-        · intro e; have := congrArg Prod.fst e; simp only [rayPt] at this; linarith
+          rw [hceq, hqb]; refine ⟨rfl, ?_, ?_⟩ <;> simp [rayPt] <;> linarith
+        · intro e; have := congrArg Prod.fst e; simp [rayPt] at this; linarith
         · rw [dist_rayPt _ (Or.inr rfl) hε0.le]; exact hεr
         · rw [hqb, hceq]
           exact Merge.shoot_subset_neg J.whole hab (by rw [← hl]; exact (hends c hcS).1)
     have hl2 : sideLeft W ((g + d) % W.n) t (rayPt (sidePt W ((g + d) % W.n) t) σ 1) := by
-      rw [hleft, hpt]; exact hdir
+      rwa [hleft, hpt]
     have hm₁ : J.m₁ ≤ J.whole.m := by rw [Merge.Junction.whole_m]; omega
-    have hvq : sidePt W ((g + d) % W.n) t = J.whole.vertex J.m₁ := hpt.trans hv
+    have hvq := hpt.trans hv
     obtain ⟨hfree, hAt⟩ := sideAttach_shoot hP (Nat.mod_lt _ hn) ht ht1 hσ
       (by rw [hvq]; exact J.whole.vertex_snd_le_top hm₁) hl2
     rw [hvq] at hfree hAt
@@ -113,10 +113,10 @@ theorem chord_transfer (hP : J.P.Simple) {C' : Chain} (hP' : C'.P.Simple)
     rw [e]; exact hsubc
   · obtain ⟨hL, hR⟩ := hend _ hcS
     rcases hqe with hqa | hqb
-    · obtain ⟨e, he, hqe, hec⟩ := hL (by rw [hl, ← hqa]; exact hv)
+    · obtain ⟨e, he, hqe, hec⟩ := hL (by grind)
       rw [hl, ← hqa] at hqe
       exact ⟨e, he, hA.sideAttach_subset hn hn' hd hdt' hc hec hqe, hec⟩
-    · obtain ⟨e, he, hqe, hec⟩ := hR (by rw [hr, ← hqb]; exact hv)
+    · obtain ⟨e, he, hqe, hec⟩ := hR (by grind)
       rw [hr, ← hqb] at hqe
       exact ⟨e, he, hA.sideAttach_subset hn hn' hd hdt' hc hec hqe, hec⟩
 
@@ -130,8 +130,7 @@ theorem seg_end {M : Model} (hM : WalkAx M) {c : Set Point} (hc : c ∈ M.Adm) :
   obtain ⟨s, hs0, hs1, rfl⟩ := Geometry.mem_segment_iff_lerp.1 hz
   rcases hs0.lt_or_eq with h0 | h0
   · rcases hs1.lt_or_eq with h1 | h1
-    · exact absurd (hopc s ⟨h0, h1⟩) hzD
-    · right; rw [h1, Geometry.lerp_one]
+    all_goals simp_all
   · left; rw [← h0, Geometry.lerp_zero]
 
 /-- An admissible chord contained in another and containing both of its endpoints is equal to
@@ -165,12 +164,12 @@ theorem one_piece_core (hP : J.P.Simple) {C' : Chain} (hP' : C'.P.Simple) {Q : P
     (hsep : (chainModel C').Separates c (((g' + d₁) % (chainModel C').W.n : ℕ) + t₁)
       (((g' + d₂) % (chainModel C').W.n : ℕ) + t₂)) : False := by
   obtain ⟨hg, hg', hLn, hLn', hA, -⟩ := hpc
-  set M := chainModel J.whole with hMdef
-  set M' := chainModel C' with hM'def
+  set M := chainModel J.whole
+  set M' := chainModel C'
   have hM : WalkAx M := walkAx_chainModel hP
-  have hM' : WalkAx M' := walkAx_chainModel hP'
-  set n := M.W.n with hn_def
-  set n' := M'.W.n with hn'_def
+  have hM' := walkAx_chainModel hP'
+  set n := M.W.n
+  set n' := M'.W.n
   have hn : 0 < n := by omega
   have hn' : 0 < n' := by omega
   have hgR : (g : ℝ) < n := by exact_mod_cast hg
@@ -206,7 +205,7 @@ theorem one_piece_core (hP : J.P.Simple) {C' : Chain} (hP' : C'.P.Simple) {Q : P
     obtain ⟨hp, htt⟩ := Chazelle.Chain.sideKey_inj ht.1.le ht.2 hA₀.2.1 hA₀.2.2.1 hk₀
     rw [← hp, ← htt] at hA₀
     obtain ⟨f, hf, hAf, -⟩ := chord_transfer J hP hP' hSi.2.1 hend hends hshared hA hd ht.1.le
-      ht.2 (by have := ht.1; positivity) hc₀ hA₀
+      ht.2 (by grind) hc₀ hA₀
     exact hnc ⟨f, hf, _, t, hAf, rfl⟩
   have hnc₁ := hnc hd₁ ht₁ hc₁
   have hnc₂ := hnc hd₂ ht₂ hc₂
@@ -216,13 +215,13 @@ theorem one_piece_core (hP : J.P.Simple) {C' : Chain} (hP' : C'.P.Simple) {Q : P
       (sideInArc (pa + ta) (pb + tb) k₁' ↔ ¬ sideInArc (pa + ta) (pb + tb) k₂') →
       (d₁ : ℝ) + t₁ < off n' g' (pa + ta) → off n' g' (pa + ta) < d₂ + t₂ → False := by
     intro pa pb ta tb hA' hB' hne hiff h1 h2
-    set dA := dOf n' g' pa with hdA
-    have hpa : (g' + dA) % n' = pa := add_dOf hg' hA'.1
-    have hoA : off n' g' (pa + ta) = dA + ta := off_key' hg' hA'.1 hA'.2.1 hA'.2.2.1
+    set dA := dOf n' g' pa
+    have hpa := add_dOf hg' hA'.1
+    have hoA := off_key' hg' hA'.1 hA'.2.1 hA'.2.2.1
     rw [hoA] at h1 h2
-    have hdAL : dA < L := hdL hA'.2.1 h2
-    have hA'' : SideAttach M'.W c ((g' + dA) % n') ta := by rw [hpa]; exact hA'
-    have hdA0 : (0 : ℝ) < dA + ta := by linarith [ht₁.1, (Nat.cast_nonneg d₁ : (0 : ℝ) ≤ d₁)]
+    have hdAL := hdL hA'.2.1 h2
+    have hA'' : SideAttach M'.W c ((g' + dA) % n') ta := by rwa [hpa]
+    have hdA0 : (0 : ℝ) < dA + ta := by grind
     obtain ⟨f, hf, hAf, hfc⟩ := chord_transfer J hP hP' hSi.2.1 hend hends hshared hA hdAL
       hA'.2.1 hA'.2.2.1 hdA0 hc hA''
     obtain ⟨pf, tf, hBf, hBfne⟩ := hM.other_attach (hS'A hf) hAf
@@ -230,7 +229,7 @@ theorem one_piece_core (hP : J.P.Simple) {C' : Chain} (hP' : C'.P.Simple) {Q : P
       off_key hg (by omega) hA'.2.1 hA'.2.2.1
     have hKA := hkey (Nat.mod_lt (g + dA) hn) hA'.2.1 hA'.2.2.1
     have hKF := hkey hBf.1 hBf.2.1 hBf.2.2.1
-    have hofk : off n g (pf + tf) = dOf n g pf + tf := off_key' hg hBf.1 hBf.2.1 hBf.2.2.1
+    have hofk := off_key' hg hBf.1 hBf.2.1 hBf.2.2.1
     -- the other end of `f` is outside the interval of the two positions
     have hof : off n g (pf + tf) < d₁ + t₁ ∨ d₂ + t₂ < off n g (pf + tf) := by
       by_contra hno
@@ -238,25 +237,25 @@ theorem one_piece_core (hP : J.P.Simple) {C' : Chain} (hP' : C'.P.Simple) {Q : P
       obtain ⟨hlo, hhi⟩ := hno
       have hf1 : (pf : ℝ) + tf ≠ k₁ := fun h => hc₁ ⟨f, hf, pf, tf, hBf, h.symm⟩
       have hf2 : (pf : ℝ) + tf ≠ k₂ := fun h => hc₂ ⟨f, hf, pf, tf, hBf, h.symm⟩
-      have hlo' : d₁ + t₁ < off n g (pf + tf) := lt_of_le_of_ne hlo fun h =>
-        hf1 (off_inj (Nat.cast_nonneg g) hgR hKF.1 hKF.2 hK₁.1 hK₁.2 (by rw [ho₁]; exact h.symm))
-      have hhi' : off n g (pf + tf) < d₂ + t₂ := lt_of_le_of_ne hhi fun h =>
-        hf2 (off_inj (Nat.cast_nonneg g) hgR hKF.1 hKF.2 hK₂.1 hK₂.2 (by rw [ho₂]; exact h))
-      set dF := dOf n g pf with hdF
-      have hpf : (g + dF) % n = pf := add_dOf hg hBf.1
+      have hlo' := lt_of_le_of_ne hlo fun h =>
+        hf1 (off_inj (Nat.cast_nonneg g) hgR hKF.1 hKF.2 hK₁.1 hK₁.2 (by linarith))
+      have hhi' := lt_of_le_of_ne hhi fun h =>
+        hf2 (off_inj (Nat.cast_nonneg g) hgR hKF.1 hKF.2 hK₂.1 hK₂.2 (by linarith))
+      set dF := dOf n g pf
+      have hpf := add_dOf hg hBf.1
       rw [hofk] at hlo' hhi'
-      have hdFL : dF < L := hdL hBf.2.1 hhi'
-      have hBf' : SideAttach M.W f ((g + dF) % n) tf := by rw [hpf]; exact hBf
+      have hdFL := hdL hBf.2.1 hhi'
+      have hBf' : SideAttach M.W f ((g + dF) % n) tf := by rwa [hpf]
       have hdF1 : tf = 0 → 1 ≤ dF := by
         intro h0
         rw [h0, add_zero] at hlo'
         have : (0 : ℝ) < dF := by linarith [ht₁.1, (Nat.cast_nonneg d₁ : (0 : ℝ) ≤ d₁)]
         exact_mod_cast this
-      have hBi : SideAttach M'.W f ((g' + dF) % n') tf :=
+      have hBi :=
         (hA.sideAttach_iff hn hn' hdFL hdF1 f).1 hBf'
-      have hptF : sidePt M.W ((g + dF) % n) tf = sidePt M'.W ((g' + dF) % n') tf :=
+      have hptF :=
         hA.sidePt_eq hdFL tf
-      have hptA : sidePt M.W ((g + dA) % n) ta = sidePt M'.W ((g' + dA) % n') ta :=
+      have hptA :=
         hA.sidePt_eq hdAL ta
       obtain ⟨u, w, hcuw, hends2⟩ := seg_end hM' (hSi.2.1 hc)
       have hzA := hends2 _ hA'.2.2.2.1 (hM'.trace pa hA'.1 ta hA'.2.1 hA'.2.2.1.le)
@@ -272,7 +271,7 @@ theorem one_piece_core (hP : J.P.Simple) {C' : Chain} (hP' : C'.P.Simple) {Q : P
       -- `f` contains both ends of `c`, so `f = c`
       have hAf' : sidePt M'.W pa ta ∈ f := by
         rw [← hpa, ← hptA]; exact hAf.2.2.2.1
-      have hFf : sidePt M'.W ((g' + dF) % n') tf ∈ f := hBi.2.2.2.1
+      have hFf := hBi.2.2.2.1
       have hfeq : f = c := by
         rcases hzA with h | h <;> rcases hzF with h'' | h''
         · exact absurd (h.trans h''.symm) hAF
@@ -295,7 +294,7 @@ theorem one_piece_core (hP : J.P.Simple) {C' : Chain} (hP' : C'.P.Simple) {Q : P
       refine ⟨(g + dA) % n, pf, ta, tf, hAf, hBf, Ne.symm hBfne, ?_⟩
       exact off_sep (Nat.cast_nonneg g) hgR hKA.1 hKA.2 hKF.1 hKF.2 hK₁.1 hK₁.2 hK₂.1 hK₂.2
         ⟨by rw [ho₁, hoA_W]; exact h1, by rw [ho₂, hoA_W]; exact h2⟩
-        (by rw [ho₁, ho₂]; exact hof)
+        (by grind)
     exact ((hM.eq_iff_not_separates hS'A hS' hR hR (Nat.mod_lt _ hn) (Nat.mod_lt _ hn) ht₁ ht₂
       hc₁ hc₂ hf₁ hf₂).1 rfl) f hf hsepf
   obtain ⟨pa, pb, ta, tb, hA', hB', hne, hiff⟩ := hsep
@@ -350,19 +349,14 @@ theorem side_not_cut (hP : J.P.Simple) {C' : Chain} (hP' : C'.P.Simple)
   obtain ⟨hp, htt⟩ := Chazelle.Chain.sideKey_inj ht.1.le ht.2 hA₀.2.1 hA₀.2.2.1 hk₀
   rw [← hp, ← htt] at hA₀
   obtain ⟨f, hf, hAf, -⟩ := chord_transfer J hP hP' hsub hend hends hshared hA hd ht.1.le
-    ht.2 (by have := ht.1; positivity) hc₀ hA₀
+    ht.2 (by grind) hc₀ hA₀
   exact hnc ⟨f, hf, _, t, hAf, rfl⟩
 
 theorem separates_symm {M : Model} {c : Set Point} {x y : ℝ} (h : M.Separates c x y) :
     M.Separates c y x := by
   obtain ⟨pa, pb, ta, tb, hA, hB, hne, hiff⟩ := h
   refine ⟨pa, pb, ta, tb, hA, hB, hne, ?_⟩
-  constructor
-  · intro hy hx; exact (hiff.1 hx) hy
-  · intro hx; by_contra hy; exact hx (hiff.2 hy)
-
-/-- **One region of `Sᵢ` per piece**: two non-cut positions of a piece faced by one region of
-`S'` have side positions facing one region of `Sᵢ`. -/
+  simp_all
 theorem one_piece (hP : J.P.Simple) {C' : Chain} (hP' : C'.P.Simple) {Q : Polygon}
     {Si S' : Set (Set Point)} (hSi : (chainModel C').ChordFamily Q Si)
     (hS'A : S' ⊆ (chainModel J.whole).Adm) (hS' : S'.Finite)
@@ -496,8 +490,8 @@ theorem piece_I (hP : J.P.Simple) {C' : Chain} {Q : Polygon} {Si S' : Set (Set P
         have : (0 : ℝ) < d := by linarith
         exact_mod_cast this
       have h1 := faced_before_zero (Nat.mod_lt _ hn) harc (WalkAx.arc_cuts hne harc).2.2
-      have hpm : (p + M.W.n - 1) % M.W.n = (g + (d - 1)) % M.W.n := mod_pred_mod hn g hd1
-      have hpm' : (p' + M'.W.n - 1) % M'.W.n = (g' + (d - 1)) % M'.W.n :=
+      have hpm := mod_pred_mod hn g hd1
+      have hpm' :=
         mod_pred_mod hn' g' hd1
       rw [hpm] at h1
       have h2 : ∀ᶠ s in 𝓝[>] (0 : ℝ), M'.Faces ((p' + M'.W.n - 1) % M'.W.n) (1 - s) U := by
@@ -544,16 +538,15 @@ theorem typeI_ncard_le (hP : J.P.Simple) {C' : Chain} {Q : Polygon} {Si S' : Set
   have hn' : 0 < M'.W.n := by omega
   rcases (TypeI J C' Si S' R g g' L).eq_empty_or_nonempty with h0 | ⟨f₀, hf₀, d₀', t₀', hd₀',
     ht₀', ht₀'1, hdt₀', -, hadj₀, -⟩
-  · rw [h0, Set.ncard_empty]; omega
+  · simp_all
   have hne : S'.Nonempty := ⟨f₀, hf₀⟩
   -- a reference position and the region of `Sᵢ` it faces
   obtain ⟨d₀, t₀, hd₀, ht₀, hc₀, hf₀'⟩ : ∃ (d₀ : ℕ) (t₀ : ℝ), d₀ < L ∧ t₀ ∈ Ioo (0 : ℝ) 1 ∧
       ¬ M.IsCut S' (((g + d₀) % M.W.n : ℕ) + t₀) ∧ M.Faces ((g + d₀) % M.W.n) t₀ R := by
     rcases adj_near hM hS.adm hS.fin hne ht₀' ht₀'1 hdt₀' hadj₀ with h | h
     · obtain ⟨d, t, hd, ht, -, -, h3, h4⟩ := h _ (lt_add_one _)
-      exact ⟨d, t, by omega, ht, h3, h4⟩
-    · obtain ⟨d, t, hd, ht, -, -, h3, h4⟩ := h _ (sub_one_lt _)
-      exact ⟨d, t, by omega, ht, h3, h4⟩
+      grind
+    · grind
   have hnc₀' := side_not_cut J hP hS.simple hS.fam.2.1 hS.endm hS.ends hS.shared hA hd₀ ht₀ hc₀
   obtain ⟨U, hU, hg₀⟩ := hM'.exists_faces_of_not_cut hS.fam.2.1 hS.fam.1 (Nat.mod_lt _ hn') ht₀
     hnc₀'

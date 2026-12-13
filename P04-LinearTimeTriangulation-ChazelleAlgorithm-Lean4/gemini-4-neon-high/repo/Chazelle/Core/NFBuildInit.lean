@@ -60,18 +60,14 @@ theorem recWord_eq (L : List (ℕ × ℕ × ℕ)) (i k : ℕ) (hk : k < 8) :
     simp [wposOf, e0, d0, BuildRegions.crec, CRec.lpos, recOf]
   · rw [show (8 * i + 1) % 4 = 1 by omega, show (8 * i + 1) / 4 = 2 * i by omega]
     simp [wposOf, e0, d0, BuildRegions.crec, CRec.lpos, recOf]
-  · rw [show (8 * i + 2) % 4 = 2 by omega, show (8 * i + 2) / 4 = 2 * i by omega]
-    simp [e0]
-  · rw [show (8 * i + 3) % 4 = 3 by omega, show (8 * i + 3) / 4 = 2 * i by omega]
-    simp [d0]
+  · grind
+  · grind
   · rw [show (8 * i + 4) % 4 = 0 by omega, show (8 * i + 4) / 4 = 2 * i + 1 by omega]
     simp [wposOf, e1, d1, BuildRegions.crec, CRec.rpos, recOf]
   · rw [show (8 * i + 5) % 4 = 1 by omega, show (8 * i + 5) / 4 = 2 * i + 1 by omega]
     simp [wposOf, e1, d1, BuildRegions.crec, CRec.rpos, recOf]
-  · rw [show (8 * i + 6) % 4 = 2 by omega, show (8 * i + 6) / 4 = 2 * i + 1 by omega]
-    simp [e1]
-  · rw [show (8 * i + 7) % 4 = 3 by omega, show (8 * i + 7) / 4 = 2 * i + 1 by omega]
-    simp [d1]
+  · grind
+  · grind
 
 /-- The record table gives `RecsAt`. -/
 theorem recsAt_of {m : ℕ → ℕ} {T : ℕ} {L : List (ℕ × ℕ × ℕ)}
@@ -111,7 +107,7 @@ theorem recStep_mem {m₀ m : ℕ → ℕ} {L : List (ℕ × ℕ × ℕ)} {T S�
     upd (upd (upd (upd (upd (upd (upd (upd (upd (upd m a0 v0) a1 v1) a2 v2) a3 v3) a4 v4) a5 v5)
       a6 v6) a7 v7) a8 v8) a9 v9 a = recMem m₀ L T S₀ (i + 1) a := by
   subst a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 v0 v1 v2 v3 v4 v5 v6 v7 v8 v9 S₀
-  simp only [upd_apply]
+  simp [upd_apply]
   rw [hm a]
   unfold recMem
   have hr : a < T ∨ (T ≤ a ∧ a < T + 8 * i) ∨ (∃ k, k < 8 ∧ a = T + 8 * i + k) ∨
@@ -193,7 +189,7 @@ theorem recLoop_exec {m₀ : ℕ → ℕ} {L : List (ℕ × ℕ × ℕ)} {B T S�
         | (config_simp; simp (config := { failIfUnchanged := false }) only [hi, ha21, ha22, ha23,
             ha24, o, z, m21, m22, m23, hS]; omega)
         | skip
-      have fr := hId.fr; have hm := hId.mem; simp only [hi] at hm
+      have fr := hId.fr; have hm := hId.mem; simp [hi] at hm
       refine ⟨⟨‹WordsBounded _ _›, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun r hr => ?_, hId.rr, hId.rm,
         hId.out, fun a => ?_⟩⟩, ?_, ?_⟩
       all_goals config_simp
@@ -208,7 +204,7 @@ theorem recLoop_exec {m₀ : ℕ → ℕ} {L : List (ℕ × ℕ × ℕ)} {B T S�
       · simp (disch := omega) only [upd_other]; exact fr r hr
       · rw [hi, o]
         refine recStep_mem hm htest ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ hS a <;>
-          simp only [ha21, ha22, ha23, ha24, z, m21, m22, m23, hS]
+          simp [ha21, ha22, ha23, ha24, z, m21, m22, m23, hS]
       · rw [hi, o]; omega
       · rw [hi, o]; omega)
     ⟨hw, hI⟩

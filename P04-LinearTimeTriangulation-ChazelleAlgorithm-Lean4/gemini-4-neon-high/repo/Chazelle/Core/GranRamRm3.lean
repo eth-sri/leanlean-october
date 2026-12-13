@@ -68,14 +68,10 @@ theorem rm_exec {P : Polygon} {W : ℕ} {E : Env} {d : Dm} {A₀ : ℕ} {m₀ : 
     have := List.length_pos_of_mem hcY
     rw [exl_length] at this
     omega
-  have hroom : ((st.exl (st.s0 cc)).filter (· != cc)).length + st.deg (st.s1 cc) ≤ E.D + 1 := by
-    have : (st.newEx cc).length = ((st.exl (st.s0 cc)).filter (· != cc)).length +
-        ((st.exl (st.s1 cc)).filter (· != cc)).length := by
-      unfold St.newEx; rw [List.length_append]
-    omega
+  have hroom : ((st.exl (st.s0 cc)).filter (· != cc)).length + st.deg (st.s1 cc) ≤ E.D + 1 := by grind [St.newEx]
   have hcap : st.top - 1 + (st.newEx cc).length ≤ d.cap := by
     have := hI'.topLe
-    simp only [St.remove] at this
+    simp [St.remove] at this
     have e : d.cap = E.K + E.D * E.K := by unfold Dm.cap; rw [hD.K, hD.D]
     omega
   -- gather
@@ -135,13 +131,13 @@ theorem rm_exec {P : Polygon} {W : ℕ} {E : Env} {d : Dm} {A₀ : ℕ} {m₀ : 
     (by rw [R₄ _ (by decide) (by decide) (by decide), h73]; rfl) hn0 hn1 (hI.nd_ne hE hc)
     ⟨a0, b0'⟩ ⟨a1, b1'⟩
   refine ⟨c₅, _, .seq e₁ (.seq e₂ (.seq e₃ (.seq e₄ e₅))), ?_, fun hw₅ F => ?_⟩
-  · rw [← hD.D] at hlen ⊢; rw [← hD.D] at hk₁ hk₂ hk₃; omega
+  · omega
   refine ⟨hw₅, hC₄.frame fun r hr _ => r₅ r (by omega) (by omega) (by omega), ?_, ?_, ?_, ?_⟩
   · -- the encoding of the removed state
     refine E₅.st_congr (fun i _ => ?_) (fun i _ => ?_) (fun i _ => ?_) (fun i _ => ?_)
       (fun i _ => ?_) (fun x _ => ?_) (fun x _ => ?_) (fun x t _ _ => ?_) (fun j _ => ?_)
       (fun j _ => ?_) (fun j _ => ?_) (fun j _ => ?_) (fun j _ => ?_) (fun t _ => ?_) <;>
-      simp only [St.remove, St.rg, St.tl, St.wb, St.rel, optUnl_eq, St.newEx, St.ring2]
+      simp [St.remove, St.rg, St.tl, St.wb, St.rel, optUnl_eq, St.newEx, St.ring2]
     · by_cases h1 : st.cnt (st.nd0 cc) = 1 <;> by_cases h2 : st.cnt (st.nd1 cc) = 1 <;>
         simp [h1, h2]
     · by_cases h1 : st.cnt (st.nd0 cc) = 1 <;> by_cases h2 : st.cnt (st.nd1 cc) = 1 <;>

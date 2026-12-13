@@ -84,8 +84,7 @@ def starFace : D ⊕ D ⊕ D → D
 @[simp] theorem starFace_inr_inr (d : D) : starFace M (.inr (.inr d)) = M.fperm⁻¹ d := rfl
 
 /-- The face permutation of the star map, explicitly. -/
-theorem starFperm_inl (d : D) : (starRot M * starOpp M) (.inl d) = .inr (.inr (M.fperm d)) := by
-  simp [Perm.mul_apply, M.fperm_apply]
+theorem starFperm_inl (d : D) : (starRot M * starOpp M) (.inl d) = .inr (.inr (M.fperm d)) := by rfl
 
 theorem starFperm_inr_inr (d : D) :
     (starRot M * starOpp M) (.inr (.inr d)) = .inr (.inl (M.fperm⁻¹ d)) := by
@@ -196,9 +195,7 @@ theorem star_faceDeg [Fintype D] [DecidableEq D] (g : D) : (star M).faceDeg g = 
       show M.fperm⁻¹ d = g ↔ _
       rw [Perm.inv_eq_iff_eq]
       simp
-  rw [this]
-  rw [Finset.card_insert_of_notMem (by simp), Finset.card_insert_of_notMem (by simp),
-    Finset.card_singleton]
+  simp_all
 
 /-- **Connectivity is preserved.** -/
 theorem star_connected (hM : M.Connected) : (star M).Connected := by
@@ -227,7 +224,7 @@ theorem star_euler [Fintype V] [Fintype F] [Fintype D] [DecidableEq D] :
     (star M).euler = M.euler := by
   have h1 := (star M).two_mul_euler
   have h2 := M.two_mul_euler
-  simp only [Fintype.card_sum] at h1
+  simp [Fintype.card_sum] at h1
   push_cast at h1
   omega
 

@@ -61,8 +61,8 @@ theorem ncard_counted {M : Model} {ch : Bool} {m : ℕ} (hD : CountDesc M ch m) 
       · rintro ⟨hp, hc, h1, h2⟩
         have := (hD.2 p hp).1 hc
         rcases this with h | h
-        · exact absurd h (by decide)
-        · refine ⟨max_le h1 h.1, lt_min h2 h.2⟩
+        · simp_all
+        · omega
       · rintro ⟨h1, h2⟩
         have h1' := le_of_max_le_left h1
         have h1'' := le_of_max_le_right h1
@@ -117,7 +117,7 @@ theorem arcWt_formula {M : Model} {ch : Bool} {m : ℕ} (hD : CountDesc M ch m) 
     ext p
     simp only [mem_ofPred_eq]
     constructor
-    · rintro ⟨hp, hc, -⟩; exact ⟨hp, hc, Nat.zero_le _, hp⟩
+    · simp_all
     · rintro ⟨hp, hc, -, -⟩
       refine ⟨hp, hc, ?_⟩
       -- some point of the open edge differs from the key
@@ -140,7 +140,7 @@ theorem arcWt_formula {M : Model} {ch : Bool} {m : ℕ} (hD : CountDesc M ch m) 
     · rintro ⟨hp, hc, t, ht0, ht1, hin⟩
       unfold sideInArc at hin
       rw [ite_eq_left h2] at hin
-      refine ⟨hp, hc, (hafter p).1 (by linarith [hin.1]), (hbump p).1 (by linarith [hin.2])⟩
+      grind
     · rintro ⟨hp, hc, hl, hr'⟩
       refine ⟨hp, hc, ?_⟩
       have e1 := (hafter p).2 hl
@@ -148,14 +148,10 @@ theorem arcWt_formula {M : Model} {ch : Bool} {m : ℕ} (hD : CountDesc M ch m) 
       -- a point of `(max a p, min b (p + 1))`
       set lo := max ((ea : ℝ) + ta) p
       set hi := min ((eb : ℝ) + tb) (p + 1)
-      have hlohi : lo < hi := by
-        simp only [lo, hi]
-        refine max_lt (lt_min h2 e1) (lt_min e2 (by linarith))
+      have hlohi : lo < hi := by grind
       refine ⟨(lo + hi) / 2 - p, ?_, ?_, ?_⟩
-      · have : (p : ℝ) ≤ lo := le_max_right _ _
-        linarith
-      · have : hi ≤ (p : ℝ) + 1 := min_le_right _ _
-        linarith
+      · grind
+      · grind
       · unfold sideInArc
         rw [ite_eq_left h2]
         have : (ea : ℝ) + ta ≤ lo := le_max_left _ _
@@ -167,7 +163,7 @@ theorem arcWt_formula {M : Model} {ch : Bool} {m : ℕ} (hD : CountDesc M ch m) 
       by_contra h'
       have : (ea : ℝ) + 1 ≤ eb := by exact_mod_cast (show ea + 1 ≤ eb by omega)
       linarith
-    have hr : min (eb + bump tb) ea ≤ M.W.n := (min_le_right _ _).trans ha.le
+    have hr : min (eb + bump tb) ea ≤ M.W.n := by omega
     have hdisj : Disjoint {p : ℕ | p < M.W.n ∧ M.counted p ∧ 0 ≤ p ∧ p < min (eb + bump tb) ea}
         {p : ℕ | p < M.W.n ∧ M.counted p ∧ ea ≤ p ∧ p < M.W.n} := by
       rw [Set.disjoint_left]
@@ -185,13 +181,7 @@ theorem arcWt_formula {M : Model} {ch : Bool} {m : ℕ} (hD : CountDesc M ch m) 
       constructor
       · rintro ⟨hp, hc, t, ht0, ht1, hin⟩
         unfold sideInArc at hin
-        rw [ite_eq_right h2] at hin
-        rcases hin with hin | hin
-        · exact Or.inr ⟨hp, hc, (hafter p).1 (by linarith), hp⟩
-        · have e2 := (hbump p).1 (by linarith)
-          by_cases hpe : p < ea
-          · exact Or.inl ⟨hp, hc, Nat.zero_le _, lt_min e2 hpe⟩
-          · exact Or.inr ⟨hp, hc, by omega, hp⟩
+        grind
       · rintro (⟨hp, hc, -, hr'⟩ | ⟨hp, hc, hl, -⟩)
         · have e2 := (hbump p).2 (lt_of_lt_of_le hr' (min_le_left _ _))
           set hi := min ((eb : ℝ) + tb) (p + 1)

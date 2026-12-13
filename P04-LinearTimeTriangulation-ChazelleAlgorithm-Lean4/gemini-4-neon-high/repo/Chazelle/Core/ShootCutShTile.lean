@@ -95,8 +95,7 @@ theorem arcSet_pieces {s e : WPos} {ps : List Pc} (hA : ArcOK C Q s e ps)
 
 /-! ## Candidates -/
 
-theorem sigma_sq {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) : σ * σ = 1 := by
-  rcases hσ with rfl | rfl <;> norm_num
+theorem sigma_sq {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) : σ * σ = 1 := by grind
 
 /-- **A candidate answer** on `S`: flag `1` and the first hit at abscissa `x`, or no hit. -/
 def Cand (S : Set Point) (z : Point) (σ : ℝ) (f : ℕ) (x : ℝ) : Prop :=
@@ -121,17 +120,7 @@ theorem cand_union {S₁ S₂ : Set Point} {z : Point} {σ : ℝ} (_hσ : σ = 1
   have hu := firstHitOpt_union (cand_iff.1 h₁) (cand_iff.1 h₂)
   rw [cand_iff]
   convert hu using 1
-  unfold candOpt omin
-  by_cases hf₂ : f₂ = 1 <;> by_cases hf₁ : f₁ = 1
-  · by_cases hlt : σ * x₂ < σ * x₁
-    · simp only [hf₂, hf₁, hlt, ne_eq, not_true_eq_false, or_true, and_self, ite_true]
-      congr 1; rw [min_eq_right (by nlinarith)]
-    · simp only [hf₂, hf₁, hlt, ne_eq, not_true_eq_false, or_false, and_false, ite_false,
-        ite_true]
-      congr 1; rw [min_eq_left (by push Not at hlt; nlinarith)]
-  · simp [hf₂, hf₁]
-  · simp [hf₂, hf₁]
-  · simp [hf₂, hf₁]
+  grind [candOpt, omin]
 
 end ShootCut
 

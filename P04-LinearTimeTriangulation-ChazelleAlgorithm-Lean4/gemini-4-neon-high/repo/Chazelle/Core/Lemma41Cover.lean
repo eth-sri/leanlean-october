@@ -67,8 +67,7 @@ theorem cover_ind {b : ℕ} {Pr : ℕ → Prop}
   induction d using Nat.strong_induction_on with
   | _ d ih => intro x hx; exact h x (fun y hy => ih (b - y) (by omega) y rfl)
 
-theorem step_lt {lam b x : ℕ} (h : x < b) : b - (x + 2 ^ nextG lam b x) < b - x := by
-  have := Nat.one_le_two_pow (n := nextG lam b x); omega
+theorem step_lt {lam b x : ℕ} (h : x < b) : b - (x + 2 ^ nextG lam b x) < b - x := by grind
 
 /-- **The pieces are aligned full chains** inside `[x, b]`. -/
 theorem mem_cover {lam b : ℕ} (x : ℕ) : ∀ q ∈ cover lam b x,
@@ -81,9 +80,7 @@ theorem mem_cover {lam b : ℕ} (x : ℕ) : ∀ q ∈ cover lam b x,
       rcases List.mem_cons.mp hq with rfl | hq
       · have := nextG_spec (lam := lam) hx
         exact ⟨nextG_le _ _ _, this.1, le_rfl, this.2⟩
-      · obtain ⟨a1, a2, a3, a4⟩ := ih _ (step_lt hx) q hq
-        have := Nat.one_le_two_pow (n := nextG lam b x)
-        exact ⟨a1, a2, by omega, a4⟩
+      · grind
     · rw [cover_of_ge (by omega)] at hq; simp at hq
 
 /-- **The pieces tile `[x, b]`.** -/
@@ -172,14 +169,12 @@ theorem cover_length_asc {lam b : ℕ} (hl : 1 ≤ lam) (x : ℕ) : ∀ h, h < l
           have := ih (x + 2 ^ g) (step_lt hx) (g + 1) hglt hd2 hb'
           omega
         · have hge : g = lam - 1 := by omega
-          have e2 : 2 ^ lam = 2 * 2 ^ g := by
-            rw [hge, ← pow_succ']; congr 1; omega
+          have e2 : 2 ^ lam = 2 * 2 ^ g := by grind
           rw [pow_succ] at hA
           by_cases hC : b - (x + 2 ^ g) < 2 ^ g
-          · have := cover_length_desc (lam := lam) (b := b) g (x + 2 ^ g) (by omega) hd' hC
-            omega
+          · omega
           · have heq : x + 2 ^ g + 2 ^ g = b := by omega
-            have hx' : x + 2 ^ g < b := by have := Nat.one_le_two_pow (n := g); omega
+            have hx' : x + 2 ^ g < b := by omega
             rw [cover_of_lt hx']
             have hok : GradeOK b (x + 2 ^ g) g := ⟨hd', by omega⟩
             have hng : nextG lam b (x + 2 ^ g) = g := by

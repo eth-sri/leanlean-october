@@ -110,24 +110,24 @@ theorem oracle_pos_merge {sh cu : Stmt} {Bs Bc : Finset ℕ} {F G H : ℕ → �
   rw [hAd] at hwf hX
   set ĉ := withDesc c bw
   have hA : ĉ.nreg ALLOC = A + 6 := by simp [ĉ, withDesc, hAd]
-  have hAW : A ≤ W := hAd ▸ hw.1 ALLOC
+  have hAW := hAd ▸ hw.1 ALLOC
   have hmem : ∀ a, ĉ.nmem a = if a = A then 0 else if A < a ∧ a < A + 6 then
-      c.nmem (bw + (a - A - 1)) else c.nmem a := fun a => by simp only [ĉ, withDesc, hAd]
+      c.nmem (bw + (a - A - 1)) else c.nmem a := fun a => by simp [ĉ, withDesc, hAd]
   have he : ∀ a, a < A → ĉ.nmem a = c.nmem a := fun a ha => by
     rw [hmem, ite_eq_right (by omega), ite_eq_right (by omega)]
   have hbA := hwf.1
   have hw' : WordsBounded (W + 6) ĉ := by
     refine ⟨fun r => ?_, fun a => ?_⟩
-    · simp only [ĉ, withDesc]
+    · simp [ĉ, withDesc]
       by_cases hr : r = ALLOC
-      · subst hr; simp only [upd_same]; omega
-      · simp only [upd_other _ _ _ hr]; have := hw.1 r; omega
+      · subst hr; simp; omega
+      · simp [upd_other _ _ _ hr]; have := hw.1 r; omega
     · rw [hmem]
       split_ifs
       · omega
       · have := hw.2 (bw + (a - A - 1)); omega
       · have := hw.2 a; omega
-  have h0 : ĉ.nmem A = 0 := by rw [hmem, ite_eq_left rfl]
+  have h0 : ĉ.nmem A = 0 := by simp_all
   have hc : ∀ j, j < 5 → ĉ.nmem (A + 1 + j) = c.nmem (bw + j) := fun j hj => by
     rw [hmem, ite_eq_right (by omega), ite_eq_left (by omega), show A + 1 + j - A - 1 = j by omega]
   obtain ⟨hMD, hMWF⟩ := modelDesc_copy hwf hC le_rfl he h0 hc (E' := A + 6) le_rfl
@@ -136,13 +136,13 @@ theorem oracle_pos_merge {sh cu : Stmt} {Bs Bc : Finset ℕ} {F G H : ℕ → �
     exact chainDescAt_copy hC hEb he hc
   have hreg' : ĉ.nmem A = 0 → ∀ H' C', ChainDescAt ĉ.nmem (A + 1) (Qof P) H' C' →
       HostRegular (Qof P).n H' := fun _ H' C' h' => by
-    rw [NFLoc.hostAt_unique h'.1 hCd.1]; exact hreg
+    rwa [NFLoc.hostAt_unique h'.1 hCd.1]
   have hX' : X.holds P ĉ.nmem g (ĉ.nreg ALLOC) := by
     rw [hA]
     exact X.mono _ _ _ _ _ (by omega) (X.local_ _ _ _ _ _ (fun a ha => (he a ha).symm) hX)
   have hcap' : γ ≤ X.cap P ĉ.nmem g := by
-    rw [hloc P c.nmem ĉ.nmem g _ he hX]; exact hcap
-  exact Restore.oracle_pos hsh hcu hw' hG (by omega) hX' hcap' (by rw [hA]; exact hMWF) hreg' hMD
+    rwa [hloc P c.nmem ĉ.nmem g _ he hX]
+  exact Restore.oracle_pos hsh hcu hw' hG (by omega) hX' hcap' (by grind) hreg' hMD
     (Or.inl ⟨C, hP, rfl⟩) hOk hγ (by omega) hγW (by omega)
 
 end

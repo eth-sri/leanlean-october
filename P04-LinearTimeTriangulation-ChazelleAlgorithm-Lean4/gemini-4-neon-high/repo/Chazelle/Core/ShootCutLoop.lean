@@ -58,13 +58,7 @@ theorem resid_gap {n U F : ℕ} (hn : 0 < n) (hU : U < F) (hF : F < U + n) :
   have e := add_mod_split (U := U) hn (show F - U < n by omega)
   rw [show U + (F - U) = F by omega] at e
   have ha := Nat.mod_lt U hn
-  split_ifs at e with h
-  · rw [e]; constructor
-    · omega
-    · rw [ite_eq_left (by omega)]; omega
-  · rw [e]; constructor
-    · omega
-    · rw [ite_eq_right (by omega)]; omega
+  grind
 
 /-! ## The piece through the uncounted block -/
 
@@ -76,7 +70,7 @@ theorem uPc_ok (P : Polygon) (C : Chain) (m₀ : ℕ → ℕ) (h γ : ℕ) : PcO
     Or.inl rfl, fun _ => ?_, fun h1 => by simp [uPc] at h1⟩
   have := wt_U_to_six C (Qof P) (n := P.n) (x := ⟨2 * C.m + 6, 0⟩) (proper_vtx' P C _)
     (Or.inr rfl)
-  simp only [uPc, key_hgt0] at this ⊢
+  simp [uPc, key_hgt0] at this ⊢
   rw [this]; omega
 
 /-- **The step through the uncounted block.** -/
@@ -93,24 +87,17 @@ theorem uStep_exec {P : Polygon} {W A₀ K : ℕ} {emit : Stmt} {Pv : Pc → Pro
       k₁ = 5 ∧ d₁.nreg 150050 = 2 * m + 6 ∧ d₁.nreg 150051 = 0 ∧ d₁.nreg 150052 = 6 ∧
       d₁.nreg 150053 = 0 ∧ d₁.nreg 150054 = 0 ∧
       (∀ r, (r < 150050 ∨ 150055 ≤ r) → d₁.nreg r = d.nreg r) ∧ d₁.nmem = d.nmem := by
-    exec_block
-    all_goals first | omega | skip
-    refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, fun r hr => ?_, rfl⟩
-    all_goals first | (config_simp; rw [h32]; done) | (config_simp; rw [h96]; done) |
-      (config_simp; done) | skip
-    simp only [upd]; split_ifs <;> first | rfl | omega
-  have fr₁ : FrameB Scr d d₁ := exec_frameB e₁ (by decide)
+    exec_block_grind
+  have fr₁ : FrameB Scr d d₁ := exec_frameB e₁
   have hR : PcRegs d₁ (uPc m) := ⟨v50, v51, v52, v53, v54, fun h => by simp [uPc] at h⟩
   obtain ⟨d₂, k₂, e₂, hk₂, hI₂, kp, mem₂⟩ := hE.run _ (uPc m) d₁ e₁.wb_right (hE.stable _ _ _ hI fr₁) hR hpv
-  have q96 : d₂.nreg 150096 = 6 := by
-    rw [kp _ (by unfold Keep; omega), r₁ _ (by omega), h96]
+  have q96 : d₂.nreg 150096 = 6 := by grind [Keep]
   have e₃ := Exec.copyN (P := P) e₂.wb_right 150040 150096
   refine ⟨_, k₁ + (k₂ + 1), .seq e₁ (.seq e₂ e₃), by omega,
-    hE.stable _ _ _ hI₂ (exec_frameB e₃ (by decide)), by config_simp; rw [q96],
+    hE.stable _ _ _ hI₂ (exec_frameB e₃), by config_simp; rw [q96],
     fun r hr h1 => ?_, fun a ha => ?_⟩
-  · config_simp
-    rw [upd_other _ _ _ h1, kp r hr, r₁ r (by unfold Keep at hr; omega)]
-  · config_simp; rw [mem₂ a ha, m₁]
+  · grind [Keep]
+  · simp_all
 
 /-- **The loop flag**: `150042 := [c ≠ f]`. -/
 theorem setFlag_exec {P : Polygon} {W : ℕ} (d : Config) (hw : WordsBounded W d) (hW : 1 ≤ W) :

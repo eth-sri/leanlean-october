@@ -26,27 +26,24 @@ namespace Machine
 
 /-! ### `upd` -/
 
-@[simp] theorem upd_same {α : Type} (f : ℕ → α) (i : ℕ) (v : α) : upd f i v i = v := by
+@[simp, grind =] theorem upd_same {α : Type} (f : ℕ → α) (i : ℕ) (v : α) : upd f i v i = v := by
   simp [upd]
 
-@[simp] theorem upd_other {α : Type} (f : ℕ → α) (i : ℕ) (v : α) {j : ℕ} (h : j ≠ i) :
+@[simp, grind =] theorem upd_other {α : Type} (f : ℕ → α) (i : ℕ) (v : α) {j : ℕ} (h : j ≠ i) :
     upd f i v j = f j := by
   simp [upd, h]
 
 theorem upd_apply {α : Type} (f : ℕ → α) (i : ℕ) (v : α) (j : ℕ) :
     upd f i v j = if j = i then v else f j := rfl
 
-@[simp] theorem upd_upd_same {α : Type} (f : ℕ → α) (i : ℕ) (v w : α) :
-    upd (upd f i v) i w = upd f i w := by
-  funext j; by_cases h : j = i <;> simp [upd, h]
+@[simp, grind =] theorem upd_upd_same {α : Type} (f : ℕ → α) (i : ℕ) (v w : α) :
+    upd (upd f i v) i w = upd f i w := by grind
 
-@[simp] theorem upd_eq_self {α : Type} (f : ℕ → α) (i : ℕ) : upd f i (f i) = f := by
-  funext j; by_cases h : j = i <;> simp [upd, h]
+@[simp, grind =] theorem upd_eq_self {α : Type} (f : ℕ → α) (i : ℕ) : upd f i (f i) = f := by grind
 
 /-- Bound on all entries after an update. -/
 theorem upd_le {f : ℕ → ℕ} {W : ℕ} (hf : ∀ j, f j ≤ W) {i v : ℕ} (hv : v ≤ W) (j : ℕ) :
-    upd f i v j ≤ W := by
-  by_cases h : j = i <;> simp [upd, h, hv, hf]
+    upd f i v j ≤ W := by grind
 
 /-! ### One lemma per instruction -/
 
@@ -150,7 +147,7 @@ variable {prog : Program} {P : Polygon} {W : ℕ}
 theorem BoundedRun.wb_start {k : ℕ} {c : Config} (h : BoundedRun prog P W k c) :
     WordsBounded W c := by
   obtain ⟨c', hc, hw⟩ := h 0 (Nat.zero_le _)
-  simp only [run_zero, Option.some.injEq] at hc
+  simp [run_zero] at hc
   exact hc ▸ hw
 
 theorem BoundedRun.zero {c : Config} (h : WordsBounded W c) : BoundedRun prog P W 0 c := by

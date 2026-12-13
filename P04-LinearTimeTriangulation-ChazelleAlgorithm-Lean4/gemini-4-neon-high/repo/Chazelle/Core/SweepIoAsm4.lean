@@ -38,11 +38,9 @@ theorem bands_sub {r : ℕ} (hr : bandOf r ∉ sweepBands ∪ oracleBands) :
     bandOf r ∉ ({bSweep, bLocate} : Finset ℕ) := by
   intro h
   apply hr
-  simp only [Finset.mem_insert, Finset.mem_singleton] at h
+  simp at h
   rcases h with h | h <;> rw [h] <;> decide
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
 /-- **The environment of the answer phase after `ansInit`.** -/
 theorem asm_aenv {X : MemCtx} {Ok : Polygon → Model → Prop} {J : Merge.Junction} {H : Host}
     {N₁ N₂ : NF} {c c₃ c₄ : Config} (hXl : X.CapLocal) (hG : GoodEnv P)
@@ -89,11 +87,11 @@ theorem asm_aenv {X : MemCtx} {Ok : Polygon → Model → Prop} {J : Merge.Junct
       c₄.nreg (sw j) = c₃.nreg (sw j) := fun j hj =>
     r₄ j (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
       (Or.inl (by omega))
-  have e3 : c₄.nreg (sw 3) = c.nreg (sw 3) := (r 3 (by omega)).trans (hr₃ 3 (by simp))
-  have e4 : c₄.nreg (sw 4) = c.nreg (sw 4) := (r 4 (by omega)).trans (hr₃ 4 (by simp))
-  have e5 : c₄.nreg (sw 5) = c.nreg (sw 5) := (r 5 (by omega)).trans (hr₃ 5 (by simp))
-  have e6 : c₄.nreg (sw 6) = c.nreg (sw 6) := (r 6 (by omega)).trans (hr₃ 6 (by simp))
-  have e10 : c₄.nreg (sw 10) = c.nreg (sw 10) := (r 10 (by omega)).trans (hr₃ 10 (by simp))
+  have e3 := (r 3 (by omega)).trans (hr₃ 3 (by simp))
+  have e4 := (r 4 (by omega)).trans (hr₃ 4 (by simp))
+  have e5 := (r 5 (by omega)).trans (hr₃ 5 (by simp))
+  have e6 := (r 6 (by omega)).trans (hr₃ 6 (by simp))
+  have e10 := (r 10 (by omega)).trans (hr₃ 10 (by simp))
   have m : ∀ a, a < A₀ → c₄.nmem a = c.nmem a := fun a ha => (m₄ a (by omega)).trans (hm₃ a ha)
   obtain ⟨b3, -⟩ := Restore.nf_bounds hNW₁
   obtain ⟨b4, -⟩ := Restore.nf_bounds hNW₂
@@ -103,17 +101,17 @@ theorem asm_aenv {X : MemCtx} {Ok : Polygon → Model → Prop} {J : Merge.Junct
   have hst₃' := hst₃
   obtain ⟨-, -, -, -, -, -, d20, w20, d21, w21, -⟩ := hst₃'
   have hn₂ : (chainModel J.right).W.n = 2 * J.right.m + 7 := WalkEmbed.cm_n J.right
-  obtain ⟨md30, mw30, -⟩ := modelDesc_of_copy (P := P) (A := A₃) (E' := c₄.nreg ALLOC) w20 d20
+  obtain ⟨md30, mw30, -⟩ := modelDesc_of_copy (A := A₃) (E' := c₄.nreg ALLOC) w20 d20
     le_rfl m₄ z0 zq (by omega)
-  obtain ⟨md31, mw31, -⟩ := modelDesc_of_copy (P := P) (A := A₃ + 6) (E' := c₄.nreg ALLOC) w21 d21
+  obtain ⟨md31, mw31, -⟩ := modelDesc_of_copy (A := A₃ + 6) (E' := c₄.nreg ALLOC) w21 d21
     (by omega) m₄ z6 zl (by omega)
   have hst₄ : SweepEv.St0S P c₄ H J := by
     refine st0S_md hst₃ (fun j hj h11 h30 h31 => r₄ j (by omega) h30 h31 (by omega) (by omega)
       (by omega) (by omega) (by omega) (Or.inl (by omega))) m₄ (by omega) ?_ ?_ ?_ ?_
-    · rw [z30]; exact md30
-    · rw [z30]; exact mw30
-    · rw [z31]; exact md31
-    · rw [z31]; exact mw31
+    · rwa [z30]
+    · rwa [z30]
+    · rwa [z31]
+    · rwa [z31]
   have h20 := w20.1
   have h21 := w21.1
   have hnar₁ := SweepEv.arcsTask J.left (Qof P) N₁ hP hNF₁
@@ -156,7 +154,7 @@ theorem asm_aenv {X : MemCtx} {Ok : Polygon → Model → Prop} {J : Merge.Junct
         rw [z31, zl j hj, r 21 (by omega), m₄ _ (by omega)] }
   · rw [e10]
     exact X.mono _ _ _ _ _ (by omega) (X.local_ _ _ _ _ _ (fun a ha => (m a ha).symm) hX)
-  · rw [e5, e10, hXl _ _ _ _ _ m hX]; exact hcap
+  · rwa [e5, e10, hXl _ _ _ _ _ m hX]
   · show rd c₄ bSweep 201 + rd c₄ bSweep 301 + 2 * N₂.nChords < 2 ^ c₄.nreg TLR
     rw [show rd c₄ bSweep 201 = rd c₃ bSweep 201 from rr 201 (by simp),
       show rd c₄ bSweep 301 = rd c₃ bSweep 301 from rr 301 (by simp)]

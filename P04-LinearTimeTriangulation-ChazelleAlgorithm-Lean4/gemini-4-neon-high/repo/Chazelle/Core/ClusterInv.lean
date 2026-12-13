@@ -60,15 +60,15 @@ theorem invStmt_exec {c : Config} (hw : WordsBounded W c) (hone : c.nreg 130001 
       have hv := hlt j hj
       unfold invBody
       exec_block
-      all_goals try (config_simp; simp only [rI, rO, r1, hi2, mI]; omega)
+      all_goals try (config_simp; simp [rI, rO, r1, hi2, mI]; omega)
       refine ⟨le_refl _, ‹_›, by config_simp; rw [hi2, r1], by config_simp; exact hn2, ?_,
         fun i hi => ?_⟩
       · refine PFr.of_eq hf2 (fun r hr => ?_) (fun a ha => ?_)
-        · simp only [Machine.upd_apply]; unfold InvRG at hr; split_ifs <;> omega
-        · simp only [rI, rO, hi2, mI]
+        · simp [Machine.upd_apply]; unfold InvRG at hr; split_ifs <;> omega
+        · simp [rI, rO, hi2, mI]
           rw [Machine.upd_other _ _ _ (by omega)]
       · config_simp
-        simp only [rI, rO, hi2, mI, Machine.upd_apply]
+        simp [rI, rO, hi2, mI, Machine.upd_apply]
         split_ifs with h
         · have e : c.nmem (bI + i) = c.nmem (bI + j) := by omega
           have hin : i < n := by omega
@@ -94,18 +94,12 @@ theorem OK.congr {R R' : BTree} (hR : R.OK) (hn : R'.n = R.n) (hq : ∀ i, i < R
     refine ⟨j, hj, ?_⟩
     have hne : R.q i ≠ R.q 0 := fun h => by
       have := hR.q_inj i hi 0 hR.n_pos h; omega
-    rw [hq j (by omega), hq i hi, hp _ (hR.q_lt i hi) hne]
-    exact hqj
+    rwa [hq j (by omega), hq i hi, hp _ (hR.q_lt i hi) hne]
 
 /-- The parent function only reads the queue head and the parents. -/
 theorem up_congr {R R' : BTree} (hq0 : R'.q 0 = R.q 0)
     (hp : ∀ g, g < R.n → g ≠ R.q 0 → R'.par g = R.par g) {g : ℕ} (hg : g < R.n) :
-    R'.up g = R.up g := by
-  unfold up root
-  rw [hq0]
-  by_cases h : g = R.q 0
-  · rw [ite_eq_left h, ite_eq_left h]
-  · rw [ite_eq_right h, ite_eq_right h, hp g hg h]
+    R'.up g = R.up g := by grind [up, root]
 
 end BTree
 

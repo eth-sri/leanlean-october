@@ -52,8 +52,7 @@ theorem attach_of_sector {W W' : Polygon} {c : Set Point} {p p' : ℕ} {t t' : �
     (ht1 : t' < 1) (h : SideAttach W c p t) : SideAttach W' c p' t' := by
   obtain ⟨-, -, -, hmem, r, hr, hnear⟩ := h
   refine ⟨hp', ht0, ht1, hpt ▸ hmem, r, hr, fun y hy hne hd => hsec y (hnear y hy ?_ ?_)⟩
-  · rwa [← hpt]
-  · rwa [← hpt]
+  all_goals rwa [← hpt]
 
 /-- The offsets of a sub-segment. -/
 theorem offset_lerp_pair (A B : Point) (τ₀ τ₁ s δ : ℝ) :

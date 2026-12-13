@@ -32,13 +32,7 @@ theorem normP_comm (a b : ℕ) : normP a b = normP b a := by
 theorem normP_some {a b : ℕ} {c : ℕ × ℕ} (h : normP a b = some c) :
     c.1 + 2 ≤ c.2 ∧ ((c.1 = a ∧ c.2 = b) ∨ (c.1 = b ∧ c.2 = a)) := by
   unfold normP at h
-  split_ifs at h with h'
-  cases h
-  simp only
-  refine ⟨h', ?_⟩
-  rcases le_total a b with hab | hab
-  · left; exact ⟨min_eq_left hab, max_eq_right hab⟩
-  · right; exact ⟨min_eq_right hab, max_eq_left hab⟩
+  grind
 
 theorem normP_of_lt {a b : ℕ} (h : a + 2 ≤ b) : normP a b = some (a, b) := by
   unfold normP; rw [min_eq_left (by omega), max_eq_right (by omega), ite_eq_left h]
@@ -162,7 +156,7 @@ theorem pair_of_gen (hN : IsNF (chainModel C) Q N) (hP : C.P.Simple)
   obtain ⟨h1, h2⟩ := normP_some h
   have hZ := zipRel_of_gen hN hP hne ha hb hG
   rcases h2 with ⟨e1, e2⟩ | ⟨e1, e2⟩
-  · rw [e1, e2]; exact ⟨by omega, hb, hZ⟩
+  · simp_all
   · rw [e1, e2]; exact ⟨by omega, ha, hZ.symm⟩
 
 /-- **Every raw pair is a zipper chord**: not a spine edge, in range, and a zipper pair. -/
@@ -263,8 +257,8 @@ theorem zipRaw_complete (hN : IsNF (chainModel C) Q N) (hP : C.P.Simple) {p q : 
     by_contra hF
     have := arcs_le_one_of_empty hN hGM (Set.not_nonempty_iff_eq_empty.1 hF)
     omega
-  have hn : normP p q = some (p, q) := normP_of_lt h2
-  have hn' : normP q p = some (p, q) := by rw [normP_comm]; exact hn
+  have hn := normP_of_lt h2
+  have hn' : normP q p = some (p, q) := by rwa [normP_comm]
   have hT6 := κT_ge C
   have hT7 := κT_lt C
   have hTdef := rT_def C
@@ -320,10 +314,7 @@ theorem zipRaw_complete (hN : IsNF (chainModel C) Q N) (hP : C.P.Simple) {p q : 
   · right
     have e1 : ∃ p', p' < N.arcs.length ∧ After C Q N p' 6 := ⟨p, hp, hA⟩
     have e2 : ∃ q', q' < N.arcs.length ∧ Before C Q N q' (κT C) := ⟨q, hq, hB⟩
-    have hr : 0 < rT C := by
-      by_contra h0
-      have : rT C = 0 := by omega
-      rw [← hTdef, this] at h6; norm_num at h6
+    have hr : 0 < rT C := by grind
     obtain ⟨ha, hA'⟩ := aftArc_spec C Q N e1
     obtain ⟨hb, hB'⟩ := befArc_spec C Q N e2
     exact mem_zipSp (o := sp1 C Q N) (by simp [zipSpO]) (by

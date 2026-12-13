@@ -69,12 +69,7 @@ theorem orient_ne_zero : orient P ≠ 0 := by
 
 /-- Two signs in `{1, -1}` are equal or opposite. -/
 theorem sign_eq_or_eq_neg {σ τ : ℝ} (hσ : σ = 1 ∨ σ = -1) (hτ : τ = 1 ∨ τ = -1) :
-    σ = τ ∨ σ = -τ := by
-  rcases hσ with rfl | rfl <;> rcases hτ with rfl | rfl <;> norm_num
-
-/-- **The interior side is uniform.**  For every edge `i` and `t ∈ (0,1)`, for all small
-`δ > 0` the offset point `offset (vtx i) (vtx (i+1)) t (orient P * δ)` lies in the interior region
-and the opposite offset point lies outside the filled region. -/
+    σ = τ ∨ σ = -τ := by grind
 theorem eventually_offset_orient {P : Polygon} (hP : P.Simple) {i : ℕ} (hi : i < P.n) {t : ℝ}
     (ht : t ∈ Ioo (0 : ℝ) 1) :
     ∀ᶠ δ in 𝓝[>] (0 : ℝ),
@@ -92,8 +87,7 @@ theorem eventually_offset_orient {P : Polygon} (hP : P.Simple) {i : ℕ} (hi : i
       have hb : offset (P.vtx 0) (P.vtx ((0 + 1) % P.n)) (1 / 2) δ ∉ P.boundary :=
         connectedComponentIn_subset _ _ h2.1
       rw [mem_filled_iff hP hb] at h1
-      rw [← parity_eq_of_mem_connectedComponentIn P h2.1]
-      exact h1
+      rwa [← parity_eq_of_mem_connectedComponentIn P h2.1]
     · intro h
       filter_upwards [h0] with δ hδ
       unfold leftPoint
@@ -110,25 +104,19 @@ theorem eventually_offset_orient {P : Polygon} (hP : P.Simple) {i : ℕ} (hi : i
   unfold orient
   split_ifs with hL
   · have hpL := hLI.1 hL
-    have hpR : parity P cR = false := by
-      cases h : parity P cR
-      · rfl
-      · exact absurd (hpL.trans h.symm) hne
+    have hpR : parity P cR = false := by simp_all
     rw [one_mul]
-    refine ⟨⟨(mem_filled_iff hP hb1).2 (by rw [hp1, hpL]), hb1⟩, ?_⟩
+    refine ⟨⟨(mem_filled_iff hP hb1).2 (by grind), hb1⟩, ?_⟩
     intro hf
     rw [mem_filled_iff hP hb2, hp2, hpR] at hf
     exact Bool.false_ne_true hf
   · have hpL : parity P cL = false := by
       cases h : parity P cL
       · rfl
-      · exact absurd (hLI.2 h) hL
-    have hpR : parity P cR = true := by
-      cases h : parity P cR
-      · exact absurd (hpL.trans h.symm) hne
-      · rfl
-    simp only [neg_one_mul, neg_neg]
-    refine ⟨⟨(mem_filled_iff hP hb2).2 (by rw [hp2, hpR]), hb2⟩, ?_⟩
+      · simp_all
+    have hpR : parity P cR = true := by simp_all
+    simp [neg_neg]
+    refine ⟨⟨(mem_filled_iff hP hb2).2 (by grind), hb2⟩, ?_⟩
     intro hf
     rw [mem_filled_iff hP hb1, hp1, hpL] at hf
     exact Bool.false_ne_true hf
@@ -147,8 +135,7 @@ theorem orient_eq_of_frequently {P : Polygon} (hP : P.Simple) {i : ℕ} (hi : i 
     · exact absurd h'.symm hne
     · exact h'
   obtain ⟨δ, h1, h2⟩ := (h.and_eventually (eventually_offset_orient hP hi ht)).exists
-  rw [hσ', neg_mul] at h1
-  exact h2.2 h1
+  simp_all
 
 /-- Variant of `orient_eq_of_frequently` with an `eventually` hypothesis. -/
 theorem orient_eq_of_eventually {P : Polygon} (hP : P.Simple) {i : ℕ} (hi : i < P.n) {t : ℝ}
@@ -168,15 +155,7 @@ theorem orient_eq_of_filled_subset {Q P : Polygon} (hQ : Q.Simple) (hP : P.Simpl
   apply orient_eq_of_eventually hP hj (t := 1 / 2) ⟨by norm_num, by norm_num⟩ (orient_eq Q)
   filter_upwards [eventually_offset_orient hQ hi (t := 1 / 2) ⟨by norm_num, by norm_num⟩]
     with δ hδ
-  rw [← h1, ← h2]
-  exact hsub hδ.1.1
-
-/-! ### The open triangle on an edge -/
-
-/-- **The open triangle on an edge is interior iff it is on the interior side.**  Let `a v` be
-the directed edge `i` of `P`, `b` a point with `det a v b ≠ 0`, and suppose the open triangle
-`a v b` avoids the boundary.  Then a point of the open triangle is filled iff
-`0 < orient P * det a v b`. -/
+  grind
 theorem interior_triangle_mem_filled_iff {P : Polygon} (hP : P.Simple) {i : ℕ} (hi : i < P.n)
     {b : Point} (hdet : det (P.vtx i) (P.vtx ((i + 1) % P.n)) b ≠ 0)
     (hoff : ∀ x ∈ interior (convexHull ℝ ({P.vtx i, P.vtx ((i + 1) % P.n), b} : Set Point)),
@@ -189,12 +168,10 @@ theorem interior_triangle_mem_filled_iff {P : Polygon} (hP : P.Simple) {i : ℕ}
   have hsq := sqLen_pos hav
   set D := interior (convexHull ℝ ({a, v, b} : Set Point)) with hD
   have hconn : IsPreconnected D := (convex_triangle a v b).interior.isPreconnected
-  have hsub : D ⊆ P.boundaryᶜ := fun y hy => hoff y hy
+  have hsub : D ⊆ P.boundaryᶜ := by grind
   obtain ⟨σ, hσ, hpos⟩ : ∃ σ : ℝ, (σ = 1 ∨ σ = -1) ∧ 0 < σ * det a v b := by
     rcases lt_or_gt_of_ne hdet with h | h
-    · exact ⟨-1, Or.inr rfl, by linarith⟩
-    · exact ⟨1, Or.inl rfl, by linarith⟩
-  -- the offset points of the edge at its midpoint, on the `σ` side, lie in the open triangle
+    all_goals simp_all
   set W : Set Point := {y | 0 < bary₁ a v b y} ∩ {y | 0 < bary₂ a v b y} with hW
   have hWo : IsOpen W :=
     (isOpen_lt continuous_const (continuous_bary₁ a v b)).inter
@@ -244,7 +221,7 @@ theorem orient_det_pos_of_three {P : Polygon} (hP : P.Simple) (h3 : P.n = 3) :
   have hdet := det_ne_zero_of_simple_three P hP h3
   have h1 : (0 + 1) % P.n = 1 := by rw [h3]
   have key := interior_triangle_mem_filled_iff hP (i := 0) (by omega) (b := P.vtx 2)
-    (by rw [h1]; exact hdet)
+    (by grind)
     (by rw [h1]; intro x hx; exact not_mem_boundary_of_mem_interior_triangle P h3 hdet hx)
     (x := Geometry.centroid (P.vtx 0) (P.vtx 1) (P.vtx 2))
     (by rw [h1]; exact centroid_mem_interior hdet)
@@ -268,20 +245,19 @@ theorem interior_earHull_not_mem_boundary {P : Polygon} (hP : P.Simple) {i : ℕ
   have hn : 0 < P.n := by omega
   set Q := P.rotate i with hQdef
   have hQ : Q.Simple := simple_rotate P i hP
-  have hQn : Q.n = P.n := n_rotate P i
+  have hQn := n_rotate P i
   obtain ⟨ea, ev, eb⟩ := vtx_rotate_fan P i (by omega) hi
-  have hdetQ : det (Q.vtx (Q.n - 1)) (Q.vtx 0) (Q.vtx 1) ≠ 0 := by
-    rw [ea, ev, eb]; exact hdet
+  have hdetQ : det (Q.vtx (Q.n - 1)) (Q.vtx 0) (Q.vtx 1) ≠ 0 := by simp_all
   have hnoneQ : ∀ j, j < Q.n →
       Q.vtx j ∈ convexHull ℝ ({Q.vtx (Q.n - 1), Q.vtx 0, Q.vtx 1} : Set Point) →
         j = 0 ∨ j = 1 ∨ j = Q.n - 1 := by
     intro j hj hmem
     rw [ea, ev, eb] at hmem
     rw [hQn] at hj ⊢
-    have hQj : Q.vtx j = P.vtx ((i + j) % P.n) := vtx_rotate P i hj
+    have hQj := vtx_rotate P i hj
     rw [hQj] at hmem
     by_contra hcon
-    simp only [not_or] at hcon
+    simp at hcon
     obtain ⟨hj0, hj1, hjn⟩ := hcon
     refine hnone ((i + j) % P.n) (Nat.mod_lt _ hn) ?_ ?_ ?_ hmem
     · intro h
@@ -311,9 +287,9 @@ theorem isEar_iff_convex_of_empty {P : Polygon} (hP : P.Simple) (h4 : 4 ≤ P.n)
   rw [isEar_iff P i hP h4 hi]
   simp only [hdet, ne_eq, not_false_eq_true, true_and]
   rw [and_iff_right hnone]
-  set a := P.vtx (prevIdx P i) with ha
-  set v := P.vtx i with hv
-  set b := P.vtx ((i + 1) % P.n) with hb
+  set a := P.vtx (prevIdx P i)
+  set v := P.vtx i
+  set b := P.vtx ((i + 1) % P.n)
   have hab : a ≠ b := vtx_prev_ne_vtx_succ P i hP hi
   set m := lerp a b (1 / 2) with hm
   have hmB : m ∉ P.boundary :=
@@ -352,8 +328,8 @@ theorem isEar_iff_convex_of_empty {P : Polygon} (hP : P.Simple) (h4 : 4 ≤ P.n)
   -- the edge `prev i` is the directed segment `a v`
   have hprev : prevIdx P i < P.n := prevIdx_lt P hi
   have hsucc : P.vtx ((prevIdx P i + 1) % P.n) = v := by rw [prevIdx_add_one_mod P hi]
-  have key := interior_triangle_mem_filled_iff hP hprev (b := b) (by rw [hsucc]; exact hdet)
-    (by rw [hsucc]; exact hoff) (x := lerp m v (1 / 2)) (by rw [hsucc]; exact hx1)
+  have key := interior_triangle_mem_filled_iff hP hprev (b := b) (by grind)
+    (by grind) (x := lerp m v (1 / 2)) (by grind)
   rw [hsucc] at key
   rw [← key, hpar, ← mem_filled_iff hP (hoff _ hx1)]
 

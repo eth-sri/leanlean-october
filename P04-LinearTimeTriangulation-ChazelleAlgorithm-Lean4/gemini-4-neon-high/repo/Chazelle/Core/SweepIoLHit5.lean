@@ -76,12 +76,12 @@ theorem regArcs_length_le {N : NF} {rs : List ℕ} {Da : ℕ}
     intro y hy
     obtain ⟨r, hr, rfl⟩ := List.mem_map.1 hy
     exact h r hr)
-  simp only [List.length_map, smul_eq_mul] at this
+  simp [List.length_map, smul_eq_mul] at this
   exact this
 
 theorem shotOfferK_mono {Fg K K' : ℕ} (h : K ≤ K') : shotOfferK Fg K ≤ shotOfferK Fg K' := by
   unfold shotOfferK ShotList.shotCost
-  have : (K + 1) * (16 * Fg + 500000) ≤ (K' + 1) * (16 * Fg + 500000) :=
+  have : (K + 1) * (16 * Fg + 1100000) ≤ (K' + 1) * (16 * Fg + 1100000) :=
     Nat.mul_le_mul_right _ (by omega)
   omega
 
@@ -107,7 +107,7 @@ theorem nbrRegs_lt {C : Chain} {N : NF} (hNF : IsNF (chainModel C) (Qof P) N) {j
   have hreg : ∀ p, p < N.arcs.length → (N.arc (sj N p)).reg < N.nRegions := fun p hp =>
     (hArcs.1 _ (NFLoc.seq_lt hNF hp)).1
   intro r hr
-  simp only [Sweep.nbrRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
+  simp [Sweep.nbrRegs] at hr
   rcases hr with rfl | rfl | rfl
   · exact hreg _ (OracleQ.predP_lt hj)
   · exact hreg _ hj
@@ -133,19 +133,17 @@ theorem gathered_keys {C : Chain} {N : NF} (hNF : IsNF (chainModel C) (Qof P) N)
   intro r hr a ha
   have hNF' := hNF
   obtain ⟨-, -, -, reg, -, -, hArcs, -, -, -, hpp⟩ := hNF'
-  have hal : a < N.arcs.length := ((hArcs.2.2.2 r (hrs r hr) a).1 ha).1
+  have hal := ((hArcs.2.2.2 r (hrs r hr) a).1 ha).1
   have hmem : a ∈ regArcs N rs := List.mem_flatMap.2 ⟨r, hr, ha⟩
   obtain ⟨i, hi, hia⟩ := List.mem_iff_getElem.1 hmem
   refine ⟨i, hi, ?_⟩
-  have hg : (regArcs N rs).getD i 0 = a := by rw [List.getD_eq_getElem _ _ hi, hia]
+  have hg : (regArcs N rs).getD i 0 = a := by simp_all
   rw [harcs i hi, hg]
   unfold nArc
   exact ⟨(Restore.normOf_facts (hpp a hal).1).2.2.2.1, (Restore.normOf_facts (hpp a hal).2).2.2.2.1⟩
 
 /-! ## The local hit -/
 
-set_option maxHeartbeats 16000000 in
-set_option maxRecDepth 40000 in
 /-- **The local hit.** -/
 theorem localHit_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
     {Ok : Polygon → Model → Prop} (hsh : ShooterOK sh Bs F X Ok) (hBs : Bs ⊆ oracleBands)
@@ -187,7 +185,7 @@ theorem localHit_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx
   have lin : ∀ r, LIn r → 241100 ≤ r ∧ r ≤ 241107 := by
     intro r hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      simp only [lMD, lCD, lNF, lE, lH, lD, lN, lT, sw] <;> omega
+      simp [lMD, lCD, lNF, lE, lH, lD, lN, lT, sw] <;> omega
   have linO : ∀ r, LIn r → bandOf r ∉ oracleBands := fun r hr =>
     not_oracle_sw (by have := lin r hr; omega) (by have := lin r hr; omega)
   -- 1. the spine position and the regions
@@ -372,7 +370,7 @@ theorem localHit_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx
     · have hk' : k ∈ (N.region (N.arc (sj N (predP N.arcs.length j))).reg).chords ++
           ((N.region (N.arc (sj N j)).reg).chords ++
             (N.region (N.arc (sj N (succP N.arcs.length j))).reg).chords) := by
-        simp only [Sweep.nbrRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
+        simp [Sweep.nbrRegs] at hr
         rcases hr with rfl | rfl | rfl <;> simp [hk]
       obtain ⟨τ, hτ, hτpos⟩ := d₂ hzt k hk' hca
       have hne : dirOf (c.nreg lD) ≠ 0 := by rcases hσ' with h | h <;> rw [h] <;> norm_num

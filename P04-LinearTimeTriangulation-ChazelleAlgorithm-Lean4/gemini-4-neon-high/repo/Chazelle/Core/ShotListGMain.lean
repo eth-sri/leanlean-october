@@ -86,24 +86,21 @@ theorem shotListG_execR {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : Mem
   have hW8 : 8 ≤ W := by unfold hostWords at hHW; omega
   have hD6 := hmwf.1
   have hroom' : c.nreg ALLOC + (A + 1) * (16 * G) ≤ W := hroom
-  have hA0 : c.nreg ALLOC + 16 * G ≤ W := by
-    have : 16 * G ≤ (A + 1) * (16 * G) := Nat.le_mul_of_pos_left _ (by omega)
-    omega
-  -- initialisation
+  have hA0 : c.nreg ALLOC + 16 * G ≤ W := by grind
   obtain ⟨c₁, k₁, e₁, hk₁, i30, i31, i32, i33, i34, i20, i28, i36, i37, i35, f₁⟩ :=
     shInit_exec (P := P) (R := R) c hw (by omega) (by omega)
   have k1 : ∀ r, (r < R + 20 ∨ R + 40 ≤ r) → c₁.nreg r = c.nreg r := fun r hr =>
-    f₁.1 r (by simp only [Bmid, decide_eq_false_iff_not]; omega)
+    f₁.1 r (by simp [Bmid]; omega)
   have hA1 : c₁.nreg ALLOC = c.nreg ALLOC := k1 _ (by unfold ALLOC; omega)
   have hM1 : c₁.nmem = c.nmem := f₁.2.2.1
   have F01 : FrameR Bo (fun r => R + 9 ≤ r ∧ r < R + 300) c c₁ k₁ :=
     FrameR.of_frameB f₁ (fun r hr => by
-      simp only [Bmid, decide_eq_true_eq] at hr; left; omega)
-      (by simp only [Bmid, decide_eq_false_iff_not]; unfold ALLOC; omega) k₁
+      simp [Bmid] at hr; left; omega)
+      (by simp [Bmid]; unfold ALLOC; omega) k₁
   -- the holes of the recursion
   have holes_ok : HolesOK (M.key Q) hl := by
     refine holesOK_of M Q (fun g hg => ?_)
-    simp only [hhl, holeList, List.mem_map, List.mem_range] at hg
+    simp [hhl, holeList, List.mem_map, List.mem_range] at hg
     obtain ⟨j, hj, rfl⟩ := hg
     exact ⟨rfl, rfl, (hholes j (by omega)).2.2⟩
   -- the invariant
@@ -124,13 +121,13 @@ theorem shotListG_execR {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : Mem
         exact Nat.mul_le_mul (by omega) (by omega)
       omega
     · refine ⟨⟨hS c c₁ k₁ hE e₁.wb_right F01, hG, hHW, ?_, ?_, i30, i31, ?_⟩, ?_, ?_, hOk, ?_, ?_⟩
-      · rw [hM1, k1 R (by omega)]; exact hMD
-      · rw [hM1, hA1, k1 _ (by omega)]; exact hmwf
-      · rw [i34, k1 R (by omega)]
-      · rw [hM1, hA1, k1 _ (by omega)]; exact hX
-      · rw [hM1, k1 _ (by omega), k1 _ (by omega)]; exact hcap
-      · rw [k1 _ (by omega)]; exact i35
-      · rw [hM1, k1 R (by omega)]; exact hreg
+      · grind
+      · grind
+      · simp_all
+      · simp_all
+      · simp_all
+      · simp_all
+      · grind
     · exact originIn_copy ho (k1 _ (by omega)) (k1 _ (by omega)) (k1 _ (by omega))
     · rw [i28, sofJ_zero]
       refine ⟨by rw [i20]; omega, fun h => by rw [i20] at h; omega, fun _ => fun t _ h => ?_⟩
@@ -151,11 +148,11 @@ theorem shotListG_execR {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : Mem
       f₂.1 r (by simp only [decide_eq_false_iff_not]; exact hr)
     have harc : pieceR c₂ (rL R 0) = arcAt c.nmem AB j := by
       rw [show rL R 0 = R + 40 by unfold rL; omega, pc₂, hptr, arcAt_ptr]
-      simp only [arcAt, Prod.mk.injEq, WPos.mk.injEq]
+      simp [arcAt, WPos.mk.injEq]
       refine ⟨⟨hmem _ (by omega), hmem _ (by omega)⟩, hmem _ (by omega), hmem _ (by omega)⟩
     have F02 : FrameR Bo Wr cc c₂ k₂ := FrameR.of_frameB f₂ (fun r hr => by
-      simp only [decide_eq_true_eq] at hr; left; exact ⟨by omega, by omega⟩)
-      (by simp only [decide_eq_false_iff_not]; unfold ALLOC; omega) _
+      simp at hr; left; exact ⟨by omega, by omega⟩)
+      (by simp; unfold ALLOC; omega) _
     have ctx₂ : ShotCtxG P W X Ok R M E c₂ := ShotCtxG.frame hXl hS hctx e₂.wb_right F02
       (fun r hr => ⟨by omega, hr.2⟩) (fun i hi => k2 _ (by omega))
     have ho₂ : OriginIn c₂ (R + 3) o := originIn_copy hoc (k2 _ (by omega)) (k2 _ (by omega))
@@ -170,11 +167,11 @@ theorem shotListG_execR {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : Mem
       · rw [k2 _ (by omega)]; exact c32
       · rw [k2 _ (by omega)]; exact c33
     have hhl2 : holeList c₂ R = hl := by
-      simp only [hhl, holeList]
+      simp [hhl, holeList]
       rw [k2 _ (by omega), hin 9 (by omega)]
       refine List.map_congr_left (fun i hi => ?_)
-      simp only [List.mem_range] at hi
-      simp only [holeAt, Prod.mk.injEq, WPos.mk.injEq, and_true]
+      simp [List.mem_range] at hi
+      simp [holeAt, WPos.mk.injEq]
       refine ⟨?_, ?_⟩
       · rw [k2 _ (by omega), show R + 10 + 2 * i = R + (10 + 2 * i) by omega, hin _ (by omega)]
       · rw [k2 _ (by omega), show R + 11 + 2 * i = R + (11 + 2 * i) by omega, hin _ (by omega)]
@@ -229,7 +226,7 @@ theorem shotListG_execR {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : Mem
     have k4 : ∀ r, r ≠ R + 28 → r ≠ R + 36 → c₄.nreg r = c₃.nreg r := fun r h1 h2 =>
       f₄.1 r (by simp [h1, h2])
     have F34 : FrameR Bo Wr c₃ c₄ k₄ := FrameR.of_frameB f₄ (fun r hr => by
-      simp only [Bool.or_eq_true, beq_iff_eq] at hr; left; omega) (by simp; unfold ALLOC; omega) _
+      simp at hr; left; omega) (by simp; unfold ALLOC; omega) _
     have F24 : FrameR Bo Wr c₂ c₄ (k₃ + k₄) :=
       (fr₃.mono le_rfl (fun r hr => by unfold WrLev rL at hr; omega) le_rfl).trans F34
     have F04 := F02.trans F24
@@ -288,10 +285,10 @@ theorem shotListG_execR {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : Mem
   rw [hM', ho'']
   refine ⟨hbest.1, sofJ M Q hl c.nmem AB A, ?_, ?_, fun h => ?_, hbest.2.2⟩
   · rintro x ⟨p, t, hp, ht0, ht1, ⟨j, hj, hc⟩, hno, rfl⟩
-    simp only [sofJ, Set.mem_iUnion, Finset.mem_range]
+    simp [sofJ, Set.mem_iUnion, Finset.mem_range]
     exact ⟨j, hj, mem_pcSet_leaves M Q holes_ok _ hp ht0 ht1 hc hno⟩
   · intro x hx
-    simp only [sofJ, hiSet, Set.mem_iUnion, Finset.mem_range] at hx ⊢
+    simp [sofJ, hiSet, Set.mem_iUnion, Finset.mem_range] at hx ⊢
     obtain ⟨j, hj, hx⟩ := hx
     exact ⟨j, hj, pcSet_leaves_sub M Q holes_ok _ hx⟩
   · exact hbest.2.1 h

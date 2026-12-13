@@ -72,9 +72,7 @@ theorem search_exact {P : Polygon} {J : Merge.Junction} {N : NF} {S₂ : Set (Se
     exact List.pairwise_iff_getElem.1 hsort a b ha' hb' hab
   refine ⟨fun a b hab hb h => ?_, fun i hi he hp t h1 h2 => ?_⟩
   · rcases hab.lt_or_eq with hab | rfl
-    · rw [hpr a (by omega)]
-      rw [hpr b hb] at h
-      exact lt_trans (hlt a b hab hb) h
+    · grind
     · exact h
   · have hki : (chainModel J.whole).key (Qof P) (logPos m AL i) =
         (chainModel J.whole).key (Qof P) x := by
@@ -89,13 +87,7 @@ theorem search_exact {P : Polygon} {J : Merge.Junction} {N : NF} {S₂ : Set (Se
     have hKi : oW J ((es.getD i (0, 0, ∅)).1 + (es.getD i (0, 0, ∅)).2.1) =
         oW J ((chainModel J.whole).key (Qof P) x) := by
       rw [← iniLogKey P J N hrec hi, ← hki]; rfl
-    rcases lt_trichotomy t i with h | h | h
-    · exfalso
-      apply h2 t le_rfl (by omega)
-      rw [hpr t (by omega), ← hKi]
-      exact hlt t i h hi
-    · exact h
-    · exact absurd (h1 i h) hni
+    grind
 
 /-- **An attachment at a stored position is a log record.** -/
 theorem attach_idx {P : Polygon} {J : Merge.Junction} {N : NF} {S₂ : Set (Set Point)}
@@ -213,7 +205,7 @@ theorem endPos_facts {P : Polygon} {J : Merge.Junction} {N : NF}
   have e1 : (2 * k + s) / 2 = k := by omega
   have e2 : (2 * k + s) % 2 = s := by omega
   rw [e1, e2] at o1
-  exact ⟨he, n1, by rw [n3, o1], n4⟩
+  simp_all
 
 /-- The origin position of a stop record `(kind, k, b)`. -/
 noncomputable def stopPos (P : Polygon) (J : Merge.Junction) (N : NF) (kind k b : ℕ) : WPos :=
@@ -239,26 +231,26 @@ theorem stopPos_facts {P : Polygon} {J : Merge.Junction} {N : NF} (hP : J.P.Simp
   have ht := tpos_lt J.right 0
   unfold stopPos stopOrig
   by_cases h0 : kind = 0
-  · simp only [ite_eq_left h0]
+  · simp [ite_eq_left h0]
     have hlt : cstR J 1 < (chainModel J.right).W.n := by
       rw [hn]; show 6 + tpos J.right 0 < _; omega
     have hp0 := Cand1.param_hgt0 (chainModel J.right) (Qof P) (cstR J 1)
     refine ⟨hlt, ⟨by rw [hp0], by rw [hp0]; norm_num, Nat.zero_le _⟩, ?_⟩
-    exact (Cand1.shared_iffR hP (Qof P) hlt (by rw [hp0]) (by rw [hp0]; norm_num)).2
+    exact (Cand1.shared_iffR hP (Qof P) hlt (by rw [hp0]) (by simp)).2
       ⟨hp0, Or.inl rfl⟩
-  · simp only [ite_eq_right h0]
+  · simp [ite_eq_right h0]
     by_cases h1 : kind = 1
-    · simp only [ite_eq_left h1]
+    · simp [ite_eq_left h1]
       obtain ⟨a1, a2, a3, -⟩ := endPos_facts hN (hk h1) (ini_sOf_le b)
       refine ⟨a1, a2, ?_⟩
       rw [a3]
       congr 1
       unfold sOf; by_cases hb : b = 1 <;> norm_num [hb, dirOf]
-    · simp only [ite_eq_right h1]
-      have hlt : (6 : ℕ) < (chainModel J.right).W.n := by rw [hn]; omega
+    · simp [ite_eq_right h1]
+      have hlt : (6 : ℕ) < (chainModel J.right).W.n := by omega
       have hp0 := Cand1.param_hgt0 (chainModel J.right) (Qof P) 6
       refine ⟨hlt, ⟨by rw [hp0], by rw [hp0]; norm_num, Nat.zero_le _⟩, ?_⟩
-      exact (Cand1.top_iffR hP (Qof P) hlt (by rw [hp0]) (by rw [hp0]; norm_num)).2
+      exact (Cand1.top_iffR hP (Qof P) hlt (by rw [hp0]) (by simp)).2
         ⟨hp0, Or.inl rfl⟩
 
 end

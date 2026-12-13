@@ -70,12 +70,10 @@ theorem det_of_evInv (hP : J.P.Simple) {Q : Polygon} {S₂ : Set (Set Point)}
   · -- enclosed: every chord at `K*` is a stop chord
     left
     obtain ⟨e', he', qa, qb, sa, sb, hA, hB, hAB, hLa, hay, hby⟩ := hE
-    have hqa : oW J (qa + sa) ≤ oK := by
-      by_contra h; push Not at h; exact hgap e' he' qa sa hA ⟨h, by linarith⟩
+    have hqa : oW J (qa + sa) ≤ oK := by grind
     rcases hby with hby | hby
     · -- a bracket
-      have hqb : oW J (pK + tK) ≤ oW J (qb + sb) := by
-        by_contra h; push Not at h; exact hgap e' he' qb sb hB ⟨by linarith, h⟩
+      have hqb : oW J (pK + tK) ≤ oW J (qb + sb) := by grind
       rcases hqb.lt_or_eq with hqb | hqb
       · -- `K*` strictly inside: `e` is a bracket
         refine ⟨e, he, heK, stop_of_out hP hS₂a hS₂f he fun q s hQ h => ?_⟩
@@ -96,8 +94,8 @@ theorem det_of_evInv (hP : J.P.Simple) {Q : Polygon} {S₂ : Set (Set Point)}
         rintro rfl
         rcases key_of_two hM (hC.hF he') hA hB hAB heK with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> linarith
       -- the other attachment of `e` in `(0, Lst)` would put `K*` inside `[0, A]`
-      have := closed_nested hP hS₂a hS₂f he' he hee hB hA (by linarith) hQ (by linarith [h.1])
-        (by linarith [h.2]) heK
+      have := closed_nested hP hS₂a hS₂f he' he hee hB hA (by linarith) hQ (by linarith)
+        (by linarith) heK
       linarith [this.2]
   · -- a valid label: the next event of `next_event_origin`
     obtain ⟨L, hL, hLr, hv⟩ := hval Rb hRb hfw
@@ -119,7 +117,7 @@ theorem det_of_evInv (hP : J.P.Simple) {Q : Polygon} {S₂ : Set (Set Point)}
           · exact ⟨hLr, Or.inl hL⟩
           · exact ⟨hLr, Or.inr hL⟩
         · exact ⟨hg.2.1, Or.inr hg⟩
-      exact ⟨_, hh, hhK, a, σ, c, V, hc, hV.1, hV.2, hT, hac, ha, hav, hatop, hfree, rfl⟩
+      grind
     · subst hat
       exact Or.inl ⟨_, hh, hhK, Or.inr ⟨σ, hσ, hfree, rfl⟩⟩
 
@@ -140,7 +138,7 @@ theorem partner_of_parent (hP : J.P.Simple) {S₂ : Set (Set Point)}
   obtain ⟨c', hc', hec', he'c'⟩ := tie_parent J hP hS₂ he he' (Ne.symm hne) hA hA' hD
   -- two distinct points of `e`
   obtain ⟨pb, tb, hB, hBne⟩ := hC.hM.other_attach (hC.hF he) hA
-  have hcc : c' = c := parent_unique hS₂ hc' hc hBne (hec' hB.2.2.2.1) (hec' hA.2.2.2.1)
+  have hcc := parent_unique hS₂ hc' hc hBne (hec' hB.2.2.2.1) (hec' hA.2.2.2.1)
     (hec hB.2.2.2.1) (hec hA.2.2.2.1)
   subst hcc
   exact piece_of_parent J hP hS₂ he' hc' he'c' hA' hD

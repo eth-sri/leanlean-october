@@ -108,11 +108,10 @@ theorem aux_iinv {P : Polygon} {W : ℕ} {J : Merge.Junction} {N₂ : NF} {c₀ 
 theorem aux_sw11 {P : Polygon} {J : Merge.Junction} {N₂ : NF} {c : Config} {v : ℕ}
     (h : Aux P J N₂ c) : Aux P J N₂ { c with nreg := upd c.nreg (sw 11) v } := by
   obtain ⟨A₀, hA₀, h⟩ := h
-  have hAl : upd c.nreg (sw 11) v ALLOC = c.nreg ALLOC := upd_other _ _ _ (by unfold ALLOC sw; omega)
+  have hAl : upd c.nreg (sw 11) v ALLOC = c.nreg ALLOC := upd_other _ _ _ (by decide)
   refine ⟨A₀, by simp only; rw [hAl]; exact hA₀,
     fun c' hr hm hA => h c' (fun q hq hq11 => ?_) hm hA⟩
-  rw [hr q hq hq11]
-  exact upd_other _ _ _ hq11
+  simp_all
 
 theorem rd_sw (c : Config) (k : ℕ) : rd c bSweep k = c.nreg (sw k) := rfl
 
@@ -125,7 +124,7 @@ theorem auxCore_transport {P : Polygon} {J : Merge.Junction} {N₂ : NF} {c c' :
   have fx : ∀ k, k < 700 → k ≠ 11 → c'.nreg (sw k) = c.nreg (sw k) := fun k hk h11 =>
     hr _ (by unfold IFix sw; omega) (by unfold sw; omega)
   obtain ⟨b1, b2, b3, b4, hsl, hst, htb⟩ := h
-  simp only [AuxCore, rd_sw] at *
+  simp [AuxCore, rd_sw] at *
   have eB : c'.nreg sB = c.nreg sB := fx 620 (by norm_num) (by norm_num)
   have e200 := fx 200 (by norm_num) (by norm_num)
   have e201 := fx 201 (by norm_num) (by norm_num)

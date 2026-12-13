@@ -51,7 +51,6 @@ theorem rdL2 (c : Config) : rd c bL41 2 = c.nreg 160002 := rfl
 theorem rdL3 (c : Config) : rd c bL41 3 = c.nreg 160003 := rfl
 theorem rdL4 (c : Config) : rd c bL41 4 = c.nreg 160004 := rfl
 
-set_option maxHeartbeats 4000000 in
 /-- **Brute force on a short leaf.** -/
 theorem bruteCall_exec {sB : Stmt} {κB : ℕ} (hBm : BruteM sB κB) (c : Config)
     (hw : WordsBounded W c) (hG : GoodEnv P) (hW : hostWords P.n ≤ W)
@@ -65,8 +64,6 @@ theorem bruteCall_exec {sB : Stmt} {κB : ℕ} (hBm : BruteM sB κB) (c : Config
         Robust (c'.nreg ALLOC) c'.nmem (fun m => NFAt m (c'.nreg 218015) N₀) ∧
         IsCanonicalNF (chainModel CQ) (Qof P) N₀ γ' 4 ∧
         ((c.nreg 218002 = 1 ∧ γ' = 1) ∨ (2 ≤ c.nreg 218002 ∧ γ' = 2)) := by
-  have hW1 : 10 ≤ W := by unfold hostWords at hW; omega
-  -- the granularity
   obtain ⟨c₁, k₁, e₁, hk₁, v02, r₁, m₁⟩ : ∃ c₁ k₁, Exec P W
       (.ifLtN 218021 218002 (block [.constN 180002 2]) (block [.constN 180002 1])) c c₁ k₁ ∧
       k₁ ≤ 3 ∧ ((c.nreg 218002 = 1 ∧ c₁.nreg 180002 = 1) ∨
@@ -75,30 +72,26 @@ theorem bruteCall_exec {sB : Stmt} {κB : ℕ} (hBm : BruteM sB κB) (c : Config
     by_cases h : c.nreg 218021 < c.nreg 218002
     · obtain ⟨c₁, k₁, e₁, hk₁, v, r⟩ : ∃ c₁ k₁, Exec P W (block [.constN 180002 2]) c c₁ k₁ ∧
           k₁ = 1 ∧ c₁.nreg 180002 = 2 ∧ (∀ r, r ≠ 180002 → c₁.nreg r = c.nreg r) := by
-        exec_block
-        · omega
-        exact ⟨rfl, by config_simp, fun r hr => by simp only [Config.nreg_mk, upd, ite_eq_right hr]⟩
+        exec_block_auto
+        simp_all
       have ex := Exec.ifLtN_true (e := block [.constN 180002 1]) h e₁
-      exact ⟨c₁, _, ex, by omega, Or.inr ⟨by omega, v⟩, r, exec_frameB ex (by decide)⟩
+      exact ⟨c₁, _, ex, by omega, Or.inr ⟨by omega, v⟩, r, exec_frameB ex⟩
     · obtain ⟨c₁, k₁, e₁, hk₁, v, r⟩ : ∃ c₁ k₁, Exec P W (block [.constN 180002 1]) c c₁ k₁ ∧
           k₁ = 1 ∧ c₁.nreg 180002 = 1 ∧ (∀ r, r ≠ 180002 → c₁.nreg r = c.nreg r) := by
-        exec_block
-        · omega
-        exact ⟨rfl, by config_simp, fun r hr => by simp only [Config.nreg_mk, upd, ite_eq_right hr]⟩
+        exec_block_auto
+        simp_all
       have ex := Exec.ifLtN_false (t := block [.constN 180002 2]) h e₁
-      exact ⟨c₁, _, ex, by omega, Or.inl ⟨by omega, v⟩, r, exec_frameB ex (by decide)⟩
+      exact ⟨c₁, _, ex, by omega, Or.inl ⟨by omega, v⟩, r, exec_frameB ex⟩
   have w₁ := e₁.wb_right
   -- the inputs
   obtain ⟨c₂, k₂, e₂, hk₂, v00, v01, v02'⟩ : ∃ c₂ k₂, Exec P W
       (block [.copyN 180000 218004, .copyN 180001 218002]) c₁ c₂ k₂ ∧ k₂ = 2 ∧
       c₂.nreg 180000 = c.nreg 218004 ∧ c₂.nreg 180001 = c.nreg 218002 ∧
       c₂.nreg 180002 = c₁.nreg 180002 := by
-    exec_block
-    exact ⟨rfl, by config_simp; exact r₁ _ (by norm_num), by config_simp; exact r₁ _ (by norm_num),
-      by config_simp⟩
+    exec_block_grind
   have w₂ := e₂.wb_right
   have F₁₂ : FrameB (fun r => decide (180000 ≤ r ∧ r < 180003)) c c₂ :=
-    (exec_frameB (Exec.seq e₁ e₂) (by decide) : FrameB (fun r => decide (180000 ≤ r ∧ r < 180003))
+    (exec_frameB (Exec.seq e₁ e₂) : FrameB (fun r => decide (180000 ≤ r ∧ r < 180003))
       c c₂)
   have hA₂ : c₂.nreg ALLOC = c.nreg ALLOC := F₁₂.1 _ (by decide)
   -- the call
@@ -127,34 +120,32 @@ theorem bruteCall_exec {sB : Stmt} {κB : ℕ} (hBm : BruteM sB κB) (c : Config
     .seq e₁ (.seq e₂ (.seq e₃ e₄))
   have G₁ : Frame DrvR.drvBands c c₂ (k₁ + k₂) := DrvT.frame_drv
     ⟨F₁₂.1, F₁₂.2.1, F₁₂.2.2.2.1, F₁₂.2.2.2.2⟩
-    (fun r hr => by simp only [decide_eq_true_eq] at hr; rw [DrvT.mem_drvBands]; unfold bandOf
+    (fun r hr => by simp at hr; rw [DrvT.mem_drvBands]; unfold bandOf
                     omega) (by decide) (fun a _ => by rw [F₁₂.2.2.1])
   have G₂ : Frame DrvR.drvBands c₂ c₃ k₃ := F₃.mono brute_sub le_rfl
   have G₃ : Frame DrvR.drvBands c₃ c₄ k₄ := frame_of_wr e₄ (B := fun r => r == 218015)
-    (by decide) (fun r hr => by simp only [beq_iff_eq] at hr; subst hr; decide) (by decide)
+    (by decide) (fun r hr => by simp at hr; subst hr; decide) (by decide)
   refine ⟨c₄, _, ex, by omega, (G₁.trans (G₂.trans G₃)).mono (by simp) (by omega), ?_,
     CQ, N₀, c₂.nreg 180002, hCQ, by rw [hCs, rdB0, v00], by rw [hCm, rdB1, v01], ?_, ?_, ?_⟩
   · intro r hr h15
-    rw [r₄]; simp only [upd, ite_eq_right h15]
+    rw [r₄]; simp [upd, ite_eq_right h15]
     rw [F₃.1 r (by rw [hr]; exact band21_not_brute) (by unfold ALLOC bandOf at *; omega),
-      F₁₂.1 r (by simp only [decide_eq_false_iff_not]; unfold bandOf at hr; omega)]
-  · rw [r₄]; simp only [upd_same]
+      F₁₂.1 r (by simp; unfold bandOf at hr; omega)]
+  · rw [r₄]; simp
     have hA₄ : upd c₃.nreg 218015 (c₃.nreg 180003) ALLOC = c₃.nreg ALLOC := by simp [upd, ALLOC]
     rw [hA₄]
     rw [rdB3] at hN₀
     exact hN₀
   · rw [rdB2] at hcan; exact hcan
-  · rw [v02']; exact v02
+  · omega
 
 theorem seven_le_clog {m : ℕ} (hm : 65 ≤ m) : 7 ≤ Nat.clog 2 m := by
   by_contra h
   push Not at h
   have h1 : m ≤ 2 ^ Nat.clog 2 m := Nat.le_pow_clog (by norm_num) m
   have h2 : 2 ^ Nat.clog 2 m ≤ 2 ^ 6 := Nat.pow_le_pow_right (by norm_num) (by omega)
-  have : (2 : ℕ) ^ 6 = 64 := by norm_num
   omega
 
-set_option maxHeartbeats 4000000 in
 /-- **Lemma 4.1 on a long leaf.** -/
 theorem l41Call_exec {O : OracleIface} {sL : Stmt} {κL : ℕ} (hLm : L41M O sL κL) (c : Config)
     (hw : WordsBounded W c) (hG : GoodEnv P) (hW : hostWords P.n ≤ W)
@@ -195,13 +186,7 @@ theorem l41Call_exec {O : OracleIface} {sL : Stmt} {κL : ℕ} (hLm : L41M O sL 
       c₂.nreg 160002 = m ∧ c₂.nreg 160003 = g ∧
       (∀ r, (r < 160000 ∨ 160004 ≤ r) → c₂.nreg r = c₁.nreg r) ∧ c₂.nmem = c₁.nmem ∧
       c₂.rreg = c₁.rreg ∧ c₂.rmem = c₁.rmem ∧ c₂.output = c₁.output := by
-    exec_block
-    refine ⟨rfl, ?_, ?_, ?_, ?_, fun r hr => ?_, rfl, rfl, rfl, rfl⟩
-    · config_simp; exact r₁ _ (by norm_num) (by norm_num)
-    · config_simp; exact r₁ _ (by norm_num) (by norm_num)
-    · config_simp; rw [r₁ _ (by norm_num) (by norm_num), hm]
-    · config_simp; exact v19
-    · simp only [Config.nreg_mk, upd]; split_ifs <;> first | rfl | omega
+    exec_block_grind
   have w₂ := e₂.wb_right
   have hA₂ : c₂.nreg ALLOC = c.nreg ALLOC := by
     rw [r₂ _ (by unfold ALLOC; omega), r₁ _ (by decide) (by decide)]
@@ -239,14 +224,14 @@ theorem l41Call_exec {O : OracleIface} {sL : Stmt} {κL : ℕ} (hLm : L41M O sL 
     rw [r₂ r h1, r₁ r (fun h => hr (by rw [h]; decide)) (fun h => hr (by rw [h]; decide))]
   have G₂ : Frame DrvR.drvBands c₂ c₃ k₃ := F₃.mono l41_sub le_rfl
   have G₃ : Frame DrvR.drvBands c₃ c₄ k₄ := frame_of_wr e₄ (B := fun r => r == 218015)
-    (by decide) (fun r hr => by simp only [beq_iff_eq] at hr; subst hr; decide) (by decide)
+    (by decide) (fun r hr => by simp at hr; subst hr; decide) (by decide)
   refine ⟨c₄, _, ex, by omega, (G₁.trans (G₂.trans G₃)).mono (by simp) (by omega), ?_,
     CQ, N₀, g, hCQ, hCs, hCm, ?_, hcan, by omega, hgμ, hmg⟩
   · intro r hr h15 h19 h23
-    rw [r₄]; simp only [upd, ite_eq_right h15]
+    rw [r₄]; simp [upd, ite_eq_right h15]
     rw [F₃.1 r (by rw [hr]; exact band21_not_l41) (by unfold ALLOC bandOf at *; omega),
       r₂ r (by unfold bandOf at hr; omega), r₁ r h19 h23]
-  · rw [r₄]; simp only [upd_same]
+  · rw [r₄]; simp
     have hA₄ : upd c₃.nreg 218015 (c₃.nreg 160004) ALLOC = c₃.nreg ALLOC := by simp [upd, ALLOC]
     rw [hA₄]
     exact hN₀
@@ -265,15 +250,10 @@ theorem gradeGran_ge_one (g : ℕ) : 1 ≤ gradeGran g :=
   (Nat.one_le_two_pow).trans (gradeGran_ge g)
 
 theorem gradeGran_ge_two {g : ℕ} (hg : 1 ≤ g) : 2 ≤ gradeGran g := by
-  have h1 := DrvT.le_gradeGran g
-  have h2 : 1 ≤ 2 ^ Cost.ceilBeta g := Nat.one_le_two_pow
   have : gradeGran g = 2 ^ Cost.ceilBeta g + fuseLoss * (g * (Nat.clog 2 g + 2)) := rfl
   have hf : fuseLoss = 1 := rfl
-  rw [this, hf, one_mul]
-  have : g ≤ g * (Nat.clog 2 g + 2) := Nat.le_mul_of_pos_right _ (by omega)
-  omega
+  grind
 
-set_option maxHeartbeats 4000000 in
 /-- **The normal form of a leaf** (brute force or Lemma 4.1) and the facts of its wall-filtered
 chord list in the chain model of the piece. -/
 theorem nf0_exec {O : OracleIface} {sL sB : Stmt} {κL κB : ℕ} (hLm : L41M O sL κL)
@@ -304,7 +284,7 @@ theorem nf0_exec {O : OracleIface} {sL sB : Stmt} {κL κB : ℕ} (hLm : L41M O 
         N₀.chords.length ≤ 108360 * (lemma41Nat (c.nreg 218005) + 1) := by
   obtain ⟨μ, hμ⟩ : ∃ μ, c.nreg 218005 = μ := ⟨_, rfl⟩
   rw [hμ] at hμm hμΛ hγ hroom ⊢
-  have hQs : (Qof P).Simple := (shearInvariance (epsOf P) P).1 hG.1
+  have hQs := (shearInvariance (epsOf P) P).1 hG.1
   by_cases h64 : c.nreg 218002 < c.nreg 218022
   · rw [h22] at h64
     obtain ⟨c₁, k₁, e₁, hk₁, F₁, r₁, CQ, N₀, γ', hCQ, hCs, hCm, hN₀, hcan, hγ'⟩ :=
@@ -331,13 +311,10 @@ theorem nf0_exec {O : OracleIface} {sL sB : Stmt} {κL κB : ℕ} (hLm : L41M O 
           have : μ = 0 := by omega
           rw [this] at hμm; simp at hμm; omega
         have := gradeGran_ge_two hμ1; omega
-    refine ⟨c₁, _, Exec.ifLtN_true (by rw [h22]; exact h64) e₁, by omega,
+    refine ⟨c₁, _, Exec.ifLtN_true (by omega) e₁, by omega,
       Frame.mono F₁ le_rfl (by omega), fun r hr a b d => r₁ r hr a, N₀, hN₀, hok, hdeg,
       semigranular_mono hwt hγle, ?_, ?_⟩
-    · have : 1950480 ≤ 1950480 * (lemma41Nat μ + 1) := Nat.le_mul_of_pos_right _ (by omega)
-      omega
-    · have : 108360 ≤ 108360 * (lemma41Nat μ + 1) := Nat.le_mul_of_pos_right _ (by omega)
-      omega
+    all_goals omega
   · rw [h22] at h64
     obtain ⟨c₁, k₁, e₁, hk₁, F₁, r₁, CQ, N₀, g, hCQ, hCs, hCm, hN₀, hcan, hg1, hgμ, hmg⟩ :=
       l41Call_exec hLm c hw hG hW hgr h21 (by omega) hμm hμΛ ham (by omega)
@@ -353,10 +330,9 @@ theorem nf0_exec {O : OracleIface} {sL sB : Stmt} {κL κB : ℕ} (hLm : L41M O 
     have hKc := kcost_le hg1 hK2
     have hmono := lemma41Nat_mono hgμ
     have hγle : 2 * gradeGran g ≤ c.nreg 218007 := (Nat.mul_le_mul_left 2 (gradeGran_mono hgμ)).trans hγ
-    refine ⟨c₁, _, Exec.ifLtN_false (by rw [h22]; exact h64) e₁, by omega,
+    refine ⟨c₁, _, Exec.ifLtN_false (by omega) e₁, by omega,
       Frame.mono F₁ le_rfl (by omega), r₁, N₀, hN₀, hok, hdeg, semigranular_mono hwt hγle, ?_, ?_⟩
-    · have : 35280 * lemma41Nat g ≤ 1950480 * (lemma41Nat μ + 1) := by nlinarith
-      omega
+    · omega
     · have h0 : N₀.chords.length ≤ N₀.chords.length * (Nat.clog 2 N₀.chords.length + 1) :=
         Nat.le_mul_of_pos_right _ (by omega)
       have : 35280 * lemma41Nat g ≤ 108360 * (lemma41Nat μ + 1) := by nlinarith
@@ -365,7 +341,6 @@ theorem nf0_exec {O : OracleIface} {sL sB : Stmt} {κL κB : ℕ} (hLm : L41M O 
 /-- The constant of the chord list of a piece. -/
 def κLst (κL κB : ℕ) : ℕ := κB * 274625 + κL + 4659540
 
-set_option maxRecDepth 100000 in
 theorem lst_cost (κL κB μ X : ℕ) (hX : μ + 1 ≤ X) :
     κB * 274625 + 12 + 4 * μ + κL * X + 43 * (108360 * X) + 22 ≤ κLst κL κB * X := by
   unfold κLst
@@ -382,7 +357,6 @@ theorem lst_cost (κL κB μ X : ℕ) (hX : μ + 1 ≤ X) :
   generalize 4659540 * X = F at *
   omega
 
-set_option maxHeartbeats 4000000 in
 /-- **The chord list of a piece**: empty (connector) or the wall-filtered chords of the normal
 form of the leaf, at `218016` (length `218017`), below the allocator. -/
 theorem listS_exec {O : OracleIface} {sL sB : Stmt} {κL κB : ℕ} (hLm : L41M O sL κL)
@@ -421,16 +395,13 @@ theorem listS_exec {O : OracleIface} {sL sB : Stmt} {κL κB : ℕ} (hLm : L41M 
         c₁.nreg 218016 = 0 ∧ c₁.nreg 218017 = 0 ∧
         (∀ r, r ≠ 218016 → r ≠ 218017 → c₁.nreg r = c.nreg r) := by
       unfold connS
-      exec_block
-      all_goals first | omega | skip
-      refine ⟨rfl, by config_simp, by config_simp, fun r h1 h2 => ?_⟩
-      simp only [Config.nreg_mk, upd, ite_eq_right h1, ite_eq_right h2]
+      exec_block_grind
     have ex := Exec.ifLtN_true (e := leafS sL sB) hk e₁
-    obtain ⟨hok, hdeg, hwt⟩ := conn_list (P := P) hCHs (γ := c.nreg 218007) (by rw [hCm]; exact h2m)
+    obtain ⟨hok, hdeg, hwt⟩ := conn_list hCHs (γ := c.nreg 218007) (by omega)
     have G₁ : Frame DrvR.drvBands c c₁ k₁ := frame_of_wr e₁
       (B := fun r => decide (218016 ≤ r ∧ r < 218018))
       (by simp only [connS, wr, block, wrOK]; decide) (fun r hr => by
-        simp only [decide_eq_true_eq] at hr; rw [DrvT.mem_drvBands]; unfold bandOf; omega)
+        simp at hr; rw [DrvT.mem_drvBands]; unfold bandOf; omega)
       (by decide)
     refine ⟨c₁, _, ex, ?_, G₁.mono le_rfl (by omega), fun r _ h1 _ => r₁ r (by omega) (by omega),
       [], fun i hi => by simp at hi, by rw [v17]; rfl, by rw [v16]; simp, hok, hdeg, hwt,
@@ -448,22 +419,22 @@ theorem listS_exec {O : OracleIface} {sL sB : Stmt} {κL κB : ℕ} (hLm : L41M 
       have := lst_cost κL κB μ (lemma41Nat μ + 1) (by omega)
       omega
     obtain ⟨c₁, k₁, e₁, hk₁, F₁, r₁, N₀, hN₀, hok, hdeg, hwt, hKc, hK₀⟩ := nf0_exec hLm hBm c hw
-      hG hW hgr h21 h22 hm1 (by rw [hμ]; exact hμm) (by rw [hμ]; exact hμΛ) ham
-      (by rw [hμ]; exact hγ) CH hCHs (htwin hk1) hroom'
+      hG hW hgr h21 h22 hm1 (by grind) (by omega) ham
+      (by grind) CH hCHs (htwin hk1) hroom'
     rw [hμ] at hk₁ hKc hK₀
     have w₁ := e₁.wb_right
     have h21₁ : c₁.nreg 218021 = 1 := by
-      rw [r₁ _ (by decide) (by decide) (by decide) (by decide)]; exact h21
+      rwa [r₁ _ (by decide) (by decide) (by decide) (by decide)]
     have hA₁ := F₁.2.2.2.2.2.2
     obtain ⟨c₂, k₂, e₂, hk₂, hk₂', v16, v17, v99, hCL, hlow, r₂, rr₂, rm₂, o₂⟩ :=
-      dropS_exec (P := P) c₁ w₁ hN₀ h21₁ (by
+      dropS_exec c₁ w₁ hN₀ h21₁ (by
         have := lst_cost κL κB μ (lemma41Nat μ + 1) (by omega)
         omega)
     set L := BoxT.dropWalls (DrvT.triplesOf N₀) with hL
     have hLK : L.length ≤ N₀.chords.length := by
       have := List.length_filter_le keepW (DrvT.triplesOf N₀)
       unfold DrvT.triplesOf at this; rw [List.length_map] at this
-      rw [hL, dropWalls_eq]; exact this
+      rwa [hL, dropWalls_eq]
     have G₂ : Frame DrvR.drvBands c₁ c₂ k₂ := by
       refine ⟨fun r hr hra => ?_, fun r _ => by rw [rr₂], hlow, fun a _ => by rw [rm₂], o₂,
         by rw [v99]; omega, by rw [v99]; omega⟩
@@ -474,12 +445,10 @@ theorem listS_exec {O : OracleIface} {sL sB : Stmt} {κL κB : ℕ} (hLm : L41M 
       hok, hdeg, hwt, (kcost_mono hLK).trans hKc⟩
     · have := lst_cost κL κB μ (lemma41Nat μ + 1) (by omega)
       omega
-    · intro r hr h1 h2
-      rw [r₂ r (by omega) (by omega) h2 (by unfold ALLOC bandOf at *; omega),
-        r₁ r hr (by omega) (by omega) (by omega)]
-    · rw [v16]; exact hCL
+    · grind [ALLOC, bandOf]
+    · simp_all
     · rw [v17]
-    · rw [v16, v99]
+    · omega
 
 end exec
 

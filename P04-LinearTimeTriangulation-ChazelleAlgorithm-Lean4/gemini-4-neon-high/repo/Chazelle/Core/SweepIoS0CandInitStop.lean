@@ -22,7 +22,7 @@ open Machine Machine.Stmt Programs SweepRam SweepPrim WalkEmbed Sweep SweepEv
 /-- The cost of one stop record. -/
 def kSt (κL TL : ℕ) : ℕ := 11137 + κL * (TL + 1)
 
-theorem sOf_eq {b : ℕ} (hb : b ≤ 1) : 1 - b = sOf b := by unfold sOf; split_ifs <;> omega
+theorem sOf_eq {b : ℕ} (hb : b ≤ 1) : 1 - b = sOf b := by grind [sOf]
 
 /-- A run step also gives the invariant at its end. -/
 theorem IRS.withInv {P : Polygon} {W : ℕ} {c₀ c : Config} {s : Stmt} {K : ℕ}
@@ -40,7 +40,6 @@ variable {P : Polygon} {W : ℕ} {X : MemCtx} {Ok : Polygon → Model → Prop} 
   {H : Host} {N₁ N₂ : NF} {Eb : ℕ} {c₀ c : Config} {rs : List (ℕ × ℕ × ℕ × ℕ × ℕ)}
   {ls : List (ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ)}
 
-set_option maxHeartbeats 8000000 in
 /-- **One stop record.** -/
 theorem stB_irs {lsS : Stmt} {κL : ℕ} (hls : LSBody lsS κL)
     (e : IE P W X Ok J H N₁ N₂ Eb c₀ rs ls) (hI : IInv W c₀ c)
@@ -55,22 +54,22 @@ theorem stB_irs {lsS : Stmt} {κL : ℕ} (hls : LSBody lsS κL)
       c.nreg ALLOC ≤ c'.nreg ALLOC ∧
       SInv P J N₂ (c₀.nreg (sw 200)) (c₀.nreg (sw 300)) (c₀.nreg (sw 301))
         (c₀.nreg (sw 302)) (c₀.nreg ALLOC) c'.nmem (c.nreg ipX + 1) 0) := by
-  set AS := c₀.nreg (sw 200) with hASd
-  set S := c₀.nreg (sw 201) with hSd
-  set AL := c₀.nreg (sw 300) with hALd
-  set E := c₀.nreg (sw 301) with hEd
-  set AT := c₀.nreg (sw 302) with hATd
-  set B := c₀.nreg ALLOC with hBd
-  set x := c.nreg ipX with hxd
-  have hK : Consts c := e.hA.hK.fix hI
+  set AS := c₀.nreg (sw 200)
+  set S := c₀.nreg (sw 201)
+  set AL := c₀.nreg (sw 300)
+  set E := c₀.nreg (sw 301)
+  set AT := c₀.nreg (sw 302)
+  set B := c₀.nreg ALLOC
+  set x := c.nreg ipX
+  have hK := e.hA.hK.fix hI
   have hst := e.hA.hstops
   have hlog := e.hA.hlog
   have htw := e.hA.htabw
-  simp only [rd_sw] at hst hlog htw
+  simp [rd_sw] at hst hlog htw
   have hAc := hI.hA
   have hWc := hI.hw.1 ALLOC
   have od := e.odc (m := c.nmem) hI.hm
-  simp only [rd_sw] at od
+  simp [rd_sw] at od
   obtain ⟨pw, hkind, hb1, hkk⟩ := od.stopR hx
   have mc : ∀ (d : Config), IInv W c₀ d → ∀ a, a < B → d.nmem a = c.nmem a :=
     fun d hd a ha => (hd.hm a ha).trans (hI.hm a ha).symm
@@ -88,13 +87,13 @@ theorem stB_irs {lsS : Stmt} {κL : ℕ} (hls : LSBody lsS κL)
   have k21 : ∀ r, bandOf r ∉ oracleBands → sw 2217 < r → r ≠ ipE → r ≠ ipH → r ≠ ALLOC →
       c₂.nreg r = c₁.nreg r := fun r h1 h2 h3 h4 h5 => ofr r h1 (Or.inr h2) h3 h4 h5
   have q1 : c₂.nreg lsxE = c.nmem (AS + 5 * x) :=
-    (k21 _ (not_oracle_sw (by unfold lsxE sw; omega) (by unfold lsxE sw; omega))
-      (by unfold lsxE sw; omega) (by unfold lsxE ipE sw; omega) (by unfold lsxE ipH sw; omega)
-      (by unfold lsxE ALLOC sw; omega)).trans l1
+    (k21 _ (not_oracle_sw (by decide) (by decide))
+      (by decide) (by decide) (by decide)
+      (by decide)).trans l1
   have q2 : c₂.nreg lsxH = c.nmem (AS + 5 * x + 1) :=
-    (k21 _ (not_oracle_sw (by unfold lsxH sw; omega) (by unfold lsxH sw; omega))
-      (by unfold lsxH sw; omega) (by unfold lsxH ipE sw; omega) (by unfold lsxH ipH sw; omega)
-      (by unfold lsxH ALLOC sw; omega)).trans l2
+    (k21 _ (not_oracle_sw (by decide) (by decide))
+      (by decide) (by decide) (by decide)
+      (by decide)).trans l2
   -- the search
   refine IRS.seq (K₁ := κL * (c₀.nreg TLR + 1)) (K₂ := 13)
     (e.search hls hI₂ (by rw [q1, q2]; exact pw) (by unfold kSt at hroom; omega)) ?_ |>.mono
@@ -105,7 +104,7 @@ theorem stB_irs {lsS : Stmt} {κL : ℕ} (hls : LSBody lsS κL)
     rw [q1, q2, mc c₂ hI₂ _ (by omega), mc c₂ hI₂ (AS + 5 * x + 1) (by omega)]
   rw [hq] at s1 s2
   have od₂ := e.odc (m := c₂.nmem) hI₂.hm
-  simp only [rd_sw] at od₂
+  simp [rd_sw] at od₂
   obtain ⟨ht, e1, e2, hv⟩ := stop_step od₂ e.hA.hP e.hA.hNF₂ rfl hx s1 s2
   rw [mc c₂ hI₂ (AS + 5 * x + 2) (by omega), mc c₂ hI₂ (AS + 5 * x + 3) (by omega),
     mc c₂ hI₂ (AS + 5 * x + 4) (by omega)] at hv
@@ -118,14 +117,14 @@ theorem stB_irs {lsS : Stmt} {κL : ℕ} (hls : LSBody lsS κL)
       n6 n7 (by unfold ALLOC; omega)]
     exact lfr r (by unfold lsxE; unfold sw; omega) (by unfold lsxH; unfold sw; omega) n1 n2 n3 n4 n5
   have k3S : c₃.nreg ipS = sOf (c.nmem (AS + 5 * x + 4)) := by
-    rw [sfr _ (not_oracle_sw (by unfold ipS sw; omega) (by unfold ipS sw; omega))
+    rw [sfr _ (not_oracle_sw (by decide) (by decide))
       (by unfold LSet ipS sw; omega) (by unfold ALLOC ipS sw; omega),
-      k21 _ (not_oracle_sw (by unfold ipS sw; omega) (by unfold ipS sw; omega))
-      (by unfold ipS sw; omega) (by unfold ipS ipE sw; omega) (by unfold ipS ipH sw; omega)
-      (by unfold ALLOC ipS sw; omega), l5, sOf_eq hb1]
-  have k3E : c₃.nreg ipE = c₂.nreg ipE := sfr _ (not_oracle_sw (by unfold ipE sw; omega)
+      k21 _ (not_oracle_sw (by decide) (by decide))
+      (by decide) (by decide) (by decide)
+      (by decide), l5, sOf_eq hb1]
+  have k3E : c₃.nreg ipE = c₂.nreg ipE := sfr _ (not_oracle_sw (by decide)
     (by unfold ipE sw; omega)) (by unfold LSet ipE sw; omega) (by unfold ALLOC ipE sw; omega)
-  have k3H : c₃.nreg ipH = c₂.nreg ipH := sfr _ (not_oracle_sw (by unfold ipH sw; omega)
+  have k3H : c₃.nreg ipH = c₂.nreg ipH := sfr _ (not_oracle_sw (by decide)
     (by unfold ipH sw; omega)) (by unfold LSet ipH sw; omega) (by unfold ALLOC ipH sw; omega)
   have k3B : c₃.nreg ipB = B := (keep ipB (by unfold ipB sw; omega) (by unfold ipB sw; omega)
     (by unfold ipB ipA sw; omega) (by unfold ipB ipK sw; omega) (by unfold ipB ipKk sw; omega)
@@ -150,12 +149,12 @@ theorem stB_irs {lsS : Stmt} {κL : ℕ} (hls : LSBody lsS κL)
     (by unfold ipX sw; omega), by rw [k4X, k1]; have := hI₄.hw.1 ALLOC; omega⟩).mono le_rfl ?_
   rintro c' rfl
   refine ⟨?_, fun r hr => ?_, ?_, ?_⟩
-  · simp only [regI, upd_same]; rw [k4X, k1]
+  · simp [regI]; rw [k4X, k1]
   · have hx' : r ≠ ipX := by
       rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp [ipX, ipB, ipM6, ipM5, ipJ, ipKc, sw]
     have hT : r ≠ ipT := by
       rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp [ipT, ipB, ipM6, ipM5, ipJ, ipKc, sw]
-    simp only [regI]
+    simp [regI]
     rw [upd_other _ _ _ hx', w2 r hT]
     rcases hr with rfl | rfl | rfl | rfl | rfl <;>
       exact keep _ (by simp [ipB, ipM6, ipM5, ipJ, ipKc, sw])
@@ -167,7 +166,7 @@ theorem stB_irs {lsS : Stmt} {κL : ℕ} (hls : LSBody lsS κL)
         (by simp [ipB, ipM6, ipM5, ipJ, ipKc, ipS, sw])
         (by simp [ipB, ipM6, ipM5, ipJ, ipKc, ipE, sw])
         (by simp [ipB, ipM6, ipM5, ipJ, ipKc, ipH, sw])
-  · simp only [regI]
+  · simp [regI]
     rw [upd_other _ _ _ (by unfold ALLOC ipX sw; omega)]
     omega
   · simp only
@@ -217,7 +216,7 @@ theorem stLoop_irs {lsS : Stmt} {κL : ℕ} (hls : LSBody lsS κL)
         f201 d' hId'⟩, by omega⟩)
     hI ⟨fun _ _ => rfl, le_rfl, by omega, by rw [hx]; exact hS, f201 c hI⟩ (by rw [hx]; simpa using hroom)
   rw [hx] at h
-  simp only [Nat.sub_zero] at h
+  simp at h
   refine h.mono le_rfl ?_
   rintro d ⟨⟨d1, d2, d3, d4, d6⟩, d5⟩
   rw [d6] at d5

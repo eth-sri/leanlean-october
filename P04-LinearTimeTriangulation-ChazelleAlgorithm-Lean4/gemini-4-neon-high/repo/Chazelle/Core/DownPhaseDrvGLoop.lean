@@ -49,7 +49,6 @@ section exec
 
 variable {O : OracleIface} {P : Polygon} {W : ℕ} {R : RData}
 
-set_option maxHeartbeats 8000000 in
 /-- **One iteration of the leaf loop.** -/
 theorem lfBody_exec {sp sM : Stmt} {κP κs : ℕ} {κ : ℕ → ℕ} (hsp : PcMeets O sp κP)
     (hM : L41.MergeMeets sM κ (L41.scF κs) (L41.scG κs) cutGran (gradeCtx O) OkModel)
@@ -60,7 +59,7 @@ theorem lfBody_exec {sp sM : Stmt} {κP κs : ℕ} {κ : ℕ → ℕ} (hsp : PcM
       k ≤ lfB (pcB κP (κ 130) κs (lemma41Nat R.μ)) ∧ Frame drvBands e e' k := by
   set pc := pcB κP (κ 130) κs (lemma41Nat R.μ) with hpc
   set x := (R.leaves P).getD i (0, 0, 0) with hx
-  have hxL : x ∈ R.leaves P := by rw [hx, List.getD_eq_getElem _ _ hi]; exact List.getElem_mem hi
+  have hxL : x ∈ R.leaves P := by simp_all
   have hQn : (Qof P).n = P.n := shear_n _ _
   have hn3 : 3 ≤ P.n := hF.hG.1.1
   obtain ⟨x1, x2, x3, x4, x5, x6, x7, x8⟩ := leaf_facts (n := (Qof P).n) (C := 2 ^ R.μ)
@@ -72,8 +71,7 @@ theorem lfBody_exec {sp sM : Stmt} {κP κs : ℕ} {κ : ℕ → ℕ} (hsp : PcM
     have : 1 ≤ (R.leaves P).length - i := by omega
     nlinarith
   obtain ⟨pos, γ, hpos, hgap, hst⟩ := hI.st
-  have hdrop : (R.leaves P).drop i = x :: (R.leaves P).drop (i + 1) := by
-    rw [hx, List.getD_eq_getElem _ _ hi]; exact List.drop_eq_getElem_cons hi
+  have hdrop : (R.leaves P).drop i = x :: (R.leaves P).drop (i + 1) := by simp_all
   rw [hdrop] at hgap
   obtain ⟨g1, g2, g3⟩ := hgap
   have E := hI.env
@@ -125,9 +123,7 @@ theorem lfBody_exec {sp sM : Stmt} {κP κs : ℕ} {κ : ℕ → ℕ} (hsp : PcM
               .constN 219243 0]) e₁ e₂ k₂ ∧ k₂ = 4 ∧ e₂.nreg 219240 = pos ∧
             e₂.nreg 219241 = x.1 - pos ∧ e₂.nreg 219242 = 0 ∧ e₂.nreg 219243 = 0 ∧
             e₂.nmem = e₁.nmem := by
-          exec_block
-          all_goals try (config_simp; (try simp only [p₁, v26]); omega)
-          refine ⟨rfl, ?_, ?_, ?_, ?_, rfl⟩ <;> config_simp <;> simp only [p₁, v26]
+          exec_block_auto
         exact ⟨e₂, k₂, ex₂, hk₂, w40, w41, w42, w43, m₂, exec_frameM ex₂ (by decide)⟩
       have fr₂ : Frame drvBands e₁ e₂ k₂ := frame_band (fun q hq => by
         simp only [decide_eq_true_eq] at hq; simp only [bandOf, bDownDrv]; omega) f₂ m₂ k₂
@@ -140,19 +136,18 @@ theorem lfBody_exec {sp sM : Stmt} {κP κs : ℕ} {κ : ℕ → ℕ} (hsp : PcM
       have hacc : (e₂.nreg 219222 = 0 ∧ pos = 0 ∧ (if pos = 0 then R.γ₀ else γ) = R.γ₀) ∨
           (0 < pos ∧ AccOK P R e₂ pos (if pos = 0 then R.γ₀ else γ)) := by
         rcases hst with ⟨-, hp0, h22⟩ | ⟨-, hp0, A, -⟩
-        · left; refine ⟨?_, hp0, by rw [ite_eq_left hp0]⟩
-          rw [u₂ _ (by omega), u₁ _ (by omega), h22]
+        · simp_all
         · right; refine ⟨hp0, ?_⟩
           rw [ite_eq_right (by omega)]
           exact (A.keep fr₁ fun q hq => u₁ q (by omega)).keep fr₂ fun q hq => u₂ q (by omega)
       have hγb : R.γ₀ ≤ (if pos = 0 then R.γ₀ else γ) ∧
           (if pos = 0 then R.γ₀ else γ) + 1 ≤ R.γ₀ + 2 * i + 1 := by
         rcases hst with ⟨-, hp0, -⟩ | ⟨hi0, hp0, -, h1, h2, -⟩
-        · rw [ite_eq_left hp0]; omega
-        · rw [ite_eq_right (by omega)]; omega
-      obtain ⟨e₃, k₃, ex₃, hk₃, E₃, A₃, u₃, fr₃⟩ := pcS_exec (P := P) (W := W) hsp hM hF e₂
+        · omega
+        · grind
+      obtain ⟨e₃, k₃, ex₃, hk₃, E₃, A₃, u₃, fr₃⟩ := pcS_exec hsp hM hF e₂
         ex₂.wb_right E₂ w40 w41 w42 w43 hacc hγb.1 (by omega) (by omega)
-        (by rw [hNP]; omega) (by omega) (fun h => absurd h (by norm_num))
+        (by omega) (by omega) (fun h => absurd h (by norm_num))
         (fun _ => by omega)
         (fun hp => by
           rcases hst with ⟨-, hp0, -⟩ | ⟨-, -, -, -, -, hj⟩
@@ -166,24 +161,23 @@ theorem lfBody_exec {sp sM : Stmt} {κP κs : ℕ} {κ : ℕ → ℕ} (hsp : PcM
       · split_ifs <;> omega
       · rcases hst with ⟨hi0, hp0, -⟩ | ⟨-, hp0, -, -, h2, -⟩
         · rw [ite_eq_left hp0]; omega
-        · rw [ite_eq_right (by omega)]; omega
+        · grind
       · rw [u₃ q (by simp only [bandOf, bDownDrv]; omega) (by omega), u₂ q (by omega)]
-      · rw [u₃ q hq (by omega), u₂ q (by omega)]
+      · grind
       · have := fr₂.trans fr₃
         rw [Finset.union_self] at this
         exact this.mono (le_refl _) (by omega)
     · have heq : pos = x.1 := by omega
       rcases hst with ⟨-, hp0, -⟩ | ⟨hi0, hp0, A, h1, h2, -⟩
       · omega
-      refine ⟨e₁, 0 + 2, γ, .ifLtN_false (by rw [p₁, v26]; exact hlt) (.skip hw₁), by omega, hw₁,
+      refine ⟨e₁, 0 + 2, γ, .ifLtN_false (by omega) (.skip hw₁), by omega, hw₁,
         E₁, by rw [← heq]; exact A.keep fr₁ fun q hq => u₁ q (by omega), h1, by omega,
         fun q _ => rfl, fun q _ _ => rfl, ?_⟩
       exact frame_refl _ _ _
   have hA₃ := fr₃.2.2.2.2.2.2
-  have p26 : e₃.nreg 219226 = x.1 := by rw [u₃ _ (by simp), v26]
-  have p27 : e₃.nreg 219227 = x.2.1 := by rw [u₃ _ (by simp), v27]
-  have p28 : e₃.nreg 219228 = x.2.2 := by rw [u₃ _ (by simp), v28]
-  -- the leaf
+  have p26 : e₃.nreg 219226 = x.1 := by simp_all
+  have p27 : e₃.nreg 219227 = x.2.1 := by simp_all
+  have p28 : e₃.nreg 219228 = x.2.2 := by simp_all
   obtain ⟨e₄, k₄, ex₄, hk₄, w40, w41, w42, w43, m₄, f₄⟩ : ∃ e₄ k₄, Exec P W
       (block [.copyN 219240 219226, .copyN 219241 219227, .constN 219242 1, .copyN 219243 219228])
       e₃ e₄ k₄ ∧ k₄ = 4 ∧ e₄.nreg 219240 = x.1 ∧ e₄.nreg 219241 = x.2.1 ∧ e₄.nreg 219242 = 1 ∧
@@ -195,9 +189,7 @@ theorem lfBody_exec {sp sM : Stmt} {κP κs : ℕ} {κ : ℕ → ℕ} (hsp : PcM
         e₄.nreg 219241 = x.2.1 ∧ e₄.nreg 219242 = 1 ∧ e₄.nreg 219243 = x.2.2 ∧
         e₄.nmem = e₃.nmem := by
       have hw := hw₃
-      exec_block
-      all_goals try (config_simp; (try simp only [p26, p27, p28]); omega)
-      refine ⟨rfl, ?_, ?_, ?_, ?_, rfl⟩ <;> config_simp <;> simp only [p26, p27, p28]
+      exec_block_auto
     exact ⟨e₄, k₄, ex₄, hk₄, w40, w41, w42, w43, m₄, exec_frameM ex₄ (by decide)⟩
   have fr₄ : Frame drvBands e₃ e₄ k₄ := frame_band (fun q hq => by
     simp only [decide_eq_true_eq] at hq; simp only [bandOf, bDownDrv]; omega) f₄ m₄ k₄
@@ -208,9 +200,9 @@ theorem lfBody_exec {sp sM : Stmt} {κP κs : ℕ} {κ : ℕ → ℕ} (hsp : PcM
   have u₄ : ∀ q, (q < 219240 ∨ 219243 < q) → e₄.nreg q = e₃.nreg q := fun q hq => f₄.1 q (by
     simp only [decide_eq_false_iff_not]; omega)
   have A₄ : AccOK P R e₄ x.1 γ₁ := A₃.keep fr₄ fun q hq => u₄ q (by omega)
-  obtain ⟨e₅, k₅, ex₅, hk₅, E₅, A₅, u₅, fr₅⟩ := pcS_exec (P := P) (W := W) hsp hM hF e₄
+  obtain ⟨e₅, k₅, ex₅, hk₅, E₅, A₅, u₅, fr₅⟩ := pcS_exec hsp hM hF e₄
     ex₄.wb_right E₄ w40 w41 w42 w43 (Or.inr ⟨by omega, A₄⟩) hγ₁ (by omega) x2
-    (by rw [hNP]; omega) (by omega) (fun _ => ⟨x3, x4, x6⟩) (fun h => absurd h (by norm_num))
+    (by omega) (by omega) (fun _ => ⟨x3, x4, x6⟩) (fun h => absurd h (by norm_num))
     (fun _ => x7)
     (by have h1 : lfB pc = 2 * pc + 30 := rfl; rw [hA₄]; omega)
   rw [ite_eq_right (by omega)] at A₅
@@ -281,14 +273,13 @@ theorem lfLoop_exec {sp sM : Stmt} {κP κs : ℕ} {κ : ℕ → ℕ} (hsp : PcM
       LInv P W R V (lfB (pcB κP (κ 130) κs (lemma41Nat R.μ))) Rb (R.leaves P).length e' ∧
       k ≤ (lfB (pcB κP (κ 130) κs (lemma41Nat R.μ)) + 2) * (R.leaves P).length + 2 ∧
       Frame drvBands e e' k := by
-  obtain ⟨e', k, ex, hI', hk, fr⟩ := forLoopF (P := P) (W := W) (ir := 219220) (nr := 219004)
+  obtain ⟨e', k, ex, hI', hk, fr⟩ := forLoopF (ir := 219220) (nr := 219004)
     (B := drvBands) (LInv P W R V (lfB (pcB κP (κ 130) κs (lemma41Nat R.μ))) Rb)
     (lfB (pcB κP (κ 130) κs (lemma41Nat R.μ))) (R.leaves P).length
     (fun j c h => ⟨h.wb, h.r20, h.r04⟩)
     (fun j c hj h => lfBody_exec hsp hM hF c hj h) hI (Nat.zero_le _)
   exact ⟨e', k, ex, hI', by simpa using hk, fr⟩
 
-set_option maxHeartbeats 4000000 in
 /-- **The last connector.** -/
 theorem finCon_exec {sp sM : Stmt} {κP κs : ℕ} {κ : ℕ → ℕ} (hsp : PcMeets O sp κP)
     (hM : L41.MergeMeets sM κ (L41.scF κs) (L41.scG κs) cutGran (gradeCtx O) OkModel)
@@ -299,7 +290,7 @@ theorem finCon_exec {sp sM : Stmt} {κP κs : ℕ} {κ : ℕ → ℕ} (hsp : PcM
       γ ≤ R.γ₀ + 2 * (R.leaves P).length ∧
       (∀ q, bandOf q = bDownDrv → (q < 218000 ∨ 220000 ≤ q) → e'.nreg q = e.nreg q) ∧
       Frame drvBands e e' k := by
-  set pc := pcB κP (κ 130) κs (lemma41Nat R.μ) with hpc
+  set pc := pcB κP (κ 130) κs (lemma41Nat R.μ)
   have E := hI.env
   have hw := hI.wb
   have hNP3 := hF.hNP3
@@ -333,8 +324,7 @@ theorem finCon_exec {sp sM : Stmt} {κP κs : ℕ} {κ : ℕ → ℕ} (hsp : PcM
     have hacc : (e₂.nreg 219222 = 0 ∧ pos = 0 ∧ (if pos = 0 then R.γ₀ else γ) = R.γ₀) ∨
         (0 < pos ∧ AccOK P R e₂ pos (if pos = 0 then R.γ₀ else γ)) := by
       rcases hst with ⟨-, hp0, h22⟩ | ⟨-, hp0, A, -⟩
-      · left; refine ⟨?_, hp0, by rw [ite_eq_left hp0]⟩
-        rw [u₂ _ (by omega), h22]
+      · simp_all
       · right; refine ⟨hp0, ?_⟩
         rw [ite_eq_right (by omega)]
         exact A.keep fr₂ fun q hq => u₂ q (by omega)
@@ -342,24 +332,24 @@ theorem finCon_exec {sp sM : Stmt} {κP κs : ℕ} {κ : ℕ → ℕ} (hsp : PcM
     have hγb : R.γ₀ ≤ (if pos = 0 then R.γ₀ else γ) ∧
         (if pos = 0 then R.γ₀ else γ) + 1 ≤ R.γ₀ + 2 * (R.leaves P).length + 1 := by
       rcases hst with ⟨-, hp0, -⟩ | ⟨hi0, hp0, -, h1, h2, -⟩
-      · rw [ite_eq_left hp0]; omega
-      · rw [ite_eq_right (by omega)]; omega
-    obtain ⟨e₃, k₃, ex₃, hk₃, E₃, A₃, u₃, fr₃⟩ := pcS_exec (P := P) (W := W) hsp hM hF e₂
+      · omega
+      · grind
+    obtain ⟨e₃, k₃, ex₃, hk₃, E₃, A₃, u₃, fr₃⟩ := pcS_exec hsp hM hF e₂
       ex₂.wb_right E₂ w40 w41 w42 w43 hacc hγb.1 (by omega) (by omega) (by omega) (by omega)
       (fun h => absurd h (by norm_num)) (fun _ => by omega)
       (fun hp => by
         rcases hst with ⟨-, hp0, -⟩ | ⟨-, -, -, -, -, hj⟩
         · omega
         · exact hj)
-      (by rw [hA₂]; omega)
+      (by omega)
     refine ⟨e₃, k₂ + k₃ + 1, if pos = 0 then R.γ₀ else γ + 1, .ifLtN_true (by
       rw [hpos, E.r223]; exact hlt) (.seq ex₂ ex₃), by omega, ex₃.wb_right, E₃,
       by rw [show pos + (R.NP - 1 - pos) = R.NP - 1 by omega] at A₃; split_ifs at A₃ ⊢ <;> exact A₃,
       ?_, ?_, fun q hq hq' => by rw [u₃ q hq (by omega), u₂ q (by omega)], ?_⟩
     · split_ifs <;> omega
     · rcases hst with ⟨hi0, hp0, -⟩ | ⟨-, hp0, -, -, h2, -⟩
-      · rw [ite_eq_left hp0]; omega
-      · rw [ite_eq_right (by omega)]; omega
+      · simp_all
+      · grind
     · have := fr₂.trans fr₃
       rw [Finset.union_self] at this
       exact this.mono (le_refl _) (by omega)

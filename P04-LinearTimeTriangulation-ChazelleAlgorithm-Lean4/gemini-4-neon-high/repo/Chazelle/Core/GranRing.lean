@@ -67,7 +67,7 @@ theorem cyc_three {a b m : ℝ} (hab : a ≠ b) (ham : a ≠ m) (hbm : b ≠ m) 
 theorem cyc_cover {a m x : ℝ} (ham : a ≠ m) (hx : x ≠ a) :
     sideInArc a m x ∨ x = m ∨ sideInArc m a x := by
   by_cases hxm : x = m
-  · exact Or.inr (Or.inl hxm)
+  · simp_all
   · by_cases h : sideInArc a m x
     · exact Or.inl h
     · right; right
@@ -93,20 +93,7 @@ theorem sideInArc_mono_iff {f : ℕ → ℝ} {A : ℕ}
       · subst h''; exact lt_irrefl _ h
     · intro h; exact hf x y h hy
   unfold cyc sideInArc
-  have e1 := key a b ha hb
-  have e2 := key a i ha hi
-  have e3 := key i b hi hb
-  have e4 := key i a hi ha
-  have e5 := key b i hb hi
-  simp only [Nat.cast_lt]
-  by_cases hab : a < b
-  · rw [ite_eq_left (e1.2 hab), ite_eq_left hab, e2, e3]
-  · rw [ite_eq_right (mt e1.1 hab), ite_eq_right hab, e2, e3]
-
-/-! ## The ring -/
-
-/-- **The ring invariant**: for every live position `j < A`, `nxt j` is the next live position
-cyclically and `prv j` the previous one. -/
+  simp_all
 def RingOK (Lv : ℕ → Prop) (A : ℕ) (nxt prv : ℕ → ℕ) : Prop :=
   ∀ j, j < A → Lv j →
     (nxt j < A ∧ Lv (nxt j) ∧ nxt j ≠ j ∧ ∀ i, i < A → Lv i → ¬ cyc j (nxt j) i) ∧
@@ -158,8 +145,7 @@ theorem gap_of_pred_succ {Lv : ℕ → Prop} {A n p s : ℕ} (hn : n < A) (hnL :
   refine ⟨h1, fun i hi hiL hin => ?_⟩
   rcases sideInArc_split hin h1 with h | h | h
   · exact hp.2.2.2 i hi hiL h
-  · have : i = n := by exact_mod_cast h
-    subst this; exact hnL hiL
+  · simp_all
   · exact hs.2.2.2 i hi hiL h
 
 /-- If a non-live position has equal predecessor and successor, that is the only live
@@ -168,10 +154,10 @@ theorem only_of_pred_eq_succ {Lv : ℕ → Prop} {A n p : ℕ} (_hn : n < A) (hn
     (hp : IsPredIn Lv A n p) (hs : IsSuccIn Lv A n p) {i : ℕ} (hi : i < A) (hiL : Lv i) :
     i = p := by
   by_contra hip
-  have hin : i ≠ n := fun e => hnL (e ▸ hiL)
+  have hin : i ≠ n := by grind
   rcases cyc_cover (natCast_ne hp.2.2.1) (natCast_ne hip) with h | h | h
   · exact hp.2.2.2 i hi hiL h
-  · exact hin (by exact_mod_cast h)
+  · simp_all
   · exact hs.2.2.2 i hi hiL h
 
 /-- **Unlinking a live position** keeps the ring on the remaining live positions, provided its
@@ -192,25 +178,23 @@ theorem ringOK_unlink {Lv : ℕ → Prop} {A : ℕ} {nxt prv : ℕ → ℕ} (h :
   intro j hj ⟨hjL, hjd⟩
   constructor
   · by_cases hjp : j = p
-    · rw [hjp, Function.update_self]
-      exact ⟨hs.1, ⟨hs.2.1, hs.2.2.1⟩, hne.symm, fun i hi hiL => hgap2 i hi hiL⟩
+    · grind
     · rw [Function.update_of_ne hjp]
       obtain ⟨a, b, c, e⟩ := (h j hj hjL).1
       have hnd : nxt j ≠ d := by
         intro hnd
         have h1 : IsPredIn Lv A d j := ⟨hj, hjL, hjd, by rw [← hnd]; exact e⟩
         exact hjp (pred_unique h1 (h.pred hd hdL))
-      exact ⟨a, ⟨b, hnd⟩, c, fun i hi hiL => e i hi hiL.1⟩
+      simp_all
   · by_cases hjs : j = s
-    · rw [hjs, Function.update_self]
-      exact ⟨hp.1, ⟨hp.2.1, hp.2.2.1⟩, hne, fun i hi hiL => hgap2 i hi hiL⟩
+    · simp_all
     · rw [Function.update_of_ne hjs]
       obtain ⟨a, b, c, e⟩ := (h j hj hjL).2
       have hpd : prv j ≠ d := by
         intro hpd
         have h1 : IsSuccIn Lv A d j := ⟨hj, hjL, hjd, by rw [← hpd]; exact e⟩
         exact hjs (succ_unique h1 (h.succ hd hdL))
-      exact ⟨a, ⟨b, hpd⟩, c, fun i hi hiL => e i hi hiL.1⟩
+      simp_all
 
 /-- The ring on no live position. -/
 theorem ringOK_empty {Lv : ℕ → Prop} {A : ℕ} (h : ∀ j, j < A → ¬ Lv j) (nxt prv : ℕ → ℕ) :
@@ -224,9 +208,7 @@ theorem RingOK.congr {Lv Lv' : ℕ → Prop} {A : ℕ} {nxt prv nxt' prv' : ℕ 
   intro j hj hjL
   have hjL' := (hL j hj).1 hjL
   obtain ⟨⟨a, b, c, e⟩, ⟨a', b', c', e'⟩⟩ := h j hj hjL'
-  rw [hn j hj hjL', hp j hj hjL']
-  exact ⟨⟨a, (hL _ a).2 b, c, fun i hi hiL => e i hi ((hL i hi).1 hiL)⟩,
-    ⟨a', (hL _ a').2 b', c', fun i hi hiL => e' i hi ((hL i hi).1 hiL)⟩⟩
+  simp_all
 
 /-- No position lies strictly between `j` and `j + 1`. -/
 theorem not_cyc_succ (j i : ℕ) : ¬ cyc j (j + 1) i := by
@@ -251,8 +233,7 @@ theorem not_cyc_wrap {A : ℕ} (hA : 1 ≤ A) {i : ℕ} (hi : i < A) : ¬ cyc (A
     rintro (a | b)
     · have : A - 1 < i := by exact_mod_cast a
       omega
-    · have : i < 0 := by exact_mod_cast b
-      omega
+    · grind
 
 /-- **The initial ring**: all positions `< A` live, `nxt i = i + 1 mod A`, `prv i = i - 1 mod A`
 (for `A ≥ 2`). -/
@@ -282,12 +263,12 @@ theorem pred_skip {Lv : ℕ → Prop} {A : ℕ} {nxt prv : ℕ → ℕ} (h : Rin
   set p := prv n
   by_cases hDp : Dd p
   · rw [ite_eq_left hDp]
-    have hpm : p = m := (hD p hDp).resolve_left hp.2.2.1
+    have hpm := (hD p hDp).resolve_left hp.2.2.1
     have hpp := h.pred hp.1 hp.2.1
     set pp := prv p
     obtain ⟨i, hi, hiL, hiD⟩ := hex
-    have hin : i ≠ n := fun e => hiD (e ▸ hDn)
-    have hip : i ≠ p := fun e => hiD (e ▸ hDp)
+    have hin : i ≠ n := by grind
+    have hip : i ≠ p := by grind
     have hppn : pp ≠ n := by
       intro e
       rcases cyc_cover (natCast_ne hp.2.2.1.symm) (natCast_ne hin) with h1 | h1 | h1
@@ -307,8 +288,7 @@ theorem pred_skip {Lv : ℕ → Prop} {A : ℕ} {nxt prv : ℕ → ℕ} (h : Rin
     refine ⟨hpp.1, ⟨hpp.2.1, hDpp⟩, hppn, fun j hj hjL h1 => ?_⟩
     rcases sideInArc_split h1 hmid with h2 | h2 | h2
     · exact hpp.2.2.2 j hj hjL.1 h2
-    · have : j = p := by exact_mod_cast h2
-      exact hjL.2 (this ▸ hDp)
+    · simp_all
     · exact hp.2.2.2 j hj hjL.1 h2
   · rw [ite_eq_right hDp]
     exact ⟨hp.1, ⟨hp.2.1, hDp⟩, hp.2.2.1, fun j hj hjL => hp.2.2.2 j hj hjL.1⟩
@@ -322,12 +302,12 @@ theorem succ_skip {Lv : ℕ → Prop} {A : ℕ} {nxt prv : ℕ → ℕ} (h : Rin
   set s := nxt n
   by_cases hDs : Dd s
   · rw [ite_eq_left hDs]
-    have hsm : s = m := (hD s hDs).resolve_left hs.2.2.1
+    have hsm := (hD s hDs).resolve_left hs.2.2.1
     have hss := h.succ hs.1 hs.2.1
     set ss := nxt s
     obtain ⟨i, hi, hiL, hiD⟩ := hex
-    have hin : i ≠ n := fun e => hiD (e ▸ hDn)
-    have his : i ≠ s := fun e => hiD (e ▸ hDs)
+    have hin : i ≠ n := by grind
+    have his : i ≠ s := by grind
     have hssn : ss ≠ n := by
       intro e
       rcases cyc_cover (natCast_ne hs.2.2.1.symm) (natCast_ne hin) with h1 | h1 | h1
@@ -348,8 +328,7 @@ theorem succ_skip {Lv : ℕ → Prop} {A : ℕ} {nxt prv : ℕ → ℕ} (h : Rin
     refine ⟨hss.1, ⟨hss.2.1, hDss⟩, hssn, fun j hj hjL h1 => ?_⟩
     rcases sideInArc_split h1 hmid with h2 | h2 | h2
     · exact hs.2.2.2 j hj hjL.1 h2
-    · have : j = s := by exact_mod_cast h2
-      exact hjL.2 (this ▸ hDs)
+    · simp_all
     · exact hss.2.2.2 j hj hjL.1 h2
   · rw [ite_eq_right hDs]
     exact ⟨hs.1, ⟨hs.2.1, hDs⟩, hs.2.2.1, fun j hj hjL => hs.2.2.2 j hj hjL.1⟩

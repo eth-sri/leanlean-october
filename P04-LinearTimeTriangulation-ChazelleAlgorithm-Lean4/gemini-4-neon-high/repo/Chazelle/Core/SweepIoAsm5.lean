@@ -18,8 +18,6 @@ open Machine Machine.Stmt Programs SweepRam SweepPrim Sweep
 
 @[expose] public section
 
-set_option maxHeartbeats 16000000 in
-set_option maxRecDepth 40000 in
 /-- **The assembly of the sweep.** -/
 theorem asmGoal : AsmGoal := by
   intro hEv init0 Aux κ0 hInit hLoop
@@ -41,16 +39,12 @@ theorem asmGoal : AsmGoal := by
   set f := F (rd c bSweep 5) with hf
   set D := rd c bSweep 6 with hD
   set Λ := Nat.clog 2 nT with hΛ
-  have eT : c.nmem (rd c bSweep 3) + c.nmem (rd c bSweep 4) + rd c bSweep 9 + 1 = nT := by
-    rw [hK₁, hK₂, hLn]; omega
+  have eT : c.nmem (rd c bSweep 3) + c.nmem (rd c bSweep 4) + rd c bSweep 9 + 1 = nT := by omega
   rw [eT] at hroom
   have hroomK : A₀ + (κE D + 238 * κ0 D + 10 * κL D + 1000) * nT * (f + Λ + 1) ≤ W := hroom
   clear hroom
   have hl₁ : Nat.clog 2 n₁ ≤ Λ := clog_mono (by omega)
-  have hbig : 1000 * nT ≤ (κE D + 238 * κ0 D + 10 * κL D + 1000) * nT * (f + Λ + 1) := by
-    have h1 : 1000 * nT * 1 ≤ (κE D + 238 * κ0 D + 10 * κL D + 1000) * nT * (f + Λ + 1) :=
-      Nat.mul_le_mul (Nat.mul_le_mul_right _ (by omega)) (by omega)
-    omega
+  have hbig : 1000 * nT ≤ (κE D + 238 * κ0 D + 10 * κL D + 1000) * nT * (f + Λ + 1) := by grind
   have b3' : c.nreg (sw 3) + 7 < A₀ := b3
   have b4' : c.nreg (sw 4) + 7 < A₀ := b4
   have hK₁' : c.nmem (c.nreg (sw 3)) = N₁.nChords := hK₁
@@ -67,20 +61,20 @@ theorem asmGoal : AsmGoal := by
   have pA : c₁.nreg ALLOC = A₀ := pr _ (by unfold sw ALLOC; omega) (by unfold sw ALLOC; omega)
   -- 2. stage 0
   obtain ⟨c₂, k₂, e₂, hk₂, hSt0, hF₂⟩ := initS_exec (P := P) c₁ e₁.wb_right (H := H) (J := J)
-    (by rw [p7]; omega)
+    (by omega)
     (by rw [pm, p 0 (by omega) (by omega), p 1 (by omega) (by omega), p 2 (by omega) (by omega)]
         exact hJ)
     (by rw [pm, pA, p 0 (by omega) (by omega), p 1 (by omega) (by omega),
         p 2 (by omega) (by omega)]; exact hJWF)
-    hWm (by rw [pA]; omega)
+    hWm (by omega)
   have h99₂ : c₂.nreg (sw 99) = rd c bSweep 7 := (initS_keep99 e₂).trans p99
   have hSt0S₂ : SweepEv.St0S P c₂ H J := SweepEv.st0S_of_st0 hSt0 p7
   obtain ⟨s90, s91, -, -, slo, sA, sJ, sJWF, -, sw20, -, sw21, -⟩ := hSt0
   have e2 : ∀ j, j < 20 → j ≠ 7 → c₂.nreg (sw j) = c.nreg (sw j) := fun j hj h =>
     (slo j hj).trans (p j (by omega) h)
-  have A2 : c₂.nreg ALLOC = A₀ + 12 := by rw [sA, pA]
+  have A2 : c₂.nreg ALLOC = A₀ + 12 := by omega
   have m2 : ∀ a, a < A₀ → c₂.nmem a = c.nmem a := fun a ha =>
-    (hF₂.2.2.1 a (by rw [pA]; exact ha)).trans (by rw [pm])
+    (hF₂.2.2.1 a (by omega)).trans (by rw [pm])
   -- 3. stages 2/3
   have r2 : ∀ j, j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 10 → rd c₂ bSweep j = rd c bSweep j :=
     fun j hj => e2 j (by omega) (by omega)
@@ -108,7 +102,7 @@ theorem asmGoal : AsmGoal := by
     (by omega) (by omega) (by omega) (by omega) le_rfl le_rfl (by omega) (Nat.zero_le _)
     (Nat.zero_le _)
   obtain ⟨c₃, k₃, e₃, hk₃, hPost, hF₃⟩ := hEv sh Bs F X Ok hXl hBs hsh P W c₂ e₂.wb_right hPre₂
-    (by rw [hc3, A2]; omega)
+    (by omega)
   rw [hc3] at hk₃
   obtain ⟨keep, -, b200', -, b300', -, b302', hS16, hL16, hOut⟩ := hPost
   rw [eK2] at hS16 hL16
@@ -139,7 +133,7 @@ theorem asmGoal : AsmGoal := by
       (by rw [e3 3 (by omega) (by omega)]; omega) (by rw [e3 4 (by omega) (by omega)]; omega)
       (by rw [e3 3 (by omega) (by omega), e3 4 (by omega) (by omega), m3 _ (by omega),
         m3 _ (by omega), hK₁', hK₂'])
-      (by rw [pA] at hF2A; omega) (by omega)
+      (by omega) (by omega)
   have hAE₄ : AEnv P W X Ok J H N₁ N₂ A₀ c₄ :=
     asm_aenv hXl hG hWh hX hcap hP hOk₁ hOk₂ hNW₁ hNW₂ hNF₁ hNF₂ hdeg₁ hdeg₂ hsg₁ hsg₂ hWm
       hSt0S₃ hOut₃ b200' b300' b302' hS16 hL16 (fun j hj => e3 j (by omega) (by omega)) m3 (by omega)
@@ -166,7 +160,7 @@ theorem asmGoal : AsmGoal := by
   have hF3A := hF₃.2.2.2.2.2.2
   have hF4A := hF₄.2.2.2.2.2.2
   obtain ⟨c₅, k₅, e₅, hk₅, hF₅, hr₅, hAux₅⟩ := hInit.1 P W X Ok J H N₁ N₂ A₀ c₄ e₄.wb_right hAE₄
-    (by rw [hc5]; rw [pA] at hF2A; omega)
+    (by omega)
   rw [hc5] at hk₅
   have hAE₅ : AEnv P W X Ok J H N₁ N₂ A₀ c₅ :=
     aenv_transport hXl hAE₄ (fun j hj _ hj' => hr₅ j hj hj') hF₅.2.2.1 hF₅.2.2.2.2.2.1
@@ -183,7 +177,6 @@ theorem asmGoal : AsmGoal := by
   have A5 := hF₅.2.2.2.2.2.1
   have A5' := hF₅.2.2.2.2.2.2
   have m6 : ∀ a, a < A₀ → c₆.nmem a = c.nmem a := fun a ha => by
-    show c₅.nmem a = c.nmem a
     rw [hF₅.2.2.1 a (by omega), m4 a (by omega), m3 a ha]
   have hTL6 : c₆.nreg TLR = c₄.nreg TLR := by
     rw [r6 _ (by unfold TLR sw; omega)]; exact hr₅ 601 (by omega) (Or.inl (by omega))
@@ -230,7 +223,7 @@ theorem asmGoal : AsmGoal := by
     hS16 hL16 tle hnar₁ hk₂ hk₃ hk₄ hk₅ hk₇
   have A7 := hfr₇.2.2.2.1
   have A7' := hfr₇.2.2.2.2
-  have h11 : c₇.nreg (sw 11) = c₆.nreg (sw 11) := hI₇.hin _ (by unfold IFix sw; omega)
+  have h11 : c₇.nreg (sw 11) = c₆.nreg (sw 11) := hI₇.hin _
   have v11 : c₆.nreg (sw 11) = c₅.nreg ALLOC := by simp [c₆, upd]
   refine ⟨c₇, k₁ + (k₂ + (k₃ + (k₄ + (k₅ + (1 + k₇))))),
     .seq e₁ (.seq e₂ (.seq e₃ (.seq e₄ (.seq e₅ (.seq e₆ e₇))))), ?_, ?_, ?_⟩
@@ -256,15 +249,12 @@ theorem asmGoal : AsmGoal := by
         hF₃.1 r hr hra, hF₂.1 r (bands_sub hr) hra, pr r (sw_band hr 99 (by omega))
         (sw_band hr 7 (by omega))]
     · rw [hfr₇.2.1 r hr]
-      show c₅.rreg r = c.rreg r
       rw [hF₅.2.1 r hr, hF₄.2.1 r hr, hF₃.2.1 r hr, hF₂.2.1 r (bands_sub hr), prr]
     · rw [hI₇.hm a (by rw [A6]; omega), m6 a ha]
     · rw [hI₇.hrm a (by rw [A6]; omega)]
-      show c₅.rmem a = c.rmem a
       rw [hF₅.2.2.2.1 a (by omega), hF₄.2.2.2.1 a (by omega), hF₃.2.2.2.1 a (by omega),
         hF₂.2.2.2.1 a (by rw [pA]; exact ha), prm]
     · rw [hfr₇.2.2.1]
-      show c₅.output = c.output
       rw [hF₅.2.2.2.2.1, hF₄.2.2.2.2.1, hF₃.2.2.2.2.1, hF₂.2.2.2.2.1, po]
     · omega
     · rw [pA] at hF2A; omega

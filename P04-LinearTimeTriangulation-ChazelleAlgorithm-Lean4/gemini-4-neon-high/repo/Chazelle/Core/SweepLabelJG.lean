@@ -34,11 +34,7 @@ theorem ccw_up_left {a x : ℝ} {A : Point} (ha : 0 < a) (hA : A.2 ≤ 0)
   unfold sideCcw sideCross sideDot at h
   simp only at h
   rcases h with ⟨h1, h2, h3⟩ | ⟨h1, h2 | h2⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩
-  · nlinarith
-  · nlinarith
-  · nlinarith
-  · nlinarith
-  · nlinarith
+  all_goals nlinarith
 
 /-- A horizontal direction in the corner from a direction `B` not above the horizontal to the
 upward slit points east. -/
@@ -47,11 +43,7 @@ theorem ccw_up_right {a x : ℝ} {B : Point} (ha : 0 < a) (hB : B.2 ≤ 0)
   unfold sideCcw sideCross sideDot at h
   simp only at h
   rcases h with ⟨h1, h2, h3⟩ | ⟨h1, h2 | h2⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩
-  · nlinarith
-  · nlinarith
-  · nlinarith
-  · nlinarith
-  · nlinarith
+  all_goals nlinarith
 
 /-- **A horizontal direction in a corner below the horizontal** forces the corner to turn
 clockwise or to be a straight angle turned upwards: for `B`, `A` not above the horizontal,
@@ -62,16 +54,14 @@ theorem ccw_horiz_lower {σ₀ : ℝ} {A B : Point} (hA : A.2 ≤ 0) (hB : B.2 �
   obtain ⟨b1, b2⟩ := B
   obtain ⟨a1, a2⟩ := A
   simp only at hA hB
-  simp only [sideCcw, sideCross, sideDot] at h0 ⊢
+  simp [sideCcw, sideCross, sideDot] at h0 ⊢
   rcases h0 with ⟨h1, h2, h3⟩ | ⟨h1, -⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, -⟩
   · exfalso
     have : 0 < (-(b2 * σ₀)) * (σ₀ * a2) := mul_pos (by linarith) (by linarith)
     nlinarith [mul_nonneg (neg_nonneg.2 hB) (neg_nonneg.2 hA), sq_nonneg σ₀]
-  · exact Or.inl (by linarith)
+  · simp_all
   · exfalso
-    have key : a2 * (b1 * a1 + b2 * a2) = b2 * (a1 ^ 2 + a2 ^ 2) := by
-      have : b1 * a2 = b2 * a1 := by linarith
-      linear_combination a1 * this
+    have key : a2 * (b1 * a1 + b2 * a2) = b2 * (a1 ^ 2 + a2 ^ 2) := by grind
     have hl : 0 ≤ a2 * (b1 * a1 + b2 * a2) := mul_nonneg_of_nonpos_of_nonpos hA h2.le
     have hsq : 0 < a1 ^ 2 + a2 ^ 2 := by
       by_contra hc
@@ -79,15 +69,10 @@ theorem ccw_horiz_lower {σ₀ : ℝ} {A B : Point} (hA : A.2 ≤ 0) (hB : B.2 �
       have ha2 : a2 = 0 := by nlinarith [sq_nonneg a1, sq_nonneg a2]
       rw [ha1, ha2] at h2
       linarith
-    have hb2 : b2 = 0 := by
-      have : 0 ≤ b2 * (a1 ^ 2 + a2 ^ 2) := key ▸ hl
-      have : 0 ≤ b2 := by
-        by_contra hc; push Not at hc
-        nlinarith
-      linarith
+    have hb2 : b2 = 0 := by nlinarith
     rw [hb2] at h3
     linarith
-  · exact Or.inr ⟨by linarith, h2⟩
+  · simp_all
 
 /-- **The corner of a top vertex contains the corner before the slit**: if the corner from `B`
 to `A` (both not above the horizontal) contains a horizontal direction, it contains every
@@ -102,9 +87,7 @@ theorem ccw_lower_left {a x σ₀ : ℝ} {A B : Point} (ha : 0 < a) (hA : A.2 �
     rcases h with ⟨h1, h2, h3⟩ | ⟨h1, h2 | h2⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩
     · left; nlinarith
     · right; nlinarith
-    · left; nlinarith
-    · left; nlinarith
-    · left; nlinarith
+    all_goals (left; nlinarith)
   have hc := ccw_horiz_lower hA hB h0
   obtain ⟨b1, b2⟩ := B
   obtain ⟨a1, a2⟩ := A
@@ -124,22 +107,13 @@ theorem ccw_lower_left {a x σ₀ : ℝ} {A B : Point} (ha : 0 < a) (hA : A.2 �
     · right
       subst hb2
       have hb1 : b1 ≠ 0 := by rintro rfl; simp at hd
-      have ha2 : a2 = 0 := by
-        have : b1 * a2 = 0 := by linarith
-        rcases mul_eq_zero.1 this with h' | h'
-        · exact absurd h' hb1
-        · exact h'
+      have ha2 : a2 = 0 := by simp_all
       subst ha2
       rcases hAw with h' | h'
       · linarith
-      · have : 0 < b1 := by nlinarith
-        nlinarith
+      · nlinarith
     · left
-      intro h'
-      have : b2 * x = 0 := by linarith
-      rcases mul_eq_zero.1 this with h'' | h''
-      · exact hb2 h''
-      · linarith
+      grind
 
 /-- **The corner of a top vertex contains the corner after the slit**: if the corner from `B`
 to `A` (both not above the horizontal) contains a horizontal direction, it contains every
@@ -155,8 +129,7 @@ theorem ccw_lower_right {a x σ₀ : ℝ} {A B : Point} (ha : 0 < a) (hA : A.2 �
     · left; nlinarith
     · right; nlinarith
     · right; nlinarith
-    · left; nlinarith
-    · left; nlinarith
+    all_goals (left; nlinarith)
   have hc := ccw_horiz_lower hA hB h0
   obtain ⟨b1, b2⟩ := B
   obtain ⟨a1, a2⟩ := A
@@ -179,11 +152,7 @@ theorem ccw_lower_right {a x σ₀ : ℝ} {A B : Point} (ha : 0 < a) (hA : A.2 �
       · linarith
       · nlinarith
     · left
-      intro h'
-      have : b2 * x = 0 := by linarith
-      rcases mul_eq_zero.1 this with h'' | h''
-      · exact hb2 h''
-      · linarith
+      grind
 
 /-! ## The correspondence without a separating chord -/
 
@@ -217,8 +186,8 @@ theorem corr_right0 (hP : J.P.Simple) {S₂ : Set (Set Point)}
   have hM := walkAx_chainModel (C := C) hP
   have hM₂ := walkAx_chainModel (C := C₂) hP
   have hR : C₂.radius = C.radius := FuseMath.radius_of_P J rfl
-  have hg : 6 + τ < W.n := by rw [hn]; omega
-  have hg' : 6 + τ' < W₂.n := by rw [hn₂]; omega
+  have hg : 6 + τ < W.n := by omega
+  have hg' : 6 + τ' < W₂.n := by omega
   have hv0 : W₂.vtx (6 + τ') = J.shared := by
     have := walk_tour C₂ 0 0 (by omega)
     rw [add_zero, Nat.mod_eq_of_lt hg', tourV_right_zero] at this
@@ -229,10 +198,8 @@ theorem corr_right0 (hP : J.P.Simple) {S₂ : Set (Set Point)}
     intro L hL p hp t ht ht1 hpos hlt heq
     rw [hv0, ← J.right_vertex_zero] at heq
     rcases off_vertex0 C₂ hP hp ht ht1 heq with h | ⟨h0, h⟩
-    · rw [h] at hpos; exact lt_irrefl _ hpos
-    · have := hL h0
-      rw [h] at hlt
-      linarith
+    · linarith
+    · grind
   have htrans : ∀ c ∈ S₂, ∀ q ∈ c, q ∉ (chainModel C₂).D → q ≠ W₂.vtx (6 + τ') →
       ∃ e ∈ F₂plus J S₂, q ∈ e ∧ e ⊆ c := by
     rw [hv0]; exact trans_right J hP hS₂
@@ -366,21 +333,18 @@ theorem gap_not_mem (hδ : 0 < rδ J) {pa : ℕ} {ta : ℝ} (hpa : pa < (chainMo
     rw [← heq, show 6 + tpos C₂ 0 + (2 * C₂.m - tpos C₂ 0) = 2 * C₂.m + 6 by omega,
       Nat.mod_eq_of_lt (by omega), b6]
     left
-    have hta : 0 < ta := by
-      rw [← heq] at h1; push_cast [show tpos C₂ 0 ≤ 2 * C₂.m by omega] at h1; linarith
-    simp only
-    nlinarith
+    simp_all
   · obtain ⟨j, hj⟩ : ∃ j, e = 2 * C₂.m - tpos C₂ 0 + 1 + j := ⟨e - (2 * C₂.m - tpos C₂ 0 + 1),
       by omega⟩
     rw [show 6 + tpos C₂ 0 + e = j + (2 * C₂.m + 7) by omega, Nat.add_mod_right,
       Nat.mod_eq_of_lt (by omega)]
     have hj5 : j ≤ 5 := by omega
     interval_cases j
-    · rw [b0]; right; right; simp only; rw [abs_of_pos hRp]
-    · rw [b1]; right; left; simp only; rw [abs_neg, abs_of_pos hRp]
-    · rw [b2]; right; right; simp only; rw [abs_neg, abs_of_pos hRp]
-    · rw [b3]; right; left; simp only; rw [abs_of_pos hRp]
-    · rw [b4]; right; right; simp only; rw [abs_of_pos hRp]
+    · simp_all
+    · grind
+    · grind
+    · grind
+    · simp_all
     · rw [b5]; left; simp only; nlinarith
 
 /-- **The split vertex of the walk of `C`** in case G: its point is the top of `C₂`, and its
@@ -427,7 +391,7 @@ theorem split_facts (hδ : 0 < rδ J) :
     unfold Chazelle.Chain.sidePrev
     rw [ite_eq_left rfl, hk₀, mod_pred_mod (by omega) _ hs'1, hA1 (s' - 1) (by omega),
       show 6 + τ' + (s' - 1) = (2 * C₂.m - 1) + 6 by omega,
-      Nat.mod_eq_of_lt (by rw [hn₂]; omega)]
+      Nat.mod_eq_of_lt (by grind)]
     exact C₂.sideWalk_vtx_tour _ (by omega)
   have hnext : Chazelle.Chain.sideNext W k₀ = C₂.sideTour C₂.sideBeta 1 := by
     unfold Chazelle.Chain.sideNext
@@ -456,7 +420,6 @@ theorem gap_walk (hδ : 0 < rδ J) :
   obtain ⟨hL1, hδ7, -, -, -⟩ := caseG_consts J hδ
   have hn₂ : (chainModel J.right).W.n = 2 * J.right.m + 7 := cm_n J.right
   have hτ' := tpos_lt J.right 0
-  have hm := J.right.one_le
   rw [hL1, hδ7, hn₂]
   refine ⟨by rw [show 6 + tpos J.right 0 + (2 * J.right.m - tpos J.right 0) = 2 * J.right.m + 6
       by omega]; exact Nat.mod_eq_of_lt (by omega), ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -464,12 +427,12 @@ theorem gap_walk (hδ : 0 < rδ J) :
       by omega, Nat.add_mod_right]; exact Nat.mod_eq_of_lt (by omega)
   · rw [cm_W, show 2 * J.right.m + 6 = 2 * J.right.m + 6 from rfl,
       J.right.sideWalk_vtx_tour _ le_rfl, J.right.sideTour_two_m]
-  · rw [cm_W]; exact J.right.sideWalk_vtx_zero _
+  · rfl
   · rw [cm_W, show 2 * J.right.m + 5 = (2 * J.right.m - 1) + 6 by omega,
       J.right.sideWalk_vtx_tour _ (by omega)]
   · rw [cm_W, show (6 : ℕ) = 0 + 6 from rfl, J.right.sideWalk_vtx_tour _ (by omega),
       J.right.sideTour_zero]
-  · rw [cm_W]; exact J.right.sideWalk_vtx_five _
+  · rfl
   · rw [cm_W, show (7 : ℕ) = 1 + 6 from rfl, J.right.sideWalk_vtx_tour _ (by omega)]
 
 
@@ -482,7 +445,7 @@ theorem rayPt_sub_self (u : Point) (σ : ℝ) : rayPt u σ 1 - u = ((σ, 0) : Po
 
 theorem sideTour_sub_top_snd (C : Chain) (β : Bool) (i : ℕ) : (C.sideTour β i - C.top).2 ≤ 0 := by
   have := C.vertex_snd_le_top (C.sideIdx_le β i)
-  simp only [Prod.snd_sub, Chain.sideTour]
+  simp [Prod.snd_sub, Chain.sideTour]
   linarith
 
 /-- **At each copy of the top of `C₂` next to the slit at most one chord of `S₂` is attached**
@@ -509,8 +472,7 @@ theorem oneAt_right (hP : J.P.Simple) {S₂ : Set (Set Point)}
       (∀ z ∈ cw, z.1 ≤ (sidePt (chainModel J.right).W
         ((6 + tpos J.right 0 + k) % (chainModel J.right).W.n) 0).1) := by
     rcases hM₂.tie_pair hS hc hc' hne hA hA' with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · exact ⟨c, c', hc, hc', hA, hA', h1, h2⟩
-    · exact ⟨c', c, hc', hc, hA', hA, h2, h1⟩
+    all_goals grind
   obtain ⟨-, s₁, s₂, hs₁, hs₂, hsE, hsW⟩ := hM₂.tie_setup (hS hce) (hS hcw) hAe hAw hE hW
   rcases hk with rfl | rfl
   · rw [g1] at hsE
@@ -540,28 +502,27 @@ theorem seg_ray {u w : Point} (hwu : w ≠ u) (hwy : w.2 = u.2) :
     ∃ σ T : ℝ, (σ = 1 ∨ σ = -1) ∧ 0 < T ∧
       (∀ s, 0 ≤ s → s ≤ T → rayPt u σ s ∈ Chazelle.segment u w) ∧
       ∀ z ∈ Chazelle.segment u w, ∃ s, 0 ≤ s ∧ s ≤ T ∧ z = rayPt u σ s := by
-  have hne : w.1 ≠ u.1 := fun h => hwu (Geometry.point_ext h hwy)
+  have hne : w.1 ≠ u.1 := by grind
   rcases lt_or_gt_of_ne hne with hlt | hgt
   · refine ⟨-1, u.1 - w.1, Or.inr rfl, by linarith, fun s hs0 hs1 => ?_, fun z hz => ?_⟩
     · refine ⟨s / (u.1 - w.1), div_nonneg hs0 (by linarith), (div_le_one (by linarith)).2 hs1, ?_⟩
       apply Geometry.point_ext
-      · simp only [rayPt]; field_simp; ring
-      · simp only [rayPt]; rw [hwy]; ring
+      · simp [rayPt]; field_simp; ring
+      · simp_all
     · obtain ⟨t, ht0, ht1, rfl⟩ := hz
       refine ⟨t * (u.1 - w.1), mul_nonneg ht0 (by linarith), by nlinarith, ?_⟩
       apply Geometry.point_ext
-      · simp only [rayPt]; ring
-      · simp only [rayPt]; rw [hwy]; ring
+      · simp [rayPt]; ring
+      · simp_all
   · refine ⟨1, w.1 - u.1, Or.inl rfl, by linarith, fun s hs0 hs1 => ?_, fun z hz => ?_⟩
     · refine ⟨s / (w.1 - u.1), div_nonneg hs0 (by linarith), (div_le_one (by linarith)).2 hs1, ?_⟩
       apply Geometry.point_ext
-      · simp only [rayPt]; field_simp
-      · simp only [rayPt]; rw [hwy]; ring
+      · simp [rayPt]; field_simp
+      · simp_all
     · obtain ⟨t, ht0, ht1, rfl⟩ := hz
       refine ⟨t * (w.1 - u.1), mul_nonneg ht0 (by linarith), by nlinarith, ?_⟩
       apply Geometry.point_ext
-      · simp only [rayPt]; ring
-      · simp only [rayPt]; rw [hwy]; ring
+      all_goals simp_all
 
 /-- **A chord of `F₂⁺` through the top of `C₂`, inside a chord of `S₂` attached at a copy of the
 top next to the slit, is attached at the split vertex of the walk of `C`.** -/
@@ -594,20 +555,17 @@ theorem splitAttach_right (hP : J.P.Simple) {S₂ : Set (Set Point)}
     obtain ⟨s, hs0, hs1, hs⟩ := Geometry.mem_segment_iff_lerp.1 hue'
     rcases hs0.lt_or_eq with hs0 | hs0
     · rcases hs1.lt_or_eq with hs1 | hs1
-      · exact absurd (hs ▸ hopen s ⟨hs0, hs1⟩) huD
+      · grind
       · rw [hs1, Geometry.lerp_one] at hs
         exact ⟨a, fun h => hab (h.trans hs), by rw [hs]; exact hy, by
           rw [heq, hs, Geometry.segment_comm]⟩
     · rw [← hs0, Geometry.lerp_zero] at hs
-      exact ⟨b, fun h => hab (hs.symm.trans h.symm), by rw [hs]; exact hy.symm, by rw [heq, hs]⟩
+      grind
   obtain ⟨σ, T, hσ, hT, hray, hseg⟩ := seg_ray hwu hwy
   rw [hew] at hec
   -- the direction lies in the sector of `M₂` at the copy of the top
   set P := (6 + tpos J.right 0 + k) % (chainModel J.right).W.n with hP_def
-  have hvP : (chainModel J.right).W.vtx P = u := by
-    rcases hk with rfl | rfl
-    · rw [hP_def, g1, v26]
-    · rw [hP_def, g2, v6]
+  have hvP : (chainModel J.right).W.vtx P = u := by grind
   obtain ⟨-, -, -, -, r, hr, hl⟩ := hAc
   have hsl₂ : sideLeft (chainModel J.right).W P 0 (rayPt u σ 1) := by
     set ε := min (r / 2) T with hε

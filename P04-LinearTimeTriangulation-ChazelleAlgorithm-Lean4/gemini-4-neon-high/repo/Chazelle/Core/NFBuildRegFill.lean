@@ -27,7 +27,7 @@ theorem cntF_mono (key : ℕ → ℕ) {n n' : ℕ} (h : n ≤ n') (r : ℕ) : cn
   | succ k ih =>
     rcases Nat.lt_or_ge n (k + 1) with h' | h'
     · rw [cntF_succ]; have := ih (by omega); omega
-    · rw [show n = k + 1 by omega]
+    · grind
 
 theorem cnt2F_mono (u v : ℕ → ℕ) {n n' : ℕ} (h : n ≤ n') (r : ℕ) :
     cnt2F u v n r ≤ cnt2F u v n' r := by
@@ -36,7 +36,7 @@ theorem cnt2F_mono (u v : ℕ → ℕ) {n n' : ℕ} (h : n ≤ n') (r : ℕ) :
   | succ k ih =>
     rcases Nat.lt_or_ge n (k + 1) with h' | h'
     · rw [cnt2F_succ]; have := ih (by omega); omega
-    · rw [show n = k + 1 by omega]
+    · grind
 
 /-- The arc list fill. -/
 def arcFillLoop : Stmt :=
@@ -47,9 +47,6 @@ def arcFillLoop : Stmt :=
     .addN 43224 44005 43223, .storeN 43224 43201,
     .addN 43223 43223 43011, .storeN 43222 43223,
     .addN 43201 43201 43011])
-
-theorem wr_arcFillLoop : wrM (fun r => decide (r = 43201 ∨ (43220 ≤ r ∧ r < 43225)))
-    arcFillLoop = true := by decide
 
 section exec
 
@@ -204,7 +201,7 @@ theorem FillInv.step {R FC LT : ℕ} {b c cap : ℕ → ℕ} {ls : ℕ → List 
   constructor
   · intro r hr
     by_cases h : r = r₀
-    · subst h; rw [upd_same, Function.update_self]; omega
+    · grind
     · rw [upd_other _ _ _ (by omega), Function.update_of_ne h]
       have := hsep r₀ hr₀ (c r₀) hc
       rw [upd_other _ _ _ (by omega), I.ptr r hr]
@@ -249,7 +246,7 @@ theorem lst2_update_eq (u v : ℕ → ℕ) (i : ℕ) (h : u i = v i) :
   funext r
   by_cases hr : r = u i
   · subst hr; rw [Function.update_self, lst2F_succ, ite_eq_left (Or.inl rfl)]
-  · rw [Function.update_of_ne hr, lst2F_succ, ite_eq_right (by rw [← h]; omega), List.append_nil]
+  · rw [Function.update_of_ne hr, lst2F_succ, ite_eq_right (by omega), List.append_nil]
 
 theorem lst2_update_ne (u v : ℕ → ℕ) (i : ℕ) (_h : u i ≠ v i) :
     Function.update (Function.update (lst2F u v i) (u i) (lst2F u v i (u i) ++ [i])) (v i)
@@ -278,9 +275,6 @@ def chFillLoop : Stmt :=
       (.seq (.ifLtN 43221 43225 fillV (.ifLtN 43225 43221 fillV .skip))
         (.instr (.addN 43201 43201 43011))))
 
-theorem wr_chFillLoop : wrM (fun r => decide (r = 43201 ∨ (43220 ≤ r ∧ r < 43226)))
-    chFillLoop = true := by decide
-
 section exec
 
 variable {P : Polygon} {W : ℕ}
@@ -293,13 +287,10 @@ theorem fillV_exec (e : Config) (hw : WordsBounded W e) {FC LT v p : ℕ}
       e'.nmem = upd (upd e.nmem (LT + p) (e.nreg 43201)) (FC + v) (p + 1) ∧
       (∀ r, (r < 43222 ∨ 43224 < r) → e'.nreg r = e.nreg r) := by
   unfold fillV
-  exec_block
-  · rw [hFC, hv]; exact hW1
-  · config_simp; rw [hFC, hv, hLT, hp]; exact hW2
-  · config_simp; rw [hFC, hv, hp, h1]; exact hW3
-  · refine ⟨rfl, ?_, fun r hr => ?_⟩ <;> config_simp
-    · rw [hFC, hv, hLT, hp, h1]
-    · simp (disch := omega) only [upd_other]
+  exec_block_auto
+  · simp_all
+  · simp_all
+  · grind
 
 /-- **The chord list fill.** -/
 theorem chFillLoop_exec (d : Config) (hw : WordsBounded W d) {m₃ : ℕ → ℕ}
@@ -323,8 +314,8 @@ theorem chFillLoop_exec (d : Config) (hw : WordsBounded W d) {m₃ : ℕ → ℕ
   obtain ⟨u, hudef⟩ : ∃ f : ℕ → ℕ, f = fun i => m₃ (CT + 5 * i + 3) := ⟨_, rfl⟩
   obtain ⟨v, hvdef⟩ : ∃ f : ℕ → ℕ, f = fun i => m₃ (CT + 5 * i + 4) := ⟨_, rfl⟩
   rw [← hudef, ← hvdef] at hdisj hsep hcell ⊢
-  have hu' : ∀ i, i < K → u i < R := fun i hi => by rw [hudef]; exact hu i hi
-  have hv' : ∀ i, i < K → v i < R := fun i hi => by rw [hvdef]; exact hv i hi
+  have hu' : ∀ i, i < K → u i < R := by simp_all
+  have hv' : ∀ i, i < K → v i < R := by simp_all
   have hcap : ∀ i, i ≤ K → ∀ r, cnt2F u v i r ≤ cnt2F u v K r := fun i hi r => cnt2F_mono u v hi r
   obtain ⟨d', k, e, ⟨hw', i, hi', hiK, hf, I⟩, htest, hk⟩ := Exec.whileLtN_potential
     (P := P) (W := W) (a := 43201) (b := 43002) (body := _)
@@ -419,23 +410,23 @@ theorem chFillLoop_exec (d : Config) (hw : WordsBounded W d) {m₃ : ℕ → ℕ
           exact J₂
         by_cases a1 : u i < v i
         · obtain ⟨e₂, k₂, x₂, hk₂, g₂, J₂⟩ := fv (by omega)
-          exact ⟨e₂, _, .ifLtN_true (by rw [v21, v25]; exact a1) x₂, by omega, g₂, J₂⟩
+          exact ⟨e₂, _, .ifLtN_true (by omega) x₂, by omega, g₂, J₂⟩
         by_cases a2 : v i < u i
         · obtain ⟨e₂, k₂, x₂, hk₂, g₂, J₂⟩ := fv (by omega)
-          exact ⟨e₂, _, .ifLtN_false (by rw [v21, v25]; exact a1)
-            (.ifLtN_true (by rw [v21, v25]; exact a2) x₂), by omega, g₂, J₂⟩
-        · refine ⟨e₁, _, .ifLtN_false (by rw [v21, v25]; exact a1)
-            (.ifLtN_false (by rw [v21, v25]; exact a2) (.skip w₁)), by omega, fun _ _ => rfl, ?_⟩
+          exact ⟨e₂, _, .ifLtN_false (by omega)
+            (.ifLtN_true (by omega) x₂), by omega, g₂, J₂⟩
+        · refine ⟨e₁, _, .ifLtN_false (by omega)
+            (.ifLtN_false (by omega) (.skip w₁)), by omega, fun _ _ => rfl, ?_⟩
           rw [← cnt2_update_eq u v i (by omega), ← lst2_update_eq u v i (by omega)]
           exact J₁
       have w₂ := x₂.wb_right
       have e1011 : e₂.nreg 43011 = 1 := by rw [g₂ _ (by omega), g₁ _ (by omega), r4]
       have e1201 : e₂.nreg 43201 = i := by rw [g₂ _ (by omega), v01]
-      have x₃ := Exec.addN (P := P) w₂ 43201 43201 43011 (by rw [e1011, e1201]; omega)
+      have x₃ := Exec.addN (P := P) w₂ 43201 43201 43011 (by omega)
       have X := Exec.seq x₁ (Exec.seq x₂ x₃)
       refine ⟨_, _, X, ⟨X.wb_right, i + 1, by simp [e1011, e1201], by omega,
         hfe.trans (exec_frameM X (by decide)), by simpa using J₂⟩, ?_⟩
-      simp only [upd_same, e1011, e1201]
+      simp [e1011, e1201]
       omega)
     ⟨hw, 0, hi, Nat.zero_le _, FrameM.refl _ _,
       { ptr := fun r hr => by rw [hm, hFCv r hr]; simp [cnt2F, lst2F]

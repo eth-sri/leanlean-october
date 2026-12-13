@@ -99,7 +99,6 @@ theorem gwStmt_exec {P : Polygon} {W : ℕ} {E : Env} {d : Dm} {st : St} (c : Co
   · config_simp; rw [hPz]; dm_simp; omega
   · config_simp; rw [hEg, hPz, rb, rx]; omega
   -- after the loads
-  have la : c.nmem (d.b0 + d.oEg + a) = st.eg a := ra
   unfold gwt
   by_cases hab : a < b
   · refine spec_ifLtN_true (by config_simp; exact hab)
@@ -202,8 +201,7 @@ theorem ddStmt_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c)
 
 /-! ## The weight of the gap around a dying position -/
 
-theorem Bin_false {a b r : ℕ} (h : r < a ∨ b ≤ r) : Bin a b r = false := by
-  unfold Bin; simp only [decide_eq_false_iff_not]; omega
+theorem Bin_false {a b r : ℕ} (h : r < a ∨ b ≤ r) : Bin a b r = false := by grind [Bin]
 
 /-- The skip-or-load step of `jwStmt`. -/
 theorem skipLoad_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) {rb rp : ℕ}

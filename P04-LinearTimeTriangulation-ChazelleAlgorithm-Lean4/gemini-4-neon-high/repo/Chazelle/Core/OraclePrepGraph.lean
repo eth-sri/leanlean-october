@@ -48,12 +48,12 @@ theorem graphOK_of {C : Chain} {Q : Polygon} {N : NF} (hN : IsNF (chainModel C) 
     refine ⟨fpos (rgi N) p, by omega, f1, fun q _ hq => f3 q hq, ?_⟩
     rcases starList_complete (rgi N) hp with h | h | h
     · exact Or.inl h
-    · exact Or.inr (Or.inl h)
+    · simp_all
     · exact Or.inr (Or.inr (Or.inl h))
   O_complete := fun p q hpq hq hZ => by
     rcases zipRaw_complete hN hP hpq hq hZ with h | h
     · exact Or.inr (Or.inl h)
-    · exact Or.inl ((hDm _).2 h)
+    · simp_all
 
 end OracleQ
 

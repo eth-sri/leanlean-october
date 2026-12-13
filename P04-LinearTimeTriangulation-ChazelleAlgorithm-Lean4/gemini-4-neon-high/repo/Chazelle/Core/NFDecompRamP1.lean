@@ -24,7 +24,7 @@ variable {A R K CB RB LB : ℕ}
 theorem incr_exec {c : Config} (hw : WordsBounded W c) (o : c.nreg 60011 = 1) (hW : c.nreg 60020 + 1 ≤ W) :
     ∃ c' k, Exec P W (.instr (.addN 60020 60020 60011)) c c' k ∧ k = 1 ∧ c'.nmem = c.nmem ∧
       Same [60020] c c' ∧ c'.nreg 60020 = c.nreg 60020 + 1 := by
-  refine spec_instr (Exec.addN hw _ _ _ (by rw [o]; exact hW)) fun _ => ⟨rfl, rfl, Same.upd1 (by simp), ?_⟩
+  refine spec_instr (Exec.addN hw _ _ _ (by omega)) fun _ => ⟨rfl, rfl, Same.upd1 (by simp), ?_⟩
   config_simp; rw [o]
 
 /-- The addition of the size of `r` into its parent's. -/
@@ -36,7 +36,7 @@ theorem p1Add_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB RB 
       c'.nmem = upd c.nmem (A + 12 + 7 * R + q) (fv c.nmem A R 7 q + fv c.nmem A R 7 r) ∧
       Same [60030, 60043, 60044, 60031, 60045] c c' := by
   have b3 := hR.b 3 (by norm_num); have b7 := hR.b 7 (by norm_num)
-  simp only [Nat.reduceAdd] at b3 b7
+  simp at b3 b7
   have hq' : c.nmem (A + 12 + 3 * R + r) = q := hprg
   unfold fv at hsum
   unfold p1Add
@@ -45,12 +45,8 @@ theorem p1Add_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB RB 
     | (config_simp; simp (config := { failIfUnchanged := false }) only [b3, b7, h40, hq']; omega)
     | skip
   refine ⟨rfl, ?_, ⟨fun x hx => ?_, rfl, rfl, rfl⟩⟩
-  · config_simp; simp only [b3, b7, h40, hq']; unfold fv; rw [Nat.add_comm (c.nmem _)]
-  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hx
-    config_simp
-    simp only [Machine.upd_other _ _ _ hx.1, Machine.upd_other _ _ _ hx.2.1,
-      Machine.upd_other _ _ _ hx.2.2.1, Machine.upd_other _ _ _ hx.2.2.2.1,
-      Machine.upd_other _ _ _ hx.2.2.2.2]
+  · config_simp; simp [b3, b7, h40, hq']; unfold fv; rw [Nat.add_comm (c.nmem _)]
+  · simp_all
 
 /-- **One step of the size pass** realises `p1` on field `7`. -/
 theorem p1Body_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB RB LB c)
@@ -68,7 +64,7 @@ theorem p1Body_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB RB
           (fv c.nmem A R 7) j u else fv c.nmem A R f u := by
   have b1 := hR.b 1 (by norm_num); have b4 := hR.b 4 (by norm_num)
   have b11 := hR.b 11 (by norm_num)
-  simp only [Nat.reduceAdd] at b1 b4 b11
+  simp at b1 b4 b11
   have z := hR.zero; have o := hR.one; have r1 := hR.rR1
   set r := fv c.nmem A R 1 (R - 1 - j) with hrdef
   have hr' : c.nmem (A + 12 + 1 * R + (R - 1 - j)) = r := rfl
@@ -78,15 +74,14 @@ theorem p1Body_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB RB
       c1 = { c with nreg := upd (upd (upd c.nreg 60039 (R - 1 - j)) 60030
         (A + 12 + 1 * R + (R - 1 - j))) 60040 r } := by
     exec_block
-    · config_simp; rw [b1, r1, h20]; omega
-    · refine ⟨rfl, ?_⟩
-      rw [b1, r1, h20, hr']
+    · config_omega
+    · simp_all
   have s1 : Same [60039, 60030, 60040] c c1 := by
     rw [hc1]; exact ((Same.upd1 (by simp)).trans (Same.upd1 (by simp))).trans (Same.upd1 (by simp))
   have m1 : c1.nmem = c.nmem := by rw [hc1]
   have hw1 := e1.wb_right
   have hR1 : DRegs A R K CB RB LB c1 := hR.of_same s1 (by simp [Prot])
-  have r40 : c1.nreg 60040 = r := by rw [hc1]; config_simp
+  have r40 : c1.nreg 60040 = r := by simp_all
   unfold p1Body
   -- the middle
   have hmid : ∃ c2 k2, Exec P W (.ifLtN 60010 60040
@@ -144,7 +139,7 @@ theorem p1Body_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB RB
           rw [this]
           by_cases hf7 : f = 7
           · subst hf7
-            simp only [true_and, ite_true, Function.update_apply]
+            simp [Function.update_apply]
           · simp [hf7]
   obtain ⟨c2, k2, e2, hk2, s2, hm2, hv2⟩ := hmid
   have hR2 : DRegs A R K CB RB LB c2 := hR1.of_same s2 (by simp [Prot])
@@ -164,15 +159,7 @@ theorem p1_congr {R j u : ℕ} {o o' p p' q q' rm rm' s s' : ℕ → ℕ} (hu : 
     (hs : ∀ v, v < R → s v = s' v) (hr : o' (R - 1 - j) < R) (hpR : o' (R - 1 - j) ≠ 0 → p' (o' (R - 1 - j)) < R) :
     p1 R o p q rm s j u = p1 R o' p' q' rm' s' j u := by
   unfold p1
-  rw [ho, hp, hq]
-  by_cases h0 : o' (R - 1 - j) = 0
-  · rw [ite_eq_right (fun hh => hh.1 h0), ite_eq_right (fun hh => hh.1 h0)]; exact hs u hu
-  · rw [hrm h0]
-    split_ifs
-    · simp only [Function.update_apply]
-      rw [hs _ (hpR h0), hs _ hr]
-      split_ifs <;> [rfl; exact hs u hu]
-    · exact hs u hu
+  grind
 
 /-- **The size pass**: field `7` ends with the subtree sizes of the components. -/
 theorem p1S_exec {c : Config} (hw : WordsBounded W c) (hR : DRegs A R K CB RB LB c)

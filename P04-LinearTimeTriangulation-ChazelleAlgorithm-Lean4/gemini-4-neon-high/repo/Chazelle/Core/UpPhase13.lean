@@ -36,7 +36,6 @@ section proofs
 
 variable {O : OracleIface} {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 64000000 in
 /-- **One chain.** -/
 theorem chainS_exec {sB sL sG : Stmt} {κB κL : ℕ} {κG : ℕ → ℕ}
     (hB : Meets sB bruteBands
@@ -92,14 +91,14 @@ theorem chainS_exec {sB sL sG : Stmt} {κB κL : ℕ} {κG : ℕ → ℕ}
         r ≠ 170036 → c'.nreg r = c.nreg r) ∧
       (∀ r, OutB (bandOf r) → c'.rreg r = c.rreg r) := by
   have hAl : ALLOC = 9999 := rfl
-  have hWn : P.n + 3 ≤ W := by unfold hostWords at hWh; omega
+  have hWn : P.n + 3 ≤ W := by grind [hostWords]
   have hfit := gradeLen_fit hn hi
   have hl1 := gradeLen_pos hn hi
   have hl2 := gradeLen_le P.n g i
   have hcnt : gradeCount P.n g ≤ P.n := by
     unfold gradeCount; have := Nat.div_le_self (P.n - 2) (2 ^ g); omega
   unfold stepB at hW
-  have hW128 : 128 * P.n + 8 ≤ W := by unfold hostWords at hWh; omega
+  have hW128 : 128 * P.n + 8 ≤ W := by grind [hostWords]
   obtain ⟨hT0, hmh0, hR0, hC0⟩ := hM.holds
   obtain ⟨-, -, -, hH, hhp, -, -, -, -⟩ := hT0
   -- `lenS`
@@ -108,10 +107,10 @@ theorem chainS_exec {sB sL sG : Stmt} {κB κL : ℕ} {κG : ℕ → ℕ}
   have h17 : c1.nreg 170017 = gradeLen P.n g i := by rw [l17]; rfl
   have hu1 := hu.of_frame fun r hr => fr1 r (by unfold URegR at hr; omega)
     (by unfold URegR at hr; omega)
-  have hA1 : c1.nreg ALLOC = A := by rw [fr1 _ (by rw [hAl]; omega) (by rw [hAl]; omega)]; exact hA
+  have hA1 : c1.nreg ALLOC = A := by simp_all
   have g1 : ∀ r, r ≠ 170017 → r ≠ 170033 → c1.nreg r = c.nreg r := fr1
   -- `descU`
-  have hM1 : Robust A c1.nmem fun m => ChainMem O P m h hp g R x i A := by rw [hm1]; exact hM
+  have hM1 : Robust A c1.nmem fun m => ChainMem O P m h hp g R x i A := by simp_all
   obtain ⟨c2, k2, e2, hk2, hw2, a21, a22, d5, dh, hdesc, hm2, fr2, frr2, hrm2, ho2⟩ :=
     descU_exec (O := O) hG hWn hn hw1 hu1 hA1 (by rw [g1 _ (by omega) (by omega)]; exact h16)
       (by rw [g1 _ (by omega) (by omega)]; exact h35)
@@ -141,14 +140,14 @@ theorem chainS_exec {sB sL sG : Stmt} {κB κL : ℕ} {κG : ℕ → ℕ}
   have hu3 := hu2.of_kept fun r hr => fr3 r (Or.inl hr)
   let C0 := gChain P g i hn hi
   obtain ⟨N, hNW, hc⟩ := hnf C0 rfl rfl rfl
-  have h30' : c3.nreg 170030 = d := (fr3 _ (Or.inr rfl)).trans hd
-  have mc3 : ∀ a, a < c2.nreg ALLOC → c3.nmem a = c2.nmem a := m31
+  have h30' := (fr3 170030 (Or.inr rfl)).trans hd
+  have mc3 := m31
   have hH3 : HostAt c3.nmem hp (Host.whole P.n) :=
     L41.hostAt_agree (A := A) hH rfl (by omega) fun a ha => by
       rw [mc3 a (by omega), mc2 a (by omega)]
   have hd3 : ChainDescAt c3.nmem d (Qof P) (Host.whole P.n) C0 :=
     chainDescAt_agree (hdesc C0 rfl rfl rfl) d5 dh (by omega) mc3
-  have dh3 : c3.nmem d = hp := by rw [mc3 _ (by omega)]; exact dh
+  have dh3 : c3.nmem d = hp := by grind
   have hNo : NodeOK P c3.nmem (c3.nreg ALLOC) hp d f C0 (gradeGran g) :=
     ⟨hd3, rfl, dh3, by omega, by omega, hfit, N, hNW, hc⟩
   have hwf := chainWF_of_node (by omega) hNo hH3
@@ -169,7 +168,7 @@ theorem chainS_exec {sB sL sG : Stmt} {κB κL : ℕ} {κG : ℕ → ℕ}
     Nat.mul_le_mul_left _ (Nat.add_le_add_right (Nat.mul_le_mul hNB (by omega)) 1)
   -- `prepCall`
   obtain ⟨c4, k4, e4, hk4, hw4, a41, a42, o1, o2, t0, t1, t2, hAt, m41, m42, o4, fr4, frr4⟩ :=
-    prepCall_exec (P := P) (N := N) hV hG hWh hw3 h30' hf hu3.r11 hwf hd3 rfl hNW hc
+    prepCall_exec (N := N) hV hG hWh hw3 h30' hf hu3.r11 hwf hd3 rfl hNW hc
       (by omega)
   obtain ⟨o, hoo⟩ : ∃ o, c4.nreg 170032 = o := ⟨_, rfl⟩
   rw [hoo] at o1 o2 t0 t1 t2 hAt
@@ -182,7 +181,7 @@ theorem chainS_exec {sB sL sG : Stmt} {κB κL : ℕ} {κG : ℕ → ℕ}
     have kr : Kept r := kept_of (by unfold bandOf bUp; omega) (by omega)
     rw [kk4 r kr, fr3 r (Or.inl kr), fr2 r kr, g1 r (by omega) (by omega)]
   -- `cellB`
-  have hsb : gradeStart g i + 2 ^ g ≤ 3 * P.n := by unfold gradeStart at hfit ⊢; omega
+  have hsb : gradeStart g i + 2 ^ g ≤ 3 * P.n := by omega
   obtain ⟨c5, k5, e5, hk5, hw5, A5e, x5, i5, s5, q5, t5, w0, w1, w2, w3, mw, fr5, hrr5, hrm5,
       ho5⟩ :=
     cellB_exec (P := P) (d := d) (f := f) (o := o) (x := x) (i := i) (s := gradeStart g i)

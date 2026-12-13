@@ -58,8 +58,7 @@ theorem side_regions_ne (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm)
   have hS1 : SideOf M 1 c U' := fun z hz hzD => (hside z hz hzD).mono fun δ h => by simpa using h.1
   have hS2 : SideOf M (-1) c V' := fun z hz hzD => (hside z hz hzD).mono fun δ h => by
     simpa [sub_eq_add_neg] using h.2
-  rw [sideOf_eq hU hU' hSU hS1 hz hzD, sideOf_eq hV hV' hSV hS2 hz hzD]
-  exact hne
+  rwa [sideOf_eq hU hU' hSU hS1 hz hzD, sideOf_eq hV hV' hSV hS2 hz hzD]
 
 /-- **The local structure at a key.** -/
 theorem keyStruct {Q : Polygon} {F : Set (Set Point)} (hGM : GoodModel M)
@@ -73,7 +72,7 @@ theorem keyStruct {Q : Polygon} {F : Set (Set Point)} (hGM : GoodModel M)
       (X ≠ Y → ∀ R ∈ M.regions F, (SideOf M dY Y R ↔ SideOf M (-dX) X R)) ∧
       (X = Y → dX = dY) := by
   have hM := walkAx_of_goodModel hGM
-  have hF : F ⊆ M.Adm := hFam.2.1
+  have hF := hFam.2.1
   by_cases htie : ∃ e' ∈ F, e' ≠ e ∧ SideAttach M.W e' p t
   · obtain ⟨e', he', hne, hA'⟩ := htie
     -- the east chord and the west chord
@@ -81,8 +80,7 @@ theorem keyStruct {Q : Polygon} {F : Set (Set Point)} (hGM : GoodModel M)
         SideAttach M.W ce p t ∧ SideAttach M.W cw p t ∧ (∀ z ∈ ce, (sidePt M.W p t).1 ≤ z.1) ∧
         (∀ z ∈ cw, z.1 ≤ (sidePt M.W p t).1) ∧ cw ≠ ce := by
       rcases hM.tie_pair hF he he' hne.symm hA hA' with ⟨h1, h2⟩ | ⟨h1, h2⟩
-      · exact ⟨e, e', he, he', hA, hA', h1, h2, hne⟩
-      · exact ⟨e', e, he', he, hA', hA, h2, h1, hne.symm⟩
+      all_goals grind
     obtain ⟨-, hhor, hall⟩ := hM.tie_shape hF hce hcw hAe hAw hE hW
     have hT := fun {G} (hG : G ∈ M.regions F) => after_side_tie hGM hFam hce hcw hnew hAe hAw hE hW hG
     have mid := fun {ρ U} (hρ : ρ = 1 ∨ ρ = -1) (hU : U ∈ M.regions F) (hS : SideOf M ρ ce U) =>
@@ -95,19 +93,14 @@ theorem keyStruct {Q : Polygon} {F : Set (Set Point)} (hGM : GoodModel M)
         fun c hc hc' => (hall c hc hc').symm, fun R hR hR' => (hT hR).1 hdn hR',
         fun R hR hR' => (hT hR).2.1 hdn hR', fun _ R hR => ?_, fun h => absurd h hnew⟩
       rw [neg_neg]
-      exact ⟨fun h => ((mid (Or.inl rfl) hR h).2.2.1 hdn).1 rfl,
-        fun h => ((mid' (Or.inl rfl) hR h).2.2.1 hdn).1 rfl⟩
+      grind
     · -- ascending: `Y = cw`, `X = ce`
       refine ⟨ce, cw, 1, -1, hce, hcw, hAe, hAw, Or.inl ⟨rfl, hE⟩, Or.inr ⟨rfl, hW⟩,
         fun c hc hc' => hall c hc hc', fun R hR hR' => by rw [neg_neg]; exact (hT hR).2.2.1 hup hR',
         fun R hR hR' => (hT hR).2.2.2 hup hR', fun _ R hR => ?_, fun h => absurd h.symm hnew⟩
-      exact ⟨fun h => ((mid' (Or.inr rfl) hR h).2.2.2 hup).1 rfl,
-        fun h => ((mid (Or.inr rfl) hR h).2.2.2 hup).1 rfl⟩
+      grind
   · push Not at htie
-    have huniq : ∀ e' ∈ F, SideAttach M.W e' p t → e' = e := by
-      intro e' he' hA'
-      by_contra hne
-      exact htie e' he' hne hA'
+    have huniq : ∀ e' ∈ F, SideAttach M.W e' p t → e' = e := by grind
     obtain ⟨d, hd⟩ := dirAt_exists hM (hF he) hA
     exact ⟨e, e, d, d, he, he, hA, hA, hd, hd, fun c hc hc' => Or.inl (huniq c hc hc'),
       fun R hR hR' => after_side hGM hFam he hA huniq hd hR hR',
@@ -173,7 +166,7 @@ theorem before_region_exists' (hP : J.P.Simple) {S₂ : Set (Set Point)}
   have hC := corr_right0 J hP hS₂ hS₂f
   have hM := hC.hM
   set n := (chainModel J.whole).W.n with hndef
-  have hg : 6 + tpos J.whole J.m₁ < n := hC.hg
+  have hg := hC.hg
   have hg0 : (0 : ℝ) ≤ ((6 + tpos J.whole J.m₁ : ℕ) : ℝ) := Nat.cast_nonneg _
   have hgn : ((6 + tpos J.whole J.m₁ : ℕ) : ℝ) < n := by exact_mod_cast hg
   have hn0 : 0 < n := by omega
@@ -187,14 +180,12 @@ theorem before_region_exists' (hP : J.P.Simple) {S₂ : Set (Set Point)}
     intro s hs0 hs1 hst
     rcases ht0.lt_or_eq with htp | rfl
     · refine ⟨p, t - s, hp, ⟨by linarith [hst htp], by linarith⟩, ?_, ?_⟩
-      · rw [hX, ite_eq_left (Or.inl htp)]; ring
+      · grind
       · exact off_before_edge hg hp hs0 (hst htp) ht1
     · refine ⟨(p + n - 1) % n, 1 - s, Nat.mod_lt _ hn0, ⟨by linarith, by linarith⟩, ?_,
         off_before_vertex hg hp hs0 hs1 hpos⟩
       rcases Nat.eq_zero_or_pos p with rfl | hp1
-      · rw [hX, ite_eq_right (by simp), show (0 + n - 1) % n = n - 1 by
-          rw [Nat.mod_eq_of_lt (by omega)]; omega, Nat.cast_sub (by omega)]
-        push_cast; ring
+      · simp_all
       · rw [hX, ite_eq_left (Or.inr (show 1 ≤ p by omega)), show (p + n - 1) % n = p - 1 by
           rw [show p + n - 1 = (p - 1) + n by omega, Nat.add_mod_right,
             Nat.mod_eq_of_lt (by omega)], Nat.cast_sub (by omega)]
@@ -203,7 +194,7 @@ theorem before_region_exists' (hP : J.P.Simple) {S₂ : Set (Set Point)}
     (eventually_not_cut_before hM hC.hF hC.hfin X)
   have hδ₀' : (0 : ℝ) < δ₀ := hδ₀
   set δ := min (min δ₀ ε) (min 1 (if 0 < t then t else 1)) with hδ
-  have hT : 0 < (if 0 < t then t else 1) := by split_ifs with h <;> linarith
+  have hT : 0 < (if 0 < t then t else 1) := by grind
   have hδ0 : 0 < δ := lt_min (lt_min hδ₀' hε) (lt_min one_pos hT)
   have hδ1 : δ ≤ δ₀ := le_trans (min_le_left _ _) (min_le_left _ _)
   have hδ2 : δ ≤ ε := le_trans (min_le_left _ _) (min_le_right _ _)
@@ -211,7 +202,7 @@ theorem before_region_exists' (hP : J.P.Simple) {S₂ : Set (Set Point)}
   have hδ4 : 0 < t → δ ≤ t := fun h => by
     have := le_trans (min_le_right (min δ₀ ε) _) (min_le_right 1 (if 0 < t then t else 1))
     rw [ite_eq_left h] at this
-    rw [hδ, ite_eq_left h]; exact this
+    rwa [hδ, ite_eq_left h]
   have hnc : ∀ s, 0 < s → s < δ → ∀ (q : ℕ) (u : ℝ), (q : ℝ) + u = X - s →
       ¬ (chainModel J.whole).IsCut (F₂plus J S₂) (q + u) := by
     intro s hs0 hs1 q u hqu

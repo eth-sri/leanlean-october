@@ -90,17 +90,16 @@ theorem kqEfr_block {X : ℕ → Prop} (l : List Instr) (hX : ∀ i ∈ l, X (ds
 theorem kqStop_keep {X : ℕ → Prop} {c d : Config} (h : EFr X c d) (hsB : ¬ X sB)
     (hH : c.nreg sB + 5 * c.nreg sC ≤ c.nreg ALLOC) {i : ℕ} (hi : i < c.nreg sC) :
     d.nmem (d.nreg sB + 5 * i) = stopE c i ∧ d.nmem (d.nreg sB + 5 * i + 1) = stopH c i := by
-  rw [h.kkeep hsB (by unfold sB sw; omega)]
+  rw [h.kkeep hsB (by decide)]
   exact ⟨h.2.2 _ (by omega), h.2.2 _ (by omega)⟩
 
 /-! ## The steps -/
 
-set_option maxHeartbeats 4000000 in
 theorem selB_irs (hI : IInv W c₀ c) (hK₀ : Consts c₀) (hW : 1 ≤ W) :
     IRS P W c₀ kqSelB c 8 (fun d => SelInv P J c d False False) := by
   unfold kqSelB
   refine IRS.seq (K₁ := 1) (K₂ := 7) (IRS.block [.constN kqF 0] hI
-    ⟨⟨iscr_sw' (by norm_num) (by norm_num), by omega⟩, trivial⟩) ?_
+    ⟨⟨iscr_sw', by omega⟩, trivial⟩) ?_
   rintro c₁ hI₁ - - hc₁
   have fr1 : EFr SelR c c₁ := by
     rw [hc₁]; exact kqEfr_block _ (by simp [dstI, SelR, OffR]) (by unfold SelR; kqr)
@@ -112,8 +111,8 @@ theorem selB_irs (hI : IInv W c₀ c) (hK₀ : Consts c₀) (hW : 1 ≤ W) :
   refine kqIsOne_irs (K := 3) hI₁ hK₁ (fun h1 => ?_) (fun h1 => ?_)
   · refine (IRS.block _ hI₁ (by
       simp only [okB, okI]
-      exact ⟨⟨iscr_sw' (by norm_num) (by norm_num), hW⟩,
-        iscr_sw' (by norm_num) (by norm_num), iscr_sw' (by norm_num) (by norm_num), trivial⟩)).mono
+      exact ⟨⟨iscr_sw', hW⟩,
+        iscr_sw', iscr_sw', trivial⟩)).mono
       le_rfl ?_
     rintro d hd
     have fr2 : EFr SelR c₁ d := by
@@ -128,12 +127,8 @@ theorem selB_irs (hI : IInv W c₀ c) (hK₀ : Consts c₀) (hW : 1 ≤ W) :
   · rw [eF] at h1
     refine ⟨fr1, by rw [e0]; omega, ⟨fun h => by rw [e0] at h; omega, fun h => ?_⟩,
       fun h => by rw [e0] at h; omega⟩
-    rcases h with h | ⟨h, -⟩ | ⟨h, -⟩
-    · exact absurd h h1
-    · exact h.elim
-    · exact h.elim
+    simp_all
 
-set_option maxHeartbeats 8000000 in
 theorem selS_irs (hK₀ : Consts c₀) (hH : CandHyp P J c)
     (hctx : ChainCtx P W d (sw 2) J.whole) (hgw : d.nreg cGW = gW J)
     (hgn : gW J < (chainModel J.whole).W.n) (hId : IInv W c₀ d)
@@ -149,7 +144,7 @@ theorem selS_irs (hK₀ : Consts c₀) (hH : CandHyp P J c)
   by_cases hs : d.nreg sP < d.nreg sC
   · rw [eSP, eSC] at hs
     obtain ⟨l1, l2⟩ := kqStop_keep fr (by unfold SelR; kqr) hH.2.2.2 hs
-    refine IRS.mono (K := 11027 + 2) (IRS.ifT (by rw [eSP, eSC]; exact hs) ?_) le_rfl (fun _ h => h)
+    refine IRS.mono (K := 11027 + 2) (IRS.ifT (by omega) ?_) le_rfl (fun _ h => h)
     refine IRS.seq (K₁ := 7) (K₂ := 11020) (ldStop_irs hId hKd.2.1 (by
       rw [eSP, eSB]
       have := hH.2.2.2; have := fr.2.1; omega)) ?_
@@ -160,7 +155,7 @@ theorem selS_irs (hK₀ : Consts c₀) (hH : CandHyp P J c)
       (s3 ALLOC (by kqr) (by kqr) (by kqr)).ge, fun a _ => by rw [s4]⟩
     have k1 : ∀ r, r = kqF ∨ r = kqE ∨ r = kqH → d₁.nreg r = d.nreg r := fun r hr => by
       rcases hr with rfl | rfl | rfl <;> exact s3 _ (by kqr) (by kqr) (by kqr)
-    have hF1 : d₁.nreg kqF ≤ 1 := by rw [k1 _ (Or.inl rfl)]; exact hF
+    have hF1 : d₁.nreg kqF ≤ 1 := by simp_all
     refine (offerQ_irs hI₁ (hK₀.fix hI₁) (hctx.transport (fr1.kkeep (by unfold SelR; kqr) (by kqr))
       (fun a ha => fr1.2.2 a ha) fr1.2.1) (by rw [fr1.kkeep (by unfold SelR; kqr) (by kqr)]; exact hgw)
       hgn hF1 (fun h => ?_) (by rw [s1, s2]; exact hH.2.2.1 _ hs) (by omega)).mono le_rfl ?_
@@ -173,33 +168,21 @@ theorem selS_irs (hK₀ : Consts c₀) (hH : CandHyp P J c)
     refine ⟨fr.trans (fr1.trans (fr2.mono fun r h => Or.inl h)), by omega,
       ⟨fun _ => Or.inr (Or.inl ⟨trivial, hs⟩), fun _ => o1⟩, fun _ => ?_⟩
     rcases o2 with ⟨hF', e1, e2⟩ | ⟨e1, e2⟩
-    · obtain ⟨m1, m2, -, -⟩ := hmin hF'
-      rw [e1, e2]
-      refine ⟨m1, m2, fun _ _ => by rw [← e1, ← e2]; exact o3, fun h => h.elim⟩
+    · simp_all
     · rw [e1, e2]
       refine ⟨Or.inr (Or.inl ⟨hs, rfl, rfl⟩), fun hb => ?_, fun _ _ => le_rfl, fun h => h.elim⟩
       have hF' : d.nreg kqF = 1 := hiff.2 (Or.inl hb)
       rw [← e1, ← e2]
       exact (o4 hF').trans ((hmin hF').2.1 hb)
   · rw [eSP, eSC] at hs
-    refine IRS.mono (K := 0 + 2) (IRS.ifF (by rw [eSP, eSC]; exact hs) (IRS.skip hId rfl))
+    refine IRS.mono (K := 0 + 2) (IRS.ifF (by omega) (IRS.skip hId rfl))
       (by norm_num) ?_
     rintro d' rfl
     refine ⟨fr, hF, ?_, fun h => ?_⟩
     · rw [hiff]
-      constructor
-      · rintro (h | ⟨h, -⟩ | ⟨h, -⟩)
-        · exact Or.inl h
-        · exact h.elim
-        · exact h.elim
-      · rintro (h | ⟨-, h⟩ | ⟨h, -⟩)
-        · exact Or.inl h
-        · exact absurd h hs
-        · exact h.elim
-    · obtain ⟨m1, m2, -, -⟩ := hmin h
-      exact ⟨m1, m2, fun _ h' => absurd h' hs, fun h => h.elim⟩
+      simp_all
+    · simp_all
 
-set_option maxHeartbeats 8000000 in
 theorem selW_irs (hK₀ : Consts c₀) (hH : CandHyp P J c)
     (hctx : ChainCtx P W d (sw 2) J.whole) (hgw : d.nreg cGW = gW J)
     (hgn : gW J < (chainModel J.whole).W.n) (hId : IInv W c₀ d)
@@ -217,21 +200,12 @@ theorem selW_irs (hK₀ : Consts c₀) (hH : CandHyp P J c)
     rintro d' rfl
     refine ⟨fr, hF, ?_, fun h => ?_⟩
     · rw [hiff]
-      constructor
-      · rintro (h | h | ⟨h, -⟩)
-        · exact Or.inl h
-        · exact Or.inr (Or.inl h)
-        · exact h.elim
-      · rintro (h | h | ⟨-, h⟩)
-        · exact Or.inl h
-        · exact Or.inr (Or.inl h)
-        · exact absurd h hw
-    · obtain ⟨m1, m2, m3, -⟩ := hmin h
-      exact ⟨m1, m2, m3, fun _ h' => absurd h' hw⟩
+      simp_all
+    · simp_all
   · have hw : c.nreg wX = 0 := by rw [hKd.1] at hs; omega
     refine IRS.mono (K := 11022 + 2) (IRS.ifF hs ?_) le_rfl (fun _ h => h)
     refine IRS.seq (K₁ := 2) (K₂ := 11020) (IRS.block [.copyN kqSE wE, .copyN kqSH wH] hId
-      ⟨iscr_sw' (by norm_num) (by norm_num), iscr_sw' (by norm_num) (by norm_num), trivial⟩) ?_
+      ⟨iscr_sw', iscr_sw', trivial⟩) ?_
     rintro d₁ hI₁ hA₁ hA₁' hd₁
     have fr1 : EFr SelR d d₁ := by
       rw [hd₁]; exact kqEfr_block _ (by simp [dstI, SelR]) (by unfold SelR; kqr)
@@ -241,7 +215,7 @@ theorem selW_irs (hK₀ : Consts c₀) (hH : CandHyp P J c)
     have k1 : ∀ r, r = kqF ∨ r = kqE ∨ r = kqH → d₁.nreg r = d.nreg r := fun r hr => by
       rw [hd₁]
       rcases hr with rfl | rfl | rfl <;> simp [regB, regI, upd, kqF, kqE, kqH, kqSE, kqSH, sw]
-    have hF1 : d₁.nreg kqF ≤ 1 := by rw [k1 _ (Or.inl rfl)]; exact hF
+    have hF1 : d₁.nreg kqF ≤ 1 := by simp_all
     refine (offerQ_irs hI₁ (hK₀.fix hI₁) (hctx.transport (fr1.kkeep (by unfold SelR; kqr) (by kqr))
       (fun a ha => fr1.2.2 a ha) fr1.2.1) (by rw [fr1.kkeep (by unfold SelR; kqr) (by kqr)]; exact hgw)
       hgn hF1 (fun h => ?_) (by rw [s1, s2]; exact hH.2.1 hw) (by omega)).mono le_rfl ?_
@@ -254,17 +228,14 @@ theorem selW_irs (hK₀ : Consts c₀) (hH : CandHyp P J c)
     refine ⟨fr.trans (fr1.trans (fr2.mono fun r h => Or.inl h)), by omega,
       ⟨fun _ => Or.inr (Or.inr ⟨trivial, hw⟩), fun _ => o1⟩, fun _ => ?_⟩
     rcases o2 with ⟨hF', e1, e2⟩ | ⟨e1, e2⟩
-    · obtain ⟨m1, m2, m3, -⟩ := hmin hF'
-      rw [e1, e2]
-      exact ⟨m1, m2, m3, fun _ _ => by rw [← e1, ← e2]; exact o3⟩
+    · simp_all
     · rw [e1, e2]
       have hle : ∀ x : ℝ, d.nreg kqF = 1 → offK P J (d.nreg kqE) (d.nreg kqH) ≤ x →
           offK P J (c.nreg wE) (c.nreg wH) ≤ x := fun x hF' hx => by
         rw [← e1, ← e2]; exact (o4 hF').trans hx
       refine ⟨Or.inr (Or.inr ⟨hw, rfl, rfl⟩), fun hb => ?_, fun _ hs' => ?_, fun _ _ => le_rfl⟩
-      · exact hle _ (hiff.2 (Or.inl hb)) ((hmin (hiff.2 (Or.inl hb))).2.1 hb)
-      · exact hle _ (hiff.2 (Or.inr (Or.inl ⟨trivial, hs'⟩)))
-          ((hmin (hiff.2 (Or.inr (Or.inl ⟨trivial, hs'⟩)))).2.2.1 trivial hs')
+      · simp_all
+      · simp_all
 
 end
 

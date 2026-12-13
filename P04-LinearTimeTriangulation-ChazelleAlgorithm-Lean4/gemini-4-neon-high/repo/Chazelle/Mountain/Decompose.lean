@@ -201,23 +201,23 @@ theorem trapDiagonals_inter {P : Polygon} (hP : P.Simple) {d d' : ℕ × ℕ}
   obtain ⟨D, hD, rfl⟩ := hd
   obtain ⟨D', hD', rfl⟩ := hd'
   have hreg : D.region ≠ D'.region := fun h => hne (TrapData.diag_eq_of_region_eq hP D D' h)
-  have hdisj : Disjoint D.region D'.region :=
+  have hdisj :=
     (regions_eq_or_disjoint (D.region_mem_regions hP) (D'.region_mem_regions hP)).resolve_left
       hreg
   rintro p ⟨hp, hp'⟩
   have h1 : p ∉ D.region := by
     intro hpD
     rcases D'.segment_cases hP hD' hp' with e | e | e
-    · exact D.not_mem_region_of_vtx hP (D'.top_lt hP) (by rw [← e]; exact hpD)
-    · exact D.not_mem_region_of_vtx hP (D'.bot_lt hP) (by rw [← e]; exact hpD)
+    · exact D.not_mem_region_of_vtx hP (D'.top_lt hP) (by grind)
+    · exact D.not_mem_region_of_vtx hP (D'.bot_lt hP) (by grind)
     · exact Set.disjoint_left.1 hdisj hpD e
   have h1' : p ∉ D'.region := by
     intro hpD
     rcases D.segment_cases hP hD hp with e | e | e
-    · exact D'.not_mem_region_of_vtx hP (D.top_lt hP) (by rw [← e]; exact hpD)
-    · exact D'.not_mem_region_of_vtx hP (D.bot_lt hP) (by rw [← e]; exact hpD)
+    · exact D'.not_mem_region_of_vtx hP (D.top_lt hP) (by grind)
+    · exact D'.not_mem_region_of_vtx hP (D.bot_lt hP) (by grind)
     · exact Set.disjoint_right.1 hdisj hpD e
-  simp only [mem_inter_iff, mem_insert_iff, mem_singleton_iff]
+  simp [mem_inter_iff, mem_insert_iff, mem_singleton_iff]
   exact ⟨D.eq_endpoint_of_mem_diagSeg hP hD hp h1, D'.eq_endpoint_of_mem_diagSeg hP hD' hp' h1'⟩
 
 /-! ### Vertex-to-vertex chords -/
@@ -260,7 +260,6 @@ theorem vtxChords_not_adjacent {P : Polygon} (hP : P.Simple) {d : ℕ × ℕ} (h
     d.2 ≠ (d.1 + 1) % P.n ∧ d.1 ≠ (d.2 + 1) % P.n := by
   obtain ⟨σ, hσ, hdir, hend, hseg⟩ := vtxChords_spec hd
   have hk := hd.1
-  have hm := hd.2.1
   have hpos := chordParam_pos hP hk hdir
   have hzo : rayPt (P.vtx d.1) σ (chordParam P d.1 σ / 2) ∈ openChordSet P d.1 σ :=
     ⟨chordParam P d.1 σ / 2, ⟨by linarith, by linarith⟩, rfl⟩
@@ -274,7 +273,7 @@ theorem vtxChords_not_adjacent {P : Polygon} (hP : P.Simple) {d : ℕ × ℕ} (h
     exact ⟨d.1, hk, by unfold Polygon.edge; rw [← h]; exact hzs⟩
   · intro h
     apply hzi.2
-    exact ⟨d.2, hm, by unfold Polygon.edge; rw [← h, segment_comm]; exact hzs⟩
+    exact ⟨d.2, hd.2.1, by unfold Polygon.edge; rw [← h, segment_comm]; exact hzs⟩
 
 /-- **Each vertex-to-vertex chord is an interior diagonal.** -/
 theorem vtxChords_isDiagonal {P : Polygon} (hP : P.Simple) {d : ℕ × ℕ} (hd : d ∈ vtxChords P) :
@@ -285,14 +284,14 @@ theorem vtxChords_isDiagonal {P : Polygon} (hP : P.Simple) {d : ℕ × ℕ} (hd 
   have hne := vtxChords_ne hP hd
   obtain ⟨h1, h2⟩ := vtxChords_not_adjacent hP hd
   obtain ⟨L, hL2, hLn, hsL⟩ := exists_diag_index (simple_three_le hP) hk hm hne h1 h2
-  have hs : d.1 % P.n = d.1 := Nat.mod_eq_of_lt hk
+  have hs := Nat.mod_eq_of_lt hk
   refine ⟨d.1, L, ⟨hL2, hLn, ?_⟩, hs, hsL, ?_⟩
   · rw [hs, hsL]
     intro p hp hp1 hp2
-    have hp' : p ∈ chordSet P d.1 σ := by rw [← hseg]; exact hp
+    have hp' : p ∈ chordSet P d.1 σ := by rwa [← hseg]
     rcases mem_chordSet_cases hP hk hdir hp' with e | e | e
     · exact absurd e hp1
-    · exact absurd (e.trans hend) hp2
+    · simp_all
     · exact e.2
   · rw [hseg]
     exact chordSet_subset_filled hP hk hdir
@@ -312,8 +311,7 @@ theorem vtxChords_subset_image {P : Polygon} (hP : P.Simple) :
       ((↑(Finset.range P.n) : Set ℕ) ×ˢ ({1, -1} : Set ℝ)) := by
   rintro ⟨k, m⟩ ⟨hk, hm, σ, hσ, -, hend⟩
   refine ⟨(k, σ), ⟨by simpa using hk, ?_⟩, ?_⟩
-  · simp only [mem_insert_iff, mem_singleton_iff]
-    exact hσ
+  · simp_all
   · show (k, vtxIndex P (chordEnd P k σ)) = (k, m)
     rw [hend, vtxIndex_vtx hP hm]
 
@@ -339,12 +337,12 @@ theorem vtxChords_inter_trapDiagonals {P : Polygon} (hP : P.Simple) {d d' : ℕ 
     · exact vtx_mem_boundary P (D.bot_lt hP)
   have hmem : p ∈ ({P.vtx d'.1, chordEnd P d'.1 σ} : Set Point) := by
     rw [← chordSet_inter_boundary hP hd'.1 hdir]
-    exact ⟨by rw [← hseg]; exact hp', hpb⟩
-  simp only [mem_inter_iff, mem_insert_iff, mem_singleton_iff] at hmem ⊢
+    simp_all
+  simp [mem_inter_iff, mem_insert_iff, mem_singleton_iff] at hmem ⊢
   refine ⟨hend1, ?_⟩
   rcases hmem with e | e
   · exact Or.inl e
-  · exact Or.inr (e.trans hend)
+  · simp_all
 
 /-- **Two vertex-to-vertex chords with distinct segments meet at most in common endpoints.**
 (The pairs `(k, m)` and `(m, k)` name the same chord when both directions are recorded.) -/

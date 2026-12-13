@@ -67,7 +67,7 @@ variable {P : Polygon} {W : ℕ} {c₀ c : Config}
 theorem allocOne_irs (hI : IInv W c₀ c) (hK1 : c.nreg K1 = 1) (hroom : c.nreg ALLOC + 1 ≤ W) :
     IRS P W c₀ (.instr (.addN ALLOC ALLOC K1)) c 1
       (fun c' => c' = { c with nreg := upd c.nreg ALLOC (c.nreg ALLOC + 1) }) := by
-  have ex := Exec.addN (P := P) hI.hw ALLOC ALLOC K1 (by rw [hK1]; exact hroom)
+  have ex := Exec.addN (P := P) hI.hw ALLOC ALLOC K1 (by omega)
   rw [hK1] at ex
   exact IRS.ofExec hI ex le_rfl (fun r _ hr => upd_other _ _ _ hr) rfl (fun _ _ => rfl) rfl rfl
     (by simp) (by simp) rfl
@@ -100,22 +100,16 @@ theorem zeroLoop_irs (hI : IInv W c₀ c) (hK : Consts c) {T : ℕ} (hT : c.nreg
     rw [hpT c' hc] at h6
     obtain ⟨h1, h2, h3, h4, h5⟩ := hc
     have e : c'.nreg ALLOC = T := by omega
-    exact ⟨e, h3, fun x hx1 hx2 => h4 x hx1 (by omega), h5⟩
+    simp_all
   · intro c' hI' hc hlt hroom'
     rw [hpT c' hc] at hlt
     obtain ⟨h1, h2, h3, h4, h5⟩ := hc
     refine IRS.seq (K₁ := 1) (K₂ := 1) (IRS.store hI' hI'.hA) ?_
     rintro c₁ hI₁ - - rfl
-    refine (allocOne_irs hI₁ (by simp only; rw [h3 _ n1, k1]) (by simp only; omega)).mono le_rfl ?_
+    refine (allocOne_irs hI₁ (by grind) (by grind)).mono le_rfl ?_
     rintro c'' rfl
-    simp only [I, upd_same]
-    refine ⟨⟨by omega, by omega, fun r hr => ?_, fun x hx1 hx2 => ?_, fun x hx => ?_⟩, by omega⟩
-    · rw [upd_other _ _ _ hr, h3 r hr]
-    · rw [h3 _ n0, k0]
-      by_cases hx : x = c'.nreg ALLOC
-      · rw [hx, upd_same]
-      · rw [upd_other _ _ _ hx]; exact h4 x hx1 (by omega)
-    · rw [upd_other _ _ _ (by omega)]; exact h5 x hx
+    simp [I]
+    grind
 
 /-- The allocation loop. -/
 theorem allocLoop_irs (hI : IInv W c₀ c) (hK : Consts c) {U : ℕ} (hU : c.nreg pU = U)
@@ -141,9 +135,9 @@ theorem allocLoop_irs (hI : IInv W c₀ c) (hK : Consts c) {U : ℕ} (hU : c.nre
   · intro c' hI' hc hlt hroom'
     rw [hpU c' hc] at hlt
     obtain ⟨h1, h2, h3, h4⟩ := hc
-    refine (allocOne_irs hI' (by rw [h3 _ n1, k1]) (by omega)).mono le_rfl ?_
+    refine (allocOne_irs hI' (by grind) (by omega)).mono le_rfl ?_
     rintro c'' rfl
-    simp only [I, upd_same]
+    simp [I]
     refine ⟨⟨by omega, by omega, fun r hr => ?_, h4⟩, by omega⟩
     rw [upd_other _ _ _ hr, h3 r hr]
 
@@ -153,7 +147,7 @@ theorem prepHead_irs (hI : IInv W c₀ c) {K₁ K₂ : ℕ} (h2 : c.nmem (c.nreg
     IRS P W c₀ (block prepHead) c 9 (fun c' => c'.nreg pK2 = K₂ ∧ c'.nreg pK1 = K₁ ∧
       c'.nreg pT = c.nreg ALLOC + 6 * K₂ ∧
       (∀ r, r ≠ pK2 → r ≠ pK1 → r ≠ pT → c'.nreg r = c.nreg r) ∧ c'.nmem = c.nmem) := by
-  simp only [sw, ALLOC] at h1 h2 hroom
+  simp [sw, ALLOC] at h1 h2 hroom
   refine (IRS.block prepHead hI ?_).mono le_rfl ?_
   · simp [prepHead, okB, okI, regI, upd, pK2, pK1, pT, sw, ALLOC, IScr, h2]
     omega
@@ -169,25 +163,20 @@ theorem prepMid_irs (hI : IInv W c₀ c) (hK : Consts c) {K₁ K₂ : ℕ} (h1 :
     IRS P W c₀ (block prepMid) c 14 (fun c' => c'.nreg lB = c.nreg ALLOC ∧ c'.nreg lC = 0 ∧
       c'.nreg pU = c.nreg ALLOC + 112 * (K₁ + K₂ + 1) ∧
       (∀ r, r ≠ lB → r ≠ lC → (r < pS ∨ pU < r) → c'.nreg r = c.nreg r) ∧ c'.nmem = c.nmem) := by
-  have k0 : c.nreg K0 = 0 := hK.1
-  have k1 : c.nreg K1 = 1 := hK.2.1
-  simp only [K0, K1, sw, ALLOC, pK1, pK2] at h1 h2 hroom k0 k1
+  have k0 := hK.1
+  have k1 := hK.2.1
+  simp [K0, K1, sw, ALLOC, pK1, pK2] at h1 h2 hroom k0 k1
   refine (IRS.block prepMid hI ?_).mono le_rfl ?_
   · simp [prepMid, okB, okI, regI, upd, pK2, pK1, pS, p2, p4, p8, p16, p32, p64, pU, lB, lC, sw,
       ALLOC, IScr, K0, K1, h1, h2, k1]
     omega
-  · rintro c' rfl
-    simp [prepMid, regB, regI, upd, pK2, pK1, pS, p2, p4, p8, p16, p32, p64, pU, lB, lC, sw,
-      ALLOC, K0, K1, h1, h2, k0, k1]
-    refine ⟨by omega, ?_⟩
-    intro r ha hb hc
-    split_ifs <;> first | rfl | omega
+  · simp [prepMid, pK2, pK1, pS, p2, p4, p8, p16, p32, p64, pU, lB, lC, sw, ALLOC, K0, K1, h1, h2, k0, k1, regB, regI, upd]; grind
 
 theorem nw₁' {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx} {Ok : Polygon → Model → Prop}
     {J : Merge.Junction} {N₁ N₂ : NF} (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂)
     (hI : IInv W c₀ c) : NFWithin c.nmem (c.nreg (sw 3)) (c.nreg ALLOC) N₁ := by
-  rw [hI.hin _ (by unfold IFix sw; omega)]
-  exact (E.hNW₁.transport (fun a ha => hI.hm a ha)).mono hI.hA
+  rw [hI.hin _]
+  exact (E.hNW₁.transport hI.hm).mono hI.hA
 
 /-- **Task P: the preparation.** -/
 theorem prepTask : PrepTask := by
@@ -214,8 +203,8 @@ theorem prepTask : PrepTask := by
   rintro c₂ hI₂ - - ⟨z1, z2, z3, z4⟩
   rw [e1A] at z3 z4
   have hK₂' : Consts c₂ := E.hK.fix hI₂
-  have nk1 : pK1 ≠ ALLOC := by unfold pK1 ALLOC sw; omega
-  have nk2 : pK2 ≠ ALLOC := by unfold pK2 ALLOC sw; omega
+  have nk1 : pK1 ≠ ALLOC := by grind
+  have nk2 : pK2 ≠ ALLOC := by grind
   refine IRS.seq (prepMid_irs hI₂ hK₂' (by rw [z2 _ nk1, a1]) (by rw [z2 _ nk2, a2])
     (by rw [z1]; omega)) ?_
   rintro c₃ hI₃ - - ⟨m1, m2, m3, m4, m5⟩

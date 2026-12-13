@@ -42,14 +42,13 @@ theorem OutSt.congr {E : BEnv} {c c' : Config} {T : List (ℕ × (ℕ × ℕ × 
   obtain ⟨a1, a2, a3, a4, a5, a6, a7⟩ := h
   have hBK : E.BK = E.B₂ + 6 * E.P.n := rfl
   refine ⟨?_, ?_, ?_, ?_, fun hK => ?_, fun hK q hq => ?_, fun a ha => ?_⟩
-  · rw [hr _ le_rfl (by norm_num)]; exact a1
-  · rw [hr _ (by norm_num) (by norm_num)]; exact a2
-  · rw [hr _ (by norm_num) le_rfl]; exact a3
+  · simp_all
+  · simp_all
+  · simp_all
   · refine Gran.ChordListAt.congr a4 fun a h1 h2 => hm a ?_
     rw [List.length_map] at h2; omega
-  · exact bktOK_congr (a5 hK) fun q hq => hm _ (by rw [hBK]; omega)
-  · rw [hm _ (by rw [hBK]; omega)]; exact a6 hK q hq
-  · rw [hm a (by omega)]; exact a7 a ha
+  · exact bktOK_congr (a5 hK) fun q hq => hm _ (by omega)
+  all_goals grind
 
 /-- **At most `2 n` new chords.** -/
 theorem newLB_len {E : BEnv} (hE : BGood E) : (newLB E.li E.Q E.L E.E).length ≤ 2 * E.P.n := by
@@ -64,7 +63,7 @@ theorem newLB_len {E : BEnv} (hE : BGood E) : (newLB E.li E.Q E.L E.E).length �
   · intro x hx
     rw [newLB_eq_flatMap] at hx
     obtain ⟨r, hr, hxr⟩ := List.mem_flatMap.1 hx
-    have hr' : r < E.K + 1 := List.mem_range.1 hr
+    have hr' := List.mem_range.1 hr
     obtain ⟨S, R, hFam, hR⟩ := hE.regOK hr'
     exact (regList_sound hE.hQ hE.hDH hE.hli hFam hR (hE.pts_lt hr') hxr).1
 
@@ -98,7 +97,6 @@ theorem rf21 {A₀ : ℕ} {c c' : Config} {k : ℕ} (h : Frame {bDownDrv} c c' k
     (hA : A₀ ≤ c.nreg ALLOC) : Restore.RF DrvR.drvBands A₀ c c' k :=
   (Restore.RF.of_frame h hA).mono (Finset.singleton_subset_iff.2 DrvR.bDownDrv_mem_drvBands) le_rfl
 
-set_option maxHeartbeats 16000000 in
 /-- **One region of the region loop.** -/
 theorem regB_exec {sH sE : Stmt} {κH κE : ℕ} (hH : HostOK sH κH) (hX : ExpOK sE κE)
     {E : BEnv} (hE : BGood E) {r : ℕ} (hr : r < E.K + 1) (c : Config) (S : RSt E r c)
@@ -123,12 +121,12 @@ theorem regB_exec {sH sE : Stmt} {κH κE : ℕ} (hH : HostOK sH κH) (hX : ExpO
   have hRP2 : E.RP r - 2 = E.m₀ (E.H + 5) + 5 * r := by unfold BEnv.RP; omega
   have hRP1 : E.RP r - 1 = E.m₀ (E.H + 5) + 5 * r + 1 := by unfold BEnv.RP; omega
   obtain ⟨c₁, k₁, e₁, hk₁, v34, v33, f₁⟩ := rdS_exec (P := E.P) c S.wb S.p31 R.d16 R.K
-    (by unfold BEnv.RP; omega) R.c0 R.c1 R.c2
+    (by omega) R.c0 R.c1 R.c2
     (by rw [hRP1, O.low _ (by omega)]; unfold BEnv.LP at hLP; omega)
   rw [hRP2, O.low _ (by omega)] at v34
   rw [hRP1, O.low _ (by omega)] at v33
   have g₁ : ∀ q, (q < 212032 ∨ 212034 < q) → c₁.nreg q = c.nreg q := fun q h =>
-    f₁.1 q (by simp only [decide_eq_false_iff_not]; omega)
+    f₁.1 q (by simp; omega)
   have hnR : c₁.nreg 212034 = E.nRg r := by
     rw [v34]; unfold BEnv.nRg
     split_ifs
@@ -140,15 +138,15 @@ theorem regB_exec {sH sE : Stmt} {κH κE : ℕ} (hH : HostOK sH κH) (hX : ExpO
   -- 2. the host
   obtain ⟨c₂, k₂, H, e₂, hk₂, hHA, hwf, h21, h16, hpts, hHB1, hHB2, keep₂, F₂⟩ :=
     hostS_exec hH hE hr c₁ e₁.wb_right R₁ (by rw [g₁ _ (by omega)]; exact S.r14)
-      (fun a ha => by rw [f₁.2.2.1]; exact O.low a ha) (by rw [A₁]; omega)
-      (by rw [A₁]; omega)
+      (fun a ha => by rw [f₁.2.2.1]; exact O.low a ha) (by omega)
+      (by omega)
   have hNPl : (E.pts r).length = (H.pts E.P.n).length := by rw [hpts, wlist_length]
   have hHl := host_len_le E.P.n H
   have K2 : ∀ q, (q < 215000 ∨ 216000 ≤ q) → q ≠ 212016 → q ≠ 212021 → q ≠ 212022 →
       q ≠ 212032 → q ≠ 212035 → q ≠ ALLOC → c₂.nreg q = c₁.nreg q := by
     intro q h1 a b d e f g
     by_cases hb : bandOf q = bDownDrv
-    · exact keep₂ q hb h1 a b d e f
+    · simp_all
     · exact F₂.1 q (by simpa using hb) g
   have A₂ : c₂.nreg ALLOC ≤ c₁.nreg ALLOC + k₂ := F₂.2.2.2.2.2.2
   have A₂' : c₁.nreg ALLOC ≤ c₂.nreg ALLOC := F₂.2.2.2.2.2.1
@@ -162,7 +160,7 @@ theorem regB_exec {sH sE : Stmt} {κH κE : ℕ} (hH : HostOK sH κH) (hX : ExpO
       (by norm_num) (by norm_num) (by unfold ALLOC; norm_num), R₁.c0])
     (by rw [g₃ _ (by unfold ALLOC; norm_num)]; omega)
   have g₄ : ∀ q, q ≠ 212015 → q ≠ 212035 → q ≠ 9999 → c₄.nreg q = c₃.nreg q := fun q a b d =>
-    f₄.1 q (by simp [a, b, d])
+    f₄.1 q (by grind)
   set PA := c₃.nreg ALLOC with hPAd
   have hPA2 : PA = c₂.nreg ALLOC := g₃ _ (by unfold ALLOC; norm_num)
   -- the registers kept from `c₁` to `c₄`
@@ -188,28 +186,27 @@ theorem regB_exec {sH sE : Stmt} {κH κE : ℕ} (hH : HostOK sH κH) (hX : ExpO
       (by norm_num) (by norm_num) (by norm_num) (by norm_num)]; exact R₁.c2)
     (by rw [g₄ _ (by norm_num) (by norm_num) (by norm_num), g₃ _ (by norm_num), v15, hPA2]
         exact hHB2)
-    (by rw [v15]; omega)
+    (by omega)
   have g₅ : ∀ q, (q < 212023 ∨ 212031 < q) → c₅.nreg q = c₄.nreg q := fun q h =>
-    FM₅.1 q (by simp only [decide_eq_false_iff_not]; omega)
+    FM₅.1 q (by simp; omega)
   have K5 : ∀ q, (FixB q ∨ q = 216031 ∨ q = 212033 ∨ q = 212034 ∨ q = 212013 ∨ q = 216006 ∨
       q = 212014 ∨ (216020 ≤ q ∧ q ≤ 216022)) → c₅.nreg q = c₁.nreg q := fun q hq => by
     unfold FixB at hq
     rw [g₅ q (by omega), K4 q (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by omega) (by omega)]
   have A₄ : c₄.nreg ALLOC = PA + 3 * (H.pts E.P.n).length := vA₄
-  have A₅ : c₅.nreg ALLOC = c₄.nreg ALLOC := g₅ _ (by unfold ALLOC; omega)
+  have A₅ : c₅.nreg ALLOC = c₄.nreg ALLOC := g₅ _ (by grind)
   have hmem5 : ∀ a, a < c.nreg ALLOC → c₅.nmem a = c.nmem a := fun a ha => by
-    rw [hm₅ a (Or.inl (by rw [v15]; omega)), f₄.2.2.1, f₃.2.2.1, F₂.2.2.1 a (by rw [A₁]; exact ha),
+    rw [hm₅ a (Or.inl (by omega)), f₄.2.2.1, f₃.2.2.1, F₂.2.2.1 a (by omega),
       f₁.2.2.1]
   have S₅ : PtSt E r PA c₅ (E.TL r) := by
     refine ⟨e₅.wb_right, R₁.congr fun q hq => K5 q (Or.inl hq), ?_, fun hK => ?_, ?_, ?_, ?_,
       ?_, by omega, by rw [hNPl]; omega, ?_⟩
     · rw [K5 _ (by simp), g₁ _ (by omega)]; exact S.p31
-    · rw [K5 _ (by simp)]; exact hlp
-    · rw [K5 _ (by simp)]; exact hnR
-    · rw [g₅ _ (by omega)]; exact v15
-    · rw [g₅ _ (by omega), g₄ _ (by norm_num) (by norm_num) (by norm_num), g₃ _ (by norm_num),
-        h16, hNPl]
+    · simp_all
+    · simp_all
+    · simp_all
+    · simp_all
     · intro k hk
       rw [hNPl] at hk
       have := harr k (by rw [wlist_length]; exact hk)
@@ -230,16 +227,16 @@ theorem regB_exec {sH sE : Stmt} {κH κE : ℕ} (hH : HostOK sH κH) (hX : ExpO
   have r06 : c₆.nreg 216006 = 5 := by
     rw [g₆ _ (by decide), K5 _ (by simp), g₁ _ (by omega)]; exact S.c6
   obtain ⟨c₇, k₇, e₇, hk₇, u14, u31, f₇⟩ := incS_exec (P := E.P) c₆ S₆.wb r14 r31 S₆.regs.c0 r06
-    (by omega) (by unfold BEnv.RP; omega)
+    (by omega) (by omega)
   have g₇ : ∀ q, q ≠ 212014 → q ≠ 216031 → c₇.nreg q = c₆.nreg q := fun q a b =>
-    f₇.1 q (by simp [a, b])
+    f₇.1 q (by grind)
   have ex : Exec E.P E.W (regB sH sE) c c₇ (k₁ + (k₂ + (k₃ + (k₄ + (k₅ + (k₆ + k₇)))))) :=
     .seq e₁ (.seq e₂ (.seq e₃ (.seq e₄ (.seq e₅ (.seq e₆ e₇)))))
   -- the allocator
   have A₆ : c₆.nreg ALLOC = c₅.nreg ALLOC := g₆ _ (by decide)
-  have A₇ : c₇.nreg ALLOC = c₆.nreg ALLOC := g₇ _ (by unfold ALLOC; omega) (by unfold ALLOC; omega)
+  have A₇ : c₇.nreg ALLOC = c₆.nreg ALLOC := g₇ _ (by grind) (by grind)
   -- the cost
-  have hNS : (H.pts E.P.n).length ≤ E.S₀ := by rw [← hNPl]; exact hS₀
+  have hNS : (H.pts E.P.n).length ≤ E.S₀ := by omega
   have hk₅' : k₅ ≤ κE * (2 * E.S₀ + 1) := hk₅.trans (Nat.mul_le_mul_left _ (by omega))
   have hk₆' : k₆ ≤ (ptK E.Cm + 2) * E.S₀ + 3 :=
     hk₆.trans (by have := Nat.mul_le_mul_left (ptK E.Cm + 2) hS₀; omega)
@@ -248,18 +245,18 @@ theorem regB_exec {sH sE : Stmt} {κH κE : ℕ} (hH : HostOK sH κH) (hX : ExpO
     unfold regK; omega
   -- the frame
   have RF₁ : Restore.RF DrvR.drvBands E.B₂ c c₁ k₁ :=
-    DrvD.rf_of_frameB (inDrv_of fun q h => by simp only [decide_eq_true_eq] at h; omega) f₁
+    DrvD.rf_of_frameB (inDrv_of fun q h => by simp at h; omega) f₁
   have RF₂ : Restore.RF DrvR.drvBands E.B₂ c₁ c₂ k₂ := rf21 F₂ (by rw [A₁]; omega)
   have RF₃ : Restore.RF DrvR.drvBands E.B₂ c₂ c₃ k₃ :=
-    DrvD.rf_of_frameB (inDrv_of fun q h => by simp only [decide_eq_true_eq] at h; omega) f₃
+    DrvD.rf_of_frameB (inDrv_of fun q h => by simp at h; omega) f₃
   have RF₄ : Restore.RF DrvR.drvBands E.B₂ c₃ c₄ k₄ := rf21 F₄ (by omega)
   have RF₅ : Restore.RF DrvR.drvBands E.B₂ c₄ c₅ k₅ :=
-    DrvD.rf_of_frameM (inDrv_of fun q h => by simp only [decide_eq_true_eq] at h; omega) FM₅
+    DrvD.rf_of_frameM (inDrv_of fun q h => by simp at h; omega) FM₅
       (fun a ha => hm₅ a (Or.inl (by rw [v15]; omega)))
   have RF₆ : Restore.RF DrvR.drvBands E.B₂ c₅ c₆ k₆ :=
     DrvD.rf_of_frameM inDrv_pt FM₆ (fun a ha => hm₆ a (Or.inl ha))
   have RF₇ : Restore.RF DrvR.drvBands E.B₂ c₆ c₇ k₇ :=
-    DrvD.rf_of_frameB (inDrv_of fun q h => by simp only [decide_eq_true_eq] at h; omega) f₇
+    DrvD.rf_of_frameB (inDrv_of fun q h => by simp at h; omega) f₇
   have RF := RF₁.trans (RF₂.trans (RF₃.trans (RF₄.trans (RF₅.trans (RF₆.trans RF₇)))))
   -- registers kept
   have keep : ∀ q, (FixB q ∨ q = 212013 ∨ q = 216006) → c₇.nreg q = c.nreg q := fun q hq => by
@@ -305,24 +302,7 @@ theorem regK_le (E : BEnv) (κH κE : ℕ) :
   unfold regK κR
   have h1 := ptK_le E.Cm
   have h2 : (ptK E.Cm + 8) * E.S₀ ≤ ptA * (E.Cm + 1) * E.S₀ := Nat.mul_le_mul_right _ h1
-  set X := E.S₀ + 1 with hXd
-  set Y := E.Cm + 1 with hYd
-  have hY : 1 ≤ Y := by omega
-  have e1 : κH ≤ κH * X * Y := by
-    calc κH = κH * 1 * 1 := by ring
-      _ ≤ κH * X * Y := Nat.mul_le_mul (Nat.mul_le_mul_left _ (by omega)) hY
-  have e2 : κE * (2 * E.S₀ + 1) ≤ 3 * κE * X * Y := by
-    calc κE * (2 * E.S₀ + 1) ≤ 3 * κE * X * 1 := by rw [hXd]; nlinarith
-      _ ≤ 3 * κE * X * Y := Nat.mul_le_mul_left _ hY
-  have e3 : ptA * Y * E.S₀ ≤ ptA * X * Y := by
-    calc ptA * Y * E.S₀ ≤ ptA * Y * X := Nat.mul_le_mul_left _ (by omega)
-      _ = ptA * X * Y := by ring
-  have e4 : 50 ≤ 50 * X * Y := by
-    calc 50 = 50 * 1 * 1 := by ring
-      _ ≤ 50 * X * Y := Nat.mul_le_mul (Nat.mul_le_mul_left _ (by omega)) hY
-  have e5 : (κH + 3 * κE + ptA + 50) * X * Y = κH * X * Y + 3 * κE * X * Y + ptA * X * Y +
-      50 * X * Y := by ring
-  omega
+  grind
 
 /-- **One region of the region loop meets its contract.** -/
 theorem regStep {sH sE : Stmt} {κH κE : ℕ} (hH : HostOK sH κH) (hX : ExpOK sE κE) :
@@ -330,7 +310,7 @@ theorem regStep {sH sE : Stmt} {κH κE : ℕ} (hH : HostOK sH κH) (hX : ExpOK 
   intro E hE r c hr S hroom
   have hle := regK_le E κH κE
   obtain ⟨c', k, ex, hk, S', RF, keep⟩ := regB_exec hH hX hE hr c S (by omega)
-  exact ⟨c', k, ex, hk.trans hle, S', RF, keep⟩
+  grind
 
 /-- **The region step**, from the host RAM and the expansion. -/
 theorem regStepSpec_of (hHR : DrvR.HostRamSpec) (hEx : ExpSpec) :

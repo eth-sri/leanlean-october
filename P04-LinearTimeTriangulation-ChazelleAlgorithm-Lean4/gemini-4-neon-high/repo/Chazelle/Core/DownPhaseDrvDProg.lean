@@ -162,19 +162,15 @@ theorem wr_ldArc : wr BldArc ldArc = true := by decide
 theorem wr_decS : wr (fun r => decide (r = 216053)) decS = true := by decide
 
 theorem bldArc_scan (r : ℕ) (h : BldArc r = true) : Bscan r = true := by
-  simp only [BldArc, Bscan, Bool.or_eq_true, decide_eq_true_eq] at h ⊢; omega
+  simp [BldArc, Bscan] at h ⊢; omega
 
-theorem b53_scan (r : ℕ) (h : decide (r = 216053) = true) : Bscan r = true := by
-  simp only [Bscan, Bool.or_eq_true, decide_eq_true_eq] at h ⊢; omega
+theorem b53_scan (r : ℕ) (h : decide (r = 216053) = true) : Bscan r = true := by simp [Bscan]; grind
 
 theorem bhalf_scan {dd dst : ℕ} (hdd : 42100 ≤ dd ∧ dd < 42110) (hdst : 42100 ≤ dst ∧ dst < 42110)
     (r : ℕ) (h : BuildRam.BhalfS dd dst r = true) : Bscan r = true := by
-  simp only [BuildRam.BhalfS, Bool.or_eq_true, decide_eq_true_eq] at h
-  simp only [Bscan, Bool.or_eq_true, decide_eq_true_eq]
-  rcases h with (h | h) | h
-  · exact Or.inr h
-  · subst h; exact Or.inl (Or.inr hdd)
-  · subst h; exact Or.inl (Or.inr hdst)
+  simp [BuildRam.BhalfS] at h
+  simp [Bscan]
+  grind
 
 end
 

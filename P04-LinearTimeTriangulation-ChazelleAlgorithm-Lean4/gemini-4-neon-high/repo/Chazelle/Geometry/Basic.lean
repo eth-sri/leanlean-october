@@ -59,8 +59,7 @@ def lerp (a b : Point) (t : ℝ) : Point := (a.1 + t * (b.1 - a.1), a.2 + t * (b
 @[simp] theorem lerp_snd (a b : Point) (t : ℝ) : (lerp a b t).2 = a.2 + t * (b.2 - a.2) := rfl
 
 /-- `lerp a b t = a + t • (b - a)` as vectors. -/
-theorem lerp_eq_add_smul (a b : Point) (t : ℝ) : lerp a b t = a + t • (b - a) := by
-  ext <;> simp [lerp]
+theorem lerp_eq_add_smul (a b : Point) (t : ℝ) : lerp a b t = a + t • (b - a) := by rfl
 
 /-- `lerp a b t = (1 - t) • a + t • b` as vectors. -/
 theorem lerp_eq_smul_add_smul (a b : Point) (t : ℝ) : lerp a b t = (1 - t) • a + t • b := by
@@ -86,16 +85,7 @@ theorem lerp_injective {a b : Point} (hab : a ≠ b) : Function.Injective (lerp 
   rw [point_ext_iff] at hst
   simp only [lerp_fst, lerp_snd] at hst
   by_contra hne
-  apply hab
-  apply point_ext
-  · have : (s - t) * (b.1 - a.1) = 0 := by linear_combination hst.1
-    rcases mul_eq_zero.1 this with h | h
-    · exact absurd (sub_eq_zero.1 h) hne
-    · linarith
-  · have : (s - t) * (b.2 - a.2) = 0 := by linear_combination hst.2
-    rcases mul_eq_zero.1 this with h | h
-    · exact absurd (sub_eq_zero.1 h) hne
-    · linarith
+  grind
 
 /-! ### The specification's segment is Mathlib's segment -/
 

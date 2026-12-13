@@ -30,7 +30,7 @@ theorem div_succ_eq {a k : ℕ} (hk : 0 < k) (h : a % k ≠ k - 1) : (a + 1) / k
   apply Nat.succ_div_of_not_dvd
   rw [Nat.dvd_iff_mod_eq_zero, Nat.add_mod]
   have := Nat.mod_lt a hk
-  have hk1 : k ≠ 1 := by rintro rfl; exact h (Nat.mod_one a)
+  have hk1 : k ≠ 1 := by omega
   rw [Nat.one_mod_eq_one.mpr hk1, Nat.mod_eq_of_lt (by omega)]
   omega
 
@@ -44,7 +44,6 @@ theorem div_eq_of_adj {a b k : ℕ} (hk : 0 < k) (h1 : b ≤ a + 1) (h2 : a ≤ 
 
 variable {W : ℕ}
 
-set_option maxHeartbeats 8000000 in
 /-- **The initial driver invariant.** -/
 theorem dinv_init {g : GV} {F : Type} [Fintype F] [DecidableEq F]
     {M : CombMap (Fin g.μ) F (Fin g.N)} {T : SpanTree M} {a : F → Fin g.N}
@@ -117,14 +116,14 @@ theorem dinv_init {g : GV} {F : Type} [Fintype F] [DecidableEq F]
     · rintro ⟨-, h, h'⟩; omega
     · intro h; exact ⟨hv, hv, by omega⟩
   have hHμ : ∀ v ∈ Hset T cs g.k', v < g.μ := fun v h => by
-    simp only [Hset, Finset.mem_filter, Finset.mem_range] at h; exact h.1
+    simp [Hset, Finset.mem_filter, Finset.mem_range] at h; exact h.1
   have hslab : ∀ v w, v < g.μ → w < g.μ → bo v < g.μ → bo v = bo w →
       slabN T cs g.k' v = slabN T cs g.k' w := fun v w hv hw hb he => by
     have hb' := hb; rw [he] at hb'
     have e1 := hbo_eq v hv; have e2 := hbo_eq w hw
     rw [ite_eq_left ((hbo_lt v hv).mp hb)] at e1
     rw [ite_eq_left ((hbo_lt w hw).mp hb')] at e2
-    simp only [slabN, dite_eq_left hv, dite_eq_left hw]
+    simp [slabN, dite_eq_left hv, dite_eq_left hw]
     rw [← e1, ← e2, he]
   have hedge : ∀ x y, AdjN M x y → x ∉ Hset T cs g.k' → y ∉ Hset T cs g.k' →
       x < g.μ ∧ y < g.μ ∧ bo x = bo y := fun x y hxy hx hy => by

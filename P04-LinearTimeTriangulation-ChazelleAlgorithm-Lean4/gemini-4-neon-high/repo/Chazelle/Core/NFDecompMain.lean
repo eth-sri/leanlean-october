@@ -37,13 +37,13 @@ theorem allocS_exec' {c : Config} (hw : WordsBounded W c) (h1 : c.nreg 60011 = 1
       d.rmem = c.rmem ∧ d.output = c.output)
     (fun d => 3 * (c.nreg 60086 - d.nreg 9999)) (fun d => d.nreg 9999) (fun d h => h.1)
     (fun d ⟨hwd, hled, hrd, hmd, hrrd, hrmd, hod⟩ ht => by
-      have h1d : d.nreg 60011 = 1 := by rw [hrd _ (by decide)]; exact h1
+      have h1d : d.nreg 60011 = 1 := by simp_all
       have h86 : d.nreg 60086 = c.nreg 60086 := hrd _ (by decide)
       rw [h86] at ht
-      refine spec_instr (Exec.addN hwd _ _ _ (by rw [h1d]; omega)) fun hw2 => ?_
+      refine spec_instr (Exec.addN hwd _ _ _ (by omega)) fun hw2 => ?_
       refine ⟨⟨hw2, by config_simp; omega, fun r hr => ?_, hmd, hrrd, hrmd, hod⟩, ?_, ?_⟩
-      · config_simp; rw [Machine.upd_other _ _ _ hr]; exact hrd r hr
-      · config_simp; rw [h1d]; omega
+      · simp_all
+      · config_omega
       · config_simp; omega)
     ⟨hw, hle, fun _ _ => rfl, rfl, rfl, rfl, rfl⟩
   have h86 : c'.nreg 60086 = c.nreg 60086 := hr _ (by decide)
@@ -87,9 +87,7 @@ theorem decomp_cost (D K : ℕ) (hD : K = 0 ∨ 1 ≤ D) :
     · subst h0; rw [rounds_zero]; exact Nat.zero_le _
     · exact (rounds_le h1 K).trans (Nat.mul_le_mul_left _ (clog_succ_le K))
   set X := K * (L + 1) + 1 with hX
-  have hX1 : K + 1 ≤ X := by
-    have : K ≤ K * (L + 1) := Nat.le_mul_of_pos_right _ (by omega)
-    omega
+  have hX1 : K + 1 ≤ X := by grind
   have hX2 : (K + 1) * (L + 1) ≤ 2 * X := by
     rcases Nat.eq_zero_or_pos K with h0 | hpos
     · subst h0
@@ -97,9 +95,7 @@ theorem decomp_cost (D K : ℕ) (hD : K = 0 ∨ 1 ≤ D) :
       rw [this, hX]; simp
     · have : L + 1 ≤ K * (L + 1) := Nat.le_mul_of_pos_left _ hpos
       rw [Nat.add_mul, Nat.one_mul, hX]; omega
-  have hR1 : rounds D K + 1 ≤ (D + 1) * (L + 1) := by
-    have : D * (L + 1) + 1 ≤ (D + 1) * (L + 1) := by rw [Nat.add_mul]; omega
-    omega
+  have hR1 : rounds D K + 1 ≤ (D + 1) * (L + 1) := by linarith
   set Y := (D + 1) * X with hY
   have hXY : X ≤ Y := Nat.le_mul_of_pos_left _ (by omega)
   have e1 : (175 * (K + 1) + 45) * (rounds D K + 1) ≤ 440 * Y := by
@@ -108,9 +104,7 @@ theorem decomp_cost (D K : ℕ) (hD : K = 0 ∨ 1 ≤ D) :
       _ = 220 * (D + 1) * ((K + 1) * (L + 1)) := by ring
       _ ≤ 220 * (D + 1) * (2 * X) := Nat.mul_le_mul_left _ hX2
       _ = 440 * Y := by rw [hY]; ring
-  have e2 : (42 * D + 16) * (K + 1) ≤ 58 * Y := by
-    calc (42 * D + 16) * (K + 1) ≤ (58 * (D + 1)) * X := Nat.mul_le_mul (by omega) hX1
-      _ = 58 * Y := by rw [hY]; ring
+  have e2 : (42 * D + 16) * (K + 1) ≤ 58 * Y := by grind
   have e4 : 1000 * (D + 1) * X = 1000 * Y := by rw [hY]; ring
   rw [e4]
   constructor <;> omega
@@ -149,12 +143,12 @@ theorem decomp_run {c : Config} (hw : WordsBounded W c) {B D : ℕ} {N₀ : NF}
       (by omega) (by omega)
   -- allocation
   obtain ⟨c2, k2, e2, hk2, hA2, hlb2, hregs2, hm2, hrr2, hrm2, ho2⟩ :=
-    allocS_exec' (P := P) e1.wb_right hR1.one (by rw [h86, hA1]; omega)
+    allocS_exec' e1.wb_right hR1.one (by omega)
   have hR2 : DRegs A R K (c.nmem (B + 3)) (c.nmem (B + 5)) (c.nmem (B + 7)) c2 :=
     hR1.of_regs fun r _ hr => hregs2 r hr
   -- initialisation
   obtain ⟨c3, k3, e3, hk3, hw3, hf3, hv3, hord3, h13, h15⟩ :=
-    initS_exec (P := P) e2.wb_right hR2 (by omega) (by omega)
+    initS_exec e2.wb_right hR2 (by omega) (by omega)
   have hR3 := hR2.frame hf3
   have hm3 : ∀ a, a < A → c3.nmem a = c.nmem a := fun a ha => by
     rw [hf3.2.2.2.2 a (Or.inl (by omega)), hm2, hm1]
@@ -163,7 +157,7 @@ theorem decomp_run {c : Config} (hw : WordsBounded W c) {B D : ℕ} {N₀ : NF}
       (N₀.chord i).up ≠ (N₀.chord i).dn :=
     fun i hi => ⟨(hRT.ends_lt i hi).1, (hRT.ends_lt i hi).2, hRT.ends_ne i hi⟩
   obtain ⟨c4, k4, e4, hk4, hw4, hf4, hfix4, st, hbinv, henc⟩ :=
-    bfsS_exec (P := P) hw3 hR3 (by omega) ((inEnv_of hNW).transport hm3) hends hRT.lists hKR
+    bfsS_exec hw3 hR3 (by omega) ((inEnv_of hNW).transport hm3) hends hRT.lists hKR
       hRT.deg (fun j hj => (hv3 j hj).1) hord3
   have hR4 := hR3.frame hf4
   obtain ⟨hroot, hchst, hisdnst⟩ := bfs_rooted hends hRT.lists hcount
@@ -194,7 +188,7 @@ theorem decomp_run {c : Config} (hw : WordsBounded W c) {B D : ℕ} {N₀ : NF}
     fun f j hf hb hj => hfix4 f hf hb j hj
   -- the rounds
   obtain ⟨c5, k5, e5, hk5, hw5, hf5, hst5, jj, gc, cr, hI, hna⟩ :=
-    roundsS_exec (P := P) hw4 hR4 (by omega) hRo hch hdeg (fun _ _ _ _ => rfl)
+    roundsS_exec hw4 hR4 (by omega) hRo hch hdeg (fun _ _ _ _ => rfl)
       (fun u hu => by rw [fx 7 u (by norm_num) (by unfold BFields; omega) hu]; exact (hv3 u hu).2.1)
       (fun u hu => by rw [fx 11 u (by norm_num) (by unfold BFields; omega) hu]; exact (hv3 u hu).2.2.1)
       (fun u hu => by rw [fx 12 u (by norm_num) (by unfold BFields; omega) hu]; exact (hv3 u hu).2.2.2)
@@ -202,14 +196,14 @@ theorem decomp_run {c : Config} (hw : WordsBounded W c) {B D : ℕ} {N₀ : NF}
       (by rw [fx 15 0 (by norm_num) (by unfold BFields; omega) (by omega)]; exact h15)
   have hR5 := hR4.frame hf5
   -- the node table and the header
-  obtain ⟨c6, k6, e6, hk6, hw6, hf6, hv6⟩ := fcS_exec (P := P) hw5 hR5 (by omega) hKR
+  obtain ⟨c6, k6, e6, hk6, hw6, hf6, hv6⟩ := fcS_exec hw5 hR5 (by omega) hKR
   have hR6 := hR5.frame hf6
   have hB6 : c6.nreg 60001 = B := by
     rw [hf6.1 _ (by unfold Prot; omega) (by decide), hf5.1 _ (by unfold Prot; omega) (by decide),
       hf4.1 _ (by unfold Prot; omega) (by decide), hf3.1 _ (by unfold Prot; omega) (by decide),
       hregs2 _ (by decide), hregs1 _ (Or.inl (by norm_num)) (by decide), hB]
   obtain ⟨c7, k7, e7, hk7, h03, hregs7, hrr7, hrm7, ho7, x0, x1, x2, x3, x4, x5, x6, x7, x8, x9,
-    x10, x11, xo⟩ := hdrS_exec (P := P) hw6 hR6 hB6 hB9 (by omega)
+    x10, x11, xo⟩ := hdrS_exec hw6 hR6 hB6 hB9 (by omega)
   -- registers and memory through the stages
   have h86' : c1.nreg 60086 = A + 12 + 19 * R + 3 * K := h86
   have hAl2 : c2.nreg ALLOC = A + 12 + 19 * R + 3 * K := by rw [hA2, h86']
@@ -218,7 +212,7 @@ theorem decomp_run {c : Config} (hw : WordsBounded W c) {B D : ℕ} {N₀ : NF}
     rw [nreg_of_noWr e7 w5, nreg_of_noWr e6 w4, nreg_of_noWr e5 w3, nreg_of_noWr e4 w2,
       nreg_of_noWr e3 w1]
     exact hAl2
-  have h24 : c6.nreg 60024 = c5.nreg 60024 := nreg_of_noWr e6 w6
+  have h24 := nreg_of_noWr e6 w6
   have M1' : ∀ a, a < A → c6.nmem a = c.nmem a := fun a ha => by
     rw [hv6 a, ite_eq_right (by omega), hf5.2.2.2.2 a (Or.inl (by omega)),
       hf4.2.2.2.2 a (Or.inl (by omega)), hm3 a ha]
@@ -249,7 +243,7 @@ theorem decomp_run {c : Config} (hw : WordsBounded W c) {B D : ℕ} {N₀ : NF}
     omega
   · refine ⟨fun r hr hra => ?_, fun r hr => ?_, fun a ha => M1 a ha, ?_, ?_, ?_, ?_⟩
     · have hb : r < 60000 ∨ 70000 ≤ r := by
-        simp only [Finset.mem_singleton, bandOf, bDecomp] at hr
+        simp [bandOf, bDecomp] at hr
         omega
       rw [hregs7 r (by omega) (by omega) (by omega) (by omega),
         hf6.1 r (by unfold Prot; omega) hra, hf5.1 r (by unfold Prot; omega) hra,
@@ -266,7 +260,7 @@ theorem decomp_run {c : Config} (hw : WordsBounded W c) {B D : ℕ} {N₀ : NF}
       omega
   · intro m' hm'
     rw [hAl7] at hm'
-    have hmB : NFAt m' B N₀ := hNW m' (fun a ha => (hm' a (by omega)).trans (M1 a ha))
+    have hmB := hNW m' (fun a ha => (hm' a (by omega)).trans (M1 a ha))
     have eqB : ∀ t, 1 ≤ t → t ≤ 7 → m' (A + t) = c.nmem (B + t) → m' (A + t) = m' (B + t) :=
       fun t _ _ h => by rw [h, hm' (B + t) (by omega), M1 _ (by omega)]
     have e3 := eqB 3 (by norm_num) (by norm_num) (by rw [hm' _ (by omega), x3, M1' _ (by omega)])
@@ -342,7 +336,7 @@ theorem decomp : DecompSpec := by
   obtain ⟨hc1, hc2⟩ := decomp_cost (rd c bDecomp 2) N₀.nChords (recTree_hD hRT)
   rw [hKc] at hroom
   obtain ⟨c', k, σ, e, hk, hF, h03, hNW', hdec⟩ := decomp_run (P := P) hw rfl hNW hRT
-    (by rw [hcount]; omega)
+    (by omega)
   refine ⟨c', k, e, ?_, ?_, hF⟩
   · rw [hKc]
     rw [hcount] at hk

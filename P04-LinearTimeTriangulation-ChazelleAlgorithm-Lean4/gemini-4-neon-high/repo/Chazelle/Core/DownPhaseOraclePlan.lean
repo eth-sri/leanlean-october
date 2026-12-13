@@ -37,9 +37,9 @@ variable {Q : Polygon}
 theorem oset_mod (W : Polygon) (g : ℕ) (x y : ℝ) : oset W (g % W.n) x y = oset W g x y := by
   ext z; constructor
   · rintro ⟨d, t, h0, h1, h2, h3, rfl⟩
-    exact ⟨d, t, h0, h1, h2, h3, by simp only [Nat.add_assoc, Nat.mod_add_mod]⟩
+    exact ⟨d, t, h0, h1, h2, h3, by simp [Nat.add_assoc, Nat.mod_add_mod]⟩
   · rintro ⟨d, t, h0, h1, h2, h3, rfl⟩
-    exact ⟨d, t, h0, h1, h2, h3, by simp only [Nat.add_assoc, Nat.mod_add_mod]⟩
+    exact ⟨d, t, h0, h1, h2, h3, by simp [Nat.add_assoc, Nat.mod_add_mod]⟩
 
 /-- **The points of a subarc lie on its chain.** -/
 theorem oset_sub_set {u L : ℕ} (hu : u < Q.n) (h1 : 1 ≤ L) (h2 : L + 1 ≤ Q.n) {x y : ℝ}
@@ -92,7 +92,7 @@ theorem mi_pos_bound {p h : ℕ} (hp : p < Q.n) (hpp : ProperPos (interiorModel 
   have ha := mi_wa hp
   have hb := mi_wb hp
   have i1 := iv_lt hp
-  have i2 := iv_lt (Q := Q) (p := (p + 1) % Q.n) (Nat.mod_lt _ hn)
+  have i2 := iv_lt (p := (p + 1) % Q.n) (Nat.mod_lt _ hn)
   unfold Model.pos
   simp only
   rw [ha, hb, lerp_fst, lerp_snd]
@@ -115,8 +115,7 @@ theorem param_nh {e h : ℕ} (he : e < Q.n) :
   split_ifs with hc
   · obtain ⟨h0, h1⟩ := hc
     obtain ⟨h', rfl⟩ : ∃ h', h = h' + 1 := ⟨h - 1, by omega⟩
-    simp only [Nat.add_sub_cancel] at h1
-    show (0 : ℝ) = _
+    simp at h1
     unfold Model.param
     simp only
     rw [mi_wa he, ← h1]
@@ -138,7 +137,7 @@ theorem param_pos_nh (hD : DistinctHeights Q) (hn : 2 ≤ Q.n) {e h : ℕ} (he :
   have hc : ¬ (h ≠ 0 ∧ h - 1 = iv Q e) := by
     intro hc; unfold nh at hnh; rw [ite_eq_left hc] at hnh; exact h0 hnh.symm
   obtain ⟨h', rfl⟩ : ∃ h', h = h' + 1 := ⟨h - 1, by omega⟩
-  have hne : h' ≠ iv Q e := fun hc' => hc ⟨h0, by simpa using hc'⟩
+  have hne : h' ≠ iv Q e := by omega
   rcases hp0.lt_or_eq with hlt | heq
   · exact hlt
   · exfalso
@@ -189,10 +188,7 @@ theorem arcWt_around {e₁ : ℕ} (he₁ : e₁ < Q.n) {x t₂ : ℝ} (hx : x < 
       ((interiorModel Q).counted p ↔ 0 ≤ p ∧ p < (interiorModel Q).W.n) := fun p hp => by
     rw [mi_n] at hp ⊢; exact interiorModel_counted_iff Q p (by rw [mi_n]; exact hp)
   rw [(interiorModel Q).arcWt_closed hc le_rfl ⟨by linarith, hx⟩ ⟨ht0.le, by linarith⟩, mi_n]
-  unfold arcWtNat keyCeil
-  rw [ite_eq_right (by linarith), ite_eq_right ht0.ne']
-  simp only [min_eq_left he₁.le]
-  omega
+  grind [arcWtNat, keyCeil]
 
 /-- **The plan of an interior query** (with the normalized end). -/
 theorem plan_arc (hn : 3 ≤ Q.n) {e₁ h₁ e₂ h₂ : ℕ} (he₁ : e₁ < Q.n) (he₂ : e₂ < Q.n)
@@ -214,7 +210,7 @@ theorem plan_arc (hn : 3 ≤ Q.n) {e₁ h₁ e₂ h₂ : ℕ} (he₁ : e₁ < Q.
         spanL (eeOf Q e₁ h₁ e₂ h₂) h₂) ∧
     (Q.n < spanL (eeOf Q e₁ h₁ e₂ h₂) h₂ → (interiorModel Q).arcWt
       ((interiorModel Q).key Q ⟨e₁, h₁⟩) ((interiorModel Q).key Q ⟨e₂, h₂⟩) = Q.n) := by
-  set x := (interiorModel Q).param Q ⟨e₁, h₁⟩ with hxd
+  set x := (interiorModel Q).param Q ⟨e₁, h₁⟩
   set t₂ := (interiorModel Q).param Q ⟨e₂, h₂⟩ with ht₂
   set ee := eeOf Q e₁ h₁ e₂ h₂ with heed
   have hn0 : 0 < Q.n := by omega
@@ -234,7 +230,7 @@ theorem plan_arc (hn : 3 ≤ Q.n) {e₁ h₁ e₂ h₂ : ℕ} (he₁ : e₁ < Q.
         refine ⟨⟨by push_cast; linarith, by push_cast; linarith [hy.2, hx.1]⟩, by
           rw [Nat.add_zero, Nat.mod_eq_of_lt he₁, hd], by omega, fun _ hz => ?_⟩
         rw [hz] at ht₂
-        have : t₂ = 0 := by rw [ht₂]; rfl
+        have : t₂ = 0 := by simp_all
         linarith [hx.1]
       · rw [ite_eq_right hlt]
         push Not at hlt
@@ -244,7 +240,7 @@ theorem plan_arc (hn : 3 ≤ Q.n) {e₁ h₁ e₂ h₂ : ℕ} (he₁ : e₁ < Q.
     · rw [ite_eq_right h0]
       have h1 : (1 : ℝ) ≤ WalkEmbed.dOf Q.n e₁ e₂ := by exact_mod_cast (show 1 ≤ _ by omega)
       have h2 : ((WalkEmbed.dOf Q.n e₁ e₂ : ℕ) : ℝ) + 1 ≤ Q.n := by exact_mod_cast hdl
-      exact ⟨⟨by linarith [hx.2, hy.1], by linarith [hx.1, hy.2]⟩, hd, hdl.le, fun h => absurd h h0⟩
+      grind
   obtain ⟨⟨hxy, hlap⟩, hmod, heen, hee0⟩ := hE
   have hsp : ((h₂ = 0 ∧ ee = spanL ee h₂) ∨ (h₂ ≠ 0 ∧ ee + 1 = spanL ee h₂ ∧ 0 < t₂)) := by
     unfold spanL
@@ -255,14 +251,14 @@ theorem plan_arc (hn : 3 ≤ Q.n) {e₁ h₁ e₂ h₂ : ℕ} (he₁ : e₁ < Q.
     unfold keyCeil
     rcases hsp with ⟨h0, h1⟩ | ⟨h0, h1, h2⟩
     · have : t₂ = 0 := by rw [ht₂, h0]; rfl
-      rw [ite_eq_left this]; exact h1
-    · rw [ite_eq_right h2.ne']; exact h1
+      rwa [ite_eq_left this]
+    · rwa [ite_eq_right h2.ne']
   have hb : (interiorModel Q).key Q ⟨e₂, h₂⟩ = (((e₁ + ee) % Q.n : ℕ) : ℝ) + t₂ := by
     rw [hmod]; rfl
   have hu' : e₁ < (interiorModel Q).W.n := by rw [mi_n]; exact he₁
   refine ⟨?_, hxy, hmod, heen, hsp, ?_, fun hle => ?_, fun hlt => ?_⟩
   · rw [key_eq, hb]
-    have hb0 : (0 : ℝ) ≤ (((e₁ + ee) % Q.n : ℕ) : ℝ) + t₂ := by have := hy.1; positivity
+    have hb0 : (0 : ℝ) ≤ (((e₁ + ee) % Q.n : ℕ) : ℝ) + t₂ := by linarith
     have hbn : (((e₁ + ee) % Q.n : ℕ) : ℝ) + t₂ < (interiorModel Q).W.n := by
       rw [mi_n]
       have : ((e₁ + ee) % Q.n : ℕ) + 1 ≤ Q.n := Nat.mod_lt _ hn0
@@ -271,8 +267,7 @@ theorem plan_arc (hn : 3 ≤ Q.n) {e₁ h₁ e₂ h₂ : ℕ} (he₁ : e₁ < Q.
     rw [arcSet_eq_oset _ hu' hx.1 hx.2 hb0 hbn, mi_n, len_key he₁ hx.2 hy.1 hxy hlap]
     congr 1; ring
   · rcases hsp with ⟨h0, h1⟩ | ⟨h0, h1, -⟩
-    · rw [← h1]; by_contra hc; exact hee0 (by omega) h0
-    · omega
+    all_goals omega
   · have hc : ∀ p, p < (interiorModel Q).W.n →
         ((interiorModel Q).counted p ↔ 0 ≤ p ∧ p < (interiorModel Q).W.n) := fun p hp => by
       rw [mi_n] at hp ⊢; exact interiorModel_counted_iff Q p (by rw [mi_n]; exact hp)
@@ -286,8 +281,7 @@ theorem plan_arc (hn : 3 ≤ Q.n) {e₁ h₁ e₂ h₂ : ℕ} (he₁ : e₁ < Q.
     · omega
     · have hen : ee = Q.n := by omega
       rw [hen, Nat.add_mod_right, Nat.mod_eq_of_lt he₁] at hmod
-      have htx : t₂ ≤ x := by
-        rw [hen] at hlap; linarith
+      have htx : t₂ ≤ x := by grind
       rw [key_eq, key_eq]
       show (interiorModel Q).arcWt ((e₁ : ℝ) + x) ((e₂ : ℝ) + t₂) = Q.n
       rw [← hmod]

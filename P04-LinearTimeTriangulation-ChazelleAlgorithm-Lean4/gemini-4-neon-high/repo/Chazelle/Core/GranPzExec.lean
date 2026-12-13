@@ -54,51 +54,38 @@ theorem pz_exec {P : Polygon} {W : ℕ} {M : Model} (hG : GoodEnv P) (hW : P.n +
       show ((H.pts (Qof P).n).map (SymPt.eval (Qof P))).length = _
       rw [List.length_map]
     have hmN := C.m_lt
-    have hT := C.topIdx_le
     have hen : e < 2 * C.m + 7 := by simpa [chainModel, C.sideWalk_n] using he
-    have t0 : c₀.nreg 90023 < c₀.nreg 90019 := by
-      rw [r₀ _ (by omega), r₀ _ (by omega), h23, h19, hk0]; omega
+    have t0 : c₀.nreg 90023 < c₀.nreg 90019 := by simp_all
     obtain ⟨c₁, k₁, e₁, hk₁, q⟩ : ∃ c₁ k₁, Exec P W chHead c₀ c₁ k₁ ∧ k₁ = 16 ∧
         (c₁.nreg 50032 = 1 ∧ c₁.nreg 50060 = c.nmem (MD + 1) ∧ c₁.nreg 50052 = C.s ∧
           c₁.nreg 50053 = C.m ∧ c₁.nreg 50054 = C.topIdx ∧ c₁.nreg 50055 = c.nmem (MD + 5) ∧
           c₁.nreg 50081 = 6 ∧ c₁.nreg 50002 = e ∧ c₁.nreg 90111 = h ∧ c₁.nreg 90019 = 1 ∧
           c₁.nmem = c.nmem) := by
       unfold chHead
-      exec_block
-      all_goals try omega
-      all_goals try (config_simp; rw [d₀]; omega)
-      refine ⟨rfl, ?_⟩
-      config_simp
-      rw [d₀]
-      refine ⟨rfl, hs', hm', hT', rfl, x₀, ?_, ?_, m₀⟩
-      · rw [r₀ _ (by omega), h111]
-      · rw [r₀ _ (by omega), h19]
+      exec_block_grind
     obtain ⟨q32, q60, q52, q53, q54, q55, q81, q02, q111, q19, qm⟩ := q
     have w₁ := e₁.wb_right
     by_cases hsm : e < 6
-    · refine ⟨_, _, .seq e₀ (.ifLtN_true t0 (.seq e₁ (.ifLtN_true (by rw [q02, q81]; exact hsm)
+    · refine ⟨_, _, .seq e₀ (.ifLtN_true t0 (.seq e₁ (.ifLtN_true (by omega)
         (Exec.constN w₁ 90112 0 (by omega))))), by omega, by simp [upd], ?_⟩
       simp only [upd, ite_true, chainModel]
       constructor
-      · intro h; exact absurd h (by omega)
-      · rintro ⟨⟨h6, -⟩, -⟩; omega
+      all_goals omega
     obtain ⟨c₂, k₂, e₂, hk₂, q56, q57, r₂⟩ : ∃ c₂ k₂, Exec P W
         (block [.subN 50056 50002 50081, .subN 50057 50056 50053]) c₁ c₂ k₂ ∧ k₂ = 2 ∧
         c₂.nreg 50056 = e - 6 ∧ c₂.nreg 50057 = e - 6 - C.m ∧
         ∀ r, r ≠ 50056 → r ≠ 50057 → c₂.nreg r = c₁.nreg r := by
-      exec_block
-      refine ⟨rfl, by config_simp; rw [q02, q81], by config_simp; rw [q02, q81, q53],
-        fun r h1 h2 => by simp [h1, h2]⟩
+      exec_block_grind
     have w₂ := e₂.wb_right
-    have p53 : c₂.nreg 50053 = C.m := by rw [r₂ _ (by omega) (by omega), q53]
-    have ns : ¬ c₁.nreg 50002 < c₁.nreg 50081 := by rw [q02, q81]; exact hsm
+    have p53 : c₂.nreg 50053 = C.m := by simp_all
+    have ns : ¬ c₁.nreg 50002 < c₁.nreg 50081 := by omega
     by_cases hg : e - 6 - C.m < C.m
     · have hi : e - 6 < 2 * C.m := by omega
       have f₂ := exec_frameB e₂ (B := Bl [50056, 50057]) (by decide)
       have hH₂ : HostAt c₂.nmem (c.nmem (MD + 1)) H := by rw [f₂.2.2.1, qm]; exact hHost
       obtain ⟨c₃, k₃, e₃, hk₃, -, sp₁, sp₂, hsp₁, hsp₂, a₃, b₃, l₁, l₂⟩ := chPts_exec (P := P) hG
-        hW c₂ w₂ hH₂ hwf hHW (by rw [← hNlen]; exact hNW) (by rw [← hNlen]; exact hs)
-        (by rw [← hNlen]; exact hmN) hT hi (by rw [r₂ _ (by omega) (by omega), q32])
+        hW c₂ w₂ hH₂ hwf hHW (by omega) (by rw [← hNlen]; exact hs)
+        (by omega) C.topIdx_le hi (by rw [r₂ _ (by omega) (by omega), q32])
         (by rw [r₂ _ (by omega) (by omega), q60]) (by rw [r₂ _ (by omega) (by omega), q52]) p53
         (by rw [r₂ _ (by omega) (by omega), q54]) (by rw [r₂ _ (by omega) (by omega), q55]) q56
       have F₃ := exec_frameB e₃ wr_chPts_fine
@@ -121,30 +108,21 @@ theorem pz_exec {P : Polygon} {W : ℕ} {M : Model} (hG : GoodEnv P) (hW : P.n +
           c₆.nreg 90115 = h - 1 ∧ c₆.nreg 90111 = h ∧ c₆.nreg 90113 = hv sp₁ ∧
           c₆.nreg 90114 = hv sp₂ ∧ c₆.nreg 90019 = 1) := by
         have hw₅ := e₅.wb_right
-        exec_block
-        · omega
-        · refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> config_simp
-          · rw [h111₅, h19₅]
-          · exact h111₅
-          · rw [r₅ _ (by omega), v₄]
-          · exact v₅
-          · exact h19₅
+        exec_block_grind
       obtain ⟨q112, q115, q111', q113, q114, q19'⟩ := q
       obtain ⟨c₇, k₇, e₇, hk₇, b₇, i₇, -, -⟩ := tail3_exec (P := P) c₆ e₆.wb_right hW1
         90113 90114 90115 90113 q19' q112
       refine ⟨c₇, _, .seq e₀ (.ifLtN_true t0 (.seq e₁ (.ifLtN_false ns (.seq e₂
-        (.ifLtN_true (by rw [q57, p53]; exact hg)
+        (.ifLtN_true (by omega)
           (.seq e₃ (.seq e₄ (.seq e₅ (.seq e₆ e₇))))))))), ?_, b₇, ?_⟩
-      · have : H.length ≤ 64 := hlen
-        omega
+      · omega
       rw [i₇, q111', q113, q114, q115]
       -- the mathematics
       have hS : (if c.nmem (MD + 5) = 1 then C.topIdx else 2 * C.m - C.topIdx) =
           C.sideS C.sideBeta := by
         unfold Chain.sideS
         by_cases hb : C.sideBeta = true
-        · rw [ite_eq_left (hb'.2 hb), ite_eq_left hb]
-        · rw [ite_eq_right (mt hb'.1 hb), ite_eq_right hb]
+        all_goals simp_all
       obtain ⟨i1, i2⟩ := sideIdx_pair C (e - 6)
       rw [hS, ← hNlen, ← i1] at hsp₁
       rw [hS, ← hNlen, ← i2] at hsp₂
@@ -160,23 +138,21 @@ theorem pz_exec {P : Polygon} {W : ℕ} {M : Model} (hG : GoodEnv P) (hW : P.n +
       · intro h'; exact h'.2
     · have hlast : e = 2 * C.m + 6 := by omega
       refine ⟨_, _, .seq e₀ (.ifLtN_true t0 (.seq e₁ (.ifLtN_false ns (.seq e₂
-        (.ifLtN_false (by rw [q57, p53]; exact hg) (Exec.constN w₂ 90112 0 (by omega))))))),
+        (.ifLtN_false (by omega) (Exec.constN w₂ 90112 0 (by omega))))))),
         by omega, by simp [upd], ?_⟩
       simp only [upd, ite_true, chainModel]
       constructor
-      · intro h; exact absurd h (by omega)
-      · rintro ⟨⟨-, h6⟩, -⟩; omega
+      all_goals omega
   · -- the interior model
     have hQ : (Qof P).Simple := (shearInvariance (epsOf P) P).1 hG.1
     have hen : e < P.n := by
       have := interiorWalk_n (Qof P)
-      simp only [interiorModel] at he
+      simp [interiorModel] at he
       rw [this, hQn] at he
       exact he
-    have t0 : ¬ c₀.nreg 90023 < c₀.nreg 90019 := by
-      rw [r₀ _ (by omega), r₀ _ (by omega), h23, h19, hk1]; omega
-    obtain ⟨c₁, k₁, e₁, hk₁, i41, -⟩ := intIdx_exec (P := P) hW c₀ w₀ (by rw [x₀]; exact hen)
-      (by rw [d₀]; omega)
+    have t0 : ¬ c₀.nreg 90023 < c₀.nreg 90019 := by simp_all
+    obtain ⟨c₁, k₁, e₁, hk₁, i41, -⟩ := intIdx_exec (P := P) hW c₀ w₀ (by omega)
+      (by omega)
     have F₁ := exec_frameB e₁ wr_intIdx
     obtain ⟨c₂, k₂, e₂, hk₂, q⟩ : ∃ c₂ k₂, Exec P W (block [.constN 90112 0,
         .subN 90115 90111 90019]) c₁ c₂ k₂ ∧ k₂ = 2 ∧ (c₂.nreg 90112 = 0 ∧
@@ -186,28 +162,22 @@ theorem pz_exec {P : Polygon} {W : ℕ} {M : Model} (hG : GoodEnv P) (hW : P.n +
       have a : c₁.nreg 90111 = h := by
         rw [F₁.1 _ (by decide), r₀ _ (by omega), h111]
       have b : c₁.nreg 90019 = 1 := by rw [F₁.1 _ (by decide), r₀ _ (by omega), h19]
-      exec_block
-      · omega
-      · refine ⟨rfl, ?_, ?_, ?_, ?_, ?_⟩ <;> config_simp
-        · rw [a, b]
-        · exact a
-        · exact b
+      exec_block_auto
     obtain ⟨q112, q115, q111', q41, q19'⟩ := q
     obtain ⟨c₃, k₃, e₃, hk₃, b₃, i₃, -, -⟩ := tail3_exec (P := P) c₂ e₂.wb_right hW1
       90115 50041 90115 50041 q19' q112
     refine ⟨c₃, _, .seq e₀ (.ifLtN_false t0 (.seq e₁ (.seq e₂ e₃))), by omega, b₃, ?_⟩
     rw [i₃, q111', q115, q41, i41, x₀, d₀, m₀]
-    have key := pz_int hQ hdh (e := e) (h := h) (by rw [hQn]; exact hen) (by rw [hQn]; exact hh)
+    have key := pz_int hQ hdh (e := e) (h := h) (by omega) (by omega)
     have hwv : OutWalk.wv (OutWalk.revOf (Qof P)) (Qof P).n e =
         (if c.nmem (MD + 1) = 1 then e else P.n - 1 - e) := by
       unfold OutWalk.wv OutWalk.revOf
       rw [hQn]
       by_cases hl : Mountain.LeftInside (Qof P)
-      · rw [ite_eq_left (hbit.2 hl)]; simp [hl]
-      · rw [ite_eq_right (fun h' => hl (hbit.1 h'))]; simp [hl]
+      all_goals simp_all
     rw [hwv] at key
     rw [key]
-    simp only [interiorModel, true_and, and_self]
+    simp [interiorModel, and_self]
 end
 
 end Gran

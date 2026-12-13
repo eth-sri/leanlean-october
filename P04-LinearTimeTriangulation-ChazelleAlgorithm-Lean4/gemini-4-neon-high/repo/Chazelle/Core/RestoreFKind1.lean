@@ -40,41 +40,20 @@ theorem k1Load_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B) (hI :
       (c'.nreg 81084 = 1 ↔ Cα.sideBeta = true) ∧
       ∀ q, q ≠ 81081 → q ≠ 81082 → q ≠ 81083 → q ≠ 81084 → q ≠ 81089 → q ≠ 81090 →
         q ≠ 81133 → q ≠ 81134 → c'.nreg q = c.nreg q) := by
-  have hA0 : c₀.nreg ALLOC ≤ c.nreg ALLOC := hI.hA
-  have hAW : c.nreg ALLOC ≤ E.W := hI.hw.1 ALLOC
+  have hA0 := hI.hA
+  have hAW := hI.hw.1 ALLOC
   have hm : ∀ a, a < c₀.nreg ALLOC → c.nmem a = c₀.nmem a := fun a ha => hI.hm a ha
   have hD5 := hwf.1
-  have k5 : c.nreg 81015 = 5 := by rw [hI.hin _ (by unfold FFix; omega), hE.k5]
-  have k1 : c.nreg 81012 = 1 := by rw [hI.hin _ (by unfold FFix; omega), hE.k1]
+  have k5 : c.nreg 81015 = 5 := by rw [hI.hin _, hE.k5]
+  have k1 : c.nreg 81012 = 1 := by rw [hI.hin _, hE.k1]
   have m5 : c.nmem (c.nreg 81080 + 5) = c₀.nmem (c.nreg 81080 + 5) := hm _ (by omega)
   have ea : ∀ j, j ≤ 4 → c.nmem (c₀.nmem (c.nreg 81080 + 5) + j) =
       c₀.nmem (c₀.nmem (c.nreg 81080 + 5) + j) := fun j hj => hm _ (by omega)
-  have ok : okB E.W c.nmem k1L c.nreg := by
-    simp only [k1L, okB, okI, regI, upd, FScr, FOut, k5, k1]
-    norm_num
-    rw [m5]
-    (repeat' apply And.intro) <;> omega
+  have ok : okB E.W c.nmem k1L c.nreg := by simp [k1L, okB, okI, regI, upd, FScr, FOut, k5, k1]; grind
   refine (FRS.block hB _ hI ok).mono (by simp [k1L]) (fun c' h' => ?_)
   have e' : ∀ q, c'.nreg q = regB c.nmem k1L c.nreg q := fun q => by rw [h']
   obtain ⟨-, -, h1, h2, h3, h4⟩ := hCD
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, fun q a1 a2 a3 a4 a5 a6 a7 a8 => ?_⟩
-  · rw [e']; simp [k1L, regB, regI, upd]; exact hm _ (by omega)
-  · rw [e']; simp [k1L, regB, regI, upd, k5]; exact m5
-  · rw [e']; simp [k1L, regB, regI, upd, k5, k1]; exact hm _ (by omega)
-  · rw [e']; simp [k1L, regB, regI, upd, k5, k1, m5]; rw [ea 1 (by omega)]; exact h1
-  · rw [e']; simp [k1L, regB, regI, upd, k5, k1, m5]
-    rw [show c₀.nmem (c.nreg 81080 + 5) + 1 + 1 = c₀.nmem (c.nreg 81080 + 5) + 2 by ring,
-      ea 2 (by omega)]; exact h2
-  · rw [e']; simp [k1L, regB, regI, upd, k5, k1, m5]
-    rw [show c₀.nmem (c.nreg 81080 + 5) + 1 + 1 + 1 = c₀.nmem (c.nreg 81080 + 5) + 3 by ring,
-      ea 3 (by omega)]; exact h3
-  · rw [e']; simp [k1L, regB, regI, upd, k5, k1, m5]
-    rw [show c₀.nmem (c.nreg 81080 + 5) + 1 + 1 + 1 + 1 = c₀.nmem (c.nreg 81080 + 5) + 4 by ring,
-      ea 4 (by omega)]; exact h4
-  · rw [e', regB_other _ _ _ (fun i hi => ?_)]
-    simp only [k1L, List.mem_cons, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      simp only [dstI] <;> omega
+  simp [e', k1L, k5, k1, m5, regB, regI, upd]; grind
 
 /-- The direction: `J = 0` (`81085`) if the first vertex of the piece is at the height of the
 chain's first vertex, else `J = m`. -/
@@ -92,24 +71,22 @@ theorem k1Dir_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B) (hI : 
         q ≠ 81085 → c'.nreg q = c.nreg q) := by
   have ok1 : okB E.W c.nmem [.copyN 81060 81089, .constN 81061 0] c.nreg := by
     simp only [okB, okI, FScr, FOut]; norm_num
-  refine FRS.seq (K₂ := hvK + 7) (FRS.block hB _ hI ok1) (fun c₁ hI₁ hA₁ h₁ => ?_) |>.mono
-    (by simp; omega) (fun _ h => h)
+  refine FRS.seq (K₂ := hvK + 7) (FRS.block hB _ hI ok1) (fun c₁ hI₁ hA₁ h₁ => ?_) |>.weaken
   have e₁ : ∀ q, c₁.nreg q = regB c.nmem [.copyN 81060 81089, .constN 81061 0] c.nreg q :=
     fun q => by rw [h₁]
   have v60 : c₁.nreg 81060 = c.nreg 81089 := by rw [e₁]; simp [regB, regI, upd]
   have f₁ : ∀ q, q ≠ 81060 → q ≠ 81061 → c₁.nreg q = c.nreg q := fun q a b => by
     rw [e₁]; simp [regB, regI, upd, a, b]
-  have hA₁' : c₁.nreg ALLOC = c.nreg ALLOC := f₁ _ (by unfold ALLOC; omega) (by unfold ALLOC; omega)
+  have hA₁' : c₁.nreg ALLOC = c.nreg ALLOC := f₁ _ (by decide) (by decide)
   refine FRS.seq (K₂ := 7) (fHv_fs hE hB hI₁ (a := 81060) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by rw [v60]; exact hs) (by rw [v60]; exact hset) (by rw [hA₁']; omega))
+    (by norm_num) (by omega) (by rw [v60]; exact hset) (by omega))
     (fun c₂ hI₂ hA₂ ⟨hh, hy, f₂⟩ => ?_)
   rw [v60] at hy
   have g₂ : ∀ q, 80000 ≤ q → q < 90000 → q ≠ 81060 → q ≠ 81061 → q ≠ 81062 → q ≠ 81064 →
       c₂.nreg q = c.nreg q := fun q a b h1 h2 h3 h4 => by rw [f₂ q a b h3 h4, f₁ q h1 h2]
   have ok3 : okB E.W c₂.nmem [.copyN 81085 81081] c₂.nreg := by
     simp only [okB, okI, FScr, FOut]; norm_num
-  refine FRS.seq (K₂ := 5) (FRS.block hB _ hI₂ ok3) (fun c₃ hI₃ hA₃ h₃ => ?_) |>.mono
-    (by simp) (fun _ h => h)
+  refine FRS.seq (K₂ := 5) (FRS.block hB _ hI₂ ok3) (fun c₃ hI₃ hA₃ h₃ => ?_) |>.weaken
   have e₃ : ∀ q, c₃.nreg q = regB c₂.nmem [.copyN 81085 81081] c₂.nreg q := fun q => by rw [h₃]
   have v85 : c₃.nreg 81085 = c.nreg 81081 := by
     rw [e₃]; simp [regB, regI, upd]
@@ -117,9 +94,7 @@ theorem k1Dir_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B) (hI : 
   have f₃ : ∀ q, q ≠ 81085 → c₃.nreg q = c₂.nreg q := fun q h => by
     rw [e₃]; simp [regB, regI, upd, h]
   have u62 : c₃.nreg 81062 = c₂.nreg 81062 := f₃ _ (by norm_num)
-  have u82 : c₃.nreg 81082 = c.nreg 81082 := by
-    rw [f₃ _ (by norm_num), g₂ _ (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num)]
+  have u82 : c₃.nreg 81082 = c.nreg 81082 := by simp_all
   have fin : ∀ q, 80000 ≤ q → q < 90000 → q ≠ 81060 → q ≠ 81061 → q ≠ 81062 → q ≠ 81064 →
       q ≠ 81085 → c₃.nreg q = c.nreg q := fun q a b h1 h2 h3 h4 h5 => by
     rw [f₃ q h5, g₂ q a b h1 h2 h3 h4]
@@ -132,7 +107,7 @@ theorem k1Dir_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B) (hI : 
     · rw [u62, u82] at he; rw [e', ite_eq_left he]; simp [regB, regI, upd]
     · rw [e']; simp [regB, regI, upd, h5]; exact fin q a b h1 h2 h3 h4 h5
   · refine FRS.ifEq_ne (K := 1) hI₃ he ⟨c₂.nreg 81062, hh, hy, ?_, fin⟩
-    rw [v85, ite_eq_right (by rw [u62, u82] at he; exact he)]
+    rw [v85, ite_eq_right (by omega)]
 
 /-- The tour offset, the stretch lengths. -/
 def k1Pos : Stmt :=
@@ -163,9 +138,8 @@ theorem k1Pos_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B) (hI : 
   have hbSd : WalkEmbed.bS Cα = if Cα.sideBeta then Cα.topIdx else 2 * Cα.m - Cα.topIdx := rfl
   -- 2m and 2m - top
   have ok1 : okB E.W c.nmem [.addN 81091 81081 81081, .subN 81092 81091 81083] c.nreg := by
-    simp only [okB, okI, FScr, FOut, hm]; norm_num; omega
-  refine FRS.seq (K₂ := 16) (FRS.block hB _ hI ok1) (fun c₁ hI₁ hA₁ h₁ => ?_) |>.mono
-    (by simp) (fun _ h => h)
+    simp [okB, okI, FScr, FOut, hm]; norm_num; omega
+  refine FRS.seq (K₂ := 16) (FRS.block hB _ hI ok1) (fun c₁ hI₁ hA₁ h₁ => ?_) |>.weaken
   have e₁ : ∀ q, c₁.nreg q = regB c.nmem [.addN 81091 81081 81081, .subN 81092 81091 81083]
       c.nreg q := fun q => by rw [h₁]
   have v91 : c₁.nreg 81091 = 2 * Cα.m := by rw [e₁]; simp [regB, regI, upd, hm]; ring
@@ -173,46 +147,37 @@ theorem k1Pos_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B) (hI : 
     rw [e₁]; simp [regB, regI, upd, hm, ht]; omega
   have f₁ : ∀ q, q ≠ 81091 → q ≠ 81092 → c₁.nreg q = c.nreg q := fun q a b => by
     rw [e₁]; simp [regB, regI, upd, a, b]
-  have k1₁ : c₁.nreg 81012 = 1 := by rw [hI₁.hin _ (by unfold FFix; omega), hE.k1]
+  have k1₁ : c₁.nreg 81012 = 1 := by rw [hI₁.hin _, hE.k1]
   -- bS
   refine FRS.seq (K₁ := 5) (K₂ := 11) (Q₁ := fun c' => c'.nreg 81092 = WalkEmbed.bS Cα ∧
-      ∀ q, q ≠ 81092 → c'.nreg q = c₁.nreg q) ?_ (fun c₂ hI₂ hA₂ ⟨v92', f₂⟩ => ?_) |>.mono
-    (by omega) (fun _ h => h)
+      ∀ q, q ≠ 81092 → c'.nreg q = c₁.nreg q) ?_ (fun c₂ hI₂ hA₂ ⟨v92', f₂⟩ => ?_) |>.weaken
   · by_cases hβ : c₁.nreg 81084 = c₁.nreg 81012
     · have okc : okB E.W c₁.nmem [.copyN 81092 81083] c₁.nreg := by
         simp only [okB, okI, FScr, FOut]; norm_num
       refine FRS.ifEq_eq (K := 1) hβ ((FRS.block hB _ hI₁ okc).mono (by simp) (fun c' h' => ?_))
-      have e' : ∀ q, c'.nreg q = regB c₁.nmem [.copyN 81092 81083] c₁.nreg q := fun q => by
-        rw [h']
-      rw [k1₁, f₁ _ (by norm_num) (by norm_num)] at hβ
-      refine ⟨?_, fun q hq => by rw [e']; simp [regB, regI, upd, hq]⟩
-      rw [e']; simp [regB, regI, upd]
-      rw [f₁ _ (by norm_num) (by norm_num), ht, hbSd, ite_eq_left (hb.1 hβ)]
+      subst h'; simp [regB, regI, upd]; grind
     · refine FRS.ifEq_ne (K := 1) hI₁ hβ ⟨?_, fun _ _ => rfl⟩
       rw [k1₁, f₁ _ (by norm_num) (by norm_num)] at hβ
       rw [v92, hbSd, ite_eq_right (fun h => hβ (hb.2 h))]
   -- J + 2m - bS, mod 2m
-  have w85 : c₂.nreg 81085 = c.nreg 81085 := by
-    rw [f₂ _ (by norm_num), f₁ _ (by norm_num) (by norm_num)]
-  have w91 : c₂.nreg 81091 = 2 * Cα.m := by rw [f₂ _ (by norm_num), v91]
+  have w85 : c₂.nreg 81085 = c.nreg 81085 := by simp_all
+  have w91 : c₂.nreg 81091 = 2 * Cα.m := by simp_all
   have ok3 : okB E.W c₂.nmem [.addN 81086 81085 81091, .subN 81086 81086 81092] c₂.nreg := by
-    simp only [okB, okI, FScr, FOut, w85, w91]; norm_num; omega
-  refine FRS.seq (K₂ := 9) (FRS.block hB _ hI₂ ok3) (fun c₃ hI₃ hA₃ h₃ => ?_) |>.mono
-    (by simp) (fun _ h => h)
+    simp [okB, okI, FScr, FOut, w85, w91]; norm_num; omega
+  refine FRS.seq (K₂ := 9) (FRS.block hB _ hI₂ ok3) (fun c₃ hI₃ hA₃ h₃ => ?_) |>.weaken
   have e₃ : ∀ q, c₃.nreg q = regB c₂.nmem [.addN 81086 81085 81091, .subN 81086 81086 81092]
       c₂.nreg q := fun q => by rw [h₃]
   have v86 : c₃.nreg 81086 = c.nreg 81085 + 2 * Cα.m - WalkEmbed.bS Cα := by
     rw [e₃]; simp [regB, regI, upd, w85, w91, v92']
   have f₃ : ∀ q, q ≠ 81086 → c₃.nreg q = c₂.nreg q := fun q h => by
     rw [e₃]; simp [regB, regI, upd, h]
-  have x91 : c₃.nreg 81091 = 2 * Cα.m := by rw [f₃ _ (by norm_num), w91]
+  have x91 : c₃.nreg 81091 = 2 * Cα.m := by simp_all
   refine FRS.seq (K₁ := 3) (K₂ := 5) (Q₁ := fun c' =>
       c'.nreg 81086 = WalkEmbed.tpos Cα (c.nreg 81085) ∧ ∀ q, q ≠ 81086 → c'.nreg q = c₃.nreg q)
-    ?_ (fun c₄ hI₄ hA₄ ⟨v86', f₄⟩ => ?_) |>.mono (by omega) (fun _ h => h)
+    ?_ (fun c₄ hI₄ hA₄ ⟨v86', f₄⟩ => ?_) |>.weaken
   · unfold WalkEmbed.tpos
     by_cases a : c₃.nreg 81086 < c₃.nreg 81091
-    · refine (FRS.ifT a (FRS.skip (K := 0) hI₃ ⟨?_, fun _ _ => rfl⟩)).mono (by omega)
-        (fun _ h => h)
+    · refine (FRS.ifT a (FRS.skip (K := 0) hI₃ ⟨?_, fun _ _ => rfl⟩)).weaken
       rw [v86, x91] at a; rw [v86, Nat.mod_eq_of_lt a]
     · have okm : okB E.W c₃.nmem [.subN 81086 81086 81091] c₃.nreg := by
         simp only [okB, okI, FScr, FOut]; norm_num
@@ -220,19 +185,16 @@ theorem k1Pos_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B) (hI : 
       have e' : ∀ q, c'.nreg q = regB c₃.nmem [.subN 81086 81086 81091] c₃.nreg q := fun q => by
         rw [h']
       refine ⟨?_, fun q hq => by rw [e']; simp [regB, regI, upd, hq]⟩
-      rw [e']; simp only [regB, regI, upd, ite_true]
+      rw [e']; simp [regB, regI, upd]
       rw [v86, x91] at *
       rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
   -- L₁, L₂
   have tl := WalkEmbed.tpos_lt Cα (c.nreg 81085)
-  have y81 : c₄.nreg 81081 = Cα.m := by
-    rw [f₄ _ (by norm_num), f₃ _ (by norm_num), f₂ _ (by norm_num), f₁ _ (by norm_num)
-      (by norm_num), hm]
-  have y91 : c₄.nreg 81091 = 2 * Cα.m := by rw [f₄ _ (by norm_num), x91]
+  have y81 : c₄.nreg 81081 = Cα.m := by simp_all
+  have y91 : c₄.nreg 81091 = 2 * Cα.m := by simp_all
   have ok5 : okB E.W c₄.nmem [.addN 81093 81086 81081] c₄.nreg := by
-    simp only [okB, okI, FScr, FOut, v86', y81]; norm_num; omega
-  refine FRS.seq (K₂ := 4) (FRS.block hB _ hI₄ ok5) (fun c₅ hI₅ hA₅ h₅ => ?_) |>.mono
-    (by simp) (fun _ h => h)
+    simp [okB, okI, FScr, FOut, v86', y81]; norm_num; omega
+  refine FRS.seq (K₂ := 4) (FRS.block hB _ hI₄ ok5) (fun c₅ hI₅ hA₅ h₅ => ?_) |>.weaken
   have e₅ : ∀ q, c₅.nreg q = regB c₄.nmem [.addN 81093 81086 81081] c₄.nreg q := fun q => by
     rw [h₅]
   have v93 : c₅.nreg 81093 = WalkEmbed.tpos Cα (c.nreg 81085) + Cα.m := by
@@ -249,23 +211,11 @@ theorem k1Pos_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B) (hI : 
   · have oka : okB E.W c₅.nmem [.subN 81087 81091 81086, .subN 81088 81081 81087] c₅.nreg := by
       simp only [okB, okI, FScr, FOut]; norm_num
     refine (FRS.ifT a (FRS.block hB _ hI₅ oka)).mono (by simp) (fun c' h' => ?_)
-    have e' : ∀ q, c'.nreg q = regB c₅.nmem [.subN 81087 81091 81086, .subN 81088 81081 81087]
-        c₅.nreg q := fun q => by rw [h']
-    rw [z91, v93] at a
-    refine ⟨by rw [e']; simp [regB, regI, upd, z86], by rw [e']; simp [regB, regI, upd, z91],
-      fun h => absurd a (by omega), fun _ => ⟨by rw [e']; simp [regB, regI, upd, z91, z86],
-        by rw [e']; simp [regB, regI, upd, z91, z86, z81]⟩,
-      fun q a1 a2 a3 a4 a5 a6 => by rw [e']; simp [regB, regI, upd, a2, a3]; exact fr q a1 a2 a3 a4 a5 a6⟩
+    subst h'; simp [regB, regI, upd]; grind
   · have okb : okB E.W c₅.nmem [.copyN 81087 81081, .constN 81088 0] c₅.nreg := by
       simp only [okB, okI, FScr, FOut]; norm_num
     refine (FRS.ifF a (FRS.block hB _ hI₅ okb)).mono (by simp) (fun c' h' => ?_)
-    have e' : ∀ q, c'.nreg q = regB c₅.nmem [.copyN 81087 81081, .constN 81088 0] c₅.nreg q :=
-      fun q => by rw [h']
-    rw [z91, v93] at a
-    refine ⟨by rw [e']; simp [regB, regI, upd, z86], by rw [e']; simp [regB, regI, upd, z91],
-      fun _ => ⟨by rw [e']; simp [regB, regI, upd, z81], by rw [e']; simp [regB, regI, upd]⟩,
-      fun h => absurd h (by omega),
-      fun q a1 a2 a3 a4 a5 a6 => by rw [e']; simp [regB, regI, upd, a2, a3]; exact fr q a1 a2 a3 a4 a5 a6⟩
+    subst h'; simp [regB, regI, upd]; grind
 
 /-- Test the host vertex `(s + x) mod n` (`s` in `81089`, offset in register `x`). -/
 def vOff (x : ℕ) (sT : Stmt) : Stmt :=
@@ -285,12 +235,12 @@ theorem vOff_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B)
       (∀ reg, NFRegs E.M (Qof E.P) E.N reg → (E.N.region E.r).chords ≠ [] →
         VSet E ((c.nreg 81089 + c.nreg x) % E.M.W.n) → ∀ σb, σb ≤ 1 →
         GoodAt E reg ((c.nreg 81089 + c.nreg x) % E.M.W.n) σb → c'.nreg 81007 = 1)) := by
-  have n17 : c.nreg 81017 = E.M.W.n := by rw [hI.hin _ (by unfold FFix; omega), hE.wn]
+  have n17 : c.nreg 81017 = E.M.W.n := by rw [hI.hin _, hE.wn]
   have ok1 : okB E.W c.nmem [.addN 81071 81089 x] c.nreg := by
-    simp only [okB, okI, FScr, FOut]; norm_num; omega
+    simp [okB, okI, FScr, FOut]; norm_num; omega
   refine FRS.seq (K₂ := tvK E + 7) (FRS.block hB _ hI ok1) (fun c₁ hI₁ hA₁ h₁ => ?_) |>.mono
     (by simp [voK]; omega) (fun _ h => h)
-  simp only [List.length_cons, List.length_nil] at hA₁
+  simp at hA₁
   have e₁ : ∀ q, c₁.nreg q = regB c.nmem [.addN 81071 81089 x] c.nreg q := fun q => by rw [h₁]
   have v71 : c₁.nreg 81071 = c.nreg 81089 + c.nreg x := by rw [e₁]; simp [regB, regI, upd]
   have f₁ : ∀ q, q ≠ 81071 → c₁.nreg q = c.nreg q := fun q h => by
@@ -298,10 +248,9 @@ theorem vOff_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B)
   have n17₁ : c₁.nreg 81017 = E.M.W.n := by rw [f₁ _ (by norm_num), n17]
   refine FRS.seq (K₁ := 3) (K₂ := tvK E + 4) (Q₁ := fun c' =>
       c'.nreg 81071 = (c.nreg 81089 + c.nreg x) % E.M.W.n ∧
-      ∀ q, q ≠ 81071 → c'.nreg q = c.nreg q) ?_ (fun c₂ hI₂ hA₂ ⟨v₂, f₂⟩ => ?_) |>.mono
-    (by omega) (fun _ h => h)
+      ∀ q, q ≠ 81071 → c'.nreg q = c.nreg q) ?_ (fun c₂ hI₂ hA₂ ⟨v₂, f₂⟩ => ?_) |>.weaken
   · by_cases a : c₁.nreg 81071 < c₁.nreg 81017
-    · refine (FRS.ifT a (FRS.skip (K := 0) hI₁ ⟨?_, f₁⟩)).mono (by omega) (fun _ h => h)
+    · refine (FRS.ifT a (FRS.skip (K := 0) hI₁ ⟨?_, f₁⟩)).weaken
       rw [v71, n17₁] at a; rw [v71, Nat.mod_eq_of_lt a]
     · have okm : okB E.W c₁.nmem [.subN 81071 81071 81017] c₁.nreg := by
         simp only [okB, okI, FScr, FOut]; norm_num
@@ -309,7 +258,7 @@ theorem vOff_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B)
       have e' : ∀ q, c'.nreg q = regB c₁.nmem [.subN 81071 81071 81017] c₁.nreg q :=
         fun q => by rw [h']
       refine ⟨?_, fun q hq => by rw [e']; simp [regB, regI, upd, hq]; exact f₁ q hq⟩
-      rw [e']; simp only [regB, regI, upd, ite_true]
+      rw [e']; simp [regB, regI, upd]
       rw [v71, n17₁] at *
       rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
   have hv2 : c₂.nreg 81071 < E.M.W.n := by rw [v₂]; exact Nat.mod_lt _ (by omega)
@@ -317,8 +266,7 @@ theorem vOff_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B)
   refine (vTest_fs hE hB hBT hI₂ hw₂ hv2 (by unfold voK at hroom; omega)).mono le_rfl
     (fun c' ⟨w', fr', m', g'⟩ => ⟨w', fun q a b h1 h2 => by rw [fr' q a b h1, f₂ q h2],
       fun h => m' (by rw [f₂ _ (by norm_num)]; exact h), fun reg hr hch hs σb hσb hg => ?_⟩)
-  rw [v₂] at g'
-  exact g' reg hr hch hs σb hσb hg
+  grind
 
 /-- The registers of the first stretch: `(s, 6 + tpos, L₁)`. -/
 def str1L : List Instr :=
@@ -331,10 +279,10 @@ theorem str1_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B) (hI : F
       c'.nreg 81130 = c.nreg 81089 ∧ c'.nreg 81131 = 6 + c.nreg 81086 ∧
       c'.nreg 81132 = c.nreg 81087 ∧ c'.nreg 81135 = 6 + c.nreg 81086 + c.nreg 81087 ∧
       ∀ q, q ≠ 81130 → q ≠ 81131 → q ≠ 81132 → q ≠ 81135 → c'.nreg q = c.nreg q) := by
-  have k5 : c.nreg 81015 = 5 := by rw [hI.hin _ (by unfold FFix; omega), hE.k5]
-  have k1 : c.nreg 81012 = 1 := by rw [hI.hin _ (by unfold FFix; omega), hE.k1]
+  have k5 : c.nreg 81015 = 5 := by rw [hI.hin _, hE.k5]
+  have k1 : c.nreg 81012 = 1 := by rw [hI.hin _, hE.k1]
   have ok : okB E.W c.nmem str1L c.nreg := by
-    simp only [str1L, okB, okI, regI, upd, FScr, FOut, k5, k1]; norm_num; omega
+    simp [str1L, okB, okI, regI, upd, FScr, FOut, k5, k1]; norm_num; omega
   refine (FRS.block hB _ hI ok).mono (by simp [str1L]) (fun c' h' => ?_)
   have e' : ∀ q, c'.nreg q = regB c.nmem str1L c.nreg q := fun q => by rw [h']
   refine ⟨by rw [e']; simp [str1L, regB, regI, upd], by rw [e']; simp [str1L, regB, regI, upd, k5, k1]; ring,
@@ -354,11 +302,10 @@ theorem str2_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B) (hI : F
       c'.nreg 81130 = (c.nreg 81089 + c.nreg 81087) % E.M.W.n ∧ c'.nreg 81131 = 6 ∧
       c'.nreg 81132 = c.nreg 81088 ∧ c'.nreg 81135 = 6 + c.nreg 81088 ∧
       ∀ q, q ≠ 81130 → q ≠ 81131 → q ≠ 81132 → q ≠ 81135 → c'.nreg q = c.nreg q) := by
-  have n17 : c.nreg 81017 = E.M.W.n := by rw [hI.hin _ (by unfold FFix; omega), hE.wn]
+  have n17 : c.nreg 81017 = E.M.W.n := by rw [hI.hin _, hE.wn]
   have ok1 : okB E.W c.nmem [.addN 81130 81089 81087] c.nreg := by
-    simp only [okB, okI, FScr, FOut]; norm_num; omega
-  refine FRS.seq (K₂ := 6) (FRS.block hB _ hI ok1) (fun c₁ hI₁ hA₁ h₁ => ?_) |>.mono
-    (by simp) (fun _ h => h)
+    simp [okB, okI, FScr, FOut]; norm_num; omega
+  refine FRS.seq (K₂ := 6) (FRS.block hB _ hI ok1) (fun c₁ hI₁ hA₁ h₁ => ?_) |>.weaken
   have e₁ : ∀ q, c₁.nreg q = regB c.nmem [.addN 81130 81089 81087] c.nreg q := fun q => by rw [h₁]
   have v30 : c₁.nreg 81130 = c.nreg 81089 + c.nreg 81087 := by rw [e₁]; simp [regB, regI, upd]
   have f₁ : ∀ q, q ≠ 81130 → c₁.nreg q = c.nreg q := fun q h => by
@@ -368,7 +315,7 @@ theorem str2_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B) (hI : F
       c'.nreg 81130 = (c.nreg 81089 + c.nreg 81087) % E.M.W.n ∧
       ∀ q, q ≠ 81130 → c'.nreg q = c.nreg q) ?_ (fun c₂ hI₂ hA₂ ⟨v₂, f₂⟩ => ?_)
   · by_cases a : c₁.nreg 81130 < c₁.nreg 81017
-    · refine (FRS.ifT a (FRS.skip (K := 0) hI₁ ⟨?_, f₁⟩)).mono (by omega) (fun _ h => h)
+    · refine (FRS.ifT a (FRS.skip (K := 0) hI₁ ⟨?_, f₁⟩)).weaken
       rw [v30, n17₁] at a; rw [v30, Nat.mod_eq_of_lt a]
     · have okm : okB E.W c₁.nmem [.subN 81130 81130 81017] c₁.nreg := by
         simp only [okB, okI, FScr, FOut]; norm_num
@@ -376,19 +323,15 @@ theorem str2_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B) (hI : F
       have e' : ∀ q, c'.nreg q = regB c₁.nmem [.subN 81130 81130 81017] c₁.nreg q :=
         fun q => by rw [h']
       refine ⟨?_, fun q hq => by rw [e']; simp [regB, regI, upd, hq]; exact f₁ q hq⟩
-      rw [e']; simp only [regB, regI, upd, ite_true]
+      rw [e']; simp [regB, regI, upd]
       rw [v30, n17₁] at *
       rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
   have y88 : c₂.nreg 81088 = c.nreg 81088 := f₂ _ (by norm_num)
   have ok3 : okB E.W c₂.nmem [.constN 81131 6, .copyN 81132 81088, .addN 81135 81131 81088]
       c₂.nreg := by
-    simp only [okB, okI, regI, upd, FScr, FOut, y88]; norm_num; omega
+    simp [okB, okI, regI, upd, FScr, FOut, y88]; norm_num; omega
   refine (FRS.block hB _ hI₂ ok3).mono (by simp) (fun c' h' => ?_)
-  have e' : ∀ q, c'.nreg q = regB c₂.nmem [.constN 81131 6, .copyN 81132 81088,
-      .addN 81135 81131 81088] c₂.nreg q := fun q => by rw [h']
-  refine ⟨by rw [e']; simp [regB, regI, upd]; exact v₂, by rw [e']; simp [regB, regI, upd],
-    by rw [e']; simp [regB, regI, upd, y88], by rw [e']; simp [regB, regI, upd, y88],
-    fun q a b d e => by rw [e']; simp [regB, regI, upd, b, d, e]; exact f₂ q a⟩
+  subst h'; simp [regB, regI, upd]; grind
 
 /-- The vertex tests of a kind-1 piece: its ends and the junction of its stretches. -/
 def k1Tests (sT : Stmt) : Stmt :=
@@ -449,7 +392,7 @@ theorem kind1_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B)
             (2 * Cα.m - WalkEmbed.tpos Cα J) (c'.nreg 81007) ∧
           SComp E c₀ c Cα N ((c₀.nmem (c.nreg 81080) + (2 * Cα.m - WalkEmbed.tpos Cα J)) %
             E.M.W.n) 6 (Cα.m - (2 * Cα.m - WalkEmbed.tpos Cα J)) (c'.nreg 81007))) := by
-  have hDH : DistinctHeights (Qof E.P) := ShootCut.goodEnv_distinct hE.hG
+  have hDH := ShootCut.goodEnv_distinct hE.hG
   have hQn : (Qof E.P).n = E.P.n := shear_n _ _
   have h1m := Cα.one_le
   have hsP : Cα.s < (Qof E.P).n := by
@@ -465,7 +408,7 @@ theorem kind1_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B)
     (by unfold k1K; omega) (fun _ h => h)
   -- the direction
   refine FRS.seq (K₁ := hvK + 9) (K₂ := k1K E Cα N - 13 - (hvK + 9))
-    (k1Dir_fs hE hB hI₁ (by rw [l89]; exact hs) (by rw [l89]; exact hVs)
+    (k1Dir_fs hE hB hI₁ (by omega) (by grind)
       (by unfold k1K at hroom; omega))
     (fun c₂ hI₂ hA₂ ⟨h, hh, hy, d85, f₂⟩ => ?_) |>.mono (by unfold k1K; omega) (fun _ h => h)
   rw [l82, l81] at d85
@@ -487,8 +430,8 @@ theorem kind1_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B)
     (k1Pos_fs hE hB hI₂ q81 q83 (by rw [q84]; exact l84) (by rw [d85]; exact hJm) (by omega))
     (fun c₃ hI₃ hA₃ ⟨p86, p91, pa, pb, f₃⟩ => ?_) |>.mono (by unfold k1K; omega) (fun _ h => h)
   rw [d85] at p86 pa pb
-  set tp := WalkEmbed.tpos Cα J with htp
-  have htp2 : tp < 2 * Cα.m := WalkEmbed.tpos_lt Cα J
+  set tp := WalkEmbed.tpos Cα J
+  have htp2 := WalkEmbed.tpos_lt Cα J
   -- the lengths
   obtain ⟨L₁, L₂, hL₁, hL₂, hcase⟩ : ∃ L₁ L₂, c₃.nreg 81087 = L₁ ∧ c₃.nreg 81088 = L₂ ∧
       ((tp + Cα.m ≤ 2 * Cα.m ∧ L₁ = Cα.m ∧ L₂ = 0) ∨
@@ -522,7 +465,7 @@ theorem kind1_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B)
   have s34 : c₃.nreg 81134 = Bα := by rw [v₃ _ (by omega), l34]
   have hw₃ : FWin E c₃ := hw.congr' G07
   have k0₃ := k0_of hE hI₃
-  have hmn' : Cα.m < E.M.W.n := hmn
+  have hmn' := hmn
   -- the vertex tests
   refine FRS.seq (K₁ := voK E + (voK E + (voK E + 2)))
     (K₂ := 5 + (descK E Cα N (decDepth 4 N.nChords) +
@@ -572,8 +515,7 @@ theorem kind1_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B)
         · omega
         · rw [← h1] at hvs hg; exact t₆ reg hr hch hvs σb hσb hg
     · have hL2 : L₂ = 0 := by rw [k0₅, x88] at a; omega
-      refine (FRS.ifF a (FRS.skip (K := 0) hI₅ ⟨hw₅, F5, fun h => m₅ (m₄ (by rw [G07 _ le_rfl (by norm_num)]; exact h)), ?_⟩)).mono
-        (by omega) (fun _ h => h)
+      refine (FRS.ifF a (FRS.skip (K := 0) hI₅ ⟨hw₅, F5, fun h => m₅ (m₄ (by rw [G07 _ le_rfl (by norm_num)]; exact h)), ?_⟩)).weaken
       intro reg hr hch v hv hvs σb hσb hg
       rcases hv with rfl | rfl | ⟨h3, rfl⟩
       · exact m₅ (t₄ reg hr hch hvs σb hσb hg)
@@ -604,14 +546,14 @@ theorem kind1_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B)
     rcases hcase with ⟨h0, h1, -⟩ | ⟨h0, h1, -⟩
     · rw [h1]; exact hst1 h0
     · rw [h1]; exact (hst2 h0).1
-  have hDd : IsDecomp N (decDepth 4 N.nChords) := hcan.2.2.2
+  have hDd := hcan.2.2.2
   have hPC : ∀ {g g' L : ℕ}, Stretch E.M Cα g g' L → PCtx E c₀ Cα Hs N g g' L Dα Bα :=
     fun hS => ⟨hS, hQ, hcan.1, ⟨_, hDd⟩, hNW, hCD, hwf, hWm⟩
   -- the first stretch
   refine FRS.seq (K₁ := 5) (K₂ := descK E Cα N (decDepth 4 N.nChords) +
       (7 + descK E Cα N (decDepth 4 N.nChords) + 2))
     (str1_fs hE hB hI₆ (by rw [u86, u87]; omega))
-    (fun c₇ hI₇ hA₇ ⟨a30, a31, a32, a35, f₇⟩ => ?_) |>.mono le_rfl (fun _ h => h)
+    (fun c₇ hI₇ hA₇ ⟨a30, a31, a32, a35, f₇⟩ => ?_) |>.weaken
   rw [u89] at a30; rw [u86] at a31; rw [u87] at a32; rw [u86, u87] at a35
   have hR₇ : SRegs c₇ s₀ (6 + tp) L₁ Dα Bα := ⟨a30, a31, a32,
     by rw [f₇ _ (by norm_num) (by norm_num) (by norm_num) (by norm_num), u33],
@@ -664,7 +606,7 @@ theorem kind1_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B)
       rw [nD _ (by omega), f₇ _ (by norm_num) (by norm_num) (by norm_num) (by norm_num), u87]
     refine (FRS.ifT a (FRS.seq (K₁ := 7) (K₂ := descK E Cα N (decDepth 4 N.nChords)) (str2_fs hE hB hI₈ (by rw [w89]; exact hs)
       (by rw [w87]; omega) hnW (by rw [v88]; omega))
-      (fun c₉ hI₉ hA₉ ⟨d30, d31, d32, d35, f₉⟩ => ?_))).mono (by omega) (fun _ h => h)
+      (fun c₉ hI₉ hA₉ ⟨d30, d31, d32, d35, f₉⟩ => ?_))).weaken
     rw [w89, w87] at d30; rw [v88] at d32 d35
     have hR₉ : SRegs c₉ ((s₀ + L₁) % E.M.W.n) 6 L₂ Dα Bα := ⟨d30, d31, d32,
       by rw [f₉ _ (by norm_num) (by norm_num) (by norm_num) (by norm_num), nD _ (by omega),
@@ -701,8 +643,8 @@ theorem kind1_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B)
       by_contra h; exact absurd (hL2p.2 (by omega)) (by omega)
     have hL1e : L₁ = Cα.m := by rcases hcase with ⟨-, h1, -⟩ | ⟨h0, -, -⟩ <;> omega
     refine (FRS.ifF a (FRS.skip (K := 0) hI₈ ⟨hw₈, G₈, m8, J, hV, t6', fun _ => ?_,
-      fun h => absurd h (by omega)⟩)).mono (by omega) (fun _ h => h)
-    rw [← hL1e]; exact t8'
+      fun h => absurd h (by omega)⟩)).weaken
+    rwa [← hL1e]
 
 end
 

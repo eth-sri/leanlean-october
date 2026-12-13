@@ -52,26 +52,22 @@ theorem combo_gt {a b c s s' : ℝ} (ha : a < c) (hb : b < c) (hs : 0 ≤ s) (hs
 
 theorem convex_fst_gt (c : ℝ) : Convex ℝ {x : Point | c < x.1} := by
   intro x hx y hy s s' hs hs' h
-  show c < (s • x + s' • y).1
-  simp only [Geometry.add_fst, Geometry.smul_fst]
+  simp
   exact combo_lt hx hy hs hs' h
 
 theorem convex_fst_lt (c : ℝ) : Convex ℝ {x : Point | x.1 < c} := by
   intro x hx y hy s s' hs hs' h
-  show (s • x + s' • y).1 < c
-  simp only [Geometry.add_fst, Geometry.smul_fst]
+  simp
   exact combo_gt hx hy hs hs' h
 
 theorem convex_snd_gt (c : ℝ) : Convex ℝ {x : Point | c < x.2} := by
   intro x hx y hy s s' hs hs' h
-  show c < (s • x + s' • y).2
-  simp only [Geometry.add_snd, Geometry.smul_snd]
+  simp
   exact combo_lt hx hy hs hs' h
 
 theorem convex_snd_lt (c : ℝ) : Convex ℝ {x : Point | x.2 < c} := by
   intro x hx y hy s s' hs hs' h
-  show (s • x + s' • y).2 < c
-  simp only [Geometry.add_snd, Geometry.smul_snd]
+  simp
   exact combo_gt hx hy hs hs' h
 
 /-! ### The parallelogram along an edge -/
@@ -108,8 +104,8 @@ avoiding the boundary. -/
 theorem exists_par_subset_compl {P : Polygon} (hP : P.Simple) {i : ℕ} (hi : i < P.n) {σ : ℝ}
     (hσ : σ ≠ 0) {t₁ t₂ : ℝ} (ht₁ : 0 < t₁) (ht₂ : t₂ < 1) :
     ∃ δ₀ > 0, par (P.vtx i) (P.vtx ((i + 1) % P.n)) σ t₁ t₂ δ₀ ⊆ P.boundaryᶜ := by
-  set u := P.vtx i with hu
-  set v := P.vtx ((i + 1) % P.n) with hv
+  set u := P.vtx i
+  set v := P.vtx ((i + 1) % P.n)
   have huv : u ≠ v := simple_vtx_succ_ne hP hi
   set K : Set Point := lerp u v '' Icc t₁ t₂ with hK
   have hKc : IsCompact K := isCompact_Icc.image (continuous_lerp u v)
@@ -156,8 +152,8 @@ theorem edge_side_component {P : Polygon} (hP : P.Simple) {i : ℕ} (hi : i < P.
     (hσ : σ ≠ 0) :
     ∃ c ∈ P.boundaryᶜ, ∀ t ∈ Ioo (0 : ℝ) 1, ∀ᶠ δ in 𝓝[>] (0 : ℝ),
       offset (P.vtx i) (P.vtx ((i + 1) % P.n)) t (σ * δ) ∈ connectedComponentIn P.boundaryᶜ c := by
-  set u := P.vtx i with hu
-  set v := P.vtx ((i + 1) % P.n) with hv
+  set u := P.vtx i
+  set v := P.vtx ((i + 1) % P.n)
   obtain ⟨δs, hδs, hpar⟩ := exists_par_subset_compl hP hi hσ (t₁ := 1 / 4) (t₂ := 3 / 4)
     (by norm_num) (by norm_num)
   have hc : offset u v (1 / 2) (σ * (δs / 2)) ∈ par u v σ (1 / 4) (3 / 4) δs :=
@@ -218,7 +214,7 @@ theorem side_component_exists {P : Polygon} (hP : P.Simple) {σ : ℝ} (hσ : σ
       connectedComponentIn P.boundaryᶜ (c (i + 1)) = connectedComponentIn P.boundaryᶜ (c i) := by
     intro i hi1
     have hi : i < P.n := by omega
-    have hmod : (i + 1) % P.n = i + 1 := Nat.mod_eq_of_lt hi1
+    have hmod := Nat.mod_eq_of_lt hi1
     have hprev : prevIdx P (i + 1) = i := by
       rw [prevIdx_eq P hi1]; simp
     obtain ⟨U, hU1, hU2, hU3⟩ := vertex_sector hP hi1 hσ
@@ -233,8 +229,7 @@ theorem side_component_exists {P : Polygon} (hP : P.Simple) {σ : ℝ} (hσ : σ
     have hUx : U ⊆ connectedComponentIn P.boundaryᶜ (c i) := by
       rw [connectedComponentIn_eq hxc]
       exact hU2.subset_connectedComponentIn hx hU1
-    have hyci : offset (P.vtx (i + 1)) (P.vtx ((i + 1 + 1) % P.n)) s (σ * δ) ∈
-        connectedComponentIn P.boundaryᶜ (c i) := hUx hy
+    have hyci := hUx hy
     rw [connectedComponentIn_eq hyc, connectedComponentIn_eq hyci]
   have hall : ∀ i, i < P.n →
       connectedComponentIn P.boundaryᶜ (c i) = connectedComponentIn P.boundaryᶜ (c 0) := by
@@ -251,16 +246,16 @@ theorem side_component_exists {P : Polygon} (hP : P.Simple) {σ : ℝ} (hσ : σ
 /-- The punctured ball is preconnected. -/
 theorem isPreconnected_punctured_ball (q : Point) {r : ℝ} (hr : 0 < r) :
     IsPreconnected (ball q r \ {q}) := by
-  have hA1 : IsPreconnected (ball q r ∩ {x : Point | q.2 < x.2}) :=
+  have hA1 :=
     ((convex_ball q r).inter (convex_snd_gt q.2)).isPreconnected
-  have hA2 : IsPreconnected (ball q r ∩ {x : Point | q.1 < x.1}) :=
+  have hA2 :=
     ((convex_ball q r).inter (convex_fst_gt q.1)).isPreconnected
-  have hA3 : IsPreconnected (ball q r ∩ {x : Point | x.2 < q.2}) :=
+  have hA3 :=
     ((convex_ball q r).inter (convex_snd_lt q.2)).isPreconnected
-  have hA4 : IsPreconnected (ball q r ∩ {x : Point | x.1 < q.1}) :=
+  have hA4 :=
     ((convex_ball q r).inter (convex_fst_lt q.1)).isPreconnected
   have hr2 : |r / 2| < r := by rw [abs_of_pos (by positivity)]; linarith
-  have hr2' : |-(r / 2)| < r := by rw [abs_neg]; exact hr2
+  have hr2' : |-(r / 2)| < r := by rwa [abs_neg]
   have hp12 : ((q.1 + r / 2, q.2 + r / 2) : Point) ∈ ball q r := by
     rw [mem_ball_iff_abs]; simp only [add_sub_cancel_left]; exact ⟨hr2, hr2⟩
   have hp23 : ((q.1 + r / 2, q.2 - r / 2) : Point) ∈ ball q r := by
@@ -284,7 +279,7 @@ theorem isPreconnected_punctured_ball (q : Point) {r : ℝ} (hr : 0 < r) :
       ⟨hp34, show q.1 - r / 2 < q.1 by linarith⟩ h123 hA4
   convert h1234 using 1
   ext x
-  simp only [Set.mem_sdiff, mem_singleton_iff, mem_union, mem_inter_iff]
+  simp [Set.mem_sdiff, mem_singleton_iff, mem_union, mem_inter_iff]
   constructor
   · rintro ⟨hx, hne⟩
     have : x.1 ≠ q.1 ∨ x.2 ≠ q.2 := by
@@ -309,10 +304,10 @@ theorem frontier_component_subset_boundary (P : Polygon) (z : Point) :
     frontier (connectedComponentIn P.boundaryᶜ z) ⊆ P.boundary := by
   intro q hq
   by_contra hqb
-  have hU : IsOpen (connectedComponentIn P.boundaryᶜ z) :=
+  have hU :=
     isOpen_connectedComponentIn_boundary_compl P z
   rw [hU.frontier_eq] at hq
-  have hnhds : connectedComponentIn P.boundaryᶜ q ∈ 𝓝 q :=
+  have hnhds :=
     connectedComponentIn_mem_nhds ((isOpen_boundary_compl P).mem_nhds hqb)
   obtain ⟨y, hy1, hy2⟩ := mem_closure_iff_nhds.1 hq.1 _ hnhds
   have : connectedComponentIn P.boundaryᶜ z = connectedComponentIn P.boundaryᶜ q := by
@@ -324,11 +319,11 @@ theorem exists_frontier_point {P : Polygon} (hP : P.Simple) {z : Point} (hz : z 
     ∃ q, q ∈ frontier (connectedComponentIn P.boundaryᶜ z) ∧ q ∈ P.boundary ∧
       ∀ j, j < P.n → q ≠ P.vtx j := by
   have hn := simple_three_le hP
-  set U := connectedComponentIn P.boundaryᶜ z with hUdef
-  have hU : IsOpen U := isOpen_connectedComponentIn_boundary_compl P z
+  set U := connectedComponentIn P.boundaryᶜ z
+  have hU := isOpen_connectedComponentIn_boundary_compl P z
   have hzU : z ∈ U := mem_connectedComponentIn hz
   have hUb : U ⊆ P.boundaryᶜ := connectedComponentIn_subset _ _
-  have hfr : frontier U ⊆ P.boundary := frontier_component_subset_boundary P z
+  have hfr := frontier_component_subset_boundary P z
   have hv0 : P.vtx 0 ∈ P.boundary := ⟨0, by omega, Geometry.left_mem_segment _ _⟩
   have hne : (frontier U).Nonempty := by
     by_contra h
@@ -344,12 +339,12 @@ theorem exists_frontier_point {P : Polygon} (hP : P.Simple) {z : Point} (hz : z 
   obtain ⟨q, hq⟩ := hne
   obtain ⟨j, hj, rfl⟩ := hvert q hq
   -- a ball around the vertex containing no other vertex
-  set V : Set Point := ((((Finset.range P.n).image P.vtx).erase (P.vtx j) : Finset Point) : Set Point)
+  set V := ((((Finset.range P.n).image P.vtx).erase (P.vtx j) : Finset Point) : Set Point)
     with hV
   have hVc : IsClosed V := (Finset.finite_toSet _).isClosed
   have hqV : P.vtx j ∉ V := by simp [hV]
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 hVc.isOpen_compl _ hqV
-  set D := ball (P.vtx j) r \ {P.vtx j} with hD
+  set D := ball (P.vtx j) r \ {P.vtx j}
   have hDfr : ∀ x ∈ D, x ∉ frontier U := by
     rintro x ⟨hxb, hxq⟩ hxf
     obtain ⟨k, hk, rfl⟩ := hvert x hxf
@@ -375,7 +370,7 @@ theorem exists_frontier_point {P : Polygon} (hP : P.Simple) {z : Point} (hz : z 
     (isPreconnected_punctured_ball _ hr).subset_left_of_subset_union hU
       isClosed_closure.isOpen_compl (disjoint_compl_right.mono_left subset_closure) hDsub hDU
   -- but `D` contains points of edge `j`
-  have hw : P.vtx j ≠ P.vtx ((j + 1) % P.n) := simple_vtx_succ_ne hP hj
+  have hw := simple_vtx_succ_ne hP hj
   obtain ⟨ε, hεb, hε01⟩ := ((tendsto_lerp_zero (P.vtx j) (P.vtx ((j + 1) % P.n))).eventually
     (isOpen_ball.mem_nhds (mem_ball_self hr))).and (Ioo_mem_nhdsGT (zero_lt_one' ℝ)) |>.exists
   have hpD : lerp (P.vtx j) (P.vtx ((j + 1) % P.n)) ε ∈ D :=
@@ -461,16 +456,15 @@ theorem exists_nonvertical_edge {P : Polygon} (hP : P.Simple) :
   obtain ⟨k, hk, hmax⟩ := Finset.exists_max_image (Finset.range P.n) (fun i => (P.vtx i).2)
     ⟨0, Finset.mem_range.2 (by omega)⟩
   rw [Finset.mem_range] at hk
-  set j := prevIdx P k with hj
-  have hjn : j < P.n := prevIdx_lt P hk
-  have hji : j ≠ k := prevIdx_ne P hn hk
-  have hks : (k + 1) % P.n < P.n := succIdx_lt P hk
+  set j := prevIdx P k
+  have hjn := prevIdx_lt P hk
+  have hji := prevIdx_ne P hn hk
+  have hks := succIdx_lt P hk
   set a := P.vtx j with ha
   set v := P.vtx k with hv
   set b := P.vtx ((k + 1) % P.n) with hb
-  have hav : a ≠ v := simple_vtx_ne hP hjn hk hji
-  have hvb : v ≠ b := simple_vtx_succ_ne hP hk
-  have hab : a ≠ b := simple_vtx_ne hP hjn hks (prevIdx_ne_succIdx P hn hk)
+  have hav := simple_vtx_ne hP hjn hk hji
+  have hvb := simple_vtx_succ_ne hP hk
   have ha1 : a.1 = v.1 := by rw [ha, hv, hall j hjn, hall k hk]
   have hb1 : b.1 = v.1 := by rw [hb, hv, hall _ hks, hall k hk]
   have ha2 : a.2 < v.2 := by
@@ -485,7 +479,7 @@ theorem exists_nonvertical_edge {P : Polygon} (hP : P.Simple) :
   have hε0 : 0 < ε := by rw [hε]; have := lt_min (sub_pos.2 ha2) (sub_pos.2 hb2); positivity
   have hεa : ε < v.2 - a.2 := by rw [hε]; have := min_le_left (v.2 - a.2) (v.2 - b.2); linarith
   have hεb : ε < v.2 - b.2 := by rw [hε]; have := min_le_right (v.2 - a.2) (v.2 - b.2); linarith
-  set p : Point := (v.1, v.2 - ε) with hp
+  set p := (v.1, v.2 - ε) with hp
   have hp1 : p ∈ Chazelle.segment a v :=
     mem_segment_of_vertical ha1 (by rw [hp, ha1]) (by rw [hp]; simp only; linarith)
       (by rw [hp]; simp only; linarith)
@@ -499,11 +493,9 @@ theorem exists_nonvertical_edge {P : Polygon} (hP : P.Simple) :
   obtain ⟨h1, h2⟩ := hmem
   rw [prevIdx_succ P hk] at h1
   have hpv : p ≠ v := fun h => by
-    have := congrArg Prod.snd h; simp only [hp] at this; linarith
+    have := congrArg Prod.snd h; simp [hp] at this; linarith
   have hpa : p ≠ a := fun h => by
-    have := congrArg Prod.snd h; simp only [hp] at this; linarith
-  have hpb : p ≠ b := fun h => by
-    have := congrArg Prod.snd h; simp only [hp] at this; linarith
+    have := congrArg Prod.snd h; simp [hp] at this; linarith
   rcases h1 with h1 | h1
   · exact hpa h1
   · exact hpv h1
@@ -533,11 +525,11 @@ theorem two_components {P : Polygon} (hP : P.Simple) :
   refine ⟨cL, cR, hcL, hcR, ?_, ?_, fun i hi t ht => (hL i hi t ht).and (hR i hi t ht)⟩
   · -- different parities, via the flip lemma at a non-vertical edge
     obtain ⟨i, hi, hne⟩ := exists_nonvertical_edge hP
-    set u := P.vtx i with hu
-    set v := P.vtx ((i + 1) % P.n) with hv
-    have huv : u ≠ v := simple_vtx_succ_ne hP hi
+    set u := P.vtx i
+    set v := P.vtx ((i + 1) % P.n)
+    have huv := simple_vtx_succ_ne hP hi
     have hmid : (1 / 2 : ℝ) ∈ Ioo (0 : ℝ) 1 := by norm_num
-    set m := lerp u v (1 / 2) with hm
+    set m := lerp u v (1 / 2)
     obtain ⟨ε₀, hε₀, hflip⟩ := parity_flip P hi (lerp_mem_segment u v hmid.1.le hmid.2.le) hne
       (lerp_ne_left huv hmid.1) (lerp_ne_right huv hmid.2)
       (fun j hj hji => simple_openEdge_not_mem_other hP hi hmid hj hji)
@@ -607,7 +599,7 @@ theorem two_components {P : Polygon} (hP : P.Simple) :
 theorem parity_eq_of_connectedComponentIn_eq (P : Polygon) {z w : Point} (hz : z ∉ P.boundary)
     (h : connectedComponentIn P.boundaryᶜ z = connectedComponentIn P.boundaryᶜ w) :
     parity P z = parity P w := by
-  have hzw : z ∈ connectedComponentIn P.boundaryᶜ w := h ▸ mem_connectedComponentIn hz
+  have hzw := h ▸ mem_connectedComponentIn hz
   exact parity_eq_of_mem_connectedComponentIn P hzw
 
 /-- **Two points off the boundary with the same parity lie in the same component.** -/
@@ -667,8 +659,7 @@ theorem filled_compl_eq {P : Polygon} (hP : P.Simple) :
   constructor
   · rintro ⟨hz, hb⟩
     refine ⟨hz, ?_⟩
-    rw [← Bool.not_eq_true, parity_true_iff_bounded hP hz]
-    exact hb
+    rwa [← Bool.not_eq_true, parity_true_iff_bounded hP hz]
   · rintro ⟨hz, hp⟩
     refine ⟨hz, ?_⟩
     rw [← parity_true_iff_bounded hP hz, hp]
@@ -678,7 +669,7 @@ theorem filled_compl_eq {P : Polygon} (hP : P.Simple) :
 theorem filled_sdiff_boundary_eq {P : Polygon} (hP : P.Simple) :
     P.filled \ P.boundary = {z | z ∉ P.boundary ∧ parity P z = true} := by
   ext z
-  simp only [Set.mem_sdiff]
+  simp [Set.mem_sdiff]
   constructor
   · rintro ⟨hf, hz⟩
     exact ⟨hz, (mem_filled_iff hP hz).1 hf⟩
@@ -766,7 +757,7 @@ theorem openEdge_mem_closure_component (P : Polygon) {i : ℕ} {t : ℝ} {σ : �
   have ht : Tendsto (fun δ : ℝ => offset (P.vtx i) (P.vtx ((i + 1) % P.n)) t (σ * δ)) (𝓝[>] 0)
       (𝓝 (lerp (P.vtx i) (P.vtx ((i + 1) % P.n)) t)) := by
     have := hcont.tendsto 0
-    simp only [mul_zero, offset_zero] at this
+    simp [mul_zero, offset_zero] at this
     exact this.mono_left nhdsWithin_le_nhds
   exact mem_closure_of_tendsto ht hc
 
@@ -779,7 +770,6 @@ theorem boundary_subset_closure_component {P : Polygon} (hP : P.Simple) {σ : �
   intro q hq
   by_cases hv : ∃ j, j < P.n ∧ q = P.vtx j
   · obtain ⟨j, hj, rfl⟩ := hv
-    have hw : P.vtx j ≠ P.vtx ((j + 1) % P.n) := simple_vtx_succ_ne hP hj
     rw [← closure_closure]
     refine mem_closure_of_tendsto (tendsto_lerp_zero (P.vtx j) (P.vtx ((j + 1) % P.n))) ?_
     filter_upwards [Ioo_mem_nhdsGT (zero_lt_one' ℝ)] with s hs
@@ -850,7 +840,7 @@ theorem interior_filled {P : Polygon} (hP : P.Simple) :
   apply Subset.antisymm
   · intro x hx
     refine ⟨interior_subset hx, fun hxb => ?_⟩
-    have h1 : x ∈ closure P.filledᶜ := boundary_subset_closure_compl hP hxb
+    have h1 := boundary_subset_closure_compl hP hxb
     rw [closure_compl] at h1
     exact h1 hx
   · exact interior_maximal sdiff_subset (isOpen_filled_sdiff_boundary hP)

@@ -39,9 +39,6 @@ structure RegCtx (Q : Polygon) (L : List (ℕ × ℕ × ℕ)) (E : List ℕ) (re
 def ptSym (li : Bool) (n : ℕ) (x : WPos) (isEnd : Bool) : SymPt :=
   .onEdge (qE li n (if isEnd && atVtx li n x then (x.edge + n - 1) % n else x.edge)) (x.hgt - 1)
 
-theorem ptI_eq (li : Bool) (n : ℕ) (x : WPos) (isEnd : Bool) :
-    ptI li n x isEnd = .pt (ptSym li n x isEnd) := rfl
-
 variable {Q : Polygon} {L : List (ℕ × ℕ × ℕ)} {E : List ℕ} {reg : ℕ → Set Point} {r : ℕ}
 
 /-- An arc end is preceded by an arc gap. -/
@@ -50,7 +47,7 @@ theorem arcGap_prev_of_end {S : Set (Set Point)} {R : Set Point} (hQ : Q.Simple)
     (hR : R ∈ (interiorModel Q).regions S) {i : ℕ} (hi : i < nk (interiorModel Q) S R) {a : ℝ}
     (harc : (interiorModel Q).IsArc S R a (hk (interiorModel Q) S R i)) :
     ArcGap (interiorModel Q) S R (prevIdx (nk (interiorModel Q) S R) i) := by
-  have hM : WalkAx (interiorModel Q) := walkAx_interiorModel hQ
+  have hM := walkAx_interiorModel hQ
   have h3 := three_le_nk hQ hFam hne hR
   obtain ⟨i_l, d, hD⟩ := arc_keys hM hFam.2.1 hFam.1 hne hR harc
   have hidx := hk_inj hM hFam.2.1 hFam.1 (Nat.mod_lt _ (by omega)) hi hD.hr
@@ -84,14 +81,14 @@ theorem ptSym_rep {N : NF} {R : Set Point} (hN : IsNF (interiorModel Q) Q N)
   · rw [hki]
     by_cases hb : (isEnd && atVtx li Q.n x) = true
     · have hb' := hb
-      simp only [Bool.and_eq_true] at hb'
+      simp at hb'
       have hint := (atVtx_iff hN hdh hli ⟨c, hc, hxc⟩).1 hb'.2
       left
       refine ⟨hint, (hend hint).1 hb'.1, ?_⟩
       unfold ptSym; rw [ite_eq_left hb, hfl]
     · right
       refine ⟨fun ⟨hint, hAp⟩ => hb ?_, ?_⟩
-      · simp only [Bool.and_eq_true]
+      · simp
         exact ⟨(hend hint).2 hAp, (atVtx_iff hN hdh hli ⟨c, hc, hxc⟩).2 hint⟩
       · unfold ptSym; rw [ite_eq_right hb, hfl]
 

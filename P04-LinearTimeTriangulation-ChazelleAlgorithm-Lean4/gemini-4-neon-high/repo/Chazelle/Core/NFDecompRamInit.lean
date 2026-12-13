@@ -48,19 +48,19 @@ theorem setupS_exec {c : Config} (hw : WordsBounded W c) {B K R CB RB LB : ℕ}
   · config_simp
   · config_simp
   · config_simp
-  · config_simp; rw [hB, hR]
-  · config_simp; rw [hB, hK]
-  · config_simp; rw [hB, e3, hCB]
-  · config_simp; rw [hB, e5, hRB]
-  · config_simp; rw [hB, e7, hLB]
+  · simp_all
+  · simp_all
+  · simp_all
+  · simp_all
+  · simp_all
   · config_simp; rfl
-  · config_simp; rw [hB, hR]
+  · simp_all
   · intro f hf
-    simp only [fb]
+    simp [fb]
     interval_cases f <;> config_simp <;>
       simp (config := { failIfUnchanged := false }) only [hB, hR, hA] <;> omega
   · unfold ALLOC; config_simp
-  · config_simp; rw [hB, hR, hK, hA]; omega
+  · grind
   · intro r hr hra
     unfold ALLOC at hra
     config_simp
@@ -100,7 +100,7 @@ theorem initBody_exec {A R K CB RB LB : ℕ} {c : Config} (hw : WordsBounded W c
         else fv c.nmem A R f j := by
   have b2 := hR.b 2 (by norm_num); have b7 := hR.b 7 (by norm_num)
   have b11 := hR.b 11 (by norm_num); have b12 := hR.b 12 (by norm_num)
-  simp only [Nat.reduceAdd] at b2 b7 b11 b12
+  simp at b2 b7 b11 b12
   have z := hR.zero
   have o := hR.one
   unfold initBody
@@ -110,19 +110,12 @@ theorem initBody_exec {A R K CB RB LB : ℕ} {c : Config} (hw : WordsBounded W c
     | skip
   refine ⟨rfl, ?_, by config_simp; rw [o], fun f j hf hj => ?_⟩
   · refine ⟨fun r hr hra => ?_, rfl, rfl, rfl, fun a ha => ?_⟩
-    · unfold Prot at hr
-      config_simp
-      simp (disch := omega) only [Machine.upd_other]
-    · config_simp
-      simp only [b2, b7, b11, b12]
-      simp (disch := omega) only [Machine.upd_other]
+    · grind [Prot]
+    · grind
   · config_simp
-    simp only [b2, b7, b11, b12, z, o]
+    simp [b2, b7, b11, b12, z, o]
     rw [fv_store hi hj, fv_store hi hj, fv_store hi hj, fv_store hi hj]
-    by_cases hji : j = c.nreg 60020
-    · subst hji
-      interval_cases f <;> simp
-    · simp [hji]
+    grind
 
 /-- The initialisation loop. -/
 theorem initLoop_exec {A R K CB RB LB : ℕ} {c : Config} (hw : WordsBounded W c)
@@ -148,12 +141,12 @@ theorem initLoop_exec {A R K CB RB LB : ℕ} {c : Config} (hw : WordsBounded W c
         hv' 12 j (by norm_num) hjR]
       by_cases e : j = d.nreg 60020
       · simp [e]
-      · simp only [e, false_and, ite_false]
+      · simp [e]
         exact hvd j (by omega))
     ⟨hw, DFr.refl _ _ c, by omega, fun j hj => by omega⟩
   have hR' := hR.frame hf'
   rw [hR'.rR] at htest
-  refine ⟨c', k, e, by rw [h0] at hk; omega, hw', hf', fun j hj => hv j (by omega)⟩
+  grind
 
 /-- **The initialisation.** -/
 theorem initS_exec {A R K CB RB LB : ℕ} {c : Config} (hw : WordsBounded W c)
@@ -184,15 +177,12 @@ theorem initS_exec {A R K CB RB LB : ℕ} {c : Config} (hw : WordsBounded W c)
   have hR0 : 0 < R := by omega
   refine ⟨by omega, ‹_›, hf1.trans (hf2.trans ⟨fun r hr hra => ?_, rfl, rfl, rfl, fun a ha => ?_⟩),
     fun j hj => ?_, ?_, ?_, ?_⟩
-  · unfold Prot at hr; config_simp; simp (disch := omega) only [Machine.upd_other]
-  · config_simp; simp only [b1, b2, b13, b15, z]
-    simp (disch := omega) only [Machine.upd_other]
+  · grind [Prot]
+  · grind
   · config_simp; simp only [b1, b2, b13, b15, z, o, t]
     obtain ⟨v1, v2, v3, v4⟩ := hv2 j hj
     simp only [fv_store hR0 hj]
-    by_cases e : j = 0
-    · subst e; simp [v2, v3, v4]
-    · simp [e, v1, v2, v3, v4]
+    simp_all
   all_goals
     config_simp
     simp only [b1, b2, b13, b15, z, o, t]

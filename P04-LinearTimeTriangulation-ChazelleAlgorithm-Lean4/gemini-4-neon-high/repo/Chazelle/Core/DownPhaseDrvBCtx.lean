@@ -88,8 +88,7 @@ theorem wlist_getD (li : Bool) {pts : List SymPt} {k : ℕ} (hk : k < pts.length
     (wlist li pts).getD k (.vtx 0) = pts.getD (if li then k else pts.length - 1 - k) (.vtx 0) := by
   unfold wlist
   cases li
-  · simp only [Bool.false_eq_true, ite_false]
-    rw [List.getD_eq_getElem?_getD, List.getElem?_reverse hk, List.getD_eq_getElem?_getD]
+  · grind
   · rfl
 
 /-- The polygon of a list of symbolic points. -/
@@ -110,21 +109,21 @@ theorem regOK_host {L : List (ℕ × ℕ × ℕ)} {E : List ℕ} {reg : ℕ → 
     (X : DownMath.RegCtx Q L E reg r) {li : Bool} (hli : li = true ↔ Mountain.LeftInside Q) :
     RegOK Q ((buildNF (interiorModel Q) Q L E).F (interiorModel Q) Q) (reg r)
       (polyOf Q (wlist li ((regHost li Q.n (buildNF (interiorModel Q) Q L E) r).pts Q.n))) := by
-  set N := buildNF (interiorModel Q) Q L E with hNdef
+  set N := buildNF (interiorModel Q) Q L E
   set S := N.F (interiorModel Q) Q with hS
   obtain ⟨i0, g, hrep, hlen, hgK, hgc, hgi, hwf⟩ := DownMath.walk_rep X hli
   set WP := (walkItems li Q.n N r).flatMap (DownMath.wpts li Q.n) with hWP
   have hQ := X.hQ
-  have hN : IsNF (interiorModel Q) Q N := DownMath.isNF_build hQ X.hL X.hperm X.hsort
+  have hN := DownMath.isNF_build hQ X.hL X.hperm X.hsort
   have hFam : (interiorModel Q).ChordFamily Q S := hN.1
-  have hnc : N.nChords = L.length := DownMath.nChords_build hQ X.hL X.hperm X.hsort
+  have hnc := DownMath.nChords_build hQ X.hL X.hperm X.hsort
   have hne : S.Nonempty :=
     ⟨_, (DownMath.chordPos_attach hN (show 0 < N.nChords by rw [hnc]; exact X.hK) (Or.inl rfl)).1⟩
   have hR : reg r ∈ (interiorModel Q).regions S := X.hregs.1.1 r X.hr
-  set K := DownHost.nk (interiorModel Q) S (reg r) with hKdef
+  set K := DownHost.nk (interiorModel Q) S (reg r)
   have hrep' : ∀ j, j < K → DownMath.RepPt li Q S (reg r) ((i0 + j) % K) (WP.getD j (.vtx 0)) :=
-    fun j hj => hrep j (by rw [hlen]; exact hj)
-  have hrot : (⟨WP.map (SymPt.eval Q)⟩ : Polygon) = (DownHost.hostPoly Q S (reg r)).rotate i0 :=
+    fun j hj => hrep j (by omega)
+  have hrot :=
     DownMath.poly_of_rep hQ hFam hne hR hli X.hdh hlen hrep'
   have hwl : wlist li ((regHost li Q.n N r).pts Q.n) = WP := by
     rw [DownMath.regHost_pts]
@@ -132,7 +131,7 @@ theorem regOK_host {L : List (ℕ × ℕ × ℕ)} {E : List ℕ} {reg : ℕ → 
     cases li <;> simp [hWP]
   have hP : polyOf Q (wlist li ((regHost li Q.n N r).pts Q.n)) =
       (DownHost.hostPoly Q S (reg r)).rotate i0 := by
-    rw [hwl]; exact hrot
+    rwa [hwl]
   rw [hP]
   obtain ⟨hs, hint, hbd, -⟩ := DownMath.polyFacts_rotate hQ hFam hne hR i0
   have hHs : (DownHost.hostPoly Q S (reg r)).Simple := DownHost.hostPts_simple hQ hFam hne hR
@@ -155,8 +154,7 @@ theorem regOK_host {L : List (ℕ × ℕ × ℕ)} {E : List ℕ} {reg : ℕ → 
     refine ⟨k, by rw [Existence.n_rotate]; exact hk, ?_, ?_⟩
     · rw [Existence.vtx_rotate _ _ hk, hkj, hjv]
     · unfold DirInterior
-      rw [Existence.vtx_rotate _ _ hk, hkj, Existence.filled_rotate, Existence.boundary_rotate]
-      exact hdirj
+      rwa [Existence.vtx_rotate _ _ hk, hkj, Existence.filled_rotate, Existence.boundary_rotate]
 
 /-! ## The whole walk (`K = 0`) -/
 
@@ -181,8 +179,7 @@ theorem regOK_empty (hQ : Q.Simple) {li : Bool} (hli : li = true ↔ Mountain.Le
   refine ⟨ivB li Q.n i, by rw [DownMath.walk_n]; exact hk, ?_, ?_⟩
   · rw [DownMath.walk_vtx hli hk, ivB_ivB li hi]
   · unfold DirInterior
-    rw [DownMath.walk_vtx hli hk, ivB_ivB li hi, hf, hb]
-    exact hdir
+    rwa [DownMath.walk_vtx hli hk, ivB_ivB li hi, hf, hb]
 
 /-- The walk-order list of the host `[.run 0 (n - 1)]` is the interior walk. -/
 theorem polyOf_wlist_run (hQ : Q.Simple) {li : Bool} (hli : li = true ↔ Mountain.LeftInside Q) :
@@ -191,7 +188,7 @@ theorem polyOf_wlist_run (hQ : Q.Simple) {li : Bool} (hli : li = true ↔ Mounta
   have hpts : Host.pts Q.n [HostItem.run 0 (Q.n - 1)] =
       (List.range Q.n).map fun k => SymPt.vtx k := by
     simp only [Host.pts, List.flatMap_cons, List.flatMap_nil, List.append_nil, HostItem.pts]
-    rw [Nat.sub_add_cancel (by omega : 1 ≤ Q.n)]
+    rw [Nat.sub_add_cancel (by omega)]
     apply List.map_congr_left
     intro k hk
     rw [List.mem_range] at hk
@@ -202,12 +199,12 @@ theorem polyOf_wlist_run (hQ : Q.Simple) {li : Bool} (hli : li = true ↔ Mounta
   · rw [polyOf_n, hlen, DownMath.walk_n]
   · intro k hk
     rw [polyOf_n, hlen] at hk
-    rw [polyOf_vtx Q (by rw [hlen]; exact hk), DownMath.walk_vtx hli hk,
-      wlist_getD li (by rw [hpts, List.length_map, List.length_range]; exact hk), hpts]
+    rw [polyOf_vtx Q (by omega), DownMath.walk_vtx hli hk,
+      wlist_getD li (by grind), hpts]
     simp only [List.length_map, List.length_range]
     rw [List.getD_eq_getElem?_getD, List.getElem?_map,
-      List.getElem?_range (by split_ifs <;> omega)]
-    simp only [Option.map_some, Option.getD_some, SymPt.eval]
+      List.getElem?_range (by grind)]
+    simp [Option.map_some, Option.getD_some, SymPt.eval]
     unfold ivB; split_ifs <;> rfl
 
 end

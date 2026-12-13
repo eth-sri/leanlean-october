@@ -51,29 +51,22 @@ theorem dn_odd {P : Polygon} {W A₀ K : ℕ} {emit : Stmt} {Pv : Pc → Prop}
         r = 150086 ∨ r = 150090 ∨ r = 150091) → d₅.nreg r = d₁.nreg r) ∧
       (∀ a, a < A₀ → d₅.nmem a = d₁.nmem a) := by
   have hp := Nat.two_pow_pos g
-  have hq1 : 1 ≤ qq := by
-    rcases Nat.eq_zero_or_pos qq with h | h
-    · rw [h] at hy; simp at hy; omega
-    · exact h
-  have hyb : (qq - 1 + 1) * 2 ^ g = y := by rw [Nat.sub_add_cancel hq1, hy]
-  have hyl : (qq - 1) * 2 ^ g = y - 2 ^ g := by rw [Nat.sub_mul, one_mul, hy]
-  obtain ⟨hblk1, hblk2⟩ := hblk g (qq - 1) (by rw [hyl]; omega) (by rw [hyb]; exact hyq)
+  have hq1 : 1 ≤ qq := by grind
+  have hyb : (qq - 1 + 1) * 2 ^ g = y := by simp_all
+  have hyl : (qq - 1) * 2 ^ g = y - 2 ^ g := by grind
+  obtain ⟨hblk1, hblk2⟩ := hblk g (qq - 1) (by omega) (by omega)
   obtain ⟨d₂, k₂, e₂, hk₂, n77, n78, g2, nm⟩ : ∃ d₂ k₂, Exec P W
       (block [.subN 150077 150083 150091, .subN 150078 150081 150084]) d₁ d₂ k₂ ∧ k₂ = 2 ∧
       d₂.nreg 150077 = qq - 1 ∧ d₂.nreg 150078 = y - 2 ^ g ∧
       (∀ r, r ≠ 150077 → r ≠ 150078 → d₂.nreg r = d₁.nreg r) ∧ d₂.nmem = d₁.nmem := by
-    exec_block
-    refine ⟨rfl, ?_, ?_, fun r h1 h2 => ?_, rfl⟩
-    · config_simp; rw [h83, h91]
-    · config_simp; rw [h81, h84]
-    · simp only [upd]; split_ifs <;> first | rfl | omega
+    exec_block_grind
   have w₂ := e₂.wb_right
   obtain ⟨d₃, k₃, e₃, hk₃, v50, v51, v52, v53, v54, v55, v56, v57, v58, r₃, m₃⟩ :=
-    pcBlock_exec (P := P) d₂ w₂ 150078 0 (Or.inr (by omega)) (by omega)
+    pcBlock_exec d₂ w₂ 150078 0 (Or.inr (by omega)) (by omega)
       (by rw [g2 _ (by omega) (by omega), h90])
       (by rw [g2 _ (by omega) (by omega), g2 _ (by omega) (by omega), h85, h84]; omega)
       (fun hg => by
-        have hg' : 0 < g := by rw [g2 _ (by omega) (by omega), h82] at hg; exact hg
+        have hg' : 0 < g := by simp_all
         rw [g2 _ (by omega) (by omega), g2 _ (by omega) (by omega), n77, nm, h34, h82,
           hm _ (hblk1 hg').1]
         exact ⟨by have := (hblk1 hg').1; omega, (hblk1 hg').2⟩)
@@ -88,9 +81,9 @@ theorem dn_odd {P : Polygon} {W A₀ K : ℕ} {emit : Stmt} {Pv : Pc → Prop}
     · rw [v56, n78, hpc]; simp [dnPc, hyl]
     · rw [v58, h84]; rfl
   have hpv : Pv pc := hblk2 _ (fun hg => by
-    rw [v55 (by rw [h82]; exact hg), g2 _ (by omega) (by omega), n77, h82, h34, nm,
+    rw [v55 (by omega), g2 _ (by omega) (by omega), n77, h82, h34, nm,
       hm _ (hblk1 hg).1])
-  have fr₃ : FrameB Scr d₁ d₃ := (exec_frameB e₂ (by decide)).trans (exec_frameB e₃ (by decide))
+  have fr₃ : FrameB Scr d₁ d₃ := (exec_frameB e₂).trans (exec_frameB e₃)
   obtain ⟨d₄, k₄, e₄, hk₄, hI₄, kp, mem₄⟩ := hE.run _ pc d₃ e₃.wb_right (hE.stable _ _ _ hI fr₃) hpcR hpv
   have w₄ := e₄.wb_right
   have back : ∀ r, Keep r → r ≠ 150077 → r ≠ 150078 → (r < 150050 ∨ 150059 ≤ r) →
@@ -109,16 +102,13 @@ theorem dn_odd {P : Polygon} {W A₀ K : ℕ} {emit : Stmt} {Pv : Pc → Prop}
     exec_block
     all_goals first | (config_simp; rw [q85, q84]; omega) | skip
     refine ⟨rfl, ?_, ?_, fun r h1 h2 => ?_, rfl⟩
-    · config_simp; rw [q81, q84]
-    · config_simp; rw [q85, q84]
-    · simp only [upd]; split_ifs <;> first | rfl | omega
+    · config_omega
+    · config_omega
+    · simp_all
   refine ⟨d₅, k₂ + (k₃ + (k₄ + k₅)), d₃.nreg 150055, .seq e₂ (.seq e₃ (.seq e₄ e₅)),
-    by omega, hpv, hE.stable _ _ _ hI₄ (exec_frameB e₅ (by decide)), a81, a85, ?_, ?_⟩
-  · intro r hr
-    rw [r₅ r (by omega) (by omega), back r (by unfold Keep; omega) (by omega) (by omega)
-      (by omega) (by omega) (by omega)]
-  · intro a ha
-    rw [m₅, mem₄ a ha, m₃, nm]
+    by omega, hpv, hE.stable _ _ _ hI₄ (exec_frameB e₅), a81, a85, ?_, ?_⟩
+  · grind [Keep]
+  · simp_all
 
 /-! ## The ascending sweep of the downward cover -/
 
@@ -152,19 +142,8 @@ theorem dnATail_exec {P : Polygon} {W A₀ Pb g x y : ℕ} {m₀ : ℕ → ℕ} 
       d'.nreg 150087 = x + 2 ^ (g + 1) ∧ d'.nreg 150088 = y + 1 ∧
       (∀ r, r ≠ 150075 → r ≠ 150082 → r ≠ 150083 → r ≠ 150084 → r ≠ 150087 → r ≠ 150088 →
         d'.nreg r = d.nreg r) ∧ d'.nmem = d.nmem := by
-  have hp := Nat.two_pow_pos (g + 1)
   unfold dnATail
-  exec_block
-  all_goals first | (config_simp; rw [h82, h91]; omega) | (config_simp; rw [h82, h91, h36]; omega) |
-    (config_simp; rw [h82, h91, h80, h36, hm _ hpow.2, hpow.1]; omega) |
-    (config_simp; rw [h81, h91]; omega) | skip
-  refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, fun r h1 h2 h3 h4 h5 h6 => ?_, rfl⟩
-  · config_simp; rw [h82, h91]
-  · config_simp; rw [h82, h91, h36, hm _ hpow.2, hpow.1]
-  · config_simp
-  · config_simp; rw [h82, h91, h80, h36, hm _ hpow.2, hpow.1]
-  · config_simp; rw [h81, h91]
-  · simp only [upd]; split_ifs <;> first | rfl | omega
+  exec_block_grind
 
 /-- **After the optional block** of the ascending sweep of the downward cover. -/
 theorem dnA_after {P : Polygon} {W A₀ K : ℕ} {emit : Stmt} {Pv : Pc → Prop}
@@ -183,14 +162,12 @@ theorem dnA_after {P : Polygon} {W A₀ K : ℕ} {emit : Stmt} {Pv : Pc → Prop
     (hv₅ : ∀ pc ∈ ps'', Pv pc) (hl₅ : ps''.length ≤ g + 1) :
     ∃ d₆ k₆, Exec P W dnATail d₅ d₆ k₆ ∧ k₆ = 6 ∧
       DnA W Pv I ps₀ m₀ A₀ Tb Hb Pb tg q₀ L c₀ cc d₆ ∧ d₆.nreg 150082 = g + 1 := by
-  have hp' := Nat.two_pow_pos (g + 1)
   obtain ⟨hp1, hp2⟩ := env.pow (g + 1) (by omega)
-  obtain ⟨d₆, k₆, e₆, hk₆, b82, b84, b83, b87, b88, r₆, m₆⟩ := dnATail_exec (P := P)
+  obtain ⟨d₆, k₆, e₆, hk₆, b82, b84, b83, b87, b88, r₆, m₆⟩ := dnATail_exec
     (x := q₀ - L) (y := y') d₅ w₅ m₅ a36 a82 a80 a81 a91 ⟨hp1, hp2⟩ env.aW
-    (by rw [pow_succ]; omega) (by omega)
-  have fr₆ : FrameB Scr d₅ d₆ := exec_frameB e₆ (by decide)
-  have k : ∀ r, r ≠ 150075 → r ≠ 150082 → r ≠ 150083 → r ≠ 150084 → r ≠ 150087 →
-      r ≠ 150088 → d₆.nreg r = d₅.nreg r := r₆
+    (by omega) (by omega)
+  have fr₆ : FrameB Scr d₅ d₆ := exec_frameB e₆
+  have k := r₆
   refine ⟨d₆, k₆, e₆, hk₆, ⟨e₆.wb_right, ⟨fun a ha => by rw [m₆]; exact m₅ a ha,
     fun r h1 h2 => (k r (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans
       (s₅ r h1 h2),
@@ -222,8 +199,8 @@ theorem dnABody_exec {P : Polygon} {W A₀ K : ℕ} {emit : Stmt} {Pv : Pc → P
   rw [h87, h88] at ht
   have hp := Nat.two_pow_pos g
   have hgL : 2 ^ g ≤ L := by omega
-  have hgt : g ≤ tg := pow_le_of_le hgL hLtg
-  have hgl : g ≤ Nat.log 2 L := Nat.le_log_of_pow_le (by norm_num) hgL
+  have hgt := pow_le_of_le hgL hLtg
+  have hgl := Nat.le_log_of_pow_le (by norm_num) hgL
   have hqqy : d.nreg 150083 ≤ y := by rw [hy]; exact Nat.le_mul_of_pos_right _ hp
   have hA := env.aW
   obtain ⟨hh1, hh2⟩ := env.half (d.nreg 150083) (by omega)
@@ -232,15 +209,9 @@ theorem dnABody_exec {P : Polygon} {W A₀ K : ℕ} {emit : Stmt} {Pv : Pc → P
       d₁.nreg 150075 = d.nreg 150083 / 2 + d.nreg 150083 / 2 ∧
       d₁.nreg 150086 = d.nreg 150083 / 2 ∧
       (∀ r, r ≠ 150075 → r ≠ 150086 → d₁.nreg r = d.nreg r) ∧ d₁.nmem = d.nmem := by
-    exec_block
-    all_goals first | (config_simp; rw [h35, hm _ (by omega), hh1]; omega) |
-      (config_simp; rw [h35]; omega) | skip
-    refine ⟨rfl, ?_, ?_, fun r h1 h2 => ?_, rfl⟩
-    · config_simp; rw [h35, hm _ (by omega), hh1]
-    · config_simp; rw [h35, hm _ (by omega), hh1]
-    · simp only [upd]; split_ifs <;> first | rfl | omega
+    exec_block_grind
   have w₁ := e₁.wb_right
-  have fr₁ : FrameB Scr d d₁ := exec_frameB e₁ (by decide)
+  have fr₁ : FrameB Scr d d₁ := exec_frameB e₁
   have k₁' : ∀ r, r ≠ 150075 → r ≠ 150086 → d₁.nreg r = d.nreg r := r₁
   have m₁' : ∀ a, a < A₀ → d₁.nmem a = m₀ a := fun a ha => by rw [m₁]; exact hm a ha
   rw [dnABody_eq]
@@ -263,25 +234,22 @@ theorem dnABody_exec {P : Polygon} {W A₀ K : ℕ} {emit : Stmt} {Pv : Pc → P
       (by rw [kk _ (by omega)]; exact h90) (by rw [kk _ (by omega)]; exact h91)
       (by rw [kk _ (by omega)]; exact h34) (by rw [kk _ (by omega)]; exact h35)
       (by rw [kk _ (by omega)]; exact h36) (by rw [kk _ (by omega)]; exact h82)
-      (by rw [kk _ (by omega)]; exact h80) a81 (by rw [a85]; omega)
+      (by rw [kk _ (by omega)]; exact h80) a81 (by omega)
       (by rw [hy, pow_succ]; have : d.nreg 150083 = 2 * (d.nreg 150083 / 2) + 1 := by omega
           nth_rewrite 1 [this]; rw [Nat.add_mul, one_mul, Nat.add_sub_cancel]; ring)
       (by rw [r₅ _ (by omega), o86]) (by omega) (by omega)
       (by rw [← List.append_assoc]; exact hI₅)
       (by
-        have hq1 : 1 ≤ d.nreg 150083 := by
-          rcases Nat.eq_zero_or_pos (d.nreg 150083) with h | h
-          · rw [h] at hy; simp at hy; omega
-          · exact h
+        have hq1 : 1 ≤ d.nreg 150083 := by omega
         have h2 := hch.append (dnPc c₀ q₀ g (d.nreg 150083 - 1) e) (by
           simp [dnPc, Nat.sub_add_cancel hq1, ← hy])
         have he : (dnPc c₀ q₀ g (d.nreg 150083 - 1) e).e = ⟨c₀ + (q₀ - (y - 2 ^ g)), 0⟩ := by
-          simp only [dnPc, Nat.sub_add_cancel hq1, ← hy, WPos.mk.injEq, and_true]; omega
+          simp [dnPc, Nat.sub_add_cancel hq1, ← hy, WPos.mk.injEq]; omega
         rw [he] at h2; exact h2)
       (fun p hp => by
         rcases List.mem_append.1 hp with hp | hp
         · exact hv p hp
-        · simp only [List.mem_singleton] at hp; rw [hp]; exact hpv)
+        · simp at hp; rw [hp]; exact hpv)
       (by simp; omega)
     exact ⟨d₆, k₁ + ((k₅ + 1) + k₆), .seq e₁ (.seq (.ifLtN_true (by
         rw [o75, k₁' _ (by omega) (by omega)]; exact hodd) e₅) e₆), hU, by omega,
@@ -337,11 +305,11 @@ theorem dnBBody_exec {P : Polygon} {W A₀ K : ℕ} {emit : Stmt} {Pv : Pc → P
   have hp := Nat.two_pow_pos g'
   have hA := env.aW
   obtain ⟨hp1, hp2⟩ := env.pow g' (by omega)
-  set qq := d.nreg 150083 with hqq
-  have hy2 : y = (qq + qq) * 2 ^ g' := by rw [hy, pow_succ]; ring
+  set qq := d.nreg 150083
+  have hy2 : y = (qq + qq) * 2 ^ g' := by grind
   have hqqy : qq + qq ≤ y := by rw [hy2]; exact Nat.le_mul_of_pos_right _ hp
-  have hg2 : 2 ^ g' ≤ L + 1 := by rw [pow_succ] at hgb; omega
-  have hyx' : y < q₀ - L + 2 * 2 ^ g' := by rw [pow_succ] at hyx; omega
+  have hg2 : 2 ^ g' ≤ L + 1 := by omega
+  have hyx' : y < q₀ - L + 2 * 2 ^ g' := by omega
   obtain ⟨d₁, k₁, e₁, hk₁, o82, o84, o83, o87, o88, r₁, m₁⟩ : ∃ d₁ k₁, Exec P W
       (block [.subN 150082 150082 150091, .addN 150075 150036 150082, .loadN 150084 150075,
         .addN 150083 150083 150083, .addN 150087 150080 150084, .addN 150088 150081 150091])
@@ -349,19 +317,9 @@ theorem dnBBody_exec {P : Polygon} {W A₀ K : ℕ} {emit : Stmt} {Pv : Pc → P
       d₁.nreg 150083 = qq + qq ∧ d₁.nreg 150087 = q₀ - L + 2 ^ g' ∧ d₁.nreg 150088 = y + 1 ∧
       (∀ r, r ≠ 150075 → r ≠ 150082 → r ≠ 150083 → r ≠ 150084 → r ≠ 150087 → r ≠ 150088 →
         d₁.nreg r = d.nreg r) ∧ d₁.nmem = d.nmem := by
-    exec_block
-    all_goals first | (config_simp; rw [h82, h91, Nat.add_sub_cancel, h36]; omega) |
-      (config_simp; omega) | (config_simp; rw [h81, h91]; omega) |
-      (config_simp; rw [h82, h91, Nat.add_sub_cancel, h36, h80, hm _ (by omega), hp1]; omega) | skip
-    refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, fun r h1 h2 h3 h4 h5 h6 => ?_, rfl⟩
-    · config_simp; rw [h82, h91, Nat.add_sub_cancel]
-    · config_simp; rw [h82, h91, Nat.add_sub_cancel, h36, hm _ (by omega), hp1]
-    · config_simp; rw [← hqq]
-    · config_simp; rw [h82, h91, Nat.add_sub_cancel, h36, h80, hm _ (by omega), hp1]
-    · config_simp; rw [h81, h91]
-    · simp only [upd]; split_ifs <;> first | rfl | omega
+    exec_block_grind
   have w₁ := e₁.wb_right
-  have fr₁ : FrameB Scr d d₁ := exec_frameB e₁ (by decide)
+  have fr₁ : FrameB Scr d d₁ := exec_frameB e₁
   have k : ∀ r, ((150000 ≤ r ∧ r < 150044) ∨ r = 150080 ∨ r = 150081 ∨ r = 150085 ∨
       r = 150090 ∨ r = 150091) → d₁.nreg r = d.nreg r := fun r hr =>
     r₁ r (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
@@ -380,16 +338,11 @@ theorem dnBBody_exec {P : Polygon} {W A₀ K : ℕ} {emit : Stmt} {Pv : Pc → P
     set d₆ := ({ d₅ with nreg := upd d₅.nreg 150083 (d₅.nreg 150083 - d₅.nreg 150091) } :
       Config) with hd₆
     have g6 : ∀ r, r ≠ 150083 → d₆.nreg r = d₅.nreg r := fun r hr => by simp [hd₆, upd, hr]
-    have b83 : d₆.nreg 150083 = qq + qq - 1 := by
-      simp only [hd₆, upd, ↓reduceIte]
-      rw [r₅ _ (by omega), r₅ _ (by omega), o83, k _ (by omega), h91]
+    have b83 : d₆.nreg 150083 = qq + qq - 1 := by simp_all
     have kk : ∀ r, ((150000 ≤ r ∧ r < 150044) ∨ r = 150080 ∨ r = 150090 ∨ r = 150091) →
         d₆.nreg r = d.nreg r := fun r hr => by
       rw [g6 r (by omega), r₅ r (by omega), k r (by omega)]
-    have hq1 : 1 ≤ qq + qq := by
-      rcases Nat.eq_zero_or_pos (qq + qq) with h | h
-      · rw [h] at hy2; simp at hy2; omega
-      · exact h
+    have hq1 : 1 ≤ qq + qq := by grind
     have hyl : (qq + qq - 1) * 2 ^ g' = y - 2 ^ g' := by rw [Nat.sub_mul, one_mul, hy2]
     refine ⟨d₆, k₁ + ((k₅ + 1) + 1), .seq e₁ (.ifLtN_true hodd (.seq e₅ e₆)), ⟨e₆.wb_right,
       ⟨fun a ha => by rw [m₅ a ha]; exact m₁' a ha,
@@ -401,18 +354,18 @@ theorem dnBBody_exec {P : Polygon} {W A₀ K : ℕ} {emit : Stmt} {Pv : Pc → P
       by rw [kk _ (by omega)]; exact h80, by rw [g6 _ (by omega)]; exact a81,
       by rw [g6 _ (by omega), r₅ _ (by omega)]; exact o82,
       by rw [b83, hyl], by rw [g6 _ (by omega), a85]; omega, by omega, by omega, by omega,
-      hE.stable _ _ _ (by rw [← List.append_assoc]; exact hI₅) (exec_frameB e₆ (by decide)),
+      hE.stable _ _ _ (by grind) (exec_frameB e₆),
       ?_, ?_, by simp; omega, by omega, by omega⟩, by omega, ?_⟩
     · have h2 := hch.append (dnPc c₀ q₀ g' (qq + qq - 1) e) (by
         simp [dnPc, Nat.sub_add_cancel hq1, ← hy2])
       have he : (dnPc c₀ q₀ g' (qq + qq - 1) e).e = ⟨c₀ + (q₀ - (y - 2 ^ g')), 0⟩ := by
-        simp only [dnPc, Nat.sub_add_cancel hq1, ← hy2, WPos.mk.injEq, and_true]; omega
+        simp [dnPc, Nat.sub_add_cancel hq1, ← hy2, WPos.mk.injEq]; omega
       rw [he] at h2; exact h2
     · intro p hp
       rcases List.mem_append.1 hp with hp | hp
       · exact hv p hp
-      · simp only [List.mem_singleton] at hp; rw [hp]; exact hpv
-    · rw [g6 _ (by omega), r₅ _ (by omega), o82, h82]; omega
+      · simp_all
+    · simp_all
   · have hodd' := hodd
     rw [o87, o88] at hodd'
     refine ⟨d₁, k₁ + (0 + 2), .seq e₁ (.ifLtN_false hodd (.skip w₁)), ⟨w₁,
@@ -449,7 +402,6 @@ theorem dyDn_exec {P : Polygon} {W A₀ K : ℕ} {emit : Stmt} {Pv : Pc → Prop
       ps'.length ≤ 2 * (Nat.log 2 L + 1) ∧ c'.nreg 150040 = c₀ + L ∧
       (∀ r, 150000 ≤ r → r < 150044 → r ≠ 150040 → c'.nreg r = c.nreg r) ∧
       c'.nreg 150090 = 0 ∧ c'.nreg 150091 = 1 ∧ (∀ a, a < A₀ → c'.nmem a = m₀ a) := by
-  have hA := env.aW
   obtain ⟨c₁, k₁, e₁, hk₁, o81, o80, o88, o82, o83, o84, o85, o87, r₁, m₁⟩ : ∃ c₁ k₁,
       Exec P W (block [.copyN 150081 150070, .subN 150080 150070 150071,
         .addN 150088 150081 150091, .constN 150082 0, .copyN 150083 150070, .constN 150084 1,
@@ -458,13 +410,7 @@ theorem dyDn_exec {P : Polygon} {W A₀ K : ℕ} {emit : Stmt} {Pv : Pc → Prop
       c₁.nreg 150082 = 0 ∧ c₁.nreg 150083 = q₀ ∧ c₁.nreg 150084 = 1 ∧ c₁.nreg 150085 = c₀ ∧
       c₁.nreg 150087 = q₀ - L + 1 ∧
       (∀ r, r < 150080 ∨ 150089 ≤ r → c₁.nreg r = c.nreg r) ∧ c₁.nmem = c.nmem := by
-    exec_block
-    all_goals first | (config_simp; rw [h70, h71]; omega) | (config_simp; rw [h70, h91]; omega) |
-      (config_simp; rw [h70]; omega) | omega | skip
-    refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun r hr => ?_, rfl⟩
-    all_goals first | (config_simp; rw [h70, h71]) | (config_simp; rw [h70, h91]) |
-      (config_simp; rw [h70]) | (config_simp; rw [h40]) | config_simp | skip
-    simp only [upd]; split_ifs <;> first | rfl | omega
+    exec_block_grind
   have w₁ := e₁.wb_right
   have hA0 : DnA W Pv I ps₀ m₀ A₀ Tb Hb Pb tg q₀ L c₀ c c₁ :=
     ⟨w₁, ⟨fun a ha => by rw [m₁]; exact hm a ha, fun r h1 h2 => r₁ r (by omega),
@@ -472,10 +418,10 @@ theorem dyDn_exec {P : Polygon} {W A₀ K : ℕ} {emit : Stmt} {Pv : Pc → Prop
       by rw [r₁ _ (by omega)]; exact h34, by rw [r₁ _ (by omega)]; exact h35,
       by rw [r₁ _ (by omega)]; exact h36⟩, q₀, 0, [], o80, o81, o82, by rw [o83]; simp,
       by rw [o84]; simp, by rw [o85]; simp, by rw [o87]; simp, o88, by omega, le_rfl,
-      by rw [List.append_nil]; exact hE.stable _ _ _ hI (exec_frameB e₁ (by decide)),
+      by rw [List.append_nil]; exact hE.stable _ _ _ hI (exec_frameB e₁),
       by simp [Chained], by simp, by simp, Or.inl rfl, by omega⟩
   -- phase A
-  obtain ⟨c₂, k₂, e₂, hA2, hx₂, hk₂⟩ := Exec.whileLtN_bounded (P := P) (a := 150087) (b := 150088)
+  obtain ⟨c₂, k₂, e₂, hA2, hx₂, hk₂⟩ := Exec.whileLtN_bounded (a := 150087) (b := 150088)
     (body := dnABody emit) (DnA W Pv I ps₀ m₀ A₀ Tb Hb Pb tg q₀ L c₀ c)
     (fun d => Nat.log 2 L + 1 - d.nreg 150082) (K + 40) (fun d hd => hd.1) (fun d hd ht => by
       obtain ⟨d', k, ex, hU, hk, hμ⟩ := dnABody_exec hE env hblk hq hLq hLtg hW hW' hd ht
@@ -493,13 +439,13 @@ theorem dyDn_exec {P : Polygon} {W A₀ K : ℕ} {emit : Stmt} {Pv : Pc → Prop
     ⟨w₂, ⟨m₂, s₂, a90, a91, a34, a35, a36⟩, y, g, ps', a80, a81, a82, ay, a85, aqy, ayq,
       by omega, aI, ach, av, by omega, agt, by
         rcases Nat.eq_zero_or_pos g with h0 | h0
-        · rw [h0]; omega
+        · simp_all
         · rcases ag1 with h | h
           · omega
           · have : 2 ^ g = 2 * 2 ^ (g - 1) := by rw [← pow_succ']; congr 1; omega
             omega⟩
   -- phase B
-  obtain ⟨c₃, k₃, e₃, hB3, hx₃, hk₃⟩ := Exec.whileLtN_bounded (P := P) (a := 150090) (b := 150082)
+  obtain ⟨c₃, k₃, e₃, hB3, hx₃, hk₃⟩ := Exec.whileLtN_bounded (a := 150090) (b := 150082)
     (body := dnBBody emit) (DnB W Pv I ps₀ m₀ A₀ Tb Hb Pb tg q₀ L c₀ c)
     (fun d => d.nreg 150082) (K + 40) (fun d hd => hd.1) (fun d hd ht => by
       obtain ⟨d', k, ex, hU, hk, hμ⟩ := dnBBody_exec hE env hblk hq hLq hW hW' hd ht
@@ -512,7 +458,7 @@ theorem dyDn_exec {P : Polygon} {W A₀ K : ℕ} {emit : Stmt} {Pv : Pc → Prop
   have hyL : q₀ - y₃ = L := by simp at byx; omega
   have e₄ := Exec.copyN (P := P) w₃ 150040 150085
   refine ⟨_, k₁ + (k₂ + (k₃ + 1)), ps₃, ?_, ?_,
-    hE.stable _ _ _ bI (exec_frameB e₄ (by decide)), by rw [hyL] at bch; exact bch, bv,
+    hE.stable _ _ _ bI (exec_frameB e₄), by rw [hyL] at bch; exact bch, bv,
     by omega, by config_simp; rw [b85, hyL], fun r h1 h2 h3 => ?_, ?_, ?_, ?_⟩
   · rw [dyDn_eq]; exact .seq e₁ (.seq e₂ (.seq e₃ e₄))
   · have l1 : Nat.log 2 L + 1 - c₁.nreg 150082 ≤ Nat.log 2 L + 1 := by omega

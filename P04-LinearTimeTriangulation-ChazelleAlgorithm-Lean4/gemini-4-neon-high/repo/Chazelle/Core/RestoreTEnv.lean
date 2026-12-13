@@ -36,16 +36,7 @@ theorem hostAt_agree_r {m m' : ℕ → ℕ} {B E : ℕ} {H : Host} (h : HostAt m
     (hE : B + 3 * H.length + 4 ≤ E) (hm : ∀ a, a < E → m' a = m a) : HostAt m' B H := by
   refine ⟨by rw [hm _ (by omega)]; exact h.1, fun i hi => ?_⟩
   have hh := h.2 i hi
-  have e1 := hm (B + 1 + 3 * i) (by omega)
-  have e2 := hm (B + 2 + 3 * i) (by omega)
-  have e3 := hm (B + 3 + 3 * i) (by omega)
-  generalize H.getD i (.run 0 0) = it at hh ⊢
-  cases it with
-  | run a l => obtain ⟨h1, h2, h3⟩ := hh; exact ⟨e1.trans h1, e2.trans h2, e3.trans h3⟩
-  | pt x =>
-    cases x with
-    | vtx j => obtain ⟨h1, h2⟩ := hh; exact ⟨e1.trans h1, e2.trans h2⟩
-    | onEdge e hh' => obtain ⟨h1, h2, h3⟩ := hh; exact ⟨e1.trans h1, e2.trans h2, e3.trans h3⟩
+  grind
 
 theorem chainDesc_agree {m m' : ℕ → ℕ} {bw E : ℕ} {Q : Polygon} {H : Host} {C : Chain}
     (hC : ChainDescAt m bw Q H C) (hb : bw + 5 ≤ E) (hE : m bw + 3 * H.length + 4 ≤ E)
@@ -63,13 +54,13 @@ theorem chainWF_agree {P : Polygon} {m m' : ℕ → ℕ} {bw E E' : ℕ} {H : Ho
   have hb := hwf.1
   refine ⟨by omega, fun H' C' hC' => ?_⟩
   have c0 : m' bw = m bw := he _ (by omega)
-  have hH' : HostAt m' (m bw) H := hostAt_agree_r hC.1 hEb he
-  have hHH : H' = H := NFLoc.hostAt_unique (by rw [← c0]; exact hC'.1) hH'
+  have hH' := hostAt_agree_r hC.1 hEb he
+  have hHH := NFLoc.hostAt_unique (by rw [← c0]; exact hC'.1) hH'
   subst hHH
   refine ⟨hl, hHW, by rw [c0]; omega, ?_⟩
   have e1 : C'.s = C.s := by rw [← hC'.2.2.1, ← hC.2.2.1, he _ (by omega)]
   have e2 : C'.P = C.P := by rw [hC'.2.1, hC.2.1]
-  rw [e1, e2]; exact hs
+  rwa [e1, e2]
 
 /-! ## The fixed data of a run -/
 
@@ -100,7 +91,7 @@ structure TGood (P : Polygon) (W : ℕ) (M : Model) (N : NF) (c₀ : Config) : P
 /-- **The run invariant** relative to the start `c₀`. -/
 structure TInv (W : ℕ) (c₀ c : Config) : Prop where
   hw : WordsBounded W c
-  hin : ∀ q, 80000 ≤ q → q < 83010 → c.nreg q = c₀.nreg q
+  hin : ∀ q, (h1 : 80000 ≤ q := by omega) → (h2 : q < 83010 := by omega) → c.nreg q = c₀.nreg q
   hA : c₀.nreg ALLOC ≤ c.nreg ALLOC
   hm : ∀ a, a < c₀.nreg ALLOC → c.nmem a = c₀.nmem a
   h20 : c.nreg 83020 = c₀.nreg 83000 + 1
@@ -120,17 +111,17 @@ variable {P : Polygon} {W : ℕ} {M : Model} {N : NF} {c₀ c : Config}
 theorem TInv.modelDesc (hE : TGood P W M N c₀) (hI : TInv W c₀ c) :
     ModelDescAt c.nmem (c.nreg 83000) (Qof P) M ∧
       ModelDescWF P (c.nreg ALLOC) c.nmem (c.nreg 83000) := by
-  have h0 := hI.hin 83000 (by norm_num) (by norm_num)
+  have h0 := hI.hin 83000
   have hA6 := hE.hwfMD.1
   rcases hE.hMD with ⟨hz, H, C, hC, hM⟩ | ⟨h1, hbit, hM⟩
   · have hcw : ChainWF P (c₀.nreg ALLOC) c₀.nmem (c₀.nreg 83000 + 1) := hE.hwfMD.2 hz
     obtain ⟨-, -, hEb, -⟩ := hcw.2 H C hC
     have hC' := chainDesc_agree hC hcw.1 hEb hI.hm
-    have hz' : c.nmem (c₀.nreg 83000) = 0 := by rw [hI.hm _ (by omega)]; exact hz
+    have hz' : c.nmem (c₀.nreg 83000) = 0 := by rwa [hI.hm _ (by omega)]
     rw [h0]
     exact ⟨Or.inl ⟨hz', H, C, hC', hM⟩, by have := hI.hA; omega,
       fun _ => chainWF_agree hcw hC hI.hm hI.hA⟩
-  · have h1' : c.nmem (c₀.nreg 83000) = 1 := by rw [hI.hm _ (by omega)]; exact h1
+  · have h1' : c.nmem (c₀.nreg 83000) = 1 := by rwa [hI.hm _ (by omega)]
     have hb' : c.nmem (c₀.nreg 83000 + 1) = c₀.nmem (c₀.nreg 83000 + 1) := hI.hm _ (by omega)
     rw [h0]
     exact ⟨Or.inr ⟨h1', by rw [hb']; exact hbit, hM⟩, by have := hI.hA; omega,
@@ -143,12 +134,12 @@ theorem TInv.chain (hE : TGood P W M N c₀) (hI : TInv W c₀ c) {C : Chain}
       ChainWF P (c.nreg ALLOC) c.nmem (c.nreg 83020) := by
   obtain ⟨hMD, hwf⟩ := hI.modelDesc hE
   obtain ⟨hz, H, C', hC, hM'⟩ := chainDesc_of hMD hM
-  rw [hI.h20, ← hI.hin 83000 (by norm_num) (by norm_num)]
+  rw [hI.h20, ← hI.hin 83000]
   exact ⟨H, C', hC, hM', hwf.2 hz⟩
 
 theorem TInv.nfWithin (hE : TGood P W M N c₀) (hI : TInv W c₀ c) :
     NFWithin c.nmem (c.nreg 83001) (c₀.nreg ALLOC) N := by
-  rw [hI.hin 83001 (by norm_num) (by norm_num)]
+  rw [hI.hin 83001]
   exact hE.hN.transport hI.hm
 
 /-- The primitive bands are bands of the test. -/
@@ -188,7 +179,7 @@ theorem TInv.regs {c' : Config} {k : ℕ} (hI : TInv W c₀ c) (hw : WordsBounde
     (hr : ∀ r, (r < 83010 ∨ 90000 ≤ r ∨ (83020 ≤ r ∧ r < 83024)) → c'.nreg r = c.nreg r)
     (hrr : c'.rreg = c.rreg) (hm : c'.nmem = c.nmem) (hrm : c'.rmem = c.rmem)
     (ho : c'.output = c.output) : TInv W c₀ c' ∧ RF dBands (c₀.nreg ALLOC) c c' k := by
-  have hA : c'.nreg ALLOC = c.nreg ALLOC := hr ALLOC (by unfold ALLOC; omega)
+  have hA := hr ALLOC (by decide)
   refine ⟨⟨hw, fun q h1 h2 => (hr q (by omega)).trans (hI.hin q h1 h2), by rw [hA]; exact hI.hA,
     fun a ha => by rw [hm]; exact hI.hm a ha, by rw [hr _ (by omega)]; exact hI.h20,
     by rw [hr _ (by omega)]; exact hI.h21, by rw [hr _ (by omega)]; exact hI.h22,

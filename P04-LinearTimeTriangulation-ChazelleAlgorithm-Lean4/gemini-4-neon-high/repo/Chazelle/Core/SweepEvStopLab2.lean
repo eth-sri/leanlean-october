@@ -41,7 +41,7 @@ theorem slb_sub_same_way (_hP : J.P.Simple) {S₂ : Set (Set Point)}
     rw [hwe.1] at this; exact this
   obtain ⟨hwy, hwa, hwb⟩ := hwc
   obtain ⟨hwy₁, hwa₁, hwb₁⟩ := hwe
-  have hyy : y₁ = y := hwy₁.symm.trans hwy
+  have hyy := hwy₁.symm.trans hwy
   subst hyy
   rcases hdir with ⟨h1, h2⟩ | ⟨h1, h2⟩
   · have ea : a = w.1 := le_antisymm hwa (h2 (a, y₁) ⟨rfl, le_rfl, hH.lt.le⟩)
@@ -80,7 +80,7 @@ theorem slb_U2 (hP : J.P.Simple) {Q : Polygon} {S₂ : Set (Set Point)}
   set w := sidePt (chainModel J.whole).W ((gW J + d) % (chainModel J.whole).W.n) 0 with hwd
   have hwe : w ∈ e := hA.2.2.2.1
   have hwe' : w ∈ e' := hA'.2.2.2.1
-  have hwc' : w ∈ c' := by rw [hw]; exact hcA.2.2.2.1
+  have hwc' : w ∈ c' := by grind
   have hwc'' : w ∈ c'' := by rw [hw]; exact hA''.2.2.2.1
   have dE := hM.attach_dir (hC.hF he) hA
   have dE' := hM.attach_dir (hC.hF he') hA'
@@ -92,8 +92,8 @@ theorem slb_U2 (hP : J.P.Simple) {Q : Polygon} {S₂ : Set (Set Point)}
       ((∀ z ∈ e, z.1 ≤ w.1) ∧ ∀ z ∈ e', w.1 ≤ z.1) := by
     rcases dE with h1 | h1 <;> rcases dE' with h2 | h2
     · exact absurd (hM.attach_east_unique hC.hF he' he hA' hA h2 h1) hne
-    · exact Or.inl ⟨h1, h2⟩
-    · exact Or.inr ⟨h1, h2⟩
+    · grind
+    · grind
     · exact absurd (hM.attach_west_unique hC.hF he' he hA' hA h2 h1) hne
   -- `c'` goes the way of `e'`
   have hc'way : ((∀ z ∈ e', w.1 ≤ z.1) → ∀ z ∈ c', w.1 ≤ z.1) ∧
@@ -107,19 +107,19 @@ theorem slb_U2 (hP : J.P.Simple) {Q : Polygon} {S₂ : Set (Set Point)}
       rcases dC' with h' | h'
       · exact (dir_not_both hM (hC.hF he') hA' (fun z hz => h' z (he'c' hz)) h).elim
       · exact h'
-  have hcA' : SideAttach (chainModel J.right).W c' (cpA J d) 0 := hcA
+  have hcA' := hcA
   rcases hopp with ⟨h1, h2⟩ | ⟨h1, h2⟩
   · -- `e` east, `e'` and `c'` west
     have hc'w := hc'way.2 h2
     rcases dC'' with h3 | h3
     · exact absurd (slb_sub_same_way hP hS₂.2.1 he hc'' hwe hwc'' (Or.inl ⟨h1, h3⟩))
         (hnf c'' hc'')
-    · exact hM₂.attach_west_unique hS₂.2.1 hc'' hc' hA'' hcA (by rw [← hw]; exact h3)
-        (by rw [← hw]; exact hc'w)
+    · exact hM₂.attach_west_unique hS₂.2.1 hc'' hc' hA'' hcA (by grind)
+        (by grind)
   · have hc'e := hc'way.1 h2
     rcases dC'' with h3 | h3
-    · exact hM₂.attach_east_unique hS₂.2.1 hc'' hc' hA'' hcA (by rw [← hw]; exact h3)
-        (by rw [← hw]; exact hc'e)
+    · exact hM₂.attach_east_unique hS₂.2.1 hc'' hc' hA'' hcA (by grind)
+        (by grind)
     · exact absurd (slb_sub_same_way hP hS₂.2.1 he hc'' hwe hwc'' (Or.inr ⟨h1, h3⟩))
         (hnf c'' hc'')
 

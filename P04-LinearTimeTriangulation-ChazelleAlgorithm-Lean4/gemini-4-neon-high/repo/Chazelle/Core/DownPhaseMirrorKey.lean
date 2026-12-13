@@ -52,7 +52,7 @@ theorem rk_nat (hc : c < n) {p : ℕ} (hp : p < n) : rk n c p = ((c + n - p) % n
     push_cast [h']; ring
   · have h' : c < p := by
       by_contra hh; push Not at hh; exact h (by exact_mod_cast hh)
-    rw [Nat.mod_eq_of_lt (by omega : c + n - p < n)]
+    rw [Nat.mod_eq_of_lt (by omega)]
     push_cast [show p ≤ c + n by omega]; ring
 
 /-- The reflected key of an interior point of a walk edge. -/
@@ -85,7 +85,6 @@ theorem rk_edge (hc : c < n) {p : ℕ} (hp : p < n) {t : ℝ} (ht0 : 0 < t) (ht1
 theorem sideInArc_rk (hc : c < n) {a b x : ℝ} (ha0 : 0 ≤ a) (han : a < n) (hb0 : 0 ≤ b)
     (hbn : b < n) (hx0 : 0 ≤ x) (hxn : x < n) :
     sideInArc a b x ↔ sideInArc (rk n c b) (rk n c a) (rk n c x) := by
-  have hc' : (c : ℝ) < n := by exact_mod_cast hc
   unfold rk sideInArc
   split_ifs <;> constructor <;> intro h <;> mcyc
 

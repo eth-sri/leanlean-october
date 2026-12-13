@@ -35,15 +35,13 @@ theorem Kept.not_desc {r : ℕ} (h : Kept r) : ¬ DescRG r := by
   have := h.range; unfold DescRG; omega
 
 theorem Kept.bk {r : ℕ} (h : Kept r) : Bk r = false := by
-  have := h.range; unfold Bk; simp only [decide_eq_false_iff_not]; omega
+  have := h.range; unfold Bk; simp; omega
 
 theorem Kept.not_brute {r : ℕ} (h : Kept r) : bandOf r ≠ bBrute := by
   have := h.range; unfold bandOf bBrute; omega
 
-theorem outB_bk {r : ℕ} (h : OutB (bandOf r)) : Bk r = false := by
-  unfold OutB bandOf at h; unfold Bk; simp only [decide_eq_false_iff_not]; omega
+theorem outB_bk {r : ℕ} (h : OutB (bandOf r)) : Bk r = false := by grind [OutB, bandOf, Bk]
 
-set_option maxHeartbeats 16000000 in
 /-- **The descriptor of chain `(g, i)`** from the grade record. -/
 theorem descU_exec (hG : GoodEnv P) (hWn : P.n + 3 ≤ W) (hn : 2 ≤ P.n) {c : Config}
     (hw : WordsBounded W c) {hp h g i R A γ : ℕ}
@@ -68,7 +66,7 @@ theorem descU_exec (hG : GoodEnv P) (hWn : P.n + 3 ≤ W) (hn : 2 ≤ P.n) {c : 
     have hfit := gradeLen_fit (g := 0) hn hi
     have hl1 : gradeLen P.n 0 i = 1 := by
       have := gradeLen_pos (g := 0) hn hi; have := gradeLen_le P.n 0 i; simp at this; omega
-    unfold gradeStart at h16 hfit; simp only [pow_zero, Nat.mul_one] at h16 hfit
+    unfold gradeStart at h16 hfit; simp [pow_zero] at h16 hfit
     obtain ⟨c', k, e, hk, hw', hA', o30, w0, hdesc, hm, fr, frr, hrm, ho⟩ :=
       descU_exec0 (P := P) hG hWn hw hu.r07 hu.r20 hA hu.r04 h16 hu.r01 hu.r23 (by omega)
         hH (by omega) hW hW8
@@ -85,7 +83,7 @@ theorem descU_exec (hG : GoodEnv P) (hWn : P.n + 3 ≤ W) (hn : 2 ≤ P.n) {c : 
     rw [hR'] at hrw
     obtain ⟨hNL, -⟩ := hE (g - 1) (2 * i) hgm h2i
     have e6 : ∀ x, x + 3 * (2 * i) = x + 6 * i := fun x => by ring
-    simp only [rowE, hR', e6] at hNL
+    simp [rowE, hR', e6] at hNL
     have hL : ∀ C : Chain, C.P = Qof P → C.s = gradeStart (g - 1) (2 * i) →
         C.m = gradeLen P.n (g - 1) (2 * i) →
         ChainDescAt c.nmem (c.nmem (R + 6 * i)) (Qof P) (Host.whole P.n) C :=
@@ -100,7 +98,7 @@ theorem descU_exec (hG : GoodEnv P) (hWn : P.n + 3 ≤ W) (hn : 2 ≤ P.n) {c : 
           (gradeGran (g - 1)) := fun h2 C a b d => by
       obtain ⟨hNR, -⟩ := hE (g - 1) (2 * i + 1) hgm h2
       have e6 : ∀ x, x + 3 * (2 * i + 1) = x + 6 * i + 3 := fun x => by ring
-      simp only [rowE, hR', e6] at hNR
+      simp [rowE, hR', e6] at hNR
       exact hNR C a b d
     obtain ⟨c', k, e, hk, hw', hA1, hA2, o30, w0, hdesc, hm, fr, frr, hrm, ho⟩ :=
       descU_execG (P := P) (TD := A) (hp := hp) hG hWn hw hu.r07 hg1 hu.r20 hA hu.r14 h35 h36

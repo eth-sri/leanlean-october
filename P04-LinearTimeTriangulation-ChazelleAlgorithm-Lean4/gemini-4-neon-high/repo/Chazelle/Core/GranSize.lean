@@ -30,10 +30,9 @@ theorem ncard_F (hN : IsNF M Q N) : (N.F M Q).ncard = N.nChords := by
   have e : N.F M Q = (fun i => cs M Q N i) '' {i | i < N.nChords} := by
     ext c
     rw [mem_F_iff]
-    simp only [mem_image, mem_ofPred_eq]
+    simp [mem_image, mem_ofPred_eq]
     constructor
-    · rintro ⟨i, hi, rfl⟩; exact ⟨i, hi, rfl⟩
-    · rintro ⟨i, hi, rfl⟩; exact ⟨i, hi, rfl⟩
+    all_goals (rintro ⟨i, hi, rfl⟩; exact ⟨i, hi, rfl⟩)
   have hinj : Set.InjOn (fun i => cs M Q N i) {i | i < N.nChords} :=
     fun i hi i' hi' h => cs_inj hN hi hi' h
   rw [e, hinj.ncard_image, show {i | i < N.nChords} = ((Finset.range N.nChords : Finset ℕ) :
@@ -47,7 +46,7 @@ theorem nRegions_eq (hN : IsNF M Q N) (hM : WalkAx M) : N.nRegions = N.nChords +
   rw [ncard_F hN] at hcard
   have e : M.regions (N.F M Q) = reg '' {r | r < N.nRegions} := by
     ext U
-    simp only [mem_image, mem_ofPred_eq]
+    simp [mem_image, mem_ofPred_eq]
     constructor
     · intro hU
       obtain ⟨r, hr, rfl⟩ := hRC.2.2 U hU
@@ -74,18 +73,14 @@ theorem arcs_le (hN : IsNF M Q N) (hM : WalkAx M) (hne : (N.F M Q).Nonempty) :
     have hcut := pk_cut hN hne (Finset.mem_range.1 hj)
     rw [← fam_univ, isCut_fam_iff hN hM] at hcut
     obtain ⟨i, -, hi, h | h⟩ := hcut
-    · exact Finset.mem_union_left _ (Finset.mem_image.2 ⟨i, Finset.mem_range.2 hi, h.symm⟩)
-    · exact Finset.mem_union_right _ (Finset.mem_image.2 ⟨i, Finset.mem_range.2 hi, h.symm⟩)
+    all_goals grind
   have h1 : ((Finset.range A).image (pk M Q N)).card = A := by
     rw [Finset.card_image_of_injOn fun j hj j' hj' h =>
       pk_inj hN hne (Finset.mem_range.1 hj) (Finset.mem_range.1 hj') h, Finset.card_range]
   have h2 := Finset.card_le_card hsub
   have h3 := Finset.card_union_le ((Finset.range K).image (fun i => M.key Q (N.chord i).lpos))
     ((Finset.range K).image (fun i => M.key Q (N.chord i).rpos))
-  have h4 := Finset.card_image_le (s := Finset.range K) (f := fun i => M.key Q (N.chord i).lpos)
-  have h5 := Finset.card_image_le (s := Finset.range K) (f := fun i => M.key Q (N.chord i).rpos)
-  rw [Finset.card_range] at h4 h5
-  omega
+  grind
 
 /-- The regions of a normal form with degrees `≤ D` have at most `D` exit chords. -/
 theorem chords_le {reg : ℕ → Set Point} (hN : IsNF M Q N) (hRC : RegionCorr M Q N reg)

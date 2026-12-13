@@ -36,8 +36,7 @@ theorem inC_of_mem {C : Chain} {x : Point} (h : x ∈ C.set) : InC C x :=
 theorem conv_gt {lo a b t : ℝ} (ha : lo < a) (hb : lo < b) (h0 : 0 ≤ t) (h1 : t ≤ 1) :
     lo < (1 - t) * a + t * b := by
   rcases h0.lt_or_eq with h | h
-  · nlinarith [mul_pos h (sub_pos.2 hb), mul_nonneg (sub_nonneg.2 h1) (sub_pos.2 ha).le]
-  · subst h; simp; linarith
+  all_goals nlinarith
 
 theorem conv_lt {hi a b t : ℝ} (ha : a < hi) (hb : b < hi) (h0 : 0 ≤ t) (h1 : t ≤ 1) :
     (1 - t) * a + t * b < hi := by
@@ -50,7 +49,7 @@ theorem inC_seg {C : Chain} {a b x : Point} (ha : a ∈ C.set) (hb : b ∈ C.set
   have la := inC_of_mem ha
   have lb := inC_of_mem hb
   obtain ⟨t, h0, h1, rfl⟩ := hx
-  simp only [InC] at la lb ⊢
+  simp [InC] at la lb ⊢
   have e1 : a.1 + t * (b.1 - a.1) = (1 - t) * a.1 + t * b.1 := by ring
   have e2 : a.2 + t * (b.2 - a.2) = (1 - t) * a.2 + t * b.2 := by ring
   rw [e1, e2]
@@ -64,7 +63,7 @@ theorem inC_seg {C : Chain} {a b x : Point} (ha : a ∈ C.set) (hb : b ∈ C.set
 /-- **The points of a block of tour edges** are points of `C`. -/
 theorem block_inC {C : Chain} {p₀ w : ℕ} (hw : 1 ≤ w) (hp6 : 6 ≤ p₀) (hp : p₀ + w ≤ 2 * C.m + 6)
     {x : Point} (hx : x ∈ (chainModel C).arcSet (p₀ : ℝ) ((p₀ + w : ℕ) : ℝ)) : InC C x := by
-  have hnW : (chainModel C).W.n = 2 * C.m + 7 := chainModel_n C
+  have hnW := chainModel_n C
   obtain ⟨d, hd, hxd⟩ := (arcSet_nat (M := chainModel C) (p₀ := p₀) hw (by omega) x).1 hx
   have hv : ∀ q, 6 ≤ q → q ≤ 2 * C.m + 6 → (chainModel C).W.vtx q ∈ C.set := fun q h1 h2 => by
     obtain ⟨i, rfl⟩ : ∃ i, q = i + 6 := ⟨q - 6, by omega⟩
@@ -103,11 +102,11 @@ theorem box_shift (hσ : σ = 1 ∨ σ = -1) {R R' : ℝ} {z' : Point} (hz : z.1
       (NoHit S z' σ → NoHit S z σ) := by
   refine firstHit_shift hσ hy fun x hx _ => ?_
   have h := hS x hx
-  simp only [abs_lt] at h
+  simp [abs_lt] at h
   rw [hz, hz']
   rcases hσ with rfl | rfl
-  · constructor <;> linarith [h.1.1, h.2.1]
-  · constructor <;> linarith [h.1.2, h.2.2]
+  · grind
+  · simp_all
 
 /-- **The relation of a query origin to the origin of the ray.** -/
 def QRel (P : Polygon) (C : Chain) (σ : ℝ) (z : Point) : QOrigin → Prop
@@ -136,7 +135,7 @@ theorem query_transfer {P : Polygon} (hσ : σ = 1 ∨ σ = -1) {Cα : Chain} {o
     simp only [QRel] at hrel
     simp only [QOrigin.eval]
     have hsh := box_shift (S := S) (z := z) hσ (R := C.radius) (R' := Cα.radius)
-      (z' := (-σ * Cα.radius, ((Qof P).vtx h).2)) (by rw [hrel]) rfl (by rw [hrel])
+      (z' := (-σ * Cα.radius, ((Qof P).vtx h).2)) (by grind) rfl (by grind)
       (fun x hx => ⟨(hSC x hx).1, (Cα.set_subset_box (hS hx)).1⟩)
     refine ⟨fun t' ht' => ?_, hsh.2⟩
     have hf := hsh.1 t' ht'
@@ -147,7 +146,7 @@ theorem query_transfer {P : Polygon} (hσ : σ = 1 ∨ σ = -1) {Cα : Chain} {o
     refine ⟨hf, ?_⟩
     ext
     · simp only [rayPt_fst]; linear_combination (-σ * Cα.radius - z.1) * hσ2
-    · simp only [rayPt_snd]; rw [hrel]
+    · simp_all
 
 end ShootCut
 

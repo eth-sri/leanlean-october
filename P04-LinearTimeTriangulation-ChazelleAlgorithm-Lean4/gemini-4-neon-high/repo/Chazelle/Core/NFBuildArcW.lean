@@ -37,7 +37,7 @@ theorem Input.key_first_le (h : Input M (Qof P) L E) {m : ℕ} (hm : m < E.lengt
   rw [h.key_s (by omega), h.key_s hm, BuildSort.kap_eq (by rw [h.length_evs]; omega),
     BuildSort.kap_eq (by rw [h.length_evs]; exact hm)]
   exact BuildSort.key_le_of_evLe (List.pairwise_iff_getElem.1 h.sorted 0 m (by
-    rw [length_map]; omega) (by rw [length_map]; exact hm) hpos)
+    rw [length_map]; omega) (by grind) hpos)
 
 /-- **The weight of an arc record** by the machine formula. -/
 theorem Input.arcW_eq (h : Input M (Qof P) L E) {m : ℕ} (hm : m < E.length)
@@ -64,8 +64,8 @@ theorem Input.arcW_eq (h : Input M (Qof P) L E) {m : ℕ} (hm : m < E.length)
   by_cases hw : m + 1 < E.length
   · rw [ite_eq_left hw, Nat.mod_eq_of_lt hw]
     have := (h.gap_iff hm).1 hgap
-    simp only [show m + 1 ≠ E.length by omega, false_or] at this
-    exact ⟨fun _ => this, fun _ => rfl⟩
+    simp [show m + 1 ≠ E.length by omega] at this
+    simp_all
   · rw [ite_eq_right hw, show (m + 1) % E.length = 0 by
       rw [show m + 1 = E.length by omega, Nat.mod_self]]
     refine ⟨fun h' => absurd h' (by norm_num), fun h' => ?_⟩

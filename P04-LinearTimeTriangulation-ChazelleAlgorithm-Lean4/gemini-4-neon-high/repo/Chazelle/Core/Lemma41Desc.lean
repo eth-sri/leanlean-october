@@ -47,7 +47,6 @@ theorem whole_topIdx : J.whole.topIdx =
   · apply le_antisymm
     · apply J.whole.topIdx_min (by omega)
       intro i hi
-      show (J.whole.vertex i).2 ≤ (J.left.vertex J.left.topIdx).2
       rcases hsplit i hi with ⟨h1, e⟩ | ⟨t, ht, rfl, e⟩
       · rw [e]; exact J.left.vertex_snd_le_top (by omega)
       · rw [e]; exact (J.right.vertex_snd_le_top (by omega)).trans hc
@@ -61,7 +60,6 @@ theorem whole_topIdx : J.whole.topIdx =
     · apply J.whole.topIdx_min (by omega)
       intro i hi
       rw [← right_vertex]
-      show (J.whole.vertex i).2 ≤ (J.right.vertex J.right.topIdx).2
       rcases hsplit i hi with ⟨h1, e⟩ | ⟨t, ht, rfl, e⟩
       · rw [e]; exact (J.left.vertex_snd_le_top (by omega)).trans hc.le
       · rw [e]; exact J.right.vertex_snd_le_top (by omega)
@@ -72,8 +70,7 @@ theorem whole_topIdx : J.whole.topIdx =
       rcases hsplit _ hWt with ⟨h1, e⟩ | ⟨t, ht, e1, e⟩
       · exfalso
         have := J.left.vertex_snd_le_top (j := J.whole.topIdx) (by omega)
-        have e' : (J.whole.top).2 = (J.left.vertex J.whole.topIdx).2 := by
-          show (J.whole.vertex J.whole.topIdx).2 = _; rw [e]
+        have e' : (J.whole.top).2 = (J.left.vertex J.whole.topIdx).2 := by rfl
         linarith
       · rw [e1]
         have := J.right.topIdx_min (j := t) ht (fun i hi => by

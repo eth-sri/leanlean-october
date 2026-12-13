@@ -43,7 +43,7 @@ theorem br_of_band {r : ℕ} (hr : bandOf r ∉ FB) : BR r = false := by
   have h1 : bandOf r ≠ 1 := fun h => hr (by rw [h]; decide)
   have h5 : bandOf r ≠ 5 := fun h => hr (by rw [h]; decide)
   unfold bandOf at h1 h5
-  simp only [BR, Btp, Bprim, Bool.or_eq_false_iff, decide_eq_false_iff_not, beq_eq_false_iff_ne]
+  simp [BR, Btp, Bprim]
   omega
 
 /-- **The frame of a side stage.** -/
@@ -63,10 +63,8 @@ theorem junction_eq {m : ℕ → ℕ} {bl br bw : ℕ} {Q : Polygon} {H H' : Hos
   have e2 := NFLoc.chain_eq_of_desc h.2.1 h'.2.1
   obtain ⟨P, s, m₁, m₂, a1, a2, a3⟩ := J
   obtain ⟨P', s', m₁', m₂', b1, b2, b3⟩ := J'
-  simp only [Merge.Junction.left, Merge.Junction.right, Chain.mk.injEq] at e1 e2
-  obtain ⟨rfl, rfl, rfl⟩ := e1
-  obtain ⟨-, -, rfl⟩ := e2
-  rfl
+  simp [Merge.Junction.left, Merge.Junction.right, Chain.mk.injEq] at e1 e2
+  simp_all
 
 theorem chords_eq_of_nfAt {m : ℕ → ℕ} {B : ℕ} {N N' : NF} (h : NFAt m B N) (h' : NFAt m B N') :
     N.chords = N'.chords := by
@@ -89,10 +87,9 @@ theorem tlist_eq {m : ℕ → ℕ} {T : ℕ} {C : List (ℕ × ℕ × ℕ)} (h :
     tlist m T C.length = C := by
   apply List.ext_getElem (by simp [tlist])
   intro j h1 h2
-  simp only [tlist, List.getElem_map, List.getElem_range, trip]
+  simp [tlist, List.getElem_map, List.getElem_range, trip]
   obtain ⟨a, b, c⟩ := h j h2
-  rw [getD_lt h2] at a b c
-  rw [a, b, c]
+  simp_all
 
 theorem side₀_ok (J : Merge.Junction) (Q : Polygon) {N : NF}
     (hN : IsNF (chainModel J.left) Q N) {v₁ v₀ t₁ t₀ k₀ : List (ℕ × ℕ × ℕ)}
@@ -103,7 +100,7 @@ theorem side₀_ok (J : Merge.Junction) (Q : Polygon) {N : NF}
     (pk : SharedExtremum J → ¬ NearU J → PtAns J Q 0 (capOrigin J) (capDir J) k₀)
     (nk : ¬ (SharedExtremum J ∧ ¬ NearU J) → k₀ = []) :
     ∀ q ∈ endQL N.chords ++ (v₁ ++ v₀ ++ t₁ ++ t₀ ++ k₀), QueryOK J Q 0 q ∧ HeightOK J Q 0 q := by
-  have hN' : IsNF (chainModel (sideChain J 0)) Q N := hN
+  have hN' := hN
   intro q hq
   simp only [List.mem_append] at hq
   rcases hq with h | ((((h | h) | h) | h) | h)
@@ -114,7 +111,7 @@ theorem side₀_ok (J : Merge.Junction) (Q : Polygon) {N : NF}
   · exact ok_ptAns J Q pt₀ q h
   · by_cases hx : SharedExtremum J ∧ ¬ NearU J
     · exact ok_ptAns J Q (pk hx.1 hx.2) q h
-    · rw [nk hx] at h; simp at h
+    · simp_all
 
 theorem side₁_ok (J : Merge.Junction) (Q : Polygon) {N : NF}
     (hN : IsNF (chainModel J.right) Q N) {t₁ t₀ k₁ : List (ℕ × ℕ × ℕ)}
@@ -123,7 +120,7 @@ theorem side₁_ok (J : Merge.Junction) (Q : Polygon) {N : NF}
     (pk : SharedExtremum J → NearU J → PtAns J Q 1 (capOrigin J) (capDir J) k₁)
     (nk : ¬ (SharedExtremum J ∧ NearU J) → k₁ = []) :
     ∀ q ∈ endQL N.chords ++ (t₁ ++ t₀ ++ k₁), QueryOK J Q 1 q ∧ HeightOK J Q 1 q := by
-  have hN' : IsNF (chainModel (sideChain J 1)) Q N := hN
+  have hN' := hN
   intro q hq
   simp only [List.mem_append] at hq
   rcases hq with h | ((h | h) | h)
@@ -132,7 +129,7 @@ theorem side₁_ok (J : Merge.Junction) (Q : Polygon) {N : NF}
   · exact ok_ptAns J Q pt₀ q h
   · by_cases hx : SharedExtremum J ∧ NearU J
     · exact ok_ptAns J Q (pk hx.1 hx.2) q h
-    · rw [nk hx] at h; simp at h
+    · simp_all
 
 theorem capAns_of (J : Merge.Junction) (Q : Polygon) {k₀ k₁ : List (ℕ × ℕ × ℕ)}
     (pk₀ : SharedExtremum J → ¬ NearU J → PtAns J Q 0 (capOrigin J) (capDir J) k₀)
@@ -145,8 +142,7 @@ theorem capAns_of (J : Merge.Junction) (Q : Polygon) {k₀ k₁ : List (ℕ × �
     fun hu => ⟨nk₀ fun h => h.2 hu, pk₁ hx hu⟩⟩, fun hx => ⟨nk₀ fun h => hx h.1,
     nk₁ fun h => hx h.1⟩⟩, ?_⟩
   by_cases hu : NearU J
-  · rw [nk₀ fun h => h.2 hu]; simpa using h₁
-  · rw [nk₁ fun h => hu h.2]; simpa using h₀
+  all_goals simp_all
 
 end
 

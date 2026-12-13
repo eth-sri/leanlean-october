@@ -36,7 +36,7 @@ theorem Blpl_env (r : ℕ) (h : envR r) : Blpl r = false := by
   omega
 
 theorem Blpl_org (r : ℕ) (h1 : 140234 ≤ r) (h2 : r < 140241) : Blpl r = false := by
-  simp only [Blpl, Bool.or_eq_false_iff, decide_eq_false_iff_not, beq_eq_false_iff_ne]
+  simp [Blpl]
   omega
 
 theorem Bk0_loop (r : ℕ) (h : LoopR r) : Bk0 r = false := by
@@ -53,13 +53,13 @@ theorem Wk1_loop (r : ℕ) (h : LoopR r) : Wk1 r = false := by
 
 theorem Bk0_ob (r : ℕ) (h : Bk0 r = true) :
     (bandOf r = 1 ∨ bandOf r = 5 ∨ bandOf r = 12 ∨ bandOf r = 14) ∧ r ≠ ALLOC := by
-  simp only [Bk0, Bedge, Bmrg, Bk, Bprim, Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq] at h
+  simp [Bk0, Bedge, Bmrg, Bk, Bprim] at h
   unfold bandOf ALLOC
   omega
 
 theorem Blpl_ob (r : ℕ) (h : Blpl r = true) :
     (bandOf r = 1 ∨ bandOf r = 5 ∨ bandOf r = 12 ∨ bandOf r = 14) ∧ r ≠ ALLOC := by
-  simp only [Blpl, Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq] at h
+  simp [Blpl] at h
   unfold bandOf ALLOC
   omega
 
@@ -77,7 +77,7 @@ theorem lpBody_exec {O : OracleIface} {m₀ : ℕ → ℕ} {h γ A₀ : ℕ} {s 
         (A₀ + 1 + 9 * ps.length - c.nreg 140110) * (K + 2) ∧
       c'.nreg ALLOC ≤ c.nreg ALLOC + k := by
   obtain ⟨hw, E, Og, h08, h34, h100, hrec, hm0, hEA, fr, hbud, j, hj, h110, hB⟩ := hI
-  have hjq : j < ps.length := by rw [h110, h100] at hlt; omega
+  have hjq : j < ps.length := by omega
   set pc := ps[j]'hjq with hpc
   have hpcm : pc ∈ ps := List.getElem_mem hjq
   have hok := X.ok pc hpcm
@@ -87,12 +87,8 @@ theorem lpBody_exec {O : OracleIface} {m₀ : ℕ → ℕ} {h γ A₀ : ℕ} {s 
   have hLp : L - p = (L - (p + 9)) + 9 := by omega
   have hbud' : c.nreg ALLOC + ((L - (p + 9)) * (K + 2) + 9 * (K + 2)) ≤ W := by
     rw [h110, hLp, Nat.add_mul] at hbud; exact hbud
-  have hAW : c.nreg ALLOC + 9 * (K + 2) ≤ W := by
-    have : 0 ≤ (L - (p + 9)) * (K + 2) := Nat.zero_le _
-    omega
-  have htk : ps.take (j + 1) = ps.take j ++ [pc] := by
-    rw [List.take_add_one, List.getElem?_eq_getElem hjq]; rfl
-  -- the keys and the subarc
+  have hAW : c.nreg ALLOC + 9 * (K + 2) ≤ W := by omega
+  have htk : ps.take (j + 1) = ps.take j ++ [pc] := by simp_all
   have hks := key_range X.hsP X.hs1
   have hke := key_range X.heP X.he1
   have hA := arcSet_pieces X.arc hks hke fun q hq => pcOK_keys (X.ok q hq)
@@ -237,7 +233,7 @@ theorem Blpi_env (r : ℕ) (h : envR r) : Blpi r = false := by
 
 theorem Blpi_ob (r : ℕ) (h : Blpi r = true) :
     (bandOf r = 1 ∨ bandOf r = 5 ∨ bandOf r = 12 ∨ bandOf r = 14) ∧ r ≠ ALLOC := by
-  simp only [Blpi, Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq] at h
+  simp [Blpi] at h
   unfold bandOf ALLOC
   omega
 
@@ -253,11 +249,10 @@ theorem shLoop_exec {O : OracleIface} {m₀ : ℕ → ℕ} {h γ A₀ : ℕ} {s 
     ∃ c' k, Exec P W (shLoop O.query) c c' k ∧ k ≤ 9 * ps.length * (K + 2) + 20 ∧
       CandAt P C c' 140210 (psSet C (Qof P) ps) z σ ∧ Frame oracleBands c c' k ∧
       ShEnv P W H C z σ c' := by
-  have hD := E.hD
   have hwf := E.hwf
   have hnW := X.hnW
   obtain ⟨c₁, k₁, e₁, hk₁, v34, v10, v210, f₁⟩ := lpInit_exec (P := P) c hw E.k1 rfl
-    hD.2.2.2.1 h101 (by have := hwf.1; omega) (by omega) (by omega)
+    E.hD.2.2.2.1 h101 (by have := hwf.1; omega) (by omega) (by omega)
   have E₁ := E.frame f₁ Blpi_env
   have k₁' : ∀ r, Blpi r = false → c₁.nreg r = c.nreg r := f₁.1
   have hA₁ : c₁.nreg ALLOC = c.nreg ALLOC := k₁' _ (by decide)
@@ -270,17 +265,16 @@ theorem shLoop_exec {O : OracleIface} {m₀ : ℕ → ℕ} {h γ A₀ : ℕ} {s 
       by rw [f₁.2.2.1]; exact hrec, fun a ha => by rw [f₁.2.2.1]; exact hm0 a ha,
       by rw [hA₁]; exact hEA, FrameNK.step (FrameNK.refl c) F₁, ?_, 0, Nat.zero_le _,
       by rw [v10], ?_⟩
-    · rw [hA₁, v10, show A₀ + 1 + 9 * ps.length - (A₀ + 1) = 9 * ps.length by omega]
-      exact hbud
+    · simp_all
     · rw [List.take_zero, psSet_nil]
-      have h0 : c₁.nreg (140210 : ℕ) ≠ 1 := by rw [v210]; omega
+      have h0 : c₁.nreg (140210 : ℕ) ≠ 1 := by omega
       exact ⟨by rw [v210]; omega, fun _ => noHit_empty, fun h' => absurd h' h0⟩
   obtain ⟨c₂, k₂, e₂, I₂, hx₂, hk₂, hψ⟩ := whileLtN_potential_lb' (P := P) (W := W)
     (a := 140110) (b := 140100) (body := lpBody O.query) (LpI P W H C z σ m₀ A₀ ps c K)
     (fun c' => (A₀ + 1 + 9 * ps.length - c'.nreg 140110) * (K + 2)) (fun c' => c'.nreg ALLOC)
     (fun _ hI => hI.1) (fun c' hI ht => lpBody_exec X hK c' hI ht) I₁
   obtain ⟨-, E₂, -, -, -, h100₂, -, -, -, fr₂, -, j, hj, h110, hB⟩ := I₂
-  have hjq : j = ps.length := by rw [h110, h100₂] at hx₂; omega
+  have hjq : j = ps.length := by omega
   rw [hjq, List.take_length] at hB
   have ex : Exec P W (shLoop O.query) c c₂ (k₁ + k₂) := by unfold shLoop; exact .seq e₁ e₂
   refine ⟨c₂, _, ex, ?_, hB, fr₂.frame ?_, E₂⟩

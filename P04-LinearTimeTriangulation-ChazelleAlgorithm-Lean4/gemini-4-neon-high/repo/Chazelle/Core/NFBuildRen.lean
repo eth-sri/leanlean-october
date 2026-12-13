@@ -69,13 +69,7 @@ def cfgRen (f : ℕ → ℕ) (c : Config) : Config :=
 variable {f : ℕ → ℕ}
 
 theorem upd_ren {α : Type} (hf : ∀ r, f (f r) = r) (g : ℕ → α) (i : ℕ) (v : α) :
-    (fun r => upd g i v (f r)) = upd (fun r => g (f r)) (f i) v := by
-  funext r
-  simp only [upd_apply]
-  by_cases h : r = f i
-  · subst h; rw [hf]; simp
-  · have : f r ≠ i := fun h' => h (by rw [← h', hf])
-    simp [h, this]
+    (fun r => upd g i v (f r)) = upd (fun r => g (f r)) (f i) v := by grind
 
 theorem cfgRen_cfgRen (hf : ∀ r, f (f r) = r) (c : Config) : cfgRen f (cfgRen f c) = c := by
   cases c; simp [cfgRen, hf]
@@ -85,7 +79,7 @@ theorem wordsBounded_ren (hf : ∀ r, f (f r) = r) (c : Config) {W : ℕ} :
   constructor
   · rintro ⟨h1, h2⟩
     refine ⟨fun r => ?_, h2⟩
-    have := h1 (f r); simp only [cfgRen, hf] at this; exact this
+    have := h1 (f r); simp [cfgRen, hf] at this; exact this
   · rintro ⟨h1, h2⟩; exact ⟨fun r => h1 _, h2⟩
 
 theorem isStraight_ren {ins : Instr} (h : ins.IsStraight) : (Instr.ren f ins).IsStraight := by
@@ -140,8 +134,7 @@ theorem wr_mono {B B' : ℕ → Bool} (hB : ∀ r, B r = true → B' r = true) {
   induction s <;> simp_all [wr, wrOK_mono hB]
 
 theorem wrOK_ren {f : ℕ → ℕ} (_hf : ∀ r, f (f r) = r) (B : ℕ → Bool) (i : Instr) :
-    wrOK B (Instr.ren f i) = wrOK (fun r => B (f r)) i := by
-  cases i <;> simp [wrOK, Instr.ren]
+    wrOK B (Instr.ren f i) = wrOK (fun r => B (f r)) i := by simp [wrOK, Instr.ren]; grind
 
 theorem wr_ren {f : ℕ → ℕ} (hf : ∀ r, f (f r) = r) (B : ℕ → Bool) (s : Stmt) :
     wr B (Stmt.ren f s) = wr (fun r => B (f r)) s := by

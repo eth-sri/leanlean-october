@@ -114,15 +114,7 @@ theorem mem_cut {pcs : List (List ℕ)} {d : ℕ × ℕ} {m' : List ℕ} (h : m'
     ∃ m ∈ pcs, (IsDiag P m d ∧ (m' = splitFst m d ∨ m' = splitSnd m d)) ∨
       (¬ IsDiag P m d ∧ m' = m) := by
   unfold cut at h
-  rw [List.mem_flatMap] at h
-  obtain ⟨m, hm, h'⟩ := h
-  refine ⟨m, hm, ?_⟩
-  by_cases hd : IsDiag P m d
-  · rw [ite_eq_left hd] at h'
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at h'
-    exact Or.inl ⟨hd, h'⟩
-  · rw [ite_eq_right hd, List.mem_singleton] at h'
-    exact Or.inr ⟨hd, h'⟩
+  grind
 
 theorem seqSplit_append (A B : List (List ℕ)) (D : List (ℕ × ℕ)) :
     seqSplit P (A ++ B) D = seqSplit P A D ++ seqSplit P B D := by
@@ -137,7 +129,7 @@ theorem sub_of_mem_cut {pcs : List (List ℕ)} {l' : List ℕ} (h : ∀ m ∈ pc
   obtain ⟨m, hm, (⟨-, rfl | rfl⟩ | ⟨-, rfl⟩)⟩ := mem_cut hm'
   · exact h m hm x (mem_of_mem_arcList hx)
   · exact h m hm x (mem_of_mem_arcList hx)
-  · exact h _ hm x hx
+  · grind
 
 /-- **Irrelevant diagonals.**  When all entries of the pieces are entries of `l'`, the
 diagonals without both endpoints in `l'` cut nothing. -/
@@ -161,15 +153,15 @@ theorem seqSplit_eq_splitAll {l : List ℕ} {D : List (ℕ × ℕ)} (h : DiagSys
   revert h
   refine Chazelle.Split.splitAll_induction (motive := fun l D => DiagSystem P l D →
     seqSplit P [l] D = splitAll l D) ?_ ?_ l D
-  · intro l _; rw [splitAll_nil]; rfl
+  · simp_all
   · intro l d D ih₁ ih₂ h
     have hd := h.diag d List.mem_cons_self
     rw [seqSplit_cons, show cut P [l] d = [splitFst l d] ++ [splitSnd l d] from
       cut_cons_of_isDiag hd, seqSplit_append, splitAll_cons, ← ih₁ h.fst, ← ih₂ h.snd]
     have hsub₁ : ∀ m ∈ [splitFst l d], ∀ x ∈ m, x ∈ splitFst l d := by
-      intro m hm x hx; rw [List.mem_singleton] at hm; rw [← hm]; exact hx
+      intro m hm x hx; rw [List.mem_singleton] at hm; rwa [← hm]
     have hsub₂ : ∀ m ∈ [splitSnd l d], ∀ x ∈ m, x ∈ splitSnd l d := by
-      intro m hm x hx; rw [List.mem_singleton] at hm; rw [← hm]; exact hx
+      intro m hm x hx; rw [List.mem_singleton] at hm; rwa [← hm]
     congr 1
     · rw [seqSplit_filter hsub₁]; rfl
     · rw [seqSplit_filter hsub₂, seqSplit_filter hsub₂ (diagsSnd l d D)]
@@ -185,8 +177,7 @@ theorem seqSplit_eq_splitAll {l : List ℕ} {D : List (ℕ × ℕ)} (h : DiagSys
           exact h.splitPair.not_mem_both h.simple (h.tail_isDiag he) (h.tail_nonCross he)
             (sideTest_eq_true.1 h1) (sideTest_eq_true.1 h2)
         rw [h1, h2]; rfl
-      · rw [Bool.not_eq_true] at h2
-        simp [h2]
+      · simp_all
 
 /-! ### The invariant of sequential cutting -/
 
@@ -219,7 +210,7 @@ theorem interior_subset_of_mem_cut {pcs : List (List ℕ)} {d : ℕ × ℕ}
   obtain ⟨m, hm, (⟨hd, rfl | rfl⟩ | ⟨-, rfl⟩)⟩ := mem_cut hm'
   · exact ⟨m, hm, interior_mono (splitPair_split (hs m hm) hd).filled_subset⟩
   · exact ⟨m, hm, interior_mono (splitPair_split (hs m hm) hd).symm.filled_subset⟩
-  · exact ⟨_, hm, subset_rfl⟩
+  · grind
 
 /-- **The invariant passes through a cut.** -/
 theorem Good.cut {σ : ℝ} {pcs : List (List ℕ)} {d : ℕ × ℕ} {E : List (ℕ × ℕ)}
@@ -244,9 +235,9 @@ theorem Good.cut {σ : ℝ} {pcs : List (List ℕ)} {d : ℕ × ℕ} {E : List (
     · refine h.disj.imp_of_mem fun {m₁ m₂} hm₁ hm₂ hdisj => ?_
       intro x hx y hy
       have hx' : x ∈ Final.cut P [m₁] d := by
-        unfold Final.cut; rw [List.flatMap_singleton]; exact hx
+        unfold Final.cut; rwa [List.flatMap_singleton]
       have hy' : y ∈ Final.cut P [m₂] d := by
-        unfold Final.cut; rw [List.flatMap_singleton]; exact hy
+        unfold Final.cut; rwa [List.flatMap_singleton]
       obtain ⟨m₁', hm₁', hsub₁⟩ := interior_subset_of_mem_cut
         (fun m hm => by rw [List.mem_singleton] at hm; rw [hm]; exact h.simple _ hm₁) hx'
       obtain ⟨m₂', hm₂', hsub₂⟩ := interior_subset_of_mem_cut
@@ -264,9 +255,8 @@ theorem Good.cut {σ : ℝ} {pcs : List (List ℕ)} {d : ℕ × ℕ} {E : List (
     · have hnc : NonCross P d e := (List.pairwise_cons.1 h.noncross).1 e he
       rcases Chazelle.Split.isDiag_split_cases (h.simple m hm) hd hde hnc with
         ⟨-, -, h1⟩ | ⟨-, -, -, h2⟩
-      · exact ⟨_, hmem _ (by rw [ite_eq_left hd]; exact List.mem_cons_self), h1⟩
-      · exact ⟨_, hmem _ (by rw [ite_eq_left hd]; simp), h2⟩
-    · exact ⟨m, hmem _ (by rw [ite_eq_right hd]; exact List.mem_singleton_self _), hde⟩
+      all_goals grind
+    · grind
   noncross := (List.pairwise_cons.1 h.noncross).2
 
 /-- The invariant passes through sequential cutting. -/
@@ -301,7 +291,7 @@ theorem not_isDiag_of_disj {m : List ℕ} {rest : List (List ℕ)} {d : ℕ × �
 theorem good_init (hP : P.Simple) {D : List (ℕ × ℕ)} (hD : EnumDiags P D) :
     Good P (orient P) [List.range P.n] D where
   simple m hm := by
-    rw [List.mem_singleton] at hm; rw [hm, subPoly_range]; exact hP
+    rw [List.mem_singleton] at hm; rwa [hm, subPoly_range]
   orient m hm := by rw [List.mem_singleton] at hm; rw [hm, subPoly_range]
   disj := List.pairwise_singleton _ _
   diag e he := ⟨_, List.mem_singleton_self _, (hD.diagSystem hP).diag e he⟩
@@ -311,41 +301,31 @@ theorem good_init (hP : P.Simple) {D : List (ℕ × ℕ)} (hD : EnumDiags P D) :
 
 section ListFacts
 
-theorem getD_mem_of_lt {c : List ℕ} {t : ℕ} (ht : t < c.length) : c.getD t 0 ∈ c := by
-  rw [Chazelle.EarClip.getD_eq_getElem_of_lt _ _ ht]; exact List.getElem_mem ht
+theorem getD_mem_of_lt {c : List ℕ} {t : ℕ} (ht : t < c.length) : c.getD t 0 ∈ c := by simp_all
 
 theorem getD_inj_of_nodup {c : List ℕ} (hnd : c.Nodup) {t t' : ℕ} (ht : t < c.length)
-    (ht' : t' < c.length) (h : c.getD t 0 = c.getD t' 0) : t = t' := by
-  rw [Chazelle.EarClip.getD_eq_getElem_of_lt _ _ ht,
-    Chazelle.EarClip.getD_eq_getElem_of_lt _ _ ht'] at h
-  exact (hnd.getElem_inj_iff).1 h
+    (ht' : t' < c.length) (h : c.getD t 0 = c.getD t' 0) : t = t' := by simp_all
 
 theorem exists_getD_of_mem {c : List ℕ} {z : ℕ} (h : z ∈ c) : ∃ t < c.length, c.getD t 0 = z := by
   obtain ⟨t, ht, rfl⟩ := List.mem_iff_getElem.1 h
   exact ⟨t, ht, Chazelle.EarClip.getD_eq_getElem_of_lt _ _ ht⟩
 
 theorem getD_map_of_lt (f : ℕ → ℕ) {c : List ℕ} {t : ℕ} (ht : t < c.length) :
-    (c.map f).getD t 0 = f (c.getD t 0) := by
-  rw [Chazelle.EarClip.getD_eq_getElem_of_lt _ _ (by rw [List.length_map]; exact ht),
-    Chazelle.EarClip.getD_eq_getElem_of_lt _ _ ht, List.getElem_map]
+    (c.map f).getD t 0 = f (c.getD t 0) := by simp_all
 
 theorem getD_rotate_of_lt {c : List ℕ} (r : ℕ) {t : ℕ} (ht : t < c.length) :
     (c.rotate r).getD t 0 = c.getD ((t + r) % c.length) 0 := by
   rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_rotate ht]
 
-theorem getD_take_of_lt {c : List ℕ} {k t : ℕ} (ht : t < k) : (c.take k).getD t 0 = c.getD t 0 := by
-  rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_take_of_lt ht]
+theorem getD_take_of_lt {c : List ℕ} {k t : ℕ} (ht : t < k) : (c.take k).getD t 0 = c.getD t 0 := by simp_all
 
-theorem getD_drop' (c : List ℕ) (k t : ℕ) : (c.drop k).getD t 0 = c.getD (k + t) 0 := by
-  rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_drop]
+theorem getD_drop' (c : List ℕ) (k t : ℕ) : (c.drop k).getD t 0 = c.getD (k + t) 0 := by simp_all
 
 theorem getD_append_lt {A B : List ℕ} {t : ℕ} (ht : t < A.length) :
-    (A ++ B).getD t 0 = A.getD t 0 := by
-  rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_append_left ht]
+    (A ++ B).getD t 0 = A.getD t 0 := by grind
 
 theorem getD_append_ge {A B : List ℕ} {t : ℕ} (ht : A.length ≤ t) :
-    (A ++ B).getD t 0 = B.getD (t - A.length) 0 := by
-  rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_append_right ht]
+    (A ++ B).getD t 0 = B.getD (t - A.length) 0 := by grind
 
 /-- The last member of `l` satisfying `p` (or `r` if there is none): a left fold. -/
 def selectLast (p : ℕ → Bool) (l : List ℕ) (r : ℕ) : ℕ :=
@@ -386,7 +366,7 @@ theorem selectLast_eq_of_unique {l : List ℕ} {p : ℕ → Bool} {x : ℕ} (hx 
     · rw [ite_eq_right ha]
       rcases List.mem_cons.1 hx with rfl | hx'
       · exact absurd hpx ha
-      · exact ih hx' (fun z hz hpz => huniq z (List.mem_cons_of_mem _ hz) hpz) _
+      · simp_all
 
 end ListFacts
 
@@ -480,12 +460,11 @@ theorem IsCyc.prv_getD {S : LState} {c : List ℕ} (h : IsCyc S c) {i : ℕ} (hi
 
 /-- Rotating a cycle gives a cycle. -/
 theorem IsCyc.rotate {S : LState} {c : List ℕ} (h : IsCyc S c) (r : ℕ) : IsCyc S (c.rotate r) := by
-  have hl : 0 < c.length := List.length_pos_iff.2 h.1
+  have hl := List.length_pos_iff.2 h.1
   refine ⟨fun h' => h.1 (List.rotate_eq_nil_iff.1 h'), fun i hi => ?_⟩
   rw [List.length_rotate] at hi ⊢
   rw [getD_rotate_of_lt r hi, getD_rotate_of_lt r (Nat.mod_lt _ hl)]
-  have e : ((i + 1) % c.length + r) % c.length = ((i + r) % c.length + 1) % c.length := by
-    rw [Nat.mod_add_mod, Nat.mod_add_mod, show i + 1 + r = i + r + 1 by omega]
+  have e : ((i + 1) % c.length + r) % c.length = ((i + r) % c.length + 1) % c.length := by grind
   rw [e]
   exact h.2 _ (Nat.mod_lt _ hl)
 
@@ -533,7 +512,7 @@ theorem nodeWedge_iff {S : LState} {c : List ℕ} (hc : IsCyc S c) {i : ℕ} (hi
         ((subPoly P (c.map S.vtx)).vtx i)
         ((subPoly P (c.map S.vtx)).vtx ((i + 1) % (subPoly P (c.map S.vtx)).n)) (P.vtx w) := by
   have hl : 0 < c.length := by omega
-  have hn : (subPoly P (c.map S.vtx)).n = c.length := by rw [n_subPoly, List.length_map]
+  have hn : (subPoly P (c.map S.vtx)).n = c.length := by simp_all
   have hv : ∀ j < c.length, (subPoly P (c.map S.vtx)).vtx j = P.vtx (S.vtx (c.getD j 0)) := by
     intro j hj
     rw [Chazelle.EarClip.vtx_subPoly_getD P _ (by rw [List.length_map]; exact hj),
@@ -549,7 +528,7 @@ section Surgery
 variable {S : LState} {a b x y : ℕ}
 
 theorem surgery_vtx_old {z : ℕ} (hz : z < S.cnt) : (surgery S a b x y).vtx z = S.vtx z := by
-  simp only [surgery, upd]
+  simp [surgery, upd]
   rw [ite_eq_right (by omega), ite_eq_right (by omega)]
 
 theorem surgery_vtx_x' : (surgery S a b x y).vtx S.cnt = a := by
@@ -824,7 +803,7 @@ theorem splitSnd_eq_cons {m : List ℕ} {d : ℕ × ℕ} (h1 : d.1 ∈ m) (h2 : 
     rw [List.rotate_rotate, ← List.rotate_mod m (i + L), hsL]
   unfold splitSnd arcList
   rw [e1, List.rotate_eq_drop_append_take (by omega), List.take_append,
-    List.take_of_length_le (by rw [List.length_drop]; omega), List.length_drop, hlen,
+    List.take_of_length_le (by grind), List.length_drop, hlen,
     show m.length - L + 1 - (m.length - L) = 1 by omega, List.take_take,
     show min 1 L = 1 by omega, List.drop_eq_getElem_cons (by omega), List.take_one]
   have hM0 : (m.rotate i).head? = some d.1 := by
@@ -833,8 +812,8 @@ theorem splitSnd_eq_cons {m : List ℕ} {d : ℕ × ℕ} (h1 : d.1 ∈ m) (h2 : 
       (List.idxOf_lt_length_of_mem h1), List.getElem_idxOf]
   have hML : (m.rotate i)[L]'(by omega) = d.2 := by
     rw [List.getElem_rotate]
-    have : (L + i) % m.length = m.idxOf d.2 := by rw [Nat.add_comm]; exact hsL
-    simp only [this, List.getElem_idxOf]
+    have : (L + i) % m.length = m.idxOf d.2 := by rwa [Nat.add_comm]
+    simp [this, List.getElem_idxOf]
   rw [hM0, hML]
   rfl
 
@@ -864,8 +843,8 @@ theorem findCopy_eq {E : List (ℕ × ℕ)} (hR : Repr S (c :: rest))
   refine selectLast_eq_of_unique ?_ ?_ ?_ 0
   · exact (hR.cop _ _).2 ⟨(hlt _).1 (List.mem_append_left _ (getD_mem_of_lt ht₀)), hv⟩
   · rw [decide_eq_true_iff, nodeWedge_iff hcyc ht₀, ← hor]
-    exact wedge_of_isDiag hs he (by rw [List.length_map]; exact ht₀)
-      (by rw [getD_map_of_lt _ ht₀, hv])
+    exact wedge_of_isDiag hs he (by grind)
+      (by grind)
   · intro z hz hpz
     rw [decide_eq_true_iff] at hpz
     obtain ⟨hzlt, hzv⟩ := (hR.cop _ _).1 hz
@@ -873,8 +852,8 @@ theorem findCopy_eq {E : List (ℕ × ℕ)} (hR : Repr S (c :: rest))
     · obtain ⟨t, ht, rfl⟩ := exists_getD_of_mem hzc
       have hmt : m.getD t 0 = m.getD t₀ 0 := by
         rw [getD_map_of_lt _ ht, getD_map_of_lt _ ht₀, hzv, hv]
-      rw [getD_inj_of_nodup hmnd (by rw [List.length_map]; exact ht)
-        (by rw [List.length_map]; exact ht₀) hmt]
+      rw [getD_inj_of_nodup hmnd (by grind)
+        (by grind) hmt]
     · exfalso
       obtain ⟨c'', hc'', hzc''⟩ := List.mem_flatten.1 hzr
       obtain ⟨t, ht, rfl⟩ := exists_getD_of_mem hzc''
@@ -884,7 +863,7 @@ theorem findCopy_eq {E : List (ℕ × ℕ)} (hR : Repr S (c :: rest))
       have hs'' := hG.simple _ hmem''
       rw [nodeWedge_iff hcyc'' ht, ← hG.orient _ hmem''] at hpz
       have hvt : (subPoly P (c''.map S.vtx)).vtx t = P.vtx e.1 := by
-        rw [Chazelle.EarClip.vtx_subPoly_getD P _ (by rw [List.length_map]; exact ht),
+        rw [Chazelle.EarClip.vtx_subPoly_getD P _ (by grind),
           getD_map_of_lt _ ht, hzv]
       refine not_wedge_of_disjoint hs'' (by rw [n_subPoly, List.length_map]; exact ht)
         (U := (subPoly P m).filled \ (subPoly P m).boundary) ?_ ?_ hpz
@@ -903,8 +882,7 @@ theorem step_spec_head {d : ℕ × ℕ} {E : List (ℕ × ℕ)} (hR : Repr S (c 
       cs'.map (List.map (step P σ S d).vtx) = cut P ((c :: rest).map (List.map S.vtx)) d := by
   set m := c.map S.vtx with hm
   have hmem : m ∈ (c :: rest).map (List.map S.vtx) := List.mem_map_of_mem List.mem_cons_self
-  have hs : (subPoly P m).Simple := hG.simple m hmem
-  have hmnd : m.Nodup := nodup_of_simple P hs
+  have hs := hG.simple m hmem
   have hlenm : m.length = c.length := List.length_map _
   have hdisj := hG.disj
   rw [List.map_cons, List.pairwise_cons] at hdisj
@@ -912,12 +890,12 @@ theorem step_spec_head {d : ℕ × ℕ} {E : List (ℕ × ℕ)} (hR : Repr S (c 
     not_isDiag_of_disj hs hd hdisj.1 fun m' hm' =>
       hG.simple m' (by rw [List.map_cons]; exact List.mem_cons_of_mem _ hm')
   obtain ⟨hL1, hLn, hsL⟩ := diagLen_spec hd.1 hd.2.1 hd.2.2.1
-  set i := m.idxOf d.1 with hi_def
-  set j := m.idxOf d.2 with hj_def
-  set L := diagLen m d with hL_def
-  have hi : i < m.length := List.idxOf_lt_length_of_mem hd.1
-  have hj : j < m.length := List.idxOf_lt_length_of_mem hd.2.1
-  have hmi : m.getD i 0 = d.1 := getD_idxOf hd.1
+  set i := m.idxOf d.1
+  set j := m.idxOf d.2
+  set L := diagLen m d
+  have hi := List.idxOf_lt_length_of_mem hd.1
+  have hj := List.idxOf_lt_length_of_mem hd.2.1
+  have hmi := getD_idxOf hd.1
   have hmj : m.getD j 0 = d.2 := getD_idxOf hd.2.1
   have hdiag := isDiagonal_of_isDiag hs hd hi hmi hL1 hLn (by rw [hsL]; exact hmj)
   have hL2 : 2 ≤ L := hdiag.1
@@ -932,7 +910,6 @@ theorem step_spec_head {d : ℕ × ℕ} {E : List (ℕ × ℕ)} (hR : Repr S (c 
   have hstep : step P σ S d = surgery S d.1 d.2 (c.getD i 0) (c.getD j 0) := by
     unfold step; rw [hfx, hfy]
   set c' := c.rotate i with hc'
-  have hlenc' : c'.length = c.length := List.length_rotate _ _
   have hc'0 : c'.getD 0 0 = c.getD i 0 := by
     rw [getD_rotate_of_lt i (by omega), Nat.zero_add, Nat.mod_eq_of_lt hi']
   have hc'L : c'.getD L 0 = c.getD j 0 := by
@@ -978,7 +955,7 @@ theorem step_spec {cs pcs : List (List ℕ)} {d : ℕ × ℕ} {E : List (ℕ × 
   classical
   obtain ⟨m, hm, hd⟩ := hG.diag d List.mem_cons_self
   obtain ⟨c, hc, rfl⟩ := List.mem_map.1 (hp.mem_iff.2 hm)
-  have hcs : List.Perm cs (c :: cs.erase c) := List.perm_cons_erase hc
+  have hcs := List.perm_cons_erase hc
   have hp' : List.Perm ((c :: cs.erase c).map (List.map S.vtx)) pcs :=
     (hcs.map _).symm.trans hp
   obtain ⟨cs', h1, h2⟩ := step_spec_head (hR.perm hcs) (hG.perm hp'.symm) hd
@@ -1033,7 +1010,7 @@ theorem repr_init {n : ℕ} (hn : 0 < n) : Repr (initState n) [List.range n] whe
     · rw [List.mem_singleton]; constructor
       · rintro rfl; exact ⟨h, rfl⟩
       · rintro ⟨-, rfl⟩; rfl
-    · simp only [List.not_mem_nil, false_iff, not_and]
+    · simp [false_iff]
       rintro hz rfl; exact h hz
   copNodup v := by
     show (if v < n then [v] else []).Nodup
@@ -1051,7 +1028,7 @@ theorem runState_spec (hP : P.Simple) {D : List (ℕ × ℕ)} (hD : EnumDiags P 
         (splitAll (List.range P.n) D) := by
   have hn : 0 < P.n := by have := Chazelle.Jordan.simple_three_le hP; omega
   have hmap : [List.range P.n].map (List.map (initState P.n).vtx) = [List.range P.n] := by
-    simp only [List.map_cons, List.map_nil]
+    simp
     congr 1
     exact List.map_id' _
   obtain ⟨cs, hR, hp⟩ := runState_spec_gen (σ := orient P) D (initState P.n) _ _ (repr_init hn)
@@ -1072,7 +1049,7 @@ def walk (S : LState) (z : ℕ) : ℕ → List ℕ
 theorem walk_eq_map {S : LState} {c : List ℕ} (hc : IsCyc S c) (k : ℕ) :
     ∀ i < c.length, walk S (c.getD i 0) k =
       (List.range k).map fun t => c.getD ((i + t) % c.length) 0 := by
-  have hl : 0 < c.length := List.length_pos_iff.2 hc.1
+  have hl := List.length_pos_iff.2 hc.1
   induction k with
   | zero => intro i _; rfl
   | succ k ih =>
@@ -1170,7 +1147,7 @@ theorem length_cop_step (S : LState) {d : ℕ × ℕ} (_hd : d.1 ≠ d.2) (v : �
     ((step P σ S d).cop v).length =
       (S.cop v).length + (if d.1 = v ∨ d.2 = v then 1 else 0) := by
   show (upd (upd S.cop d.1 (S.cnt :: S.cop d.1)) d.2 ((S.cnt + 1) :: S.cop d.2) v).length = _
-  simp only [upd]
+  simp [upd]
   by_cases h2 : v = d.2
   · subst h2; simp
   · by_cases h1 : v = d.1
@@ -1198,7 +1175,7 @@ theorem runCost_le {B : ℕ} : ∀ (D : List (ℕ × ℕ)) (S : LState), (∀ d 
       rw [List.countP_cons] at this
       split_ifs at this ⊢ with h h' h' <;> simp_all; omega)
     show (S.cop d.1).length + (S.cop d.2).length + runCost P σ (step P σ S d) D ≤ _
-    simp only [true_or, or_true, decide_true, ite_true] at h1 h2
+    simp [true_or, or_true, decide_true] at h1 h2
     rw [List.length_cons, show 2 * B * (D.length + 1) = 2 * B * D.length + 2 * B by ring]
     omega
 
@@ -1313,7 +1290,7 @@ theorem Closed.step {S : LState} {n : ℕ} (hS : Closed S n) {d : ℕ × ℕ} (h
   refine ⟨by show 0 < S.cnt + 2; omega, fun z hz => ?_, fun z hz => ?_, fun z hz => ?_,
     fun v z hz => ?_⟩
   · show upd (upd (upd (upd S.nxt _ _) _ _) _ _) _ _ z < S.cnt + 2
-    simp only [upd]
+    simp [upd]
     have hz' : z < S.cnt + 2 := hz
     split_ifs
     · omega
@@ -1322,7 +1299,7 @@ theorem Closed.step {S : LState} {n : ℕ} (hS : Closed S n) {d : ℕ × ℕ} (h
     · omega
     · have := hS.nxt z (by omega); omega
   · show upd (upd (upd (upd S.prv _ _) _ _) _ _) _ _ z < S.cnt + 2
-    simp only [upd]
+    simp [upd]
     have hz' : z < S.cnt + 2 := hz
     split_ifs
     · omega
@@ -1331,7 +1308,7 @@ theorem Closed.step {S : LState} {n : ℕ} (hS : Closed S n) {d : ℕ × ℕ} (h
     · omega
     · have := hS.prv z (by omega); omega
   · show upd (upd S.vtx _ _) _ _ z < n
-    simp only [upd]
+    simp [upd]
     have hz' : z < S.cnt + 2 := hz
     split_ifs
     · exact h2
@@ -1339,7 +1316,7 @@ theorem Closed.step {S : LState} {n : ℕ} (hS : Closed S n) {d : ℕ × ℕ} (h
     · exact hS.vtx z (by omega)
   · show z < S.cnt + 2
     have hz' : z ∈ upd (upd S.cop d.1 (S.cnt :: S.cop d.1)) d.2 ((S.cnt + 1) :: S.cop d.2) v := hz
-    simp only [upd] at hz'
+    simp [upd] at hz'
     split_ifs at hz'
     · rcases List.mem_cons.1 hz' with rfl | h
       · omega

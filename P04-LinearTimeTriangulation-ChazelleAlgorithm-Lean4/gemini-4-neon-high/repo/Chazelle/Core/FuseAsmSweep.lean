@@ -102,7 +102,7 @@ theorem FPre.keep {P : Polygon} {X : MemCtx} {Ok : Polygon → Model → Prop} {
   have e8 := hr 70008 (by norm_num) (by norm_num)
   refine ⟨o1, o2, o3, by rw [e6]; exact d1, by rw [e6]; exact d2, by rw [e5]; exact s1,
     by rw [e5]; exact s2, by rw [e8]; exact holds_frameF hh hf, ?_⟩
-  rw [e5, e8, cap_frameF hloc hh hf]; exact hc
+  rwa [e5, e8, cap_frameF hloc hh hf]
 
 theorem junctionWF_mono {P : Polygon} {E E' : ℕ} {m : ℕ → ℕ} {bl br bw : ℕ}
     (h : JunctionWF P E m bl br bw) (hE : E ≤ E') : JunctionWF P E' m bl br bw :=
@@ -151,7 +151,6 @@ theorem band7 : bFuse ∈ FB := by decide
 
 theorem band24 : bSweep ∈ FB := by decide
 
-set_option maxHeartbeats 8000000 in
 /-- **One sweep stage.** -/
 theorem swStage_exec {mk : Stmt} {κs F : ℕ → ℕ} {X : MemCtx} {Ok : Polygon → Model → Prop}
     (hM : Meets mk (sweepBands ∪ oracleBands) (SwPre X Ok) SwPost (SwCost κs F))
@@ -176,7 +175,7 @@ theorem swStage_exec {mk : Stmt} {κs F : ℕ → ℕ} {X : MemCtx} {Ok : Polygo
       Frame FB c c' k ∧
       (∀ r, bandOf r = bFuse → r ≠ RB → r ≠ Lr + 24 + 2 * i → c'.nreg r = c.nreg r) ∧
       c'.nreg (Lr + 24 + 2 * i) = L.length := by
-  have hW1 : 1 ≤ W := by have := hF.hw; unfold hostWords at this; omega
+  have hW1 : 1 ≤ W := by omega
   obtain ⟨c₁, k₁, e₁, hk₁, q0, q7, q8, q9, q10, q24, qr, qm, qrr, qrm, qo⟩ :=
     swSet_exec (P := P) c hw hi hW1 hS hLr
   have w₁ := e₁.wb_right
@@ -207,19 +206,17 @@ theorem swStage_exec {mk : Stmt} {κs F : ℕ → ℕ} {X : MemCtx} {Ok : Polygo
   have hcost : SwCost κs F P c₁ = κs (c.nreg 70006) * (N₁.nChords + N₂.nChords + L.length + 1) *
       (F (c.nreg 70005) + Nat.clog 2 (N₁.nChords + N₂.nChords + L.length + 1) + 1) := by
     unfold SwCost; rw [qm, r3, r4, r5, r6, r9, hK1, hK2]
-  obtain ⟨c₂, k₂, e₂, hk₂, post, F₂⟩ := hM P W c₁ w₁ hpre (by rw [hcost, a₁]; omega)
+  obtain ⟨c₂, k₂, e₂, hk₂, post, F₂⟩ := hM P W c₁ w₁ hpre (by omega)
   rw [hcost] at hk₂
   obtain ⟨R, hR1, hR2, hRl, hRL, hsees⟩ := post H J L (by rw [qm, r0, r1, r2]; exact hF.jat)
-    r9 (by rw [qm, r8]; exact hL)
+    r9 (by grind)
   rw [r7] at hsees
   have w₂ := e₂.wb_right
   obtain ⟨c₃, k₃, e₃, hk₃, t0, tr, tm, trr, trm, tou⟩ : ∃ c₃ k₃, Exec P W
       (block [.copyN RB 240011]) c₂ c₃ k₃ ∧ k₃ = 1 ∧ c₃.nreg RB = c₂.nreg 240011 ∧
       (∀ r, r ≠ RB → c₃.nreg r = c₂.nreg r) ∧ c₃.nmem = c₂.nmem ∧ c₃.rreg = c₂.rreg ∧
       c₃.rmem = c₂.rmem ∧ c₃.output = c₂.output := by
-    exec_block
-    refine ⟨rfl, ?_, fun r h => ?_, rfl, rfl, rfl, rfl⟩
-    all_goals simp (disch := omega) only [Machine.upd_same, Machine.upd_other]
+    exec_block_grind
   have hRBA : RB ≠ ALLOC := by unfold ALLOC; omega
   have F₃ : Frame FB c₂ c₃ k₃ := ⟨fun r hr ha => tr r (fun h => hr (by
       rw [h]; unfold bandOf; rw [show RB / 10000 = 7 by omega]; exact band7)),

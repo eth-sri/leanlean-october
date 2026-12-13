@@ -36,28 +36,9 @@ theorem cyc_cases {a b x : ℝ} (hab : a ≠ b) :
   by_cases hxa : x = a
   · exact Or.inl hxa
   by_cases hxb : x = b
-  · exact Or.inr (Or.inl hxb)
+  · simp_all
   right; right
-  unfold sideInArc
-  rcases lt_or_gt_of_ne hab with h | h
-  · rw [ite_eq_left h, ite_eq_right (not_lt.2 h.le)]
-    by_cases h1 : a < x ∧ x < b
-    · exact Or.inl h1
-    · right
-      rcases lt_or_gt_of_ne hxa with h2 | h2
-      · exact Or.inr h2
-      · left
-        have : ¬ x < b := fun h3 => h1 ⟨h2, h3⟩
-        exact lt_of_le_of_ne (not_lt.1 this) (Ne.symm hxb)
-  · rw [ite_eq_right (not_lt.2 h.le), ite_eq_left h]
-    by_cases h1 : b < x ∧ x < a
-    · exact Or.inr h1
-    · left
-      rcases lt_or_gt_of_ne hxb with h2 | h2
-      · exact Or.inr h2
-      · left
-        have : ¬ x < a := fun h3 => h1 ⟨h2, h3⟩
-        exact lt_of_le_of_ne (not_lt.1 this) (Ne.symm hxa)
+  grind [sideInArc]
 
 /-- Two attachment positions with distinct points have distinct keys. -/
 theorem key_ne_of_attach {W : Polygon} {c c' : Set Point} {pa pb : ℕ} {ta tb : ℝ}
@@ -102,8 +83,7 @@ theorem exists_attach_off (hM : WalkAx M) {e c : Set Point} (he : e ∈ M.Adm) (
     rcases cyc_cases (x := (p : ℝ) + t) hne with h | h | h | h
     · exact Or.inl h
     · exact Or.inr h
-    · exact absurd h (hno p t hat).1
-    · exact absurd h (hno p t hat).2
+    all_goals simp_all
   have ha := pos_of p₁ t₁ hA₁ (off p₁ t₁ hA₁)
   have hb := pos_of p₂ t₂ hA₂ (off p₂ t₂ hA₂)
   rw [h₁] at ha
@@ -111,20 +91,7 @@ theorem exists_attach_off (hM : WalkAx M) {e c : Set Point} (he : e ∈ M.Adm) (
   apply hce
   rw [hcab, heq]
   -- `{a, b} = {ea, eb}`
-  have hpts : (a = ea ∧ b = eb) ∨ (a = eb ∧ b = ea) := by
-    rcases ha with ha | ha <;> rcases hb with hb | hb
-    · exact absurd (ha.trans hb.symm) hab
-    · rcases hAe with h | h <;> rcases hBe with h' | h'
-      · exact absurd (h.trans h'.symm) hAB
-      · left; exact ⟨ha.trans h, hb.trans h'⟩
-      · right; exact ⟨ha.trans h, hb.trans h'⟩
-      · exact absurd (h.trans h'.symm) hAB
-    · rcases hAe with h | h <;> rcases hBe with h' | h'
-      · exact absurd (h.trans h'.symm) hAB
-      · right; exact ⟨ha.trans h', hb.trans h⟩
-      · left; exact ⟨ha.trans h', hb.trans h⟩
-      · exact absurd (h.trans h'.symm) hAB
-    · exact absurd (ha.trans hb.symm) hab
+  have hpts : (a = ea ∧ b = eb) ∨ (a = eb ∧ b = ea) := by grind
   rcases hpts with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   · rfl
   · exact Geometry.segment_comm _ _
@@ -140,10 +107,10 @@ theorem counts_of_splitsWell (hM : WalkAx M) {S : Set (Set Point)} (hS : S ⊆ M
     2 ≤ (sideExits M S R (pa + ta) (pb + tb)).ncard ∧
       2 ≤ (sideExits M S R (pb + tb) (pa + ta)).ncard := by
   obtain ⟨heS, heR, hP⟩ := hsw
-  set F := insert e S with hFdef
-  have hF : ChordSystem M.D F := hM.sys F (insert_subset he hS) (hfin.insert e)
-  have hSF : S ⊆ F := subset_insert e S
-  have heF : e ∈ F := mem_insert e S
+  set F := insert e S
+  have hF := hM.sys F (insert_subset he hS) (hfin.insert e)
+  have hSF := subset_insert e S
+  have heF := mem_insert e S
   obtain ⟨R₁, R₂, hs⟩ := Merge.exists_split hF hSF heF heS hR heR
   obtain ⟨K₁, K₂, hK, ⟨c₁, hK₁⟩, ⟨c₂, hK₂⟩, hsec₁, hsec₂⟩ := hM.split he hA hB hAB
   have hdisj : Disjoint K₁ K₂ := by
@@ -155,7 +122,7 @@ theorem counts_of_splitsWell (hM : WalkAx M) {S : Set (Set Point)} (hS : S ⊆ M
       (Q ⊆ K₁ ∧ ∃ (p : ℕ) (t : ℝ), SideAttach M.W c p t ∧ sideInArc (pa + ta) (pb + tb) (p + t)) ∨
       (Q ⊆ K₂ ∧ ∃ (p : ℕ) (t : ℝ), SideAttach M.W c p t ∧ sideInArc (pb + tb) (pa + ta) (p + t)) := by
     intro Q hQ c ⟨hcS, hcQ⟩
-    have hce : c ≠ e := fun h => heS (h ▸ hcS)
+    have hce : c ≠ e := by grind
     obtain ⟨p, t, hat, hin⟩ := exists_attach_off hM he (hS hcS) hce hA hB hAB
     obtain ⟨hp, ht0, ht1, -⟩ := id hat
     rcases hin with hin | hin
@@ -202,22 +169,22 @@ theorem counts_of_splitsWell (hM : WalkAx M) {S : Set (Set Point)} (hS : S ⊆ M
       refine h2.trans (ncard_le_ncard (fun c hc => ?_) (hfinE _ _))
       rcases hside Q hQ c hc with h | h
       · exact ⟨⟨hc.1, htouch c hc.2⟩, h.2⟩
-      · exact absurd (h.1 hz) (hdisj.notMem_of_mem_left (hQK hz))
+      · grind
     · intro hQK
       refine h2.trans (ncard_le_ncard (fun c hc => ?_) (hfinE _ _))
       rcases hside Q hQ c hc with h | h
-      · exact absurd (hQK hz) (hdisj.notMem_of_mem_left (h.1 hz))
+      · grind
       · exact ⟨⟨hc.1, htouch c hc.2⟩, h.2⟩
   -- the two halves are in different components
   have hdiff : ¬ ((R₁ ⊆ K₁ ∧ R₂ ⊆ K₁) ∨ (R₁ ⊆ K₂ ∧ R₂ ⊆ K₂)) := by
     obtain ⟨ea, eb, heab, heq, -, heopen, -, -⟩ := hM.ends e he
-    set z := Geometry.lerp ea eb (1 / 2) with hz
-    have hzD : z ∈ M.D := heopen _ ⟨by norm_num, by norm_num⟩
+    set z := Geometry.lerp ea eb (1 / 2)
+    have hzD : z ∈ M.D := by grind
     have hze : z ∈ e := by
       rw [heq]; exact Geometry.lerp_mem_segment _ _ (by norm_num) (by norm_num)
-    have hRo : IsOpen R := hF.regionsIn_open hSF hR
+    have hRo := hF.regionsIn_open hSF hR
     obtain ⟨ρ, hρ, hball⟩ := Metric.isOpen_iff.1 hRo z (heR ⟨hze, hzD⟩)
-    have hsys : ({e} : Set (Set Point)) ⊆ F := singleton_subset_iff.2 heF
+    have hsys := singleton_subset_iff.2 heF
     obtain ⟨ε₀, hε₀, hsep⟩ := hF.chord_separates_in hsys (mem_singleton e) hze hzD
     set ε := min (ε₀ / 2) (ρ / 2) with hε
     have hε0 : 0 < ε := lt_min (by linarith) (by linarith)
@@ -247,10 +214,10 @@ theorem counts_of_splitsWell (hM : WalkAx M) {S : Set (Set Point)} (hS : S ⊆ M
       exact hne ((connectedComponentIn_eq h1).symm.trans (connectedComponentIn_eq h2))
     rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
     · have hu' : ((z.1, z.2 + ε) : Point) ∈ K₁ := hU12.elim (fun h => h1 h) (fun h => h2 h)
-      have hd' : ((z.1, z.2 - ε) : Point) ∈ K₁ := hD12.elim (fun h => h1 h) (fun h => h2 h)
+      have hd' := hD12.elim (fun h => h1 h) (fun h => h2 h)
       exact same K₁ ⟨c₁, hK₁⟩ hu' hd'
     · have hu' : ((z.1, z.2 + ε) : Point) ∈ K₂ := hU12.elim (fun h => h1 h) (fun h => h2 h)
-      have hd' : ((z.1, z.2 - ε) : Point) ∈ K₂ := hD12.elim (fun h => h1 h) (fun h => h2 h)
+      have hd' := hD12.elim (fun h => h1 h) (fun h => h2 h)
       exact same K₂ ⟨c₂, hK₂⟩ hu' hd'
   have i1 := hin R₁ hs.mem₁ hR₁R hc₁
   have i2 := hin R₂ hs.mem₂ hR₂R hc₂

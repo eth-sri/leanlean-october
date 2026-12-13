@@ -78,10 +78,6 @@ def loadArc (R : ℕ) : Stmt :=
 /-- Advance to the next arc. -/
 def stepArc (R : ℕ) : Stmt := block [.addN (R + 28) (R + 28) (R + 31), .addN (R + 36) (R + 36) (R + 37)]
 
-/-- **The wrapper**: shoot at every arc, cut by the holes, and keep the first hit. -/
-def shotList (sh : Stmt) (R : ℕ) : Stmt :=
-  .seq (shInit R) (.whileLtN (R + 28) (R + 2) (.seq (loadArc R) (.seq (levF sh R 3 0) (stepArc R))))
-
 /-! ## The contract -/
 
 /-- **The origin avoids the arcs outside the holes**: every position of the origin's point with
@@ -131,7 +127,7 @@ def ShotPost (R : ℕ) (P : Polygon) (c c' : Config) : Prop :=
       (c'.nreg (R + 20) ≠ 1 → NoHit A (o.eval M (Qof P)) (dirOf (c.nreg (R + 6))))
 
 /-- The cost of the wrapper. -/
-def shotCost (Fg K : ℕ) : ℕ := (K + 1) * (16 * Fg + 500000)
+def shotCost (Fg K : ℕ) : ℕ := (K + 1) * (16 * Fg + 1100000)
 
 
 /-! ## Execution of the blocks -/
@@ -167,7 +163,7 @@ theorem shInit_exec {P : Polygon} {W : ℕ} {R : ℕ} (c : Config) (hw : WordsBo
       c'.nreg (R + 33) = 3 ∧ c'.nreg (R + 34) = c.nreg R + 1 ∧ c'.nreg (R + 20) = 0 ∧
       c'.nreg (R + 28) = 0 ∧ c'.nreg (R + 36) = c.nreg (R + 1) ∧ c'.nreg (R + 37) = 4 ∧
       BitIs c' (R + 35) (c.nreg (R + 6) = 1) ∧ FrameB (Bmid R) c c' := by
-  obtain ⟨c₁, e₁, v₁, f₁⟩ := copies_run (P := P) [(R + 36, R + 1), (R + 34, R)] c hw
+  obtain ⟨c₁, e₁, v₁, f₁⟩ := copies_run [(R + 36, R + 1), (R + 34, R)] c hw
     (by simp only [List.mem_cons, List.not_mem_nil, or_false]
         rintro p (rfl | rfl) q (rfl | rfl) <;> simp)
     (by simp)
@@ -180,17 +176,17 @@ theorem shInit_exec {P : Polygon} {W : ℕ} {R : ℕ} (c : Config) (hw : WordsBo
   simp only [initConsts, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
     forall_eq] at v₂
   obtain ⟨b30, b31, b32, b33, b20, b28, b37⟩ := v₂
-  have k2 : ∀ r, ((initConsts R).map Prod.fst).contains r = false → c₂.nreg r = c₁.nreg r := f₂.1
+  have k2 := f₂.1
   have c34 : c₂.nreg (R + 34) = c.nreg R := by rw [k2 _ (by simp [initConsts]), a34]
   have c36 : c₂.nreg (R + 36) = c.nreg (R + 1) := by rw [k2 _ (by simp [initConsts]), a36]
   have r6 : c₂.nreg (R + 6) = c.nreg (R + 6) := by
     rw [k2 _ (by simp [initConsts]), f₁.1 _ (by simp)]
-  have e₃ := Exec.addN (P := P) e₂.wb_right (R + 34) (R + 34) (R + 31) (by rw [c34, b31]; exact hD)
+  have e₃ := Exec.addN (P := P) e₂.wb_right (R + 34) (R + 34) (R + 31) (by omega)
   set c₃ : Config := { c₂ with nreg := upd c₂.nreg (R + 34) (c₂.nreg (R + 34) + c₂.nreg (R + 31)) }
     with hc₃
   have w₃ := e₃.wb_right
   have k3 : ∀ r, r ≠ R + 34 → c₃.nreg r = c₂.nreg r := fun r hr => by rw [hc₃]; simp [upd, hr]
-  have d34 : c₃.nreg (R + 34) = c.nreg R + 1 := by rw [hc₃]; simp [upd, c34, b31]
+  have d34 : c₃.nreg (R + 34) = c.nreg R + 1 := by simp_all
   have F₃ : FrameB (Bmid R) c c₃ :=
     ((frameB_mono f₁ (fun r hr => by simp at hr; simp [Bmid]; omega)).trans
       (frameB_mono f₂ (fun r hr => by simp [initConsts] at hr; simp [Bmid]; omega))).trans
@@ -213,21 +209,21 @@ theorem shInit_exec {P : Polygon} {W : ℕ} {R : ℕ} (c : Config) (hw : WordsBo
   have ex₃ : Exec P W (.seq (block (copies [(R + 36, R + 1), (R + 34, R)]))
       (.seq (block (consts (initConsts R))) (.instr (.addN (R + 34) (R + 34) (R + 31))))) c c₃ _ :=
     .seq e₁ (.seq e₂ e₃)
-  have r6' : c₃.nreg (R + 6) = c.nreg (R + 6) := by rw [k3 _ (by omega), r6]
-  have o31 : c₃.nreg (R + 31) = 1 := by rw [k3 _ (by omega), b31]
+  have r6' : c₃.nreg (R + 6) = c.nreg (R + 6) := by simp_all
+  have o31 : c₃.nreg (R + 31) = 1 := by simp_all
   by_cases g1 : c₃.nreg (R + 6) < c₃.nreg (R + 31)
-  · obtain ⟨c', k, e, hk, rest⟩ := fin 0 (by omega) (by rw [← r6']; omega)
+  · obtain ⟨c', k, e, hk, rest⟩ := fin 0 (by omega) (by omega)
     exact ⟨c', _, .seq e₁ (.seq e₂ (.seq e₃ (.ifLtN_true g1 e))), by simp [initConsts]; omega,
       rest.1, rest.2.1, rest.2.2.1, rest.2.2.2.1, rest.2.2.2.2.1, rest.2.2.2.2.2.1,
       rest.2.2.2.2.2.2.1, rest.2.2.2.2.2.2.2.1, rest.2.2.2.2.2.2.2.2.1, rest.2.2.2.2.2.2.2.2.2.1,
       F₃.trans rest.2.2.2.2.2.2.2.2.2.2⟩
   by_cases g2 : c₃.nreg (R + 31) < c₃.nreg (R + 6)
-  · obtain ⟨c', k, e, hk, rest⟩ := fin 0 (by omega) (by rw [← r6']; omega)
+  · obtain ⟨c', k, e, hk, rest⟩ := fin 0 (by omega) (by omega)
     exact ⟨c', _, .seq e₁ (.seq e₂ (.seq e₃ (.ifLtN_false g1 (.ifLtN_true g2 e)))),
       by simp [initConsts]; omega, rest.1, rest.2.1, rest.2.2.1, rest.2.2.2.1, rest.2.2.2.2.1,
       rest.2.2.2.2.2.1, rest.2.2.2.2.2.2.1, rest.2.2.2.2.2.2.2.1, rest.2.2.2.2.2.2.2.2.1,
       rest.2.2.2.2.2.2.2.2.2.1, F₃.trans rest.2.2.2.2.2.2.2.2.2.2⟩
-  · obtain ⟨c', k, e, hk, rest⟩ := fin 1 le_rfl (by rw [← r6']; omega)
+  · obtain ⟨c', k, e, hk, rest⟩ := fin 1 le_rfl (by omega)
     exact ⟨c', _, .seq e₁ (.seq e₂ (.seq e₃ (.ifLtN_false g1 (.ifLtN_false g2 e)))),
       by simp [initConsts]; omega, rest.1, rest.2.1, rest.2.2.1, rest.2.2.2.1, rest.2.2.2.2.1,
       rest.2.2.2.2.2.1, rest.2.2.2.2.2.2.1, rest.2.2.2.2.2.2.2.1, rest.2.2.2.2.2.2.2.2.1,
@@ -250,7 +246,7 @@ theorem loadArc_exec {P : Polygon} {W : ℕ} {R : ℕ} (c : Config) (hw : WordsB
     with hc₂
   have r₂ : ∀ r, r ≠ R + 38 → c₂.nreg r = c₁.nreg r := fun r h => by rw [hc₂]; simp [upd, h]
   have v₂ : c₂.nreg (R + 38) = a + 1 := by
-    rw [hc₂]; simp only [upd_same]; rw [r₁ _ (by omega), r₁ _ (by omega), h31]
+    rw [hc₂]; simp; rw [r₁ _ (by omega), r₁ _ (by omega), h31]
   have e₃ := Exec.loadN (P := P) e₂.wb_right (R + 41) (R + 38)
   set c₃ : Config := { c₂ with nreg := upd c₂.nreg (R + 41) (c₂.nmem (c₂.nreg (R + 38))) } with hc₃
   have r₃ : ∀ r, r ≠ R + 41 → c₃.nreg r = c₂.nreg r := fun r h => by rw [hc₃]; simp [upd, h]
@@ -260,7 +256,7 @@ theorem loadArc_exec {P : Polygon} {W : ℕ} {R : ℕ} (c : Config) (hw : WordsB
     with hc₄
   have r₄ : ∀ r, r ≠ R + 38 → c₄.nreg r = c₃.nreg r := fun r h => by rw [hc₄]; simp [upd, h]
   have v₄ : c₄.nreg (R + 38) = a + 2 := by
-    rw [hc₄]; simp only [upd_same]
+    rw [hc₄]; simp
     rw [r₃ _ (by omega), r₃ _ (by omega), v₂, r₂ _ (by omega), r₁ _ (by omega), h31]
   have e₅ := Exec.loadN (P := P) e₄.wb_right (R + 42) (R + 38)
   set c₅ : Config := { c₄ with nreg := upd c₄.nreg (R + 42) (c₄.nmem (c₄.nreg (R + 38))) } with hc₅
@@ -272,7 +268,7 @@ theorem loadArc_exec {P : Polygon} {W : ℕ} {R : ℕ} (c : Config) (hw : WordsB
     with hc₆
   have r₆ : ∀ r, r ≠ R + 38 → c₆.nreg r = c₅.nreg r := fun r h => by rw [hc₆]; simp [upd, h]
   have v₆ : c₆.nreg (R + 38) = a + 3 := by
-    rw [hc₆]; simp only [upd_same]
+    rw [hc₆]; simp
     rw [r₅ _ (by omega), r₅ _ (by omega), v₄, r₄ _ (by omega), r₃ _ (by omega),
       r₂ _ (by omega), r₁ _ (by omega), h31]
   have e₇ := Exec.loadN (P := P) e₆.wb_right (R + 43) (R + 38)
@@ -282,16 +278,9 @@ theorem loadArc_exec {P : Polygon} {W : ℕ} {R : ℕ} (c : Config) (hw : WordsB
     unfold loadArc
     exact Exec.block_cons e₁ (Exec.block_cons e₂ (Exec.block_cons e₃ (Exec.block_cons e₄
       (Exec.block_cons e₅ (Exec.block_cons e₆ (Exec.block_cons e₇ (Exec.block_nil e₇.wb_right)))))))
-  have m : c₇.nmem = c.nmem := rfl
   refine ⟨c₇, 7, ex, rfl, ?_, exec_frameB ex (by simp [loadArc, wr, block, wrOK])⟩
-  simp only [pieceR, posR, arcAt, Nat.mul_zero, Nat.add_zero, Prod.mk.injEq, WPos.mk.injEq]
-  refine ⟨⟨?_, ?_⟩, ?_, ?_⟩
-  · rw [r₇ _ (by omega), r₆ _ (by omega), r₅ _ (by omega), r₄ _ (by omega), r₃ _ (by omega),
-      r₂ _ (by omega), hc₁]; simp
-  · rw [r₇ _ (by omega), r₆ _ (by omega), r₅ _ (by omega), r₄ _ (by omega), hc₃]
-    simp only [upd_same]; rw [v₂]
-  · rw [r₇ _ (by omega), r₆ _ (by omega), hc₅]; simp only [upd_same]; rw [v₄]
-  · rw [hc₇]; simp only [upd_same]; rw [v₆]
+  simp [pieceR, posR, arcAt, WPos.mk.injEq]
+  simp_all
 
 /-- **Advancing to the next arc.** -/
 theorem stepArc_exec {P : Polygon} {W : ℕ} {R : ℕ} (c : Config) (hw : WordsBounded W c)
@@ -300,7 +289,7 @@ theorem stepArc_exec {P : Polygon} {W : ℕ} {R : ℕ} (c : Config) (hw : WordsB
     ∃ c' k, Exec P W (stepArc R) c c' k ∧ k = 2 ∧ c'.nreg (R + 28) = c.nreg (R + 28) + 1 ∧
       c'.nreg (R + 36) = c.nreg (R + 36) + 4 ∧
       FrameB (fun r => r == R + 28 || r == R + 36) c c' := by
-  have e₁ := Exec.addN (P := P) hw (R + 28) (R + 28) (R + 31) (by rw [h31]; exact hj)
+  have e₁ := Exec.addN (P := P) hw (R + 28) (R + 28) (R + 31) (by omega)
   set c₁ : Config := { c with nreg := upd c.nreg (R + 28) (c.nreg (R + 28) + c.nreg (R + 31)) }
     with hc₁
   have r₁ : ∀ r, r ≠ R + 28 → c₁.nreg r = c.nreg r := fun r h => by rw [hc₁]; simp [upd, h]
@@ -312,9 +301,7 @@ theorem stepArc_exec {P : Polygon} {W : ℕ} {R : ℕ} (c : Config) (hw : WordsB
     unfold stepArc
     exact Exec.block_cons e₁ (Exec.block_cons e₂ (Exec.block_nil e₂.wb_right))
   refine ⟨c₂, 2, ex, rfl, ?_, ?_, exec_frameB ex (by simp [stepArc, wr, block, wrOK])⟩
-  · rw [hc₂]; simp only [upd, show R + 28 ≠ R + 36 by omega, ↓reduceIte]
-    rw [hc₁]; simp [upd, h31]
-  · rw [hc₂]; simp only [upd_same]; rw [r₁ _ (by omega), r₁ _ (by omega), h37]
+  all_goals simp_all
 
 
 /-! ## Facts for the main theorem -/
@@ -322,39 +309,8 @@ theorem stepArc_exec {P : Polygon} {W : ℕ} {R : ℕ} (c : Config) (hw : WordsB
 /-- An origin is determined by its registers. -/
 theorem originIn_unique {c : Config} {r : ℕ} {o o' : Origin} (h : OriginIn c r o)
     (h' : OriginIn c r o') : o = o' := by
-  cases o with
-  | sym p =>
-    cases o' with
-    | sym p' =>
-      cases p with
-      | vtx i =>
-        cases p' with
-        | vtx i' => have := h.2.symm.trans h'.2; simp [this]
-        | onEdge e k => exact absurd (h.1.symm.trans h'.1) (by simp)
-      | onEdge e k =>
-        cases p' with
-        | vtx i' => exact absurd (h.1.symm.trans h'.1) (by simp)
-        | onEdge e' k' =>
-          have e1 := h.2.1.symm.trans h'.2.1
-          have e2 := h.2.2.symm.trans h'.2.2
-          simp [e1, e2]
-    | walk x =>
-      cases p with
-      | vtx i => exact absurd (h.1.symm.trans h'.1) (by simp)
-      | onEdge e k => exact absurd (h.1.symm.trans h'.1) (by simp)
-  | walk x =>
-    cases o' with
-    | sym p' =>
-      cases p' with
-      | vtx i => exact absurd (h.1.symm.trans h'.1) (by simp)
-      | onEdge e k => exact absurd (h.1.symm.trans h'.1) (by simp)
-    | walk x' =>
-      obtain ⟨e, hh⟩ := x
-      obtain ⟨e', hh'⟩ := x'
-      have e1 := h.2.1.symm.trans h'.2.1
-      have e2 := h.2.2.symm.trans h'.2.2
-      simp only at e1 e2
-      simp [e1, e2]
+  rcases o with (⟨i⟩ | ⟨e, k⟩) | ⟨e, hh⟩ <;> rcases o' with (⟨i'⟩ | ⟨e', k'⟩) | ⟨e', hh'⟩ <;>
+    simp_all [OriginIn, SymPtIn]
 
 /-- Registers of the caller's block have its band. -/
 theorem band_block {R : ℕ} (hR : RegsOK R) {r : ℕ} (h1 : R ≤ r) (h2 : r < R + 300) :

@@ -34,12 +34,10 @@ theorem cntBelow_succ (f : ℕ → ℕ) (j r : ℕ) :
   unfold cntBelow
   rw [Finset.range_add_one, Finset.filter_insert]
   split_ifs with h
-  · rw [Finset.card_insert_of_notMem (by simp)]
+  · simp_all
   · rfl
 
-theorem cntBelow_le (f : ℕ → ℕ) (j r : ℕ) : cntBelow f j r ≤ j := by
-  unfold cntBelow
-  exact (Finset.card_filter_le _ _).trans (by simp)
+theorem cntBelow_le (f : ℕ → ℕ) (j r : ℕ) : cntBelow f j r ≤ j := by grind [cntBelow]
 
 /-- One residue of the minimum search. -/
 def argBody : Stmt := .seq (block [.addN 130837 130064 130834, .loadN 130837 130837])
@@ -108,7 +106,7 @@ theorem rcS_exec {g : GV} {c : Config} (hw : WordsBounded W c) (hG : GR g c) (hk
       · config_simp; rw [hi3, r1]; omega
       · refine ⟨le_refl _, ‹_›, by config_simp; rw [hi3, r1], by config_simp; exact hn3,
           hf3.trans ⟨fun r hr => ?_, rfl, rfl, rfl, fun a ha => ?_⟩, fun r hr => ?_⟩
-        · simp only; simp only [StCRG] at hr ⊢
+        · simp only; simp [StCRG] at hr ⊢
           repeat (rw [Machine.upd_other _ _ _ (by omega)])
         · config_simp; rw [r64, r63, r33, hi3, ml, mr, Machine.upd_other _ _ _ (by omega)]
         · config_simp
@@ -218,7 +216,7 @@ theorem argS_exec {g : GV} {c : Config} (hw : WordsBounded W c) (hG : GR g c) (h
       refine ⟨_, k3 + (k4 + 1), .seq e3 (.seq e4 e6), by omega, e6.wb_right, ?_, ?_, Or.inr ?_,
         ?_, hf2.trans ((hf3.trans (hf4.trans hf6)).mono
           (fun r h => by simp only [ARG, StCRG] at h ⊢; omega) (fun a h => h))⟩
-      · simp only [Machine.upd_same]
+      · simp
         rw [h4.1, hf4.1 _ (by unfold ARG; omega), h3 _ (by omega), r1]
       · simp only [Machine.upd_other _ _ _ (show (130015 : ℕ) ≠ 130834 by omega)]
         rw [hf4.1 _ (by unfold ARG; omega), h3 _ (by omega)]; exact hn2

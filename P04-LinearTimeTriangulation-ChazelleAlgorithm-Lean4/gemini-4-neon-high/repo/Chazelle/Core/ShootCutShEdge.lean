@@ -114,28 +114,27 @@ theorem mid_pos (M : Model) (Q : Polygon) {p h : ℕ} {α β : ℝ} (hα : 0 ≤
   set b := M.wb p
   have hne : a.2 ≠ b.2 := by
     intro he
-    simp only [lerp_snd] at hmid
+    simp [lerp_snd] at hmid
     rw [he] at hmid
     rcases hmid with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> linarith
-  have hd : b.2 - a.2 ≠ 0 := sub_ne_zero.2 (Ne.symm hne)
+  have hd := sub_ne_zero.2 (Ne.symm hne)
   have hpar : M.param Q ⟨p, h + 1⟩ = ((Q.vtx h).2 - a.2) / (b.2 - a.2) := by
     show (if (M.wa p).2 = (M.wb p).2 then 0 else _) = _
     rw [ite_eq_right hne]
   set t := M.param Q ⟨p, h + 1⟩
   have hpos : M.pos Q ⟨p, h + 1⟩ = lerp a b t := rfl
-  have hty : a.2 + t * (b.2 - a.2) = (Q.vtx h).2 := by rw [hpar]; field_simp; ring
-  -- `t` strictly between `α` and `β`
-  simp only [lerp_snd] at hmid
+  have hty : a.2 + t * (b.2 - a.2) = (Q.vtx h).2 := by simp_all
+  simp [lerp_snd] at hmid
   have hαt : α < t ∧ t < β := by
     rcases lt_or_gt_of_ne hd with hs | hs
     · rcases hmid with ⟨h1, h2⟩ | ⟨h1, h2⟩
-      · exfalso; rw [← hty] at h1 h2; nlinarith
+      · nlinarith
       · rw [← hty] at h1 h2
         constructor <;> nlinarith
     · rcases hmid with ⟨h1, h2⟩ | ⟨h1, h2⟩
       · rw [← hty] at h1 h2
         constructor <;> nlinarith
-      · exfalso; rw [← hty] at h1 h2; nlinarith
+      · nlinarith
   refine ⟨?_, by rw [hpos, lerp_snd, hty], by linarith [hαt.1], by linarith [hαt.2]⟩
   rw [hpos, ← subSeg_eq_seg M p hαβ]
   exact ⟨t, hαt.1.le, hαt.2.le, rfl⟩

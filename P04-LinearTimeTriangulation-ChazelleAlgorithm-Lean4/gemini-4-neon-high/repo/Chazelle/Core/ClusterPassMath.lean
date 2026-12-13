@@ -36,9 +36,7 @@ theorem cntS_succ {i : ℕ} (h : lo ≤ i) :
   classical
   unfold cntS
   rw [Nat.Ico_succ_right_eq_insert_Ico h, Finset.filter_insert]
-  split_ifs with hs
-  · rw [Finset.card_insert_of_notMem (by simp)]
-  · simp
+  grind
 
 theorem cntS_mono {i i' : ℕ} (h : i ≤ i') : cntS sel lo i ≤ cntS sel lo i' := by
   classical
@@ -55,7 +53,7 @@ theorem cntS_lt {i i' : ℕ} (hlo : lo ≤ i) (h : i < i') (hs : sel i) :
 theorem cntS_le (i : ℕ) : cntS sel lo i ≤ i - lo := by
   classical
   unfold cntS
-  exact (Finset.card_filter_le _ _).trans (by rw [Nat.card_Ico])
+  exact (Finset.card_filter_le _ _).trans (by simp)
 
 open Classical in
 theorem passMem_succ (j : ℕ) :
@@ -66,7 +64,7 @@ theorem passMem_succ (j : ℕ) :
           (bPOS + m0 (bTMP + (lo + j))) (passMem m0 sel bACT bPOS bTMP lo e j).2,
           (passMem m0 sel bACT bPOS bTMP lo e j).2 + 1)
       else passMem m0 sel bACT bPOS bTMP lo e j := by
-  simp only [passMem]
+  simp [passMem]
 
 /-- **The pointer counts the selected positions.** -/
 theorem passMem_ptr_eq (j : ℕ) :
@@ -77,8 +75,7 @@ theorem passMem_ptr_eq (j : ℕ) :
   | succ j ih =>
     rw [passMem_succ, show lo + (j + 1) = lo + j + 1 by omega, cntS_succ (by omega)]
     split_ifs with hs
-    · simp only; rw [ih]; omega
-    · rw [ih]; omega
+    all_goals omega
 
 /-- **Selected items land at their rank.** -/
 theorem passMem_act (j : ℕ)
@@ -113,12 +110,7 @@ theorem passMem_act (j : ℕ)
         rw [Machine.upd_other _ _ _ (hdAP _ (by omega) (by omega) _ (by omega) (by omega)).symm,
           hp, Machine.upd_same]
     · rw [ite_eq_right hsj]
-      rw [ite_eq_right hsj] at hcm
-      have hi : i < lo + j := by
-        rcases Nat.lt_succ_iff_lt_or_eq.mp (show i < lo + j + 1 by omega) with hi | hi
-        · exact hi
-        · subst hi; exact absurd hs hsj
-      exact ih (fun i' a b p c d => hdAP i' a (by omega) p c (by omega)) i h1 hi hs
+      grind
 
 /-- **The positions of the selected items.** -/
 theorem passMem_pos (j : ℕ)
@@ -181,10 +173,9 @@ theorem passMem_keep (j : ℕ) {x : ℕ}
     · rw [ite_eq_left hsj] at hA ⊢
       simp only
       rw [Machine.upd_other _ _ _ (hP _ (by omega) (by omega) hsj),
-        Machine.upd_other _ _ _ (by rw [hp]; omega)]
+        Machine.upd_other _ _ _ (by omega)]
       exact ih (by omega) (fun i a b c => hP i a (by omega) c)
-    · rw [ite_eq_right hsj] at hA ⊢
-      exact ih (by omega) (fun i a b c => hP i a (by omega) c)
+    · grind
 
 /-- **Passes with the same selection on the segment agree.** -/
 theorem passMem_congr_sel {sel sel' : ℕ → Prop} (j : ℕ)
@@ -196,8 +187,7 @@ theorem passMem_congr_sel {sel sel' : ℕ → Prop} (j : ℕ)
   | succ j ih =>
     rw [passMem_succ, passMem_succ, ih (fun i a b => h i a (by omega))]
     by_cases hs : sel (lo + j)
-    · rw [ite_eq_left hs, ite_eq_left ((h _ (by omega) (by omega)).mp hs)]
-    · rw [ite_eq_right hs, ite_eq_right (fun h' => hs ((h _ (by omega) (by omega)).mpr h'))]
+    all_goals simp_all
 
 theorem cntS_congr {sel sel' : ℕ → Prop} {i : ℕ}
     (h : ∀ i', lo ≤ i' → i' < i → (sel i' ↔ sel' i')) : cntS sel lo i = cntS sel' lo i := by
@@ -205,10 +195,7 @@ theorem cntS_congr {sel sel' : ℕ → Prop} {i : ℕ}
   unfold cntS
   congr 1
   ext x
-  simp only [Finset.mem_filter, Finset.mem_Ico]
-  constructor
-  · rintro ⟨⟨a, b⟩, c⟩; exact ⟨⟨a, b⟩, (h x a b).mp c⟩
-  · rintro ⟨⟨a, b⟩, c⟩; exact ⟨⟨a, b⟩, (h x a b).mpr c⟩
+  simp_all
 
 /-- **Every rank below the count is attained.** -/
 theorem cntS_surj {sel : ℕ → Prop} {hi : ℕ} (hlh : lo ≤ hi) :
@@ -220,12 +207,10 @@ theorem cntS_surj {sel : ℕ → Prop} {hi : ℕ} (hlh : lo ≤ hi) :
     intro r hr
     rw [cntS_succ hn] at hr
     by_cases hr' : r < cntS sel lo n
-    · obtain ⟨i, a, b, c, d⟩ := ih r hr'
-      exact ⟨i, a, by omega, c, d⟩
+    · grind
     · by_cases hs : sel n
-      · rw [ite_eq_left hs] at hr
-        exact ⟨n, hn, by omega, hs, by omega⟩
-      · rw [ite_eq_right hs] at hr; omega
+      · grind
+      · simp_all
 
 end
 

@@ -51,11 +51,9 @@ theorem room_two {A k lg lg₁ Fg cl W : ℕ} (h : A + (4 * Fg + 3000 * (cl + 1)
     (hk : k ≤ 2 * Fg + 1204 * lg₁ + 4500) (hl₁ : lg₁ ≤ cl + 1) (hl : lg ≤ cl + 1) :
     A + k + 2 * Fg + 1204 * lg + 4500 ≤ W := by omega
 
-set_option maxRecDepth 20000 in
 theorem cost_one {k₂ k₃ lg Fg cl : ℕ} (h2 : k₂ = 5) (h3 : k₃ ≤ 2 * Fg + 1204 * lg + 4500)
     (hl : lg ≤ cl + 1) : k₂ + k₃ + 1 ≤ 4 * Fg + 3000 * (cl + 1) + 18000 := by omega
 
-set_option maxRecDepth 20000 in
 theorem cost_two {k₂ k₃ k₄ k₅ lg lg₁ Fg cl : ℕ} (h2 : k₂ = 5)
     (h3 : k₃ ≤ 2 * Fg + 1204 * lg₁ + 4500) (h4 : k₄ ≤ 8) (h5 : k₅ ≤ 2 * Fg + 1204 * lg + 4500)
     (hl₁ : lg₁ ≤ cl + 1) (hl : lg ≤ cl + 1) :
@@ -107,10 +105,10 @@ theorem queryI_exec {sh : Stmt} {F : ℕ → ℕ}
   have w₁ := e₁.wb_right
   have f₁ : ∀ r, Bnorm r = false → c₁.nreg r = c.nreg r := F₁.1
   have S₁ : SEnv P W O s c₁ := hS.keep (fun r h1 h2 => f₁ r (by
-    simp only [Bnorm, Bk, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega))
+    simp [Bnorm, Bk]; omega))
     (fun a _ => by rw [F₁.2.2.1]) (by rw [f₁ _ (by decide)])
   have Fr₁ : Frame ioBands c c₁ k₁ := frameIO_of_frameB (B := Bnorm) (fun r hr => io_of_band (by
-    simp only [Bnorm, Bk, Bool.or_eq_true, decide_eq_true_eq] at hr; omega)) F₁ k₁
+    simp [Bnorm, Bk] at hr; omega)) F₁ k₁
   have hB₁ : BestI P c₁ ∅ (s.o.eval (Qof P)) (dirOf s.dir) :=
     bestI_empty (by rw [f₁ _ (by decide)]; exact h70)
   set A := (interiorModel (Qof P)).arcSet ((interiorModel (Qof P)).key (Qof P) ⟨s.e₁, s.h₁⟩)
@@ -119,10 +117,10 @@ theorem queryI_exec {sh : Stmt} {F : ℕ → ℕ}
   set σ := dirOf s.dir with hσd
   have bandSet : ∀ {d d' : Config}, FrameB Bset d d' → ∀ r, (r < 170033 ∨ 170038 ≤ r) →
       d'.nreg r = d.nreg r := fun F r hr => F.1 r (by
-        simp only [Bset, decide_eq_false_iff_not]; omega)
+        simp [Bset]; omega)
   have keepSet : ∀ {d d' : Config}, FrameB Bset d d' → SEnv P W O s d → SEnv P W O s d' :=
     fun F hS' => hS'.keep (fun r h1 h2 => bandSet F r (by omega)) (fun a _ => by rw [F.2.2.1])
-      (by rw [bandSet F _ (by unfold ALLOC; omega)])
+      (by rw [bandSet F _ (by decide)])
   have bestSet : ∀ {d d' : Config} {S' : Set Point}, FrameB Bset d d' → BestI P d S' z σ →
       BestI P d' S' z σ := fun F hb => hb.keep (fun r h1 h2 => bandSet F r (by omega))
   -- the branch
@@ -136,15 +134,15 @@ theorem queryI_exec {sh : Stmt} {F : ℕ → ℕ}
     · -- one sub-query
       have hcond : c₁.nreg 170032 < c₁.nreg 170010 := by rw [a32, S₁.r10, ← hQ]; omega
       obtain ⟨hsub, hset, hwL⟩ := plan_one q hL
-      obtain ⟨c₂, k₂, e₂, hk₂, b33, b34, b35, b36, b37, Fs⟩ := setOne_exec (P := P) c₁ w₁
+      obtain ⟨c₂, k₂, e₂, hk₂, b33, b34, b35, b36, b37, Fs⟩ := setOne_exec c₁ w₁
       have S₂ := keepSet Fs S₁
       have hLγ : spanL (eeOf (Qof P) s.e₁ s.h₁ s.e₂ (nh (Qof P) s.e₂ s.h₂))
           (nh (Qof P) s.e₂ s.h₂) ≤ s.γ := hwL ▸ hwt
       have hlog := log_le_clog_succ hL1 hLγ
       have hA₂ : c₂.nreg ALLOC = c.nreg ALLOC := by
-        rw [bandSet Fs _ (by unfold ALLOC; omega), f₁ _ (by decide)]
+        rw [bandSet Fs _ (by decide), f₁ _ (by decide)]
       obtain ⟨c₃, k₃, e₃, hk₃, hB₃, S₃, F₃, g₃⟩ := sqS_exec hsh c₂ e₂.wb_right S₂
-        (by rw [b33, S₁.r1]) (by rw [b34, S₁.r2]) (by rw [b35, a31]) (by rw [b36, a30]) (by rw [b37, a32])
+        (by rw [b33, S₁.r1]) (by rw [b34, S₁.r2]) (by omega) (by omega) (by omega)
         hsub hLγ ho1 ho2 hol (by rw [← hset]; exact hoA) (bestSet Fs hB₁)
         (by rw [hA₂]; exact room_one hroom hlog)
       refine ⟨c₃, _, .ifLtN_true hcond (.seq e₂ e₃), cost_one hk₂ hk₃ hlog,
@@ -156,10 +154,10 @@ theorem queryI_exec {sh : Stmt} {F : ℕ → ℕ}
       obtain ⟨hsubA, hsubB, hset, hwn⟩ := plan_two q (by omega)
       have hnγ : P.n ≤ s.γ := by rw [← hQ]; exact hwn ▸ hwt
       -- the first sub-query
-      obtain ⟨c₂, k₂, e₂, hk₂, b33, b34, b35, b36, b37, Fs⟩ := setTwoA_exec (P := P) c₁ w₁ (by omega)
+      obtain ⟨c₂, k₂, e₂, hk₂, b33, b34, b35, b36, b37, Fs⟩ := setTwoA_exec c₁ w₁ (by omega)
       have S₂ := keepSet Fs S₁
       have hA₂ : c₂.nreg ALLOC = c.nreg ALLOC := by
-        rw [bandSet Fs _ (by unfold ALLOC; omega), f₁ _ (by decide)]
+        rw [bandSet Fs _ (by decide), f₁ _ (by decide)]
       have hlogA := log_le_clog_succ (L := 2) (γ := s.γ) (by norm_num) (by omega)
       have hsA : (interiorModel (Qof P)).arcSet ((interiorModel (Qof P)).key (Qof P) ⟨s.e₁, s.h₁⟩)
           ((interiorModel (Qof P)).key (Qof P) ⟨s.e₂, s.h₂⟩) ⊇ oset (interiorWalk (Qof P)) s.e₁
@@ -173,9 +171,9 @@ theorem queryI_exec {sh : Stmt} {F : ℕ → ℕ}
         (by rw [hA₂]; exact room_one hroom hlogA)
       -- the second sub-query
       have c31 : c₃.nreg 170031 = eeOf (Qof P) s.e₁ s.h₁ s.e₂ (nh (Qof P) s.e₂ s.h₂) := by
-        rw [g₃ _ (by norm_num) (by norm_num) (by decide), bandSet Fs _ (by omega)]; exact a31
+        rwa [g₃ _ (by norm_num) (by norm_num) (by decide), bandSet Fs _ (by omega)]
       have c30 : c₃.nreg 170030 = nh (Qof P) s.e₂ s.h₂ := by
-        rw [g₃ _ (by norm_num) (by norm_num) (by decide), bandSet Fs _ (by omega)]; exact a30
+        rwa [g₃ _ (by norm_num) (by norm_num) (by decide), bandSet Fs _ (by omega)]
       have c32 : c₃.nreg 170032 = spanL (eeOf (Qof P) s.e₁ s.h₁ s.e₂ (nh (Qof P) s.e₂ s.h₂))
           (nh (Qof P) s.e₂ s.h₂) := by
         rw [g₃ _ (by norm_num) (by norm_num) (by decide), bandSet Fs _ (by omega)]; exact a32
@@ -214,7 +212,7 @@ theorem queryI_exec {sh : Stmt} {F : ℕ → ℕ}
   obtain ⟨c₃, k₃, e₃, hk₃, hhit, hno, F₃⟩ := outI_exec c₂ e₂.wb_right S₂ hB₂
   refine ⟨c₃, _, .seq e₁ (.seq e₂ e₃), by omega, fun h => ?_, fun h => ?_,
     ((Fr₁.trans F₂).trans (frameIO_of_frameB (B := Bout) (fun r hr => io_of_band (by
-      simp only [Bout, Bool.or_eq_true, decide_eq_true_eq] at hr; omega)) F₃ k₃)).mono
+      simp [Bout] at hr; omega)) F₃ k₃)).mono
       (by simp) (by omega)⟩
   · obtain ⟨t, h1, h2, h3, h4⟩ := hhit h
     rw [Set.empty_union] at h1

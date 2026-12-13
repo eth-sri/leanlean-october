@@ -64,7 +64,7 @@ theorem tile_mono (h : Tile n a b q s e) :
     intro hi
     have h0 : unwrapK n a (s 0) = a := by rw [h.s0, unwrapK_self]
     refine ⟨by rw [h0], by rw [h0]; exact hub, ?_⟩
-    exact hlast 0 hi (by rw [h0]) (by rw [h0]; exact hub)
+    exact hlast 0 hi (by rw [h0]) (by linarith)
   | succ i ih =>
     intro hi
     obtain ⟨h1, h2, h3, -⟩ := ih (by omega)
@@ -109,7 +109,7 @@ theorem tile_inner (h : Tile n a b q s e) {i : ℕ} (hi : i < q) {y : ℝ} (hy :
   have hub := unwrap_b h
   have := (cyc_unwrap h.ha (h.hs i hi) (h.he i hi) hy h3).1 hiy
   have ha0 : unwrapK n a a = a := unwrapK_self
-  exact (cyc_unwrap h.ha h.ha h.hb hy (by rw [ha0]; exact hub)).2
+  exact (cyc_unwrap h.ha h.ha h.hb hy (by linarith)).2
     ⟨by rw [ha0]; linarith [this.1], by linarith [this.2]⟩
 
 end

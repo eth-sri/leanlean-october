@@ -53,13 +53,7 @@ theorem chordListAt_unique {m : ℕ → ℕ} {A : ℕ} {L L' : List (ℕ × ℕ 
   intro i hi hi'
   obtain ⟨a1, a2, a3⟩ := h i hi
   obtain ⟨b1, b2, b3⟩ := h' i hi'
-  have e1 : L.getD i (0, 0, 0) = L[i] := by
-    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]
-  have e2 : L'.getD i (0, 0, 0) = L'[i] := by
-    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi', Option.getD_some]
-  rw [e1] at a1 a2 a3
-  rw [e2] at b1 b2 b3
-  exact Prod.ext (a1.symm.trans b1) (Prod.ext (a2.symm.trans b2) (a3.symm.trans b3))
+  grind
 
 /-- **The reduction**: the RAM part implies `BuildNFSpec`. -/
 theorem buildNFSpec_of_ram (hram : BuildNFRamSpec) : BuildNFSpec := by
@@ -72,7 +66,7 @@ theorem buildNFSpec_of_ram (hram : BuildNFRamSpec) : BuildNFSpec := by
   obtain rfl := chordListAt_unique hL₀ hL (hlen₀.symm.trans hlen)
   obtain ⟨E, hperm, hsort, hB, hN⟩ := hpost M₀ L₀ hM hlen hL
   obtain ⟨hnf, hch, hdec⟩ := isNF_goodModel hgood hok hperm hsort
-  exact ⟨buildNF M₀ (Qof P) L₀ E, hB, hN, hnf, hch, hdec⟩
+  grind
 
 end
 

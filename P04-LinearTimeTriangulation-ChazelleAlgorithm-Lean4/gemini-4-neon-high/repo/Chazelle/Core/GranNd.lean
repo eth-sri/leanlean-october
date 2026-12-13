@@ -30,8 +30,7 @@ theorem pos_pick {M : Model} {Q : Polygon} {N : NF} (hNF : IsNF M Q N) (hne : (N
     (hpost : t < N.arcs.length → ¬ KeyPred M Q x (N.arc (N.seq.getD t 0)).s) :
     0 < t ∧ t - 1 < N.arcs.length ∧ pk M Q N (t - 1) = M.key Q x := by
   obtain ⟨j, hj, hjk⟩ := cut_pk hNF hGM hcut
-  have kp : ∀ i, KeyPred M Q x (N.arc (N.seq.getD i 0)).s ↔ pk M Q N i ≤ M.key Q x := by
-    intro i; unfold KeyPred pk; rw [ite_eq_right hx1]
+  have kp : ∀ i, KeyPred M Q x (N.arc (N.seq.getD i 0)).s ↔ pk M Q N i ≤ M.key Q x := by grind [KeyPred, pk]
   have htj : t = j + 1 := by
     by_contra hne'
     rcases Nat.lt_or_gt_of_ne hne' with h | h
@@ -46,8 +45,7 @@ theorem pos_pick {M : Model} {Q : Polygon} {N : NF} (hNF : IsNF M Q N) (hne : (N
     · have := (kp _).1 (hpre (j + 1) h)
       rw [← hjk] at this
       exact absurd this (not_le.2 (pk_strict hNF hne (Nat.lt_succ_self j) (by omega)))
-  subst htj
-  exact ⟨by omega, by simpa using hj, by simpa using hjk⟩
+  simp_all
 
 theorem pos_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c)
     (hD : LocDPre P W c) (hG : GoodEnv P) (hW : P.n + 3 ≤ W)
@@ -77,12 +75,7 @@ theorem pos_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c)
     obtain ⟨j, hj, -⟩ := cut_pk hNF hGM hcut
     omega
   have hL : 1 ≤ Nat.clog 2 A + 1 := by omega
-  have hcostW : c.nreg ALLOC + (5100 + 20 + searchCost 275 A) ≤ W := by
-    have : 5100 + 20 + searchCost 275 A ≤ locCost 5100 A := by
-      unfold locCost searchCost
-      omega
-    omega
-  -- 1. the direction
+  have hcostW : c.nreg ALLOC + (5100 + 20 + searchCost 275 A) ≤ W := by grind [locCost, searchCost]
   obtain ⟨c₁, k₁, e₁, hk₁, f₁, hd₁⟩ := locDir_ok P W c hw hD
   have d₁ := hd₁ M hM
   have w₁ := e₁.wb_right
@@ -97,25 +90,14 @@ theorem pos_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c)
         c₂.nreg 10502 = c₁.nreg 10502 ∧ c₂.nreg 10503 = AB ∧ c₂.nreg 10504 = A ∧
         c₂.nreg 10505 = SB ∧ c₂.nreg 50103 = SB ∧ c₂.nreg 50104 = A) := by
     unfold locSetup
-    exec_block
-    · omega
-    · config_simp; rw [b1]; omega
-    · config_simp; rw [b1]; omega
-    · config_simp; rw [b1]; omega
-    · config_simp; rw [b1]; omega
-    · config_simp; rw [b1]; omega
-    · config_simp; rw [b1]; omega
-    · refine ⟨rfl, ?_⟩
-      config_simp
-      rw [b1, b2, b3, m₁]
-      exact ⟨rfl, rfl, rfl, hA1, rfl, rfl, hA1⟩
+    exec_block_grind
   obtain ⟨q500, q501, q502, q503, q504, q505, q103, q104⟩ := q
   have w₂ := e₂.wb_right
   have f₂ := exec_frameB e₂ wr_locSetup
   have al₂ : c₂.nreg ALLOC = A₀ := (f₂.1 _ (by decide)).trans al₁
   have m₂ : c₂.nmem = c.nmem := f₂.2.2.1.trans m₁
   -- 3. the search
-  set d := dirCode M x.edge with hd
+  set d := dirCode M x.edge
   have hJ₂ : CmpJ x d AB A SB A₀ c.nmem c₂ :=
     ⟨q500, q501, by rw [q502, d₁], q503, q504, q505, fun a _ => by rw [m₂]⟩
   have hcmp := keyCmp_predOK hG hW x hx.2.2 d AB A SB A₀ c.nmem hAB (by omega)
@@ -125,15 +107,15 @@ theorem pos_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c)
     exact cmpPr_eq hN x hx hst (seq_lt hNF hi)
   obtain ⟨c₃, k₃, e₃, hk₃, hJ₃, hF₃, ht₃, hpre₃, hpost₃⟩ := searchStmt_exec hcmp
     (by decide) w₂ hJ₂ (by rw [al₂]; exact cmpJ_stable x d AB A SB A₀ c.nmem)
-    (by rw [q103, q104, al₂]; exact hSB)
+    (by omega)
     (fun i j hij hj hprj => by
       rw [q103, m₂] at hprj ⊢
       rw [q104] at hj
       exact (hpr i (by omega)).2 (KeyPred.mono ((hpr j hj).1 hprj) (seq_sorted hNF hij hj)))
-    (by rw [al₂, q104]; omega)
+    (by grind)
   rw [q104] at ht₃ hk₃ hpost₃
   rw [q103, m₂] at hpre₃ hpost₃
-  set t := c₃.nreg 50105 with htdef
+  set t := c₃.nreg 50105
   obtain ⟨tpos, tlt, tpk⟩ := pos_pick hNF hne hGM (x := x) hx1 hcut ht₃
     (fun i hi => (hpr i (by omega)).1 (hpre₃ i hi))
     (fun hi hk => by

@@ -41,8 +41,7 @@ theorem topR_eq (E : List ℕ) (m : ℕ) :
     rfl
 
 theorem cw_getElem {E : List ℕ} {m : ℕ} (hm : m < E.length) :
-    (cw E)[m]'(by simp [cw, hm]) = E.getD m 0 / 2 := by
-  simp [cw, getD_eq_getElem?_getD, getElem?_eq_getElem hm]
+    (cw E)[m]'(by simp [cw, hm]) = E.getD m 0 / 2 := by simp [cw]; grind
 
 theorem run_succ {E : List ℕ} {m : ℕ} (hm : m < E.length) :
     BuildStack.run ((cw E).take (m + 1)) =
@@ -98,9 +97,7 @@ theorem gapsB_succ (M : Model) (Q : Polygon) (L : List (ℕ × ℕ × ℕ)) (E :
   by_cases h : gapP M Q L E m <;> simp [h]
 
 theorem gapsB_length_le (M : Model) (Q : Polygon) (L : List (ℕ × ℕ × ℕ)) (E : List ℕ) (m : ℕ) :
-    (gapsB M Q L E m).length ≤ m := by
-  unfold gapsB
-  exact (length_filter_le _ _).trans (by simp)
+    (gapsB M Q L E m).length ≤ m := by grind [gapsB]
 
 /-- The gap predicate by keys. -/
 theorem Input.gapP_iff {M : Model} {Q : Polygon} {L : List (ℕ × ℕ × ℕ)} {E : List ℕ}
@@ -152,9 +149,7 @@ theorem Input.chordRec_new {M : Model} {Q : Polygon} {L : List (ℕ × ℕ × �
     exact this
   rw [h.chordRec_eq hx, hidx]
   unfold topR cw
-  by_cases hp : E.getD m 0 % 2 = 0
-  · rw [ite_eq_left hp, ite_eq_left hp, ite_eq_left (by omega), ite_eq_left (by omega)]
-  · rw [ite_eq_right hp, ite_eq_right hp, ite_eq_right (by omega), ite_eq_right (by omega)]
+  simp_all
 
 /-- The arc record of a gap start. -/
 theorem arcRec_eq (M : Model) (Q : Polygon) (L : List (ℕ × ℕ × ℕ)) (E : List ℕ) (m : ℕ) :

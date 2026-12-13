@@ -99,7 +99,7 @@ def nodeScanS : Stmt :=
 def BN (r : ℕ) : Bool := BA r || decide (r = 120080) || decide (120091 ≤ r ∧ r ≤ 120099)
 
 theorem BN_const (r : ℕ) (h1 : 120010 ≤ r) (h2 : r ≤ 120049) : BN r = false := by
-  simp only [BN, BA, BW, BE, Bk, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega
+  simp [BN, BA, BW, BE, Bk]; omega
 
 /-! ## Execution -/
 
@@ -113,15 +113,8 @@ theorem t5_exec {P : Polygon} {W : ℕ} {rd rs rb : ℕ} (h1 : rd ≠ rs) (h2 : 
       .addN rd rd rs, .addN rd rd rb]) c c' k ∧ k = 4 ∧ (c'.nreg rd = c.nreg rb + 5 * c.nreg rs ∧
         (∀ r, r ≠ rd → c'.nreg r = c.nreg r) ∧ c'.nmem = c.nmem ∧ c'.rreg = c.rreg ∧
         c'.rmem = c.rmem ∧ c'.output = c.output) := by
-    exec_block
-    · omega
-    · config_simp; omega
-    · config_simp; ((try simp only [Machine.upd_apply]); (repeat' split_ifs) <;> omega)
-    · config_simp; ((try simp only [Machine.upd_apply]); (repeat' split_ifs) <;> omega)
-    · refine ⟨rfl, ?_, fun r hr => ?_, rfl, rfl, rfl, rfl⟩
-      · config_simp; ((try simp only [Machine.upd_apply]); (repeat' split_ifs) <;>
-          first | omega)
-      · config_simp; upd_solve
+    exec_block_auto
+    all_goals grind
   subst hk
   exact ⟨c', ex, hq⟩
 
@@ -155,7 +148,7 @@ theorem nodeBody_inv {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 32
         nodeCostFrom c₀.nmem V v (c.nreg 120098) := by
   set t := c.nreg 120098 with ht_def
   have htn : t < nodeNa c₀.nmem V v := by rw [h.na] at ht; exact ht
-  have hmem : c.nmem = c₀.nmem := h.fr.2.2.1
+  have hmem := h.fr.2.2.1
   obtain ⟨hSB, hj0, hRB, hLB, hlist⟩ := hm.node v hvA
   obtain ⟨hjA, hLBt⟩ := hlist t htn
   set j := nodeArc c₀.nmem V v t with hj_def
@@ -167,7 +160,7 @@ theorem nodeBody_inv {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 32
         c₁.nmem = c.nmem ∧ c₁.rreg = c.rreg ∧ c₁.rmem = c.rmem ∧ c₁.output = c.output) := by
     have hw := h.wb
     exec_block
-    · rw [h.ls]; exact hLBt
+    · rwa [h.ls]
     · refine ⟨rfl, ?_, fun r h1 h2 => ?_, rfl, rfl, rfl, rfl⟩
       · config_simp; rw [h.ls, hmem]; rfl
       · config_simp; upd_solve
@@ -185,7 +178,7 @@ theorem nodeBody_inv {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 32
   obtain ⟨c₂, k₂, e₂, hk₂, f₂, hb₂, hit₂⟩ := arcScan_exec (P := P) hG hW hs c₁ e₁.wb_right hq₁ hb₁
     (se := arcSe c₀.nmem V j) (ee := arcEe c₀.nmem V j) (p := arcPos c₀.nmem V j)
     (by rw [x80, hm₁]; rfl) (by rw [x80, hm₁]; rfl) (by rw [x80, hm₁]; rfl) hsen heen hpA
-    (by rw [x80]; exact haddr) (by rw [x80]; exact hpos)
+    (by omega) (by omega)
     (S := S ∪ {x | ∃ t', t' < t ∧ x ∈ arcPts c₀.nmem V C (nodeArc c₀.nmem V v t')})
     (by rw [hbo₁]; exact h.hit)
   have R₂ : ∀ r, BA r = false → c₂.nreg r = c₁.nreg r := f₂.1
@@ -302,7 +295,7 @@ theorem nodeScan_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 3
         hq.LB]
     have w₄ := e₄.wb_right
     exec_block
-    · config_simp; rw [v₄, hq4]; omega
+    · config_omega
     · config_simp; rw [v₄, hq4, hq47, m₄']
       have : nodeLs c.nmem V v = c.nmem (V.RB + 5 * nodeReg c.nmem V v + 1) := rfl
       rw [← this]; omega
@@ -318,7 +311,7 @@ theorem nodeScan_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 3
   have fh := exec_frameB exh (B := fun r => decide (120091 ≤ r ∧ r ≤ 120098)) (by decide)
   have hmh : c₅.nmem = c.nmem := fh.2.2.1
   have R₅ : ∀ r, (r < 120091 ∨ 120098 < r) → c₅.nreg r = c.nreg r := fun r hr =>
-    fh.1 r (by simp only [decide_eq_false_iff_not, not_and, not_le]; omega)
+    fh.1 r (by grind)
   have I₀ : NInv P W C V z c S v c₅ := by
     refine ⟨e₅.wb_right, hq.congr fun r h1 h2 => R₅ r (by omega), ?_, R₅ _ (by omega), x96, x97,
       by rw [x98]; omega, ?_, FrameB.mono fh fun r hr => ?_⟩
@@ -330,8 +323,8 @@ theorem nodeScan_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 3
       have : {x | ∃ t, t < 0 ∧ x ∈ arcPts c.nmem V C (nodeArc c.nmem V v t)} = ∅ := by
         ext x; simp
       rw [this, Set.union_empty]; exact hS
-    · simp only [decide_eq_true_eq] at hr
-      simp only [BN, Bool.or_eq_true, decide_eq_true_eq]; omega
+    · simp at hr
+      simp [BN]; omega
   -- 2. the loop
   obtain ⟨c₆, k₆, e₆, I₆, hex, hk₆⟩ := Exec.whileLtN_potential (a := 120098) (b := 120096)
     (NInv P W C V z c S v) (fun d => nodeCostFrom c.nmem V v (d.nreg 120098)) (fun _ h => h.wb)
@@ -344,8 +337,8 @@ theorem nodeScan_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 3
   · have e : nodePts c.nmem V C v =
         {x | ∃ t, t < c₆.nreg 120098 ∧ x ∈ arcPts c.nmem V C (nodeArc c.nmem V v t)} := by
       ext x
-      simp only [nodePts, Set.mem_ofPred_eq, ht6]
-      exact ⟨fun h => h.2, fun h => ⟨hvA, h⟩⟩
+      simp [nodePts, Set.mem_ofPred_eq, ht6]
+      simp_all
     rw [e]; exact I₆.hit
 
 end

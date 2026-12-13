@@ -121,9 +121,9 @@ theorem scanReadL_val (m f : ℕ → ℕ) (hk1 : f K1 = 1) :
     regB m scanReadL f sRp = m (f sC3 + 5 * m (f sCl + f sT) + 2) ∧
     regB m scanReadL f sH1 = m (f sC3 + 5 * m (f sCl + f sT)) + 1 := by
   have e1 : f 240611 = 1 := hk1
-  simp only [scanReadL, regB, regI, upd, sX, sY, sCl, sT, sK, sC3, sCh, sLp, sRp, sH1, K1, sw]
-  simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false, e1]
-  exact ⟨congrArg m (by ring), congrArg m (by ring), congrArg m (by ring)⟩
+  simp [scanReadL, regB, regI, upd, sX, sY, sCl, sT, sK, sC3, sCh, sLp, sRp, sH1, K1, sw]
+  simp [e1]
+  grind
 
 theorem scanReadL_ok (m f : ℕ → ℕ) (hk1 : f K1 = 1) (hb : f sCl + f sT ≤ W)
     (hb2 : f sC3 + 5 * m (f sCl + f sT) + 2 ≤ W) (hb3 : m (f sC3 + 5 * m (f sCl + f sT)) + 1 ≤ W) :
@@ -138,14 +138,9 @@ theorem scanReadL_ok (m f : ℕ → ℕ) (hk1 : f K1 = 1) (hb : f sCl + f sT ≤
       f 241144 + 5 * m (f 241133 + f 241134) by ring]; exact hb3
   have s : ∀ j, 700 ≤ j → j < 10000 → IScr (240000 + j) := fun j h1 h2 =>
     iscr_sw (by omega) (by omega)
-  simp only [scanReadL, okB, okI, regI, upd, sX, sY, sCl, sT, sK, sC3, sCh, sLp, sRp, sH1, K1, sw]
-  simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false, e1]
-  refine ⟨⟨s 1130 (by norm_num) (by norm_num), hb'⟩, s 1135 (by norm_num) (by norm_num),
-    ⟨s 1130 (by norm_num) (by norm_num), by omega⟩, ⟨s 1130 (by norm_num) (by norm_num), by omega⟩,
-    ⟨s 1130 (by norm_num) (by norm_num), by omega⟩, ⟨s 1130 (by norm_num) (by norm_num), by omega⟩,
-    s 1136 (by norm_num) (by norm_num), ⟨s 1131 (by norm_num) (by norm_num), by omega⟩,
-    s 1137 (by norm_num) (by norm_num), ⟨s 1131 (by norm_num) (by norm_num), by omega⟩,
-    s 1138 (by norm_num) (by norm_num), ⟨s 1139 (by norm_num) (by norm_num), hb3'⟩, trivial⟩
+  simp [scanReadL, okB, okI, regI, upd, sX, sY, sCl, sT, sK, sC3, sCh, sLp, sRp, sH1, K1, sw]
+  simp [e1]
+  grind
 
 /-! ## The accumulator during the scan -/
 
@@ -160,12 +155,10 @@ theorem chordsDone_mono {C : Chain} {N : NF} {x : WPos} {d : ℕ} {ks : List ℕ
     (h : ChordsDone P C N x d ks L) (hL : L ⊆ L') : ChordsDone P C N x d ks L' := by
   intro k hk hca
   obtain ⟨τ, hτ, he⟩ := h k hk hca
-  exact ⟨τ, hL hτ, he⟩
+  grind
 
 /-! ## Offering a far end -/
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 theorem offerFar_irs {src : ℕ} (hsrc : src = sLp ∨ src = sRp) {C : Chain} {Mod : ℕ → Chain}
     {R₀ : ℝ} {z : Point} {L : Set ℝ} {τ : ℝ} (hI : IInv W c₀ c) (hK : Consts c₀)
     (hG : GoodEnv P) (hW3 : P.n + 3 ≤ W) (hctx : ChainCtx P W c lCD C)
@@ -186,21 +179,19 @@ theorem offerFar_irs {src : ℕ} (hsrc : src = sLp ∨ src = sRp) {C : Chain} {M
   have hs : src ≠ sFe ∧ src ≠ sFh ∧ 240700 ≤ src ∧ src < 250000 := by
     rcases hsrc with rfl | rfl <;> refine ⟨?_, ?_, ?_, ?_⟩ <;> simp [sLp, sRp, sFe, sFh, sw]
   have hok : okB W c.nmem [.copyN sFe src, .copyN sFh sH1] c.nreg :=
-    ⟨iscr_sw (by unfold sFe sw; norm_num) (by unfold sFe sw; norm_num),
-      iscr_sw (by unfold sFh sw; norm_num) (by unfold sFh sw; norm_num), trivial⟩
-  refine IRS.seq (K₂ := offerFK) (IRS.block _ hI hok) ?_ |>.mono (by simp) (fun _ h => h)
+    ⟨iscr_sw,
+      iscr_sw, trivial⟩
+  refine IRS.seq (K₂ := offerFK) (IRS.block _ hI hok) ?_ |>.weaken
   rintro c₁ hI₁ - - hc1
   have vFe : c₁.nreg sFe = c.nreg src := by
     rw [hc1]; show regB c.nmem [.copyN sFe src, .copyN sFh sH1] c.nreg sFe = _
     simp only [regB, regI]
-    rw [upd_other _ _ _ (by unfold sFe sFh sw; norm_num), upd_same]
+    rw [upd_other _ _ _ (by decide), upd_same]
   have vFh : c₁.nreg sFh = c.nreg sH1 := by
     rw [hc1]; show regB c.nmem [.copyN sFe src, .copyN sFh sH1] c.nreg sFh = _
     simp only [regB, regI]
-    rw [upd_same, upd_other _ _ _ (by unfold sFe sH1 sw; norm_num)]
-  have k1 : ∀ q, q ≠ sFe → q ≠ sFh → c₁.nreg q = c.nreg q := by
-    intro q h1 h2; rw [hc1]; show regB c.nmem [.copyN sFe src, .copyN sFh sH1] c.nreg q = _
-    simp only [regB, regI]; rw [upd_other _ _ _ h2, upd_other _ _ _ h1]
+    rw [upd_same, upd_other _ _ _ (by decide)]
+  have k1 : ∀ q, q ≠ sFe → q ≠ sFh → c₁.nreg q = c.nreg q := by simp [hc1, regB, regI, upd]; grind
   have hm1 : c₁.nmem = c.nmem := by rw [hc1]
   have kk : ∀ q, ¬ SSet q → c₁.nreg q = c.nreg q := fun q hq =>
     k1 q (fun h => hq (by subst h; unfold SSet sFe sw; omega))
@@ -227,25 +218,18 @@ theorem offerFar_irs {src : ℕ} (hsrc : src = sLp ∨ src = sRp) {C : Chain} {M
       by unfold lO lN sw; norm_num, by unfold lO lCD sw; norm_num⟩
     ⟨by unfold lCD accA sw; omega, by unfold sFe accA sw; omega, by unfold sFh accA sw; omega,
       by unfold lT accA sw; omega, by unfold lD accA sw; omega, by unfold lO accA sw; omega⟩
-    (by rw [d1]; exact hacc.transport a1) (by rw [t1]; exact htag)
+    (by rw [d1]; exact hacc.transport a1) (by omega)
     (by rw [t1, hMod]; exact hctx.transport cd1 (fun a _ => by rw [hm1]) hA1.ge)
-    (by rw [t1, hMod]; exact hR) (by rw [n1, hn, t1, hMod]) (by rw [t1, hMod, vFe]; exact he)
-    (by rw [t1, hMod, vFe, vFh]; exact hpp) (by rw [t1, hMod, vFe, vFh, d1]; exact hpos) hy
-    (by rw [hA1]; omega)).mono le_rfl ?_
-  rintro c' ⟨⟨L', hacc', hL', hc'⟩, k2, hA2, hm2⟩
-  simp only [d1, t1, hMod] at hacc' hL' hc'
-  refine ⟨⟨L', hacc', hL', hc'⟩, fun r hr hs1 hs2 hra hro hro1 hrA => ?_, by rw [← hA1]; exact hA2,
-    fun a ha => by rw [hm2 a (by omega), hm1]⟩
-  rw [k2 r hr hra hs2 hro hro1 hrA]
-  exact k1 r hs1 hs2
+    (by grind) (by grind) (by grind)
+    (by grind) (by grind) hy
+    (by omega)).mono le_rfl ?_
+  simp_all
 
 /-! ## The test of a chord -/
 
 /-- The cost of the test. -/
 def scanTestK : ℕ := 14 + offerFK
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 /-- **The double equality test and the offer.** -/
 theorem eqOffer_irs {a src : ℕ} (_ha : a = sLp ∨ a = sRp) (hsrc : src = sLp ∨ src = sRp)
     {C : Chain} {N : NF} {k : ℕ} (hk : k < N.nChords) {Mod : ℕ → Chain} {R₀ : ℝ} {z : Point}
@@ -278,28 +262,24 @@ theorem eqOffer_irs {a src : ℕ} (_ha : a = sLp ∨ a = sRp) (hsrc : src = sLp 
     intro hnc K'
     refine IRS.skip hI ⟨⟨L, hacc, le_rfl, fun τ hτ => Or.inl hτ, fun _ k' hk' hca => ?_⟩,
       fun _ _ _ _ _ _ _ _ => rfl, le_rfl, fun _ _ => rfl⟩
-    simp only [List.mem_singleton] at hk'
+    simp at hk'
     subst hk'
     exact absurd hca hnc
   unfold eqT
   by_cases h1 : c.nreg a < c.nreg lE
-  · exact (IRS.ifT h1 (hnone (fun hca => by have := (hiff.2 hca).1; omega) (8 + offerFK))).mono
-      (by omega) (fun _ h => h)
+  · exact (IRS.ifT h1 (hnone (fun hca => by have := (hiff.2 hca).1; omega) (8 + offerFK))).weaken
   refine IRS.mono (K := (8 + offerFK) + 2) (IRS.ifF h1 ?_) (by omega) (fun _ h => h)
   by_cases h2 : c.nreg lE < c.nreg a
-  · exact (IRS.ifT h2 (hnone (fun hca => by have := (hiff.2 hca).1; omega) (6 + offerFK))).mono
-      (by omega) (fun _ h => h)
+  · exact (IRS.ifT h2 (hnone (fun hca => by have := (hiff.2 hca).1; omega) (6 + offerFK))).weaken
   refine IRS.mono (K := (6 + offerFK) + 2) (IRS.ifF h2 ?_) (by omega) (fun _ h => h)
   by_cases h3 : c.nreg sH1 < c.nreg lH
-  · exact (IRS.ifT h3 (hnone (fun hca => by have := (hiff.2 hca).2; omega) (4 + offerFK))).mono
-      (by omega) (fun _ h => h)
+  · exact (IRS.ifT h3 (hnone (fun hca => by have := (hiff.2 hca).2; omega) (4 + offerFK))).weaken
   refine IRS.mono (K := (4 + offerFK) + 2) (IRS.ifF h3 ?_) (by omega) (fun _ h => h)
   by_cases h4 : c.nreg lH < c.nreg sH1
-  · exact (IRS.ifT h4 (hnone (fun hca => by have := (hiff.2 hca).2; omega) (2 + offerFK))).mono
-      (by omega) (fun _ h => h)
+  · exact (IRS.ifT h4 (hnone (fun hca => by have := (hiff.2 hca).2; omega) (2 + offerFK))).weaken
   refine IRS.mono (K := (2 + offerFK) + 2) (IRS.ifF h4 ?_) (by omega) (fun _ h => h)
   -- a match
-  have hca : Sweep.ChordAt (N.chord k) ⟨c.nreg lE, c.nreg lH⟩ (c.nreg lD) := hiff.1 ⟨by omega, by omega⟩
+  have hca := hiff.1 ⟨by omega, by omega⟩
   obtain ⟨hpp, hedge, τ, hτ, hpos⟩ := chord_far hNF hk hca
   rw [hfar] at hpp hedge hpos
   rw [← hz] at hpos
@@ -313,12 +293,9 @@ theorem eqOffer_irs {a src : ℕ} (_ha : a = sLp ∨ a = sRp) (hsrc : src = sLp 
   · rcases hL' with rfl | ⟨rfl, hg⟩
     · exact Or.inl hτ'
     · rcases hτ' with rfl | h'
-      · exact Or.inr ⟨hτ, hg⟩
+      · simp_all
       · exact Or.inl h'
-  · simp only [List.mem_singleton] at hk''
-    subst hk''
-    refine ⟨τ, by rw [hc' hzt]; exact Set.mem_insert _ _, ?_⟩
-    rw [hfar, ← hz]; exact hpos
+  · simp_all
 
 end
 

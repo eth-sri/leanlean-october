@@ -24,22 +24,18 @@ section Cases
 
 variable {E : Env} {st : St}
 
-theorem step_dead (h : st.live st.cur ≠ 1) : st.step E = st.pop := by
-  unfold St.step; rw [ite_eq_right h]
+theorem step_dead (h : st.live st.cur ≠ 1) : st.step E = st.pop := by grind [St.step]
 
 theorem step_keep (h : st.live st.cur = 1)
-    (hd : 3 ≤ st.deg (st.s0 st.cur) ∧ 3 ≤ st.deg (st.s1 st.cur)) : st.step E = st.pop := by
-  unfold St.step; rw [ite_eq_left h, ite_eq_left hd]
+    (hd : 3 ≤ st.deg (st.s0 st.cur) ∧ 3 ≤ st.deg (st.s1 st.cur)) : st.step E = st.pop := by grind [St.step]
 
 theorem step_heavy (h : st.live st.cur = 1)
     (hd : ¬ (3 ≤ st.deg (st.s0 st.cur) ∧ 3 ≤ st.deg (st.s1 st.cur)))
-    (hm : E.γ < st.mu E st.cur) : st.step E = st.pop := by
-  unfold St.step; rw [ite_eq_left h, ite_eq_right hd, ite_eq_left hm]
+    (hm : E.γ < st.mu E st.cur) : st.step E = st.pop := by grind [St.step]
 
 theorem step_rm (h : st.live st.cur = 1)
     (hd : ¬ (3 ≤ st.deg (st.s0 st.cur) ∧ 3 ≤ st.deg (st.s1 st.cur)))
-    (hm : ¬ E.γ < st.mu E st.cur) : st.step E = st.remove st.cur (st.mu E st.cur) := by
-  unfold St.step; rw [ite_eq_left h, ite_eq_right hd, ite_eq_right hm]
+    (hm : ¬ E.γ < st.mu E st.cur) : st.step E = st.remove st.cur (st.mu E st.cur) := by grind [St.step]
 
 end Cases
 
@@ -147,13 +143,11 @@ theorem body_exec {P : Polygon} {W : ℕ} {E : Env} {d : Dm} {A₀ : ℕ} {m₀ 
   have F₃' := exec_frameB e₃ wr_nd_fine
   have g : ∀ r, 90061 < r → r < 90068 → c₃.nreg r = c₂.nreg r := fun r a1 a2 =>
     F₃'.1 r (by simp [Bnd]; omega)
-  have t62 : c₃.nreg 90062 = st.cur := by
-    rw [g _ (by decide) (by decide), xr _ (by decide) (by decide) (by decide) (by decide)
-      (by decide), f62]
-  have t64 : c₃.nreg 90064 = st.s0 st.cur := by rw [g _ (by decide) (by decide), x64]
-  have t65 : c₃.nreg 90065 = st.s1 st.cur := by rw [g _ (by decide) (by decide), x65]
-  have t66 : c₃.nreg 90066 = st.deg (st.s0 st.cur) := by rw [g _ (by decide) (by decide), x66]
-  have t67 : c₃.nreg 90067 = st.deg (st.s1 st.cur) := by rw [g _ (by decide) (by decide), x67]
+  have t62 : c₃.nreg 90062 = st.cur := by simp_all
+  have t64 : c₃.nreg 90064 = st.s0 st.cur := by simp_all
+  have t65 : c₃.nreg 90065 = st.s1 st.cur := by simp_all
+  have t66 : c₃.nreg 90066 = st.deg (st.s0 st.cur) := by simp_all
+  have t67 : c₃.nreg 90067 = st.deg (st.s1 st.cur) := by simp_all
   have tryE := fun (hlow : ¬ (3 ≤ st.deg (st.s0 st.cur) ∧ 3 ≤ st.deg (st.s1 st.cur))) =>
     try_exec (P := P) hE hM₃ hI hD hA hc htop hlow t62 t64 t65 t66 t67 n68 n69 n72 n73
   have hnl : ¬ c₁.nreg 90063 < c₁.nreg 90019 := by rw [f63, hM₁.cst.one, hl]; omega

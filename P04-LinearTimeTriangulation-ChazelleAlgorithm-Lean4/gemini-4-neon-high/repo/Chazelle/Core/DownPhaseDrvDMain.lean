@@ -46,7 +46,7 @@ theorem initS_exec (c : Config) (hw : WordsBounded W c) (hW : 5 ≤ W) :
     all_goals try omega
     refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> config_simp
   exact ⟨c', k, ex, hk, q.1, q.2.1, q.2.2.1, q.2.2.2.1, q.2.2.2.2.1, q.2.2.2.2.2,
-    exec_frameB ex (by decide)⟩
+    exec_frameB ex⟩
 
 end exec
 
@@ -62,12 +62,11 @@ theorem stateAt_congr {P : Polygon} {c c' : Config} {L : List (ℕ × ℕ × ℕ
   have e3 := hr 3 (by norm_num) (by norm_num)
   have e4 := hr 4 (by norm_num) (by norm_num)
   have e5 := hr 5 (by norm_num) (by norm_num)
-  simp only [Nat.reduceAdd] at e1 e2 e3 e4 e5
-  simp only [rd, bandReg, bDownDrv, Nat.reduceMul, Nat.reduceAdd] at h1 h2 h3 h4 h5 h6 h7 h11 ⊢
-  unfold DrvR.StateAt
-  simp only [rd, bandReg, bDownDrv, Nat.reduceMul, Nat.reduceAdd]
+  simp at e1 e2 e3 e4 e5
+  simp [rd, bandReg, bDownDrv, Nat.reduceMul] at h1 h2 h3 h4 h5 h6 h7 h11 ⊢
+  simp [DrvR.StateAt, rd, bandReg, bDownDrv, Nat.reduceMul]
   rw [e1, e2, e3, e4, e5, hm, hA]
-  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩
+  simp_all
 
 /-- **All rounds.** -/
 theorem rounds_exec {E : DEnv} (hE : DGood E) {c : Config} (hI : RInv E 0 c) :
@@ -102,13 +101,13 @@ theorem Br_le (E : DEnv) (hA : 1 ≤ E.F E.γ * E.G E.γ * (E.Hc E.γ + Nat.clog
     E.Br + 2 ≤ (42 + C2 E.κf E.κB E.d0 * 2 ^ E.d0) * (E.K₀ + 1) *
       (E.F E.γ * E.G E.γ * (E.Hc E.γ + Nat.clog 2 E.γ + 1)) := by
   set A := E.F E.γ * E.G E.γ * (E.Hc E.γ + Nat.clog 2 E.γ + 1) with hAd
-  set T := 2 ^ E.d0 with hT
-  set K1 := E.K₀ + 1 with hK1
+  set T := 2 ^ E.d0
+  set K1 := E.K₀ + 1
   have hBr : E.Br = 40 + (E.Bf + 10) * (T * K1) + 8 * DrvR.κSpl E.κB * (T * K1) := rfl
   have hBf : E.Bf = E.κf E.d0 * A + 2 * ((scanK + 2) * (E.d0 + 1)) + 60 := by
     show Restore.costF E.κf E.F E.G E.Hc E.d0 E.γ + _ + 60 = _
     unfold Restore.costF; rw [hAd]; ring
-  have hTK : 1 ≤ T * K1 := Nat.one_le_iff_ne_zero.2 (by positivity)
+  have hTK := Nat.one_le_iff_ne_zero.2 (by positivity)
   have h1 : E.Bf + 10 ≤ (E.κf E.d0 + 2 * ((scanK + 2) * (E.d0 + 1)) + 70) * A := by
     have e : (E.κf E.d0 + 2 * ((scanK + 2) * (E.d0 + 1)) + 70) * A =
         E.κf E.d0 * A + (2 * ((scanK + 2) * (E.d0 + 1)) + 70) * A := by ring
@@ -124,14 +123,7 @@ theorem Br_le (E : DEnv) (hA : 1 ≤ E.F E.γ * E.G E.γ * (E.Hc E.γ + Nat.clog
         (E.κf E.d0 + 2 * ((scanK + 2) * (E.d0 + 1)) + 70) * A * (T * K1) +
           8 * DrvR.κSpl E.κB * A * (T * K1) := by unfold C2; ring
     omega
-  have h6 : 42 ≤ 42 * K1 * A := by
-    have : 1 ≤ K1 * A := Nat.one_le_iff_ne_zero.2 (by positivity)
-    have e : 42 * K1 * A = 42 * (K1 * A) := by ring
-    omega
-  have h7 : (42 + C2 E.κf E.κB E.d0 * T) * K1 * A =
-      42 * K1 * A + C2 E.κf E.κB E.d0 * A * (T * K1) := by ring
-  rw [h7, hBr]
-  omega
+  grind
 
 /-! ## The contract -/
 
@@ -188,7 +180,7 @@ theorem roundsSpec_of {sF sB : Stmt} {κf : ℕ → ℕ} {κB : ℕ} {F G H : �
     have h3 : 1 ≤ (L₀.length + 1) * A := Nat.one_le_iff_ne_zero.2 (by positivity)
     omega
   -- initialisation
-  have hW5 : 5 ≤ W := le_trans (by unfold hostWords; omega) hWh
+  have hW5 : 5 ≤ W := by omega
   obtain ⟨c₁, k₁, e₁, hk₁, i02, i03, i04, i05, i06, i10, f₁⟩ := initS_exec (P := P) c hw hW5
   have g₁ : ∀ q, ¬ (216002 ≤ q ∧ q ≤ 216010) → c₁.nreg q = c.nreg q := fun q hq =>
     f₁.1 q (by simpa using hq)
@@ -219,8 +211,8 @@ theorem roundsSpec_of {sF sB : Stmt} {κf : ℕ → ℕ} {κB : ℕ} {F G H : �
   have hSt'' := hSt'
   obtain ⟨-, -, hK', -, hLa', -, hEa', -, -, -, -⟩ := hSt''
   obtain ⟨-, -, -, -, hLa, -, hEa, -, -, -, -⟩ := hSt
-  simp only [rd, bandReg, bDownDrv, Nat.reduceMul, Nat.reduceAdd] at hK' hLa' hEa' hLa hEa
-  have hLL : L₀ = L := BuildNF.chordListAt_unique hLa.holds hLa'.holds (by rw [← hK, hK'])
+  simp [rd, bandReg, bDownDrv, Nat.reduceMul] at hK' hLa' hEa' hLa hEa
+  have hLL : L₀ = L := BuildNF.chordListAt_unique hLa.holds hLa'.holds (by omega)
   subst hLL
   have hEE : E₀ = E := hEa.holds.symm.trans hEa'.holds
   subst hEE

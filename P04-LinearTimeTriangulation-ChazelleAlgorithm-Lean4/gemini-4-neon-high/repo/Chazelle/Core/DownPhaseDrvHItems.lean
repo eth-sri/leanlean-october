@@ -67,30 +67,16 @@ theorem ItemsAt.snoc {m : ℕ → ℕ} {T : ℕ} {xs : List HostItem} (h : Items
   rcases Nat.lt_or_ge i xs.length with h1 | h1
   · rw [List.getD_append _ _ _ _ h1]
     obtain ⟨a1, a2, a3⟩ := h i h1
-    refine ⟨?_, ?_, ?_⟩
-    · rw [Machine.upd_other _ _ _ (by omega), Machine.upd_other _ _ _ (by omega),
-        Machine.upd_other _ _ _ (by omega), a1]
-    · rw [Machine.upd_other _ _ _ (by omega), Machine.upd_other _ _ _ (by omega),
-        Machine.upd_other _ _ _ (by omega), a2]
-    · rw [Machine.upd_other _ _ _ (by omega), Machine.upd_other _ _ _ (by omega),
-        Machine.upd_other _ _ _ (by omega), a3]
+    grind
   · have hi' : i = xs.length := by omega
-    subst hi'
-    rw [List.getD_append_right _ _ _ _ le_rfl, Nat.sub_self]
-    simp only [List.getD_cons_zero]
-    refine ⟨?_, ?_, ?_⟩
-    · rw [Machine.upd_other _ _ _ (by omega), Machine.upd_other _ _ _ (by omega),
-        Machine.upd_same]
-    · rw [Machine.upd_other _ _ _ (by omega), Machine.upd_same]
-    · rw [Machine.upd_same]
+    simp_all
 
 /-- Items survive a change of the memory outside their words. -/
 theorem ItemsAt.congr {m m' : ℕ → ℕ} {T : ℕ} {xs : List HostItem} (h : ItemsAt m T xs)
     (hm : ∀ a, T ≤ a → a < T + 3 * xs.length → m' a = m a) : ItemsAt m' T xs := by
   intro i hi
   obtain ⟨a1, a2, a3⟩ := h i hi
-  exact ⟨by rw [hm _ (by omega) (by omega), a1], by rw [hm _ (by omega) (by omega), a2],
-    by rw [hm _ (by omega) (by omega), a3]⟩
+  grind
 
 /-- **The host layout** is the count word followed by the items. -/
 theorem hostAt_of {m : ℕ → ℕ} {B : ℕ} {H : Host} (h0 : m B = H.length) (h : ItemsAt m (B + 1) H) :
@@ -107,9 +93,7 @@ theorem hostAt_of {m : ℕ → ℕ} {B : ℕ} {H : Host} (h0 : m B = H.length) (
 
 /-- The reversal of items, read one by one. -/
 theorem getD_reverse_items {xs : List HostItem} {i : ℕ} (hi : i < xs.length) :
-    xs.reverse.getD i (.run 0 0) = xs.getD (xs.length - 1 - i) (.run 0 0) := by
-  rw [List.getD_eq_getElem _ _ (by simpa using hi), List.getElem_reverse,
-    List.getD_eq_getElem _ _ (by omega)]
+    xs.reverse.getD i (.run 0 0) = xs.getD (xs.length - 1 - i) (.run 0 0) := by grind
 
 /-! ## Point counts -/
 
@@ -122,8 +106,7 @@ theorem ptsLen_append (n : ℕ) (xs ys : List HostItem) :
     ptsLen n (xs ++ ys) = ptsLen n xs + ptsLen n ys := by
   simp [ptsLen, Host.pts, List.flatMap_append]
 
-theorem ptsLen_pt (n : ℕ) (x : SymPt) : ptsLen n [.pt x] = 1 := by
-  simp [ptsLen, Host.pts, HostItem.pts]
+theorem ptsLen_pt (n : ℕ) (x : SymPt) : ptsLen n [.pt x] = 1 := by rfl
 
 theorem ptsLen_run (n a l : ℕ) : ptsLen n [.run a l] = l + 1 := by
   simp [ptsLen, Host.pts, HostItem.pts]
@@ -165,7 +148,7 @@ theorem arcItems_length_le (li : Bool) (n : ℕ) (N : NF) (r jp j : ℕ) :
     (arcItems li n N r jp j).length ≤ 4 := by
   unfold arcItems
   have := runItems_length_le li n (N.arc j).s (N.arc j).e
-  simp only [List.length_append, List.length_singleton]
+  simp [List.length_append]
   split_ifs <;> simp <;> omega
 
 theorem pre_length_le (li : Bool) (n : ℕ) (N : NF) (r t : ℕ) :
@@ -187,8 +170,7 @@ theorem ptsLen_runItems (li : Bool) {n : ℕ} (_hn : 0 < n) (s e : WPos) :
   unfold runItems
   split_ifs with h0 h1
   · rw [h0]; rfl
-  · rw [ptsLen_run]; omega
-  · rw [ptsLen_run]; omega
+  all_goals (rw [ptsLen_run]; omega)
 
 theorem ptsLen_arcItems_le (li : Bool) {n : ℕ} (hn : 0 < n) (N : NF) (r jp j : ℕ) :
     ptsLen n (arcItems li n N r jp j) ≤ n + 3 := by

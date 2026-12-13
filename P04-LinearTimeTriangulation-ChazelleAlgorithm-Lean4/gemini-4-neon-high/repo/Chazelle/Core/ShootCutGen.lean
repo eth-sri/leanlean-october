@@ -31,17 +31,17 @@ theorem arcWt_ge (C : Chain) {a b A T : ℝ}
     (hTA : T ≤ A + ((2 * C.m + 7 : ℕ) : ℝ)) {v L : ℕ} (hv6 : 6 ≤ v % (2 * C.m + 7))
     (hvL : v % (2 * C.m + 7) + L ≤ 2 * C.m + 6) (hAv : A ≤ v) (hvT : (v : ℝ) + L ≤ T) :
     L ≤ (chainModel C).arcWt a b := by
-  set n := 2 * C.m + 7 with hn
-  have hn0 : (0 : ℝ) < (n : ℝ) := by rw [hn]; positivity
-  set c := v % n with hc
+  set n := 2 * C.m + 7
+  have hn0 : (0 : ℝ) < (n : ℝ) := by linarith
+  set c := v % n
   unfold Model.arcWt
-  have hW : (chainModel C).W.n = n := chainModel_n C
+  have hW := chainModel_n C
   have hsub : ((Finset.Ico c (c + L) : Finset ℕ) : Set ℕ) ⊆
       {p : ℕ | p < (chainModel C).W.n ∧ (chainModel C).counted p ∧
         ∃ t : ℝ, 0 < t ∧ t < 1 ∧ sideInArc a b (p + t)} := by
     intro p hp
-    simp only [Finset.coe_Ico, Set.mem_Ico] at hp
-    refine ⟨by rw [hW]; omega, (chainModel_counted_iff C p (by rw [hW]; omega)).2 ⟨by omega,
+    simp [Finset.coe_Ico, Set.mem_Ico] at hp
+    refine ⟨by rw [hW]; omega, (chainModel_counted_iff C p (by omega)).2 ⟨by omega,
       by omega⟩, 1 / 2, by norm_num, by norm_num, ?_⟩
     have ev : (v : ℝ) = (c : ℝ) + ((v / n : ℕ) : ℝ) * n := by
       have := Nat.mod_add_div v n
@@ -52,8 +52,7 @@ theorem arcWt_ge (C : Chain) {a b A T : ℝ}
     · rw [Int.cast_natCast, ev]
       push_cast [show c ≤ p by omega]
       ring
-    · have : (0 : ℝ) ≤ ((p - c : ℕ) : ℝ) := by positivity
-      linarith
+    · linarith
     · have : ((p - c : ℕ) : ℝ) + 1 ≤ L := by exact_mod_cast (show p - c + 1 ≤ L by omega)
       linarith
   have hfin : {p : ℕ | p < (chainModel C).W.n ∧ (chainModel C).counted p ∧
@@ -67,16 +66,11 @@ theorem arcWt_ge (C : Chain) {a b A T : ℝ}
 theorem key_eq_of_unw {n x y : ℝ} (hn : 0 < n) (hx : 0 ≤ x ∧ x < n) (hy : 0 ≤ y ∧ y < n)
     {i j : ℤ} (h : x + i * n = y + j * n) : x = y := by
   have hij : ((i - j : ℤ) : ℝ) * n = y - x := by push_cast; linarith
-  have h1 : ((i - j : ℤ) : ℝ) > -1 := by
-    by_contra hc; push Not at hc; nlinarith
-  have h2 : ((i - j : ℤ) : ℝ) < 1 := by
-    by_contra hc; push Not at hc; nlinarith
+  have h1 : ((i - j : ℤ) : ℝ) > -1 := by nlinarith
+  have h2 : ((i - j : ℤ) : ℝ) < 1 := by nlinarith
   have h3 : i - j > -1 := by exact_mod_cast h1
   have h4 : i - j < 1 := by exact_mod_cast h2
-  have h5 : i - j = 0 := by omega
-  rw [h5] at hij
-  simp at hij
-  linarith
+  grind
 
 /-- The walk edge `p` is in the uncounted block. -/
 def InUB (m p : ℕ) : Prop := p ≤ 5 ∨ p = 2 * m + 6
@@ -127,7 +121,7 @@ theorem plan (C : Chain) (Q : Polygon) {N : ℕ} {s e : WPos}
     unfold len; rw [ite_eq_right h]; ring
   set e₁ := s.edge with he₁
   set e₂ := e.edge with he₂
-  have cn : ((n : ℕ) : ℝ) = 2 * (C.m : ℝ) + 7 := by rw [hn]; push_cast; ring
+  have cn : ((n : ℕ) : ℝ) = 2 * (C.m : ℝ) + 7 := by simp_all
   unfold c0Of fOf
   unfold Done InUB uIx at hdone
   rcases (show e₁ ≤ 5 ∨ e₁ = 2 * C.m + 6 ∨ (6 ≤ e₁ ∧ e₁ ≤ 2 * C.m + 5) by omega) with
@@ -136,22 +130,19 @@ theorem plan (C : Chain) (Q : Polygon) {N : ℕ} {s e : WPos}
     h2 | h2 | h2
   -- the start in `0 … 5`
   · -- the end in `0 … 5`: `e₂ ≤ e₁`
-    have hle : e₂ ≤ e₁ := by
-      by_contra hc; apply hdone; left
-      refine ⟨Or.inl h1, Or.inl h2, ?_⟩
-      rw [ite_eq_left h1, ite_eq_left h2]; omega
+    have hle : e₂ ≤ e₁ := by simp_all
     have hT : ¬ ks < ke := by
       rcases hle.lt_or_eq with hlt | heq
       · have : (e₂ : ℝ) + 1 ≤ e₁ := by exact_mod_cast hlt
         intro h; linarith [be.2, bs.1]
       · intro h; exact hsame ⟨heq.symm, h⟩
     refine ⟨6, 2 * C.m + 5, ?_, ?_, ?_, by omega, by omega, ?_, fun _ => ?_, fun h => ?_⟩
-    · rw [ite_eq_left (Or.inl h1)]; exact Nat.mod_eq_of_lt (by omega)
+    · simp_all
     · have : (e₁ : ℝ) + 1 ≤ 6 := by exact_mod_cast (show e₁ + 1 ≤ 6 by omega)
       push_cast; linarith [bs.2]
-    · rw [ite_eq_left (Or.inl h2)]; exact Nat.mod_eq_of_lt (by omega)
-    · rw [hT2 hT]; push_cast; rw [cn]; linarith [be.1, show (0 : ℝ) ≤ e₂ by positivity]
-    · rw [hT2 hT]; push_cast; rw [cn]; linarith [be.1, show (0 : ℝ) ≤ e₂ by positivity]
+    · simp_all
+    · grind
+    · grind
     · exact absurd (Or.inl (Or.inl h2)) h
   · -- the end on `2m + 6`
     have hT : ks < ke := by
@@ -192,7 +183,7 @@ theorem plan (C : Chain) (Q : Polygon) {N : ℕ} {s e : WPos}
   · exact absurd (Or.inl ⟨Or.inr h1, Or.inl h2, by rw [ite_eq_right (by omega), ite_eq_left h2]; omega⟩)
       hdone
   · -- both on `2m + 6`
-    have hT : ¬ ks < ke := by intro h; exact hsame ⟨by omega, h⟩
+    have hT : ¬ ks < ke := by simp_all
     refine ⟨6 + n, 2 * C.m + 5 + n, ?_, ?_, ?_, by omega, by omega, ?_, fun _ => ?_, fun h => ?_⟩
     · rw [ite_eq_left (Or.inr h1), Nat.add_mod_right]; exact Nat.mod_eq_of_lt (by omega)
     · have : (e₁ : ℝ) + 1 ≤ ((6 + n : ℕ) : ℝ) := by exact_mod_cast (show e₁ + 1 ≤ 6 + n by omega)

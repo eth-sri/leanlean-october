@@ -50,7 +50,7 @@ theorem iSym_lt {bit n e h : ℕ} (hn : 3 ≤ n) (he : e < n) (hh : h ≤ n) : (
 /-- The walk edge `e` joins consecutive vertices of `Q`. -/
 theorem iIdx_edgeOK {bit n e : ℕ} (hn : 3 ≤ n) (he : e < n) :
     HostEdgeOK n (.vtx (iIdx bit n e)) (.vtx (iIdx bit n ((e + 1) % n))) := by
-  simp only [HostEdgeOK, iIdx]
+  simp [HostEdgeOK, iIdx]
   rcases Nat.lt_or_ge (e + 1) n with h1 | h1
   · rw [Nat.mod_eq_of_lt h1]
     split_ifs
@@ -59,7 +59,7 @@ theorem iIdx_edgeOK {bit n e : ℕ} (hn : 3 ≤ n) (he : e < n) :
   · have : e + 1 = n := by omega
     rw [this, Nat.mod_self]
     split_ifs
-    · left; rw [← this, Nat.mod_self]
+    · simp_all
     · right; rw [show n - 1 - 0 + 1 = n by omega, Nat.mod_self]; omega
 
 theorem iIdx_ne {bit n e : ℕ} (hn : 3 ≤ n) (he : e < n) :
@@ -83,7 +83,7 @@ theorem edgeOf_iIdx {bit n e : ℕ} (hn : 3 ≤ n) (he : e < n) :
       rcases Nat.eq_zero_or_pos e with h0 | h0
       · subst h0; rw [ite_eq_left (by omega), show n - 1 - 0 + 1 = n by omega, Nat.mod_self]; omega
       · rw [Nat.mod_eq_of_lt (show n - 1 - e + 1 < n by omega)]; split_ifs <;> omega
-    simp only [ShootCut.edgeOf, iEdgeIdx, iIdx, hb, ite_false, ite_eq_right hne]
+    simp [ShootCut.edgeOf, iEdgeIdx, iIdx, hb, ite_eq_right hne]
     rw [hmod]; split_ifs <;> omega
 
 /-- **The point of a position of the interior walk** is its symbolic point. -/
@@ -93,18 +93,18 @@ theorem interior_pos_sym (hG : GoodEnv P) {bit : ℕ} (hbit : bit = 1 ↔ Mounta
   have hn : (Qof P).n = P.n := shear_n _ _
   have hn3 : 3 ≤ P.n := hG.1.1
   rcases h with _ | k
-  · simp only [Model.pos, Model.param, iSym, ite_true, SymPt.eval, Geometry.lerp_zero]
+  · simp [Model.pos, Model.param, iSym, SymPt.eval, Geometry.lerp_zero]
     exact interior_wa hbit he
   · have hD := ShootCut.goodEnv_distinct hG
     have ha := interior_wa (P := P) hbit he
     have hb := interior_wb (P := P) hbit he
     have hi := iIdx_lt (bit := bit) he
     have hj := iIdx_lt (bit := bit) (Nat.mod_lt (e + 1) (show 0 < P.n by omega))
-    have := ShootCut.pos_eq_onEdge (interiorModel (Qof P)) hD (by rw [hn]; omega)
+    have := ShootCut.pos_eq_onEdge (interiorModel (Qof P)) hD (by omega)
       (p := e) (h := k) (sp₁ := .vtx (iIdx bit P.n e)) (sp₂ := .vtx (iIdx bit P.n ((e + 1) % P.n)))
       ha hb (by show _ < _; rw [hn]; exact hi) (by show _ < _; rw [hn]; exact hj)
       (by rw [hn]; exact iIdx_edgeOK hn3 he)
-      (by rw [ha, hb]; exact hD _ _ (by rw [hn]; exact hi) (by rw [hn]; exact hj) (iIdx_ne hn3 he))
+      (by rw [ha, hb]; exact hD _ _ (by omega) (by omega) (iIdx_ne hn3 he))
     rw [this, hn, edgeOf_iIdx hn3 he]
     simp [iSym]
 
@@ -118,11 +118,11 @@ theorem interior_abs_lt (hG : GoodEnv P) {bit : ℕ} (hbit : bit = 1 ↔ Mountai
   have hi := iIdx_lt (bit := bit) he
   have hj := iIdx_lt (bit := bit) (Nat.mod_lt (x.edge + 1) (show 0 < P.n by
     have := hG.1.1; omega))
-  have b1 := Jordan.abs_fst_vtx_le_coordBound (Qof P) (i := iIdx bit P.n x.edge) (by rw [hn]; exact hi)
+  have b1 := Jordan.abs_fst_vtx_le_coordBound (Qof P) (i := iIdx bit P.n x.edge) (by omega)
   have b2 := Jordan.abs_fst_vtx_le_coordBound (Qof P) (i := iIdx bit P.n ((x.edge + 1) % P.n))
-    (by rw [hn]; exact hj)
+    (by omega)
   obtain ⟨t0, t1, -⟩ := hp
-  simp only [Model.pos, Geometry.lerp_fst]
+  simp [Model.pos, Geometry.lerp_fst]
   rw [ha, hb]
   set t := (interiorModel (Qof P)).param (Qof P) x
   set u := ((Qof P).vtx (iIdx bit P.n x.edge)).1
@@ -133,10 +133,7 @@ theorem interior_abs_lt (hG : GoodEnv P) {bit : ℕ} (hbit : bit = 1 ↔ Mountai
     calc |(1 - t) * u + t * v| ≤ |(1 - t) * u| + |t * v| := abs_add_le _ _
       _ = (1 - t) * |u| + t * |v| := by
         rw [abs_mul, abs_mul, abs_of_nonneg (by linarith : (0 : ℝ) ≤ 1 - t), abs_of_nonneg t0]
-  have h2 : (1 - t) * |u| + t * |v| ≤ Jordan.coordBound (Qof P) := by
-    have := mul_le_mul_of_nonneg_left b1 (by linarith : (0 : ℝ) ≤ 1 - t)
-    have := mul_le_mul_of_nonneg_left b2 t0
-    nlinarith
+  have h2 : (1 - t) * |u| + t * |v| ≤ Jordan.coordBound (Qof P) := by nlinarith
   linarith
 
 /-! ## The machine -/
@@ -169,8 +166,8 @@ theorem wr_iRec (a b : ℕ) : wr BiR (iRec a b) = true := by
 def Bfx (r : ℕ) : Bool := r == 50212 || r == 50217
 
 theorem bfx_sub {r : ℕ} (h : Bfx r = true) : BiR r = true := by
-  simp only [Bfx, Bool.or_eq_true, beq_iff_eq] at h
-  simp only [BiR, decide_eq_true_eq]; omega
+  simp [Bfx] at h
+  simp [BiR]; omega
 
 /-- **The reversed index**: `iFix` puts `n - 1 - e` (vertex) or `iEdgeIdx` (edge) into `50212`. -/
 theorem iFix_exec {c : Config} (hw : WordsBounded W c) {a b : ℕ} (hW : P.n + 3 ≤ W)
@@ -183,12 +180,12 @@ theorem iFix_exec {c : Config} (hw : WordsBounded W c) {a b : ℕ} (hW : P.n + 3
   unfold iFix
   by_cases hb : c.nreg 83022 < c.nreg b
   · have hb0 : c.nreg b ≠ 0 := by omega
-    have e₁ := Exec.addN (P := P) hw 50217 a 50216 (by rw [h16]; have := hw.1 ALLOC; omega)
+    have e₁ := Exec.addN (P := P) hw 50217 a 50216 (by omega)
     set c₁ : Config := { c with nreg := upd c.nreg 50217 (c.nreg a + c.nreg 50216) } with hc₁
     have w₁ := e₁.wb_right
-    have v17 : c₁.nreg 50217 = c.nreg a + 1 := by rw [hc₁]; simp [h16]
-    have v15 : c₁.nreg 50215 = P.n := by rw [hc₁]; simp [upd, h15]
-    have v16 : c₁.nreg 50216 = 1 := by rw [hc₁]; simp [upd, h16]
+    have v17 : c₁.nreg 50217 = c.nreg a + 1 := by simp_all
+    have v15 : c₁.nreg 50215 = P.n := by simp_all
+    have v16 : c₁.nreg 50216 = 1 := by simp_all
     by_cases hl : c₁.nreg 50217 < c₁.nreg 50215
     · obtain ⟨c', k, e, hk, v12, fr⟩ : ∃ c' k, Exec P W
           (block [.subN 50212 50215 50217, .subN 50212 50212 50216]) c₁ c' k ∧ k = 2 ∧
@@ -205,15 +202,15 @@ theorem iFix_exec {c : Config} (hw : WordsBounded W c) {a b : ℕ} (hW : P.n + 3
           .subN 50212 50212 a])) c c' _ := .ifLtN_true hb (.seq e₁ (.ifLtN_true hl e))
       refine ⟨c', _, ex, by omega, ?_, exec_frameB ex (by
         simp only [iNxt, wr, block, wrOK, Bfx]; decide)⟩
-      rw [v12, v15, v17, v16, ite_eq_right hb0, ite_eq_left (by rw [v17, v15] at hl; exact hl)]
+      rw [v12, v15, v17, v16, ite_eq_right hb0, ite_eq_left (by omega)]
       omega
     · have e₂ := Exec.subN (P := P) w₁ 50212 50215 50216
       have ex : Exec P W (.ifLtN 83022 b (iNxt a) (block [.subN 50212 50215 50216,
           .subN 50212 50212 a])) c _ _ := .ifLtN_true hb (.seq e₁ (.ifLtN_false hl e₂))
       refine ⟨_, _, ex, by omega, ?_, exec_frameB ex (by
         simp only [iNxt, wr, block, wrOK, Bfx]; decide)⟩
-      simp only [upd_same]
-      rw [v15, v16, ite_eq_right hb0, ite_eq_right (by rw [v17, v15] at hl; exact hl)]
+      simp
+      rw [v15, v16, ite_eq_right hb0, ite_eq_right (by omega)]
   · have hb0 : c.nreg b = 0 := by omega
     have ea := Exec.subN (P := P) hw 50212 50215 50216
     have eb := Exec.subN (P := P) ea.wb_right 50212 50212 a
@@ -222,7 +219,7 @@ theorem iFix_exec {c : Config} (hw : WordsBounded W c) {a b : ℕ} (hW : P.n + 3
       .ifLtN_false hb (Exec.block_cons ea (Exec.block_cons eb (Exec.block_nil eb.wb_right)))
     refine ⟨_, _, ex, by omega, ?_, exec_frameB ex (by
       simp only [iNxt, wr, block, wrOK, Bfx]; decide)⟩
-    simp only [upd_same, ite_eq_left hb0]
+    simp [ite_eq_left hb0]
     rw [upd_other _ _ _ hab.1, h15, h16]
 
 /-- **The abscissa record of an interior position.** -/
@@ -246,18 +243,7 @@ theorem iRec_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) {c : Config} (hw : Words
       c₁.nreg 50215 = P.n ∧ c₁.nreg 50216 = 1 ∧ c₁.nreg 50210 = 1 ∧ c₁.nreg 50212 = e ∧
       c₁.nreg 50211 = 0 ∧ (∀ r, 80000 ≤ r → r < 90000 → c₁.nreg r = c.nreg r) ∧
       c₁.nmem = c.nmem := by
-    exec_block
-    · omega
-    · omega
-    · omega
-    · omega
-    · refine ⟨rfl, ?_, by config_simp, by config_simp, by config_simp, ?_, by config_simp,
-        fun r h1 h2 => ?_, rfl⟩
-      · simp [upd, hmd]
-      · simp [upd, he_def, show a ≠ 50214 by omega, show a ≠ 50215 by omega,
-          show a ≠ 50216 by omega, show a ≠ 50210 by omega]
-      · simp [upd, show r ≠ 50210 by omega, show r ≠ 50211 by omega, show r ≠ 50212 by omega,
-          show r ≠ 50214 by omega, show r ≠ 50215 by omega, show r ≠ 50216 by omega]
+    exec_block_grind
   have w₁ := e₁.wb_right
   have ga := g₁ a ha8.1 ha8.2
   have gb := g₁ b hb8.1 hb8.2
@@ -282,12 +268,12 @@ theorem iRec_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) {c : Config} (hw : Words
         show (50210 : ℕ) ≠ 50211 by norm_num, ite_false]
       · exact q10
       · simp [h0]
-      · simp [show b ≠ 50211 by omega, q16, gb, ← hh_def]
+      · grind
       · simp; exact q12
       · simp; exact q14
       · simp; exact q15
       · simp; exact q16
-      · simp [show r ≠ 50213 by omega, show r ≠ 50211 by omega]; exact g₁ r h1 h2
+      · grind
     · have h0 : h = 0 := by rw [gb, g22, h22] at hb; omega
       refine ⟨c₁, _, .ifLtN_false hb (.skip w₁), by omega, q10, by simp [h0, q11],
         fun h' => absurd h0 h', q12, q14, q15, q16, g₁, FrameB.refl _ _⟩
@@ -299,18 +285,18 @@ theorem iRec_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) {c : Config} (hw : Words
   have hidx : ∃ c' k, Exec P W (.ifLtN 50214 50216 (iFix a b) (.ifLtN 50216 50214 (iFix a b)
       .skip)) c₂ c' k ∧ k ≤ 10 ∧ c'.nreg 50212 = (if h = 0 then iIdx bit P.n e
         else iEdgeIdx bit P.n e) ∧ FrameB Bfx c₂ c' := by
-    have fix := iFix_exec (P := P) w₂ (a := a) (b := b) hW r15 r16 (by rw [g222, h22])
-      (by rw [ga2]; exact he) hn3 ⟨by omega, by omega⟩
+    have fix := iFix_exec (P := P) w₂ (a := a) (b := b) hW r15 r16 (by omega)
+      (by omega) hn3 ⟨by omega, by omega⟩
     rw [ga2, gb2] at fix
     obtain ⟨c', k, ex, hk, v12, fr⟩ := fix
     have val : bit ≠ 1 → c'.nreg 50212 = (if h = 0 then iIdx bit P.n e
         else iEdgeIdx bit P.n e) := fun hb1 => by
-      rw [v12, ← he_def, ← hh_def]; unfold iIdx iEdgeIdx; simp only [hb1, ite_false]
+      rw [v12, ← he_def, ← hh_def]; unfold iIdx iEdgeIdx; simp [hb1]
     by_cases g1 : c₂.nreg 50214 < c₂.nreg 50216
-    · exact ⟨c', _, .ifLtN_true g1 ex, by omega, val (by rw [r14, r16] at g1; omega), fr⟩
+    · exact ⟨c', _, .ifLtN_true g1 ex, by omega, val (by omega), fr⟩
     by_cases g2 : c₂.nreg 50216 < c₂.nreg 50214
     · exact ⟨c', _, .ifLtN_false g1 (.ifLtN_true g2 ex), by omega,
-        val (by rw [r14, r16] at g2; omega), fr⟩
+        val (by omega), fr⟩
     · have hb1 : bit = 1 := by rw [r14, r16] at g1 g2; omega
       refine ⟨c₂, _, .ifLtN_false g1 (.ifLtN_false g2 (.skip w₂)), by omega, ?_, FrameB.refl _ _⟩
       rw [r12]; unfold iIdx iEdgeIdx; simp [hb1]
@@ -331,9 +317,9 @@ theorem iRec_exec (hG : GoodEnv P) (hW : P.n + 3 ≤ W) {c : Config} (hw : Words
       iSym_lt hn3 he hbn, by rw [hpos]⟩)⟩
   unfold iSym
   by_cases h0 : h = 0
-  · simp only [h0, ite_true] at v11 v12 ⊢
+  · simp [h0] at v11 v12 ⊢
     exact ⟨v11, v12⟩
-  · simp only [h0, ite_false] at v11 v12 ⊢
+  · simp [h0] at v11 v12 ⊢
     exact ⟨v11, v12, v13 h0⟩
 
 end

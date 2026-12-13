@@ -24,16 +24,7 @@ theorem hostAt_agree' {m m' : ℕ → ℕ} {B E : ℕ} {H : Host} (h : HostAt m 
     (hE : B + 3 * H.length + 4 ≤ E) (hm : ∀ a, a < E → m' a = m a) : HostAt m' B H := by
   refine ⟨by rw [hm _ (by omega)]; exact h.1, fun i hi => ?_⟩
   have hh := h.2 i hi
-  have e1 := hm (B + 1 + 3 * i) (by omega)
-  have e2 := hm (B + 2 + 3 * i) (by omega)
-  have e3 := hm (B + 3 + 3 * i) (by omega)
-  generalize H.getD i (.run 0 0) = it at hh ⊢
-  cases it with
-  | run a l => obtain ⟨h1, h2, h3⟩ := hh; exact ⟨e1.trans h1, e2.trans h2, e3.trans h3⟩
-  | pt x =>
-    cases x with
-    | vtx j => obtain ⟨h1, h2⟩ := hh; exact ⟨e1.trans h1, e2.trans h2⟩
-    | onEdge e hh' => obtain ⟨h1, h2, h3⟩ := hh; exact ⟨e1.trans h1, e2.trans h2, e3.trans h3⟩
+  grind
 
 /-- A well-formed model descriptor survives every change of memory at or above its bound. -/
 theorem desc_agree' {P : Polygon} {E : ℕ} {m m' : ℕ → ℕ} {D : ℕ} {M : Model}
@@ -56,7 +47,7 @@ theorem desc_agree' {P : Polygon} {E : ℕ} {m m' : ℕ → ℕ} {D : ℕ} {M : 
     subst hHH
     have hCC := NFLoc.chain_eq_of_desc hC'' hC'
     subst hCC
-    exact ⟨hl, hwfH, by rw [e1]; exact hHE, hs⟩
+    simp_all
   · refine ⟨Or.inr ⟨by rw [e0]; exact h1, by rw [hm _ (by omega)]; exact hbit, rfl⟩, hD,
       fun h0 => absurd (e0.symm.trans h0) (by omega)⟩
 
@@ -107,13 +98,8 @@ theorem posA_exec (c : Config) (hw : WordsBounded W c) {j Cb : ℕ} (h70 : c.nre
       c'.nreg 90085 = j + 1 ∧
       (∀ q, q ≠ 90072 → q ≠ 90073 → q ≠ 90085 → c'.nreg q = c.nreg q) := by
   unfold posA
-  exec_block
-  · rw [h38, h70]; omega
-  · omega
-  · config_simp; rw [h70, h19]; omega
-  · refine ⟨rfl, ?_, ?_, fun q a1 a2 a3 => by simp [upd, a1, a2, a3]⟩ <;> config_simp
-    · rw [h38, h70]
-    · rw [h70, h19]
+  exec_block_auto
+  · simp_all
 
 theorem posB_exec (c : Config) (hw : WordsBounded W c) {j A Nb : ℕ} (h70 : c.nreg 90070 = j)
     (h85 : c.nreg 90085 = j + 1) (h11 : c.nreg 90011 = A) (h39 : c.nreg 90039 = Nb)
@@ -129,18 +115,16 @@ theorem posB_exec (c : Config) (hw : WordsBounded W c) {j A Nb : ℕ} (h70 : c.n
         k₁ + k ≤ 5 ∧ c'.nmem = upd c.nmem (Nb + j) (if j + 1 < A then j + 1 else 0) ∧
         (∀ q, q ≠ 90072 → q ≠ 90085 → c'.nreg q = c.nreg q) := by
     intro c₁ k₁ hw₁ v85 v70 v39 vm vr hk₁
-    exec_block
-    · rw [v39, v70]; omega
-    · refine ⟨by omega, ?_, fun q a1 a2 => by simp [upd, a1, vr q a2]⟩
-      config_simp; rw [v39, v70, v85, vm]
+    exec_block_auto
+    · simp_all
   by_cases hlt : j + 1 < A
-  · obtain ⟨c', k, e, hk, hm, hr⟩ := fin c 1 hw (by rw [h85, ite_eq_left hlt]) h70 h39 rfl
+  · obtain ⟨c', k, e, hk, hm, hr⟩ := fin c 1 hw (by grind) h70 h39 rfl
       (fun _ _ => rfl) (by omega)
-    exact ⟨c', _, .seq (.ifLtN_true (by rw [h85, h11]; exact hlt) (.skip hw)) e, by omega, hm, hr⟩
+    exact ⟨c', _, .seq (.ifLtN_true (by omega) (.skip hw)) e, by omega, hm, hr⟩
   · have e₁ := Exec.constN (P := P) hw 90085 0 (by omega)
-    obtain ⟨c', k, e, hk, hm, hr⟩ := fin _ 3 e₁.wb_right (by simp [upd, ite_eq_right hlt])
-      (by simp [upd, h70]) (by simp [upd, h39]) rfl (fun q hq => by simp [upd, hq]) le_rfl
-    exact ⟨c', _, .seq (.ifLtN_false (by rw [h85, h11]; exact hlt) e₁) e, by omega, hm, hr⟩
+    obtain ⟨c', k, e, hk, hm, hr⟩ := fin _ 3 e₁.wb_right (by grind)
+      (by config_omega) (by config_omega) rfl (fun q hq => by simp [upd, hq]) le_rfl
+    exact ⟨c', _, .seq (.ifLtN_false (by omega) e₁) e, by omega, hm, hr⟩
 
 theorem posC_exec (c : Config) (hw : WordsBounded W c) {j A Pb : ℕ} (h70 : c.nreg 90070 = j)
     (h11 : c.nreg 90011 = A) (h19 : c.nreg 90019 = 1) (h40 : c.nreg 90040 = Pb)
@@ -156,21 +140,19 @@ theorem posC_exec (c : Config) (hw : WordsBounded W c) {j A Pb : ℕ} (h70 : c.n
         k₁ + k ≤ 5 ∧ c'.nmem = upd c.nmem (Pb + j) (if 0 < j then j - 1 else A - 1) ∧
         (∀ q, q ≠ 90072 → q ≠ 90085 → c'.nreg q = c.nreg q) := by
     intro c₁ k₁ hw₁ v85 v70 v40 vm vr hk₁
-    exec_block
-    · rw [v40, v70]; omega
-    · refine ⟨by omega, ?_, fun q a1 a2 => by simp [upd, a1, vr q a2]⟩
-      config_simp; rw [v40, v70, v85, vm]
+    exec_block_auto
+    · simp_all
   by_cases hj : j < 1
   · have e₁ := Exec.subN (P := P) hw 90085 90011 90019
     obtain ⟨c', k, e, hk, hm, hr⟩ := fin _ 2 e₁.wb_right
-      (by simp [upd, h11, h19, show ¬ 0 < j by omega]) (by simp [upd, h70]) (by simp [upd, h40])
+      (by grind) (by config_omega) (by config_omega)
       rfl (fun q hq => by simp [upd, hq]) (by omega)
-    exact ⟨c', _, .seq (.ifLtN_true (by rw [h70, h19]; exact hj) e₁) e, by omega, hm, hr⟩
+    exact ⟨c', _, .seq (.ifLtN_true (by omega) e₁) e, by omega, hm, hr⟩
   · have e₁ := Exec.subN (P := P) hw 90085 90070 90019
     obtain ⟨c', k, e, hk, hm, hr⟩ := fin _ 3 e₁.wb_right
-      (by simp [upd, h70, h19, show 0 < j by omega]) (by simp [upd, h70]) (by simp [upd, h40])
+      (by grind) (by config_omega) (by config_omega)
       rfl (fun q hq => by simp [upd, hq]) le_rfl
-    exact ⟨c', _, .seq (.ifLtN_false (by rw [h70, h19]; exact hj) e₁) e, by omega, hm, hr⟩
+    exact ⟨c', _, .seq (.ifLtN_false (by omega) e₁) e, by omega, hm, hr⟩
 
 theorem posD_exec (c : Config) (hw : WordsBounded W c) {j SB AB : ℕ} (h70 : c.nreg 90070 = j)
     (h17 : c.nreg 90017 = SB) (h15 : c.nreg 90015 = AB) (h19 : c.nreg 90019 = 1)
@@ -181,11 +163,7 @@ theorem posD_exec (c : Config) (hw : WordsBounded W c) {j SB AB : ℕ} (h70 : c.
       (∀ q, q ≠ 90074 → q ≠ 90086 → q ≠ 90087 → q ≠ 90110 → q ≠ 90111 →
         c'.nreg q = c.nreg q) := by
   unfold posD
-  exec_block
-  all_goals try (config_simp; simp only [h70, h17, h15, h19]; omega)
-  refine ⟨rfl, ?_, ?_, rfl, fun q a1 a2 a3 a4 a5 => by
-    config_simp; simp [upd, a1, a2, a3, a4, a5]⟩ <;> config_simp <;>
-    simp only [h70, h17, h15, h19] <;> ring_nf
+  exec_block_grind
 
 theorem posE_exec (c : Config) (hw : WordsBounded W c) {j kind e Gb : ℕ}
     (h70 : c.nreg 90070 = j) (h23 : c.nreg 90023 = kind) (h19 : c.nreg 90019 = 1)
@@ -202,33 +180,27 @@ theorem posE_exec (c : Config) (hw : WordsBounded W c) {j kind e Gb : ℕ}
         k₁ + k ≤ 5 ∧ c'.nmem = upd c.nmem (Gb + j) (bB (decide (kind = 0)) e) ∧
         (∀ q, q ≠ 90072 → q ≠ 90088 → c'.nreg q = c.nreg q) := by
     intro c₁ k₁ hw₁ v88 v70 v41 vm vr hk₁
-    exec_block
-    · rw [v41, v70]; omega
-    · refine ⟨by omega, ?_, fun q a1 a2 => by simp [upd, a1, vr q a2]⟩
-      config_simp; rw [v41, v70, v88, vm]
+    exec_block_auto
+    · simp_all
   by_cases hk : kind < 1
   · have e₁ := Exec.subN (P := P) hw 90088 90110 90089
     obtain ⟨c', k, e', hk', hm, hr⟩ := fin _ 2 e₁.wb_right
-      (by simp [upd, h110, h89, bB, show kind = 0 by omega]) (by simp [upd, h70])
-      (by simp [upd, h41]) rfl (fun q hq => by simp [upd, hq]) (by omega)
-    exact ⟨c', _, .seq (.ifLtN_true (by rw [h23, h19]; exact hk) e₁) e', by omega, hm, hr⟩
+      (by simp [upd, h110, h89, bB, show kind = 0 by omega]) (by config_omega)
+      (by config_omega) rfl (fun q hq => by simp [upd, hq]) (by omega)
+    exact ⟨c', _, .seq (.ifLtN_true (by omega) e₁) e', by omega, hm, hr⟩
   · have e₁ := Exec.copyN (P := P) hw 90088 90110
     obtain ⟨c', k, e', hk', hm, hr⟩ := fin _ 3 e₁.wb_right
-      (by simp [upd, h110, bB, show kind ≠ 0 by omega]) (by simp [upd, h70])
-      (by simp [upd, h41]) rfl (fun q hq => by simp [upd, hq]) le_rfl
-    exact ⟨c', _, .seq (.ifLtN_false (by rw [h23, h19]; exact hk) e₁) e', by omega, hm, hr⟩
+      (by simp [upd, h110, bB, show kind ≠ 0 by omega]) (by config_omega)
+      (by config_omega) rfl (fun q hq => by simp [upd, hq]) le_rfl
+    exact ⟨c', _, .seq (.ifLtN_false (by omega) e₁) e', by omega, hm, hr⟩
 
 theorem posF_exec (c : Config) (hw : WordsBounded W c) {j Zb : ℕ} (h70 : c.nreg 90070 = j)
     (h42 : c.nreg 90042 = Zb) (h19 : c.nreg 90019 = 1) (hb : Zb + j + 1 ≤ W) :
     ∃ c' k, Exec P W posF c c' k ∧ k = 3 ∧ c'.nmem = upd c.nmem (Zb + j) (c.nreg 90112) ∧
       c'.nreg 90070 = j + 1 ∧ (∀ q, q ≠ 90072 → q ≠ 90070 → c'.nreg q = c.nreg q) := by
   unfold posF
-  exec_block
-  · rw [h42, h70]; omega
-  · config_simp; rw [h70, h19]; omega
-  · refine ⟨rfl, ?_, ?_, fun q a1 a2 => by simp [upd, a1, a2]⟩ <;> config_simp
-    · rw [h42, h70]
-    · rw [h70, h19]
+  exec_block_auto
+  · simp_all
 
 end stages
 
@@ -271,7 +243,6 @@ structure PosEnv (P : Polygon) (W A MD SB AB : ℕ) (d : Dm) (M : Model) (edge h
   edge_lt : ∀ u, u < A → edge u < M.W.n
   hgt_le : ∀ u, u < A → hgt u ≤ P.n
 
-set_option maxHeartbeats 2000000 in
 theorem posBody_exec {P : Polygon} {W A MD SB AB : ℕ} {d : Dm} {M : Model} {edge hgt : ℕ → ℕ}
     {c₀ c : Config} (hE : PosEnv P W A MD SB AB d M edge hgt c₀)
     (hI : PosI W A (c₀.nmem MD) d M (Qof P) edge hgt c₀ c) (ht : c.nreg 90070 < A) :
@@ -282,7 +253,7 @@ theorem posBody_exec {P : Polygon} {W A MD SB AB : ℕ} {d : Dm} {M : Model} {ed
   have hbW := hE.bW
   have hAd := hE.hA
   generalize hjj : c.nreg 90070 = j at ht hle hcnt hnxt hprv heg hpz
-  have hB : Bases c d := hE.bases.frame fun q a1 a2 => hr q (by simp [Bpos, Binit, Bpz, NFLoc.Bdir]; omega)
+  have hB := hE.bases.frame fun q a1 a2 => hr q (by simp [Bpos, Binit, Bpz, NFLoc.Bdir]; omega)
   have c19 : c.nreg 90019 = 1 := by rw [hr _ (by decide), hE.h19]
   have c11 : c.nreg 90011 = A := by rw [hr _ (by decide), hE.h11]
   have c15 : c.nreg 90015 = AB := by rw [hr _ (by decide), hE.h15]
@@ -292,16 +263,16 @@ theorem posBody_exec {P : Polygon} {W A MD SB AB : ℕ} {d : Dm} {M : Model} {ed
   obtain ⟨a1, a2, a3, a4⟩ := hE.arcs j ht
   have mSB : c.nmem (SB + j) = c₀.nmem (SB + j) := hm _ (by left; omega)
   -- A: cnt
-  obtain ⟨c₁, k₁, e₁, hk₁, m₁, v85, r₁⟩ := posA_exec (P := P) c hw hjj hB.bCnt c19 (by omega)
+  obtain ⟨c₁, k₁, e₁, hk₁, m₁, v85, r₁⟩ := posA_exec c hw hjj hB.bCnt c19 (by omega)
   -- B: nxt
-  obtain ⟨c₂, k₂, e₂, hk₂, m₂, r₂⟩ := posB_exec (P := P) (A := A) c₁ e₁.wb_right
+  obtain ⟨c₂, k₂, e₂, hk₂, m₂, r₂⟩ := posB_exec (A := A) c₁ e₁.wb_right
     (by rw [r₁ _ (by decide) (by decide) (by decide), hjj]) v85
     (by rw [r₁ _ (by decide) (by decide) (by decide), c11])
     (by rw [r₁ _ (by decide) (by decide) (by decide), hB.bNxt]) (by omega)
   -- C: prv
   have g₂ : ∀ q, q ≠ 90072 → q ≠ 90073 → q ≠ 90085 → c₂.nreg q = c.nreg q := fun q b1 b2 b3 => by
     rw [r₂ q b1 b3, r₁ q b1 b2 b3]
-  obtain ⟨c₃, k₃, e₃, hk₃, m₃, r₃⟩ := posC_exec (P := P) (A := A) c₂ e₂.wb_right
+  obtain ⟨c₃, k₃, e₃, hk₃, m₃, r₃⟩ := posC_exec (A := A) c₂ e₂.wb_right
     (by rw [g₂ _ (by decide) (by decide) (by decide), hjj])
     (by rw [g₂ _ (by decide) (by decide) (by decide), c11])
     (by rw [g₂ _ (by decide) (by decide) (by decide), c19])
@@ -315,18 +286,18 @@ theorem posBody_exec {P : Polygon} {W A MD SB AB : ℕ} {d : Dm} {M : Model} {ed
   have n₃' : ∀ a, a < d.b0 → c₃.nmem a = c₀.nmem a := fun a ha => by
     rw [m₃, m₂, m₁, Machine.upd_other _ _ _ (by omega), Machine.upd_other _ _ _ (by omega),
       Machine.upd_other _ _ _ (by omega), hm _ (by left; omega)]
-  obtain ⟨c₄, k₄, e₄, hk₄, v110, v111, m₄, r₄⟩ := posD_exec (P := P) c₃ e₃.wb_right
+  obtain ⟨c₄, k₄, e₄, hk₄, v110, v111, m₄, r₄⟩ := posD_exec c₃ e₃.wb_right
     (by rw [g₃ _ (by decide) (by decide) (by decide), hjj])
     (by rw [g₃ _ (by decide) (by decide) (by decide), c17])
     (by rw [g₃ _ (by decide) (by decide) (by decide), c15])
-    (by rw [g₃ _ (by decide) (by decide) (by decide), c19]) (by omega) (by rw [n₃]; omega)
+    (by rw [g₃ _ (by decide) (by decide) (by decide), c19]) (by omega) (by omega)
   rw [n₃, n₃' _ (by omega), a3] at v110
   rw [n₃, n₃' _ (by omega), a4] at v111
   have g₄ : ∀ q, q < 90110 → q ≠ 90072 → q ≠ 90073 → q ≠ 90085 → q ≠ 90074 → q ≠ 90086 →
       q ≠ 90087 → c₄.nreg q = c.nreg q := fun q b0 b1 b2 b3 b4 b5 b6 => by
     rw [r₄ q b4 b5 b6 (by omega) (by omega), g₃ q b1 b2 b3]
   -- E: eg
-  obtain ⟨c₅, k₅, e₅, hk₅, m₅, r₅⟩ := posE_exec (P := P) (kind := c₀.nmem MD) c₄ e₄.wb_right
+  obtain ⟨c₅, k₅, e₅, hk₅, m₅, r₅⟩ := posE_exec (kind := c₀.nmem MD) c₄ e₄.wb_right
     (by rw [g₄ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (by decide), hjj])
     (by rw [g₄ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
@@ -340,13 +311,13 @@ theorem posBody_exec {P : Polygon} {W A MD SB AB : ℕ} {d : Dm} {M : Model} {ed
   -- the pz bit
   have hmem5 : ∀ a, a < d.b0 → c₅.nmem a = c₀.nmem a := fun a ha => by
     rw [m₅, Machine.upd_other _ _ _ (by omega), m₄, n₃' a ha]
-  obtain ⟨hdesc, hwf⟩ := desc_agree' hE.wf hE.desc (fun a ha => hmem5 a ha)
+  obtain ⟨hdesc, hwf⟩ := desc_agree' hE.wf hE.desc hmem5
   obtain ⟨hDW, hCW⟩ := NFLoc.locChainWF_of hwf (by omega) hE.hW
   have hW3 : P.n + 3 ≤ W := by have := hE.hW; unfold hostWords at this; omega
   have g₅ : ∀ q, q < 90110 → q ≠ 90072 → q ≠ 90073 → q ≠ 90085 → q ≠ 90074 → q ≠ 90086 →
       q ≠ 90087 → q ≠ 90088 → c₅.nreg q = c.nreg q := fun q b0 b1 b2 b3 b4 b5 b6 b7 => by
     rw [r₅ q b1 b7, g₄ q b0 b1 b2 b3 b4 b5 b6]
-  obtain ⟨c₆, k₆, e₆, hk₆, F₆, p1, p2⟩ := pz_exec (P := P) (M := M) hE.hG hW3 c₅ e₅.wb_right
+  obtain ⟨c₆, k₆, e₆, hk₆, F₆, p1, p2⟩ := pz_exec (M := M) hE.hG hW3 c₅ e₅.wb_right
     (MD := MD) (e := edge j) (h := hgt j)
     (by rw [g₅ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (by decide) (by decide), c50]) hdesc
@@ -358,7 +329,7 @@ theorem posBody_exec {P : Polygon} {W A MD SB AB : ℕ} {d : Dm} {M : Model} {ed
     (by rw [r₅ _ (by decide) (by decide), v111]) (hE.edge_lt j ht) (hE.hgt_le j ht) hDW hCW
   have g₆ : ∀ q, Bpz q = false → c₆.nreg q = c₅.nreg q := F₆.1
   -- F: pz and the counter
-  obtain ⟨c₇, k₇, e₇, hk₇, m₇, v70, r₇⟩ := posF_exec (P := P) c₆ e₆.wb_right (j := j)
+  obtain ⟨c₇, k₇, e₇, hk₇, m₇, v70, r₇⟩ := posF_exec c₆ e₆.wb_right (j := j)
     (by rw [g₆ _ (by decide), g₅ _ (by decide) (by decide) (by decide) (by decide) (by decide)
       (by decide) (by decide) (by decide), hjj])
     (by rw [g₆ _ (by decide), g₅ _ (by decide) (by decide) (by decide) (by decide) (by decide)
@@ -376,14 +347,14 @@ theorem posBody_exec {P : Polygon} {W A MD SB AB : ℕ} {d : Dm} {M : Model} {ed
       fun u hu => ?_, fun u hu => ?_, fun a ha => ?_⟩, by omega, by rw [v70]⟩
   · rw [r₇ _ (by decide) (by decide), g₆ _ (by decide), g₅ _ (by decide) (by decide) (by decide)
       (by decide) (by decide) (by decide) (by decide) (by decide), h89]
-  · simp only [Bpos, Bool.or_eq_false_iff] at hq
+  · simp [Bpos] at hq
     have hq1 := hq.1
-    simp only [Binit, decide_eq_false_iff_not] at hq1
+    simp [Binit] at hq1
     rw [r₇ q (by omega) (by omega), g₆ q hq.2, r₅ q (by omega) (by omega)]
     have hq2 := hq.2
-    simp only [Bpz, NFLoc.Bdir, Bool.or_eq_false_iff, decide_eq_false_iff_not] at hq2
+    simp [Bpz, NFLoc.Bdir] at hq2
     rw [r₄ q (by omega) (by omega) (by omega) (by omega) (by omega), g₃ q (by omega) (by omega)
-      (by omega), hr q (by simp only [Bpos, Bool.or_eq_false_iff]; exact hq)]
+      (by omega), hr q (by simp [Bpos]; exact hq)]
   · rw [v70] at hu
     rw [M7]
     by_cases huj : u = j
@@ -430,7 +401,7 @@ theorem posBody_exec {P : Polygon} {W A MD SB AB : ℕ} {d : Dm} {M : Model} {ed
     rw [M7]
     by_cases huj : u = j
     · subst huj
-      simp only [Machine.upd_same]
+      simp
       exact ⟨p1, p2⟩
     · rw [Machine.upd_other _ _ _ (by omega), Machine.upd_other _ _ _ (by omega),
         Machine.upd_other _ _ _ (by omega), Machine.upd_other _ _ _ (by omega),
@@ -457,22 +428,20 @@ theorem posLoop_exec {P : Polygon} {W A MD SB AB : ℕ} {d : Dm} {M : Model} {ed
   obtain ⟨c₁, k₁, e₁, hk₁, q, q0⟩ : ∃ c₁ k₁, Exec P W (block [.constN 90070 0,
       .constN 90089 6]) c₀ c₁ k₁ ∧ k₁ = 2 ∧
       PosI W A (c₀.nmem MD) d M (Qof P) edge hgt c₀ c₁ ∧ c₁.nreg 90070 = 0 := by
-    exec_block
-    · omega
-    · omega
+    exec_block_auto
     · refine ⟨rfl, ⟨by assumption, ?_, ?_, fun r hr => ?_, fun u hu => ?_, fun u hu => ?_,
         fun u hu => ?_, fun u hu => ?_, fun u hu => ?_, fun a _ => rfl⟩, ?_⟩
-      · config_simp; omega
+      · config_omega
       · config_simp
-      · simp only [Bpos, Binit, Bool.or_eq_false_iff, decide_eq_false_iff_not] at hr
-        config_simp; simp only [upd]; split_ifs <;> first | rfl | omega
+      · simp [Bpos, Binit] at hr
+        config_simp; simp [upd]; split_ifs <;> first | rfl | omega
       all_goals first | (simp [upd] at hu) | config_simp
-  obtain ⟨c', k, e, I', hx, hk⟩ := Exec.whileLtN_bounded (P := P) (a := 90070) (b := 90011)
+  obtain ⟨c', k, e, I', hx, hk⟩ := Exec.whileLtN_bounded (a := 90070) (b := 90011)
     (body := posBody) (PosI W A (c₀.nmem MD) d M (Qof P) edge hgt c₀)
     (fun c => A - c.nreg 90070) 6050 (fun _ h => h.wb)
     (fun c I ht => by
       have t : c.nreg 90070 < A := by rw [I.regs 90011 (by decide), hE.h11] at ht; exact ht
-      obtain ⟨c', k, e, I', hk, hi⟩ := posBody_exec (P := P) hE I t
+      obtain ⟨c', k, e, I', hk, hi⟩ := posBody_exec hE I t
       exact ⟨c', k, e, I', hk, by omega⟩) q
   have hK' : c'.nreg 90070 = A := by
     rw [I'.regs 90011 (by decide), hE.h11] at hx; have := I'.j_le; omega

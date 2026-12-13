@@ -72,7 +72,7 @@ theorem chain_mono {K : WPos → ℝ} {ps : List Pc} {sa ea : WPos} (hne : ps �
       unfold sideInArc at hti
       rw [ite_eq_left a2] at hti
       rw [← hc i hi]
-      exact ⟨by linarith [hti.1], hti.2⟩
+      grind
   intro i hi
   obtain ⟨a1, a2⟩ := hs i hi
   by_cases hlast : i + 1 < ps.length
@@ -80,10 +80,7 @@ theorem chain_mono {K : WPos → ℝ} {ps : List Pc} {sa ea : WPos} (hne : ps �
     unfold sideInArc at hti
     rw [ite_eq_left a2] at hti
     exact ⟨a1, hti.1, hti.2.le⟩
-  · have : i = ps.length - 1 := by omega
-    subst this
-    rw [hl]
-    exact ⟨a1, a2, le_rfl⟩
+  · grind
 
 /-! ## Pieces in memory -/
 
@@ -118,12 +115,7 @@ theorem chainDesc_uniq {m : ℕ → ℕ} {B : ℕ} {Q : Polygon} {H : Host} {C C
   obtain ⟨-, h2', h3', h4', -⟩ := h'
   obtain ⟨P, s, m, a, b⟩ := C
   obtain ⟨P', s', m', a', b'⟩ := C'
-  simp only at h2 h2' h3 h3' h4 h4'
-  subst h2 h2'
-  have e1 : s = s' := h3.symm.trans h3'
-  have e2 : m = m' := h4.symm.trans h4'
-  subst e1 e2
-  rfl
+  simp_all
 
 /-- **The facts of a piece survive** memory changes at or above their bound. -/
 theorem PcV.keep {P : Polygon} {M : Model} {m m' : ℕ → ℕ} {E E' Hγ : ℕ} {pc : Pc}
@@ -139,11 +131,11 @@ theorem PcV.keep {P : Polygon} {M : Model} {m m' : ℕ → ℕ} {E E' Hγ : ℕ}
   refine ⟨?_, Hs, Cα, N, hCD', (hNF.transport he).mono hE, hrest⟩
   refine ⟨by omega, fun H' C' hC' => ?_⟩
   have hb : m' pc.entry = m pc.entry := he _ (by omega)
-  have hH : H' = Hs := NFLoc.hostAt_unique hC'.1 hCD'.1
+  have hH := NFLoc.hostAt_unique hC'.1 hCD'.1
   subst hH
-  have hC : C' = Cα := chainDesc_uniq hC' hCD'
+  have hC := chainDesc_uniq hC' hCD'
   subst hC
-  exact ⟨hlen, hHwf, by rw [hb]; omega, hs⟩
+  grind
 
 /-- **A chain piece inside the stretch, translated, is a piece of the interior walk.** -/
 theorem pcV_tr {P : Polygon} {C : Chain} {u₀ g₀ ℓ : ℕ} (S : Stretch (Qof P) C u₀ g₀ ℓ)
@@ -154,8 +146,8 @@ theorem pcV_tr {P : Polygon} {C : Chain} {u₀ g₀ ℓ : ℕ} (S : Stretch (Qof
     PcV P (interiorModel (Qof P)) m E Hγ (trPc (Qof P).n u₀ g₀ pc) := by
   have hQ : (Qof P).n = P.n := qn'
   obtain ⟨sP, eP, sE, eE, hk, h0, h1⟩ := hv
-  have sP' : ProperPos (chainModel C) (Qof P) (Qof P).n pc.s := by rw [hQ]; exact sP
-  have eP' : ProperPos (chainModel C) (Qof P) (Qof P).n pc.e := by rw [hQ]; exact eP
+  have sP' : ProperPos (chainModel C) (Qof P) (Qof P).n pc.s := by rwa [hQ]
+  have eP' : ProperPos (chainModel C) (Qof P) (Qof P).n pc.e := by rwa [hQ]
   have hs1 : (chainModel C).key (Qof P) pc.s ≤ g₀ + ℓ := hse.le.trans he1
   have he0 : (g₀ : ℝ) ≤ (chainModel C).key (Qof P) pc.e := hs0.trans hse.le
   obtain ⟨-, sPI, sEI, -⟩ := trP_spec S sP' hs0 hs1
@@ -222,7 +214,7 @@ theorem slot_kpath {Q : Polygon} {C : Chain} {u₀ g₀ ℓ : ℕ} (S : Stretch 
     (fun i => (e₁ : ℝ) + off - g₀ + (chainModel C).key Q (ps.getD i pc0).e) hne'
     (fun i hi => by
       rw [hlen] at hi
-      have hgi : ps.getD i pc0 = ps[i]'hi := by simp [List.getD, hi]
+      have hgi : ps.getD i pc0 = ps[i]'hi := by simp_all
       simp only [List.getElem_map, hgi]
       obtain ⟨m1, m2, m3⟩ := hmono i hi
       have hp := hpp _ (List.getElem_mem hi)
@@ -230,16 +222,11 @@ theorem slot_kpath {Q : Polygon} {C : Chain} {u₀ g₀ ℓ : ℕ} (S : Stretch 
         trP_cong S hu₀ hp.2 (hsa.trans (m1.trans m2.le)) (m3.trans hea), by linarith⟩)
     (fun i hi => by
       rw [hlen] at hi
-      have hgi : ps.getD i pc0 = ps[i]'(by omega) := by simp [List.getD, show i < ps.length by omega]
-      have hgi' : ps.getD (i + 1) pc0 = ps[i + 1]'hi := by simp [List.getD, hi]
+      have hgi : ps.getD i pc0 = ps[i]'(by omega) := by grind
+      have hgi' : ps.getD (i + 1) pc0 = ps[i + 1]'hi := by simp_all
       simp only [hgi, hgi', hc i hi])
-  have hg0 : ps.getD 0 pc0 = ps[0]'(List.length_pos_iff.2 hne) := by
-    simp [List.getD, List.length_pos_iff.2 hne]
-  have hgl : ps.getD (ps.length - 1) pc0 = ps[ps.length - 1]'(by
-      have := List.length_pos_iff.2 hne; omega) := by
-    simp [List.getD, show ps.length - 1 < ps.length by have := List.length_pos_iff.2 hne; omega]
-  simp only [hlen, hg0, hgl, h0, hl] at key
-  exact key
+  have hg0 : ps.getD 0 pc0 = ps[0]'(List.length_pos_iff.2 hne) := by grind
+  grind
 
 end
 

@@ -72,7 +72,7 @@ theorem oSym_spec (hD : DistinctHeights Q) (hn : 3 ≤ Q.n) {o : Origin}
   | sym p =>
     refine ⟨hol, rfl, ?_⟩
     rcases hof with ⟨q, hq⟩ | ⟨hin, -⟩
-    · exact absurd hq (by simp)
+    · simp_all
     · exact hbd hin
   | walk x =>
     obtain ⟨e, h⟩ := x
@@ -87,7 +87,7 @@ theorem oSym_spec (hD : DistinctHeights Q) (hn : 3 ≤ Q.n) {o : Origin}
         Jordan.abs_snd_vtx_le_coordBound Q (iv_lt he)⟩
     | succ h =>
       rcases hof with ⟨q, hq⟩ | ⟨hin, hpp⟩
-      · exact absurd hq (by simp)
+      · simp_all
       have hpp' := hpp ⟨e, h + 1⟩ rfl
       have hh : h < Q.n := by have := hpp'.2.2; simp only at this; omega
       have hnh : ((interiorModel Q).wa e).2 ≠ ((interiorModel Q).wb e).2 := by
@@ -104,7 +104,7 @@ theorem oSym_spec (hD : DistinctHeights Q) (hn : 3 ≤ Q.n) {o : Origin}
           · rw [Nat.mod_eq_of_lt h3] at hc; omega
           · rw [h3, Nat.mod_self] at hc; omega
       have hok : HostEdgeOK Q.n (.vtx (iv Q e)) (.vtx (iv Q ((e + 1) % Q.n))) := by
-        simp only [HostEdgeOK, iv]
+        simp [HostEdgeOK, iv]
         split_ifs
         · left; rfl
         · right
@@ -139,11 +139,7 @@ theorem ivF_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c)
 
 /-- `ivV` is `iv` for the orientation bit of `Q`. -/
 theorem ivV_eq {b : ℕ} (hb : b = 1 ↔ Mountain.LeftInside Q) (hb1 : b ≤ 1) (p : ℕ) :
-    ivV b (Q.n - 1) p = iv Q p := by
-  unfold ivV iv
-  by_cases hL : Mountain.LeftInside Q
-  · rw [ite_eq_left hL, ite_eq_right (by have := hb.2 hL; omega)]
-  · rw [ite_eq_right hL, ite_eq_left (by by_contra h; exact hL (hb.1 (by omega)))]
+    ivV b (Q.n - 1) p = iv Q p := by grind [ivV, iv]
 
 /-- `170096 := iEdge 170095` (the walk edge carrying an edge of `Q`). -/
 def iEdgeF : Stmt :=
@@ -167,33 +163,18 @@ theorem iEdgeF_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c)
   by_cases h : c.nreg 170014 < c.nreg 170011
   · refine spec_ifLtN_true h ?_
     refine spec_seq ?_
-    exec_block
-    · config_simp; omega
+    exec_block_auto
     by_cases h2 : c.nreg 170095 + 1 < P.n
-    · refine spec_ifLtN_true (by config_simp; omega) ?_
-      exec_block
-      refine ⟨by omega, ?_, fun r h1 h2 => ?_, rfl, rfl, rfl, rfl⟩
-      · config_simp; rw [ite_eq_left (by omega), ite_eq_left h2, h19, h11]
-      · simp only [Config.nreg_mk, upd]; split_ifs <;> first | rfl | omega
-    · refine spec_ifLtN_false (by config_simp; omega) ?_
-      exec_block
-      refine ⟨by omega, ?_, fun r h1 h2 => ?_, rfl, rfl, rfl, rfl⟩
-      · config_simp; rw [ite_eq_left (by omega), ite_eq_right h2, h19]
-      · simp only [Config.nreg_mk, upd]; split_ifs <;> first | rfl | omega
+    · refine spec_ifLtN_true (by config_omega) ?_
+      exec_block_grind
+    · refine spec_ifLtN_false (by config_omega) ?_
+      exec_block_grind
   · refine spec_ifLtN_false h ?_
-    exec_block
-    refine ⟨by omega, ?_, fun r h1 h2 => ?_, rfl, rfl, rfl, rfl⟩
-    · config_simp; rw [ite_eq_right (by omega)]
-    · simp only [Config.nreg_mk, upd]; split_ifs <;> first | rfl | omega
+    exec_block_grind
 
 /-- `iEdgeV` is `iEdge` for the orientation bit of `Q`. -/
 theorem iEdgeV_eq {b : ℕ} (hb : b = 1 ↔ Mountain.LeftInside Q) (hb1 : b ≤ 1) (p : ℕ) :
-    iEdgeV b Q.n p = iEdge Q p := by
-  unfold iEdgeV iEdge
-  by_cases hL : Mountain.LeftInside Q
-  · rw [ite_eq_left hL, ite_eq_right (by have := hb.2 hL; omega)]
-  · rw [ite_eq_right hL, ite_eq_left (by by_contra h; exact hL (hb.1 (by omega)))]
-    split_ifs <;> omega
+    iEdgeV b Q.n p = iEdge Q p := by grind [iEdgeV, iEdge]
 
 /-! ## The static environment -/
 
@@ -221,14 +202,10 @@ structure Stat where
 theorem hostAt_whole {m : ℕ → ℕ} {A n : ℕ} (h0 : m A = 1) (h1 : m (A + 1) = 0) (h2 : m (A + 2) = 0)
     (h3 : m (A + 3) = n - 1) : HostAt m A (Host.whole n) := by
   refine ⟨by simp [Host.whole, h0], fun i hi => ?_⟩
-  simp only [Host.whole, List.length_cons, List.length_nil] at hi
+  simp [Host.whole] at hi
   obtain rfl : i = 0 := by omega
-  simp only [Host.whole, List.getD_cons_zero]
-  exact ⟨by simpa using h1, by simpa using h2, by simpa using h3⟩
-
-/-- **The static environment** of the adapter at `c`: the saved inputs and constants in band
-`17`, the symbolic origin, the entry memory below `A₀`, the host record at `A₀`, the grade
-table and the weight bound. -/
+  simp [Host.whole, List.getD_cons_zero]
+  simp_all
 structure SEnv (P : Polygon) (W : ℕ) (O : OracleIface) (s : Stat) (c : Config) : Prop where
   good : GoodEnv P
   hW : hostWords P.n ≤ W
@@ -268,7 +245,7 @@ the memory below the allocator, and does not lower the allocator. -/
 theorem keep (h : SEnv P W O s c) (hr : ∀ r, 170000 ≤ r → r < 170030 → c'.nreg r = c.nreg r)
     (hm : ∀ a, a < c.nreg ALLOC → c'.nmem a = c.nmem a) (ha : c.nreg ALLOC ≤ c'.nreg ALLOC) :
     SEnv P W O s c' := by
-  have k : ∀ r, 170000 ≤ r → r < 170030 → c'.nreg r = c.nreg r := hr
+  have k := hr
   have hal := h.alloc
   refine ⟨h.good, h.hW, (k _ (by omega) (by omega)).trans h.r1, (k _ (by omega) (by omega)).trans h.r2,
     (k _ (by omega) (by omega)).trans h.r3, (k _ (by omega) (by omega)).trans h.r4,
@@ -345,54 +322,52 @@ theorem originI_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c
     exec_block
     refine ⟨by omega, ?_, fun r hr => ?_, rfl, rfl, rfl, rfl⟩
     · refine NFLoc.symPtIn_copy ho (by config_simp) (by config_simp) (by config_simp)
-    · unfold BorgR at hr; simp only [Config.nreg_mk, upd]; split_ifs <;> first | rfl | omega
+    · grind [BorgR]
   | walk x =>
     obtain ⟨e, hh⟩ := x
     obtain ⟨k2, k6, k7⟩ := ho
     have k6' : c.nreg 170006 = e := k6
     have k7' : c.nreg 170007 = hh := k7
-    have hk : ¬ c.nreg 170005 < c.nreg 170018 := by rw [k2, h18]; omega
+    have hk : ¬ c.nreg 170005 < c.nreg 170018 := by omega
     refine spec_ifLtN_false hk ?_
     have he : e < P.n := by have := hol.1; rw [mi_n, hQ] at this; exact this
     have hhn : hh ≤ P.n := hol.2
     cases hh with
     | zero =>
-      refine spec_ifLtN_false (by rw [h12, k7']; omega) ?_
+      refine spec_ifLtN_false (by omega) ?_
       refine spec_seq ?_
       exec_block
       all_goals first | omega | skip
       refine spec_seq ?_
-      obtain ⟨c₁, k₁, e₁, hk₁, rfl⟩ := ivF_exec (P := P) _ ‹_› (by config_simp; exact h11)
+      obtain ⟨c₁, k₁, e₁, hk₁, rfl⟩ := ivF_exec (P := P) _ ‹_› (by config_omega)
       refine ⟨_, _, e₁, ?_⟩
       have w₁ := e₁.wb_right
       exec_block
       refine ⟨by omega, ⟨by config_simp, ?_⟩, fun r hr => ?_, rfl, rfl, rfl, rfl⟩
-      · config_simp
-        rw [k6', hvv e]
-      · unfold BorgR at hr; simp only [Config.nreg_mk, upd]; split_ifs <;> first | rfl | omega
+      · simp_all
+      · grind [BorgR]
     | succ h =>
-      refine spec_ifLtN_true (by rw [h12, k7']; omega) ?_
+      refine spec_ifLtN_true (by omega) ?_
       refine spec_seq ?_
       exec_block
       all_goals first | omega | skip
       refine spec_seq ?_
       obtain ⟨c₁, k₁, e₁, hk₁, q96, q, qm, qr, qrm, qo⟩ := iEdgeF_exec (P := P) _ ‹_›
-        (by config_simp; exact h11) (by config_simp; exact h10) (by config_simp; exact h19)
-        (by config_simp; rw [k6']; omega)
+        (by config_omega) (by config_omega) (by config_omega)
+        (by config_omega)
       refine ⟨_, _, e₁, ?_⟩
       have w₁ := e₁.wb_right
       exec_block
       refine ⟨by omega, ⟨?_, ?_, ?_⟩, fun r hr => ?_, by rw [qm], by rw [qr], by rw [qrm],
         by rw [qo]⟩
-      · config_simp; rw [q _ (by omega) (by omega)]; try config_simp
-      · config_simp; rw [q96]; config_simp; rw [k6', hev]
-      · config_simp; rw [q _ (by omega) (by omega)]; config_simp; rw [k7', h11]; try rfl
+      · simp_all
+      · simp_all
+      · simp_all
       · unfold BorgR at hr
-        simp only [Config.nreg_mk, upd]
+        simp [Config.nreg_mk, upd]
         split_ifs with h1
         · omega
-        · rw [q r (by omega) (by omega)]; config_simp
-          simp only [upd]; split_ifs <;> first | rfl | omega
+        · simp_all
 
 /-! ## Conditional assignments -/
 

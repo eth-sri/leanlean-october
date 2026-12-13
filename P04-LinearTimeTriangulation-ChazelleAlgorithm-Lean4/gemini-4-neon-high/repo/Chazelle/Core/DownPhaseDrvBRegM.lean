@@ -38,13 +38,10 @@ theorem far_found {Q : Polygon} (hQ : Q.Simple) (hDH : DistinctHeights Q) {li : 
   obtain ⟨hf1, hf2, hf3⟩ := hb
   obtain ⟨hfw, hfo⟩ := farW_spec hQ hDH li hi hdir
   obtain ⟨q, hcq, -, hoq⟩ := far_cand hQ hDH hi (sgnD_cases d) hdir
-  have hq : q = qE li Q.n (farW li Q i d) :=
+  have hq :=
     openEdge_unique hQ hcq.1 (DownMath.qE_lt li hfw) hoq hfo
   subst hq
-  have hf : f = 1 := by
-    rcases (by omega : f = 0 ∨ f = 1) with h | h
-    · exact absurd hcq (hf3 h _ hES hfw)
-    · exact h
+  have hf : f = 1 := by grind
   obtain ⟨a1, a2, -, a4, a5⟩ := hf2 hf
   have ho := scan_min hQ hDH hi (sgnD_cases d) hdir hfw hES hfo a2 (by
     obtain ⟨a3⟩ : bq = qE li Q.n bw ∧ True := ⟨(hf2 hf).2.2.1, trivial⟩
@@ -75,12 +72,7 @@ variable {E : BEnv} (hE : BGood E)
 include hE
 
 omit hE in
-theorem getD_mem (_hE : BGood E) {l : List ℕ} {t : ℕ} (ht : t < l.length) : l.getD t 0 ∈ l := by
-  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem ht, Option.getD_some]
-  exact List.getElem_mem ht
-
-/-- **An emitted index**: a vertex `i`, an interior direction, and the far walk edge in one of
-the ranges of the region. -/
+theorem getD_mem (_hE : BGood E) {l : List ℕ} {t : ℕ} (ht : t < l.length) : l.getD t 0 ∈ l := by simp_all
 theorem far_ok {r : ℕ} (hr : r < E.K + 1) {k d : ℕ} (hkd : (k, d) ∈ emIdx E.Q (E.pts r)) :
     ∃ i, qvx E.Q ((E.pts r).getD k (.vtx 0)) = some i ∧ i < E.P.n ∧ d ≤ 1 ∧
       DirInterior E.Q i (sgnD d) ∧
@@ -92,10 +84,10 @@ theorem far_ok {r : ℕ} (hr : r < E.K + 1) {k d : ℕ} (hkd : (k, d) ∈ emIdx 
   refine ⟨i, hi, by rw [← hQn]; exact hin, hd, hdir, ?_⟩
   rcases Nat.eq_zero_or_pos E.K with hK | hK
   · refine Or.inl ⟨0, by unfold BEnv.nRg; rw [ite_eq_left hK]; omega, farW E.li E.Q i d, ?_, ?_⟩
-    · unfold BEnv.cntF; rw [ite_eq_left hK, ← hQn]; exact hfw
-    · unfold BEnv.stF; rw [ite_eq_left hK, Nat.zero_add, Nat.mod_eq_of_lt (by rw [← hQn]; exact hfw)]
+    · unfold BEnv.cntF; rwa [ite_eq_left hK, ← hQn]
+    · unfold BEnv.stF; rw [ite_eq_left hK, Nat.zero_add, Nat.mod_eq_of_lt (by linarith)]
   · have B := hE.ctx hK
-    have hr' : r < E.N.nRegions := by rw [hE.nRegions]; exact hr
+    have hr' : r < E.N.nRegions := by rwa [hE.nRegions]
     -- the record
     set x := recAt E.li E.Q (E.pts r) (k, d) with hx
     have hxm : x ∈ regList E.li E.Q (regPts E.li E.Q.n E.N r) := by
@@ -105,10 +97,10 @@ theorem far_ok {r : ℕ} (hr : r < E.K + 1) {k d : ℕ} (hkd : (k, d) ∈ emIdx 
     obtain ⟨hRo, hl⟩ := region_facts (B.rc hr') hE.hli
     obtain ⟨-, -, -, -, hpl, hpr, -⟩ := regList_sound hE.hQ hE.hDH hE.hli B.fam hRo hl hxm
     -- the far end
-    set y : WPos := if d = 0 then (recOf x).rpos else (recOf x).lpos with hy
+    set y := if d = 0 then (recOf x).rpos else (recOf x).lpos with hy
     have hye : y.edge = farW E.li E.Q i d := by
       rw [hy, hxv]; unfold vtrip; split_ifs <;> rfl
-    have hyp : ProperPos E.I E.Q E.Q.n y := by rw [hy]; split_ifs; exact hpr; exact hpl
+    have hyp : ProperPos E.I E.Q E.Q.n y := by grind
     obtain ⟨j, hjm, hj, hcl⟩ := ends_on_arcs B hr' hxm (y := y) (by
       rw [hy]; split_ifs; exact Or.inr rfl; exact Or.inl rfl)
     have hky : E.I.key E.Q y = (farW E.li E.Q i d : ℝ) + E.I.param E.Q y := by
@@ -116,10 +108,9 @@ theorem far_ok {r : ℕ} (hr : r < E.K + 1) {k d : ℕ} (hkd : (k, d) ∈ emIdx 
     rw [hky] at hcl
     obtain ⟨u, hu, hsu⟩ := closedArc_range B hj hfw hyp.1 hyp.2.1 hcl
     obtain ⟨t, ht, htj⟩ := List.mem_iff_getElem.1 hjm
-    have hg : (E.N.region r).arcs.getD t 0 = j := by
-      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem ht, Option.getD_some, htj]
+    have hg : (E.N.region r).arcs.getD t 0 = j := by simp_all
     refine Or.inl ⟨t, by unfold BEnv.nRg; rw [ite_eq_right (by omega)]; exact ht, u, ?_, ?_⟩
-    · unfold BEnv.cntF BEnv.arcR; rw [ite_eq_right (by omega), hg, ← hQn]; exact hu
+    · unfold BEnv.cntF BEnv.arcR; rwa [ite_eq_right (by omega), hg, ← hQn]
     · unfold BEnv.stF BEnv.arcR; rw [ite_eq_right (by omega), hg, ← hQn]; exact hsu.symm
 
 /-- The words of the descriptor agree. -/
@@ -131,7 +122,7 @@ theorem desc_m {m : ℕ → ℕ} (hm : ∀ a, a < E.B₂ → m a = E.m₀ a) :
   · rcases hE.hMD with ⟨h0, -⟩ | ⟨-, h2, h3⟩
     · omega
     · exact Or.inr ⟨by rw [hm _ (by omega)]; exact h1, by rw [hm _ (by omega)]; exact h2, h3⟩
-  · rw [hm _ (by omega)] at h0; omega
+  · grind
 
 /-- The handle words and the region records lie below `B₂`. -/
 theorem areas {r : ℕ} (hr : r < E.K + 1) :
@@ -145,7 +136,7 @@ theorem scan_ok (hK : 0 < E.K) {r : ℕ} (hr : r < E.K + 1) {x : ℕ × ℕ × �
     (hs : s < 2) :
     DrvD.ScanGood E.P E.W E.I E.N r (DrvD.endPos x s) m E.MD (E.m₀ (E.H + 4)) (E.LP r) := by
   have B := hE.ctx hK
-  have hr' : r < E.N.nRegions := by rw [hE.nRegions]; exact hr
+  have hr' : r < E.N.nRegions := by rwa [hE.nRegions]
   have hGM : GoodModel E.I := Or.inr ⟨E.Q, hE.hQ, rfl⟩
   obtain ⟨hRo, hl⟩ := region_facts (B.rc hr') hE.hli
   have hxm : x ∈ regList E.li E.Q (regPts E.li E.Q.n E.N r) := by
@@ -189,7 +180,6 @@ theorem arcs_le5 {r : ℕ} (hr : r < E.K + 1) : (E.N.region r).arcs.length ≤ 5
       rw [hE.hperm.length_eq, List.length_range]
     have hA := DrvD.arcs_length_le (M := E.I) (Q := E.Q) (L := E.L) (E := E.E) hlen
     rw [hreg]
-    show (BuildNF.regArcs E.I E.Q E.L E.E r).length ≤ 5
     unfold BuildNF.regArcs
     refine (List.length_filter_le _ _).trans ?_
     rw [List.length_range]
@@ -214,12 +204,11 @@ theorem arcs_pos {r : ℕ} (hr : r < E.K + 1) : 0 < (E.N.region r).arcs.length :
   · have hr0 : r = 0 := by omega
     subst hr0
     rw [DrvD.region_buildNF (M := E.I) (Q := E.Q) (L := E.L) (E := E.E) hr]
-    show 0 < (BuildNF.regArcs E.I E.Q E.L E.E 0).length
-    have hK' : E.L.length = 0 := hK
+    have hK' := hK
     simp [BuildNF.regArcs, BuildNF.arcList, hK']
   · have hM := walkAx_interiorModel hE.hQ
-    have hNF : IsNF E.I E.Q E.N := DownMath.isNF_build hE.hQ hE.hok hE.hperm hE.hsort
-    have hnc : E.N.nChords = E.L.length := DownMath.nChords_build hE.hQ hE.hok hE.hperm hE.hsort
+    have hNF := DownMath.isNF_build hE.hQ hE.hok hE.hperm hE.hsort
+    have hnc := DownMath.nChords_build hE.hQ hE.hok hE.hperm hE.hsort
     have hne : (E.N.F E.I E.Q).Nonempty :=
       ⟨_, (DownMath.chordPos_attach hNF (show 0 < E.N.nChords by rw [hnc]; exact hK)
         (Or.inl rfl)).1⟩
@@ -250,20 +239,20 @@ theorem ld_ok {r : ℕ} (hr : r < E.K + 1) (c : Config)
   · refine ⟨Or.inl ⟨h12.trans hK, by unfold BEnv.stF; rw [ite_eq_left hK],
       by unfold BEnv.cntF; rw [ite_eq_left hK]⟩, fun h => by omega, fun h => by omega⟩
   · have B := hE.ctx hK
-    have hr' : r < E.N.nRegions := by rw [hE.nRegions]; exact hr
+    have hr' : r < E.N.nRegions := by rwa [hE.nRegions]
     have hR : r < E.N.regions.length := by
       have := hE.nRegions; unfold NF.nRegions at this; omega
     have htn : t < (E.N.region r).arcs.length := by
       unfold BEnv.nRg at ht; rwa [ite_eq_right (by omega)] at ht
     have hNAt := hE.hNF.nfAt
     have hBW : E.B₂ ≤ E.W := by have := hE.hBW; omega
-    set j := (E.N.region r).arcs.getD t 0 with hjd
-    have hjm : j ∈ (E.N.region r).arcs := getD_mem hE htn
-    have hjA : j < E.N.arcs.length := ((hE.hregs.2.2.1.2.2.2 r hr' j).1 hjm).1
+    set j := (E.N.region r).arcs.getD t 0
+    have hjm := getD_mem hE htn
+    have hjA := ((hE.hregs.2.2.1.2.2.2 r hr' j).1 hjm).1
     have hlp : E.LP r + t < E.B₂ := DrvD.arcList_lt hE.hNF hr' htn
     have hlpj : c.nmem (E.LP r + t) = j := by
       rw [hm _ hlp]; exact ((hNAt.2.2.2.2.2.2.2.1 r hR).2.2.2.1 t htn)
-    have hAB : E.m₀ (E.H + 4) + 5 * j + 4 < E.B₂ := (Gran.nf_areas hE.hNF).2.2.2.2.1 j hjA
+    have hAB := (Gran.nf_areas hE.hNF).2.2.2.2.1 j hjA
     obtain ⟨-, a1, -, a3, -⟩ := hNAt.2.2.2.2.2.2.1 j hjA
     obtain ⟨sn, en⟩ := arc_edges_lt B hjA
     have hQn := hE.hQn
@@ -274,8 +263,8 @@ theorem ld_ok {r : ℕ} (hr : r < E.K + 1) (c : Config)
       unfold BEnv.nRg; rw [ite_eq_right (by omega)]; unfold BEnv.LP; omega
     refine ⟨Or.inr ⟨by omega, ?_, ?_, ?_, ?_⟩, fun _ => by omega, fun _ => by omega⟩
     · unfold BEnv.stF BEnv.arcR; rw [ite_eq_right (by omega), hm _ (by omega), a1]
-    · unfold BEnv.stF BEnv.arcR; rw [ite_eq_right (by omega), ← hQn]; exact sn
-    · rw [hm _ (by omega), a3, ← hQn]; exact en
+    · unfold BEnv.stF BEnv.arcR; rwa [ite_eq_right (by omega), ← hQn]
+    · rwa [hm _ (by omega), a3, ← hQn]
     · unfold BEnv.cntF BEnv.stF BEnv.arcR arcCnt
       rw [ite_eq_right (by omega), ite_eq_right (by omega), hm _ (by omega), a3]
 

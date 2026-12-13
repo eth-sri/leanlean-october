@@ -109,17 +109,14 @@ theorem Br_le (E : DrvEnv) (hF : 1 ≤ E.F E.γ) (hG : 1 ≤ E.G E.γ) :
   set A0 := E.F E.γ * E.G E.γ * (E.Hc E.γ + Nat.clog 2 E.γ + 1) with hA0
   set L := Nat.clog 2 K1 with hL
   have hFG : 1 ≤ E.F E.γ * E.G E.γ := Nat.one_le_iff_ne_zero.2 (by positivity)
-  have hA1 : 1 ≤ A := by
-    rw [hA]; nlinarith
-  have hA0A : A0 ≤ A := by
-    rw [hA, hA0]; exact Nat.mul_le_mul_left _ (by omega)
+  have hA1 : 1 ≤ A := by grind
+  have hA0A : A0 ≤ A := by grind
   have hLA : L + 1 ≤ A := by
     rw [hA]
     calc L + 1 ≤ 1 * (E.Hc E.γ + Nat.clog 2 E.γ + L + 1) := by omega
       _ ≤ E.F E.γ * E.G E.γ * (E.Hc E.γ + Nat.clog 2 E.γ + L + 1) := Nat.mul_le_mul_right _ hFG
   have hKc : E.Kc = T * K1 := rfl
-  have hBf : E.Bf = E.κf (E.d0 + E.D) * A0 + 20 := by
-    unfold DrvEnv.Bf costF; rw [hA0]; ring
+  have hBf : E.Bf = E.κf (E.d0 + E.D) * A0 + 20 := by grind [DrvEnv.Bf, costF]
   have hcl : Nat.clog 2 (2 * E.Kc) ≤ E.d0 + 2 + L := by
     have : 2 * E.Kc = 2 ^ (E.d0 + 2) * K1 := by rw [hKc, hT, pow_succ 2 (E.d0 + 1)]; ring
     rw [this]; exact clog_two_pow_mul _ _
@@ -139,7 +136,7 @@ theorem Br_le (E : DrvEnv) (hF : 1 ≤ E.F E.γ) (hG : 1 ≤ E.G E.γ) :
       (2 * T * (E.d0 + 3) + 1) * K1 * A := by
     rw [hKc]
     have h1 : 2 * (T * K1) * (Nat.clog 2 (2 * (T * K1)) + 1) ≤
-        2 * (T * K1) * (E.d0 + 3 + L) := Nat.mul_le_mul_left _ (by rw [← hKc]; omega)
+        2 * (T * K1) * (E.d0 + 3 + L) := Nat.mul_le_mul_left _ (by grind)
     have h2 : E.d0 + 3 + L ≤ (E.d0 + 3) * A := by nlinarith
     have h3 : 2 * (T * K1) * (E.d0 + 3 + L) ≤ 2 * (T * K1) * ((E.d0 + 3) * A) :=
       Nat.mul_le_mul_left _ h2
@@ -201,7 +198,7 @@ theorem restoreSpecLocal_of_find (hB : BuildNFSpec) (hF : FindSpec) : RestoreSpe
   -- cost bounds
   set A := F γ * G γ * (H γ + Nat.clog 2 γ + Nat.clog 2 (K + 1) + 1) with hAd
   have hFG : 1 ≤ F γ * G γ := Nat.one_le_iff_ne_zero.2 (by positivity)
-  have hA1 : 1 ≤ A := by rw [hAd]; nlinarith
+  have hA1 : 1 ≤ A := by grind
   have hBr : E.Br ≤ C1 κf κB d0 D * (K + 1) * A := Br_le E hF1 hG1
   have hcost : κRestore κf κB d0 D * (K + 1) * F γ * G γ *
       (H γ + Nat.clog 2 γ + Nat.clog 2 (K + 1) + 1) = κRestore κf κB d0 D * (K + 1) * A := by
@@ -251,8 +248,7 @@ theorem restoreSpecLocal_of_find (hB : BuildNFSpec) (hF : FindSpec) : RestoreSpe
     rf_of_regs (fun r hr => R₃ r (by omega)) rr₃ m₃ rm₃ o₃
   have RFall := RF₁.trans (RF₂.trans RF₃)
   refine ⟨c₃, k₁ + (k₂ + k₃), .seq e₁ (.seq e₂ e₃), ?_, ?_, RFall.to_frame⟩
-  · show k₁ + (k₂ + k₃) ≤ _
-    omega
+  · omega
   · intro M' N' hM' hN'
     have hMM : M = M' := NFLoc.modelDesc_unique hMD hM'
     subst hMM
@@ -268,11 +264,10 @@ theorem restoreSpecLocal_of_find (hB : BuildNFSpec) (hF : FindSpec) : RestoreSpe
       rw [h05, m₃, hA3]; exact hcur₂.nw
     · exact Model.DegLe.mono _ hcur₂.deg (by show max D (d0 - (d0 + 1)) ≤ D; omega)
     · have hs := hcur₂.size
-      show N₂.nChords ≤ 2 ^ (d0 + 1) * (N'.nChords + 1)
       rw [hKN']
       have : E.d0 = d0 := rfl
       have : E.K₀ = K := rfl
-      simp only [‹E.d0 = d0›, ‹E.K₀ = K›] at hs
+      simp [‹E.d0 = d0›, ‹E.K₀ = K›] at hs
       omega
 
 end

@@ -64,7 +64,7 @@ theorem wr_betaI : wr Bbeta betaI = true := by
   have ht : ∀ op x y z d, 170080 ≤ d → d < 170089 → wr Bbeta (testS op x y z d) = true := by
     intro op x y z d h1 h2
     cases x <;> cases y <;> cases z <;>
-      simp only [testS, Src.load, wr, block, wrOK, hsp, Bool.and_true, Bool.true_and] <;>
+      simp [testS, Src.load, wr, block, wrOK, hsp] <;>
       simp [Bbeta, Bk] <;> omega
   simp only [betaI, nbrI, testsI, logI, setB, wr, block, wrOK, ht _ _ _ _ 170082 (by norm_num)
     (by norm_num), ht _ _ _ _ 170083 (by norm_num) (by norm_num), ht _ _ _ _ 170085 (by norm_num)
@@ -82,8 +82,7 @@ theorem setB_exec (c : Config) (hw : WordsBounded W c) (v : ℕ) (hv : v ≤ 1) 
     ∃ c' k, Exec P W (setB v) c c' k ∧ k = 1 ∧
       c' = { c with nreg := upd c.nreg 170075 v } := by
   unfold setB
-  exec_block
-  · omega
+  exec_block_auto
   exact ⟨rfl, rfl⟩
 
 /-- **The decision tree** of `BetaF` on six bits. -/
@@ -108,12 +107,12 @@ theorem logI_exec (c : Config) (hw : WordsBounded W c) (h12 : c.nreg 170012 = 0)
   unfold logI
   by_cases g0 : c.nreg 170012 < c.nreg 170083
   · have q0 : p0 := hp02.1 ((t _ hp01).1 g0)
-    have q0' : ¬ pp := hcons q0
+    have q0' := hcons q0
     refine spec_ifLtN_true g0 ?_
     by_cases g1 : c.nreg 170012 < c.nreg 170088
     · have q1 : by'' := hby'2.1 ((t _ hby'1).1 g1)
       refine spec_ifLtN_true g1 ?_
-      obtain ⟨c', k, e, hk, rfl⟩ := setB_exec (P := P) c hw 1 le_rfl hW
+      obtain ⟨c', k, e, hk, rfl⟩ := setB_exec c hw 1 le_rfl hW
       exact ⟨_, _, e, by omega, 1, le_rfl, rfl, one (Or.inr (Or.inr (Or.inr ⟨q0, q1⟩)))⟩
     · have q1 : ¬ by'' := fun h => g1 ((t _ hby'1).2 (hby'2.2 h))
       refine spec_ifLtN_false g1 ?_
@@ -123,17 +122,17 @@ theorem logI_exec (c : Config) (hw : WordsBounded W c) (h12 : c.nreg 170012 = 0)
         by_cases g3 : c.nreg 170012 < c.nreg 170085
         · have q3 : bx := hbx2.1 ((t _ hbx1).1 g3)
           refine spec_ifLtN_true g3 ?_
-          obtain ⟨c', k, e, hk, rfl⟩ := setB_exec (P := P) c hw 1 le_rfl hW
+          obtain ⟨c', k, e, hk, rfl⟩ := setB_exec c hw 1 le_rfl hW
           exact ⟨_, _, e, by omega, 1, le_rfl, rfl, one (Or.inr (Or.inr (Or.inl ⟨q0, q2, q3⟩)))⟩
         · have q3 : ¬ bx := fun h => g3 ((t _ hbx1).2 (hbx2.2 h))
           refine spec_ifLtN_false g3 ?_
-          obtain ⟨c', k, e, hk, rfl⟩ := setB_exec (P := P) c hw 0 (by norm_num) hW
+          obtain ⟨c', k, e, hk, rfl⟩ := setB_exec c hw 0 (by norm_num) hW
           refine ⟨_, _, e, by omega, 0, by norm_num, rfl, zero ?_⟩
           rintro (⟨a1, -, -⟩ | ⟨-, a2, -⟩ | ⟨-, -, a3⟩ | ⟨-, a4⟩)
           exacts [q0' a1, a2 q0, q3 a3, q1 a4]
       · have q2 : ¬ by' := fun h => g2 ((t _ hby1).2 (hby2.2 h))
         refine spec_ifLtN_false g2 ?_
-        obtain ⟨c', k, e, hk, rfl⟩ := setB_exec (P := P) c hw 0 (by norm_num) hW
+        obtain ⟨c', k, e, hk, rfl⟩ := setB_exec c hw 0 (by norm_num) hW
         refine ⟨_, _, e, by omega, 0, by norm_num, rfl, zero ?_⟩
         rintro (⟨a1, -, -⟩ | ⟨-, a2, -⟩ | ⟨-, a3, -⟩ | ⟨-, a4⟩)
         exacts [q0' a1, a2 q0, q2 a3, q1 a4]
@@ -148,17 +147,17 @@ theorem logI_exec (c : Config) (hw : WordsBounded W c) (h12 : c.nreg 170012 = 0)
         by_cases g3 : c.nreg 170012 < c.nreg 170086
         · have q3 : ax := hax2.1 ((t _ hax1).1 g3)
           refine spec_ifLtN_true g3 ?_
-          obtain ⟨c', k, e, hk, rfl⟩ := setB_exec (P := P) c hw 1 le_rfl hW
+          obtain ⟨c', k, e, hk, rfl⟩ := setB_exec c hw 1 le_rfl hW
           exact ⟨_, _, e, by omega, 1, le_rfl, rfl, one (Or.inl ⟨q1, q2, q3⟩)⟩
         · have q3 : ¬ ax := fun h => g3 ((t _ hax1).2 (hax2.2 h))
           refine spec_ifLtN_false g3 ?_
-          obtain ⟨c', k, e, hk, rfl⟩ := setB_exec (P := P) c hw 0 (by norm_num) hW
+          obtain ⟨c', k, e, hk, rfl⟩ := setB_exec c hw 0 (by norm_num) hW
           refine ⟨_, _, e, by omega, 0, by norm_num, rfl, zero ?_⟩
           rintro (⟨-, -, a1⟩ | ⟨a2, -, -⟩ | ⟨a3, -, -⟩ | ⟨a4, -⟩)
           exacts [q3 a1, a2 q1, q0 a3, q0 a4]
       · have q2 : ¬ bx := fun h => g2 ((t _ hbx1).2 (hbx2.2 h))
         refine spec_ifLtN_false g2 ?_
-        obtain ⟨c', k, e, hk, rfl⟩ := setB_exec (P := P) c hw 0 (by norm_num) hW
+        obtain ⟨c', k, e, hk, rfl⟩ := setB_exec c hw 0 (by norm_num) hW
         refine ⟨_, _, e, by omega, 0, by norm_num, rfl, zero ?_⟩
         rintro (⟨-, a1, -⟩ | ⟨a2, -, -⟩ | ⟨a3, -, -⟩ | ⟨a4, -⟩)
         exacts [q2 a1, a2 q1, q0 a3, q0 a4]
@@ -167,18 +166,18 @@ theorem logI_exec (c : Config) (hw : WordsBounded W c) (h12 : c.nreg 170012 = 0)
       by_cases g2 : c.nreg 170012 < c.nreg 170085
       · have q2 : bx := hbx2.1 ((t _ hbx1).1 g2)
         refine spec_ifLtN_true g2 ?_
-        obtain ⟨c', k, e, hk, rfl⟩ := setB_exec (P := P) c hw 1 le_rfl hW
+        obtain ⟨c', k, e, hk, rfl⟩ := setB_exec c hw 1 le_rfl hW
         exact ⟨_, _, e, by omega, 1, le_rfl, rfl, one (Or.inr (Or.inl ⟨q1, q0, Or.inl q2⟩))⟩
       · have q2 : ¬ bx := fun h => g2 ((t _ hbx1).2 (hbx2.2 h))
         refine spec_ifLtN_false g2 ?_
         by_cases g3 : c.nreg 170012 < c.nreg 170086
         · have q3 : ax := hax2.1 ((t _ hax1).1 g3)
           refine spec_ifLtN_true g3 ?_
-          obtain ⟨c', k, e, hk, rfl⟩ := setB_exec (P := P) c hw 1 le_rfl hW
+          obtain ⟨c', k, e, hk, rfl⟩ := setB_exec c hw 1 le_rfl hW
           exact ⟨_, _, e, by omega, 1, le_rfl, rfl, one (Or.inr (Or.inl ⟨q1, q0, Or.inr q3⟩))⟩
         · have q3 : ¬ ax := fun h => g3 ((t _ hax1).2 (hax2.2 h))
           refine spec_ifLtN_false g3 ?_
-          obtain ⟨c', k, e, hk, rfl⟩ := setB_exec (P := P) c hw 0 (by norm_num) hW
+          obtain ⟨c', k, e, hk, rfl⟩ := setB_exec c hw 0 (by norm_num) hW
           refine ⟨_, _, e, by omega, 0, by norm_num, rfl, zero ?_⟩
           rintro (⟨a1, -, -⟩ | ⟨-, -, a2⟩ | ⟨a3, -, -⟩ | ⟨a4, -⟩)
           exacts [q1 a1, a2.elim q2 q3, q0 a3, q0 a4]
@@ -191,7 +190,6 @@ theorem nbrI_exec (c : Config) (hw : WordsBounded W c) (hS : SEnv P W O s c) {v 
       (∀ r, r ≠ 170080 → r ≠ 170081 → c'.nreg r = c.nreg r) := by
   have hW := hS.hW
   unfold hostWords at hW
-  have hn := hS.n3
   unfold nbrI
   refine spec_seq ?_
   exec_block
@@ -207,14 +205,13 @@ theorem nbrI_exec (c : Config) (hw : WordsBounded W c) (hS : SEnv P W O s c) {v 
       refine spec_skip ‹_› ⟨by omega, ?_, ?_, rfl, fun r h1 h2 => ?_⟩
       · config_simp; rw [hv, hS.r19, ← hA, Nat.mod_eq_of_lt h1]
       · config_simp; rw [hv, hS.r11, Nat.mod_eq_of_lt h2]
-      · simp only [Config.nreg_mk, upd]; split_ifs <;> first | rfl | omega
+      · simp_all
     · refine spec_ifLtN_false (by config_simp; rw [hv, hS.r11, hS.r10]; exact h2) ?_
-      exec_block
-      · omega
+      exec_block_auto
       refine ⟨by omega, ?_, ?_, rfl, fun r h1 h2 => ?_⟩
       · config_simp; rw [hv, hS.r19, ← hA, Nat.mod_eq_of_lt h1]
-      · config_simp; rw [show v + 1 = P.n by omega, Nat.mod_self]
-      · simp only [Config.nreg_mk, upd]; split_ifs <;> first | rfl | omega
+      · grind
+      · simp_all
   · refine spec_ifLtN_false (by config_simp; rw [hv, hS.r19, hS.r10]; exact h1) ?_
     exec_block
     by_cases h2 : v + 1 < P.n
@@ -223,15 +220,14 @@ theorem nbrI_exec (c : Config) (hw : WordsBounded W c) (hS : SEnv P W O s c) {v 
       · config_simp; rw [hv, hS.r19, hS.r10, ← hA, Nat.mod_eq_sub_mod (by omega),
           Nat.mod_eq_of_lt (by omega)]
       · config_simp; rw [hv, hS.r11, Nat.mod_eq_of_lt h2]
-      · simp only [Config.nreg_mk, upd]; split_ifs <;> first | rfl | omega
+      · simp_all
     · refine spec_ifLtN_false (by config_simp; rw [hv, hS.r11, hS.r10]; exact h2) ?_
-      exec_block
-      · omega
+      exec_block_auto
       refine ⟨by omega, ?_, ?_, rfl, fun r h1 h2 => ?_⟩
       · config_simp; rw [hv, hS.r19, hS.r10, ← hA, Nat.mod_eq_sub_mod (by omega),
           Nat.mod_eq_of_lt (by omega)]
       · config_simp; rw [show v + 1 = P.n by omega, Nat.mod_self]
-      · simp only [Config.nreg_mk, upd]; split_ifs <;> first | rfl | omega
+      · simp_all
 
 /-- One test of `testsI`: the bit, and the other registers outside the kernel. -/
 theorem test1 {op : ℕ} (hop : op ≤ 3) (hG : GoodEnv P) (hW : P.n + 3 ≤ W) {a b d dst : ℕ}
@@ -242,10 +238,10 @@ theorem test1 {op : ℕ} (hop : op ≤ 3) (hG : GoodEnv P) (hW : P.n + 3 ≤ W) 
         ((Qof P).vtx (c.nreg d))) ∧
       (∀ r, r ≠ dst → (r < 10000 ∨ 10500 ≤ r) → c'.nreg r = c.nreg r) ∧ c'.nmem = c.nmem := by
   obtain ⟨c', k, e, hk, F, b1, b2⟩ := testS_exec hG hW hop (x := .v a) (y := .v b) (z := .v d)
-    (d := dst) (by simp only [Src.Out]; omega) (by simp only [Src.Out]; omega)
-    (by simp only [Src.Out]; omega) c hw hla hlb hld
+    (d := dst) (by simp [Src.Out]; omega) (by simp [Src.Out]; omega)
+    (by simp [Src.Out]; omega) c hw hla hlb hld
   refine ⟨c', k, e, hk, ⟨b1, b2⟩, fun r h1 h2 => F.1 r ?_, F.2.2.1⟩
-  unfold Bt Bk; simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega
+  unfold Bt Bk; simp; omega
 
 /-- **The six sign tests.** -/
 theorem testsI_exec (c : Config) (hw : WordsBounded W c) (hG : GoodEnv P) (hW : P.n + 3 ≤ W)
@@ -262,7 +258,7 @@ theorem testsI_exec (c : Config) (hw : WordsBounded W c) (hG : GoodEnv P) (hW : 
       c'.nmem = c.nmem := by
   obtain ⟨c₁, k₁, e₁, hk₁, b₁, r₁, m₁⟩ := test1 (op := 2) (by norm_num) hG hW (a := 170080)
     (b := 170079) (d := 170081) (dst := 170082) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) c hw (by rw [hA]; exact hAn) (by rw [hv]; exact hvn) (by rw [hB]; exact hBn)
+    (by norm_num) c hw (by omega) (by omega) (by omega)
   rw [hA, hv, hB] at b₁
   have f₁ : ∀ r, (r < 170082 ∨ 170082 < r) → (r < 10000 ∨ 10500 ≤ r) → c₁.nreg r = c.nreg r :=
     fun r h1 h2 => r₁ r (by omega) h2
@@ -321,7 +317,7 @@ theorem testsI_exec (c : Config) (hw : WordsBounded W c) (hG : GoodEnv P) (hW : 
       (by norm_num) (by norm_num)
   · exact pr r₆ (pr r₅ b₄ (by norm_num) (by norm_num)) (by norm_num) (by norm_num)
   · exact pr r₆ b₅ (by norm_num) (by norm_num)
-  · rw [r₆ r (by omega) h2, f₅ r (by omega) h2]
+  · grind
 
 /-- **The orientation bit of the chain of a stretch.** -/
 theorem betaI_exec (c : Config) (hw : WordsBounded W c) (hS : SEnv P W O s c) {C : Chain}
@@ -329,7 +325,7 @@ theorem betaI_exec (c : Config) (hw : WordsBounded W c) (hS : SEnv P W O s c) {C
     ∃ c' k, Exec P W betaI c c' k ∧ k ≤ 1500 ∧ c'.nreg 170075 ≤ 1 ∧
       (c'.nreg 170075 = 1 ↔ C.sideBeta = true) ∧ c'.nmem = c.nmem ∧ FrameB Bbeta c c' := by
   have hQ : (Qof P).n = P.n := qn'
-  have hD : DistinctHeights (Qof P) := (goodShear_epsOf hS.good.2).2.1
+  have hD := (goodShear_epsOf hS.good.2).2.1
   have hW := hS.nW
   unfold betaI
   have hwr := wr_betaI
@@ -348,7 +344,7 @@ theorem betaI_exec (c : Config) (hw : WordsBounded W c) (hS : SEnv P W O s c) {C
       b85 b86 b87 b88 (hcons _)
     have ex := Exec.ifLtN_true (e := setB 0) h0 (.seq e₁ (.seq e₂ e₃))
     refine ⟨_, _, ex, by omega, by simpa using b75, ?_, by simp [m₂, m₁], exec_frameB ex hwr⟩
-    simp only [upd_same]
+    simp
     rw [i75, sideBeta_ch hC hD hT0 hvd]
     unfold BetaF
     rw [hQ]

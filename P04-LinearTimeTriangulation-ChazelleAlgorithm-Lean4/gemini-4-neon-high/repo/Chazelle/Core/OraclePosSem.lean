@@ -34,7 +34,7 @@ theorem tour_ends {i : ℕ} (hi : i < 2 * C.m) :
     (chainModel C).W.vtx (i + 6) = C.vertex (sideE C.m (tj C i)) ∧
       (chainModel C).W.vtx ((i + 6 + 1) % (chainModel C).W.n) =
         C.vertex (sideE C.m (tj C i + 1)) := by
-  refine ⟨?_, ?_⟩
+  constructor
   · show (C.sideWalk C.sideBeta).vtx (i + 6) = _
     rw [C.sideWalk_vtx_tour _ hi.le]; rfl
   · show (C.sideWalk C.sideBeta).vtx ((i + 6 + 1) % (C.sideWalk C.sideBeta).n) = _
@@ -45,8 +45,8 @@ theorem sideE_lo {m j : ℕ} (hj : j ≤ m) : sideE m j = j := by unfold sideE; 
 theorem sideE_hi {m j : ℕ} (hj : m ≤ j) : sideE m j = 2 * m - j := by
   unfold sideE
   rcases eq_or_lt_of_le hj with e | e
-  · subst e; simp only [le_refl, ↓reduceIte]; omega
-  · simp [show ¬ j ≤ m by omega]
+  · grind
+  · simp_all
 
 /-- The chain vertex `k` is the vertex `(s + k) mod n` of `Q`. -/
 theorem vertex_eq (hv : QVOK P C V) (k : ℕ) : C.vertex k = (Qof P).vtx ((V.s + k) % P.n) := by
@@ -94,7 +94,7 @@ theorem heights_ne (hT : TopOK P C V) {i j : ℕ} (hi : i < P.n) (hj : j < P.n) 
     ((Qof P).vtx i).2 = ((Qof P).vtx j).2 ↔ i = j := by
   have hQn : (Qof P).n = P.n := shear_n _ _
   constructor
-  · intro h; by_contra hne; exact hT.hD i j (by rw [hQn]; exact hi) (by rw [hQn]; exact hj) hne h
+  · intro h; by_contra hne; exact hT.hD i j (by omega) (by omega) hne h
   · rintro rfl; rfl
 
 /-- **The walk positions of a point of a chain edge.** -/
@@ -204,12 +204,12 @@ theorem fwd_bwd_pos (hT : TopOK P C V) {c : ℕ} (hc : c < C.m) {X : Point}
     by_cases h0 : V.hz = e
     · have ht : τ = 0 := hy0.1 h0
       rw [hw, ite_eq_left h0]
-      obtain ⟨p1, p2, p3⟩ := vertex_pos (C := C) (P := P) (w := i + 6 + 1) (hz := V.hz) eb
+      obtain ⟨p1, p2, p3⟩ := vertex_pos (C := C) (w := i + 6 + 1) (hz := V.hz) eb
         (by rw [h0]) hzn
       refine ⟨by omega, p1, by rw [p2, hXl, ht]; simp [Geometry.lerp], by rw [p3, ht]; push_cast; ring⟩
     · have ht : 0 < τ := lt_of_le_of_ne hτ0 (fun h => h0 (hy0.2 h.symm))
       rw [hw, ite_eq_right h0, Nat.add_zero]
-      obtain ⟨p1, p2, p3⟩ := edge_pos (C := C) (P := P) (w := i + 6) (hz := V.hz) ea
+      obtain ⟨p1, p2, p3⟩ := edge_pos (C := C) (w := i + 6) (hz := V.hz) ea
         (by rw [hnW, Nat.mod_eq_of_lt (by omega)]; exact eb) (Ne.symm hne)
         (by rw [← hτ']; linarith) (by rw [← hτ']; linarith) hzn
       rw [← hτ'] at p2 p3
@@ -223,8 +223,7 @@ theorem nat_add_frac_eq {p k : ℕ} {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t < 1) (h :
   have h2 : (k : ℝ) < p + 1 := by linarith
   have h1' : p ≤ k := by exact_mod_cast h1
   have h2' : k < p + 1 := by exact_mod_cast h2
-  have hpk : p = k := by omega
-  subst hpk; exact ⟨rfl, by linarith⟩
+  grind
 
 /-- The key of a walk position whose point is on the chain is in `[6, 2 m + 6]`. -/
 theorem key_range_chain {p : ℕ} (hp : p < 2 * C.m + 7) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t < 1)
@@ -234,14 +233,14 @@ theorem key_range_chain {p : ℕ} (hp : p < 2 * C.m + 7) {t : ℝ} (ht0 : 0 ≤ 
   · have a : (6 : ℝ) ≤ p := by exact_mod_cast h1
     have b : (p : ℝ) + 1 ≤ 2 * C.m + 6 := by exact_mod_cast h2
     constructor <;> linarith
-  · push_cast; constructor <;> linarith
+  · simp_all
 
 /-- A walk position with key `6` or `2 m + 6` is the top. -/
 theorem top_of_key {p : ℕ} {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t < 1)
     (h : (p : ℝ) + t = 6 ∨ (p : ℝ) + t = 2 * C.m + 6) :
     sidePt (C.sideWalk C.sideBeta) p t = C.top := by
   rcases h with h | h
-  · obtain ⟨rfl, rfl⟩ := nat_add_frac_eq (k := 6) ht0 ht1 (by rw [h]; norm_num)
+  · obtain ⟨rfl, rfl⟩ := nat_add_frac_eq (k := 6) ht0 ht1 (by omega)
     rw [Chazelle.Chain.sidePt_zero, C.sideWalk_vtx_six]
   · obtain ⟨rfl, rfl⟩ := nat_add_frac_eq (k := 2 * C.m + 6) ht0 ht1 (by rw [h]; push_cast; ring)
     rw [Chazelle.Chain.sidePt_zero, C.sideWalk_vtx_tour _ le_rfl, Chain.sideTour_two_m]
@@ -259,7 +258,6 @@ theorem keys_of_stop (hT : TopOK P C V) (hP : C.P.Simple) {c : ℕ} (hc : c < C.
   have hXs : X ∈ C.set := ⟨c, hc, hX⟩
   have hnW : (chainModel C).W.n = 2 * C.m + 7 := walk_n C
   have hS := C.sideS_lt C.sideBeta
-  have hm1 := C.one_le
   have hsp : ∀ q u, sidePt (C.sideWalk C.sideBeta) q u = Geometry.lerp ((chainModel C).W.vtx q)
       ((chainModel C).W.vtx ((q + 1) % (chainModel C).W.n)) u := fun _ _ => rfl
   -- normalise `t = 1`
@@ -267,8 +265,7 @@ theorem keys_of_stop (hT : TopOK P C V) (hP : C.P.Simple) {c : ℕ} (hc : c < C.
       t' < 1 ∧ (p' : ℝ) + t' = p + t ∧ sidePt (C.sideWalk C.sideBeta) p' t' = X := by
     rcases eq_or_lt_of_le ht1 with h1 | h1
     · subst h1
-      have hv : (chainModel C).W.vtx ((p + 1) % (chainModel C).W.n) = X := by
-        rw [← hpt]; simp [Geometry.lerp]
+      have hv : (chainModel C).W.vtx ((p + 1) % (chainModel C).W.n) = X := by simp_all
       rw [hnW] at hv
       rcases Nat.lt_or_ge (p + 1) (2 * C.m + 7) with h2 | h2
       · rw [Nat.mod_eq_of_lt h2] at hv
@@ -280,7 +277,7 @@ theorem keys_of_stop (hT : TopOK P C V) (hP : C.P.Simple) {c : ℕ} (hc : c < C.
           one_pos).1
         rw [Chazelle.Chain.sidePt_zero] at this
         exact this (by rw [show (C.sideWalk C.sideBeta).vtx 0 = X from hv]; exact hXs)
-    · exact ⟨p, t, hp, ht0, h1, rfl, by rw [hsp]; exact hpt⟩
+    · grind
   rw [← hk]
   obtain ⟨τ, hτ0, hτ1, ⟨wa, ⟨pa0, pa1, -⟩, pax, pak⟩, ⟨wb, ⟨pb0, pb1, -⟩, pbx, pbk⟩⟩ :=
     fwd_bwd_pos hT hc hX hy
@@ -305,11 +302,11 @@ theorem keys_of_stop (hT : TopOK P C V) (hP : C.P.Simple) {c : ℕ} (hc : c < C.
   by_cases hA' : (p' : ℝ) + t' = κA
   · exact Or.inl hA'
   by_cases hB' : (p' : ℝ) + t' = κB
-  · exact Or.inr (Or.inl hB')
+  · simp_all
   right; right
-  have hXA : sidePt (C.sideWalk C.sideBeta) (wAOf V P.n c) τA ∈ C.set := by rw [hA]; exact hXs
+  have hXA : sidePt (C.sideWalk C.sideBeta) (wAOf V P.n c) τA ∈ C.set := by simp_all
   rcases mirror_sum C hP wa hp' pa0 pa1 ht0' ht1' hXA (hA.trans hpt'.symm)
-      (by rw [← hκA]; exact Ne.symm hA') with ⟨n1, hn1⟩ | ⟨h6, h26⟩ | ⟨h26, h6⟩
+      (by grind) with ⟨n1, hn1⟩ | ⟨h6, h26⟩ | ⟨h26, h6⟩
   · -- the mirror of `κA` is `κB`, up to `2 m`
     have hAB : ∃ n2 : ℤ, κA + κB = 12 - 2 * C.sideS C.sideBeta + 2 * C.m * n2 := by
       rw [pak, pbk]
@@ -330,15 +327,14 @@ theorem keys_of_stop (hT : TopOK P C V) (hP : C.P.Simple) {c : ℕ} (hc : c < C.
       refine ⟨3 - qa - qb, ?_⟩
       push_cast; linarith
     obtain ⟨n2, hn2⟩ := hAB
-    have hdiff : (p' : ℝ) + t' - κB = 2 * C.m * ((n1 : ℝ) - n2) := by
-      rw [← hκA] at hn1; linarith
-    have r1 := key_range_chain hp' ht0' ht1' (by rw [hpt']; exact hXs)
-    have r2 := key_range_chain wb pb0 pb1 (by rw [hB]; exact hXs)
+    have hdiff : (p' : ℝ) + t' - κB = 2 * C.m * ((n1 : ℝ) - n2) := by linarith
+    have r1 := key_range_chain hp' ht0' ht1' (by grind)
+    have r2 := key_range_chain wb pb0 pb1 (by grind)
     rw [← hκB] at r2
-    have hm0 : (0 : ℝ) < C.m := by exact_mod_cast hm1
+    have hm0 : (0 : ℝ) < C.m := by exact_mod_cast C.one_le
     have hlt : (n1 : ℝ) - n2 < 2 := by nlinarith
     have hgt : -2 < (n1 : ℝ) - n2 := by nlinarith
-    have hne0 : (n1 : ℝ) - n2 ≠ 0 := fun h0 => hB' (by rw [h0, mul_zero] at hdiff; linarith)
+    have hne0 : (n1 : ℝ) - n2 ≠ 0 := fun h0 => hB' (by grind)
     have hz1 : (n1 : ℤ) - n2 < 2 := by exact_mod_cast hlt
     have hz2 : -2 < (n1 : ℤ) - n2 := by exact_mod_cast hgt
     have hz3 : (n1 : ℤ) - n2 ≠ 0 := fun h => hne0 (by exact_mod_cast h)
@@ -348,9 +344,9 @@ theorem keys_of_stop (hT : TopOK P C V) (hP : C.P.Simple) {c : ℕ} (hc : c < C.
         right; rw [h'] at hdiff; linarith
       · have h' : (n1 : ℝ) - n2 = -1 := by exact_mod_cast h
         left; rw [h'] at hdiff; linarith
-    exact ⟨htop p' t' ht0' ht1' hpt' hk6, hk6⟩
+    grind
   · exact ⟨htop p' t' ht0' ht1' hpt' (Or.inr h26), Or.inr h26⟩
-  · exact ⟨htop p' t' ht0' ht1' hpt' (Or.inl h6), Or.inl h6⟩
+  · grind
 
 /-- **The walk keys of a point of a side of the box** at a vertex height. -/
 theorem keys_of_box (hT : TopOK P C V) {hz : ℕ} (hh : hz < P.n) {X : Point}
@@ -362,7 +358,7 @@ theorem keys_of_box (hT : TopOK P C V) {hz : ℕ} (hh : hz < P.n) {X : Point}
       (X.1 = -C.radius → (p : ℝ) + t = (chainModel C).key (Qof P) ⟨1, hz + 1⟩) := by
   have hR := C.radius_pos
   have hyR := abs_lt.1 (vtx_snd_lt_radius hT.hv.CQ hh)
-  have hnW : (chainModel C).W.n = 2 * C.m + 7 := walk_n C
+  have hnW := walk_n C
   have htx := abs_lt.1 C.abs_top_fst_lt_radius
   have htop := C.top_snd_lt_radius
   have hsp : ∀ q u, sidePt (C.sideWalk C.sideBeta) q u = Geometry.lerp ((chainModel C).W.vtx q)
@@ -372,26 +368,25 @@ theorem keys_of_box (hT : TopOK P C V) {hz : ℕ} (hh : hz < P.n) {X : Point}
       t' < 1 ∧ (p' : ℝ) + t' = p + t ∧ sidePt (C.sideWalk C.sideBeta) p' t' = X := by
     rcases eq_or_lt_of_le ht1 with h1 | h1
     · subst h1
-      have hv : (chainModel C).W.vtx ((p + 1) % (chainModel C).W.n) = X := by
-        rw [← hpt]; simp [Geometry.lerp]
+      have hv : (chainModel C).W.vtx ((p + 1) % (chainModel C).W.n) = X := by simp_all
       rw [hnW] at hv
       rcases Nat.lt_or_ge (p + 1) (2 * C.m + 7) with h2 | h2
       · rw [Nat.mod_eq_of_lt h2] at hv
         refine ⟨p + 1, 0, h2, le_rfl, one_pos, by push_cast; ring, ?_⟩
-        rw [Chazelle.Chain.sidePt_zero]; exact hv
+        rwa [Chazelle.Chain.sidePt_zero]
       · exfalso
         rw [show p + 1 = 2 * C.m + 7 by omega, Nat.mod_self] at hv
         have h0 := (C.sidePt_box C.sideBeta 0).1
         rw [Chazelle.Chain.sidePt_zero] at h0
         have := congrArg Prod.snd (hv.symm.trans h0)
         simp only at this; rw [hy] at this; linarith
-    · exact ⟨p, t, hp, ht0, h1, rfl, by rw [hsp]; exact hpt⟩
+    · grind
   rw [← hk]
   -- the edge is a side of the box
   have hp3 : p' = 3 ∨ p' = 1 := by
     by_cases hb : p' ≤ 5 ∨ (p' = 2 * C.m + 6 ∧ 0 < t')
-    · have := (C.sideWalk_box_pt C.sideBeta hb ht0' ht1').2 (by rw [hpt']; exact hX)
-        (by rw [hpt', hy]; exact abs_lt.2 hyR)
+    · have := (C.sideWalk_box_pt C.sideBeta hb ht0' ht1').2 (by grind)
+        (by grind)
       rcases this.1 with ⟨h, -⟩ | ⟨h, -⟩ <;> omega
     · exfalso
       push Not at hb
@@ -450,29 +445,29 @@ theorem stop_chain (hT : TopOK P C V) (hP : C.P.Simple) {c : ℕ} (hc : c < C.m)
     rw [C.sideWalk_vtx_tour _ le_rfl, Chain.sideTour_two_m]
   have v6 : ∀ hz, hz = V.tv → hz < P.n → ProperPos (chainModel C) (Qof P) P.n ⟨6, hz + 1⟩ ∧
       (chainModel C).key (Qof P) ⟨6, hz + 1⟩ = 6 := fun hz e hh => by
-    obtain ⟨a, -, b⟩ := vertex_pos (C := C) (P := P) (w := 6) (hz := hz) hW6
-      (by rw [e, htop]) hh
-    exact ⟨a, by rw [b]; norm_num⟩
+    obtain ⟨a, -, b⟩ := vertex_pos (C := C) (w := 6) (hz := hz) hW6
+      (by grind) hh
+    simp_all
   have vl : ∀ hz, hz = V.tv → hz < P.n →
       ProperPos (chainModel C) (Qof P) P.n ⟨2 * C.m + 6, hz + 1⟩ ∧
       (chainModel C).key (Qof P) ⟨2 * C.m + 6, hz + 1⟩ = 2 * C.m + 6 := fun hz e hh => by
-    obtain ⟨a, -, b⟩ := vertex_pos (C := C) (P := P) (w := 2 * C.m + 6) (hz := hz) hWl
-      (by rw [e, htop]) hh
-    exact ⟨a, by rw [b]; push_cast; ring⟩
+    obtain ⟨a, -, b⟩ := vertex_pos (C := C) (w := 2 * C.m + 6) (hz := hz) hWl
+      (by grind) hh
+    simp_all
   have hzn := hv.hz_lt
   refine ⟨fun k hk => ?_, fun p t hp ht0 ht1 hpt => ?_⟩
   · unfold posOf
-    simp only [ite_true]
+    simp
     rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl
     · exact ⟨wa, pa⟩
     · exact ⟨wb, pb⟩
     · show posK (_, _, _, _) 2 < _ ∧ _
-      simp only [posK]
+      simp [posK]
       split_ifs with h
       · exact ⟨by omega, (v6 _ h hzn).1⟩
       · exact ⟨wa, pa⟩
     · show posK (_, _, _, _) 3 < _ ∧ _
-      simp only [posK]
+      simp [posK]
       split_ifs with h
       · rw [hv.m]; exact ⟨by omega, (vl _ h hzn).1⟩
       · exact ⟨wb, pb⟩
@@ -480,11 +475,11 @@ theorem stop_chain (hT : TopOK P C V) (hP : C.P.Simple) {c : ℕ} (hc : c < C.m)
     · exact ⟨0, by omega, by unfold posOf; simpa [posK] using h⟩
     · exact ⟨1, by omega, by unfold posOf; simpa [posK] using h⟩
     · refine ⟨2, by omega, ?_⟩
-      unfold posOf; simp only [ite_true, posK, ite_eq_left he]
-      rw [(v6 _ he hzn).2]; exact h
+      unfold posOf; simp [posK, ite_eq_left he]
+      rwa [(v6 _ he hzn).2]
     · refine ⟨3, by omega, ?_⟩
-      unfold posOf; simp only [ite_true, posK, ite_eq_left he]
-      rw [hv.m, (vl _ he hzn).2]; exact h
+      unfold posOf; simp [posK, ite_eq_left he]
+      rwa [hv.m, (vl _ he hzn).2]
 
 /-- **The stopping point on a side of the box.** -/
 theorem stop_box (hT : TopOK P C V) {w : ℕ} (hw : w = 1 ∨ w = 3) {X : Point}
@@ -495,37 +490,31 @@ theorem stop_box (hT : TopOK P C V) {w : ℕ} (hw : w = 1 ∨ w = 3) {X : Point}
   have hR := C.radius_pos
   have hyR := abs_lt.1 (vtx_snd_lt_radius hv.CQ hzn)
   have hm1 := C.one_le
-  have hnW : (chainModel C).W.n = 2 * C.m + 7 := walk_n C
+  have hnW := walk_n C
   have hq : ∀ k, posK (posOf V P.n (1, w)) k = w := fun k => by
-    unfold posOf; simp only [show ¬ (1 : ℕ) = 0 by omega, ite_false]
+    unfold posOf; simp [show ¬ (1 : ℕ) = 0 by omega]
     rcases k with _ | _ | _ | _ <;> rfl
   refine ⟨fun k hk => ?_, fun p t hp ht0 ht1 hpt => ?_⟩
   · rw [hq]
     refine ⟨by omega, ?_⟩
     rcases hw with rfl | rfl
-    · refine (edge_pos (C := C) (P := P) (w := 1) (hz := V.hz) (a := (-C.radius, C.radius))
+    · refine (edge_pos (C := C) (w := 1) (hz := V.hz) (a := (-C.radius, C.radius))
         (b := (-C.radius, -C.radius)) (C.sideWalk_vtx_one _)
         (by rw [hnW, Nat.mod_eq_of_lt (by omega)]; exact C.sideWalk_vtx_two _)
-        (by simp only; linarith) ?_ ?_ hzn).1
+        (by grind) ?_ ?_ hzn).1
       · simp only; apply div_nonneg_of_nonpos <;> linarith
       · simp only; rw [div_lt_one_of_neg (by linarith)]; linarith
-    · refine (edge_pos (C := C) (P := P) (w := 3) (hz := V.hz) (a := (C.radius, -C.radius))
+    · refine (edge_pos (C := C) (w := 3) (hz := V.hz) (a := (C.radius, -C.radius))
         (b := (C.radius, C.radius)) (C.sideWalk_vtx_three _)
         (by rw [hnW, Nat.mod_eq_of_lt (by omega)]; exact C.sideWalk_vtx_four _)
-        (by simp only; linarith) ?_ ?_ hzn).1
+        (by grind) ?_ ?_ hzn).1
       · simp only; apply div_nonneg <;> linarith
       · simp only; rw [div_lt_one (by linarith)]; linarith
   · have hy : X.2 = ((Qof P).vtx V.hz).2 := by rw [hX]
-    have hx : |X.1| = C.radius := by
-      rw [hX]; split_ifs
-      · exact abs_of_pos hR
-      · rw [abs_neg]; exact abs_of_pos hR
+    have hx : |X.1| = C.radius := by grind
     obtain ⟨k3, k1⟩ := keys_of_box hT hzn hy hx hp ht0 ht1 hpt
     refine ⟨0, by omega, ?_⟩
-    rw [hq]
-    rcases hw with rfl | rfl
-    · exact k1 (by rw [hX]; simp)
-    · exact k3 (by rw [hX]; simp)
+    grind
 
 /-- **The near end of a chord on the chain** gives a chain edge through its point. -/
 theorem near_stop (hv : QVOK P C V) {w h : ℕ} (hE : EndFacts P C V w h) (h1 : xpClass w = 1) :

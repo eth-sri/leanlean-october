@@ -43,16 +43,7 @@ theorem xor_btw {a b x y : ℝ} (hab : a < b) (hxy : x ≠ y) (hxa : x ≠ a) (h
     (hya : y ≠ a) (hyb : y ≠ b) :
     ((a < x ∧ x < b) ↔ ¬ (a < y ∧ y < b)) ↔ (Btw x y a ↔ ¬ Btw x y b) := by
   unfold Btw
-  rcases lt_or_gt_of_ne hxa with h1 | h1 <;> rcases lt_or_gt_of_ne hxb with h2 | h2 <;>
-    rcases lt_or_gt_of_ne hya with h3 | h3 <;> rcases lt_or_gt_of_ne hyb with h4 | h4 <;>
-    rcases lt_or_gt_of_ne hxy with h5 | h5 <;>
-    first
-    | (exfalso; linarith)
-    | simp [h1, h2, h3, h4, lt_asymm]
-
-/-- **Separation as betweenness of offsets.**  For keys on a cycle of length `n`, measured by
-offsets from a base `g`: the interval `(a, b)` separates `x` from `y` iff exactly one of `a`, `b`
-lies strictly between `x` and `y` in offsets. -/
+  grind
 theorem sep_iff_btw {n g a b x y : ℝ} (hg : 0 ≤ g) (hgn : g < n) (ha : 0 ≤ a) (han : a < n)
     (hb : 0 ≤ b) (hbn : b < n) (hx : 0 ≤ x) (hxn : x < n) (hy : 0 ≤ y) (hyn : y < n)
     (hab : a ≠ b) (hxy : x ≠ y) (hxa : x ≠ a) (hxb : x ≠ b) (hya : y ≠ a) (hyb : y ≠ b) :
@@ -92,8 +83,7 @@ theorem end_of_not_mem {M : Model} (hM : WalkAx M) {c : Set Point} (hc : c ∈ M
   obtain ⟨s, hs0, hs1, rfl⟩ := Geometry.mem_segment_iff_lerp.1 hx
   rcases hs0.lt_or_eq with hs0 | hs0
   · rcases hs1.lt_or_eq with hs1 | hs1
-    · exact absurd (hopen s ⟨hs0, hs1⟩) hxD
-    · right; rw [hs1, Geometry.lerp_one]
+    all_goals simp_all
   · left; rw [← hs0, Geometry.lerp_zero]
 
 /-- An admissible chord inside another one containing both endpoints of the latter is equal to
@@ -172,17 +162,7 @@ theorem psi_dq {L1 δ d : ℕ} {t : ℝ} (ht : 0 ≤ t) (ht1 : t < 1) :
   · rw [ite_eq_right h]
     push_cast
     have hL : (L1 : ℝ) ≤ d := by exact_mod_cast (not_lt.1 h)
-    by_cases h1 : (d : ℝ) + δ + t ≤ L1
-    · rw [ite_eq_left h1]
-      have hδ : (0 : ℝ) ≤ δ := Nat.cast_nonneg _
-      have : (d : ℝ) = L1 := by linarith
-      rw [this]; linarith
-    · rw [ite_eq_right h1]
-      by_cases h2 : (d : ℝ) + δ + t ≤ L1 + δ
-      · rw [ite_eq_left h2]
-        have : (d : ℝ) = L1 ∧ t = 0 := ⟨by linarith, by linarith⟩
-        rw [this.1, this.2]; ring
-      · rw [ite_eq_right h2]; ring
+    grind
 
 theorem psi_mono {L1 δ : ℕ} {o o' : ℝ} (h : o ≤ o') : psi L1 δ o ≤ psi L1 δ o' := by
   have hδ : (0 : ℝ) ≤ δ := Nat.cast_nonneg _
@@ -212,12 +192,10 @@ theorem btw_of_psi {L1 δ : ℕ} {a b o : ℝ} (h : Btw (psi L1 δ a) (psi L1 δ
   rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
   · left
     constructor
-    · by_contra hc; push Not at hc; linarith [psi_mono (L1 := L1) (δ := δ) hc]
-    · by_contra hc; push Not at hc; linarith [psi_mono (L1 := L1) (δ := δ) hc]
+    all_goals (by_contra hc; push Not at hc; linarith [psi_mono (L1 := L1) (δ := δ) hc])
   · right
     constructor
-    · by_contra hc; push Not at hc; linarith [psi_mono (L1 := L1) (δ := δ) hc]
-    · by_contra hc; push Not at hc; linarith [psi_mono (L1 := L1) (δ := δ) hc]
+    all_goals (by_contra hc; push Not at hc; linarith [psi_mono (L1 := L1) (δ := δ) hc])
 
 theorem not_inGap_dq {L1 δ d : ℕ} {t : ℝ} (ht : 0 < t) (ht1 : t < 1) :
     ¬ InGap L1 δ ((dq L1 δ d : ℕ) + t) := by

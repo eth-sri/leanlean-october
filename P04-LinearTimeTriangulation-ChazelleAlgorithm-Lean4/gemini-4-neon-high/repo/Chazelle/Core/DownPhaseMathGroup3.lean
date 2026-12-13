@@ -67,12 +67,12 @@ theorem group_rep {li : Bool} (hli : li = true ↔ Mountain.LeftInside Q) {xs xe
       ChordGap (interiorModel Q) (N.F (interiorModel Q) Q) R
         ((i₁ + d₁) % nk (interiorModel Q) (N.F (interiorModel Q) Q) R) ∧
       ChordPos N (partner N r xe) := by
-  set I := interiorModel Q with hI
-  set S := N.F I Q with hS
-  set K := nk I S R with hK
-  have hM : WalkAx I := walkAx_interiorModel hQ
-  have hFam : I.ChordFamily Q S := hN.1
-  have h3 : 3 ≤ K := three_le_nk hQ hFam hne hR
+  set I := interiorModel Q
+  set S := N.F I Q
+  set K := nk I S R
+  have hM := walkAx_interiorModel hQ
+  have hFam := hN.1
+  have h3 := three_le_nk hQ hFam hne hR
   have hn3 : 3 ≤ Q.n := Chazelle.Jordan.simple_three_le hQ
   have hil := hD.hil
   have hd0 := hD.hd0
@@ -104,7 +104,7 @@ theorem group_rep {li : Bool} (hli : li = true ↔ Mountain.LeftInside Q) {xs xe
   set m := (i₁ + d₁) % K with hm
   have hmK : m < K := Nat.mod_lt _ (by omega)
   have hkm : hk I S R m = I.key Q xe := hD.hr
-  have harc' : I.IsArc S R (I.key Q xs) (hk I S R m) := by rw [hkm]; exact harc
+  have harc' : I.IsArc S R (I.key Q xs) (hk I S R m) := by simp_all
   have hAprev := arcGap_prev_of_end hQ hFam hne hR hmK harc'
   have hexe : hk I S R m ∈ exitKeys I S R := by
     obtain ⟨c, ⟨hc, ht⟩, p, t, hA, he⟩ := hM.exists_exit_at_end hFam.2.1 hFam.1 hne hR harc
@@ -117,13 +117,13 @@ theorem group_rep {li : Bool} (hli : li = true ↔ Mountain.LeftInside Q) {xs xe
     rcases hend with ⟨hint, hfr⟩ | ⟨hni, hfr⟩
     · have hat : atVtx li Q.n xe = true := (atVtx_iff hN hdh hli hxe).2 hint
       rw [ite_eq_left hat, add_zero, ← hfls, ← hfle]
-      exact runCnt_arith (by rw [hfls]; exact hes) (by omega) hdn hfr
+      exact runCnt_arith (by omega) (by omega) hdn hfr
     · have hat : atVtx li Q.n xe = false := by
         by_contra h
         exact hni ((atVtx_iff hN hdh hli hxe).1 (by simpa using h))
-      rw [ite_eq_right (by rw [hat]; decide), ← hfls, ← hfle,
+      rw [ite_eq_right (by grind), ← hfls, ← hfle,
         show ⌊I.key Q xe⌋₊ + 1 + Q.n - 1 = ⌊I.key Q xe⌋₊ + Q.n by omega]
-      exact runCnt_arith2 (by rw [hfls]; exact hes) (by omega) hfr
+      exact runCnt_arith2 (by omega) (by omega) hfr
   have hrun : RepFrom li Q S R ((runItems li Q.n xs xe).flatMap (wpts li Q.n)) (i₁ + 1) ∧
       ((runItems li Q.n xs xe).flatMap (wpts li Q.n)).length = d₁ - 1 := by
     unfold runItems
@@ -199,7 +199,7 @@ theorem group_rep {li : Bool} (hli : li = true ↔ Mountain.LeftInside Q) {xs xe
   refine ⟨hA4, ?_, hrunL, hCm, hpos⟩
   unfold grpPts
   rw [List.length_append, List.length_append, List.length_append, hrunL, hjL]
-  simp only [List.length_singleton]
+  simp
   omega
 
 end

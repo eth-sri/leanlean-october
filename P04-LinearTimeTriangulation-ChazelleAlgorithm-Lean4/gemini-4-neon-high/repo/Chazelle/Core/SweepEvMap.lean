@@ -63,7 +63,7 @@ theorem vtx_tpos' (C : Chain) {k : ℕ} (hk : k ≤ C.m) :
   have hτ := tpos_lt C k
   have h1 := C.one_le
   have := walk_tour C k 0 (by omega)
-  rw [Nat.add_zero, Nat.mod_eq_of_lt (by rw [hn]; omega)] at this
+  rw [Nat.add_zero, Nat.mod_eq_of_lt (by omega)] at this
   rw [this]
   unfold tourV
   rw [Nat.add_zero, Nat.mod_eq_of_lt (by omega)]
@@ -78,14 +78,14 @@ theorem nvt_left (hP : J.P.Simple) (hv : ¬ VNotTop J) :
   have htop := left_top_eq J hv
   have hm1 : J.left.m = J.m₁ := rfl
   have hk : J.left.topIdx = J.m₁ := by
-    have h1 : J.left.vertex J.left.topIdx = J.left.vertex J.m₁ := htop
+    have h1 := htop
     exact J.left.sideVertex_inj hP J.left.topIdx_le (by rw [hm1]) h1
   have h1 := J.one_le_m₁
   have hτ : tpos J.left J.m₁ = 0 := by
     unfold tpos bS Chain.sideS
     rw [hk, hm1]
     split_ifs
-    · rw [show J.m₁ + 2 * J.m₁ - J.m₁ = 2 * J.m₁ by omega, Nat.mod_self]
+    · simp_all
     · rw [show J.m₁ + 2 * J.m₁ - (2 * J.m₁ - J.m₁) = 2 * J.m₁ by omega, Nat.mod_self]
   have hτw := tpos_lt J.whole (J.m₁ + 2 * J.m₂)
   have hm : J.whole.m = J.m₁ + J.m₂ := rfl
@@ -129,7 +129,7 @@ theorem caseC_facts (hv : ¬ VNotTop J) (hle : ¬ Lst J < lOff J) :
 
 /-- The base of the left stretch is `gW + lOff`. -/
 theorem gL_eq : (gW J + lOff J) % (chainModel J.whole).W.n = 6 + tpos J.whole (J.m₁ + 2 * J.m₂) := by
-  have hn : (chainModel J.whole).W.n = 2 * J.whole.m + 7 := cm_n J.whole
+  have hn := cm_n J.whole
   have hτ := tpos_lt J.whole J.m₁
   have hτ' := tpos_lt J.whole (J.m₁ + 2 * J.m₂)
   unfold gW lOff

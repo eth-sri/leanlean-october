@@ -58,7 +58,7 @@ theorem endOrigin_eq (J : Merge.Junction) {Q : Polygon} {N : NF}
   by_cases h : j % 2 = 0
   · rw [ite_eq_left h, ite_eq_left h, ite_eq_left h, Merge.lend_hseg hab.le, hl]; exact ⟨rfl, by simp [h]⟩
   · rw [ite_eq_right h, ite_eq_right h, ite_eq_right h, Merge.rend_hseg hab.le, hr]
-    exact ⟨rfl, by simp only [h, iff_false]; norm_num⟩
+    grind
 
 /-- The far end of an end is the other end of the chord. -/
 theorem farOrigin_eq (J : Merge.Junction) {Q : Polygon} {N : NF}
@@ -96,7 +96,7 @@ theorem pos_mem_set_iff (_hP : C.P.Simple) {Q : Polygon} {x : WPos}
     · exact absurd hm (C.sideWalk_box_pt C.sideBeta hb h0 h1).1
     · rcases hi.lt_or_eq with hi | hi
       · left; omega
-      · right; exact ⟨by omega, hnorm.2 (hit hi)⟩
+      · simp_all
   · rintro (⟨h6, h5⟩ | ⟨he, h0'⟩)
     · have := C.sideWalk_tour_pt_mem C.sideBeta (i := x.edge - 6) (t := (chainModel C).param Q x)
         (by omega) (fun h => absurd h (by omega)) h0 h1
@@ -115,7 +115,7 @@ theorem pos_vertex {Q : Polygon} {x : WPos} (h6 : 6 ≤ x.edge) (he : x.edge ≤
   show sidePt (chainModel C).W e ((chainModel C).param Q ⟨e, 0⟩) = _
   rw [show (chainModel C).param Q ⟨e, 0⟩ = 0 from rfl, Chazelle.Chain.sidePt_zero, cm_W,
     show e = (e - 6) + 6 by omega, C.sideWalk_vtx_tour _ (by omega)]
-  simp only [Nat.add_sub_cancel]
+  simp
   rfl
 
 /-- **Inside a tour edge** no position is a vertex of the chain. -/

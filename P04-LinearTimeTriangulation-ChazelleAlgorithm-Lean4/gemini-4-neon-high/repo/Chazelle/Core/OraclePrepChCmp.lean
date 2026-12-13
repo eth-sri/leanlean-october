@@ -26,27 +26,10 @@ section Order
 
 variable (P : Polygon) (C : Chain) (V : QV) (m : ℕ → ℕ)
 
-theorem chLe_total (a b : ℕ) : ChLe P C V m a b ∨ ChLe P C V m b a := by
-  unfold ChLe
-  rcases lt_trichotomy (chH m V a) (chH m V b) with h | h | h
-  · exact Or.inl (Or.inl h)
-  · rcases lt_trichotomy (xpClass (chL m V a)) (xpClass (chL m V b)) with g | g | g
-    · exact Or.inl (Or.inr ⟨h, Or.inl g⟩)
-    · rcases le_total (xpX' P C V (chL m V a) (chH m V a)) (xpX' P C V (chL m V b) (chH m V b))
-        with f | f
-      · exact Or.inl (Or.inr ⟨h, Or.inr ⟨g, fun _ => f⟩⟩)
-      · exact Or.inr (Or.inr ⟨h.symm, Or.inr ⟨g.symm, fun _ => f⟩⟩)
-    · exact Or.inr (Or.inr ⟨h.symm, Or.inl g⟩)
-  · exact Or.inr (Or.inl h)
+theorem chLe_total (a b : ℕ) : ChLe P C V m a b ∨ ChLe P C V m b a := by grind [ChLe]
 
 theorem chLe_trans {a b d : ℕ} (h1 : ChLe P C V m a b) (h2 : ChLe P C V m b d) :
-    ChLe P C V m a d := by
-  unfold ChLe at *
-  rcases h1 with h1 | ⟨e1, h1 | ⟨f1, g1⟩⟩ <;> rcases h2 with h2 | ⟨e2, h2 | ⟨f2, g2⟩⟩ <;>
-    first
-      | (left; omega)
-      | (right; exact ⟨by omega, Or.inl (by omega)⟩)
-      | (right; exact ⟨by omega, Or.inr ⟨by omega, fun h => le_trans (g1 h) (g2 (by omega))⟩⟩)
+    ChLe P C V m a d := by grind [ChLe]
 
 open Classical in
 /-- **The comparison of the sort**: records below `K` by `ChLe`, then the others. -/
@@ -63,7 +46,7 @@ theorem chLeB_total (K a b : ℕ) : (chLeB P C V m K a b || chLeB P C V m K b a)
 theorem chLeB_trans (K a b d : ℕ) (h1 : chLeB P C V m K a b = true)
     (h2 : chLeB P C V m K b d = true) : chLeB P C V m K a d = true := by
   unfold chLeB at *
-  split_ifs at h1 h2 ⊢ <;> simp only [decide_eq_true_eq] at h1 h2 ⊢ <;>
+  split_ifs at h1 h2 ⊢ <;> simp at h1 h2 ⊢ <;>
     first | omega | exact chLe_trans P C V m h1 h2
 
 end Order
@@ -129,12 +112,8 @@ theorem chRecA_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c)
     obtain ⟨c', k, ex, hk, a, b⟩ := H
     exact ⟨c', k, ex, hk, exec_frameB ex hwr, a, b⟩
   unfold chRecA
-  exec_block
-  · rw [hx]; omega
-  · config_simp; rw [hx]; omega
-  · config_simp; rw [hx]; omega
-  · config_simp; rw [hx, h0]; omega
-  · exact ⟨rfl, by config_simp; rw [hx, h0]; ring, by config_simp; rw [hx, h0]; ring_nf⟩
+  exec_block_auto
+  · grind
 
 /-- The record address `CB + 5 x` and the height of the record `x` (in `30001`). -/
 def chRecB : Stmt :=
@@ -152,12 +131,8 @@ theorem chRecB_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c)
     obtain ⟨c', k, ex, hk, a, b⟩ := H
     exact ⟨c', k, ex, hk, exec_frameB ex hwr, a, b⟩
   unfold chRecB
-  exec_block
-  · rw [hx]; omega
-  · config_simp; rw [hx]; omega
-  · config_simp; rw [hx]; omega
-  · config_simp; rw [hx, h0]; omega
-  · exact ⟨rfl, by config_simp; rw [hx, h0]; ring, by config_simp; rw [hx, h0]; ring_nf⟩
+  exec_block_auto
+  · grind
 
 /-- The walk edge of the left end of the record at `116012`. -/
 def chWA : Stmt := block [.addN 116014 116012 120011, .loadN 116014 116014]
@@ -171,9 +146,8 @@ theorem chWA_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) {
     obtain ⟨c', k, ex, hk, v⟩ := H
     exact ⟨c', k, ex, hk, exec_frameB ex hwr, v⟩
   unfold chWA
-  exec_block
-  · rw [ht, h1]; exact hb
-  · exact ⟨rfl, by config_simp; rw [ht, h1]⟩
+  exec_block_auto
+  · simp_all
 
 /-- The walk edge of the left end of the record at `116013`. -/
 def chWB : Stmt := block [.addN 116015 116013 120011, .loadN 116015 116015]
@@ -187,9 +161,8 @@ theorem chWB_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) {
     obtain ⟨c', k, ex, hk, v⟩ := H
     exact ⟨c', k, ex, hk, exec_frameB ex hwr, v⟩
   unfold chWB
-  exec_block
-  · rw [ht, h1]; exact hb
-  · exact ⟨rfl, by config_simp; rw [ht, h1]⟩
+  exec_block_auto
+  · simp_all
 
 /-- The class and the symbolic point of the left end of `a`, saved in `116016 … 116019`. -/
 def xpA : Stmt :=
@@ -222,8 +195,8 @@ theorem xpA_exec {P : Polygon} {W : ℕ} (hW : 4 * P.n + 8 ≤ W) {C : Chain} {V
       exact ⟨c₁, k₁, ex, hk, exec_frameB ex hwr, a, b⟩
     exec_block
     exact ⟨rfl, by config_simp, by config_simp⟩
-  have hq₁ : QConst P V c₁ := hq.frame F₁ (fun r h1 h2 => by simp only [decide_eq_false_iff_not]; omega)
-  obtain ⟨c₂, k₂, e₂, hk₂, F₂, x1, x2⟩ := xpS_exec (P := P) hW hv c₁ e₁.wb_right hq₁
+  have hq₁ : QConst P V c₁ := hq.frame F₁ (fun r h1 h2 => by simp; omega)
+  obtain ⟨c₂, k₂, e₂, hk₂, F₂, x1, x2⟩ := xpS_exec hW hv c₁ e₁.wb_right hq₁
   rw [a0] at x1 x2; rw [a1] at x2
   obtain ⟨c₃, k₃, e₃, hk₃, F₃, y6, y7, y8, y9⟩ : ∃ c₃ k₃, Exec P W
       (block [.copyN 116016 120122, .copyN 116017 120123, .copyN 116018 120124,
@@ -245,10 +218,10 @@ theorem xpA_exec {P : Polygon} {W : ℕ} (hW : 4 * P.n + 8 ≤ W) {C : Chain} {V
   refine ⟨c₃, _, .seq e₁ (.seq e₂ e₃), by omega, ?_, by rw [y6, x1], fun h => ?_⟩
   · refine ((FrameB.mono F₁ fun r hr => ?_).trans (FrameB.mono F₂ fun r hr => ?_)).trans
       (FrameB.mono F₃ fun r hr => ?_)
-    · simp only [decide_eq_true_eq] at hr; simp only [Bool.or_eq_true, decide_eq_true_eq]; omega
-    · simp only [BX, decide_eq_true_eq] at hr; simp only [Bool.or_eq_true, decide_eq_true_eq]
+    · grind
+    · simp [BX] at hr; simp
       omega
-    · simp only [decide_eq_true_eq] at hr; simp only [Bool.or_eq_true, decide_eq_true_eq]; omega
+    · simp_all
   · have hs := x2 h
     unfold xpSym at hs ⊢
     split_ifs at hs ⊢
@@ -274,13 +247,13 @@ theorem xpB_exec {P : Polygon} {W : ℕ} (hW : 4 * P.n + 8 ≤ W) {C : Chain} {V
       exact ⟨c₁, k₁, ex, hk, exec_frameB ex hwr, a, b⟩
     exec_block
     exact ⟨rfl, by config_simp, by config_simp⟩
-  have hq₁ : QConst P V c₁ := hq.frame F₁ (fun r h1 h2 => by simp only [decide_eq_false_iff_not]; omega)
-  obtain ⟨c₂, k₂, e₂, hk₂, F₂, x1, x2⟩ := xpS_exec (P := P) hW hv c₁ e₁.wb_right hq₁
+  have hq₁ : QConst P V c₁ := hq.frame F₁ (fun r h1 h2 => by simp; omega)
+  obtain ⟨c₂, k₂, e₂, hk₂, F₂, x1, x2⟩ := xpS_exec hW hv c₁ e₁.wb_right hq₁
   rw [a0] at x1 x2; rw [a1] at x2
   refine ⟨c₂, _, .seq e₁ e₂, by omega, ?_, x1, x2⟩
   refine (FrameB.mono F₁ fun r hr => ?_).trans (FrameB.mono F₂ fun r hr => ?_)
-  · simp only [decide_eq_true_eq] at hr ⊢; omega
-  · simp only [BX, decide_eq_true_eq] at hr ⊢; omega
+  · grind
+  · simp [BX] at hr ⊢; omega
 
 /-! ## The comparator -/
 
@@ -327,7 +300,6 @@ theorem chCJ_stable (c₀ : Config) (m₀ : ℕ → ℕ) (A₀ K : ℕ) :
   exact ⟨by rw [hb _ (by norm_num)]; exact h0, by rw [hb _ (by norm_num)]; exact h1,
     fun r a b => by rw [hb r (by omega)]; exact h2 r a b, fun a ha => (hm a ha).trans (h3 a ha)⟩
 
-set_option maxHeartbeats 8000000 in
 theorem chBoth_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 32 ≤ W) {C : Chain}
     {c₀ : Config} {m₀ : ℕ → ℕ} {A₀ K : ℕ} (hv : QVOK P C (qvOf c₀))
     (hq : QConst P (qvOf c₀) c₀) (hrec : ∀ i, i < K → (qvOf c₀).CB + 5 * i + 2 ≤ A₀)
@@ -358,16 +330,16 @@ theorem chBoth_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 32 
     rw [h11, F₁.2.2.1, j3 _ (by omega)]; rfl
   have t12' : c₂.nreg 116012 = V.CB + 5 * a := by rw [F₂.1 _ (by decide), t12]
   have hq₂ : QConst P V c₂ := (hq'.frame F₁ fun r h1 h2 => by
-    simp only [decide_eq_false_iff_not]; omega).frame F₂ fun r h1 h2 => by
-      simp only [decide_eq_false_iff_not]; omega
+    simp; omega).frame F₂ fun r h1 h2 => by
+      simp; omega
   have hm₂ : c₂.nmem = c.nmem := F₂.2.2.1.trans F₁.2.2.1
   have w₂ := e₂.wb_right
   rcases lt_trichotomy (chH m₀ V a) (chH m₀ V b) with hlt | heq | hgt
-  · refine ⟨_, _, .seq e₁ (.seq e₂ (.ifLtN_true (by rw [hHa, hHb]; exact hlt)
+  · refine ⟨_, _, .seq e₁ (.seq e₂ (.ifLtN_true (by omega)
       (Exec.constN w₂ 30002 1 hW1))), by omega, fun _ => by config_simp, fun hc => ?_⟩
     exact absurd (Or.inl hlt) hc
   · -- equal heights
-    have nlt : ¬ c₂.nreg 116010 < c₂.nreg 116011 := by rw [hHa, hHb]; omega
+    have nlt : ¬ c₂.nreg 116010 < c₂.nreg 116011 := by omega
     obtain ⟨c₃, k₃, e₃, hk₃, F₃, w14⟩ := chWA_exec (P := P) w₂ t12' hq₂.one (by omega)
     obtain ⟨c₄, k₄, e₄, hk₄, F₄, w15⟩ := chWB_exec (P := P) e₃.wb_right
       (by rw [F₃.1 _ (by decide), t13])
@@ -378,8 +350,8 @@ theorem chBoth_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 32 
       rw [w15, F₃.2.2.1, hm₂, show V.CB + 5 * b + 1 = V.CB + 5 * b + 1 from rfl,
         j3 _ (by omega)]; rfl
     have hq₄ : QConst P V c₄ := (hq₂.frame F₃ fun r h1 h2 => by
-      simp only [decide_eq_false_iff_not]; omega).frame F₄ fun r h1 h2 => by
-        simp only [decide_eq_false_iff_not]; omega
+      simp; omega).frame F₄ fun r h1 h2 => by
+        simp; omega
     have hHa4 : c₄.nreg 116010 = chH m₀ V a := by
       rw [F₄.1 _ (by decide), F₃.1 _ (by decide), hHa]
     have hHb4 : c₄.nreg 116011 = chH m₀ V b := by
@@ -387,7 +359,7 @@ theorem chBoth_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 32 
     obtain ⟨c₅, k₅, e₅, hk₅, F₅, x16, sA⟩ := xpA_exec (P := P) hW4 hv e₄.wb_right hq₄
     rw [hLa] at x16 sA; rw [hHa4] at sA
     have hq₅ : QConst P V c₅ := hq₄.frame F₅ fun r h1 h2 => by
-      simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega
+      simp; omega
     have hLb5 : c₅.nreg 116015 = chL m₀ V b := by
       rw [F₅.1 _ (by decide), hLb]
     have hHb5 : c₅.nreg 116011 = chH m₀ V b := by
@@ -395,7 +367,7 @@ theorem chBoth_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 32 
     obtain ⟨c₆, k₆, e₆, hk₆, F₆, x22, sB⟩ := xpB_exec (P := P) hW4 hv e₅.wb_right hq₅
     rw [hLb5] at x22 sB; rw [hHb5] at sB
     have hq₆ : QConst P V c₆ := hq₅.frame F₆ fun r h1 h2 => by
-      simp only [decide_eq_false_iff_not]; omega
+      simp; omega
     have x16' : c₆.nreg 116016 = xpClass (chL m₀ V a) := by rw [F₆.1 _ (by decide), x16]
     have sA' : xpClass (chL m₀ V a) = 1 →
         SymPtIn c₆ 116017 (xpSym C V P.n (chL m₀ V a) (chH m₀ V a)) := fun h => by
@@ -404,7 +376,7 @@ theorem chBoth_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 32 
       have g8 := F₆.1 116018 (by decide)
       have g9 := F₆.1 116019 (by decide)
       unfold SymPtIn at this ⊢
-      split at this <;> simp only [g7, g8, g9] at this ⊢ <;> exact this
+      split at this <;> simp [g7, g8, g9] at this ⊢ <;> exact this
     have w₆ := e₆.wb_right
     have one₆ := hq₆.one
     have nlt2 : ¬ c₂.nreg 116011 < c₂.nreg 116010 := by omega
@@ -416,7 +388,7 @@ theorem chBoth_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 32 
     have hcl := xpClass_cases (chL m₀ V a)
     have hclb := xpClass_cases (chL m₀ V b)
     rcases lt_trichotomy (xpClass (chL m₀ V a)) (xpClass (chL m₀ V b)) with g | g | g
-    · obtain ⟨k', ex', hk'⟩ := hTie _ _ (.ifLtN_true (by rw [x16', x22]; exact g)
+    · obtain ⟨k', ex', hk'⟩ := hTie _ _ (.ifLtN_true (by omega)
         (Exec.constN w₆ 30002 1 hW1))
       exact ⟨_, k', ex', by omega, fun _ => by config_simp,
         fun hc => absurd (Or.inr ⟨heq, Or.inl g⟩) hc⟩
@@ -429,15 +401,15 @@ theorem chBoth_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 32 
           (sB (by omega)) (sA' g1) (sA' g1) lb la la
         have e₈ := Exec.subN (P := P) e₇.wb_right 30002 120011 10010
         have one₇ : c₇.nreg 120011 = 1 := by rw [F₇.1 _ (by decide), one₆]
-        obtain ⟨k', ex', hk'⟩ := hTie _ _ (.ifLtN_false (by rw [x16', x22]; omega)
-          (.ifLtN_false (by rw [x16', x22]; omega) (.ifLtN_false (by rw [x16', one₆]; omega)
-            (.ifLtN_false (by rw [x16', one₆]; omega) (.seq e₇ e₈)))))
+        obtain ⟨k', ex', hk'⟩ := hTie _ _ (.ifLtN_false (by omega)
+          (.ifLtN_false (by omega) (.ifLtN_false (by omega)
+            (.ifLtN_false (by omega) (.seq e₇ e₈)))))
         refine ⟨_, k', ex', by omega, ?_, ?_⟩
         · intro hc
           config_simp
           rw [one₇]
           have : ¬ c₇.nreg 10010 = 1 := by
-            rw [hiff]; simp only [SignTest, not_lt]
+            rw [hiff]; simp [SignTest, not_lt]
             rcases hc with hc | ⟨-, hc | ⟨-, hc⟩⟩
             · omega
             · omega
@@ -447,7 +419,7 @@ theorem chBoth_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 32 
           config_simp
           rw [one₇]
           have : c₇.nreg 10010 = 1 := by
-            rw [hiff]; simp only [SignTest]
+            rw [hiff]; simp [SignTest]
             by_contra hx
             exact hc (Or.inr ⟨heq, Or.inr ⟨g, fun _ => not_lt.1 hx⟩⟩)
           omega
@@ -455,26 +427,25 @@ theorem chBoth_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 32 
         have hc1 : xpClass (chL m₀ V a) < 1 ∨ 1 < xpClass (chL m₀ V a) := by omega
         have hok : ChLe P C V m₀ a b := Or.inr ⟨heq, Or.inr ⟨g, fun h => absurd h g1⟩⟩
         rcases hc1 with hc1 | hc1
-        · obtain ⟨k', ex', hk'⟩ := hTie _ _ (.ifLtN_false (by rw [x16', x22]; omega)
-            (.ifLtN_false (by rw [x16', x22]; omega) (.ifLtN_true (by rw [x16', one₆]; exact hc1)
+        · obtain ⟨k', ex', hk'⟩ := hTie _ _ (.ifLtN_false (by omega)
+            (.ifLtN_false (by omega) (.ifLtN_true (by omega)
               (Exec.constN w₆ 30002 1 hW1))))
-          exact ⟨_, k', ex', by omega, fun _ => by config_simp, fun hc => absurd hok hc⟩
-        · obtain ⟨k', ex', hk'⟩ := hTie _ _ (.ifLtN_false (by rw [x16', x22]; omega)
-            (.ifLtN_false (by rw [x16', x22]; omega) (.ifLtN_false (by rw [x16', one₆]; omega)
-              (.ifLtN_true (by rw [x16', one₆]; exact hc1) (Exec.constN w₆ 30002 1 hW1)))))
-          exact ⟨_, k', ex', by omega, fun _ => by config_simp, fun hc => absurd hok hc⟩
-    · obtain ⟨k', ex', hk'⟩ := hTie _ _ (.ifLtN_false (by rw [x16', x22]; omega)
-        (.ifLtN_true (by rw [x16', x22]; exact g) (Exec.constN w₆ 30002 0 (Nat.zero_le _))))
+          grind
+        · obtain ⟨k', ex', hk'⟩ := hTie _ _ (.ifLtN_false (by omega)
+            (.ifLtN_false (by omega) (.ifLtN_false (by omega)
+              (.ifLtN_true (by omega) (Exec.constN w₆ 30002 1 hW1)))))
+          grind
+    · obtain ⟨k', ex', hk'⟩ := hTie _ _ (.ifLtN_false (by omega)
+        (.ifLtN_true (by omega) (Exec.constN w₆ 30002 0 (Nat.zero_le _))))
       refine ⟨_, k', ex', by omega, fun hc => ?_, fun _ => by config_simp⟩
       exfalso
       rcases hc with hc | ⟨-, hc | ⟨hc, -⟩⟩ <;> omega
-  · refine ⟨_, _, .seq e₁ (.seq e₂ (.ifLtN_false (by rw [hHa, hHb]; omega)
-      (.ifLtN_true (by rw [hHa, hHb]; exact hgt) (Exec.constN w₂ 30002 0 (Nat.zero_le _))))),
+  · refine ⟨_, _, .seq e₁ (.seq e₂ (.ifLtN_false (by omega)
+      (.ifLtN_true (by omega) (Exec.constN w₂ 30002 0 (Nat.zero_le _))))),
       by omega, fun hc => ?_, fun _ => by config_simp⟩
     exfalso
     rcases hc with hc | ⟨hc, -⟩ <;> omega
 
-set_option maxHeartbeats 4000000 in
 theorem chCmp_ok {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 32 ≤ W) {C : Chain}
     {c₀ : Config} {m₀ : ℕ → ℕ} {A₀ K : ℕ} (hv : QVOK P C (qvOf c₀))
     (hq : QConst P (qvOf c₀) c₀) (hrec : ∀ i, i < K → (qvOf c₀).CB + 5 * i + 2 ≤ A₀)
@@ -488,8 +459,8 @@ theorem chCmp_ok {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 32 ≤
   have hBc : ∀ r, (bandOf r = 1 ∨ bandOf r = 11 ∨ bandOf r = 12) →
       bandOf r ∈ ({bSign, bOPrep, bOQuery} : Finset ℕ) := by
     intro r h; simp only [Finset.mem_insert, Finset.mem_singleton, bSign, bOPrep, bOQuery]; omega
-  set V := qvOf c₀ with hV
-  have hq' : QConst P V c := hq.congr fun r a b => j2 r a b
+  set V := qvOf c₀
+  have hq' := hq.congr fun r a b => j2 r a b
   suffices H : ∃ c' k, Exec P W chCmp c c' k ∧ k ≤ 500 ∧
       c'.nreg 30002 = (if chLeB P C V m₀ K (c.nreg 30000) (c.nreg 30001) then 1 else 0) by
     obtain ⟨c', k, ex, hk, hbit⟩ := H
@@ -497,21 +468,21 @@ theorem chCmp_ok {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 32 ≤
     have fr := WalkKey.exec_rframe ex wrR_chCmp
     refine ⟨c', k, ex, hk, ⟨?_, ?_, fun r a b => ?_, fun a ha => by rw [f.2.2.1]; exact j3 a ha⟩,
       hbit, fun r h0 h1 h2 hb => f.1 r ?_, fun r hb => fr r ?_, f.2.2.1, f.2.2.2.1, f.2.2.2.2⟩
-    · rw [f.1 _ (by decide)]; exact j0
-    · rw [f.1 _ (by decide)]; exact j1
+    · rwa [f.1 _ (by decide)]
+    · rwa [f.1 _ (by decide)]
     · rw [f.1 r (by simp only [BCmp, BCh, Bk, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega)]
       exact j2 r a b
     · by_contra hc
       simp only [Bool.not_eq_false, BCmp, BCh, Bk, Bool.or_eq_true, decide_eq_true_eq] at hc
       rcases hb with hb | hb
-      · exact hb (hBc r (by unfold bandOf; omega))
-      · unfold ALLOC at hb; omega
+      · grind [bandOf]
+      · grind [ALLOC]
     · by_contra hc
-      simp only [Bool.not_eq_false, Bk, decide_eq_true_eq] at hc
+      simp [Bk] at hc
       exact hb (hBc r (by unfold bandOf; omega))
   have hW1 : 1 ≤ W := by omega
-  set a := c.nreg 30000 with ha
-  set b := c.nreg 30001 with hb
+  set a := c.nreg 30000
+  set b := c.nreg 30001
   unfold chCmp chLeB
   by_cases hA : a < K
   · rw [ite_eq_left hA]
@@ -519,25 +490,23 @@ theorem chCmp_ok {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : 8 * P.n + 32 ≤
     · rw [ite_eq_left hB]
       obtain ⟨c', k, ex, hk, v1, v0⟩ := chBoth_exec hG hW hv hq hrec hAW hh htv hn hw
         ⟨j0, j1, j2, j3⟩ hA hB
-      refine ⟨c', _, .ifLtN_true (by rw [j1]; exact hA) (.ifLtN_true (by rw [j1]; exact hB) ex),
+      refine ⟨c', _, .ifLtN_true (by omega) (.ifLtN_true (by omega) ex),
         by omega, ?_⟩
-      by_cases hc : ChLe P C V m₀ a b
-      · rw [v1 hc]; simp [hc]
-      · rw [v0 hc]; simp [hc]
+      grind
     · rw [ite_eq_right hB]
-      exact ⟨_, _, .ifLtN_true (by rw [j1]; exact hA) (.ifLtN_false (by rw [j1]; exact hB)
+      exact ⟨_, _, .ifLtN_true (by omega) (.ifLtN_false (by omega)
         (Exec.constN hw 30002 1 hW1)), by omega, by config_simp; simp⟩
   · rw [ite_eq_right hA]
     by_cases hB : b < K
     · rw [ite_eq_left hB]
-      exact ⟨_, _, .ifLtN_false (by rw [j1]; exact hA) (.ifLtN_true (by rw [j1]; exact hB)
+      exact ⟨_, _, .ifLtN_false (by omega) (.ifLtN_true (by omega)
         (Exec.constN hw 30002 0 (Nat.zero_le _))), by omega, by config_simp; simp⟩
     · rw [ite_eq_right hB]
       by_cases hba : b < a
-      · exact ⟨_, _, .ifLtN_false (by rw [j1]; exact hA) (.ifLtN_false (by rw [j1]; exact hB)
+      · exact ⟨_, _, .ifLtN_false (by omega) (.ifLtN_false (by omega)
           (.ifLtN_true hba (Exec.constN hw 30002 0 (Nat.zero_le _)))), by omega,
           by config_simp; simp; omega⟩
-      · exact ⟨_, _, .ifLtN_false (by rw [j1]; exact hA) (.ifLtN_false (by rw [j1]; exact hB)
+      · exact ⟨_, _, .ifLtN_false (by omega) (.ifLtN_false (by omega)
           (.ifLtN_false hba (Exec.constN hw 30002 1 hW1))), by omega,
           by config_simp; simp; omega⟩
 

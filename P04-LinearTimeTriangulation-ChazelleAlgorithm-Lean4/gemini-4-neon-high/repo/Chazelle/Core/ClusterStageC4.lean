@@ -26,7 +26,6 @@ section proofs
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 4000000 in
 /-- **Stage C.** -/
 theorem stageC_exec {g : GV} {c : Config} (hw : WordsBounded W c) (hG : GR g c)
     (hk : 0 < g.k') (hkμ : g.k' ≤ g.μ) {lev : ℕ → ℕ}
@@ -72,7 +71,7 @@ theorem stageC_exec {g : GV} {c : Config} (hw : WordsBounded W c) (hG : GR g c)
     fun w hw' => ?_, fun j hj => ?_, c5.nreg 130836, hρ5, hlv6, hmin5⟩
   · rw [k16 _ (by unfold LvMem; omega) (by omega) (by omega),
       hf2.2.2.2.2 _ (by omega)]; exact hh1 w hw'
-  · rw [k16 _ (by unfold LvMem; omega) (by omega) (by omega)]; exact hp2 j hj
+  · grind [LvMem]
 
 end proofs
 

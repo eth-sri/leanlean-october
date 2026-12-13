@@ -78,47 +78,19 @@ theorem withFlag_rd (c : Config) (v : ℕ) {i : ℕ} (hi : i ≠ 10) (_hi' : i <
 
 theorem withFlag_flag (c : Config) (v : ℕ) : rd (withFlag c v) bShoot 10 = v := by
   unfold rd withFlag
-  simp only [Machine.upd_same]
+  simp
 
-theorem withFlag_alloc (c : Config) (v : ℕ) : (withFlag c v).nreg ALLOC = c.nreg ALLOC := by
-  unfold withFlag ALLOC bandReg bShoot
-  simp only
-  rw [Machine.upd_other]
-  omega
+theorem withFlag_alloc (c : Config) (v : ℕ) : (withFlag c v).nreg ALLOC = c.nreg ALLOC := by rfl
 
 theorem withFlag_originIn (c : Config) (v : ℕ) (o : Origin) :
-    OriginIn (withFlag c v) (bandReg bShoot 5) o ↔ OriginIn c (bandReg bShoot 5) o := by
-  have e : ∀ j, j ≤ 2 → (withFlag c v).nreg (bandReg bShoot 5 + j) =
-      c.nreg (bandReg bShoot 5 + j) := by
-    intro j hj
-    unfold withFlag bandReg bShoot
-    simp only
-    rw [Machine.upd_other]
-    omega
-  have e0 := e 0 (by omega)
-  have e1 := e 1 (by omega)
-  have e2 := e 2 (by omega)
-  simp only [add_zero] at e0
-  cases o with
-  | sym p =>
-    cases p with
-    | vtx i => simp only [OriginIn, SymPtIn, e0, e1]
-    | onEdge a b => simp only [OriginIn, SymPtIn, e0, e1, e2]
-  | walk x => simp only [OriginIn, e0, e1, e2]
+    OriginIn (withFlag c v) (bandReg bShoot 5) o ↔ OriginIn c (bandReg bShoot 5) o := by rfl
 
 theorem withFlag_wb {W : ℕ} {c : Config} (hw : WordsBounded W c) {v : ℕ} (hv : v ≤ W) :
     WordsBounded W (withFlag c v) := by
   obtain ⟨h1, h2⟩ := hw
   refine ⟨fun r => ?_, h2⟩
   unfold withFlag
-  simp only
-  rw [Machine.upd_apply]
-  split_ifs
-  · exact hv
-  · exact h1 r
-
-/-- **The ray-shooter costs at least one step**: from any configuration meeting its
-precondition (with room), `1 ≤ F γ`. -/
+  grind
 theorem shooter_cost_pos {sh : Stmt} {B : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
     {Ok : Polygon → Model → Prop} (h : ShooterOK sh B F X Ok) {P : Polygon} {W : ℕ}
     {c : Config} (hw : WordsBounded W c)
@@ -206,7 +178,7 @@ theorem shooter_cost_pos {sh : Stmt} {B : Finset ℕ} {F : ℕ → ℕ} {X : Mem
     simp only [r v 1 (by decide) (by decide), r v 2 (by decide) (by decide),
       r v 3 (by decide) (by decide), r v 4 (by decide) (by decide),
       r v 8 (by decide) (by decide)] at this
-    exact ⟨fun h1 => (this.1 h1).imp fun t ht => ht.1, this.2⟩
+    grind
   obtain ⟨c₁, rfl, h₁⟩ := run 1 le_rfl
   obtain ⟨c₀, rfl, h₀⟩ := run 0 (by omega)
   obtain ⟨t, ht0, htA, -⟩ := (h₁ M o hM hoIn).1 (withFlag_flag c 1)

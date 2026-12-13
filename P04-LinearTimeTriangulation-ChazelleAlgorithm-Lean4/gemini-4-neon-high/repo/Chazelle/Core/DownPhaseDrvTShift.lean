@@ -57,8 +57,7 @@ theorem mod_i0 (li : Bool) :
   have hm := C.one_le
   unfold i0
   split_ifs with h
-  · exact TourA.mod_tourA (by omega)
-  · exact TourA.mod_tourA (by omega)
+  all_goals exact TourA.mod_tourA (by omega)
 
 /-- `sA` is the reduced tour start. -/
 theorem sA_eq : sA C C.sideBeta = C.sideS C.sideBeta % (2 * C.m) := rfl
@@ -108,7 +107,7 @@ theorem i0_le : i0 C li ≤ C.m := by
   by_cases h : li = true
   · rw [ite_eq_left h]
     rcases hL1 (hli.1 h) with h0 | h0
-    · rw [h0, Nat.sub_zero, Nat.mod_self]; omega
+    · simp_all
     · rw [Nat.mod_eq_of_lt (by omega)]; omega
   · rw [ite_eq_right h]
     have h1 := hL2 (fun h' => h (hli.2 h'))
@@ -140,7 +139,7 @@ theorem vtx_c0 {j : ℕ} (hj : j ≤ C.m) :
     rcases hj.lt_or_eq with hj' | rfl
     · rw [Nat.mod_eq_of_lt (by omega)]
       unfold sideE
-      rw [hv _ (by split_ifs <;> omega)]
+      rw [hv _ (by grind)]
       congr 1
       split_ifs <;> omega
     · rw [show C.m + C.m = 2 * C.m by ring,
@@ -193,10 +192,7 @@ theorem uturn_zero (hne : (interiorWalk Q).vtx 0 ≠ C.top) :
   -- the residue before `i0`
   set q := (C.sideS C.sideBeta + (i0 C li - 1)) % (2 * C.m) with hq
   have hqlt : q < 2 * C.m := Nat.mod_lt _ (by omega)
-  have hsucc : (q + 1) % (2 * C.m) = if li then 0 else C.m := by
-    rw [← hr, show C.sideS C.sideBeta + i0 C li = (C.sideS C.sideBeta + (i0 C li - 1)) + 1 by
-      omega, Nat.add_mod (C.sideS C.sideBeta + (i0 C li - 1)) 1,
-      Nat.mod_eq_of_lt (show 1 < 2 * C.m by omega)]
+  have hsucc : (q + 1) % (2 * C.m) = if li then 0 else C.m := by grind
   unfold idxI
   by_cases h : li = true
   · rw [ite_eq_left h] at hsucc ⊢
@@ -281,10 +277,9 @@ theorem sideLeft_uturn {W : Polygon} {p : ℕ} {a : Point}
   rw [Chazelle.Chain.sideLeft_zero, hprev, hnext]
   unfold sideLeftOf sideCcw
   right; right; right
-  have hB : a - W.vtx p ≠ 0 := by
-    intro h; apply ha; have := congrArg Prod.snd h; simp at this; linarith
+  have hB : a - W.vtx p ≠ 0 := by grind
   refine ⟨Chazelle.Chain.sideCross_self _, Chazelle.Chain.sideDot_self_pos hB, Or.inl ?_⟩
-  have hx1 : x.1 ≠ (W.vtx p).1 := fun h => hxv (Prod.ext h hx)
+  have hx1 : x.1 ≠ (W.vtx p).1 := by grind
   unfold sideCross
   simp only [Prod.fst_sub, Prod.snd_sub]
   rw [hx, sub_self, mul_zero, zero_sub, neg_ne_zero]

@@ -35,14 +35,7 @@ theorem cHead1_exec (d : Config) (hw : WordsBounded W d) {MD Hh' cs cm : ℕ}
       (∀ x, x ≠ 150021 → x ≠ 150022 → x ≠ 150023 → x ≠ 150075 → d'.nreg x = d.nreg x) ∧
       d'.nmem = d.nmem := by
   unfold cHead1
-  exec_block
-  all_goals first | (config_simp; rw [h00, h91]; omega) | skip
-  refine ⟨rfl, ?_, ?_, ?_, ?_, fun x h1 h2 h3 h4 => ?_, rfl⟩
-  · config_simp; rw [h00, h91, mA]
-  · config_simp; rw [h00, h91, mB]
-  · config_simp; rw [h00, h91, mC]
-  · config_simp; rw [h00, h91]
-  · simp only [upd]; split_ifs <;> first | rfl | omega
+  exec_block_grind
 
 theorem cHead2_exec (d : Config) (hw : WordsBounded W d) {a cm T bit : ℕ}
     (h75 : d.nreg 150075 = a) (h91 : d.nreg 150091 = 1) (h96 : d.nreg 150096 = 6)
@@ -53,16 +46,7 @@ theorem cHead2_exec (d : Config) (hw : WordsBounded W d) {a cm T bit : ℕ}
       (∀ x, x ≠ 150024 → x ≠ 150025 → x ≠ 150029 → x ≠ 150031 → x ≠ 150032 → x ≠ 150075 →
         d'.nreg x = d.nreg x) ∧ d'.nmem = d.nmem := by
   unfold cHead2
-  exec_block
-  all_goals first | (config_simp; rw [h75, h91]; omega) | (config_simp; rw [h23]; omega) |
-    (config_simp; rw [h23, h96]; omega) | skip
-  refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, fun x h1 h2 h3 h4 h5 h6 => ?_, rfl⟩
-  · config_simp; rw [h75, h91, mD]
-  · config_simp; rw [h75, h91, mE]
-  · config_simp; rw [h23]; ring
-  · config_simp; rw [h23, h96]; ring
-  · config_simp; rw [h23, h96, h91]; omega
-  · simp only [upd]; split_ifs <;> first | rfl | omega
+  exec_block_grind
 
 theorem cHead3_exec (d : Config) (hw : WordsBounded W d) {h : ℕ} {m₀ : ℕ → ℕ}
     (h13 : d.nreg 150013 = h) (h91 : d.nreg 150091 = 1) (h92 : d.nreg 150092 = 2)
@@ -81,11 +65,7 @@ theorem cHead3_exec (d : Config) (hw : WordsBounded W d) {h : ℕ} {m₀ : ℕ �
     (config_simp; rw [h13, h93]; omega) | skip
   refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, fun x h1 h2 h3 h4 h5 h6 h7 => ?_, rfl⟩
   · config_simp
-  · config_simp; rw [h13, mh]
-  · config_simp; rw [h13, h91, mh1, h92]
-  · config_simp; rw [h13, h92, mh2]
-  · config_simp; rw [h13, h93, mh3]
-  · simp only [upd]; split_ifs <;> first | rfl | omega
+  all_goals simp_all
 
 /-- **The set-up of the core.** -/
 theorem cPre_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {MD mode : ℕ} {s e : WPos}
@@ -112,12 +92,12 @@ theorem cPre_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {MD mode : ℕ} {s e : 
   have g₁ : ∀ x, x < 150090 → d₁.nreg x = d.nreg x := fun x hx =>
     r₁ x (by omega) (by omega) (by omega) (by omega) (by omega)
   have mm : ∀ a, a < A₀ → d₁.nmem a = m₀ a := fun a ha => by rw [m₁]; exact hm a ha
-  have a00 : d₁.nreg 150000 = MD := by rw [g₁ _ (by omega), h00]
-  have a13 : d₁.nreg 150013 = h := by rw [g₁ _ (by omega), h13]
-  have mA : d₁.nmem (MD + 1) = Hh := by rw [mm _ (by omega), hHh]
-  have mB : d₁.nmem (MD + 1 + 1) = C.s := by rw [mm _ (by omega)]; exact hs'
-  have mC : d₁.nmem (MD + 1 + 1 + 1) = C.m := by rw [mm _ (by omega)]; exact hm'
-  have mD : d₁.nmem (MD + 1 + 1 + 1 + 1) = C.topIdx := by rw [mm _ (by omega)]; exact hT'
+  have a00 : d₁.nreg 150000 = MD := by simp_all
+  have a13 : d₁.nreg 150013 = h := by simp_all
+  have mA : d₁.nmem (MD + 1) = Hh := by grind
+  have mB : d₁.nmem (MD + 1 + 1) = C.s := by grind
+  have mC : d₁.nmem (MD + 1 + 1 + 1) = C.m := by grind
+  have mD : d₁.nmem (MD + 1 + 1 + 1 + 1) = C.topIdx := by grind
   have mh : d₁.nmem h = m₀ h := mm _ (by omega)
   have mh1 : d₁.nmem (h + 1) = m₀ (h + 1) := mm _ (by omega)
   have mh2 : d₁.nmem (h + 2) = m₀ (h + 2) := mm _ (by omega)
@@ -126,9 +106,8 @@ theorem cPre_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {MD mode : ℕ} {s e : 
   -- the descriptor and the handles
   obtain ⟨d₂, k₂, e₂, hk₂, o21, o22, o23, o75, r₂, m₂⟩ := cHead1_exec (P := P) d₁ w₁ a00 c91 mA mB mC
     (by omega)
-  have mD' : d₂.nmem (MD + 1 + 1 + 1 + 1) = C.topIdx := by rw [m₂]; exact mD
-  have mE' : d₂.nmem (MD + 1 + 1 + 1 + 1 + 1) = m₀ (MD + 1 + 4) := by
-    rw [m₂, mm _ (by omega)]
+  have mD' : d₂.nmem (MD + 1 + 1 + 1 + 1) = C.topIdx := by simp_all
+  have mE' : d₂.nmem (MD + 1 + 1 + 1 + 1 + 1) = m₀ (MD + 1 + 4) := by grind
   obtain ⟨d₃, k₃, e₃, hk₃, o24, o25, o29, o32, o31, r₃, m₃⟩ := cHead2_exec (P := P) d₂ e₂.wb_right
     o75 (by rw [r₂ _ (by omega) (by omega) (by omega) (by omega), c91])
     (by rw [r₂ _ (by omega) (by omega) (by omega) (by omega), c96]) o23 mD' mE' (by omega)
@@ -140,8 +119,8 @@ theorem cPre_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {MD mode : ℕ} {s e : 
   obtain ⟨d₄, k₄, e₄, hk₄, o27, o33, o36, o34, o35, r₄, m₄⟩ := cHead3_exec (P := P) d₃
     e₃.wb_right (m₀ := m₀) (by rw [g₃ _ (by omega) (by omega), a13])
     (by rw [g₃ _ (by omega) (by omega), c91]) (by rw [g₃ _ (by omega) (by omega), c92])
-    (by rw [g₃ _ (by omega) (by omega), c93]) (by rw [m₃, m₂]; exact mh)
-    (by rw [m₃, m₂]; exact mh1) (by rw [m₃, m₂]; exact mh2) (by rw [m₃, m₂]; exact mh3)
+    (by rw [g₃ _ (by omega) (by omega), c93]) (by grind)
+    (by grind) (by grind) (by grind)
     (by omega) (by omega) (by omega)
   have w₄ := e₄.wb_right
   -- all the registers so far
@@ -149,21 +128,12 @@ theorem cPre_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {MD mode : ℕ} {s e : 
       x ≠ 150075 → x ≠ 150076 → x ≠ 150027 → x ≠ 150033 → x ≠ 150034 → x ≠ 150035 →
       x ≠ 150036 → d₄.nreg x = d₁.nreg x := fun x hx h1 h2 h3 h4 h5 h6 h7 => by
     rw [r₄ x h3 h4 h5 h6 h7 h1 h2, g₃ x hx h1]
-  have b21 : d₄.nreg 150021 = Hh := by
-    rw [r₄ _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega),
-      r₃ _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega), o21]
-  have b22 : d₄.nreg 150022 = C.s := by
-    rw [r₄ _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega),
-      r₃ _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega), o22]
-  have b23 : d₄.nreg 150023 = C.m := by
-    rw [r₄ _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega),
-      r₃ _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega), o23]
-  have b24 : d₄.nreg 150024 = C.topIdx := by
-    rw [r₄ _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega), o24]
-  have b25 : d₄.nreg 150025 = m₀ (MD + 1 + 4) := by
-    rw [r₄ _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega), o25]
-  have b29 : d₄.nreg 150029 = 2 * C.m := by
-    rw [r₄ _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega), o29]
+  have b21 : d₄.nreg 150021 = Hh := by simp_all
+  have b22 : d₄.nreg 150022 = C.s := by simp_all
+  have b23 : d₄.nreg 150023 = C.m := by simp_all
+  have b24 : d₄.nreg 150024 = C.topIdx := by simp_all
+  have b25 : d₄.nreg 150025 = m₀ (MD + 1 + 4) := by simp_all
+  have b29 : d₄.nreg 150029 = 2 * C.m := by simp_all
   have b31 : d₄.nreg 150031 = 2 * C.m + 5 := by
     rw [r₄ _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega), o31]
   have b32 : d₄.nreg 150032 = 2 * C.m + 6 := by
@@ -204,7 +174,6 @@ theorem cPre_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {MD mode : ℕ} {s e : 
   have e₆ := Exec.copyN (P := P) w₅ 50060 150021
   set d₆ := ({ d₅ with nreg := upd d₅.nreg 50060 (d₅.nreg 150021) } : Config) with hd₆
   have m₆ : d₆.nmem = d.nmem := by
-    show d₅.nmem = d.nmem
     rw [(exec_frameB e₅ (B := Bl [150028]) (by decide)).2.2.1, m₄, m₃, m₂, m₁]
   have hH₆ : HostAt d₆.nmem Hh H := by
     rw [m₆, ← hHh]; exact hostAt_agree' (hHh ▸ S.hH) (by rw [hHh]; exact S.hHA)
@@ -214,7 +183,7 @@ theorem cPre_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {MD mode : ℕ} {s e : 
   have e₈ := Exec.copyN (P := P) e₇.wb_right 150026 50063
   set d₈ := ({ d₇ with nreg := upd d₇.nreg 150026 (d₇.nreg 50063) } : Config) with hd₈
   have g₈ : ∀ x, 150000 ≤ x → x ≠ 150026 → d₈.nreg x = d₅.nreg x := fun x hx h26 => by
-    simp only [hd₈, upd]
+    simp [hd₈, upd]
     rw [ite_eq_right h26, fr₇.1 _ (by unfold Bhost; simp; omega)]
     simp only [hd₆, upd]; rw [ite_eq_right (by omega)]
   have ex : Exec P W cPre d d₈ (k₁ + (k₂ + (k₃ + (k₄ + (k₅ + (1 + (k₇ + 1))))))) := by
@@ -224,13 +193,13 @@ theorem cPre_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {MD mode : ℕ} {s e : 
       x ≠ 150076 → x ≠ 150033 → x ≠ 150034 → x ≠ 150035 → x ≠ 150036 → x ≠ 150027 →
       d₈.nreg x = d₁.nreg x := fun x h0 hx h1 h2 h3 h4 h5 h6 h7 => by
     rw [g₈ x h0 (by omega), r₅ x (by omega), f4 x (by omega) h1 h2 h7 h3 h4 h5 h6]
-  refine ⟨d₈, _, ex, by have := S.hlen; omega, ?_, exec_frameB ex (by decide)⟩
+  refine ⟨d₈, _, ex, by have := S.hlen; omega, ?_, exec_frameB ex⟩
   have k5 : ∀ x, 150000 ≤ x → x ≠ 150026 → x ≠ 150028 → d₈.nreg x = d₄.nreg x :=
     fun x h0 h1 h2 => by rw [g₈ x h0 h1, r₅ x h2]
   refine ⟨⟨by rw [k5 _ (by omega) (by omega) (by omega), b21],
       by rw [k5 _ (by omega) (by omega) (by omega), b22],
       by rw [k5 _ (by omega) (by omega) (by omega), b23],
-      by simp only [hd₈, upd, ↓reduceIte]; rw [o63],
+      by simp [hd₈, upd]; rw [o63],
       by rw [g₈ _ (by omega) (by omega), o28],
       by rw [k5 _ (by omega) (by omega) (by omega), b29],
       by rw [k5 _ (by omega) (by omega) (by omega), b91],
@@ -301,10 +270,10 @@ theorem core_exec (S : SEnv O P C H Hh h γ m₀ A₀ W) {emit : Stmt}
   by_cases hsame : d₂.nreg 150090 < d₂.nreg 150048
   · -- the single piece `[s, e]`
     have hG : s.edge = e.edge ∧ (chainModel C).key (Qof P) s < (chainModel C).key (Qof P) e :=
-      i48.1 (by rw [R₂.h90] at hsame; omega)
+      i48.1 (by omega)
     have hpv : PcOK P C m₀ h γ (pSE s e) := pSE_ok hs he hs1 he1
       (wt_same _ _ hs he hG.1 hG.2)
-    obtain ⟨d₃, k₃, e₃, hk₃, hR₃, fr₃, -⟩ := pcSE_exec (P := P) d₂ w₂ (by omega) R₂.h01 R₂.h02
+    obtain ⟨d₃, k₃, e₃, hk₃, hR₃, fr₃, -⟩ := pcSE_exec d₂ w₂ (by omega) R₂.h01 R₂.h02
       R₂.h03 R₂.h04
     obtain ⟨d₄, k₄, e₄, hk₄, hI₄, -, mem₄⟩ := hE.run _ _ d₃ e₃.wb_right (hE.stable _ _ _ hI₂ fr₃) hR₃ hpv
     refine ⟨d₄, _, [pSE s e], hpre (.ifLtN_true hsame (.seq e₃ e₄)), ?_, hI₄,

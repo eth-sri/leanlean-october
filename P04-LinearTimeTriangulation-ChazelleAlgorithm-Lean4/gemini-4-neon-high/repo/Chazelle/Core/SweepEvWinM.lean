@@ -33,25 +33,7 @@ theorem off_eq_sub' {n g x y : ℝ} (hxn : x < n) (hy0 : 0 ≤ y) (h : off n g y
 theorem sia_iff_off {n a b z : ℝ} (hab : a ≠ b) (han : a < n) (hb0 : 0 ≤ b) (hbn : b < n)
     (hz0 : 0 ≤ z) (hzn : z < n) :
     sideInArc a b z ↔ 0 < off n a z ∧ off n a z < off n a b := by
-  unfold sideInArc off
-  by_cases hlt : a < b
-  · rw [ite_eq_left hlt, ite_eq_left hlt.le]
-    by_cases haz : a ≤ z
-    · rw [ite_eq_left haz]; constructor
-      · rintro ⟨h1, h2⟩; constructor <;> linarith
-      · rintro ⟨h1, h2⟩; constructor <;> linarith
-    · rw [ite_eq_right haz]; constructor
-      · rintro ⟨h1, h2⟩; linarith
-      · rintro ⟨h1, h2⟩; linarith
-  · have hba : ¬ a ≤ b := fun h => hab (le_antisymm h (not_lt.1 hlt))
-    rw [ite_eq_right hlt, ite_eq_right hba]
-    by_cases haz : a ≤ z
-    · rw [ite_eq_left haz]; constructor
-      · rintro (h | h) <;> constructor <;> linarith
-      · rintro ⟨h1, h2⟩; left; linarith
-    · rw [ite_eq_right haz]; constructor
-      · rintro (h | h) <;> constructor <;> linarith
-      · rintro ⟨h1, h2⟩; right; linarith
+  grind [sideInArc, off]
 
 /-- **The closed arc after a point of it.** -/
 theorem cIn_of_off {n a b x y : ℝ} (han : a < n) (hb0 : 0 ≤ b) (hbn : b < n)
@@ -67,14 +49,14 @@ theorem cIn_of_off {n a b x y : ℝ} (han : a < n) (hb0 : 0 ≤ b) (hbn : b < n)
         · linarith
         · exact absurd h hab
       · linarith
-  have e1 : off n x b = off n a b - off n a x := off_eq_sub hx0 hbn hxb.le
+  have e1 := off_eq_sub hx0 hbn hxb.le
   have hay : off n a y = off n a x + off n x y := by
     unfold off at *; split_ifs at * <;> linarith
   by_cases hyb : y = b
   · exact Or.inr (Or.inr hyb)
   · left
     rw [sia_iff_off hab han hb0 hbn hy0 hyn]
-    have hax : 0 ≤ off n a x := off_nonneg hx0 han
+    have hax := off_nonneg hx0 han
     refine ⟨by linarith, lt_of_le_of_ne (by linarith) fun h => hyb ?_⟩
     unfold off at h; split_ifs at h <;> linarith
 
@@ -121,15 +103,13 @@ theorem gap_facts (hP : J.P.Simple) (hδ : 0 < lδ J) :
     intro h; unfold lδ at hδ; rw [ite_eq_left h] at hδ; omega
   have hτ := tpos_lt J.whole (J.m₁ + 2 * J.m₂)
   have hn := win_n_eq (J := J)
-  have hlt : 6 + tpos J.whole (J.m₁ + 2 * J.m₂) + lL1 J < (chainModel J.whole).W.n := by
-    rw [hn]; omega
+  have hlt : 6 + tpos J.whole (J.m₁ + 2 * J.m₂) + lL1 J < (chainModel J.whole).W.n := by omega
   refine ⟨hv, h7, hl1, hb, hτp, hτl, by omega, ?_, hlt⟩
   rw [← add_assoc, ← Nat.mod_add_mod, ← hlOff, gL_eq, Nat.mod_eq_of_lt hlt]
 
 /-- `Lst + ψ d < n` on the `C₁` part. -/
 theorem Lst_ψ_lt (hP : J.P.Simple) {d : ℕ} (hd : d < E₁ J) :
     Lst J + ψ J d < (chainModel J.whole).W.n := by
-  have hL := win_Lst_lt (J := J)
   rw [win_E₁_eq] at hd
   unfold ψ
   split_ifs with h1 h2
@@ -138,7 +118,7 @@ theorem Lst_ψ_lt (hP : J.P.Simple) {d : ℕ} (hd : d < E₁ J) :
   · rcases win_lδ_cases (J := J) with h | h
     · omega
     · have := (gap_facts hP (by omega)).2.2.2.2.2.2.1
-      have : d ≤ lL1 J := by by_contra h'; exact h1 ⟨by omega, by omega⟩
+      have : d ≤ lL1 J := by omega
       omega
 
 end Gap
@@ -209,7 +189,7 @@ theorem key_map {P : Polygon} (hP : J.P.Simple) {e h : ℕ} (hpw : PosW P J e h)
     · rcases hgap h.1 with h' | h' <;> omega
     · rcases hgap h.1 with h' | h' <;> omega
   refine ⟨?_, hE, hgap, hψ, hm, hv, ?_, fun s => ?_⟩
-  · rw [hoff, hr]; push_cast [hLD]; ring
+  · simp_all
   · have := param_corr hP hv (by norm_num) (Qof P) h
     rw [hm] at this; exact this.symm
   · have := edge_corr hP hv (by norm_num) s
@@ -265,8 +245,7 @@ theorem lex_lt {d₀ d : ℕ} {t₀ t : ℝ} (hd₀ : GapOut J d₀)
     · have hg : GapOut J d := fun hδ => by
         by_contra h'; push Not at h'
         rcases lt_or_eq_of_le h'.1 with h1 | h1
-        · exact hv2 ⟨hδ, h1, h'.2⟩
-        · exact hs ⟨hδ, h1.symm⟩
+        all_goals omega
       have := ψ_step hlt hg
       have : (ψ J d : ℝ) + 1 ≤ ψ J d₀ := by exact_mod_cast this
       linarith
@@ -298,11 +277,9 @@ theorem lex_le_gap {d : ℕ} {t : ℝ} (hδ : 0 < lδ J)
     push_cast at this; linarith
   · by_cases h2 : d = lL1 J
     · left
-      have t0 : t = 0 := by by_contra h'; exact hv3 ⟨hδ, h2, h'⟩
+      have t0 : t = 0 := by simp_all
       rw [t0, h2]; simp
     · right
-      have h3 : lL1 J + lδ J ≤ d := by
-        by_contra h'; exact hv2 ⟨hδ, by omega, by omega⟩
       have hψ : ψ J d = d - lδ J := by
         unfold ψ; rw [ite_eq_left ⟨hδ, by omega⟩, ite_eq_right (by omega)]
       rw [hψ] at h
@@ -341,7 +318,7 @@ variable {C : Chain} {Q : Polygon} {N : NF}
 theorem not_sia_end (a b : ℝ) : ¬ sideInArc a b b := by
   unfold sideInArc; split_ifs <;> intro h
   · linarith [h.2]
-  · rcases h with h | h <;> linarith
+  · grind
 
 /-- **The arc of a located key, if the key is not its end.** -/
 theorem arc_of_loc {o : ℕ} {x : ℝ}
@@ -382,8 +359,7 @@ theorem win_pos_eq_sidePt (M : Model) (Q : Polygon) (x : WPos) :
 
 theorem mvalid_half {d : ℕ} (hd : d < E₁ J) (hg : GapOut J d) : MValid J d (1 / 2) := by
   refine ⟨hd, fun h => ?_, fun h => ?_, fun h => absurd h (by norm_num)⟩
-  · rcases hg h.1 with h' | h' <;> omega
-  · rcases hg h.1 with h' | h' <;> omega
+  all_goals (rcases hg h.1 with h' | h' <;> omega)
 
 /-- **The window end at an arc end** of `N₁`: its image `(mEdge dE, hE)` in the walk of `C`. -/
 theorem wend_map (hP : J.P.Simple) {dE eE hE : ℕ} (hdE : dE < E₁ J) (hg : GapOut J dE)
@@ -400,12 +376,11 @@ theorem wend_map (hP : J.P.Simple) {dE eE hE : ℕ} (hdE : dE < E₁ J) (hg : Ga
   have hm : mEdge J dE < (chainModel J.whole).W.n := by
     unfold mEdge; exact Nat.mod_lt _ (by have := win_gW_lt (J := J); omega)
   have hpp' : ProperPos (chainModel J.whole) (Qof P) P.n ⟨mEdge J dE, hE⟩ := by
-    rw [ProperPos, hpar]; exact hpp
+    rwa [ProperPos, hpar]
   refine ⟨posW_of_inner hm hpp' ?_, ?_⟩
   · rw [win_pos_eq_sidePt, hpar]
     simp only
-    rw [hpt]
-    exact hy
+    rwa [hpt]
   · rw [win_offK_eq hm hpp', hpar]
     unfold mEdge
     rw [dOf_add_mod win_gW_lt (Lst_ψ_lt hP hdE)]
@@ -434,12 +409,12 @@ theorem wend_cut {dE eE : ℕ} {tE : ℝ} {G : Set (Set Point)} (hdE : dE < E₁
       rfl, ?_⟩
     · rcases hg h.1 with h' | h' <;> omega
     · rcases hg h.1 with h' | h' <;> omega
-    · rw [hheE]; exact hcut
+    · rwa [hheE]
   · obtain ⟨h1, he0, hg'⟩ := h0 hz.symm
     refine ⟨dE - 1, 1, ⟨by omega, fun h => ?_, fun h => ?_, fun h => absurd h one_ne_zero⟩,
       zero_le_one, le_rfl, ?_, ?_⟩
-    · rcases hg' h.1 with h' | h' <;> omega
-    · rcases hg' h.1 with h' | h' <;> omega
+    · omega
+    · omega
     · have : ψ J (dE - 1) + 1 = ψ J dE := by
         unfold ψ; split_ifs <;> omega
       rw [← hz, ← this]; push_cast; ring
@@ -474,8 +449,7 @@ theorem gap_pt (hP : J.P.Simple) (hδ : 0 < lδ J) :
     show 6 + tpos J.left J.m₁ + (2 * J.m₁ - tpos J.left J.m₁) = 2 * J.left.m + 6 by omega,
     Nat.mod_eq_of_lt (show 2 * J.left.m + 6 < 2 * J.left.m + 7 by omega)]
   obtain ⟨a, b⟩ := sidePt_top_copies J.left
-  rw [← hn₁] at *
-  rw [a, b]
+  simp_all
 
 end End
 
@@ -501,15 +475,14 @@ theorem mem_loSet {M : Model} {Q : Polygon} {N : NF} {n' : ℕ} {m : ℕ → ℕ
     (hc : CIn (M.key Q (N.arc a).s) (M.key Q (N.arc a).e) (p + t)) :
     sidePt M.W p t ∈ ShotList.loSet M Q m A l.length [] := by
   obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.1 ha
-  have hkd : l.getD k 0 = l[k] := by rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk]; rfl
+  have hkd : l.getD k 0 = l[k] := by simp_all
   have hal := hl _ ha
   obtain ⟨hs, he⟩ := hpp _ hal
   refine ⟨p, t, hp, ht0, ht1, ⟨k, hk, ?_⟩, fun g hg' => absurd hg' (List.not_mem_nil), rfl⟩
   rw [hg k hk, hkd]
   unfold nArc
   simp only
-  rw [(Restore.normOf_facts hs).2.2.2.1, (Restore.normOf_facts he).2.2.2.1]
-  exact hc
+  rwa [(Restore.normOf_facts hs).2.2.2.1, (Restore.normOf_facts he).2.2.2.1]
 
 end Gath
 
@@ -546,14 +519,14 @@ theorem cover_arc (hP : J.P.Simple) (hN : IsNF (chainModel J.left) (Qof P) N₁)
       ShotList.loSet (chainModel J.left) (Qof P) m A l.length [] := by
   set M := chainModel J.left with hM
   have hn₁ : 0 < M.W.n := by rw [hM, win_n₁_eq]; omega
-  have hdn : d < M.W.n := lt_of_lt_of_le hd (E₁_le hP)
+  have hdn := lt_of_lt_of_le hd (E₁_le hP)
   have hpp : ∀ j, j < N₁.arcs.length → ProperPos M (Qof P) (Qof P).n (N₁.arc j).s ∧
       ProperPos M (Qof P) (Qof P).n (N₁.arc j).e := fun j hj => by
     obtain ⟨-, -, -, reg, -, -, -, -, -, -, h⟩ := hN; exact h j hj
   obtain ⟨reg, -, -, harc⟩ := OracleQ.isArc_sj hN ho
   obtain ⟨hs0, hsn, he0, hen, -⟩ := harc
   have hp := Nat.mod_lt (b₁ J + d) hn₁
-  have hy : off M.W.n (b₁ J) (((b₁ J + d) % M.W.n : ℕ) + t) = d + t :=
+  have hy :=
     off_key b₁_lt hdn ht0 ht1
   have hyr : 0 ≤ (((b₁ J + d) % M.W.n : ℕ) : ℝ) + t ∧ (((b₁ J + d) % M.W.n : ℕ) : ℝ) + t < M.W.n := by
     have : (((b₁ J + d) % M.W.n + 1 : ℕ) : ℝ) ≤ M.W.n := by exact_mod_cast hp
@@ -562,8 +535,8 @@ theorem cover_arc (hP : J.P.Simple) (hN : IsNF (chainModel J.left) (Qof P) N₁)
   have hb0 : (0 : ℝ) ≤ b₁ J := Nat.cast_nonneg _
   have hbn : (b₁ J : ℝ) < M.W.n := by exact_mod_cast b₁_lt
   refine mem_loSet hg hl hpp hol hp ht0 ht1.le ?_
-  refine cIn_of_U hb0 hbn hsn he0 hen hx0 hxn hyr.1 hyr.2 hab hin (by rw [hy]; exact hlt) ?_
-  rw [hy]; exact hup
+  refine cIn_of_U hb0 hbn hsn he0 hen hx0 hxn hyr.1 hyr.2 hab hin (by grind) ?_
+  rwa [hy]
 
 end Cover
 

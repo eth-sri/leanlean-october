@@ -44,7 +44,7 @@ theorem cube_le (L : ℕ) : (L + 2) ^ 3 ≤ 64 * 2 ^ L := by
   | zero => norm_num
   | succ n ih =>
     rcases Nat.lt_or_ge n 2 with h | h
-    · interval_cases n <;> norm_num
+    · grind
     · have h2 := Nat.mul_le_mul h h
       have h3 := Nat.mul_le_mul h2 h
       have : (n + 1 + 2) ^ 3 ≤ 2 * (n + 2) ^ 3 := by ring_nf; nlinarith
@@ -55,7 +55,7 @@ theorem q_bounds {μ k k' s L : ℕ} (hk : 1 ≤ k) (hμ : 0 < μ) (hμk : μ �
     (hk' : k' = min k μ) (hs : s = min (k' * k') μ) :
     2 * μ / s * k' ≤ 2 * μ ∧ 2 * μ / s ≤ 2 * μ ∧
       2 * μ / s * (L + 2) ≤ 2 * μ + 2 * (L + 2) ^ 2 := by
-  have hk'1 : 1 ≤ k' := by rw [hk']; exact le_min hk hμ
+  have hk'1 : 1 ≤ k' := by omega
   have hk'μ : k' ≤ μ := by rw [hk']; exact min_le_right _ _
   have hs1 : k' ≤ s := by
     rw [hs]; refine le_min ?_ hk'μ; nlinarith
@@ -63,25 +63,18 @@ theorem q_bounds {μ k k' s L : ℕ} (hk : 1 ≤ k) (hμ : 0 < μ) (hμk : μ �
   refine ⟨le_trans (Nat.mul_le_mul_left _ hs1) hqs, Nat.div_le_self _ _, ?_⟩
   by_cases h : μ ≤ k' * k'
   · have e : s = μ := by rw [hs]; exact min_eq_right h
-    have : 2 * μ / s = 2 := by rw [e]; exact Nat.mul_div_cancel _ hμ
+    have : 2 * μ / s = 2 := by simp_all
     rw [this]; nlinarith
   · push Not at h
-    have e : s = k' * k' := by rw [hs]; exact min_eq_left h.le
-    have hkk : k' = k := by
-      rcases Nat.le_total k μ with h2 | h2
-      · rw [hk']; exact min_eq_left h2
-      · exfalso
-        have : k' = μ := by rw [hk']; exact min_eq_right h2
-        rw [this] at h; nlinarith
+    have e : s = k' * k' := by omega
+    have hkk : k' = k := by omega
     rcases Nat.le_total (L + 2) s with h3 | h3
     · have := Nat.mul_le_mul_left (2 * μ / s) h3; omega
     · have hq : 2 * μ / s ≤ 2 * k := by
         apply Nat.div_le_of_le_mul
         rw [e, hkk]
-        calc 2 * μ ≤ 2 * k ^ 3 := by omega
-          _ = k * k * (2 * k) := by ring
-      have hkL : k ≤ L + 2 := by
-        rw [e, hkk] at h3; nlinarith
+        linarith
+      have hkL : k ≤ L + 2 := by omega
       calc 2 * μ / s * (L + 2) ≤ 2 * k * (L + 2) := Nat.mul_le_mul_right _ hq
         _ ≤ 2 * (L + 2) * (L + 2) := by nlinarith
         _ ≤ 2 * μ + 2 * (L + 2) ^ 2 := by nlinarith
@@ -91,7 +84,6 @@ raise of the allocator). -/
 def totalCost (g : GV) : ℕ := cost1 g + (cost2a g + ((120 * g.μ + 50 * g.N + 30) +
   (2 + (3 * (g.END - g.A0) + 2))))
 
-set_option maxHeartbeats 4000000 in
 theorem totalCost_le (g : GV) (hμ : 0 < g.μ) (hE : 0 < g.E) (hk : 1 ≤ g.k)
     (hμk : g.μ ≤ g.k ^ 3) :
     totalCost g ≤ clusterK * ((g.μ + g.E) * (Nat.clog 2 (g.μ + g.E) + 1) + 1) := by
@@ -123,32 +115,20 @@ theorem totalCost_le (g : GV) (hμ : 0 < g.μ) (hE : 0 < g.E) (hk : 1 ≤ g.k)
   set q := 2 * g.μ / g.s with hq
   have C3 : (g.L + 2) ^ 3 ≤ 384 * X := by
     have := cube_le g.L; omega
-  have C2 : (g.L + 2) ^ 2 ≤ (g.L + 2) ^ 3 := Nat.pow_le_pow_right (by omega) (by omega)
-  have S1 : (34 * g.L + 34) * (g.L + 2) * q ≤ 34 * (q * (g.L + 2)) * (g.L + 2) := by
-    have : (34 * g.L + 34) ≤ 34 * (g.L + 2) := by omega
-    calc (34 * g.L + 34) * (g.L + 2) * q ≤ 34 * (g.L + 2) * (g.L + 2) * q :=
-          Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ this)
-      _ = 34 * (q * (g.L + 2)) * (g.L + 2) := by ring
+  have C2 : (g.L + 2) ^ 2 ≤ (g.L + 2) ^ 3 := by grind
+  have S1 : (34 * g.L + 34) * (g.L + 2) * q ≤ 34 * (q * (g.L + 2)) * (g.L + 2) := by grind
   have S2 : 34 * (q * (g.L + 2)) * (g.L + 2) ≤
       34 * (2 * g.μ + 2 * (g.L + 2) ^ 2) * (g.L + 2) :=
     Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ hq3)
   have S3 : 34 * (2 * g.μ + 2 * (g.L + 2) ^ 2) * (g.L + 2) =
       68 * (g.μ * g.L) + 136 * g.μ + 68 * (g.L + 2) ^ 3 := by ring
-  have S4 : 36 * g.L * q ≤ 36 * (q * (g.L + 2)) := by
-    have : g.L * q ≤ q * (g.L + 2) := by nlinarith
-    calc 36 * g.L * q = 36 * (g.L * q) := by ring
-      _ ≤ 36 * (q * (g.L + 2)) := Nat.mul_le_mul_left _ this
+  have S4 : 36 * g.L * q ≤ 36 * (q * (g.L + 2)) := by linarith
   have S5 : splitC g.L g.k' * q = (34 * g.L + 34) * (g.L + 2) * q + 36 * g.L * q +
       36 * (q * g.k') + 340 * q := by unfold splitC; ring
-  have T4 : splitC g.L g.k' * q ≤ 60000 * Pp := by
-    rw [S5]; omega
+  have T4 : splitC g.L g.k' * q ≤ 60000 * Pp := by omega
   have e1 : 12 * g.μ * g.L = 12 * (g.μ * g.L) := by ring
   have e2 : 12 * g.N * g.L = 12 * (g.N * g.L) := by ring
-  have e3 : g.L * g.μ = g.μ * g.L := Nat.mul_comm _ _
-  rw [e1, e2, e3, hEND]
-  have : g.μ ≤ X := by omega
-  have : 200000 * (Pp + 1) = 200000 * Pp + 200000 := by ring
-  omega
+  linarith
 
 end
 

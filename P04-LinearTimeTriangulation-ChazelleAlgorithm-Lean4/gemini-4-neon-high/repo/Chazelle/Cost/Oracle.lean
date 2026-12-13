@@ -66,8 +66,7 @@ theorem clog_le_eight_rpow (μ : ℕ) : (Nat.clog 2 μ : ℝ) ≤ 8 * (μ : ℝ)
             congr 1
             ring
         _ ≤ (μ : ℝ) ^ ((2 : ℝ) / 3) := Real.rpow_le_rpow (by positivity) hltR (by norm_num)
-    have : (0 : ℝ) ≤ (2 : ℝ) ^ (2 * ((k : ℝ) - 1) / 3) := (two_rpow_pos _).le
-    nlinarith
+    linarith
 
 end
 

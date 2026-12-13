@@ -137,7 +137,6 @@ theorem slModS_irs (hI : IInv W c₀ c) {r : ℕ} (hdr : 240700 ≤ r ∧ r < 25
 local macro "rne" : tactic => `(tactic| (simp only [slfSE, slfSH, slD', slQ', slA, slD1, slQ1,
   slB, fpE, fpH, fqE, fqH, cGW, K0, K1, sflN, sw, SlArW, ALLOC] at * <;> omega))
 
-set_option maxHeartbeats 2000000 in
 /-- **The counterpart positions** as a run step. -/
 theorem slAr_irs (hI : IInv W c₀ c) {n g g' n₂ : ℕ} (hE : c.nreg slfSE < n)
     (hn : c.nreg (sw 35) = n) (hg : c.nreg cGW = g) (hgn : g < n) (hg' : c.nreg (sw 41) = g')
@@ -153,7 +152,7 @@ theorem slAr_irs (hI : IInv W c₀ c) {n g g' n₂ : ℕ} (hE : c.nreg slfSE < n
         (g' + dq (c.nreg (sw 42)) (c.nreg (sw 44)) (dOf n g (c.nreg slfSE))) % n₂) ∧
       c'.nreg fqH = (if c.nreg slfSH = 0 then 0 else c.nreg slfSH) ∧ SlKp c c') := by
   set d := dOf n g (c.nreg slfSE) with hd
-  set L1 := c.nreg (sw 42) with hL1
+  set L1 := c.nreg (sw 42)
   set δ := c.nreg (sw 44) with hδd
   have hdn : d < n := dOf_lt (by omega) _ _
   unfold slAr
@@ -162,16 +161,16 @@ theorem slAr_irs (hI : IInv W c₀ c) {n g g' n₂ : ℕ} (hE : c.nreg slfSE < n
       (∀ q, q ≠ slD' → c'.nreg q = c.nreg q) ∧ c'.nmem = c.nmem) := by
     unfold slDS
     refine IRS.ite (fun h => ?_) (fun h => ?_)
-    · refine IRS.seq (K₁ := 1) (K₂ := 1) (slfAdd_irs hI (by rne) (by rw [hn]; omega)) ?_
+    · refine IRS.seq (K₁ := 1) (K₂ := 1) (slfAdd_irs hI (by rne) (by omega)) ?_
       rintro c₁ hI₁ - - ⟨a1, a2, a3⟩
       refine (slfSub_irs hI₁ (by rne)).mono le_rfl ?_
       rintro c' ⟨b1, b2, b3⟩
       refine ⟨?_, fun q hq => by rw [b2 q hq, a2 q hq], by rw [b3, a3]⟩
-      rw [b1, a1, a2 _ (by rne), hn, hg, hd, ← strD_eq hgn hE, ite_eq_left (by rw [← hg]; exact h)]
+      rw [b1, a1, a2 _ (by rne), hn, hg, hd, ← strD_eq hgn hE, ite_eq_left (by omega)]
     · refine (slfSub_irs hI (by rne)).mono (by norm_num) ?_
       rintro c' ⟨b1, b2, b3⟩
       refine ⟨?_, b2, b3⟩
-      rw [b1, hg, hd, ← strD_eq hgn hE, ite_eq_right (by rw [← hg]; exact h)]
+      rw [b1, hg, hd, ← strD_eq hgn hE, ite_eq_right (by omega)]
   refine IRS.seq (K₁ := 4) (K₂ := 22) s1 ?_
   rintro c₁ hI₁ - - ⟨v1, k1, m1⟩
   have e1 : ∀ q, ¬ SlArW q → c₁.nreg q = c.nreg q := fun q hq => k1 q (by rne)
@@ -216,19 +215,18 @@ theorem slAr_irs (hI : IInv W c₀ c) {n g g' n₂ : ℕ} (hE : c.nreg slfSE < n
   -- 6. the reductions
   have hn2' : c₇.nreg (sw 34) = n₂ := by rw [e7 _ (by rne), hn2]
   refine IRS.seq (K₁ := 3) (K₂ := 9) (slModS_irs (r := slA) hI₇ (by rne)
-    (by rw [c7A, hn2']; omega)) ?_
+    (by omega)) ?_
   rintro c₈ hI₈ - - ⟨v8, k8, m8⟩
   rw [c7A, hn2'] at v8
   have e8 : ∀ q, ¬ SlArW q → c₈.nreg q = c.nreg q := fun q hq => (k8 q (by rne)).trans (e7 q hq)
-  have c8B : c₈.nreg slB = g' + dq L1 δ (d - 1) + 1 := by rw [k8 _ (by rne), v7]
+  have c8B : c₈.nreg slB = g' + dq L1 δ (d - 1) + 1 := by grind
   have hn2'' : c₈.nreg (sw 34) = n₂ := by rw [e8 _ (by rne), hn2]
   refine IRS.seq (K₁ := 3) (K₂ := 6) (slModS_irs (r := slB) hI₈ (by rne)
-    (by rw [c8B, hn2'']; omega)) ?_
+    (by omega)) ?_
   rintro c₉ hI₉ - - ⟨v9, k9, m9⟩
   rw [c8B, hn2''] at v9
   have e9 : ∀ q, ¬ SlArW q → c₉.nreg q = c.nreg q := fun q hq => (k9 q (by rne)).trans (e8 q hq)
-  have c9A : c₉.nreg slA = (g' + dq L1 δ d) % n₂ := by rw [k9 _ (by rne), v8]
-  -- 7. the positions
+  have c9A : c₉.nreg slA = (g' + dq L1 δ d) % n₂ := by grind
   refine IRS.seq (K₁ := 1) (K₂ := 5) (copy1_irs (r := fpE) (a := slA) hI₉ (by rne)) ?_
   rintro c₁₀ hI₁₀ - - ⟨v10, k10, m10⟩
   rw [c9A] at v10

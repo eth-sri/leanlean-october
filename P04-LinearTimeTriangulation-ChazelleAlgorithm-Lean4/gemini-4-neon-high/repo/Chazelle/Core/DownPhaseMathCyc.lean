@@ -110,7 +110,7 @@ theorem two_chords_vertex (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily 
   have hsum : det (I.W.vtx p) (I.W.vtx ((p + 1) % I.W.n)) zp +
       det (I.W.vtx p) (I.W.vtx ((p + 1) % I.W.n)) zm =
         2 * det (I.W.vtx p) (I.W.vtx ((p + 1) % I.W.n)) y := by
-    rw [hyY]; unfold det; simp only [hzp, hzm]; ring
+    rw [hyY]; unfold det; simp [hzp, hzm]; ring
   rw [hdet0] at hsum
   have hleft : ∀ {z : Point}, sideLeft I.W p t z → 0 < det (I.W.vtx p) (I.W.vtx ((p + 1) % I.W.n)) z :=
     fun h => (Chazelle.Chain.sideLeft_edge hne ht _).1 h
@@ -172,12 +172,7 @@ theorem attach_floor_ne (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q 
     (Geometry.lerp ((interiorWalk Q).vtx p) ((interiorWalk Q).vtx ((p + 1) % (interiorWalk Q).n)) t').2 at hy
   rw [walk_n] at hy
   simp only [Geometry.lerp_snd] at hy
-  apply hne
-  have : (t - t') * (((interiorWalk Q).vtx ((p + 1) % Q.n)).2 - ((interiorWalk Q).vtx p).2) = 0 := by
-    linarith
-  rcases mul_eq_zero.1 this with h | h
-  · linarith
-  · exact absurd (by linarith) hd
+  grind
 
 section
 
@@ -206,20 +201,11 @@ theorem exit_chord_side {i : ℕ} (hi : i < nk (interiorModel Q) S R) {c : Set P
   have hgap : ChordGap I S R j := ⟨c, hc, pa, pb, ta, tb, hAa, hAb, ea, eb, hne'⟩
   obtain ⟨k₁, k₂, hsub⟩ := DownDrv.attachKeys_sub hM (hF hc)
   have hsj : (j + 1) % N < N := Nat.mod_lt _ (by omega)
-  have hkne := hk_succ_ne hM hF hfin (by omega : 2 ≤ N) hj
+  have hkne := hk_succ_ne hM hF hfin (by omega) hj
   have hxa : hk I S R i ∈ DownDrv.attachKeys I c := ⟨p, t, hA, hx⟩
   have h1 : hk I S R j ∈ DownDrv.attachKeys I c := ⟨pa, ta, hAa, ea⟩
   have h2 : hk I S R ((j + 1) % N) ∈ DownDrv.attachKeys I c := ⟨pb, tb, hAb, eb⟩
-  have hcases : hk I S R i = hk I S R j ∨ hk I S R i = hk I S R ((j + 1) % N) := by
-    have m0 := hsub hxa
-    have m1 := hsub h1
-    have m2 := hsub h2
-    simp only [mem_insert_iff, mem_singleton_iff] at m0 m1 m2
-    rcases m0 with e0 | e0 <;> rcases m1 with e1 | e1 <;> rcases m2 with e2 | e2
-    all_goals first
-      | exact Or.inl (e0.trans e1.symm)
-      | exact Or.inr (e0.trans e2.symm)
-      | exact absurd (e1.trans e2.symm) hkne
+  have hcases : hk I S R i = hk I S R j ∨ hk I S R i = hk I S R ((j + 1) % N) := by grind
   rcases hcases with e | e
   · have := hk_inj hM hF hfin hi hj e
     subst this
@@ -250,7 +236,7 @@ theorem end_chord {i : ℕ} (hi : i < nk (interiorModel Q) S R)
     · exact h
     · exact absurd hC fun hC => not_arc_and_chord hM hFam.2.1 hFam.1 (by omega) hpl hA hC
   obtain ⟨c, hc, ht, p, t, hAt, hxt⟩ := hx
-  exact ⟨(key c hc ht p t hAt hxt).1, fun c hc ht p t hAt hxt => (key c hc ht p t hAt hxt).2⟩
+  grind
 
 /-- **A host key between two chord gaps is a walk vertex.** -/
 theorem vertex_of_two_gaps {j : ℕ} (hj : j < nk (interiorModel Q) S R)
@@ -276,7 +262,7 @@ theorem vertex_of_two_gaps {j : ℕ} (hj : j < nk (interiorModel Q) S R)
     have m1 := hsub (show hk I S R j ∈ DownDrv.attachKeys I c' from ⟨p2, t2, hA2, e2⟩)
     have m2 := hsub (show hk I S R ((j + 1) % N) ∈ DownDrv.attachKeys I c' from ⟨q2, s2, hB2, f2⟩)
     have d01 : hk I S R (prevIdx N j) ≠ hk I S R j := by
-      have := hk_succ_ne hM hF hfin (by omega : 2 ≤ N) hpl
+      have := hk_succ_ne hM hF hfin (by omega) hpl
       rwa [succ_prevIdx hj] at this
     have d12 : hk I S R j ≠ hk I S R ((j + 1) % N) := hk_succ_ne hM hF hfin (by omega) hj
     have d02 : hk I S R (prevIdx N j) ≠ hk I S R ((j + 1) % N) := by
@@ -295,7 +281,7 @@ theorem vertex_of_two_gaps {j : ℕ} (hj : j < nk (interiorModel Q) S R)
       · rw [show j + 1 = N by omega, Nat.mod_self, show j + N - 1 = (j - 1) + N by omega,
           Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)] at this
         omega
-    simp only [mem_insert_iff, mem_singleton_iff] at m0 m1 m2
+    simp [mem_insert_iff, mem_singleton_iff] at m0 m1 m2
     rcases m0 with e0 | e0 <;> rcases m1 with e1' | e1' <;> rcases m2 with e2' | e2'
     all_goals first
       | exact d01 (e0.trans e1'.symm)
@@ -341,13 +327,13 @@ theorem junction (hdh : DistinctHeights Q) {i : ℕ} (hi : i < nk (interiorModel
     linarith
   subst hs1 hs2
   have hy := attach_height hFam hc hB1 hB2
-  simp only [Chazelle.Chain.sidePt_zero] at hy
+  simp [Chazelle.Chain.sidePt_zero] at hy
   have hWn : I.W.n = Q.n := walk_n Q
   have hq1 : q1 < Q.n := hWn ▸ hB1.1
   have hq2 : q2 < Q.n := hWn ▸ hB2.1
   have := walk_distinct hdh hq1 hq2 hy
   subst this
-  exact hk_succ_ne hM hF hfin (by omega) hi (by rw [f1, f2])
+  exact hk_succ_ne hM hF hfin (by omega) hi (by linarith)
 
 /-- **One step along an arc gap**: the next key is the next walk vertex or on the same walk
 edge. -/
@@ -452,8 +438,8 @@ theorem arc_run (hdh : DistinctHeights Q) {l r : ℝ} {i_l d : ℕ}
     · left
       refine ⟨hr, ?_⟩
       have := hint hr
-      rw [this, Nat.floor_natCast, Existence.mod_add_one_mod, Nat.sub_add_cancel (by omega : 1 ≤ d)]
-    · exact Or.inr ⟨hr, hni hr⟩
+      rw [this, Nat.floor_natCast, Existence.mod_add_one_mod, Nat.sub_add_cancel (by omega)]
+    · simp_all
   refine ⟨hinner, hend, ?_⟩
   -- at most `n` gaps
   by_contra hdn
@@ -542,8 +528,8 @@ theorem arc_run (hdh : DistinctHeights Q) {l r : ℝ} {i_l d : ℕ}
       exact ⟨by linarith, by linarith⟩
     have hpz : pz = p := by rw [← hzfl, hez, floor_add hAz.2.1 hAz.2.2.1]
     have hpr : pr = p := by rw [← hrfl, her, floor_add hAr.2.1 hAr.2.2.1]
-    exact attach_floor_ne hQ hFam hdh hc hAr hAz (by rw [← her, ← hez]; exact hzr)
-      (by rw [hpr, hpz])
+    exact attach_floor_ne hQ hFam hdh hc hAr hAz (by linarith)
+      (by omega)
 
 end
 

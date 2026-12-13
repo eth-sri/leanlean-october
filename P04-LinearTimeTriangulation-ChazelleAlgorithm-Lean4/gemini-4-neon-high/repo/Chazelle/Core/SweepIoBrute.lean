@@ -30,20 +30,18 @@ open Chazelle.Merge (FreeAt)
 def bruteS (sh : Stmt) : Stmt := .seq bLoop (symShot sh (sw 30) bBase bN (sw 20) K0)
 
 /-- The cost constant. -/
-def bruteK : ℕ := 600000
+def bruteK : ℕ := 1200000
 
 theorem brute_cost (A Fg : ℕ) : bLoopK A + symShotK Fg A ≤ bruteK * (A + 1) * (Fg + 1) := by
   unfold bLoopK symShotK ShotList.shotCost bArcK offerK bruteK
-  have e1 : (A + 1) * (16 * Fg + 500000) = 16 * ((A + 1) * Fg) + 500000 * (A + 1) := by ring
-  have e2 : 600000 * (A + 1) * (Fg + 1) = 600000 * ((A + 1) * Fg) + 600000 * (A + 1) := by ring
+  have e1 : (A + 1) * (16 * Fg + 1100000) = 16 * ((A + 1) * Fg) + 1100000 * (A + 1) := by ring
+  have e2 : 1200000 * (A + 1) * (Fg + 1) = 1200000 * ((A + 1) * Fg) + 1200000 * (A + 1) := by ring
   rw [e1, e2]; omega
 
 theorem sregOK_sw {j : ℕ} (h1 : j < 1300 ∨ 1600 ≤ j) (h2 : j < 2000 ∨ 2012 < j) (h3 : j < 10000) :
     SRegOK (sw j) := by
   unfold SRegOK sw; omega
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 20000 in
 /-- **The brute-force shot meets its contract.** -/
 theorem bruteSpec : BruteSpec := by
   refine ⟨bruteS, bruteK, ?_⟩
@@ -54,11 +52,9 @@ theorem bruteSpec : BruteSpec := by
   have hNF := hA.hNF₁
   have hNW : NFWithin c.nmem (c₀.nreg (sw 3)) E N₁ :=
     hA.hN₁.transport (fun a ha => hI.hm a (by have := hA.hE; omega))
-  have hroom' : c.nreg ALLOC + (bLoopK N₁.arcs.length + symShotK (F (c₀.nreg (sw 5))) N₁.arcs.length) ≤ W := by
-    have := Nat.add_le_add_left hcost (c.nreg ALLOC)
-    exact le_trans this hroom
+  have hroom' : c.nreg ALLOC + (bLoopK N₁.arcs.length + symShotK (F (c₀.nreg (sw 5))) N₁.arcs.length) ≤ W := by omega
   refine (IRS.seq (K₂ := symShotK (F (c₀.nreg (sw 5))) N₁.arcs.length) (bLoop_irs hI hA.hK (hA.ctxL hI) hP hNF hNW
-    (hI.hin _ (by unfold IFix sw; omega)) (hA.hE.trans hI.hA) (le_trans (Nat.add_le_add_left (Nat.le_add_right _ _) _) hroom')) ?_).mono
+    (hI.hin _) (hA.hE.trans hI.hA) (le_trans (Nat.add_le_add_left (Nat.le_add_right _ _) _) hroom')) ?_).mono
     hcost (fun _ h => h)
   rintro c₁ hI₁ hA₁ hA₁' hBW
   obtain ⟨w1, w2, -, w4, -, w6, w7, w8, w9⟩ := hBW
@@ -91,8 +87,8 @@ theorem bruteSpec : BruteSpec := by
     exact nArc_piece hP hNF hA.hsg₁ hj
   refine (symShot_irs (C := J.left) (H := H) (md := sw 30) (base := bBase) (cnt := bN)
     (dsc := sw 20) (tg := K0) hsh hBs hXl hI₁ hA.hK hA.hG hA.hWh hA.hX hA.hcap hA.hOk₁
-    (hA.mdL hI₁) hA.hostReg (hA.ctxL hI₁) harcs (by rw [w1, hN1, w6]) hs1 hsl hz hzD hz1 hz2 hzt
-    hacc1 (by rw [hK0]; omega) hMod rfl
+    (hA.mdL hI₁) hA.hostReg (hA.ctxL hI₁) harcs (by omega) hs1 hsl hz hzD hz1 hz2 hzt
+    hacc1 (by omega) hMod rfl
     ⟨sregOK_sw (by norm_num) (by norm_num) (by norm_num),
       sregOK_sw (by norm_num) (by norm_num) (by norm_num),
       sregOK_sw (by norm_num) (by norm_num) (by norm_num),
@@ -108,7 +104,7 @@ theorem bruteSpec : BruteSpec := by
   · rcases hL' with rfl | ⟨τ', rfl, hτ0, hon⟩
     · exact Or.inl hτ
     · rcases hτ with rfl | hτ
-      · exact Or.inr ⟨hτ0, hon⟩
+      · simp_all
       · exact Or.inl hτ
   · refine hcomp hf ?_
     obtain ⟨p, t, hp, ht0, ht1, ⟨j, hj, hin⟩, hpt⟩ :=
@@ -124,8 +120,8 @@ theorem bruteSpec : BruteSpec := by
     rw [k2 r hr (fun h => h1 (by unfold RS at h; unfold sw; omega))
       (by unfold accA sw at *; omega) hrA]
     exact w9 r hr (fun h => by unfold BSet sw at h; unfold sw at h1 h3; omega) hrA
-  · have := hA₁; have := hA2; omega
-  · rw [hm2 a (by omega)]; exact w8 a ha
+  · omega
+  · grind
 
 end
 

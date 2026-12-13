@@ -44,13 +44,13 @@ theorem ends_on_arcs (B : BaseCtx Q L E reg li) {r : ℕ}
       Restore.ClosedArc ((interiorModel Q).key Q ((BuildNF.buildNF (interiorModel Q) Q L E).arc j).s)
         ((interiorModel Q).key Q ((BuildNF.buildNF (interiorModel Q) Q L E).arc j).e)
         ((interiorModel Q).key Q y) := by
-  set N := BuildNF.buildNF (interiorModel Q) Q L E with hN
+  set N := BuildNF.buildNF (interiorModel Q) Q L E
   obtain ⟨hR, hl⟩ := region_facts (B.rc hr) B.hli
   obtain ⟨hcQ, hcS, hcR, hatt, -⟩ := regList_sound B.hQ B.hdh B.hli B.fam hR hl hx
   have hFam := B.fam
   have hM := walkAx_interiorModel B.hQ
-  have hnc : N.nChords = L.length := DownMath.nChords_build B.hQ B.hL B.hperm B.hsort
-  have hNF : IsNF (interiorModel Q) Q N := DownMath.isNF_build B.hQ B.hL B.hperm B.hsort
+  have hnc := DownMath.nChords_build B.hQ B.hL B.hperm B.hsort
+  have hNF := DownMath.isNF_build B.hQ B.hL B.hperm B.hsort
   have hne : (N.F (interiorModel Q) Q).Nonempty :=
     ⟨_, (DownMath.chordPos_attach hNF (show 0 < N.nChords by rw [hnc]; exact B.hK)
       (Or.inl rfl)).1⟩
@@ -63,7 +63,7 @@ theorem ends_on_arcs (B : BaseCtx Q L E reg li) {r : ℕ}
     (B.hregs.1.1 r hr) (chords_family B.hQ hcQ) hcS hcR hA
   obtain ⟨j, hj, hjr, hs, he⟩ := B.hregs.2.2.1.2.2.1 r hr a b harc
   refine ⟨j, (B.hregs.2.2.1.2.2.2 r hr j).2 ⟨hj, hjr⟩, hj, ?_⟩
-  rw [hs, he]; exact hcl
+  rwa [hs, he]
 
 /-- **The arc scan of an end of an emitted record finds a match.** -/
 theorem scan_hex (B : BaseCtx Q L E reg li) {r : ℕ}
@@ -87,9 +87,7 @@ def arcCnt (n : ℕ) (a : ARec) : ℕ := (a.e.edge + n - a.s.edge) % n + 1
 theorem evPos_ok (B : BaseCtx Q L E reg li) {m : ℕ} (hm : m < E.length) :
     (wposOf L (E.getD m 0)).edge < Q.n ∧ 0 ≤ (interiorModel Q).param Q (wposOf L (E.getD m 0)) ∧
       (interiorModel Q).param Q (wposOf L (E.getD m 0)) < 1 := by
-  have hmem : E.getD m 0 ∈ E := by
-    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hm, Option.getD_some]
-    exact List.getElem_mem hm
+  have hmem : E.getD m 0 ∈ E := by simp_all
   have hc : E.getD m 0 < 2 * L.length := by simpa using B.hperm.mem_iff.1 hmem
   obtain ⟨hp, h0, h1, -⟩ := BuildNF.attach_wposOf B.hL hc
   rw [show (interiorModel Q).W.n = Q.n from DownMath.walk_n Q] at hp
@@ -147,10 +145,8 @@ theorem last_arc_edges (B : BaseCtx Q L E reg li) :
   have h1 : (1 : ℕ) ∈ E := B.hperm.mem_iff.2 (List.mem_range.2 (by have := B.hK; omega))
   obtain ⟨m0, hm0, e0⟩ := List.mem_iff_getElem.1 h0
   obtain ⟨m1, hm1, e1⟩ := List.mem_iff_getElem.1 h1
-  have g0 : E.getD m0 0 = 0 := by
-    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hm0, Option.getD_some, e0]
-  have g1 : E.getD m1 0 = 1 := by
-    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hm1, Option.getD_some, e1]
+  have g0 : E.getD m0 0 = 0 := by simp_all
+  have g1 : E.getD m1 0 = 1 := by simp_all
   have w0 := hall m0 hm0
   have w1 := hall m1 hm1
   rw [g0] at w0
@@ -162,9 +158,9 @@ theorem last_arc_edges (B : BaseCtx Q L E reg li) :
     show I.pos Q ⟨_, _⟩ = I.pos Q ⟨_, _⟩
     unfold CRec.lpos at w0
     unfold CRec.rpos at w1
-    simp only [show (1 : ℕ) / 2 = 0 from rfl] at w0 w1 ⊢
+    simp [show (1 : ℕ) / 2 = 0 from rfl] at w0 w1 ⊢
     rw [w0, w1]
-  simp only [show (1 : ℕ) / 2 = 0 from rfl] at hpos
+  simp [show (1 : ℕ) / 2 = 0 from rfl] at hpos
   rw [hpos] at hlt
   exact lt_irrefl _ hlt
 

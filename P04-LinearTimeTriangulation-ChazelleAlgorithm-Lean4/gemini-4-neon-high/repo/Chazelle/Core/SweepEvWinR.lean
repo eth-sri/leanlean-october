@@ -70,8 +70,8 @@ theorem win_irs_const' {r v : ℕ} (hI : IInv W c₀ c) (hr : IScr r) (hv : v �
 theorem win_condSub_irs {dst a b : ℕ} (hI : IInv W c₀ c) (hd : IScr dst) :
     IRS P W c₀ (condSub dst a b) c 3 (fun c' =>
       win_Upd c c' dst (if c.nreg a < c.nreg b then c.nreg a else c.nreg a - c.nreg b)) := by
-  obtain ⟨c', k, hk, ex, v, o⟩ := condSub_exec (P := P) hI.hw dst a b
-  refine (irs_of_out hI ex hk o (by simp [hd])).mono le_rfl ?_
+  obtain ⟨c', k, hk, ex, v, o⟩ := condSub_exec hI.hw dst a b
+  refine (irs_of_out hI ex hk o (by grind)).mono le_rfl ?_
   rintro _ rfl
   exact ⟨v, fun q hq => o.1 q (by simp [hq]), o.2.2.1⟩
 
@@ -97,7 +97,6 @@ def wKeyS : Stmt :=
     (.seq (.ifLtN wD cLL .skip (.instr (.addN wD wD cLD)))
       (.seq (.instr (.addN wE1 cB1 wD)) (condSub wE1 wE1 cN1)))))
 
-set_option maxHeartbeats 4000000 in
 /-- **The key in the walk of `C₁`.** -/
 theorem wKeyS_irs {J : Merge.Junction} (hI : IInv W c₀ c) (hM₀ : MapK J c₀)
     (he : c.nreg kE < (chainModel J.whole).W.n) (hP : J.P.Simple)
@@ -108,25 +107,24 @@ theorem wKeyS_irs {J : Merge.Junction} (hI : IInv W c₀ c) (hM₀ : MapK J c₀
   have hM := hM₀.fix hI
   set n := (chainModel J.whole).W.n with hn
   set n₁ := (chainModel J.left).W.n with hn₁
-  have hn0 : 0 < n := by have := win_gW_lt (J := J); omega
+  have hn0 : 0 < n := by omega
   have hn7 : 7 ≤ n := by rw [hn, win_n_eq]; omega
   have hgl : (gW J + Lst J) % n < n := Nat.mod_lt _ hn0
   have hn₁n : n₁ ≤ n := by
     rw [hn₁, hn, win_n₁_eq, win_n_eq]; have : J.whole.m = J.m₁ + J.m₂ := rfl
     have : J.left.m = J.m₁ := rfl; omega
-  have sD : IScr wD := iscr_sw' (by norm_num) (by norm_num)
-  have wsE : IScr wE1 := iscr_sw' (by norm_num) (by norm_num)
+  have sD : IScr wD := iscr_sw'
+  have wsE : IScr wE1 := iscr_sw'
   have nDE : wE1 ≠ wD := win_sw_ne (by norm_num)
   have hkr : kr J (c.nreg kE) < n := dOf_lt hn0 _ _
   have hkd : kd J (c.nreg kE) < n₁ := lt_of_lt_of_le hkdE (E₁_le hP)
   unfold wKeyS
-  refine IRS.seq (K₂ := 11) (win_irs_add hI sD (by rw [hM.nw]; omega)) ?_ |>.mono
-    (by norm_num) (fun _ h => h)
+  refine IRS.seq (K₂ := 11) (win_irs_add hI sD (by rw [hM.nw]; omega)) ?_ |>.weaken
   rintro c₁ hI₁ - - ⟨v1, o1, m1⟩
-  refine IRS.seq (K₂ := 10) (win_irs_sub hI₁ sD) ?_ |>.mono (by norm_num) (fun _ h => h)
+  refine IRS.seq (K₂ := 10) (win_irs_sub hI₁ sD) ?_ |>.weaken
   rintro c₂ hI₂ - - ⟨v2, o2, m2⟩
   rw [v1, o1 _ (by rne), hM.gl, hM.nw] at v2
-  refine IRS.seq (K₂ := 7) (win_condSub_irs (b := cNW) hI₂ sD) ?_ |>.mono (by norm_num) (fun _ h => h)
+  refine IRS.seq (K₂ := 7) (win_condSub_irs (b := cNW) hI₂ sD) ?_ |>.weaken
   rintro c₃ hI₃ - - ⟨v3, o3, m3⟩
   rw [v2, o2 _ (by rne), o1 _ (by rne), hM.nw,
     win_condSub_mod (by omega)] at v3
@@ -136,18 +134,18 @@ theorem wKeyS_irs {J : Merge.Junction} (hI : IInv W c₀ c) (hM₀ : MapK J c₀
   have step : IRS P W c₀ (.ifLtN wD cLL .skip (.instr (.addN wD wD cLD))) c₃ 3
       (fun c' => win_Upd c₃ c' wD (kd J (c.nreg kE))) := by
     by_cases h : c₃.nreg wD < c₃.nreg cLL
-    · refine (IRS.ifT h (IRS.skip (K := 1) hI₃ ⟨?_, fun _ _ => rfl, rfl⟩)).mono (by norm_num) (fun _ h => h)
+    · refine (IRS.ifT h (IRS.skip (K := 1) hI₃ ⟨?_, fun _ _ => rfl, rfl⟩)).weaken
       rw [vr]; rw [vr, hM₃.ll] at h; unfold kd d0Of; rw [ite_eq_right (by omega)]
     · refine (IRS.ifF h (win_irs_add hI₃ sD ?_)).mono (by norm_num) ?_
       · rw [vr, hM₃.ld]; rcases win_lδ_cases (J := J) with h' | h' <;> rw [h'] <;> omega
       · rintro c' ⟨a, b, d⟩
         refine ⟨?_, b, d⟩
         rw [a, vr, hM₃.ld]; rw [vr, hM₃.ll] at h; unfold kd d0Of; rw [ite_eq_left (by omega)]
-  refine IRS.seq (K₂ := 4) step ?_ |>.mono (by norm_num) (fun _ h => h)
+  refine IRS.seq (K₂ := 4) step ?_ |>.weaken
   rintro c₄ hI₄ - - ⟨v4, o4, m4⟩
   have hM₄ := hM₀.fix hI₄
   refine IRS.seq (K₂ := 3) (win_irs_add hI₄ wsE (by rw [v4, hM₄.b1]; have := b₁_lt (J := J); omega)) ?_
-    |>.mono (by norm_num) (fun _ h => h)
+    |>.weaken
   rintro c₅ hI₅ - - ⟨v5, o5, m5⟩
   rw [v4, hM₄.b1] at v5
   refine (win_condSub_irs (b := cN1) hI₅ wsE).mono le_rfl ?_
@@ -180,7 +178,7 @@ theorem arcL_val (m f : ℕ → ℕ) (k6 : f K6 = 6) (k4 : f K4 = 4) (k3 : f K3 
   have e1 : f 240611 = 1 := k1
   simp only [arcL, regB, regI, upd, wT, wA, wR, wEE, wEH, wO, K6, K4, K3, K1, sw]
   simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false, e6, e4, e3, e1]
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> first | trivial | exact congrArg m (by ring)
+  grind
 
 theorem arcL_other (m f : ℕ → ℕ) {q : ℕ} (h1 : q ≠ wT) (h2 : q ≠ wA) (h3 : q ≠ wR)
     (h4 : q ≠ wEE) (h5 : q ≠ wEH) : regB m arcL f q = f q :=
@@ -196,19 +194,17 @@ theorem arcL_ok (m f : ℕ → ℕ) (k6 : f K6 = 6) (k4 : f K4 = 4) (k3 : f K3 =
   have e4 : f 240613 = 4 := k4
   have e3 : f 240616 = 3 := k3
   have e1 : f 240611 = 1 := k1
-  have s1 : IScr (240000 + 3003) := iscr_sw (by norm_num) (by norm_num)
-  have s2 : IScr (240000 + 3004) := iscr_sw (by norm_num) (by norm_num)
-  have s3 : IScr (240000 + 3005) := iscr_sw (by norm_num) (by norm_num)
-  have s4 : IScr (240000 + 3006) := iscr_sw (by norm_num) (by norm_num)
-  have s5 : IScr (240000 + 3007) := iscr_sw (by norm_num) (by norm_num)
+  have s1 : IScr (240000 + 3003) := iscr_sw
+  have s2 : IScr (240000 + 3004) := iscr_sw
+  have s3 : IScr (240000 + 3005) := iscr_sw
+  have s4 : IScr (240000 + 3006) := iscr_sw
+  have s5 : IScr (240000 + 3007) := iscr_sw
   have hb1' : f 240003 + 6 ≤ W := hb1
   have hb2' : m (f 240003 + 6) + f 243002 ≤ W := hb2
   have hb3' : m (f 240003 + 4) + 5 * m (m (f 240003 + 6) + f 243002) + 4 ≤ W := hb3
   simp only [arcL, okB, okI, regI, upd, wT, wA, wR, wEE, wEH, wO, K6, K4, K3, K1, sw]
   simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false, e6, e4, e3, e1] at s1 s2 s3 s4 s5 ⊢
-  refine ⟨⟨s1, hb1'⟩, s1, ⟨s1, hb2'⟩, s2, ⟨s1, by omega⟩, s1, ⟨s1, by omega⟩, ⟨s1, by omega⟩,
-    ⟨s1, by omega⟩, ⟨s1, by omega⟩, ⟨s1, by omega⟩, s3, ⟨s1, by omega⟩, s4, ⟨s1, by omega⟩, s5,
-    trivial⟩
+  grind
 
 
 /-- **The arc at the spine position `wO`.** -/
@@ -229,7 +225,7 @@ theorem arcS_irs {M : Model} {Q : Polygon} {N : NF} (hI : IInv W c₀ c) (hK : C
   have hal := NFLoc.seq_lt hNF ho
   have hrec := hNA.2.2.2.2.2.2.1 _ hal
   unfold OracleQ.sj at hsj hal hrec ⊢
-  have hok := arcL_ok (W := W) c.nmem c.nreg k6 k4 k3 k1 (by omega) (by omega) (by rw [hsj]; omega)
+  have hok := arcL_ok (W := W) c.nmem c.nreg k6 k4 k3 k1 (by omega) (by omega) (by omega)
   refine (IRS.block arcL hI hok).mono (by simp [arcL]) ?_
   rintro c' rfl
   obtain ⟨vA, vR, vE, vH⟩ := arcL_val c.nmem c.nreg k6 k4 k3 k1
@@ -291,11 +287,11 @@ theorem decW_H {q : ℕ} (h : ¬ DecW q) : q ≠ wH := fun e => h (Or.inr (Or.in
 theorem decW_D {q : ℕ} (h : ¬ DecW q) : q ≠ wDE := fun e => h (Or.inr (Or.inr (Or.inr (Or.inl e))))
 theorem decW_P {q : ℕ} (h : ¬ DecW q) : q ≠ wPs := fun e => h (Or.inr (Or.inr (Or.inr (Or.inr e))))
 
-theorem wsX : IScr wX := iscr_sw' (by norm_num) (by norm_num)
-theorem wsE : IScr wE := iscr_sw' (by norm_num) (by norm_num)
-theorem wsH : IScr wH := iscr_sw' (by norm_num) (by norm_num)
-theorem wsDE : IScr wDE := iscr_sw' (by norm_num) (by norm_num)
-theorem wsP : IScr wPs := iscr_sw' (by norm_num) (by norm_num)
+theorem wsX : IScr wX := iscr_sw'
+theorem wsE : IScr wE := iscr_sw'
+theorem wsH : IScr wH := iscr_sw'
+theorem wsDE : IScr wDE := iscr_sw'
+theorem wsP : IScr wPs := iscr_sw'
 
 theorem clipE_irs {J : Merge.Junction} (hI : IInv W c₀ c) (hM₀ : MapK J c₀)
     (hWn : 2 * (chainModel J.whole).W.n ≤ W) :
@@ -308,13 +304,12 @@ theorem clipE_irs {J : Merge.Junction} (hI : IInv W c₀ c) (hM₀ : MapK J c₀
     Nat.mod_lt _ (by have := win_gW_lt (J := J); omega)
   have hl := win_lL1_lt_n (J := J)
   unfold clipE
-  refine IRS.seq (K₂ := 5) (win_irs_add hI wsE (by rw [hM.gl, hM.ll]; omega)) ?_ |>.mono
-    (by norm_num) (fun _ h => h)
+  refine IRS.seq (K₂ := 5) (win_irs_add hI wsE (by rw [hM.gl, hM.ll]; omega)) ?_ |>.weaken
   rintro c₁ hI₁ - - ⟨v1, o1, m1⟩
-  refine IRS.seq (K₂ := 2) (win_condSub_irs (b := cNW) hI₁ wsE) ?_ |>.mono (by norm_num) (fun _ h => h)
+  refine IRS.seq (K₂ := 2) (win_condSub_irs (b := cNW) hI₁ wsE) ?_ |>.weaken
   rintro c₂ hI₂ - - ⟨v2, o2, m2⟩
   rw [v1, hM.gl, hM.ll, o1 _ (by rne), hM.nw, win_condSub_mod (by omega)] at v2
-  refine IRS.seq (K₂ := 1) (win_irs_const' hI₂ wsH (Nat.zero_le _)) ?_ |>.mono (by norm_num) (fun _ h => h)
+  refine IRS.seq (K₂ := 1) (win_irs_const' hI₂ wsH (Nat.zero_le _)) ?_ |>.weaken
   rintro c₃ hI₃ - - ⟨v3, o3, m3⟩
   refine (win_irs_const' hI₃ wsX (Nat.zero_le _)).mono le_rfl ?_
   rintro c₄ ⟨v4, o4, m4⟩
@@ -343,16 +338,16 @@ theorem normE_irs {J : Merge.Junction} (hI : IInv W c₀ c) (hM₀ : MapK J c₀
     · refine (IRS.ifF h (win_irs_sub hI wsP)).mono (by norm_num) ?_
       rintro c' ⟨a, b, d⟩
       rw [hM.le] at h; exact ⟨by rw [a, ite_eq_right h, hM.ld], b, d⟩
-  refine IRS.seq (K₂ := 7) step ?_ |>.mono (by norm_num) (fun _ h => h)
+  refine IRS.seq (K₂ := 7) step ?_ |>.weaken
   rintro c₁ hI₁ - - ⟨v1, o1, m1⟩
   refine IRS.seq (K₂ := 6) (win_irs_add hI₁ wsE (by rw [v1, o1 _ (by rne), hM.gl]; split_ifs <;> omega))
-    ?_ |>.mono (by norm_num) (fun _ h => h)
+    ?_ |>.weaken
   rintro c₂ hI₂ - - ⟨v2, o2, m2⟩
-  refine IRS.seq (K₂ := 3) (win_condSub_irs (b := cNW) hI₂ wsE) ?_ |>.mono (by norm_num) (fun _ h => h)
+  refine IRS.seq (K₂ := 3) (win_condSub_irs (b := cNW) hI₂ wsE) ?_ |>.weaken
   rintro c₃ hI₃ - - ⟨v3, o3, m3⟩
   rw [v2, v1, o1 _ (by rne), hM.gl, o2 _ (by rne), o1 _ (by rne), hM.nw,
-    win_condSub_mod (by split_ifs <;> omega)] at v3
-  refine IRS.seq (K₂ := 1) (win_irs_copy hI₃ wsH) ?_ |>.mono (by norm_num) (fun _ h => h)
+    win_condSub_mod (by grind)] at v3
+  refine IRS.seq (K₂ := 1) (win_irs_copy hI₃ wsH) ?_ |>.weaken
   rintro c₄ hI₄ - - ⟨v4, o4, m4⟩
   refine (win_irs_const' hI₄ wsX (Nat.zero_le _)).mono le_rfl ?_
   rintro c₅ ⟨v5, o5, m5⟩
@@ -362,7 +357,6 @@ theorem normE_irs {J : Merge.Junction} (hI : IInv W c₀ c) (hM₀ : MapK J c₀
   · rw [o5 q (decW_X hq), o4 q (decW_H hq), o3 q (decW_E hq), o2 q (decW_E hq), o1 q (decW_P hq)]
 
 
-set_option maxHeartbeats 4000000 in
 /-- **The decision.** -/
 theorem decS_irs {J : Merge.Junction} (hI : IInv W c₀ c) (hK₀ : Consts c₀) (hM₀ : MapK J c₀)
     {Pw : Prop} (hbit : BitIs c (sw 3011) Pw) (hEE : c.nreg wEE < (chainModel J.left).W.n)
@@ -382,12 +376,11 @@ theorem decS_irs {J : Merge.Junction} (hI : IInv W c₀ c) (hK₀ : Consts c₀)
     exact ⟨Or.inl ⟨v, Or.inl hp⟩, fun q hq => o q (decW_X hq), m⟩
   have hnp : ¬ Pw := fun hp => hb1 (by rw [k0, hbit.2.2 hp]; norm_num)
   refine IRS.mono (K := 28 + 2) (IRS.ifF hb1 ?_) le_rfl (fun _ h => h)
-  refine IRS.seq (K₂ := 27) (win_irs_add hI wsDE (by rw [hM.n1]; omega)) ?_ |>.mono (by norm_num)
-    (fun _ h => h)
+  refine IRS.seq (K₂ := 27) (win_irs_add hI wsDE (by rw [hM.n1]; omega)) ?_ |>.weaken
   rintro c₁ hI₁ - - ⟨v1, o1, m1⟩
-  refine IRS.seq (K₂ := 26) (win_irs_sub hI₁ wsDE) ?_ |>.mono (by norm_num) (fun _ h => h)
+  refine IRS.seq (K₂ := 26) (win_irs_sub hI₁ wsDE) ?_ |>.weaken
   rintro c₂ hI₂ - - ⟨v2, o2, m2⟩
-  refine IRS.seq (K₂ := 23) (win_condSub_irs (b := cN1) hI₂ wsDE) ?_ |>.mono (by norm_num) (fun _ h => h)
+  refine IRS.seq (K₂ := 23) (win_condSub_irs (b := cN1) hI₂ wsDE) ?_ |>.weaken
   rintro c₃ hI₃ - - ⟨v3, o3, m3⟩
   have hM₁ := hM₀.fix hI₁
   have hM₂ := hM₀.fix hI₂
@@ -399,7 +392,7 @@ theorem decS_irs {J : Merge.Junction} (hI : IInv W c₀ c) (hK₀ : Consts c₀)
   have hK₃ := hK₀.fix hI₃
   have o3' : ∀ q, ¬ DecW q → c₃.nreg q = c.nreg q := fun q hq => by
     rw [o3 q (decW_D hq), o2 q (decW_D hq), o1 q (decW_D hq)]
-  have m3' : c₃.nmem = c.nmem := by rw [m3, m2, m1]
+  have m3' : c₃.nmem = c.nmem := by simp_all
   have hdn : dE < (chainModel J.left).W.n := dOf_lt (by omega) _ _
   by_cases hb2 : c₃.nreg wDE < c₃.nreg cE1
   · rw [vd, hM₃.e1] at hb2

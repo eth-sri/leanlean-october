@@ -60,7 +60,7 @@ theorem succ_prevIdx {N i : ℕ} (hi : i < N) : (prevIdx N i + 1) % N = i := by
   unfold prevIdx
   rcases Nat.eq_zero_or_pos i with rfl | h0
   · have e : (0 + N - 1) % N = N - 1 := by rw [Nat.zero_add]; exact Nat.mod_eq_of_lt (by omega)
-    rw [e, Nat.sub_add_cancel (by omega : 1 ≤ N), Nat.mod_self]
+    rw [e, Nat.sub_add_cancel (by omega), Nat.mod_self]
   · have e : (i + N - 1) % N = i - 1 := by
       rw [show i + N - 1 = (i - 1) + N by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
     rw [e, Nat.sub_add_cancel h0, Nat.mod_eq_of_lt hi]
@@ -84,13 +84,13 @@ theorem edge_ends (li : Bool) {n p : ℕ} (hn : 2 ≤ n) (hp : p < n) :
   cases li with
   | false =>
     right
-    simp only [Bool.false_eq_true, ite_false]
+    simp
     by_cases h : p + 1 < n
     · rw [ite_eq_left h, Nat.mod_eq_of_lt h, Nat.mod_eq_of_lt (show n - 2 - p + 1 < n by omega)]
       omega
     · have hp' : p = n - 1 := by omega
       subst hp'
-      rw [ite_eq_right h, Nat.sub_add_cancel (by omega : 1 ≤ n), Nat.mod_self]
+      rw [ite_eq_right h, Nat.sub_add_cancel (by omega), Nat.mod_self]
       omega
   | true =>
     left
@@ -100,8 +100,7 @@ theorem edge_ends (li : Bool) {n p : ℕ} (hn : 2 ≤ n) (hp : p < n) :
 theorem ivB_succ (li : Bool) {n p : ℕ} (hn : 2 ≤ n) (hp : p < n) :
     ivB li n ((p + 1) % n) = (ivB li n p + 1) % n ∨ ivB li n p = (ivB li n ((p + 1) % n) + 1) % n := by
   rcases edge_ends li hn hp with ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · left; rw [h2, h1]
-  · right; rw [h1, h2]
+  all_goals simp_all
 
 theorem ivB_inj (li : Bool) {n p q : ℕ} (hp : p < n) (hq : q < n) (h : ivB li n p = ivB li n q) :
     p = q := by
@@ -113,7 +112,7 @@ theorem walk_vtx {li : Bool} (hli : li = true ↔ Mountain.LeftInside Q) {k : �
   classical
   unfold interiorWalk ivB
   by_cases hL : Mountain.LeftInside Q
-  · rw [ite_eq_left hL, ite_eq_left (hli.2 hL)]
+  · simp_all
   · have : li = false := by cases li <;> simp_all
     rw [ite_eq_right hL, this]
     exact FactsInterior.rev_vtx Q k hk
@@ -122,8 +121,6 @@ theorem walk_n (Q : Polygon) : (interiorWalk Q).n = Q.n := Mir.interiorWalk_n Q
 
 theorem xAt_comm' {u w : Point} (h : u.2 ≠ w.2) (y : ℝ) :
     Visibility.xAt w u y = Visibility.xAt u w y := by
-  have h1 : w.2 - u.2 ≠ 0 := sub_ne_zero.2 h.symm
-  have h2 : u.2 - w.2 ≠ 0 := sub_ne_zero.2 h
   unfold Visibility.xAt; field_simp; ring
 
 /-- **The symbolic point of a position on a walk edge**: `.onEdge (qE p) h` evaluates to the
@@ -147,7 +144,7 @@ theorem eval_onEdge {li : Bool} (hli : li = true ↔ Mountain.LeftInside Q) (hn 
       Visibility.xAt (Q.vtx (ivB li Q.n p)) (Q.vtx (ivB li Q.n ((p + 1) % Q.n))) (Q.vtx h).2 := by
     unfold Visibility.edgeX
     rcases edge_ends li (by omega) hp with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · rw [← h2, ← h1]
+    · simp_all
     · rw [← h1, ← h2]; exact xAt_comm' hd _
   have hW : sidePt (interiorWalk Q) p t =
       Geometry.lerp (Q.vtx (ivB li Q.n p)) (Q.vtx (ivB li Q.n ((p + 1) % Q.n))) t := by
@@ -203,16 +200,16 @@ walk edge of the first one, after it, or it is the next walk vertex. -/
 theorem noInt_cases {n : ℕ} {x y : ℝ} (hx0 : 0 ≤ x) (hxn : x < n) (hy0 : 0 ≤ y) (hyn : y < n)
     (hxy : x ≠ y) (h : ∀ k : ℕ, k < n → ¬ sideInArc x y k) :
     (x < y ∧ ⌊y⌋₊ = ⌊x⌋₊) ∨ y = (((⌊x⌋₊ + 1) % n : ℕ) : ℝ) := by
-  set p := ⌊x⌋₊ with hp
-  have hpx : (p : ℝ) ≤ x := Nat.floor_le hx0
-  have hxp : x < p + 1 := Nat.lt_floor_add_one x
+  set p := ⌊x⌋₊
+  have hpx := Nat.floor_le hx0
+  have hxp := Nat.lt_floor_add_one x
   have hpn : p < n := by
     have : (p : ℝ) < n := lt_of_le_of_lt hpx hxn
     exact_mod_cast this
   rcases lt_or_gt_of_ne hxy with hlt | hgt
   · -- `x < y`
     by_cases hfl : ⌊y⌋₊ = p
-    · exact Or.inl ⟨hlt, hfl⟩
+    · simp_all
     · right
       have hpy : p + 1 ≤ ⌊y⌋₊ := by
         have : p ≤ ⌊y⌋₊ := Nat.floor_le_floor hlt.le
@@ -260,30 +257,21 @@ theorem not_arcGap_both {i : ℕ} (hi : i < nk (interiorModel Q) S R)
     (hB : ArcGap (interiorModel Q) S R (prevIdx (nk (interiorModel Q) S R) i)) : False := by
   set I := interiorModel Q
   set N := nk I S R
-  have hM : WalkAx I := walkAx_interiorModel hQ
+  have hM := walkAx_interiorModel hQ
   have hF := hFam.2.1
   have hfin := hFam.1
-  have h3 : 3 ≤ N := three_le_nk hQ hFam hne hR
+  have h3 := three_le_nk hQ hFam hne hR
   obtain ⟨c, hc, htouch, p, t, hAt, hxe⟩ := hx
   obtain ⟨j, hj, pa, pb, ta, tb, hAa, hAb, ea, eb, hne', -⟩ :=
     exit_chordGap hM hF hfin hR (by omega) hc htouch
   have hgap : ChordGap I S R j := ⟨c, hc, pa, pb, ta, tb, hAa, hAb, ea, eb, hne'⟩
   obtain ⟨k₁, k₂, hsub⟩ := DownDrv.attachKeys_sub hM (hF hc)
   have hsj : (j + 1) % N < N := Nat.mod_lt _ (by omega)
-  have hkne := hk_succ_ne hM hF hfin (by omega : 2 ≤ N) hj
+  have hkne := hk_succ_ne hM hF hfin (by omega) hj
   have hxa : hk I S R i ∈ DownDrv.attachKeys I c := ⟨p, t, hAt, hxe⟩
   have h1 : hk I S R j ∈ DownDrv.attachKeys I c := ⟨pa, ta, hAa, ea⟩
   have h2 : hk I S R ((j + 1) % N) ∈ DownDrv.attachKeys I c := ⟨pb, tb, hAb, eb⟩
-  have hcases : hk I S R i = hk I S R j ∨ hk I S R i = hk I S R ((j + 1) % N) := by
-    have m0 := hsub hxa
-    have m1 := hsub h1
-    have m2 := hsub h2
-    simp only [mem_insert_iff, mem_singleton_iff] at m0 m1 m2
-    rcases m0 with e0 | e0 <;> rcases m1 with e1 | e1 <;> rcases m2 with e2 | e2
-    all_goals first
-      | exact Or.inl (e0.trans e1.symm)
-      | exact Or.inr (e0.trans e2.symm)
-      | exact absurd (e1.trans e2.symm) hkne
+  have hcases : hk I S R i = hk I S R j ∨ hk I S R i = hk I S R ((j + 1) % N) := by grind
   rcases hcases with e | e
   · have := hk_inj hM hF hfin hi hj e
     subst this
@@ -297,7 +285,7 @@ theorem arcGap_noInt {i : ℕ} (hi : i < nk (interiorModel Q) S R)
     (hA : ArcGap (interiorModel Q) S R i) (k : ℕ) (hkn : k < (interiorModel Q).W.n) :
     ¬ sideInArc (hk (interiorModel Q) S R i)
       (hk (interiorModel Q) S R ((i + 1) % nk (interiorModel Q) S R)) k := by
-  have hM : WalkAx (interiorModel Q) := walkAx_interiorModel hQ
+  have hM := walkAx_interiorModel hQ
   have h3 := three_le_nk hQ hFam hne hR
   intro hin
   obtain ⟨a, b, harc, hsub⟩ := hA
@@ -311,8 +299,8 @@ theorem rep_eval (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S) (_hn
     (hdh : DistinctHeights Q)
     {i : ℕ} (hi : i < nk (interiorModel Q) S R) {s : SymPt} (hs : RepPt li Q S R i s) :
     s.eval Q = hostPt (interiorModel Q).W (hk (interiorModel Q) S R i) := by
-  have hM : WalkAx (interiorModel Q) := walkAx_interiorModel hQ
-  have hn3 : 3 ≤ Q.n := Chazelle.Jordan.simple_three_le hQ
+  have hM := walkAx_interiorModel hQ
+  have hn3 := Chazelle.Jordan.simple_three_le hQ
   have hb := hostKeys_bounds (hk_mem hM hFam.2.1 hFam.1 hi)
   have hW : (interiorModel Q).W = interiorWalk Q := rfl
   rw [hW, walk_n] at hb
@@ -362,7 +350,7 @@ theorem rep_edgeOK {li : Bool} (hdh : DistinctHeights Q) {i : ℕ}
   rcases gap_cases hM hF hfin hne hR (by omega) hi with hA | hC
   · -- an arc gap: the two keys are on one walk edge, or the second is the next walk vertex
     have hnoint : ∀ k : ℕ, k < Q.n → ¬ sideInArc x y k := fun k hk =>
-      arcGap_noInt hQ hFam hne hR hi hA k (by rw [hWn]; exact hk)
+      arcGap_noInt hQ hFam hne hR hi hA k (by linarith)
     have hxy : x ≠ y := hk_succ_ne hM hF hfin (by omega) hi
     set p := ⌊x⌋₊ with hpdef
     have hp : p < Q.n := by
@@ -385,7 +373,7 @@ theorem rep_edgeOK {li : Bool} (hdh : DistinctHeights Q) {i : ℕ}
         rcases hs' with ⟨hv, -⟩ | ⟨-, h', -, -, (⟨hint, -, -⟩ | ⟨-, rfl⟩)⟩
         · exact absurd (vtxKey_nat hv) hyni
         · exact absurd hint hyni
-        · exact ⟨h', by rw [hfl]⟩
+        · simp_all
       rcases hs1 with rfl | ⟨h, rfl⟩
       · show ivB li Q.n p = qE li Q.n p ∨ ivB li Q.n p = (qE li Q.n p + 1) % Q.n
         rcases hE with ⟨h1, -⟩ | ⟨h1, -⟩
@@ -394,7 +382,7 @@ theorem rep_edgeOK {li : Bool} (hdh : DistinctHeights Q) {i : ℕ}
       · exact Or.inr rfl
     · -- `y` is the next walk vertex
       have hyfl : ⌊y⌋₊ = (p + 1) % Q.n := by rw [hyv, Nat.floor_natCast]
-      have hyint : y = ⌊y⌋₊ := by rw [hyfl]; exact hyv
+      have hyint : y = ⌊y⌋₊ := by simp_all
       have hpm : ((p + 1) % Q.n + Q.n - 1) % Q.n = p := by
         have := prevIdx_succ (N := Q.n) hp
         unfold prevIdx at this; exact this
@@ -436,13 +424,12 @@ theorem rep_edgeOK {li : Bool} (hdh : DistinctHeights Q) {i : ℕ}
       rcases hu with ⟨hv, -⟩ | ⟨-, h, hh, hyh, (⟨-, -, rfl⟩ | ⟨-, rfl⟩)⟩
       · obtain ⟨k, -, hk', a, b, harc, hin⟩ := hv
         exact absurd (hk' ▸ hcut) (harc.2.2.2.2.2.1 _ hin)
-      · exact ⟨_, h, rfl, hh, hyh⟩
-      · exact ⟨_, h, rfl, hh, hyh⟩
+      all_goals exact ⟨_, h, rfl, hh, hyh⟩
     obtain ⟨e, h, rfl, hh, hyh⟩ := key i s hs hcutx
     obtain ⟨e', h', rfl, hh', hyh'⟩ := key _ s' hs' hcuty
     left
     by_contra hne'
-    exact hdh h h' hh hh' hne' (by rw [hyh, hyh']; exact hY)
+    exact hdh h h' hh hh' hne' (by linarith)
 
 end
 

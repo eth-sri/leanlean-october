@@ -132,7 +132,7 @@ theorem levelBody_step {X : MemCtx} (hX : X.CapLocal) {cnt : ℕ → ℕ} {n₀ 
   have hlt := Cost.ceilBeta_add_eleven_lt h16
   have hnW := hE.2.1
   obtain ⟨c₂, k₂, e₂, hk₂, hl₂, hr₂, hr₂', hm₂, hrr₂, hrm₂, ho₂⟩ :=
-    lamNext_exec (P := P) c₁ hw₁ rfl hp₁ hl₁ hS₁W (by rw [hnext]; omega)
+    lamNext_exec (P := P) c₁ hw₁ rfl hp₁ hl₁ hS₁W (by omega)
   rw [hnext] at hl₂
   have hw₂ := e₂.wb_right
   -- the guard
@@ -158,17 +158,17 @@ theorem levelBody_step {X : MemCtx} (hX : X.CapLocal) {cnt : ℕ → ℕ} {n₀ 
   have hA2 : c₂.nreg ALLOC = c₁.nreg ALLOC := hr₂ ALLOC (by unfold ALLOC; omega)
   have hA3 : c₃.nreg ALLOC = c₂.nreg ALLOC := hr₃ ALLOC (by unfold ALLOC; omega)
   have hInv₃ : InvAt cnt P c₃ (nextLvl (rd c bDownDrv 0)) :=
-    hInv₁.transport hr13 (by rw [hA3, hA2]) (fun a _ => by rw [hm₃, hm₂])
+    hInv₁.transport hr13 (by omega) (fun a _ => by rw [hm₃, hm₂])
   have hE₃ : EnvD X P W c₃ :=
     hE₁.frame hX (hF₂.trans hF₃) (by decide)
   have hpotn := nextLvl_lt h16
   refine ⟨c₃, k₁ + (k₂ + k₃), Exec.seq e₁ (Exec.seq e₂ e₃),
     ⟨hw₃, hE₃, ?_, ?_, ?_, h15₃, ?_⟩, hF.mono subset_rfl (by omega), ?_⟩
-  · rw [hlam₃]; omega
-  · rw [hlam₃]; exact hInv₃
-  · rw [hg₃, ite_eq_left hn₀n, ite_eq_left hn₀n, hl₃]
-  · rw [hlam₃, hA3, hA2]; omega
-  · rw [hlam₃]; omega
+  · omega
+  · simp_all
+  · simp_all
+  · grind
+  · grind
 
 /-- `2^p ≤ 2 n + 2` for `p = topGrade n`. -/
 theorem two_pow_topGrade_le (n : ℕ) : 2 ^ topGrade n ≤ 2 * n + 2 := by
@@ -180,7 +180,7 @@ theorem two_pow_topGrade_le (n : ℕ) : 2 ^ topGrade n ≤ 2 * n + 2 := by
     obtain ⟨q, hq⟩ : ∃ q, Nat.clog 2 (n - 1) = q + 1 := ⟨_, (Nat.succ_pred_eq_of_pos h2).symm⟩
     rw [hq] at h1 ⊢
     rw [pow_succ]
-    simp only [Nat.pred_succ] at h1
+    simp at h1
     omega
 
 /-- The word bound of the host procedures from the budget. -/
@@ -205,9 +205,7 @@ theorem downPhaseH_of_parts {X : MemCtx} (hX : X.CapLocal) {cnt : ℕ → ℕ} {
   obtain ⟨κ, hκ⟩ : ∃ κ, κT + κB + 2 * potConst C (κL + 20) + n₀ + 300 = κ := ⟨_, rfl⟩
   rw [hκ] at hroom
   obtain ⟨f, hf⟩ : ∃ f, lvlBudget (κL + 20) cnt (topGrade P.n) = f := ⟨_, rfl⟩
-  have hn1 : n₀ + 300 ≤ κ * (P.n + 1) := by
-    have := Nat.le_mul_of_pos_right κ (show 0 < P.n + 1 by omega)
-    omega
+  have hn1 : n₀ + 300 ≤ κ * (P.n + 1) := by grind
   have hWh : hostWords P.n ≤ W := by
     have := hostWords_le (n := P.n) (show 272 ≤ κ by omega); omega
   have hE : EnvD X P W c := ⟨hG, hn3, hWh, hSet, hXh, hcap⟩
@@ -242,13 +240,12 @@ theorem downPhaseH_of_parts {X : MemCtx} (hX : X.CapLocal) {cnt : ℕ → ℕ} {
   have hInv₃ : InvAt cnt P c₃ (topGrade P.n) :=
     hInv₁.transport (fun i h1 h5 => by
       rw [rd_drv, rd_drv, hr₃' _ (by omega) (by omega), hr₂' _ (by omega) (by omega)])
-      (by rw [hA3, hA2]) (fun a _ => by rw [hm₃, hm₂])
+      (by omega) (fun a _ => by rw [hm₃, hm₂])
   have hE₃ : EnvD X P W c₃ := hE₁.frame hX (hF₂.trans hF₃) (by simp [bCore, bDownDrv])
   have hI₃ : LoopI X cnt n₀ f (κB * (P.n + 1) + 1) P W c₃ := by
     refine ⟨hw₃, hE₃, by rw [hl3], by rw [hl3]; exact hInv₃, ?_, h15₃, ?_⟩
-    · rw [hg₃, hl₃]
-    · rw [hl3, hA3, hA2]; omega
-  -- the level loop
+    · simp_all
+    · grind
   obtain ⟨c₄, k₄, e₄, hI₄, hx₄, hF₄, hk₄⟩ := whileLtN_potential_frame (P := P) (W := W)
     (a := 210008) (b := 210007) (body := levelBody sL n₀) (B := drvBands)
     (LoopI X cnt n₀ f (κB * (P.n + 1) + 1) P W) (fun c => pot f (rd c bDownDrv 0))
@@ -275,8 +272,7 @@ theorem downPhaseH_of_parts {X : MemCtx} (hX : X.CapLocal) {cnt : ℕ → ℕ} {
   · refine ⟨N, ?_, hNF, hFull, fun k hk => ?_⟩
     · show Robust _ _ fun m => NFAt m ((upd c₅.nreg 230003 (c₅.nreg 210006)) 230003) N
       rw [Machine.upd_same]
-      have hA : (upd c₅.nreg 230003 (c₅.nreg 210006)) ALLOC = c₅.nreg ALLOC := by
-        rw [Machine.upd_other]; unfold ALLOC; omega
+      have hA : (upd c₅.nreg 230003 (c₅.nreg 210006)) ALLOC = c₅.nreg ALLOC := by rfl
       show Robust ((upd c₅.nreg 230003 (c₅.nreg 210006)) ALLOC) c₅.nmem _
       rw [hA]; exact hN
     · have := hNF.2.2.2.choose_spec.2.2.2.2.2.1 k hk

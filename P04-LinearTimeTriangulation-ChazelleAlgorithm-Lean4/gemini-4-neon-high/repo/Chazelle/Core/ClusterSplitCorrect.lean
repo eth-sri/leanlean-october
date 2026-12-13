@@ -49,11 +49,9 @@ theorem anc_window {upN : ℕ → ℕ} (hup : ∀ v : Fin μ, upN v = T.parent v
       · rw [show T.level u - T.level x = n by omega, hn]
       · have h1 : T.parent^[n] u = T.root := T.iterate_parent_eq_root (by omega)
         have h2 : T.parent^[T.level u - T.level x] u = T.root :=
-          T.iterate_parent_eq_root (by rw [hn] at h1; subst h1; rw [T.level_root]; omega)
+          T.iterate_parent_eq_root (by omega)
         rw [h2, ← h1, hn]
-    have hxu : T.level x ≤ T.level u := by
-      have := T.level_iterate_parent (T.level u - T.level x) u
-      rw [hx'] at this; omega
+    have hxu : T.level x ≤ T.level u := by omega
     refine ⟨by omega, min (T.level u) ltop - T.level x, by omega, ?_⟩
     rw [iterate_parentN T hup, show T.level u - min (T.level u) ltop +
       (min (T.level u) ltop - T.level x) = T.level u - T.level x by omega, hx']

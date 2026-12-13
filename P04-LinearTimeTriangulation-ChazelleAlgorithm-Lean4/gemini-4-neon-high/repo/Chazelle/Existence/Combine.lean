@@ -60,13 +60,13 @@ theorem triangulates_of_weak {P : Polygon} {T : List Polygon.Triangle}
   intro a b ha hb hab
   apply Geometry.triSet_inter_triSet_of_disjoint_interiors (hvalid a ha) (hvalid b hb) hab
   · intro v hv hva
-    simp only [Polygon.triVertices, Set.mem_insert_iff, Set.mem_singleton_iff] at hv
+    simp [Polygon.triVertices, Set.mem_insert_iff, Set.mem_singleton_iff] at hv
     rcases hv with rfl | rfl | rfl
     · exact hvert a ha _ (hvalid b hb).1 hva
     · exact hvert a ha _ (hvalid b hb).2.1 hva
     · exact hvert a ha _ (hvalid b hb).2.2.1 hva
   · intro v hv hvb
-    simp only [Polygon.triVertices, Set.mem_insert_iff, Set.mem_singleton_iff] at hv
+    simp [Polygon.triVertices, Set.mem_insert_iff, Set.mem_singleton_iff] at hv
     rcases hv with rfl | rfl | rfl
     · exact hvert b hb _ (hvalid a ha).1 hvb
     · exact hvert b hb _ (hvalid a ha).2.1 hvb
@@ -109,7 +109,7 @@ theorem exists_arc_vertex_of_mem_filled (hd : IsDiagonal P s L)
       p ∈ segment (P.vtx (s % P.n)) (P.vtx ((s + L) % P.n)))
     {i : ℕ} (hi : i < P.n) (h : P.vtx i ∈ (P.arc s L).filled) :
     ∃ k, k ≤ L ∧ (P.arc s L).vtx k = P.vtx i := by
-  have hn : 0 < P.n := by have := hd.2.1; omega
+  have hn : 0 < P.n := by omega
   have hL : L ≤ P.n := by have := hd.2.1; omega
   rcases vertex_index_cases P s L hL hn hi with ⟨k, hk, hki⟩ | ⟨k, hk, hki⟩
   · exact ⟨k, hk, by rw [vtx_arc P s L hk, hki]⟩
@@ -127,7 +127,7 @@ theorem exists_arc_compl_vertex_of_mem_filled (hd : IsDiagonal P s L)
       p ∈ segment (P.vtx (s % P.n)) (P.vtx ((s + L) % P.n)))
     {i : ℕ} (hi : i < P.n) (h : P.vtx i ∈ (P.arc ((s + L) % P.n) (P.n - L)).filled) :
     ∃ k, k ≤ P.n - L ∧ (P.arc ((s + L) % P.n) (P.n - L)).vtx k = P.vtx i := by
-  have hn : 0 < P.n := by have := hd.2.1; omega
+  have hn : 0 < P.n := by omega
   have hL : L ≤ P.n := by have := hd.2.1; omega
   rcases vertex_index_cases P s L hL hn hi with ⟨k, hk, hki⟩ | ⟨k, hk, hki⟩
   · have h1 : P.vtx i ∈ (P.arc s L).filled := by
@@ -205,13 +205,11 @@ theorem weakTriangulates_combine {P : Polygon} {s L : ℕ} (hd : IsDiagonal P s 
     · rw [List.pairwise_map]
       refine hp₁.imp_of_mem ?_
       intro a b ha hb h
-      rw [hts₁ a ha, hts₁ b hb]
-      exact h
+      rwa [hts₁ a ha, hts₁ b hb]
     · rw [List.pairwise_map]
       refine hp₂.imp_of_mem ?_
       intro a b ha hb h
-      rw [hts₂ a ha, hts₂ b hb]
-      exact h
+      rwa [hts₂ a ha, hts₂ b hb]
     · intro a ha b hb
       rw [List.mem_map] at ha hb
       obtain ⟨a', ha', rfl⟩ := ha

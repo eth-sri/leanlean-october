@@ -31,8 +31,7 @@ open Chazelle.Geometry (lerp lerp_zero lerp_one)
 /-- **The walk edges `6 … 2m + 6` of a chain model are not horizontal.** -/
 theorem cm_nh {C : Chain} (hD : DistinctHeights C.P) {e : ℕ} (h6 : 6 ≤ e)
     (he : e ≤ 2 * C.m + 6) : ((chainModel C).wa e).2 ≠ ((chainModel C).wb e).2 := by
-  have hn : (chainModel C).W.n = 2 * C.m + 7 := chainModel_n C
-  have hm := C.one_le
+  have hn := chainModel_n C
   rcases he.lt_or_eq with he | rfl
   · have hwa : (chainModel C).wa e = C.P.vtx (cVtx C e) := cm_vtx_tour C h6 he.le
     have hwb : (chainModel C).wb e = C.P.vtx (cVtx C (e + 1)) := by
@@ -60,7 +59,7 @@ theorem cm_nh {C : Chain} (hD : DistinctHeights C.P) {e : ℕ} (h6 : 6 ≤ e)
       unfold Model.wb; rw [hn, show 2 * C.m + 6 + 1 = 2 * C.m + 7 by ring, Nat.mod_self]; rfl
     rw [hwa, hwb]
     have := C.top_snd_lt_radius
-    simp only [Chain.slitTop]
+    simp [Chain.slitTop]
     exact this.ne
 
 /-! ## Stretches -/
@@ -210,7 +209,7 @@ theorem trP_arc {x y : WPos} (hx : ProperPos (chainModel C) Q Q.n x)
   have tx1 := hx.2.1
   have ty0 := hy.1
   have ty1 := hy.2.1
-  simp only [key_eq] at hxy hx0 hy1 ⊢
+  simp [key_eq] at hxy hx0 hy1 ⊢
   set dx := x.edge - g₀ with hdx
   set dy := y.edge - g₀ with hdy
   have hxe : x.edge = g₀ + dx := by omega
@@ -239,7 +238,7 @@ theorem trP_arc {x y : WPos} (hx : ProperPos (chainModel C) Q Q.n x)
     have : (0 : ℝ) ≤ dx := Nat.cast_nonneg _
     linarith
   have hu' : (u₀ + dx) % Q.n < (interiorModel Q).W.n := by rw [hmi]; exact Nat.mod_lt _ (by omega)
-  have hxe2 : x.edge < (chainModel C).W.n := by rw [hcm]; omega
+  have hxe2 : x.edge < (chainModel C).W.n := by omega
   constructor
   · -- the point sets
     have hb0 : (0 : ℝ) ≤ (((u₀ + dy) % Q.n : ℕ) : ℝ) + ty := by positivity
@@ -312,8 +311,6 @@ theorem trP_agree {x : WPos} (hx : g₀ ≤ x.edge) {a L' : ℕ} (h : x.edge - g
       ((x.edge + a) % (chainModel C).W.n) L' := by
   intro d hd
   have hmi : (interiorModel Q).W.n = Q.n := mi_n
-  have hcm := str_cmn S
-  have hend := S.hend
   have := S.agree (x.edge - g₀ + a + d) (by omega)
   have e1 : (((trP Q.n u₀ g₀ x).edge + a) % Q.n + d) % Q.n =
       (u₀ + (x.edge - g₀ + a + d)) % Q.n := by
@@ -339,18 +336,17 @@ theorem str_wt0 {x y : WPos} (hx : x.hgt = 0) (hy : y.hgt = 0) (hxy : x.edge < y
   have hcm := str_cmn S
   have hend := S.hend
   have h6 := S.h6
-  have hcc : ∀ p, p < (chainModel C).W.n →
-      ((chainModel C).counted p ↔ 6 ≤ p ∧ p < 2 * C.m + 6) := chain_counted C
-  have hxe2 : x.edge < (chainModel C).W.n := by rw [hcm]; omega
+  have hcc := chain_counted C
+  have hxe2 : x.edge < (chainModel C).W.n := by omega
   have kx : (chainModel C).key Q x = (x.edge : ℝ) + 0 := by
     rw [key_eq]; congr 1; show (chainModel C).param Q ⟨x.edge, x.hgt⟩ = 0; rw [hx]; rfl
   have ky : (chainModel C).key Q y = (((x.edge + (y.edge - x.edge)) % (chainModel C).W.n : ℕ) : ℝ) + 0 := by
     rw [key_eq, show x.edge + (y.edge - x.edge) = y.edge by omega,
-      Nat.mod_eq_of_lt (by rw [hcm]; omega)]
+      Nat.mod_eq_of_lt (by omega)]
     congr 1; show (chainModel C).param Q ⟨y.edge, y.hgt⟩ = 0; rw [hy]; rfl
   rw [kx, ky]
   have hk : keyCeil (y.edge - x.edge) (0 : ℝ) = y.edge - x.edge := by unfold keyCeil; rw [ite_eq_left rfl]
-  rw [arcWt_off (chainModel C) (lo := 6) (hi := 2 * C.m + 6) hcc (by rw [hcm]; omega) hxe2
+  rw [arcWt_off (chainModel C) (lo := 6) (hi := 2 * C.m + 6) hcc (by omega) hxe2
     (by omega) le_rfl zero_lt_one le_rfl zero_lt_one
     (by have : (1 : ℝ) ≤ ((y.edge - x.edge : ℕ) : ℝ) := by exact_mod_cast (show 1 ≤ y.edge - x.edge by omega)
         linarith) (Or.inr ⟨by rw [hk]; omega, by rw [hcm]; omega⟩), hk]
@@ -391,7 +387,7 @@ theorem trP_pieceWalk {s e : WPos} {Cα : Chain} (hpw : PieceWalk (chainModel C)
   have hm : Cα.m = e.edge - s.edge := by rw [← hwt, str_wt0 S hs he hse' hs0' he1']
   have hdiff : s.edge + Cα.m = e.edge := by omega
   have hA := trP_agree S hs0' (a := 0) (L' := Cα.m) (by omega)
-  simp only [Nat.add_zero] at hA
+  simp at hA
   have hsl : s.edge % (chainModel C).W.n = s.edge := Nat.mod_eq_of_lt hsn
   have hts : (trP Q.n u₀ g₀ s).edge < Q.n := by unfold trP; exact Nat.mod_lt _ (by omega)
   have htsmod : (trP Q.n u₀ g₀ s).edge % Q.n = (trP Q.n u₀ g₀ s).edge := Nat.mod_eq_of_lt hts

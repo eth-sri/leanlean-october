@@ -25,15 +25,13 @@ open WalkEmbed Sweep
 variable (J : Merge.Junction)
 
 theorem gW_lt : gW J < (chainModel J.whole).W.n := by
-  have hn : (chainModel J.whole).W.n = 2 * J.whole.m + 7 := cm_n J.whole
+  have hn := cm_n J.whole
   have := tpos_lt J.whole J.m₁
   unfold gW; omega
 
 theorem getD_mem {α : Type*} {l : List α} {i : ℕ} (hi : i < l.length) (d : α) :
-    l.getD i d ∈ l := by
-  rw [List.getD_eq_getElem _ _ hi]; exact List.getElem_mem hi
+    l.getD i d ∈ l := by simp_all
 
-set_option maxHeartbeats 2000000 in
 /-- **The labels of the region faced at a position, from the event log.** -/
 theorem labels_of_log (hP : J.P.Simple) {S₂ : Set (Set Point)}
     (hS₂ : S₂ ⊆ Merge.augChords J.right) (hS₂f : S₂.Finite)
@@ -73,10 +71,7 @@ theorem labels_of_log (hP : J.P.Simple) {S₂ : Set (Set Point)}
     by_cases h : i + 1 < es.length
     · exact ⟨_, hhi h, hlog.2.2.2.2.1 i h⟩
     · refine ⟨(chainModel J.whole).W.n, hxn, ?_⟩
-      have hlast : es.getD i d ∈ es.getLast? := by
-        rw [List.getLast?_eq_getElem?, show es.length - 1 = i by omega,
-          List.getD_eq_getElem _ _ hi]
-        simp [hi]
+      have hlast : es.getD i d ∈ es.getLast? := by grind
       exact hlog.2.2.2.2.2.1 _ hlast
   -- positions with the offset of the entry are the entry
   have hpos_eq : x = k → pz = (es.getD i d).1 ∧ tz = (es.getD i d).2.1 := fun h => by
@@ -91,8 +86,7 @@ theorem labels_of_log (hP : J.P.Simple) {S₂ : Set (Set Point)}
     intro hA V hV hl
     rcases hlab i hi U hU hA V hV hl with h | h
     · exact Or.inl h
-    · exact Or.inr (Or.inr h)
-  -- the region after a non-cut position after the entry
+    · simp_all
   have viaNear : ∀ (q : ℕ) (u : ℝ), q < (chainModel J.whole).W.n → u ∈ Ioo (0 : ℝ) 1 →
       ¬ (chainModel J.whole).IsCut (F₂plus J S₂) (q + u) → (chainModel J.whole).Faces q u U →
       k < oW J (q + u) → oW J (q + u) < ub →
@@ -106,12 +100,8 @@ theorem labels_of_log (hP : J.P.Simple) {S₂ : Set (Set Point)}
     · obtain ⟨s, hs0, hsε, hts, hnc, hf, hoff⟩ :=
         near_after hM hF hfin hg hpz htz0 htz1 hA (ε := ub - x) (by linarith)
       have hoff' : oW J ((pz : ℝ) + (tz + s)) = x + s := hoff
-      refine finI (viaNear pz (tz + s) hpz hts hnc hf ?_ ?_)
-      · rw [hoff']; linarith
-      · rw [hoff']; linarith
-    · obtain ⟨e1, e2⟩ := hpos_eq heq.symm
-      rw [e1, e2] at hA
-      exact finI hA
+      grind
+    · simp_all
   · rcases hlo.lt_or_eq with hlt | heq
     · obtain ⟨q, u, hq, hu, hnc, hf, h1, h2⟩ := faces_near_before hM hF hfin hg hpz htz0 htz1
         (show (0 : ℝ) < x from lt_of_le_of_lt (Nat.cast_nonneg _) hLst) hB (ε := x - k) (by linarith)

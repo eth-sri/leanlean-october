@@ -101,7 +101,7 @@ theorem levG_exec {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
     set ps := levPieces M Q (c.nreg (R + 30 + ℓ) < c.nreg (R + 9)) q.1 q.2
       (c.nreg (R + 10 + 2 * ℓ)) (c.nreg (R + 11 + 2 * ℓ)) with hps
     have k1 : ∀ r, R ≤ r → r < rL R ℓ + 4 → c₁.nreg r = c.nreg r := fun r h1 h2 => f₁.1 r (by
-      have hbk := opW_R hBk hR h1 (by unfold rL at h2; omega)
+      have hbk := opW_R hBk hR h1 (by omega)
       unfold rL at h2
       cases hb : BcutG R ℓ Bk r
       · rfl
@@ -273,7 +273,7 @@ theorem levG_exec {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
           · rw [show R + 3 + 2 = R + 5 by omega]; exact kk 5 (by omega)
         have hpc₃ : pieceR c₃ (rL R (ℓ + 1)) = p₁ := by
           rw [← hp1' p₁ (by rw [hcase, ht]; rfl), rL_succ]
-          simp only [pieceR, posR, Prod.mk.injEq, WPos.mk.injEq]
+          simp [pieceR, posR, WPos.mk.injEq]
           have s4 := kp2 (44 + 10 * ℓ) (by omega) (by unfold WrLev rL; omega)
           have s5 := kp2 (45 + 10 * ℓ) (by omega) (by unfold WrLev rL; omega)
           have s6 := kp2 (46 + 10 * ℓ) (by omega) (by unfold WrLev rL; omega)
@@ -300,10 +300,10 @@ theorem levG_exec {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
         obtain ⟨c₄, k₄, e₄, hk₄, b₄, fr₄⟩ := call c₃ _ p₁ hp1m e₃.wb_right ctx₃ ho₃ regs3 hpc₃
           best₃ (by omega)
         refine ⟨c₄, _, .seq e₁ (.ifLtN_true g0 (.seq e₂ (.ifLtN_true g1 (.seq e₃ e₄)))),
-          by simp only [copy2List, List.length_cons, List.length_nil]; omega, ?_,
+          by simp [copy2List]; omega, ?_,
           ((F01.trans F13).trans (fr₄.mono le_rfl wr1 le_rfl)).mono le_rfl (fun _ h => h)
-            (by simp only [copy2List, List.length_cons, List.length_nil]; omega)⟩
-        simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil, pcSet_append]
+            (by simp [copy2List]; omega)⟩
+        simp [List.flatMap_cons, List.flatMap_nil, pcSet_append]
         rw [← Set.union_assoc]
         exact b₄
 

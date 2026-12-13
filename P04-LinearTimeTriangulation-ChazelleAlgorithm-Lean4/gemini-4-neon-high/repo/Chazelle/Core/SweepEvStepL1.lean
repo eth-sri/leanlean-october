@@ -48,8 +48,8 @@ theorem attach_far (hP : J.P.Simple) {a : Point} {σ : ℝ} (hσ : σ = 1 ∨ σ
     (hA : SideAttach (chainModel J.whole).W (Merge.shoot J.whole a σ) p t)
     (hoff : (Lst J : ℝ) ≤ oW J (p + t)) :
     sidePt (chainModel J.whole).W p t = rayPt a σ (J.whole.hitParam a σ) := by
-  have hM : WalkAx (chainModel J.whole) := FactsChain.walkAx J.whole hP
-  have ha2 : a.2 ≤ J.whole.top.2 := J.whole.snd_le_top_of_mem_set (J.right_set_subset haR)
+  have hM := FactsChain.walkAx J.whole hP
+  have ha2 := J.whole.snd_le_top_of_mem_set (J.right_set_subset haR)
   obtain ⟨hτ, -, hint⟩ := Merge.hit_of_freeAt J.whole ha2 hσ hfree
   have hopen : ∀ s ∈ Ioo (0 : ℝ) 1,
       lerp a (rayPt a σ (J.whole.hitParam a σ)) s ∈ (chainModel J.whole).D := fun s hs => by
@@ -58,7 +58,7 @@ theorem attach_far (hP : J.P.Simple) {a : Point} {σ : ℝ} (hσ : σ = 1 ∨ σ
   rcases hM.attach_endpoint hopen hA with h | h
   · exfalso
     have := off_right_pt J hP (S₂ := ∅) (empty_subset _) finite_empty hA.1 hA.2.1 hA.2.2.1
-      (by rw [h]; exact haR) (by rw [h]; exact hav)
+      (by grind) (by grind)
     rw [← oW_eq, ← Lst_eq] at this
     linarith [this.2]
   · exact h
@@ -79,10 +79,10 @@ theorem whole_lt_right (hP : J.P.Simple) {S₂ : Set (Set Point)}
     rw [whole_hitParam_eq_min J (le_trans ha₂ J.right_top_le) hσ, right_hitParam_eq J ha₂]
     exact min_le_right _ _
   refine lt_of_le_of_ne hle fun heq => ?_
-  have ha2 : a.2 ≤ J.whole.top.2 := le_trans ha₂ J.right_top_le
+  have ha2 := le_trans ha₂ J.right_top_le
   obtain ⟨hτ, hwD, -⟩ := Merge.hit_of_freeAt J.whole ha2 hσ hfree
   have hpt := attach_far hP hσ haR hav hfree hA hoff.le
-  have hAdm : Merge.shoot J.whole a σ ∈ Merge.augChords J.whole :=
+  have hAdm :=
     F₂plus_subset J hS₂ (shoot_end_mem hc ha hfree)
   set τ := J.whole.hitParam a σ with hτd
   -- the far end of `c`
@@ -90,34 +90,34 @@ theorem whole_lt_right (hP : J.P.Simple) {S₂ : Set (Set Point)}
       ((σ' = 1 ∧ b = Merge.lend c) ∨ (σ' = -1 ∧ b = Merge.rend c)) ∧ rayPt a σ τ = b := by
     rcases ha with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · refine ⟨Merge.rend c, -1, rfl, Or.inr ⟨rfl, rfl⟩, point_ext ?_ ?_⟩
-      · rw [rayPt_fst, heq, hR]; ring
-      · rw [rayPt_snd, hr2]
+      · simp_all
+      · rfl
     · refine ⟨Merge.lend c, 1, by norm_num, Or.inl ⟨rfl, rfl⟩, point_ext ?_ ?_⟩
-      · rw [rayPt_fst, heq, hR]; ring
-      · rw [rayPt_snd, hl2]
+      · simp_all
+      · rfl
   have hbmem : b ∈ Merge.shoot J.whole a σ := by
     rw [← hwb]; exact Chazelle.Geometry.right_mem_segment _ _
-  have hbD : b ∉ J.whole.dom := by rw [← hwb]; exact hwD
+  have hbD : b ∉ J.whole.dom := by simp_all
   by_cases hbR : b ∈ J.right.set
   · by_cases hbv : b = J.shared
     · rw [hbv] at hbmem hbD
       obtain ⟨σ'', hσ'', hfr, he⟩ := chord_eq_shoot_of_end J.whole hAdm hbmem hbD
       exact hns (Or.inl (Or.inl ⟨σ'', hσ'', hfr, he⟩))
     · have := off_right_pt J hP (S₂ := ∅) (empty_subset _) finite_empty hA.1 hA.2.1 hA.2.2.1
-        (by rw [hpt, hwb]; exact hbR) (by rw [hpt, hwb]; exact hbv)
+        (by grind) (by grind)
       rw [← oW_eq, ← Lst_eq] at this
       linarith [this.2]
   · obtain ⟨σ'', hσ'', hfr, he⟩ := chord_eq_shoot_of_end J.whole hAdm hbmem hbD
     -- the direction from `b` is back towards `a`
-    have hb2 : b.2 ≤ J.whole.top.2 := by rw [← hwb, rayPt_snd]; exact ha2
+    have hb2 : b.2 ≤ J.whole.top.2 := by grind
     obtain ⟨hτ'', -, -⟩ := Merge.hit_of_freeAt J.whole hb2 hσ'' hfr
-    have haIn : a ∈ Merge.shoot J.whole b σ'' := he ▸ origin_mem J
+    have haIn := he ▸ origin_mem J
     unfold Merge.shoot at haIn
     obtain ⟨s, hs0, hs1, has⟩ := Chazelle.Geometry.mem_segment_iff_lerp.1 haIn
     rw [lerp_rayPt] at has
     have hx := congrArg Prod.fst has
     rw [rayPt_fst] at hx
-    have hb1 : b.1 = a.1 + σ * τ := by rw [← hwb, rayPt_fst]
+    have hb1 : b.1 = a.1 + σ * τ := by grind
     generalize J.whole.hitParam b σ'' = τ'' at hx hτ''
     have hσσ : σ'' = σ' := by
       rw [hσ']
@@ -187,7 +187,7 @@ theorem no_cut_core (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (L : LoopInv P
     have hmem := hok.2.1 s hs hss p t hsA hLst.le
     obtain ⟨r, hr, hreq⟩ := List.mem_map.1 hmem
     obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hr
-    simp only [Prod.mk.injEq] at hreq
+    simp at hreq
     obtain ⟨h1, h2, -⟩ := hreq
     obtain ⟨e0, e1, -⟩ := hrec i hi
     rw [List.getD_eq_getElem _ _ hi] at e0 e1
@@ -204,14 +204,14 @@ theorem no_cut_core (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (L : LoopInv P
     rw [hoff] at this
     exact absurd hlt (not_lt.2 this)
   by_cases hst : StopChord2 J S₂ e
-  · exact Or.inl (stopCase e he hA hst)
+  · grind
   obtain ⟨ch, hch, a, σ, ha, haR, hav, hat, hfree, rfl, hsrc⟩ :=
     nonstop_found hP hS₂ hF L.keyL L.inv hA.1 hA.2.1 hA.2.2.1 hlt hgap he hA hst
   rcases hsrc with ⟨V, hV, hVΛ, hT⟩ | ⟨s, hs, hsA, hss, -⟩
   swap
-  · exact Or.inl (stopCase s hs hsA hss)
+  · grind
   by_cases hwin : cw.nreg wX = 0 ∧ offK P J (cw.nreg wE) (cw.nreg wH) < oW J (p + t)
-  · exact Or.inr (Or.inr hwin)
+  · simp_all
   right; left
   have hσ : σ = 1 ∨ σ = -1 := by rcases ha with ⟨h, -⟩ | ⟨h, -⟩ <;> simp [h]
   have hlt' := whole_lt_right hP hS₂a hch ha haR hav hfree hst hA hLst
@@ -235,12 +235,10 @@ theorem no_cut_core (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (L : LoopInv P
     unfold endOrigin endDir
     rcases ha with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · refine ⟨2 * i, by omega, ⟨0, by omega, by omega⟩, ?_, ?_⟩
-      · rw [ite_eq_left (by omega), show 2 * i / 2 = i by omega, ← hci]
-      · rw [ite_eq_left (by omega)]
+      all_goals simp_all
     · refine ⟨2 * i + 1, by omega, ⟨1, le_rfl, rfl⟩, ?_, ?_⟩
-      · rw [ite_eq_right (by omega), show (2 * i + 1) / 2 = i by omega, ← hci]
-      · rw [ite_eq_right (by omega)]
-  -- the registers through the window, the reset and the batch
+      · grind
+      · simp_all
   obtain ⟨rs₁, -, -, hgk, -, -, -, -, -, hcov, -, hregW⟩ := hW
   obtain ⟨hregB, -, A, hBA⟩ := hB
   have kW := fun {k : ℕ} hk => stp_win_keep (c := c) (cw := cw) hregW (k := k) hk
@@ -318,21 +316,18 @@ theorem no_cut_between (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (L : LoopIn
     (cw.nreg wX = 0 ∧ offK P J (cw.nreg wE) (cw.nreg wH) < oW J (p + t)) := by
   classical
   set S₂ := N₂.F (chainModel J.right) (Qof P) with hS₂d
-  have hM : WalkAx (chainModel J.whole) := FactsChain.walkAx J.whole E.hP
+  have hM := FactsChain.walkAx J.whole E.hP
   have hF := F₂plus_chordFamily E
-  set K := {x : ℝ | (chainModel J.whole).IsCut (F₂plus J S₂) x ∧ keyOff P J c < oW J x} with hK
+  set K := {x : ℝ | (chainModel J.whole).IsCut (F₂plus J S₂) x ∧ keyOff P J c < oW J x}
   have hKf : K.Finite := (hM.finite_cuts hF.2.1 hF.1).subset fun x hx => hx.1
   have hKm : ((p : ℝ) + t) ∈ K := ⟨⟨e, he, p, t, hA, rfl⟩, hlt⟩
   obtain ⟨x, ⟨⟨e', he', p', t', hA', rfl⟩, hx⟩, hmin⟩ := Set.exists_min_image K (oW J) hKf ⟨_, hKm⟩
-  have hle : oW J (p' + t') ≤ oW J (p + t) := hmin _ hKm
   have hgap : ∀ e'' ∈ F₂plus J S₂, ∀ (q : ℕ) (s : ℝ), SideAttach (chainModel J.whole).W e'' q s →
       ¬ (keyOff P J c < oW J (q + s) ∧ oW J (q + s) < oW J (p' + t')) := by
     rintro e'' he'' q s hq ⟨h1, h2⟩
     exact absurd (hmin _ ⟨⟨e'', he'', q, s, hq, rfl⟩, h1⟩) (not_le.2 h2)
   rcases no_cut_core E L hW hR hB he' hA' hx hgap with ⟨i, h1, h2, h3⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · exact Or.inl ⟨i, h1, h2, h3.le.trans hle⟩
-  · exact Or.inr (Or.inl ⟨h1, h2.trans hle⟩)
-  · exact Or.inr (Or.inr ⟨h1, h2.trans_le hle⟩)
+  all_goals grind
 
 /-- The facts of an iteration seen at the configuration after the origins: the stop pointer and
 the stops, the window. -/
@@ -371,8 +366,8 @@ theorem no_cut_iter (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (L : LoopInv P
   obtain ⟨hW, -, hR, hB, hK⟩ := hI
   obtain ⟨-, -, -, hK4⟩ := hK
   rcases no_cut_between E L hW hR hB he hA h1 with ⟨i, hi1, hi2, hi3⟩ | ⟨hbF, hb⟩ | ⟨hwX, hw⟩
-  · obtain ⟨-, -, -, hKs, -⟩ := hK4 (Or.inr (Or.inl (by rw [esP, esC]; omega)))
-    have h3 := hKs (by rw [esP, esC]; omega)
+  · obtain ⟨-, -, -, hKs, -⟩ := hK4 (Or.inr (Or.inl (by omega)))
+    have h3 := hKs (by omega)
     rw [esP] at h3
     change keyOff P J c' ≤ stopOff P J co (c.nreg sP) at h3
     rw [est _ (by omega)] at h3
@@ -380,8 +375,8 @@ theorem no_cut_iter (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (L : LoopInv P
     exact absurd (h3.trans (h4.trans hi3)) (not_le.2 h2)
   · obtain ⟨-, -, hKb, -⟩ := hK4 (Or.inl hbF)
     exact absurd ((hKb hbF).trans hb) (not_le.2 h2)
-  · obtain ⟨-, -, -, -, hKw, -⟩ := hK4 (Or.inr (Or.inr (by rw [ewX]; exact hwX)))
-    have h3 := hKw (by rw [ewX]; exact hwX)
+  · obtain ⟨-, -, -, -, hKw, -⟩ := hK4 (Or.inr (Or.inr (by omega)))
+    have h3 := hKw (by omega)
     rw [ewE, ewH] at h3
     exact absurd (h3.trans hw.le) (not_le.2 h2)
 
@@ -394,12 +389,8 @@ theorem no_cut_done (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (L : LoopInv P
   obtain ⟨esP, esC, -, ewX, -, -⟩ := iter_stops L hI
   obtain ⟨hW, -, hR, hB, hK⟩ := hI
   obtain ⟨-, -, -, hK4⟩ := hK
-  have hnone : ¬ (co.nreg bF = 1 ∨ co.nreg sP < co.nreg sC ∨ co.nreg wX = 0) := fun h => by
-    have := (hK4 h).1; omega
   rcases no_cut_between E L hW hR hB he hA h1 with ⟨i, hi1, hi2, -⟩ | ⟨hbF, -⟩ | ⟨hwX, -⟩
-  · exact hnone (Or.inr (Or.inl (by rw [esP, esC]; omega)))
-  · exact hnone (Or.inl hbF)
-  · exact hnone (Or.inr (Or.inr (by rw [ewX]; exact hwX)))
+  all_goals omega
 
 end Iter
 

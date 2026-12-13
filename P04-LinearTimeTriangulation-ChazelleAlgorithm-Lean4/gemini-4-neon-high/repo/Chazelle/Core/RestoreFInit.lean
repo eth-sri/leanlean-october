@@ -103,8 +103,8 @@ theorem fInit_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) 
   have n₁ : c₁.nreg 81020 = P.n := by simp [hc₁, upd]
   -- the constants
   have ok2 : okXB W c₁.nmem fIniL c₁.nreg := by
-    simp only [fIniL, okXB, okX, regI]
-    simp only [upd, n₁, r₁ 81004 (by norm_num), show c₁.nmem = c.nmem from rfl]
+    simp [fIniL, okXB, okX, regI]
+    simp [n₁, r₁ 81004 (by norm_num), show c₁.nmem = c.nmem from rfl]
     norm_num [hTv]
     (repeat' apply And.intro) <;> omega
   have e2 := execB (P := P) fIniL hw₁ ok2
@@ -113,17 +113,16 @@ theorem fInit_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) 
   have v₂ : ∀ q, c₂.nreg q = regB c.nmem fIniL c₁.nreg q := fun q => rfl
   have f₂ : ∀ q, ¬ IniW q → c₂.nreg q = c.nreg q := fun q hq => by
     rw [v₂, regB_other _ _ _ (fun i hi => ?_), r₁ q (fun h => hq (by unfold IniW; omega))]
-    simp only [fIniL, List.mem_cons, List.not_mem_nil, or_false] at hi
+    simp [fIniL] at hi
     unfold IniW at hq
     rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-      rfl <;> simp only [dstI] <;> omega
-  have z : c₂.nreg 81011 = 0 := by rw [v₂]; simp [fIniL, regB, regI, upd]
-  have kd : c₂.nreg 81029 = c.nmem (c.nreg 81000) := by
-    rw [v₂]; simp [fIniL, regB, regI, upd, r₁ 81000 (by norm_num)]
-  have c20 : c₂.nreg 81020 = P.n := by rw [v₂]; simp [fIniL, regB, regI, upd, n₁]
+      rfl <;> simp [dstI] <;> omega
+  have z : c₂.nreg 81011 = 0 := by rfl
+  have kd : c₂.nreg 81029 = c.nmem (c.nreg 81000) := by rfl
+  have c20 : c₂.nreg 81020 = P.n := by rfl
   have c00 : c₂.nreg 81000 = c.nreg 81000 := f₂ _ (by unfold IniW; omega)
-  have c12 : c₂.nreg 81012 = 1 := by rw [v₂]; simp [fIniL, regB, regI, upd]
-  have c14 : c₂.nreg 81014 = 3 := by rw [v₂]; simp [fIniL, regB, regI, upd]
+  have c12 : c₂.nreg 81012 = 1 := by rfl
+  have c14 : c₂.nreg 81014 = 3 := by rfl
   have hv : ∀ q, q ∈ [81007, 81011, 81012, 81013, 81014, 81015, 81016, 81024, 81023, 81022] →
       ∀ c' : Config, (∀ r, r ∉ [81017, 81019, 81021, 81025, 81028] → c'.nreg r = c₂.nreg r) →
       c'.nreg q = c₂.nreg q := fun q hq c' h => h q (by simp at hq ⊢; omega)
@@ -133,8 +132,7 @@ theorem fInit_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) 
     refine ⟨?_, z, c12, ?_, c14, ?_, ?_, ?_, c20, ?_, ?_⟩ <;>
       (rw [v₂]; simp [fIniL, regB, regI, upd, n₁, r₁ 81004 (by norm_num)])
     · exact hTv
-    · rw [hTv]; ring
-  -- the walk data
+    · omega
   by_cases a : c₂.nreg 81011 < c₂.nreg 81029
   · have hk1 : c.nmem (c.nreg 81000) ≠ 0 := by rw [← kd]; omega
     have ok3 : okXB W c₂.nmem fIntL c₂.nreg := by
@@ -145,9 +143,9 @@ theorem fInit_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) 
       ?_⟩
     · show regB c₂.nmem fIntL c₂.nreg q = _
       rw [regB_other _ _ _ (fun i hi => ?_), f₂ q hq]
-      simp only [fIntL, List.mem_cons, List.not_mem_nil, or_false] at hi
+      simp [fIntL] at hi
       unfold IniW at hq
-      rcases hi with rfl | rfl | rfl | rfl <;> simp only [dstI] <;> omega
+      grind [dstI]
     · have g : ∀ q, q ≠ 81021 → q ≠ 81017 → q ≠ 81019 → q ≠ 81025 →
           regB c₂.nmem fIntL c₂.nreg q = c₂.nreg q := fun q a b d e => by
         simp [fIntL, regB, regI, upd, a, b, d, e]
@@ -157,36 +155,23 @@ theorem fInit_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) 
       have w : ∀ q, q = 81021 ∨ q = 81017 ∨ q = 81019 ∨ q = 81025 →
           regB c₂.nmem fIntL c₂.nreg q = if q = 81021 then 0 else P.n := fun q hq => by
         rcases hq with rfl | rfl | rfl | rfl <;> simp [fIntL, regB, regI, upd, c20]
-      exact ⟨G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v07,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v11,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v12,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v13,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v14,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v15,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v16,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v24,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v20,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v23,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v22,
-        fun h => absurd h hk1, fun _ => ⟨(w 81021 (by norm_num)).trans (by norm_num),
-          (w 81019 (by norm_num)).trans (by norm_num), (w 81025 (by norm_num)).trans (by norm_num),
-          (w 81017 (by norm_num)).trans (by norm_num)⟩⟩
+      simp_all
   · have hk0 : c.nmem (c.nreg 81000) = 0 := by rw [← kd]; omega
     have hm := hk hk0
     have ok3 : okXB W c₂.nmem fChL c₂.nreg := by
-      simp only [fChL, okXB, okX, regI]
-      simp only [upd, c00, c14, c12, show c₂.nmem = c.nmem from rfl]
+      simp [fChL, okXB, okX, regI]
+      simp [c00, c14, c12, show c₂.nmem = c.nmem from rfl]
       norm_num
-      refine ⟨by omega, by omega, by omega, by omega⟩
+      omega
     have e3 := execB (P := P) fChL hw₂ ok3
     refine ⟨_, _, .seq e1 (.seq e2 (.ifLtN_false a e3)), by simp [fIniL, fChL], rfl, rfl, rfl, rfl,
       fun q hq => ?_,
       ?_⟩
     · show regB c₂.nmem fChL c₂.nreg q = _
       rw [regB_other _ _ _ (fun i hi => ?_), f₂ q hq]
-      simp only [fChL, List.mem_cons, List.not_mem_nil, or_false] at hi
+      simp [fChL] at hi
       unfold IniW at hq
-      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [dstI] <;> omega
+      grind [dstI]
     · have g : ∀ q, q ≠ 81028 → q ≠ 81021 → q ≠ 81017 → q ≠ 81019 → q ≠ 81025 →
           regB c₂.nmem fChL c₂.nreg q = c₂.nreg q := fun q a b d e f => by
         simp [fChL, regB, regI, upd, a, b, d, e, f]
@@ -201,18 +186,7 @@ theorem fInit_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) 
         simp [fChL, regB, regI, upd, c00, c14, show c₂.nmem = c.nmem from rfl]; ring
       have w17 : regB c₂.nmem fChL c₂.nreg 81017 = 2 * c.nmem (c.nreg 81000 + 3) + 7 := by
         simp [fChL, regB, regI, upd, c00, c14, c12, show c₂.nmem = c.nmem from rfl]; ring
-      exact ⟨G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v07,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v11,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v12,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v13,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v14,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v15,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v16,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v24,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v20,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v23,
-        G _ (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) _ v22,
-        fun _ => ⟨w21, w19, w25, w17⟩, fun h => absurd hk0 h⟩
+      simp_all
 
 end
 

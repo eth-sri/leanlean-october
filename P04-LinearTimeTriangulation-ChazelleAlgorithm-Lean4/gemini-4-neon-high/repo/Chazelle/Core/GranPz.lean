@@ -44,9 +44,9 @@ theorem pz_int {Q : Polygon} (hQ : Q.Simple) (hdh : DistinctHeights Q) {e h : �
     (interiorModel Q).param Q ⟨e, h⟩ ≠ 0 ↔
       (h ≠ 0 ∧ h - 1 ≠ OutWalk.wv (OutWalk.revOf Q) Q.n e) := by
   cases h with
-  | zero => simp [Model.param_code_zero]
+  | zero => simp [Model.param]
   | succ k =>
-    simp only [ne_eq, Nat.add_one_ne_zero, not_false_eq_true, true_and, Nat.add_sub_cancel]
+    simp
     constructor
     · intro hne hk
       apply hne
@@ -58,7 +58,7 @@ theorem pz_int {Q : Polygon} (hQ : Q.Simple) (hdh : DistinctHeights Q) {e h : �
 theorem chain_wa_wb (C : Chain) {i : ℕ} (hi : i < 2 * C.m) :
     (chainModel C).wa (i + 6) = C.vertex (C.sideIdx C.sideBeta i) ∧
       (chainModel C).wb (i + 6) = C.vertex (C.sideIdx C.sideBeta (i + 1)) := by
-  simp only [Model.wa, Model.wb, chainModel]
+  simp [Model.wa, Model.wb, chainModel]
   rw [C.sideWalk_n, Nat.mod_eq_of_lt (by omega), show i + 6 + 1 = (i + 1) + 6 by ring,
     C.sideWalk_vtx_tour _ (by omega), C.sideWalk_vtx_tour _ (by omega)]
   exact ⟨rfl, rfl⟩
@@ -78,23 +78,15 @@ theorem pz_chain (C : Chain) {Q : Polygon} (hdh : DistinctHeights Q) {i h : ℕ}
   have hinj : ∀ a b, a < Q.n → b < Q.n → ((Q.vtx a).2 = (Q.vtx b).2 ↔ a = b) := fun a b ha hb =>
     ⟨fun e => by by_contra hne; exact hdh a b ha hb hne e, fun e => by rw [e]⟩
   cases h with
-  | zero => simp [Model.param_code_zero]
+  | zero => simp [Model.param]
   | succ k =>
     simp only [ne_eq, Nat.add_one_ne_zero, not_false_eq_true, true_and, Nat.add_sub_cancel]
     simp only [Model.param]
     rw [ya, yb]
     by_cases hab : hv sp₁ = hv sp₂
-    · rw [ite_eq_left (by rw [hab])]; simp [hab]
+    · simp_all
     · rw [ite_eq_right (fun e => hab ((hinj _ _ a1 a2).1 e))]
-      have hden : (Q.vtx (hv sp₂)).2 - (Q.vtx (hv sp₁)).2 ≠ 0 :=
-        sub_ne_zero.2 (fun e => hab ((hinj _ _ a1 a2).1 e.symm))
-      rw [div_eq_zero_iff, sub_eq_zero, hinj _ _ (by omega) a1]
-      simp only [hab, not_false_eq_true, true_and]
-      constructor
-      · intro hn e; exact hn (Or.inl e)
-      · rintro hn (e | e)
-        · exact hn e
-        · exact hden e
+      grind
 
 end
 

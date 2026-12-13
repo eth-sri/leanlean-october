@@ -41,25 +41,24 @@ theorem flatMap_rot {α : Type*} (A B : ℕ → List α) {k : ℕ} (hk : 0 < k) 
         List.flatMap_singleton, List.append_assoc, List.append_assoc, ← List.append_assoc (f m),
         ← List.append_assoc _ (f m ++ B m)]
       rw [← List.append_assoc, ih]
-      simp only [List.append_assoc]
+      simp [List.append_assoc]
   have h1 : (List.range k).flatMap (fun t => f t ++ B t) =
       (List.range k).flatMap (fun t => A t ++ B t) := by
     apply List.flatMap_congr
     intro t ht
     rw [List.mem_range] at ht
-    simp only [hf, Nat.mod_eq_of_lt ht]
+    simp [hf, Nat.mod_eq_of_lt ht]
   have h2 : (List.range k).flatMap (fun t => B t ++ f (t + 1)) =
       (List.range k).flatMap (fun t => B t ++ A ((t + 1) % k)) := rfl
   have hk0 : f k = A 0 := by simp [hf]
-  have hf0 : f 0 = A 0 := by simp [hf, Nat.zero_mod]
+  have hf0 : f 0 = A 0 := rfl
   have e := key k
   rw [h1, h2, hk0, hf0] at e
   -- the concatenation starts with `A 0`
   obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
   obtain ⟨W', hW'⟩ : ∃ W', (List.range (k' + 1)).flatMap (fun t => A t ++ B t) = A 0 ++ W' := by
     rw [List.range_succ_eq_map, List.flatMap_cons]
-    exact ⟨B 0 ++ List.flatMap (fun t => A t ++ B t) (List.map Nat.succ (List.range k')),
-      by simp only [List.append_assoc]⟩
+    simp_all
   rw [hW'] at e ⊢
   rw [List.append_assoc] at e
   have := List.append_cancel_left e
@@ -69,7 +68,7 @@ theorem flatMap_rot {α : Type*} (A B : ℕ → List α) {k : ℕ} (hk : 0 < k) 
 theorem exists_arc {Q : Polygon} {S : Set (Set Point)} {R : Set Point} (hQ : Q.Simple)
     (hFam : (interiorModel Q).ChordFamily Q S) (hne : S.Nonempty)
     (hR : R ∈ (interiorModel Q).regions S) : ∃ a b, (interiorModel Q).IsArc S R a b := by
-  have hM : WalkAx (interiorModel Q) := walkAx_interiorModel hQ
+  have hM := walkAx_interiorModel hQ
   obtain ⟨p, t, hp, ht0, ht1, hnc, hfac⟩ := DownHost.exists_faces_nc hM hFam.2.1 hFam.1 hR
   obtain ⟨X, hX, l, r', harc, hin⟩ := hM.arc_around hFam.2.1 hFam.1 hne hnc
   have hfacX := harc.2.2.2.2.2.2 p t hp ht0 ht1 hin
@@ -78,7 +77,7 @@ theorem exists_arc {Q : Polygon} {S : Set (Set Point)} {R : Set Point} (hQ : Q.S
     rcases Chazelle.Chain.regionsIn_eq_or_disjoint hX hR with h | h
     · exact h
     · exact absurd h2 (Set.disjoint_left.1 h h1)
-  exact ⟨l, r', hXR ▸ harc⟩
+  grind
 
 /-- The walk-order points of one arc's items. -/
 theorem arcItems_wpts (li : Bool) (n : ℕ) (N : NF) (r jp j : ℕ) :
@@ -89,9 +88,9 @@ theorem arcItems_wpts (li : Bool) (n : ℕ) (N : NF) (r jp j : ℕ) :
         (runItems li n (N.arc j).s (N.arc j).e).flatMap (wpts li n) ++
         [ptSym li n (N.arc j).e true]) := by
   unfold arcItems
-  simp only [List.flatMap_append, ptI_eq, List.flatMap_singleton, wpts_pt, List.append_assoc]
+  simp [List.flatMap_append, ptI, ptSym, wpts_pt, List.append_assoc]
   congr 1
-  split_ifs <;> simp [wpts_pt]
+  split_ifs <;> simp [ptI, ptSym, wpts_pt]
 
 /-- **The walk-order points of the driver's host** represent the host keys of the region
 cyclically, `nk` of them, starting right after a chord gap; and the host is well formed. -/
@@ -107,21 +106,21 @@ theorem walk_rep {Q : Polygon} {L : List (ℕ × ℕ × ℕ)} {E : List ℕ} {re
       (g + 1) % nk (interiorModel Q) ((buildNF (interiorModel Q) Q L E).F (interiorModel Q) Q) (reg r)
         = i0 % nk (interiorModel Q) ((buildNF (interiorModel Q) Q L E).F (interiorModel Q) Q) (reg r)
       ∧ HostWF Q.n (walkItems li Q.n (buildNF (interiorModel Q) Q L E) r) := by
-  set N := buildNF (interiorModel Q) Q L E with hNdef
-  set I := interiorModel Q with hI
-  set S := N.F I Q with hS
-  set R := reg r with hRdef
+  set N := buildNF (interiorModel Q) Q L E
+  set I := interiorModel Q
+  set S := N.F I Q
+  set R := reg r
   set K := nk I S R with hK
   have hQ := X.hQ
   have hdh := X.hdh
-  have hN : IsNF I Q N := isNF_build X.hQ X.hL X.hperm X.hsort
-  have hFam : I.ChordFamily Q S := hN.1
-  have hnc : N.nChords = L.length := nChords_build X.hQ X.hL X.hperm X.hsort
+  have hN := isNF_build X.hQ X.hL X.hperm X.hsort
+  have hFam := hN.1
+  have hnc := nChords_build X.hQ X.hL X.hperm X.hsort
   have hne : S.Nonempty :=
     ⟨_, (chordPos_attach hN (show 0 < N.nChords by rw [hnc]; exact X.hK) (Or.inl rfl)).1⟩
-  have hR : R ∈ I.regions S := X.hregs.1.1 r X.hr
+  have hR := X.hregs.1.1 r X.hr
   have hRC := (X.hregs.2.2.2 r X.hr).1
-  have hM : WalkAx I := walkAx_interiorModel hQ
+  have hM := walkAx_interiorModel hQ
   have h3 : 3 ≤ K := three_le_nk hQ hFam hne hR
   have hn3 : 3 ≤ Q.n := Chazelle.Jordan.simple_three_le hQ
   obtain ⟨hAarc, hAsort, hAcomp⟩ := regArcs_facts (E := E) X.hQ X.hL X.hperm X.hsort X.hK
@@ -209,8 +208,7 @@ theorem walk_rep {Q : Polygon} {L : List (ℕ × ℕ × ℕ)} {E : List ℕ} {re
       intro x b hx
       obtain ⟨c, hc, hxc⟩ := hx
       obtain ⟨-, hAx, -, eh, hh, -⟩ := chordPos_attach hN hc hxc
-      have hxn : x.edge < Q.n := walk_n Q ▸ hAx.1
-      show qE li Q.n _ < Q.n ∧ x.hgt - 1 < Q.n
+      have hxn := walk_n Q ▸ hAx.1
       refine ⟨qE_lt li ?_, by rw [eh]; simpa using hh⟩
       split_ifs
       · exact Nat.mod_lt _ (by omega)
@@ -233,10 +231,9 @@ theorem walk_rep {Q : Polygon} {L : List (ℕ × ℕ × ℕ)} {E : List ℕ} {re
           (N.arc (as.getD ((t + 1) % k) 0)).e < Q.n := Nat.mod_lt _ (by omega)
       split_ifs at hrun with h0 h1
       · simp at hrun
-      · rw [List.mem_singleton] at hrun; subst hrun
-        exact ⟨Nat.mod_lt _ (by omega), by omega⟩
-      · rw [List.mem_singleton] at hrun; subst hrun
-        exact ⟨by omega, by omega⟩
+      all_goals (rw [List.mem_singleton] at hrun; subst hrun)
+      · exact ⟨Nat.mod_lt _ (by omega), by omega⟩
+      · exact ⟨by omega, by omega⟩
     · exact hptI _ _ (hpos _ (Nat.mod_lt (t + 1) hk1)).2
 
 end

@@ -87,25 +87,20 @@ theorem mgDesc_exec (c : Config) (hw : WordsBounded W c) {A HB ma mp : ℕ}
       c'.nmem (A + 3) = ma + mp ∧ c'.nmem (A + 4) = c.nreg 219138 ∧
       c'.nmem (A + 5) = c.nreg 219139 ∧ (∀ a, a < A → c'.nmem a = c.nmem a) ∧
       c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
-  have aT := hw.1 219138
-  have aB := hw.1 219139
   unfold mgDesc
   exec_block
-  all_goals try (config_simp; (try simp only [a40, a41, a46, a00, a12, a16, aA]); omega)
+  all_goals try (config_simp; (try simp [a40, a41, a46, a00, a12, a16, aA]); omega)
   refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · config_simp; simp only [aA]
-  · config_simp; simp only [aA, a46]
-  · config_simp; simp only [aA, a41, a40, Machine.upd_apply]; split_ifs <;> omega
-  · config_simp; simp only [aA, a41, a40, a00, Machine.upd_apply]; split_ifs <;> omega
-  · config_simp; simp only [aA, a41, a40, a00, Machine.upd_apply]; split_ifs <;> omega
-  · config_simp; simp only [aA, a41, a40, a00, a12, a16, Machine.upd_apply]; split_ifs <;> omega
-  · config_simp; simp only [aA, a41, a40, a00, a12, a16, Machine.upd_apply]; split_ifs <;> omega
-  · config_simp; simp only [aA, a41, a40, a00, a12, a16, Machine.upd_apply]; split_ifs <;> omega
-  · intro a ha; config_simp; simp only [aA, a41, Machine.upd_apply]
-    split_ifs <;> first | rfl | omega
-  · config_simp
-  · config_simp
-  · config_simp
+  · config_omega
+  · config_omega
+  · grind
+  · simp_all
+  · simp_all
+  · simp_all
+  · simp_all
+  · simp_all
+  · grind
+  all_goals config_simp
 
 theorem mgArgs_exec (c : Config) (hw : WordsBounded W c) {D1 D2 A f1 f2 γ D g : ℕ}
     (b10 : c.nreg 219110 = D1) (b14 : c.nreg 219114 = D2) (b37 : c.nreg 219137 = A)
@@ -117,10 +112,7 @@ theorem mgArgs_exec (c : Config) (hw : WordsBounded W c) {D1 D2 A f1 f2 γ D g :
       c'.nreg 100003 = f1 ∧ c'.nreg 100004 = f2 ∧ c'.nreg 100005 = γ ∧
       c'.nreg 100006 = γ + 1 ∧ c'.nreg 100007 = D ∧ c'.nreg 100009 = g ∧ c'.nmem = c.nmem := by
   unfold mgArgs
-  exec_block
-  all_goals try (config_simp; (try simp only [b10, b14, b37, b11, b15, b13, b03, b04, b41]); omega)
-  refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> config_simp <;>
-    (try simp only [b10, b14, b37, b11, b15, b13, b03, b04, b41])
+  exec_block_auto
 
 theorem mgOut_exec (c : Config) (hw : WordsBounded W c) {A ma mp γ : ℕ}
     (b37 : c.nreg 219137 = A) (b12 : c.nreg 219112 = ma) (b16 : c.nreg 219116 = mp)
@@ -128,11 +120,8 @@ theorem mgOut_exec (c : Config) (hw : WordsBounded W c) {A ma mp γ : ℕ}
     ∃ c' k, Exec P W mgOut c c' k ∧ k = 4 ∧ c'.nreg 219110 = A ∧
       c'.nreg 219111 = c.nreg 100008 ∧ c'.nreg 219112 = ma + mp ∧ c'.nreg 219113 = γ + 1 := by
   unfold mgOut
-  exec_block
-  all_goals try (config_simp; (try simp only [b37, b12, b16, b13, b41]); omega)
-  refine ⟨rfl, ?_, ?_, ?_, ?_⟩ <;> config_simp <;> (try simp only [b37, b12, b16, b13, b41])
+  exec_block_auto
 
-set_option maxHeartbeats 8000000 in
 /-- **One merge step**: the union of the accumulated chain `C₁ = ⟨H.poly Q, 0, m₁⟩` (descriptor
 at `r219110 + 1`, normal form at `r219111`, granularity `≤ r219113`) and the next piece `C₂`
 (at `r219114 + 1`, `r219115`, `r219116` edges): a model descriptor of the union at the
@@ -189,7 +178,7 @@ theorem mgStep_exec {sM : Stmt} {κ F G Hf : ℕ → ℕ} {X : MemCtx}
   have hP1 : C1.P = H.poly (Qof P) := hd1.holds.2.2.1
   have hP2 : C2.P = H.poly (Qof P) := hd2.holds.2.2.1
   have hC1n : C1.P.n = NP := by rw [hP1, DownMath.host_poly_n, hQn, hNP]
-  have hlen' : ma + C2.m + 1 ≤ NP := by rw [← hC1n, ← hm1]; exact hlen
+  have hlen' : ma + C2.m + 1 ≤ NP := by omega
   have hNW : NP ≤ 64 * P.n := by
     have h1 := Host.pts_length_le hwf
     have h2 : H.length * P.n ≤ 64 * P.n := Nat.mul_le_mul_right _ hHok
@@ -218,7 +207,7 @@ theorem mgStep_exec {sM : Stmt} {κ F G Hf : ℕ → ℕ} {X : MemCtx}
   have hag : ∀ a, a < A₀ → c₂.nmem a = c.nmem a := fun a ha => by rw [wlt a ha, hm₁]
   -- the union's descriptor, robustly
   have hP21 : C2.P = C1.P := hP2.trans hP1.symm
-  have hcons : C2.s = C1.s + C1.m := by rw [hs2, hs1, hm1]; ring
+  have hcons : C2.s = C1.s + C1.m := by omega
   have hΦ : ∀ m' : ℕ → ℕ, (∀ a, a < A₀ + 6 → m' a = c₂.nmem a) →
       m' A₀ = 0 ∧ m' (A₀ + 1) = HB ∧
       ChainDescAt m' (A₀ + 1) (Qof P) H (jOf C1 C2 hlen).whole := by
@@ -229,13 +218,11 @@ theorem mgStep_exec {sM : Stmt} {κ F G Hf : ℕ → ℕ} {X : MemCtx}
     obtain ⟨b2h, b2⟩ := hd2 m' ag
     refine ⟨by rw [hm' _ (by omega)]; exact w0, by rw [hm' _ (by omega)]; exact w1, ?_⟩
     refine descWhole hlen hP21 hcons b1 b2 ?_ ?_ ?_ ?_ ?_
-    · rw [hm' _ (by omega), w1, b1h]
-    · rw [show A₀ + 1 + 1 = A₀ + 2 by omega, hm' _ (by omega), w2, hs1]
-    · rw [show A₀ + 1 + 2 = A₀ + 3 by omega, hm' _ (by omega), w3, hm1, hm2]
-    · rw [show A₀ + 1 + 3 = A₀ + 4 by omega, hm' _ (by omega), w4, t38]
-    · rw [show A₀ + 1 + 4 = A₀ + 5 by omega, hm' _ (by omega), w5, t39,
-        show D1 + 1 + 4 = D1 + 5 by omega, show D2 + 1 + 4 = D2 + 5 by omega,
-        ag _ (by omega), ag _ (by omega)]
+    · simp_all
+    · simp_all
+    · simp_all
+    · simp_all
+    · grind
   have hTD := hΦ c₂.nmem (fun _ _ => rfl)
   -- the arguments
   have b10 : c₂.nreg 219110 = D1 := v _ (by decide) (by decide)
@@ -270,7 +257,7 @@ theorem mgStep_exec {sM : Stmt} {κ F G Hf : ℕ → ℕ} {X : MemCtx}
       show rd c₃ bMerge 5 = γ from r5]; exact hcap) (by rw [show rd c₃ bMerge 7 = D from r7]; exact hD)
       (by rw [show rd c₃ bMerge 5 = γ from r5, show rd c₃ bMerge 6 = γ + 1 from r6, hfl])
       hHA₃ hHok hwf hreg hsimp (by omega) b1 b1h (by omega) b2 b2h (by omega) hcons hlen
-      (by rw [hs1]; omega) (by rw [hs2, hP21]; omega) hTD₃.2.2 hTD₃.2.1 (by omega)
+      (by omega) (by grind) hTD₃.2.2 hTD₃.2.1 (by omega)
       r0 r1 r2 r3 r4 hN1₃ hN2₃ (by rw [show rd c₃ bMerge 7 = D from r7]; exact hc1)
       (by rw [show rd c₃ bMerge 7 = D from r7]; exact hc2)
       (by rw [show rd c₃ bMerge 5 = γ from r5]; exact hγ1)
@@ -306,7 +293,7 @@ theorem mgStep_exec {sM : Stmt} {κ F G Hf : ℕ → ℕ} {X : MemCtx}
   -- the band-21 registers survive the merge
   have hmb : ∀ q, bandOf q = bDownDrv → c₄.nreg q = c₃.nreg q := fun q hq => by
     refine fr₄.1 q (by rw [hq]; decide) ?_
-    simp only [bandOf, bDownDrv] at hq; unfold ALLOC; omega
+    simp [bandOf, bDownDrv] at hq; unfold ALLOC; omega
   have q37 : c₄.nreg 219137 = A₀ := by
     rw [hmb _ (by decide), g₃.1 _ (by decide)]; exact d37
   have q12 : c₄.nreg 219112 = ma := by
@@ -330,9 +317,9 @@ theorem mgStep_exec {sM : Stmt} {κ F G Hf : ℕ → ℕ} {X : MemCtx}
   have ag₅ : ∀ a, a < A₀ → c₅.nmem a = c.nmem a := fun a ha => (m5 a (by omega)).trans (hag a ha)
   -- the frame
   have hB21 : ∀ r, bandOf r = bDownDrv → r ≠ ALLOC := fun r hr => by
-    simp only [bandOf, bDownDrv] at hr; unfold ALLOC; omega
+    simp [bandOf, bDownDrv] at hr; unfold ALLOC; omega
   have F1 : Frame mgBands c c₁ k₁ := NFLoc.frame_of_frameB g₁ (fun r hr => by
-    simp only [Btop, Bool.or_eq_true, decide_eq_true_eq] at hr
+    simp [Btop] at hr
     unfold mgBands
     rcases hr with (h | h) | h
     · have : bandOf r = bDownDrv := by simp only [bandOf, bDownDrv]; omega
@@ -353,16 +340,16 @@ theorem mgStep_exec {sM : Stmt} {κ F G Hf : ℕ → ℕ} {X : MemCtx}
     · exact hr (by unfold mgBands; decide)
     · exact hra rfl
   have F3 : Frame mgBands c₂ c₃ k₃ := NFLoc.frame_of_frameB g₃ (fun r hr => by
-    simp only [Bargs, decide_eq_true_eq] at hr
-    have : bandOf r = bMerge := by simp only [bandOf, bMerge]; omega
+    simp [Bargs] at hr
+    have : bandOf r = bMerge := by simp [bandOf, bMerge]; omega
     exact ⟨by rw [this]; decide, by unfold ALLOC; omega⟩) k₃
   have F4 : Frame mgBands c₃ c₄ k₄ := fr₄.mono (Finset.subset_insert _ _) le_rfl
   have F5 : Frame mgBands c₄ c₅ k₅ := NFLoc.frame_of_frameB g₅ (fun r hr => by
-    simp only [Bout, decide_eq_true_eq] at hr
-    have : bandOf r = bDownDrv := by simp only [bandOf, bDownDrv]; omega
+    simp [Bout] at hr
+    have : bandOf r = bDownDrv := by simp [bandOf, bDownDrv]; omega
     exact ⟨by rw [this]; decide, by unfold ALLOC; omega⟩) k₅
   have FF := F1.trans (F2.trans (F3.trans (F4.trans F5)))
-  simp only [Finset.union_self] at FF
+  simp at FF
   refine ⟨c₅, k₁ + (k₂ + (k₃ + (k₄ + k₅))), .seq e₁ (.seq e₂ (.seq e₃ (.seq e₄ e₅))), by omega,
     o10, ?_, o12, o13, by omega, hΦ5, ?_, ⟨N, ?_, hNc⟩, ?_, FF⟩
   · rw [o11]; have : A₀ + 6 ≤ rd c₄ bMerge 8 := by rw [← A3]; exact hN8
@@ -373,11 +360,11 @@ theorem mgStep_exec {sM : Stmt} {κ F G Hf : ℕ → ℕ} {X : MemCtx}
       (by rw [jOf_whole_s, jOf_whole_P, hs1]; omega)
   · rw [o11, A5, g₅.2.2.1]; exact hNW8
   · intro q hq hr
-    have hq' : 210000 ≤ q ∧ q < 220000 := by simp only [bandOf, bDownDrv] at hq; omega
-    rw [g₅.1 q (by simp only [Bout, decide_eq_false_iff_not]; omega), hmb q hq,
-      g₃.1 q (by simp only [Bargs, decide_eq_false_iff_not]; omega),
-      v q (by simp only [Btop, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega)
-        (by simp only [Bdesc, decide_eq_false_iff_not]; omega)]
+    have hq' : 210000 ≤ q ∧ q < 220000 := by simp [bandOf, bDownDrv] at hq; omega
+    rw [g₅.1 q (by simp [Bout]; omega), hmb q hq,
+      g₃.1 q (by simp [Bargs]; omega),
+      v q (by simp [Btop]; omega)
+        (by simp [Bdesc]; omega)]
 
 end exec
 

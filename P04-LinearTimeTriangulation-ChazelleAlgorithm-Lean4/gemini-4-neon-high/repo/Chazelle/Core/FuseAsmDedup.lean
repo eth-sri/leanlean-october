@@ -46,9 +46,7 @@ theorem mem_dd (l : List α) (d : α) (x : α) : x ∈ dd l d ↔ x ∈ l := by
   unfold dd ddp
   simp only [List.mem_map, List.mem_filter, List.mem_range]
   constructor
-  · rintro ⟨j, ⟨hj, -⟩, rfl⟩
-    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj]
-    exact List.getElem_mem hj
+  · grind
   · intro hx
     obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hx
     -- the first occurrence
@@ -56,7 +54,7 @@ theorem mem_dd (l : List α) (d : α) (x : α) : x ∈ dd l d ↔ x ∈ l := by
     let P : ℕ → Prop := fun i => i < l.length ∧ l.getD i d = l[j]
     have hP : ∃ i, P i := ⟨j, hj, by rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj]; rfl⟩
     let i := Nat.find hP
-    have hi : P i := Nat.find_spec hP
+    have hi := Nat.find_spec hP
     refine ⟨i, ⟨hi.1, ?_⟩, hi.2⟩
     unfold keep
     by_cases h0 : i = 0
@@ -100,9 +98,7 @@ theorem dd_nodup {r : α → α → Prop} (hanti : ∀ x y, r x y → r y x → 
       exact (hanti _ _ h2 h1).symm
     · have : a = b - 1 := by omega
       subst this; exact heq.symm
-  rcases Nat.lt_or_gt_of_ne hne with h | h
-  · exact key i j h hj.1 hj.2 hij
-  · exact key j i h hi.1 hi.2 hij.symm
+  grind
 
 /-! ## The index loop -/
 
@@ -124,14 +120,13 @@ structure IXI (W K S : ℕ) (c₀ c : Config) : Prop where
   rm : c.rmem = c₀.rmem
   out : c.output = c₀.output
 
-set_option maxHeartbeats 2000000 in
 theorem ixLoop_exec {P : Polygon} {W K S : ℕ} {c₀ : Config} (h05 : c₀.nreg 70105 = 1)
     (h01 : c₀.nreg 70201 = K) (hW : S + K + 1 ≤ W) :
     ∀ (n : ℕ) (c : Config), IXI W K S c₀ c → c.nreg 70200 + n = K →
       ∃ c' k, Exec P W ixLoop c c' k ∧ k ≤ 5 * n + 2 ∧ n ≤ k ∧ IXI W K S c₀ c' ∧ c'.nreg 70200 = K
   | 0, c, hI, hn => by
     have h01' : c.nreg 70201 = K := by rw [hI.regs 70201 (by decide) (by decide), h01]
-    exact ⟨c, 2, .whileLtN_false (by rw [h01']; omega) hI.wb, by omega, by omega, hI, by omega⟩
+    exact ⟨c, 2, .whileLtN_false (by omega) hI.wb, by omega, by omega, hI, by omega⟩
   | n + 1, c, hI, hn => by
     have h01' : c.nreg 70201 = K := by rw [hI.regs 70201 (by decide) (by decide), h01]
     have h05' : c.nreg 70105 = 1 := by rw [hI.regs 70105 (by decide) (by decide), h05]
@@ -152,8 +147,7 @@ theorem ixLoop_exec {P : Polygon} {W K S : ℕ} {c₀ : Config} (h05 : c₀.nreg
           h05', ALLOC]
       · simp (disch := omega) only [Machine.upd_same, Machine.upd_other, hA,
           h05', ALLOC]; ring
-      · have a2' : r ≠ 9999 := a2
-        simp (disch := omega) only [Machine.upd_other]
+      · simp_all
       · simp (disch := omega) only [hA, hi, ALLOC]
     obtain ⟨q0, qA, qr, qm, qrr, qrm, qo⟩ := q
     have hI' : IXI W K S c₀ c' := by
@@ -167,13 +161,13 @@ theorem ixLoop_exec {P : Polygon} {W K S : ℕ} {c₀ : Config} (h05 : c₀.nreg
       · have : j = i := by omega
         subst this; rw [upd_same]
     obtain ⟨c'', k₂, e₂, hk₂, hk₂', hI'', hK⟩ := ixLoop_exec h05 h01 hW n c' hI' (by omega)
-    exact ⟨c'', k + 2 + k₂, .whileLtN_true (by rw [hi, h01']; omega) e e₂, by omega, by omega, hI'', hK⟩
+    exact ⟨c'', k + 2 + k₂, .whileLtN_true (by omega) e e₂, by omega, by omega, hI'', hK⟩
 
 theorem seg_range {m : ℕ → ℕ} {S K : ℕ} (h : ∀ j, j < K → m (S + j) = j) :
     SortL.seg m S K = List.range K := by
-  apply List.ext_getElem (by simp [SortL.seg])
+  apply List.ext_getElem (by simp)
   intro j h1 h2
-  simp only [SortL.seg, List.getElem_map, List.getElem_range]
+  simp [SortL.seg, List.getElem_map, List.getElem_range]
   exact h j (by simpa using h2)
 
 end

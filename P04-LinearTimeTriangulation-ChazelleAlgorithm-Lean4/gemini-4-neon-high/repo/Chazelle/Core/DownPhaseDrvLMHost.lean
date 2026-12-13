@@ -34,7 +34,7 @@ theorem arcItems_length (li : Bool) (n : ℕ) (N : NF) (r jp j : ℕ) :
     (arcItems li n N r jp j).length ≤ 4 := by
   unfold arcItems
   have := runItems_length li n (N.arc j).s (N.arc j).e
-  simp only [List.length_append, List.length_singleton]
+  simp [List.length_append]
   split_ifs <;> simp <;> omega
 
 theorem walkItems_length (li : Bool) (n : ℕ) (N : NF) (r : ℕ) :
@@ -63,12 +63,7 @@ theorem regHost_length (li : Bool) (n : ℕ) (N : NF) (r : ℕ) :
 theorem run_mem_runItems {li : Bool} {n : ℕ} {s e : WPos} {a ℓ : ℕ}
     (h : HostItem.run a ℓ ∈ runItems li n s e) : runCnt li n s e ≠ 0 ∧ ℓ = runCnt li n s e - 1 := by
   unfold runItems at h
-  split_ifs at h with h0 h1
-  · simp at h
-  · simp only [List.mem_singleton, HostItem.run.injEq] at h
-    exact ⟨h0, h.2⟩
-  · simp only [List.mem_singleton, HostItem.run.injEq] at h
-    exact ⟨h0, h.2⟩
+  grind
 
 theorem run_mem_arcItems {li : Bool} {n : ℕ} {N : NF} {r jp j a ℓ : ℕ}
     (h : HostItem.run a ℓ ∈ arcItems li n N r jp j) :
@@ -78,7 +73,7 @@ theorem run_mem_arcItems {li : Bool} {n : ℕ} {N : NF} {r jp j a ℓ : ℕ}
   rcases h with ((h | h) | h) | h
   · split_ifs at h with h'
     · simp at h
-    · simp only [List.mem_singleton] at h; unfold ptI at h; cases h
+    · simp at h; unfold ptI at h; cases h
   · unfold ptI at h; cases h
   · exact run_mem_runItems h
   · unfold ptI at h; cases h
@@ -119,7 +114,7 @@ theorem runCnt_le (B : DrvB.BaseCtx Q L E reg li) {r : ℕ}
   obtain ⟨hjA, -⟩ := (B.hregs.2.2.1.2.2.2 r hr j).1 hj
   have hE : 0 < E.length := by rw [B.hperm.length_eq, List.length_range]; have := B.hK; omega
   have hA := DrvD.arcs_length (M := interiorModel Q) (Q := Q) (E := E) B.hK
-  have hjA' : j < (gapStarts (interiorModel Q) Q L E).length := by rw [← hA]; exact hjA
+  have hjA' : j < (gapStarts (interiorModel Q) Q L E).length := by omega
   obtain ⟨sn, s0, s1⟩ := DrvB.evPos_ok B (DrvD.gs_lt_len hjA')
   obtain ⟨en, e0, e1⟩ := DrvB.evPos_ok B (Nat.mod_lt (DrvD.gs (interiorModel Q) Q L E j + 1) hE)
   rw [← DrvD.arc_s B.hK hjA'] at sn s0 s1
@@ -162,20 +157,7 @@ theorem runCnt_le (B : DrvB.BaseCtx Q L E reg li) {r : ℕ}
         rw [← hjl, hsg, heg] at hne'
         exact hne' hxe
   · rw [ite_eq_right hv] at hne ⊢
-    by_cases hxy : s.edge < e.edge
-    · rw [show e.edge + 1 + Q.n - 1 - s.edge = (e.edge - s.edge) + Q.n by omega,
-        Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
-      rw [show e.edge + Q.n - s.edge = (e.edge - s.edge) + Q.n by omega, Nat.add_mod_right,
-        Nat.mod_eq_of_lt (by omega)] at hac
-      omega
-    by_cases hyx : e.edge < s.edge
-    · rw [Nat.mod_eq_of_lt (by omega)]
-      rw [Nat.mod_eq_of_lt (by omega)] at hac
-      omega
-    · exfalso
-      rw [show e.edge + 1 + Q.n - 1 - s.edge = 0 + Q.n by omega, Nat.add_mod_right,
-        Nat.zero_mod] at hne
-      exact hne rfl
+    simp_all
 
 /-- The host has as many points as the region has host keys. -/
 theorem pts_length (B : DrvB.BaseCtx Q L E reg li) {r : ℕ}
@@ -187,7 +169,7 @@ theorem pts_length (B : DrvB.BaseCtx Q L E reg li) {r : ℕ}
   rw [DownMath.regHost_pts]
   split_ifs
   · exact hlen
-  · rw [List.length_reverse]; exact hlen
+  · rwa [List.length_reverse]
 
 /-- **The sizes of a region host** (degree `≤ 4`, weight `≤ γ`). -/
 theorem host_facts (B : DrvB.BaseCtx Q L E reg li) {r : ℕ}

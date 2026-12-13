@@ -41,10 +41,7 @@ theorem highList_succ (N : NF) (D r : ℕ) :
 
 theorem highList_length_le (N : NF) (D r : ℕ) : (highList N D r).length ≤ r := by
   unfold highList
-  exact (List.length_filter_le _ _).trans (by simp)
-
-/-- A chord triple found for region `r`: attached, at a vertex height, admissible, splitting the
-region well. -/
+  grind
 def FoundOK (M : Model) (Q : Polygon) (N : NF) (reg : ℕ → Set Point) (r : ℕ)
     (t : ℕ × ℕ × ℕ) : Prop :=
   (recOf t).Attached M Q ∧ t.1 < Q.n ∧ (recOf t).toSet M Q ∈ M.Adm ∧
@@ -108,10 +105,10 @@ theorem hregKeep {P : Polygon} {m m' : ℕ → ℕ} {D E : ℕ} {M : Model}
     m' D = 0 → ∀ H C, ChainDescAt m' (D + 1) (Qof P) H C → HostRegular (Qof P).n H := by
   intro h0 H C hC
   have hD := hwf.1
-  have h0' : m D = 0 := by rw [← he D (by omega)]; exact h0
+  have h0' : m D = 0 := by rwa [← he D (by omega)]
   rcases hMD with ⟨-, H₀, C₀, hC₀, -⟩ | ⟨h1, -, -⟩
   · obtain ⟨-, -, hEb, -⟩ := (hwf.2 h0').2 H₀ C₀ hC₀
-    have hH : HostAt m' (m (D + 1)) H₀ := Gran.hostAt_agree' hC₀.1 hEb he
+    have hH := Gran.hostAt_agree' hC₀.1 hEb he
     have e1 : m' (D + 1) = m (D + 1) := he _ (by omega)
     have : H = H₀ := NFLoc.hostAt_unique (by rw [← e1]; exact hC.1) hH
     subst this
@@ -126,12 +123,12 @@ theorem simpKeep {P : Polygon} {m m' : ℕ → ℕ} {D E : ℕ} {M : Model}
     m' D = 0 → ∀ H C, ChainDescAt m' (D + 1) (Qof P) H C → C.P.Simple := by
   intro h0 H C hC
   have hD := hwf.1
-  have h0' : m D = 0 := by rw [← he D (by omega)]; exact h0
+  have h0' : m D = 0 := by rwa [← he D (by omega)]
   rcases hMD with ⟨-, H₀, C₀, hC₀, -⟩ | ⟨h1, -, -⟩
   · obtain ⟨-, -, hEb, -⟩ := (hwf.2 h0').2 H₀ C₀ hC₀
-    have hH : HostAt m' (m (D + 1)) H₀ := Gran.hostAt_agree' hC₀.1 hEb he
+    have hH := Gran.hostAt_agree' hC₀.1 hEb he
     have e1 : m' (D + 1) = m (D + 1) := he _ (by omega)
-    have hHH : H = H₀ := NFLoc.hostAt_unique (by rw [← e1]; exact hC.1) hH
+    have hHH := NFLoc.hostAt_unique (by rw [← e1]; exact hC.1) hH
     have hPP : C.P = C₀.P := by rw [hC.2.1, hC₀.2.1, hHH]
     rw [hPP]; exact h h0' H₀ C₀ hC₀
   · rw [h0'] at h1; exact absurd h1 (by norm_num)
@@ -200,10 +197,7 @@ theorem load42_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c)
     ∃ c' k, Exec P W (block [.loadN 80042 80041]) c c' k ∧ k = 1 ∧
       c'.nreg 80042 = c.nmem (c.nreg 80041) ∧ (∀ r, r ≠ 80042 → c'.nreg r = c.nreg r) ∧
       c'.rreg = c.rreg ∧ c'.nmem = c.nmem ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
-  exec_block
-  refine ⟨rfl, ?_, fun r a1 => ?_, rfl, rfl, rfl, rfl⟩ <;>
-    simp (disch := omega) only [Machine.upd_same,
-      Machine.upd_other]
+  exec_block_grind
 
 theorem argS_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) :
     ∃ c' k, Exec P W argS c c' k ∧ k = 7 ∧
@@ -214,9 +208,7 @@ theorem argS_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) :
       (∀ r, (r < 81000 ∨ 81007 ≤ r) → c'.nreg r = c.nreg r) ∧
       c'.rreg = c.rreg ∧ c'.nmem = c.nmem ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
   unfold argS
-  exec_block
-  refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun r a1 => ?_, rfl, rfl, rfl, rfl⟩ <;>
-    simp (disch := omega) only [Machine.upd_same, Machine.upd_other]
+  exec_block_grind
 
 theorem appS_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) {d : ℕ}
     (h43 : c.nreg 80043 = d) (h20 : c.nreg 80020 = 1) (hd : d + 3 ≤ W)
@@ -228,12 +220,7 @@ theorem appS_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c) {
       (∀ r, r ≠ 80043 → r ≠ 80018 → c'.nreg r = c.nreg r) ∧
       c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
   unfold appS
-  exec_block
-  all_goals try (simp (disch := omega) only [Machine.upd_same,
-    Machine.upd_other, h43, h20]; omega)
-  refine ⟨rfl, ?_, ?_, ?_, fun r a1 a2 => ?_, rfl, rfl, rfl⟩ <;>
-    simp (disch := omega) only [Machine.upd_same,
-      Machine.upd_other, h43, h20]
+  exec_block_grind
 
 theorem tail_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c)
     (h1 : c.nreg 80041 + c.nreg 80023 ≤ W) (h2 : c.nreg 80040 + c.nreg 80020 ≤ W) :
@@ -242,11 +229,7 @@ theorem tail_exec {P : Polygon} {W : ℕ} (c : Config) (hw : WordsBounded W c)
       c'.nreg 80040 = c.nreg 80040 + c.nreg 80020 ∧
       (∀ r, r ≠ 80041 → r ≠ 80040 → c'.nreg r = c.nreg r) ∧
       c'.rreg = c.rreg ∧ c'.nmem = c.nmem ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
-  exec_block
-  · exact h1
-  · simp (disch := omega) only [Machine.upd_other]; exact h2
-  · refine ⟨rfl, ?_, ?_, fun r a1 a2 => ?_, rfl, rfl, rfl, rfl⟩ <;>
-      simp (disch := omega) only [Machine.upd_same, Machine.upd_other]
+  exec_block_grind
 
 /-! ## The call of the splitting step -/
 
@@ -267,7 +250,7 @@ theorem RegGood.lb_le {E : RegEnv} {c₀ : Config} (hE : RegGood E c₀) :
 theorem RegI.deg_word {E : RegEnv} {c₀ c : Config} {newL : List (ℕ × (ℕ × ℕ × ℕ))}
     (hE : RegGood E c₀) (hI : RegI E c₀ newL c) (hr : c.nreg 80040 < E.R) :
     c.nmem (c.nreg 80041) = degOf E.N (c.nreg 80040) := by
-  have hNWc : NFWithin c.nmem E.H E.LB E.N := hI.nfWithin hE le_rfl
+  have hNWc := hI.nfWithin hE le_rfl
   have hareas := Gran.nf_areas hNWc
   have h5 : c.nmem (E.H + 5) = c₀.nmem (E.H + 5) := hI.low _ (by omega)
   have hreg := (hNWc.nfAt.2.2.2.2.2.2.2.1 (c.nreg 80040) hr).2.1
@@ -296,9 +279,8 @@ theorem call_step {E : RegEnv} {c₀ : Config} (hE : RegGood E c₀)
   have hE' : RegGood E c₀ := ⟨hF, hG, hWh, hX, hcap, hA₀, hwf, hMD, hreg, hsimp, hGM, hOk, hfull, hNW, hNF,
     hregs, hdeg, hsg, hlow, wb₀, r00, r03, r04, r06, r12, r14, r19, r20, r23, r24, r40, r41, r18,
     r43, halloc, hlist₀, hroom₀⟩
-  set r := c.nreg 80040 with hrdef
-  have reg8 : ∀ q, 80000 ≤ q → q < 81000 → q ≠ 80040 → q ≠ 80041 → q ≠ 80042 → q ≠ 80018 →
-      q ≠ 80043 → c.nreg q = c₀.nreg q := hI.regs
+  set r := c.nreg 80040
+  have reg8 := hI.regs
   have c00 : c.nreg 80000 = E.MD := by
     rw [reg8 _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega), r00]
   have c03 : c.nreg 80003 = E.D := by
@@ -367,11 +349,11 @@ theorem call_step {E : RegEnv} {c₀ : Config} (hE : RegGood E c₀)
   obtain ⟨hRC, -, -, hRO⟩ := hregs
   have hdegr : E.M.deg (E.N.F E.M (Qof E.P)) (E.reg r) = degOf E.N r :=
     Gran.deg_region hNF hRC hRO (by rw [← hR]; exact hr)
-  have hflag : c₂.nreg 81007 = 1 := hcpl (by rw [a6, c03]; exact hfull)
+  have hflag := hcpl (by rw [a6, c03]; exact hfull)
     (by rw [a6, c03, a2, hdegr]; exact hhigh)
   obtain ⟨s1, s2, s3, s4⟩ := hsnd hflag
   rw [a2] at s4
-  set t : ℕ × ℕ × ℕ := (c₂.nreg 81008, c₂.nreg 81009, c₂.nreg 81010) with htdef
+  set t := (c₂.nreg 81008, c₂.nreg 81009, c₂.nreg 81010)
   have hgood : FoundOK E.M (Qof E.P) E.N E.reg r t := ⟨s1, s2, s3, s4⟩
   -- append
   have d43 : c₂.nreg 80043 = E.LB + 3 * (E.K + newL.length) := by
@@ -410,7 +392,7 @@ theorem call_step {E : RegEnv} {c₀ : Config} (hE : RegGood E c₀)
     have RF₃ : RF dBands E.A₀ c₂ c₃ (k₃ + 1) := by
       have hA₃ : c₃.nreg ALLOC = c₂.nreg ALLOC := R₃ _ (by decide) (by decide)
       have b43 : bandOf 80043 ∈ dBands := by rw [band8 (by norm_num) (by norm_num)]; exact mem_dBands_8
-      have b18 : bandOf 80018 ∈ dBands := by rw [band8 (by norm_num) (by norm_num)]; exact mem_dBands_8
+      have b18 : bandOf 80018 ∈ dBands := by rwa [band8 (by norm_num) (by norm_num)]
       refine ⟨fun q hq _ => R₃ q (fun h => hq (h ▸ b43)) (fun h => hq (h ▸ b18)),
         fun q _ => by rw [rr₃], fun a ha => ?_, fun a _ => by rw [rm₃], o₃, by omega, by omega⟩
       · have : a < E.LB := lt_of_lt_of_le ha hA₀
@@ -481,7 +463,7 @@ theorem regBody_step {E : RegEnv} {c₀ : Config} (hE : RegGood E c₀)
       (∀ q, 80000 ≤ q → q < 81000 → q ≠ 80018 → q ≠ 80043 → c₂.nreg q = c₁.nreg q) := by
     by_cases hhigh : E.D < degOf E.N r
     · obtain ⟨c₂, k₂, t, e₂, hk₂, RF₂, w₂, hgood, t18, t43, tlist, tlow, treg⟩ :=
-        call_step hE hI₁ (by rw [r1]; exact hr) (by rw [r1]; exact hhigh)
+        call_step hE hI₁ (by omega) (by grind)
       rw [r1] at hgood
       refine ⟨c₂, k₂ + 1, newL ++ [(r, t)],
         .ifLtN_true (by rw [R₁ _ (by decide), c03, l42]; exact hhigh) e₂, by omega,
@@ -490,10 +472,10 @@ theorem regBody_step {E : RegEnv} {c₀ : Config} (hE : RegGood E c₀)
       · intro p hp
         rcases List.mem_append.1 hp with hp | hp
         · exact hI.hgood p hp
-        · simp only [List.mem_singleton] at hp; subst hp; exact hgood
+        · simp at hp; subst hp; exact hgood
       · rw [t18, hI₁.cnt, List.length_append, List.length_singleton]; ring
       · rw [t43, hI₁.dst, List.length_append, List.length_singleton]; ring
-      · rw [List.map_append, ← List.append_assoc]; exact tlist
+      · rwa [List.map_append, ← List.append_assoc]
     · refine ⟨c₁, 2, newL, .ifLtN_false (by rw [R₁ _ (by decide), c03, l42]; exact hhigh)
         (.skip w₁), by omega, RF.refl _ _, w₁, ?_, hI.hgood, hI₁.cnt, hI₁.dst, hI₁.list,
         fun _ _ => rfl, fun _ _ _ _ _ => rfl⟩
@@ -511,12 +493,12 @@ theorem regBody_step {E : RegEnv} {c₀ : Config} (hE : RegGood E c₀)
       hI₁.regs _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega),
       hE.r23]
   -- the pointer stays below the allocator
-  have hNWc : NFWithin c.nmem E.H E.LB E.N := hI.nfWithin hE le_rfl
+  have hNWc := hI.nfWithin hE le_rfl
   have hareas := (Gran.nf_areas hNWc).2.2.1 r hr
   have h5 : c.nmem (E.H + 5) = c₀.nmem (E.H + 5) := hI.low _ (by
     have := (Gran.nf_areas hNWc).1; omega)
   rw [h5] at hareas
-  have hLBW : E.LB ≤ E.W := le_trans (hE.lb_le) (hE.wb.1 ALLOC)
+  have hLBW := le_trans (hE.lb_le) (hE.wb.1 ALLOC)
   have hRW : E.R + 1 ≤ E.W := by
     have := hE.room
     have : E.R ≤ (E.Bf + 2) * E.R := Nat.le_mul_of_pos_left _ (by omega)
@@ -524,12 +506,12 @@ theorem regBody_step {E : RegEnv} {c₀ : Config} (hE : RegGood E c₀)
   have hLB3 : E.LB + 3 ≤ E.W := by
     have := hE.alloc; have := hE.wb.1 ALLOC; omega
   obtain ⟨c₃, k₃, e₃, hk₃, t41, t40, R₃, rr₃, m₃, rm₃, o₃⟩ := tail_exec (P := E.P) c₂ w₂
-    (by rw [k41, k23]; omega) (by rw [k40, k20]; omega)
+    (by omega) (by omega)
   rw [k41, k23] at t41
   rw [k40, k20] at t40
   have RF₃ : RF dBands E.A₀ c₂ c₃ k₃ := rf_of_regs (fun q hq => R₃ q (by omega) (by omega))
     rr₃ m₃ rm₃ o₃
-  have RFall : RF dBands E.A₀ c c₃ (k₁ + (k₂ + k₃)) := RF₁.trans (RF₂.trans RF₃)
+  have RFall := RF₁.trans (RF₂.trans RF₃)
   have hBf : costF E.κf E.F E.G E.Hc E.dcap E.γ + 20 = E.Bf := rfl
   refine ⟨c₃, k₁ + (k₂ + k₃), newL', .seq e₁ (.seq e₂ e₃), ⟨e₃.wb_right, by omega,
     by rw [t41, t40]; ring, by rw [t40]; exact hfst₂, hgood₂,

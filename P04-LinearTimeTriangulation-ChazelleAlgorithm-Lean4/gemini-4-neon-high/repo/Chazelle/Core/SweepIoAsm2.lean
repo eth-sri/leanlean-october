@@ -56,12 +56,7 @@ theorem ksL_exec (c : Config) (hw : WordsBounded W c) (hW : 6 ≤ W) :
       c'.nmem = c.nmem ∧ c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
   unfold ksL Consts K0 K1 K2 K3 K4 K5 K6
   simp only [sw, Nat.reduceAdd] at *
-  exec_block
-  all_goals try omega
-  refine ⟨rfl, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, fun r hr => ?_, rfl, rfl, rfl, rfl⟩ <;> config_simp
-  simp only [upd]
-  rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
-    ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
+  exec_block_grind
 
 theorem tHead_exec (c : Config) (hw : WordsBounded W c) (hk1 : c.nreg K1 = 1) {n : ℕ}
     (hn : c.nmem (c.nreg (sw 3)) + c.nmem (c.nreg (sw 4)) + 1 = n) (hW : 64 * n ≤ W) :
@@ -72,16 +67,7 @@ theorem tHead_exec (c : Config) (hw : WordsBounded W c) (hk1 : c.nreg K1 = 1) {n
       c'.nmem = c.nmem ∧ c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
   unfold tHead sSide tA tB tN TBR tT tV ALLOC K1 at *
   simp only [sw, Nat.reduceAdd] at *
-  exec_block
-  all_goals try (config_simp; omega)
-  refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, fun r h1 h2 h3 h4 h5 h6 h7 => ?_, rfl, rfl, rfl, rfl⟩
-  · config_simp
-  · config_simp; omega
-  · config_simp
-  · config_simp
-  · config_simp
-  · config_simp
-    simp [upd, h1, h2, h3, h4, h5, h6, h7]
+  exec_block_grind
 
 theorem tBody_exec (c : Config) (hw : WordsBounded W c) (hk1 : c.nreg K1 = 1)
     (h1 : c.nreg ALLOC + 1 ≤ W) (h2 : c.nreg tV + c.nreg tV ≤ W) (h3 : c.nreg tT + 1 ≤ W) :
@@ -92,15 +78,7 @@ theorem tBody_exec (c : Config) (hw : WordsBounded W c) (hk1 : c.nreg K1 = 1)
       c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
   unfold tBody tT tV ALLOC K1 at *
   simp only [sw, Nat.reduceAdd] at *
-  exec_block
-  all_goals try (config_simp; omega)
-  refine ⟨rfl, ?_, ?_, ?_, fun r h1 h2 h3 => ?_, ?_, rfl, rfl, rfl⟩
-  · config_simp; omega
-  · config_simp
-  · config_simp; omega
-  · config_simp
-    simp [upd, h1, h2, h3]
-  · config_simp
+  exec_block_grind
 
 /-! ## The table loop -/
 
@@ -120,7 +98,6 @@ abbrev tInv (A Λ n : ℕ) (c' : Config) : Prop :=
   c'.nreg tV = 2 ^ c'.nreg tT ∧ c'.nreg ALLOC = A + c'.nreg tT ∧
     (∀ i, i < c'.nreg tT → c'.nmem (A + i) = 2 ^ i) ∧ c'.nreg tT ≤ Λ + 6 ∧ c'.nreg tN = 64 * n
 
-set_option maxRecDepth 20000 in
 /-- **The table loop.** -/
 theorem tLoop_exec (c : Config) (hw : WordsBounded W c) (hk1 : c.nreg K1 = 1) {n : ℕ}
     (htN : c.nreg tN = 64 * n) (htT : c.nreg tT = 0) (htV : c.nreg tV = 1)
@@ -152,14 +129,13 @@ theorem tLoop_exec (c : Config) (hw : WordsBounded W c) (hk1 : c.nreg K1 = 1) {n
       omega)
     (fun c' hI' hc' hlt hroom => by
       obtain ⟨h1, h2, h3, h4, h5⟩ := hc'
-      have hlt' : 2 ^ c'.nreg tT < 64 * n := by rw [← h1, ← h5]; exact hlt
+      have hlt' : 2 ^ c'.nreg tT < 64 * n := by rwa [← h1, ← h5]
       have htl := lt_of_pow_lt hlt'
       obtain ⟨c'', k, ex, hk, a1, aV, aT, ar, am, arr, arm, ao⟩ :=
-        tBody_exec (P := P) c' hI'.hw (hiK c' hI') (by omega) (by rw [h1]; omega) (by omega)
+        tBody_exec c' hI'.hw (hiK c' hI') (by omega) (by rw [h1]; omega) (by omega)
       refine IRS.ofExec hI' ex (by omega) (fun r hr hra => ar r hra ?_ ?_) arr (fun a ha => ?_)
-        arm ao (by omega) (by omega) ⟨⟨?_, ?_, fun i hi => ?_, ?_, ?_⟩, ?_⟩ |>.mono le_rfl
-        (fun _ h => h)
-      · intro h; subst h; exact hr (iscr_sw (by unfold tV sw; norm_num) (by unfold tV sw; norm_num))
+        arm ao (by omega) (by omega) ⟨⟨?_, ?_, fun i hi => ?_, ?_, ?_⟩, ?_⟩
+      · intro h; subst h; exact hr (iscr_sw)
       · intro h; subst h; exact hr (iscr_sw (by unfold tT sw; norm_num) (by unfold tT sw; norm_num))
       · rw [am, upd_other _ _ _ (by have := hI'.hA; omega)]
       · rw [aV, aT, h1, pow_succ]; ring
@@ -177,8 +153,7 @@ theorem tLoop_exec (c : Config) (hw : WordsBounded W c) (hk1 : c.nreg K1 = 1) {n
     hI0 hI (by show A + (4 + 2) * (Λ + 6 - c.nreg tT) ≤ W; rw [htT]; omega)
   obtain ⟨c', k, ex, hk, hI', hfr, ⟨h1, h2, h3, h4, h5⟩, hex⟩ := hw'
   rw [htT] at hk
-  refine ⟨c', k, ex, by omega, h2, ?_, h4, h3, hI'.hm, hI'.hrm, fun j hj => hI'.hin _ (by
-    unfold IFix sw; omega), hfr.1, hfr.2.1, hfr.2.2.1, hfr.2.2.2.2⟩
+  refine ⟨c', k, ex, by omega, h2, ?_, h4, h3, hI'.hm, hI'.hrm, fun j hj => hI'.hin _, hfr.1, hfr.2.1, hfr.2.2.1, hfr.2.2.2.2⟩
   rw [← h1, ← h5]; omega
 
 /-! ## The initialisation -/
@@ -187,9 +162,7 @@ theorem copy1_exec (c : Config) (hw : WordsBounded W c) (d s : ℕ) :
     ∃ c' k, Exec P W (block [.copyN d s]) c c' k ∧ k = 1 ∧ c'.nreg d = c.nreg s ∧
       (∀ r, r ≠ d → c'.nreg r = c.nreg r) ∧
       c'.nmem = c.nmem ∧ c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
-  exec_block
-  refine ⟨rfl, by config_simp, fun r hr => ?_, rfl, rfl, rfl, rfl⟩
-  config_simp; simp [upd, hr]
+  exec_block_grind
 
 theorem sw_band {r : ℕ} (hr : bandOf r ∉ sweepBands ∪ oracleBands) (j : ℕ) (hj : j < 10000) :
     r ≠ sw j := by
@@ -198,8 +171,6 @@ theorem sw_band {r : ℕ} (hr : bandOf r ∉ sweepBands ∪ oracleBands) (j : �
   rw [band_sw (by unfold sw; omega) (by unfold sw; omega)]
   exact bSweep_mem
 
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 20000 in
 /-- **The initialisation of the answers.** -/
 theorem ansInit_exec (c : Config) (hw : WordsBounded W c) (h90 : c.nreg (sw 90) = 0)
     (h91 : c.nreg (sw 91) = 1) (s20 : c.nreg (sw 20) + 5 ≤ c.nreg ALLOC)
@@ -221,18 +192,18 @@ theorem ansInit_exec (c : Config) (hw : WordsBounded W c) (h90 : c.nreg (sw 90) 
       (∀ a, a < c.nreg ALLOC → c'.nmem a = c.nmem a) ∧
       (∀ j, j < 700 → j ≠ 30 → j ≠ 31 → j ≠ 96 → j ≠ 97 → j ≠ 98 → j ≠ 600 → j ≠ 601 →
         (j < 610 ∨ 616 < j) → c'.nreg (sw j) = c.nreg (sw j)) := by
-  set A := c.nreg ALLOC with hA
+  set A := c.nreg ALLOC
   have nA : ∀ j, sw j ≠ ALLOC := fun j => by unfold sw ALLOC; omega
   -- 1. the constants
-  obtain ⟨c₁, k₁, e₁, hk₁, hK₁, r₁, m₁, rr₁, rm₁, o₁⟩ := ksL_exec (P := P) c hw (by omega)
+  obtain ⟨c₁, k₁, e₁, hk₁, hK₁, r₁, m₁, rr₁, rm₁, o₁⟩ := ksL_exec c hw (by omega)
   have q₁ : ∀ j, (j < 610 ∨ 616 < j) → c₁.nreg (sw j) = c.nreg (sw j) := fun j hj =>
     r₁ _ (by unfold K0 K3 sw; omega)
-  have A₁ : c₁.nreg ALLOC = A := r₁ _ (by unfold K0 ALLOC sw; omega)
+  have A₁ : c₁.nreg ALLOC = A := r₁ _ (by decide)
   -- 2. the model descriptors
   obtain ⟨c₂, k₂, e₂, hk₂, zA, z30, z31, z0, zq, z6, zl, zlo, zr, zrr, zrm, zo⟩ :=
-    mdBlk_exec (P := P) c₁ e₁.wb_right (by rw [q₁ 90 (by omega), h90])
+    mdBlk_exec c₁ e₁.wb_right (by rw [q₁ 90 (by omega), h90])
       (by rw [q₁ 91 (by omega), h91]) (by rw [q₁ 20 (by omega), A₁]; exact s20)
-      (by rw [q₁ 21 (by omega), A₁]; exact s21) (by rw [A₁]; omega)
+      (by rw [q₁ 21 (by omega), A₁]; exact s21) (by omega)
   rw [A₁] at zA z30 z31 z0 zq z6 zl zlo
   rw [q₁ 20 (by omega), m₁] at zq
   rw [q₁ 21 (by omega), m₁] at zl
@@ -246,7 +217,7 @@ theorem ansInit_exec (c : Config) (hw : WordsBounded W c) (h90 : c.nreg (sw 90) 
       (by omega)]; exact hK₁.2.1
   -- 3. the head of the table
   obtain ⟨c₃, k₃, e₃, hk₃, t98, tN3, tB3, tT3, tV3, tr, tm, trr, trm, tout⟩ :=
-    tHead_exec (P := P) c₂ e₂.wb_right hK₂ (n := n) (by
+    tHead_exec c₂ e₂.wb_right hK₂ (n := n) (by
       rw [q₂ 3 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega),
         q₂ 4 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega),
         q₁ 3 (by omega), q₁ 4 (by omega), zlo _ b3, zlo _ b4]; exact hn) (by omega)
@@ -256,29 +227,29 @@ theorem ansInit_exec (c : Config) (hw : WordsBounded W c) (h90 : c.nreg (sw 90) 
       (by unfold tN sw; omega) (by unfold TBR sw; omega) (by unfold tT sw; omega)
       (by unfold tV sw; omega)
   have A₃ : c₃.nreg ALLOC = A + 12 := by
-    rw [tr _ (by unfold sSide ALLOC sw; omega) (by unfold tA ALLOC sw; omega)
-      (by unfold tB ALLOC sw; omega) (by unfold tN ALLOC sw; omega) (by unfold TBR ALLOC sw; omega)
-      (by unfold tT ALLOC sw; omega) (by unfold tV ALLOC sw; omega), zA]
+    rw [tr _ (by decide) (by decide)
+      (by decide) (by decide) (by decide)
+      (by decide) (by decide), zA]
   have hK₃ : c₃.nreg K1 = 1 := by
     rw [show K1 = sw 611 from rfl, q₃ 611 (by omega) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by omega) (by omega)]; exact hK₂
   -- 4. the loop
   obtain ⟨c₄, k₄, e₄, hk₄, l1, l2, l3, l4, lm, lrm, lsw, lr, lrr, lo, lA⟩ :=
-    tLoop_exec (P := P) c₃ e₃.wb_right hK₃ tN3 tT3 tV3 (by rw [A₃]; omega) hW2 (by omega)
+    tLoop_exec (P := P) c₃ e₃.wb_right hK₃ tN3 tT3 tV3 (by omega) hW2 (by omega)
   -- 5. `TLR := tT`
   obtain ⟨c₅, k₅, e₅, hk₅, v5, r5, m5, rr5, rm5, o5⟩ := copy1_exec (P := P) c₄ e₄.wb_right TLR tT
   have ex : Exec P W ansInit c c₅ (k₁ + (k₂ + (k₃ + (k₄ + k₅)))) :=
     .seq e₁ (.seq e₂ (.seq e₃ (.seq e₄ e₅)))
   have q₅ : ∀ j, j < 700 → j ≠ 601 → c₅.nreg (sw j) = c₄.nreg (sw j) := fun j hj h =>
     r5 _ (by unfold TLR sw; omega)
-  have A₅ : c₅.nreg ALLOC = c₄.nreg ALLOC := r5 _ (by unfold TLR ALLOC sw; omega)
+  have A₅ : c₅.nreg ALLOC = c₄.nreg ALLOC := r5 _ (by decide)
   have TB₅ : c₅.nreg TBR = A + 12 := by
     rw [show TBR = sw 600 from rfl, q₅ 600 (by omega) (by omega), lsw 600 (by omega)]
     exact tB3.trans zA
   have TL₅ : c₅.nreg TLR = c₄.nreg tT := v5
   -- memory
   have mem5 : ∀ a, a < A + 12 → c₅.nmem a = c₂.nmem a := fun a ha => by
-    rw [m5, lm a (by rw [A₃]; exact ha), tm]
+    rw [m5, lm a (by omega), tm]
   refine ⟨c₅, _, ex, by omega, ⟨fun r hr hra => ?_, fun r hr => ?_, fun a ha => ?_, fun a ha => ?_,
     ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, fun j hj => ?_, ?_, fun j hj => ?_, TB₅, ?_, ?_, ?_,
     fun i hi => ?_, fun a ha => ?_, fun j hj h1 h2 h3 h4 h5 h6 h7 h8 => ?_⟩
@@ -298,9 +269,9 @@ theorem ansInit_exec (c : Config) (hw : WordsBounded W c) (h90 : c.nreg (sw 90) 
     rw [band_sw (by omega) (by omega)]
     exact bSweep_mem
   · rw [rr5, lrr r (fun h => hr h), trr, zrr, rr₁]
-  · rw [mem5 a (by omega), zlo a ha]
+  · grind
   · rw [rm5, lrm a (by rw [A₃]; omega), trm, zrm, rm₁]
-  · rw [o5, lo, tout, zo, o₁]
+  · simp_all
   · rw [A₅]; omega
   · rw [A₅]; omega
   · -- the constants

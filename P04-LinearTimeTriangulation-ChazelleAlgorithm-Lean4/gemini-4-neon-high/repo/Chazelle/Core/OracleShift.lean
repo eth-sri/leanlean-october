@@ -35,9 +35,7 @@ theorem firstHitOpt_shift (hA : A ⊆ Chain.box R) (hd : 0 ≤ d)
     exact h (d + t) (by linarith) hm
   | some v =>
     obtain ⟨hv, hm, hfirst⟩ := h
-    have hdv : d < v := by
-      by_contra hc; push Not at hc
-      exact hout v hv hc (hA hm)
+    have hdv : d < v := by grind
     refine ⟨by simp only; linarith, ?_, fun t ht hlt hm' => ?_⟩
     · simp only
       rw [rayPt_rayPt, show d + (v - d) = v by ring]; exact hm
@@ -52,7 +50,7 @@ theorem firstHit_unshift (hA : A ⊆ Chain.box R) (hd : 0 ≤ d)
   obtain ⟨ht, hm, hfirst⟩ := h
   refine ⟨by linarith, by rw [rayPt_rayPt, add_comm] at hm; exact hm, fun s hs hlt hm' => ?_⟩
   by_cases hsd : s ≤ d
-  · exact hout s hs hsd (hA hm')
+  · grind
   · push Not at hsd
     refine hfirst (s - d) (by linarith) (by linarith) ?_
     rw [rayPt_rayPt, show d + (s - d) = s by ring]; exact hm'
@@ -63,7 +61,7 @@ theorem noHit_unshift (hA : A ⊆ Chain.box R) (_hd : 0 ≤ d)
     NoHit A z σ := by
   intro s hs hm
   by_cases hsd : s ≤ d
-  · exact hout s hs hsd (hA hm)
+  · grind
   · push Not at hsd
     refine h (s - d) (by linarith) ?_
     rw [rayPt_rayPt, show d + (s - d) = s by ring]; exact hm
@@ -73,7 +71,7 @@ theorem noHit_past (hA : A ⊆ Chain.box R) (hσ : σ = 1 ∨ σ = -1) (hpast : 
     NoHit A z σ := by
   intro s hs hm
   have := (abs_lt.1 (hA hm).1)
-  simp only [rayPt_fst] at this
+  simp [rayPt_fst] at this
   rcases hσ with rfl | rfl
   · linarith [this.2]
   · linarith [this.1]

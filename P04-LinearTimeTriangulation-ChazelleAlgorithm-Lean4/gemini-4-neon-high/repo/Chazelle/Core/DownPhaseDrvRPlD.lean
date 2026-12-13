@@ -54,7 +54,6 @@ section exec
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 4000000 in
 /-- **The leaf planner.** -/
 theorem plS_exec {C : ℕ} (hC : 1 ≤ C) (hn3 : 3 ≤ P.n) (c : Config) (hw : WordsBounded W c)
     {H : Host} {HB : ℕ} (h00 : c.nreg 219000 = HB) (h02 : c.nreg 219002 = C)
@@ -88,8 +87,8 @@ theorem plS_exec {C : ℕ} (hC : 1 ≤ C) (hn3 : 3 ≤ P.n) (c : Config) (hw : W
     exec_block
     all_goals try (config_simp; (try simp only [h00, hl, h02, hT9]); omega)
     refine ⟨rfl, ‹_›, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, rfl⟩ <;>
-      (try simp only [show ALLOC = 9999 from rfl]) <;> config_simp <;>
-      (try simp only [h00, hl, h02, hT9])
+      (try simp [show ALLOC = 9999 from rfl]) <;> config_simp <;>
+      (try simp [h00, hl, h02, hT9])
   have fr₁ : FrameM Bpl c c₁ := exec_frameM e₁ (by decide)
   have h0 : hostLeaves P.n C 0 (H.take 0) = [] := by simp [hostLeaves]
   have h0p : (Host.pts P.n (H.take 0)).length = 0 := by simp [Host.pts]
@@ -107,9 +106,7 @@ theorem plS_exec {C : ℕ} (hC : 1 ≤ C) (hn3 : 3 ≤ P.n) (c : Config) (hw : W
     rintro c₂ ⟨i, I⟩ hlt
     rw [I.r05, I.r06] at hlt
     obtain ⟨it, hitd⟩ : ∃ it, it = H.getD i (.run 0 0) := ⟨_, rfl⟩
-    have hmem : it ∈ H := by
-      rw [hitd, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlt, Option.getD_some]
-      exact List.getElem_mem hlt
+    have hmem : it ∈ H := by simp_all
     have hwfi := hwf it hmem
     have hHi := hH.2 i hlt
     rw [← hitd] at hHi
@@ -148,9 +145,9 @@ theorem plS_exec {C : ℕ} (hC : 1 ≤ C) (hn3 : 3 ≤ P.n) (c : Config) (hw : W
           simp only [Bitem, Brun, Bch, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega),
         b05, by rw [gI _ (by decide), I.r06], by rw [b08]; ring, ?_, ?_, ?_,
         by rw [gI _ (by decide), I.r03], by rw [gI _ (by decide), I.rA], by omega, ?_, ?_, ?_⟩
-      · rw [b07, hpsucc]
-      · rw [b16, hsucc, List.length_append]; ring
-      · rw [b04, hsucc, List.length_append]
+      · omega
+      · grind
+      · simp_all
       · rw [hsucc]
         exact clAt_append (clAt_congr I.tab fun x _ hx => bm x (Or.inl hx)) bL
       · intro a ha
@@ -169,7 +166,7 @@ theorem plS_exec {C : ℕ} (hC : 1 ≤ C) (hn3 : 3 ≤ P.n) (c : Config) (hw : W
     (fun c₂ ⟨i, I⟩ => I.wb) hstep ⟨0, I₁⟩
   have hi : i = len := by rw [I₂.r05, I₂.r06] at hend; have := I₂.il; omega
   subst hi
-  have htk : H.take len = H := by rw [hlen]; exact List.take_length
+  have htk : H.take len = H := by simp_all
   have tab₂ := I₂.tab
   have r16₂ := I₂.r16
   have r04₂ := I₂.r04
@@ -178,10 +175,9 @@ theorem plS_exec {C : ℕ} (hC : 1 ≤ C) (hn3 : 3 ≤ P.n) (c : Config) (hw : W
   have ex : Exec P W plS c _ (k₁ + (k₂ + 1)) := .seq e₁ (.seq e₂ e₃)
   have h0 : (hostLeaves P.n C 0 (H.take 0)).length = 0 := by simp [hostLeaves]
   refine ⟨_, k₁ + (k₂ + 1), ex, ?_, e₃.wb_right, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [I₁.r05, I₁.r04, h0] at hk₂
-    omega
+  · omega
   · simp only; rw [Machine.upd_other _ _ _ (by decide)]; exact I₂.r03
-  · simp only; rw [Machine.upd_other _ _ _ (by decide)]; exact r04₂
+  · simp_all
   · show upd c₂.nreg 9999 (c₂.nreg 219016) 9999 = T + 3 * K
     rw [Machine.upd_same, r16₂]
   · exact tab₂

@@ -25,18 +25,14 @@ open Machine Machine.Stmt Programs SweepIo SweepPrim WalkEmbed SweepRam Sweep Sw
 /-! ## Lists -/
 
 theorem ss_getD_snoc {α : Type} (l : List α) (x d : α) (i : ℕ) :
-    (l ++ [x]).getD i d = if i < l.length then l.getD i d else if i = l.length then x else d := by
-  split_ifs with h1 h2
-  · simp [List.getD_eq_getElem?_getD, List.getElem?_append_left h1]
-  · subst h2; simp [List.getD_eq_getElem?_getD]
-  · rw [List.getD_eq_default]; simp; omega
+    (l ++ [x]).getD i d = if i < l.length then l.getD i d else if i = l.length then x else d := by grind
 
 theorem KLe.antisymm' {a b : ℝ × ℕ} (h1 : KLe a b) (h2 : KLe b a) : a = b := by
   rcases h1 with h1 | ⟨h1, h1'⟩ <;> rcases h2 with h2 | ⟨h2, h2'⟩
-  · exact absurd (h1.trans h2) (lt_irrefl _)
-  · rw [h2] at h1; exact absurd h1 (lt_irrefl _)
-  · rw [h1] at h2; exact absurd h2 (lt_irrefl _)
-  · exact Prod.ext h1 (le_antisymm h1' h2')
+  · linarith
+  · linarith
+  · linarith
+  · grind
 
 /-! ## The program of the pass -/
 
@@ -62,12 +58,10 @@ theorem stopRecs_snoc {m m' : ℕ → ℕ} {A : ℕ} {O : List (ℕ × ℕ × �
       m' (A + 5 * O.length + 4) = x.2.2.2.2) : StopRecsAt m' A (O ++ [x]) := by
   intro i hi
   rw [ss_getD_snoc]
-  simp only [List.length_append, List.length_singleton] at hi
+  simp [List.length_append] at hi
   split_ifs with h1 h2
   · obtain ⟨a0, a1, a2, a3, a4⟩ := h i h1
-    exact ⟨(hk _ (by omega) (by omega)).trans a0, (hk _ (by omega) (by omega)).trans a1,
-      (hk _ (by omega) (by omega)).trans a2, (hk _ (by omega) (by omega)).trans a3,
-      (hk _ (by omega) (by omega)).trans a4⟩
+    grind
   · subst h2; exact hn
   · omega
 
@@ -79,12 +73,10 @@ theorem auxRecs_snoc {m m' : ℕ → ℕ} {A : ℕ} {O : List (ℕ × ℕ × ℕ
       m' (A + 5 * O.length + 4) = x.2.2.2.2) : AuxRecsAt m' A (O ++ [x]) := by
   intro i hi
   rw [ss_getD_snoc]
-  simp only [List.length_append, List.length_singleton] at hi
+  simp [List.length_append] at hi
   split_ifs with h1 h2
   · obtain ⟨a0, a1, a2, a3, a4⟩ := h i h1
-    exact ⟨(hk _ (by omega) (by omega)).trans a0, (hk _ (by omega) (by omega)).trans a1,
-      (hk _ (by omega) (by omega)).trans a2, (hk _ (by omega) (by omega)).trans a3,
-      (hk _ (by omega) (by omega)).trans a4⟩
+    grind
   · subst h2; exact hn
   · omega
 
@@ -109,7 +101,6 @@ structure SsDI (P : Polygon) (W : ℕ) (J : Merge.Junction) (d2 RB S A₀ : ℕ)
   rm : d.rmem = d₀.rmem
   out : d.output = d₀.output
 
-set_option maxRecDepth 20000 in
 /-- **Writing a record keeps the invariant** (the item `x = L[j]` with a new key). -/
 theorem ssWr_step {P : Polygon} {W : ℕ} {J : Merge.Junction} {d2 RB S A₀ : ℕ} {m₀ : ℕ → ℕ}
     {B1 : ℕ} {d₀ d : Config} {O : List ℕ} {x : ℕ}
@@ -126,9 +117,9 @@ theorem ssWr_step {P : Polygon} {W : ℕ} {J : Merge.Junction} {d2 RB S A₀ : �
       (∀ r, r ≠ sr1 → r ≠ sr2 → r ≠ sr3 → r ≠ sr4 → r ≠ srS → r ≠ srD → r ≠ srE → r ≠ srV → r ≠ sC →
         d'.nreg r = d.nreg r) ∧ d'.rreg = d.rreg ∧ d'.rmem = d.rmem ∧ d'.output = d.output := by
   obtain ⟨-, -, hRB, -, -, hK1, -, hm⟩ := hctx
-  obtain ⟨d', k, ex, hk, hmem', hsC, hr, hrr, hrm, ho⟩ := ssWr_exec (P := P) hw hK1
-    (by rw [hRB, hx, hb1, hC]; omega) (by rw [hb1, hb2, hC]; omega)
-    (by rw [hb2, hC]; omega)
+  obtain ⟨d', k, ex, hk, hmem', hsC, hr, hrr, hrm, ho⟩ := ssWr_exec hw hK1
+    (by omega) (by omega)
+    (by omega)
   rw [hRB, hx, hb1, hb2, hC] at hmem'
   have src : ∀ u, u < 11 → d.nmem (RB + 11 * x + u) = m₀ (RB + 11 * x + u) := fun u hu =>
     hm _ (by have : 11 * x + 11 ≤ 11 * S := by omega
@@ -154,17 +145,17 @@ theorem ssWr_step {P : Polygon} {W : ℕ} {J : Merge.Junction} {d2 RB S A₀ : �
     hr, hrr, hrm, ho⟩
   · rw [List.map_append, List.map_singleton]
     refine stopRecs_snoc hst (fun a _ ha => kD a (by simpa using ha)) ?_
-    simp only [List.length_map, rawRec]
+    simp [List.length_map, rawRec]
     refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · have := wD 0 (by norm_num); simp only [ssOff] at this; simpa using this
-    · have := wD 1 (by norm_num); simp only [ssOff] at this; simpa using this
-    · have := wD 2 (by norm_num); simp only [ssOff] at this; simpa using this
-    · have := wD 3 (by norm_num); simp only [ssOff] at this; simpa using this
-    · have := wD 4 (by norm_num); simp only [ssOff] at this; simpa using this
+    · have := wD 0 (by norm_num); simp [ssOff] at this; simpa using this
+    · have := wD 1 (by norm_num); simp [ssOff] at this; simpa using this
+    · have := wD 2 (by norm_num); simp [ssOff] at this; simpa using this
+    · have := wD 3 (by norm_num); simp [ssOff] at this; simpa using this
+    · have := wD 4 (by norm_num); simp [ssOff] at this; simpa using this
   · rw [List.map_append, List.map_singleton]
     refine auxRecs_snoc hax (fun a ha0 ha => kE a (by simpa using ha) (by
-      simp only [List.length_map] at ha; omega)) ?_
-    simp only [List.length_map, rawAux]
+      simp [List.length_map] at ha; omega)) ?_
+    simp [List.length_map, rawAux]
     refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · have := wE 0 (by norm_num); simpa using this
     · have := wE 1 (by norm_num); simpa using this
@@ -200,34 +191,16 @@ def ssRd : List Instr := [.addN srA srSB srJ, .loadN srX srA]
 /-- The advance. -/
 def ssAdv : List Instr := [.copyN srP srX, .addN srJ srJ K1]
 
-set_option maxRecDepth 20000 in
 theorem ssRd_val (m f : ℕ → ℕ) : regB m ssRd f srX = m (f srSB + f srJ) ∧
-    ∀ r, r ≠ srA → r ≠ srX → regB m ssRd f r = f r := by
-  refine ⟨?_, fun r h1 h2 => ?_⟩
-  · simp only [ssRd, regB, regI, srA, srX, srSB, srJ, sw, Nat.reduceAdd, upd_same]
-  · simp only [ssRd, regB, regI]; rw [upd_other _ _ _ h2, upd_other _ _ _ h1]
+    ∀ r, r ≠ srA → r ≠ srX → regB m ssRd f r = f r := by simp only [ssRd, regB, regI, srA, srX, srSB, srJ, sw, upd]; grind
 
-set_option maxRecDepth 20000 in
 theorem ssAdv_val (m f : ℕ → ℕ) : regB m ssAdv f srP = f srX ∧ regB m ssAdv f srJ = f srJ + f K1 ∧
-    ∀ r, r ≠ srP → r ≠ srJ → regB m ssAdv f r = f r := by
-  refine ⟨?_, ?_, fun r h1 h2 => ?_⟩
-  · simp only [ssAdv, regB, regI, srP, srX, srJ, K1, sw, Nat.reduceAdd, upd_same, ne_eq, upd_other,
-      Nat.reduceEqDiff, not_false_eq_true]
-  · simp only [ssAdv, regB, regI, srP, srX, srJ, K1, sw, Nat.reduceAdd, upd_same, ne_eq, upd_other,
-      Nat.reduceEqDiff, not_false_eq_true]
-  · simp only [ssAdv, regB, regI]; rw [upd_other _ _ _ h2, upd_other _ _ _ h1]
+    ∀ r, r ≠ srP → r ≠ srJ → regB m ssAdv f r = f r := by simp only [ssAdv, regB, regI, srP, srX, srJ, K1, sw, upd]; grind
 
-set_option maxRecDepth 20000 in
 theorem ssCp_val (m f : ℕ → ℕ) :
     regB m [.copyN 30000 srX, .copyN 30001 srP] f 30000 = f srX ∧
     regB m [.copyN 30000 srX, .copyN 30001 srP] f 30001 = f srP ∧
-    ∀ r, r ≠ 30000 → r ≠ 30001 → regB m [.copyN 30000 srX, .copyN 30001 srP] f r = f r := by
-  refine ⟨?_, ?_, fun r h1 h2 => ?_⟩
-  · simp only [regB, regI, srP, srX, sw, Nat.reduceAdd, upd_same, ne_eq, upd_other,
-      Nat.reduceEqDiff, not_false_eq_true]
-  · simp only [regB, regI, srP, srX, sw, Nat.reduceAdd, upd_same]
-    rw [upd_other _ _ _ (by norm_num)]
-  · simp only [regB, regI]; rw [upd_other _ _ _ h2, upd_other _ _ _ h1]
+    ∀ r, r ≠ 30000 → r ≠ 30001 → regB m [.copyN 30000 srX, .copyN 30001 srP] f r = f r := by simp only [regB, regI, srP, srX, sw, upd]; grind
 
 end
 

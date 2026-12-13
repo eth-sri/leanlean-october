@@ -48,16 +48,16 @@ theorem sideExits_subset (S : Set (Set Point)) (R : Set Point) (k₁ k₂ : ℝ)
 /-- Points of a segment close to its start. -/
 theorem exists_lerp_near {a b : Point} (hab : a ≠ b) {ρ : ℝ} (hρ : 0 < ρ) :
     ∃ s : ℝ, 0 < s ∧ s < 1 ∧ lerp a b s ≠ a ∧ dist (lerp a b s) a < ρ := by
-  have hd : 0 < dist b a := dist_pos.2 hab.symm
+  have hd := dist_pos.2 hab.symm
   set s := min (1 / 2) (ρ / (2 * dist b a)) with hs
-  have hs0 : 0 < s := lt_min (by norm_num) (div_pos hρ (by positivity))
+  have hs0 : 0 < s := by simp_all
   have hs1 : s < 1 := lt_of_le_of_lt (min_le_left _ _) (by norm_num)
   have hdist : dist (lerp a b s) a = s * dist b a := by
     rw [Geometry.lerp_eq_add_smul, dist_eq_norm, add_sub_cancel_left, norm_smul,
       Real.norm_eq_abs, abs_of_pos hs0, dist_eq_norm]
   refine ⟨s, hs0, hs1, ?_, ?_⟩
   · intro h
-    have h' : dist (lerp a b s) a = 0 := by rw [h, dist_self]
+    have h' : dist (lerp a b s) a = 0 := by simp_all
     rw [hdist] at h'
     exact (mul_pos hs0 hd).ne' h'
   · rw [hdist]
@@ -85,13 +85,12 @@ theorem exists_near_attach (hM : WalkAx M) {c : Set Point} (hc : c ∈ M.Adm) {p
     obtain ⟨s, hs0, hs1, hne, hd⟩ := exists_lerp_near huv (lt_min hr hr')
     have hxs : lerp u v s ∈ Chazelle.segment a b := by
       rw [← hseg]; exact Geometry.lerp_mem_segment _ _ hs0.le hs1.le
-    have hxD : lerp u v s ∈ M.D := hop s ⟨hs0, hs1⟩
+    have hxD := hop s ⟨hs0, hs1⟩
     refine ⟨_, ⟨hxs, hxD⟩, hK _ ?_ ?_⟩
-    · rw [mem_ball, hpt]; exact lt_of_lt_of_le hd (min_le_right _ _)
-    · apply hsec _ hxs (by rw [hpt]; exact hne)
-      rw [hpt]; exact lt_of_lt_of_le hd (min_le_left _ _)
+    · simp_all
+    · grind
   rcases hend with h | h
-  · exact key a b hab hopen rfl h
+  · grind
   · exact key b a hab.symm (WalkAx.open_rev hopen) (Geometry.segment_comm _ _) h
 
 /-- **A touched connected set lies on the side of the chord.**  If `c ≠ e` are chords of a chord
@@ -124,14 +123,7 @@ theorem components_disjoint {A : Set Point} {c₁ c₂ : Point}
   exact hne ((connectedComponentIn_eq h1).trans (connectedComponentIn_eq h2).symm)
 
 theorem pair_cases {X u v a b : Set Point} (hx : X = u ∨ X = v) (ha : a = u ∨ a = v)
-    (hb : b = u ∨ b = v) (hab : a ≠ b) : X = a ∨ X = b := by
-  rcases hx with rfl | rfl <;> rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;>
-    first | exact Or.inl rfl | exact Or.inr rfl | exact absurd rfl hab
-
-/-- **The link lemma.**  Let `R` be a region of the finite admissible family `S`, and `e ∉ S` an
-admissible chord with open part in `R`, attached at two positions with distinct points and keys
-`ka`, `kb`.  If at least two exit chords of `R` are attached strictly between `ka` and `kb`, and
-at least two strictly between `kb` and `ka`, then `e` splits `R` well. -/
+    (hb : b = u ∨ b = v) (hab : a ≠ b) : X = a ∨ X = b := by grind
 theorem splitsWell_of_sideExits (hM : WalkAx M) {S : Set (Set Point)} (hS : S ⊆ M.Adm)
     (hfin : S.Finite) {R : Set Point} (hR : R ∈ regionsIn M.D S) {e : Set Point}
     (he : e ∈ M.Adm) (heS : e ∉ S) (heR : e ∩ M.D ⊆ R) {pa pb : ℕ} {ta tb : ℝ}
@@ -140,10 +132,10 @@ theorem splitsWell_of_sideExits (hM : WalkAx M) {S : Set (Set Point)} (hS : S �
     (h1 : 2 ≤ (sideExits M S R (pa + ta) (pb + tb)).ncard)
     (h2 : 2 ≤ (sideExits M S R (pb + tb) (pa + ta)).ncard) : SplitsWell M S R e := by
   refine ⟨heS, heR, ?_⟩
-  set F := insert e S with hFdef
-  have hF : ChordSystem M.D F := hM.sys F (insert_subset he hS) (hfin.insert e)
-  have hSF : S ⊆ F := subset_insert e S
-  have heF : e ∈ F := mem_insert e S
+  set F := insert e S
+  have hF := hM.sys F (insert_subset he hS) (hfin.insert e)
+  have hSF := subset_insert e S
+  have heF := mem_insert e S
   obtain ⟨R₁, R₂, hs⟩ := Merge.exists_split hF hSF heF heS hR heR
   obtain ⟨K₁, K₂, hK, ⟨c₁, rfl⟩, ⟨c₂, rfl⟩, hsec₁, hsec₂⟩ := hM.split he hA hB hAB
   have hdisj := components_disjoint hK
@@ -160,7 +152,7 @@ theorem splitsWell_of_sideExits (hM : WalkAx M) {S : Set (Set Point)} (hS : S �
         ∀ Q ∈ regionsIn M.D F, TouchesIn M.D c Q → Q ⊆ connectedComponentIn (M.D \ e) c₀ := by
     intro c₀ k₁ k₂ hsec c hc
     obtain ⟨⟨hcS, hcR⟩, p, t, hat, hin⟩ := hc
-    have hce : c ≠ e := fun h => heS (h ▸ hcS)
+    have hce : c ≠ e := by grind
     refine ⟨?_, fun Q hQ hcQ => ?_⟩
     · have hmem : c ∈ exitsIn M.D S R := ⟨hcS, hcR⟩
       rw [hs.exits_eq_union hF hSF heF heS (subset_refl S)] at hmem
@@ -187,12 +179,10 @@ theorem splitsWell_of_sideExits (hM : WalkAx M) {S : Set (Set Point)} (hS : S �
   -- the half touched by `d₁` lies in `K₁`, the one touched by `d₂` in `K₂`
   obtain ⟨Ra, hRa, hRaK⟩ : ∃ Ra, (Ra = R₁ ∨ Ra = R₂) ∧ TouchesIn M.D d₁ Ra := by
     rcases (hs1 d₁ hd₁).1 with h | h
-    · exact ⟨R₁, Or.inl rfl, h⟩
-    · exact ⟨R₂, Or.inr rfl, h⟩
+    all_goals simp_all
   obtain ⟨Rb, hRb, hRbK⟩ : ∃ Rb, (Rb = R₁ ∨ Rb = R₂) ∧ TouchesIn M.D d₂ Rb := by
     rcases (hs2 d₂ hd₂).1 with h | h
-    · exact ⟨R₁, Or.inl rfl, h⟩
-    · exact ⟨R₂, Or.inr rfl, h⟩
+    all_goals simp_all
   have hRa1 := (hs1 d₁ hd₁).2 Ra (hR12 Ra hRa) hRaK
   have hRb2 := (hs2 d₂ hd₂).2 Rb (hR12 Rb hRb) hRbK
   have notBoth : ∀ Q ∈ regionsIn M.D F, Q ⊆ connectedComponentIn (M.D \ e) c₁ →
@@ -225,8 +215,8 @@ theorem splitsWell_of_sideExits (hM : WalkAx M) {S : Set (Set Point)} (hS : S �
         rw [h] at hz hQK
         exact hdis.notMem_of_mem_left (hQK hz) (hRyK hz)
     rcases (hside c hc).1 with h | h
-    · rw [← hQ R₁ (Or.inl rfl) h]; exact h
-    · rw [← hQ R₂ (Or.inr rfl) h]; exact h
+    · rwa [← hQ R₁ (Or.inl rfl) h]
+    · rwa [← hQ R₂ (Or.inr rfl) h]
   rcases pair_cases hP12 hRa hRb hab with rfl | rfl
   · exact gen c₁ c₂ _ _ P Rb hs1 hRb hRb2 hdisj
       (fun Q hQ => pair_cases hQ hRa hRb hab) h1

@@ -51,17 +51,14 @@ theorem IsDiag.swap {l : List ℕ} {d : ℕ × ℕ} (hd : IsDiag P l d) : IsDiag
   · intro p hp hp1 hp2
     rw [pairSeg_swap] at hp
     exact hch p hp hp2 hp1
-  · rw [pairSeg_swap]; exact hf
+  · rwa [pairSeg_swap]
 
 /-- Non-crossing is invariant under swapping the first pair. -/
 theorem NonCross.swap_left {d d' : ℕ × ℕ} (h : NonCross P d d') : NonCross P d.swap d' := by
   intro p hp
   rw [pairSeg_swap] at hp
   have := h hp
-  refine ⟨?_, this.2⟩
-  rcases this.1 with e | e
-  · exact Or.inr e
-  · exact Or.inl e
+  grind
 
 /-- Non-crossing is symmetric. -/
 theorem NonCross.symm {d d' : ℕ × ℕ} (h : NonCross P d d') : NonCross P d' d := by
@@ -101,7 +98,7 @@ theorem eq_or_eq_swap_of_pairSeg_eq (hP : P.Simple) {d d' : ℕ × ℕ}
     d' = d ∨ d' = d.swap := by
   have hD := isDiag_range_of_mem_or_swap hP hd
   have hD' := isDiag_range_of_mem_or_swap hP hd'
-  have hQ : (subPoly P (List.range P.n)).Simple := by rw [subPoly_range]; exact hP
+  have hQ : (subPoly P (List.range P.n)).Simple := by rwa [subPoly_range]
   -- each endpoint of `d'` is an endpoint of `d`
   have key : ∀ x, x ∈ List.range P.n → P.vtx x ∈ pairSeg P d → x = d.1 ∨ x = d.2 := by
     intro x hxl hxs
@@ -117,7 +114,7 @@ theorem eq_or_eq_swap_of_pairSeg_eq (hP : P.Simple) {d d' : ℕ × ℕ}
   have hne' := hD'.2.2.1
   obtain ⟨a, b⟩ := d
   obtain ⟨a', b'⟩ := d'
-  simp only [Prod.swap_prod_mk, Prod.mk.injEq] at e1 e2 hne hne' ⊢
+  simp [Prod.swap_prod_mk] at e1 e2 hne hne' ⊢
   omega
 
 /-- **Two inserted diagonals (up to orientation) that are distinct pairs up to orientation do not
@@ -130,15 +127,14 @@ theorem nonCross_of_mem_or_swap (hP : P.Simple) {d d' : ℕ × ℕ}
     intro h
     rcases eq_or_eq_swap_of_pairSeg_eq hP hd hd' h with e | e
     · exact hne.1 e.symm
-    · exact hne.2 (by rw [e, Prod.swap_swap])
+    · exact hne.2 (by grind)
   have key : ∀ e e', e ∈ allDiagonals P → e' ∈ allDiagonals P →
       pairSeg P e = pairSeg P d → pairSeg P e' = pairSeg P d' → NonCross P e e' := by
     intro e e' he he' h1 h2
     apply allDiagonals_inter hP he he'
-    rw [diagSeg_eq_pairSeg, diagSeg_eq_pairSeg, h1, h2]
-    exact hseg
+    rwa [diagSeg_eq_pairSeg, diagSeg_eq_pairSeg, h1, h2]
   rcases hd with h | h <;> rcases hd' with h' | h'
-  · exact key _ _ h h' rfl rfl
+  · simp_all
   · have := (key _ _ h h' rfl (pairSeg_swap P d')).swap_right
     rwa [Prod.swap_swap] at this
   · have := (key _ _ h h' (pairSeg_swap P d) rfl).swap_left
@@ -189,7 +185,7 @@ theorem EnumDiags.isPiece (hP : P.Simple) {D : List (ℕ × ℕ)} (hD : EnumDiag
   · intro d hd p hp
     rw [diagSeg_eq_pairSeg]
     rcases hD.complete d hd with h' | h'
-    · exact hdiag d h' p hp
+    · simp_all
     · rw [← pairSeg_swap]; exact hdiag _ h' p hp
 
 /-- The triangles of a weak triangulation of `P` are unchanged by `relabelList (List.range P.n)`. -/
@@ -211,8 +207,7 @@ theorem EnumDiags.weakTriangulates (hP : P.Simple) {D : List (ℕ × ℕ)} (hD :
   have hsys := hD.diagSystem hP
   have hw := weakTriangulates_combineTri hsys hT
   rw [subPoly_range] at hw
-  rw [← map_relabelList_combineTri hsys hT, map_relabelList_range hw]
-  exact hw
+  rwa [← map_relabelList_combineTri hsys hT, map_relabelList_range hw]
 
 /-! ### A canonical enumeration -/
 

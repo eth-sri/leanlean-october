@@ -89,52 +89,20 @@ theorem fold_flags (b : Bool) (n ri : ℕ) (L : List CRec) (a : Acc) :
   induction L generalizing a with
   | nil => simp
   | cons c L ih =>
-    simp only [List.foldl_cons]
+    simp [List.foldl_cons]
     obtain ⟨h1, h2, h3, h4⟩ := ih (accStep b n ri a c)
     refine ⟨?_, ?_, ?_, ?_⟩
-    · rw [h1]; simp only [accStep, Bool.or_eq_true, decide_eq_true_eq, List.mem_cons]
-      constructor
-      · rintro ((h | h) | ⟨c', hc', h'⟩)
-        · exact Or.inl h
-        · exact Or.inr ⟨c, Or.inl rfl, h⟩
-        · exact Or.inr ⟨c', Or.inr hc', h'⟩
-      · rintro (h | ⟨c', (rfl | hc'), h'⟩)
-        · exact Or.inl (Or.inl h)
-        · exact Or.inl (Or.inr h')
-        · exact Or.inr ⟨c', hc', h'⟩
+    · rw [h1]; simp [accStep]
+      grind
     · rw [h2]; simp only [accStep, Bool.or_eq_true, Bool.not_eq_true', decide_eq_false_iff_not,
         List.mem_cons]
-      constructor
-      · rintro ((h | h) | ⟨c', hc', h'⟩)
-        · exact Or.inl h
-        · exact Or.inr ⟨c, Or.inl rfl, h⟩
-        · exact Or.inr ⟨c', Or.inr hc', h'⟩
-      · rintro (h | ⟨c', (rfl | hc'), h'⟩)
-        · exact Or.inl (Or.inl h)
-        · exact Or.inl (Or.inr h')
-        · exact Or.inr ⟨c', hc', h'⟩
+      grind
     · rw [h3]; simp only [accStep, Bool.or_eq_true, Bool.not_eq_true', decide_eq_false_iff_not,
         List.mem_cons]
-      constructor
-      · rintro ((h | h) | ⟨c', hc', h'⟩)
-        · exact Or.inl h
-        · exact Or.inr ⟨c, Or.inl rfl, h⟩
-        · exact Or.inr ⟨c', Or.inr hc', h'⟩
-      · rintro (h | ⟨c', (rfl | hc'), h'⟩)
-        · exact Or.inl (Or.inl h)
-        · exact Or.inl (Or.inr h')
-        · exact Or.inr ⟨c', hc', h'⟩
+      grind
     · rw [h4]; simp only [accStep, Bool.or_eq_true, Bool.not_eq_true', decide_eq_false_iff_not,
         List.mem_cons]
-      constructor
-      · rintro ((h | h) | ⟨c', hc', h'⟩)
-        · exact Or.inl h
-        · exact Or.inr ⟨c, Or.inl rfl, h⟩
-        · exact Or.inr ⟨c', Or.inr hc', h'⟩
-      · rintro (h | ⟨c', (rfl | hc'), h'⟩)
-        · exact Or.inl (Or.inl h)
-        · exact Or.inl (Or.inr h')
-        · exact Or.inr ⟨c', hc', h'⟩
+      grind
 
 /-- The values of the scan, when every record satisfies the facts of `chord_facts`. -/
 theorem fold_vals (b : Bool) (n ri T B pI pJ : ℕ) (L : List CRec)
@@ -249,7 +217,7 @@ theorem trapOf_eq (H : RegCtx Q N reg) {ri : ℕ} (hr : ri < N.nRegions) (D : Tr
   have hTB : a.hT = true ∨ a.hB = true := by
     by_contra hcon
     push Not at hcon
-    simp only [Bool.not_eq_true] at hcon
+    simp [Bool.not_eq_true] at hcon
     obtain ⟨p1, p2⟩ := peak hcon.1
     obtain ⟨v1, v2⟩ := valley hcon.2
     have e1 : inp (revOf Q) Q.n D.i = nxt Q.n (inp (revOf Q) Q.n D.j) :=
@@ -262,7 +230,7 @@ theorem trapOf_eq (H : RegCtx Q N reg) {ri : ℕ} (hr : ri < N.nRegions) (D : Tr
   have hLR : a.hL = true ∨ a.hR = true := by
     by_contra hcon
     push Not at hcon
-    simp only [Bool.not_eq_true] at hcon
+    simp [Bool.not_eq_true] at hcon
     have hempty : ∀ k ∈ (N.region ri).chords, False := fun k hk => by
       have hkN : k < N.nChords := (((H.regs ri hr).1 k).1 hk).1
       refine H.not_both hkN ?_ ?_
@@ -282,32 +250,32 @@ theorem trapOf_eq (H : RegCtx Q N reg) {ri : ℕ} (hr : ri < N.nRegions) (D : Tr
       inp (revOf Q) Q.n D.i := by
     cases hLa : a.hL
     · cases hTa : a.hT
-      · have hRa : a.hR = true := hLR.resolve_left (by rw [hLa]; decide)
-        simp only [Bool.false_eq_true, ite_false]
+      · have hRa : a.hR = true := hLR.resolve_left (by grind)
+        simp
         rw [vR hRa]
         exact (wv_inj (nxt_lt hpj) hpi ((peak hTa).2.trans (peak hTa).1.symm))
-      · simp only [Bool.false_eq_true, ite_false, ite_true]
+      · simp
         rw [vT hTa, ← (noL hLa).1, wv_wv hpi]
-    · simp only [ite_true]; exact vL hLa
+    · simp; exact vL hLa
   have hpr : (if a.hR then a.pr else if a.hB then wv (revOf Q) Q.n a.vb
       else nxt Q.n (inp (revOf Q) Q.n D.i)) = inp (revOf Q) Q.n D.j := by
     cases hRa : a.hR
     · cases hBa : a.hB
-      · simp only [Bool.false_eq_true, ite_false]
+      · simp
         exact wv_inj (nxt_lt hpi) hpj ((valley hBa).1.trans (valley hBa).2.symm)
-      · simp only [Bool.false_eq_true, ite_false, ite_true]
+      · simp
         rw [vB hBa, ← (noR hRa).2, wv_wv hpj]
-    · simp only [ite_true]; exact vR hRa
-  simp only [trapOf, finish, ← ha]
+    · simp; exact vR hRa
+  simp [trapOf, finish, ← ha]
   rw [hpl, hpr]
-  simp only [Final.trapRecOf, Final.TrapRec.mk.injEq]
+  simp [Final.trapRecOf, Final.TrapRec.mk.injEq]
   refine ⟨inp_inp hi, inp_inp hj, ?_, ?_⟩
   · cases hTa : a.hT
-    · simp only [Bool.false_eq_true, ite_false]; exact (peak hTa).2
-    · simp only [ite_true]; exact vT hTa
+    · simp; exact (peak hTa).2
+    · simp; exact vT hTa
   · cases hBa : a.hB
-    · simp only [Bool.false_eq_true, ite_false]; exact (valley hBa).1
-    · simp only [ite_true]; exact vB hBa
+    · simp; exact (valley hBa).1
+    · simp; exact vB hBa
 
 /-- **The records of all regions form a trapezoid table of `Q`.** -/
 theorem table_ok (H : RegCtx Q N reg) :
@@ -334,8 +302,7 @@ theorem table_ok (H : RegCtx Q N reg) :
     obtain ⟨s, hs, rfl⟩ := H.corr.2.2 R hR
     exact ⟨Dof s (List.mem_range.2 hs), List.mem_pmap.2 ⟨s, List.mem_range.2 hs, rfl⟩,
       hDspec s (List.mem_range.2 hs)⟩
-  · rintro ⟨D, -, rfl⟩
-    exact D.region_mem_regions hQ
+  · grind
 
 /-- **No vertex-to-vertex chords** (distinct heights): the empty vertex-chord table is valid. -/
 theorem vtxChordTable_nil (hQ : Q.Simple) (hdh : DistinctHeights Q) :
@@ -345,7 +312,7 @@ theorem vtxChordTable_nil (hQ : Q.Simple) (hdh : DistinctHeights Q) :
   have hy : (Q.vtx c.dst).2 = (Q.vtx c.src).2 := by rw [← h4, chordEnd_snd]
   have hsd : c.dst = c.src := by
     by_contra hne; exact hdh _ _ h2 h1 hne hy
-  exact chordEnd_ne_vtx hQ h1 h3 (by rw [h4, hsd])
+  exact chordEnd_ne_vtx hQ h1 h3 (by grind)
 
 /-- **A region has at most four exit chords** (two at the top vertex, two at the bottom
 vertex). -/
@@ -365,7 +332,7 @@ theorem chords_length_le (H : RegCtx Q N reg) {ri : ℕ} (hr : ri < N.nRegions) 
     intro x hx
     rw [List.mem_toFinset, List.mem_map] at hx
     obtain ⟨k, hk, rfl⟩ := hx
-    have hkN : k < N.nChords := (((H.regs ri hr).1 k).1 hk).1
+    have hkN := (((H.regs ri hr).1 k).1 hk).1
     obtain ⟨v, σ, hv, hσ, -, hS, -⟩ := chords_spec hQ (rec_chords H.full hkN)
     have hvh : v = (N.chord k).h := by
       have e : hseg (Q.vtx v).2 (min (Q.vtx v).1 (chordEnd Q v σ).1)
@@ -382,12 +349,7 @@ theorem chords_length_le (H : RegCtx Q N reg) {ri : ℕ} (hr : ri < N.nRegions) 
     by_cases hdn : (N.chord k).dn = ri
     · rw [f1 hdn]; rcases hσ with rfl | rfl <;> simp
     · rw [f2 hdn]; rcases hσ with rfl | rfl <;> simp
-  have hT4 : T.card ≤ 4 := by
-    rw [hT]
-    refine (Finset.card_insert_le _ _).trans ?_
-    refine Nat.succ_le_succ ((Finset.card_insert_le _ _).trans ?_)
-    refine Nat.succ_le_succ ((Finset.card_insert_le _ _).trans ?_)
-    simp
+  have hT4 : T.card ≤ 4 := by grind
   have := Finset.card_le_card hsub
   rw [List.toFinset_card_of_nodup hnd, List.length_map] at this
   omega

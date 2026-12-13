@@ -25,16 +25,15 @@ theorem Model.arcWt_self (M : Model) {lo hi : ℕ}
   have hset : {p : ℕ | p < M.W.n ∧ M.counted p ∧ ∃ t : ℝ, 0 < t ∧ t < 1 ∧
       sideInArc x x (p + t)} = ↑(Finset.Ico lo hi) := by
     ext p
-    simp only [mem_ofPred_eq, Finset.coe_Ico, mem_Ico]
+    simp [mem_ofPred_eq, Finset.coe_Ico, mem_Ico]
     rw [Model.mem_arcEdges_iff, ite_eq_right (lt_irrefl x)]
     constructor
-    · rintro ⟨hp, hcp, -⟩
-      exact (hc p hp).1 hcp
+    · simp_all
     · rintro ⟨h1, h2⟩
       refine ⟨by omega, (hc p (by omega)).2 ⟨h1, h2⟩, ?_⟩
       by_cases h : (p : ℝ) < x
       · exact Or.inl h
-      · right; push Not at h; linarith
+      · grind
   rw [hset, ncard_coe_finset, Nat.card_Ico]
 
 namespace BuildRam
@@ -116,14 +115,12 @@ theorem nfAt_zero {M : Model} {Q : Polygon} {L : List (ℕ × ℕ × ℕ)} {E : 
   have e17 : m (H + 17) = 1 := v 17 (by norm_num)
   have e18 : m (H + 18) = 0 := v 18 (by norm_num)
   have e19 : m (H + 19) = 0 := v 19 (by norm_num)
-  have e20 : m (H + 20) = 1 := v 20 (by norm_num)
   have e21 : m (H + 21) = BuildNF.regWt M Q [] E 0 := v 21 (by norm_num)
   have e22 : m (H + 22) = 0 := v 22 (by norm_num)
   have e23 : m (H + 23) = 0 := v 23 (by norm_num)
   have hA : BuildNF.arcList M Q [] E = [⟨0, ⟨0, 0⟩, ⟨0, 0⟩⟩] := by
     unfold BuildNF.arcList; simp
-  have hRA : BuildNF.regArcs M Q [] E 0 = [0] := by
-    unfold BuildNF.regArcs; rw [hA]; decide
+  have hRA : BuildNF.regArcs M Q [] E 0 = [0] := by rfl
   have hRC : BuildNF.regChords M Q [] E 0 = [] := by
     unfold BuildNF.regChords; simp
   refine ⟨?_, ?_, ?_, ?_, ?_, fun i hi => ?_, fun j hj => ?_, fun r hr => ?_, fun j hj => ?_,
@@ -185,7 +182,6 @@ section exec
 
 variable {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 4000000 in
 theorem zeroStores_exec (d : Config) (hw : WordsBounded W d) {H hd : ℕ}
     (hH : d.nreg 44000 = H) (hhd : d.nreg 44021 = hd) (hW : H + 24 ≤ W) :
     ∃ d' k, Exec P W zeroStores d d' k ∧ k ≤ 90 ∧ 24 ≤ k ∧ d'.nreg 40003 = H ∧
@@ -202,10 +198,10 @@ theorem zeroStores_exec (d : Config) (hw : WordsBounded W d) {H hd : ℕ}
     config_simp
   · rw [hH]
   · simp (disch := omega) only [upd_other]
-  · simp only [hH, hhd, upd_apply]
+  · simp [hH, hhd, upd_apply]
     rw [zeroW_eq _ _ _ hf]
     interval_cases f <;> ifs_omega <;> rfl
-  · simp only [hH, upd_apply]
+  · simp [hH, upd_apply]
     ifs_omega
 
 end exec
@@ -213,13 +209,12 @@ end exec
 theorem regWt_zero {M : Model} {P : Polygon} {L : List (ℕ × ℕ × ℕ)} {E : List ℕ}
     (hL : L.length = 0) {m : ℕ → ℕ} {D : ℕ} (hM : ModelDescAt m D (Qof P) M) :
     BuildNF.regWt M (Qof P) L E 0 = hdOf m D P.n := by
-  have hL' : L = [] := List.length_eq_zero_iff.1 hL
+  have hL' := List.length_eq_zero_iff.1 hL
   subst hL'
   have hA : BuildNF.arcList M (Qof P) [] E = [⟨0, ⟨0, 0⟩, ⟨0, 0⟩⟩] := by
     unfold BuildNF.arcList; simp
-  have hRA : BuildNF.regArcs M (Qof P) [] E 0 = [0] := by
-    unfold BuildNF.regArcs; rw [hA]; decide
-  obtain ⟨hc, hhi⟩ := countedIv (P := P) hM
+  have hRA : BuildNF.regArcs M (Qof P) [] E 0 = [0] := rfl
+  obtain ⟨hc, hhi⟩ := countedIv hM
   have hlohi : loOf m D ≤ hiOf m D P.n := by unfold loOf hiOf; split_ifs <;> omega
   unfold BuildNF.regWt
   rw [hRA, hA]
@@ -234,7 +229,6 @@ variable {P : Polygon} {W : ℕ}
 
 theorem wr_zeroCase : wrM BphaseB zeroCase = true := by decide
 
-set_option maxHeartbeats 1000000 in
 /-- **The empty chord list.** -/
 theorem zeroCase_exec (hWn : hostWords P.n ≤ W) (c : Config) (hw : WordsBounded W c)
     {M : Model} {L : List (ℕ × ℕ × ℕ)} {E : List ℕ} {D H : ℕ} (hL : L.length = 0)
@@ -251,18 +245,12 @@ theorem zeroCase_exec (hWn : hostWords P.n ≤ W) (c : Config) (hw : WordsBounde
       .constN 44030 24, .addN 9999 9999 44030]) c c₁ k₁ ∧ k₁ = 3 ∧ c₁.nreg 44000 = H ∧
       c₁.nreg 9999 = H + 24 ∧ (∀ r, r ≠ 44000 → r ≠ 44030 → r ≠ 9999 → c₁.nreg r = c.nreg r) ∧
       c₁.nmem = c.nmem := by
-    exec_block
-    · omega
-    · config_simp; rw [hH]; omega
-    · refine ⟨rfl, ?_, ?_, fun r h1 h2 h3 => ?_, rfl⟩ <;> config_simp
-      · rw [hH]
-      · rw [hH]
-      · simp (disch := omega) only [upd_other]
+    exec_block_grind
   have w₁ := x₁.wb_right
   obtain ⟨c₂, k₂, x₂, hk₂, l1, l2, l3, l4, f₂⟩ := lohiS_exec (P := P) c₁ w₁ (D := D)
     (by rw [g₁ _ (by norm_num) (by norm_num) (by norm_num), hD])
     (by rw [mm₁]; exact twice_m_le hM hCW) (by omega) (by unfold hostWords at hWn; omega)
-    (by unfold hostWords at hWn; omega)
+    (by omega)
   rw [mm₁] at l1 l2 l3
   have w₂ := x₂.wb_right
   obtain ⟨c₃, k₃, x₃, hk₃, hk₃', v40003, g₃, T1, T2⟩ := zeroStores_exec (P := P) c₂ w₂ (H := H)

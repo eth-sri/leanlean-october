@@ -30,7 +30,6 @@ open BTop
 
 @[expose] public section
 
-set_option maxHeartbeats 64000000 in
 /-- **The top level of the base case meets `DrvR.BaseSpec`.** -/
 theorem baseSpec_of {X : MemCtx} {cnt : ℕ → ℕ} {n₀ : ℕ} (hRL : RegLoopSpec)
     (hDA : DropAugSpec) (hBS : BuildNFSortedSpec) : DrvR.BaseSpec X cnt n₀ := by
@@ -55,8 +54,8 @@ theorem baseSpec_of {X : MemCtx} {cnt : ℕ → ℕ} {n₀ : ℕ} (hRL : RegLoop
   have hWn : 256 * P.n + 16 ≤ W := hWh
   have hGM : GoodModel (interiorModel (Qof P)) := Or.inr ⟨Qof P, hQ, rfl⟩
   -- the level and the constants
-  have h16 : 16 ≤ Λ := by rw [hΛ]; exact le_max_left _ _
-  have hn0 : n₀ + 1 ≤ Λ := by rw [hΛ]; exact le_max_right _ _
+  have h16 : 16 ≤ Λ := by omega
+  have hn0 : n₀ + 1 ≤ Λ := by omega
   have hlΛ : lam < Λ := by have := topGrade_le' P.n; rcases hlam with h | h <;> omega
   have hγΓ : 2 ^ (Cost.ceilBeta lam + 12) ≤ Γ := by
     rw [hΓ]; exact Nat.pow_le_pow_right (by norm_num) (by have := Cost.ceilBeta_le lam; omega)
@@ -88,7 +87,7 @@ theorem baseSpec_of {X : MemCtx} {cnt : ℕ → ℕ} {n₀ : ℕ} (hRL : RegLoop
     (κB := κB) hKc (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
   rw [← hκT] at T₁
   obtain ⟨c₂, k₂, e₂, hk₂, A₂, f₂, RF₂⟩ := tRes_exec (P := P) e₁.wb_right a03 a02 a01
-    (by rw [A₁]; omega) (c.nreg ALLOC)
+    (by omega) (c.nreg ALLOC)
   rw [A₁] at A₂
   have g₂ : ∀ r, BTop.Bres r = false → c₂.nreg r = c₁.nreg r := f₂.1
   have m₂ : c₂.nmem = c.nmem := by rw [f₂.2.2.1, m₁]
@@ -104,12 +103,12 @@ theorem baseSpec_of {X : MemCtx} {cnt : ℕ → ℕ} {n₀ : ℕ} (hRL : RegLoop
   have hpre₂ : RegPre P W c₂ L E (5 * γ + 8) (γ + 2) := by
     refine ⟨hG, hWh, by rw [K2 210003 (by norm_num) (by norm_num)]; exact hK, hok, hperm, hsort, hdeg,
       ?_, hMD₂, ?_, ?_, ?_, hC0, hCm⟩
-    · rw [m₂, K2 210005 (by norm_num) (by norm_num), B19]; exact hNW
-    · rw [K2 210001 (by norm_num) (by norm_num), B19]; exact hD6
+    · simp_all
+    · simp_all
     · rw [B19, A₂]; omega
     · intro r hr; rw [hli₂]; exact hS r hr
   obtain ⟨c₃, k₃, e₃, hk₃, post₃, RF₃⟩ := hsR P W c₂ L E (5 * γ + 8) (γ + 2) e₂.wb_right hpre₂
-    (by rw [A₂]; omega)
+    (by omega)
   obtain ⟨pk, pkB, pcnt, plen, plist, pbkle, pmono, pbcnt, pmx⟩ := post₃
   rw [hli₂] at pcnt plen plist pbkle pmono pbcnt
   rw [B19] at plist pbkle pmono pbcnt RF₃
@@ -121,11 +120,11 @@ theorem baseSpec_of {X : MemCtx} {cnt : ℕ → ℕ} {n₀ : ℕ} (hRL : RegLoop
   have A₃' : c₃.nreg ALLOC ≤ c₂.nreg ALLOC + k₃ := RF₃.2.2.2.2.2.2
   have K3 : ∀ r, 210000 ≤ r → r < 210030 → c₃.nreg r = c.nreg r := fun r h1 h2 => by
     rw [pk r h1 h2, K2 r h1 h2]
-  have hW3 : c₃.nreg ALLOC ≤ W := e₃.wb_right.1 ALLOC
+  have hW3 := e₃.wb_right.1 ALLOC
   -- 4. the arguments of the splice
   obtain ⟨c₄, k₄, e₄, hk₄, s20, s21, s22, s23, s24, f₄⟩ := tArgs_exec (P := P) c₃ e₃.wb_right
     (B₂ := c.nreg ALLOC) (H := c.nreg 210005) (MX := c₃.nreg 212018) (K₂ := L₂.length)
-    (by rw [pkB, B19]) (K3 _ (by norm_num) (by norm_num)) rfl pcnt (by omega)
+    (by omega) (K3 _ (by norm_num) (by norm_num)) rfl pcnt (by omega)
     (by omega) (by omega)
   have g₄ : ∀ r, BTop.Bargs r = false → c₄.nreg r = c₃.nreg r := f₄.1
   have m₄ : c₄.nmem = c₃.nmem := f₄.2.2.1
@@ -188,7 +187,7 @@ theorem baseSpec_of {X : MemCtx} {cnt : ℕ → ℕ} {n₀ : ℕ} (hRL : RegLoop
       have e : DrvR.bkOf c₄ = fun q => c₃.nmem (c.nreg ALLOC + 6 * P.n + q) := by
         funext q; show c₄.nmem (c₄.nreg 210022 + q) = _; rw [s22, m₄]
       rw [e]; exact pbcnt b⟩
-    (by show c₄.nreg ALLOC + DrvR.splCost κB c₄ ≤ W; rw [hspl, A₄]; omega)
+    (by grind)
   obtain ⟨p3, p2l, p2b, p2, p4l, p4b, pperm, psort, p5l, pNW⟩ := postS (interiorModel (Qof P)) L L₂
     (by show ModelDescAt c₄.nmem (c₄.nreg 210001) (Qof P) (interiorModel (Qof P))
         rw [K4 210001 (by norm_num) (by norm_num)]; exact hMD₄)

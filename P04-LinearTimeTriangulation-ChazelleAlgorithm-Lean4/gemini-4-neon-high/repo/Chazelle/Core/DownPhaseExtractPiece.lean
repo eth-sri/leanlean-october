@@ -57,7 +57,7 @@ variable {g : ℕ} {h3 : 3 ≤ nk (interiorModel Q) S R}
 theorem vertex_arc (X : Ctx Q S R) {i_l : ℕ} (hil : i_l < nk (interiorModel Q) S R) (j : ℕ) :
     (hostChain Q S R g h3).vertex (kIdx (nk (interiorModel Q) S R) g i_l + j) =
       hostPt (interiorModel Q).W (hk (interiorModel Q) S R ((i_l + j) % nk (interiorModel Q) S R)) := by
-  have hN : 0 < nk (interiorModel Q) S R := by have := X.three; omega
+  have hN : 0 < nk (interiorModel Q) S R := by omega
   rw [hostChain_vertex, ← add_assoc]
   unfold kIdx
   rw [chain_idx (Nat.mod_lt _ hN) hil]
@@ -114,15 +114,13 @@ theorem piece (X : Ctx Q S R) {l r : ℝ} {i_l d : ℕ}
 theorem ukey_inner_int (X : Ctx Q S R) {l r : ℝ} {i_l d : ℕ}
     (hA : ArcData (interiorModel Q) S R l r i_l d) {j : ℕ} (hj0 : 0 < j) (hjd : j < d) :
     ∃ k : ℕ, ukey (interiorModel Q) S R i_l j = k := by
-  have hM := X.walkAx
-  have hF := X.hFam.2.1
   have hfin := X.hFam.1
   obtain ⟨⟨k, hk⟩, -⟩ := hA.inner j hj0 hjd
   have hdN := hA.hdN
-  rw [ukey_eq_unwrap hM hF hfin hA.hil (by omega), hk]
+  rw [ukey_eq_unwrap X.walkAx X.hFam.2.1 hfin hA.hil (by omega), hk]
   unfold unwrapK
   split_ifs
-  · exact ⟨k, rfl⟩
+  · simp_all
   · exact ⟨k + (interiorModel Q).W.n, by push_cast; ring⟩
 
 /-- **At an inner host key the pieces meet at a walk vertex**: the piece before ends at the end of
@@ -140,7 +138,7 @@ theorem piece_inner {i_l j p p' : ℕ} (K : ℕ)
   rw [hK] at hp1 hlt hp2' hlt'
   constructor
   · have h1 : p ≤ K := by exact_mod_cast hp1
-    have h2 : (K : ℝ) < p + 1 := lt_of_lt_of_le hlt hp2
+    have h2 := lt_of_lt_of_le hlt hp2
     have h2' : K < p + 1 := by exact_mod_cast h2
     omega
   · have h1 : (p' : ℝ) < K := lt_of_le_of_lt hp1' hlt'

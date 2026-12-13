@@ -101,21 +101,7 @@ theorem off_step {L oF oN ox θ : ℝ} (hθ : θ = 1 ∨ θ = -1)
     (hNF : oN ≠ oF) (hx0 : 0 < ox) (hxL : ox < L) (hN0 : 0 < oN) (hNL : oN < L)
     (hpre : 0 < θ * (ox - oF) ∨ L ≤ oF ∨ oF ≤ 0) : 0 < θ * (ox - oN) := by
   rcases hθ with rfl | rfl
-  · obtain ⟨h1a, h1b⟩ := h1 rfl
-    rcases lt_or_gt_of_ne hNF with h | h
-    · have := h1b h
-      rcases hpre with hp | hp | hp <;> nlinarith
-    · rcases h1a h with h' | h'
-      · rcases hpre with hp | hp | hp <;> nlinarith
-      · linarith
-  · obtain ⟨h2a, h2b⟩ := h2 rfl
-    rcases lt_or_gt_of_ne hNF with h | h
-    · rcases h2a h with h' | h'
-      · linarith
-      · rcases hpre with hp | hp | hp <;> nlinarith
-    · have := h2b h
-      rcases hpre with hp | hp | hp <;> nlinarith
-
+  all_goals grind
 /-! ## Faced sides and middle regions at an attachment -/
 
 /-- The faced side of a chord at an attachment: if the chord goes in direction `dir` from the
@@ -138,16 +124,7 @@ theorem dir_not_both {M : Model} (hM : WalkAx M) {c : Set Point} (hc : c ∈ M.A
     (h2 : ∀ z ∈ c, z.1 ≤ (sidePt M.W p t).1) : False := by
   obtain ⟨w, hwne, hwy, hce, -⟩ := hM.attach_other_end hc hA
   have hw : w ∈ c := by rw [hce]; exact Geometry.right_mem_segment _ _
-  exact hwne (Geometry.point_ext (le_antisymm (h2 w hw) (h1 w hw)) hwy)
-
-/-- **The regions at an attachment.**  For a chord `e` of a chord family of a good model,
-attached at `(p, t)` and going in direction `dir` from its point, and the region `U` on its side
-`ρ`:
-* if no other chord of the family is attached there, `U` is faced on the side given by
-  `FacedSide`;
-* if another chord `e'` is attached there (a tie: `t = 0`), then according to the direction of the
-  leaving walk edge either `U` is faced as above, or `U` is the middle region, on the same side of
-  `e'` (above both chords when the leaving edge goes down, below both when it goes up). -/
+  grind
 theorem faced_or_middle {M : Model} {Q : Polygon} {F : Set (Set Point)} (hGM : GoodModel M)
     (hFam : M.ChordFamily Q F) {e : Set Point} (he : e ∈ F) {p : ℕ} {t : ℝ}
     (hA : SideAttach M.W e p t) {ρ : ℝ} (hρ : ρ = 1 ∨ ρ = -1) {U : Set Point}
@@ -159,7 +136,7 @@ theorem faced_or_middle {M : Model} {Q : Polygon} {F : Set (Set Point)} (hGM : G
       ((M.wb p).2 < (M.wa p).2 → (ρ = 1 → SideOf M ρ e' U) ∧ (ρ = -1 → FacedSide M p t ρ dir U)) ∧
       ((M.wa p).2 < (M.wb p).2 → (ρ = -1 → SideOf M ρ e' U) ∧ (ρ = 1 → FacedSide M p t ρ dir U))) := by
   have hM := walkAx_of_goodModel hGM
-  have hF : F ⊆ M.Adm := hFam.2.1
+  have hF := hFam.2.1
   have hfin : F.Finite := hFam.1
   obtain ⟨z₀, hz₀, hz₀D⟩ := exists_mem_dom hM (hF he) hA
   have hn0 : 0 < M.W.n := by have := hA.1; omega
@@ -199,20 +176,20 @@ theorem faced_or_middle {M : Model} {Q : Polygon} {F : Set (Set Point)} (hGM : G
       refine ⟨fun h => ?_, fun h => ?_⟩
       · have hρ' : ρ = -1 := by linarith
         subst hρ'
-        rw [sideOf_eq hU hU' hS (sideOf_neg_one_iff.2 hb) hz₀ hz₀D]; exact hafter
+        rwa [sideOf_eq hU hU' hS (sideOf_neg_one_iff.2 hb) hz₀ hz₀D]
       · have hρ' : ρ = 1 := by linarith
         subst hρ'
-        rw [sideOf_eq hU hV' hS (sideOf_one_iff.2 ha) hz₀ hz₀D]; exact hbefore
+        rwa [sideOf_eq hU hV' hS (sideOf_one_iff.2 ha) hz₀ hz₀D]
     · obtain ⟨ha, hb⟩ := hright hd
       refine ⟨fun h => ?_, fun h => ?_⟩
       · have hρ' : ρ = 1 := by linarith
         subst hρ'
-        rw [sideOf_eq hU hU' hS (sideOf_one_iff.2 ha) hz₀ hz₀D]; exact hafter
+        rwa [sideOf_eq hU hU' hS (sideOf_one_iff.2 ha) hz₀ hz₀D]
       · have hρ' : ρ = -1 := by linarith
         subst hρ'
-        rw [sideOf_eq hU hV' hS (sideOf_neg_one_iff.2 hb) hz₀ hz₀D]; exact hbefore
+        rwa [sideOf_eq hU hV' hS (sideOf_neg_one_iff.2 hb) hz₀ hz₀D]
   · -- a tie
-    have hne' : e ≠ e' := Ne.symm hne
+    have hne' := Ne.symm hne
     have hnot2 : ∀ {c : Set Point}, c ∈ F → SideAttach M.W c p t →
         (∀ z ∈ c, (sidePt M.W p t).1 ≤ z.1) → (∀ z ∈ c, z.1 ≤ (sidePt M.W p t).1) → False :=
       fun hc hAc h1 h2 => dir_not_both hM (hF hc) hAc h1 h2
@@ -322,7 +299,7 @@ theorem chord_bound {M : Model} (hM : WalkAx M) {F : Set (Set Point)} (hF : F �
     (hpre p t hp ht hnc hfG h0 hL)
   · subst hθ1
     have hleft := left_of_side hρ hS (a := sidePt M.W pf tf) (b := sidePt M.W pn tn) hy.symm
-      (by rw [hsym]; exact hmid) (by rw [hsym]; exact hmidD) (by linarith)
+      (by grind) (by grind) (by linarith)
     have hnot : ¬ sideInArc (pf + tf) (pn + tn) (p + t) := fun hin =>
       hM.not_left_of_after hF hf hFr hN (Ne.symm hNF) hG hp ht hin hfG hleft
     have := off_not_arc hg0 hgn kF0 kFn kN0 kNn kx0 kxn (Ne.symm hkNF) hxF hxN hnot
@@ -356,11 +333,11 @@ theorem rlabel_after (hP : J.P.Simple) {S₂ : Set (Set Point)}
     ((((6 + tpos J.whole J.m₁ + d) % (chainModel J.whole).W.n : ℕ) : ℝ) + t)).and
     (Ioo_mem_nhdsGT (show (0 : ℝ) < min (min δ δ₂) (1 - t) from
       lt_min (lt_min hδ hδ₂) (by linarith)))).exists
-  have hs1 : s < δ := lt_of_lt_of_le hs.2 ((min_le_left _ _).trans (min_le_left _ _))
-  have hs2 : s < δ₂ := lt_of_lt_of_le hs.2 ((min_le_left _ _).trans (min_le_right _ _))
-  have hs3 : t + s < 1 := by linarith [lt_of_lt_of_le hs.2 (min_le_right _ _)]
+  have hs1 : s < δ := by simp_all
+  have hs2 : s < δ₂ := by simp_all
+  have hs3 : t + s < 1 := by grind
   refine ⟨d, hd, t + s, ⟨by linarith [hs.1], hs3⟩, ?_, h1 s hs.1 hs1 hs3, h2 s hs.1 hs2 hs3⟩
-  rw [← add_assoc]; exact hnc
+  rwa [← add_assoc]
 
 /-- **`RLabel` from the positions just before a position of the right stretch.** -/
 theorem rlabel_before (hP : J.P.Simple) {S₂ : Set (Set Point)}
@@ -379,8 +356,8 @@ theorem rlabel_before (hP : J.P.Simple) {S₂ : Set (Set Point)}
       ((((6 + tpos J.whole J.m₁ + d) % (chainModel J.whole).W.n : ℕ) : ℝ) + t)).and
       (Ioo_mem_nhdsGT (show (0 : ℝ) < min (min δ δ₂) t from
         lt_min (lt_min hδ hδ₂) htpos))).exists
-    have hs1 : s < δ := lt_of_lt_of_le hs.2 ((min_le_left _ _).trans (min_le_left _ _))
-    have hs2 : s < δ₂ := lt_of_lt_of_le hs.2 ((min_le_left _ _).trans (min_le_right _ _))
+    have hs1 : s < δ := by simp_all
+    have hs2 : s < δ₂ := by simp_all
     have hs3 : s < t := lt_of_lt_of_le hs.2 (min_le_right _ _)
     refine ⟨d, hd, t - s, ⟨by linarith, by linarith [hs.1]⟩, ?_, h1a htpos s hs.1 hs1 hs3,
       h2a htpos s hs.1 hs2 hs3⟩
@@ -389,12 +366,11 @@ theorem rlabel_before (hP : J.P.Simple) {S₂ : Set (Set Point)}
     exact hnc
   · subst ht00
     obtain ⟨hd0, -⟩ := hsec rfl
-    have hn0 : 0 < (chainModel J.whole).W.n := hC.n_pos
     have hn₂ : 0 < (chainModel J.right).W.n := hC.n₂_pos
     set P := (6 + tpos J.whole J.m₁ + d) % (chainModel J.whole).W.n with hPdef
     set P' := (P + (chainModel J.whole).W.n - 1) % (chainModel J.whole).W.n with hP'def
     have hPm : (6 + tpos J.whole J.m₁ + (d - 1)) % (chainModel J.whole).W.n = P' := by
-      rw [hP'def, hPdef, mod_pred_mod hn0 _ (show 1 ≤ d by omega)]
+      rw [hP'def, hPdef, mod_pred_mod hC.n_pos _ (show 1 ≤ d by omega)]
     have hdq0 : 1 ≤ dq (rL1 J) (rδ J) d := by unfold dq; split_ifs <;> omega
     have hdq1 : dq (rL1 J) (rδ J) (d - 1) = dq (rL1 J) (rδ J) d - 1 := by
       have := (hsec rfl).2; unfold dq; split_ifs <;> omega
@@ -406,13 +382,12 @@ theorem rlabel_before (hP : J.P.Simple) {S₂ : Set (Set Point)}
       (((P' : ℕ) : ℝ) + 1)).and
       (Ioo_mem_nhdsGT (show (0 : ℝ) < min (min δ δ₂) 1 from
         lt_min (lt_min hδ hδ₂) one_pos))).exists
-    have hs1 : s < δ := lt_of_lt_of_le hs.2 ((min_le_left _ _).trans (min_le_left _ _))
-    have hs2 : s < δ₂ := lt_of_lt_of_le hs.2 ((min_le_left _ _).trans (min_le_right _ _))
+    have hs1 : s < δ := by simp_all
+    have hs2 : s < δ₂ := by simp_all
     have hs3 : s < 1 := lt_of_lt_of_le hs.2 (min_le_right _ _)
     refine ⟨d - 1, by omega, 1 - s, ⟨by linarith, by linarith [hs.1]⟩, ?_, ?_, ?_⟩
-    · rw [hPm, show ((P' : ℕ) : ℝ) + (1 - s) = ((P' : ℕ) : ℝ) + 1 - s by ring]; exact hnc
-    · rw [hPm]; exact h1b rfl s hs.1 hs1
-    · rw [hPm₂]; exact h2b rfl s hs.1 hs2
+    · grind
+    all_goals simp_all
 
 /-- **The shared vertex is outside the right stretch** (in offsets). -/
 theorem off_shared_out (hP : J.P.Simple) {S₂ : Set (Set Point)}
@@ -425,7 +400,7 @@ theorem off_shared_out (hP : J.P.Simple) {S₂ : Set (Set Point)}
   rintro ⟨h0, hL⟩
   have hC := corr_right0 J hP hS₂ hS₂f
   obtain ⟨hpd, hoff⟩ := hC.decomp hp ht0 ht1
-  set d := dOf (chainModel J.whole).W.n (6 + tpos J.whole J.m₁) p with hddef
+  set d := dOf (chainModel J.whole).W.n (6 + tpos J.whole J.m₁) p
   rw [hoff] at h0 hL
   have hdL : d < rL1 J + rL2 J := by
     have : (d : ℝ) < ((rL1 J + rL2 J : ℕ) : ℝ) := by linarith
@@ -453,8 +428,7 @@ theorem seg_end {D : Set Point} {a b z : Point} (hz : z ∈ Chazelle.segment a b
   obtain ⟨s, hs0, hs1, rfl⟩ := Geometry.mem_segment_iff_lerp.1 hz
   rcases hs0.lt_or_eq with hs0 | hs0
   · rcases hs1.lt_or_eq with hs1 | hs1
-    · exact absurd (hopen s ⟨hs0, hs1⟩) hzD
-    · rw [hs1, Geometry.lerp_one]
+    all_goals simp_all
   · exact absurd (by rw [← hs0, Geometry.lerp_zero]) hza
 
 /-- Two chords of `S₂` containing one chord of `F₂⁺` are equal. -/
@@ -521,10 +495,7 @@ theorem tie_opposite {M : Model} (hM : WalkAx M) {F : Set (Set Point)} (hF : F �
 theorem exists_sign {ρ r : ℝ} (hρ : ρ = 1 ∨ ρ = -1) (hr : r ≠ 0) :
     ∃ θ : ℝ, (θ = 1 ∨ θ = -1) ∧ 0 < θ * ρ * r := by
   rcases lt_or_gt_of_ne hr with h | h <;> rcases hρ with rfl | rfl
-  · exact ⟨-1, Or.inr rfl, by linarith⟩
-  · exact ⟨1, Or.inl rfl, by linarith⟩
-  · exact ⟨1, Or.inl rfl, by linarith⟩
-  · exact ⟨-1, Or.inr rfl, by linarith⟩
+  all_goals simp_all
 
 end Walk
 

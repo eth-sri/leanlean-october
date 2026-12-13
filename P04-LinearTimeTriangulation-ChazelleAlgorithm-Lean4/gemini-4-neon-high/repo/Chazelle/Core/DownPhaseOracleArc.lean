@@ -46,8 +46,8 @@ theorem iv_lt {p : ℕ} (hp : p < Q.n) : iv Q p < Q.n := by
 theorem iw_vtx {p : ℕ} (hp : p < Q.n) : (interiorWalk Q).vtx p = Q.vtx (iv Q p) := by
   unfold iv
   by_cases hL : Mountain.LeftInside Q
-  · simp only [hL, ↓reduceIte]; exact Trans.iw_vtx_left hL p
-  · simp only [hL, ↓reduceIte]; exact Trans.iw_vtx_right hL hp
+  · simp [hL]; exact Trans.iw_vtx_left hL p
+  · simp [hL]; exact Trans.iw_vtx_right hL hp
 
 theorem mi_n : (interiorModel Q).W.n = Q.n := interiorModel_n Q
 
@@ -67,9 +67,9 @@ theorem cStart_lt {u L : ℕ} (hu : u < Q.n) : cStart Q u L < Q.n := by
 theorem uStart_cStart {u L : ℕ} (hu : u < Q.n) (hL : L < Q.n) : uStart Q (cStart Q u L) L = u := by
   unfold uStart cStart
   by_cases hl : Mountain.LeftInside Q
-  · simp only [hl, ↓reduceIte]; exact Nat.mod_eq_of_lt hu
-  · simp only [hl, ↓reduceIte]
-    have e : ((Q.n - 1 - u + (Q.n - L)) % Q.n + L) % Q.n = Q.n - 1 - u := by
+  all_goals (simp only [hl, ↓reduceIte])
+  · exact Nat.mod_eq_of_lt hu
+  · have e : ((Q.n - 1 - u + (Q.n - L)) % Q.n + L) % Q.n = Q.n - 1 - u := by
       rw [Nat.mod_add_mod, show Q.n - 1 - u + (Q.n - L) + L = (Q.n - 1 - u) + Q.n by omega,
         Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
     rw [e]; omega
@@ -210,19 +210,15 @@ theorem chain_arcSet_one {e h₁ h₂ : ℕ} (hs : tau Q u L h1 h2 ≤ L)
   have hn : (MC Q u L h1 h2).W.n = 2 * L + 7 := cm_n'
   have hge : e ≤ L := by omega
   rw [key_eq, key_eq, param_start hu h1 h2, param_end_one hu h1 h2 hs he]
-  have hg' : g < (MC Q u L h1 h2).W.n := by rw [hn]; omega
-  have hb0 : (0 : ℝ) ≤ ((g + e : ℕ) : ℝ) + t₂ := by have := hy.1; positivity
+  have hg' : g < (MC Q u L h1 h2).W.n := by omega
+  have hb0 : (0 : ℝ) ≤ ((g + e : ℕ) : ℝ) + t₂ := by linarith
   have hbn : ((g + e : ℕ) : ℝ) + t₂ < (MC Q u L h1 h2).W.n := by
     have : ((g + e : ℕ) : ℝ) + 1 ≤ (MC Q u L h1 h2).W.n := by
       rw [hn]; exact_mod_cast (show g + e + 1 ≤ 2 * L + 7 by omega)
     linarith [hy.2]
-  show (MC Q u L h1 h2).arcSet ((g : ℝ) + x) (((g + e : ℕ) : ℝ) + t₂) = _
   rw [arcSet_eq_oset _ hg' hx.1 hx.2 hb0 hbn]
-  have hmod : (g + e) % (MC Q u L h1 h2).W.n = g + e := Nat.mod_eq_of_lt (by rw [hn]; omega)
-  have hlap : (e : ℝ) + t₂ ≤ x + (MC Q u L h1 h2).W.n := by
-    rw [hn]
-    have : (e : ℝ) + 1 ≤ ((2 * L + 7 : ℕ) : ℝ) := by exact_mod_cast (show e + 1 ≤ 2 * L + 7 by omega)
-    linarith [hx.1, hy.2]
+  have hmod : (g + e) % (MC Q u L h1 h2).W.n = g + e := Nat.mod_eq_of_lt (by omega)
+  have hlap : (e : ℝ) + t₂ ≤ x + (MC Q u L h1 h2).W.n := by grind
   have hl := len_key (n := (MC Q u L h1 h2).W.n) hg' hx.2 hy.1 hxy hlap
   rw [hmod] at hl
   rw [hl, show x + (e + t₂ - x) = e + t₂ by ring]
@@ -264,44 +260,38 @@ theorem chain_arcSet_two {e h₁ h₂ : ℕ} (hs : L < tau Q u L h1 h2)
   have hL₁L : L₁ < L := by omega
   constructor
   · rw [key_eq, key_eq, param_start hu h1 h2, param_zero, add_zero]
-    have hg' : g < (MC Q u L h1 h2).W.n := by rw [hn]; omega
+    have hg' : g < (MC Q u L h1 h2).W.n := by omega
     have hb0 : (0 : ℝ) ≤ ((2 * L + 6 : ℕ) : ℝ) := by positivity
     have hbn : ((2 * L + 6 : ℕ) : ℝ) < (MC Q u L h1 h2).W.n := by
       rw [hn]; exact_mod_cast (show 2 * L + 6 < 2 * L + 7 by omega)
     have hb' : ((2 * L + 6 : ℕ) : ℝ) = (((g + L₁) % (MC Q u L h1 h2).W.n : ℕ) : ℝ) + 0 := by
-      rw [add_zero, Nat.mod_eq_of_lt (by rw [hn]; omega)]
+      rw [add_zero, Nat.mod_eq_of_lt (by omega)]
       congr 1; omega
-    show (MC Q u L h1 h2).arcSet ((g : ℝ) + x) ((2 * L + 6 : ℕ) : ℝ) = _
     rw [arcSet_eq_oset _ hg' hx.1 hx.2 hb0 hbn, hb']
     have hL₁r : (1 : ℝ) ≤ L₁ := by exact_mod_cast hL₁0
     have hlap : (L₁ : ℝ) + 0 ≤ x + (MC Q u L h1 h2).W.n := by
       rw [hn]
       have : (L₁ : ℝ) ≤ ((2 * L + 7 : ℕ) : ℝ) := by exact_mod_cast (show L₁ ≤ 2 * L + 7 by omega)
       linarith [hx.1]
-    rw [len_key (n := (MC Q u L h1 h2).W.n) hg' hx.2 le_rfl (by linarith [hx.2]) hlap,
+    rw [len_key (n := (MC Q u L h1 h2).W.n) hg' hx.2 le_rfl (by linarith) hlap,
       show x + (L₁ + 0 - x) = L₁ by ring]
     exact (oset_congr (agree_pre hu h1 h2) (by rw [min_eq_right (by omega)])).symm
   · have hA := agree_post hu h1 h2 hs
     rw [key_eq, key_eq, param_zero, param_end_two hu h1 h2 hs hle he, add_zero]
-    have h6 : (6 : ℕ) < (MC Q u L h1 h2).W.n := by rw [hn]; omega
-    have hb0 : (0 : ℝ) ≤ ((6 + (e - L₁) : ℕ) : ℝ) + t₂ := by have := hy.1; positivity
+    have h6 : (6 : ℕ) < (MC Q u L h1 h2).W.n := by omega
+    have hb0 : (0 : ℝ) ≤ ((6 + (e - L₁) : ℕ) : ℝ) + t₂ := by linarith
     have hbn : ((6 + (e - L₁) : ℕ) : ℝ) + t₂ < (MC Q u L h1 h2).W.n := by
       have : ((6 + (e - L₁) : ℕ) : ℝ) + 1 ≤ (MC Q u L h1 h2).W.n := by
         rw [hn]; exact_mod_cast (show 6 + (e - L₁) + 1 ≤ 2 * L + 7 by omega)
       linarith [hy.2]
     have ha : (((6 : ℕ) : ℝ)) = ((6 : ℕ) : ℝ) + 0 := by ring
-    show (MC Q u L h1 h2).arcSet ((6 : ℕ) : ℝ) (((6 + (e - L₁) : ℕ) : ℝ) + t₂) = _
     rw [ha, arcSet_eq_oset _ h6 le_rfl zero_lt_one hb0 hbn]
     have hmod : (6 + (e - L₁)) % (MC Q u L h1 h2).W.n = 6 + (e - L₁) :=
-      Nat.mod_eq_of_lt (by rw [hn]; omega)
+      Nat.mod_eq_of_lt (by omega)
     have hpos : (0 : ℝ) < (e - L₁ : ℕ) + t₂ := by
       have e1 : ((e - L₁ : ℕ) : ℝ) = e - L₁ := Nat.cast_sub hle
       rw [e1]; linarith
-    have hlap : ((e - L₁ : ℕ) : ℝ) + t₂ ≤ 0 + (MC Q u L h1 h2).W.n := by
-      rw [hn]
-      have : ((e - L₁ : ℕ) : ℝ) + 1 ≤ ((2 * L + 7 : ℕ) : ℝ) := by
-        exact_mod_cast (show e - L₁ + 1 ≤ 2 * L + 7 by omega)
-      linarith [hy.2]
+    have hlap : ((e - L₁ : ℕ) : ℝ) + t₂ ≤ 0 + (MC Q u L h1 h2).W.n := by grind
     have hl := len_key (n := (MC Q u L h1 h2).W.n) (u := 6) (e := e - L₁) h6 zero_lt_one hy.1
       hpos hlap
     rw [hmod] at hl

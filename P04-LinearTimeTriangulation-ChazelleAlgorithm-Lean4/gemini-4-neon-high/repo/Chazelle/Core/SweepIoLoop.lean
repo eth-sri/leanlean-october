@@ -40,29 +40,14 @@ def loopS (qry : Stmt → Stmt) (sh : Stmt) : Stmt :=
 /-! ## Lemmas -/
 
 theorem getD_snoc_lt {α : Type} {R : List α} {r d : α} {k : ℕ} (hk : k < R.length) :
-    (R ++ [r]).getD k d = R.getD k d := by
-  rw [List.getD_eq_getElem?_getD, List.getElem?_append_left hk, ← List.getD_eq_getElem?_getD]
+    (R ++ [r]).getD k d = R.getD k d := by grind
 
-theorem getD_snoc_eq {α : Type} {R : List α} {r d : α} : (R ++ [r]).getD R.length d = r := by
-  rw [List.getD_eq_getElem?_getD, List.getElem?_append_right le_rfl]; simp
+theorem getD_snoc_eq {α : Type} {R : List α} {r d : α} : (R ++ [r]).getD R.length d = r := by simp_all
 
 theorem loop_cost_le {n A₁ Fg T κ S : ℕ}
     (hS : S ≤ n * (κ * (Fg + T + 1)) + 5 * (κ * (A₁ + 1) * (Fg + 1)) + 5 * n) :
     1 + (6 * n + 2 + (3 + (S + 2))) ≤
-      (5 * κ + 21) * (n + 1) * (Fg + T + 1) + (5 * κ + 21) * (A₁ + 1) * (Fg + 1) := by
-  have h1 : n * (κ * (Fg + T + 1)) ≤ (5 * κ) * (n + 1) * (Fg + T + 1) := by
-    have : n * (κ * (Fg + T + 1)) = κ * n * (Fg + T + 1) := by ring
-    rw [this]
-    apply Nat.mul_le_mul_right
-    nlinarith
-  have h2 : 21 * (n + 1) ≤ 21 * (n + 1) * (Fg + T + 1) := Nat.le_mul_of_pos_right _ (by omega)
-  have h3 : 5 * (κ * (A₁ + 1) * (Fg + 1)) = 5 * κ * (A₁ + 1) * (Fg + 1) := by ring
-  have e1 : (5 * κ + 21) * (n + 1) * (Fg + T + 1) =
-      5 * κ * (n + 1) * (Fg + T + 1) + 21 * (n + 1) * (Fg + T + 1) := by ring
-  have e2 : (5 * κ + 21) * (A₁ + 1) * (Fg + 1) =
-      5 * κ * (A₁ + 1) * (Fg + 1) + 21 * (A₁ + 1) * (Fg + 1) := by ring
-  rw [e1, e2]
-  omega
+      (5 * κ + 21) * (n + 1) * (Fg + T + 1) + (5 * κ + 21) * (A₁ + 1) * (Fg + 1) := by grind
 
 section exec
 
@@ -84,19 +69,12 @@ theorem allocB_irs (hI : IInv W c₀ c) (hK : Consts c) (hroom : c.nreg ALLOC + 
       c'.nreg 245000 = c.nreg 245000 + 1 ∧
       (∀ r, r ≠ 9999 → r ≠ 245000 → r ≠ 245003 → r ≠ 245004 → c'.nreg r = c.nreg r) ∧
       c'.nmem = c.nmem ∧ c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
-    exec_block
-    all_goals try (config_simp; omega)
-    refine ⟨rfl, ?_, ?_, fun r h1 h2 h3 h4 => ?_, rfl, rfl, rfl, rfl⟩
-    · config_simp; rw [k4]
-    · config_simp; rw [k1]
-    · config_simp; simp [upd, h1, h2, h3, h4]
+    exec_block_grind
   obtain ⟨c', k, ex, hk, h1, h2, h3, h4, h5, h6, h7⟩ := ex
   refine IRS.ofExec hI ex (by omega) (fun r hr hra => h3 r hra ?_ ?_ ?_) h5
     (fun a _ => by rw [h4]) h6 h7 (by show c.nreg 9999 ≤ c'.nreg 9999; omega)
     (by show c'.nreg 9999 ≤ c.nreg 9999 + k; omega) ⟨h1, h2, fun r a b d e => h3 r a b d e, h4⟩
-  · intro h; subst h; exact hr (iscr_sw (by norm_num) (by norm_num))
-  · intro h; subst h; exact hr (iscr_sw (by norm_num) (by norm_num))
-  · intro h; subst h; exact hr (iscr_sw (by norm_num) (by norm_num))
+  all_goals (intro h; subst h; exact hr (iscr_sw))
 
 theorem incB_irs (hI : IInv W c₀ c) (hK : Consts c) (h1 : c.nreg pJ + 1 ≤ W)
     (h2 : c.nreg pA + 3 ≤ W) (h3 : c.nreg pR + 4 ≤ W) :
@@ -115,28 +93,18 @@ theorem incB_irs (hI : IInv W c₀ c) (hK : Consts c) (h1 : c.nreg pJ + 1 ≤ W)
       c'.nreg 245001 = c.nreg 245001 + 3 ∧ c'.nreg 245002 = c.nreg 245002 + 4 ∧
       (∀ r, r ≠ 245000 → r ≠ 245001 → r ≠ 245002 → c'.nreg r = c.nreg r) ∧
       c'.nmem = c.nmem ∧ c'.rreg = c.rreg ∧ c'.rmem = c.rmem ∧ c'.output = c.output := by
-    exec_block
-    all_goals try (config_simp; omega)
-    refine ⟨rfl, ?_, ?_, ?_, fun r h1 h2 h3 => ?_, rfl, rfl, rfl, rfl⟩
-    · config_simp; rw [k1]
-    · config_simp; rw [k3]
-    · config_simp; rw [k4]
-    · config_simp; simp [upd, h1, h2, h3]
+    exec_block_grind
   obtain ⟨c', k, ex, hk, e1, e2, e3, e4, e5, e6, e7, e8⟩ := ex
   refine IRS.ofExec hI ex (by omega) (fun r hr hra => e4 r ?_ ?_ ?_) e6
     (fun a _ => by rw [e5]) e7 e8 (by rw [e4 _ (by decide) (by decide) (by decide)])
     (by rw [e4 _ (by decide) (by decide) (by decide)]; omega)
     ⟨e1, e2, e3, fun r a b d => e4 r a b d, e5⟩
-  · intro h; subst h; exact hr (iscr_sw (by norm_num) (by norm_num))
-  · intro h; subst h; exact hr (iscr_sw (by norm_num) (by norm_num))
-  · intro h; subst h; exact hr (iscr_sw (by norm_num) (by norm_num))
+  all_goals (intro h; subst h; exact hr (iscr_sw))
 
 end exec
 
 /-! ## The loop -/
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 40000 in
 open Classical in
 /-- **The query loop** from the per-query procedure (piece H). -/
 theorem loopSpec_of {Aux : Polygon → Merge.Junction → NF → Config → Prop} (hq : QrySpec Aux)
@@ -162,22 +130,22 @@ theorem loopSpec_of {Aux : Polygon → Merge.Junction → NF → Config → Prop
   beta_reduce at hroom ⊢
   rw [← hn] at hroom ⊢
   have hK₀ := hB.hA.hK
-  have hn9 : c₀.nreg (sw 9) = n := hB.hLn
-  have hnW : n ≤ W := by rw [← hn9]; exact hB.hw.1 _
+  have hn9 := hB.hLn
+  have hnW : n ≤ W := by omega
   have hAW : c₀.nreg ALLOC ≤ W := hB.hw.1 _
   have hLm := hB.hLm
   have h11 := hB.hres
   -- the cost of the whole loop
   refine (IRS.seq (K₁ := 1) (K₂ := 6 * n + 2 + (3 + (∑ j ∈ Finset.range n, (f j + 5) + 2)))
-    ((IRS.block [.constN pJ 0] hI₀ ⟨⟨iscr_sw (by unfold pJ sw; omega) (by unfold pJ sw; omega),
-      Nat.zero_le _⟩, trivial⟩).mono le_rfl (fun _ h => h)) ?_).mono hcost (fun _ h => h)
+    ((IRS.block [.constN pJ 0] hI₀ ⟨⟨iscr_sw,
+      Nat.zero_le _⟩, trivial⟩).weaken) ?_).mono hcost (fun _ h => h)
   rintro c₁ hI₁ hA₁ hA₁' hc₁
   have j1 : c₁.nreg pJ = 0 := by rw [hc₁]; simp [regB, regI]
   -- 1. the allocation
   let Ia : Config → Prop := fun c => c.nreg pJ ≤ n ∧ c.nreg ALLOC = c₀.nreg ALLOC + 4 * c.nreg pJ
   have hA1e : c₁.nreg ALLOC = c₀.nreg ALLOC := by
-    rw [hc₁]; simp only [regB, regI]
-    exact upd_other _ _ _ (by unfold ALLOC pJ sw; omega)
+    rw [hc₁]; simp [regB, regI]
+    exact upd_other _ _ _ (by decide)
   refine IRS.seq (K₁ := 6 * n + 2) (K₂ := 3 + (∑ j ∈ Finset.range n, (f j + 5) + 2))
     ((IRS.whileP (a := pJ) (b := sw 9) (body := allocB) Ia (fun c => 6 * (n - c.nreg pJ))
       (fun c hI hc hlt hrm => ⟨4, (allocB_irs hI (hK₀.fix hI)
@@ -198,10 +166,9 @@ theorem loopSpec_of {Aux : Polygon → Merge.Junction → NF → Config → Prop
   have hK₂ := hK₀.fix hI₂
   refine IRS.seq (K₁ := 3) (K₂ := ∑ j ∈ Finset.range n, (f j + 5) + 2)
     ((IRS.block [.constN pJ 0, .copyN pA (sw 8), .copyN pR (sw 11)] hI₂
-      ⟨⟨iscr_sw (by unfold pJ sw; omega) (by unfold pJ sw; omega), Nat.zero_le _⟩,
-        iscr_sw (by unfold pA sw; omega) (by unfold pA sw; omega),
-        iscr_sw (by unfold pR sw; omega) (by unfold pR sw; omega), trivial⟩).mono le_rfl
-      (fun _ h => h)) ?_
+      ⟨⟨iscr_sw, Nat.zero_le _⟩,
+        iscr_sw,
+        iscr_sw, trivial⟩).weaken) ?_
   rintro c₃ hI₃ hA₃ hA₃' hc₃
   have v3 : c₃.nreg pJ = 0 ∧ c₃.nreg pA = c₀.nreg (sw 8) ∧ c₃.nreg pR = c₀.nreg (sw 11) ∧
       c₃.nreg ALLOC = c₂.nreg ALLOC ∧ c₃.nmem = c₂.nmem := by
@@ -236,8 +203,7 @@ theorem loopSpec_of {Aux : Polygon → Merge.Junction → NF → Config → Prop
       have : f j = qCost κq F c₀ J P N₁ N₂ L i j := rfl
       omega
     refine ⟨f j + 3, (IRS.seq (K₁ := f j) (K₂ := 3) (hqry sh Bs F X Ok hsh hBs hXl P W c₀ c J H
-      N₁ N₂ E L i j hB hI hj hlt hpA hpR (by rw [hpR]; omega) hrq) ?_).mono le_rfl
-      (fun _ h => h)⟩
+      N₁ N₂ E L i j hB hI hj hlt hpA hpR (by rw [hpR]; omega) hrq) ?_).weaken⟩
     rintro c' hI' hA' hA'' ⟨⟨r, q0, q1, q2, q3, hsee⟩, hmem, hreg, hAm⟩
     have kreg : ∀ r, sw 5000 ≤ r → r < sw 6000 → c'.nreg r = c.nreg r := hreg
     have cJ : c'.nreg pJ = j := (kreg pJ (by unfold pJ sw; omega) (by unfold pJ sw; omega)).trans hj
@@ -258,7 +224,7 @@ theorem loopSpec_of {Aux : Polygon → Merge.Junction → NF → Config → Prop
     refine ⟨⟨j + 1, by rw [e1, cJ], by omega, c9, by rw [e2, cA]; ring, by rw [e3, cR]; ring,
       by rw [hAc]; omega, R ++ [r], by simp [hRl], fun k hk => ?_, fun k hk => ?_⟩, ?_⟩
     · rw [e5]
-      simp only [List.length_append, List.length_singleton] at hk
+      simp [List.length_append] at hk
       rcases (show k < R.length ∨ k = R.length by omega) with hk' | hk'
       · rw [getD_snoc_lt hk']
         obtain ⟨b0, b1, b2, b3⟩ := hRat k hk'

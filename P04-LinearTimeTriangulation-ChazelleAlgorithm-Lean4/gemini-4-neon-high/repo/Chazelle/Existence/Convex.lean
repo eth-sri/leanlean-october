@@ -46,8 +46,7 @@ theorem lexLE_iff_toLex_le {p q : Point} : lexLE p q ↔ toLex p ≤ toLex q := 
 /-- A lexicographically smaller point has a smaller or equal abscissa. -/
 theorem fst_le_of_lexLE {p q : Point} (h : lexLE p q) : p.1 ≤ q.1 := by
   rcases h with h | ⟨h, -⟩
-  · exact h.le
-  · exact h.le
+  all_goals exact h.le
 
 /-- A lexicographically smaller point with the same abscissa has a smaller or equal ordinate. -/
 theorem snd_le_of_lexLE_of_fst_eq {p q : Point} (h : lexLE p q) (h1 : p.1 = q.1) : p.2 ≤ q.2 := by
@@ -79,8 +78,7 @@ theorem succ_zero_mod (P : Polygon) (hn : 2 ≤ P.n) : (0 + 1) % P.n = 1 :=
   Nat.mod_eq_of_lt (by omega)
 
 /-- The successor of vertex `n - 1` is vertex `0`. -/
-theorem succ_last_mod (P : Polygon) (hn : 1 ≤ P.n) : (P.n - 1 + 1) % P.n = 0 := by
-  rw [Nat.sub_add_cancel hn, Nat.mod_self]
+theorem succ_last_mod (P : Polygon) (hn : 1 ≤ P.n) : (P.n - 1 + 1) % P.n = 0 := by simp_all
 
 /-- The edge entering vertex `0` is edge `n - 1`. -/
 theorem prevIdx_zero (P : Polygon) (hn : 1 ≤ P.n) : prevIdx P 0 = P.n - 1 := by
@@ -103,7 +101,7 @@ theorem edges_at_zero_meet {P : Polygon} (hP : P.Simple) :
   have hn := simple_three_le hP
   intro p hp
   have hmem : p ∈ P.edge (P.n - 1) ∩ P.edge 0 := by
-    rw [edge_last P (by omega), edge_zero P (by omega)]; exact hp
+    rwa [edge_last P (by omega), edge_zero P (by omega)]
   rw [simple_edge_inter hP (by omega) (by omega) (by omega)] at hmem
   obtain ⟨h1, h2⟩ := hmem
   rw [succ_last_mod P (by omega)] at h1
@@ -146,12 +144,12 @@ theorem det_ne_zero_of_lexMin {P : Polygon} (hP : P.Simple)
   set u := P.vtx (P.n - 1)
   set v := P.vtx 0
   set w := P.vtx 1
-  have hu1 : v.1 ≤ u.1 := fst_le_of_lexLE hu
-  have hw1 : v.1 ≤ w.1 := fst_le_of_lexLE hw
+  have hu1 := fst_le_of_lexLE hu
+  have hw1 := fst_le_of_lexLE hw
   unfold det at h
   rcases hu1.lt_or_eq with hu1 | hu1 <;> rcases hw1.lt_or_eq with hw1 | hw1
   · -- both neighbours strictly to the right: the dot product is negative
-    have hb : 0 < w.1 - v.1 := sub_pos.2 hw1
+    have hb := sub_pos.2 hw1
     have hkey : (w.1 - v.1) * ((v.1 - u.1) * (w.1 - v.1) + (v.2 - u.2) * (w.2 - v.2)) =
         (v.1 - u.1) * ((w.1 - v.1) ^ 2 + (w.2 - v.2) ^ 2) := by
       linear_combination (-(w.2 - v.2)) * h
@@ -159,28 +157,20 @@ theorem det_ne_zero_of_lexMin {P : Polygon} (hP : P.Simple)
       mul_neg_of_neg_of_pos (by linarith) (by positivity)
     nlinarith [mul_pos hb hdir]
   · -- `w` on the vertical line through `v`, above it; `u` strictly to the right
-    have hw2 : v.2 ≤ w.2 := snd_le_of_lexLE_of_fst_eq hw hw1
-    have hw2' : v.2 < w.2 := by
-      rcases hw2.lt_or_eq with h' | h'
-      · exact h'
-      · exact absurd (point_ext hw1 h') hvb
-    have : (v.1 - u.1) * (w.2 - v.2) = 0 := by rw [hw1] at h ⊢; linear_combination h
+    have hw2 := snd_le_of_lexLE_of_fst_eq hw hw1
+    have hw2' : v.2 < w.2 := by grind
+    have : (v.1 - u.1) * (w.2 - v.2) = 0 := by grind
     rcases mul_eq_zero.1 this with h' | h'
-    · linarith
-    · linarith
+    all_goals linarith
   · -- `u` on the vertical line through `v`, above it; `w` strictly to the right
-    have hu2 : v.2 ≤ u.2 := snd_le_of_lexLE_of_fst_eq hu hu1
-    have hu2' : v.2 < u.2 := by
-      rcases hu2.lt_or_eq with h' | h'
-      · exact h'
-      · exact absurd (point_ext hu1 h').symm hav
-    have : (w.1 - v.1) * (v.2 - u.2) = 0 := by rw [← hu1] at h; linear_combination -h
+    have hu2 := snd_le_of_lexLE_of_fst_eq hu hu1
+    have hu2' : v.2 < u.2 := by grind
+    have : (w.1 - v.1) * (v.2 - u.2) = 0 := by simp_all
     rcases mul_eq_zero.1 this with h' | h'
-    · linarith
-    · linarith
+    all_goals linarith
   · -- all three on a vertical line
-    have hu2 : v.2 ≤ u.2 := snd_le_of_lexLE_of_fst_eq hu hu1
-    have hw2 : v.2 ≤ w.2 := snd_le_of_lexLE_of_fst_eq hw hw1
+    have hu2 := snd_le_of_lexLE_of_fst_eq hu hu1
+    have hw2 := snd_le_of_lexLE_of_fst_eq hw hw1
     rw [hu1] at hdir
     rw [← hw1] at hdir
     nlinarith [mul_nonneg (sub_nonneg.2 hu2) (sub_nonneg.2 hw2)]
@@ -193,10 +183,10 @@ theorem boundary_near_vtx {P : Polygon} (hP : P.Simple) {i : ℕ} (hi : i < P.n)
     ∃ r > 0, ∀ x ∈ ball (P.vtx i) r, x ∈ P.boundary →
       x ∈ Chazelle.segment (P.vtx (prevIdx P i)) (P.vtx i) ∨
         x ∈ Chazelle.segment (P.vtx i) (P.vtx ((i + 1) % P.n)) := by
-  set j := prevIdx P i with hj
+  set j := prevIdx P i
   have hother : ∀ k ∈ ((Finset.range P.n).erase i).erase j, P.vtx i ∉ P.edge k := by
     intro k hk hmem
-    simp only [Finset.mem_erase, Finset.mem_range] at hk
+    simp [Finset.mem_erase, Finset.mem_range] at hk
     rcases (simple_vtx_mem_edge_iff hP hi hk.2.2).1 hmem with h | h
     · exact hk.2.1 h
     · exact hk.1 h
@@ -208,9 +198,8 @@ theorem boundary_near_vtx {P : Polygon} (hP : P.Simple) {i : ℕ} (hi : i < P.n)
   · by_cases hkj : k = j
     · subst hkj
       left
-      rw [← edge_prevIdx P hi]
-      exact hxk
-    · exact absurd hxk (hball x hx k (by simp [Finset.mem_erase, hki, hkj, hk]))
+      rwa [← edge_prevIdx P hi]
+    · simp_all
 
 /-! ### The convex sector at the smallest vertex is interior -/
 
@@ -273,12 +262,12 @@ theorem sector_subset_interior {P : Polygon} (hP : P.Simple)
     unfold det; rw [hu1, hw1]; ring
   have hqfst : ∀ ε : ℝ, 0 < ε → (v + ε • ((v - u) - (w - v))).1 < v.1 := by
     intro ε hε
-    simp only [add_fst, smul_fst, sub_fst]
+    simp
     nlinarith
   have htq : Tendsto (fun ε : ℝ => v + ε • ((v - u) - (w - v))) (𝓝[>] 0) (𝓝 v) := by
     have hc : Continuous fun ε : ℝ => v + ε • ((v - u) - (w - v)) := by fun_prop
     have := hc.tendsto 0
-    simp only [zero_smul, add_zero] at this
+    simp [zero_smul, add_zero] at this
     exact this.mono_left nhdsWithin_le_nhds
   obtain ⟨ε, hεb, hε0⟩ :=
     ((htq.eventually (isOpen_ball.mem_nhds (mem_ball_self hr))).and self_mem_nhdsWithin).exists

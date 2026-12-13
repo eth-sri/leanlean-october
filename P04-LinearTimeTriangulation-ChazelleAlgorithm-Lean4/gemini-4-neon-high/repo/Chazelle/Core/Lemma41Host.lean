@@ -30,7 +30,7 @@ theorem hostRegular_whole {n : ℕ} (hn : 1 ≤ n) : HostRegular n (Host.whole n
 /-- The whole host is well formed. -/
 theorem hostWF_whole {n : ℕ} (hn : 1 ≤ n) : HostWF n (Host.whole n) := by
   intro it hit
-  simp only [Host.whole, List.mem_singleton] at hit
+  simp [Host.whole] at hit
   subst hit
   exact ⟨hn, by omega⟩
 
@@ -42,7 +42,7 @@ theorem poly_whole (Q : Polygon) (hQ : 1 ≤ Q.n) : (Host.whole Q.n).poly Q = Q 
     simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil, List.map_map, zero_add]
     congr 1
     have hn : (⟨l⟩ : Polygon).n = l.length := rfl
-    have hQ' : 1 ≤ l.length := hQ
+    have hQ' := hQ
     rw [hn]
     apply List.ext_getElem
     · simp; omega

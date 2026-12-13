@@ -42,26 +42,24 @@ def bwdIdx (m S b : ℕ) : ℕ := (2 * m - 1 - b + 2 * m - S) % (2 * m)
 theorem fwdIdx_spec {b : ℕ} (hb : b < C.m) :
     fwdIdx C.m (tS C) b < 2 * C.m ∧ C.sideIdx C.sideBeta (fwdIdx C.m (tS C) b) = b ∧
       C.sideIdx C.sideBeta (fwdIdx C.m (tS C) b + 1) = b + 1 := by
-  have hm := C.two_m_pos
   have hS := C.sideS_lt C.sideBeta
   have hmod : (C.sideS C.sideBeta + fwdIdx C.m (tS C) b) % (2 * C.m) = b := by
     unfold fwdIdx tS
     rw [Nat.add_mod_mod, show C.sideS C.sideBeta + (b + 2 * C.m - C.sideS C.sideBeta) =
       b + 2 * C.m by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
-  refine ⟨Nat.mod_lt _ hm, ?_, ?_⟩
+  refine ⟨Nat.mod_lt _ C.two_m_pos, ?_, ?_⟩
   · rw [Chain.sideIdx_eq, hmod]; unfold Chain.sideE; rw [ite_eq_left (by omega)]
   · rw [Chain.sideIdx_succ, hmod]; unfold Chain.sideE; rw [ite_eq_left (by omega)]
 
 theorem bwdIdx_spec {b : ℕ} (hb : b < C.m) :
     bwdIdx C.m (tS C) b < 2 * C.m ∧ C.sideIdx C.sideBeta (bwdIdx C.m (tS C) b) = b + 1 ∧
       C.sideIdx C.sideBeta (bwdIdx C.m (tS C) b + 1) = b := by
-  have hm := C.two_m_pos
   have hS := C.sideS_lt C.sideBeta
   have hmod : (C.sideS C.sideBeta + bwdIdx C.m (tS C) b) % (2 * C.m) = 2 * C.m - 1 - b := by
     unfold bwdIdx tS
     rw [Nat.add_mod_mod, show C.sideS C.sideBeta + (2 * C.m - 1 - b + 2 * C.m - C.sideS C.sideBeta)
       = (2 * C.m - 1 - b) + 2 * C.m by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
-  refine ⟨Nat.mod_lt _ hm, ?_, ?_⟩
+  refine ⟨Nat.mod_lt _ C.two_m_pos, ?_, ?_⟩
   · rw [Chain.sideIdx_eq, hmod]; unfold Chain.sideE; split_ifs <;> omega
   · rw [Chain.sideIdx_succ, hmod]; unfold Chain.sideE; split_ifs <;> omega
 
@@ -83,8 +81,6 @@ theorem param_hgt {x : WPos} {h : ℕ} (hx : x.hgt = h + 1)
   unfold Model.param; rw [hx]; simp only; rw [ite_eq_right hne]
 
 theorem xAt_comm {u w : Point} (h : u.2 ≠ w.2) (y : ℝ) : xAt w u y = xAt u w y := by
-  have h1 : w.2 - u.2 ≠ 0 := sub_ne_zero.2 h.symm
-  have h2 : u.2 - w.2 ≠ 0 := sub_ne_zero.2 h
   unfold xAt; field_simp; ring
 
 /-- **Attachment at a point inside a walk edge**: if the walk edge `p` straddles the height `y`
@@ -100,13 +96,13 @@ theorem attach_on_edge {p : ℕ} (hp : p < (chainModel C).W.n) {k : ℕ} {σ : �
     (chainModel C).pos C.P ⟨p, C.edgeIdx k + 1⟩ = C.chordEnd k σ ∧
       SideAttach (chainModel C).W (C.chordSet k σ) p
         ((chainModel C).param C.P ⟨p, C.edgeIdx k + 1⟩) := by
-  set u := (chainModel C).wa p with hu
-  set w := (chainModel C).wb p with hw
+  set u := (chainModel C).wa p
+  set w := (chainModel C).wb p
   have hvk : C.P.vtx (C.edgeIdx k) = C.vertex k := rfl
   have hpar : (chainModel C).param C.P ⟨p, C.edgeIdx k + 1⟩ =
       ((C.vertex k).2 - u.2) / (w.2 - u.2) := by
     rw [param_hgt (x := ⟨p, C.edgeIdx k + 1⟩) rfl hne, hvk]
-  have hd : w.2 - u.2 ≠ 0 := sub_ne_zero.2 hne.symm
+  have hd := sub_ne_zero.2 hne.symm
   set t := ((C.vertex k).2 - u.2) / (w.2 - u.2) with ht
   have ht01 : 0 < t ∧ t < 1 := by
     rcases lt_or_gt_of_ne hne with hlt | hgt
@@ -118,19 +114,17 @@ theorem attach_on_edge {p : ℕ} (hp : p < (chainModel C).W.n) {k : ℕ} {σ : �
   have hlerp : Geometry.lerp u w t = C.chordEnd k σ := by
     rw [hend]
     ext
-    · simp only [Geometry.lerp_fst]; unfold xAt; rw [ht]; ring
-    · simp only [Geometry.lerp_snd]; rw [ht]; field_simp; ring
+    · simp [Geometry.lerp_fst]; unfold xAt; rw [ht]; ring
+    · simp [Geometry.lerp_snd]; rw [ht]; field_simp; ring
   have hpos : (chainModel C).pos C.P ⟨p, C.edgeIdx k + 1⟩ = C.chordEnd k σ := by
-    unfold Model.pos; rw [hpar]; exact hlerp
+    unfold Model.pos; rwa [hpar]
   refine ⟨hpos, ?_⟩
   rw [hpar]
-  have hspt : sidePt (chainModel C).W p t = C.chordEnd k σ := hlerp
   have hl : sideLeft (chainModel C).W p t (C.vertex k) := by
-    rw [Chain.sideLeft_edge (fun e => hne (congrArg Prod.snd e)) ⟨ht01.1, ht01.2⟩]; exact hdet
-  have := Chain.sideAttach_of_left hp ht01.1.le ht01.2 hspt hl
+    rwa [Chain.sideLeft_edge (fun e => hne (congrArg Prod.snd e)) ⟨ht01.1, ht01.2⟩]
+  have := Chain.sideAttach_of_left hp ht01.1.le ht01.2 hlerp hl
   unfold Chain.chordSet
-  rw [Geometry.segment_comm]
-  exact this
+  rwa [Geometry.segment_comm]
 
 /-! ## The far walk edge -/
 
@@ -144,7 +138,7 @@ noncomputable def farEdge (C : Chain) (k : ℕ) (σ : ℝ) : ℕ := by
 
 theorem det_zero_on_line {u w v : Point} (h : u.2 ≠ w.2) (hd : det u w v = 0) :
     v.1 = xAt u w v.2 := by
-  have hne : w.2 - u.2 ≠ 0 := sub_ne_zero.2 h.symm
+  have hne := sub_ne_zero.2 h.symm
   unfold det at hd
   unfold xAt
   field_simp
@@ -167,13 +161,12 @@ theorem far_attach (hDH : DistinctHeights C.P) {k : ℕ} (hk : k ≤ C.m) {σ : 
   rcases hsc : scan C k σ C.m with _ | b
   · have hend := hnone hsc
     have hfe : farEdge C k σ = if σ = 1 then 3 else 1 := by
-      unfold farEdge; simp only [hsc]
+      unfold farEdge; simp [hsc]
     rcases hσ with rfl | rfl
     · rw [hfe, ite_eq_left rfl]
       have e3 : (chainModel C).wa 3 = (C.radius, -C.radius) := rfl
-      have e4 : (chainModel C).wb 3 = (C.radius, C.radius) := by
-        rw [wb_eq, hn, Nat.mod_eq_of_lt (by omega)]; rfl
-      refine ⟨by omega, attach_on_edge (by omega) (by rw [e3, e4]; intro h; simp at h; linarith)
+      have e4 : (chainModel C).wb 3 = (C.radius, C.radius) := by rfl
+      refine ⟨by omega, attach_on_edge (by omega) (by grind)
         (by rw [e3, e4, min_eq_left (by linarith)]; linarith)
         (by rw [e3, e4, max_eq_right (by linarith)]; linarith)
         (by rw [e3, e4]; unfold det; simp only; nlinarith) ?_⟩
@@ -182,9 +175,8 @@ theorem far_attach (hDH : DistinctHeights C.P) {k : ℕ} (hk : k ≤ C.m) {σ : 
       · rfl
     · rw [hfe, ite_eq_right (by norm_num)]
       have e1 : (chainModel C).wa 1 = (-C.radius, C.radius) := rfl
-      have e2 : (chainModel C).wb 1 = (-C.radius, -C.radius) := by
-        rw [wb_eq, hn, Nat.mod_eq_of_lt (by omega)]; rfl
-      refine ⟨by omega, attach_on_edge (by omega) (by rw [e1, e2]; intro h; simp at h; linarith)
+      have e2 : (chainModel C).wb 1 = (-C.radius, -C.radius) := by rfl
+      refine ⟨by omega, attach_on_edge (by omega) (by grind)
         (by rw [e1, e2, min_eq_right (by linarith)]; linarith)
         (by rw [e1, e2, max_eq_left (by linarith)]; linarith)
         (by rw [e1, e2]; unfold det; simp only; nlinarith) ?_⟩
@@ -197,8 +189,7 @@ theorem far_attach (hDH : DistinctHeights C.P) {k : ℕ} (hk : k ≤ C.m) {σ : 
     have hstr : min (C.vertex b).2 (C.vertex (b + 1)).2 < (C.vertex k).2 ∧
         (C.vertex k).2 < max (C.vertex b).2 (C.vertex (b + 1)).2 := by
       rcases hs with ⟨h1, h2⟩ | ⟨h1, h2⟩
-      · exact ⟨(min_le_left _ _).trans_lt h1, h2.trans_le (le_max_right _ _)⟩
-      · exact ⟨(min_le_right _ _).trans_lt h1, h2.trans_le (le_max_left _ _)⟩
+      all_goals simp_all
     by_cases hd : 0 < det (C.vertex b) (C.vertex (b + 1)) (C.vertex k)
     · have hfe : farEdge C k σ = fwdIdx C.m (tS C) b + 6 := by
         unfold farEdge; simp only [hsc]; rw [ite_eq_left hd]

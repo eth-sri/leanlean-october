@@ -63,7 +63,7 @@ theorem card_mul_le_of_granular_deg (hG : G.IsTree) (Δ : ℕ) (hdeg : ∀ v, G.
     rw [card_eq_sum_ones, sum_mul, one_mul]
     apply sum_le_sum
     intro d hd
-    have hdL : G.degree d.fst ≤ 2 := (mem_filter.1 (mem_filter.1 hd).2).2
+    have hdL : G.degree d.fst ≤ 2 := by simp_all
     exact hgran d.fst d.snd d.adj (Or.inl (by omega))
   have h3 : ∑ d ∈ DL, w d.fst ≤ 2 * ∑ v, w v := by
     rw [hDL, Chazelle.Chain.sum_dart_fst_filter G L w, mul_sum]
@@ -78,10 +78,7 @@ theorem card_mul_le_of_granular_deg (hG : G.IsTree) (Δ : ℕ) (hdeg : ∀ v, G.
       _ = Δ * ∑ v, w v := by rw [mul_sum]
   have h5 : ∑ d ∈ DL, (w d.fst + w d.snd) = ∑ d ∈ DL, w d.fst + ∑ d ∈ DL, w d.snd :=
     sum_add_distrib
-  calc (Fintype.card V - 1) * γ ≤ 2 * #DL * γ := Nat.mul_le_mul_right _ h1
-    _ = 2 * (#DL * γ) := by ring
-    _ ≤ 2 * (2 * ∑ v, w v + Δ * ∑ v, w v) := by omega
-    _ = 2 * (Δ + 2) * ∑ v, w v := by ring
+  nlinarith
 
 end Counting
 
@@ -93,10 +90,7 @@ theorem cyc_same {l r y z A B : ℝ} (hy : sideInArc l r y) (hz : sideInArc l r 
     sideInArc A B y ↔ sideInArc A B z := by
   have := lt_or_gt_of_ne hAB
   unfold sideInArc at *
-  split_ifs at * <;> constructor <;> intro h <;> cyc_close
-
-/-- If a position `p + t` is inside an interval and `p` is not, the interval starts in
-`[p, p + t)`. -/
+  grind
 theorem cyc_floor {a b p t : ℝ} (h : sideInArc a b (p + t)) (hp : ¬ sideInArc a b p)
     (ht : 0 < t) : p ≤ a ∧ a < p + t := by
   unfold sideInArc at *
@@ -110,7 +104,7 @@ theorem cyc_open {a b x : ℝ} (h : sideInArc a b x) :
   · filter_upwards [self_mem_nhdsWithin, Ioo_mem_nhdsGT (show (0 : ℝ) < b - x by linarith [h.2])]
       with ε hε hε'
     have : (0 : ℝ) < ε := hε
-    exact ⟨by linarith [h.1], by linarith [hε'.2]⟩
+    grind
   · rcases h with h | h
     · filter_upwards [self_mem_nhdsWithin] with ε hε
       have : (0 : ℝ) < ε := hε
@@ -126,75 +120,33 @@ theorem exists_gap {K : Set ℝ} (hK : K.Finite) {k₁ k₂ : ℝ} (hk₁ : k₁
   have hKne : K.Nonempty := ⟨k₁, hk₁⟩
   obtain ⟨m₀, hm₀, hmin⟩ := Set.exists_min_image K id hK hKne
   obtain ⟨M₀, hM₀, hmax⟩ := Set.exists_max_image K id hK hKne
-  simp only [id] at hmin hmax
-  have hmM : m₀ < M₀ := by
-    rcases lt_or_gt_of_ne hk with h | h
-    · linarith [hmin k₁ hk₁, hmax k₂ hk₂]
-    · linarith [hmin k₂ hk₂, hmax k₁ hk₁]
-  -- the successor of `x`
+  simp [id] at hmin hmax
+  have hmM : m₀ < M₀ := by grind
   obtain ⟨r, hr, hrx, hrmin⟩ : ∃ r ∈ K, (x < r ∨ (∀ k ∈ K, k < x) ∧ r = m₀) ∧
       ∀ k ∈ K, x < k → (x < r ∧ r ≤ k) := by
     by_cases hA : ∃ k ∈ K, x < k
     · obtain ⟨r, ⟨hr, hxr⟩, hrm⟩ := Set.exists_min_image {k | k ∈ K ∧ x < k} id
         (hK.subset fun k hk => hk.1) (by obtain ⟨k, hk, hxk⟩ := hA; exact ⟨k, hk, hxk⟩)
       exact ⟨r, hr, Or.inl hxr, fun k hk hxk => ⟨hxr, hrm k ⟨hk, hxk⟩⟩⟩
-    · push Not at hA
-      refine ⟨m₀, hm₀, Or.inr ⟨fun k hk => lt_of_le_of_ne (hA k hk) (fun h => hx (h ▸ hk)),
-        rfl⟩, fun k hk hxk => absurd (hA k hk) (not_le.2 hxk)⟩
-  -- the predecessor of `x`
+    · grind
   obtain ⟨l, hl, hlx, hlmax⟩ : ∃ l ∈ K, (l < x ∨ (∀ k ∈ K, x < k) ∧ l = M₀) ∧
       ∀ k ∈ K, k < x → (l < x ∧ k ≤ l) := by
     by_cases hB : ∃ k ∈ K, k < x
     · obtain ⟨l, ⟨hl, hlx⟩, hlm⟩ := Set.exists_max_image {k | k ∈ K ∧ k < x} id
         (hK.subset fun k hk => hk.1) (by obtain ⟨k, hk, hkx⟩ := hB; exact ⟨k, hk, hkx⟩)
       exact ⟨l, hl, Or.inl hlx, fun k hk hkx => ⟨hlx, hlm k ⟨hk, hkx⟩⟩⟩
-    · push Not at hB
-      refine ⟨M₀, hM₀, Or.inr ⟨fun k hk => lt_of_le_of_ne (hB k hk) (fun h => hx (h ▸ hk)),
-        rfl⟩, fun k hk hkx => absurd (hB k hk) (not_le.2 hkx)⟩
+    · grind
   have hxK : ∀ k ∈ K, k ≠ x := fun k hk h => hx (h ▸ hk)
   refine ⟨l, hl, r, hr, ?_, ?_, fun k hk => ?_⟩
   · rcases hrx with h1 | ⟨h1, rfl⟩ <;> rcases hlx with h2 | ⟨h2, rfl⟩
-    · exact ne_of_lt (h2.trans h1)
-    · have := (hrmin m₀ hm₀ (h2 m₀ hm₀)).2
-      exact ne_of_gt (lt_of_le_of_lt this hmM)
-    · have := (hlmax M₀ hM₀ (h1 M₀ hM₀)).2
-      exact ne_of_gt (lt_of_lt_of_le hmM this)
-    · exact absurd (h1 k₁ hk₁) (not_lt.2 (le_of_lt (h2 k₁ hk₁)))
+    · linarith
+    · grind
+    · grind
+    · linarith
   · unfold sideInArc
-    rcases hrx with h1 | ⟨h1, rfl⟩ <;> rcases hlx with h2 | ⟨h2, rfl⟩
-    · split_ifs with h
-      · exact ⟨h2, h1⟩
-      · exact Or.inr h1
-    · split_ifs with h
-      · have := hmax r hr; linarith
-      · exact Or.inr h1
-    · split_ifs with h
-      · have := hmin l hl; linarith
-      · exact Or.inl h2
-    · exact absurd (h1 k₁ hk₁) (not_lt.2 (le_of_lt (h2 k₁ hk₁)))
+    grind
   · have hkx := hxK k hk
-    unfold sideInArc
-    rcases lt_or_gt_of_ne hkx with hkx | hkx
-    · obtain ⟨-, hkl⟩ := hlmax k hk hkx
-      split_ifs with hlr
-      · rintro ⟨h1, -⟩; linarith
-      · rintro (h1 | h1)
-        · linarith
-        · rcases hrx with h2 | ⟨h2, rfl⟩
-          · rcases hlx with h3 | ⟨h3, rfl⟩
-            · exact hlr (h3.trans h2)
-            · linarith [h3 k hk]
-          · linarith [hmin k hk]
-    · obtain ⟨-, hrk⟩ := hrmin k hk hkx
-      split_ifs with hlr
-      · rintro ⟨-, h1⟩; linarith
-      · rintro (h1 | h1)
-        · rcases hlx with h3 | ⟨h3, rfl⟩
-          · rcases hrx with h2 | ⟨h2, rfl⟩
-            · exact hlr (h3.trans h2)
-            · linarith [h2 k hk]
-          · linarith [hmax k hk]
-        · linarith
+    grind [sideInArc]
 
 namespace WalkAx
 
@@ -214,7 +166,7 @@ theorem two_cuts (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm) (hne :
   obtain ⟨c, hc⟩ := hne
   obtain ⟨a, b, hab, -, -, -, ⟨⟨pa, ta, hA, hAa⟩, -⟩, ⟨⟨pb, tb, hB, hBb⟩, -⟩⟩ := hM.ends c (hF hc)
   exact ⟨pa + ta, pb + tb, ⟨c, hc, pa, ta, hA, rfl⟩, ⟨c, hc, pb, tb, hB, rfl⟩,
-    key_ne_of_pt_ne hA hB (by rw [hAa, hBb]; exact hab)⟩
+    key_ne_of_pt_ne hA hB (by grind)⟩
 
 /-- Positions just after a key `p + t` of `[0, n)` are inside the walk edge `p`. -/
 theorem exists_pos_after {t : ℝ} (ht : 0 ≤ t) (ht1 : t < 1) :
@@ -222,7 +174,7 @@ theorem exists_pos_after {t : ℝ} (ht : 0 ≤ t) (ht1 : t < 1) :
   filter_upwards [self_mem_nhdsWithin, Ioo_mem_nhdsGT (show (0 : ℝ) < 1 - t by linarith)]
     with ε hε hε'
   have : (0 : ℝ) < ε := hε
-  exact ⟨by linarith, by linarith [hε'.2]⟩
+  grind
 
 /-- The keys just after the start of an interval are inside it. -/
 theorem eventually_after_start {l r : ℝ} (_hlr : l ≠ r) :
@@ -232,7 +184,7 @@ theorem eventually_after_start {l r : ℝ} (_hlr : l ≠ r) :
   · filter_upwards [self_mem_nhdsWithin, Ioo_mem_nhdsGT (show (0 : ℝ) < r - l by linarith)]
       with ε hε hε'
     have : (0 : ℝ) < ε := hε
-    exact ⟨by linarith, by linarith [hε'.2]⟩
+    grind
   · filter_upwards [self_mem_nhdsWithin] with ε hε
     have : (0 : ℝ) < ε := hε
     left; linarith
@@ -247,7 +199,7 @@ theorem arc_of_gap (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm) (hfi
   -- a position just after `l`
   obtain ⟨ε, hε1, hε2⟩ := ((exists_pos_after hA₁.2.1 hA₁.2.2.1).and
     (eventually_after_start hlr)).exists
-  have hy : sideInArc l r (p₁ + (t₁ + ε)) := by rw [← add_assoc, ← hl₁]; exact hε2
+  have hy : sideInArc l r (p₁ + (t₁ + ε)) := by grind
   obtain ⟨X, hX, hfX⟩ := hM.exists_faces_of_not_cut hF hfin hA₁.1 hε1 (hfree _ hy)
   refine ⟨X, hX, (cut_bounds ⟨c₁, hc₁, p₁, t₁, hA₁, hl₁⟩).1,
     (cut_bounds ⟨c₁, hc₁, p₁, t₁, hA₁, hl₁⟩).2, (cut_bounds hr).1, (cut_bounds hr).2,
@@ -261,7 +213,7 @@ theorem arc_of_gap (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm) (hfi
     have hsame := cyc_same hy hin (hfree _ · ⟨c, hc, pa, ta, hA, rfl⟩)
       (hfree _ · ⟨c, hc, pb, tb, hB, rfl⟩) (key_ne_of_pt_ne hA hB hAB)
     exact (iff_not_self (hiff.trans (not_congr hsame.symm))).elim
-  rw [heq]; exact hfU
+  rwa [heq]
 
 /-- **The arc around a non-cut key**: a non-cut key of `[0, n)` of a nonempty family lies inside
 an arc of some region. -/
@@ -271,7 +223,7 @@ theorem arc_around (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm) (hfi
   obtain ⟨k₁, k₂, h₁, h₂, hk⟩ := hM.two_cuts hF hne
   obtain ⟨l, hl, r, hr, hlr, hxin, hno⟩ := exists_gap (hM.finite_cuts hF hfin) h₁ h₂ hk hx
   obtain ⟨X, hX, harc⟩ := hM.arc_of_gap hF hfin hl hr hlr (fun k hk hc => hno k hc hk)
-  exact ⟨X, hX, l, r, harc, hxin⟩
+  grind
 
 /-! ## Weights by walk vertices -/
 
@@ -322,7 +274,7 @@ theorem merged_regions {F : Set (Set Point)} (hsys : ChordSystem M.D F) {c : Set
     (hXW : X ⊆ W) : X = U ∨ X = V := by
   have hS : F \ {c} ⊆ F := fun d hd => hd.1
   have hcS : c ∉ F \ {c} := fun h => h.2 rfl
-  have hins : insert c (F \ {c}) = F := insert_sdiff_singleton.trans (insert_eq_of_mem hc)
+  have hins := insert_sdiff_singleton.trans (insert_eq_of_mem hc)
   obtain ⟨R, hR, hcR, R₁, R₂, hne, hunion, hR₁, hR₂, heq⟩ := hsys.regionsIn_insert hS hc hcS
   have htouch := hsys.touches_iff_of_split hS hc hcS hR hcR hunion hR₁ hR₂ heq
   rw [hins] at htouch heq
@@ -334,7 +286,6 @@ theorem merged_regions {F : Set (Set Point)} (hsys : ChordSystem M.D F) {c : Set
   have hR₂R : R₂ ⊆ R := fun p hp => by
     have : p ∈ R₁ ∪ R₂ := Or.inr hp
     rw [hunion] at this; exact this.1
-  have hUR : U ⊆ R := by rcases hU12 with rfl | rfl <;> assumption
   have hX' : X ∈ regionsIn M.D F := hX
   rw [heq] at hX'
   rcases hX' with ⟨hXS, hXR⟩ | hX12
@@ -345,20 +296,11 @@ theorem merged_regions {F : Set (Set Point)} (hsys : ChordSystem M.D F) {c : Set
       · exact h
       · exact absurd (h.le_bot ⟨hx, hXW hx⟩) (fun h => h)
     obtain ⟨u, hu⟩ := Chazelle.Chain.regionsIn_nonempty hU
-    have huX : u ∈ X := hXeqW ▸ hUW hu
     rcases Chazelle.Chain.regionsIn_eq_or_disjoint hXS hR with h | h
     · exact hXR h
-    · exact h.le_bot ⟨huX, hUR hu⟩
-  · simp only [mem_insert_iff, mem_singleton_iff] at hX12
-    rcases hU12 with rfl | rfl <;> rcases hV12 with rfl | rfl
-    · exact absurd rfl hUV
-    · rcases hX12 with rfl | rfl
-      · exact Or.inl rfl
-      · exact Or.inr rfl
-    · rcases hX12 with rfl | rfl
-      · exact Or.inr rfl
-      · exact Or.inl rfl
-    · exact absurd rfl hUV
+    · grind
+  · simp [mem_insert_iff, mem_singleton_iff] at hX12
+    grind
 
 /-- The walk vertices at which a chord is attached. -/
 def chordVerts (M : Model) (c : Set Point) : Set ℕ := {p | p < M.W.n ∧ SideAttach M.W c p 0}
@@ -399,7 +341,7 @@ theorem merged_vertices (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm)
       rw [Chazelle.Chain.regionsIn_eq_component hW hδW]
       exact (Chazelle.Chain.regionsIn_isPreconnected hX).subset_connectedComponentIn hδX hXf
     rcases merged_regions hsys hc hU hV hUV hcU hcV hW hUW hX hXW with rfl | rfl
-    · exact Or.inl (Or.inr hpX)
+    · simp_all
     · exact Or.inr hpX
 
 /-- **The weight of a merged region** is at most the arc vertices of the two merged regions plus
@@ -434,12 +376,12 @@ theorem chord_from (hM : WalkAx M) {c : Set Point} (hc : c ∈ M.Adm) {p : ℕ} 
       (∀ s ∈ Ioo (0 : ℝ) 1, lerp (sidePt M.W p t) e' s ∈ M.D) ∧ e' ∉ M.D := by
   obtain ⟨a, b, hab, hcab, hy, hopen, ⟨⟨pa, ta, hAa, hAa'⟩, -⟩, ⟨⟨pb, tb, hBb, hBb'⟩, -⟩⟩ :=
     hM.ends c hc
-  have haD : a ∉ M.D := hAa' ▸ hM.trace pa hAa.1 ta hAa.2.1 hAa.2.2.1.le
-  have hbD : b ∉ M.D := hBb' ▸ hM.trace pb hBb.1 tb hBb.2.1 hBb.2.2.1.le
+  have haD := hAa' ▸ hM.trace pa hAa.1 ta hAa.2.1 hAa.2.2.1.le
+  have hbD := hBb' ▸ hM.trace pb hBb.1 tb hBb.2.1 hBb.2.2.1.le
   have hA' := hA
   rw [hcab] at hA'
   rcases hM.attach_endpoint hopen hA' with h | h
-  · rw [h]; exact ⟨b, hcab, hab.symm, hy.symm, hopen, hbD⟩
+  · grind
   · rw [h]
     exact ⟨a, hcab.trans (Geometry.segment_comm _ _), hab, hy, open_rev hopen, haD⟩
 
@@ -469,13 +411,11 @@ theorem ncard_chords_at_le (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.A
       False := by
     intro f f' hop hD hf hf' hbtw
     apply hD
-    have hfe : f.1 - (sidePt M.W p 0).1 ≠ 0 := by
-      rcases hbtw with h | h <;> intro h' <;> linarith [h.1, h.2]
+    have hfe : f.1 - (sidePt M.W p 0).1 ≠ 0 := by grind
     have e1 : f' = lerp (sidePt M.W p 0) f ((f'.1 - (sidePt M.W p 0).1) /
         (f.1 - (sidePt M.W p 0).1)) := by
       apply point_ext
-      · simp only [lerp_fst]; field_simp; ring
-      · simp only [lerp_snd]; rw [hf, hf']; ring
+      all_goals simp_all
     rw [e1]
     apply hop
     rcases hbtw with ⟨h1, h2⟩ | ⟨h1, h2⟩
@@ -537,9 +477,9 @@ theorem sum_arcVerts_le {F : Set (Set Point)} (R : Finset (Set Point))
     intro U hU U' hU' hne
     rw [Function.onFun, Finset.disjoint_left]
     intro p hp hp'
-    simp only [A, mem_filter] at hp hp'
+    simp [A, mem_filter] at hp hp'
     exact hne (arcVerts_disjoint (hR U hU) (hR U' hU') hp.2 hp'.2)
-  calc ∑ U ∈ R, (arcVerts M F U).ncard = ∑ U ∈ R, (A U).card := by simp only [hA]
+  calc ∑ U ∈ R, (arcVerts M F U).ncard = ∑ U ∈ R, (A U).card := by simp [hA]
     _ = (R.biUnion A).card := (card_biUnion hdisj).symm
     _ ≤ (Finset.range M.W.n).card := card_le_card fun p hp => by
         obtain ⟨U, -, hpU⟩ := mem_biUnion.1 hp
@@ -563,8 +503,8 @@ theorem sum_exitVerts_le (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm
   -- the regions with an exit chord attached at `p`
   have hp4 : ∀ p, (R.filter fun U => p ∈ exitVerts M F U).card ≤ 4 := by
     intro p
-    set Cp := {c | c ∈ F ∧ SideAttach M.W c p 0} with hCp
-    have hCp2 : Cp.ncard ≤ 2 := hM.ncard_chords_at_le hF hfin p
+    set Cp := {c | c ∈ F ∧ SideAttach M.W c p 0}
+    have hCp2 := hM.ncard_chords_at_le hF hfin p
     have hCpf : Cp.Finite := hfin.subset fun c hc => hc.1
     -- the two regions touched by each chord
     have htwo : ∀ c ∈ F, ∃ R₁ R₂ : Set Point,
@@ -577,7 +517,7 @@ theorem sum_exitVerts_le (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm
     have hsub : ((R.filter fun U => p ∈ exitVerts M F U : Finset (Set Point)) : Set (Set Point))
         ⊆ g '' (Cp ×ˢ Set.univ) := by
       intro U hU
-      simp only [coe_filter, Set.mem_ofPred_eq] at hU
+      simp [coe_filter, Set.mem_ofPred_eq] at hU
       obtain ⟨hUR, -, c, hc, hcU, hA⟩ := hU
       rcases hr c hc U (hR U hUR) hcU with h | h
       · exact ⟨(c, true), ⟨⟨hc, hA⟩, mem_univ _⟩, by simp [g, h]⟩
@@ -589,15 +529,15 @@ theorem sum_exitVerts_le (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm
           ncard_le_ncard hsub ((hCpf.prod Set.finite_univ).image _)
       _ ≤ (Cp ×ˢ (Set.univ : Set Bool)).ncard := ncard_image_le (hCpf.prod Set.finite_univ)
       _ = Cp.ncard * (Set.univ : Set Bool).ncard := ncard_prod
-      _ ≤ 2 * 2 := Nat.mul_le_mul hCp2 (by rw [ncard_univ, Nat.card_eq_fintype_card]; rfl)
+      _ ≤ 2 * 2 := Nat.mul_le_mul hCp2 (by simp)
       _ = 4 := rfl
   calc ∑ U ∈ R, (exitVerts M F U).ncard
       = ∑ U ∈ R, ∑ p ∈ Finset.range M.W.n, if p ∈ exitVerts M F U then 1 else 0 := by
-        simp only [hZ]
+        simp [hZ]
     _ = ∑ p ∈ Finset.range M.W.n, ∑ U ∈ R, if p ∈ exitVerts M F U then 1 else 0 :=
         Finset.sum_comm
     _ = ∑ p ∈ Finset.range M.W.n, (R.filter fun U => p ∈ exitVerts M F U).card := by
-        simp only [Finset.sum_boole, Nat.cast_id]
+        simp [Finset.sum_boole, Nat.cast_id]
     _ ≤ ∑ p ∈ Finset.range M.W.n, 4 := sum_le_sum fun p _ => hp4 p
     _ = 4 * M.W.n := by rw [sum_const, card_range, smul_eq_mul, mul_comm]
 
@@ -660,24 +600,23 @@ theorem lemma23_walk (hM : WalkAx M) {F : Set (Set Point)} (hF : F ⊆ M.Adm) (h
         (Chazelle.Chain.freeIn_anti M.D (fun d hd => hd.1))
     set W' := connectedComponentIn (freeIn M.D (F \ {c})) x₀ with hW'
     have hW'r : W' ∈ M.regions (F \ {c}) := ⟨x₀, hufree hx₀, rfl⟩
-    have huW : (u : Set Point) ⊆ W' :=
+    have huW :=
       (Chazelle.Chain.regionsIn_isPreconnected hu).subset_connectedComponentIn hx₀ hufree
-    have hlow' : M.deg F u < 3 ∨ M.deg F v < 3 := by rw [← hdegG, ← hdegG]; exact hlow
+    have hlow' : M.deg F u < 3 ∨ M.deg F v < 3 := by simp_all
     have hγ := hgran.2 c hc u hu v hv hne' hcu hcv hlow' W' hW'r huW
     have hwt := hM.weight_merged_le hF hfin hc hu hv hne' hcu hcv hW'r huW
     have hE : (chordVerts M c).ncard ≤ (exitVerts M F u).ncard :=
       ncard_le_ncard (chordVerts_subset_exitVerts hc hcu) (hfinN _ fun p hp => hp.1)
     have : γ ≤ (chordVerts M c).ncard + (arcVerts M F u).ncard + (arcVerts M F v).ncard := by
       omega
-    simp only [w]
+    simp [w]
     omega
   have hcore := card_mul_le_of_granular_deg G hTree D
     (fun U => (hdegG U).trans_le (hdeg U U.2)) w γ hgran'
   have hcard : Fintype.card (regionsIn M.D F) = F.ncard + 1 := by
     rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq, hsys.ncard_regionsIn hD hDne subset_rfl]
   have hsum : ∑ U, w U ≤ 5 * M.W.n := by
-    have e : ∑ U, w U = ∑ U ∈ (regionsIn M.D F).toFinset,
-        ((arcVerts M F U).ncard + (exitVerts M F U).ncard) :=
+    have e :=
       Finset.sum_set_coe (f := fun U => (arcVerts M F U).ncard + (exitVerts M F U).ncard)
         (regionsIn M.D F)
     rw [e, Finset.sum_add_distrib]
@@ -703,7 +642,7 @@ theorem goodModel_walk (M : Model) (h : GoodModel M) :
       unfold Model.size
       have : {p : ℕ | p < (chainModel C).W.n ∧ (chainModel C).counted p} = Set.Ico 6 (2 * C.m + 6) := by
         ext p
-        simp only [Set.mem_ofPred_eq, Set.mem_Ico, hn]
+        simp [Set.mem_ofPred_eq, Set.mem_Ico, hn]
         change p < 2 * C.m + 7 ∧ (6 ≤ p ∧ p < 2 * C.m + 6) ↔ _
         omega
       rw [this, Set.ncard_eq_toFinset_card', Set.toFinset_Ico, Nat.card_Ico]

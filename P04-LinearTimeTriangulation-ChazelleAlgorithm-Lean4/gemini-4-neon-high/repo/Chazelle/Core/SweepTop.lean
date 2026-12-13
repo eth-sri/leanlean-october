@@ -51,12 +51,11 @@ theorem rlabel_before0 (hP : J.P.Simple) {S₂ : Set (Set Point)}
   have hC := corr_right0 J hP hS₂ hS₂f
   obtain ⟨δ, hδ, -, h1b⟩ := hW
   obtain ⟨δ₂, hδ₂, -, h2b⟩ := hW₂
-  have hn0 : 0 < (chainModel J.whole).W.n := hC.n_pos
   have hn₂ : 0 < (chainModel J.right).W.n := hC.n₂_pos
   set P := (6 + tpos J.whole J.m₁ + d) % (chainModel J.whole).W.n with hPdef
   set P' := (P + (chainModel J.whole).W.n - 1) % (chainModel J.whole).W.n with hP'def
   have hPm : (6 + tpos J.whole J.m₁ + (d - 1)) % (chainModel J.whole).W.n = P' := by
-    rw [hP'def, hPdef, mod_pred_mod hn0 _ hd1]
+    rw [hP'def, hPdef, mod_pred_mod hC.n_pos _ hd1]
   have hPm₂ : (6 + tpos J.right 0 + dq (rL1 J) (rδ J) (d - 1)) % (chainModel J.right).W.n =
       ((6 + tpos J.right 0 + (dq (rL1 J) (rδ J) (d - 1) + 1)) % (chainModel J.right).W.n +
         (chainModel J.right).W.n - 1) % (chainModel J.right).W.n := by
@@ -66,13 +65,12 @@ theorem rlabel_before0 (hP : J.P.Simple) {S₂ : Set (Set Point)}
     (((P' : ℕ) : ℝ) + 1)).and
     (Ioo_mem_nhdsGT (show (0 : ℝ) < min (min δ δ₂) 1 from
       lt_min (lt_min hδ hδ₂) one_pos))).exists
-  have hs1 : s < δ := lt_of_lt_of_le hs.2 ((min_le_left _ _).trans (min_le_left _ _))
-  have hs2 : s < δ₂ := lt_of_lt_of_le hs.2 ((min_le_left _ _).trans (min_le_right _ _))
+  have hs1 : s < δ := by simp_all
+  have hs2 : s < δ₂ := by simp_all
   have hs3 : s < 1 := lt_of_lt_of_le hs.2 (min_le_right _ _)
   refine ⟨d - 1, by omega, 1 - s, ⟨by linarith, by linarith [hs.1]⟩, ?_, ?_, ?_⟩
-  · rw [hPm, show ((P' : ℕ) : ℝ) + (1 - s) = ((P' : ℕ) : ℝ) + 1 - s by ring]; exact hnc
-  · rw [hPm]; exact h1b rfl s hs.1 hs1
-  · rw [hPm₂]; exact h2b rfl s hs.1 hs2
+  · grind
+  all_goals simp_all
 
 /-- **The label of a faced side.**  If the region `G` is the faced side `ρ` of a chord going in
 direction `dir` at a position of the right stretch, its label is the region of `S₂` faced on the
@@ -148,19 +146,7 @@ theorem tie_unlabelled (hP : J.P.Simple) {Q : Polygon}
   obtain ⟨θ, hθ, hori⟩ := exists_sign hρ (sub_ne_zero.2 (Ne.symm h1))
   have hθρ : θ * ρ * (θ * ρ) = 1 := by
     rcases hθ with rfl | rfl <;> rcases hρ with rfl | rfl <;> norm_num
-  have hori' : 0 < -θ * ρ * ((sidePt W A 0).1 - (sidePt W pb' tb').1) := by
-    have e1 : -θ * ρ * ((sidePt W A 0).1 - (sidePt W pb' tb').1) =
-        θ * ρ * ((sidePt W pb' tb').1 - (sidePt W A 0).1) := by ring
-    rw [e1]
-    have hprod : 0 < (θ * ρ * ((sidePt W A 0).1 - (sidePt W pb tb).1)) *
-        (θ * ρ * ((sidePt W pb' tb').1 - (sidePt W A 0).1)) := by
-      have e2 : (θ * ρ * ((sidePt W A 0).1 - (sidePt W pb tb).1)) *
-          (θ * ρ * ((sidePt W pb' tb').1 - (sidePt W A 0).1)) =
-          (θ * ρ * (θ * ρ)) * (-(((sidePt W pb tb).1 - (sidePt W A 0).1) *
-            ((sidePt W pb' tb').1 - (sidePt W A 0).1))) := by ring
-      rw [e2, hθρ, one_mul]
-      linarith
-    exact pos_of_mul_pos_right hprod hori.le
+  have hori' : 0 < -θ * ρ * ((sidePt W A 0).1 - (sidePt W pb' tb').1) := by nlinarith
   have hθ' : -θ = 1 ∨ -θ = -1 := by rcases hθ with rfl | rfl <;> norm_num
   have hoA := hC.off_M hd (t := 0) le_rfl zero_lt_one
   have hA0 : 0 < off W.n (g : ℝ) ((A : ℝ) + 0) := by
@@ -183,8 +169,7 @@ theorem tie_unlabelled (hP : J.P.Simple) {Q : Polygon}
   have hb2 := chord_bound hM hFs he' heA' hB' (Ne.symm hBne') hρ hG hS' hθ' hori' hg0 hgn hA0
     hAL (fun _ _ _ _ _ _ _ _ => Or.inr (hpre hout'))
   have ho := hC.off_M hd'' ht''.1.le ht''.2
-  have hpos : 0 < off W.n (g : ℝ) ((((g + d'') % W.n : ℕ) : ℝ) + t'') := by
-    rw [ho]; have : (0 : ℝ) ≤ d'' := Nat.cast_nonneg _; linarith [ht''.1]
+  have hpos : 0 < off W.n (g : ℝ) ((((g + d'') % W.n : ℕ) : ℝ) + t'') := by grind
   have hlt : off W.n (g : ℝ) ((((g + d'') % W.n : ℕ) : ℝ) + t'') <
       ((rL1 J + rL2 J : ℕ) : ℝ) := by
     rw [ho]; have : (d'' : ℝ) + 1 ≤ ((rL1 J + rL2 J : ℕ) : ℝ) := by exact_mod_cast hd''
@@ -306,11 +291,11 @@ theorem bracket_tie (hP : J.P.Simple) {Q : Polygon}
       off (chainModel J.whole).W.n ((6 + tpos J.whole J.m₁ : ℕ) : ℝ) (pb + tb) ≠ 0 → False := by
   have hC := corr_right0 J hP hS₂.2.1 hS₂.1
   have hM := hC.hM
-  have hFs : F₂plus J S₂ ⊆ (chainModel J.whole).Adm := hC.hF
+  have hFs := hC.hF
   have hg0 : (0 : ℝ) ≤ ((6 + tpos J.whole J.m₁ : ℕ) : ℝ) := Nat.cast_nonneg _
   have hgn : ((6 + tpos J.whole J.m₁ : ℕ) : ℝ) < (chainModel J.whole).W.n := by
     exact_mod_cast hC.hg
-  set o := off (chainModel J.whole).W.n ((6 + tpos J.whole J.m₁ : ℕ) : ℝ) with hodef
+  set o := off (chainModel J.whole).W.n ((6 + tpos J.whole J.m₁ : ℕ) : ℝ)
   obtain ⟨hLb, hbo₀⟩ := back_end J hP hS₂ hρ hG hfb hbA hbB hbne hbS hbo hAL hbout hp₀ ht₀
     hnc₀ hfG₀ ho₀
   have hfe := fwd_end J hP hS₂ hρ hG hff hfA hfF hfne hfS hfo hAL hfout hp₀ ht₀ hnc₀ hfG₀
@@ -318,7 +303,6 @@ theorem bracket_tie (hP : J.P.Simple) {Q : Polygon}
   refine ⟨hfe, fun e he pw tw pb tb hW hB hWB hoW hoZ hoB hB0 => ?_⟩
   obtain ⟨kA0, kA1⟩ := Corr.key_mem hbA.1 hbA.2.1 hbA.2.2.1
   obtain ⟨kB0, kB1⟩ := Corr.key_mem hB.1 hB.2.1 hB.2.2.1
-  have hA0 := off_nonneg kA0 hgn
   have heb : e ≠ fb := by
     rintro rfl
     rcases key_of_two hM (hFs he) hbA hbB hbne hW with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> linarith
@@ -346,7 +330,7 @@ theorem bracket_tie (hP : J.P.Simple) {Q : Polygon}
   rcases hfe with hz | ⟨hLz, hz⟩
   · have hB0' : 0 < o (pb + tb) := lt_of_le_of_ne (off_nonneg kB0 hgn) (Ne.symm hB0)
     have := no_cross_off hM hFs hF.1 hff he (Ne.symm hef) hfF hfA (Ne.symm hfne) hB hW hg0 hgn
-      (by rw [hz]; linarith) (by rw [hz]; exact hB0') hBA
+      (by linarith) (by linarith) hBA
     linarith [this.2]
   · rcases hoZ with h | h
     · linarith

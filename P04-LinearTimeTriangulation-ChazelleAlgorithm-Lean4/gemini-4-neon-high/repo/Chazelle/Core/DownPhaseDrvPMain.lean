@@ -40,12 +40,6 @@ theorem piece_cost (κL κB κBd κG4 μ X K : ℕ) (hX : μ + 1 ≤ X) (hK : K 
   rw [e]
   have h1 : κBd * (K + 1) ≤ κBd * (1950481 * X) := Nat.mul_le_mul_left _ (by omega)
   have h2 : κG4 * (K + 1) ≤ κG4 * (1950481 * X) := Nat.mul_le_mul_left _ (by omega)
-  have h3 : 141204 * (μ + 1) ≤ 141204 * X := Nat.mul_le_mul_left _ hX
-  generalize κBd * (K + 1) = a at *
-  generalize κBd * (1950481 * X) = b at *
-  generalize κG4 * (K + 1) = a' at *
-  generalize κG4 * (1950481 * X) = b' at *
-  generalize κLst κL κB * X = d at *
   omega
 
 /-- The model descriptor of a piece is robust. -/
@@ -56,15 +50,12 @@ theorem desc_robust {Q : Polygon} {H : Host} {C : Chain} {m₀ m : ℕ → ℕ} 
     (d4 : m (A + 4) = C.topIdx) (d5 : m (A + 5) = 1 ↔ C.sideBeta = true) :
     Robust E m (fun m' => m' A = 0 ∧ ChainDescAt m' (A + 1) Q H C ∧ m' (A + 1) = HB) := by
   intro m' hm'
-  have e0 : m' A = m A := hm' A (by omega)
+  have e0 := hm' A (by omega)
   have e : ∀ i, 1 ≤ i → i < 6 → m' (A + i) = m (A + i) := fun i h1 hi => hm' _ (by omega)
-  have e1 : m' (A + 1) = HB := by rw [e 1 (by norm_num) (by norm_num), d1]
+  have e1 : m' (A + 1) = HB := by simp_all
   refine ⟨by rw [e0, d0], ⟨?_, hP, ?_, ?_, ?_, ?_⟩, e1⟩
   · rw [e1]; exact hH m' (fun a ha => (hm' a (by omega)).trans (hlow a ha))
-  · rw [show A + 1 + 1 = A + 2 by ring, e 2 (by norm_num) (by norm_num), d2]
-  · rw [show A + 1 + 2 = A + 3 by ring, e 3 (by norm_num) (by norm_num), d3]
-  · rw [show A + 1 + 3 = A + 4 by ring, e 4 (by norm_num) (by norm_num), d4]
-  · rw [show A + 1 + 4 = A + 5 by ring, e 5 (by norm_num) (by norm_num)]; exact d5
+  all_goals grind
 
 /-- The model descriptor of a piece is well formed. -/
 theorem desc_wf {P : Polygon} {H : Host} {C : Chain} {m : ℕ → ℕ} {A E HB : ℕ}
@@ -73,11 +64,11 @@ theorem desc_wf {P : Polygon} {H : Host} {C : Chain} {m : ℕ → ℕ} {A E HB :
     (hwf : HostWF P.n H) (hs : C.s < C.P.n) : ModelDescWF P E m A := by
   obtain ⟨h0, hd, h1⟩ := hdesc
   refine ⟨hAE, fun _ => ⟨by omega, fun H' C' hd' => ?_⟩⟩
-  have hH' : H' = H := hostAt_unique hd'.1 hd.1
+  have hH' := hostAt_unique hd'.1 hd.1
   subst hH'
   have hP : C'.P = C.P := by rw [hd'.2.1, hd.2.1]
   have hs' : C'.s = C.s := by rw [← hd'.2.2.1, hd.2.2.1]
-  refine ⟨hl, hwf, by rw [h1]; exact hHB, by rw [hs', hP]; exact hs⟩
+  simp_all
 
 theorem modelDescAt_of {Q : Polygon} {H : Host} {C : Chain} {m : ℕ → ℕ} {A HB : ℕ}
     (hdesc : m A = 0 ∧ ChainDescAt m (A + 1) Q H C ∧ m (A + 1) = HB) :
@@ -89,7 +80,6 @@ theorem gradeCtx_frame {O : OracleIface} {P : Polygon} {m m' : ℕ → ℕ} {g A
     (gradeCtx O).holds P m' g A' :=
   (gradeCtx O).mono P m' g A A' hA ((gradeCtx O).local_ P m m' g A (fun a ha => (hm a ha).symm) h)
 
-set_option maxHeartbeats 16000000 in
 /-- **The pieces of a region chain (D4)**, from Lemma 4.1. -/
 theorem pieceSpec_of {O : OracleIface} (hL : Lemma41Spec O) : DrvR.PieceSpec O := by
   classical
@@ -118,12 +108,9 @@ theorem pieceSpec_of {O : OracleIface} (hL : Lemma41Spec O) : DrvR.PieceSpec O :
       ∀ k, k ≤ c.nreg 218002 →
         (H.pts (Qof P).n).getD (c.nreg 218001 + k) (.vtx 0) = .vtx (c.nreg 218004 + k) := by
     intro h65
-    have hk1 : c.nreg 218003 = 1 := by
-      by_contra hne
-      have h0 : c.nreg 218003 = 0 := by omega
-      have := (hconn h0).1; omega
+    have hk1 : c.nreg 218003 = 1 := by omega
     obtain ⟨a1, a2, a3, -, a5⟩ := hleaf hk1
-    exact ⟨a1, a2, a3, a5⟩
+    simp_all
   have hcost0 := piece_cost κL κB κBd (κG 4) μ (lemma41Nat μ + 1) 0 hμX (Nat.zero_le _)
   have hκP : κP κL κB κBd κG = 141204 + κLst κL κB + 1950481 * κBd + 1950481 * κG 4 + 9 := rfl
   rw [← hκP] at hcost0
@@ -142,7 +129,7 @@ theorem pieceSpec_of {O : OracleIface} (hL : Lemma41Spec O) : DrvR.PieceSpec O :
   obtain ⟨c₂, k₂, e₂, hk₂, F₂, gin₂, L, hCL, hK, hB, hok, hdeg, hwt, hKc⟩ :=
     listS_exec hLm hBm c₁ w₁ hG hW
       (by rw [i₁ _ (by norm_num) (by norm_num), d99]
-          exact gradeCtx_frame (by rw [← hA]; exact hgr) (fun a ha => ml₁ a ha) (by omega))
+          exact gradeCtx_frame (by grind) (fun a ha => ml₁ a ha) (by omega))
       v21 v22 (by rw [i₁ _ (by norm_num) (by norm_num)]; exact hm1)
       (by rw [i₁ _ (by norm_num) (by norm_num)]; exact hkind)
       (fun hk => by
@@ -163,9 +150,9 @@ theorem pieceSpec_of {O : OracleIface} (hL : Lemma41Spec O) : DrvR.PieceSpec O :
         rw [i₁ _ (by norm_num) (by norm_num)] at hk hs hm
         obtain ⟨-, -, a3, -, a5⟩ := hleaf hk
         rw [hn] at a3
-        refine twin_leaf hQ hs (by rw [hm, hCHm]) hCHP (by rw [hCHs, hCHm, ← hn]; omega)
-          (by rw [hCHm]; omega) (fun k hk' => ?_)
-        rw [hCHs]; unfold pt; rw [← hn]; exact a5 k (by rw [hCHm] at hk'; exact hk'))
+        refine twin_leaf hQ hs (by omega) hCHP (by rw [hCHs, hCHm, ← hn]; omega)
+          (by omega) (fun k hk' => ?_)
+        rw [hCHs]; unfold pt; rw [← hn]; exact a5 k (by omega))
       (by rw [d99, i₁ _ (by norm_num) (by norm_num), hμ]
           generalize κLst κL κB * (lemma41Nat μ + 1) = d at hcost0 ⊢
           generalize κP κL κB κBd κG * (lemma41Nat μ + 1) = e at hcost0 hroom
@@ -174,12 +161,12 @@ theorem pieceSpec_of {O : OracleIface} (hL : Lemma41Spec O) : DrvR.PieceSpec O :
   rw [i₁ _ (by norm_num) (by norm_num)] at hwt
   have w₂ := e₂.wb_right
   -- the descriptor, robustly
-  have hwf' : HostWF P.n H := by rw [← hn]; exact hwf
+  have hwf' : HostWF P.n H := by simp_all
   have hR₁ : Robust (c₁.nreg ALLOC) c₁.nmem (fun m => m A = 0 ∧
       ChainDescAt m (A + 1) (Qof P) H CH ∧ m (A + 1) = c.nreg 218000) := by
     rw [d99]
     exact desc_robust (by rw [← hA]; exact hH) (fun a ha => ml₁ a ha) le_rfl hCHP d0 d1 d2 d3 d4 d5
-  have hs_lt : CH.s < CH.P.n := by rw [hCHs, hCHP, hNpts]; omega
+  have hs_lt : CH.s < CH.P.n := by linarith
   have hA₂ : A + 6 ≤ c₂.nreg ALLOC := by rw [← d99]; exact F₂.2.2.2.2.2.1
   have hR₂ := hR₁.frame F₂
   have r10₂ : c₂.nreg 218010 = A := by
@@ -206,7 +193,7 @@ theorem pieceSpec_of {O : OracleIface} (hL : Lemma41Spec O) : DrvR.PieceSpec O :
   have hR₃ := hR₂.frame F₃
   have hA₃ : A + 6 ≤ c₃.nreg ALLOC := hA₂.trans F₃.2.2.2.2.2.1
   have hk₃A : c₃.nreg ALLOC ≤ c₂.nreg ALLOC + k₃ := F₃.2.2.2.2.2.2
-  have hlenN : N₁.chords.length = L.length := by rw [← hN4, List.length_map]
+  have hlenN : N₁.chords.length = L.length := by grind
   have hFN : N₁.F (chainModel CH) (Qof P) = famOf (chainModel CH) (Qof P) L := BoxT.F_eq_famOf hN4
   obtain ⟨c₄, k₄, e₄, hk₄, F₄, gin₄, N₂, hM1, hM2, hcan⟩ := granS_exec hGm c₃ w₃ hG hW
     (by rw [r10₃]; exact desc_wf hR₃.holds hA₃ (by omega) hl hwf' hs_lt)

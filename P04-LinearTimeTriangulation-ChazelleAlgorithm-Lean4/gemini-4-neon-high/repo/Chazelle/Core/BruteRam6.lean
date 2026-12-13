@@ -58,7 +58,6 @@ theorem co_bt {d : ℕ} (hd : (180038 ≤ d ∧ d < 180044) ∨ (180047 ≤ d �
     simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not] at hr ⊢
     exact ⟨hr.1, by omega⟩
 
-set_option maxHeartbeats 1000000 in
 theorem logicE_exec {P : Polygon} {W : ℕ} (hW : 8 ≤ W) (c : Config) (hw : WordsBounded W c)
     (h11 : c.nreg 180011 = 1) (b38 : c.nreg 180038 ≤ 1) (b39 : c.nreg 180039 ≤ 1)
     (b40 : c.nreg 180040 ≤ 1) :
@@ -76,7 +75,7 @@ theorem logicE_exec {P : Polygon} {W : ℕ} (hW : 8 ≤ W) (c : Config) (hw : Wo
   have a39 : c1.nreg 180039 = c.nreg 180039 := fr1 F1 (by decide)
   obtain ⟨c2, k2, e2, hk2, v2, F2⟩ := orS_exec (P := P) W2 c1 e1.wb_right (d := 180047)
     (x := 180038) (y := 180039) (t := 180048) (by decide) (by decide) (by decide) o1
-    (by rw [a38]; exact b38) (by rw [a39]; exact b39)
+    (by omega) (by omega)
   have o2 : c2.nreg 180011 = 1 := by rw [fr2 F2 (by decide) (by decide), o1]
   obtain ⟨c3, k3, e3, hk3, v3, F3⟩ := notS_exec (P := P) c2 e2.wb_right (d := 180047)
     (x := 180047) (by decide) o2
@@ -84,15 +83,13 @@ theorem logicE_exec {P : Polygon} {W : ℕ} (hW : 8 ≤ W) (c : Config) (hw : Wo
     rw [fr1 F3 (by decide), fr2 F2 (by decide) (by decide), v1]
   have x47 : c3.nreg 180047 = 1 - ((c.nreg 180038 + c.nreg 180039) -
       (c.nreg 180038 + c.nreg 180039 - 1)) := by rw [v3, v2, a38, a39]
-  have e4 := Exec.addN (P := P) e3.wb_right 180043 180043 180047 (by rw [x43, x47]; omega)
+  have e4 := Exec.addN (P := P) e3.wb_right 180043 180043 180047 (by omega)
   set c4 : Config := { c3 with nreg := upd c3.nreg 180043 (c3.nreg 180043 + c3.nreg 180047) }
     with hc4
   have F4 : FrameB (fun r => decide (r = 180043)) c3 c4 :=
-    ⟨fun r hr => by simp only [decide_eq_false_iff_not] at hr; simp [hc4, hr], fun r _ => rfl,
+    ⟨fun r hr => by simp at hr; simp [hc4, hr], fun r _ => rfl,
       rfl, rfl, rfl⟩
-  have EQ : c4.nreg 180043 ≤ 1 ∧ (c4.nreg 180043 = 1 ↔ (c.nreg 180038 = 1 ↔ c.nreg 180039 = 1)) := by
-    have : c4.nreg 180043 = c3.nreg 180043 + c3.nreg 180047 := by simp [hc4]
-    rw [this, x43, x47]; omega
+  have EQ : c4.nreg 180043 ≤ 1 ∧ (c4.nreg 180043 = 1 ↔ (c.nreg 180038 = 1 ↔ c.nreg 180039 = 1)) := by grind
   have o4 : c4.nreg 180011 = 1 := by rw [fr1 F4 (by decide), fr1 F3 (by decide), o2]
   have y40 : c4.nreg 180040 = c.nreg 180040 := by
     rw [fr1 F4 (by decide), fr1 F3 (by decide), fr2 F2 (by decide) (by decide), fr1 F1 (by decide)]
@@ -103,7 +100,7 @@ theorem logicE_exec {P : Polygon} {W : ℕ} (hW : 8 ≤ W) (c : Config) (hw : Wo
   have o5 : c5.nreg 180011 = 1 := by rw [fr1 F5 (by decide), o4]
   have z43 : c5.nreg 180043 = c4.nreg 180043 := fr1 F5 (by decide)
   obtain ⟨c6, k6, e6, hk6, v6, F6⟩ := andS_exec (P := P) W2 c5 e5.wb_right (d := 180049)
-    (x := 180043) (y := 180040) (by decide) o5 (by rw [z43]; exact EQ.1) N5.1
+    (x := 180043) (y := 180040) (by decide) o5 (by omega) N5.1
   have A6 := and_bit (show c5.nreg 180043 ≤ 1 by rw [z43]; exact EQ.1) N5.1
   rw [← v6, z43, EQ.2, N5.2] at A6
   have o6 : c6.nreg 180011 = 1 := by rw [fr1 F6 (by decide), o5]
@@ -123,7 +120,7 @@ theorem logicE_exec {P : Polygon} {W : ℕ} (hW : 8 ≤ W) (c : Config) (hw : Wo
   have o8 : c8.nreg 180011 = 1 := by rw [fr1 F8 (by decide), o7]
   have z47 : c8.nreg 180047 = c7.nreg 180047 := fr1 F8 (by decide)
   obtain ⟨c9, k9, e9, hk9, v9, F9⟩ := andS_exec (P := P) W2 c8 e8.wb_right (d := 180041)
-    (x := 180047) (y := 180048) (by decide) o8 (by rw [z47]; exact N7.1) N8.1
+    (x := 180047) (y := 180048) (by decide) o8 (by omega) N8.1
   have A9 := and_bit (show c8.nreg 180047 ≤ 1 by rw [z47]; exact N7.1) N8.1
   rw [← v9, z47, N7.2, N8.2] at A9
   have o9 : c9.nreg 180011 = 1 := by rw [fr1 F9 (by decide), o8]
@@ -131,7 +128,7 @@ theorem logicE_exec {P : Polygon} {W : ℕ} (hW : 8 ≤ W) (c : Config) (hw : Wo
     rw [fr1 F9 (by decide), fr1 F8 (by decide), fr1 F7 (by decide)]
   obtain ⟨c10, k10, e10, hk10, v10, F10⟩ := orS_exec (P := P) W2 c9 e9.wb_right (d := 180041)
     (x := 180049) (y := 180041) (t := 180043) (by decide) (by decide) (by decide) o9
-    (by rw [z49]; exact A6.1) A9.1
+    (by omega) A9.1
   have O10 := or_bit (show c9.nreg 180049 ≤ 1 by rw [z49]; exact A6.1) A9.1
   rw [← v10, z49, A6.2, A9.2] at O10
   have o10 : c10.nreg 180011 = 1 := by rw [fr2 F10 (by decide) (by decide), o9]
@@ -140,8 +137,8 @@ theorem logicE_exec {P : Polygon} {W : ℕ} (hW : 8 ≤ W) (c : Config) (hw : Wo
   have y39' : c10.nreg 180039 = c.nreg 180039 := by
     rw [fr2 F10 (by decide) (by decide), fr1 F9 (by decide), fr1 F8 (by decide), y39]
   obtain ⟨c11, k11, e11, hk11, v11, F11⟩ := andS_exec (P := P) W2 c10 e10.wb_right (d := 180042)
-    (x := 180047) (y := 180039) (by decide) o10 (by rw [z47']; exact N7.1)
-    (by rw [y39']; exact b39)
+    (x := 180047) (y := 180039) (by decide) o10 (by omega)
+    (by omega)
   have A11 := and_bit (show c10.nreg 180047 ≤ 1 by rw [z47']; exact N7.1)
     (show c10.nreg 180039 ≤ 1 by rw [y39']; exact b39)
   rw [← v11, z47', y39', N7.2] at A11
@@ -150,7 +147,7 @@ theorem logicE_exec {P : Polygon} {W : ℕ} (hW : 8 ≤ W) (c : Config) (hw : Wo
     rw [fr1 F11 (by decide), fr2 F10 (by decide) (by decide), z49]
   obtain ⟨c12, k12, e12, hk12, v12, F12⟩ := orS_exec (P := P) W2 c11 e11.wb_right (d := 180042)
     (x := 180049) (y := 180042) (t := 180043) (by decide) (by decide) (by decide) o11
-    (by rw [z49']; exact A6.1) A11.1
+    (by omega) A11.1
   have O12 := or_bit (show c11.nreg 180049 ≤ 1 by rw [z49']; exact A6.1) A11.1
   rw [← v12, z49', A6.2, A11.2] at O12
   have g41 : c12.nreg 180041 = c10.nreg 180041 := by
@@ -197,23 +194,19 @@ theorem emit_general {C : Chain} (hDH : DistinctHeights C.P) {i d : ℕ} (_hi0 :
     (Emit C i d ↔ ((t1 ↔ t2) ∧ ¬ t3) ∨ (¬ (t1 ↔ t2) ∧ (if d = 0 then ¬ t2 else t2))) := by
   have hne := nextPt_ne hDH (C := C) (i := i) hi.le
   unfold Emit emitR
-  simp only [h1, h2, h3]
+  simp [h1, h2, h3]
   by_cases hp : ((vPt C i).2 < (prevPt C i).2 ↔ (vPt C i).2 < (nextPt C i).2)
-  · rw [ite_eq_left hp]; simp only [hp, true_and, not_true_eq_false, false_and, or_false]
+  · simp_all
   · rw [ite_eq_right hp]
-    simp only [hp, false_and, false_or, not_false_eq_true, true_and]
+    simp [hp, false_and]
     by_cases hd : d = 0
     · subst hd; rw [sig_zero, ite_eq_left rfl]
       constructor
-      · intro h h'; exact absurd (h.1 rfl) (not_lt.2 h'.le)
-      · intro h; exact ⟨fun _ => lt_of_le_of_ne (not_lt.1 h) hne, fun _ => rfl⟩
+      all_goals grind
     · rw [sig_one hd, ite_eq_right hd]
       constructor
-      · intro h; by_contra h'
-        have := h.2 (lt_of_le_of_ne (not_lt.1 h') hne); norm_num at this
-      · intro h; exact ⟨fun e => by norm_num at e, fun h' => absurd h (not_lt.2 h'.le)⟩
+      all_goals grind
 
-set_option maxHeartbeats 1000000 in
 /-- **The corner decision** at tour position `i ≤ 2m`. -/
 theorem cornerS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 8 ≤ W) {C : Chain}
     (hC : C.P = Qof P) (hsn : C.s + C.m + 1 ≤ P.n) {i : ℕ} (hi : i ≤ 2 * C.m) (c : Config)
@@ -230,18 +223,16 @@ theorem cornerS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 8 ≤ 
   have frc : ∀ (v1 v2 : ℕ), FrameB Bco c
       { c with nreg := upd (upd c.nreg 180041 v1) 180042 v2 } := fun v1 v2 =>
     ⟨fun r hr => by
-      unfold Bco at hr; simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not] at hr
+      unfold Bco at hr; simp at hr
       simp (disch := omega) only [Config.nreg_mk, Machine.upd_other], fun r _ => rfl, rfl, rfl, rfl⟩
   by_cases hi0 : i = 0
   · subst hi0
     obtain ⟨c', k, e, hk, q41, q42, R⟩ : ∃ c' k, Exec P W
         (block [.constN 180041 1, .constN 180042 0]) c c' k ∧ k = 2 ∧ c'.nreg 180041 = 1 ∧
         c'.nreg 180042 = 0 ∧ FrameB Bco c c' := by
-      exec_block
-      · omega
-      · omega
-      · exact ⟨rfl, by config_simp, by config_simp, frc 1 0⟩
-    refine ⟨c', _, .ifLtN_false (by rw [h28, h30]; omega) e, by omega, R, by omega, by omega,
+      exec_block_auto
+      · simp_all
+    refine ⟨c', _, .ifLtN_false (by omega) e, by omega, R, by omega, by omega,
       ?_, ?_⟩
     · rw [q41]; unfold Emit; rw [emitR_zero hDH, sig_zero]; exact ⟨fun _ => rfl, fun _ => rfl⟩
     · rw [q42]; unfold Emit; rw [emitR_zero hDH, sig_one (by omega)]; norm_num
@@ -250,28 +241,26 @@ theorem cornerS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 8 ≤ 
     obtain ⟨c', k, e, hk, q41, q42, R⟩ : ∃ c' k, Exec P W
         (block [.constN 180041 0, .constN 180042 1]) c c' k ∧ k = 2 ∧ c'.nreg 180041 = 0 ∧
         c'.nreg 180042 = 1 ∧ FrameB Bco c c' := by
-      exec_block
-      · omega
-      · omega
-      · exact ⟨rfl, by config_simp, by config_simp, frc 0 1⟩
-    refine ⟨c', _, .ifLtN_true (by rw [h28, h30]; omega)
-      (.ifLtN_false (by rw [h30, h12]; omega) e), by omega, R, by omega, by omega, ?_, ?_⟩
+      exec_block_auto
+      · simp_all
+    refine ⟨c', _, .ifLtN_true (by omega)
+      (.ifLtN_false (by omega) e), by omega, R, by omega, by omega, ?_, ?_⟩
     · rw [q41]; unfold Emit; rw [emitR_two_m hDH (sig_cases 0), sig_zero]; norm_num
     · rw [q42]; unfold Emit; rw [emitR_two_m hDH (sig_cases 1), sig_one (by omega)]; simp
   -- the general case
-  have lk : C.s + C.sideIdx C.sideBeta i < P.n := by have := hl i; omega
-  have lp : C.s + C.sideIdx C.sideBeta (i - 1) < P.n := by have := hl (i - 1); omega
-  have ln : C.s + C.sideIdx C.sideBeta (i + 1) < P.n := by have := hl (i + 1); omega
+  have lk : C.s + C.sideIdx C.sideBeta i < P.n := by grind
+  have lp : C.s + C.sideIdx C.sideBeta (i - 1) < P.n := by grind
+  have ln : C.s + C.sideIdx C.sideBeta (i + 1) < P.n := by grind
   have e36 := h36 (by omega)
   have e37 := h37 (by omega)
-  obtain ⟨c₁, k₁, e₁, hk₁, F₁, b38, t38⟩ := testV_exec (P := P) hG (by omega) (op := 1) (by omega)
+  obtain ⟨c₁, k₁, e₁, hk₁, F₁, b38, t38⟩ := testV_exec hG (by omega) (op := 1) (by omega)
     (r₁ := 180035) (r₂ := 180036) (r₃ := 180035) (d := 180038) (Or.inr (by omega))
     (Or.inr (by omega)) (Or.inr (by omega)) c hw h35 e36 h35 lk lp lk
-  obtain ⟨c₂, k₂, e₂, hk₂, F₂, b39, t39⟩ := testV_exec (P := P) hG (by omega) (op := 1) (by omega)
+  obtain ⟨c₂, k₂, e₂, hk₂, F₂, b39, t39⟩ := testV_exec hG (by omega) (op := 1) (by omega)
     (r₁ := 180035) (r₂ := 180037) (r₃ := 180035) (d := 180039) (Or.inr (by omega))
     (Or.inr (by omega)) (Or.inr (by omega)) c₁ e₁.wb_right (by rw [F₁.1 _ (by decide), h35])
     (by rw [F₁.1 _ (by decide), e37]) (by rw [F₁.1 _ (by decide), h35]) lk ln lk
-  obtain ⟨c₃, k₃, e₃, hk₃, F₃, b40, t40⟩ := testV_exec (P := P) hG (by omega) (op := 2) (by omega)
+  obtain ⟨c₃, k₃, e₃, hk₃, F₃, b40, t40⟩ := testV_exec hG (by omega) (op := 2) (by omega)
     (r₁ := 180036) (r₂ := 180035) (r₃ := 180037) (d := 180040) (Or.inr (by omega))
     (Or.inr (by omega)) (Or.inr (by omega)) c₂ e₂.wb_right
     (by rw [F₂.1 _ (by decide), F₁.1 _ (by decide), e36])
@@ -279,14 +268,14 @@ theorem cornerS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 8 ≤ 
     (by rw [F₂.1 _ (by decide), F₁.1 _ (by decide), e37]) lp lk ln
   have r38 : c₃.nreg 180038 = c₁.nreg 180038 := by rw [F₃.1 _ (by decide), F₂.1 _ (by decide)]
   have r39 : c₃.nreg 180039 = c₂.nreg 180039 := F₃.1 _ (by decide)
-  obtain ⟨c₄, k₄, e₄, hk₄, F₄, b41, b42, t41, t42⟩ := logicE_exec (P := P) (by omega) c₃
+  obtain ⟨c₄, k₄, e₄, hk₄, F₄, b41, b42, t41, t42⟩ := logicE_exec (by omega) c₃
     e₃.wb_right (by rw [F₃.1 _ (by decide), F₂.1 _ (by decide), F₁.1 _ (by decide), h11])
-    (by rw [r38]; exact b38) (by rw [r39]; exact b39) b40
+    (by omega) (by omega) b40
   rw [r38, r39] at t41 t42
-  simp only [SignTest] at t38 t39 t40
+  simp [SignTest] at t38 t39 t40
   -- geometric points
   have ev : (Qof P).vtx (C.s + C.sideIdx C.sideBeta i) = vPt C i :=
-    vtxQ hC hsn (by have := hl i; omega) lk
+    vtxQ hC hsn (by grind) lk
   have ep : (Qof P).vtx (C.s + C.sideIdx C.sideBeta (i - 1)) = prevPt C i := by
     rw [vtxQ hC hsn (by have := hl (i - 1); omega) lp]; unfold prevPt; rw [ite_eq_right hi0]
   have en : (Qof P).vtx (C.s + C.sideIdx C.sideBeta (i + 1)) = nextPt C i := by
@@ -297,7 +286,7 @@ theorem cornerS_exec {P : Polygon} {W : ℕ} (hG : GoodEnv P) (hW : P.n + 8 ≤ 
   have n39 := bit_of b39 t39
   have n40 := bit_of b40 t40
   have ex : Exec P W cornerS c c₄ (k₁ + (k₂ + (k₃ + k₄)) + 1 + 1) :=
-    .ifLtN_true (by rw [h28, h30]; omega) (.ifLtN_true (by rw [h30, h12]; omega)
+    .ifLtN_true (by omega) (.ifLtN_true (by omega)
       (.seq e₁ (.seq e₂ (.seq e₃ e₄))))
   refine ⟨c₄, _, ex, by omega, (((co_bt (by omega) F₁).trans (co_bt (by omega) F₂)).trans
     (co_bt (by omega) F₃)).trans F₄, b41, b42, ?_, ?_⟩

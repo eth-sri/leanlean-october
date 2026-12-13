@@ -83,10 +83,7 @@ theorem lpInit_exec (c : Config) (hw : WordsBounded W c) (h1 : c.nreg K1 = 1) {D
       c'.nreg 140334 = 2 * m + 7 ∧ c'.nreg 140110 = A₀ + 1 ∧ c'.nreg 140210 = 0 := by
     unfold lpInit
     simp only [K1]
-    exec_block
-    all_goals first | omega | (config_simp; rw [h403, h1']; omega) |
-      (config_simp; rw [h403, h1', show D + 1 + 1 = D + 2 by omega, hm]; omega) |
-      (config_simp; rw [h101, h1']; omega) | skip
+    exec_block_grind
   exact ⟨c', k, ex, hk, v34, v10, v210, exec_frameB ex wr_lpInit⟩
 
 theorem lpLoadA_exec (c : Config) (hw : WordsBounded W c) (h1 : c.nreg K1 = 1) {p : ℕ}
@@ -98,11 +95,7 @@ theorem lpLoadA_exec (c : Config) (hw : WordsBounded W c) (h1 : c.nreg K1 = 1) {
   have h1' : c.nreg 140401 = 1 := h1
   unfold lpLoadA
   simp only [K1]
-  exec_block
-  all_goals first | (config_simp; rw [h10, h1']; omega) | skip
-  refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  all_goals simp only [upd, Config.nreg_mk, Config.nmem_mk, h10, h1']
-  all_goals first | (split_ifs <;> first | rfl | omega) | skip
+  exec_block_grind
 
 theorem lpLoadB_exec (c : Config) (hw : WordsBounded W c) (h1 : c.nreg K1 = 1) {p : ℕ}
     (h10 : c.nreg 140110 = p) (hp : p + 4 ≤ W) :
@@ -112,11 +105,7 @@ theorem lpLoadB_exec (c : Config) (hw : WordsBounded W c) (h1 : c.nreg K1 = 1) {
   have h1' : c.nreg 140401 = 1 := h1
   unfold lpLoadB
   simp only [K1]
-  exec_block
-  all_goals first | (config_simp; rw [h10, h1']; omega) | skip
-  refine ⟨rfl, ?_, ?_, ?_, ?_, ?_⟩
-  all_goals simp only [upd, Config.nreg_mk, Config.nmem_mk, h10, h1']
-  all_goals first | (split_ifs <;> first | rfl | omega) | skip
+  exec_block_grind
 
 theorem lpLoad_exec (c : Config) (hw : WordsBounded W c) (h1 : c.nreg K1 = 1) {p : ℕ}
     (h10 : c.nreg 140110 = p) (hp : p + 9 ≤ W) :
@@ -126,9 +115,9 @@ theorem lpLoad_exec (c : Config) (hw : WordsBounded W c) (h1 : c.nreg K1 = 1) {p
       c'.nreg 140254 = c.nmem (p + 4) ∧ c'.nreg 140255 = c.nmem (p + 5) ∧
       c'.nreg 140256 = c.nmem (p + 6) ∧ c'.nreg 140257 = c.nmem (p + 7) ∧
       c'.nreg 140258 = c.nmem (p + 8) ∧ FrameB Blpl c c' := by
-  obtain ⟨c₁, k₁, e₁, hk₁, q10, q0, q1, q2, q3, q4⟩ := lpLoadA_exec (P := P) c hw h1 h10 hp
+  obtain ⟨c₁, k₁, e₁, hk₁, q10, q0, q1, q2, q3, q4⟩ := lpLoadA_exec c hw h1 h10 hp
   have f₁ := exec_frameB (B := Blpl) e₁ (by decide)
-  have g1 : c₁.nreg K1 = 1 := by rw [f₁.1 _ (by decide)]; exact h1
+  have g1 : c₁.nreg K1 = 1 := by rwa [f₁.1 _ (by decide)]
   obtain ⟨c₂, k₂, e₂, hk₂, u10, u5, u6, u7, u8⟩ := lpLoadB_exec (P := P) c₁ e₁.wb_right g1 q10
     (by omega)
   have f₂ := exec_frameB (B := fun r => decide (140255 ≤ r ∧ r < 140259) || r == 140110) e₂

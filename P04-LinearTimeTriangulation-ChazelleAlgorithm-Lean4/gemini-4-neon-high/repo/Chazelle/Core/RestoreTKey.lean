@@ -39,7 +39,7 @@ theorem chainDesc_of {m : ℕ → ℕ} {B : ℕ} {Q : Polygon} {M : Model} {C : 
     (h : ModelDescAt m B Q M) (hM : M = chainModel C) :
     m B = 0 ∧ ∃ H C', ChainDescAt m (B + 1) Q H C' ∧ M = chainModel C' := by
   rcases h with ⟨h0, H, C', hC, hM'⟩ | ⟨-, -, hI⟩
-  · exact ⟨h0, H, C', hC, hM'⟩
+  · grind
   · exact absurd (hM.symm.trans hI) (chainModel_ne_interior C Q)
 
 /-! ## Keys as offsets from vertex `0` -/
@@ -116,7 +116,7 @@ theorem keyCmp_exec {a b d e : ℕ} (ha : InR a) (hb : InR b) (hd : InR d) (he :
       obtain ⟨hy1, hy2, hy3⟩ := hy
       refine ⟨by rw [q1]; exact hx1, by rw [q3]; exact hy1, by rw [q5, h0]; omega,
         by rw [q1, q2]; exact hx2, by rw [q3, q4]; exact hy2, fun h => ?_, fun h => ?_, hWm⟩
-      · rw [q1]; rw [q2] at h; exact hx3 h
+      · simp_all
       · rw [q3]; rw [q4] at h; exact hy3 h) hroom
   have q1 := h1 (50201, a) (by simp [kcL])
   have q2 := h1 (50202, b) (by simp [kcL])

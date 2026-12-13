@@ -146,9 +146,9 @@ theorem ZEnv.endPos_mem {P : Polygon} {W lo : ℕ} {C : Chain} {N : NF} {V : QV}
   have hnf := hL.nf
   have hlen := NFLoc.seq_length hN
   have hsq : c.nmem (V.SB + x) = sj N x := by
-    rw [← hSB]; exact hnf.2.2.2.2.2.2.2.2.1 x (by rw [hlen, ← hA]; exact hx)
+    rw [← hSB]; exact hnf.2.2.2.2.2.2.2.2.1 x (by omega)
   have hjl : sj N x < V.A := by rw [hA]; exact NFLoc.seq_lt hN (by rw [← hA]; exact hx)
-  obtain ⟨-, a1, a2, a3, a4⟩ := hnf.2.2.2.2.2.2.1 (sj N x) (by rw [← hA]; exact hjl)
+  obtain ⟨-, a1, a2, a3, a4⟩ := hnf.2.2.2.2.2.2.1 (sj N x) (by omega)
   refine ⟨hsq, hjl, ?_, ?_⟩ <;> rw [hsq, ← hAB] <;> cases d
   · simpa [endPos] using a3
   · simpa [endPos] using a1
@@ -171,8 +171,7 @@ theorem prepS_exec {P : Polygon} {W lo : ℕ} {C : Chain} {N : NF} {V : QV} {c :
   obtain ⟨c₀, e₀, v03, v04, r₀⟩ : ∃ c₀, Exec P W (block [.copyN 110203 110299,
       .copyN 110204 (offR d)]) c c₀ 2 ∧ c₀.nreg 110203 = x ∧
       c₀.nreg 110204 = (if d then 1 else 3) ∧ FrameB BPR c c₀ := by
-    have hwr : wr BPR (block [.copyN 110203 110299, .copyN 110204 (offR d)]) = true := by
-      cases d <;> decide
+    have hwr : wr BPR (block [.copyN 110203 110299, .copyN 110204 (offR d)]) = true := by rfl
     suffices H : ∃ c₀ k, Exec P W (block [.copyN 110203 110299, .copyN 110204 (offR d)]) c c₀ k ∧
         k = 2 ∧ c₀.nreg 110203 = x ∧ c₀.nreg 110204 = (if d then 1 else 3) by
       obtain ⟨c₀, k, e, hk', a, b⟩ := H
@@ -190,8 +189,8 @@ theorem prepS_exec {P : Polygon} {W lo : ℕ} {C : Chain} {N : NF} {V : QV} {c :
       · exact hx
       · exact hk.one
   have h₀ : ZEnv P W lo C N V c₀ := h.stable (fun r hr => r₀.1 r (by
-    simp only [ZKeep, Bool.or_eq_true, decide_eq_true_eq] at hr
-    simp only [BPR, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega))
+    simp [ZKeep] at hr
+    simp [BPR]; omega))
     (fun a _ => by rw [r₀.2.2.1])
   obtain ⟨hsq, hjl, hwv, hhv⟩ := h₀.endPos_mem hxA d
   have hTB := hL.TB_le
@@ -204,10 +203,10 @@ theorem prepS_exec {P : Polygon} {W lo : ℕ} {C : Chain} {N : NF} {V : QV} {c :
   -- the load
   obtain ⟨c₁, k₁, e₁, hk₁, f₁, v₁, v₁'⟩ := arcPosS_exec (P := P) e₀.wb_right (AB := V.AB)
     (SB := V.SB) (A := V.A) (p := x) (o := if d then 1 else 3) h₀.rAB h₀.rSB h₀.pk.one v03 hxA v04
-    (by split_ifs <;> omega) (by rw [hsq]; exact hjl) (by omega) (by omega)
+    (by grind) (by omega) (by omega) (by omega)
   rw [hwv] at v₁; rw [hhv] at v₁'
   have h₁ : ZEnv P W lo C N V c₁ := h₀.stable (fun r hr => f₁.1 r (by
-    simp only [ZKeep, Bool.or_eq_true, decide_eq_true_eq] at hr; simp; omega))
+    simp [ZKeep] at hr; simp; omega))
     (fun a _ => by rw [f₁.2.2.1])
   -- the analysis
   have hm1 := C.one_le
@@ -218,7 +217,7 @@ theorem prepS_exec {P : Polygon} {W lo : ℕ} {C : Chain} {N : NF} {V : QV} {c :
     hR (by have := h.hW; omega)
   set w := (endPos N d x).edge
   set hc := (endPos N d x).hgt
-  obtain ⟨hw7, hh, hp0, hp1⟩ := h₀.arcEnd (j := sj N x) (by rw [← hA]; exact hjl) d
+  obtain ⟨hw7, hh, hp0, hp1⟩ := h₀.arcEnd (j := sj N x) (by omega) d
   have hwe : (if d then (N.arc (sj N x)).s else (N.arc (sj N x)).e) = endPos N d x := by
     unfold endPos; rfl
   rw [hwe] at hw7 hh hp0 hp1
@@ -261,8 +260,8 @@ theorem inTest_range {C : Chain} {z w : ℕ} (h : inTest C z w) : 6 ≤ w ∧ w 
 
 theorem BL_keep {r : ℕ} (h : ZKeep r = true ∨ r = 110204 ∨ r = 110299 ∨ (110210 ≤ r ∧ r ≤ 110212)
     ∨ (110293 ≤ r ∧ r ≤ 110299)) : BL r = false := by
-  simp only [ZKeep, Bool.or_eq_true, decide_eq_true_eq] at h
-  simp only [BL, Bdir, Bloc, Bcmp, Bk, Bool.or_eq_false_iff, decide_eq_false_iff_not]
+  simp [ZKeep] at h
+  simp [BL, Bdir, Bloc, Bcmp, Bk]
   omega
 
 open Classical in
@@ -288,7 +287,7 @@ theorem locS_exec {P : Polygon} {W lo : ℕ} {C : Chain} {N : NF} {V : QV} {c : 
   set Y := mirPos C w hc with hYdef
   -- the end and its mirror
   obtain ⟨hsq, hjl, -, -⟩ := h.endPos_mem hxA d
-  obtain ⟨hw7, hh, hp0, hp1⟩ := h.arcEnd (j := sj N x) (by rw [← hA]; exact hjl) d
+  obtain ⟨hw7, hh, hp0, hp1⟩ := h.arcEnd (j := sj N x) (by omega) d
   have hwe : (if d then (N.arc (sj N x)).s else (N.arc (sj N x)).e) = endPos N d x := by
     unfold endPos; rfl
   rw [hwe] at hw7 hh hp0 hp1
@@ -298,7 +297,7 @@ theorem locS_exec {P : Polygon} {W lo : ℕ} {C : Chain} {N : NF} {V : QV} {c : 
   obtain ⟨hYk, hYp0, hYp1, hYh, hY6, hY7, -⟩ := mir_key C hD hrange.1 hrange.2 hh ⟨hp0, hp1⟩
   have hYnz := nz_mir C hD hrange.1 hrange.2 hh ⟨hp0, hp1⟩
   rw [← hYdef] at hYk hYp0 hYp1 hYh hY6 hY7 hYnz
-  simp only [Prod.mk.injEq] at hmir
+  simp at hmir
   obtain ⟨m5, m6⟩ := hmir
   -- 1. the copies
   obtain ⟨c₁, k₁, e₁, hk₁, n₁, mm₁, rr₁, rm₁, o₁⟩ : ∃ c₁ k₁, Exec P W (block [.copyN 110210 110105,
@@ -311,15 +310,14 @@ theorem locS_exec {P : Polygon} {W lo : ℕ} {C : Chain} {N : NF} {V : QV} {c : 
     refine ⟨rfl, ?_, rfl, rfl, rfl, rfl⟩
     config_simp; rw [m5, m6, h.rMD, h.rNB]
   have R₁ : ∀ r, r ≠ 110210 → r ≠ 110211 → (r < 50000 ∨ 50003 < r) → c₁.nreg r = c.nreg r :=
-    fun r a b c' => by rw [n₁]; simp only [upd]; split_ifs <;> first | omega
+    fun r a b c' => by rw [n₁]; simp [upd]; split_ifs <;> first | omega
   have h₁ : ZEnv P W lo C N V c₁ := h.stable (fun r hr => R₁ r (by
-      simp only [ZKeep, Bool.or_eq_true, decide_eq_true_eq] at hr; omega) (by
-      simp only [ZKeep, Bool.or_eq_true, decide_eq_true_eq] at hr; omega) (by
-      simp only [ZKeep, Bool.or_eq_true, decide_eq_true_eq] at hr; omega))
+      simp [ZKeep] at hr; omega) (by
+      simp [ZKeep] at hr; omega) (by
+      simp [ZKeep] at hr; omega))
     (fun a _ => by rw [mm₁])
   have w₁ := e₁.wb_right
   -- 2. the double identification
-  have hTB := hL.TB_le
   have hPW := h.hW
   have hQn : (Qof P).n = P.n := shear_n _ _
   have hx50 : ProperPos (chainModel C) (Qof P) P.n ⟨c₁.nreg 50002, c₁.nreg 50003⟩ := by
@@ -336,13 +334,12 @@ theorem locS_exec {P : Polygon} {W lo : ℕ} {C : Chain} {N : NF} {V : QV} {c : 
     (by rw [R₁ _ (by decide) (by decide) (by decide)]; exact h.rL) h₁.pk.zero h₁.pk.one
     (by rw [mm₁]; exact hL.tab) (by rw [← hA]; exact hL.A_lt)
     (by rw [n₁]; config_simp; exact hL.NB_le) (by rw [n₁, mm₁]; config_simp; rw [← hA]; exact hL.AB_le)
-    (by rw [n₁, mm₁]; config_simp; rw [← hA]; exact hL.SB_le) hTB
-  have g50 : c₁.nreg 50002 = Y.edge ∧ c₁.nreg 50003 = Y.hgt := by
-    rw [n₁]; constructor <;> config_simp
+    (by rw [n₁, mm₁]; config_simp; rw [← hA]; exact hL.SB_le) hL.TB_le
+  have g50 : c₁.nreg 50002 = Y.edge ∧ c₁.nreg 50003 = Y.hgt := by simp_all
   rw [g50.1, g50.2] at loc1 loc2
   obtain ⟨q0, hq0d⟩ : ∃ q0, c₂.nreg 120170 = q0 := ⟨_, rfl⟩
   rw [hq0d] at hq₂ loc1 loc2
-  have hq0A : q0 < V.A := by rw [hA]; exact hq₂
+  have hq0A : q0 < V.A := by omega
   have R₂ : ∀ r, BL r = false → c₂.nreg r = c₁.nreg r := f₂.1
   have h₂ : ZEnv P W lo C N V c₂ := h₁.stable (fun r hr => R₂ r (BL_keep (Or.inl hr)))
     (fun a _ => by rw [f₂.2.2.1])
@@ -353,7 +350,7 @@ theorem locS_exec {P : Polygon} {W lo : ℕ} {C : Chain} {N : NF} {V : QV} {c : 
   have R₃ : ∀ r, r ≠ 110203 → c₃.nreg r = c₂.nreg r := fun r hr => by
     rw [hc₃]; exact upd_other _ _ _ hr
   have h₃ : ZEnv P W lo C N V c₃ := h₂.stable (fun r hr => R₃ r (by
-    simp only [ZKeep, Bool.or_eq_true, decide_eq_true_eq] at hr; omega)) (fun _ _ => rfl)
+    simp [ZKeep] at hr; omega)) (fun _ _ => rfl)
   obtain ⟨hsq', hjl', hwv', hhv'⟩ := h.endPos_mem hq0A d
   have o₃ : c₃.nreg 110204 = if d then 1 else 3 := by
     rw [R₃ _ (by decide), R₂ _ (BL_keep (Or.inr (Or.inl rfl))), R₁ _ (by decide) (by decide)
@@ -361,8 +358,8 @@ theorem locS_exec {P : Polygon} {W lo : ℕ} {C : Chain} {N : NF} {V : QV} {c : 
   obtain ⟨hL₃, -, -⟩ := h₃.mem
   obtain ⟨c₄, k₄, e₄, hk₄, f₄, v₄, v₄'⟩ := arcPosS_exec (P := P) e₃.wb_right (AB := V.AB)
     (SB := V.SB) (A := V.A) (p := q0) (o := if d then 1 else 3) h₃.rAB h₃.rSB h₃.pk.one
-    (by rw [hc₃]; config_simp; exact hq0d) hq0A o₃ (by split_ifs <;> omega)
-    (by rw [show c₃.nmem = c.nmem from mm₂, hsq']; exact hjl')
+    (by grind) hq0A o₃ (by grind)
+    (by grind)
     (by have := hL₃.SB_le; have := hL₃.TB_le; rw [h₃.mem.2.2] at *; omega)
     (by have := hL₃.AB_le; have := hL₃.TB_le; rw [h₃.mem.2.1] at *; omega)
   rw [show c₃.nmem = c.nmem from mm₂, hwv'] at v₄
@@ -370,7 +367,7 @@ theorem locS_exec {P : Polygon} {W lo : ℕ} {C : Chain} {N : NF} {V : QV} {c : 
   set w2 := (endPos N d q0).edge
   set hc2 := (endPos N d q0).hgt
   have h₄ : ZEnv P W lo C N V c₄ := h₃.stable (fun r hr => f₄.1 r (by
-    simp only [ZKeep, Bool.or_eq_true, decide_eq_true_eq] at hr; simp; omega))
+    simp [ZKeep] at hr; simp; omega))
     (fun a _ => by rw [f₄.2.2.1])
   -- 5. the copies
   have y210 : c₄.nreg 110210 = Y.edge := by
@@ -383,16 +380,14 @@ theorem locS_exec {P : Polygon} {W lo : ℕ} {C : Chain} {N : NF} {V : QV} {c : 
       .copyN 110100 110210]) c₄ c₅ k₅ ∧ k₅ = 2 ∧
       c₅.nreg = upd (upd c₄.nreg 110212 w2) 110100 Y.edge := by
     have w₄ := e₄.wb_right
-    exec_block
-    refine ⟨rfl, ?_⟩
-    config_simp; rw [v₄, y210]
+    exec_block_grind
   have hm₅ : c₅.nmem = c₄.nmem :=
     (exec_frameB e₅ (B := fun r => decide (r = 110212 ∨ r = 110100)) (by decide)).2.2.1
   have R₅ : ∀ r, r ≠ 110212 → r ≠ 110100 → c₅.nreg r = c₄.nreg r := fun r a b => by
     rw [n₅, upd_other _ _ _ b, upd_other _ _ _ a]
   have h₅ : ZEnv P W lo C N V c₅ := h₄.stable (fun r hr => R₅ r (by
-      simp only [ZKeep, Bool.or_eq_true, decide_eq_true_eq] at hr; omega) (by
-      simp only [ZKeep, Bool.or_eq_true, decide_eq_true_eq] at hr; omega))
+      simp [ZKeep] at hr; omega) (by
+      simp [ZKeep] at hr; omega))
     (fun a _ => by rw [hm₅])
   -- 6. the normalised code of the end at the mirror's walk edge
   have hm1 := C.one_le
@@ -419,8 +414,8 @@ theorem locS_exec {P : Polygon} {W lo : ℕ} {C : Chain} {N : NF} {V : QV} {c : 
     rw [f₇.1 _ (by decide), f₆.1 _ (by decide), R₅ _ (by decide) (by decide),
       f₄.1 _ (by decide), R₃ _ (by decide), hq0d]
   have h₇ : ZEnv P W lo C N V c₇ := h₅.stable (fun r hr => by
-      rw [f₇.1 r (by simp only [ZKeep, Bool.or_eq_true, decide_eq_true_eq] at hr; simp; omega),
-        f₆.1 r (by simp only [ZKeep, Bool.or_eq_true, decide_eq_true_eq] at hr; simp [BPA]; omega)])
+      rw [f₇.1 r (by simp [ZKeep] at hr; simp; omega),
+        f₆.1 r (by simp [ZKeep] at hr; simp [BPA]; omega)])
     (fun a _ => by rw [f₇.2.2.1, f₆.2.2.1])
   have hAW : V.A + 1 ≤ W := by
     have a := hL.SB_le; have b := hL.TB_le; have c' := hL.A_lt
@@ -428,7 +423,7 @@ theorem locS_exec {P : Polygon} {W lo : ℕ} {C : Chain} {N : NF} {V : QV} {c : 
     · rw [h0, pow_zero] at c'; have := h.hW; omega
     · omega
   obtain ⟨c₈, k₈, e₈, hk₈, f₈, v₈⟩ := adjS_exec (P := P) e₇.wb_right d h₇.pk.one h₇.pk.zero h₇.rA
-    (by rw [g170]; exact hq0A) hAW
+    (by omega) hAW
   rw [g170, v₇] at v₈
   -- 9. the normalised pair
   have x299 : c₈.nreg 110299 = x := by
@@ -441,22 +436,22 @@ theorem locS_exec {P : Polygon} {W lo : ℕ} {C : Chain} {N : NF} {V : QV} {c : 
     rw [hqdef]; unfold adjN
     split_ifs <;> first | exact predP_lt hq0A | exact succP_lt hq0A | exact hq0A
   obtain ⟨c₉, k₉, e₉, hk₉, f₉, n₉, s₉⟩ := normS_exec (P := P) e₈.wb_right h1₈
-    (by rw [x299]; omega) (by rw [v₈]; omega)
+    (by omega) (by omega)
   rw [x299, v₈] at n₉ s₉
   have ex : Exec P W (locS d) c c₉ _ :=
     .seq e₁ (.seq e₂ (.seq e₃ (.seq e₄ (.seq e₅ (.seq e₆ (.seq e₇ (.seq e₈ e₉)))))))
   refine ⟨c₉, _, ex, by omega, ?_, q, hqA, fun hne => ?_, n₉, s₉⟩
   · -- the frame
-    have fr₁ : FrameB BLS c c₁ := exec_frameB e₁ (by decide)
-    have fr₃ : FrameB BLS c₂ c₃ := exec_frameB e₃ (by decide)
-    have fr₅ : FrameB BLS c₄ c₅ := exec_frameB e₅ (by decide)
+    have fr₁ : FrameB BLS c c₁ := exec_frameB e₁
+    have fr₃ : FrameB BLS c₂ c₃ := exec_frameB e₃
+    have fr₅ : FrameB BLS c₄ c₅ := exec_frameB e₅
     refine fr₁.trans ((FrameB.mono f₂ fun r hr => by simp [BLS, hr]).trans (fr₃.trans
       ((FrameB.mono f₄ fun r hr => ?_).trans (fr₅.trans ((FrameB.mono f₆ fun r hr => ?_).trans
       ((FrameB.mono f₇ fun r hr => ?_).trans ((FrameB.mono f₈ fun r hr => ?_).trans
       (FrameB.mono f₉ fun r hr => ?_))))))))
     all_goals
-      simp only [BPA, Bool.or_eq_true, decide_eq_true_eq] at hr
-      simp only [BLS, Bool.or_eq_true, decide_eq_true_eq]
+      simp [BPA] at hr
+      simp [BLS]
       omega
   · -- the semantics
     have hN := h.isNF
@@ -487,7 +482,7 @@ theorem locS_exec {P : Polygon} {W lo : ℕ} {C : Chain} {N : NF} {V : QV} {c : 
       · exact h0
     cases d
     · -- the end: the arc just after
-      simp only [Bool.false_eq_true, ite_false]
+      simp
       have := after_of_loc hN hP hne hq0N hl1 loc2
       have hek : ek (chainModel C) (Qof P) N q0 = (chainModel C).key (Qof P) (endPos N false q0) := by
         rw [key_endPos]; rfl
@@ -498,7 +493,7 @@ theorem locS_exec {P : Polygon} {W lo : ℕ} {C : Chain} {N : NF} {V : QV} {c : 
           mk C ((chainModel C).key (Qof P) (endPos N false x))
       · rw [ite_eq_left he, ite_eq_left (hkeq.1 he)]; simp [hA]
       · rw [ite_eq_right he, ite_eq_right (fun h' => he (hkeq.2 h'))]; simp
-    · simp only [ite_true]
+    · simp
       have := before_of_loc hN hP hne hq0N hl1 loc2
       have hsk : sk (chainModel C) (Qof P) N q0 = (chainModel C).key (Qof P) (endPos N true q0) := by
         rw [key_endPos]; rfl

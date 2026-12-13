@@ -36,7 +36,6 @@ theorem fullDegLe_mono {M : Model} {Q : Polygon} {D D' : ℕ} (h : M.FullDegLe Q
 theorem gradeCtx_cap_le {O : OracleIface} {P : Polygon} {m : ℕ → ℕ} {g A : ℕ} (hn : 1 ≤ P.n)
     (h : (gradeCtx O).holds P m g A) : (gradeCtx O).cap P m g ≤ 2 * P.n := by
   have h1 : m g ≤ topGrade P.n + 1 := h.holds.1
-  show 2 ^ (m g - 1) ≤ 2 * P.n
   have h2 : 2 ^ (m g - 1) ≤ 2 ^ topGrade P.n := Nat.pow_le_pow_right (by norm_num) (by omega)
   refine h2.trans ?_
   unfold topGrade
@@ -134,7 +133,7 @@ theorem envRegs_band2 : ∀ q ∈ envRegs, q ≠ 219220 ∧ q ≠ 219221 ∧ q �
 theorem REnv.keep {R : RData} {d d' : Config} (h : REnv R d)
     (hr : ∀ q ∈ envRegs, d'.nreg q = d.nreg q) (hm : ∀ a, a < R.A₁ → d'.nmem a = d.nmem a)
     (hA : d.nreg ALLOC ≤ d'.nreg ALLOC) : REnv R d' := by
-  have e : ∀ q, q ∈ envRegs → d'.nreg q = d.nreg q := hr
+  have e := hr
   exact ⟨by rw [e _ (by simp [envRegs]), h.r200], by rw [e _ (by simp [envRegs]), h.r201],
     by rw [e _ (by simp [envRegs]), h.r202], by rw [e _ (by simp [envRegs]), h.r204],
     by rw [e _ (by simp [envRegs]), h.r205], by rw [e _ (by simp [envRegs]), h.r230],
@@ -178,9 +177,10 @@ theorem REnv.table (hF : RFacts O P W R) {d : Config} (h : REnv R d) :
   obtain ⟨a1, a2, a3⟩ := hF.hT i hi
   have := hF.hTA
   refine ⟨?_, ?_, ?_⟩
-  · rw [h.low _ (by omega)]; exact a1
-  · rw [h.low _ (by omega)]; exact a2
-  · rw [h.low _ (by omega)]; exact a3
+  all_goals (rw [h.low _ (by omega)])
+  · exact a1
+  · exact a2
+  · exact a3
 
 end facts
 

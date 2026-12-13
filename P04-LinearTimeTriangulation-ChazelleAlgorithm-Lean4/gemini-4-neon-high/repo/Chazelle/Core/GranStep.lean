@@ -66,7 +66,7 @@ theorem Inv.pop_of (h : Inv E st) (htop : 0 < st.top)
       (cs E.M E.Q E.N st.cur)) : Inv E st.pop := by
   show Inv E { st with top := st.top - 1 }
   refine ⟨h.stat.congr rfl rfl rfl rfl, h.live01, h.nlive, h.degLe, h.semi, h.sides, h.cls, h.refInj, h.cnt, h.ring,
-    fun t ht => h.stk t (by simp only at ht; omega), ?_, ?_⟩
+    fun t ht => h.stk t (by grind), ?_, ?_⟩
   · have := h.topLe; simp only; omega
   · intro i hi hno
     by_cases hic : i = st.cur
@@ -74,7 +74,7 @@ theorem Inv.pop_of (h : Inv E st) (htop : 0 < st.top)
     · refine h.work i hi fun t ht => ?_
       by_cases htt : t = st.top - 1
       · subst htt; exact fun e => hic e.symm
-      · exact hno t (by simp only; omega)
+      · grind
 
 /-- **Popping a dead chord.** -/
 theorem Inv.pop_dead (h : Inv E st) (htop : 0 < st.top) (hd : st.live st.cur ≠ 1) :
@@ -92,10 +92,10 @@ theorem gap_unique {M : Model} {G : Set (Set Point)} {l r l' r' x : ℝ} (hg : G
     (hg' : Gap M G l' r') (hx : sideInArc l r x) (hx' : sideInArc l' r' x) : l = l' ∧ r = r' := by
   obtain ⟨hl, hr, hlr, hf⟩ := hg
   obtain ⟨hl', hr', hlr', hf'⟩ := hg'
-  have hxl : x ≠ l := fun e => hf x hx (e ▸ hl)
-  have hxl' : x ≠ l' := fun e => hf' x hx' (e ▸ hl')
-  have hxr : x ≠ r := fun e => hf x hx (e ▸ hr)
-  have hxr' : x ≠ r' := fun e => hf' x hx' (e ▸ hr')
+  have hxl : x ≠ l := by grind
+  have hxl' : x ≠ l' := by grind
+  have hxr : x ≠ r := by grind
+  have hxr' : x ≠ r' := by grind
   refine ⟨cyc_start_eq' (Ne.symm hxl) (Ne.symm hxl') (fun h1 => hf l' (cyc_sub_mid hx h1) hl')
     (fun h1 => hf' l (cyc_sub_mid hx' h1) hl), cyc_end_eq hxr hxr'
       (fun h1 => hf r' (cyc_sub_mid' hx h1) hr') (fun h1 => hf' r (cyc_sub_mid' hx' h1) hr)⟩
@@ -106,7 +106,7 @@ theorem card_filter_two (K : ℕ) (P₀ P₁ : ℕ → Prop) [DecidablePred P₀
     (hcK : c < K) (h0 : P₀ c) (h1 : ¬ P₁ c) :
     ((Finset.range K).filter P₀).card + ((Finset.range K).filter P₁).card = 1 ↔
       ∀ i, i < K → i ≠ c → ¬ P₀ i ∧ ¬ P₁ i := by
-  have hc0 : c ∈ (Finset.range K).filter P₀ := by simp [hcK, h0]
+  have hc0 : c ∈ (Finset.range K).filter P₀ := by simp_all
   constructor
   · intro h i hi hic
     have hpos := Finset.card_pos.2 ⟨c, hc0⟩
@@ -117,27 +117,12 @@ theorem card_filter_two (K : ℕ) (P₀ P₁ : ℕ → Prop) [DecidablePred P₀
     refine ⟨fun hp => ?_, fun hp => ?_⟩
     · have hi0 : i ∈ (Finset.range K).filter P₀ := by simp [hi, hp]
       rw [ha] at hi0 hc0
-      simp only [Finset.mem_singleton] at hi0 hc0
+      simp at hi0 hc0
       exact hic (hi0.trans hc0.symm)
-    · have : i ∈ (Finset.range K).filter P₁ := by simp [hi, hp]
-      rw [h1'] at this
-      exact absurd this (Finset.notMem_empty _)
+    · simp_all
   · intro h
-    have e0 : (Finset.range K).filter P₀ = {c} := by
-      ext i
-      simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_singleton]
-      constructor
-      · rintro ⟨hi, hp⟩
-        by_contra hic
-        exact (h i hi hic).1 hp
-      · rintro rfl; exact ⟨hcK, h0⟩
-    have e1 : (Finset.range K).filter P₁ = ∅ := by
-      ext i
-      simp only [Finset.mem_filter, Finset.mem_range, Finset.notMem_empty, iff_false, not_and]
-      intro hi hp
-      by_cases hic : i = c
-      · subst hic; exact h1 hp
-      · exact (h i hi hic).2 hp
+    have e0 : (Finset.range K).filter P₀ = {c} := by grind
+    have e1 : (Finset.range K).filter P₁ = ∅ := by grind
     rw [e0, e1]; rfl
 
 /-- The two positions of a live chord differ. -/
@@ -196,7 +181,7 @@ theorem Inv.cut_sdiff_iff (hE : E.Good) (h : Inv E st) {c : ℕ} (hc : c ∈ st.
   rw [← fam_diff hE hc, isCut_fam_iff hE.hNF hE.hM]
   constructor
   · rintro ⟨i, ⟨hiL, hic⟩, hi, hk⟩
-    have hic' : i ≠ c := fun e => hic (by rw [e]; rfl)
+    have hic' : i ≠ c := by simp_all
     -- the position of the attachment
     have hpos : ∃ j, (j = st.nd0 i ∨ j = st.nd1 i) ∧ j < E.A ∧ E.key j = k := by
       rcases hk with hk | hk
@@ -207,22 +192,20 @@ theorem Inv.cut_sdiff_iff (hE : E.Good) (h : Inv E st) {c : ℕ} (hc : c ∈ st.
       (fun e => Or.inr e.symm)⟩, ?_, hkj⟩
     unfold St.dd
     simp only [Bool.or_eq_false_iff, Bool.and_eq_false_iff, decide_eq_false_iff_not]
-    refine ⟨?_, ?_⟩
+    constructor
     · by_cases hj0 : j = st.nd0 c
       · right
         intro h1
         have := ((h.cnt_eq_one_iff hE hc (Or.inl rfl)).1 h1 i hiL hic')
         rcases hji with e | e
-        · exact this.1 (e.symm.trans hj0)
-        · exact this.2 (e.symm.trans hj0)
+        all_goals omega
       · left; exact hj0
     · by_cases hj1 : j = st.nd1 c
       · right
         intro h1
         have := ((h.cnt_eq_one_iff hE hc (Or.inr rfl)).1 h1 i hiL hic')
         rcases hji with e | e
-        · exact this.1 (e.symm.trans hj1)
-        · exact this.2 (e.symm.trans hj1)
+        all_goals omega
       · left; exact hj1
   · rintro ⟨j, hj, hL, hdd, rfl⟩
     obtain ⟨i, hiL, hij⟩ := (h.lv_iff hj).1 hL
@@ -238,24 +221,14 @@ theorem Inv.cut_sdiff_iff (hE : E.Good) (h : Inv E st) {c : ℕ} (hc : c ∈ st.
       unfold St.dd at hdd
       simp only [Bool.or_eq_false_iff, Bool.and_eq_false_iff, decide_eq_false_iff_not] at hdd
       obtain ⟨h0, h1⟩ := hdd
-      have hj' : j = st.nd0 i ∨ j = st.nd1 i := hij.elim (fun e => Or.inl e.symm)
+      have hj' := hij.elim (fun e => Or.inl e.symm)
         (fun e => Or.inr e.symm)
-      have hnot : st.cnt j ≠ 1 := by
-        rcases hj' with e | e
-        · rcases h0 with h0 | h0
-          · exact absurd e h0
-          · rw [e]; exact h0
-        · rcases h1 with h1 | h1
-          · exact absurd e h1
-          · rw [e]; exact h1
+      have hnot : st.cnt j ≠ 1 := by grind
       have hnot' := mt (h.cnt_eq_one_iff hE hiL hj').2 hnot
       push Not at hnot'
       replace hnot := hnot'
       obtain ⟨i', hi', hi'c, hi'j⟩ := hnot
-      have hi'j' : st.nd0 i' = j ∨ st.nd1 i' = j := by
-        by_cases e : st.nd0 i' = j
-        · exact Or.inl e
-        · exact Or.inr (hi'j e)
+      have hi'j' : st.nd0 i' = j ∨ st.nd1 i' = j := by omega
       exact ⟨i', ⟨hi', by rw [mem_singleton_iff]; exact hi'c⟩, hi'.1, hkey i' hi' hi'j'⟩
     · exact ⟨i, ⟨hiL, by rw [mem_singleton_iff]; exact hic⟩, hiL.1, hkey i hiL hij⟩
 
@@ -280,10 +253,10 @@ theorem Inv.split (hE : E.Good) (h : Inv E st) {c : ℕ} (hc : c ∈ st.L E) :
     (Or.inr rfl)
   have hne := hs.ne
   rcases (htouch R₁ hm₁).1 t₁ with e1 | e1 <;> rcases (htouch R₂ hm₂).1 t₂ with e2 | e2
-  · exact absurd (e1.trans e2.symm) hne
-  · subst e1 e2; exact ⟨P, hs⟩
+  · simp_all
+  · grind
   · subst e1 e2; exact ⟨P, hs.symm⟩
-  · exact absurd (e1.trans e2.symm) hne
+  · simp_all
 
 /-- **Removability from the state.** -/
 theorem Inv.removable_iff (hE : E.Good) (h : Inv E st) {c : ℕ} (hc : c ∈ st.L E) {P : Set Point}
@@ -321,7 +294,7 @@ theorem Inv.key_nd_cut (hE : E.Good) (h : Inv E st) {c : ℕ} (hc : c ∈ st.L E
     rcases hn with rfl | rfl
     · exact (h.stat.nd0 c hc.1).1
     · exact (h.stat.nd1 c hc.1).1
-  have hL : st.Lv n := (h.lv_iff hnA).2 ⟨c, hc, hn.elim (fun e => Or.inl e.symm)
+  have hL := (h.lv_iff hnA).2 ⟨c, hc, hn.elim (fun e => Or.inl e.symm)
     (fun e => Or.inr e.symm)⟩
   exact ⟨hnA, hL, (h.cut_iff hE _).2 ⟨n, hnA, hL, rfl⟩⟩
 
@@ -329,29 +302,14 @@ theorem Inv.key_nd_cut (hE : E.Good) (h : Inv E st) {c : ℕ} (hc : c ∈ st.L E
 theorem Inv.dd_iff (hE : E.Good) (h : Inv E st) {c : ℕ} (hc : c ∈ st.L E) {n : ℕ}
     (hn : n = st.nd0 c ∨ n = st.nd1 c) : st.dd c n = true ↔ st.cnt n = 1 := by
   have hne := h.nd_ne hE hc
-  unfold St.dd
-  simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq]
-  rcases hn with rfl | rfl
-  · constructor
-    · rintro (⟨-, h1⟩ | ⟨e, -⟩)
-      · exact h1
-      · exact absurd e hne
-    · intro h1; exact Or.inl ⟨rfl, h1⟩
-  · constructor
-    · rintro (⟨e, -⟩ | ⟨-, h1⟩)
-      · exact absurd e.symm hne
-      · exact h1
-    · intro h1; exact Or.inr ⟨rfl, h1⟩
+  grind [St.dd]
 
 /-- The dying positions are the positions of `c` with count `1`. -/
 theorem Inv.dd_cases (_hE : E.Good) (_h : Inv E st) {c : ℕ} (_hc : c ∈ st.L E) {j : ℕ}
     (hj : st.dd c j = true) : (j = st.nd0 c ∨ j = st.nd1 c) ∧ st.cnt j = 1 := by
   have hj' := hj
   unfold St.dd at hj'
-  simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at hj'
-  rcases hj' with ⟨rfl, h1⟩ | ⟨rfl, h1⟩
-  · exact ⟨Or.inl rfl, h1⟩
-  · exact ⟨Or.inr rfl, h1⟩
+  grind
 
 /-- **The lost keys of `c`** are the start keys of its positions of count `1`. -/
 theorem Inv.lost_iff (hE : E.Good) (h : Inv E st) {c : ℕ} (hc : c ∈ st.L E) {k : ℝ} :
@@ -418,7 +376,7 @@ theorem Inv.dead_gap (hE : E.Good) (h : Inv E st) {c : ℕ} (hc : c ∈ st.L E)
     rw [← e] at hs
     have e1 := only_of_pred_eq_succ hnA (fun h' => h'.2 hDn) hp hs hj₁ ⟨hL₁, by simp [hd₁]⟩
     have e2 := only_of_pred_eq_succ hnA (fun h' => h'.2 hDn) hp hs hj₂ ⟨hL₂, by simp [hd₂]⟩
-    exact hk (by rw [e1, e2])
+    exact hk (by grind)
   obtain ⟨hin, hfree⟩ := gap_of_pred_succ hnA (fun h' => h'.2 hDn) hp hs hps
   have hpA := hp.1
   have hsA := hs.1
@@ -491,8 +449,7 @@ theorem Inv.mu_eq (hE : E.Good) (h : Inv E st) {c : ℕ} (hc : c ∈ st.L E) {P 
         unfold St.jw; rw [ite_eq_left hcnt, gw_eq hE h.stat hpA hsA]
       rw [this]
       rcases hn with rfl | rfl
-      · exact le_max_of_le_right (le_max_left _ _)
-      · exact le_max_of_le_right (le_max_right _ _)
+      all_goals omega
 
 end
 

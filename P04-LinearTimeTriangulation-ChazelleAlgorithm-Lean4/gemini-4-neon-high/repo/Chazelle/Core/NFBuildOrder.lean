@@ -66,10 +66,9 @@ theorem count_doubles (n i : ℕ) :
     by_cases h : i = n
     · subst h; simp
     · have h' : ¬ n = i := Ne.symm h
-      simp only [h', ite_false, add_zero]
+      simp [h', add_zero]
       by_cases h2 : i < n
-      · rw [ite_eq_left h2, ite_eq_left (by omega)]
-      · rw [ite_eq_right h2, ite_eq_right (by omega)]
+      all_goals grind
 
 theorem count_events (M : Model) (Q : Polygon) (L : List (ℕ × ℕ × ℕ)) {i : ℕ}
     (hi : i < L.length) : ((events M Q L).map Prod.fst).count i = 2 := by
@@ -77,8 +76,7 @@ theorem count_events (M : Model) (Q : Polygon) (L : List (ℕ × ℕ × ℕ)) {i
 
 theorem mem_events {M : Model} {Q : Polygon} {L : List (ℕ × ℕ × ℕ)} {e : Ev} :
     e ∈ events M Q L ↔ ∃ i < L.length, e ∈ evPair M Q L i := by
-  unfold events
-  simp [List.mem_flatMap]
+  simp [events, List.mem_flatMap]
 
 /-- **The two attachments of a record** of an admissible attached chord are at distinct points:
 the left endpoint at `lpos`, the right one at `rpos`. -/
@@ -101,18 +99,15 @@ theorem endpoints {M : Model} (hM : WalkAx M) {Q : Polygon} {r : CRec}
   exact hab (Geometry.point_ext ((hsub a ha).trans (hsub b hb).symm) hy)
 
 /-- A triple of the list, by index. -/
-theorem getD_mem {L : List (ℕ × ℕ × ℕ)} {i : ℕ} (hi : i < L.length) : L.getD i (0, 0, 0) ∈ L := by
-  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]
-  exact List.getElem_mem hi
+theorem getD_mem {L : List (ℕ × ℕ × ℕ)} {i : ℕ} (hi : i < L.length) : L.getD i (0, 0, 0) ∈ L := by simp_all
 
 /-- Distinct indices of a valid chord list give distinct chords. -/
 theorem chordSet_inj {M : Model} {Q : Polygon} {L : List (ℕ × ℕ × ℕ)} (hL : ChordTriplesOK M Q L)
     {i j : ℕ} (hi : i < L.length) (hj : j < L.length) (h : chordSet M Q L i = chordSet M Q L j) :
     i = j := by
-  have hnd := hL.2.1
-  have hi' : i < (L.map fun x => (recOf x).toSet M Q).length := by rw [List.length_map]; exact hi
-  have hj' : j < (L.map fun x => (recOf x).toSet M Q).length := by rw [List.length_map]; exact hj
-  refine (hnd.getElem_inj_iff (hi := hi') (hj := hj')).1 ?_
+  have hi' : i < (L.map fun x => (recOf x).toSet M Q).length := by rwa [List.length_map]
+  have hj' : j < (L.map fun x => (recOf x).toSet M Q).length := by rwa [List.length_map]
+  refine (hL.2.1.getElem_inj_iff (hi := hi') (hj := hj')).1 ?_
   rw [List.getElem_map, List.getElem_map]
   unfold chordSet at h
   rwa [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some,
@@ -134,7 +129,7 @@ theorem event_data {M : Model} (hM : WalkAx M) {Q : Polygon} {L : List (ℕ × �
   obtain ⟨i, hi, he⟩ := mem_events.1 he
   set r := recOf (L.getD i (0, 0, 0)) with hr
   have hatt : r.Attached M Q := hL.2.2.1 _ (getD_mem hi)
-  have hadm : r.toSet M Q ∈ M.Adm := hL.1.2.1 (chordSet_mem hi)
+  have hadm := hL.1.2.1 (chordSet_mem hi)
   have hlt := endpoints hM hadm hatt
   have hne : sidePt M.W r.lp (M.param Q r.lpos) ≠ sidePt M.W r.rp (M.param Q r.rpos) := by
     intro h
@@ -157,7 +152,6 @@ theorem parenthesis_of_sorted {M : Model} (hM : WalkAx M) {Q : Polygon}
     (hperm : S.Perm (events M Q L)) (hsorted : S.Pairwise (EvLe M.W.n)) :
     BuildStack.NoCross (S.map Prod.fst) ∧ BuildStack.Twice (S.map Prod.fst) := by
   have hmem : ∀ e, e ∈ S ↔ e ∈ events M Q L := fun e => hperm.mem_iff
-  have hfin := hL.1.1
   have hAdm := hL.1.2.1
   have keyb : ∀ {pa : ℕ} {ta : ℝ} {c : Set Point}, SideAttach M.W c pa ta →
       0 ≤ (pa : ℝ) + ta ∧ (pa : ℝ) + ta < M.W.n := by
@@ -177,7 +171,7 @@ theorem parenthesis_of_sorted {M : Model} (hM : WalkAx M) {Q : Polygon}
     unfold evPair at he ⊢
     rcases List.mem_cons.1 he with rfl | he
     · simp
-    · rw [List.mem_singleton] at he; subst he; simp
+    · simp_all
   · intro e he
     obtain ⟨i, hi, hei, -⟩ := event_data hM hL ((hmem e).1 he)
     rw [(hperm.map Prod.fst).count_eq, hei]
@@ -188,12 +182,12 @@ theorem parenthesis_of_sorted {M : Model} (hM : WalkAx M) {Q : Polygon}
     rw [h1, h2, h3, h4]
     have hne : chordSet M Q L i ≠ chordSet M Q L j := fun h =>
       hef (by rw [hei, hfj]; exact chordSet_inj hL hi hj h)
-    exact hM.no_cross hAdm hfin (chordSet_mem hi) (chordSet_mem hj) hne hA hB hAB hC hD
+    exact hM.no_cross hAdm hL.1.1 (chordSet_mem hi) (chordSet_mem hj) hne hA hB hAB hC hD
   · intro e he f hf hef
     obtain ⟨i, hi, hei, pa, pb, ta, tb, hA, hB, hAB, h1, h2⟩ := event_data hM hL ((hmem e).1 he)
     obtain ⟨j, hj, hfj, pc, pd, tc, td, hC, hD, hCD, h3, h4⟩ := event_data hM hL ((hmem f).1 hf)
-    have k1 : (pa : ℝ) + ta = pc + tc := by rw [← h1, ← h3, hef]
-    have k2 : (pb : ℝ) + tb = pd + td := by rw [← h2, ← h4, hef]
+    have k1 : (pa : ℝ) + ta = pc + tc := by simp_all
+    have k2 : (pb : ℝ) + tb = pd + td := by simp_all
     obtain ⟨rfl, rfl⟩ := sideKey_inj hA.2.1 hA.2.2.1 hC.2.1 hC.2.2.1 k1
     obtain ⟨rfl, rfl⟩ := sideKey_inj hB.2.1 hB.2.2.1 hD.2.1 hD.2.2.1 k2
     have e1 := (hM.attach_seg (hAdm (chordSet_mem hi)) hA hB hAB).1
@@ -216,7 +210,7 @@ theorem tie_rule_down {M : Model} (hM : WalkAx M) {F : Set (Set Point)} (hF : F 
     t = 0 ∧ cycDist M.W.n p (pe + te) < cycDist M.W.n p (pw + tw) := by
   obtain ⟨rfl, U, V, R, -, -, -, -, -, -, -, -, -, hord⟩ :=
     hM.tie_down hF hfin hce hcw hAe hAw hE hW hdown
-  have hv0 : sidePt M.W p 0 = M.W.vtx p := Chazelle.Chain.sidePt_zero M.W p
+  have hv0 := Chazelle.Chain.sidePt_zero M.W p
   rw [hv0] at hBe' hBw'
   have hin := hord pe pw te tw hBe hBe' hBw hBw'
   have keyb : ∀ {pa : ℕ} {ta : ℝ} {c : Set Point}, SideAttach M.W c pa ta →
@@ -244,7 +238,7 @@ theorem tie_rule_up {M : Model} (hM : WalkAx M) {F : Set (Set Point)} (hF : F �
     t = 0 ∧ cycDist M.W.n p (pw + tw) < cycDist M.W.n p (pe + te) := by
   obtain ⟨rfl, U, V, R, -, -, -, -, -, -, -, -, -, hord⟩ :=
     hM.tie_up hF hfin hce hcw hAe hAw hE hW hup
-  have hv0 : sidePt M.W p 0 = M.W.vtx p := Chazelle.Chain.sidePt_zero M.W p
+  have hv0 := Chazelle.Chain.sidePt_zero M.W p
   rw [hv0] at hBe' hBw'
   have hin := hord pe pw te tw hBe hBe' hBw hBw'
   have keyb : ∀ {pa : ℕ} {ta : ℝ} {c : Set Point}, SideAttach M.W c pa ta →

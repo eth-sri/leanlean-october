@@ -47,8 +47,8 @@ theorem fillWith_exec {c : Config} (hw : WordsBounded W c) (hone : c.nreg 130001
     exec_block
     refine ⟨rfl, ‹_›, ?_, ?_, ?_, ?_, ⟨fun r hr => ?_, rfl, rfl, rfl, fun a _ => rfl⟩⟩
     all_goals (simp only [Machine.upd_apply]; (try unfold FillRG at hr); split_ifs <;> omega)
-  obtain ⟨c', k, e, hk, hf', hv⟩ := fillStmt_exec (P := P) hw3 hone3
-    (by rw [r150, r151]; exact hwb) (by rw [r151]; exact hwn)
+  obtain ⟨c', k, e, hk, hf', hv⟩ := fillStmt_exec hw3 hone3
+    (by omega) (by omega)
   rw [r150, r151] at hf'
   rw [r150, r151, r152] at hv
   rw [r151] at hk
@@ -80,7 +80,7 @@ theorem primalEnv_enc {m : ℕ → ℕ} {bO bR bV bF bDB bVB : ℕ}
   · obtain ⟨h1, h2⟩ := hF v v.2
     refine ⟨⟨m (bF + v), h1⟩, by show view m bF μ v = _; rw [view_lt v.2], ?_⟩
     apply Fin.ext
-    rw [← h.vert h1]; exact h2
+    rwa [← h.vert h1]
 
 end enc
 
@@ -143,8 +143,8 @@ theorem firstP_exec {g : GV} {c : Config} (hw : WordsBounded W c) (hG : GR g c)
     · config_simp; exact hb00
     · config_simp; exact hG.rN
     · config_simp; exact hG.one
-    · simp only [Machine.upd_apply]; unfold StARG at hr; split_ifs <;> omega
-  obtain ⟨c', k, e, hk, hf', hI⟩ := firstStmt_exec (P := P) hw1 hone1 (bV := g.bV)
+    · grind [StARG]
+  obtain ⟨c', k, e, hk, hf', hI⟩ := firstStmt_exec hw1 hone1 (bV := g.bV)
     (bF := g.base 0) (N := g.N) r1 r2 r3
     (nv := g.μ) (fun d hd => by rw [hf1.2.2.2.2 _ (by omega)]; exact hvlt d hd)
     (fun u hu => by
@@ -170,9 +170,9 @@ theorem primalLay_good {g : GV} (hμ : g.μ ≤ g.N) (hO : g.bO + g.N ≤ g.A0)
   have b0 := g.base_eq 0; have b1 := g.base_eq 1; have b2 := g.base_eq 2; have b3 := g.base_eq 3
   have b4 := g.base_eq 4; have b5 := g.base_eq 5
   refine ⟨fun b n h => ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  all_goals simp only [primalLay, Disj] at *
+  all_goals simp [primalLay, Disj] at *
   · rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-      refine ⟨?_, ?_, ?_, ?_⟩ <;> omega
+      omega
   all_goals first | omega
 
 open Classical in
@@ -228,7 +228,7 @@ theorem bfsP_exec {g : GV} {F : Type} [Fintype F] [DecidableEq F]
                    | exact hG.rbase 3 (by omega)
                    | exact hG.rbase 4 (by omega)
                    | exact hG.rbase 5 (by omega))
-  have hm1' : MapArrays c1.nmem g.bO g.bR g.bV g.μ g.N M := by rw [hm1]; exact hmap
+  have hm1' : MapArrays c1.nmem g.bO g.bR g.bV g.μ g.N M := by simp_all
   have henv : Y.env c1.nmem = primalEnv c1.nmem g.bO g.bR g.bV (g.base 0) (g.base 1) (g.base 1)
       g.μ g.N := rfl
   have hF1 : ∀ u, u < g.μ → c1.nmem (g.base 0 + u) < g.N ∧
@@ -259,7 +259,7 @@ theorem bfsP_exec {g : GV} {F : Type} [Fintype F] [DecidableEq F]
   refine ⟨c', k1 + k, .seq e1 e, ?_, hw', hf1.trans ⟨fun r hr => hfr'.1 r (fun h => hr (by
       unfold Scr at h; unfold StARG; omega)), hfr'.2.1, hfr'.2.2.1, hfr'.2.2.2.1,
       fun a ha => hfr'.2.2.2.2 a (fun h => ha (by
-        unfold Lay.Written at h; simp only [hY, primalLay] at h; omega))⟩, T, hroot,
+        unfold Lay.Written at h; simp [hY, primalLay] at h; omega))⟩, T, hroot,
       fun v => ?_, hlt, fun v hv => ?_, hhead⟩
   · have : (Y.env c1.nmem).N = g.N := rfl
     have : (Y.env c1.nmem).nv = g.μ := rfl
@@ -342,7 +342,7 @@ theorem upP_exec {g : GV} {c : Config} (hw : WordsBounded W c) (hG : GR g c) (h�
     simp only
     unfold StARG at hr
     repeat (rw [Machine.upd_other _ _ _ (by omega)])
-  obtain ⟨c', k, e, hk, hw', hf', htab⟩ := upStmt_exec (P := P) hw1 hone1 r0 r1 r2 r3 hL
+  obtain ⟨c', k, e, hk, hw', hf', htab⟩ := upStmt_exec hw1 hone1 r0 r1 r2 r3 hL
     (fun x hx => by rw [hm1]; exact hpv x hx) (by omega) (by omega) (by omega) (by omega) hμ
   refine ⟨c', k1 + k, .seq e1 e, by omega, hw',
     hf1.trans (hf'.mono (fun r h => by unfold UpRG at h; unfold StARG; omega) (fun a h => h)),
@@ -359,8 +359,7 @@ theorem iterate_congr_lt {f f' : ℕ → ℕ} {n : ℕ} (h : ∀ x, x < n → f 
     exact ih _ (hf x hx)
 
 theorem upTf_lt {μ N : ℕ} {F : Type} {M : CombMap (Fin μ) F (Fin N)} (T : SpanTree M) {x : ℕ}
-    (hx : x < μ) : upTf T x < μ := by
-  unfold upTf; rw [dite_eq_left hx]; exact Fin.isLt _
+    (hx : x < μ) : upTf T x < μ := by grind [upTf]
 
 /-- **The facts of stage A.** -/
 structure AF (g : GV) {F : Type} (M : CombMap (Fin g.μ) F (Fin g.N)) (T : SpanTree M)
@@ -483,8 +482,7 @@ theorem stageA_exec {g : GV} {F : Type} [Fintype F] [DecidableEq F]
     bfsP_exec (P := P) hw3 hG3 hmap3 hM hμ hμN hO hR hV hF3' hz3 hl3 hW
   have hf4' : PFr StARG (WrA g) c3 c4 := hmono hf4 (fun a h => by unfold WrA; omega)
   have hG4 := hGR (((hf1'.trans hf2').trans hf3').trans hf4')
-  have hrootv : ∀ x (_ : 1 ≤ x) (h2 : x < g.μ), (⟨x, h2⟩ : Fin g.μ) ≠ T.root := by
-    intro x h1 h2 h; have := congrArg Fin.val h; rw [hroot] at this; simp at this; omega
+  have hrootv : ∀ x (_ : 1 ≤ x) (h2 : x < g.μ), (⟨x, h2⟩ : Fin g.μ) ≠ T.root := by grind
   have m4 : ∀ a, a < g.A0 → c4.nmem a = c.nmem a := fun a ha =>
     (((hf1'.trans hf2').trans hf3').trans hf4').2.2.2.2 a (by unfold WrA; omega)
   -- the parent array
@@ -535,9 +533,7 @@ theorem stageA_exec {g : GV} {F : Type} [Fintype F] [DecidableEq F]
   · have := v.2
     rw [hf6.2.2.2.2 _ (by omega)]; exact hpv5 v
   · rw [ht6 j hj x hx]
-    have hagree : ∀ y, y < g.μ → c5.nmem (g.base 6 + y) = upTf T y := by
-      intro y hy
-      rw [hpv5 ⟨y, hy⟩]; unfold upTf; rw [dite_eq_left hy]
+    have hagree : ∀ y, y < g.μ → c5.nmem (g.base 6 + y) = upTf T y := by grind [upTf]
     exact (iterate_congr_lt (n := g.μ) hagree (fun y hy => upTf_lt T hy) (2 ^ j) x hx).1
 
 end phases

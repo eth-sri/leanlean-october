@@ -48,9 +48,9 @@ theorem cut_dichotomy (hM : WalkAx M) {c : Set Point} (hc : c ∈ M.Adm) {p : �
   obtain ⟨d, hd, -, hcD, -⟩ := attached_opposite hM hc hA hτ hav
   have hn0 : 0 < M.W.n := by omega
   have hwv : sidePt M.W p 0 = M.W.vtx p := Chazelle.Chain.sidePt_zero _ _
-  set v := M.W.vtx p with hv
-  set a := M.W.vtx ((p + M.W.n - 1) % M.W.n) with ha
-  set b := M.W.vtx ((p + 1) % M.W.n) with hb
+  set v := M.W.vtx p
+  set a := M.W.vtx ((p + M.W.n - 1) % M.W.n)
+  set b := M.W.vtx ((p + 1) % M.W.n)
   have hsecv : ∀ x, sideLeft M.W p 0 x ↔ sideCcw (b - v) (x - v) (a - v) :=
     fun x => sideLeft_zero _ _ _
   have hττ : τ * τ = 1 := by rcases hτ with rfl | rfl <;> norm_num
@@ -61,19 +61,15 @@ theorem cut_dichotomy (hM : WalkAx M) {c : Set Point} (hc : c ∈ M.Adm) {p : �
       0 < sideDot (b - v) ((-τ, 0) : Point)) := by
     rintro ⟨h1, h2⟩
     simp only [sideCross, sideDot, Prod.fst_sub, Prod.snd_sub] at h1 h2
-    have hb2 : b.2 = v.2 := by
-      have h1' : (b.2 - v.2) * τ = 0 := by linarith
-      rcases mul_eq_zero.1 h1' with h | h
-      · linarith
-      · rcases hτ with rfl | rfl <;> norm_num at h
+    have hb2 : b.2 = v.2 := by grind
     set k := -(τ * (b.1 - v.1)) with hk
-    have hk0 : 0 < k := by rw [hk]; nlinarith
+    have hk0 : 0 < k := by linarith
     set s := min d k / 2 with hs
-    have hmin : 0 < min d k := lt_min hd hk0
-    have hs0 : 0 < s := by rw [hs]; linarith
-    have hsd : s < d := by rw [hs]; linarith [min_le_left d k]
-    have hsk : s ≤ k := by rw [hs]; linarith [min_le_right d k]
-    have hmem : rayPt v (-τ) s ∈ M.D := by rw [← hwv]; exact hcD s hs0 hsd
+    have hmin := lt_min hd hk0
+    have hs0 : 0 < s := by linarith
+    have hsd : s < d := by grind
+    have hsk : s ≤ k := by grind
+    have hmem : rayPt v (-τ) s ∈ M.D := by simp_all
     apply hM.trace p hp (s / k) (div_nonneg hs0.le hk0.le) ((div_le_one hk0).2 hsk)
     have e : sidePt M.W p (s / k) = rayPt v (-τ) s := by
       unfold sidePt
@@ -83,9 +79,9 @@ theorem cut_dichotomy (hM : WalkAx M) {c : Set Point} (hc : c ∈ M.Adm) {p : �
           rw [div_mul_eq_mul_div, div_eq_iff hk0.ne', hk]
           linear_combination (-(s * (b.1 - v.1))) * hττ
         rw [← h3]
-      · simp only [lerp_snd, rayPt_snd]
+      · simp [lerp_snd, rayPt_snd]
         rw [show (M.W.vtx ((p + 1) % M.W.n)).2 = b.2 from rfl, hb2]; ring
-    rw [e]; exact hmem
+    rwa [e]
   rcases hdp with ⟨-, h2, -⟩ | ⟨-, h2⟩ | ⟨-, -, h3⟩ | ⟨h1, h2, h3⟩
   · exact Or.inl h2
   · exact h2
@@ -108,7 +104,7 @@ theorem ray_not_mem_of_chord (hM : WalkAx M) {S : Set (Set Point)} (hS : S ⊆ M
     ∀ t, 0 < t → t < T → rayPt z σ t ∉ c := by
   intro t ht htT hmem
   have hsys := hM.sys (insert e S) (insert_subset he hS) (hfin.insert e)
-  have hce : c ≠ e := fun h => heS (h ▸ hc)
+  have hce : c ≠ e := by grind
   have he' : rayPt z σ t ∈ e := by
     rw [heq]; exact (mem_chordOf hσ hT.le).2 ⟨t, ht.le, htT.le, rfl⟩
   exact hsys.inter_subset_compl (mem_insert_of_mem e hc) (mem_insert e S) hce ⟨hmem, he'⟩
@@ -137,7 +133,7 @@ theorem valid_complete (hGM : GoodModel M) {Q : Polygon} {S : Set (Set Point)}
   -- the ray points are in `R`
   have hrayR : ∀ᶠ s in 𝓝[>] (0 : ℝ), rayPt (sidePt M.W p 0) σ s ∈ R := by
     filter_upwards [self_mem_nhdsWithin, Ioo_mem_nhdsGT hT] with s hs hsT
-    have hs0 : (0 : ℝ) < s := hs
+    have hs0 := hs
     refine heR ⟨?_, hdom s hs0 hsT.2⟩
     rw [heq]; exact (mem_chordOf hσ hT.le).2 ⟨s, hs0.le, hsT.2.le, rfl⟩
   have same : ∀ X ∈ M.regions S, (∀ᶠ s in 𝓝[>] (0 : ℝ), rayPt (sidePt M.W p 0) σ s ∈ X) →
@@ -146,7 +142,7 @@ theorem valid_complete (hGM : GoodModel M) {Q : Polygon} {S : Set (Set Point)}
     obtain ⟨s, h1, h2⟩ := (hev.and hrayR).exists
     rcases Chazelle.Chain.regionsIn_eq_or_disjoint hX hR with h | h
     · exact h
-    · exact absurd (Set.disjoint_left.1 h h1) (not_not.2 h2)
+    · grind
   have hav : ∀ c ∈ S, ∀ᶠ s in 𝓝[>] (0 : ℝ), rayPt (sidePt M.W p 0) σ s ∉ c := by
     intro c hc
     filter_upwards [self_mem_nhdsWithin, Ioo_mem_nhdsGT hT] with s hs hsT

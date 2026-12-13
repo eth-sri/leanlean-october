@@ -50,53 +50,28 @@ theorem mem_arcEdges_iff (a b : ℝ) (p : ℕ) :
   unfold sideInArc
   split_ifs with h
   · constructor
-    · rintro ⟨t, ht0, ht1, h1, h2⟩
-      exact ⟨by linarith, by linarith⟩
+    · grind
     · rintro ⟨h1, h2⟩
       -- a point of `(max a p, min b (p + 1))`
       refine ⟨(max a p + min b (p + 1)) / 2 - p, ?_, ?_, ?_, ?_⟩
-      · have : max a p < min b (p + 1) := max_lt (lt_min h h2) (lt_min h1 (by linarith))
-        have : (p : ℝ) ≤ max a p := le_max_right _ _
-        linarith
-      · have : min b (p + 1) ≤ (p : ℝ) + 1 := min_le_right _ _
-        have : max a p < min b (p + 1) := max_lt (lt_min h h2) (lt_min h1 (by linarith))
-        linarith
-      · have : max a p < min b (p + 1) := max_lt (lt_min h h2) (lt_min h1 (by linarith))
-        have : a ≤ max a p := le_max_left _ _
-        linarith
-      · have : max a p < min b (p + 1) := max_lt (lt_min h h2) (lt_min h1 (by linarith))
-        have : min b (p + 1) ≤ b := min_le_left _ _
-        linarith
+      all_goals grind
   · constructor
     · rintro ⟨t, ht0, ht1, h1 | h1⟩
       · right; linarith
       · left; linarith
     · rintro (h1 | h1)
       · refine ⟨(min b (p + 1) - p) / 2, ?_, ?_, Or.inr ?_⟩
-        · have : (p : ℝ) < min b (p + 1) := lt_min h1 (by linarith)
-          linarith
-        · have : min b (p + 1) ≤ (p : ℝ) + 1 := min_le_right _ _
-          linarith
-        · have : (p : ℝ) < min b (p + 1) := lt_min h1 (by linarith)
-          have : min b (p + 1) ≤ b := min_le_left _ _
-          linarith
+        · simp_all
+        all_goals grind
       · refine ⟨(max a p + (p + 1)) / 2 - p, ?_, ?_, Or.inl ?_⟩
-        · have : max a p < (p : ℝ) + 1 := max_lt h1 (by linarith)
-          have : (p : ℝ) ≤ max a p := le_max_right _ _
-          linarith
-        · have : max a p < (p : ℝ) + 1 := max_lt h1 (by linarith)
-          have : (p : ℝ) ≤ max a p := le_max_right _ _
-          linarith
-        · have : max a p < (p : ℝ) + 1 := max_lt h1 (by linarith)
-          have : a ≤ max a p := le_max_left _ _
-          linarith
+        all_goals grind
 
 /-- For a key `e + f` with `0 ≤ f < 1`: `p < e + f ↔ p < ceil`. -/
 theorem lt_key_iff {p e : ℕ} {f : ℝ} (hf : 0 ≤ f ∧ f < 1) :
     (p : ℝ) < e + f ↔ p < keyCeil e f := by
   unfold keyCeil
   split_ifs with h
-  · rw [h, add_zero]; exact Nat.cast_lt
+  · simp_all
   · have hf0 : 0 < f := lt_of_le_of_ne hf.1 (Ne.symm h)
     constructor
     · intro h1
@@ -134,11 +109,8 @@ theorem arcWt_closed {lo hi : ℕ} (hc : ∀ p, p < M.W.n → (M.counted p ↔ l
       simp only [mem_ofPred_eq, Finset.coe_Ico, mem_Ico, mem_arcEdges_iff, ite_eq_left h,
         lt_key_iff hfb, key_lt_succ_iff hfa, max_le_iff, lt_min_iff]
       constructor
-      · rintro ⟨hp, hcp, h3, h4⟩
-        obtain ⟨h1, h2⟩ := (hc p hp).1 hcp
-        exact ⟨⟨h4, h1⟩, h3, h2⟩
-      · rintro ⟨⟨h4, h1⟩, h3, h2⟩
-        exact ⟨by omega, (hc p (by omega)).2 ⟨h1, h2⟩, h3, h4⟩
+      · simp_all
+      · grind
     rw [hset, ncard_coe_finset, Nat.card_Ico]
   · have hset : {p : ℕ | p < M.W.n ∧ M.counted p ∧ ∃ t : ℝ, 0 < t ∧ t < 1 ∧
         sideInArc (ea + fa) (eb + fb) (p + t)} =
@@ -148,14 +120,10 @@ theorem arcWt_closed {lo hi : ℕ} (hc : ∀ p, p < M.W.n → (M.counted p ↔ l
         mem_arcEdges_iff, ite_eq_right h, lt_key_iff hfb, key_lt_succ_iff hfa, max_le_iff,
         lt_min_iff]
       constructor
-      · rintro ⟨hp, hcp, h3⟩
-        obtain ⟨h1, h2⟩ := (hc p hp).1 hcp
-        refine ⟨⟨h1, h2⟩, ?_⟩; omega
-      · rintro ⟨⟨h1, h2⟩, h3⟩
-        refine ⟨by omega, (hc p (by omega)).2 ⟨h1, h2⟩, ?_⟩; omega
+      all_goals grind
     rw [hset, ncard_coe_finset, Finset.card_sdiff_of_subset, Nat.card_Ico, Nat.card_Ico]
     intro p
-    simp only [Finset.mem_Ico, max_le_iff, lt_min_iff]
+    simp [Finset.mem_Ico, lt_min_iff]
     omega
 
 /-- **The weight of an arc between two walk positions** of the walk proper (parameters in
@@ -182,7 +150,7 @@ theorem chainModel_n (C : Chain) : (chainModel C).W.n = 2 * C.m + 7 :=
 
 /-- The walk of the interior model has `n` edges. -/
 theorem interiorModel_n (Q : Polygon) : (interiorModel Q).W.n = Q.n := by
-  simp only [interiorModel, interiorWalk]
+  simp [interiorModel, interiorWalk]
   split_ifs <;> simp [Polygon.n]
 
 /-- The interior model counts every walk edge. -/

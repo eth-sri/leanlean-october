@@ -142,14 +142,13 @@ theorem initB_exec {P : Polygon} {W : ℕ} {c c₅ : Config} {MD NFH D γ : ℕ}
           rw [hmem5 _ (by omega)]; exact hN.2.2.2.2.2.2.2.2.1 u (by omega)
         obtain ⟨-, s1, s2, -⟩ := hN.2.2.2.2.2.2.1 _ ha
         refine ⟨by omega, by rw [e1]; omega, ?_, ?_⟩
-        · rw [e1, hmem5 _ (by omega)]; exact s1
-        · rw [e1, hmem5 _ (by omega)]; exact s2
+        all_goals rwa [e1, hmem5 _ (by omega)]
       edge_lt := fun u hu => edge_lt' hNF hne hu
       hgt_le := fun u hu => by
         obtain ⟨-, -, -, -, -, -, -, -, -, -, hpp⟩ := id hNF
         have := (hpp _ (NFLoc.seq_lt hNF hu)).1.2.2
         rw [hQn] at this; exact this }
-  obtain ⟨c₆, k₆, e₆, hk₆, R₆, M₆, F₆⟩ := posLoop_exec (P := P) hI.wb hPE hW6
+  obtain ⟨c₆, k₆, e₆, hk₆, R₆, M₆, F₆⟩ := posLoop_exec hI.wb hPE hW6
   have w₆ := e₆.wb_right
   have g₆ : ∀ r, Bpos r = false → c₆.nreg r = c₅.nreg r := F₆.1
   have hmem6 : ∀ a, a < b0 → c₆.nmem a = c.nmem a := fun a ha => by
@@ -165,7 +164,7 @@ theorem initB_exec {P : Polygon} {W : ℕ} {c c₅ : Config} {MD NFH D γ : ℕ}
   have hNE : NdEnv P W MD NFH (c.nmem (NFH + 3)) d M N c₆ :=
     { hG := hG, hWh := hWh, hGM := hGM, hNF := hNF, hne := hne, hK := rfl, hA := rfl,
       bases := hI.bases.frame fun r a1 a2 => g₆ r (by
-        simp only [Bpos, Binit, Bpz, NFLoc.Bdir, Bool.or_eq_false_iff, decide_eq_false_iff_not]
+        simp [Bpos, Binit, Bpz, NFLoc.Bdir]
         omega),
       r00 := by rw [g₆ _ (by decide), hI.r00], r01 := by rw [g₆ _ (by decide), hI.r01],
       r10 := by rw [g₆ _ (by decide), hI.r10], r13 := by rw [g₆ _ (by decide), hI.r13],
@@ -181,7 +180,7 @@ theorem initB_exec {P : Polygon} {W : ℕ} {c c₅ : Config} {MD NFH D γ : ℕ}
       room := by rw [al6, ← al5]; exact hroom,
       cnt0 := fun j hj => (R₆ j hj).1 }
   have hW5 : 5 ≤ W := by omega
-  obtain ⟨c₇, k₇, e₇, hk₇, I₇, i₇, a₇⟩ := ndLoop_exec (P := P) w₆ hNE hW5
+  obtain ⟨c₇, k₇, e₇, hk₇, I₇, i₇, a₇⟩ := ndLoop_exec w₆ hNE hW5
   have w₇ := I₇.wb
   have g₇ : ∀ r, 90000 ≤ r → r < 100000 → Binit r = false → c₇.nreg r = c₆.nreg r := I₇.r9
   have t7 : ∀ r, 90000 ≤ r → r < 90070 → Bpos r = false → c₇.nreg r = c₅.nreg r :=
@@ -192,8 +191,7 @@ theorem initB_exec {P : Polygon} {W : ℕ} {c c₅ : Config} {MD NFH D γ : ℕ}
       (∀ r, r ≠ 90050 → r ≠ 90051 → r ≠ 90052 → c₈.nreg r = c₇.nreg r) ∧ c₈.nmem = c₇.nmem := by
     have t10 : c₇.nreg 90010 = K := by rw [t7 _ (by norm_num) (by norm_num) (by decide), hI.r10]
     unfold finStmt
-    exec_block
-    · omega
+    exec_block_auto
     · refine ⟨rfl, ?_, ?_, ?_, fun r a1 a2 a3 => by simp [upd, a1, a2, a3], rfl⟩ <;> config_simp
       · exact t10
       · exact t10
@@ -205,7 +203,7 @@ theorem initB_exec {P : Polygon} {W : ℕ} {c c₅ : Config} {MD NFH D γ : ℕ}
   have hA6 := al6
   have hBp : ∀ r, bandOf r ∉ granBands → Bpos r = false := by
     intro r hr
-    simp only [Bpos, Binit, Bpz, NFLoc.Bdir, Bool.or_eq_false_iff, decide_eq_false_iff_not]
+    simp [Bpos, Binit, Bpz, NFLoc.Bdir]
     have h1 : ¬ (10000 ≤ r ∧ r < 20000) := fun h => hr (by
       simp only [bandOf, granBands, kernelBands, bSign, Finset.mem_union, Finset.mem_insert,
         Finset.mem_singleton]; omega)
@@ -236,7 +234,7 @@ theorem initB_exec {P : Polygon} {W : ℕ} {c c₅ : Config} {MD NFH D γ : ℕ}
   refine ⟨c₈, _, .seq e₆ (.seq e₇ e₈), ?_, ⟨by exact e₈.wb_right, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, f50, f51, f52, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
     (hGF6.trans (hGF7.trans hGF8)).mono le_rfl⟩
-  · simp only [hKd, hAd] at hk₆ hk₇ ⊢; omega
+  · simp [hKd, hAd] at hk₆ hk₇ ⊢; omega
   · rw [u8 _ (by norm_num) (by norm_num) (by decide), hI.r00]
   · rw [u8 _ (by norm_num) (by norm_num) (by decide), hI.r01]
   · rw [u8 _ (by norm_num) (by norm_num) (by decide), hI.r02]
@@ -250,7 +248,7 @@ theorem initB_exec {P : Polygon} {W : ℕ} {c c₅ : Config} {MD NFH D γ : ℕ}
   · rw [u8 _ (by norm_num) (by norm_num) (by decide), hI.r21]
   · rw [u8 _ (by norm_num) (by norm_num) (by decide), hI.r28]
   · exact hI.bases.frame fun r a1 a2 => u8 r (by omega) (by omega) (by
-      simp only [Bpos, Binit, Bpz, NFLoc.Bdir, Bool.or_eq_false_iff, decide_eq_false_iff_not]
+      simp [Bpos, Binit, Bpz, NFLoc.Bdir]
       omega)
   · change b0 + d.oEnd ≤ _
     rw [fr _ (by unfold ALLOC; omega) (by unfold ALLOC; omega) (by unfold ALLOC; omega)]

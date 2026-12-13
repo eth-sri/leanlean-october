@@ -38,15 +38,14 @@ variable {Q : Polygon} {S : Set (Set Point)} {R : Set Point} {g : ℕ}
 theorem region_eq_intHost (hQ : Q.Simple) (hFam : (interiorModel Q).ChordFamily Q S)
     (hne : S.Nonempty) (hR : R ∈ (interiorModel Q).regions S) :
     R = (hostPoly Q S R).filled \ (hostPoly Q S R).boundary := by
-  have hH : (hostPoly Q S R).Simple := hostPts_simple hQ hFam hne hR
-  have hMH : WalkAx (interiorModel (hostPoly Q S R)) := walkAx_interiorModel hH
-  have hM : WalkAx (interiorModel Q) := walkAx_interiorModel hQ
-  have hRo : IsOpen R := (hM.sys S hFam.2.1 hFam.1).regionsIn_open subset_rfl hR
+  have hH := hostPts_simple hQ hFam hne hR
+  have hMH := walkAx_interiorModel hH
+  have hM := walkAx_interiorModel hQ
+  have hRo := (hM.sys S hFam.2.1 hFam.1).regionsIn_open subset_rfl hR
   obtain ⟨z, hz⟩ := Chazelle.Chain.regionsIn_nonempty hR
   have hsub := region_sub_intHost hQ hFam hne hR
   refine Subset.antisymm hsub ?_
-  have hpre : IsPreconnected ((hostPoly Q S R).filled \ (hostPoly Q S R).boundary) := hMH.preconn
-  refine hpre.subset_of_closure_inter_subset hRo ⟨z, hsub hz, hz⟩ ?_
+  refine hMH.preconn.subset_of_closure_inter_subset hRo ⟨z, hsub hz, hz⟩ ?_
   rintro w ⟨hwc, hwH⟩
   by_contra hwR
   exact hwH.2 (frontier_sub_hostBd hQ hFam hne hR hwc hwR)
@@ -57,9 +56,7 @@ theorem left_end_of_segment {a' b' : Point} {y a b : ℝ} (hab : a < b) (hy : a'
     (h : hseg y a b = Chazelle.segment a' b') : ((a, y) : Point) = a' ∨ ((a, y) : Point) = b' := by
   rw [Visibility.segment_horizontal_eq_hseg hy] at h
   obtain ⟨h1, h2, -⟩ := Merge.hseg_inj hab.le h
-  rcases le_total a'.1 b'.1 with hl | hl
-  · left; rw [min_eq_left hl] at h2; exact Prod.ext h2 h1
-  · right; rw [min_eq_right hl] at h2; exact Prod.ext h2 (h1.trans hy)
+  grind
 
 /-- The horizontal direction to the right. -/
 def eX : Point := (1, 0)

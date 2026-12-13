@@ -53,7 +53,7 @@ theorem DirInterior.ne_zero {P : Polygon} {i : ℕ} {σ : ℝ} (hi : i < P.n)
   rintro rfl
   obtain ⟨t, ht⟩ := h.exists
   apply ht.2
-  simp only [rayPt, zero_mul, add_zero]
+  simp [rayPt, zero_mul, add_zero]
   exact ⟨i, hi, Geometry.left_mem_segment _ _⟩
 
 /-! ### The chord -/
@@ -113,13 +113,7 @@ theorem chordEnd_ne_vtx {P : Polygon} (hP : P.Simple) {i : ℕ} (hi : i < P.n) {
   simp only [chordEnd_fst] at this
   have hσ := h.ne_zero hi
   have hpos := chordParam_pos hP hi h
-  have : σ * chordParam P i σ = 0 := by linarith
-  rcases mul_eq_zero.1 this with h' | h'
-  · exact hσ h'
-  · exact hpos.ne' h'
-
-/-- **Uniqueness of the chord.**  A boundary point of the open ray with no boundary point before
-it is the far endpoint of the chord. -/
+  simp_all
 theorem chordParam_eq_of_first (P : Polygon) (i : ℕ) (σ : ℝ) {t : ℝ} (ht : 0 < t)
     (hmem : rayPt (P.vtx i) σ t ∈ P.boundary)
     (hfirst : ∀ s, 0 < s → s < t → rayPt (P.vtx i) σ s ∉ P.boundary) : chordParam P i σ = t :=
@@ -158,11 +152,11 @@ theorem chordSet_eq_openChordSet_union {P : Polygon} (hP : P.Simple) {i : ℕ} (
   · rintro ⟨t, ⟨ht0, ht1⟩, rfl⟩
     rcases ht0.lt_or_eq with h0 | h0
     · rcases ht1.lt_or_eq with h1 | h1
-      · exact Or.inl ⟨t, ⟨h0, h1⟩, rfl⟩
+      · grind
       · right; right; rw [h1]; rfl
     · right; left; rw [← h0, rayPt_zero]
   · rintro (⟨t, ht, rfl⟩ | rfl | rfl)
-    · exact ⟨t, ⟨ht.1.le, ht.2.le⟩, rfl⟩
+    · grind
     · exact ⟨0, ⟨le_rfl, (chordParam_pos hP hi h).le⟩, rayPt_zero _ _⟩
     · exact ⟨chordParam P i σ, ⟨(chordParam_pos hP hi h).le, le_rfl⟩, rfl⟩
 
@@ -175,14 +169,14 @@ theorem mem_chordSet_cases {P : Polygon} (hP : P.Simple) {i : ℕ} (hi : i < P.n
   · exact Or.inr (Or.inr (openChordSet_subset_interior hP hi h hp))
   · rcases hp with rfl | rfl
     · exact Or.inl rfl
-    · exact Or.inr (Or.inl rfl)
+    · simp_all
 
 /-- The chord meets the boundary exactly in its two endpoints. -/
 theorem chordSet_inter_boundary {P : Polygon} (hP : P.Simple) {i : ℕ} (hi : i < P.n) {σ : ℝ}
     (h : DirInterior P i σ) :
     chordSet P i σ ∩ P.boundary = {P.vtx i, chordEnd P i σ} := by
   ext p
-  simp only [mem_inter_iff, mem_insert_iff, mem_singleton_iff]
+  simp [mem_inter_iff, mem_insert_iff, mem_singleton_iff]
   constructor
   · rintro ⟨hp, hb⟩
     rcases mem_chordSet_cases hP hi h hp with h1 | h1 | h1
@@ -215,7 +209,7 @@ theorem hchord_inter {P : Polygon} {y a b y' a' b' : ℝ} (h : IsHChord P y a b)
       ((p = (a, y) ∨ p = (b, y)) ∧ (p = (a', y') ∨ p = (b', y'))) := by
   obtain ⟨hpy, hpa, hpb⟩ := hp
   obtain ⟨hpy', hpa', hpb'⟩ := hp'
-  have hyy : y = y' := hpy.symm.trans hpy'
+  have hyy := hpy.symm.trans hpy'
   subst hyy
   -- is `p` an endpoint of the first chord?
   by_cases hend : p.1 = a ∨ p.1 = b
@@ -227,21 +221,19 @@ theorem hchord_inter {P : Polygon} {y a b y' a' b' : ℝ} (h : IsHChord P y a b)
       · have : p = (b, y) := Prod.ext he hpy
         rw [this]; exact h.right_mem
     right
-    refine ⟨?_, ?_⟩
-    · rcases hend with he | he
-      · exact Or.inl (Prod.ext he hpy)
-      · exact Or.inr (Prod.ext he hpy)
+    constructor
+    · grind
     · by_contra hne
       push Not at hne
-      have ha' : a' < p.1 := lt_of_le_of_ne hpa' (fun e => hne.1 (Prod.ext e.symm hpy))
-      have hb' : p.1 < b' := lt_of_le_of_ne hpb' (fun e => hne.2 (Prod.ext e hpy))
+      have ha' := lt_of_le_of_ne hpa' (fun e => hne.1 (Prod.ext e.symm hpy))
+      have hb' := lt_of_le_of_ne hpb' (fun e => hne.2 (Prod.ext e hpy))
       have := h'.open_int p.1 ha' hb'
       rw [show ((p.1, y) : Point) = p from Prod.ext rfl hpy.symm] at this
       exact this.2 hpb
   · -- `p` is in the open part of the first chord, hence interior
     push Not at hend
-    have ha : a < p.1 := lt_of_le_of_ne hpa (Ne.symm hend.1)
-    have hb : p.1 < b := lt_of_le_of_ne hpb hend.2
+    have ha := lt_of_le_of_ne hpa (Ne.symm hend.1)
+    have hb := lt_of_le_of_ne hpb hend.2
     have hint := h.open_int p.1 ha hb
     rw [show ((p.1, y) : Point) = p from Prod.ext rfl hpy.symm] at hint
     -- so `p` is not an endpoint of the second chord either
@@ -297,12 +289,7 @@ theorem segment_horizontal_eq_hseg {a b : Point} (hab : a.2 = b.2) :
   · rintro ⟨hy, h1, h2⟩
     by_cases heq : a.1 = b.1
     · refine ⟨0, le_rfl, zero_le_one, ?_⟩
-      simp only [heq, min_self, max_self] at h1 h2
-      have : p.1 = b.1 := le_antisymm h2 h1
-      rw [Geometry.point_ext_iff]; simp only
-      constructor
-      · rw [this, heq]; ring
-      · rw [hy]; ring
+      grind
     · refine ⟨(p.1 - a.1) / (b.1 - a.1), ?_, ?_, ?_⟩
       · rcases lt_or_gt_of_ne heq with h | h
         · rw [min_eq_left h.le] at h1
@@ -315,11 +302,7 @@ theorem segment_horizontal_eq_hseg {a b : Point} (hab : a.2 = b.2) :
         · rw [min_eq_right h.le] at h1
           rw [div_le_one_of_neg (by linarith)]; linarith
       · have hne : b.1 - a.1 ≠ 0 := fun h => heq (by linarith)
-        rw [Geometry.point_ext_iff]; simp only
-        constructor
-        · field_simp
-          ring
-        · rw [hy, ← hab, sub_self, mul_zero, add_zero]
+        grind
 
 /-- The chord of a vertex, as a horizontal segment between its two abscissae. -/
 theorem chordSet_eq_hseg (P : Polygon) (i : ℕ) (σ : ℝ) :
@@ -337,19 +320,19 @@ theorem isHChord_chord {P : Polygon} (hP : P.Simple) {i : ℕ} (hi : i < P.n) {�
   have he : ((chordEnd P i σ).1, (P.vtx i).2) = chordEnd P i σ := rfl
   have hvb : P.vtx i ∈ P.boundary := ⟨i, hi, Geometry.left_mem_segment _ _⟩
   rcases hσ with rfl | rfl
-  · have hlt : (P.vtx i).1 < (chordEnd P i 1).1 := by simp only [chordEnd_fst, one_mul]; linarith
+  · have hlt : (P.vtx i).1 < (chordEnd P i 1).1 := by simp [chordEnd_fst, one_mul]; linarith
     rw [min_eq_left hlt.le, max_eq_right hlt.le]
     refine ⟨hlt, hv ▸ hvb, he ▸ hend, fun x hx1 hx2 => ?_⟩
-    have := hint (x - (P.vtx i).1) (by linarith) (by simp only [chordEnd_fst, one_mul] at hx2; linarith)
-    simp only [rayPt, one_mul, add_sub_cancel] at this
+    have := hint (x - (P.vtx i).1) (by linarith) (by simp [chordEnd_fst, one_mul] at hx2; linarith)
+    simp [rayPt, one_mul, add_sub_cancel] at this
     exact this
   · have hlt : (chordEnd P i (-1)).1 < (P.vtx i).1 := by
-      simp only [chordEnd_fst, neg_one_mul]; linarith
+      simp [chordEnd_fst]; linarith
     rw [min_eq_right hlt.le, max_eq_left hlt.le]
     refine ⟨hlt, he ▸ hend, hv ▸ hvb, fun x hx1 hx2 => ?_⟩
     have := hint ((P.vtx i).1 - x) (by linarith)
-      (by simp only [chordEnd_fst, neg_one_mul] at hx1; linarith)
-    simp only [rayPt, neg_one_mul, neg_sub, add_sub_cancel] at this
+      (by simp [chordEnd_fst] at hx1; linarith)
+    simp [rayPt, neg_sub, add_sub_cancel] at this
     exact this
 
 /-- The endpoints of `chordSet`, seen through `hseg`. -/
@@ -379,7 +362,7 @@ theorem chordSet_inter {P : Polygon} (hP : P.Simple) {i j : ℕ} (hi : i < P.n) 
     rw [chordSet_eq_hseg, chordSet_eq_hseg, hy, ha, hb]
   · right
     rw [← hseg_endpoints_eq P i σ, ← hseg_endpoints_eq P j τ]
-    simp only [mem_insert_iff, mem_singleton_iff]
+    simp [mem_insert_iff, mem_singleton_iff]
     exact ⟨h1, h2⟩
 
 /-- **Chord disjointness.**  Two distinct vertex chords meet only in points that are endpoints
@@ -405,7 +388,7 @@ theorem chords_subset_image (P : Polygon) :
       ((↑(Finset.range P.n) : Set ℕ) ×ˢ ({1, -1} : Set ℝ)) := by
   rintro S ⟨i, σ, hi, hσ, -, rfl⟩
   refine ⟨(i, σ), ⟨by simpa using hi, ?_⟩, rfl⟩
-  simp only [mem_insert_iff, mem_singleton_iff]
+  simp [mem_insert_iff, mem_singleton_iff]
   exact hσ
 
 theorem chords_finite (P : Polygon) : (chords P).Finite :=
@@ -414,7 +397,7 @@ theorem chords_finite (P : Polygon) : (chords P).Finite :=
 
 /-- **At most `2 n` chords.** -/
 theorem chords_ncard_le (P : Polygon) : (chords P).ncard ≤ 2 * P.n := by
-  have hfin : ((↑(Finset.range P.n) : Set ℕ) ×ˢ ({1, -1} : Set ℝ)).Finite :=
+  have hfin :=
     (Finset.range P.n).finite_toSet.prod ((finite_singleton (-1 : ℝ)).insert 1)
   calc (chords P).ncard
       ≤ ((fun x : ℕ × ℝ => chordSet P x.1 x.2) ''

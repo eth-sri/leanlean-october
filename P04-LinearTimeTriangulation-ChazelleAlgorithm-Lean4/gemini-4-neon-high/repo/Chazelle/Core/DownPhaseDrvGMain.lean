@@ -31,7 +31,6 @@ section exec
 
 variable {O : OracleIface} {P : Polygon} {W : ℕ}
 
-set_option maxHeartbeats 16000000 in
 /-- **The region procedure, one run.** -/
 theorem rgS_run {sp sM : Stmt} {κP κs : ℕ} {κ : ℕ → ℕ} (hsp : PcMeets O sp κP)
     (hM : L41.MergeMeets sM κ (L41.scF κs) (L41.scG κs) cutGran (gradeCtx O) OkModel)
@@ -93,18 +92,18 @@ theorem rgS_run {sp sM : Stmt} {κP κs : ℕ} {κ : ℕ → ℕ} (hsp : PcMeets
   have hw₁ := e₁.wb_right
   have hA₁ : c₁.nreg ALLOC = c.nreg ALLOC := f₁.1 ALLOC (by decide)
   have g₁ : ∀ q, q ≠ 219000 → q ≠ 219002 → c₁.nreg q = c.nreg q := fun q h1 h2 => f₁.1 q (by
-    simp only [decide_eq_false_iff_not]; omega)
+    simp; omega)
   -- the leaf table
   obtain ⟨c₂, k₂, e₂, hk₂, hw₂, t03, t04, tA, tT, tlow, tK, tB, rr₂, rm₂, ro₂⟩ :=
-    plS_exec (C := 2 ^ μ) Nat.one_le_two_pow hn3 c₁ hw₁ (H := H) a00 (by rw [a02, hC])
-      (by rw [m₁]; exact hHA0') hwfP (by rw [hA₁]; omega)
-      (by rw [hA₁]; have := hrgK; omega) hptsW
+    plS_exec (C := 2 ^ μ) Nat.one_le_two_pow hn3 c₁ hw₁ (H := H) a00 (by omega)
+      (by grind) hwfP (by omega)
+      (by omega) hptsW
   set K := (hostLeaves P.n (2 ^ μ) 0 H).length with hK
-  have t9 : c₂.nreg 9999 = c.nreg ALLOC + 3 * K := by have := tA; rw [hA₁] at this; exact this
+  have t9 : c₂.nreg 9999 = c.nreg ALLOC + 3 * K := by simp_all
   have g₂ : ∀ q, (q < 219001 ∨ 219029 < q) → q ≠ 9999 → c₂.nreg q = c₁.nreg q := fun q h1 h2 =>
-    tB q (by simp only [Bpl, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega)
+    tB q (by simp [Bpl]; omega)
   -- the padding
-  obtain ⟨c₃, e₃, g₃, rr₃, m₃, rm₃, ro₃⟩ := rgPad_exec (P := P) c₂ hw₂ (by rw [t03, t9]; omega)
+  obtain ⟨c₃, e₃, g₃, rr₃, m₃, rm₃, ro₃⟩ := rgPad_exec (P := P) c₂ hw₂ (by omega)
     (by omega)
   have hw₃ := e₃.wb_right
   have t9₃ : c₃.nreg 9999 = c.nreg ALLOC + 3 * K := by rw [g₃ _ (by decide) (by decide), t9]
@@ -113,20 +112,20 @@ theorem rgS_run {sp sM : Stmt} {κP κs : ℕ} {κ : ℕ → ℕ} (hsp : PcMeets
       c₃.nreg q = c.nreg q := fun q h1 h2 => by
     rw [g₃ q (by omega) (by omega), g₂ q (by omega) h2, g₁ q (by omega) (by omega)]
   have hm₃ : ∀ a, a < c.nreg ALLOC → c₃.nmem a = c.nmem a := fun a ha => by
-    rw [m₃, tlow a (by rw [hA₁]; exact ha), m₁]
+    rw [m₃, tlow a (by omega), m₁]
   -- the constants and the loop state
   obtain ⟨c₄, k₄, e₄, hk₄, mg₄, b100, b101, b103, b104, b107, b230, b231, b220, b221, b222, b223,
       b224, b9, hm₄, f₄, rr₄⟩ := rgInit1_exec (P := P) c₃ hw₃ (HB := c.nreg 219200)
     (NP := c.nreg 219201) (T := c.nreg ALLOC) (Hl := H.length)
     (g₀₃ _ (by omega) (by decide)) (g₀₃ _ (by omega) (by decide)) (by rw [g₃ _ (by decide)
       (by decide), t03, hA₁])
-    (by rw [hm₃ _ (by omega)]; exact hHA0'.1) (by rw [t9₃]; have := hrgK; omega)
+    (by rw [hm₃ _ (by omega)]; exact hHA0'.1) (by omega)
   have hw₄ := e₄.wb_right
   have g₄ : ∀ q, Bi1 q = false → c₄.nreg q = c₃.nreg q := f₄.1
   have g₀₄ : ∀ q, (q < 219000 ∨ (219029 < q ∧ q < 219100) ∨ (219107 < q ∧ q < 219140) ∨
       (219146 < q ∧ q < 219220) ∨ (219231 < q ∧ q ≠ 219250 ∧ q ≠ 219251)) → q ≠ 9999 →
       c₄.nreg q = c.nreg q := fun q h1 h2 => by
-    rw [g₄ q (by simp only [Bi1, Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega),
+    rw [g₄ q (by simp [Bi1]; omega),
       g₀₃ q (by omega) h2]
   have hA₄ : c₄.nreg ALLOC = c.nreg ALLOC + 3 * K + 3 := by
     show c₄.nreg 9999 = _; rw [b9, t9₃]
@@ -172,8 +171,8 @@ theorem rgS_run {sp sM : Stmt} {κP κs : ℕ} {κ : ℕ → ℕ} (hsp : PcMeets
   have hKL : K * lfB pc ≤ 60 * lfB pc := Nat.mul_le_mul_right _ hK60
   have I₄ : LInv P W R c.nreg (lfB (pcB κP (κ 130) κs (lemma41Nat R.μ)))
       (pcB κP (κ 130) κs (lemma41Nat R.μ) + 2) 0 c₄ := by
-    refine ⟨hw₄, fun q hq hq' => g₀₄ q (by simp only [bandOf, bDownDrv] at hq; omega)
-      (by simp only [bandOf, bDownDrv] at hq; omega), b220, by rw [hK₄, hRl], E₄,
+    refine ⟨hw₄, fun q hq hq' => g₀₄ q (by omega)
+      (by simp [bandOf, bDownDrv] at hq; omega), b220, by rw [hK₄, hRl], E₄,
       by rw [b224]; rfl, Nat.zero_le _, ?_, 0, R.γ₀, b221, hgap, Or.inl ⟨rfl, rfl, b222⟩⟩
     show c₄.nreg ALLOC + ((R.leaves P).length - 0) * lfB pc + (pc + 2) ≤ W
     rw [hRl, hA₄, Nat.sub_zero]
@@ -198,14 +197,14 @@ theorem rgS_run {sp sM : Stmt} {κP κs : ℕ} {κ : ℕ → ℕ} (hsp : PcMeets
     exact ⟨c₇, k₇, e₇, hk₇, z10, z11, z12, m₇, exec_frameM e₇ (by decide)⟩
   -- the frames
   have Fr₁ : Frame drvBands c c₁ k₁ := frame_band (fun q hq => by
-    simp only [decide_eq_true_eq] at hq; simp only [bandOf, bDownDrv]; omega) f₁ m₁ k₁
+    simp at hq; simp [bandOf, bDownDrv]; omega) f₁ m₁ k₁
   have Fr₂₃ : Frame drvBands c₁ c₃ (k₂ + (3 * (c₂.nreg 9999 - c₂.nreg 219003) + 4)) := by
     refine ⟨fun r hr hrA => ?_, fun r hr => by rw [rr₃, rr₂], fun a ha => ?_,
       fun a ha => by rw [rm₃, rm₂], by rw [ro₃, ro₂], ?_, ?_⟩
     · have hb : bandOf r ≠ bDownDrv := fun h => hr (h ▸ bDownDrv_mem_drvBands)
-      simp only [bandOf, bDownDrv] at hb
+      simp [bandOf, bDownDrv] at hb
       rw [g₃ r (by omega) (by omega), g₂ r (by omega) hrA]
-    · rw [m₃, tlow a ha]
+    · simp_all
     · have hA1' : c₁.nreg 9999 = c.nreg 9999 := hA₁
       have t9' : c₃.nreg 9999 = c.nreg 9999 + 3 * K := t9₃
       show c₁.nreg 9999 ≤ c₃.nreg 9999; omega
@@ -216,16 +215,16 @@ theorem rgS_run {sp sM : Stmt} {κP κs : ℕ} {κ : ℕ → ℕ} (hsp : PcMeets
     refine ⟨fun r hr hrA => g₄ r ?_, fun r hr => by rw [rr₄], fun a ha => by rw [hm₄],
       fun a ha => by rw [f₄.2.2.1], f₄.2.2.2, ?_, ?_⟩
     · have hb : bandOf r ≠ bDownDrv := fun h => hr (h ▸ bDownDrv_mem_drvBands)
-      simp only [bandOf, bDownDrv] at hb
-      simp only [Bi1, Bool.or_eq_false_iff, decide_eq_false_iff_not]
+      simp [bandOf, bDownDrv] at hb
+      simp [Bi1]
       refine ⟨⟨⟨by omega, by omega⟩, by omega⟩, ?_⟩
       intro h; exact hrA h
     · show c₃.nreg 9999 ≤ c₄.nreg 9999; rw [b9]; omega
     · show c₄.nreg 9999 ≤ c₃.nreg 9999 + k₄; rw [b9, hk₄]; omega
   have Fr₇ : Frame drvBands c₆ c₇ k₇ := frame_band (fun q hq => by
-    simp only [decide_eq_true_eq] at hq; simp only [bandOf, bDownDrv]; omega) f₇ m₇ k₇
+    simp at hq; simp [bandOf, bDownDrv]; omega) f₇ m₇ k₇
   have Fr := ((((Fr₁.trans Fr₂₃).trans Fr₄).trans fr₅).trans fr₆).trans Fr₇
-  simp only [Finset.union_self] at Fr
+  simp at Fr
   -- the cost
   have hk₅' : (lfB (pcB κP (κ 130) κs (lemma41Nat R.μ)) + 2) * (R.leaves P).length ≤
       (lfB pc + 2) * 60 := by rw [hRl]; exact Nat.mul_le_mul_left _ hK60
@@ -244,7 +243,7 @@ theorem rgS_run {sp sM : Stmt} {κP κs : ℕ} {κ : ℕ → ℕ} (hsp : PcMeets
   refine ⟨c₇, _, .seq e₁ (.seq e₂ (.seq e₃ (.seq e₄ (.seq e₅ (.seq e₆ e₇))))), hcost,
     ⟨fun q hq hq' => ?_, ?_, ?_, ?_, ?_, ?_, fun H' C hH' hP hs hm => ?_⟩,
     Fr.mono (le_refl _) (by omega)⟩
-  · rw [f₇.1 q (by simp only [bandOf, bDownDrv] at hq; simp only [decide_eq_false_iff_not]; omega),
+  · rw [f₇.1 q (by simp [bandOf, bDownDrv] at hq; simp; omega),
       o₆ q hq hq']
     exact I₅.keep q hq hq'
   · rw [z10]; have := A₆.lo1; show c.nreg ALLOC ≤ _

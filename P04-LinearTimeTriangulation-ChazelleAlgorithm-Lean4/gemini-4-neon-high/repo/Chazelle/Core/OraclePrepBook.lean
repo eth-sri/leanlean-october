@@ -70,9 +70,7 @@ theorem ClFacts.triv {m : ℕ → ℕ} {B : BookData} {FL LAB : ℕ} (h2 : 2 ≤
   clus l := by
     rw [Finset.card_eq_zero.2]
     · exact Nat.zero_le _
-    · ext v
-      simp only [Finset.mem_filter, Finset.mem_range, Finset.notMem_empty, iff_false, not_and]
-      intro hv e; exact absurd (hfl v hv) e
+    · simp_all
 
 /-! ## The trivial decomposition -/
 
@@ -94,14 +92,14 @@ theorem fill_exec {P : Polygon} {W : ℕ} {rb rv0 : ℕ} (hrb : rb = 130004 ∨ 
       k ≤ μ * 6 + 3 ∧ (∀ r, r ≠ 60093 → r ≠ 60094 → r ≠ 60095 → c'.nreg r = c.nreg r) ∧
       c'.rreg = c.rreg ∧ c'.nmem = scat c.nmem (fun i => b + i) (fun _ => v0) μ ∧
       c'.rmem = c.rmem ∧ c'.output = c.output := by
-  obtain ⟨c', k, ex, hk, r', rr', mm, rm, o, -, -⟩ := scatS_exec (P := P) (W := W)
+  obtain ⟨c', k, ex, hk, r', rr', mm, rm, o, -, -⟩ := scatS_exec
     (ri := 60093) (rn := 60034) (r1 := 120011) (ra := 60094) (rv := 60095) (body := fillBody rb rv0)
     (B := fun r => decide (r = 60094 ∨ r = 60095)) (by decide) (by decide) (by decide) (by decide)
     (by decide) (fun d => d.nreg rb = b ∧ d.nreg rv0 = v0) 0
     (fun d d' hJ hr _ => ⟨by rw [hr rb (by rcases hrb with rfl | rfl <;> decide)
         (by rcases hrb with rfl | rfl <;> decide)]; exact hJ.1,
-      by rw [hr rv0 (by rcases hrv with rfl | rfl <;> decide)
-        (by rcases hrv with rfl | rfl <;> decide)]; exact hJ.2⟩)
+      by rw [hr rv0 (by grind)
+        (by omega)]; exact hJ.2⟩)
     (n := μ) (κ := 2) (fun i => b + i) (fun _ => v0) (fun i _ => Nat.zero_le _)
     (fun i d hi hJ hwd hri => by
       obtain ⟨d', k, e, hk, v1, v2⟩ : ∃ d' k, Exec P W (fillBody rb rv0) d d' k ∧ k = 2 ∧
@@ -136,20 +134,12 @@ theorem trivS_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) 
       c₁.nreg 60090 = 2 ∧
       (∀ r, r ≠ 130004 → r ≠ 130005 → r ≠ 9999 → r ≠ 60090 → c₁.nreg r = c.nreg r) ∧
       c₁.nmem = c.nmem ∧ c₁.rreg = c.rreg ∧ c₁.rmem = c.rmem ∧ c₁.output = c.output := by
-    exec_block
-    all_goals first
-      | (config_simp; rw [hAl, hμ]; omega)
-      | (config_simp; omega)
-      | omega
-      | skip
-    · refine ⟨rfl, by config_simp; exact hAl, by config_simp; rw [hAl, hμ],
-        by config_simp; rw [hAl, hμ]; ring, by config_simp, fun r a b d e => ?_, rfl, rfl, rfl, rfl⟩
-      config_simp; simp only [upd_apply, a, b, d, e, ite_false]
-  obtain ⟨c₂, k₂, e₂, hk₂, R₂, rr₂, m₂, rm₂, o₂⟩ := fill_exec (P := P) (rb := 130004) (rv0 := 120011)
+    exec_block_grind
+  obtain ⟨c₂, k₂, e₂, hk₂, R₂, rr₂, m₂, rm₂, o₂⟩ := fill_exec (rb := 130004) (rv0 := 120011)
     (Or.inl rfl) (Or.inl rfl) e₁.wb_right (by rw [R₁ _ (by decide) (by decide) (by decide)
       (by decide), hμ]) (by rw [R₁ _ (by decide) (by decide) (by decide) (by decide), h1]) a4
     (by rw [R₁ _ (by decide) (by decide) (by decide) (by decide), h1]) (by omega)
-  obtain ⟨c₃, k₃, e₃, hk₃, R₃, rr₃, m₃, rm₃, o₃⟩ := fill_exec (P := P) (rb := 130005) (rv0 := 120012)
+  obtain ⟨c₃, k₃, e₃, hk₃, R₃, rr₃, m₃, rm₃, o₃⟩ := fill_exec (rb := 130005) (rv0 := 120012)
     (Or.inr rfl) (Or.inr rfl) e₂.wb_right (by rw [R₂ _ (by decide) (by decide) (by decide),
       R₁ _ (by decide) (by decide) (by decide) (by decide), hμ])
     (by rw [R₂ _ (by decide) (by decide) (by decide), R₁ _ (by decide) (by decide) (by decide)
@@ -158,14 +148,15 @@ theorem trivS_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) 
       (by decide), h0]) (by omega)
   refine ⟨c₃, _, .seq e₁ (.seq e₂ e₃), by omega, ?_, ?_, ?_, ?_, fun v hv => ?_, fun a ha => ?_,
     fun r a b d e f g h => ?_, by rw [rr₃, rr₂, rr₁], by rw [rm₃, rm₂, rm₁], by rw [o₃, o₂, o₁]⟩
-  · rw [R₃ _ (by decide) (by decide) (by decide), R₂ _ (by decide) (by decide) (by decide), a4]
-  · rw [R₃ _ (by decide) (by decide) (by decide), R₂ _ (by decide) (by decide) (by decide), a5]
-  · rw [R₃ _ (by decide) (by decide) (by decide), R₂ _ (by decide) (by decide) (by decide), a90]
-  · rw [R₃ _ (by decide) (by decide) (by decide), R₂ _ (by decide) (by decide) (by decide), a9]
+  all_goals try rw [R₃ _ (by decide) (by decide) (by decide)]
+  · simp_all
+  · simp_all
+  · simp_all
+  · simp_all
   · rw [m₃, scat_other (fun i _ => by omega), m₂]
     exact scat_at (g := fun i => A + i) hv (fun j _ hj => by omega)
   · rw [m₃, scat_below (fun i _ => by omega) ha, m₂, scat_below (fun i _ => by omega) ha, m₁]
-  · rw [R₃ r f g h, R₂ r f g h, R₁ r a b d e]
+  · simp_all
 
 /-! ## The clusters of the book -/
 
@@ -176,7 +167,6 @@ def bookS : Stmt := .ifLtN 120012 120039 (.seq mapS clStage) trivS
 /-- The bands of `bookS`. -/
 def kBands : Finset ℕ := {bSort, bDecomp, bOPrep, bCluster}
 
-set_option maxHeartbeats 8000000 in
 theorem bookS_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) (hG : GoodEnv P)
     {C : Chain} {N : NF} (hCQ : C.P = Qof P) {γ : ℕ}
     (hcan : IsCanonicalNF (chainModel C) (Qof P) N γ 4)
@@ -200,55 +190,51 @@ theorem bookS_exec {P : Polygon} {W : ℕ} {c : Config} (hw : WordsBounded W c) 
   have hAL : ALLOC = 9999 := rfl
   have hN := hcan.1
   have hsimp : C.P.Simple := by rw [hCQ]; exact (shearInvariance (epsOf P) P).1 hG.1
-  have hBE : B.E = B.N + (B.I ++ B.O).length := by
-    unfold BookData.E; simp only [List.length_append]; omega
+  have hBE : B.E = B.N + (B.I ++ B.O).length := by grind [BookData.E]
   by_cases hK0 : 0 < N.chords.length
   · -- the planar map and the clusters
     have hne : (N.F (chainModel C) (Qof P)).Nonempty := by
       apply Set.nonempty_of_ncard_ne_zero
       rw [OracleR.chords_ncard hN]; omega
     have hV := OracleQ.valid_of_graphOK hsimp hN hne hgok
-    obtain ⟨c₁, k₁, e₁, hk₁, F₁, al1a, al1b, h71, MP, hR⟩ := mapS_exec (P := P) hw hV hμ hI h1r h2r
-      hone htwo hE hAl hP hC1 hC2 (by unfold clCost at hroom; omega)
+    obtain ⟨c₁, k₁, e₁, hk₁, F₁, al1a, al1b, h71, MP, hR⟩ := mapS_exec hw hV hμ hI h1r h2r
+      hone htwo hE hAl hP hC1 hC2 (by omega)
       (by omega)
     have mp : ∀ r, (r = 60034 ∨ r = 60037 ∨ r = 120011) → MPres r := fun r hr => by
       rcases hr with rfl | rfl | rfl
       · exact Or.inl (by omega)
       · exact Or.inl (by omega)
-      · exact Or.inr (by unfold bandOf; omega)
+      · exact Or.inr (by decide)
     obtain ⟨c₂, k₂, e₂, hk₂, F₂, al2a, al2b, K6₂, kpos, kcube, kmin, p4, p5, p4', p5', pcard, pwalk,
-        pclus⟩ := clStage_exec (P := P) e₁.wb_right (B := B) rfl (by rw [MP _ (mp _ (by omega)), hμ])
+        pclus⟩ := clStage_exec e₁.wb_right (B := B) rfl (by rw [MP _ (mp _ (by omega)), hμ])
       (by rw [MP _ (mp _ (by omega)), hE]) (by rw [MP _ (mp _ (by omega)), hone]) rfl hR hPW hNW
       (by omega)
-    refine ⟨c₂, _, .ifLtN_true (by rw [hzero, hK]; exact hK0) (.seq e₁ e₂), ?_, ?_, ?_, ?_, ?_, ?_,
+    refine ⟨c₂, _, .ifLtN_true (by omega) (.seq e₁ e₂), ?_, ?_, ?_, ?_, ?_, ?_,
       by omega, by omega, p4', p5', ⟨kpos, kcube, kmin, pcard, pwalk, pclus⟩⟩
-    · rw [hAL] at al1b; omega
-    · refine (FrameN.gf (FrameN.mono F₁ (by decide)) (by rw [hAL, hAl])).trans
-        (FrameN.gf (FrameN.mono F₂ (by decide)) (by rw [hAL] at al1a ⊢; omega))
+    · omega
+    · refine (FrameN.gf (FrameN.mono F₁ (by decide)) (by grind)).trans
+        (FrameN.gf (FrameN.mono F₂ (by decide)) (by omega))
     · intro r a b
-      rw [F₂.1 r (by simp [bDecomp, bCluster, bandOf]; omega) (by rw [hAL]; omega),
-        F₁.1 r (by simp [dBands, bSort, bDecomp, bOPrep, bandOf]; omega) (by rw [hAL]; omega)]
-    · rw [K6₂ _ (by unfold bandOf; norm_num) (by omega), MP _ (mp _ (by omega)), hμ]
-    · rw [hAL] at al1a al2a ⊢; omega
-    · rw [hAL] at al1b al2b ⊢; omega
+      rw [F₂.1 r (by simp [bDecomp, bCluster, bandOf]; omega) (by omega),
+        F₁.1 r (by simp [dBands, bSort, bDecomp, bOPrep, bandOf]; omega) (by omega)]
+    · rw [K6₂ _ (by decide) (by omega), MP _ (mp _ (by omega)), hμ]
+    all_goals omega
   · -- the trivial decomposition
     have hK00 : N.chords.length = 0 := by omega
     have hA5 : N.arcs.length ≤ 5 := by
       have h1 := arcs_le_regions hsimp hcan
       rw [regions_eq hsimp hN, hK00] at h1
       omega
-    obtain ⟨c₁, k₁, e₁, hk₁, v4, v5, v90, v9, hfl, mem₁, R₁, rr₁, rm₁, o₁⟩ := trivS_exec (P := P) hw
-      hμ hone hzero hAl (by unfold clCost at hroom; omega) (by omega)
+    obtain ⟨c₁, k₁, e₁, hk₁, v4, v5, v90, v9, hfl, mem₁, R₁, rr₁, rm₁, o₁⟩ := trivS_exec hw
+      hμ hone hzero hAl (by omega) (by omega)
     have hB8 : B.N ≤ 8 := by omega
-    refine ⟨c₁, _, .ifLtN_false (by rw [hzero, hK]; omega) e₁, by omega, ?_, ?_, ?_, ?_, ?_,
+    refine ⟨c₁, _, .ifLtN_false (by omega) e₁, by omega, ?_, ?_, ?_, ?_, ?_,
       by rw [v4], by rw [v5]; omega, by rw [v4, hAL, v9]; omega, by rw [v5, hAL, v9]; omega, ?_⟩
     · refine ⟨fun r hr hra => R₁ r ?_ ?_ (by rw [hAL] at hra; exact hra) ?_ ?_ ?_ ?_,
         fun r _ => by rw [rr₁], fun a ha => mem₁ a ha, fun a _ => by rw [rm₁], o₁⟩ <;>
       · intro h; subst h; apply hr; simp [kBands, bDecomp, bCluster, bandOf]
-    · intro r a b; exact R₁ r (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
-        (by omega)
-    · rw [R₁ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-        (by decide), hμ]
+    · grind
+    · simp_all
     · rw [hAL, v9]; omega
     · rw [hAL, v9]; omega
     · rw [v4, v5, v90]

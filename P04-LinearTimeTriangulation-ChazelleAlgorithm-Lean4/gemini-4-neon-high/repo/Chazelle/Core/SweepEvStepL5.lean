@@ -107,9 +107,7 @@ theorem skip_at {i : ℕ} (h1 : c.nreg sP ≤ i) (h2 : i < c'.nreg sP) :
   have ho := hk3 i h1 h2
   rw [S.stopOff_rs hi] at ho
   obtain ⟨e1, e2⟩ := S.posEq a0.1 a0.2.1 a0.2.2.1 ho
-  refine ⟨f0, f1, ?_, e1, e2⟩
-  rw [← e2, ← e1]
-  exact a0
+  simp_all
 
 /-- **A stop chord at the next key is a skipped stop.** -/
 theorem stop_idx {e : Set Point} (he : e ∈ F₂plus J (N₂.F (chainModel J.right) (Qof P)))
@@ -128,7 +126,7 @@ theorem stop_idx {e : Set Point} (he : e ∈ F₂plus J (N₂.F (chainModel J.ri
   have hmem := hok.2.1 e he hs _ _ hA hL
   obtain ⟨r, hr, hreq⟩ := List.mem_map.1 hmem
   obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hr
-  simp only [Prod.mk.injEq] at hreq
+  simp at hreq
   obtain ⟨h1, h2, h3⟩ := hreq
   have ho : stopOff P J c i = keyOff P J c' := by
     rw [S.stopOff_rs hi]
@@ -143,7 +141,7 @@ theorem stop_idx {e : Set Point} (he : e ∈ F₂plus J (N₂.F (chainModel J.ri
   · by_contra h
     have := (S.L.ptrL i hic).1 (by omega)
     linarith
-  · exact (hptr i (by omega)).2 (by rw [hso.2.2, ho])
+  · simp_all
 
 /-- **A non-stop chord at the next key** is the chord of an accepted triple at its offset, and
 the best candidate is there. -/
@@ -164,7 +162,7 @@ theorem nonstop_acc {e : Set Point} (he : e ∈ F₂plus J (N₂.F (chainModel J
   obtain ⟨-, -, hKb, -, hKw, -⟩ := hK.2.2.2 hsome
   obtain ⟨k, hk, a, σ, ha, haR, hav, hat, hfree, rfl, hlt', j, hj, hjk, hjO, hjD, h, hh, hmA⟩ :=
     stp_accepted_of_found S.E S.L hW hR S.hBA he hA hlt S.gapK hs (fun h0 => by
-      have := hKw (by rw [ewX]; exact h0)
+      have := hKw (by omega)
       rw [ewE, ewH] at this
       exact this)
   have hoT : offT P J (j, c'.nreg kE, h) = keyOff P J c' := by
@@ -194,12 +192,12 @@ theorem triple_at {t : ℕ × ℕ × ℕ} (ht : t ∈ A) (hto : offT P J t = key
   obtain ⟨e1, e2⟩ := S.posEq hpw.1 hpw.2.1.1 hpw.2.1.2.1 hto
   refine ⟨hmemF, by rw [← e2, ← e1]; exact hAt,
     origin_not_stop hP hS₂a (hS₂a hc) ha haR hav hat hlt', fun hbr => ?_⟩
-  have hM : WalkAx (chainModel J.whole) := FactsChain.walkAx J.whole hP
+  have hM := FactsChain.walkAx J.whole hP
   have haD : endOrigin J (Qof P) N₂ t.1 ∉ J.whole.dom := fun hd =>
     J.whole.not_mem_set_of_mem_dom hd (J.right_set_subset haR)
   obtain ⟨q, s, hq, hqpt⟩ := endpoint_attach hM (F₂plus_subset J hS₂a hmemF) (origin_mem J) haD
   have := off_right_pt J hP (S₂ := ∅) (empty_subset _) finite_empty hq.1 hq.2.1 hq.2.2.1
-    (by rw [hqpt]; exact haR) (by rw [hqpt]; exact hav)
+    (by grind) (by grind)
   rw [← oW_eq, ← Lst_eq] at this
   have := hbr q s hq
   linarith

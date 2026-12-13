@@ -42,7 +42,7 @@ theorem walk_vtx_box (C : Chain) (β : Bool) {e : ℕ} (he : e < (C.sideWalk β)
     replace hb : True ∧ |((C.sideWalk β).vtx e).2| < C.radius := ⟨trivial, hb⟩
     interval_cases e
     · rw [C.sideWalk_vtx_zero] at hb
-      have := hb.2; simp only [Chain.slitTop] at this; rw [abs_of_pos hr] at this; linarith
+      have := hb.2; simp [Chain.slitTop] at this; rw [abs_of_pos hr] at this; linarith
     · rw [C.sideWalk_vtx_one] at hb
       have := hb.2; rw [abs_of_pos hr] at this; linarith
     · rw [C.sideWalk_vtx_two] at hb
@@ -52,7 +52,7 @@ theorem walk_vtx_box (C : Chain) (β : Bool) {e : ℕ} (he : e < (C.sideWalk β)
     · rw [C.sideWalk_vtx_four] at hb
       have := hb.2; rw [abs_of_pos hr] at this; linarith
     · rw [C.sideWalk_vtx_five] at hb
-      have := hb.2; simp only [Chain.slitTop] at this; rw [abs_of_pos hr] at this; linarith
+      have := hb.2; simp [Chain.slitTop] at this; rw [abs_of_pos hr] at this; linarith
 
 variable {E : FEnv} {c₀ : Config} {Cα : Chain} {g g' L : ℕ}
 
@@ -88,7 +88,7 @@ theorem end_param (hS : Stretch E.M Cα g g' L) {d h : ℕ} (hd : d < L)
   rw [endM_param hS hd, endM_pos hS hd]
   unfold endCode
   split_ifs with hk
-  · exact ⟨rfl, rfl⟩
+  · simp_all
   · have h0 : t = 0 := by
       rw [key_pz] at hk; push Not at hk; exact le_antisymm hk ht0
     have e : (chainModel Cα).param (Qof E.P) ⟨g' + d, 0⟩ =
@@ -101,8 +101,7 @@ theorem endCode_zero {p h : ℕ} :
     endCode Cα (Qof E.P) p (h + 1) = 0 ↔ ¬ 0 < (chainModel Cα).param (Qof E.P) ⟨p, h + 1⟩ := by
   unfold endCode
   split_ifs with hk
-  · rw [key_pz] at hk; simp [hk]
-  · rw [key_pz] at hk; simp [hk]
+  all_goals (rw [key_pz] at hk; simp [hk])
 
 theorem nat_add_frac {a b : ℕ} {t t' : ℝ} (ht0 : 0 ≤ t) (ht1 : t < 1) (ht0' : 0 ≤ t')
     (ht1' : t' < 1) (h : (a : ℝ) + t = b + t') : a = b ∧ t = t' := by
@@ -110,13 +109,7 @@ theorem nat_add_frac {a b : ℕ} {t t' : ℝ} (ht0 : 0 ≤ t) (ht1 : t < 1) (ht0
   have h2 : (b : ℝ) < a + 1 := by linarith
   have h1' : a < b + 1 := by exact_mod_cast h1
   have h2' : b < a + 1 := by exact_mod_cast h2
-  obtain rfl : a = b := by omega
-  exact ⟨rfl, by linarith⟩
-
-/-- **The facts of a stretch of a kind-1 piece** that the completeness of the descent reads:
-the region `reg E.r` with the arc `A_i = (ai, bi)` containing the open stretch and the target arc
-`A_j = (aj, bj)`, the good vertex `X` at the offset `dX` with its good chord, and the region `T`
-of the piece's normal form faced just after `X`. -/
+  grind
 structure DescGood (E : FEnv) (c₀ : Config) (Cα : Chain) (Nα : NF) (g g' L : ℕ)
     (reg : ℕ → Set Point) (ai bi aj bj : ℝ) (dX : ℕ) (regα : ℕ → Set Point) (T : ℕ) : Prop where
   hregs : NFRegs E.M (Qof E.P) E.N reg
@@ -205,26 +198,21 @@ theorem end_info (hE : FGood E c₀) (hS : Stretch E.M Cα g g' L) (hGα : GoodM
   -- the end is not the good vertex
   have hcode : ∀ d, pE = g' + d → tE = 0 → endCode Cα (Qof E.P) (cs.nreg p) (cs.nreg 81155) = 0 :=
     fun d hd h0 => by
-      rw [hp, h55]; exact endCode_zero.2 (by rw [← htE, h0]; exact lt_irrefl 0)
+      rw [hp, h55]; exact endCode_zero.2 (by linarith)
   have hne : off (chainModel Cα).W.n g' (pE + tE) ≠ dX := by
     intro hx
     have hX0 : (0 : ℝ) < dX := by exact_mod_cast hD.hX0
     have hXL : (dX : ℝ) < L := by exact_mod_cast hD.hXL
-    obtain ⟨d, rfl, hd, -, ho, hs1, heM⟩ := hst (by rw [hx]; exact hX0) (by rw [hx]; exact hXL)
+    obtain ⟨d, rfl, hd, -, ho, hs1, heM⟩ := hst (by linarith) (by linarith)
     rw [ho] at hx
-    obtain ⟨rfl, h0⟩ := nat_add_frac (a := d) (b := dX) ht0 ht1 le_rfl one_pos (by rw [hx, add_zero])
+    obtain ⟨rfl, h0⟩ := nat_add_frac (a := d) (b := dX) ht0 ht1 le_rfl one_pos (by linarith)
     obtain ⟨σb, hσb, hg⟩ := hD.hgX
     exact hf1 (R3 hs1 (by rw [heM]; exact hD.hcnt d hd) reg hD.hregs hD.hch (hcode d rfl h0) σb hσb
-      (by rw [heM]; exact hg))
+      (by grind))
   refine ⟨hin, hne, fun a b => ?_⟩
   obtain ⟨d, rfl, hd, htd, ho, hs1, heM⟩ := hst a b
   have hdn : d < E.M.W.n := by have := hS.hLn; omega
-  have hdt : (0 : ℝ) < d + tE := by
-    rcases ht0.eq_or_lt with h0 | h0
-    · have h1 : (1 : ℝ) ≤ d := by exact_mod_cast htd h0.symm
-      linarith
-    · have : (0 : ℝ) ≤ d := Nat.cast_nonneg _
-      linarith
+  have hdt : (0 : ℝ) < d + tE := by linarith
   obtain ⟨ct, ct', hTO, i60, i61, i63, e3, e4, ev, efl⟩ := R4 hs1 (by rw [heM]; exact hD.hcnt d hd) hf0
   rw [heM] at i60
   rw [hp, h55] at i61
@@ -322,7 +310,6 @@ theorem node_dec (hE : FGood E c₀) {Hα : Host} {Nα : NF} {Dα Bα : ℕ}
     fl₄, hch, fl'⟩ := hraw
   obtain ⟨r30, r31, r32, r33, r34, r35⟩ := hR
   have hS := hP.hS
-  have hn : 0 < E.M.W.n := by have := hS.hg; omega
   have hnα := Stretch.nα Cα
   have hgL := hS.hgL
   have hsimp : Cα.P.Simple := by rw [hP.hQ]; exact (shearInvariance (epsOf E.P) E.P).1 hE.hG.1
@@ -331,8 +318,7 @@ theorem node_dec (hE : FGood E c₀) {Hα : Host} {Nα : NF} {Dα Bα : ℕ}
   obtain ⟨hpA, hpB⟩ := chord_posOK hsimp hP.hNα hk
   have hat := hP.hNα.2.2.1 k hk
   -- flags
-  have f4 : c₄.nreg 81007 = 0 := by rw [← fl']; exact hf
-  have f3 : c₃.nreg 81007 = 0 := by rw [← fl₄]; exact f4
+  have f3 : c₃.nreg 81007 = 0 := by omega
   have f2 : c₂.nreg 81007 = 0 := by
     have := hw₂.1
     by_contra h
@@ -340,7 +326,7 @@ theorem node_dec (hE : FGood E c₀) {Hα : Host} {Nα : NF} {Dα Bα : ℕ}
   have f1 : c₁.nreg 81007 = 0 := by
     have := hw.1
     by_contra h
-    have := m₂ (by rw [fl₁] at h ⊢; omega); omega
+    have := m₂ (by omega); omega
   -- registers
   have g2 : ∀ q, 81100 ≤ q → q ≤ 81159 → c₂.nreg q = c₁.nreg q :=
     fun q a b => f₂ q (by omega) (by omega) (by unfold EndW KeyW VertW; omega)
@@ -389,8 +375,8 @@ theorem node_dec (hE : FGood E c₀) {Hα : Host} {Nα : NF} {Dα Bα : ℕ}
   have hrB : rayPt B (dirOf 0) (B.1 - A.1) = A := by
     have := eq_rayPt (w := B) (x := A) (σ := -1) (Or.inr rfl) hy
     rw [show -1 * (A.1 - B.1) = B.1 - A.1 by ring] at this; rw [dirOf0]; exact this.symm
-  have hJ1 : aj = E.M.key (Qof E.P) ⟨c₁.nreg 81140, c₁.nreg 81141⟩ := by rw [a40, a41]; exact hJ
-  have hJ2 : aj = E.M.key (Qof E.P) ⟨c₂.nreg 81140, c₂.nreg 81141⟩ := by rw [b40, b41]; exact hJ
+  have hJ1 : aj = E.M.key (Qof E.P) ⟨c₁.nreg 81140, c₁.nreg 81141⟩ := by rwa [a40, a41]
+  have hJ2 : aj = E.M.key (Qof E.P) ⟨c₂.nreg 81140, c₂.nreg 81141⟩ := by rwa [b40, b41]
   have EA := end_info hE hS hGα hD (s := 81160) (p := 81153) (σ := 1) R₂ a30 a31 a35 u53 u55 hpA
     rfl hcA hat.1 hat.2 hL₀
     (by show _ = Chazelle.segment A (rayPt A (dirOf 1) (B.1 - A.1)); rw [hrA]; exact hseg) hrA

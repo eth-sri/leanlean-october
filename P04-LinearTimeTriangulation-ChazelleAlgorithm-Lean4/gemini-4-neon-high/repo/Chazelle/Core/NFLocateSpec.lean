@@ -76,10 +76,10 @@ def LocDPre (P : Polygon) (W : ℕ) (c : Config) : Prop :=
 /-- The layout determines the chain. -/
 theorem chain_eq_of_desc {m : ℕ → ℕ} {B : ℕ} {Q : Polygon} {H H' : Host} {C C' : Chain}
     (h : ChainDescAt m B Q H C) (h' : ChainDescAt m B Q H' C') : C = C' := by
-  have hH : H = H' := hostAt_unique h.1 h'.1
+  have hH := hostAt_unique h.1 h'.1
   have hP : C.P = C'.P := by rw [h.2.1, h'.2.1, hH]
-  have hs : C.s = C'.s := h.2.2.1.symm.trans h'.2.2.1
-  have hm : C.m = C'.m := h.2.2.2.1.symm.trans h'.2.2.2.1
+  have hs := h.2.2.1.symm.trans h'.2.2.1
+  have hm := h.2.2.2.1.symm.trans h'.2.2.2.1
   cases C
   cases C'
   simp only at hP hs hm
@@ -103,9 +103,8 @@ theorem locDir_ok : DirOK locDir 5100 LocDPre := by
       (block [.constN 50032 1, .loadN 50033 50000]) c c₁ k₁ ∧ k₁ = 2 ∧ c₁.nreg 50032 = 1 ∧
       c₁.nreg 50033 = c.nmem (c.nreg 50000) ∧
       (∀ r, r ≠ 50032 → r ≠ 50033 → c₁.nreg r = c.nreg r) ∧ c₁.nmem = c.nmem := by
-    exec_block
-    · omega
-    · exact ⟨rfl, by config_simp, by config_simp, fun r h1 h2 => by simp [h1, h2], rfl⟩
+    exec_block_auto
+    · simp_all
   obtain ⟨r₁, m₁⟩ := r₁
   have w₁ := e₁.wb_right
   have d₁ : c₁.nreg 50000 = c.nreg 50000 := r₁ _ (by omega) (by omega)
@@ -119,21 +118,21 @@ theorem locDir_ok : DirOK locDir 5100 LocDPre := by
   · obtain ⟨hlen, hwf, hHW, hs, hNW⟩ := hCW h0 H C hC
     have he' : c₁.nreg 50002 < 2 * C.m + 7 := by
       rw [x₁]; simpa [chainModel, C.sideWalk_n] using he
-    obtain ⟨c₂, k₂, e₂, hk₂, -, d₂⟩ := chainDir_exec (P := P) hG hW c₁ w₁ (H := H) (C := C)
-      (by rw [d₁, m₁]; exact hC) (by rw [d₁]; exact hDW) (by rw [d₁, m₁]; exact hHW) hwf hs hNW
+    obtain ⟨c₂, k₂, e₂, hk₂, -, d₂⟩ := chainDir_exec hG hW c₁ w₁ (H := H) (C := C)
+      (by grind) (by omega) (by grind) hwf hs hNW
       he'
-    refine ⟨c₂, _, .seq e₁ (.ifLtN_true (by rw [q33, q32, h0]; omega) e₂), by omega, ?_⟩
+    refine ⟨c₂, _, .seq e₁ (.ifLtN_true (by omega) e₂), by omega, ?_⟩
     rw [d₂, x₁]
   · have he' : c₁.nreg 50002 < P.n := by
       rw [x₁]
       have := interiorWalk_n (Qof P)
-      simp only [interiorModel] at he
+      simp [interiorModel] at he
       rw [this] at he
       have hn : (Qof P).n = P.n := shear_n _ _
       omega
-    obtain ⟨c₂, k₂, e₂, hk₂, -, d₂⟩ := intDir_exec (P := P) hG hW c₁ w₁ he'
-      (by rw [d₁]; omega) (by rw [d₁, m₁]; exact hbit)
-    refine ⟨c₂, _, .seq e₁ (.ifLtN_false (by rw [q33, q32, h1]; omega) e₂), by omega, ?_⟩
+    obtain ⟨c₂, k₂, e₂, hk₂, -, d₂⟩ := intDir_exec hG hW c₁ w₁ he'
+      (by omega) (by grind)
+    refine ⟨c₂, _, .seq e₁ (.ifLtN_false (by omega) e₂), by omega, ?_⟩
     rw [d₂, x₁]
 
 /-! ## The specification -/
@@ -165,12 +164,7 @@ theorem robust_addr2 {E : ℕ} {m : ℕ → ℕ} {b o v : ℕ}
   by_contra hge
   have := h (Function.update m (m b + o) (v + 1)) (fun a ha => by
     rw [Function.update_of_ne (by omega)])
-  simp only at this
-  rw [Function.update_of_ne (show b ≠ m b + o by omega), Function.update_self] at this
-  omega
-
-/-- **A normal form readable below `E`** has its header, arc area and sequence table below
-`E`. -/
+  grind
 theorem nfWithin_bounds {m : ℕ → ℕ} {B E : ℕ} {M : Model} {Q : Polygon} {N : NF}
     (h : NFWithin m B E N) (hNF : IsNF M Q N) (hA : 0 < N.arcs.length) :
     B + 7 ≤ E ∧ m (B + 4) + 5 * N.arcs.length ≤ E ∧ m (B + 6) + N.arcs.length ≤ E := by
@@ -182,9 +176,9 @@ theorem nfWithin_bounds {m : ℕ → ℕ} {B E : ℕ} {M : Model} {Q : Polygon} 
       N.seq.getD (N.arcs.length - 1) 0 := fun m' hm' =>
     (h m' hm').2.2.2.2.2.2.2.2.1 _ (by omega)
   have a1 := robust_addr2 (b := B + 4) (o := 5 * (N.arcs.length - 1) + 4)
-    (by simpa only [Nat.add_assoc] using h1)
+    (by omega)
   have a2 := robust_addr2 h2
-  refine ⟨by omega, by omega, by omega⟩
+  omega
 
 /-- A well-formed host of a chain of the geometry polygon has at most `64 n` points. -/
 theorem chain_n_le {P : Polygon} {m : ℕ → ℕ} {B : ℕ} {H : Host} {C : Chain}
@@ -205,7 +199,7 @@ theorem locChainWF_of {P : Polygon} {W E : ℕ} {m : ℕ → ℕ} {D : ℕ} (h :
   obtain ⟨h1, h2, h3, h4⟩ := (h.2 h0).2 H C hC
   have hN := chain_n_le hC h1 h2
   unfold hostWords at hW
-  exact ⟨h1, h2, by omega, h4, by omega⟩
+  grind
 
 end
 

@@ -95,8 +95,7 @@ def BatchInv (P : Polygon) (J : Merge.Junction) (N₂ : NF) (cs : Config) (lo : 
 theorem addL_nodup {l : List ℕ} (h : l.Nodup) (v : ℕ) : (addL l v).Nodup := by
   unfold addL; split_ifs with h1
   · exact h
-  · push Not at h1
-    exact List.Nodup.append h (List.nodup_singleton v) (by simpa using h1.1)
+  · grind
 
 theorem mem_addL_of_mem {l : List ℕ} {v x : ℕ} (h : x ∈ l) : x ∈ addL l v := by
   unfold addL; split_ifs
@@ -104,15 +103,15 @@ theorem mem_addL_of_mem {l : List ℕ} {v x : ℕ} (h : x ∈ l) : x ∈ addL l 
   · exact List.mem_append_left _ h
 
 theorem addL_len4 {l : List ℕ} (h : l.length = 4) (v : ℕ) : (addL l v).length = 4 := by
-  unfold addL; rw [ite_eq_left (Or.inr h.ge)]; exact h
+  unfold addL; rwa [ite_eq_left (Or.inr h.ge)]
 
 theorem addL_self {l : List ℕ} (h : l.length ≤ 4) (v : ℕ) :
     v ∈ addL l v ∨ (addL l v).length = 4 := by
   unfold addL; split_ifs with h1
   · rcases h1 with h1 | h1
     · exact Or.inl h1
-    · exact Or.inr (by omega)
-  · exact Or.inl (by simp)
+    · omega
+  · simp_all
 
 theorem lblOf_len (c : Config) : (lblOf c bN bL).length ≤ 4 := by
   rw [lblOf_length]; omega
@@ -165,7 +164,7 @@ theorem batch_stable {cs c c' : Config} {lo : Set Point} {O : Set ℕ}
   have eE := hr bE (nLR _ (Or.inr (Or.inr (Or.inl rfl))))
   have eH := hr bH (nLR _ (Or.inr (Or.inr (Or.inr rfl))))
   have eN := hr bN (nLR _ (Or.inl (Or.inl rfl)))
-  have eL : lblOf c' bN bL = lblOf c bN bL := lblOf_congr fun q hq => hr q (nLR q (Or.inl hq))
+  have eL := lblOf_congr fun q hq => hr q (nLR q (Or.inl hq))
   have eA : c'.nreg ALLOC = c.nreg ALLOC := hr ALLOC (by unfold LR ALLOC oK oS sw; omega)
   refine ⟨fun r h1 h2 h3 h4 => (hr r h3).trans (hreg r h1 h2 h3 h4), by rw [eA]; exact hA, A,
     ⟨hB.acc, fun x h1 h2 => by rw [hm]; exact hB.memT x h1 h2,
@@ -177,7 +176,6 @@ theorem batch_stable {cs c c' : Config} {lo : Set Point} {O : Set ℕ}
   · intro h; rw [eL, eE, eH]; rw [eF] at h; exact hB.lSrc h
   · intro h; rw [eL, eE, eH]; rw [eF] at h; exact hB.lCov h
 
-set_option maxHeartbeats 4000000 in
 /-- **One origin keeps the invariant of the batch.** -/
 theorem batch_step {cs c c' : Config} {lo : Set Point} {O : Set ℕ} {k s : ℕ}
     (hInv : BatchInv P J N₂ cs lo O c) (hj : 2 * k + s < 2 * N₂.nChords) (hs : s ≤ 1)
@@ -201,15 +199,15 @@ theorem batch_step {cs c c' : Config} {lo : Set Point} {O : Set ℕ} {k s : ℕ}
   have keepS : ∀ r, 240000 ≤ r → r < 250000 → ¬ OrgR r → ¬ LR r → c.nreg r = cs.nreg r :=
     fun r h1 h2 h3 h4 => hreg r (band_sw_not ⟨h1, h2⟩) h3 h4 (by unfold ALLOC; omega)
   have hTc : c.nreg cTB = cs.nreg cTB :=
-    keepS _ (by unfold cTB sw; omega) (by unfold cTB sw; omega)
+    keepS _ (by decide) (by decide)
       (by unfold OrgR CandR BestR LblR cTB bF bE bH bN bL sw; omega)
       (by unfold LR cTB oK oS sw; omega)
   have hkE : c.nreg kE = cs.nreg kE :=
-    keepS _ (by unfold kE sw; omega) (by unfold kE sw; omega)
+    keepS _ (by decide) (by decide)
       (by unfold OrgR CandR BestR LblR kE bF bE bH bN bL sw; omega)
       (by unfold LR kE oK oS sw; omega)
   have hkH : c.nreg kH = cs.nreg kH :=
-    keepS _ (by unfold kH sw; omega) (by unfold kH sw; omega)
+    keepS _ (by decide) (by decide)
       (by unfold OrgR CandR BestR LblR kH bF bE bH bN bL sw; omega)
       (by unfold LR kH oK oS sw; omega)
   rw [hTc] at hres hcomp
@@ -218,8 +216,6 @@ theorem batch_step {cs c c' : Config} {lo : Set Point} {O : Set ℕ} {k s : ℕ}
   set σ := endDir j
   set S₂ := N₂.F (chainModel J.right) (Qof P)
   set oL := offK P J (cs.nreg kE) (cs.nreg kH) with hoL
-  have hTA : (cs.nreg cTB) + 6 * N₂.nChords ≤ c.nreg ALLOC := by omega
-  -- the new set of accepted triples
   set A' : Set (ℕ × ℕ × ℕ) := A ∪ {t | t.1 = j ∧ ValidJ J (Qof P) N₂ j ∧
     AccAt P J S₂ (cs.nreg cTB) j (N₂.chord k).up (N₂.chord k).dn a σ c c' t.2.1 t.2.2} with hA'd
   have hsub : A ⊆ A' := Set.subset_union_left
@@ -231,7 +227,7 @@ theorem batch_step {cs c c' : Config} {lo : Set Point} {O : Set ℕ} {k s : ℕ}
       CandOK P J S₂ (endOrigin J (Qof P) N₂ t.1) (endDir t.1) t.2.1 t.2.2 := by
     rintro t (ht | ⟨ht1, -, ht2⟩)
     · obtain ⟨h1, h2, h3⟩ := hB.acc t ht
-      exact ⟨Set.mem_insert_of_mem _ h1, h2, h3⟩
+      grind
     · rw [ht1]; exact ⟨Set.mem_insert _ _, hj, ht2.1⟩
   have comp' : ∀ j' ∈ insert j O, j' < 2 * N₂.nChords → ValidJ J (Qof P) N₂ j' →
       ∀ (p : ℕ) (t : ℝ),
@@ -248,13 +244,13 @@ theorem batch_step {cs c c' : Config} {lo : Set Point} {O : Set ℕ} {k s : ℕ}
     intro j' hj' hj'n hv p t h1 h2 h3 h4 h5 h6
     rcases Set.mem_insert_iff.1 hj' with rfl | hj'
     · obtain ⟨h, hh, hacc⟩ := hcomp hv p t h1 h2 h3 h4 h5 h6
-      exact ⟨h, hh, Or.inr ⟨rfl, hv, hacc⟩⟩
+      grind
     · obtain ⟨h, hh, hm⟩ := hB.comp j' hj' hj'n hv p t h1 h2 h3 h4 h5 h6
       exact ⟨h, hh, hsub hm⟩
   have val' : ∀ t ∈ A', ValidJ J (Qof P) N₂ t.1 := by
     rintro t (ht | ⟨ht1, hv, -⟩)
     · exact hB.val t ht
-    · rw [ht1]; exact hv
+    · rwa [ht1]
   by_cases hacc : ∃ e h, ValidJ J (Qof P) N₂ j ∧
     AccAt P J S₂ (cs.nreg cTB) j (N₂.chord k).up (N₂.chord k).dn a σ c c' e h
   · obtain ⟨e, h, hvj, hAcc⟩ := hacc
@@ -284,9 +280,10 @@ theorem batch_step {cs c c' : Config} {lo : Set Point} {O : Set ℕ} {k s : ℕ}
     · by_cases hjj : j' = j
       · subst hjj
         refine Or.inr ⟨e, h, hnew, ?_, ?_, ?_⟩
-        · rw [hmem _ (by omega), tabUpd_0]
-        · rw [hmem _ (by omega), tabUpd_1]
-        · rw [hmem _ (by omega), tabUpd_2]
+        all_goals try rw [hmem _ (by omega)]
+        · rw [tabUpd_0]
+        · rw [tabUpd_1]
+        · rw [tabUpd_2]
       · have e0 : c'.nmem ((cs.nreg cTB) + 3 * j') = c.nmem ((cs.nreg cTB) + 3 * j') := by
           rw [hmem _ (by omega), tabUpd_o _ (by omega) (by omega) (by omega)]
         have e1 : c'.nmem ((cs.nreg cTB) + 3 * j' + 1) = c.nmem ((cs.nreg cTB) + 3 * j' + 1) := by

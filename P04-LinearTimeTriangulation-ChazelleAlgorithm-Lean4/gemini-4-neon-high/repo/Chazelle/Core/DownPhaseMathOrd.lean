@@ -63,21 +63,16 @@ theorem cyc_start {n : ℝ} {a b x y : ℝ} (hxy : x ≠ y) (hx0 : 0 ≤ x) (hxn
   · simp only [ite_eq_left hab] at hnot hpt
     by_contra hne
     rcases lt_or_gt_of_ne hne with h | h
-    · obtain ⟨z, h1, h2, -, -, h3, -⟩ := hpt a h
-      linarith
+    · grind
     · -- `a < x`, so `b ≤ x`, and points just after `x` are not below `b`
-      have hb : b ≤ x := by
-        by_contra hb; push Not at hb; exact hnot ⟨h, hb⟩
+      have hb : b ≤ x := by simp_all
       obtain ⟨z, h1, -, -, -, -, h3⟩ := hpt (x + 1) (by linarith)
       linarith
   · simp only [ite_eq_right hab] at hnot hpt
     push Not at hnot
     by_contra hne
-    have hxa : x < a := lt_of_le_of_ne hnot.1 hne
-    obtain ⟨z, h1, h2, -, -, h3⟩ := hpt a hxa
-    rcases h3 with h3 | h3
-    · linarith
-    · linarith [hnot.2]
+    have hxa := lt_of_le_of_ne hnot.1 hne
+    grind
 
 /-- The length of the group of host keys of arc `t`: its `d t + 1` keys from the start to the
 key before the next group, plus the junction. -/
@@ -102,8 +97,8 @@ theorem start_of_arcGap {j : ℕ} (hj : j < nk (interiorModel Q) S R)
     ∃ b, (interiorModel Q).IsArc S R (hk (interiorModel Q) S R j) b := by
   set I := interiorModel Q
   set N := nk I S R
-  have hM : WalkAx I := walkAx_interiorModel hQ
-  have h3 : 3 ≤ N := three_le_nk hQ hFam hne hR
+  have hM := walkAx_interiorModel hQ
+  have h3 := three_le_nk hQ hFam hne hR
   obtain ⟨a', b', harc, hsub⟩ := hA
   have hsj : (j + 1) % N < N := Nat.mod_lt _ (by omega)
   have hbx := hostKeys_bounds (hk_mem hM hFam.2.1 hFam.1 hj)
@@ -116,7 +111,7 @@ theorem start_of_arcGap {j : ℕ} (hj : j < nk (interiorModel Q) S R)
 theorem arcGap_of_start {j : ℕ} (hj : j < nk (interiorModel Q) S R) {b : ℝ}
     (harc : (interiorModel Q).IsArc S R (hk (interiorModel Q) S R j) b) :
     ArcGap (interiorModel Q) S R j := by
-  have hM : WalkAx (interiorModel Q) := walkAx_interiorModel hQ
+  have hM := walkAx_interiorModel hQ
   obtain ⟨i_l, d, hD⟩ := arc_keys hM hFam.2.1 hFam.1 hne hR harc
   have := hk_inj hM hFam.2.1 hFam.1 hD.hil hj hD.hl
   subst this
@@ -146,10 +141,8 @@ theorem arcs_cycle (hdh : DistinctHeights Q) {k : ℕ} (hk1 : 0 < k) (a b : ℕ 
     fun t ht => arc_keys hM hF hfin hne hR (harc t ht)
   choose! i d hD using hAD
   set J : ℕ → ℕ := fun t => if ArcGap I S R ((i t + d t + 1) % N) then 0 else 1 with hJ
-  have hJ0 : ∀ t, (J t = 0 ↔ ArcGap I S R ((i t + d t + 1) % N)) := by
-    intro t; simp only [hJ]; split_ifs with h <;> simp [h]
-  have hJ1 : ∀ t, J t ≤ 1 := by intro t; simp only [hJ]; split_ifs <;> omega
-  -- the start indices increase
+  have hJ0 : ∀ t, (J t = 0 ↔ ArcGap I S R ((i t + d t + 1) % N)) := by simp_all
+  have hJ1 : ∀ t, J t ≤ 1 := by grind
   have hil : ∀ t, t < k → i t < N := fun t ht => (hD t ht).hil
   have hmono : ∀ t t', t < t' → t' < k → i t < i t' := by
     intro t t' htt ht'
@@ -179,7 +172,7 @@ theorem arcs_cycle (hdh : DistinctHeights Q) {k : ℕ} (hk1 : 0 < k) (a b : ℕ 
     have hDt := hD t ht
     set m := (i t + d t) % N with hm
     have hmN : m < N := Nat.mod_lt _ (by omega)
-    have hbm : hk I S R m = b t := hDt.hr
+    have hbm := hDt.hr
     obtain ⟨c, ⟨hc, htc⟩, pc, tc, hAc, hec⟩ := hM.exists_exit_at_end hF hfin hne hR (harc t ht)
     have hx : hk I S R m ∈ exitKeys I S R := ⟨c, hc, htc, pc, tc, hAc, by rw [hbm]; exact hec⟩
     have hprev : prevIdx N m = (i t + (d t - 1)) % N := by
@@ -206,7 +199,7 @@ theorem arcs_cycle (hdh : DistinctHeights Q) {k : ℕ} (hk1 : 0 < k) (a b : ℕ 
       exact (harc t ht).2.2.2.2.2.1 _ hin (WalkAx.arc_cuts hne (harc s hs)).1
     by_cases hA₁ : ArcGap I S R q₁
     · -- the next key starts the next arc
-      have hJt : J t = 0 := (hJ0 t).2 (hq₁e ▸ hA₁)
+      have hJt := (hJ0 t).2 (hq₁e ▸ hA₁)
       obtain ⟨b', hb'⟩ := start_of_arcGap hQ hFam hne hR hq₁N hA₁ hcut₁
       obtain ⟨s, hs, has, -⟩ := hcomp _ _ hb'
       refine ⟨hCm, ⟨s, hs, ?_⟩, ?_⟩
@@ -222,7 +215,7 @@ theorem arcs_cycle (hdh : DistinctHeights Q) {k : ℕ} (hk1 : 0 < k) (a b : ℕ 
         have := hJ1 t
         by_contra h
         exact hA₁ (hq₁e ▸ (hJ0 t).1 (by omega))
-      have hCp : ChordGap I S R (prevIdx N q₁) := by rw [hq₁, prevIdx_succ hmN]; exact hCm
+      have hCp : ChordGap I S R (prevIdx N q₁) := by rwa [hq₁, prevIdx_succ hmN]
       obtain ⟨-, hA₂⟩ := junction hQ hFam hne hR hdh hq₁N hCp hA₁
       have hC₁ : ChordGap I S R q₁ :=
         (gap_cases hM hF hfin hne hR (by omega) hq₁N).resolve_left hA₁

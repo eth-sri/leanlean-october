@@ -49,10 +49,7 @@ theorem open_of_mem {y a b : ℝ} (h : IsHChordIn (Q.filled \ Q.boundary) y a b)
     (hz : z ∈ hseg y a b) (hzD : z ∈ Q.filled \ Q.boundary) : a < z.1 ∧ z.1 < b := by
   obtain ⟨hzy, hza, hzb⟩ := hz
   refine ⟨lt_of_le_of_ne hza fun e => h.left_not ?_, lt_of_le_of_ne hzb fun e => h.right_not ?_⟩
-  · have : ((a, y) : Point) = z := point_ext e hzy.symm
-    rw [this]; exact hzD
-  · have : ((b, y) : Point) = z := point_ext e.symm hzy.symm
-    rw [this]; exact hzD
+  all_goals grind
 
 /-- Two chords sharing a point of the domain are equal. -/
 theorem eq_of_common {c c' : Set Point} (hc : HC Q c) (hc' : HC Q c') {z : Point} (hz : z ∈ c)
@@ -100,7 +97,7 @@ theorem vertex_of_side (hQ : Q.Simple) (hDH : DistinctHeights Q) {w : Point}
   set v := Q.vtx ((e + 1) % Q.n)
   have hn := simple_three_le hQ
   have huv : u.2 ≠ v.2 := hDH e _ he (Nat.mod_lt _ (by omega)) (succIdx_ne Q hn he).symm
-  have hd : v.2 - u.2 ≠ 0 := sub_ne_zero.2 (Ne.symm huv)
+  have hd := sub_ne_zero.2 (Ne.symm huv)
   obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff.1 hnear
   set L := dist u v + 1 with hL
   have hL0 : 0 < L := by positivity
@@ -118,11 +115,10 @@ theorem vertex_of_side (hQ : Q.Simple) (hDH : DistinctHeights Q) {w : Point}
   have hσ1 : σ = 1 ∨ σ = -1 := by rw [hσ]; split_ifs <;> simp
   have hσpos : 0 < τ * (σ * (v.2 - u.2)) := by
     rw [hσ]
-    have hτd : τ * (v.2 - u.2) ≠ 0 := mul_ne_zero (by rcases hτ with rfl | rfl <;> norm_num) hd
+    have hτd : τ * (v.2 - u.2) ≠ 0 := mul_ne_zero (by grind) hd
     split_ifs with h
     · linarith
-    · have : τ * (v.2 - u.2) < 0 := lt_of_le_of_ne (not_lt.1 h) hτd
-      nlinarith
+    · grind
   set s := t + σ * δ with hs
   have hs0 : 0 ≤ s := by rcases hσ1 with h | h <;> rw [hs, h] <;> linarith
   have hs1 : s ≤ 1 := by rcases hσ1 with h | h <;> rw [hs, h] <;> linarith
@@ -132,7 +128,7 @@ theorem vertex_of_side (hQ : Q.Simple) (hDH : DistinctHeights Q) {w : Point}
     have : lerp u v s - lerp u v t = (σ * δ) • (v - u) := by
       apply point_ext <;> simp [lerp, hs] <;> ring
     rw [this, norm_smul, Real.norm_eq_abs, abs_mul, abs_of_pos hδ0, ← dist_eq_norm, dist_comm]
-    have : |σ| = 1 := by rcases hσ1 with h | h <;> rw [h] <;> norm_num
+    have : |σ| = 1 := by grind
     rw [this, one_mul]
     calc δ * dist u v ≤ δ * L := by rw [hL]; nlinarith
       _ < ε := hδε
@@ -168,33 +164,25 @@ theorem side_chords_eq (hQ : Q.Simple) (hDH : DistinctHeights Q) {T : Set Point}
     obtain ⟨y, a, b, h, rfl⟩ := hc
     have hy : y = y₀ := by rw [← hzy, hz.1]
     by_cases hall : ∀ s : ℝ, z.1 ≤ s → s ≤ z'.1 → ((s, y₀) : Point) ∈ Q.filled \ Q.boundary
-    · have hz'c : z' ∈ hseg y a b := mem_of_joined h hz hzD (by rw [hz'y, hy]) (fun s h1 h2 => by
+    · have hz'c : z' ∈ hseg y a b := mem_of_joined h hz hzD (by linarith) (fun s h1 h2 => by
         rw [min_eq_left hle] at h1; rw [max_eq_right hle] at h2
         rw [hy]; exact hall s h1 h2)
       exact eq_of_common ⟨y, a, b, h, rfl⟩ hc' hz'c hz' hz'D
     · exfalso
       push Not at hall
       obtain ⟨s, hs1, hs2, hsD⟩ := hall
-      have hs1' : z.1 < s := lt_of_le_of_ne hs1 fun e => hsD (by
+      have hs1' := lt_of_le_of_ne hs1 fun e => hsD (by
         rw [← e, ← hzy]; exact hzD)
-      have hs2' : s < z'.1 := lt_of_le_of_ne hs2 fun e => hsD (by
+      have hs2' := lt_of_le_of_ne hs2 fun e => hsD (by
         rw [e, ← hz'y]; exact hz'D)
       have hsl : xl < s := by linarith
       have hsr : s < xr := by linarith
-      have hb : ((s, y₀) : Point) ∈ Q.boundary := by
-        by_contra hb; exact hsD ⟨hcl s hsl hsr, hb⟩
+      have hb : ((s, y₀) : Point) ∈ Q.boundary := by simp_all
       obtain ⟨m, hm, hwm⟩ := vertex_of_side hQ hDH hb hτ
         ((hnear s hsl hsr).mono fun p' hp' hpos => hT (hp' hpos))
-      have hmk : m = k₀ := vtx_eq_of_height hDH hm hk₀ (by rw [← hwm, hk₀y])
-      subst hmk
-      have hsx : s = (Q.vtx m).1 := by rw [← hwm]
-      rw [hsx] at hs1' hs2'
-      by_cases h1 : z.1 < (Q.vtx m).1
-      · have := hside.1 h1; linarith
-      · exact h1 hs1'
-  rcases le_total z.1 z'.1 with h | h
-  · exact key hc hc' hz hz' hzD hz'D hzy hz'y hzx.1 hz'x.2 h hside
-  · exact (key hc' hc hz' hz hz'D hzD hz'y hzy hz'x.1 hzx.2 h hside.symm).symm
+      have hmk := vtx_eq_of_height hDH hm hk₀ (by grind)
+      grind
+  grind
 
 /-- The side of a chord point relative to a vertex, read off from the chord. -/
 theorem side_iff {c : Set Point} (hc : HC Q c) {y₀ : ℝ} {w₀ : Point}
@@ -212,8 +200,8 @@ theorem side_iff {c : Set Point} (hc : HC Q c) {y₀ : ℝ} {w₀ : Point}
     have := between_mem h hz' hz'D hz hzD hlt.le (lt_of_le_of_ne hge (Ne.symm hne)).le
     apply hw₀
     have e : ((w₀.1, y) : Point) = w₀ := point_ext rfl (by rw [hy, hw₀y])
-    rw [← e]; exact this
-  · intro hlt; exact ⟨z, hz, hzD, hzy, hlt⟩
+    rwa [← e]
+  · grind
 
 /-- **Degree `≤ 4`** in the interior visibility map augmented by finitely many horizontal chords,
 for a simple polygon with distinct vertex heights. -/
@@ -222,7 +210,7 @@ theorem deg_le_four (hQ : Q.Simple) (hDH : DistinctHeights Q) {G : Set (Set Poin
     (hU : U ∈ regionsIn (Q.filled \ Q.boundary) G) :
     {c | c ∈ G ∧ TouchesIn (Q.filled \ Q.boundary) c U}.ncard ≤ 4 := by
   classical
-  set D := Q.filled \ Q.boundary with hD
+  set D := Q.filled \ Q.boundary
   obtain ⟨q, hqf, rfl⟩ := hU
   have hfreeR : freeIn D G ⊆ freeRegion Q := fun p hp =>
     ⟨hp.1, fun ⟨c, hc, hpc⟩ => hp.2 ⟨c, hfull hc, hpc⟩⟩
@@ -234,8 +222,8 @@ theorem deg_le_four (hQ : Q.Simple) (hDH : DistinctHeights Q) {G : Set (Set Poin
     rw [hTdef, ← h.region_eq hQ hqR]
     exact isPreconnected_connectedComponentIn.subset_connectedComponentIn
       (mem_connectedComponentIn hqf) ((connectedComponentIn_subset _ _).trans hfreeR)
-  have hTD : T ⊆ D := h.trapSet_subset_interior hQ hqR
-  have hqT : q ∈ T := hUT (mem_connectedComponentIn hqf)
+  have hTD := h.trapSet_subset_interior hQ hqR
+  have hqT := hUT (mem_connectedComponentIn hqf)
   have hfreeU : U ⊆ freeIn D G := connectedComponentIn_subset _ _
   have hcl : closure U ⊆ closedTrap Q i j y₁ y₂ :=
     (closure_mono hUT).trans (Visibility.closure_trapSet_subset _ _ _ _ _)
@@ -302,9 +290,7 @@ theorem deg_le_four (hQ : Q.Simple) (hDH : DistinctHeights Q) {G : Set (Set Poin
         · exact Or.inr ⟨hc, z, hz, hzD, hzU, Or.inr ⟨h1, h3⟩⟩
       · exact Or.inr ⟨hc, z, hz, hzD, hzU, Or.inl h1.symm⟩
     · exact Or.inl ⟨hc, z, hz, hzD, hzU, Or.inl h2⟩
-  have hBool : (Set.univ : Set Bool).ncard = 2 := by
-    rw [ncard_univ, Nat.card_eq_fintype_card]; rfl
-  -- at most two chords above
+  have hBool : (Set.univ : Set Bool).ncard = 2 := by simp_all
   have hE₁ : E₁.ncard ≤ 2 := by
     by_cases hA : ∃ c₀ ∈ E₁, ∃ z₀ ∈ c₀, z₀ ∈ D ∧ z₀ ∈ closure U ∧ q.2 < z₀.2 ∧ z₀.2 < y₂
     · obtain ⟨c₀, hc₀, z₀, hz₀, hz₀D, hz₀U, hq0, h0⟩ := hA

@@ -40,19 +40,7 @@ theorem slfLdL_val (m f : ℕ → ℕ) (hk1 : f K1 = 1) (hk3 : f K3 = 3) :
     ∀ q, q ≠ slfP → q ≠ slfY → q ≠ slfL0 → q ≠ slfL1 → q ≠ slfN → regB m slfLdL f q = f q := by
   have e1 : f 240611 = 1 := hk1
   have e3 : f 240616 = 3 := hk3
-  refine ⟨?_, ?_, ?_, fun q h1 h2 h3 h4 h5 => ?_⟩
-  · simp only [slfLdL, regB, regI, upd, slfP, slfY, slfL0, slfL1, slfN, oPar, K1, K3, sw]
-    simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false, e1, e3]
-    exact congrArg m (by ring)
-  · simp only [slfLdL, regB, regI, upd, slfP, slfY, slfL0, slfL1, slfN, oPar, K1, K3, sw]
-    simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false, e1, e3]
-    exact congrArg m (by ring)
-  · simp only [slfLdL, regB, regI, upd, slfP, slfY, slfL0, slfL1, slfN, oPar, K1, K3, sw]
-    simp
-  · exact regB_other m slfLdL f (fun i hi => by
-      simp only [slfLdL, List.mem_cons, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-        simp only [dstI] <;> intro he <;> subst he <;> simp_all)
+  simp [slfLdL, slfP, slfY, slfL0, slfL1, slfN, oPar, K1, K3, sw, e1, e3, regB, regI, upd]; grind
 
 theorem slfLdL_ok {W : ℕ} (m f : ℕ → ℕ) (hk1 : f K1 = 1) (hk3 : f K3 = 3) (hb : f (sw 4) + 3 ≤ W)
     (_hp : 0 < f oPar)
@@ -65,14 +53,7 @@ theorem slfLdL_ok {W : ℕ} (m f : ℕ → ℕ) (hk1 : f K1 = 1) (hk3 : f K3 = 3
   have hb' : f 240004 + 3 ≤ W := hb
   have hb2' : m (f 240004 + 3) + 5 * (f 244064 - 1) + 4 ≤ W := hb2
   simp only [slfLdL, okB, okI, regI, upd, slfP, slfY, slfL0, slfL1, slfN, oPar, K1, K3, sw]
-  simp only [Nat.reduceAdd, Nat.reduceEqDiff, ite_true, ite_false, e1, e3]
-  refine ⟨s 4101 (by norm_num) (by norm_num), ⟨s 4102 (by norm_num) (by norm_num), by omega⟩,
-    s 4102 (by norm_num) (by norm_num), ⟨s 4102 (by norm_num) (by norm_num), by omega⟩,
-    ⟨s 4102 (by norm_num) (by norm_num), by omega⟩, ⟨s 4102 (by norm_num) (by norm_num), by omega⟩,
-    ⟨s 4102 (by norm_num) (by norm_num), by omega⟩, ⟨s 4102 (by norm_num) (by norm_num), by omega⟩,
-    ⟨s 4102 (by norm_num) (by norm_num), by omega⟩, s 4065 (by norm_num) (by norm_num),
-    ⟨s 4102 (by norm_num) (by norm_num), by omega⟩, s 4066 (by norm_num) (by norm_num),
-    ⟨s 4063 (by norm_num) (by norm_num), by omega⟩, trivial⟩
+  grind
 
 
 /-- The registers of the label step. -/
@@ -163,14 +144,15 @@ theorem slfCopy2_irs (hI : IInv W c₀ c) {r₁ a₁ r₂ a₂ : ℕ}
     ⟨iscr_sw h₁.1 h₁.2, iscr_sw h₂.1 h₂.2, trivial⟩).mono le_rfl ?_
   rintro c' rfl
   refine ⟨?_, ?_, fun q h1 h2 => ?_, rfl, ?_⟩
-  · simp only [regB, regI]; rw [upd_other _ _ _ hne, upd_same]
-  · simp only [regB, regI]; rw [upd_same, upd_other _ _ _ ha]
-  · simp only [regB, regI]; rw [upd_other _ _ _ h2, upd_other _ _ _ h1]
-  · simp only [regB, regI]; rw [upd_other _ _ _ (Ne.symm hA2), upd_other _ _ _ (Ne.symm hA1)]
+  all_goals (simp only [regB, regI])
+  · simp_all
+  · simp_all
+  · simp_all
+  · grind
 
 theorem SlfAtt.congr {e : Set Point} {pe ph : ℕ} {c c' : Config} (h : SlfAtt P J e c pe ph)
     (he : c'.nreg pe = c.nreg pe) (hh : c'.nreg ph = c.nreg ph) : SlfAtt P J e c' pe ph := by
-  unfold SlfAtt SlfPos at *; rw [he, hh]; exact h
+  unfold SlfAtt SlfPos at *; rwa [he, hh]
 
 theorem slfOff_nonneg {e h : ℕ} (hp : SlfPos P J c e h) : 0 ≤ slfOff P J c e h := by
   have hgn : gW J < (chainModel J.whole).W.n := by
@@ -179,7 +161,6 @@ theorem slfOff_nonneg {e h : ℕ} (hp : SlfPos P J c e h) : 0 ≤ slfOff P J c e
   rw [oW_def]
   exact off_nonneg (by have := hp.2.1.1; positivity) (by exact_mod_cast hgn)
 
-set_option maxHeartbeats 8000000 in
 /-- **The labels faced at the counterpart of the stretch attachment.** -/
 theorem slfStr_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c₀ c) {sl : Stmt}
     {κ : ℕ → ℕ} (hsl : StrLabSpec sl κ) {kind k b : ℕ} (hD : OrgD P J N₂ kind k b)
@@ -214,44 +195,43 @@ theorem slfStr_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
     by_cases hb : c.nreg K0 < c.nreg slfO
     · have hl : slfOff P J c (oF0 + 1) (oF0 + 2) < Lst J := b0.2.1 (by have := b0.1; omega)
       exact ⟨_, _, hat₀, h0₀, hl, (IRS.ifT hb (slfCopy2_irs hI hSE hSH hEH
-        (by unfold slfSE oF0 sw; omega))).mono le_rfl (fun _ h => h)⟩
+        (by decide))).weaken⟩
     · have hn : ¬ slfOff P J c (oF0 + 1) (oF0 + 2) < Lst J := fun h => hb (by
         rw [k0, b0.2.2 h]; norm_num)
       exact ⟨_, _, hat₁, h0₁, hanc.resolve_left hn, (IRS.ifF hb (slfCopy2_irs hI hSE hSH hEH
-        (by unfold slfSE a1F sw; omega))).mono (by norm_num) (fun _ h => h)⟩
+        (by decide))).weaken⟩
   unfold slfStr
   refine IRS.seq (K₁ := 4) (K₂ := κ (c₀.nreg (sw 6)) * (c₀.nreg TLR + 1) + 3) hpick ?_
   rintro c₁ hI₁ hA₁ hA₁' ⟨e1, e2, fr1, m1, al1⟩
   have hat' : SlfAtt P J (stopSet J (Qof P) N₂ kind k b) c₁ slfSE slfSH := by
-    unfold SlfAtt SlfPos at *; rw [e1, e2]; exact hat
+    unfold SlfAtt SlfPos at *; rwa [e1, e2]
   have ho : slfOff P J c₁ slfSE slfSH = slfOff P J c pe ph := by unfold slfOff; rw [e1, e2]
   obtain ⟨hm, -⟩ := stop_mem E.hP E.hNF₂ hD.ok hD.free
   refine IRS.seq (K₁ := κ (c₀.nreg (sw 6)) * (c₀.nreg TLR + 1)) (K₂ := 3)
     (hsl sh Bs F X Ok P W c₀ c₁ J N₁ N₂ E hI₁ hat'.1.1 hat'.1.2.1 hat'.2.1
       ⟨_, hm, hnopar, hat'.2.2⟩ (lt_of_lt_of_eq hpos ho.symm) (lt_of_eq_of_lt ho hlt)
-      (by rw [al1]; omega)) ?_
+      (by omega)) ?_
   rintro c₂ hI₂ hA₂ hA₂' ⟨hfa, hfb, ⟨d, hd, htd, hpd, hAf, hB1, hB0⟩, hm2, hal2, fr2⟩
-  simp only [e1, e2] at htd hpd hAf hB1 hB0
+  simp [e1, e2] at htd hpd hAf hB1 hB0
   have hL0 : 240700 ≤ slfL0 ∧ slfL0 < 250000 := by unfold slfL0 sw; omega
   have hL1 : 240700 ≤ slfL1 ∧ slfL1 < 250000 := by unfold slfL1 sw; omega
   have hN' : 240700 ≤ slfN ∧ slfN < 250000 := by unfold slfN sw; omega
-  have hW2 : 2 ≤ W := by have := hI.hw.1 ALLOC; omega
+  have hW2 : 2 ≤ W := by omega
   refine (IRS.block [.copyN slfL0 frA, .copyN slfL1 frB, .constN slfN 2] hI₂
     ⟨iscr_sw hL0.1 hL0.2, iscr_sw hL1.1 hL1.2, ⟨iscr_sw hN'.1 hN'.2, hW2⟩, trivial⟩).mono
     (by simp) ?_
   rintro c₃ rfl
   have v0 : regB c₂.nmem [.copyN slfL0 frA, .copyN slfL1 frB, .constN slfN 2] c₂.nreg slfL0 =
       c₂.nreg frA := by
-    simp only [regB, regI]
-    rw [upd_other _ _ _ (by unfold slfL0 slfN sw; omega),
-      upd_other _ _ _ (by unfold slfL0 slfL1 sw; omega), upd_same]
+    simp [regB, regI]
+    rw [upd_other _ _ _ (by decide),
+      upd_other _ _ _ (by decide), upd_same]
   have v1 : regB c₂.nmem [.copyN slfL0 frA, .copyN slfL1 frB, .constN slfN 2] c₂.nreg slfL1 =
       c₂.nreg frB := by
-    simp only [regB, regI]
-    rw [upd_other _ _ _ (by unfold slfL1 slfN sw; omega), upd_same,
-      upd_other _ _ _ (by unfold frB slfL0 sw; omega)]
-  have v2 : regB c₂.nmem [.copyN slfL0 frA, .copyN slfL1 frB, .constN slfN 2] c₂.nreg slfN = 2 := by
-    simp only [regB, regI, upd_same]
+    simp [regB, regI]
+    rw [upd_other _ _ _ (by decide), upd_same,
+      upd_other _ _ _ (by decide)]
+  have v2 : regB c₂.nmem [.copyN slfL0 frA, .copyN slfL1 frB, .constN slfN 2] c₂.nreg slfN = 2 := rfl
   refine ⟨v2, by simp only; rw [v0]; exact hfa, by simp only; rw [v1]; exact hfb,
     fun hnp hC1 => ?_, ?_⟩
   · simp only; rw [v0, v1]
@@ -267,16 +247,13 @@ theorem slfStr_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
     refine SlfFr.trans ⟨fun r h1 hr h3 => fr2 r h1 (fun h => hr (Or.inr (Or.inr (Or.inr
       (Or.inr (Or.inr h)))))) h3, hal2, hm2⟩ ?_
     refine slfFr_block _ _ (fun i hi => ?_) (fun i hi => ?_)
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
+    · simp at hi
       rcases hi with rfl | rfl | rfl
       · exact Or.inr (Or.inl rfl)
       · exact Or.inr (Or.inr (Or.inl rfl))
       · exact Or.inl rfl
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl | rfl <;> simp only [dstI, slfL0, slfL1, slfN, ALLOC, sw] <;>
-        omega
+    simp at hi; grind [dstI, slfL0, slfL1, slfN, ALLOC, sw]
 
-set_option maxHeartbeats 16000000 in
 /-- **The label step.** -/
 theorem slfLab_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c₀ c) {sl : Stmt}
     {κ : ℕ → ℕ} (hsl : StrLabSpec sl κ) {kind k b : ℕ} (hD : OrgD P J N₂ kind k b)
@@ -302,11 +279,11 @@ theorem slfLab_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
   have hN' : 240700 ≤ slfN ∧ slfN < 250000 := by unfold slfN sw; omega
   unfold slfLabS
   refine (IRS.seq (K₁ := 1) (K₂ := κ (c₀.nreg (sw 6)) * (c₀.nreg TLR + 1) + 39)
-    (set1_irs hI (v := 0) hN' (Nat.zero_le _)) ?_).mono (by omega) (fun _ h => h)
+    (set1_irs hI (v := 0) hN' (Nat.zero_le _)) ?_).weaken
   rintro c₁ hI₁ hA₁ hA₁' ⟨n1, q1, m1⟩
   obtain ⟨k0, k1, -, -, -, -, k3⟩ := E.hK.fix hI₁
   have fr01 : SlfFr slfLabR c c₁ := ⟨fun r _ hr _ => q1 r (fun h => hr (Or.inl h)),
-    (q1 ALLOC (by unfold ALLOC slfN sw; omega)).ge, fun a _ => by rw [m1]⟩
+    (q1 ALLOC (by decide)).ge, fun a _ => by rw [m1]⟩
   have qr : ∀ r, 240000 ≤ r → r < 250000 → r ≠ slfN → c₁.nreg r = c.nreg r :=
     fun r _ _ h => q1 r h
   have skp : ¬ (c.nreg slfA = 1 ∧ 0 < slfOff P J c (oF0 + 1) (oF0 + 2) ∧
@@ -320,27 +297,21 @@ theorem slfLab_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
     (by unfold slfA sw; omega) (by unfold slfA slfN sw; omega)
   by_cases hA : c₁.nreg K0 < c₁.nreg slfA
   swap
-  · exact (IRS.ifF hA (skp (fun h => hA (by rw [k0, eA, h.1]; norm_num)))).mono (by omega)
-      (fun _ h => h)
-  have hanc1 : c.nreg slfA = 1 := by rw [eA] at hA; omega
-  refine (IRS.ifT (K := κ (c₀.nreg (sw 6)) * (c₀.nreg TLR + 1) + 37) hA ?_).mono (by omega)
-    (fun _ h => h)
+  · exact (IRS.ifF hA (skp (fun h => hA (by rw [k0, eA, h.1]; norm_num)))).weaken
+  have hanc1 : c.nreg slfA = 1 := by omega
+  refine (IRS.ifT (K := κ (c₀.nreg (sw 6)) * (c₀.nreg TLR + 1) + 37) hA ?_).weaken
   have e3 : c₁.nreg (slfO + 3) = c.nreg (slfO + 3) := qr _ (by unfold slfO sw; omega)
     (by unfold slfO sw; omega) (by unfold slfO slfN sw; omega)
   by_cases h3 : c₁.nreg K0 < c₁.nreg (slfO + 3)
   swap
-  · exact (IRS.ifF h3 (skp (fun h => h3 (by rw [k0, e3, b3.2.2 h.2.1]; norm_num)))).mono
-      (by omega) (fun _ h => h)
-  refine (IRS.ifT (K := κ (c₀.nreg (sw 6)) * (c₀.nreg TLR + 1) + 35) h3 ?_).mono (by omega)
-    (fun _ h => h)
+  · exact (IRS.ifF h3 (skp (fun h => h3 (by rw [k0, e3, b3.2.2 h.2.1]; norm_num)))).weaken
+  refine (IRS.ifT (K := κ (c₀.nreg (sw 6)) * (c₀.nreg TLR + 1) + 35) h3 ?_).weaken
   have e7 : c₁.nreg (slfO + 7) = c.nreg (slfO + 7) := qr _ (by unfold slfO sw; omega)
     (by unfold slfO sw; omega) (by unfold slfO slfN sw; omega)
   by_cases h7 : c₁.nreg K0 < c₁.nreg (slfO + 7)
   swap
-  · exact (IRS.ifF h7 (skp (fun h => h7 (by rw [k0, e7, b7.2.2 h.2.2]; norm_num)))).mono
-      (by omega) (fun _ h => h)
-  refine (IRS.ifT (K := κ (c₀.nreg (sw 6)) * (c₀.nreg TLR + 1) + 33) h7 ?_).mono (by omega)
-    (fun _ h => h)
+  · exact (IRS.ifF h7 (skp (fun h => h7 (by rw [k0, e7, b7.2.2 h.2.2]; norm_num)))).weaken
+  refine (IRS.ifT (K := κ (c₀.nreg (sw 6)) * (c₀.nreg TLR + 1) + 33) h7 ?_).weaken
   have hp₀ : 0 < slfOff P J c (oF0 + 1) (oF0 + 2) := b3.2.1 (by rw [e3] at h3; have := b3.1; omega)
   have hp₁ : 0 < slfOff P J c (a1F + 1) (a1F + 2) := b7.2.1 (by rw [e7] at h7; have := b7.1; omega)
   have hanc := ha.1 hanc1
@@ -348,10 +319,9 @@ theorem slfLab_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
     (by unfold oPar sw; omega) (by unfold oPar slfN sw; omega)
   by_cases hq : c₁.nreg K0 < c₁.nreg oPar
   · -- the labels of the parent
-    have hpp : 0 < c.nreg oPar := by rw [eP] at hq; omega
+    have hpp : 0 < c.nreg oPar := by omega
     have hNW := E.nw₂' hI₁
     obtain ⟨b1, hb2, -⟩ := Restore.nf_bounds hNW
-    have hW := hI₁.hw.1 ALLOC
     have hiK : c.nreg oPar - 1 < N₂.nChords := by have := hpar.1; omega
     have hb2' := hb2 _ hiK
     rw [← eP] at hb2' hiK
@@ -372,35 +342,33 @@ theorem slfLab_irs (E : EvEnv sh Bs F X Ok P W c₀ J N₁ N₂) (hI : IInv W c�
       · exact slf_lab_par E hD hat₀.2.2 hp₀ hl hnp' hC1 hiK (hpar.2.2 hpp)
       · exact slf_lab_par E hD hat₁.2.2 hp₁ hl hnp' hC1 hiK (hpar.2.2 hpp)
     · refine fr01.trans (slfFr_block _ _ (fun i hi => ?_) (fun i hi => ?_))
-      · simp only [slfLdL, List.mem_cons, List.not_mem_nil, or_false] at hi
+      · simp [slfLdL] at hi
         rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-          simp only [dstI, slfLabR, true_or, or_true]
-      · simp only [slfLdL, List.mem_cons, List.not_mem_nil, or_false] at hi
+          simp [dstI, slfLabR, true_or, or_true]
+      · simp [slfLdL] at hi
         rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-          simp only [dstI, slfP, slfY, slfL0, slfL1, slfN, ALLOC, sw] <;> omega
+          simp [dstI, slfP, slfY, slfL0, slfL1, slfN, ALLOC, sw] <;> omega
   · -- the labels at the stretch
-    have hp0 : c.nreg oPar = 0 := by rw [eP] at hq; omega
     have hnopar : ∀ cc ∈ N₂.F (chainModel J.right) (Qof P),
         ¬ stopSet J (Qof P) N₂ kind k b ⊆ cc := fun cc hcc hsub => by
       have := (hpar.2.1 cc hcc hsub).1; omega
-    have r01 := qr (oF0 + 1) (by unfold oF0 sw; omega) (by unfold oF0 sw; omega)
-      (by unfold oF0 slfN sw; omega)
-    have r02 := qr (oF0 + 2) (by unfold oF0 sw; omega) (by unfold oF0 sw; omega)
-      (by unfold oF0 slfN sw; omega)
-    have r11 := qr (a1F + 1) (by unfold a1F sw; omega) (by unfold a1F sw; omega)
-      (by unfold a1F slfN sw; omega)
-    have r12 := qr (a1F + 2) (by unfold a1F sw; omega) (by unfold a1F sw; omega)
-      (by unfold a1F slfN sw; omega)
+    have r01 := qr (oF0 + 1) (by decide) (by decide)
+      (by decide)
+    have r02 := qr (oF0 + 2) (by decide) (by decide)
+      (by decide)
+    have r11 := qr (a1F + 1) (by decide) (by decide)
+      (by decide)
+    have r12 := qr (a1F + 2) (by decide) (by decide)
+      (by decide)
     have o0 := slfOff_congr (P := P) (J := J) r01 r02
     have o1 := slfOff_congr (P := P) (J := J) r11 r12
-    have e0 : c₁.nreg slfO = c.nreg slfO := qr _ (by unfold slfO sw; omega)
-      (by unfold slfO sw; omega) (by unfold slfO slfN sw; omega)
-    have hAl : c₁.nreg ALLOC = c.nreg ALLOC := q1 ALLOC (by unfold ALLOC slfN sw; omega)
+    have e0 : c₁.nreg slfO = c.nreg slfO := qr _ (by decide)
+      (by decide) (by decide)
+    have hAl := q1 ALLOC (by decide)
     refine (IRS.ifF (K := κ (c₀.nreg (sw 6)) * (c₀.nreg TLR + 1) + 7) hq
       ((slfStr_irs E hI₁ hsl hD (hat₀.congr r01 r02) (hat₁.congr r11 r12)
         (by rw [o0]; exact b0.of_eq e0) (by rw [o0, o1]; exact hanc) (by rw [o0]; exact hp₀)
-        (by rw [o1]; exact hp₁) hnopar (by rw [hAl]; exact hroom)).mono (by omega)
-        (fun _ h => h))).mono (by omega) ?_
+        (by rw [o1]; exact hp₁) hnopar (by rw [hAl]; exact hroom)).weaken)).mono (by omega) ?_
     rintro c' ⟨hn2, hl0, hl1, hlab, fr⟩
     exact ⟨⟨by omega, fun _ => hl0, fun _ => hl1, fun _ hnp' hC1 => by
       rw [hn2]; exact hlab hnp' hC1⟩, fr01.trans fr⟩

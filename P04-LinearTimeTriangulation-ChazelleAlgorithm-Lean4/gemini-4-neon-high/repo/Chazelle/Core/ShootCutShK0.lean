@@ -64,10 +64,10 @@ variable {P : Polygon} {W : ℕ} {H : Host} {C : Chain} {z : Point} {σ : ℝ}
 theorem CandAt.keep {c c' : Config} {b : ℕ} {S : Set Point} (h : CandAt P C c b S z σ)
     (hk : ∀ j, j < 7 → c'.nreg (b + j) = c.nreg (b + j)) : CandAt P C c' b S z σ := by
   have h0 := hk 0 (by norm_num)
-  simp only [Nat.add_zero] at h0
+  simp at h0
   obtain ⟨hb, hn, hy⟩ := h
-  refine ⟨by rw [h0]; exact hb, fun hne => hn (by rw [← h0]; exact hne), fun h1 => ?_⟩
-  obtain ⟨x, a, f, p, n, q⟩ := hy (by rw [← h0]; exact h1)
+  refine ⟨by rw [h0]; exact hb, fun hne => hn (by omega), fun h1 => ?_⟩
+  obtain ⟨x, a, f, p, n, q⟩ := hy (by omega)
   rw [hk 5 (by norm_num), hk 6 (by norm_num)]
   exact ⟨x, absRec_copy' a (hk 1 (by norm_num)) (hk 2 (by norm_num)) (hk 3 (by norm_num))
     (hk 4 (by norm_num)), f, p, n, q⟩
@@ -93,14 +93,12 @@ theorem k0Init_exec (c : Config) (hw : WordsBounded W c) (h1 : c.nreg K1 = 1) {n
     · obtain ⟨c₁, k₁, e₁, hk₁, q31, r₁, m₁⟩ : ∃ c₁ k₁, Exec P W (block [.subN 140331 140334 140250,
           .addN 140331 140331 140252]) c c₁ k₁ ∧ k₁ = 2 ∧ c₁.nreg 140331 = n - sE + eE ∧
           (∀ r, r ≠ 140331 → c₁.nreg r = c.nreg r) ∧ c₁ = { c with nreg := c₁.nreg } := by
-        exec_block
-        all_goals first | omega | (config_simp; rw [h34, h50, h52]; omega) | skip
-        refine ⟨rfl, by config_simp; rw [h34, h50, h52], fun r hr => by simp [hr], rfl⟩
-      refine ⟨c₁, _, .ifLtN_true (by rw [h52, h50]; exact hl) e₁, by omega, ?_, r₁, m₁⟩
+        exec_block_grind
+      refine ⟨c₁, _, .ifLtN_true (by omega) e₁, by omega, ?_, r₁, m₁⟩
       rw [q31, Nat.mod_eq_of_lt (by omega)]; omega
-    · refine ⟨_, _, .ifLtN_false (by rw [h52, h50]; exact hl) (Exec.subN hw _ _ _), by norm_num,
+    · refine ⟨_, _, .ifLtN_false (by omega) (Exec.subN hw _ _ _), by norm_num,
         ?_, fun r hr => by simp [hr], rfl⟩
-      simp only [upd_same]
+      simp
       rw [h52, h50, show eE + n - sE = (eE - sE) + n by omega, Nat.add_mod_right,
         Nat.mod_eq_of_lt (by omega)]
   have w₂ := e₂.wb_right
@@ -112,11 +110,7 @@ theorem k0Init_exec (c : Config) (hw : WordsBounded W c) (h1 : c.nreg K1 = 1) {n
       c₃ = { c₂ with nreg := c₃.nreg } := by
     have g1 : c₂.nreg K1 = 1 := by rw [r₂ _ (by decide), h1]
     have g50 : c₂.nreg 140250 = sE := by rw [r₂ _ (by decide), h50]
-    exec_block
-    all_goals first | omega | (config_simp; rw [q31', g1]; omega) | skip
-    refine ⟨rfl, by config_simp; rw [q31', g1], by config_simp, by config_simp; rw [g50],
-      fun r h1 h2 h3 => ?_, rfl⟩
-    simp only [upd]; split_ifs <;> first | rfl | omega
+    exec_block_grind
   refine ⟨c₃, _, .seq e₂ e₃, by omega, q30, ?_, q32, q33, fun r hr => ?_, ?_, ?_, ?_, ?_⟩
   · rw [r₃ _ (by decide) (by decide) (by decide), q31']
   · rw [r₃ r (by omega) (by omega) (by omega), r₂ r (by omega)]
@@ -149,31 +143,30 @@ theorem setUV_exec (c : Config) (hw : WordsBounded W c) (h1 : c.nreg K1 = 1) {n 
     Exec.block_cons ea (Exec.block_cons eb (Exec.block_nil eb.wb_right))
   have g₁ : ∀ r, r ≠ 140262 → r ≠ 140263 → c₁.nreg r = c.nreg r := fun r h1 h2 => by
     rw [hc₁]; simp [h1, h2]
-  have q62 : c₁.nreg 140262 = pcEdge n x.edge d := by rw [hc₁]; simp [h33]
-  have q63 : c₁.nreg 140263 = pcEdge n x.edge d := by rw [hc₁]; simp [h33]
+  have q62 : c₁.nreg 140262 = pcEdge n x.edge d := by simp_all
+  have q63 : c₁.nreg 140263 = pcEdge n x.edge d := by simp_all
   have w₁ := e₁.wb_right
-  have p30 : c₁.nreg 140330 = d := by rw [g₁ _ (by decide) (by decide), h30]
+  have p30 : c₁.nreg 140330 = d := by simp_all
   have pK : c₁.nreg K1 = 1 := by rw [g₁ _ (by decide) (by decide), h1]
   -- `U.hgt`
   obtain ⟨c₂, k₂, e₂, hk₂, q64, g₂⟩ : ∃ c₂ k₂, Exec P W (.ifLtN 140330 K1
       (.instr (.copyN 140264 140251)) (.instr (.constN 140264 0))) c₁ c₂ k₂ ∧ k₂ ≤ 3 ∧
       c₂.nreg 140264 = (pcU n x d).hgt ∧ ∀ r, r ≠ 140264 → c₂.nreg r = c₁.nreg r := by
     by_cases h0 : d = 0
-    · refine ⟨_, _, .ifLtN_true (by rw [p30, pK, h0]; norm_num) (Exec.copyN w₁ _ _), by norm_num, ?_,
+    · refine ⟨_, _, .ifLtN_true (by omega) (Exec.copyN w₁ _ _), by norm_num, ?_,
         fun r hr => by simp [hr]⟩
       simp [pcU, h0, g₁ _ (by decide : (140251 : ℕ) ≠ 140262) (by decide), h51]
-    · refine ⟨_, _, .ifLtN_false (by rw [p30, pK]; omega) (Exec.constN w₁ _ _ (Nat.zero_le _)),
+    · refine ⟨_, _, .ifLtN_false (by omega) (Exec.constN w₁ _ _ (Nat.zero_le _)),
         by norm_num, ?_,
         fun r hr => by simp [hr]⟩
       simp [pcU, h0]
   have w₂ := e₂.wb_right
   have gg : ∀ r, r ≠ 140262 → r ≠ 140263 → r ≠ 140264 → c₂.nreg r = c.nreg r :=
     fun r a b c' => by rw [g₂ r c', g₁ r a b]
-  have q30 : c₂.nreg 140330 = d := by rw [gg _ (by decide) (by decide) (by decide), h30]
-  have q31 : c₂.nreg 140331 = D := by rw [gg _ (by decide) (by decide) (by decide), h31]
-  have q33 : c₂.nreg 140333 = pcEdge n x.edge d := by
-    rw [gg _ (by decide) (by decide) (by decide), h33]
-  have q34 : c₂.nreg 140334 = n := by rw [gg _ (by decide) (by decide) (by decide), h34]
+  have q30 : c₂.nreg 140330 = d := by simp_all
+  have q31 : c₂.nreg 140331 = D := by simp_all
+  have q33 : c₂.nreg 140333 = pcEdge n x.edge d := by simp_all
+  have q34 : c₂.nreg 140334 = n := by simp_all
   have qK : c₂.nreg K1 = 1 := by rw [gg _ (by decide) (by decide) (by decide), h1]
   -- `V`
   obtain ⟨c₃, k₃, e₃, hk₃, v5, v6, g₃⟩ : ∃ c₃ k₃, Exec P W (.ifLtN 140330 140331
@@ -185,35 +178,35 @@ theorem setUV_exec (c : Config) (hw : WordsBounded W c) (h1 : c.nreg K1 = 1) {n 
       (∀ r, r ≠ 140265 → r ≠ 140266 → c₃.nreg r = c₂.nreg r) := by
     by_cases hD : d < D
     · have hne : d ≠ D := by omega
-      have ea := Exec.addN (P := P) w₂ 140265 140333 K1 (by rw [q33, qK]; omega)
+      have ea := Exec.addN (P := P) w₂ 140265 140333 K1 (by omega)
       set ca : Config := { c₂ with nreg := upd c₂.nreg 140265 (c₂.nreg 140333 + c₂.nreg K1) }
         with hca
-      have a65 : ca.nreg 140265 = pcEdge n x.edge d + 1 := by rw [hca]; simp [q33, qK]
-      have a34 : ca.nreg 140334 = n := by rw [hca]; simp [q34]
+      have a65 : ca.nreg 140265 = pcEdge n x.edge d + 1 := by simp_all
+      have a34 : ca.nreg 140334 = n := by simp_all
       have ga : ∀ r, r ≠ 140265 → ca.nreg r = c₂.nreg r := fun r hr => by rw [hca]; simp [hr]
       obtain ⟨cb, kb, eb, hkb, b65, gb⟩ : ∃ cb kb, Exec P W (.ifLtN 140265 140334 .skip
           (.instr (.constN 140265 0))) ca cb kb ∧ kb ≤ 3 ∧
           cb.nreg 140265 = (pcEdge n x.edge d + 1) % n ∧
           ∀ r, r ≠ 140265 → cb.nreg r = ca.nreg r := by
         by_cases hl : pcEdge n x.edge d + 1 < n
-        · exact ⟨ca, _, .ifLtN_true (by rw [a65, a34]; exact hl) (.skip ea.wb_right),
+        · exact ⟨ca, _, .ifLtN_true (by omega) (.skip ea.wb_right),
             by norm_num, by rw [a65, Nat.mod_eq_of_lt hl], fun _ _ => rfl⟩
-        · refine ⟨_, _, .ifLtN_false (by rw [a65, a34]; exact hl)
+        · refine ⟨_, _, .ifLtN_false (by omega)
             (Exec.constN ea.wb_right _ _ (Nat.zero_le _)), by norm_num, ?_,
             fun r hr => by simp [hr]⟩
-          simp only [Config.nreg_mk, upd_same]
+          simp [Config.nreg_mk]
           rw [show pcEdge n x.edge d + 1 = n by omega, Nat.mod_self]
       have ec := Exec.constN (P := P) eb.wb_right 140266 0 (Nat.zero_le _)
-      refine ⟨_, _, .ifLtN_true (by rw [q30, q31]; exact hD) (.seq ea (.seq eb ec)), by omega,
+      refine ⟨_, _, .ifLtN_true (by omega) (.seq ea (.seq eb ec)), by omega,
         ?_, ?_, fun r h1 h2 => ?_⟩
-      · simp only [Config.nreg_mk, upd_other _ _ _ (by decide : (140265 : ℕ) ≠ 140266)]
+      · simp [Config.nreg_mk, upd_other _ _ _ (by decide : (140265 : ℕ) ≠ 140266)]
         rw [b65]; simp [pcV, hne, pcEdge_succ]
       · simp [pcV, hne]
-      · simp only [Config.nreg_mk, upd_other _ _ _ h2]; rw [gb r h1, ga r h1]
+      · simp [Config.nreg_mk, upd_other _ _ _ h2]; rw [gb r h1, ga r h1]
     · have hD' : d = D := by omega
       have ea := Exec.copyN (P := P) w₂ 140265 140252
       have eb := Exec.copyN (P := P) ea.wb_right 140266 140253
-      refine ⟨_, _, .ifLtN_false (by rw [q30, q31]; exact hD)
+      refine ⟨_, _, .ifLtN_false (by omega)
         (Exec.block_cons ea (Exec.block_cons eb (Exec.block_nil eb.wb_right))), by norm_num,
         ?_, ?_, fun r h1 h2 => by simp [h1, h2]⟩
       · simp [pcV, hD', gg _ (by decide : (140252 : ℕ) ≠ 140262) (by decide) (by decide), h52]
@@ -235,27 +228,27 @@ theorem adv_exec (c : Config) (hw : WordsBounded W c) (h1 : c.nreg K1 = 1) {n j 
     ∃ c' k, Exec P W adv c c' k ∧ k ≤ 5 ∧ c'.nreg 140330 = d + 1 ∧
       c'.nreg 140333 = (j + 1) % n ∧ FrameB (fun r => r == 140330 || r == 140333) c c' := by
   have h1' : c.nreg 140401 = 1 := h1
-  have ea := Exec.addN (P := P) hw 140330 140330 K1 (by rw [h30, h1]; omega)
-  have eb := Exec.addN (P := P) ea.wb_right 140333 140333 K1 (by simp [K1, h33, h1']; omega)
+  have ea := Exec.addN (P := P) hw 140330 140330 K1 (by omega)
+  have eb := Exec.addN (P := P) ea.wb_right 140333 140333 K1 (by grind)
   set c₁ := ({ ({ c with nreg := upd c.nreg 140330 (c.nreg 140330 + c.nreg K1) } : Config) with
     nreg := upd (upd c.nreg 140330 (c.nreg 140330 + c.nreg K1)) 140333
       (upd c.nreg 140330 (c.nreg 140330 + c.nreg K1) 140333 +
         upd c.nreg 140330 (c.nreg 140330 + c.nreg K1) K1) } : Config) with hc₁
   have e₁ : Exec P W (block [.addN 140330 140330 K1, .addN 140333 140333 K1]) c c₁ 2 :=
     Exec.block_cons ea (Exec.block_cons eb (Exec.block_nil eb.wb_right))
-  have q30 : c₁.nreg 140330 = d + 1 := by rw [hc₁]; simp [K1, h30, h1']
+  have q30 : c₁.nreg 140330 = d + 1 := by simp_all
   have q33 : c₁.nreg 140333 = j + 1 := by rw [hc₁]; simp [K1, h33, h1']
-  have q34 : c₁.nreg 140334 = n := by rw [hc₁]; simp [h34]
+  have q34 : c₁.nreg 140334 = n := by simp_all
   have w₁ := e₁.wb_right
   obtain ⟨c₂, k₂, e₂, hk₂, v33, v30⟩ : ∃ c₂ k₂, Exec P W (.ifLtN 140333 140334 .skip
       (.instr (.constN 140333 0))) c₁ c₂ k₂ ∧ k₂ ≤ 3 ∧ c₂.nreg 140333 = (j + 1) % n ∧
       c₂.nreg 140330 = d + 1 := by
     by_cases hl : j + 1 < n
-    · exact ⟨c₁, _, .ifLtN_true (by rw [q33, q34]; exact hl) (.skip w₁), by norm_num,
+    · exact ⟨c₁, _, .ifLtN_true (by omega) (.skip w₁), by norm_num,
         by rw [q33, Nat.mod_eq_of_lt hl], q30⟩
-    · refine ⟨_, _, .ifLtN_false (by rw [q33, q34]; exact hl) (Exec.constN w₁ _ _
+    · refine ⟨_, _, .ifLtN_false (by omega) (Exec.constN w₁ _ _
         (Nat.zero_le _)), by norm_num, ?_, by simp [q30]⟩
-      simp only [Config.nreg_mk, upd_same]
+      simp [Config.nreg_mk]
       rw [show j + 1 = n by omega, Nat.mod_self]
   have ex : Exec P W adv c c₂ (2 + k₂) := .seq e₁ e₂
   exact ⟨c₂, _, ex, by omega, v30, v33, exec_frameB ex wr_adv⟩
@@ -327,7 +320,7 @@ theorem pieceK0_exec (c : Config) (hw : WordsBounded W c) (E : ShEnv P W H C z �
         E₀.k1 (n := n) (x := x) (y := y) (d := d) (D := D) i30 i31 i33 i34 i50 i51 i52 i53
         hxn hdD (by omega)
       have E₁' := E₀.frame fu fun r hr => by
-        unfold envR at hr; simp only [decide_eq_false_iff_not, K1, ALLOC] at hr ⊢; omega
+        unfold envR at hr; simp [K1, ALLOC] at hr ⊢; omega
       have ku : ∀ r, (r < 140262 ∨ 140267 ≤ r) → c₁'.nreg r = c₀.nreg r := fun r hr =>
         fu.1 r (by simp; omega)
       -- the segment
@@ -362,7 +355,7 @@ theorem pieceK0_exec (c : Config) (hw : WordsBounded W c) (E : ShEnv P W H C z �
           ((chainModel C).pos (Qof P) (pcV n x y D d)) := fun hm => hz (by
         rw [← hfull]
         unfold segSet
-        simp only [Set.mem_iUnion, List.mem_range, exists_prop]
+        simp [Set.mem_iUnion, List.mem_range, exists_prop]
         exact ⟨d, by omega, hm⟩)
       have hA₁' : c₁'.nreg ALLOC = c.nreg ALLOC := by rw [ku _ (by simp [ALLOC]), iA]
       obtain ⟨c₂', k₂', e₂', hk₂', ca, fe⟩ := edgeH_exec c₁' e₁'.wb_right E₁' iU iV u62 geo hzd
@@ -388,7 +381,7 @@ theorem pieceK0_exec (c : Config) (hw : WordsBounded W c) (E : ShEnv P W H C z �
         (by rw [keep3 _ (Or.inl ⟨by norm_num, by norm_num⟩), i34]) (pcEdge_lt (by omega) _)
         (by omega) (by omega)
       have E₄' := E₃'.frame fa fun r hr => by
-        unfold envR at hr; simp only [Bool.or_eq_false_iff, beq_eq_false_iff_ne, K1, ALLOC] at hr ⊢
+        unfold envR at hr; simp [K1, ALLOC] at hr ⊢
         omega
       have ka : ∀ r, r ≠ 140330 → r ≠ 140333 → c₄'.nreg r = c₃'.nreg r := fun r h1 h2 =>
         fa.1 r (by simp [h1, h2])

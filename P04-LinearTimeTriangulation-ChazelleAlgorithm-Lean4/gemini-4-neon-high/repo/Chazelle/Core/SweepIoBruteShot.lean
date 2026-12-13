@@ -61,22 +61,13 @@ theorem sPrepL_val (m f : ℕ → ℕ) {md base cnt : ℕ} (_h1 : md < 241300 �
     regB m (sPrepL md base cnt) f 241308 = f (sw 10) ∧ regB m (sPrepL md base cnt) f 241309 = 0 ∧
     (∀ q, (q < 241300 ∨ 241309 < q) → regB m (sPrepL md base cnt) f q = f q) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun q hq => regB_other _ _ _ (fun i hi => by
-    simp only [sPrepL, List.mem_cons, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [dstI] <;>
-      omega)⟩ <;>
+    simp [sPrepL] at hi
+    grind [dstI])⟩ <;>
   · simp only [sPrepL, regB, regI, upd, sO, qD, sw]
     simp (disch := omega) only [ite_eq_right, ite_true, Nat.reduceAdd]
 
-theorem sPrepL_ok (m f : ℕ → ℕ) (md base cnt : ℕ) (hW : 0 ≤ W) : okB W m (sPrepL md base cnt) f := by
-  simp only [sPrepL, okB, okI]
-  exact ⟨iscr_sw (by norm_num) (by norm_num), iscr_sw (by norm_num) (by norm_num),
-    iscr_sw (by norm_num) (by norm_num), iscr_sw (by norm_num) (by norm_num),
-    iscr_sw (by norm_num) (by norm_num), iscr_sw (by norm_num) (by norm_num),
-    iscr_sw (by norm_num) (by norm_num), iscr_sw (by norm_num) (by norm_num),
-    iscr_sw (by norm_num) (by norm_num), ⟨iscr_sw (by norm_num) (by norm_num), hW⟩, trivial⟩
+theorem sPrepL_ok (m f : ℕ → ℕ) (md base cnt : ℕ) (hW : 0 ≤ W) : okB W m (sPrepL md base cnt) f := by simp only [sPrepL, okB, okI, IScr]; grind
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 20000 in
 /-- **The shot from `sO`** and the offer of its hit. -/
 theorem symShot_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
     {Ok : Polygon → Model → Prop} (hsh : ShooterOK sh Bs F X Ok) (hBs : Bs ⊆ oracleBands)
@@ -131,9 +122,9 @@ theorem symShot_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
   have c2' : c₁.nreg (RS + 2) = K := by rw [hc1]; exact p2
   have c6 : c₁.nreg (RS + 6) = c.nreg qD := by rw [hc1]; exact p6
   have c7 : c₁.nreg (RS + 7) = c₀.nreg (sw 5) := by
-    rw [hc1]; show regB _ _ _ 241307 = _; rw [p7]; exact hI.hin _ (by unfold IFix sw; omega)
+    rw [hc1]; show regB _ _ _ 241307 = _; rw [p7]; exact hI.hin _
   have c8 : c₁.nreg (RS + 8) = c₀.nreg (sw 10) := by
-    rw [hc1]; show regB _ _ _ 241308 = _; rw [p8]; exact hI.hin _ (by unfold IFix sw; omega)
+    rw [hc1]; show regB _ _ _ 241308 = _; rw [p8]; exact hI.hin _
   have c9 : c₁.nreg (RS + 9) = 0 := by rw [hc1]; exact p9
   have hhl : ShotList.holeList c₁ RS = [] := by
     unfold ShotList.holeList; rw [c9]; rfl
@@ -179,7 +170,7 @@ theorem symShot_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
     intro w hw
     have := hhi hw
     unfold ShotList.hiSet at this
-    simp only [Set.mem_iUnion] at this
+    simp [Set.mem_iUnion] at this
     obtain ⟨j, -, hj⟩ := this
     exact Sweep.arcSet_subset_compl_dom C hP _ _ hj
   -- registers after the shot
@@ -190,17 +181,17 @@ theorem symShot_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
       c₂.nreg r = c.nreg r :=
     fun r h1 h2 h3 => (keep2 r h1 h2 (by omega)).trans (q1 r (by unfold RS at h3; omega))
   have t2 : c₂.nreg tg = c.nreg tg := keepc _ rtg.1 rtg.2.1 (by unfold RS; have := rtg.2.2.1; omega)
-  have d2 : c₂.nreg qD = c.nreg qD := keepc _ (by unfold qD sw; norm_num)
-    (by unfold qD sw; norm_num) (by unfold qD RS sw; omega)
+  have d2 : c₂.nreg qD = c.nreg qD := keepc _ (by decide)
+    (by decide) (by decide)
   have cd2 : c₂.nreg dsc = c.nreg dsc :=
     keepc _ rdsc.1 rdsc.2.1 (by unfold RS; have := rdsc.2.2.1; omega)
   have a2 : ∀ j, j ≤ 12 → c₂.nreg (accA + j) = c.nreg (accA + j) := fun j hj =>
     keepc _ (by unfold accA sw; omega) (by unfold accA sw; omega) (by unfold accA RS sw; omega)
-  have hacc2 : AccOK P accA Mod R₀ z σ L c₂ := hacc.transport a2
-  have hA2' : c.nreg ALLOC ≤ c₂.nreg ALLOC := hA1 ▸ hA2
+  have hacc2 := hacc.transport a2
+  have hA2' := hA1 ▸ hA2
   have hm2' : ∀ a, a < c.nreg ALLOC → c₂.nmem a = c.nmem a := fun a ha => by
     rw [hm2 a (by omega), hm1]
-  have hctx2 : ChainCtx P W c₂ dsc C := hctx.transport cd2 hm2' hA2'
+  have hctx2 := hctx.transport cd2 hm2' hA2'
   have k0₂ : c₂.nreg K0 = 0 := (hK.fix hI₂).1
   -- the completeness of the shot
   have complete : FreeAt C z σ →
@@ -242,13 +233,13 @@ theorem symShot_irs {sh : Stmt} {Bs : Finset ℕ} {F : ℕ → ℕ} {X : MemCtx}
         rw [hm3 a (by omega)]; exact hm2' a ha⟩
     · rw [← hpos2]
       refine walk_hit_onCB C (Qof P) he2 hpp2 ?_
-      rw [hpos2, rayPt_snd]; exact hzt
+      rwa [hpos2, rayPt_snd]
     · obtain ⟨-, ht⟩ := complete hf hlo'
       rw [← ht t hFH]
       exact Set.mem_insert _ _
     · rw [k3 r hr hra hrA]; exact frame2 r hr hrs hrA
   · refine (IRS.ifF hflag (IRS.skip (K := offerK) hI₂ ⟨L, hacc2, Or.inl rfl, fun hf hlo' => ?_,
-      fun r hr hrs hra hrA => frame2 r hr hrs hrA, hA2', hm2'⟩)).mono (by omega) (fun _ h => h)
+      fun r hr hrs hra hrA => frame2 r hr hrs hrA, hA2', hm2'⟩)).weaken
     rw [k0₂] at hflag
     exact absurd (complete hf hlo').1 (by omega)
 

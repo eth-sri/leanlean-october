@@ -86,7 +86,6 @@ theorem halfS_exec {g : GV} {c : Config} (hw : WordsBounded W c) (hG : GR g c)
       have hG2 : GR g c2 := hG.frame (fun r hr => hf2.1 r (by
         unfold GRReg at hr; unfold StCRG; omega))
       have r69 := hG2.rbase 39 (by omega)
-      have r1 := hG2.one
       set Am : ℕ → Prop := fun a => g.base 39 ≤ a ∧ a < g.base 39 + (g.μ + 1) with hAm
       obtain ⟨c3, k3, e3, hk3, hw3, hf3, hm3, h20, h21, h22, h1⟩ : ∃ c3 k3, Exec P W
           (block [.addN 130823 130069 130820, .storeN 130823 130821]) c2 c3 k3 ∧ k3 = 2 ∧
@@ -99,12 +98,12 @@ theorem halfS_exec {g : GV} {c : Config} (hw : WordsBounded W c) (hG : GR g c)
         · refine ⟨rfl, ‹_›, ⟨fun r hr => ?_, rfl, rfl, rfl, fun a ha => ?_⟩, ?_, ?_, ?_, ?_, ?_⟩
           · simp only [Machine.upd_other _ _ _ (show r ≠ 130823 by
               unfold HRG at hr; omega)]
-          · config_simp; rw [r69, hi2, Machine.upd_other _ _ _ (by simp only [hAm] at ha; omega)]
+          · config_simp; rw [r69, hi2, Machine.upd_other _ _ _ (by simp [hAm] at ha; omega)]
           · config_simp; rw [r69, hi2, hh2]
           · config_simp; exact hi2
           · config_simp; exact hh2
           · config_simp; exact hp2
-          · config_simp; exact r1
+          · config_simp; exact hG2.one
       -- the parity step
       obtain ⟨c4, k4, e4, hk4, hw4, hf4, hm4, h20', h21', h22', h1'⟩ : ∃ c4 k4, Exec P W
           (.ifLtN 130822 130001 (.instr (.constN 130822 1))
@@ -152,12 +151,12 @@ theorem halfS_exec {g : GV} {c : Config} (hw : WordsBounded W c) (hG : GR g c)
               unfold HRG at hr; omega)], rfl, rfl, rfl, fun a _ => rfl⟩
       refine ⟨_, k3 + (k4 + 1), .seq e3 (.seq e4 e6), by omega, e6.wb_right, ?_, ?_, ?_, ?_,
         hf2.trans ((hf3.trans (hf4.trans hf6)).mono (fun r h => by
-          simp only [HRG, StCRG] at h ⊢; omega) (fun a h => h)), fun w hw => ?_⟩
-      · simp only [Machine.upd_same, h20', h1']
+          simp [HRG, StCRG] at h ⊢; omega) (fun a h => h)), fun w hw => ?_⟩
+      · simp [h20', h1']
       · rw [(hf3.trans (hf4.trans hf6)).1 130824 (by unfold HRG; omega)]; exact hn2
-      · simp only [Machine.upd_other _ _ _ (show (130821 : ℕ) ≠ 130820 by omega)]
+      · simp
         exact h21'
-      · simp only [Machine.upd_other _ _ _ (show (130822 : ℕ) ≠ 130820 by omega)]
+      · simp
         exact h22'
       · show c4.nmem _ = _
         rw [hm4, hm3, Machine.upd_apply]
@@ -181,10 +180,9 @@ theorem mod_succ_step {k : ℕ} (hk : 0 < k) (j : ℕ) :
     · rw [e, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt h1]
     · rw [e, Nat.add_mul_div_left _ _ hk, Nat.div_eq_of_lt h1]; omega
   · rw [ite_eq_right h1, ite_eq_right h1]
-    have e : j + 1 = k * (j / k + 1) := by rw [Nat.mul_add, Nat.mul_one]; omega
+    have e : j + 1 = k * (j / k + 1) := by linarith
     constructor
-    · rw [e, Nat.mul_mod_right]
-    · rw [e, Nat.mul_div_cancel_left _ hk]
+    all_goals simp_all
 
 theorem powS_exec {g : GV} {c : Config} (hw : WordsBounded W c) (hG : GR g c)
     (hW : g.END ≤ W) :
@@ -228,7 +226,7 @@ theorem powS_exec {g : GV} {c : Config} (hw : WordsBounded W c) (hG : GR g c)
       · refine ⟨le_refl _, ‹_›, by config_simp; rw [hi2, r1], by config_simp; exact hn2,
           by config_simp; rw [hp2, hpj'], hf2.trans ⟨fun r hr => ?_, rfl, rfl, rfl,
           fun a ha => ?_⟩, fun i hi => ?_⟩
-        · simp only; simp only [StCRG] at hr ⊢
+        · simp only; simp [StCRG] at hr ⊢
           repeat (rw [Machine.upd_other _ _ _ (by omega)])
         · config_simp; rw [r70, hi2, Machine.upd_other _ _ _ (by omega)]
         · config_simp; rw [r70, hi2, hp2, Machine.upd_apply]
@@ -272,7 +270,6 @@ theorem resS_exec {g : GV} {c : Config} (hw : WordsBounded W c) (hG : GR g c) (h
         unfold GRReg at hr; unfold StCRG; omega))
       have r63 := hG2.rbase 33 (by omega)
       have r1 := hG2.one
-      have rk := hG2.rk'
       have hrl : j % g.k' < g.k' := Nat.mod_lt _ hk
       obtain ⟨hmod, -⟩ := mod_succ_step hk j
       set Am : ℕ → Prop := fun a => g.base 33 ≤ a ∧ a < g.base 33 + g.μ with hAm
@@ -288,12 +285,12 @@ theorem resS_exec {g : GV} {c : Config} (hw : WordsBounded W c) (hG : GR g c) (h
         · refine ⟨rfl, ‹_›, ⟨fun r hr => ?_, rfl, rfl, rfl, fun a ha => ?_⟩, ?_, ?_, ?_, ?_, ?_⟩
           · simp only; unfold RRG at hr
             repeat (rw [Machine.upd_other _ _ _ (by omega)])
-          · config_simp; rw [r63, hi2, Machine.upd_other _ _ _ (by simp only [hAm] at ha; omega)]
+          · config_simp; rw [r63, hi2, Machine.upd_other _ _ _ (by simp [hAm] at ha; omega)]
           · config_simp; rw [r63, hi2, hr2]
           · config_simp; exact hi2
           · config_simp; rw [hr2, r1]
           · config_simp; exact r1
-          · config_simp; exact rk
+          · config_simp; exact hG2.rk'
       obtain ⟨c4, k4, e4, hk4, hw4, hf4, hm4, h28', h29', h1'⟩ : ∃ c4 k4, Exec P W
           (.ifLtN 130829 130015 .skip (.instr (.constN 130829 0))) c3 c4 k4 ∧ k4 ≤ 3 ∧
           WordsBounded W c4 ∧ PFr RRG Am c3 c4 ∧ c4.nmem = c3.nmem ∧ c4.nreg 130828 = j ∧
@@ -318,10 +315,10 @@ theorem resS_exec {g : GV} {c : Config} (hw : WordsBounded W c) (hG : GR g c) (h
               unfold RRG at hr; omega)], rfl, rfl, rfl, fun a _ => rfl⟩
       refine ⟨_, k3 + (k4 + 1), .seq e3 (.seq e4 e6), by omega, e6.wb_right, ?_, ?_, ?_,
         hf2.trans ((hf3.trans (hf4.trans hf6)).mono (fun r h => by
-          simp only [RRG, StCRG] at h ⊢; omega) (fun a h => h)), fun l hl => ?_⟩
-      · simp only [Machine.upd_same, h28', h1']
+          simp [RRG, StCRG] at h ⊢; omega) (fun a h => h)), fun l hl => ?_⟩
+      · simp [h28', h1']
       · rw [(hf3.trans (hf4.trans hf6)).1 130011 (by unfold RRG; omega)]; exact hn2
-      · simp only [Machine.upd_other _ _ _ (show (130829 : ℕ) ≠ 130828 by omega)]
+      · simp
         exact h29'
       · show c4.nmem _ = _
         rw [hm4, hm3, Machine.upd_apply]

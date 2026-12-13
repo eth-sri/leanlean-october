@@ -20,8 +20,7 @@ namespace OracleR
 /-- Lexicographic order of pairs. -/
 def PLe (x y : ℕ × ℕ) : Prop := x.1 < y.1 ∨ (x.1 = y.1 ∧ x.2 ≤ y.2)
 
-theorem PLe.antisymm {x y : ℕ × ℕ} (h : PLe x y) (h' : PLe y x) : x = y := by
-  unfold PLe at *; ext <;> omega
+theorem PLe.antisymm {x y : ℕ × ℕ} (h : PLe x y) (h' : PLe y x) : x = y := by grind [PLe]
 
 open Classical in
 /-- The kept pair at position `t`. -/
@@ -37,7 +36,7 @@ theorem dedup_key {pr : ℕ → ℕ × ℕ} {s : ℕ → ℕ} {n : ℕ} (hs : So
     False := by
   unfold dedupF at h1 h2
   split_ifs at h1 h2 with c1 c2
-  have e : pr (s a) = pr (s a') := (Option.some.inj h1).trans (Option.some.inj h2).symm
+  have e := (Option.some.inj h1).trans (Option.some.inj h2).symm
   obtain ⟨ha', c2⟩ := c2
   rcases c2 with c2 | c2
   · omega

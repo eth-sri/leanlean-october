@@ -32,7 +32,7 @@ theorem FRS.callF {B : Finset ℕ} {P : Polygon} {W : ℕ} {s : Stmt} {B' : Fins
       ∀ r, bandOf r ∉ B' → r ≠ ALLOC → c'.nreg r = c.nreg r) := by
   obtain ⟨c', k, ex, hk, hpost, hfr⟩ := hs P W c hI.hw hpre hroom
   have hp : ∀ q, FFix q → c'.nreg q = c.nreg q := fun q hq => hfr.1 q (by
-      have : bandOf q = bRestore := by unfold bandOf bRestore; unfold FFix at hq; omega
+      have : bandOf q = bRestore := by grind [bandOf, bRestore, FFix]
       rw [this]; exact h8) (by unfold ALLOC; unfold FFix at hq; omega)
   exact ⟨c', k, ex, hk, ⟨ex.wb_right, fun q hq => (hp q hq).trans (hI.hin q hq),
     le_trans hI.hA hfr.2.2.2.2.2.1,
@@ -84,8 +84,8 @@ theorem prReads_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B) (hI 
       c'.nreg 81140 = (arcOf E.N E.r j).s.edge ∧ c'.nreg 81141 = (arcOf E.N E.r j).s.hgt ∧
       ∀ q, ¬ RdW q → c'.nreg q = c.nreg q) := by
   have hN : NFWithin c₀.nmem E.NH (c₀.nreg ALLOC) E.N := by rw [hE.m0, hE.a0]; exact hE.hNW
-  have e01 : c.nreg 81001 = E.NH := by rw [hI.hin _ (by unfold FFix; omega), hE.i1]
-  have e02 : c.nreg 81002 = E.r := by rw [hI.hin _ (by unfold FFix; omega), hE.i2]
+  have e01 : c.nreg 81001 = E.NH := by rw [hI.hin _, hE.i1]
+  have e02 : c.nreg 81002 = E.r := by rw [hI.hin _, hE.i2]
   have ok1 : okB E.W c.nmem prL1 c.nreg := by
     simp only [prL1, okB, okI, FScr, FOut]; norm_num
   refine FRS.seq (K₁ := 3) (K₂ := 67) (FRS.block hB _ hI ok1) (fun c₁ hI₁ _ h₁ => ?_)
@@ -95,7 +95,7 @@ theorem prReads_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B) (hI 
   have v00 : c₁.nreg 81100 = i := by rw [e₁]; simp [prL1, regB, regI, upd, hi]
   have f₁ : ∀ q, q ≠ 81134 → q ≠ 81121 → q ≠ 81100 → c₁.nreg q = c.nreg q := fun q a b d => by
     rw [e₁]; simp [prL1, regB, regI, upd, a, b, d]
-  refine FRS.seq (K₁ := 30) (K₂ := 37) (arcLoad_fs hE hB hI₁ (N := E.N) (by rw [v34]; exact hN)
+  refine FRS.seq (K₁ := 30) (K₂ := 37) (arcLoad_fs hE hB hI₁ (N := E.N) (by grind)
     (by rw [v21]; exact hE.hr) (by rw [v21, v00]; exact hAi.ht) (by rw [v21, v00]; exact hAi.hj))
     (fun c₂ hI₂ _ h₂ => ?_)
   obtain ⟨-, a03, a06, a07, a08, f₂⟩ := h₂
@@ -119,13 +119,9 @@ theorem prReads_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B) (hI 
   have f₃ : ∀ q, ¬ (81035 ≤ q ∧ q ≤ 81038) → q ≠ 81100 → c₃.nreg q = c₂.nreg q := fun q a b => by
     rw [e₃]; simp [prL2, regB, regI, upd, b, show q ≠ 81035 by omega, show q ≠ 81036 by omega,
       show q ≠ 81037 by omega, show q ≠ 81038 by omega]
-  have w34 : c₃.nreg 81134 = E.NH := by
-    rw [f₃ _ (by omega) (by norm_num), f₂ _ (by norm_num) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num), v34]
-  have w21 : c₃.nreg 81121 = E.r := by
-    rw [f₃ _ (by omega) (by norm_num), f₂ _ (by norm_num) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num), v21]
-  refine FRS.seq (K₁ := 30) (K₂ := 2) (arcLoad_fs hE hB hI₃ (N := E.N) (by rw [w34]; exact hN)
+  have w34 : c₃.nreg 81134 = E.NH := by simp_all
+  have w21 : c₃.nreg 81121 = E.r := by simp_all
+  refine FRS.seq (K₁ := 30) (K₂ := 2) (arcLoad_fs hE hB hI₃ (N := E.N) (by grind)
     (by rw [w21]; exact hE.hr) (by rw [w21, w00]; exact hAj.ht) (by rw [w21, w00]; exact hAj.hj))
     (fun c₄ hI₄ _ h₄ => ?_)
   obtain ⟨-, b03, b06, -, -, f₄⟩ := h₄
@@ -231,7 +227,7 @@ theorem pairBody_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B)
   obtain ⟨r35, r36, r37, r38, r40, r41, f₁⟩ := h₁
   -- normalise the start of arc `i`
   refine FRS.seq (K₁ := anK) (K₂ := pairK E Kp - 70 - anK) (aNorm_fs hE hB hI₁ (s := 81035)
-    ⟨by norm_num, by norm_num⟩
+    (by omega)
     (by rw [show (81035 : ℕ) + 1 = 81036 from rfl, r35, r36]; exact hAi.sp)
     (by rw [r35]; exact hAi.se)
     (fun C hC => by rw [show (81035 : ℕ) + 1 = 81036 from rfl, r35, r36]; exact hAi.sy C hC)
@@ -244,7 +240,7 @@ theorem pairBody_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B)
     f₂ _ (by norm_num) (by norm_num) (by unfold KeyW; omega) (by norm_num) (by omega)
   -- normalise its end
   refine FRS.seq (K₁ := anK) (K₂ := pairK E Kp - 70 - anK - anK) (aNorm_fs hE hB hI₂ (s := 81037)
-    ⟨by norm_num, by norm_num⟩
+    (by omega)
     (by rw [show (81037 : ℕ) + 1 = 81038 from rfl, m37, m38, r37, r38]; exact hAi.ep)
     (by rw [m37, r37]; exact hAi.ee)
     (fun C hC => by
@@ -252,12 +248,10 @@ theorem pairBody_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B)
     (by omega)) (fun c₃ hI₃ hA₃ h₃ => ?_) |>.mono (by unfold pairK; omega) (fun _ h => h)
   obtain ⟨o37, o38, f₃⟩ := h₃
   rw [show (81037 : ℕ) + 1 = 81038 from rfl, m37, m38, r37, r38] at o38
-  have x35 : c₃.nreg 81035 = (arcOf E.N E.r i).s.edge := by
-    rw [f₃ _ (by norm_num) (by norm_num) (by unfold KeyW; omega) (by norm_num) (by omega), n35, r35]
+  have x35 : c₃.nreg 81035 = (arcOf E.N E.r i).s.edge := by grind [KeyW]
   have x36 : c₃.nreg 81036 = (normOf E.M (Qof E.P) (arcOf E.N E.r i).s).hgt := by
     rw [f₃ _ (by norm_num) (by norm_num) (by unfold KeyW; omega) (by norm_num) (by omega), n36]
-  have x37 : c₃.nreg 81037 = (arcOf E.N E.r i).e.edge := by rw [o37, m37, r37]
-  -- the cutter's arguments
+  have x37 : c₃.nreg 81037 = (arcOf E.N E.r i).e.edge := by omega
   have ok4 : okB E.W c₃.nmem cutL c₃.nreg := by
     simp [cutL, okB, okI, FScr, FOut, bandOf, oracleBands, kernelBands, bCut]
   refine FRS.seq (K₁ := 7) (K₂ := pairK E Kp - 70 - anK - anK - 7) (FRS.block hB _ hI₃ ok4)
@@ -265,11 +259,10 @@ theorem pairBody_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B)
   have e₄ : ∀ q, c₄.nreg q = regB c₃.nmem cutL c₃.nreg q := fun q => by rw [h₄]
   have f₄ : ∀ q, q < 150000 → c₄.nreg q = c₃.nreg q := fun q hq => by
     rw [e₄, regB_other _ _ _ (fun i hi => ?_)]
-    simp only [cutL, List.mem_cons, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [dstI] <;> omega
+    simp [cutL] at hi; grind [dstI]
   have rd0 : rd c₄ bCut 0 = E.MD := by
     show c₄.nreg 150000 = _
-    rw [e₄]; simp [cutL, regB, regI, upd]; rw [hI₃.hin _ (by unfold FFix; omega), hE.i0]
+    rw [e₄]; simp [cutL, regB, regI, upd]; rw [hI₃.hin _, hE.i0]
   have rd1 : rd c₄ bCut 1 = (normOf E.M (Qof E.P) (arcOf E.N E.r i).s).edge := by
     show c₄.nreg 150001 = _
     rw [e₄]; simp [cutL, regB, regI, upd]; rw [x35, ue]
@@ -284,10 +277,10 @@ theorem pairBody_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B)
     rw [e₄]; simp [cutL, regB, regI, upd]; rw [o38]
   have rd9 : rd c₄ bCut 9 = E.γ := by
     show c₄.nreg 150009 = _
-    rw [e₄]; simp [cutL, regB, regI, upd]; rw [hI₃.hin _ (by unfold FFix; omega), hE.i3]
+    rw [e₄]; simp [cutL, regB, regI, upd]; rw [hI₃.hin _, hE.i3]
   have rd13 : rd c₄ bCut 13 = E.g := by
     show c₄.nreg 150013 = _
-    rw [e₄]; simp [cutL, regB, regI, upd]; rw [hI₃.hin _ (by unfold FFix; omega), hE.i4]
+    rw [e₄]; simp [cutL, regB, regI, upd]; rw [hI₃.hin _, hE.i4]
   have pu : (⟨rd c₄ bCut 1, rd c₄ bCut 2⟩ : WPos) =
       normOf E.M (Qof E.P) (arcOf E.N E.r i).s := by rw [rd1, rd2]
   have pv : (⟨rd c₄ bCut 3, rd c₄ bCut 4⟩ : WPos) =
@@ -302,7 +295,7 @@ theorem pairBody_fs (hE : FGood E c₀) {B : Finset ℕ} (hB : dBands ⊆ B)
       by rw [rd1, ue]; exact hAi.se, by rw [rd3, ve]; exact hAi.ee,
       by rw [pu, rd2, upos]; exact hAi.sI, by rw [pv, rd4, vpos]; exact hAi.eI,
       by rw [pu, pv, ukey, vkey, rd9]; exact hAi.wt⟩
-    (by rw [rd9]; omega) (fun h => hE.hB8 (hE.hBc h))
+    (by grind) (fun h => hE.hB8 (hE.hBc h))
   refine FRS.seq (K₁ := E.G E.γ) (K₂ := 3 + ((Kp + 22) * E.G E.γ + 2))
     (hcall.mono (by rw [rd9]) (fun _ h => h)) (fun c₅ hI₅ hA₅ h₅ => ?_) |>.mono
     (by unfold pairK; omega) (fun _ h => h)
