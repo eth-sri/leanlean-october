@@ -168,6 +168,14 @@ theorem gmFourthMomentShape_nonneg
   unfold gmFourthMomentShape
   positivity
 
+abbrev sig_3dc_0 (T₀ : ℝ) (N : ℕ) (T : ℝ) (W : Finset ℝ) (Goal : Prop) : Prop :=
+  T₀ ≤ T →
+  (N : ℝ) ≤ T →
+  T ^ (3 / 4 : ℝ) ≤ (N : ℝ) →
+  IsSeparated 1 W →
+  InBaseInterval T W →
+  Goal
+
 theorem gmDyadicPlusSecondMoment_native
     (ε : ℝ) (hε : 0 < ε) :
     ∃ C T₀ : ℝ, 0 < C ∧ 1 ≤ T₀ ∧
@@ -1441,16 +1449,14 @@ theorem gmMiddleGcdThirdMoment_physical_native
     (ε : ℝ) (hε : 0 < ε) :
     ∃ C T₀ : ℝ, 0 < C ∧ 4 ≤ T₀ ∧
       ∀ {N : ℕ} {T : ℝ} (W : Finset ℝ),
-        T₀ ≤ T → (N : ℝ) ≤ T →
-        T ^ (3 / 4 : ℝ) ≤ (N : ℝ) →
-        IsSeparated 1 W → InBaseInterval T W →
+        sig_3dc_0 T₀ N T W (
         gmMiddleGcdThirdMoment N (gmGcdCutoff N T) W ≤
           C * T ^ ε *
             ((N : ℝ) * (W.card : ℝ) ^ 3 +
               (N : ℝ) * T ^ (1 / 4 : ℝ) *
                 (W.card : ℝ) ^ (21 / 8 : ℝ) +
               Real.sqrt (ApproxAddEnergy 1 W : ℝ) *
-                Real.sqrt (W.card : ℝ) * (N : ℝ) ^ 2) := by
+                Real.sqrt (W.card : ℝ) * (N : ℝ) ^ 2)) := by
   let η := ε / 2
   have hη : 0 < η := by dsimp only [η]; linarith
   obtain ⟨C₁, T₁, hC₁, hT₁, hmid⟩ := gmMiddleGcdThirdMoment_native η hη
@@ -1554,16 +1560,14 @@ theorem gmLargeGcdThirdMoment_native
     (ε : ℝ) (hε : 0 < ε) :
     ∃ C T₀ : ℝ, 0 < C ∧ 4 ≤ T₀ ∧
       ∀ {N : ℕ} {T : ℝ} (W : Finset ℝ),
-        T₀ ≤ T → (N : ℝ) ≤ T →
-        T ^ (3 / 4 : ℝ) ≤ (N : ℝ) →
-        IsSeparated 1 W → InBaseInterval T W →
+        sig_3dc_0 T₀ N T W (
         gmLargeGcdThirdMoment N (gmGcdCutoff N T) W ≤
           C * T ^ ε *
             ((N : ℝ) * (W.card : ℝ) ^ 3 +
               (N : ℝ) * T ^ (1 / 4 : ℝ) *
                 (W.card : ℝ) ^ (21 / 8 : ℝ) +
               Real.sqrt (ApproxAddEnergy 1 W : ℝ) *
-                Real.sqrt (W.card : ℝ) * (N : ℝ) ^ 2) := by
+                Real.sqrt (W.card : ℝ) * (N : ℝ) ^ 2)) := by
   obtain ⟨C₁, T₀, hC₁, hT₀, hmid⟩ :=
     gmMiddleGcdThirdMoment_physical_native ε hε
   let C := C₁ + 1
@@ -1636,16 +1640,14 @@ theorem gmDiscreteRatioThirdMoment_physical_native
     (ε : ℝ) (hε : 0 < ε) :
     ∃ C T₀ : ℝ, 0 < C ∧ 4 ≤ T₀ ∧
       ∀ {N : ℕ} {T : ℝ} (W : Finset ℝ),
-        T₀ ≤ T → (N : ℝ) ≤ T →
-        T ^ (3 / 4 : ℝ) ≤ (N : ℝ) →
-        IsSeparated 1 W → InBaseInterval T W →
+        sig_3dc_0 T₀ N T W (
         gmDiscreteRatioMoment 3 N W ≤
           C * T ^ ε *
             ((N : ℝ) * (W.card : ℝ) ^ 3 +
               (N : ℝ) * T ^ (1 / 4 : ℝ) *
                 (W.card : ℝ) ^ (21 / 8 : ℝ) +
               Real.sqrt (ApproxAddEnergy 1 W : ℝ) *
-                Real.sqrt (W.card : ℝ) * (N : ℝ) ^ 2) := by
+                Real.sqrt (W.card : ℝ) * (N : ℝ) ^ 2)) := by
   obtain ⟨Cₛ, Tₛ, hCₛ, hTₛ, hsmall⟩ := gmSmallGcdThirdMoment_native ε hε
   obtain ⟨Cₗ, Tₗ, hCₗ, hTₗ, hlarge⟩ := gmLargeGcdThirdMoment_native ε hε
   let T₀ := max Tₛ Tₗ
@@ -1741,9 +1743,7 @@ theorem gmEnergy_prop11_1_native
     (ε : ℝ) (hε : 0 < ε) :
     ∃ C T₀ : ℝ, 0 < C ∧ 4 ≤ T₀ ∧
       ∀ (N : ℕ) (T σ : ℝ) (W : Finset ℝ) (b : ℕ → ℂ),
-        0 < N → T₀ ≤ T → (N : ℝ) ≤ T →
-        T ^ (3 / 4 : ℝ) ≤ (N : ℝ) →
-        IsSeparated 1 W → InBaseInterval T W →
+        0 < N → sig_3dc_0 T₀ N T W (
         (∀ n ∈ dyadicInterval N, ‖b n‖ ≤ 1) →
         (∀ t ∈ W, (N : ℝ) ^ σ ≤ ‖sourceDirichletPoly N b t‖) →
         (ApproxAddEnergy 1 W : ℝ) ≤
@@ -1751,7 +1751,7 @@ theorem gmEnergy_prop11_1_native
             ((W.card : ℝ) * (N : ℝ) ^ (4 - 4 * σ) +
               (W.card : ℝ) ^ (21 / 8 : ℝ) * T ^ (1 / 4 : ℝ) *
                 (N : ℝ) ^ (1 - 2 * σ) +
-              (W.card : ℝ) ^ 3 * (N : ℝ) ^ (1 - 2 * σ)) := by
+              (W.card : ℝ) ^ 3 * (N : ℝ) ^ (1 - 2 * σ))) := by
   let μ := ε / 4
   have hμ : 0 < μ := by dsimp only [μ]; linarith
   obtain ⟨Cₑ, Tₑ, hCₑ, hTₑ, henergy⟩ := gmApproxAddEnergy_largeValues_native μ hμ
@@ -2364,9 +2364,7 @@ theorem gmCubicS3_prop11_2_native
     (cutoff : GMSmoothCutoff) (ε : ℝ) (hε : 0 < ε) :
     ∃ C T₀ : ℝ, 0 < C ∧ 4096 ≤ T₀ ∧
       ∀ (N : ℕ) (T σ : ℝ) (W : Finset ℝ) (b : ℕ → ℂ),
-      0 < N → T₀ ≤ T → (N : ℝ) ≤ T →
-      T ^ (3 / 4 : ℝ) ≤ (N : ℝ) →
-      IsSeparated 1 W → InBaseInterval T W →
+      0 < N → sig_3dc_0 T₀ N T W (
       (∀ n ∈ dyadicInterval N, ‖b n‖ ≤ 1) →
       (∀ t ∈ W, (N : ℝ) ^ σ ≤ ‖sourceDirichletPoly N b t‖) →
       ‖gmCubicS3 cutoff N W‖ ≤
@@ -2375,7 +2373,7 @@ theorem gmCubicS3_prop11_2_native
             T * (W.card : ℝ) * (N : ℝ) ^ (3 - 2 * σ) +
             T * (W.card : ℝ) ^ 2 * (N : ℝ) ^ (3 / 2 - σ) +
             T ^ (9 / 8 : ℝ) * (W.card : ℝ) ^ (29 / 16 : ℝ) *
-              (N : ℝ) ^ (3 / 2 - σ)) + C / T ^ 90 := by
+              (N : ℝ) ^ (3 / 2 - σ)) + C / T ^ 90) := by
   let μ := ε / 8
   have hμ : 0 < μ := by dsimp only [μ]; positivity
   obtain ⟨C₁, T₁, hC₁, hT₁, hprop10⟩ := gmCubicS3_prop10_1_native cutoff μ hμ

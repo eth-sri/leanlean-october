@@ -13,7 +13,7 @@ open MathCollab.Density.Stronger.Atkinson MathCollab.Density.Stronger.PointMean 
                                                                                 
 
 noncomputable section
-open Set GafniTao RiemannZeta.GuthMaynard
+open Set GafniTao GuthMaynard.NativeMoment
 namespace TaoTrudgianYang2025
 
 theorem fordAdditiveCharacter_eq_unitaryPhase (x : ℝ) :

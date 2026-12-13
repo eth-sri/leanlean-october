@@ -72,25 +72,6 @@ theorem wooley_section10_second_loss_from_global
         ((((k - rOne) + 1) * k ^ 2 * nu : ℕ) : ℝ) ≤
       ((k ^ 5 * nu : ℕ) : ℝ) := by
     exact_mod_cast hnat
-  have hpre : 2 * (k : ℝ) ^ 2 *
-        ((((k - rOne) + 1) * k ^ 2 * nu : ℕ) : ℝ) ≤
-      (b : ℝ) * Lambda := by nlinarith
-  have hbnext : (b : ℝ) * Lambda ≤
-      ((k : ℝ) * (wooleyNextB k rOne b : ℝ)) * Lambda :=
-    mul_le_mul_of_nonneg_right hdivR hLambda.le
-  have hcombined := hpre.trans hbnext
-  have hcancel : (k : ℝ) *
-      (2 * ((((k - rOne) + 1) * k ^ 2 * nu : ℕ) : ℝ) * (k : ℝ)) ≤
-      (k : ℝ) * ((wooleyNextB k rOne b : ℝ) * Lambda) := by
-    calc
-    (k : ℝ) *
-        (2 * ((((k - rOne) + 1) * k ^ 2 * nu : ℕ) : ℝ) * (k : ℝ)) =
-      2 * (k : ℝ) ^ 2 *
-        ((((k - rOne) + 1) * k ^ 2 * nu : ℕ) : ℝ) := by ring
-    _ ≤ (b : ℝ) * Lambda := hpre
-    _ ≤ ((k : ℝ) * (wooleyNextB k rOne b : ℝ)) * Lambda := hbnext
-    _ = (k : ℝ) *
-        ((wooleyNextB k rOne b : ℝ) * Lambda) := by ring
   nlinarith
 
 set_option maxHeartbeats 800000 in
@@ -355,10 +336,9 @@ theorem wooleySection10NodeHierarchy_of_global
       ((k : ℝ) ^ 2 * (delta * (thetaNat : ℝ))) * Lambda) :
     WooleySection10NodeHierarchy k B H nu thetaNat m b
       Lambda delta tau epsilon := by
-  have hmle : m ≤ N := hmN.le
   have hpow : k ^ (2 * m) ≤ k ^ (2 * N) :=
     Nat.pow_le_pow_right (by omega : 1 ≤ k) (by omega)
-  have hbCap : b ≤ k ^ (2 * N) * thetaNat :=
+  have hbCap  :=
     hbUpper.trans (Nat.mul_le_mul_right thetaNat hpow)
   have hscaleNu : 4 * k ^ 3 * nu ≤ b := by
     exact_mod_cast hnuScale.trans hstateB
@@ -380,7 +360,7 @@ theorem wooleySection10NodeHierarchy_of_global
       _ ≤ H := hHScale
   have hcurrent : tau * ((k * b : ℕ) : ℝ) +
       ((k * nu : ℕ) : ℝ) ≤ delta * (thetaNat : ℝ) := by
-    have hnat : k * b ≤ k * (k ^ (2 * N) * thetaNat) :=
+    have hnat  :=
       Nat.mul_le_mul_left k hbCap
     have hnatR : ((k * b : ℕ) : ℝ) ≤
         ((k * (k ^ (2 * N) * thetaNat) : ℕ) : ℝ) := by

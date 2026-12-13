@@ -498,9 +498,7 @@ theorem wooleyPolynomialCorollary32At_of_criticalExponent_eq_zero
       ((p ^ (B ⌈/⌉ k) : ℕ) : ℝ) ≤ (p ^ B : ℕ) := by
     exact_mod_cast hpowNat
   have hbase : (0 : ℝ) ≤ ((p ^ (B ⌈/⌉ k) : ℕ) : ℝ) := by positivity
-  have hloss :
-      (((p ^ (B ⌈/⌉ k) : ℕ) : ℝ) ^ epsilon) ≤
-        ((p ^ B : ℕ) : ℝ) ^ epsilon :=
+  have hloss  :=
     Real.rpow_le_rpow hbase hpowReal hepsilon.le
   have hcond : 0 ≤ wooleySourcePolynomialConditionedMean
       (wooleyTriangular k) (p ^ B) (p ^ (B ⌈/⌉ k)) phi gamma :=

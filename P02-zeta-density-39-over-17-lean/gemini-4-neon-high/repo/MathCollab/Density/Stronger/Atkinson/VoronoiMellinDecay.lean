@@ -27,9 +27,7 @@ theorem DFIVoronoiTestFunction.mellin_polynomial_decay
   let F : SchwartzMap ℝ ℂ :=
     SchwartzMap.fourierTransformCLM ℂ (dfiVoronoiMellinKernelSchwartz hg σ)
   let C : ℝ := (2 * Real.pi) ^ n * SchwartzMap.seminorm ℝ n 0 F
-  have hC : 0 ≤ C := by
-    dsimp [C]
-    positivity
+  have hC : 0 ≤ C := by positivity
   refine ⟨C, hC, ?_⟩
   intro u
   have hSem := SchwartzMap.le_seminorm' (𝕜 := ℝ) n 0 F
@@ -44,7 +42,6 @@ theorem DFIVoronoiTestFunction.mellin_polynomial_decay
     rw [Real.norm_eq_abs, abs_div, abs_of_pos hpi]
     field_simp [hpi.ne']
   rw [hAbs, mul_pow]
-  dsimp only [C]
   calc
     (2 * Real.pi) ^ n * ‖u / (2 * Real.pi)‖ ^ n *
           ‖F (u / (2 * Real.pi))‖ =
@@ -68,10 +65,7 @@ theorem DFIVoronoiTestFunction.exists_mellin_interval_bound
   let C : ℝ := (∫ v : ℝ, ‖Fleft v‖) + ∫ v : ℝ, ‖Fright v‖
   have hLeftInt : Integrable (fun v : ℝ ↦ ‖Fleft v‖) := Fleft.integrable.norm
   have hRightInt : Integrable (fun v : ℝ ↦ ‖Fright v‖) := Fright.integrable.norm
-  have hC : 0 ≤ C := by
-    dsimp [C]
-    exact add_nonneg (integral_nonneg fun _ ↦ norm_nonneg _)
-      (integral_nonneg fun _ ↦ norm_nonneg _)
+  have hC : 0 ≤ C := by positivity
   refine ⟨C, hC, ?_⟩
   intro σ hσLower hσUpper u
   let Fσ : SchwartzMap ℝ ℂ := dfiVoronoiMellinKernelSchwartz hg σ
@@ -137,9 +131,7 @@ theorem DFIVoronoiTestFunction.exists_mellin_pow_boundary_bound
   refine ⟨4 ^ j * 2 ^ (j - 1) * (M + D), by positivity, ?_⟩
   intro u
   let s : ℂ := (σ : ℂ) + (u : ℂ) * I
-  have hSigma : |σ - 3| ≤ 4 := by
-    rw [abs_of_nonpos (by linarith)]
-    linarith
+  have hSigma : |σ - 3| ≤ 4 := by grind
   have hsNorm : ‖s - 3‖ ≤ 4 * (1 + |u|) := by
     calc
       ‖s - 3‖ ≤ |(s - 3).re| + |(s - 3).im| :=
@@ -150,13 +142,9 @@ theorem DFIVoronoiTestFunction.exists_mellin_pow_boundary_bound
     simpa [mul_pow] using pow_le_pow_left₀ (norm_nonneg (s - 3)) hsNorm j
   have hBinom : (1 + |u|) ^ j ≤ 2 ^ (j - 1) * (1 + |u| ^ j) := by
     simpa using add_pow_le (show (0 : ℝ) ≤ 1 by norm_num) (abs_nonneg u) j
-  have hMu : ‖mellin g s‖ ≤ M := hMellin σ hσLower hσUpper u
-  have hDu : |u| ^ j * ‖mellin g s‖ ≤ D := hDecay u
-  have hCombined : (1 + |u| ^ j) * ‖mellin g s‖ ≤ M + D := by
-    calc
-      (1 + |u| ^ j) * ‖mellin g s‖ =
-          ‖mellin g s‖ + |u| ^ j * ‖mellin g s‖ := by ring
-      _ ≤ M + D := add_le_add hMu hDu
+  have hMu  := hMellin σ hσLower hσUpper u
+  have hDu  := hDecay u
+  have hCombined : (1 + |u| ^ j) * ‖mellin g s‖ ≤ M + D := by linarith
   rw [norm_mul, norm_pow]
   calc
     ‖s - 3‖ ^ j * ‖mellin g s‖ ≤
@@ -185,7 +173,6 @@ theorem DFIVoronoiTestFunction.exists_mellin_pow_strip_bound
   let strip : Set ℂ := Complex.re ⁻¹' Ioo (-(1 / 2 : ℝ)) (3 / 2 : ℝ)
   let l : Filter ℂ := comap (abs ∘ Complex.im) atTop ⊓ Filter.principal strip
   have hDiff : Differentiable ℂ f := by
-    dsimp [f]
     exact ((differentiable_id.sub_const 3).pow j).mul hg.differentiable_mellin
   have hStripEventually : ∀ᶠ z : ℂ in l, z ∈ strip := by
     exact (show ∀ᶠ z : ℂ in Filter.principal strip, z ∈ strip by
@@ -193,8 +180,8 @@ theorem DFIVoronoiTestFunction.exists_mellin_pow_strip_bound
   have hFPoly : f =O[l] (fun z : ℂ ↦ (4 + |z.im|) ^ j) := by
     apply IsBigO.of_bound M
     filter_upwards [hStripEventually] with z hz
-    have hzLower : -(1 / 2 : ℝ) ≤ z.re := hz.1.le
-    have hzUpper : z.re ≤ 3 / 2 := hz.2.le
+    have hzLower  := hz.1.le
+    have hzUpper  := hz.2.le
     have hRe : |z.re - 3| ≤ 4 := by
       rw [abs_of_nonpos (by linarith)]
       linarith
@@ -233,7 +220,7 @@ theorem DFIVoronoiTestFunction.exists_mellin_pow_strip_bound
         (fun t : ℝ ↦ Real.exp (Real.exp t)) := by
       apply IsBigO.of_bound (Real.exp 4)
       filter_upwards with t
-      have htExp : t ≤ Real.exp t :=
+      have htExp  :=
         (le_add_of_nonneg_right (show (0 : ℝ) ≤ 1 by norm_num)).trans
           (Real.add_one_le_exp t)
       simp only [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
@@ -296,7 +283,7 @@ theorem DFIVoronoiTestFunction.exists_mellin_weighted_strip_bound
   have hn1 : 1 ≤ ‖z-3‖ := by
     have h := Complex.abs_re_le_norm (z-3)
     have hr : (z-3).re = σ-3 := by simp [z]
-    rw [hr, abs_of_nonpos (by linarith : σ-3 ≤ 0)] at h
+    rw [hr, abs_of_nonpos (by linarith)] at h
     linarith
   have hnu : |u| ≤ ‖z-3‖ := by simpa [z] using Complex.abs_im_le_norm (z-3)
   have hpow : (1+|u|)^j ≤ 2^j * ‖z-3‖^j := by

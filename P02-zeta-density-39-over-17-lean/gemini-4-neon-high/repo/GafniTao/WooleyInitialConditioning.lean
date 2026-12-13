@@ -28,8 +28,6 @@ theorem wooley_critical_interpolation_term
         (w * u ^ 2 * v ^ (2 * (s - 1))) ^ (1 / (s : ℝ)) *
           (w * v ^ 2 * u ^ (2 * (s - 1))) ^ (1 / (s : ℝ)) =
       w * (u * u) * (v * v) := by
-  have hsReal : (0 : ℝ) < s := by
-    exact_mod_cast (by omega : 0 < s)
   have hroot : 0 < 1 / (s : ℝ) := by positivity
   by_cases hw0 : w = 0
   · calc
@@ -60,7 +58,7 @@ theorem wooley_critical_interpolation_term
       _ = w * (u * u) * (v * v) := by simp [hv0]
   have hwpos : 0 < w := lt_of_le_of_ne hw (Ne.symm hw0)
   have hupos : 0 < u := lt_of_le_of_ne hu (Ne.symm hu0)
-  have hvpos : 0 < v := lt_of_le_of_ne hv (Ne.symm hv0)
+  have hvpos  := lt_of_le_of_ne hv (Ne.symm hv0)
   rw [Real.mul_rpow (mul_nonneg hw (sq_nonneg u))
       (pow_nonneg hv _),
     Real.mul_rpow hw (sq_nonneg u),
@@ -266,12 +264,7 @@ theorem wooley_cauchy_three_factor_symmetric
   have hW : 0 ≤ W := by
     dsimp [W]
     exact Finset.sum_nonneg fun i hi => hw i hi
-  have hA : 0 ≤ A := by
-    dsimp [A]
-    exact Finset.sum_nonneg fun i hi =>
-      mul_nonneg (mul_nonneg (hw i hi) (sq_nonneg _)) (sq_nonneg _)
   have hF : 0 ≤ F := by
-    dsimp [F]
     exact Finset.sum_nonneg fun i hi =>
       mul_nonneg (mul_nonneg (hw i hi) (sq_nonneg _))
         (pow_nonneg (hv i hi) _)
@@ -302,10 +295,6 @@ theorem wooley_cauchy_three_factor_symmetric
     simpa only [A, W, F, G] using
       (wooley_pair_mixed_holder t w u v hw hu hv hs)
   have hRaised := pow_le_pow_left₀ (sq_nonneg S) hCauchy s
-  have hcardPow : (#t : ℝ) ^ s ≤ (q ^ 2) ^ s :=
-    pow_le_pow_left₀ (Nat.cast_nonneg _) hcard s
-  have hmassPow : W ^ (s - 2) ≤ (M ^ 2) ^ (s - 2) :=
-    pow_le_pow_left₀ hW hmass (s - 2)
   have hSquare : (S ^ s) ^ 2 ≤
       (q ^ s * M ^ (s - 2) * F) ^ 2 := by
     calc
@@ -350,8 +339,6 @@ theorem wooley_norm_sum_sq_le_diagonal_add_offDiagonal
         ∑ i ∈ t, ∑ j ∈ t with j ≠ i, ‖z i‖ * ‖z j‖ := by
   have hnorm : ‖∑ i ∈ t, z i‖ ≤ ∑ i ∈ t, ‖z i‖ :=
     norm_sum_le _ _
-  have hnonneg : 0 ≤ ∑ i ∈ t, ‖z i‖ :=
-    Finset.sum_nonneg fun _ _ => norm_nonneg _
   have hsq := pow_le_pow_left₀ (norm_nonneg _) hnorm 2
   calc
     ‖∑ i ∈ t, z i‖ ^ 2 ≤ (∑ i ∈ t, ‖z i‖) ^ 2 := hsq
@@ -472,13 +459,6 @@ theorem wooley_absorb_contraction
     (hmain : U ≤ c * (a * U + K))
     (hsmall : 2 * c * a ≤ 1) :
     U ≤ 2 * c * K := by
-  have hca : c * a ≤ (1 : ℝ) / 2 := by nlinarith
-  have hcontract : c * a * U ≤ ((1 : ℝ) / 2) * U :=
-    mul_le_mul_of_nonneg_right hca hU
-  have hmain' : U ≤ c * a * U + c * K := by
-    calc
-      U ≤ c * (a * U + K) := hmain
-      _ = c * a * U + c * K := by ring
   nlinarith
 
 end

@@ -12,7 +12,7 @@ public import MathCollab.Density.Stronger.Atkinson.AtkinsonLocalizedPowers
 
 open Complex Finset Set Filter
 open scoped ComplexConjugate
-open RiemannZeta.GuthMaynard
+open GuthMaynard.NativeMoment
 open MathCollab.Density.Stronger.Fourth
 set_option autoImplicit false
 noncomputable section

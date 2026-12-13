@@ -7,7 +7,7 @@ public import TaoTrudgianYang2025.AtkinsonPairPowerAlgebra
 /-! Removal of actual phase sums and divisor energies from the dyadic budget. -/
 
 noncomputable section
-open RiemannZeta.GuthMaynard
+open GuthMaynard.NativeMoment
 namespace TaoTrudgianYang2025
 open MathCollab.Density.Stronger MathCollab.Density.Stronger.Atkinson MathCollab.Density.Stronger.Fourth
 

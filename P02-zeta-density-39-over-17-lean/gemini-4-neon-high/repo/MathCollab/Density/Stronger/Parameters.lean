@@ -1,5 +1,6 @@
 module
-public import MathCollab.Density.DetectorParameters
+public import MathCollab.Density.ZeroLargeValues
+public import MathCollab.Density.MollifierCoefficients
 
 @[expose] public section
 

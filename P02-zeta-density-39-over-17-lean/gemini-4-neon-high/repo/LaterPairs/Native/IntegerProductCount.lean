@@ -58,5 +58,47 @@ theorem exists_positive_integer_product_pairs_bound (ε : ℝ) (hε : 0 < ε) :
     _ ≤ _ := mul_le_mul_of_nonneg_left
       (Real.rpow_le_rpow (Nat.cast_nonneg _) hM hε.le) hC.le
 
+theorem exists_product_fiber_card_bound (ε : ℝ) (hε : 0 < ε) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {α : Type*} (S : Finset α) (f : α → ℤ × ℤ) (H Q : ℝ) (m : ℤ),
+      0 < H → 0 < Q →
+      (∀ p ∈ S, (f p).1*(f p).2 = m) →
+      (∀ p ∈ S, H ≤ ((f p).1:ℝ) ∧ ((f p).1:ℝ) ≤ 2*H) →
+      (∀ p ∈ S, Q ≤ |((f p).2:ℝ)| ∧ |((f p).2:ℝ)| ≤ 2*Q) →
+      Set.InjOn f S →
+      (S.card:ℝ) ≤ C*(4*H*Q)^ε := by
+  classical
+  obtain ⟨C,hC,hbound⟩ := exists_positive_integer_product_pairs_bound ε hε
+  refine ⟨C,hC,fun S f H Q m hH hQ hprod hh hq hinj => ?_⟩
+  rcases S.eq_empty_or_nonempty with rfl | ⟨p₀,hp₀⟩
+  · simp; positivity
+  have hpos : ∀ p ∈ S, 0 < (f p).1 := fun p hp => by
+    exact_mod_cast lt_of_lt_of_le hH (hh p hp).1
+  have hqne : (f p₀).2 ≠ 0 := by
+    exact_mod_cast abs_pos.mp (lt_of_lt_of_le hQ (hq p₀ hp₀).1)
+  have hm : m ≠ 0 := by rw [← hprod p₀ hp₀]; exact mul_ne_zero (ne_of_gt (hpos p₀ hp₀)) hqne
+  have hM : (m.natAbs:ℝ) ≤ 4*H*Q := by
+    have hcast : (m.natAbs:ℝ) = |(m:ℝ)| := by
+      simpa only [Int.cast_natCast,Int.cast_abs] using congrArg (fun z : ℤ => (z:ℝ)) (Int.natCast_natAbs m)
+    have hp0 : (0:ℝ) < (f p₀).1 := by exact_mod_cast hpos p₀ hp₀
+    rw [hcast,← hprod p₀ hp₀,Int.cast_mul,abs_mul,abs_of_pos hp0]
+    exact (mul_le_mul (hh p₀ hp₀).2 (hq p₀ hp₀).2 (abs_nonneg _) (by positivity)).trans_eq (by ring)
+  have hb := hbound (S.image f) m (4*H*Q) hm hM
+    (fun t ht => by obtain ⟨p,hp,rfl⟩ := Finset.mem_image.mp ht; exact hpos p hp)
+    (fun t ht => by obtain ⟨p,hp,rfl⟩ := Finset.mem_image.mp ht; exact hprod p hp)
+  rwa [Finset.card_image_of_injOn hinj] at hb
+
+theorem card_le_of_fiber_bound {α β : Type*} [DecidableEq β]
+    (S : Finset α) (key : α → β) {A B : ℝ}
+    (hA : ((S.image key).card:ℝ) ≤ A) (hB0 : 0 ≤ B)
+    (hfiber : ∀ z, ((S.filter (fun p => key p = z)).card:ℝ) ≤ B) :
+    (S.card:ℝ) ≤ A*B := by
+  have hmaps : Set.MapsTo key S (S.image key) := fun p hp => Finset.mem_image.mpr ⟨p,hp,rfl⟩
+  have hcardR : (S.card:ℝ) = ∑ z ∈ S.image key, ((S.filter (fun p => key p = z)).card:ℝ) := by
+    exact_mod_cast Finset.card_eq_sum_card_fiberwise hmaps
+  calc (S.card:ℝ) = _ := hcardR
+    _ ≤ ∑ _z ∈ S.image key, B := Finset.sum_le_sum (fun z _ => hfiber z)
+    _ = ((S.image key).card:ℝ)*B := by simp only [Finset.sum_const,nsmul_eq_mul]
+    _ ≤ A*B := mul_le_mul_of_nonneg_right hA hB0
+
 end TaoTrudgianYang2025
 

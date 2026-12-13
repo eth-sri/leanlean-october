@@ -68,19 +68,14 @@ theorem wooley_twoStep_growth
     exact wooley_nextB_lower hr₁
   have h₂Nat : (k - r₂ + 1) * a' ≤ r₂ * b' := by
     exact wooley_nextB_lower hr₂
-  have h₁ : ((k - r₁ + 1) * b : ℕ) ≤ r₁ * a' := h₁Nat
-  have h₂ : ((k - r₂ + 1) * a' : ℕ) ≤ r₂ * b' := h₂Nat
-  have hr₁pos : (0 : ℝ) < r₁ := by exact_mod_cast (show 0 < r₁ by omega)
-  have hr₂pos : (0 : ℝ) < r₂ := by exact_mod_cast (show 0 < r₂ by omega)
   have hkpos : (0 : ℝ) < k := by exact_mod_cast (show 0 < k by omega)
-  have hcast₁ : (k - r₁ + 1 : ℕ) = k - r₁ + 1 := rfl
-  have hkr₁ : r₁ ≤ k := hr₁k.le
+  have hkr₁  := hr₁k.le
   have hkr₂ : r₂ ≤ k := hr₂k.trans (Nat.sub_le _ _)
   have h₁R : ((k : ℝ) - r₁ + 1) * b ≤ (r₁ : ℝ) * a' := by
     exact_mod_cast h₁Nat
   have h₂R : ((k : ℝ) - r₂ + 1) * a' ≤ (r₂ : ℝ) * b' := by
     exact_mod_cast h₂Nat
-  have hs₁ : (r₁ : ℝ) + r₂ ≤ k := by exact_mod_cast (by omega : r₁ + r₂ ≤ k)
+  have hs₁ : (r₁ : ℝ) + r₂ ≤ k := by exact_mod_cast (by omega)
   have hfac₁ : (r₂ : ℝ) + 1 ≤ (k : ℝ) - r₁ + 1 := by linarith
   have hfac₂ : (r₁ : ℝ) + 1 ≤ (k : ℝ) - r₂ + 1 := by linarith
   have hbnonneg : (0 : ℝ) ≤ b := by positivity
@@ -89,7 +84,7 @@ theorem wooley_twoStep_growth
   have hprod :
       ((r₁ : ℝ) + 1) * ((r₂ : ℝ) + 1) * b ≤
         (r₁ : ℝ) * (r₂ : ℝ) * b' := by
-    have hfirst : ((r₂ : ℝ) + 1) * b ≤ (r₁ : ℝ) * a' :=
+    have hfirst  :=
       le_trans (mul_le_mul_of_nonneg_right hfac₁ hbnonneg) h₁R
     have hsecond : ((r₁ : ℝ) + 1) * a' ≤ (r₂ : ℝ) * b' :=
       le_trans (mul_le_mul_of_nonneg_right hfac₂ hanonneg) h₂R
@@ -170,10 +165,8 @@ theorem wooley_twoStep_weight_mul_scale
       _ ≤ r₁ * (r₂ * b') := Nat.mul_le_mul_left r₁ h₂
       _ = r₁ * r₂ * b' := by ring
   have hd₁ : (0 : ℝ) < d₁ := by
-    dsimp [d₁]
     positivity
   have hd₂ : (0 : ℝ) < d₂ := by
-    dsimp [d₂]
     positivity
   have hprod : (d₁ : ℝ) * d₂ * b ≤
       (r₁ : ℝ) * r₂ * b' := by exact_mod_cast hprodNat
@@ -191,11 +184,8 @@ theorem wooley_twoStep_weight_lt
     (hr₂ : 1 ≤ r₂) (hr₂k : r₂ ≤ k - r₁) :
     wooleyTwoStepWeight k r₁ r₂ < (1 - 1 / (k : ℝ)) ^ 2 := by
   have hkpos : (0 : ℝ) < k := by exact_mod_cast (show 0 < k by omega)
-  have hd₁ : (0 : ℝ) < (k - r₁ + 1 : ℕ) := by positivity
-  have hd₂ : (0 : ℝ) < (k - r₂ + 1 : ℕ) := by positivity
   have hr₁R : (0 : ℝ) < r₁ := by exact_mod_cast (show 0 < r₁ by omega)
-  have hr₂R : (0 : ℝ) < r₂ := by exact_mod_cast (show 0 < r₂ by omega)
-  have hsum : (r₁ : ℝ) + r₂ ≤ k := by exact_mod_cast (by omega : r₁ + r₂ ≤ k)
+  have hsum : (r₁ : ℝ) + r₂ ≤ k := by exact_mod_cast (by omega)
   have hden₁ : ((k - r₁ + 1 : ℕ) : ℝ) = (k : ℝ) - r₁ + 1 := by
     rw [Nat.cast_add, Nat.cast_sub hr₁k.le]
     norm_num
@@ -204,43 +194,33 @@ theorem wooley_twoStep_weight_lt
     norm_num
   unfold wooleyTwoStepWeight wooleyRho
   rw [hden₁, hden₂]
-  have hleftDen : 0 < (k : ℝ) - r₁ + 1 := by linarith
-  have hrightDen : 0 < (k : ℝ) - r₂ + 1 := by linarith
   let x : ℝ := r₁
   let y : ℝ := k - r₁
   let z : ℝ := r₂
   let m : ℝ := ((k : ℝ) - 1) / k
   have hypos : 0 < y := by
-    dsimp [y]
     have hr₁kR : (r₁ : ℝ) < k := by exact_mod_cast hr₁k
     linarith
   have hzle : z ≤ y := by
-    dsimp [z, y]
     linarith [hsum]
   have hxy : x + y = k := by
-    dsimp [x, y]
     ring
   have hmpos : 0 < m := by
-    dsimp [m]
     have hkR : (1 : ℝ) < k := by exact_mod_cast (show 1 < k by omega)
     have hnum : (0 : ℝ) < (k : ℝ) - 1 := by linarith
     exact div_pos hnum hkpos
   have hxpos : 0 < x := by simpa [x] using hr₁R
-  have hzpos : 0 < z := by simpa [z] using hr₂R
   have hxone : 1 ≤ x := by
     dsimp [x]
     exact_mod_cast hr₁
   have hyone : 1 ≤ y := by
-    dsimp [y]
     have hsucc : r₁ + 1 ≤ k := by omega
     have hsuccR : (r₁ : ℝ) + 1 ≤ k := by exact_mod_cast hsucc
     linarith
   have hXle : x / (x + 1) ≤ m := by
-    dsimp [m]
     rw [div_le_div_iff₀ (by positivity) hkpos]
     nlinarith [hxy, hyone]
   have hYle : y / (y + 1) ≤ m := by
-    dsimp [m]
     rw [div_le_div_iff₀ (by positivity) hkpos]
     nlinarith [hxy, hxone]
   have hB : z / ((k : ℝ) - z + 1) ≤ y / (x + 1) := by
@@ -248,14 +228,13 @@ theorem wooley_twoStep_weight_lt
       have : z ≤ k := hzle.trans (by nlinarith [hxy] : y ≤ (k : ℝ))
       linarith
     rw [div_le_div_iff₀ hdz (by positivity)]
-    nlinarith [mul_nonneg (sub_nonneg.mpr hzle) (by positivity : 0 ≤ x + y + 1)]
+    nlinarith [mul_nonneg (sub_nonneg.mpr hzle) (by positivity)]
   have hcore : x / (x + 1) * (y / (y + 1)) < m * m := by
     by_cases hxeq : x = 1
     · have hygt : 1 < y := by
         have hkR : (3 : ℝ) ≤ k := by exact_mod_cast hk
         nlinarith [hxy]
       have hXlt : x / (x + 1) < m := by
-        dsimp [m]
         rw [div_lt_div_iff₀ (by positivity) hkpos]
         nlinarith
       exact (mul_lt_mul_of_pos_right hXlt (div_pos hypos (by positivity))).trans_le

@@ -132,7 +132,6 @@ theorem wooley_section8_exponent_eq_rho_div
     {k r : ℕ} (hr : 1 ≤ r) :
     1 / ((k - r + 1 : ℕ) : ℝ) = wooleyRho k r / (r : ℝ) := by
   unfold wooleyRho
-  have hrR : (r : ℝ) ≠ 0 := by positivity
   field_simp
 
 /-- The first successor scale in Section 9 is literally `k*b`. -/
@@ -366,11 +365,8 @@ theorem wooleySourcePolynomial_lemma_9_2_of_lemma_9_1
   obtain ⟨rPrime, hrPrime, hselect⟩ :=
     exists_wooley_grade_for_weighted_product hr X hX
   refine ⟨rPrime, hrPrime, ?_⟩
-  have hpR : (0 : ℝ) < p := by exact_mod_cast (show 0 < p by omega)
   have hcoef := wooley_section9_constant_loss_absorption
     hp hk hr hrk hC hLambda hhierarchy
-  have htail : 0 ≤ (p : ℝ) ^ (-(b : ℝ) * Lambda / (2 * (k : ℝ))) :=
-    Real.rpow_nonneg hpR.le _
   have hselected :
       (C * (p : ℝ) ^ (((k ^ 2 * nu : ℕ) : ℝ))) ^
             ((r + 1 : ℕ) : ℝ) *

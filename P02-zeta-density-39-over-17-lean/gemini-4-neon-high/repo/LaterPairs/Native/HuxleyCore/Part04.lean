@@ -30,6 +30,163 @@ open scoped BigOperators FourierTransform Classical ContDiff NNReal
 open Filter
 
 
+abbrev sig_13b_2 (σ : ℝ) (Bselect : ℝ) (P : Finset ((ℤ × Fin 2) × (ℤ × Fin 2))) (Q : ℕ) (N : ℕ) (rat : ((ℤ × Fin 2) × (ℤ × Fin 2)) → Fin 2 → ℚ) (anchor : ((ℤ × Fin 2) × (ℤ × Fin 2)) → ℚ) (δ : ℝ) (Bcut : ℝ) (ε : ℝ) (κ : ℝ) (Cphys : ℝ) (B : ℝ) (Goal : (Kres : ℝ) → Prop) : Prop :=
+  (∀ ij∈P, |(anchor ij:ℝ)-(rat ij 0:ℝ)| ≤ ε) →
+  (∀ ij∈P, 256*((anchor ij).den:ℝ) ≤ (Q:ℝ)/3) →
+  (∀ ij∈P, 256 ≤ (2*ε)*((Q:ℝ)/3)*(anchor ij).den) →
+  let C₂ := modelPhaseJetCoefficient σ 2+δ
+  let C₃ := modelPhaseJetCoefficient σ 3+δ
+  let Ct := C₂/2+5*C₃/12
+  let Cc := C₂/κ+C₃/(2*κ)
+  let Δ := (37*B/2+16*B*Cc+2*Ct+2*Cc)*(Q:ℝ)/(N:ℝ)
+  let Ccurv := (4/κ)*(B+2*quarticReciprocalConstant σ δ)
+  let D := Δ+quarticNonlinearResidualConstant σ δ*(2*(Q:ℝ))/(N:ℝ)
+  let Kres := 4*(37*B/2+16*B*Cc+2*Ct+2*Cc+
+      2*quarticNonlinearResidualConstant σ δ)/κ
+  let Esize := κ/(16*(Cphys+2))
+  let Dbase := 37*B/2+16*B*Cc+2*Ct+2*Cc+2*quarticNonlinearResidualConstant σ δ
+  let Tbase := (2/κ)*(B+2*quarticReciprocalConstant σ δ)
+  2*3840*128^2*105*(Dbase+64*Tbase*Esize^2) ≤ Bselect*Esize →
+  D ≤ 1/2 →
+  Δ < 1/2 →
+  61*Ccurv*Cphys ≤ Bcut →
+  Goal Kres
+
+abbrev sig_13b_3 (Uref : ℕ) (Refs : Finset ℝ) (Gaps : Finset (ℝ × ℝ)) (e : ℝ × ℝ → ℤ) (r : ℝ × ℝ → ℤ) (v : ℝ × ℝ → ℤ) (s : ℝ × ℝ → ℤ) (R : ℝ) (Bcut : ℝ) (Goal : Prop) : Prop :=
+  (∀ ab∈Gaps, (v ab)*(r ab)-(e ab)*(s ab)=1) →
+  (∀ ab∈Gaps, ((0:ℝ) < (r ab) ∧ ((e ab):ℝ)/(r ab)=ab.1) ∨
+      (((r ab):ℝ) < 0 ∧ ((e ab):ℝ)/(r ab)=ab.2)) →
+  (0 < Bcut) →
+  (∀ ab∈Gaps, (s ab) ≠ 0) →
+  (∀ ab∈Gaps, ((e ab):ℝ)/(r ab)∈Refs) →
+  (∀ ab∈Gaps, ((v ab):ℝ)/(s ab)∈Refs) →
+  (∀ a∈Refs, ∀ b∈Refs, a ≠ b → ((Uref:ℝ)/R^2)/4 < |a-b|) →
+  Goal
+
+abbrev sig_13b_4 (c : ℝ) (U : ℝ) (F : ℝ → ℝ) (Goal : Prop) : Prop :=
+  (∀ u∈Icc (1/2:ℝ) 3, c ≤ iteratedDeriv 5 F u) →
+  (∀ u∈Icc (1/2:ℝ) 3, ∀ n, 1 ≤ n → n ≤ 7 → |iteratedDeriv n F u| ≤ U) →
+  (∀ u∈Icc (1/2:ℝ) 3,
+      c ≤ |(iteratedDeriv 5 F u)^2-iteratedDeriv 4 F u*iteratedDeriv 6 F u|) →
+  Goal
+
+abbrev sig_13b_5 (σ : ℝ) (Uref : ℕ) (Gaps : Finset (ℝ × ℝ)) (Bselect : ℝ) (Q : ℕ) (N : ℕ) (r : ℝ × ℝ → ℤ) (M : ℝ) (R : ℝ) (Bcut : ℝ) (Goal : Prop) : Prop :=
+  (1 ≤ Uref) →
+  (2+168/modelPhaseThirdLower σ ≤ Bselect) →
+  (7*Bcut ≤ modelPhaseThirdLower σ*Bselect) →
+  (Bselect^2*(Uref:ℝ)^3*R^2 ≤ (N:ℝ)^2) →
+  (∀ ab∈Gaps, R^2 ≤ ((r ab):ℝ)^2*(Uref:ℝ)) →
+  (∀ ab∈Gaps, ab.2-ab.1 ≤ 7*(Uref:ℝ)/(2*R^2)) →
+  (R ≤ (Q:ℝ)) →
+  ((Uref:ℝ) ≤ ((N:ℝ)/(Q:ℝ))^((2:ℝ)/3)/Bselect) →
+  ((N:ℝ)^10 ≤ M^3*R^7) →
+  Goal
+
+abbrev sig_13b_6 (P : Finset (((ℝ × ℤ) × Fin 2) × ((ℝ × ℤ) × Fin 2))) (r : ℝ → ℝ) (s : ℝ → ℝ) (z : ℝ → ℤ → ℝ) (Alen : ℝ → ℤ → ℕ) (N : ℕ) (Z : ℝ → ℤ) (d : ℝ) (w : ℝ) (J : ℝ) (Goal : Prop) : Prop :=
+  (∀ ij∈P, N ≤ Alen ij.2.1.1 ij.2.1.2 ∧ Alen ij.2.1.1 ij.2.1.2 ≤ 3*N ∧
+      round (z ij.2.1.1 ij.2.1.2)+(Alen ij.2.1.1 ij.2.1.2:ℤ)=
+      Z ij.2.1.1+(N:ℤ)*ij.2.1.2+2*(N:ℤ)) →
+  (∀ ij∈P, ∀ kl∈P, ij.2.1.1 ≠ kl.2.1.1 → 1 ≤ J*|ij.2.1.1-kl.2.1.1|) →
+  (∀ y∈(P.image (fun ij => ij.1.1.1)) ∪ (P.image (fun ij => ij.2.1.1)),
+      0 ≤ r y ∧ 0 ≤ s y ∧ r y*s y=d*y ∧ r y+s y ≤ w) →
+  Goal
+
+abbrev sig_13b_8 (S : Finset ((ℝ × ℤ) × Fin 2)) (F : ℝ → ℝ) (r : ℝ → ℝ) (s : ℝ → ℝ) (z : ℝ → ℤ → ℝ) (Alen : ℝ → ℤ → ℕ) (N : ℕ) (Z : ℝ → ℤ) (δ : ℝ) (w : ℝ) (ya : ℝ) (xa : ℝ) (Δ : ℝ) (J : ℝ) (q : ℝ) (t : ℝ) (T : ℝ) (M : ℝ) (Goal : Prop) : Prop :=
+  t∈Icc (1/2:ℝ) 2 →
+  xa∈Icc M (2*M) →
+  (∀ ip∈S, ip.1.1∈Icc (1:ℝ) 2 ∧ z ip.1.1 ip.1.2∈Icc M (2*M)) →
+  (∀ ip∈S, N ≤ Alen ip.1.1 ip.1.2 ∧ Alen ip.1.1 ip.1.2 ≤ 3*N ∧
+      round (z ip.1.1 ip.1.2)+(Alen ip.1.1 ip.1.2:ℤ)=
+      Z ip.1.1+(N:ℤ)*ip.1.2+2*(N:ℤ)) →
+  (∀ ip∈S, ∀ jp∈S, ip.1.1 ≠ jp.1.1 → 1 ≤ J*|ip.1.1-jp.1.1|) →
+  (∀ y, y=ya ∨ y∈S.image (fun ip => ip.1.1) →
+      0 ≤ r y ∧ 0 ≤ s y ∧ r y*s y=δ*y ∧ r y+s y ≤ w) →
+  let Q := fun y u => (F u-F (u+r y)-F (u+s y)+F (u+r y+s y))/δ
+  let f := fun y u => T*Q y (u/M)
+  let h := fun y u => iteratedDeriv 2 (f y) u/2
+  let μ := fun y u => iteratedDeriv 3 (f y) (round u)/6
+  (∀ ip∈S, h ip.1.1 (z ip.1.1 ip.1.2)=q) →
+  (∀ ip∈S, |μ ip.1.1 (z ip.1.1 ip.1.2)/μ ya xa*t^3-1| ≤ Δ) →
+  Goal
+
+abbrev sig_13b_9 (σ : ℝ) (P : Finset ((ℤ × Fin 2) × (ℤ × Fin 2))) (N : ℕ) (za : ℤ → ℝ) (zb : ℤ → ℝ) (AlenA : ℤ → ℕ) (AlenB : ℤ → ℕ) (Za : ℤ) (Zb : ℤ) (δ : ℝ) (Goal : Prop) : Prop :=
+  (∀ ij∈P, N ≤ AlenA ij.1.1 ∧ AlenA ij.1.1 ≤ 3*N ∧
+      round (za ij.1.1)+(AlenA ij.1.1:ℤ)=Za+(N:ℤ)*ij.1.1+2*(N:ℤ)) →
+  (∀ ij∈P, N ≤ AlenB ij.2.1 ∧ AlenB ij.2.1 ≤ 3*N ∧
+      round (zb ij.2.1)+(AlenB ij.2.1:ℤ)=Zb+(N:ℤ)*ij.2.1+2*(N:ℤ)) →
+  (δ ≤ min (modelPhaseThirdLower σ) 1) →
+  Goal
+
+abbrev sig_13b_10 (T : ℝ) (Q : ℕ) (K₀ : ℕ) (N : ℕ) (M : ℝ) (R : ℝ) [NeZero K₀] (Goal : Prop) : Prop :=
+  (0 < T) →
+  (0 < M) →
+  (0 < (N:ℝ)) →
+  (1 ≤ R) →
+  (R ≤ M) →
+  (0 < Q) →
+  (T*(N:ℝ)*R^2=M^3) →
+  ((Q:ℝ)*(N:ℝ) ≤ (K₀:ℝ)*R^2) →
+  Goal
+
+abbrev sig_13b_11 (σ : ℝ) (Jref : ℝ) (T : ℝ) (Uref : ℕ) (Refs : Finset ℝ) (Gaps : Finset (ℝ × ℝ)) (Q : ℕ) (N : ℕ) (e : ℝ × ℝ → ℤ) (r : ℝ × ℝ → ℤ) (v : ℝ × ℝ → ℤ) (s : ℝ × ℝ → ℤ) (M : ℝ) (R : ℝ) (Goal : Prop) : Prop :=
+  (∀ ab∈Gaps, ab.1∈Refs ∧ ab.2∈Refs ∧ ab.1 < ab.2 ∧
+      ∀ t∈Refs, ¬(ab.1 < t ∧ t < ab.2)) →
+  (Q:ℝ) ≤ (N:ℝ) →
+  ((N:ℝ)^2 ≤ M ∨ (1 ≤ M ∧ (N:ℝ) ≤ T ∧ R^2 ≤ T)) →
+  (Uref:ℝ) ≤ R^2 →
+  (∀ ab∈Gaps, |((r ab):ℝ)| ≤ 4*R^2/(Uref:ℝ)) →
+  (∀ ab∈Gaps, |((s ab):ℝ)| ≤ 4*R^2/(Uref:ℝ)) →
+  (∀ ab∈Gaps, |((e ab):ℝ)| ≤
+      (3*Jref*T/(2*σ*M^2)+1)*(4*R^2/(Uref:ℝ))) →
+  (∀ ab∈Gaps, |((v ab):ℝ)| ≤
+      (3*Jref*T/(2*σ*M^2)+1)*(4*R^2/(Uref:ℝ))) →
+  Goal
+
+abbrev sig_13b_12 (P : Finset (((ℝ × ℤ) × Fin 2) × ((ℝ × ℤ) × Fin 2))) (z : ℝ → ℤ → ℝ) (Alen : ℝ → ℤ → ℕ) (N : ℕ) (Z : ℝ → ℤ) (M : ℝ) (Goal : Prop) : Prop :=
+  (∀ ij∈P,
+      (ij.1.1.1∈Icc (1:ℝ) 2 ∧ z ij.1.1.1 ij.1.1.2∈Icc M (2*M)) ∧
+      (ij.2.1.1∈Icc (1:ℝ) 2 ∧ z ij.2.1.1 ij.2.1.2∈Icc M (2*M))) →
+  (∀ ij∈P, N ≤ Alen ij.1.1.1 ij.1.1.2 ∧ Alen ij.1.1.1 ij.1.1.2 ≤ 3*N ∧
+      round (z ij.1.1.1 ij.1.1.2)+(Alen ij.1.1.1 ij.1.1.2:ℤ)=
+      Z ij.1.1.1+(N:ℤ)*ij.1.1.2+2*(N:ℤ)) →
+  Goal
+
+abbrev sig_13b_13 (c : ℝ) (U : ℝ) (f : ℝ → ℝ) (ε : ℝ) (Goal : Prop) : Prop :=
+  (∀ u, 0 < u → ContDiffAt ℝ ∞ f u) →
+  (∀ u∈Icc (1/2:ℝ) 3, c ≤ deriv f u) →
+  (∀ u∈Icc (1/2:ℝ) 3,
+      |f u| ≤ U ∧ |deriv f u| ≤ U ∧ |iteratedDeriv 2 f u| ≤ U) →
+  (∀ u∈Icc (1/2:ℝ) 3,
+      c ≤ |(deriv f u)^2-f u*iteratedDeriv 2 f u|) →
+  0 ≤ ε →
+  ε ≤ c/64 →
+  Goal
+
+abbrev sig_13b_14 (c : ℝ) (U : ℝ) (w : ℝ) (Goal : Prop) : Prop :=
+  0 ≤ w →
+  w ≤ 1/4 →
+  2*U*w ≤ c/64 →
+  Goal
+
+abbrev sig_13b_15 (J : ℝ) (S : Finset ℝ) (Goal : Prop) : Prop :=
+  (∀ y∈S, ∀ z∈S, y ≠ z → 1 ≤ J*|y-z|) →
+  Goal
+
+abbrev sig_13b_16 (P : Finset ((ℤ × Fin 2) × (ℤ × Fin 2))) (rat : ((ℤ × Fin 2) × (ℤ × Fin 2)) → Fin 2 → ℚ) (vinv : ((ℤ × Fin 2) × (ℤ × Fin 2)) → Fin 2 → ℤ) (lambda : ℝ) (Uband : ℝ) (θ : ℝ) (Goal : Prop) : Prop :=
+  (0 < θ) →
+  (θ ≤ 1/24) →
+  (∀ ij∈P, ∀ i, lambda ≤ |(rat ij i:ℝ)| ∧ |(rat ij i:ℝ)| ≤ Uband) →
+  (∀ ij∈P, ∀ i, ((rat ij i).den:ℤ) ∣ (rat ij i).num*vinv ij i-1) →
+  Goal
+
+abbrev sig_13b_17 (σ : ℝ) (T : ℝ) (P : Finset ((ℤ × Fin 2) × (ℤ × Fin 2))) (Mat : ((ℤ × Fin 2) × (ℤ × Fin 2)) → Fin 4 → ℤ) (gap : ((ℤ × Fin 2) × (ℤ × Fin 2)) → ℝ × ℝ) (rat : ((ℤ × Fin 2) × (ℤ × Fin 2)) → Fin 2 → ℚ) (δ : ℝ) (M : ℝ) (lambda : ℝ) (Uband : ℝ) (Goal : Prop) : Prop :=
+  (∀ ij∈P, (rat ij 0:ℝ)∈Icc (gap ij).1 (gap ij).2) →
+  (∀ ij∈P, Mat ij 2 ≠ 0) →
+  (∀ ij∈P, 64*(modelPhaseJetCoefficient σ 3+δ)*M^2 ≤
+      |(Mat ij 2:ℝ)| *(modelPhaseThirdLower σ)^2*T) →
+  (∀ ij∈P, 8*Uband ≤ |(Mat ij 2:ℝ)| *lambda^2) →
+  Goal
+
 private theorem middleOriginal_approximateModelPhase_general_original_one_hundred_forty_fourth
     {σ ε : ℝ} (hσ : 0<σ) (hε : 0<ε) :
     ∃ δ η₀ B C : ℝ, 0<δ ∧ 0<η₀ ∧ η₀≤1/8 ∧ 1≤B ∧ 1≤C ∧
@@ -457,1679 +614,13 @@ theorem exponentSumGrowthExponent_le_huxley_ninthRow
   exact Expdb.exponentSumGrowthExponent_le_iff_nonAsymptotic.mpr
     (middleOriginal_general_ninth_row_nonAsymptotic hα hα₁)
 
-private theorem middleOriginal_lower_selected_grid_family_bound
-    {Y Z P M N R Q U K V Jsep D Cdelta Clower Cv B delta Cmesh Ccard L T ε : ℝ}
-    (hY : 0 ≤ Y) (hZ : 0 ≤ Z) (hZY : Z ≤ Y) (hP : 0 ≤ P)
-    (hM : 0 < M) (hN : 0 < N) (hR : 0 < R) (hRQ : R ≤ Q) (hK : 0 < K)
-    (hV : 0 ≤ V) (hJ : 0 ≤ Jsep) (hD : 0 ≤ D) (hCd : 0 ≤ Cdelta)
-    (hCu : 0 ≤ Clower) (hCv : 0 ≤ Cv) (hB : 0 < B) (hd : 0 ≤ delta)
-    (hCm : 0 < Cmesh) (hT : 1 ≤ T) (hε : 0 ≤ ε)
-    (hQN : Q ≤ N) (hNR : N ≤ R^2) (hNT : N ≤ T)
-    (hmesh : K ≤ Cmesh*Q*N/R^2)
-    (hcard : P ≤ Ccard*Y*M*R^2/(N*Q^2)*L)
-    (hVlower : V ≤ Cv*M^2/N^4) (hdelta : delta ≤ Cdelta*R^2/N^2)
-    (hUlower : (N/Q)^((2:ℝ)/3)/(2*B) ≤ U) :
-    (R^2/Q)^6*K^((12:ℝ)+ε)*(2*P)^10*
-      (V*D*Z*(M/N)*(1+delta*Jsep)+Z^2*V*(Clower*R^4/(N^2*U))*T^ε) ≤
-      (Cmesh^12*Cmesh^ε*(2*Ccard)^10)*T^(2*ε)*L^10*Cv*
-        (D*(Y^11*M^13/(N^3*R^6))+
-          D*Cdelta*(Y^11*Jsep*M^13/(N^5*R^4))+
-          2*B*Clower*(Y^12*M^12/(N^4*R^2)*(R/N)^((2:ℝ)/3))) := by
-  have hQ : 0 < Q := hR.trans_le hRQ
-  have hU := (physical_reference_reciprocal_bound hN hQ hB hUlower).1
-  have hTp : 0 < T := zero_lt_one.trans_le hT
-  have hTpow : 1 ≤ T^ε := Real.one_le_rpow hT hε
-  let TypeI := V*D*Y*(M/N)*(1+delta*Jsep)
-  let Pair := Y^2*V*(Clower*R^4/(N^2*U))
-  let Cpref := Cmesh^12*Cmesh^ε*(2*Ccard)^10
-  let Physical := Y^10*M^10*N^2*R^8/Q^14
-  have hTypeI : 0 ≤ TypeI := by dsimp only [TypeI]; positivity
-  have hPair : 0 ≤ Pair := by dsimp only [Pair]; positivity
-  have hCpref : 0 ≤ Cpref := by dsimp only [Cpref]; positivity
-  have hPhysical : 0 ≤ Physical := by dsimp only [Physical]; positivity
-  have hmass : V*D*Z*(M/N)*(1+delta*Jsep)+
-      Z^2*V*(Clower*R^4/(N^2*U))*T^ε ≤ (TypeI+Pair)*T^ε := by
-    calc
-      _ ≤ TypeI+Pair*T^ε := by dsimp only [TypeI,Pair]; gcongr
-      _ ≤ TypeI*T^ε+Pair*T^ε :=
-        add_le_add (le_mul_of_one_le_right hTypeI hTpow) le_rfl
-      _ = _ := by ring
-  have hpref := selected_band_mesh_cardinality_prefactor_bound
-    hN hR hQ hK hP hCm hε hQN hNR hNT hmesh hcard
-  have hmonomial := middleOriginal_lower_physical_family_monomial_bound
-    hY hM hN hR hRQ hJ hD hCd hCu hCv hB hd hVlower hdelta hUlower
-  have hTproduct : T^ε*T^ε=T^(2*ε) := by
-    rw [←Real.rpow_add hTp]
-    congr 1
-    ring
-  calc
-    _ ≤ (Cpref*T^ε*L^10*Physical)*((TypeI+Pair)*T^ε) := by
-      exact mul_le_mul hpref hmass (by positivity) (by positivity)
-    _ = Cpref*T^(2*ε)*L^10*(Physical*(TypeI+Pair)) := by
-      calc
-        _ = Cpref*(T^ε*T^ε)*L^10*(Physical*(TypeI+Pair)) := by ring
-        _ = _ := by rw [hTproduct]
-    _ ≤ Cpref*T^(2*ε)*L^10*
-        (Cv*(D*(Y^11*M^13/(N^3*R^6))+
-          D*Cdelta*(Y^11*Jsep*M^13/(N^5*R^4))+
-          2*B*Clower*(Y^12*M^12/(N^4*R^2)*(R/N)^((2:ℝ)/3)))) :=
-      mul_le_mul_of_nonneg_left hmonomial (by positivity)
-    _ = _ := by dsimp only [Cpref]; ring
-
-private theorem middleOriginal_lower_selected_grid_family_total_bound
-    {Y Z P M N R Q U K V Jsep D Cdelta Clower Cv B delta Cmesh Ccard L T ε Couter : ℝ}
-    (hY : 0 ≤ Y) (hZ : 0 ≤ Z) (hZY : Z ≤ Y) (hP : 0 ≤ P)
-    (hM : 0 < M) (hN : 0 < N) (hR : 0 < R) (hRQ : R ≤ Q) (hK : 0 < K)
-    (hV : 0 ≤ V) (hJ : 0 ≤ Jsep) (hD : 0 ≤ D) (hCd : 0 ≤ Cdelta)
-    (hCu : 0 ≤ Clower) (hCv : 0 ≤ Cv) (hB : 0 < B) (hd : 0 ≤ delta)
-    (hCm : 0 < Cmesh) (hT : 1 ≤ T) (hε : 0 ≤ ε) (hCo : 0 ≤ Couter)
-    (hQN : Q ≤ N) (hNR : N ≤ R^2) (hNT : N ≤ T)
-    (hmesh : K ≤ Cmesh*Q*N/R^2)
-    (hcard : P ≤ Ccard*Y*M*R^2/(N*Q^2)*L)
-    (hVlower : V ≤ Cv*M^2/N^4) (hdelta : delta ≤ Cdelta*R^2/N^2)
-    (hUlower : (N/Q)^((2:ℝ)/3)/(2*B) ≤ U) :
-    Couter*(R^2/Q)^6*K^((12:ℝ)+ε)*(2*P)^10*
-      (V*D*Z*(M/N)*(1+delta*Jsep)+Z^2*V*(Clower*R^4/(N^2*U))*T^ε) ≤
-      ((Couter*Cv)*(Cmesh^12*Cmesh^ε*(2*Ccard)^10)*(7/6:ℝ)*(D+D*Cdelta+2*B*Clower))*
-        T^(2*ε)*L^10*
-        (Y^11*M^13/(N^3*R^6)+Y^11*Jsep*M^13/(N^5*R^4)+
-          Y^12*M^12/(N^4*R^2)*(R/N)^((2:ℝ)/3)) := by
-  let m₁ := Y^11*M^13/(N^3*R^6)
-  let m₂ := Y^11*Jsep*M^13/(N^5*R^4)
-  let m₃ := Y^12*M^12/(N^4*R^2)*(R/N)^((2:ℝ)/3)
-  let Cmass := D+D*Cdelta+2*B*Clower
-  let Cpref := Cmesh^12*Cmesh^ε*(2*Ccard)^10
-  have hm₁ : 0 ≤ m₁ := by dsimp only [m₁]; positivity
-  have hm₂ : 0 ≤ m₂ := by dsimp only [m₂]; positivity
-  have hm₃ : 0 ≤ m₃ := by dsimp only [m₃]; positivity
-  have hDc := mul_nonneg hD hCd
-  have hUc : 0 ≤ 2*B*Clower := by positivity
-  have hDmass : D ≤ Cmass :=
-    (le_add_of_nonneg_right hDc).trans (le_add_of_nonneg_right hUc)
-  have hDcmass : D*Cdelta ≤ Cmass :=
-    (le_add_of_nonneg_left hD).trans (le_add_of_nonneg_right hUc)
-  have hUcmass : 2*B*Clower ≤ Cmass := le_add_of_nonneg_left (add_nonneg hD hDc)
-  have hWeighted : D*m₁+D*Cdelta*m₂+2*B*Clower*m₃ ≤ Cmass*(m₁+m₂+m₃) := by
-    calc
-      _ ≤ Cmass*m₁+Cmass*m₂+Cmass*m₃ :=
-        add_le_add (add_le_add (mul_le_mul_of_nonneg_right hDmass hm₁)
-          (mul_le_mul_of_nonneg_right hDcmass hm₂)) (mul_le_mul_of_nonneg_right hUcmass hm₃)
-      _ = _ := by rw [mul_add, mul_add]
-  have hCpref : 0 ≤ Cpref := by dsimp only [Cpref]; positivity
-  have hraw := middleOriginal_lower_selected_grid_family_bound
-    hY hZ hZY hP hM hN hR hRQ hK hV hJ hD hCd hCu hCv hB hd hCm hT hε
-    hQN hNR hNT hmesh hcard hVlower hdelta hUlower
-  have hpref : 0 ≤ Cpref*T^(2*ε)*L^10*Cv :=
-    mul_nonneg (mul_nonneg (mul_nonneg hCpref (Real.rpow_nonneg (zero_le_one.trans hT) _))
-      (by positivity)) hCv
-  calc
-    _ = Couter*((R^2/Q)^6*K^((12:ℝ)+ε)*(2*P)^10*
-        (V*D*Z*(M/N)*(1+delta*Jsep)+Z^2*V*(Clower*R^4/(N^2*U))*T^ε)) := by
-      simp only [mul_assoc]
-    _ ≤ Couter*(Cpref*T^(2*ε)*L^10*Cv*(D*m₁+D*Cdelta*m₂+2*B*Clower*m₃)) :=
-      mul_le_mul_of_nonneg_left hraw hCo
-    _ ≤ Couter*(Cpref*T^(2*ε)*L^10*Cv*(Cmass*(m₁+m₂+m₃))) :=
-      mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hWeighted hpref) hCo
-    _ = (Couter*Cv*Cpref*Cmass)*T^(2*ε)*L^10*(m₁+m₂+m₃) := by ac_rfl
-    _ ≤ (7/6:ℝ)*((Couter*Cv*Cpref*Cmass)*T^(2*ε)*L^10*(m₁+m₂+m₃)) := by
-      have hCmass : 0 ≤ Cmass := hD.trans hDmass
-      apply le_mul_of_one_le_left
-      · positivity
-      · norm_num
-    _ = _ := by
-      change (7/6:ℝ)*((Couter*Cv*Cpref*Cmass)*T^(2*ε)*L^10*(m₁+m₂+m₃)) =
-        ((Couter*Cv)*Cpref*(7/6:ℝ)*Cmass)*T^(2*ε)*L^10*(m₁+m₂+m₃)
-      ac_rfl
-
-private theorem middleOriginal_lower_expressions_nonnegative
-    {Y M N R J : ℝ} (hY : 0 ≤ Y) (hM : 0 ≤ M) (hN : 0 ≤ N)
-    (hR : 0 < R) (hJ : 0 ≤ J) :
-    0 ≤ Y*M/Real.sqrt N+Y*M*R^2/N^2+Y*N*(N/R)^((2:ℝ)/3) ∧
-    0 ≤ Y^11*M^13/(N^3*R^6)+Y^11*J*M^13/(N^5*R^4)+
-      Y^12*M^12/(N^4*R^2)*(R/N)^((2:ℝ)/3) := by
-  constructor <;> positivity
-
-private theorem middleOriginal_lower_radius_main_bound
-    {Ysmall Y M N R S D J : ℝ}
-    (hYsmall : 0 ≤ Ysmall) (hY : Ysmall ≤ Y) (hM : 0 < M) (hN : 0 < N)
-    (hR : 0 < R) (hS : 0 < S) (hD : 1 ≤ D) (hJ : 0 ≤ J)
-    (hSR : S ≤ D*R) (hRS : R ≤ D*S) :
-    Ysmall^11*M^13/(N^3*S^6)+Ysmall^11*J*M^13/(N^5*S^4)+
-      Ysmall^12*M^12/(N^4*S^2)*(S/N)^((2:ℝ)/3) ≤
-    D^6*(Y^11*M^13/(N^3*R^6)+Y^11*J*M^13/(N^5*R^4)+
-      Y^12*M^12/(N^4*R^2)*(R/N)^((2:ℝ)/3)) := by
-  have hY0 := hYsmall.trans hY
-  have hD0 := zero_le_one.trans hD
-  have hInv (j : ℕ) : 1/S^j ≤ D^j/R^j := by
-    apply (div_le_div_iff₀ (pow_pos hS j) (pow_pos hR j)).mpr
-    simpa only [one_mul,mul_pow] using pow_le_pow_left₀ hR.le hRS j
-  have hi₆ := hInv 6
-  have hi₄ := hInv 4
-  have hi₂ := hInv 2
-  have hFor := (upperOriginal_comparable_radius_powers hN hR hS hD hSR hRS).2.2.2
-  have hD46 : D^4 ≤ D^6 := pow_le_pow_right₀ hD (by norm_num)
-  have hD36 : D^3 ≤ D^6 := pow_le_pow_right₀ hD (by norm_num)
-  have h₁ : Ysmall^11*M^13/(N^3*S^6) ≤ D^6*(Y^11*M^13/(N^3*R^6)) := by
-    calc
-      _ = (Ysmall^11*M^13/N^3)*(1/S^6) := by ring
-      _ ≤ (Y^11*M^13/N^3)*(D^6/R^6) := by gcongr
-      _ = _ := by ring
-  have h₂ : Ysmall^11*J*M^13/(N^5*S^4) ≤ D^6*(Y^11*J*M^13/(N^5*R^4)) := by
-    calc
-      _ = (Ysmall^11*J*M^13/N^5)*(1/S^4) := by ring
-      _ ≤ (Y^11*J*M^13/N^5)*(D^4/R^4) := by gcongr
-      _ = D^4*(Y^11*J*M^13/(N^5*R^4)) := by ring
-      _ ≤ _ := mul_le_mul_of_nonneg_right hD46 (by positivity)
-  have h₃ : Ysmall^12*M^12/(N^4*S^2)*(S/N)^((2:ℝ)/3) ≤
-      D^6*(Y^12*M^12/(N^4*R^2)*(R/N)^((2:ℝ)/3)) := by
-    calc
-      _ = (Ysmall^12*M^12/N^4)*((1/S^2)*(S/N)^((2:ℝ)/3)) := by ring
-      _ ≤ (Y^12*M^12/N^4)*((D^2/R^2)*(D*(R/N)^((2:ℝ)/3))) := by gcongr
-      _ = D^3*(Y^12*M^12/(N^4*R^2)*(R/N)^((2:ℝ)/3)) := by ring
-      _ ≤ _ := mul_le_mul_of_nonneg_right hD36 (by positivity)
-  calc
-    _ ≤ D^6*(Y^11*M^13/(N^3*R^6))+D^6*(Y^11*J*M^13/(N^5*R^4))+
-        D^6*(Y^12*M^12/(N^4*R^2)*(R/N)^((2:ℝ)/3)) :=
-      add_le_add (add_le_add h₁ h₂) h₃
-    _ = _ := by rw [mul_add,mul_add]
-
-private theorem middleOriginal_eventually_lower_finite_numerical_consequence
-    {σsrc csrc Usrc κ Cphys Csrc Couter CLOW Dtype Bselect Csep ε : ℝ}
-    (hσsrc : 0 < σsrc) (hcsrc : 0 < csrc) (hUsrc : 0 < Usrc) (hκ : 0 < κ)
-    (hCphys : 0 ≤ Cphys) (hCsrcZero : 0 ≤ Csrc) (hCouter : 0 ≤ Couter)
-    (hCLOW : 0 ≤ CLOW)
-    (hDtype : 0 ≤ Dtype) (hBsOne : 1 ≤ Bselect)
-    (hCsep : 1 ≤ Csep) (hε : 0 < ε) :
-    let εloss := ε/4
-    let Cmesh := 2*max 1 (63*Usrc/(2*σsrc))
-    let CtailBand := (6*Usrc/σsrc)*(64*σsrc/csrc)^2+192*σsrc/csrc
-    let ClowBand := (3*Usrc/σsrc+csrc/(32*σsrc))*((3072*σsrc)/csrc)^2+(3072*σsrc)/csrc
-    let CerrorBand := (768:ℝ)^2*CtailBand+ClowBand
-    ∀ᶠ T : ℝ in Filter.atTop, ∀ (Y : Finset ℝ)
-      (n N Qbase kmax : ℕ) (Kmesh Usel : ℕ → ℕ) (R M Jsep : ℝ)
-      (Chunks : Finset (ℝ × ℤ)) (band : (ℝ × ℤ) → Option ℕ)
-      (Dcover : ℕ → Finset (ℝ × ℤ)) {S : ℝ},
-      N=8*n → 2 ≤ N → 1 ≤ R → (N:ℝ) ≤ R^2 → (N:ℝ)^2 ≤ M →
-      M ≤ T → 0 ≤ Jsep → T*(N:ℝ)*R^2=M^3 →
-      0 < Qbase → (Qbase:ℝ) ≤ 1536*R → (N:ℝ)/Csep ≤ (Qbase*2^kmax:ℕ) →
-      (kmax:ℝ) ≤ Real.log N/Real.log 2 → (∀ k, 0 < Kmesh k) →
-      let Q := fun k : ℕ => Qbase*2^k
-      (∀ k ≤ kmax,
-        R ≤ (Q k:ℝ) ∧ Q k ≤ N ∧
-        (Q k:ℝ)*(N:ℝ) ≤ (Kmesh k:ℝ)*R^2 ∧
-        (Kmesh k:ℝ) ≤ Cmesh*(Q k:ℝ)*(N:ℝ)/R^2 ∧
-        (Usel k:ℝ) ≤ ((N:ℝ)/(Q k:ℝ))^((2:ℝ)/3)/Bselect ∧
-        ((N:ℝ)/(Q k:ℝ))^((2:ℝ)/3)/(2*Bselect) ≤ (Usel k:ℝ)) →
-      let Yc := (Y.card:ℝ)
-      let μ₀ := csrc*T/(12*σsrc*M^3)
-      let U₀ := Usrc*T/(2*σsrc*M^3)
-      let Uband := (3*Usrc/σsrc)*T/(2*M^2)
-      let Vscale := 1+R^4*Uband^2/(N:ℝ)^2
-      let Error := Yc*(M/(N:ℝ)+1)*
-        (Real.sqrt (3*(N:ℝ))*Real.log (6*(N:ℝ))+12*σsrc*R^2/(csrc*(N:ℝ)))
-      let Δtype := fun k : ℕ =>
-        (16*U₀/μ₀)*Real.sqrt (U₀*(Q k:ℝ)^3)*Real.sqrt (Kmesh k)/(6*(Kmesh k:ℝ)^2)
-      let Buffer := fun k : ℕ =>
-        (56*(Usel k:ℝ)/κ)*(N:ℝ)+(N:ℝ)/(Cphys+2)+2
-      let Width := fun k : ℕ => (14*σsrc/csrc)*(Usel k:ℝ)*(N:ℝ)
-      let FamilyBound := fun (k : ℕ) (P : Finset (ℝ × ℤ)) =>
-        Couter*(R^2/(Q k:ℝ))^6*(Kmesh k:ℝ)^((12:ℝ)+εloss)*(2*(P.card:ℝ))^10*
-          (Vscale*Dtype*((P.image Prod.fst).card:ℝ)*(M/(N:ℝ))*(1+(Δtype k)*Jsep)+
-            ((P.image Prod.fst).card:ℝ)^2*Vscale*
-              (CLOW*R^4/((N:ℝ)^2*(Usel k:ℝ)))*T^εloss)
-      let Density := fun k => 128*CerrorBand*(M*R^2/((N:ℝ)*(Q k:ℝ)^2))*
-        (2+Real.log (512*σsrc*R^2/(csrc*((Q k:ℝ)/768))+1))
-      let Endpoint := Yc*(2*Buffer 0+2*Width 0+6*(N:ℝ)+2*(n:ℝ))
-      let Selected := fun k => Chunks.filter (fun p => band p=some k)
-      let Grid := fun (k : ℕ) (r : ℤ) =>
-        ((Dcover k).filter (fun p => p.2%8=r)).image (fun p => (p.1,p.2/8-2))
-      (Chunks.card:ℝ) ≤ Yc*(8*M/(N:ℝ)) →
-      (∀ k ≤ kmax, ((Chunks.filter (fun p => band p=some (k+1))).card:ℝ) ≤ Yc*Density k) →
-      (∀ k ≤ kmax, ∀ r : ℤ, (Grid k r).card ≤ 2*(Selected k).card) →
-      (∀ k ≤ kmax, ∀ r : ℤ, (Grid k r).image Prod.fst ⊆ Y) →
-      S ≤ 2^11*(((kmax:ℝ)+2)^11*
-        (((n:ℝ)*Yc*Density kmax)^12+
-          (4:ℝ)^12*(8:ℝ)^11*∑ k∈Finset.range (kmax+1),∑ r∈Finset.Ico (0:ℤ) 8,
-            (2^11*((Csrc*Error)^12+
-              (Csrc*(1+Real.log (Kmesh k)))^12*FamilyBound k (Grid k r))))+Endpoint^12) →
-      let ErrorTotal := Yc*M/Real.sqrt (N:ℝ)+Yc*M*R^2/(N:ℝ)^2+
-        Yc*(N:ℝ)*((N:ℝ)/R)^((2:ℝ)/3)
-      let Main := Yc^11*M^13/((N:ℝ)^3*R^6)+Yc^11*Jsep*M^13/((N:ℝ)^5*R^4)+
-        Yc^12*M^12/((N:ℝ)^4*R^2)*(R/(N:ℝ))^((2:ℝ)/3)
-      S ≤ T^ε*(ErrorTotal^12+Main) := by
-
-  classical
-  intro εloss Cmesh CtailBand ClowBand CerrorBand
-  let Cv := 1+(3*Usrc/(2*σsrc))^2
-  have hCv : 0 ≤ Cv := add_nonneg zero_le_one (sq_nonneg _)
-  have hεloss : 0 < εloss := by dsimp only [εloss]; linarith only [hε]
-  let Carg := 512*768*σsrc/csrc
-  let DensityLog := 3+Real.log (Carg+1)
-  let Cdensity := 128*CerrorBand*DensityLog
-  let Ccard := 16*(1536:ℝ)^2+8*Cdensity
-  let CKlog := 3+Real.log (Cmesh+1)
-  let Cband := 2+1/Real.log 2
-  let Cdelta := (16*Usrc/csrc)*Real.sqrt ((Usrc/(2*σsrc))*Cmesh)
-  let Cmass := Dtype+Dtype*Cdelta+2*Bselect*CLOW
-  let Cfamily := (Couter*Cv)*
-    (Cmesh^12*Cmesh^εloss*(2*Ccard)^10)*(7/6:ℝ)*Cmass
-  let CE₀ := 2*Real.sqrt 3*(1+Real.log 6)+24*σsrc/csrc
-  let Cterminal := Cdensity*Csep^2/8
-  let Cendpoint := 112/κ+28*σsrc/csrc+2/(Cphys+2)+41/4
-  let Cerror := 1+Csrc*CE₀+Cterminal+Cendpoint
-  let Cgrid := (2:ℝ)^11*(Cerror^12+(Csrc*CKlog)^12*Cfamily)
-  let Ctotal := (2:ℝ)^11*(Cband^11*Cerror^12+
-    (4:ℝ)^12*(8:ℝ)^12*Cband^12*Cgrid+Cerror^12)
-  have hConstants :
-      0 ≤ CtailBand ∧ 0 ≤ ClowBand ∧ 0 ≤ CerrorBand ∧ 1 ≤ Cmesh ∧
-      0 ≤ Carg ∧ 0 ≤ DensityLog ∧ 0 ≤ Cdensity ∧ 0 ≤ Ccard ∧
-      0 ≤ CKlog ∧ 0 ≤ Cband ∧ 0 ≤ Cdelta ∧ 0 ≤ Cmass ∧
-      0 ≤ Cfamily ∧ 0 ≤ CE₀ ∧ 0 ≤ Cterminal ∧ 0 ≤ Cendpoint ∧
-      0 ≤ Cerror ∧ Csrc*CE₀ ≤ Cerror ∧ Cterminal ≤ Cerror ∧
-      Cendpoint ≤ Cerror ∧ 0 ≤ Cgrid ∧ 0 ≤ Ctotal :=
-    upper_numerical_constants_nonnegative (ε:=ε) hσsrc hcsrc hUsrc hκ hCphys hCsrcZero
-      (mul_nonneg hCouter hCv) hCLOW hDtype hBsOne hCsep
-  obtain ⟨hCtailBand,hClowBand,hCerrorBand,hCmeshOne,hCarg,hDensityLog,hCdensity,hCcard,hCKlog,hCband,hCdelta,hCmass,hCfamily,hCE₀,hCterminal,hCendpoint,hCerror,hErrorCompletion,hErrorTerminal,hErrorEndpoint,hCgrid,hCtotal⟩ :=
-    hConstants
-  have hCmesh : 0 < Cmesh := zero_lt_one.trans_le hCmeshOne
-  filter_upwards [eventually_selected_band_logarithmic_absorption hCtotal hε,
-    Filter.eventually_ge_atTop (1:ℝ)] with T hAbs hTone
-  intro Y n N Qbase kmax Kmesh Usel R M Jsep Chunks band Dcover S
-    hNlink hNtwo hR hNR' hNsqM hMT hJsep hscale hQbase hBaseHi hEndLo hkmax hKpos
-    Q hvalid Yc μ₀ U₀ Uband Vscale Error Δtype Buffer Width FamilyBound Density Endpoint Selected Grid
-    hChunks hBands hGridCount hGridImage hNorm ErrorTotal Main
-  have hT : 0 < T := hAbs.1
-  have hLogOne : 1 ≤ Real.log T := hAbs.2.1
-  have hNreal : (2:ℝ) ≤ N := by exact_mod_cast hNtwo
-  have hNp : (0:ℝ) < N := by linarith only [hNreal]
-  have hRp : 0 < R := zero_lt_one.trans_le hR
-  have hNOne : (1:ℝ) ≤ N := by linarith only [hNreal]
-  have hM : 0 < M := (sq_pos_of_pos hNp).trans_le hNsqM
-  have hNM : (N:ℝ) ≤ M :=
-    (by nlinarith only [hNreal] : (N:ℝ) ≤ (N:ℝ)^2).trans hNsqM
-  have hNT : (N:ℝ) ≤ T := hNM.trans hMT
-  let L := 1+Real.log T
-  have hL : 1 ≤ L := by dsimp only [L]; linarith only [hLogOne]
-  have hLzero : 0 ≤ L := zero_le_one.trans hL
-  have hYc : 0 ≤ Yc := Nat.cast_nonneg _
-  have hMain : 0 ≤ Main :=
-    (middleOriginal_lower_expressions_nonnegative hYc hM.le hNp.le hRp hJsep).2
-  have hErrorTotal : 0 ≤ ErrorTotal :=
-    add_nonneg
-      (add_nonneg (div_nonneg (mul_nonneg hYc hM.le) (Real.sqrt_nonneg _))
-        (div_nonneg (mul_nonneg (mul_nonneg hYc hM.le) (sq_nonneg R))
-          (sq_nonneg (N:ℝ))))
-      (mul_nonneg (mul_nonneg hYc hNp.le)
-        (Real.rpow_pos_of_pos (div_pos hNp hRp) _).le)
-  have hQpos (k : ℕ) : (0:ℝ) < Q k := by
-    exact_mod_cast Nat.mul_pos hQbase (by positivity : 0 < 2^k)
-  have hKreal (k : ℕ) : (0:ℝ) < Kmesh k := by exact_mod_cast hKpos k
-  have hlogs (k : ℕ) (hk : k ≤ kmax) :
-      2+Real.log (Carg*R^2/(Q k:ℝ)+1) ≤ DensityLog*L ∧
-      1+Real.log (Kmesh k) ≤ CKlog*L ∧
-      (kmax:ℝ)+2 ≤ Cband*L := by
-    obtain ⟨hRQ,hQN,_,hKU,_,_⟩ := hvalid k hk
-    have hQNreal : (Q k:ℝ) ≤ N := by exact_mod_cast hQN
-    exact physical_band_logarithmic_bounds hCarg hCmeshOne hTone hR hRQ
-      hQNreal hNR' hNT (hKreal k) hKU hkmax
-  have hDensity (k : ℕ) (hk : k ≤ kmax) :
-      Density k ≤ Cdensity*M*R^2/((N:ℝ)*(Q k:ℝ)^2)*L := by
-    have harg : 512*σsrc*R^2/(csrc*((Q k:ℝ)/768))=Carg*R^2/(Q k:ℝ) := by
-      dsimp only [Carg]
-      field_simp [(hQpos k).ne']
-    calc
-      _ = 128*CerrorBand*(M*R^2/((N:ℝ)*(Q k:ℝ)^2))*
-          (2+Real.log (Carg*R^2/(Q k:ℝ)+1)) := by
-        dsimp only [Density]
-        rw [harg]
-      _ ≤ 128*CerrorBand*(M*R^2/((N:ℝ)*(Q k:ℝ)^2))*(DensityLog*L) :=
-        mul_le_mul_of_nonneg_left (hlogs k hk).1 (by positivity)
-      _ = _ := by dsimp only [Cdensity]; ring
-  have hBandCounts (k : ℕ) (hk : k ≤ kmax) :
-      ((Chunks.filter (fun p => band p=some (k+1))).card:ℝ) ≤
-        Yc*(Cdensity*M*R^2/((N:ℝ)*(Q k:ℝ)^2)*L) :=
-    (hBands k hk).trans (mul_le_mul_of_nonneg_left (hDensity k hk) hYc)
-  have hGridCard (k : ℕ) (hk : k ≤ kmax) (r : ℤ) :
-      ((Grid k r).card:ℝ) ≤ Ccard*Yc*M*R^2/((N:ℝ)*(Q k:ℝ)^2)*L := by
-    exact selected_band_grid_cardinality_bound Chunks band Grid Qbase kmax hQbase
-      hYc hM.le hNp hCdensity hL hBaseHi hChunks hBandCounts
-      hGridCount k hk r
-  have hGridPhase (k : ℕ) (hk : k ≤ kmax) (r : ℤ) :
-      (((Grid k r).image Prod.fst).card:ℝ) ≤ Yc := by
-    change (((Grid k r).image Prod.fst).card:ℝ) ≤ (Y.card:ℝ)
-    exact_mod_cast Finset.card_le_card (hGridImage k hk r)
-  have hDeltaType (k : ℕ) (hk : k ≤ kmax) :
-      Δtype k ≤ Cdelta*R^2/(N:ℝ)^2 := by
-    obtain ⟨_,_,hMesh,hKU,_,_⟩ := hvalid k hk
-    exact positive_difference_source_type_spacing_bound hσsrc hcsrc hUsrc.le
-      hT hM hNp hRp (hQpos k) (hKreal k) hCmesh.le hscale hMesh hKU
-  have hVzero : 0 ≤ Vscale :=
-    add_nonneg zero_le_one (div_nonneg (mul_nonneg (pow_nonneg hRp.le 4) (sq_nonneg Uband))
-      (sq_nonneg (N:ℝ)))
-  have hVbound : Vscale ≤ Cv*M^2/(N:ℝ)^4 :=
-    (positive_difference_source_physical_regime_coefficients
-      hσsrc hcsrc hUsrc hκ hT hM hNp hRp hscale hNR' hNsqM).2.2.2
-  have hFamily (k : ℕ) (hk : k ≤ kmax) (r : ℤ) :
-      FamilyBound k (Grid k r) ≤ Cfamily*T^(2*εloss)*L^10*Main := by
-    obtain ⟨hRQ,hQN,_,hKU,hUupper,hUlower⟩ := hvalid k hk
-    have hQNreal : (Q k:ℝ) ≤ N := by exact_mod_cast hQN
-    have hdeltazero : 0 ≤ Δtype k := by dsimp only [Δtype,U₀,μ₀]; positivity
-    exact middleOriginal_lower_selected_grid_family_total_bound
-      hYc (Nat.cast_nonneg ((Grid k r).image Prod.fst).card) (hGridPhase k hk r)
-      (Nat.cast_nonneg (Grid k r).card) hM hNp hRp hRQ (hKreal k)
-      hVzero hJsep hDtype hCdelta hCLOW hCv
-      (zero_lt_one.trans_le hBsOne) hdeltazero hCmesh hTone hεloss.le hCouter
-      hQNreal hNR' hNT hKU (hGridCard k hk r) hVbound (hDeltaType k hk) hUlower
-  let E₁ := Yc*M/Real.sqrt (N:ℝ)
-  let E₂ := Yc*M*R^2/(N:ℝ)^2
-  let E₃ := Yc*(N:ℝ)*((N:ℝ)/R)^((2:ℝ)/3)
-  have hE₁ : 0 ≤ E₁ := div_nonneg (mul_nonneg hYc hM.le) (Real.sqrt_nonneg _)
-  have hE₂ : 0 ≤ E₂ := div_nonneg (mul_nonneg (mul_nonneg hYc hM.le) (sq_nonneg R))
-    (sq_nonneg (N:ℝ))
-  have hE₃ : 0 ≤ E₃ := mul_nonneg (mul_nonneg hYc hNp.le)
-    (Real.rpow_pos_of_pos (div_pos hNp hRp) _).le
-  have hE₁₂Total : E₁+E₂ ≤ ErrorTotal := le_add_of_nonneg_right hE₃
-  have hE₂Total : E₂ ≤ ErrorTotal := (le_add_of_nonneg_left hE₁).trans hE₁₂Total
-  have hE₃Total : E₃ ≤ ErrorTotal := le_add_of_nonneg_left (add_nonneg hE₁ hE₂)
-  have hCompletion : Csrc*Error ≤ Cerror*ErrorTotal*L := by
-    have hraw := positive_difference_completion_error_physical_bound
-      (R:=R) hYc hNOne hNM hMT (show 0 ≤ 12*σsrc/csrc by positivity)
-    have he : Error ≤ CE₀*(E₁+E₂)*L := by
-      convert hraw using 1
-      · dsimp only [Error]
-        ring
-      · dsimp only [CE₀,E₁,E₂,L]
-        ring
-    calc
-      _ ≤ Csrc*(CE₀*(E₁+E₂)*L) := mul_le_mul_of_nonneg_left he hCsrcZero
-      _ = (Csrc*CE₀)*(E₁+E₂)*L := by simp only [mul_assoc]
-      _ ≤ Cerror*ErrorTotal*L :=
-        mul_le_mul_of_nonneg_right
-          (mul_le_mul hErrorCompletion hE₁₂Total (add_nonneg hE₁ hE₂) hCerror) hLzero
-  have hNlinkReal : (N:ℝ)=8*(n:ℝ) := by exact_mod_cast hNlink
-  have hTerminalBound : (n:ℝ)*Yc*Density kmax ≤ Cerror*ErrorTotal*L := by
-    have hnzero : 0 ≤ (n:ℝ)*Yc := mul_nonneg (Nat.cast_nonneg n) hYc
-    have hcore := selected_terminal_density_bound (R:=R) hNp hM.le hYc hCdensity
-      (zero_lt_one.trans_le hCsep) hLzero hNlinkReal hEndLo
-    calc
-      _ ≤ (n:ℝ)*Yc*(Cdensity*M*R^2/((N:ℝ)*(Q kmax:ℝ)^2)*L) :=
-        mul_le_mul_of_nonneg_left (hDensity kmax le_rfl) hnzero
-      _ ≤ Cterminal*E₂*L := hcore
-      _ ≤ Cerror*ErrorTotal*L :=
-        mul_le_mul_of_nonneg_right (mul_le_mul hErrorTerminal hE₂Total hE₂ hCerror) hLzero
-  have hEndpointBound : Endpoint ≤ Cerror*ErrorTotal*L := by
-    obtain ⟨hRQ,hQN,_,_,hUupper,_⟩ := hvalid 0 (Nat.zero_le _)
-    have hQNreal : (Q 0:ℝ) ≤ N := by exact_mod_cast hQN
-    have hraw := positive_difference_endpoint_error_physical_bound
-      hYc hNOne hRp hRQ hQNreal hκ hσsrc.le hcsrc hCphys hBsOne hNlinkReal hUupper
-    have he : Endpoint ≤ Cendpoint*E₃ := by
-      exact hraw
-    calc
-      _ ≤ Cendpoint*E₃ := he
-      _ ≤ Cerror*ErrorTotal := mul_le_mul hErrorEndpoint hE₃Total hE₃ hCerror
-      _ ≤ Cerror*ErrorTotal*L := le_mul_of_one_le_right (mul_nonneg hCerror hErrorTotal) hL
-
-  have hLogN : 0 ≤ Real.log (6*(N:ℝ)) :=
-    Real.log_nonneg (by linarith only [hNreal])
-  have hCompletionZero : 0 ≤ Csrc*Error :=
-    mul_nonneg hCsrcZero
-      (mul_nonneg (mul_nonneg hYc (add_nonneg (div_nonneg hM.le hNp.le) zero_le_one))
-        (add_nonneg (mul_nonneg (Real.sqrt_nonneg _) hLogN)
-          (div_nonneg (mul_nonneg (mul_nonneg (by norm_num) hσsrc.le) (sq_nonneg R))
-            (mul_nonneg hcsrc.le hNp.le))))
-  have hDensityZero (k : ℕ) : 0 ≤ Density k := by
-    have hh : 0 ≤ 512*σsrc*R^2/(csrc*((Q k:ℝ)/768)) :=
-      div_nonneg (mul_nonneg (mul_nonneg (by norm_num) hσsrc.le) (sq_nonneg R))
-        (mul_nonneg hcsrc.le (div_nonneg (hQpos k).le (by norm_num)))
-    have harg : 1 ≤ 512*σsrc*R^2/(csrc*((Q k:ℝ)/768))+1 := le_add_of_nonneg_left hh
-    exact mul_nonneg
-      (mul_nonneg (mul_nonneg (by norm_num) hCerrorBand)
-        (div_nonneg (mul_nonneg hM.le (sq_nonneg R))
-          (mul_nonneg hNp.le (sq_nonneg _))))
-      (add_nonneg (by norm_num) (Real.log_nonneg harg))
-  have hTerminalZero : 0 ≤ (n:ℝ)*Yc*Density kmax :=
-    mul_nonneg (mul_nonneg (Nat.cast_nonneg n) hYc) (hDensityZero kmax)
-  have hBufferZero : 0 ≤ Buffer 0 :=
-    add_nonneg
-      (add_nonneg
-        (mul_nonneg (div_nonneg (mul_nonneg (by norm_num) (Nat.cast_nonneg _)) hκ.le) hNp.le)
-        (div_nonneg hNp.le (add_nonneg hCphys (by norm_num)))) (by norm_num)
-  have hWidthZero : 0 ≤ Width 0 :=
-    mul_nonneg
-      (mul_nonneg (div_nonneg (mul_nonneg (by norm_num) hσsrc.le) hcsrc.le)
-        (Nat.cast_nonneg _)) hNp.le
-  have hEndpointZero : 0 ≤ Endpoint :=
-    mul_nonneg hYc
-      (add_nonneg
-        (add_nonneg
-          (add_nonneg (mul_nonneg (by norm_num) hBufferZero)
-            (mul_nonneg (by norm_num) hWidthZero))
-          (mul_nonneg (by norm_num) hNp.le))
-        (mul_nonneg (by norm_num) (Nat.cast_nonneg _)))
-  have hTpowOne : 1 ≤ T^(2*εloss) :=
-    Real.one_le_rpow hTone (mul_nonneg (by norm_num) hεloss.le)
-  let G := fun k r => 2^11*((Csrc*Error)^12+
-    (Csrc*(1+Real.log (Kmesh k)))^12*FamilyBound k (Grid k r))
-  have hG (k : ℕ) (hk : k ≤ kmax) (r : ℤ) :
-      G k r ≤ Cgrid*T^(2*εloss)*L^22*(ErrorTotal^12+Main) := by
-    have hKone : (1:ℝ) ≤ Kmesh k := by
-      have hh : 1 ≤ Kmesh k := Nat.succ_le_iff.mpr (hKpos k)
-      exact_mod_cast hh
-    have hlogK := Real.log_nonneg hKone
-    have hLogZero : 0 ≤ Csrc*(1+Real.log (Kmesh k)) :=
-      mul_nonneg hCsrcZero (add_nonneg zero_le_one hlogK)
-    have hLogBound : Csrc*(1+Real.log (Kmesh k)) ≤ (Csrc*CKlog)*L := by
-      calc
-        _ ≤ Csrc*(CKlog*L) := mul_le_mul_of_nonneg_left (hlogs k hk).2.1 hCsrcZero
-        _ = _ := by simp only [mul_assoc]
-    exact selected_grid_completion_bound hCompletionZero hLogZero hMain hCfamily hL hTpowOne
-      hCompletion hLogBound (hFamily k hk r)
-  have hClean := selected_band_finite_power_cleanup kmax G
-    hTerminalZero hEndpointZero hMain hL hTpowOne hCband hCgrid
-    (hlogs 0 (Nat.zero_le _)).2.2 hTerminalBound hEndpointBound
-    (fun k hk r _ => hG k (Nat.le_of_lt_succ (Finset.mem_range.mp hk)) r) hNorm
-  have hExp : 2*εloss=ε/2 := by dsimp only [εloss]; ring
-  have hFactor : Ctotal*T^(2*εloss)*L^36 ≤ T^ε := by
-    simpa only [hExp,L] using hAbs.2.2
-  exact hClean.trans (mul_le_mul_of_nonneg_right hFactor
-    (add_nonneg (pow_nonneg hErrorTotal 12) hMain))
-
-private theorem middleOriginal_eventually_lower_quantitative_phase_subinterval_bound
-    {σsrc csrc Usrc σ δ ε : ℝ}
-    (hσsrc : 0 < σsrc) (hcsrc : 0 < csrc) (hUsrc : 0 < Usrc)
-    (hσ : 0 < σ) (hδzero : 0 ≤ δ) (hδ : δ ≤ min (modelPhaseThirdLower σ) 1)
-    (hε : 0 < ε)
-    (hanchorBudget : csrc ≤ 4*modelPhaseThirdLower σ*σsrc/(σ*(σ+1)+3)) :
-    ∃ Cbudget η₀ : ℝ, 1 ≤ Cbudget ∧ 0 < η₀ ∧ η₀ ≤ 1/8 ∧
-    ∀ᶠ T : ℝ in Filter.atTop, ∀ (Fsrc : ℝ → ℝ) (Y : Finset ℝ)
-      (n N : ℕ) (R Jsep : ℝ) {η M : ℝ},
-      N=8*n → 2 ≤ N → 1 ≤ R → 0 < η → η ≤ η₀ →
-      0 < Jsep → Jsep ≤ M →
-      (∀ y∈Y, y∈Icc (1:ℝ) 2) →
-      (∀ y∈Y, ∀ z∈Y, y≠z → 1 ≤ Jsep*|y-z|) →
-      (∀ w, 0 < w → ContDiffAt ℝ ∞ Fsrc w) →
-      (∀ w∈Icc (1/2:ℝ) 3, ∀ j ≤ 6, |iteratedDeriv (j+1) Fsrc w| ≤ Usrc) →
-      (∀ w∈Icc (1/2:ℝ) 3, ∀ j,
-        csrc ≤ |HuxleyModel.tests (fun i : Fin 4 => iteratedDeriv (i.val+3) Fsrc w) j|) →
-      (∀ w∈Icc (1/2:ℝ) 3, iteratedDeriv 4 Fsrc w ≤ -csrc) →
-      (∀ y∈Y, Expdb.IsApproximateModelPhaseFunction
-        (fun u => (Fsrc u-Fsrc (u+η*y))/(σsrc*η)) σ 4 δ) →
-      T*(N:ℝ)*R^2=M^3 →
-      Cbudget*R ≤ N → Cbudget*(N:ℝ) ≤ R^2 → Cbudget*(N:ℝ)^2 ≤ M → Cbudget*T ≤ M^2 →
-      (N:ℝ)^4 ≤ M*R^3 → (N:ℝ)^10 ≤ M^3*R^7 →
-      ∀ A Bint : ℝ → ℤ, (∀ y∈Y, ⌈M⌉ ≤ A y) →
-      (∀ y∈Y, A y ≤ Bint y) → (∀ y∈Y, Bint y ≤ ⌊2*M⌋) →
-      let Yc := (Y.card:ℝ)
-      let ErrorTotal := Yc*M/Real.sqrt (N:ℝ)+Yc*M*R^2/(N:ℝ)^2+
-        Yc*(N:ℝ)*((N:ℝ)/R)^((2:ℝ)/3)
-      let Main := Yc^11*M^13/((N:ℝ)^3*R^6)+
-        Yc^11*Jsep*M^13/((N:ℝ)^5*R^4)+
-        Yc^12*M^12/((N:ℝ)^4*R^2)*(R/(N:ℝ))^((2:ℝ)/3)
-      (∑ y∈Y, ‖∑ j∈Finset.Ioc (A y) (Bint y),
-        (𝐞 (T*(Fsrc ((j:ℝ)/M)-Fsrc ((j:ℝ)/M+η*y))/(σsrc*η)):ℂ)‖)^12 ≤
-        T^ε*(ErrorTotal^12+Main) := by
-
-  classical
-  let εloss := ε/4
-  have hεloss : 0 < εloss := by dsimp only [εloss]; linarith only [hε]
-  let κ := modelPhaseThirdLower σ
-  have hκ : 0 < κ := modelPhaseThirdLower_pos hσ
-  let Ratio := 18*Usrc^2/(σsrc*csrc*κ)
-  let Lsource := max (8*Ratio^2)
-    (32*(modelPhaseJetCoefficient σ 3+1)*(3*Usrc/σsrc)/κ^2)
-  have hLsource : 0 ≤ Lsource :=
-    (by positivity : (0:ℝ) ≤ 8*Ratio^2).trans (le_max_left _ _)
-  let θ := min (1/48:ℝ) (1/(16*(Lsource+3)))
-  have hθ : 0 < θ := lt_min (by norm_num) (by positivity)
-  have hθmax : θ ≤ 1/24 := (min_le_left _ _).trans (by norm_num)
-  have hθaction : θ ≤ 1/(8*(Lsource+3)) := by
-    apply (min_le_right _ _).trans
-    exact div_le_div_of_nonneg_left (by norm_num) (by positivity)
-      (by nlinarith only [hLsource])
-  obtain ⟨Csrc,η₀,a,Cupper,Clower,Dupper,Dlower,C,Dtype,
-    hCsrc,hη₀,hηcap,ha,hCU,hCL,hDU,hDL,hC,hDtype,hfinite⟩ :=
-    eventually_positive_difference_triangular_selected_band_phase_subinterval_physical_sieve
-      hσsrc hcsrc hUsrc hσ hεloss hanchorBudget
-  let Cphys := σ*(σ+1)+1
-  let c := κ/6
-  let J := Cphys/6
-  let B := max 1 (max (2*Real.sqrt J) (8*J*Real.sqrt J/(3*c)))
-  let C₂ := modelPhaseJetCoefficient σ 2+δ
-  let C₃ := modelPhaseJetCoefficient σ 3+δ
-  let Ct := C₂/2+5*C₃/12
-  let Cc := C₂/κ+C₃/(2*κ)
-  let Ccurv := (4/κ)*(B+2*quarticReciprocalConstant σ δ)
-  let Kres := 4*(37*B/2+16*B*Cc+2*Ct+2*Cc+
-    2*quarticNonlinearResidualConstant σ δ)/κ
-  let Esize := κ/(16*(Cphys+2))
-  let Dbase := 37*B/2+16*B*Cc+2*Ct+2*Cc+2*quarticNonlinearResidualConstant σ δ
-  let Tbase := (2/κ)*(B+2*quarticReciprocalConstant σ δ)
-  let Lunit := 2*κ/Cphys
-  let Gamma := Cphys/κ
-  let Cthird := Gamma*(32*Kres+9*quarticReciprocalConstant σ δ)
-  let AupperConst := 2*Cupper*(Cthird+1)*1^2/(κ*Lunit^3)
-  let BupperConst := Cupper*(Cthird+1)*1^2/Lunit^2+Dupper*(B+1)*1^2/4
-  let DupperConst := θ*(3*Usrc/σsrc)*1/2
-  let AlowerConst := 8*Clower*(Cthird+1)/(κ*Lunit^3)
-  let BlowerConst := 4*Clower*(Cthird+1)/Lunit^2+Dlower*(B+1)
-  let DlowerConst := 12*Usrc*θ/(csrc*κ)
-  let Cpack := 64*Cphys*(Gamma^2*Cthird+Gamma*C₃/κ)/κ
-  let Cfirst := 128*Cphys*(Gamma^2*Cthird+Gamma*C₃/κ)/κ^2
-  let Cgap := 64*Cphys*(Gamma^2*B+Gamma*C₃/κ)/κ
-  let Cmain := 4*(2*Cfirst/Lunit^3)^((3:ℝ)⁻¹)+2
-  let Ctail := 4*Cpack/Lunit^2+Cgap
-  obtain ⟨hCphys,hc,hJ,hB,hBzero,hC₂,hC₃,hC₄,hCR,hCN,hCt,hCc,hCcurv,hKres,hEsize,hDbase,hTbase,hLunit,hGamma,hCthird,hAupper,hBupper,hDupper,hAlower,hBlower,hDlower,hCpack,hCfirst,hCgap,hCmain,hCtail⟩ :=
-    middleOriginal_general_source_constants_nonnegative hσ hδzero hκ hUsrc hσsrc hcsrc hθ hCU hCL hDU hDL
-  let Sector := 2*3840*128^2*105*(Dbase+64*Tbase*Esize^2)
-  obtain ⟨Bcut,Bselect,hBcut,hBsOne,hBsSize,hcutMargin,hsize,hBsize⟩ :=
-    exists_source_cutoff_margins (Sector:=Sector) hκ hCcurv hCphys.le hEsize
-  have hBs : 0 < Bselect := zero_lt_one.trans_le hBsOne
-  let D₀ := 37*B/2+16*B*Cc+2*Ct+2*Cc
-  have hD₀ : 0 ≤ D₀ := by dsimp only [D₀]; positivity
-  obtain ⟨Csep,hCsep,hselect⟩ :=
-    exists_uniform_dyadic_band_integer_scales (J:=Usrc) hσsrc hBsOne hD₀ hCN
-  obtain ⟨Bphys,hBphys,hCsepPhys,hbudget⟩ :=
-    exists_uniform_source_physical_budget (zero_le_one.trans hCsep)
-      (show 0 ≤ 3*Usrc/σsrc by positivity)
-      (show 0 ≤ 3*Usrc/(4*σsrc) by positivity) hBzero
-      (show 0 ≤ 56/κ by positivity)
-      (show 0 ≤ 1/(Cphys+2) by positivity)
-      (show 0 ≤ 14*σsrc/csrc by positivity)
-
-  let Cbudget := max Bphys (24*Usrc/σsrc)
-  have hBphysBudget : Bphys ≤ Cbudget := le_max_left _ _
-  have hCbudget : 1 ≤ Cbudget := hBphys.trans hBphysBudget
-  have hCsepBudget : Csep ≤ Cbudget := hCsepPhys.trans hBphysBudget
-  have hCurveCoefficient : 24*Usrc/σsrc ≤ Cbudget := le_max_right _ _
-  let ChartCap := (4/a+3)*((6*Usrc/σsrc)/a+3)*((4*σsrc/csrc)/a+3)
-  let NarrowCap := (4/θ+3)*(72*Usrc^2/(σsrc*csrc*κ*θ)+3)
-  let Cap := 3*ChartCap*NarrowCap
-  have hChartCap : 0 ≤ ChartCap := by dsimp only [ChartCap]; positivity
-  have hNarrowCap : 0 ≤ NarrowCap := by dsimp only [NarrowCap]; positivity
-  have hCap : 0 ≤ Cap := by dsimp only [Cap]; positivity
-  let CLOW := 240*(9*(AlowerConst*DlowerConst^2)^((3:ℝ)⁻¹)+
-    2*BlowerConst+(3/2:ℝ)*DlowerConst)
-  have hCLOW : 0 ≤ CLOW :=
-    mul_nonneg (by norm_num)
-      (add_nonneg
-        (add_nonneg (mul_nonneg (by norm_num) (Real.rpow_nonneg
-          (mul_nonneg hAlower (sq_nonneg DlowerConst)) _))
-          (mul_nonneg (by norm_num) hBlower))
-        (mul_nonneg (by norm_num) hDlower))
-  let Couter := (48*σsrc/csrc)^6*C*Cap^11
-  have hCouter : 0 ≤ Couter := by dsimp only [Couter]; positivity
-  let CtailBand := (6*Usrc/σsrc)*(64*σsrc/csrc)^2+192*σsrc/csrc
-  let ClowBand := (3*Usrc/σsrc+csrc/(32*σsrc))*((3072*σsrc)/csrc)^2+(3072*σsrc)/csrc
-  let CerrorBand := (768:ℝ)^2*CtailBand+ClowBand
-  have hNumeric := middleOriginal_eventually_lower_finite_numerical_consequence
-    hσsrc hcsrc hUsrc hκ hCphys.le (zero_le_one.trans hCsrc)
-    hCouter hCLOW hDtype.le hBsOne hCsep hε
-  have hLog : ∀ᶠ T : ℝ in Filter.atTop, 1 ≤ Real.log T :=
-    Real.tendsto_log_atTop.eventually (Filter.eventually_ge_atTop 1)
-  refine ⟨Cbudget,η₀,hCbudget,hη₀,hηcap,?_⟩
-  filter_upwards [hfinite hθ hθmax hθaction,hNumeric,
-    Filter.eventually_ge_atTop (1:ℝ),hLog] with T hfiniteT hNumericT hTone hLogOne
-  intro Fsrc Y n N R Jsep η M hNlink hNtwo hR hη hηsmall hJsep hJM
-    hy hsepY hreg hjets htests hnegative hmodels hscale
-    hSepBudget hRadiusBudget hSquareBudget hCurveBudget hNfour hNten A Bint hA hAB hBint
-    Yc ErrorTotal Main
-  have hT : 0 < T := zero_lt_one.trans_le hTone
-  have hNreal : (2:ℝ) ≤ N := by exact_mod_cast hNtwo
-  have hNp : (0:ℝ) < N := by linarith only [hNreal]
-  have hRp : 0 < R := zero_lt_one.trans_le hR
-  have hNOne : (1:ℝ) ≤ N := by linarith only [hNreal]
-  have hNR : (N:ℝ) ≤ R^2 :=
-    (by simpa only [one_mul] using mul_le_mul_of_nonneg_right hCbudget hNp.le :
-      (N:ℝ) ≤ Cbudget*N).trans hRadiusBudget
-  have hCsepRoom : Csep*R ≤ N :=
-    (mul_le_mul_of_nonneg_right hCsepBudget hRp.le).trans hSepBudget
-  obtain ⟨Qbase,kmax,Kmesh,Usel,hBaseLo,hBaseHi,hEndLo,hEndHi,hkmax,hKpos,hvalid,hUmono⟩ :=
-    hselect N R hR hNR hCsepRoom
-  let Q := fun k : ℕ => Qbase*2^k
-  have hUzero : (Usel 0:ℝ) ≤ N := by
-    obtain ⟨_,_,_,_,_,_,hUupper,_,_,_,hQstrong,_,_,_⟩ := hvalid 0 (Nat.zero_le _)
-    have hQone : (1:ℝ) ≤ Q 0 := by nlinarith only [hQstrong,hR]
-    have hQzero : (0:ℝ) < Q 0 := zero_lt_one.trans_le hQone
-    calc
-      _ ≤ ((N:ℝ)/(Q 0:ℝ))^((2:ℝ)/3)/Bselect := hUupper
-      _ ≤ ((N:ℝ)/(Q 0:ℝ))^((2:ℝ)/3) := div_le_self (by positivity) hBsOne
-      _ ≤ (N:ℝ)^((2:ℝ)/3) := Real.rpow_le_rpow (by positivity)
-        (div_le_self hNp.le hQone) (by norm_num)
-      _ ≤ N := Real.rpow_le_self_of_one_le hNOne (by norm_num)
-  have hSepPhys : Bphys*R ≤ N :=
-    (mul_le_mul_of_nonneg_right hBphysBudget hRp.le).trans hSepBudget
-  have hRadiusPhys : Bphys*(N:ℝ) ≤ R^2 :=
-    (mul_le_mul_of_nonneg_right hBphysBudget hNp.le).trans hRadiusBudget
-  have hSquarePhys : Bphys*(N:ℝ)^2 ≤ M :=
-    (mul_le_mul_of_nonneg_right hBphysBudget (sq_nonneg (N:ℝ))).trans hSquareBudget
-  obtain ⟨hM,hRN,hNR',hNsqM,hNRM,hNcube,hRM,hpad,hquartic,hquadratic,hsmall,hroom,hMTall⟩ :=
-    hbudget (N:ℝ) R M (Usel 0:ℝ) hNreal hR hSepPhys hRadiusPhys hSquarePhys hUzero
-  have hMT : M ≤ T := hMTall T hT hscale
-  have hNM : (N:ℝ) ≤ M :=
-    (by nlinarith only [hNreal] : (N:ℝ) ≤ (N:ℝ)^2).trans hNsqM
-  have hNT : (N:ℝ) ≤ T := hNM.trans hMT
-  have hRegimeLog : (N:ℝ)^4 ≤ M*R^3*(Real.log T)^((3:ℝ)/2) :=
-    hNfour.trans (le_mul_of_one_le_right (by positivity)
-      (Real.one_le_rpow hLogOne (by norm_num)))
-  let Uband := (3*Usrc/σsrc)*T/(2*M^2)
-  let Vscale := 1+R^4*Uband^2/(N:ℝ)^2
-  have hVscale : 1 ≤ Vscale :=
-    le_add_of_nonneg_right
-      (div_nonneg (mul_nonneg (pow_nonneg hRp.le 4) (sq_nonneg Uband)) (sq_nonneg (N:ℝ)))
-  have hUband : Uband ≤ 1/16 := by
-    have hh : (24*Usrc/σsrc)*T ≤ M^2 :=
-      (mul_le_mul_of_nonneg_right hCurveCoefficient hT.le).trans hCurveBudget
-    rw [show (24*Usrc/σsrc)*T=8*((3*Usrc/σsrc)*T) by ring] at hh
-    dsimp only [Uband]
-    apply (div_le_iff₀ (mul_pos (by norm_num) (sq_pos_of_pos hM))).mpr
-    nlinarith only [hh]
-
-  let μ₀ := csrc*T/(12*σsrc*M^3)
-  let U₀ := Usrc*T/(2*σsrc*M^3)
-  let Error := Yc*(M/(N:ℝ)+1)*
-    (Real.sqrt (3*(N:ℝ))*Real.log (6*(N:ℝ))+12*σsrc*R^2/(csrc*(N:ℝ)))
-  let f := fun y w => T*(Fsrc (w/M)-Fsrc (w/M+η*y))/(σsrc*η)
-  let Δtype := fun k : ℕ =>
-    (16*U₀/μ₀)*Real.sqrt (U₀*(Q k:ℝ)^3)*Real.sqrt (Kmesh k)/(6*(Kmesh k:ℝ)^2)
-  let Δ := fun k : ℕ => D₀*(Q k:ℝ)/(N:ℝ)
-  let D := fun k : ℕ =>
-    Δ k+quarticNonlinearResidualConstant σ δ*(2*(Q k:ℝ))/(N:ℝ)
-  let Klower := fun k : ℕ =>
-    240*(R^4/((N:ℝ)^2*(Usel k:ℝ)))*
-      (9*(AlowerConst*DlowerConst^2)^((3:ℝ)⁻¹)+2*BlowerConst+(3/2:ℝ)*DlowerConst)
-  let Buffer := fun k : ℕ =>
-    (56*(Usel k:ℝ)/κ)*(N:ℝ)+(N:ℝ)/(Cphys+2)+2
-  let Width := fun k : ℕ => (14*σsrc/csrc)*(Usel k:ℝ)*(N:ℝ)
-  let FamilyBound := fun (k : ℕ) (P : Finset (ℝ × ℤ)) =>
-    (48*σsrc/csrc)^6*(R^2/(Q k:ℝ))^6*
-      C*(Kmesh k:ℝ)^((12:ℝ)+εloss)*Cap^11*(2*(P.card:ℝ))^10*
-        (Vscale*Dtype*((P.image Prod.fst).card:ℝ)*(M/(N:ℝ))*(1+(Δtype k)*Jsep)+
-          ((P.image Prod.fst).card:ℝ)^2*Vscale*(Klower k)*T^εloss)
-  let Density := fun k => 128*CerrorBand*(M*R^2/((N:ℝ)*(Q k:ℝ)^2))*
-    (2+Real.log (512*σsrc*R^2/(csrc*((Q k:ℝ)/768))+1))
-  let Endpoint := Yc*(2*Buffer 0+2*Width 0+6*(N:ℝ)+2*(n:ℝ))
-  have hvalidTri : ∀ k ≤ kmax,
-      12*Usrc ≤ σsrc*(Usel k:ℝ) ∧
-      63*(Usrc/(2*σsrc*(N:ℝ)*R^2))*(Q k:ℝ)*(N:ℝ)^2 ≤ Kmesh k ∧
-      (Q k:ℝ)*(N:ℝ) ≤ (Kmesh k:ℝ)*R^2 ∧
-      1 ≤ Usel k ∧ Bselect^2*(Usel k:ℝ)^3*R^2 ≤ (N:ℝ)^2 ∧
-      (Usel k:ℝ) ≤ ((N:ℝ)/(Q k:ℝ))^((2:ℝ)/3)/Bselect ∧
-      Q k ≤ N ∧ (Usel k:ℝ) ≤ R^2 ∧
-      768*R ≤ (Q k:ℝ) ∧ 2*R^2 ≤ (Q k:ℝ)*(N:ℝ) ∧
-      D k ≤ 1/2 ∧ Δ k < 1/2 := by
-    intro k hk
-    obtain ⟨hUL,hSource,hMesh,_,hU,hWrap,hUpper,_,hQN,hUR,hStrong,hMin,hD,hDelta⟩ :=
-      hvalid k hk
-    exact ⟨hUL,hSource,hMesh,hU,hWrap,hUpper,hQN,hUR,hStrong,hMin,hD,hDelta⟩
-  have hRoom : 2*(Buffer 0+Width 0)+6*(N:ℝ) ≤ M := by
-    convert hroom using 1
-    dsimp only [Buffer,Width]
-    ring
-  obtain ⟨Chunks,band,Dcover,hChunks,hBands,hTerminal,hGrids,hNorm⟩ :=
-    hfiniteT Fsrc Y n N Qbase kmax Kmesh Usel R Jsep Vscale false
-      (η:=η) (M:=M) (δ:=δ) (Bcut:=Bcut) (Bselect:=Bselect)
-      hKpos hNlink hη hηsmall hT hNtwo hR hRM hVscale hδzero hδ hJsep hJM
-      hy hsepY hreg hjets htests hnegative hmodels hscale hpad hquartic hquadratic
-      hRegimeLog hBcut hBsSize hcutMargin hNten hNsqM hNRM
-      (by exact ⟨hUband,rfl⟩) hsmall hNR' hRN hNcube hsize hBsize hvalidTri
-      (fun k _ => hUmono k) hRoom A Bint hA hAB hBint
-  let Selected := fun k => Chunks.filter (fun p => band p=some k)
-  let Grid := fun (k : ℕ) (r : ℤ) =>
-    ((Dcover k).filter (fun p => p.2%8=r)).image (fun p => (p.1,p.2/8-2))
-  let NumericFamily := fun (k : ℕ) (P : Finset (ℝ × ℤ)) =>
-    Couter*(R^2/(Q k:ℝ))^6*(Kmesh k:ℝ)^((12:ℝ)+εloss)*(2*(P.card:ℝ))^10*
-      (Vscale*Dtype*((P.image Prod.fst).card:ℝ)*(M/(N:ℝ))*(1+(Δtype k)*Jsep)+
-        ((P.image Prod.fst).card:ℝ)^2*Vscale*
-          (CLOW*R^4/((N:ℝ)^2*(Usel k:ℝ)))*T^εloss)
-  have hQbaseReal : (0:ℝ) < Qbase := by nlinarith only [hBaseLo,hRp]
-  have hQbase : 0 < Qbase := by exact_mod_cast hQbaseReal
-  have hvalidNumeric : ∀ k ≤ kmax,
-      R ≤ (Q k:ℝ) ∧ Q k ≤ N ∧
-      (Q k:ℝ)*(N:ℝ) ≤ (Kmesh k:ℝ)*R^2 ∧
-      (Kmesh k:ℝ) ≤ (2*max 1 (63*Usrc/(2*σsrc)))*(Q k:ℝ)*(N:ℝ)/R^2 ∧
-      (Usel k:ℝ) ≤ ((N:ℝ)/(Q k:ℝ))^((2:ℝ)/3)/Bselect ∧
-      ((N:ℝ)/(Q k:ℝ))^((2:ℝ)/3)/(2*Bselect) ≤ (Usel k:ℝ) := by
-    intro k hk
-    obtain ⟨_,_,hMesh,hKU,_,_,hUpper,hLower,hQN,_,hStrong,_,_,_⟩ := hvalid k hk
-    exact ⟨by nlinarith only [hStrong,hRp],hQN,hMesh,hKU,hUpper,hLower⟩
-  have hKlower (k : ℕ) : Klower k=CLOW*R^4/((N:ℝ)^2*(Usel k:ℝ)) := by
-    dsimp only [Klower,CLOW]
-    simp only [div_eq_mul_inv]
-    ac_rfl
-  have hFamilyEq (k : ℕ) (P : Finset (ℝ × ℤ)) :
-      FamilyBound k P=NumericFamily k P := by
-    dsimp only [FamilyBound,NumericFamily]
-    rw [hKlower]
-    dsimp only [Couter]
-    ac_rfl
-  let S := (∑ y∈Y, ‖∑ j∈Finset.Ioc (A y) (Bint y), (𝐞 (f y j):ℂ)‖)^12
-  change S ≤ 2^11*(((kmax:ℝ)+2)^11*
-    (((n:ℝ)*Yc*Density kmax)^12+
-      (4:ℝ)^12*(8:ℝ)^11*∑ k∈Finset.range (kmax+1),∑ r∈Finset.Ico (0:ℤ) 8,
-        (2^11*((Csrc*Error)^12+
-          (Csrc*(1+Real.log (Kmesh k)))^12*FamilyBound k (Grid k r))))+Endpoint^12) at hNorm
-  simp only [hFamilyEq] at hNorm
-  exact hNumericT Y n N Qbase kmax Kmesh Usel R M Jsep Chunks band Dcover
-    hNlink hNtwo hR hNR' hNsqM hMT hJsep.le hscale hQbase hBaseHi hEndLo hkmax hKpos
-    hvalidNumeric hChunks hBands
-    (fun k hk r => (hGrids k hk).2.2.1 r)
-    (fun k hk r => (hGrids k hk).2.2.2 r) hNorm
-
-private theorem middleOriginal_approximateModelPhase_enlarged_quantitative_lower
-    {σ ε : ℝ} (hσ : 0 < σ) (hε : 0 < ε) :
-    ∃ δ η₀ B C : ℝ, 0 < δ ∧ 0 < η₀ ∧ η₀ ≤ 1/8 ∧ 1 ≤ B ∧ 1 ≤ C ∧
-      ∀ (M : ℝ) (F : ℝ → ℝ), 1 ≤ M →
-        Expdb.IsApproximateModelPhaseFunction F σ 7 δ →
-        ∃ Fext : ℝ → ℝ,
-          (∀ (X : ℝ) (a b : ℕ), M ≤ (a:ℝ) → (b:ℝ) ≤ 2*M →
-            ‖Expdb.exponentialSumAt F X M a b-
-              Expdb.exponentialSumAt Fext X M a b‖ ≤ 6) ∧
-          ∀ (T : ℝ) (Y : Finset ℝ) (n N : ℕ) (R Jsep η : ℝ),
-            C ≤ T → N=8*n → 2 ≤ N → B ≤ R →
-            0 < η → η ≤ η₀ → 0 < Jsep → Jsep ≤ M →
-            (∀ y∈Y, y∈Icc (1:ℝ) 2) →
-            (∀ y∈Y, ∀ z∈Y, y≠z → 1 ≤ Jsep*|y-z|) →
-            T*(N:ℝ)*R^2=M^3 →
-            B*R ≤ N → B*(N:ℝ) ≤ R^2 → B*(N:ℝ)^2 ≤ M → B*T ≤ M^2 →
-            B*(N:ℝ)^4 ≤ M*R^3 → B*(N:ℝ)^10 ≤ M^3*R^7 →
-            ∀ A Bint : ℝ → ℤ, (∀ y∈Y, ⌈M⌉ ≤ A y) →
-              (∀ y∈Y, A y ≤ Bint y) → (∀ y∈Y, Bint y ≤ ⌊2*M⌋) →
-              let Yc := (Y.card:ℝ)
-              let ErrorTotal := Yc*M/Real.sqrt (N:ℝ)+Yc*M*R^2/(N:ℝ)^2+
-                Yc*(N:ℝ)*((N:ℝ)/R)^((2:ℝ)/3)
-              let Main := Yc^11*M^13/((N:ℝ)^3*R^6)+Yc^11*Jsep*M^13/((N:ℝ)^5*R^4)+
-                Yc^12*M^12/((N:ℝ)^4*R^2)*(R/(N:ℝ))^((2:ℝ)/3)
-              (∑ y∈Y, ‖∑ j∈Finset.Ioc (A y) (Bint y),
-                (𝐞 (T*(Fext ((j:ℝ)/M)-Fext ((j:ℝ)/M+η*y))/η):ℂ)‖)^12 ≤
-                  C*T^ε*(ErrorTotal^12+Main) := by
-  classical
-  have hσone : 0<σ+1 := by linarith only [hσ]
-  let δmodel := min (modelPhaseThirdLower (σ+1)) 1/2
-  have hmin : 0 < min (modelPhaseThirdLower (σ+1)) 1 :=
-    lt_min (modelPhaseThirdLower_pos hσone) zero_lt_one
-  have hδmodel : 0<δmodel := half_pos hmin
-  have hδmodelCap : δmodel ≤ min (modelPhaseThirdLower (σ+1)) 1 := by
-    dsimp only [δmodel]
-    linarith only [hmin]
-  obtain ⟨δ,ηsrc,a,c,J,hδ,hηsrc,hηsrcCap,ha,hc,hJ,hanchor,hsource⟩ :=
-    HuxleyRationalPhase.approximateModelPhase_enlarged_colored_common_scale_source
-      hσ hδmodel (by norm_num : (0:ℝ)<1) 5 le_rfl
-  have hanchor' : c≤4*modelPhaseThirdLower (σ+1)*1/((σ+1)*((σ+1)+1)+3) := by
-    simpa only [add_assoc,show (1:ℝ)+1=2 by norm_num] using hanchor
-  obtain ⟨Cbudget,ηquant,hCbudget,hηquant,_,hquant⟩ :=
-    middleOriginal_eventually_lower_quantitative_phase_subinterval_bound
-      (by norm_num : (0:ℝ)<1) hc hJ hσone hδmodel.le hδmodelCap hε hanchor'
-  obtain ⟨Tcut,hTcut⟩ := Filter.eventually_atTop.mp hquant
-  let D := 2+2*σ+1/σ
-  have hD : 1≤D := by
-    dsimp only [D]
-    have hi : 0<1/σ := div_pos zero_lt_one hσ
-    linarith only [hσ,hi]
-  have hDpos := zero_lt_one.trans_le hD
-  have hDσ : 1≤D*σ := by
-    have hi : (1/σ)*σ=1 := div_mul_cancel₀ 1 hσ.ne'
-    dsimp only [D]
-    nlinarith only [hi,hσ,sq_nonneg σ]
-  have hσD : 2*σ≤D := by
-    dsimp only [D]
-    have hi : 0<1/σ := by positivity
-    linarith only [hi]
-  let B := Cbudget*D^7
-  have hB : 1≤B := by
-    calc
-      _ = (1:ℝ)*1 := by norm_num
-      _ ≤ Cbudget*D^7 := mul_le_mul hCbudget (one_le_pow₀ hD)
-        zero_le_one (zero_le_one.trans hCbudget)
-  let Cap := 4/a+3
-  have hCap : 1≤Cap := by
-    dsimp only [Cap]
-    have hh : 0<4/a := by positivity
-    linarith only [hh]
-  let K := (2*σ)^ε*D^24
-  have hK : 0≤K := mul_nonneg
-    (Real.rpow_nonneg (mul_nonneg (by norm_num) hσ.le) ε) (pow_nonneg hDpos.le 24)
-  let C := max 1 (max (Tcut/σ) (Cap^12*K))
-  have hC : 1≤C := le_max_left _ _
-  have hCcut : Tcut/σ≤C := (le_max_left _ _).trans (le_max_right _ _)
-  have hCK : Cap^12*K≤C := (le_max_right _ _).trans (le_max_right _ _)
-  refine ⟨δ,min ηsrc ηquant,B,C,hδ,lt_min hηsrc hηquant,
-    (min_le_left _ _).trans hηsrcCap,hB,hC,?_⟩
-  intro M F hM hF
-  obtain ⟨Fext,_,_,hsharp,hcolors⟩ := hsource M F hM hF
-  refine ⟨Fext,hsharp,?_⟩
-  intro T Y n N R Jsep η hT hN8 hN2 hRlow hη hηcap hJsep hJsepM
-    hY hsep hphase hRN hNR hNM hCurve hFour hTen A Bint hA hAB hBint Yc ErrorTotal Main
-  have hMp : 0<M := zero_lt_one.trans_le hM
-  have hNp : (0:ℝ)<N := by exact_mod_cast (show 0<N by omega)
-  have hRp : 0<R := zero_lt_one.trans_le (hB.trans hRlow)
-  have hTp : 0<T := zero_lt_one.trans_le (hC.trans hT)
-  have hYc : 0≤Yc := Nat.cast_nonneg _
-  have hSigns := middleOriginal_lower_expressions_nonnegative hYc hMp.le hNp.le hRp hJsep.le
-  have hError : 0≤ErrorTotal := hSigns.1
-  have hMain : 0≤Main := hSigns.2
-  have hMass : 0≤ErrorTotal^12+Main := add_nonneg (pow_nonneg hError 12) hMain
-  let color := fun y : ℝ => ⌊y/a⌋
-  let z := fun y : ℝ => (‖∑ j∈Finset.Ioc (A y) (Bint y),
-    (𝐞 (T*(Fext ((j:ℝ)/M)-Fext ((j:ℝ)/M+η*y))/η):ℂ)‖:ℂ)
-  have hzNorm (U : Finset ℝ) :
-      ‖∑ y∈U,z y‖ = ∑ y∈U,‖∑ j∈Finset.Ioc (A y) (Bint y),
-        (𝐞 (T*(Fext ((j:ℝ)/M)-Fext ((j:ℝ)/M+η*y))/η):ℂ)‖ := by
-    dsimp only [z]
-    rw [←Complex.ofReal_sum]
-    exact Complex.norm_of_nonneg (Finset.sum_nonneg (fun _ _ => norm_nonneg _))
-  obtain ⟨hcard,hmoment,hclasses⟩ :=
-    hcolors Y id η hY hη (hηcap.trans (min_le_left _ _))
-  have hlocal (j : ℤ) (hj : j∈Y.image color) :
-      ‖∑ y∈Y.filter (fun y => color y=j),z y‖^12 ≤
-        K*T^ε*(ErrorTotal^12+Main) := by
-    obtain ⟨y₀,hy₀,_,hreg,hjets,htests,hnegative,hscaled⟩ := hclasses j hj
-    let γ := σ*y₀
-    have hy₀range := hY y₀ hy₀
-    have hy₀p : 0<y₀ := zero_lt_one.trans_le hy₀range.1
-    have hγ : 0<γ := mul_pos hσ hy₀p
-    have hγlo : σ≤γ := le_mul_of_one_le_right hσ.le hy₀range.1
-    have hγhi : γ≤2*σ := by dsimp only [γ]; nlinarith only [hy₀range.2,hσ]
-    have hγD := hγhi.trans hσD
-    have hDγ : 1≤D*γ := hDσ.trans (mul_le_mul_of_nonneg_left hγlo hDpos.le)
-    let Fsrc := fun w => (1/(σ*y₀))*Fext w
-    let Tnew := T*σ*y₀/1
-    let Rnew := R*Real.sqrt (1/(σ*y₀))
-    obtain ⟨hTnew,hRnew,hRsq,hnewphase,hmodels⟩ :=
-      hscaled T (N:ℝ) R hTp hRp hphase
-    have hTnewEq : Tnew=T*γ := by dsimp only [Tnew,γ]; rw [div_one,mul_assoc]
-    have hRnewSq : Rnew^2=R^2/γ := by
-      simpa only [id_eq, mul_one] using hRsq
-    have hRg : γ*Rnew^2=R^2 := by rw [hRnewSq]; field_simp
-    obtain ⟨hSle,hRle⟩ := upperOriginal_normalized_radius_comparable hRp hRnew hD hγD hDγ hRg
-    obtain ⟨hRnew1,hnewRN,hnewNR,hnewNM,hnewFour,hnewTen⟩ :=
-      upperOriginal_comparable_radius_source_budgets hMp hNp hRp hD hCbudget hSle hRle
-        hRlow hRN hNR hNM hFour hTen
-    have hnewCurve : Cbudget*Tnew ≤ M^2 := by
-      rw [hTnewEq]
-      calc
-        _ ≤ Cbudget*(T*D) :=
-          mul_le_mul_of_nonneg_left
-            (mul_le_mul_of_nonneg_left hγD hTp.le) (zero_le_one.trans hCbudget)
-        _ = (Cbudget*D)*T := by ring
-        _ ≤ (Cbudget*D^7)*T :=
-          mul_le_mul_of_nonneg_right
-            (mul_le_mul_of_nonneg_left
-              (by simpa only [pow_one] using pow_le_pow_right₀ hD (by norm_num : 1≤7))
-              (zero_le_one.trans hCbudget)) hTp.le
-        _ ≤ M^2 := hCurve
-    have hTnewCut : Tcut≤Tnew := by
-      rw [hTnewEq]
-      exact ((div_le_iff₀ hσ).mp (hCcut.trans hT)).trans
-        (mul_le_mul_of_nonneg_left hγlo hTp.le)
-    let Yj := Y.filter (fun y => color y=j)
-    have hYj (y : ℝ) (hy : y∈Yj) : y∈Y :=
-      (Finset.mem_filter.mp hy).1
-    have hYjColor (y : ℝ) (hy : y∈Yj) : color y=j :=
-      (Finset.mem_filter.mp hy).2
-    have hmod (y : ℝ) (hy : y∈Yj) :
-        Expdb.IsApproximateModelPhaseFunction
-          (fun u => (Fsrc u-Fsrc (u+η*y))/(1*η)) (σ+1) 4 δmodel :=
-      approximateModelPhase_mono (hmodels y (hYj y hy) (hYjColor y hy)).1
-        (by norm_num) le_rfl
-    have hq := hTcut Tnew hTnewCut Fsrc Yj n N Rnew Jsep hN8 hN2 hRnew1
-      hη (hηcap.trans (min_le_right _ _)) hJsep hJsepM
-      (fun y hy => hY y (hYj y hy))
-      (fun y hy v hv hne => hsep y (hYj y hy) v (hYj v hv) hne)
-      hreg hjets htests hnegative hmod hnewphase hnewRN hnewNR hnewNM hnewCurve
-      hnewFour hnewTen A Bint (fun y hy => hA y (hYj y hy))
-      (fun y hy => hAB y (hYj y hy)) (fun y hy => hBint y (hYj y hy))
-    have hYj0 : (0:ℝ)≤Yj.card := Nat.cast_nonneg _
-    have hYjCard : (Yj.card:ℝ)≤Yc := by
-      change ((Y.filter (fun y => color y=j)).card:ℝ)≤(Y.card:ℝ)
-      exact_mod_cast (Finset.card_filter_le Y (fun y => color y=j))
-    let Enew := (Yj.card:ℝ)*M/Real.sqrt (N:ℝ)+
-      (Yj.card:ℝ)*M*Rnew^2/(N:ℝ)^2+
-      (Yj.card:ℝ)*(N:ℝ)*((N:ℝ)/Rnew)^((2:ℝ)/3)
-    let MainNew := (Yj.card:ℝ)^11*M^13/((N:ℝ)^3*Rnew^6)+
-      (Yj.card:ℝ)^11*Jsep*M^13/((N:ℝ)^5*Rnew^4)+
-      (Yj.card:ℝ)^12*M^12/((N:ℝ)^4*Rnew^2)*(Rnew/(N:ℝ))^((2:ℝ)/3)
-    have hEnew : Enew≤D^2*ErrorTotal :=
-      upperOriginal_upper_radius_error_bound hYj0 hYjCard hMp hNp hRp hRnew hD hSle hRle
-    have hMainNew : MainNew≤D^6*Main :=
-      middleOriginal_lower_radius_main_bound hYj0 hYjCard hMp hNp hRp hRnew hD hJsep.le hSle hRle
-    have hNewSigns := middleOriginal_lower_expressions_nonnegative hYj0 hMp.le hNp.le hRnew hJsep.le
-    have hEnew0 : 0≤Enew := hNewSigns.1
-    have hMainNew0 : 0≤MainNew := hNewSigns.2
-    have hEpow : Enew^12≤D^24*ErrorTotal^12 := by
-      calc
-        _ ≤ (D^2*ErrorTotal)^12 := pow_le_pow_left₀ hEnew0 hEnew 12
-        _ = _ := by rw [mul_pow,←pow_mul]
-    have hMainPow : MainNew≤D^24*Main :=
-      hMainNew.trans (mul_le_mul_of_nonneg_right
-        (pow_le_pow_right₀ hD (by norm_num : 6≤24)) hMain)
-    have hTotal : Enew^12+MainNew≤D^24*(ErrorTotal^12+Main) := by
-      calc
-        _ ≤ D^24*ErrorTotal^12+D^24*Main := add_le_add hEpow hMainPow
-        _ = _ := (mul_add _ _ _).symm
-    have hTpow : Tnew^ε≤(2*σ)^ε*T^ε := by
-      rw [hTnewEq,Real.mul_rpow hTp.le hγ.le]
-      calc
-        _ ≤ T^ε*(2*σ)^ε :=
-          mul_le_mul_of_nonneg_left (Real.rpow_le_rpow hγ.le hγhi hε.le)
-            (Real.rpow_nonneg hTp.le _)
-        _ = _ := mul_comm _ _
-    rw [hzNorm]
-    calc
-      _ = (∑ y∈Yj,‖∑ l∈Finset.Ioc (A y) (Bint y),
-          (𝐞 (Tnew*(Fsrc ((l:ℝ)/M)-Fsrc ((l:ℝ)/M+η*y))/(1*η)):ℂ)‖)^12 := by
-        congr 1
-        apply Finset.sum_congr rfl
-        intro y hy
-        congr 1
-        apply Finset.sum_congr rfl
-        intro l _
-        apply congrArg (fun x : ℝ => (𝐞 x:ℂ))
-        simpa only [id_eq, one_mul] using ((hmodels y (hYj y hy) (hYjColor y hy)).2.1 (l:ℝ)).symm
-      _ ≤ Tnew^ε*(Enew^12+MainNew) := hq
-      _ ≤ ((2*σ)^ε*T^ε)*(D^24*(ErrorTotal^12+Main)) :=
-        mul_le_mul hTpow hTotal (add_nonneg (pow_nonneg hEnew0 12) hMainNew0)
-          (mul_nonneg (Real.rpow_nonneg (mul_nonneg (by norm_num) hσ.le) ε)
-            (Real.rpow_nonneg hTp.le ε))
-      _ = _ := by dsimp only [K]; ac_rfl
-  have hKmass : 0≤K*T^ε*(ErrorTotal^12+Main) :=
-    mul_nonneg (mul_nonneg hK (Real.rpow_nonneg hTp.le ε)) hMass
-  have hcolorSum :
-      (∑ j∈Y.image color,‖∑ y∈Y.filter (fun y => color y=j),z y‖^12) ≤
-        Cap*(K*T^ε*(ErrorTotal^12+Main)) := by
-    calc
-      _ ≤ ∑ _j∈Y.image color,K*T^ε*(ErrorTotal^12+Main) :=
-        Finset.sum_le_sum hlocal
-      _ = ((Y.image color).card:ℝ)*(K*T^ε*(ErrorTotal^12+Main)) := by
-        rw [Finset.sum_const,nsmul_eq_mul]
-      _ ≤ _ := mul_le_mul_of_nonneg_right hcard hKmass
-  calc
-    _ = ‖∑ y∈Y,z y‖^12 := congrArg (fun x : ℝ => x^12) (hzNorm Y).symm
-    _ ≤ Cap^11*∑ j∈Y.image color,‖∑ y∈Y.filter (fun y => color y=j),z y‖^12 :=
-      hmoment z
-    _ ≤ Cap^11*(Cap*(K*T^ε*(ErrorTotal^12+Main))) :=
-      mul_le_mul_of_nonneg_left hcolorSum (pow_nonneg (zero_le_one.trans hCap) 11)
-    _ = (Cap^12*K)*(T^ε*(ErrorTotal^12+Main)) := by
-      rw [show Cap^12=Cap^11*Cap from pow_succ Cap 11]
-      ac_rfl
-    _ ≤ C*(T^ε*(ErrorTotal^12+Main)) :=
-      mul_le_mul_of_nonneg_right hCK (mul_nonneg (Real.rpow_nonneg hTp.le ε) hMass)
-    _ = _ := (mul_assoc _ _ _).symm
-
-private theorem middleOriginal_approximateModelPhase_enlarged_lower_correlation_moment
-    {σ ε : ℝ} (hσ : 0<σ) (hε : 0<ε) :
-    ∃ δ η₀ B C : ℝ, 0<δ ∧ 0<η₀ ∧ η₀≤1/8 ∧ 1≤B ∧ 1≤C ∧
-      ∀ (M : ℝ) (F : ℝ → ℝ), 1≤M →
-        Expdb.IsApproximateModelPhaseFunction F σ 7 δ →
-        ∃ Fext : ℝ → ℝ,
-          (∀ (X : ℝ) (a b : ℕ), M≤(a:ℝ) → (b:ℝ)≤2*M →
-            ‖Expdb.exponentialSumAt F X M a b-
-              Expdb.exponentialSumAt Fext X M a b‖≤6) ∧
-          ∀ (X : ℝ) (n N a L k : ℕ) (R : ℝ),
-            C≤X*k/M → N=8*n → 2≤N → B≤R →
-            0<k → (k:ℝ)/M≤η₀ → (k:ℝ)≤M →
-            M≤(a:ℝ) → ((a+L:ℕ):ℝ)≤2*M →
-            (X*k/M)*(N:ℝ)*R^2=M^3 →
-            B*R≤N → B*(N:ℝ)≤R^2 → B*(N:ℝ)^2≤M → B*(X*k/M)≤M^2 →
-            B*(N:ℝ)^4≤M*R^3 → B*(N:ℝ)^10≤M^3*R^7 →
-            let K := (k:ℝ)
-            let E := K*M/Real.sqrt (N:ℝ)+K*M*R^2/(N:ℝ)^2+
-              K*(N:ℝ)*((N:ℝ)/R)^((2:ℝ)/3)
-            let Main := K^11*M^13/((N:ℝ)^3*R^6)+K^11*K*M^13/((N:ℝ)^5*R^4)+
-              K^12*M^12/((N:ℝ)^4*R^2)*(R/(N:ℝ))^((2:ℝ)/3)
-            (∑ j∈Finset.range k,‖sourceShiftCorrelation Fext X M a L (k+j)‖)^12 ≤
-              C*(X*k/M)^ε*(E^12+Main) := by
-  classical
-  obtain ⟨δ,η₀,B,C₀,hδ,hη₀,hηcap,hB,hC₀,hsource⟩ :=
-    middleOriginal_approximateModelPhase_enlarged_quantitative_lower hσ hε
-  let C := (2:ℝ)^12*C₀
-  have hCC₀ : C₀≤C := le_mul_of_one_le_left (zero_le_one.trans hC₀) (by norm_num)
-  have hC : 1≤C := hC₀.trans hCC₀
-  refine ⟨δ,η₀,B,C,hδ,hη₀,hηcap,hB,hC,?_⟩
-  intro M F hM hF
-  obtain ⟨Fext,hsharp,hupper⟩ := hsource M F hM hF
-  refine ⟨Fext,hsharp,?_⟩
-  intro X n N a L k R hT hN8 hN2 hR hk hη hKM ha hb hphase hRN hNR hNM
-    hCurve hFour hTen K E Main
-  have hMp := zero_lt_one.trans_le hM
-  have hNp : (0:ℝ)<N := by exact_mod_cast (show 0<N by omega)
-  have hN1 : (1:ℝ)≤N := by exact_mod_cast (show 1≤N by omega)
-  have hRp := zero_lt_one.trans_le (hB.trans hR)
-  have hKp : 0<K := by
-    change (0:ℝ)<k
-    exact_mod_cast hk
-  have hT1 : 1≤X*k/M := hC.trans hT
-  have hTp := zero_lt_one.trans_le hT1
-  let S := (Finset.Ico k (2*k)).filter (fun r => r≤L)
-  let Y := S.image (fun (r:ℕ) => (r:ℝ)/(k:ℝ))
-  let Bint := fun y : ℝ => ((a+(L-⌊(k:ℝ)*y⌋₊):ℕ):ℤ)
-  obtain ⟨hcard,hY,hsep,hA,hAB,hBint,hcorr⟩ :=
-    upperOriginal_dyadic_shift_actual_family Fext X hMp a L k hk ha hb
-  have hY0 : (0:ℝ)≤Y.card := Nat.cast_nonneg _
-  have hYK : (Y.card:ℝ)≤K := by
-    change (Y.card:ℝ)≤(k:ℝ)
-    exact_mod_cast hcard
-  let EY := (Y.card:ℝ)*M/Real.sqrt (N:ℝ)+(Y.card:ℝ)*M*R^2/(N:ℝ)^2+
-    (Y.card:ℝ)*(N:ℝ)*((N:ℝ)/R)^((2:ℝ)/3)
-  let MainY := (Y.card:ℝ)^11*M^13/((N:ℝ)^3*R^6)+
-    (Y.card:ℝ)^11*(k:ℝ)*M^13/((N:ℝ)^5*R^4)+
-    (Y.card:ℝ)^12*M^12/((N:ℝ)^4*R^2)*(R/(N:ℝ))^((2:ℝ)/3)
-  have hEY : EY≤E := by
-    have hh := upperOriginal_upper_radius_error_bound hY0 hYK hMp hNp hRp hRp
-      (show (1:ℝ)≤1 from le_rfl) (by rw [one_mul]) (by rw [one_mul])
-    simpa only [one_pow,one_mul] using hh
-  have hMY : MainY≤Main := by
-    have hh := middleOriginal_lower_radius_main_bound hY0 hYK hMp hNp hRp hRp
-      (show (1:ℝ)≤1 from le_rfl) hKp.le (by rw [one_mul]) (by rw [one_mul])
-    simpa only [one_pow,one_mul] using hh
-  have hYSigns := middleOriginal_lower_expressions_nonnegative hY0 hMp.le hNp.le hRp hKp.le
-  have hSigns := middleOriginal_lower_expressions_nonnegative hKp.le hMp.le hNp.le hRp hKp.le
-  have hEY0 : 0≤EY := hYSigns.1
-  have hE0 : 0≤E := hSigns.1
-  have hMain0 : 0≤Main := hSigns.2
-  have hMass0 : 0≤E^12+Main := add_nonneg (pow_nonneg hE0 12) hMain0
-  have hMass : EY^12+MainY≤E^12+Main :=
-    add_le_add (pow_le_pow_left₀ hEY0 hEY 12) hMY
-  let Z := ∑ y∈Y,‖∑ l∈Finset.Ioc (a:ℤ) (Bint y),
-    (𝐞 ((X*k/M)*(Fext ((l:ℝ)/M)-Fext ((l:ℝ)/M+((k:ℝ)/M)*y))/
-      ((k:ℝ)/M)):ℂ)‖
-  have hZ0 : 0≤Z := Finset.sum_nonneg (fun _ _ => norm_nonneg _)
-  have hZ : Z^12≤C₀*(X*k/M)^ε*(E^12+Main) := by
-    have hu := hupper (X*k/M) Y n N R k ((k:ℝ)/M)
-      (hCC₀.trans hT) hN8 hN2 hR (div_pos hKp hMp) hη hKp hKM hY hsep hphase
-      hRN hNR hNM hCurve hFour hTen (fun _ => (a:ℤ)) Bint (fun _ _ => hA) hAB hBint
-    exact hu.trans (mul_le_mul_of_nonneg_left hMass
-      (mul_nonneg (zero_le_one.trans hC₀) (Real.rpow_nonneg hTp.le ε)))
-  have hQ : 1≤C₀*(X*k/M)^ε := by
-    calc
-      _ = (1:ℝ)*1 := by norm_num
-      _ ≤ _ := mul_le_mul hC₀ (Real.one_le_rpow hT1 hε.le)
-        zero_le_one (zero_le_one.trans hC₀)
-  have hRleN : R≤(N:ℝ) :=
-    (le_mul_of_one_le_left hRp.le hB).trans hRN
-  have hKE : K≤E := upperOriginal_upper_endpoint_error_absorption hKp.le hMp.le hN1 hRp hRleN
-  have hKpow : K^12≤C₀*(X*k/M)^ε*(E^12+Main) :=
-    ((pow_le_pow_left₀ hKp.le hKE 12).trans (le_add_of_nonneg_right hMain0)).trans
-      (le_mul_of_one_le_left hMass0 hQ)
-  have hCorr : (∑ j∈Finset.range k,‖sourceShiftCorrelation Fext X M a L (k+j)‖)≤K+Z :=
-    hcorr.trans (add_le_add hYK le_rfl)
-  calc
-    _ ≤ (K+Z)^12 :=
-      pow_le_pow_left₀ (Finset.sum_nonneg (fun _ _ => norm_nonneg _)) hCorr 12
-    _ ≤ (2:ℝ)^11*(K^12+Z^12) := add_pow_le hKp.le hZ0 12
-    _ ≤ (2:ℝ)^11*(C₀*(X*k/M)^ε*(E^12+Main)+C₀*(X*k/M)^ε*(E^12+Main)) :=
-      mul_le_mul_of_nonneg_left (add_le_add hKpow hZ) (by norm_num)
-    _ = _ := by
-      rw [←two_mul]
-      dsimp only [C]
-      rw [show (2:ℝ)^12=2^11*2 from pow_succ 2 11]
-      ac_rfl
-
-private theorem middleOriginal_lower_correlation_integer_moments
-    {X M N K R : ℝ} (hX : 0 < X) (hM : 0 < M) (hN : 0 < N) (hK : 0 < K)
-    (hscale : (X*K/M)*N*R^2=M^3) :
-    (K^11*M^13/(N^3*R^6))^3=X^9*K^42*M^3 ∧
-    (K^11*K*M^13/(N^5*R^4))^3=X^6*K^42*M^15/N^9 := by
-  have hR2 : R^2=M^4/(X*K*N) := by
-    apply (eq_div_iff (mul_ne_zero (mul_ne_zero hX.ne' hK.ne') hN.ne')).mpr
-    have hs := hscale
-    field_simp at hs
-    nlinarith only [hs]
-  constructor
-  · simp only [mul_pow,div_pow,←pow_mul]
-    rw [show R^18=(R^2)^9 by rw [←pow_mul],hR2]
-    field_simp
-    ring
-  · simp only [mul_pow,div_pow,←pow_mul]
-    rw [show R^12=(R^2)^6 by rw [←pow_mul],hR2]
-    field_simp
-    ring
-
-private theorem middleOriginal_lower_integer_moments_all_shifts
-    {X M N K H R : ℝ}
-    (hX : 0<X) (hM : 0<M) (hN : 0<N) (hK : 0<K) (hH : 0<H) (hR : 0<R)
-    (hKH : K≤H) (hscale : (X*K/M)*N*R^2=M^3) :
-    (M/H)^36*(K*M/Real.sqrt N)^36≤M^72/N^18 ∧
-    (M/H)^36*(K*M*R^2/N^2)^36≤M^216/(H^36*X^36*N^108) ∧
-    (M/H)^36*(K*N*(N/R)^((2:ℝ)/3))^36≤X^12*H^12*N^72/M^12 ∧
-    (M/H)^36*(K^11*M^13/(N^3*R^6))^3≤X^9*H^6*M^39 ∧
-    (M/H)^36*(K^11*K*M^13/(N^5*R^4))^3≤X^6*H^6*M^51/N^9 ∧
-    (M/H)^36*(K^12*M^12/(N^4*R^2)*(R/N)^((2:ℝ)/3))^3≤
-      X^2*H^2*M^64/N^12 := by
-  obtain ⟨he₁,he₂,he₃,_,_,he₆⟩ :=
-    upperOriginal_upper_integer_moments_all_shifts hX hM hN hK hH hR hKH hscale
-  obtain ⟨h₁,h₂⟩ := middleOriginal_lower_correlation_integer_moments hX hM hN hK hscale
-  refine ⟨he₁,he₂,he₃,?_,?_,he₆⟩
-  · rw [h₁]
-    calc
-      _ ≤ (M/H)^36*(X^9*H^42*M^3) := by gcongr
-      _ = _ := by field_simp
-  · rw [h₂]
-    calc
-      _ ≤ (M/H)^36*(X^6*H^42*M^15/N^9) := by gcongr
-      _ = _ := by field_simp
-
-private theorem middleOriginal_weighted_lower_integer_moment_bound
-    {X M N K H R : ℝ}
-    (hX : 0<X) (hM : 0<M) (hN : 0<N) (hK : 0<K) (hH : 0<H) (hR : 0<R)
-    (hKH : K≤H) (hscale : (X*K/M)*N*R^2=M^3) :
-    let E := K*M/Real.sqrt N+K*M*R^2/N^2+K*N*(N/R)^((2:ℝ)/3)
-    let Main := K^11*M^13/(N^3*R^6)+K^11*K*M^13/(N^5*R^4)+
-      K^12*M^12/(N^4*R^2)*(R/N)^((2:ℝ)/3)
-    (M/H)^36*(E^36+Main^3)≤(2:ℝ)^72*
-      ((M^72/N^18+M^216/(H^36*X^36*N^108)+X^12*H^12*N^72/M^12)+
-        (X^9*H^6*M^39+X^6*H^6*M^51/N^9+X^2*H^2*M^64/N^12)) := by
-  intro E Main
-  let e₁ := K*M/Real.sqrt N
-  let e₂ := K*M*R^2/N^2
-  let e₃ := K*N*(N/R)^((2:ℝ)/3)
-  let a₁ := K^11*M^13/(N^3*R^6)
-  let a₂ := K^11*K*M^13/(N^5*R^4)
-  let a₃ := K^12*M^12/(N^4*R^2)*(R/N)^((2:ℝ)/3)
-  have he₁ : 0≤e₁ := by dsimp only [e₁]; positivity
-  have he₂ : 0≤e₂ := by dsimp only [e₂]; positivity
-  have he₃ : 0≤e₃ := by dsimp only [e₃]; positivity
-  have ha₁ : 0≤a₁ := by dsimp only [a₁]; positivity
-  have ha₂ : 0≤a₂ := by dsimp only [a₂]; positivity
-  have ha₃ : 0≤a₃ := by dsimp only [a₃]; positivity
-  have hE : E^36≤(2:ℝ)^72*(e₁^36+e₂^36+e₃^36) :=
-    upperOriginal_three_term_power_bound he₁ he₂ he₃ 36
-  have hMain : Main^3≤(2:ℝ)^72*(a₁^3+a₂^3+a₃^3) :=
-    (upperOriginal_three_term_power_bound ha₁ ha₂ ha₃ 3).trans
-      (mul_le_mul_of_nonneg_right (by norm_num)
-        (add_nonneg (add_nonneg (pow_nonneg ha₁ 3) (pow_nonneg ha₂ 3)) (pow_nonneg ha₃ 3)))
-  obtain ⟨h₁,h₂,h₃,h₄,h₅,h₆⟩ :=
-    middleOriginal_lower_integer_moments_all_shifts hX hM hN hK hH hR hKH hscale
-  have hW : 0≤(M/H)^36 := pow_nonneg (div_nonneg hM.le hH.le) 36
-  calc
-    _ ≤ (M/H)^36*((2:ℝ)^72*(e₁^36+e₂^36+e₃^36)+
-        (2:ℝ)^72*(a₁^3+a₂^3+a₃^3)) :=
-      mul_le_mul_of_nonneg_left (add_le_add hE hMain) hW
-    _ = (2:ℝ)^72*(((M/H)^36*e₁^36+(M/H)^36*e₂^36+(M/H)^36*e₃^36)+
-        ((M/H)^36*a₁^3+(M/H)^36*a₂^3+(M/H)^36*a₃^3)) := by ring
-    _ ≤ _ := mul_le_mul_of_nonneg_left
-      (add_le_add (add_le_add (add_le_add h₁ h₂) h₃)
-        (add_le_add (add_le_add h₄ h₅) h₆)) (by norm_num)
-
-private theorem middleOriginal_lower_weyl_seventy_second_bound
-    {S Z A C L X M N K H R ε : ℝ}
-    (hS : 0≤S) (hZ : 0≤Z) (hA : 0≤A) (hC : 1≤C) (hL : 0≤L)
-    (hX : 1≤X) (hM : 0<M) (hN : 0<N) (hK : 0<K) (hH : 0<H) (hR : 0<R)
-    (hε : 0≤ε) (hKH : K≤H) (hscale : (X*K/M)*N*R^2=M^3) :
-    let E := K*M/Real.sqrt N+K*M*R^2/N^2+K*N*(N/R)^((2:ℝ)/3)
-    let Main := K^11*M^13/(N^3*R^6)+K^11*K*M^13/(N^5*R^4)+
-      K^12*M^12/(N^4*R^2)*(R/N)^((2:ℝ)/3)
-    Z^12≤C*X^ε*(E^12+Main) →
-    S^24≤A*L^12*((M^2/H)^12+(M/H)^12*Z^12) →
-    S^72≤(2:ℝ)^76*A^3*C^3*L^36*X^(3*ε)*
-      (M^72/H^36+
-        ((M^72/N^18+M^216/(H^36*X^36*N^108)+X^12*H^12*N^72/M^12)+
-          (X^9*H^6*M^39+X^6*H^6*M^51/N^9+X^2*H^2*M^64/N^12))) := by
-  intro E Main hCorr hWeyl
-  have hXp := zero_lt_one.trans_le hX
-  have hC0 := zero_le_one.trans hC
-  have hSigns := middleOriginal_lower_expressions_nonnegative hK.le hM.le hN.le hR hK.le
-  have hE0 : 0≤E := hSigns.1
-  have hMain0 : 0≤Main := hSigns.2
-  let V := (M^72/N^18+M^216/(H^36*X^36*N^108)+X^12*H^12*N^72/M^12)+
-    (X^9*H^6*M^39+X^6*H^6*M^51/N^9+X^2*H^2*M^64/N^12)
-  have hV0 : 0≤V := by dsimp only [V]; positivity
-  have hW0 : 0≤(M/H)^36 := pow_nonneg (div_nonneg hM.le hH.le) 36
-  have hTpow : 0≤X^(3*ε) := Real.rpow_nonneg hXp.le _
-  have hTpowOne : 1≤X^(3*ε) := Real.one_le_rpow hX (mul_nonneg (by norm_num) hε)
-  have hXpCube : (X^ε)^3=X^(3*ε) := by
-    rw [←Real.rpow_mul_natCast hXp.le]
-    congr 1
-    norm_num [mul_comm]
-  have hCube : S^72≤A^3*L^36*((M^2/H)^12+(M/H)^12*Z^12)^3 := by
-    simpa only [mul_pow,←pow_mul] using
-      pow_le_pow_left₀ (pow_nonneg hS 24) hWeyl 3
-  have hAdd : ((M^2/H)^12+(M/H)^12*Z^12)^3≤
-      4*(M^72/H^36+(M/H)^36*Z^36) := by
-    simpa only [div_pow,mul_pow,←pow_mul,show (2:ℝ)^(3-1)=4 by norm_num] using
-      add_pow_le (by positivity : 0≤(M^2/H)^12)
-        (by positivity : 0≤(M/H)^12*Z^12) 3
-  have hSmain : S^72≤4*A^3*L^36*(M^72/H^36+(M/H)^36*Z^36) := by
-    calc
-      _ ≤ A^3*L^36*((M^2/H)^12+(M/H)^12*Z^12)^3 := hCube
-      _ ≤ A^3*L^36*(4*(M^72/H^36+(M/H)^36*Z^36)) :=
-        mul_le_mul_of_nonneg_left hAdd (mul_nonneg (pow_nonneg hA 3) (pow_nonneg hL 36))
-      _ = _ := by ac_rfl
-  have hZCube : Z^36≤C^3*X^(3*ε)*(E^12+Main)^3 := by
-    have hh := pow_le_pow_left₀ (pow_nonneg hZ 12) hCorr 3
-    simpa only [mul_pow,←pow_mul,hXpCube] using hh
-  have hEM : (E^12+Main)^3≤4*(E^36+Main^3) := by
-    simpa only [←pow_mul,show (2:ℝ)^(3-1)=4 by norm_num] using
-      add_pow_le (pow_nonneg hE0 12) hMain0 3
-  have hZMoment : Z^36≤4*C^3*X^(3*ε)*(E^36+Main^3) := by
-    calc
-      _ ≤ C^3*X^(3*ε)*(E^12+Main)^3 := hZCube
-      _ ≤ C^3*X^(3*ε)*(4*(E^36+Main^3)) :=
-        mul_le_mul_of_nonneg_left hEM (mul_nonneg (pow_nonneg hC0 3) hTpow)
-      _ = _ := by ac_rfl
-  have hWeighted : (M/H)^36*(E^36+Main^3)≤(2:ℝ)^72*V :=
-    middleOriginal_weighted_lower_integer_moment_bound hXp hM hN hK hH hR hKH hscale
-  let Q := (2:ℝ)^74*C^3*X^(3*ε)
-  have hQ : 1≤Q := by
-    calc
-      _ ≤ C^3 := one_le_pow₀ hC
-      _ ≤ C^3*X^(3*ε) := le_mul_of_one_le_right (pow_nonneg hC0 3) hTpowOne
-      _ ≤ (2:ℝ)^74*(C^3*X^(3*ε)) :=
-        le_mul_of_one_le_left (mul_nonneg (pow_nonneg hC0 3) hTpow) (by norm_num)
-      _ = Q := (mul_assoc _ _ _).symm
-  have hScaledZ : (M/H)^36*Z^36≤Q*V := by
-    calc
-      _ ≤ (M/H)^36*(4*C^3*X^(3*ε)*(E^36+Main^3)) :=
-        mul_le_mul_of_nonneg_left hZMoment hW0
-      _ = (4*C^3*X^(3*ε))*((M/H)^36*(E^36+Main^3)) := by ac_rfl
-      _ ≤ (4*C^3*X^(3*ε))*((2:ℝ)^72*V) :=
-        mul_le_mul_of_nonneg_left hWeighted
-          (mul_nonneg (mul_nonneg (by norm_num) (pow_nonneg hC0 3)) hTpow)
-      _ = Q*V := by
-        dsimp only [Q]
-        rw [show (2:ℝ)^74=4*2^72 by norm_num]
-        ac_rfl
-  have hDiag : M^72/H^36≤Q*(M^72/H^36) :=
-    le_mul_of_one_le_left (by positivity) hQ
-  calc
-    _ ≤ 4*A^3*L^36*(M^72/H^36+(M/H)^36*Z^36) := hSmain
-    _ ≤ 4*A^3*L^36*(Q*(M^72/H^36)+Q*V) :=
-      mul_le_mul_of_nonneg_left (add_le_add hDiag hScaledZ)
-        (mul_nonneg (mul_nonneg (by norm_num) (pow_nonneg hA 3)) (pow_nonneg hL 36))
-    _ = _ := by
-      rw [←mul_add]
-      dsimp only [Q,V]
-      rw [show (2:ℝ)^76=4*2^74 by norm_num]
-      ring
-
-private theorem middleOriginal_approximateModelPhase_lower_original_seventy_second
-    {σ ε : ℝ} (hσ : 0<σ) (hε : 0<ε) :
-    ∃ δ η₀ B C : ℝ, 0<δ ∧ 0<η₀ ∧ η₀≤1/8 ∧ 1≤B ∧ 1≤C ∧
-      ∀ (X M : ℝ) (F : ℝ → ℝ) (n N H a L : ℕ),
-        1≤X → 1≤M → Expdb.IsApproximateModelPhaseFunction F σ 7 δ →
-        N=8*n → 2≤N → 2≤H → (H:ℝ)≤η₀*M → C≤X/M →
-        B≤N → B^2*M^4≤X*(N:ℝ)^3 → B*X*(H:ℝ)*(N:ℝ)^2≤M^4 →
-        B*(N:ℝ)^2≤M → B*X*(H:ℝ)≤M^3 → B^2*X^3*(H:ℝ)^3*(N:ℝ)^11≤M^14 →
-        B^2*X^7*(H:ℝ)^7*(N:ℝ)^27≤M^34 →
-        M≤(a:ℝ) → ((a+L:ℕ):ℝ)≤2*M →
-        ‖Expdb.exponentialSumAt F X M a (a+L)‖^72 ≤
-          C*(1+(Nat.clog 2 H:ℝ))^36*X^(3*ε)*
-            (1+(M^72/(H:ℝ)^36+
-              ((M^72/(N:ℝ)^18+M^216/((H:ℝ)^36*X^36*(N:ℝ)^108)+
-                  X^12*(H:ℝ)^12*(N:ℝ)^72/M^12)+
-                (X^9*(H:ℝ)^6*M^39+X^6*(H:ℝ)^6*M^51/(N:ℝ)^9+X^2*(H:ℝ)^2*M^64/(N:ℝ)^12)))) := by
-  classical
-  obtain ⟨δ,η₀,B,C₀,hδ,hη₀,hηcap,hB,hC₀,hsource⟩ :=
-    middleOriginal_approximateModelPhase_enlarged_lower_correlation_moment hσ hε
-  let A₀ := (18:ℝ)^12*(2:ℝ)^11
-  have hA₀ : 0≤A₀ := by dsimp only [A₀]; norm_num
-  let D := (2:ℝ)^76*A₀^3*C₀^3
-  have hD : 0≤D := mul_nonneg
-    (mul_nonneg (by norm_num) (pow_nonneg hA₀ 3)) (pow_nonneg (zero_le_one.trans hC₀) 3)
-  let C := max C₀ ((2:ℝ)^71*(D+6^72))
-  have hCC₀ : C₀≤C := le_max_left _ _
-  have hCoeff : (2:ℝ)^71*(D+6^72)≤C := le_max_right _ _
-  have hC : 1≤C := hC₀.trans hCC₀
-  refine ⟨δ,η₀,B,C,hδ,hη₀,hηcap,hB,hC,?_⟩
-  intro X M F n N H a L hX hM hF hN8 hN2 hH2 hHeta hThreshold
-    hBN hRN hNR hNM hCurve hFour hTen ha hb
-  have hXp := zero_lt_one.trans_le hX
-  have hMp := zero_lt_one.trans_le hM
-  have hNp : (0:ℝ)<N := by exact_mod_cast (show 0<N by omega)
-  have hHp : (0:ℝ)<H := by exact_mod_cast (show 0<H by omega)
-  have hHM : (H:ℝ)≤M := by
-    calc
-      _ ≤ η₀*M := hHeta
-      _ ≤ (1:ℝ)*M := mul_le_mul_of_nonneg_right
-        (hηcap.trans (by norm_num : (1:ℝ)/8≤1)) hMp.le
-      _ = M := one_mul M
-  have hLM : (L:ℝ)+1≤2*M := by
-    have hb' : (a:ℝ)+(L:ℝ)≤2*M := by simpa only [Nat.cast_add] using hb
-    linarith only [hb',ha,hM]
-  obtain ⟨Fext,hsharp,hcorr⟩ := hsource M F hM hF
-  obtain ⟨k,hk,hkH,hweyl⟩ := upperOriginal_exists_source_dyadic_twenty_fourth_power
-    Fext X M a L H hMp hH2 hHM hLM
-  have hKp : (0:ℝ)<k := by exact_mod_cast hk
-  have hK1 : (1:ℝ)≤k := by exact_mod_cast (show 1≤k by omega)
-  have hKH : (k:ℝ)≤H := by exact_mod_cast (show k≤H by omega)
-  have hKM : (k:ℝ)≤M := hKH.trans hHM
-  let R := Real.sqrt (M^4/(X*(k:ℝ)*(N:ℝ)))
-  have hRadicand : 0<M^4/(X*(k:ℝ)*(N:ℝ)) :=
-    div_pos (pow_pos hMp 4) (mul_pos (mul_pos hXp hKp) hNp)
-  have hRp : 0<R := Real.sqrt_pos.mpr hRadicand
-  have hR2 : R^2=M^4/(X*(k:ℝ)*(N:ℝ)) := Real.sq_sqrt hRadicand.le
-  have hphase : (X*k/M)*(N:ℝ)*R^2=M^3 := by
-    rw [hR2]
-    field_simp
-  obtain ⟨hBR,hRNN,hNRR,hNMM,hFourR,hTenR⟩ :=
-    upperOriginal_upper_all_shift_polynomial_budgets hXp hMp hNp hK1 hRp hB hKH hBN
-      hphase hRN hNR hNM hFour hTen
-  have hTbase : C₀≤X*k/M := by
-    calc
-      _ ≤ X/M := hCC₀.trans hThreshold
-      _ ≤ (X/M)*(k:ℝ) := le_mul_of_one_le_right (div_nonneg hXp.le hMp.le) hK1
-      _ = _ := by ring
-  have hTbasePos := zero_lt_one.trans_le (hC₀.trans hTbase)
-  have hTbaseUpper : X*k/M≤X :=
-    (div_le_iff₀ hMp).mpr (mul_le_mul_of_nonneg_left hKM hXp.le)
-  have hEtaK : (k:ℝ)/M≤η₀ := (div_le_iff₀ hMp).mpr (hKH.trans hHeta)
-  let E := (k:ℝ)*M/Real.sqrt (N:ℝ)+(k:ℝ)*M*R^2/(N:ℝ)^2+
-    (k:ℝ)*(N:ℝ)*((N:ℝ)/R)^((2:ℝ)/3)
-  let Main := (k:ℝ)^11*M^13/((N:ℝ)^3*R^6)+(k:ℝ)^11*(k:ℝ)*M^13/((N:ℝ)^5*R^4)+
-    (k:ℝ)^12*M^12/((N:ℝ)^4*R^2)*(R/(N:ℝ))^((2:ℝ)/3)
-  let Z := ∑ j∈Finset.range k,‖sourceShiftCorrelation Fext X M a L (k+j)‖
-  have hZ0 : 0≤Z := Finset.sum_nonneg (fun _ _ => norm_nonneg _)
-  have hCurveK : B*(X*k/M) ≤ M^2 := by
-    rw [←mul_div_assoc]
-    apply (div_le_iff₀ hMp).mpr
-    calc
-      _ ≤ B*(X*(H:ℝ)) :=
-        mul_le_mul_of_nonneg_left
-          (mul_le_mul_of_nonneg_left hKH hXp.le) (zero_le_one.trans hB)
-      _ ≤ M^3 := by simpa only [mul_assoc] using hCurve
-      _ = M^2*M := by ring
-  have hZbase : Z^12≤C₀*(X*k/M)^ε*(E^12+Main) :=
-    hcorr X n N a L k R hTbase hN8 hN2 hBR hk hEtaK hKM ha hb hphase
-      hRNN hNRR hNMM hCurveK hFourR hTenR
-  have hSigns := middleOriginal_lower_expressions_nonnegative hKp.le hMp.le hNp.le hRp hKp.le
-  have hE0 : 0≤E := hSigns.1
-  have hMain0 : 0≤Main := hSigns.2
-  have hZ : Z^12≤C₀*X^ε*(E^12+Main) :=
-    hZbase.trans (mul_le_mul_of_nonneg_right
-      (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow hTbasePos.le hTbaseUpper hε.le)
-        (zero_le_one.trans hC₀)) (add_nonneg (pow_nonneg hE0 12) hMain0))
-  let Poly := M^72/(H:ℝ)^36+
-    ((M^72/(N:ℝ)^18+M^216/((H:ℝ)^36*X^36*(N:ℝ)^108)+
-        X^12*(H:ℝ)^12*(N:ℝ)^72/M^12)+
-      (X^9*(H:ℝ)^6*M^39+X^6*(H:ℝ)^6*M^51/(N:ℝ)^9+X^2*(H:ℝ)^2*M^64/(N:ℝ)^12))
-  have hPoly : 0≤Poly := by dsimp only [Poly]; positivity
-  have hClog : (0:ℝ)≤Nat.clog 2 H := Nat.cast_nonneg _
-  have hClogPlus : (1:ℝ)≤1+(Nat.clog 2 H:ℝ) := le_add_of_nonneg_right hClog
-  have hClogPlus0 := zero_le_one.trans hClogPlus
-  have hXpow0 : 0≤X^(3*ε) := Real.rpow_nonneg hXp.le _
-  have hSext : ‖Expdb.exponentialSumAt Fext X M a (a+L)‖^72≤
-      D*(Nat.clog 2 H:ℝ)^36*X^(3*ε)*Poly :=
-    middleOriginal_lower_weyl_seventy_second_bound (norm_nonneg _) hZ0 hA₀ hC₀ hClog hX hMp hNp
-      hKp hHp hRp hε.le hKH hphase hZ hweyl
-  let W := (1+(Nat.clog 2 H:ℝ))^36*X^(3*ε)
-  have hW : 1≤W := by
-    calc
-      _ ≤ (1+(Nat.clog 2 H:ℝ))^36 := one_le_pow₀ hClogPlus
-      _ ≤ _ := le_mul_of_one_le_right (pow_nonneg hClogPlus0 36)
-        (Real.one_le_rpow hX (mul_nonneg (by norm_num) hε.le))
-  have hLog : (Nat.clog 2 H:ℝ)^36≤(1+(Nat.clog 2 H:ℝ))^36 :=
-    pow_le_pow_left₀ hClog (by linarith only) 36
-  have hSext' : ‖Expdb.exponentialSumAt Fext X M a (a+L)‖^72≤D*W*Poly := by
-    calc
-      _ ≤ D*(Nat.clog 2 H:ℝ)^36*X^(3*ε)*Poly := hSext
-      _ ≤ D*(1+(Nat.clog 2 H:ℝ))^36*X^(3*ε)*Poly :=
-        mul_le_mul_of_nonneg_right
-          (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hLog hD) hXpow0) hPoly
-      _ = _ := by dsimp only [W]; simp only [mul_assoc]
-  have hOriginal := upperOriginal_sharp_extension_power_bound hD hW hPoly (by norm_num : (0:ℝ)≤6)
-    (hsharp X a (a+L) ha hb) hSext'
-  calc
-    _ ≤ (2:ℝ)^71*(D+6^72)*W*(1+Poly) := hOriginal
-    _ ≤ C*W*(1+Poly) := mul_le_mul_of_nonneg_right
-      (mul_le_mul_of_nonneg_right hCoeff (zero_le_one.trans hW))
-        (add_nonneg zero_le_one hPoly)
-    _ = _ := by dsimp only [W,Poly]; simp only [mul_assoc]
-
-private theorem middleOriginal_eventually_lower_polynomial_power_window
-    {B C η ℓ u ν h : ℝ}
-    (hB : 1≤B) (hC : 1≤C) (hη : 0<η)
-    (hℓ : 0<ℓ) (hν : 0<ν) (hh : 0<h)
-    (hu : u<1) (hhℓ : h<ℓ) (hRN : 4*u<1+3*ν)
-    (hNR : 1+h+2*ν<4*ℓ) (hNM : 2*ν<ℓ) (hCurve : 1+h<3*ℓ)
-    (hFour : 3+3*h+11*ν<14*ℓ) (hTen : 7+7*h+27*ν<34*ℓ) :
-    ∀ᶠ X : ℝ in Filter.atTop, 1≤X ∧
-      ∀ M : ℝ, X^ℓ≤M → M≤X^u →
-        let n := ⌊X^ν/8⌋₊
-        let N := 8*n
-        let H := ⌊X^h⌋₊
-        1≤M ∧ 2≤N ∧ 2≤H ∧
-        X^ν/2≤(N:ℝ) ∧ (N:ℝ)≤X^ν ∧ X^h/2≤(H:ℝ) ∧ (H:ℝ)≤X^h ∧
-        (H:ℝ)≤η*M ∧ C≤X/M ∧ B≤N ∧
-        B^2*M^4≤X*(N:ℝ)^3 ∧ B*X*(H:ℝ)*(N:ℝ)^2≤M^4 ∧
-        B*(N:ℝ)^2≤M ∧ B*X*(H:ℝ)≤M^3 ∧ B^2*X^3*(H:ℝ)^3*(N:ℝ)^11≤M^14 ∧
-        B^2*X^7*(H:ℝ)^7*(N:ℝ)^27≤M^34 := by
-  have hBase := upperOriginal_eventually_upper_polynomial_power_window
-    hB hC hη hℓ hν hh hu hhℓ hRN hNR hNM hFour hTen
-  have hCurvedom := eventually_const_mul_rpow_le_rpow (D:=B) hCurve
-  filter_upwards [hBase,hCurvedom] with X hBaseX hCurveX
-  refine ⟨hBaseX.1,?_⟩
-  intro M hMl hMu n N H
-  obtain ⟨hM,hN2,hH2,hNl,hNu,hHl,hHu,hHη,hThreshold,hBN,hRNM,hNRM,
-    hNMM,hFourM,hTenM⟩ := hBaseX.2 M hMl hMu
-  have hXp := zero_lt_one.trans_le hBaseX.1
-  refine ⟨hM,hN2,hH2,hNl,hNu,hHl,hHu,hHη,hThreshold,hBN,hRNM,hNRM,
-    hNMM,?_,hFourM,hTenM⟩
-  calc
-    _ ≤ B*X*(X^h) := mul_le_mul_of_nonneg_left hHu
-      (mul_nonneg (zero_le_one.trans hB) hXp.le)
-    _ = B*X^(1+h) := by rw [Real.rpow_add hXp,Real.rpow_one,mul_assoc]
-    _ ≤ X^(3*ℓ) := hCurveX
-    _ = (X^ℓ)^3 := by
-      simpa only [Nat.cast_ofNat,mul_comm] using Real.rpow_mul_natCast hXp.le ℓ 3
-    _ ≤ M^3 := pow_le_pow_left₀ (Real.rpow_nonneg hXp.le _) hMl 3
-
-private theorem middleOriginal_lower_seven_monomials_power_window
-    {X M N H ℓ u ν h ξ : ℝ}
-    (hX : 1≤X) (hξ : 0≤ξ)
-    (hMl : X^ℓ≤M) (hMu : M≤X^u)
-    (hNl : X^ν/2≤N) (hNu : N≤X^ν)
-    (hHl : X^h/2≤H) (hHu : H≤X^h)
-    (hDiag : 72*u-36*h≤ξ) (hSqrt : 72*u-18*ν≤ξ)
-    (hCubic : 216*u-36*h-36-108*ν≤ξ)
-    (hEndpoint : 12+12*h+72*ν-12*ℓ≤ξ)
-    (hType1 : 9+6*h+39*u≤ξ) (hType2 : 6+6*h+51*u-9*ν≤ξ)
-    (hPair : 2+2*h+64*u-12*ν≤ξ) :
-    1+(M^72/H^36+
-      ((M^72/N^18+M^216/(H^36*X^36*N^108)+X^12*H^12*N^72/M^12)+
-        (X^9*H^6*M^39+X^6*H^6*M^51/N^9+X^2*H^2*M^64/N^12))) ≤
-      (8*(2:ℝ)^144)*X^ξ := by
-  have hXp := zero_lt_one.trans_le hX
-  have hMp : 0<M := (Real.rpow_pos_of_pos hXp ℓ).trans_le hMl
-  have hNp : 0<N := (div_pos (Real.rpow_pos_of_pos hXp ν) (by norm_num)).trans_le hNl
-  have hHp : 0<H := (div_pos (Real.rpow_pos_of_pos hXp h) (by norm_num)).trans_le hHl
-  have hconst {b : ℝ} {j : ℕ} (hj : j≤144) (hb : b≤ξ) :
-      (2:ℝ)^j*X^b≤(2:ℝ)^144*X^ξ :=
-    mul_le_mul (pow_le_pow_right₀ (by norm_num) hj)
-      (Real.rpow_le_rpow_of_exponent_le hX hb) (Real.rpow_nonneg hXp.le _) (by positivity)
-  have h₀ : 1≤(2:ℝ)^144*X^ξ :=
-    (Real.one_le_rpow hX hξ).trans
-      (le_mul_of_one_le_left (Real.rpow_nonneg hXp.le _) (by norm_num))
-  have h₁ : M^72/H^36≤(2:ℝ)^144*X^ξ := by
-    calc
-      _ ≤ (X^u)^72/(X^h/2)^36 := by gcongr
-      _ = (2:ℝ)^36*((X^u)^72/(X^h)^36) := by field_simp
-      _ = (2:ℝ)^36*X^(72*u-36*h) := by
-        rw [←Real.rpow_mul_natCast hXp.le,←Real.rpow_mul_natCast hXp.le,
-          ←Real.rpow_sub hXp]
-        apply congrArg (fun y : ℝ => (2:ℝ)^36*X^y)
-        push_cast
-        ring
-      _ ≤ _ := hconst (by norm_num) hDiag
-  have h₂ : M^72/N^18≤(2:ℝ)^144*X^ξ := by
-    calc
-      _ ≤ (X^u)^72/(X^ν/2)^18 := by gcongr
-      _ = (2:ℝ)^18*((X^u)^72/(X^ν)^18) := by field_simp
-      _ = (2:ℝ)^18*X^(72*u-18*ν) := by
-        rw [←Real.rpow_mul_natCast hXp.le,←Real.rpow_mul_natCast hXp.le,
-          ←Real.rpow_sub hXp]
-        apply congrArg (fun y : ℝ => (2:ℝ)^18*X^y)
-        push_cast
-        ring
-      _ ≤ _ := hconst (by norm_num) hSqrt
-  have h₃ : M^216/(H^36*X^36*N^108)≤(2:ℝ)^144*X^ξ := by
-    calc
-      _ ≤ (X^u)^216/((X^h/2)^36*X^36*(X^ν/2)^108) := by gcongr
-      _ = (2:ℝ)^144*((X^u)^216/((X^h)^36*X^36*(X^ν)^108)) := by field_simp
-      _ = (2:ℝ)^144*X^(216*u-36*h-36-108*ν) := by
-        simp only [←Real.rpow_mul_natCast hXp.le]
-        rw [←Real.rpow_natCast X 36]
-        simp only [←Real.rpow_add hXp,←Real.rpow_sub hXp]
-        apply congrArg (fun y : ℝ => (2:ℝ)^144*X^y)
-        push_cast
-        ring
-      _ ≤ _ := hconst le_rfl hCubic
-  have h₄ : X^12*H^12*N^72/M^12≤(2:ℝ)^144*X^ξ := by
-    calc
-      _ ≤ X^12*(X^h)^12*(X^ν)^72/(X^ℓ)^12 := by gcongr
-      _ = X^(12+12*h+72*ν-12*ℓ) := by
-        simp only [←Real.rpow_mul_natCast hXp.le]
-        rw [←Real.rpow_natCast X 12]
-        simp only [←Real.rpow_add hXp,←Real.rpow_sub hXp]
-        apply congrArg (fun y : ℝ => X^y)
-        push_cast
-        ring
-      _ ≤ _ := by simpa only [pow_zero,one_mul] using hconst (j:=0) (by omega) hEndpoint
-  have h₅ : X^9*H^6*M^39≤(2:ℝ)^144*X^ξ := by
-    calc
-      _ ≤ X^9*(X^h)^6*(X^u)^39 := by gcongr
-      _ = X^(9+6*h+39*u) := by
-        simp only [←Real.rpow_mul_natCast hXp.le]
-        rw [←Real.rpow_natCast X 9]
-        simp only [←Real.rpow_add hXp]
-        apply congrArg (fun y : ℝ => X^y)
-        push_cast
-        ring
-      _ ≤ _ := by simpa only [pow_zero,one_mul] using hconst (j:=0) (by omega) hType1
-  have h₆ : X^6*H^6*M^51/N^9≤(2:ℝ)^144*X^ξ := by
-    calc
-      _ ≤ X^6*(X^h)^6*(X^u)^51/(X^ν/2)^9 := by gcongr
-      _ = (2:ℝ)^9*(X^6*(X^h)^6*(X^u)^51/(X^ν)^9) := by field_simp
-      _ = (2:ℝ)^9*X^(6+6*h+51*u-9*ν) := by
-        simp only [←Real.rpow_mul_natCast hXp.le]
-        rw [←Real.rpow_natCast X 6]
-        simp only [←Real.rpow_add hXp,←Real.rpow_sub hXp]
-        apply congrArg (fun y : ℝ => (2:ℝ)^9*X^y)
-        push_cast
-        ring
-      _ ≤ _ := hconst (by norm_num) hType2
-  have h₇ : X^2*H^2*M^64/N^12≤(2:ℝ)^144*X^ξ := by
-    calc
-      _ ≤ X^2*(X^h)^2*(X^u)^64/(X^ν/2)^12 := by gcongr
-      _ = (2:ℝ)^12*(X^2*(X^h)^2*(X^u)^64/(X^ν)^12) := by field_simp
-      _ = (2:ℝ)^12*X^(2+2*h+64*u-12*ν) := by
-        simp only [←Real.rpow_mul_natCast hXp.le]
-        rw [←Real.rpow_natCast X 2]
-        simp only [←Real.rpow_add hXp,←Real.rpow_sub hXp]
-        apply congrArg (fun y : ℝ => (2:ℝ)^12*X^y)
-        push_cast
-        ring
-      _ ≤ _ := hconst (by norm_num) hPair
-  linarith only [h₀,h₁,h₂,h₃,h₄,h₅,h₆,h₇]
-
-private theorem middleOriginal_lower_beta_of_power_window
-    {α : ℝ≥0} {β δw ν h εs ζ : ℝ}
-    (hδw : 0<δw) (hν : 0<ν) (hh : 0<h) (hεs : 0<εs) (hζ : 0<ζ)
-    (hℓ : 0<(α:ℝ)-δw) (hu : (α:ℝ)+δw<1)
-    (hhℓ : h<(α:ℝ)-δw) (hRN : 4*((α:ℝ)+δw)<1+3*ν)
-    (hNR : 1+h+2*ν<4*((α:ℝ)-δw)) (hNM : 2*ν<(α:ℝ)-δw)
-    (hCurve : 1+h<3*((α:ℝ)-δw))
-    (hFour : 3+3*h+11*ν<14*((α:ℝ)-δw))
-    (hTen : 7+7*h+27*ν<34*((α:ℝ)-δw))
-    (hBase : 3*εs+ζ≤72*β)
-    (hDiag : 72*((α:ℝ)+δw)-36*h+3*εs+ζ≤72*β)
-    (hSqrt : 72*((α:ℝ)+δw)-18*ν+3*εs+ζ≤72*β)
-    (hCubic : 216*((α:ℝ)+δw)-36*h-36-108*ν+3*εs+ζ≤72*β)
-    (hEndpoint : 12+12*h+72*ν-12*((α:ℝ)-δw)+3*εs+ζ≤72*β)
-    (hType1 : 9+6*h+39*((α:ℝ)+δw)+3*εs+ζ≤72*β)
-    (hType2 : 6+6*h+51*((α:ℝ)+δw)-9*ν+3*εs+ζ≤72*β)
-    (hPair : 2+2*h+64*((α:ℝ)+δw)-12*ν+3*εs+ζ≤72*β) :
-    Expdb.IsExponentSumBoundNonAsymptotic α β := by
-  intro ε hε σ hσ
-  obtain ⟨δsrc,η,B,Csrc,hδsrc,hη,hηcap,hB,hCsrc,hSource⟩ :=
-    middleOriginal_approximateModelPhase_lower_original_seventy_second hσ hεs
-  have hPhys := middleOriginal_eventually_lower_polynomial_power_window
-    hB hCsrc hη hℓ hν hh hu hhℓ hRN hNR hNM hCurve hFour hTen
-  have hLog := upperOriginal_eventually_uniform_clog_power_loss
-    (C:=Csrc*(8*(2:ℝ)^144))
-    (mul_nonneg (zero_le_one.trans hCsrc) (by norm_num)) hζ
-  obtain ⟨T₀,hT₀⟩ := Filter.eventually_atTop.mp (hPhys.and hLog)
-  let δ := min δsrc δw
-  let C := max 1 T₀
-  have hC : 1≤C := le_max_left _ _
-  refine ⟨δ,lt_min hδsrc hδw,7,by norm_num,C,hC,?_⟩
-  intro T M F a b setup
-  have hT : 1≤T := hC.trans setup.threshold_le_param
-  have hTp := zero_lt_one.trans_le hT
-  have hTogether := hT₀ T ((le_max_right 1 T₀).trans setup.threshold_le_param)
-  by_cases hba : b<a
-  · rw [Expdb.exponentialSumAt_of_lt hba,norm_zero]
-    exact mul_nonneg (zero_le_one.trans hC) (Real.rpow_nonneg hTp.le _)
-  have hab : a≤b := Nat.le_of_not_gt hba
-  let L := b-a
-  have hEnd : a+L=b := Nat.add_sub_of_le hab
-  have hδwle : δ≤δw := min_le_right _ _
-  have hδsrcle : δ≤δsrc := min_le_left _ _
-  have hMl : T^((α:ℝ)-δw)≤M :=
-    (Real.rpow_le_rpow_of_exponent_le hT (sub_le_sub_left hδwle _)).trans
-      setup.rpow_sub_le_scale
-  have hMu : M≤T^((α:ℝ)+δw) := setup.scale_le_rpow_add.trans
-    (Real.rpow_le_rpow_of_exponent_le hT (add_le_add le_rfl hδwle))
-  have hF := approximateModelPhase_mono setup.isApproximateModelPhase le_rfl hδsrcle
-  let n := ⌊T^ν/8⌋₊
-  let N := 8*n
-  let H := ⌊T^h⌋₊
-  obtain ⟨hM,hN2,hH2,hNl,hNu,hHl,hHu,hHη,hThreshold,hBN,hRNM,hNRM,
-      hNMM,hCurveM,hFourM,hTenM⟩ := hTogether.1.2 M hMl hMu
-  have hStart := setup.scale_le_start
-  have hStop : ((a+L:ℕ):ℝ)≤2*M := by rw [hEnd]; exact setup.end_le_two_mul_scale
-  have hActual := hSource T M F n N H a L hT hM hF rfl hN2 hH2 hHη
-    hThreshold hBN hRNM hNRM hNMM hCurveM hFourM hTenM hStart hStop
-  let ξ := 72*β-3*εs-ζ
-  have hξ : 0≤ξ := by dsimp only [ξ]; linarith only [hBase]
-  have hPoly := middleOriginal_lower_seven_monomials_power_window hT hξ hMl hMu hNl hNu hHl hHu
-    (by dsimp only [ξ]; linarith only [hDiag])
-    (by dsimp only [ξ]; linarith only [hSqrt])
-    (by dsimp only [ξ]; linarith only [hCubic])
-    (by dsimp only [ξ]; linarith only [hEndpoint])
-    (by dsimp only [ξ]; linarith only [hType1])
-    (by dsimp only [ξ]; linarith only [hType2])
-    (by dsimp only [ξ]; linarith only [hPair])
-  have hh1 : h≤1 := by linarith only [hhℓ,hu,hδw]
-  have hHT : (H:ℝ)≤T := hHu.trans (by
-    simpa only [Real.rpow_one] using Real.rpow_le_rpow_of_exponent_le hT hh1)
-  have hLoss := hTogether.2 H hH2 hHT
-  have hCsrc0 := zero_le_one.trans hCsrc
-  have hLog0 : 0≤(1+(Nat.clog 2 H:ℝ))^36 := pow_nonneg (by positivity) _
-  have hXpow0 := Real.rpow_nonneg hTp.le (3*εs)
-  have hPower : ‖Expdb.exponentialSumAt F T M a b‖^72≤T^(72*β) := by
-    rw [←hEnd]
-    calc
-      _ ≤ Csrc*(1+(Nat.clog 2 H:ℝ))^36*T^(3*εs)*
-          (1+ (M^72/(H:ℝ)^36+
-            ((M^72/(N:ℝ)^18+M^216/((H:ℝ)^36*T^36*(N:ℝ)^108)+
-                T^12*(H:ℝ)^12*(N:ℝ)^72/M^12)+
-              (T^9*(H:ℝ)^6*M^39+T^6*(H:ℝ)^6*M^51/(N:ℝ)^9+T^2*(H:ℝ)^2*M^64/(N:ℝ)^12)))) := hActual
-      _ ≤ Csrc*(1+(Nat.clog 2 H:ℝ))^36*T^(3*εs)*((8*(2:ℝ)^144)*T^ξ) :=
-        mul_le_mul_of_nonneg_left hPoly (mul_nonneg (mul_nonneg hCsrc0 hLog0) hXpow0)
-      _ = (Csrc*(8*(2:ℝ)^144)*(1+(Nat.clog 2 H:ℝ))^36)*T^(3*εs)*T^ξ := by ac_rfl
-      _ ≤ T^ζ*T^(3*εs)*T^ξ := mul_le_mul_of_nonneg_right
-        (mul_le_mul_of_nonneg_right hLoss hXpow0) (Real.rpow_nonneg hTp.le _)
-      _ = T^(72*β) := by
-        rw [←Real.rpow_add hTp,←Real.rpow_add hTp]
-        apply congrArg (fun x : ℝ => T^x)
-        dsimp only [ξ]
-        ring
-  have hRootPower : (T^β)^72=T^(72*β) := by
-    simpa only [Nat.cast_ofNat,mul_comm] using (Real.rpow_mul_natCast hTp.le β 72).symm
-  have hRoot : ‖Expdb.exponentialSumAt F T M a b‖≤T^β :=
-    le_of_pow_le_pow_left₀ (by norm_num : (72:ℕ)≠0)
-      (Real.rpow_nonneg hTp.le _) (hPower.trans_eq hRootPower.symm)
-  calc
-    _ ≤ T^β := hRoot
-    _ ≤ T^(β+ε) := Real.rpow_le_rpow_of_exponent_le hT (le_add_of_nonneg_right hε.le)
-    _ ≤ C*T^(β+ε) := le_mul_of_one_le_left (Real.rpow_nonneg hTp.le _) hC
-
 private theorem middleOriginal_lower_tenth_row_nonAsymptotic
     {α : ℝ≥0} (hα : (227:ℝ)/601≤(α:ℝ)) (hα₁ : (α:ℝ)≤(12:ℝ)/31) :
     Expdb.IsExponentSumBoundNonAsymptotic α ((29+173*(α:ℝ))/280) := by
   let t := ((α:ℝ)-(227:ℝ)/601)/((12:ℝ)/31-(227:ℝ)/601)
   let ν := (1-t)*((176056:ℝ)/1000000)+t*((193164:ℝ)/1000000)
   let h := (1-t)*((82482:ℝ)/1000000)+t*((89862:ℝ)/1000000)
-  apply middleOriginal_lower_beta_of_power_window
+  apply hux_tri_beta_of_power_window false
     (δw:=1/1000000000000) (ν:=ν) (h:=h) (εs:=1/100000000) (ζ:=1/100000000)
   all_goals norm_num [ν,h,t]
   all_goals linarith only [hα,hα₁]
@@ -2147,7 +638,7 @@ private theorem middleOriginal_lower_eleventh_row_nonAsymptotic
   let t := ((α:ℝ)-(12:ℝ)/31)/((1508:ℝ)/3825-(12:ℝ)/31)
   let ν := (1-t)*((193164:ℝ)/1000000)+t*((197119:ℝ)/1000000)
   let h := (1-t)*((89862:ℝ)/1000000)+t*((92616:ℝ)/1000000)
-  apply middleOriginal_lower_beta_of_power_window
+  apply hux_tri_beta_of_power_window false
     (δw:=1/1000000000000) (ν:=ν) (h:=h) (εs:=1/100000000) (ζ:=1/100000000)
   all_goals norm_num [ν,h,t]
   all_goals linarith only [hα,hα₁]
@@ -2735,19 +1226,13 @@ private theorem linear_reference_local_parameter_count
     ∃ a C : ℝ, 0 < a ∧ a ≤ 1/4 ∧ 0 < C ∧
       ∀ (f : ℝ → ℝ) (x₀ y₀ ε E J q g : ℝ) (S : Finset ℝ) (x : ℝ → ℝ),
         x₀∈Icc (1:ℝ) 2 → y₀∈Icc (1:ℝ) 2 →
-        (∀ u, 0 < u → ContDiffAt ℝ ∞ f u) →
-        (∀ u∈Icc (1/2:ℝ) 3, c ≤ deriv f u) →
-        (∀ u∈Icc (1/2:ℝ) 3,
-          |f u| ≤ U ∧ |deriv f u| ≤ U ∧ |iteratedDeriv 2 f u| ≤ U) →
-        (∀ u∈Icc (1/2:ℝ) 3,
-          c ≤ |(deriv f u)^2-f u*iteratedDeriv 2 f u|) →
-        0 ≤ ε → ε ≤ c/64 → 0 ≤ E → 0 < J →
+        sig_13b_13 c U f ε ( 0 ≤ E → 0 < J →
         |y₀*f x₀-q| ≤ ε →
         (∀ y∈S, y∈Icc (1:ℝ) 2 ∧ |y-y₀| < a ∧ x y∈Icc (1:ℝ) 2) →
-        (∀ y∈S, ∀ z∈S, y ≠ z → 1 ≤ J*|y-z|) →
+        sig_13b_15 J S (
         (∀ y∈S, |y*f (x y)-q| ≤ ε) →
         (∀ y∈S, |y*deriv f (x y)-g| ≤ E) →
-        (S.card:ℝ) ≤ 1+C*(E+6*U*ε/c)*J := by
+        (S.card:ℝ) ≤ 1+C*(E+6*U*ε/c)*J)) := by
   classical
   let a := min (1/4:ℝ) (c/(64*U))
   let L := c/2
@@ -2866,18 +1351,12 @@ private theorem linear_reference_parameter_count
     {c U : ℝ} (hc : 0 < c) (hU : 0 < U) :
     ∃ K C : ℝ, 0 < K ∧ 0 < C ∧
       ∀ (f : ℝ → ℝ) (ε E J q g : ℝ) (S : Finset ℝ) (x : ℝ → ℝ),
-        (∀ u, 0 < u → ContDiffAt ℝ ∞ f u) →
-        (∀ u∈Icc (1/2:ℝ) 3, c ≤ deriv f u) →
-        (∀ u∈Icc (1/2:ℝ) 3,
-          |f u| ≤ U ∧ |deriv f u| ≤ U ∧ |iteratedDeriv 2 f u| ≤ U) →
-        (∀ u∈Icc (1/2:ℝ) 3,
-          c ≤ |(deriv f u)^2-f u*iteratedDeriv 2 f u|) →
-        0 ≤ ε → ε ≤ c/64 → 0 ≤ E → 0 < J →
+        sig_13b_13 c U f ε ( 0 ≤ E → 0 < J →
         (∀ y∈S, y∈Icc (1:ℝ) 2 ∧ x y∈Icc (1:ℝ) 2) →
-        (∀ y∈S, ∀ z∈S, y ≠ z → 1 ≤ J*|y-z|) →
+        sig_13b_15 J S (
         (∀ y∈S, |y*f (x y)-q| ≤ ε) →
         (∀ y∈S, |y*deriv f (x y)-g| ≤ E) →
-        (S.card:ℝ) ≤ K*(1+C*(E+6*U*ε/c)*J) := by
+        (S.card:ℝ) ≤ K*(1+C*(E+6*U*ε/c)*J))) := by
   classical
   obtain ⟨a,C,ha,_,hC,hlocal⟩ := linear_reference_local_parameter_count hc hU
   refine ⟨2+1/a,C,by positivity,hC,?_⟩
@@ -2983,15 +1462,15 @@ private theorem double_difference_parameter_count
             |iteratedDeriv 6 F u| ≤ U) →
         (∀ u∈Icc (1/2:ℝ) 3,
           c ≤ |(iteratedDeriv 5 F u)^2-iteratedDeriv 4 F u*iteratedDeriv 6 F u|) →
-        0 < δ → 0 ≤ w → w ≤ 1/4 → 2*U*w ≤ c/64 → 0 ≤ E → 0 < J →
+        0 < δ → sig_13b_14 c U w ( 0 ≤ E → 0 < J →
         (∀ y∈S, y∈Icc (1:ℝ) 2 ∧ x y∈Icc (1:ℝ) 2) →
-        (∀ y∈S, ∀ z∈S, y ≠ z → 1 ≤ J*|y-z|) →
+        sig_13b_15 J S (
         (∀ y∈S, 0 ≤ r y ∧ 0 ≤ s y ∧ r y*s y=δ*y ∧ r y+s y ≤ w) →
         let Q := fun y u =>
           (F u-F (u+r y)-F (u+s y)+F (u+r y+s y))/δ
         (∀ y∈S, iteratedDeriv 2 (Q y) (x y)=q) →
         (∀ y∈S, |iteratedDeriv 3 (Q y) (x y)-g| ≤ E) →
-        (S.card:ℝ) ≤ K*(1+C*(E+2*U*w+12*U^2*w/c)*J) := by
+        (S.card:ℝ) ≤ K*(1+C*(E+2*U*w+12*U^2*w/c)*J))) := by
   obtain ⟨K,C,hK,hC,hcount⟩ := linear_reference_parameter_count hc hU
   refine ⟨K,C,hK,hC,?_⟩
   intro F δ w E J q g S x r s hf hlower hupper hdet hδ hw hwcap hsmall hE hJ
@@ -3165,15 +1644,12 @@ private theorem double_difference_physical_parameter_count
       ∀ (F : ℝ → ℝ) (δ w ya xa Δ J q t T M : ℝ)
         (S : Finset ℝ) (x r s : ℝ → ℝ),
         (∀ u, 0 < u → ContDiffAt ℝ ∞ F u) →
-        (∀ u∈Icc (1/2:ℝ) 3, c ≤ iteratedDeriv 5 F u) →
-        (∀ u∈Icc (1/2:ℝ) 3, ∀ n, 1 ≤ n → n ≤ 7 → |iteratedDeriv n F u| ≤ U) →
-        (∀ u∈Icc (1/2:ℝ) 3,
-          c ≤ |(iteratedDeriv 5 F u)^2-iteratedDeriv 4 F u*iteratedDeriv 6 F u|) →
-        0 < δ → 0 ≤ w → w ≤ 1/4 → 2*U*w ≤ c/64 →
+        sig_13b_4 c U F (
+        0 < δ → sig_13b_14 c U w (
         ya∈Icc (1:ℝ) 2 → 0 < T → 2 ≤ M → 0 ≤ Δ → 0 < J →
         t∈Icc (1/2:ℝ) 2 → xa∈Icc M (2*M) →
         (∀ y∈S, y∈Icc (1:ℝ) 2 ∧ x y∈Icc M (2*M)) →
-        (∀ y∈S, ∀ z∈S, y ≠ z → 1 ≤ J*|y-z|) →
+        sig_13b_15 J S (
         (∀ y, y=ya ∨ y∈S →
           0 ≤ r y ∧ 0 ≤ s y ∧ r y*s y=δ*y ∧ r y+s y ≤ w) →
         let Q := fun y u => (F u-F (u+r y)-F (u+s y)+F (u+r y+s y))/δ
@@ -3181,7 +1657,7 @@ private theorem double_difference_physical_parameter_count
         let μ := fun y z => iteratedDeriv 3 (f y) (round z)/6
         (∀ y∈S, iteratedDeriv 2 (f y) (x y)/2=q) →
         (∀ y∈S, |μ y (x y)/μ ya xa*t^3-1| ≤ Δ) →
-        (S.card:ℝ) ≤ K*(1+C*(24*U*(Δ+5/M)+2*U*w+12*U^2*w/c)*J) := by
+        (S.card:ℝ) ≤ K*(1+C*(24*U*(Δ+5/M)+2*U*w+12*U^2*w/c)*J)))) := by
   classical
   obtain ⟨K,C,hK,hC,hcount⟩ := double_difference_parameter_count hc hU
   refine ⟨K,C,hK,hC,?_⟩
@@ -3342,11 +1818,11 @@ public  theorem approximateModelPhase_enlarged_double_difference_count
         (∀ (T : ℝ) (a b : ℕ), M ≤ (a:ℝ) → (b:ℝ) ≤ 2*M →
           ‖exponentialSumAt F T M a b-exponentialSumAt Fext T M a b‖ ≤ 6) ∧
         ∀ (δ w ya xa Δ J q t T : ℝ) (S : Finset ℝ) (x r s : ℝ → ℝ),
-          0 < δ → 0 ≤ w → w ≤ 1/4 → 2*U*w ≤ c/64 →
+          0 < δ → sig_13b_14 c U w (
           ya∈Icc (1:ℝ) 2 → 0 < T → 2 ≤ M → 0 ≤ Δ → 0 < J →
           t∈Icc (1/2:ℝ) 2 → xa∈Icc M (2*M) →
           (∀ y∈S, y∈Icc (1:ℝ) 2 ∧ x y∈Icc M (2*M)) →
-          (∀ y∈S, ∀ z∈S, y ≠ z → 1 ≤ J*|y-z|) →
+          sig_13b_15 J S (
           (∀ y, y=ya ∨ y∈S →
             0 ≤ r y ∧ 0 ≤ s y ∧ r y*s y=δ*y ∧ r y+s y ≤ w) →
           let Q := fun y u =>
@@ -3355,7 +1831,7 @@ public  theorem approximateModelPhase_enlarged_double_difference_count
           let μ := fun y z => iteratedDeriv 3 (f y) (round z)/6
           (∀ y∈S, iteratedDeriv 2 (f y) (x y)/2=q) →
           (∀ y∈S, |μ y (x y)/μ ya xa*t^3-1| ≤ Δ) →
-          (S.card:ℝ) ≤ K*(1+C*(24*U*(Δ+5/M)+2*U*w+12*U^2*w/c)*J) := by
+          (S.card:ℝ) ≤ K*(1+C*(24*U*(Δ+5/M)+2*U*w+12*U^2*w/c)*J))) := by
   obtain ⟨e₀,c₀,U,he₀,hc₀,hU,htests⟩ :=
     HuxleyRationalPhase.modelPhase_compact_jet_signed_source_tests hσ
   obtain ⟨e₅,c₅,he₅,hc₅,hfifth⟩ := modelPhase_positive_fifth_test hσ
@@ -3454,27 +1930,11 @@ private theorem double_difference_physical_family_fiber_count
         (z : ℝ → ℤ → ℝ) (Alen : ℝ → ℤ → ℕ) (N : ℕ) (Z : ℝ → ℤ)
         (δ w ya xa Δ J q t T M : ℝ),
         (∀ u, 0 < u → ContDiffAt ℝ ∞ F u) →
-        (∀ u∈Icc (1/2:ℝ) 3, c ≤ iteratedDeriv 5 F u) →
-        (∀ u∈Icc (1/2:ℝ) 3, ∀ n, 1 ≤ n → n ≤ 7 → |iteratedDeriv n F u| ≤ U) →
-        (∀ u∈Icc (1/2:ℝ) 3,
-          c ≤ |(iteratedDeriv 5 F u)^2-iteratedDeriv 4 F u*iteratedDeriv 6 F u|) →
-        0 < δ → 0 ≤ w → w ≤ 1/4 → 2*U*w ≤ c/64 →
+        sig_13b_4 c U F (
+        0 < δ → sig_13b_14 c U w (
         ya∈Icc (1:ℝ) 2 → 0 < T → 2 ≤ M → 0 < N → 0 ≤ Δ → 0 < J →
-        t∈Icc (1/2:ℝ) 2 → xa∈Icc M (2*M) →
-        (∀ ip∈S, ip.1.1∈Icc (1:ℝ) 2 ∧ z ip.1.1 ip.1.2∈Icc M (2*M)) →
-        (∀ ip∈S, N ≤ Alen ip.1.1 ip.1.2 ∧ Alen ip.1.1 ip.1.2 ≤ 3*N ∧
-          round (z ip.1.1 ip.1.2)+(Alen ip.1.1 ip.1.2:ℤ)=
-            Z ip.1.1+(N:ℤ)*ip.1.2+2*(N:ℤ)) →
-        (∀ ip∈S, ∀ jp∈S, ip.1.1 ≠ jp.1.1 → 1 ≤ J*|ip.1.1-jp.1.1|) →
-        (∀ y, y=ya ∨ y∈S.image (fun ip => ip.1.1) →
-          0 ≤ r y ∧ 0 ≤ s y ∧ r y*s y=δ*y ∧ r y+s y ≤ w) →
-        let Q := fun y u => (F u-F (u+r y)-F (u+s y)+F (u+r y+s y))/δ
-        let f := fun y u => T*Q y (u/M)
-        let h := fun y u => iteratedDeriv 2 (f y) u/2
-        let μ := fun y u => iteratedDeriv 3 (f y) (round u)/6
-        (∀ ip∈S, h ip.1.1 (z ip.1.1 ip.1.2)=q) →
-        (∀ ip∈S, |μ ip.1.1 (z ip.1.1 ip.1.2)/μ ya xa*t^3-1| ≤ Δ) →
-        (S.card:ℝ) ≤ 6*K*(1+C*(24*U*(Δ+5/M)+2*U*w+12*U^2*w/c)*J) := by
+        sig_13b_8 S F r s z Alen N Z δ w ya xa Δ J q t T M (
+        (S.card:ℝ) ≤ 6*K*(1+C*(24*U*(Δ+5/M)+2*U*w+12*U^2*w/c)*J)))) := by
   obtain ⟨K,C,hK,hC,hcount⟩ := double_difference_physical_parameter_count hc hU
   refine ⟨K,C,hK,hC,?_⟩
   intro S F r s z Alen N Z δ w ya xa Δ J q t T M hf hlower hbound hdet
@@ -3746,27 +2206,11 @@ private theorem double_difference_physical_family_fiber_source_scale
         (z : ℝ → ℤ → ℝ) (Alen : ℝ → ℤ → ℕ) (N : ℕ) (Z : ℝ → ℤ)
         (δ w ya xa Δ J q t T M : ℝ),
         (∀ u, 0 < u → ContDiffAt ℝ ∞ F u) →
-        (∀ u∈Icc (1/2:ℝ) 3, c ≤ iteratedDeriv 5 F u) →
-        (∀ u∈Icc (1/2:ℝ) 3, ∀ n, 1 ≤ n → n ≤ 7 → |iteratedDeriv n F u| ≤ U) →
-        (∀ u∈Icc (1/2:ℝ) 3,
-          c ≤ |(iteratedDeriv 5 F u)^2-iteratedDeriv 4 F u*iteratedDeriv 6 F u|) →
-        0 < δ → 0 ≤ w → w ≤ 1/4 → 2*U*w ≤ c/64 →
+        sig_13b_4 c U F (
+        0 < δ → sig_13b_14 c U w (
         ya∈Icc (1:ℝ) 2 → 0 < T → 2 ≤ M → 0 < N → 0 ≤ Δ → 0 < J → J ≤ M → w*J ≤ 1 →
-        t∈Icc (1/2:ℝ) 2 → xa∈Icc M (2*M) →
-        (∀ ip∈S, ip.1.1∈Icc (1:ℝ) 2 ∧ z ip.1.1 ip.1.2∈Icc M (2*M)) →
-        (∀ ip∈S, N ≤ Alen ip.1.1 ip.1.2 ∧ Alen ip.1.1 ip.1.2 ≤ 3*N ∧
-          round (z ip.1.1 ip.1.2)+(Alen ip.1.1 ip.1.2:ℤ)=
-            Z ip.1.1+(N:ℤ)*ip.1.2+2*(N:ℤ)) →
-        (∀ ip∈S, ∀ jp∈S, ip.1.1 ≠ jp.1.1 → 1 ≤ J*|ip.1.1-jp.1.1|) →
-        (∀ y, y=ya ∨ y∈S.image (fun ip => ip.1.1) →
-          0 ≤ r y ∧ 0 ≤ s y ∧ r y*s y=δ*y ∧ r y+s y ≤ w) →
-        let Q := fun y u => (F u-F (u+r y)-F (u+s y)+F (u+r y+s y))/δ
-        let f := fun y u => T*Q y (u/M)
-        let h := fun y u => iteratedDeriv 2 (f y) u/2
-        let μ := fun y u => iteratedDeriv 3 (f y) (round u)/6
-        (∀ ip∈S, h ip.1.1 (z ip.1.1 ip.1.2)=q) →
-        (∀ ip∈S, |μ ip.1.1 (z ip.1.1 ip.1.2)/μ ya xa*t^3-1| ≤ Δ) →
-        (S.card:ℝ) ≤ D*(1+Δ*J) := by
+        sig_13b_8 S F r s z Alen N Z δ w ya xa Δ J q t T M (
+        (S.card:ℝ) ≤ D*(1+Δ*J)))) := by
   obtain ⟨K,C,hK,hC,hcount⟩ := double_difference_physical_family_fiber_count hc hU
   let B := 2*U+12*U^2/c
   let A := 1+C*(144*U+B)
@@ -3933,21 +2377,13 @@ private theorem double_difference_family_pair_card_le_matrix_points
         (F : ℝ → ℝ) (r s : ℝ → ℝ) (z : ℝ → ℤ → ℝ) (Alen : ℝ → ℤ → ℕ)
         (N : ℕ) (Z : ℝ → ℤ) (d w Δ J T M : ℝ),
       (∀ w, 0 < w → ContDiffAt ℝ ∞ F w) →
-      (∀ u∈Icc (1/2:ℝ) 3, c ≤ iteratedDeriv 5 F u) →
-      (∀ u∈Icc (1/2:ℝ) 3, ∀ n, 1 ≤ n → n ≤ 7 → |iteratedDeriv n F u| ≤ U) →
-      (∀ u∈Icc (1/2:ℝ) 3,
-        c ≤ |(iteratedDeriv 5 F u)^2-iteratedDeriv 4 F u*iteratedDeriv 6 F u|) →
-      0 < d → 0 ≤ w → w ≤ 1/4 → 2*U*w ≤ c/64 →
+      sig_13b_4 c U F (
+      0 < d → sig_13b_14 c U w (
       0 < T → 2 ≤ M → 0 < N → 0 ≤ Δ → 0 < J → J ≤ M → w*J ≤ 1 →
       (∀ ij∈P,
         (ij.1.1.1∈Icc (1:ℝ) 2 ∧ z ij.1.1.1 ij.1.1.2∈Icc M (2*M)) ∧
         (ij.2.1.1∈Icc (1:ℝ) 2 ∧ z ij.2.1.1 ij.2.1.2∈Icc M (2*M))) →
-      (∀ ij∈P, N ≤ Alen ij.2.1.1 ij.2.1.2 ∧ Alen ij.2.1.1 ij.2.1.2 ≤ 3*N ∧
-        round (z ij.2.1.1 ij.2.1.2)+(Alen ij.2.1.1 ij.2.1.2:ℤ)=
-          Z ij.2.1.1+(N:ℤ)*ij.2.1.2+2*(N:ℤ)) →
-      (∀ ij∈P, ∀ kl∈P, ij.2.1.1 ≠ kl.2.1.1 → 1 ≤ J*|ij.2.1.1-kl.2.1.1|) →
-      (∀ y∈(P.image (fun ij => ij.1.1.1)) ∪ (P.image (fun ij => ij.2.1.1)),
-        0 ≤ r y ∧ 0 ≤ s y ∧ r y*s y=d*y ∧ r y+s y ≤ w) →
+      sig_13b_6 P r s z Alen N Z d w J (
       let Q := fun y u => (F u-F (u+r y)-F (u+s y)+F (u+r y+s y))/d
       let f := fun y u => T*Q y (u/M)
       let h := fun y w => iteratedDeriv 2 (f y) w/2
@@ -3959,7 +2395,7 @@ private theorem double_difference_family_pair_card_le_matrix_points
       (∀ ij∈P, |μ ij.2.1.1 (z ij.2.1.1 ij.2.1.2)/
         μ ij.1.1.1 (z ij.1.1.1 ij.1.1.2)*(t ij)^3-1| ≤ Δ) →
       (P.card:ℝ) ≤ D*(1+Δ*J)*
-        ((P.image (fun ij => (Mat ij,ij.1))).card:ℝ) := by
+        ((P.image (fun ij => (Mat ij,ij.1))).card:ℝ)))) := by
   obtain ⟨D,hD,hcount⟩ := double_difference_physical_family_fiber_source_scale hc hU
   refine ⟨D,hD,?_⟩
   intro P Mat F r s z Alen N Z d w Δ J T M hf hlower hbound hdet
@@ -4039,25 +2475,12 @@ private theorem double_difference_type_one_matrix_source_scale
         (F : ℝ → ℝ) (r s : ℝ → ℝ) (z : ℝ → ℤ → ℝ) (Alen : ℝ → ℤ → ℕ)
         (N : ℕ) (Z : ℝ → ℤ) (d w Δ J T M : ℝ),
       (∀ w, 0 < w → ContDiffAt ℝ ∞ F w) →
-      (∀ u∈Icc (1/2:ℝ) 3, c ≤ iteratedDeriv 5 F u) →
-      (∀ u∈Icc (1/2:ℝ) 3, ∀ n, 1 ≤ n → n ≤ 7 → |iteratedDeriv n F u| ≤ U) →
-      (∀ u∈Icc (1/2:ℝ) 3,
-        c ≤ |(iteratedDeriv 5 F u)^2-iteratedDeriv 4 F u*iteratedDeriv 6 F u|) →
+      sig_13b_4 c U F (
       (∀ u∈Icc (1/2:ℝ) 3, iteratedDeriv 4 F u ≤ -c) →
-      0 < d → 0 ≤ w → w ≤ 1/4 → 2*U*w ≤ c/64 →
+      0 < d → sig_13b_14 c U w (
       0 < T → 2 ≤ M → 0 < N → 0 ≤ Δ → 0 < J → (N:ℝ) ≤ M → J ≤ M → w*J ≤ 1 →
-      (∀ ij∈P,
-        (ij.1.1.1∈Icc (1:ℝ) 2 ∧ z ij.1.1.1 ij.1.1.2∈Icc M (2*M)) ∧
-        (ij.2.1.1∈Icc (1:ℝ) 2 ∧ z ij.2.1.1 ij.2.1.2∈Icc M (2*M))) →
-      (∀ ij∈P, N ≤ Alen ij.1.1.1 ij.1.1.2 ∧ Alen ij.1.1.1 ij.1.1.2 ≤ 3*N ∧
-        round (z ij.1.1.1 ij.1.1.2)+(Alen ij.1.1.1 ij.1.1.2:ℤ)=
-          Z ij.1.1.1+(N:ℤ)*ij.1.1.2+2*(N:ℤ)) →
-      (∀ ij∈P, N ≤ Alen ij.2.1.1 ij.2.1.2 ∧ Alen ij.2.1.1 ij.2.1.2 ≤ 3*N ∧
-        round (z ij.2.1.1 ij.2.1.2)+(Alen ij.2.1.1 ij.2.1.2:ℤ)=
-          Z ij.2.1.1+(N:ℤ)*ij.2.1.2+2*(N:ℤ)) →
-      (∀ ij∈P, ∀ kl∈P, ij.2.1.1 ≠ kl.2.1.1 → 1 ≤ J*|ij.2.1.1-kl.2.1.1|) →
-      (∀ y∈(P.image (fun ij => ij.1.1.1)) ∪ (P.image (fun ij => ij.2.1.1)),
-        0 ≤ r y ∧ 0 ≤ s y ∧ r y*s y=d*y ∧ r y+s y ≤ w) →
+      sig_13b_12 P z Alen N Z M (
+      sig_13b_6 P r s z Alen N Z d w J (
       (∀ ij∈P, Mat ij 0*Mat ij 3-Mat ij 1*Mat ij 2=1) →
       (∀ ij∈P, Mat ij=![1,0,0,1] ∨
         (Mat ij 1 ≠ 0 ∧ Mat ij 2 ≠ 0 ∧ |(Mat ij 2:ℝ)| * (U*T/M^2) ≤ L)) →
@@ -4073,7 +2496,7 @@ private theorem double_difference_type_one_matrix_source_scale
         h ij.1.1.1 (z ij.1.1.1 ij.1.1.2)-1| ≤ 1/(8*(L+3))) →
       (∀ ij∈P, |μ ij.2.1.1 (z ij.2.1.1 ij.2.1.2)/
         μ ij.1.1.1 (z ij.1.1.1 ij.1.1.2)*(t ij)^3-1| ≤ Δ) →
-      (P.card:ℝ) ≤ D*((P.image (fun ij => ij.1.1.1)).card:ℝ)*(M/(N:ℝ))*(1+Δ*J) := by
+      (P.card:ℝ) ≤ D*((P.image (fun ij => ij.1.1.1)).card:ℝ)*(M/(N:ℝ))*(1+Δ*J))))) := by
   obtain ⟨D,hD,hcount⟩ := double_difference_family_pair_card_le_matrix_points hc hU
   let CMat := (2*(L+3)^2+1)*(2*L+5)^2*(L+3)^2
   have hCMat : 0 < CMat := by dsimp only [CMat]; positivity
@@ -4249,24 +2672,11 @@ private theorem double_difference_triangular_pair_source_scale
         (F : ℝ → ℝ) (r s : ℝ → ℝ) (z : ℝ → ℤ → ℝ) (Alen : ℝ → ℤ → ℕ)
         (N : ℕ) (Z : ℝ → ℤ) (d w Δ J T M B : ℝ),
       (∀ w, 0 < w → ContDiffAt ℝ ∞ F w) →
-      (∀ u∈Icc (1/2:ℝ) 3, c ≤ iteratedDeriv 5 F u) →
-      (∀ u∈Icc (1/2:ℝ) 3, ∀ n, 1 ≤ n → n ≤ 7 → |iteratedDeriv n F u| ≤ U) →
-      (∀ u∈Icc (1/2:ℝ) 3,
-        c ≤ |(iteratedDeriv 5 F u)^2-iteratedDeriv 4 F u*iteratedDeriv 6 F u|) →
-      0 < d → 0 ≤ w → w ≤ 1/4 → 2*U*w ≤ c/64 →
+      sig_13b_4 c U F (
+      0 < d → sig_13b_14 c U w (
       0 < T → 2 ≤ M → 0 < N → 0 ≤ Δ → 0 < J → (N:ℝ) ≤ M → J ≤ M → w*J ≤ 1 → 0 ≤ B →
-      (∀ ij∈P,
-        (ij.1.1.1∈Icc (1:ℝ) 2 ∧ z ij.1.1.1 ij.1.1.2∈Icc M (2*M)) ∧
-        (ij.2.1.1∈Icc (1:ℝ) 2 ∧ z ij.2.1.1 ij.2.1.2∈Icc M (2*M))) →
-      (∀ ij∈P, N ≤ Alen ij.1.1.1 ij.1.1.2 ∧ Alen ij.1.1.1 ij.1.1.2 ≤ 3*N ∧
-        round (z ij.1.1.1 ij.1.1.2)+(Alen ij.1.1.1 ij.1.1.2:ℤ)=
-          Z ij.1.1.1+(N:ℤ)*ij.1.1.2+2*(N:ℤ)) →
-      (∀ ij∈P, N ≤ Alen ij.2.1.1 ij.2.1.2 ∧ Alen ij.2.1.1 ij.2.1.2 ≤ 3*N ∧
-        round (z ij.2.1.1 ij.2.1.2)+(Alen ij.2.1.1 ij.2.1.2:ℤ)=
-          Z ij.2.1.1+(N:ℤ)*ij.2.1.2+2*(N:ℤ)) →
-      (∀ ij∈P, ∀ kl∈P, ij.2.1.1 ≠ kl.2.1.1 → 1 ≤ J*|ij.2.1.1-kl.2.1.1|) →
-      (∀ y∈(P.image (fun ij => ij.1.1.1)) ∪ (P.image (fun ij => ij.2.1.1)),
-        0 ≤ r y ∧ 0 ≤ s y ∧ r y*s y=d*y ∧ r y+s y ≤ w) →
+      sig_13b_12 P z Alen N Z M (
+      sig_13b_6 P r s z Alen N Z d w J (
       (∀ ij∈P, Mat ij 0=1 ∧ Mat ij 3=1 ∧
         ((Mat ij 2=0 ∧ |(Mat ij 1:ℝ)| ≤ B) ∨ (Mat ij 1=0 ∧ |(Mat ij 2:ℝ)| ≤ B))) →
       let Q := fun y u => (F u-F (u+r y)-F (u+s y)+F (u+r y+s y))/d
@@ -4279,7 +2689,7 @@ private theorem double_difference_triangular_pair_source_scale
         h ij.2.1.1 (z ij.2.1.1 ij.2.1.2)) →
       (∀ ij∈P, |μ ij.2.1.1 (z ij.2.1.1 ij.2.1.2)/
         μ ij.1.1.1 (z ij.1.1.1 ij.1.1.2)*(t ij)^3-1| ≤ Δ) →
-      (P.card:ℝ) ≤ D*(1+B)*((P.image (fun ij => ij.1.1.1)).card:ℝ)*(M/(N:ℝ))*(1+Δ*J) := by
+      (P.card:ℝ) ≤ D*(1+B)*((P.image (fun ij => ij.1.1.1)).card:ℝ)*(M/(N:ℝ))*(1+Δ*J))))) := by
   obtain ⟨D,hD,hcount⟩ := double_difference_family_pair_card_le_matrix_points hc hU
   refine ⟨40*D,by positivity,?_⟩
   intro P Mat F r s z Alen N Z d w Δ J T M B hf hlower hbound hdet
@@ -5063,65 +3473,23 @@ private theorem eventually_physicalModelPhase_actual_fourier_original_pair_mass_
     (∀ ij∈P, x ij 0=za ij.1.1) →
     (∀ ij∈P, x ij 1=zb ij.2.1) →
     (∀ ij∈P, gap ij∈Gaps) →
-    (∀ ij∈P, N ≤ AlenA ij.1.1 ∧ AlenA ij.1.1 ≤ 3*N ∧
-      round (za ij.1.1)+(AlenA ij.1.1:ℤ)=Za+(N:ℤ)*ij.1.1+2*(N:ℤ)) →
-    (∀ ij∈P, N ≤ AlenB ij.2.1 ∧ AlenB ij.2.1 ≤ 3*N ∧
-      round (zb ij.2.1)+(AlenB ij.2.1:ℤ)=Zb+(N:ℤ)*ij.2.1+2*(N:ℤ)) →
-    (δ ≤ min (modelPhaseThirdLower σ) 1) →
+    sig_13b_9 σ P N za zb AlenA AlenB Za Zb δ (
     (∀ i, Expdb.IsApproximateModelPhaseFunction (F i) σ 4 δ) →
-    (0 < T) →
-    (0 < M) →
-    (0 < (N:ℝ)) →
-    (1 ≤ R) →
-    (R ≤ M) →
-    (0 < Q) →
-    (T*(N:ℝ)*R^2=M^3) →
-    ((Q:ℝ)*(N:ℝ) ≤ (K₀:ℝ)*R^2) →
+    sig_13b_10 T Q K₀ N M R (
     (∀ i, M ≤ A i) →
     (∀ i, A i+W i ≤ 2*M) →
     (∀ ij∈P, ∀ i, x ij i∈Ioo (1/2:ℝ) (W i-1/2)) →
     (∀ ij∈P, ∀ i, (rat ij i).den ≤ Q ∧ Q ≤ 2*(rat ij i).den) →
     (0 < lambda) →
     (0 ≤ Uband) →
-    (0 < θ) →
-    (θ ≤ 1/24) →
-    (∀ ij∈P, ∀ i, lambda ≤ |(rat ij i:ℝ)| ∧ |(rat ij i:ℝ)| ≤ Uband) →
-    (∀ ij∈P, ∀ i, ((rat ij i).den:ℤ) ∣ (rat ij i).num*vinv ij i-1) →
-    (∀ ab∈Gaps, (v ab)*(r ab)-(e ab)*(s ab)=1) →
-    (∀ ab∈Gaps, ((0:ℝ) < (r ab) ∧ ((e ab):ℝ)/(r ab)=ab.1) ∨
-      (((r ab):ℝ) < 0 ∧ ((e ab):ℝ)/(r ab)=ab.2)) →
-    (0 < Bcut) →
-    (∀ ab∈Gaps, (s ab) ≠ 0) →
-    (∀ ab∈Gaps, ((e ab):ℝ)/(r ab)∈Refs) →
-    (∀ ab∈Gaps, ((v ab):ℝ)/(s ab)∈Refs) →
-    (∀ a∈Refs, ∀ b∈Refs, a ≠ b → ((Uref:ℝ)/R^2)/4 < |a-b|) →
+    sig_13b_16 P rat vinv lambda Uband θ (
+    sig_13b_3 Uref Refs Gaps e r v s R Bcut (
     (∀ ij∈P, ∀ i, x ij i-(56*(Uref:ℝ)/modelPhaseThirdLower σ)*(N:ℝ)∈Ioo (1/2:ℝ) (W i-1/2)) →
     (∀ ij∈P, ∀ i, x ij i+(56*(Uref:ℝ)/modelPhaseThirdLower σ)*(N:ℝ)∈Ioo (1/2:ℝ) (W i-1/2)) →
-    (1 ≤ Uref) →
-    (2+168/modelPhaseThirdLower σ ≤ Bselect) →
-    (7*Bcut ≤ modelPhaseThirdLower σ*Bselect) →
-    (Bselect^2*(Uref:ℝ)^3*R^2 ≤ (N:ℝ)^2) →
-    (∀ ab∈Gaps, R^2 ≤ ((r ab):ℝ)^2*(Uref:ℝ)) →
-    (∀ ab∈Gaps, ab.2-ab.1 ≤ 7*(Uref:ℝ)/(2*R^2)) →
-    (R ≤ (Q:ℝ)) →
-    ((Uref:ℝ) ≤ ((N:ℝ)/(Q:ℝ))^((2:ℝ)/3)/Bselect) →
-    ((N:ℝ)^10 ≤ M^3*R^7) →
-    (∀ ij∈P, (rat ij 0:ℝ)∈Icc (gap ij).1 (gap ij).2) →
-    (∀ ij∈P, Mat ij 2 ≠ 0) →
-    (∀ ij∈P, 64*(modelPhaseJetCoefficient σ 3+δ)*M^2 ≤
-      |(Mat ij 2:ℝ)| *(modelPhaseThirdLower σ)^2*T) →
-    (∀ ij∈P, 8*Uband ≤ |(Mat ij 2:ℝ)| *lambda^2) →
+    sig_13b_5 σ Uref Gaps Bselect Q N r M R Bcut (
+    sig_13b_17 σ T P Mat gap rat δ M lambda Uband (
     (1 ≤ V) →
-    (∀ ab∈Gaps, ab.1∈Refs ∧ ab.2∈Refs ∧ ab.1 < ab.2 ∧
-      ∀ t∈Refs, ¬(ab.1 < t ∧ t < ab.2)) →
-    (Q:ℝ) ≤ (N:ℝ) →
-    ((N:ℝ)^2 ≤ M ∨ (1 ≤ M ∧ (N:ℝ) ≤ T ∧ R^2 ≤ T)) → (Uref:ℝ) ≤ R^2 →
-    (∀ ab∈Gaps, |((r ab):ℝ)| ≤ 4*R^2/(Uref:ℝ)) →
-    (∀ ab∈Gaps, |((s ab):ℝ)| ≤ 4*R^2/(Uref:ℝ)) →
-    (∀ ab∈Gaps, |((e ab):ℝ)| ≤
-      (3*Jref*T/(2*σ*M^2)+1)*(4*R^2/(Uref:ℝ))) →
-    (∀ ab∈Gaps, |((v ab):ℝ)| ≤
-      (3*Jref*T/(2*σ*M^2)+1)*(4*R^2/(Uref:ℝ))) →
+    sig_13b_11 σ Jref T Uref Refs Gaps Q N e r v s M R (
     let ε := modelPhaseThirdLower σ/(16*(σ*(σ+1)+1+2)*R^2)
     let sourceColor := fun ij i => (⌊((rat ij i).den:ℝ)/(θ*((Q:ℝ)/2))⌋,
       ⌊((rat ij i).num:ℝ)/(θ*(lambda*(Q:ℝ)/2))⌋)
@@ -5162,23 +3530,7 @@ private theorem eventually_physicalModelPhase_actual_fourier_original_pair_mass_
     2 ≤ (N:ℝ) →
     (∀ ij∈P, ∀ i, x ij i-H∈Ioo (1/2:ℝ) (W i-1/2)) →
     (∀ ij∈P, ∀ i, x ij i+H∈Ioo (1/2:ℝ) (W i-1/2)) →
-    (∀ ij∈P, |(anchor ij:ℝ)-(rat ij 0:ℝ)| ≤ ε) →
-    (∀ ij∈P, 256*((anchor ij).den:ℝ) ≤ (Q:ℝ)/3) →
-    (∀ ij∈P, 256 ≤ (2*ε)*((Q:ℝ)/3)*(anchor ij).den) →
-    let C₂ := modelPhaseJetCoefficient σ 2+δ
-    let C₃ := modelPhaseJetCoefficient σ 3+δ
-    let Ct := C₂/2+5*C₃/12
-    let Cc := C₂/κ+C₃/(2*κ)
-    let Δ := (37*B/2+16*B*Cc+2*Ct+2*Cc)*(Q:ℝ)/(N:ℝ)
-    let Ccurv := (4/κ)*(B+2*quarticReciprocalConstant σ δ)
-    let D := Δ+quarticNonlinearResidualConstant σ δ*(2*(Q:ℝ))/(N:ℝ)
-    let Kres := 4*(37*B/2+16*B*Cc+2*Ct+2*Cc+
-      2*quarticNonlinearResidualConstant σ δ)/κ
-    let Esize := κ/(16*(Cphys+2))
-    let Dbase := 37*B/2+16*B*Cc+2*Ct+2*Cc+2*quarticNonlinearResidualConstant σ δ
-    let Tbase := (2/κ)*(B+2*quarticReciprocalConstant σ δ)
-    2*3840*128^2*105*(Dbase+64*Tbase*Esize^2) ≤ Bselect*Esize →
-    D ≤ 1/2 → Δ < 1/2 → 61*Ccurv*Cphys ≤ Bcut →
+    sig_13b_2 σ Bselect P Q N rat anchor δ Bcut ε κ Cphys B fun Kres =>
     let Lunit := 2*κ/Cphys
     let Gamma := Cphys/κ
     let Cthird := Gamma*(32*Kres+9*quarticReciprocalConstant σ δ)
@@ -5189,7 +3541,7 @@ private theorem eventually_physicalModelPhase_actual_fourier_original_pair_mass_
     let Ctail := 4*Cpack/Lunit^2+Cgap
     (P.card:ℝ) ≤
       (60*588*(Uband/lambda)^2*Uband^2*(R^8/(N:ℝ)^4)*
-        (Cmain/V^((5:ℝ)/3)+Ctail/((Uref:ℝ)*V)))*T^εloss := by
+        (Cmain/V^((5:ℝ)/3)+Ctail/((Uref:ℝ)*V)))*T^εloss))))))) := by
   filter_upwards [nativeHuxleyReference_eventually_physical_reference_chart_budgets hσ hJref hεloss,
     eventually_physical_reference_chart_budgets_window hσ hJref hεloss] with T hbudgets hbudgetsWindow
   intro Uref Refs Gaps Bselect P Mat gap Q K₀ _ N za zb AlenA AlenB Za Zb
@@ -5253,54 +3605,21 @@ private theorem eventually_model_global_large_entry_source_mass_raw
     let xlocal := fun ij i => x ij i-(A i:ℝ)
     (∀ ij∈P, base ≤ za ij.1.1-(A 0:ℝ)) →
     (∀ ij∈P, gap ij∈Gaps) →
-    (∀ ij∈P, N ≤ AlenA ij.1.1 ∧ AlenA ij.1.1 ≤ 3*N ∧
-      round (za ij.1.1)+(AlenA ij.1.1:ℤ)=Za+(N:ℤ)*ij.1.1+2*(N:ℤ)) →
-    (∀ ij∈P, N ≤ AlenB ij.2.1 ∧ AlenB ij.2.1 ≤ 3*N ∧
-      round (zb ij.2.1)+(AlenB ij.2.1:ℤ)=Zb+(N:ℤ)*ij.2.1+2*(N:ℤ)) →
-    (δ ≤ min (modelPhaseThirdLower σ) 1) →
+    sig_13b_9 σ P N za zb AlenA AlenB Za Zb δ (
     (∀ i, Expdb.IsApproximateModelPhaseFunction (F i) σ 4 δ) →
-    (0 < T) →
-    (0 < M) →
-    (0 < (N:ℝ)) →
-    (1 ≤ R) →
-    (R ≤ M) →
-    (0 < Q) →
-    (T*(N:ℝ)*R^2=M^3) →
-    ((Q:ℝ)*(N:ℝ) ≤ (K₀:ℝ)*R^2) →
+    sig_13b_10 T Q K₀ N M R (
     (∀ i, M ≤ (A i:ℝ)) →
     (∀ i, (A i:ℝ)+W i ≤ 2*M) →
     (∀ ij∈P, ∀ i, xlocal ij i∈Ioo (1/2:ℝ) (W i-1/2)) →
     (∀ ij∈P, ∀ i, (rat ij i).den ≤ Q ∧ Q ≤ 2*(rat ij i).den) →
     (0 < lambda) →
     (0 ≤ Uband) →
-    (0 < θ) →
-    (θ ≤ 1/24) →
-    (∀ ij∈P, ∀ i, lambda ≤ |(rat ij i:ℝ)| ∧ |(rat ij i:ℝ)| ≤ Uband) →
-    (∀ ij∈P, ∀ i, ((rat ij i).den:ℤ) ∣ (rat ij i).num*vinv ij i-1) →
-    (∀ ab∈Gaps, (v ab)*(r ab)-(e ab)*(s ab)=1) →
-    (∀ ab∈Gaps, ((0:ℝ) < (r ab) ∧ ((e ab):ℝ)/(r ab)=ab.1) ∨
-      (((r ab):ℝ) < 0 ∧ ((e ab):ℝ)/(r ab)=ab.2)) →
-    (0 < Bcut) →
-    (∀ ab∈Gaps, (s ab) ≠ 0) →
-    (∀ ab∈Gaps, ((e ab):ℝ)/(r ab)∈Refs) →
-    (∀ ab∈Gaps, ((v ab):ℝ)/(s ab)∈Refs) →
-    (∀ a∈Refs, ∀ b∈Refs, a ≠ b → ((Uref:ℝ)/R^2)/4 < |a-b|) →
+    sig_13b_16 P rat vinv lambda Uband θ (
+    sig_13b_3 Uref Refs Gaps e r v s R Bcut (
     (∀ ij∈P, ∀ i, xlocal ij i-(56*(Uref:ℝ)/modelPhaseThirdLower σ)*(N:ℝ)∈Ioo (1/2:ℝ) (W i-1/2)) →
     (∀ ij∈P, ∀ i, xlocal ij i+(56*(Uref:ℝ)/modelPhaseThirdLower σ)*(N:ℝ)∈Ioo (1/2:ℝ) (W i-1/2)) →
-    (1 ≤ Uref) →
-    (2+168/modelPhaseThirdLower σ ≤ Bselect) →
-    (7*Bcut ≤ modelPhaseThirdLower σ*Bselect) →
-    (Bselect^2*(Uref:ℝ)^3*R^2 ≤ (N:ℝ)^2) →
-    (∀ ab∈Gaps, R^2 ≤ ((r ab):ℝ)^2*(Uref:ℝ)) →
-    (∀ ab∈Gaps, ab.2-ab.1 ≤ 7*(Uref:ℝ)/(2*R^2)) →
-    (R ≤ (Q:ℝ)) →
-    ((Uref:ℝ) ≤ ((N:ℝ)/(Q:ℝ))^((2:ℝ)/3)/Bselect) →
-    ((N:ℝ)^10 ≤ M^3*R^7) →
-    (∀ ij∈P, (rat ij 0:ℝ)∈Icc (gap ij).1 (gap ij).2) →
-    (∀ ij∈P, Mat ij 2 ≠ 0) →
-    (∀ ij∈P, 64*(modelPhaseJetCoefficient σ 3+δ)*M^2 ≤
-      |(Mat ij 2:ℝ)| *(modelPhaseThirdLower σ)^2*T) →
-    (∀ ij∈P, 8*Uband ≤ |(Mat ij 2:ℝ)| *lambda^2) →
+    sig_13b_5 σ Uref Gaps Bselect Q N r M R Bcut (
+    sig_13b_17 σ T P Mat gap rat δ M lambda Uband (
     (1 ≤ V) →
     (∀ ab∈Gaps, ab.1∈Refs ∧ ab.2∈Refs ∧ ab.1 < ab.2 ∧
       ∀ t∈Refs, ¬(ab.1 < t ∧ t < ab.2)) →
@@ -5352,23 +3671,7 @@ private theorem eventually_model_global_large_entry_source_mass_raw
     2 ≤ (N:ℝ) →
     (∀ ij∈P, ∀ i, xlocal ij i-H∈Ioo (1/2:ℝ) (W i-1/2)) →
     (∀ ij∈P, ∀ i, xlocal ij i+H∈Ioo (1/2:ℝ) (W i-1/2)) →
-    (∀ ij∈P, |(anchor ij:ℝ)-(rat ij 0:ℝ)| ≤ ε) →
-    (∀ ij∈P, 256*((anchor ij).den:ℝ) ≤ (Q:ℝ)/3) →
-    (∀ ij∈P, 256 ≤ (2*ε)*((Q:ℝ)/3)*(anchor ij).den) →
-    let C₂ := modelPhaseJetCoefficient σ 2+δ
-    let C₃ := modelPhaseJetCoefficient σ 3+δ
-    let Ct := C₂/2+5*C₃/12
-    let Cc := C₂/κ+C₃/(2*κ)
-    let Δ := (37*B/2+16*B*Cc+2*Ct+2*Cc)*(Q:ℝ)/(N:ℝ)
-    let Ccurv := (4/κ)*(B+2*quarticReciprocalConstant σ δ)
-    let D := Δ+quarticNonlinearResidualConstant σ δ*(2*(Q:ℝ))/(N:ℝ)
-    let Kres := 4*(37*B/2+16*B*Cc+2*Ct+2*Cc+
-      2*quarticNonlinearResidualConstant σ δ)/κ
-    let Esize := κ/(16*(Cphys+2))
-    let Dbase := 37*B/2+16*B*Cc+2*Ct+2*Cc+2*quarticNonlinearResidualConstant σ δ
-    let Tbase := (2/κ)*(B+2*quarticReciprocalConstant σ δ)
-    2*3840*128^2*105*(Dbase+64*Tbase*Esize^2) ≤ Bselect*Esize →
-    D ≤ 1/2 → Δ < 1/2 → 61*Ccurv*Cphys ≤ Bcut →
+    sig_13b_2 σ Bselect P Q N rat anchor δ Bcut ε κ Cphys B fun Kres =>
     let Lunit := 2*κ/Cphys
     let Gamma := Cphys/κ
     let Cthird := Gamma*(32*Kres+9*quarticReciprocalConstant σ δ)
@@ -5379,7 +3682,7 @@ private theorem eventually_model_global_large_entry_source_mass_raw
     let Ctail := 4*Cpack/Lunit^2+Cgap
     (P.card:ℝ) ≤
       (60*588*(Uband/lambda)^2*Uband^2*(R^8/(N:ℝ)^4)*
-        (Cmain/V^((5:ℝ)/3)+Ctail/((Uref:ℝ)*V)))*T^εloss := by
+        (Cmain/V^((5:ℝ)/3)+Ctail/((Uref:ℝ)*V)))*T^εloss)))))) := by
   filter_upwards [eventually_physicalModelPhase_actual_fourier_original_pair_mass_raw hσ hJref hεloss]
     with T hmass
   intro F Uref Refs Gaps Bselect P Mat gap Q K₀ _ N za zb AlenA AlenB Za Zb
@@ -5769,54 +4072,21 @@ private theorem eventually_model_global_large_entry_source_mass_clamped
     let xlocal := fun ij i => x ij i-(A i:ℝ)
     (∀ ij∈P, base ≤ za ij.1.1-(A 0:ℝ)) →
     (∀ ij∈P, gap ij∈Gaps) →
-    (∀ ij∈P, N ≤ AlenA ij.1.1 ∧ AlenA ij.1.1 ≤ 3*N ∧
-      round (za ij.1.1)+(AlenA ij.1.1:ℤ)=Za+(N:ℤ)*ij.1.1+2*(N:ℤ)) →
-    (∀ ij∈P, N ≤ AlenB ij.2.1 ∧ AlenB ij.2.1 ≤ 3*N ∧
-      round (zb ij.2.1)+(AlenB ij.2.1:ℤ)=Zb+(N:ℤ)*ij.2.1+2*(N:ℤ)) →
-    (δ ≤ min (modelPhaseThirdLower σ) 1) →
+    sig_13b_9 σ P N za zb AlenA AlenB Za Zb δ (
     (∀ i, Expdb.IsApproximateModelPhaseFunction (F i) σ 4 δ) →
-    (0 < T) →
-    (0 < M) →
-    (0 < (N:ℝ)) →
-    (1 ≤ R) →
-    (R ≤ M) →
-    (0 < Q) →
-    (T*(N:ℝ)*R^2=M^3) →
-    ((Q:ℝ)*(N:ℝ) ≤ (K₀:ℝ)*R^2) →
+    sig_13b_10 T Q K₀ N M R (
     (∀ i, M ≤ (A i:ℝ)) →
     (∀ i, (A i:ℝ)+W i ≤ 2*M) →
     (∀ ij∈P, ∀ i, xlocal ij i∈Ioo (1/2:ℝ) (W i-1/2)) →
     (∀ ij∈P, ∀ i, (rat ij i).den ≤ Q ∧ Q ≤ 2*(rat ij i).den) →
     (0 < lambda) →
     (0 < Uband) → (Uband ≤ 1) →
-    (0 < θ) →
-    (θ ≤ 1/24) →
-    (∀ ij∈P, ∀ i, lambda ≤ |(rat ij i:ℝ)| ∧ |(rat ij i:ℝ)| ≤ Uband) →
-    (∀ ij∈P, ∀ i, ((rat ij i).den:ℤ) ∣ (rat ij i).num*vinv ij i-1) →
-    (∀ ab∈Gaps, (v ab)*(r ab)-(e ab)*(s ab)=1) →
-    (∀ ab∈Gaps, ((0:ℝ) < (r ab) ∧ ((e ab):ℝ)/(r ab)=ab.1) ∨
-      (((r ab):ℝ) < 0 ∧ ((e ab):ℝ)/(r ab)=ab.2)) →
-    (0 < Bcut) →
-    (∀ ab∈Gaps, (s ab) ≠ 0) →
-    (∀ ab∈Gaps, ((e ab):ℝ)/(r ab)∈Refs) →
-    (∀ ab∈Gaps, ((v ab):ℝ)/(s ab)∈Refs) →
-    (∀ a∈Refs, ∀ b∈Refs, a ≠ b → ((Uref:ℝ)/R^2)/4 < |a-b|) →
+    sig_13b_16 P rat vinv lambda Uband θ (
+    sig_13b_3 Uref Refs Gaps e r v s R Bcut (
     (∀ ij∈P, ∀ i, xlocal ij i-(56*(Uref:ℝ)/modelPhaseThirdLower σ)*(N:ℝ)∈Ioo (1/2:ℝ) (W i-1/2)) →
     (∀ ij∈P, ∀ i, xlocal ij i+(56*(Uref:ℝ)/modelPhaseThirdLower σ)*(N:ℝ)∈Ioo (1/2:ℝ) (W i-1/2)) →
-    (1 ≤ Uref) →
-    (2+168/modelPhaseThirdLower σ ≤ Bselect) →
-    (7*Bcut ≤ modelPhaseThirdLower σ*Bselect) →
-    (Bselect^2*(Uref:ℝ)^3*R^2 ≤ (N:ℝ)^2) →
-    (∀ ab∈Gaps, R^2 ≤ ((r ab):ℝ)^2*(Uref:ℝ)) →
-    (∀ ab∈Gaps, ab.2-ab.1 ≤ 7*(Uref:ℝ)/(2*R^2)) →
-    (R ≤ (Q:ℝ)) →
-    ((Uref:ℝ) ≤ ((N:ℝ)/(Q:ℝ))^((2:ℝ)/3)/Bselect) →
-    ((N:ℝ)^10 ≤ M^3*R^7) →
-    (∀ ij∈P, (rat ij 0:ℝ)∈Icc (gap ij).1 (gap ij).2) →
-    (∀ ij∈P, Mat ij 2 ≠ 0) →
-    (∀ ij∈P, 64*(modelPhaseJetCoefficient σ 3+δ)*M^2 ≤
-      |(Mat ij 2:ℝ)| *(modelPhaseThirdLower σ)^2*T) →
-    (∀ ij∈P, 8*Uband ≤ |(Mat ij 2:ℝ)| *lambda^2) →
+    sig_13b_5 σ Uref Gaps Bselect Q N r M R Bcut (
+    sig_13b_17 σ T P Mat gap rat δ M lambda Uband (
     (∀ ab∈Gaps, ab.1∈Refs ∧ ab.2∈Refs ∧ ab.1 < ab.2 ∧
       ∀ t∈Refs, ¬(ab.1 < t ∧ t < ab.2)) →
     (Q:ℝ) ≤ (N:ℝ) →
@@ -5867,23 +4137,7 @@ private theorem eventually_model_global_large_entry_source_mass_clamped
     2 ≤ (N:ℝ) →
     (∀ ij∈P, ∀ i, xlocal ij i-H∈Ioo (1/2:ℝ) (W i-1/2)) →
     (∀ ij∈P, ∀ i, xlocal ij i+H∈Ioo (1/2:ℝ) (W i-1/2)) →
-    (∀ ij∈P, |(anchor ij:ℝ)-(rat ij 0:ℝ)| ≤ ε) →
-    (∀ ij∈P, 256*((anchor ij).den:ℝ) ≤ (Q:ℝ)/3) →
-    (∀ ij∈P, 256 ≤ (2*ε)*((Q:ℝ)/3)*(anchor ij).den) →
-    let C₂ := modelPhaseJetCoefficient σ 2+δ
-    let C₃ := modelPhaseJetCoefficient σ 3+δ
-    let Ct := C₂/2+5*C₃/12
-    let Cc := C₂/κ+C₃/(2*κ)
-    let Δ := (37*B/2+16*B*Cc+2*Ct+2*Cc)*(Q:ℝ)/(N:ℝ)
-    let Ccurv := (4/κ)*(B+2*quarticReciprocalConstant σ δ)
-    let D := Δ+quarticNonlinearResidualConstant σ δ*(2*(Q:ℝ))/(N:ℝ)
-    let Kres := 4*(37*B/2+16*B*Cc+2*Ct+2*Cc+
-      2*quarticNonlinearResidualConstant σ δ)/κ
-    let Esize := κ/(16*(Cphys+2))
-    let Dbase := 37*B/2+16*B*Cc+2*Ct+2*Cc+2*quarticNonlinearResidualConstant σ δ
-    let Tbase := (2/κ)*(B+2*quarticReciprocalConstant σ δ)
-    2*3840*128^2*105*(Dbase+64*Tbase*Esize^2) ≤ Bselect*Esize →
-    D ≤ 1/2 → Δ < 1/2 → 61*Ccurv*Cphys ≤ Bcut →
+    sig_13b_2 σ Bselect P Q N rat anchor δ Bcut ε κ Cphys B fun Kres =>
     let Lunit := 2*κ/Cphys
     let Gamma := Cphys/κ
     let Cthird := Gamma*(32*Kres+9*quarticReciprocalConstant σ δ)
@@ -5894,7 +4148,7 @@ private theorem eventually_model_global_large_entry_source_mass_clamped
     let Ctail := 4*Cpack/Lunit^2+Cgap
     V*(P.card:ℝ) ≤
       (60*588*(Uband/lambda)^2*Uband^2*(R^8/(N:ℝ)^4)*
-        (Cmain*((Q:ℝ)/(Uband*(N:ℝ)))^((2:ℝ)/3)+Ctail/(Uref:ℝ)))*T^εloss := by
+        (Cmain*((Q:ℝ)/(Uband*(N:ℝ)))^((2:ℝ)/3)+Ctail/(Uref:ℝ)))*T^εloss)))))) := by
   filter_upwards [eventually_model_global_large_entry_source_mass_raw hσ hJref hεloss]
     with T hraw
   intro F Uref Refs Gaps Bselect P Mat gap Q K₀ inst N za zb AlenA AlenB Za Zb
@@ -5962,14 +4216,7 @@ private theorem eventually_model_tagged_large_entry_source_mass_clamped
       round (zb ij.2.1.2)+(AlenB ij.2.1.2:ℤ)=Zb+(N:ℤ)*ij.2.1.2+2*(N:ℤ)) →
     (δ ≤ min (modelPhaseThirdLower σ) 1) →
     (∀ i, Expdb.IsApproximateModelPhaseFunction (F i) σ 4 δ) →
-    (0 < T) →
-    (0 < M) →
-    (0 < (N:ℝ)) →
-    (1 ≤ R) →
-    (R ≤ M) →
-    (0 < Q) →
-    (T*(N:ℝ)*R^2=M^3) →
-    ((Q:ℝ)*(N:ℝ) ≤ (K₀:ℝ)*R^2) →
+    sig_13b_10 T Q K₀ N M R (
     (∀ i, M ≤ (A i:ℝ)) →
     (∀ i, (A i:ℝ)+W i ≤ 2*M) →
     (∀ ij∈P, ∀ i, xlocal ij i∈Ioo (1/2:ℝ) (W i-1/2)) →
@@ -5980,40 +4227,16 @@ private theorem eventually_model_tagged_large_entry_source_mass_clamped
     (θ ≤ 1/24) →
     (∀ ij∈P, ∀ i, lambda ≤ |(rat ij i:ℝ)| ∧ |(rat ij i:ℝ)| ≤ Uband) →
     (∀ ij∈P, ∀ i, ((rat ij i).den:ℤ) ∣ (rat ij i).num*vinv ij i-1) →
-    (∀ ab∈Gaps, (v ab)*(r ab)-(e ab)*(s ab)=1) →
-    (∀ ab∈Gaps, ((0:ℝ) < (r ab) ∧ ((e ab):ℝ)/(r ab)=ab.1) ∨
-      (((r ab):ℝ) < 0 ∧ ((e ab):ℝ)/(r ab)=ab.2)) →
-    (0 < Bcut) →
-    (∀ ab∈Gaps, (s ab) ≠ 0) →
-    (∀ ab∈Gaps, ((e ab):ℝ)/(r ab)∈Refs) →
-    (∀ ab∈Gaps, ((v ab):ℝ)/(s ab)∈Refs) →
-    (∀ a∈Refs, ∀ b∈Refs, a ≠ b → ((Uref:ℝ)/R^2)/4 < |a-b|) →
+    sig_13b_3 Uref Refs Gaps e r v s R Bcut (
     (∀ ij∈P, ∀ i, xlocal ij i-(56*(Uref:ℝ)/modelPhaseThirdLower σ)*(N:ℝ)∈Ioo (1/2:ℝ) (W i-1/2)) →
     (∀ ij∈P, ∀ i, xlocal ij i+(56*(Uref:ℝ)/modelPhaseThirdLower σ)*(N:ℝ)∈Ioo (1/2:ℝ) (W i-1/2)) →
-    (1 ≤ Uref) →
-    (2+168/modelPhaseThirdLower σ ≤ Bselect) →
-    (7*Bcut ≤ modelPhaseThirdLower σ*Bselect) →
-    (Bselect^2*(Uref:ℝ)^3*R^2 ≤ (N:ℝ)^2) →
-    (∀ ab∈Gaps, R^2 ≤ ((r ab):ℝ)^2*(Uref:ℝ)) →
-    (∀ ab∈Gaps, ab.2-ab.1 ≤ 7*(Uref:ℝ)/(2*R^2)) →
-    (R ≤ (Q:ℝ)) →
-    ((Uref:ℝ) ≤ ((N:ℝ)/(Q:ℝ))^((2:ℝ)/3)/Bselect) →
-    ((N:ℝ)^10 ≤ M^3*R^7) →
+    sig_13b_5 σ Uref Gaps Bselect Q N r M R Bcut (
     (∀ ij∈P, (rat ij 0:ℝ)∈Icc (gap ij).1 (gap ij).2) →
     (∀ ij∈P, Mat ij 2 ≠ 0) →
     (∀ ij∈P, 64*(modelPhaseJetCoefficient σ 3+δ)*M^2 ≤
       |(Mat ij 2:ℝ)| *(modelPhaseThirdLower σ)^2*T) →
     (∀ ij∈P, 8*Uband ≤ |(Mat ij 2:ℝ)| *lambda^2) →
-    (∀ ab∈Gaps, ab.1∈Refs ∧ ab.2∈Refs ∧ ab.1 < ab.2 ∧
-      ∀ t∈Refs, ¬(ab.1 < t ∧ t < ab.2)) →
-    (Q:ℝ) ≤ (N:ℝ) →
-    ((N:ℝ)^2 ≤ M ∨ (1 ≤ M ∧ (N:ℝ) ≤ T ∧ R^2 ≤ T)) → (Uref:ℝ) ≤ R^2 →
-    (∀ ab∈Gaps, |((r ab):ℝ)| ≤ 4*R^2/(Uref:ℝ)) →
-    (∀ ab∈Gaps, |((s ab):ℝ)| ≤ 4*R^2/(Uref:ℝ)) →
-    (∀ ab∈Gaps, |((e ab):ℝ)| ≤
-      (3*Jref*T/(2*σ*M^2)+1)*(4*R^2/(Uref:ℝ))) →
-    (∀ ab∈Gaps, |((v ab):ℝ)| ≤
-      (3*Jref*T/(2*σ*M^2)+1)*(4*R^2/(Uref:ℝ))) →
+    sig_13b_11 σ Jref T Uref Refs Gaps Q N e r v s M R (
     let ε := modelPhaseThirdLower σ/(16*(σ*(σ+1)+1+2)*R^2)
     let sourceColor := fun ij i => (⌊((rat ij i).den:ℝ)/(θ*((Q:ℝ)/2))⌋,
       ⌊((rat ij i).num:ℝ)/(θ*(lambda*(Q:ℝ)/2))⌋)
@@ -6081,7 +4304,7 @@ private theorem eventually_model_tagged_large_entry_source_mass_clamped
     let Ctail := 4*Cpack/Lunit^2+Cgap
     V*(P.card:ℝ) ≤
       (60*588*(Uband/lambda)^2*Uband^2*(R^8/(N:ℝ)^4)*
-        (Cmain*((Q:ℝ)/(Uband*(N:ℝ)))^((2:ℝ)/3)+Ctail/(Uref:ℝ)))*T^εloss := by
+        (Cmain*((Q:ℝ)/(Uband*(N:ℝ)))^((2:ℝ)/3)+Ctail/(Uref:ℝ)))*T^εloss)))) := by
   classical
   filter_upwards [eventually_model_global_large_entry_source_mass_clamped hσ hJref hεloss]
     with T hraw

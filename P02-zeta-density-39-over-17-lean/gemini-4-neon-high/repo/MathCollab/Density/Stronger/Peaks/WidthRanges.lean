@@ -65,6 +65,95 @@ theorem pointValueWidth_count_identity {P K L V H : ℝ}
       K*(16*P)^2*(H*L^4/V^6) + (16*P)^6*(H^2*L^6/V^12) := by
   field_simp
 
+theorem exists_pointValue_card_le_source_range_general {a g b : ℝ}
+    {δ κ ν : ℝ} (hδ : 0 < δ) (hδUpper : δ ≤ 1/4) (hκ : 0 < κ)
+    (hWithWidth : ∃ P C D H₀ : ℝ, 0 < P ∧ 0 < C ∧ 0 < D ∧ 40000 ≤ H₀ ∧
+      ∀ (H G V : ℝ) (W : Finset ℝ),
+        H₀ ≤ H → 0 < G → G ≤ H → 0 < V →
+        2*(Real.log (3*H))^2 ≤ G →
+        (∀ t : ℝ, H ≤ t → t ≤ 2*H →
+          t^δ ≤ G ∧ G ≤ t^(1/2-δ) ∧ t^(1/4+κ) ≤ G) →
+        2*P*Real.log (3*H) ≤ V^2 →
+        C*G*Real.log (3*H) ≤ V^2/(16*P*Real.log (3*H)) →
+        oneSeparated W →
+        (∀ t ∈ W, H ≤ t ∧ t ≤ 2*H) →
+        (∀ t ∈ W, V ≤ zetaMomentCriticalNorm t) →
+        (W.card:ℝ) ≤ D*H^ν*
+          (H/(G*(V^2/(16*P*Real.log (3*H)))^2) +
+            H^a/(G^g*(V^2/(16*P*Real.log (3*H)))^b))) :
+    ∃ K D H₀ : ℝ, 0 < K ∧ 0 < D ∧ 40000 ≤ H₀ ∧
+      ∀ (H V : ℝ) (W : Finset ℝ),
+        H₀ ≤ H → 0 < V →
+        K*(Real.log (3*H))^2*(2*H)^(1/4+κ) ≤ V^2 →
+        V^2 ≤ K*(Real.log (3*H))^2*H^(1/2-δ) →
+        oneSeparated W →
+        (∀ t ∈ W, H ≤ t ∧ t ≤ 2*H) →
+        (∀ t ∈ W, V ≤ zetaMomentCriticalNorm t) →
+        (W.card:ℝ) ≤ D*H^ν*
+          (H*(Real.log (3*H))^4/V^6 + H^a*(Real.log (3*H))^(2*g+b)/V^(2*g+2*b)) := by
+  obtain ⟨P,C,D,B,hP,hC,hD,hB,hcount⟩ := hWithWidth
+  let K : ℝ := 16*P*C+1
+  have hK : 0 < K := by dsimp only [K]; positivity
+  have hKsize : 16*P*C ≤ K := by dsimp only [K]; linarith
+  have hq : 0 < (1/4:ℝ)+κ := by linarith
+  obtain ⟨B₁,hB₁⟩ := eventually_atTop.mp (eventually_pointValue_log_scales (P := P) hK hq)
+  let D₁ : ℝ := D*(K*(16*P)^2+K^g*(16*P)^b)
+  refine ⟨K,D₁,max B B₁,hK,by dsimp only [D₁]; positivity,le_max_of_le_left hB,?_⟩
+  intro H V W hH hV hLower hUpper hsep hrange hlarge
+  obtain ⟨hH20,hL1,hPL,hlogFit⟩ := hB₁ H ((le_max_right _ _).trans hH)
+  have hH0 : 0 < H := by linarith
+  have hH1 : 1 ≤ H := by linarith
+  let L : ℝ := Real.log (3*H)
+  let G : ℝ := V^2/(K*L^2)
+  have hL : 0 < L := by dsimp only [L]; linarith
+  have hDen : 0 < K*L^2 := by positivity
+  have hG : 0 < G := by dsimp only [G]; positivity
+  have hGlo : (2*H)^(1/4+κ) ≤ G := (le_div_iff₀ hDen).mpr (by simpa only [L,mul_comm] using hLower)
+  have hGhi : G ≤ H^(1/2-δ) := (div_le_iff₀ hDen).mpr (by simpa only [L,mul_comm] using hUpper)
+  have hGH : G ≤ H := hGhi.trans ((Real.rpow_le_rpow_of_exponent_le hH1 (by linarith)).trans_eq (Real.rpow_one H))
+  have hfit : 2*(Real.log (3*H))^2 ≤ G :=
+    hlogFit.trans ((Real.rpow_le_rpow hH0.le (by linarith) hq.le).trans hGlo)
+  have hwidth : ∀ t : ℝ, H ≤ t → t ≤ 2*H → t^δ ≤ G ∧ G ≤ t^(1/2-δ) ∧ t^(1/4+κ) ≤ G := by
+    intro t htlo hthi
+    have ht0 : 0 ≤ t := hH0.le.trans htlo
+    exact ⟨((Real.rpow_le_rpow ht0 hthi hδ.le).trans
+      (Real.rpow_le_rpow_of_exponent_le (by linarith) (by linarith))).trans hGlo,
+      hGhi.trans (Real.rpow_le_rpow hH0.le htlo (by linarith)),
+      (Real.rpow_le_rpow ht0 hthi hq.le).trans hGlo⟩
+  have hLowerSimple : K*L^2 ≤ V^2 := by
+    have := mul_le_mul_of_nonneg_left (Real.one_le_rpow (by linarith : (1:ℝ) ≤ 2*H) hq.le) hDen.le
+    have hLower' : K*L^2*(2*H)^(1/4+κ) ≤ V^2 := hLower
+    nlinarith
+  have hVsize : 2*P*Real.log (3*H) ≤ V^2 := by
+    have hm := mul_le_mul_of_nonneg_right hPL hL.le
+    change 2*P*L ≤ V^2; change 2*P*L ≤ K*L*L at hm; nlinarith
+  have hc := hcount H G V W ((le_max_left _ _).trans hH) hG hGH hV hfit hwidth hVsize
+    (pointValueWidth_error_absorption hP hK hL hKsize) hsep hrange hlarge
+  change (W.card:ℝ) ≤ D*H^ν*(H/(G*(V^2/(16*P*L))^2)+H^a/(G^g*(V^2/(16*P*L))^b)) at hc
+  have he1 : H/(G*(V^2/(16*P*L))^2) = K*(16*P)^2*H*L^4/V^6 := by dsimp only [G]; field_simp
+  have he2 : H^a/(G^g*(V^2/(16*P*L))^b) = K^g*(16*P)^b*H^a*L^(2*g+b)/V^(2*g+2*b) := by
+    dsimp only [G]
+    rw [Real.div_rpow (sq_nonneg V) (by positivity), Real.div_rpow (sq_nonneg V) (by positivity),
+      Real.mul_rpow hK.le (sq_nonneg L), Real.mul_rpow (by positivity : 0 ≤ 16*P) hL.le,
+      show (L^2)^g = L^(2*g) by rw [← Real.rpow_natCast, ← Real.rpow_mul hL.le]; norm_num,
+      show (V^2)^g = V^(2*g) by rw [← Real.rpow_natCast, ← Real.rpow_mul hV.le]; norm_num,
+      show (V^2)^b = V^(2*b) by rw [← Real.rpow_natCast, ← Real.rpow_mul hV.le]; norm_num,
+      Real.rpow_add hL, Real.rpow_add hV]
+    have : K^g ≠ 0 := (Real.rpow_pos_of_pos hK _).ne'
+    have : L^(2*g) ≠ 0 := (Real.rpow_pos_of_pos hL _).ne'
+    have : L^b ≠ 0 := (Real.rpow_pos_of_pos hL _).ne'
+    have : (16*P)^b ≠ 0 := (Real.rpow_pos_of_pos (by positivity) _).ne'
+    field_simp
+  rw [he1,he2] at hc
+  calc
+    (W.card:ℝ) ≤ D*H^ν*(K*(16*P)^2*(H*L^4/V^6)+K^g*(16*P)^b*(H^a*L^(2*g+b)/V^(2*g+2*b))) := by
+      convert hc using 1; ring
+    _ ≤ D*H^ν*((K*(16*P)^2+K^g*(16*P)^b)*(H*L^4/V^6+H^a*L^(2*g+b)/V^(2*g+2*b))) :=
+      mul_le_mul_of_nonneg_left (by
+        nlinarith [mul_nonneg (show 0 ≤ K*(16*P)^2 by positivity) (show 0 ≤ H^a*L^(2*g+b)/V^(2*g+2*b) by positivity),
+          mul_nonneg (show 0 ≤ K^g*(16*P)^b by positivity) (show 0 ≤ H*L^4/V^6 by positivity)]) (by positivity)
+    _ = D₁*H^ν*(H*(Real.log (3*H))^4/V^6+H^a*(Real.log (3*H))^(2*g+b)/V^(2*g+2*b)) := by dsimp only [D₁,L]; ring
+
 theorem exists_pointValue_card_le_source_range
     (hPointMean : PointMeanInput) (hPacket : LocalMeanPacketInput)
     {δ κ ν : ℝ} (hδ : 0 < δ) (hδUpper : δ ≤ 1/4)
@@ -79,85 +168,13 @@ theorem exists_pointValue_card_le_source_range
         (∀ t ∈ W, V ≤ zetaMomentCriticalNorm t) →
         (W.card:ℝ) ≤ D*H^ν*
           (H*(Real.log (3*H))^4/V^6 + H^2*(Real.log (3*H))^6/V^12) := by
-  obtain ⟨P,C,D,B,hP,hC,hD,hB,hcount⟩ :=
-    (exists_pointValue_card_le_with_width hPointMean hPacket) hδ hκ hν
-  let K : ℝ := 16*P*C+1
-  have hK : 0 < K := by dsimp only [K]; positivity
-  have hKsize : 16*P*C ≤ K := by dsimp only [K]; linarith
-  have hq : 0 < (1/4:ℝ)+κ := by linarith
-  obtain ⟨B₁,hB₁⟩ := eventually_atTop.mp
-    (eventually_pointValue_log_scales (P := P) hK hq)
-  let D₁ : ℝ := D*(K*(16*P)^2+(16*P)^6)
-  have hD₁ : 0 < D₁ := by dsimp only [D₁]; positivity
-  refine ⟨K,D₁,max B B₁,hK,hD₁,le_max_of_le_left hB,?_⟩
-  intro H V W hH hV hLower hUpper hsep hrange hlarge
-  have hHB : B ≤ H := (le_max_left _ _).trans hH
-  obtain ⟨hH20,hL1,hPL,hlogFit⟩ := hB₁ H ((le_max_right _ _).trans hH)
-  have hH0 : 0 < H := by linarith
-  have hH1 : 1 ≤ H := by linarith
-  let L : ℝ := Real.log (3*H)
-  let G : ℝ := V^2/(K*L^2)
-  have hL : 0 < L := by dsimp only [L]; linarith
-  have hDen : 0 < K*L^2 := by positivity
-  have hG : 0 < G := by dsimp only [G]; positivity
-  have hGlo : (2*H)^(1/4+κ) ≤ G := by
-    dsimp only [G]
-    exact (le_div_iff₀ hDen).mpr (by simpa only [L,mul_comm] using hLower)
-  have hGhi : G ≤ H^(1/2-δ) := by
-    dsimp only [G]
-    exact (div_le_iff₀ hDen).mpr (by simpa only [L,mul_comm] using hUpper)
-  have hGH : G ≤ H := by
-    calc
-      G ≤ H^(1/2-δ) := hGhi
-      _ ≤ H^(1:ℝ) := Real.rpow_le_rpow_of_exponent_le hH1 (by linarith)
-      _ = H := Real.rpow_one H
-  have hfit : 2*(Real.log (3*H))^2 ≤ G :=
-    hlogFit.trans ((Real.rpow_le_rpow hH0.le (by linarith) hq.le).trans hGlo)
-  have hwidth : ∀ t : ℝ, H ≤ t → t ≤ 2*H →
-      t^δ ≤ G ∧ G ≤ t^(1/2-δ) ∧ t^(1/4+κ) ≤ G := by
-    intro t htlo hthi
-    have ht0 : 0 ≤ t := hH0.le.trans htlo
-    refine ⟨?_,?_,?_⟩
-    · calc
-        t^δ ≤ (2*H)^δ := Real.rpow_le_rpow ht0 hthi hδ.le
-        _ ≤ (2*H)^(1/4+κ) :=
-          Real.rpow_le_rpow_of_exponent_le (by linarith) (by linarith)
-        _ ≤ G := hGlo
-    · exact hGhi.trans (Real.rpow_le_rpow hH0.le htlo (by linarith))
-    · exact (Real.rpow_le_rpow ht0 hthi hq.le).trans hGlo
-  have hOnePow : 1 ≤ (2*H)^(1/4+κ) :=
-    Real.one_le_rpow (by linarith) hq.le
-  have hLowerSimple : K*L^2 ≤ V^2 := by
-    have hm := mul_le_mul_of_nonneg_left hOnePow hDen.le
-    have hLower' : K*L^2*(2*H)^(1/4+κ) ≤ V^2 := hLower
-    nlinarith
-  have hVsize : 2*P*Real.log (3*H) ≤ V^2 := by
-    have hm := mul_le_mul_of_nonneg_right hPL hL.le
-    change 2*P*L ≤ V^2
-    change 2*P*L ≤ K*L*L at hm
-    nlinarith
-  have herr : C*G*Real.log (3*H) ≤ V^2/(16*P*Real.log (3*H)) :=
-    pointValueWidth_error_absorption hP hK hL hKsize
-  have hc := hcount H G V W hHB hG hGH hV hfit hwidth hVsize herr
-    hsep hrange hlarge
-  have he := pointValueWidth_count_identity (K := K) (H := H) hP hL hV
-  change H/(G*(V^2/(16*P*L))^2)+H^2/(V^2/(16*P*L))^6 = _ at he
-  change (W.card:ℝ) ≤ D*H^ν*(H/(G*(V^2/(16*P*L))^2)+H^2/(V^2/(16*P*L))^6) at hc
-  rw [he] at hc
-  have hx : 0 ≤ H*L^4/V^6 := by positivity
-  have hy : 0 ≤ H^2*L^6/V^12 := by positivity
-  have hkx : 0 ≤ K*(16*P)^2 := by positivity
-  have hky : 0 ≤ (16*P)^6 := by positivity
-  calc
-    (W.card:ℝ) ≤ D*H^ν*
-        (K*(16*P)^2*(H*L^4/V^6)+(16*P)^6*(H^2*L^6/V^12)) := hc
-    _ ≤ D*H^ν*((K*(16*P)^2+(16*P)^6)*
-        (H*L^4/V^6+H^2*L^6/V^12)) := by
-      apply mul_le_mul_of_nonneg_left _ (by positivity)
-      nlinarith [mul_nonneg hkx hy,mul_nonneg hky hx]
-    _ = D₁*H^ν*(H*(Real.log (3*H))^4/V^6+H^2*(Real.log (3*H))^6/V^12) := by
-      dsimp only [D₁,L]
-      ring
+  have h := exists_pointValue_card_le_source_range_general (a := 2) (g := 0) (b := 6) (ν := ν) hδ hδUpper hκ (by
+    simpa only [Real.rpow_zero, one_mul, show (2:ℝ) = ((2:ℕ):ℝ) by norm_num,
+      show (6:ℝ) = ((6:ℕ):ℝ) by norm_num, Real.rpow_natCast] using
+      exists_pointValue_card_le_with_width hPointMean hPacket hδ hκ hν)
+  simpa only [mul_zero, zero_add, show (2:ℝ) = ((2:ℕ):ℝ) by norm_num,
+    show (6:ℝ) = ((6:ℕ):ℝ) by norm_num, show ((2:ℕ):ℝ)*((6:ℕ):ℝ) = ((12:ℕ):ℝ) by norm_num,
+    Real.rpow_natCast] using h
 
 
 

@@ -11,10 +11,10 @@ namespace GuthMaynard.Improvement
 
 def radialKernel (a : ℝ → ℂ) (L : ℝ) (m : ℤ × (ℤ × ℤ)) (p : ℝ × ℝ) : ℂ :=
   ∫ r, radialAmplitude a p.1 p.2 r*phase (-L*((m.1:ℝ)*p.1+(m.2.1:ℝ)*p.2+(m.2.2:ℝ))*r)
+def ratioFourierProductF (F : ℝ → ℂ) (p : ℝ × ℝ) : ℂ :=
+  F (-mellinFrequency p.1)*F (mellinFrequency p.1-mellinFrequency p.2)*F (mellinFrequency p.2)
 def ratioFourierProduct (μ : ℝ → ℝ) (p : ℝ × ℝ) : ℂ :=
-  𝓕 (fun t => (μ t:ℂ)) (-mellinFrequency p.1)*
-  𝓕 (fun t => (μ t:ℂ)) (mellinFrequency p.1-mellinFrequency p.2)*
-  𝓕 (fun t => (μ t:ℂ)) (mellinFrequency p.2)
+  ratioFourierProductF (𝓕 (fun t => (μ t:ℂ))) p
 def radialDiscard (a : ℝ → ℂ) (μ : ℝ → ℝ) (L H : ℝ) (m : ℤ × (ℤ × ℤ)) (p : ℝ × ℝ) : ℂ :=
   if H < |L*((m.1:ℝ)*p.1+(m.2.1:ℝ)*p.2+(m.2.2:ℝ))| then radialKernel a L m p*ratioFourierProduct μ p else 0
 
@@ -27,20 +27,27 @@ theorem radialKernel_measurable {a : ℝ → ℂ} (ha : Measurable a) (L : ℝ) 
     fun_prop
   exact hh.stronglyMeasurable.integral_prod_right'.measurable
 
-theorem ratioFourierProduct_measurable {μ : ℝ → ℝ} (hi : Integrable μ) : Measurable (ratioFourierProduct μ) := by
-  have hc : Continuous (𝓕 (fun t => (μ t:ℂ))) :=
-    VectorFourier.fourierIntegral_continuous Real.continuous_fourierChar (innerSL ℝ).continuous₂
-      (Complex.ofRealCLM.integrable_comp hi)
-  unfold ratioFourierProduct mellinFrequency
+theorem ratioFourierProductF_measurable {F : ℝ → ℂ} (hF : Continuous F) : Measurable (ratioFourierProductF F) := by
+  unfold ratioFourierProductF mellinFrequency
   fun_prop
 
-theorem ratioFourierProduct_bound {μ : ℝ → ℝ} (hm : Measurable μ) (h0 : ∀ t, 0 ≤ μ t)
-    (hi : Integrable μ) (p : ℝ × ℝ) : ‖ratioFourierProduct μ p‖ ≤ (∫ t, μ t)^3 := by
-  have hmass : 0 ≤ ∫ t, μ t := integral_nonneg h0
-  unfold ratioFourierProduct
+theorem ratioFourierProductF_bound {F : ℝ → ℂ} {M : ℝ} (hM : 0 ≤ M)
+    (hb : ∀ ξ, ‖F ξ‖ ≤ M) (p : ℝ × ℝ) : ‖ratioFourierProductF F p‖ ≤ M^3 := by
+  unfold ratioFourierProductF
   simp only [norm_mul]
-  calc
-    _ ≤ (∫ t, μ t)*(∫ t, μ t)*(∫ t, μ t) := by gcongr <;> exact time_fourier_norm_le_mass hm h0 hi _
+  calc _ ≤ M*M*M := by gcongr <;> exact hb _
     _ = _ := by ring
+
+theorem time_fourier_continuous {μ : ℝ → ℝ} (hi : Integrable μ) :
+    Continuous (𝓕 (fun t => (μ t:ℂ))) :=
+  VectorFourier.fourierIntegral_continuous Real.continuous_fourierChar (innerSL ℝ).continuous₂
+    (Complex.ofRealCLM.integrable_comp hi)
+
+theorem ratioFourierProduct_measurable {μ : ℝ → ℝ} (hi : Integrable μ) : Measurable (ratioFourierProduct μ) :=
+  ratioFourierProductF_measurable (time_fourier_continuous hi)
+
+theorem ratioFourierProduct_bound {μ : ℝ → ℝ} (hm : Measurable μ) (h0 : ∀ t, 0 ≤ μ t)
+    (hi : Integrable μ) (p : ℝ × ℝ) : ‖ratioFourierProduct μ p‖ ≤ (∫ t, μ t)^3 :=
+  ratioFourierProductF_bound (integral_nonneg h0) (time_fourier_norm_le_mass hm h0 hi) p
 
 end GuthMaynard.Improvement

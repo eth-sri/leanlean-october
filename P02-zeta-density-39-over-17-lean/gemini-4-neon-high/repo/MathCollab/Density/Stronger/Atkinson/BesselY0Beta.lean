@@ -25,7 +25,7 @@ theorem image_sin_Ioo_zero_halfPi :
   constructor
   · rintro ⟨x, hx, rfl⟩
     have hxIcc : x ∈ Set.Icc (-(Real.pi / 2)) (Real.pi / 2) := by
-      exact ⟨(neg_nonpos.mpr (by positivity : 0 ≤ Real.pi / 2)).trans hx.1.le,
+      exact ⟨(neg_nonpos.mpr (by positivity)).trans hx.1.le,
         hx.2.le⟩
     have hzero : (0 : ℝ) ∈ Set.Icc (-(Real.pi / 2)) (Real.pi / 2) := by
       constructor <;> linarith [Real.pi_pos]
@@ -53,11 +53,9 @@ theorem cos_mul_one_sub_sin_sq_cpow
     nlinarith [Real.sin_sq_add_cos_sq u]
   rw [htrig]
   have hcast : (((Real.cos u ^ 2 : ℝ) : ℂ)) =
-      (Real.cos u : ℂ) ^ (2 : ℕ) := by
-    push_cast
-    ring
+      (Real.cos u : ℂ) ^ (2 : ℕ) := by norm_num
   rw [hcast]
-  have hC : (Real.cos u : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hcos.ne'
+  have hC  := Complex.ofReal_ne_zero.mpr hcos.ne'
   rw [← Complex.cpow_nat_mul' (n := 2) (x := (Real.cos u : ℂ)) (by
       rw [Complex.arg_ofReal_of_nonneg hcos.le]
       norm_num
@@ -87,10 +85,10 @@ theorem integral_cos_cpow_neg_eq_beta (s : ℂ) :
     (fun x hx y hy hxy => by
       exact Real.strictMonoOn_sin.injOn
         (show x ∈ Set.Icc (-(Real.pi / 2)) (Real.pi / 2) by
-          exact ⟨(neg_nonpos.mpr (by positivity : 0 ≤ Real.pi / 2)).trans hx.1.le,
+          exact ⟨(neg_nonpos.mpr (by positivity)).trans hx.1.le,
             hx.2.le⟩)
         (show y ∈ Set.Icc (-(Real.pi / 2)) (Real.pi / 2) by
-          exact ⟨(neg_nonpos.mpr (by positivity : 0 ≤ Real.pi / 2)).trans hy.1.le,
+          exact ⟨(neg_nonpos.mpr (by positivity)).trans hy.1.le,
             hy.2.le⟩) hxy)
     (fun y : ℝ => (((1 - y ^ 2 : ℝ) : ℂ) ^ (-(s + 1) / 2)))
   rw [image_sin_Ioo_zero_halfPi] at h
@@ -116,10 +114,8 @@ theorem abs_two_mul_smul_sq_cpow_general
       2 * ((x : ℂ) ^ (-s) *
         (((1 - x ^ 2 : ℝ) : ℂ) ^ (s / 2 - 1))) := by
   rw [abs_of_pos (mul_pos (by norm_num) hx.1), Complex.real_smul]
-  have hxC : (x : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hx.1.ne'
-  have hcast : (((x ^ 2 : ℝ) : ℂ)) = (x : ℂ) ^ (2 : ℕ) := by
-    push_cast
-    ring
+  have hxC  := Complex.ofReal_ne_zero.mpr hx.1.ne'
+  have hcast : (((x ^ 2 : ℝ) : ℂ)) = (x : ℂ) ^ (2 : ℕ) := by norm_num
   rw [hcast]
   rw [← Complex.cpow_nat_mul' (n := 2) (x := (x : ℂ)) (by
       rw [Complex.arg_ofReal_of_nonneg hx.1.le]
@@ -172,12 +168,11 @@ theorem tanh_jacobian_beta_integrand
         ((Real.tanh t : ℂ) ^ (-s) *
           (((1 - Real.tanh t ^ 2 : ℝ) : ℂ) ^ (s / 2 - 1))) =
       (Real.sinh t : ℂ) ^ (-s) := by
-  have hcosh : 0 < Real.cosh t := Real.cosh_pos t
+  have hcosh  := Real.cosh_pos t
   have htanh : 0 < Real.tanh t := by
     rw [Real.tanh_eq_sinh_div_cosh]
     exact div_pos (Real.sinh_pos_iff.2 ht) hcosh
-  have hsinh : 0 < Real.sinh t := Real.sinh_pos_iff.2 ht
-  rw [abs_of_pos (by positivity : 0 < 1 / Real.cosh t ^ 2), Complex.real_smul]
+  rw [abs_of_pos (by positivity), Complex.real_smul]
   rw [one_sub_tanh_sq_eq_inv_cosh_sq]
   rw [show ((1 / Real.cosh t ^ 2 : ℝ) : ℂ) *
       ((Real.tanh t : ℂ) ^ (-s) *
@@ -234,13 +229,13 @@ theorem sinh_tail_jacobian
         ((Real.sinh u : ℂ) ^ (-s) /
           Real.sqrt (1 + Real.sinh u ^ 2)) =
       (Real.sinh u : ℂ) ^ (-s) := by
-  have hcosh : 0 < Real.cosh u := Real.cosh_pos u
+  have hcosh  := Real.cosh_pos u
   have hsqrt : Real.sqrt (1 + Real.sinh u ^ 2) = Real.cosh u := by
     rw [show 1 + Real.sinh u ^ 2 = Real.cosh u ^ 2 by
       nlinarith [Real.cosh_sq_sub_sinh_sq u], Real.sqrt_sq_eq_abs,
       abs_of_pos hcosh]
   rw [abs_of_pos hcosh, Complex.real_smul, hsqrt]
-  have hcoshC : (Real.cosh u : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hcosh.ne'
+  have hcoshC  := Complex.ofReal_ne_zero.mpr hcosh.ne'
   change (Real.cosh u : ℂ) *
       ((Real.sinh u : ℂ) ^ (-s) / (Real.cosh u : ℂ)) = _
   field_simp [hcoshC]

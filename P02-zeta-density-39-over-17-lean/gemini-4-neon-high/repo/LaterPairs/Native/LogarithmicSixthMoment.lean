@@ -196,6 +196,17 @@ private theorem norm_slice_iteratedFDeriv
 
                                                                     
                                                                                 
+abbrev sig_9bf_0 (Q : ℕ) (ι : Type) (S : Finset ι) (z : ι → ℂ) (s : ι → ℝ) (m : ι → ℤ) (A : ℝ) (δ : ℝ) (B : ℝ) (L : ℤ) (Goal : Prop) : Prop :=
+  δ ≠ 0 →
+  0 ≤ B →
+  |δ/A| ≤ 1/4 →
+  |δ^3/A^2| ≤ 1 →
+  (∀ i∈S, s i∈Icc (-1:ℝ) 1) →
+  (∀ i∈S, δ*s i=(m i:ℝ)-A) →
+  (∀ i∈S, L < m i ∧ m i ≤ L+Q) →
+  (∀ k : ℤ, (∑ i∈S.filter (fun i => m i=k), ‖z i‖) ≤ B) →
+  Goal
+
 theorem logRemainderCutoff_jet_bound (j : ℕ) :
     ∃ C : ℝ, 1≤C ∧ ∀ a∈Icc (-1:ℝ) 1, ∀ b∈Icc (-(1/4):ℝ) (1/4),
       ∀ s : ℝ, ‖iteratedDeriv j (logRemainderCutoff (a,b)) s‖≤C := by
@@ -2413,15 +2424,10 @@ theorem exists_logarithmic_short_cell_quadratic :
 theorem exists_logarithmic_short_cell_sixth {ε : ℝ} (hε : 0 < ε) :
     ∃ C > (0:ℝ), ∀ (Q : ℕ), 1 ≤ Q →
       ∀ (ι : Type) (S : Finset ι) (z : ι → ℂ) (s : ι → ℝ)
-        (m : ι → ℤ) (A δ B : ℝ) (L : ℤ), 0 < A → δ ≠ 0 → 0 ≤ B →
-        |δ/A| ≤ 1/4 → |δ^3/A^2| ≤ 1 →
-        (∀ i∈S, s i∈Icc (-1:ℝ) 1) →
-        (∀ i∈S, δ*s i=(m i:ℝ)-A) →
-        (∀ i∈S, L < m i ∧ m i ≤ L+Q) →
-        (∀ k : ℤ, (∑ i∈S.filter (fun i => m i=k), ‖z i‖) ≤ B) →
+        (m : ι → ℤ) (A δ B : ℝ) (L : ℤ), 0 < A → sig_9bf_0 Q ι S z s m A δ B L (
         (∫ t : ℝ in Icc (-A) A, ∫ α : ℝ in Icc (0:ℝ) 1,
           ‖∑ i∈S, z i*fordAdditiveCharacter (α*(m i:ℝ)^2+t*Real.log (m i:ℝ))‖^6) ≤
-          C*A*B^6*(Q:ℝ)^((3:ℝ)+ε) := by
+          C*A*B^6*(Q:ℝ)^((3:ℝ)+ε)) := by
   obtain ⟨D,hD,hlog⟩ := exists_logarithmic_short_cell_quadratic
   obtain ⟨E,hE,hquad⟩ := exists_bourgain_quadratic_weighted_finite_interval hε
   refine ⟨D*E,by positivity,?_⟩
@@ -2436,16 +2442,11 @@ theorem exists_logarithmic_short_cell_sixth {ε : ℝ} (hε : 0 < ε) :
 theorem exists_logarithmic_short_cell_sixth_translated {ε : ℝ} (hε : 0 < ε) :
     ∃ C > (0:ℝ), ∀ (Q : ℕ), 1 ≤ Q →
       ∀ (ι : Type) (S : Finset ι) (z : ι → ℂ) (s : ι → ℝ)
-        (m : ι → ℤ) (A δ B t₀ : ℝ) (L : ℤ), 0 < A → δ ≠ 0 → 0 ≤ B →
-        |δ/A| ≤ 1/4 → |δ^3/A^2| ≤ 1 →
-        (∀ i∈S, s i∈Icc (-1:ℝ) 1) →
-        (∀ i∈S, δ*s i=(m i:ℝ)-A) →
-        (∀ i∈S, L < m i ∧ m i ≤ L+Q) →
-        (∀ k : ℤ, (∑ i∈S.filter (fun i => m i=k), ‖z i‖) ≤ B) →
+        (m : ι → ℤ) (A δ B t₀ : ℝ) (L : ℤ), 0 < A → sig_9bf_0 Q ι S z s m A δ B L (
         (∫ t : ℝ in Icc (-A) A, ∫ α : ℝ in Icc (0:ℝ) 1,
           ‖∑ i∈S, z i*fordAdditiveCharacter
             (α*(m i:ℝ)^2+(t+t₀)*Real.log (m i:ℝ))‖^6) ≤
-          C*A*B^6*(Q:ℝ)^((3:ℝ)+ε) := by
+          C*A*B^6*(Q:ℝ)^((3:ℝ)+ε)) := by
   obtain ⟨C,hC,h⟩ := exists_logarithmic_short_cell_sixth hε
   refine ⟨C,hC,?_⟩
   intro Q hQ ι S z s m A δ B t₀ L hA hδ hB hscale hcubic hs hm hinterval hz
@@ -2540,16 +2541,11 @@ theorem logSix_lorentz_of_window {A M : ℝ} (hA : 0 < A)
 theorem exists_logarithmic_short_cell_lorentz {ε : ℝ} (hε : 0 < ε) :
     ∃ C > (0:ℝ), ∀ (Q : ℕ), 1 ≤ Q →
       ∀ (ι : Type) (S : Finset ι) (z : ι → ℂ) (s : ι → ℝ)
-        (m : ι → ℤ) (A δ B : ℝ) (L : ℤ), 0 < A → δ ≠ 0 → 0 ≤ B →
-        |δ/A| ≤ 1/4 → |δ^3/A^2| ≤ 1 →
-        (∀ i∈S, s i∈Icc (-1:ℝ) 1) →
-        (∀ i∈S, δ*s i=(m i:ℝ)-A) →
-        (∀ i∈S, L < m i ∧ m i ≤ L+Q) →
-        (∀ k : ℤ, (∑ i∈S.filter (fun i => m i=k), ‖z i‖) ≤ B) →
+        (m : ι → ℤ) (A δ B : ℝ) (L : ℤ), 0 < A → sig_9bf_0 Q ι S z s m A δ B L (
         (∫ t : ℝ, (1+(t/A)^2)⁻¹*(∫ α : ℝ in Icc (0:ℝ) 1,
           ‖∑ i∈S, z i*fordAdditiveCharacter
             (α*(m i:ℝ)^2+t*Real.log (m i:ℝ))‖^6)) ≤
-          C*A*B^6*(Q:ℝ)^((3:ℝ)+ε) := by
+          C*A*B^6*(Q:ℝ)^((3:ℝ)+ε)) := by
   obtain ⟨C,hC,h⟩ := exists_logarithmic_short_cell_sixth_translated hε
   refine ⟨(3*Real.pi/2)*C,by positivity,?_⟩
   intro Q hQ ι S z s m A δ B L hA hδ hB hscale hcubic hs hm hinterval hz
@@ -2679,16 +2675,11 @@ private theorem logarithmic_product_weight_period_reduction {ι : Type*}
 theorem exists_logarithmic_short_cell_product_weight {ε : ℝ} (hε : 0 < ε) :
     ∃ C > (0:ℝ), ∀ (Q : ℕ), 1 ≤ Q →
       ∀ (ι : Type) (S : Finset ι) (z : ι → ℂ) (s : ι → ℝ)
-        (m : ι → ℤ) (A δ B : ℝ) (L : ℤ), 0 < A → δ ≠ 0 → 0 ≤ B →
-        |δ/A| ≤ 1/4 → |δ^3/A^2| ≤ 1 →
-        (∀ i∈S, s i∈Icc (-1:ℝ) 1) →
-        (∀ i∈S, δ*s i=(m i:ℝ)-A) →
-        (∀ i∈S, L < m i ∧ m i ≤ L+Q) →
-        (∀ k : ℤ, (∑ i∈S.filter (fun i => m i=k), ‖z i‖) ≤ B) →
+        (m : ι → ℤ) (A δ B : ℝ) (L : ℤ), 0 < A → sig_9bf_0 Q ι S z s m A δ B L (
         (∫ t : ℝ, (1+(t/A)^2)⁻¹*(∫ α : ℝ, (1+α^2)⁻¹*
           ‖∑ i∈S, z i*fordAdditiveCharacter
             (α*(m i:ℝ)^2+t*Real.log (m i:ℝ))‖^6)) ≤
-          C*A*B^6*(Q:ℝ)^((3:ℝ)+ε) := by
+          C*A*B^6*(Q:ℝ)^((3:ℝ)+ε)) := by
   obtain ⟨C,hC,h⟩ := exists_logarithmic_short_cell_lorentz hε
   refine ⟨3*Real.pi*C,by positivity,?_⟩
   intro Q hQ ι S z s m A δ B L hA hδ hB hscale hcubic hs hm hinterval hz
@@ -3015,14 +3006,9 @@ theorem exists_logarithmicPhysicalSixMoment_short_cell {ε : ℝ} (hε : 0 < ε)
     ∃ C > (0:ℝ), ∀ (Q : ℕ), 1 ≤ Q →
       ∀ (ι : Type) (S : Finset ι) (z : ι → ℂ) (s : ι → ℝ)
         (m : ι → ℤ) (X A δ B : ℝ) (L : ℤ),
-        0 < X → X ≤ A → δ ≠ 0 → 0 ≤ B →
-        |δ/A| ≤ 1/4 → |δ^3/A^2| ≤ 1 →
-        (∀ i∈S, s i∈Icc (-1:ℝ) 1) →
-        (∀ i∈S, δ*s i=(m i:ℝ)-A) →
-        (∀ i∈S, L < m i ∧ m i ≤ L+Q) →
-        (∀ k : ℤ, (∑ i∈S.filter (fun i => m i=k), ‖z i‖) ≤ B) →
+        0 < X → X ≤ A → sig_9bf_0 Q ι S z s m A δ B L (
         logarithmicPhysicalSixMoment X S z (fun i => (m i:ℝ)) ≤
-          C*A*B^6*(Q:ℝ)^((3:ℝ)+ε) := by
+          C*A*B^6*(Q:ℝ)^((3:ℝ)+ε)) := by
   obtain ⟨D,hD,hweight⟩ := exists_logarithmicPhysicalWeight_le_lorentz
   obtain ⟨C,hC,hcell⟩ := exists_logarithmic_short_cell_product_weight hε
   refine ⟨D*C,by positivity,?_⟩

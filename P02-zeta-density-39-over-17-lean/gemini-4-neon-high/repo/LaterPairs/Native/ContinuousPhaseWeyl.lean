@@ -13,7 +13,7 @@ open MathCollab.Density.Stronger.Atkinson MathCollab.Density.Stronger.PointMean 
                                                                                   
 
 noncomputable section
-open GafniTao RiemannZeta.GuthMaynard
+open GafniTao GuthMaynard.NativeMoment
 namespace TaoTrudgianYang2025
 
 def continuousPhaseCorrelation (F : ℝ → ℝ) (A : ℝ) (N r : ℕ) : ℂ :=

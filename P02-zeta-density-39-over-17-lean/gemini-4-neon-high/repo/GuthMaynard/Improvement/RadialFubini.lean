@@ -5,15 +5,18 @@ public import GuthMaynard.Improvement.RadialCoordinates
 set_option autoImplicit false
 noncomputable section
 open MeasureTheory Set
-open scoped ContDiff
+open scoped FourierTransform ContDiff
 namespace GuthMaynard.Improvement
+
+def radialIntegrandF (a F : ℝ → ℂ) (L : ℝ)
+    (m : ℤ × (ℤ × ℤ)) (r : ℝ) (p : ℝ × ℝ) : ℂ :=
+  radialAmplitude a p.1 p.2 r *
+    phase (-L*((m.1:ℝ)*p.1+(m.2.1:ℝ)*p.2+(m.2.2:ℝ))*r) * ratioFourierProductF F p
 
 def radialIntegrand (a : ℝ → ℂ) (μ : ℝ → ℝ) (L : ℝ)
     (m : ℤ × (ℤ × ℤ)) (r : ℝ) (p : ℝ × ℝ) : ℂ :=
-  radialAmplitude a p.1 p.2 r *
-    phase (-L*((m.1:ℝ)*p.1+(m.2.1:ℝ)*p.2+(m.2.2:ℝ))*r) * ratioFourierProduct μ p
+  radialIntegrandF a (𝓕 (fun t => (μ t:ℂ))) L m r p
 
-/-- The actual radial amplitude has fixed compact ratio support. -/
 theorem radialAmplitude_support {a : ℝ → ℂ} {l u : ℝ}
     (hl : 0 < l) (hlu : l ≤ u) (hs : ∀ x, x ∉ Icc l u → a x = 0)
     {r v y : ℝ} (ha : radialAmplitude a v y r ≠ 0) :
@@ -36,43 +39,84 @@ theorem radialAmplitude_support {a : ℝ → ℂ} {l u : ℝ}
       nlinarith [hzb.2, mul_le_mul_of_nonneg_left hrb.1 hzp.le]
   exact ⟨hrb,hb v hv,hb y hy⟩
 
-theorem radialIntegrand_measurable {a : ℝ → ℂ} {μ : ℝ → ℝ}
-    (ha : Measurable a) (hi : Integrable μ) (L : ℝ) (m : ℤ × (ℤ × ℤ)) :
-    Measurable (fun z : ℝ × (ℝ × ℝ) => radialIntegrand a μ L m z.1 z.2) := by
+theorem radialIntegrandF_measurable {a F : ℝ → ℂ}
+    (ha : Measurable a) (hF : Continuous F) (L : ℝ) (m : ℤ × (ℤ × ℤ)) :
+    Measurable (fun z : ℝ × (ℝ × ℝ) => radialIntegrandF a F L m z.1 z.2) := by
   have hp := phase_measurable
-  have hf := ratioFourierProduct_measurable hi
-  unfold radialIntegrand radialAmplitude
+  have hf := ratioFourierProductF_measurable hF
+  unfold radialIntegrandF radialAmplitude
   fun_prop
 
-/-- Absolute integrability on the full radial/ratio space is proved from
-actual compact support and Fourier mass bounds, with no Fubini premise. -/
+theorem radialIntegrand_measurable {a : ℝ → ℂ} {μ : ℝ → ℝ}
+    (ha : Measurable a) (hi : Integrable μ) (L : ℝ) (m : ℤ × (ℤ × ℤ)) :
+    Measurable (fun z : ℝ × (ℝ × ℝ) => radialIntegrand a μ L m z.1 z.2) :=
+  radialIntegrandF_measurable ha (time_fourier_continuous hi) L m
+
+theorem radialIntegrandF_integrable {a F : ℝ → ℂ}
+    (ha : ContDiff ℝ ∞ a) {l u : ℝ} (hl : 0 < l) (hlu : l ≤ u)
+    (hs : ∀ x, x ∉ Icc l u → a x = 0)
+    (hF : Continuous F) {M : ℝ} (hM : 0 ≤ M) (hbF : ∀ ξ, ‖F ξ‖ ≤ M)
+    (L : ℝ) (m : ℤ × (ℤ × ℤ)) :
+    Integrable (fun z : ℝ × (ℝ × ℝ) => radialIntegrandF a F L m z.1 z.2) := by
+  let Q := Icc (l/u) (u/l) ×ˢ Icc (l/u) (u/l)
+  let E := Icc l u ×ˢ Q
+  have hE : IsCompact E := isCompact_Icc.prod (isCompact_Icc.prod isCompact_Icc)
+  have hsup : Function.support (fun z : ℝ × (ℝ × ℝ) => radialIntegrandF a F L m z.1 z.2) ⊆ E := by
+    intro z hz
+    apply radialAmplitude_support hl hlu hs
+    intro h
+    exact hz (by simp [radialIntegrandF,h])
+  apply (integrableOn_iff_integrable_of_support_subset hsup).mp
+  obtain ⟨C,hC,hb⟩ := radialAmplitude_uniform_deriv ha hs (l/u) (u/l) (l/u) (u/l) 0
+  apply (integrableOn_const hE.measure_lt_top.ne (C := C*M^3)).mono'
+    (radialIntegrandF_measurable ha.continuous.measurable hF L m).aestronglyMeasurable
+  apply ae_restrict_of_forall_mem hE.measurableSet
+  intro z hz
+  have hb' : ‖radialAmplitude a z.2.1 z.2.2 z.1‖ ≤ C := by
+    simpa using hb z.2.1 hz.2.1 z.2.2 hz.2.2 z.1
+  simp only [radialIntegrandF,norm_mul,phase_norm,mul_one]
+  exact mul_le_mul hb' (ratioFourierProductF_bound hM hbF z.2) (norm_nonneg _) hC.le
+
 theorem radialIntegrand_integrable {a : ℝ → ℂ} {μ : ℝ → ℝ}
     (ha : ContDiff ℝ ∞ a) {l u : ℝ} (hl : 0 < l) (hlu : l ≤ u)
     (hs : ∀ x, x ∉ Icc l u → a x = 0)
     (hm : Measurable μ) (h0 : ∀ t, 0 ≤ μ t) (hi : Integrable μ)
     (L : ℝ) (m : ℤ × (ℤ × ℤ)) :
-    Integrable (fun z : ℝ × (ℝ × ℝ) => radialIntegrand a μ L m z.1 z.2) := by
-  let Q := Icc (l/u) (u/l) ×ˢ Icc (l/u) (u/l)
-  let E := Icc l u ×ˢ Q
-  have hE : IsCompact E := isCompact_Icc.prod (isCompact_Icc.prod isCompact_Icc)
-  have hsup : Function.support (fun z : ℝ × (ℝ × ℝ) => radialIntegrand a μ L m z.1 z.2) ⊆ E := by
-    intro z hz
-    apply radialAmplitude_support hl hlu hs
-    intro h
-    exact hz (by simp [radialIntegrand,h])
-  apply (integrableOn_iff_integrable_of_support_subset hsup).mp
-  obtain ⟨C,hC,hb⟩ := radialAmplitude_uniform_deriv ha hs (l/u) (u/l) (l/u) (u/l) 0
-  apply (integrableOn_const hE.measure_lt_top.ne (C := C*(∫ t, μ t)^3)).mono'
-    (radialIntegrand_measurable ha.continuous.measurable hi L m).aestronglyMeasurable
-  apply ae_restrict_of_forall_mem hE.measurableSet
-  intro z hz
-  have hb' : ‖radialAmplitude a z.2.1 z.2.2 z.1‖ ≤ C := by
-    simpa using hb z.2.1 hz.2.1 z.2.2 hz.2.2 z.1
-  simp only [radialIntegrand,norm_mul,phase_norm,mul_one]
-  exact mul_le_mul hb' (ratioFourierProduct_bound hm h0 hi z.2) (norm_nonneg _) hC.le
+    Integrable (fun z : ℝ × (ℝ × ℝ) => radialIntegrand a μ L m z.1 z.2) :=
+  radialIntegrandF_integrable ha hl hlu hs (time_fourier_continuous hi)
+    (integral_nonneg h0) (time_fourier_norm_le_mass hm h0 hi) L m
 
-/-- Fubini moves the actual radial integral inside the ratio integral.
-The original three Fourier factors and the exact Jacobian are preserved. -/
+theorem spatialCubicModeF_radial_fubini {a F : ℝ → ℂ}
+    (ha : ContDiff ℝ ∞ a) {l u : ℝ} (hl : 0 < l) (hlu : l ≤ u)
+    (hs : ∀ x, x ∉ Icc l u → a x = 0)
+    (hF : Continuous F) {M : ℝ} (hM : 0 ≤ M) (hbF : ∀ ξ, ‖F ξ‖ ≤ M)
+    (L : ℝ) (m : ℤ × (ℤ × ℤ)) :
+    (∫ r, ∫ x₁, ∫ x₂, spatialCubicModeF a F L m x₁ x₂ r) =
+      ∫ p in Icc (l/u) (u/l) ×ˢ Icc (l/u) (u/l),
+        radialKernel a L m p * ratioFourierProductF F p := by
+  have ha0 : ∀ x, x ≤ 0 → a x = 0 := fun x hx =>
+    hs x (fun h => (not_lt_of_ge hx) (lt_of_lt_of_le hl h.1))
+  rw [spatialCubicModeF_radial_integrals ha0]
+  have hip : Integrable (fun z : ℝ × (ℝ × ℝ) => radialIntegrandF a F L m z.1 z.2)
+      (volume.prod volume) := radialIntegrandF_integrable ha hl hlu hs hF hM hbF L m
+  have hsplit : (∫ r, ∫ v, ∫ y, radialIntegrandF a F L m r (v,y)) =
+      ∫ r, ∫ p : ℝ × ℝ, radialIntegrandF a F L m r p := by
+    apply integral_congr_ae
+    filter_upwards [hip.prod_right_ae] with r hr
+    exact (integral_prod _ hr).symm
+  change (∫ r, ∫ v, ∫ y, radialIntegrandF a F L m r (v,y)) = _
+  rw [hsplit,integral_integral_swap hip]
+  have hp : ∀ p, (∫ r, radialIntegrandF a F L m r p) =
+      radialKernel a L m p * ratioFourierProductF F p := fun p => integral_mul_const _ _
+  simp_rw [hp]
+  symm
+  apply setIntegral_eq_integral_of_forall_compl_eq_zero
+  intro p hp
+  have hz : ∀ r, radialAmplitude a p.1 p.2 r = 0 := fun r => by
+    by_contra hn
+    exact hp (radialAmplitude_support hl hlu hs hn).2
+  simp [radialKernel,hz]
+
 theorem spatialCubicMode_radial_fubini {a : ℝ → ℂ} {μ : ℝ → ℝ}
     (ha : ContDiff ℝ ∞ a) {l u : ℝ} (hl : 0 < l) (hlu : l ≤ u)
     (hs : ∀ x, x ∉ Icc l u → a x = 0)
@@ -80,33 +124,8 @@ theorem spatialCubicMode_radial_fubini {a : ℝ → ℂ} {μ : ℝ → ℝ}
     (L : ℝ) (m : ℤ × (ℤ × ℤ)) :
     (∫ r, ∫ x₁, ∫ x₂, spatialCubicMode a μ L m x₁ x₂ r) =
       ∫ p in Icc (l/u) (u/l) ×ˢ Icc (l/u) (u/l),
-        radialKernel a L m p * ratioFourierProduct μ p := by
-  have ha0 : ∀ x, x ≤ 0 → a x = 0 := by
-    intro x hx
-    exact hs x (fun h => (not_lt_of_ge hx) (lt_of_lt_of_le hl h.1))
-  rw [spatialCubicMode_radial_integrals ha0]
-  have hInt := radialIntegrand_integrable ha hl hlu hs hm h0 hi L m
-  have hip : Integrable (fun z : ℝ × (ℝ × ℝ) => radialIntegrand a μ L m z.1 z.2)
-      (volume.prod volume) := hInt
-  have hsplit : (∫ r, ∫ v, ∫ y, radialIntegrand a μ L m r (v,y)) =
-      ∫ r, ∫ p : ℝ × ℝ, radialIntegrand a μ L m r p := by
-    apply integral_congr_ae
-    filter_upwards [hip.prod_right_ae] with r hr
-    exact (integral_prod _ hr).symm
-  change (∫ r, ∫ v, ∫ y, radialIntegrand a μ L m r (v,y)) = _
-  rw [hsplit,integral_integral_swap hip]
-  have hp : ∀ p, (∫ r, radialIntegrand a μ L m r p) =
-      radialKernel a L m p * ratioFourierProduct μ p := by
-    intro p
-    exact integral_mul_const _ _
-  simp_rw [hp]
-  symm
-  apply setIntegral_eq_integral_of_forall_compl_eq_zero
-  intro p hp
-  have hz : ∀ r, radialAmplitude a p.1 p.2 r = 0 := by
-    intro r
-    by_contra hn
-    exact hp (radialAmplitude_support hl hlu hs hn).2
-  simp [radialKernel,hz]
+        radialKernel a L m p * ratioFourierProduct μ p :=
+  spatialCubicModeF_radial_fubini ha hl hlu hs (time_fourier_continuous hi)
+    (integral_nonneg h0) (time_fourier_norm_le_mass hm h0 hi) L m
 
 end GuthMaynard.Improvement

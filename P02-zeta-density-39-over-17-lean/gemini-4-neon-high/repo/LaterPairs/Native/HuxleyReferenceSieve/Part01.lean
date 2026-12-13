@@ -194,6 +194,87 @@ open scoped FourierTransform BigOperators
 open scoped Topology
 noncomputable section
 namespace TaoTrudgianYang2025.HuxleyRationalPhase
+abbrev sig_99f_0 (σ : ℝ) (M : ℝ) (N : ℝ) (R : ℝ) (Q : ℕ) (K₀ : ℕ) (rat : Fin 2 → ℚ) (vinv : Fin 2 → ℤ) (parity : Fin 2 → Fin 2) (Mat : Fin 4 → ℤ) (x₀ : Fin 2 → ℝ) (f : Fin 2 → ℝ → ℝ) [NeZero K₀] (Goal : (B : ℝ) → Prop) : Prop :=
+  (∀ i, iteratedDeriv 2 (f i) (x₀ i)/2=(rat i:ℝ)) →
+  let q := fun i => (rat i).den
+  let mu := fun i => iteratedDeriv 3 (f i) (round (x₀ i))/6
+  let ell := fun i => deriv (f i) (round (x₀ i))
+  let b := fun i => (⌊(q i:ℝ)*ell i⌋+(parity i:ℕ) : ℤ)
+  let cround := fun i => round ((q i:ℝ)*ell i)
+  let tau := fun i => ((b i:ℝ)-(q i:ℝ)*ell i)/2
+  let dual := fun i => -2*mu i*(Real.sqrt (2/(3*mu i*(q i:ℝ))))^3
+  let w := fun i => (![Int.fract (-(vinv i:ℝ)*b i/q i),
+      Int.fract (-(vinv i:ℝ)/q i),dual i/Real.sqrt K₀,
+      (3*dual i*tau i/2)/Real.sqrt K₀] : Fin 4 → ℝ)
+  let radius : Fin 4 → ℝ :=
+      ![1/(12*(K₀:ℝ)),1/(12*(K₀:ℝ)^2),(1/(K₀:ℝ)^2)/12,(1/(K₀:ℝ))/12]
+  b 0-cround 0=b 1-cround 1 →
+  (∀ d, |w 0 d-w 1 d| ≤ 2*radius d) →
+  let c := modelPhaseThirdLower σ/6
+  let J := (σ*(σ+1)+1)/6
+  let B := max 1 (max (2*Real.sqrt J) (8*J*Real.sqrt J/(3*c)))
+  B*R^2/N^2 ≤ 1/2 →
+  N ≤ R^2 →
+  R ≤ N →
+  N^3 ≤ M*R^2 →
+  2*R^2 ≤ (Q:ℝ)*N →
+  Mat 0*Mat 3-Mat 1*Mat 2=1 →
+  (Mat 2:ℝ)*(rat 0:ℝ)+Mat 3=(q 1:ℝ)/q 0 →
+  ((Mat 0:ℝ)*(rat 0:ℝ)+Mat 1)/((Mat 2:ℝ)*(rat 0:ℝ)+Mat 3)=(rat 1:ℝ) →
+  |(Mat 2:ℝ)| ≤ (Q:ℝ)^2/(6*(K₀:ℝ)^2) →
+  Goal B
+
+abbrev sig_99f_2 (c : ℝ) (U : ℝ) (F : ℝ → ℝ) (N : ℕ) (Δ : ℝ) (J : ℝ) (T : ℝ) (M : ℝ) (Goal : Prop) : Prop :=
+  (∀ w, 0 < w → ContDiffAt ℝ ∞ F w) →
+  (∀ w∈Icc (1/2:ℝ) 3, ∀ n ≤ 6, |iteratedDeriv (n+1) F w| ≤ U) →
+  (∀ w∈Icc (1/2:ℝ) 3, ∀ j,
+      c ≤ |TaoTrudgianYang2025.HuxleyModel.tests
+      (fun i : Fin 4 => iteratedDeriv (i.val+3) F w) j|) →
+  (∀ w∈Icc (1/2:ℝ) 3, iteratedDeriv 4 F w ≤ -c) →
+  0 < T →
+  2 ≤ M →
+  0 < N →
+  0 ≤ Δ →
+  0 < J →
+  Goal
+
+abbrev sig_99f_3 (P : Finset (((ℝ × ℤ) × Fin 2) × ((ℝ × ℤ) × Fin 2))) (z : ℝ → ℤ → ℝ) (Alen : ℝ → ℤ → ℕ) (N : ℕ) (Z : ℝ → ℤ) (J : ℝ) (M : ℝ) (Goal : Prop) : Prop :=
+  (∀ ij∈P,
+      (ij.1.1.1∈Icc (1:ℝ) 2 ∧ z ij.1.1.1 ij.1.1.2∈Icc M (2*M)) ∧
+      (ij.2.1.1∈Icc (1:ℝ) 2 ∧ z ij.2.1.1 ij.2.1.2∈Icc M (2*M))) →
+  (∀ ij∈P, N ≤ Alen ij.2.1.1 ij.2.1.2 ∧ Alen ij.2.1.1 ij.2.1.2 ≤ 3*N ∧
+      round (z ij.2.1.1 ij.2.1.2)+(Alen ij.2.1.1 ij.2.1.2:ℤ)=
+      Z ij.2.1.1+(N:ℤ)*ij.2.1.2+2*(N:ℤ)) →
+  (∀ ij∈P, ∀ kl∈P, ij.2.1.1 ≠ kl.2.1.1 → 1 ≤ J*|ij.2.1.1-kl.2.1.1|) →
+  Goal
+
+abbrev sig_99f_5 (W : Fin 2 → ℝ) (x₀ : Fin 2 → ℝ) (H : ℝ) (Goal : Prop) : Prop :=
+  (∀ i, x₀ i-H∈Ioo (1/2:ℝ) (W i-1/2)) →
+  (∀ i, x₀ i+H∈Ioo (1/2:ℝ) (W i-1/2)) →
+  Goal
+
+abbrev sig_99f_7 (σ : ℝ) (N : ℝ) (R : ℝ) (L : ℝ) (rat : Fin 2 → ℚ) (Mat : Fin 4 → ℤ) (e : ℤ) (r : ℤ) (W : Fin 2 → ℝ) (x₀ : Fin 2 → ℝ) (f : Fin 2 → ℝ → ℝ) (Goal : Prop) : Prop :=
+  (∀ i, iteratedDeriv 2 (f i) (x₀ i)/2=(rat i:ℝ)) →
+  (Mat 2:ℝ)*(rat 0:ℝ)+Mat 3=((rat 1).den:ℝ)/(rat 0).den →
+  ((Mat 0:ℝ)*(rat 0:ℝ)+Mat 1)/((Mat 2:ℝ)*(rat 0:ℝ)+Mat 3)=(rat 1:ℝ) →
+  (∀ i, x₀ i-L*N∈Ioo (1/2:ℝ) (W i-1/2)) →
+  (∀ i, x₀ i+L*N∈Ioo (1/2:ℝ) (W i-1/2)) →
+  |(e:ℝ)/r-(rat 0:ℝ)| ≤ modelPhaseThirdLower σ*L/(16*R^2) →
+  Goal
+
+abbrev sig_99f_8 (Q : ℕ) (rat : Fin 2 → ℚ) (anchor : ℚ) (e : ℤ) (r : ℤ) (ε : ℝ) (Goal : Prop) : Prop :=
+  max ((r:ℝ)*((rat 0:ℝ)-ε)-e) ((r:ℝ)*((rat 0:ℝ)+ε)-e) ≤
+      2*min ((r:ℝ)*((rat 0:ℝ)-ε)-e) ((r:ℝ)*((rat 0:ℝ)+ε)-e) →
+  |(anchor:ℝ)-(rat 0:ℝ)| ≤ ε →
+  256*(anchor.den:ℝ) ≤ (Q:ℝ)/3 →
+  256 ≤ (2*ε)*((Q:ℝ)/3)*anchor.den →
+  Goal
+
+abbrev sig_99f_10 (N : ℝ) (R : ℝ) (K : ℝ) (r : Fin 2 → ℤ) (s : Fin 2 → ℤ) (C : ℝ) (Goal : Prop) : Prop :=
+  |(s 1:ℝ)/r 1-(s 0:ℝ)/r 0| ≤ K*R^4/((r 0:ℝ)^2*N^2) →
+  |C-round C| ≤ K*R^2/((r 0:ℝ)*N) →
+  Goal
+
 theorem positive_difference_minimal_curvature_arc_count
     {ι : Type*} [DecidableEq ι] (S : Finset ι) (F : ℝ → ℝ)
     (k : ι → ℤ) (N Bmul : ℕ) (s : ℝ) {σ c J η y T M R : ℝ}
@@ -1444,13 +1525,7 @@ theorem positive_difference_physical_family_fiber_count
         (z : ℝ → ℤ → ℝ) (Alen : ℝ → ℤ → ℕ) (N : ℕ) (Z : ℝ → ℤ)
         (η ya xa Δ J q t T M : ℝ),
       0 < η → η ≤ 1/8 → ya∈Icc (1:ℝ) 2 →
-      (∀ w, 0 < w → ContDiffAt ℝ ∞ F w) →
-      (∀ w∈Icc (1/2:ℝ) 3, ∀ n ≤ 6, |iteratedDeriv (n+1) F w| ≤ U) →
-      (∀ w∈Icc (1/2:ℝ) 3, ∀ j,
-        c ≤ |TaoTrudgianYang2025.HuxleyModel.tests
-          (fun i : Fin 4 => iteratedDeriv (i.val+3) F w) j|) →
-      (∀ w∈Icc (1/2:ℝ) 3, iteratedDeriv 4 F w ≤ -c) →
-      0 < T → 2 ≤ M → 0 < N → 0 ≤ Δ → 0 < J → t∈Icc (1/2:ℝ) 2 →
+      sig_99f_2 c U F N Δ J T M ( t∈Icc (1/2:ℝ) 2 →
       xa∈Icc M (2*M) →
       (∀ ip∈S, ip.1.1∈Icc (1:ℝ) 2 ∧ z ip.1.1 ip.1.2∈Icc M (2*M)) →
       (∀ ip∈S, N ≤ Alen ip.1.1 ip.1.2 ∧ Alen ip.1.1 ip.1.2 ≤ 3*N ∧
@@ -1463,7 +1538,7 @@ theorem positive_difference_physical_family_fiber_count
       (∀ ip∈S, h ip.1.1 (z ip.1.1 ip.1.2)=q) →
       (∀ ip∈S, |μ ip.1.1 (z ip.1.1 ip.1.2)/μ ya xa*t^3-1| ≤ Δ) →
       let B := max 1 (max (3*U/σ) (2*σ/c))
-      (S.card:ℝ) ≤ 6*K*(1+8*C*B*(Δ+5/M)*J) := by
+      (S.card:ℝ) ≤ 6*K*(1+8*C*B*(Δ+5/M)*J)) := by
   obtain ⟨K,C,hK,hC,hcount⟩ := positive_difference_physical_parameter_count hσ hc hU
   refine ⟨K,C,hK,hC,?_⟩
   intro S F z Alen N Z η ya xa Δ J q t T M hη hηmax hya hf hbound htests hnegative
@@ -1567,20 +1642,8 @@ theorem positive_difference_family_pair_card_le_matrix_points
         (F : ℝ → ℝ) (z : ℝ → ℤ → ℝ) (Alen : ℝ → ℤ → ℕ)
         (N : ℕ) (Z : ℝ → ℤ) (η Δ J T M : ℝ),
       0 < η → η ≤ 1/8 →
-      (∀ w, 0 < w → ContDiffAt ℝ ∞ F w) →
-      (∀ w∈Icc (1/2:ℝ) 3, ∀ n ≤ 6, |iteratedDeriv (n+1) F w| ≤ U) →
-      (∀ w∈Icc (1/2:ℝ) 3, ∀ j,
-        c ≤ |TaoTrudgianYang2025.HuxleyModel.tests
-          (fun i : Fin 4 => iteratedDeriv (i.val+3) F w) j|) →
-      (∀ w∈Icc (1/2:ℝ) 3, iteratedDeriv 4 F w ≤ -c) →
-      0 < T → 2 ≤ M → 0 < N → 0 ≤ Δ → 0 < J →
-      (∀ ij∈P,
-        (ij.1.1.1∈Icc (1:ℝ) 2 ∧ z ij.1.1.1 ij.1.1.2∈Icc M (2*M)) ∧
-        (ij.2.1.1∈Icc (1:ℝ) 2 ∧ z ij.2.1.1 ij.2.1.2∈Icc M (2*M))) →
-      (∀ ij∈P, N ≤ Alen ij.2.1.1 ij.2.1.2 ∧ Alen ij.2.1.1 ij.2.1.2 ≤ 3*N ∧
-        round (z ij.2.1.1 ij.2.1.2)+(Alen ij.2.1.1 ij.2.1.2:ℤ)=
-          Z ij.2.1.1+(N:ℤ)*ij.2.1.2+2*(N:ℤ)) →
-      (∀ ij∈P, ∀ kl∈P, ij.2.1.1 ≠ kl.2.1.1 → 1 ≤ J*|ij.2.1.1-kl.2.1.1|) →
+      sig_99f_2 c U F N Δ J T M (
+      sig_99f_3 P z Alen N Z J M (
       let f := fun y w => T*(F (w/M)-F (w/M+η*y))/(σ*η)
       let h := fun y w => iteratedDeriv 2 (f y) w/2
       let μ := fun y w => iteratedDeriv 3 (f y) (round w)/6
@@ -1592,7 +1655,7 @@ theorem positive_difference_family_pair_card_le_matrix_points
         μ ij.1.1.1 (z ij.1.1.1 ij.1.1.2)*(t ij)^3-1| ≤ Δ) →
       let B := max 1 (max (3*U/σ) (2*σ/c))
       (P.card:ℝ) ≤ 6*K*(1+8*C*B*(Δ+5/M)*J)*
-        ((P.image (fun ij => (Mat ij,ij.1))).card:ℝ) := by
+        ((P.image (fun ij => (Mat ij,ij.1))).card:ℝ))) := by
   obtain ⟨K,C,hK,hC,hcount⟩ := positive_difference_physical_family_fiber_count hσ hc hU
   refine ⟨K,C,hK,hC,?_⟩
   intro P Mat F z Alen N Z η Δ J T M hη hηmax hf hbound htests hnegative
@@ -1666,20 +1729,8 @@ theorem positive_difference_family_identity_pair_count
         (F : ℝ → ℝ) (z : ℝ → ℤ → ℝ) (Alen : ℝ → ℤ → ℕ)
         (N : ℕ) (Z : ℝ → ℤ) (η Δ J T M : ℝ),
       0 < η → η ≤ 1/8 →
-      (∀ w, 0 < w → ContDiffAt ℝ ∞ F w) →
-      (∀ w∈Icc (1/2:ℝ) 3, ∀ n ≤ 6, |iteratedDeriv (n+1) F w| ≤ U) →
-      (∀ w∈Icc (1/2:ℝ) 3, ∀ j,
-        c ≤ |TaoTrudgianYang2025.HuxleyModel.tests
-          (fun i : Fin 4 => iteratedDeriv (i.val+3) F w) j|) →
-      (∀ w∈Icc (1/2:ℝ) 3, iteratedDeriv 4 F w ≤ -c) →
-      0 < T → 2 ≤ M → 0 < N → 0 ≤ Δ → 0 < J →
-      (∀ ij∈P,
-        (ij.1.1.1∈Icc (1:ℝ) 2 ∧ z ij.1.1.1 ij.1.1.2∈Icc M (2*M)) ∧
-        (ij.2.1.1∈Icc (1:ℝ) 2 ∧ z ij.2.1.1 ij.2.1.2∈Icc M (2*M))) →
-      (∀ ij∈P, N ≤ Alen ij.2.1.1 ij.2.1.2 ∧ Alen ij.2.1.1 ij.2.1.2 ≤ 3*N ∧
-        round (z ij.2.1.1 ij.2.1.2)+(Alen ij.2.1.1 ij.2.1.2:ℤ)=
-          Z ij.2.1.1+(N:ℤ)*ij.2.1.2+2*(N:ℤ)) →
-      (∀ ij∈P, ∀ kl∈P, ij.2.1.1 ≠ kl.2.1.1 → 1 ≤ J*|ij.2.1.1-kl.2.1.1|) →
+      sig_99f_2 c U F N Δ J T M (
+      sig_99f_3 P z Alen N Z J M (
       let f := fun y w => T*(F (w/M)-F (w/M+η*y))/(σ*η)
       let h := fun y w => iteratedDeriv 2 (f y) w/2
       let μ := fun y w => iteratedDeriv 3 (f y) (round w)/6
@@ -1688,7 +1739,7 @@ theorem positive_difference_family_identity_pair_count
         μ ij.1.1.1 (z ij.1.1.1 ij.1.1.2)-1| ≤ Δ) →
       let B := max 1 (max (3*U/σ) (2*σ/c))
       (P.card:ℝ) ≤ 6*K*(1+8*C*B*(Δ+5/M)*J)*
-        ((P.image Prod.fst).card:ℝ) := by
+        ((P.image Prod.fst).card:ℝ))) := by
   obtain ⟨K,C,hK,hC,hcount⟩ := positive_difference_family_pair_card_le_matrix_points hσ hc hU
   refine ⟨K,C,hK,hC,?_⟩
   intro P F z Alen N Z η Δ J T M hη hηmax hf hbound htests hnegative
@@ -1742,20 +1793,8 @@ theorem positive_difference_family_bounded_action_pair_count
         (F : ℝ → ℝ) (z : ℝ → ℤ → ℝ) (Alen : ℝ → ℤ → ℕ)
         (N : ℕ) (Z : ℝ → ℤ) (η Δ J T M L : ℝ),
       0 < η → η ≤ 1/8 →
-      (∀ w, 0 < w → ContDiffAt ℝ ∞ F w) →
-      (∀ w∈Icc (1/2:ℝ) 3, ∀ n ≤ 6, |iteratedDeriv (n+1) F w| ≤ U) →
-      (∀ w∈Icc (1/2:ℝ) 3, ∀ j,
-        c ≤ |TaoTrudgianYang2025.HuxleyModel.tests
-          (fun i : Fin 4 => iteratedDeriv (i.val+3) F w) j|) →
-      (∀ w∈Icc (1/2:ℝ) 3, iteratedDeriv 4 F w ≤ -c) →
-      0 < T → 2 ≤ M → 0 < N → 0 ≤ Δ → 0 < J → 0 ≤ L →
-      (∀ ij∈P,
-        (ij.1.1.1∈Icc (1:ℝ) 2 ∧ z ij.1.1.1 ij.1.1.2∈Icc M (2*M)) ∧
-        (ij.2.1.1∈Icc (1:ℝ) 2 ∧ z ij.2.1.1 ij.2.1.2∈Icc M (2*M))) →
-      (∀ ij∈P, N ≤ Alen ij.2.1.1 ij.2.1.2 ∧ Alen ij.2.1.1 ij.2.1.2 ≤ 3*N ∧
-        round (z ij.2.1.1 ij.2.1.2)+(Alen ij.2.1.1 ij.2.1.2:ℤ)=
-          Z ij.2.1.1+(N:ℤ)*ij.2.1.2+2*(N:ℤ)) →
-      (∀ ij∈P, ∀ kl∈P, ij.2.1.1 ≠ kl.2.1.1 → 1 ≤ J*|ij.2.1.1-kl.2.1.1|) →
+      sig_99f_2 c U F N Δ J T M ( 0 ≤ L →
+      sig_99f_3 P z Alen N Z J M (
       (∀ ij∈P, Mat ij 0*Mat ij 3-Mat ij 1*Mat ij 2=1) →
       (∀ ij∈P, Mat ij 1 ≠ 0 ∧ Mat ij 2 ≠ 0) →
       (∀ ij∈P, |(Mat ij 2:ℝ)| * ((3*U/σ)*T/(2*M^2)) ≤ L) →
@@ -1773,7 +1812,7 @@ theorem positive_difference_family_bounded_action_pair_count
       let B := max 1 (max (3*U/σ) (2*σ/c))
       (P.card:ℝ) ≤ 6*K*(1+8*C*B*(Δ+5/M)*J)*
         ((2*(L+3)^2+1)*(2*L+5)^2*(L+3)^2)*
-        ((P.image Prod.fst).card:ℝ) := by
+        ((P.image Prod.fst).card:ℝ))) := by
   obtain ⟨K,C,hK,hC,hcount⟩ := positive_difference_family_pair_card_le_matrix_points hσ hc hU
   refine ⟨K,C,hK,hC,?_⟩
   intro P Mat F z Alen N Z η Δ J T M L hη hηmax hf hbound htests hnegative
@@ -1913,13 +1952,7 @@ theorem positive_difference_family_identity_source_scale
         (F : ℝ → ℝ) (z : ℝ → ℤ → ℝ) (Alen : ℝ → ℤ → ℕ)
         (N : ℕ) (Z : ℝ → ℤ) (η Δ J T M : ℝ),
       0 < η → η ≤ 1/8 →
-      (∀ w, 0 < w → ContDiffAt ℝ ∞ F w) →
-      (∀ w∈Icc (1/2:ℝ) 3, ∀ n ≤ 6, |iteratedDeriv (n+1) F w| ≤ U) →
-      (∀ w∈Icc (1/2:ℝ) 3, ∀ j,
-        c ≤ |TaoTrudgianYang2025.HuxleyModel.tests
-          (fun i : Fin 4 => iteratedDeriv (i.val+3) F w) j|) →
-      (∀ w∈Icc (1/2:ℝ) 3, iteratedDeriv 4 F w ≤ -c) →
-      0 < T → 2 ≤ M → 0 < N → 0 ≤ Δ → 0 < J → (N:ℝ) ≤ M → J ≤ M →
+      sig_99f_2 c U F N Δ J T M ( (N:ℝ) ≤ M → J ≤ M →
       (∀ ij∈P,
         (ij.1.1.1∈Icc (1:ℝ) 2 ∧ z ij.1.1.1 ij.1.1.2∈Icc M (2*M)) ∧
         (ij.2.1.1∈Icc (1:ℝ) 2 ∧ z ij.2.1.1 ij.2.1.2∈Icc M (2*M))) →
@@ -1937,7 +1970,7 @@ theorem positive_difference_family_identity_source_scale
       (∀ ij∈P, |μ ij.2.1.1 (z ij.2.1.1 ij.2.1.2)/
         μ ij.1.1.1 (z ij.1.1.1 ij.1.1.2)-1| ≤ Δ) →
       (P.card:ℝ) ≤ D*((P.image (fun ij => ij.1.1.1)).card:ℝ)*
-        (M/(N:ℝ))*(1+Δ*J) := by
+        (M/(N:ℝ))*(1+Δ*J)) := by
   obtain ⟨K,C,hK,hC,hcount⟩ := positive_difference_family_identity_pair_count hσ hc hU
   let B := max 1 (max (3*U/σ) (2*σ/c))
   have hB : 0 < B := zero_lt_one.trans_le (le_max_left _ _)
@@ -3245,10 +3278,9 @@ theorem physicalModelPhase_short_block_residual_difference_signed
     (∀ i, |(t:ℝ)|/r i ≤ q i/R^2) →
     R^2/N ≤ (r 0:ℝ) →
     |μ 1*(r 1:ℝ)^3/(μ 0*(r 0:ℝ)^3)-1| ≤ K*R^2/N^2 →
-    |(s 1:ℝ)/r 1-(s 0:ℝ)/r 0| ≤ K*R^4/((r 0:ℝ)^2*N^2) →
-    |C-round C| ≤ K*R^2/((r 0:ℝ)*N) →
+    sig_99f_10 N R K r s C (
     |θ 0-θ 1| ≤ K*(r 0:ℝ)/N →
-    |H 0-H 1-(round C:ℝ)*t| ≤ (37*K/2+16*K*Cc+2*Ct+2*Cc)*Q/N := by
+    |H 0-H 1-(round C:ℝ)*t| ≤ (37*K/2+16*K*Cc+2*Ct+2*Cc)*Q/N) := by
 
   let f := fun i => TaoTrudgianYang2025.heathBrownPhysicalPhase (F i) T M (A i) 1
   let n := fun i => round (x₁ i)-round (x₀ i)
@@ -3392,10 +3424,9 @@ theorem physicalModelPhase_short_block_fourth_signed
     (∀ i, |(t:ℝ)|/r i ≤ q i/R^2) →
     R^2/N ≤ (r 0:ℝ) →
     |μ 1*(r 1:ℝ)^3/(μ 0*(r 0:ℝ)^3)-1| ≤ K*R^2/N^2 →
-    |(s 1:ℝ)/r 1-(s 0:ℝ)/r 0| ≤ K*R^4/((r 0:ℝ)^2*N^2) →
-    |C-round C| ≤ K*R^2/((r 0:ℝ)*N) →
+    sig_99f_10 N R K r s C (
     |θ 0-θ 1| ≤ K*(r 0:ℝ)/N →
-    |(z 0-z 1)-round (z 0-z 1)| ≤ (37*K/2+16*K*Cc+2*Ct+2*Cc)*Q/N := by
+    |(z 0-z 1)-round (z 0-z 1)| ≤ (37*K/2+16*K*Cc+2*Ct+2*Cc)*Q/N) := by
   let f := fun i => TaoTrudgianYang2025.heathBrownPhysicalPhase (F i) T M (A i) 1
   let n := fun i => round (x₁ i)-round (x₀ i)
   let d₀ := fun i => iteratedDeriv 1 (f i) (round (x₀ i))
@@ -3498,10 +3529,9 @@ theorem physicalModelPhase_short_window_fourth
     (∀ i, (σ*(σ+1)+1)*|x₁ i-x₀ i| ≤ 2*N) →
     R^2/N ≤ (r 0:ℝ) →
     |μ 1*(r 1:ℝ)^3/(μ 0*(r 0:ℝ)^3)-1| ≤ K*R^2/N^2 →
-    |(s 1:ℝ)/r 1-(s 0:ℝ)/r 0| ≤ K*R^4/((r 0:ℝ)^2*N^2) →
-    |C-round C| ≤ K*R^2/((r 0:ℝ)*N) →
+    sig_99f_10 N R K r s C (
     |θ 0-θ 1| ≤ K*(r 0:ℝ)/N →
-    |(z 0-z 1)-round (z 0-z 1)| ≤ (37*K/2+16*K*Cc+2*Ct+2*Cc)*Q/N := by
+    |(z 0-z 1)-round (z 0-z 1)| ≤ (37*K/2+16*K*Cc+2*Ct+2*Cc)*Q/N) := by
   classical
   intro f q d₀ d₁ c θ μ C C₂ C₃ κ Ct Cc z
     hbase hpoint hwidth hqpos hphasewidth hminr hthird hfirst hsecond hfourth
@@ -3691,30 +3721,7 @@ theorem physicalModelPhase_actual_fourier_matrix_fourth
     (hden : ∀ i, (rat i).den ≤ Q ∧ Q ≤ 2*(rat i).den)
     (hinv : ∀ i, ((rat i).den:ℤ) ∣ (rat i).num*vinv i-1) :
     let f := fun i => heathBrownPhysicalPhase (F i) T M (A i) 1
-    (∀ i, iteratedDeriv 2 (f i) (x₀ i)/2=(rat i:ℝ)) →
-    let q := fun i => (rat i).den
-    let mu := fun i => iteratedDeriv 3 (f i) (round (x₀ i))/6
-    let ell := fun i => deriv (f i) (round (x₀ i))
-    let b := fun i => (⌊(q i:ℝ)*ell i⌋+(parity i:ℕ) : ℤ)
-    let cround := fun i => round ((q i:ℝ)*ell i)
-    let tau := fun i => ((b i:ℝ)-(q i:ℝ)*ell i)/2
-    let dual := fun i => -2*mu i*(Real.sqrt (2/(3*mu i*(q i:ℝ))))^3
-    let w := fun i => (![Int.fract (-(vinv i:ℝ)*b i/q i),
-      Int.fract (-(vinv i:ℝ)/q i),dual i/Real.sqrt K₀,
-      (3*dual i*tau i/2)/Real.sqrt K₀] : Fin 4 → ℝ)
-    let radius : Fin 4 → ℝ :=
-      ![1/(12*(K₀:ℝ)),1/(12*(K₀:ℝ)^2),(1/(K₀:ℝ)^2)/12,(1/(K₀:ℝ))/12]
-    b 0-cround 0=b 1-cround 1 →
-    (∀ d, |w 0 d-w 1 d| ≤ 2*radius d) →
-    let c := modelPhaseThirdLower σ/6
-    let J := (σ*(σ+1)+1)/6
-    let B := max 1 (max (2*Real.sqrt J) (8*J*Real.sqrt J/(3*c)))
-    B*R^2/N^2 ≤ 1/2 → N ≤ R^2 → R ≤ N → N^3 ≤ M*R^2 →
-    2*R^2 ≤ (Q:ℝ)*N →
-    Mat 0*Mat 3-Mat 1*Mat 2=1 →
-    (Mat 2:ℝ)*(rat 0:ℝ)+Mat 3=(q 1:ℝ)/q 0 →
-    ((Mat 0:ℝ)*(rat 0:ℝ)+Mat 1)/((Mat 2:ℝ)*(rat 0:ℝ)+Mat 3)=(rat 1:ℝ) →
-    |(Mat 2:ℝ)| ≤ (Q:ℝ)^2/(6*(K₀:ℝ)^2) →
+    sig_99f_0 σ M N R Q K₀ rat vinv parity Mat x₀ f fun B =>
     ∀ (x₁ : Fin 2 → ℝ) (a d : ℤ),
       let anew : Fin 2 → ℤ := ![a,Mat 0*a+Mat 1*d]
       let qnew : Fin 2 → ℤ := ![d,Mat 2*a+Mat 3*d]
@@ -3820,25 +3827,24 @@ theorem physicalModelPhase_actual_fourier_matrix_fourth
                                                                    
                                                                         
                                                     
-theorem physicalModelPhase_matrix_window_roots
-    {σ δ T M N R : ℝ} (Mat : Fin 4 → ℤ)
+theorem physicalModelPhase_matrix_long_window_roots
+    {σ δ T M N R L : ℝ} (Mat : Fin 4 → ℤ)
     {F : Fin 2 → ℝ → ℝ} {A W x₀ : Fin 2 → ℝ}
     (hσ : 0 < σ) (hδ : δ ≤ min (modelPhaseThirdLower σ) 1)
     (hF : ∀ i, Expdb.IsApproximateModelPhaseFunction (F i) σ 2 δ)
     (hT : 0 < T) (hM : 0 < M) (hN : 0 < N) (hR : 0 < R)
-    (hRN : R ≤ N) (hscale : T*N*R^2=M^3)
+    (hLpos : 0 < L) (hscale : T*N*R^2=M^3)
     (hA : ∀ i, M ≤ A i) (hW : ∀ i, A i+W i ≤ 2*M)
     (hx₀ : ∀ i, x₀ i∈Ioo (1/2:ℝ) (W i-1/2))
     (hdet : Mat 0*Mat 3-Mat 1*Mat 2=1)
-    (hgamma : |(Mat 2:ℝ)| ≤ R^4/(6*N^2)) :
+    (hgamma : |(Mat 2:ℝ)| ≤ R^4/(6*N^2))
+    (hwindow : modelPhaseThirdLower σ*L*R^2 ≤ 24*N^2) :
     let f := fun i => heathBrownPhysicalPhase (F i) T M (A i) 1
-    let C := σ*(σ+1)+1
-    let H := N/(C+2)
-    let ε := modelPhaseThirdLower σ/(16*(C+2)*R^2)
+    let H := L*N
+    let ε := modelPhaseThirdLower σ*L/(16*R^2)
     let y₀ := iteratedDeriv 2 (f 0) (x₀ 0)/2
     let target := fun y => (![y,((Mat 0:ℝ)*y+Mat 1)/((Mat 2:ℝ)*y+Mat 3)] : Fin 2 → ℝ)
-    (∀ i, x₀ i-H∈Ioo (1/2:ℝ) (W i-1/2)) →
-    (∀ i, x₀ i+H∈Ioo (1/2:ℝ) (W i-1/2)) →
+    sig_99f_5 W x₀ H (
     (1/2:ℝ) ≤ (Mat 2:ℝ)*y₀+Mat 3 →
     (Mat 2:ℝ)*y₀+Mat 3 ≤ 2 →
     target y₀ 1=iteratedDeriv 2 (f 1) (x₀ 1)/2 →
@@ -3848,28 +3854,18 @@ theorem physicalModelPhase_matrix_window_roots
         ρ y i∈Ioo (1/2:ℝ) (W i-1/2) ∧
         iteratedDeriv 2 (f i) (ρ y i)/2=target y i ∧
         |ρ y i-x₀ i| ≤ H ∧
-        |(round (ρ y i):ℝ)-(round (x₀ i):ℝ)| ≤ H+1 := by
+        |(round (ρ y i):ℝ)-(round (x₀ i):ℝ)| ≤ H+1) := by
   classical
-  intro f C H ε y₀ target hL hU htlo hthi hmap
+  intro f H ε y₀ target hL hU htlo hthi hmap
   let κ := modelPhaseThirdLower σ
   have hκ : 0 < κ := modelPhaseThirdLower_pos hσ
-  have hC : 0 < C := by dsimp only [C]; positivity
-  have hC₂ : 0 < C+2 := by positivity
   have hH : 0 < H := by dsimp only [H]; positivity
   have hε : 0 < ε := by dsimp only [ε]; positivity
-  have hκC : κ ≤ C := by
-    have hh := approximateModelPhase_thirdDeriv_bounds hσ hδ (hF 0)
-      (by norm_num : (3/2:ℝ)∈Ioo 1 2)
-    exact hh.1.trans hh.2
-  have hratio : κ/(C+2) ≤ 1 := (div_le_one hC₂).mpr (by linarith only [hκC])
-  have hRN₂ : R^2/N^2 ≤ 1 := (div_le_one (sq_pos_of_pos hN)).mpr
-    (pow_le_pow_left₀ hR.le hRN 2)
   have hsmall : |(Mat 2:ℝ)| *ε ≤ 1/4 := by
     calc
       _ ≤ (R^4/(6*N^2))*ε := mul_le_mul_of_nonneg_right hgamma hε.le
-      _ = (κ/(C+2))*(R^2/N^2)/96 := by dsimp only [ε,κ]; field_simp; ring
-      _ ≤ 1*1/96 := by gcongr
-      _ ≤ _ := by norm_num
+      _ = κ*L*R^2/(96*N^2) := by dsimp only [ε,κ]; field_simp; ring
+      _ ≤ 1/4 := (div_le_iff₀ (by positivity)).mpr (by nlinarith only [hwindow])
   have hdetR : (Mat 0:ℝ)*Mat 3-(Mat 1:ℝ)*Mat 2=1 := by exact_mod_cast hdet
   have htpos : 0 < (Mat 2:ℝ)*y₀+Mat 3 := by linarith only [htlo]
   have hvariation (y : ℝ) (hy : |y-y₀| ≤ ε) :
@@ -3956,6 +3952,52 @@ theorem physicalModelPhase_matrix_window_roots
   choose ρ hρ using hex
   exact ⟨hε,ρ,fun y hy => ⟨(hvariation y hy).1,hρ y hy⟩⟩
 
+theorem physicalModelPhase_matrix_window_roots
+    {σ δ T M N R : ℝ} (Mat : Fin 4 → ℤ)
+    {F : Fin 2 → ℝ → ℝ} {A W x₀ : Fin 2 → ℝ}
+    (hσ : 0 < σ) (hδ : δ ≤ min (modelPhaseThirdLower σ) 1)
+    (hF : ∀ i, Expdb.IsApproximateModelPhaseFunction (F i) σ 2 δ)
+    (hT : 0 < T) (hM : 0 < M) (hN : 0 < N) (hR : 0 < R)
+    (hRN : R ≤ N) (hscale : T*N*R^2=M^3)
+    (hA : ∀ i, M ≤ A i) (hW : ∀ i, A i+W i ≤ 2*M)
+    (hx₀ : ∀ i, x₀ i∈Ioo (1/2:ℝ) (W i-1/2))
+    (hdet : Mat 0*Mat 3-Mat 1*Mat 2=1)
+    (hgamma : |(Mat 2:ℝ)| ≤ R^4/(6*N^2)) :
+    let f := fun i => heathBrownPhysicalPhase (F i) T M (A i) 1
+    let C := σ*(σ+1)+1
+    let H := N/(C+2)
+    let ε := modelPhaseThirdLower σ/(16*(C+2)*R^2)
+    let y₀ := iteratedDeriv 2 (f 0) (x₀ 0)/2
+    let target := fun y => (![y,((Mat 0:ℝ)*y+Mat 1)/((Mat 2:ℝ)*y+Mat 3)] : Fin 2 → ℝ)
+    sig_99f_5 W x₀ H (
+    (1/2:ℝ) ≤ (Mat 2:ℝ)*y₀+Mat 3 →
+    (Mat 2:ℝ)*y₀+Mat 3 ≤ 2 →
+    target y₀ 1=iteratedDeriv 2 (f 1) (x₀ 1)/2 →
+    0 < ε ∧ ∃ ρ : ℝ → Fin 2 → ℝ, ∀ y, |y-y₀| ≤ ε →
+      ((1/4:ℝ) ≤ (Mat 2:ℝ)*y+Mat 3 ∧ (Mat 2:ℝ)*y+Mat 3 ≤ 3) ∧
+      ∀ i, ρ y i∈Icc (x₀ i-H) (x₀ i+H) ∧
+        ρ y i∈Ioo (1/2:ℝ) (W i-1/2) ∧
+        iteratedDeriv 2 (f i) (ρ y i)/2=target y i ∧
+        |ρ y i-x₀ i| ≤ H ∧
+        |(round (ρ y i):ℝ)-(round (x₀ i):ℝ)| ≤ H+1) := by
+  intro f C H ε y₀ target hL hU htlo hthi hmap
+  have hC : 0 < C := by dsimp only [C]; positivity
+  have hC₂ : 0 < C+2 := by positivity
+  have hκC : modelPhaseThirdLower σ ≤ C :=
+    let hh := approximateModelPhase_thirdDeriv_bounds hσ hδ (hF 0) (by norm_num : (3/2:ℝ)∈Ioo 1 2)
+    hh.1.trans hh.2
+  have hwin : modelPhaseThirdLower σ*(1/(C+2))*R^2 ≤ 24*N^2 := by
+    have h1 : modelPhaseThirdLower σ*(1/(C+2)) ≤ 1 := by
+      rw [mul_one_div]; exact (div_le_one hC₂).mpr (by linarith only [hκC])
+    have h2 : R^2 ≤ N^2 := pow_le_pow_left₀ hR.le hRN 2
+    nlinarith [sq_nonneg R, sq_nonneg N]
+  have hh := physicalModelPhase_matrix_long_window_roots (L:=1/(C+2)) Mat hσ hδ hF
+    hT hM hN hR (by positivity) hscale hA hW hx₀ hdet hgamma hwin
+  have hHeq : (1/(C+2))*N = H := by dsimp only [H]; ring
+  have hεeq : modelPhaseThirdLower σ*(1/(C+2))/(16*R^2) = ε := by dsimp only [ε]; field_simp
+  simp only [hHeq, hεeq] at hh
+  exact hh hL hU htlo hthi hmap
+
 
                                                                     
                                                                   
@@ -3975,36 +4017,12 @@ theorem physicalModelPhase_actual_fourier_matrix_root_fourth
     (hden : ∀ i, (rat i).den ≤ Q ∧ Q ≤ 2*(rat i).den)
     (hinv : ∀ i, ((rat i).den:ℤ) ∣ (rat i).num*vinv i-1) :
     let f := fun i => heathBrownPhysicalPhase (F i) T M (A i) 1
-    (∀ i, iteratedDeriv 2 (f i) (x₀ i)/2=(rat i:ℝ)) →
-    let q := fun i => (rat i).den
-    let mu := fun i => iteratedDeriv 3 (f i) (round (x₀ i))/6
-    let ell := fun i => deriv (f i) (round (x₀ i))
-    let b := fun i => (⌊(q i:ℝ)*ell i⌋+(parity i:ℕ) : ℤ)
-    let cround := fun i => round ((q i:ℝ)*ell i)
-    let tau := fun i => ((b i:ℝ)-(q i:ℝ)*ell i)/2
-    let dual := fun i => -2*mu i*(Real.sqrt (2/(3*mu i*(q i:ℝ))))^3
-    let w := fun i => (![Int.fract (-(vinv i:ℝ)*b i/q i),
-      Int.fract (-(vinv i:ℝ)/q i),dual i/Real.sqrt K₀,
-      (3*dual i*tau i/2)/Real.sqrt K₀] : Fin 4 → ℝ)
-    let radius : Fin 4 → ℝ :=
-      ![1/(12*(K₀:ℝ)),1/(12*(K₀:ℝ)^2),(1/(K₀:ℝ)^2)/12,(1/(K₀:ℝ))/12]
-    b 0-cround 0=b 1-cround 1 →
-    (∀ d, |w 0 d-w 1 d| ≤ 2*radius d) →
-    let c := modelPhaseThirdLower σ/6
-    let J := (σ*(σ+1)+1)/6
-    let B := max 1 (max (2*Real.sqrt J) (8*J*Real.sqrt J/(3*c)))
-    B*R^2/N^2 ≤ 1/2 → N ≤ R^2 → R ≤ N → N^3 ≤ M*R^2 →
-    2*R^2 ≤ (Q:ℝ)*N →
-    Mat 0*Mat 3-Mat 1*Mat 2=1 →
-    (Mat 2:ℝ)*(rat 0:ℝ)+Mat 3=(q 1:ℝ)/q 0 →
-    ((Mat 0:ℝ)*(rat 0:ℝ)+Mat 1)/((Mat 2:ℝ)*(rat 0:ℝ)+Mat 3)=(rat 1:ℝ) →
-    |(Mat 2:ℝ)| ≤ (Q:ℝ)^2/(6*(K₀:ℝ)^2) →
+    sig_99f_0 σ M N R Q K₀ rat vinv parity Mat x₀ f fun B =>
     let C := σ*(σ+1)+1
     let H := N/(C+2)
     let ε := modelPhaseThirdLower σ/(16*(C+2)*R^2)
     2 ≤ N →
-    (∀ i, x₀ i-H∈Ioo (1/2:ℝ) (W i-1/2)) →
-    (∀ i, x₀ i+H∈Ioo (1/2:ℝ) (W i-1/2)) →
+    sig_99f_5 W x₀ H (
     0 < ε ∧ ∃ ρ : ℝ → Fin 2 → ℝ, ∀ (a d : ℤ),
       0 < (d:ℝ) → (d:ℝ) ≤ (Q:ℝ)/3 → |(a:ℝ)/d-(rat 0:ℝ)| ≤ ε →
       let x₁ := ρ ((a:ℝ)/d)
@@ -4025,7 +4043,7 @@ theorem physicalModelPhase_actual_fourier_matrix_root_fourth
         ∃ cnew∈minorArcCenterLabels (z 0) Δ,
           ∃ cnew₁∈minorArcCenterLabels (z 1) Δ,
           cnew=round (z 0) ∧ |(z 0-cnew)-(z 1-cnew₁)| ≤ Δ ∧
-          ∃ p₀ p₁ : Fin 2, cnew=⌊z 0⌋+(p₀:ℕ) ∧ cnew₁=⌊z 1⌋+(p₁:ℕ)) := by
+          ∃ p₀ p₁ : Fin 2, cnew=⌊z 0⌋+(p₀:ℕ) ∧ cnew₁=⌊z 1⌋+(p₁:ℕ))) := by
   classical
   intro f hlevel q mu ell b cround tau dual w radius hcolor hnear c J B
     hsmall hNR hRN hcube hminscale hMatdet hMatt hMatmap hMatgamma
@@ -4124,131 +4142,6 @@ theorem physicalModelPhase_actual_fourier_matrix_root_fourth
                                                                         
                                                                       
                                                                        
-theorem physicalModelPhase_matrix_long_window_roots
-    {σ δ T M N R L : ℝ} (Mat : Fin 4 → ℤ)
-    {F : Fin 2 → ℝ → ℝ} {A W x₀ : Fin 2 → ℝ}
-    (hσ : 0 < σ) (hδ : δ ≤ min (modelPhaseThirdLower σ) 1)
-    (hF : ∀ i, Expdb.IsApproximateModelPhaseFunction (F i) σ 2 δ)
-    (hT : 0 < T) (hM : 0 < M) (hN : 0 < N) (hR : 0 < R)
-    (hLpos : 0 < L) (hscale : T*N*R^2=M^3)
-    (hA : ∀ i, M ≤ A i) (hW : ∀ i, A i+W i ≤ 2*M)
-    (hx₀ : ∀ i, x₀ i∈Ioo (1/2:ℝ) (W i-1/2))
-    (hdet : Mat 0*Mat 3-Mat 1*Mat 2=1)
-    (hgamma : |(Mat 2:ℝ)| ≤ R^4/(6*N^2))
-    (hwindow : modelPhaseThirdLower σ*L*R^2 ≤ 24*N^2) :
-    let f := fun i => heathBrownPhysicalPhase (F i) T M (A i) 1
-    let H := L*N
-    let ε := modelPhaseThirdLower σ*L/(16*R^2)
-    let y₀ := iteratedDeriv 2 (f 0) (x₀ 0)/2
-    let target := fun y => (![y,((Mat 0:ℝ)*y+Mat 1)/((Mat 2:ℝ)*y+Mat 3)] : Fin 2 → ℝ)
-    (∀ i, x₀ i-H∈Ioo (1/2:ℝ) (W i-1/2)) →
-    (∀ i, x₀ i+H∈Ioo (1/2:ℝ) (W i-1/2)) →
-    (1/2:ℝ) ≤ (Mat 2:ℝ)*y₀+Mat 3 →
-    (Mat 2:ℝ)*y₀+Mat 3 ≤ 2 →
-    target y₀ 1=iteratedDeriv 2 (f 1) (x₀ 1)/2 →
-    0 < ε ∧ ∃ ρ : ℝ → Fin 2 → ℝ, ∀ y, |y-y₀| ≤ ε →
-      ((1/4:ℝ) ≤ (Mat 2:ℝ)*y+Mat 3 ∧ (Mat 2:ℝ)*y+Mat 3 ≤ 3) ∧
-      ∀ i, ρ y i∈Icc (x₀ i-H) (x₀ i+H) ∧
-        ρ y i∈Ioo (1/2:ℝ) (W i-1/2) ∧
-        iteratedDeriv 2 (f i) (ρ y i)/2=target y i ∧
-        |ρ y i-x₀ i| ≤ H ∧
-        |(round (ρ y i):ℝ)-(round (x₀ i):ℝ)| ≤ H+1 := by
-  classical
-  intro f H ε y₀ target hL hU htlo hthi hmap
-  let κ := modelPhaseThirdLower σ
-  have hκ : 0 < κ := modelPhaseThirdLower_pos hσ
-  have hH : 0 < H := by dsimp only [H]; positivity
-  have hε : 0 < ε := by dsimp only [ε]; positivity
-  have hsmall : |(Mat 2:ℝ)| *ε ≤ 1/4 := by
-    calc
-      _ ≤ (R^4/(6*N^2))*ε := mul_le_mul_of_nonneg_right hgamma hε.le
-      _ = κ*L*R^2/(96*N^2) := by dsimp only [ε,κ]; field_simp; ring
-      _ ≤ 1/4 := (div_le_iff₀ (by positivity)).mpr (by nlinarith only [hwindow])
-  have hdetR : (Mat 0:ℝ)*Mat 3-(Mat 1:ℝ)*Mat 2=1 := by exact_mod_cast hdet
-  have htpos : 0 < (Mat 2:ℝ)*y₀+Mat 3 := by linarith only [htlo]
-  have hvariation (y : ℝ) (hy : |y-y₀| ≤ ε) :
-      ((1/4:ℝ) ≤ (Mat 2:ℝ)*y+Mat 3 ∧ (Mat 2:ℝ)*y+Mat 3 ≤ 3) ∧
-      ∀ i, |target y i-iteratedDeriv 2 (f i) (x₀ i)/2| ≤ 8*ε := by
-    have hd : |((Mat 2:ℝ)*y+Mat 3)-((Mat 2:ℝ)*y₀+Mat 3)| ≤ 1/4 := by
-      calc
-        _ = |(Mat 2:ℝ)| *|y-y₀| := by rw [←abs_mul]; congr 1; ring
-        _ ≤ |(Mat 2:ℝ)| *ε := mul_le_mul_of_nonneg_left hy (abs_nonneg _)
-        _ ≤ _ := hsmall
-    have hdle := abs_le.mp hd
-    have hlo : (1/4:ℝ) ≤ (Mat 2:ℝ)*y+Mat 3 := by linarith only [htlo,hdle.1]
-    have hhi : (Mat 2:ℝ)*y+Mat 3 ≤ 3 := by linarith only [hthi,hdle.2]
-    have hypos : 0 < (Mat 2:ℝ)*y+Mat 3 := by linarith only [hlo]
-    refine ⟨⟨hlo,hhi⟩,?_⟩
-    intro i
-    fin_cases i
-    · change |y-y₀| ≤ 8*ε
-      linarith only [hy,hε]
-    · change |((Mat 0:ℝ)*y+Mat 1)/((Mat 2:ℝ)*y+Mat 3)-
-        iteratedDeriv 2 (f 1) (x₀ 1)/2| ≤ 8*ε
-      rw [←hmap]
-      have hid : ((Mat 0:ℝ)*y+Mat 1)/((Mat 2:ℝ)*y+Mat 3)-
-          ((Mat 0:ℝ)*y₀+Mat 1)/((Mat 2:ℝ)*y₀+Mat 3) =
-          (y-y₀)/(((Mat 2:ℝ)*y+Mat 3)*((Mat 2:ℝ)*y₀+Mat 3)) := by
-        rw [div_sub_div _ _ hypos.ne' htpos.ne']
-        congr 1
-        linear_combination (y-y₀)*hdetR
-      change |((Mat 0:ℝ)*y+Mat 1)/((Mat 2:ℝ)*y+Mat 3)-
-        ((Mat 0:ℝ)*y₀+Mat 1)/((Mat 2:ℝ)*y₀+Mat 3)| ≤ _
-      rw [hid,abs_div,abs_of_pos (mul_pos hypos htpos)]
-      have hp : (1/8:ℝ) ≤ ((Mat 2:ℝ)*y+Mat 3)*((Mat 2:ℝ)*y₀+Mat 3) := by
-        have hh := mul_le_mul hlo htlo (by norm_num : (0:ℝ) ≤ 1/2) hypos.le
-        norm_num at hh
-        exact hh
-      calc
-        _ ≤ |y-y₀|/(1/8:ℝ) := div_le_div_of_nonneg_left (abs_nonneg _) (by norm_num) hp
-        _ ≤ 8*ε := by norm_num; linarith only [hy]
-  have hrate : modelPhaseThirdLower σ*T/(2*M^3)*H=8*ε := by
-    rw [←hscale]
-    dsimp only [H,ε]
-    field_simp
-    ring
-  have hlower i : 8*ε ≤ iteratedDeriv 2 (f i) (x₀ i)/2-
-      iteratedDeriv 2 (f i) (x₀ i-H)/2 := by
-    have hh := physicalModelPhase_halfCurvature_growth hσ hδ (hF i) hT hM (hA i) (hW i)
-      (show x₀ i-H∈Ioo 0 (W i) from ⟨by linarith [(hL i).1],by linarith [(hL i).2]⟩)
-      (show x₀ i∈Ioo 0 (W i) from ⟨by linarith [(hx₀ i).1],by linarith [(hx₀ i).2]⟩)
-      (by linarith only [hH])
-    rw [show x₀ i-(x₀ i-H)=H by ring,hrate] at hh
-    exact hh
-  have hupper i : 8*ε ≤ iteratedDeriv 2 (f i) (x₀ i+H)/2-
-      iteratedDeriv 2 (f i) (x₀ i)/2 := by
-    have hh := physicalModelPhase_halfCurvature_growth hσ hδ (hF i) hT hM (hA i) (hW i)
-      (show x₀ i∈Ioo 0 (W i) from ⟨by linarith [(hx₀ i).1],by linarith [(hx₀ i).2]⟩)
-      (show x₀ i+H∈Ioo 0 (W i) from ⟨by linarith [(hU i).1],by linarith [(hU i).2]⟩)
-      (by linarith only [hH])
-    rw [add_sub_cancel_left,hrate] at hh
-    exact hh
-  have hex (y : ℝ) : ∃ ξ : Fin 2 → ℝ, |y-y₀| ≤ ε →
-      ∀ i, ξ i∈Icc (x₀ i-H) (x₀ i+H) ∧
-        ξ i∈Ioo (1/2:ℝ) (W i-1/2) ∧
-        iteratedDeriv 2 (f i) (ξ i)/2=target y i ∧
-        |ξ i-x₀ i| ≤ H ∧
-        |(round (ξ i):ℝ)-(round (x₀ i):ℝ)| ≤ H+1 := by
-    by_cases hy : |y-y₀| ≤ ε
-    · have hcoverage i : target y i∈uIcc
-          (iteratedDeriv 2 (f i) (x₀ i-H)/2) (iteratedDeriv 2 (f i) (x₀ i+H)/2) := by
-        apply Icc_subset_uIcc
-        have hh := abs_le.mp ((hvariation y hy).2 i)
-        exact ⟨by linarith [hlower i],by linarith [hupper i]⟩
-      have hexi i := physicalModelPhase_exists_rounded_halfCurvature_center hσ.le (hF i)
-        hT hM (hA i) (hW i) (hL i) (hU i) (hcoverage i)
-      choose ξ hξ hroot _hround _herr using hexi
-      refine ⟨ξ,fun _ i => ?_⟩
-      have hi : ξ i∈Icc (x₀ i-H) (x₀ i+H) := by
-        simpa only [uIcc_of_le (by linarith only [hH] : x₀ i-H ≤ x₀ i+H)] using hξ i
-      have hbuf : ξ i∈Ioo (1/2:ℝ) (W i-1/2) :=
-        ⟨(hL i).1.trans_le hi.1,hi.2.trans_lt (hU i).2⟩
-      have hdist : |ξ i-x₀ i| ≤ H := abs_le.mpr ⟨by linarith [hi.1],by linarith [hi.2]⟩
-      exact ⟨hi,hbuf,hroot i,hdist,
-        (rounded_displacement_bound (ξ i) (x₀ i)).trans (add_le_add hdist le_rfl)⟩
-    · exact ⟨x₀,fun h => False.elim (hy h)⟩
-  choose ρ hρ using hex
-  exact ⟨hε,ρ,fun y hy => ⟨(hvariation y hy).1,hρ y hy⟩⟩
 
 
                                                                   
@@ -4272,19 +4165,14 @@ theorem physicalModelPhase_actual_matrix_reference_roots
     (hwindow : modelPhaseThirdLower σ*L*R^2 ≤ 24*N^2)
     (hr : 0 < r) :
     let f := fun i => heathBrownPhysicalPhase (F i) T M (A i) 1
-    (∀ i, iteratedDeriv 2 (f i) (x₀ i)/2=(rat i:ℝ)) →
-    (Mat 2:ℝ)*(rat 0:ℝ)+Mat 3=((rat 1).den:ℝ)/(rat 0).den →
-    ((Mat 0:ℝ)*(rat 0:ℝ)+Mat 1)/((Mat 2:ℝ)*(rat 0:ℝ)+Mat 3)=(rat 1:ℝ) →
-    (∀ i, x₀ i-L*N∈Ioo (1/2:ℝ) (W i-1/2)) →
-    (∀ i, x₀ i+L*N∈Ioo (1/2:ℝ) (W i-1/2)) →
-    |(e:ℝ)/r-(rat 0:ℝ)| ≤ modelPhaseThirdLower σ*L/(16*R^2) →
+    sig_99f_7 σ N R L rat Mat e r W x₀ f (
     let ep : Fin 2 → ℤ := ![e,Mat 0*e+Mat 1*r]
     let rp : Fin 2 → ℤ := ![r,Mat 2*e+Mat 3*r]
     ∃ xref : Fin 2 → ℝ, ∀ i,
       0 < rp i ∧ xref i∈Ioo (1/2:ℝ) (W i-1/2) ∧
       iteratedDeriv 2 (f i) (xref i)/2=(ep i:ℝ)/rp i ∧
       |xref i-x₀ i| ≤ L*N ∧
-      |(round (xref i):ℝ)-(round (x₀ i):ℝ)| ≤ L*N+1 := by
+      |(round (xref i):ℝ)-(round (x₀ i):ℝ)| ≤ L*N+1) := by
   classical
   intro f hlevel hMatt hMatmap hL hU hy ep rp
   have hK : (0:ℝ) < K₀ := by exact_mod_cast (NeZero.pos K₀)
@@ -5511,19 +5399,14 @@ theorem physicalModelPhase_actual_matrix_reference_roots_signed
     (hwindow : modelPhaseThirdLower σ*L*R^2 ≤ 24*N^2)
     (hr : r ≠ 0) :
     let f := fun i => heathBrownPhysicalPhase (F i) T M (A i) 1
-    (∀ i, iteratedDeriv 2 (f i) (x₀ i)/2=(rat i:ℝ)) →
-    (Mat 2:ℝ)*(rat 0:ℝ)+Mat 3=((rat 1).den:ℝ)/(rat 0).den →
-    ((Mat 0:ℝ)*(rat 0:ℝ)+Mat 1)/((Mat 2:ℝ)*(rat 0:ℝ)+Mat 3)=(rat 1:ℝ) →
-    (∀ i, x₀ i-L*N∈Ioo (1/2:ℝ) (W i-1/2)) →
-    (∀ i, x₀ i+L*N∈Ioo (1/2:ℝ) (W i-1/2)) →
-    |(e:ℝ)/r-(rat 0:ℝ)| ≤ modelPhaseThirdLower σ*L/(16*R^2) →
+    sig_99f_7 σ N R L rat Mat e r W x₀ f (
     let ep : Fin 2 → ℤ := ![e,Mat 0*e+Mat 1*r]
     let rp : Fin 2 → ℤ := ![r,Mat 2*e+Mat 3*r]
     ∃ xref : Fin 2 → ℝ, ∀ i,
       0 < rp i*r ∧ xref i∈Ioo (1/2:ℝ) (W i-1/2) ∧
       iteratedDeriv 2 (f i) (xref i)/2=(ep i:ℝ)/rp i ∧
       |xref i-x₀ i| ≤ L*N ∧
-      |(round (xref i):ℝ)-(round (x₀ i):ℝ)| ≤ L*N+1 := by
+      |(round (xref i):ℝ)-(round (x₀ i):ℝ)| ≤ L*N+1) := by
   intro f hlevel hMatt hMatmap hL hU hy ep rp
   by_cases hrpos : 0 < r
   · obtain ⟨xref,hxr⟩ := physicalModelPhase_actual_matrix_reference_roots Q K₀ rat Mat e r
@@ -5717,141 +5600,6 @@ theorem completeSector_density_from_curvature_signed
                                                                      
                                                                        
                                                                           
-theorem physicalModelPhase_actual_fourier_complete_sector_fourth_signed
-    {σ δ T M N R : ℝ} (Q K₀ : ℕ) [NeZero K₀]
-    (rat : Fin 2 → ℚ) (vinv : Fin 2 → ℤ) (parity : Fin 2 → Fin 2) (Mat : Fin 4 → ℤ) (anchor : ℚ) (e r v s : ℤ)
-    {F : Fin 2 → ℝ → ℝ} {A W x₀ : Fin 2 → ℝ}
-    (hσ : 0 < σ) (hδ : δ ≤ min (modelPhaseThirdLower σ) 1)
-    (hF : ∀ i, Expdb.IsApproximateModelPhaseFunction (F i) σ 3 δ)
-    (hT : 0 < T) (hM : 0 < M) (hN : 0 < N) (hR : 0 < R)
-    (hQ : 0 < Q) (hscale : T*N*R^2=M^3)
-    (hmesh : (Q:ℝ)*N ≤ (K₀:ℝ)*R^2)
-    (hA : ∀ i, M ≤ A i) (hW : ∀ i, A i+W i ≤ 2*M)
-    (hx₀ : ∀ i, x₀ i∈Ioo (1/2:ℝ) (W i-1/2))
-    (hden : ∀ i, (rat i).den ≤ Q ∧ Q ≤ 2*(rat i).den)
-    (hinv : ∀ i, ((rat i).den:ℤ) ∣ (rat i).num*vinv i-1) :
-    let f := fun i => heathBrownPhysicalPhase (F i) T M (A i) 1
-    (∀ i, iteratedDeriv 2 (f i) (x₀ i)/2=(rat i:ℝ)) →
-    let q := fun i => (rat i).den
-    let mu := fun i => iteratedDeriv 3 (f i) (round (x₀ i))/6
-    let ell := fun i => deriv (f i) (round (x₀ i))
-    let b := fun i => (⌊(q i:ℝ)*ell i⌋+(parity i:ℕ) : ℤ)
-    let cround := fun i => round ((q i:ℝ)*ell i)
-    let tau := fun i => ((b i:ℝ)-(q i:ℝ)*ell i)/2
-    let dual := fun i => -2*mu i*(Real.sqrt (2/(3*mu i*(q i:ℝ))))^3
-    let w := fun i => (![Int.fract (-(vinv i:ℝ)*b i/q i),
-      Int.fract (-(vinv i:ℝ)/q i),dual i/Real.sqrt K₀,
-      (3*dual i*tau i/2)/Real.sqrt K₀] : Fin 4 → ℝ)
-    let radius : Fin 4 → ℝ :=
-      ![1/(12*(K₀:ℝ)),1/(12*(K₀:ℝ)^2),(1/(K₀:ℝ)^2)/12,(1/(K₀:ℝ))/12]
-    b 0-cround 0=b 1-cround 1 →
-    (∀ d, |w 0 d-w 1 d| ≤ 2*radius d) →
-    let c := modelPhaseThirdLower σ/6
-    let J := (σ*(σ+1)+1)/6
-    let B := max 1 (max (2*Real.sqrt J) (8*J*Real.sqrt J/(3*c)))
-    B*R^2/N^2 ≤ 1/2 → N ≤ R^2 → R ≤ N → N^3 ≤ M*R^2 →
-    2*R^2 ≤ (Q:ℝ)*N →
-    Mat 0*Mat 3-Mat 1*Mat 2=1 →
-    (Mat 2:ℝ)*(rat 0:ℝ)+Mat 3=(q 1:ℝ)/q 0 →
-    ((Mat 0:ℝ)*(rat 0:ℝ)+Mat 1)/((Mat 2:ℝ)*(rat 0:ℝ)+Mat 3)=(rat 1:ℝ) →
-    |(Mat 2:ℝ)| ≤ (Q:ℝ)^2/(6*(K₀:ℝ)^2) →
-    let C := σ*(σ+1)+1
-    let H := N/(C+2)
-    let ε := modelPhaseThirdLower σ/(16*(C+2)*R^2)
-    2 ≤ N →
-    (∀ i, x₀ i-H∈Ioo (1/2:ℝ) (W i-1/2)) →
-    (∀ i, x₀ i+H∈Ioo (1/2:ℝ) (W i-1/2)) →
-    v*r-e*s=1 →
-    0 < (r:ℝ)*((rat 0:ℝ)-ε)-e →
-    0 < (r:ℝ)*((rat 0:ℝ)+ε)-e →
-    0 < (v:ℝ)-s*((rat 0:ℝ)+ε) →
-    max ((r:ℝ)*((rat 0:ℝ)-ε)-e) ((r:ℝ)*((rat 0:ℝ)+ε)-e) ≤
-      2*min ((r:ℝ)*((rat 0:ℝ)-ε)-e) ((r:ℝ)*((rat 0:ℝ)+ε)-e) →
-    |(anchor:ℝ)-(rat 0:ℝ)| ≤ ε →
-    256*(anchor.den:ℝ) ≤ (Q:ℝ)/3 →
-    256 ≤ (2*ε)*((Q:ℝ)/3)*anchor.den →
-    let l := (rat 0:ℝ)-ε
-    let w' := (rat 0:ℝ)+ε
-    let α := ((v:ℝ)-s*w')/((r:ℝ)*w'-e)
-    let β := ((v:ℝ)-s*l)/((r:ℝ)*l-e)
-    let K := ⌊((Q:ℝ)/3)*min ((r:ℝ)*l-e) ((r:ℝ)*w'-e)⌋₊
-    let S := HuxleyLinearForm.fareySector K α β
-    let C₂ := modelPhaseJetCoefficient σ 2+δ
-    let C₃ := modelPhaseJetCoefficient σ 3+δ
-    let κ := modelPhaseThirdLower σ
-    let Ct := C₂/2+5*C₃/12
-    let Cc := C₂/κ+C₃/(2*κ)
-    let Δ := (37*B/2+16*B*Cc+2*Ct+2*Cc)*(Q:ℝ)/N
-    max ((β-α)*(K:ℝ)^2/128:ℝ) 2 ≤ S.card ∧
-    ∃ ξ : ℝ → Fin 2 → ℝ, ∀ p∈S,
-      let a := e*p.1+v*p.2
-      let d := r*p.1+s*p.2
-      let x₁ := ξ ((p.1:ℝ)/p.2)
-      let anew : Fin 2 → ℤ := ![a,Mat 0*a+Mat 1*d]
-      let qnew : Fin 2 → ℤ := ![d,Mat 2*a+Mat 3*d]
-      let z := fun i => (qnew i:ℝ)*deriv (f i) (round (x₁ i))
-      (∀ i, x₁ i∈Ioo (1/2:ℝ) (W i-1/2) ∧
-        iteratedDeriv 2 (f i) (x₁ i)/2=(anew i:ℝ)/qnew i ∧
-        |x₁ i-x₀ i| ≤ H ∧ 0 < (qnew i:ℝ) ∧ (qnew i:ℝ) ≤ Q) ∧
-      |(z 0-z 1)-round (z 0-z 1)| ≤ Δ ∧
-      (Δ < 1/2 →
-        ∃ cnew∈minorArcCenterLabels (z 0) Δ,
-          ∃ cnew₁∈minorArcCenterLabels (z 1) Δ,
-          cnew=round (z 0) ∧ |(z 0-cnew)-(z 1-cnew₁)| ≤ Δ ∧
-          ∃ p₀ p₁ : Fin 2, cnew=⌊z 0⌋+(p₀:ℕ) ∧ cnew₁=⌊z 1⌋+(p₁:ℕ)) := by
-  classical
-  intro f hlevel q mu ell b cround tau dual w radius hcolor hnear c J B
-    hsmall hNR hRN hcube hminscale hMatdet hMatt hMatmap hMatgamma
-    C H ε hNtwo hL hU hchart hdl hdw hnum hdyad hanchor hcut hcount
-    l w' α β K S C₂ C₃ κ Ct Cc Δ
-  obtain ⟨hε,ρ,hρ⟩ := physicalModelPhase_actual_fourier_matrix_root_fourth
-    Q K₀ rat vinv parity Mat hσ hδ hF hT hM hN hR hQ hscale hmesh hA hW
-    hx₀ hden hinv hlevel hcolor hnear hsmall hNR hRN hcube hminscale
-    hMatdet hMatt hMatmap hMatgamma hNtwo hL hU
-  have hε' : 0 < ε := hε
-  have hlw : l < w' := by dsimp only [l,w']; linarith only [hε']
-  have ha : (anchor:ℝ)∈Icc l w' := by
-    have hh := abs_le.mp hanchor
-    exact ⟨by dsimp only [l]; linarith only [hh.1],
-      by dsimp only [w']; linarith only [hh.2]⟩
-  have hcount' : 256 ≤ (w'-l)*((Q:ℝ)/3)*anchor.den := by
-    simpa only [show w'-l=2*ε by dsimp only [w',l]; ring] using hcount
-  obtain ⟨hcard,htarget⟩ := completeSector_density_from_curvature_signed
-    hchart hlw hdl hdw hnum ha hdyad hcut hcount'
-  let ξ := fun y => ρ (((e:ℝ)*y+v)/((r:ℝ)*y+s))
-  refine ⟨hcard,ξ,?_⟩
-  intro p hp a d x₁ anew qnew z
-  have ht := htarget p hp
-  have hd : 0 < (d:ℝ) := by
-    simpa only [d,Int.cast_add,Int.cast_mul] using ht.1
-  have hdQ : (d:ℝ) ≤ (Q:ℝ)/3 := by
-    simpa only [d,Int.cast_add,Int.cast_mul] using ht.2.1
-  have hy : |(a:ℝ)/d-(rat 0:ℝ)| ≤ ε := by
-    have hI : (a:ℝ)/d∈Icc l w' := by
-      simpa only [a,d,Int.cast_add,Int.cast_mul] using ht.2.2
-    exact abs_le.mpr ⟨by dsimp only [l] at hI; linarith only [hI.1],
-      by dsimp only [w'] at hI; linarith only [hI.2]⟩
-  have hα : 0 < α := div_pos hnum hdw
-  have hαβ : α ≤ β := by
-    have hc : (v:ℝ)*r-e*s=1 := by exact_mod_cast hchart
-    have hh := inverseFarey_difference hc hdl.ne' hdw.ne'
-    change β-α=(w'-l)/(((r:ℝ)*l-e)*((r:ℝ)*w'-e)) at hh
-    have hp' : 0 ≤ (w'-l)/(((r:ℝ)*l-e)*((r:ℝ)*w'-e)) := by positivity
-    linarith only [hh,hp']
-  obtain ⟨hpt,_,_,_,_⟩ :=
-    (HuxleyLinearForm.mem_fareySector_iff hα (hα.le.trans hαβ)).mp hp
-  have htpos : (0:ℝ) < p.2 := by exact_mod_cast (show 0 < p.2 by omega)
-  have hfrac : ((e:ℝ)*((p.1:ℝ)/p.2)+v)/((r:ℝ)*((p.1:ℝ)/p.2)+s)=(a:ℝ)/d := by
-    have hn : (e:ℝ)*((p.1:ℝ)/p.2)+v=(a:ℝ)/(p.2:ℝ) := by
-      dsimp only [a]; push_cast; field_simp
-    have hdn : (r:ℝ)*((p.1:ℝ)/p.2)+s=(d:ℝ)/(p.2:ℝ) := by
-      dsimp only [d]; push_cast; field_simp
-    rw [hn,hdn,div_div_div_cancel_right₀ htpos.ne']
-  have hx : x₁=ρ ((a:ℝ)/d) := by
-    change ρ (((e:ℝ)*((p.1:ℝ)/p.2)+v)/((r:ℝ)*((p.1:ℝ)/p.2)+s))=_
-    rw [hfrac]
-  have hh := hρ a d hd hdQ hy
-  simpa only [z,hx] using hh
 
                                                                         
                                                                           
@@ -6130,66 +5878,38 @@ theorem completeNegativeSector_density_from_curvature
                                                                         
                                                                     
                                       
-theorem physicalModelPhase_actual_fourier_complete_negative_sector_fourth
-    {σ δ T M N R : ℝ} (Q K₀ : ℕ) [NeZero K₀]
+abbrev completeSectorCond (isPos : Bool) (v s : ℤ) (r0 ε : ℝ) : Prop :=
+  match isPos with
+  | true => 0 < (v:ℝ)-s*(r0+ε)
+  | false => (v:ℝ)-s*(r0-ε) < 0
+
+abbrev completeSectorSet (isPos : Bool) (K : ℕ) (α β : ℝ) : Finset (ℤ × ℤ) :=
+  match isPos with
+  | true => HuxleyLinearForm.fareySector K α β
+  | false => (HuxleyLinearForm.fareySector K (-β) (-α)).image (fun p : ℤ × ℤ => (-p.1,p.2))
+
+abbrev hux_complete_sector_fourth_stmt (isPos : Bool)
+    (σ δ T M N R : ℝ) (Q K₀ : ℕ) [NeZero K₀]
     (rat : Fin 2 → ℚ) (vinv : Fin 2 → ℤ) (parity : Fin 2 → Fin 2) (Mat : Fin 4 → ℤ) (anchor : ℚ) (e r v s : ℤ)
-    {F : Fin 2 → ℝ → ℝ} {A W x₀ : Fin 2 → ℝ}
-    (hσ : 0 < σ) (hδ : δ ≤ min (modelPhaseThirdLower σ) 1)
-    (hF : ∀ i, Expdb.IsApproximateModelPhaseFunction (F i) σ 3 δ)
-    (hT : 0 < T) (hM : 0 < M) (hN : 0 < N) (hR : 0 < R)
-    (hQ : 0 < Q) (hscale : T*N*R^2=M^3)
-    (hmesh : (Q:ℝ)*N ≤ (K₀:ℝ)*R^2)
-    (hA : ∀ i, M ≤ A i) (hW : ∀ i, A i+W i ≤ 2*M)
-    (hx₀ : ∀ i, x₀ i∈Ioo (1/2:ℝ) (W i-1/2))
-    (hden : ∀ i, (rat i).den ≤ Q ∧ Q ≤ 2*(rat i).den)
-    (hinv : ∀ i, ((rat i).den:ℤ) ∣ (rat i).num*vinv i-1) :
+    (F : Fin 2 → ℝ → ℝ) (A W x₀ : Fin 2 → ℝ) : Prop :=
     let f := fun i => heathBrownPhysicalPhase (F i) T M (A i) 1
-    (∀ i, iteratedDeriv 2 (f i) (x₀ i)/2=(rat i:ℝ)) →
-    let q := fun i => (rat i).den
-    let mu := fun i => iteratedDeriv 3 (f i) (round (x₀ i))/6
-    let ell := fun i => deriv (f i) (round (x₀ i))
-    let b := fun i => (⌊(q i:ℝ)*ell i⌋+(parity i:ℕ) : ℤ)
-    let cround := fun i => round ((q i:ℝ)*ell i)
-    let tau := fun i => ((b i:ℝ)-(q i:ℝ)*ell i)/2
-    let dual := fun i => -2*mu i*(Real.sqrt (2/(3*mu i*(q i:ℝ))))^3
-    let w := fun i => (![Int.fract (-(vinv i:ℝ)*b i/q i),
-      Int.fract (-(vinv i:ℝ)/q i),dual i/Real.sqrt K₀,
-      (3*dual i*tau i/2)/Real.sqrt K₀] : Fin 4 → ℝ)
-    let radius : Fin 4 → ℝ :=
-      ![1/(12*(K₀:ℝ)),1/(12*(K₀:ℝ)^2),(1/(K₀:ℝ)^2)/12,(1/(K₀:ℝ))/12]
-    b 0-cround 0=b 1-cround 1 →
-    (∀ d, |w 0 d-w 1 d| ≤ 2*radius d) →
-    let c := modelPhaseThirdLower σ/6
-    let J := (σ*(σ+1)+1)/6
-    let B := max 1 (max (2*Real.sqrt J) (8*J*Real.sqrt J/(3*c)))
-    B*R^2/N^2 ≤ 1/2 → N ≤ R^2 → R ≤ N → N^3 ≤ M*R^2 →
-    2*R^2 ≤ (Q:ℝ)*N →
-    Mat 0*Mat 3-Mat 1*Mat 2=1 →
-    (Mat 2:ℝ)*(rat 0:ℝ)+Mat 3=(q 1:ℝ)/q 0 →
-    ((Mat 0:ℝ)*(rat 0:ℝ)+Mat 1)/((Mat 2:ℝ)*(rat 0:ℝ)+Mat 3)=(rat 1:ℝ) →
-    |(Mat 2:ℝ)| ≤ (Q:ℝ)^2/(6*(K₀:ℝ)^2) →
+    sig_99f_0 σ M N R Q K₀ rat vinv parity Mat x₀ f fun B =>
     let C := σ*(σ+1)+1
     let H := N/(C+2)
     let ε := modelPhaseThirdLower σ/(16*(C+2)*R^2)
     2 ≤ N →
-    (∀ i, x₀ i-H∈Ioo (1/2:ℝ) (W i-1/2)) →
-    (∀ i, x₀ i+H∈Ioo (1/2:ℝ) (W i-1/2)) →
+    sig_99f_5 W x₀ H (
     v*r-e*s=1 →
     0 < (r:ℝ)*((rat 0:ℝ)-ε)-e →
     0 < (r:ℝ)*((rat 0:ℝ)+ε)-e →
-    (v:ℝ)-s*((rat 0:ℝ)-ε) < 0 →
-    max ((r:ℝ)*((rat 0:ℝ)-ε)-e) ((r:ℝ)*((rat 0:ℝ)+ε)-e) ≤
-      2*min ((r:ℝ)*((rat 0:ℝ)-ε)-e) ((r:ℝ)*((rat 0:ℝ)+ε)-e) →
-    |(anchor:ℝ)-(rat 0:ℝ)| ≤ ε →
-    256*(anchor.den:ℝ) ≤ (Q:ℝ)/3 →
-    256 ≤ (2*ε)*((Q:ℝ)/3)*anchor.den →
+    completeSectorCond isPos v s (rat 0:ℝ) ε →
+    sig_99f_8 Q rat anchor e r ε (
     let l := (rat 0:ℝ)-ε
     let w' := (rat 0:ℝ)+ε
     let α := ((v:ℝ)-s*w')/((r:ℝ)*w'-e)
     let β := ((v:ℝ)-s*l)/((r:ℝ)*l-e)
     let K := ⌊((Q:ℝ)/3)*min ((r:ℝ)*l-e) ((r:ℝ)*w'-e)⌋₊
-    let S := (HuxleyLinearForm.fareySector K (-β) (-α)).image
-      (fun p : ℤ × ℤ => (-p.1,p.2))
+    let S := completeSectorSet isPos K α β
     let C₂ := modelPhaseJetCoefficient σ 2+δ
     let C₃ := modelPhaseJetCoefficient σ 3+δ
     let κ := modelPhaseThirdLower σ
@@ -6212,9 +5932,25 @@ theorem physicalModelPhase_actual_fourier_complete_negative_sector_fourth
         ∃ cnew∈minorArcCenterLabels (z 0) Δ,
           ∃ cnew₁∈minorArcCenterLabels (z 1) Δ,
           cnew=round (z 0) ∧ |(z 0-cnew)-(z 1-cnew₁)| ≤ Δ ∧
-          ∃ p₀ p₁ : Fin 2, cnew=⌊z 0⌋+(p₀:ℕ) ∧ cnew₁=⌊z 1⌋+(p₁:ℕ)) := by
+          ∃ p₀ p₁ : Fin 2, cnew=⌊z 0⌋+(p₀:ℕ) ∧ cnew₁=⌊z 1⌋+(p₁:ℕ))))
+
+private theorem physicalModelPhase_actual_fourier_complete_sector_fourth_both (isPos : Bool)
+    {σ δ T M N R : ℝ} (Q K₀ : ℕ) [NeZero K₀]
+    (rat : Fin 2 → ℚ) (vinv : Fin 2 → ℤ) (parity : Fin 2 → Fin 2) (Mat : Fin 4 → ℤ) (anchor : ℚ) (e r v s : ℤ)
+    {F : Fin 2 → ℝ → ℝ} {A W x₀ : Fin 2 → ℝ}
+    (hσ : 0 < σ) (hδ : δ ≤ min (modelPhaseThirdLower σ) 1)
+    (hF : ∀ i, Expdb.IsApproximateModelPhaseFunction (F i) σ 3 δ)
+    (hT : 0 < T) (hM : 0 < M) (hN : 0 < N) (hR : 0 < R)
+    (hQ : 0 < Q) (hscale : T*N*R^2=M^3)
+    (hmesh : (Q:ℝ)*N ≤ (K₀:ℝ)*R^2)
+    (hA : ∀ i, M ≤ A i) (hW : ∀ i, A i+W i ≤ 2*M)
+    (hx₀ : ∀ i, x₀ i∈Ioo (1/2:ℝ) (W i-1/2))
+    (hden : ∀ i, (rat i).den ≤ Q ∧ Q ≤ 2*(rat i).den)
+    (hinv : ∀ i, ((rat i).den:ℤ) ∣ (rat i).num*vinv i-1) :
+    hux_complete_sector_fourth_stmt isPos σ δ T M N R Q K₀ rat vinv parity Mat anchor e r v s F A W x₀ := by
   classical
-  intro f hlevel q mu ell b cround tau dual w radius hcolor hnear c J B
+  let f := fun i => heathBrownPhysicalPhase (F i) T M (A i) 1
+  intro hlevel q mu ell b cround tau dual w radius hcolor hnear c J B
     hsmall hNR hRN hcube hminscale hMatdet hMatt hMatmap hMatgamma
     C H ε hNtwo hL hU hchart hdl hdw hnum hdyad hanchor hcut hcount
     l w' α β K S C₂ C₃ κ Ct Cc Δ
@@ -6230,8 +5966,15 @@ theorem physicalModelPhase_actual_fourier_complete_negative_sector_fourth
       by dsimp only [w']; linarith only [hh.2]⟩
   have hcount' : 256 ≤ (w'-l)*((Q:ℝ)/3)*anchor.den := by
     simpa only [show w'-l=2*ε by dsimp only [w',l]; ring] using hcount
-  obtain ⟨hcard,htarget⟩ := completeNegativeSector_density_from_curvature
-    hchart hlw hdl hdw hnum ha hdyad hcut hcount'
+  have hsect : max ((β-α)*(K:ℝ)^2/128:ℝ) 2 ≤ S.card ∧
+      ∀ p∈S, 0 < (r:ℝ)*p.1+(s:ℝ)*p.2 ∧ (r:ℝ)*p.1+(s:ℝ)*p.2 ≤ (Q:ℝ)/3 ∧
+        ((e:ℝ)*p.1+(v:ℝ)*p.2)/((r:ℝ)*p.1+(s:ℝ)*p.2)∈Icc l w' := by
+    cases isPos
+    · exact completeNegativeSector_density_from_curvature
+        hchart hlw hdl hdw hnum ha hdyad hcut hcount'
+    · exact completeSector_density_from_curvature_signed
+        hchart hlw hdl hdw hnum ha hdyad hcut hcount'
+  obtain ⟨hcard,htarget⟩ := hsect
   let ξ := fun y => ρ (((e:ℝ)*y+v)/((r:ℝ)*y+s))
   refine ⟨hcard,ξ,?_⟩
   intro p hp a d x₁ anew qnew z
@@ -6246,13 +5989,24 @@ theorem physicalModelPhase_actual_fourier_complete_negative_sector_fourth
     exact abs_le.mpr ⟨by dsimp only [l] at hI; linarith only [hI.1],
       by dsimp only [w'] at hI; linarith only [hI.2]⟩
   have htpos : (0:ℝ) < p.2 := by
-    obtain ⟨p',hp',he⟩ := Finset.mem_image.mp hp
-    have ht : 1 ≤ p'.2 :=
-      (Finset.mem_Icc.mp (Finset.mem_product.mp (Finset.mem_filter.mp hp').1).2).1
-    have he' := congrArg Prod.snd he
-    change p'.2=p.2 at he'
-    rw [←he']
-    exact_mod_cast (show 0 < p'.2 by omega)
+    cases isPos
+    · obtain ⟨p',hp',he⟩ := Finset.mem_image.mp hp
+      have ht : 1 ≤ p'.2 :=
+        (Finset.mem_Icc.mp (Finset.mem_product.mp (Finset.mem_filter.mp hp').1).2).1
+      have he' := congrArg Prod.snd he
+      change p'.2=p.2 at he'
+      rw [←he']
+      exact_mod_cast (show 0 < p'.2 by omega)
+    · have hα : 0 < α := div_pos hnum hdw
+      have hαβ : α ≤ β := by
+        have hc : (v:ℝ)*r-e*s=1 := by exact_mod_cast hchart
+        have hh := inverseFarey_difference hc hdl.ne' hdw.ne'
+        change β-α=(w'-l)/(((r:ℝ)*l-e)*((r:ℝ)*w'-e)) at hh
+        have hp' : 0 ≤ (w'-l)/(((r:ℝ)*l-e)*((r:ℝ)*w'-e)) := by positivity
+        linarith only [hh,hp']
+      obtain ⟨hpt,_,_,_,_⟩ :=
+        (HuxleyLinearForm.mem_fareySector_iff hα (hα.le.trans hαβ)).mp hp
+      exact_mod_cast (show 0 < p.2 by omega)
   have hfrac : ((e:ℝ)*((p.1:ℝ)/p.2)+v)/((r:ℝ)*((p.1:ℝ)/p.2)+s)=(a:ℝ)/d := by
     have hn : (e:ℝ)*((p.1:ℝ)/p.2)+v=(a:ℝ)/(p.2:ℝ) := by
       dsimp only [a]; push_cast; field_simp
@@ -6264,6 +6018,40 @@ theorem physicalModelPhase_actual_fourier_complete_negative_sector_fourth
     rw [hfrac]
   have hh := hρ a d hd hdQ hy
   simpa only [z,hx] using hh
+
+theorem physicalModelPhase_actual_fourier_complete_sector_fourth_signed
+    {σ δ T M N R : ℝ} (Q K₀ : ℕ) [NeZero K₀]
+    (rat : Fin 2 → ℚ) (vinv : Fin 2 → ℤ) (parity : Fin 2 → Fin 2) (Mat : Fin 4 → ℤ) (anchor : ℚ) (e r v s : ℤ)
+    {F : Fin 2 → ℝ → ℝ} {A W x₀ : Fin 2 → ℝ}
+    (hσ : 0 < σ) (hδ : δ ≤ min (modelPhaseThirdLower σ) 1)
+    (hF : ∀ i, Expdb.IsApproximateModelPhaseFunction (F i) σ 3 δ)
+    (hT : 0 < T) (hM : 0 < M) (hN : 0 < N) (hR : 0 < R)
+    (hQ : 0 < Q) (hscale : T*N*R^2=M^3)
+    (hmesh : (Q:ℝ)*N ≤ (K₀:ℝ)*R^2)
+    (hA : ∀ i, M ≤ A i) (hW : ∀ i, A i+W i ≤ 2*M)
+    (hx₀ : ∀ i, x₀ i∈Ioo (1/2:ℝ) (W i-1/2))
+    (hden : ∀ i, (rat i).den ≤ Q ∧ Q ≤ 2*(rat i).den)
+    (hinv : ∀ i, ((rat i).den:ℤ) ∣ (rat i).num*vinv i-1) :
+    hux_complete_sector_fourth_stmt true σ δ T M N R Q K₀ rat vinv parity Mat anchor e r v s F A W x₀ :=
+  physicalModelPhase_actual_fourier_complete_sector_fourth_both true Q K₀ rat vinv parity Mat anchor e r v s
+    hσ hδ hF hT hM hN hR hQ hscale hmesh hA hW hx₀ hden hinv
+
+theorem physicalModelPhase_actual_fourier_complete_negative_sector_fourth
+    {σ δ T M N R : ℝ} (Q K₀ : ℕ) [NeZero K₀]
+    (rat : Fin 2 → ℚ) (vinv : Fin 2 → ℤ) (parity : Fin 2 → Fin 2) (Mat : Fin 4 → ℤ) (anchor : ℚ) (e r v s : ℤ)
+    {F : Fin 2 → ℝ → ℝ} {A W x₀ : Fin 2 → ℝ}
+    (hσ : 0 < σ) (hδ : δ ≤ min (modelPhaseThirdLower σ) 1)
+    (hF : ∀ i, Expdb.IsApproximateModelPhaseFunction (F i) σ 3 δ)
+    (hT : 0 < T) (hM : 0 < M) (hN : 0 < N) (hR : 0 < R)
+    (hQ : 0 < Q) (hscale : T*N*R^2=M^3)
+    (hmesh : (Q:ℝ)*N ≤ (K₀:ℝ)*R^2)
+    (hA : ∀ i, M ≤ A i) (hW : ∀ i, A i+W i ≤ 2*M)
+    (hx₀ : ∀ i, x₀ i∈Ioo (1/2:ℝ) (W i-1/2))
+    (hden : ∀ i, (rat i).den ≤ Q ∧ Q ≤ 2*(rat i).den)
+    (hinv : ∀ i, ((rat i).den:ℤ) ∣ (rat i).num*vinv i-1) :
+    hux_complete_sector_fourth_stmt false σ δ T M N R Q K₀ rat vinv parity Mat anchor e r v s F A W x₀ :=
+  physicalModelPhase_actual_fourier_complete_sector_fourth_both false Q K₀ rat vinv parity Mat anchor e r v s
+    hσ hδ hF hT hM hN hR hQ hscale hmesh hA hW hx₀ hden hinv
 
                                                                
                                                                    

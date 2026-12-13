@@ -58,84 +58,77 @@ theorem norm_riemannZeta_critical_le_linear (t : ℝ) :
       (mul_le_mul_of_nonneg_left hr (norm_nonneg _))
     _ ≤ _ := by linarith
 
-/-- The right contour is absolutely integrable for independent X and Y. -/
-theorem integrable_detectorKernel_right {ρ : ℂ} {X Y : ℝ}
-    (hY : 0 < Y) (hρ : 3/4 ≤ ρ.re) :
-    Integrable (fun t : ℝ => detectorKernel ρ X Y (((1/2 : ℝ) : ℂ)+(t : ℂ)*I)) := by
-  let line := fun t : ℝ => ((1/2 : ℝ) : ℂ)+(t : ℂ)*I
+theorem integrable_detectorKernel_right_at {ρ : ℂ} {X Y c : ℝ}
+    (hY : 0 < Y) (hc : 0 < c) (hρ0 : 0 ≤ ρ.re) (hAbs0 : 1 < ρ.re + c) :
+    Integrable (fun t : ℝ => detectorKernel ρ X Y ((c : ℂ)+(t : ℂ)*I)) := by
+  let line := fun t : ℝ => (c : ℂ)+(t : ℂ)*I
   have hg : Integrable (fun t : ℝ => Complex.Gamma (line t) *
-      LSeries (mollifierDirichletCoeff X) (ρ+line t)) := by
-    have h := verticalIntegrable_mellin_smoothedDetector (X := X) hρ
-    apply h.congr
-    filter_upwards with t
-    exact mellin_smoothedDetector_eq (by linarith : 0 ≤ ρ.re)
-      (by simp) (by simp; linarith)
-  have hp : Continuous (fun t : ℝ => (Y : ℂ)^(line t)) := by
-    apply Continuous.cpow continuous_const (by dsimp [line]; fun_prop)
-    intro t
-    left; simpa using hY
-  have hb : ∀ t : ℝ, ‖(Y : ℂ)^(line t)‖ ≤ Y^(1/2 : ℝ) := by
-    intro t
-    rw [Complex.norm_cpow_eq_rpow_re_of_pos hY]
-    simp [line]
-  have hi := hg.bdd_mul hp.aestronglyMeasurable (Filter.Eventually.of_forall hb)
-  apply hi.congr
+      LSeries (mollifierDirichletCoeff X) (ρ+line t)) :=
+    (verticalIntegrable_mellin_smoothedDetector_at (X := X) hc hρ0 hAbs0).congr <|
+      Filter.Eventually.of_forall fun t =>
+        mellin_smoothedDetector_eq hρ0 (by simp; exact hc) (by simp; exact hAbs0)
+  have hp : Continuous (fun t : ℝ => (Y : ℂ)^(line t)) :=
+    Continuous.cpow continuous_const (by dsimp [line]; fun_prop) fun _ => Or.inl (by simpa using hY)
+  have hb : ∀ t : ℝ, ‖(Y : ℂ)^(line t)‖ ≤ Y^c := fun t => by
+    rw [Complex.norm_cpow_eq_rpow_re_of_pos hY]; simp [line]
+  refine (hg.bdd_mul hp.aestronglyMeasurable (Filter.Eventually.of_forall hb)).congr ?_
   filter_upwards with t
   dsimp [detectorKernel]
-  rw [← riemannZeta_mul_zetaMollifier_eq_LSeries X (by simp [line]; linarith)]
-  dsimp [line]
-  ring
+  rw [← riemannZeta_mul_zetaMollifier_eq_LSeries X (by simp [line]; exact hAbs0)]
+  dsimp [line]; ring
 
-/-- The shifted contour is absolutely integrable using only linear zeta growth. -/
-theorem integrable_detectorKernel_left {ρ : ℂ} {X Y : ℝ}
-    (hY : 0 < Y) (hβ : 3/4 ≤ ρ.re) (hβ' : ρ.re ≤ 1) :
+theorem integrable_detectorKernel_right_of {ρ : ℂ} {X Y : ℝ}
+    (hY : 0 < Y) (hρ : 1/2 < ρ.re) :
+    Integrable (fun t : ℝ => detectorKernel ρ X Y (((1/2 : ℝ) : ℂ)+(t : ℂ)*I)) :=
+  integrable_detectorKernel_right_at hY (by norm_num) (by linarith) (by linarith)
+
+theorem integrable_detectorKernel_right {ρ : ℂ} {X Y : ℝ}
+    (hY : 0 < Y) (hρ : 3/4 ≤ ρ.re) :
+    Integrable (fun t : ℝ => detectorKernel ρ X Y (((1/2 : ℝ) : ℂ)+(t : ℂ)*I)) :=
+  integrable_detectorKernel_right_of hY (by linarith)
+
+theorem integrable_detectorKernel_left_of {ρ : ℂ} {X Y : ℝ}
+    (hY : 0 < Y)
+    (hGammaCont : Continuous (fun t : ℝ => Complex.Gamma (((1/2-ρ.re : ℝ) : ℂ)+(t : ℂ)*I)))
+    (hg : Integrable (fun t : ℝ => (1+|t|)*‖Complex.Gamma (((1/2-ρ.re : ℝ) : ℂ)+(t : ℂ)*I)‖)) :
     Integrable (fun t : ℝ => detectorKernel ρ X Y (((1/2-ρ.re : ℝ) : ℂ)+(t : ℂ)*I)) := by
   let a : ℝ := 1/2-ρ.re
   let line := fun t : ℝ => (a : ℂ)+(t : ℂ)*I
-  have he : ∀ t : ℝ, ρ+line t = (1/2 : ℂ)+((ρ.im+t : ℝ) : ℂ)*I := by
-    intro t
+  have he : ∀ t : ℝ, ρ+line t = (1/2 : ℂ)+((ρ.im+t : ℝ) : ℂ)*I := fun t => by
     apply Complex.ext <;> simp [line, a]
-  have hg := (uniform_detector_gamma_mass.choose_spec.2 ρ.re hβ hβ').2.1
   have hc : Continuous (fun t : ℝ => detectorKernel ρ X Y (line t)) := by
     unfold detectorKernel
-    apply Continuous.mul
-    · apply Continuous.mul
-      · apply Continuous.mul
-        · apply Continuous.cpow continuous_const (by dsimp [line]; fun_prop)
-          intro t
-          left; simpa using hY
-        · exact continuous_Gamma_detector_strip (by dsimp [a]; linarith) (by dsimp [a]; linarith)
-      · apply continuous_iff_continuousAt.mpr
-        intro t
-        exact ContinuousAt.comp' (differentiableAt_zetaMollifier X (ρ+line t)).continuousAt
-          (by dsimp [line]; fun_prop)
-    · apply continuous_iff_continuousAt.mpr
-      intro t
-      apply ContinuousAt.comp' (differentiableAt_riemannZeta ?_).continuousAt
-        (by dsimp [line]; fun_prop)
-      rw [he]
-      intro h
-      have hr := congrArg Complex.re h
-      norm_num at hr
+    refine (((Continuous.cpow continuous_const (by dsimp [line]; fun_prop)
+      fun _ => Or.inl (by simpa using hY)).mul hGammaCont).mul
+      (continuous_iff_continuousAt.mpr fun t =>
+        ContinuousAt.comp' (differentiableAt_zetaMollifier X (ρ+line t)).continuousAt
+          (by dsimp [line]; fun_prop))).mul
+      (continuous_iff_continuousAt.mpr fun t =>
+        ContinuousAt.comp' (differentiableAt_riemannZeta fun h => by
+          rw [he] at h; have hr := congrArg Complex.re h; norm_num at hr).continuousAt
+          (by dsimp [line]; fun_prop))
   let C : ℝ := Y^a*(⌊X⌋₊ : ℝ)*4*(1+|ρ.im|)
-  have hbound : ∀ t : ℝ, ‖detectorKernel ρ X Y (line t)‖ ≤
-      C*((1+|t|)*‖Complex.Gamma (line t)‖) := by
-    intro t
-    have hm := norm_zetaMollifier_le_cutoff X (s := ρ+line t) (by rw [he]; norm_num)
-    have hz := norm_riemannZeta_critical_le_linear (ρ.im+t)
-    rw [← he] at hz
-    have hab := abs_add_le ρ.im t
-    have hzt : ‖riemannZeta (ρ+line t)‖ ≤ 4*(1+|ρ.im|)*(1+|t|) := by
-      nlinarith [mul_nonneg (abs_nonneg ρ.im) (abs_nonneg t)]
-    dsimp [detectorKernel]
-    rw [norm_mul, norm_mul, norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos hY]
-    have hre : (line t).re = a := by simp [line]
-    rw [hre]
-    calc
-      _ ≤ (Y^a*‖Complex.Gamma (line t)‖)*(⌊X⌋₊ : ℝ)*(4*(1+|ρ.im|)*(1+|t|)) :=
-        mul_le_mul (mul_le_mul_of_nonneg_left hm (by positivity)) hzt (norm_nonneg _) (by positivity)
-      _ = _ := by dsimp [C]; ring
-  exact (hg.const_mul C).mono' hc.aestronglyMeasurable (Filter.Eventually.of_forall hbound)
+  refine (hg.const_mul C).mono' hc.aestronglyMeasurable (Filter.Eventually.of_forall fun t => ?_)
+  have hm := norm_zetaMollifier_le_cutoff X (s := ρ+line t) (by rw [he]; norm_num)
+  have hz := norm_riemannZeta_critical_le_linear (ρ.im+t)
+  rw [← he] at hz
+  have hab := abs_add_le ρ.im t
+  have hzt : ‖riemannZeta (ρ+line t)‖ ≤ 4*(1+|ρ.im|)*(1+|t|) := by
+    nlinarith [mul_nonneg (abs_nonneg ρ.im) (abs_nonneg t)]
+  dsimp [detectorKernel]
+  rw [norm_mul, norm_mul, norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos hY,
+    show (line t).re = a by simp [line]]
+  calc
+    _ ≤ (Y^a*‖Complex.Gamma (line t)‖)*(⌊X⌋₊ : ℝ)*(4*(1+|ρ.im|)*(1+|t|)) :=
+      mul_le_mul (mul_le_mul_of_nonneg_left hm (by positivity)) hzt (norm_nonneg _) (by positivity)
+    _ = _ := by dsimp [C]; ring
+
+theorem integrable_detectorKernel_left {ρ : ℂ} {X Y : ℝ}
+    (hY : 0 < Y) (hβ : 3/4 ≤ ρ.re) (hβ' : ρ.re ≤ 1) :
+    Integrable (fun t : ℝ => detectorKernel ρ X Y (((1/2-ρ.re : ℝ) : ℂ)+(t : ℂ)*I)) :=
+  integrable_detectorKernel_left_of hY
+    (continuous_Gamma_detector_strip (by linarith) (by linarith))
+    (uniform_detector_gamma_mass.choose_spec.2 ρ.re hβ hβ').2.1
 
 /-- One ordinate-independent horizontal majorant for arbitrary fixed X,Y,rho. -/
 theorem norm_detectorKernel_horizontal {ρ : ℂ} {X Y u t : ℝ}
@@ -190,31 +183,37 @@ theorem tendsto_detector_horizontal_majorant (C : ℝ) :
     ring
   · simp
 
-/-- Both horizontal integrals vanish as the independent rectangle height grows. -/
-theorem tendsto_detector_horizontal_integral {ρ : ℂ} {X Y ε : ℝ}
-    (hY : 1 ≤ Y) (hβ : 3/4 ≤ ρ.re) (hβ' : ρ.re ≤ 1) (hε : |ε| = 1) :
-    Tendsto (fun R : ℝ => ∫ u in (1/2-ρ.re)..(1/2 : ℝ),
+theorem tendsto_detector_horizontal_integral_alpha {ρ : ℂ} {X Y α ε : ℝ}
+    (hY : 1 ≤ Y) (hα : 1/2 ≤ α) (hαβ : α ≤ ρ.re + 1/2) (hβ' : ρ.re ≤ 1) (hε : |ε| = 1) :
+    Tendsto (fun R : ℝ => ∫ u in (α-ρ.re)..(1/2 : ℝ),
       detectorKernel ρ X Y ((u : ℂ)+((ε*R : ℝ) : ℂ)*I)) atTop (𝓝 0) := by
   let C : ℝ := 60*Y^(1/2 : ℝ)*(⌊X⌋₊ : ℝ)*(2+|ρ.im|)
   apply squeeze_zero_norm' _ (tendsto_detector_horizontal_majorant C)
   filter_upwards [eventually_ge_atTop (|ρ.im|+1)] with R hR
   have hRpos : 0 < R := by linarith [abs_nonneg ρ.im]
   have he : |ε*R| = R := by rw [abs_mul, hε, one_mul, abs_of_pos hRpos]
-  have hlength : |(1/2 : ℝ)-(1/2-ρ.re)| ≤ 1 := by
-    rw [show (1/2 : ℝ)-(1/2-ρ.re) = ρ.re by ring,
-      abs_of_nonneg (show 0 ≤ ρ.re by linarith)]
-    exact hβ'
-  have hpoint : ∀ u ∈ Set.uIoc (1/2-ρ.re) (1/2 : ℝ),
-      ‖detectorKernel ρ X Y ((u : ℂ)+((ε*R : ℝ) : ℂ)*I)‖ ≤
-        C*(1+R)^3*Real.exp (-R) := by
+  have hlength : |(1/2 : ℝ)-(α-ρ.re)| ≤ 1 := by
+    rw [abs_of_nonneg (by linarith)]; linarith
+  have hpoint : ∀ u ∈ Set.uIoc (α-ρ.re) (1/2 : ℝ),
+      ‖detectorKernel ρ X Y ((u : ℂ)+((ε*R : ℝ) : ℂ)*I)‖ ≤ C*(1+R)^3*Real.exp (-R) := by
     intro u hu
-    rw [Set.uIoc_of_le (by linarith : 1/2-ρ.re ≤ (1/2 : ℝ))] at hu
+    rw [Set.uIoc_of_le (by linarith : α-ρ.re ≤ (1/2 : ℝ))] at hu
     have h := norm_detectorKernel_horizontal (ρ := ρ) (X := X) (Y := Y)
-      (u := u) (t := ε*R) hY hβ' hu.1.le hu.2 (by rw [he]; exact hR)
-    rw [he] at h
-    exact h
-  have hnonneg : 0 ≤ C*(1+R)^3*Real.exp (-R) := by dsimp [C]; positivity
-  have hmul := mul_le_mul_of_nonneg_left hlength hnonneg
-  exact (intervalIntegral.norm_integral_le_of_norm_le_const hpoint).trans (by simpa using hmul)
+      (u := u) (t := ε*R) hY hβ' (by linarith [hu.1]) hu.2 (by rw [he]; exact hR)
+    rwa [he] at h
+  exact (intervalIntegral.norm_integral_le_of_norm_le_const hpoint).trans
+    (by simpa using mul_le_mul_of_nonneg_left hlength (show 0 ≤ C*(1+R)^3*Real.exp (-R) by dsimp [C]; positivity))
+
+theorem tendsto_detector_horizontal_integral_of {ρ : ℂ} {X Y ε : ℝ}
+    (hY : 1 ≤ Y) (hβ : 0 ≤ ρ.re) (hβ' : ρ.re ≤ 1) (hε : |ε| = 1) :
+    Tendsto (fun R : ℝ => ∫ u in (1/2-ρ.re)..(1/2 : ℝ),
+      detectorKernel ρ X Y ((u : ℂ)+((ε*R : ℝ) : ℂ)*I)) atTop (𝓝 0) :=
+  tendsto_detector_horizontal_integral_alpha hY le_rfl (by linarith) hβ' hε
+
+theorem tendsto_detector_horizontal_integral {ρ : ℂ} {X Y ε : ℝ}
+    (hY : 1 ≤ Y) (hβ : 3/4 ≤ ρ.re) (hβ' : ρ.re ≤ 1) (hε : |ε| = 1) :
+    Tendsto (fun R : ℝ => ∫ u in (1/2-ρ.re)..(1/2 : ℝ),
+      detectorKernel ρ X Y ((u : ℂ)+((ε*R : ℝ) : ℂ)*I)) atTop (𝓝 0) :=
+  tendsto_detector_horizontal_integral_of hY (by linarith) hβ' hε
 
 end MathCollab.Density

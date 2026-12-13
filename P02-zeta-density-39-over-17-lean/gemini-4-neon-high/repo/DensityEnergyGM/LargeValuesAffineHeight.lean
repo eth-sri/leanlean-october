@@ -29,16 +29,6 @@ def GMAffineHeightFourierMassBound
   SchwartzMap.seminorm ℝ n 0 (fourier (gmAffineComplexify f)) ≤
     D * T ^ epsilon * T ^ (n + 2) * ∫ x : ℝ, f x
 
-/-- The same fixed source profile after `depth` adaptive smoothings.  Each
-smoothing costs only a factor two after comparison with the growing positive
-mass. -/
-def GMAffineHeightFourierMassProfileAtDepth
-    (epsilon T : ℝ) (D : ℕ → ℝ) (depth : ℕ)
-    (f : SchwartzMap ℝ ℝ) : Prop :=
-  ∀ n : ℕ,
-    GMAffineHeightFourierMassBound epsilon T n
-      ((2 : ℝ) ^ depth * D n) f
-
 /-- All epsilon budgets and derivative orders required by the finite
 Proposition 9.1 descent.  The coefficient family is fixed before the
 physical height; the `2^depth` loss is the only cost of the adaptive

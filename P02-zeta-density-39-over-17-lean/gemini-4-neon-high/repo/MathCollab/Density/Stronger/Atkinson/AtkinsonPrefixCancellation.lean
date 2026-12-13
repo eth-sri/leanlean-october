@@ -24,7 +24,7 @@ set_option autoImplicit false
 noncomputable section
 
 open Complex
-open RiemannZeta.GuthMaynard
+open GuthMaynard.NativeMoment
 
 namespace MathCollab.Density.Stronger.Atkinson
 

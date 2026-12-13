@@ -7,8 +7,8 @@ See ../../../../../third_party/twelfth/ATKINSON_PREFIX_MANIFEST.json
 and ../../../../../third_party/twelfth/LICENSE-MIT-0.
 -/
 public import MathCollab.Density.Stronger.Atkinson.AtkinsonIndexScales
-public import GuthMaynard.SecondOrderMeanValue
-public import GuthMaynard.SecondDerivative
+public import GuthMaynard.NativeSource.GuthMaynard.SecondOrderMeanValue
+public import GuthMaynard.NativeSource.GuthMaynard.SecondDerivative
 
 @[expose] public section
 
@@ -25,7 +25,7 @@ parameters are explicit functions of the physical height gap and index box.
 -/
 
 open Set
-open RiemannZeta.GuthMaynard
+open GuthMaynard.NativeMoment
 
 namespace MathCollab.Density.Stronger.Atkinson
 

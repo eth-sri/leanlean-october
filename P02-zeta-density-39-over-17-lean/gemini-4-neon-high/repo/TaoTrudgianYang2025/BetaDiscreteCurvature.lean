@@ -16,7 +16,7 @@ noncomputable section
 
 open Set Expdb
 open scoped ContDiff
-open RiemannZeta.GuthMaynard
+open GuthMaynard.NativeMoment
 
 namespace TaoTrudgianYang2025
 

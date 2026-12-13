@@ -12,7 +12,7 @@ open MathCollab.Density.Stronger.Atkinson MathCollab.Density.Stronger.PointMean 
 
 noncomputable section
 
-open Set RiemannZeta.GuthMaynard
+open Set GuthMaynard.NativeMoment
 
 namespace TaoTrudgianYang2025
 

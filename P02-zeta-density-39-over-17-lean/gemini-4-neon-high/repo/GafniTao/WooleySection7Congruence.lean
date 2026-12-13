@@ -110,14 +110,12 @@ theorem wooleySection7_top_implies_normalized_column
     rw [hfactor]
     exact wooleyIntegerTupleDisplacement_polynomial_C_mul
       R ((p : ℤ) ^ (gamma * j)) qpoly point xy
-  have hjk : j ≤ k := wooleySection7Node_succ_le hrk l
-  have he : gamma * j ≤ gamma * k := Nat.mul_le_mul_left gamma hjk
+  have hjk  := wooleySection7Node_succ_le hrk l
+  have he  := Nat.mul_le_mul_left gamma hjk
   have hdiv : (p : ℤ) ^ M ∣
       (p : ℤ) ^ (gamma * j) * 1 *
         wooleyIntegerTupleDisplacement R
-          (fun x => qpoly.eval (point x)) xy := by
-    rw [hdisp] at htop
-    simpa only [mul_one] using htop
+          (fun x => qpoly.eval (point x)) xy := by grind
   exact wooleySection7_primePower_unit_cancel_to_common
     hp (by simp) he hgammaM hdiv
 
@@ -207,18 +205,11 @@ theorem wooleySection7_transformed_implies_lower_displacement
     rw [hWpoly, wooleyIntegerTupleDisplacement_polynomial_add,
       wooleyIntegerTupleDisplacement_polynomial_C_mul,
       wooleyIntegerTupleDisplacement_polynomial_C_mul]
-  have hErrorDiv : (p : ℤ) ^ L ∣
-      (p : ℤ) ^ L *
-        wooleyIntegerTupleDisplacement R
-          (fun x => Error.eval (point x)) xy := dvd_mul_right _ _
   have hrowDiv : (p : ℤ) ^ L ∣
       (p : ℤ) ^ ((a - gamma) * ((i : ℕ) + 1)) *
         wooleyIntegerTupleDisplacement R
-          (fun x => Psi.eval (point x)) xy := by
-    have hsub := dvd_sub hWdiv hErrorDiv
-    rw [hdisp] at hsub
-    simpa only [add_sub_cancel_right] using hsub
-  have hi : (i : ℕ) + 1 ≤ r := i.isLt
+          (fun x => Psi.eval (point x)) xy := by simp_all
+  have hi  := i.isLt
   have he : (a - gamma) * ((i : ℕ) + 1) ≤
       r * (a - gamma) := by
     simpa [Nat.mul_comm] using Nat.mul_le_mul_left (a - gamma) hi
@@ -293,7 +284,6 @@ theorem wooleySection7_top_congruences_exist_lower_system
             (wooleySection7ColumnNormalizedPolynomial
               k r p c a gamma omega h psi l).eval (point x)) xy := by
       intro l
-      dsimp only [L]
       exact wooleySection7_top_implies_normalized_column
         hpPrime.ne_zero hrk hgamma hgammaM omega h hsep psi l point xy
           (htop l)
@@ -328,21 +318,12 @@ theorem wooley_section7_common_depth_eq_BPrimeNat
   have hgammaR : gamma * r + (a - gamma) * r = a * r := by
     rw [← Nat.add_mul, Nat.add_sub_of_le hgamma]
   have hsplit : gamma * k = gamma * (k - r) + gamma * r := by
-    have hkr : (k - r) + r = k := Nat.sub_add_cancel hrk.le
+    have hkr  := Nat.sub_add_cancel hrk.le
     calc
       gamma * k = gamma * ((k - r) + r) := by rw [hkr]
       _ = _ := Nat.mul_add _ _ _
   have hdecomp :
-      M = gamma * k + r * (a - gamma) + bp := by
-    rw [hsplit]
-    calc
-      M = bp + r * a + (k - r) * gamma := hsum.symm
-      _ = gamma * (k - r) + gamma * r +
-          r * (a - gamma) + bp := by
-        rw [Nat.mul_comm (k - r) gamma]
-        have hgammaR' : gamma * r + r * (a - gamma) = r * a := by
-          simpa [Nat.mul_comm] using hgammaR
-        omega
+      M = gamma * k + r * (a - gamma) + bp := by linarith
   dsimp only [M, bp] at hdecomp ⊢
   rw [hdecomp]
   omega

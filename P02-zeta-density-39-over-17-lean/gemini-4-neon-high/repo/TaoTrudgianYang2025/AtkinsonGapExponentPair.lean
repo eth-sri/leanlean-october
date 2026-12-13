@@ -14,7 +14,7 @@ is retained. No gap-sum estimate is accepted as an extra hypothesis.
 -/
 
 noncomputable section
-open Expdb RiemannZeta.GuthMaynard
+open Expdb GuthMaynard.NativeMoment
 open scoped FourierTransform BigOperators
 namespace TaoTrudgianYang2025
 open MathCollab.Density.Stronger MathCollab.Density.Stronger.Atkinson MathCollab.Density.Stronger.Fourth

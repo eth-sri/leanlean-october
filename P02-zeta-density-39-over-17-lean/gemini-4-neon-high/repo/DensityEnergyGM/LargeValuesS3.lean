@@ -1061,6 +1061,15 @@ theorem summable_gmIntDecayProfile {q : ℕ} (hq : 2 ≤ q) :
 
 /-- Pointwise arbitrary-order decay of one nonzero scaled Poisson mode.  This
 is Lemma 4.3(1) in the normalization required by the Section 7 series. -/
+abbrev sig_dfe_0 (T : ℝ) (N : ℕ) (W : Finset ℝ) (Goal : Prop) : Prop :=
+  1 ≤ T →
+  0 < N →
+  (N : ℝ) ≤ T →
+  T ^ (2 / 3 : ℝ) ≤ (N : ℝ) →
+  IsSeparated 1 W →
+  InBaseInterval T W →
+  Goal
+
 theorem exists_gmNonzeroScaledTraceMode_decay (cutoff : GMSmoothCutoff)
     (q : ℕ) (hq : 1 ≤ q) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (N : ℕ), 0 < N → ∀ (t : ℝ) (m : ℤ),
@@ -1818,12 +1827,6 @@ noncomputable def gmCubicFrequencyOscillation (N : ℕ)
     gmTraceOscillation ((N : ℝ) * (m.2.1 : ℝ)) p.1.2 *
     gmTraceOscillation ((N : ℝ) * (m.2.2 : ℝ)) p.2
 
-@[simp]
-theorem norm_gmCubicFrequencyOscillation (N : ℕ)
-    (m : ℤ × (ℤ × ℤ)) (p : (ℝ × ℝ) × ℝ) :
-    ‖gmCubicFrequencyOscillation N m p‖ = 1 := by
-  simp [gmCubicFrequencyOscillation]
-
 /-- Before changing variables, the finite sum inside a triple mode is the
 common Fourier phase times the cyclic trace-kernel sum. -/
 theorem gmCubicS3ModeSummedIntegrand_eq_kernelSum
@@ -2226,10 +2229,6 @@ noncomputable def gmCubicCutoffSqSchwartz (cutoff : GMSmoothCutoff) :
   (hasCompactSupport_gmCubicCutoffSq cutoff).toSchwartzMap
     (contDiff_gmCubicCutoffSq cutoff)
 
-@[simp]
-theorem gmCubicCutoffSqSchwartz_apply (cutoff : GMSmoothCutoff) (z : ℝ) :
-    gmCubicCutoffSqSchwartz cutoff z = gmCubicCutoffSq cutoff z := rfl
-
 /-- The unscaled compact factor `z² w(z)²`. -/
 noncomputable def gmCubicBaseWeight (cutoff : GMSmoothCutoff) (z : ℝ) : ℂ :=
   ((z ^ 2 : ℝ) : ℂ) * gmCubicCutoffSq cutoff z
@@ -2251,10 +2250,6 @@ noncomputable def gmCubicBaseWeightSchwartz (cutoff : GMSmoothCutoff) :
     𝓢(ℝ, ℂ) :=
   (hasCompactSupport_gmCubicBaseWeight cutoff).toSchwartzMap
     (contDiff_gmCubicBaseWeight cutoff)
-
-@[simp]
-theorem gmCubicBaseWeightSchwartz_apply (cutoff : GMSmoothCutoff) (z : ℝ) :
-    gmCubicBaseWeightSchwartz cutoff z = gmCubicBaseWeight cutoff z := rfl
 
 theorem norm_iteratedDeriv_gmCubicBaseWeight_le
     (cutoff : GMSmoothCutoff) (n : ℕ) (z : ℝ) :
@@ -3404,13 +3399,11 @@ theorem gmCubicS3Mode_unbalanced_prop7_1
     (hηupper : η ≤ 2 / 3) :
     ∃ C : ℝ, 0 < C ∧ ∀ {T : ℝ} {N : ℕ} {W : Finset ℝ}
       {m : ℤ × (ℤ × ℤ)},
-      1 ≤ T → 0 < N → (N : ℝ) ≤ T →
-      T ^ (2 / 3 : ℝ) ≤ (N : ℝ) →
-      IsSeparated 1 W → InBaseInterval T W →
+      sig_dfe_0 T N W (
       m.1 ≠ 0 → m.2.1 ≠ 0 → m.2.2 ≠ 0 →
       |(m.1 : ℝ)| ≤ |(m.2.1 : ℝ)| →
       5 * |(m.2.1 : ℝ)| < |(m.2.2 : ℝ)| →
-      ‖gmCubicS3Mode cutoff N W m‖ ≤ C / T ^ 200 := by
+      ‖gmCubicS3Mode cutoff N W m‖ ≤ C / T ^ 200) := by
   obtain ⟨C, hC, hMode⟩ := gmCubicS3Mode_prop7_1 cutoff η hηpos
   refine ⟨C, hC, ?_⟩
   intro T N W m hT hN hNT hNlower hSep hBase hm1 hm2 hm3 h12 h23
@@ -3967,13 +3960,11 @@ theorem sum_norm_gmCubicUnbalancedOrderedFrequencyBox_le
     (cutoff : GMSmoothCutoff) (η : ℝ) (hηpos : 0 < η)
     (hηupper : η ≤ 2 / 3) :
     ∃ C : ℝ, 0 < C ∧ ∀ {T : ℝ} {N H : ℕ} {W : Finset ℝ},
-      1 ≤ T → 0 < N → (N : ℝ) ≤ T →
-      T ^ (2 / 3 : ℝ) ≤ (N : ℝ) →
-      IsSeparated 1 W → InBaseInterval T W →
+      sig_dfe_0 T N W (
       (∑ m ∈ gmCubicUnbalancedOrderedFrequencyBox H,
         ‖gmCubicS3Mode cutoff N W m‖) ≤
         ((gmCubicUnbalancedOrderedFrequencyBox H).card : ℝ) *
-          (C / T ^ 200) := by
+          (C / T ^ 200)) := by
   obtain ⟨C, hC, hmode⟩ :=
     gmCubicS3Mode_unbalanced_prop7_1 cutoff η hηpos hηupper
   refine ⟨C, hC, ?_⟩
@@ -4117,15 +4108,13 @@ theorem sum_norm_gmCubicOrdered_sourceRadius_le_balanced
     (cutoff : GMSmoothCutoff) (η : ℝ) (hηpos : 0 < η)
     (hηupper : η ≤ 2 / 3) :
     ∃ K : ℝ, 0 < K ∧ ∀ {T : ℝ} {N : ℕ} {W : Finset ℝ},
-      1 ≤ T → 0 < N → (N : ℝ) ≤ T →
-      T ^ (2 / 3 : ℝ) ≤ (N : ℝ) →
-      IsSeparated 1 W → InBaseInterval T W →
+      sig_dfe_0 T N W (
       (∑ m ∈ gmCubicOrderedFrequencyBox
           (gmCubicFrequencyRadius η T N),
         ‖gmCubicS3Mode cutoff N W m‖) ≤
         (∑ m ∈ gmCubicBalancedOrderedFrequencyBox
           (gmCubicFrequencyRadius η T N),
-          ‖gmCubicS3Mode cutoff N W m‖) + K / T ^ 100 := by
+          ‖gmCubicS3Mode cutoff N W m‖) + K / T ^ 100) := by
   obtain ⟨C, hC, hunbalanced⟩ :=
     sum_norm_gmCubicUnbalancedOrderedFrequencyBox_le
       cutoff η hηpos hηupper
@@ -4144,13 +4133,11 @@ theorem norm_gmCubicS3_le_balanced_source_box
     (cutoff : GMSmoothCutoff) (η : ℝ) (hηpos : 0 < η)
     (hηupper : η ≤ 2 / 3) :
     ∃ K : ℝ, 0 < K ∧ ∀ {T : ℝ} {N : ℕ} {W : Finset ℝ},
-      1 ≤ T → 0 < N → (N : ℝ) ≤ T →
-      T ^ (2 / 3 : ℝ) ≤ (N : ℝ) →
-      IsSeparated 1 W → InBaseInterval T W →
+      sig_dfe_0 T N W (
       ‖gmCubicS3 cutoff N W‖ ≤
         6 * (∑ m ∈ gmCubicBalancedOrderedFrequencyBox
           (gmCubicFrequencyRadius η T N),
-          ‖gmCubicS3Mode cutoff N W m‖) + K / T ^ 100 := by
+          ‖gmCubicS3Mode cutoff N W m‖) + K / T ^ 100) := by
   obtain ⟨K₁, hK₁, hsource⟩ :=
     norm_gmCubicS3_le_ordered_source_box cutoff η hηpos
   obtain ⟨K₂, hK₂, hbalanced⟩ :=
@@ -4345,15 +4332,13 @@ theorem norm_gmCubicS3_le_one_dyadic_frequency_block
     (cutoff : GMSmoothCutoff) (η : ℝ) (hηpos : 0 < η)
     (hηupper : η ≤ 2 / 3) :
     ∃ K : ℝ, 0 < K ∧ ∀ {T : ℝ} {N : ℕ} {W : Finset ℝ},
-      1 ≤ T → 0 < N → (N : ℝ) ≤ T →
-      T ^ (2 / 3 : ℝ) ≤ (N : ℝ) →
-      IsSeparated 1 W → InBaseInterval T W →
+      sig_dfe_0 T N W (
       ∃ p ∈ gmCubicDyadicIndexPairs (gmCubicFrequencyRadius η T N),
         ‖gmCubicS3 cutoff N W‖ ≤
           6 * ((Nat.log 2 (gmCubicFrequencyRadius η T N) + 1 : ℕ) : ℝ) ^ 2 *
             (∑ m ∈ gmCubicDyadicFrequencyBlock
               (gmCubicFrequencyRadius η T N) p.1 p.2,
-              ‖gmCubicS3Mode cutoff N W m‖) + K / T ^ 100 := by
+              ‖gmCubicS3Mode cutoff N W m‖) + K / T ^ 100) := by
   obtain ⟨K, hK, hbalanced⟩ :=
     norm_gmCubicS3_le_balanced_source_box cutoff η hηpos hηupper
   refine ⟨K, hK, ?_⟩
@@ -5593,9 +5578,7 @@ theorem gmCubicS3_prop7_2_explicit
     (hηupper : η ≤ 2 / 3) :
     ∃ K C : ℝ, 0 < K ∧ 0 < C ∧
       ∀ {T : ℝ} {N : ℕ} {W : Finset ℝ},
-      1 ≤ T → 0 < N → (N : ℝ) ≤ T →
-      T ^ (2 / 3 : ℝ) ≤ (N : ℝ) →
-      IsSeparated 1 W → InBaseInterval T W →
+      sig_dfe_0 T N W (
       ∃ p ∈ gmCubicDyadicIndexPairs (gmCubicFrequencyRadius η T N),
         ‖gmCubicS3 cutoff N W‖ ≤
           6 * (((Nat.log 2 (gmCubicFrequencyRadius η T N) + 1 : ℕ) : ℝ)) ^ 2 *
@@ -5606,7 +5589,7 @@ theorem gmCubicS3_prop7_2_explicit
               ((gmCubicDyadicFrequencyBlock
                 (gmCubicFrequencyRadius η T N) p.1 p.2).card : ℝ) *
                 (C / T ^ 200)) +
-            K / T ^ 100 := by
+            K / T ^ 100) := by
   obtain ⟨K, hK, hselect⟩ :=
     norm_gmCubicS3_le_one_dyadic_frequency_block
       cutoff η hηpos hηupper

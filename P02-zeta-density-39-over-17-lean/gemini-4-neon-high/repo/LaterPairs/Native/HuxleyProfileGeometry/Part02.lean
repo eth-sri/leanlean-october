@@ -30,6 +30,19 @@ open scoped FourierTransform BigOperators
                                                                   
                                                         
                                                          
+abbrev sig_0f3_0 (c : ℝ) (U : ℝ) (F : ℝ → ℝ) (Goal : Prop) : Prop :=
+  (∀ w, 0 < w → ContDiffAt ℝ ∞ F w) →
+  (∀ w ∈ Icc (1/2:ℝ) 3, ∀ n ≤ 6, |iteratedDeriv (n+1) F w| ≤ U) →
+  (∀ w ∈ Icc (1/2:ℝ) 3, ∀ j,
+      c ≤ |TaoTrudgianYang2025.HuxleyModel.tests
+      (fun i : Fin 4 => iteratedDeriv (i.val+3) F w) j|) →
+  Goal
+
+abbrev sig_0f3_1 (x₀ : ℝ) (y₀ : ℝ) (Goal : Prop) : Prop :=
+  x₀ ∈ Icc (1:ℝ) 2 →
+  y₀ ∈ Icc (1:ℝ) 2 →
+  Goal
+
 theorem sourceShiftCorrelation_difference_family_sum
     (F : ℝ → ℝ) {σ T N H : ℝ} (hσ : σ ≠ 0) (hN : N ≠ 0) (hH : H ≠ 0)
     (a L r : ℕ) (hrL : r ≤ L) :
@@ -225,13 +238,12 @@ theorem curvature_surface_profile_hasFDerivAt
 
                                                                        
                                                                          
-theorem curvature_surface_profile_jacobian
+private theorem curvature_surface_profile_partials
     (H : ℝ × ℝ → ℝ) (ρ : (ℝ × ℝ) → ℝ)
     {z : ℝ × ℝ} {I : Set ℝ}
     (hI : IsOpen I) (hbase : ρ z ∈ I)
     (hH : ContDiffAt ℝ 3 H (z.1,ρ z))
     (hx0 : fderiv ℝ H (z.1,ρ z) (0,1) ≠ 0)
-    (hxx0 : fderiv ℝ (fun v => fderiv ℝ H v (0,1)) (z.1,ρ z) (0,1) ≠ 0)
     (hroot : ∀ᶠ w in 𝓝 z, ρ w ∈ I ∧ H (w.1,ρ w)=w.2)
     (huniq : ∀ᶠ w in 𝓝 z, Set.InjOn (fun x => H (w.1,x)) I) :
     let p := (z.1,ρ z)
@@ -240,9 +252,14 @@ theorem curvature_surface_profile_jacobian
     let Z := fun v => fderiv ℝ G v (1,0)
     let g := fun w => G (w.1,ρ w)
     let q := fun w => fderiv ℝ g w (0,1)
-    fderiv ℝ g z (0,1)*fderiv ℝ q z (1,0)-
-        fderiv ℝ q z (0,1)*fderiv ℝ g z (1,0) =
-      (K p/G p)^2*deriv (fun x => Z (z.1,x)/K (z.1,x)) (ρ z) := by
+    fderiv ℝ g z (0,1)=K p/G p ∧
+    fderiv ℝ g z (1,0)=Z p-K p*fderiv ℝ H p (1,0)/G p ∧
+    fderiv ℝ q z (0,1)=(fderiv ℝ K p (0,1)*G p-K p^2)/G p^3 ∧
+    fderiv ℝ q z (1,0)=
+      (fderiv ℝ K p (1,0)*G p-K p*Z p)/G p^2-
+        fderiv ℝ H p (1,0)*(fderiv ℝ K p (0,1)*G p-K p^2)/G p^3 ∧
+    HasFDerivAt (fun w => (g w,q w))
+      ((fderiv ℝ g z).prod (fderiv ℝ q z)) z := by
   intro p G K Z g q
   let B := fderiv ℝ H p (1,0)
   let L := fderiv ℝ K p (0,1)
@@ -257,8 +274,6 @@ theorem curvature_surface_profile_jacobian
   have hG : ContDiffAt ℝ 2 G p :=
     (hH.fderiv_right (by norm_num : (2:WithTop ℕ∞)+1 ≤ 3)).clm_apply contDiffAt_const
   have hK : ContDiffAt ℝ 1 K p :=
-    (hG.fderiv_right (by norm_num : (1:WithTop ℕ∞)+1 ≤ 2)).clm_apply contDiffAt_const
-  have hZ : ContDiffAt ℝ 1 Z p :=
     (hG.fderiv_right (by norm_num : (1:WithTop ℕ∞)+1 ≤ 2)).clm_apply contDiffAt_const
   have hdG := (hG.of_le (by norm_num : (1:WithTop ℕ∞) ≤ 2)).differentiableAt_one.hasFDerivAt
   have hdK := hK.differentiableAt_one.hasFDerivAt
@@ -317,10 +332,68 @@ theorem curvature_surface_profile_jacobian
     simp [C,R]
     field_simp [show G p ≠ 0 from hx0]
     ring
+  have hΦ : HasFDerivAt (fun w => (g w,q w))
+      ((fderiv ℝ g z).prod (fderiv ℝ q z)) z :=
+    hgd.differentiableAt.hasFDerivAt.prodMk hqd.differentiableAt.hasFDerivAt
+  exact ⟨hgx,hgy,hqx,hqy,hΦ⟩
+
+theorem curvature_surface_profile_derivative_matrix
+    (H : ℝ × ℝ → ℝ) (ρ : (ℝ × ℝ) → ℝ)
+    {z : ℝ × ℝ} {I : Set ℝ}
+    (hI : IsOpen I) (hbase : ρ z ∈ I)
+    (hH : ContDiffAt ℝ 3 H (z.1,ρ z))
+    (hx0 : fderiv ℝ H (z.1,ρ z) (0,1) ≠ 0)
+    (hroot : ∀ᶠ w in 𝓝 z, ρ w ∈ I ∧ H (w.1,ρ w)=w.2)
+    (huniq : ∀ᶠ w in 𝓝 z, Set.InjOn (fun x => H (w.1,x)) I) :
+    let p := (z.1,ρ z)
+    let G := fun v => fderiv ℝ H v (0,1)
+    let K := fun v => fderiv ℝ G v (0,1)
+    let Z := fun v => fderiv ℝ G v (1,0)
+    let g := fun w => G (w.1,ρ w)
+    let q := fun w => fderiv ℝ g w (0,1)
+    fderiv ℝ (fun w => (g w,q w)) z (1,0) =
+      (Z p-K p*fderiv ℝ H p (1,0)/G p,
+       (fderiv ℝ K p (1,0)*G p-K p*Z p)/G p^2-
+        fderiv ℝ H p (1,0)*(fderiv ℝ K p (0,1)*G p-K p^2)/G p^3) ∧
+    fderiv ℝ (fun w => (g w,q w)) z (0,1) =
+      (K p/G p,(fderiv ℝ K p (0,1)*G p-K p^2)/G p^3) := by
+  intro p G K Z g q
+  obtain ⟨hgx,hgy,hqx,hqy,hΦ⟩ :=
+    curvature_surface_profile_partials H ρ hI hbase hH hx0 hroot huniq
+  rw [hΦ.fderiv]
+  exact ⟨Prod.ext hgy hqy,Prod.ext hgx hqx⟩
+
+theorem curvature_surface_profile_jacobian
+    (H : ℝ × ℝ → ℝ) (ρ : (ℝ × ℝ) → ℝ)
+    {z : ℝ × ℝ} {I : Set ℝ}
+    (hI : IsOpen I) (hbase : ρ z ∈ I)
+    (hH : ContDiffAt ℝ 3 H (z.1,ρ z))
+    (hx0 : fderiv ℝ H (z.1,ρ z) (0,1) ≠ 0)
+    (hxx0 : fderiv ℝ (fun v => fderiv ℝ H v (0,1)) (z.1,ρ z) (0,1) ≠ 0)
+    (hroot : ∀ᶠ w in 𝓝 z, ρ w ∈ I ∧ H (w.1,ρ w)=w.2)
+    (huniq : ∀ᶠ w in 𝓝 z, Set.InjOn (fun x => H (w.1,x)) I) :
+    let p := (z.1,ρ z)
+    let G := fun v => fderiv ℝ H v (0,1)
+    let K := fun v => fderiv ℝ G v (0,1)
+    let Z := fun v => fderiv ℝ G v (1,0)
+    let g := fun w => G (w.1,ρ w)
+    let q := fun w => fderiv ℝ g w (0,1)
+    fderiv ℝ g z (0,1)*fderiv ℝ q z (1,0)-
+        fderiv ℝ q z (0,1)*fderiv ℝ g z (1,0) =
+      (K p/G p)^2*deriv (fun x => Z (z.1,x)/K (z.1,x)) (ρ z) := by
+  intro p G K Z g q
+  obtain ⟨hgx,hgy,hqx,hqy,_⟩ :=
+    curvature_surface_profile_partials H ρ hI hbase hH hx0 hroot huniq
+  have hG : ContDiffAt ℝ 2 G p :=
+    (hH.fderiv_right (by norm_num : (2:WithTop ℕ∞)+1 ≤ 3)).clm_apply contDiffAt_const
+  have hK : ContDiffAt ℝ 1 K p :=
+    (hG.fderiv_right (by norm_num : (1:WithTop ℕ∞)+1 ≤ 2)).clm_apply contDiffAt_const
+  have hZ : ContDiffAt ℝ 1 Z p :=
+    (hG.fderiv_right (by norm_num : (1:WithTop ℕ∞)+1 ≤ 2)).clm_apply contDiffAt_const
   have hD := (hG.fderiv_right (by norm_num : (1:WithTop ℕ∞)+1 ≤ 2)).differentiableAt_one.hasFDerivAt
   have hKd := hD.clm_apply (hasFDerivAt_const ((0,1):ℝ × ℝ) p)
   have hZd := hD.clm_apply (hasFDerivAt_const ((1,0):ℝ × ℝ) p)
-  have hsym : fderiv ℝ Z p (0,1)=T := by
+  have hsym : fderiv ℝ Z p (0,1)=fderiv ℝ K p (1,0) := by
     rw [hZd.fderiv]
     change _=fderiv ℝ K p (1,0)
     rw [hKd.fderiv]
@@ -328,12 +401,12 @@ theorem curvature_surface_profile_jacobian
   have hline : HasDerivAt (fun x : ℝ => (z.1,x)) (0,1) (ρ z) :=
     (hasDerivAt_const (ρ z) z.1).prodMk (hasDerivAt_id (ρ z))
   have hZline := hZ.differentiableAt_one.hasFDerivAt.comp_hasDerivAt (ρ z) hline
-  have hKline := hdK.comp_hasDerivAt (ρ z) hline
+  have hKline := hK.differentiableAt_one.hasFDerivAt.comp_hasDerivAt (ρ z) hline
   have hratio : deriv (fun x => Z (z.1,x)/K (z.1,x)) (ρ z)=
-      (T*K p-Z p*L)/K p^2 := by
+      (fderiv ℝ K p (1,0)*K p-Z p*fderiv ℝ K p (0,1))/K p^2 := by
     have hh := (hZline.div hKline hxx0).deriv
     change deriv (fun x => Z (z.1,x)/K (z.1,x)) (ρ z)=
-      (fderiv ℝ Z p (0,1)*K p-Z p*L)/K p^2 at hh
+      (fderiv ℝ Z p (0,1)*K p-Z p*fderiv ℝ K p (0,1))/K p^2 at hh
     rw [hsym] at hh
     exact hh
   rw [hgx,hgy,hqx,hqy,hratio]
@@ -583,103 +656,6 @@ theorem curvature_surface_root_contDiffAt
                                                                       
                                                                          
                                                                     
-theorem curvature_surface_profile_derivative_matrix
-    (H : ℝ × ℝ → ℝ) (ρ : (ℝ × ℝ) → ℝ)
-    {z : ℝ × ℝ} {I : Set ℝ}
-    (hI : IsOpen I) (hbase : ρ z ∈ I)
-    (hH : ContDiffAt ℝ 3 H (z.1,ρ z))
-    (hx0 : fderiv ℝ H (z.1,ρ z) (0,1) ≠ 0)
-    (hroot : ∀ᶠ w in 𝓝 z, ρ w ∈ I ∧ H (w.1,ρ w)=w.2)
-    (huniq : ∀ᶠ w in 𝓝 z, Set.InjOn (fun x => H (w.1,x)) I) :
-    let p := (z.1,ρ z)
-    let G := fun v => fderiv ℝ H v (0,1)
-    let K := fun v => fderiv ℝ G v (0,1)
-    let Z := fun v => fderiv ℝ G v (1,0)
-    let g := fun w => G (w.1,ρ w)
-    let q := fun w => fderiv ℝ g w (0,1)
-    fderiv ℝ (fun w => (g w,q w)) z (1,0) =
-      (Z p-K p*fderiv ℝ H p (1,0)/G p,
-       (fderiv ℝ K p (1,0)*G p-K p*Z p)/G p^2-
-        fderiv ℝ H p (1,0)*(fderiv ℝ K p (0,1)*G p-K p^2)/G p^3) ∧
-    fderiv ℝ (fun w => (g w,q w)) z (0,1) =
-      (K p/G p,(fderiv ℝ K p (0,1)*G p-K p^2)/G p^3) := by
-  intro p G K Z g q
-  let B := fderiv ℝ H p (1,0)
-  let L := fderiv ℝ K p (0,1)
-  let T := fderiv ℝ K p (1,0)
-  let R := (-B/G p) • ContinuousLinearMap.fst ℝ ℝ ℝ+
-    (1/G p) • ContinuousLinearMap.snd ℝ ℝ ℝ
-  let C := (ContinuousLinearMap.fst ℝ ℝ ℝ).prod R
-  have hρ : HasFDerivAt ρ R z := curvature_surface_root_hasFDerivAt H ρ hI hbase
-    (hH.of_le (by norm_num)) hx0 hroot huniq
-  have hchart : HasFDerivAt (fun w : ℝ × ℝ => (w.1,ρ w)) C z :=
-    hasFDerivAt_fst.prodMk hρ
-  have hG : ContDiffAt ℝ 2 G p :=
-    (hH.fderiv_right (by norm_num : (2:WithTop ℕ∞)+1 ≤ 3)).clm_apply contDiffAt_const
-  have hK : ContDiffAt ℝ 1 K p :=
-    (hG.fderiv_right (by norm_num : (1:WithTop ℕ∞)+1 ≤ 2)).clm_apply contDiffAt_const
-  have hdG := (hG.of_le (by norm_num : (1:WithTop ℕ∞) ≤ 2)).differentiableAt_one.hasFDerivAt
-  have hdK := hK.differentiableAt_one.hasFDerivAt
-  have hgd := curvature_surface_profile_hasFDerivAt H ρ hI hbase
-    (hH.of_le (by norm_num)) hx0 hroot huniq
-  have hgx : fderiv ℝ g z (0,1)=K p/G p := by
-    rw [hgd.fderiv]
-    simp [K,G,p]
-  have hgy : fderiv ℝ g z (1,0)=Z p-K p*B/G p := by
-    rw [hgd.fderiv]
-    simp [B,Z,K,G,p]
-  have hnearH : ∀ᶠ w in 𝓝 z, ContDiffAt ℝ 2 H (w.1,ρ w) :=
-    hchart.continuousAt ((hH.of_le (by norm_num : (2:WithTop ℕ∞) ≤ 3)).eventually
-      (by norm_num))
-  have hnearG : ∀ᶠ w in 𝓝 z, G (w.1,ρ w) ≠ 0 :=
-    hchart.continuousAt (hG.continuousAt.eventually_ne hx0)
-  have heq : q =ᶠ[𝓝 z] (fun w => K (w.1,ρ w)/G (w.1,ρ w)) := by
-    filter_upwards [hnearH,hnearG,hroot,hroot.eventually_nhds,huniq.eventually_nhds]
-      with w hwH hwG hwroot hwr hwu
-    have hd := curvature_surface_profile_hasFDerivAt H ρ hI hwroot.1 hwH hwG hwr hwu
-    change fderiv ℝ g w (0,1)=_
-    rw [hd.fderiv]
-    simp [K,G]
-  have hinv := (hasDerivAt_inv hx0).comp_hasFDerivAt p hdG
-  have hquot : HasFDerivAt (fun v => K v/G v)
-      ((G p)⁻¹ • fderiv ℝ K p+
-        K p • (-(G p^2)⁻¹ • fderiv ℝ G p)) p := by
-    convert hdK.mul hinv using 1
-    · rfl
-    · simp only [G,p,Function.comp_apply,add_comm]
-  have hqd := (hquot.comp z hchart).congr_of_eventuallyEq heq
-  have hKG (v : ℝ × ℝ) : fderiv ℝ K p v=T*v.1+L*v.2 := by
-    have hv : v=v.1 • (1,0)+v.2 • (0,1) := by ext <;> simp
-    rw [hv,map_add,map_smul,map_smul]
-    change v.1*T+v.2*L=T*(v.1*1+v.2*0)+L*(v.1*0+v.2*1)
-    ring
-  have hGG (v : ℝ × ℝ) : fderiv ℝ G p v=Z p*v.1+K p*v.2 := by
-    have hv : v=v.1 • (1,0)+v.2 • (0,1) := by ext <;> simp
-    rw [hv,map_add,map_smul,map_smul]
-    change v.1*Z p+v.2*K p=Z p*(v.1*1+v.2*0)+K p*(v.1*0+v.2*1)
-    ring
-  have hqx : fderiv ℝ q z (0,1)=(L*G p-K p^2)/G p^3 := by
-    rw [hqd.fderiv]
-    simp only [ContinuousLinearMap.comp_apply,add_apply,
-      smul_apply,smul_eq_mul]
-    rw [hKG,hGG]
-    simp [C,R]
-    field_simp [show G p ≠ 0 from hx0]
-    ring
-  have hqy : fderiv ℝ q z (1,0)=
-      (T*G p-K p*Z p)/G p^2-B*(L*G p-K p^2)/G p^3 := by
-    rw [hqd.fderiv]
-    simp only [ContinuousLinearMap.comp_apply,add_apply,
-      smul_apply,smul_eq_mul]
-    rw [hKG,hGG]
-    simp [C,R]
-    field_simp [show G p ≠ 0 from hx0]
-    ring
-  have hΦ : HasFDerivAt (fun w => (g w,q w))
-      ((fderiv ℝ g z).prod (fderiv ℝ q z)) z :=
-    hgd.differentiableAt.hasFDerivAt.prodMk hqd.differentiableAt.hasFDerivAt
-  rw [hΦ.fderiv]
-  exact ⟨Prod.ext hgy hqy,Prod.ext hgx hqx⟩
 
 
 private theorem profile_matrix_entries_bound
@@ -1286,11 +1262,7 @@ theorem positive_difference_profile_uniform_variation
     ∃ L : ℝ, 0 < L ∧
       ∀ (F : ℝ → ℝ) (ρ : ℝ × ℝ → ℝ) (η : ℝ) (I : Set ℝ) (S : Set (ℝ × ℝ)),
       0 < η → η ≤ 1/8 →
-      (∀ w, 0 < w → ContDiffAt ℝ ∞ F w) →
-      (∀ w ∈ Icc (1/2:ℝ) 3, ∀ n ≤ 6, |iteratedDeriv (n+1) F w| ≤ U) →
-      (∀ w ∈ Icc (1/2:ℝ) 3, ∀ j,
-        c ≤ |TaoTrudgianYang2025.HuxleyModel.tests
-          (fun i : Fin 4 => iteratedDeriv (i.val+3) F w) j|) →
+      sig_0f3_0 c U F (
       IsOpen I → IsOpen S → Convex ℝ S →
       (∀ w ∈ S, ρ w ∈ Icc (3/4:ℝ) (9/4) ∧ w.1 ∈ Icc (1/2:ℝ) 3) →
       (∀ w ∈ S, ρ w ∈ I ∧
@@ -1301,7 +1273,7 @@ theorem positive_difference_profile_uniform_variation
         (iteratedDeriv 2 F v.2-iteratedDeriv 2 F (v.2+η*v.1))/(σ*η)
       let g := fun w => fderiv ℝ H (w.1,ρ w) (0,1)
       let Φ := fun w => (g w,fderiv ℝ g w (0,1))
-      ∀ p ∈ S, ∀ q ∈ S, ‖fderiv ℝ Φ q-fderiv ℝ Φ p‖ ≤ L*‖q-p‖ := by
+      ∀ p ∈ S, ∀ q ∈ S, ‖fderiv ℝ Φ q-fderiv ℝ Φ p‖ ≤ L*‖q-p‖) := by
   let R := max 1 (max (3*U/σ) (2*σ/c))
   have hR : 0 < R := lt_of_lt_of_le zero_lt_one (le_max_left _ _)
   obtain ⟨D,hD,hvar⟩ := profile_columns_uniform_variation R
@@ -1392,19 +1364,15 @@ theorem positive_difference_uniform_root_chart
     {σ c U : ℝ} (hσ : 0 < σ) (hc : 0 < c) (hU : 0 < U) :
     ∃ r : ℝ, 0 < r ∧
       ∀ (F : ℝ → ℝ) (η x₀ y₀ : ℝ),
-      0 < η → η ≤ 1/8 → x₀ ∈ Icc (1:ℝ) 2 → y₀ ∈ Icc (1:ℝ) 2 →
-      (∀ w, 0 < w → ContDiffAt ℝ ∞ F w) →
-      (∀ w ∈ Icc (1/2:ℝ) 3, ∀ n ≤ 6, |iteratedDeriv (n+1) F w| ≤ U) →
-      (∀ w ∈ Icc (1/2:ℝ) 3, ∀ j,
-        c ≤ |TaoTrudgianYang2025.HuxleyModel.tests
-          (fun i : Fin 4 => iteratedDeriv (i.val+3) F w) j|) →
+      0 < η → η ≤ 1/8 → sig_0f3_1 x₀ y₀ (
+      sig_0f3_0 c U F (
       let H := fun v : ℝ × ℝ =>
         (iteratedDeriv 2 F v.2-iteratedDeriv 2 F (v.2+η*v.1))/(σ*η)
       let ρ := fun w : ℝ × ℝ =>
         Function.invFunOn (fun x => H (w.1,x)) (Ioo (3/4:ℝ) (9/4)) w.2
       ∀ w : ℝ × ℝ, ‖w-(y₀,H (y₀,x₀))‖ < r →
         ρ w ∈ Ioo (3/4:ℝ) (9/4) ∧ w.1 ∈ Icc (1/2:ℝ) 3 ∧
-        H (w.1,ρ w)=w.2 ∧ Set.InjOn (fun x => H (w.1,x)) (Ioo (3/4:ℝ) (9/4)) := by
+        H (w.1,ρ w)=w.2 ∧ Set.InjOn (fun x => H (w.1,x)) (Ioo (3/4:ℝ) (9/4)))) := by
   let V := U/σ
   let r := min (1/4:ℝ) (c/(16*σ*(1+V)))
   have hV : 0 < V := div_pos hU hσ
@@ -1589,12 +1557,8 @@ theorem positive_difference_constructed_endpoint_compression
     {σ c U : ℝ} (hσ : 0 < σ) (hc : 0 < c) (hU : 0 < U) :
     ∃ a : ℝ, 0 < a ∧
       ∀ (F : ℝ → ℝ) (η x₀ y₀ ya yb b l r δ : ℝ),
-      0 < η → η ≤ 1/8 → x₀ ∈ Icc (1:ℝ) 2 → y₀ ∈ Icc (1:ℝ) 2 →
-      (∀ w, 0 < w → ContDiffAt ℝ ∞ F w) →
-      (∀ w ∈ Icc (1/2:ℝ) 3, ∀ n ≤ 6, |iteratedDeriv (n+1) F w| ≤ U) →
-      (∀ w ∈ Icc (1/2:ℝ) 3, ∀ j,
-        c ≤ |TaoTrudgianYang2025.HuxleyModel.tests
-          (fun i : Fin 4 => iteratedDeriv (i.val+3) F w) j|) →
+      0 < η → η ≤ 1/8 → sig_0f3_1 x₀ y₀ (
+      sig_0f3_0 c U F (
       let H := fun v : ℝ × ℝ =>
         (iteratedDeriv 2 F v.2-iteratedDeriv 2 F (v.2+η*v.1))/(σ*η)
       let ρ := fun w : ℝ × ℝ =>
@@ -1606,7 +1570,7 @@ theorem positive_difference_constructed_endpoint_compression
       l < r → r-l ≤ 2 →
       (∀ t ∈ Icc l r, ‖((ya,t):ℝ × ℝ)-z₀‖ < a ∧ ‖((yb,t+b):ℝ × ℝ)-z₀‖ < a) →
       |g (yb,l+b)-g (ya,l)| ≤ δ → |g (yb,r+b)-g (ya,r)| ≤ δ →
-      κ*‖((yb-ya,b):ℝ × ℝ)‖*(r-l) ≤ 64*R^6*δ := by
+      κ*‖((yb-ya,b):ℝ × ℝ)‖*(r-l) ≤ 64*R^6*δ)) := by
   let R := max 1 (max (3*U/σ) (2*σ/c))
   let κ := (c/(6*U))^2*(c^2*c/(6*U^4))
   have hR : 0 < R := lt_of_lt_of_le zero_lt_one (le_max_left _ _)
@@ -1819,8 +1783,8 @@ theorem positive_difference_physical_iteratedDeriv
                                                                  
                                                                        
                                                      
-theorem positive_difference_rounded_third_bound
-    (F : ℝ → ℝ) {σ c U η M xa xb ya yb Δ : ℝ}
+theorem positive_difference_rounded_weighted_third_bound
+    (F : ℝ → ℝ) {σ c U η M xa xb ya yb Δ q : ℝ}
     (hσ : 0 < σ) (hc : 0 < c) (hU : 0 < U) (hη : 0 < η) (hηmax : η ≤ 1/8)
     (hM : 2 ≤ M) (hxa : xa ∈ Icc (1:ℝ) 2) (hxb : xb ∈ Icc (1:ℝ) 2)
     (hya : ya ∈ Icc (1:ℝ) 2) (hyb : yb ∈ Icc (1:ℝ) 2)
@@ -1833,8 +1797,8 @@ theorem positive_difference_rounded_third_bound
     let G := fun v : ℝ × ℝ =>
       (iteratedDeriv 3 F v.2-iteratedDeriv 3 F (v.2+η*v.1))/(σ*η)
     let R := max 1 (max (3*U/σ) (2*σ/c))
-    |G (yb,(round (M*xb):ℝ)/M)/G (ya,(round (M*xa):ℝ)/M)-1| ≤ Δ →
-    |G (yb,xb)-G (ya,xa)| ≤ R*(Δ+1/M) := by
+    |G (yb,(round (M*xb):ℝ)/M)/G (ya,(round (M*xa):ℝ)/M)*q-1| ≤ Δ →
+    |G (yb,xb)*q-G (ya,xa)| ≤ R*(Δ+(|q|+1)/(2*M)) := by
   intro G R hnear
   have hMpos : 0 < M := by linarith only [hM]
   have hR : 0 < R := lt_of_lt_of_le zero_lt_one (le_max_left _ _)
@@ -1893,28 +1857,49 @@ theorem positive_difference_rounded_third_bound
     have hh := hj.2.2.2.1
     rw [hj.2.2.1] at hh
     exact abs_pos.mp (lt_of_lt_of_le (by positivity : 0 < c/(2*σ)) hh)
-  have hcoinc : |G (yb,rd xb)-G (ya,rd xa)| ≤ R*Δ := by
+  have hcoinc : |G (yb,rd xb)*q-G (ya,rd xa)| ≤ R*Δ := by
     calc
-      _ = |G (ya,rd xa)| * |G (yb,rd xb)/G (ya,rd xa)-1| := by
+      _ = |G (ya,rd xa)| * |G (yb,rd xb)/G (ya,rd xa)*q-1| := by
         rw [←abs_mul]
         congr 1
         field_simp
       _ ≤ |G (ya,rd xa)| * Δ := mul_le_mul_of_nonneg_left hnear (abs_nonneg _)
       _ ≤ R*Δ := mul_le_mul_of_nonneg_right (hjet (rd xa) ya (hrange xa hxa) hya 1) hΔ
+  have he : G (yb,xb)*q-G (ya,xa)=
+      (G (yb,xb)-G (yb,rd xb))*q+(G (yb,rd xb)*q-G (ya,rd xa))+
+        (G (ya,rd xa)-G (ya,xa)) := by ring
+  rw [he]
   calc
-    _ ≤ |G (yb,xb)-G (yb,rd xb)|+|G (yb,rd xb)-G (ya,rd xa)|+
-        |G (ya,rd xa)-G (ya,xa)| := by
-      calc
-        _ ≤ |G (yb,xb)-G (yb,rd xb)|+|G (yb,rd xb)-G (ya,xa)| :=
-          abs_sub_le _ _ _
-        _ ≤ |G (yb,xb)-G (yb,rd xb)|+
-            (|G (yb,rd xb)-G (ya,rd xa)|+|G (ya,rd xa)-G (ya,xa)|) :=
-          add_le_add le_rfl (abs_sub_le _ _ _)
-        _ = _ := by ring
-    _ ≤ R/(2*M)+R*Δ+R/(2*M) := by
-      rw [abs_sub_comm (G (ya,rd xa))]
-      exact add_le_add (add_le_add (herr xb yb hxb hyb) hcoinc) (herr xa ya hxa hya)
+    _ ≤ |(G (yb,xb)-G (yb,rd xb))*q|+|G (yb,rd xb)*q-G (ya,rd xa)|+
+        |G (ya,rd xa)-G (ya,xa)| :=
+      (abs_add_le _ _).trans (add_le_add (abs_add_le _ _) le_rfl)
+    _ ≤ (R/(2*M))*|q|+R*Δ+R/(2*M) := by
+      rw [abs_mul,abs_sub_comm (G (ya,rd xa))]
+      exact add_le_add (add_le_add
+        (mul_le_mul_of_nonneg_right (herr xb yb hxb hyb) (abs_nonneg q)) hcoinc)
+        (herr xa ya hxa hya)
     _ = _ := by ring
+
+theorem positive_difference_rounded_third_bound
+    (F : ℝ → ℝ) {σ c U η M xa xb ya yb Δ : ℝ}
+    (hσ : 0 < σ) (hc : 0 < c) (hU : 0 < U) (hη : 0 < η) (hηmax : η ≤ 1/8)
+    (hM : 2 ≤ M) (hxa : xa ∈ Icc (1:ℝ) 2) (hxb : xb ∈ Icc (1:ℝ) 2)
+    (hya : ya ∈ Icc (1:ℝ) 2) (hyb : yb ∈ Icc (1:ℝ) 2)
+    (hf : ∀ z, 0 < z → ContDiffAt ℝ ∞ F z)
+    (hbound : ∀ z ∈ Icc (1/2:ℝ) 3, ∀ n ≤ 6, |iteratedDeriv (n+1) F z| ≤ U)
+    (htests : ∀ z ∈ Icc (1/2:ℝ) 3, ∀ j,
+      c ≤ |TaoTrudgianYang2025.HuxleyModel.tests
+        (fun i : Fin 4 => iteratedDeriv (i.val+3) F z) j|)
+    (hΔ : 0 ≤ Δ) :
+    let G := fun v : ℝ × ℝ =>
+      (iteratedDeriv 3 F v.2-iteratedDeriv 3 F (v.2+η*v.1))/(σ*η)
+    let R := max 1 (max (3*U/σ) (2*σ/c))
+    |G (yb,(round (M*xb):ℝ)/M)/G (ya,(round (M*xa):ℝ)/M)-1| ≤ Δ →
+    |G (yb,xb)-G (ya,xa)| ≤ R*(Δ+1/M) := by
+  intro G R hnear
+  have hh := positive_difference_rounded_weighted_third_bound F (q:=1) hσ hc hU hη hηmax
+    hM hxa hxb hya hyb hf hbound htests hΔ (by simpa only [mul_one] using hnear)
+  simpa only [mul_one,abs_one,show ((1:ℝ)+1)/(2*M)=1/M by ring] using hh
 
 
 
@@ -2099,11 +2084,7 @@ theorem positive_difference_reciprocal_profile_jacobian_lower
         (z : ℝ × ℝ) (I : Set ℝ),
       0 < η → η ≤ η₀ → z.2 ≠ 0 →
       ρ (z.1,z.2⁻¹) ∈ Icc (3/4:ℝ) (9/4) → z.1 ∈ Icc (1:ℝ) 2 →
-      (∀ w, 0 < w → ContDiffAt ℝ ∞ F w) →
-      (∀ w ∈ Icc (1/2:ℝ) 3, ∀ n ≤ 6, |iteratedDeriv (n+1) F w| ≤ U) →
-      (∀ w ∈ Icc (1/2:ℝ) 3, ∀ j,
-        c ≤ |TaoTrudgianYang2025.HuxleyModel.tests
-          (fun i : Fin 4 => iteratedDeriv (i.val+3) F w) j|) →
+      sig_0f3_0 c U F (
       IsOpen I → ρ (z.1,z.2⁻¹) ∈ I →
       (∀ᶠ w in 𝓝 (z.1,z.2⁻¹), ρ w ∈ I ∧
         (iteratedDeriv 2 F (ρ w)-iteratedDeriv 2 F (ρ w+η*w.1))/(σ*η)=w.2) →
@@ -2115,7 +2096,7 @@ theorem positive_difference_reciprocal_profile_jacobian_lower
       let k := fun w : ℝ × ℝ => w.2^3*g (w.1,w.2⁻¹)
       let Φ := fun w => (k w,fderiv ℝ k w (0,1))
       κ ≤ |(fderiv ℝ Φ z (1,0)).1*(fderiv ℝ Φ z (0,1)).2-
-        (fderiv ℝ Φ z (0,1)).1*(fderiv ℝ Φ z (1,0)).2| := by
+        (fderiv ℝ Φ z (0,1)).1*(fderiv ℝ Φ z (1,0)).2|) := by
   obtain ⟨η₀,d,hη₀,hηcap,hd,hcase⟩ :=
     positive_jets_difference_case_two_tests hσ hc hU
   let R := max 1 (max (3*U/σ) (2*σ/c))
@@ -2263,12 +2244,8 @@ theorem positive_difference_uniform_reciprocal_root_chart
     {σ c U : ℝ} (hσ : 0 < σ) (hc : 0 < c) (hU : 0 < U) :
     ∃ s : ℝ, 0 < s ∧
       ∀ (F : ℝ → ℝ) (η x₀ y₀ : ℝ),
-      0 < η → η ≤ 1/8 → x₀ ∈ Icc (1:ℝ) 2 → y₀ ∈ Icc (1:ℝ) 2 →
-      (∀ w, 0 < w → ContDiffAt ℝ ∞ F w) →
-      (∀ w ∈ Icc (1/2:ℝ) 3, ∀ n ≤ 6, |iteratedDeriv (n+1) F w| ≤ U) →
-      (∀ w ∈ Icc (1/2:ℝ) 3, ∀ j,
-        c ≤ |TaoTrudgianYang2025.HuxleyModel.tests
-          (fun i : Fin 4 => iteratedDeriv (i.val+3) F w) j|) →
+      0 < η → η ≤ 1/8 → sig_0f3_1 x₀ y₀ (
+      sig_0f3_0 c U F (
       let H := fun v : ℝ × ℝ =>
         (iteratedDeriv 2 F v.2-iteratedDeriv 2 F (v.2+η*v.1))/(σ*η)
       let ρ := fun w : ℝ × ℝ =>
@@ -2279,7 +2256,7 @@ theorem positive_difference_uniform_reciprocal_root_chart
         (∀ᶠ v in 𝓝 (w.1,w.2⁻¹), ρ v ∈ Ioo (3/4:ℝ) (9/4) ∧
           H (v.1,ρ v)=v.2) ∧
         (∀ᶠ v in 𝓝 (w.1,w.2⁻¹), Set.InjOn
-          (fun x => H (v.1,x)) (Ioo (3/4:ℝ) (9/4))) := by
+          (fun x => H (v.1,x)) (Ioo (3/4:ℝ) (9/4))))) := by
   obtain ⟨r,hr,hchart⟩ := positive_difference_uniform_root_chart hσ hc hU
   let A := 3*U/σ
   have hA : 0 < A := by dsimp only [A]; positivity
@@ -2340,12 +2317,8 @@ theorem positive_difference_constructed_reciprocal_profile
     {σ c U : ℝ} (hσ : 0 < σ) (hc : 0 < c) (hU : 0 < U) :
     ∃ η₀ κ s : ℝ, 0 < η₀ ∧ η₀ ≤ 1/8 ∧ 0 < κ ∧ 0 < s ∧
       ∀ (F : ℝ → ℝ) (η x₀ y₀ : ℝ),
-      0 < η → η ≤ η₀ → x₀ ∈ Icc (1:ℝ) 2 → y₀ ∈ Icc (1:ℝ) 2 →
-      (∀ w, 0 < w → ContDiffAt ℝ ∞ F w) →
-      (∀ w ∈ Icc (1/2:ℝ) 3, ∀ n ≤ 6, |iteratedDeriv (n+1) F w| ≤ U) →
-      (∀ w ∈ Icc (1/2:ℝ) 3, ∀ j,
-        c ≤ |TaoTrudgianYang2025.HuxleyModel.tests
-          (fun i : Fin 4 => iteratedDeriv (i.val+3) F w) j|) →
+      0 < η → η ≤ η₀ → sig_0f3_1 x₀ y₀ (
+      sig_0f3_0 c U F (
       let H := fun v : ℝ × ℝ =>
         (iteratedDeriv 2 F v.2-iteratedDeriv 2 F (v.2+η*v.1))/(σ*η)
       let ρ := fun w : ℝ × ℝ =>
@@ -2357,7 +2330,7 @@ theorem positive_difference_constructed_reciprocal_profile
         z.1 ∈ Icc (1:ℝ) 2 →
         ContDiffAt ℝ 2 k z ∧
         κ ≤ |(fderiv ℝ Φ z (1,0)).1*(fderiv ℝ Φ z (0,1)).2-
-          (fderiv ℝ Φ z (0,1)).1*(fderiv ℝ Φ z (1,0)).2| := by
+          (fderiv ℝ Φ z (0,1)).1*(fderiv ℝ Φ z (1,0)).2|)) := by
   obtain ⟨η₀,κ,hη₀,hηcap,hκ,hjac⟩ := positive_difference_reciprocal_profile_jacobian_lower hσ hc hU
   obtain ⟨s,hs,hchart⟩ := positive_difference_uniform_reciprocal_root_chart hσ hc hU
   refine ⟨η₀,κ,s,hη₀,hηcap,hκ,hs,?_⟩
@@ -2583,11 +2556,7 @@ theorem positive_difference_reciprocal_profile_uniform_variation
       ∀ (F : ℝ → ℝ) (ρ : ℝ × ℝ → ℝ) (η : ℝ)
         (I : Set ℝ) (S : Set (ℝ × ℝ)),
       0 < η → η ≤ 1/8 →
-      (∀ w, 0 < w → ContDiffAt ℝ ∞ F w) →
-      (∀ w ∈ Icc (1/2:ℝ) 3, ∀ n ≤ 6, |iteratedDeriv (n+1) F w| ≤ U) →
-      (∀ w ∈ Icc (1/2:ℝ) 3, ∀ j,
-        c ≤ |TaoTrudgianYang2025.HuxleyModel.tests
-          (fun i : Fin 4 => iteratedDeriv (i.val+3) F w) j|) →
+      sig_0f3_0 c U F (
       IsOpen I → Convex ℝ S →
       (∀ w ∈ S, w.2 ≠ 0 ∧ ρ (w.1,w.2⁻¹) ∈ Icc (3/4:ℝ) (9/4) ∧
         w.1 ∈ Icc (1/2:ℝ) 3) →
@@ -2601,7 +2570,7 @@ theorem positive_difference_reciprocal_profile_uniform_variation
       let k := fun w : ℝ × ℝ => w.2^3*g (w.1,w.2⁻¹)
       let Φ := fun w => (k w,fderiv ℝ k w (0,1))
       (∀ w ∈ S, ‖fderiv ℝ Φ w (1,0)‖ ≤ D ∧ ‖fderiv ℝ Φ w (0,1)‖ ≤ D) ∧
-      ∀ p ∈ S, ∀ q ∈ S, ‖fderiv ℝ Φ q-fderiv ℝ Φ p‖ ≤ L*‖q-p‖ := by
+      ∀ p ∈ S, ∀ q ∈ S, ‖fderiv ℝ Φ q-fderiv ℝ Φ p‖ ≤ L*‖q-p‖) := by
   let R := max 1 (max (3*U/σ) (2*σ/c))
   have hR : 0 < R := zero_lt_one.trans_le (le_max_left _ _)
   obtain ⟨D,hD,hpoly⟩ := reciprocalProfileColumns_uniform_bound R
@@ -2673,13 +2642,9 @@ theorem positive_difference_constructed_reciprocal_endpoint_compression
     {σ c U : ℝ} (hσ : 0 < σ) (hc : 0 < c) (hU : 0 < U) :
     ∃ η₀ a C : ℝ, 0 < η₀ ∧ η₀ ≤ 1/8 ∧ 0 < a ∧ 0 < C ∧
       ∀ (F : ℝ → ℝ) (η x₀ y₀ ya yb b l r δ : ℝ),
-      0 < η → η ≤ η₀ → x₀ ∈ Icc (1:ℝ) 2 → y₀ ∈ Icc (1:ℝ) 2 →
+      0 < η → η ≤ η₀ → sig_0f3_1 x₀ y₀ (
       ya ∈ Icc (1:ℝ) 2 → yb ∈ Icc (1:ℝ) 2 →
-      (∀ w, 0 < w → ContDiffAt ℝ ∞ F w) →
-      (∀ w ∈ Icc (1/2:ℝ) 3, ∀ n ≤ 6, |iteratedDeriv (n+1) F w| ≤ U) →
-      (∀ w ∈ Icc (1/2:ℝ) 3, ∀ j,
-        c ≤ |TaoTrudgianYang2025.HuxleyModel.tests
-          (fun i : Fin 4 => iteratedDeriv (i.val+3) F w) j|) →
+      sig_0f3_0 c U F (
       let H := fun v : ℝ × ℝ =>
         (iteratedDeriv 2 F v.2-iteratedDeriv 2 F (v.2+η*v.1))/(σ*η)
       let ρ := fun w : ℝ × ℝ =>
@@ -2690,7 +2655,7 @@ theorem positive_difference_constructed_reciprocal_endpoint_compression
       l < r → r-l ≤ 2 →
       (∀ t ∈ Icc l r, ‖((ya,t):ℝ × ℝ)-z₀‖ < a ∧ ‖((yb,t+b):ℝ × ℝ)-z₀‖ < a) →
       |k (yb,l+b)-k (ya,l)| ≤ δ → |k (yb,r+b)-k (ya,r)| ≤ δ →
-      ‖((yb-ya,b):ℝ × ℝ)‖*(r-l) ≤ C*δ := by
+      ‖((yb-ya,b):ℝ × ℝ)‖*(r-l) ≤ C*δ)) := by
   obtain ⟨η₀,κ,s₁,hη₀,hηcap,hκ,hs₁,hregular⟩ :=
     positive_difference_constructed_reciprocal_profile hσ hc hU
   obtain ⟨s₂,hs₂,hchart⟩ := positive_difference_uniform_reciprocal_root_chart hσ hc hU
@@ -2757,102 +2722,6 @@ theorem positive_difference_constructed_reciprocal_endpoint_compression
 
                                                                            
                                                                   
-theorem positive_difference_rounded_weighted_third_bound
-    (F : ℝ → ℝ) {σ c U η M xa xb ya yb Δ q : ℝ}
-    (hσ : 0 < σ) (hc : 0 < c) (hU : 0 < U) (hη : 0 < η) (hηmax : η ≤ 1/8)
-    (hM : 2 ≤ M) (hxa : xa ∈ Icc (1:ℝ) 2) (hxb : xb ∈ Icc (1:ℝ) 2)
-    (hya : ya ∈ Icc (1:ℝ) 2) (hyb : yb ∈ Icc (1:ℝ) 2)
-    (hf : ∀ z, 0 < z → ContDiffAt ℝ ∞ F z)
-    (hbound : ∀ z ∈ Icc (1/2:ℝ) 3, ∀ n ≤ 6, |iteratedDeriv (n+1) F z| ≤ U)
-    (htests : ∀ z ∈ Icc (1/2:ℝ) 3, ∀ j,
-      c ≤ |TaoTrudgianYang2025.HuxleyModel.tests
-        (fun i : Fin 4 => iteratedDeriv (i.val+3) F z) j|)
-    (hΔ : 0 ≤ Δ) :
-    let G := fun v : ℝ × ℝ =>
-      (iteratedDeriv 3 F v.2-iteratedDeriv 3 F (v.2+η*v.1))/(σ*η)
-    let R := max 1 (max (3*U/σ) (2*σ/c))
-    |G (yb,(round (M*xb):ℝ)/M)/G (ya,(round (M*xa):ℝ)/M)*q-1| ≤ Δ →
-    |G (yb,xb)*q-G (ya,xa)| ≤ R*(Δ+(|q|+1)/(2*M)) := by
-  intro G R hnear
-  have hMpos : 0 < M := by linarith only [hM]
-  have hR : 0 < R := lt_of_lt_of_le zero_lt_one (le_max_left _ _)
-  let rd := fun x : ℝ => (round (M*x):ℝ)/M
-  have hr x : |rd x-x| ≤ 1/(2*M) := by
-    calc
-      _ = |((round (M*x):ℝ)-M*x)/M| := by
-        congr 1
-        dsimp only [rd]
-        field_simp
-      _ = |(round (M*x):ℝ)-M*x|/M := by rw [abs_div,abs_of_pos hMpos]
-      _ ≤ (1/2)/M := div_le_div_of_nonneg_right
-        (by simpa only [abs_sub_comm] using abs_sub_round (M*x)) hMpos.le
-      _ = _ := by ring
-  have hquarter : 1/(2*M) ≤ (1/4:ℝ) := by
-    apply (div_le_iff₀ (by positivity : 0 < 2*M)).mpr
-    linarith only [hM]
-  have hxext x (hx : x ∈ Icc (1:ℝ) 2) : x ∈ Icc (3/4:ℝ) (9/4) :=
-    ⟨by linarith only [hx.1],by linarith only [hx.2]⟩
-  have hrange x (hx : x ∈ Icc (1:ℝ) 2) : rd x ∈ Icc (3/4:ℝ) (9/4) := by
-    have hb := abs_le.mp ((hr x).trans hquarter)
-    constructor <;> linarith only [hb.1,hb.2,hx.1,hx.2]
-  have hyext y (hy : y ∈ Icc (1:ℝ) 2) : y ∈ Icc (1/2:ℝ) 3 :=
-    ⟨by linarith only [hy.1],by linarith only [hy.2]⟩
-  have hjet x y (hx : x ∈ Icc (3/4:ℝ) (9/4)) (hy : y ∈ Icc (1:ℝ) 2) :
-      ∀ i, |differenceProfileJet F σ η (y,x) i| ≤ R :=
-    (positive_difference_profile_jet_bound F hσ hc hU hη hηmax hx (hyext y hy)
-      hf hbound htests).2.1
-  have hder x y (hx : x ∈ Icc (3/4:ℝ) (9/4)) (hy : y ∈ Icc (1:ℝ) 2) :
-      HasDerivAt (fun z => G (y,z))
-        ((iteratedDeriv 4 F x-iteratedDeriv 4 F (x+η*y))/(σ*η)) x := by
-    have hx0 : 0 < x := by linarith only [hx.1]
-    have hy0 : 0 < y := by linarith only [hy.1]
-    have hj := positive_difference_curvature_directions F (σ:=σ) hx0
-      (add_pos hx0 (mul_pos hη hy0)) hf 3
-    have hd := (hj.1.differentiableAt (by simp)).hasFDerivAt.comp_hasDerivAt x
-      ((hasDerivAt_const x y).prodMk (hasDerivAt_id x))
-    convert hd using 1
-    · rfl
-    simpa using hj.2.1.symm
-  have herr x y (hx : x ∈ Icc (1:ℝ) 2) (hy : y ∈ Icc (1:ℝ) 2) :
-      |G (y,x)-G (y,rd x)| ≤ R/(2*M) := by
-    have hh : |G (y,x)-G (y,rd x)| ≤ R*|x-rd x| := by
-      apply (convex_Icc (3/4:ℝ) (9/4)).norm_image_sub_le_of_norm_deriv_le
-        (fun z hz => (hder z y hz hy).differentiableAt) (fun z hz => ?_)
-        (hrange x hx) (hxext x hx)
-      rw [(hder z y hz hy).deriv]
-      exact hjet z y hz hy 2
-    calc
-      _ ≤ R*|x-rd x| := hh
-      _ ≤ R*(1/(2*M)) := mul_le_mul_of_nonneg_left (by simpa only [abs_sub_comm] using hr x) hR.le
-      _ = _ := by ring
-  have hGa : G (ya,rd xa) ≠ 0 := by
-    have hj := positive_jets_difference_curvature_entry F hσ hc hU hη hηmax
-      (hrange xa hxa) (hyext ya hya) hf hbound htests 3 (by norm_num) (by norm_num)
-    have hh := hj.2.2.2.1
-    rw [hj.2.2.1] at hh
-    exact abs_pos.mp (lt_of_lt_of_le (by positivity : 0 < c/(2*σ)) hh)
-  have hcoinc : |G (yb,rd xb)*q-G (ya,rd xa)| ≤ R*Δ := by
-    calc
-      _ = |G (ya,rd xa)| * |G (yb,rd xb)/G (ya,rd xa)*q-1| := by
-        rw [←abs_mul]
-        congr 1
-        field_simp
-      _ ≤ |G (ya,rd xa)| * Δ := mul_le_mul_of_nonneg_left hnear (abs_nonneg _)
-      _ ≤ R*Δ := mul_le_mul_of_nonneg_right (hjet (rd xa) ya (hrange xa hxa) hya 1) hΔ
-  have he : G (yb,xb)*q-G (ya,xa)=
-      (G (yb,xb)-G (yb,rd xb))*q+(G (yb,rd xb)*q-G (ya,rd xa))+
-        (G (ya,rd xa)-G (ya,xa)) := by ring
-  rw [he]
-  calc
-    _ ≤ |(G (yb,xb)-G (yb,rd xb))*q|+|G (yb,rd xb)*q-G (ya,rd xa)|+
-        |G (ya,rd xa)-G (ya,xa)| :=
-      (abs_add_le _ _).trans (add_le_add (abs_add_le _ _) le_rfl)
-    _ ≤ (R/(2*M))*|q|+R*Δ+R/(2*M) := by
-      rw [abs_mul,abs_sub_comm (G (ya,rd xa))]
-      exact add_le_add (add_le_add
-        (mul_le_mul_of_nonneg_right (herr xb yb hxb hyb) (abs_nonneg q)) hcoinc)
-        (herr xa ya hxa hya)
-    _ = _ := by ring
 
 
                                                                   
@@ -2981,12 +2850,8 @@ theorem positive_difference_local_parameter_count
     {σ c U : ℝ} (hσ : 0 < σ) (hc : 0 < c) (hU : 0 < U) :
     ∃ a C : ℝ, 0 < a ∧ a ≤ 1/4 ∧ 0 < C ∧
       ∀ (F : ℝ → ℝ) (η x₀ y₀ E J g : ℝ) (S : Finset ℝ) (x : ℝ → ℝ),
-      0 < η → η ≤ 1/8 → x₀ ∈ Icc (1:ℝ) 2 → y₀ ∈ Icc (1:ℝ) 2 →
-      (∀ w, 0 < w → ContDiffAt ℝ ∞ F w) →
-      (∀ w ∈ Icc (1/2:ℝ) 3, ∀ n ≤ 6, |iteratedDeriv (n+1) F w| ≤ U) →
-      (∀ w ∈ Icc (1/2:ℝ) 3, ∀ j,
-        c ≤ |TaoTrudgianYang2025.HuxleyModel.tests
-          (fun i : Fin 4 => iteratedDeriv (i.val+3) F w) j|) →
+      0 < η → η ≤ 1/8 → sig_0f3_1 x₀ y₀ (
+      sig_0f3_0 c U F (
       0 ≤ E → 0 < J →
       (∀ y ∈ S, y ∈ Icc (1:ℝ) 2 ∧ |y-y₀| < a ∧ x y ∈ Icc (1:ℝ) 2) →
       (∀ y ∈ S, ∀ z ∈ S, y ≠ z → 1 ≤ J*|y-z|) →
@@ -2996,7 +2861,7 @@ theorem positive_difference_local_parameter_count
         (iteratedDeriv 3 F v.2-iteratedDeriv 3 F (v.2+η*v.1))/(σ*η)
       (∀ y ∈ S, H (y,x y)=H (y₀,x₀)) →
       (∀ y ∈ S, |G (y,x y)-g| ≤ E) →
-      (S.card:ℝ) ≤ 1+C*E*J := by
+      (S.card:ℝ) ≤ 1+C*E*J)) := by
   obtain ⟨r,hr,hchart⟩ := positive_difference_uniform_root_chart hσ hc hU
   let a := min r (1/4:ℝ)
   let L := c/(2*σ)
@@ -3055,11 +2920,7 @@ theorem positive_difference_parameter_count
     ∃ K C : ℝ, 0 < K ∧ 0 < C ∧
       ∀ (F : ℝ → ℝ) (η E J q g : ℝ) (S : Finset ℝ) (x : ℝ → ℝ),
       0 < η → η ≤ 1/8 →
-      (∀ w, 0 < w → ContDiffAt ℝ ∞ F w) →
-      (∀ w ∈ Icc (1/2:ℝ) 3, ∀ n ≤ 6, |iteratedDeriv (n+1) F w| ≤ U) →
-      (∀ w ∈ Icc (1/2:ℝ) 3, ∀ j,
-        c ≤ |TaoTrudgianYang2025.HuxleyModel.tests
-          (fun i : Fin 4 => iteratedDeriv (i.val+3) F w) j|) →
+      sig_0f3_0 c U F (
       0 ≤ E → 0 < J →
       (∀ y ∈ S, y ∈ Icc (1:ℝ) 2 ∧ x y ∈ Icc (1:ℝ) 2) →
       (∀ y ∈ S, ∀ z ∈ S, y ≠ z → 1 ≤ J*|y-z|) →
@@ -3069,7 +2930,7 @@ theorem positive_difference_parameter_count
         (iteratedDeriv 3 F v.2-iteratedDeriv 3 F (v.2+η*v.1))/(σ*η)
       (∀ y ∈ S, H (y,x y)=q) →
       (∀ y ∈ S, |G (y,x y)-g| ≤ E) →
-      (S.card:ℝ) ≤ K*(1+C*E*J) := by
+      (S.card:ℝ) ≤ K*(1+C*E*J)) := by
   classical
   obtain ⟨a,C,ha,hacap,hC,hlocal⟩ := positive_difference_local_parameter_count hσ hc hU
   refine ⟨2+1/a,C,by positivity,hC,?_⟩
@@ -3144,11 +3005,7 @@ theorem positive_difference_physical_parameter_count
     ∃ K C : ℝ, 0 < K ∧ 0 < C ∧
       ∀ (F : ℝ → ℝ) (η ya xa Δ J q t T M : ℝ) (S : Finset ℝ) (x : ℝ → ℝ),
       0 < η → η ≤ 1/8 → ya ∈ Icc (1:ℝ) 2 →
-      (∀ w, 0 < w → ContDiffAt ℝ ∞ F w) →
-      (∀ w ∈ Icc (1/2:ℝ) 3, ∀ n ≤ 6, |iteratedDeriv (n+1) F w| ≤ U) →
-      (∀ w ∈ Icc (1/2:ℝ) 3, ∀ j,
-        c ≤ |TaoTrudgianYang2025.HuxleyModel.tests
-          (fun i : Fin 4 => iteratedDeriv (i.val+3) F w) j|) →
+      sig_0f3_0 c U F (
       0 < T → 2 ≤ M → 0 ≤ Δ → 0 < J → t ∈ Icc (1/2:ℝ) 2 →
       xa ∈ Icc M (2*M) →
       (∀ y ∈ S, y ∈ Icc (1:ℝ) 2 ∧ x y ∈ Icc M (2*M)) →
@@ -3158,7 +3015,7 @@ theorem positive_difference_physical_parameter_count
       (∀ y ∈ S, iteratedDeriv 2 (f y) (x y)/2=q) →
       (∀ y ∈ S, |μ y (x y)/μ ya xa*t^3-1| ≤ Δ) →
       let B := max 1 (max (3*U/σ) (2*σ/c))
-      (S.card:ℝ) ≤ K*(1+8*C*B*(Δ+5/M)*J) := by
+      (S.card:ℝ) ≤ K*(1+8*C*B*(Δ+5/M)*J)) := by
   obtain ⟨K,C,hK,hC,hcount⟩ := positive_difference_parameter_count hσ hc hU
   refine ⟨K,C,hK,hC,?_⟩
   intro F η ya xa Δ J q t T M S x hη hηmax hya hf hbound htests hT hM hΔ hJ ht

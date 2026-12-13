@@ -13,7 +13,7 @@ parameters and the complex conjugation are retained in the finite sum.
 
 noncomputable section
 
-open Expdb RiemannZeta.GuthMaynard
+open Expdb GuthMaynard.NativeMoment
 
 namespace TaoTrudgianYang2025
 

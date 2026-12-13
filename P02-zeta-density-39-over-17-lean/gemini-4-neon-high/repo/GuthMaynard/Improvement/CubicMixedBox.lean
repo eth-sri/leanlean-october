@@ -10,7 +10,7 @@ noncomputable section
 open MeasureTheory Set
 open scoped SchwartzMap
 namespace GuthMaynard.Improvement
-open RiemannZeta.GuthMaynard
+open GuthMaynard.NativeMoment
 
 def stripAffineIndex (m : ℤ × (ℤ × ℤ)) : ℤ × (ℤ × ℤ) := (-m.1,m.2.1,-m.2.2)
 def stripInverseIndex (m : ℤ × (ℤ × ℤ)) : ℤ × (ℤ × ℤ) := (-m.2.2,m.2.1,-m.1)

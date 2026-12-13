@@ -19,42 +19,13 @@ theorem smoothedDetector_contour_identity {ρ : ℂ} {X Y : ℝ}
     smoothedDetector ρ X (1/Y) = detectorResidue ρ X Y +
       (((1/(2*Real.pi) : ℝ) : ℂ) * ∫ t : ℝ,
         detectorKernel ρ X Y (((1/2-ρ.re : ℝ) : ℂ)+(t : ℂ)*I)) := by
-  let a : ℝ := 1/2-ρ.re
-  let F := detectorKernel ρ X Y
-  let Jl : ℂ := ∫ t : ℝ, F ((a : ℂ)+(t : ℂ)*I)
-  let Jr : ℂ := ∫ t : ℝ, F (((1/2 : ℝ) : ℂ)+(t : ℂ)*I)
-  let c : ℂ := 1/(2*Real.pi*I)
   have hYpos : 0 < Y := lt_of_lt_of_le zero_lt_one hY
-  have hl := intervalIntegral_tendsto_integral
-    (integrable_detectorKernel_left (X := X) hYpos hβ hβ'.le)
-    tendsto_neg_atTop_atBot (tendsto_id : Tendsto (fun R : ℝ => R) atTop atTop)
-  have hr := intervalIntegral_tendsto_integral
-    (integrable_detectorKernel_right (X := X) hYpos hβ)
-    tendsto_neg_atTop_atBot (tendsto_id : Tendsto (fun R : ℝ => R) atTop atTop)
-  have hb := tendsto_detector_horizontal_integral (X := X) hY hβ hβ'.le
-    (show |(-1 : ℝ)| = 1 by norm_num)
-  have ht := tendsto_detector_horizontal_integral (X := X) hY hβ hβ'.le
-    (show |(1 : ℝ)| = 1 by norm_num)
-  have hlim : Tendsto (fun R : ℝ => RectangleIntegral' F
-      ((a : ℂ)-(R : ℂ)*I) (((1/2 : ℝ) : ℂ)+(R : ℂ)*I)) atTop
-      (𝓝 (c*(I*Jr-I*Jl))) := by
-    have h := (((hb.sub ht).add (hr.const_smul I)).sub (hl.const_smul I)).const_smul c
-    simpa [RectangleIntegral', RectangleIntegral, HIntegral, VIntegral,
-      F, a, Jl, Jr, c, smul_eq_mul] using h
-  have heq : ∀ᶠ R : ℝ in atTop, RectangleIntegral' F
-      ((a : ℂ)-(R : ℂ)*I) (((1/2 : ℝ) : ℂ)+(R : ℂ)*I) = detectorResidue ρ X Y := by
-    filter_upwards [eventually_gt_atTop |ρ.im|] with R hR
-    exact detector_finite_rectangle_kernel hYpos hβ hβ' hR hZero
-  have he : c*(I*Jr-I*Jl) = detectorResidue ρ X Y :=
-    tendsto_nhds_unique hlim ((tendsto_congr' heq).mpr tendsto_const_nhds)
   rw [smoothedDetector_eq_rightContour hYpos hβ]
-  change (((1/(2*Real.pi) : ℝ) : ℂ)*Jr) = detectorResidue ρ X Y +
-    (((1/(2*Real.pi) : ℝ) : ℂ)*Jl)
-  rw [← he]
-  dsimp [c]
-  push_cast
-  field_simp
-  ring
+  exact vertical_contour_shift_of_rectangle (detectorKernel ρ X Y) (1/2 - ρ.re) (1/2) (detectorResidue ρ X Y)
+    (integrable_detectorKernel_left hYpos hβ hβ'.le)
+    (integrable_detectorKernel_right hYpos hβ)
+    (fun sgn hsgn => tendsto_detector_horizontal_integral hY hβ hβ'.le hsgn)
+    ((eventually_gt_atTop |ρ.im|).mono fun R hR => detector_finite_rectangle_kernel hYpos hβ hβ' hR hZero)
 
 /-- Termwise identification preserves the original integer coefficients. -/
 theorem smoothedDetector_term_eq (ρ : ℂ) (X Y : ℝ) (n : ℕ) :

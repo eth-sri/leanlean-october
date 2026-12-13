@@ -3,7 +3,13 @@ public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 public import Mathlib.Analysis.Calculus.Deriv.Support
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 public import Mathlib.Analysis.Normed.Group.Bounded
-public import DensityEnergyGM.DFIDelta
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
+public import Mathlib.RingTheory.RootsOfUnity.Complex
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
+public import GuthMaynard.NativeSource.GuthMaynard.QuadraticDivisor
 public import DensityEnergyGM.DFIEstimates
 public import DensityEnergyGM.DFIEquation21
 

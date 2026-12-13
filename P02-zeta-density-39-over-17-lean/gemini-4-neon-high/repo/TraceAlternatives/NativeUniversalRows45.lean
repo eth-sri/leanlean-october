@@ -1,7 +1,7 @@
 module
 public import TraceAlternatives.PhysicalUniversalActualDensity
 public import TraceAlternatives.NativeCubeRows34
-public import LaterPairs.NativeSharpRow5Suffix
+public import LaterPairs.NativeSharpRow6
 
 @[expose] public section
 
@@ -46,8 +46,14 @@ theorem density_universal_row5 {σ ε : ℝ}
     ∃ C : ℝ, 0<C ∧ ∀ T : ℝ, 2≤T →
       (zetaDensityCount σ T:ℝ) ≤ C*T^(3066*(1-σ)/(3616*σ-1215)+ε) := by
   obtain ⟨hf,hs⟩ := universal_row5_tail_budgets hlo hhi
-  simpa only [sharp_row5_density_exponent] using
-    density_of_pair_universal_window TaoTrudgianYang2025.exponentPair_BATY2 (by norm_num)
+  have hpair : TaoTrudgianYang2025.ExponentPair (593/1736) (235/434) := by
+    convert TaoTrudgianYang2025.CubicJointCount.exponentPair_sargosD_bourgain.aProcess.bProcess using 1 <;> norm_num
+  have hexp : 3*(3066/(10848*σ-3645))*(1-σ) = 3066*(1-σ)/(3616*σ-1215) := by
+    rw [show 10848*σ-3645 = 3*(3616*σ-1215) by ring]
+    have h2 : (3616*σ-1215 : ℝ) ≠ 0 := by linarith
+    field_simp
+  simpa only [hexp] using
+    density_of_pair_universal_window hpair (by norm_num)
       (physicalDetectorWindow_row5 hlo hhi) (universalCountWindow_row5 hlo hhi) hf hs hε
 
 end Montgomery.RationalMoment.RightDetector.Physical

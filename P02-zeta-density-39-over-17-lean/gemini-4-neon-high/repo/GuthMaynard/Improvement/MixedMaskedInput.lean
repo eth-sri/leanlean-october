@@ -7,7 +7,7 @@ noncomputable section
 open MeasureTheory Set
 open scoped SchwartzMap FourierTransform ContDiff
 namespace GuthMaynard.Improvement
-open RiemannZeta.GuthMaynard
+open GuthMaynard.NativeMoment
 
 /-- Independent slope and denominator shells with translation bounded by the outer scale. -/
 def InMixedAffineBox (B Q R C₀ : ℝ) (p : ℤ × (ℤ × ℤ)) : Prop :=

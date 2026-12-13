@@ -1,6 +1,7 @@
 module
 public import MathCollab.Density.Stronger.ShortExponentAccounting
-public import MathCollab.Density.IndexedZeroLargeValues
+public import MathCollab.Density.ZeroSeparation
+public import MathCollab.Density.LargeValues
 public import MathCollab.Density.LocalZeroCount
 
 @[expose] public section

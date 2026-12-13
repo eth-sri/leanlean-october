@@ -8,7 +8,7 @@ and ../../../../../third_party/twelfth/LICENSE-MIT-0.
 -/
 public import MathCollab.Density.Stronger.Atkinson.AtkinsonIndexPhase
 public import MathCollab.Density.Stronger.Fourth.Coefficients
-public import GuthMaynard.VanDerCorput
+public import GuthMaynard.NativeSource.GuthMaynard.VanDerCorput
 
 @[expose] public section
 
@@ -25,7 +25,7 @@ noncomputable section
 open Complex
 open MathCollab.Density.Stronger.Fourth
 open scoped ComplexConjugate
-open RiemannZeta.GuthMaynard
+open GuthMaynard.NativeMoment
 
 namespace MathCollab.Density.Stronger.Atkinson
 

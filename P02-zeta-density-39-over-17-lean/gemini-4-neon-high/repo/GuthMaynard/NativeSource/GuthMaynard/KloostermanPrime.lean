@@ -1,5 +1,6 @@
 module
-public import GuthMaynard.NativeSource.GuthMaynard.KloostermanCRT
+public import GuthMaynard.NativeSource.GuthMaynard.QuadraticDivisor
+public import Mathlib.Data.Int.GCD
 public import Mathlib.Data.Finset.Attr
 public import Mathlib.Tactic.Bound.Init
 public import Mathlib.Tactic.Common

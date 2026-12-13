@@ -2,7 +2,7 @@ module
 public import DensityEnergyGM.HeathBrown
 public import DensityEnergyGM.QuantitativeSmoothReflection
 public import GuthMaynard.NativeSource.GuthMaynard.ClassicalLargeValues
-public import GuthMaynard.NativeSource.GuthMaynard.TerminalTypeI
+public import GuthMaynard.NativeSource.GuthMaynard.WeylZeta
 public import Mathlib.Analysis.Calculus.ContDiff.RCLike
 public import Mathlib.Algebra.Order.Floor.Div
 
@@ -27,6 +27,23 @@ theorem GMSmoothCutoff.exists_lipschitzWith
 /-- The cutoff-squared weights on a dyadic lattice have uniformly bounded
 discrete total variation.  The bound is independent of the lattice scale;
 this is the finite Abel input for the nonstationary displacement bins. -/
+abbrev sig_5e8_0 (T₀ : ℝ) (Goal : (q : ℕ) → (T : ℝ) → (W : Finset ℝ) → Prop) : Prop :=
+  ∀ (q : ℕ) (T : ℝ) (W : Finset ℝ),
+  30 ≤ 2 ^ q →
+  T₀ ≤ T →
+  (4 * 2 ^ q : ℕ) ≤ T →
+  IsSeparated 1 W →
+  InBaseInterval T W →
+  Goal q T W
+
+abbrev sig_5e8_1 (T₀ : ℝ) (Goal : (q : ℕ) → (T : ℝ) → (W : Finset ℝ) → Prop) : Prop :=
+  ∀ (q : ℕ) (T : ℝ) (W : Finset ℝ),
+  30 ≤ 2 ^ q →
+  T₀ ≤ T →
+  IsSeparated 1 W →
+  InBaseInterval T W →
+  Goal q T W
+
 theorem GMSmoothCutoff.exists_traceWeight_variation_bound
     (cutoff : GMSmoothCutoff) :
     ∃ K : ℝ, 0 < K ∧ ∀ (Q : ℕ), 0 < Q →
@@ -2177,19 +2194,6 @@ theorem heathBrownReflectionTargetScale_bounds_real
       _ = 2 * (T * H / Q + 1) := by
         field_simp
 
-/-- One common recursive majorant for every reflected bin. -/
-noncomputable def heathBrownCommonReflectionMomentBound
-    (C η : ℝ) (Q H : ℕ) (T : ℝ) (W : Finset ℝ) : ℝ :=
-  let M := heathBrownCommonReflectionLength Q H T
-  let c := Nat.clog 2 M
-  2 * ((c : ℝ) + 1) *
-    (((W.card : ℝ) ^ 2) +
-      (c : ℝ) *
-        (8 * (2 ^ c : ℕ) *
-          (C * (4 * (2 ^ c : ℕ) : ℝ) ^ η) ^ 2 *
-            (heathBrownWeightedMoment (2 ^ c) W +
-              heathBrownWeightedMoment (2 * (2 ^ c)) W)))
-
 /-- Source-sharp terminal control of one reflected dyadic prefix.  Unlike
 the elementary scale-monotonicity bound above, this invokes the complete
 Montgomery--Vaughan auxiliary transfer, so no quotient between the terminal
@@ -3038,25 +3042,6 @@ theorem heathBrownSourceReflectedErrorSum_le_sharp_uniform
         (8 * (W.card : ℝ) * T *
           (heathBrownSharpUniformReflectionError K L D q Q H T) ^ 2) := by
       simp
-
-/-- Explicit corrected source recurrence for one smooth trace scale. -/
-noncomputable def heathBrownCorrectedTraceRecurrenceBound
-    (Cnear C Ctr K L D η : ℝ) (q : ℕ) (T : ℝ)
-    (W : Finset ℝ) (Q H : ℕ) : ℝ :=
-  let ℓ : ℝ := (Nat.log 2 (Nat.floor T) + 1 : ℕ)
-  let c : ℝ := heathBrownCorrectedCommonExponent Q H T
-  let P : ℕ := heathBrownCorrectedCommonScale Q H T
-  (W.card : ℝ) * Q ^ 2 +
-    8 * (W.card : ℝ) * Cnear ^ 2 * Q ^ 2 +
-    ℓ * (8 * (W.card : ℝ) * H * Q ^ 2) +
-    ℓ * (8 * (Q : ℝ) ^ 2 * C ^ 2 * H * c * (W.card : ℝ) ^ 2 +
-      2048 * (Q : ℝ) * C ^ 2 * H ^ 2 * (H + 2) * c ^ 2 *
-        (Ctr * (4 * (P : ℝ)) ^ η) ^ 4 *
-        (heathBrownWeightedMoment P W +
-          heathBrownWeightedMoment
-            (2 ^ (heathBrownCorrectedCommonExponent Q H T + 1)) W)) +
-    ℓ * (8 * (W.card : ℝ) * T *
-      (heathBrownSharpUniformReflectionError K L D q Q H T) ^ 2)
 
 /-- The source-sharp one-scale recurrence.  This is the quantitative form
 which is suitable for Montgomery--Vaughan Lemma 29.10: every occurrence of
@@ -5426,9 +5411,7 @@ parent pair. -/
 theorem exists_heathBrownDyadicPairMoment_self_recurrence
     (cutoff : GMSmoothCutoff) (η : ℝ) (hη : 0 < η) (hηOne : η ≤ 1) :
     ∃ K E T₀ : ℝ, 0 < K ∧ 0 < E ∧ 2 ≤ T₀ ∧
-      ∀ (q : ℕ) (T : ℝ) (W : Finset ℝ),
-        30 ≤ 2 ^ q → T₀ ≤ T → (4 * 2 ^ q : ℕ) ≤ T →
-        IsSeparated 1 W → InBaseInterval T W →
+      sig_5e8_0 T₀ fun q T W =>
         let p₀ := heathBrownSourceTerminalExponent T (2 ^ q)
           (heathBrownSmoothingHeight T η)
         let p₁ := heathBrownSourceTerminalExponent T (2 ^ (q + 1))
@@ -5620,9 +5603,7 @@ conditions needed to return every reflected child by the source-sharp
 theorem exists_heathBrownDyadicPairMoment_high_bound
     (cutoff : GMSmoothCutoff) (η : ℝ) (hη : 0 < η) (hηOne : η ≤ 1) :
     ∃ C T₀ : ℝ, 0 < C ∧ 2 ≤ T₀ ∧
-      ∀ (q : ℕ) (T : ℝ) (W : Finset ℝ),
-        30 ≤ 2 ^ q → T₀ ≤ T → (4 * 2 ^ q : ℕ) ≤ T →
-        IsSeparated 1 W → InBaseInterval T W →
+      sig_5e8_0 T₀ fun q T W =>
         let p₀ := heathBrownSourceTerminalExponent T (2 ^ q)
           (heathBrownSmoothingHeight T η)
         let p₁ := heathBrownSourceTerminalExponent T (2 ^ (q + 1))
@@ -5748,9 +5729,7 @@ the three-range argument. -/
 theorem exists_heathBrownDyadicPairMoment_high_bound_of_terminal_sq
     (cutoff : GMSmoothCutoff) (η : ℝ) (hη : 0 < η) (hηOne : η ≤ 1) :
     ∃ C T₀ : ℝ, 0 < C ∧ 2 ≤ T₀ ∧
-      ∀ (q : ℕ) (T : ℝ) (W : Finset ℝ),
-        30 ≤ 2 ^ q → T₀ ≤ T → (4 * 2 ^ q : ℕ) ≤ T →
-        IsSeparated 1 W → InBaseInterval T W →
+      sig_5e8_0 T₀ fun q T W =>
         let P₀ := heathBrownSourceTerminalScale T (2 ^ q)
           (heathBrownSmoothingHeight T η)
         let P₁ := heathBrownSourceTerminalScale T (2 ^ (q + 1))
@@ -5804,9 +5783,7 @@ physical inequality controls both adjacent reflected terminal scales. -/
 theorem exists_heathBrownDyadicPairMoment_high_bound_physical
     (cutoff : GMSmoothCutoff) (η : ℝ) (hη : 0 < η) (hηOne : η ≤ 1) :
     ∃ C T₀ : ℝ, 0 < C ∧ 2 ≤ T₀ ∧
-      ∀ (q : ℕ) (T : ℝ) (W : Finset ℝ),
-        30 ≤ 2 ^ q → T₀ ≤ T → (4 * 2 ^ q : ℕ) ≤ T →
-        IsSeparated 1 W → InBaseInterval T W →
+      sig_5e8_0 T₀ fun q T W =>
         4096 *
             (T * heathBrownSmoothingHeight T η / (2 ^ q : ℕ) + 1) ^ 2 ≤
           (2 ^ q : ℕ) →
@@ -5911,9 +5888,7 @@ its only terminal-size hypothesis. -/
 theorem exists_heathBrownDyadicPairMoment_high_bound_cube
     (cutoff : GMSmoothCutoff) (η : ℝ) (hη : 0 < η) (hηOne : η ≤ 1) :
     ∃ C T₀ : ℝ, 0 < C ∧ 2 ≤ T₀ ∧
-      ∀ (q : ℕ) (T : ℝ) (W : Finset ℝ),
-        30 ≤ 2 ^ q → T₀ ≤ T → (4 * 2 ^ q : ℕ) ≤ T →
-        IsSeparated 1 W → InBaseInterval T W →
+      sig_5e8_0 T₀ fun q T W =>
         16384 *
             (T * (heathBrownSmoothingHeight T η : ℝ)) ^ 2 ≤
           ((2 ^ q : ℕ) : ℝ) ^ 3 →
@@ -5939,9 +5914,7 @@ Montgomery mean value is already of the required `|W|Q` size. -/
 theorem exists_heathBrownDyadicPairMoment_high_bound_cube_total
     (cutoff : GMSmoothCutoff) (η : ℝ) (hη : 0 < η) (hηOne : η ≤ 1) :
     ∃ C T₀ : ℝ, 0 < C ∧ 2 ≤ T₀ ∧
-      ∀ (q : ℕ) (T : ℝ) (W : Finset ℝ),
-        30 ≤ 2 ^ q → T₀ ≤ T →
-        IsSeparated 1 W → InBaseInterval T W →
+      sig_5e8_1 T₀ fun q T W =>
         16384 *
             (T * (heathBrownSmoothingHeight T η : ℝ)) ^ 2 ≤
           ((2 ^ q : ℕ) : ℝ) ^ 3 →
@@ -6053,9 +6026,7 @@ entry point for the medium and small ranges of Lemma 29.10. -/
 theorem exists_heathBrownDyadicPairMoment_recurrence
     (cutoff : GMSmoothCutoff) (η : ℝ) (hη : 0 < η) (hηOne : η ≤ 1) :
     ∃ K T₀ : ℝ, 0 < K ∧ 2 ≤ T₀ ∧
-      ∀ (q : ℕ) (T : ℝ) (W : Finset ℝ),
-        30 ≤ 2 ^ q → T₀ ≤ T → (4 * 2 ^ q : ℕ) ≤ T →
-        IsSeparated 1 W → InBaseInterval T W →
+      sig_5e8_0 T₀ fun q T W =>
         heathBrownDyadicPairMoment q W ≤
           K * T ^ (24 * η) *
             (3 * (W.card : ℝ) * (2 ^ q : ℕ) +
@@ -6666,9 +6637,7 @@ dual length is the actual rounded terminal produced by that recurrence. -/
 theorem exists_heathBrownDyadicPairMoment_medium_bound
     (cutoff : GMSmoothCutoff) (η : ℝ) (hη : 0 < η) (hηOne : η ≤ 1) :
     ∃ C T₀ : ℝ, 0 < C ∧ 36864 ≤ T₀ ∧
-      ∀ (q : ℕ) (T : ℝ) (W : Finset ℝ),
-        30 ≤ 2 ^ q → T₀ ≤ T → (4 * 2 ^ q : ℕ) ≤ T →
-        IsSeparated 1 W → InBaseInterval T W →
+      sig_5e8_0 T₀ fun q T W =>
         128 * ((2 ^ q : ℕ) : ℝ) ^ 3 ≤
             (T * (heathBrownSmoothingHeight T η : ℝ)) ^ 2 →
         heathBrownDyadicPairMoment q W ≤
@@ -6834,9 +6803,7 @@ convention. -/
 theorem exists_heathBrownDyadicPairMoment_nonmedium_bound
     (cutoff : GMSmoothCutoff) (η : ℝ) (hη : 0 < η) (hηOne : η ≤ 1) :
     ∃ C T₀ : ℝ, 0 < C ∧ 2 ≤ T₀ ∧
-      ∀ (q : ℕ) (T : ℝ) (W : Finset ℝ),
-        30 ≤ 2 ^ q → T₀ ≤ T → (4 * 2 ^ q : ℕ) ≤ T →
-        IsSeparated 1 W → InBaseInterval T W →
+      sig_5e8_0 T₀ fun q T W =>
         ¬ 128 * ((2 ^ q : ℕ) : ℝ) ^ 3 ≤
             (T * (heathBrownSmoothingHeight T η : ℝ)) ^ 2 →
         heathBrownDyadicPairMoment q W ≤
@@ -7007,9 +6974,7 @@ the fixed seven-step high-range transfer. -/
 theorem exists_heathBrownDyadicPairMoment_large_scale_bound
     (cutoff : GMSmoothCutoff) (η : ℝ) (hη : 0 < η) (hηOne : η ≤ 1) :
     ∃ C T₀ : ℝ, 0 < C ∧ 36864 ≤ T₀ ∧
-      ∀ (q : ℕ) (T : ℝ) (W : Finset ℝ),
-        30 ≤ 2 ^ q → T₀ ≤ T → (4 * 2 ^ q : ℕ) ≤ T →
-        IsSeparated 1 W → InBaseInterval T W → 0 < W.card →
+      sig_5e8_0 T₀ fun q T W => 0 < W.card →
         (W.card : ℝ) ^ (1 / 4 : ℝ) * T ^ (1 / 2 : ℝ) ≤ (2 ^ q : ℕ) →
         heathBrownDyadicPairMoment q W ≤
           C * T ^ (68 * η) *
@@ -7155,9 +7120,7 @@ estimate remains valid without an artificial upper restriction on `Q`. -/
 theorem exists_heathBrownDyadicPairMoment_large_scale_bound_total
     (cutoff : GMSmoothCutoff) (η : ℝ) (hη : 0 < η) (hηOne : η ≤ 1) :
     ∃ C T₀ : ℝ, 0 < C ∧ 36864 ≤ T₀ ∧
-      ∀ (q : ℕ) (T : ℝ) (W : Finset ℝ),
-        30 ≤ 2 ^ q → T₀ ≤ T →
-        IsSeparated 1 W → InBaseInterval T W → 0 < W.card →
+      sig_5e8_1 T₀ fun q T W => 0 < W.card →
         (W.card : ℝ) ^ (1 / 4 : ℝ) * T ^ (1 / 2 : ℝ) ≤ (2 ^ q : ℕ) →
         heathBrownDyadicPairMoment q W ≤
           C * T ^ (68 * η) *
@@ -7367,9 +7330,7 @@ the same three source terms. -/
 theorem exists_heathBrownDyadicPairMoment_small_scale_bound
     (cutoff : GMSmoothCutoff) (η : ℝ) (hη : 0 < η) (hηOne : η ≤ 1) :
     ∃ C T₀ : ℝ, 0 < C ∧ 36864 ≤ T₀ ∧
-      ∀ (q : ℕ) (T : ℝ) (W : Finset ℝ),
-        30 ≤ 2 ^ q → T₀ ≤ T →
-        IsSeparated 1 W → InBaseInterval T W → 0 < W.card →
+      sig_5e8_1 T₀ fun q T W => 0 < W.card →
         ((2 ^ q : ℕ) : ℝ) <
           (W.card : ℝ) ^ (1 / 4 : ℝ) * T ^ (1 / 2 : ℝ) →
         heathBrownDyadicPairMoment q W ≤
@@ -7487,9 +7448,7 @@ set_option maxHeartbeats 600000 in
 theorem exists_heathBrownDyadicPairMoment_ge_thirty_bound
     (cutoff : GMSmoothCutoff) (η : ℝ) (hη : 0 < η) (hηOne : η ≤ 1) :
     ∃ C T₀ : ℝ, 0 < C ∧ 36864 ≤ T₀ ∧
-      ∀ (q : ℕ) (T : ℝ) (W : Finset ℝ),
-        30 ≤ 2 ^ q → T₀ ≤ T →
-        IsSeparated 1 W → InBaseInterval T W →
+      sig_5e8_1 T₀ fun q T W =>
         heathBrownDyadicPairMoment q W ≤
           C * T ^ (78 * η) *
             ((W.card : ℝ) * (2 ^ q : ℕ) + (W.card : ℝ) ^ 2 +

@@ -422,80 +422,6 @@ theorem norm_sum_sq_le_card_mul_sum_norm_sq {ι : Type*} [DecidableEq ι]
     _ ≤ (s.card : ℝ) * ∑ i ∈ s, ‖a i‖ ^ 2 := by
       exact sq_sum_le_card_mul_sum_sq
 
-/-- The algebraic core of van der Corput's A-process.
-
-Each column of `b` is an exact shifted representation of the same sum `S`.
-The diagonal energy is at most `A`, while every distinct pair of columns has
-correlation at most `B`.  The conclusion is the finite Weyl-differencing
-inequality before the shift length is optimized. -/
-theorem finite_weyl_differencing
-    {ι κ : Type*} [DecidableEq ι] [DecidableEq κ]
-    (s : Finset ι) (r : Finset κ) (b : ι → κ → ℂ) (S : ℂ) (A B : ℝ)
-    (hB : 0 ≤ B)
-    (hshift : ∀ h ∈ r, ∑ n ∈ s, b n h = S)
-    (hdiag : ∀ h ∈ r, ∑ n ∈ s, ‖b n h‖ ^ 2 ≤ A)
-    (hcorr : ∀ h ∈ r, ∀ k ∈ r, h ≠ k →
-      abs (∑ n ∈ s, ⟪b n h, b n k⟫_ℝ) ≤ B) :
-    (r.card : ℝ) ^ 2 * ‖S‖ ^ 2 ≤
-      (s.card : ℝ) * ((r.card : ℝ) * A + (r.card : ℝ) ^ 2 * B) := by
-  let u : ι → ℂ := fun n => ∑ h ∈ r, b n h
-  have hsum : ∑ n ∈ s, u n = r.card • S := by
-    calc
-      ∑ n ∈ s, u n = ∑ h ∈ r, ∑ n ∈ s, b n h := by
-        simp only [u]
-        rw [sum_comm]
-      _ = ∑ _h ∈ r, S := by
-        apply Finset.sum_congr rfl
-        intro h hh
-        exact hshift h hh
-      _ = r.card • S := by simp
-  have hcs := norm_sum_sq_le_card_mul_sum_norm_sq s u
-  have hexpand :
-      ∑ n ∈ s, ‖u n‖ ^ 2 =
-        ∑ h ∈ r, ∑ k ∈ r, ∑ n ∈ s, ⟪b n h, b n k⟫_ℝ := by
-    simp only [u, ← real_inner_self_eq_norm_sq, sum_inner, inner_sum]
-    rw [sum_comm]
-    apply Finset.sum_congr rfl
-    intro h _hh
-    rw [sum_comm]
-    apply Finset.sum_congr rfl
-    intro k _hk
-    apply Finset.sum_congr rfl
-    intro n _hn
-    exact real_inner_comm _ _
-  have hpair : ∀ h ∈ r, ∀ k ∈ r,
-      ∑ n ∈ s, ⟪b n h, b n k⟫_ℝ ≤ (if h = k then A else 0) + B := by
-    intro h hh k hk
-    by_cases heq : h = k
-    · subst k
-      simp only [ite_eq_left]
-      calc
-        ∑ n ∈ s, ⟪b n h, b n h⟫_ℝ = ∑ n ∈ s, ‖b n h‖ ^ 2 := by
-          apply Finset.sum_congr rfl
-          intro n _hn
-          exact real_inner_self_eq_norm_sq (b n h)
-        _ ≤ A := hdiag h hh
-        _ ≤ A + B := le_add_of_nonneg_right hB
-    · simp only [ite_eq_right heq, zero_add]
-      exact (le_abs_self _).trans (hcorr h hh k hk heq)
-  have hcorrelation :
-      ∑ h ∈ r, ∑ k ∈ r, ∑ n ∈ s, ⟪b n h, b n k⟫_ℝ ≤
-        (r.card : ℝ) * A + (r.card : ℝ) ^ 2 * B := by
-    calc
-      ∑ h ∈ r, ∑ k ∈ r, ∑ n ∈ s, ⟪b n h, b n k⟫_ℝ ≤
-          ∑ h ∈ r, ∑ k ∈ r, ((if h = k then A else 0) + B) := by
-        exact Finset.sum_le_sum fun h hh => Finset.sum_le_sum fun k hk => hpair h hh k hk
-      _ = (r.card : ℝ) * A + (r.card : ℝ) ^ 2 * B := by
-        simp [Finset.sum_add_distrib, pow_two]
-        ring
-  rw [hsum, RCLike.norm_nsmul ℂ, nsmul_eq_mul, hexpand] at hcs
-  calc
-    (r.card : ℝ) ^ 2 * ‖S‖ ^ 2 = ((r.card : ℝ) * ‖S‖) ^ 2 := by ring
-    _ ≤ (s.card : ℝ) *
-        (∑ h ∈ r, ∑ k ∈ r, ∑ n ∈ s, ⟪b n h, b n k⟫_ℝ) := hcs
-    _ ≤ (s.card : ℝ) * ((r.card : ℝ) * A + (r.card : ℝ) ^ 2 * B) := by
-      exact mul_le_mul_of_nonneg_left hcorrelation (Nat.cast_nonneg s.card)
-
 /-- A zero-padded translate of an integer-indexed sequence. -/
 noncomputable def paddedShift (a : ℤ → ℂ) (N : ℕ) (n : ℤ) (h : ℕ) : ℂ :=
   if n + h ∈ Finset.Ico (0 : ℤ) N then a (n + h) else 0
@@ -552,36 +478,30 @@ theorem sum_norm_sq_paddedShift_eq (a : ℤ → ℂ) (N H h : ℕ) (hh : h < H) 
       change ‖a m‖ ^ 2 = ‖a m‖ ^ 2
       rfl
 
-/-- Interval form of Weyl differencing.  Its only analytic input is a uniform
-bound for the correlations of two distinct zero-padded shifts. -/
-theorem interval_weyl_differencing
-    (a : ℤ → ℂ) (N H : ℕ) (C : ℝ)
-    (ha : ∀ n ∈ Finset.Ico (0 : ℤ) N, ‖a n‖ ≤ 1)
-    (hC : 0 ≤ C)
-    (hcorr : ∀ h ∈ Finset.range H, ∀ k ∈ Finset.range H, h ≠ k →
-      abs (∑ n ∈ Finset.Ico (-(H : ℤ)) N,
-        ⟪paddedShift a N n h, paddedShift a N n k⟫_ℝ) ≤ C) :
-    (H : ℝ) ^ 2 * ‖∑ n ∈ Finset.Ico (0 : ℤ) N, a n‖ ^ 2 ≤
-      ((N + H : ℕ) : ℝ) * ((H : ℝ) * N + (H : ℝ) ^ 2 * C) := by
-  have hdiag : ∀ h ∈ Finset.range H,
-      ∑ n ∈ Finset.Ico (-(H : ℤ)) N, ‖paddedShift a N n h‖ ^ 2 ≤ (N : ℝ) := by
-    intro h hh
-    rw [sum_norm_sq_paddedShift_eq a N H h (Finset.mem_range.mp hh)]
-    calc
-      ∑ m ∈ Finset.Ico (0 : ℤ) N, ‖a m‖ ^ 2 ≤
-          ∑ _m ∈ Finset.Ico (0 : ℤ) N, (1 : ℝ) := by
-        apply Finset.sum_le_sum
-        intro m hm
-        nlinarith [norm_nonneg (a m), ha m hm]
-      _ = (N : ℝ) := by simp [Int.card_Ico]
-  have hraw := finite_weyl_differencing
-    (Finset.Ico (-(H : ℤ)) (N : ℤ)) (Finset.range H)
-    (fun n h => paddedShift a N n h)
-    (∑ n ∈ Finset.Ico (0 : ℤ) N, a n) (N : ℝ) C hC
-    (fun h hh => sum_paddedShift_eq a N H h (Finset.mem_range.mp hh)) hdiag hcorr
-  have hcard : ((Finset.Ico (-(H : ℤ)) (N : ℤ)).card : ℝ) = N + H := by
-    norm_num [Int.card_Ico]
-    norm_cast
-  simpa only [Finset.card_range, Nat.cast_add, hcard] using hraw
+theorem kusminLandau_one_period_decreasing (f : ℕ → ℝ) (N : ℕ) (δ : ℝ)
+    (hδ : 0 < δ)
+    (hlow : ∀ n ≤ N, δ ≤ f (n + 1) - f n)
+    (hhigh : ∀ n ≤ N, f (n + 1) - f n ≤ 2 * Real.pi - δ)
+    (hmono : ∀ n < N, f (n + 2) - f (n + 1) ≤ f (n + 1) - f n) :
+    ‖∑ n ∈ Finset.range (N + 1), unitaryPhase (f n)‖ ≤
+      2 * Real.pi / δ := by
+  let g : ℕ → ℝ := fun n => -f n + (n : ℝ) * (2 * Real.pi)
+  have hdiff (n : ℕ) : g (n + 1) - g n = 2 * Real.pi - (f (n + 1) - f n) := by
+    dsimp only [g]; push_cast; ring_nf
+  have hphase (n : ℕ) : unitaryPhase (g n) = starRingEnd ℂ (unitaryPhase (f n)) := by
+    rw [show g n = (n : ℝ) * (2 * Real.pi) - f n by dsimp only [g]; ring_nf, unitaryPhase_sub,
+      show unitaryPhase ((n : ℝ) * (2 * Real.pi)) = 1 by
+        simpa only [Int.cast_natCast] using unitaryPhase_int_mul_two_pi (n : ℤ)]
+    simp
+  have hKL := kusminLandau_one_period g N δ hδ
+    (fun n hn => by rw [hdiff]; linarith [hhigh n hn])
+    (fun n hn => by rw [hdiff]; linarith [hlow n hn])
+    (fun n hn => by rw [hdiff, hdiff]; linarith [hmono n hn])
+  have hsum : (∑ n ∈ Finset.range (N + 1), unitaryPhase (g n)) =
+      starRingEnd ℂ (∑ n ∈ Finset.range (N + 1), unitaryPhase (f n)) := by
+    simp_rw [hphase]; exact (map_sum (starRingEnd ℂ) _ _).symm
+  rw [hsum] at hKL
+  change ‖star (∑ n ∈ Finset.range (N + 1), unitaryPhase (f n))‖ ≤ _ at hKL
+  rwa [norm_star] at hKL
 
 end GuthMaynard.NativeMoment

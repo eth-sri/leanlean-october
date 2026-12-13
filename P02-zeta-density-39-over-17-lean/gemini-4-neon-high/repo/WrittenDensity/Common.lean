@@ -1,6 +1,13 @@
 module
-public import WrittenDensity.RightZero
-public import TraceAlternatives.CurrentDensityCurve
+public import WrittenDensity.RightDensity
+public import WrittenDensity.RightP10
+public import GuthMaynard.Improvement.NativeIngham
+public import GuthMaynard.Improvement.WeakShortDensity
+public import TwoTermZeroDensity
+public import AdjacentZeroDensity
+public import ThirdZeroDensity
+public import MathCollab.Density.Stronger.NativeDensity
+public import LaterPairs.NativeSharpRows78
 
 @[expose] public section
 

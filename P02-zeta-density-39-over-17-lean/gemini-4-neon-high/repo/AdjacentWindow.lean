@@ -1,6 +1,6 @@
 module
 public import DensityWindowBudgets
-public import AdjacentAdditiveEnergy
+public import GeneralAdditiveEnergy
 
 @[expose] public section
 

@@ -3,14 +3,14 @@ public import MathCollab.Density.Stronger.Atkinson.AtkinsonNativeLocalMean
 public import TaoTrudgianYang2025.AtkinsonGapPhysicalScale
 public import MathCollab.Density.Stronger.Atkinson.AtkinsonPrefixMax
 public import MathCollab.Density.Stronger.Atkinson.AtkinsonWeightedGram
-public import GuthMaynard.SecondDerivative
+public import GuthMaynard.NativeSource.GuthMaynard.SecondDerivative
 
 @[expose] public section
 
 /-! Actual finite Atkinson Gram prefixes with the general exponent-pair bound. -/
 
 noncomputable section
-open RiemannZeta.GuthMaynard
+open GuthMaynard.NativeMoment
 open scoped BigOperators
 namespace TaoTrudgianYang2025
 open MathCollab.Density.Stronger MathCollab.Density.Stronger.Atkinson MathCollab.Density.Stronger.Fourth

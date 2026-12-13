@@ -1,7 +1,6 @@
 module
 public import DensityEnergyGM.LargeValuesS3Refined
 public import DensityEnergyGM.HeathBrownReflection
-public import GuthMaynard.NativeSource.GuthMaynard.ClassicalEndpointSlab
 
 @[expose] public section
 
@@ -9,6 +8,15 @@ open Complex Finset Filter FourierTransform MeasureTheory Real Set
 open scoped BigOperators ContDiff FourierTransform SchwartzMap
 
 namespace GuthMaynard.NativeMoment
+
+theorem eventually_log_nat_power_le_rpow
+    (B : ℕ) (η : ℝ) (hη : 0 < η) :
+    ∀ᶠ T : ℝ in atTop, (Real.log T) ^ B ≤ T ^ η := by
+  have hLittle := isLittleO_log_rpow_rpow_atTop (B : ℝ) hη
+  filter_upwards [hLittle.eventuallyLE, eventually_ge_atTop (1 : ℝ)] with T hBound hT
+  rw [Real.norm_eq_abs, abs_of_nonneg (Real.rpow_nonneg (Real.log_nonneg hT) _),
+    Real.norm_eq_abs, abs_of_nonneg (Real.rpow_nonneg (by linarith : 0 ≤ T) _)] at hBound
+  rwa [← Real.rpow_natCast]
 
 /-!
 # Guth--Maynard Section 11: energy estimates

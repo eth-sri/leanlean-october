@@ -8,7 +8,7 @@ noncomputable section
 open MeasureTheory Set
 open scoped SchwartzMap ContDiff
 namespace GuthMaynard.Improvement
-open RiemannZeta.GuthMaynard
+open GuthMaynard.NativeMoment
 
 /-- Integer injection induced by g(x)=f(L(x-1)). -/
 def supportIndexMap (L : ℕ) (p : ℤ × (ℤ × ℤ)) : ℤ × (ℤ × ℤ) :=

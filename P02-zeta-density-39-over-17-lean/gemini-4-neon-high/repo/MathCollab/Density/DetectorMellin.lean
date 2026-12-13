@@ -170,122 +170,88 @@ theorem mellin_smoothedDetector_eq {ρ s : ℂ} {X : ℝ}
     exact hLS.hasSum.mul_left (Complex.Gamma s)
   exact hMellin'.unique hProduct
 
-/-- A fixed convergent p-series used to dominate all right-line detector
-L-series uniformly in the ordinate. -/
-def detectorPSeries : ℝ :=
-  ∑' n : ℕ, (n : ℝ) ^ (-(6 / 5 : ℝ))
-
-theorem summable_detectorPSeries :
-    Summable (fun n : ℕ => (n : ℝ) ^ (-(6 / 5 : ℝ))) := by
-  exact Real.summable_nat_rpow.mpr (by norm_num)
-
-theorem norm_mollifier_LSeries_le_cutoff_pSeries {z : ℂ} {X : ℝ}
-    (hz : 6 / 5 ≤ z.re) :
+theorem norm_mollifier_LSeries_le_cutoff_pSeries_of {p : ℝ} (hp : 1 < p) {z : ℂ} {X : ℝ}
+    (hz : p ≤ z.re) :
     ‖LSeries (mollifierDirichletCoeff X) z‖ ≤
-      (⌊X⌋₊ : ℝ) * detectorPSeries := by
+      (⌊X⌋₊ : ℝ) * ∑' n : ℕ, (n : ℝ) ^ (-p) := by
   let f : ℕ → ℂ := mollifierDirichletCoeff X
-  have hAbs : 1 < z.re := by linarith
-  have hLS : LSeriesSummable f z :=
-    mollifierDirichletCoeff_LSeriesSummable X hAbs
-  have hNorm : Summable (fun n : ℕ => ‖LSeries.term f z n‖) :=
-    summable_norm_iff.mpr hLS
-  have hTerm (n : ℕ) : ‖LSeries.term f z n‖ ≤
-      (⌊X⌋₊ : ℝ) * (n : ℝ) ^ (-(6 / 5 : ℝ)) := by
+  have hLS : LSeriesSummable f z := mollifierDirichletCoeff_LSeriesSummable X (by linarith)
+  have hNorm : Summable (fun n : ℕ => ‖LSeries.term f z n‖) := summable_norm_iff.mpr hLS
+  have hTerm (n : ℕ) : ‖LSeries.term f z n‖ ≤ (⌊X⌋₊ : ℝ) * (n : ℝ) ^ (-p) := by
     rcases eq_or_ne n 0 with rfl | hn
-    · simp
+    · simp; positivity
     · have hnPos : (0 : ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero hn
       have hnOne : (1 : ℝ) ≤ n := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hn
-      have hDen : (n : ℝ) ^ (6 / 5 : ℝ) ≤ (n : ℝ) ^ z.re :=
-        Real.rpow_le_rpow_of_exponent_le hnOne hz
-      rw [LSeries.norm_term_eq, ite_eq_right hn]
-      rw [Real.rpow_neg hnPos.le]
-      have hCoeff := norm_mollifierDirichletCoeff_le_cutoff X n
-      have hLeft : ‖f n‖ / (n : ℝ) ^ z.re ≤
-          (⌊X⌋₊ : ℝ) / (n : ℝ) ^ z.re := by
-        exact div_le_div_of_nonneg_right hCoeff (Real.rpow_nonneg hnPos.le _)
-      have hRight : (⌊X⌋₊ : ℝ) / (n : ℝ) ^ z.re ≤
-          (⌊X⌋₊ : ℝ) / (n : ℝ) ^ (6 / 5 : ℝ) := by
-        exact div_le_div_of_nonneg_left (by positivity) (Real.rpow_pos_of_pos hnPos _)
-          hDen
-      exact hLeft.trans hRight
+      rw [LSeries.norm_term_eq, ite_eq_right hn, Real.rpow_neg hnPos.le]
+      exact (div_le_div_of_nonneg_right (norm_mollifierDirichletCoeff_le_cutoff X n)
+        (Real.rpow_nonneg hnPos.le _)).trans
+        (div_le_div_of_nonneg_left (by positivity) (Real.rpow_pos_of_pos hnPos _)
+          (Real.rpow_le_rpow_of_exponent_le hnOne hz))
   calc
-    ‖LSeries f z‖ ≤ ∑' n : ℕ, ‖LSeries.term f z n‖ :=
-      norm_tsum_le_tsum_norm hNorm
-    _ ≤ ∑' n : ℕ, (⌊X⌋₊ : ℝ) *
-        (n : ℝ) ^ (-(6 / 5 : ℝ)) := by
-      exact hNorm.tsum_le_tsum hTerm
-        (summable_detectorPSeries.mul_left (⌊X⌋₊ : ℝ))
-    _ = (⌊X⌋₊ : ℝ) * detectorPSeries := by
-      rw [detectorPSeries, tsum_mul_left]
+    ‖LSeries f z‖ ≤ ∑' n : ℕ, ‖LSeries.term f z n‖ := norm_tsum_le_tsum_norm hNorm
+    _ ≤ ∑' n : ℕ, (⌊X⌋₊ : ℝ) * (n : ℝ) ^ (-p) :=
+      hNorm.tsum_le_tsum hTerm ((Real.summable_nat_rpow.mpr (by linarith)).mul_left _)
+    _ = (⌊X⌋₊ : ℝ) * ∑' n : ℕ, (n : ℝ) ^ (-p) := tsum_mul_left
+
+def detectorPSeries : ℝ := ∑' n : ℕ, (n : ℝ) ^ (-(6 / 5 : ℝ))
+
+theorem summable_detectorPSeries : Summable (fun n : ℕ => (n : ℝ) ^ (-(6 / 5 : ℝ))) :=
+  Real.summable_nat_rpow.mpr (by norm_num)
+
+theorem norm_mollifier_LSeries_le_cutoff_pSeries {z : ℂ} {X : ℝ} (hz : 6 / 5 ≤ z.re) :
+    ‖LSeries (mollifierDirichletCoeff X) z‖ ≤ (⌊X⌋₊ : ℝ) * detectorPSeries :=
+  norm_mollifier_LSeries_le_cutoff_pSeries_of (by norm_num) hz
 
 set_option maxHeartbeats 800000 in
-/-- The Mellin transform of the smoothed detector is genuinely integrable on
-the right line `Re s = 1/2`, uniformly for the zero-density range `Re ρ ≥ 3/4`. -/
-theorem verticalIntegrable_mellin_smoothedDetector {ρ : ℂ} {X : ℝ}
-    (hρ : 3 / 4 ≤ ρ.re) :
-    VerticalIntegrable (mellin (smoothedDetector ρ X)) (1 / 2 : ℝ) := by
-  let line : ℝ → ℂ := fun u => ((1 / 2 : ℝ) : ℂ) + (u : ℂ) * I
+theorem verticalIntegrable_mellin_smoothedDetector_at {ρ : ℂ} {X c : ℝ}
+    (hc : 0 < c) (hρ0 : 0 ≤ ρ.re) (hAbs0 : 1 < ρ.re + c) :
+    VerticalIntegrable (mellin (smoothedDetector ρ X)) c := by
+  let line : ℝ → ℂ := fun u => (c : ℂ) + (u : ℂ) * I
   let g : ℝ → ℂ := fun u => Complex.Gamma (line u) *
-    (riemannZeta (ρ + line u) *
-      zetaMollifier X (ρ + line u))
+    (riemannZeta (ρ + line u) * zetaMollifier X (ρ + line u))
   have hGammaCont : Continuous (fun u : ℝ => Complex.Gamma (line u)) := by
-    apply continuous_iff_continuousAt.2
-    intro u
-    have hNoPole : ∀ m : ℕ, line u ≠ -m := by
-      intro m hm
-      have hRe := congrArg Complex.re hm
-      have hmNonneg : (0 : ℝ) ≤ m := by positivity
-      simp [line] at hRe
-      linarith
-    exact ContinuousAt.comp' (Complex.differentiableAt_Gamma _ hNoPole).continuousAt
+    apply continuous_iff_continuousAt.2; intro u
+    refine ContinuousAt.comp' (Complex.differentiableAt_Gamma _ fun m hm => ?_).continuousAt
       (by dsimp [line]; fun_prop)
+    have hRe := congrArg Complex.re hm
+    have : (0 : ℝ) ≤ m := by positivity
+    simp [line] at hRe; linarith
   have hZetaCont : Continuous (fun u : ℝ => riemannZeta (ρ + line u)) := by
-    apply continuous_iff_continuousAt.2
-    intro u
-    have hzRe : 1 < (ρ + line u).re := by simp [line]; linarith
-    have hzNe : ρ + line u ≠ 1 := by
-      intro hz
-      have hRe := congrArg Complex.re hz
-      simp [line] at hRe
-      linarith
-    exact ContinuousAt.comp' (differentiableAt_riemannZeta hzNe).continuousAt
+    apply continuous_iff_continuousAt.2; intro u
+    refine ContinuousAt.comp' (differentiableAt_riemannZeta fun hz => ?_).continuousAt
       (by dsimp [line]; fun_prop)
-  have hMollCont : Continuous (fun u : ℝ => zetaMollifier X (ρ + line u)) := by
-    apply continuous_iff_continuousAt.mpr
-    intro u
-    exact ContinuousAt.comp' (differentiableAt_zetaMollifier X (ρ + line u)).continuousAt (by
-      dsimp [line]; fun_prop)
-  have hgCont : Continuous g := by
-    exact hGammaCont.mul (hZetaCont.mul hMollCont)
-  let C : ℝ := (⌊X⌋₊ : ℝ) * detectorPSeries
-  have hDom : MeasureTheory.Integrable (fun u : ℝ =>
-      C * ‖Complex.Gamma (line u)‖) := by
-    have hGammaInt : MeasureTheory.Integrable
-        (fun u : ℝ => Complex.Gamma (line u)) := by
-      simpa [line, VerticalIntegrable] using GammaMellin.verticalIntegrable_Gamma (sigma := 1/2) (by norm_num)
+    have hRe := congrArg Complex.re hz; simp [line] at hRe; linarith
+  have hMollCont : Continuous (fun u : ℝ => zetaMollifier X (ρ + line u)) :=
+    continuous_iff_continuousAt.mpr fun u =>
+      ContinuousAt.comp' (differentiableAt_zetaMollifier X (ρ + line u)).continuousAt
+        (by dsimp [line]; fun_prop)
+  let p : ℝ := ρ.re + c
+  let C : ℝ := (⌊X⌋₊ : ℝ) * ∑' n : ℕ, (n : ℝ) ^ (-p)
+  have hDom : MeasureTheory.Integrable (fun u : ℝ => C * ‖Complex.Gamma (line u)‖) := by
+    have hGammaInt : MeasureTheory.Integrable (fun u : ℝ => Complex.Gamma (line u)) := by
+      simpa [line, VerticalIntegrable] using GammaMellin.verticalIntegrable_Gamma (sigma := c) hc
     exact hGammaInt.norm.const_mul C
   have hg : MeasureTheory.Integrable g := by
-    refine MeasureTheory.Integrable.mono' hDom hgCont.aestronglyMeasurable ?_
+    refine MeasureTheory.Integrable.mono' hDom (hGammaCont.mul (hZetaCont.mul hMollCont)).aestronglyMeasurable ?_
     filter_upwards with u
-    have hzRe : 6 / 5 ≤ (ρ + line u).re := by simp [line]; linarith
-    have hAbs : 1 < (ρ + line u).re := by linarith
-    have hLSeries := norm_mollifier_LSeries_le_cutoff_pSeries (X := X) hzRe
-    have hProduct := riemannZeta_mul_zetaMollifier_eq_LSeries
-      X hAbs
-    dsimp [g]
-    rw [norm_mul, hProduct]
-    dsimp [C]
-    simpa [mul_comm] using mul_le_mul_of_nonneg_left hLSeries
-      (norm_nonneg (Complex.Gamma (line u)))
+    have hAbs : 1 < (ρ + line u).re := by simp [line]; linarith
+    have hLSeries := norm_mollifier_LSeries_le_cutoff_pSeries_of (p := p) (by dsimp [p]; linarith)
+      (X := X) (z := ρ + line u) (by simp [line, p])
+    dsimp [g]; rw [norm_mul, riemannZeta_mul_zetaMollifier_eq_LSeries X hAbs]
+    simpa [C, mul_comm] using mul_le_mul_of_nonneg_left hLSeries (norm_nonneg _)
   apply hg.congr
   filter_upwards with u
-  have hsRe : 0 < (line u).re := by simp [line]
-  have hρNonneg : 0 ≤ ρ.re := by linarith
   have hAbs : 1 < (ρ + line u).re := by simp [line]; linarith
-  rw [mellin_smoothedDetector_eq (X := X) hρNonneg hsRe hAbs]
-  dsimp [g]
-  rw [riemannZeta_mul_zetaMollifier_eq_LSeries
-    X hAbs]
+  rw [mellin_smoothedDetector_eq (X := X) hρ0 (by simp [line]; exact hc) hAbs]
+  dsimp [g]; rw [riemannZeta_mul_zetaMollifier_eq_LSeries X hAbs]
+
+theorem verticalIntegrable_mellin_smoothedDetector_of {ρ : ℂ} {X : ℝ} (hρ : 1 / 2 < ρ.re) :
+    VerticalIntegrable (mellin (smoothedDetector ρ X)) (1 / 2 : ℝ) :=
+  verticalIntegrable_mellin_smoothedDetector_at (by norm_num) (by linarith) (by linarith)
+
+theorem verticalIntegrable_mellin_smoothedDetector {ρ : ℂ} {X : ℝ} (hρ : 3 / 4 ≤ ρ.re) :
+    VerticalIntegrable (mellin (smoothedDetector ρ X)) (1 / 2 : ℝ) :=
+  verticalIntegrable_mellin_smoothedDetector_of (by linarith)
 
 set_option maxHeartbeats 800000 in
 /-- The smoothed detector is continuous at every positive smoothing
@@ -343,58 +309,48 @@ theorem continuousAt_smoothedDetector {ρ : ℂ} {X x : ℝ}
   exact hContinuousOn.continuousAt hNhd
 
 set_option maxHeartbeats 800000 in
-/-- Absolute convergence in the Mellin variable on `Re s = 1/2`.  The key
-summability exponent is `Re ρ + 1/2 > 1`; this is exactly why the detector
-works uniformly in the repaired zero-density range `Re ρ ≥ 3/4`. -/
-theorem mellinConvergent_smoothedDetector {ρ : ℂ} {X : ℝ}
-    (hρ : 3 / 4 ≤ ρ.re) :
-    MellinConvergent (smoothedDetector ρ X) ((1 / 2 : ℝ) : ℂ) := by
+theorem mellinConvergent_smoothedDetector_at {ρ : ℂ} {X c : ℝ}
+    (hc : 0 < c) (hρ0 : 0 ≤ ρ.re) (hAbs0 : 1 < ρ.re + c) :
+    MellinConvergent (smoothedDetector ρ X) (c : ℂ) := by
   let f : ℕ → ℂ := mollifierDirichletCoeff X
-  let s : ℂ := ((1 / 2 : ℝ) : ℂ)
+  let s : ℂ := (c : ℂ)
   let a : ℕ → ℂ := fun n => LSeries.term f ρ n
   let term : ℕ → ℝ → ℂ := fun n t =>
     a n * ((t : ℂ) ^ (s - 1) * Real.exp (-(n : ℝ) * t))
-  have hs : 0 < s.re := by simp [s]
-  have hAbs : 1 < (ρ + s).re := by simp [s]; linarith
+  have hs : 0 < s.re := by simp [s]; exact hc
+  have hAbs : 1 < (ρ + s).re := by simp [s]; exact hAbs0
   have hLS : LSeriesSummable f (ρ + s) :=
     mollifierDirichletCoeff_LSeriesSummable X hAbs
-  have hSumNorm : Summable (fun n => ‖a n‖ / (n : ℝ) ^ s.re) := by
-    have hNorm : Summable (fun n => ‖LSeries.term f (ρ + s) n‖) :=
-      summable_norm_iff.mpr hLS
-    exact hNorm.congr fun n => by
+  have hSumNorm : Summable (fun n => ‖a n‖ / (n : ℝ) ^ s.re) :=
+    (summable_norm_iff.mpr hLS).congr fun n => by
       simpa [a] using (norm_LSeries_term_div_rpow_eq_add f ρ s n).symm
   have hTermInt (n : ℕ) : MeasureTheory.IntegrableOn (term n) (Set.Ioi 0) := by
     rcases eq_or_ne n 0 with rfl | hn
     · simp [term, a, LSeries.term]
     · have hnPos : (0 : ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero hn
       have hGamma := Complex.GammaIntegral_convergent hs
-      rw [← mul_zero (n : ℝ),
-        ← integrableOn_Ioi_comp_mul_left_iff _ _ hnPos] at hGamma
+      rw [← mul_zero (n : ℝ), ← integrableOn_Ioi_comp_mul_left_iff _ _ hnPos] at hGamma
       refine (MeasureTheory.IntegrableOn.congr_fun
         (hGamma.const_mul (1 / (((n : ℝ) : ℂ) ^ (s - 1)))) ?_ measurableSet_Ioi).const_mul (a n)
       intro t ht
       change 1 / (((n : ℝ) : ℂ) ^ (s - 1)) *
-          ((Real.exp (-((n : ℝ) * t)) : ℂ) *
-            ((((n : ℝ) * t : ℝ) : ℂ) ^ (s - 1))) =
+          ((Real.exp (-((n : ℝ) * t)) : ℂ) * ((((n : ℝ) * t : ℝ) : ℂ) ^ (s - 1))) =
         (t : ℂ) ^ (s - 1) * (Real.exp (-(n : ℝ) * t) : ℂ)
-      rw [mul_comm (Real.exp _ : ℂ), ← mul_assoc, neg_mul, Complex.ofReal_mul]
-      rw [Complex.mul_cpow_ofReal_nonneg hnPos.le ht.le, ← mul_assoc, one_div,
-        inv_mul_cancel₀, one_mul]
+      rw [mul_comm (Real.exp _ : ℂ), ← mul_assoc, neg_mul, Complex.ofReal_mul,
+        Complex.mul_cpow_ofReal_nonneg hnPos.le ht.le, ← mul_assoc, one_div, inv_mul_cancel₀, one_mul]
       rw [Ne, Complex.cpow_eq_zero_iff, not_and_or]
       exact Or.inl (Complex.ofReal_ne_zero.mpr hnPos.ne')
   have hTermSum : Summable (fun n => ∫ t in Set.Ioi 0, ‖term n t‖) := by
     apply Summable.of_norm
     convert! hSumNorm.mul_left (Real.Gamma s.re) using 2 with n
     simp_rw [term, norm_mul (a n), integral_const_mul]
-    rw [← mul_div_assoc, mul_comm (Real.Gamma _), mul_div_assoc,
-      norm_mul ‖a n‖, norm_norm]
+    rw [← mul_div_assoc, mul_comm (Real.Gamma _), mul_div_assoc, norm_mul ‖a n‖, norm_norm]
     rcases eq_or_ne n 0 with rfl | hn
     · simp [a, LSeries.term]
     congr 1
     have hnPos : (0 : ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero hn
     have hReal := Real.integral_rpow_mul_exp_neg_mul_Ioi hs hnPos
-    simp_rw [← neg_mul (n : ℝ), one_div, Real.inv_rpow hnPos.le,
-      ← div_eq_inv_mul] at hReal
+    simp_rw [← neg_mul (n : ℝ), one_div, Real.inv_rpow hnPos.le, ← div_eq_inv_mul] at hReal
     rw [Real.norm_of_nonneg (integral_nonneg fun _ => norm_nonneg _), ← hReal]
     refine setIntegral_congr_fun measurableSet_Ioi (fun t ht => ?_)
     rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, Real.abs_exp,
@@ -402,66 +358,75 @@ theorem mellinConvergent_smoothedDetector {ρ : ℂ} {X : ℝ}
   have hSeriesInt : MeasureTheory.IntegrableOn (fun t => ∑' n, term n t) (Set.Ioi 0) :=
     integrable_tsum_of_summable_integral_norm hTermInt hTermSum
   rw [MellinConvergent]
-  apply hSeriesInt.congr_fun
-  · intro t ht
-    have htPos : 0 < t := ht
-    have hSeries := hasSum_smoothedDetector (X := X) htPos (by linarith : 0 ≤ ρ.re)
-    have hMul := hSeries.mul_left ((t : ℂ) ^ (s - 1))
-    calc
-      ∑' n, term n t = ∑' n,
-          (t : ℂ) ^ (s - 1) *
-            (LSeries.term (mollifierDirichletCoeff X) ρ n *
-              Complex.exp (-((n : ℝ) * t))) := by
-        apply tsum_congr
-        intro n
-        dsimp [term, a, f]
-        rw [Complex.ofReal_exp]
-        push_cast
-        ring_nf
-      _ = (t : ℂ) ^ (s - 1) * smoothedDetector ρ X t := by
-        simpa [Complex.ofReal_exp] using hMul.tsum_eq
-  · exact measurableSet_Ioi
+  apply hSeriesInt.congr_fun _ measurableSet_Ioi
+  intro t ht
+  have hMul := (hasSum_smoothedDetector (X := X) ht hρ0).mul_left ((t : ℂ) ^ (s - 1))
+  calc
+    ∑' n, term n t = ∑' n, (t : ℂ) ^ (s - 1) *
+        (LSeries.term (mollifierDirichletCoeff X) ρ n * Complex.exp (-((n : ℝ) * t))) := by
+      apply tsum_congr; intro n; dsimp [term, a, f]; rw [Complex.ofReal_exp]; push_cast; ring_nf
+    _ = (t : ℂ) ^ (s - 1) * smoothedDetector ρ X t := by simpa [Complex.ofReal_exp] using hMul.tsum_eq
 
-/-- Exact inversion for an arbitrary positive smoothing variable. -/
-theorem smoothedDetector_eq_mellinInv {ρ : ℂ} {X x : ℝ}
-    (hx : 0 < x) (hρ : 3/4 ≤ ρ.re) :
-    smoothedDetector ρ X x = mellinInv (1/2 : ℝ)
+theorem mellinConvergent_smoothedDetector_of {ρ : ℂ} {X : ℝ} (hρ : 1 / 2 < ρ.re) :
+    MellinConvergent (smoothedDetector ρ X) ((1 / 2 : ℝ) : ℂ) :=
+  mellinConvergent_smoothedDetector_at (by norm_num) (by linarith) (by linarith)
+
+theorem mellinConvergent_smoothedDetector {ρ : ℂ} {X : ℝ} (hρ : 3 / 4 ≤ ρ.re) :
+    MellinConvergent (smoothedDetector ρ X) ((1 / 2 : ℝ) : ℂ) :=
+  mellinConvergent_smoothedDetector_of (by linarith)
+
+theorem smoothedDetector_eq_mellinInv_at {ρ : ℂ} {X x c : ℝ}
+    (hx : 0 < x) (hc : 0 < c) (hρ0 : 0 ≤ ρ.re) (hAbs0 : 1 < ρ.re + c) :
+    smoothedDetector ρ X x = mellinInv c
       (fun s => Complex.Gamma s * LSeries (mollifierDirichletCoeff X) (ρ+s)) x := by
-  have hInv := mellinInv_mellin_eq (1/2 : ℝ) (smoothedDetector ρ X) hx
-    (mellinConvergent_smoothedDetector hρ)
-    (verticalIntegrable_mellin_smoothedDetector hρ)
-    (continuousAt_smoothedDetector hx (by linarith : 0 ≤ ρ.re))
-  rw [← hInv, mellinInv, mellinInv]
-  congr 1
-  apply integral_congr_ae
-  filter_upwards with u
-  rw [mellin_smoothedDetector_eq (by linarith : 0 ≤ ρ.re) (by norm_num)
-    (by simp; linarith)]
+  have hInv := mellinInv_mellin_eq c (smoothedDetector ρ X) hx
+    (mellinConvergent_smoothedDetector_at hc hρ0 hAbs0)
+    (verticalIntegrable_mellin_smoothedDetector_at hc hρ0 hAbs0)
+    (continuousAt_smoothedDetector hx hρ0)
+  rw [← hInv, mellinInv, mellinInv]; congr 1
+  apply integral_congr_ae; filter_upwards with u
+  rw [mellin_smoothedDetector_eq hρ0 (by simp; exact hc) (by simp; exact hAbs0)]
 
-/-- The literal Gamma-zeta-mollifier contour kernel, with independent X and Y. -/
+theorem smoothedDetector_eq_mellinInv_of {ρ : ℂ} {X x : ℝ}
+    (hx : 0 < x) (hρ : 1/2 < ρ.re) :
+    smoothedDetector ρ X x = mellinInv (1/2 : ℝ)
+      (fun s => Complex.Gamma s * LSeries (mollifierDirichletCoeff X) (ρ+s)) x :=
+  smoothedDetector_eq_mellinInv_at hx (by norm_num) (by linarith) (by linarith)
+
+theorem smoothedDetector_eq_mellinInv {ρ : ℂ} {X x : ℝ} (hx : 0 < x) (hρ : 3/4 ≤ ρ.re) :
+    smoothedDetector ρ X x = mellinInv (1/2 : ℝ)
+      (fun s => Complex.Gamma s * LSeries (mollifierDirichletCoeff X) (ρ+s)) x :=
+  smoothedDetector_eq_mellinInv_of hx (by linarith)
+
 def detectorKernel (ρ : ℂ) (X Y : ℝ) (s : ℂ) : ℂ :=
   (Y : ℂ)^s * Complex.Gamma s * zetaMollifier X (ρ+s) * riemannZeta (ρ+s)
 
-/-- The positive smoothing scale produces the exact right contour, with no
-zero or Weyl hypothesis. The factor is 1/(2*pi) for a real vertical parameter. -/
-theorem smoothedDetector_eq_rightContour {ρ : ℂ} {X Y : ℝ}
-    (hY : 0 < Y) (hρ : 3/4 ≤ ρ.re) :
+theorem smoothedDetector_eq_rightContour_at {ρ : ℂ} {X Y c : ℝ}
+    (hY : 0 < Y) (hc : 0 < c) (hρ0 : 0 ≤ ρ.re) (hAbs0 : 1 < ρ.re + c) :
     smoothedDetector ρ X (1/Y) =
       (((1/(2*Real.pi) : ℝ) : ℂ) * ∫ u : ℝ,
-        detectorKernel ρ X Y (((1/2 : ℝ) : ℂ)+(u : ℂ)*I)) := by
-  rw [smoothedDetector_eq_mellinInv (one_div_pos.mpr hY) hρ,
-    mellinInv, Complex.real_smul]
-  congr 1
-  apply integral_congr_ae
-  filter_upwards with u
-  let s : ℂ := ((1/2 : ℝ) : ℂ)+(u : ℂ)*I
-  have hAbs : 1 < (ρ+s).re := by simp [s]; linarith
+        detectorKernel ρ X Y ((c : ℂ)+(u : ℂ)*I)) := by
+  rw [smoothedDetector_eq_mellinInv_at (one_div_pos.mpr hY) hc hρ0 hAbs0, mellinInv, Complex.real_smul]
+  congr 1; apply integral_congr_ae; filter_upwards with u
+  let s : ℂ := (c : ℂ)+(u : ℂ)*I
   have hPow : ((1/Y : ℝ) : ℂ)^(-s) = (Y : ℂ)^s := by
     simpa using GammaMellin.cpow_neg_div_eq_reverse_cpow (x := 1) (by norm_num) hY s
-  change ((1/Y : ℝ) : ℂ)^(-s) *
-    (Complex.Gamma s * LSeries (mollifierDirichletCoeff X) (ρ+s)) = detectorKernel ρ X Y s
-  rw [hPow, ← riemannZeta_mul_zetaMollifier_eq_LSeries X hAbs]
-  unfold detectorKernel
-  ring
+  change ((1/Y : ℝ) : ℂ)^(-s) * (Complex.Gamma s * LSeries (mollifierDirichletCoeff X) (ρ+s)) =
+    detectorKernel ρ X Y s
+  rw [hPow, ← riemannZeta_mul_zetaMollifier_eq_LSeries X (by simp [s]; exact hAbs0)]
+  unfold detectorKernel; ring
+
+theorem smoothedDetector_eq_rightContour_of {ρ : ℂ} {X Y : ℝ}
+    (hY : 0 < Y) (hρ : 1/2 < ρ.re) :
+    smoothedDetector ρ X (1/Y) =
+      (((1/(2*Real.pi) : ℝ) : ℂ) * ∫ u : ℝ,
+        detectorKernel ρ X Y (((1/2 : ℝ) : ℂ)+(u : ℂ)*I)) :=
+  smoothedDetector_eq_rightContour_at hY (by norm_num) (by linarith) (by linarith)
+
+theorem smoothedDetector_eq_rightContour {ρ : ℂ} {X Y : ℝ} (hY : 0 < Y) (hρ : 3/4 ≤ ρ.re) :
+    smoothedDetector ρ X (1/Y) =
+      (((1/(2*Real.pi) : ℝ) : ℂ) * ∫ u : ℝ,
+        detectorKernel ρ X Y (((1/2 : ℝ) : ℂ)+(u : ℂ)*I)) :=
+  smoothedDetector_eq_rightContour_of hY (by linarith)
 
 end MathCollab.Density

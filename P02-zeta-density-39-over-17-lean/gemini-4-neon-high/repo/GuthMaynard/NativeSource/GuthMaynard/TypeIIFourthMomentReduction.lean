@@ -1,6 +1,33 @@
 module
-public import GuthMaynard.NativeSource.GuthMaynard.ClassicalDensity
-public import GuthMaynard.NativeSource.GuthMaynard.ExtractSeparated
+public import Mathlib.Analysis.Analytic.Order
+public import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+public import Mathlib.NumberTheory.LSeries.Dirichlet
+public import Mathlib.NumberTheory.LSeries.Linearity
+public import Mathlib.NumberTheory.LSeries.ZetaZeros
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.Tactic.Positivity
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import GuthMaynard.NativeSource.GuthMaynard.ZeroDetector
+public import Mathlib.Analysis.SpecialFunctions.Log.Base
+public import GuthMaynard.NativeSource.GuthMaynard.InghamBound
+public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Data.Finset.Basic
+public import Mathlib.Topology.Instances.Complex
+public import Mathlib.Analysis.Calculus.Deriv.Star
+public import Mathlib.Analysis.Complex.CauchyIntegral
+public import Mathlib.Analysis.Complex.JensenFormula
+public import Mathlib.Analysis.Analytic.Uniqueness
+public import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
+public import Mathlib.Analysis.Real.Pi.Bounds
+public import GuthMaynard.NativeSource.GuthMaynard.ZetaBounds
+public import Mathlib.Data.Finset.Max
+public import Mathlib.Data.Int.Interval
+public import GuthMaynard.NativeSource.GuthMaynard.Pigeonhole
+public import GuthMaynard.NativeSource.GuthMaynard.DirichletPolynomial
+public import GuthMaynard.NativeSource.GuthMaynard.Separated
 public import GuthMaynard.NativeSource.GuthMaynard.ScaledSeparated
 public import GuthMaynard.NativeSource.GuthMaynard.TypeIIContour
 

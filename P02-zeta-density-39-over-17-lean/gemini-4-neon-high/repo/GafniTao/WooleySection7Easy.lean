@@ -174,7 +174,7 @@ theorem wooleyPolynomial_mixed_left_point_refinement
             (2 * (s - wooleyTriangular r)) := by
       exact mul_nonneg (wooleyWeightedResidueMassSq_nonneg gamma eta)
         (by positivity)
-    have hs : 0 ≤ scale := by dsimp [scale]; positivity
+    have hs : 0 ≤ scale := by positivity
     have hm := mul_le_mul_of_nonneg_right hpoint hv
     have hsm := mul_le_mul_of_nonneg_left hm hs
     dsimp [scale] at hsm
@@ -334,9 +334,7 @@ theorem wooley_section7_easy_exponent_nat
       (n : ℤ) - (r : ℤ) * (a : ℤ) -
           ((k - r : ℕ) : ℤ) * (gamma : ℤ) ≤ (nu : ℤ) := by
     simpa [wooleySection7BPrimeInt, n, Nat.cast_mul] using hBPrime
-  have hnNat : n ≤ r * a + (k - r) * gamma + nu := by
-    exact_mod_cast (show (n : ℤ) ≤
-      (r * a + (k - r) * gamma + nu : ℕ) by omega)
+  have hnNat : n ≤ r * a + (k - r) * gamma + nu := by omega
   have htail : (k - r) * gamma + nu ≤ k * nu := by
     have hkr1 : k - r + 1 ≤ k := by omega
     calc
@@ -355,8 +353,7 @@ theorem wooley_section7_easy_exponent_nat
         _ ≤ (r * a + (k - r) * gamma + nu) + r :=
           Nat.add_le_add_right hnNat r
         _ ≤ r * a + k * nu + r := by omega
-    have hbdecomp : a + d = wooleySection7NextB k r b := by
-      exact Nat.add_sub_of_le haa'
+    have hbdecomp  := Nat.add_sub_of_le haa'
     have hmuldecomp :
         r * wooleySection7NextB k r b = r * a + r * d := by
       rw [← hbdecomp, Nat.mul_add]
@@ -368,27 +365,11 @@ theorem wooley_section7_easy_exponent_nat
         exact Nat.mul_div_le _ _
       _ ≤ r * k := Nat.mul_le_mul_left r hrk
   have htwice :
-      2 * (d * wooleyTriangular r) ≤ d * r * k := by
-    calc
-      2 * (d * wooleyTriangular r) = d * (2 * wooleyTriangular r) := by ring
-      _ ≤ d * (r * k) := Nat.mul_le_mul_left d hRtwo
-      _ = d * r * k := by ring
-  have hmiddle : d * r * k ≤ (k * nu + r) * k := by
-    have := Nat.mul_le_mul_right k hrd
-    simpa [Nat.mul_assoc, Nat.mul_comm, Nat.mul_left_comm] using this
-  have hkk : k * k ≤ k * nu * k := by
-    have hknu : k ≤ k * nu := by
-      simpa only [Nat.mul_one] using Nat.mul_le_mul_left k hnu
-    exact Nat.mul_le_mul_right k hknu
-  have hlast : (k * nu + r) * k ≤ 2 * (k ^ 2 * nu) := by
-    calc
-      (k * nu + r) * k = k * nu * k + r * k := by ring
-      _ ≤ k * nu * k + k * k := by
-        exact Nat.add_le_add_left (Nat.mul_le_mul_right k hrk.le) _
-      _ ≤ k * nu * k + k * nu * k := Nat.add_le_add_left hkk _
-      _ = 2 * (k ^ 2 * nu) := by ring
-  have htwo : 2 * (d * wooleyTriangular r) ≤
-      2 * (k ^ 2 * nu) := htwice.trans (hmiddle.trans hlast)
+      2 * (d * wooleyTriangular r) ≤ d * r * k := by nlinarith
+  have hmiddle : d * r * k ≤ (k * nu + r) * k := by nlinarith
+  have hkk : k * k ≤ k * nu * k := by nlinarith
+  have hlast : (k * nu + r) * k ≤ 2 * (k ^ 2 * nu) := by nlinarith
+  have htwo  := htwice.trans (hmiddle.trans hlast)
   exact le_of_mul_le_mul_left htwo (by norm_num)
 
 theorem wooleyPolynomialMixedGridMean_nonneg

@@ -150,6 +150,28 @@ theorem gmCubicSpectralDispersion_le_trace_pieces
 The remaining discrepancy is uniformly bounded once the first-trace Poisson
 remainder is invoked.  This is the quantitative cancellation in Proposition
 4.6, not a separate estimate on either large term. -/
+abbrev sig_50b_0 (T₀ : ℝ) (N : ℕ) (V : ℝ) (Goal : Prop) : Prop :=
+  1 < N →
+  T₀ ≤ (N : ℝ) ^ (6 / 5 : ℝ) →
+  0 < V →
+  (N : ℝ) ^ (7 / 10 : ℝ) ≤ V →
+  V ≤ (N : ℝ) ^ (4 / 5 : ℝ) →
+  Goal
+
+abbrev sig_50b_1 (cutoff : GMSmoothCutoff) (ε : ℝ) (T₀ : ℝ) (Goal : (N : ℕ) → (T : ℝ) → (V : ℝ) → (W : Finset ℝ) → Prop) : Prop :=
+  ∀ (N : ℕ) (T V : ℝ) (W : Finset ℝ) (b : ℕ → ℂ),
+  1 < N →
+  T₀ ≤ T →
+  (N : ℝ) ≤ T →
+  T ≤ (N : ℝ) ^ 2 →
+  T ^ (3 / 4 : ℝ) ≤ (N : ℝ) →
+  IsSeparated (T ^ ε) W →
+  InBaseInterval T W →
+  (∀ n ∈ dyadicInterval N, ‖b n‖ ≤ 1) →
+  0 < V →
+  (∀ t ∈ W, V ≤ ‖gmSmoothDirichletPoly cutoff N b t‖) →
+  Goal N T V W
+
 theorem gmCubicDiagonalMain_sub_spectralAverage_bounded
     (cutoff : GMSmoothCutoff) :
     ∃ K : ℝ, 0 < K ∧ ∀ (N : ℕ) (W : Finset ℝ),
@@ -490,12 +512,7 @@ Propositions 5.1, 6.1, and 11.2 in the same theorem chain. -/
 theorem gmSection12_raw_smooth
     (cutoff : GMSmoothCutoff) (ε : ℝ) (hε : 0 < ε) :
     ∃ C T₀ : ℝ, 0 < C ∧ 4096 ≤ T₀ ∧
-      ∀ (N : ℕ) (T V : ℝ) (W : Finset ℝ) (b : ℕ → ℂ),
-      1 < N → T₀ ≤ T → (N : ℝ) ≤ T → T ≤ (N : ℝ) ^ 2 →
-      T ^ (3 / 4 : ℝ) ≤ (N : ℝ) →
-      IsSeparated (T ^ ε) W → InBaseInterval T W →
-      (∀ n ∈ dyadicInterval N, ‖b n‖ ≤ 1) → 0 < V →
-      (∀ t ∈ W, V ≤ ‖gmSmoothDirichletPoly cutoff N b t‖) →
+      sig_50b_1 cutoff ε T₀ fun N T V W =>
       (W.card : ℝ) ^ 3 * V ^ 6 / (N : ℝ) ^ 3 ≤
         C * T ^ ε * gmSection12RawShape N T V W := by
   obtain ⟨Kzero, hKzero, hZero⟩ := gmCubicZeroMode_main_term cutoff ε hε
@@ -1010,12 +1027,7 @@ theorem is a direct consumer of the complete Section 12 trace inequality. -/
 theorem gmSection12_equation12_1_smooth
     (cutoff : GMSmoothCutoff) (ε : ℝ) (hε : 0 < ε) :
     ∃ C T₀ : ℝ, 0 < C ∧ 4096 ≤ T₀ ∧
-      ∀ (N : ℕ) (T V : ℝ) (W : Finset ℝ) (b : ℕ → ℂ),
-      1 < N → T₀ ≤ T → (N : ℝ) ≤ T → T ≤ (N : ℝ) ^ 2 →
-      T ^ (3 / 4 : ℝ) ≤ (N : ℝ) →
-      IsSeparated (T ^ ε) W → InBaseInterval T W →
-      (∀ n ∈ dyadicInterval N, ‖b n‖ ≤ 1) → 0 < V →
-      (∀ t ∈ W, V ≤ ‖gmSmoothDirichletPoly cutoff N b t‖) →
+      sig_50b_1 cutoff ε T₀ fun N T V W =>
       (W.card : ℝ) ≤ C * T ^ ε * gmEquation12PhysicalRootShape N T V := by
   obtain ⟨C₀, T₀, hC₀, hT₀, hraw⟩ := gmSection12_raw_smooth cutoff ε hε
   let C := 8 * (C₀ + 1)
@@ -1236,8 +1248,7 @@ theorem gmProposition3_1_smooth_physical
     (cutoff : GMSmoothCutoff) (ε : ℝ) (hε : 0 < ε) :
     ∃ C T₀ : ℝ, 0 < C ∧ 4096 ≤ T₀ ∧
       ∀ (N : ℕ) (V : ℝ) (W : Finset ℝ) (b : ℕ → ℂ),
-      1 < N → T₀ ≤ (N : ℝ) ^ (6 / 5 : ℝ) → 0 < V →
-      (N : ℝ) ^ (7 / 10 : ℝ) ≤ V → V ≤ (N : ℝ) ^ (4 / 5 : ℝ) →
+      sig_50b_0 T₀ N V (
       IsSeparated (((N : ℝ) ^ (6 / 5 : ℝ)) ^ ε) W →
       InBaseInterval ((N : ℝ) ^ (6 / 5 : ℝ)) W →
       (∀ n ∈ dyadicInterval N, ‖b n‖ ≤ 1) →
@@ -1245,7 +1256,7 @@ theorem gmProposition3_1_smooth_physical
       (W.card : ℝ) ≤
         C * ((N : ℝ) ^ (6 / 5 : ℝ)) ^ ε *
           ((N : ℝ) ^ (6 / 5 : ℝ) * (N : ℝ) ^ (12 / 5 : ℝ) *
-            V ^ (-4 : ℝ)) := by
+            V ^ (-4 : ℝ))) := by
   obtain ⟨C, T₀, hC, hT₀, hProp⟩ := gmProposition3_1_smooth cutoff ε hε
   refine ⟨C, T₀, hC, hT₀, ?_⟩
   intro N V W b hN hT hV hVL hVU hSep hBase hb hLarge
@@ -1379,15 +1390,14 @@ theorem gmProposition3_1_smooth_oneSeparated
     (cutoff : GMSmoothCutoff) (ε : ℝ) (hε : 0 < ε) :
     ∃ C T₀ : ℝ, 0 < C ∧ 4096 ≤ T₀ ∧
       ∀ (N : ℕ) (V : ℝ) (W : Finset ℝ) (b : ℕ → ℂ),
-      1 < N → T₀ ≤ (N : ℝ) ^ (6 / 5 : ℝ) → 0 < V →
-      (N : ℝ) ^ (7 / 10 : ℝ) ≤ V → V ≤ (N : ℝ) ^ (4 / 5 : ℝ) →
+      sig_50b_0 T₀ N V (
       IsSeparated 1 W → InBaseInterval ((N : ℝ) ^ (6 / 5 : ℝ)) W →
       (∀ n ∈ dyadicInterval N, ‖b n‖ ≤ 1) →
       (∀ t ∈ W, V ≤ ‖gmSmoothDirichletPoly cutoff N b t‖) →
       (W.card : ℝ) ≤
         C * ((N : ℝ) ^ (6 / 5 : ℝ)) ^ ε *
           ((N : ℝ) ^ (6 / 5 : ℝ) * (N : ℝ) ^ (12 / 5 : ℝ) *
-            V ^ (-4 : ℝ)) := by
+            V ^ (-4 : ℝ))) := by
   let η := ε / 2
   have hη : 0 < η := by dsimp only [η]; linarith
   obtain ⟨C₀, T₀, hC₀, hT₀, hProp⟩ :=
@@ -1485,8 +1495,7 @@ theorem gmProposition3_1_smooth_interval
     (cutoff : GMSmoothCutoff) (ε : ℝ) (hε : 0 < ε) :
     ∃ C T₀ : ℝ, 0 < C ∧ 4096 ≤ T₀ ∧
       ∀ (N : ℕ) (V a : ℝ) (W : Finset ℝ) (b : ℕ → ℂ),
-      1 < N → T₀ ≤ (N : ℝ) ^ (6 / 5 : ℝ) → 0 < V →
-      (N : ℝ) ^ (7 / 10 : ℝ) ≤ V → V ≤ (N : ℝ) ^ (4 / 5 : ℝ) →
+      sig_50b_0 T₀ N V (
       IsSeparated 1 W →
       (∀ t ∈ W, t ∈ Set.Icc a (a + (N : ℝ) ^ (6 / 5 : ℝ))) →
       (∀ n ∈ dyadicInterval N, ‖b n‖ ≤ 1) →
@@ -1494,7 +1503,7 @@ theorem gmProposition3_1_smooth_interval
       (W.card : ℝ) ≤
         C * ((N : ℝ) ^ (6 / 5 : ℝ)) ^ ε *
           ((N : ℝ) ^ (6 / 5 : ℝ) * (N : ℝ) ^ (12 / 5 : ℝ) *
-            V ^ (-4 : ℝ)) := by
+            V ^ (-4 : ℝ))) := by
   obtain ⟨C, T₀, hC, hT₀, hProp⟩ :=
     gmProposition3_1_smooth_oneSeparated cutoff ε hε
   refine ⟨C, T₀, hC, hT₀, ?_⟩

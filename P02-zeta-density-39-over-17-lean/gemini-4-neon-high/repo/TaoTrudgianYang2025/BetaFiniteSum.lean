@@ -1,6 +1,6 @@
 module
 public import TaoTrudgianYang2025.BetaBProcessMajorant
-public import GuthMaynard.SecondDerivative
+public import GuthMaynard.NativeSource.GuthMaynard.SecondDerivative
 
 @[expose] public section
 
@@ -9,7 +9,7 @@ radians conversion is proved, and the three boundary terms are retained. -/
 
 noncomputable section
 
-open Expdb RiemannZeta.GuthMaynard
+open Expdb GuthMaynard.NativeMoment
 open scoped FourierTransform
 
 namespace TaoTrudgianYang2025

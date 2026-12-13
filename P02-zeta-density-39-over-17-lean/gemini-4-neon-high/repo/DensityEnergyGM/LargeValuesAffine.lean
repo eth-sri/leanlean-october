@@ -3501,4 +3501,9 @@ theorem gmAffineJ_le_crude
   rw [← hEq]
   exact gmAffineTransformIntegral_le_crude hf₂ hscale
 
+
+theorem measurableSet_gmAffineLowFrequencyRegion (X : ℝ) :
+    MeasurableSet (gmAffineLowFrequencyRegion X) :=
+  measurableSet_le continuous_abs.measurable measurable_const
+
 end GuthMaynard.NativeMoment

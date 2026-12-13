@@ -61,13 +61,12 @@ theorem robertSargos_box_frequency_bounds {A : ℝ} {r q h n : ℝ} {Q : ℕ}
     (hh : |h| ≤ 2*A) (hn : |n| ≤ Q) :
     |h*q-r*n| ≤ 3*A*Q ∧
       |robertSargosTaylorQuadratic r q h n| ≤ 13*A*(Q:ℝ)^2 := by
-  have hQ : (0:ℝ) ≤ Q := Nat.cast_nonneg _
   have hlin : |h*q-r*n| ≤ |h| *|q| +|r| *|n| := by
     simpa only [abs_mul] using abs_sub (h*q) (r*n)
-  have hq2 : |q|^2 ≤ (Q:ℝ)^2 := pow_le_pow_left₀ (abs_nonneg _) hq 2
-  have hn2 : |n|^2 ≤ (Q:ℝ)^2 := pow_le_pow_left₀ (abs_nonneg _) hn 2
-  have hr2 : |r|^2 ≤ A^2 := pow_le_pow_left₀ (abs_nonneg _) hr 2
-  have hh2 : |h|^2 ≤ (2*A)^2 := pow_le_pow_left₀ (abs_nonneg _) hh 2
+  have hq2  := pow_le_pow_left₀ (abs_nonneg _) hq 2
+  have hn2  := pow_le_pow_left₀ (abs_nonneg _) hn 2
+  have hr2  := pow_le_pow_left₀ (abs_nonneg _) hr 2
+  have hh2  := pow_le_pow_left₀ (abs_nonneg _) hh 2
   have hAQ2 : A^2 ≤ (Q:ℝ)^2 := pow_le_pow_left₀ hA hAQ 2
   have h₁ : |h| *|q| ≤ 2*A*Q :=
     mul_le_mul hh hq (abs_nonneg _) (by positivity)
@@ -81,14 +80,8 @@ theorem robertSargos_box_frequency_bounds {A : ℝ} {r q h n : ℝ} {Q : ℕ}
     nlinarith
   have t₃ : |r| *|n|^2 ≤ A*(Q:ℝ)^2 :=
     mul_le_mul hr hn2 (sq_nonneg _) hA
-  have t₄ : |r| *|h|^2 ≤ 4*A*(Q:ℝ)^2 := by
-    have h := mul_le_mul hr hh2 (sq_nonneg _) hA
-    have h' := mul_le_mul_of_nonneg_left hAQ2 hA
-    nlinarith
-  have t₅ : |r|^2*|h| ≤ 2*A*(Q:ℝ)^2 := by
-    have h := mul_le_mul hr2 hh (abs_nonneg _) (sq_nonneg A)
-    have h' := mul_le_mul_of_nonneg_left hAQ2 hA
-    nlinarith
+  have t₄ : |r| *|h|^2 ≤ 4*A*(Q:ℝ)^2 := by nlinarith
+  have t₅ : |r|^2*|h| ≤ 2*A*(Q:ℝ)^2 := by nlinarith
   have htri :
       |robertSargosTaylorQuadratic r q h n| ≤
         |h| *|q|^2+2*|h| *|q| *|n| +|r| *|n|^2+|r| *|h|^2+|r|^2*|h| := by
@@ -141,10 +134,8 @@ theorem robertSargos_prefix_box_log_lt (H Q : ℕ) (r : ℤ)
   have hs := (robertSargos_prefix_box_support H Q r positive X Y N hX hY p hp).1
   have hq := Finset.mem_erase.mp hs
   have hqi := Finset.mem_Ioo.mp hq.2
-  have hi : |p.1| < (Q:ℤ) := abs_lt.mpr ⟨hqi.1,hqi.2⟩
-  have hn : p.1.natAbs < Q := by
-    have hc : (p.1.natAbs:ℤ) < Q := by simpa only [Int.natCast_natAbs] using hi
-    exact_mod_cast hc
+  have hi  := abs_lt.mpr ⟨hqi.1,hqi.2⟩
+  have hn : p.1.natAbs < Q := by linarith
   exact Nat.log_lt_of_lt_pow ((Int.natAbs_pos.mpr hq.1).ne')
     (hn.trans_le (Nat.le_pow_clog (by norm_num : 1 < (2:ℕ)) Q))
 
@@ -160,9 +151,7 @@ theorem robertSargos_dyadic_prefix_q_range (H Q : ℕ) (r : ℤ)
   have hhi := Nat.lt_pow_succ_log_self (by norm_num : 1 < (2:ℕ)) p.1.natAbs
   rw [hp'.2] at hlo hhi
   rw [pow_succ] at hhi
-  have he : (p.1.natAbs:ℝ) = |(p.1:ℝ)| := by
-    simpa only [Int.cast_natCast,Int.cast_abs] using
-      congrArg (fun n : ℤ => (n:ℝ)) (Int.natCast_natAbs p.1)
+  have he : (p.1.natAbs:ℝ) = |(p.1:ℝ)| := by norm_num
   constructor
   · have h : (2:ℝ)^j ≤ p.1.natAbs := by exact_mod_cast hlo
     rwa [he] at h
@@ -181,7 +170,7 @@ theorem robertSargos_prefix_box_frequency_bounds {A : ℝ}
   obtain ⟨hq,hh,hn,_⟩ := robertSargos_prefix_box_support H Q r positive X Y N hX hY p hp
   have hqi := Finset.mem_Ioo.mp (Finset.mem_erase.mp hq).2
   have hq' : |(p.1:ℝ)| ≤ Q := by
-    have hi : |p.1| ≤ (Q:ℤ) := (abs_lt.mpr ⟨hqi.1,hqi.2⟩).le
+    have hi  := (abs_lt.mpr ⟨hqi.1,hqi.2⟩).le
     exact_mod_cast hi
   have hhi := Finset.mem_Ico.mp ((mem_robertSargosHOverlap H p.2.1 r).mp hh).1
   have hh' : |(p.2.1:ℝ)| ≤ 2*A := by
@@ -266,7 +255,7 @@ theorem robertSargos_sieve_collisions_system (R H Q : ℕ) (positive : ℤ → B
     robertSargos_dyadic_prefix_q_range H Q r (positive r) (X r) (Y r) (N r) j (hX r) (hY r) b hb,
     hhs a hha,hhs b hhb,hns a hna,hns b hnb,?_,hlinear,hnear⟩
   · change |(r:ℝ)| ≤ R
-    have h : |r| ≤ (R:ℤ) := (abs_lt.mpr ⟨hri'.1,hri'.2⟩).le
+    have h  := (abs_lt.mpr ⟨hri'.1,hri'.2⟩).le
     exact_mod_cast h
   · change 0 < a.1*b.1
     cases hsign : positive r <;> simp only [hsign,Bool.false_eq_true,ite_false,ite_true] at hsa hsb
@@ -276,7 +265,7 @@ theorem robertSargos_sieve_collisions_system (R H Q : ℕ) (positive : ℤ → B
 theorem robertSargos_taylor_count_scale_mono {a b s t ε : ℝ}
     (ha : 0 < a) (hb : 0 ≤ b) (hs : 0 < s) (hst : s ≤ t) (hε : 0 ≤ ε) :
     (a*s)^(1+ε)*(1+b/s) ≤ (a*t)^(1+ε)*(1+b/t) := by
-  have ht : 0 < t := hs.trans_le hst
+  have ht  := hs.trans_le hst
   have expand (x : ℝ) (hx : 0 < x) :
       (a*x)^(1+ε)*(1+b/x) = (a*x)^ε*a*(x+b) := by
     rw [add_comm 1 ε,Real.rpow_add_one (mul_pos ha hx).ne']
@@ -321,9 +310,6 @@ theorem exists_robertSargos_sieve_collisions_uniform (ε : ℝ) (hε : 0 < ε) :
   obtain ⟨C,hC,hcount⟩ := exists_robertSargos_sieve_collisions_count ε hε
   refine ⟨C,hC,?_⟩
   intro R H Q positive X Y N j E hR hH hQ hE hRH hX hY hN hj
-  have hRp : (0:ℝ) < R := by exact_mod_cast (show 0 < R by omega)
-  have hHp : (0:ℝ) < H := by exact_mod_cast (show 0 < H by omega)
-  have hQp : (0:ℝ) < Q := by exact_mod_cast (show 0 < Q by omega)
   have hpow : (2:ℝ)^j ≤ Q := by exact_mod_cast (Nat.pow_lt_of_lt_clog hj).le
   have hmono := robertSargos_taylor_count_scale_mono
     (a := (R:ℝ)*Q*H) (b := (E+12*R*(H:ℝ)^2)/H)
@@ -362,8 +348,6 @@ theorem robertSargos_polynomial_sieve (f : ℝ → ℝ) (M R H Q : ℕ)
         ∑ j ∈ Finset.range (Nat.clog 2 Q),
           ((robertSargosSieveCollisions R H Q positive X Y N j (1/(C*lam*M))).card:ℝ) := by
   classical
-  have hMp : (0:ℝ) < M := by exact_mod_cast (show 0 < M by omega)
-  have hQp : (0:ℝ) < Q := by exact_mod_cast (show 0 < Q by omega)
   let T := fun r => robertSargosPrefixBox H Q r (positive r) (X r) (Y r) (N r)
   let u := fun r (p : ℤ × ℤ × ℤ) => p.2.1*p.1-r*p.2.2
   let v := fun (r : ℤ) (p : ℤ × ℤ × ℤ) =>
@@ -428,7 +412,6 @@ theorem exists_robertSargos_counted_polynomial_sieve (ε : ℝ) (hε : 0 < ε) :
   refine ⟨16384*K,by positivity,?_⟩
   intro f M R H Q positive X Y N A C lam hM hR hH hQ hA hC hlam hAQ hHA hRA hRH
     hX hY hN hf hlo hhi
-  have hMp : (0:ℝ) < M := by exact_mod_cast (show 0 < M by omega)
   have hE : 0 ≤ 1/(C*lam*M) := by positivity
   have hc :
       (∑ j ∈ Finset.range (Nat.clog 2 Q),
@@ -466,12 +449,7 @@ theorem robertSargos_spacing_source_interval (S : Finset ℤ) (L : ℕ)
   classical
   by_cases hLsmall : L ≤ 1
   · have hLeq : L = 1 := by omega
-    have hsub : S ⊆ {1} := by
-      intro n hn
-      have hi := Finset.mem_Icc.mp (hS n hn).1
-      simp only [hLeq,Nat.cast_one] at hi
-      simp only [Finset.mem_singleton]
-      omega
+    have hsub : S ⊆ {1} := by grind
     have hc : (S.card:ℝ) ≤ 1 := by exact_mod_cast (Finset.card_le_card hsub)
     have hp : 0 ≤ (2*theta/mu+1)*(V*L+2*theta+3) := by positivity
     linarith
@@ -479,9 +457,7 @@ theorem robertSargos_spacing_source_interval (S : Finset ℤ) (L : ℕ)
   have hcast : ((L-1:ℕ):ℝ) = (L:ℝ)-1 := by
     rw [Nat.cast_sub hL,Nat.cast_one]
   have hin (x : ℝ) (hx : x ∈ Icc (0:ℝ) (L-1:ℕ)) :
-      x+1 ∈ Icc (1:ℝ) L := by
-    rw [hcast] at hx
-    constructor <;> linarith [hx.1,hx.2]
+      x+1 ∈ Icc (1:ℝ) L := by grind
   have hder (x : ℝ) (hx : x ∈ Icc (0:ℝ) (L-1:ℕ)) :
       HasDerivAt (fun t => g (t+1)) (gp (x+1)) x := by
     convert (hg (x+1) (hin x hx)).comp x ((hasDerivAt_id x).add_const 1) using 1
@@ -518,9 +494,7 @@ theorem robertSargos_spacing_source_interval (S : Finset ℤ) (L : ℕ)
       ((Finset.card_insert_le _ _).trans
         (Nat.add_le_add_right (Finset.card_image_le) 1))
     exact_mod_cast h
-  have hext : V*(L-1:ℕ)+2*theta+3 ≤ V*L+2*theta+3 := by
-    rw [hcast]
-    nlinarith
+  have hext : V*(L-1:ℕ)+2*theta+3 ≤ V*L+2*theta+3 := by nlinarith
   have hm := mul_le_mul_of_nonneg_left hext (show 0 ≤ 2*theta/mu+1 by positivity)
   dsimp only [T] at hc
   linarith
@@ -542,7 +516,7 @@ theorem robertSargos_shifted_second_derivative (f : ℝ → ℝ) (M : ℕ)
   have hd₂ := hasDerivAt_iteratedDeriv_finite (by norm_num : 2 < 4) (hf (x+k) hxk')
   have hinc := derivative_increment_bounds (iteratedDeriv 3 f) (iteratedDeriv 4 f)
     (show x ≤ x+k by linarith)
-    (fun t ht => hasDerivAt_iteratedDeriv_finite (by norm_num : 3 < 4) (hf t (hin t ht)))
+    (fun t ht => hasDerivAt_iteratedDeriv_finite (by norm_num) (hf t (hin t ht)))
     (fun t ht => hlo t (hin t ht)) (fun t ht => hhi t (hin t ht))
   refine ⟨?_,?_,?_⟩
   · convert ((hd₂.comp x ((hasDerivAt_id x).add_const k)).sub hd₁).const_mul 2 using 1
@@ -565,7 +539,6 @@ theorem robertSargos_sample_shift_spacing (f : ℝ → ℝ) (M k : ℕ)
     ((robertSargosSampleShift f M k theta).card:ℝ) ≤
       1+(theta/((k:ℝ)*lam)+1)*(2*C*k*lam*M+2*theta+3) := by
   classical
-  have hkp : (0:ℝ) < k := by exact_mod_cast (show 0 < k by omega)
   have hL : 1 ≤ M-k := by omega
   have hcast : ((M-k:ℕ):ℝ) = (M:ℝ)-k := Nat.cast_sub hkM.le
   have hder (x : ℝ) (hx : x ∈ Icc (1:ℝ) (M-k:ℕ)) :=
@@ -617,18 +590,15 @@ theorem robertSargos_sample_positive_pair (f : ℝ → ℝ) (M : ℕ)
   let k := (b-a).toNat
   have hk : 1 ≤ k := by dsimp [k]; omega
   have he : (k:ℤ) = b-a := by dsimp [k]; omega
-  have hkM : k < M := by omega
   have he' : (k:ℝ) = (b:ℝ)-(a:ℝ) := by exact_mod_cast he
   have hin (t : ℝ) (ht : t ∈ Icc (a:ℝ) b) : t ∈ Icc (1:ℝ) M :=
     ⟨(show (1:ℝ) ≤ (a:ℝ) by exact_mod_cast hai.1).trans ht.1,
       ht.2.trans (by exact_mod_cast hbi.2)⟩
   have hinc := derivative_increment_bounds (iteratedDeriv 3 f) (iteratedDeriv 4 f)
     (show (a:ℝ) ≤ b by exact_mod_cast hab.le)
-    (fun t ht => hasDerivAt_iteratedDeriv_finite (by norm_num : 3 < 4) (hf t (hin t ht)))
+    (fun t ht => hasDerivAt_iteratedDeriv_finite (by norm_num) (hf t (hin t ht)))
     (fun t ht => hlo t (hin t ht)) (fun t ht => hhi t (hin t ht))
-  have hdelta : iteratedDeriv 3 f b-iteratedDeriv 3 f a ≤ delta := by
-    apply (le_abs_self _).trans
-    simpa only [abs_sub_comm] using hy
+  have hdelta : iteratedDeriv 3 f b-iteratedDeriv 3 f a ≤ delta := by grind
   have hkfloor : k ≤ ⌊delta/lam⌋₊ := by
     apply Nat.le_floor
     apply (le_div_iff₀ hlam).mpr
@@ -756,15 +726,13 @@ theorem robertSargos_sample_pairs_spacing_bound (f : ℝ → ℝ) (M : ℕ)
   have h₃ := mul_le_mul_of_nonneg_left hdiv
     (show 0 ≤ 5*(1+Real.log (M:ℝ)) by linarith)
   have h₄ : (K:ℝ) ≤ M := by exact_mod_cast hKM
-  have hCM : C*(M:ℝ) ≤ C*M*(1+Real.log M) :=
+  have hCM  :=
     le_mul_of_one_le_right (by positivity) hL
   have hML : (M:ℝ)*(1+Real.log M) ≤ C*M*(1+Real.log M) := by
     have h := mul_le_mul_of_nonneg_right hC
       (show 0 ≤ (M:ℝ)*(1+Real.log M) by positivity)
     nlinarith only [h]
-  have hMC : (M:ℝ) ≤ C*M*(1+Real.log M) := by
-    have h := mul_le_mul_of_nonneg_right hC (Nat.cast_nonneg (α := ℝ) M)
-    nlinarith only [h,hCM]
+  have hMC : (M:ℝ) ≤ C*M*(1+Real.log M) := by nlinarith
   have hb := robertSargos_sample_pairs_shift_count f M (theta := theta) (delta := delta) hlam hf hlo hhi
   change _ ≤ (M:ℝ)+2*∑ k ∈ Finset.Icc 1 K,
     ((robertSargosSampleShift f M k theta).card:ℝ) at hb

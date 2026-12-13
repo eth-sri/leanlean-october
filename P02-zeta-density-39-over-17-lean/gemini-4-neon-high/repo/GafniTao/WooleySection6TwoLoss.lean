@@ -34,7 +34,6 @@ theorem wooley_initial_conditioning_exponent_twoLoss
       Lambda * (nu : ℝ) := by
     rw [div_le_iff₀ hLambda] at hnu
     simpa only [mul_assoc, mul_comm, mul_left_comm] using hnu
-  have hnuNonneg : (0 : ℝ) ≤ nu := by positivity
   nlinarith
 
 /-- Polynomial-system conditioned mean decay with distinct lower and upper
@@ -76,7 +75,7 @@ theorem wooleyPolynomial_conditioned_mean_le_decay_twoLoss {Q k : ℕ}
         · positivity
         · exact Finset.sum_nonneg fun alpha halpha =>
             pow_nonneg (norm_nonneg _) _
-  have hpReal : (1 : ℝ) ≤ p := by exact_mod_cast (by omega : 1 ≤ p)
+  have hpReal : (1 : ℝ) ≤ p := by exact_mod_cast (by omega)
   have hexp := wooley_initial_conditioning_exponent_twoLoss
     hepsilon hLambda hnuH hnu
   have hpow :
@@ -276,8 +275,6 @@ theorem wooleySourceNormalizedMixedMean_initial_twoLoss
   have hs : 2 ≤ s := by
     exact (show 2 ≤ wooleyTriangular 2 by norm_num [wooleyTriangular]).trans
       (wooleyTriangular_mono hk)
-  have hpPow : NeZero (p ^ B) := ⟨pow_ne_zero _ (NeZero.ne p)⟩
-  have hpNu : NeZero (p ^ nu) := ⟨pow_ne_zero _ (NeZero.ne p)⟩
   have h310 := wooleySourcePolynomial_equation_3_10
     (k := k) (p := p) (B := B) phi gamma (by omega)
   have hleft0 : 0 ≤
@@ -285,8 +282,6 @@ theorem wooleySourceNormalizedMixedMean_initial_twoLoss
     exact mul_nonneg (Real.rpow_nonneg (by positivity) _)
       (wooleySourcePolynomialConditionedMean_nonneg phi s (p ^ B)
         (p ^ H) gamma)
-  have hUpos : 0 < U := by
-    exact lt_of_le_of_lt hleft0 (by simpa only [H, s, U, Z] using hcounter)
   have hZpos : 0 < Z := by
     have h310' : U ≤ ((p ^ H : ℕ) : ℝ) ^ s * Z := by
       simpa only [H, s, U, Z] using h310
@@ -305,7 +300,7 @@ theorem wooleySourceNormalizedMixedMean_initial_twoLoss
   have halgebra := wooley_initial_normalization_algebra
     (p := p) (H := H) (theta := theta) (s := s)
     (Lambda := Lambda) (epsilon := eta) (C := C)
-    (U := U) (K := K) (Z := Z) (by omega) (by dsimp [C]; positivity)
+    (U := U) (K := K) (Z := Z) (by omega) (by positivity)
     hZpos (by simpa only [H, s, U, Z] using hcounter.le)
     (by simpa only [C, H, s, U, K] using h63)
   rw [wooleySourceNormalizedMixedMean, wooleyNormalizationExponent_one hk]

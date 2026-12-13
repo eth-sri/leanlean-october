@@ -42,7 +42,7 @@ theorem ratioFourierProduct_norm (μ : ℝ → ℝ) {v y : ℝ} (hv : 0 < v) (hy
     unfold mellinFrequency
     rw [Real.log_div hy.ne' hv.ne']
     ring
-  simp only [ratioFourierProduct,norm_mul,he,realDensity_fourier_norm_neg]
+  simp only [ratioFourierProduct,ratioFourierProductF,norm_mul,he,realDensity_fourier_norm_neg]
 
 /-- The exceptional Fourier set is symmetric without assumptions on its
 boundary or positive measure. -/

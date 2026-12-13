@@ -250,9 +250,6 @@ theorem atkinsonPhysical_gap_budget_log_le {H G η : ℝ} {N : ℕ} (L : ℝ) (R
     G^2*H^(-(1/2:ℝ))*atkinsonPowerGapBudget η H G L N R ≤
       (148000*(1/Real.log 2+1)^2)*H^η*(Real.log (2*H))^5*
         ((R:ℝ)*H/G+(R:ℝ)^2*Real.sqrt (G*L)) := by
-  have hH0 : 0 < H := by linarith
-  have hG0 : 0 < G := by linarith
-  have hlog0 : 0 < Real.log (2*H) := by linarith
   have hterm := atkinsonPhysical_gap_term_zero_le L R hH hG hlog hN hcut
   have hpow := Real.rpow_le_rpow (Nat.cast_nonneg N) hN hη
   have hJ := pow_le_pow_left₀ (Nat.cast_nonneg (Nat.clog 2 N) : (0:ℝ) ≤ _)

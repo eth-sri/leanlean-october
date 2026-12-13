@@ -150,12 +150,6 @@ theorem wooley_section8_integrand_identity
         (((k - r : ℕ) : ℝ) / ((k - r + 1 : ℕ) : ℝ))) =
       x ^ (2 * wooleyTriangular r) *
         y ^ (2 * (wooleyTriangular k - wooleyTriangular r)) := by
-  have htriSub : wooleyTriangular (k - r) ≤ wooleyTriangular k :=
-    wooleyTriangular_sub_le k r
-  have htriPred : wooleyTriangular (r - 1) ≤ wooleyTriangular k :=
-    wooleyTriangular_pred_le (show r ≤ k by omega)
-  have htriR : wooleyTriangular r ≤ wooleyTriangular k :=
-    wooleyTriangular_mono (show r ≤ k by omega)
   have hleft := wooley_section8_left_exponent hr hrk
   have hright := wooley_section8_right_exponent hr hrk
   have hleft' :
@@ -274,8 +268,7 @@ theorem wooleyPolynomial_section8_local_holder
     rw [div_le_iff₀ hdenPos]
     simpa only [one_mul] using hden
   have hc : 0 < c := by
-    dsimp [c]
-    have hpB : 0 < p ^ B := Nat.pos_of_ne_zero (NeZero.ne (p ^ B))
+    have hpB  := Nat.pos_of_ne_zero (NeZero.ne (p ^ B))
     have hpow : 0 < (p ^ B) ^ k := pow_pos hpB k
     exact inv_pos.mpr (by exact_mod_cast hpow)
   have hf : ∀ alpha ∈ (Finset.univ : Finset (Fin k → ZMod (p ^ B))),
@@ -352,10 +345,7 @@ theorem wooleyPolynomial_equation_8_3
       simpa only [one_mul] using hden
     have huv : 1 - u =
         ((k - r : ℕ) : ℝ) / ((k - r + 1 : ℕ) : ℝ) := by
-      dsimp [u]
       exact wooley_section8_weight_complement hrk
-    have hmassPos : 0 < wooleyWeightedMassSq gamma :=
-      lt_of_le_of_ne (wooleyWeightedMassSq_nonneg gamma) (Ne.symm hmass)
     have hc : 0 < c := by dsimp [c]; positivity
     have hw : ∀ xy ∈ pairs, 0 ≤ w xy := by
       intro xy hxy

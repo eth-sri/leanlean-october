@@ -25,7 +25,6 @@ theorem dfiVoronoiPlusMultiplier_eq_scaled_K0_mellin
           ((4 * Real.pi * Real.sqrt n / q) * Real.sqrt x) : ℂ))
         (1 - z) := by
   have hq : (0 : ℝ) < q := by exact_mod_cast NeZero.pos q
-  have hnR : (0 : ℝ) < n := by exact_mod_cast hn
   let A : ℝ := 4 * Real.pi * Real.sqrt n / q
   have hA : 0 < A := by dsimp [A]; positivity
   rw [mellin_dfiBesselK0_mul_sqrt hA hz]
@@ -200,7 +199,6 @@ theorem dfiVoronoiPlusTransform_mellin_eq_bessel
   let A : ℝ := 4 * Real.pi * Real.sqrt n / q
   let h : ℝ → ℂ := fun x => (dfiBesselK0 (A * Real.sqrt x) : ℂ)
   have hq : (0 : ℝ) < q := by exact_mod_cast NeZero.pos q
-  have hnR : (0 : ℝ) < n := by exact_mod_cast hn
   have hA : 0 < A := by dsimp [A]; positivity
   have hConv : MellinConvergent h (3 / 2 : ℂ) := by
     simpa only [h] using
@@ -290,7 +288,6 @@ theorem dfiVoronoiMinusMultiplier_eq_scaled_Y0_symbol
         (2 * ((4 * Real.pi * Real.sqrt n / q : ℝ) : ℂ) ^
           (-(2 * (1 - z))) * dfiBesselY0MellinSymbol (2 * (1 - z))) := by
   have hqR : (0 : ℝ) < q := by exact_mod_cast NeZero.pos q
-  have hnR : (0 : ℝ) < n := by exact_mod_cast hn
   have hPlus := dfiVoronoiPlusMultiplier_eq_scaled_K0_mellin q n hn z hz
   rw [mellin_dfiBesselK0_mul_sqrt
     (by positivity : 0 < 4 * Real.pi * Real.sqrt n / q) hz] at hPlus
@@ -335,8 +332,7 @@ theorem verticalIntegral_dfiVoronoiMinus_mellin_thirteenSixteenths_eq_bessel
   let A : ℝ := 4 * Real.pi * Real.sqrt n / q
   let h : ℝ → ℂ := fun x => (dfiBesselY0 (A * Real.sqrt x) : ℂ)
   have hq : (0 : ℝ) < q := by exact_mod_cast NeZero.pos q
-  have hnR : (0 : ℝ) < n := by exact_mod_cast hn
-  have hA : 0 < A := by dsimp [A]; positivity
+  have hA : 0 < A := by positivity
   have hConv : MellinConvergent h (3 / 16 : ℂ) := by
     simpa only [h] using
       (mellinConvergent_dfiBesselY0_mul_sqrt hA

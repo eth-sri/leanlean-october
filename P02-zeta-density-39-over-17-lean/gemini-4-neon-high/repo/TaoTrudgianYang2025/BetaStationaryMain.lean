@@ -33,7 +33,7 @@ def exponentialSumAtPrefixMax (F : ℝ → ℝ) (T N : ℝ) (a L : ℕ) : ℝ :=
 theorem exponentialSumAt_eq_range (F : ℝ → ℝ) (T N : ℝ) (a L : ℕ) :
     exponentialSumAt F T N a (a+L) =
       ∑ i ∈ Finset.range (L+1), (𝐞 (T*F (((a : ℝ)+i)/N)) : ℂ) := by
-  rw [exponentialSumAt,RiemannZeta.GuthMaynard.sum_Icc_eq_shifted_range _ a (a+L)
+  rw [exponentialSumAt,GuthMaynard.NativeMoment.sum_Icc_eq_shifted_range _ a (a+L)
     (Nat.le_add_right a L)]
   simp only [Nat.add_sub_cancel_left,oscillatory,Nat.cast_add]
 

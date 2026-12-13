@@ -250,4 +250,97 @@ theorem finite_matrix_operator_pow (A : Matrix ι ι ℂ) (n : ℕ) :
   | zero => simp only [pow_zero,finite_matrix_operator_one]
   | succ n ih => rw [pow_succ,finite_matrix_operator_mul,ih,pow_succ]
 
+theorem finite_large_value_comparison_of (w : MathCollab.Density.ComparisonCutoff)
+    {η : ℝ} (hη : 0 < η) (p : ℕ) (RHS : ℝ → Finset ℝ → ℝ)
+    (hspec : ∀ (L : ℝ) (W : Finset ℝ) (D : ℝ) (r : ℕ) (v : Fin r → EuclideanSpace ℂ W)
+        (M : ℝ) (k : ℝ),
+      0 < L → (finiteMatrixOperator (cutoffGramMatrix w.toReflectionCutoff L W)).IsPositive →
+      (finiteMatrixOperator (cutoffContinuousMatrix w.toReflectionCutoff L W)).IsPositive →
+      Orthonormal ℂ v → (r:ℝ) ≤ k →
+      ‖finiteMatrixOperator (cutoffContinuousMatrix w.toReflectionCutoff L W)‖ ≤ D*L →
+      k*M ≤ ∑ j, (inner ℂ (v j) (finiteMatrixOperator (cutoffGramMatrix w.toReflectionCutoff L W) (v j))).re →
+      k*(max (M-D*L) 0)^p ≤ RHS L W) :
+    ∃ A D : ℝ, 0 < A ∧ 0 < D ∧ ∀ N L : ℝ, 0 < N → N ≤ L →
+      ∀ a : ℕ → ℂ, (∀ n ∈ amplifierSource N, ‖a n‖ ≤ 1) →
+      ∀ (W : Finset ℝ) (V : ℝ), 0 ≤ V →
+      (∀ t ∈ W, V ≤ ‖boundedPolynomial N a t‖) →
+      (∀ t ∈ W, ∀ u ∈ W, t ≠ u → 1 ≤ |t-u|) →
+      (L/(2*N))*(max (((W.card:ℝ)*V^2)/(A*(1+L)^η*(N+1))-D*L) 0)^p ≤ RHS L W := by
+  obtain ⟨A,hA,hamp⟩ := finite_amplifier_quantitative_witness hη
+  obtain ⟨B,hB,hnorm⟩ := cutoff_continuous_operator_norm w.toReflectionCutoff
+  refine ⟨A,B+1,hA,by positivity,fun N L hN hNL a ha W V hV hlarge hsep => ?_⟩
+  have hL : 0 < L := hN.trans_le hNL
+  have hP : 0 < A*(1+L)^η*(N+1) := by positivity
+  obtain ⟨r,hr,v,hv,hwit⟩ := hamp N L (1/2) 5 hN hNL (by norm_num) (by norm_num) a w ha w.one_on W
+  have hmass : (W.card:ℝ)*V^2 ≤ ∑ t ∈ W, ‖boundedPolynomial N a t‖^2 :=
+    (by simp : (W.card:ℝ)*V^2 = ∑ _t ∈ W, V^2).trans_le
+      (sum_le_sum (fun t ht => (sq_le_sq₀ hV (norm_nonneg _)).mpr (hlarge t ht)))
+  have hlevel : ((amplifierColumns N L).card:ℝ)*(((W.card:ℝ)*V^2)/(A*(1+L)^η*(N+1))) ≤
+      ∑ j, (inner ℂ (v j) (finiteMatrixOperator (cutoffGramMatrix w.toReflectionCutoff L W) (v j))).re := by
+    rw [finite_cutoff_gram_eq w.toReflectionCutoff hL W]
+    exact (mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right hmass hP.le) (Nat.cast_nonneg _)).trans hwit
+  obtain ⟨hG,hC⟩ := cutoff_matrix_operators_positive w.toReflectionCutoff hL W
+  have hbound := hspec L W (B+1) r v (((W.card:ℝ)*V^2)/(A*(1+L)^η*(N+1)))
+    ((amplifierColumns N L).card:ℝ) hL hG hC hv (by exact_mod_cast hr)
+    ((hnorm L hL W hsep).trans (by nlinarith)) hlevel
+  have hk : L/(2*N) ≤ ((amplifierColumns N L).card:ℝ) := by
+    convert (amplifier_columns_card hN hNL).1 using 1; ring
+  exact (mul_le_mul_of_nonneg_right hk (pow_nonneg (le_max_right _ _) p)).trans hbound
+
+theorem finite_amplified_moment_of {η : ℝ} (hη : 0 < η) (p : ℕ) (hp : 0 < p)
+    (RHS : ℝ → Finset ℝ → ℝ)
+    (hcmp : ∃ A D : ℝ, 0 < A ∧ 0 < D ∧ ∀ N L : ℝ, 0 < N → N ≤ L →
+      ∀ a : ℕ → ℂ, (∀ n ∈ amplifierSource N, ‖a n‖ ≤ 1) →
+      ∀ (W : Finset ℝ) (V : ℝ), 0 ≤ V →
+      (∀ t ∈ W, V ≤ ‖boundedPolynomial N a t‖) →
+      (∀ t ∈ W, ∀ u ∈ W, t ≠ u → 1 ≤ |t-u|) →
+      (L/(2*N))*(max (((W.card:ℝ)*V^2)/(A*(1+L)^(η/p)*(N+1))-D*L) 0)^p ≤ RHS L W)
+    (hscalar : ∀ {x P y k Z : ℝ}, 0 ≤ x → 0 < P → 0 ≤ y → 0 < k →
+      k*(max (x/P-y) 0)^p ≤ Z → x^p ≤ 4*P^p*(y^p+Z/k)) :
+    ∃ C : ℝ, 0 < C ∧ ∀ T N L : ℝ, 1 < T → 1 ≤ N → N ≤ L → L ≤ T →
+      ∀ a : ℕ → ℂ, (∀ n ∈ amplifierSource N, ‖a n‖ ≤ 1) →
+      ∀ (W : Finset ℝ) (V : ℝ), 0 ≤ V →
+      (∀ t ∈ W, V ≤ ‖boundedPolynomial N a t‖) →
+      (∀ t ∈ W, ∀ u ∈ W, t ≠ u → 1 ≤ |t-u|) →
+      (W.card:ℝ)^p*(V^2)^p ≤ C*T^η*((N*L)^p+(N^(p+1)/L)*RHS L W) := by
+  have hpR : (0:ℝ) < p := Nat.cast_pos.mpr hp
+  have hδ : 0 < η/p := by positivity
+  obtain ⟨A,D,hA,hD,h⟩ := hcmp
+  let C₀ := (2*A*2^(η/p))^p
+  have hC₀ : 0 < C₀ := by dsimp [C₀]; positivity
+  refine ⟨4*C₀*(D^p+2),by positivity,fun T N L hT hN hNL hLT a ha W V hV hlarge hsep => ?_⟩
+  have hTp : 0 < T := by linarith
+  have hNp : 0 < N := by linarith
+  have hLp : 0 < L := hNp.trans_le hNL
+  let P := A*(1+L)^(η/p)*(N+1)
+  let Z := RHS L W
+  have hP : 0 < P := by dsimp [P]; positivity
+  have hgate := h N L hNp hNL a ha W V hV hlarge hsep
+  have hZ : 0 ≤ Z := le_trans (by positivity) hgate
+  have hmass := hscalar (show 0 ≤ (W.card:ℝ)*V^2 by positivity) hP
+    (show 0 ≤ D*L by positivity) (show 0 < L/(2*N) by positivity) hgate
+  have hpcube : P^p ≤ C₀*T^η*N^p := by
+    have hb : (1+L)^(η/p) ≤ 2^(η/p)*T^(η/p) :=
+      (Real.rpow_le_rpow (by positivity) (by linarith) hδ.le).trans_eq (Real.mul_rpow (by norm_num) hTp.le)
+    have hp1 : P ≤ (2*A*2^(η/p))*T^(η/p)*N := by
+      have : A*(1+L)^(η/p)*(N+1) ≤ A*(2^(η/p)*T^(η/p))*(2*N) :=
+        mul_le_mul (mul_le_mul_of_nonneg_left hb hA.le) (by linarith) (by positivity) (by positivity)
+      linarith
+    have he : (T^(η/p))^p = T^η := by
+      rw [← Real.rpow_natCast (T^(η/p)) p,← Real.rpow_mul hTp.le]; congr 1; field_simp
+    simpa only [mul_pow,he,C₀] using pow_le_pow_left₀ hP.le hp1 p
+  have heZ : Z/(L/(2*N)) = 2*(N/L)*Z := by field_simp
+  rw [heZ] at hmass
+  have hbr : (D*L)^p+2*(N/L)*Z ≤ (D^p+2)*(L^p+(N/L)*Z) := by
+    rw [mul_pow]
+    have h1 : 0 ≤ D^p*((N/L)*Z) := by positivity
+    have h2 : 0 ≤ 2*L^p := by positivity
+    nlinarith [h1, h2]
+  have hfinal : ((W.card:ℝ)*V^2)^p ≤ 4*(C₀*T^η*N^p)*((D^p+2)*(L^p+(N/L)*Z)) :=
+    hmass.trans (mul_le_mul (by linarith [hpcube]) hbr (by positivity) (by positivity))
+  have he : N^p*(L^p+(N/L)*Z) = (N*L)^p+(N^(p+1)/L)*Z := by rw [mul_add,← mul_pow,pow_succ]; ring
+  calc (W.card:ℝ)^p*(V^2)^p = ((W.card:ℝ)*V^2)^p := (mul_pow _ _ p).symm
+    _ ≤ _ := hfinal
+    _ = (4*C₀*(D^p+2))*T^η*((N*L)^p+(N^(p+1)/L)*Z) := by rw [← he]; ring
+
 end Montgomery.RationalMoment

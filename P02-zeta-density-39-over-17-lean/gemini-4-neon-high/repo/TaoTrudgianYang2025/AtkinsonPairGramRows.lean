@@ -8,7 +8,7 @@ public import MathCollab.Density.Stronger.Atkinson.AtkinsonSeparatedReciprocal
 /-! Summation of actual Atkinson prefix Gram rows with general exponent pairs. -/
 
 noncomputable section
-open RiemannZeta.GuthMaynard
+open GuthMaynard.NativeMoment
 open scoped BigOperators
 namespace TaoTrudgianYang2025
 open MathCollab.Density.Stronger MathCollab.Density.Stronger.Atkinson MathCollab.Density.Stronger.Fourth

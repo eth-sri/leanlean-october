@@ -641,6 +641,27 @@ private theorem bourgainCubicMorse_character_integral {χ : ℝ → ℝ}
 
                                                                       
                                                                     
+abbrev sig_8a7_0 (Goal : (N : ℕ) → (N₁ : ℕ) → (q : ℕ) → (μ : ℝ) → Prop) : Prop :=
+  ∀ N N₁ q : ℕ,
+  1 ≤ N →
+  N ≤ N₁ →
+  N₁ ≤ 2*N →
+  0 < q →
+  q ≤ N →
+  ∀ μ : ℝ,
+  0 < μ →
+  μ*(N : ℝ)^2 ≤ 1 →
+  Goal N N₁ q μ
+
+abbrev sig_8a7_1 (Goal : (μ : ℝ) → (N : ℝ) → (N₁ : ℝ) → Prop) : Prop :=
+  ∀ μ N N₁ : ℝ,
+  0 < μ →
+  1 ≤ N →
+  N ≤ N₁ →
+  N₁ ≤ 2*N →
+  μ*N^2 ≤ 1 →
+  Goal μ N N₁
+
 private theorem exists_bourgain_cubic_window_stationary {χ : ℝ → ℝ}
     (hχ : ContDiff ℝ ∞ χ) (hs : tsupport χ ⊆ Ioo (0 : ℝ) 3) :
     ∃ C > (0 : ℝ), ∀ Λ : ℝ, 0 < Λ →
@@ -1481,8 +1502,7 @@ private theorem bourgainCubicSharpCutoff_tsupport (N N₁ : ℝ) :
     show N₁+1-(1/2:ℝ)=N₁+1/2 by ring] using h
 
 private theorem exists_bourgain_cubic_cutoff_fourier_decay :
-    ∃ C ≥ (1 : ℝ), ∀ μ N N₁ : ℝ, 0 < μ → 1 ≤ N → N ≤ N₁ → N₁ ≤ 2*N →
-      μ*N^2 ≤ 1 → ∀ y : ℝ,
+    ∃ C ≥ (1 : ℝ), sig_8a7_1 fun μ N N₁ => ∀ y : ℝ,
         (1+|y|)^2*‖bourgainCubicFourierMode
           (fun x => (bourgainCubicSharpCutoff N N₁ x : ℂ)) μ y‖ ≤ C*N := by
   obtain ⟨M,hM,hcut⟩ := modelPhaseBufferedCutoff_uniform_c2
@@ -1866,8 +1886,7 @@ def bourgainCubicStationaryTerm (μ N N₁ β : ℝ) : ℂ :=
     (𝐞 ((1 : ℝ)/8-2*μ*r^3) : ℂ)/(Real.sqrt (6*μ*r) : ℂ) else 0
 
 private theorem exists_bourgain_cubic_stationary_mode :
-    ∃ C ≥ (1 : ℝ), ∀ μ N N₁ : ℝ, 0 < μ → 1 ≤ N → N ≤ N₁ → N₁ ≤ 2*N →
-      μ*N^2 ≤ 1 → ∀ β : ℝ, β ≠ 0 →
+    ∃ C ≥ (1 : ℝ), sig_8a7_1 fun μ N N₁ => ∀ β : ℝ, β ≠ 0 →
         ‖bourgainCubicFourierMode (fun x => (bourgainCubicSharpCutoff N N₁ x : ℂ)) μ β-
           bourgainCubicStationaryTerm μ N N₁ β‖ ≤
             C*(1/(1+|β|)+1/|β|+bourgainCubicEndpointBudget μ N β N+
@@ -2032,8 +2051,7 @@ private theorem bourgain_cubic_cutoff_low_mode {μ N N₁ β : ℝ}
     (show 0 ≤ Real.pi-1 by linarith [Real.pi_gt_three])]
 
 private theorem exists_bourgain_cubic_uniform_mode_error :
-    ∃ C ≥ (1 : ℝ), ∀ μ N N₁ : ℝ, 0 < μ → 1 ≤ N → N ≤ N₁ → N₁ ≤ 2*N →
-      μ*N^2 ≤ 1 → ∀ β : ℝ,
+    ∃ C ≥ (1 : ℝ), sig_8a7_1 fun μ N N₁ => ∀ β : ℝ,
         ‖bourgainCubicFourierMode (fun x => (bourgainCubicSharpCutoff N N₁ x : ℂ)) μ β-
           bourgainCubicStationaryTerm μ N N₁ β‖ ≤
             C*(1/(μ*N^2)+1/Real.sqrt (μ*N)) := by
@@ -2149,8 +2167,7 @@ private theorem bourgain_shifted_nonzero_frequency {q θ : ℝ} {h : ℤ}
 
 
 private theorem exists_bourgain_cubic_shifted_gauss_far_tail :
-    ∃ C ≥ (1 : ℝ), ∀ μ N N₁ : ℝ, 0 < μ → 1 ≤ N → N ≤ N₁ → N₁ ≤ 2*N →
-      μ*N^2 ≤ 1 → ∀ q : ℕ, 0 < q → ∀ a b : ℤ, IsCoprime a (q : ℤ) →
+    ∃ C ≥ (1 : ℝ), sig_8a7_1 fun μ N N₁ => ∀ q : ℕ, 0 < q → ∀ a b : ℤ, IsCoprime a (q : ℤ) →
       ∀ θ : ℝ, |(q : ℝ)*θ| ≤ 1/2 → ∀ R : ℕ, 0 < R →
         ‖(q : ℂ)⁻¹*∑' h : ℤ, if R < h.natAbs then
           bourgainQuadraticGauss q a (b+h)*
@@ -2249,8 +2266,7 @@ private theorem bourgain_cubic_shifted_exact_cutoff_poisson (A B : ℤ) (μ θ :
 
 set_option maxHeartbeats 400000 in
 private theorem exists_bourgain_cubic_shifted_central_error :
-    ∃ C ≥ (1 : ℝ), ∀ μ N N₁ : ℝ, 0 < μ → 1 ≤ N → N ≤ N₁ → N₁ ≤ 2*N →
-      μ*N^2 ≤ 1 → ∀ q : ℕ, 0 < q → ∀ a b : ℤ, IsCoprime a (q : ℤ) →
+    ∃ C ≥ (1 : ℝ), sig_8a7_1 fun μ N N₁ => ∀ q : ℕ, 0 < q → ∀ a b : ℤ, IsCoprime a (q : ℤ) →
       ∀ θ : ℝ, |(q : ℝ)*θ| ≤ 1/2 → ∀ H : ℕ, 13*(q : ℝ) ≤ H →
         ‖(q : ℂ)⁻¹*∑ h ∈ (Finset.Icc (-(H : ℤ)) (H : ℤ)).erase 0,
           bourgainQuadraticGauss q a (b+h)*
@@ -2416,8 +2432,7 @@ private theorem bourgain_cubic_shifted_stationary_window {μ N N₁ θ : ℝ}
       simp only [bourgainCubicStationaryTerm,ite_eq_left ((hwindow h).mp hh)]
 
 private theorem exists_bourgain_cubic_shifted_zero_error :
-    ∃ C ≥ (1 : ℝ), ∀ μ N N₁ : ℝ, 0 < μ → 1 ≤ N → N ≤ N₁ → N₁ ≤ 2*N →
-      μ*N^2 ≤ 1 → ∀ q : ℕ, 0 < q → ∀ a b : ℤ, IsCoprime a (q : ℤ) →
+    ∃ C ≥ (1 : ℝ), sig_8a7_1 fun μ N N₁ => ∀ q : ℕ, 0 < q → ∀ a b : ℤ, IsCoprime a (q : ℤ) →
       ∀ θ : ℝ,
         ‖(q : ℂ)⁻¹*(bourgainQuadraticGauss q a b*
           (bourgainCubicFourierMode (fun x => (bourgainCubicSharpCutoff N N₁ x : ℂ))
@@ -2465,8 +2480,7 @@ set_option maxHeartbeats 400000 in
                                                                          
                                                                           
 theorem exists_bourgain_cubic_shifted_gauss_denominator_error :
-    ∃ C ≥ (1 : ℝ), ∀ N N₁ q : ℕ, 1 ≤ N → N ≤ N₁ → N₁ ≤ 2*N →
-      0 < q → q ≤ N → ∀ μ : ℝ, 0 < μ → μ*(N : ℝ)^2 ≤ 1 →
+    ∃ C ≥ (1 : ℝ), sig_8a7_0 fun N N₁ q μ =>
       ∀ a b : ℤ, IsCoprime a (q : ℤ) →
       ∀ θ : ℝ, |(q : ℝ)*θ| ≤ 1/2 →
         ‖(∑ n ∈ Finset.Icc (N : ℤ) (N₁ : ℤ),
@@ -2599,8 +2613,7 @@ theorem exists_bourgain_cubic_shifted_gauss_denominator_error :
 
                                                              
 private theorem exists_bourgain_cubic_shifted_gauss_closed :
-    ∃ C ≥ (1 : ℝ), ∀ N N₁ q : ℕ, 1 ≤ N → N ≤ N₁ → N₁ ≤ 2*N →
-      0 < q → q ≤ N → ∀ μ : ℝ, 0 < μ → μ*(N : ℝ)^2 ≤ 1 →
+    ∃ C ≥ (1 : ℝ), sig_8a7_0 fun N N₁ q μ =>
       ∀ a b : ℤ, IsCoprime a (q : ℤ) →
       ∀ θ : ℝ, |(q : ℝ)*θ| ≤ 1/2 →
         ‖(∑ n ∈ Finset.Icc (N : ℤ) (N₁ : ℤ),
@@ -2674,8 +2687,7 @@ private theorem bourgain_cubic_real_linear_center (q : ℕ) (hq : 0 < q) (ℓ : 
   exact abs_le.mpr ⟨by linarith,by linarith⟩
 
 private theorem exists_bourgain_cubic_real_linear_closed :
-    ∃ C ≥ (1 : ℝ), ∀ N N₁ q : ℕ, 1 ≤ N → N ≤ N₁ → N₁ ≤ 2*N →
-      0 < q → q ≤ N → ∀ μ : ℝ, 0 < μ → μ*(N : ℝ)^2 ≤ 1 →
+    ∃ C ≥ (1 : ℝ), sig_8a7_0 fun N N₁ q μ =>
       ∀ a : ℤ, IsCoprime a (q : ℤ) → ∀ ℓ : ℝ,
         ‖(∑ n ∈ Finset.Icc (N : ℤ) (N₁ : ℤ),
           (𝐞 (μ*(n : ℝ)^3+(a : ℝ)*(n : ℝ)^2/(q : ℝ)+ℓ*n) : ℂ))-
@@ -2705,8 +2717,7 @@ private theorem exists_bourgain_cubic_real_linear_closed :
                                                                           
                                                                    
 theorem exists_bourgain_cubic_real_linear_stationary :
-    ∃ C ≥ (1 : ℝ), ∀ N N₁ q : ℕ, 1 ≤ N → N ≤ N₁ → N₁ ≤ 2*N →
-      0 < q → q ≤ N → ∀ μ : ℝ, 0 < μ → μ*(N : ℝ)^2 ≤ 1 →
+    ∃ C ≥ (1 : ℝ), sig_8a7_0 fun N N₁ q μ =>
       ∀ a : ℤ, IsCoprime a (q : ℤ) → ∀ ℓ : ℝ,
         ‖(∑ n ∈ Finset.Ioc (N : ℤ) (N₁ : ℤ),
           (𝐞 (μ*(n : ℝ)^3+(a : ℝ)*(n : ℝ)^2/(q : ℝ)+ℓ*n) : ℂ))-
@@ -2771,8 +2782,7 @@ theorem exists_bourgain_cubic_real_linear_stationary :
                                                                    
                                                             
 theorem exists_bourgain_cubic_minor_arc_stationary :
-    ∃ C ≥ (1 : ℝ), ∀ N N₁ q : ℕ, 1 ≤ N → N ≤ N₁ → N₁ ≤ 2*N →
-      0 < q → q ≤ N → ∀ μ : ℝ, 0 < μ → μ*(N : ℝ)^2 ≤ 1 → 1 ≤ μ*(q : ℝ)^2*N →
+    ∃ C ≥ (1 : ℝ), sig_8a7_0 fun N N₁ q μ => 1 ≤ μ*(q : ℝ)^2*N →
       ∀ a : ℤ, IsCoprime a (q : ℤ) → ∀ ℓ : ℝ,
         ‖(∑ n ∈ Finset.Ioc (N : ℤ) (N₁ : ℤ),
           (𝐞 (μ*(n : ℝ)^3+(a : ℝ)*(n : ℝ)^2/(q : ℝ)+ℓ*n) : ℂ))-

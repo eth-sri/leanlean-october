@@ -18,7 +18,7 @@ open MathCollab.Density.Stronger.Atkinson MathCollab.Density.Stronger.PointMean 
 
 noncomputable section
 
-open Complex Finset RiemannZeta.GuthMaynard
+open Complex Finset GuthMaynard.NativeMoment
 open scoped BigOperators InnerProductSpace
 
 namespace TaoTrudgianYang2025

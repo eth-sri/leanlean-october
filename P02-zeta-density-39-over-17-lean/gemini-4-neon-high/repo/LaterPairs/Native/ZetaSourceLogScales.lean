@@ -20,7 +20,7 @@ open MathCollab.Density.Stronger.Atkinson MathCollab.Density.Stronger.PointMean 
 noncomputable section
 
 open Complex Filter
-open RiemannZeta.GuthMaynard
+open GuthMaynard.NativeMoment
 
 namespace TaoTrudgianYang2025
 

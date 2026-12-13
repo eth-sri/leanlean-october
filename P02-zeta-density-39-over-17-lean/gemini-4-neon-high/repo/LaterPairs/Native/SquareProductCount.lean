@@ -82,6 +82,13 @@ theorem normalized_triple_bound (a A : Fin 3 → ℝ) (hA : ∀j, 0 < A j) :
 
                                                                           
                                                                          
+abbrev sig_7a5_3 (N : ℕ) (Goal : (M : Fin 2 → Fin 3 → ℕ) → (S : Fin 2 → Fin 3 → Finset ℕ) → Prop) : Prop :=
+  ∀ (M : Fin 2 → Fin 3 → ℕ),
+  (∀j r, 1 ≤ M j r ∧ M j r ≤ N) →
+  ∀ (S : Fin 2 → Fin 3 → Finset ℕ),
+  (∀j r, ∀n∈S j r, 1 ≤ n ∧ n ≤ M j r) →
+  Goal M S
+
 theorem exists_mixed_logarithmic_sixth {ε : ℝ} (hε : 0 < ε) :
     ∃ C > (0:ℝ), ∀ (N : ℕ), 1 ≤ N → ∀ (T : ℝ), 0 ≤ T →
       ∀ (M : Fin 3 → ℕ), (∀j, 1 ≤ M j ∧ M j ≤ N) →
@@ -308,8 +315,7 @@ theorem logBoxFamily_central_le (q : Fin 2 → ℤ)
 
 theorem exists_two_box_central_moment {ε : ℝ} (hε : 0 < ε) :
     ∃ C > (0:ℝ), ∀ (N : ℕ), 1 ≤ N → ∀ (T : ℝ), 0 ≤ T →
-      ∀ (M : Fin 2 → Fin 3 → ℕ), (∀j r, 1 ≤ M j r ∧ M j r ≤ N) →
-      ∀ (S : Fin 2 → Fin 3 → Finset ℕ), (∀j r, ∀n∈S j r, 1 ≤ n ∧ n ≤ M j r) →
+      sig_7a5_3 N fun M S =>
       ∀ (q : Fin 2 → ℤ),
       (∫ α : ℝ in Icc (-1:ℝ) 1, ∫ t : ℝ in Icc (-T) T,
         ‖sargosPlanarSum (logBoxFamily S) (fun _ => 1)
@@ -334,8 +340,7 @@ theorem exists_two_box_central_moment {ε : ℝ} (hε : 0 < ε) :
                                                                           
 theorem exists_two_box_log_near_count {ε : ℝ} (hε : 0 < ε) :
     ∃ C > (0:ℝ), ∀ (N : ℕ), 1 ≤ N → ∀ (T : ℝ), 0 < T →
-      ∀ (M : Fin 2 → Fin 3 → ℕ), (∀j r, 1 ≤ M j r ∧ M j r ≤ N) →
-      ∀ (S : Fin 2 → Fin 3 → Finset ℕ), (∀j r, ∀n∈S j r, 1 ≤ n ∧ n ≤ M j r) →
+      sig_7a5_3 N fun M S =>
       ∀ (q : Fin 2 → ℤ),
       ((sargosNearPairs (logBoxFamily S) (logBoxFamilySquare q) logBoxFamilyLog
         (1/2) (1/(2*T))).card : ℝ) ≤
@@ -389,8 +394,7 @@ theorem logCrossPairs_card_le_near (S : Fin 2 → Fin 3 → Finset ℕ)
 
 theorem exists_logCrossPairs_bound {ε : ℝ} (hε : 0 < ε) :
     ∃ C > (0:ℝ), ∀ (N : ℕ), 1 ≤ N → ∀ (δ : ℝ), 0 < δ →
-      ∀ (M : Fin 2 → Fin 3 → ℕ), (∀j r, 1 ≤ M j r ∧ M j r ≤ N) →
-      ∀ (S : Fin 2 → Fin 3 → Finset ℕ), (∀j r, ∀n∈S j r, 1 ≤ n ∧ n ≤ M j r) →
+      sig_7a5_3 N fun M S =>
       ∀ (q : Fin 2 → ℤ),
       ((logCrossPairs S q δ).card : ℝ) ≤
         C*(1+N*δ)*∑j, (∏r, (M j r:ℝ))^((1:ℝ)+ε) := by
@@ -1001,7 +1005,6 @@ theorem exists_signed_square_product_count {ε : ℝ} (hε : 0 < ε) :
       (Q.card:ℝ) ≤ C*((N:ℝ)^2+P)*(N:ℝ)^((1:ℝ)+ε) := by
   obtain ⟨C,hC,h⟩ := exists_signed_square_product_count_log_loss (ε:=ε/2) (by positivity)
   let D := (8:ℝ)^6*(1+7/(ε/2))^7
-  have hD : 0 < D := by dsimp [D]; positivity
   refine ⟨2*C*D,by positivity,?_⟩
   intro N hN P hP Q hbox hsq hprod
   have hN₁ : (1:ℝ) ≤ N := by exact_mod_cast hN
@@ -1432,11 +1435,7 @@ theorem cubic_sample_eighth_sieve {ι : Type*}
   have hsq := pow_le_pow_left₀
     (pow_nonneg (Finset.sum_nonneg (fun _ _ => norm_nonneg _)) 4) hj 2
   have hm := mul_le_mul_of_nonneg_left hs (pow_nonneg (Nat.cast_nonneg S.card) 6)
-  calc
-    _ = ((∑ i∈S, ‖A i‖)^4)^2 := by ring
-    _ ≤ ((S.card:ℝ)^3*(∑ i∈S, ‖A i‖^4))^2 := hsq
-    _ = (S.card:ℝ)^6*(∑ i∈S, ‖A i‖^4)^2 := by ring
-    _ ≤ _ := hm.trans_eq (by ring)
+  linarith
 
 theorem cubic_frequency_pairs_subset (N : ℕ) {a δ : Fin 4 → ℝ}
     (ha : ∀ d, 0 < a d)
@@ -1560,7 +1559,6 @@ theorem cubic_sampling_moment_factor {N : ℕ} (hN : 1 ≤ N) {μ ε : ℝ} (hμ
       (N:ℝ)^((2:ℝ)+ε) ≤ 2*(1+μ*(N:ℝ)^2)*(N:ℝ)^((8:ℝ)+ε) := by
   have hN₁ : (1:ℝ) ≤ N := by exact_mod_cast hN
   have hN₀ : (0:ℝ) < N := by linarith
-  have hW : 0 < μ+1/(4*(N:ℝ)^3) := by positivity
   have he : (μ+1/(4*(N:ℝ)^3))*((N:ℝ)^2+1/(μ+1/(4*(N:ℝ)^3)))=
       1+μ*(N:ℝ)^2+1/(4*(N:ℝ)) := by field_simp; ring
   have hn : (N:ℝ)^6*(N:ℝ)^((2:ℝ)+ε)=(N:ℝ)^((8:ℝ)+ε) := by
@@ -1598,7 +1596,6 @@ theorem exists_cubic_sample_bound {ε : ℝ} (hε : 0 < ε) :
   let δ := cubicSamplingWidth μ
   let W := μ+1/(4*(N:ℝ)^3)
   have hN₀ : (0:ℝ) < N := by exact_mod_cast (show 0 < N by omega)
-  have hW : 0 < W := by dsimp only [W]; positivity
   have ha : ∀ d, 0 < a d := cubicSamplingScale_pos hN
   have hδ : ∀ d, 0 < δ d := cubicSamplingWidth_pos hμ
   have hsource : ∀ i∈S, ∀ d,
@@ -3415,7 +3412,6 @@ theorem cubicDerivativePairs_displacement
     (hfour : ∀ t∈Icc ((p.1:ℝ)+1) ((p.2:ℝ)+1), iteratedDeriv 4 f t ≤ -lam) :
     (p.2:ℝ)-p.1 ≤ 3/(2*lam*(H:ℝ)^3) := by
   obtain ⟨_,_,e,K,_hfirst,_hsecond,hthird⟩ := cubicDerivativePairs_integer_resonances f hp
-  have hHpos : (0:ℝ) < H := by exact_mod_cast (show 0 < H by omega)
   have hxy : (p.1:ℝ)+1 < (p.2:ℝ)+1 := by exact_mod_cast Nat.add_lt_add_right hlt 1
   have hd (t : ℝ) (ht : t∈Icc ((p.1:ℝ)+1) ((p.2:ℝ)+1)) :
       HasDerivAt (iteratedDeriv 3 f) (iteratedDeriv 4 f t) t :=
@@ -4461,7 +4457,7 @@ theorem cubic_source_trim
       ‖∑ m∈Finset.range (b-a-2*K), z (a+K+m+1)‖+2*(K:ℝ)+1 := by
   let M := b-a-2*K
   have he : b-a+1=((K+1)+M)+K := by dsimp [M]; omega
-  rw [RiemannZeta.GuthMaynard.sum_Icc_eq_shifted_range z a b (by omega),he,
+  rw [GuthMaynard.NativeMoment.sum_Icc_eq_shifted_range z a b (by omega),he,
     Finset.sum_range_add,Finset.sum_range_add]
   have hleft : ‖∑ i∈Finset.range (K+1), z (a+i)‖ ≤ (K:ℝ)+1 := by
     calc
@@ -6376,7 +6372,6 @@ theorem refined_elementary_twelfth
     (hr : 1/4≤r) (hsmall : P*U^2≤1)
     (hbound : Z≤C*P*U^r*Log^2) :
     Z^12 ≤ C^12*P^ε*Log^24*(P^11*U) := by
-  have hPp : 0<P := zero_lt_one.trans_le hP
   have hUquarter : U^r≤U^((1:ℝ)/4) :=
     Real.rpow_le_rpow_of_exponent_ge hU hU1 hr
   have hpower : (U^((1:ℝ)/4))^12=U^3 := by

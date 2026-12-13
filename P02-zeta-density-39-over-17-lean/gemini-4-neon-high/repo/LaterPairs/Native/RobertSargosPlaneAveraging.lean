@@ -14,7 +14,7 @@ open MathCollab.Density.Stronger.Atkinson MathCollab.Density.Stronger.PointMean 
                                                        
 
 noncomputable section
-open RiemannZeta.GuthMaynard
+open GuthMaynard.NativeMoment
 open scoped BigOperators InnerProductSpace
 namespace TaoTrudgianYang2025
 

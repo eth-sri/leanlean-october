@@ -1,5 +1,5 @@
 module
-public import GuthMaynard.AffineSource.LargeValuesAffineHeight
+public import DensityEnergyGM.LargeValuesAffineHeight
 
 @[expose] public section
 set_option autoImplicit false
@@ -7,7 +7,7 @@ noncomputable section
 open MeasureTheory Set
 open scoped SchwartzMap FourierTransform
 namespace GuthMaynard.Improvement
-open RiemannZeta.GuthMaynard
+open GuthMaynard.NativeMoment
 
 /-- The manuscript's fixed family of supremum-normalized Fourier constants.
 D is fixed before T and f; the condition is imposed only at nonzero frequency. -/

@@ -1,6 +1,6 @@
 module
 public import TaoTrudgianYang2025.BetaUniformity
-public import GuthMaynard.SecondOrderMeanValue
+public import GuthMaynard.NativeSource.GuthMaynard.SecondOrderMeanValue
 
 @[expose] public section
 

@@ -16,31 +16,6 @@ Its curvature is controlled on a dyadic interval and is fed into the
 multi-period B-process from `SecondDerivative.lean`.
 -/
 
-/-- Complex-correlation form of finite Weyl differencing. -/
-theorem interval_weyl_differencing_complex
-    (a : Int -> Complex) (N H : Nat) (C : Real)
-    (ha : forall n, n ∈ Finset.Ico (0 : Int) N -> ‖a n‖ <= 1)
-    (hC : 0 <= C)
-    (hcorr : forall h, h ∈ Finset.range H -> forall k, k ∈ Finset.range H -> h ≠ k ->
-      ‖∑ n ∈ Finset.Ico (-(H : Int)) N,
-        star (paddedShift a N n h) * paddedShift a N n k‖ <= C) :
-    (H : Real) ^ 2 * ‖∑ n ∈ Finset.Ico (0 : Int) N, a n‖ ^ 2 <=
-      ((N + H : Nat) : Real) * ((H : Real) * N + (H : Real) ^ 2 * C) := by
-  apply interval_weyl_differencing a N H C ha hC
-  intro h hh k hk hne
-  let z := ∑ n ∈ Finset.Ico (-(H : Int)) N,
-    star (paddedShift a N n h) * paddedShift a N n k
-  have hre : (∑ n ∈ Finset.Ico (-(H : Int)) N,
-      ⟪paddedShift a N n h, paddedShift a N n k⟫_ℝ) = z.re := by
-    dsimp only [z]
-    simp only [Complex.re_sum]
-    apply Finset.sum_congr rfl
-    intro n _hn
-    simp
-    ring
-  rw [hre]
-  exact (abs_re_le_norm z).trans (hcorr h hh k hk hne)
-
 /-- Difference of two shifted logarithmic phases. -/
 noncomputable def logarithmicDifferencePhase
     (t A : Real) (h k : Nat) (x : Real) : Real :=

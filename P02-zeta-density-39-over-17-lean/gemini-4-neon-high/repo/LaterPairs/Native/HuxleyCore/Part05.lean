@@ -32,6 +32,102 @@ open Set Expdb TaoTrudgianYang2025
 open scoped BigOperators FourierTransform ContDiff Classical NNReal
 
 
+abbrev sig_7a9_0 (σ : ℝ) (κ : ℝ) (T : ℝ) (Q : ℕ) (N : ℕ) (R : ℝ) (M : ℝ) (Bcut : ℝ) (Bselect : ℝ) (Uref : ℕ) (Goal : (Cphys : ℝ) → (B : ℝ) → Prop) : Prop :=
+  (1 ≤ R) →
+  (R ≤ M) →
+  (T*(N:ℝ)*R^2=M^3) →
+  (0 < Bcut) →
+  (1 ≤ Uref) →
+  (2+168/κ ≤ Bselect) →
+  (7*Bcut ≤ κ*Bselect) →
+  (Bselect^2*(Uref:ℝ)^3*R^2 ≤ (N:ℝ)^2) →
+  (R ≤ (Q:ℝ)) →
+  ((Uref:ℝ) ≤ ((N:ℝ)/(Q:ℝ))^((2:ℝ)/3)/Bselect) →
+  ((N:ℝ)^10 ≤ M^3*R^7) →
+  (Q:ℝ) ≤ (N:ℝ) →
+  ((N:ℝ)^2 ≤ M ∨ (1 ≤ M ∧ (N:ℝ) ≤ T ∧ R^2 ≤ T)) →
+  (Uref:ℝ) ≤ R^2 →
+  let Cphys := σ*(σ+1)+1
+  let c := κ/6
+  let J := Cphys/6
+  let B := max 1 (max (2*Real.sqrt J) (8*J*Real.sqrt J/(3*c)))
+  B*R^2/(N:ℝ)^2 ≤ 1/2 →
+  (N:ℝ) ≤ R^2 →
+  R ≤ (N:ℝ) →
+  (N:ℝ)^3 ≤ M*R^2 →
+  2*R^2 ≤ (Q:ℝ)*(N:ℝ) →
+  2 ≤ (N:ℝ) →
+  Goal Cphys B
+
+abbrev sig_7a9_3 (csrc : ℝ) (Usrc : ℝ) (S : Finset (ℝ × ℤ)) (Fsrc : ℝ → ℝ) (rshift : ℝ → ℝ) (sshift : ℝ → ℝ) (z : (ℝ × ℤ) → ℝ) (rat : (ℝ × ℤ) → ℚ) (v : (ℝ × ℤ) → ℤ) (Nlen : (ℝ × ℤ) → ℕ) (Q : ℕ) (K₀ : ℕ) (N : ℕ) (R : ℝ) (Jsep : ℝ) (Z : ℝ → ℤ) (d : ℝ) (Wmax : ℝ) (M : ℝ) [NeZero K₀] (Goal : Prop) : Prop :=
+  (∀ w, 0 < w → ContDiffAt ℝ ∞ Fsrc w) →
+  (∀ w∈Icc (1/2:ℝ) 3, csrc ≤ iteratedDeriv 5 Fsrc w) →
+  (∀ w∈Icc (1/2:ℝ) 3, ∀ n, 1 ≤ n → n ≤ 7 → |iteratedDeriv n Fsrc w| ≤ Usrc) →
+  (∀ w∈Icc (1/2:ℝ) 3,
+      csrc ≤ |(iteratedDeriv 5 Fsrc w)^2-iteratedDeriv 4 Fsrc w*iteratedDeriv 6 Fsrc w|) →
+  (∀ i∈S, (rat i).den ≤ Q ∧ Q ≤ 2*(rat i).den) →
+  (∀ i∈S, ((rat i).den:ℤ) ∣ (rat i).num*v i-1) →
+  (∀ w∈Icc (1/2:ℝ) 3, iteratedDeriv 4 Fsrc w ≤ -csrc) →
+  (2 ≤ M) →
+  (0 < N) →
+  (0 < Jsep) →
+  (Jsep ≤ M) →
+  ((N:ℝ) ≤ M) →
+  (Wmax*Jsep ≤ 1) →
+  ((Q:ℝ)*(N:ℝ) ≤ (K₀:ℝ)*R^2) →
+  (∀ i∈S, N ≤ Nlen i ∧ Nlen i ≤ 3*N ∧
+      round (z i)+(Nlen i:ℤ)=Z i.1+(N:ℤ)*i.2+2*(N:ℤ)) →
+  (∀ i∈S, ∀ j∈S, i.1≠j.1 → 1 ≤ Jsep*|i.1-j.1|) →
+  (∀ y∈S.image Prod.fst,
+      0 ≤ rshift y ∧ 0 ≤ sshift y ∧ rshift y*sshift y=d*y ∧ rshift y+sshift y ≤ Wmax) →
+  Goal
+
+abbrev sig_7a9_4 (c : ℝ) (J : ℝ) (ι : Type*) (S : Finset ι) (F : ℝ → ℝ) (y : ι → ℝ) (rshift : ι → ℝ) (sshift : ι → ℝ) (L : ι → ℤ) (H : ι → ℕ) (N : ℕ) (d : ℝ) (w : ℝ) (T : ℝ) (M : ℝ) (R : ℝ) (Goal : Prop) : Prop :=
+  1 ≤ N →
+  (∀ i∈S, H i ≤ N) →
+  0 < d →
+  w ≤ 1/4 →
+  2*J*w ≤ c/64 →
+  0 < T →
+  0 < M →
+  0 < R →
+  (∀ i∈S, y i∈Icc (1:ℝ) 2) →
+  (∀ i∈S, 0 ≤ rshift i ∧ 0 ≤ sshift i ∧
+      rshift i*sshift i=d*y i ∧ rshift i+sshift i ≤ w) →
+  (∀ i∈S, (L i:ℝ)-2*(N:ℝ)∈Icc M (2*M)) →
+  (∀ w, 0 < w → ContDiffAt ℝ ∞ F w) →
+  (∀ u∈Icc (1/2:ℝ) 3, ∀ n, 1 ≤ n → n ≤ 7 → |iteratedDeriv n F u| ≤ J) →
+  (∀ u∈Icc (1/2:ℝ) 3, c ≤ iteratedDeriv 5 F u) →
+  T*(N:ℝ)*R^2=M^3 →
+  7*(N:ℝ)+2 ≤ M/4 →
+  (3*J)*(6*(N:ℝ)+1)^4 ≤ M*(N:ℝ)*R^2 →
+  (3*J/4)*(6*(N:ℝ)+1)^2 ≤ (N:ℝ)*R^2 →
+  Goal
+
+abbrev sig_7a9_6 (S : Finset (ℝ × ℤ)) (Q : ℕ) (anchor : (ℝ × ℤ) → ℚ) (ε : ℝ) (Goal : Prop) : Prop :=
+  (∀ i∈S, 256*((anchor i).den:ℝ) ≤ (Q:ℝ)/3) →
+  (∀ i∈S, 256 ≤ (2*ε)*((Q:ℝ)/3)*(anchor i).den) →
+  Goal
+
+abbrev sig_7a9_8 (Usrc : ℝ) (Q : ℕ) (K₀ : ℕ) (N : ℕ) (R : ℝ) (M : ℝ) [NeZero K₀] (Goal : Prop) : Prop :=
+  7*(N:ℝ)+2 ≤ M/4 →
+  (3*Usrc)*(6*(N:ℝ)+1)^4 ≤ M*(N:ℝ)*R^2 →
+  (3*Usrc/4)*(6*(N:ℝ)+1)^2 ≤ (N:ℝ)*R^2 →
+  63*(Usrc/(2*(N:ℝ)*R^2))*(Q:ℝ)*(N:ℝ)^2 ≤ K₀ →
+  Goal
+
+abbrev sig_7a9_9 (csrc : ℝ) (Fsrc : ℝ → ℝ) (N : ℕ) (Jsep : ℝ) (Wmax : ℝ) (M : ℝ) (Goal : Prop) : Prop :=
+  (∀ w∈Icc (1/2:ℝ) 3,
+      csrc ≤ |(iteratedDeriv 5 Fsrc w)^2-iteratedDeriv 4 Fsrc w*iteratedDeriv 6 Fsrc w|) →
+  (∀ w∈Icc (1/2:ℝ) 3, iteratedDeriv 4 Fsrc w ≤ -csrc) →
+  (2 ≤ M) →
+  (0 < N) →
+  (0 < Jsep) →
+  (Jsep ≤ M) →
+  ((N:ℝ) ≤ M) →
+  (Wmax*Jsep ≤ 1) →
+  Goal
+
 private theorem eventually_double_difference_actual_family_physical_sieve
     {csrc Usrc E σ εloss : ℝ}
     (hcsrc : 0 < csrc) (hUsrc : 0 < Usrc)
@@ -61,23 +157,7 @@ private theorem eventually_double_difference_actual_family_physical_sieve
     (0 < Q) → (Uband ≤ 1) →
     (∀ i∈S, i.1∈Icc (1:ℝ) 2) →
     (∀ i∈S, z i∈Icc M (2*M)) →
-    (∀ w, 0 < w → ContDiffAt ℝ ∞ Fsrc w) →
-    (∀ w∈Icc (1/2:ℝ) 3, csrc ≤ iteratedDeriv 5 Fsrc w) →
-    (∀ w∈Icc (1/2:ℝ) 3, ∀ n, 1 ≤ n → n ≤ 7 → |iteratedDeriv n Fsrc w| ≤ Usrc) →
-    (∀ w∈Icc (1/2:ℝ) 3,
-      csrc ≤ |(iteratedDeriv 5 Fsrc w)^2-iteratedDeriv 4 Fsrc w*iteratedDeriv 6 Fsrc w|) →
-    (∀ i∈S, (rat i).den ≤ Q ∧ Q ≤ 2*(rat i).den) →
-    (∀ i∈S, ((rat i).den:ℤ) ∣ (rat i).num*v i-1) →
-    (∀ w∈Icc (1/2:ℝ) 3, iteratedDeriv 4 Fsrc w ≤ -csrc) →
-    (2 ≤ M) →
-    (0 < N) →
-    (0 < Jsep) → (Jsep ≤ M) → ((N:ℝ) ≤ M) → (Wmax*Jsep ≤ 1) →
-    ((Q:ℝ)*(N:ℝ) ≤ (K₀:ℝ)*R^2) →
-    (∀ i∈S, N ≤ Nlen i ∧ Nlen i ≤ 3*N ∧
-      round (z i)+(Nlen i:ℤ)=Z i.1+(N:ℤ)*i.2+2*(N:ℤ)) →
-    (∀ i∈S, ∀ j∈S, i.1≠j.1 → 1 ≤ Jsep*|i.1-j.1|) →
-    (∀ y∈S.image Prod.fst,
-      0 ≤ rshift y ∧ 0 ≤ sshift y ∧ rshift y*sshift y=d*y ∧ rshift y+sshift y ≤ Wmax) →
+    sig_7a9_3 csrc Usrc S Fsrc rshift sshift z rat v Nlen Q K₀ N R Jsep Z d Wmax M (
     let Φ := fun y u =>
       (Fsrc u-Fsrc (u+rshift y)-Fsrc (u+sshift y)+Fsrc (u+rshift y+sshift y))/d
     let Fmodel := fun (i : ℝ × ℤ) u => (Tsrc/T)*Φ i.1 u
@@ -135,8 +215,7 @@ private theorem eventually_double_difference_actual_family_physical_sieve
     (∀ i∈S, xlocal i+H∈Ioo (1/2:ℝ) (W i.1-1/2)) →
     let ε := κ/(16*(Cphys+2)*R^2)
     (∀ i∈S, |(anchor i:ℝ)-(rat i:ℝ)| ≤ ε) →
-    (∀ i∈S, 256*((anchor i).den:ℝ) ≤ (Q:ℝ)/3) →
-    (∀ i∈S, 256 ≤ (2*ε)*((Q:ℝ)/3)*(anchor i).den) →
+    sig_7a9_6 S Q anchor ε (
     let narrow := fun (i : ℝ × ℤ) =>
       (⌊((rat i).den:ℝ)/(θ*((Q:ℝ)/2))⌋,
        ⌊((rat i).num:ℝ)/(θ*(lambda*(Q:ℝ)/2))⌋)
@@ -207,7 +286,7 @@ private theorem eventually_double_difference_actual_family_physical_sieve
       ∀ k, ((WeightedValues k)^12 ≤ Wphys^6*
         (C*(K₀:ℝ)^((12:ℝ)+εloss)*Cap^11*(V.card:ℝ)^10*Mass)) ∧
         (WeightedValues k)^12 ≤ Wphys^6*
-          (C*(K₀:ℝ)^((12:ℝ)+εloss)*Cap^11*(10*(Y.card:ℝ)*(M/(N:ℝ)))^10*Mass) := by
+          (C*(K₀:ℝ)^((12:ℝ)+εloss)*Cap^11*(10*(Y.card:ℝ)*(M/(N:ℝ)))^10*Mass))) := by
   classical
   intro κ L θ
   obtain ⟨C,Dtype,hC,hDtype,hsource⟩ :=
@@ -672,19 +751,7 @@ private theorem double_difference_chosen_arcs_band_fourier
     ∃ C ≥ (1:ℝ), ∀ (ι : Type*) (S : Finset ι) (F : ℝ → ℝ)
       (y rshift sshift : ι → ℝ) (L : ι → ℤ) (H : ι → ℕ) (r : ι → ℚ) (z : ι → ℝ)
       (N : ℕ) (d w T M R : ℝ),
-      1 ≤ N → (∀ i∈S, H i ≤ N) →
-      0 < d → w ≤ 1/4 → 2*J*w ≤ c/64 → 0 < T → 0 < M → 0 < R →
-      (∀ i∈S, y i∈Icc (1:ℝ) 2) →
-      (∀ i∈S, 0 ≤ rshift i ∧ 0 ≤ sshift i ∧
-        rshift i*sshift i=d*y i ∧ rshift i+sshift i ≤ w) →
-      (∀ i∈S, (L i:ℝ)-2*(N:ℝ)∈Icc M (2*M)) →
-      (∀ w, 0 < w → ContDiffAt ℝ ∞ F w) →
-      (∀ u∈Icc (1/2:ℝ) 3, ∀ n, 1 ≤ n → n ≤ 7 → |iteratedDeriv n F u| ≤ J) →
-      (∀ u∈Icc (1/2:ℝ) 3, c ≤ iteratedDeriv 5 F u) →
-      T*(N:ℝ)*R^2=M^3 →
-      7*(N:ℝ)+2 ≤ M/4 →
-      (3*J)*(6*(N:ℝ)+1)^4 ≤ M*(N:ℝ)*R^2 →
-      (3*J/4)*(6*(N:ℝ)+1)^2 ≤ (N:ℝ)*R^2 →
+      sig_7a9_4 c J ι S F y rshift sshift L H N d w T M R (
       let f := fun i v => T*((F (v/M)-F (v/M+rshift i)-F (v/M+sshift i)+
         F (v/M+rshift i+sshift i))/d)
       (∀ i∈S, z i∈Ioo ((L i:ℝ)-2*(N:ℝ)-(N:ℝ)/4)
@@ -721,7 +788,7 @@ private theorem double_difference_chosen_arcs_band_fourier
                 GafniTao.fordAdditiveCharacter (∑ d,x i p d*
                   (![(j.val+1:ℝ),(j.val+1:ℝ)^2,(j.val+1:ℝ)^((3:ℝ)/2),
                     Real.sqrt (j.val+1:ℝ)] : Fin 4 → ℝ) d)‖)+
-            ∑ i∈G, (Real.sqrt (A i)*Real.log (2*(A i:ℝ))+1/(μ i*(A i:ℝ)^2))) := by
+            ∑ i∈G, (Real.sqrt (A i)*Real.log (2*(A i:ℝ))+1/(μ i*(A i:ℝ)^2)))) := by
   classical
   obtain ⟨C,hC,hentry⟩ := TaoTrudgianYang2025.exists_bourgain_C4_variable_source_common_fourier
   refine ⟨C,hC,?_⟩
@@ -971,19 +1038,7 @@ private theorem double_difference_dyadic_anchor_source_fourier
     ∃ C ≥ (1:ℝ), ∀ (ι : Type*) (S : Finset ι) (F : ℝ → ℝ)
       (y rshift sshift : ι → ℝ) (L : ι → ℤ) (H : ι → ℕ) (anchor : ι → ℚ) (za : ι → ℝ)
       (N Q : ℕ) (d w T M R : ℝ),
-      1 ≤ N → (∀ i∈S, H i ≤ N) →
-      0 < d → w ≤ 1/4 → 2*J*w ≤ c/64 → 0 < T → 0 < M → 0 < R →
-      (∀ i∈S, y i∈Icc (1:ℝ) 2) →
-      (∀ i∈S, 0 ≤ rshift i ∧ 0 ≤ sshift i ∧
-        rshift i*sshift i=d*y i ∧ rshift i+sshift i ≤ w) →
-      (∀ i∈S, (L i:ℝ)-2*(N:ℝ)∈Icc M (2*M)) →
-      (∀ w, 0 < w → ContDiffAt ℝ ∞ F w) →
-      (∀ u∈Icc (1/2:ℝ) 3, ∀ n, 1 ≤ n → n ≤ 7 → |iteratedDeriv n F u| ≤ J) →
-      (∀ u∈Icc (1/2:ℝ) 3, c ≤ iteratedDeriv 5 F u) →
-      T*(N:ℝ)*R^2=M^3 →
-      7*(N:ℝ)+2 ≤ M/4 →
-      (3*J)*(6*(N:ℝ)+1)^4 ≤ M*(N:ℝ)*R^2 →
-      (3*J/4)*(6*(N:ℝ)+1)^2 ≤ (N:ℝ)*R^2 →
+      sig_7a9_4 c J ι S F y rshift sshift L H N d w T M R (
       Q ≤ N → (∀ i∈S, 2*(anchor i).den ≤ Q) →
       (∀ i∈S, 128*R^2 ≤ c*(Q:ℝ)*(anchor i).den) →
       let f := fun i v => T*((F (v/M)-F (v/M+rshift i)-F (v/M+sshift i)+
@@ -1023,7 +1078,7 @@ private theorem double_difference_dyadic_anchor_source_fourier
                 GafniTao.fordAdditiveCharacter (∑ d,x i p d*
                   (![(j.val+1:ℝ),(j.val+1:ℝ)^2,(j.val+1:ℝ)^((3:ℝ)/2),
                     Real.sqrt (j.val+1:ℝ)] : Fin 4 → ℝ) d)‖)+
-            ∑ i∈S, (Real.sqrt (A i)*Real.log (2*(A i:ℝ))+1/(μ i*(A i:ℝ)^2))) := by
+            ∑ i∈S, (Real.sqrt (A i)*Real.log (2*(A i:ℝ))+1/(μ i*(A i:ℝ)^2)))) := by
   classical
   obtain ⟨C,hC,hentry⟩ := double_difference_chosen_arcs_band_fourier hc hJ
   refine ⟨C,hC,?_⟩
@@ -1785,23 +1840,7 @@ private theorem eventually_double_difference_constructed_reference_weighted_siev
     (0 < Q) → (Uband ≤ 1) →
     (∀ i∈S, i.1∈Icc (1:ℝ) 2) →
     (∀ i∈S, z i∈Ioo (M+Buffer) (2*M-Buffer)) →
-    (∀ w, 0 < w → ContDiffAt ℝ ∞ Fsrc w) →
-    (∀ w∈Icc (1/2:ℝ) 3, csrc ≤ iteratedDeriv 5 Fsrc w) →
-    (∀ w∈Icc (1/2:ℝ) 3, ∀ n, 1 ≤ n → n ≤ 7 → |iteratedDeriv n Fsrc w| ≤ Usrc) →
-    (∀ w∈Icc (1/2:ℝ) 3,
-      csrc ≤ |(iteratedDeriv 5 Fsrc w)^2-iteratedDeriv 4 Fsrc w*iteratedDeriv 6 Fsrc w|) →
-    (∀ i∈S, (rat i).den ≤ Q ∧ Q ≤ 2*(rat i).den) →
-    (∀ i∈S, ((rat i).den:ℤ) ∣ (rat i).num*v i-1) →
-    (∀ w∈Icc (1/2:ℝ) 3, iteratedDeriv 4 Fsrc w ≤ -csrc) →
-    (2 ≤ M) →
-    (0 < N) →
-    (0 < Jsep) → (Jsep ≤ M) → ((N:ℝ) ≤ M) → (Wmax*Jsep ≤ 1) →
-    ((Q:ℝ)*(N:ℝ) ≤ (K₀:ℝ)*R^2) →
-    (∀ i∈S, N ≤ Nlen i ∧ Nlen i ≤ 3*N ∧
-      round (z i)+(Nlen i:ℤ)=Z i.1+(N:ℤ)*i.2+2*(N:ℤ)) →
-    (∀ i∈S, ∀ j∈S, i.1≠j.1 → 1 ≤ Jsep*|i.1-j.1|) →
-    (∀ y∈S.image Prod.fst,
-      0 ≤ rshift y ∧ 0 ≤ sshift y ∧ rshift y*sshift y=d*y ∧ rshift y+sshift y ≤ Wmax) →
+    sig_7a9_3 csrc Usrc S Fsrc rshift sshift z rat v Nlen Q K₀ N R Jsep Z d Wmax M (
     let Φ := fun y u =>
       (Fsrc u-Fsrc (u+rshift y)-Fsrc (u+sshift y)+Fsrc (u+rshift y+sshift y))/d
     let Fmodel := fun (i : ℝ × ℤ) u => (Tsrc/T)*Φ i.1 u
@@ -1813,28 +1852,10 @@ private theorem eventually_double_difference_constructed_reference_weighted_siev
     (∀ i∈S, 7*((iteratedDeriv 3 (f (i.1)) (round (z i))/6)*
       ((rat i).den:ℝ)*(Nlen i:ℝ)^2) ≤ K₀) →
 
-    (1 ≤ R) → (R ≤ M) → (T*(N:ℝ)*R^2=M^3) →
-    (0 < Bcut) →
-    (1 ≤ Uref) →
-    (2+168/κ ≤ Bselect) → (7*Bcut ≤ κ*Bselect) →
-    (Bselect^2*(Uref:ℝ)^3*R^2 ≤ (N:ℝ)^2) →
-    (R ≤ (Q:ℝ)) →
-    ((Uref:ℝ) ≤ ((N:ℝ)/(Q:ℝ))^((2:ℝ)/3)/Bselect) →
-    ((N:ℝ)^10 ≤ M^3*R^7) →
-    (Q:ℝ) ≤ (N:ℝ) →
-    ((N:ℝ)^2 ≤ M ∨ (1 ≤ M ∧ (N:ℝ) ≤ T ∧ R^2 ≤ T)) → (Uref:ℝ) ≤ R^2 →
-    let Cphys := σ*(σ+1)+1
-    let c := κ/6
-    let J := Cphys/6
-    let B := max 1 (max (2*Real.sqrt J) (8*J*Real.sqrt J/(3*c)))
-    B*R^2/(N:ℝ)^2 ≤ 1/2 →
-    (N:ℝ) ≤ R^2 → R ≤ (N:ℝ) → (N:ℝ)^3 ≤ M*R^2 →
-    2*R^2 ≤ (Q:ℝ)*(N:ℝ) →
-    2 ≤ (N:ℝ) →
+    sig_7a9_0 σ κ T Q N R M Bcut Bselect Uref fun Cphys B =>
     let ε := κ/(16*(Cphys+2)*R^2)
     (∀ i∈S, |(anchor i:ℝ)-(rat i:ℝ)| ≤ ε) →
-    (∀ i∈S, 256*((anchor i).den:ℝ) ≤ (Q:ℝ)/3) →
-    (∀ i∈S, 256 ≤ (2*ε)*((Q:ℝ)/3)*(anchor i).den) →
+    sig_7a9_6 S Q anchor ε (
     let narrow := fun (i : ℝ × ℤ) =>
       (⌊((rat i).den:ℝ)/(θ*((Q:ℝ)/2))⌋,
        ⌊((rat i).num:ℝ)/(θ*(lambda*(Q:ℝ)/2))⌋)
@@ -1905,7 +1926,7 @@ private theorem eventually_double_difference_constructed_reference_weighted_siev
       ∀ k, ((WeightedValues k)^12 ≤ Wphys^6*
         (C*(K₀:ℝ)^((12:ℝ)+εloss)*Cap^11*(V.card:ℝ)^10*Mass)) ∧
         (WeightedValues k)^12 ≤ Wphys^6*
-          (C*(K₀:ℝ)^((12:ℝ)+εloss)*Cap^11*(10*(Y.card:ℝ)*(M/(N:ℝ)))^10*Mass) := by
+          (C*(K₀:ℝ)^((12:ℝ)+εloss)*Cap^11*(10*(Y.card:ℝ)*(M/(N:ℝ)))^10*Mass))) := by
   classical
   intro κ L θ
   obtain ⟨C,Dtype,hC,hDtype,hsource⟩ :=
@@ -2041,18 +2062,10 @@ private theorem eventually_double_difference_original_selected_block_moment
     (∀ w, 0 < w → ContDiffAt ℝ ∞ Fsrc w) →
     (∀ w∈Icc (1/2:ℝ) 3, csrc ≤ iteratedDeriv 5 Fsrc w) →
     (∀ w∈Icc (1/2:ℝ) 3, ∀ n, 1 ≤ n → n ≤ 7 → |iteratedDeriv n Fsrc w| ≤ Usrc) →
-    (∀ w∈Icc (1/2:ℝ) 3,
-      csrc ≤ |(iteratedDeriv 5 Fsrc w)^2-iteratedDeriv 4 Fsrc w*iteratedDeriv 6 Fsrc w|) →
-    (∀ w∈Icc (1/2:ℝ) 3, iteratedDeriv 4 Fsrc w ≤ -csrc) →
-    (2 ≤ M) →
-    (0 < N) →
-    (0 < Jsep) → (Jsep ≤ M) → ((N:ℝ) ≤ M) → (Wmax*Jsep ≤ 1) →
+    sig_7a9_9 csrc Fsrc N Jsep Wmax M (
     ((Q:ℝ)*(N:ℝ) ≤ (K₀:ℝ)*R^2) →
     (∀ i∈S, H i ≤ N) →
-    7*(N:ℝ)+2 ≤ M/4 →
-    (3*Usrc)*(6*(N:ℝ)+1)^4 ≤ M*(N:ℝ)*R^2 →
-    (3*Usrc/4)*(6*(N:ℝ)+1)^2 ≤ (N:ℝ)*R^2 →
-    63*(Usrc/(2*(N:ℝ)*R^2))*(Q:ℝ)*(N:ℝ)^2 ≤ K₀ →
+    sig_7a9_8 Usrc Q K₀ N R M (
     (∀ i∈S, 2*(anchor i).den ≤ Q) →
     (∀ i∈S, 128*R^2 ≤ csrc*(Q:ℝ)*(anchor i).den) →
     (∀ i∈S, ∀ j∈S, i.1≠j.1 → 1 ≤ Jsep*|i.1-j.1|) →
@@ -2067,28 +2080,10 @@ private theorem eventually_double_difference_original_selected_block_moment
       ((Lsrc i:ℝ)-2*(N:ℝ)+(N:ℝ)/8) ∧
       iteratedDeriv 2 (f i.1) (za i)/2=(anchor i:ℝ)) →
 
-    (1 ≤ R) → (R ≤ M) → (T*(N:ℝ)*R^2=M^3) →
-    (0 < Bcut) →
-    (1 ≤ Uref) →
-    (2+168/κ ≤ Bselect) → (7*Bcut ≤ κ*Bselect) →
-    (Bselect^2*(Uref:ℝ)^3*R^2 ≤ (N:ℝ)^2) →
-    (R ≤ (Q:ℝ)) →
-    ((Uref:ℝ) ≤ ((N:ℝ)/(Q:ℝ))^((2:ℝ)/3)/Bselect) →
-    ((N:ℝ)^10 ≤ M^3*R^7) →
-    (Q:ℝ) ≤ (N:ℝ) →
-    ((N:ℝ)^2 ≤ M ∨ (1 ≤ M ∧ (N:ℝ) ≤ T ∧ R^2 ≤ T)) → (Uref:ℝ) ≤ R^2 →
-    let Cphys := σ*(σ+1)+1
-    let c := κ/6
-    let J := Cphys/6
-    let B := max 1 (max (2*Real.sqrt J) (8*J*Real.sqrt J/(3*c)))
-    B*R^2/(N:ℝ)^2 ≤ 1/2 →
-    (N:ℝ) ≤ R^2 → R ≤ (N:ℝ) → (N:ℝ)^3 ≤ M*R^2 →
-    2*R^2 ≤ (Q:ℝ)*(N:ℝ) →
-    2 ≤ (N:ℝ) →
+    sig_7a9_0 σ κ T Q N R M Bcut Bselect Uref fun Cphys B =>
     let ε := κ/(16*(Cphys+2)*R^2)
     csrc ≤ 4*κ/(Cphys+2) →
-    (∀ i∈S, 256*((anchor i).den:ℝ) ≤ (Q:ℝ)/3) →
-    (∀ i∈S, 256 ≤ (2*ε)*((Q:ℝ)/3)*(anchor i).den) →
+    sig_7a9_6 S Q anchor ε (
     let NarrowCap := (4/θ+3)*(8*Usrc/(csrc*θ)+3)
     let Cap := 3*NarrowCap
     let μ₀ := csrc*T/(12*M^3)
@@ -2126,7 +2121,7 @@ private theorem eventually_double_difference_original_selected_block_moment
       (Real.sqrt (3*(N:ℝ))*Real.log (6*(N:ℝ))+36*Usrc*R^2/(csrc*κ*(N:ℝ)))
     (∑ i∈S, ‖∑ n∈Finset.Ioc (Lsrc i) (Lsrc i+H i),(𝐞 (f i.1 n):ℂ)‖)^12 ≤
       CF^12*2^11*((1+Real.log K₀)^12*Wphys^6*
-        (C*(K₀:ℝ)^((12:ℝ)+εloss)*Cap^11*(2*(S.card:ℝ))^10*Mass)+Error^12) := by
+        (C*(K₀:ℝ)^((12:ℝ)+εloss)*Cap^11*(2*(S.card:ℝ))^10*Mass)+Error^12)))) := by
   classical
   intro κ L θ
   obtain ⟨CF,hCF,hentry⟩ := double_difference_dyadic_anchor_source_fourier hcsrc hUsrc
@@ -3097,17 +3092,9 @@ private theorem eventually_double_difference_direct_residue_grid_moment
     (∀ w, 0 < w → ContDiffAt ℝ ∞ Fsrc w) →
     (∀ w∈Icc (1/2:ℝ) 3, csrc ≤ iteratedDeriv 5 Fsrc w) →
     (∀ w∈Icc (1/2:ℝ) 3, ∀ n, 1 ≤ n → n ≤ 7 → |iteratedDeriv n Fsrc w| ≤ Usrc) →
-    (∀ w∈Icc (1/2:ℝ) 3,
-      csrc ≤ |(iteratedDeriv 5 Fsrc w)^2-iteratedDeriv 4 Fsrc w*iteratedDeriv 6 Fsrc w|) →
-    (∀ w∈Icc (1/2:ℝ) 3, iteratedDeriv 4 Fsrc w ≤ -csrc) →
-    (2 ≤ M) →
-    (0 < N) →
-    (0 < Jsep) → (Jsep ≤ M) → ((N:ℝ) ≤ M) → (Wmax*Jsep ≤ 1) →
+    sig_7a9_9 csrc Fsrc N Jsep Wmax M (
     ((Q:ℝ)*(N:ℝ) ≤ (K₀:ℝ)*R^2) →
-    7*(N:ℝ)+2 ≤ M/4 →
-    (3*Usrc)*(6*(N:ℝ)+1)^4 ≤ M*(N:ℝ)*R^2 →
-    (3*Usrc/4)*(6*(N:ℝ)+1)^2 ≤ (N:ℝ)*R^2 →
-    63*(Usrc/(2*(N:ℝ)*R^2))*(Q:ℝ)*(N:ℝ)^2 ≤ K₀ →
+    sig_7a9_8 Usrc Q K₀ N R M (
     (∀ i∈Chunks, ∀ j∈Chunks, i.1≠j.1 → 1 ≤ Jsep*|i.1-j.1|) →
     (∀ y∈Chunks.image Prod.fst,
       0 ≤ rshift y ∧ 0 ≤ sshift y ∧ rshift y*sshift y=d*y ∧ rshift y+sshift y ≤ Wmax) →
@@ -3121,24 +3108,7 @@ private theorem eventually_double_difference_direct_residue_grid_moment
       768*(anchorC i).den ≤ Q ∧
       24576*R^2 ≤ csrc*(Q:ℝ)*(anchorC i).den) →
 
-    (1 ≤ R) → (R ≤ M) → (T*(N:ℝ)*R^2=M^3) →
-    (0 < Bcut) →
-    (1 ≤ Uref) →
-    (2+168/κ ≤ Bselect) → (7*Bcut ≤ κ*Bselect) →
-    (Bselect^2*(Uref:ℝ)^3*R^2 ≤ (N:ℝ)^2) →
-    (R ≤ (Q:ℝ)) →
-    ((Uref:ℝ) ≤ ((N:ℝ)/(Q:ℝ))^((2:ℝ)/3)/Bselect) →
-    ((N:ℝ)^10 ≤ M^3*R^7) →
-    (Q:ℝ) ≤ (N:ℝ) →
-    ((N:ℝ)^2 ≤ M ∨ (1 ≤ M ∧ (N:ℝ) ≤ T ∧ R^2 ≤ T)) → (Uref:ℝ) ≤ R^2 →
-    let Cphys := σ*(σ+1)+1
-    let c := κ/6
-    let J := Cphys/6
-    let B := max 1 (max (2*Real.sqrt J) (8*J*Real.sqrt J/(3*c)))
-    B*R^2/(N:ℝ)^2 ≤ 1/2 →
-    (N:ℝ) ≤ R^2 → R ≤ (N:ℝ) → (N:ℝ)^3 ≤ M*R^2 →
-    2*R^2 ≤ (Q:ℝ)*(N:ℝ) →
-    2 ≤ (N:ℝ) →
+    sig_7a9_0 σ κ T Q N R M Bcut Bselect Uref fun Cphys B =>
     csrc ≤ 4*κ/(Cphys+2) →
     let NarrowCap := (4/θ+3)*(8*Usrc/(csrc*θ)+3)
     let Cap := 3*NarrowCap
@@ -3177,7 +3147,7 @@ private theorem eventually_double_difference_direct_residue_grid_moment
       (Real.sqrt (3*(N:ℝ))*Real.log (6*(N:ℝ))+36*Usrc*R^2/(csrc*κ*(N:ℝ)))
     (∑ i∈S, ‖∑ n∈Finset.Ioc (Lsrc i) (Lsrc i+H i),(𝐞 (f i.1 n):ℂ)‖)^12 ≤
       CF^12*2^11*((1+Real.log K₀)^12*Wphys^6*
-        (C*(K₀:ℝ)^((12:ℝ)+εloss)*Cap^11*(2*(S.card:ℝ))^10*Mass)+Error^12) := by
+        (C*(K₀:ℝ)^((12:ℝ)+εloss)*Cap^11*(2*(S.card:ℝ))^10*Mass)+Error^12))) := by
   classical
   intro κ L θ
   obtain ⟨CF,C,Dtype,hCF,hC,hDtype,hsource⟩ :=

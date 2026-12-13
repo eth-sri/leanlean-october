@@ -6,7 +6,8 @@ Adapted from source pin 6e2d10c6c2252ee1575bb7ef12dea12e2f1a3af1.
 Mathlib and the existing contour/Digamma sources retain Apache-2.0 attribution.
 No upstream project or Architect module is imported.
 -/
-public import MathCollab.Density.Stronger.Atkinson.VoronoiInverseWeights
+public import MathCollab.Density.Stronger.Atkinson.VoronoiTest
+public import Mathlib.Analysis.MellinInversion
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import Mathlib.Analysis.Real.Pi.Bounds
 

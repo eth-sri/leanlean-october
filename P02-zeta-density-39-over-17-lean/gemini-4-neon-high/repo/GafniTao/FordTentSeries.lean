@@ -48,7 +48,7 @@ theorem fordTentFourierCoefficient_of_ne_zero
       (((Real.sin (Real.pi * (n : ℝ) * w)) ^ 2 /
         (Real.pi ^ 2 * w * (n : ℝ) ^ 2) : ℝ) : ℂ) := by
   have hnR : (n : ℝ) ≠ 0 := by exact_mod_cast hn
-  have harg : Real.pi * (n : ℝ) * w ≠ 0 :=
+  have harg  :=
     mul_ne_zero (mul_ne_zero Real.pi_ne_zero hnR) hw
   simp only [fordTentFourierCoefficient, Real.sinc_of_ne_zero harg]
   norm_cast
@@ -59,9 +59,6 @@ theorem fordTentFourierCoefficient_of_ne_zero
 theorem summable_fordTentFourierCoefficient {w : ℝ} (hw : 0 < w) :
     Summable (fordTentFourierCoefficient w) := by
   let C : ℝ := 1 / (Real.pi ^ 2 * w)
-  have hC : 0 ≤ C := by
-    dsimp [C]
-    positivity
   have hmajor : Summable (fun n : ℤ => C * (1 / (n : ℝ) ^ 2)) :=
     (Real.summable_one_div_int_pow.mpr (by norm_num : 1 < 2)).mul_left C
   refine hmajor.of_norm_bounded_eventually ?_
@@ -110,7 +107,6 @@ theorem ford_integral_linear_tent_cos
     have hcos : HasDerivAt (fun y : ℝ => Real.cos (a * y))
         (-Real.sin (a * x) * a) x :=
       (Real.hasDerivAt_cos (a * x)).comp x harg
-    dsimp [F]
     convert ((hlin.mul hsin).div_const a).sub
       (hcos.div_const (w * a ^ 2)) using 1
     all_goals
@@ -135,9 +131,7 @@ theorem fordAdditiveCharacter_pair_eq_cos (x : ℝ) :
     ring
   have hneg :
       2 * (Real.pi : ℂ) * Complex.I * ((-x : ℝ) : ℂ) =
-        ((-(2 * Real.pi * x) : ℝ) : ℂ) * Complex.I := by
-    push_cast
-    ring
+        ((-(2 * Real.pi * x) : ℝ) : ℂ) * Complex.I := by simp_all
   rw [hpos, hneg, Complex.exp_mul_I, Complex.exp_mul_I]
   apply Complex.ext <;> simp <;> ring
 
@@ -155,9 +149,7 @@ theorem ford_integral_symmetric_tent_character
   have hchar : Continuous fordAdditiveCharacter := by
     unfold fordAdditiveCharacter
     fun_prop
-  have hfcont : Continuous f := by
-    dsimp [f]
-    fun_prop
+  have hfcont : Continuous f := by fun_prop
   have hf : ∀ a b : ℝ, IntervalIntegrable f MeasureTheory.volume a b := by
     intro a b
     exact hfcont.intervalIntegrable a b
@@ -252,19 +244,13 @@ private theorem support_fordTentCharacterIntegrand_subset
     {w : ℝ} (hw : 0 < w) (n : ℤ) :
     Function.support (fordTentCharacterIntegrand w n) ⊆ Set.Ioc (-w) w := by
   intro x hx
-  have hmul :
-      ((max 0 (1 - |x| / w) : ℝ) : ℂ) *
-          fordAdditiveCharacter (-((n : ℝ) * x)) ≠ 0 := hx
-  have htentC : ((max 0 (1 - |x| / w) : ℝ) : ℂ) ≠ 0 :=
+  have hmul  := hx
+  have htentC  :=
     (mul_ne_zero_iff.mp hmul).1
   have htent : max 0 (1 - |x| / w) ≠ 0 := by exact_mod_cast htentC
-  have hlinear : 0 < 1 - |x| / w := by
-    by_contra hnot
-    have hle : 1 - |x| / w ≤ 0 := le_of_not_gt hnot
-    apply htent
-    exact max_eq_left hle
+  have hlinear : 0 < 1 - |x| / w := by grind
   have habsdiv : |x| / w < 1 := by linarith
-  have habs : |x| < w := (div_lt_one hw).mp habsdiv
+  have habs  := (div_lt_one hw).mp habsdiv
   exact ⟨(abs_lt.mp habs).1, (abs_lt.mp habs).2.le⟩
 
 private theorem ford_fourier_coe_eq_character (n : ℤ) (x : ℝ) :
@@ -309,7 +295,7 @@ theorem fourierCoeff_fordTentCircle
           constructor <;> linarith
         · exfalso
           linarith
-      have hnorm : ‖(x : UnitAddCircle)‖ = |x| :=
+      have hnorm  :=
         (AddCircle.norm_coe_eq_abs_iff (p := (1 : ℝ))
           (by norm_num : (1 : ℝ) ≠ 0)).2 (by simpa using hxabs)
       simp only [fordTentCircle_coe]

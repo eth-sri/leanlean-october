@@ -161,8 +161,56 @@ theorem differentiableOn_detectorContourNumerator {ρ : ℂ} {X Y : ℝ}
   exact (((hPow.mul hGamma).mul hMollifier).mul hQuotient).differentiableWithinAt
 
 set_option maxHeartbeats 800000 in
-/-- Finite-height rectangle shift.  The apparent pole at zero has already
-been removed, so the rectangle crosses exactly the zeta pole `1 - ρ`. -/
+theorem detector_finite_rectangle_residue_alpha {ρ : ℂ} {X Y R α : ℝ}
+    (hY : 0 < Y) (hα : 1/2 ≤ α) (hαβ : α < ρ.re) (hβUpper : ρ.re < 1)
+    (hR : |ρ.im| < R) (hZero : riemannZeta ρ = 0) :
+    let a : ℝ := α - ρ.re
+    RectangleIntegral'
+      (fun s => detectorContourNumerator ρ X Y s / (s - (1 - ρ)))
+      ((a : ℂ) - (R : ℂ)*I) (((1/2 : ℝ) : ℂ) + (R : ℂ)*I) =
+        detectorResidue ρ X Y := by
+  let a : ℝ := α - ρ.re
+  let z : ℂ := (a : ℂ) - (R : ℂ) * I
+  let w : ℂ := ((1 / 2 : ℝ) : ℂ) + (R : ℂ) * I
+  let p : ℂ := 1 - ρ
+  let N : ℂ → ℂ := detectorContourNumerator ρ X Y
+  let f : ℂ → ℂ := fun s => N s / (s - p)
+  let g : ℂ → ℂ := dslope N p
+  have hγLower := (abs_lt.mp hR).1
+  have hγUpper := (abs_lt.mp hR).2
+  have hρOne : ρ ≠ 1 := fun h => by have := congrArg Complex.re h; simp at this; linarith
+  have hzRe : z.re ≤ w.re := by simp [z, w, a]; linarith
+  have hzIm : z.im ≤ w.im := by simp [z, w]; linarith [abs_nonneg ρ.im]
+  have hpInterior : Rectangle z w ∈ nhds p := by
+    rw [rectangle_mem_nhds_iff, Set.uIoo_of_le hzRe, Set.uIoo_of_le hzIm,
+      mem_reProdIm, Set.mem_Ioo, Set.mem_Ioo]
+    exact ⟨by simp [p, z, w, a]; constructor <;> linarith, by simp [p, z, w]; constructor <;> linarith⟩
+  have hRectSubset : Rectangle z w ⊆ {s : ℂ | -(1 : ℝ) < s.re} := fun s hs => by
+    have hsBounds := (mem_Rect hzRe hzIm s).mp hs
+    have : z.re = a := by simp [z]
+    change -(1 : ℝ) < s.re; dsimp [a] at this; linarith [hsBounds.1]
+  have hgHolo : HolomorphicOn g (Rectangle z w) :=
+    (Complex.differentiableOn_dslope hpInterior).2 ((differentiableOn_detectorContourNumerator hY).mono hRectSubset)
+  have hNp : N p = detectorResidue ρ X Y := by
+    simpa [N, p] using detectorContourNumerator_at_pole (X := X) (Y := Y) hρOne hZero
+  have hPrincipal : Set.EqOn (f - fun s => detectorResidue ρ X Y / (s - p)) g (Rectangle z w \ {p}) := by
+    intro s hs
+    have hsp : s ≠ p := by simpa using hs.2
+    change f s - detectorResidue ρ X Y / (s - p) = g s
+    rw [← hNp]; dsimp [f, g]
+    rw [← sub_div, ← sub_smul_dslope N p s, smul_eq_mul, mul_div_cancel_left₀ _ (sub_ne_zero.mpr hsp)]
+  simpa [a, z, w, p, N, f, g] using ResidueTheoremOnRectangleWithSimplePole hzRe hzIm hpInterior hgHolo hPrincipal
+
+theorem detector_finite_rectangle_residue_of {ρ : ℂ} {X Y R : ℝ}
+    (hY : 0 < Y) (hβLower : 1/2 < ρ.re) (hβUpper : ρ.re < 1)
+    (hR : |ρ.im| < R) (hZero : riemannZeta ρ = 0) :
+    let a : ℝ := 1/2 - ρ.re
+    RectangleIntegral'
+      (fun s => detectorContourNumerator ρ X Y s / (s - (1 - ρ)))
+      ((a : ℂ) - (R : ℂ)*I) (((1/2 : ℝ) : ℂ) + (R : ℂ)*I) =
+        detectorResidue ρ X Y :=
+  detector_finite_rectangle_residue_alpha hY le_rfl hβLower hβUpper hR hZero
+
 theorem detector_finite_rectangle_residue {ρ : ℂ} {X Y R : ℝ}
     (hY : 0 < Y) (hβLower : 3/4 ≤ ρ.re) (hβUpper : ρ.re < 1)
     (hR : |ρ.im| < R) (hZero : riemannZeta ρ = 0) :
@@ -170,120 +218,102 @@ theorem detector_finite_rectangle_residue {ρ : ℂ} {X Y R : ℝ}
     RectangleIntegral'
       (fun s => detectorContourNumerator ρ X Y s / (s - (1 - ρ)))
       ((a : ℂ) - (R : ℂ)*I) (((1/2 : ℝ) : ℂ) + (R : ℂ)*I) =
+        detectorResidue ρ X Y :=
+  detector_finite_rectangle_residue_of hY (by linarith) hβUpper hR hZero
+
+theorem detector_finite_rectangle_kernel_alpha {ρ : ℂ} {X Y R α : ℝ}
+    (hY : 0 < Y) (hα : 1/2 ≤ α) (hαβ : α < ρ.re) (hβUpper : ρ.re < 1)
+    (hR : |ρ.im| < R) (hZero : riemannZeta ρ = 0) :
+    let a : ℝ := α - ρ.re
+    RectangleIntegral' (detectorKernel ρ X Y)
+      ((a : ℂ)-(R : ℂ)*I) (((1/2 : ℝ) : ℂ)+(R : ℂ)*I) =
         detectorResidue ρ X Y := by
-  let a : ℝ := 1/2 - ρ.re
+  let a : ℝ := α - ρ.re
   let z : ℂ := (a : ℂ) - (R : ℂ) * I
   let w : ℂ := ((1 / 2 : ℝ) : ℂ) + (R : ℂ) * I
-  let p : ℂ := 1 - ρ
-  let N : ℂ → ℂ := detectorContourNumerator ρ X Y
-  let f : ℂ → ℂ := fun s => N s / (s - p)
-  let g : ℂ → ℂ := dslope N p
+  have hρOne : ρ ≠ 1 := fun h => by have := congrArg Complex.re h; simp at this; linarith
   have hRpos : 0 < R := lt_of_le_of_lt (abs_nonneg _) hR
   have hγLower := (abs_lt.mp hR).1
   have hγUpper := (abs_lt.mp hR).2
-  have hρOne : ρ ≠ 1 := by
-    intro h
-    have hRe := congrArg Complex.re h
-    simp at hRe
-    linarith
-  have hzRe : z.re ≤ w.re := by simp [z, w, a]; linarith
-  have hzIm : z.im ≤ w.im := by simp [z, w]; linarith
-  have hpInterior : Rectangle z w ∈ nhds p := by
-    rw [rectangle_mem_nhds_iff, Set.uIoo_of_le hzRe, Set.uIoo_of_le hzIm,
-      mem_reProdIm, Set.mem_Ioo, Set.mem_Ioo]
-    constructor
-    · simp [p, z, w, a]
-      constructor <;> linarith
-    · simp [p, z, w]
-      constructor <;> linarith
-  have hRectSubset : Rectangle z w ⊆ {s : ℂ | -(1 : ℝ) < s.re} := by
-    intro s hs
-    have hsBounds := (mem_Rect hzRe hzIm s).mp hs
-    change -(1 : ℝ) < s.re
-    have haLower : -(1 / 2 : ℝ) ≤ a := by dsimp [a]; linarith
-    have hzReal : z.re = a := by simp [z]
-    linarith [hsBounds.1]
-  have hNdiff : DifferentiableOn ℂ N (Rectangle z w) := by
-    exact (differentiableOn_detectorContourNumerator hY).mono hRectSubset
-  have hgHolo : HolomorphicOn g (Rectangle z w) := by
-    exact (Complex.differentiableOn_dslope hpInterior).2 hNdiff
-  have hNp : N p = detectorResidue ρ X Y := by
-    simpa [N, p] using detectorContourNumerator_at_pole
-      (X := X) (Y := Y) hρOne hZero
-  have hPrincipal : Set.EqOn
-      (f - fun s => detectorResidue ρ X Y / (s - p)) g
-      (Rectangle z w \ {p}) := by
-    intro s hs
-    have hsp : s ≠ p := by simpa using hs.2
-    have hSlope := sub_smul_dslope N p s
-    change f s - detectorResidue ρ X Y / (s - p) = g s
-    rw [← hNp]
-    dsimp [f, g]
-    rw [← sub_div]
-    rw [← hSlope]
-    rw [smul_eq_mul, mul_div_cancel_left₀ _ (sub_ne_zero.mpr hsp)]
-  have hResidue := ResidueTheoremOnRectangleWithSimplePole
-    hzRe hzIm hpInterior hgHolo hPrincipal
-  simpa [a, z, w, p, N, f, g] using hResidue
+  change RectangleIntegral' (detectorKernel ρ X Y) z w = detectorResidue ρ X Y
+  rw [← detector_finite_rectangle_residue_alpha (X := X) hY hα hαβ hβUpper hR hZero]
+  apply RectangleIntegral'_congr
+  intro s hs
+  have hsZero : s ≠ 0 := by
+    intro hs0; rw [hs0] at hs
+    simp only [RectangleBorder, Set.mem_union, Complex.mem_reProdIm, Set.mem_singleton_iff] at hs
+    rcases hs with ((h | h) | h) | h
+    · have : (0 : ℝ) = -R := by simpa [z, w] using h.2
+      linarith
+    · have : (0 : ℝ) = a := by simpa [z, w] using h.1
+      dsimp [a] at this; linarith
+    · have : (0 : ℝ) = R := by simpa [z, w] using h.2
+      linarith
+    · have : (0 : ℝ) = 1 / 2 := by simpa [z, w] using h.1
+      norm_num at this
+  have hsPole : s ≠ 1 - ρ := by
+    intro hsp; rw [hsp] at hs
+    simp only [RectangleBorder, Set.mem_union, Complex.mem_reProdIm, Set.mem_singleton_iff] at hs
+    rcases hs with ((h | h) | h) | h
+    · have : -ρ.im = -R := by simpa [z, w] using h.2
+      linarith
+    · have : 1 - ρ.re = a := by simpa [z, w] using h.1
+      dsimp [a] at this; linarith
+    · have : -ρ.im = R := by simpa [z, w] using h.2
+      linarith
+    · have : 1 - ρ.re = 1 / 2 := by simpa [z, w] using h.1
+      linarith
+  exact (detectorContourNumerator_div_eq_integrand hρOne hZero hsZero hsPole).symm
 
+theorem detector_finite_rectangle_kernel_of {ρ : ℂ} {X Y R : ℝ}
+    (hY : 0 < Y) (hβLower : 1/2 < ρ.re) (hβUpper : ρ.re < 1)
+    (hR : |ρ.im| < R) (hZero : riemannZeta ρ = 0) :
+    let a : ℝ := 1/2 - ρ.re
+    RectangleIntegral' (detectorKernel ρ X Y)
+      ((a : ℂ)-(R : ℂ)*I) (((1/2 : ℝ) : ℂ)+(R : ℂ)*I) =
+        detectorResidue ρ X Y :=
+  detector_finite_rectangle_kernel_alpha hY le_rfl hβLower hβUpper hR hZero
 
-/-- Exact finite shift for the literal kernel; both exceptional points are
-strictly interior for every independently chosen R>|Im(rho)|. -/
 theorem detector_finite_rectangle_kernel {ρ : ℂ} {X Y R : ℝ}
     (hY : 0 < Y) (hβLower : 3/4 ≤ ρ.re) (hβUpper : ρ.re < 1)
     (hR : |ρ.im| < R) (hZero : riemannZeta ρ = 0) :
     let a : ℝ := 1/2 - ρ.re
     RectangleIntegral' (detectorKernel ρ X Y)
       ((a : ℂ)-(R : ℂ)*I) (((1/2 : ℝ) : ℂ)+(R : ℂ)*I) =
-        detectorResidue ρ X Y := by
-  let a : ℝ := 1 / 2 - ρ.re
-  let z : ℂ := (a : ℂ) - (R : ℂ) * I
-  let w : ℂ := ((1 / 2 : ℝ) : ℂ) + (R : ℂ) * I
-  have hρOne : ρ ≠ 1 := by
-    intro h
-    have hRe := congrArg Complex.re h
-    simp at hRe
-    linarith
-  have hRpos : 0 < R := lt_of_le_of_lt (abs_nonneg _) hR
-  have hγLower := (abs_lt.mp hR).1
-  have hγUpper := (abs_lt.mp hR).2
-  have hFinite := detector_finite_rectangle_residue (X := X) hY hβLower hβUpper hR hZero
-  change RectangleIntegral' (detectorKernel ρ X Y) z w =
-    detectorResidue ρ X Y
-  rw [← hFinite]
-  apply RectangleIntegral'_congr
-  intro s hs
-  have hsZero : s ≠ 0 := by
-    intro hs0
-    rw [hs0] at hs
-    simp only [RectangleBorder, Set.mem_union, Complex.mem_reProdIm,
-      Set.mem_singleton_iff] at hs
-    rcases hs with ((hBottom | hLeft) | hTop) | hRight
-    · have : (0 : ℝ) = -R := by simpa [z, w] using hBottom.2
-      linarith
-    · have : (0 : ℝ) = a := by simpa [z, w] using hLeft.1
-      dsimp [a] at this
-      linarith
-    · have : (0 : ℝ) = R := by simpa [z, w] using hTop.2
-      linarith
-    · have : (0 : ℝ) = 1 / 2 := by simpa [z, w] using hRight.1
-      norm_num at this
-  have hsPole : s ≠ 1 - ρ := by
-    intro hsp
-    rw [hsp] at hs
-    simp only [RectangleBorder, Set.mem_union, Complex.mem_reProdIm,
-      Set.mem_singleton_iff] at hs
-    rcases hs with ((hBottom | hLeft) | hTop) | hRight
-    · have : -ρ.im = -R := by simpa [z, w] using hBottom.2
-      linarith
-    · have : 1 - ρ.re = a := by simpa [z, w] using hLeft.1
-      dsimp [a] at this
-      linarith
-    · have : -ρ.im = R := by simpa [z, w] using hTop.2
-      linarith
-    · have : 1 - ρ.re = 1 / 2 := by simpa [z, w] using hRight.1
-      linarith
-  exact (detectorContourNumerator_div_eq_integrand hρOne hZero hsZero hsPole).symm
+        detectorResidue ρ X Y :=
+  detector_finite_rectangle_kernel_of hY (by linarith) hβUpper hR hZero
+
+theorem vertical_contour_shift_of_rectangle (F : ℂ → ℂ) (a b : ℝ) (A : ℂ)
+    (hleft : Integrable (fun t : ℝ => F ((a : ℂ) + (t : ℂ) * I)))
+    (hright : Integrable (fun t : ℝ => F ((b : ℂ) + (t : ℂ) * I)))
+    (hhoriz : ∀ sgn : ℝ, |sgn| = 1 →
+      Tendsto (fun R : ℝ => ∫ u in a..b, F ((u : ℂ) + ((sgn * R : ℝ) : ℂ) * I)) atTop (𝓝 0))
+    (hrect : ∀ᶠ R : ℝ in atTop,
+      RectangleIntegral' F ((a : ℂ) - (R : ℂ) * I) ((b : ℂ) + (R : ℂ) * I) = A) :
+    (((1 / (2 * Real.pi) : ℝ) : ℂ) * ∫ t : ℝ, F ((b : ℂ) + (t : ℂ) * I)) =
+      A + (((1 / (2 * Real.pi) : ℝ) : ℂ) * ∫ t : ℝ, F ((a : ℂ) + (t : ℂ) * I)) := by
+  let Jl : ℂ := ∫ t : ℝ, F ((a : ℂ) + (t : ℂ) * I)
+  let Jr : ℂ := ∫ t : ℝ, F ((b : ℂ) + (t : ℂ) * I)
+  let c : ℂ := 1 / (2 * Real.pi * I)
+  have hl := intervalIntegral_tendsto_integral hleft tendsto_neg_atTop_atBot tendsto_id
+  have hr := intervalIntegral_tendsto_integral hright tendsto_neg_atTop_atBot tendsto_id
+  have hb := hhoriz (-1) (by norm_num)
+  have ht := hhoriz 1 (by norm_num)
+  have hlim : Tendsto (fun R : ℝ => RectangleIntegral' F ((a : ℂ) - (R : ℂ) * I)
+      ((b : ℂ) + (R : ℂ) * I)) atTop (𝓝 (c * (I * Jr - I * Jl))) := by
+    have h := (((hb.sub ht).add (hr.const_smul I)).sub (hl.const_smul I)).const_smul c
+    have h0 : c * ((0 - 0 + I * Jr) - I * Jl) = c * (I * Jr - I * Jl) := by ring
+    rw [← h0]
+    refine h.congr fun R => ?_
+    simp only [RectangleIntegral', RectangleIntegral, HIntegral, VIntegral, smul_eq_mul,
+      sub_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im, I_im, mul_one, sub_self, sub_zero,
+      add_re, add_zero, sub_im, mul_im, zero_sub, add_im, zero_add]
+    congr 2; congr 1; congr 1
+    · congr 1; ext u; congr 1; push_cast; ring
+    · congr 1; ext u; congr 1; push_cast; ring
+  have he := tendsto_nhds_unique hlim ((tendsto_congr' hrect).mpr tendsto_const_nhds)
+  change (((1 / (2 * Real.pi) : ℝ) : ℂ) * Jr) = A + (((1 / (2 * Real.pi) : ℝ) : ℂ) * Jl)
+  rw [← he]; dsimp [c]; push_cast; field_simp; ring
 
 
 end MathCollab.Density
