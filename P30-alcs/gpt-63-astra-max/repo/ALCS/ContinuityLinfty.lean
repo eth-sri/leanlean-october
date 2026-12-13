@@ -1,118 +1,192 @@
 module
 
-public import ALCS.ZeroClass
-
-@[expose] public section
+public import Mathlib.Analysis.RCLike.Basic
+public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
+import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 
 /-!
-# Continuity of the input response for `p = ∞` (Corollary 1.6)
+# Zero-class and continuity for abstract systems with `L^∞` inputs
 
-**Corollary 1.6** (`cor:p-infty-solution-continuous`). Let `X`, `U` be Banach spaces and
-`(𝕋, Φ)` an abstract linear control system with `p = ∞`. For all `u ∈ L^∞(ℝ₊; U)`,
-`t ↦ Φ_t u` is continuous on `ℝ₊`.
+Theorem 1.5 and Corollary 1.6 of F. Marbach, *Continuity of solutions to abstract
+linear control systems* (<https://hexagonmath.org/2610.00022>).
 
-This answers positively Problem 2.4 of [Weiss 1989]. The proof (§ 2.4 of the paper) only
-uses Theorem 1.5 (`ALCS.zero_class`), the composition property and the continuity of
-semigroup orbits (Proposition 1.2, `C0Semigroup.continuousOn_orbit`):
-
-* at `t₀ = 0`, `‖Φ_t u‖ ≤ κ(t) ‖u‖ → 0`;
-* at `t₀ > 0`, with `t₁ = t₀ - δ` and `u₁ = u (t₁ + ·)`, the composition property gives
-  `Φ_{t₁ + r} u = T_r (Φ_{t₁} u) + Φ_r u₁`, and `‖Φ_r u₁‖ ≤ κ(2δ) ‖u‖` for `r ≤ 2δ`.
-
-The main statement is `ALCS.continuousOn_Phi`.
+The key observation here is that if a unit-ball input `v` packs disjoint pulses `yᵢ`,
+then `2yᵢ - v` is also in the unit ball: it just reverses the sign off pulse `i`.
+This lets us use strong continuity on the **single state** `Φ a v`, without passing
+through an operator on `ℓ^∞` or invoking Phillips' lemma.
 -/
 
-open MeasureTheory Filter Topology
-open scoped ENNReal
-
-noncomputable section
+open MeasureTheory Filter Topology Set
 
 variable {𝕜 : Type*} [RCLike 𝕜]
-variable {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
-variable {U : Type*} [NormedAddCommGroup U] [NormedSpace 𝕜 U]
+  {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X] [CompleteSpace X]
+  {U} [NormedAddCommGroup U] [NormedSpace 𝕜 U]
 
-namespace ALCS
+local notation "atZero" => 𝓝[≥] 0
+local notation "μ" => Real.measureSpace.volume.restrict (Ici 0)
 
-/-- Consequence of Theorem 1.5: for `ε > 0` there is `η > 0` such that
-`‖Φ r v‖ < ε` for all `r ∈ [0, η)` and all inputs `v` with `‖v‖ ≤ ‖u‖`. -/
-theorem small_Phi [CompleteSpace X] [CompleteSpace U] (S : ALCS 𝕜 X U ∞)
-    (u : Lp U ∞ muPlus) (ε : ℝ) (hε : 0 < ε) :
-    ∃ η > 0, ∀ r, 0 ≤ r → r < η → ∀ v : Lp U ∞ muPlus, ‖v‖ ≤ ‖u‖ → ‖S.Φ r v‖ < ε := by
-  -- `κ(r) = ‖Φ r‖ < ε / (‖u‖ + 1)` for `r ∈ [0, η)`
-  have hz : Tendsto (fun t => ‖S.Φ t‖) (𝓝[≥] 0) (𝓝 0) := S.zero_class
-  obtain ⟨η, hη, hκ⟩ := Metric.tendsto_nhdsWithin_nhds.1 hz (ε / (‖u‖ + 1)) (by positivity)
-  refine ⟨η, hη, fun r hr hrη v hv => ?_⟩
-  have h1 := hκ (Set.mem_Ici.2 hr)
-    (by rw [Real.dist_eq, sub_zero, abs_of_nonneg hr]; exact hrη)
-  have h2 : ‖S.Φ r‖ < ε / (‖u‖ + 1) := by simpa using h1
-  have h3 : ‖S.Φ r‖ * (‖u‖ + 1) < ε := (lt_div_iff₀ (by positivity)).1 h2
-  -- `‖Φ r v‖ ≤ κ(r) ‖v‖`
-  calc ‖S.Φ r v‖ ≤ ‖S.Φ r‖ * ‖v‖ := ContinuousLinearMap.le_opNorm _ _
-    _ ≤ ‖S.Φ r‖ * (‖u‖ + 1) := mul_le_mul_of_nonneg_left (by linarith) (norm_nonneg _)
-    _ < ε := h3
+/-- Represent a measurable bounded function by an input of the same bound. -/
+lemma realize f c (hf : StronglyMeasurable f)
+    (h : ∀ᵐ s ∂μ, ‖f s‖ ≤ NNReal.toReal c) : ∃ u : Lp U ⊤ μ, ‖u‖ ≤ c ∧ u =ᵐ[μ] f := by
+  refine ⟨_, ?_, (memLp_top_of_bound hf.aestronglyMeasurable _ h).coeFn_toLp⟩
+  grw [Lp.norm_toLp, eLpNorm_le_of_ae_bound hf.aestronglyMeasurable h]
+  all_goals simp
 
-/-- **Corollary 1.6** (`cor:p-infty-solution-continuous`). Let `X`, `U` be real or complex
-Banach spaces and `S = (𝕋, Φ)` an abstract linear control system with `p = ∞`. For every
-input `u ∈ L^∞(ℝ₊; U)`, the map `t ↦ Φ t u` is continuous on `ℝ₊ = [0, ∞)`. -/
-theorem continuousOn_Phi [CompleteSpace X] [CompleteSpace U] (S : ALCS 𝕜 X U ∞)
-    (u : Lp U ∞ muPlus) :
-    ContinuousOn (fun t => S.Φ t u) (Set.Ici 0) := by
-  rw [Metric.continuousOn_iff]
-  intro t₀ ht₀ ε hε
-  rw [Set.mem_Ici] at ht₀
-  rcases ht₀.eq_or_lt with h0 | hpos
-  · -- continuity at `t₀ = 0`: `‖Φ t u‖ ≤ κ(t) ‖u‖ → 0`
-    subst h0
-    obtain ⟨η, hη, hsmall⟩ := S.small_Phi u ε hε
-    refine ⟨η, hη, fun t ht hdist => ?_⟩
-    rw [Set.mem_Ici] at ht
-    rw [Real.dist_eq, sub_zero, abs_of_nonneg ht] at hdist
-    show dist (S.Φ t u) (S.Φ 0 u) < ε
-    rw [S.Phi_zero, zero_apply, dist_zero_right]
-    exact hsmall t ht hdist u le_rfl
-  · -- continuity at `t₀ > 0`
-    -- `‖Φ r v‖ < ε / 4` for `r ∈ [0, η)` and `‖v‖ ≤ ‖u‖`
-    obtain ⟨η, hη, hsmall⟩ := S.small_Phi u (ε / 4) (by positivity)
-    -- `0 < δ < t₀` and `2 δ < η`
-    obtain ⟨δ, hδpos, hδt, hδη⟩ : ∃ δ : ℝ, 0 < δ ∧ δ ≤ t₀ / 2 ∧ δ ≤ η / 3 :=
-      ⟨min (t₀ / 2) (η / 3), lt_min (by linarith) (by linarith), min_le_left _ _,
-        min_le_right _ _⟩
-    -- `t₁ := t₀ - δ`, `u₁ := u (t₁ + ·)` and `y := Φ t₁ u`
-    have ht₁ : 0 ≤ t₀ - δ := by linarith
-    obtain ⟨u₁, hu₁, hcat⟩ := exists_shift (t₀ - δ) ht₁ u
-    obtain ⟨y, hy⟩ : ∃ y : X, y = S.Φ (t₀ - δ) u := ⟨_, rfl⟩
-    -- composition: `Φ (t₁ + r) u = T r y + Φ r u₁`
-    have hcomp : ∀ r, 0 ≤ r → S.Φ (t₀ - δ + r) u = S.T r y + S.Φ r u₁ := by
-      intro r hr
-      rw [hy]
-      exact S.composition (t₀ - δ) r ht₁ hr u u₁ u hcat
-    -- in particular `Φ t₀ u = T δ y + Φ δ u₁`
-    have e₀ : S.Φ t₀ u = S.T δ y + S.Φ δ u₁ := by
-      have h := hcomp δ hδpos.le
-      rwa [sub_add_cancel] at h
-    -- continuity of `s ↦ T s y` at `s = δ`
-    obtain ⟨δ', hδ', horbit⟩ := Metric.continuousOn_iff.1
-      (S.toC0Semigroup.continuousOn_orbit y) δ (Set.mem_Ici.2 hδpos.le) (ε / 2) (by positivity)
-    refine ⟨min δ δ', lt_min hδpos hδ', fun t _ hdist => ?_⟩
-    -- write `t = t₁ + r`, with `|r - δ| = |t - t₀|`
-    obtain ⟨r, rfl⟩ : ∃ r, t = t₀ - δ + r := ⟨t - (t₀ - δ), by ring⟩
-    rw [Real.dist_eq, show t₀ - δ + r - t₀ = r - δ by ring] at hdist
-    have hd1 : |r - δ| < δ := lt_of_lt_of_le hdist (min_le_left _ _)
-    have hd2 : |r - δ| < δ' := lt_of_lt_of_le hdist (min_le_right _ _)
-    obtain ⟨hr1, hr2⟩ := abs_lt.1 hd1
-    have hr : 0 ≤ r := by linarith
-    -- the three terms
-    have h1 : ‖S.T r y - S.T δ y‖ < ε / 2 := by
-      have h := horbit r (Set.mem_Ici.2 hr) (by rw [Real.dist_eq]; exact hd2)
-      rwa [dist_eq_norm] at h
-    have h2 : ‖S.Φ r u₁‖ < ε / 4 := hsmall r hr (by linarith) u₁ hu₁
-    have h3 : ‖S.Φ δ u₁‖ < ε / 4 := hsmall δ hδpos.le (by linarith) u₁ hu₁
-    -- conclusion
-    show dist (S.Φ (t₀ - δ + r) u) (S.Φ t₀ u) < ε
-    rw [dist_eq_norm, hcomp r hr, e₀]
-    have h4 := norm_three_terms_le (S.T r y) (S.Φ r u₁) (S.T δ y) (S.Φ δ u₁)
-    linarith
+/-- Transport an a.e. property as long as the translated time is nonnegative. -/
+abbrev shift a (h : (ae μ).Eventually P) :=
+  ae_restrict_of_ae (s := Ici 0) <|
+    (eventually_sub_right_iff volume a).mpr <|
+      (ae_restrict_iff' measurableSet_Ici).mp h
 
-end ALCS
+/-- Concatenate with the larger of the two bounds. For negative `a` this produces the tail of `v`. -/
+abbrev splice a (u v : Lp U ⊤ μ) :=
+    realize (fun s => if s < a then u s else v (s - a)) ‖(u, v)‖₊
+      (by apply StronglyMeasurable.ite <;> measurability) <| by
+  filter_upwards [ae_le_lpNorm_exponent_top u.prop,
+    shift a (ae_le_lpNorm_exponent_top v.prop)]
+  simp
+  grind [Lp.norm_def, lpNorm]
 
-end
+variable [CompleteSpace U] (T : ℝ → X →L[𝕜] X) (Φ : ℝ → Lp U ⊤ μ →L[𝕜] X)
+  (hT_zero : T 0 = ContinuousLinearMap.id 𝕜 X)
+  (hT_semigroup : ∀ t s, 0 ≤ t → 0 ≤ s → T (t + s) = T t ∘L T s)
+  (hT_cont : ∀ x, Tendsto (T · x) atZero (𝓝 x))
+  (hΦ_concat : ∀ {τ t}, 0 ≤ τ → 0 ≤ t → ∀ {u v w},
+    (↑w =ᵐ[μ] fun s => if s < τ then u s else v (s - τ)) →
+      Φ (τ + t) w = T t (Φ τ u) + Φ t v)
+
+include hT_zero hT_semigroup hT_cont hΦ_concat
+
+-- Keep the full system hypotheses: the first proof needs only strong continuity
+-- at zero and concatenation, not the semigroup law or completeness of X.
+set_option linter.unusedSectionVars false in
+/-- **Theorem 1.5.** Every abstract system with `L^∞` inputs is zero-class. -/
+public theorem PalomarALCS.zero_class : Tendsto (‖Φ ·‖) atZero (𝓝 0) :=
+    tendsto_zero_iff_norm_tendsto_zero.mp <| NormedAddGroup.tendsto_nhds_zero.mpr fun ε hε => by
+  have hε4 := div_pos hε zero_lt_four
+  -- Choose M within ε/4 of the infimum over positive times. Delaying any input
+  -- by b - s makes M an upper bound for the whole interval [0,b], including 0.
+  choose b hb using exists_mem_image.mp <| Real.lt_sInf_add_pos (nonempty_Ioi.image (‖Φ ·‖)) hε4
+  let M := ‖Φ b‖
+  have bound s v : s ∈ Icc 0 b ∧ ‖v‖ ≤ 1 → ‖Φ s v‖ ≤ M := by
+    choose w hw using splice (b - s) 0 v
+    intro h
+    specialize hΦ_concat (sub_nonneg.mpr h.1.2) h.1.1 hw.2
+    simp_all
+    grind [ContinuousLinearMap.unit_le_opNorm]
+  suffices M < ε from mem_of_superset (Icc_mem_nhdsGE hb.1) fun s _ =>
+    this.trans_le' (by grind [ContinuousLinearMap.opNorm_le_of_unit_norm])
+  by_contra
+  let a := b / 2
+  have ha := half_pos hb.1
+
+  -- For arbitrarily short durations tᵢ, pick controls with ‖xᵢ‖ > M - ε/4.
+  -- Then 3‖xᵢ‖ > 2M + ε/4, and this gap survives a short wait rᵢ on two copies.
+  choose t _ ht tlim using exists_seq_strictAnti_tendsto' (half_pos ha)
+  choose u hu using fun i => ContinuousLinearMap.exists_lt_apply_of_lt_opNorm _ <|
+    (sub_lt_iff_lt_add.mpr hb.2).trans_le <|
+      csInf_le ⟨0, by simp [lowerBounds]⟩ (mem_image_of_mem _ (ht i).1)
+  choose r hr using fun i =>
+    let x := Φ (t i) (u i)
+    Filter.Eventually.exists_gt <| (eventually_lt_nhds (ht i).1).and <|
+      eventually_nhdsWithin_iff.mp <|
+        ((hT_cont (x + x)).const_add x).norm.eventually_const_lt (u := M + M + ε / 4) <| by
+          rw [← three_nsmul, RCLike.norm_nsmul 𝕜]
+          grind
+
+  -- Delay and cut off to put pulse i in [a - rᵢ - tᵢ, a - rᵢ). Since rᵢ < tᵢ,
+  -- thinning so that every later tⱼ < rᵢ/2 makes the intervals disjoint.
+  choose w hw ew using fun i => splice (a - r i - t i) 0 (u i)
+  choose p hp ep using fun i => splice (a - r i) (w i) 0
+  choose k hk using hasAntitoneBasis_atTop.subbasis_with_rel
+    fun i => tlim.eventually_lt_const (half_pos (hr i).1)
+  let q := p ∘ k
+  let f s := ∑' i, q i s
+  have packed i : ∀ᵐ s ∂μ, q i s = 0 ∨ f s = q i s := by
+    have Z := Lp.coeFn_zero U ⊤ μ
+    filter_upwards [ae_all_iff.mpr ep, ae_all_iff.mpr ew, Z,
+      ae_all_iff.mpr fun i => shift (a - r i) Z]
+    simp [or_iff_not_imp_left]
+    intros
+    apply tsum_eq_single
+    intro _ hji
+    grind only [lt_or_gt_of_ne hji]
+  choose v hv using realize f 1 (by fun_prop) <| by
+    filter_upwards [ae_all_iff.mpr packed, ae_all_iff.mpr fun i => ae_le_lpNorm_exponent_top (q i).prop]
+    -- Either one pulse computes the sum, or all the summands vanish.
+    simp_all
+    grind [Lp.norm_def, lpNorm, tsum_zero]
+
+  -- Choose a pulse whose duration hardly moves the fixed state Φ a v.
+  choose n small using Filter.Eventually.exists <| (tlim.comp hk.1.tendsto_atTop).eventually <|
+    eventually_nhdsWithin_iff.mp <| hT_cont (Φ a v) (eventually_norm_sub_lt _ hε4)
+  let i := k n
+  let y := q n
+  -- Pointwise, y + y - v is either v or -v.
+  have reflected := bound a (y + y - v) <| by
+    constructor
+    · grind
+    refine (Lp.norm_le_norm_of_ae_le ?_).trans hv.1
+    filter_upwards [packed n, hv.2, Lp.coeFn_sub (y + y) v, Lp.coeFn_add y y]
+    simp +contextual [or_imp, y]
+  specialize ht i
+  specialize hr i
+  choose z hz using splice a v (u i)
+  -- The two splices defining y give Φ a y = T(rᵢ)xᵢ. Appending uᵢ to v
+  -- gives Φ (a + tᵢ) z = T(tᵢ)(Φ a v) + xᵢ.
+  have := hΦ_concat (by grind) ht.1.le (ew i)
+  have := hΦ_concat (by grind) hr.1.le (ep i)
+  specialize hΦ_concat ha.le ht.1.le hz.2
+  simp at hv hz
+  -- Add the appended and reflected outputs and subtract T(tᵢ)(Φ a v) - Φ a v.
+  -- This gives xᵢ + 2 T(rᵢ)xᵢ, now of norm at most M + M + ε/4, a contradiction.
+  specialize small ht.1.le
+  apply not_le.mpr (hr.2.2 hr.1.le)
+  convert norm_sub_le_of_le
+    (norm_add_le_of_le (bound (a + t i) z (by grind)) reflected)
+    small.le using 2
+  grind
+
+/-- **Corollary 1.6.** Every fixed bounded input gives a continuous state trajectory. -/
+public theorem PalomarALCS.continuousOn_Phi u : ContinuousOn (Φ · u) (Ici 0) :=
+    Metric.continuousOn_iff.mpr fun t ht ε hε => by
+  -- Joint smallness near (0,0). Banach–Steinhaus is needed only along a
+  -- sequence of times tending to zero, where pointwise boundedness is immediate.
+  choose _ hP _ hQ using eventually_prod_iff.mp <|
+    show ∀ᶠ p in atZero ×ˢ 𝓝 0, ‖T p.1 p.2‖ + ‖Φ p.1‖ * ‖u‖ < ε / 2 from
+      eventually_iff_seq_eventually.mpr fun p hp => by
+    choose C hC using banach_steinhaus
+      fun x => ⟨_, le_ciSup ((hT_cont x).comp hp.fst).norm.bddAbove_range⟩
+    grw [ContinuousLinearMap.le_opNorm, hC]
+    apply Tendsto.eventually_lt_const _ <| (hp.snd.norm.const_mul C).add
+      ((PalomarALCS.zero_class T Φ hT_zero hT_semigroup hT_cont hΦ_concat).comp hp.fst |>.mul_const _)
+    simpa using half_pos hε
+  choose d hd using nhdsGE_basis_Icc.eventually_iff.mp hP
+
+  -- Restart just before t, at a fixed time a. The same tail v is used at
+  -- both comparison times, even when the neighborhood includes time zero.
+  let a := 0 ⊔ (t - d / 2)
+  choose v hv using splice (-a) u u
+  replace hΦ_concat s h := @hΦ_concat a (s - a) le_sup_left h u v u <| by
+    filter_upwards [shift a hv.2]
+    grind
+  simp at hv hΦ_concat
+  choose η hη using mem_nhdsGE_iff_exists_Icc_subset.mp <|
+    tendsto_sub_nhds_zero_iff.mpr (hT_cont (Φ a u)) hQ.1
+
+  -- For a ≤ r ≤ s ≤ a + d and s - r ≤ η, the semigroup law writes the free
+  -- difference as T(r-a) applied to the increment of Φ a u over s-r.
+  -- Apply the joint estimate to that increment at both elapsed times to
+  -- get the bound ε/2 + ε/2.
+  have step r s hgap :=
+    have := @hη.2 (s - r) hgap
+    show r - a ∈ Icc 0 d → s - a ∈ Icc 0 d → dist (Φ s u) (Φ r u) < ε by
+      intros
+      grw [hΦ_concat r, hΦ_concat, dist_add_add_le, dist_eq_norm, dist_le_norm_add_norm,
+        ContinuousLinearMap.le_opNorm, ContinuousLinearMap.le_opNorm, hv.1]
+      all_goals grind [norm_nonneg]
+  exists d / 2 ⊓ η
+  clear hΦ_concat
+  grind [dist_comm, Real.dist_eq]
