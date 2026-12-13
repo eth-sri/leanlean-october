@@ -1,15 +1,16 @@
 module
 
-public import Mathlib
+public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
+public import Mathlib.Analysis.SpecialFunctions.Exp
+public import Mathlib.Data.Fintype.Powerset
 
 /-!
 # The multispecies coalescent model: shared definitions
 
 This module defines the objects that the main theorems talk about: rooted species trees with edge
 lengths, Kingman's coalescent on forests of gene lineages, the multispecies coalescent model, and
-the distributions of rooted and unrooted gene tree topologies that it induces. The block between
-the markers `BEGIN SHARED DEFINITIONS` and `END SHARED DEFINITIONS` is copied verbatim into
-`Challenge.lean` by `scripts/sync_challenge_defs.py`.
+the distributions of rooted and unrooted gene tree topologies that it induces. The shared definitions below are
+those of `Challenge.lean`, using shorthand for families of sets and their kernels.
 
 ## Conventions
 
@@ -41,30 +42,33 @@ namespace ADR11
 
 open Finset
 
+scoped notation "Family " L:arg => Finset (Finset L)
+scoped notation "Kernel " L:arg => Matrix (Family L) (Family L) ℝ
+
 section Kingman
 
 variable {L : Type*} [Fintype L] [DecidableEq L]
 
 /-- The roots of a forest `F`: its maximal clusters. -/
-def roots (F : Finset (Finset L)) : Finset (Finset L) :=
+def roots (F : Family L) : Family L :=
   F.filter fun A => ∀ B ∈ F, A ⊆ B → B = A
 
 /-- The generator of Kingman's coalescent on forests. From a forest `F` with `k` roots, each of
 the `k.choose 2` pairs of distinct roots `A, B` merges at rate `1`; the merge adds the cluster
 `A ∪ B` to `F`. -/
-noncomputable def kingmanGenerator : Matrix (Finset (Finset L)) (Finset (Finset L)) ℝ :=
+noncomputable def kingmanGenerator : Kernel L :=
   fun F G =>
     if G = F then -((#(roots F)).choose 2 : ℝ)
     else if ∃ A ∈ roots F, ∃ B ∈ roots F, A ≠ B ∧ G = insert (A ∪ B) F then 1 else 0
 
 /-- The transition probabilities of Kingman's coalescent on forests over a time `t`, in
 coalescent units: the matrix exponential `exp (t • Q)` of the generator. -/
-noncomputable def kingmanTransition (t : ℝ) : Matrix (Finset (Finset L)) (Finset (Finset L)) ℝ :=
+noncomputable def kingmanTransition (t : ℝ) : Kernel L :=
   NormedSpace.exp (t • kingmanGenerator)
 
 /-- The transition probabilities of Kingman's coalescent on forests over an infinite time: the
 entrywise limits of `kingmanTransition t` as `t → ∞`. -/
-noncomputable def kingmanAbsorption : Matrix (Finset (Finset L)) (Finset (Finset L)) ℝ :=
+noncomputable def kingmanAbsorption : Kernel L :=
   fun F G => Filter.limUnder Filter.atTop fun t : ℝ => kingmanTransition t F G
 
 end Kingman
@@ -75,18 +79,18 @@ variable {X : Type*} [Fintype X] [DecidableEq X] {L : Type*} [Fintype L] [Decida
 
 /-- The children of a cluster `A` in a family `H` of clusters: the maximal members of `H`
 strictly contained in `A`. -/
-def childClusters (H : Finset (Finset X)) (A : Finset X) : Finset (Finset X) :=
+def childClusters (H : Family X) (A : Finset X) : Family X :=
   H.filter fun B => B ⊂ A ∧ ∀ C ∈ H, B ⊂ C → ¬ C ⊂ A
 
 /-- The forest of singleton clusters `{l}` of the lineages `l` sampled from the taxa in `A` (at an
 internal cluster these singletons already belong to the forests of its children). -/
-def sampledForest (s : L → X) (A : Finset X) : Finset (Finset L) :=
+def sampledForest (s : L → X) (A : Finset X) : Family L :=
   (univ.filter fun l => s l ∈ A).image fun l => {l}
 
 /-- The population on the edge above the cluster `A`: Kingman's coalescent runs for the time
 `len A`, or, above the root `A = univ`, for an infinite time. -/
 noncomputable def populationKernel (len : Finset X → ℝ) (A : Finset X) :
-    Matrix (Finset (Finset L)) (Finset (Finset L)) ℝ :=
+    Kernel L :=
   if A = univ then kingmanAbsorption else kingmanTransition (len A)
 
 /-- The multispecies coalescent on the species tree with clusters `H` and edge lengths `len`,
@@ -94,9 +98,9 @@ with lineages sampled according to `s : L → X`: `forestDist H len s A G` is th
 the forest of gene lineages leaving the population above the cluster `A` (at its ancient end) is
 `G`. The forests leaving the populations of the children of `A` are independent; their union,
 together with the singletons of the lineages sampled at `A`, enters the population above `A`. -/
-noncomputable def forestDist (H : Finset (Finset X)) (len : Finset X → ℝ) (s : L → X)
-    (A : Finset X) (G : Finset (Finset L)) : ℝ :=
-  ∑ f : childClusters H A → Finset (Finset L),
+noncomputable def forestDist (H : Family X) (len : Finset X → ℝ) (s : L → X)
+    (A : Finset X) (G : Family L) : ℝ :=
+  ∑ f : childClusters H A → Family L,
     (∏ B : childClusters H A, forestDist H len s B (f B)) *
       populationKernel len A (univ.sup f ∪ sampledForest s A) G
 termination_by #A
@@ -108,7 +112,7 @@ lengths of pendant edges (above singletons) matter only when several lineages ar
 taxon. -/
 structure SpeciesTree (X : Type*) [Fintype X] [DecidableEq X] where
   /-- The clusters: the sets of taxa below the nodes of the tree. -/
-  clusters : Finset (Finset X)
+  clusters : Family X
   univ_mem : (univ : Finset X) ∈ clusters
   singleton_mem : ∀ x : X, {x} ∈ clusters
   nonempty_of_mem : ∀ A ∈ clusters, A.Nonempty
@@ -120,7 +124,7 @@ structure SpeciesTree (X : Type*) [Fintype X] [DecidableEq X] where
 
 /-- The unrooted tree of a rooted tree (or of a rooted forest) `G`: the sides of the splits
 induced by its non-root clusters. -/
-def unroot (G : Finset (Finset L)) : Finset (Finset L) :=
+def unroot (G : Family L) : Family L :=
   G.erase univ ∪ (G.erase univ).image compl
 
 namespace SpeciesTree
@@ -132,13 +136,13 @@ def IsBinary (σ : SpeciesTree X) : Prop :=
 
 /-- The distribution of rooted gene trees (topologies, given by their clusters) under the
 multispecies coalescent on `σ`, with lineages sampled according to `s : L → X`. -/
-noncomputable def rootedDist (σ : SpeciesTree X) (s : L → X) (G : Finset (Finset L)) : ℝ :=
+noncomputable def rootedDist (σ : SpeciesTree X) (s : L → X) (G : Family L) : ℝ :=
   forestDist σ.clusters σ.length s univ G
 
 /-- The distribution of unrooted gene tree topologies under the multispecies coalescent on `σ`,
 with lineages sampled according to `s`: the probability of an unrooted tree `T` is the sum of the
 probabilities of its rooted versions. -/
-noncomputable def unrootedDist (σ : SpeciesTree X) (s : L → X) (T : Finset (Finset L)) : ℝ :=
+noncomputable def unrootedDist (σ : SpeciesTree X) (s : L → X) (T : Family L) : ℝ :=
   ∑ G, if unroot G = T then σ.rootedDist s G else 0
 
 /-- The length of the edge of the unrooted species tree that induces the split `A | Aᶜ`: when the
