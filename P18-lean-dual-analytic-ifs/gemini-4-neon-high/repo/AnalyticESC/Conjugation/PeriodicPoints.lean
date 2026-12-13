@@ -1,515 +1,395 @@
 module
 
-public import AnalyticESC.Conjugation.ExactOverlaps
-public import AnalyticESC.Conjugation.Zeros
+public import AnalyticESC.Dual.Projection
 
 @[expose] public section
 
-/-!
-# Theorem 1.12 (a) along periodic points
-
-The paper's proof of Theorem 1.12 (a). Let `g` be analytic and injective on `[0,1]` with
-`g ∘ f_k = λ_k g + t_k` there for every letter `k`, so that `g ∘ f_w = λ_w g + t_w` for every
-finite word `w`.
-
-1. Differentiating gives `g'(f_k(x)) f_k'(x) = λ_k g'(x)`, so every `f_k` maps the zero set of
-   `g'` in `[0,1]` into itself. This set is closed and `π(i) = lim f_{i₁ ⋯ iₙ}(x)` for every
-   `x ∈ [0,1]`, so it contains the attractor once it is nonempty. A non-singleton attractor is
-   infinite, and the identity theorem would give `g' ≡ 0`, against injectivity. Hence `g' ≠ 0`
-   on `[0,1]`.
-2. At the fixed point `p` of `f_w`, `f_w'(p) = λ_w`, and differentiating twice with (2.7) gives
-   `g''(p)/g'(p) = H_{w^←}(p)/(1 - f_w'(p))`.
-3. For `i, j ∈ Σ` let `kₙ = i₁ ⋯ iₙ jₙ ⋯ j₁`. The fixed point `p_{kₙ}` lies in
-   `f_{i₁ ⋯ iₙ}([0,1])`, so `p_{kₙ} → π(i)`; `f_{kₙ}'(p_{kₙ}) → 0`; and
-   `H_{j₁ ⋯ jₙ iₙ ⋯ i₁}(p_{kₙ}) → H_j(π(i))` by `exists_dualProj_bounds`, used to prove Lemma 2.5, uniformly on
-   `cl B_ε` and holds for a finite and an infinite word with a common prefix, and the continuity
-   of `H_j`. As `g''/g'` is continuous at `π(i)`, `g''/g' = H_j` on the attractor for every `j`,
-   and the identity theorem gives `H_j = H_k` on `[0,1]`.
-
-The converse follows the paper as well: `H = H_{k^∞} = Ĥ_{f_k}` for every letter `k`, Lemma 5.1
-gives an invertible `g` with `g'' = H g'`, and the second part of Lemma 5.1 conjugates each `f_k`
-to `y ↦ f_k'(p_k) y + g(p_k)(1 - f_k'(p_k))`. `theorem_1_12` states Theorem 1.12 (a) and (b) for
-systems whose attractor is not a singleton.
--/
-
 namespace AnalyticESC
 
-open Set Metric Filter Topology
+open Set Metric Filter Topology MeasureTheory
+open Challenge (IsAnalyticCoord ConjSelfSimilar periodic)
 
-/-! ## Analytic maps on `[0,1]` -/
+private def singleIFS {ε : ℝ} {f : ℂ → ℂ} (hε : 0 < ε) (hf : InClass ε f) : IFS 1 ε :=
+  ⟨fun _ => f, hε, fun _ => hf⟩
 
-/-- A map analytic near `[0,1]` with infinitely many zeros in `[0,1]` vanishes on `[0,1]`. -/
-private theorem periodic_eqOn_zero_of_infinite {u : ℝ → ℝ} (hu : AnalyticOnNhd ℝ u I)
-    (hinf : (I ∩ u ⁻¹' {0}).Infinite) : EqOn u 0 I := by
-  obtain ⟨x₀, hx₀, hacc⟩ := hinf.exists_accPt_of_subset_isCompact isCompact_Icc inter_subset_left
-  exact hu.eqOn_zero_of_preconnected_of_frequently_eq_zero isPreconnected_Icc hx₀
-    ((accPt_iff_frequently_nhdsNE.1 hacc).mono fun z hz => hz.2)
+private theorem re_deriv_bounds {ε : ℝ} {f : ℂ → ℂ} (hε : 0 < ε) (hf : InClass ε f)
+    {x : ℝ} (hx : x ∈ I) : (deriv f x).re ≠ 0 ∧ |(deriv f x).re| < 1 :=
+  ⟨fun h => hf.deriv_ne_zero _ (subset_closure (ofReal_mem_nbhd hε hx))
+    (Complex.ext h (im_deriv_eq_zero (isOpen_nbhd _) hf.differentiableOn hf.im_eq_zero (ofReal_mem_nbhd (by linarith) hx))),
+   (Complex.abs_re_le_norm _).trans_lt (hf.norm_deriv_lt_one _ (subset_closure (ofReal_mem_nbhd hε hx)))⟩
 
-/-- Maps that agree on `[0,1]` and have derivatives at a point of `[0,1]` have the same
-derivative there. -/
-private theorem periodic_hasDerivAt_unique {u v : ℝ → ℝ} {a b x : ℝ} (hx : x ∈ I)
+private theorem hasDerivAt_unique_I {u v : ℝ → ℝ} {a b x : ℝ} (hx : x ∈ I)
     (hu : HasDerivAt u a x) (hv : HasDerivAt v b x) (huv : ∀ y ∈ I, u y = v y) : a = b :=
-  (uniqueDiffOn_Icc zero_lt_one x hx).eq_deriv _ hu.hasDerivWithinAt
-    (hv.hasDerivWithinAt.congr huv (huv x hx))
+  (uniqueDiffOn_Icc zero_lt_one x hx).eq_deriv _ hu.hasDerivWithinAt (hv.hasDerivWithinAt.congr huv (huv x hx))
 
-/-- At points of `[0,1]`, the derivative of a map of the class is real, nonzero and of modulus
-less than one. -/
-private theorem periodic_re_deriv_ne_zero_abs_lt_one {ε : ℝ} {f : ℂ → ℂ} (hε : 0 < ε)
-    (hf : InClass ε f) {x : ℝ} (hx : x ∈ I) :
-    (deriv f x).re ≠ 0 ∧ |(deriv f x).re| < 1 := by
-  have hcl : (x : ℂ) ∈ closure (nbhd ε) := subset_closure (ofReal_mem_nbhd hε hx)
-  have him : (deriv f x).im = 0 := im_deriv_eq_zero (isOpen_nbhd _) hf.differentiableOn
-    hf.im_eq_zero (ofReal_mem_nbhd (by linarith) hx)
-  exact ⟨fun h => hf.deriv_ne_zero _ hcl (Complex.ext h him),
-    (Complex.abs_re_le_norm _).trans_lt (hf.norm_deriv_lt_one _ hcl)⟩
+private theorem eq_of_deriv_zero_I {u : ℝ → ℝ} (hu : ∀ x ∈ I, HasDerivAt u 0 x)
+    {x y : ℝ} (hx : x ∈ I) (hy : y ∈ I) : u x = u y := by
+  have h := constant_of_derivWithin_zero (fun z hz => (hu z hz).differentiableAt.differentiableWithinAt)
+    fun z hz => (hu z (Ico_subset_Icc_self hz)).hasDerivWithinAt.derivWithin (uniqueDiffOn_Icc zero_lt_one z (Ico_subset_Icc_self hz))
+  rw [h x hx, h y hy]
+
+private theorem existsUnique_fixedPoint {ε : ℝ} {f : ℂ → ℂ} (hε : 0 < ε) (hf : InClass ε f) :
+    ∃! p : ℝ, p ∈ I ∧ f p = p := by
+  let Φ := singleIFS hε hf
+  have hc : ContinuousOn (fun t : ℝ => (f t).re - t) I :=
+    (Complex.continuous_re.comp_continuousOn (hf.differentiableOn.continuousOn.comp
+      Complex.continuous_ofReal.continuousOn fun _ hx => ofReal_mem_nbhd (by linarith) hx)).sub continuousOn_id
+  obtain ⟨p, hp, hFp⟩ : (0 : ℝ) ∈ (fun t : ℝ => (f t).re - t) '' I := intermediate_value_Icc' zero_le_one hc
+    ⟨by linarith [(hf.re_mem_I 1 (right_mem_Icc.2 zero_le_one)).2], by linarith [(hf.re_mem_I 0 (left_mem_Icc.2 zero_le_one)).1]⟩
+  have hfp : f p = p := by rw [show f p = ((f p).re : ℂ) from Φ.comp_ofReal [0] hp, sub_eq_zero.1 hFp]
+  refine ⟨p, ⟨hp, hfp⟩, fun q ⟨hq, hfq⟩ => ?_⟩
+  have h1 := Φ.abs_re_comp_sub_le [0] hq hp
+  change |(f q).re - (f p).re| ≤ Φ.cmax ^ 1 * |q - p| at h1
+  rw [pow_one, hfq, hfp, Complex.ofReal_re, Complex.ofReal_re] at h1
+  exact sub_eq_zero.1 (abs_eq_zero.1 (by nlinarith [abs_nonneg (q - p), Φ.cmax_lt_one]))
+
+private theorem periodic_const {N : ℕ} (k : Fin N) :
+    periodic one_pos (![k] ∘ Fin.rev) = fun _ => k :=
+  funext fun _ => by simp [Challenge.periodic, Matrix.cons_val_fin_one]
+
+private theorem getElem?_flatten_replicate_periodic {N m : ℕ} (hm : 0 < m) (v : Fin m → Fin N) :
+    ∀ n k, k < n * m → ((List.replicate n (List.ofFn v)).flatten)[k]? = some (periodic hm v k)
+  | 0, _, hk => by simp at hk
+  | n + 1, k, hk => by
+    rw [List.replicate_succ, List.flatten_cons]
+    by_cases hkm : k < m
+    · rw [List.getElem?_append_left (by simp [hkm]), List.getElem?_ofFn]; simp [hkm, Challenge.periodic, Nat.mod_eq_of_lt hkm]
+    · rw [List.getElem?_append_right (by simp; omega), List.length_ofFn,
+        getElem?_flatten_replicate_periodic hm v n (k - m) (by rw [Nat.add_mul, one_mul] at hk; omega)]
+      simp [Challenge.periodic, Nat.mod_eq_sub_mod (not_lt.1 hkm)]
+
+private theorem tendsto_dualProj_periodic {N : ℕ} {ε : ℝ} (Φ : IFS N ε) {m : ℕ} (hm : 0 < m)
+    (w : Fin m → Fin N) {z : ℂ} (hz : z ∈ closure (nbhd ε)) :
+    Tendsto (fun n => deriv (deriv ((Φ.comp (List.ofFn w))^[n])) z / deriv ((Φ.comp (List.ofFn w))^[n]) z)
+      atTop (𝓝 (Φ.dualProj (.inf (periodic hm (w ∘ Fin.rev))) z)) := by
+  obtain ⟨M, -, -, hM⟩ := Φ.exists_dualProj_bounds
+  have hrep : ∀ n, Φ.comp (List.replicate n (List.ofFn w)).flatten = (Φ.comp (List.ofFn w))^[n] := fun n => by
+    induction n with | zero => rfl | succ n ih => rw [List.replicate_succ, List.flatten_cons, Φ.comp_append, ih, Function.iterate_succ']
+  have hrev : List.ofFn (w ∘ Fin.rev) = (List.ofFn w).reverse :=
+    List.ext_getElem (by simp) fun _ _ _ => by simp only [List.getElem_ofFn, Function.comp_apply, List.getElem_reverse, List.length_ofFn]; congr 1; ext; simp [Fin.rev]; omega
+  refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ => norm_nonneg _) (fun n => ?_) (by
+    simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one Φ.cmax_nonneg Φ.cmax_lt_one).comp
+      (tendsto_atTop_atTop.2 fun b => ⟨b, fun n hn => le_mul_of_le_of_one_le hn hm⟩)).const_mul (2 * M)))
+  rw [← hrep n, ← Φ.dualProj_fin_reverse _ hz]
+  refine hM _ _ (n * m) (Word.le_commonPrefixLength_iff.2 fun k hk => ?_) z hz
+  rw [Word.get?, List.reverse_flatten, List.map_replicate, List.reverse_replicate, ← hrev,
+    getElem?_flatten_replicate_periodic hm (w ∘ Fin.rev) n k hk, Word.get?]
+  exact ⟨rfl, rfl⟩
+
+private theorem comp_deriv_ofReal {N : ℕ} {ε : ℝ} (Φ : IFS N ε) (w : List (Fin N)) {x : ℝ} (hx : x ∈ I) :
+    deriv (Φ.comp w) x = ((deriv (Φ.comp w) x).re : ℂ) ∧
+    deriv (deriv (Φ.comp w)) x = ((deriv (deriv (Φ.comp w)) x).re : ℂ) :=
+  ⟨Complex.ext rfl (by simp [Φ.im_deriv_comp_ofReal w (Φ.mem hx)]),
+   Complex.ext rfl (by simp [im_deriv_eq_zero (isOpen_nbhd ε) ((Φ.differentiableOn_comp w).deriv (isOpen_nbhd ε))
+     (fun _ hs => Φ.im_deriv_comp_ofReal w hs) (Φ.mem hx)])⟩
+
+private theorem koenigs_spec {ε : ℝ} {f : ℂ → ℂ} (hε : 0 < ε) (hf : InClass ε f)
+    {p : ℝ} (hp : p ∈ I) (hfp : f p = p) :
+    ∃ g : ℝ → ℝ, IsAnalyticCoord g ∧ (∀ x ∈ I, 0 < deriv g x) ∧ g p = 0 ∧
+      (∀ x ∈ I, g (f x).re = (deriv f p).re * g x) ∧
+      (∀ x ∈ I, deriv (deriv g) x = ((singleIFS hε hf).dualProj (.inf fun _ => 0) x).re * deriv g x) := by
+  let Φ := singleIFS hε hf
+  let h : ℝ → ℝ := fun t => (Φ.dualProj (.inf fun _ => 0) t).re
+  let U : Set ℝ := {t : ℝ | (t : ℂ) ∈ nbhd ε}
+  have hUo : IsOpen U := isOpen_setOf_ofReal_mem (isOpen_nbhd ε)
+  have hUord : OrdConnected U := ((convex_nbhd ε).linear_preimage Complex.ofRealCLM.toLinearMap).ordConnected
+  have hhc : ContinuousOn h U :=
+    Complex.continuous_re.comp_continuousOn ((Φ.differentiableOn_dualProj _).continuousOn.comp Complex.continuous_ofReal.continuousOn fun _ ht => ht)
+  have hintd : ∀ {F : ℝ → ℝ}, ContinuousOn F U → ∀ x ∈ U, HasDerivAt (fun y => ∫ t in p..y, F t) (F x) x := fun hF x hx =>
+    intervalIntegral.integral_hasDerivAt_right ((hF.mono (hUord.uIcc_subset (Φ.mem hp) hx)).intervalIntegrable)
+      (hF.stronglyMeasurableAtFilter hUo x hx) (hF.continuousAt (hUo.mem_nhds hx))
+  let ψ : ℝ → ℝ := fun x => ∫ t in p..x, h t
+  have hψd : ∀ x ∈ U, HasDerivAt ψ (h x) x := hintd hhc
+  let g : ℝ → ℝ := fun x => ∫ t in p..x, Real.exp (ψ t)
+  have hgd : ∀ x ∈ U, HasDerivAt g (Real.exp (ψ x)) x :=
+    hintd (Real.continuous_exp.comp_continuousOn fun x hx => (hψd x hx).continuousAt.continuousWithinAt)
+  have hga : AnalyticOnNhd ℝ g I := fun x hx => by
+    have hball : ball (x : ℂ) ε ⊆ nbhd ε := ball_subset_nbhd hx
+    have hbc : ∀ {s : ℝ}, s ∈ ball x ε → (s : ℂ) ∈ ball (x : ℂ) ε := fun hs => by
+      simpa [Metric.mem_ball, Complex.dist_eq, Real.dist_eq, ← Complex.ofReal_sub] using hs
+    have hconst : ∀ {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] {u : ℝ → E},
+        (∀ s ∈ ball x ε, HasDerivAt u 0 s) → ∀ t ∈ ball x ε, u t = u x := fun hu t ht =>
+      isOpen_ball.is_const_of_deriv_eq_zero (convex_ball x ε).isPreconnected
+        (fun s hs => (hu s hs).differentiableAt.differentiableWithinAt) (fun s hs => (hu s hs).deriv) ht (mem_ball_self hε)
+    obtain ⟨Ψ, hΨ⟩ := ((Φ.differentiableOn_dualProj (.inf fun _ => 0)).mono hball).isExactOn_ball
+    have hΨeq : ∀ t ∈ ball x ε, Ψ t - ψ t = Ψ x - ψ x := hconst (u := fun r : ℝ => Ψ r - ψ r) fun s hs => by
+      have hH : Φ.dualProj (.inf fun _ => 0) s = (h s : ℂ) := Complex.ext rfl (by simp [Φ.im_dualProj_ofReal _ (hball (hbc hs))])
+      simpa [hH] using (hΨ s (hbc hs)).comp_ofReal.fun_sub (Complex.ofRealCLM.hasFDerivAt.comp_hasDerivAt s (hψd s (hball (hbc hs))))
+    obtain ⟨G, hG⟩ := (DifferentiableOn.cexp fun z hz => (hΨ z hz).differentiableAt.differentiableWithinAt).isExactOn_ball
+    let c := Complex.exp (ψ x - Ψ x)
+    have hGan : AnalyticAt ℝ (fun t : ℝ => (c * G t).re - ((c * G x).re - g x)) x :=
+      ((Complex.reCLM.analyticAt _).comp ((analyticAt_const.mul
+        (DifferentiableOn.analyticAt (fun z hz => (hG z hz).differentiableAt.differentiableWithinAt)
+          (isOpen_ball.mem_nhds (mem_ball_self hε)))).restrictScalars.comp (Complex.ofRealCLM.analyticAt x))).sub analyticAt_const
+    refine hGan.congr (Filter.eventually_of_mem (ball_mem_nhds x hε) fun t ht => ?_)
+    have hGeq : (c * G t).re - g t = (c * G x).re - g x := hconst (u := fun r : ℝ => (c * G r).re - g r) (fun s hs => by
+      have hd := (hG s (hbc hs)).const_mul c
+      have he : c * Complex.exp (Ψ s) = (Real.exp (ψ s) : ℂ) := by
+        rw [← Complex.exp_add, show ψ x - Ψ x + Ψ s = (ψ s : ℂ) by linear_combination hΨeq s hs, Complex.ofReal_exp]
+      simpa [hd.deriv, he, ← Complex.ofReal_exp] using (hasDerivAt_re_ofReal hd.differentiableAt).fun_sub (hgd s (hball (hbc hs)))) t ht
+    linarith
+  have hf1 : ∀ y ∈ I, HasDerivAt (fun t : ℝ => (f t).re) (deriv f y).re y := fun y hy =>
+    hasDerivAt_re_ofReal (Φ.differentiableAt_f 0 (Φ.cl hy))
+  have hQ : ∀ x ∈ I, Real.exp (ψ (f x).re - ψ x) * (deriv f x).re = (deriv f p).re := fun x hx => by
+    have h := eq_of_deriv_zero_I (u := fun y => Real.exp (ψ (f y).re - ψ y) * (deriv f y).re) (fun y hy => by
+      have hf2 : HasDerivAt (fun t : ℝ => (deriv f t).re) (deriv (deriv f) y).re y :=
+        hasDerivAt_re_ofReal ((hf.differentiableOn.deriv (isOpen_nbhd _)).differentiableAt ((isOpen_nbhd _).mem_nhds (Φ.nbhd_subset_two (Φ.mem hy))))
+      have hψ1 : HasDerivAt (fun t : ℝ => ψ (f t).re) (h (f y).re * (deriv f y).re) y := HasDerivAt.comp y (hψd _ (Φ.mem (hf.re_mem_I y hy))) (hf1 y hy)
+      convert ((hψ1.fun_sub (hψd y (Φ.mem hy))).exp).fun_mul hf2 using 1
+      have hcoc : h y = (deriv (deriv f) y).re / (deriv f y).re + (deriv f y).re * h (f y).re := by
+        have hpre := Φ.dualProj_prepend [0] (.inf fun _ => 0) (Φ.cl hy)
+        rw [show (Word.inf fun _ => (0 : Fin 1)).prepend [0] = Word.inf fun _ => 0 by change Word.inf _ = Word.inf _; congr 1; funext n; simp] at hpre
+        obtain ⟨h1, h2⟩ : deriv f y = ((deriv f y).re : ℂ) ∧ deriv (deriv f) y = ((deriv (deriv f) y).re : ℂ) := by
+          simpa [Φ, singleIFS] using comp_deriv_ofReal Φ [0] hy
+        have h3 : Φ.dualProj (.inf fun _ => 0) (f y) = ((h (f y).re : ℝ) : ℂ) := by
+          rw [show f y = ((f y).re : ℂ) from Φ.comp_ofReal [0] hy]
+          exact Complex.ext rfl (by simp [Φ.im_dualProj_ofReal _ (Φ.mem (hf.re_mem_I y hy))])
+        have := congrArg Complex.re hpre
+        rw [show Φ.comp [0].reverse y = f y from rfl, h3, IFS.dualProj_singleton] at this
+        simp only [Φ, singleIFS, IFS.nonlin, List.reverse_singleton, IFS.comp_cons, IFS.comp_nil, Function.comp_id] at this
+        rw [h1, h2] at this; simpa [h, Φ, singleIFS] using this
+      have hne := (re_deriv_bounds hε hf hy).1
+      rw [hcoc]; field_simp; ring) hx hp
+    simpa [hfp] using h
+  have hconj : ∀ x ∈ I, g (f x).re = (deriv f p).re * g x := fun x hx => sub_eq_zero.1 <| by
+    have h := eq_of_deriv_zero_I (u := fun y => g (f y).re - (deriv f p).re * g y) (fun y hy => by
+      have hg1 : HasDerivAt (fun t : ℝ => g (f t).re) (Real.exp (ψ (f y).re) * (deriv f y).re) y := HasDerivAt.comp y (hgd _ (Φ.mem (hf.re_mem_I y hy))) (hf1 y hy)
+      convert hg1.fun_sub ((hgd y (Φ.mem hy)).const_mul (deriv f p).re) using 1
+      have hq := hQ y hy; rw [Real.exp_sub, div_mul_eq_mul_div, div_eq_iff (Real.exp_ne_zero _)] at hq
+      linear_combination -hq) hx hp
+    simpa [g, hfp] using h
+  refine ⟨g, ⟨hga, (strictMonoOn_of_deriv_pos (convex_Icc 0 1) hga.continuousOn fun x hx => by
+      rw [(hgd x (Φ.mem (interior_subset hx))).deriv]; exact Real.exp_pos _).injOn⟩,
+    fun x hx => by rw [(hgd x (Φ.mem hx)).deriv]; exact Real.exp_pos _,
+    intervalIntegral.integral_same, hconj, fun x hx => ?_⟩
+  have heq : deriv g =ᶠ[𝓝 x] fun t => Real.exp (ψ t) :=
+    Filter.eventually_of_mem (hUo.mem_nhds (Φ.mem hx)) fun _ ht => (hgd _ ht).deriv
+  rw [heq.deriv_eq, (hψd x (Φ.mem hx)).exp.deriv, (hgd x (Φ.mem hx)).deriv, mul_comm]
+
+private theorem exists_conj_of_ode {ε : ℝ} {f : ℂ → ℂ} (hε : 0 < ε) (hf : InClass ε f)
+    {p : ℝ} (hp : p ∈ I) (hfp : f p = p) {φ : ℝ → ℝ} (hφ : AnalyticOnNhd ℝ φ I)
+    (hode : ∀ x ∈ I, deriv (deriv φ) x = ((singleIFS hε hf).dualProj (.inf fun _ => 0) x).re * deriv φ x) :
+    ∃ lam t : ℝ, lam ≠ 0 ∧ |lam| < 1 ∧ ∀ x ∈ I, φ (f x).re = lam * φ x + t := by
+  obtain ⟨g, ⟨hga, -⟩, hgpos, hgp, hgconj, hgode⟩ := koenigs_spec hε hf hp hfp
+  set c := deriv φ p / deriv g p
+  have h1 : ∀ x ∈ I, deriv φ x = c * deriv g x := fun x hx =>
+    (div_eq_iff (hgpos x hx).ne').1 <| eq_of_deriv_zero_I (fun y hy => by
+      convert ((hφ y hy).deriv.differentiableAt.hasDerivAt.div
+        (hga y hy).deriv.differentiableAt.hasDerivAt (hgpos y hy).ne') using 1
+      rw [hode y hy, hgode y hy]; ring) hx hp
+  have h2 : ∀ x ∈ I, φ x = φ p + c * g x := fun x hx => by
+    have := eq_of_deriv_zero_I (fun y hy => by
+      convert (hφ y hy).differentiableAt.hasDerivAt.fun_sub ((hga y hy).differentiableAt.hasDerivAt.const_mul c) using 1
+      rw [h1 y hy, sub_self]) hx hp
+    rw [hgp, mul_zero, sub_zero] at this; linarith
+  obtain ⟨h0, hlt⟩ := re_deriv_bounds hε hf hp
+  exact ⟨(deriv f p).re, φ p * (1 - (deriv f p).re), h0, hlt, fun x hx => by rw [h2 _ (hf.re_mem_I x hx), h2 x hx, hgconj x hx]; ring⟩
 
 namespace IFS
 
 variable {N : ℕ} {ε : ℝ} (Φ : IFS N ε)
 
-/-! ## Compositions on `[0,1]` -/
+private theorem inClass_comp {w : List (Fin N)} (hw : w ≠ []) : InClass (ε / 4) (Φ.comp w) := by
+  have hsub : nbhd (2 * (ε / 4)) ⊆ nbhd ε := nbhd_mono (by linarith [Φ.ε_pos])
+  have hcl : closure (nbhd (ε / 4)) ⊆ closure (nbhd ε) := closure_mono (nbhd_mono (by linarith [Φ.ε_pos]))
+  exact InClass.of_deriv (by linarith [Φ.ε_pos]) ((Φ.differentiableOn_comp w).mono hsub)
+    (fun _ hx => Φ.im_comp_ofReal w (hsub hx)) (fun _ hx => Φ.re_comp_mem_I w hx)
+    (fun _ hz => Φ.deriv_comp_ne_zero w (hcl hz))
+    (fun _ hz => (Φ.norm_deriv_comp_le w (hcl hz)).trans_lt (pow_lt_one₀ Φ.cmax_nonneg Φ.cmax_lt_one (List.length_pos_iff.2 hw).ne'))
 
-/-- `f_{k w} = f_k ∘ f_w` on `[0,1]`, for the real maps. -/
-private theorem periodic_re_comp_cons (k : Fin N) (w : List (Fin N)) {x : ℝ} (hx : x ∈ I) :
-    (Φ.comp (k :: w) x).re = Φ.realMaps k (Φ.comp w x).re := by
-  show (Φ.f k (Φ.comp w x)).re = (Φ.f k ((Φ.comp w x).re : ℂ)).re
-  rw [← Φ.comp_ofReal w hx]
+private theorem singleIFS_dualProj_eq_periodic {m : ℕ} (hm : 0 < m) (w : Fin m → Fin N)
+    {ε' : ℝ} (hε' : 0 < ε') (hf : InClass ε' (Φ.comp (List.ofFn w))) :
+    ∀ x ∈ I, (singleIFS hε' hf).dualProj (.inf fun _ => 0) x =
+      Φ.dualProj (.inf (periodic hm (w ∘ Fin.rev))) x := fun x hx => by
+  have h1 := tendsto_dualProj_periodic (singleIFS hε' hf) one_pos ![0] (subset_closure (ofReal_mem_nbhd hε' hx))
+  rw [periodic_const, show (singleIFS hε' hf).comp (List.ofFn ![0]) = Φ.comp (List.ofFn w) by simp [singleIFS]] at h1
+  exact tendsto_nhds_unique h1 (tendsto_dualProj_periodic Φ hm w (Φ.cl hx))
 
-/-- `|f_w(x) - f_w(y)| ≤ c_max^{|w|} |x - y|` on `[0,1]`. -/
-private theorem periodic_abs_re_comp_sub_le (w : List (Fin N)) {x y : ℝ} (hx : x ∈ I)
-    (hy : y ∈ I) : |(Φ.comp w x).re - (Φ.comp w y).re| ≤ Φ.cmax ^ w.length * |x - y| := by
-  have h := Φ.norm_comp_sub_le w (ofReal_mem_nbhd Φ.ε_pos hx) (ofReal_mem_nbhd Φ.ε_pos hy)
-  rw [← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs] at h
-  rw [← Complex.sub_re]
-  exact (Complex.abs_re_le_norm _).trans h
+private theorem singleIFS_dualProj_const (k : Fin N) :
+    ∀ x ∈ I, (singleIFS Φ.ε_pos (Φ.inClass k)).dualProj (.inf fun _ => 0) x =
+      Φ.dualProj (.inf fun _ => k) x := fun x hx => by
+  simpa [periodic_const] using Φ.singleIFS_dualProj_eq_periodic one_pos ![k] Φ.ε_pos (by simpa using Φ.inClass k) x hx
 
-/-- `π(i) = lim f_{i₁ ⋯ i_{mₙ}}(zₙ)` for points `zₙ ∈ [0,1]` and lengths `mₙ → ∞`. -/
-theorem tendsto_re_comp_natProj (i : ℕ → Fin N) {m : ℕ → ℕ} (hm : Tendsto m atTop atTop)
-    {z : ℕ → ℝ} (hz : ∀ n, z n ∈ I) :
-    Tendsto (fun n => (Φ.comp (List.ofFn fun k : Fin (m n) => i k) (z n)).re) atTop
-      (𝓝 (Φ.natProj i)) := by
-  have h0 : (0 : ℝ) ∈ I := left_mem_Icc.2 zero_le_one
-  refine ((Φ.tendsto_natProj i).comp hm).congr_dist (squeeze_zero (fun n => dist_nonneg)
-    (fun n => ?_) ((tendsto_pow_atTop_nhds_zero_of_lt_one Φ.cmax_nonneg Φ.cmax_lt_one).comp hm))
-  have h := Φ.periodic_abs_re_comp_sub_le (List.ofFn fun k : Fin (m n) => i k) h0 (hz n)
-  rw [List.length_ofFn, Complex.ofReal_zero] at h
-  have h1 : |0 - z n| ≤ 1 := by
-    rw [zero_sub, abs_neg, abs_le]
-    constructor <;> linarith [(hz n).1, (hz n).2]
-  rw [Function.comp_apply, Function.comp_apply, Real.dist_eq]
-  calc _ ≤ Φ.cmax ^ m n * |0 - z n| := h
-    _ ≤ Φ.cmax ^ m n * 1 := mul_le_mul_of_nonneg_left h1 (pow_nonneg Φ.cmax_nonneg _)
-    _ = _ := mul_one _
+theorem theorem_1_12_similarity (i : Fin N) :
+    ∃ g, IsAnalyticCoord g ∧ (∀ x ∈ I, deriv g x ≠ 0) ∧
+      ∃ lam t : ℝ, lam ≠ 0 ∧ |lam| < 1 ∧ ∀ x ∈ I, g (Φ.f i x).re = lam * g x + t := by
+  obtain ⟨p, ⟨hp, hfp⟩, -⟩ := existsUnique_fixedPoint Φ.ε_pos (Φ.inClass i)
+  obtain ⟨g, hco, hd, -, hconj, -⟩ := koenigs_spec Φ.ε_pos (Φ.inClass i) hp hfp
+  obtain ⟨h0, h1⟩ := re_deriv_bounds Φ.ε_pos (Φ.inClass i) hp
+  exact ⟨g, hco, fun x hx => (hd x hx).ne', _, 0, h0, h1, fun x hx => by rw [add_zero]; exact hconj x hx⟩
 
-/-- `g ∘ f_w = λ_w g + t_w` on `[0,1]` for every finite word `w` if `g ∘ f_k = λ_k g + t_k` on
-`[0,1]` for every letter `k`. -/
-theorem exists_conj_comp {g : ℝ → ℝ} {lam t : Fin N → ℝ}
-    (hconj : ∀ k, ∀ x ∈ I, g (Φ.realMaps k x) = lam k * g x + t k) (w : List (Fin N)) :
-    ∃ a b : ℝ, ∀ x ∈ I, g (Φ.comp w x).re = a * g x + b := by
-  induction w with
-  | nil => exact ⟨1, 0, fun x _ => by simp⟩
-  | cons k w ih =>
-    obtain ⟨a, b, h⟩ := ih
-    refine ⟨lam k * a, lam k * b + t k, fun x hx => ?_⟩
-    rw [Φ.periodic_re_comp_cons k w hx, hconj k _ (Φ.re_comp_mem_I w hx), h x hx]
-    ring
-
-/-! ## The first step: `g'` has no zero -/
-
-/-- Theorem 1.12 (a), first step of the proof: if `g` is analytic and injective on `[0,1]`,
-`g ∘ f_k = λ_k g + t_k` on `[0,1]` for every `k`, and the attractor is not a singleton, then `g'`
-has no zero in `[0,1]`. -/
-theorem deriv_ne_zero_of_conj_of_nonsingleton (hN : 0 < N) (hnd : ¬ ∃ x, Φ.attractor = {x})
-    {g : ℝ → ℝ} (hg : IsAnalyticCoord g) {lam t : Fin N → ℝ}
-    (hconj : ∀ k, ∀ x ∈ I, g (Φ.realMaps k x) = lam k * g x + t k) :
-    ∀ x ∈ I, deriv g x ≠ 0 := by
-  obtain ⟨hga, hinj⟩ := hg
-  intro z hz hgz
-  set Z := I ∩ deriv g ⁻¹' {0} with hZ
-  have hZc : IsClosed Z := ContinuousOn.preimage_isClosed_of_isClosed
-    (fun x hx => (hga x hx).deriv.continuousAt.continuousWithinAt) isClosed_Icc isClosed_singleton
-  -- `g'(f_k(x)) f_k'(x) = λ_k g'(x)` and `f_k' ≠ 0`, so every `f_k` maps `Z` into itself
-  have hinv : ∀ k, MapsTo (Φ.realMaps k) Z Z := by
-    rintro k x ⟨hx, hx0⟩
-    have hFx : Φ.realMaps k x ∈ I := (Φ.inClass k).re_mem_I x hx
-    have hd : HasDerivAt (Φ.realMaps k) (deriv (Φ.f k) x).re x :=
-      hasDerivAt_re_ofReal (Φ.differentiableAt_f k (subset_closure (ofReal_mem_nbhd Φ.ε_pos hx)))
-    have hid := periodic_hasDerivAt_unique hx ((hga _ hFx).differentiableAt.hasDerivAt.comp x hd)
-      (((hga x hx).differentiableAt.hasDerivAt.const_mul (lam k)).add_const (t k)) (hconj k)
-    refine ⟨hFx, ?_⟩
-    simp only [mem_preimage, mem_singleton_iff] at hx0 ⊢
-    rw [hx0, mul_zero] at hid
-    exact (mul_eq_zero.1 hid).resolve_right
-      (periodic_re_deriv_ne_zero_abs_lt_one Φ.ε_pos (Φ.inClass k) hx).1
-  -- hence so does every composition `f_w`
-  have hinvw : ∀ w : List (Fin N), MapsTo (fun x : ℝ => (Φ.comp w x).re) Z Z := by
-    intro w
-    induction w with
-    | nil => intro x hx; simpa using hx
-    | cons k w ih =>
-      intro x hx
-      show (Φ.comp (k :: w) x).re ∈ Z
-      rw [Φ.periodic_re_comp_cons k w hx.1]
-      exact hinv k (ih hx)
-  -- `Z` is closed and contains `z`, so it contains `π(i) = lim f_{i₁ ⋯ iₙ}(z)` for every `i`
-  have hΛ : Φ.attractor ⊆ Z := by
-    rintro _ ⟨i, rfl⟩
-    exact hZc.mem_of_tendsto (Φ.tendsto_re_comp_natProj i tendsto_id fun _ => hz)
-      (Eventually.of_forall fun n => hinvw _ ⟨hz, hgz⟩)
-  -- the attractor is infinite, so `g' ≡ 0` on `[0,1]` and `g` is constant there
-  have hzero := periodic_eqOn_zero_of_infinite (fun x hx => (hga x hx).deriv)
-    ((Φ.attractor_infinite hN hnd).mono hΛ)
-  have hconst : ∀ x ∈ I, g x = g 0 := by
-    apply constant_of_derivWithin_zero
-      (fun x hx => (hga x hx).differentiableAt.differentiableWithinAt)
-    intro x hx
-    have hxI : x ∈ I := Ico_subset_Icc_self hx
-    rw [(hga x hxI).differentiableAt.derivWithin (uniqueDiffOn_Icc zero_lt_one x hxI)]
-    exact hzero hxI
-  exact one_ne_zero (hinj (right_mem_Icc.2 zero_le_one) (left_mem_Icc.2 zero_le_one)
-    (hconst 1 (right_mem_Icc.2 zero_le_one)))
-
-/-! ## The second step: periodic points -/
-
-/-- Theorem 1.12 (a), second step of the proof: if `g ∘ f_w = λ g + t` on `[0,1]` for a nonempty
-word `w` and `g'` does not vanish at the fixed point `p` of `f_w`, then `f_w'(p) = λ` and
-`g''(p)/g'(p) = H_{w^←}(p)/(1 - f_w'(p))`. -/
-theorem deriv_deriv_div_deriv_eq_of_fixedPoint {g : ℝ → ℝ} (hg : AnalyticOnNhd ℝ g I)
-    {w : List (Fin N)} (hw : w ≠ []) {a b : ℝ}
-    (hconj : ∀ x ∈ I, g (Φ.comp w x).re = a * g x + b) {p : ℝ} (hp : p ∈ I)
-    (hfp : Φ.comp w p = p) (hgp : deriv g p ≠ 0) :
-    (deriv (Φ.comp w) p).re = a ∧
-      ((deriv (deriv g) p / deriv g p : ℝ) : ℂ) =
-        Φ.dualProj (.fin w.reverse) p / (1 - deriv (Φ.comp w) p) := by
-  have hmem : ∀ {x : ℝ}, x ∈ I → (x : ℂ) ∈ nbhd ε := fun hx => ofReal_mem_nbhd Φ.ε_pos hx
-  obtain ⟨U, hUo, hU, hd⟩ := Φ.exists_differentiableOn_comp w
-  have hUx : ∀ {x : ℝ}, x ∈ I → (x : ℂ) ∈ U := fun hx => hU (subset_closure (hmem hx))
-  -- the real maps `F = Re f_w`, `F₁ = Re f_w'` and `F₂ = Re f_w''`
-  set F : ℝ → ℝ := fun y => (Φ.comp w y).re with hF
-  set F₁ : ℝ → ℝ := fun y => (deriv (Φ.comp w) y).re with hF₁
-  set F₂ : ℝ → ℝ := fun y => (deriv (deriv (Φ.comp w)) y).re with hF₂
-  have hFd : ∀ x ∈ I, HasDerivAt F (F₁ x) x := fun x hx =>
-    hasDerivAt_re_ofReal ((hd _ (hUx hx)).differentiableAt (hUo.mem_nhds (hUx hx)))
-  have hF₁d : ∀ x ∈ I, HasDerivAt F₁ (F₂ x) x := fun x hx =>
-    hasDerivAt_re_ofReal (((hd.deriv hUo) _ (hUx hx)).differentiableAt (hUo.mem_nhds (hUx hx)))
-  have hFI : ∀ x ∈ I, F x ∈ I := fun x hx => Φ.re_comp_mem_I w hx
-  have hgd : ∀ y ∈ I, HasDerivAt g (deriv g y) y := fun y hy =>
-    (hg y hy).differentiableAt.hasDerivAt
-  have hg₁d : ∀ y ∈ I, HasDerivAt (deriv g) (deriv (deriv g) y) y := fun y hy =>
-    (hg y hy).deriv.differentiableAt.hasDerivAt
-  -- `g'(f_w(x)) f_w'(x) = λ g'(x)` on `[0,1]`
-  have hA : ∀ x ∈ I, deriv g (F x) * F₁ x = a * deriv g x := fun x hx =>
-    periodic_hasDerivAt_unique hx ((hgd _ (hFI x hx)).comp x (hFd x hx))
-      (((hgd x hx).const_mul a).add_const b) hconj
-  -- `g''(f_w(p)) f_w'(p)² + g'(f_w(p)) f_w''(p) = λ g''(p)`
-  have hB : deriv (deriv g) (F p) * F₁ p * F₁ p + deriv g (F p) * F₂ p =
-      a * deriv (deriv g) p :=
-    periodic_hasDerivAt_unique hp (((hg₁d _ (hFI p hp)).comp p (hFd p hp)).mul (hF₁d p hp))
-      ((hg₁d p hp).const_mul a) hA
-  have hFp : F p = p := by
-    show (Φ.comp w p).re = p
-    rw [hfp, Complex.ofReal_re]
-  -- `f_w'(p) = λ`, as `g'(p) ≠ 0`
-  have hF₁p : F₁ p = a := by
-    have h := hA p hp
-    rw [hFp] at h
-    exact mul_left_cancel₀ hgp (by rw [h, mul_comm])
-  refine ⟨hF₁p, ?_⟩
-  -- `f_w'(p)` and `f_w''(p)` are real, with `0 < |f_w'(p)| < 1`
-  have hcl : (p : ℂ) ∈ closure (nbhd ε) := subset_closure (hmem hp)
-  have h₁ : deriv (Φ.comp w) p = (F₁ p : ℂ) :=
-    Complex.ext (by simp [hF₁]) (by simp [hF₁, Φ.im_deriv_comp_ofReal w (hmem hp)])
-  have h₂ : deriv (deriv (Φ.comp w)) p = (F₂ p : ℂ) := by
-    have him : (deriv (deriv (Φ.comp w)) p).im = 0 :=
-      im_deriv_eq_zero (isOpen_nbhd ε) ((Φ.differentiableOn_comp w).deriv (isOpen_nbhd ε))
-        (fun s hs => Φ.im_deriv_comp_ofReal w hs) (hmem hp)
-    exact Complex.ext (by simp [hF₂]) (by simp [hF₂, him])
-  have hne : F₁ p ≠ 0 := fun h0 =>
-    Φ.deriv_comp_ne_zero w hcl (by rw [h₁, h0, Complex.ofReal_zero])
-  have hlt : |F₁ p| < 1 :=
-    calc |F₁ p| ≤ ‖deriv (Φ.comp w) p‖ := Complex.abs_re_le_norm _
-      _ ≤ Φ.cmax ^ w.length := Φ.norm_deriv_comp_le w hcl
-      _ < 1 := pow_lt_one₀ Φ.cmax_nonneg Φ.cmax_lt_one (List.length_pos_iff.2 hw).ne'
-  have hne' : 1 - F₁ p ≠ 0 := fun h0 => by
-    rw [sub_eq_zero] at h0
-    rw [← h0, abs_one] at hlt
-    exact lt_irrefl _ hlt
-  -- (2.7): `H_{w^←}(p) = f_w''(p)/f_w'(p)`
-  rw [Φ.dualProj_fin_reverse w hcl, h₁, h₂,
-    show (F₂ p : ℂ) / (F₁ p : ℂ) / (1 - (F₁ p : ℂ)) = ((F₂ p / F₁ p / (1 - F₁ p) : ℝ) : ℂ) by
-      push_cast; ring]
-  congr 1
-  rw [hFp, ← hF₁p] at hB
-  rw [div_div, div_eq_div_iff hgp (mul_ne_zero hne hne')]
-  linear_combination -hB
-
-/-! ## The third step: the limit along periodic points -/
-
-/-- Theorem 1.12 (a), third step of the proof: if `Φ` is conjugated to a self-similar IFS and its
-attractor is not a singleton, then all dual natural projections agree on `[0,1]`. -/
-theorem dualProj_eq_of_conjSelfSimilar (hnd : ¬ ∃ x, Φ.attractor = {x})
-    (h : ConjSelfSimilar Φ.realMaps) :
+private theorem dualProj_eq_of_no_common_fixed (hnd : ¬ ∃ p ∈ I, ∀ k, Φ.f k p = p)
+    (h : ConjSelfSimilar Φ.realMap) :
     ∀ i j : ℕ → Fin N, ∀ x ∈ I, Φ.dualProj (.inf i) x = Φ.dualProj (.inf j) x := by
   intro i₀ j₀
-  have hN : 0 < N := (i₀ 0).pos
-  have hε := Φ.ε_pos
-  obtain ⟨g, hg, lam, t, hconj⟩ := h
-  have hconj' : ∀ k, ∀ x ∈ I, g (Φ.realMaps k x) = lam k * g x + t k := fun k => (hconj k).2.2
-  -- the first step
-  have hg' := Φ.deriv_ne_zero_of_conj_of_nonsingleton hN hnd hg hconj'
+  have hN : 0 < N := (i₀ 0).pos; have hε := Φ.ε_pos
+  obtain ⟨g, ⟨hga, hinj⟩, lam, t, hconj⟩ := h
+  have hconj' : ∀ k, ∀ x ∈ I, g (Φ.realMap k x) = lam k * g x + t k := fun k => (hconj k).2.2
+  have hg' : ∀ x ∈ I, deriv g x ≠ 0 := fun z hz hgz => by
+    set Z := I ∩ deriv g ⁻¹' {0}
+    have hinv : ∀ k, MapsTo (Φ.realMap k) Z Z := fun k x ⟨hx, hx0⟩ => by
+      have hFx := (Φ.inClass k).re_mem_I x hx
+      have hid := hasDerivAt_unique_I hx ((hga _ hFx).differentiableAt.hasDerivAt.comp x
+        (hasDerivAt_re_ofReal (Φ.differentiableAt_f k (Φ.cl hx))))
+        (((hga x hx).differentiableAt.hasDerivAt.const_mul (lam k)).add_const (t k)) (hconj' k)
+      exact ⟨hFx, (mul_eq_zero.1 (by rw [mem_singleton_iff.1 hx0, mul_zero] at hid; exact hid)).resolve_right (re_deriv_bounds hε (Φ.inClass k) hx).1⟩
+    let k₀ : Fin N := ⟨0, hN⟩
+    obtain ⟨p, ⟨hp, hfp⟩, -⟩ := existsUnique_fixedPoint hε (Φ.inClass k₀)
+    obtain ⟨y, hyZ, hyp⟩ : ∃ y ∈ Z, y ≠ p := by
+      by_cases hzp : z = p
+      · obtain ⟨k, hk⟩ := not_forall.1 fun h => hnd ⟨p, hp, h⟩
+        exact ⟨Φ.realMap k p, hinv k ⟨hp, hzp ▸ hgz⟩, fun h => hk (by rw [show Φ.f k p = ((Φ.f k p).re : ℂ) from Φ.comp_ofReal [k] hp]; exact congrArg ((↑) : ℝ → ℂ) h)⟩
+      · exact ⟨z, ⟨hz, hgz⟩, hzp⟩
+    let a : ℕ → ℝ := fun n => (Φ.realMap k₀)^[n] y
+    have ha : ∀ n, a n ∈ Z ∧ a n ≠ p := fun n => by
+      induction n with
+      | zero => exact ⟨hyZ, hyp⟩
+      | succ n ih =>
+        refine ⟨by simpa [a, Function.iterate_succ_apply'] using hinv k₀ ih.1, fun h => ih.2
+          (Φ.injOn_re_comp [k₀] ih.1.1 hp (by simpa [a, Function.iterate_succ_apply', realMap, hfp] using h))⟩
+    have hlt : ∀ n, |a (n + 1) - p| < |a n - p| := fun n => by
+      have h := Φ.abs_re_comp_sub_le [k₀] (ha n).1.1 hp
+      simp only [comp_cons, comp_nil, Function.comp_id, hfp, Complex.ofReal_re, List.length_singleton, pow_one] at h
+      show |(Φ.realMap k₀)^[n + 1] y - p| < _; rw [Function.iterate_succ_apply']
+      exact h.trans_lt (by nlinarith [abs_pos.2 (sub_ne_zero.2 (ha n).2), Φ.cmax_lt_one])
+    have hZinf : Z.Infinite := Set.infinite_of_injective_forall_mem
+      (fun _ _ h => (strictAnti_nat_of_succ_lt (f := fun n => |a n - p|) hlt).injective (congrArg (fun q => |q - p|) h)) (fun n => (ha n).1)
+    obtain ⟨x₀, hx₀, hacc⟩ := hZinf.exists_accPt_of_subset_isCompact isCompact_Icc inter_subset_left
+    have hzero : EqOn (deriv g) 0 I := AnalyticOnNhd.eqOn_zero_of_preconnected_of_frequently_eq_zero
+      (fun x hx => (hga x hx).deriv) isPreconnected_Icc hx₀ ((accPt_iff_frequently_nhdsNE.1 hacc).mono fun _ hz => hz.2)
+    exact one_ne_zero (hinj (right_mem_Icc.2 zero_le_one) (left_mem_Icc.2 zero_le_one)
+      (eq_of_deriv_zero_I (fun x hx => by simpa [hzero hx] using (hga x hx).differentiableAt.hasDerivAt)
+        (right_mem_Icc.2 zero_le_one) (left_mem_Icc.2 zero_le_one)))
+  have hconj_w : ∀ w : List (Fin N), ∃ a b : ℝ, ∀ x ∈ I, g (Φ.comp w x).re = a * g x + b := fun w => by
+    induction w with
+    | nil => exact ⟨1, 0, fun _ _ => by simp⟩
+    | cons k w ih =>
+      obtain ⟨a, b, hab⟩ := ih
+      exact ⟨lam k * a, lam k * b + t k, fun x hx => by
+        rw [show (Φ.comp (k :: w) x).re = Φ.realMap k (Φ.comp w x).re by show (Φ.f k (Φ.comp w x)).re = (Φ.f k (Φ.comp w x).re).re; rw [← Φ.comp_ofReal w hx],
+          hconj' k _ (Φ.re_comp_mem_I w hx), hab x hx]; ring⟩
+  have hstep : ∀ (w : List (Fin N)) {x : ℝ}, x ∈ I →
+      ((deriv (deriv g) x / deriv g x : ℝ) : ℂ) - Φ.dualProj (.fin w.reverse) x =
+        ((deriv (deriv g) (Φ.comp w x).re / deriv g (Φ.comp w x).re : ℝ) : ℂ) * deriv (Φ.comp w) x := fun w {x} hx => by
+    obtain ⟨a, b, hab⟩ := hconj_w w
+    have hFd : ∀ y ∈ I, HasDerivAt (fun t : ℝ => (Φ.comp w t).re) (deriv (Φ.comp w) y).re y := fun y hy =>
+      hasDerivAt_re_ofReal (Φ.differentiableAt_comp w (Φ.cl hy))
+    have hF₁d : HasDerivAt (fun t : ℝ => (deriv (Φ.comp w) t).re) (deriv (deriv (Φ.comp w)) x).re x :=
+      hasDerivAt_re_ofReal (((Φ.differentiableOn_comp w).deriv (isOpen_nbhd ε)).differentiableAt ((isOpen_nbhd ε).mem_nhds (Φ.mem hx)))
+    have hA : ∀ y ∈ I, deriv g (Φ.comp w y).re * (deriv (Φ.comp w) y).re = a * deriv g y := fun y hy =>
+      hasDerivAt_unique_I hy ((hga _ (Φ.re_comp_mem_I w hy)).differentiableAt.hasDerivAt.comp y (hFd y hy))
+        (((hga y hy).differentiableAt.hasDerivAt.const_mul a).add_const b) hab
+    have hB : deriv (deriv g) (Φ.comp w x).re * (deriv (Φ.comp w) x).re * (deriv (Φ.comp w) x).re +
+        deriv g (Φ.comp w x).re * (deriv (deriv (Φ.comp w)) x).re = a * deriv (deriv g) x :=
+      hasDerivAt_unique_I hx
+        (((HasDerivAt.comp x (hga _ (Φ.re_comp_mem_I w hx)).deriv.differentiableAt.hasDerivAt (hFd x hx))).fun_mul hF₁d)
+        ((hga x hx).deriv.differentiableAt.hasDerivAt.const_mul a) hA
+    obtain ⟨h₁, h₂⟩ := comp_deriv_ofReal Φ w hx
+    have hne : (deriv (Φ.comp w) x).re ≠ 0 := fun h0 => Φ.deriv_comp_ne_zero w (Φ.cl hx) (by rw [h₁, h0, Complex.ofReal_zero])
+    have hgx := hg' x hx; have hgFx := hg' _ (Φ.re_comp_mem_I w hx)
+    rw [Φ.dualProj_fin_reverse w (Φ.cl hx), h₁, h₂]
+    exact_mod_cast (by
+      field_simp; linear_combination (hA x hx) * deriv (deriv g) x - hB * deriv g x :
+      deriv (deriv g) x / deriv g x - (deriv (deriv (Φ.comp w)) x).re / (deriv (Φ.comp w) x).re =
+        deriv (deriv g) (Φ.comp w x).re / deriv g (Φ.comp w x).re * (deriv (Φ.comp w) x).re)
   obtain ⟨M, -, -, hM⟩ := Φ.exists_dualProj_bounds
-  have hc : Tendsto (fun n : ℕ => Φ.cmax ^ (n + 1)) atTop (𝓝 0) :=
-    (tendsto_pow_atTop_nhds_zero_of_lt_one Φ.cmax_nonneg Φ.cmax_lt_one).comp
-      (tendsto_add_atTop_nat 1)
-  -- `g''/g' = H_j` at `π(i)`
-  have key : ∀ i j : ℕ → Fin N,
-      ((deriv (deriv g) (Φ.natProj i) / deriv g (Φ.natProj i) : ℝ) : ℂ) =
-        Φ.dualProj (.inf j) (Φ.natProj i) := by
-    intro i j
-    have hπ : Φ.natProj i ∈ I := Φ.attractor_subset_I ⟨i, rfl⟩
-    -- the words `kₙ = i₁ ⋯ i_{n+1} j_{n+1} ⋯ j₁`
-    set u : ℕ → List (Fin N) := fun n => List.ofFn fun m : Fin (n + 1) => i m with hu
-    set v : ℕ → List (Fin N) := fun n => List.ofFn fun m : Fin (n + 1) => j m with hv
-    set k : ℕ → List (Fin N) := fun n => u n ++ (v n).reverse with hk
-    have hkne : ∀ n, k n ≠ [] := fun n => by simp [hk, hu]
-    -- the fixed points `pₙ` of `f_{kₙ}`
-    have hfix : ∀ n, ∃ p, p ∈ I ∧ Φ.comp (k n) p = p := fun n => by
-      obtain ⟨ε', hε', hf⟩ := Φ.exists_inClass_comp (hkne n)
-      exact (existsUnique_fixedPoint hε' hf).exists
-    choose p hp hfp using hfix
-    have hpcl : ∀ n, (p n : ℂ) ∈ closure (nbhd ε) := fun n =>
-      subset_closure (ofReal_mem_nbhd hε (hp n))
-    -- the second step at `pₙ`
-    have hid : ∀ n, ((deriv (deriv g) (p n) / deriv g (p n) : ℝ) : ℂ) =
-        Φ.dualProj (.fin (k n).reverse) (p n) / (1 - deriv (Φ.comp (k n)) (p n)) := fun n => by
-      obtain ⟨a, b, hab⟩ := Φ.exists_conj_comp hconj' (k n)
-      exact (Φ.deriv_deriv_div_deriv_eq_of_fixedPoint hg.1 (hkne n) hab (hp n) (hfp n)
-        (hg' _ (hp n))).2
-    -- `pₙ = f_{i₁ ⋯ i_{n+1}}(f_{j_{n+1} ⋯ j₁}(pₙ)) → π(i)`
-    have hplim : Tendsto p atTop (𝓝 (Φ.natProj i)) := by
-      refine (Φ.tendsto_re_comp_natProj i (tendsto_add_atTop_nat 1)
-        (z := fun n => (Φ.comp (v n).reverse (p n)).re)
-        fun n => Φ.re_comp_mem_I _ (hp n)).congr fun n => ?_
-      show (Φ.comp (u n) ((Φ.comp (v n).reverse (p n)).re : ℂ)).re = p n
-      rw [← Φ.comp_ofReal _ (hp n), ← Function.comp_apply (f := Φ.comp (u n)), ← Φ.comp_append]
-      show (Φ.comp (k n) (p n)).re = p n
-      rw [hfp n, Complex.ofReal_re]
-    -- the left-hand side tends to `g''(π(i))/g'(π(i))`
-    have hL : Tendsto (fun n => ((deriv (deriv g) (p n) / deriv g (p n) : ℝ) : ℂ)) atTop
-        (𝓝 ((deriv (deriv g) (Φ.natProj i) / deriv g (Φ.natProj i) : ℝ) : ℂ)) := by
-      have hcont : ContinuousAt (fun x => deriv (deriv g) x / deriv g x) (Φ.natProj i) :=
-        (hg.1 _ hπ).deriv.deriv.continuousAt.div (hg.1 _ hπ).deriv.continuousAt (hg' _ hπ)
-      exact (Complex.continuous_ofReal.tendsto _).comp (hcont.tendsto.comp hplim)
-    -- `f_{kₙ}'(pₙ) → 0`
-    have hD : Tendsto (fun n => deriv (Φ.comp (k n)) (p n)) atTop (𝓝 0) := by
-      refine squeeze_zero_norm (fun n => (Φ.norm_deriv_comp_le _ (hpcl n)).trans
-        (pow_le_pow_of_le_one Φ.cmax_nonneg Φ.cmax_lt_one.le ?_)) hc
-      simp only [hk, hu, hv, List.length_append, List.length_reverse, List.length_ofFn]
-      omega
-    -- `H_{j₁ ⋯ j_{n+1} i_{n+1} ⋯ i₁}(pₙ) - H_j(pₙ) → 0`, by `exists_dualProj_bounds` for words
-    -- with a common prefix of length `n + 1`
-    have hH₁ : Tendsto (fun n => Φ.dualProj (.fin (k n).reverse) (p n) -
-        Φ.dualProj (.inf j) (p n)) atTop (𝓝 0) := by
-      refine squeeze_zero_norm (fun n => hM _ _ (n + 1) ?_ _ (hpcl n))
-        (by simpa using hc.const_mul (2 * M))
-      rw [Word.le_commonPrefixLength_iff]
-      intro l hl
-      have hl' : l < (v n).length := by simp only [hv, List.length_ofFn]; exact hl
-      have hget : (Word.fin (k n).reverse).get? l = some (j l) := by
-        simp only [hk, Word.get?_fin, List.reverse_append, List.reverse_reverse]
-        rw [List.getElem?_append_left hl']
-        show (List.ofFn fun m : Fin (n + 1) => j m)[l]? = some (j l)
-        simp only [List.getElem?_ofFn, hl, ↓reduceDIte]
-      rw [hget, Word.get?_inf]
-      exact ⟨rfl, rfl⟩
-    -- `H_j(pₙ) → H_j(π(i))`, as `H_j` is continuous
-    have hH₂ : Tendsto (fun n => Φ.dualProj (.inf j) (p n)) atTop
-        (𝓝 (Φ.dualProj (.inf j) (Φ.natProj i))) :=
-      (((Φ.differentiableOn_dualProj _).differentiableAt ((isOpen_nbhd ε).mem_nhds
-        (ofReal_mem_nbhd hε hπ))).continuousAt.tendsto).comp
-        ((Complex.continuous_ofReal.tendsto _).comp hplim)
-    have hR : Tendsto (fun n => Φ.dualProj (.fin (k n).reverse) (p n) /
-        (1 - deriv (Φ.comp (k n)) (p n))) atTop (𝓝 (Φ.dualProj (.inf j) (Φ.natProj i))) := by
-      have h := (hH₁.add hH₂).div
-        ((tendsto_const_nhds : Tendsto (fun _ : ℕ => (1 : ℂ)) atTop (𝓝 1)).sub hD)
-        (by rw [sub_zero]; exact one_ne_zero)
-      rw [zero_add, sub_zero, div_one] at h
-      exact h.congr fun n => by simp only [Pi.div_apply, sub_add_cancel]
-    exact tendsto_nhds_unique hL (hR.congr fun n => (hid n).symm)
-  -- `H_{i₀} = H_{j₀}` on the infinite attractor, so on `[0,1]` by the identity theorem
-  intro x hx
-  by_contra hne
-  have hfin := finite_zeros hε ((Φ.differentiableOn_dualProj (.inf i₀)).sub
-    (Φ.differentiableOn_dualProj (.inf j₀))) ⟨x, hx, sub_ne_zero.2 hne⟩
-  refine Φ.attractor_infinite hN hnd (hfin.subset ?_)
-  rintro _ ⟨i, rfl⟩
-  refine ⟨Φ.attractor_subset_I ⟨i, rfl⟩, ?_⟩
-  show Φ.dualProj (.inf i₀) (Φ.natProj i) - Φ.dualProj (.inf j₀) (Φ.natProj i) = 0
-  rw [← key i i₀, ← key i j₀, sub_self]
+  obtain ⟨B, hB⟩ := isCompact_Icc.exists_bound_of_continuousOn
+    (f := fun y : ℝ => deriv (deriv g) y / deriv g y) fun y hy =>
+      ((hga y hy).deriv.deriv.continuousAt.div (hga y hy).deriv.continuousAt (hg' y hy)).continuousWithinAt
+  have key : ∀ (j : ℕ → Fin N) {x : ℝ}, x ∈ I →
+      ((deriv (deriv g) x / deriv g x : ℝ) : ℂ) = Φ.dualProj (.inf j) x := fun j {x} hx => by
+    refine sub_eq_zero.1 (norm_le_zero_iff.1 (le_of_tendsto_of_tendsto' tendsto_const_nhds
+      (by simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one Φ.cmax_nonneg Φ.cmax_lt_one).const_mul (B + 2 * M))) fun n => ?_))
+    let v := List.ofFn fun m : Fin n => j m
+    have h1 := hstep v.reverse hx; rw [List.reverse_reverse] at h1
+    have h2 := hM (.fin v) (.inf j) n (Word.le_commonPrefixLength_iff.2 fun l hl => by simp [Word.get?, v, hl]) _ (Φ.cl hx)
+    have h3 := hB _ (Φ.re_comp_mem_I v.reverse hx)
+    have h4 : ‖deriv (Φ.comp v.reverse) x‖ ≤ Φ.cmax ^ n := by simpa [v] using Φ.norm_deriv_comp_le v.reverse (Φ.cl hx)
+    refine (norm_sub_le_norm_sub_add_norm_sub _ (Φ.dualProj (.fin v) x) _).trans ?_
+    rw [h1, norm_mul, Complex.norm_real]
+    linarith [mul_le_mul h3 h4 (norm_nonneg _) ((norm_nonneg _).trans h3)]
+  exact fun x hx => (key i₀ hx).symm.trans (key j₀ hx)
 
-/-! ## The converse -/
+theorem dualProj_eq_of_conjSelfSimilar (hnd : ¬ ∃ x, Φ.attractor = {x})
+    (h : ConjSelfSimilar Φ.realMap) :
+    ∀ i j : ℕ → Fin N, ∀ x ∈ I, Φ.dualProj (.inf i) x = Φ.dualProj (.inf j) x :=
+  fun i j => Φ.dualProj_eq_of_no_common_fixed (fun ⟨p, hp, hfix⟩ => hnd ((Φ.exists_attractor_eq_singleton_iff (i 0).pos).2
+    ⟨p, hp, fun k => by rw [realMap, hfix k, Complex.ofReal_re]⟩)) h i j
 
-/-- `Ĥ_{f_k} = H_{k^∞}` on `[0,1]`. -/
-private theorem periodic_hatH_f_eq_dualProj_const (k : Fin N) :
-    ∀ x ∈ I, hatH (Φ.f k) x = Φ.dualProj (.inf fun _ => k) x := by
-  intro x hx
-  have h := Φ.hatH_comp_eq_dualProj one_pos ![k] x hx
-  have hw : periodic one_pos (![k] ∘ Fin.rev) = fun _ => k :=
-    funext fun n => by unfold periodic; exact Matrix.cons_val_fin_one k ![] _
-  have hc : Φ.comp (List.ofFn ![k]) = Φ.f k := by simp
-  rwa [hw, hc] at h
-
-/-- Theorem 1.12 (a), the converse, along the paper: if all dual natural projections agree on
-`[0,1]`, then Lemma 5.1 for `f_{k₀}` gives an invertible `g` with `g'' = H g'`, and the second
-part of Lemma 5.1 conjugates each `f_k` by `g` to a similarity. -/
 theorem conjSelfSimilar_of_dualProj_eq
     (h : ∀ i j : ℕ → Fin N, ∀ x ∈ I, Φ.dualProj (.inf i) x = Φ.dualProj (.inf j) x) :
-    ConjSelfSimilar Φ.realMaps := by
-  rcases Nat.eq_zero_or_pos N with hN | hN
-  · subst hN
-    exact ⟨id, ⟨analyticOnNhd_id, injOn_id _⟩, 0, 0, fun j => j.elim0⟩
-  have hε := Φ.ε_pos
-  have hmem : ∀ {x : ℝ}, x ∈ I → (x : ℂ) ∈ nbhd ε := fun hx => ofReal_mem_nbhd hε hx
-  set k₀ : Fin N := ⟨0, hN⟩
-  choose p hp hfp using fun k => (existsUnique_fixedPoint hε (Φ.inClass k)).exists
-  -- `H = H_{k^∞} = Ĥ_{f_k}` for every letter `k`
-  have hH : ∀ k, ∀ x ∈ I, hatH (Φ.f k) x = hatH (Φ.f k₀) x := fun k x hx => by
-    rw [Φ.periodic_hatH_f_eq_dualProj_const k x hx, Φ.periodic_hatH_f_eq_dualProj_const k₀ x hx]
-    exact h _ _ x hx
-  -- Lemma 5.1 for `f_{k₀}`, with `g(p_{k₀}) = 0` and `g'(p_{k₀}) = 1`: `g'' = H g'`
-  obtain ⟨G, ⟨G', hG'd, -, -, hGG'⟩, hinj, hode, -, -⟩ :=
-    (lemma_5_1 hε (Φ.inClass k₀) (hp k₀) (hfp k₀)).1 0 1 one_ne_zero
-  have hGd : DifferentiableOn ℂ G (nbhd ε) := hG'd.congr fun z hz => by
-    have := congrFun (congrArg UniformFun.toFun hGG') ⟨z, hz⟩
-    simp only [toNbhd, UniformFun.toFun_ofFun] at this
-    exact this
-  have hG₁d : DifferentiableOn ℂ (deriv G) (nbhd ε) := hGd.deriv (isOpen_nbhd ε)
-  set φ : ℝ → ℝ := fun x => (G x).re with hφ
-  set ψ : ℝ → ℝ := fun x => (deriv G x).re with hψ
-  have hφd : ∀ x ∈ I, HasDerivAt φ (ψ x) x := fun x hx =>
-    hasDerivAt_re_ofReal (hGd.differentiableAt ((isOpen_nbhd ε).mem_nhds (hmem hx)))
-  have hψd : ∀ x ∈ I, HasDerivAt ψ (deriv (deriv G) x).re x := fun x hx =>
-    hasDerivAt_re_ofReal (hG₁d.differentiableAt ((isOpen_nbhd ε).mem_nhds (hmem hx)))
-  have hφw : ∀ x ∈ I, derivWithin φ I x = ψ x := fun x hx =>
-    (hφd x hx).hasDerivWithinAt.derivWithin (uniqueDiffOn_Icc zero_lt_one x hx)
-  have hψdiff : DifferentiableOn ℝ ψ I := fun x hx =>
-    (hψd x hx).differentiableAt.differentiableWithinAt
-  have hφwd : DifferentiableOn ℝ (derivWithin φ I) I := hψdiff.congr hφw
-  -- the equation `g'' = Ĥ_{f_k} g'` within `[0,1]`, for every letter `k`
-  have hodek : ∀ k, ∀ x ∈ I,
-      derivWithin (derivWithin φ I) I x = (hatH (Φ.f k) x).re * derivWithin φ I x := by
-    intro k x hx
-    rw [derivWithin_congr hφw (hφw x hx),
-      (hψd x hx).hasDerivWithinAt.derivWithin (uniqueDiffOn_Icc zero_lt_one x hx), hφw x hx,
-      hode x hx, hH k x hx, Complex.mul_re, im_hatH_ofReal hε (Φ.inClass k₀) (hmem hx),
-      zero_mul, sub_zero]
-  -- the second part of Lemma 5.1 for each `f_k`
-  refine ⟨φ, ⟨analyticOnNhd_re_ofReal hε hGd, hinj⟩, fun k => (deriv (Φ.f k) (p k)).re,
-    fun k => φ (p k) * (1 - (deriv (Φ.f k) (p k)).re), fun k =>
-      ⟨(periodic_re_deriv_ne_zero_abs_lt_one hε (Φ.inClass k) (hp k)).1,
-        (periodic_re_deriv_ne_zero_abs_lt_one hε (Φ.inClass k) (hp k)).2, ?_⟩⟩
-  exact (lemma_5_1 hε (Φ.inClass k) (hp k) (hfp k)).2 φ
-    (fun x hx => (hφd x hx).differentiableAt.differentiableWithinAt) hφwd (hodek k)
+    ConjSelfSimilar Φ.realMap := by
+  rcases Nat.eq_zero_or_pos N with rfl | hN
+  · exact ⟨id, ⟨analyticOnNhd_id, injOn_id _⟩, 0, 0, fun j => j.elim0⟩
+  let k₀ : Fin N := ⟨0, hN⟩
+  choose p hp hfp using fun k => (existsUnique_fixedPoint Φ.ε_pos (Φ.inClass k)).exists
+  obtain ⟨g, hco, -, -, -, hode⟩ := koenigs_spec Φ.ε_pos (Φ.inClass k₀) (hp k₀) (hfp k₀)
+  choose lam t hlt using fun k => exists_conj_of_ode Φ.ε_pos (Φ.inClass k) (hp k) (hfp k) hco.1 fun x hx => by
+    rw [Φ.singleIFS_dualProj_const k x hx, h _ _ x hx, ← Φ.singleIFS_dualProj_const k₀ x hx]; exact hode x hx
+  exact ⟨g, hco, lam, t, hlt⟩
 
-/-- Theorem 1.12 (b), for every system. -/
 theorem subConjSelfSimilar_iff :
-    Φ.SubConjSelfSimilar ↔
+    (∃ (m : ℕ) (i j : Fin m → Fin N), i ≠ j ∧
+      ConjSelfSimilar ![fun x : ℝ => (Φ.comp (List.ofFn i) x).re, fun x : ℝ => (Φ.comp (List.ofFn j) x).re]) ↔
       ∃ (m : ℕ) (hm : 0 < m) (i j : Fin m → Fin N), i ≠ j ∧
         ∀ x ∈ I, Φ.dualProj (.inf (periodic hm i)) x = Φ.dualProj (.inf (periodic hm j)) x := by
-  have hε := Φ.ε_pos
-  have hne : ∀ {m : ℕ} (w : Fin m → Fin N), 0 < m → List.ofFn w ≠ [] := fun w hm h =>
-    hm.ne' (List.ofFn_eq_nil_iff.1 h)
-  have hrev : ∀ {m : ℕ} (w : Fin m → Fin N), (w ∘ Fin.rev) ∘ Fin.rev = w := fun w =>
-    funext fun k => by simp
+  have hε := Φ.ε_pos; have hε4 : 0 < ε / 4 := by linarith
+  have hne : ∀ {m : ℕ} (w : Fin m → Fin N), 0 < m → List.ofFn w ≠ [] := fun _ hm h => hm.ne' (List.ofFn_eq_nil_iff.1 h)
+  have hrev : ∀ {m : ℕ} (w : Fin m → Fin N), (w ∘ Fin.rev) ∘ Fin.rev = w := fun _ => funext fun _ => by simp
   have hrev_ne : ∀ {m : ℕ} {u v : Fin m → Fin N}, u ≠ v → u ∘ Fin.rev ≠ v ∘ Fin.rev :=
     fun {m u v} huv h => huv (by rw [← hrev u, h, hrev])
   constructor
   · rintro ⟨m, i, j, hij, g, ⟨hg, hinj⟩, lam, t, hconj⟩
-    have hm : 0 < m := Nat.pos_of_ne_zero fun h => hij (by subst h; exact Subsingleton.elim _ _)
-    obtain ⟨ε₁, hε₁, hf₁⟩ := Φ.exists_inClass_comp (hne i hm)
-    obtain ⟨ε₂, hε₂, hf₂⟩ := Φ.exists_inClass_comp (hne j hm)
-    obtain ⟨p₁, ⟨hp₁, hfp₁⟩, -⟩ := existsUnique_fixedPoint hε₁ hf₁
-    obtain ⟨p₂, ⟨hp₂, hfp₂⟩, -⟩ := existsUnique_fixedPoint hε₂ hf₂
-    have hci : ∀ x ∈ I, g (Φ.comp (List.ofFn i) x).re = lam 0 * g x + t 0 := (hconj 0).2.2
-    have hcj : ∀ x ∈ I, g (Φ.comp (List.ofFn j) x).re = lam 1 * g x + t 1 := (hconj 1).2.2
-    have hmi : MapsTo (fun x : ℝ => (Φ.comp (List.ofFn i) x).re) I I := fun x hx =>
-      hf₁.re_mem_I x hx
-    have hmj : MapsTo (fun x : ℝ => (Φ.comp (List.ofFn j) x).re) I I := fun x hx =>
-      hf₂.re_mem_I x hx
-    have hFi : (Φ.comp (List.ofFn i) p₁).re = p₁ := by rw [hfp₁, Complex.ofReal_re]
-    have hFj : (Φ.comp (List.ofFn j) p₂).re = p₂ := by rw [hfp₂, Complex.ofReal_re]
+    have hm : 0 < m := Nat.pos_of_ne_zero fun h => hij (funext fun k => Fin.elim0 (h ▸ k))
+    have hf₁ := Φ.inClass_comp (hne i hm); have hf₂ := Φ.inClass_comp (hne j hm)
+    obtain ⟨p₁, ⟨hp₁, hfp₁⟩, -⟩ := existsUnique_fixedPoint hε4 hf₁
+    obtain ⟨p₂, ⟨hp₂, hfp₂⟩, -⟩ := existsUnique_fixedPoint hε4 hf₂
     by_cases hpq : p₁ = p₂
-    · -- a common fixed point: `f_i` and `f_j` commute on `[0,1]`, so `f_{ij} = f_{ji}` there
-      subst hpq
-      have hcomm := comp_comm_of_conj hinj hmi hmj hci hcj hp₁ hFi hFj
+    · subst hpq
       have hm' : 0 < m + m := by omega
-      have hcomp : ∀ {u v : Fin m → Fin N}, ∀ y ∈ I, Φ.comp (List.ofFn (Fin.append u v)) y =
-          ((Φ.comp (List.ofFn u) ((Φ.comp (List.ofFn v) y).re : ℂ)).re : ℂ) := fun y hy => by
-        rw [List.ofFn_fin_append, Φ.comp_append, Function.comp_apply]
-        conv_lhs => rw [Φ.comp_ofReal _ hy]
-        exact Φ.comp_ofReal _ (Φ.re_comp_mem_I _ hy)
-      obtain ⟨ε₃, hε₃, hf₃⟩ := Φ.exists_inClass_comp (hne (Fin.append i j) hm')
-      obtain ⟨ε₄, hε₄, hf₄⟩ := Φ.exists_inClass_comp (hne (Fin.append j i) hm')
-      have hH := hatH_eq_of_eqOn_I hε₃ hf₃ hε₄ hf₄ fun y hy => by
-        rw [hcomp y hy, hcomp y hy]
-        exact congrArg _ (hcomm y hy)
-      refine ⟨m + m, hm', Fin.append i j ∘ Fin.rev, Fin.append j i ∘ Fin.rev,
-        hrev_ne fun h => hij (funext fun k => ?_), fun x hx => ?_⟩
-      · simpa using congrFun h (Fin.castAdd m k)
-      · rw [← Φ.hatH_comp_eq_dualProj hm' _ x hx, ← Φ.hatH_comp_eq_dualProj hm' _ x hx]
-        exact hH x hx
-    · -- Apply part (a) to the two-map subsystem, whose fixed points differ.
-      let Ψ : IFS 2 (ε / 4) := ⟨![Φ.comp (List.ofFn i), Φ.comp (List.ofFn j)],
-        by linarith [Φ.ε_pos], Fin.forall_fin_two.2
-          ⟨Φ.inClass_comp (hne i hm), Φ.inClass_comp (hne j hm)⟩⟩
-      have hnd : ¬ ∃ x, Ψ.attractor = {x} := by
-        rintro ⟨x, hx⟩
-        have hxI : x ∈ I := Ψ.attractor_subset_I (hx ▸ mem_singleton x)
-        have hfix := Ψ.fixedPoint_of_attractor_singleton hx
-        have hi : Φ.comp (List.ofFn i) x = x := by simpa [Ψ] using hfix 0
-        have hj : Φ.comp (List.ofFn j) x = x := by simpa [Ψ] using hfix 1
-        exact hpq (((existsUnique_fixedPoint hε₁ hf₁).unique ⟨hp₁, hfp₁⟩ ⟨hxI, hi⟩).trans
-          ((existsUnique_fixedPoint hε₂ hf₂).unique ⟨hxI, hj⟩ ⟨hp₂, hfp₂⟩))
-      have hall := Ψ.dualProj_eq_of_conjSelfSimilar hnd ⟨g, ⟨hg, hinj⟩, lam, t,
-        Fin.forall_fin_two.2 ⟨by simpa [Ψ, realMaps] using hconj 0,
-          by simpa [Ψ, realMaps] using hconj 1⟩⟩
-      have hH : ∀ x ∈ I, hatH (Φ.comp (List.ofFn i)) x =
-          hatH (Φ.comp (List.ofFn j)) x := by
-        intro x hx
-        have h := hall (fun _ => 0) (fun _ => 1) x hx
-        rw [← Ψ.periodic_hatH_f_eq_dualProj_const 0 x hx,
-          ← Ψ.periodic_hatH_f_eq_dualProj_const 1 x hx] at h
-        simpa [Ψ] using h
+      let u := Fin.append i j; let v := Fin.append j i
+      have huv_nbhd : EqOn (Φ.comp (List.ofFn u)) (Φ.comp (List.ofFn v)) (nbhd ε) :=
+        eqOn_nbhd_of_eqOn_Icc hε (Φ.differentiableOn_comp _) (Φ.differentiableOn_comp _) zero_lt_one subset_rfl fun x hx => by
+          have hcomp : ∀ a b : Fin m → Fin N, (Φ.comp (List.ofFn (Fin.append a b)) x).re =
+              (Φ.comp (List.ofFn a) (Φ.comp (List.ofFn b) x).re).re := fun a b => by
+            simp [List.ofFn_fin_append, Φ.comp_append, ← Φ.comp_ofReal (List.ofFn b) hx]
+          rw [Φ.comp_ofReal (List.ofFn u) hx, Φ.comp_ofReal (List.ofFn v) hx, hcomp, hcomp]; congr 1
+          have hci : ∀ x ∈ I, g (Φ.comp (List.ofFn i) x).re = lam 0 * g x + t 0 := (hconj 0).2.2
+          have hcj : ∀ x ∈ I, g (Φ.comp (List.ofFn j) x).re = lam 1 * g x + t 1 := (hconj 1).2.2
+          have hs : g p₁ = lam 0 * g p₁ + t 0 := by simpa [hfp₁] using hci p₁ hp₁
+          have ht : g p₁ = lam 1 * g p₁ + t 1 := by simpa [hfp₂] using hcj p₁ hp₁
+          refine hinj (hf₁.re_mem_I _ (hf₂.re_mem_I x hx)) (hf₂.re_mem_I _ (hf₁.re_mem_I x hx)) ?_
+          rw [hci _ (hf₂.re_mem_I x hx), hcj _ (hf₁.re_mem_I x hx), hcj x hx, hci x hx]
+          linear_combination (1 - lam 0) * ht - (1 - lam 1) * hs
+      have hiter_eq : ∀ n, EqOn ((Φ.comp (List.ofFn u))^[n]) ((Φ.comp (List.ofFn v))^[n]) (nbhd ε) := fun n => by
+        induction n with
+        | zero => exact fun _ _ => rfl
+        | succ n ih => exact fun z hz => by rw [Function.iterate_succ_apply, Function.iterate_succ_apply, huv_nbhd hz]; exact ih (Φ.mapsTo_comp _ hz)
+      refine ⟨m + m, hm', u ∘ Fin.rev, v ∘ Fin.rev, hrev_ne fun h => hij (funext fun k => by
+        simpa [u, v] using congrFun h (Fin.castAdd m k)), fun x hx => ?_⟩
+      refine tendsto_nhds_unique (tendsto_dualProj_periodic Φ hm' u (Φ.cl hx))
+        ((tendsto_dualProj_periodic Φ hm' v (Φ.cl hx)).congr fun n => ?_)
+      have hd1 := (hiter_eq n).deriv (isOpen_nbhd ε)
+      rw [hd1 (Φ.mem hx), (hd1.deriv (isOpen_nbhd ε)) (Φ.mem hx)]
+    · let Ψ : IFS 2 (ε / 4) := ⟨![Φ.comp (List.ofFn i), Φ.comp (List.ofFn j)], hε4, Fin.forall_fin_two.2 ⟨hf₁, hf₂⟩⟩
+      have hall := Ψ.dualProj_eq_of_no_common_fixed (fun ⟨p, hp, hfix⟩ => hpq
+        (((existsUnique_fixedPoint hε4 hf₁).unique ⟨hp₁, hfp₁⟩ ⟨hp, hfix 0⟩).trans
+          ((existsUnique_fixedPoint hε4 hf₂).unique ⟨hp, hfix 1⟩ ⟨hp₂, hfp₂⟩))) ⟨g, ⟨hg, hinj⟩, lam, t,
+        Fin.forall_fin_two.2 ⟨by simpa [Ψ, realMap] using hconj 0, by simpa [Ψ, realMap] using hconj 1⟩⟩
       refine ⟨m, hm, i ∘ Fin.rev, j ∘ Fin.rev, hrev_ne hij, fun x hx => ?_⟩
-      rw [← Φ.hatH_comp_eq_dualProj hm _ x hx, ← Φ.hatH_comp_eq_dualProj hm _ x hx]
-      exact hH x hx
+      rw [← Φ.singleIFS_dualProj_eq_periodic hm i hε4 hf₁ x hx, ← Φ.singleIFS_dualProj_eq_periodic hm j hε4 hf₂ x hx]
+      simpa [Ψ] using (Ψ.singleIFS_dualProj_const 0 x hx).trans ((hall _ _ x hx).trans (Ψ.singleIFS_dualProj_const 1 x hx).symm)
   · rintro ⟨m, hm, i, j, hij, h⟩
-    have hH : ∀ x ∈ I, hatH (Φ.comp (List.ofFn (i ∘ Fin.rev))) x =
-        hatH (Φ.comp (List.ofFn (j ∘ Fin.rev))) x := fun x hx => by
-      rw [Φ.hatH_comp_eq_dualProj hm _ x hx, Φ.hatH_comp_eq_dualProj hm _ x hx, hrev, hrev]
-      exact h x hx
-    obtain ⟨ε₁, hε₁, hf₁⟩ := Φ.exists_inClass_comp (hne (i ∘ Fin.rev) hm)
-    obtain ⟨ε₂, hε₂, hf₂⟩ := Φ.exists_inClass_comp (hne (j ∘ Fin.rev) hm)
-    obtain ⟨p₁, ⟨hp₁, hfp₁⟩, -⟩ := existsUnique_fixedPoint hε₁ hf₁
-    obtain ⟨p₂, ⟨hp₂, hfp₂⟩, -⟩ := existsUnique_fixedPoint hε₂ hf₂
-    obtain ⟨hco, -, -, hode⟩ := char_re_koenigs_spec hε₁ hf₁ hp₁ hfp₁
-    obtain ⟨l₁, t₁, c₁⟩ := char_exists_conj_of_ode hε₁ hf₁ hp₁ hfp₁ hco.1 hode
-    obtain ⟨l₂, t₂, c₂⟩ := char_exists_conj_of_ode hε₂ hf₂ hp₂ hfp₂ hco.1 fun x hx => by
-      rw [← hH x hx]; exact hode x hx
-    exact ⟨m, i ∘ Fin.rev, j ∘ Fin.rev, hrev_ne hij, _, hco, ![l₁, l₂], ![t₁, t₂],
-      Fin.forall_fin_two.2 ⟨c₁, c₂⟩⟩
-
-/-! ## Theorem 1.12 -/
-
-/-- Theorem 1.12 (a) and (b), for systems whose attractor is not a singleton. -/
-theorem theorem_1_12 (hnd : ¬ ∃ x, Φ.attractor = {x}) :
-    (ConjSelfSimilar Φ.realMaps ↔
-      ∀ i j : ℕ → Fin N, ∀ x ∈ I, Φ.dualProj (.inf i) x = Φ.dualProj (.inf j) x) ∧
-    (Φ.SubConjSelfSimilar ↔
-      ∃ (m : ℕ) (hm : 0 < m) (i j : Fin m → Fin N), i ≠ j ∧
-        ∀ x ∈ I, Φ.dualProj (.inf (periodic hm i)) x = Φ.dualProj (.inf (periodic hm j)) x) :=
-  ⟨⟨Φ.dualProj_eq_of_conjSelfSimilar hnd, Φ.conjSelfSimilar_of_dualProj_eq⟩,
-    Φ.subConjSelfSimilar_iff⟩
+    have hf₁ := Φ.inClass_comp (hne (i ∘ Fin.rev) hm); have hf₂ := Φ.inClass_comp (hne (j ∘ Fin.rev) hm)
+    obtain ⟨p₁, ⟨hp₁, hfp₁⟩, -⟩ := existsUnique_fixedPoint hε4 hf₁
+    obtain ⟨p₂, ⟨hp₂, hfp₂⟩, -⟩ := existsUnique_fixedPoint hε4 hf₂
+    obtain ⟨g, hco, -, -, hconj₁, hode⟩ := koenigs_spec hε4 hf₁ hp₁ hfp₁
+    obtain ⟨l₁0, l₁lt⟩ := re_deriv_bounds hε4 hf₁ hp₁
+    obtain ⟨l₂, t₂, c₂⟩ := exists_conj_of_ode hε4 hf₂ hp₂ hfp₂ hco.1 fun x hx => by
+      rw [Φ.singleIFS_dualProj_eq_periodic hm _ hε4 hf₂ x hx, hrev, ← h x hx, ← hrev i,
+        ← Φ.singleIFS_dualProj_eq_periodic hm (i ∘ Fin.rev) hε4 hf₁ x hx]; exact hode x hx
+    exact ⟨m, i ∘ Fin.rev, j ∘ Fin.rev, hrev_ne hij, g, hco, ![(deriv (Φ.comp (List.ofFn (i ∘ Fin.rev))) p₁).re, l₂], ![0, t₂],
+      Fin.forall_fin_two.2 ⟨⟨l₁0, l₁lt, fun x hx => by simpa using hconj₁ x hx⟩, c₂⟩⟩
 
 end IFS
 

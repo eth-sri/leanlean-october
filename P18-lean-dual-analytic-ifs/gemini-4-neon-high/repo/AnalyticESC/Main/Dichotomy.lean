@@ -1,609 +1,351 @@
 module
 
-public import AnalyticESC.Separation
-public import AnalyticESC.Main.Closeness
-public import AnalyticESC.Dual.Attractor
+public import AnalyticESC.Dual.Projection
 
 @[expose] public section
-
-/-!
-# Theorems 1.5 and 2.2
-
-The three cases in the proof of Theorem 2.2, after extracting pairs `a_k u_k`, `b_k u_k`
-whose compositions are super-exponentially close:
-
-1. Bounded common suffixes: fix `u_k = u`, pass to the limit on the nondegenerate interval
-   `f_u(I)`, and apply the identity theorem.
-2. Unbounded suffixes and finite limit words: finite order of vanishing at the limiting point
-   contradicts the interval-length lower bound unless the two fixed compositions coincide.
-3. Infinite limit words: (3.2), Lemma 3.1 and Lemma 2.9 give (3.3), including the denominator
-   `|f_u'|^k`; Lemma 2.11 and analyticity then identify the limiting dual projections.
-
-Theorem 1.5 follows from compactness, Lemma 2.6(c) and Theorem 2.2.
--/
 
 namespace AnalyticESC
 
 open Set Metric Filter Topology
 
-/-! ## Super-exponentially small sequences -/
+private theorem norm_iteratedDeriv_le_of_norm_le {ε : ℝ} (hε : 0 < ε) {g : ℂ → ℂ} {M : ℝ}
+    (hg : DifferentiableOn ℂ g (nbhd ε)) (hM : ∀ z ∈ nbhd ε, ‖g z‖ ≤ M) (k : ℕ) {x : ℝ}
+    (hx : x ∈ I) : ‖iteratedDeriv k g x‖ ≤ k.factorial * M / (ε / 2) ^ k := by
+  have hr : 0 < ε / 2 := half_pos hε
+  have hsub : closedBall (x : ℂ) (ε / 2) ⊆ nbhd ε :=
+    (closedBall_subset_ball (half_lt_self hε)).trans (ball_subset_nbhd hx)
+  have hbd : ‖∮ z in C((x : ℂ), ε / 2), (1 / (z - x) ^ (k + 1)) • g z‖ ≤
+      2 * Real.pi * (ε / 2) * (M / (ε / 2) ^ (k + 1)) :=
+    circleIntegral.norm_integral_le_of_norm_le_const hr.le fun z hz => by
+      have hzx : ‖z - (x : ℂ)‖ = ε / 2 := by simpa [mem_sphere_iff_norm] using hz
+      rw [smul_eq_mul, norm_mul, norm_div, norm_one, norm_pow, hzx, one_div, inv_mul_eq_div]
+      exact div_le_div_of_nonneg_right (hM z (hsub (sphere_subset_closedBall hz))) (by positivity)
+  rw [(hg.diffContOnCl_ball hsub).circleIntegral_one_div_sub_center_pow_smul hr k] at hbd
+  simp only [smul_eq_mul, norm_mul, norm_div, Complex.norm_ofNat, Complex.norm_real,
+    Real.norm_of_nonneg Real.pi_pos.le, Complex.norm_I, mul_one, Complex.norm_natCast, pow_succ] at hbd
+  rw [le_div_iff₀ (by positivity)]; field_simp at hbd
+  nlinarith [Real.pi_pos, show (0 : ℝ) < k.factorial by positivity]
 
-/-- `η k` is eventually below `θ ^ n k`, for every `θ > 0`. -/
-def SupExpSmall (n : ℕ → ℕ) (η : ℕ → ℝ) : Prop :=
+private theorem norm_iteratedDeriv_sub_le_of_real {ε : ℝ} (hε : 0 < ε) {g h : ℂ → ℂ}
+    (hg : DifferentiableOn ℂ g (nbhd ε)) (hh : DifferentiableOn ℂ h (nbhd ε))
+    (hgr : ∀ t : ℝ, (t : ℂ) ∈ nbhd ε → (g t).im = 0) (hhr : ∀ t : ℝ, (t : ℂ) ∈ nbhd ε → (h t).im = 0)
+    (k : ℕ) {p q η Q : ℝ} (hp : 0 ≤ p) (hq : q ≤ 1) (hη : 0 < η) (hη1 : η ≤ 1) (hQ : 0 ≤ Q)
+    (hgQ : ∀ j ≤ k + 1, ∀ x ∈ Icc p q, ‖iteratedDeriv j g x‖ ≤ Q)
+    (hhQ : ∀ j ≤ k + 1, ∀ x ∈ Icc p q, ‖iteratedDeriv j h x‖ ≤ Q)
+    (hJ : 2 * (2 + Q) * η ^ ((2 : ℝ)⁻¹ ^ k) < q - p) (hgh : ∀ x ∈ Icc p q, ‖g x - h x‖ ≤ η) :
+    ∀ x ∈ Icc p q, ‖iteratedDeriv k g x - iteratedDeriv k h x‖ ≤ (2 + Q) ^ 2 * η ^ ((2 : ℝ)⁻¹ ^ k) := by
+  have hV := isOpen_nbhd ε; set f : ℂ → ℂ := fun z => g z - h z; set φ : ℝ → ℝ := fun t => (f t).re
+  have hf : DifferentiableOn ℂ f (nbhd ε) := hg.sub hh
+  have hU : IsOpen {t : ℝ | (t : ℂ) ∈ nbhd ε} := isOpen_setOf_ofReal_mem hV
+  have hsub : ∀ x ∈ Icc p q, (x : ℂ) ∈ nbhd ε := fun x hx => ofReal_mem_nbhd hε (Icc_subset_Icc hp hq hx)
+  have hfd : ∀ j, DifferentiableOn ℂ (iteratedDeriv j f) (nbhd ε) := fun j => by
+    rw [iteratedDeriv_eq_iterate]; exact ((hf.analyticOnNhd hV).iterated_deriv j).differentiableOn
+  have hfrd : ∀ j, ∀ {x : ℝ}, (x : ℂ) ∈ nbhd ε →
+      (iteratedDeriv j f x).im = 0 ∧ iteratedDeriv j φ x = (iteratedDeriv j f x).re := fun j => by
+    induction j with
+    | zero => exact fun {_} hx => ⟨by simp [f, hgr _ hx, hhr _ hx], by simp [φ]⟩
+    | succ j ih =>
+      exact fun {_} hx =>
+        ⟨by rw [iteratedDeriv_succ]; exact im_deriv_eq_zero hV (hfd j) (fun _ ht => (ih ht).1) hx,
+         by rw [iteratedDeriv_succ, Filter.EventuallyEq.deriv_eq (Filter.Eventually.mono (hU.mem_nhds hx) fun _ ht => (ih ht).2),
+              iteratedDeriv_succ]
+            exact (hasDerivAt_re_ofReal ((hfd j).differentiableAt (hV.mem_nhds hx))).deriv⟩
+  have hsub_d : ∀ j, ∀ x ∈ Icc p q, iteratedDeriv j f x = iteratedDeriv j g x - iteratedDeriv j h x := fun j x hx =>
+    iteratedDeriv_sub ((hg.contDiffOn hV).contDiffAt (hV.mem_nhds (hsub x hx))) ((hh.contDiffOn hV).contDiffAt (hV.mem_nhds (hsub x hx)))
+  have hkey : ∀ j ≤ k, ∀ x ∈ Icc p q, |iteratedDeriv j φ x| ≤ (2 + Q) ^ 2 * η ^ ((2 : ℝ)⁻¹ ^ j) := fun j => by
+    induction j with
+    | zero =>
+      intro _ x hx; simp only [iteratedDeriv_zero, pow_zero, Real.rpow_one]
+      have h0 : |φ x| ≤ η := (Complex.abs_re_le_norm _).trans (hgh x hx)
+      nlinarith [show (1 : ℝ) ≤ (2 + Q) ^ 2 by nlinarith]
+    | succ j ih =>
+      intro hjk x hx
+      set δ := (2 + Q) ^ 2 * η ^ ((2 : ℝ)⁻¹ ^ j)
+      have hδ : 0 < δ := mul_pos (by positivity) (Real.rpow_pos_of_pos hη _)
+      have hs : 0 < Real.sqrt δ := Real.sqrt_pos.2 hδ
+      have hs2 : Real.sqrt δ ^ 2 = δ := Real.sq_sqrt hδ.le
+      have hsqrt : Real.sqrt δ = (2 + Q) * η ^ ((2 : ℝ)⁻¹ ^ (j + 1)) := by
+        dsimp only [δ]; rw [Real.sqrt_mul (by positivity), Real.sqrt_sq (by linarith), Real.sqrt_eq_rpow, ← Real.rpow_mul hη.le, pow_succ, one_div]
+      have hexp : η ^ ((2 : ℝ)⁻¹ ^ (j + 1)) ≤ η ^ ((2 : ℝ)⁻¹ ^ k) :=
+        Real.rpow_le_rpow_of_exponent_ge hη hη1 (pow_le_pow_of_le_one (by norm_num) (by norm_num) hjk)
+      have hlt : 2 * Real.sqrt δ < q - p := by rw [hsqrt]; nlinarith
+      obtain ⟨y, hy, hyx⟩ : ∃ y ∈ Icc p q, |y - x| = Real.sqrt δ :=
+        if h : x + Real.sqrt δ ≤ q then ⟨x + Real.sqrt δ, ⟨by linarith [hx.1], h⟩, by simp [abs_of_pos hs]⟩
+        else ⟨x - Real.sqrt δ, ⟨by linarith, by linarith [hx.2]⟩, by rw [show x - Real.sqrt δ - x = -Real.sqrt δ by ring, abs_neg, abs_of_pos hs]⟩
+      have hxy : x ≠ y := fun h => hs.ne (by rwa [h, sub_self, abs_zero] at hyx)
+      have hsub' : uIcc x y ⊆ Icc p q := uIcc_subset_Icc hx hy
+      have hcd : ContDiffOn ℝ 2 (iteratedDeriv j φ) {t : ℝ | (t : ℂ) ∈ nbhd ε} :=
+        ContDiffOn.congr (fun t ht => (((hfd j).contDiffOn hV).contDiffAt (hV.mem_nhds ht)).real_of_complex.contDiffWithinAt) fun _ ht => (hfrd j ht).2
+      obtain ⟨ξ, hξ, htay⟩ := taylor_mean_remainder_lagrange_iteratedDeriv (n := 1) hxy ((hcd.mono (hsub'.trans hsub)).of_le (by norm_num))
+      have hd : derivWithin (iteratedDeriv j φ) (uIcc x y) x = deriv (iteratedDeriv j φ) x :=
+        ((hcd.contDiffAt (hU.mem_nhds (hsub x (hsub' left_mem_uIcc)))).differentiableAt (by norm_num)).derivWithin (uniqueDiffOn_uIcc hxy x left_mem_uIcc)
+      simp [hd] at htay; rw [iteratedDeriv_succ, iteratedDeriv_one] at htay
+      have hξI := hsub' (Ioo_subset_Icc_self hξ)
+      have hφQ : |deriv (deriv (iteratedDeriv j φ)) ξ| ≤ 2 * Q := by
+        rw [← iteratedDeriv_succ, ← iteratedDeriv_succ, (hfrd (j + 2) (hsub ξ hξI)).2, hsub_d (j + 2) ξ hξI]
+        exact (Complex.abs_re_le_norm _).trans ((norm_sub_le _ _).trans (by linarith [hgQ (j + 2) (by omega) ξ hξI, hhQ (j + 2) (by omega) ξ hξI]))
+      have hkey' : deriv (iteratedDeriv j φ) x * (y - x) =
+          iteratedDeriv j φ y - iteratedDeriv j φ x - deriv (deriv (iteratedDeriv j φ)) ξ * (y - x) ^ 2 / 2 := by linear_combination -htay
+      have hmain : |deriv (iteratedDeriv j φ) x| * Real.sqrt δ ≤ (2 + Q) * Real.sqrt δ * Real.sqrt δ := by
+        rw [← hyx, ← abs_mul, hkey', show (y - x) ^ 2 = δ by rw [← sq_abs, hyx, hs2], hyx, mul_assoc, ← sq, hs2]
+        have e3 : |deriv (deriv (iteratedDeriv j φ)) ξ * δ / 2| ≤ Q * δ := by
+          rw [abs_div, abs_mul, abs_of_pos hδ, abs_two]; nlinarith
+        linarith [abs_sub (iteratedDeriv j φ y - iteratedDeriv j φ x) (deriv (deriv (iteratedDeriv j φ)) ξ * δ / 2),
+          abs_sub (iteratedDeriv j φ y) (iteratedDeriv j φ x), ih (by omega) x hx, ih (by omega) y hy]
+      rw [iteratedDeriv_succ]; have := le_of_mul_le_mul_right hmain hs; rw [hsqrt] at this; linarith
+  intro x hx
+  rw [← hsub_d k x hx, ← Complex.abs_re_eq_norm.2 (hfrd k (hsub x hx)).1, ← (hfrd k (hsub x hx)).2]
+  exact hkey k le_rfl x hx
+
+private theorem exists_decomp_of_ne {N : ℕ} {i j : List (Fin N)} (hlen : i.length = j.length) (hne : i ≠ j) :
+    ∃ a b u : List (Fin N), i = a ++ u ∧ j = b ++ u ∧ a.length = b.length ∧ 0 < a.length ∧ a.getLast? ≠ b.getLast? := by
+  induction i using List.reverseRecOn generalizing j with
+  | nil => exact absurd (List.eq_nil_of_length_eq_zero hlen.symm).symm hne
+  | append_singleton i x ih =>
+    have hj : j ≠ [] := fun h => by subst h; simp at hlen
+    obtain ⟨j', y, rfl⟩ : ∃ j' y, j = j' ++ [y] := ⟨j.dropLast, j.getLast hj, (List.dropLast_append_getLast hj).symm⟩
+    simp only [List.length_append, List.length_singleton, Nat.add_right_cancel_iff] at hlen
+    by_cases hxy : x = y
+    · subst hxy
+      obtain ⟨a, b, u, rfl, rfl, hab, ha, hlast⟩ := ih hlen fun h => hne (h ▸ rfl)
+      exact ⟨a, b, u ++ [x], by simp, by simp, hab, ha, hlast⟩
+    · exact ⟨i ++ [x], j' ++ [y], [], by simp, by simp, by simp [hlen], by simp, by simp [hxy]⟩
+
+private def SupExpSmall (n : ℕ → ℕ) (η : ℕ → ℝ) : Prop :=
   ∀ θ > 0, ∀ᶠ k in atTop, η k ≤ θ ^ n k
 
-namespace SupExpSmall
+private theorem SupExpSmall.eventually_le {n : ℕ → ℕ} {η : ℕ → ℝ} (hn : ∀ k, 1 ≤ n k)
+    (h : SupExpSmall n η) {δ : ℝ} (hδ : 0 < δ) : ∀ᶠ k in atTop, η k ≤ δ :=
+  (h (min δ 1) (lt_min hδ one_pos)).mono fun k hk =>
+    hk.trans ((pow_le_of_le_one (le_min hδ.le zero_le_one) (min_le_right _ _) (Nat.one_le_iff_ne_zero.1 (hn k))).trans (min_le_left _ _))
 
-variable {n : ℕ → ℕ} {η : ℕ → ℝ}
-
-theorem comp (h : SupExpSmall n η) {φ : ℕ → ℕ} (hφ : Tendsto φ atTop atTop) :
-    SupExpSmall (n ∘ φ) (η ∘ φ) := fun θ hθ => hφ.eventually (h θ hθ)
-
-theorem eventually_le (hn : ∀ k, 1 ≤ n k) (h : SupExpSmall n η) {δ : ℝ} (hδ : 0 < δ) :
-    ∀ᶠ k in atTop, η k ≤ δ := by
-  filter_upwards [h (min δ 1) (lt_min hδ one_pos)] with k hk
-  calc η k ≤ min δ 1 ^ n k := hk
-    _ ≤ min δ 1 :=
-      pow_le_of_le_one (le_min hδ.le zero_le_one) (min_le_right _ _) (by have := hn k; omega)
-    _ ≤ δ := min_le_left _ _
-
-theorem eventually_lt_pow (hn : ∀ k, 1 ≤ n k) (h : SupExpSmall n η) {c : ℝ} (hc : 0 < c) :
-    ∀ᶠ k in atTop, η k < c ^ n k := by
-  filter_upwards [h (c / 2) (half_pos hc)] with k hk
-  exact hk.trans_lt (pow_lt_pow_left₀ (half_lt_self hc) (half_pos hc).le (by have := hn k; omega))
-
-/-- `K A^{n_k} η_k^s` is super-exponentially small along with `η_k`. -/
-theorem mul_pow_rpow (hn : ∀ k, 1 ≤ n k) (h : SupExpSmall n η) (hη : ∀ k, 0 ≤ η k) (K : ℝ)
-    {A s : ℝ} (hA : 0 ≤ A) (hs : 0 < s) :
-    SupExpSmall n fun k => K * A ^ n k * η k ^ s := by
-  intro θ hθ
-  set L := max K 1 * (A + 1) with hL_def
+private theorem SupExpSmall.mul_pow_rpow {n : ℕ → ℕ} {η : ℕ → ℝ} (hn : ∀ k, 1 ≤ n k)
+    (h : SupExpSmall n η) (hη : ∀ k, 0 ≤ η k) (K : ℝ) {A s : ℝ} (hA : 0 ≤ A) (hs : 0 < s) :
+    SupExpSmall n fun k => K * A ^ n k * η k ^ s := fun θ hθ => by
+  set L := max K 1 * (A + 1)
   have hL : 0 < L := by positivity
   have hθL : 0 < θ / L := div_pos hθ hL
-  have hθ' : 0 < (θ / L) ^ s⁻¹ := Real.rpow_pos_of_pos hθL _
-  filter_upwards [h _ hθ'] with k hk
-  have hnk : n k ≠ 0 := by have := hn k; omega
-  have h1 : η k ^ s ≤ (θ / L) ^ n k := by
-    calc η k ^ s ≤ (((θ / L) ^ s⁻¹) ^ n k) ^ s := Real.rpow_le_rpow (hη k) hk hs.le
-      _ = (θ / L) ^ n k := by
-        rw [← Real.rpow_natCast, ← Real.rpow_mul hθL.le, ← Real.rpow_mul hθL.le,
-          show s⁻¹ * (n k : ℝ) * s = n k by field_simp, Real.rpow_natCast]
-  have h2 : K ≤ max K 1 ^ n k := (le_max_left _ _).trans (le_self_pow₀ (le_max_right _ _) hnk)
-  have h3 : A ^ n k ≤ (A + 1) ^ n k := pow_le_pow_left₀ hA (by linarith) _
-  calc K * A ^ n k * η k ^ s ≤ max K 1 ^ n k * (A + 1) ^ n k * (θ / L) ^ n k :=
-        mul_le_mul (mul_le_mul h2 h3 (by positivity) (by positivity)) h1
-          (Real.rpow_nonneg (hη k) _) (by positivity)
-    _ = (L * (θ / L)) ^ n k := by rw [hL_def, mul_pow, mul_pow]
-    _ = θ ^ n k := by rw [mul_div_cancel₀ _ hL.ne']
-
-end SupExpSmall
-
-/-! ## Two elementary lemmas -/
-
-/-- Pigeonhole: a sequence frequently in a finite set frequently takes one value. -/
-private theorem exists_frequently_eq_of_frequently_mem {α : Type*} {s : Set α} (hs : s.Finite)
-    {f : ℕ → α} (h : ∃ᶠ k in atTop, f k ∈ s) : ∃ a ∈ s, ∃ᶠ k in atTop, f k = a := by
-  by_contra hcon
-  simp only [not_exists, not_and] at hcon
-  have hall : ∀ᶠ k in atTop, ∀ a ∈ s, f k ≠ a :=
-    (eventually_all_finite hs).2 fun a ha => not_frequently.1 (hcon a ha)
-  exact h (hall.mono fun k hk hks => hk _ hks rfl)
-
-/-- Identity theorem along a convergent sequence: if all derivatives of two holomorphic maps are
-asymptotically equal along points `p_k → p₀ ∈ I`, the maps agree on `B_ε`. -/
-theorem eqOn_nbhd_of_iteratedDeriv_close {ε : ℝ} (hε : 0 < ε) {g h : ℂ → ℂ}
-    (hg : DifferentiableOn ℂ g (nbhd ε)) (hh : DifferentiableOn ℂ h (nbhd ε)) {p : ℕ → ℝ}
-    {p₀ : ℝ} (hp₀ : p₀ ∈ I) (hp : Tendsto p atTop (𝓝 p₀))
-    (hclose : ∀ r, ∀ δ > 0, ∀ᶠ k in atTop,
-      ‖iteratedDeriv r g (p k) - iteratedDeriv r h (p k)‖ ≤ δ) :
-    EqOn g h (nbhd ε) := by
-  refine eqOn_nbhd_of_iteratedDeriv_eq hε hg hh hp₀ fun r => ?_
-  have hmem : (p₀ : ℂ) ∈ nbhd ε := ofReal_mem_nbhd hε hp₀
-  have hcont : ∀ f : ℂ → ℂ, DifferentiableOn ℂ f (nbhd ε) →
-      Tendsto (fun k => iteratedDeriv r f (p k)) atTop (𝓝 (iteratedDeriv r f p₀)) := by
-    intro f hf
-    have : ContinuousAt (iteratedDeriv r f) p₀ := by
-      rw [iteratedDeriv_eq_iterate]
-      exact ((hf.analyticOnNhd (isOpen_nbhd ε)).iterated_deriv r _ hmem).continuousAt
-    exact this.tendsto.comp ((Complex.continuous_ofReal.tendsto p₀).comp hp)
-  have hlim := ((hcont g hg).sub (hcont h hh)).norm
-  have hle : ∀ δ > 0, ‖iteratedDeriv r g p₀ - iteratedDeriv r h p₀‖ ≤ δ := fun δ hδ =>
-    le_of_tendsto hlim (hclose r δ hδ)
-  rw [← sub_eq_zero, ← norm_le_zero_iff]
-  exact le_of_forall_pos_le_add fun δ hδ => by simpa using hle δ hδ
+  refine (h _ (Real.rpow_pos_of_pos hθL s⁻¹)).mono fun k hk => ?_
+  have h1 : η k ^ s ≤ (θ / L) ^ n k := (Real.rpow_le_rpow (hη k) hk hs.le).trans_eq (by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul hθL.le, ← Real.rpow_mul hθL.le,
+      show s⁻¹ * (n k : ℝ) * s = n k by field_simp, Real.rpow_natCast])
+  refine (mul_le_mul (mul_le_mul ((le_max_left _ _).trans (le_self_pow₀ (le_max_right _ _) (Nat.one_le_iff_ne_zero.1 (hn k))))
+    (pow_le_pow_left₀ hA (le_add_of_nonneg_right zero_le_one : A ≤ A + 1) _) (by positivity) (by positivity))
+    h1 (Real.rpow_nonneg (hη k) _) (by positivity)).trans_eq ?_
+  rw [← mul_pow, ← mul_pow, mul_div_cancel₀ _ hL.ne']
 
 namespace IFS
 
 variable {N : ℕ} {ε : ℝ} (Φ : IFS N ε)
 
-private theorem norm_comp_sub_le_supDist (w v : List (Fin N)) {x : ℝ} (hx : x ∈ I) :
-    ‖Φ.comp w x - Φ.comp v x‖ ≤ Φ.supDist w v := by
-  obtain ⟨R, -, hR⟩ := Φ.exists_comp_bound
-  have hmem : ∀ y : I, ((y : ℝ) : ℂ) ∈ closure (nbhd ε) := fun y =>
-    subset_closure (ofReal_mem_nbhd Φ.ε_pos y.2)
-  refine le_ciSup (f := fun y : I => ‖Φ.comp w ((y : ℝ) : ℂ) - Φ.comp v ((y : ℝ) : ℂ)‖)
-    ⟨2 * R, ?_⟩ ⟨x, hx⟩
-  rintro _ ⟨y, rfl⟩
-  calc _ ≤ ‖Φ.comp w ((y : ℝ) : ℂ)‖ + ‖Φ.comp v ((y : ℝ) : ℂ)‖ := norm_sub_le _ _
-    _ ≤ R + R := add_le_add (hR _ _ (hmem y)) (hR _ _ (hmem y))
-    _ = 2 * R := by ring
-
-/-! ## Condensing sequences -/
-
-/-- A condensing sequence, extracted from the failure of the SESC: words `a_k u_k` and `b_k u_k`
-of length `n_k = |a_k| + |u_k|`, with `|a_k| = |b_k| ≥ 1` and different last letters of `a_k`
-and `b_k`, whose compositions are `η_k`-close on `I`, where `η_k` is super-exponentially small
-in `n_k`; together with `f_{u_k}(I) = [p_k, q_k]` and a limit `p_k → p₀`. -/
-structure CondSeq where
-  /-- The first words. -/
-  a : ℕ → List (Fin N)
-  /-- The second words. -/
-  b : ℕ → List (Fin N)
-  /-- The common suffixes. -/
-  u : ℕ → List (Fin N)
-  /-- The distances. -/
-  η : ℕ → ℝ
-  /-- The left endpoints of `f_{u_k}(I)`. -/
-  p : ℕ → ℝ
-  /-- The right endpoints of `f_{u_k}(I)`. -/
-  q : ℕ → ℝ
-  /-- The limit of the left endpoints. -/
-  p₀ : ℝ
-  length_eq : ∀ k, (a k).length = (b k).length
-  length_pos : ∀ k, 0 < (a k).length
-  getLast?_ne : ∀ k, (a k).getLast? ≠ (b k).getLast?
-  η_pos : ∀ k, 0 < η k
-  close : ∀ k, ∀ x ∈ I, ‖Φ.comp (a k ++ u k) x - Φ.comp (b k ++ u k) x‖ ≤ η k
-  small : SupExpSmall (fun k => (a k).length + (u k).length) η
-  length_tendsto : Tendsto (fun k => (a k).length + (u k).length) atTop atTop
-  p_nonneg : ∀ k, 0 ≤ p k
-  p_lt_q : ∀ k, p k < q k
-  q_le_one : ∀ k, q k ≤ 1
-  cmin_pow_le : ∀ k, Φ.cmin ^ ((a k).length + (u k).length) ≤ q k - p k
-  cmax_pow_ge : ∀ k, q k - p k ≤ Φ.cmax ^ (u k).length
-  image_eq : ∀ k, (fun x : ℝ => (Φ.comp (u k) x).re) '' I = Icc (p k) (q k)
-  mem_image : ∀ k, ∀ y ∈ Icc (p k) (q k), ∃ x ∈ I, (y : ℂ) = Φ.comp (u k) x
-  p₀_mem : p₀ ∈ I
-  tendsto_p : Tendsto p atTop (𝓝 p₀)
-
-/-- The failure of the SESC gives a condensing sequence. -/
-theorem nonempty_condSeq (h : ¬ Φ.SESC) : Nonempty Φ.CondSeq := by
-  have h₁ : ∀ k : ℕ, ∃ n ≥ k, ∃ i j : Fin n → Fin N, i ≠ j ∧
-      Φ.supDist (List.ofFn i) (List.ofFn j) < ((k : ℝ) + 2)⁻¹ ^ n :=
-    fun k => Φ.exists_close_pair_ge h (by positivity) k
-  have h₂ : ∀ k : ℕ, ∃ a b u : List (Fin N), a.length = b.length ∧ 0 < a.length ∧
-      a.getLast? ≠ b.getLast? ∧ k ≤ a.length + u.length ∧ ∀ x ∈ I,
-        ‖Φ.comp (a ++ u) x - Φ.comp (b ++ u) x‖ ≤ ((k : ℝ) + 2)⁻¹ ^ (a.length + u.length) := by
-    intro k
-    obtain ⟨n, hnk, i, j, hij, hlt⟩ := h₁ k
-    obtain ⟨a, b, u, hi, hj, hlen, hpos, hlast⟩ :=
-      List.exists_decomp_of_ne (i := List.ofFn i) (j := List.ofFn j) (by simp)
-        fun h => hij (List.ofFn_injective h)
-    have hn : a.length + u.length = n := by rw [← List.length_append, ← hi, List.length_ofFn]
-    refine ⟨a, b, u, hlen, hpos, hlast, hn ▸ hnk, fun x hx => ?_⟩
-    rw [← hi, ← hj, hn]
-    exact (Φ.norm_comp_sub_le_supDist _ _ hx).trans hlt.le
-  choose a b u hlen hpos hlast hnk hclose using h₂
-  have hN : 0 < N := ((a 0).head (List.ne_nil_of_length_pos (hpos 0))).pos
-  have hcmin : 0 < Φ.cmin := Φ.cmin_pos hN
-  have hcmin1 : Φ.cmin ≤ 1 := (Φ.cmin_le_cmax hN).trans Φ.cmax_lt_one.le
-  choose p q hp0 hpq hq1 hmin hmax himg using fun k => Φ.exists_image_comp_eq_Icc (u k)
-  have hpq' : ∀ k, p k < q k := fun k => by
-    have := hmin k
-    have := pow_pos hcmin (u k).length
-    linarith
-  have hsmall : SupExpSmall (fun k => (a k).length + (u k).length)
-      fun k => ((k : ℝ) + 2)⁻¹ ^ ((a k).length + (u k).length) := by
-    intro θ hθ
-    obtain ⟨m, hm⟩ := exists_nat_gt θ⁻¹
-    filter_upwards [eventually_ge_atTop m] with k hk
-    have hk' : ((k : ℝ) + 2)⁻¹ ≤ θ := by
-      rw [inv_le_comm₀ (by positivity) hθ]
-      have : (m : ℝ) ≤ k := by exact_mod_cast hk
-      linarith
-    exact pow_le_pow_left₀ (by positivity) hk' _
-  obtain ⟨p₀, hp₀, φ, hφ, hlim⟩ :=
-    isCompact_Icc.tendsto_subseq (x := p) fun k => ⟨hp0 k, (hpq k).trans (hq1 k)⟩
-  exact ⟨{
-    a := a ∘ φ
-    b := b ∘ φ
-    u := u ∘ φ
-    η := fun k => ((φ k : ℝ) + 2)⁻¹ ^ ((a (φ k)).length + (u (φ k)).length)
-    p := p ∘ φ
-    q := q ∘ φ
-    p₀ := p₀
-    length_eq := fun k => hlen (φ k)
-    length_pos := fun k => hpos (φ k)
-    getLast?_ne := fun k => hlast (φ k)
-    η_pos := fun k => by positivity
-    close := fun k => hclose (φ k)
-    small := hsmall.comp hφ.tendsto_atTop
-    length_tendsto := tendsto_atTop_mono (fun k => (hφ.id_le k).trans (hnk (φ k))) tendsto_id
-    p_nonneg := fun k => hp0 (φ k)
-    p_lt_q := fun k => hpq' (φ k)
-    q_le_one := fun k => hq1 (φ k)
-    cmin_pow_le := fun k =>
-      (pow_le_pow_of_le_one hcmin.le hcmin1 (Nat.le_add_left _ _)).trans (hmin (φ k))
-    cmax_pow_ge := fun k => hmax (φ k)
-    image_eq := fun k => himg (φ k)
-    mem_image := fun k y hy => by
-      have hy' : y ∈ Icc (p (φ k)) (q (φ k)) := hy
-      rw [← himg (φ k)] at hy'
-      obtain ⟨x, hx, rfl⟩ := hy'
-      exact ⟨x, hx, (Φ.comp_ofReal _ hx).symm⟩
-    p₀_mem := hp₀
-    tendsto_p := hlim }⟩
-
-namespace CondSeq
-
-variable {Φ}
-
-/-- Reindexing a condensing sequence along a strictly increasing map. -/
-def comp (S : Φ.CondSeq) (φ : ℕ → ℕ) (hφ : StrictMono φ) : Φ.CondSeq where
-  a := S.a ∘ φ
-  b := S.b ∘ φ
-  u := S.u ∘ φ
-  η := S.η ∘ φ
-  p := S.p ∘ φ
-  q := S.q ∘ φ
-  p₀ := S.p₀
-  length_eq k := S.length_eq (φ k)
-  length_pos k := S.length_pos (φ k)
-  getLast?_ne k := S.getLast?_ne (φ k)
-  η_pos k := S.η_pos (φ k)
-  close k := S.close (φ k)
-  small := S.small.comp hφ.tendsto_atTop
-  length_tendsto := S.length_tendsto.comp hφ.tendsto_atTop
-  p_nonneg k := S.p_nonneg (φ k)
-  p_lt_q k := S.p_lt_q (φ k)
-  q_le_one k := S.q_le_one (φ k)
-  cmin_pow_le k := S.cmin_pow_le (φ k)
-  cmax_pow_ge k := S.cmax_pow_ge (φ k)
-  image_eq k := S.image_eq (φ k)
-  mem_image k := S.mem_image (φ k)
-  p₀_mem := S.p₀_mem
-  tendsto_p := S.tendsto_p.comp hφ.tendsto_atTop
-
-theorem pos_N (S : Φ.CondSeq) : 0 < N :=
-  ((S.a 0).head (List.ne_nil_of_length_pos (S.length_pos 0))).pos
-
-theorem one_le_length (S : Φ.CondSeq) (k : ℕ) : 1 ≤ (S.a k).length + (S.u k).length := by
-  have := S.length_pos k
-  omega
-
-theorem p_mem (S : Φ.CondSeq) (k : ℕ) : S.p k ∈ I :=
-  ⟨S.p_nonneg k, (S.p_lt_q k).le.trans (S.q_le_one k)⟩
-
-/-- Finite limit words: finite order of vanishing contradicts super-exponential
-closeness on intervals whose lengths are at least `c_min^{n_k}`. -/
-theorem comp_eq_comp (S : Φ.CondSeq) {a b : List (Fin N)} (ha : ∀ k, S.a k = a)
-    (hb : ∀ k, S.b k = b) : ∀ x ∈ I, Φ.comp a x = Φ.comp b x := by
-  have hcmin := Φ.cmin_pos S.pos_N
-  have hz := ofReal_mem_nbhd Φ.ε_pos S.p₀_mem
-  have hA := (Φ.differentiableOn_comp a).analyticOnNhd (isOpen_nbhd ε)
-  have hB := (Φ.differentiableOn_comp b).analyticOnNhd (isOpen_nbhd ε)
-  suffices heq : Φ.comp a =ᶠ[𝓝 (S.p₀ : ℂ)] Φ.comp b from
-    fun x hx => hA.eqOn_of_preconnected_of_eventuallyEq hB (isPreconnected_nbhd ε) hz heq
-      (ofReal_mem_nbhd Φ.ε_pos hx)
-  by_contra hne
-  have hne' : ¬ ∀ᶠ z in 𝓝 (S.p₀ : ℂ), Φ.comp a z - Φ.comp b z = 0 := by
-    simpa only [Filter.EventuallyEq, sub_eq_zero] using hne
-  obtain ⟨m, g, hg, hg0, hfactor⟩ :=
-    ((hA _ hz).sub (hB _ hz)).exists_eventuallyEq_pow_smul_nonzero_iff.2 hne'
-  let D := ‖g S.p₀‖ / 2
-  have hD : 0 < D := half_pos (norm_pos_iff.2 hg0)
-  have hgne : ∀ᶠ z in 𝓝 (S.p₀ : ℂ), D ≤ ‖g z‖ :=
-    hg.continuousAt.norm.eventually (le_mem_nhds (half_lt_self (norm_pos_iff.2 hg0)))
-  have hu : Tendsto (fun k => (S.u k).length) atTop atTop := by
-    apply Filter.tendsto_atTop.2
-    intro B
-    filter_upwards [S.length_tendsto.eventually_ge_atTop (B + a.length)] with k hk
-    rw [ha k] at hk
-    omega
-  have hwidth : Tendsto (fun k => S.q k - S.p k) atTop (𝓝 0) :=
-    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-      ((tendsto_pow_atTop_nhds_zero_of_lt_one Φ.cmax_nonneg Φ.cmax_lt_one).comp hu)
-      (fun k => (sub_pos.2 (S.p_lt_q k)).le) S.cmax_pow_ge
-  have hq : Tendsto S.q atTop (𝓝 S.p₀) := by
-    simpa using hwidth.add S.tendsto_p
-  let r (k : ℕ) := if |S.q k - S.p₀| ≤ |S.p k - S.p₀| then S.p k else S.q k
-  have hrmem : ∀ k, r k ∈ Icc (S.p k) (S.q k) := by
-    intro k
-    dsimp [r]
-    split_ifs <;> exact ⟨by linarith [S.p_lt_q k], by linarith [S.p_lt_q k]⟩
-  have hrlim : Tendsto (fun k => (r k : ℂ)) atTop (𝓝 (S.p₀ : ℂ)) :=
-    Complex.continuous_ofReal.continuousAt.tendsto.comp
-      (tendsto_of_tendsto_of_tendsto_of_le_of_le S.tendsto_p hq
-        (fun k => (hrmem k).1) (fun k => (hrmem k).2))
-  have hfar : ∀ k, (S.q k - S.p k) / 2 ≤ |r k - S.p₀| := by
-    intro k
-    have ht : S.q k - S.p k ≤ |S.q k - S.p₀| + |S.p k - S.p₀| := by
-      calc _ = (S.q k - S.p₀) + -(S.p k - S.p₀) := by ring
-        _ ≤ _ := add_le_add (le_abs_self _) (neg_le_abs _)
-    dsimp [r]
-    split_ifs with hr <;> linarith
-  have hsmall := (S.small.mul_pow_rpow S.one_le_length (fun k => (S.η_pos k).le)
-    ((2 : ℝ) ^ m / D) zero_le_one one_pos).eventually_lt_pow S.one_le_length (pow_pos hcmin m)
-  obtain ⟨k, hkfac, hkg, hksmall⟩ :=
-    ((hrlim.eventually hfactor).and ((hrlim.eventually hgne).and hsmall)).exists
-  have hclose : ‖Φ.comp a (r k) - Φ.comp b (r k)‖ ≤ S.η k := by
-    obtain ⟨x, hx, hxy⟩ := S.mem_image k _ (hrmem k)
-    rw [hxy]
-    simpa only [ha k, hb k, Φ.comp_append, Function.comp_apply] using S.close k x hx
-  have hlower : D * (Φ.cmin ^ ((S.a k).length + (S.u k).length) / 2) ^ m ≤ S.η k := by
-    calc _ ≤ ‖g (r k)‖ * |r k - S.p₀| ^ m :=
-        mul_le_mul hkg (pow_le_pow_left₀ (by positivity)
-          ((div_le_div_of_nonneg_right (S.cmin_pow_le k) (by norm_num)).trans (hfar k)) _)
-          (by positivity) (norm_nonneg _)
-      _ = ‖Φ.comp a (r k) - Φ.comp b (r k)‖ := by
-        change ‖g (r k)‖ * |r k - S.p₀| ^ m = ‖(Φ.comp a - Φ.comp b) (r k)‖
-        rw [hkfac, norm_smul, norm_pow, ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs]
-        exact mul_comm _ _
-      _ ≤ S.η k := hclose
-  simp only [one_pow, mul_one, Real.rpow_one] at hksmall
-  rw [div_pow, ← mul_div_assoc] at hlower
-  have hpow : (Φ.cmin ^ m) ^ ((S.a k).length + (S.u k).length) =
-      (Φ.cmin ^ ((S.a k).length + (S.u k).length)) ^ m := by
-    rw [← pow_mul, ← pow_mul, Nat.mul_comm]
-  rw [hpow] at hksmall
-  have htwo : (0 : ℝ) < 2 ^ m := by positivity
-  have hlo := (div_le_iff₀ htwo).1 hlower
-  have hhi := (div_lt_iff₀ hD).1 (show (2 ^ m * S.η k) / D <
-    (Φ.cmin ^ ((S.a k).length + (S.u k).length)) ^ m by simpa [div_mul_eq_mul_div] using hksmall)
-  nlinarith
-
-/-- Equation (3.2), with a positive super-exponentially small bound on the image interval. -/
-theorem exists_dualProj_small (S : Φ.CondSeq) :
-    ∃ η' : ℕ → ℝ, (∀ k, 0 < η' k) ∧
-      SupExpSmall (fun k => (S.a k).length + (S.u k).length) η' ∧
-      ∀ᶠ k in atTop, ∀ y ∈ Icc (S.p k) (S.q k),
-        ‖Φ.dualProj (.fin (S.a k).reverse) y - Φ.dualProj (.fin (S.b k).reverse) y‖ ≤ η' k := by
-  have hcmin := Φ.cmin_pos S.pos_N
-  have hn := S.one_le_length
-  obtain ⟨K₀, η₀, hη₀, hK₀⟩ := Φ.exists_dualProj_closeness
-  set η' : ℕ → ℝ := fun k => max K₀ 1 * (Φ.cmin⁻¹ ^ 2) ^ ((S.a k).length + (S.u k).length) *
-    S.η k ^ ((1 : ℝ) / 4)
-  have hη'pos : ∀ k, 0 < η' k := fun k => by
-    have := S.η_pos k
-    have : 0 < max K₀ 1 := lt_max_of_lt_right one_pos
-    positivity
-  have hη'small : SupExpSmall (fun k => (S.a k).length + (S.u k).length) η' :=
-    S.small.mul_pow_rpow hn (fun k => (S.η_pos k).le) _ (by positivity) (by norm_num)
-  have hη'close : ∀ᶠ k in atTop, ∀ y ∈ Icc (S.p k) (S.q k),
-      ‖Φ.dualProj (.fin (S.a k).reverse) y - Φ.dualProj (.fin (S.b k).reverse) y‖ ≤ η' k := by
-    filter_upwards [S.small.eventually_le hn hη₀] with k hk
-    intro y hy
-    obtain ⟨x, hx, hxy⟩ := S.mem_image k y hy
-    rw [hxy]
-    calc _ ≤ K₀ * Φ.cmin⁻¹ ^ (2 * ((S.a k).length + (S.u k).length)) *
-          S.η k ^ ((1 : ℝ) / 4) :=
-          hK₀ _ _ _ (S.length_eq k) (S.length_pos k) (S.getLast?_ne k) _ (S.η_pos k) hk
-            (S.close k) x hx
-      _ ≤ η' k := by
-          rw [pow_mul]
-          have := S.η_pos k
-          exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (le_max_left _ _)
-            (by positivity)) (by positivity)
-  have hη'nonneg : ∀ k, 0 ≤ η' k := fun k => (hη'pos k).le
-  exact ⟨η', hη'pos, hη'small, hη'close⟩
-
-/-- Bounded common suffixes: pass to the limit on the fixed nondegenerate image
-interval using Lemma 2.11, then use the analytic identity theorem. -/
-theorem dualProj_eq_of_fixed_suffix (S : Φ.CondSeq) {u : List (Fin N)}
-    (hu : ∀ k, S.u k = u) {i j : ℕ → Fin N}
-    (hi : Word.TendstoPrefix (fun k => .fin (S.a k).reverse) (.inf i))
-    (hj : Word.TendstoPrefix (fun k => .fin (S.b k).reverse) (.inf j)) :
-    ∀ x ∈ I, Φ.dualProj (.inf i) x = Φ.dualProj (.inf j) x := by
-  obtain ⟨η', hη'pos, hη'small, hη'close⟩ := S.exists_dualProj_small
-  obtain ⟨C, -, -, hC⟩ := Φ.exists_iteratedDeriv_bounds
-  have hsub : Icc (S.p 0) (S.q 0) ⊆ I := Icc_subset_Icc (S.p_nonneg 0) (S.q_le_one 0)
-  have heq : ∀ y ∈ Icc (S.p 0) (S.q 0), Φ.dualProj (.inf i) y = Φ.dualProj (.inf j) y := by
-    intro y hy
-    have hyk : ∀ k, y ∈ Icc (S.p k) (S.q k) := by
-      intro k
-      rw [← S.image_eq k, hu k, ← hu 0, S.image_eq 0]
-      exact hy
-    rw [← sub_eq_zero, ← norm_le_zero_iff]
-    apply le_of_forall_pos_le_add
-    intro δ hδ
-    have hδ3 : 0 < δ / 3 := by positivity
-    obtain ⟨m, hm⟩ : ∃ m : ℕ, 2 * C 0 * Φ.cmax ^ m ≤ δ / 3 := by
-      have ht : Tendsto (fun m : ℕ => 2 * C 0 * Φ.cmax ^ m) atTop (𝓝 0) := by
-        simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one Φ.cmax_nonneg
-          Φ.cmax_lt_one).const_mul (2 * C 0)
-      exact (ht.eventually (ge_mem_nhds hδ3)).exists
-    obtain ⟨k, hkη, hkclose, hki, hkj⟩ := ((hη'small.eventually_le S.one_le_length hδ3).and
-      (hη'close.and ((hi.eventually_le_commonPrefixLength rfl m).and
-        (hj.eventually_le_commonPrefixLength rfl m)))).exists
-    have e1 := hC 0 y (hsub hy) _ _ m hki
-    have e2 := hC 0 y (hsub hy) _ _ m hkj
-    simp only [iteratedDeriv_zero] at e1 e2
-    have e3 := hkclose y (hyk k)
-    set A := Φ.dualProj (.fin (S.a k).reverse) y
-    set B := Φ.dualProj (.fin (S.b k).reverse) y
-    set Hi := Φ.dualProj (.inf i) y
-    set Hj := Φ.dualProj (.inf j) y
-    calc ‖Hi - Hj‖ = ‖-(A - Hi) + (A - B) + (B - Hj)‖ := by congr 1; ring
-      _ ≤ ‖-(A - Hi)‖ + ‖A - B‖ + ‖B - Hj‖ := norm_add₃_le
-      _ = ‖A - Hi‖ + ‖A - B‖ + ‖B - Hj‖ := by rw [norm_neg]
-      _ ≤ 0 + δ := by linarith
-  intro x hx
-  exact eqOn_nbhd_of_eqOn_Icc Φ.ε_pos (Φ.differentiableOn_dualProj _)
-    (Φ.differentiableOn_dualProj _) (S.p_lt_q 0) hsub heq (ofReal_mem_nbhd Φ.ε_pos hx)
-
-/-- Unbounded case: if `a_k^← → i` and `b_k^← → j`, then `H_i = H_j` on `I`. -/
-theorem dualProj_eq (S : Φ.CondSeq) {i j : ℕ → Fin N}
-    (hi : Word.TendstoPrefix (fun k => .fin (S.a k).reverse) (.inf i))
-    (hj : Word.TendstoPrefix (fun k => .fin (S.b k).reverse) (.inf j)) :
-    ∀ x ∈ I, Φ.dualProj (.inf i) x = Φ.dualProj (.inf j) x := by
-  have hcmin := Φ.cmin_pos S.pos_N
-  have hn := S.one_le_length
-  obtain ⟨η', hη'pos, hη'small, hη'close⟩ := S.exists_dualProj_small
-  have hη'nonneg : ∀ k, 0 ≤ η' k := fun k => (hη'pos k).le
-  obtain ⟨C, -, -, hC⟩ := Φ.exists_iteratedDeriv_bounds
-  have heq : EqOn (Φ.dualProj (.inf i)) (Φ.dualProj (.inf j)) (nbhd ε) := by
-    refine eqOn_nbhd_of_iteratedDeriv_close Φ.ε_pos (Φ.differentiableOn_dualProj _)
-      (Φ.differentiableOn_dualProj _) S.p₀_mem S.tendsto_p fun r δ hδ => ?_
-    obtain ⟨K, Q, -, hKQ⟩ := Φ.exists_iteratedDeriv_dualProj_closeness r
-    have hs : (0 : ℝ) < (2 : ℝ)⁻¹ ^ r := by positivity
-    have hδ3 : 0 < δ / 3 := by positivity
-    obtain ⟨m, hm⟩ : ∃ m : ℕ, 2 * C r * Φ.cmax ^ m ≤ δ / 3 := by
-      have : Tendsto (fun m : ℕ => 2 * C r * Φ.cmax ^ m) atTop (𝓝 0) := by
-        simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one Φ.cmax_nonneg
-          Φ.cmax_lt_one).const_mul (2 * C r)
-      exact (this.eventually (ge_mem_nhds hδ3)).exists
-    have h1 := hη'small.eventually_le hn one_pos
-    have h2 := (hη'small.mul_pow_rpow hn hη'nonneg (2 * (2 + Q)) zero_le_one
-      hs).eventually_lt_pow hn hcmin
-    have h3 := (hη'small.mul_pow_rpow hn hη'nonneg (max K 0) (pow_nonneg (inv_nonneg.2 hcmin.le) r) hs).eventually_le hn hδ3
-    filter_upwards [h1, h2, h3, hη'close, hi.eventually_le_commonPrefixLength rfl m,
-      hj.eventually_le_commonPrefixLength rfl m] with k h1 h2 h3 h4 h5 h6
-    simp only [one_pow, mul_one] at h2 h3
-    have e1 := hC r _ (S.p_mem k) _ _ m h5
-    have e2 := hC r _ (S.p_mem k) _ _ m h6
-    have hall := hKQ _ _ _ _ _ (S.p_nonneg k) (S.p_lt_q k) (S.q_le_one k) (hη'pos k) h1
-      (h2.trans_le (S.cmin_pow_le k)) h4
-    obtain ⟨x, hx, hxp⟩ := S.mem_image k _ (left_mem_Icc.2 (S.p_lt_q k).le)
-    have hwhole : ∀ y ∈ (fun t : ℝ => (Φ.comp (S.u k) t).re) '' I,
-        ‖iteratedDeriv r (Φ.dualProj (.fin (S.a k).reverse)) y -
-          iteratedDeriv r (Φ.dualProj (.fin (S.b k).reverse)) y‖ ≤
-            max K 0 * η' k ^ ((2 : ℝ)⁻¹ ^ r) := by
-      intro y hy
-      rw [S.image_eq k] at hy
-      exact (hall y hy).trans (mul_le_mul_of_nonneg_right (le_max_left _ _)
-        (Real.rpow_nonneg (hη'nonneg k) _))
-    obtain ⟨e3a, e3b⟩ := Φ.norm_iteratedDeriv_sub_le_on_image S.pos_N r (S.u k)
-      (le_max_right _ _) (Real.rpow_nonneg (hη'nonneg k) _) hwhole hx
-    have hbase : 1 ≤ Φ.cmin⁻¹ ^ r := one_le_pow₀ ((one_le_inv₀ hcmin).2
-      ((Φ.cmin_le_cmax S.pos_N).trans Φ.cmax_lt_one.le))
-    have e3 := e3a.trans (e3b.trans (mul_le_mul_of_nonneg_right
-      (mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hbase (Nat.le_add_left (S.u k).length (S.a k).length))
-        (le_max_right _ _)) (Real.rpow_nonneg (hη'nonneg k) _)))
-    rw [← hxp] at e3
-    set A := iteratedDeriv r (Φ.dualProj (.fin (S.a k).reverse)) (S.p k)
-    set B := iteratedDeriv r (Φ.dualProj (.fin (S.b k).reverse)) (S.p k)
-    set Hi := iteratedDeriv r (Φ.dualProj (.inf i)) (S.p k)
-    set Hj := iteratedDeriv r (Φ.dualProj (.inf j)) (S.p k)
-    calc ‖Hi - Hj‖ = ‖-(A - Hi) + (A - B) + (B - Hj)‖ := by congr 1; ring
-      _ ≤ ‖-(A - Hi)‖ + ‖A - B‖ + ‖B - Hj‖ := norm_add₃_le
-      _ = ‖A - Hi‖ + ‖A - B‖ + ‖B - Hj‖ := by rw [norm_neg]
-      _ ≤ δ / 3 + δ / 3 + δ / 3 := by gcongr <;> linarith
-      _ = δ := by ring
-  intro x hx
-  exact heq (ofReal_mem_nbhd Φ.ε_pos hx)
-
-/-- Unbounded case: if `|a_k| → ∞`, then two infinite words with different first letters have
-equal dual natural projections on `I`. -/
-theorem exists_dualProj_eq (S : Φ.CondSeq) (h : Tendsto (fun k => (S.a k).length) atTop atTop)
-    (hcase : (∃ u, ∀ k, S.u k = u) ∨ Tendsto (fun k => (S.u k).length) atTop atTop) :
-    ∃ i j : ℕ → Fin N, i 0 ≠ j 0 ∧ ∀ x ∈ I, Φ.dualProj (.inf i) x = Φ.dualProj (.inf j) x := by
-  obtain ⟨φ₁, hφ₁, w₁, hw₁⟩ := Word.exists_subseq_tendstoPrefix fun k => Word.fin (S.a k).reverse
-  obtain ⟨φ₂, hφ₂, w₂, hw₂⟩ :=
-    Word.exists_subseq_tendstoPrefix fun k => Word.fin (S.b (φ₁ k)).reverse
-  set T := S.comp (φ₁ ∘ φ₂) (hφ₁.comp hφ₂)
-  have hT1 : Word.TendstoPrefix (fun k => Word.fin (T.a k).reverse) w₁ := hw₁.comp hφ₂
-  have hT2 : Word.TendstoPrefix (fun k => Word.fin (T.b k).reverse) w₂ := hw₂
-  have hTlen : Tendsto (fun k => (T.a k).length) atTop atTop :=
-    h.comp (hφ₁.comp hφ₂).tendsto_atTop
-  have hlen₁ : w₁.length = ⊤ := by
-    refine hT1.tendsto_length (ENat.tendsto_nhds_top_iff_natCast_lt.2 fun n => ?_)
-    filter_upwards [hTlen.eventually_gt_atTop n] with k hk
-    simpa using hk
-  have hlen₂ : w₂.length = ⊤ := by
-    rw [← hT1.length_eq hT2 fun k => by simp [T.length_eq k]]
-    exact hlen₁
-  obtain ⟨i, rfl⟩ := Word.eq_inf_of_length_eq_top hlen₁
-  obtain ⟨j, rfl⟩ := Word.eq_inf_of_length_eq_top hlen₂
-  have heq : ∀ x ∈ I, Φ.dualProj (.inf i) x = Φ.dualProj (.inf j) x := by
-    rcases hcase with ⟨u, hu⟩ | hu
-    · exact T.dualProj_eq_of_fixed_suffix (fun k => hu ((φ₁ ∘ φ₂) k)) hT1 hT2
-    · exact T.dualProj_eq hT1 hT2
-  refine ⟨i, j, fun hij => ?_, heq⟩
-  obtain ⟨k, hk1, hk2⟩ := ((hT1.eventually_get?_eq 0).and (hT2.eventually_get?_eq 0)).exists
-  apply T.getLast?_ne k
-  simp only [Word.get?_fin, Word.get?_inf, ← List.head?_eq_getElem?, List.head?_reverse]
-    at hk1 hk2
-  rw [hk1, hk2, hij]
-
-end CondSeq
-
-/-- The condensation dichotomy behind the proofs of Theorems 1.5 and 2.2. -/
-theorem condensation_dichotomy (h : ¬ Φ.SESC) :
-    (∃ i j : ℕ → Fin N, i 0 ≠ j 0 ∧ ∀ x ∈ I, Φ.dualProj (.inf i) x = Φ.dualProj (.inf j) x) ∨
-      ∃ a b : List (Fin N), a.length = b.length ∧ 0 < a.length ∧ a.getLast? ≠ b.getLast? ∧
-        ∀ x ∈ I, Φ.comp a x = Φ.comp b x := by
-  obtain ⟨S⟩ := Φ.nonempty_condSeq h
-  by_cases hU : ∃ B, ∃ᶠ k in atTop, (S.u k).length ≤ B
-  · left
-    obtain ⟨B, hB⟩ := hU
-    obtain ⟨u, -, hu⟩ := exists_frequently_eq_of_frequently_mem
-      (List.finite_length_le (Fin N) B) hB
-    obtain ⟨φ, hφ, hφu⟩ := extraction_of_frequently_atTop hu
-    let T := S.comp φ hφ
-    have hTu : ∀ k, T.u k = u := hφu
-    have hTa : Tendsto (fun k => (T.a k).length) atTop atTop := by
-      apply Filter.tendsto_atTop.2
-      intro B
-      filter_upwards [T.length_tendsto.eventually_ge_atTop (B + u.length)] with k hk
-      rw [hTu k] at hk
-      omega
-    exact T.exists_dualProj_eq hTa (Or.inl ⟨u, hTu⟩)
-  · have hU : Tendsto (fun k => (S.u k).length) atTop atTop := by
-      simp only [not_exists, not_frequently, not_le] at hU
-      exact Filter.tendsto_atTop.2 fun B => (hU B).mono fun k hk => hk.le
-    by_cases hB : ∃ B, ∃ᶠ k in atTop, (S.a k).length ≤ B
-    · right
-      obtain ⟨B, hB⟩ := hB
-      have hfin := (List.finite_length_le (Fin N) B).prod (List.finite_length_le (Fin N) B)
-      obtain ⟨⟨a, b⟩, -, hab⟩ := exists_frequently_eq_of_frequently_mem hfin
-        (f := fun k => (S.a k, S.b k))
-        (hB.mono fun k hk => ⟨hk, (S.length_eq k ▸ hk : (S.b k).length ≤ B)⟩)
-      obtain ⟨φ, hφ, hφab⟩ := extraction_of_frequently_atTop hab
-      set T := S.comp φ hφ
-      have ha : ∀ k, T.a k = a := fun k => congrArg Prod.fst (hφab k)
-      have hb : ∀ k, T.b k = b := fun k => congrArg Prod.snd (hφab k)
-      refine ⟨a, b, ?_, ?_, ?_, T.comp_eq_comp ha hb⟩
-      · rw [← ha 0, ← hb 0]
-        exact T.length_eq 0
-      · rw [← ha 0]
-        exact T.length_pos 0
-      · rw [← ha 0, ← hb 0]
-        exact T.getLast?_ne 0
-    · left
-      simp only [not_exists, not_frequently, not_le] at hB
-      exact S.exists_dualProj_eq (Filter.tendsto_atTop.2 fun B => (hB B).mono fun k hk => hk.le) (Or.inr hU)
-
-/-- Theorem 2.2: if the dual IFS satisfies the SSC, then `Φ` satisfies the SESC. -/
 theorem theorem_2_2 (h : Φ.DualSSC) : Φ.SESC := by
   by_contra hS
-  rcases Φ.condensation_dichotomy hS with ⟨i, j, hij, heq⟩ | ⟨a, b, hlen, -, hlast, heq⟩
-  · obtain ⟨x, hx, hne⟩ := (Φ.dualSSC_iff_ne (i 0).pos).1 h i j hij
-    exact hne (heq x hx)
-  · exact Φ.not_dualSSC_of_comp_eq hlen hlast heq h
+  have h₂ : ∀ k : ℕ, ∃ a b u : List (Fin N), a.length = b.length ∧ 0 < a.length ∧
+      a.getLast? ≠ b.getLast? ∧ ∀ x ∈ I,
+        ‖Φ.comp (a ++ u) x - Φ.comp (b ++ u) x‖ ≤ ((k : ℝ) + 2)⁻¹ ^ (a.length + u.length) := fun k => by
+    have hlt : ∃ n, ∃ i j : Fin n → Fin N, i ≠ j ∧ Φ.supDist (List.ofFn i) (List.ofFn j) < ((k : ℝ) + 2)⁻¹ ^ n := by
+      by_contra hcon; push Not at hcon; exact hS ⟨_, by positivity, hcon⟩
+    obtain ⟨n, i, j, hij, hlt⟩ := hlt
+    have hbd : BddAbove (range fun x : I => ‖Φ.comp (List.ofFn i) ((x : ℝ) : ℂ) - Φ.comp (List.ofFn j) ((x : ℝ) : ℂ)‖) := ⟨2, by
+      rintro _ ⟨x, rfl⟩
+      have h1 : ∀ w, ‖Φ.comp w ((x : ℝ) : ℂ)‖ ≤ 1 := fun w => by
+        rw [Φ.comp_ofReal w x.2, Complex.norm_real, Real.norm_of_nonneg (Φ.re_comp_mem_I w x.2).1]
+        exact (Φ.re_comp_mem_I w x.2).2
+      exact (norm_sub_le _ _).trans (by linarith [h1 (List.ofFn i), h1 (List.ofFn j)])⟩
+    obtain ⟨a, b, u, hi, hj, hlen, hpos, hlast⟩ :=
+      exists_decomp_of_ne (i := List.ofFn i) (j := List.ofFn j) (by simp) fun h => hij (List.ofFn_injective h)
+    have hn : a.length + u.length = n := by rw [← List.length_append, ← hi, List.length_ofFn]
+    exact ⟨a, b, u, hlen, hpos, hlast, fun x hx => by rw [← hi, ← hj, hn]; exact (le_ciSup hbd ⟨x, hx⟩).trans hlt.le⟩
+  choose a₀ b₀ u₀ hlen₀ hpos₀ hlast₀ hclose₀ using h₂
+  have hN : 0 < N := ((a₀ 0).head (List.ne_nil_of_length_pos (hpos₀ 0))).pos
+  have hcmin := Φ.cmin_pos hN; have hε := Φ.ε_pos
+  have hcmin1 : Φ.cmin ≤ 1 := (Φ.cmin_le_cmax hN).trans Φ.cmax_lt_one.le
+  choose p₀ q₀ hp0₀ hpq₀ hq1₀ hmin₀ himg₀ using fun k => Φ.exists_image_comp_eq_Icc (u₀ k)
+  let w : ℕ → Fin N := fun _ => ⟨0, hN⟩
+  let pad (v : List (Fin N)) : ℕ → Fin N := fun n => if h : n < v.reverse.length then v.reverse[n] else w (n - v.reverse.length)
+  obtain ⟨⟨⟨p, hpI⟩, i, j⟩, φ, hφ, hlim⟩ := CompactSpace.tendsto_subseq
+    fun k => ((⟨p₀ k, hp0₀ k, (hpq₀ k).trans (hq1₀ k)⟩ : I), pad (a₀ k), pad (b₀ k))
+  let a k := a₀ (φ k); let b k := b₀ (φ k); let u k := u₀ (φ k)
+  let pk k := p₀ (φ k); let qk k := q₀ (φ k); let nk k := (a k).length + (u k).length
+  let η k := ((φ k : ℝ) + 2)⁻¹ ^ nk k
+  have hn : ∀ k, 1 ≤ nk k := fun k => by have := hpos₀ (φ k); dsimp [nk, a]; omega
+  have hηpos : ∀ k, 0 < η k := fun k => by positivity
+  have htend_p : Tendsto pk atTop (𝓝 p) := (continuous_subtype_val.tendsto _).comp ((continuous_fst.tendsto _).comp hlim)
+  have hcoord : ∀ n, ∀ᶠ k in atTop, pad (a k) n = i n ∧ pad (b k) n = j n := fun n => by
+    have h1 := tendsto_pi_nhds.1 (((continuous_fst.comp continuous_snd).tendsto _).comp hlim) n
+    have h2 := tendsto_pi_nhds.1 (((continuous_snd.comp continuous_snd).tendsto _).comp hlim) n
+    rw [nhds_discrete, tendsto_pure] at h1 h2; exact h1.and h2
+  have hij : i 0 ≠ j 0 := fun heq => by
+    obtain ⟨k, hk1, hk2⟩ := (hcoord 0).exists
+    have ha0 : 0 < (a k).reverse.length := by simpa [a] using hpos₀ (φ k)
+    have hb0 : 0 < (b k).reverse.length := by simpa [b, ← hlen₀ (φ k)] using hpos₀ (φ k)
+    simp only [pad, ha0, hb0, ↓reduceDIte] at hk1 hk2
+    refine hlast₀ (φ k) ?_
+    rw [← List.head?_reverse, ← List.head?_reverse, List.head?_eq_getElem?, List.head?_eq_getElem?,
+      List.getElem?_eq_getElem ha0, List.getElem?_eq_getElem hb0, hk1, hk2, heq]
+  have hpref : ∀ m : ℕ, ∀ᶠ k in atTop, (m : ℕ∞) ≤ (Word.inf (pad (a k))).commonPrefixLength (.inf i) ∧
+      (m : ℕ∞) ≤ (Word.inf (pad (b k))).commonPrefixLength (.inf j) := fun m =>
+    (eventually_all.2 fun l : Fin m => hcoord l).mono fun k hk =>
+      ⟨Word.le_commonPrefixLength_iff.2 fun l hl => by simp [Word.get?, (hk ⟨l, hl⟩).1],
+       Word.le_commonPrefixLength_iff.2 fun l hl => by simp [Word.get?, (hk ⟨l, hl⟩).2]⟩
+  have hsmall : SupExpSmall nk η := fun θ hθ => by
+    obtain ⟨m, hm⟩ := exists_nat_gt θ⁻¹
+    refine (hφ.tendsto_atTop.eventually_ge_atTop m).mono fun k hk => pow_le_pow_left₀ (by positivity) ?_ _
+    rw [inv_le_comm₀ (by positivity) hθ]; have : (m : ℝ) ≤ φ k := Nat.cast_le.2 hk; linarith
+  obtain ⟨R₀, hR₀⟩ := (isCompact_closure_nbhd ε).isBounded.exists_norm_le
+  set R := max R₀ 0; have hR0 : 0 ≤ R := le_max_right _ _
+  set Q₀ := ∑ l ∈ Finset.range 4, (l.factorial : ℝ) * R / (ε / 2) ^ l
+  have hQ₀0 : 0 ≤ Q₀ := Finset.sum_nonneg fun _ _ => by positivity
+  have hQ₀ : ∀ l ≤ 3, ∀ v : List (Fin N), ∀ x ∈ I, ‖iteratedDeriv l (Φ.comp v) x‖ ≤ Q₀ := fun l hl v x hx =>
+    (norm_iteratedDeriv_le_of_norm_le hε (Φ.differentiableOn_comp v)
+      (fun _ hz => (hR₀ _ (Φ.mapsTo_comp_closure v (subset_closure hz))).trans (le_max_left _ _)) l hx).trans
+      (Finset.single_le_sum (f := fun m => (m.factorial : ℝ) * R / (ε / 2) ^ m) (fun _ _ => by positivity) (Finset.mem_range.2 (by omega)))
+  obtain ⟨M, hM0, hM, hMd⟩ := Φ.exists_dualProj_bounds
+  set L := M / (ε / 2); have hL0 : 0 ≤ L := by positivity
+  set c : ℝ := 1 / (4 * (2 + Q₀)); have hc0 : 0 < c := by positivity
+  have hc1 : c ≤ 1 := by dsimp only [c]; rw [div_le_one (by positivity)]; linarith
+  set K₀ := (2 * M + L + 1) * (2 + Q₀) ^ 2
+  set η' : ℕ → ℝ := fun k => K₀ * (Φ.cmin⁻¹ ^ 2) ^ nk k * η k ^ ((1 : ℝ) / 4)
+  have hK₀pos : 0 < K₀ := by positivity
+  have hη'pos : ∀ k, 0 < η' k := fun k => by have := hηpos k; positivity
+  have hη'small : SupExpSmall nk η' := hsmall.mul_pow_rpow hn (fun k => (hηpos k).le) K₀ (by positivity) (by norm_num)
+  have hclose : ∀ᶠ k in atTop, ∀ y ∈ Icc (pk k) (qk k),
+      ‖Φ.dualProj (.inf (pad (a k))) y - Φ.dualProj (.inf (pad (b k))) y‖ ≤ η' k :=
+    (hsmall.eventually_le hn (pow_pos hc0 4)).mono fun k hη0 y hy => by
+      rw [← himg₀ (φ k)] at hy; obtain ⟨x, hx, rfl⟩ := hy; rw [← Φ.comp_ofReal _ hx]
+      have hη1 : η k ≤ 1 := hη0.trans (pow_le_one₀ hc0.le hc1)
+      have h14 : η k ^ ((1 : ℝ) / 4) ≤ c := (Real.rpow_le_rpow (hηpos k).le hη0 (by norm_num)).trans_eq
+        (by rw [← Real.rpow_natCast, ← Real.rpow_mul hc0.le]; norm_num)
+      have hcQ : 2 * (2 + Q₀) * c = 1 / 2 := by dsimp only [c]; field_simp; ring
+      set iv := a k ++ u k; set jv := b k ++ u k; set E := (2 + Q₀) ^ 2 * η k ^ ((1 : ℝ) / 4); set H := Φ.dualProj (.inf w)
+      have hE0 : 0 ≤ E := by positivity
+      have hd : ∀ l ≤ 2, ‖iteratedDeriv l (Φ.comp iv) x - iteratedDeriv l (Φ.comp jv) x‖ ≤ E := fun l hl => by
+        have hpow : η k ^ ((2 : ℝ)⁻¹ ^ l) ≤ η k ^ ((1 : ℝ) / 4) := Real.rpow_le_rpow_of_exponent_ge (hηpos k) hη1
+          ((by norm_num : (1 : ℝ) / 4 = (2 : ℝ)⁻¹ ^ 2).trans_le (pow_le_pow_of_le_one (by norm_num) (by norm_num) hl))
+        exact (norm_iteratedDeriv_sub_le_of_real hε (Φ.differentiableOn_comp iv) (Φ.differentiableOn_comp jv)
+          (fun _ => Φ.im_comp_ofReal iv) (fun _ => Φ.im_comp_ofReal jv) l le_rfl le_rfl (hηpos k) hη1 hQ₀0
+          (fun m hm => hQ₀ m (by omega) iv) (fun m hm => hQ₀ m (by omega) jv)
+          (by linarith [mul_le_mul_of_nonneg_left (hpow.trans h14) (by positivity : (0 : ℝ) ≤ 2 * (2 + Q₀))]) (hclose₀ (φ k)) x hx).trans
+          (mul_le_mul_of_nonneg_left hpow (by positivity))
+      have hz := Φ.cl hx
+      set A := deriv (Φ.comp iv) x; set B := deriv (Φ.comp jv) x
+      set A2 := deriv (deriv (Φ.comp iv)) x; set B2 := deriv (deriv (Φ.comp jv)) x
+      have hA : A ≠ 0 := Φ.deriv_comp_ne_zero iv hz; have hB : B ≠ 0 := Φ.deriv_comp_ne_zero jv hz
+      have h1le_inv : 1 ≤ Φ.cmin⁻¹ := (one_le_inv₀ hcmin).2 hcmin1
+      have hinv : ∀ v : List (Fin N), v.length ≤ iv.length → ‖deriv (Φ.comp v) x‖⁻¹ ≤ Φ.cmin⁻¹ ^ iv.length := fun v hv =>
+        (by rw [inv_pow]; exact inv_anti₀ (pow_pos hcmin _) (Φ.cmin_pow_le_norm_deriv_comp v hz) : ‖deriv (Φ.comp v) x‖⁻¹ ≤ Φ.cmin⁻¹ ^ v.length).trans
+          (pow_le_pow_right₀ h1le_inv hv)
+      have hHi := Φ.dualProj_fin_reverse iv hz; have hHj := Φ.dualProj_fin_reverse jv hz
+      have hAB : ‖B - A‖ ≤ E := by rw [norm_sub_rev]; simpa [A, B, iteratedDeriv_one] using hd 1 (by omega)
+      have hd2 : ‖A2 - B2‖ ≤ E := by simpa [A2, B2, iteratedDeriv_succ, iteratedDeriv_one] using hd 2 le_rfl
+      have hdist : ‖A2 / A - B2 / B‖ ≤ (M + 1) * E * Φ.cmin⁻¹ ^ iv.length := by
+        rw [show A2 / A - B2 / B = (A2 / A * (B - A) + (A2 - B2)) / B by field_simp; ring, norm_div, div_eq_mul_inv]
+        have hnum : ‖A2 / A * (B - A) + (A2 - B2)‖ ≤ M * E + E :=
+          (norm_add_le _ _).trans (add_le_add (by rw [norm_mul]; exact mul_le_mul (hHi ▸ hM _ _ hz) hAB (norm_nonneg _) hM0) hd2)
+        exact (mul_le_mul hnum (hinv jv (by simp [iv, jv, a, b, hlen₀ (φ k)])) (by positivity) (by positivity)).trans_eq (by ring)
+      have htail : ‖A * H (Φ.comp iv x) - B * H (Φ.comp jv x)‖ ≤ (L + M) * E := by
+        have hηE : η k ≤ E := (by simpa using Real.rpow_le_rpow_of_exponent_ge (hηpos k) hη1 (by norm_num : (1 : ℝ) / 4 ≤ 1) : η k ≤ η k ^ ((1 : ℝ) / 4)).trans
+          (le_mul_of_one_le_left (by positivity) (by nlinarith))
+        have hHlip : ‖H (Φ.comp iv x) - H (Φ.comp jv x)‖ ≤ L * E := by
+          have hconv : Convex ℝ (((↑) : ℝ → ℂ) '' I) := by simpa using (convex_Icc (0 : ℝ) 1).linear_image Complex.ofRealCLM.toLinearMap
+          exact (hconv.norm_image_sub_le_of_norm_deriv_le (f := H) (C := L)
+            (by rintro _ ⟨t, ht, rfl⟩; exact (Φ.differentiableOn_dualProj _).differentiableAt ((isOpen_nbhd ε).mem_nhds (Φ.mem ht)))
+            (by rintro _ ⟨t, ht, rfl⟩; simpa [L, iteratedDeriv_one] using
+              norm_iteratedDeriv_le_of_norm_le hε (Φ.differentiableOn_dualProj (.inf w)) (fun z hz => hM _ z (subset_closure hz)) 1 ht)
+            ⟨(Φ.comp jv x).re, Φ.re_comp_mem_I jv hx, (Φ.comp_ofReal jv hx).symm⟩
+            ⟨(Φ.comp iv x).re, Φ.re_comp_mem_I iv hx, (Φ.comp_ofReal iv hx).symm⟩).trans
+            (mul_le_mul_of_nonneg_left ((hclose₀ (φ k) x hx).trans hηE) hL0)
+        rw [show A * H (Φ.comp iv x) - B * H (Φ.comp jv x) = A * (H (Φ.comp iv x) - H (Φ.comp jv x)) + (A - B) * H (Φ.comp jv x) by ring]
+        have hA1 : ‖A‖ ≤ 1 := (Φ.norm_deriv_comp_le iv hz).trans (pow_le_one₀ Φ.cmax_nonneg Φ.cmax_lt_one.le)
+        refine (norm_add_le _ _).trans ?_; rw [norm_mul, norm_mul, norm_sub_rev A B]
+        exact (add_le_add (mul_le_mul hA1 hHlip (norm_nonneg _) zero_le_one)
+          (mul_le_mul hAB (hM _ _ (Φ.mapsTo_comp_closure jv hz)) (norm_nonneg _) hE0)).trans_eq (by ring)
+      have hpre_app : ∀ v : List (Fin N), ((Word.inf w).prepend v.reverse).prepend (u k).reverse = (Word.inf w).prepend (v ++ u k).reverse := fun v => by
+        change Word.inf _ = Word.inf _; congr 1; funext n
+        simp only [List.reverse_append, List.length_append, List.getElem_append]
+        split_ifs <;> first | rfl | omega
+      have hdiff : (A2 / A - B2 / B) + (A * H (Φ.comp iv x) - B * H (Φ.comp jv x)) = deriv (Φ.comp (u k)) x *
+          (Φ.dualProj (.inf (pad (a k))) (Φ.comp (u k) x) - Φ.dualProj (.inf (pad (b k))) (Φ.comp (u k) x)) := by
+        have h1 : ∀ v : List (Fin N), Φ.dualProj (.fin (v ++ u k).reverse) x + deriv (Φ.comp (v ++ u k)) x * H (Φ.comp (v ++ u k) x) =
+            Φ.dualProj (.fin (u k).reverse) x + deriv (Φ.comp (u k)) x * Φ.dualProj (.inf (pad v)) (Φ.comp (u k) x) := fun v => by
+          have e1 := Φ.dualProj_prepend (v ++ u k).reverse (.inf w) hz
+          have e2 := Φ.dualProj_prepend (u k).reverse ((Word.inf w).prepend v.reverse) hz
+          rw [List.reverse_reverse] at e1 e2; rw [hpre_app v] at e2; exact e1.symm.trans e2
+        rw [← hHi, ← hHj]; linear_combination h1 (a k) - h1 (b k)
+      have hu0 : 0 < ‖deriv (Φ.comp (u k)) x‖ := (pow_pos hcmin _).trans_le (Φ.cmin_pow_le_norm_deriv_comp (u k) hz)
+      have htot : ‖(A2 / A - B2 / B) + (A * H (Φ.comp iv x) - B * H (Φ.comp jv x))‖ ≤ (2 * M + L + 1) * E * Φ.cmin⁻¹ ^ iv.length :=
+        (norm_add_le _ _).trans (by nlinarith [mul_le_mul_of_nonneg_left (one_le_pow₀ h1le_inv (n := iv.length)) (mul_nonneg (add_nonneg hL0 hM0) hE0)])
+      rw [show ‖Φ.dualProj (.inf (pad (a k))) (Φ.comp (u k) x) - Φ.dualProj (.inf (pad (b k))) (Φ.comp (u k) x)‖ =
+          ‖(A2 / A - B2 / B) + (A * H (Φ.comp iv x) - B * H (Φ.comp jv x))‖ * ‖deriv (Φ.comp (u k)) x‖⁻¹ by rw [hdiff, norm_mul]; field_simp]
+      exact (mul_le_mul htot (hinv (u k) (by simp [iv])) (by positivity) (by positivity)).trans_eq (by
+        dsimp only [η', K₀, E]; rw [show iv.length = nk k by simp [iv, nk], sq Φ.cmin⁻¹, mul_pow]; ring)
+  let C (l : ℕ) : ℝ := l.factorial * (M + 1) / (ε / 2) ^ l
+  have hCpos : ∀ l, 0 < C l := fun l => by dsimp only [C]; positivity
+  have hCb : ∀ l, ∀ x ∈ I, ∀ u : Word N, ‖iteratedDeriv l (Φ.dualProj u) x‖ ≤ C l := fun l x hx u =>
+    (norm_iteratedDeriv_le_of_norm_le hε (Φ.differentiableOn_dualProj u) (fun z hz => hM u z (subset_closure hz)) l hx).trans
+      (by dsimp only [C]; gcongr; linarith)
+  have hCd : ∀ l, ∀ x ∈ I, ∀ (u v : Word N) (m : ℕ), (m : ℕ∞) ≤ u.commonPrefixLength v →
+      ‖iteratedDeriv l (Φ.dualProj u) x - iteratedDeriv l (Φ.dualProj v) x‖ ≤ 2 * C l * Φ.cmax ^ m := fun l x hx u v m hm => by
+    have hsub := norm_iteratedDeriv_le_of_norm_le hε ((Φ.differentiableOn_dualProj u).sub (Φ.differentiableOn_dualProj v))
+      (fun z hz => hMd u v m hm z (subset_closure hz)) l hx
+    rw [iteratedDeriv_sub (((Φ.differentiableOn_dualProj u).contDiffOn (isOpen_nbhd ε)).contDiffAt ((isOpen_nbhd ε).mem_nhds (Φ.mem hx)))
+      (((Φ.differentiableOn_dualProj v).contDiffOn (isOpen_nbhd ε)).contDiffAt ((isOpen_nbhd ε).mem_nhds (Φ.mem hx)))] at hsub
+    refine hsub.trans ?_; rw [show (l.factorial : ℝ) * (2 * M * Φ.cmax ^ m) / (ε / 2) ^ l = 2 * (l.factorial * M / (ε / 2) ^ l) * Φ.cmax ^ m by ring]
+    have := Φ.cmax_nonneg; dsimp only [C]; gcongr; linarith
+  have hder_eq : ∀ r, iteratedDeriv r (Φ.dualProj (.inf i)) p = iteratedDeriv r (Φ.dualProj (.inf j)) p := fun r => by
+    set Q := ∑ l ∈ Finset.range (r + 2), C l
+    have hQ0 : 0 ≤ Q := Finset.sum_nonneg fun l _ => (hCpos l).le
+    have hQ : ∀ l ≤ r + 1, ∀ x ∈ I, ∀ u : Word N, ‖iteratedDeriv l (Φ.dualProj u) x‖ ≤ Q := fun l hl x hx u =>
+      (hCb l x hx u).trans (Finset.single_le_sum (fun m _ => (hCpos m).le) (Finset.mem_range.2 (by omega)))
+    have hs : (0 : ℝ) < (2 : ℝ)⁻¹ ^ r := by positivity
+    have hcont : ∀ u : Word N, ContinuousAt (iteratedDeriv r (Φ.dualProj u)) p := fun u => by
+      rw [iteratedDeriv_eq_iterate]
+      exact (((Φ.differentiableOn_dualProj u).analyticOnNhd (isOpen_nbhd ε)).iterated_deriv r _ (Φ.mem hpI)).continuousAt
+    rw [← sub_eq_zero, ← norm_le_zero_iff]
+    refine le_of_forall_pos_le_add fun δ hδ => ?_; rw [zero_add]
+    refine le_of_tendsto (((hcont (.inf i)).sub (hcont (.inf j))).tendsto.comp ((Complex.continuous_ofReal.tendsto p).comp htend_p)).norm ?_
+    have hδ3 : 0 < δ / 3 := by positivity
+    obtain ⟨m, hm⟩ := exists_pow_lt_of_lt_one (div_pos hδ3 (mul_pos two_pos (hCpos r))) Φ.cmax_lt_one
+    rw [lt_div_iff₀' (mul_pos two_pos (hCpos r))] at hm
+    have h1 := hη'small.eventually_le hn one_pos
+    have h2 := ((hη'small.mul_pow_rpow hn (fun k => (hη'pos k).le) (2 * (2 + Q)) zero_le_one hs) (Φ.cmin / 2) (half_pos hcmin)).mono fun k hk =>
+      hk.trans_lt (pow_lt_pow_left₀ (half_lt_self hcmin) (half_pos hcmin).le (Nat.one_le_iff_ne_zero.1 (hn k)))
+    have h3 := (hη'small.mul_pow_rpow hn (fun k => (hη'pos k).le) ((2 + Q) ^ 2) zero_le_one hs).eventually_le hn hδ3
+    filter_upwards [h1, h2, h3, hclose, hpref m] with k h1 h2 h3 h4 ⟨h5, h6⟩
+    simp only [one_pow, mul_one] at h2 h3
+    have hpI' : pk k ∈ I := ⟨hp0₀ (φ k), (hpq₀ (φ k)).trans (hq1₀ (φ k))⟩
+    have hmink : Φ.cmin ^ nk k ≤ qk k - pk k := (pow_le_pow_of_le_one hcmin.le hcmin1 (Nat.le_add_left _ _)).trans (hmin₀ (φ k))
+    have e1 := (hCd r _ hpI' _ _ m h5).trans hm.le
+    have e2 := (hCd r _ hpI' _ _ m h6).trans hm.le
+    have e3 : ‖iteratedDeriv r (Φ.dualProj (.inf (pad (a k)))) (pk k) - iteratedDeriv r (Φ.dualProj (.inf (pad (b k)))) (pk k)‖ ≤ δ / 3 :=
+      (norm_iteratedDeriv_sub_le_of_real hε (Φ.differentiableOn_dualProj _) (Φ.differentiableOn_dualProj _)
+        (fun _ => Φ.im_dualProj_ofReal _) (fun _ => Φ.im_dualProj_ofReal _) r (hp0₀ (φ k)) (hq1₀ (φ k)) (hη'pos k) h1 hQ0
+        (fun l hl _ hx => hQ l hl _ (Icc_subset_Icc (hp0₀ (φ k)) (hq1₀ (φ k)) hx) _)
+        (fun l hl _ hx => hQ l hl _ (Icc_subset_Icc (hp0₀ (φ k)) (hq1₀ (φ k)) hx) _)
+        (h2.trans_le hmink) h4 _ (left_mem_Icc.2 (hpq₀ (φ k)))).trans h3
+    let F (u : ℕ → Fin N) := iteratedDeriv r (Φ.dualProj (.inf u)) (pk k)
+    change ‖F i - F j‖ ≤ δ
+    have t1 := norm_sub_le_norm_sub_add_norm_sub (F i) (F (pad (a k))) (F j)
+    rw [norm_sub_rev (F i) (F (pad (a k)))] at t1
+    linarith [norm_sub_le_norm_sub_add_norm_sub (F (pad (a k))) (F (pad (b k))) (F j)]
+  have hEq : EqOn (Φ.dualProj (.inf i)) (Φ.dualProj (.inf j)) (nbhd ε) :=
+    ((Φ.differentiableOn_dualProj _).analyticOnNhd (isOpen_nbhd ε)).eqOn_of_preconnected_of_eventuallyEq
+      ((Φ.differentiableOn_dualProj _).analyticOnNhd (isOpen_nbhd ε)) (isPreconnected_nbhd ε) (Φ.mem hpI)
+      (Eventually.mono (ball_mem_nhds (p : ℂ) hε) fun z hz => by
+        rw [← Complex.taylorSeries_eq_on_ball' hz ((Φ.differentiableOn_dualProj _).mono (ball_subset_nbhd hpI)),
+          ← Complex.taylorSeries_eq_on_ball' hz ((Φ.differentiableOn_dualProj _).mono (ball_subset_nbhd hpI))]; simp_rw [hder_eq])
+  obtain ⟨x, hx, hne⟩ := h i j hij
+  exact hne (hEq (Φ.mem hx))
 
-/-- Theorem 1.5: if `sup_{x ∈ [0,1]} |H_i(x) - H_j(x)| > 0` for all distinct `i, j ∈ Σ ∪ Σ_*` with
-`|i| = |j|`, then `Φ` satisfies the SESC. -/
 theorem theorem_1_5
-    (h : ∀ i j : Word N, i ≠ j → i.length = j.length →
-      0 < ⨆ x : I, ‖Φ.dualProj i ((x : ℝ) : ℂ) - Φ.dualProj j ((x : ℝ) : ℂ)‖) :
-    Φ.SESC := by
-  by_cases hN : 0 < N
-  · apply Φ.theorem_2_2
-    apply (Φ.dualSSC_iff_exists_delta hN).2
-    apply Φ.dualProj_ne_iff_exists_delta.1
-    intro i j hij
-    by_contra heq
+    (h : ∀ i j : ℕ → Fin N, i ≠ j →
+      0 < ⨆ x : I, ‖Φ.dualProj (.inf i) ((x : ℝ) : ℂ) - Φ.dualProj (.inf j) ((x : ℝ) : ℂ)‖) :
+    Φ.SESC :=
+  Φ.theorem_2_2 fun i j hij => by_contra fun heq => by
     push Not at heq
-    have hpos := h (.inf i) (.inf j) (fun hw => hij (congrFun (Word.inf.inj hw) 0)) rfl
-    have h0 : ∀ x : I,
-        ‖Φ.dualProj (.inf i) ((x : ℝ) : ℂ) - Φ.dualProj (.inf j) ((x : ℝ) : ℂ)‖ = 0 :=
-      fun x => by rw [heq x x.2, sub_self, norm_zero]
-    simp only [h0, Real.iSup_const_zero, lt_irrefl] at hpos
-  · refine ⟨1, one_pos, fun n i j hij => ?_⟩
-    exfalso
-    apply hij
-    funext k
-    exact False.elim (hN (i k).pos)
+    have hpos := h i j fun hw => hij (congrFun hw 0)
+    simp only [show ∀ x : I, ‖Φ.dualProj (.inf i) ((x : ℝ) : ℂ) - Φ.dualProj (.inf j) ((x : ℝ) : ℂ)‖ = 0 from
+      fun x => by rw [heq x x.2, sub_self, norm_zero], Real.iSup_const_zero, lt_irrefl] at hpos
 
 end IFS
 
