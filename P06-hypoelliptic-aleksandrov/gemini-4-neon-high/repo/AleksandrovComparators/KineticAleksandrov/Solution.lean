@@ -4,10 +4,8 @@
 module
 
 public import Mathlib
-public import HypoellipticAleksandrov.Statements.KineticAleksandrovTimeVelocity
 public import HypoellipticAleksandrov.Statements.KineticAleksandrovTimeVelocityLocalised
 public import HypoellipticAleksandrov.Statements.HolderTimeVelocity
-public import HypoellipticAleksandrov.Statements.KineticAleksandrovAutonomous
 public import HypoellipticAleksandrov.Statements.KineticAleksandrovAutonomousLocalised
 public import HypoellipticAleksandrov.Statements.HolderAutonomous
 public import HypoellipticAleksandrov.Statements.KineticAleksandrovCounterexample
@@ -532,48 +530,23 @@ theorem sSup_boundary_eq {d : ℕ} (P₀ : KineticPoint d) (R : ℝ) (u : Kineti
   rw [lib_kineticBoundary]
   exact congrArg sSup (image_comp_ofLib (fun P => max (u P) 0) _)
 
+theorem eLpNorm_indicator_pos_le {d : ℕ} {P₀ : KineticPoint d} {R : ℝ} (hR : 0 < R)
+    {u g : KineticPoint d → ℝ} (hu : ContinuousOn u (backwardCylinder P₀ R)) (q : ENNReal) :
+    eLpNorm ({P | 0 < u P}.indicator g) q (volume.restrict (backwardCylinder P₀ R)) ≤
+      eLpNorm g q (volume.restrict (backwardCylinder P₀ R)) := by
+  have hQ :=
+    (HypoellipticAleksandrov.KineticAleksandrov.isOpen_backwardCylinder (toLib P₀) R hR).preimage
+      (homeo d).continuous
+  rw [eLpNorm_congr_ae (by
+    filter_upwards [ae_restrict_mem hQ.measurableSet] with P hP
+    by_cases h : 0 < u P <;> simp [h, hP] :
+    ({P | 0 < u P}.indicator g) =ᵐ[volume.restrict (backwardCylinder P₀ R)]
+      (backwardCylinder P₀ R ∩ {P | 0 < u P}).indicator g)]
+  exact eLpNorm_indicator_le g (hu.isOpen_inter_preimage hQ isOpen_Ioi).measurableSet
+
 end Bridge
 
 /-! ## Theorem A: time–velocity coefficients -/
-
-/-- Theorem A, with the uniform constant quantified before the data. -/
-theorem kinetic_aleksandrov_timeVelocity
-    (d : ℕ) (hd : 1 ≤ d) (lam Lam p : ℝ)
-    (hlam : 0 < lam) (hLam : lam ≤ Lam) (hp : 2 * (d : ℝ) + 1 < p) :
-    ∃ C : ℝ, 0 ≤ C ∧
-      ∀ (P₀ : KineticPoint d) (R : ℝ), 0 < R →
-      ∀ (A : CoefficientField d),
-        IsBorelCoefficient A → IsSymmetricCoefficient A →
-        HasLowerEllipticityAE lam A → HasUpperEllipticityAE Lam A →
-      ∀ (f u : KineticPoint d → ℝ),
-        Measurable (fun P : backwardCylinder P₀ R => f P) →
-        ContinuousOn u (closure (backwardCylinder P₀ R)) →
-        IsKineticC112On u (backwardCylinder P₀ R) →
-        (∀ᵐ P ∂(volume.restrict (backwardCylinder P₀ R)),
-          backwardOperatorOfTimeVelocityCoefficient A u P ≤ f P) →
-        MemLp (fun P => max (f P) 0) (ENNReal.ofReal p)
-          (volume.restrict (backwardCylinder P₀ R)) →
-        ∀ P ∈ closure (backwardCylinder P₀ R),
-          u P ≤ sSup ((fun P => max (u P) 0) '' kineticBoundary P₀ R) +
-            C * R ^ (2 - (4 * (d : ℝ) + 2) / p) *
-              (eLpNorm (fun P => max (f P) 0) (ENNReal.ofReal p)
-                (volume.restrict (backwardCylinder P₀ R))).toReal := by
-  obtain ⟨C, hC, H⟩ := HypoellipticAleksandrov.KineticAleksandrov.kinetic_aleksandrov_timeVelocity d hd lam Lam p hlam hLam hp
-  refine ⟨C, hC, fun P₀ R hR A hAB hAS hAL hAU f u hf hcont hC112 hop hmem P hP => ?_⟩
-  have key := H (Bridge.toLib P₀) R hR A hAB hAS hAL hAU (fun P => f (Bridge.ofLib P))
-    (fun P => u (Bridge.ofLib P)) (Bridge.measurable_comp_ofLib P₀ R f hf)
-    (Bridge.continuousOn_closure_comp_ofLib P₀ R u hcont)
-    (Bridge.isKineticC112On_comp hC112) (Bridge.ae_comp_ofLib hop)
-    (Bridge.memLp_comp_ofLib hmem) (Bridge.toLib P)
-    (by rw [Bridge.closure_lib_backwardCylinder]; exact hP)
-  have hnorm : eLpNorm (fun P' => max (f (Bridge.ofLib P')) 0) (ENNReal.ofReal p)
-      (volume.restrict (HypoellipticAleksandrov.KineticAleksandrov.backwardCylinder (Bridge.toLib P₀) R)) =
-      eLpNorm (fun P => max (f P) 0) (ENNReal.ofReal p) (volume.restrict (backwardCylinder P₀ R)) :=
-    by
-      rw [Bridge.lib_backwardCylinder]
-      exact Bridge.eLpNorm_comp_ofLib (fun P => max (f P) 0) _ _
-  rw [Bridge.sSup_boundary_eq, hnorm] at key
-  exact key
 
 /-- Localised Theorem A: the norm of `f⁺` is taken over the positivity set `{u > 0}`. -/
 theorem kinetic_aleksandrov_timeVelocity_localised
@@ -615,6 +588,35 @@ theorem kinetic_aleksandrov_timeVelocity_localised
   rw [Bridge.sSup_boundary_eq, hnorm] at key
   exact key
 
+/-- Theorem A, with the uniform constant quantified before the data. -/
+theorem kinetic_aleksandrov_timeVelocity
+    (d : ℕ) (hd : 1 ≤ d) (lam Lam p : ℝ)
+    (hlam : 0 < lam) (hLam : lam ≤ Lam) (hp : 2 * (d : ℝ) + 1 < p) :
+    ∃ C : ℝ, 0 ≤ C ∧
+      ∀ (P₀ : KineticPoint d) (R : ℝ), 0 < R →
+      ∀ (A : CoefficientField d),
+        IsBorelCoefficient A → IsSymmetricCoefficient A →
+        HasLowerEllipticityAE lam A → HasUpperEllipticityAE Lam A →
+      ∀ (f u : KineticPoint d → ℝ),
+        Measurable (fun P : backwardCylinder P₀ R => f P) →
+        ContinuousOn u (closure (backwardCylinder P₀ R)) →
+        IsKineticC112On u (backwardCylinder P₀ R) →
+        (∀ᵐ P ∂(volume.restrict (backwardCylinder P₀ R)),
+          backwardOperatorOfTimeVelocityCoefficient A u P ≤ f P) →
+        MemLp (fun P => max (f P) 0) (ENNReal.ofReal p)
+          (volume.restrict (backwardCylinder P₀ R)) →
+        ∀ P ∈ closure (backwardCylinder P₀ R),
+          u P ≤ sSup ((fun P => max (u P) 0) '' kineticBoundary P₀ R) +
+            C * R ^ (2 - (4 * (d : ℝ) + 2) / p) *
+              (eLpNorm (fun P => max (f P) 0) (ENNReal.ofReal p)
+                (volume.restrict (backwardCylinder P₀ R))).toReal := by
+  obtain ⟨C, hC, H⟩ := kinetic_aleksandrov_timeVelocity_localised d hd lam Lam p hlam hLam hp
+  refine ⟨C, hC, fun P₀ R hR A hAB hAS hAL hAU f u hf hcont hC112 hop hmem P hP =>
+    (H P₀ R hR A hAB hAS hAL hAU f u hf hcont hC112 hop hmem P hP).trans ?_⟩
+  gcongr
+  · exact hmem.eLpNorm_ne_top
+  · exact Bridge.eLpNorm_indicator_pos_le hR hC112.1 _
+
 /-- Corollary c:holder-A: Hölder continuity of bounded solutions, time–velocity coefficients. -/
 theorem kinetic_holder_timeVelocity
     (d : ℕ) (hd : 1 ≤ d) (lam Lam : ℝ) (hlam : 0 < lam) (hLam : lam ≤ Lam) :
@@ -654,49 +656,6 @@ theorem kinetic_holder_timeVelocity
   exact key
 
 /-! ## Theorem a: the autonomous one-dimensional case -/
-
-/-- Theorem a: the autonomous scalar Aleksandrov estimate above `p_* = 1 + β_*(Lam / lam)`. -/
-theorem kinetic_aleksandrov_autonomous
-    (lam Lam p : ℝ) (hlam : 0 < lam) (hLam : lam ≤ Lam)
-    (hp : 1 + bellmanAdjointExponent (Lam / lam) < p) :
-    ∃ C : ℝ, 0 ≤ C ∧
-      ∀ (P₀ : KineticPoint 1) (R : ℝ), 0 < R →
-      ∀ (a : ℝ → ℝ → ℝ),
-        Measurable (Function.uncurry a) →
-        (∀ x v : ℝ, lam ≤ a x v ∧ a x v ≤ Lam) →
-      ∀ (f u : KineticPoint 1 → ℝ),
-        Measurable (fun P : backwardCylinder P₀ R => f P) →
-        ContinuousOn u (closure (backwardCylinder P₀ R)) →
-        IsKineticC112On u (backwardCylinder P₀ R) →
-        (∀ᵐ P ∂(volume.restrict (backwardCylinder P₀ R)),
-          autonomousScalarOperator a u P ≤ f P) →
-        MemLp (fun P => max (f P) 0) (ENNReal.ofReal p)
-          (volume.restrict (backwardCylinder P₀ R)) →
-        ∀ P ∈ closure (backwardCylinder P₀ R),
-          u P ≤ sSup ((fun P => max (u P) 0) '' kineticBoundary P₀ R) +
-            C * R ^ (2 - 6 / p) *
-              (eLpNorm (fun P => max (f P) 0) (ENNReal.ofReal p)
-                (volume.restrict (backwardCylinder P₀ R))).toReal := by
-  obtain ⟨C, hC, H⟩ := HypoellipticAleksandrov.KineticAleksandrov.kinetic_aleksandrov_autonomous lam Lam p hlam hLam
-    (by
-      rw [Bridge.bellmanAdjointExponent_eq (Lam / lam)
-        ((le_div_iff₀ hlam).2 (by simpa only [one_mul] using hLam))] at hp
-      exact hp)
-  refine ⟨C, hC, fun P₀ R hR a ha hab f u hf hcont hC112 hop hmem P hP => ?_⟩
-  have key := H (Bridge.toLib P₀) R hR a ha hab (fun P => f (Bridge.ofLib P))
-    (fun P => u (Bridge.ofLib P)) (Bridge.measurable_comp_ofLib P₀ R f hf)
-    (Bridge.continuousOn_closure_comp_ofLib P₀ R u hcont)
-    (Bridge.isKineticC112On_comp hC112) (Bridge.ae_comp_ofLib hop)
-    (Bridge.memLp_comp_ofLib hmem) (Bridge.toLib P)
-    (by rw [Bridge.closure_lib_backwardCylinder]; exact hP)
-  have hnorm : eLpNorm (fun P' => max (f (Bridge.ofLib P')) 0) (ENNReal.ofReal p)
-      (volume.restrict (HypoellipticAleksandrov.KineticAleksandrov.backwardCylinder (Bridge.toLib P₀) R)) =
-      eLpNorm (fun P => max (f P) 0) (ENNReal.ofReal p) (volume.restrict (backwardCylinder P₀ R)) :=
-    by
-      rw [Bridge.lib_backwardCylinder]
-      exact Bridge.eLpNorm_comp_ofLib (fun P => max (f P) 0) _ _
-  rw [Bridge.sSup_boundary_eq, hnorm] at key
-  exact key
 
 /-- Localised Theorem a: the norm of `f⁺` is taken over the positivity set `{u > 0}`. -/
 theorem kinetic_aleksandrov_autonomous_localised
@@ -741,6 +700,35 @@ theorem kinetic_aleksandrov_autonomous_localised
       exact Bridge.eLpNorm_comp_ofLib ({P | 0 < u P}.indicator (fun P => max (f P) 0)) _ _
   rw [Bridge.sSup_boundary_eq, hnorm] at key
   exact key
+
+/-- Theorem a: the autonomous scalar Aleksandrov estimate above `p_* = 1 + β_*(Lam / lam)`. -/
+theorem kinetic_aleksandrov_autonomous
+    (lam Lam p : ℝ) (hlam : 0 < lam) (hLam : lam ≤ Lam)
+    (hp : 1 + bellmanAdjointExponent (Lam / lam) < p) :
+    ∃ C : ℝ, 0 ≤ C ∧
+      ∀ (P₀ : KineticPoint 1) (R : ℝ), 0 < R →
+      ∀ (a : ℝ → ℝ → ℝ),
+        Measurable (Function.uncurry a) →
+        (∀ x v : ℝ, lam ≤ a x v ∧ a x v ≤ Lam) →
+      ∀ (f u : KineticPoint 1 → ℝ),
+        Measurable (fun P : backwardCylinder P₀ R => f P) →
+        ContinuousOn u (closure (backwardCylinder P₀ R)) →
+        IsKineticC112On u (backwardCylinder P₀ R) →
+        (∀ᵐ P ∂(volume.restrict (backwardCylinder P₀ R)),
+          autonomousScalarOperator a u P ≤ f P) →
+        MemLp (fun P => max (f P) 0) (ENNReal.ofReal p)
+          (volume.restrict (backwardCylinder P₀ R)) →
+        ∀ P ∈ closure (backwardCylinder P₀ R),
+          u P ≤ sSup ((fun P => max (u P) 0) '' kineticBoundary P₀ R) +
+            C * R ^ (2 - 6 / p) *
+              (eLpNorm (fun P => max (f P) 0) (ENNReal.ofReal p)
+                (volume.restrict (backwardCylinder P₀ R))).toReal := by
+  obtain ⟨C, hC, H⟩ := kinetic_aleksandrov_autonomous_localised lam Lam p hlam hLam hp
+  refine ⟨C, hC, fun P₀ R hR a ha hab f u hf hcont hC112 hop hmem P hP =>
+    (H P₀ R hR a ha hab f u hf hcont hC112 hop hmem P hP).trans ?_⟩
+  gcongr
+  · exact hmem.eLpNorm_ne_top
+  · exact Bridge.eLpNorm_indicator_pos_le hR hC112.1 _
 
 /-- Corollary c:holder-a: Hölder continuity of bounded solutions, autonomous coefficients. -/
 theorem kinetic_holder_autonomous

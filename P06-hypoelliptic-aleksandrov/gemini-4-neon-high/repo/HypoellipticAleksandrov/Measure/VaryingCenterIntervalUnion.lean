@@ -20,6 +20,8 @@ open scoped ENNReal Topology
 
 namespace HypoellipticAleksandrov.Parabolic
 
+variable {kappa a b : Real}
+
 /-- Endpoint length of a real interval; used only with an eligible open
 subinterval in the public lemmas below. -/
 def intervalEndpointLength (J : Set Real) : Real := sSup J - sInf J
@@ -44,33 +46,33 @@ private theorem open_ordConnected_eq_Ioo_csInf_csSup (J : Set Real)
     J = Ioo (sInf J) (sSup J) := by
   apply Subset.antisymm
   · intro x hx
-    have hinf : sInf J ≤ x := csInf_le hJbelow hx
-    have hsup : x ≤ sSup J := le_csSup hJabove hx
+    have hinf := csInf_le hJbelow hx
+    have hsup := le_csSup hJabove hx
     constructor
     · by_contra hnot
-      have hxeq : x = sInf J := le_antisymm (le_of_not_gt hnot) hinf
+      have hxeq := le_antisymm (le_of_not_gt hnot) hinf
       rcases Metric.mem_nhds_iff.1 (hJopen.mem_nhds hx) with ⟨eps, heps, hball⟩
-      have hleft : x - eps / 2 ∈ J := hball (by
+      have hleft := hball (by
         rw [Metric.mem_ball, Real.dist_eq]
         have habs : |(x - eps / 2) - x| = eps / 2 := by
           rw [show (x - eps / 2) - x = -(eps / 2) by ring, abs_neg,
             abs_of_pos (by linarith)]
         rw [habs]
         linarith)
-      have hle : sInf J ≤ x - eps / 2 := csInf_le hJbelow hleft
+      have hle := csInf_le hJbelow hleft
       rw [← hxeq] at hle
       linarith
     · by_contra hnot
-      have hxeq : sSup J = x := le_antisymm (le_of_not_gt hnot) hsup
+      have hxeq := le_antisymm (le_of_not_gt hnot) hsup
       rcases Metric.mem_nhds_iff.1 (hJopen.mem_nhds hx) with ⟨eps, heps, hball⟩
-      have hright : x + eps / 2 ∈ J := hball (by
+      have hright := hball (by
         rw [Metric.mem_ball, Real.dist_eq]
         have habs : |(x + eps / 2) - x| = eps / 2 := by
           rw [show (x + eps / 2) - x = eps / 2 by ring,
             abs_of_pos (by linarith)]
         rw [habs]
         linarith)
-      have hle : x + eps / 2 ≤ sSup J := le_csSup hJabove hright
+      have hle := le_csSup hJabove hright
       rw [hxeq] at hle
       linarith
   · exact IsConnected.Ioo_csInf_csSup_subset
@@ -84,7 +86,7 @@ private theorem open_subinterval_endpoint_data {J : Set Real}
     ⟨-1, fun x hx => (hJ.2.2.2 hx).1.le⟩
   have habove : BddAbove J :=
     ⟨1, fun x hx => (hJ.2.2.2 hx).2.le⟩
-  have heq : J = Ioo (sInf J) (sSup J) :=
+  have heq :=
     open_ordConnected_eq_Ioo_csInf_csSup J hJ.2.1 hJ.2.2.1 hJ.1 hbelow habove
   have hlow : (-1 : Real) ≤ sInf J := by
     apply le_csInf hJ.1
@@ -100,22 +102,17 @@ private theorem open_subinterval_endpoint_data {J : Set Real}
     exact hx.1.trans hx.2
   exact ⟨hbelow, habove, heq, hlow, hlt, hupp⟩
 
-private theorem midpoint_left_lt_left {kappa a b : Real}
-    (hkappa : 1 < kappa) (hab : a < b) :
-    (a + b) / 2 - kappa * (b - a) / 2 < a := by
-  have hprod : 0 < (kappa - 1) * (b - a) :=
-    mul_pos (sub_pos.mpr hkappa) (sub_pos.mpr hab)
-  nlinarith
+section
+variable (hkappa : 1 < kappa)
+include hkappa
 
-private theorem right_lt_midpoint_right {kappa a b : Real}
-    (hkappa : 1 < kappa) (hab : a < b) :
-    b < (a + b) / 2 + kappa * (b - a) / 2 := by
-  have hprod : 0 < (kappa - 1) * (b - a) :=
-    mul_pos (sub_pos.mpr hkappa) (sub_pos.mpr hab)
-  nlinarith
+private theorem midpoint_left_lt_left (hab : a < b) :
+    (a + b) / 2 - kappa * (b - a) / 2 < a := by nlinarith
 
-private theorem boundary_shifted_endpoints_strict {kappa a b : Real}
-    (hkappa : 1 < kappa) (ha : -1 ≤ a) (hab : a < b) (hb : b ≤ 1) :
+private theorem right_lt_midpoint_right (hab : a < b) :
+    b < (a + b) / 2 + kappa * (b - a) / 2 := by nlinarith
+
+private theorem boundary_shifted_endpoints_strict (ha : -1 ≤ a) (hab : a < b) (hb : b ≤ 1) :
     max (-1 : Real)
         (min (1 - kappa * (b - a)) ((a + b) / 2 - kappa * (b - a) / 2)) <
       min 1
@@ -132,50 +129,15 @@ private theorem boundary_shifted_endpoints_strict {kappa a b : Real}
     · exact (right_lt_midpoint_right hkappa hab).le.trans (le_max_right _ _)
   exact lt_of_le_of_lt hleft (lt_of_lt_of_le hab hright)
 
-private theorem boundary_shifted_length_le {kappa a b : Real}
+end
+
+private theorem boundary_shifted_length_le
     (_hkappa : 1 < kappa) (_ha : -1 ≤ a) (_hab : a < b) (_hb : b ≤ 1) :
     min 1
         (max (-1 + kappa * (b - a)) ((a + b) / 2 + kappa * (b - a) / 2)) -
       max (-1 : Real)
         (min (1 - kappa * (b - a)) ((a + b) / 2 - kappa * (b - a) / 2)) ≤
-        kappa * (b - a) := by
-  let L := (a + b) / 2 - kappa * (b - a) / 2
-  let R := (a + b) / 2 + kappa * (b - a) / 2
-  have hLR : R = L + kappa * (b - a) := by
-    dsimp only [L, R]
-    ring
-  by_cases hL : L ≤ 1 - kappa * (b - a)
-  · rw [min_eq_right hL]
-    by_cases hLminus : L ≤ -1
-    · rw [max_eq_left hLminus]
-      have hR : R ≤ -1 + kappa * (b - a) := by linarith
-      rw [max_eq_left hR]
-      have hupper : min 1 (-1 + kappa * (b - a)) ≤ -1 + kappa * (b - a) :=
-        min_le_right _ _
-      linarith
-    · rw [max_eq_right (le_of_not_ge hLminus)]
-      have hR : -1 + kappa * (b - a) ≤ R := by linarith
-      rw [max_eq_right hR]
-      calc
-        min 1 R - L ≤ R - L := sub_le_sub_right (min_le_right _ _) _
-        _ = kappa * (b - a) := by rw [hLR]; ring
-  · rw [min_eq_left (le_of_not_ge hL)]
-    by_cases hk : kappa * (b - a) ≤ 2
-    · have hleft : -1 ≤ 1 - kappa * (b - a) := by linarith
-      rw [max_eq_right hleft]
-      calc
-        min 1 (max (-1 + kappa * (b - a)) R) -
-            (1 - kappa * (b - a)) ≤
-            1 - (1 - kappa * (b - a)) :=
-          sub_le_sub_right (min_le_left _ _) _
-        _ = kappa * (b - a) := by ring
-    · have hk' : 2 < kappa * (b - a) := lt_of_not_ge hk
-      have hleft : 1 - kappa * (b - a) ≤ -1 := by linarith
-      rw [max_eq_left hleft]
-      calc
-        min 1 (max (-1 + kappa * (b - a)) R) - (-1) ≤ 1 - (-1) :=
-          sub_le_sub_right (min_le_left _ _) _
-        _ ≤ kappa * (b - a) := by linarith
+        kappa * (b - a) := by grind
 
 /-- The boundary-shifted midpoint expansion is again an eligible interval. -/
 theorem isOpenSubinterval_boundaryShiftedMidpointExpansion
@@ -217,22 +179,22 @@ private theorem midpoint_expansion_mono_of_endpoints {kappa a₁ b₁ a₂ b₂ 
         (max (-1 + kappa * (b₁ - a₁)) ((a₁ + b₁) / 2 + kappa * (b₁ - a₁) / 2)) ≤
       min 1
         (max (-1 + kappa * (b₂ - a₂)) ((a₂ + b₂) / 2 + kappa * (b₂ - a₂) / 2)) := by
-  have hk : 0 ≤ kappa := le_trans zero_le_one hkappa.le
+  have hk := le_trans zero_le_one hkappa.le
   have hlen : b₁ - a₁ ≤ b₂ - a₂ := by linarith
   have hleft : (a₂ + b₂) / 2 - kappa * (b₂ - a₂) / 2 ≤
       (a₁ + b₁) / 2 - kappa * (b₁ - a₁) / 2 := by
-    have hda : 0 ≤ a₁ - a₂ := sub_nonneg.mpr ha
-    have hdb : 0 ≤ b₂ - b₁ := sub_nonneg.mpr hb
+    have hda := sub_nonneg.mpr ha
+    have hdb := sub_nonneg.mpr hb
     have hka : 0 ≤ (kappa + 1) * (a₁ - a₂) :=
       mul_nonneg (by linarith) hda
-    have hkb : 0 ≤ (kappa - 1) * (b₂ - b₁) :=
+    have hkb :=
       mul_nonneg (sub_nonneg.mpr hkappa.le) hdb
     nlinarith
   have hright : (a₁ + b₁) / 2 + kappa * (b₁ - a₁) / 2 ≤
       (a₂ + b₂) / 2 + kappa * (b₂ - a₂) / 2 := by
-    have hda : 0 ≤ a₁ - a₂ := sub_nonneg.mpr ha
-    have hdb : 0 ≤ b₂ - b₁ := sub_nonneg.mpr hb
-    have hka : 0 ≤ (kappa - 1) * (a₁ - a₂) :=
+    have hda := sub_nonneg.mpr ha
+    have hdb := sub_nonneg.mpr hb
+    have hka :=
       mul_nonneg (sub_nonneg.mpr hkappa.le) hda
     have hkb : 0 ≤ (kappa + 1) * (b₂ - b₁) :=
       mul_nonneg (by linarith) hdb
@@ -247,10 +209,13 @@ private theorem midpoint_expansion_mono_of_endpoints {kappa a₁ b₁ a₂ b₂ 
     · gcongr
     · exact hright
 
+section
+variable (kappa : Real) (hkappa : 1 < kappa)
+include hkappa
+
 /-- Boundary-shifted midpoint expansion is monotone even when the two
 intervals encounter different boundary cases. -/
-theorem boundaryShiftedMidpointExpansion_mono_of_subset
-    (kappa : Real) (hkappa : 1 < kappa) {J₁ J₂ : Set Real}
+theorem boundaryShiftedMidpointExpansion_mono_of_subset {J₁ J₂ : Set Real}
     (hJ₁ : IsOpenSubinterval (Ioo (-1 : Real) 1) J₁)
     (hJ₂ : IsOpenSubinterval (Ioo (-1 : Real) 1) J₂)
     (hsubset : J₁ ⊆ J₂) :
@@ -267,8 +232,7 @@ theorem boundaryShiftedMidpointExpansion_mono_of_subset
 
 /-- The boundary-shifted expansion has at most the sharp local `kappa`
 volume factor. -/
-theorem volume_boundaryShiftedMidpointExpansion_le
-    (kappa : Real) (hkappa : 1 < kappa) {J : Set Real}
+theorem volume_boundaryShiftedMidpointExpansion_le {J : Set Real}
     (hJ : IsOpenSubinterval (Ioo (-1 : Real) 1) J) :
     volume (boundaryShiftedMidpointExpansion kappa J) ≤
       ENNReal.ofReal kappa * volume J := by
@@ -283,8 +247,7 @@ theorem volume_boundaryShiftedMidpointExpansion_le
   simpa only using hlength
 
 /-- Sharp uncountable-family estimate for varying-centre expansions. -/
-theorem volume_sUnion_boundaryShiftedMidpointExpansion
-    (kappa : Real) (hkappa : 1 < kappa) (B : Set (Set Real))
+theorem volume_sUnion_boundaryShiftedMidpointExpansion (B : Set (Set Real))
     (hB : ∀ J ∈ B, IsOpenSubinterval (Ioo (-1 : Real) 1) J) :
     volume (⋃₀ (boundaryShiftedMidpointExpansion kappa '' B)) ≤
       ENNReal.ofReal kappa * volume (⋃₀ B) := by
@@ -298,15 +261,10 @@ theorem volume_sUnion_boundaryShiftedMidpointExpansion
   · intro J₁ J₂ hJ₁ hJ₂ hsubset
     exact boundaryShiftedMidpointExpansion_mono_of_subset kappa hkappa hJ₁ hJ₂ hsubset
 
+end
+
 private theorem interval_inter_reference_eq {a b : Real} :
-    Ioo a b ∩ Ioo (-1 : Real) 1 = Ioo (max (-1 : Real) a) (min 1 b) := by
-  ext x
-  simp only [mem_inter_iff, mem_Ioo, max_lt_iff, lt_min_iff]
-  constructor
-  · intro hx
-    exact ⟨⟨hx.2.1, hx.1.1⟩, ⟨hx.2.2, hx.1.2⟩⟩
-  · intro hx
-    exact ⟨⟨hx.1.2, hx.2.2⟩, ⟨hx.1.1, hx.2.1⟩⟩
+    Ioo a b ∩ Ioo (-1 : Real) 1 = Ioo (max (-1 : Real) a) (min 1 b) := by grind
 
 private theorem boundary_shifted_affine_image_formula
     (c zeta l u : Real) (hzeta0 : 0 < zeta) (_hl : -1 ≤ l) (_hu : u ≤ 1)
@@ -321,7 +279,7 @@ private theorem boundary_shifted_affine_image_formula
           (max (-1 + (u - l))
             (c + zeta * ((l + u) / 2 - c) + (u - l) / 2))) := by
   have hcontracted : zeta * l + (1 - zeta) * c < zeta * u + (1 - zeta) * c := by
-    have hmul : 0 < zeta * (u - l) := mul_pos hzeta0 (sub_pos.mpr hlu)
+    have hmul := mul_pos hzeta0 (sub_pos.mpr hlu)
     nlinarith
   unfold boundaryShiftedMidpointExpansion intervalEndpointLength intervalEndpointMidpoint
   rw [show (fun x : Real => c + zeta * (x - c)) =
@@ -351,8 +309,8 @@ theorem boundaryShiftedMidpointExpansion_image_centeredInterval_inter
       Ioo (c - r) (c + r) ∩ Ioo (-1 : Real) 1 := by
   have hab : c - r < c + r := by linarith
   rw [interval_inter_reference_eq]
-  have hclow : -1 < c := hc.1
-  have hcupp : c < 1 := hc.2
+  have hclow := hc.1
+  have hcupp := hc.2
   by_cases hleft : c - r < -1
   · by_cases hright : 1 < c + r
     · rw [max_eq_left hleft.le, min_eq_left hright.le]
@@ -365,7 +323,7 @@ theorem boundaryShiftedMidpointExpansion_image_centeredInterval_inter
     · rw [max_eq_left hleft.le, min_eq_right (le_of_not_gt hright)]
       rw [boundary_shifted_affine_image_formula c zeta (-1) (c + r) hzeta0 le_rfl
         (le_of_not_gt hright) (by linarith [hclow, hr])]
-      have hzeta : zeta ≤ 1 := hzeta1.le
+      have hzeta := hzeta1.le
       have hL : c + zeta * ((-1 + (c + r)) / 2 - c) -
           ((c + r) - (-1)) / 2 ≤ -1 := by nlinarith
       have hmin : c + zeta * ((-1 + (c + r)) / 2 - c) -
@@ -379,7 +337,7 @@ theorem boundaryShiftedMidpointExpansion_image_centeredInterval_inter
     · rw [max_eq_right (le_of_not_gt hleft), min_eq_left hright.le]
       rw [boundary_shifted_affine_image_formula c zeta (c - r) 1 hzeta0
         (le_of_not_gt hleft) le_rfl (by linarith [hcupp, hr])]
-      have hzeta : zeta ≤ 1 := hzeta1.le
+      have hzeta := hzeta1.le
       have hL : c - r ≤ c + zeta * (((c - r) + 1) / 2 - c) -
           (1 - (c - r)) / 2 := by nlinarith
       have hR : 1 ≤ c + zeta * (((c - r) + 1) / 2 - c) +

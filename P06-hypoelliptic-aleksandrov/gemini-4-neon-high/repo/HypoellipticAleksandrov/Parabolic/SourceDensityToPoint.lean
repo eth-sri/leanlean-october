@@ -17,6 +17,7 @@ open MeasureTheory Set
 open scoped ENNReal
 
 namespace HypoellipticAleksandrov.Parabolic
+open PDE
 
 noncomputable section
 
@@ -40,12 +41,15 @@ def SourceDensityToPoint (d : ℕ) (lam Lam beta g C : ℝ) : Prop :=
       (parabolicBox 1 1 0 0)).toReal ≤
       ((volume : Measure (TimeVelocity d))
         (parabolicBox 1 1 0 0 ∩ {z | 1 ≤ u z})).toReal →
-    ∀ v ∈ velocityClosedCube (0 : PDE.Vec d) (1 / 2),
+    ∀ v ∈ velocityClosedCube (0 : Vec d) (1 / 2),
       g ≤ u (1, v) + C * parabolicLpNormOn d F
         (parabolicBox 1 1 0 0)
 
+section
+variable {d : ℕ}
+
 /-- Eliminates a source-aware density-to-point relation at fixed local data. -/
-theorem SourceDensityToPoint.apply {d : ℕ} {lam Lam beta g C : ℝ}
+theorem SourceDensityToPoint.apply {lam Lam beta g C : ℝ}
     (h : SourceDensityToPoint d lam Lam beta g C) (U : Set (TimeVelocity d))
     (B : CoefficientField d) (F u : TimeVelocity d → ℝ) (hU : IsOpen U)
     (hclosed : parabolicClosedBox 1 1 0 0 ⊆ U)
@@ -61,12 +65,12 @@ theorem SourceDensityToPoint.apply {d : ℕ} {lam Lam beta g C : ℝ}
       (parabolicBox 1 1 0 0)).toReal ≤
       ((volume : Measure (TimeVelocity d))
         (parabolicBox 1 1 0 0 ∩ {z | 1 ≤ u z})).toReal)
-    (v : PDE.Vec d) (hv : v ∈ velocityClosedCube (0 : PDE.Vec d) (1 / 2)) :
+    (v : Vec d) (hv : v ∈ velocityClosedCube (0 : Vec d) (1 / 2)) :
     g ≤ u (1, v) + C * parabolicLpNormOn d F (parabolicBox 1 1 0 0) :=
   h U B F u hU hclosed hB hu hF hnonneg hFnonneg hlower hupper hsuper hdensity v hv
 
 /-- Increasing the required density preserves a source-aware relation. -/
-theorem SourceDensityToPoint.mono_density {d : ℕ} {lam Lam beta beta' g C : ℝ}
+theorem SourceDensityToPoint.mono_density {lam Lam beta beta' g C : ℝ}
     (hbeta : beta ≤ beta') (h : SourceDensityToPoint d lam Lam beta g C) :
     SourceDensityToPoint d lam Lam beta' g C := by
   intro U B F u hU hclosed hB hu hF hnonneg hFnonneg hlower hupper hsuper hdensity v hv
@@ -79,7 +83,7 @@ theorem SourceDensityToPoint.mono_density {d : ℕ} {lam Lam beta beta' g C : �
       (parabolicBox 1 1 0 0 ∩ {z | 1 ≤ u z})).toReal := hdensity
 
 /-- Decreasing the asserted terminal value preserves a source-aware relation. -/
-theorem SourceDensityToPoint.mono_value {d : ℕ} {lam Lam beta g g' C : ℝ}
+theorem SourceDensityToPoint.mono_value {lam Lam beta g g' C : ℝ}
     (hg : g' ≤ g) (h : SourceDensityToPoint d lam Lam beta g C) :
     SourceDensityToPoint d lam Lam beta g' C := by
   intro U B F u hU hclosed hB hu hF hnonneg hFnonneg hlower hupper hsuper hdensity v hv
@@ -87,7 +91,7 @@ theorem SourceDensityToPoint.mono_value {d : ℕ} {lam Lam beta g g' C : ℝ}
     hsuper hdensity v hv)
 
 /-- Increasing the source-error coefficient preserves a source-aware relation. -/
-theorem SourceDensityToPoint.mono_error {d : ℕ} {lam Lam beta g C C' : ℝ}
+theorem SourceDensityToPoint.mono_error {lam Lam beta g C C' : ℝ}
     (hC : C ≤ C') (h : SourceDensityToPoint d lam Lam beta g C) :
     SourceDensityToPoint d lam Lam beta g C' := by
   intro U B F u hU hclosed hB hu hF hnonneg hFnonneg hlower hupper hsuper hdensity v hv
@@ -99,8 +103,7 @@ theorem SourceDensityToPoint.mono_error {d : ℕ} {lam Lam beta g C C' : ℝ}
     _ ≤ u (1, v) + C' * parabolicLpNormOn d F (parabolicBox 1 1 0 0) := by
       gcongr
 
-private theorem IsParabolicSupersolutionOn.const_smul_source
-    {d : ℕ} {B : CoefficientField d} {f u : TimeVelocity d → ℝ}
+private theorem IsParabolicSupersolutionOn.const_smul_source {B : CoefficientField d} {f u : TimeVelocity d → ℝ}
     {V : Set (TimeVelocity d)} {c : ℝ} (hc : 0 ≤ c)
     (h : IsParabolicSupersolutionOn B f u V) :
     IsParabolicSupersolutionOn B (fun z ↦ c * f z) (c • u) V := by
@@ -110,9 +113,9 @@ private theorem IsParabolicSupersolutionOn.const_smul_source
 
 /-- Parabolic affine scaling preserves the source-aware relation with the
 exact source-norm scaling factor. -/
-theorem SourceDensityToPoint.scaled {d : ℕ} {lam Lam beta g C : ℝ}
+theorem SourceDensityToPoint.scaled {lam Lam beta g C : ℝ}
     (h : SourceDensityToPoint d lam Lam beta g C)
-    {R eps t₀ : ℝ} {v₀ : PDE.Vec d}
+    {R eps t₀ : ℝ} {v₀ : Vec d}
     (hR : 0 < R) (heps : 0 < eps)
     (U : Set (TimeVelocity d)) (B : CoefficientField d)
     (F u : TimeVelocity d → ℝ) (hU : IsOpen U)
@@ -135,7 +138,7 @@ theorem SourceDensityToPoint.scaled {d : ℕ} {lam Lam beta g C : ℝ}
           parabolicLpNormOn d F (parabolicBox 1 R t₀ v₀) := by
   let a := parabolicAffine t₀ v₀ R
   let V := a ⁻¹' U
-  let uHat : TimeVelocity d → ℝ := eps⁻¹ • pullbackScalar u t₀ v₀ R
+  let uHat := eps⁻¹ • pullbackScalar u t₀ v₀ R
   let FHat : TimeVelocity d → ℝ := fun z ↦ eps⁻¹ * (R ^ 2 * F (a z))
   have hmapU : MapsTo a V U := fun _ hz => hz
   have hmapBox : MapsTo a (parabolicBox 1 1 0 0) (parabolicBox 1 R t₀ v₀) :=
@@ -145,24 +148,20 @@ theorem SourceDensityToPoint.scaled {d : ℕ} {lam Lam beta g C : ℝ}
   have hVclosed : parabolicClosedBox 1 1 0 0 ⊆ V := by
     intro z hz
     exact hclosed (mapsTo_parabolicAffine_parabolicClosedBox hR hz)
-  have hBpull : IsContinuousCoefficientOn (pullbackCoefficient B t₀ v₀ R) V :=
+  have hBpull :=
     IsContinuousCoefficientOn.pullback hB hmapU
-  have hupull : ContDiffOn ℝ 2 (pullbackScalar u t₀ v₀ R) V :=
+  have hupull :=
     ContDiffOn.pullbackScalar hu hmapU
   have hFpull : ContinuousOn (pullbackScalar F t₀ v₀ R) V := by
     simpa only [pullbackScalar, Function.comp_def] using
       hF.comp (contDiff_parabolicAffine t₀ v₀ R).continuous.continuousOn hmapU
-  have hnonnegpull : IsNonnegativeOn (pullbackScalar u t₀ v₀ R)
-      (parabolicBox 1 1 0 0) :=
+  have hnonnegpull :=
     hnonneg.pullbackScalar hmapBox
-  have hFnonnegpull : IsNonnegativeOn (pullbackScalar F t₀ v₀ R)
-      (parabolicBox 1 1 0 0) :=
+  have hFnonnegpull :=
     hFnonneg.pullbackScalar hmapBox
-  have hlowerpull : HasLowerEllipticityOn lam (pullbackCoefficient B t₀ v₀ R)
-      (parabolicBox 1 1 0 0) :=
+  have hlowerpull :=
     hlower.pullback hmapBox
-  have hupperpull : HasUpperEllipticityOn Lam (pullbackCoefficient B t₀ v₀ R)
-      (parabolicBox 1 1 0 0) :=
+  have hupperpull :=
     hupper.pullback hmapBox
   have hboxU : parabolicBox 1 R t₀ v₀ ⊆ U := by
     rintro ⟨t, v⟩ ⟨⟨ht0, htR⟩, hv⟩
@@ -173,7 +172,7 @@ theorem SourceDensityToPoint.scaled {d : ℕ} {lam Lam beta g C : ℝ}
     simpa only [a] using IsParabolicSupersolutionOn.pullback
       (U := parabolicBox 1 R t₀ v₀) (V := parabolicBox 1 1 0 0)
       (isOpen_parabolicBox 1 R t₀ v₀) (hu.mono hboxU) hsuper hmapBox
-  have hinvnonneg : 0 ≤ eps⁻¹ := inv_nonneg.mpr heps.le
+  have hinvnonneg := inv_nonneg.mpr heps.le
   have hnormalnonneg : IsNonnegativeOn uHat (parabolicBox 1 1 0 0) := by
     intro z hz
     exact mul_nonneg hinvnonneg (hnonnegpull z hz)
@@ -189,12 +188,12 @@ theorem SourceDensityToPoint.scaled {d : ℕ} {lam Lam beta g C : ℝ}
     dsimp only [uHat, FHat, a]
     simpa only [Pi.smul_apply, smul_eq_mul, mul_neg] using
       hsuperpull.const_smul_source hinvnonneg
-  let c : ℝ≥0∞ := ENNReal.ofReal |LinearMap.det (parabolicLinear (d := d) R :
+  let c := ENNReal.ofReal |LinearMap.det (parabolicLinear (d := d) R :
     TimeVelocity d →ₗ[ℝ] TimeVelocity d)|
   have hcne : c ≠ 0 := by
     rw [ENNReal.ofReal_ne_zero_iff]
     exact abs_pos.mpr (parabolicLinear_det_ne_zero hR)
-  have hcpos : 0 < c.toReal := ENNReal.toReal_pos hcne ENNReal.ofReal_ne_top
+  have hcpos := ENNReal.toReal_pos hcne ENNReal.ofReal_ne_top
   have hbox : (volume : Measure (TimeVelocity d)) (parabolicBox 1 R t₀ v₀) =
       c * (volume : Measure (TimeVelocity d)) (parabolicBox 1 1 0 0) := by
     rw [← parabolicAffine_image_parabolicBox hR]
@@ -242,8 +241,8 @@ theorem SourceDensityToPoint.scaled {d : ℕ} {lam Lam beta g C : ℝ}
         rw [parabolicLpNormOn_pullback t₀ v₀ hR F,
           parabolicAffine_image_parabolicBox hR]
   intro v hv
-  let w : PDE.Vec d := R⁻¹ • (v - v₀)
-  have hw : w ∈ velocityClosedCube (0 : PDE.Vec d) (1 / 2) := by
+  let w := R⁻¹ • (v - v₀)
+  have hw : w ∈ velocityClosedCube (0 : Vec d) (1 / 2) := by
     intro i
     have hvi := hv i
     dsimp [w]
@@ -275,6 +274,8 @@ theorem SourceDensityToPoint.scaled {d : ℕ} {lam Lam beta g C : ℝ}
     _ = u (t₀ + R ^ 2, v) + C * R ^ ((d : ℝ) / ((d : ℝ) + 1)) *
           parabolicLpNormOn d F (parabolicBox 1 R t₀ v₀) := by
       field_simp [heps.ne']
+
+end
 
 end
 

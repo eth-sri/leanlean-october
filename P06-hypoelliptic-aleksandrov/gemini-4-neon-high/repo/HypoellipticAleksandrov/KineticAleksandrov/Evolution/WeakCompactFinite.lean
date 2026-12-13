@@ -36,9 +36,9 @@ private theorem pairing_lipschitz {α : Type*} [MeasurableSpace α]
     LipschitzWith C (fun ψ : Lp ℝ 1 μ => ∫ x, f x * ψ x ∂μ) := by
   apply LipschitzWith.of_dist_le_mul
   intro ψ φ
-  have hψ : Integrable (fun x => f x * ψ x) μ :=
+  have hψ :=
     (memLp_one_iff_integrable.mp (Lp.memLp ψ)).bdd_mul hf hb
-  have hφ : Integrable (fun x => f x * φ x) μ :=
+  have hφ :=
     (memLp_one_iff_integrable.mp (Lp.memLp φ)).bdd_mul hf hb
   rw [dist_eq_norm, ← integral_sub hψ hφ, dist_eq_norm, L1.norm_eq_integral_norm,
     ← integral_const_mul]
@@ -106,7 +106,7 @@ private theorem extend_integral_tests {α : Type*} [MeasurableSpace α]
 have a subsequence converging against every integrable test. -/
 theorem exists_finite_bounded_weak_subsequence
     {α : Type*} [MeasurableSpace α] (μ : Measure α) [IsFiniteMeasure μ]
-    [MeasureTheory.IsSeparable μ]
+    [IsSeparable μ]
     (v : ℕ → α → ℝ) (C : ℝ) (hC : 0 ≤ C)
     (hv : ∀ j, AEStronglyMeasurable (v j) μ)
     (hb : ∀ j, ∀ᵐ x ∂μ, |v j x| ≤ C) :
@@ -118,7 +118,7 @@ theorem exists_finite_bounded_weak_subsequence
   have : Fact ((2 : ℝ≥0∞) ≠ ∞) := ⟨by norm_num⟩
   let hm (j : ℕ) : MemLp (v j) 2 μ := MemLp.of_bound (hv j) C (hb j)
   let V (j : ℕ) : Lp ℝ 2 μ := (hm j).toLp (v j)
-  let R : ℝ := ‖(memLp_const C : MemLp (fun _ : α => C) 2 μ).toLp (fun _ => C)‖
+  let R := ‖(memLp_const C : MemLp (fun _ : α => C) 2 μ).toLp (fun _ => C)‖
   have hV : ∀ j, ‖V j‖ ≤ R := by
     intro j
     change ‖(hm j).toLp (v j)‖ ≤ R

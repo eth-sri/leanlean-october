@@ -18,6 +18,7 @@ the rest by continuity of `V`.
 noncomputable section
 
 namespace HypoellipticAleksandrov.KineticAleksandrov.Occupation
+open PDE
 
 open HypoellipticAleksandrov HypoellipticAleksandrov.Parabolic MeasureTheory Set Filter
 open scoped Topology MatrixOrder Matrix.Norms.Elementwise ENNReal
@@ -29,19 +30,19 @@ theorem localizedBound_cylinder_direct
     (hd : 0 < d) {lam Lam : ℝ} (hlam : 0 < lam) (hLam : lam ≤ Lam) :
     ∃ C : ℝ, 0 ≤ C ∧
       ∀ (B : CoefficientField d) (_ : ∀ r v, (B r v).IsSymm) (_ : IsSmoothCoefficient B)
-        (_ : ∀ r v, lam • (1 : PDE.Mat d) ≤ B r v)
-        (_ : ∀ r v, B r v ≤ Lam • (1 : PDE.Mat d))
+        (_ : ∀ r v, lam • (1 : Mat d) ≤ B r v)
+        (_ : ∀ r v, B r v ≤ Lam • (1 : Mat d))
         (F : TimeVelocity d → ℝ) (_ : ∀ z, 0 ≤ F z) (_ : ContDiff ℝ (⊤ : ℕ∞) F)
-        (_ : HasCompactSupport F) (_ : tsupport F ⊆ Set.Ioo (0 : ℝ) 1 ×ˢ Set.univ)
-        (α : ℝ) (_ : 0 ≤ α) (_ : α < 1) (vStar : PDE.Vec d) (R : ℝ) (_ : 0 < R)
+        (_ : HasCompactSupport F) (_ : tsupport F ⊆ Ioo (0 : ℝ) 1 ×ˢ univ)
+        (α : ℝ) (_ : 0 ≤ α) (_ : α < 1) (vStar : Vec d) (R : ℝ) (_ : 0 < R)
         (_ : R ^ 2 = max 1 (4 * d * Lam))
         (V : TimeVelocity d → ℝ)
-        (_ : IsClassicalBackwardDirichletSolution α 1 (PDE.euclideanBall vStar R) B
+        (_ : IsClassicalBackwardDirichletSolution α 1 (euclideanBall vStar R) B
           (fun _ _ => 0) (fun _ _ => 0) (fun r v => -F (r, v)) (fun _ => 0) (fun _ => 0) V),
-        ∀ z ∈ scalarParabolicClosedCylinder α 1 (PDE.euclideanBall vStar R),
+        ∀ z ∈ scalarParabolicClosedCylinder α 1 (euclideanBall vStar R),
           0 ≤ V z ∧ V z ≤ C * R ^ ((d : ℝ) / ((d : ℝ) + 1)) *
             parabolicLpNormOn d F
-              (scalarParabolicOpenCylinder α 1 (PDE.euclideanBall vStar R)) := by
+              (scalarParabolicOpenCylinder α 1 (euclideanBall vStar R)) := by
   obtain ⟨C, hC0, hK⟩ :=
     LsuFree.parabolic_aleksandrov_direct d hd lam Lam hlam hLam
   refine ⟨C, hC0, ?_⟩
@@ -49,12 +50,12 @@ theorem localizedBound_cylinder_direct
   obtain ⟨hInterior, hValue, hcoef, hsy, hbd, hpos, hle, hmem, hpde, -, hzero, hnorm, hnonneg⟩ :=
     localizedKrylov_admissible_direct hd hlam hLam hsymm hsmooth hlow hup hF0 hFs hFc hFsupp
       hα0 hα1 hR hRsq hV
-  set Qk := krylovCylinder (localHeight α R) (localHeight α R) (0 : PDE.Vec d) with hQk
-  set QV := scalarParabolicOpenCylinder α 1 (PDE.euclideanBall vStar R) with hQV
+  set Qk := krylovCylinder (localHeight α R) (localHeight α R) (0 : Vec d) with hQk
+  set QV := scalarParabolicOpenCylinder α 1 (euclideanBall vStar R) with hQV
   set M : ℝ := C * R ^ ((d : ℝ) / ((d : ℝ) + 1)) *
     parabolicLpNormOn d F QV with hM
   -- Krylov's estimate on the open cylinder
-  have hqk := hK (localHeight α R) (0 : PDE.Vec d) (localHeight α R) hpos hle
+  have hqk := hK (localHeight α R) (0 : Vec d) (localHeight α R) hpos hle
     (localizedCoefficient R vStar B) (localizedSource R vStar F) (localizedScaled R vStar V)
     hcoef hsy hbd hmem hInterior hValue
     (ae_restrict_of_forall_mem (isOpen_krylovCylinder _ _ _).measurableSet
@@ -68,12 +69,12 @@ theorem localizedBound_cylinder_direct
     change V (reflectScale R vStar z) ≤ _ at h1
     simpa only [hM, mul_assoc] using h1
   -- extension to the closed cylinder by continuity
-  have hclosure : closure QV = scalarParabolicClosedCylinder α 1 (PDE.euclideanBall vStar R) := by
+  have hclosure : closure QV = scalarParabolicClosedCylinder α 1 (euclideanBall vStar R) := by
     rw [hQV, scalarParabolicOpenCylinder, closure_prod_eq, closure_Ioo hα1.ne]
     rfl
   intro z hz
   refine ⟨hnonneg z hz, ?_⟩
-  have hQK : QV ⊆ scalarParabolicClosedCylinder α 1 (PDE.euclideanBall vStar R) :=
+  have hQK :=
     subset_closure.trans hclosure.le
   have hzc : z ∈ closure QV := by rw [hclosure]; exact hz
   exact ContinuousWithinAt.closure_le hzc ((hV.1 z hz).mono hQK) continuousWithinAt_const hopen
@@ -84,7 +85,7 @@ theorem parabolicLpNormOn_le_parabolicLpNorm_direct
     {F : TimeVelocity d → ℝ} (hF : Continuous F)
     (hFc : HasCompactSupport F) (S : Set (TimeVelocity d)) :
     parabolicLpNormOn d F S ≤ parabolicLpNorm d F := by
-  have hfin : eLpNorm F (parabolicExponent d) volume ≠ ⊤ :=
+  have hfin :=
     (hF.memLp_of_hasCompactSupport (p := parabolicExponent d) (μ := volume) hFc).ne
   exact ENNReal.toReal_mono hfin (eLpNorm_mono_measure F Measure.restrict_le_self)
 
@@ -93,16 +94,16 @@ theorem localizedBound_direct
     (hd : 0 < d) {lam Lam : ℝ} (hlam : 0 < lam) (hLam : lam ≤ Lam) :
     ∃ C : ℝ, 0 ≤ C ∧
       ∀ (B : CoefficientField d) (_ : ∀ r v, (B r v).IsSymm) (_ : IsSmoothCoefficient B)
-        (_ : ∀ r v, lam • (1 : PDE.Mat d) ≤ B r v)
-        (_ : ∀ r v, B r v ≤ Lam • (1 : PDE.Mat d))
+        (_ : ∀ r v, lam • (1 : Mat d) ≤ B r v)
+        (_ : ∀ r v, B r v ≤ Lam • (1 : Mat d))
         (F : TimeVelocity d → ℝ) (_ : ∀ z, 0 ≤ F z) (_ : ContDiff ℝ (⊤ : ℕ∞) F)
-        (_ : HasCompactSupport F) (_ : tsupport F ⊆ Set.Ioo (0 : ℝ) 1 ×ˢ Set.univ)
-        (α : ℝ) (_ : 0 ≤ α) (_ : α < 1) (vStar : PDE.Vec d) (R : ℝ) (_ : 0 < R)
+        (_ : HasCompactSupport F) (_ : tsupport F ⊆ Ioo (0 : ℝ) 1 ×ˢ univ)
+        (α : ℝ) (_ : 0 ≤ α) (_ : α < 1) (vStar : Vec d) (R : ℝ) (_ : 0 < R)
         (_ : R ^ 2 = max 1 (4 * d * Lam))
         (V : TimeVelocity d → ℝ)
-        (_ : IsClassicalBackwardDirichletSolution α 1 (PDE.euclideanBall vStar R) B
+        (_ : IsClassicalBackwardDirichletSolution α 1 (euclideanBall vStar R) B
           (fun _ _ => 0) (fun _ _ => 0) (fun r v => -F (r, v)) (fun _ => 0) (fun _ => 0) V),
-        ∀ z ∈ scalarParabolicClosedCylinder α 1 (PDE.euclideanBall vStar R),
+        ∀ z ∈ scalarParabolicClosedCylinder α 1 (euclideanBall vStar R),
           0 ≤ V z ∧ V z ≤ C * R ^ ((d : ℝ) / ((d : ℝ) + 1)) * parabolicLpNorm d F := by
   obtain ⟨C, hC0, hbound⟩ := localizedBound_cylinder_direct hd hlam hLam
   refine ⟨C, hC0, ?_⟩

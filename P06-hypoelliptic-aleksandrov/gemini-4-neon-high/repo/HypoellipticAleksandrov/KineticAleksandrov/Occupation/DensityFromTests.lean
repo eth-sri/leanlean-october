@@ -30,7 +30,7 @@ theorem exists_compact_interior_exhaustion {U : Set E} (hU : IsOpen U) :
     ∃ K : ℕ → Set E, (∀ n, IsCompact (K n)) ∧ (∀ n, K n ⊆ U) ∧
       ∀ x ∈ U, ∀ᶠ n in atTop, x ∈ K n := by
   let : LocallyCompactSpace U := hU.locallyCompactSpace
-  let k : CompactExhaustion U := CompactExhaustion.choice U
+  let k := CompactExhaustion.choice U
   let K : ℕ → Set E := fun n => Subtype.val '' k n
   refine ⟨K, fun n => (k.isCompact n).image continuous_subtype_val,
     fun n x hx => ?_, ?_⟩

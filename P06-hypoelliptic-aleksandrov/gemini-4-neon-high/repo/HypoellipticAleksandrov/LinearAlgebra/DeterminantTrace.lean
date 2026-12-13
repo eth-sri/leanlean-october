@@ -1,6 +1,8 @@
 module
 
-public import HypoellipticAleksandrov.Ambient.Basic
+public import PDEFoundation.Ambient.EuclideanNorm
+public import PDEFoundation.Geometry.EuclideanBall.Basic
+public import PDEFoundation.Geometry.EuclideanBall.Topology
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.Analysis.MeanInequalities
@@ -19,6 +21,7 @@ open scoped BigOperators MatrixOrder
 open Matrix
 
 namespace HypoellipticAleksandrov
+open Real
 
 private theorem finite_amgm_succ (d : ℕ) (s : ℝ) (x : Fin d → ℝ) (hs : 0 ≤ s)
     (hx : ∀ i, 0 ≤ x i) :
@@ -27,7 +30,7 @@ private theorem finite_amgm_succ (d : ℕ) (s : ℝ) (x : Fin d → ℝ) (hs : 0
   have hz : ∀ i ∈ Finset.univ, 0 ≤ z i := by
     intro i _
     refine Fin.cases hs hx i
-  have hgm := Real.geom_mean_le_arith_mean Finset.univ (fun _ : Fin (d + 1) => 1) z
+  have hgm := geom_mean_le_arith_mean Finset.univ (fun _ : Fin (d + 1) => 1) z
     (by simp) (by positivity) hz
   have hgm' :
       (s * ∏ i, x i) ^ (((d : ℝ) + 1)⁻¹) ≤ (s + ∑ i, x i) / ((d : ℝ) + 1) := by
@@ -35,17 +38,17 @@ private theorem finite_amgm_succ (d : ℕ) (s : ℝ) (x : Fin d → ℝ) (hs : 0
   have hprod_nonneg : 0 ≤ s * ∏ i, x i :=
     mul_nonneg hs (Finset.prod_nonneg fun i _ => hx i)
   have hn_pos : 0 < (d : ℝ) + 1 := by positivity
-  have hpow := Real.rpow_le_rpow (Real.rpow_nonneg hprod_nonneg _) hgm' hn_pos.le
-  have hn_ne : (d : ℝ) + 1 ≠ 0 := ne_of_gt hn_pos
+  have hpow := rpow_le_rpow (rpow_nonneg hprod_nonneg _) hgm' hn_pos.le
+  have hn_ne := ne_of_gt hn_pos
   calc
     s * ∏ i, x i = (s * ∏ i, x i) ^ (((d : ℝ) + 1)⁻¹ * ((d : ℝ) + 1)) := by
-      rw [inv_mul_cancel₀ hn_ne, Real.rpow_one]
+      rw [inv_mul_cancel₀ hn_ne, rpow_one]
     _ = ((s * ∏ i, x i) ^ (((d : ℝ) + 1)⁻¹)) ^ ((d : ℝ) + 1) := by
-      rw [Real.rpow_mul hprod_nonneg]
+      rw [rpow_mul hprod_nonneg]
     _ ≤ ((s + ∑ i, x i) / ((d : ℝ) + 1)) ^ ((d : ℝ) + 1) := hpow
     _ = ((s + ∑ i, x i) / ((d : ℝ) + 1)) ^ (d + 1) := by
       have hcast : (d : ℝ) + 1 = ((d + 1 : ℕ) : ℝ) := by norm_num
-      rw [hcast, Real.rpow_natCast]
+      rw [hcast, rpow_natCast]
 
 /--
 For a positive-definite matrix `A`, a positive-semidefinite matrix `H`, and a
@@ -65,19 +68,17 @@ theorem det_mul_time_det_le_arith_mean_pow
   have hdet : B.det = A.det * H.det := by
     calc
       B.det = (CFC.sqrt A).det * H.det * (CFC.sqrt A).det := by
-        dsimp only [B]
-        rw [Matrix.det_mul, Matrix.det_mul]
+        rw [det_mul, det_mul]
       _ = ((CFC.sqrt A).det * (CFC.sqrt A).det) * H.det := by ring
-      _ = (CFC.sqrt A * CFC.sqrt A).det * H.det := by rw [Matrix.det_mul]
+      _ = (CFC.sqrt A * CFC.sqrt A).det * H.det := by rw [det_mul]
       _ = A.det * H.det := by rw [CFC.sqrt_mul_sqrt_self A hA.posSemidef.nonneg]
   have htrace : B.trace = (A * H).trace := by
     calc
       B.trace = (H * CFC.sqrt A * CFC.sqrt A).trace := by
-        dsimp only [B]
-        exact (Matrix.trace_mul_cycle H (CFC.sqrt A) (CFC.sqrt A)).symm
-      _ = (H * (CFC.sqrt A * CFC.sqrt A)).trace := by rw [Matrix.mul_assoc]
+        exact (trace_mul_cycle H (CFC.sqrt A) (CFC.sqrt A)).symm
+      _ = (H * (CFC.sqrt A * CFC.sqrt A)).trace := by rw [mul_assoc]
       _ = (H * A).trace := by rw [CFC.sqrt_mul_sqrt_self A hA.posSemidef.nonneg]
-      _ = (A * H).trace := Matrix.trace_mul_comm _ _
+      _ = (A * H).trace := trace_mul_comm _ _
   calc
     A.det * s * H.det = s * B.det := by rw [hdet]; ring
     _ = s * ∏ i, hB.isHermitian.eigenvalues i := by

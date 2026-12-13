@@ -1,8 +1,8 @@
 module
 
-public import HypoellipticAleksandrov.KineticAleksandrov.SectionTwo.EvolutionConclusion
-public import HypoellipticAleksandrov.KineticAleksandrov.Decay.FrequencyBlocksContract
-public import HypoellipticAleksandrov.KineticAleksandrov.Occupation.OccupationDensityEvolution
+public import HypoellipticAleksandrov.KineticAleksandrov.SectionTwo.Fourier
+public import HypoellipticAleksandrov.KineticAleksandrov.Decay.FrequencyBlocksRadius
+public import HypoellipticAleksandrov.KineticAleksandrov.Occupation.OccupationScalingTime
 
 /-! # Bridges from the shared evolution conclusion to existing consumers
 
@@ -14,6 +14,7 @@ Consumer files are read-only; the common definition is independent of these impo
 @[expose] public section
 noncomputable section
 namespace HypoellipticAleksandrov.KineticAleksandrov.SectionTwo
+open PDE
 open Set MeasureTheory HypoellipticAleksandrov HypoellipticAleksandrov.Parabolic
 open scoped ProbabilityTheory MatrixOrder
 
@@ -29,18 +30,18 @@ theorem occupationEvolutionStatement_of_conclusion (h : TerminalEvolutionConclus
 theorem taAssemblyEvolution_of_conclusion (h : TerminalEvolutionConclusion)
     (d : ℕ) (hd : 1 ≤ d) (lam Lam : ℝ) (hlam : 0 < lam) (hlamLam : lam ≤ Lam) :
     ∀ B : CoefficientField d, IsSectionTwoCoefficient lam Lam B →
-      ∃ (S : TerminalOperatorFamily (wholeSpace d) (fun _ => (0 : PDE.Vec d)))
-        (K : MovingFiberKernel (wholeSpace d) (fun _ => (0 : PDE.Vec d))),
-        RealizesTerminalEvolution (wholeSpace d) (fun _ => (0 : PDE.Vec d)) MeasurableSet.univ
+      ∃ (S : TerminalOperatorFamily (wholeSpace d) (fun _ => (0 : Vec d)))
+        (K : MovingFiberKernel (wholeSpace d) (fun _ => (0 : Vec d))),
+        RealizesTerminalEvolution (wholeSpace d) (fun _ => (0 : Vec d)) MeasurableSet.univ
           (zIndependentCoefficient B) (identityDrift d) S K ∧
-        (∀ (hBz : ∀ (σ : ℝ) (y z z' : PDE.Vec d),
+        (∀ (hBz : ∀ (σ : ℝ) (y z z' : Vec d),
           (zIndependentCoefficient B) σ y z = (zIndependentCoefficient B) σ y z'),
           let _ := hBz
-          IsTranslationCovariantEvolution (wholeSpace d) (fun _ => (0 : PDE.Vec d))
+          IsTranslationCovariantEvolution (wholeSpace d) (fun _ => (0 : Vec d))
             MeasurableSet.univ K) ∧
-        IsDomainMonotoneEvolution (wholeSpace d) (fun _ => (0 : PDE.Vec d))
+        IsDomainMonotoneEvolution (wholeSpace d) (fun _ => (0 : Vec d))
           (zIndependentCoefficient B) (identityDrift d) K ∧
-        HasParabolicMarginalBundle (wholeSpace d) (fun _ => (0 : PDE.Vec d))
+        HasParabolicMarginalBundle (wholeSpace d) (fun _ => (0 : Vec d))
           MeasurableSet.univ (zIndependentCoefficient B) K := by
   intro B hB
   obtain ⟨hBs, hBsym, hBell⟩ := sectionTwoCoefficient_fullBounds lam Lam B hB

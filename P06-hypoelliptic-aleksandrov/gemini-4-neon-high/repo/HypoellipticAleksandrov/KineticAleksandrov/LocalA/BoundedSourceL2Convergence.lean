@@ -10,6 +10,7 @@ import Mathlib.Analysis.SpecialFunctions.Sqrt
 @[expose] public section
 noncomputable section
 namespace HypoellipticAleksandrov.KineticAleksandrov.SectionTwo
+open Real
 open MeasureTheory Filter
 open scoped Topology
 
@@ -26,7 +27,7 @@ theorem tendsto_toLp_two_of_bounded_ae
   have hbound (n : ℕ) : ∀ᵐ x ∂μ, ‖(f n x - F x) ^ 2‖ ≤ (2 * C) ^ 2 := by
     filter_upwards [hb n, hFb] with x hx hy
     have h := (abs_sub _ _).trans (add_le_add hx hy)
-    rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
+    rw [norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
     have hh := (sq_le_sq₀ (abs_nonneg (f n x - F x))
       (mul_nonneg (by norm_num : (0 : ℝ) ≤ 2) hC)).2 (by simpa only [two_mul] using h)
     simpa only [sq_abs] using hh
@@ -46,12 +47,12 @@ theorem tendsto_toLp_two_of_bounded_ae
     rw [← (hf n).toLp_sub hF, Lp.norm_toLp]
     exact (Parabolic.LocalHolder.integral_square_eq_eLpNorm_two_sq (f n - F)
       ((hf n).sub hF)).symm
-  have hsqrt := Real.continuous_sqrt.tendsto 0 |>.comp hlim
-  change Tendsto (fun n => Real.sqrt (∫ x, (f n x - F x) ^ 2 ∂μ))
-    atTop (𝓝 (Real.sqrt 0)) at hsqrt
+  have hsqrt := continuous_sqrt.tendsto 0 |>.comp hlim
+  change Tendsto (fun n => sqrt (∫ x, (f n x - F x) ^ 2 ∂μ))
+    atTop (𝓝 (sqrt 0)) at hsqrt
   have hn : Tendsto (fun n => ‖(hf n).toLp (f n) - hF.toLp F‖) atTop (𝓝 0) := by
-    simpa only [Function.comp_def, ← hnorm, Real.sqrt_sq (norm_nonneg _),
-      Real.sqrt_zero] using hsqrt
+    simpa only [Function.comp_def, ← hnorm, sqrt_sq (norm_nonneg _),
+      sqrt_zero] using hsqrt
   exact tendsto_iff_norm_sub_tendsto_zero.mpr hn
 
 end HypoellipticAleksandrov.KineticAleksandrov.SectionTwo

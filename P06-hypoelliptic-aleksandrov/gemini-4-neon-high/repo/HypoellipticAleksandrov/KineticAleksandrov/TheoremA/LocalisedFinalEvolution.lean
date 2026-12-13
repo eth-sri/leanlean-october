@@ -1,7 +1,7 @@
 module
 
 public import HypoellipticAleksandrov.KineticAleksandrov.TheoremA.LocalisedAssembly
-public import HypoellipticAleksandrov.KineticAleksandrov.SectionTwo.EvolutionConclusion
+public import HypoellipticAleksandrov.KineticAleksandrov.SectionTwo.Fourier
 import HypoellipticAleksandrov.KineticAleksandrov.SectionTwo.EvolutionConclusionConsumers
 import HypoellipticAleksandrov.KineticAleksandrov.Occupation.Occupation
 import HypoellipticAleksandrov.KineticAleksandrov.Decay.UnitBlock

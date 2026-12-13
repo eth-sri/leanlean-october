@@ -1,6 +1,6 @@
 module
 
-public import HypoellipticAleksandrov.KineticAleksandrov.SectionTwo.Realization
+public import HypoellipticAleksandrov.KineticAleksandrov.SectionTwo.Fourier
 
 /-!
 # Kinetic affine changes of variables
@@ -23,6 +23,7 @@ coefficient and drift, and the compatibility of the moving domains.
 noncomputable section
 
 namespace HypoellipticAleksandrov.KineticAleksandrov.Scaling
+open PDE
 
 open MeasureTheory Set
 open HypoellipticAleksandrov
@@ -39,11 +40,11 @@ structure KineticAffineScaling (d : ℕ) where
   /-- Time origin `σ₀`. -/
   σ₀ : ℝ
   /-- Diffused-coordinate origin `y₀`. -/
-  y₀ : PDE.Vec d
+  y₀ : Vec d
   /-- Transported-coordinate origin `z₀`. -/
-  z₀ : PDE.Vec d
+  z₀ : Vec d
   /-- Constant transport velocity subtracted from the drift (the source's `b(v_*)`). -/
-  w : PDE.Vec d
+  w : Vec d
   a_pos : 0 < a
   c_pos : 0 < c
   e_pos : 0 < e
@@ -58,20 +59,20 @@ variable {d : ℕ} (Φ : KineticAffineScaling d)
 def time (τ : ℝ) : ℝ := Φ.σ₀ + Φ.a * τ
 
 /-- Original diffused coordinate from the hat one. -/
-def position (Y : PDE.Vec d) : PDE.Vec d := Φ.y₀ + Φ.c • Y
+def position (Y : Vec d) : Vec d := Φ.y₀ + Φ.c • Y
 
 /-- Original transported coordinate from the hat one, at hat time `τ`. -/
-def transport (τ : ℝ) (Z : PDE.Vec d) : PDE.Vec d :=
+def transport (τ : ℝ) (Z : Vec d) : Vec d :=
   Φ.z₀ + (Φ.a * τ) • Φ.w + Φ.e • Z
 
 /-- Hat time from original time. -/
 def timeInv (σ : ℝ) : ℝ := (σ - Φ.σ₀) / Φ.a
 
 /-- Hat diffused coordinate from the original one. -/
-def positionInv (y : PDE.Vec d) : PDE.Vec d := Φ.c⁻¹ • (y - Φ.y₀)
+def positionInv (y : Vec d) : Vec d := Φ.c⁻¹ • (y - Φ.y₀)
 
 /-- Hat transported coordinate from the original one, at hat time `τ`. -/
-def transportInv (τ : ℝ) (z : PDE.Vec d) : PDE.Vec d :=
+def transportInv (τ : ℝ) (z : Vec d) : Vec d :=
   Φ.e⁻¹ • (z - Φ.z₀ - (Φ.a * τ) • Φ.w)
 
 theorem time_timeInv (σ : ℝ) : Φ.time (Φ.timeInv σ) = σ := by
@@ -83,22 +84,22 @@ theorem timeInv_time (τ : ℝ) : Φ.timeInv (Φ.time τ) = τ := by
   unfold time timeInv
   rw [add_sub_cancel_left, mul_div_cancel_left₀ _ Φ.a_pos.ne']
 
-theorem position_positionInv (y : PDE.Vec d) : Φ.position (Φ.positionInv y) = y := by
+theorem position_positionInv (y : Vec d) : Φ.position (Φ.positionInv y) = y := by
   unfold position positionInv
   rw [smul_smul, mul_inv_cancel₀ Φ.c_pos.ne', one_smul]
   abel
 
-theorem positionInv_position (Y : PDE.Vec d) : Φ.positionInv (Φ.position Y) = Y := by
+theorem positionInv_position (Y : Vec d) : Φ.positionInv (Φ.position Y) = Y := by
   unfold position positionInv
   rw [add_sub_cancel_left, smul_smul, inv_mul_cancel₀ Φ.c_pos.ne', one_smul]
 
-theorem transport_transportInv (τ : ℝ) (z : PDE.Vec d) :
+theorem transport_transportInv (τ : ℝ) (z : Vec d) :
     Φ.transport τ (Φ.transportInv τ z) = z := by
   unfold transport transportInv
   rw [smul_smul, mul_inv_cancel₀ Φ.e_pos.ne', one_smul]
   abel
 
-theorem transportInv_transport (τ : ℝ) (Z : PDE.Vec d) :
+theorem transportInv_transport (τ : ℝ) (Z : Vec d) :
     Φ.transportInv τ (Φ.transport τ Z) = Z := by
   unfold transport transportInv
   have : Φ.z₀ + (Φ.a * τ) • Φ.w + Φ.e • Z - Φ.z₀ - (Φ.a * τ) • Φ.w = Φ.e • Z := by abel
@@ -121,15 +122,13 @@ theorem continuous_transportInv (τ : ℝ) : Continuous (Φ.transportInv τ) := 
   fun_prop
 
 /-- The change of the diffused coordinate as a homeomorphism. -/
-def positionHomeo : PDE.Vec d ≃ₜ PDE.Vec d where
+def positionHomeo : Vec d ≃ₜ Vec d where
   toFun := Φ.position
   invFun := Φ.positionInv
   left_inv := Φ.positionInv_position
   right_inv := Φ.position_positionInv
   continuous_toFun := Φ.continuous_position
   continuous_invFun := Φ.continuous_positionInv
-
-@[simp] theorem positionHomeo_apply (Y : PDE.Vec d) : Φ.positionHomeo Y = Φ.position Y := rfl
 
 /-- The change of the ambient fixed-time state `(y, z)`, hat to original, at hat time `τ`. -/
 def ambientHomeo (τ : ℝ) : EvolutionAmbientState d ≃ₜ EvolutionAmbientState d where
@@ -144,12 +143,6 @@ def ambientHomeo (τ : ℝ) : EvolutionAmbientState d ≃ₜ EvolutionAmbientSta
   continuous_invFun := (Φ.continuous_positionInv.comp continuous_fst).prodMk
     ((Φ.continuous_transportInv τ).comp continuous_snd)
 
-@[simp] theorem ambientHomeo_apply (τ : ℝ) (x : EvolutionAmbientState d) :
-    Φ.ambientHomeo τ x = (Φ.position x.1, Φ.transport τ x.2) := rfl
-
-@[simp] theorem ambientHomeo_symm_apply (τ : ℝ) (x : EvolutionAmbientState d) :
-    (Φ.ambientHomeo τ).symm x = (Φ.positionInv x.1, Φ.transportInv τ x.2) := rfl
-
 /-- The ambient change of variables as a measurable equivalence. -/
 def ambientEquiv (τ : ℝ) : EvolutionAmbientState d ≃ᵐ EvolutionAmbientState d :=
   (Φ.ambientHomeo τ).toMeasurableEquiv
@@ -162,41 +155,53 @@ def ambientEquiv (τ : ℝ) : EvolutionAmbientState d ≃ᵐ EvolutionAmbientSta
 
 /-! ### The change of variables on kinetic points -/
 
+section
+variable (p : KineticPoint d)
+include p
+
 /-- The change of variables on kinetic points `(τ, Y, Z) ↦ (σ, y, z)`. -/
-def point (p : KineticPoint d) : KineticPoint d :=
+def point : KineticPoint d :=
   ⟨Φ.time p.time, Φ.position p.position, Φ.transport p.time p.velocity⟩
 
 /-- The inverse change of variables on kinetic points. -/
-def pointInv (p : KineticPoint d) : KineticPoint d :=
+def pointInv : KineticPoint d :=
   ⟨Φ.timeInv p.time, Φ.positionInv p.position,
     Φ.transportInv (Φ.timeInv p.time) p.velocity⟩
 
-@[simp] theorem point_time (p : KineticPoint d) : (Φ.point p).time = Φ.time p.time := rfl
+@[simp] theorem point_time : (Φ.point p).time = Φ.time p.time := rfl
 
-@[simp] theorem point_position (p : KineticPoint d) :
+@[simp] theorem point_position :
     (Φ.point p).position = Φ.position p.position := rfl
 
-@[simp] theorem point_velocity (p : KineticPoint d) :
+@[simp] theorem point_velocity :
     (Φ.point p).velocity = Φ.transport p.time p.velocity := rfl
 
-theorem point_pointInv (p : KineticPoint d) : Φ.point (Φ.pointInv p) = p := by
+theorem point_pointInv : Φ.point (Φ.pointInv p) = p := by
   simp only [point, pointInv, Φ.time_timeInv, Φ.position_positionInv,
     Φ.transport_transportInv]
 
-theorem pointInv_point (p : KineticPoint d) : Φ.pointInv (Φ.point p) = p := by
+theorem pointInv_point : Φ.pointInv (Φ.point p) = p := by
   simp only [point, pointInv, Φ.timeInv_time, Φ.positionInv_position,
     Φ.transportInv_transport]
 
+end
+
+section
+variable (q : ℝ × (Vec d × Vec d))
+include q
+
 /-- The change of variables on raw coordinates `(σ, (y, z))`. -/
-def raw (q : ℝ × (PDE.Vec d × PDE.Vec d)) : ℝ × (PDE.Vec d × PDE.Vec d) :=
+def raw : ℝ × (Vec d × Vec d) :=
   (Φ.time q.1, (Φ.position q.2.1, Φ.transport q.1 q.2.2))
 
 /-- The inverse change of variables on raw coordinates. -/
-def rawInv (q : ℝ × (PDE.Vec d × PDE.Vec d)) : ℝ × (PDE.Vec d × PDE.Vec d) :=
+def rawInv : ℝ × (Vec d × Vec d) :=
   (Φ.timeInv q.1, (Φ.positionInv q.2.1, Φ.transportInv (Φ.timeInv q.1) q.2.2))
 
-theorem raw_rawInv (q : ℝ × (PDE.Vec d × PDE.Vec d)) : Φ.raw (Φ.rawInv q) = q := by
+theorem raw_rawInv : Φ.raw (Φ.rawInv q) = q := by
   simp only [raw, rawInv, Φ.time_timeInv, Φ.position_positionInv, Φ.transport_transportInv]
+
+end
 
 theorem contDiff_raw : ContDiff ℝ (⊤ : ℕ∞) Φ.raw := by
   unfold raw time position transport
@@ -227,49 +232,48 @@ def coefficient (B : FullKineticCoefficient d) : FullKineticCoefficient d :=
   fun τ Y Z => (Φ.a / Φ.c ^ 2) • B (Φ.time τ) (Φ.position Y) (Φ.transport τ Z)
 
 /-- The rescaled drift `b̂(Y) = (a / e) (b(y₀ + c Y) - w)`. -/
-def drift (b : PDE.Vec d → PDE.Vec d) : PDE.Vec d → PDE.Vec d :=
+def drift (b : Vec d → Vec d) : Vec d → Vec d :=
   fun Y => (Φ.a / Φ.e) • (b (Φ.position Y) - Φ.w)
-
-@[simp] theorem coefficient_apply (B : FullKineticCoefficient d) (τ : ℝ) (Y Z : PDE.Vec d) :
-    Φ.coefficient B τ Y Z =
-      (Φ.a / Φ.c ^ 2) • B (Φ.time τ) (Φ.position Y) (Φ.transport τ Z) := rfl
-
-@[simp] theorem drift_apply (b : PDE.Vec d → PDE.Vec d) (Y : PDE.Vec d) :
-    Φ.drift b Y = (Φ.a / Φ.e) • (b (Φ.position Y) - Φ.w) := rfl
 
 /-! ### Compatibility of the moving domains -/
 
 /-- The hat moving domains are the preimages of the original ones:
 `movingDomain Ω̂ γ̂ τ = {Y | y₀ + c Y ∈ movingDomain Ω γ (σ₀ + a τ)}`. -/
-def MapsDomain (Ω : Set (PDE.Vec d)) (γ : ℝ → PDE.Vec d)
-    (Ω' : Set (PDE.Vec d)) (γ' : ℝ → PDE.Vec d) : Prop :=
+def MapsDomain (Ω : Set (Vec d)) (γ : ℝ → Vec d)
+    (Ω' : Set (Vec d)) (γ' : ℝ → Vec d) : Prop :=
   ∀ τ, movingDomain Ω' γ' τ = Φ.position ⁻¹' movingDomain Ω γ (Φ.time τ)
 
-variable {Ω Ω' : Set (PDE.Vec d)} {γ γ' : ℝ → PDE.Vec d}
+variable {Ω Ω' : Set (Vec d)} {γ γ' : ℝ → Vec d}
 
 variable {Φ}
 
-theorem MapsDomain.mem_iff (h : Φ.MapsDomain Ω γ Ω' γ') (τ : ℝ) (Y : PDE.Vec d) :
+section
+variable (h : Φ.MapsDomain Ω γ Ω' γ')
+include h
+
+theorem MapsDomain.mem_iff (τ : ℝ) (Y : Vec d) :
     Y ∈ movingDomain Ω' γ' τ ↔ Φ.position Y ∈ movingDomain Ω γ (Φ.time τ) := by
   rw [h τ]
   rfl
 
-theorem MapsDomain.stateSet_mem_iff (h : Φ.MapsDomain Ω γ Ω' γ') (τ : ℝ)
+theorem MapsDomain.stateSet_mem_iff (τ : ℝ)
     (x : EvolutionAmbientState d) :
     x ∈ evolutionStateSet Ω' γ' τ ↔
       Φ.ambientEquiv τ x ∈ evolutionStateSet Ω γ (Φ.time τ) := by
   simp only [evolutionStateSet, mem_prod, mem_univ, and_true, h.mem_iff, ambientEquiv_apply]
 
-theorem MapsDomain.closure_eq (h : Φ.MapsDomain Ω γ Ω' γ') (τ : ℝ) :
+theorem MapsDomain.closure_eq (τ : ℝ) :
     closure (movingDomain Ω' γ' τ) = Φ.position ⁻¹' closure (movingDomain Ω γ (Φ.time τ)) := by
   rw [h τ]
   exact (Φ.positionHomeo.preimage_closure _).symm
 
-theorem MapsDomain.frontier_eq (h : Φ.MapsDomain Ω γ Ω' γ') (τ : ℝ) :
+theorem MapsDomain.frontier_eq (τ : ℝ) :
     frontier (movingDomain Ω' γ' τ) =
       Φ.position ⁻¹' frontier (movingDomain Ω γ (Φ.time τ)) := by
   rw [h τ]
   exact (Φ.positionHomeo.preimage_frontier _).symm
+
+end
 
 end KineticAffineScaling
 

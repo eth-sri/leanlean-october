@@ -31,14 +31,19 @@ open MeasureTheory Set
 open HypoellipticAleksandrov.KineticAleksandrov.SectionTwo
 open scoped ENNReal NNReal
 
+section
+variable (d : ℕ) (q : ℝ)
+
 /-- The exponent `δ_q = 1 - 2d(q-1)`. -/
-def greenDelta (d : ℕ) (q : ℝ) : ℝ := 1 - 2 * (d : ℝ) * (q - 1)
+def greenDelta : ℝ := 1 - 2 * (d : ℝ) * (q - 1)
 
 /-- The constant `C_{d,λ,Λ,q}` of Theorem 2.4: `(C_q / (δ_q log 2))^{1/q}`, with `C_q` the
 constant of Proposition 5.3. -/
-def greenConstant (d : ℕ) (q : ℝ) (C : ℝ → ℝ≥0) : ℝ≥0 :=
+def greenConstant (C : ℝ → ℝ≥0) : ℝ≥0 :=
   (((slabConstant d q C : ℝ≥0∞) * (ENNReal.ofReal (Real.log 2))⁻¹ *
     ENNReal.ofReal (1 / greenDelta d q)) ^ (1 / q)).toNNReal
+
+end
 
 lemma greenDelta_pos {d : ℕ} {q : ℝ} (hq : 1 < q) (hqd : q < 1 + 1 / (2 * (d : ℝ))) :
     0 < greenDelta d q := by
@@ -182,8 +187,8 @@ theorem green_density_of_slab_marginals {d : ℕ} (C : ℝ → ℝ≥0) (c : ℝ
     hmeasGS.aestronglyMeasurable, ENNReal.toReal_ofReal hq0.le]
   simp only [enorm_eq_self]
   rw [hlint]
-  have hl0 : 0 < Real.log 2 := Real.log_pos one_lt_two
-  have hL0 : ENNReal.ofReal (Real.log 2) ≠ 0 := (ENNReal.ofReal_pos.2 hl0).ne'
+  have hl0 := Real.log_pos one_lt_two
+  have hL0 := (ENNReal.ofReal_pos.2 hl0).ne'
   have hν := (ENNReal.mul_le_iff_le_inv hL0 ENNReal.ofReal_ne_top).1 hint
   have h1q : (0 : ℝ) ≤ 1 / q := by positivity
   have hcg : (greenConstant d q C : ℝ≥0∞) =

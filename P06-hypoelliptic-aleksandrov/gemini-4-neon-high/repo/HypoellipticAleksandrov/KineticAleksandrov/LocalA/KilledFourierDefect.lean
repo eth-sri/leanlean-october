@@ -1,6 +1,6 @@
 module
 
-public import HypoellipticAleksandrov.KineticAleksandrov.SectionTwo.FourierKernels
+public import HypoellipticAleksandrov.KineticAleksandrov.SectionTwo.FourierKernelsVariation
 import Mathlib.MeasureTheory.Measure.Sub
 import Mathlib.MeasureTheory.VectorMeasure.WithDensityVec
 
@@ -13,6 +13,7 @@ Its Fourier variation is at most its mass because the displacement phase has mod
 @[expose] public section
 noncomputable section
 namespace HypoellipticAleksandrov.KineticAleksandrov.LocalA
+open PDE ENNReal
 open Set MeasureTheory SectionTwo
 open scoped ENNReal
 
@@ -20,10 +21,10 @@ open scoped ENNReal
 variation plus the lost mass. Query coordinates, including the physical position,
 are retained exactly. -/
 theorem killedFourier_variation_le_full_add_loss {d : ℕ}
-    {D D' : Set (PDE.Vec d)} {γ γ' : ℝ → PDE.Vec d}
+    {D D' : Set (Vec d)} {γ γ' : ℝ → Vec d}
     (Kb : MovingFiberKernel D γ) (Kf : MovingFiberKernel D' γ')
     (qb : EvolutionQuery D γ) (qf : EvolutionQuery D' γ')
-    (hq : qb.1 = qf.1) (hdom : Kb.master qb ≤ Kf.master qf) (ξ : PDE.Vec d) :
+    (hq : qb.1 = qf.1) (hdom : Kb.master qb ≤ Kf.master qf) (ξ : Vec d) :
     ((fourierProjection Kb qb ξ).variation univ).toReal ≤
       ((fourierProjection Kf qf ξ).variation univ).toReal + 1 -
         (Kb.master qb).real univ := by
@@ -67,8 +68,8 @@ theorem killedFourier_variation_le_full_add_loss {d : ℕ}
   have hηfin : η.variation univ ≠ ⊤ := ne_of_lt (hη.trans_lt (measure_lt_top ρ univ))
   have hfvar := fourierProjection_totalVariation_le_one Kf qf ξ _
     (fourierProjection_spec Kf qf ξ)
-  have hff : (fourierProjection Kf qf ξ).variation univ ≠ ⊤ :=
-    ne_of_lt (hfvar.trans_lt ENNReal.one_lt_top)
+  have hff :=
+    ne_of_lt (hfvar.trans_lt one_lt_top)
   have htriangle : (fourierProjection Kb qb ξ).variation univ ≤
       (fourierProjection Kf qf ξ).variation univ + η.variation univ := by
     have he : fourierProjection Kb qb ξ = fourierProjection Kf qf ξ - η := by
@@ -76,19 +77,18 @@ theorem killedFourier_variation_le_full_add_loss {d : ℕ}
       abel
     rw [he]
     exact Measure.le_iff.mp VectorMeasure.variation_sub_le univ MeasurableSet.univ
-  have ht := ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨hff, hηfin⟩) htriangle
-  rw [ENNReal.toReal_add hff hηfin] at ht
+  have ht := toReal_mono (add_ne_top.mpr ⟨hff, hηfin⟩) htriangle
+  rw [toReal_add hff hηfin] at ht
   have hd : (ρ univ).toReal = μ.real univ - ν.real univ := by
     rw [Measure.sub_apply MeasurableSet.univ hdom]
-    exact ENNReal.toReal_sub_of_le (Measure.le_iff.mp hdom univ MeasurableSet.univ)
+    exact toReal_sub_of_le (Measure.le_iff.mp hdom univ MeasurableSet.univ)
       (measure_ne_top μ univ)
-  have hr := ENNReal.toReal_mono (measure_ne_top ρ univ) hη
+  have hr := toReal_mono (measure_ne_top ρ univ) hη
   have hm : μ.real univ ≤ 1 := by
     change (Kf.master qf univ).toReal ≤ 1
-    simpa only [ENNReal.toReal_one] using ENNReal.toReal_mono ENNReal.one_ne_top
+    simpa only [toReal_one] using toReal_mono one_ne_top
       (Kf.mass_le_one qf)
   rw [hd] at hr
-  change _ ≤ _ + 1 - ν.real univ
-  linarith only [ht, hr, hm]
+  linarith
 
 end HypoellipticAleksandrov.KineticAleksandrov.LocalA

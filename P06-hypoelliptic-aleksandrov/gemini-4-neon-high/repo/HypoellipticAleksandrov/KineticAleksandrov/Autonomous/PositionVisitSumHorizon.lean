@@ -43,9 +43,9 @@ theorem enlargedPositionVisitMass_power_sum_horizon_le
         ((1 + 1 / (1 - (1 + g * (q - 1)) / 2)) *
           (3 : ℝ) ^ (1 - (1 + g * (q - 1)) / 2))) *
             (1 + R / c.r) ^ (1 - g * (q - 1))) := by
-  let N : ℕ := ⌊T / c.r ^ 2⌋₊ + 1
+  let N := ⌊T / c.r ^ 2⌋₊ + 1
   have hr := c.positive
-  have hr2 : 0 < c.r ^ 2 := sq_pos_of_pos hr
+  have hr2 := sq_pos_of_pos hr
   have hNlo : T / c.r ^ 2 < (N : ℝ) := by
     simpa only [N, Nat.cast_add, Nat.cast_one] using Nat.lt_floor_add_one (T / c.r ^ 2)
   have hNhi : (N : ℝ) ≤ T / c.r ^ 2 + 1 := by

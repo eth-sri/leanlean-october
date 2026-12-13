@@ -1,7 +1,10 @@
 module
 
 public import HypoellipticAleksandrov.Parabolic.MovingLensSourceLowerBound
-public import HypoellipticAleksandrov.Parabolic.MovingLensComparison
+public import Mathlib.Topology.Order.Compact
+public import HypoellipticAleksandrov.Parabolic.LocalClassical
+public import HypoellipticAleksandrov.Parabolic.MinimumPrinciple
+public import HypoellipticAleksandrov.Parabolic.MovingLensSign
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Positivity
@@ -20,12 +23,15 @@ are passed to the physical-coordinate supplied-source lower bound.
 noncomputable section
 
 namespace HypoellipticAleksandrov.Parabolic
+open PDE
 
 open Filter Set
 open scoped MatrixOrder Topology
 
-private theorem parabolicOperator_const_smul
-    {d : Nat} (A : CoefficientField d) (c : Real)
+section
+variable {d : Nat} (A : CoefficientField d)
+
+private theorem parabolicOperator_const_smul (c : Real)
     (u : TimeVelocity d -> Real) (z : TimeVelocity d) :
     parabolicOperator A (c • u) z = c * parabolicOperator A u z := by
   have hfirst : fderiv Real (c • u) = c • fderiv Real u :=
@@ -44,11 +50,10 @@ private theorem parabolicOperator_const_smul
     rw [hsecond]
     rfl
   rw [parabolicOperator_apply, parabolicOperator_apply, htime, hhessian,
-    HypoellipticAleksandrov.matrixContraction_smul_right]
+    matrixContraction_smul_right]
   ring
 
-private theorem parabolicOperator_sub_of_contDiffAt
-    {d : Nat} (A : CoefficientField d) (u v : TimeVelocity d -> Real)
+private theorem parabolicOperator_sub_of_contDiffAt (u v : TimeVelocity d -> Real)
     (z : TimeVelocity d) (hu : ContDiffAt Real 2 u z)
     (hv : ContDiffAt Real 2 v z) :
     parabolicOperator A (fun q => u q - v q) z =
@@ -86,9 +91,11 @@ private theorem parabolicOperator_sub_of_contDiffAt
     rfl
   rw [parabolicOperator_apply, parabolicOperator_apply, parabolicOperator_apply,
     htime, hhessian]
-  simp only [sub_eq_add_neg, HypoellipticAleksandrov.matrixContraction_add_right,
-    HypoellipticAleksandrov.matrixContraction_neg_right]
+  simp only [sub_eq_add_neg, matrixContraction_add_right,
+    matrixContraction_neg_right]
   ring
+
+end
 
 private theorem movingLensSignXi_nonneg {kappa : Real} (hkappa : 0 < kappa) :
     0 <= movingLensSignXi kappa := by
@@ -122,11 +129,11 @@ theorem exists_movingLens_source_terminal_lower_bound
     (hkappa : 0 < kappa) (hkappa_one : kappa <= 1) :
     ∃ C : Real, 0 < C ∧
       ∀ (A : CoefficientField d) (U : Set (TimeVelocity d))
-        (F u : TimeVelocity d -> Real) (tau eps ell : Real) (y : PDE.Vec d),
+        (F u : TimeVelocity d -> Real) (tau eps ell : Real) (y : Vec d),
         0 < tau -> tau <= kappa⁻¹ -> 0 < eps ->
         2 * eps ^ 2 < kappa ^ 2 ->
         0 < ell ->
-        PDE.vecNormSq y <= (d : Real) * kappa ^ (-4 : Int) ->
+        vecNormSq y <= (d : Real) * kappa ^ (-4 : Int) ->
         IsOpen U ->
         movingLensClosed (movingLensSignXi kappa) eps tau y ⊆ U ->
         IsContinuousCoefficientOn A U ->
@@ -144,7 +151,7 @@ theorem exists_movingLens_source_terminal_lower_bound
           (movingLensActive (movingLensSignXi kappa) eps tau y) ->
         IsParabolicSupersolutionOn A (fun z => -F z) u
           (movingLensActive (movingLensSignXi kappa) eps tau y) ->
-        (∀ v : PDE.Vec d, PDE.vecNormSq v < eps ^ 2 -> ell <= u (0, v)) ->
+        (∀ v : Vec d, vecNormSq v < eps ^ 2 -> ell <= u (0, v)) ->
         ell * eps ^ (2 * movingLensSignExponent d lam Lam kappa) /
             kappa ^ (2 * movingLensSignExponent d lam Lam kappa) <
           u (tau, tau • y) + C * parabolicLpNormOn d F
@@ -154,10 +161,10 @@ theorem exists_movingLens_source_terminal_lower_bound
   refine ⟨C, hCpos, ?_⟩
   intro A U F u tau eps ell y htau htau_upper heps hsmall hell hy hU hLU hAcont
     hF hucont hudiff hunonneg hlower hupper hFnonneg hsuper hseed
-  let xi : Real := movingLensSignXi kappa
+  let xi := movingLensSignXi kappa
   let n : Nat := movingLensSignExponent d lam Lam kappa
-  let psi : TimeVelocity d -> Real := movingLensBarrier xi eps n y
-  let c : Real := ell * eps ^ (2 * n)
+  let psi := movingLensBarrier xi eps n y
+  let c := ell * eps ^ (2 * n)
   let w : TimeVelocity d -> Real := fun z => u z - c * psi z
   have hxi : 0 <= xi := by
     dsimp only [xi]
@@ -170,26 +177,26 @@ theorem exists_movingLens_source_terminal_lower_bound
     positivity
   have hpsiCont : ContinuousOn psi (movingLensClosed xi eps tau y) := by
     intro z hz
-    have hden : 0 < movingLensDenominator xi eps z.1 :=
+    have hden :=
       movingLensDenominator_pos hxi heps hz.1
     exact (contDiffAt_movingLensBarrier hden.ne').continuousAt.continuousWithinAt
   have hwcont : ContinuousOn w (movingLensClosed xi eps tau y) := by
     exact hucont.sub (continuousOn_const.mul hpsiCont)
   have hwDiff : ∀ z ∈ movingLensActive xi eps tau y, ContDiffAt Real 2 w z := by
     intro z hz
-    have hden : 0 < movingLensDenominator xi eps z.1 :=
+    have hden :=
       movingLensDenominator_pos hxi heps hz.1.le
     exact (hudiff z hz).sub
       (ContDiffAt.const_smul c (contDiffAt_movingLensBarrier hden.ne'))
   have hwSuper : IsParabolicSupersolutionOn A (fun z => -F z)
       w (movingLensActive xi eps tau y) := by
     intro z hz
-    have hden : 0 < movingLensDenominator xi eps z.1 :=
+    have hden :=
       movingLensDenominator_pos hxi heps hz.1.le
     have hden_lt : movingLensDenominator xi eps z.1 < kappa ^ 2 := by
       dsimp only [xi]
       exact movingLensDenominator_lt_kappa_sq hkappa hsmall hz.2.1 htau_upper
-    have hr : movingLensRadiusSq xi eps y z < 1 :=
+    have hr :=
       (movingLensRadiusSq_lt_one_iff hden).2 hz.2.2
     have hpsiNeg : parabolicOperator A psi z < 0 := by
       dsimp only [psi, xi, n]
@@ -209,7 +216,7 @@ theorem exists_movingLens_source_terminal_lower_bound
         _ = parabolicOperator A u z - c * parabolicOperator A psi z := by
           rw [parabolicOperator_const_smul]
     rw [hoperator]
-    have huSuper : -F z <= parabolicOperator A u z := hsuper z hz
+    have huSuper := hsuper z hz
     nlinarith [mul_pos hc (neg_pos.mpr hpsiNeg)]
   have hwBoundary : ∀ z ∈ movingLensClosed xi eps tau y \
       movingLensActive xi eps tau y, 0 <= w z := by
@@ -217,7 +224,7 @@ theorem exists_movingLens_source_terminal_lower_bound
     rw [mem_movingLensClosed_diff_active_iff] at hz
     rcases hz with hinitial | hlateral
     · rcases hinitial with ⟨hzTime, hzTau, hzSpatial⟩
-      have hden : 0 < movingLensDenominator xi eps z.1 :=
+      have hden :=
         movingLensDenominator_pos hxi heps hzTime.ge
       have hdispInitial : movingLensDisplacement y z = z.2 := by
         unfold movingLensDisplacement
@@ -225,10 +232,10 @@ theorem exists_movingLens_source_terminal_lower_bound
       have hdenInitial : movingLensDenominator xi eps z.1 = eps ^ 2 := by
         unfold movingLensDenominator
         rw [hzTime, mul_zero, zero_add]
-      by_cases hstrict : PDE.vecNormSq (movingLensDisplacement y z) <
+      by_cases hstrict : vecNormSq (movingLensDisplacement y z) <
           movingLensDenominator xi eps z.1
       · have hseedPoint : ell <= u z := by
-          have hball : PDE.vecNormSq z.2 < eps ^ 2 := by
+          have hball : vecNormSq z.2 < eps ^ 2 := by
             simpa only [hdispInitial, hdenInitial] using hstrict
           have hzEq : z = (0, z.2) := by
             apply Prod.ext
@@ -238,8 +245,8 @@ theorem exists_movingLens_source_terminal_lower_bound
           exact hseed z.2 hball
         have hrnonneg : 0 <= movingLensRadiusSq xi eps y z := by
           unfold movingLensRadiusSq
-          exact div_nonneg (PDE.vecNormSq_nonneg _) hden.le
-        have hrle : movingLensRadiusSq xi eps y z <= 1 :=
+          exact div_nonneg (vecNormSq_nonneg _) hden.le
+        have hrle :=
           (movingLensRadiusSq_le_one_iff hden).2 hzSpatial
         have hrproduct : 0 <= movingLensRadiusSq xi eps y z *
             (2 - movingLensRadiusSq xi eps y z) :=
@@ -259,7 +266,7 @@ theorem exists_movingLens_source_terminal_lower_bound
             _ = ell := mul_one ell
         dsimp only [w]
         linarith
-      · have hspatialEq : PDE.vecNormSq (movingLensDisplacement y z) =
+      · have hspatialEq : vecNormSq (movingLensDisplacement y z) =
           movingLensDenominator xi eps z.1 :=
           le_antisymm hzSpatial (le_of_not_gt hstrict)
         have hbarrierZero : psi z = 0 := by
@@ -271,7 +278,7 @@ theorem exists_movingLens_source_terminal_lower_bound
         rw [hbarrierZero, mul_zero, sub_zero]
         exact hunonneg z ⟨hzTime.ge, hzTau, hzSpatial⟩
     · rcases hlateral with ⟨hzTime, hzTau, hspatialEq⟩
-      have hden : 0 < movingLensDenominator xi eps z.1 :=
+      have hden :=
         movingLensDenominator_pos hxi heps hzTime
       have hbarrierZero : psi z = 0 := by
         dsimp only [psi, movingLensBarrier, movingLensRadiusSq]
@@ -297,7 +304,7 @@ theorem exists_movingLens_source_terminal_lower_bound
     have hradius : movingLensRadiusSq xi eps y (tau, tau • y) = 0 := by
       unfold movingLensRadiusSq
       rw [hdisp]
-      simp only [PDE.vecNormSq, PDE.vecDot, Pi.zero_apply, mul_zero,
+      simp only [vecNormSq, vecDot, Pi.zero_apply, mul_zero,
         Finset.sum_const_zero, zero_div]
     rw [hradius]
     simp only [sub_zero, one_pow]
@@ -314,7 +321,7 @@ theorem exists_movingLens_source_terminal_lower_bound
       ring
     rw [hrewrite] at hsource'
     linarith
-  have hdenPow : (movingLensDenominator xi eps tau) ^ n < (kappa ^ 2) ^ n :=
+  have hdenPow :=
     pow_lt_pow_left₀ hdenTerminal hdenTerminalPos.le hn.ne'
   have hstrict : ell * eps ^ (2 * n) / kappa ^ (2 * n) <
       c / (movingLensDenominator xi eps tau) ^ n := by

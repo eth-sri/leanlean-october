@@ -1,10 +1,11 @@
 module
 
-public import HypoellipticAleksandrov.KineticAleksandrov.Decay.Retention
-public import HypoellipticAleksandrov.KineticAleksandrov.Decay.SourceComparison
+public import HypoellipticAleksandrov.KineticAleksandrov.Decay.RetentionLimit
+public import HypoellipticAleksandrov.KineticAleksandrov.Decay.FrequencyBlocksRadius
+public import HypoellipticAleksandrov.KineticAleksandrov.Decay.MaxPrinciple
+public import HypoellipticAleksandrov.Parabolic.KineticClassical
 import HypoellipticAleksandrov.KineticAleksandrov.SectionTwo.UniquenessMeasure
 import HypoellipticAleksandrov.KineticAleksandrov.Evolution.ComparisonRadial
-import HypoellipticAleksandrov.KineticAleksandrov.Evolution.BarrierGeometry
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Linarith
@@ -22,59 +23,70 @@ the finite interval enters the barrier comparison and the final mass bound.
 noncomputable section
 
 namespace HypoellipticAleksandrov.KineticAleksandrov.Decay
+open PDE Real Finset
 
 open HypoellipticAleksandrov HypoellipticAleksandrov.Parabolic Set Filter MeasureTheory
 open HypoellipticAleksandrov.KineticAleksandrov.SectionTwo
 open scoped Topology MatrixOrder
 
-private theorem gradient_translate {d : ℕ} {f : PDE.Vec d → ℝ}
-    (hf : ContDiff ℝ 2 f) (c x : PDE.Vec d) :
-    PDE.classicalGradient (fun y => f (y - c)) x = PDE.classicalGradient f (x - c) := by
+variable {d : ℕ}
+
+section
+variable {f : Vec d → ℝ} (hf : ContDiff ℝ 2 f) (c x : Vec d)
+include hf
+
+private theorem gradient_translate :
+    classicalGradient (fun y => f (y - c)) x = classicalGradient f (x - c) := by
   have h := (hf.differentiable (by norm_num) (x - c)).hasFDerivAt.comp x
     ((hasFDerivAt_id x).sub_const c)
   change HasFDerivAt (fun y => f (y - c))
-    ((fderiv ℝ f (x - c)).comp (ContinuousLinearMap.id ℝ (PDE.Vec d))) x at h
+    ((fderiv ℝ f (x - c)).comp (ContinuousLinearMap.id ℝ (Vec d))) x at h
   ext i
-  simp only [PDE.classicalGradient_apply, h.fderiv,
+  simp only [classicalGradient_apply, h.fderiv,
     ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply]
 
-private theorem hessian_translate {d : ℕ} {f : PDE.Vec d → ℝ}
-    (hf : ContDiff ℝ 2 f) (c x : PDE.Vec d) :
+private theorem hessian_translate :
     Hess (fun y => f (y - c)) x = Hess f (x - c) := by
-  have hg : ContDiff ℝ 1 (PDE.classicalGradient f) := by
+  have hg : ContDiff ℝ 1 (classicalGradient f) := by
     apply contDiff_pi.mpr
     intro i
     exact (hf.fderiv_right (m := 1) (by norm_num)).clm_apply contDiff_const
-  have heq : (fun y => PDE.classicalGradient (fun w => f (w - c)) y) =
-      (fun y => PDE.classicalGradient f (y - c)) := by
+  have heq : (fun y => classicalGradient (fun w => f (w - c)) y) =
+      (fun y => classicalGradient f (y - c)) := by
     funext y
     exact gradient_translate hf c y
   have h := (hg.differentiable (by norm_num) (x - c)).hasFDerivAt.comp x
     ((hasFDerivAt_id x).sub_const c)
-  change HasFDerivAt (fun y => PDE.classicalGradient f (y - c))
-    ((fderiv ℝ (PDE.classicalGradient f) (x - c)).comp
-      (ContinuousLinearMap.id ℝ (PDE.Vec d))) x at h
+  change HasFDerivAt (fun y => classicalGradient f (y - c))
+    ((fderiv ℝ (classicalGradient f) (x - c)).comp
+      (ContinuousLinearMap.id ℝ (Vec d))) x at h
   ext i j
-  change (fderiv ℝ (fun y => PDE.classicalGradient (fun w => f (w - c)) y) x
-    (PDE.basisVec i)) j = _
+  change (fderiv ℝ (fun y => classicalGradient (fun w => f (w - c)) y) x
+    (basisVec i)) j = _
   rw [heq]
-  change (fderiv ℝ (fun y => PDE.classicalGradient f (y - c)) x
-    (PDE.basisVec i)) j =
-    (fderiv ℝ (PDE.classicalGradient f) (x - c) (PDE.basisVec i)) j
+  change (fderiv ℝ (fun y => classicalGradient f (y - c)) x
+    (basisVec i)) j =
+    (fderiv ℝ (classicalGradient f) (x - c) (basisVec i)) j
   rw [h.fderiv]
   rfl
 
-private def movingBarrier {d : ℕ} (N : ℕ) (s rate τ : ℝ)
-    (γ : ℝ → PDE.Vec d) (p : TimeVelocity d) : ℝ :=
-  Real.exp (-rate * (τ - p.1)) * barrier N s (p.2 - γ p.1)
+end
 
-private theorem movingBarrier_time_derivative {d N : ℕ} (hN : 3 ≤ N)
-    (s rate τ t : ℝ) (γ : ℝ → PDE.Vec d) (y : PDE.Vec d)
+private def movingBarrier (N : ℕ) (s rate τ : ℝ)
+    (γ : ℝ → Vec d) (p : TimeVelocity d) : ℝ :=
+  exp (-rate * (τ - p.1)) * barrier N s (p.2 - γ p.1)
+
+section
+variable {d N : ℕ} (hN : 3 ≤ N)
+include hN
+
+private theorem movingBarrier_time_derivative
+    (s rate τ t : ℝ) (γ : ℝ → Vec d) (y : Vec d)
     (hγ : DifferentiableAt ℝ γ t) :
     HasDerivAt (fun r => movingBarrier N s rate τ γ (r, y))
-      (Real.exp (-rate * (τ - t)) *
+      (exp (-rate * (τ - t)) *
         (rate * barrier N s (y - γ t) -
-          PDE.vecDot (deriv γ t) (PDE.classicalGradient (barrier N s) (y - γ t)))) t := by
+          vecDot (deriv γ t) (classicalGradient (barrier N s) (y - γ t)))) t := by
   have hf := (retention_barrier_contDiff (d := d) hN s).differentiable (by norm_num)
   have hpath := hγ.hasDerivAt.const_sub y
   have hcomp := (hf (y - γ t)).hasFDerivAt.comp_hasDerivAt t hpath
@@ -82,36 +94,36 @@ private theorem movingBarrier_time_derivative {d N : ℕ} (hN : 3 ≤ N)
   have h := he.mul hcomp
   refine h.congr_deriv ?_
   simp only [id_eq, Function.comp_apply]
-  rw [PDE.fderiv_apply_eq_vecDot_classicalGradient]
-  unfold PDE.vecDot
-  simp only [Pi.neg_apply, mul_neg, Finset.sum_neg_distrib]
-  have hc : (∑ i, PDE.classicalGradient (barrier N s) (y - γ t) i * deriv γ t i) =
-      ∑ i, deriv γ t i * PDE.classicalGradient (barrier N s) (y - γ t) i := by
-    apply Finset.sum_congr rfl
+  rw [fderiv_apply_eq_vecDot_classicalGradient]
+  unfold vecDot
+  simp only [Pi.neg_apply, mul_neg, sum_neg_distrib]
+  have hc : (∑ i, classicalGradient (barrier N s) (y - γ t) i * deriv γ t i) =
+      ∑ i, deriv γ t i * classicalGradient (barrier N s) (y - γ t) i := by
+    apply sum_congr rfl
     intro i _
     ring
   rw [hc]
   ring
 
 
-private theorem movingBarrier_hessian {d N : ℕ} (hN : 3 ≤ N)
-    (s rate τ : ℝ) (γ : ℝ → PDE.Vec d) (p : TimeVelocity d) :
+private theorem movingBarrier_hessian
+    (s rate τ : ℝ) (γ : ℝ → Vec d) (p : TimeVelocity d) :
     scalarSpatialHessian (movingBarrier N s rate τ γ) p =
-      Real.exp (-rate * (τ - p.1)) • Hess (barrier N s) (p.2 - γ p.1) := by
-  have hf : ContDiff ℝ 2 (fun y : PDE.Vec d => barrier N s (y - γ p.1)) :=
+      exp (-rate * (τ - p.1)) • Hess (barrier N s) (p.2 - γ p.1) := by
+  have hf : ContDiff ℝ 2 (fun y : Vec d => barrier N s (y - γ p.1)) :=
     (retention_barrier_contDiff hN s).comp (contDiff_id.sub contDiff_const)
-  change sliceHessian (fun y => Real.exp (-rate * (τ - p.1)) *
+  change sliceHessian (fun y => exp (-rate * (τ - p.1)) *
     barrier N s (y - γ p.1)) p.2 = _
   rw [sliceHessian_const_mul _ hf.contDiffAt]
   change _ • Hess (fun y => barrier N s (y - γ p.1)) p.2 = _
   rw [hessian_translate (retention_barrier_contDiff hN s)]
 
-private theorem movingBarrier_subsolution {d N : ℕ} (hN : 3 ≤ N)
+private theorem movingBarrier_subsolution
     (lam Lam s H τ : ℝ) (hs : 0 < s) (hlam : 0 < lam) (hlamLam : lam ≤ Lam)
     (hc : 0 < barrierC d N lam Lam) (B : CoefficientField d)
-    (hB : IsSectionTwoCoefficient lam Lam B) (γ : ℝ → PDE.Vec d)
+    (hB : IsSectionTwoCoefficient lam Lam B) (γ : ℝ → Vec d)
     (p : TimeVelocity d) (hγ : DifferentiableAt ℝ γ p.1)
-    (hspd : PDE.vecEuclideanNorm (deriv γ p.1) ≤ H) :
+    (hspd : vecEuclideanNorm (deriv γ p.1) ≤ H) :
     0 ≤ scalarParabolicOperator B 0
       (movingBarrier N s (barrierRate d N lam Lam s H) τ γ) p := by
   have htime := movingBarrier_time_derivative hN s (barrierRate d N lam Lam s H)
@@ -121,24 +133,29 @@ private theorem movingBarrier_subsolution {d N : ℕ} (hN : 3 ≤ N)
     (hB.2.2.2.2.2 p.1 p.2) (deriv γ p.1) (p.2 - γ p.1) hspd
   unfold scalarParabolicOperator scalarTimeDerivative
   rw [htime.deriv, movingBarrier_hessian hN, matrixContraction_smul_right]
-  simp only [Pi.zero_apply, PDE.vecDot, zero_mul, Finset.sum_const_zero, add_zero]
-  have he : 0 ≤ Real.exp (-barrierRate d N lam Lam s H * (τ - p.1)) := (Real.exp_pos _).le
+  simp only [Pi.zero_apply, vecDot, zero_mul, sum_const_zero, add_zero]
+  have he : 0 ≤ exp (-barrierRate d N lam Lam s H * (τ - p.1)) := (exp_pos _).le
   convert mul_nonneg he (sub_nonneg.mpr hineq) using 1
-  unfold PDE.vecDot
+  unfold vecDot
   ring
 
 
-private theorem lifted_operator {d : ℕ} (B : CoefficientField d)
-    (b : PDE.Vec d → PDE.Vec d) (V : TimeVelocity d → ℝ) (p : KineticPoint d) :
+end
+
+section
+variable (B : CoefficientField d)
+
+private theorem lifted_operator
+    (b : Vec d → Vec d) (V : TimeVelocity d → ℝ) (p : KineticPoint d) :
     transportedForwardOperator (zIndependentCoefficient B) b
       (fun q => V (q.time, q.position)) p = scalarParabolicOperator B 0 V
         (p.time, p.position) := by
   unfold transportedForwardOperator scalarParabolicOperator kineticTimeDerivative
     diffusedHessian scalarTimeDerivative scalarSpatialHessian kineticVelocityGradient
     scalarSpatialGradient kineticPositionGradient
-  simp [PDE.classicalGradient, PDE.vecDot]
+  simp [classicalGradient, vecDot]
 
-private theorem scalar_difference_operator {d : ℕ} (B : CoefficientField d)
+private theorem scalar_difference_operator
     (U V : TimeVelocity d → ℝ) (p : TimeVelocity d)
     (hUt : DifferentiableAt ℝ (fun t => U (t, p.2)) p.1)
     (hVt : DifferentiableAt ℝ (fun t => V (t, p.2)) p.1)
@@ -161,11 +178,11 @@ private theorem scalar_difference_operator {d : ℕ} (B : CoefficientField d)
     rfl
   unfold scalarParabolicOperator scalarTimeDerivative
   rw [htime, hhess]
-  simp only [matrixContraction, Matrix.sub_apply, mul_sub, Finset.sum_sub_distrib,
-    Pi.zero_apply, PDE.vecDot, zero_mul, Finset.sum_const_zero, add_zero]
+  simp only [matrixContraction, Matrix.sub_apply, mul_sub, sum_sub_distrib,
+    Pi.zero_apply, vecDot, zero_mul, sum_const_zero, add_zero]
   ring
 
-private theorem lifted_difference_subsolution {d : ℕ} (B : CoefficientField d)
+private theorem lifted_difference_subsolution
     (U V : TimeVelocity d → ℝ) (p : KineticPoint d)
     (hUt : DifferentiableAt ℝ (fun t => U (t, p.position)) p.time)
     (hVt : DifferentiableAt ℝ (fun t => V (t, p.position)) p.time)
@@ -177,67 +194,67 @@ private theorem lifted_difference_subsolution {d : ℕ} (B : CoefficientField d)
       (fun q => U (q.time, q.position) - V (q.time, q.position)) p := by
   have hlift := lifted_operator B (fun _ => 0) (fun x => U x - V x) p
   have hdiff := scalar_difference_operator B U V (p.time, p.position) hUt hVt hUy hVy
-  rw [hlift, hdiff, hV, sub_zero]
-  exact hU
+  rwa [hlift, hdiff, hV, sub_zero]
+
+end
 
 private theorem comparison_at_center {d N : ℕ} (hN : 3 ≤ N)
     (lam Lam s H ρ : ℝ) (hs : 0 < s) (hsρ : s < ρ)
     (hlam : 0 < lam) (hlamLam : lam ≤ Lam) (hc : 0 < barrierC d N lam Lam)
     (B : CoefficientField d) (hB : IsSectionTwoCoefficient lam Lam B)
-    (γ : ℝ → PDE.Vec d) (hγ : Continuous γ)
+    (γ : ℝ → Vec d) (hγ : Continuous γ)
     (n : ℕ) (r : Fin (n + 2) → ℝ) (hr : StrictMono r)
     (hγpieces : ∀ i : Fin (n + 1), ContDiffOn ℝ 1 γ (Icc (r i.castSucc) (r i.succ)))
     (hspd : HasCurveSpeedOn H γ (r 0) (r (Fin.last (n + 1))))
-    (F : BoundedBorel (PDE.Vec d)) (V : TimeVelocity d → ℝ)
-    (hV : ParabolicProbe.IsClassicalScalarTerminalSolution (PDE.euclideanBall 0 ρ) γ
+    (F : BoundedBorel (Vec d)) (V : TimeVelocity d → ℝ)
+    (hV : ParabolicProbe.IsClassicalScalarTerminalSolution (euclideanBall 0 ρ) γ
       (zIndependentCoefficient B) (r (Fin.last (n + 1))) F V)
     (hF : ∀ y, barrier N s (y - γ (r (Fin.last (n + 1)))) ≤ F y) :
-    Real.exp (-barrierRate d N lam Lam s H * (r (Fin.last (n + 1)) - r 0)) ≤
+    exp (-barrierRate d N lam Lam s H * (r (Fin.last (n + 1)) - r 0)) ≤
       V (r 0, γ (r 0)) := by
   let τ := r (Fin.last (n + 1))
   let rate := barrierRate d N lam Lam s H
   let U := movingBarrier N s rate τ γ
   let W : KineticPoint d → ℝ := fun p => U (p.time, p.position) - V (p.time, p.position)
   have hρ : 0 < ρ := hs.trans hsρ
-  have hopen : IsOpen (ParabolicProbe.scalarPastOpenCylinder (PDE.euclideanBall 0 ρ) γ τ) := by
-    have heq : ParabolicProbe.scalarPastOpenCylinder (PDE.euclideanBall 0 ρ) γ τ =
-        {p : TimeVelocity d | p.1 < τ ∧ PDE.vecNormSq (p.2 - γ p.1) < ρ ^ 2} := by
+  have hopen : IsOpen (ParabolicProbe.scalarPastOpenCylinder (euclideanBall 0 ρ) γ τ) := by
+    have heq : ParabolicProbe.scalarPastOpenCylinder (euclideanBall 0 ρ) γ τ =
+        {p : TimeVelocity d | p.1 < τ ∧ vecNormSq (p.2 - γ p.1) < ρ ^ 2} := by
       ext p
-      simp only [ParabolicProbe.scalarPastOpenCylinder, Set.mem_ofPred_eq,
+      simp only [ParabolicProbe.scalarPastOpenCylinder, mem_ofPred_eq,
         mem_movingDomain_euclideanBall_iff, add_zero]
     rw [heq]
     exact (isOpen_lt continuous_fst continuous_const).inter
-      (isOpen_lt (PDE.contDiff_vecNormSq.continuous.comp
+      (isOpen_lt (contDiff_vecNormSq.continuous.comp
         (continuous_snd.sub (hγ.comp continuous_fst))) continuous_const)
-  have hVc : ContinuousOn V
-      (ParabolicProbe.scalarPastClosedCylinder (PDE.euclideanBall 0 ρ) γ τ) := hV.2.1
+  have hVc := hV.2.1
   have hVjet : ∀ i : Fin (n + 1), ∀ p ∈
-      maximumOpenTube (PDE.euclideanBall 0 ρ) γ (r i.castSucc) (r i.succ),
+      maximumOpenTube (euclideanBall 0 ρ) γ (r i.castSucc) (r i.succ),
       ContDiffAt ℝ 2 V (p.time, p.position) := by
     intro i p hp
     have hpt : p.time < τ := hp.1.2.trans_le (hr.monotone (Fin.le_last _))
     have hmem : (p.time, p.position) ∈
-        ParabolicProbe.scalarPastOpenCylinder (PDE.euclideanBall 0 ρ) γ τ := ⟨hpt, hp.2⟩
+        ParabolicProbe.scalarPastOpenCylinder (euclideanBall 0 ρ) γ τ := ⟨hpt, hp.2⟩
     exact ((hV.2.2.1 _ hmem).contDiffAt (hopen.mem_nhds hmem)).of_le (by norm_num)
   have hγd : ∀ i : Fin (n + 1), ∀ p ∈
-      maximumOpenTube (PDE.euclideanBall 0 ρ) γ (r i.castSucc) (r i.succ),
+      maximumOpenTube (euclideanBall 0 ρ) γ (r i.castSucc) (r i.succ),
       DifferentiableAt ℝ γ p.time := by
     intro i p hp
     exact ((hγpieces i p.time ⟨hp.1.1.le, hp.1.2.le⟩).contDiffAt
       (Icc_mem_nhds hp.1.1 hp.1.2)).differentiableAt (by norm_num)
   have hUjet : ∀ i : Fin (n + 1), ∀ p ∈
-      maximumOpenTube (PDE.euclideanBall 0 ρ) γ (r i.castSucc) (r i.succ),
+      maximumOpenTube (euclideanBall 0 ρ) γ (r i.castSucc) (r i.succ),
       DifferentiableAt ℝ (fun t => U (t, p.position)) p.time ∧
       ContDiffAt ℝ 2 (fun y => U (p.time, y)) p.position := by
     intro i p hp
     refine ⟨(movingBarrier_time_derivative hN s rate τ p.time γ p.position
       (hγd i p hp)).differentiableAt, ?_⟩
-    change ContDiffAt ℝ 2 (fun y => Real.exp (-rate * (τ - p.time)) *
+    change ContDiffAt ℝ 2 (fun y => exp (-rate * (τ - p.time)) *
       barrier N s (y - γ p.time)) p.position
-    exact (contDiffAt_const (c := Real.exp (-rate * (τ - p.time)))).mul
+    exact (contDiffAt_const (c := exp (-rate * (τ - p.time)))).mul
       ((retention_barrier_contDiff hN s).contDiffAt.comp p.position
         (contDiffAt_id.sub (contDiffAt_const (c := γ p.time))))
-  have hmax : ∀ p ∈ maximumClosedTube (PDE.euclideanBall 0 ρ) γ (r 0) τ, W p ≤ 0 := by
+  have hmax : ∀ p ∈ maximumClosedTube (euclideanBall 0 ρ) γ (r 0) τ, W p ≤ 0 := by
     apply movingDomain_maximumPrinciple (B := zIndependentCoefficient B)
       (drift := fun _ => 0) (Or.inl ⟨0, ρ, hρ, rfl⟩) n r hr hγ.continuousOn
     · have hUc : Continuous (fun p : KineticPoint d => U (p.time, p.position)) := by
@@ -253,7 +270,7 @@ private theorem comparison_at_center {d N : ℕ} (hN : 3 ≤ N)
       have hj := hVjet i p hp
       have ht : DifferentiableAt ℝ (fun t => V (t, p.position)) p.time :=
         (hj.differentiableAt (by norm_num)).comp p.time (by fun_prop)
-      have hy : ContDiffAt ℝ 2 (fun y => V (p.time, y)) p.position :=
+      have hy :=
         hj.comp p.position (contDiffAt_const.prodMk contDiffAt_id)
       exact ⟨(hUjet i p hp).1.sub ht, (hUjet i p hp).2.sub hy,
         differentiableAt_const (U (p.time, p.position) - V (p.time, p.position))⟩
@@ -263,7 +280,7 @@ private theorem comparison_at_center {d N : ℕ} (hN : 3 ≤ N)
       have hj := hVjet i p hp
       have ht : DifferentiableAt ℝ (fun t => V (t, p.position)) p.time :=
         (hj.differentiableAt (by norm_num)).comp p.time (by fun_prop)
-      have hy : ContDiffAt ℝ 2 (fun y => V (p.time, y)) p.position :=
+      have hy :=
         hj.comp p.position (contDiffAt_const.prodMk contDiffAt_id)
       have hspd' := hspd p.time
         ⟨(hr.monotone (Fin.zero_le _)).trans_lt hp.1.1,
@@ -283,25 +300,25 @@ private theorem comparison_at_center {d N : ℕ} (hN : 3 ≤ N)
       change U (p.time, p.position) - V (p.time, p.position) ≤ 0
       rw [ht]
       dsimp [U, movingBarrier]
-      simp only [hpt, τ, sub_self, mul_zero, Real.exp_zero, one_mul]
+      simp only [hpt, τ, sub_self, mul_zero, exp_zero, one_mul]
       exact sub_nonpos.mpr (hF p.position)
     · intro p hp hlat
       have hv0 : V (p.time, p.position) = 0 := hV.2.2.2.2.2 _ ⟨hp.1.2, hlat⟩
       have hsq := vecNormSq_eq_of_mem_frontier_movingDomain hlat
       simp only [add_zero] at hsq
-      have hout : p.position - γ p.time ∉ PDE.euclideanBall 0 s := by
-        change ¬ PDE.vecNormSq (p.position - γ p.time - 0) < s ^ 2
+      have hout : p.position - γ p.time ∉ euclideanBall 0 s := by
+        change ¬ vecNormSq (p.position - γ p.time - 0) < s ^ 2
         rw [sub_zero, hsq]
         nlinarith
       have hψ := (retention_polynomial_barrier hN s hs).2.2.2.2 _ hout
       change U (p.time, p.position) - V (p.time, p.position) ≤ 0
       simp only [U, movingBarrier, hψ.1, mul_zero, hv0, sub_zero, le_refl]
   have hmem : (⟨r 0, γ (r 0), 0⟩ : KineticPoint d) ∈
-      maximumClosedTube (PDE.euclideanBall 0 ρ) γ (r 0) τ := by
+      maximumClosedTube (euclideanBall 0 ρ) γ (r 0) τ := by
     refine ⟨⟨le_rfl, hr.monotone (Fin.zero_le _)⟩, subset_closure ?_⟩
     rw [mem_movingDomain_euclideanBall_iff]
     simp only [add_zero, sub_self]
-    simpa [PDE.vecNormSq, PDE.vecDot] using sq_pos_of_pos hρ
+    simpa [vecNormSq, vecDot] using sq_pos_of_pos hρ
   have h := hmax _ hmem
   have hψ0 := (retention_polynomial_barrier (d := d) hN s hs).2.2.1
   dsimp [W, U, movingBarrier] at h
@@ -309,9 +326,9 @@ private theorem comparison_at_center {d N : ℕ} (hN : 3 ≤ N)
   exact sub_nonpos.mp h
 
 
-private theorem master_mass_eq_marginal_mass {d : ℕ} {Ω : Set (PDE.Vec d)}
-    {γ : ℝ → PDE.Vec d} (hΩ : MeasurableSet Ω) (K : MovingFiberKernel Ω γ)
-    (σ τ : ℝ) (hστ : σ ≤ τ) (v z : PDE.Vec d) (hv : v ∈ movingDomain Ω γ σ)
+private theorem master_mass_eq_marginal_mass {Ω : Set (Vec d)}
+    {γ : ℝ → Vec d} (hΩ : MeasurableSet Ω) (K : MovingFiberKernel Ω γ)
+    (σ τ : ℝ) (hστ : σ ≤ τ) (v z : Vec d) (hv : v ∈ movingDomain Ω γ σ)
     (hfirst : (parabolicMarginalKernel K hΩ σ τ hστ) ⟨v, hv⟩ =
       (K.fiberFirstMarginal hΩ σ τ hστ) (evolutionStateOfPosition Ω γ σ ⟨v, hv⟩ z)) :
     (parabolicMarginalKernel K hΩ σ τ hστ ⟨v, hv⟩) univ =
@@ -322,7 +339,7 @@ private theorem master_mass_eq_marginal_mass {d : ℕ} {Ω : Set (PDE.Vec d)}
   have hq : evolutionQueryOfState Ω γ σ τ hστ
       (evolutionStateOfPosition Ω γ σ ⟨v, hv⟩ z) = movingQuery σ τ hστ v z hv := rfl
   rw [hq] at hmap
-  have h := congrArg (fun μ : Measure (PDE.Vec d) => μ univ) hmap
+  have h := congrArg (fun μ : Measure (Vec d) => μ univ) hmap
   rw [Measure.map_apply measurable_subtype_coe MeasurableSet.univ,
     MovingFiberKernel.firstMarginal, ProbabilityTheory.Kernel.fst_apply,
     Measure.map_apply measurable_fst MeasurableSet.univ] at h
@@ -332,32 +349,32 @@ private theorem prelimit_of_partition {d N : ℕ} (hN : 3 ≤ N)
     (lam Lam s H ρ : ℝ) (hs : 0 < s) (hsρ : s < ρ)
     (hlam : 0 < lam) (hlamLam : lam ≤ Lam) (hc : 0 < barrierC d N lam Lam)
     (B : CoefficientField d) (hB : IsSectionTwoCoefficient lam Lam B)
-    (γ : ℝ → PDE.Vec d) (hγ : Continuous γ)
+    (γ : ℝ → Vec d) (hγ : Continuous γ)
     (n : ℕ) (r : Fin (n + 2) → ℝ) (hr : StrictMono r)
     (hγpieces : ∀ i : Fin (n + 1), ContDiffOn ℝ 1 γ (Icc (r i.castSucc) (r i.succ)))
     (hspd : HasCurveSpeedOn H γ (r 0) (r (Fin.last (n + 1))))
-    (K : MovingFiberKernel (PDE.euclideanBall 0 ρ) γ)
-    (hpar : HasParabolicMarginalBundle (PDE.euclideanBall 0 ρ) γ
-      (PDE.isOpen_euclideanBall 0 ρ).measurableSet (zIndependentCoefficient B) K)
-    (z : PDE.Vec d)
-    (hv : γ (r 0) ∈ movingDomain (PDE.euclideanBall 0 ρ) γ (r 0)) :
-    ENNReal.ofReal (Real.exp (-barrierRate d N lam Lam s H *
+    (K : MovingFiberKernel (euclideanBall 0 ρ) γ)
+    (hpar : HasParabolicMarginalBundle (euclideanBall 0 ρ) γ
+      (isOpen_euclideanBall 0 ρ).measurableSet (zIndependentCoefficient B) K)
+    (z : Vec d)
+    (hv : γ (r 0) ∈ movingDomain (euclideanBall 0 ρ) γ (r 0)) :
+    ENNReal.ofReal (exp (-barrierRate d N lam Lam s H *
       (r (Fin.last (n + 1)) - r 0))) ≤
       K.master (movingQuery (r 0) (r (Fin.last (n + 1)))
         (hr.monotone (Fin.zero_le _)) (γ (r 0)) z hv) univ := by
   let τ := r (Fin.last (n + 1))
   have hρ : 0 < ρ := hs.trans hsρ
-  have hC := PDE.isCompact_euclideanClosedBall (γ τ) hs.le
-  have hopen := isOpen_movingDomain (PDE.isOpen_euclideanBall 0 ρ) (γ := γ) τ
-  have hsub : PDE.euclideanClosedBall (γ τ) s ⊆
-      movingDomain (PDE.euclideanBall 0 ρ) γ τ := by
+  have hC := isCompact_euclideanClosedBall (γ τ) hs.le
+  have hopen := isOpen_movingDomain (isOpen_euclideanBall 0 ρ) (γ := γ) τ
+  have hsub : euclideanClosedBall (γ τ) s ⊆
+      movingDomain (euclideanBall 0 ρ) γ τ := by
     intro y hy
-    have hball := PDE.euclideanClosedBall_subset_euclideanBall hs.le hsρ hy
+    have hball := euclideanClosedBall_subset_euclideanBall hs.le hsρ hy
     rw [mem_movingDomain_euclideanBall_iff]
-    simpa only [add_zero, PDE.euclideanBall, PDE.euclideanSqDist,
-      Set.mem_ofPred_eq] using hball
+    simpa only [add_zero, euclideanBall, euclideanSqDist,
+      mem_ofPred_eq] using hball
   obtain ⟨φ, hφ, hφc, hφsupp, hφbound, hφone⟩ := exists_smooth_cutoff hC hopen hsub
-  let F : BoundedBorel (PDE.Vec d) :=
+  let F : BoundedBorel (Vec d) :=
     ⟨φ, hφ.continuous.measurable, ⟨1, zero_le_one, fun y => by
       rw [abs_of_nonneg (hφbound y).1]
       exact (hφbound y).2⟩⟩
@@ -366,10 +383,10 @@ private theorem prelimit_of_partition {d N : ℕ} (hN : 3 ≤ N)
   obtain ⟨V, hV, hVeval, _hunique⟩ := hsolve τ F ⟨hφ, hφc, hφsupp⟩
   have hdom : ∀ y, barrier N s (y - γ τ) ≤ F y := by
     intro y
-    by_cases hy : y - γ τ ∈ PDE.euclideanBall 0 s
-    · have hc : y ∈ PDE.euclideanClosedBall (γ τ) s := by
-        change PDE.vecNormSq (y - γ τ) ≤ s ^ 2
-        change PDE.vecNormSq (y - γ τ - 0) < s ^ 2 at hy
+    by_cases hy : y - γ τ ∈ euclideanBall 0 s
+    · have hc : y ∈ euclideanClosedBall (γ τ) s := by
+        change vecNormSq (y - γ τ) ≤ s ^ 2
+        change vecNormSq (y - γ τ - 0) < s ^ 2 at hy
         simpa only [sub_zero] using hy.le
       change barrier N s (y - γ τ) ≤ φ y
       rw [hφone y hc]
@@ -383,21 +400,21 @@ private theorem prelimit_of_partition {d N : ℕ} (hN : 3 ≤ N)
   rw [heval] at hcenter
   apply (ENNReal.ofReal_le_ofReal hcenter).trans
   have hint := integral_le_measure (μ := parabolicMarginalKernel K
-      (PDE.isOpen_euclideanBall 0 ρ).measurableSet (r 0) τ
+      (isOpen_euclideanBall 0 ρ).measurableSet (r 0) τ
         (hr.monotone (Fin.zero_le _)) ⟨γ (r 0), hv⟩)
     (s := univ) (f := fun y => (terminalPositionDatum F) y)
     (fun y _ => (hφbound y.1).2) (fun y hy => (hy (mem_univ y)).elim)
-  rw [master_mass_eq_marginal_mass (PDE.isOpen_euclideanBall 0 ρ).measurableSet
+  rw [master_mass_eq_marginal_mass (isOpen_euclideanBall 0 ρ).measurableSet
     K (r 0) τ (hr.monotone (Fin.zero_le _)) (γ (r 0)) z hv
       (hfirst _ _ _ _ z)] at hint
   exact hint
 
 
-private theorem endpoint_master_mass {d : ℕ} {Ω : Set (PDE.Vec d)}
-    {γ : ℝ → PDE.Vec d} (hΩ : MeasurableSet Ω) (B : CoefficientField d)
+private theorem endpoint_master_mass {Ω : Set (Vec d)}
+    {γ : ℝ → Vec d} (hΩ : MeasurableSet Ω) (B : CoefficientField d)
     (K : MovingFiberKernel Ω γ)
     (hpar : HasParabolicMarginalBundle Ω γ hΩ (zIndependentCoefficient B) K)
-    (σ : ℝ) (v z : PDE.Vec d) (hv : v ∈ movingDomain Ω γ σ) :
+    (σ : ℝ) (v z : Vec d) (hv : v ∈ movingDomain Ω γ σ) :
     K.master (movingQuery σ σ le_rfl v z hv) univ = 1 := by
   obtain ⟨_Q, hfirst, _hQid, _hQpos, _hQsub, _hQcomp, _hrepr,
     _hmeas, hend, _hcomp, _hsolve⟩ := hpar (fun _ _ _ _ => rfl)
@@ -414,39 +431,42 @@ private theorem barrierC_pos_of_choice {d N : ℕ} (hN : 3 ≤ N) (lam Lam : ℝ
   unfold barrierC
   nlinarith [hp]
 
+section
+variable (d : ℕ) (hd : 1 ≤ d) (lam Lam : ℝ) (hlam : 0 < lam) (hlamLam : lam ≤ Lam)
+include hd hlam hlamLam
+
 /-- The source prelimit retention bound for the original supplied curve. -/
-theorem moving_ball_retention_prelimit_of_curve (d : ℕ) (hd : 1 ≤ d)
-    (lam Lam : ℝ) (hlam : 0 < lam) (hlamLam : lam ≤ Lam) :
-      ∀ (m Lb : ℝ) (D : Set (PDE.Vec d)) (B : CoefficientField d)
-        (b : PDE.Vec d → PDE.Vec d), SourceSetting lam Lam m Lb D B b →
-      ∀ (σ τ H ρ : ℝ) (γ : ℝ → PDE.Vec d), σ ≤ τ → 0 < ρ →
+theorem moving_ball_retention_prelimit_of_curve :
+      ∀ (m Lb : ℝ) (D : Set (Vec d)) (B : CoefficientField d)
+        (b : Vec d → Vec d), SourceSetting lam Lam m Lb D B b →
+      ∀ (σ τ H ρ : ℝ) (γ : ℝ → Vec d), σ ≤ τ → 0 < ρ →
         IsContinuousPiecewiseC1 γ → HasCurveSpeedOn H γ σ τ →
-        (∀ r ∈ Icc σ τ, PDE.euclideanBall (γ r) ρ ⊆ D) →
-      ∀ (S : TerminalOperatorFamily (PDE.euclideanBall 0 ρ) γ)
-        (K : MovingFiberKernel (PDE.euclideanBall 0 ρ) γ),
-        RealizesTerminalEvolution (PDE.euclideanBall 0 ρ) γ
-          (PDE.isOpen_euclideanBall 0 ρ).measurableSet (zIndependentCoefficient B) b S K →
-        HasParabolicMarginalBundle (PDE.euclideanBall 0 ρ) γ
-          (PDE.isOpen_euclideanBall 0 ρ).measurableSet (zIndependentCoefficient B) K →
+        (∀ r ∈ Icc σ τ, euclideanBall (γ r) ρ ⊆ D) →
+      ∀ (S : TerminalOperatorFamily (euclideanBall 0 ρ) γ)
+        (K : MovingFiberKernel (euclideanBall 0 ρ) γ),
+        RealizesTerminalEvolution (euclideanBall 0 ρ) γ
+          (isOpen_euclideanBall 0 ρ).measurableSet (zIndependentCoefficient B) b S K →
+        HasParabolicMarginalBundle (euclideanBall 0 ρ) γ
+          (isOpen_euclideanBall 0 ρ).measurableSet (zIndependentCoefficient B) K →
       ∀ z, ∀ (hστ : σ ≤ τ)
-        (hv : γ σ ∈ movingDomain (PDE.euclideanBall 0 ρ) γ σ),
+        (hv : γ σ ∈ movingDomain (euclideanBall 0 ρ) γ σ),
       ∀ (N : ℕ), 3 ≤ N → 2 * (N - 1 : ℕ) * lam > (d : ℝ) * Lam →
       ∀ (s : ℝ), 0 < s → s < ρ →
-        ENNReal.ofReal (Real.exp (-barrierRate d N lam Lam s H * (τ - σ))) ≤
+        ENNReal.ofReal (exp (-barrierRate d N lam Lam s H * (τ - σ))) ≤
           K.master (movingQuery σ τ hστ (γ σ) z hv) univ := by
   have _hd := hd
   intro m Lb D B b hsetting σ τ H ρ γ hστ hρ hpc hspd hfit S K hreal hpar
     z hστ' hv N hN hchoice s hs hsρ
   by_cases heq : σ = τ
   · subst τ
-    rw [endpoint_master_mass (PDE.isOpen_euclideanBall 0 ρ).measurableSet
+    rw [endpoint_master_mass (isOpen_euclideanBall 0 ρ).measurableSet
       B K hpar σ (γ σ) z hv]
     simp
   · have hστlt : σ < τ := lt_of_le_of_ne hστ heq
     obtain ⟨n, r, hr, hr0, hrlast, hpieces⟩ := hpc.2 σ τ hστlt
     have hspd' : HasCurveSpeedOn H γ (r 0) (r (Fin.last (n + 1))) := by
       simpa only [hr0, hrlast] using hspd
-    have hv' : γ (r 0) ∈ movingDomain (PDE.euclideanBall 0 ρ) γ (r 0) := by
+    have hv' : γ (r 0) ∈ movingDomain (euclideanBall 0 ρ) γ (r 0) := by
       simpa only [hr0] using hv
     have hbound := prelimit_of_partition hN lam Lam s H ρ hs hsρ hlam hlamLam
       (barrierC_pos_of_choice hN lam Lam hchoice) B hsetting.1 γ hpc.1 n r hr
@@ -455,23 +475,22 @@ theorem moving_ball_retention_prelimit_of_curve (d : ℕ) (hd : 1 ≤ d)
 
 
 /-- Passing the interior radius to the tube radius gives the exact source limiting rate. -/
-theorem moving_ball_retention_at_radius_of_curve (d : ℕ) (hd : 1 ≤ d)
-    (lam Lam : ℝ) (hlam : 0 < lam) (hlamLam : lam ≤ Lam) :
-      ∀ (m Lb : ℝ) (D : Set (PDE.Vec d)) (B : CoefficientField d)
-        (b : PDE.Vec d → PDE.Vec d), SourceSetting lam Lam m Lb D B b →
-      ∀ (σ τ H ρ : ℝ) (γ : ℝ → PDE.Vec d), σ ≤ τ → 0 < ρ →
+theorem moving_ball_retention_at_radius_of_curve :
+      ∀ (m Lb : ℝ) (D : Set (Vec d)) (B : CoefficientField d)
+        (b : Vec d → Vec d), SourceSetting lam Lam m Lb D B b →
+      ∀ (σ τ H ρ : ℝ) (γ : ℝ → Vec d), σ ≤ τ → 0 < ρ →
         IsContinuousPiecewiseC1 γ → HasCurveSpeedOn H γ σ τ →
-        (∀ r ∈ Icc σ τ, PDE.euclideanBall (γ r) ρ ⊆ D) →
-      ∀ (S : TerminalOperatorFamily (PDE.euclideanBall 0 ρ) γ)
-        (K : MovingFiberKernel (PDE.euclideanBall 0 ρ) γ),
-        RealizesTerminalEvolution (PDE.euclideanBall 0 ρ) γ
-          (PDE.isOpen_euclideanBall 0 ρ).measurableSet (zIndependentCoefficient B) b S K →
-        HasParabolicMarginalBundle (PDE.euclideanBall 0 ρ) γ
-          (PDE.isOpen_euclideanBall 0 ρ).measurableSet (zIndependentCoefficient B) K →
+        (∀ r ∈ Icc σ τ, euclideanBall (γ r) ρ ⊆ D) →
+      ∀ (S : TerminalOperatorFamily (euclideanBall 0 ρ) γ)
+        (K : MovingFiberKernel (euclideanBall 0 ρ) γ),
+        RealizesTerminalEvolution (euclideanBall 0 ρ) γ
+          (isOpen_euclideanBall 0 ρ).measurableSet (zIndependentCoefficient B) b S K →
+        HasParabolicMarginalBundle (euclideanBall 0 ρ) γ
+          (isOpen_euclideanBall 0 ρ).measurableSet (zIndependentCoefficient B) K →
       ∀ z, ∀ (hστ : σ ≤ τ)
-        (hv : γ σ ∈ movingDomain (PDE.euclideanBall 0 ρ) γ σ),
+        (hv : γ σ ∈ movingDomain (euclideanBall 0 ρ) γ σ),
       ∀ (N : ℕ), 3 ≤ N → 2 * (N - 1 : ℕ) * lam > (d : ℝ) * Lam →
-        ENNReal.ofReal (Real.exp (-barrierRate d N lam Lam ρ H * (τ - σ))) ≤
+        ENNReal.ofReal (exp (-barrierRate d N lam Lam ρ H * (τ - σ))) ≤
           K.master (movingQuery σ τ hστ (γ σ) z hv) univ := by
   intro m Lb D B b hsetting σ τ H ρ γ hστ hρ hpc hspd hfit S K hreal hpar
     z hστ' hv N hN hchoice
@@ -479,7 +498,7 @@ theorem moving_ball_retention_at_radius_of_curve (d : ℕ) (hd : 1 ≤ d)
     m Lb D B b hsetting σ τ H ρ γ hστ hρ hpc hspd hfit S K hreal hpar
     z hστ' hv N hN hchoice
   have hcont : ContinuousAt
-      (fun s => Real.exp (-barrierRate d N lam Lam s H * (τ - σ))) ρ := by
+      (fun s => exp (-barrierRate d N lam Lam s H * (τ - σ))) ρ := by
     unfold barrierRate
     fun_prop (disch := positivity)
   have hlim := ENNReal.tendsto_ofReal (hcont.tendsto.mono_left
@@ -491,37 +510,39 @@ theorem moving_ball_retention_at_radius_of_curve (d : ℕ) (hd : 1 ≤ d)
   exact hpre s hs hsρ
 
 
-private theorem master_mass_on_terminal_domain {d : ℕ} {Ω : Set (PDE.Vec d)}
-    {γ : ℝ → PDE.Vec d} (K : MovingFiberKernel Ω γ) (q : EvolutionQuery Ω γ) :
+end
+
+private theorem master_mass_on_terminal_domain {Ω : Set (Vec d)}
+    {γ : ℝ → Vec d} (K : MovingFiberKernel Ω γ) (q : EvolutionQuery Ω γ) :
     K.master q (evolutionStateSet Ω γ q.val.2.1) = K.master q univ := by
   have h := congrArg (fun μ : Measure (EvolutionAmbientState d) => μ univ)
     (K.terminal_support q)
   rw [Measure.restrict_apply MeasurableSet.univ] at h
-  simpa only [univ_inter] using h
+  simpa using h
 
 /-- The source moving-ball retention estimate for the supplied joint evolution. -/
 theorem moving_ball_retention_of_curve (d : ℕ) (hd : 1 ≤ d)
     (lam Lam : ℝ) (hlam : 0 < lam) (hlamLam : lam ≤ Lam) :
     ∃ C : ℝ, 0 < C ∧
-      ∀ (m Lb : ℝ) (D : Set (PDE.Vec d)) (B : CoefficientField d)
-        (b : PDE.Vec d → PDE.Vec d), SourceSetting lam Lam m Lb D B b →
-      ∀ (σ τ H ρ : ℝ) (γ : ℝ → PDE.Vec d), σ ≤ τ → 0 < ρ →
+      ∀ (m Lb : ℝ) (D : Set (Vec d)) (B : CoefficientField d)
+        (b : Vec d → Vec d), SourceSetting lam Lam m Lb D B b →
+      ∀ (σ τ H ρ : ℝ) (γ : ℝ → Vec d), σ ≤ τ → 0 < ρ →
         IsContinuousPiecewiseC1 γ → HasCurveSpeedOn H γ σ τ →
-        (∀ r ∈ Icc σ τ, PDE.euclideanBall (γ r) ρ ⊆ D) →
-      ∀ (S : TerminalOperatorFamily (PDE.euclideanBall 0 ρ) γ)
-        (K : MovingFiberKernel (PDE.euclideanBall 0 ρ) γ),
-        RealizesTerminalEvolution (PDE.euclideanBall 0 ρ) γ
-          (PDE.isOpen_euclideanBall 0 ρ).measurableSet (zIndependentCoefficient B) b S K →
-        HasParabolicMarginalBundle (PDE.euclideanBall 0 ρ) γ
-          (PDE.isOpen_euclideanBall 0 ρ).measurableSet (zIndependentCoefficient B) K →
+        (∀ r ∈ Icc σ τ, euclideanBall (γ r) ρ ⊆ D) →
+      ∀ (S : TerminalOperatorFamily (euclideanBall 0 ρ) γ)
+        (K : MovingFiberKernel (euclideanBall 0 ρ) γ),
+        RealizesTerminalEvolution (euclideanBall 0 ρ) γ
+          (isOpen_euclideanBall 0 ρ).measurableSet (zIndependentCoefficient B) b S K →
+        HasParabolicMarginalBundle (euclideanBall 0 ρ) γ
+          (isOpen_euclideanBall 0 ρ).measurableSet (zIndependentCoefficient B) K →
       ∀ z, ∀ (hστ : σ ≤ τ)
-        (hv : γ σ ∈ movingDomain (PDE.euclideanBall 0 ρ) γ σ),
-        ENNReal.ofReal (Real.exp (-C * (ρ⁻¹ ^ 2 + H ^ 2) * (τ - σ))) ≤
+        (hv : γ σ ∈ movingDomain (euclideanBall 0 ρ) γ σ),
+        ENNReal.ofReal (exp (-C * (ρ⁻¹ ^ 2 + H ^ 2) * (τ - σ))) ≤
           K.master (movingQuery σ τ hστ (γ σ) z hv)
-            (PDE.euclideanBall (γ τ) ρ ×ˢ univ) := by
+            (euclideanBall (γ τ) ρ ×ˢ univ) := by
   obtain ⟨N, hN, hchoice, hc⟩ := exists_retention_barrier_order d hd lam Lam hlam hlamLam
   let C : ℝ := 2 * N * d * Lam + (N : ℝ) ^ 2 / barrierC d N lam Lam
-  have hLam : 0 < Lam := hlam.trans_le hlamLam
+  have hLam := hlam.trans_le hlamLam
   have hNp : 0 < (N : ℝ) := by exact_mod_cast (show 0 < N by omega)
   have hC : 0 < C := by dsimp [C]; positivity
   refine ⟨C, hC, ?_⟩
@@ -530,19 +551,19 @@ theorem moving_ball_retention_of_curve (d : ℕ) (hd : 1 ≤ d)
     m Lb D B b hsetting σ τ H ρ γ hστ hρ hpc hspd hfit S K hreal hpar z hστ' hv
     N hN hchoice
   have hrate := retention_rate_uniform hN lam Lam ρ H hlam hlamLam hρ hc
-  have hexp : Real.exp (-C * (ρ⁻¹ ^ 2 + H ^ 2) * (τ - σ)) ≤
-      Real.exp (-barrierRate d N lam Lam ρ H * (τ - σ)) := by
-    apply Real.exp_le_exp.mpr
+  have hexp : exp (-C * (ρ⁻¹ ^ 2 + H ^ 2) * (τ - σ)) ≤
+      exp (-barrierRate d N lam Lam ρ H * (τ - σ)) := by
+    apply exp_le_exp.mpr
     have ht := mul_le_mul_of_nonneg_right hrate (sub_nonneg.mpr hστ)
     convert neg_le_neg ht using 1 <;> ring
   have hmass := master_mass_on_terminal_domain K (movingQuery σ τ hστ' (γ σ) z hv)
-  have hdomain : movingDomain (PDE.euclideanBall 0 ρ) γ τ =
-      PDE.euclideanBall (γ τ) ρ := by
+  have hdomain : movingDomain (euclideanBall 0 ρ) γ τ =
+      euclideanBall (γ τ) ρ := by
     ext v
     rw [mem_movingDomain_euclideanBall_iff]
-    simp only [add_zero, PDE.euclideanBall, PDE.euclideanSqDist, mem_ofPred_eq]
+    simp only [add_zero, euclideanBall, euclideanSqDist, mem_ofPred_eq]
   change K.master (movingQuery σ τ hστ' (γ σ) z hv)
-    (movingDomain (PDE.euclideanBall 0 ρ) γ τ ×ˢ univ) = _ at hmass
+    (movingDomain (euclideanBall 0 ρ) γ τ ×ˢ univ) = _ at hmass
   rw [hdomain] at hmass
   rw [hmass]
   exact (ENNReal.ofReal_le_ofReal hexp).trans hlimit

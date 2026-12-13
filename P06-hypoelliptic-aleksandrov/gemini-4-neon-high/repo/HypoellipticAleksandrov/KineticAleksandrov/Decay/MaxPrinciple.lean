@@ -1,44 +1,250 @@
 module
 
-public import HypoellipticAleksandrov.KineticAleksandrov.Decay.MaxPrinciplePiecewise
-
-/-!
-# Maximum principle on a moving ball or bounded interval
-
-This is the finite-subdivision maximum principle.
-The theorem needs only continuous motion, slice regularity, and positive
-semidefinite diffusion; the source's stronger hypotheses imply these directly.
-The transported coordinate remains unrestricted throughout.
--/
+public import HypoellipticAleksandrov.KineticAleksandrov.Decay.MaxPrincipleTilt
+import Mathlib.Analysis.Calculus.FDeriv.Mul
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
 
 @[expose] public section
 noncomputable section
 namespace HypoellipticAleksandrov.KineticAleksandrov.Decay
+open PDE
 open HypoellipticAleksandrov HypoellipticAleksandrov.Parabolic Set
 
+section
+variable {d : ℕ}
+
+/-- Moving-domain comparison at every strictly later time. -/
+theorem nonpos_at_later_time_maximumClosedTube
+    {Ω : Set (Vec d)} {γ : ℝ → Vec d} {a b : ℝ}
+    {B : FullKineticCoefficient d} {drift : Vec d → Vec d}
+    {u : KineticPoint d → ℝ}
+    (hΩ : IsOpen Ω) (hcΩ : IsCompact (closure Ω))
+    (hγ : ContinuousOn γ (Icc a b))
+    (hu : ContinuousOn u (maximumClosedTube Ω γ a b))
+    (hcontrol : IsTransportIndependentOn u (maximumClosedTube Ω γ a b) ∨
+      IsUniformlyNegAtInfinityOn u (maximumClosedTube Ω γ a b))
+    (hreg : ∀ p ∈ maximumOpenTube Ω γ a b,
+      DifferentiableAt ℝ (fun t => u ⟨t, p.position, p.velocity⟩) p.time ∧
+      ContDiffAt ℝ 2 (fun v => u ⟨p.time, v, p.velocity⟩) p.position ∧
+      DifferentiableAt ℝ (fun z => u ⟨p.time, p.position, z⟩) p.velocity)
+    (hB : ∀ p ∈ maximumOpenTube Ω γ a b,
+      (B p.time p.position p.velocity).PosSemidef)
+    (hsub : ∀ p ∈ maximumOpenTube Ω γ a b, 0 ≤ transportedForwardOperator B drift u p)
+    (hterminal : ∀ p ∈ maximumClosedTube Ω γ a b, p.time = b → u p ≤ 0)
+    (hlateral : ∀ p ∈ maximumClosedTube Ω γ a b,
+      p.position ∈ frontier (movingDomain Ω γ p.time) → u p ≤ 0)
+    {q : KineticPoint d} (hq : q ∈ maximumClosedTube Ω γ a b) (ht : a < q.time) :
+    u q ≤ 0 := by
+  by_cases hqb : q.time = b
+  · exact hterminal q hq hqb
+  have hqt := lt_of_le_of_ne hq.1.2 hqb
+  by_contra hnot
+  have hpos := lt_of_not_ge hnot
+  let ε : ℝ := u q / (2 * (b - q.time))
+  have hε : 0 < ε := div_pos hpos (mul_pos (by norm_num) (sub_pos.mpr hqt))
+  let w := maximumTerminalTilt u ε b
+  have hwle : ∀ p ∈ maximumClosedTube Ω γ a b, w p ≤ u p := by
+    intro p hp
+    exact sub_le_self _ (mul_nonneg hε.le (sub_nonneg.mpr hp.1.2))
+  have hwCont : ContinuousOn w (maximumClosedTube Ω γ a b) :=
+    hu.sub (continuousOn_const.mul (continuousOn_const.sub continuous_time.continuousOn))
+  have hwControl : IsTransportIndependentOn w (maximumClosedTube Ω γ a b) ∨
+      IsUniformlyNegAtInfinityOn w (maximumClosedTube Ω γ a b) := by
+    rcases hcontrol with hi | hn
+    · left
+      intro p hp z
+      dsimp [w, maximumTerminalTilt]
+      rw [hi p hp z]
+    · right
+      intro M
+      obtain ⟨R, hR, hb⟩ := hn M
+      exact ⟨R, hR, fun p hp hz => (hwle p hp).trans (hb p hp hz)⟩
+  have hwReg : ∀ p ∈ maximumOpenTube Ω γ a b,
+      DifferentiableAt ℝ (fun t => w ⟨t, p.position, p.velocity⟩) p.time ∧
+      ContDiffAt ℝ 2 (fun v => w ⟨p.time, v, p.velocity⟩) p.position ∧
+      DifferentiableAt ℝ (fun z => w ⟨p.time, p.position, z⟩) p.velocity := by
+    intro p hp
+    obtain ⟨ht, hv, hz⟩ := hreg p hp
+    dsimp only [w, maximumTerminalTilt]
+    refine ⟨?_, hv.sub contDiffAt_const, hz.sub_const (ε * (b - p.time))⟩
+    exact ht.sub ((differentiableAt_const ε).mul
+      ((differentiableAt_const b).sub differentiableAt_id))
+  have hwStrict : ∀ p ∈ maximumOpenTube Ω γ a b,
+      0 < transportedForwardOperator B drift w p := by
+    intro p hp
+    rw [transportedForwardOperator_maximumTerminalTilt B drift (hreg p hp).1]
+    exact add_pos_of_nonneg_of_pos (hsub p hp) hε
+  have hresult := nonpos_on_inset_maximumClosedTube_of_strict hΩ hcΩ
+    (show a < (a + q.time) / 2 by linarith) hγ hwCont hwControl hwReg hB hwStrict
+    (fun p hp heq => (hwle p hp).trans (hterminal p hp heq))
+    (fun p hp hf => (hwle p hp).trans (hlateral p hp hf))
+    q ⟨⟨by linarith, hq.1.2⟩, hq.2⟩
+  have heq : ε * (b - q.time) = u q / 2 := by
+    dsimp [ε]
+    field_simp
+  change u q - ε * (b - q.time) ≤ 0 at hresult
+  rw [heq] at hresult
+  linarith
+
+
+/-- Moving-domain comparison on the entire closed time slab, including its initial slice. -/
+theorem nonpos_on_maximumClosedTube
+    {Ω : Set (Vec d)} {γ : ℝ → Vec d} {a b : ℝ}
+    {B : FullKineticCoefficient d} {drift : Vec d → Vec d}
+    {u : KineticPoint d → ℝ}
+    (hab : a < b) (hΩ : IsOpen Ω) (hcΩ : IsCompact (closure Ω))
+    (hγ : ContinuousOn γ (Icc a b))
+    (hu : ContinuousOn u (maximumClosedTube Ω γ a b))
+    (hcontrol : IsTransportIndependentOn u (maximumClosedTube Ω γ a b) ∨
+      IsUniformlyNegAtInfinityOn u (maximumClosedTube Ω γ a b))
+    (hreg : ∀ p ∈ maximumOpenTube Ω γ a b,
+      DifferentiableAt ℝ (fun t => u ⟨t, p.position, p.velocity⟩) p.time ∧
+      ContDiffAt ℝ 2 (fun v => u ⟨p.time, v, p.velocity⟩) p.position ∧
+      DifferentiableAt ℝ (fun z => u ⟨p.time, p.position, z⟩) p.velocity)
+    (hB : ∀ p ∈ maximumOpenTube Ω γ a b,
+      (B p.time p.position p.velocity).PosSemidef)
+    (hsub : ∀ p ∈ maximumOpenTube Ω γ a b, 0 ≤ transportedForwardOperator B drift u p)
+    (hterminal : ∀ p ∈ maximumClosedTube Ω γ a b, p.time = b → u p ≤ 0)
+    (hlateral : ∀ p ∈ maximumClosedTube Ω γ a b,
+      p.position ∈ frontier (movingDomain Ω γ p.time) → u p ≤ 0)
+ :
+    ∀ q ∈ maximumClosedTube Ω γ a b, u q ≤ 0 := by
+  intro q hq
+  have hlater : ∀ {p : KineticPoint d}, p ∈ maximumClosedTube Ω γ a b →
+      a < p.time → u p ≤ 0 :=
+    fun {_} => nonpos_at_later_time_maximumClosedTube hΩ hcΩ hγ hu hcontrol
+      hreg hB hsub hterminal hlateral
+  by_cases hqa : q.time = a
+  · let f : ℝ → KineticPoint d :=
+      fun t => ⟨t, q.position - γ a + γ t, q.velocity⟩
+    have hf : ContinuousOn f (Icc a b) := by
+      change ContinuousOn ((KineticPoint.homeomorphProd d).symm ∘
+        (fun t => (t, (q.position - γ a + γ t, q.velocity)))) _
+      exact (KineticPoint.homeomorphProd d).symm.continuous.comp_continuousOn
+        (continuousOn_id.prodMk ((continuousOn_const.add hγ).prodMk continuousOn_const))
+    have hfmem : ∀ t ∈ Icc a b, f t ∈ maximumClosedTube Ω γ a b := by
+      intro t ht
+      refine ⟨ht, ?_⟩
+      rw [mem_closure_movingDomain_iff]
+      have hv := (mem_closure_movingDomain_iff Ω γ q.time q.position).mp hq.2
+      simpa only [f, add_sub_cancel_right, hqa] using hv
+    have hfc :=
+      (hu.comp hf hfmem) a ⟨le_rfl, hab.le⟩
+    have haClosure : a ∈ closure (Ioc a b) := by
+      rw [closure_Ioc hab.ne]
+      exact ⟨le_rfl, hab.le⟩
+    have hbound :=
+      (hfc.mono Ioc_subset_Icc_self).closure_le haClosure continuousWithinAt_const
+        (fun t ht => hlater (hfmem t ⟨ht.1.le, ht.2⟩) ht.1)
+    have hfa : f a = q := by
+      simp only [f, sub_add_cancel, ← hqa]
+    simpa only [Function.comp_apply, hfa] using hbound
+  · exact hlater hq (lt_of_le_of_ne hq.1.1 (Ne.symm hqa))
+
+/-- Moving-domain comparison for a finite strict time subdivision. Derivatives
+and the operator inequality are required only inside its open pieces. -/
+theorem nonpos_on_piecewise_maximumClosedTube
+    {Ω : Set (Vec d)} {γ : ℝ → Vec d}
+    {B : FullKineticCoefficient d} {drift : Vec d → Vec d}
+    {u : KineticPoint d → ℝ}
+    (hΩ : IsOpen Ω) (hcΩ : IsCompact (closure Ω)) (n : ℕ) :
+    ∀ (r : Fin (n + 2) → ℝ) (_ : StrictMono r)
+    (_ : ContinuousOn γ (Icc (r 0) (r (Fin.last (n + 1)))))
+    (_ : ContinuousOn u (maximumClosedTube Ω γ (r 0) (r (Fin.last (n + 1)))))
+    (_ : IsTransportIndependentOn u (maximumClosedTube Ω γ (r 0) (r (Fin.last (n + 1)))) ∨
+      IsUniformlyNegAtInfinityOn u (maximumClosedTube Ω γ (r 0) (r (Fin.last (n + 1)))))
+    (_ : ∀ i : Fin (n + 1), ∀ p ∈
+      maximumOpenTube Ω γ (r i.castSucc) (r i.succ),
+      DifferentiableAt ℝ (fun t => u ⟨t, p.position, p.velocity⟩) p.time ∧
+      ContDiffAt ℝ 2 (fun v => u ⟨p.time, v, p.velocity⟩) p.position ∧
+      DifferentiableAt ℝ (fun z => u ⟨p.time, p.position, z⟩) p.velocity)
+    (_ : ∀ i : Fin (n + 1), ∀ p ∈
+      maximumOpenTube Ω γ (r i.castSucc) (r i.succ),
+      (B p.time p.position p.velocity).PosSemidef)
+    (_ : ∀ i : Fin (n + 1), ∀ p ∈
+      maximumOpenTube Ω γ (r i.castSucc) (r i.succ),
+      0 ≤ transportedForwardOperator B drift u p)
+    (_ : ∀ p ∈ maximumClosedTube Ω γ (r 0) (r (Fin.last (n + 1))),
+      p.time = r (Fin.last (n + 1)) → u p ≤ 0)
+    (_ : ∀ p ∈ maximumClosedTube Ω γ (r 0) (r (Fin.last (n + 1))),
+      p.position ∈ frontier (movingDomain Ω γ p.time) → u p ≤ 0),
+    ∀ q ∈ maximumClosedTube Ω γ (r 0) (r (Fin.last (n + 1))), u q ≤ 0 := by
+  induction n with
+  | zero =>
+    intro r hr hγ hu hc hreg hB hsub ht hl
+    exact nonpos_on_maximumClosedTube (hr (by decide)) hΩ hcΩ hγ hu hc
+      (hreg 0) (hB 0) (hsub 0) ht hl
+  | succ n ih =>
+    intro r hr hγ hu hc hreg hB hsub ht hl
+    let s : Fin (n + 2) → ℝ := fun i => r i.succ
+    have hs := hr.comp Fin.strictMono_succ
+    have htail : maximumClosedTube Ω γ (s 0) (s (Fin.last (n + 1))) ⊆
+        maximumClosedTube Ω γ (r 0) (r (Fin.last (n + 2))) := by
+      intro p hp
+      exact ⟨⟨(hr.monotone (Fin.zero_le _)).trans hp.1.1, hp.1.2⟩, hp.2⟩
+    have hcTail : IsTransportIndependentOn u
+        (maximumClosedTube Ω γ (s 0) (s (Fin.last (n + 1)))) ∨
+        IsUniformlyNegAtInfinityOn u
+        (maximumClosedTube Ω γ (s 0) (s (Fin.last (n + 1)))) := by
+      rcases hc with hi | hn
+      · exact Or.inl (fun p hp => hi p (htail hp))
+      · right
+        intro M
+        obtain ⟨R, hR, hb⟩ := hn M
+        exact ⟨R, hR, fun p hp => hb p (htail hp)⟩
+    have htailResult := ih s hs
+      (hγ.mono (Icc_subset_Icc (hr.monotone (Fin.zero_le _)) le_rfl))
+      (hu.mono htail) hcTail
+      (fun i => hreg i.succ) (fun i => hB i.succ) (fun i => hsub i.succ)
+      (fun p hp => ht p (htail hp)) (fun p hp => hl p (htail hp))
+    have hhead : maximumClosedTube Ω γ (r 0) (s 0) ⊆
+        maximumClosedTube Ω γ (r 0) (r (Fin.last (n + 2))) := by
+      intro p hp
+      exact ⟨⟨hp.1.1, hp.1.2.trans (hr.monotone (Fin.le_last _))⟩, hp.2⟩
+    have hcHead : IsTransportIndependentOn u (maximumClosedTube Ω γ (r 0) (s 0)) ∨
+        IsUniformlyNegAtInfinityOn u (maximumClosedTube Ω γ (r 0) (s 0)) := by
+      rcases hc with hi | hn
+      · exact Or.inl (fun p hp => hi p (hhead hp))
+      · right
+        intro M
+        obtain ⟨R, hR, hb⟩ := hn M
+        exact ⟨R, hR, fun p hp => hb p (hhead hp)⟩
+    have hheadResult := nonpos_on_maximumClosedTube
+      (hr (show (0 : Fin (n + 3)) < (0 : Fin (n + 2)).succ by simp)) hΩ hcΩ
+      (hγ.mono (Icc_subset_Icc le_rfl (hr.monotone (Fin.le_last _))))
+      (hu.mono hhead) hcHead (hreg 0) (hB 0) (hsub 0)
+      (fun p hp heq => htailResult p
+        ⟨⟨heq.ge, (hhead hp).1.2⟩, hp.2⟩)
+      (fun p hp => hl p (hhead hp))
+    intro q hq
+    by_cases hqtime : q.time ≤ s 0
+    · exact hheadResult q ⟨⟨hq.1.1, hqtime⟩, hq.2⟩
+    · exact htailResult q ⟨⟨(lt_of_not_ge hqtime).le, hq.1.2⟩, hq.2⟩
+
 /-- The source's bounded admissible domains have compact closure. -/
-theorem isCompact_closure_of_maximumPrinciple_domain {d : ℕ}
-    {Ω : Set (PDE.Vec d)}
-    (hΩ : (∃ c R, 0 < R ∧ Ω = PDE.euclideanBall c R) ∨
-      (∃ hd : d = 1, ∃ a b, a < b ∧ hd ▸ Ω = PDE.oneDimensionalAxisBox a b)) :
+theorem isCompact_closure_of_maximumPrinciple_domain
+    {Ω : Set (Vec d)}
+    (hΩ : (∃ c R, 0 < R ∧ Ω = euclideanBall c R) ∨
+      (∃ hd : d = 1, ∃ a b, a < b ∧ hd ▸ Ω = oneDimensionalAxisBox a b)) :
     IsCompact (closure Ω) := by
   rcases hΩ with ⟨c, R, hR, rfl⟩ | ⟨hd, a, b, hab, heq⟩
-  · exact (Metric.isBounded_ball.subset (PDE.euclideanBall_subset_supBall hR)).isCompact_closure
+  · exact (Metric.isBounded_ball.subset (euclideanBall_subset_supBall hR)).isCompact_closure
   · cases hd
-    have heq' : Ω = PDE.oneDimensionalAxisBox a b := by simpa using heq
+    have heq' : Ω = oneDimensionalAxisBox a b := by simpa using heq
     rw [heq']
-    exact (PDE.isBoundedDomain_axisBox (fun _ : Fin 1 => a) (fun _ : Fin 1 => b)).isBounded
+    exact (isBoundedDomain_axisBox (fun _ : Fin 1 => a) (fun _ : Fin 1 => b)).isBounded
       |>.isCompact_closure
 
 /-- Maximum principle on the entire closed moving tube over a finite subdivision.
 This includes initial, terminal, lateral, and subdivision slices. The source's
 piecewise C¹ curve assumption can be weakened to continuity. -/
-theorem movingDomain_maximumPrinciple {d : ℕ}
-    {Ω : Set (PDE.Vec d)} {γ : ℝ → PDE.Vec d}
-    {B : FullKineticCoefficient d} {drift : PDE.Vec d → PDE.Vec d}
+theorem movingDomain_maximumPrinciple
+    {Ω : Set (Vec d)} {γ : ℝ → Vec d}
+    {B : FullKineticCoefficient d} {drift : Vec d → Vec d}
     {u : KineticPoint d → ℝ}
-    (hΩ : (∃ c R, 0 < R ∧ Ω = PDE.euclideanBall c R) ∨
-      (∃ hd : d = 1, ∃ a b, a < b ∧ hd ▸ Ω = PDE.oneDimensionalAxisBox a b))
+    (hΩ : (∃ c R, 0 < R ∧ Ω = euclideanBall c R) ∨
+      (∃ hd : d = 1, ∃ a b, a < b ∧ hd ▸ Ω = oneDimensionalAxisBox a b))
     (n : ℕ) :
     ∀ (r : Fin (n + 2) → ℝ) (_ : StrictMono r)
     (_ : ContinuousOn γ (Icc (r 0) (r (Fin.last (n + 1)))))
@@ -64,5 +270,7 @@ theorem movingDomain_maximumPrinciple {d : ℕ}
   have hopen := isOpen_of_isAdmissibleEvolutionDomain (Or.inr hΩ)
   exact nonpos_on_piecewise_maximumClosedTube hopen
     (isCompact_closure_of_maximumPrinciple_domain hΩ) n
+
+end
 
 end HypoellipticAleksandrov.KineticAleksandrov.Decay

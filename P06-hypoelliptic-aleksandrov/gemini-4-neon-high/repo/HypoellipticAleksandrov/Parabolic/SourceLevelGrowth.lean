@@ -14,10 +14,14 @@ upper-bound level-growth inequality on a literal physical parabolic box.
 open MeasureTheory Set
 
 namespace HypoellipticAleksandrov.Parabolic
+open PDE Real
 
 noncomputable section
 
-private theorem parabolicOperator_const_sub {d : ℕ} (B : CoefficientField d)
+section
+variable {d : ℕ}
+
+private theorem parabolicOperator_const_sub (B : CoefficientField d)
     (c : ℝ) (u : TimeVelocity d → ℝ) (z : TimeVelocity d) :
     parabolicOperator B (fun y ↦ c - u y) z = -parabolicOperator B u z := by
   calc
@@ -30,49 +34,48 @@ private theorem parabolicOperator_const_sub {d : ℕ} (B : CoefficientField d)
       parabolicOperator_add_const B (fun y ↦ -u y) c z
     _ = -parabolicOperator B u z := parabolicOperator_neg B u z
 
-private theorem parabolicBox_subset_parabolicClosedBox {d : ℕ}
-    {vartheta r t₀ : ℝ} {v₀ : PDE.Vec d} :
+private theorem parabolicBox_subset_parabolicClosedBox
+    {vartheta r t₀ : ℝ} {v₀ : Vec d} :
     parabolicBox vartheta r t₀ v₀ ⊆ parabolicClosedBox vartheta r t₀ v₀ := by
   intro z hz
   rcases hz with ⟨⟨hzleft, hzright⟩, hzv⟩
   exact ⟨⟨hzleft.le, hzright.le⟩, fun i ↦ (hzv i).le⟩
 
-private theorem terminalCenter_mem_parabolicClosedBox {d : ℕ} {R t₀ : ℝ}
-    {v₀ : PDE.Vec d} (hR : 0 < R) :
+private theorem terminalCenter_mem_parabolicClosedBox {R t₀ : ℝ}
+    {v₀ : Vec d} (hR : 0 < R) :
     (t₀ + R ^ 2, v₀) ∈ parabolicClosedBox 1 R t₀ v₀ := by
   refine ⟨⟨?_, ?_⟩, ?_⟩
   · nlinarith [sq_nonneg R]
   · apply le_of_eq
     ring
   · intro i
-    simp only [sub_self, abs_zero]
+    simp
     exact hR.le
 
-private theorem center_mem_velocityClosedCube {d : ℕ} {R : ℝ}
-    {v₀ : PDE.Vec d} (hR : 0 < R) :
+private theorem center_mem_velocityClosedCube {R : ℝ}
+    {v₀ : Vec d} (hR : 0 < R) :
     v₀ ∈ velocityClosedCube v₀ (R / 2) := by
   intro i
-  simp only [sub_self, abs_zero]
+  simp
   linarith
 
-private theorem contDiffOn_const_sub_div {d : ℕ} {U : Set (TimeVelocity d)}
+private theorem contDiffOn_const_sub_div {U : Set (TimeVelocity d)}
     {M D : ℝ} {u : TimeVelocity d → ℝ} (hu : ContDiffOn ℝ 2 u U) :
     ContDiffOn ℝ 2 (fun z ↦ (M - u z) / D) U :=
   (contDiffOn_const.sub hu).div_const D
 
-private theorem volume_toReal_mono_of_subset {d : ℕ} {s t : Set (TimeVelocity d)}
+private theorem volume_toReal_mono_of_subset {s t : Set (TimeVelocity d)}
     (ht : (volume : Measure (TimeVelocity d)) t ≠ ⊤) (hst : s ⊆ t) :
     ((volume : Measure (TimeVelocity d)) s).toReal ≤
       ((volume : Measure (TimeVelocity d)) t).toReal :=
   ENNReal.toReal_mono ht (measure_mono hst)
 
-private theorem memLp_of_continuousOn_compact_carrier
-    {d : ℕ} {F : TimeVelocity d → ℝ} {U Q K : Set (TimeVelocity d)}
+private theorem memLp_of_continuousOn_compact_carrier {F : TimeVelocity d → ℝ} {U Q K : Set (TimeVelocity d)}
     (hF : ContinuousOn F U) (hKU : K ⊆ U) (hKcompact : IsCompact K)
     (hQK : Q ⊆ K) :
     MemLp F (parabolicExponent d) (volume.restrict Q) := by
-  have hFK : ContinuousOn F K := hF.mono hKU
-  have hKmeas : MeasurableSet K := hKcompact.measurableSet
+  have hFK := hF.mono hKU
+  have hKmeas := hKcompact.measurableSet
   letI : IsFiniteMeasure (volume.restrict K) :=
     ⟨by
       rw [Measure.restrict_apply_univ]
@@ -84,18 +87,17 @@ private theorem memLp_of_continuousOn_compact_carrier
     exact hA z hz
   exact hKmem.mono_measure (Measure.restrict_mono_set volume hQK)
 
-private theorem parabolicLpNormOn_abs_div
-    {d : ℕ} {F : TimeVelocity d → ℝ} {Q : Set (TimeVelocity d)} {D : ℝ}
+private theorem parabolicLpNormOn_abs_div {F : TimeVelocity d → ℝ} {Q : Set (TimeVelocity d)} {D : ℝ}
     (hD : 0 < D) (hFmem : MemLp F (parabolicExponent d) (volume.restrict Q)) :
     parabolicLpNormOn d (fun z ↦ |F z| / D) Q =
       D⁻¹ * parabolicLpNormOn d F Q := by
   have hFtop : parabolicELpNormOn d F Q ≠ ⊤ := by
     simpa only [parabolicELpNormOn] using hFmem.eLpNorm_ne_top
   have habsmem : MemLp (fun z ↦ |F z|) (parabolicExponent d) (volume.restrict Q) := by
-    simpa only [Real.norm_eq_abs] using hFmem.norm
+    simpa only [norm_eq_abs] using hFmem.norm
   have habstop : parabolicELpNormOn d (fun z ↦ |F z|) Q ≠ ⊤ := by
     simpa only [parabolicELpNormOn] using habsmem.eLpNorm_ne_top
-  have hinv : 0 ≤ D⁻¹ := inv_nonneg.mpr hD.le
+  have hinv := inv_nonneg.mpr hD.le
   calc
     parabolicLpNormOn d (fun z ↦ |F z| / D) Q =
         parabolicLpNormOn d (D⁻¹ • fun z ↦ |F z|) Q := by
@@ -106,17 +108,16 @@ private theorem parabolicLpNormOn_abs_div
     _ = D⁻¹ * parabolicLpNormOn d (fun z ↦ |F z|) Q := by
       unfold parabolicLpNormOn parabolicELpNormOn
       rw [eLpNorm_const_smul, ENNReal.toReal_mul]
-      simp only [Real.enorm_of_nonneg hinv, ENNReal.toReal_ofReal hinv]
+      simp only [enorm_of_nonneg hinv, ENNReal.toReal_ofReal hinv]
     _ = D⁻¹ * parabolicLpNormOn d F Q := by
       congr 1
       unfold parabolicLpNormOn parabolicELpNormOn
       apply congrArg ENNReal.toReal
       apply eLpNorm_congr_enorm_ae habsmem.aestronglyMeasurable hFmem.aestronglyMeasurable
       filter_upwards [] with z
-      exact Real.enorm_abs (F z)
+      exact enorm_abs (F z)
 
-private theorem source_supersolution_const_sub_div
-    {d : ℕ} {B : CoefficientField d} {M D : ℝ} {F u : TimeVelocity d → ℝ}
+private theorem source_supersolution_const_sub_div {B : CoefficientField d} {M D : ℝ} {F u : TimeVelocity d → ℝ}
     {Q : Set (TimeVelocity d)} (hD : 0 < D)
     (heq : ∀ z ∈ Q, parabolicOperator B u z = F z) :
     IsParabolicSupersolutionOn B (fun z ↦ -(|F z| / D))
@@ -129,25 +130,27 @@ private theorem source_supersolution_const_sub_div
           parabolicOperator B (D⁻¹ • fun y ↦ M - u y) z := by
         congr 1
         funext y
-        simp only [Pi.smul_apply, smul_eq_mul, div_eq_mul_inv]
+        simp
         ring
       _ = D⁻¹ * parabolicOperator B (fun y ↦ M - u y) z :=
         parabolicOperator_const_smul B D⁻¹ (fun y ↦ M - u y) z
       _ = D⁻¹ * (-parabolicOperator B u z) := by
         rw [parabolicOperator_const_sub]
   rw [hoperator, heq z hz]
-  have hquotient : F z / D ≤ |F z| / D :=
+  have hquotient :=
     (div_le_div_iff_of_pos_right hD).mpr (le_abs_self (F z))
   calc
     -(|F z| / D) ≤ -(F z / D) := neg_le_neg hquotient
     _ = D⁻¹ * (-F z) := by field_simp [hD.ne']
+
+end
 
 /-- A supplied `SourceDensityToPoint` relation yields raw-equation source-aware level growth
 on a physical box. -/
 theorem source_level_growth_of_low_set_density
     {d : Nat} {lam Lam beta g C : Real}
     (hdtp : SourceDensityToPoint d lam Lam beta g C)
-    {R nu t0 M : Real} {v0 : PDE.Vec d}
+    {R nu t0 M : Real} {v0 : Vec d}
     (hR : 0 < R) (hnu : 0 < nu) (hg : g < 1)
     (U : Set (TimeVelocity d)) (B : CoefficientField d)
     (F u : TimeVelocity d → Real) (hU : IsOpen U)
@@ -187,7 +190,7 @@ theorem source_level_growth_of_low_set_density
   have hFabsmem : MemLp Fabs (parabolicExponent d) (volume.restrict Q) := by
     have habsmem : MemLp (fun z ↦ |F z|) (parabolicExponent d)
         (volume.restrict Q) := by
-      simpa only [Real.norm_eq_abs] using hFmem.norm
+      simpa only [norm_eq_abs] using hFmem.norm
     rw [show Fabs = D⁻¹ • fun z ↦ |F z| by
       funext z
       dsimp only [Fabs]
@@ -225,8 +228,7 @@ theorem source_level_growth_of_low_set_density
   have hvolfin : (volume : Measure (TimeVelocity d)) (Q ∩ {z | 1 ≤ w z}) ≠ ⊤ :=
     ne_top_of_le_ne_top (isCompact_parabolicClosedBox 1 R t0 v0).measure_ne_top
       (measure_mono hsuperclosed)
-  have hwdensity : beta * ((volume : Measure (TimeVelocity d)) Q).toReal ≤
-      ((volume : Measure (TimeVelocity d)) (Q ∩ {z | 1 ≤ w z})).toReal :=
+  have hwdensity :=
     hdensity.trans (volume_toReal_mono_of_subset hvolfin hlow)
   have hcenter : v0 ∈ velocityClosedCube v0 (R / 2) :=
     center_mem_velocityClosedCube hR
@@ -243,8 +245,7 @@ theorem source_level_growth_of_low_set_density
     dsimp only [w]
     apply (div_le_div_iff_of_pos_right hD).mpr
     linarith
-  have hmain : g ≤ (M - nu) / D + C * R ^ ((d : Real) / ((d : Real) + 1)) *
-      (D⁻¹ * parabolicLpNormOn d F Q) := hpoint.trans (add_le_add_left hterminalBound _)
+  have hmain := hpoint.trans (add_le_add_left hterminalBound _)
   have hmul : g * D ≤ M - nu + C * R ^ ((d : Real) / ((d : Real) + 1)) *
       parabolicLpNormOn d F Q := by
     calc
@@ -256,7 +257,7 @@ theorem source_level_growth_of_low_set_density
         field_simp [hD.ne']
   have hden : 0 < 2 * (1 - g) := by
     nlinarith
-  have hden' : 1 - g ≠ 0 := ne_of_gt (sub_pos.mpr hg)
+  have hden' := ne_of_gt (sub_pos.mpr hg)
   rw [← mul_div_assoc]
   apply (div_le_iff₀ hden).mpr
   calc

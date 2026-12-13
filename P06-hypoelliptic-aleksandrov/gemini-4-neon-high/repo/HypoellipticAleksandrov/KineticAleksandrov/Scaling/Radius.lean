@@ -20,6 +20,7 @@ to the rescaled whole space.
 noncomputable section
 
 namespace HypoellipticAleksandrov.KineticAleksandrov.Scaling
+open PDE
 
 open MeasureTheory Set
 open HypoellipticAleksandrov
@@ -34,7 +35,7 @@ namespace KineticAffineScaling
 variable {d : ℕ}
 
 /-- The source kinetic scaling `r ↦ (σ₀ + r² τ, v₀ + r Y, z₀ + (σ - σ₀) b(v₀) + r³ Z)`. -/
-def ofRadius (σ₀ : ℝ) (v₀ z₀ : PDE.Vec d) (b : PDE.Vec d → PDE.Vec d)
+def ofRadius (σ₀ : ℝ) (v₀ z₀ : Vec d) (b : Vec d → Vec d)
     (r : {r : ℝ // 0 < r}) : KineticAffineScaling d where
   a := r.1 ^ 2
   c := r.1
@@ -47,14 +48,14 @@ def ofRadius (σ₀ : ℝ) (v₀ z₀ : PDE.Vec d) (b : PDE.Vec d → PDE.Vec d)
   c_pos := r.2
   e_pos := pow_pos r.2 3
 
-variable (σ₀ : ℝ) (v₀ z₀ : PDE.Vec d) (b : PDE.Vec d → PDE.Vec d) (r : {r : ℝ // 0 < r})
+variable (σ₀ : ℝ) (v₀ z₀ : Vec d) (b : Vec d → Vec d) (r : {r : ℝ // 0 < r})
 
 /-- The rescaled coefficient of `ofRadius` is the source `B_r`. -/
 theorem ofRadius_coefficient (B : CoefficientField d) :
     (ofRadius σ₀ v₀ z₀ b r).coefficient (zIndependentCoefficient B) =
       zIndependentCoefficient (scaledCoefficient B σ₀ v₀ r) := by
   funext τ Y Z
-  have hr : r.1 ^ 2 / r.1 ^ 2 = 1 := div_self (pow_pos r.2 2).ne'
+  have hr := div_self (pow_pos r.2 2).ne'
   change (r.1 ^ 2 / r.1 ^ 2) • B (σ₀ + r.1 ^ 2 * τ) (v₀ + r.1 • Y) = _
   rw [hr, one_smul]
   rfl
@@ -77,13 +78,13 @@ variable {d : ℕ}
 evolution on the whole space with identity transport, then `(Ŝ, K̂)` (pushforward by the source
 kinetic scaling) realizes it for the rescaled coefficient `B_r`, again with identity
 transport. -/
-theorem realizes_ofRadius_wholeSpace (σ₀ : ℝ) (v₀ z₀ : PDE.Vec d) (r : {r : ℝ // 0 < r})
+theorem realizes_ofRadius_wholeSpace (σ₀ : ℝ) (v₀ z₀ : Vec d) (r : {r : ℝ // 0 < r})
     {B : CoefficientField d}
-    {S : TerminalOperatorFamily (Set.univ : Set (PDE.Vec d)) (fun _ => (0 : PDE.Vec d))}
-    {K : MovingFiberKernel (Set.univ : Set (PDE.Vec d)) (fun _ => (0 : PDE.Vec d))}
-    (hreal : RealizesTerminalEvolution Set.univ (fun _ => (0 : PDE.Vec d)) MeasurableSet.univ
+    {S : TerminalOperatorFamily (univ : Set (Vec d)) (fun _ => (0 : Vec d))}
+    {K : MovingFiberKernel (univ : Set (Vec d)) (fun _ => (0 : Vec d))}
+    (hreal : RealizesTerminalEvolution univ (fun _ => (0 : Vec d)) MeasurableSet.univ
       (zIndependentCoefficient B) (identityDrift d) S K) :
-    RealizesTerminalEvolution Set.univ (fun _ => (0 : PDE.Vec d)) MeasurableSet.univ
+    RealizesTerminalEvolution univ (fun _ => (0 : Vec d)) MeasurableSet.univ
       (zIndependentCoefficient (scaledCoefficient B σ₀ v₀ r)) (identityDrift d)
       (fiberOperator (KineticAffineScaling.pushKernel
         (KineticAffineScaling.mapsDomain_wholeSpace (KineticAffineScaling.ofRadius σ₀ v₀ z₀
@@ -104,30 +105,30 @@ whole space, a rescaled query `q'` (that is, `(τ, (τ', (Y, Z)))`, correspondin
 original query `σ = σ₀ + r² τ`, `σ' = σ₀ + r² τ'`, `v = v₀ + r Y`, `z = z₀ + (σ - σ₀) v₀ + r³ Z`),
 and Fourier projections `ν` (frequency `ξ`) of `K` and `ν'` (frequency `r³ ξ`) of `K'`:
 `ν E = exp (-i r² (τ' - τ) ξ · v₀) ν' (r⁻¹ (E - v₀))` and `‖ν‖_TV = ‖ν'‖_TV`. -/
-theorem realizes_ofRadius_fourier_tv (σ₀ : ℝ) (v₀ z₀ : PDE.Vec d) (r : {r : ℝ // 0 < r})
+theorem realizes_ofRadius_fourier_tv (σ₀ : ℝ) (v₀ z₀ : Vec d) (r : {r : ℝ // 0 < r})
     {B : CoefficientField d}
-    {S : TerminalOperatorFamily (Set.univ : Set (PDE.Vec d)) (fun _ => (0 : PDE.Vec d))}
-    {K : MovingFiberKernel (Set.univ : Set (PDE.Vec d)) (fun _ => (0 : PDE.Vec d))}
-    (hreal : RealizesTerminalEvolution Set.univ (fun _ => (0 : PDE.Vec d))
+    {S : TerminalOperatorFamily (univ : Set (Vec d)) (fun _ => (0 : Vec d))}
+    {K : MovingFiberKernel (univ : Set (Vec d)) (fun _ => (0 : Vec d))}
+    (hreal : RealizesTerminalEvolution univ (fun _ => (0 : Vec d))
       (measurableSet_of_isAdmissibleEvolutionDomain (wholeSpace_admissible d))
       (zIndependentCoefficient B) (identityDrift d) S K)
-    {S' : TerminalOperatorFamily (Set.univ : Set (PDE.Vec d)) (fun _ => (0 : PDE.Vec d))}
-    {K' : MovingFiberKernel (Set.univ : Set (PDE.Vec d)) (fun _ => (0 : PDE.Vec d))}
-    (hreal' : RealizesTerminalEvolution Set.univ (fun _ => (0 : PDE.Vec d))
+    {S' : TerminalOperatorFamily (univ : Set (Vec d)) (fun _ => (0 : Vec d))}
+    {K' : MovingFiberKernel (univ : Set (Vec d)) (fun _ => (0 : Vec d))}
+    (hreal' : RealizesTerminalEvolution univ (fun _ => (0 : Vec d))
       (measurableSet_of_isAdmissibleEvolutionDomain (wholeSpace_admissible d))
       (zIndependentCoefficient (scaledCoefficient B σ₀ v₀ r)) (identityDrift d) S' K')
-    (q' : EvolutionQuery (Set.univ : Set (PDE.Vec d)) (fun _ => (0 : PDE.Vec d)))
-    (ξ : PDE.Vec d) (ν ν' : ComplexMeasure (PDE.Vec d))
+    (q' : EvolutionQuery (univ : Set (Vec d)) (fun _ => (0 : Vec d)))
+    (ξ : Vec d) (ν ν' : ComplexMeasure (Vec d))
     (hν : IsFourierProjection K (KineticAffineScaling.queryMap
       (KineticAffineScaling.mapsDomain_wholeSpace
         (KineticAffineScaling.ofRadius σ₀ v₀ z₀ (identityDrift d) r)) q') ξ ν)
     (hν' : IsFourierProjection K' q' (r.1 ^ 3 • ξ) ν') :
-    (∀ E : Set (PDE.Vec d), MeasurableSet E →
+    (∀ E : Set (Vec d), MeasurableSet E →
       ν E = Complex.exp (-Complex.I *
-          ((r.1 ^ 2 * (q'.1.2.1 - q'.1.1) * PDE.vecDot ξ v₀ : ℝ) : ℂ)) *
-        ν' ((fun Y : PDE.Vec d => v₀ + r.1 • Y) ⁻¹' E)) ∧
+          ((r.1 ^ 2 * (q'.1.2.1 - q'.1.1) * vecDot ξ v₀ : ℝ) : ℂ)) *
+        ν' ((fun Y : Vec d => v₀ + r.1 • Y) ⁻¹' E)) ∧
       totalVariationNorm ν = totalVariationNorm ν' := by
-  have hreal'' : RealizesTerminalEvolution Set.univ (fun _ => (0 : PDE.Vec d))
+  have hreal'' : RealizesTerminalEvolution univ (fun _ => (0 : Vec d))
       (measurableSet_of_isAdmissibleEvolutionDomain (wholeSpace_admissible d))
       ((KineticAffineScaling.ofRadius σ₀ v₀ z₀ (identityDrift d) r).coefficient
         (zIndependentCoefficient B))

@@ -21,10 +21,7 @@ namespace HypoellipticAleksandrov.KineticAleksandrov
 def boundedBorelSubmodule (α : Type*) [MeasurableSpace α] :
     Submodule ℝ (α → ℝ) where
   carrier := {f | Measurable f ∧ ∃ C : ℝ, 0 ≤ C ∧ ∀ x, abs (f x) ≤ C}
-  zero_mem' := by
-    constructor
-    · exact measurable_const
-    · exact ⟨0, le_rfl, fun x => by simp⟩
+  zero_mem' := ⟨measurable_const, ⟨0, le_rfl, fun x => by simp⟩⟩
   add_mem' := by
     intro f g hf hg
     constructor
@@ -41,7 +38,7 @@ def boundedBorelSubmodule (α : Type*) [MeasurableSpace α] :
     · rcases hf.2 with ⟨C, hC, hf⟩
       refine ⟨abs c * C, mul_nonneg (abs_nonneg _) hC, ?_⟩
       intro x
-      simpa only [Pi.smul_apply, smul_eq_mul, abs_mul] using
+      simpa using
         mul_le_mul_of_nonneg_left (hf x) (abs_nonneg c)
 
 /-- The literal bounded-Borel real-function carrier. -/
@@ -157,22 +154,6 @@ instance {α : Type*} [MeasurableSpace α] : Lattice (BoundedBorel α) where
   inf_le_left f g x := min_le_left _ _
   inf_le_right f g x := min_le_right _ _
   le_inf f g h hfg hgh x := le_min (hfg x) (hgh x)
-
-@[simp]
-theorem sup_apply {α : Type*} [MeasurableSpace α]
-    (f g : BoundedBorel α) (x : α) : (f ⊔ g) x = max (f x) (g x) := rfl
-
-@[simp]
-theorem inf_apply {α : Type*} [MeasurableSpace α]
-    (f g : BoundedBorel α) (x : α) : (f ⊓ g) x = min (f x) (g x) := rfl
-
-/-- The positive part `max f 0` of a bounded-Borel function. -/
-def positivePart {α : Type*} [MeasurableSpace α]
-    (f : BoundedBorel α) : BoundedBorel α := f ⊔ 0
-
-@[simp]
-theorem positivePart_apply {α : Type*} [MeasurableSpace α]
-    (f : BoundedBorel α) (x : α) : f.positivePart x = max (f x) 0 := rfl
 
 /-- Pull a bounded-Borel function back along a measurable map. -/
 def pullback {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]

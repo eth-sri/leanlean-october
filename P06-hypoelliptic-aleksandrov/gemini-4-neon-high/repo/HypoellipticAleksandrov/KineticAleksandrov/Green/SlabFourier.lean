@@ -1,53 +1,106 @@
 module
 
+public import HypoellipticAleksandrov.KineticAleksandrov.Scaling.Radius
+public import HypoellipticAleksandrov.KineticAleksandrov.Scaling.Unique
+public import HypoellipticAleksandrov.KineticAleksandrov.SectionTwo.FourierKernelsVariation
 public import HypoellipticAleksandrov.KineticAleksandrov.Green.SlabFourierBound
-public import HypoellipticAleksandrov.KineticAleksandrov.Green.SlabFourierFamily
-public import HypoellipticAleksandrov.KineticAleksandrov.Green.SlabFourierCovariance
-public import HypoellipticAleksandrov.KineticAleksandrov.Green.SlabFourierIntegral
+public import HypoellipticAleksandrov.KineticAleksandrov.Green.Horizon
+public import HypoellipticAleksandrov.KineticAleksandrov.Green.SlabFourierPremises
 public import HypoellipticAleksandrov.KineticAleksandrov.Green.Main
 
-/-!
-# Lemma 5.1 (case W), conditional on Proposition 4.2 and Proposition 3.1
-
-The conclusion `SlabFourierBounds` of Lemma 5.1 of the companion paper for the Green measure of
-a realized case-W evolution.  The two not-yet-proved predecessors enter only through their
-conclusions (`Green.SlabFourierPremises`): the occupation estimate and the decay estimate.
-Everything else of the source proof (marginal density, half-time evolution and composition,
-domination by the shifted occupation density, Radon-Nikodym density `k^ξ`, the scaling
-`ζ = T^{3/2} ξ`) is proved.
-
-* `slabFourierBounds_of_occupation_decay_kernel` / `..._meas_..._kernel`: per realized
-  `(K, hcov, hcomp)` and constants (the `meas` version also returns jointly Borel `k^ξ`).
-* `slabFourierBounds_of_occupation_decay` / `..._meas_...`: the family-level headline, exactly
-  the `hbounds` of `TheoremA.green_density_bound_of_slabFourierBounds`: constants chosen first
-  (depending only on `d` and the constants of the two premises), then every coefficient with
-  bounds `λ, Λ`, realization, `σ₀`, finite `μ`, Green measure and `T > 0`.
-* `slab_frequency_integral`: the frequency integral bound (measurable and `≤ C_γ M T^{β_γ-3d/2}`).
-* `green_density_of_occupation_decay`: Theorem 2.4 (case W) conditional on Proposition 4.2,
-  Proposition 3.1.
--/
-
 @[expose] public section
-
 noncomputable section
-
 namespace HypoellipticAleksandrov.KineticAleksandrov.Green
+open PDE
+open HypoellipticAleksandrov.KineticAleksandrov.SectionTwo MeasureTheory Set
+open scoped ENNReal
 
-open MeasureTheory Set
-open HypoellipticAleksandrov.KineticAleksandrov.SectionTwo
-open scoped ENNReal NNReal ProbabilityTheory
+section
+open HypoellipticAleksandrov.KineticAleksandrov.Scaling
+/-- **Translation covariance from the realization.** -/
+theorem isTranslationCovariant_of_realizes {d : ℕ} (B : CoefficientField d)
+    (S : TerminalOperatorFamily (wholeSpace d) (fun _ => (0 : Vec d)))
+    (K : MovingFiberKernel (wholeSpace d) (fun _ => (0 : Vec d)))
+    (hreal : RealizesTerminalEvolution (wholeSpace d) (fun _ => (0 : Vec d))
+      MeasurableSet.univ (zIndependentCoefficient B) (identityDrift d) S K) :
+    IsTranslationCovariantEvolution (wholeSpace d) (fun _ => 0) MeasurableSet.univ K := by
+  intro σ τ hστ h0 p
+  let r1 : {r : ℝ // 0 < r} := ⟨1, one_pos⟩
+  let Φ := KineticAffineScaling.ofRadius (d := d) 0 0 h0 (identityDrift d) r1
+  have hmaps : Φ.MapsDomain (wholeSpace d) (fun _ => (0 : Vec d)) (wholeSpace d)
+      (fun _ => (0 : Vec d)) := KineticAffineScaling.mapsDomain_wholeSpace Φ
+  have hB : scaledCoefficient B 0 0 r1 = B := by
+    funext t Y
+    simp [scaledCoefficient, r1]
+  have hreal' : RealizesTerminalEvolution (wholeSpace d) (fun _ => (0 : Vec d))
+      (measurableSet_of_isAdmissibleEvolutionDomain (wholeSpace_admissible d))
+      (Φ.coefficient (zIndependentCoefficient B)) (Φ.drift (identityDrift d)) S K := by
+    rw [KineticAffineScaling.ofRadius_coefficient, KineticAffineScaling.ofRadius_drift,
+      scaledDrift_identity, hB]
+    exact hreal
+  have hmaster : ∀ q' : EvolutionQuery (wholeSpace d) (fun _ => (0 : Vec d)),
+      K.master q' = (K.master (KineticAffineScaling.queryMap hmaps q')).map
+        (Φ.ambientEquiv q'.1.2.1).symm := fun q' =>
+    KineticAffineScaling.realizes_master_eq_map hmaps
+      (wholeSpace_admissible d) (zeroCurve_piecewiseC1 d) (wholeSpace_admissible d) hreal hreal' q'
+  set q' := evolutionQueryOfState (wholeSpace d) (fun _ => (0 : Vec d)) σ τ hστ p with hq'
+  have hqm : KineticAffineScaling.queryMap hmaps q' =
+      evolutionQueryOfState (wholeSpace d) (fun _ => (0 : Vec d)) σ τ hστ
+        (evolutionStateShift (wholeSpace d) (fun _ => (0 : Vec d)) σ h0 p) := by
+    apply Subtype.ext
+    simp [KineticAffineScaling.queryMap, KineticAffineScaling.rawQuery, KineticAffineScaling.time,
+      KineticAffineScaling.position, KineticAffineScaling.transport, Φ,
+      KineticAffineScaling.ofRadius,
+      r1, hq', evolutionQueryOfState, evolutionStateShift, evolutionAmbientStateShift,
+      identityDrift, add_comm]
+  have hM : Measure.map (evolutionAmbientStateShift h0) (K.master q') =
+      K.master (evolutionQueryOfState (wholeSpace d) (fun _ => (0 : Vec d)) σ τ hστ
+        (evolutionStateShift (wholeSpace d) (fun _ => (0 : Vec d)) σ h0 p)) := by
+    rw [hmaster q', hqm, Measure.map_map (measurable_evolutionAmbientStateShift h0)
+      (Φ.ambientEquiv _).symm.measurable]
+    have hid : evolutionAmbientStateShift h0 ∘ (Φ.ambientEquiv (q'.1.2.1)).symm = id := by
+      funext x
+      simp [evolutionAmbientStateShift, KineticAffineScaling.positionInv,
+        KineticAffineScaling.transportInv, Φ, KineticAffineScaling.ofRadius, r1, identityDrift]
+    rw [hid, Measure.map_id]
+  have hU : MeasurableSet (wholeSpace d) := MeasurableSet.univ
+  -- pass from master measures to fibre kernels
+  have hemb := MeasurableEmbedding.subtype_coe
+    (measurableSet_evolutionStateSet (γ := fun _ => (0 : Vec d)) hU τ)
+  rw [← hemb.comap_map (Measure.map (evolutionStateShift (wholeSpace d) (fun _ => 0) τ h0)
+      (K.fiberKernel hU σ τ hστ p)),
+    ← hemb.comap_map (K.fiberKernel hU σ τ hστ
+      (evolutionStateShift (wholeSpace d) (fun _ => (0 : Vec d)) σ h0 p))]
+  congr 1
+  rw [Measure.map_map measurable_subtype_coe (measurable_evolutionStateShift _ _ _ _),
+    K.map_fiberKernel_eq_master hU σ τ hστ _]
+  have hc : ((↑) : EvolutionState (wholeSpace d) (fun _ => (0 : Vec d)) τ →
+      EvolutionAmbientState d) ∘ evolutionStateShift (wholeSpace d) (fun _ => 0) τ h0 =
+      evolutionAmbientStateShift h0 ∘ ((↑) : EvolutionState (wholeSpace d)
+        (fun _ => (0 : Vec d)) τ → EvolutionAmbientState d) := rfl
+  rw [hc, ← Measure.map_map (measurable_evolutionAmbientStateShift h0) measurable_subtype_coe,
+    K.map_fiberKernel_eq_master hU σ τ hστ p]
+  exact hM
+end
+
+section
+open scoped NNReal ProbabilityTheory
+section
+variable (d : ℕ)
 
 /-- The Gauss-type constant `∫ exp(-c|ζ|^{2/3}) dζ` of the frequency integral. -/
-def slabFreqConstant (d : ℕ) (c : ℝ) : ℝ := (∫⁻ ζ, decayProfile d c ζ).toReal
+def slabFreqConstant (c : ℝ) : ℝ := (∫⁻ ζ, decayProfile d c ζ).toReal
 
 /-- The structural constant `K₁(γ) = 2^{β_γ} (1 + C)(1 + (2π)^{-d} A_{c/2})`. -/
-def slabK1 (d : ℕ) (Cdec cdec γ : ℝ) : ℝ :=
+def slabK1 (Cdec cdec γ : ℝ) : ℝ :=
   (2 : ℝ) ^ slabBeta d γ * (1 + Cdec) *
     (1 + ((2 * Real.pi) ^ d)⁻¹ * slabFreqConstant d (cdec / 2))
 
 /-- The constants `C_γ` of Lemma 5.1: `C_γ^{occ} · K₁(γ)`. -/
-def slabConstant' (d : ℕ) (Cocc : ℝ → ℝ) (Cdec cdec : ℝ) (γ : ℝ) : ℝ≥0 :=
+def slabConstant' (Cocc : ℝ → ℝ) (Cdec cdec : ℝ) (γ : ℝ) : ℝ≥0 :=
   Real.toNNReal (Cocc γ * slabK1 d Cdec cdec γ)
+
+end
 
 lemma one_le_slabK1_factor {d : ℕ} {Cdec : ℝ} (hCdec : 0 < Cdec) (cdec : ℝ) :
     1 ≤ (1 + Cdec) * (1 + ((2 * Real.pi) ^ d)⁻¹ * slabFreqConstant d (cdec / 2)) := by
@@ -89,34 +142,37 @@ lemma freq_ennreal (Co Cd a M t1 t2 A q K1 s : ℝ) (hCo : 0 ≤ Co) (hCd : 0 �
 /-- The Fourier part of `SlabFourierBounds` for an explicit family `k` of densities: integrable
 densities of the Fourier marginals, the decay bound, and the integrated height bound. -/
 def SlabFourierBoundsFamily (d : ℕ) (C : ℝ → ℝ≥0) (c : ℝ) (M : ℝ≥0∞) (T : ℝ)
-    (Γ : Measure (GreenCarrier d)) (k : PDE.Vec d → SlabBase d → ℂ) : Prop :=
+    (Γ : Measure (GreenCarrier d)) (k : Vec d → SlabBase d → ℂ) : Prop :=
   (∀ ξ, Integrable (k ξ) (slabBase d T) ∧
     ∀ E : Set (SlabBase d), MeasurableSet E →
       ∫ y in E, k ξ y ∂slabBase d T =
         ∫ p in {p : GreenCarrier d | (p.1, p.2.1) ∈ E ∧ T < p.1.1 ∧ p.1.1 < 2 * T},
-          Complex.exp (-((PDE.vecDot ξ p.2.2 : ℝ) * Complex.I)) ∂Γ) ∧
+          Complex.exp (-((vecDot ξ p.2.2 : ℝ) * Complex.I)) ∂Γ) ∧
   ∀ γ : ℝ, 1 ≤ γ → γ ≤ slabGamma0 d →
     (∀ ξ, eLpNorm (k ξ) (ENNReal.ofReal γ) (slabBase d T) ≤
       (C γ : ℝ≥0∞) * M * ENNReal.ofReal (T ^ slabBeta d γ) *
-        ENNReal.ofReal (Real.exp (-(c * T * PDE.vecEuclideanNorm ξ ^ ((2 : ℝ) / 3))))) ∧
+        ENNReal.ofReal (Real.exp (-(c * T * vecEuclideanNorm ξ ^ ((2 : ℝ) / 3))))) ∧
     ENNReal.ofReal (((2 * Real.pi) ^ d)⁻¹) *
         ∫⁻ ξ, eLpNorm (k ξ) (ENNReal.ofReal γ) (slabBase d T) ≤
       (C γ : ℝ≥0∞) * M * ENNReal.ofReal (T ^ (slabBeta d γ - 3 * (d : ℝ) / 2))
 
+section
+variable {d : ℕ}
+
 /-- **Lemma 5.1 for one realized kernel**, conditional on the occupation and decay
 estimates for that kernel (constants `Cocc`, `Cdec`, `cdec`).  The Fourier densities can be taken
 jointly Borel in `(ξ, y)`, so that `ξ ↦ ‖k^ξ‖_{L^γ}` is measurable. -/
-theorem slabFourierBounds_meas_of_occupation_decay_kernel {d : ℕ} (hd : 0 < d)
-    (K : MovingFiberKernel (wholeSpace d) (fun _ => (0 : PDE.Vec d)))
+theorem slabFourierBounds_meas_of_occupation_decay_kernel (hd : 0 < d)
+    (K : MovingFiberKernel (wholeSpace d) (fun _ => (0 : Vec d)))
     (hcov : IsTranslationCovariantEvolution (wholeSpace d) (fun _ => 0) MeasurableSet.univ K)
     (hcomp : K.HasComposition MeasurableSet.univ)
     (Cocc : ℝ → ℝ) (hocc : OccupationBoundedBy K Cocc)
     (Cdec cdec : ℝ) (hCdec : 0 < Cdec) (hcdec : 0 < cdec) (hdec : FourierDecayBoundedBy K Cdec cdec)
-    (σ₀ : ℝ) (μ : Measure (EvolutionState (wholeSpace d) (fun _ => (0 : PDE.Vec d)) σ₀))
+    (σ₀ : ℝ) (μ : Measure (EvolutionState (wholeSpace d) (fun _ => (0 : Vec d)) σ₀))
     [IsFiniteMeasure μ] (Γ : Measure (GreenCarrier d)) (hΓ : IsGreenMeasure K σ₀ ⊤ μ Γ)
     {T : ℝ} (hT : 0 < T) :
     SlabFourierBounds d (slabConstant' d Cocc Cdec cdec) (cdec / 2) (μ univ) T Γ ∧
-      ∃ k : PDE.Vec d → SlabBase d → ℂ, Measurable (Function.uncurry k) ∧
+      ∃ k : Vec d → SlabBase d → ℂ, Measurable (Function.uncurry k) ∧
         SlabFourierBoundsFamily d (slabConstant' d Cocc Cdec cdec) (cdec / 2) (μ univ) T Γ k := by
   obtain ⟨g, hgm, hgE, hgnorm⟩ := slab_marginal_density hd K hcov Cocc hocc σ₀ μ Γ hΓ hT
   have hΓfin : IsFiniteMeasure (Γ.restrict (slabSet (d := d) T)) := by
@@ -125,12 +181,12 @@ theorem slabFourierBounds_meas_of_occupation_decay_kernel {d : ℕ} (hd : 0 < d)
     exact (green_slab_le K σ₀ μ Γ hΓ hT).trans_lt
       (ENNReal.mul_lt_top (measure_lt_top _ _) ENNReal.ofReal_lt_top)
   obtain ⟨kf, hkm, hkf⟩ := exists_measurable_fourier_family hd hT Γ g hgE
-  have hk : ∀ (ξ : PDE.Vec d) (γ : ℝ), 1 ≤ γ → γ ≤ slabGamma0 d →
+  have hk : ∀ (ξ : Vec d) (γ : ℝ), 1 ≤ γ → γ ≤ slabGamma0 d →
       eLpNorm (kf ξ) (ENNReal.ofReal γ) (slabBase d T) ≤
         ENNReal.ofReal (Cocc γ * Cdec * (2 : ℝ) ^ slabBeta d γ) * μ univ *
           ENNReal.ofReal (T ^ slabBeta d γ) *
           ENNReal.ofReal (Real.exp
-            (-((cdec / 2) * T * PDE.vecEuclideanNorm ξ ^ ((2 : ℝ) / 3)))) :=
+            (-((cdec / 2) * T * vecEuclideanNorm ξ ^ ((2 : ℝ) / 3)))) :=
     fun ξ => slab_fourier_density_bound K hd hcov hcomp Cocc hocc Cdec cdec hCdec hdec σ₀ μ Γ hΓ
       hT ξ (kf ξ) (hkf ξ).1 (hkf ξ).2
   have hCγ : ∀ γ : ℝ, 1 ≤ γ → γ ≤ slabGamma0 d →
@@ -179,8 +235,8 @@ theorem slabFourierBounds_meas_of_occupation_decay_kernel {d : ℕ} (hd : 0 < d)
       calc ENNReal.ofReal (((2 * Real.pi) ^ d)⁻¹) *
             ∫⁻ ξ, eLpNorm (kf ξ) (ENNReal.ofReal γ) (slabBase d T)
           ≤ ENNReal.ofReal (((2 * Real.pi) ^ d)⁻¹) *
-            ∫⁻ ξ : PDE.Vec d, D * ENNReal.ofReal (Real.exp
-              (-((cdec / 2) * T * PDE.vecEuclideanNorm ξ ^ ((2 : ℝ) / 3)))) :=
+            ∫⁻ ξ : Vec d, D * ENNReal.ofReal (Real.exp
+              (-((cdec / 2) * T * vecEuclideanNorm ξ ^ ((2 : ℝ) / 3)))) :=
             mul_le_mul' le_rfl (lintegral_mono (fun ξ => hk ξ γ h1 h2))
         _ = ENNReal.ofReal (((2 * Real.pi) ^ d)⁻¹) *
             (D * (ENNReal.ofReal (T ^ (-(3 * (d : ℝ) / 2))) *
@@ -217,18 +273,18 @@ of `(B, id)`, every `σ₀`, finite `μ`, Green measure `Γ` of `μ` (infinite h
 in `(ξ, y)` (so `ξ ↦ ‖k^ξ‖_{L^γ}` is measurable, see `measurable_eLpNorm_family`).  The translation
 covariance and composition clauses needed by the proof are derived from the realization
 (`isTranslationCovariant_of_realizes`). -/
-theorem slabFourierBounds_meas_of_occupation_decay {d : ℕ} (hd : 1 ≤ d) (lam Lam : ℝ)
+theorem slabFourierBounds_meas_of_occupation_decay (hd : 1 ≤ d) (lam Lam : ℝ)
     (hocc : ParabolicOccupationFamily d lam Lam) (hdec : FourierDecayFamily d lam Lam) :
     ∃ (C : ℝ → ℝ≥0) (c : ℝ), ∀ (B : CoefficientField d),
       IsSectionTwoCoefficient lam Lam B →
-      ∀ (S : TerminalOperatorFamily (wholeSpace d) (fun _ => (0 : PDE.Vec d)))
-        (K : MovingFiberKernel (wholeSpace d) (fun _ => (0 : PDE.Vec d))),
-      RealizesTerminalEvolution (wholeSpace d) (fun _ => (0 : PDE.Vec d)) MeasurableSet.univ
+      ∀ (S : TerminalOperatorFamily (wholeSpace d) (fun _ => (0 : Vec d)))
+        (K : MovingFiberKernel (wholeSpace d) (fun _ => (0 : Vec d))),
+      RealizesTerminalEvolution (wholeSpace d) (fun _ => (0 : Vec d)) MeasurableSet.univ
         (zIndependentCoefficient B) (identityDrift d) S K →
-      ∀ (σ₀ : ℝ) (μ : Measure (EvolutionState (wholeSpace d) (fun _ => (0 : PDE.Vec d)) σ₀))
+      ∀ (σ₀ : ℝ) (μ : Measure (EvolutionState (wholeSpace d) (fun _ => (0 : Vec d)) σ₀))
         [IsFiniteMeasure μ] (Γ : Measure (GreenCarrier d)), IsGreenMeasure K σ₀ ⊤ μ Γ →
       ∀ T : ℝ, 0 < T → SlabFourierBounds d C c (μ univ) T Γ ∧
-        ∃ k : PDE.Vec d → SlabBase d → ℂ, Measurable (Function.uncurry k) ∧
+        ∃ k : Vec d → SlabBase d → ℂ, Measurable (Function.uncurry k) ∧
           SlabFourierBoundsFamily d C c (μ univ) T Γ k := by
   obtain ⟨Cocc, hoc⟩ := hocc
   obtain ⟨Cdec, cdec, hCdec, hcdec, hdc⟩ := hdec
@@ -241,18 +297,21 @@ theorem slabFourierBounds_meas_of_occupation_decay {d : ℕ} (hd : 1 ≤ d) (lam
 conclusion of `slabFourierBounds_meas_of_occupation_decay` without the measurability clause: the
 `hbounds` premise of `Green.green_density_of_slab_marginals` and of
 `TheoremA.green_density_bound_of_slabFourierBounds`. -/
-theorem slabFourierBounds_of_occupation_decay {d : ℕ} (hd : 1 ≤ d) (lam Lam : ℝ)
+theorem slabFourierBounds_of_occupation_decay (hd : 1 ≤ d) (lam Lam : ℝ)
     (hocc : ParabolicOccupationFamily d lam Lam) (hdec : FourierDecayFamily d lam Lam) :
     ∃ (C : ℝ → ℝ≥0) (c : ℝ), ∀ (B : CoefficientField d),
       IsSectionTwoCoefficient lam Lam B →
-      ∀ (S : TerminalOperatorFamily (wholeSpace d) (fun _ => (0 : PDE.Vec d)))
-        (K : MovingFiberKernel (wholeSpace d) (fun _ => (0 : PDE.Vec d))),
-      RealizesTerminalEvolution (wholeSpace d) (fun _ => (0 : PDE.Vec d)) MeasurableSet.univ
+      ∀ (S : TerminalOperatorFamily (wholeSpace d) (fun _ => (0 : Vec d)))
+        (K : MovingFiberKernel (wholeSpace d) (fun _ => (0 : Vec d))),
+      RealizesTerminalEvolution (wholeSpace d) (fun _ => (0 : Vec d)) MeasurableSet.univ
         (zIndependentCoefficient B) (identityDrift d) S K →
-      ∀ (σ₀ : ℝ) (μ : Measure (EvolutionState (wholeSpace d) (fun _ => (0 : PDE.Vec d)) σ₀))
+      ∀ (σ₀ : ℝ) (μ : Measure (EvolutionState (wholeSpace d) (fun _ => (0 : Vec d)) σ₀))
         [IsFiniteMeasure μ] (Γ : Measure (GreenCarrier d)), IsGreenMeasure K σ₀ ⊤ μ Γ →
       ∀ T : ℝ, 0 < T → SlabFourierBounds d C c (μ univ) T Γ := by
   obtain ⟨C, c, h⟩ := slabFourierBounds_meas_of_occupation_decay hd lam Lam hocc hdec
   exact ⟨C, c, fun B hB S K hreal σ₀ μ _ Γ hΓ T hT => (h B hB S K hreal σ₀ μ Γ hΓ T hT).1⟩
+end
+
+end
 
 end HypoellipticAleksandrov.KineticAleksandrov.Green

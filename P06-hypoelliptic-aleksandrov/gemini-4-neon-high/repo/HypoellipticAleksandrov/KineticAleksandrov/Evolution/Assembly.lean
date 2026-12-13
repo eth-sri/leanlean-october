@@ -1,9 +1,9 @@
 module
 
 public import HypoellipticAleksandrov.KineticAleksandrov.Evolution.AssemblyAssembly
-public import HypoellipticAleksandrov.KineticAleksandrov.Evolution.ClassicalTerminalExistence
-import HypoellipticAleksandrov.KineticAleksandrov.Evolution.CompositionKernel
-import HypoellipticAleksandrov.KineticAleksandrov.Evolution.JointQueryBorel
+public import HypoellipticAleksandrov.KineticAleksandrov.Evolution.MarginalCutoffLimitClassical
+import HypoellipticAleksandrov.KineticAleksandrov.Evolution.JointQueryBorelProbe
+import HypoellipticAleksandrov.KineticAleksandrov.Evolution.TranslationCovarianceSolution
 
 /-! # The terminal evolution, relative to Hörmander and Lieberman
 
@@ -16,6 +16,7 @@ has only the Lieberman and Hörmander inputs as explicit premises.
 @[expose] public section
 noncomputable section
 namespace HypoellipticAleksandrov.KineticAleksandrov
+open PDE
 open HypoellipticAleksandrov HypoellipticAleksandrov.Parabolic Set MeasureTheory
 open scoped ProbabilityTheory
 
@@ -28,10 +29,10 @@ theorem exists_terminalEvolution_aux
     (lam Lam m L_b : ℝ)
     (hlam : 0 < lam) (hlamLam : lam ≤ Lam)
     (hm : 0 < m) (hmLb : m ≤ L_b)
-    (Ω : Set (PDE.Vec n))
-    (γ : ℝ → PDE.Vec n)
+    (Ω : Set (Vec n))
+    (γ : ℝ → Vec n)
     (B : FullKineticCoefficient n)
-    (b : PDE.Vec n → PDE.Vec n)
+    (b : Vec n → Vec n)
     (hΩ : IsAdmissibleEvolutionDomain Ω)
     (hγ : IsContinuousPiecewiseC1 γ)
     (hB_smooth : IsSmoothFullKineticCoefficient B)
@@ -51,10 +52,10 @@ theorem exists_terminalEvolution_aux
     (lam Lam m L_b : ℝ)
     (hlam : 0 < lam) (hlamLam : lam ≤ Lam)
     (hm : 0 < m) (hmLb : m ≤ L_b)
-    (Ω : Set (PDE.Vec n))
-    (γ : ℝ → PDE.Vec n)
+    (Ω : Set (Vec n))
+    (γ : ℝ → Vec n)
     (B : FullKineticCoefficient n)
-    (b : PDE.Vec n → PDE.Vec n)
+    (b : Vec n → Vec n)
     (hΩ : IsAdmissibleEvolutionDomain Ω)
     (hγ : IsContinuousPiecewiseC1 γ)
     (hB_smooth : IsSmoothFullKineticCoefficient B)
@@ -74,10 +75,10 @@ theorem exists_terminalEvolution_aux
     (lam Lam m L_b : ℝ)
     (hlam : 0 < lam) (hlamLam : lam ≤ Lam)
     (hm : 0 < m) (hmLb : m ≤ L_b)
-    (Ω : Set (PDE.Vec n))
-    (γ : ℝ → PDE.Vec n)
+    (Ω : Set (Vec n))
+    (γ : ℝ → Vec n)
     (B : FullKineticCoefficient n)
-    (b : PDE.Vec n → PDE.Vec n)
+    (b : Vec n → Vec n)
     (hΩ : IsAdmissibleEvolutionDomain Ω)
     (hγ : IsContinuousPiecewiseC1 γ)
     (hB_smooth : IsSmoothFullKineticCoefficient B)

@@ -1,34 +1,89 @@
 module
 
-public import HypoellipticAleksandrov.KineticAleksandrov.Maximum.MajorantApprox
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+import Mathlib.Analysis.Calculus.BumpFunction.Convolution
+import Mathlib.Analysis.Calculus.ContDiff.Convolution
+import Mathlib.Geometry.Manifold.PartitionOfUnity
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
-/-!
-# Smooth `Lᵖ`-sharp majorants on compact subsets of an open set
-
-Abstract form of the source step Proposition 6.2.  Let `U` be open in a
-finite-dimensional real normed space `E` with an additive Haar measure `μ`, let `K ⊆ U` be
-compact, let `h` be continuous and nonnegative on `U`, and let `h ≤ F` almost everywhere on
-`U`.  Then for every `ε > 0` there is a nonnegative compactly supported smooth `g` with
-`tsupport g ⊆ U`, `g ≥ h` pointwise on `K`, and
-`‖g‖_{Lᵖ(U)} ≤ ‖F‖_{Lᵖ(U)} + ε`.
-
-No measurability of `F` is assumed: if `F` is not a.e. strongly measurable on `U`, then
-`eLpNorm F p (μ.restrict U) = ∞` and the norm inequality is vacuous, while all other
-conclusions hold regardless.
--/
-
 @[expose] public section
-
 namespace HypoellipticAleksandrov.KineticAleksandrov
+open Real
+open MeasureTheory Metric Set
 
-open MeasureTheory Set Metric
+section
+open scoped Pointwise Convolution
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- A compact set inside an open set carries a smooth `[0,1]`-valued cutoff equal to `1` on
+the set and vanishing off a thickening whose double still lies in the open set. -/
+theorem exists_smooth_cutoff {U K : Set E} (hU : IsOpen U) (hK : IsCompact K) (hKU : K ⊆ U) :
+    ∃ ε₀ : ℝ, 0 < ε₀ ∧ cthickening (2 * ε₀) K ⊆ U ∧
+      ∃ χ : E → ℝ, ContDiff ℝ (⊤ : ℕ∞) χ ∧ (∀ z, 0 ≤ χ z ∧ χ z ≤ 1) ∧
+        (∀ z ∈ K, χ z = 1) ∧ ∀ z, z ∉ cthickening ε₀ K → χ z = 0 := by
+  obtain ⟨δ, hδ, hδU⟩ := hK.exists_cthickening_subset_open hU hKU
+  refine ⟨δ / 2, half_pos hδ, by rwa [mul_div_cancel₀ _ two_ne_zero], ?_⟩
+  have hs : IsClosed (thickening (δ / 2) K)ᶜ := isOpen_thickening.isClosed_compl
+  have hd : Disjoint (thickening (δ / 2) K)ᶜ K :=
+    disjoint_compl_left_iff.2 (self_subset_thickening (half_pos hδ) K)
+  obtain ⟨χ, hχ, hrange, hzero, hone⟩ :=
+    exists_contDiff_zero_iff_one_iff_of_isClosed (n := (⊤ : ℕ∞)) hs hK.isClosed hd
+  refine ⟨χ, hχ, fun z => hrange (mem_range_self z), fun z hz => (hone z).1 hz, fun z hz => ?_⟩
+  refine (hzero z).1 ?_
+  exact fun hz' => hz (thickening_subset_cthickening _ _ hz')
+
+variable [MeasurableSpace E] [BorelSpace E]
+
+/-- A continuous, compactly supported, nonnegative function is uniformly approximated by a
+nonnegative smooth function vanishing off the `r`-thickening of any set carrying the
+function. -/
+theorem exists_smooth_uniform_approx (μ : Measure E) [μ.IsAddHaarMeasure]
+    {H : E → ℝ} (hH : Continuous H) (hHc : HasCompactSupport H) (hnn : ∀ z, 0 ≤ H z)
+    {S : Set E} (hS : ∀ z, z ∉ S → H z = 0) {r : ℝ} (hr : 0 < r) {η : ℝ} (hη : 0 < η) :
+    ∃ ψ : E → ℝ, ContDiff ℝ (⊤ : ℕ∞) ψ ∧ (∀ z, 0 ≤ ψ z) ∧ (∀ z, |ψ z - H z| ≤ η) ∧
+      ∀ z, z ∉ cthickening r S → ψ z = 0 := by
+  obtain ⟨δ', hδ', hu⟩ := Metric.uniformContinuous_iff.1
+    (hHc.uniformContinuous_of_continuous hH) η hη
+  set rad : ℝ := min r δ' with hrad
+  have hrad_pos := lt_min hr hδ'
+  let φ : ContDiffBump (0 : E) := ⟨rad / 2, rad, half_pos hrad_pos, half_lt_self hrad_pos⟩
+  refine ⟨φ.normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] H, ?_, ?_, ?_, ?_⟩
+  · exact φ.hasCompactSupport_normed.contDiff_convolution_left _ φ.contDiff_normed
+      hH.locallyIntegrable
+  · intro z
+    rw [convolution_def]
+    refine integral_nonneg fun t => ?_
+    simp only [ContinuousLinearMap.lsmul_apply, smul_eq_mul]
+    exact mul_nonneg (φ.nonneg_normed t) (hnn _)
+  · intro z
+    have := φ.dist_normed_convolution_le (μ := μ) (x₀ := z) (ε := η)
+      hH.aestronglyMeasurable (fun x hx => (hu (lt_of_lt_of_le (mem_ball.1 hx)
+        (min_le_right _ _))).le)
+    simpa only [dist_eq] using this
+  · intro z hz
+    by_contra hne
+    have hmem := support_convolution_subset (ContinuousLinearMap.lsmul ℝ ℝ) (μ := μ)
+      (f := φ.normed μ) (g := H) hne
+    obtain ⟨a, ha, b, hb, rfl⟩ := mem_add.1 hmem
+    rw [φ.support_normed_eq] at ha
+    have hbS : b ∈ S := by
+      by_contra hbS
+      exact hb (hS b hbS)
+    refine hz (mem_cthickening_of_dist_le _ b r S hbS ?_)
+    have : ‖a‖ < rad := by simpa using ha
+    rw [dist_add_self_left, ← dist_zero_right] at *
+    exact (this.trans_le (min_le_left _ _)).le
+end
+
+section
 open scoped ENNReal
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
@@ -50,7 +105,7 @@ theorem exists_smooth_majorant_eLpNorm_le (μ : Measure E) [μ.IsAddHaarMeasure]
   have hS2c : IsCompact (cthickening (2 * ε₀) K) := hK.cthickening
   have hS1S2 : cthickening ε₀ K ⊆ cthickening (2 * ε₀) K :=
     cthickening_mono (by linarith) K
-  have hS1U : cthickening ε₀ K ⊆ U := hS1S2.trans hS2U
+  have hS1U := hS1S2.trans hS2U
   set H : E → ℝ := fun z => χ z * h z with hHdef
   have hH0 : ∀ z, z ∉ cthickening ε₀ K → H z = 0 := fun z hz => by simp [hHdef, hχ0 z hz]
   have hHnn : ∀ z, 0 ≤ H z := by
@@ -68,7 +123,7 @@ theorem exists_smooth_majorant_eLpNorm_le (μ : Measure E) [μ.IsAddHaarMeasure]
         filter_upwards [hnhds] with w hw
         exact hH0 w hw
       exact continuousAt_const.congr hev.symm
-  have hHc : HasCompactSupport H := HasCompactSupport.intro hS1c hH0
+  have hHc := HasCompactSupport.intro hS1c hH0
   set m : ℝ≥0∞ := μ (cthickening (2 * ε₀) K) ^ (1 / p.toReal) with hm
   have hmt : m ≠ ∞ :=
     ENNReal.rpow_ne_top_of_nonneg (by positivity) hS2c.measure_lt_top.ne
@@ -88,7 +143,7 @@ theorem exists_smooth_majorant_eLpNorm_le (μ : Measure E) [μ.IsAddHaarMeasure]
     fun z hz => hH0 z fun h' => hz (hS1S2 h')
   have hgS2 : ∀ z, z ∉ cthickening (2 * ε₀) K → ψ z + η * χ z = 0 :=
     fun z hz => by rw [hψS2 z hz, hχS2 z hz]; ring
-  have hgc : HasCompactSupport (fun z => ψ z + η * χ z) := HasCompactSupport.intro hS2c hgS2
+  have hgc := HasCompactSupport.intro hS2c hgS2
   have hts : tsupport (fun z => ψ z + η * χ z) ⊆ U := by
     refine (closure_minimal ?_ isClosed_cthickening).trans hS2U
     intro z hz
@@ -99,7 +154,7 @@ theorem exists_smooth_majorant_eLpNorm_le (μ : Measure E) [μ.IsAddHaarMeasure]
   · intro z hz
     have h1 : H z = h z := by simp [hHdef, hχK z hz]
     have h2 := (abs_le.1 (hψH z)).1
-    have h3 : χ z = 1 := hχK z hz
+    have h3 := hχK z hz
     show h z ≤ ψ z + η * χ z
     rw [h3, ← h1]
     linarith
@@ -113,7 +168,7 @@ theorem exists_smooth_majorant_eLpNorm_le (μ : Measure E) [μ.IsAddHaarMeasure]
     have hGbd : ∀ z, ‖G z‖ ≤ (cthickening (2 * ε₀) K).indicator (fun _ => 2 * η) z := by
       intro z
       by_cases hz : z ∈ cthickening (2 * ε₀) K
-      · rw [indicator_of_mem hz, Real.norm_eq_abs]
+      · rw [indicator_of_mem hz, norm_eq_abs]
         have h1 := hψH z
         have h2 : |η * χ z| ≤ η := by
           rw [abs_of_nonneg (mul_nonneg hη.le (hχ01 z).1)]
@@ -133,7 +188,7 @@ theorem exists_smooth_majorant_eLpNorm_le (μ : Measure E) [μ.IsAddHaarMeasure]
         _ = ‖(2 * η : ℝ)‖ₑ * (μ.restrict U) (cthickening (2 * ε₀) K) ^ (1 / p.toReal) :=
             eLpNorm_indicator_const hS2m.nullMeasurableSet (zero_lt_one.trans_le hp).ne' hpt
         _ = ENNReal.ofReal (2 * η) * m := by
-            rw [Measure.restrict_eq_self _ hS2U, Real.enorm_eq_ofReal (by positivity)]
+            rw [Measure.restrict_eq_self _ hS2U, enorm_eq_ofReal (by positivity)]
         _ = ENNReal.ofReal (2 * η * m.toReal) := by
             rw [ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ 2 * η), ENNReal.ofReal_toReal hmt]
         _ ≤ ENNReal.ofReal ε := by
@@ -145,7 +200,7 @@ theorem exists_smooth_majorant_eLpNorm_le (μ : Measure E) [μ.IsAddHaarMeasure]
     have hHn : eLpNorm H p (μ.restrict U) ≤ eLpNorm F p (μ.restrict U) := by
       refine eLpNorm_mono_ae_real hHcont.aestronglyMeasurable ?_
       filter_upwards [hF, ae_restrict_mem hU.measurableSet] with z hzF hzU
-      rw [Real.norm_eq_abs, abs_of_nonneg (hHnn z)]
+      rw [norm_eq_abs, abs_of_nonneg (hHnn z)]
       calc H z = χ z * h z := rfl
         _ ≤ h z := mul_le_of_le_one_left (hnn z hzU) (hχ01 z).2
         _ ≤ F z := hzF
@@ -175,5 +230,6 @@ theorem exists_smooth_majorant_toReal_le (μ : Measure E) [μ.IsAddHaarMeasure]
     _ = (eLpNorm F p (μ.restrict U)).toReal + ε := by
         rw [ENNReal.toReal_add hFp.eLpNorm_ne_top ENNReal.ofReal_ne_top,
           ENNReal.toReal_ofReal hε.le]
+end
 
 end HypoellipticAleksandrov.KineticAleksandrov

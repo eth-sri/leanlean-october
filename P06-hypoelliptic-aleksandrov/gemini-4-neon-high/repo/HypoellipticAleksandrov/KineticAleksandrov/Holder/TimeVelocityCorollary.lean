@@ -2,7 +2,7 @@ module
 
 public import HypoellipticAleksandrov.KineticAleksandrov.Holder.LocalStatement
 public import HypoellipticAleksandrov.KineticAleksandrov.Holder.TimeVelocityCorollaryGeometry
-import HypoellipticAleksandrov.KineticAleksandrov.Holder.Covering.LeakageGeometry
+import HypoellipticAleksandrov.KineticAleksandrov.Holder.Covering.LeakageVolume
 import HypoellipticAleksandrov.KineticAleksandrov.Holder.OscillationContractionGeometry
 import Mathlib.Tactic
 
@@ -15,6 +15,7 @@ coefficient, domain, solution, compact-set and radius data.
 @[expose] public section
 noncomputable section
 namespace HypoellipticAleksandrov.KineticAleksandrov
+open PDE Real
 open Set MeasureTheory Holder LocalA
 open scoped MatrixOrder
 
@@ -54,16 +55,16 @@ theorem kinetic_holder_timeVelocity_relative_of_local
     simp only [mem_iUnion] at hZ
     obtain ⟨P, hP, hZ⟩ := hZ
     exact hQ P hP hZ
-  have hcont : ContinuousOn u (closure E) := hu.continuousOn.mono hEO
-  have habc : BddAbove (u '' closure E) := hcompact.bddAbove_image hcont
-  have hbbc : BddBelow (u '' closure E) := hcompact.bddBelow_image hcont
-  have hab : BddAbove (u '' E) := habc.mono (image_mono subset_closure)
-  have hbb : BddBelow (u '' E) := hbbc.mono (image_mono subset_closure)
+  have hcont := hu.continuousOn.mono hEO
+  have habc := hcompact.bddAbove_image hcont
+  have hbbc := hcompact.bddBelow_image hcont
+  have hab := habc.mono (image_mono subset_closure)
+  have hbb := hbbc.mono (image_mono subset_closure)
   have hcenter (P : KineticPoint d) (hP : P ∈ K) : P ∈ closure E := by
     rw [hclosed]
     exact mem_iUnion.mpr ⟨P, mem_iUnion.mpr ⟨hP,
       Covering.top_mem_closure_cylinder P (by positivity : 0 < 2 * R0)
-        (PDE.center_mem_euclideanBall _ (by positivity))⟩⟩
+        (center_mem_euclideanBall _ (by positivity))⟩⟩
   have hpair (P : KineticPoint d) (hP : P ∈ K) (Q : KineticPoint d) (hQK : Q ∈ K)
       (ht : P.time ≤ Q.time) :
       |u P - u Q| ≤ C * oscillationOn u E * (quasiDistance P Q / R0) ^ alpha := by
@@ -77,8 +78,8 @@ theorem kinetic_holder_timeVelocity_relative_of_local
     · have he := (quasiDistance_eq_zero_iff P Q).mp hz
       rw [congrArg u he, sub_self, abs_zero]
       exact mul_nonneg (mul_nonneg hC.le hosc)
-        (Real.rpow_nonneg (div_nonneg hdelta hR0.le) _)
-    have hdpos : 0 < quasiDistance P Q := lt_of_le_of_ne hdelta (Ne.symm hz)
+        (rpow_nonneg (div_nonneg hdelta hR0.le) _)
+    have hdpos := lt_of_le_of_ne hdelta (Ne.symm hz)
     by_cases hnear : quasiDistance P Q < R0 / 4
     · have hhalf : 0 < R0 / 2 := by positivity
       have hdhalf : quasiDistance P Q ≤ R0 / 2 := by linarith only [hnear, hR0]
@@ -86,9 +87,9 @@ theorem kinetic_holder_timeVelocity_relative_of_local
       have hsubhalf := closure_mono (backwardCylinder_radius_mono Q hdpos hdhalf)
       have hsub : backwardCylinder Q R0 ⊆ backwardCylinder Q (2 * R0) :=
         backwardCylinder_radius_mono Q hR0 (by linarith only [hR0])
-      have hsmallO : closure (backwardCylinder Q R0) ⊆ Omega :=
+      have hsmallO :=
         (closure_mono hsub).trans (hQ Q hQK)
-      have hsmall : backwardCylinder Q R0 ⊆ Omega := subset_closure.trans hsmallO
+      have hsmall := subset_closure.trans hsmallO
       have huSmall : Parabolic.IsKineticC112On u (backwardCylinder Q R0) := by
         refine ⟨hu.1.mono hsmall, ?_, ?_, ?_, hu.2.2.2.2.1.mono hsmall,
           hu.2.2.2.2.2.1.mono hsmall, hu.2.2.2.2.2.2.1.mono hsmall,
@@ -111,15 +112,15 @@ theorem kinetic_holder_timeVelocity_relative_of_local
       have hoscmono := oscillationOn_mono (backwardCylinder_nonempty Q hR0) hbigE hab hbb
       have hincnonneg : 0 ≤ kineticIncrement Q P Q := by
         exact add_nonneg
-          (add_nonneg (Real.rpow_nonneg (abs_nonneg _) _)
-            (PDE.vecEuclideanNorm_nonneg _))
-          (Real.rpow_nonneg (PDE.vecEuclideanNorm_nonneg _) _)
-      have hpower := Real.rpow_le_rpow (div_nonneg hincnonneg hR0.le)
+          (add_nonneg (rpow_nonneg (abs_nonneg _) _)
+            (vecEuclideanNorm_nonneg _))
+          (rpow_nonneg (vecEuclideanNorm_nonneg _) _)
+      have hpower := rpow_le_rpow (div_nonneg hincnonneg hR0.le)
         (div_le_div_of_nonneg_right (kineticIncrement_later_le_distance P Q) hR0.le)
         ha.le
       exact hbound.trans ((mul_le_mul_of_nonneg_right
         (mul_le_mul (le_max_left D _) hoscmono hsmallosc hC.le)
-        (Real.rpow_nonneg (div_nonneg hincnonneg hR0.le) _)).trans
+        (rpow_nonneg (div_nonneg hincnonneg hR0.le) _)).trans
         (mul_le_mul_of_nonneg_left hpower (mul_nonneg hC.le hosc)))
     · have hbase := abs_sub_le_oscillationOn habc hbbc (hcenter P hP) (hcenter Q hQK)
       rw [hosccl] at hbase
@@ -127,13 +128,13 @@ theorem kinetic_holder_timeVelocity_relative_of_local
         apply (le_div_iff₀ hR0).mpr
         have hh := le_of_not_gt hnear
         linarith only [hh]
-      have hpower := Real.rpow_le_rpow (by norm_num : (0 : ℝ) ≤ 1 / 4) hratio ha.le
+      have hpower := rpow_le_rpow (by norm_num : (0 : ℝ) ≤ 1 / 4) hratio ha.le
       have hfour : (4 : ℝ) ^ alpha * (1 / 4 : ℝ) ^ alpha = 1 := by
-        rw [← Real.mul_rpow (by norm_num : (0 : ℝ) ≤ 4) (by norm_num)]
+        rw [← mul_rpow (by norm_num : (0 : ℝ) ≤ 4) (by norm_num)]
         norm_num
       have hcoeff : 1 ≤ C * (quasiDistance P Q / R0) ^ alpha := by
         rw [← hfour]
-        exact mul_le_mul (le_max_right D _) hpower (Real.rpow_nonneg (by norm_num) _)
+        exact mul_le_mul (le_max_right D _) hpower (rpow_nonneg (by norm_num) _)
           hC.le
       have hb := mul_le_mul_of_nonneg_right hcoeff hosc
       rw [one_mul] at hb

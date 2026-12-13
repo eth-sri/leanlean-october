@@ -41,7 +41,7 @@ theorem measure_compact_le_of_smooth_le {μ ν : Measure E} [IsFiniteMeasure μ]
     μ C ≤ ν V := by
   obtain ⟨φ, hφ, hφc, hφV, hφr, hφ1⟩ :=
     SectionTwo.exists_smooth_cutoff hC hV hCV
-  have hcont : Continuous φ := hφ.continuous
+  have hcont := hφ.continuous
   have hint : ∀ (m : Measure E) [IsFiniteMeasure m], Integrable φ m := fun m _ =>
     hcont.integrable_of_hasCompactSupport hφc
   have h1 : μ.real C ≤ ∫ x, φ x ∂μ := by
@@ -66,7 +66,7 @@ theorem measure_compact_le_of_smooth_le {μ ν : Measure E} [IsFiniteMeasure μ]
               exact hx (hφV (subset_tsupport φ hne))
             simp [hx, this]
       _ = ν.real V := by rw [integral_indicator_one hV.measurableSet]
-  have h3 : μ.real C ≤ ν.real V := h1.trans ((h φ hφ hφc (hφV.trans hVU) hφr).trans h2)
+  have h3 := h1.trans ((h φ hφ hφc (hφV.trans hVU) hφr).trans h2)
   exact (ENNReal.toReal_le_toReal (measure_ne_top _ _) (measure_ne_top _ _)).mp h3
 
 /-- Open sets inside `U` are dominated, by inner regularity of finite Borel measures. -/
@@ -98,7 +98,7 @@ theorem measure_le_of_smooth_integral_le {μ ν : Measure E} [IsFiniteMeasure μ
     (hopen O).trans ((measure_open_le_of_smooth_le h (hO.inter hU) inter_subset_right).trans
       (measure_mono inter_subset_left))
   refine Measure.le_iff'.mpr fun A => ?_
-  rw [Set.measure_eq_iInf_isOpen A ν]
+  rw [measure_eq_iInf_isOpen A ν]
   refine le_iInf₂ fun O hAO => ?_
   exact le_iInf fun hO => (measure_mono hAO).trans (hopenle O hO)
 

@@ -15,11 +15,14 @@ physical radius, retaining its compact carrier and raw inhomogeneous source.
 noncomputable section
 
 namespace HypoellipticAleksandrov.Parabolic
+open PDE
 
 open Set
 
-private def parabolicAffineHomeomorph
-    {d : ℕ} (t0 : ℝ) (v0 : PDE.Vec d) (s : ℝ) (hs : 0 < s) :
+section
+variable {d : ℕ}
+
+private def parabolicAffineHomeomorph (t0 : ℝ) (v0 : Vec d) (s : ℝ) (hs : 0 < s) :
     TimeVelocity d ≃ₜ TimeVelocity d where
   toEquiv :=
     { toFun := parabolicAffine t0 v0 s
@@ -44,25 +47,19 @@ private def parabolicAffineHomeomorph
   continuous_invFun := by
     fun_prop
 
-private theorem isCompact_parabolicAffine_preimage
-    {d : ℕ} {t0 s : ℝ} {v0 : PDE.Vec d} (hs : 0 < s)
+private theorem isCompact_parabolicAffine_preimage {t0 s : ℝ} {v0 : Vec d} (hs : 0 < s)
     {K : Set (TimeVelocity d)} (hK : IsCompact K) :
     IsCompact (parabolicAffine t0 v0 s ⁻¹' K) := by
-  change IsCompact ((parabolicAffineHomeomorph t0 v0 s hs) ⁻¹' K)
   exact (parabolicAffineHomeomorph t0 v0 s hs).isCompact_preimage.mpr hK
 
-private theorem parabolicAffine_image_preimage_eq
-    {d : ℕ} {t0 s : ℝ} {v0 : PDE.Vec d} (hs : 0 < s)
+private theorem parabolicAffine_image_preimage_eq {t0 s : ℝ} {v0 : Vec d} (hs : 0 < s)
     (K : Set (TimeVelocity d)) :
     parabolicAffine t0 v0 s '' (parabolicAffine t0 v0 s ⁻¹' K) = K := by
-  change (parabolicAffineHomeomorph t0 v0 s hs : TimeVelocity d → TimeVelocity d) ''
-    ((parabolicAffineHomeomorph t0 v0 s hs : TimeVelocity d → TimeVelocity d) ⁻¹' K) = K
-  exact Set.image_preimage_eq _ (parabolicAffineHomeomorph t0 v0 s hs).surjective
+  exact image_preimage_eq _ (parabolicAffineHomeomorph t0 v0 s hs).surjective
 
-private theorem normalized_target_velocity
-    {d : ℕ} {r : ℝ} {v v0 : PDE.Vec d} (hr : 0 < r)
+private theorem normalized_target_velocity {r : ℝ} {v v0 : Vec d} (hr : 0 < r)
     (hv : v ∈ velocityCube v0 (r / 2)) :
-    (2 / r) • (v - v0) ∈ velocityCube (0 : PDE.Vec d) 1 := by
+    (2 / r) • (v - v0) ∈ velocityCube (0 : Vec d) 1 := by
   intro i
   have hvi := hv i
   have hscale : 0 < 2 / r := div_pos (by norm_num) hr
@@ -73,13 +70,14 @@ private theorem normalized_target_velocity
       mul_lt_mul_of_pos_left hvi hscale
     _ = 1 := by field_simp [hr.ne']
 
-private theorem physical_target_from_normalized_velocity
-    {d : ℕ} {r : ℝ} {v v0 : PDE.Vec d} (hr : 0 < r) :
+private theorem physical_target_from_normalized_velocity {r : ℝ} {v v0 : Vec d} (hr : 0 < r) :
     v0 + (r / 2) • ((2 / r) • (v - v0)) = v := by
   ext i
   change v0 i + (r / 2) * ((2 / r) * (v i - v0 i)) = v i
   field_simp [hr.ne']
   ring
+
+end
 
 /-- The normalized source-aware local Harnack estimate at every positive
 physical radius, with the same constants and physical source norm. -/
@@ -88,14 +86,14 @@ theorem exists_source_local_parabolic_harnack
     (Lam : Real) (hlamLam : lam <= Lam) :
     ∃ hBox C : Real, 0 < hBox ∧ hBox <= 1 ∧ 0 < C ∧
       ∀ (K U : Set (TimeVelocity d)) (B : CoefficientField d)
-        (q F : TimeVelocity d -> Real) (t0 : Real) (v0 : PDE.Vec d) (r : Real),
+        (q F : TimeVelocity d -> Real) (t0 : Real) (v0 : Vec d) (r : Real),
         0 < r -> IsCompact K -> K ⊆ U -> IsOpen U ->
         parabolicClosedBox 2 r (t0 - r ^ 2) v0 ⊆ K ->
         IsContinuousCoefficientOn B U -> ContDiffOn Real 2 q U ->
         ContinuousOn F U -> IsNonnegativeOn q K ->
         HasLowerEllipticityOn lam B K -> HasUpperEllipticityOn Lam B K ->
         (∀ x ∈ K, parabolicOperator B q x = F x) ->
-        ∀ v : PDE.Vec d, v ∈ velocityCube v0 (r / 2) ->
+        ∀ v : Vec d, v ∈ velocityCube v0 (r / 2) ->
           hBox * q (t0, v0) <= q (t0 + r ^ 2, v) +
             C * r ^ ((d : Real) / ((d : Real) + 1)) *
               parabolicLpNormOn d F K := by
@@ -103,12 +101,12 @@ theorem exists_source_local_parabolic_harnack
     exists_source_local_parabolic_harnack_nonnegative d hd lam hlam Lam hlamLam
   refine ⟨hBox, C, hhBox0, hhBox1, hC, ?_⟩
   intro K U B q F t0 v0 r hr hK hKU hU hbox hB hq hF hnonneg hlower hupper heq v hv
-  let s : ℝ := r / 2
-  let a : TimeVelocity d → TimeVelocity d := parabolicAffine (t0 - r ^ 2) v0 s
-  let KHat : Set (TimeVelocity d) := a ⁻¹' K
-  let UHat : Set (TimeVelocity d) := a ⁻¹' U
-  let BHat : CoefficientField d := pullbackCoefficient B (t0 - r ^ 2) v0 s
-  let qHat : TimeVelocity d → ℝ := pullbackScalar q (t0 - r ^ 2) v0 s
+  let s := r / 2
+  let a := parabolicAffine (t0 - r ^ 2) v0 s
+  let KHat := a ⁻¹' K
+  let UHat := a ⁻¹' U
+  let BHat := pullbackCoefficient B (t0 - r ^ 2) v0 s
+  let qHat := pullbackScalar q (t0 - r ^ 2) v0 s
   let FHat : TimeVelocity d → ℝ := fun z ↦ s ^ 2 * F (a z)
   have hs : 0 < s := by
     dsimp [s]
@@ -132,17 +130,13 @@ theorem exists_source_local_parabolic_harnack
     simpa [s] using hz'
   have hBHat : IsContinuousCoefficientOn BHat UHat := by
     exact hB.pullback hmapU
-  have hqHat : ContDiffOn ℝ 2 qHat UHat := by
-    exact ContDiffOn.pullbackScalar hq hmapU
+  have hqHat := ContDiffOn.pullbackScalar hq hmapU
   have hFHat : ContinuousOn FHat UHat := by
     exact continuousOn_const.mul
       (hF.comp (contDiff_infty_parabolicAffine (t0 - r ^ 2) v0 s).continuous.continuousOn hmapU)
-  have hnonnegHat : IsNonnegativeOn qHat KHat := by
-    exact hnonneg.pullbackScalar hmapK
-  have hlowerHat : HasLowerEllipticityOn lam BHat KHat := by
-    exact hlower.pullback hmapK
-  have hupperHat : HasUpperEllipticityOn Lam BHat KHat := by
-    exact hupper.pullback hmapK
+  have hnonnegHat := hnonneg.pullbackScalar hmapK
+  have hlowerHat := hlower.pullback hmapK
+  have hupperHat := hupper.pullback hmapK
   have heqHat : ∀ z ∈ KHat, parabolicOperator BHat qHat z = FHat z := by
     intro z hz
     have hzU : z ∈ UHat := by
@@ -152,16 +146,16 @@ theorem exists_source_local_parabolic_harnack
       (contDiffAt_of_contDiffOn_of_isOpen hU hq (hmapU hzU))]
     change s ^ 2 * parabolicOperator B q (a z) = s ^ 2 * F (a z)
     rw [heq (a z) (hmapK hz)]
-  let w : PDE.Vec d := (2 / r) • (v - v0)
-  have hw : w ∈ velocityCube (0 : PDE.Vec d) 1 := by
+  let w := (2 / r) • (v - v0)
+  have hw : w ∈ velocityCube (0 : Vec d) 1 := by
     exact normalized_target_velocity hr hv
   have hphysical : v0 + (r / 2) • w = v := by
     exact physical_target_from_normalized_velocity hr
   have hKHatUHat : KHat ⊆ UHat := by
-    exact Set.preimage_mono hKU
+    exact preimage_mono hKU
   have hnormalizedOut := hnormalized KHat UHat BHat qHat FHat hKHat hKHatUHat hUHat hboxHat
     hBHat hqHat hFHat hnonnegHat hlowerHat hupperHat heqHat w hw
-  have hsource : qHat (4, (0 : PDE.Vec d)) = q (t0, v0) := by
+  have hsource : qHat (4, (0 : Vec d)) = q (t0, v0) := by
     dsimp [qHat, s]
     rw [parabolicAffine_localHarnack_source]
   have hterminal : qHat (8, w) = q (t0 + r ^ 2, v) := by
@@ -173,7 +167,7 @@ theorem exists_source_local_parabolic_harnack
     rw [show parabolicAffine (t0 - r ^ 2) v0 s '' KHat = K by
       dsimp [KHat, a]
       exact parabolicAffine_image_preimage_eq hs K]
-  let p : ℝ := (d : Real) / ((d : Real) + 1)
+  let p := (d : Real) / ((d : Real) + 1)
   have hp : 0 ≤ p := by
     dsimp [p]
     positivity
@@ -188,7 +182,7 @@ theorem exists_source_local_parabolic_harnack
       _ ≤ C * r ^ p * parabolicLpNormOn d F K := by
         gcongr
   calc
-    hBox * q (t0, v0) = hBox * qHat (4, (0 : PDE.Vec d)) := by rw [hsource]
+    hBox * q (t0, v0) = hBox * qHat (4, (0 : Vec d)) := by rw [hsource]
     _ ≤ qHat (8, w) + C * parabolicLpNormOn d FHat KHat := hnormalizedOut
     _ = q (t0 + r ^ 2, v) + C * (s ^ p * parabolicLpNormOn d F K) := by
       rw [hterminal, hnorm]

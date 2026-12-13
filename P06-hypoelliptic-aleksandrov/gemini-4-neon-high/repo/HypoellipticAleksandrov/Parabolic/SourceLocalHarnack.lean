@@ -17,18 +17,22 @@ and forward-propagation interfaces on one compact carrier.
 open Filter MeasureTheory Set
 
 namespace HypoellipticAleksandrov.Parabolic
+open PDE Real
 
 noncomputable section
 
-private theorem parabolicBox_subset_closedBox {d : ℕ} {vartheta r t0 : ℝ}
-    {v0 : PDE.Vec d} :
+section
+variable {d : ℕ}
+
+private theorem parabolicBox_subset_closedBox {vartheta r t0 : ℝ}
+    {v0 : Vec d} :
     parabolicBox vartheta r t0 v0 ⊆ parabolicClosedBox vartheta r t0 v0 := by
   intro z hz
   rcases hz with ⟨⟨hzleft, hzright⟩, hzv⟩
   exact ⟨⟨hzleft.le, hzright.le⟩, fun i ↦ (hzv i).le⟩
 
-private theorem low_density_of_not_high_density {d : ℕ} {R eps t0 beta : ℝ}
-    {v0 : PDE.Vec d} (_hR : 0 < R) (U : Set (TimeVelocity d))
+private theorem low_density_of_not_high_density {R eps t0 beta : ℝ}
+    {v0 : Vec d} (_hR : 0 < R) (U : Set (TimeVelocity d))
     (q : TimeVelocity d → ℝ) (_hU : IsOpen U)
     (hQU : parabolicBox 1 R t0 v0 ⊆ U) (hq : ContDiffOn ℝ 2 q U)
     (hnot : ¬ beta * ((volume : Measure (TimeVelocity d))
@@ -40,10 +44,10 @@ private theorem low_density_of_not_high_density {d : ℕ} {R eps t0 beta : ℝ}
       ((volume : Measure (TimeVelocity d))
         (parabolicBox 1 R t0 v0 ∩ {z | q z ≤ eps})).toReal := by
   let Q := parabolicBox 1 R t0 v0
-  let L : Set (TimeVelocity d) := Q ∩ {z | q z < eps}
-  let H : Set (TimeVelocity d) := Q ∩ {z | eps ≤ q z}
+  let L := Q ∩ {z | q z < eps}
+  let H := Q ∩ {z | eps ≤ q z}
   have hL : MeasurableSet L := by
-    have hcont : ContinuousOn q Q := hq.continuousOn.mono hQU
+    have hcont := hq.continuousOn.mono hQU
     change MeasurableSet (Q ∩ q ⁻¹' Iio eps)
     exact (hcont.isOpen_inter_preimage (isOpen_parabolicBox 1 R t0 v0)
       isOpen_Iio).measurableSet
@@ -51,10 +55,10 @@ private theorem low_density_of_not_high_density {d : ℕ} {R eps t0 beta : ℝ}
     ne_top_of_le_ne_top (isCompact_parabolicClosedBox 1 R t0 v0).measure_ne_top
       (measure_mono parabolicBox_subset_closedBox)
   have hLsubset : L ⊆ Q := fun _ hz ↦ hz.1
-  have hinter : Q ∩ L = L := inter_eq_right.mpr hLsubset
+  have hinter := inter_eq_right.mpr hLsubset
   have hdiff : Q \ L = H := by
     ext z
-    simp only [L, H, Set.mem_diff, Set.mem_inter_iff, Set.mem_setOf_eq]
+    simp only [L, H, mem_diff, mem_inter_iff, mem_setOf_eq]
     constructor
     · rintro ⟨hzQ, hzL⟩
       exact ⟨hzQ, le_of_not_gt fun hlt ↦ hzL ⟨hzQ, hlt⟩⟩
@@ -65,7 +69,7 @@ private theorem low_density_of_not_high_density {d : ℕ} {R eps t0 beta : ℝ}
   have hdecomp : (volume L).toReal + (volume H).toReal = (volume Q).toReal := by
     simpa only [Measure.real, hinter, hdiff] using
       (measureReal_inter_add_diff (μ := volume) (s := Q) hL hQfinite)
-  have hhigh : (volume H).toReal < beta * (volume Q).toReal := lt_of_not_ge hnot
+  have hhigh := lt_of_not_ge hnot
   have hlow : (1 - beta) * (volume Q).toReal < (volume L).toReal := by
     nlinarith
   have hsubset : L ⊆ Q ∩ {z | q z ≤ eps} := by
@@ -76,24 +80,24 @@ private theorem low_density_of_not_high_density {d : ℕ} {R eps t0 beta : ℝ}
     ne_top_of_le_ne_top hQfinite (measure_mono fun _ hz ↦ hz.1)
   exact hlow.le.trans (ENNReal.toReal_mono htargetFinite (measure_mono hsubset))
 
-private theorem parabolicLpNormOn_abs {d : ℕ} (F : TimeVelocity d → ℝ)
+private theorem parabolicLpNormOn_abs (F : TimeVelocity d → ℝ)
     (S : Set (TimeVelocity d)) (hF : AEStronglyMeasurable F (volume.restrict S)) :
     parabolicLpNormOn d (fun z ↦ |F z|) S = parabolicLpNormOn d F S := by
   unfold parabolicLpNormOn parabolicELpNormOn
   apply congrArg ENNReal.toReal
   have habs : AEStronglyMeasurable (fun z ↦ |F z|) (volume.restrict S) := by
-    simpa only [Real.norm_eq_abs] using hF.norm
+    simpa using hF.norm
   apply eLpNorm_congr_enorm_ae habs hF
   filter_upwards [] with z
-  exact Real.enorm_abs (F z)
+  exact enorm_abs (F z)
 
-private theorem parabolicLpNormOn_mono_of_continuousOn {d : ℕ}
+private theorem parabolicLpNormOn_mono_of_continuousOn
     {F : TimeVelocity d → ℝ} {U S T K : Set (TimeVelocity d)}
     (hF : ContinuousOn F U) (hKU : K ⊆ U) (hKcompact : IsCompact K)
     (hTK : T ⊆ K) (hST : S ⊆ T) :
     parabolicLpNormOn d F S ≤ parabolicLpNormOn d F T := by
-  have hFK : ContinuousOn F K := hF.mono hKU
-  have hKmeas : MeasurableSet K := hKcompact.measurableSet
+  have hFK := hF.mono hKU
+  have hKmeas := hKcompact.measurableSet
   letI : IsFiniteMeasure (volume.restrict K) :=
     ⟨by
       rw [Measure.restrict_apply_univ]
@@ -103,9 +107,9 @@ private theorem parabolicLpNormOn_mono_of_continuousOn {d : ℕ}
     refine MemLp.of_bound (hFK.aestronglyMeasurable hKmeas) M ?_
     filter_upwards [ae_restrict_mem hKmeas] with z hz
     exact hM z hz
-  have hTmem : MemLp F (parabolicExponent d) (volume.restrict T) :=
+  have hTmem :=
     hKmem.mono_measure (Measure.restrict_mono_set volume hTK)
-  have hSmem : MemLp F (parabolicExponent d) (volume.restrict S) :=
+  have hSmem :=
     hTmem.mono_measure (Measure.restrict_mono_set volume hST)
   have hTtop : parabolicELpNormOn d F T ≠ ⊤ := by
     simpa only [parabolicELpNormOn] using hTmem.eLpNorm_ne_top
@@ -115,7 +119,7 @@ private theorem parabolicLpNormOn_mono_of_continuousOn {d : ℕ}
   exact (ENNReal.toReal_le_toReal hStop hTtop).mpr
     (eLpNorm_mono_measure F (Measure.restrict_mono_set volume hST))
 
-private theorem supersolution_of_equation_abs {d : ℕ} {B : CoefficientField d}
+private theorem supersolution_of_equation_abs {B : CoefficientField d}
     {F q : TimeVelocity d → ℝ} {V : Set (TimeVelocity d)}
     (heq : ∀ z ∈ V, parabolicOperator B q z = F z) :
     IsParabolicSupersolutionOn B (fun z ↦ -|F z|) q V := by
@@ -123,12 +127,14 @@ private theorem supersolution_of_equation_abs {d : ℕ} {B : CoefficientField d}
   rw [heq z hz]
   exact neg_abs_le (F z)
 
-private theorem equation_add_const {d : ℕ} {B : CoefficientField d}
+private theorem equation_add_const {B : CoefficientField d}
     {F q : TimeVelocity d → ℝ} {V : Set (TimeVelocity d)} {e : ℝ}
     (heq : ∀ z ∈ V, parabolicOperator B q z = F z) :
     ∀ z ∈ V, parabolicOperator B (fun y ↦ q y + e) z = F z := by
   intro z hz
   rw [parabolicOperator_add_const, heq z hz]
+
+end
 
 /-- A source-aware positive local parabolic Harnack estimate on one compact carrier. -/
 theorem exists_source_local_parabolic_harnack_positive
@@ -143,10 +149,10 @@ theorem exists_source_local_parabolic_harnack_positive
         ContinuousOn F U → IsNonnegativeOn q K →
         HasLowerEllipticityOn lam B K → HasUpperEllipticityOn Lam B K →
         (∀ x ∈ K, parabolicOperator B q x = F x) →
-        0 < q (4, (0 : PDE.Vec d)) →
-        ∀ (j : Nat) (v : PDE.Vec d),
-          v ∈ velocityCube (0 : PDE.Vec d) 1 →
-          hBox * q (4, (0 : PDE.Vec d)) ≤
+        0 < q (4, (0 : Vec d)) →
+        ∀ (j : Nat) (v : Vec d),
+          v ∈ velocityCube (0 : Vec d) 1 →
+          hBox * q (4, (0 : Vec d)) ≤
             q (localHarnackTerminalApprox j, v) +
               C * parabolicLpNormOn d F K := by
   have hd' : 0 < d := by omega
@@ -158,7 +164,7 @@ theorem exists_source_local_parabolic_harnack_positive
   have hpow1 : 1 ≤ (2 : ℝ) ^ m := one_le_pow₀ (by norm_num)
   have hden0 : 0 < 4 * (2 : ℝ) ^ m := mul_pos (by norm_num) hpow0
   have hden1 : 1 < 4 * (2 : ℝ) ^ m := by nlinarith
-  have hfrac_lt_one : 1 / (4 * (2 : ℝ) ^ m) < 1 :=
+  have hfrac_lt_one :=
     (div_lt_one₀ hden0).mpr hden1
   have hgStar0 : 0 < gStar := by
     dsimp [gStar]
@@ -175,31 +181,31 @@ theorem exists_source_local_parabolic_harnack_positive
     exists_sourceDensityToPoint_near_one d hd' lam hlam Lam hlamLam
       gStar hgStar0 hgStar1
   let beta : ℝ := 1 - rho
-  have hbeta0 : 0 < beta := sub_pos.mpr hrho1
-  have hbeta1 : beta < 1 := sub_lt_self 1 hrho0
+  have hbeta0 := sub_pos.mpr hrho1
+  have hbeta1 := sub_lt_self 1 hrho0
   have honeSubBeta : 1 - beta = rho := by
     dsimp [beta]
     ring
-  let kappaLG : ℝ := CStar / (1 - gStar)
-  have hkappaLG0 : 0 < kappaLG := div_pos hCStar (sub_pos.mpr hgStar1)
-  let aPeak : ℝ := (2 : ℝ) ^ m + 1 / 2
+  let kappaLG := CStar / (1 - gStar)
+  have hkappaLG0 := div_pos hCStar (sub_pos.mpr hgStar1)
+  let aPeak := (2 : ℝ) ^ m + 1 / 2
   have haPeak : 0 < aPeak := by positivity
   let H : ℝ := 1 + 2 * kappaLG / aPeak
   have hH : 0 < H := by positivity
   obtain ⟨gBeta, Cbeta, hgBeta0, _hgBeta1, hCbeta, hdtpBeta⟩ :=
     exists_sourceDensityToPoint_positive d hd' lam hlam Lam hlamLam beta hbeta0 hbeta1
-  let p : ℝ := (d : ℝ) / ((d : ℝ) + 1)
+  let p := (d : ℝ) / ((d : ℝ) + 1)
   have hp : 0 ≤ p := by
     dsimp [p]
     positivity
-  let c : ℝ := delta * (1 / 8 : ℝ) ^ m * (gBeta / 2)
-  let hBox : ℝ := min 1 c
+  let c := delta * (1 / 8 : ℝ) ^ m * (gBeta / 2)
+  let hBox := min 1 c
   have hc : 0 < c := by
     dsimp [c]
     positivity
   have hhBox0 : 0 < hBox := lt_min (by norm_num) hc
   have hhBox1 : hBox ≤ 1 := min_le_left _ _
-  let C : ℝ := H + Cbeta + CP * (2 : ℝ) ^ p
+  let C := H + Cbeta + CP * (2 : ℝ) ^ p
   have hC : 0 < C := by
     dsimp [C]
     positivity
@@ -210,43 +216,41 @@ theorem exists_source_local_parabolic_harnack_positive
   let G : TimeVelocity d → ℝ := fun z ↦ |F z|
   have hA : 0 ≤ A := ENNReal.toReal_nonneg
   have hG : ContinuousOn G U := hF.abs
-  have hworkOpen : IsOpen (parabolicBox 2 2 (0 : ℝ) (0 : PDE.Vec d)) :=
+  have hworkOpen : IsOpen (parabolicBox 2 2 (0 : ℝ) (0 : Vec d)) :=
     isOpen_parabolicBox 2 2 0 0
-  have hworkOpenK : parabolicBox 2 2 (0 : ℝ) (0 : PDE.Vec d) ⊆ K :=
+  have hworkOpenK : parabolicBox 2 2 (0 : ℝ) (0 : Vec d) ⊆ K :=
     parabolicBox_subset_closedBox.trans hworkClosed
-  have hsourceMem : (4, (0 : PDE.Vec d)) ∈ parabolicBox 2 2 (0 : ℝ) (0 : PDE.Vec d) := by
+  have hsourceMem : (4, (0 : Vec d)) ∈ parabolicBox 2 2 (0 : ℝ) (0 : Vec d) := by
     rw [mem_parabolicBox_iff]
     norm_num
-  have hcontPeak : ContinuousOn q (backwardParabolicClosedBox 1 4 (0 : PDE.Vec d)) :=
+  have hcontPeak :=
     hq.continuousOn.mono
       (backwardParabolicClosedBox_one_four_subset_normalizedOpenBox.trans hworkOpenK |>.trans hKU)
   obtain ⟨t1, v1, r0, hpeakPoint, hr0eq, _hpeakMax, hr0lt, hweight, hu1,
     hpeakNested⟩ := exists_weighted_backward_peak m hm q hcontPeak hsourcePos
-  let s : ℝ := (1 - r0) / 2
-  let u1 : ℝ := q (t1, v1)
-  let M : ℝ := (2 : ℝ) ^ m * u1
-  let tBase : ℝ := t1 - s ^ 2
+  let s := (1 - r0) / 2
+  let u1 := q (t1, v1)
+  let M := (2 : ℝ) ^ m * u1
+  let tBase := t1 - s ^ 2
   have hr0nonneg : 0 ≤ r0 := by
     rw [hr0eq, backwardParabolicRadius]
     exact le_max_of_le_left (by
       rw [show velocitySupNorm (v1 - 0) = ‖v1‖ by
         simp only [velocitySupNorm_eq_norm, sub_zero]]
       exact norm_nonneg _)
-  have hs : 0 < s := by
-    dsimp [s]
-    exact selected_backward_radius_pos hr0lt
+  have hs : 0 < s := by positivity
   have hsOne : s ≤ 1 := by
     dsimp [s]
     linarith
-  have hspow : s ^ p ≤ 1 := Real.rpow_le_one hs.le hsOne hp
+  have hspow := rpow_le_one hs.le hsOne hp
   have hu1' : 0 < u1 := by simpa only [u1] using hu1
   have hbasePow : (1 - r0) ^ m ≤ 1 := by
     apply pow_le_one₀
     · linarith
     · linarith
-  have hweightToU1 : q (4, (0 : PDE.Vec d)) ≤ u1 := by
+  have hweightToU1 : q (4, (0 : Vec d)) ≤ u1 := by
     calc
-      q (4, (0 : PDE.Vec d)) ≤ (1 - r0) ^ m * u1 := hweight
+      q (4, (0 : Vec d)) ≤ (1 - r0) ^ m * u1 := hweight
       _ ≤ 1 * u1 := mul_le_mul_of_nonneg_right hbasePow hu1'.le
       _ = u1 := one_mul _
   have hclosedSmall : parabolicClosedBox 1 s tBase v1 ⊆ K := by
@@ -254,10 +258,10 @@ theorem exists_source_local_parabolic_harnack_positive
     apply hworkOpenK
     rw [← backwardParabolicClosedBox_eq_parabolicClosedBox s t1 v1] at hz
     exact selected_backwardParabolicClosedBox_subset_normalizedOpenBox hpeakPoint hr0eq hr0lt hz
-  have hopenSmall : parabolicBox 1 s tBase v1 ⊆ K :=
+  have hopenSmall :=
     parabolicBox_subset_closedBox.trans hclosedSmall
-  have hclosedSmallU : parabolicClosedBox 1 s tBase v1 ⊆ U := hclosedSmall.trans hKU
-  have hopenSmallU : parabolicBox 1 s tBase v1 ⊆ U := hopenSmall.trans hKU
+  have hclosedSmallU := hclosedSmall.trans hKU
+  have hopenSmallU := hopenSmall.trans hKU
   have hM : ∀ z ∈ parabolicClosedBox 1 s tBase v1, q z ≤ M := by
     intro z hz
     change q z ≤ (2 : ℝ) ^ m * q (t1, v1)
@@ -274,23 +278,23 @@ theorem exists_source_local_parabolic_harnack_positive
         parabolicLpNormOn_mono_of_continuousOn hG hKU hKcompact Subset.rfl hopenSmall
       _ = A := parabolicLpNormOn_abs F K
           ((hF.mono hKU).aestronglyMeasurable hKcompact.measurableSet)
-  suffices hhighCase : H * A < q (4, (0 : PDE.Vec d)) →
-      hBox * q (4, (0 : PDE.Vec d)) ≤
+  suffices hhighCase : H * A < q (4, (0 : Vec d)) →
+      hBox * q (4, (0 : Vec d)) ≤
         q (localHarnackTerminalApprox j, v) + C * parabolicLpNormOn d F K by
-    by_cases hhigh : H * A < q (4, (0 : PDE.Vec d))
+    by_cases hhigh : H * A < q (4, (0 : Vec d))
     · exact hhighCase hhigh
     · have htargetK : (localHarnackTerminalApprox j, v) ∈ K :=
         hworkOpenK (localHarnackTerminalApprox_mem_normalizedOpenBox j hv)
-      have htargetNonneg : 0 ≤ q (localHarnackTerminalApprox j, v) := hqnonneg _ htargetK
-      have hsourceBound : q (4, (0 : PDE.Vec d)) ≤ H * A := le_of_not_gt hhigh
+      have htargetNonneg := hqnonneg _ htargetK
+      have hsourceBound := le_of_not_gt hhigh
       have hHC : H ≤ C := by
         have hCPpow : 0 ≤ CP * (2 : ℝ) ^ p :=
-          mul_nonneg hCP.le (Real.rpow_nonneg (by norm_num) _)
+          mul_nonneg hCP.le (rpow_nonneg (by norm_num) _)
         dsimp [C]
         exact (le_add_of_nonneg_right hCbeta).trans (le_add_of_nonneg_right hCPpow)
-      have hCA : H * A ≤ C * A := mul_le_mul_of_nonneg_right hHC hA
+      have hCA := mul_le_mul_of_nonneg_right hHC hA
       calc
-        hBox * q (4, (0 : PDE.Vec d)) ≤ hBox * (H * A) :=
+        hBox * q (4, (0 : Vec d)) ≤ hBox * (H * A) :=
           mul_le_mul_of_nonneg_left hsourceBound hhBox0.le
         _ ≤ H * A := by nlinarith [hH, hA]
         _ ≤ C * A := hCA
@@ -354,7 +358,7 @@ theorem exists_source_local_parabolic_harnack_positive
           linarith only [haPeak, hkappaLG0]
         simpa only [mul_assoc] using mul_lt_mul_of_pos_right hAHlt hApos
       have hcontra : aPeak * H * A < aPeak * u1 := by
-        have hsource : H * A < u1 := hhigh.trans_le hweightToU1
+        have hsource := hhigh.trans_le hweightToU1
         simpa only [mul_assoc] using mul_lt_mul_of_pos_left hsource haPeak
       exact (not_lt_of_ge hmain) (hstrict.trans hcontra)
   have hseed := hdtpBeta.scaled hs (by linarith : 0 < u1 / 2)
@@ -362,8 +366,8 @@ theorem exists_source_local_parabolic_harnack_positive
     (hqnonneg.mono hopenSmall) (fun z _ ↦ abs_nonneg (F z))
     (hlowerK.mono hopenSmall) (hupperK.mono hopenSmall)
     (supersolution_of_equation_abs fun z hz ↦ heqK z (hopenSmall hz)) hhighDensity
-  let ell : ℝ := (u1 / 2) * gBeta
-  let eD : ℝ := Cbeta * A
+  let ell := (u1 / 2) * gBeta
+  let eD := Cbeta * A
   have hell : 0 < ell := by
     dsimp [ell]
     positivity
@@ -394,19 +398,19 @@ theorem exists_source_local_parabolic_harnack_positive
     exact hpoint.trans (by simpa only [add_comm] using add_le_add_left hterm' (q (t1, w)))
   obtain ⟨htauLower, htauUpper, hwidth, hbase, htarget, hcorridor⟩ :=
     selected_localHarnack_corridor hpeakPoint hr0eq hr0lt hv
-  let tau : ℝ := selectedLocalHarnackForwardTime t1 j
-  let lower : PDE.Vec d := localHarnackCorridorLower v1 v
-  let upper : PDE.Vec d := localHarnackCorridorUpper v1 v
+  let tau := selectedLocalHarnackForwardTime t1 j
+  let lower := localHarnackCorridorLower v1 v
+  let upper : Vec d := localHarnackCorridorUpper v1 v
   let UHat : Set (TimeVelocity d) := localHarnackCorridorNeighborhood t1
-  let BHat : CoefficientField d := pullbackCoefficient B t1 (0 : PDE.Vec d) 1
-  let qHat : TimeVelocity d → ℝ := pullbackScalar (fun z ↦ q z + eD) t1 (0 : PDE.Vec d) 1
-  let GHat : TimeVelocity d → ℝ := pullbackScalar G t1 (0 : PDE.Vec d) 1
+  let BHat := pullbackCoefficient B t1 (0 : Vec d) 1
+  let qHat := pullbackScalar (fun z ↦ q z + eD) t1 (0 : Vec d) 1
+  let GHat := pullbackScalar G t1 (0 : Vec d) 1
   have hUHat : IsOpen UHat := by
     dsimp [UHat, localHarnackCorridorNeighborhood]
     exact hworkOpen.preimage (contDiff_parabolicAffine t1 0 1).continuous
-  have hmapHat : MapsTo (parabolicAffine t1 (0 : PDE.Vec d) 1) UHat
+  have hmapHat : MapsTo (parabolicAffine t1 (0 : Vec d) 1) UHat
       (parabolicBox 2 2 0 0) := fun _ hz ↦ hz
-  have hmapHatU : MapsTo (parabolicAffine t1 (0 : PDE.Vec d) 1) UHat U :=
+  have hmapHatU : MapsTo (parabolicAffine t1 (0 : Vec d) 1) UHat U :=
     fun z hz ↦ hKU (hworkOpenK (hmapHat hz))
   have hcorridor' : parabolicClosedRectangle tau lower upper ⊆ UHat := by
     simpa only [tau, lower, upper] using hcorridor
@@ -415,10 +419,10 @@ theorem exists_source_local_parabolic_harnack_positive
     apply hcorridor'
     rcases hz with ⟨ht, hw⟩
     exact ⟨⟨ht.1.le, ht.2.le⟩, fun i ↦ ⟨(hw i).1.le, (hw i).2.le⟩⟩
-  have hrectWork : MapsTo (parabolicAffine t1 (0 : PDE.Vec d) 1)
+  have hrectWork : MapsTo (parabolicAffine t1 (0 : Vec d) 1)
       (parabolicRectangle tau lower upper) (parabolicBox 2 2 0 0) :=
     fun _ hz ↦ hmapHat (hrect hz)
-  have hrectK : MapsTo (parabolicAffine t1 (0 : PDE.Vec d) 1)
+  have hrectK : MapsTo (parabolicAffine t1 (0 : Vec d) 1)
       (parabolicRectangle tau lower upper) K := fun _ hz ↦ hworkOpenK (hrectWork hz)
   have hBHat : IsContinuousCoefficientOn BHat UHat := hB.pullback hmapHatU
   have hqHat : ContDiffOn ℝ 2 qHat UHat := by
@@ -491,7 +495,7 @@ theorem exists_source_local_parabolic_harnack_positive
         localHarnackTerminalApprox j := selectedLocalHarnackForwardTime_eq j
     simpa using congrArg (fun t ↦ q (t, v) + eD) htime
   rw [htargetEval] at hpropOut
-  have himageK : parabolicAffine t1 (0 : PDE.Vec d) 1 ''
+  have himageK : parabolicAffine t1 (0 : Vec d) 1 ''
       parabolicRectangle tau lower upper ⊆ K := by
     rintro z ⟨w, hw, rfl⟩
     exact hrectK hw
@@ -499,19 +503,19 @@ theorem exists_source_local_parabolic_harnack_positive
     calc
       parabolicLpNormOn d GHat (parabolicRectangle tau lower upper) =
           (1 : ℝ) ^ p * parabolicLpNormOn d G
-            (parabolicAffine t1 (0 : PDE.Vec d) 1 '' parabolicRectangle tau lower upper) := by
+            (parabolicAffine t1 (0 : Vec d) 1 '' parabolicRectangle tau lower upper) := by
         simpa [GHat, pullbackScalar, Function.comp_def] using
-          (parabolicLpNormOn_pullback t1 (0 : PDE.Vec d) (by norm_num : (0 : ℝ) < 1)
+          (parabolicLpNormOn_pullback t1 (0 : Vec d) (by norm_num : (0 : ℝ) < 1)
             G (parabolicRectangle tau lower upper))
       _ = parabolicLpNormOn d G
-            (parabolicAffine t1 (0 : PDE.Vec d) 1 '' parabolicRectangle tau lower upper) := by simp
+            (parabolicAffine t1 (0 : Vec d) 1 '' parabolicRectangle tau lower upper) := by simp
       _ ≤ parabolicLpNormOn d G K :=
         parabolicLpNormOn_mono_of_continuousOn hG hKU hKcompact Subset.rfl himageK
       _ = A := parabolicLpNormOn_abs F K
           ((hF.mono hKU).aestronglyMeasurable hKcompact.measurableSet)
-  have hweight' : q (4, (0 : PDE.Vec d)) ≤ (1 - r0) ^ m * u1 := by
+  have hweight' : q (4, (0 : Vec d)) ≤ (1 - r0) ^ m * u1 := by
     simpa only [u1] using hweight
-  have hfactor : hBox * q (4, (0 : PDE.Vec d)) ≤
+  have hfactor : hBox * q (4, (0 : Vec d)) ≤
       delta * ((1 - r0) / 8) ^ m * ell := by
     have hh : hBox ≤ c := min_le_right _ _
     have hscale : ((1 - r0) / 8) * 8 = 1 - r0 := by ring
@@ -522,7 +526,7 @@ theorem exists_source_local_parabolic_harnack_positive
       rw [← mul_pow]
       norm_num
     calc
-      hBox * q (4, (0 : PDE.Vec d)) ≤ hBox * ((1 - r0) ^ m * u1) :=
+      hBox * q (4, (0 : Vec d)) ≤ hBox * ((1 - r0) ^ m * u1) :=
         mul_le_mul_of_nonneg_left hweight' hhBox0.le
       _ ≤ c * ((1 - r0) ^ m * u1) :=
         mul_le_mul_of_nonneg_right hh (mul_nonneg (pow_nonneg (by linarith) _) hu1'.le)
@@ -553,7 +557,7 @@ theorem exists_source_local_parabolic_harnack_positive
           dsimp [eD]
           ring
   calc
-    hBox * q (4, (0 : PDE.Vec d)) ≤ delta * ((1 - r0) / 8) ^ m * ell := hfactor
+    hBox * q (4, (0 : Vec d)) ≤ delta * ((1 - r0) / 8) ^ m * ell := hfactor
     _ ≤ q (localHarnackTerminalApprox j, v) + (Cbeta + CP * (2 : ℝ) ^ p) * A := hpropBound
     _ ≤ q (localHarnackTerminalApprox j, v) + C * A := by
       have hsmallC : Cbeta + CP * (2 : ℝ) ^ p ≤ C := by

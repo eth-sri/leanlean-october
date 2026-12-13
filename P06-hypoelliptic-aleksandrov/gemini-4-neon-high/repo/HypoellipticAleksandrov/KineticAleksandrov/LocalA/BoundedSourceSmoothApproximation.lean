@@ -1,22 +1,44 @@
 module
 
-public import HypoellipticAleksandrov.KineticAleksandrov.LocalA.BoundedSourceCutoffSequence
+public import HypoellipticAleksandrov.KineticAleksandrov.SectionTwo.UniquenessMeasure
+public import Mathlib.Topology.Compactness.SigmaCompact
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.Analysis.Normed.Lp.SmoothApprox
 import Mathlib.Geometry.Manifold.SmoothApprox
 import Mathlib.Analysis.SpecificLimits.Basic
 
-/-! # Bounded smooth source approximation for actual finite measures
-
-The approximation works for singular finite Borel measures as well as volume. A continuous
-clamp preserves the source bound; smooth approximation and compact cutoffs preserve positivity.
--/
-
 @[expose] public section
 noncomputable section
 namespace HypoellipticAleksandrov.KineticAleksandrov.SectionTwo
-open Set Filter MeasureTheory Function
+open Real
+open MeasureTheory Function
+open Filter Set
 open scoped Topology
+
+/-- Every open finite-dimensional domain has bounded smooth cutoffs eventually equal to one
+at each of its points. Their closed supports stay inside the literal domain. -/
+theorem exists_boundedSourceCutoffSequence
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    (U : Set E) (hU : IsOpen U) :
+    ∃ χ : ℕ → E → ℝ,
+      (∀ n, ContDiff ℝ (⊤ : ℕ∞) (χ n) ∧ HasCompactSupport (χ n) ∧ tsupport (χ n) ⊆ U) ∧
+      (∀ n x, 0 ≤ χ n x ∧ χ n x ≤ 1) ∧
+      ∀ x ∈ U, ∀ᶠ n in atTop, χ n x = 1 := by
+  classical
+  let : LocallyCompactSpace U := hU.locallyCompactSpace
+  let C (n : ℕ) := Subtype.val '' compactCovering U n
+  have hC (n : ℕ) :=
+    (isCompact_compactCovering U n).image continuous_subtype_val
+  have hCU (n : ℕ) : C n ⊆ U := by
+    rintro x ⟨y, _, rfl⟩
+    exact y.2
+  have hex (n : ℕ) := exists_smooth_cutoff (hC n) hU (hCU n)
+  choose χ hs hc hsub hb he using hex
+  refine ⟨χ, fun n => ⟨hs n, hc n, hsub n⟩, hb, ?_⟩
+  intro x hx
+  obtain ⟨n, hn⟩ := exists_mem_compactCovering (⟨x, hx⟩ : U)
+  filter_upwards [eventually_ge_atTop n] with m hm
+  exact he m x ⟨⟨x, hx⟩, compactCovering_subset U hm hn, rfl⟩
 
 /-- Nonnegative bounded Borel data have uniformly bounded positive smooth approximants
 supported in an open domain, converging almost everywhere for the supplied finite measure. -/
@@ -46,7 +68,7 @@ theorem exists_boundedSourceSmoothApproximation
     refine ⟨hF.aestronglyMeasurable, ?_⟩
     apply HasFiniteIntegral.of_bounded (C := M)
     exact Eventually.of_forall fun x => by
-      rw [Real.norm_eq_abs, abs_of_nonneg (hFb x).1]
+      rw [norm_eq_abs, abs_of_nonneg (hFb x).1]
       exact (hFb x).2
   have hex (n : ℕ) := hmem.exist_eLpNorm_sub_le (by norm_num) le_rfl (hεp n)
   choose g hgc hgs hge using hex
@@ -59,7 +81,7 @@ theorem exists_boundedSourceSmoothApproximation
     exact hge n
   obtain ⟨σ, hσ, hae⟩ := (tendstoInMeasure_of_tendsto_eLpNorm (by norm_num) hnorm
     ).exists_seq_tendsto_ae
-  let G (n : ℕ) (x : E) : ℝ := max 0 (min M (g (σ n) x))
+  let G (n : ℕ) (x : E) := max 0 (min M (g (σ n) x))
   have hGc (n : ℕ) : Continuous (G n) :=
     continuous_const.max (continuous_const.min (hgs (σ n)).continuous)
   have hGb (n : ℕ) (x : E) : 0 ≤ G n x ∧ G n x ≤ M := by
@@ -70,12 +92,12 @@ theorem exists_boundedSourceSmoothApproximation
     simp only [Function.mem_support, not_not] at hx ⊢
     change max 0 (min M (g (σ n) x)) = 0
     rw [hx, min_eq_right hM, max_self]
-  have hGcompact (n : ℕ) : HasCompactSupport (G n) :=
+  have hGcompact (n : ℕ) :=
     (hgc (σ n)).mono (hGsup n)
   have hsmooth (n : ℕ) := (hGc n).exists_contDiff_approx (⊤ : ℕ∞)
     (ε := fun _ => ε n) continuous_const (fun _ => hεp n)
   choose q hqs hqe hqsub using hsmooth
-  have hqcompact (n : ℕ) : HasCompactSupport (q n) := (hGcompact n).mono (hqsub n)
+  have hqcompact (n : ℕ) := (hGcompact n).mono (hqsub n)
   have hχex (n : ℕ) := exists_smooth_cutoff (hGcompact n) isOpen_univ
     (subset_univ (tsupport (G n)))
   choose χ hχs hχc hχsub hχb hχone using hχex
@@ -87,7 +109,7 @@ theorem exists_boundedSourceSmoothApproximation
       (hρs n).2.1.mul_right, tsupport_mul_subset_left.trans (hρs n).2.2⟩
   · intro n x
     have hdist : |q n x - G n x| < ε n := by
-      simpa only [Real.dist_eq] using hqe n x
+      simpa only [dist_eq] using hqe n x
     have hpos : 0 ≤ q n x + ε n * χ n x := by
       by_cases hx : x ∈ tsupport (G n)
       · rw [hχone n x hx, mul_one]
@@ -113,7 +135,7 @@ theorem exists_boundedSourceSmoothApproximation
         simpa only [G, min_eq_right (hFb x).2, max_eq_right (hFb x).1] using hh
       have herror : Tendsto (fun n => q n x - G n x) atTop (𝓝 0) := by
         apply squeeze_zero_norm (fun n => ?_) hε0
-        simpa only [Real.norm_eq_abs, Real.dist_eq] using (hqe n x).le
+        simpa only [norm_eq_abs, dist_eq] using (hqe n x).le
       have hqlim : Tendsto (fun n => q n x) atTop (𝓝 (F x)) := by
         have hh := herror.add hGlim
         simpa only [zero_add, sub_add_cancel] using hh

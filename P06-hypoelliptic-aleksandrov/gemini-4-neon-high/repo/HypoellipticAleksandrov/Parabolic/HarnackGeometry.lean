@@ -10,7 +10,7 @@ public import Mathlib.Topology.Order.DenselyOrdered
 # Coordinate geometry for the parabolic Harnack argument
 
 The Krylov--Safonov boxes in this file use coordinate cubes.  In particular,
-they are not the metric balls inherited by `PDE.Vec d`.
+they are not the metric balls inherited by `Vec d`.
 -/
 
 @[expose] public section
@@ -19,55 +19,64 @@ open MeasureTheory Set
 open scoped ENNReal
 
 namespace HypoellipticAleksandrov.Parabolic
+open PDE
+
+variable {d : ℕ}
 
 noncomputable section
 
+section
+variable (v₀ : Vec d) (r : ℝ)
+include v₀ r
+
 /-- The open coordinate cube of radius `r` about `v₀`. -/
-def velocityCube {d : ℕ} (v₀ : PDE.Vec d) (r : ℝ) : Set (PDE.Vec d) :=
+def velocityCube : Set (Vec d) :=
   {v | ∀ i : Fin d, |v i - v₀ i| < r}
 
 /-- The closed coordinate cube of radius `r` about `v₀`. -/
-def velocityClosedCube {d : ℕ} (v₀ : PDE.Vec d) (r : ℝ) : Set (PDE.Vec d) :=
+def velocityClosedCube : Set (Vec d) :=
   {v | ∀ i : Fin d, |v i - v₀ i| ≤ r}
 
+end
+
+section
+variable (vartheta r t₀ : ℝ) (v₀ : Vec d)
+include vartheta r t₀ v₀
+
 /-- The forward parabolic coordinate box of height `vartheta * r^2`. -/
-def parabolicBox {d : ℕ} (vartheta r t₀ : ℝ) (v₀ : PDE.Vec d) :
+def parabolicBox :
     Set (TimeVelocity d) :=
   Ioo t₀ (t₀ + vartheta * r ^ 2) ×ˢ velocityCube v₀ r
 
 /-- The compact closed counterpart of `parabolicBox`. -/
-def parabolicClosedBox {d : ℕ} (vartheta r t₀ : ℝ) (v₀ : PDE.Vec d) :
+def parabolicClosedBox :
     Set (TimeVelocity d) :=
   Icc t₀ (t₀ + vartheta * r ^ 2) ×ˢ velocityClosedCube v₀ r
 
-/-- The backward unit-height coordinate box ending at `terminalTime`. -/
-def backwardParabolicBox {d : ℕ} (r terminalTime : ℝ) (v₀ : PDE.Vec d) :
-    Set (TimeVelocity d) :=
-  Ioo (terminalTime - r ^ 2) terminalTime ×ˢ velocityCube v₀ r
-
-/-- The normalized round work domain for the public Harnack theorem. -/
-def harnackWorkDomain {d : ℕ} : Set (TimeVelocity d) :=
-  Ioo (1 / 2 : ℝ) (9 / 2 : ℝ) ×ˢ PDE.euclideanBall (0 : PDE.Vec d) 2
-
-/-- The time-four round target slice in normalized Harnack coordinates. -/
-def harnackTargetSlice {d : ℕ} : Set (TimeVelocity d) :=
-  ({4} : Set ℝ) ×ˢ PDE.euclideanBall (0 : PDE.Vec d) 1
+end
 
 /-- The affine map implementing parabolic translation and scaling. -/
-def parabolicAffine {d : ℕ} (t₀ : ℝ) (v₀ : PDE.Vec d) (r : ℝ) :
+def parabolicAffine (t₀ : ℝ) (v₀ : Vec d) (r : ℝ) :
     TimeVelocity d → TimeVelocity d :=
   fun z => (t₀ + r ^ 2 * z.1, v₀ + r • z.2)
 
-@[simp] theorem mem_velocityCube_iff {d : ℕ} {v v₀ : PDE.Vec d} {r : ℝ} :
+section
+variable {v v₀ : Vec d} {r : ℝ}
+
+@[simp] theorem mem_velocityCube_iff :
     v ∈ velocityCube v₀ r ↔ ∀ i : Fin d, |v i - v₀ i| < r :=
   Iff.rfl
 
-@[simp] theorem mem_velocityClosedCube_iff {d : ℕ} {v v₀ : PDE.Vec d} {r : ℝ} :
+@[simp] theorem mem_velocityClosedCube_iff :
     v ∈ velocityClosedCube v₀ r ↔ ∀ i : Fin d, |v i - v₀ i| ≤ r :=
   Iff.rfl
 
-@[simp] theorem mem_parabolicBox_iff {d : ℕ} {vartheta r t₀ t : ℝ}
-    {v₀ v : PDE.Vec d} :
+end
+
+section
+variable {vartheta r t₀ t : ℝ} {v₀ v : Vec d}
+
+@[simp] theorem mem_parabolicBox_iff :
     (t, v) ∈ parabolicBox vartheta r t₀ v₀ ↔
       t₀ < t ∧ t < t₀ + vartheta * r ^ 2 ∧ v ∈ velocityCube v₀ r := by
   constructor
@@ -76,8 +85,7 @@ def parabolicAffine {d : ℕ} (t₀ : ℝ) (v₀ : PDE.Vec d) (r : ℝ) :
   · rintro ⟨ht₀, ht, hv⟩
     exact ⟨⟨ht₀, ht⟩, hv⟩
 
-@[simp] theorem mem_parabolicClosedBox_iff {d : ℕ} {vartheta r t₀ t : ℝ}
-    {v₀ v : PDE.Vec d} :
+@[simp] theorem mem_parabolicClosedBox_iff :
     (t, v) ∈ parabolicClosedBox vartheta r t₀ v₀ ↔
       t₀ ≤ t ∧ t ≤ t₀ + vartheta * r ^ 2 ∧ v ∈ velocityClosedCube v₀ r := by
   constructor
@@ -86,34 +94,15 @@ def parabolicAffine {d : ℕ} (t₀ : ℝ) (v₀ : PDE.Vec d) (r : ℝ) :
   · rintro ⟨ht₀, ht, hv⟩
     exact ⟨⟨ht₀, ht⟩, hv⟩
 
-@[simp] theorem mem_backwardParabolicBox_iff {d : ℕ} {r terminalTime t : ℝ}
-    {v₀ v : PDE.Vec d} :
-    (t, v) ∈ backwardParabolicBox r terminalTime v₀ ↔
-      terminalTime - r ^ 2 < t ∧ t < terminalTime ∧ v ∈ velocityCube v₀ r := by
-  constructor
-  · rintro ⟨⟨ht₀, ht⟩, hv⟩
-    exact ⟨ht₀, ht, hv⟩
-  · rintro ⟨ht₀, ht, hv⟩
-    exact ⟨⟨ht₀, ht⟩, hv⟩
+end
 
-@[simp] theorem mem_harnackWorkDomain_iff {d : ℕ} {t : ℝ} {v : PDE.Vec d} :
-    (t, v) ∈ harnackWorkDomain ↔
-      1 / 2 < t ∧ t < 9 / 2 ∧ v ∈ PDE.euclideanBall (0 : PDE.Vec d) 2 := by
-  constructor
-  · rintro ⟨⟨ht₀, ht⟩, hv⟩
-    exact ⟨ht₀, ht, hv⟩
-  · rintro ⟨ht₀, ht, hv⟩
-    exact ⟨⟨ht₀, ht⟩, hv⟩
-
-@[simp] theorem mem_harnackTargetSlice_iff {d : ℕ} {t : ℝ} {v : PDE.Vec d} :
-    (t, v) ∈ harnackTargetSlice ↔
-      t = 4 ∧ v ∈ PDE.euclideanBall (0 : PDE.Vec d) 1 := by
-  rfl
+section
+variable (v₀ : Vec d) (r : ℝ)
 
 /-- The coordinate presentation of an open cube as a finite product of intervals. -/
-theorem velocityCube_eq_pi {d : ℕ} (v₀ : PDE.Vec d) (r : ℝ) :
+theorem velocityCube_eq_pi :
     velocityCube v₀ r =
-      Set.univ.pi fun i => Ioo (v₀ i - r) (v₀ i + r) := by
+      univ.pi fun i => Ioo (v₀ i - r) (v₀ i + r) := by
   ext v
   constructor
   · intro hv i _
@@ -125,9 +114,9 @@ theorem velocityCube_eq_pi {d : ℕ} (v₀ : PDE.Vec d) (r : ℝ) :
     exact abs_lt.mpr (by constructor <;> linarith)
 
 /-- The coordinate presentation of a closed cube as a finite product of intervals. -/
-theorem velocityClosedCube_eq_pi {d : ℕ} (v₀ : PDE.Vec d) (r : ℝ) :
+theorem velocityClosedCube_eq_pi :
     velocityClosedCube v₀ r =
-      Set.univ.pi fun i => Icc (v₀ i - r) (v₀ i + r) := by
+      univ.pi fun i => Icc (v₀ i - r) (v₀ i + r) := by
   ext v
   constructor
   · intro hv i _
@@ -138,9 +127,11 @@ theorem velocityClosedCube_eq_pi {d : ℕ} (v₀ : PDE.Vec d) (r : ℝ) :
     rcases hv i trivial with ⟨hleft, hright⟩
     exact abs_le.mpr (by constructor <;> linarith)
 
+end
+
 /-- A positive-radius forward coordinate box has the expected literal closed-box closure. -/
 theorem closure_parabolicBox_of_pos {d : Nat} {vartheta r t0 : Real}
-    {v0 : PDE.Vec d} (hvartheta : 0 < vartheta) (hr : 0 < r) :
+    {v0 : Vec d} (hvartheta : 0 < vartheta) (hr : 0 < r) :
     closure (parabolicBox vartheta r t0 v0) =
       parabolicClosedBox vartheta r t0 v0 := by
   unfold parabolicBox parabolicClosedBox
@@ -148,72 +139,59 @@ theorem closure_parabolicBox_of_pos {d : Nat} {vartheta r t0 : Real}
     closure_Ioo (by nlinarith [mul_pos hvartheta (sq_pos_of_pos hr)])]
   congr 1
   rw [velocityCube_eq_pi, closure_pi_set, velocityClosedCube_eq_pi]
-  exact Set.pi_congr rfl fun i _ => closure_Ioo (by nlinarith [hr])
+  exact pi_congr rfl fun i _ => closure_Ioo (by nlinarith [hr])
+
+section
+variable (v₀ : Vec d) (r : ℝ)
 
 /-- Open coordinate cubes are open in the native finite-product topology. -/
-theorem isOpen_velocityCube {d : ℕ} (v₀ : PDE.Vec d) (r : ℝ) :
+theorem isOpen_velocityCube :
     IsOpen (velocityCube v₀ r) := by
   rw [velocityCube_eq_pi]
-  have hpi : Set.univ.pi (fun i : Fin d => Ioo (v₀ i - r) (v₀ i + r)) =
+  have hpi : univ.pi (fun i : Fin d => Ioo (v₀ i - r) (v₀ i + r)) =
       ⋂ i ∈ (Finset.univ : Finset (Fin d)),
-        (fun v : PDE.Vec d => v i) ⁻¹' Ioo (v₀ i - r) (v₀ i + r) := by
+        (fun v : Vec d => v i) ⁻¹' Ioo (v₀ i - r) (v₀ i + r) := by
     ext v
     simp
   rw [hpi]
   exact isOpen_biInter_finset fun i _ =>
     isOpen_Ioo.preimage (continuous_apply i)
 
-/-- Closed coordinate cubes are closed in the native finite-product topology. -/
-theorem isClosed_velocityClosedCube {d : ℕ} (v₀ : PDE.Vec d) (r : ℝ) :
-    IsClosed (velocityClosedCube v₀ r) := by
-  rw [velocityClosedCube_eq_pi]
-  have hpi : Set.univ.pi (fun i : Fin d => Icc (v₀ i - r) (v₀ i + r)) =
-      ⋂ i : Fin d, (fun v : PDE.Vec d => v i) ⁻¹' Icc (v₀ i - r) (v₀ i + r) := by
-    ext v
-    rw [Set.mem_pi]
-    simp only [Set.mem_iInter, Set.mem_preimage]
-    constructor
-    · intro hv i
-      exact hv i (Set.mem_univ i)
-    · intro hv i _
-      exact hv i
-  rw [hpi]
-  exact isClosed_iInter fun i =>
-    isClosed_Icc.preimage (continuous_apply i)
-
 /-- Open coordinate cubes are measurable. -/
-theorem measurableSet_velocityCube {d : ℕ} (v₀ : PDE.Vec d) (r : ℝ) :
+theorem measurableSet_velocityCube :
     MeasurableSet (velocityCube v₀ r) :=
   (isOpen_velocityCube v₀ r).measurableSet
 
 /-- Closed coordinate cubes are compact. -/
-theorem isCompact_velocityClosedCube {d : ℕ} (v₀ : PDE.Vec d) (r : ℝ) :
+theorem isCompact_velocityClosedCube :
     IsCompact (velocityClosedCube v₀ r) := by
   rw [velocityClosedCube_eq_pi]
   exact isCompact_univ_pi fun i => isCompact_Icc
 
+end
+
+section
+variable (vartheta r t₀ : ℝ) (v₀ : Vec d)
+
 /-- Forward coordinate boxes are open. -/
-theorem isOpen_parabolicBox {d : ℕ} (vartheta r t₀ : ℝ) (v₀ : PDE.Vec d) :
+theorem isOpen_parabolicBox :
     IsOpen (parabolicBox vartheta r t₀ v₀) :=
   isOpen_Ioo.prod (isOpen_velocityCube v₀ r)
 
 /-- Forward coordinate boxes are measurable. -/
-theorem measurableSet_parabolicBox {d : ℕ} (vartheta r t₀ : ℝ) (v₀ : PDE.Vec d) :
+theorem measurableSet_parabolicBox :
     MeasurableSet (parabolicBox vartheta r t₀ v₀) :=
   measurableSet_Ioo.prod (measurableSet_velocityCube v₀ r)
 
-/-- Closed coordinate boxes are closed. -/
-theorem isClosed_parabolicClosedBox {d : ℕ} (vartheta r t₀ : ℝ) (v₀ : PDE.Vec d) :
-    IsClosed (parabolicClosedBox vartheta r t₀ v₀) :=
-  isClosed_Icc.prod (isClosed_velocityClosedCube v₀ r)
-
 /-- Closed coordinate boxes are compact. -/
-theorem isCompact_parabolicClosedBox {d : ℕ} (vartheta r t₀ : ℝ) (v₀ : PDE.Vec d) :
+theorem isCompact_parabolicClosedBox :
     IsCompact (parabolicClosedBox vartheta r t₀ v₀) :=
   isCompact_Icc.prod (isCompact_velocityClosedCube v₀ r)
 
+end
+
 /-- The open cube has the coordinate volume `(2 * r)^d` for nonnegative radii. -/
-theorem volume_velocityCube_toReal {d : ℕ} {v₀ : PDE.Vec d} {r : ℝ} (hr : 0 ≤ r) :
+theorem volume_velocityCube_toReal {v₀ : Vec d} {r : ℝ} (hr : 0 ≤ r) :
     (volume (velocityCube v₀ r)).toReal = (2 * r) ^ d := by
   rw [velocityCube_eq_pi, Real.volume_pi_Ioo_toReal]
   · simp [Finset.prod_const, two_mul]
@@ -227,44 +205,45 @@ theorem volume_timeInterval_toReal (vartheta r t₀ : ℝ) (hvartheta : 0 ≤ va
   · ring
   · nlinarith [mul_nonneg hvartheta (sq_nonneg r)]
 
+section
+variable {vartheta r t₀ : ℝ} {v₀ : Vec d} (hvartheta : 0 ≤ vartheta) (hr : 0 ≤ r)
+include hvartheta hr
+
 /-- Product volume of a forward coordinate box. -/
-theorem volume_parabolicBox_toReal {d : ℕ} {vartheta r t₀ : ℝ} {v₀ : PDE.Vec d}
-    (hvartheta : 0 ≤ vartheta) (hr : 0 ≤ r) :
+theorem volume_parabolicBox_toReal :
     (volume (parabolicBox vartheta r t₀ v₀)).toReal =
       (vartheta * r ^ 2) * (2 * r) ^ d := by
-  rw [parabolicBox, Measure.volume_eq_prod]
-  rw [MeasureTheory.Measure.prod_prod]
-  rw [ENNReal.toReal_mul]
+  rw [parabolicBox, Measure.volume_eq_prod, Measure.prod_prod, ENNReal.toReal_mul]
   rw [volume_timeInterval_toReal vartheta r t₀ hvartheta,
     volume_velocityCube_toReal hr]
 
 /-- The forward-box volume displays the parabolic scaling factor `r^(d + 2)`. -/
-theorem volume_parabolicBox_toReal_eq_parabolicScaling {d : ℕ}
-    {vartheta r t₀ : ℝ} {v₀ : PDE.Vec d} (hvartheta : 0 ≤ vartheta) (hr : 0 ≤ r) :
+theorem volume_parabolicBox_toReal_eq_parabolicScaling :
     (volume (parabolicBox vartheta r t₀ v₀)).toReal =
       (vartheta * 2 ^ d) * r ^ (d + 2) := by
-  rw [volume_parabolicBox_toReal hvartheta hr]
-  rw [mul_pow]
+  rw [volume_parabolicBox_toReal hvartheta hr, mul_pow]
   ring
 
+end
+
 /-- A round Euclidean ball is contained in the coordinate cube of the same radius. -/
-theorem euclideanBall_subset_velocityCube {d : ℕ} {v₀ : PDE.Vec d} {r : ℝ}
+theorem euclideanBall_subset_velocityCube {v₀ : Vec d} {r : ℝ}
     (hr : 0 < r) :
-    PDE.euclideanBall v₀ r ⊆ velocityCube v₀ r := by
+    euclideanBall v₀ r ⊆ velocityCube v₀ r := by
   intro v hv i
   have hcoord : (v i - v₀ i) ^ 2 < r ^ 2 := by
-    simpa [PDE.euclideanSqDist, Pi.sub_apply] using
-      (PDE.sq_apply_le_vecNormSq (v - v₀) i).trans_lt hv
+    simpa [euclideanSqDist, Pi.sub_apply] using
+      (sq_apply_le_vecNormSq (v - v₀) i).trans_lt hv
   exact abs_lt_of_sq_lt_sq hcoord hr.le
 
 /-- The affine scaling map pulls a translated box back to the reference box. -/
-theorem mem_parabolicAffine_preimage_parabolicBox_iff {d : ℕ}
-    {vartheta r t₀ t : ℝ} {v₀ v : PDE.Vec d} (hr : 0 < r) :
+theorem mem_parabolicAffine_preimage_parabolicBox_iff
+    {vartheta r t₀ t : ℝ} {v₀ v : Vec d} (hr : 0 < r) :
     parabolicAffine t₀ v₀ r (t, v) ∈ parabolicBox vartheta r t₀ v₀ ↔
       (t, v) ∈ parabolicBox vartheta 1 0 0 := by
-  have hrsq : 0 < r ^ 2 := sq_pos_of_pos hr
+  have hrsq := sq_pos_of_pos hr
   have hspace : v₀ + r • v ∈ velocityCube v₀ r ↔
-      v ∈ velocityCube (0 : PDE.Vec d) 1 := by
+      v ∈ velocityCube (0 : Vec d) 1 := by
     constructor
     · intro hv i
       have hi := hv i
@@ -284,25 +263,25 @@ theorem mem_parabolicAffine_preimage_parabolicBox_iff {d : ℕ}
   change t₀ < t₀ + r ^ 2 * t ∧
       t₀ + r ^ 2 * t < t₀ + vartheta * r ^ 2 ∧
       v₀ + r • v ∈ velocityCube v₀ r ↔
-    0 < t ∧ t < 0 + vartheta * 1 ^ 2 ∧ v ∈ velocityCube (0 : PDE.Vec d) 1
+    0 < t ∧ t < 0 + vartheta * 1 ^ 2 ∧ v ∈ velocityCube (0 : Vec d) 1
   norm_num only [zero_add, one_pow]
   rw [hspace]
   constructor <;> rintro ⟨hleft, hright, hv⟩ <;>
     refine ⟨?_, ?_, hv⟩ <;> nlinarith
 
 /-- The affine map sends every reference-box point into its translated box. -/
-theorem mapsTo_parabolicAffine_parabolicBox {d : ℕ} {vartheta r t₀ : ℝ}
-    {v₀ : PDE.Vec d} (hr : 0 < r) :
-    Set.MapsTo (parabolicAffine t₀ v₀ r) (parabolicBox vartheta 1 0 0)
+theorem mapsTo_parabolicAffine_parabolicBox {vartheta r t₀ : ℝ}
+    {v₀ : Vec d} (hr : 0 < r) :
+    MapsTo (parabolicAffine t₀ v₀ r) (parabolicBox vartheta 1 0 0)
       (parabolicBox vartheta r t₀ v₀) := by
   intro z hz
   exact (mem_parabolicAffine_preimage_parabolicBox_iff hr).mpr hz
 
 /-- Parabolic affine scaling is injective for positive radii. -/
-theorem parabolicAffine_injective {d : ℕ} {t₀ r : ℝ} {v₀ : PDE.Vec d}
+theorem parabolicAffine_injective {t₀ r : ℝ} {v₀ : Vec d}
     (hr : 0 < r) : Function.Injective (parabolicAffine t₀ v₀ r) := by
   intro z w hzw
-  have hrsq : 0 < r ^ 2 := sq_pos_of_pos hr
+  have hrsq := sq_pos_of_pos hr
   have htime : z.1 = w.1 := by
     have := congrArg Prod.fst hzw
     dsimp [parabolicAffine] at this

@@ -1,7 +1,7 @@
 module
 
 public import HypoellipticAleksandrov.KineticAleksandrov.Bellman.ExponentWellDefined
-public import HypoellipticAleksandrov.KineticAleksandrov.Bellman.ExponentSetting
+public import HypoellipticAleksandrov.KineticAleksandrov.Bellman.Geometry
 
 /-!
 # Well-definedness of the homogeneous adjoint exponent
@@ -20,7 +20,7 @@ namespace HypoellipticAleksandrov.KineticAleksandrov
 Nonemptiness and boundedness are proof steps, never additional hypotheses. -/
 theorem existsUnique_bellmanAdjointExponent (ratio : ℝ) (hRatio : 1 ≤ ratio) :
     ∃! β : ℝ, IsLUB (bellmanAdmissibleDegrees ratio) β := by
-  exact HypoellipticAleksandrov.KineticAleksandrov.existsUnique_bellmanAdjointExponent_aux
+  exact KineticAleksandrov.existsUnique_bellmanAdjointExponent_aux
     ratio hRatio
 
 end HypoellipticAleksandrov.KineticAleksandrov

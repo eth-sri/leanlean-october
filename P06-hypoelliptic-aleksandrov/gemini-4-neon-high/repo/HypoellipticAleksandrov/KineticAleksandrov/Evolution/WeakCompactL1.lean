@@ -1,26 +1,59 @@
 module
 
+public import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
+public import Mathlib.MeasureTheory.Integral.CompactlySupported
+public import Mathlib.Topology.UrysohnsLemma
+public import HypoellipticAleksandrov.KineticAleksandrov.MovingKernel
 public import HypoellipticAleksandrov.KineticAleksandrov.Evolution.WeakCompactFinite
-public import HypoellipticAleksandrov.Ambient.Basic
+public import PDEFoundation.Ambient.EuclideanNorm
+public import PDEFoundation.Geometry.EuclideanBall.Basic
+public import PDEFoundation.Geometry.EuclideanBall.Topology
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Decomposition.Lebesgue
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
-/-!
-# Bounded weak subsequences on open Euclidean sets
-
-An equivalent finite measure reduces compactness to a separable Hilbert space.
-The Radon--Nikodym derivative transfers all L1 tests back to the original measure.
-In particular the open set need not have finite volume.
--/
-
 @[expose] public section
-
-open Filter MeasureTheory Topology
-
+noncomputable section
 namespace HypoellipticAleksandrov.KineticAleksandrov
+open MeasureTheory
 
+section
+open HypoellipticAleksandrov Set
+open scoped CompactlySupported ENNReal
+section Fiber
+
+variable {n : ℕ} {U : Set (EvolutionAmbientState n)} [LocallyCompactSpace U]
+
+/-- The Riesz measure of a sup-norm bounded positive functional has mass at most one. -/
+theorem rieszMeasure_univ_le_one (ℓ : C_c(U, ℝ) →ₚ[ℝ] ℝ)
+    (hbd : ∀ (f : C_c(U, ℝ)) (c : ℝ), 0 ≤ c → (∀ x, |f x| ≤ c) → |ℓ f| ≤ c) :
+    RealRMK.rieszMeasure ℓ univ ≤ 1 := by
+  have hreg := RealRMK.regular_rieszMeasure ℓ
+  rw [(Measure.Regular.innerRegular).measure_eq_iSup isOpen_univ]
+  refine iSup_le fun K => iSup_le fun _ => iSup_le fun hKc => ?_
+  obtain ⟨f, hf1, hfc, -, hf01⟩ :=
+    exists_continuousMap_one_of_isCompact_subset_isOpen hKc isOpen_univ (subset_univ K)
+  let g : C_c(U, ℝ) := ⟨f, hfc⟩
+  have hg : ∀ x, 0 ≤ g x := fun x => (hf01 x).1
+  refine (RealRMK.rieszMeasure_le_of_eq_one ℓ hg hKc fun x hx => hf1 hx).trans ?_
+  have hb := hbd g 1 zero_le_one fun x => by
+    rw [abs_of_nonneg (hg x)]; exact (hf01 x).2
+  calc ENNReal.ofReal (ℓ g) ≤ ENNReal.ofReal 1 := ENNReal.ofReal_le_ofReal (le_of_abs_le hb)
+    _ = 1 := ENNReal.ofReal_one
+
+/-- A subprobability measure with the integrals of the Riesz functional is the Riesz measure. -/
+theorem eq_rieszMeasure_of_integral_eq (ℓ : C_c(U, ℝ) →ₚ[ℝ] ℝ)
+    (μ' : Measure U) [IsFiniteMeasure μ'] (hint : ∀ f : C_c(U, ℝ), ∫ x, f x ∂μ' = ℓ f) :
+    μ' = RealRMK.rieszMeasure ℓ :=
+  Measure.ext_of_integral_eq_on_compactlySupported fun f => by
+    rw [hint f, RealRMK.integral_rieszMeasure]
+
+end Fiber
+end
+
+section
+open Filter Topology
 /-- Uniformly bounded measurable functions for a sigma-finite measure on a
 countably generated measurable space have a subsequence converging against all L1 tests. -/
 theorem exists_sigmaFinite_bounded_weak_subsequence
@@ -48,15 +81,15 @@ theorem exists_sigmaFinite_bounded_weak_subsequence
     have h := (integrable_withDensity_iff_integrable_smul'
       (Measure.measurable_rnDeriv μ ρ) (Measure.rnDeriv_lt_top μ ρ)).mp
       (hmeasure.symm ▸ hψ)
-    simpa only [smul_eq_mul] using h
+    simpa using h
   have he (f : α → ℝ) : (∫ x, f x * ψ x ∂μ) = ∫ x, f x * Ψ x ∂ρ := by
     rw [← hmeasure, integral_withDensity_eq_integral_toReal_smul
       (Measure.measurable_rnDeriv μ ρ) (Measure.rnDeriv_lt_top μ ρ)]
     congr 1
     funext x
-    dsimp only [Ψ]
     simp only [smul_eq_mul]
     ring
   simpa only [← he] using ht Ψ hΨ
+end
 
 end HypoellipticAleksandrov.KineticAleksandrov

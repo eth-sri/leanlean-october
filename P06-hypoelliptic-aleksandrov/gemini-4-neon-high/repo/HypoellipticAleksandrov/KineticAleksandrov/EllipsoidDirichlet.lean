@@ -14,9 +14,10 @@ spatial base for the classical Dirichlet theorem.
 -/
 
 namespace HypoellipticAleksandrov.KineticAleksandrov
+open PDE
 
 /-- The open ellipsoid associated with a real square matrix. -/
-def openEllipsoid {N : ℕ} (Q : PDE.Mat N) : Set (PDE.Vec N) :=
-  {x | PDE.vecDot x (Q *ᵥ x) < 1}
+def openEllipsoid {N : ℕ} (Q : Mat N) : Set (Vec N) :=
+  {x | vecDot x (Q *ᵥ x) < 1}
 
 end HypoellipticAleksandrov.KineticAleksandrov

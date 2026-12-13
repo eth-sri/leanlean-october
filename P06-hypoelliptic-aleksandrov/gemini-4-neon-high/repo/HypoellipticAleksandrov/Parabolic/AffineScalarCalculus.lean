@@ -16,47 +16,50 @@ and zero-order operator identity for a constant affine transformation.
 noncomputable section
 
 namespace HypoellipticAleksandrov.Parabolic
+open PDE
+
+section
+variable {d : ℕ} (K epsilon : ℝ) (ell : TimeVelocity d → ℝ) (z : TimeVelocity d)
 
 /-- The scalar time derivative of a constant affine transformation. -/
-@[simp] theorem scalarTimeDerivative_const_mul_add_const
-    {d : ℕ} (K epsilon : ℝ) (ell : TimeVelocity d → ℝ) (z : TimeVelocity d) :
+@[simp] theorem scalarTimeDerivative_const_mul_add_const :
     scalarTimeDerivative (fun q => K * ell q + epsilon) z =
       K * scalarTimeDerivative ell z := by
   unfold scalarTimeDerivative
   rw [deriv_add_const, deriv_const_mul_field]
 
 /-- The scalar spatial gradient of a constant affine transformation. -/
-@[simp] theorem scalarSpatialGradient_const_mul_add_const
-    {d : ℕ} (K epsilon : ℝ) (ell : TimeVelocity d → ℝ) (z : TimeVelocity d) :
+@[simp] theorem scalarSpatialGradient_const_mul_add_const :
     scalarSpatialGradient (fun q => K * ell q + epsilon) z =
       K • scalarSpatialGradient ell z := by
-  unfold scalarSpatialGradient PDE.classicalGradient
+  unfold scalarSpatialGradient classicalGradient
   ext i
   rw [fderiv_add_const]
-  change (fderiv ℝ (K • fun y : PDE.Vec d => ell (z.1, y)) z.2) (PDE.basisVec i) = _
+  change (fderiv ℝ (K • fun y : Vec d => ell (z.1, y)) z.2) (basisVec i) = _
   rw [fderiv_const_smul_field]
   rfl
 
 /-- The scalar spatial Hessian of a constant affine transformation. -/
-@[simp] theorem scalarSpatialHessian_const_mul_add_const
-    {d : ℕ} (K epsilon : ℝ) (ell : TimeVelocity d → ℝ) (z : TimeVelocity d) :
+@[simp] theorem scalarSpatialHessian_const_mul_add_const :
     scalarSpatialHessian (fun q => K * ell q + epsilon) z =
       K • scalarSpatialHessian ell z := by
   unfold scalarSpatialHessian
   have hgradient :
-      (fun y : PDE.Vec d =>
-          PDE.classicalGradient (fun w : PDE.Vec d => K * ell (z.1, w) + epsilon) y) =
-        K • fun y : PDE.Vec d =>
-          PDE.classicalGradient (fun w : PDE.Vec d => ell (z.1, w)) y := by
+      (fun y : Vec d =>
+          classicalGradient (fun w : Vec d => K * ell (z.1, w) + epsilon) y) =
+        K • fun y : Vec d =>
+          classicalGradient (fun w : Vec d => ell (z.1, w)) y := by
     funext y
-    unfold PDE.classicalGradient
+    unfold classicalGradient
     ext i
     rw [fderiv_add_const]
-    change (fderiv ℝ (K • fun w : PDE.Vec d => ell (z.1, w)) y) (PDE.basisVec i) = _
+    change (fderiv ℝ (K • fun w : Vec d => ell (z.1, w)) y) (basisVec i) = _
     rw [fderiv_const_smul_field]
     rfl
   rw [hgradient, fderiv_const_smul_field]
   rfl
+
+end
 
 /-- Scalar `C¹˒²` regularity is preserved by a constant affine transformation. -/
 theorem IsScalarC12On.const_mul_add_const
@@ -87,14 +90,14 @@ theorem IsScalarC12On.const_mul_add_const
 /-- The zero-order scalar parabolic operator under a constant affine transformation. -/
 @[simp] theorem scalarParabolicZeroOrderOperator_const_mul_add_const
     {d : ℕ} (a : CoefficientField d)
-    (b : ℝ → PDE.Vec d → PDE.Vec d) (c : ℝ → PDE.Vec d → ℝ)
+    (b : ℝ → Vec d → Vec d) (c : ℝ → Vec d → ℝ)
     (K epsilon : ℝ) (ell : TimeVelocity d → ℝ) (z : TimeVelocity d) :
     scalarParabolicZeroOrderOperator a b c
         (fun q => K * ell q + epsilon) z =
       K * scalarParabolicZeroOrderOperator a b c ell z +
         c z.1 z.2 * epsilon := by
-  have hdot (x y : PDE.Vec d) : PDE.vecDot x (K • y) = K * PDE.vecDot x y := by
-    unfold PDE.vecDot
+  have hdot (x y : Vec d) : vecDot x (K • y) = K * vecDot x y := by
+    unfold vecDot
     rw [Finset.mul_sum]
     apply Finset.sum_congr rfl
     intro i _hi
@@ -104,7 +107,7 @@ theorem IsScalarC12On.const_mul_add_const
     scalarTimeDerivative_const_mul_add_const,
     scalarSpatialGradient_const_mul_add_const,
     scalarSpatialHessian_const_mul_add_const,
-    HypoellipticAleksandrov.matrixContraction_smul_right, hdot]
+    matrixContraction_smul_right, hdot]
   ring
 
 end HypoellipticAleksandrov.Parabolic

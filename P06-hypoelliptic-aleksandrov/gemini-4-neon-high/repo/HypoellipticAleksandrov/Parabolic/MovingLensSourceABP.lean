@@ -69,17 +69,18 @@ private theorem movingLensDenominator_lt_kappa_sq
   unfold movingLensDenominator
   nlinarith
 
-private theorem vecEuclideanNorm_le_of_sq_le
-    {d : ℕ} {v : PDE.Vec d} {R : ℝ}
+section
+variable {d : ℕ}
+
+private theorem vecEuclideanNorm_le_of_sq_le {v : PDE.Vec d} {R : ℝ}
     (hR : 0 ≤ R) (h : PDE.vecNormSq v ≤ R ^ 2) :
     PDE.vecEuclideanNorm v ≤ R := by
-  have hv : 0 ≤ PDE.vecEuclideanNorm v := PDE.vecEuclideanNorm_nonneg v
+  have hv := PDE.vecEuclideanNorm_nonneg v
   have hsq : PDE.vecEuclideanNorm v ^ 2 ≤ R ^ 2 := by
     simpa only [PDE.vecEuclideanNorm_sq] using h
   nlinarith
 
-private theorem movingLensClosed_velocity_norm_lt_footprint
-    {d : ℕ} {kappa tau eps : ℝ} {y : PDE.Vec d}
+private theorem movingLensClosed_velocity_norm_lt_footprint {kappa tau eps : ℝ} {y : PDE.Vec d}
     (hkappa : 0 < kappa) (htau_kappa : tau ≤ kappa⁻¹)
     (heps_small : 2 * eps ^ 2 < kappa ^ 2)
     (hy : PDE.vecNormSq y ≤ (d : ℝ) * kappa ^ (-4 : ℤ))
@@ -87,10 +88,10 @@ private theorem movingLensClosed_velocity_norm_lt_footprint
     (hz : z ∈ movingLensClosed (movingLensSignXi kappa) eps tau y) :
     PDE.vecEuclideanNorm z.2 < movingLensVelocityFootprint d kappa := by
   rcases hz with ⟨hz0, hztau, hzspatial⟩
-  have hkappa_sq : 0 < kappa ^ 2 := sq_pos_of_pos hkappa
-  have hden : movingLensDenominator (movingLensSignXi kappa) eps z.1 < kappa ^ 2 :=
+  have hkappa_sq := sq_pos_of_pos hkappa
+  have hden :=
     movingLensDenominator_lt_kappa_sq hkappa heps_small hztau htau_kappa
-  have hdisp_sq : PDE.vecNormSq (movingLensDisplacement y z) < kappa ^ 2 :=
+  have hdisp_sq :=
     hzspatial.trans_lt hden
   have hdisp : PDE.vecEuclideanNorm (movingLensDisplacement y z) < kappa := by
     have hnonneg := PDE.vecEuclideanNorm_nonneg (movingLensDisplacement y z)
@@ -117,8 +118,7 @@ private theorem movingLensClosed_velocity_norm_lt_footprint
   have htime_norm : PDE.vecEuclideanNorm (z.1 • y) ≤
       Real.sqrt d * kappa ^ (-3 : ℤ) := by
     rw [PDE.vecEuclideanNorm_smul, abs_of_nonneg hz0]
-    have hfirst : z.1 * PDE.vecEuclideanNorm y ≤
-        z.1 * (Real.sqrt d * kappa ^ (-2 : ℤ)) :=
+    have hfirst :=
       mul_le_mul_of_nonneg_left hybound hz0
     calc
       z.1 * PDE.vecEuclideanNorm y ≤ z.1 * (Real.sqrt d * kappa ^ (-2 : ℤ)) := hfirst
@@ -138,8 +138,7 @@ private theorem movingLensClosed_velocity_norm_lt_footprint
     _ < kappa + Real.sqrt d * kappa ^ (-3 : ℤ) :=
       add_lt_add_of_lt_of_le hdisp htime_norm
 
-private theorem affineVelocity_pos_on_movingLens
-    {d : ℕ} {kappa tau eps M h : ℝ} {y p : PDE.Vec d}
+private theorem affineVelocity_pos_on_movingLens {kappa tau eps M h : ℝ} {y p : PDE.Vec d}
     (hkappa : 0 < kappa) (htau_kappa : tau ≤ kappa⁻¹)
     (heps_small : 2 * eps ^ 2 < kappa ^ 2)
     (hy : PDE.vecNormSq y ≤ (d : ℝ) * kappa ^ (-4 : ℤ))
@@ -152,12 +151,11 @@ private theorem affineVelocity_pos_on_movingLens
   have hR : 0 < movingLensVelocityFootprint d kappa := by
     unfold movingLensVelocityFootprint
     positivity
-  have hpNorm : PDE.vecEuclideanNorm p <
-      M / (4 * movingLensVelocityFootprint d kappa) := by
+  have hpNorm :=  by
     simpa using (PDE.mem_euclideanBall_iff_vecEuclideanNorm_lt
       (x₀ := (0 : PDE.Vec d)) (x := p)
       (R := M / (4 * movingLensVelocityFootprint d kappa)) (by positivity)).mp hp
-  have hzNorm : PDE.vecEuclideanNorm z.2 < movingLensVelocityFootprint d kappa :=
+  have hzNorm :=
     movingLensClosed_velocity_norm_lt_footprint hkappa htau_kappa heps_small hy hz
   have hprod : PDE.vecEuclideanNorm p * PDE.vecEuclideanNorm z.2 < M / 4 := by
     calc
@@ -172,11 +170,10 @@ private theorem affineVelocity_pos_on_movingLens
     nlinarith [neg_abs_le (PDE.vecDot p z.2),
       (PDE.abs_vecDot_le_vecEuclideanNorm_mul p z.2).trans_lt hprod]
   rw [affineVelocity_apply]
-  simp only [sub_zero]
+  simp
   linarith
 
-private theorem affineVelocity_lt_on_movingLens
-    {d : ℕ} {kappa tau eps M h : ℝ} {y p : PDE.Vec d}
+private theorem affineVelocity_lt_on_movingLens {kappa tau eps M h : ℝ} {y p : PDE.Vec d}
     (hkappa : 0 < kappa) (htau_kappa : tau ≤ kappa⁻¹)
     (heps_small : 2 * eps ^ 2 < kappa ^ 2)
     (hy : PDE.vecNormSq y ≤ (d : ℝ) * kappa ^ (-4 : ℤ))
@@ -189,12 +186,11 @@ private theorem affineVelocity_lt_on_movingLens
   have hR : 0 < movingLensVelocityFootprint d kappa := by
     unfold movingLensVelocityFootprint
     positivity
-  have hpNorm : PDE.vecEuclideanNorm p <
-      M / (4 * movingLensVelocityFootprint d kappa) := by
+  have hpNorm :=  by
     simpa using (PDE.mem_euclideanBall_iff_vecEuclideanNorm_lt
       (x₀ := (0 : PDE.Vec d)) (x := p)
       (R := M / (4 * movingLensVelocityFootprint d kappa)) (by positivity)).mp hp
-  have hzNorm : PDE.vecEuclideanNorm z.2 < movingLensVelocityFootprint d kappa :=
+  have hzNorm :=
     movingLensClosed_velocity_norm_lt_footprint hkappa htau_kappa heps_small hy hz
   have hprod : PDE.vecEuclideanNorm p * PDE.vecEuclideanNorm z.2 < M / 4 := by
     calc
@@ -205,28 +201,25 @@ private theorem affineVelocity_lt_on_movingLens
           movingLensVelocityFootprint d kappa :=
         mul_lt_mul_of_pos_right hpNorm hR
       _ = M / 4 := by field_simp [hR.ne']
-  have hdot : PDE.vecDot p z.2 < M / 4 :=
+  have hdot :=
     lt_of_le_of_lt (le_abs_self _) ((PDE.abs_vecDot_le_vecEuclideanNorm_mul p z.2).trans_lt hprod)
   rw [affineVelocity_apply]
-  simp only [sub_zero]
+  simp
   linarith
 
-private theorem movingLensChartInv_mem_closed
-    {d : ℕ} {xi eps tau : ℝ} {y : PDE.Vec d}
+private theorem movingLensChartInv_mem_closed {xi eps tau : ℝ} {y : PDE.Vec d}
     (hxi : 0 ≤ xi) (heps : 0 < eps) {q : TimeVelocity d}
     (hq : q ∈ closedParabolicCylinder tau (0 : PDE.Vec d)) :
     movingLensChartInv xi eps y q ∈ movingLensClosed xi eps tau y := by
   have hqImage : q ∈ movingLensChart xi eps y '' movingLensClosed xi eps tau y := by
-    rw [movingLensChart_image_closed hxi heps]
-    exact hq
+    rwa [movingLensChart_image_closed hxi heps]
   rcases hqImage with ⟨z, hz, hzq⟩
   have hEq : movingLensChartInv xi eps y q = z := by
     rw [← hzq]
     exact movingLensChartInv_apply_movingLensChart hxi heps hz.1
   rwa [hEq]
 
-private theorem affineVelocity_line_deriv_at_zero
-    {d : ℕ} (h : ℝ) (p v : PDE.Vec d) (i : Fin d) :
+private theorem affineVelocity_line_deriv_at_zero (h : ℝ) (p v : PDE.Vec d) (i : Fin d) :
     HasDerivAt
       (fun r : ℝ => affineVelocity 0 h p
         (v + r • ((Pi.single i (1 : ℝ)) : PDE.Vec d)))
@@ -246,11 +239,8 @@ private theorem affineVelocity_line_deriv_at_zero
       · intro x hxi
         simp [hxi]
     unfold affineVelocity PDE.vecDot
-    simp only [Pi.add_apply, Pi.smul_apply, Pi.sub_apply, Pi.zero_apply, smul_eq_mul,
-      sub_zero]
-    have hsplit :
-        h + (∑ x, p x * (v x + r * e x)) =
-          h + (∑ x, p x * v x) + (∑ x, p x * r * e x) := by
+    simp
+    have hsplit :=  by
       calc
         h + (∑ x, p x * (v x + r * e x)) =
             h + (∑ x, (p x * v x + p x * r * e x)) := by
@@ -263,12 +253,11 @@ private theorem affineVelocity_line_deriv_at_zero
               ring
     rw [hsplit, hsingle]
   rw [hfun]
-  simpa only [one_mul] using
+  simpa using
     ((hasDerivAt_id' (𝕜 := ℝ) 0).mul_const (p i)).const_add
       (affineVelocity 0 h p v)
 
-private theorem movingLensChart_path_mem_closed
-    {d : ℕ} {xi eps tau : ℝ} {y : PDE.Vec d} {z : TimeVelocity d}
+private theorem movingLensChart_path_mem_closed {xi eps tau : ℝ} {y : PDE.Vec d} {z : TimeVelocity d}
     (hxi : 0 ≤ xi) (heps : 0 < eps)
     (hz : z ∈ movingLensClosed xi eps tau y) {s : ℝ}
     (hs : s ∈ Set.Icc 0 z.1) :
@@ -287,8 +276,7 @@ private theorem movingLensChart_path_mem_closed
     exact ⟨hs.1, hs.2, hzChart.2.2⟩
   exact ⟨hpathTrunc.1, hpathTrunc.2.1.trans hz.2.1, hpathTrunc.2.2⟩
 
-private theorem movingLensChart_path_initial_mem_causalBoundary
-    {d : ℕ} {xi eps tau : ℝ} {y : PDE.Vec d} {z : TimeVelocity d}
+private theorem movingLensChart_path_initial_mem_causalBoundary {xi eps tau : ℝ} {y : PDE.Vec d} {z : TimeVelocity d}
     (hxi : 0 ≤ xi) (heps : 0 < eps)
     (hz : z ∈ movingLensClosed xi eps tau y) :
     movingLensChartInv xi eps y (0, (movingLensChart xi eps y z).2) ∈
@@ -296,6 +284,8 @@ private theorem movingLensChart_path_initial_mem_causalBoundary
   refine ⟨movingLensChart_path_mem_closed hxi heps hz ⟨le_rfl, hz.1⟩, ?_⟩
   intro hactive
   exact (ne_of_gt hactive.1) (by simp [movingLensChartInv])
+
+end
 
 end
 
@@ -325,37 +315,37 @@ private theorem zero_between_of_continuousOn_of_neg_pos_local
     rw [this] at hfc
     linarith
 
-private theorem time_slice_hasDerivAt_of_contDiffAt_local
-    {d : ℕ} {u : TimeVelocity d → ℝ} {z : TimeVelocity d}
-    (hu : ContDiffAt ℝ 2 u z) :
+section
+variable {d : ℕ} {u : TimeVelocity d → ℝ} {z : TimeVelocity d} (hu : ContDiffAt ℝ 2 u z)
+include hu
+
+private theorem time_slice_hasDerivAt_of_contDiffAt_local :
     HasDerivAt (fun t : ℝ => u (t, z.2)) (timeDerivative u z) z.1 := by
-  have hline : HasDerivAt (fun t : ℝ => (t, z.2))
-      ((1, 0) : TimeVelocity d) z.1 := by
+  have hline :=  by
     exact HasDerivAt.prodMk (hasDerivAt_id' (𝕜 := ℝ) z.1)
       (hasDerivAt_const (x := z.1) (c := z.2))
   simpa only [timeDerivative, Function.comp_def] using
     hu.differentiableAt (by norm_num) |>.hasFDerivAt.comp_hasDerivAt z.1 hline
 
-private theorem velocity_slice_hasDerivAt_of_contDiffAt_local
-    {d : ℕ} {u : TimeVelocity d → ℝ} {z : TimeVelocity d}
-    (hu : ContDiffAt ℝ 2 u z) (i : Fin d) :
+private theorem velocity_slice_hasDerivAt_of_contDiffAt_local (i : Fin d) :
     HasDerivAt
       (fun r : ℝ => u (z.1,
         z.2 + r • ((Pi.single i (1 : ℝ)) : PDE.Vec d)))
       (velocityGradient u z i) 0 := by
   let e : PDE.Vec d := Pi.single i 1
   have hvline : HasDerivAt (fun r : ℝ => z.2 + r • e) e 0 := by
-    simpa only [one_smul] using
+    simpa using
       ((hasDerivAt_id' (𝕜 := ℝ) 0).smul_const e).const_add z.2
-  have hline : HasDerivAt (fun r : ℝ => (z.1, z.2 + r • e))
-      (((0 : ℝ), e) : TimeVelocity d) 0 :=
+  have hline :=
     (hasDerivAt_const (x := (0 : ℝ)) (c := z.1)).prodMk hvline
   have huAt : HasFDerivAt u (fderiv ℝ u z)
       (z.1, z.2 + (0 : ℝ) • e) := by
-    simpa only [zero_smul, add_zero] using
+    simpa using
       (hu.differentiableAt (by norm_num)).hasFDerivAt
   have hcomp := huAt.comp_hasDerivAt 0 hline
   simpa only [e, velocityGradient, Function.comp_def] using hcomp
+
+end
 
 /-- Concrete physical contact/area API for supplied-source lower-bound proof: local coverage. -/
 theorem movingLensSlopeInterceptWedge_subset_image_signSet_local
@@ -377,8 +367,8 @@ theorem movingLensSlopeInterceptWedge_subset_image_signSet_local
         movingLensSourceSignSet (movingLensSignXi kappa) eps tau y u := by
   rintro ⟨h, p⟩ hpWedge
   rcases hpWedge with ⟨⟨hhLower, hhUpper⟩, hp⟩
-  let xi : ℝ := movingLensSignXi kappa
-  let ell : PDE.Vec d → ℝ := affineVelocity 0 h p
+  let xi := movingLensSignXi kappa
+  let ell := affineVelocity 0 h p
   let g : TimeVelocity d → ℝ := fun z => u z - ell z.2
   have hxi : 0 ≤ xi := by
     dsimp only [xi]
@@ -404,7 +394,7 @@ theorem movingLensSlopeInterceptWedge_subset_image_signSet_local
       unfold ell affineVelocity PDE.vecDot
       fun_prop
     exact hucont.sub hellCont.continuousOn
-  let S : Set (TimeVelocity d) :=
+  let S :=
     movingLensClosed xi eps tau y ∩ {z | 0 ≤ g z}
   have hcenterS : (tau, tau • y) ∈ S := ⟨hclosedCenter, hgCenter.le⟩
   have hSCompact : IsCompact S := by
@@ -418,7 +408,7 @@ theorem movingLensSlopeInterceptWedge_subset_image_signSet_local
     exact hLensCompact.of_isClosed_subset hSClosed inter_subset_left
   rcases hSCompact.exists_isMinOn ⟨(tau, tau • y), hcenterS⟩
       continuous_fst.continuousOn with ⟨zc, hzcS, hzcMin⟩
-  have hzcClosed : zc ∈ movingLensClosed xi eps tau y := hzcS.1
+  have hzcClosed := hzcS.1
   have hzcNonneg : 0 ≤ g zc := hzcS.2
   have htcPos : 0 < zc.1 := by
     by_contra hnot
@@ -448,7 +438,7 @@ theorem movingLensSlopeInterceptWedge_subset_image_signSet_local
   have hgcZero : g zc = 0 := by
     apply le_antisymm ?_ hzcNonneg
     by_contra hnot
-    have hgcPos : 0 < g zc := lt_of_not_ge hnot
+    have hgcPos := lt_of_not_ge hnot
     let path : ℝ → TimeVelocity d := fun s =>
       movingLensChartInv xi eps y (s, (movingLensChart xi eps y zc).2)
     have hpathCont : Continuous path := by
@@ -486,7 +476,7 @@ theorem movingLensSlopeInterceptWedge_subset_image_signSet_local
     change zc.1 ≤ s at hmin
     exact (not_lt_of_ge hmin) hs.2
   have htcLt : zc.1 < tau := by
-    let zT : TimeVelocity d := (tau, tau • y)
+    let zT := (tau, tau • y)
     let path : ℝ → TimeVelocity d := fun s =>
       movingLensChartInv xi eps y (s, (movingLensChart xi eps y zT).2)
     have hpathCont : Continuous path := by
@@ -527,8 +517,8 @@ theorem movingLensSlopeInterceptWedge_subset_image_signSet_local
       (zc.1, v) ∈ movingLensClosed xi eps tau y → g (zc.1, v) ≤ 0 := by
     intro v hv
     by_contra hnot
-    have hpos : 0 < g (zc.1, v) := lt_of_not_ge hnot
-    let zv : TimeVelocity d := (zc.1, v)
+    have hpos := lt_of_not_ge hnot
+    let zv := (zc.1, v)
     let path : ℝ → TimeVelocity d := fun s =>
       movingLensChartInv xi eps y (s, (movingLensChart xi eps y zv).2)
     have hpathCont : Continuous path := by
@@ -568,8 +558,7 @@ theorem movingLensSlopeInterceptWedge_subset_image_signSet_local
   have hzcSpatial : PDE.vecNormSq (movingLensDisplacement y zc) <
       movingLensDenominator xi eps zc.1 := by
     by_contra hnot
-    have heq : PDE.vecNormSq (movingLensDisplacement y zc) =
-        movingLensDenominator xi eps zc.1 := le_antisymm hzcClosed.2.2 (not_lt.mp hnot)
+    have heq := le_antisymm hzcClosed.2.2 (not_lt.mp hnot)
     have hbd : u zc ≤ 0 := hboundary zc (by
       rw [mem_movingLensClosed_diff_active_iff]
       exact Or.inr ⟨hzcClosed.1, hzcClosed.2.1, heq⟩)
@@ -578,7 +567,7 @@ theorem movingLensSlopeInterceptWedge_subset_image_signSet_local
     linarith
   have hzcActive : zc ∈ movingLensActive xi eps tau y :=
     ⟨htcPos, hzcClosed.2.1, hzcSpatial⟩
-  have huz : ContDiffAt ℝ 2 u zc := hulocal zc hzcActive
+  have huz := hulocal zc hzcActive
   have huzcPos : 0 < u zc := by
     have hpz := hellPos zc hzcClosed
     change u zc - ell zc.2 = 0 at hgcZero
@@ -601,7 +590,7 @@ theorem movingLensSlopeInterceptWedge_subset_image_signSet_local
     ext i
     let q : PDE.Vec d := Pi.single i 1
     let line : ℝ → PDE.Vec d := fun r => zc.2 + r • q
-    have hlineCont : ContinuousAt line 0 :=
+    have hlineCont :=
       (((hasDerivAt_id' (𝕜 := ℝ) 0).smul_const q).const_add zc.2).continuousAt
     have hmaxLine : IsLocalMax
         (fun r : ℝ => u (zc.1, line r) - ell (line r)) 0 := by
@@ -644,7 +633,7 @@ theorem movingLensSlopeInterceptWedge_subset_image_signSet_local
       linarith
     rw [← hrewrite]
     exact hspatialLocalMax
-  have hhess : (-velocityHessian u zc).PosSemidef :=
+  have hhess :=
     neg_velocityHessian_posSemidef_of_spatial_localMax_affineContact_of_contDiffAt huz hcontact
   have htimeMax : IsLocalMaxOn
       (fun t : ℝ => u (t, zc.2) - ell zc.2) (Set.Iic zc.1) zc.1 := by
@@ -657,12 +646,11 @@ theorem movingLensSlopeInterceptWedge_subset_image_signSet_local
         ((continuous_id.prodMk continuous_const).continuousAt.tendsto), ?_⟩
       filter_upwards [eventually_mem_nhdsWithin] with t ht
       exact ⟨ht, mem_univ _⟩
-    have hactiveEventually : ∀ᶠ t in 𝓝[Set.Iic zc.1] zc.1,
-        (t, zc.2) ∈ movingLensActive xi eps tau y := hlineTendsto.eventually hpast
+    have hactiveEventually := hlineTendsto.eventually hpast
     filter_upwards [hactiveEventually, eventually_mem_nhdsWithin] with t ht hle
     have htime : g (t, zc.2) ≤ 0 := by
       by_contra hnot
-      have hpos : 0 < g (t, zc.2) := lt_of_not_ge hnot
+      have hpos := lt_of_not_ge hnot
       have htS : (t, zc.2) ∈ S :=
         ⟨movingLensActive_subset_movingLensClosed xi eps tau y ht, hpos.le⟩
       have hmin := hzcMin htS
@@ -671,14 +659,13 @@ theorem movingLensSlopeInterceptWedge_subset_image_signSet_local
         intro heq
         subst t
         linarith [hgcZero]
-      have hlt : zc.1 < t := lt_of_le_of_ne hmin hne
+      have hlt := lt_of_le_of_ne hmin hne
       exact (not_lt_of_ge hle) hlt
     change u (t, zc.2) - ell zc.2 ≤ u zc - ell zc.2
     change g (t, zc.2) ≤ g zc
     rw [hgcZero]
     exact htime
-  have htimeDeriv : HasDerivAt
-      (fun t : ℝ => u (t, zc.2) - ell zc.2) (timeDerivative u zc) zc.1 :=
+  have htimeDeriv :=
     (time_slice_hasDerivAt_of_contDiffAt_local huz).sub_const (ell zc.2)
   have hminusOne : (-1 : ℝ) ∈ posTangentConeAt (Set.Iic zc.1) zc.1 := by
     have hsegment : segment ℝ zc.1 (zc.1 - 1) ⊆ Set.Iic zc.1 := by
@@ -709,8 +696,10 @@ end HypoellipticAleksandrov.Parabolic
 
 namespace HypoellipticAleksandrov.Parabolic
 
-private theorem movingLensSourceSignSet_areaFormulaData_of_localC2
-    {d : Nat} {xi eps tau : Real} {y : PDE.Vec d}
+section
+variable {d : Nat}
+
+private theorem movingLensSourceSignSet_areaFormulaData_of_localC2 {xi eps tau : Real} {y : PDE.Vec d}
     {u : TimeVelocity d -> Real}
     (hlocal : ∀ z ∈ movingLensActive xi eps tau y, ContDiffAt Real 2 u z) :
     MeasurableSet (movingLensSourceSignSet xi eps tau y u) /\
@@ -763,7 +752,7 @@ private theorem movingLensSourceSignSet_areaFormulaData_of_localC2
           {H : PDE.Mat d | H.IsHermitian} =
             ⋂ i : Fin d, ⋂ j : Fin d, {H : PDE.Mat d | H j i = H i j} := by
         ext H
-        simp only [Set.mem_setOf_eq, Set.mem_iInter]
+        simp
         constructor
         · intro h i j
           simpa using h.apply i j
@@ -779,7 +768,7 @@ private theorem movingLensSourceSignSet_areaFormulaData_of_localC2
           {H : PDE.Mat d | H.IsHermitian} ∩
             ⋂ q : PDE.Vec d, {H : PDE.Mat d | 0 ≤ dotProduct q (H.mulVec q)} := by
       ext H
-      simp only [Set.mem_setOf_eq, Set.mem_inter_iff, Set.mem_iInter]
+      simp
       simpa using (Matrix.posSemidef_iff_dotProduct_mulVec (M := H))
     rw [hset]
     refine hhermitian.inter (isClosed_iInter fun q => ?_)
@@ -839,8 +828,7 @@ private theorem movingLensSourceSignSet_areaFormulaData_of_localC2
     (hlocal z (hO_active ⟨hz.1, hz.2.1, hz.2.2.1⟩))
 
 /-- Concrete physical contact/area API for supplied-source lower-bound proof: wedge-volume bound. -/
-theorem movingLensSlopeInterceptWedge_volume_le_lintegral_abs_det_fderiv
-    {d : Nat} {xi eps tau M R : Real} {y : PDE.Vec d}
+theorem movingLensSlopeInterceptWedge_volume_le_lintegral_abs_det_fderiv {xi eps tau M R : Real} {y : PDE.Vec d}
     {u : TimeVelocity d -> Real}
     (hlocal : ∀ z ∈ movingLensActive xi eps tau y, ContDiffAt Real 2 u z)
     (hcoverage :
@@ -869,8 +857,7 @@ theorem movingLensSlopeInterceptWedge_volume_le_lintegral_abs_det_fderiv
           exact hderiv.hasFDerivWithinAt)
 
 /-- Concrete physical contact/area API for supplied-source lower-bound proof: wedge volume. -/
-theorem volume_movingLensSlopeInterceptWedge
-    {d : Nat} {R M : Real} (hR : 0 < R) (hM : 0 < M) :
+theorem volume_movingLensSlopeInterceptWedge {R M : Real} (hR : 0 < R) (hM : 0 < M) :
     MeasureTheory.MeasureSpace.volume (movingLensSlopeInterceptWedge d R M) =
       ENNReal.ofReal (M / 4) *
         (ENNReal.ofReal ((M / (4 * R)) ^ d) *
@@ -882,5 +869,7 @@ theorem volume_movingLensSlopeInterceptWedge
   rw [MeasureTheory.Measure.volume_eq_prod, MeasureTheory.Measure.prod_prod,
     Real.volume_Ioo, hinterval,
     PDE.volume_euclideanBall_eq_unit_mul_of_pos (0 : PDE.Vec d) hradius]
+
+end
 
 end HypoellipticAleksandrov.Parabolic

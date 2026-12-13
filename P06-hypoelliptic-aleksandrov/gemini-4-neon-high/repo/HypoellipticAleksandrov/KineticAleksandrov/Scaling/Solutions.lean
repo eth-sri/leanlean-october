@@ -19,6 +19,7 @@ the chain rule `Scaling.Calculus` and the cylinder identities of `Scaling.Cylind
 noncomputable section
 
 namespace HypoellipticAleksandrov.KineticAleksandrov.Scaling
+open PDE
 
 open MeasureTheory Set
 open HypoellipticAleksandrov
@@ -29,7 +30,11 @@ variable {d : ℕ} (Φ : KineticAffineScaling d)
 
 /-! ### Transport of quantifiers and regularity -/
 
-theorem forall_mem_iff {S S' : Set (KineticPoint d)} (hS : ∀ p, p ∈ S' ↔ Φ.point p ∈ S)
+section
+variable {S S' : Set (KineticPoint d)} (hS : ∀ p, p ∈ S' ↔ Φ.point p ∈ S)
+include hS
+
+theorem forall_mem_iff
     {f : KineticPoint d → Prop} : (∀ p ∈ S', f (Φ.point p)) ↔ ∀ p ∈ S, f p := by
   constructor
   · intro h p hp
@@ -38,12 +43,12 @@ theorem forall_mem_iff {S S' : Set (KineticPoint d)} (hS : ∀ p, p ∈ S' ↔ �
   · intro h p hp
     exact h _ ((hS p).1 hp)
 
-theorem continuousOn_iff {S S' : Set (KineticPoint d)} (hS : ∀ p, p ∈ S' ↔ Φ.point p ∈ S)
+theorem continuousOn_iff
     {u : KineticPoint d → ℝ} :
     ContinuousOn (fun p => u (Φ.point p)) S' ↔ ContinuousOn u S := by
   constructor
   · intro h
-    have hmaps : Set.MapsTo Φ.pointInv S S' := fun p hp =>
+    have hmaps : MapsTo Φ.pointInv S S' := fun p hp =>
       (hS _).2 (by rwa [Φ.point_pointInv])
     have := h.comp Φ.continuous_pointInv.continuousOn hmaps
     refine this.congr ?_
@@ -52,12 +57,14 @@ theorem continuousOn_iff {S S' : Set (KineticPoint d)} (hS : ∀ p, p ∈ S' ↔
   · intro h
     exact h.comp Φ.continuous_point.continuousOn (fun p hp => (hS p).1 hp)
 
-theorem contDiffOn_raw_iff {S S' : Set (ℝ × (PDE.Vec d × PDE.Vec d))}
-    (hS : ∀ q, q ∈ S' ↔ Φ.raw q ∈ S) {g : ℝ × (PDE.Vec d × PDE.Vec d) → ℝ} :
+end
+
+theorem contDiffOn_raw_iff {S S' : Set (ℝ × (Vec d × Vec d))}
+    (hS : ∀ q, q ∈ S' ↔ Φ.raw q ∈ S) {g : ℝ × (Vec d × Vec d) → ℝ} :
     ContDiffOn ℝ (⊤ : ℕ∞) (fun q => g (Φ.raw q)) S' ↔ ContDiffOn ℝ (⊤ : ℕ∞) g S := by
   constructor
   · intro h
-    have hmaps : Set.MapsTo Φ.rawInv S S' := fun q hq =>
+    have hmaps : MapsTo Φ.rawInv S S' := fun q hq =>
       (hS _).2 (by rwa [Φ.raw_rawInv])
     have := h.comp Φ.contDiff_rawInv.contDiffOn hmaps
     refine this.congr ?_
@@ -66,7 +73,7 @@ theorem contDiffOn_raw_iff {S S' : Set (ℝ × (PDE.Vec d × PDE.Vec d))}
   · intro h
     exact h.comp Φ.contDiff_raw.contDiffOn (fun q hq => (hS q).1 hq)
 
-variable {Ω Ω' : Set (PDE.Vec d)} {γ γ' : ℝ → PDE.Vec d}
+variable {Ω Ω' : Set (Vec d)} {γ γ' : ℝ → Vec d}
 
 /-- **Classical solutions are transported by the change of variables.**  If the moving
 domains correspond, `Ω` is open, `γ` is continuous, and the terminal data correspond
@@ -74,7 +81,7 @@ domains correspond, `Ω` is open, `γ` is continuous, and the terminal data corr
 (`B̂`, `b̂`, `Ω'`, `γ'`, `τ`, `F'`) exactly when `u` is one for `(B, b, Ω, γ, σ₀ + a τ, F)`. -/
 theorem isClassicalTerminalSolution_comp_point_iff
     (h : Φ.MapsDomain Ω γ Ω' γ') (hΩ : IsOpen Ω) (hγ : Continuous γ)
-    (B : FullKineticCoefficient d) (b : PDE.Vec d → PDE.Vec d) (τ : ℝ)
+    (B : FullKineticCoefficient d) (b : Vec d → Vec d) (τ : ℝ)
     (F F' : BoundedBorel (EvolutionAmbientState d))
     (hF : ∀ x, F' x = F (Φ.ambientEquiv τ x)) (u : KineticPoint d → ℝ) :
     IsClassicalTerminalSolution Ω' γ' (Φ.coefficient B) (Φ.drift b) τ F'
@@ -129,13 +136,12 @@ theorem isClassicalTerminalSolution_comp_point_iff
         F' (p.position, p.velocity) = F ((Φ.point p).position, (Φ.point p).velocity) := by
       intro p hp
       rw [hF]
-      have hpt : p.time = τ := hp.1
+      have hpt := hp.1
       simp only [ambientEquiv_apply, point_position, point_velocity, hpt]
     rw [forall_congr' fun p => forall_congr' fun hp => by rw [hFp p hp]]
     exact Φ.forall_mem_iff
       (f := fun q => u q = F (q.position, q.velocity)) (h.mem_terminalClosure_iff τ)
-  have c6 : (∀ p ∈ evolutionLateralFrontier Ω' γ' τ, u (Φ.point p) = 0) ↔
-      ∀ p ∈ evolutionLateralFrontier Ω γ (Φ.time τ), u p = 0 :=
+  have c6 :=
     Φ.forall_mem_iff (f := fun q => u q = 0) (h.mem_lateralFrontier_iff τ)
   unfold IsClassicalTerminalSolution
   constructor

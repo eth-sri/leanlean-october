@@ -1,24 +1,95 @@
 module
 
+public import Mathlib.MeasureTheory.VectorMeasure.WithDensityVec
 public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 public import Mathlib.Geometry.Manifold.PartitionOfUnity
 public import Mathlib.MeasureTheory.Measure.Regular
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
-
-/-!
-# Smooth compactly supported tests determine finite measures
-
-Two finite Borel measures on a finite-dimensional real normed space which both
-vanish off an open set `U` are equal as soon as they have the same integral
-against every smooth `[0,1]`-valued function with compact support inside `U`.
--/
+import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 
 @[expose] public section
-
-open MeasureTheory Set Topology
-
+noncomputable section
 namespace HypoellipticAleksandrov.KineticAleksandrov.SectionTwo
+open Filter
+open MeasureTheory Set
 
+/-- A modulus-one density has precisely the original positive variation measure. -/
+theorem variation_density_one {α : Type*} [MeasurableSpace α] (μ : Measure α)
+    [IsFiniteMeasure μ] (g : α → ℂ) (hg : Measurable g) (hn : ∀ x, ‖g x‖ = 1) :
+    (μ.withDensityᵥ g).variation = μ := by
+  have hi : Integrable g μ := Integrable.mono' (integrable_const (1 : ℝ))
+    hg.aestronglyMeasurable (Eventually.of_forall (fun x => (hn x).le))
+  rw [Measure.variation_withDensityᵥ hi]
+  have he : (fun x => ‖g x‖ₑ) = 1 := by
+    funext x
+    rw [← ofReal_norm, hn x]
+    norm_num
+  rw [he, withDensity_one]
+
+/-- Complex integration against a modulus-one density is ordinary weighted integration. -/
+theorem integral_density_one {α : Type*} [MeasurableSpace α] (μ : Measure α)
+    [IsFiniteMeasure μ] (g : α → ℂ) (hg : Measurable g) (hn : ∀ x, ‖g x‖ = 1)
+    (f : α → ℂ) (hf : Integrable f μ) :
+    (∫ᵛ x, f x ∂[ContinuousLinearMap.mul ℝ ℂ; μ.withDensityᵥ g]) =
+      ∫ x, f x * g x ∂μ := by
+  let ν := μ.withDensityᵥ g
+  have hv : ν.variation = μ := variation_density_one μ g hg hn
+  have : IsFiniteMeasure ν.variation := by rw [hv]; infer_instance
+  have hgi : Integrable g μ := Integrable.mono' (integrable_const (1 : ℝ))
+    hg.aestronglyMeasurable (Eventually.of_forall (fun x => (hn x).le))
+  have hm : ∀ f : α → ℂ, Integrable f μ → Integrable (fun x => f x * g x) μ :=
+    fun f hf => hf.mul_bdd hg.aestronglyMeasurable
+      (Eventually.of_forall (fun x => (hn x).le))
+  let J : (α →₁[μ] ℂ) →ₗ[ℝ] ℂ :=
+    { toFun := fun u => ∫ x, u x * g x ∂μ
+      map_add' := fun u v => by
+        rw [← integral_add (hm u (L1.integrable_coeFn u)) (hm v (L1.integrable_coeFn v))]
+        apply integral_congr_ae
+        filter_upwards [Lp.coeFn_add u v] with x hx
+        simp only [hx, Pi.add_apply, add_mul]
+      map_smul' := fun c u => by
+        rw [← integral_smul]
+        apply integral_congr_ae
+        filter_upwards [Lp.coeFn_smul c u] with x hx
+        simp only [hx, Pi.smul_apply, smul_mul_assoc, RingHom.id_apply] }
+  have hJ : ∀ u, ‖J u‖ ≤ 1 * ‖u‖ := by
+    intro u
+    change ‖∫ x, u x * g x ∂μ‖ ≤ 1 * ‖u‖
+    calc
+      _ ≤ ∫ x, ‖u x * g x‖ ∂μ := norm_integral_le_integral_norm _
+      _ = 1 * ‖u‖ := by
+        simp only [norm_mul, hn, mul_one, one_mul, L1.norm_eq_integral_norm]
+  have hc := (J.mkContinuous 1 hJ).continuous
+  apply hf.induction (P := fun f =>
+    (∫ᵛ x, f x ∂[ContinuousLinearMap.mul ℝ ℂ; ν]) = ∫ x, f x * g x ∂μ)
+  · intro c E hE hfinite
+    rw [VectorMeasure.integral_indicator_const c hE, withDensityᵥ_apply hgi hE]
+    change c * (∫ x in E, g x ∂μ) = ∫ x, E.indicator (fun _ => c) x * g x ∂μ
+    rw [← integral_const_mul]
+    have he : (fun x => E.indicator (fun _ => c) x * g x) =
+        E.indicator (fun x => c * g x) := by
+      funext x
+      by_cases hx : x ∈ E <;> simp only [indicator, hx, ↓reduceIte, zero_mul]
+    rw [he, integral_indicator hE]
+  · intro f₁ f₂ hd h₁ h₂ he₁ he₂
+    have hi₁ : ν.Integrable f₁ := by simpa only [VectorMeasure.Integrable, hv] using h₁
+    have hi₂ : ν.Integrable f₂ := by simpa only [VectorMeasure.Integrable, hv] using h₂
+    rw [VectorMeasure.integral_add hi₁ hi₂, he₁, he₂, ← integral_add (hm f₁ h₁) (hm f₂ h₂)]
+    apply integral_congr_ae
+    exact Eventually.of_forall (fun x => (add_mul (f₁ x) (f₂ x) (g x)).symm)
+  · apply isClosed_eq _ hc
+    have hcv := VectorMeasure.continuous_integral (μ := ν)
+      (B := ContinuousLinearMap.mul ℝ ℂ)
+    rw [hv] at hcv
+    exact hcv
+  · intro f₁ f₂ he hi hp
+    have heν : f₁ =ᵐ[ν.variation] f₂ := by simpa only [hv] using he
+    rw [← VectorMeasure.integral_congr_ae heν, hp]
+    apply integral_congr_ae
+    exact he.mono (fun x hx => congrArg (fun z => z * g x) hx)
+
+section
+open Topology
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
@@ -43,7 +114,7 @@ theorem measure_compact_le_of_smooth {μ ν : Measure E} [IsFiniteMeasure μ] [I
     {C V : Set E} (hC : IsCompact C) (hV : IsOpen V) (hCV : C ⊆ V) (hVU : V ⊆ U) :
     μ C ≤ ν V := by
   obtain ⟨φ, hφ, hφc, hφV, hφr, hφ1⟩ := exists_smooth_cutoff hC hV hCV
-  have hcont : Continuous φ := hφ.continuous
+  have hcont := hφ.continuous
   have hint : ∀ (m : Measure E) [IsFiniteMeasure m], Integrable φ m := fun m _ =>
     hcont.integrable_of_hasCompactSupport hφc
   have h1 : μ.real C ≤ ∫ x, φ x ∂μ := by
@@ -66,7 +137,7 @@ theorem measure_compact_le_of_smooth {μ ν : Measure E} [IsFiniteMeasure μ] [I
               exact hx (hφV (subset_tsupport φ hne))
             simp [hx, this]
       _ = ν.real V := by rw [integral_indicator_one hV.measurableSet]
-  have h3 : μ.real C ≤ ν.real V := h1.trans ((h φ hφ hφc (hφV.trans hVU) hφr).le.trans h2)
+  have h3 := h1.trans ((h φ hφ hφc (hφV.trans hVU) hφr).le.trans h2)
   exact (ENNReal.toReal_le_toReal (measure_ne_top _ _) (measure_ne_top _ _)).mp h3
 
 /-- Finite measures vanishing off an open set `U` are determined by smooth compact tests in `U`. -/
@@ -95,10 +166,11 @@ theorem measure_eq_of_smooth_integral_eq {μ ν : Measure E} [IsFiniteMeasure μ
   have key : ∀ O : Set E, IsOpen O → μ O = ν O := by
     intro O hO
     rw [hopen hμ, hopen hν]
-    have hOU : IsOpen (O ∩ U) := hO.inter hU
+    have hOU := hO.inter hU
     exact le_antisymm (hle h _ hOU inter_subset_right)
       (hle (fun φ a b c d => (h φ a b c d).symm) _ hOU inter_subset_right)
   exact ext_of_generate_finite {s : Set E | IsOpen s} (BorelSpace.measurable_eq)
     isPiSystem_isOpen (fun O hO => key O hO) (key univ isOpen_univ)
+end
 
 end HypoellipticAleksandrov.KineticAleksandrov.SectionTwo

@@ -1,6 +1,6 @@
 module
 
-public import HypoellipticAleksandrov.KineticAleksandrov.Decay.SourceNotation
+public import HypoellipticAleksandrov.KineticAleksandrov.Decay.FrequencyBlocksRadius
 public import HypoellipticAleksandrov.KineticAleksandrov.Decay.SmoothTestOrder
 public import HypoellipticAleksandrov.KineticAleksandrov.Scaling.Calculus
 import HypoellipticAleksandrov.Parabolic.ContDiffOnTwoToScalarC12
@@ -21,6 +21,7 @@ determine the marginal measures.  No existence or regularity premise is added.
 noncomputable section
 
 namespace HypoellipticAleksandrov.KineticAleksandrov.Decay
+open PDE
 
 open Set MeasureTheory
 open HypoellipticAleksandrov HypoellipticAleksandrov.Parabolic
@@ -28,37 +29,39 @@ open HypoellipticAleksandrov.KineticAleksandrov.SectionTwo
 open HypoellipticAleksandrov.KineticAleksandrov.Scaling (sliceHessian_affine)
 open scoped ENNReal Topology
 
+variable {d : ℕ}
+
 /-- The source normalized coefficient `B(T + ρ² s, v₀ + ρ y)`. -/
-def normalizedParabolicCoefficient {d : ℕ} (B : CoefficientField d)
-    (T ρ : ℝ) (v0 : PDE.Vec d) : CoefficientField d :=
+def normalizedParabolicCoefficient (B : CoefficientField d)
+    (T ρ : ℝ) (v0 : Vec d) : CoefficientField d :=
   fun s y => B (T + ρ ^ 2 * s) (v0 + ρ • y)
 
 /-- The spatial affine map `y ↦ v₀ + ρ y` of the parabolic scaling. -/
-def parabolicAffine {d : ℕ} (v0 : PDE.Vec d) (ρ : ℝ) (y : PDE.Vec d) : PDE.Vec d :=
+def parabolicAffine (v0 : Vec d) (ρ : ℝ) (y : Vec d) : Vec d :=
   v0 + ρ • y
 
 /-- The normalized coefficients have the same ellipticity constants. -/
-theorem normalizedParabolicCoefficient_sectionTwo {d : ℕ} (lam Lam : ℝ)
+theorem normalizedParabolicCoefficient_sectionTwo (lam Lam : ℝ)
     (B : CoefficientField d) (hB : IsSectionTwoCoefficient lam Lam B)
-    (T : ℝ) (v0 : PDE.Vec d) (ρ : ℝ) (hρ : 0 < ρ) :
+    (T : ℝ) (v0 : Vec d) (ρ : ℝ) (hρ : 0 < ρ) :
     IsSectionTwoCoefficient lam Lam (normalizedParabolicCoefficient B T ρ v0) :=
   scaledCoefficient_sectionTwo lam Lam B hB T v0 ⟨ρ, hρ⟩
 
 /-! ### Scalar affine calculus -/
 
 /-- The affine change of scalar parabolic variables `(s, y) ↦ (α + a s, c + e y)`. -/
-def scalarAffine {d : ℕ} (α a : ℝ) (c : PDE.Vec d) (e : ℝ) (z : TimeVelocity d) :
+def scalarAffine (α a : ℝ) (c : Vec d) (e : ℝ) (z : TimeVelocity d) :
     TimeVelocity d :=
   (α + a * z.1, c + e • z.2)
 
-theorem contDiff_scalarAffine {d : ℕ} (α a : ℝ) (c : PDE.Vec d) (e : ℝ) :
+theorem contDiff_scalarAffine (α a : ℝ) (c : Vec d) (e : ℝ) :
     ContDiff ℝ (⊤ : ℕ∞) (scalarAffine α a c e) := by
   unfold scalarAffine
   fun_prop
 
 /-- Time derivative under an affine change of variables. -/
-theorem scalarTimeDerivative_comp_scalarAffine {d : ℕ} {V : TimeVelocity d → ℝ}
-    {α a : ℝ} {c : PDE.Vec d} {e : ℝ} {z : TimeVelocity d}
+theorem scalarTimeDerivative_comp_scalarAffine {V : TimeVelocity d → ℝ}
+    {α a : ℝ} {c : Vec d} {e : ℝ} {z : TimeVelocity d}
     (hV : DifferentiableAt ℝ (fun r : ℝ => V (r, c + e • z.2)) (α + a * z.1)) :
     scalarTimeDerivative (fun p => V (scalarAffine α a c e p)) z =
       a * scalarTimeDerivative V (scalarAffine α a c e z) := by
@@ -72,50 +75,50 @@ theorem scalarTimeDerivative_comp_scalarAffine {d : ℕ} {V : TimeVelocity d →
   ring
 
 /-- Spatial Hessian under an affine change of variables. -/
-theorem scalarSpatialHessian_comp_scalarAffine {d : ℕ} {V : TimeVelocity d → ℝ}
-    {α a : ℝ} {c : PDE.Vec d} {e : ℝ} {z : TimeVelocity d}
-    (hV : ContDiffAt ℝ 2 (fun y : PDE.Vec d => V (α + a * z.1, y)) (c + e • z.2)) :
+theorem scalarSpatialHessian_comp_scalarAffine {V : TimeVelocity d → ℝ}
+    {α a : ℝ} {c : Vec d} {e : ℝ} {z : TimeVelocity d}
+    (hV : ContDiffAt ℝ 2 (fun y : Vec d => V (α + a * z.1, y)) (c + e • z.2)) :
     scalarSpatialHessian (fun p => V (scalarAffine α a c e p)) z =
       e ^ 2 • scalarSpatialHessian V (scalarAffine α a c e z) := by
-  exact sliceHessian_affine (g := fun y : PDE.Vec d => V (α + a * z.1, y)) hV
+  exact sliceHessian_affine (g := fun y : Vec d => V (α + a * z.1, y)) hV
 
 /-! ### Geometry of the stationary scalar cylinders -/
 
 /-- The stationary curve does not move the domain. -/
 @[simp]
-theorem movingDomain_stationary {d : ℕ} (Ω : Set (PDE.Vec d)) (σ : ℝ) :
+theorem movingDomain_stationary {d : ℕ} (Ω : Set (Vec d)) (σ : ℝ) :
     movingDomain Ω stationary σ = Ω := by
   ext y
-  simp [movingDomain, stationary, PDE.translateSet]
+  simp [movingDomain, stationary, translateSet]
 
 @[simp]
-theorem mem_scalarPastClosedCylinder_stationary {d : ℕ} {Ω : Set (PDE.Vec d)} {τ : ℝ}
+theorem mem_scalarPastClosedCylinder_stationary {Ω : Set (Vec d)} {τ : ℝ}
     {p : TimeVelocity d} :
     p ∈ ParabolicProbe.scalarPastClosedCylinder Ω stationary τ ↔
       p.1 ≤ τ ∧ p.2 ∈ closure Ω := by
   simp [ParabolicProbe.scalarPastClosedCylinder]
 
 @[simp]
-theorem mem_scalarPastOpenCylinder_stationary {d : ℕ} {Ω : Set (PDE.Vec d)} {τ : ℝ}
+theorem mem_scalarPastOpenCylinder_stationary {Ω : Set (Vec d)} {τ : ℝ}
     {p : TimeVelocity d} :
     p ∈ ParabolicProbe.scalarPastOpenCylinder Ω stationary τ ↔ p.1 < τ ∧ p.2 ∈ Ω := by
   simp [ParabolicProbe.scalarPastOpenCylinder]
 
 @[simp]
-theorem mem_scalarTerminalClosure_stationary {d : ℕ} {Ω : Set (PDE.Vec d)} {τ : ℝ}
+theorem mem_scalarTerminalClosure_stationary {Ω : Set (Vec d)} {τ : ℝ}
     {p : TimeVelocity d} :
     p ∈ ParabolicProbe.scalarTerminalClosure Ω stationary τ ↔ p.1 = τ ∧ p.2 ∈ closure Ω := by
   simp [ParabolicProbe.scalarTerminalClosure]
 
 @[simp]
-theorem mem_scalarLateralFrontier_stationary {d : ℕ} {Ω : Set (PDE.Vec d)} {τ : ℝ}
+theorem mem_scalarLateralFrontier_stationary {Ω : Set (Vec d)} {τ : ℝ}
     {p : TimeVelocity d} :
     p ∈ ParabolicProbe.scalarLateralFrontier Ω stationary τ ↔
       p.1 ≤ τ ∧ p.2 ∈ frontier Ω := by
   simp [ParabolicProbe.scalarLateralFrontier]
 
 /-- The stationary open past cylinder of an open domain is open. -/
-theorem isOpen_scalarPastOpenCylinder_stationary {d : ℕ} {Ω : Set (PDE.Vec d)}
+theorem isOpen_scalarPastOpenCylinder_stationary {d : ℕ} {Ω : Set (Vec d)}
     (hΩ : IsOpen Ω) (τ : ℝ) :
     IsOpen (ParabolicProbe.scalarPastOpenCylinder Ω stationary τ) := by
   have : ParabolicProbe.scalarPastOpenCylinder Ω stationary τ =
@@ -124,41 +127,47 @@ theorem isOpen_scalarPastOpenCylinder_stationary {d : ℕ} {Ω : Set (PDE.Vec d)
   rw [this]
   exact (isOpen_lt continuous_fst continuous_const).inter (hΩ.preimage continuous_snd)
 
+section
+variable (v0 : Vec d)
+include v0
+
 /-- The spatial parabolic scaling is a homeomorphism for `ρ > 0`. -/
-def parabolicAffineHomeo {d : ℕ} (v0 : PDE.Vec d) {ρ : ℝ} (hρ : 0 < ρ) :
-    PDE.Vec d ≃ₜ PDE.Vec d :=
+def parabolicAffineHomeo {ρ : ℝ} (hρ : 0 < ρ) :
+    Vec d ≃ₜ Vec d :=
   (Homeomorph.smulOfNeZero ρ hρ.ne').trans (Homeomorph.addLeft v0)
 
-theorem contDiff_parabolicAffine {d : ℕ} (v0 : PDE.Vec d) (ρ : ℝ) :
+theorem contDiff_parabolicAffine (ρ : ℝ) :
     ContDiff ℝ (⊤ : ℕ∞) (parabolicAffine v0 ρ) := by
   unfold parabolicAffine
   fun_prop
 
 /-- The preimage of the big ball under the scaling is the normalized ball. -/
-theorem parabolicAffine_preimage_ball {d : ℕ} (v0 : PDE.Vec d) {ρ : ℝ} (hρ : 0 < ρ) :
-    parabolicAffine v0 ρ ⁻¹' PDE.euclideanBall v0 (4 * ρ) = PDE.euclideanBall 0 4 := by
+theorem parabolicAffine_preimage_ball {ρ : ℝ} (hρ : 0 < ρ) :
+    parabolicAffine v0 ρ ⁻¹' euclideanBall v0 (4 * ρ) = euclideanBall 0 4 := by
   ext y
-  change PDE.euclideanSqDist (v0 + ρ • y) v0 < (4 * ρ) ^ 2 ↔ PDE.euclideanSqDist y 0 < 4 ^ 2
-  rw [add_comm, PDE.euclideanSqDist_affine_center]
-  have hr2 : 0 < ρ ^ 2 := sq_pos_of_pos hρ
+  change euclideanSqDist (v0 + ρ • y) v0 < (4 * ρ) ^ 2 ↔ euclideanSqDist y 0 < 4 ^ 2
+  rw [add_comm, euclideanSqDist_affine_center]
+  have hr2 := sq_pos_of_pos hρ
   constructor <;> intro h <;> nlinarith
 
 /-- Closures commute with the scaling preimage. -/
-theorem parabolicAffine_preimage_closure {d : ℕ} (v0 : PDE.Vec d) {ρ : ℝ} (hρ : 0 < ρ)
-    (S : Set (PDE.Vec d)) :
+theorem parabolicAffine_preimage_closure {ρ : ℝ} (hρ : 0 < ρ)
+    (S : Set (Vec d)) :
     parabolicAffine v0 ρ ⁻¹' closure S = closure (parabolicAffine v0 ρ ⁻¹' S) :=
   (parabolicAffineHomeo v0 hρ).preimage_closure S
 
 /-- Frontiers commute with the scaling preimage. -/
-theorem parabolicAffine_preimage_frontier {d : ℕ} (v0 : PDE.Vec d) {ρ : ℝ} (hρ : 0 < ρ)
-    (S : Set (PDE.Vec d)) :
+theorem parabolicAffine_preimage_frontier {ρ : ℝ} (hρ : 0 < ρ)
+    (S : Set (Vec d)) :
     parabolicAffine v0 ρ ⁻¹' frontier S = frontier (parabolicAffine v0 ρ ⁻¹' S) :=
   (parabolicAffineHomeo v0 hρ).preimage_frontier S
+
+end
 
 /-! ### The scalar marginal measures -/
 
 /-- Every scalar marginal measure is finite (indeed sub-Markov). -/
-instance isFiniteMeasure_P {d : ℕ} {Ω : Set (PDE.Vec d)} {γ : ℝ → PDE.Vec d}
+instance isFiniteMeasure_P {d : ℕ} {Ω : Set (Vec d)} {γ : ℝ → Vec d}
     (K : MovingFiberKernel Ω γ) (hΩ : MeasurableSet Ω) (q : ParabolicEvolutionQuery Ω γ) :
     IsFiniteMeasure (P K hΩ q) := by
   refine ⟨?_⟩
@@ -171,12 +180,12 @@ instance isFiniteMeasure_P {d : ℕ} {Ω : Set (PDE.Vec d)} {γ : ℝ → PDE.Ve
   exact lt_of_le_of_lt (K.fiberKernel_mass_le_one hΩ _ _ _ _) ENNReal.one_lt_top
 
 /-- The scalar marginal measure of a stationary problem gives no mass outside `Ω`. -/
-theorem P_compl_eq_zero_stationary {d : ℕ} {Ω : Set (PDE.Vec d)}
+theorem P_compl_eq_zero_stationary {d : ℕ} {Ω : Set (Vec d)}
     (K : MovingFiberKernel Ω stationary) (hΩ : MeasurableSet Ω)
     (q : ParabolicEvolutionQuery Ω stationary) : P K hΩ q Ωᶜ = 0 := by
   unfold P parabolicMarginalAmbientMeasure
   rw [Measure.map_apply measurable_subtype_coe hΩ.compl]
-  have : ((↑) : EvolutionPosition Ω stationary q.1.2.1 → PDE.Vec d) ⁻¹' Ωᶜ = ∅ := by
+  have : ((↑) : EvolutionPosition Ω stationary q.1.2.1 → Vec d) ⁻¹' Ωᶜ = ∅ := by
     ext y
     have hy := y.2
     simp only [movingDomain_stationary] at hy
@@ -184,24 +193,20 @@ theorem P_compl_eq_zero_stationary {d : ℕ} {Ω : Set (PDE.Vec d)}
   rw [this, measure_empty]
 
 /-- A smooth compactly supported function as a bounded Borel function. -/
-def smoothTestBorel {d : ℕ} (φ : PDE.Vec d → ℝ) (hφ : Continuous φ)
-    (hc : HasCompactSupport φ) : BoundedBorel (PDE.Vec d) :=
+def smoothTestBorel (φ : Vec d → ℝ) (hφ : Continuous φ)
+    (hc : HasCompactSupport φ) : BoundedBorel (Vec d) :=
   ⟨φ, hφ.measurable, by
     obtain ⟨C, hC⟩ := hφ.bounded_above_of_compact_support hc
     exact ⟨max C 0, le_max_right _ _, fun y => by
       simpa only [Real.norm_eq_abs] using (hC y).trans (le_max_left _ _)⟩⟩
 
-@[simp]
-theorem smoothTestBorel_apply {d : ℕ} (φ : PDE.Vec d → ℝ) (hφ : Continuous φ)
-    (hc : HasCompactSupport φ) (y : PDE.Vec d) : smoothTestBorel φ hφ hc y = φ y := rfl
-
 /-- **Scalar probe.**  The supplied parabolic marginal bundle gives, for every smooth compactly
 supported test supported in `Ω`, a classical scalar terminal solution, unique on the closed
 past cylinder, whose values are the integrals of the test against the marginal measures. -/
-theorem exists_scalar_probe {d : ℕ} {Ω : Set (PDE.Vec d)} (hΩ : MeasurableSet Ω)
+theorem exists_scalar_probe {Ω : Set (Vec d)} (hΩ : MeasurableSet Ω)
     (B : CoefficientField d) (K : MovingFiberKernel Ω stationary)
     (hpar : HasParabolicMarginalBundle Ω stationary hΩ (zIndependentCoefficient B) K)
-    (φ : PDE.Vec d → ℝ) (hφ : ContDiff ℝ (⊤ : ℕ∞) φ) (hc : HasCompactSupport φ)
+    (φ : Vec d → ℝ) (hφ : ContDiff ℝ (⊤ : ℕ∞) φ) (hc : HasCompactSupport φ)
     (hsupp : tsupport φ ⊆ Ω) (τ : ℝ) :
     ∃ V : TimeVelocity d → ℝ,
       ParabolicProbe.IsClassicalScalarTerminalSolution Ω stationary
@@ -210,7 +215,7 @@ theorem exists_scalar_probe {d : ℕ} {Ω : Set (PDE.Vec d)} (hΩ : MeasurableSe
         ParabolicProbe.IsClassicalScalarTerminalSolution Ω stationary
           (zIndependentCoefficient B) τ (smoothTestBorel φ hφ.continuous hc) W →
         EqOn W V (ParabolicProbe.scalarPastClosedCylinder Ω stationary τ)) ∧
-      ∀ (σ : ℝ) (hστ : σ ≤ τ) (y : PDE.Vec d) (hy : y ∈ movingDomain Ω stationary σ),
+      ∀ (σ : ℝ) (hστ : σ ≤ τ) (y : Vec d) (hy : y ∈ movingDomain Ω stationary σ),
         V (σ, y) = ∫ x, φ x ∂(P K hΩ (scalarQuery σ τ hστ y hy)) := by
   obtain ⟨Q, -, -, -, -, -, hrepr, -, -, -, hsolve⟩ := hpar (fun _ _ _ _ => rfl)
   obtain ⟨V, hV, hVQ, huniq⟩ := hsolve τ (smoothTestBorel φ hφ.continuous hc)
@@ -227,34 +232,31 @@ theorem exists_scalar_probe {d : ℕ} {Ω : Set (PDE.Vec d)} (hΩ : MeasurableSe
 /-! ### Scaled solutions -/
 
 /-- The affine change of variables of the minorant scaling. -/
-abbrev minorantAffine {d : ℕ} (T ρ : ℝ) (v0 : PDE.Vec d) : TimeVelocity d → TimeVelocity d :=
+abbrev minorantAffine {d : ℕ} (T ρ : ℝ) (v0 : Vec d) : TimeVelocity d → TimeVelocity d :=
   scalarAffine T (ρ ^ 2) v0 ρ
 
-private theorem matrixContraction_smul_right {d : ℕ} (A H : PDE.Mat d) (c : ℝ) :
-    matrixContraction A (c • H) = c * matrixContraction A H := by
-  simp only [matrixContraction, Matrix.smul_apply, smul_eq_mul, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-  ring
+private theorem matrixContraction_smul_right (A H : Mat d) (c : ℝ) :
+    matrixContraction A (c • H) = c * matrixContraction A H := by simp
 
 /-- The scalar parabolic operator of the rescaled problem is `ρ²` times the original one. -/
-theorem scalarParabolicOperator_comp_minorantAffine {d : ℕ} (B : CoefficientField d)
-    (T ρ : ℝ) (v0 : PDE.Vec d) {V : TimeVelocity d → ℝ} {p : TimeVelocity d}
+theorem scalarParabolicOperator_comp_minorantAffine (B : CoefficientField d)
+    (T ρ : ℝ) (v0 : Vec d) {V : TimeVelocity d → ℝ} {p : TimeVelocity d}
     (htime : DifferentiableAt ℝ (fun r : ℝ => V (r, (minorantAffine T ρ v0 p).2))
       (minorantAffine T ρ v0 p).1)
-    (hspace : ContDiffAt ℝ 2 (fun y : PDE.Vec d => V ((minorantAffine T ρ v0 p).1, y))
+    (hspace : ContDiffAt ℝ 2 (fun y : Vec d => V ((minorantAffine T ρ v0 p).1, y))
       (minorantAffine T ρ v0 p).2) :
     scalarParabolicOperator
         (fun σ y => zIndependentCoefficient (normalizedParabolicCoefficient B T ρ v0) σ y 0) 0
         (fun p => V (minorantAffine T ρ v0 p)) p =
       ρ ^ 2 * scalarParabolicOperator (fun σ y => zIndependentCoefficient B σ y 0) 0
         V (minorantAffine T ρ v0 p) := by
-  have hgrad : PDE.vecDot ((0 : ℝ → PDE.Vec d → PDE.Vec d) p.1 p.2)
+  have hgrad : vecDot ((0 : ℝ → Vec d → Vec d) p.1 p.2)
       (scalarSpatialGradient (fun p => V (minorantAffine T ρ v0 p)) p) = 0 := by
-    simp [PDE.vecDot]
-  have hgrad' : PDE.vecDot ((0 : ℝ → PDE.Vec d → PDE.Vec d)
+    simp [vecDot]
+  have hgrad' : vecDot ((0 : ℝ → Vec d → Vec d)
       (minorantAffine T ρ v0 p).1 (minorantAffine T ρ v0 p).2)
       (scalarSpatialGradient V (minorantAffine T ρ v0 p)) = 0 := by
-    simp [PDE.vecDot]
+    simp [vecDot]
   rw [scalarParabolicOperator_apply, scalarParabolicOperator_apply, hgrad, hgrad',
     scalarTimeDerivative_comp_scalarAffine htime, scalarSpatialHessian_comp_scalarAffine hspace,
     matrixContraction_smul_right]
@@ -264,10 +266,10 @@ theorem scalarParabolicOperator_comp_minorantAffine {d : ℕ} (B : CoefficientFi
 
 /-- **Scaled solutions.**  Composing a classical scalar terminal solution with the parabolic
 scaling gives a classical scalar terminal solution of the rescaled problem. -/
-theorem isClassicalScalarTerminalSolution_comp_minorantAffine {d : ℕ}
-    {Ω Ω' : Set (PDE.Vec d)} (hΩ : IsOpen Ω) (B : CoefficientField d) (T : ℝ)
-    (v0 : PDE.Vec d) {ρ : ℝ} (hρ : 0 < ρ) (hΩ' : Ω' = parabolicAffine v0 ρ ⁻¹' Ω)
-    (τ' : ℝ) (F F' : BoundedBorel (PDE.Vec d))
+theorem isClassicalScalarTerminalSolution_comp_minorantAffine
+    {Ω Ω' : Set (Vec d)} (hΩ : IsOpen Ω) (B : CoefficientField d) (T : ℝ)
+    (v0 : Vec d) {ρ : ℝ} (hρ : 0 < ρ) (hΩ' : Ω' = parabolicAffine v0 ρ ⁻¹' Ω)
+    (τ' : ℝ) (F F' : BoundedBorel (Vec d))
     (hF' : ∀ y, F' y = F (parabolicAffine v0 ρ y)) {V : TimeVelocity d → ℝ}
     (hV : ParabolicProbe.IsClassicalScalarTerminalSolution Ω stationary
       (zIndependentCoefficient B) (T + ρ ^ 2 * τ') F V) :

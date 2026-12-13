@@ -17,6 +17,7 @@ cells are recorded separately for later interior arguments.
 open MeasureTheory Set
 
 namespace HypoellipticAleksandrov.Parabolic
+open PDE
 
 noncomputable section
 
@@ -30,35 +31,40 @@ refinement choices. -/
 abbrev ParabolicDyadicIndex (d n : ℕ) : Type :=
   Fin n → ParabolicDyadicChild d
 
+section
+variable {d n : ℕ}
+
 /-- Remove the final refinement choice from an address. -/
-def parabolicDyadicParent {d n : ℕ} :
+def parabolicDyadicParent :
     ParabolicDyadicIndex d (n + 1) → ParabolicDyadicIndex d n :=
   fun index j => index j.castSucc
 
 /-- Append one simultaneous refinement choice to an address. -/
-def parabolicDyadicChildIndex {d n : ℕ} (index : ParabolicDyadicIndex d n)
+def parabolicDyadicChildIndex (index : ParabolicDyadicIndex d n)
     (child : ParabolicDyadicChild d) : ParabolicDyadicIndex d (n + 1) :=
   Fin.lastCases child index
 
-@[simp] theorem parabolicDyadicParent_childIndex {d n : ℕ}
+@[simp] theorem parabolicDyadicParent_childIndex
     (index : ParabolicDyadicIndex d n) (child : ParabolicDyadicChild d) :
     parabolicDyadicParent (parabolicDyadicChildIndex index child) = index := by
   funext j
   simp [parabolicDyadicParent, parabolicDyadicChildIndex]
 
-@[simp] theorem parabolicDyadicChildIndex_last {d n : ℕ}
+@[simp] theorem parabolicDyadicChildIndex_last
     (index : ParabolicDyadicIndex d n) (child : ParabolicDyadicChild d) :
     parabolicDyadicChildIndex index child (Fin.last n) = child := by
   simp [parabolicDyadicChildIndex]
 
 /-- Decomposing an address into its prefix and final choice reconstructs it. -/
-@[simp] theorem parabolicDyadicChildIndex_parent_last {d n : ℕ}
+@[simp] theorem parabolicDyadicChildIndex_parent_last
     (index : ParabolicDyadicIndex d (n + 1)) :
     parabolicDyadicChildIndex (parabolicDyadicParent index) (index (Fin.last n)) = index := by
   funext j
   obtain ⟨k, rfl⟩ | rfl := Fin.eq_castSucc_or_eq_last j
   · simp [parabolicDyadicParent, parabolicDyadicChildIndex]
   · simp [parabolicDyadicChildIndex]
+
+end
 
 /-- The source branching number is four time choices times two choices in each
 velocity coordinate. -/
@@ -78,13 +84,12 @@ theorem card_parabolicDyadicChild_eq_two_pow (d : ℕ) :
 
 /-- The generation-`n` address set has the expected branching cardinality. -/
 theorem card_parabolicDyadicIndex (d n : ℕ) :
-    Fintype.card (ParabolicDyadicIndex d n) = (4 * 2 ^ d) ^ n := by
-  simp [ParabolicDyadicIndex, ParabolicDyadicChild]
+    Fintype.card (ParabolicDyadicIndex d n) = (4 * 2 ^ d) ^ n := by simp
 
 /-- The generation cardinality in the paper's normalized power-of-two form. -/
 theorem card_parabolicDyadicIndex_eq_two_pow (d n : ℕ) :
     Fintype.card (ParabolicDyadicIndex d n) = 2 ^ ((d + 2) * n) := by
-  have hbranch : 4 * 2 ^ d = 2 ^ (d + 2) :=
+  have hbranch :=
     (card_parabolicDyadicChild d).symm.trans
       (card_parabolicDyadicChild_eq_two_pow d)
   calc
@@ -108,14 +113,17 @@ def parabolicDyadicVelocityCode {d : ℕ} : (n : ℕ) →
       2 * parabolicDyadicVelocityCode n (parabolicDyadicParent index) coordinate +
         ((index (Fin.last n)).2 coordinate).val
 
+section
+variable {d n : ℕ} (index : ParabolicDyadicIndex d n)
+
 /-- The time code lies in the base-four range for its generation. -/
-theorem parabolicDyadicTimeCode_lt_pow {d n : ℕ} (index : ParabolicDyadicIndex d n) :
+theorem parabolicDyadicTimeCode_lt_pow :
     parabolicDyadicTimeCode n index < 4 ^ n := by
   induction n with
   | zero => simp [parabolicDyadicTimeCode]
   | succ n ih =>
       rw [parabolicDyadicTimeCode]
-      have hchild : (index (Fin.last n)).1.val < 4 := (index (Fin.last n)).1.isLt
+      have hchild := (index (Fin.last n)).1.isLt
       calc
         4 * parabolicDyadicTimeCode n (parabolicDyadicParent index) +
             (index (Fin.last n)).1.val <
@@ -127,14 +135,13 @@ theorem parabolicDyadicTimeCode_lt_pow {d n : ℕ} (index : ParabolicDyadicIndex
         _ = 4 ^ (n + 1) := by simp [pow_succ, Nat.mul_comm]
 
 /-- Every coordinate's velocity code lies in the base-two range for its generation. -/
-theorem parabolicDyadicVelocityCode_lt_pow {d n : ℕ}
-    (index : ParabolicDyadicIndex d n) (coordinate : Fin d) :
+theorem parabolicDyadicVelocityCode_lt_pow (coordinate : Fin d) :
     parabolicDyadicVelocityCode n index coordinate < 2 ^ n := by
   induction n with
   | zero => simp [parabolicDyadicVelocityCode]
   | succ n ih =>
       rw [parabolicDyadicVelocityCode]
-      have hchild : ((index (Fin.last n)).2 coordinate).val < 2 :=
+      have hchild :=
         ((index (Fin.last n)).2 coordinate).isLt
       calc
         2 * parabolicDyadicVelocityCode n (parabolicDyadicParent index) coordinate +
@@ -148,55 +155,58 @@ theorem parabolicDyadicVelocityCode_lt_pow {d n : ℕ}
         _ = 2 ^ (n + 1) := by simp [pow_succ, Nat.mul_comm]
 
 /-- Appending a child appends its time digit in base four. -/
-theorem parabolicDyadicTimeCode_childIndex {d n : ℕ}
-    (index : ParabolicDyadicIndex d n) (child : ParabolicDyadicChild d) :
+theorem parabolicDyadicTimeCode_childIndex (child : ParabolicDyadicChild d) :
     parabolicDyadicTimeCode (n + 1) (parabolicDyadicChildIndex index child) =
       4 * parabolicDyadicTimeCode n index + child.1.val := by
   simp [parabolicDyadicTimeCode]
 
 /-- Appending a child appends each velocity digit in base two. -/
-theorem parabolicDyadicVelocityCode_childIndex {d n : ℕ}
-    (index : ParabolicDyadicIndex d n) (child : ParabolicDyadicChild d) (coordinate : Fin d) :
+theorem parabolicDyadicVelocityCode_childIndex (child : ParabolicDyadicChild d) (coordinate : Fin d) :
     parabolicDyadicVelocityCode (n + 1) (parabolicDyadicChildIndex index child) coordinate =
       2 * parabolicDyadicVelocityCode n index coordinate + (child.2 coordinate).val := by
   simp [parabolicDyadicVelocityCode]
 
 /-- The half-open time interval of an addressed cell in `(0, 1]`. -/
-def parabolicDyadicTimeCell {d n : ℕ} (index : ParabolicDyadicIndex d n) : Set ℝ :=
+def parabolicDyadicTimeCell : Set ℝ :=
   Ioc ((parabolicDyadicTimeCode n index : ℝ) / (4 : ℝ) ^ n)
     ((parabolicDyadicTimeCode n index + 1 : ℝ) / (4 : ℝ) ^ n)
 
 /-- The half-open velocity rectangle of an addressed cell in `(-1, 1]^d`. -/
-def parabolicDyadicVelocityCell {d n : ℕ} (index : ParabolicDyadicIndex d n) : Set (PDE.Vec d) :=
-  Set.univ.pi fun coordinate =>
+def parabolicDyadicVelocityCell : Set (Vec d) :=
+  univ.pi fun coordinate =>
     Ioc (-1 + 2 * (parabolicDyadicVelocityCode n index coordinate : ℝ) / (2 : ℝ) ^ n)
       (-1 + 2 * (parabolicDyadicVelocityCode n index coordinate + 1 : ℝ) / (2 : ℝ) ^ n)
 
 /-- The half-open addressed cell.  These, rather than the open cells, are the
 objects that later form the exact finite partition. -/
-def parabolicDyadicHalfOpenCell {d n : ℕ} (index : ParabolicDyadicIndex d n) :
+def parabolicDyadicHalfOpenCell :
     Set (TimeVelocity d) :=
   parabolicDyadicTimeCell index ×ˢ parabolicDyadicVelocityCell index
 
 /-- The open interior of an addressed cell.  It is not asserted here to form
 an exact partition. -/
-def parabolicDyadicOpenCell {d n : ℕ} (index : ParabolicDyadicIndex d n) :
+def parabolicDyadicOpenCell :
     Set (TimeVelocity d) :=
   Ioo ((parabolicDyadicTimeCode n index : ℝ) / (4 : ℝ) ^ n)
     ((parabolicDyadicTimeCode n index + 1 : ℝ) / (4 : ℝ) ^ n) ×ˢ
-    Set.univ.pi (fun coordinate =>
+    univ.pi (fun coordinate =>
       Ioo (-1 + 2 * (parabolicDyadicVelocityCode n index coordinate : ℝ) / (2 : ℝ) ^ n)
         (-1 + 2 * (parabolicDyadicVelocityCode n index coordinate + 1 : ℝ) / (2 : ℝ) ^ n))
 
-@[simp] theorem mem_parabolicDyadicTimeCell_iff {d n : ℕ}
+end
+
+section
+variable {d n : ℕ}
+
+@[simp] theorem mem_parabolicDyadicTimeCell_iff
     {index : ParabolicDyadicIndex d n} {time : ℝ} :
     time ∈ parabolicDyadicTimeCell index ↔
       (parabolicDyadicTimeCode n index : ℝ) / (4 : ℝ) ^ n < time ∧
         time ≤ (parabolicDyadicTimeCode n index + 1 : ℝ) / (4 : ℝ) ^ n :=
   Iff.rfl
 
-@[simp] theorem mem_parabolicDyadicVelocityCell_iff {d n : ℕ}
-    {index : ParabolicDyadicIndex d n} {velocity : PDE.Vec d} :
+@[simp] theorem mem_parabolicDyadicVelocityCell_iff
+    {index : ParabolicDyadicIndex d n} {velocity : Vec d} :
     velocity ∈ parabolicDyadicVelocityCell index ↔
       ∀ coordinate : Fin d,
         -1 + 2 * (parabolicDyadicVelocityCode n index coordinate : ℝ) / (2 : ℝ) ^ n <
@@ -205,14 +215,14 @@ def parabolicDyadicOpenCell {d n : ℕ} (index : ParabolicDyadicIndex d n) :
             -1 + 2 * (parabolicDyadicVelocityCode n index coordinate + 1 : ℝ) / (2 : ℝ) ^ n := by
   simp [parabolicDyadicVelocityCell]
 
-@[simp] theorem mem_parabolicDyadicHalfOpenCell_iff {d n : ℕ}
-    {index : ParabolicDyadicIndex d n} {time : ℝ} {velocity : PDE.Vec d} :
+@[simp] theorem mem_parabolicDyadicHalfOpenCell_iff
+    {index : ParabolicDyadicIndex d n} {time : ℝ} {velocity : Vec d} :
     (time, velocity) ∈ parabolicDyadicHalfOpenCell index ↔
       time ∈ parabolicDyadicTimeCell index ∧ velocity ∈ parabolicDyadicVelocityCell index :=
   Iff.rfl
 
-@[simp] theorem mem_parabolicDyadicOpenCell_iff {d n : ℕ}
-    {index : ParabolicDyadicIndex d n} {time : ℝ} {velocity : PDE.Vec d} :
+@[simp] theorem mem_parabolicDyadicOpenCell_iff
+    {index : ParabolicDyadicIndex d n} {time : ℝ} {velocity : Vec d} :
     (time, velocity) ∈ parabolicDyadicOpenCell index ↔
       (parabolicDyadicTimeCode n index : ℝ) / (4 : ℝ) ^ n < time ∧
         time < (parabolicDyadicTimeCode n index + 1 : ℝ) / (4 : ℝ) ^ n ∧
@@ -230,25 +240,27 @@ def parabolicDyadicOpenCell {d n : ℕ} (index : ParabolicDyadicIndex d n) :
     exact ⟨⟨htlower, htupper⟩, fun coordinate _ => hvelocity coordinate⟩
 
 /-- Half-open time intervals of addressed cells are measurable. -/
-theorem measurableSet_parabolicDyadicTimeCell {d n : ℕ}
+theorem measurableSet_parabolicDyadicTimeCell
     (index : ParabolicDyadicIndex d n) : MeasurableSet (parabolicDyadicTimeCell index) :=
   measurableSet_Ioc
 
 /-- Half-open velocity rectangles of addressed cells are measurable. -/
-theorem measurableSet_parabolicDyadicVelocityCell {d n : ℕ}
+theorem measurableSet_parabolicDyadicVelocityCell
     (index : ParabolicDyadicIndex d n) : MeasurableSet (parabolicDyadicVelocityCell index) :=
   MeasurableSet.univ_pi fun _ => measurableSet_Ioc
 
 /-- Half-open addressed cells are measurable. -/
-theorem measurableSet_parabolicDyadicHalfOpenCell {d n : ℕ}
+theorem measurableSet_parabolicDyadicHalfOpenCell
     (index : ParabolicDyadicIndex d n) : MeasurableSet (parabolicDyadicHalfOpenCell index) :=
   (measurableSet_parabolicDyadicTimeCell index).prod
     (measurableSet_parabolicDyadicVelocityCell index)
 
 /-- Open addressed cells are measurable. -/
-theorem measurableSet_parabolicDyadicOpenCell {d n : ℕ}
+theorem measurableSet_parabolicDyadicOpenCell
     (index : ParabolicDyadicIndex d n) : MeasurableSet (parabolicDyadicOpenCell index) :=
   measurableSet_Ioo.prod (MeasurableSet.univ_pi fun _ => measurableSet_Ioo)
+
+end
 
 end
 

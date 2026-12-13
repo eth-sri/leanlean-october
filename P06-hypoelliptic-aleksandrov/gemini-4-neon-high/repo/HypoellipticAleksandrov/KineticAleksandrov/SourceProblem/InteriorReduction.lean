@@ -1,14 +1,14 @@
 module
 
-public import HypoellipticAleksandrov.Parabolic.KrylovEstimate.SmoothApproximation
-public import HypoellipticAleksandrov.Parabolic.KrylovEstimate.CoefficientExtension
 public import HypoellipticAleksandrov.Parabolic.KrylovEstimate.ApproximationBounds
+public import HypoellipticAleksandrov.Parabolic.KrylovEstimate.ResidualNorm
 
 /-! # Interior smoothing and boundary correction for the Krylov estimate -/
 
 @[expose] public section
 noncomputable section
 namespace HypoellipticAleksandrov.KineticAleksandrov.LsuFree
+open PDE
 open Parabolic Parabolic.KrylovEstimate
 open Set Filter MeasureTheory
 open scoped Topology MatrixOrder Matrix.Norms.Elementwise
@@ -17,18 +17,18 @@ private theorem small_tolerance {η c k : ℝ} (hη : 0 < η) (hc : 0 ≤ c) (hk
     ∃ δ : ℝ, 0 < δ ∧ δ ≤ η ∧ δ * c * k ≤ η := by
   let δ := η / (c * k + 1)
   have hd : 0 < c * k + 1 := by positivity
-  have he : δ * (c * k + 1) = η := div_mul_cancel₀ η (ne_of_gt hd)
-  have hp : 0 < δ := div_pos hη hd
+  have he := div_mul_cancel₀ η (ne_of_gt hd)
+  have hp := div_pos hη hd
   refine ⟨δ, hp, ?_, ?_⟩ <;> nlinarith [mul_nonneg hc hk]
 
 /-- Interior smoothing controls the residual norm and corrects the boundary. -/
 theorem exists_smooth_subsolution_close_direct
     (N : ℕ) (hN : 1 ≤ N) (lam : ℝ) (_hlam : 0 < lam)
-    (t₀ h : ℝ) (v₀ : PDE.Vec N) (hh : 0 < h)
-    (a : TimeVelocity N → PDE.Mat N) (f u : TimeVelocity N → ℝ)
+    (t₀ h : ℝ) (v₀ : Vec N) (hh : 0 < h)
+    (a : TimeVelocity N → Mat N) (f u : TimeVelocity N → ℝ)
     (ha : ContinuousOn a (krylovClosedCylinder t₀ h v₀))
     (hlo : ∀ z ∈ krylovClosedCylinder t₀ h v₀,
-      lam • (1 : PDE.Mat N) ≤ a z)
+      lam • (1 : Mat N) ≤ a z)
     (hf : MemLp f (parabolicExponent N)
       (volume.restrict (krylovCylinder t₀ h v₀)))
     (hu : IsScalarC12On u (krylovCylinder t₀ h v₀))
@@ -38,27 +38,27 @@ theorem exists_smooth_subsolution_close_direct
     {ε : ℝ} (hε : 0 < ε) :
     ∃ (A : CoefficientField N) (F w : TimeVelocity N → ℝ),
       IsContinuousCoefficient A ∧ Continuous F ∧ ContDiff ℝ 2 w ∧
-      (∀ z ∈ closedParabolicCylinder h (0 : PDE.Vec N),
-        lam • (1 : PDE.Mat N) ≤ coefficientAt A z) ∧
-      IsParabolicSubsolutionOn A F w (parabolicInterior h (0 : PDE.Vec N)) ∧
-      (∀ z ∈ forwardParabolicBoundary h (0 : PDE.Vec N), w z ≤ 0) ∧
-      (∀ z ∈ closedParabolicCylinder h (0 : PDE.Vec N),
+      (∀ z ∈ closedParabolicCylinder h (0 : Vec N),
+        lam • (1 : Mat N) ≤ coefficientAt A z) ∧
+      IsParabolicSubsolutionOn A F w (parabolicInterior h (0 : Vec N)) ∧
+      (∀ z ∈ forwardParabolicBoundary h (0 : Vec N), w z ≤ 0) ∧
+      (∀ z ∈ closedParabolicCylinder h (0 : Vec N),
         |w z - u (innerMap t₀ h v₀ 1 z)| ≤ ε) ∧
       parabolicLpNormOn N (fun z => max (F z) 0)
-          (parabolicInterior h (0 : PDE.Vec N)) ≤
+          (parabolicInterior h (0 : Vec N)) ≤
         parabolicLpNormOn N f (krylovCylinder t₀ h v₀) + ε := by
   let Q := krylovCylinder t₀ h v₀
   let K := krylovClosedCylinder t₀ h v₀
-  let S := parabolicInterior h (0 : PDE.Vec N)
-  let L := closedParabolicCylinder h (0 : PDE.Vec N)
-  have hQ : IsOpen Q := isOpen_krylovCylinder t₀ h v₀
+  let S := parabolicInterior h (0 : Vec N)
+  let L := closedParabolicCylinder h (0 : Vec N)
+  have hQ := isOpen_krylovCylinder t₀ h v₀
   have hQK : Q ⊆ K := by
     intro z hz
     exact ⟨⟨hz.1.1.le, hz.1.2.le⟩,
-      PDE.euclideanBall_subset_euclideanClosedBall v₀ 1 hz.2⟩
+      euclideanBall_subset_euclideanClosedBall v₀ 1 hz.2⟩
   have hL : IsCompact L := isCompact_closedParabolicCylinder h 0
   have hSL : S ⊆ L := parabolicInterior_subset_closedParabolicCylinder h 0
-  have hg : ContinuousOn (residual a u) Q :=
+  have hg :=
     continuousOn_residual a u (ha.mono hQK) hu
   obtain ⟨hgp, hgnorm⟩ := positive_residual_memLp_norm_le hQ.measurableSet a u f
     (hg.aestronglyMeasurable hQ.measurableSet) hf hsub
@@ -72,12 +72,12 @@ theorem exists_smooth_subsolution_close_direct
   let q := u ∘ Φ
   let ar := a ∘ Φ
   have hΦ : Continuous Φ := (contDiff_parabolicAffine _ _ _).continuous
-  have hLV : L ⊆ V := innerMap_mapsTo t₀ h v₀ hh hρ hρ1
+  have hLV := innerMap_mapsTo t₀ h v₀ hh hρ hρ1
   have hVK : MapsTo Φ V K := fun z hz => hQK hz
-  have hV : IsOpen V := hQ.preimage hΦ
+  have hV := hQ.preimage hΦ
   obtain ⟨hq, hjet⟩ := scalarC12On_affine_pullback hQ u hu
     (t₀ - h + (1 - ρ ^ 2) * h / 2) v₀ hρ
-  have har : ContinuousOn ar L := ha.comp hΦ.continuousOn (fun z hz => hVK (hLV hz))
+  have har := ha.comp hΦ.continuousOn (fun z hz => hVK (hLV hz))
   obtain ⟨ae, hae, he⟩ := exists_continuous_matrix_extension hL.isClosed ar har
   let A : CoefficientField N := fun t v => ae (t, v)
   let total : TimeVelocity N → ℝ := fun z => ∑ i, ∑ j, |ar z i j|
@@ -133,7 +133,7 @@ theorem exists_smooth_subsolution_close_direct
   have hw : ContDiff ℝ 2 w := hw₀.add contDiff_const
   refine ⟨A, F, w, hae, continuous_residual ae w₀ hae hw₀, hw, ?_, ?_, ?_, ?_, ?_⟩
   · intro z hz
-    change lam • (1 : PDE.Mat N) ≤ ae z
+    change lam • (1 : Mat N) ≤ ae z
     rw [he hz]
     exact hlo (Φ z) (hVK (hLV hz))
   · intro z _
@@ -147,7 +147,7 @@ theorem exists_smooth_subsolution_close_direct
     have hbu := hb _ (innerMap_one_boundary t₀ h v₀ hz)
     have hv := (hwjet z hzL).1
     have hi := hvalue z hzL
-    have hval : |w₀ z - u (innerMap t₀ h v₀ 1 z)| ≤ δ + η :=
+    have hval :=
       (abs_sub_le _ _ _).trans (add_le_add hv hi)
     have hupper := (le_abs_self _).trans hval
     change w₀ z + (-2 * η) ≤ 0
@@ -155,7 +155,7 @@ theorem exists_smooth_subsolution_close_direct
   · intro z hz
     have hv := (hwjet z hz).1
     have hi := hvalue z hz
-    have hval : |w₀ z - u (innerMap t₀ h v₀ 1 z)| ≤ δ + η :=
+    have hval :=
       (abs_sub_le _ _ _).trans (add_le_add hv hi)
     have heq : w z - u (innerMap t₀ h v₀ 1 z) =
         (w₀ z - u (innerMap t₀ h v₀ 1 z)) + (-2 * η) := by dsimp [w]; ring

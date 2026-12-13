@@ -29,7 +29,7 @@ theorem ContinuousOn.tendsto_localHarnackTerminalApprox
   let K : Set (TimeVelocity d) := parabolicClosedBox 2 2 0 0
   let zj : ℕ → TimeVelocity d := fun j => (localHarnackTerminalApprox j, v)
   have hzj : Tendsto zj atTop (_root_.nhds (8, v)) := by
-    exact HypoellipticAleksandrov.Parabolic.tendsto_localHarnackTerminalApprox.prodMk_nhds
+    exact Parabolic.tendsto_localHarnackTerminalApprox.prodMk_nhds
       (tendsto_const_nhds : Tendsto (fun _ : ℕ => v) atTop (_root_.nhds v))
   have hzjMem : ∀ j : ℕ, zj j ∈ K := by
     intro j
@@ -37,10 +37,10 @@ theorem ContinuousOn.tendsto_localHarnackTerminalApprox
     rw [mem_parabolicBox_iff] at hj
     rw [mem_parabolicClosedBox_iff]
     exact ⟨hj.1.le, hj.2.1.le, fun i => (hj.2.2 i).le⟩
-  have hzjWithin : Tendsto zj atTop (_root_.nhdsWithin (8, v) K) :=
+  have hzjWithin :=
     tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within zj hzj
       (Eventually.of_forall hzjMem)
-  have hterminal : (8, v) ∈ K :=
+  have hterminal :=
     normalized_terminal_target_mem_normalizedClosedBox hv
   simpa only [Function.comp_def, zj] using
     (hq (8, v) hterminal).tendsto.comp hzjWithin

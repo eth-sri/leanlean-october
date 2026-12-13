@@ -23,11 +23,15 @@ higher-level parabolic estimate is imported here.
 noncomputable section
 
 namespace HypoellipticAleksandrov.Parabolic
+open PDE Real
 
 open MeasureTheory Set
 open scoped ENNReal
 
-private theorem parabolicLinear_eq_prodMap (d : ℕ) (r : ℝ) :
+section
+variable (d : ℕ) (r : ℝ)
+
+private theorem parabolicLinear_eq_prodMap :
     (parabolicLinear (d := d) r : TimeVelocity d →ₗ[ℝ] TimeVelocity d) =
       LinearMap.prodMap ((r ^ 2) • LinearMap.id) (r • LinearMap.id) := by
   apply LinearMap.ext
@@ -35,7 +39,7 @@ private theorem parabolicLinear_eq_prodMap (d : ℕ) (r : ℝ) :
   rfl
 
 /-- The determinant of the parabolic linear scaling is `r^(d + 2)`. -/
-theorem parabolicLinear_det (d : ℕ) (r : ℝ) :
+theorem parabolicLinear_det :
     LinearMap.det (parabolicLinear (d := d) r : TimeVelocity d →ₗ[ℝ]
       TimeVelocity d) = r ^ (d + 2) := by
   rw [parabolicLinear_eq_prodMap, LinearMap.det_prodMap]
@@ -47,8 +51,13 @@ theorem parabolicLinear_det (d : ℕ) (r : ℝ) :
   congr 1
   omega
 
+end
+
+section
+variable {d : ℕ} {t₀ r : ℝ} {v₀ : Vec d}
+
 /-- A nonzero-radius parabolic affine map is injective. -/
-theorem parabolicAffine_injective_of_ne_zero {d : ℕ} {t₀ r : ℝ} {v₀ : PDE.Vec d}
+theorem parabolicAffine_injective_of_ne_zero
     (hr : r ≠ 0) : Function.Injective (parabolicAffine t₀ v₀ r) := by
   intro z w hzw
   apply Prod.ext
@@ -63,33 +72,37 @@ theorem parabolicAffine_injective_of_ne_zero {d : ℕ} {t₀ r : ℝ} {v₀ : PD
     linarith
 
 /-- A nonzero-radius parabolic affine map is a measurable embedding. -/
-theorem parabolicAffine_measurableEmbedding_of_ne_zero {d : ℕ} {t₀ r : ℝ}
-    {v₀ : PDE.Vec d} (hr : r ≠ 0) :
+theorem parabolicAffine_measurableEmbedding_of_ne_zero (hr : r ≠ 0) :
     MeasurableEmbedding (parabolicAffine t₀ v₀ r) :=
   (contDiff_infty_parabolicAffine t₀ v₀ r).continuous.measurableEmbedding
     (parabolicAffine_injective_of_ne_zero hr)
 
 /-- A positive-radius parabolic affine map is a measurable embedding. -/
-theorem parabolicAffine_measurableEmbedding {d : ℕ} {t₀ r : ℝ} {v₀ : PDE.Vec d}
+theorem parabolicAffine_measurableEmbedding
     (hr : 0 < r) :
     MeasurableEmbedding (parabolicAffine t₀ v₀ r) :=
   parabolicAffine_measurableEmbedding_of_ne_zero hr.ne'
 
-private theorem parabolicLinear_det_ne_zero {d : ℕ} {r : ℝ} (hr : 0 < r) :
+end
+
+section
+variable {d : ℕ}
+
+private theorem parabolicLinear_det_ne_zero {r : ℝ} (hr : 0 < r) :
     LinearMap.det (parabolicLinear (d := d) r : TimeVelocity d →ₗ[ℝ]
       TimeVelocity d) ≠ 0 := by
   rw [parabolicLinear_det]
   exact (pow_pos hr _).ne'
 
-private theorem parabolicAffine_eq_add_parabolicLinear {d : ℕ}
-    (t₀ : ℝ) (v₀ : PDE.Vec d) (r : ℝ) :
+private theorem parabolicAffine_eq_add_parabolicLinear
+    (t₀ : ℝ) (v₀ : Vec d) (r : ℝ) :
     parabolicAffine t₀ v₀ r = fun z ↦ (t₀, v₀) + parabolicLinear r z := by
   funext z
   rfl
 
 /-- The pushforward of product Lebesgue volume by a positive-radius parabolic
 affine map has the inverse determinant factor. -/
-theorem map_volume_parabolicAffine {d : ℕ} (t₀ : ℝ) (v₀ : PDE.Vec d) {r : ℝ}
+theorem map_volume_parabolicAffine (t₀ : ℝ) (v₀ : Vec d) {r : ℝ}
     (hr : 0 < r) :
     Measure.map (parabolicAffine t₀ v₀ r) (volume : Measure (TimeVelocity d)) =
       ENNReal.ofReal ((r ^ (d + 2))⁻¹) • volume := by
@@ -119,27 +132,10 @@ theorem map_volume_parabolicAffine {d : ℕ} (t₀ : ℝ) (v₀ : PDE.Vec d) {r 
     _ = c • Measure.map (fun z : TimeVelocity d ↦ (t₀, v₀) + z) volume := by
       rw [Measure.map_smul _ htranslation_measurable.aemeasurable]
     _ = c • volume := by
-      rw [MeasureTheory.map_add_left_eq_self volume (t₀, v₀)]
+      rw [map_add_left_eq_self volume (t₀, v₀)]
     _ = ENNReal.ofReal ((r ^ (d + 2))⁻¹) • volume := rfl
 
-/-- The image of a set under positive-radius parabolic affine scaling has the
-direct determinant factor. -/
-theorem volume_parabolicAffine_image_eq {d : ℕ} (t₀ : ℝ) (v₀ : PDE.Vec d)
-    {r : ℝ} (hr : 0 < r) (s : Set (TimeVelocity d)) :
-    (volume : Measure (TimeVelocity d)) (parabolicAffine t₀ v₀ r '' s) =
-      ENNReal.ofReal (r ^ (d + 2)) * volume s := by
-  let q : TimeVelocity d := (t₀, v₀)
-  calc
-    (volume : Measure (TimeVelocity d)) (parabolicAffine t₀ v₀ r '' s) =
-        volume ((fun z : TimeVelocity d ↦ q + z) '' (parabolicLinear r '' s)) := by
-      rw [parabolicAffine_eq_add_parabolicLinear, Set.image_image]
-    _ = volume (parabolicLinear r '' s) := by
-      rw [Set.image_add_left, measure_preimage_add]
-    _ = ENNReal.ofReal (r ^ (d + 2)) * volume s := by
-      rw [Measure.addHaar_image_continuousLinearMap, parabolicLinear_det,
-        abs_of_pos (pow_pos hr _)]
-
-private theorem map_restrict_parabolicAffine {d : ℕ} (t₀ : ℝ) (v₀ : PDE.Vec d)
+private theorem map_restrict_parabolicAffine (t₀ : ℝ) (v₀ : Vec d)
     {r : ℝ} (hr : 0 < r) (s : Set (TimeVelocity d)) :
     Measure.map (parabolicAffine t₀ v₀ r) ((volume : Measure (TimeVelocity d)).restrict s) =
       (Measure.map (parabolicAffine t₀ v₀ r) volume).restrict
@@ -158,7 +154,7 @@ private theorem map_restrict_parabolicAffine {d : ℕ} (t₀ : ℝ) (v₀ : PDE.
 
 /-- The ENNReal restricted-norm pullback formula before its elementary real
 power simplification.  It has no measurability or finiteness premise. -/
-theorem parabolicELpNormOn_pullback_raw {d : ℕ} (t₀ : ℝ) (v₀ : PDE.Vec d)
+theorem parabolicELpNormOn_pullback_raw (t₀ : ℝ) (v₀ : Vec d)
     {r : ℝ} (hr : 0 < r) (f : TimeVelocity d → ℝ) (s : Set (TimeVelocity d)) :
     parabolicELpNormOn d
         (fun z ↦ r ^ 2 * f (parabolicAffine t₀ v₀ r z)) s =
@@ -180,6 +176,8 @@ theorem parabolicELpNormOn_pullback_raw {d : ℕ} (t₀ : ℝ) (v₀ : PDE.Vec d
     Measure.restrict_smul, eLpNorm_smul_measure_of_ne_zero hc]
   simp only [a, smul_eq_mul, mul_assoc]
 
+end
+
 private theorem parabolicExponent_toReal (d : ℕ) :
     (parabolicExponent d).toReal = (d : ℝ) + 1 := by
   unfold parabolicExponent
@@ -192,9 +190,7 @@ private theorem parabolic_norm_scaling_factor (d : ℕ) {r : ℝ} (hr : 0 < r) :
     r ^ 2 * ((r ^ (d + 2))⁻¹) ^ (1 / ((d : ℝ) + 1)) =
       r ^ ((d : ℝ) / ((d : ℝ) + 1)) := by
   have hp : (d : ℝ) + 1 ≠ 0 := by positivity
-  rw [← Real.rpow_natCast, ← Real.rpow_natCast]
-  rw [← Real.rpow_neg hr.le]
-  rw [← Real.rpow_mul hr.le, ← Real.rpow_add hr]
+  rw [← rpow_natCast, ← rpow_natCast, ← rpow_neg hr.le, ← rpow_mul hr.le, ← rpow_add hr]
   congr 1
   push_cast
   field_simp [hp]
@@ -203,7 +199,7 @@ private theorem parabolic_norm_scaling_factor (d : ℕ) {r : ℝ} (hr : 0 < r) :
 /-- Exact restricted `L^(d + 1)` scaling under positive-radius parabolic affine
 pullback.  The `toReal` norm encoding makes the statement valid also when the
 underlying extended norm is infinite. -/
-theorem parabolicLpNormOn_pullback {d : ℕ} (t₀ : ℝ) (v₀ : PDE.Vec d) {r : ℝ}
+theorem parabolicLpNormOn_pullback {d : ℕ} (t₀ : ℝ) (v₀ : Vec d) {r : ℝ}
     (hr : 0 < r) (f : TimeVelocity d → ℝ) (s : Set (TimeVelocity d)) :
     parabolicLpNormOn d
         (fun z ↦ r ^ 2 * f (parabolicAffine t₀ v₀ r z)) s =
@@ -222,7 +218,7 @@ theorem parabolicLpNormOn_pullback {d : ℕ} (t₀ : ℝ) (v₀ : PDE.Vec d) {r 
       rw [hreal, ENNReal.toReal_mul, ENNReal.toReal_mul, ← ENNReal.toReal_rpow]
     _ = r ^ ((d : ℝ) / ((d : ℝ) + 1)) *
           (parabolicELpNormOn d f (parabolicAffine t₀ v₀ r '' s)).toReal := by
-      rw [Real.enorm_of_nonneg (sq_nonneg r), ENNReal.toReal_ofReal (sq_nonneg r),
+      rw [enorm_of_nonneg (sq_nonneg r), ENNReal.toReal_ofReal (sq_nonneg r),
         ENNReal.toReal_ofReal (inv_nonneg.mpr (pow_pos hr _).le),
         ENNReal.toReal_div, ENNReal.toReal_one,
         parabolicExponent_toReal, parabolic_norm_scaling_factor d hr]

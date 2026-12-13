@@ -8,6 +8,7 @@ public import HypoellipticAleksandrov.Parabolic.ABP
 @[expose] public section
 noncomputable section
 namespace HypoellipticAleksandrov.KineticAleksandrov.LsuFree
+open PDE
 open Parabolic
 open MeasureTheory Set
 open scoped MatrixOrder Matrix.Norms.Elementwise
@@ -16,12 +17,12 @@ open scoped MatrixOrder Matrix.Norms.Elementwise
 theorem parabolic_aleksandrov_direct
     (N : ℕ) (hN : 1 ≤ N) (lam Lam : ℝ) (hlam : 0 < lam) (_hLam : lam ≤ Lam) :
     ∃ C : ℝ, 0 ≤ C ∧
-      ∀ (t₀ : ℝ) (v₀ : PDE.Vec N) (h : ℝ), 0 < h → h ≤ 1 →
-      ∀ (a : TimeVelocity N → PDE.Mat N) (f u : TimeVelocity N → ℝ),
+      ∀ (t₀ : ℝ) (v₀ : Vec N) (h : ℝ), 0 < h → h ≤ 1 →
+      ∀ (a : TimeVelocity N → Mat N) (f u : TimeVelocity N → ℝ),
         ContinuousOn a (krylovClosedCylinder t₀ h v₀) →
         (∀ z ∈ krylovClosedCylinder t₀ h v₀, (a z).IsSymm) →
         (∀ z ∈ krylovClosedCylinder t₀ h v₀,
-          lam • (1 : PDE.Mat N) ≤ a z ∧ a z ≤ Lam • (1 : PDE.Mat N)) →
+          lam • (1 : Mat N) ≤ a z ∧ a z ≤ Lam • (1 : Mat N)) →
         MemLp f (parabolicExponent N) (volume.restrict (krylovCylinder t₀ h v₀)) →
         IsScalarC12On u (krylovCylinder t₀ h v₀) →
         ContinuousOn u (krylovClosedCylinder t₀ h v₀) →
@@ -35,13 +36,13 @@ theorem parabolic_aleksandrov_direct
   refine ⟨C, hC.le, ?_⟩
   intro t₀ v₀ h hh hh1 a f u ha _hsym hell hf hu huc hsub hb z hz
   let Z : TimeVelocity N := (z.1 - (t₀ - h), z.2 - v₀)
-  have hZ : Z ∈ closedParabolicCylinder h (0 : PDE.Vec N) := by
+  have hZ : Z ∈ closedParabolicCylinder h (0 : Vec N) := by
     refine ⟨⟨by dsimp [Z]; linarith [hz.1.1],
       by dsimp [Z]; linarith [hz.1.2]⟩, ?_⟩
-    change PDE.euclideanSqDist (z.2 - v₀) 0 ≤ 1 ^ 2
-    have hv : PDE.euclideanSqDist z.2 v₀ ≤ 1 ^ 2 :=
-      (show PDE.euclideanSqDist z.2 v₀ < 1 ^ 2 from hz.2).le
-    simpa only [PDE.euclideanSqDist, Pi.sub_apply, sub_zero] using hv
+    change euclideanSqDist (z.2 - v₀) 0 ≤ 1 ^ 2
+    have hv : euclideanSqDist z.2 v₀ ≤ 1 ^ 2 :=
+      (show euclideanSqDist z.2 v₀ < 1 ^ 2 from hz.2).le
+    simpa only [euclideanSqDist, Pi.sub_apply, sub_zero] using hv
   have hmap : KrylovEstimate.innerMap t₀ h v₀ 1 Z = z := by
     apply Prod.ext
     · simp only [KrylovEstimate.innerMap, parabolicAffine, Z, one_pow,

@@ -34,40 +34,44 @@ also when `d = 0`.
 noncomputable section
 
 namespace HypoellipticAleksandrov.Parabolic
+open PDE
 
 open scoped BigOperators MatrixOrder
 open Matrix
 
 /-! ## The actual Fréchet derivative -/
 
+section
+variable {d : ℕ}
+
 /-- The derivative candidate for the parabolic normal map. -/
-def parabolicNormalMapDerivative {d : ℕ} (u : TimeVelocity d → ℝ) (y₀ : PDE.Vec d)
+def parabolicNormalMapDerivative (u : TimeVelocity d → ℝ) (y₀ : Vec d)
     (z : TimeVelocity d) : TimeVelocity d →L[ℝ] TimeVelocity d :=
   let Du := fderiv ℝ u z
   let Dg := fderiv ℝ (velocityGradient u) z
   let velocityCoordinate : Fin d → TimeVelocity d →L[ℝ] ℝ := fun i ↦
     (ContinuousLinearMap.proj i).comp
-      (ContinuousLinearMap.snd ℝ ℝ (PDE.Vec d))
+      (ContinuousLinearMap.snd ℝ ℝ (Vec d))
   (Du - ∑ i, ((velocityGradient u z i) • velocityCoordinate i +
       (z.2 i - y₀ i) • ((ContinuousLinearMap.proj i).comp Dg))).prod Dg
 
 /-- A globally `C²` scalar function has the displayed Fréchet derivative of
 the parabolic normal map. -/
-theorem parabolicNormalMap_hasFDerivAt {d : ℕ} {u : TimeVelocity d → ℝ}
-    (hu : ContDiff ℝ 2 u) (y₀ : PDE.Vec d) (z : TimeVelocity d) :
+theorem parabolicNormalMap_hasFDerivAt {u : TimeVelocity d → ℝ}
+    (hu : ContDiff ℝ 2 u) (y₀ : Vec d) (z : TimeVelocity d) :
     HasFDerivAt (parabolicNormalMap u y₀)
       (parabolicNormalMapDerivative u y₀ z) z := by
   let Du := fderiv ℝ u z
   let Dg := fderiv ℝ (velocityGradient u) z
   let velocityCoordinate : Fin d → TimeVelocity d →L[ℝ] ℝ := fun i ↦
     (ContinuousLinearMap.proj i).comp
-      (ContinuousLinearMap.snd ℝ ℝ (PDE.Vec d))
+      (ContinuousLinearMap.snd ℝ ℝ (Vec d))
   have hu' : HasFDerivAt u Du z :=
     (hu.differentiable (by norm_num) z).hasFDerivAt
-  have hg' : HasFDerivAt (velocityGradient u) Dg z :=
+  have hg' :=
     (differentiable_velocityGradient hu z).hasFDerivAt
   have hdot : HasFDerivAt
-      (fun x : TimeVelocity d ↦ PDE.vecDot (velocityGradient u x) (x.2 - y₀))
+      (fun x : TimeVelocity d ↦ vecDot (velocityGradient u x) (x.2 - y₀))
       (∑ i, ((velocityGradient u z i) • velocityCoordinate i +
         (z.2 i - y₀ i) • ((ContinuousLinearMap.proj i).comp Dg))) z := by
     change HasFDerivAt
@@ -80,19 +84,21 @@ theorem parabolicNormalMap_hasFDerivAt {d : ℕ} {u : TimeVelocity d → ℝ}
         (velocityCoordinate i) z := by
       simpa [velocityCoordinate] using
         (((ContinuousLinearMap.proj i).comp
-          (ContinuousLinearMap.snd ℝ ℝ (PDE.Vec d))).hasFDerivAt.sub_const (y₀ i))
+          (ContinuousLinearMap.snd ℝ ℝ (Vec d))).hasFDerivAt.sub_const (y₀ i))
     simpa using hgi.fun_mul hri
   change HasFDerivAt
-    (fun x => (u x - PDE.vecDot (velocityGradient u x) (x.2 - y₀), velocityGradient u x))
+    (fun x => (u x - vecDot (velocityGradient u x) (x.2 - y₀), velocityGradient u x))
     (parabolicNormalMapDerivative u y₀ z) z
   simpa [parabolicNormalMapDerivative, Du, Dg,
     velocityCoordinate, Function.comp_def] using (hu'.sub hdot).prodMk hg'
 
 /-- The corresponding Fréchet derivative formula for the parabolic normal map. -/
-theorem parabolicNormalMap_fderiv {d : ℕ} {u : TimeVelocity d → ℝ}
-    (hu : ContDiff ℝ 2 u) (y₀ : PDE.Vec d) (z : TimeVelocity d) :
+theorem parabolicNormalMap_fderiv {u : TimeVelocity d → ℝ}
+    (hu : ContDiff ℝ 2 u) (y₀ : Vec d) (z : TimeVelocity d) :
     fderiv ℝ (parabolicNormalMap u y₀) z = parabolicNormalMapDerivative u y₀ z :=
   (parabolicNormalMap_hasFDerivAt hu y₀ z).fderiv
+
+end
 
 /-! ## Private time-first coordinate calculation -/
 
@@ -100,22 +106,25 @@ theorem parabolicNormalMap_fderiv {d : ℕ} {u : TimeVelocity d → ℝ}
 private noncomputable def timeFirstCoordinates (d : ℕ) :
     TimeVelocity d ≃L[ℝ] ((Fin 1 ⊕ Fin d) → ℝ) :=
   ((ContinuousLinearEquiv.piUnique ℝ (fun _ : Fin 1 ↦ ℝ)).prodCongr
-      (ContinuousLinearEquiv.refl ℝ (PDE.Vec d))).symm.trans
+      (ContinuousLinearEquiv.refl ℝ (Vec d))).symm.trans
     (ContinuousLinearEquiv.sumPiEquivProdPi ℝ (Fin 1) (Fin d)
       (fun _ ↦ ℝ)).symm
 
+section
+variable {d : ℕ} (L : TimeVelocity d →L[ℝ] TimeVelocity d)
+
 /-- The time-first conjugate of a time--velocity endomorphism. -/
-private def timeFirstCoordinateConjugate {d : ℕ} (L : TimeVelocity d →L[ℝ] TimeVelocity d) :
+private def timeFirstCoordinateConjugate :
     ((Fin 1 ⊕ Fin d) → ℝ) →L[ℝ] ((Fin 1 ⊕ Fin d) → ℝ) :=
   (timeFirstCoordinates d).toContinuousLinearMap.comp
     (L.comp (timeFirstCoordinates d).symm.toContinuousLinearMap)
 
 /-- The Pi-basis matrix of the private time-first conjugate. -/
-private def timeFirstCoordinateMatrix {d : ℕ} (L : TimeVelocity d →L[ℝ] TimeVelocity d) :
+private def timeFirstCoordinateMatrix :
     Matrix (Fin 1 ⊕ Fin d) (Fin 1 ⊕ Fin d) ℝ :=
   LinearMap.toMatrix' (timeFirstCoordinateConjugate L).toLinearMap
 
-private theorem det_timeFirstCoordinateMatrix {d : ℕ} (L : TimeVelocity d →L[ℝ] TimeVelocity d) :
+private theorem det_timeFirstCoordinateMatrix :
     (timeFirstCoordinateMatrix L).det = L.det := by
   calc
     (timeFirstCoordinateMatrix L).det = (timeFirstCoordinateConjugate L).det := by
@@ -125,59 +134,63 @@ private theorem det_timeFirstCoordinateMatrix {d : ℕ} (L : TimeVelocity d →L
 
 /-- The time-first and time-last matrices have equal determinants.
 This determinant bridge is deliberately not a definitional equality of matrices. -/
-private theorem det_timeFirstCoordinateMatrix_eq_det_coordinateMatrix {d : ℕ}
-    (L : TimeVelocity d →L[ℝ] TimeVelocity d) :
+private theorem det_timeFirstCoordinateMatrix_eq_det_coordinateMatrix :
     (timeFirstCoordinateMatrix L).det = (coordinateMatrix L).det := by
   rw [det_timeFirstCoordinateMatrix, det_coordinateMatrix]
+
+end
 
 /-! ## Private determinant-one row operation -/
 
 private def scalarBlock (a : ℝ) : Matrix (Fin 1) (Fin 1) ℝ := fun _ _ ↦ a
 
-private def rowBlock {d : ℕ} (r : PDE.Vec d) :
+section
+variable {d : ℕ}
+
+private def rowBlock (r : Vec d) :
     Matrix (Fin 1) (Fin d) ℝ := fun _ i ↦ r i
 
-private def colBlock {d : ℕ} (q : PDE.Vec d) :
+private def colBlock (q : Vec d) :
     Matrix (Fin d) (Fin 1) ℝ := fun i _ ↦ q i
 
 /-- The raw velocity Jacobian keeps input and output derivative coordinates in
 their genuine order until the explicit Schwarz step below. -/
-private def rawVelocityJacobian {d : ℕ} (u : TimeVelocity d → ℝ) (z : TimeVelocity d) :
-    PDE.Mat d :=
+private def rawVelocityJacobian (u : TimeVelocity d → ℝ) (z : TimeVelocity d) :
+    Mat d :=
   fun i j ↦
     fderiv ℝ (velocityGradient u) z (0, Pi.single j 1) i
 
-private def rowMulMatrix {d : ℕ} (r : PDE.Vec d) (H : PDE.Mat d) :
+private def rowMulMatrix (r : Vec d) (H : Mat d) :
     Matrix (Fin 1) (Fin d) ℝ :=
   fun _ j ↦ ∑ i, r i * H i j
 
-private def normalBlock {d : ℕ} (a : ℝ) (q r : PDE.Vec d) (H : PDE.Mat d) :
+private def normalBlock (a : ℝ) (q r : Vec d) (H : Mat d) :
     Matrix (Fin 1 ⊕ Fin d) (Fin 1 ⊕ Fin d) ℝ :=
-  Matrix.fromBlocks (scalarBlock (a - PDE.vecDot r q)) (-(rowMulMatrix r H))
+  Matrix.fromBlocks (scalarBlock (a - vecDot r q)) (-(rowMulMatrix r H))
     (colBlock q) H
 
 /-- Add `rᵀ` times the lower block row to the top block row. -/
-private def normalRowOperation {d : ℕ} (r : PDE.Vec d) :
+private def normalRowOperation (r : Vec d) :
     Matrix (Fin 1 ⊕ Fin d) (Fin 1 ⊕ Fin d) ℝ :=
   Matrix.fromBlocks 1 (rowBlock r) 0 1
 
-private theorem normalRowOperation_mul_normalBlock {d : ℕ} (a : ℝ) (q r : PDE.Vec d)
-    (H : PDE.Mat d) :
+private theorem normalRowOperation_mul_normalBlock (a : ℝ) (q r : Vec d)
+    (H : Mat d) :
     normalRowOperation r * normalBlock a q r H =
       Matrix.fromBlocks (scalarBlock a) 0 (colBlock q) H := by
   simp only [normalRowOperation, normalBlock, Matrix.fromBlocks_multiply,
     Matrix.one_mul, Matrix.zero_mul, zero_add]
   congr 1
   · ext ⟨⟩ ⟨⟩
-    simp [scalarBlock, rowBlock, colBlock, Matrix.mul_apply, PDE.vecDot]
+    simp [scalarBlock, rowBlock, colBlock, Matrix.mul_apply, vecDot]
   · ext ⟨⟩ j
     simp [rowBlock, rowMulMatrix, Matrix.mul_apply]
 
-private theorem det_normalRowOperation {d : ℕ} (r : PDE.Vec d) :
+private theorem det_normalRowOperation (r : Vec d) :
     (normalRowOperation r).det = 1 := by
   simp [normalRowOperation]
 
-private theorem det_normalBlock {d : ℕ} (a : ℝ) (q r : PDE.Vec d) (H : PDE.Mat d) :
+private theorem det_normalBlock (a : ℝ) (q r : Vec d) (H : Mat d) :
     (normalBlock a q r H).det = a * H.det := by
   calc
     (normalBlock a q r H).det =
@@ -189,29 +202,34 @@ private theorem det_normalBlock {d : ℕ} (a : ℝ) (q r : PDE.Vec d) (H : PDE.M
     _ = a * H.det := by
       simp [scalarBlock, Matrix.det_fromBlocks_zero₁₂]
 
-private theorem abs_det_normalBlock_eq {d : ℕ} (a : ℝ) (q r : PDE.Vec d) (H : PDE.Mat d)
+private theorem abs_det_normalBlock_eq (a : ℝ) (q r : Vec d) (H : Mat d)
     (ha : 0 ≤ a) (hH : (-H).PosSemidef) :
     |(normalBlock a q r H).det| = a * (-H).det := by
-  have hdet : 0 ≤ (-H).det := Matrix.PosSemidef.det_nonneg hH
+  have hdet := Matrix.PosSemidef.det_nonneg hH
   have habs : |H.det| = (-H).det := by
     calc
       |H.det| = |(-H).det| := by rw [Matrix.det_neg, abs_mul]; simp
       _ = (-H).det := abs_of_nonneg hdet
   rw [det_normalBlock, abs_mul, abs_of_nonneg ha, habs]
 
+end
+
 /-! ## Private coordinate bridge for the actual derivative -/
 
-private theorem timeFirstCoordinates_apply_time {d : ℕ} (x : TimeVelocity d) :
+section
+variable {d : ℕ}
+
+private theorem timeFirstCoordinates_apply_time (x : TimeVelocity d) :
     timeFirstCoordinates d x (Sum.inl 0) = x.1 := by
   change (fun _ : Fin 1 ↦ x.1) 0 = x.1
   rfl
 
-private theorem timeFirstCoordinates_apply_velocity {d : ℕ} (x : TimeVelocity d) (i : Fin d) :
+private theorem timeFirstCoordinates_apply_velocity (x : TimeVelocity d) (i : Fin d) :
     timeFirstCoordinates d x (Sum.inr i) = x.2 i := by
   change x.2 i = x.2 i
   rfl
 
-private theorem timeFirstCoordinates_symm_time {d : ℕ} :
+private theorem timeFirstCoordinates_symm_time :
     (timeFirstCoordinates d).symm (Pi.single (Sum.inl 0) (1 : ℝ)) = ((1 : ℝ), 0) := by
   apply (timeFirstCoordinates d).injective
   rw [(timeFirstCoordinates d).apply_symm_apply]
@@ -221,7 +239,7 @@ private theorem timeFirstCoordinates_symm_time {d : ℕ} :
     simp [timeFirstCoordinates_apply_time]
   · simp [timeFirstCoordinates_apply_velocity]
 
-private theorem timeFirstCoordinates_symm_velocity {d : ℕ} (j : Fin d) :
+private theorem timeFirstCoordinates_symm_velocity (j : Fin d) :
     (timeFirstCoordinates d).symm (Pi.single (Sum.inr j) (1 : ℝ)) =
       ((0 : ℝ), Pi.single j 1) := by
   apply (timeFirstCoordinates d).injective
@@ -232,14 +250,14 @@ private theorem timeFirstCoordinates_symm_velocity {d : ℕ} (j : Fin d) :
     simp [timeFirstCoordinates_apply_time]
   · simp [timeFirstCoordinates_apply_velocity, Pi.single_apply]
 
-private theorem timeFirstCoordinateMatrix_apply {d : ℕ} (L : TimeVelocity d →L[ℝ] TimeVelocity d)
+private theorem timeFirstCoordinateMatrix_apply (L : TimeVelocity d →L[ℝ] TimeVelocity d)
     (i j : Fin 1 ⊕ Fin d) :
     timeFirstCoordinateMatrix L i j =
       timeFirstCoordinates d (L ((timeFirstCoordinates d).symm (Pi.single j 1))) i := by
   simp [timeFirstCoordinateMatrix, timeFirstCoordinateConjugate,
     LinearMap.toMatrix'_apply, eq_comm]
 
-private theorem rawVelocityJacobian_apply_eq {d : ℕ} {u : TimeVelocity d → ℝ}
+private theorem rawVelocityJacobian_apply_eq {u : TimeVelocity d → ℝ}
     (hu : ContDiff ℝ 2 u) (z : TimeVelocity d) (i j : Fin d) :
     rawVelocityJacobian u z i j =
       fderiv ℝ (fderiv ℝ u) z (0, Pi.single j 1) (0, Pi.single i 1) := by
@@ -264,12 +282,12 @@ private theorem rawVelocityJacobian_apply_eq {d : ℕ} {u : TimeVelocity d → �
     (fderiv ℝ (fun x : TimeVelocity d ↦ fun k : Fin d ↦
       fderiv ℝ u x (0, Pi.single k 1)) z) (0, Pi.single j 1) i = _
   rw [fderiv_pi hcomponents]
-  simp only [ContinuousLinearMap.pi_apply]
+  simp
   rw [show fderiv ℝ (fun x : TimeVelocity d ↦ fderiv ℝ u x (0, Pi.single i 1)) z =
       H.flip (0, Pi.single i 1) by simpa [ei] using hcomponent]
   rfl
 
-private theorem rawVelocityJacobian_eq_velocityHessian {d : ℕ} {u : TimeVelocity d → ℝ}
+private theorem rawVelocityJacobian_eq_velocityHessian {u : TimeVelocity d → ℝ}
     (hu : ContDiff ℝ 2 u) (z : TimeVelocity d) :
     rawVelocityJacobian u z = velocityHessian u z := by
   ext i j
@@ -282,8 +300,8 @@ private theorem rawVelocityJacobian_eq_velocityHessian {d : ℕ} {u : TimeVeloci
         ((0 : ℝ), Pi.single j 1) ((0 : ℝ), Pi.single i 1)
     _ = velocityHessian u z i j := rfl
 
-private theorem timeFirstCoordinateMatrix_parabolicNormalMapDerivative_raw {d : ℕ}
-    {u : TimeVelocity d → ℝ} (y₀ : PDE.Vec d) (z : TimeVelocity d) :
+private theorem timeFirstCoordinateMatrix_parabolicNormalMapDerivative_raw
+    {u : TimeVelocity d → ℝ} (y₀ : Vec d) (z : TimeVelocity d) :
     timeFirstCoordinateMatrix (parabolicNormalMapDerivative u y₀ z) =
       normalBlock (timeDerivative u z)
         (fun i ↦ fderiv ℝ (velocityGradient u) z ((1 : ℝ), 0) i)
@@ -294,7 +312,7 @@ private theorem timeFirstCoordinateMatrix_parabolicNormalMapDerivative_raw {d : 
     fin_cases j
     simp [timeFirstCoordinateMatrix_apply, timeFirstCoordinates_symm_time,
       timeFirstCoordinates_apply_time, parabolicNormalMapDerivative,
-      normalBlock, scalarBlock, PDE.vecDot, timeDerivative]
+      normalBlock, scalarBlock, vecDot, timeDerivative]
   · fin_cases i
     simp [timeFirstCoordinateMatrix_apply, timeFirstCoordinates_symm_velocity,
       timeFirstCoordinates_apply_time, parabolicNormalMapDerivative,
@@ -302,7 +320,7 @@ private theorem timeFirstCoordinateMatrix_parabolicNormalMapDerivative_raw {d : 
     rw [Finset.sum_add_distrib]
     have hsingle :
         (∑ x : Fin d, (fderiv ℝ u z) (0, Pi.single x 1) *
-          (Pi.single j (1 : ℝ) : PDE.Vec d) x) =
+          (Pi.single j (1 : ℝ) : Vec d) x) =
           (fderiv ℝ u z) (0, Pi.single j 1) := by
       simp [Pi.single_apply]
     rw [hsingle]
@@ -315,8 +333,8 @@ private theorem timeFirstCoordinateMatrix_parabolicNormalMapDerivative_raw {d : 
       timeFirstCoordinates_apply_velocity, parabolicNormalMapDerivative,
       normalBlock, rawVelocityJacobian]
 
-private theorem timeFirstCoordinateMatrix_parabolicNormalMapDerivative {d : ℕ}
-    {u : TimeVelocity d → ℝ} (hu : ContDiff ℝ 2 u) (y₀ : PDE.Vec d) (z : TimeVelocity d) :
+private theorem timeFirstCoordinateMatrix_parabolicNormalMapDerivative
+    {u : TimeVelocity d → ℝ} (hu : ContDiff ℝ 2 u) (y₀ : Vec d) (z : TimeVelocity d) :
     timeFirstCoordinateMatrix (parabolicNormalMapDerivative u y₀ z) =
       normalBlock (timeDerivative u z)
         (fun i ↦ fderiv ℝ (velocityGradient u) z ((1 : ℝ), 0) i)
@@ -324,13 +342,15 @@ private theorem timeFirstCoordinateMatrix_parabolicNormalMapDerivative {d : ℕ}
   rw [timeFirstCoordinateMatrix_parabolicNormalMapDerivative_raw,
     rawVelocityJacobian_eq_velocityHessian hu]
 
+end
+
 /-! ## Absolute determinant identity -/
 
 /-- The absolute determinant of the Fréchet derivative of the parabolic normal
 map equals the time derivative times the determinant of the negative velocity
 Hessian, under the pointwise sign conditions and with no contact premise. -/
 theorem abs_det_fderiv_parabolicNormalMap_eq {d : ℕ} {u : TimeVelocity d → ℝ}
-    (hu : ContDiff ℝ 2 u) (y₀ : PDE.Vec d) (z : TimeVelocity d)
+    (hu : ContDiff ℝ 2 u) (y₀ : Vec d) (z : TimeVelocity d)
     (ht : 0 ≤ timeDerivative u z) (hH : (-velocityHessian u z).PosSemidef) :
     |((fderiv ℝ (parabolicNormalMap u y₀) z).det)| =
       timeDerivative u z * (-velocityHessian u z).det := by
@@ -342,12 +362,14 @@ theorem abs_det_fderiv_parabolicNormalMap_eq {d : ℕ} {u : TimeVelocity d → �
 
 /-! ## Determinant-weighted pointwise source bound -/
 
+section
+variable {d : ℕ}
+
 /-- A positive-definite matrix paired with a positive-semidefinite matrix has
 nonnegative product trace, without assuming the two matrices commute. -/
-private theorem trace_mul_nonneg_of_posDef_posSemidef
-    {d : ℕ} (A H : PDE.Mat d) (hA : A.PosDef) (hH : H.PosSemidef) :
+private theorem trace_mul_nonneg_of_posDef_posSemidef (A H : Mat d) (hA : A.PosDef) (hH : H.PosSemidef) :
     0 ≤ (A * H).trace := by
-  let B : PDE.Mat d := CFC.sqrt A * H * CFC.sqrt A
+  let B : Mat d := CFC.sqrt A * H * CFC.sqrt A
   have hB : B.PosSemidef := by
     have hsqrt : (CFC.sqrt A)ᴴ = CFC.sqrt A :=
       (CFC.sqrt_nonneg A).isSelfAdjoint.star_eq
@@ -355,7 +377,6 @@ private theorem trace_mul_nonneg_of_posDef_posSemidef
   have htrace : B.trace = (A * H).trace := by
     calc
       B.trace = (H * CFC.sqrt A * CFC.sqrt A).trace := by
-        dsimp only [B]
         exact (Matrix.trace_mul_cycle H (CFC.sqrt A) (CFC.sqrt A)).symm
       _ = (H * (CFC.sqrt A * CFC.sqrt A)).trace := by
         rw [Matrix.mul_assoc]
@@ -367,13 +388,12 @@ private theorem trace_mul_nonneg_of_posDef_posSemidef
 
 /-- The forward operator at a `C²` point is the time derivative plus the
 trace contribution of the negative velocity Hessian. -/
-private theorem parabolicOperator_eq_timeDerivative_add_trace_neg_velocityHessian
-    {d : ℕ} {u : TimeVelocity d → ℝ} (hu : ContDiff ℝ 2 u)
+private theorem parabolicOperator_eq_timeDerivative_add_trace_neg_velocityHessian {u : TimeVelocity d → ℝ} (hu : ContDiff ℝ 2 u)
     (A : CoefficientField d) (z : TimeVelocity d) :
     parabolicOperator A u z =
       timeDerivative u z +
         (coefficientAt A z * (-velocityHessian u z)).trace := by
-  have hHsymm : (-velocityHessian u z).IsSymm :=
+  have hHsymm :=
     (velocityHessian_isSymm hu z).neg
   calc
     parabolicOperator A u z =
@@ -389,9 +409,8 @@ private theorem parabolicOperator_eq_timeDerivative_add_trace_neg_velocityHessia
 
 /-- At a point of the parabolic sign set, the normal-map Jacobian is bounded
 by the positive source part with the exact determinant weight. -/
-theorem abs_det_fderiv_parabolicNormalMap_le_source
-    {d : ℕ} {A : CoefficientField d} {f u : TimeVelocity d → ℝ}
-    (hu : ContDiff ℝ 2 u) {T : ℝ} {y₀ : PDE.Vec d} {z : TimeVelocity d}
+theorem abs_det_fderiv_parabolicNormalMap_le_source {A : CoefficientField d} {f u : TimeVelocity d → ℝ}
+    (hu : ContDiff ℝ 2 u) {T : ℝ} {y₀ : Vec d} {z : TimeVelocity d}
     (hz : z ∈ parabolicSignSet T y₀ u)
     (hA : (coefficientAt A z).PosDef)
     (hsub : parabolicOperator A u z ≤ f z) :
@@ -399,25 +418,19 @@ theorem abs_det_fderiv_parabolicNormalMap_le_source
       (max (f z) 0) ^ (d + 1) /
         ((((d : ℝ) + 1) ^ (d + 1)) * (coefficientAt A z).det) := by
   rcases hz with ⟨_, _, htime, hH⟩
-  have htrace :
-      0 ≤ (coefficientAt A z * (-velocityHessian u z)).trace :=
+  have htrace :=
     trace_mul_nonneg_of_posDef_posSemidef _ _ hA hH
-  have hoperator :
-      parabolicOperator A u z =
-        timeDerivative u z +
-          (coefficientAt A z * (-velocityHessian u z)).trace :=
+  have hoperator :=
     parabolicOperator_eq_timeDerivative_add_trace_neg_velocityHessian hu A z
   have hsource :
       timeDerivative u z +
           (coefficientAt A z * (-velocityHessian u z)).trace ≤ f z := by
     rw [← hoperator]
     exact hsub
-  have hsum_nonneg :
-      0 ≤ timeDerivative u z +
-        (coefficientAt A z * (-velocityHessian u z)).trace :=
+  have hsum_nonneg :=
     add_nonneg htime htrace
-  have hf : 0 ≤ f z := hsum_nonneg.trans hsource
-  have hdet_pos : 0 < (coefficientAt A z).det := hA.det_pos
+  have hf := hsum_nonneg.trans hsource
+  have hdet_pos := hA.det_pos
   have hmean := HypoellipticAleksandrov.det_mul_time_det_le_arith_mean_pow d
     (coefficientAt A z) (-velocityHessian u z) (timeDerivative u z) hA hH htime
   have hmatrix_div :
@@ -434,15 +447,9 @@ theorem abs_det_fderiv_parabolicNormalMap_le_source
           (coefficientAt A z * (-velocityHessian u z)).trace) / ((d : ℝ) + 1)) ^
           (d + 1) := hmean
   have hden_pos : 0 < (d : ℝ) + 1 := by positivity
-  have hquot :
-      (timeDerivative u z +
-          (coefficientAt A z * (-velocityHessian u z)).trace) / ((d : ℝ) + 1) ≤
-        f z / ((d : ℝ) + 1) :=
+  have hquot :=
     (div_le_div_iff_of_pos_right hden_pos).mpr hsource
-  have hpow :
-      ((timeDerivative u z +
-          (coefficientAt A z * (-velocityHessian u z)).trace) / ((d : ℝ) + 1)) ^ (d + 1) ≤
-        (f z / ((d : ℝ) + 1)) ^ (d + 1) :=
+  have hpow :=
     pow_le_pow_left₀ (div_nonneg hsum_nonneg hden_pos.le) hquot (d + 1)
   calc
     |((fderiv ℝ (parabolicNormalMap u y₀) z).det)| =
@@ -459,5 +466,7 @@ theorem abs_det_fderiv_parabolicNormalMap_le_source
     _ = (max (f z) 0) ^ (d + 1) /
         ((((d : ℝ) + 1) ^ (d + 1)) * (coefficientAt A z).det) := by
       rw [max_eq_left hf]
+
+end
 
 end HypoellipticAleksandrov.Parabolic

@@ -1,6 +1,6 @@
 module
 
-public import HypoellipticAleksandrov.KineticAleksandrov.SectionTwo.Realization
+public import HypoellipticAleksandrov.KineticAleksandrov.SectionTwo.Fourier
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 
 /-!
@@ -15,46 +15,47 @@ bounds `HasTransportBounds m L_b` and smoothness pass from `b` to `b_r` with the
 noncomputable section
 
 namespace HypoellipticAleksandrov.KineticAleksandrov.Scaling
+open PDE
 
 open Set
 open HypoellipticAleksandrov
 open HypoellipticAleksandrov.KineticAleksandrov.SectionTwo (scaledDrift HasTransportBounds)
 
-variable {d : ℕ} (b : PDE.Vec d → PDE.Vec d) (v₀ : PDE.Vec d) (r : {r : ℝ // 0 < r})
+variable {d : ℕ} (b : Vec d → Vec d) (v₀ : Vec d) (r : {r : ℝ // 0 < r})
 
-theorem scaledDrift_apply (Y : PDE.Vec d) :
+theorem scaledDrift_apply (Y : Vec d) :
     scaledDrift b v₀ r Y = r.1⁻¹ • (b (v₀ + r.1 • Y) - b v₀) := rfl
 
 /-- The Euclidean Lipschitz constant of the drift is unchanged. -/
 theorem scaledDrift_lipschitz {L_b : ℝ} (h : HasEuclideanLipschitzDrift L_b b) :
     HasEuclideanLipschitzDrift L_b (scaledDrift b v₀ r) := by
   intro Y Y'
-  have hr : r.1 ≠ 0 := r.2.ne'
+  have hr := r.2.ne'
   have hsub : scaledDrift b v₀ r Y - scaledDrift b v₀ r Y' =
       r.1⁻¹ • (b (v₀ + r.1 • Y) - b (v₀ + r.1 • Y')) := by
     rw [scaledDrift_apply, scaledDrift_apply]
     module
   have harg : (v₀ + r.1 • Y) - (v₀ + r.1 • Y') = r.1 • (Y - Y') := by module
-  rw [hsub, PDE.vecEuclideanNorm_smul, abs_of_pos (inv_pos.2 r.2)]
+  rw [hsub, vecEuclideanNorm_smul, abs_of_pos (inv_pos.2 r.2)]
   have h1 := h (v₀ + r.1 • Y) (v₀ + r.1 • Y')
-  rw [harg, PDE.vecEuclideanNorm_smul, abs_of_pos r.2] at h1
-  calc r.1⁻¹ * PDE.vecEuclideanNorm (b (v₀ + r.1 • Y) - b (v₀ + r.1 • Y'))
-      ≤ r.1⁻¹ * (L_b * (r.1 * PDE.vecEuclideanNorm (Y - Y'))) := by
+  rw [harg, vecEuclideanNorm_smul, abs_of_pos r.2] at h1
+  calc r.1⁻¹ * vecEuclideanNorm (b (v₀ + r.1 • Y) - b (v₀ + r.1 • Y'))
+      ≤ r.1⁻¹ * (L_b * (r.1 * vecEuclideanNorm (Y - Y'))) := by
         gcongr
         exact inv_nonneg.2 r.2.le
-    _ = L_b * PDE.vecEuclideanNorm (Y - Y') := by field_simp
+    _ = L_b * vecEuclideanNorm (Y - Y') := by field_simp
 
 /-- The affine rescaling of the drift has the shifted derivative. -/
-theorem fderiv_scaledDrift (Y : PDE.Vec d) :
+theorem fderiv_scaledDrift (Y : Vec d) :
     fderiv ℝ (scaledDrift b v₀ r) Y = fderiv ℝ b (v₀ + r.1 • Y) := by
-  have hr : r.1 ≠ 0 := r.2.ne'
+  have hr := r.2.ne'
   by_cases hb : DifferentiableAt ℝ b (v₀ + r.1 • Y)
-  · have hA : HasFDerivAt (fun y : PDE.Vec d => v₀ + r.1 • y)
-        (r.1 • ContinuousLinearMap.id ℝ (PDE.Vec d)) Y :=
+  · have hA : HasFDerivAt (fun y : Vec d => v₀ + r.1 • y)
+        (r.1 • ContinuousLinearMap.id ℝ (Vec d)) Y :=
       ((hasFDerivAt_id (𝕜 := ℝ) Y).const_smul r.1).const_add v₀
     have h1 := ((hb.hasFDerivAt.comp Y hA).sub_const (b v₀)).const_smul r.1⁻¹
     have h2 : (r.1⁻¹ • ((fderiv ℝ b (v₀ + r.1 • Y)).comp
-        (r.1 • ContinuousLinearMap.id ℝ (PDE.Vec d)))) = fderiv ℝ b (v₀ + r.1 • Y) := by
+        (r.1 • ContinuousLinearMap.id ℝ (Vec d)))) = fderiv ℝ b (v₀ + r.1 • Y) := by
       ext v : 1
       simp [smul_smul, hr]
     rw [h2] at h1
@@ -62,7 +63,7 @@ theorem fderiv_scaledDrift (Y : PDE.Vec d) :
   · have hnd : ¬ DifferentiableAt ℝ (scaledDrift b v₀ r) Y := by
       intro hd
       apply hb
-      have hA : DifferentiableAt ℝ (fun y : PDE.Vec d => r.1⁻¹ • (y - v₀)) (v₀ + r.1 • Y) := by
+      have hA : DifferentiableAt ℝ (fun y : Vec d => r.1⁻¹ • (y - v₀)) (v₀ + r.1 • Y) := by
         fun_prop
       have hpt : r.1⁻¹ • ((v₀ + r.1 • Y) - v₀) = Y := by
         rw [add_sub_cancel_left, smul_smul, inv_mul_cancel₀ hr, one_smul]
@@ -92,7 +93,7 @@ theorem scaledDrift_transportBounds {m L_b : ℝ} (h : HasTransportBounds m L_b 
 
 /-- Smoothness of the drift is preserved. -/
 theorem scaledDrift_smooth (h : IsSmoothDrift b) : IsSmoothDrift (scaledDrift b v₀ r) := by
-  have hA : ContDiff ℝ (⊤ : ℕ∞) (fun y : PDE.Vec d => v₀ + r.1 • y) := by fun_prop
+  have hA : ContDiff ℝ (⊤ : ℕ∞) (fun y : Vec d => v₀ + r.1 • y) := by fun_prop
   have h1 := (h.comp hA).sub (contDiff_const (c := b v₀))
   exact h1.const_smul r.1⁻¹
 

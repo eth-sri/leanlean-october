@@ -64,7 +64,7 @@ def compactRepresentativeMap : H →ₗ[ℝ] C(K, ℝ) := by
     have hae : f (c • u) =ᵐ[μ.restrict U] (fun z => c * f u z) := by
       filter_upwards [he (c • u), he u, Lp.coeFn_smul c u.1] with z ha hb heq
       change (c • u.1) z = f (c • u) z at ha
-      simp only [Pi.smul_apply, smul_eq_mul] at heq
+      simp at heq
       rw [← ha, heq, hb]
     have hpoint := Measure.eqOn_open_of_ae_eq hae hU (hc (c • u))
       (continuousOn_const.mul (hc u))
@@ -92,10 +92,10 @@ theorem continuous_compactRepresentativeMap :
   let f := continuousWeakRepresentative μ U H hrep
   have hf := continuousWeakRepresentative_continuous μ U H hrep x
   have hx := continuousWeakRepresentative_ae μ U H hrep x
-  have hlp : Tendsto (fun n => (u n).1) atTop (𝓝 x.1) :=
+  have hlp :=
     continuous_subtype_val.tendsto x |>.comp hu
   obtain ⟨σ, hσ, hae⟩ := (tendstoInMeasure_of_tendsto_Lp hlp).exists_seq_tendsto_ae
-  have hseq : ∀ᵐ z ∂μ.restrict U, ∀ n, (u n).1 z = f (u n) z :=
+  have hseq :=
     ae_all_iff.mpr (fun n => continuousWeakRepresentative_ae μ U H hrep (u n))
   let yext : E → ℝ := fun z => if hz : z ∈ K then y ⟨z, hz⟩ else 0
   have hyc : ContinuousOn yext K := by

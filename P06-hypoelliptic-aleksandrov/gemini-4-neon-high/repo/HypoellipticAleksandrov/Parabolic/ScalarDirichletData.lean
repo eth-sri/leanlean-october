@@ -16,6 +16,7 @@ solution predicate; it proves no existence or regularity result.
 -/
 
 namespace HypoellipticAleksandrov.Parabolic
+open PDE
 
 /-- A supplied ambient function is C^∞ on an open neighbourhood of `K`. -/
 def IsSmoothOnNeighborhood
@@ -24,36 +25,31 @@ def IsSmoothOnNeighborhood
     (f : E → F) (K : Set E) : Prop :=
   ∃ V : Set E, IsOpen V ∧ K ⊆ V ∧ ContDiffOn ℝ (⊤ : ℕ∞) f V
 
+section
+variable {n : ℕ} (a : CoefficientField n) (b : ℝ → Vec n → Vec n) (c : ℝ → Vec n → ℝ) (u : TimeVelocity n → ℝ) (z : TimeVelocity n)
+
 /-- The backward scalar operator with its source zero-order term. -/
-def scalarParabolicZeroOrderOperator {n : ℕ}
-    (a : CoefficientField n)
-    (b : ℝ → PDE.Vec n → PDE.Vec n)
-    (c : ℝ → PDE.Vec n → ℝ)
-    (u : TimeVelocity n → ℝ)
-    (z : TimeVelocity n) : ℝ :=
+def scalarParabolicZeroOrderOperator : ℝ :=
   scalarParabolicOperator a b u z + c z.1 z.2 * u z
 
 /-- Evaluation of the scalar parabolic operator with its zero-order term. -/
-@[simp] theorem scalarParabolicZeroOrderOperator_apply {n : ℕ}
-    (a : CoefficientField n)
-    (b : ℝ → PDE.Vec n → PDE.Vec n)
-    (c : ℝ → PDE.Vec n → ℝ)
-    (u : TimeVelocity n → ℝ)
-    (z : TimeVelocity n) :
+@[simp] theorem scalarParabolicZeroOrderOperator_apply :
     scalarParabolicZeroOrderOperator a b c u z =
       scalarTimeDerivative u z +
         matrixContraction (a z.1 z.2) (scalarSpatialHessian u z) +
-        PDE.vecDot (b z.1 z.2) (scalarSpatialGradient u z) +
+        vecDot (b z.1 z.2) (scalarSpatialGradient u z) +
         c z.1 z.2 * u z :=
   rfl
 
+end
+
 /-- A supplied classical solution of the backward scalar Dirichlet problem. -/
 def IsClassicalBackwardDirichletSolution {n : ℕ}
-    (r₀ r₁ : ℝ) (Ω : Set (PDE.Vec n))
+    (r₀ r₁ : ℝ) (Ω : Set (Vec n))
     (a : CoefficientField n)
-    (b : ℝ → PDE.Vec n → PDE.Vec n)
-    (c F : ℝ → PDE.Vec n → ℝ)
-    (phi : PDE.Vec n → ℝ) (h u : TimeVelocity n → ℝ) : Prop :=
+    (b : ℝ → Vec n → Vec n)
+    (c F : ℝ → Vec n → ℝ)
+    (phi : Vec n → ℝ) (h u : TimeVelocity n → ℝ) : Prop :=
   ContinuousOn u (scalarParabolicClosedCylinder r₀ r₁ Ω) ∧
     IsScalarC12On u (scalarParabolicOpenCylinder r₀ r₁ Ω) ∧
     (∀ z ∈ scalarParabolicOpenCylinder r₀ r₁ Ω,

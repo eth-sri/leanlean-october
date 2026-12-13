@@ -1,8 +1,8 @@
 module
 
 public import HypoellipticAleksandrov.KineticAleksandrov.Autonomous.TimePowerCount
-public import HypoellipticAleksandrov.KineticAleksandrov.Autonomous.PositionVisitsStatement
-public import HypoellipticAleksandrov.KineticAleksandrov.Bellman.DegreeGap
+public import HypoellipticAleksandrov.KineticAleksandrov.Autonomous.EntranceSlab
+public import HypoellipticAleksandrov.KineticAleksandrov.Bellman.UniversalBarrier
 import Mathlib.Tactic
 
 /-! # Summation of the combined time and position decay

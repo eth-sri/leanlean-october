@@ -15,6 +15,7 @@ are private proof devices; the public derivative remains `coordinateIteratedFDer
 noncomputable section
 
 namespace HypoellipticAleksandrov.Parabolic.TimeVelocityMultiIndex
+open Finset
 
 open scoped BigOperators
 
@@ -34,12 +35,6 @@ private instance {C : Type*} (beta : C → ℕ) (cs : List C) :
 private def localDirs : List E → (E → ℝ) → E → ℝ
   | [], f => f
   | v :: vs, f => fun z => fderiv ℝ (localDirs vs f) z v
-
-private theorem localDirs_append (xs ys : List E) (f : E → ℝ) :
-    localDirs (xs ++ ys) f = localDirs xs (localDirs ys f) := by
-  induction xs generalizing f with
-  | nil => rfl
-  | cons x xs ih => simp only [List.cons_append, localDirs]; rw [ih]
 
 private theorem localDirs_ofFn_eq_iteratedFDeriv (n : ℕ) (v : Fin n → E)
     (f : E → ℝ) (z : E) (hf : ContDiffAt ℝ n f z) :
@@ -81,8 +76,7 @@ private theorem localDirectional_comm (a b : E) (f : E → ℝ) (z : E)
     (hf.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
   rw [fderiv_clm_apply hd (differentiableAt_const a),
     fderiv_clm_apply hd (differentiableAt_const b)]
-  simp only [fderiv_const_apply, ContinuousLinearMap.comp_zero, zero_add,
-    ContinuousLinearMap.flip_apply]
+  simp
   exact (hf.isSymmSndFDerivAt (by simp)).eq b a
 
 private theorem localDirs_perm {l₁ l₂ : List E} (hperm : l₁.Perm l₂)
@@ -104,8 +98,10 @@ private theorem localDirs_perm {l₁ l₂ : List E} (hperm : l₁.Perm l₂)
   | @trans l₁ l₂ l₃ h₁₂ h₂₃ ih₁₂ ih₂₃ =>
       exact (ih₁₂ f z hf).trans (ih₂₃ f z (h₁₂.length_eq ▸ hf))
 
-private theorem coordinateList_add_single_perm_local
-    (beta : TimeVelocityMultiIndex d) (c : TimeVelocityCoord d) :
+section
+variable (beta : TimeVelocityMultiIndex d) (c : TimeVelocityCoord d)
+
+private theorem coordinateList_add_single_perm_local :
     (beta + Pi.single c 1).coordinateList.Perm (c :: beta.coordinateList) := by
   classical
   letI : BEq (TimeVelocityCoord d) := ⟨fun a b => decide (a = b)⟩
@@ -128,31 +124,30 @@ private theorem coordinateList_add_single_perm_local
           rw [List.count_replicate]
           split <;> simp_all
   unfold coordinateList
-  rw [count_flat _ _ (Finset.nodup_toList (Finset.univ : Finset (TimeVelocityCoord d)))]
+  rw [count_flat _ _ (nodup_toList (univ : Finset (TimeVelocityCoord d)))]
   simp only [List.count_cons]
-  rw [count_flat _ _ (Finset.nodup_toList (Finset.univ : Finset (TimeVelocityCoord d)))]
-  simp only [Finset.mem_toList, Finset.mem_univ, if_true, Pi.add_apply]
+  rw [count_flat _ _ (nodup_toList (univ : Finset (TimeVelocityCoord d)))]
+  simp only [mem_toList, mem_univ, if_true, Pi.add_apply]
   change beta a + (Pi.single c 1 : TimeVelocityMultiIndex d) a =
     beta a + (if c == a then 1 else 0)
   congr 1
   by_cases h : c = a
   · subst a
-    simp only [Pi.single_eq_same, beq_self_eq_true, if_true]
+    simp
   · rw [Pi.single_apply, if_neg (fun hac => h hac.symm)]
-    have hb : (c == a) = false := Bool.eq_false_iff.mpr fun heq => h (beq_iff_eq.mp heq)
+    have hb := Bool.eq_false_iff.mpr fun heq => h (beq_iff_eq.mp heq)
     rw [hb]
     rfl
 
 /-- Adding one coordinate differentiates the associated coordinate derivative
 at a point under the exact finite germ-local regularity. -/
 theorem coordinateIteratedFDeriv_add_single_at
-    (beta : TimeVelocityMultiIndex d) (c : TimeVelocityCoord d)
     (f : TimeVelocity d → ℝ) (z : TimeVelocity d)
     (hf : ContDiffAt ℝ (beta.order + 1) f z) :
     coordinateIteratedFDeriv (beta + Pi.single c 1) f z =
       fderiv ℝ (coordinateIteratedFDeriv beta f) z
         (timeVelocityBasis c) := by
-  let vecList (alpha : TimeVelocityMultiIndex d) : List (TimeVelocity d) :=
+  let vecList (alpha : TimeVelocityMultiIndex d) :=
     alpha.coordinateList.map timeVelocityBasis
   have eval_dirs (alpha : TimeVelocityMultiIndex d) (y : TimeVelocity d)
       (ha : ContDiffAt ℝ alpha.order f y) :
@@ -184,65 +179,6 @@ theorem coordinateIteratedFDeriv_add_single_at
       exact congrArg (fun L : TimeVelocity d →L[ℝ] ℝ => L (timeVelocityBasis c))
         hfun.fderiv_eq
 
-/-- A coordinate derivative composed before a coordinate multi-index agrees
-with addition of that coordinate, under exact finite germ-local regularity. -/
-theorem coordinateIteratedFDeriv_comp_single_at
-    (beta : TimeVelocityMultiIndex d) (c : TimeVelocityCoord d)
-    (f : TimeVelocity d → ℝ) (z : TimeVelocity d)
-    (hf : ContDiffAt ℝ (beta.order + 1) f z) :
-    coordinateIteratedFDeriv beta
-        (coordinateIteratedFDeriv (Pi.single c 1) f) z =
-      coordinateIteratedFDeriv (beta + Pi.single c 1) f z := by
-  let vecList (alpha : TimeVelocityMultiIndex d) : List (TimeVelocity d) :=
-    alpha.coordinateList.map timeVelocityBasis
-  have eval_dirs (alpha : TimeVelocityMultiIndex d) (g : TimeVelocity d → ℝ)
-      (y : TimeVelocity d) (hg : ContDiffAt ℝ alpha.order g y) :
-      coordinateIteratedFDeriv alpha g y = localDirs (vecList alpha) g y := by
-    unfold coordinateIteratedFDeriv
-    have hlist : vecList alpha = List.ofFn (fun i =>
-        timeVelocityBasis (alpha.coordinateList.get i)) := by
-      symm
-      simpa [vecList, Function.comp_def] using congrArg (List.map timeVelocityBasis)
-        (List.ofFn_get alpha.coordinateList)
-    rw [hlist, localDirs_ofFn_eq_iteratedFDeriv]
-    simpa using hg
-  have hsingle : coordinateIteratedFDeriv (Pi.single c 1) f =ᶠ[nhds z]
-      localDirs (vecList (Pi.single c 1)) f := by
-    filter_upwards [hf.eventually (by simp)] with y hy
-    exact eval_dirs (Pi.single c 1) f y (by
-      apply hy.of_le
-      simp only [order_single, Nat.cast_one]
-      exact le_add_self)
-  have houter : ContDiffAt ℝ beta.order
-      (localDirs (vecList (Pi.single c 1)) f) z := by
-    apply localDirs_contDiffAt
-    simpa [vecList, add_comm] using hf
-  have hsinglePerm : (vecList (Pi.single c 1)).Perm [timeVelocityBasis c] := by
-    have h := (coordinateList_add_single_perm_local
-      (0 : TimeVelocityMultiIndex d) c).map timeVelocityBasis
-    simpa [vecList] using h
-  have hperm : (vecList beta ++ vecList (Pi.single c 1)).Perm
-      (vecList (beta + Pi.single c 1)) := by
-    have h := (coordinateList_add_single_perm_local beta c).map timeVelocityBasis
-    exact (hsinglePerm.append_left (vecList beta)).trans
-      (List.perm_append_comm.trans (by simpa [vecList] using h.symm))
-  calc
-    coordinateIteratedFDeriv beta
-        (coordinateIteratedFDeriv (Pi.single c 1) f) z =
-        coordinateIteratedFDeriv beta
-          (localDirs (vecList (Pi.single c 1)) f) z := by
-      exact coordinateIteratedFDeriv_congr_of_eventuallyEq beta hsingle
-    _ = localDirs (vecList beta)
-        (localDirs (vecList (Pi.single c 1)) f) z :=
-      eval_dirs beta _ z houter
-    _ = localDirs (vecList beta ++ vecList (Pi.single c 1)) f z := by
-      rw [localDirs_append]
-    _ = localDirs (vecList (beta + Pi.single c 1)) f z := by
-      apply localDirs_perm hperm f z
-      simpa [vecList] using hf
-    _ = coordinateIteratedFDeriv (beta + Pi.single c 1) f z := by
-      symm
-      apply eval_dirs
-      simpa using hf
+end
 
 end HypoellipticAleksandrov.Parabolic.TimeVelocityMultiIndex

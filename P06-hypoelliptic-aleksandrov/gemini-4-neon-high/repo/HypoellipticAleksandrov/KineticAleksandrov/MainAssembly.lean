@@ -4,8 +4,13 @@ public import HypoellipticAleksandrov.Statements.HormanderHypoellipticity
 public import HypoellipticAleksandrov.Statements.LiebermanDirichlet
 public import HypoellipticAleksandrov.KineticAleksandrov.ClassicalInputs
 public import HypoellipticAleksandrov.KineticAleksandrov.Evolution.Assembly
-public import HypoellipticAleksandrov.KineticAleksandrov.TheoremA.Final
-public import HypoellipticAleksandrov.KineticAleksandrov.TheoremA.LocalisedFinal
+public import HypoellipticAleksandrov.KineticAleksandrov.TheoremA.SmoothEstimate
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
+public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
+public import HypoellipticAleksandrov.KineticAleksandrov.TheoremA.SmoothEstimateReflection
+public import HypoellipticAleksandrov.KineticAleksandrov.Maximum.Borel
+public import HypoellipticAleksandrov.KineticAleksandrov.SectionTwo.Fourier
+public import HypoellipticAleksandrov.KineticAleksandrov.TheoremA.LocalisedFinalEvolution
 public import HypoellipticAleksandrov.KineticAleksandrov.LocalA.FinalA
 public import HypoellipticAleksandrov.KineticAleksandrov.Autonomous.FinalAutonomous
 
@@ -39,36 +44,12 @@ theorem liebermanEllipsoidDirichletStatement_holds : LiebermanEllipsoidDirichlet
       hQ hr lam Lam hlam hlamLam a b haSymm haSmooth haLower haUpper hbSmooth φ hφSmooth
       hφCompact hφSupport
 
-/-- Companion paper, Theorem 1.1 (time-velocity coefficients), with no extra hypotheses. -/
-theorem kinetic_aleksandrov_timeVelocity_proof
-    (d : ℕ) (hd : 1 ≤ d) (lam Lam p : ℝ)
-    (hlam : 0 < lam) (hLam : lam ≤ Lam) (hp : 2 * (d : ℝ) + 1 < p) :
-    ∃ C : ℝ, 0 ≤ C ∧
-      ∀ (P₀ : KineticPoint d) (R : ℝ), 0 < R →
-      ∀ (A : CoefficientField d),
-        IsBorelCoefficient A → IsSymmetricCoefficient A →
-        HasLowerEllipticityAE lam A → HasUpperEllipticityAE Lam A →
-      ∀ (f u : KineticPoint d → ℝ),
-        Measurable (fun P : backwardCylinder P₀ R => f P) →
-        ContinuousOn u (closure (backwardCylinder P₀ R)) →
-        Parabolic.IsKineticC112On u (backwardCylinder P₀ R) →
-        (∀ᵐ P ∂(volume.restrict (backwardCylinder P₀ R)),
-          backwardOperatorOfTimeVelocityCoefficient A u P ≤ f P) →
-        MemLp (fun P => max (f P) 0) (ENNReal.ofReal p)
-          (volume.restrict (backwardCylinder P₀ R)) →
-        ∀ P ∈ closure (backwardCylinder P₀ R),
-          u P ≤ sSup ((fun P => max (u P) 0) '' kineticBoundary P₀ R) +
-            C * R ^ (2 - (4 * (d : ℝ) + 2) / p) *
-              (eLpNorm (fun P => max (f P) 0) (ENNReal.ofReal p)
-                (volume.restrict (backwardCylinder P₀ R))).toReal := by
-  exact kinetic_aleksandrov_timeVelocity_of_terminalEvolution d hd lam Lam p hlam hLam hp
-    (exists_terminalEvolution_of_classical liebermanEllipsoidDirichletStatement_holds
-      hormanderHypoellipticityStatement_holds)
-    hormanderHypoellipticityStatement_holds
+section
+variable (d : ℕ) (hd : 1 ≤ d)
+include hd
 
 /-- Companion paper, Corollary 1.3 for time-velocity coefficients, with no extra hypotheses. -/
-theorem kinetic_aleksandrov_timeVelocity_localised_proof
-    (d : ℕ) (hd : 1 ≤ d) (lam Lam p : ℝ)
+theorem kinetic_aleksandrov_timeVelocity_localised_proof (lam Lam p : ℝ)
     (hlam : 0 < lam) (hLam : lam ≤ Lam) (hp : 2 * (d : ℝ) + 1 < p) :
     ∃ C : ℝ, 0 ≤ C ∧
       ∀ (P₀ : KineticPoint d) (R : ℝ), 0 < R →
@@ -95,8 +76,7 @@ theorem kinetic_aleksandrov_timeVelocity_localised_proof
     hormanderHypoellipticityStatement_holds
 
 /-- Companion paper, Corollary 9.9, with no extra hypotheses. -/
-theorem kinetic_holder_timeVelocity_proof
-    (d : ℕ) (hd : 1 ≤ d) (lam Lam : ℝ) (hlam : 0 < lam) (hLam : lam ≤ Lam) :
+theorem kinetic_holder_timeVelocity_proof (lam Lam : ℝ) (hlam : 0 < lam) (hLam : lam ≤ Lam) :
     ∃ alpha C : ℝ, 0 < alpha ∧ alpha ≤ 1 ∧
       ∀ A : CoefficientField d,
         IsBorelCoefficient A → IsSymmetricCoefficient A →
@@ -117,32 +97,7 @@ theorem kinetic_holder_timeVelocity_proof
     smoothLocalRegularityStatement_holds hormanderHypoellipticityStatement_holds
     liebermanEllipsoidDirichletStatement_holds d hd lam Lam hlam hLam
 
-/-- Companion paper, Theorem 1.2 (autonomous coefficients), with no extra hypotheses. -/
-theorem kinetic_aleksandrov_autonomous_proof
-    (lam Lam p : ℝ) (hlam : 0 < lam) (hLam : lam ≤ Lam)
-    (hp : 1 + bellmanAdjointExponent (Lam / lam)
-      ((le_div_iff₀ hlam).2 (by simpa only [one_mul] using hLam)) < p) :
-    ∃ C : ℝ, 0 ≤ C ∧
-      ∀ (P₀ : KineticPoint 1) (R : ℝ), 0 < R →
-      ∀ (a : ℝ → ℝ → ℝ),
-        Measurable (Function.uncurry a) →
-        (∀ x v : ℝ, lam ≤ a x v ∧ a x v ≤ Lam) →
-      ∀ (f u : KineticPoint 1 → ℝ),
-        Measurable (fun P : backwardCylinder P₀ R => f P) →
-        ContinuousOn u (closure (backwardCylinder P₀ R)) →
-        Parabolic.IsKineticC112On u (backwardCylinder P₀ R) →
-        (∀ᵐ P ∂(volume.restrict (backwardCylinder P₀ R)),
-          autonomousScalarOperator a u P ≤ f P) →
-        MemLp (fun P => max (f P) 0) (ENNReal.ofReal p)
-          (volume.restrict (backwardCylinder P₀ R)) →
-        ∀ P ∈ closure (backwardCylinder P₀ R),
-          u P ≤ sSup ((fun P => max (u P) 0) '' kineticBoundary P₀ R) +
-            C * R ^ (2 - 6 / p) *
-              (eLpNorm (fun P => max (f P) 0) (ENNReal.ofReal p)
-                (volume.restrict (backwardCylinder P₀ R))).toReal := by
-  exact kinetic_aleksandrov_autonomous_relative_of_frontier
-    autonomousRemainingFrontier_holds hormanderHypoellipticityStatement_holds
-    liebermanEllipsoidDirichletStatement_holds lam Lam p hlam hLam hp
+end
 
 /-- Companion paper, Corollary 1.3 for autonomous coefficients, with no extra hypotheses. -/
 theorem kinetic_aleksandrov_autonomous_localised_proof

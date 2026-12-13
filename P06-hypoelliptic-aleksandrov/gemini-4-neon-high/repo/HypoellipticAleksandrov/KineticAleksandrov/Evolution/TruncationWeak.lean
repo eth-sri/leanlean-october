@@ -1,8 +1,8 @@
 module
 
 public import HypoellipticAleksandrov.KineticAleksandrov.Evolution.TruncationWeakJets
-public import HypoellipticAleksandrov.KineticAleksandrov.Evolution.TruncationWeakAdjoint
-public import HypoellipticAleksandrov.KineticAleksandrov.Evolution.TruncationGeometry
+public import HypoellipticAleksandrov.KineticAleksandrov.Evolution.ExhaustionLimitClassical
+public import HypoellipticAleksandrov.KineticAleksandrov.Evolution.ExhaustionCauchyTruncation
 public import HypoellipticAleksandrov.KineticAleksandrov.EvolutionProblem
 
 /-!
@@ -19,6 +19,7 @@ open Set Filter MeasureTheory HypoellipticAleksandrov HypoellipticAleksandrov.Pa
 open scoped Topology MatrixOrder
 
 namespace HypoellipticAleksandrov.KineticAleksandrov
+open PDE
 open Evolution
 
 section EvolutionData
@@ -26,8 +27,8 @@ section EvolutionData
 variable (n : ℕ) (hn : 1 ≤ n) (lam Lam m L_b : ℝ)
 variable (hlam : 0 < lam) (hlamLam : lam ≤ Lam)
 variable (hm : 0 < m) (hmLb : m ≤ L_b)
-variable (Ω : Set (PDE.Vec n)) (γ : ℝ → PDE.Vec n)
-variable (B : FullKineticCoefficient n) (b : PDE.Vec n → PDE.Vec n)
+variable (Ω : Set (Vec n)) (γ : ℝ → Vec n)
+variable (B : FullKineticCoefficient n) (b : Vec n → Vec n)
 variable (hΩ : IsAdmissibleEvolutionDomain Ω)
 variable (hγ : IsContinuousPiecewiseC1 γ)
 variable (hB_smooth : IsSmoothFullKineticCoefficient B)
@@ -43,7 +44,7 @@ include hb_smooth hb_lipschitz hb_coercive
 weak regularized kinetic solution, using its supplied slice C1,2 regularity. -/
 theorem weakRegularized_of_straightened_dirichlet
     (a τ r R : ℝ) (haτ : a < τ) (hr : 0 < r) (hR : 0 < R)
-    (g : ℝ → PDE.Vec n) (hg : ContDiff ℝ (⊤ : ℕ∞) g)
+    (g : ℝ → Vec n) (hg : ContDiff ℝ (⊤ : ℕ∞) g)
     (ε : ℝ) (hε : 0 < ε) (F : BoundedBorel (EvolutionAmbientState n))
     (u : TimeVelocity (n + n) → ℝ)
     (hu : IsClassicalBackwardDirichletSolution a τ
@@ -63,7 +64,7 @@ theorem weakRegularized_of_straightened_dirichlet
   let U := Q ⁻¹' W
   let w := u ∘ Q
   let T (x : EvolutionVec n) := scalarTimeDerivative u (Q x) +
-    PDE.vecDot (-deriv g (timeCoord n x)) (spatialY (scalarSpatialGradient u (Q x)))
+    vecDot (-deriv g (timeCoord n x)) (spatialY (scalarSpatialGradient u (Q x)))
   let V (i : Fin n) (x : EvolutionVec n) :=
     scalarSpatialGradient u (Q x) (Fin.castAdd n i)
   let Z (i : Fin n) (x : EvolutionVec n) :=
@@ -73,30 +74,30 @@ theorem weakRegularized_of_straightened_dirichlet
   let K (i : Fin n) (x : EvolutionVec n) :=
     scalarSpatialHessian u (Q x) (Fin.natAdd n i) (Fin.natAdd n i)
   have hD : IsOpen D := by
-    have he : D = {x : PDE.Vec (n + n) |
-        PDE.vecNormSq (spatialY x) / r ^ 2 + PDE.vecNormSq (spatialZ x) / R ^ 2 < 1} := by
+    have he : D = {x : Vec (n + n) |
+        vecNormSq (spatialY x) / r ^ 2 + vecNormSq (spatialZ x) / R ^ 2 < 1} := by
       ext x
       exact (straightenedEllipsoid_characterization n r R hr hR).2 x
     rw [he]
     exact isOpen_lt
-      (((PDE.continuous_vecNormSq.comp (contDiff_spatialY (m := 0)).continuous).div_const _).add
-        ((PDE.continuous_vecNormSq.comp (contDiff_spatialZ (m := 0)).continuous).div_const _))
+      (((continuous_vecNormSq.comp (contDiff_spatialY (m := 0)).continuous).div_const _).add
+        ((continuous_vecNormSq.comp (contDiff_spatialZ (m := 0)).continuous).div_const _))
       continuous_const
   have hW : IsOpen W := isOpen_Ioo.prod hD
   have hQ : ContDiff ℝ (⊤ : ℕ∞) Q := contDiff_truncationPoint hg
-  have hU : IsOpen U := hW.preimage hQ.continuous
-  have huc : IsScalarC12On u W := hu.2.1
+  have hU := hW.preimage hQ.continuous
+  have huc := hu.2.1
   have hw : ContinuousOn w U := huc.continuousOn.comp hQ.continuous.continuousOn
     (fun x hx => hx)
-  have ht0 : ContinuousOn (fun x => scalarTimeDerivative u (Q x)) U :=
+  have ht0 :=
     huc.continuousOn_scalarTimeDerivative.comp hQ.continuous.continuousOn (fun x hx => hx)
-  have hg0 : ContinuousOn (fun x => scalarSpatialGradient u (Q x)) U :=
+  have hg0 :=
     huc.continuousOn_scalarSpatialGradient.comp hQ.continuous.continuousOn (fun x hx => hx)
   have hh0 : ContinuousOn (fun x => scalarSpatialHessian u (Q x)) U :=
     huc.continuousOn_scalarSpatialHessian.comp hQ.continuous.continuousOn (fun x hx => hx)
   have hT : ContinuousOn T U := by
     apply ht0.add
-    unfold PDE.vecDot
+    unfold vecDot
     apply continuousOn_finsetSum
     intro i _
     exact ((continuous_apply i).comp
@@ -106,28 +107,28 @@ theorem weakRegularized_of_straightened_dirichlet
   have hZ : ∀ i, ContinuousOn (Z i) U := fun i => (continuous_apply _).comp_continuousOn hg0
   have hentry (i j : Fin (n + n)) :
       ContinuousOn (fun x => scalarSpatialHessian u (Q x) i j) U :=
-    (show Continuous (fun A : PDE.Mat (n + n) => A i j) from
+    (show Continuous (fun A : Mat (n + n) => A i j) from
       (continuous_apply j).comp (continuous_apply i)).comp_continuousOn hh0
   have hH : ∀ i j, ContinuousOn (H i j) U := fun i j => hentry _ _
   have hK : ∀ i, ContinuousOn (K i) U := fun i => hentry _ _
   have hdirV (i : Fin n) : spatialPack (diffusedCoord n (basisV i))
-      (transportedCoord n (basisV i)) = PDE.basisVec (Fin.castAdd n i) := by
+      (transportedCoord n (basisV i)) = basisVec (Fin.castAdd n i) := by
     simpa only [basisV, diffusedCoord_packPoint, transportedCoord_packPoint,
-      PDE.basisVec, embedYCLM_apply, embedZCLM_apply] using embedYCLM_basisVec (n := n) i
+      basisVec, embedYCLM_apply, embedZCLM_apply] using embedYCLM_basisVec (n := n) i
   have hdirZ (i : Fin n) : spatialPack (diffusedCoord n (basisZ i))
-      (transportedCoord n (basisZ i)) = PDE.basisVec (Fin.natAdd n i) := by
+      (transportedCoord n (basisZ i)) = basisVec (Fin.natAdd n i) := by
     simpa only [basisZ, diffusedCoord_packPoint, transportedCoord_packPoint,
-      PDE.basisVec, embedYCLM_apply, embedZCLM_apply] using embedZCLM_basisVec (n := n) i
+      basisVec, embedYCLM_apply, embedZCLM_apply] using embedZCLM_basisVec (n := n) i
   have hdT : ∀ x ∈ U, HasLineDerivAt ℝ w (T x) x basisT := fun x hx =>
     truncation_hasLineDerivAt_time hg hW huc hx
   have hdV : ∀ i x, x ∈ U → HasLineDerivAt ℝ w (V i x) x (basisV i) := by
     intro i x hx
     have h := truncation_hasLineDerivAt_spatial (w := basisV i) huc hx (by simp [basisV])
-    simpa only [hdirV, PDE.vecDot_basisVec_right] using! h
+    simpa only [hdirV, vecDot_basisVec_right] using! h
   have hdZ : ∀ i x, x ∈ U → HasLineDerivAt ℝ w (Z i x) x (basisZ i) := by
     intro i x hx
     have h := truncation_hasLineDerivAt_spatial (w := basisZ i) huc hx (by simp [basisZ])
-    simpa only [hdirZ, PDE.vecDot_basisVec_right] using! h
+    simpa only [hdirZ, vecDot_basisVec_right] using! h
   have hdH : ∀ i j x, x ∈ U → HasLineDerivAt ℝ (V i) (H i j x) x (basisV j) := by
     intro i j x hx
     have h := truncation_gradient_hasLineDerivAt (w := basisV j) huc hx (by simp [basisV])
@@ -157,14 +158,14 @@ theorem weakRegularized_of_straightened_dirichlet
       simp [Q, truncationPoint, straightenedDrift]
     rw [ha, hb, matrixContraction_viscousBlockMatrix, vecDot_spatialPack_left] at h
     dsimp only [T, H, Z, K]
-    simp only [matrixContraction, PDE.vecDot, spatialZ, Fin.natAdd_eq_addNat] at h ⊢
+    simp only [matrixContraction, vecDot, spatialZ, Fin.natAdd_eq_addNat] at h ⊢
     linarith
   apply (isWeakRegularizedSolution_comp_iff B b ε _ _ (fun _ => 0)).mp
   have hUeq : evolutionHomeomorph n ⁻¹'
       {p : KineticPoint n | a < p.time ∧ p.time < τ ∧
         spatialPack (p.position - g p.time) p.velocity ∈ D} = U := by
     ext x
-    simp only [U, Q, W, D, truncationPoint, Set.mem_preimage, Set.mem_ofPred_eq,
+    simp only [U, Q, W, D, truncationPoint, mem_preimage, mem_ofPred_eq,
       mem_scalarParabolicOpenCylinder_iff, time_evolutionHomeomorph,
       position_evolutionHomeomorph, velocity_evolutionHomeomorph]
   rw [hUeq]

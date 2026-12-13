@@ -12,6 +12,7 @@ Constants depend only on the structural parameters, interval length and exponent
 @[expose] public section
 noncomputable section
 namespace HypoellipticAleksandrov.KineticAleksandrov.Interval
+open PDE
 open Set MeasureTheory HypoellipticAleksandrov
 open HypoellipticAleksandrov.KineticAleksandrov.SectionTwo
 open HypoellipticAleksandrov.KineticAleksandrov.Decay
@@ -26,15 +27,15 @@ theorem interval_green_density
     (hm : 0 < m) (hmLb : m ≤ Lb) (hlength : 0 < length)
     (q : ℝ) (hq : 1 < q) (hq2 : q < (3 : ℝ) / 2) :
     ∃ C : ℝ, 0 < C ∧
-    ∀ (a c : ℝ) (_hac : a < c) (B : CoefficientField 1) (b : PDE.Vec 1 → PDE.Vec 1),
-    SourceSetting lam Lam m Lb (PDE.oneDimensionalAxisBox a c) B b →
-    ∀ (hJ : MeasurableSet (PDE.oneDimensionalAxisBox a c))
-      (S : TerminalOperatorFamily (PDE.oneDimensionalAxisBox a c) stationary)
-      (K : MovingFiberKernel (PDE.oneDimensionalAxisBox a c) stationary),
-    RealizesTerminalEvolution (PDE.oneDimensionalAxisBox a c) stationary hJ
+    ∀ (a c : ℝ) (_hac : a < c) (B : CoefficientField 1) (b : Vec 1 → Vec 1),
+    SourceSetting lam Lam m Lb (oneDimensionalAxisBox a c) B b →
+    ∀ (hJ : MeasurableSet (oneDimensionalAxisBox a c))
+      (S : TerminalOperatorFamily (oneDimensionalAxisBox a c) stationary)
+      (K : MovingFiberKernel (oneDimensionalAxisBox a c) stationary),
+    RealizesTerminalEvolution (oneDimensionalAxisBox a c) stationary hJ
       (zIndependentCoefficient B) b S K →
     c - a = length → ∀ (σ : ℝ),
-    ∀ (μ : Measure (EvolutionState (PDE.oneDimensionalAxisBox a c) stationary σ))
+    ∀ (μ : Measure (EvolutionState (oneDimensionalAxisBox a c) stationary σ))
     [IsFiniteMeasure μ] (Γ : Measure (GreenCarrier 1)), IsGreenMeasure K σ ⊤ μ Γ →
     ∃ G : GreenCarrier 1 → ℝ≥0∞, Measurable G ∧
       Γ = (greenLebesgue 1).withDensity G ∧

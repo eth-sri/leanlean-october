@@ -1,8 +1,9 @@
 module
 
 public import HypoellipticAleksandrov.KineticAleksandrov.TheoremA.SmoothEstimate
-public import HypoellipticAleksandrov.KineticAleksandrov.TheoremA.SmoothEstimateSource
-public import HypoellipticAleksandrov.KineticAleksandrov.TheoremA.LocalisedSource
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
+public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
+public import HypoellipticAleksandrov.KineticAleksandrov.TheoremA.SmoothEstimateReflection
 public import HypoellipticAleksandrov.KineticAleksandrov.Maximum.Borel
 
 /-! # Localized time--velocity estimate from slab Fourier bounds
@@ -14,6 +15,7 @@ whole-space supplied-evolution conclusion, retaining its shared witnesses and so
 @[expose] public section
 noncomputable section
 namespace HypoellipticAleksandrov.KineticAleksandrov
+open PDE
 open Set MeasureTheory SectionTwo Green Parabolic TheoremA
 open scoped ENNReal NNReal MatrixOrder
 
@@ -24,26 +26,26 @@ theorem kinetic_aleksandrov_timeVelocity_localised_of_slabFourierBounds
     (hH : HormanderHypoellipticityStatement)
     (hbounds : ∃ (C : ℝ → ℝ≥0) (c : ℝ), ∀ (B : CoefficientField d),
       IsSectionTwoCoefficient lam Lam B →
-      ∀ (S : TerminalOperatorFamily (wholeSpace d) (fun _ => (0 : PDE.Vec d)))
-        (K : MovingFiberKernel (wholeSpace d) (fun _ => (0 : PDE.Vec d))),
-      RealizesTerminalEvolution (wholeSpace d) (fun _ => (0 : PDE.Vec d)) MeasurableSet.univ
+      ∀ (S : TerminalOperatorFamily (wholeSpace d) (fun _ => (0 : Vec d)))
+        (K : MovingFiberKernel (wholeSpace d) (fun _ => (0 : Vec d))),
+      RealizesTerminalEvolution (wholeSpace d) (fun _ => (0 : Vec d)) MeasurableSet.univ
         (zIndependentCoefficient B) (identityDrift d) S K →
-      ∀ (σ₀ : ℝ) (μ : Measure (EvolutionState (wholeSpace d) (fun _ => (0 : PDE.Vec d)) σ₀))
+      ∀ (σ₀ : ℝ) (μ : Measure (EvolutionState (wholeSpace d) (fun _ => (0 : Vec d)) σ₀))
         [IsFiniteMeasure μ] (Γ : Measure (GreenCarrier d)), IsGreenMeasure K σ₀ ⊤ μ Γ →
       ∀ T : ℝ, 0 < T → SlabFourierBounds d C c (μ univ) T Γ)
     (hevolution : ∀ B : CoefficientField d, IsSectionTwoCoefficient lam Lam B →
-      ∃ (S : TerminalOperatorFamily (wholeSpace d) (fun _ => (0 : PDE.Vec d)))
-        (K : MovingFiberKernel (wholeSpace d) (fun _ => (0 : PDE.Vec d))),
-        RealizesTerminalEvolution (wholeSpace d) (fun _ => (0 : PDE.Vec d)) MeasurableSet.univ
+      ∃ (S : TerminalOperatorFamily (wholeSpace d) (fun _ => (0 : Vec d)))
+        (K : MovingFiberKernel (wholeSpace d) (fun _ => (0 : Vec d))),
+        RealizesTerminalEvolution (wholeSpace d) (fun _ => (0 : Vec d)) MeasurableSet.univ
           (zIndependentCoefficient B) (identityDrift d) S K ∧
-        (∀ (hBz : ∀ (σ : ℝ) (y z z' : PDE.Vec d),
+        (∀ (hBz : ∀ (σ : ℝ) (y z z' : Vec d),
           (zIndependentCoefficient B) σ y z = (zIndependentCoefficient B) σ y z'),
           let _ := hBz
-          IsTranslationCovariantEvolution (wholeSpace d) (fun _ => (0 : PDE.Vec d))
+          IsTranslationCovariantEvolution (wholeSpace d) (fun _ => (0 : Vec d))
             MeasurableSet.univ K) ∧
-        IsDomainMonotoneEvolution (wholeSpace d) (fun _ => (0 : PDE.Vec d))
+        IsDomainMonotoneEvolution (wholeSpace d) (fun _ => (0 : Vec d))
           (zIndependentCoefficient B) (identityDrift d) K ∧
-        HasParabolicMarginalBundle (wholeSpace d) (fun _ => (0 : PDE.Vec d))
+        HasParabolicMarginalBundle (wholeSpace d) (fun _ => (0 : Vec d))
           MeasurableSet.univ (zIndependentCoefficient B) K) :
     ∃ C : ℝ, 0 ≤ C ∧
       ∀ (P₀ : KineticPoint d) (R : ℝ), 0 < R →
@@ -65,9 +67,9 @@ theorem kinetic_aleksandrov_timeVelocity_localised_of_slabFourierBounds
                 (ENNReal.ofReal p)
                 (volume.restrict (backwardCylinder P₀ R))).toReal := by
   have he : ∀ B : CoefficientField d, IsSectionTwoCoefficient lam Lam B →
-      ∃ (S : TerminalOperatorFamily (wholeSpace d) (fun _ => (0 : PDE.Vec d)))
-        (K : MovingFiberKernel (wholeSpace d) (fun _ => (0 : PDE.Vec d))),
-        RealizesTerminalEvolution (wholeSpace d) (fun _ => (0 : PDE.Vec d)) MeasurableSet.univ
+      ∃ (S : TerminalOperatorFamily (wholeSpace d) (fun _ => (0 : Vec d)))
+        (K : MovingFiberKernel (wholeSpace d) (fun _ => (0 : Vec d))),
+        RealizesTerminalEvolution (wholeSpace d) (fun _ => (0 : Vec d)) MeasurableSet.univ
           (zIndependentCoefficient B) (identityDrift d) S K := by
     intro B hB
     obtain ⟨S, K, hreal, hcov, hmono, hpar⟩ := hevolution B hB

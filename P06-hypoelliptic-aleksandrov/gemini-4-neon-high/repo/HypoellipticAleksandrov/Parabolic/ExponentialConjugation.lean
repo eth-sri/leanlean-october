@@ -23,52 +23,55 @@ noncomputable section
 open Filter
 open scoped Topology
 
+section
+variable {d : ℕ}
+
 /-- The positive exponential weight based at the time `tBase`. -/
-def exponentialTimeWeight {d : ℕ} (rho tBase : ℝ) (z : TimeVelocity d) : ℝ :=
+def exponentialTimeWeight (rho tBase : ℝ) (z : TimeVelocity d) : ℝ :=
   Real.exp (rho * (z.1 - tBase))
 
 /-- The exponential time conjugate of a scalar function. -/
-def exponentialConjugate {d : ℕ} (rho tBase : ℝ)
+def exponentialConjugate (rho tBase : ℝ)
     (w : TimeVelocity d → ℝ) (z : TimeVelocity d) : ℝ :=
   exponentialTimeWeight rho tBase z * w z
 
 /-- Evaluation of the exponential time weight. -/
-@[simp] theorem exponentialTimeWeight_apply {d : ℕ} (rho tBase : ℝ)
+@[simp] theorem exponentialTimeWeight_apply (rho tBase : ℝ)
     (z : TimeVelocity d) :
     exponentialTimeWeight rho tBase z = Real.exp (rho * (z.1 - tBase)) :=
   rfl
 
 /-- Evaluation of the exponential time conjugate. -/
-@[simp] theorem exponentialConjugate_apply {d : ℕ} (rho tBase : ℝ)
+@[simp] theorem exponentialConjugate_apply (rho tBase : ℝ)
     (w : TimeVelocity d → ℝ) (z : TimeVelocity d) :
     exponentialConjugate rho tBase w z = exponentialTimeWeight rho tBase z * w z :=
   rfl
 
 /-- The exponential time weight is strictly positive at every point. -/
-theorem exponentialTimeWeight_pos {d : ℕ} (rho tBase : ℝ) (z : TimeVelocity d) :
+theorem exponentialTimeWeight_pos (rho tBase : ℝ) (z : TimeVelocity d) :
     0 < exponentialTimeWeight rho tBase z :=
   Real.exp_pos _
 
 /-- The exponential time weight is globally smooth. -/
-theorem contDiff_exponentialTimeWeight {d : ℕ} (rho tBase : ℝ) :
+theorem contDiff_exponentialTimeWeight (rho tBase : ℝ) :
     ContDiff ℝ ⊤ (exponentialTimeWeight (d := d) rho tBase) := by
   unfold exponentialTimeWeight
   fun_prop
 
 /-- Exponential conjugation preserves local `C²` regularity. -/
-theorem contDiffOn_exponentialConjugate {d : ℕ} {U : Set (TimeVelocity d)}
+theorem contDiffOn_exponentialConjugate {U : Set (TimeVelocity d)}
     {rho tBase : ℝ} {w : TimeVelocity d → ℝ}
     (hw : ContDiffOn ℝ 2 w U) :
     ContDiffOn ℝ 2 (exponentialConjugate rho tBase w) U := by
   exact (((contDiff_exponentialTimeWeight rho tBase).of_le (by norm_num)).contDiffOn).mul hw
 
-private theorem fderiv_timeCoordinate_apply {d : ℕ}
+private theorem fderiv_timeCoordinate_apply
     (z direction : TimeVelocity d) :
     fderiv ℝ (fun y : TimeVelocity d => y.1) z direction = direction.1 := by
   rw [(hasFDerivAt_fst (𝕜 := ℝ) (p := z)).fderiv]
   rfl
 
-private theorem fderiv_exponentialTimeWeight_apply {d : ℕ} (rho tBase : ℝ)
+private theorem fderiv_exponentialTimeWeight_apply (rho tBase : ℝ)
     (z direction : TimeVelocity d) :
     fderiv ℝ (exponentialTimeWeight rho tBase) z direction =
       exponentialTimeWeight rho tBase z * (rho * direction.1) := by
@@ -81,7 +84,7 @@ private theorem fderiv_exponentialTimeWeight_apply {d : ℕ} (rho tBase : ℝ)
   simp only [fderiv_timeCoordinate_apply,
     fderiv_const_apply, sub_zero]
 
-private theorem fderiv_fderiv_apply_eq_fderiv_eval {d : ℕ}
+private theorem fderiv_fderiv_apply_eq_fderiv_eval
     {w : TimeVelocity d → ℝ} {z direction₁ direction₂ : TimeVelocity d}
     (hw : ContDiffAt ℝ 2 w z) :
     fderiv ℝ (fderiv ℝ w) z direction₁ direction₂ =
@@ -91,14 +94,14 @@ private theorem fderiv_fderiv_apply_eq_fderiv_eval {d : ℕ}
   have hEval :
       fderiv ℝ (fun y => fderiv ℝ w y direction₂) z =
         (fderiv ℝ (fderiv ℝ w) z).flip direction₂ := by
-    simpa only [ContinuousLinearMap.comp_zero, zero_add] using
+    simpa using
       ((hDw.hasFDerivAt.clm_apply
         (hasFDerivAt_const direction₂ z)).fderiv)
   have hEvalAt := congrArg
     (fun L : TimeVelocity d →L[ℝ] ℝ => L direction₁) hEval
-  simpa only [ContinuousLinearMap.flip_apply] using hEvalAt.symm
+  simpa using hEvalAt.symm
 
-private theorem fderiv_fderiv_exponentialTimeWeight_apply {d : ℕ}
+private theorem fderiv_fderiv_exponentialTimeWeight_apply
     (rho tBase : ℝ) (z direction₁ direction₂ : TimeVelocity d) :
     fderiv ℝ (fderiv ℝ (exponentialTimeWeight rho tBase)) z direction₁ direction₂ =
       exponentialTimeWeight rho tBase z * rho ^ 2 * direction₁.1 * direction₂.1 := by
@@ -117,12 +120,12 @@ private theorem fderiv_fderiv_exponentialTimeWeight_apply {d : ℕ}
       rw [fderiv_mul_const (by
         exact (contDiff_exponentialTimeWeight rho tBase).differentiable (by norm_num) z)
         (rho * direction₂.1)]
-      simp only [ContinuousLinearMap.smul_apply, smul_eq_mul]
+      simp
       rw [fderiv_exponentialTimeWeight_apply]
       ring
 
 /-- The exact time derivative after exponential time conjugation. -/
-theorem timeDerivative_exponentialConjugate {d : ℕ} {rho tBase : ℝ}
+theorem timeDerivative_exponentialConjugate {rho tBase : ℝ}
     {w : TimeVelocity d → ℝ} {z : TimeVelocity d}
     (hw : ContDiffAt ℝ 2 w z) :
     timeDerivative (exponentialConjugate rho tBase w) z =
@@ -139,7 +142,7 @@ theorem timeDerivative_exponentialConjugate {d : ℕ} {rho tBase : ℝ}
   ring
 
 /-- The exact velocity Hessian after exponential time conjugation. -/
-theorem velocityHessian_exponentialConjugate {d : ℕ} {rho tBase : ℝ}
+theorem velocityHessian_exponentialConjugate {rho tBase : ℝ}
     {w : TimeVelocity d → ℝ} {z : TimeVelocity d}
     (hw : ContDiffAt ℝ 2 w z) :
     velocityHessian (exponentialConjugate rho tBase w) z =
@@ -186,11 +189,9 @@ theorem velocityHessian_exponentialConjugate {d : ℕ} {rho tBase : ℝ}
           fderiv ℝ e z direction₁ * fderiv ℝ w z direction₂ +
           w z * fderiv ℝ (fderiv ℝ e) z direction₁ direction₂ +
           fderiv ℝ w z direction₁ * fderiv ℝ e z direction₂ := by
-      have hEvalW : DifferentiableAt ℝ
-          (fun y => fderiv ℝ w y direction₂) z :=
+      have hEvalW :=
         hDwe.clm_apply (hasFDerivAt_const direction₂ z).differentiableAt
-      have hEvalE : DifferentiableAt ℝ
-          (fun y => fderiv ℝ e y direction₂) z :=
+      have hEvalE :=
         hDe.clm_apply (hasFDerivAt_const direction₂ z).differentiableAt
       let first : TimeVelocity d → ℝ := fun y => e y * fderiv ℝ w y direction₂
       let second : TimeVelocity d → ℝ := fun y => w y * fderiv ℝ e y direction₂
@@ -229,7 +230,7 @@ theorem velocityHessian_exponentialConjugate {d : ℕ} {rho tBase : ℝ}
 
 /-- The exact project-sign operator identity after exponential time
 conjugation. -/
-theorem parabolicOperator_exponentialConjugate {d : ℕ} (A : CoefficientField d)
+theorem parabolicOperator_exponentialConjugate (A : CoefficientField d)
     {rho tBase : ℝ} {w : TimeVelocity d → ℝ} {z : TimeVelocity d}
     (hw : ContDiffAt ℝ 2 w z) :
     parabolicOperator A (exponentialConjugate rho tBase w) z =
@@ -237,11 +238,11 @@ theorem parabolicOperator_exponentialConjugate {d : ℕ} (A : CoefficientField d
   rw [parabolicOperator_apply, parabolicOperator_apply,
     timeDerivative_exponentialConjugate hw,
     velocityHessian_exponentialConjugate hw,
-    HypoellipticAleksandrov.matrixContraction_smul_right]
+    matrixContraction_smul_right]
   ring
 
 /-- At a point, exponential conjugation preserves a nonpositive scalar sign. -/
-theorem exponentialConjugate_nonpos_iff {d : ℕ} (rho tBase : ℝ)
+theorem exponentialConjugate_nonpos_iff (rho tBase : ℝ)
     (w : TimeVelocity d → ℝ) (z : TimeVelocity d) :
     exponentialConjugate rho tBase w z ≤ 0 ↔ w z ≤ 0 := by
   rw [exponentialConjugate_apply]
@@ -250,6 +251,8 @@ theorem exponentialConjugate_nonpos_iff {d : ℕ} (rho tBase : ℝ)
     exact nonpos_of_mul_nonpos_right h (exponentialTimeWeight_pos rho tBase z)
   · intro hw
     exact mul_nonpos_of_nonneg_of_nonpos (exponentialTimeWeight_pos rho tBase z).le hw
+
+end
 
 end
 

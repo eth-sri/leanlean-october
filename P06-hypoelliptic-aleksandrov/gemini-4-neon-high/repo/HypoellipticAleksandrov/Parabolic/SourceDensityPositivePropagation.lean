@@ -21,8 +21,11 @@ namespace HypoellipticAleksandrov.Parabolic
 
 open MeasureTheory Set
 
+section
+variable {d : ℕ}
+
 /-- A genuine source box contained in the unit box has radius at most one. -/
-private theorem inkSpots_radius_le_one {d : ℕ} {q : InkSpotsBox d}
+private theorem inkSpots_radius_le_one {q : InkSpotsBox d}
     (hR : 0 < q.radius)
     (hq : inkSpotsSourceBox q ⊆ inkSpotsUnitBox d) :
     q.radius ≤ 1 := by
@@ -50,8 +53,7 @@ private theorem inkSpots_radius_le_one {d : ℕ} {q : InkSpotsBox d}
 
 /-- A closed translated propagation rectangle inside the closed unit box has
 its open rectangle inside the open unit box. -/
-private theorem mapsTo_openRectangle_of_closedRectangle
-    {d : ℕ} {tau t0 : ℝ} {v0 lower upper : PDE.Vec d}
+private theorem mapsTo_openRectangle_of_closedRectangle {tau t0 : ℝ} {v0 lower upper : PDE.Vec d}
     (htau : 0 < tau)
     (hclosed : parabolicAffine (d := d) t0 v0 1 ''
       parabolicClosedRectangle tau lower upper ⊆ parabolicClosedBox 1 1 0 0) :
@@ -61,13 +63,11 @@ private theorem mapsTo_openRectangle_of_closedRectangle
   rcases z with ⟨t, v⟩
   rw [mem_parabolicRectangle_iff] at hz
   rw [mem_parabolicBox_iff]
-  have hbot : parabolicAffine t0 v0 1 (0, v) ∈
-      parabolicClosedBox 1 1 0 0 :=
+  have hbot :=
     hclosed ⟨(0, v), by
       rw [mem_parabolicClosedRectangle_iff]
       exact ⟨le_rfl, htau.le, fun i => ⟨(hz.2.2 i).1.le, (hz.2.2 i).2.le⟩⟩, rfl⟩
-  have htop : parabolicAffine t0 v0 1 (tau, v) ∈
-      parabolicClosedBox 1 1 0 0 :=
+  have htop :=
     hclosed ⟨(tau, v), by
       rw [mem_parabolicClosedRectangle_iff]
       exact ⟨htau.le, le_rfl, fun i => ⟨(hz.2.2 i).1.le, (hz.2.2 i).2.le⟩⟩, rfl⟩
@@ -78,14 +78,12 @@ private theorem mapsTo_openRectangle_of_closedRectangle
   · dsimp [parabolicAffine] at htop ⊢
     linarith [htop.2.1]
   · intro i
-    have hlower : parabolicAffine t0 v0 1 (t, lower) ∈
-        parabolicClosedBox 1 1 0 0 :=
+    have hlower :=
       hclosed ⟨(t, lower), by
         rw [mem_parabolicClosedRectangle_iff]
         exact ⟨hz.1.le, hz.2.1.le, fun j =>
           ⟨le_rfl, (hz.2.2 j).1.le.trans (hz.2.2 j).2.le⟩⟩, rfl⟩
-    have hupper : parabolicAffine t0 v0 1 (t, upper) ∈
-        parabolicClosedBox 1 1 0 0 :=
+    have hupper :=
       hclosed ⟨(t, upper), by
         rw [mem_parabolicClosedRectangle_iff]
         exact ⟨hz.1.le, hz.2.1.le, fun j =>
@@ -102,7 +100,7 @@ private theorem mapsTo_openRectangle_of_closedRectangle
     constructor <;> linarith
 
 /-- Strict density gives the squared density required by the source seed. -/
-private theorem inkSpots_squared_density {d : ℕ} {a : ℝ}
+private theorem inkSpots_squared_density {a : ℝ}
     {u : TimeVelocity d → ℝ} {q : InkSpotsBox d}
     (ha0 : 0 < a) (ha1 : a < 1)
     (hq : inkSpotsStrictDense (inkSpotsUnitBox d ∩ {z | 1 ≤ u z}) a q) :
@@ -128,7 +126,7 @@ private theorem inkSpots_squared_density {d : ℕ} {a : ℝ}
     (le_of_lt (lt_of_le_of_lt (mul_le_mul_of_nonneg_right hsq hvol) hstrict))
 
 /-- An open parabolic box is contained in its closed counterpart. -/
-private theorem parabolicBox_subset_closedBox {d : ℕ}
+private theorem parabolicBox_subset_closedBox
     {vartheta r t0 : ℝ} {v0 : PDE.Vec d} :
     parabolicBox vartheta r t0 v0 ⊆ parabolicClosedBox vartheta r t0 v0 := by
   intro z hz
@@ -137,13 +135,12 @@ private theorem parabolicBox_subset_closedBox {d : ℕ}
 
 /-- Continuous data on a compact collar makes restricted real `Lᵖ` norms
 monotone for nested carriers. -/
-private theorem parabolicLpNormOn_mono_of_continuousOn
-    {d : ℕ} {F : TimeVelocity d → ℝ} {U S T K : Set (TimeVelocity d)}
+private theorem parabolicLpNormOn_mono_of_continuousOn {F : TimeVelocity d → ℝ} {U S T K : Set (TimeVelocity d)}
     (hF : ContinuousOn F U) (hKU : K ⊆ U) (hKcompact : IsCompact K)
     (hTK : T ⊆ K) (hST : S ⊆ T) :
     parabolicLpNormOn d F S ≤ parabolicLpNormOn d F T := by
-  have hFK : ContinuousOn F K := hF.mono hKU
-  have hKmeas : MeasurableSet K := hKcompact.measurableSet
+  have hFK := hF.mono hKU
+  have hKmeas := hKcompact.measurableSet
   letI : IsFiniteMeasure (volume.restrict K) :=
     ⟨by
       rw [Measure.restrict_apply_univ]
@@ -153,9 +150,9 @@ private theorem parabolicLpNormOn_mono_of_continuousOn
     refine MemLp.of_bound (hFK.aestronglyMeasurable hKmeas) M ?_
     filter_upwards [ae_restrict_mem hKmeas] with z hz
     exact hM z hz
-  have hTmem : MemLp F (parabolicExponent d) (volume.restrict T) :=
+  have hTmem :=
     hKmem.mono_measure (Measure.restrict_mono_set volume hTK)
-  have hSmem : MemLp F (parabolicExponent d) (volume.restrict S) :=
+  have hSmem :=
     hTmem.mono_measure (Measure.restrict_mono_set volume hST)
   have hTtop : parabolicELpNormOn d F T ≠ ⊤ := by
     simpa only [parabolicELpNormOn] using hTmem.eLpNorm_ne_top
@@ -164,6 +161,8 @@ private theorem parabolicLpNormOn_mono_of_continuousOn
   unfold parabolicLpNormOn
   exact (ENNReal.toReal_le_toReal hStop hTtop).mpr
     (eLpNorm_mono_measure F (Measure.restrict_mono_set volume hST))
+
+end
 
 /-- A source-aware near-one density seed gives a uniform cap on every clipped
 terminal Q3 point, with the source error measured on the unit box. -/
@@ -194,7 +193,7 @@ theorem exists_inkSpotsQ3_source_density_cap
           ∀ z ∈ inkSpotsQ3 eta zeta q ∩ inkSpotsUnitBox d,
             h ≤ u z + C * parabolicLpNormOn d F
               (parabolicBox 1 1 0 0) := by
-  let kappa : ℝ := min (eta / 4) (1 - zeta)
+  let kappa := min (eta / 4) (1 - zeta)
   have hkappa0 : 0 < kappa := by
     dsimp [kappa]
     exact lt_min (by positivity) (by linarith)
@@ -208,10 +207,10 @@ theorem exists_inkSpotsQ3_source_density_cap
   · exact lt_min (by norm_num)
       (mul_pos (mul_pos hdelta (pow_pos (by norm_num) _)) (by norm_num))
   intro U B F u hU hunit hB hu hF hnonneg hFnonneg hlower hupper hsuper q hq z hz
-  have hR : 0 < q.radius := hq.1
-  have hRone : q.radius ≤ 1 := inkSpots_radius_le_one hR hq.2.1
+  have hR := hq.1
+  have hRone := inkSpots_radius_le_one hR hq.2.1
   have hRle : q.radius ≤ 2 := hRone.trans (by norm_num)
-  have hsourceClosed : parabolicClosedBox 1 q.radius q.baseTime q.center ⊆ U :=
+  have hsourceClosed :=
     (inkSpots_closedSourceBox_subset_closedUnitBox d q hR hq.2.1).trans hunit
   have hsourceNorm : parabolicLpNormOn d F
       (parabolicBox 1 q.radius q.baseTime q.center) ≤
@@ -220,7 +219,7 @@ theorem exists_inkSpotsQ3_source_density_cap
       (isCompact_parabolicClosedBox 1 1 0 (0 : PDE.Vec d))
     · exact parabolicBox_subset_closedBox
     · simpa only [inkSpotsSourceBox, inkSpotsUnitBox] using hq.2.1
-  let p : ℝ := (d : ℝ) / ((d : ℝ) + 1)
+  let p := (d : ℝ) / ((d : ℝ) + 1)
   have hp0 : 0 ≤ p := by
     dsimp [p]
     positivity
@@ -259,7 +258,7 @@ theorem exists_inkSpotsQ3_source_density_cap
   · have hunitError : (1 / 4 : ℝ) ≤ max C₀ Cfp *
         parabolicLpNormOn d F (parabolicBox 1 1 0 0) :=
       hlarge.trans hseedErrorBound
-    have huzero : 0 ≤ u z := hnonneg z hz.2
+    have huzero := hnonneg z hz.2
     exact (min_le_left _ _).trans (by linarith)
   · have hsmall : C₀ * q.radius ^ p *
         parabolicLpNormOn d F (parabolicBox 1 q.radius q.baseTime q.center) <
@@ -273,9 +272,9 @@ theorem exists_inkSpotsQ3_source_density_cap
     obtain ⟨lower, upper, htLower, htUpper, hwidth, hbase, htarget, hrect⟩ :=
       exists_inkSpotsQ3_forward_corridor d eta zeta kappa q z heta0 heta1 hzeta0
         hzeta1 (by rfl) hR hq.2.1 hz
-    let t0 : ℝ := q.baseTime + q.radius ^ 2
-    let tau : ℝ := z.1 - t0
-    let V : Set (TimeVelocity d) := parabolicAffine t0 q.center 1 ⁻¹' U
+    let t0 := q.baseTime + q.radius ^ 2
+    let tau := z.1 - t0
+    let V := parabolicAffine t0 q.center 1 ⁻¹' U
     have hclosedV : parabolicClosedRectangle tau lower upper ⊆ V := by
       intro y hy
       change parabolicAffine t0 q.center 1 y ∈ U
@@ -283,7 +282,7 @@ theorem exists_inkSpotsQ3_source_density_cap
       apply hrect
       exact ⟨y, by simpa [tau, t0] using hy, rfl⟩
     have hmapU : MapsTo (parabolicAffine t0 q.center 1) V U := fun _ hy => hy
-    have hV : IsOpen V := hU.preimage (contDiff_parabolicAffine t0 q.center 1).continuous
+    have hV := hU.preimage (contDiff_parabolicAffine t0 q.center 1).continuous
     have htau0 : 0 < tau := by
       dsimp [tau, t0]
       nlinarith [htLower]
@@ -437,9 +436,9 @@ theorem exists_selected_inkSpots_source_density_cap
           ∀ v ∈ velocityClosedCube (0 : PDE.Vec d) (1 / 2),
             h ≤ u (1, v) + C * parabolicLpNormOn d F
               (parabolicBox 1 1 0 0) := by
-  let alpha : ℝ := (1 + a) ^ (-(1 / ((d : ℝ) + 2)))
-  let R0 : ℝ := Real.sqrt (eta * c / 4)
-  let kappa : ℝ := (1 - alpha ^ 2) * R0 ^ 2
+  let alpha := (1 + a) ^ (-(1 / ((d : ℝ) + 2)))
+  let R0 := Real.sqrt (eta * c / 4)
+  let kappa := (1 - alpha ^ 2) * R0 ^ 2
   have halpha0 : 0 < alpha := by
     dsimp [alpha]
     exact Real.rpow_pos_of_pos (by linarith) _
@@ -454,7 +453,7 @@ theorem exists_selected_inkSpots_source_density_cap
   have hR0pos : 0 < R0 := by
     dsimp [R0]
     exact Real.sqrt_pos.2 (by positivity)
-  let Admissible : Prop := ∃ (U : Set (TimeVelocity d)) (B : CoefficientField d)
+  let Admissible := ∃ (U : Set (TimeVelocity d)) (B : CoefficientField d)
     (F u : TimeVelocity d → Real),
     IsOpen U ∧ parabolicClosedBox 1 1 0 0 ⊆ U ∧
     IsContinuousCoefficientOn B U ∧ ContDiffOn Real 2 u U ∧ ContinuousOn F U ∧
@@ -475,7 +474,7 @@ theorem exists_selected_inkSpots_source_density_cap
       hFnonneg, hlower, hupper, hsuper, q, w, hq, hcross⟩)
   obtain ⟨U0, B0, F0, u0, hU0, hunit0, hB0, hu0, hF0, hnonneg0, hFnonneg0,
     hlower0, hupper0, hsuper0, q0, w0, hq0, hcross0⟩ := not_not.mp hnone
-  have hterminal0 : q0.baseTime + q0.radius ^ 2 ≤ 1 :=
+  have hterminal0 :=
     inkSpots_terminal_le_one hq0.1 hq0.2.1
   have hcrossUpper0 : 1 + c < q0.baseTime + q0.radius ^ 2 +
       4 * q0.radius ^ 2 / eta := by
@@ -507,18 +506,16 @@ theorem exists_selected_inkSpots_source_density_cap
       (mul_pos (mul_pos hdeltaS (pow_pos (by positivity) _)) (by norm_num))
   intro U B F u hU hunit hB hu hF hnonneg hFnonneg hlower hupper hsuper q w hq
     hcross v hv
-  have hR : 0 < q.radius := hq.1
-  have hRone : q.radius ≤ 1 := inkSpots_radius_le_one hR hq.2.1
+  have hR := hq.1
+  have hRone := inkSpots_radius_le_one hR hq.2.1
   have hRle : q.radius ≤ 2 := hRone.trans (by norm_num)
   have hshrink : inkSpotsStrictDense (inkSpotsUnitBox d ∩ {z | 1 ≤ u z})
       (a ^ 2) (inkSpotsShrunkSourceBox alpha q) :=
     inkSpotsStrictDense_shrunkSourceBox d _ a alpha q ha0 ha1 (by rfl) hq
-  have hshrinkR : 0 < (inkSpotsShrunkSourceBox alpha q).radius := hshrink.1
-  have hshrinkRone : (inkSpotsShrunkSourceBox alpha q).radius ≤ 1 :=
+  have hshrinkR := hshrink.1
+  have hshrinkRone :=
     inkSpots_radius_le_one hshrinkR hshrink.2.1
-  have hsourceClosed : parabolicClosedBox 1 (inkSpotsShrunkSourceBox alpha q).radius
-      (inkSpotsShrunkSourceBox alpha q).baseTime
-      (inkSpotsShrunkSourceBox alpha q).center ⊆ U :=
+  have hsourceClosed :=
     (inkSpots_closedSourceBox_subset_closedUnitBox d (inkSpotsShrunkSourceBox alpha q)
       hshrinkR hshrink.2.1).trans hunit
   have hshrinkNorm : parabolicLpNormOn d F
@@ -530,7 +527,7 @@ theorem exists_selected_inkSpots_source_density_cap
       (isCompact_parabolicClosedBox 1 1 0 (0 : PDE.Vec d))
     · exact parabolicBox_subset_closedBox
     · simpa only [inkSpotsSourceBox, inkSpotsUnitBox] using hshrink.2.1
-  let p : ℝ := (d : ℝ) / ((d : ℝ) + 1)
+  let p := (d : ℝ) / ((d : ℝ) + 1)
   have hp0 : 0 ≤ p := by
     dsimp [p]
     positivity
@@ -596,9 +593,9 @@ theorem exists_selected_inkSpots_source_density_cap
     have hmaps : MapsTo u (parabolicBox 1 1 0 (0 : PDE.Vec d)) (Ici 0) := by
       intro y hy
       exact hnonneg y hy
-    have hcont : ContinuousAt u (1, v) :=
+    have hcont :=
       (contDiffAt_of_contDiffOn_of_isOpen hU hu htargetU).continuousAt
-    have huvImage : u (1, v) ∈ closure (Ici 0) :=
+    have huvImage :=
       hcont.continuousWithinAt.mem_closure htargetClosed hmaps
     have huv : 0 ≤ u (1, v) := by
       simpa only [isClosed_Ici.closure_eq, Set.mem_Ici] using huvImage
@@ -621,9 +618,9 @@ theorem exists_selected_inkSpots_source_density_cap
     obtain ⟨htLower, htUpper, hwidth, hbase, htarget, hrect⟩ :=
       selected_inkSpots_forward_corridor d a eta c alpha R0 kappa q v w ha0 ha1
         heta0 heta1 hc (by rfl) hR0sq hR0pos (by rfl) hR hq.2.1 hv hcross
-    let t0 : ℝ := q.baseTime + alpha ^ 2 * q.radius ^ 2
+    let t0 := q.baseTime + alpha ^ 2 * q.radius ^ 2
     let tau : ℝ := 1 - t0
-    let V : Set (TimeVelocity d) := parabolicAffine t0 (0 : PDE.Vec d) 1 ⁻¹' U
+    let V := parabolicAffine t0 (0 : PDE.Vec d) 1 ⁻¹' U
     have hclosedV : parabolicClosedRectangle tau (fun _ => (-1 : ℝ))
         (fun _ => (1 : ℝ)) ⊆ V := by
       intro y hy
@@ -632,7 +629,7 @@ theorem exists_selected_inkSpots_source_density_cap
       apply hrect
       simpa only [tau, t0] using hy
     have hmapU : MapsTo (parabolicAffine t0 (0 : PDE.Vec d) 1) V U := fun _ hy => hy
-    have hV : IsOpen V := hU.preimage (contDiff_parabolicAffine t0 0 1).continuous
+    have hV := hU.preimage (contDiff_parabolicAffine t0 0 1).continuous
     have htau0 : 0 < tau := by
       dsimp [tau, t0]
       nlinarith [htLower]

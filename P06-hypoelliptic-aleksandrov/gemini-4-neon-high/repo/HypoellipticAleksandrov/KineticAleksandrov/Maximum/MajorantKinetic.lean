@@ -18,6 +18,7 @@ of a function `g : KineticPoint d → ℝ` is read in these coordinates, i.e. as
 @[expose] public section
 
 namespace HypoellipticAleksandrov.KineticAleksandrov
+open PDE
 
 open MeasureTheory Set
 open scoped ENNReal
@@ -25,8 +26,8 @@ open scoped ENNReal
 /-- Product Lebesgue measure on the coordinate space of kinetic points is an additive Haar
 measure. -/
 theorem isAddHaarMeasure_volume_coordinates (d : ℕ) :
-    (volume : Measure (ℝ × (PDE.Vec d × PDE.Vec d))).IsAddHaarMeasure := by
-  have h1 : (volume : Measure (PDE.Vec d × PDE.Vec d)).IsAddHaarMeasure :=
+    (volume : Measure (ℝ × (Vec d × Vec d))).IsAddHaarMeasure := by
+  have h1 : (volume : Measure (Vec d × Vec d)).IsAddHaarMeasure :=
     Measure.prod.instIsAddHaarMeasure volume volume
   exact Measure.prod.instIsAddHaarMeasure volume volume
 
@@ -61,9 +62,9 @@ theorem exists_smooth_majorant_kinetic {d : ℕ} {U K : Set (KineticPoint d)}
       exact MeasurePreserving.symm e.toMeasurableEquiv hmpU
     exact hsymm.quasiMeasurePreserving.ae hF
   obtain ⟨g₀, hg1, hg2, hg3, hg4, hg5, hg6⟩ := exists_smooth_majorant_eLpNorm_le
-    (E := ℝ × (PDE.Vec d × PDE.Vec d)) volume hU' hK'
+    (E := ℝ × (Vec d × Vec d)) volume hU' hK'
     hKU' hcont' hnn' hF' hp hpt hε
-  have hnormEq' : ∀ f : ℝ × (PDE.Vec d × PDE.Vec d) → ℝ,
+  have hnormEq' : ∀ f : ℝ × (Vec d × Vec d) → ℝ,
       eLpNorm f p (volume.restrict (e.symm ⁻¹' U)) = eLpNorm (f ∘ e) p (volume.restrict U) := by
     intro f
     rw [← hmpU.map_eq, hemb.eLpNorm_map_measure]

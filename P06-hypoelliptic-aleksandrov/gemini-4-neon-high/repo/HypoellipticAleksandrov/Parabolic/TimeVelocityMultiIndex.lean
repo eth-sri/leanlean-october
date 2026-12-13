@@ -45,26 +45,22 @@ def VelocityMultiIndex.order (alpha : VelocityMultiIndex d) : ℕ :=
 /-- An ordinary multi-index in all time--velocity coordinates. -/
 abbrev TimeVelocityMultiIndex (d : ℕ) := TimeVelocityCoord d → ℕ
 
+section
+variable (beta : TimeVelocityMultiIndex d)
+
 /-- Time order of an ordinary time--velocity multi-index. -/
-def TimeVelocityMultiIndex.timeOrder
-    (beta : TimeVelocityMultiIndex d) : ℕ :=
+def TimeVelocityMultiIndex.timeOrder : ℕ :=
   beta (timeCoord d)
 
 /-- Velocity restriction of an ordinary time--velocity multi-index. -/
-def TimeVelocityMultiIndex.velocity
-    (beta : TimeVelocityMultiIndex d) : VelocityMultiIndex d :=
+def TimeVelocityMultiIndex.velocity : VelocityMultiIndex d :=
   fun i => beta (velocityCoord i)
 
-/-- Assemble an ordinary multi-index from its time and velocity orders. -/
-def TimeVelocityMultiIndex.ofTimeVelocity
-    (q : ℕ) (alpha : VelocityMultiIndex d) : TimeVelocityMultiIndex d
-  | Sum.inl _ => q
-  | Sum.inr i => alpha i
-
 /-- Total ordinary order of a time--velocity multi-index. -/
-def TimeVelocityMultiIndex.order
-    (beta : TimeVelocityMultiIndex d) : ℕ :=
+def TimeVelocityMultiIndex.order : ℕ :=
   beta.timeOrder + beta.velocity.order
+
+end
 
 /-- The numerical parabolic weight `2q + |alpha|`. -/
 def VelocityMultiIndex.parabolicWeight
@@ -84,53 +80,6 @@ def TimeVelocityMultiIndex.parabolicWeight
     timeVelocityBasis (velocityCoord i) =
       ((0, PDE.basisVec i) : TimeVelocity d) :=
   rfl
-
-@[simp] theorem TimeVelocityMultiIndex.timeOrder_ofTimeVelocity
-    (q : ℕ) (alpha : VelocityMultiIndex d) :
-    (ofTimeVelocity q alpha).timeOrder = q :=
-  rfl
-
-@[simp] theorem TimeVelocityMultiIndex.velocity_ofTimeVelocity
-    (q : ℕ) (alpha : VelocityMultiIndex d) :
-    (ofTimeVelocity q alpha).velocity = alpha :=
-  rfl
-
-@[simp] theorem
-    TimeVelocityMultiIndex.ofTimeVelocity_timeOrder_velocity
-    (beta : TimeVelocityMultiIndex d) :
-    ofTimeVelocity beta.timeOrder beta.velocity = beta := by
-  funext i
-  cases i <;> rfl
-
-@[simp] theorem TimeVelocityMultiIndex.order_ofTimeVelocity
-    (q : ℕ) (alpha : VelocityMultiIndex d) :
-    (ofTimeVelocity q alpha).order = q + alpha.order :=
-  rfl
-
-@[simp] theorem TimeVelocityMultiIndex.parabolicWeight_ofTimeVelocity
-    (q : ℕ) (alpha : VelocityMultiIndex d) :
-    (ofTimeVelocity q alpha).parabolicWeight = alpha.parabolicWeight q :=
-  rfl
-
-theorem VelocityMultiIndex.parabolicWeight_le_two_mul_order
-    (q : ℕ) (alpha : VelocityMultiIndex d) :
-    alpha.parabolicWeight q ≤ 2 * (q + alpha.order) := by
-  unfold VelocityMultiIndex.parabolicWeight
-  rw [Nat.mul_add]
-  rw [two_mul alpha.order]
-  exact Nat.add_le_add_left (Nat.le_add_left alpha.order alpha.order) (2 * q)
-
-theorem TimeVelocityMultiIndex.parabolicWeight_le_two_mul_order
-    (beta : TimeVelocityMultiIndex d) :
-    beta.parabolicWeight ≤ 2 * beta.order := by
-  exact VelocityMultiIndex.parabolicWeight_le_two_mul_order
-    beta.timeOrder beta.velocity
-
-theorem TimeVelocityMultiIndex.parabolicWeight_le_two_mul
-    {beta : TimeVelocityMultiIndex d} {m : ℕ}
-    (hbeta : beta.order ≤ m) :
-    beta.parabolicWeight ≤ 2 * m :=
-  beta.parabolicWeight_le_two_mul_order.trans (Nat.mul_le_mul_left 2 hbeta)
 
 /-- Ordinary time--velocity multi-indices of total order at most `m`. -/
 abbrev TimeVelocityDerivativeIndex (d m : ℕ) :=

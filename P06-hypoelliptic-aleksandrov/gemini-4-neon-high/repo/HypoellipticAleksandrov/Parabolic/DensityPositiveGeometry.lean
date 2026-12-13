@@ -1,6 +1,6 @@
 module
 
-public import HypoellipticAleksandrov.Measure.InkSpotsGeometry
+public import HypoellipticAleksandrov.Measure.InkSpotsSelection
 public import HypoellipticAleksandrov.Parabolic.ForwardPropagationGeometry
 public import Mathlib.Tactic
 
@@ -18,6 +18,7 @@ open Set
 open scoped Topology
 
 namespace HypoellipticAleksandrov.Parabolic
+open PDE Real
 
 noncomputable section
 
@@ -39,13 +40,16 @@ theorem inkSpots_closedSourceBox_subset_closedUnitBox
       parabolicClosedBox 1 1 0 0 := by
     simpa only [inkSpotsUnitBox] using
       (closure_parabolicBox_of_pos (d := d) (vartheta := (1 : ℝ))
-        (r := (1 : ℝ)) (t0 := 0) (v0 := (0 : PDE.Vec d))
+        (r := (1 : ℝ)) (t0 := 0) (v0 := (0 : Vec d))
         (by norm_num) (by norm_num))
   rw [← hsource, ← hunit]
   exact closure_mono hq
 
+section
+variable {d : ℕ}
+
 /-- Elementary endpoint and coordinate consequences of source containment. -/
-private theorem inkSpots_source_bounds {d : ℕ} {q : InkSpotsBox d}
+private theorem inkSpots_source_bounds {q : InkSpotsBox d}
     (hR : 0 < q.radius)
     (hq : inkSpotsSourceBox q ⊆ inkSpotsUnitBox d) :
     0 ≤ q.baseTime ∧ q.baseTime + q.radius ^ 2 ≤ 1 ∧ q.radius ≤ 1 ∧
@@ -60,7 +64,7 @@ private theorem inkSpots_source_bounds {d : ℕ} {q : InkSpotsBox d}
     · simp [hR.le]
   have hcenterUnit := hclosed hcenter
   rw [mem_parabolicClosedBox_iff] at hcenterUnit
-  have hplus : (q.baseTime, q.center + q.radius • (1 : PDE.Vec d)) ∈
+  have hplus : (q.baseTime, q.center + q.radius • (1 : Vec d)) ∈
       parabolicClosedBox 1 q.radius q.baseTime q.center := by
     rw [mem_parabolicClosedBox_iff]
     refine ⟨le_rfl, ?_, ?_⟩
@@ -69,7 +73,7 @@ private theorem inkSpots_source_bounds {d : ℕ} {q : InkSpotsBox d}
       simp only [Pi.add_apply, Pi.smul_apply, Pi.one_apply, smul_eq_mul]
       rw [add_sub_cancel_left]
       simp [abs_of_nonneg hR.le]
-  have hminus : (q.baseTime, q.center - q.radius • (1 : PDE.Vec d)) ∈
+  have hminus : (q.baseTime, q.center - q.radius • (1 : Vec d)) ∈
       parabolicClosedBox 1 q.radius q.baseTime q.center := by
     rw [mem_parabolicClosedBox_iff]
     refine ⟨le_rfl, ?_, ?_⟩
@@ -88,9 +92,9 @@ private theorem inkSpots_source_bounds {d : ℕ} {q : InkSpotsBox d}
     have hm := hminusUnit.2.2 i
     simp only [Pi.add_apply, Pi.sub_apply, Pi.smul_apply, Pi.one_apply,
       smul_eq_mul, Pi.zero_apply, sub_zero] at hp hm
-    have hp' : q.center i + q.radius * 1 ≤ 1 :=
+    have hp' :=
       (le_abs_self _).trans hp
-    have hm' : -(q.center i - q.radius * 1) ≤ 1 :=
+    have hm' :=
       (neg_le_abs _).trans hm
     have habs : |q.center i| ≤ 1 - q.radius := by
       rw [abs_le]
@@ -99,7 +103,7 @@ private theorem inkSpots_source_bounds {d : ℕ} {q : InkSpotsBox d}
 
 /-- A point of the terminal contraction has the source's strict time and
 coordinate bounds. -/
-private theorem inkSpotsQ3_bounds {d : ℕ} {eta zeta : ℝ} {q : InkSpotsBox d}
+private theorem inkSpotsQ3_bounds {eta zeta : ℝ} {q : InkSpotsBox d}
     {z : TimeVelocity d} (heta : 0 < eta) (hzeta : 0 < zeta) (hzeta1 : zeta < 1)
     (hR : 0 < q.radius)
     (hz : z ∈ inkSpotsQ3 eta zeta q) :
@@ -112,7 +116,7 @@ private theorem inkSpotsQ3_bounds {d : ℕ} {eta zeta : ℝ} {q : InkSpotsBox d}
   subst z
   constructor
   · dsimp [inkSpotsContraction, inkSpotsTerminalTime]
-    have hsquare : 0 < zeta ^ 2 := sq_pos_of_pos hzeta
+    have hsquare := sq_pos_of_pos hzeta
     have hsquareOne : zeta ^ 2 < 1 := by nlinarith
     have hspan : 0 < 4 * q.radius ^ 2 / eta := by positivity
     have htime :
@@ -130,7 +134,7 @@ private theorem inkSpotsQ3_bounds {d : ℕ} {eta zeta : ℝ} {q : InkSpotsBox d}
     nlinarith
   constructor
   · dsimp [inkSpotsContraction, inkSpotsTerminalTime]
-    have hsquare : 0 < zeta ^ 2 := sq_pos_of_pos hzeta
+    have hsquare := sq_pos_of_pos hzeta
     have hsquareOne : zeta ^ 2 < 1 := by nlinarith
     have hspan : 0 < 4 * q.radius ^ 2 / eta := by positivity
     have htime :
@@ -147,14 +151,12 @@ private theorem inkSpotsQ3_bounds {d : ℕ} {eta zeta : ℝ} {q : InkSpotsBox d}
   · intro i
     have hi := hycenter i
     dsimp [inkSpotsContraction]
-    rw [add_sub_cancel_left]
-    change |zeta * (y.2 i - q.center i)| < 3 * zeta * q.radius
-    rw [abs_mul, abs_of_pos hzeta]
+    rw [add_sub_cancel_left, abs_mul, abs_of_pos hzeta]
     nlinarith
 
 /-- The clipped terminal stack has strict coordinate room inside the unit
 box, measured at every contraction factor no larger than `1 - zeta`. -/
-private theorem inkSpotsQ3_unit_margin {d : ℕ} {eta zeta kappa : ℝ}
+private theorem inkSpotsQ3_unit_margin {eta zeta kappa : ℝ}
     {q : InkSpotsBox d} {z : TimeVelocity d}
     (hzeta : 0 < zeta) (hzeta1 : zeta < 1) (hR : 0 < q.radius)
     (hq : inkSpotsSourceBox q ⊆ inkSpotsUnitBox d)
@@ -176,10 +178,9 @@ private theorem inkSpotsQ3_unit_margin {d : ℕ} {eta zeta kappa : ℝ}
   change |q.center i + zeta * (y.2 i - q.center i)| <
     1 - kappa * q.radius
   rw [hrewrite]
-  have hcenterTerm : (1 - zeta) * |q.center i| ≤
-      (1 - zeta) * (1 - q.radius) :=
+  have hcenterTerm :=
     mul_le_mul_of_nonneg_left hcabs (sub_nonneg.mpr hzeta1.le)
-  have hyTerm : zeta * |y.2 i| < zeta * 1 :=
+  have hyTerm :=
     mul_lt_mul_of_pos_left hyabs hzeta
   calc
     |(1 - zeta) * q.center i + zeta * y.2 i| ≤
@@ -193,28 +194,20 @@ private theorem inkSpotsQ3_unit_margin {d : ℕ} {eta zeta kappa : ℝ}
 
 /-- The positive coordinatewise slack used to enlarge the two relevant
 velocity points to a closed propagation rectangle. -/
-private def inkSpotsCorridorSlack {d : ℕ} (kappa : ℝ) (q : InkSpotsBox d)
+private def inkSpotsCorridorSlack (kappa : ℝ) (q : InkSpotsBox d)
     (z : TimeVelocity d) (i : Fin d) : ℝ :=
   min (kappa * q.radius / 2)
     (min (1 - |q.center i| - kappa * q.radius)
       (1 - |z.2 i| - kappa * q.radius) / 2)
+
+end
 
 /-- Numerical consequences of the source's first propagation parameter. -/
 private theorem inkSpots_kappa_properties {eta zeta kappa : ℝ}
     (heta0 : 0 < eta) (heta1 : eta < 1)
     (hzeta1 : zeta < 1)
     (hkappa : kappa = min (eta / 4) (1 - zeta)) :
-    0 < kappa ∧ kappa ≤ eta / 4 ∧ kappa ≤ 1 - zeta ∧ kappa < 1 / 4 := by
-  rw [hkappa]
-  have hetaQuarter : 0 < eta / 4 := by positivity
-  have hzetaGap : 0 < 1 - zeta := sub_pos.mpr hzeta1
-  constructor
-  · exact lt_min hetaQuarter hzetaGap
-  constructor
-  · exact min_le_left _ _
-  constructor
-  · exact min_le_right _ _
-  · exact (min_le_left _ _).trans_lt (by nlinarith)
+    0 < kappa ∧ kappa ≤ eta / 4 ∧ kappa ≤ 1 - zeta ∧ kappa < 1 / 4 := by grind
 
 /-- A point of the clipped terminal stack admits a target-dependent physical
 corridor suitable for the first propagation use in Lemma 3.3. -/
@@ -227,7 +220,7 @@ theorem exists_inkSpotsQ3_forward_corridor
     (hR : 0 < q.radius)
     (hq : inkSpotsSourceBox q ⊆ inkSpotsUnitBox d)
     (hz : z ∈ inkSpotsQ3 eta zeta q ∩ inkSpotsUnitBox d) :
-    ∃ lower upper : PDE.Vec d,
+    ∃ lower upper : Vec d,
       kappa * q.radius ^ 2 < z.1 - (q.baseTime + q.radius ^ 2) ∧
       z.1 - (q.baseTime + q.radius ^ 2) ≤ kappa⁻¹ * q.radius ^ 2 ∧
       (∀ i, 2 * kappa * q.radius < upper i - lower i ∧
@@ -248,12 +241,12 @@ theorem exists_inkSpotsQ3_forward_corridor
   have hztime : z.1 < 1 := by
     simpa only [inkSpotsUnitBox, one_mul, zero_add, one_pow] using
       (mem_parabolicBox_iff.mp hz.2).2.1
-  have hzmargin : ∀ i, |z.2 i| < 1 - kappa * q.radius :=
+  have hzmargin :=
     inkSpotsQ3_unit_margin hzeta0 hzeta1 hR hq hkappaZeta hz
-  let slack : PDE.Vec d := inkSpotsCorridorSlack kappa q z
-  let lower : PDE.Vec d := fun i =>
+  let slack := inkSpotsCorridorSlack kappa q z
+  let lower : Vec d := fun i =>
     min 0 (z.2 i - q.center i) - kappa * q.radius - slack i
-  let upper : PDE.Vec d := fun i =>
+  let upper : Vec d := fun i =>
     max 0 (z.2 i - q.center i) + kappa * q.radius + slack i
   have hslack : ∀ i, 0 < slack i ∧ slack i ≤ kappa * q.radius / 2 ∧
       slack i ≤ (1 - |q.center i| - kappa * q.radius) / 2 ∧
@@ -265,8 +258,7 @@ theorem exists_inkSpotsQ3_forward_corridor
     have hzMargin : 0 < 1 - |z.2 i| - kappa * q.radius := by
       nlinarith [hzmargin i]
     have hhalfKappa : 0 < kappa * q.radius / 2 := by positivity
-    have hminMargin : 0 < min (1 - |q.center i| - kappa * q.radius)
-        (1 - |z.2 i| - kappa * q.radius) :=
+    have hminMargin :=
       lt_min hcenterMargin hzMargin
     have hhalfMargin : 0 < min (1 - |q.center i| - kappa * q.radius)
         (1 - |z.2 i| - kappa * q.radius) / 2 := by
@@ -349,7 +341,7 @@ theorem exists_inkSpotsQ3_forward_corridor
           _ ≤ kappa⁻¹ * q.radius :=
             mul_le_mul_of_nonneg_right hbound hR.le).le
       · rw [max_eq_left hcase, min_eq_right hcase]
-        have hcase' : z.2 i - q.center i ≤ 0 := hcase
+        have hcase' := hcase
         rw [abs_of_nonpos hcase'] at hdiff
         exact (calc
           0 + kappa * q.radius + slack i -
@@ -374,19 +366,19 @@ theorem exists_inkSpotsQ3_forward_corridor
     dsimp [lower, upper]
     constructor
     · have hmin : min 0 (z.2 i - q.center i) ≤ 0 := min_le_left _ _
-      linarith only [hmin, hs.1]
+      linarith
     · have hmax : 0 ≤ max 0 (z.2 i - q.center i) := le_max_left _ _
-      linarith only [hmax, hs.1]
+      linarith
   · intro i
     have hs := hslack i
     dsimp [lower, upper]
     constructor
     · have hmin : min 0 (z.2 i - q.center i) ≤ z.2 i - q.center i :=
         min_le_right _ _
-      linarith only [hmin, hs.1]
+      linarith
     · have hmax : z.2 i - q.center i ≤ max 0 (z.2 i - q.center i) :=
         le_max_right _ _
-      linarith only [hmax, hs.1]
+      linarith
   · rintro y ⟨x, hx, hxy⟩
     subst y
     rcases hx with ⟨⟨ht0, htz⟩, hv⟩
@@ -405,27 +397,27 @@ theorem exists_inkSpotsQ3_forward_corridor
         by simpa only [one_mul] using
           mul_le_mul_of_nonneg_right hkappaOne hR.le
       have hcenterRoom : kappa * q.radius + slack i ≤ 1 - |q.center i| := by
-        linarith only [hcenter i, hkR, hs.2.2.1]
+        linarith
       have hzRoom : kappa * q.radius + slack i < 1 - |z.2 i| := by
-        linarith only [hzmargin i, hs.2.2.2]
+        linarith
       have hleft : -1 ≤ q.center i +
           (min 0 (z.2 i - q.center i) - kappa * q.radius - slack i) := by
         rcases le_total 0 (z.2 i - q.center i) with hcase | hcase
         · rw [min_eq_left hcase]
           have hcneg : -|q.center i| ≤ q.center i := neg_abs_le _
-          linarith only [hcneg, hcenterRoom]
+          linarith
         · rw [min_eq_right hcase]
           have hzneg : -|z.2 i| ≤ z.2 i := neg_abs_le _
-          linarith only [hzneg, hzRoom]
+          linarith
       have hright : q.center i +
           (max 0 (z.2 i - q.center i) + kappa * q.radius + slack i) ≤ 1 := by
         rcases le_total 0 (z.2 i - q.center i) with hcase | hcase
         · rw [max_eq_right hcase]
           have hzle : z.2 i ≤ |z.2 i| := le_abs_self _
-          linarith only [hzle, hzRoom]
+          linarith
         · rw [max_eq_left hcase]
           have hcle : q.center i ≤ |q.center i| := le_abs_self _
-          linarith only [hcle, hcenterRoom]
+          linarith
       rw [abs_le]
       exact ⟨by linarith [hleft, hvi.1], by linarith [hright, hvi.2]⟩
 
@@ -437,33 +429,32 @@ private theorem selected_alpha_bounds {d : ℕ} {a alpha : ℝ}
     (halpha : alpha = (1 + a) ^ (-(1 / ((d : ℝ) + 2)))) :
     0 < alpha ∧ alpha < 1 ∧ (1 / 2 : ℝ) < alpha ^ 2 := by
   have hbase : 1 < 1 + a := by linarith
-  have hbasePos : 0 < 1 + a := lt_trans zero_lt_one hbase
+  have hbasePos := lt_trans zero_lt_one hbase
   have hden : 0 < (d : ℝ) + 2 := by positivity
-  have hexpNeg : -(1 / ((d : ℝ) + 2)) < 0 := by
-    exact neg_lt_zero.mpr (one_div_pos.mpr hden)
+  have hexpNeg :=
+    neg_lt_zero.mpr (one_div_pos.mpr hden)
   have halphaPos : 0 < alpha := by
     rw [halpha]
-    exact Real.rpow_pos_of_pos hbasePos _
+    exact rpow_pos_of_pos hbasePos _
   have halphaLtOne : alpha < 1 := by
     rw [halpha]
-    exact Real.rpow_lt_one_of_one_lt_of_neg hbase hexpNeg
+    exact rpow_lt_one_of_one_lt_of_neg hbase hexpNeg
   have hfrac : 2 / ((d : ℝ) + 2) ≤ 1 := by
     apply (div_le_iff₀ hden).mpr
     have hd0 : (0 : ℝ) ≤ (d : ℝ) := by positivity
     nlinarith
-  have hexp : (-1 : ℝ) ≤ -(2 / ((d : ℝ) + 2)) := by
-    exact neg_le_neg hfrac
+  have hexp :=
+    neg_le_neg hfrac
   have halphaSq : alpha ^ 2 =
       (1 + a) ^ (-(2 / ((d : ℝ) + 2)) ) := by
-    rw [halpha, ← Real.rpow_natCast, ← Real.rpow_mul hbasePos.le]
+    rw [halpha, ← rpow_natCast, ← rpow_mul hbasePos.le]
     congr 1
     ring
   have hpow : (1 + a) ^ (-1 : ℝ) ≤ alpha ^ 2 := by
     rw [halphaSq]
-    exact Real.rpow_le_rpow_of_exponent_le hbase.le hexp
+    exact rpow_le_rpow_of_exponent_le hbase.le hexp
   have hinv : (1 / 2 : ℝ) < (1 + a) ^ (-1 : ℝ) := by
-    rw [Real.rpow_neg_one]
-    rw [← one_div]
+    rw [rpow_neg_one, ← one_div]
     apply (lt_div_iff₀ hbasePos).mpr
     nlinarith
   exact ⟨halphaPos, halphaLtOne, hinv.trans_le hpow⟩
@@ -472,7 +463,7 @@ private theorem selected_alpha_bounds {d : ℕ} {a alpha : ℝ}
 fixed physical corridor for propagation to the terminal half-cube. -/
 theorem selected_inkSpots_forward_corridor
     (d : Nat) (a eta c alpha R0 kappa : Real) (q : InkSpotsBox d)
-    (v w : PDE.Vec d)
+    (v w : Vec d)
     (ha0 : 0 < a) (ha1 : a < 1)
     (heta0 : 0 < eta) (heta1 : eta < 1) (hc : 0 < c)
     (halpha : alpha = (1 + a) ^ (-(1 / ((d : Real) + 2))))
@@ -480,7 +471,7 @@ theorem selected_inkSpots_forward_corridor
     (hkappa : kappa = (1 - alpha ^ 2) * R0 ^ 2)
     (hR : 0 < q.radius)
     (hq : inkSpotsSourceBox q ⊆ inkSpotsUnitBox d)
-    (hv : v ∈ velocityClosedCube (0 : PDE.Vec d) (1 / 2))
+    (hv : v ∈ velocityClosedCube (0 : Vec d) (1 / 2))
     (hcross : (1 + c, w) ∈ inkSpotsQ2 eta q) :
     kappa * q.radius ^ 2 < 1 - (q.baseTime + alpha ^ 2 * q.radius ^ 2) ∧
       1 - (q.baseTime + alpha ^ 2 * q.radius ^ 2) ≤
@@ -495,11 +486,11 @@ theorem selected_inkSpots_forward_corridor
           (1 - (q.baseTime + alpha ^ 2 * q.radius ^ 2))
           (fun _ => (-1 : Real)) (fun _ => (1 : Real)) ⊆
         (parabolicAffine (d := d) (q.baseTime + alpha ^ 2 * q.radius ^ 2)
-          (0 : PDE.Vec d) 1) ⁻¹' parabolicClosedBox (d := d) 1 1 0 0 := by
+          (0 : Vec d) 1) ⁻¹' parabolicClosedBox (d := d) 1 1 0 0 := by
   obtain ⟨halpha0, halpha1, halphaHalf⟩ :=
     selected_alpha_bounds ha0 ha1 halpha
-  have hetaLeOne : eta ≤ 1 := heta1.le
-  have hcNonneg : 0 ≤ c := hc.le
+  have hetaLeOne := heta1.le
+  have hcNonneg := hc.le
   obtain ⟨hbase0, hbase1, hRle, hcenter⟩ := inkSpots_source_bounds hR hq
   rcases (mem_inkSpotsQ2_iff.mp hcross) with
     ⟨hcrossLower, hcrossUpper, hcrossCenter, hcrossUnit⟩
@@ -509,18 +500,18 @@ theorem selected_inkSpots_forward_corridor
     linarith
   have hR0sqLt : R0 ^ 2 < q.radius ^ 2 := by
     rw [hR0]
-    have hmul : c * eta < 4 * q.radius ^ 2 :=
+    have hmul :=
       (lt_div_iff₀ heta0).mp hspan
-    have hcEtaNonneg : 0 ≤ c * eta :=
+    have hcEtaNonneg :=
       mul_nonneg hcNonneg heta0.le
-    have hcEtaLe : c * eta ≤ c * 1 :=
+    have hcEtaLe :=
       mul_le_mul_of_nonneg_left hetaLeOne hcNonneg
     nlinarith only [hmul, hcEtaNonneg, hcEtaLe]
   have hRsqLe : q.radius ^ 2 ≤ 1 := by
-    have hmul : q.radius * q.radius ≤ q.radius * 1 :=
+    have hmul :=
       mul_le_mul_of_nonneg_left hRle hR.le
     nlinarith
-  have hR0sqLtOne : R0 ^ 2 < 1 := hR0sqLt.trans_le hRsqLe
+  have hR0sqLtOne := hR0sqLt.trans_le hRsqLe
   have hR0ltOne : R0 < 1 := by
     apply (sq_lt_sq₀ hR0pos.le zero_le_one).mp
     simpa using hR0sqLtOne
@@ -541,7 +532,7 @@ theorem selected_inkSpots_forward_corridor
   have hkappaLtHalfR0sq : kappa < (1 / 2 : ℝ) * R0 ^ 2 := by
     rw [hkappa]
     exact mul_lt_mul_of_pos_right hfactorLtHalf (sq_pos_of_pos hR0pos)
-  have hkappaLtOne : kappa < 1 :=
+  have hkappaLtOne :=
     hkappaLtR0sq.trans hR0sqLtOne
   have hkappaLtFactor : kappa < 1 - alpha ^ 2 := by
     rw [hkappa]
@@ -555,15 +546,14 @@ theorem selected_inkSpots_forward_corridor
     exact htwoKappaLtR0sq.trans (hR0sqLtR0.trans hR0ltR)
   have htimeLower : kappa * q.radius ^ 2 <
       1 - (q.baseTime + alpha ^ 2 * q.radius ^ 2) := by
-    have hmain : kappa * q.radius ^ 2 <
-        (1 - alpha ^ 2) * q.radius ^ 2 :=
+    have hmain :=
       mul_lt_mul_of_pos_right hkappaLtFactor (sq_pos_of_pos hR)
     have hrewrite : 1 - (q.baseTime + alpha ^ 2 * q.radius ^ 2) =
         (1 - (q.baseTime + q.radius ^ 2)) +
           (1 - alpha ^ 2) * q.radius ^ 2 := by ring
     rw [hrewrite]
     linarith
-  have hkappaLtRsq : kappa < q.radius ^ 2 :=
+  have hkappaLtRsq :=
     hkappaLtR0sq.trans hR0sqLt
   have htimeUpperOne : (1 : ℝ) ≤ kappa⁻¹ * q.radius ^ 2 := by
     calc
@@ -572,11 +562,10 @@ theorem selected_inkSpots_forward_corridor
           simpa only [one_mul] using hkappaLtRsq.le)
       _ = kappa⁻¹ * q.radius ^ 2 := by ring
   have htimeLeOne : 1 - (q.baseTime + alpha ^ 2 * q.radius ^ 2) ≤ 1 := by
-    have hnonneg : 0 ≤ alpha ^ 2 * q.radius ^ 2 :=
+    have hnonneg :=
       mul_nonneg (sq_nonneg alpha) (sq_nonneg q.radius)
     linarith
-  have htimeUpper : 1 - (q.baseTime + alpha ^ 2 * q.radius ^ 2) ≤
-      kappa⁻¹ * q.radius ^ 2 := htimeLeOne.trans htimeUpperOne
+  have htimeUpper := htimeLeOne.trans htimeUpperOne
   refine ⟨htimeLower, htimeUpper, ?_, ?_, ?_, ?_⟩
   · intro i
     constructor

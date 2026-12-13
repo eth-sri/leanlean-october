@@ -26,6 +26,7 @@ Interior regularity and value continuity replace derivative boundary extensions.
 noncomputable section
 
 namespace HypoellipticAleksandrov.KineticAleksandrov.Occupation
+open PDE
 
 open HypoellipticAleksandrov HypoellipticAleksandrov.Parabolic MeasureTheory Set Filter
 open scoped Topology MatrixOrder Matrix.Norms.Elementwise ENNReal
@@ -35,14 +36,14 @@ variable {d : ℕ}
 section Admissibility
 
 variable {lam Lam : ℝ} {B : CoefficientField d}
-  {F : TimeVelocity d → ℝ} {α R : ℝ} {vStar : PDE.Vec d} {V : TimeVelocity d → ℝ}
+  {F : TimeVelocity d → ℝ} {α R : ℝ} {vStar : Vec d} {V : TimeVelocity d → ℝ}
   (hd : 0 < d) (hlam : 0 < lam) (hLam : lam ≤ Lam)
   (hsymm : ∀ r v, (B r v).IsSymm) (hsmooth : IsSmoothCoefficient B)
-  (hlow : ∀ r v, lam • (1 : PDE.Mat d) ≤ B r v) (hup : ∀ r v, B r v ≤ Lam • (1 : PDE.Mat d))
+  (hlow : ∀ r v, lam • (1 : Mat d) ≤ B r v) (hup : ∀ r v, B r v ≤ Lam • (1 : Mat d))
   (hF0 : ∀ z, 0 ≤ F z) (hFs : ContDiff ℝ (⊤ : ℕ∞) F) (hFc : HasCompactSupport F)
-  (hFsupp : tsupport F ⊆ Set.Ioo (0 : ℝ) 1 ×ˢ Set.univ)
+  (hFsupp : tsupport F ⊆ Ioo (0 : ℝ) 1 ×ˢ univ)
   (hα0 : 0 ≤ α) (hα1 : α < 1) (hR : 0 < R) (hR1 : 1 ≤ R)
-  (hV : IsClassicalBackwardDirichletSolution α 1 (PDE.euclideanBall vStar R) B
+  (hV : IsClassicalBackwardDirichletSolution α 1 (euclideanBall vStar R) B
     (fun _ _ => 0) (fun _ _ => 0) (fun r v => -F (r, v)) (fun _ => 0) (fun _ => 0) V)
 
 include hd hlam hLam hsymm hsmooth hlow hup hF0 hFs hFc hFsupp hα0 hα1 hR hR1 hV
@@ -51,41 +52,41 @@ omit hd hLam hFsupp in
 /-- Admissibility of the reflected and rescaled localized solution (for any `R ≥ 1`). -/
 theorem localizedKrylov_admissible_of_one_le_direct :
     IsScalarC12On (localizedScaled R vStar V)
-        (krylovCylinder (localHeight α R) (localHeight α R) (0 : PDE.Vec d)) ∧
+        (krylovCylinder (localHeight α R) (localHeight α R) (0 : Vec d)) ∧
       ContinuousOn (localizedScaled R vStar V)
-        (krylovClosedCylinder (localHeight α R) (localHeight α R) (0 : PDE.Vec d)) ∧
+        (krylovClosedCylinder (localHeight α R) (localHeight α R) (0 : Vec d)) ∧
       ContinuousOn (localizedCoefficient R vStar B)
-        (krylovClosedCylinder (localHeight α R) (localHeight α R) (0 : PDE.Vec d)) ∧
-      (∀ z ∈ krylovClosedCylinder (localHeight α R) (localHeight α R) (0 : PDE.Vec d),
+        (krylovClosedCylinder (localHeight α R) (localHeight α R) (0 : Vec d)) ∧
+      (∀ z ∈ krylovClosedCylinder (localHeight α R) (localHeight α R) (0 : Vec d),
         (localizedCoefficient R vStar B z).IsSymm) ∧
-      (∀ z ∈ krylovClosedCylinder (localHeight α R) (localHeight α R) (0 : PDE.Vec d),
-        lam • (1 : PDE.Mat d) ≤ localizedCoefficient R vStar B z ∧
-          localizedCoefficient R vStar B z ≤ Lam • (1 : PDE.Mat d)) ∧
+      (∀ z ∈ krylovClosedCylinder (localHeight α R) (localHeight α R) (0 : Vec d),
+        lam • (1 : Mat d) ≤ localizedCoefficient R vStar B z ∧
+          localizedCoefficient R vStar B z ≤ Lam • (1 : Mat d)) ∧
       0 < localHeight α R ∧ localHeight α R ≤ 1 ∧
       MemLp (localizedSource R vStar F) (parabolicExponent d)
         (volume.restrict
-          (krylovCylinder (localHeight α R) (localHeight α R) (0 : PDE.Vec d))) ∧
-      (∀ z ∈ krylovCylinder (localHeight α R) (localHeight α R) (0 : PDE.Vec d),
+          (krylovCylinder (localHeight α R) (localHeight α R) (0 : Vec d))) ∧
+      (∀ z ∈ krylovCylinder (localHeight α R) (localHeight α R) (0 : Vec d),
         scalarTimeDerivative (localizedScaled R vStar V) z -
             matrixContraction (localizedCoefficient R vStar B z)
               (scalarSpatialHessian (localizedScaled R vStar V) z) =
           localizedSource R vStar F z) ∧
       (∀ z, 0 ≤ localizedSource R vStar F z) ∧
-      (∀ z ∈ krylovParabolicBoundary (localHeight α R) (localHeight α R) (0 : PDE.Vec d),
+      (∀ z ∈ krylovParabolicBoundary (localHeight α R) (localHeight α R) (0 : Vec d),
         localizedScaled R vStar V z = 0) ∧
       parabolicLpNormOn d (localizedSource R vStar F)
-          (krylovCylinder (localHeight α R) (localHeight α R) (0 : PDE.Vec d)) =
+          (krylovCylinder (localHeight α R) (localHeight α R) (0 : Vec d)) =
         R ^ ((d : ℝ) / ((d : ℝ) + 1)) *
           parabolicLpNormOn d F
-            (scalarParabolicOpenCylinder α 1 (PDE.euclideanBall vStar R)) ∧
-      (∀ z ∈ scalarParabolicClosedCylinder α 1 (PDE.euclideanBall vStar R), 0 ≤ V z) := by
-  have hQV : IsOpen (scalarParabolicOpenCylinder α 1 (PDE.euclideanBall vStar R)) :=
-    isOpen_Ioo.prod (PDE.isOpen_euclideanBall vStar R)
-  have hQ : krylovCylinder (localHeight α R) (localHeight α R) (0 : PDE.Vec d) ⊆
+            (scalarParabolicOpenCylinder α 1 (euclideanBall vStar R)) ∧
+      (∀ z ∈ scalarParabolicClosedCylinder α 1 (euclideanBall vStar R), 0 ≤ V z) := by
+  have hQV : IsOpen (scalarParabolicOpenCylinder α 1 (euclideanBall vStar R)) :=
+    isOpen_Ioo.prod (isOpen_euclideanBall vStar R)
+  have hQ : krylovCylinder (localHeight α R) (localHeight α R) (0 : Vec d) ⊆
       reflectScale R vStar ⁻¹'
-        scalarParabolicOpenCylinder α 1 (PDE.euclideanBall vStar R) :=
+        scalarParabolicOpenCylinder α 1 (euclideanBall vStar R) :=
     fun z hz => (mem_krylovCylinder_iff_reflectScale hR z).1 hz
-  have hFcont : Continuous F := hFs.continuous
+  have hFcont := hFs.continuous
   have hKsub := krylovClosedCylinder_subset_preimage (α := α) (vStar := vStar) (d := d) hR
   refine ⟨?_, ?_, ?_, ?_, ?_,
     localHeight_pos hα1 hR, localHeight_le_one hα0 hR1, ?_, ?_, ?_, ?_, ?_,
@@ -112,10 +113,10 @@ theorem localizedKrylov_admissible_of_one_le_direct :
         R ^ 2 * F (reflectScale R vStar z)
     rw [scaled_operator_eq hQV hV.2.1 hR vStar B hz']
     have hp := hV.2.2.1 _ hz'
-    simp only [scalarParabolicZeroOrderOperator_apply] at hp
-    have hv0 : PDE.vecDot (0 : PDE.Vec d)
+    simp at hp
+    have hv0 : vecDot (0 : Vec d)
         (scalarSpatialGradient V (reflectScale R vStar z)) = 0 := by
-      simp [PDE.vecDot]
+      simp [vecDot]
     have hsum : scalarTimeDerivative V (reflectScale R vStar z) +
         matrixContraction (coefficientAt B (reflectScale R vStar z))
           (scalarSpatialHessian V (reflectScale R vStar z)) =
@@ -127,8 +128,8 @@ theorem localizedKrylov_admissible_of_one_le_direct :
     exact mul_nonneg (sq_nonneg R) (hF0 _)
   · intro z hz
     have hmem := krylovParabolicBoundary_subset_preimage (α := α) (vStar := vStar) hR hz
-    change reflectScale R vStar z ∈ scalarParabolicTerminalFace 1 (PDE.euclideanBall vStar R) ∪
-      scalarParabolicLateralFace α 1 (PDE.euclideanBall vStar R) at hmem
+    change reflectScale R vStar z ∈ scalarParabolicTerminalFace 1 (euclideanBall vStar R) ∪
+      scalarParabolicLateralFace α 1 (euclideanBall vStar R) at hmem
     show V (reflectScale R vStar z) = 0
     generalize reflectScale R vStar z = w at hmem
     rcases w with ⟨r, y⟩
@@ -144,45 +145,45 @@ end Admissibility
 /-- The admissibility statement: `R > 0` with `R² = max {1, 4 d Λ}`. -/
 theorem localizedKrylov_admissible_direct
     {lam Lam : ℝ} {B : CoefficientField d}
-    {F : TimeVelocity d → ℝ} {α R : ℝ} {vStar : PDE.Vec d} {V : TimeVelocity d → ℝ}
+    {F : TimeVelocity d → ℝ} {α R : ℝ} {vStar : Vec d} {V : TimeVelocity d → ℝ}
     (_hd : 0 < d) (hlam : 0 < lam) (_hLam : lam ≤ Lam)
     (hsymm : ∀ r v, (B r v).IsSymm) (hsmooth : IsSmoothCoefficient B)
-    (hlow : ∀ r v, lam • (1 : PDE.Mat d) ≤ B r v)
-    (hup : ∀ r v, B r v ≤ Lam • (1 : PDE.Mat d))
+    (hlow : ∀ r v, lam • (1 : Mat d) ≤ B r v)
+    (hup : ∀ r v, B r v ≤ Lam • (1 : Mat d))
     (hF0 : ∀ z, 0 ≤ F z) (hFs : ContDiff ℝ (⊤ : ℕ∞) F) (hFc : HasCompactSupport F)
-    (_hFsupp : tsupport F ⊆ Set.Ioo (0 : ℝ) 1 ×ˢ Set.univ)
+    (_hFsupp : tsupport F ⊆ Ioo (0 : ℝ) 1 ×ˢ univ)
     (hα0 : 0 ≤ α) (hα1 : α < 1) (hR : 0 < R) (hRsq : R ^ 2 = max 1 (4 * d * Lam))
-    (hV : IsClassicalBackwardDirichletSolution α 1 (PDE.euclideanBall vStar R) B
+    (hV : IsClassicalBackwardDirichletSolution α 1 (euclideanBall vStar R) B
       (fun _ _ => 0) (fun _ _ => 0) (fun r v => -F (r, v)) (fun _ => 0) (fun _ => 0) V) :
     IsScalarC12On (localizedScaled R vStar V)
-        (krylovCylinder (localHeight α R) (localHeight α R) (0 : PDE.Vec d)) ∧
+        (krylovCylinder (localHeight α R) (localHeight α R) (0 : Vec d)) ∧
       ContinuousOn (localizedScaled R vStar V)
-        (krylovClosedCylinder (localHeight α R) (localHeight α R) (0 : PDE.Vec d)) ∧
+        (krylovClosedCylinder (localHeight α R) (localHeight α R) (0 : Vec d)) ∧
       ContinuousOn (localizedCoefficient R vStar B)
-        (krylovClosedCylinder (localHeight α R) (localHeight α R) (0 : PDE.Vec d)) ∧
-      (∀ z ∈ krylovClosedCylinder (localHeight α R) (localHeight α R) (0 : PDE.Vec d),
+        (krylovClosedCylinder (localHeight α R) (localHeight α R) (0 : Vec d)) ∧
+      (∀ z ∈ krylovClosedCylinder (localHeight α R) (localHeight α R) (0 : Vec d),
         (localizedCoefficient R vStar B z).IsSymm) ∧
-      (∀ z ∈ krylovClosedCylinder (localHeight α R) (localHeight α R) (0 : PDE.Vec d),
-        lam • (1 : PDE.Mat d) ≤ localizedCoefficient R vStar B z ∧
-          localizedCoefficient R vStar B z ≤ Lam • (1 : PDE.Mat d)) ∧
+      (∀ z ∈ krylovClosedCylinder (localHeight α R) (localHeight α R) (0 : Vec d),
+        lam • (1 : Mat d) ≤ localizedCoefficient R vStar B z ∧
+          localizedCoefficient R vStar B z ≤ Lam • (1 : Mat d)) ∧
       0 < localHeight α R ∧ localHeight α R ≤ 1 ∧
       MemLp (localizedSource R vStar F) (parabolicExponent d)
         (volume.restrict
-          (krylovCylinder (localHeight α R) (localHeight α R) (0 : PDE.Vec d))) ∧
-      (∀ z ∈ krylovCylinder (localHeight α R) (localHeight α R) (0 : PDE.Vec d),
+          (krylovCylinder (localHeight α R) (localHeight α R) (0 : Vec d))) ∧
+      (∀ z ∈ krylovCylinder (localHeight α R) (localHeight α R) (0 : Vec d),
         scalarTimeDerivative (localizedScaled R vStar V) z -
             matrixContraction (localizedCoefficient R vStar B z)
               (scalarSpatialHessian (localizedScaled R vStar V) z) =
           localizedSource R vStar F z) ∧
       (∀ z, 0 ≤ localizedSource R vStar F z) ∧
-      (∀ z ∈ krylovParabolicBoundary (localHeight α R) (localHeight α R) (0 : PDE.Vec d),
+      (∀ z ∈ krylovParabolicBoundary (localHeight α R) (localHeight α R) (0 : Vec d),
         localizedScaled R vStar V z = 0) ∧
       parabolicLpNormOn d (localizedSource R vStar F)
-          (krylovCylinder (localHeight α R) (localHeight α R) (0 : PDE.Vec d)) =
+          (krylovCylinder (localHeight α R) (localHeight α R) (0 : Vec d)) =
         R ^ ((d : ℝ) / ((d : ℝ) + 1)) *
           parabolicLpNormOn d F
-            (scalarParabolicOpenCylinder α 1 (PDE.euclideanBall vStar R)) ∧
-      (∀ z ∈ scalarParabolicClosedCylinder α 1 (PDE.euclideanBall vStar R), 0 ≤ V z) := by
+            (scalarParabolicOpenCylinder α 1 (euclideanBall vStar R)) ∧
+      (∀ z ∈ scalarParabolicClosedCylinder α 1 (euclideanBall vStar R), 0 ≤ V z) := by
   have hR1 : 1 ≤ R := by
     have h1 : (1 : ℝ) ≤ R ^ 2 := by rw [hRsq]; exact le_max_left _ _
     rcases lt_or_ge R 1 with h | h

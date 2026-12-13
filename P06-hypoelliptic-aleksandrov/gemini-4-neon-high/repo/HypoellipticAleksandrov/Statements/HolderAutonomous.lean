@@ -2,7 +2,7 @@ module
 
 public import HypoellipticAleksandrov.KineticAleksandrov.MainAssembly
 public import HypoellipticAleksandrov.KineticAleksandrov.Autonomous.FinalAutonomous
-public import HypoellipticAleksandrov.KineticAleksandrov.Holder.Setting
+public import HypoellipticAleksandrov.KineticAleksandrov.Holder.CovarianceBoundsTrace
 
 /-!
 # Hölder continuity for autonomous coefficients (d = 1)
@@ -36,7 +36,7 @@ theorem kinetic_holder_autonomous
       ∀ P ∈ K, ∀ P' ∈ K,
         |u P - u P'| ≤ C * oscillationOn u (holderNeighbourhood R₀ K) *
           (quasiDistance P P' / R₀) ^ alpha := by
-  exact HypoellipticAleksandrov.KineticAleksandrov.kinetic_holder_autonomous_proof
+  exact KineticAleksandrov.kinetic_holder_autonomous_proof
     lam Lam hlam hLam
 
 end HypoellipticAleksandrov.KineticAleksandrov

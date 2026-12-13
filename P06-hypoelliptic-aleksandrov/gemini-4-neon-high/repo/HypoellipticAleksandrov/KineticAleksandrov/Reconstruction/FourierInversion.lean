@@ -37,17 +37,17 @@ section Peak
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 
 /-- The Gaussian profile `π^{d/2} e^{-π²‖w‖²}` of integral one. -/
-noncomputable def peakProfile (V : Type*) [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+def peakProfile (V : Type*) [NormedAddCommGroup V] [InnerProductSpace ℝ V]
     (w : V) : ℝ :=
   Real.pi ^ (finrank ℝ V / 2 : ℝ) * Real.exp (-Real.pi ^ 2 * ‖w‖ ^ 2)
 
 /-- Gaussian peak kernel `c^d π^{d/2} e^{-π² c² ‖u‖²}`. -/
-noncomputable def gaussPeak (V : Type*) [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+def gaussPeak (V : Type*) [NormedAddCommGroup V] [InnerProductSpace ℝ V]
     (c : ℝ) (u : V) : ℝ :=
   c ^ finrank ℝ V * peakProfile V (c • u)
 
 /-- Damping parameter. -/
-noncomputable def dampingParam (c : ℝ) : ℝ := (4 * Real.pi ^ 2 * c ^ 2)⁻¹
+def dampingParam (c : ℝ) : ℝ := (4 * Real.pi ^ 2 * c ^ 2)⁻¹
 
 /-- The damping parameter is positive for `c > 0`. -/
 lemma dampingParam_pos {c : ℝ} (hc : 0 < c) : 0 < dampingParam c := by
@@ -88,7 +88,7 @@ lemma norm_damp_le_one {V : Type*} [NormedAddCommGroup V] {c : ℝ} (hc : 0 < c)
     ‖cexp (-((dampingParam c : ℝ) : ℂ) * (‖ξ‖ : ℂ) ^ 2)‖ ≤ 1 := by
   rw [Complex.norm_exp]
   have := dampingParam_pos hc
-  simp only [Real.exp_le_one_iff]
+  simp
   simp [← Complex.ofReal_pow]
   positivity
 
@@ -126,7 +126,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
 
 /-- Fourier transform of a finite measure with the convention `e^{-i⟨ξ,x⟩}`. -/
-noncomputable def measureFourier (μ : Measure V) (ξ : V) : ℂ :=
+def measureFourier (μ : Measure V) (ξ : V) : ℂ :=
   ∫ x, cexp (-((⟪ξ, x⟫ : ℝ) * I)) ∂μ
 
 /-- The Fourier transform of the damping Gaussian is the Gaussian peak kernel. -/
@@ -174,7 +174,7 @@ lemma regularized_eq (μ : Measure V) [IsFiniteMeasure μ] {c : ℝ} (hc : 0 < c
     intro ξ
     unfold measureFourier
     rw [← integral_const_mul, ← integral_const_mul]
-    refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
+    refine integral_congr_ae (Eventually.of_forall fun x => ?_)
     simp only
     rw [← Complex.exp_add, ← Complex.exp_add, inner_sub_left, real_inner_comm ξ z,
       real_inner_comm ξ x]
@@ -190,7 +190,7 @@ lemma regularized_eq (μ : Measure V) [IsFiniteMeasure μ] {c : ℝ} (hc : 0 < c
     have h2 : Integrable (fun p : V × V =>
         ‖cexp (-b * (‖p.1‖ : ℂ) ^ 2 + 0 * ((⟪(0 : V), p.1⟫ : ℝ) : ℂ))‖ * (1 : ℝ))
         (volume.prod μ) := hG.mul_prod (integrable_const (1 : ℝ))
-    refine h2.mono' ?_ (Filter.Eventually.of_forall fun p => ?_)
+    refine h2.mono' ?_ (Eventually.of_forall fun p => ?_)
     · exact (by fun_prop : Continuous fun p : V × V => cexp (-b * (‖p.1‖ : ℂ) ^ 2 +
           I * ((⟪z - p.2, p.1⟫ : ℝ) : ℂ))).aestronglyMeasurable
     · show ‖cexp (-b * (‖p.1‖ : ℂ) ^ 2 + I * ((⟪z - p.2, p.1⟫ : ℝ) : ℂ))‖ ≤
@@ -200,12 +200,12 @@ lemma regularized_eq (μ : Measure V) [IsFiniteMeasure μ] {c : ℝ} (hc : 0 < c
       congr 1
       simp [hb, sq]
   rw [integral_integral_swap hint, ← integral_const_mul]
-  refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
+  refine integral_congr_ae (Eventually.of_forall fun x => ?_)
   simp only
   rw [hb, gaussian_inner_integral hc (z - x), Complex.ofReal_mul]
 
 /-- The Gaussian-regularised density `μ * (Gaussian)`. -/
-noncomputable def regDensity (μ : Measure V) (c : ℝ) (z : V) : ℝ :=
+def regDensity (μ : Measure V) (c : ℝ) (z : V) : ℝ :=
   ∫ x, gaussPeak V c (z - x) ∂μ
 
 omit [FiniteDimensional ℝ V] [BorelSpace V] in
@@ -214,11 +214,11 @@ lemma regDensity_nonneg (μ : Measure V) {c : ℝ} (hc : 0 ≤ c) (z : V) : 0 �
   integral_nonneg fun _ => gaussPeak_nonneg hc _
 
 /-- The Fourier-inversion integral `∫ e^{i⟨ξ,z⟩} φ(ξ) dξ`. -/
-noncomputable def invIntegral (φ : V → ℂ) (z : V) : ℂ :=
+def invIntegral (φ : V → ℂ) (z : V) : ℂ :=
   ∫ ξ, cexp (I * ((⟪ξ, z⟫ : ℝ) : ℂ)) * φ ξ
 
 /-- The candidate density `(2π)^{-d} Re ∫ e^{i⟨ξ,z⟩} φ(ξ) dξ`. -/
-noncomputable def invDensity (μ : Measure V) (z : V) : ℝ :=
+def invDensity (μ : Measure V) (z : V) : ℝ :=
   ((2 * Real.pi) ^ finrank ℝ V)⁻¹ * (invIntegral (measureFourier μ) z).re
 
 /-- The regularised density is the real part of the damped inversion integral. -/
@@ -237,16 +237,16 @@ lemma tendsto_regularized (μ : Measure V) (hφ : Integrable (measureFourier μ)
       (𝓝 (invIntegral (measureFourier μ) z)) := by
   refine tendsto_integral_filter_of_dominated_convergence (fun ξ => ‖measureFourier μ ξ‖)
     ?_ ?_ hφ.norm ?_
-  · refine Filter.Eventually.of_forall fun c => ?_
+  · refine Eventually.of_forall fun c => ?_
     exact (Continuous.aestronglyMeasurable (by fun_prop)).mul
       ((Continuous.aestronglyMeasurable (by fun_prop)).mul hφ.1)
   · filter_upwards [Ioi_mem_atTop (0 : ℝ)] with c hc
-    refine Filter.Eventually.of_forall fun ξ => ?_
+    refine Eventually.of_forall fun ξ => ?_
     rw [norm_mul, norm_mul, Complex.norm_exp (I * _)]
     simp only [Complex.mul_re, Complex.I_re, Complex.I_im, Complex.ofReal_re, Complex.ofReal_im,
       zero_mul, mul_zero, Real.exp_zero, one_mul, sub_self]
     nlinarith [norm_damp_le_one (V := V) hc ξ, norm_nonneg (measureFourier μ ξ)]
-  · refine Filter.Eventually.of_forall fun ξ => ?_
+  · refine Eventually.of_forall fun ξ => ?_
     have h1 : Tendsto (fun c : ℝ => cexp (-((dampingParam c : ℝ) : ℂ) * (‖ξ‖ : ℂ) ^ 2)) atTop
         (𝓝 1) := by
       have : Tendsto (fun c : ℝ => -((dampingParam c : ℝ) : ℂ) * (‖ξ‖ : ℂ) ^ 2) atTop
@@ -301,7 +301,7 @@ lemma tendsto_peak_conv {ψ : V → ℝ} (hψ : Integrable ψ) (hψc : Continuou
     (φ := peakProfile V) peakProfile_nonneg integral_peakProfile
     tendsto_norm_pow_mul_peakProfile hψ hψc.continuousAt (x₀ := x)
   refine this.congr fun c => ?_
-  refine integral_congr_ae (Filter.Eventually.of_forall fun z => ?_)
+  refine integral_congr_ae (Eventually.of_forall fun z => ?_)
   simp only [smul_eq_mul, gaussPeak]
   have h : ‖c • (x - z)‖ = ‖c • (z - x)‖ := by rw [norm_smul, norm_smul, norm_sub_rev]
   simp only [peakProfile, h]
@@ -313,8 +313,8 @@ lemma continuous_regDensity (μ : Measure V) [IsFiniteMeasure μ] {c : ℝ} (hc 
   unfold regDensity
   refine continuous_of_dominated
     (bound := fun _ => c ^ finrank ℝ V * Real.pi ^ (finrank ℝ V / 2 : ℝ))
-    (fun z => ?_) (fun z => Filter.Eventually.of_forall fun x => ?_) (integrable_const _)
-    (Filter.Eventually.of_forall fun x => ?_)
+    (fun z => ?_) (fun z => Eventually.of_forall fun x => ?_) (integrable_const _)
+    (Eventually.of_forall fun x => ?_)
   · exact ((continuous_gaussPeak c).comp
       (continuous_const.sub continuous_id)).aestronglyMeasurable
   · rw [Real.norm_eq_abs, abs_of_nonneg (gaussPeak_nonneg hc _)]
@@ -330,18 +330,18 @@ lemma integral_mul_regDensity (μ : Measure V) [IsFiniteMeasure μ] {c : ℝ} (h
     intro z
     unfold regDensity
     rw [← integral_const_mul]
-    refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
+    refine integral_congr_ae (Eventually.of_forall fun x => ?_)
     simp only
     rw [norm_mul, Real.norm_eq_abs (gaussPeak V c (z - x)),
       abs_of_nonneg (gaussPeak_nonneg hc.le _)]
   have hint : Integrable (Function.uncurry fun (z : V) (x : V) => ψ z * gaussPeak V c (z - x))
       (volume.prod μ) := by
     rw [integrable_prod_iff]
-    · refine ⟨Filter.Eventually.of_forall fun z => ?_, ?_⟩
+    · refine ⟨Eventually.of_forall fun z => ?_, ?_⟩
       · refine Integrable.of_bound
           (C := ‖ψ z‖ * (c ^ finrank ℝ V * Real.pi ^ (finrank ℝ V / 2 : ℝ)))
           ((by fun_prop : Continuous fun x : V => ψ z * gaussPeak V c (z - x)).aestronglyMeasurable)
-          (Filter.Eventually.of_forall fun x => ?_)
+          (Eventually.of_forall fun x => ?_)
         show ‖ψ z * gaussPeak V c (z - x)‖ ≤ _
         rw [norm_mul, Real.norm_eq_abs (gaussPeak V c (z - x)),
           abs_of_nonneg (gaussPeak_nonneg hc.le _)]
@@ -356,12 +356,12 @@ lemma integral_mul_regDensity (μ : Measure V) [IsFiniteMeasure μ] {c : ℝ} (h
   unfold regDensity
   calc ∫ z, ψ z * ∫ x, gaussPeak V c (z - x) ∂μ
       = ∫ z, ∫ x, ψ z * gaussPeak V c (z - x) ∂μ := by
-        refine integral_congr_ae (Filter.Eventually.of_forall fun z => ?_)
+        refine integral_congr_ae (Eventually.of_forall fun z => ?_)
         exact (integral_const_mul _ _).symm
     _ = ∫ x, (∫ z, ψ z * gaussPeak V c (z - x)) ∂μ := this
     _ = _ := by
-        refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
-        exact integral_congr_ae (Filter.Eventually.of_forall fun z => mul_comm _ _)
+        refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+        exact integral_congr_ae (Eventually.of_forall fun z => mul_comm _ _)
 
 /-- The regularised density converges weakly to `μ` against compactly supported
 continuous test functions. -/
@@ -370,29 +370,29 @@ lemma tendsto_integral_mul_regDensity (μ : Measure V) [IsFiniteMeasure μ]
     Tendsto (fun c : ℝ => ∫ z, ψ z * regDensity μ c z) atTop (𝓝 (∫ x, ψ x ∂μ)) := by
   have hψi : Integrable ψ := hψ.integrable_of_hasCompactSupport hψs
   obtain ⟨B, hB⟩ := hψs.exists_bound_of_continuous hψ
-  have hB0 : 0 ≤ B := le_trans (norm_nonneg _) (hB 0)
+  have hB0 := le_trans (norm_nonneg _) (hB 0)
   have hlim : Tendsto (fun c : ℝ => ∫ x, (∫ z, gaussPeak V c (z - x) * ψ z) ∂μ) atTop
       (𝓝 (∫ x, ψ x ∂μ)) := by
     refine tendsto_integral_filter_of_dominated_convergence (fun _ => B) ?_ ?_
       (integrable_const _) ?_
-    · refine Filter.Eventually.of_forall fun c => ?_
+    · refine Eventually.of_forall fun c => ?_
       have hK := continuous_gaussPeak (V := V) c
       exact (StronglyMeasurable.integral_prod_right
         (f := fun x z : V => gaussPeak V c (z - x) * ψ z)
         (by exact (by fun_prop : Continuous fun p : V × V =>
           gaussPeak V c (p.2 - p.1) * ψ p.2).stronglyMeasurable)).aestronglyMeasurable
     · filter_upwards [Ioi_mem_atTop (0 : ℝ)] with c hc
-      refine Filter.Eventually.of_forall fun x => ?_
-      have hI : Integrable (fun z : V => gaussPeak V c (z - x)) :=
+      refine Eventually.of_forall fun x => ?_
+      have hI :=
         integrable_of_integral_eq_one (integral_gaussPeak_sub hc x)
       calc ‖∫ z, gaussPeak V c (z - x) * ψ z‖
           ≤ ∫ z, B * gaussPeak V c (z - x) := by
             refine norm_integral_le_of_norm_le (hI.const_mul B)
-              (Filter.Eventually.of_forall fun z => ?_)
+              (Eventually.of_forall fun z => ?_)
             rw [norm_mul, Real.norm_eq_abs, abs_of_nonneg (gaussPeak_nonneg hc.le _), mul_comm]
             exact mul_le_mul_of_nonneg_right (hB z) (gaussPeak_nonneg hc.le _)
         _ = B := by rw [integral_const_mul, integral_gaussPeak_sub hc x, mul_one]
-    · exact Filter.Eventually.of_forall fun x => tendsto_peak_conv hψi hψ x
+    · exact Eventually.of_forall fun x => tendsto_peak_conv hψi hψ x
   refine hlim.congr' ?_
   filter_upwards [Ioi_mem_atTop (0 : ℝ)] with c hc
   exact (integral_mul_regDensity μ hc hψ hψs).symm
@@ -413,11 +413,10 @@ lemma regDensity_le (μ : Measure V) [IsFiniteMeasure μ] (hφ : Integrable (mea
     regDensity μ c z ≤ ((2 * Real.pi) ^ finrank ℝ V)⁻¹ * ∫ ξ, ‖measureFourier μ ξ‖ := by
   have hpos : 0 < (2 * Real.pi) ^ finrank ℝ V := by have := Real.pi_pos; positivity
   have h1 := two_pi_pow_mul_regDensity μ hc z
-  have h2 : (∫ ξ : V, cexp (-((dampingParam c : ℝ) : ℂ) * (‖ξ‖ : ℂ) ^ 2) *
-        (cexp (I * ((⟪ξ, z⟫ : ℝ) : ℂ)) * measureFourier μ ξ)).re ≤ ∫ ξ, ‖measureFourier μ ξ‖ :=
+  have h2 :=
     (Complex.re_le_norm _).trans
       (norm_integral_le_of_norm_le hφ.norm
-        (Filter.Eventually.of_forall fun ξ => norm_regularized_integrand_le μ hc z ξ))
+        (Eventually.of_forall fun ξ => norm_regularized_integrand_le μ hc z ξ))
   rw [← h1] at h2
   rw [inv_mul_eq_div, le_div_iff₀ hpos]
   linarith
@@ -450,8 +449,8 @@ lemma continuous_invIntegral (μ : Measure V) (hφ : Integrable (measureFourier 
     Continuous (invIntegral (measureFourier μ)) := by
   unfold invIntegral
   refine continuous_of_dominated (bound := fun ξ => ‖measureFourier μ ξ‖) (fun z => ?_)
-    (fun z => Filter.Eventually.of_forall fun ξ => ?_) hφ.norm
-    (Filter.Eventually.of_forall fun ξ => ?_)
+    (fun z => Eventually.of_forall fun ξ => ?_) hφ.norm
+    (Eventually.of_forall fun ξ => ?_)
   · exact (Continuous.aestronglyMeasurable (by fun_prop)).mul hφ.1
   · rw [norm_mul, Complex.norm_exp]
     simp
@@ -477,11 +476,11 @@ lemma tendsto_integral_mul_regDensity_inv (μ : Measure V) [IsFiniteMeasure μ]
   · filter_upwards [Ioi_mem_atTop (0 : ℝ)] with c hc
     exact (hψ.mul (continuous_regDensity μ hc.le)).aestronglyMeasurable
   · filter_upwards [Ioi_mem_atTop (0 : ℝ)] with c hc
-    refine Filter.Eventually.of_forall fun z => ?_
+    refine Eventually.of_forall fun z => ?_
     rw [norm_mul, Real.norm_eq_abs (regDensity μ c z),
       abs_of_nonneg (regDensity_nonneg μ hc.le z)]
     exact mul_le_mul_of_nonneg_left (regDensity_le μ hφ hc z) (norm_nonneg _)
-  · exact Filter.Eventually.of_forall fun z => (tendsto_regDensity μ hφ z).const_mul (ψ z)
+  · exact Eventually.of_forall fun z => (tendsto_regDensity μ hφ z).const_mul (ψ z)
 
 /-- `μ` and the inversion density have the same integral against compactly supported
 continuous functions. -/
@@ -497,7 +496,7 @@ transform equals Lebesgue measure with the (nonnegative, continuous) density `in
 theorem eq_withDensity_invDensity (μ : Measure V) [IsFiniteMeasure μ]
     (hφ : Integrable (measureFourier μ)) :
     μ = volume.withDensity (fun z => ENNReal.ofReal (invDensity μ z)) := by
-  have hmeas : Measurable (invDensity μ) := (continuous_invDensity μ hφ).measurable
+  have hmeas := (continuous_invDensity μ hφ).measurable
   set ν : Measure V := volume.withDensity (fun z => ENNReal.ofReal (invDensity μ z)) with hν
   have : IsFiniteMeasureOnCompacts ν := by
     refine ⟨fun K hK => ?_⟩
@@ -511,7 +510,7 @@ theorem eq_withDensity_invDensity (μ : Measure V) [IsFiniteMeasure μ]
           exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hK.measure_lt_top
   refine Measure.ext_of_integral_eq_on_compactlySupported fun f => ?_
   rw [hν, integral_withDensity_eq_integral_toReal_smul (hmeas.ennreal_ofReal)
-    (Filter.Eventually.of_forall fun z => ENNReal.ofReal_lt_top)]
+    (Eventually.of_forall fun z => ENNReal.ofReal_lt_top)]
   simp_rw [ENNReal.toReal_ofReal (invDensity_nonneg μ hφ _), smul_eq_mul]
   have := integral_mul_invDensity_eq μ hφ f.continuous f.hasCompactSupport
   simp only [mul_comm (invDensity μ _)]

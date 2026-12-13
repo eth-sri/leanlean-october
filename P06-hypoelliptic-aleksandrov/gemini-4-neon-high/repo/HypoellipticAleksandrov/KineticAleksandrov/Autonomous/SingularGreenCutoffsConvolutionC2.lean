@@ -1,22 +1,359 @@
 module
 
-public import HypoellipticAleksandrov.KineticAleksandrov.Autonomous.SingularGreenCutoffsConvolutionWindow
-
+public import HypoellipticAleksandrov.KineticAleksandrov.Bellman.AngularEquationTestIntegrability
+public import HypoellipticAleksandrov.KineticAleksandrov.Bellman.OriginExtensionContinuous
+public import HypoellipticAleksandrov.KineticAleksandrov.Autonomous.SingularGreenCutoffsParametric
 import Mathlib.Analysis.Normed.Operator.Bilinear
+import Mathlib.Analysis.Normed.Operator.Prod
 import Mathlib.Analysis.Normed.Operator.NormedSpace
 import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousLinearMap
-
-/-! # Actual C² regularity of position smoothing, including zero velocity -/
 
 @[expose] public section
 noncomputable section
 namespace HypoellipticAleksandrov.KineticAleksandrov.Autonomous
-open HypoellipticAleksandrov Set MeasureTheory Filter
+open Real
+open HypoellipticAleksandrov MeasureTheory Set
+
+variable {alpha : ℝ} {phi : (ℝ × ℝ) → ℝ}
+
+section
+open Filter
 open scoped Topology
+/-- Off the origin the extension has the original local germ. -/
+theorem barrierExtension_eventuallyEq (phi : (ℝ × ℝ) → ℝ) {q : ℝ × ℝ}
+    (hq : q ≠ (0, 0)) : bellmanOriginExtension phi =ᶠ[𝓝 q] phi := by
+  filter_upwards [bellmanPuncturedSet_isOpen.mem_nhds hq] with z hz
+  exact bellmanOriginExtension_eqOn phi hz
+end
+
+/-- The position coordinate gives its own cube-root gauge lower bound. -/
+theorem barrier_position_gauge_lower (q : ℝ × ℝ) : |q.1| ^ (1 / 3 : ℝ) ≤ bellmanGauge q := by
+  have hh := rpow_le_rpow (abs_nonneg q.1) (bellmanGauge_coordinate_bounds q).1
+    (by norm_num : (0 : ℝ) ≤ 1 / 3)
+  have he : (bellmanGauge q ^ 3) ^ (1 / 3 : ℝ) = bellmanGauge q := by
+    rw [← rpow_natCast_mul (bellmanGauge_nonneg q)]
+    norm_num
+  rwa [he] at hh
+
+/-- A negative homogeneous gauge bound has a uniform position-fiber power majorant. -/
+theorem barrier_position_fiber_bound (beta : ℝ) (hb : beta ≤ 0)
+    (f : (ℝ × ℝ) → ℝ) (C : ℝ) (hC : 0 ≤ C)
+    (hbound : ∀ q ∈ bellmanPuncturedSet, |f q| ≤ C * bellmanGauge q ^ beta)
+    (X v : ℝ) (hX : X ≠ 0) : |f (X, v)| ≤ C * |X| ^ (beta / 3) := by
+  have hq : (X, v) ∈ bellmanPuncturedSet := fun he => hX (congrArg Prod.fst he)
+  have hl := barrier_position_gauge_lower (X, v)
+  have hh := rpow_le_rpow_of_nonpos
+    (rpow_pos_of_pos (abs_pos.mpr hX) _) hl hb
+  rw [← rpow_mul (abs_nonneg X)] at hh
+  have he : (1 / 3 : ℝ) * beta = beta / 3 := by ring
+  rw [he] at hh
+  exact (hbound _ hq).trans (mul_le_mul_of_nonneg_left hh hC)
+
+section
+open Filter
+open scoped Topology
+/-- The scalar position projection used by the parameter jets. -/
+def barrierPositionProjection : (ℝ × ℝ) →L[ℝ] ℝ := ContinuousLinearMap.fst ℝ ℝ ℝ
+
+/-- The scalar velocity projection used by the parameter jets. -/
+def barrierVelocityProjection : (ℝ × ℝ) →L[ℝ] ℝ := ContinuousLinearMap.snd ℝ ℝ ℝ
+
+/-- The actual position convolution integrand, with the integration variable fixed. -/
+def barrierConvolutionIntegrand (κ : ℝ → ℝ) (phi : (ℝ × ℝ) → ℝ)
+    (q : ℝ × ℝ) (Y : ℝ) : ℝ := κ (q.1 - Y) * bellmanOriginExtension phi (Y, q.2)
+
+/-- The first parameter jet of the actual convolution integrand. -/
+def barrierConvolutionJet (κ : ℝ → ℝ) (phi : (ℝ × ℝ) → ℝ)
+    (q : ℝ × ℝ) (Y : ℝ) : (ℝ × ℝ) →L[ℝ] ℝ :=
+  (deriv κ (q.1 - Y) * bellmanOriginExtension phi (Y, q.2)) • barrierPositionProjection +
+    (κ (q.1 - Y) * bellmanDv phi (Y, q.2)) • barrierVelocityProjection
+
+/-- The second parameter jet, displaying only position kernel and velocity source derivatives. -/
+def barrierConvolutionSecondJet (κ : ℝ → ℝ) (phi : (ℝ × ℝ) → ℝ)
+    (q : ℝ × ℝ) (Y : ℝ) : (ℝ × ℝ) →L[ℝ] ((ℝ × ℝ) →L[ℝ] ℝ) :=
+  ((deriv (deriv κ) (q.1 - Y) * bellmanOriginExtension phi (Y, q.2)) •
+      barrierPositionProjection + (deriv κ (q.1 - Y) * bellmanDv phi (Y, q.2)) •
+      barrierVelocityProjection).smulRight barrierPositionProjection +
+    ((deriv κ (q.1 - Y) * bellmanDv phi (Y, q.2)) • barrierPositionProjection +
+      (κ (q.1 - Y) * bellmanDvv phi (Y, q.2)) • barrierVelocityProjection).smulRight
+      barrierVelocityProjection
+
+section
+variable (h : IsBellmanHomogeneous alpha phi) (q : ℝ × ℝ) (Y : ℝ) (hY : Y ≠ 0)
+include h hY
+
+/-- The extension's velocity slice is differentiable at every nonzero position. -/
+theorem barrier_slice_hasFDerivAt :
+    HasFDerivAt (fun p : ℝ × ℝ => bellmanOriginExtension phi (Y, p.2))
+      (bellmanDv phi (Y, q.2) • barrierVelocityProjection) q := by
+  have hq : (Y, q.2) ∈ bellmanPuncturedSet := fun he => hY (congrArg Prod.fst he)
+  have hd := (h.1.contDiffAt (bellmanPuncturedSet_isOpen.mem_nhds hq)).differentiableAt
+    (by norm_num)
+  have hslice := (bellman_hasDerivAt_second hd).congr_of_eventuallyEq
+    ((barrierExtension_eventuallyEq phi hq).comp_tendsto
+      ((continuous_const.prodMk continuous_id).tendsto q.2))
+  exact hslice.comp_hasFDerivAt q hasFDerivAt_snd
+
+/-- The first velocity jet has its actual second slice derivative off the position origin. -/
+theorem barrier_dv_slice_hasFDerivAt :
+    HasFDerivAt (fun p : ℝ × ℝ => bellmanDv phi (Y, p.2))
+      (bellmanDvv phi (Y, q.2) • barrierVelocityProjection) q := by
+  have hq : (Y, q.2) ∈ bellmanPuncturedSet := fun he => hY (congrArg Prod.fst he)
+  have hd := ((h.directional_contDiffOn (0, 1)).contDiffAt
+    (bellmanPuncturedSet_isOpen.mem_nhds hq)).differentiableAt (by norm_num)
+  exact (bellman_hasDerivAt_second hd).comp_hasFDerivAt q hasFDerivAt_snd
+
+end
+
+/-- The displayed first jet is the actual Fréchet derivative of the integrand. -/
+theorem barrierConvolutionIntegrand_hasFDerivAt
+    (h : IsBellmanHomogeneous alpha phi) (κ : ℝ → ℝ) (hκ : ContDiff ℝ 2 κ)
+    (q : ℝ × ℝ) (Y : ℝ) (hY : Y ≠ 0) :
+    HasFDerivAt (fun p => barrierConvolutionIntegrand κ phi p Y)
+      (barrierConvolutionJet κ phi q Y) q := by
+  have hk := ((hκ.differentiable (by norm_num) (q.1 - Y)).hasDerivAt).comp_hasFDerivAt q
+    ((hasFDerivAt_fst (𝕜 := ℝ) (p := q)).sub_const Y)
+  have hh := hk.mul (barrier_slice_hasFDerivAt h q Y hY)
+  convert hh using 1
+  · rfl
+  · apply ContinuousLinearMap.ext
+    intro w
+    simp [barrierConvolutionJet, barrierPositionProjection, barrierVelocityProjection]
+    ring
+
+/-- The displayed second jet is the actual derivative of the displayed first jet. -/
+theorem barrierConvolutionJet_hasFDerivAt
+    (h : IsBellmanHomogeneous alpha phi) (κ : ℝ → ℝ) (hκ : ContDiff ℝ 2 κ)
+    (q : ℝ × ℝ) (Y : ℝ) (hY : Y ≠ 0) :
+    HasFDerivAt (fun p => barrierConvolutionJet κ phi p Y)
+      (barrierConvolutionSecondJet κ phi q Y) q := by
+  have hk := ((hκ.differentiable (by norm_num) (q.1 - Y)).hasDerivAt).comp_hasFDerivAt q
+    ((hasFDerivAt_fst (𝕜 := ℝ) (p := q)).sub_const Y)
+  have hk' := ((hκ.differentiable_deriv_two (q.1 - Y)).hasDerivAt).comp_hasFDerivAt q
+    ((hasFDerivAt_fst (𝕜 := ℝ) (p := q)).sub_const Y)
+  have hp := barrier_slice_hasFDerivAt h q Y hY
+  have hp' := barrier_dv_slice_hasFDerivAt h q Y hY
+  have hh := ((hk'.mul hp).smul_const barrierPositionProjection).add
+    ((hk.mul hp').smul_const barrierVelocityProjection)
+  convert hh using 1
+  · rfl
+  · apply ContinuousLinearMap.ext
+    intro w
+    apply ContinuousLinearMap.ext
+    intro u
+    simp [barrierConvolutionSecondJet, barrierPositionProjection, barrierVelocityProjection]
+    ring
+end
+
+/-- A scalar combination of the two coordinate projections has its elementary norm bound. -/
+theorem barrier_projection_norm_le (a b : ℝ) :
+    ‖a • barrierPositionProjection + b • barrierVelocityProjection‖ ≤ |a| + |b| := by
+  exact (norm_add_le _ _).trans_eq (by
+    simp only [norm_smul, norm_eq_abs, barrierPositionProjection,
+      barrierVelocityProjection, ContinuousLinearMap.norm_fst, ContinuousLinearMap.norm_snd,
+      mul_one])
+
+/-- The first convolution jet only needs the value and first velocity fiber majorants. -/
+theorem barrierConvolutionJet_norm_le (κ : ℝ → ℝ) (phi : (ℝ × ℝ) → ℝ)
+    (q : ℝ × ℝ) (Y : ℝ) :
+    ‖barrierConvolutionJet κ phi q Y‖ ≤
+      |deriv κ (q.1 - Y)| * |bellmanOriginExtension phi (Y, q.2)| +
+        |κ (q.1 - Y)| * |bellmanDv phi (Y, q.2)| := by
+  simpa only [barrierConvolutionJet, abs_mul] using
+    barrier_projection_norm_le
+      (deriv κ (q.1 - Y) * bellmanOriginExtension phi (Y, q.2))
+      (κ (q.1 - Y) * bellmanDv phi (Y, q.2))
+
+/-- The second convolution jet needs only the locally integrable second velocity majorant. -/
+theorem barrierConvolutionSecondJet_norm_le (κ : ℝ → ℝ) (phi : (ℝ × ℝ) → ℝ)
+    (q : ℝ × ℝ) (Y : ℝ) :
+    ‖barrierConvolutionSecondJet κ phi q Y‖ ≤
+      |deriv (deriv κ) (q.1 - Y)| * |bellmanOriginExtension phi (Y, q.2)| +
+        2 * |deriv κ (q.1 - Y)| * |bellmanDv phi (Y, q.2)| +
+          |κ (q.1 - Y)| * |bellmanDvv phi (Y, q.2)| := by
+  unfold barrierConvolutionSecondJet
+  have h1 := barrier_projection_norm_le
+    (deriv (deriv κ) (q.1 - Y) * bellmanOriginExtension phi (Y, q.2))
+    (deriv κ (q.1 - Y) * bellmanDv phi (Y, q.2))
+  have h2 := barrier_projection_norm_le
+    (deriv κ (q.1 - Y) * bellmanDv phi (Y, q.2))
+    (κ (q.1 - Y) * bellmanDvv phi (Y, q.2))
+  have hh := norm_add_le
+    ((deriv (deriv κ) (q.1 - Y) * bellmanOriginExtension phi (Y, q.2)) •
+      barrierPositionProjection + (deriv κ (q.1 - Y) * bellmanDv phi (Y, q.2)) •
+      barrierVelocityProjection |>.smulRight barrierPositionProjection)
+    ((deriv κ (q.1 - Y) * bellmanDv phi (Y, q.2)) • barrierPositionProjection +
+      (κ (q.1 - Y) * bellmanDvv phi (Y, q.2)) • barrierVelocityProjection
+        |>.smulRight barrierVelocityProjection)
+  have hX : ‖barrierPositionProjection‖ = 1 := ContinuousLinearMap.norm_fst ℝ ℝ ℝ
+  have hv : ‖barrierVelocityProjection‖ = 1 := ContinuousLinearMap.norm_snd ℝ ℝ ℝ
+  simp only [ContinuousLinearMap.norm_smulRight_apply, hX, hv, mul_one] at hh
+  simp only [abs_mul] at h1 h2
+  linarith only [hh, h1, h2]
+
+/-- Both scalar kernel derivatives used in the second parameter jet are continuous. -/
+theorem barrier_kernel_derivatives_continuous (κ : ℝ → ℝ) (hκ : ContDiff ℝ 2 κ) :
+    Continuous (deriv κ) ∧ Continuous (deriv (deriv κ)) := by
+  have hd : ContDiff ℝ 1 (deriv κ) := hκ.deriv'
+  exact ⟨hκ.continuous_deriv (by norm_num), hd.continuous_deriv_one⟩
+
+/-- Actual punctured Bellman jets are Borel functions on the full plane. -/
+theorem barrier_velocity_jets_measurable
+    (h : IsBellmanHomogeneous alpha phi) :
+    Measurable (bellmanDv phi) ∧ Measurable (bellmanDvv phi) :=
+  ⟨measurable_of_continuousOn_compl_singleton (0, 0)
+      (h.directional_contDiffOn (0, 1)).continuousOn,
+    measurable_of_continuousOn_compl_singleton (0, 0) h.dvv_continuousOn⟩
+
+/-- For fixed nonzero position the velocity jet functions are continuous in every parameter. -/
+theorem barrier_velocity_jets_parameter_continuous
+    (h : IsBellmanHomogeneous alpha phi) (Y : ℝ) (hY : Y ≠ 0) :
+    Continuous (fun q : ℝ × ℝ => bellmanDv phi (Y, q.2)) ∧
+      Continuous (fun q : ℝ × ℝ => bellmanDvv phi (Y, q.2)) := by
+  have hmap : MapsTo (fun q : ℝ × ℝ => (Y, q.2)) univ bellmanPuncturedSet :=
+    fun _ _ he => hY (congrArg Prod.fst he)
+  have hc : ContinuousOn (fun q : ℝ × ℝ => (Y, q.2)) univ :=
+    (continuous_const.prodMk continuous_snd).continuousOn
+  exact ⟨continuousOn_univ.mp ((h.directional_contDiffOn (0, 1)).continuousOn.comp hc hmap),
+    continuousOn_univ.mp (h.dvv_continuousOn.comp hc hmap)⟩
+
+/-- Scalar measurable coefficients give a measurable coordinate linear form. -/
+theorem barrier_projection_measurable {T : Type*} [MeasurableSpace T]
+    {a b : T → ℝ} (ha : Measurable a) (hb : Measurable b) :
+    Measurable (fun x => a x • barrierPositionProjection + b x • barrierVelocityProjection) :=
+  (ha.smul measurable_const).add (hb.smul measurable_const)
+
+/-- Scalar continuous coefficients give a continuous coordinate linear form. -/
+theorem barrier_projection_continuous {T : Type*} [TopologicalSpace T]
+    {a b : T → ℝ} (ha : Continuous a) (hb : Continuous b) :
+    Continuous (fun x => a x • barrierPositionProjection + b x • barrierVelocityProjection) :=
+  (ha.smul continuous_const).add (hb.smul continuous_const)
+
+section
+variable (h : IsBellmanHomogeneous alpha phi) (ha : 0 < alpha)
+include h ha
+
+/-- Both convolution parameter jets are measurable in the position integration variable. -/
+theorem barrierConvolutionJets_measurable
+    (κ : ℝ → ℝ) (hκ : ContDiff ℝ 2 κ) (q : ℝ × ℝ) :
+    Measurable (barrierConvolutionJet κ phi q) ∧
+      Measurable (barrierConvolutionSecondJet κ phi q) := by
+  obtain ⟨hk1, hk2⟩ := barrier_kernel_derivatives_continuous κ hκ
+  obtain ⟨hmv, hmvv⟩ := barrier_velocity_jets_measurable h
+  have hm0 : Measurable (fun Y : ℝ => bellmanOriginExtension phi (Y, q.2)) :=
+    (h.origin_extension_continuous ha).measurable.comp
+    (measurable_id.prodMk measurable_const)
+  have hm1 : Measurable (fun Y : ℝ => bellmanDv phi (Y, q.2)) := hmv.comp (measurable_id.prodMk
+    measurable_const)
+  have hm2 : Measurable (fun Y : ℝ => bellmanDvv phi (Y, q.2)) := hmvv.comp (measurable_id.prodMk
+    measurable_const)
+  have hk0 : Measurable (fun Y : ℝ => κ (q.1 - Y)) := hκ.continuous.measurable.comp
+    (measurable_const.sub measurable_id)
+  have hk1' : Measurable (fun Y : ℝ => deriv κ (q.1 - Y)) := hk1.measurable.comp
+    (measurable_const.sub measurable_id)
+  have hk2' : Measurable (fun Y : ℝ => deriv (deriv κ) (q.1 - Y)) := hk2.measurable.comp
+    (measurable_const.sub measurable_id)
+  constructor
+  · exact barrier_projection_measurable (hk1'.mul hm0) (hk0.mul hm1)
+  · let LX := (ContinuousLinearMap.smulRightL ℝ (ℝ × ℝ) ((ℝ × ℝ) →L[ℝ] ℝ)).flip
+      barrierPositionProjection
+    let Lv := (ContinuousLinearMap.smulRightL ℝ (ℝ × ℝ) ((ℝ × ℝ) →L[ℝ] ℝ)).flip
+      barrierVelocityProjection
+    have h1 := barrier_projection_measurable (hk2'.mul hm0) (hk1'.mul hm1)
+    have h2 := barrier_projection_measurable (hk1'.mul hm1) (hk0.mul hm2)
+    exact (LX.continuous.measurable.comp h1).add (Lv.continuous.measurable.comp h2)
+
+/-- The second convolution parameter jet is continuous off the null integration position. -/
+theorem barrierConvolutionSecondJet_continuous
+    (κ : ℝ → ℝ) (hκ : ContDiff ℝ 2 κ) (Y : ℝ) (hY : Y ≠ 0) :
+    Continuous (fun q => barrierConvolutionSecondJet κ phi q Y) := by
+  obtain ⟨hk1, hk2⟩ := barrier_kernel_derivatives_continuous κ hκ
+  obtain ⟨hv, hvv⟩ := barrier_velocity_jets_parameter_continuous h Y hY
+  have hp : Continuous (fun q : ℝ × ℝ => bellmanOriginExtension phi (Y, q.2)) :=
+    (h.origin_extension_continuous ha).comp (continuous_const.prodMk continuous_snd)
+  have hk0 : Continuous (fun q : ℝ × ℝ => κ (q.1 - Y)) := hκ.continuous.comp (continuous_fst.sub
+    continuous_const)
+  have hk1' : Continuous (fun q : ℝ × ℝ => deriv κ (q.1 - Y)) := hk1.comp (continuous_fst.sub
+    continuous_const)
+  have hk2' : Continuous (fun q : ℝ × ℝ => deriv (deriv κ) (q.1 - Y)) := hk2.comp
+    (continuous_fst.sub continuous_const)
+  let LX := (ContinuousLinearMap.smulRightL ℝ (ℝ × ℝ) ((ℝ × ℝ) →L[ℝ] ℝ)).flip
+    barrierPositionProjection
+  let Lv := (ContinuousLinearMap.smulRightL ℝ (ℝ × ℝ) ((ℝ × ℝ) →L[ℝ] ℝ)).flip
+    barrierVelocityProjection
+  have h1 := barrier_projection_continuous (hk2'.mul hp) (hk1'.mul hv)
+  have h2 := barrier_projection_continuous (hk1'.mul hv) (hk0.mul hvv)
+  exact (LX.continuous.comp h1).add (Lv.continuous.comp h2)
+
+end
+
+section
+open Filter
+open scoped Topology
+/-- Position convolution of the continuous extension, in physical coordinate order. -/
+def positionBarrierConvolution (κ : ℝ → ℝ) (phi : (ℝ × ℝ) → ℝ) (q : ℝ × ℝ) : ℝ :=
+  ∫ Y, barrierConvolutionIntegrand κ phi q Y
+
+/-- Compact scalar kernels and both derivatives have simultaneous finite global bounds. -/
+theorem barrier_kernel_uniform_bounds (κ : ℝ → ℝ) (hκ : ContDiff ℝ 2 κ)
+    (hs : HasCompactSupport κ) :
+    ∃ K0 K1 K2 : ℝ, 0 ≤ K0 ∧ 0 ≤ K1 ∧ 0 ≤ K2 ∧
+      (∀ x, |κ x| ≤ K0) ∧ (∀ x, |deriv κ x| ≤ K1) ∧
+        ∀ x, |deriv (deriv κ) x| ≤ K2 := by
+  obtain ⟨hc1, hc2⟩ := barrier_kernel_derivatives_continuous κ hκ
+  obtain ⟨K0, hb0⟩ := hκ.continuous.bounded_above_of_compact_support hs
+  obtain ⟨K1, hb1⟩ := hc1.bounded_above_of_compact_support hs.deriv
+  obtain ⟨K2, hb2⟩ := hc2.bounded_above_of_compact_support hs.deriv.deriv
+  refine ⟨max K0 0, max K1 0, max K2 0, le_max_right _ _, le_max_right _ _,
+    le_max_right _ _, ?_, ?_, ?_⟩
+  · intro x
+    simpa using (hb0 x).trans (le_max_left K0 0)
+  · intro x
+    simpa using (hb1 x).trans (le_max_left K1 0)
+  · intro x
+    simpa using (hb2 x).trans (le_max_left K2 0)
+
+/-- Both scalar coordinates of a parameter in the unit ball stay in their unit intervals. -/
+theorem barrier_parameter_ball_bounds {q q0 : ℝ × ℝ} (hq : q ∈ Metric.ball q0 1) :
+    |q.1 - q0.1| < 1 ∧ |q.2 - q0.2| < 1 := by
+  rw [Metric.mem_ball, dist_eq_norm] at hq
+  exact ⟨by simpa only [Prod.fst_sub, Prod.snd_sub, norm_eq_abs] using (norm_fst_le (q -
+    q0)).trans_lt hq,
+    by simpa only [Prod.fst_sub, Prod.snd_sub, norm_eq_abs] using (norm_snd_le (q -
+      q0)).trans_lt hq⟩
+
+/-- A compact integration window contains every nearby translated kernel support. -/
+theorem barrier_convolution_support_window (κ : ℝ → ℝ) (hs : HasCompactSupport κ)
+    (q0 : ℝ × ℝ) :
+    ∃ R : ℝ, 0 < R ∧ ∀ q ∈ Metric.ball q0 1, ∀ Y : ℝ, Y ∉ Icc (-R) R →
+      κ (q.1 - Y) = 0 ∧ deriv κ (q.1 - Y) = 0 ∧ deriv (deriv κ) (q.1 - Y) = 0 := by
+  obtain ⟨S, hS, hSb⟩ := hs.isBounded.exists_pos_norm_lt
+  let R := |q0.1| + S + 2
+  refine ⟨R, by dsimp only [R]; positivity, fun q hq Y hY => ?_⟩
+  have hqX := (barrier_parameter_ball_bounds hq).1
+  have hn : q.1 - Y ∉ tsupport κ := by
+    intro ht
+    have hsmall := hSb (q.1 - Y) ht
+    rw [norm_eq_abs] at hsmall
+    have hqabs : |q.1| ≤ |q0.1| + |q.1 - q0.1| := by
+      calc |q.1| = |q0.1 + (q.1 - q0.1)| := by congr 1; ring
+           _ ≤ _ := by simpa only [norm_eq_abs] using norm_add_le q0.1 (q.1 - q0.1)
+    have hYabs : |Y| ≤ |q.1| + |Y - q.1| := by
+      calc |Y| = |q.1 + (Y - q.1)| := by congr 1; ring
+           _ ≤ _ := by simpa only [norm_eq_abs] using norm_add_le q.1 (Y - q.1)
+    have hYlarge := lt_of_not_ge (fun hh => hY (abs_le.mp hh))
+    rw [abs_sub_comm Y q.1] at hYabs
+    dsimp only [R] at hYlarge
+    linarith
+  exact ⟨image_eq_zero_of_notMem_tsupport hn, deriv_of_notMem_tsupport hn,
+    deriv_of_notMem_tsupport (fun hh => hn (tsupport_deriv_subset hh))⟩
+
+section
+variable (h : IsBellmanHomogeneous alpha phi) (ha : 0 < alpha) (ha1 : alpha < 1)
+include h ha ha1
 
 /-- Position smoothing is C² on the entire physical plane, without a regularity premise. -/
-theorem positionBarrierConvolution_jet_spec {alpha : ℝ} {phi : (ℝ × ℝ) → ℝ}
-    (h : IsBellmanHomogeneous alpha phi) (ha : 0 < alpha) (ha1 : alpha < 1)
+theorem positionBarrierConvolution_jet_spec
     (κ : ℝ → ℝ) (hκ : ContDiff ℝ 2 κ) (hs : HasCompactSupport κ) :
     ∀ q0 : ℝ × ℝ,
       ContDiffAt ℝ 2 (positionBarrierConvolution κ phi) q0 ∧
@@ -30,7 +367,7 @@ theorem positionBarrierConvolution_jet_spec {alpha : ℝ} {phi : (ℝ × ℝ) �
   let mu := volume.restrict K
   have hmu : IsFiniteMeasure mu := by
     constructor
-    rw [Measure.restrict_apply_univ, Real.volume_Icc]
+    rw [Measure.restrict_apply_univ, volume_Icc]
     exact ENNReal.ofReal_lt_top
   let := hmu
   obtain ⟨K0, K1, K2, hK0, hK1, hK2, hbκ0, hbκ1, hbκ2⟩ :=
@@ -51,7 +388,7 @@ theorem positionBarrierConvolution_jet_spec {alpha : ℝ} {phi : (ℝ × ℝ) �
       have hh := abs_lt.mp hqv
       constructor <;> linarith only [hh.1, hh.2]
     have hh := hB0b (Y, q.2) ⟨hY, hv⟩
-    rw [Real.norm_eq_abs] at hh
+    rw [norm_eq_abs] at hh
     exact hh.trans (le_max_left _ _)
   let p1 := (alpha - 1) / 3
   let p2 := (alpha - 2) / 3
@@ -94,7 +431,7 @@ theorem positionBarrierConvolution_jet_spec {alpha : ℝ} {phi : (ℝ × ℝ) �
       (fun q _ => (hmeas2 q).aestronglyMeasurable)
     · filter_upwards [hae] with Y hY
       intro q hq
-      rw [barrierConvolutionIntegrand, Real.norm_eq_abs, abs_mul]
+      rw [barrierConvolutionIntegrand, norm_eq_abs, abs_mul]
       exact mul_le_mul (hbκ0 _) (hbphi q hq Y hY.1) (abs_nonneg _) hK0
     · filter_upwards [hae] with Y hY
       intro q hq
@@ -171,11 +508,13 @@ theorem positionBarrierConvolution_jet_spec {alpha : ℝ} {phi : (ℝ × ℝ) �
     exact (hs2.2.2 q0 hq0).congr_of_eventuallyEq he1
 
 /-- Position smoothing is C² on the entire physical plane, including zero velocity. -/
-theorem positionBarrierConvolution_contDiff {alpha : ℝ} {phi : (ℝ × ℝ) → ℝ}
-    (h : IsBellmanHomogeneous alpha phi) (ha : 0 < alpha) (ha1 : alpha < 1)
+theorem positionBarrierConvolution_contDiff
     (κ : ℝ → ℝ) (hκ : ContDiff ℝ 2 κ) (hs : HasCompactSupport κ) :
     ContDiff ℝ 2 (positionBarrierConvolution κ phi) := by
   rw [contDiff_iff_contDiffAt]
   exact fun q => (positionBarrierConvolution_jet_spec h ha ha1 κ hκ hs q).1
+end
+
+end
 
 end HypoellipticAleksandrov.KineticAleksandrov.Autonomous

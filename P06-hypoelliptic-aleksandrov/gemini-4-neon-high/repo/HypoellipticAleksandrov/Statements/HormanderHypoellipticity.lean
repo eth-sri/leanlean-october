@@ -23,21 +23,22 @@ open HypoellipticAleksandrov.KineticAleksandrov
 open scoped BigOperators
 
 namespace HypoellipticAleksandrov.KineticAleksandrov
+open PDE
 
 /-- The locally integrable Hörmander regularity statement. -/
 theorem exists_smooth_aeRepresentative_of_hormander
-    {k N : ℕ} {Ω : Set (PDE.Vec N)}
+    {k N : ℕ} {Ω : Set (Vec N)}
     (hΩ : IsOpen Ω)
-    (X : Fin (k + 1) → PDE.Vec N → PDE.Vec N)
-    (c g u : PDE.Vec N → ℝ)
+    (X : Fin (k + 1) → Vec N → Vec N)
+    (c g u : Vec N → ℝ)
     (hX : ∀ i, ContDiffOn ℝ (⊤ : ℕ∞) (X i) Ω)
     (hspan : LieAlgebraSpansOn Ω X)
     (hc : ContDiffOn ℝ (⊤ : ℕ∞) c Ω)
     (hEq : HasWeakHormanderEquation Ω X c g u) :
-    ∃ f : PDE.Vec N → ℝ,
+    ∃ f : Vec N → ℝ,
       ContDiffOn ℝ (⊤ : ℕ∞) f Ω ∧
         u =ᵐ[Measure.restrict volume Ω] f := by
-  exact HypoellipticAleksandrov.KineticAleksandrov.exists_smooth_aeRepresentative_of_hormander_aux
+  exact KineticAleksandrov.exists_smooth_aeRepresentative_of_hormander_aux
     hΩ X c g u hX hspan hc hEq
 
 end HypoellipticAleksandrov.KineticAleksandrov

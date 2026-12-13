@@ -36,7 +36,7 @@ theorem setIntegral_setIntegral_Icc_swap
     (hψ : ContinuousOn ψ (Icc r R)) :
     ∫ x in Icc r R, (∫ y in Icc r x, g y * ψ x) =
       ∫ y in Icc r R, (∫ x in Icc y R, g y * ψ x) := by
-  let I : Set ℝ := Icc r R
+  let I := Icc r R
   let μ : Measure ℝ := volume.restrict I
   let T : Set (ℝ × ℝ) := {z | z.1 ≤ z.2}
   have hT : MeasurableSet T :=
@@ -45,10 +45,9 @@ theorem setIntegral_setIntegral_Icc_swap
     simpa only [μ, I] using! hg
   have hψμ : Integrable ψ μ := by
     simpa only [μ, I] using! hψ.integrableOn_Icc
-  have hprod : Integrable (fun z : ℝ × ℝ => g z.1 * ψ z.2) (μ.prod μ) :=
+  have hprod :=
     hgμ.mul_prod hψμ
-  have htriangle : Integrable (T.indicator (fun z : ℝ × ℝ => g z.1 * ψ z.2))
-      (μ.prod μ) :=
+  have htriangle :=
     hprod.indicator hT
   have hleft :
       (∫ x, ∫ y, T.indicator (fun z : ℝ × ℝ => g z.1 * ψ z.2) (y, x) ∂μ ∂μ) =
@@ -64,10 +63,10 @@ theorem setIntegral_setIntegral_Icc_swap
           (Iic x).indicator (fun y => g y * ψ x) := by
       funext y
       by_cases hyx : y ≤ x
-      · rw [Set.indicator_of_mem (show (y, x) ∈ T by exact hyx),
-          Set.indicator_of_mem (show y ∈ Iic x by exact hyx)]
-      · rw [Set.indicator_of_notMem (show (y, x) ∉ T by exact hyx),
-          Set.indicator_of_notMem (show y ∉ Iic x by exact hyx)]
+      · rw [indicator_of_mem (show (y, x) ∈ T by exact hyx),
+          indicator_of_mem (show y ∈ Iic x by exact hyx)]
+      · rw [indicator_of_notMem (show (y, x) ∉ T by exact hyx),
+          indicator_of_notMem (show y ∉ Iic x by exact hyx)]
     rw [hsection, integral_indicator measurableSet_Iic]
     change (∫ y, g y * ψ x ∂(volume.restrict I).restrict (Iic x)) = _
     rw [Measure.restrict_restrict measurableSet_Iic]
@@ -94,10 +93,10 @@ theorem setIntegral_setIntegral_Icc_swap
           (Ici y).indicator (fun x => g y * ψ x) := by
       funext x
       by_cases hyx : y ≤ x
-      · rw [Set.indicator_of_mem (show (y, x) ∈ T by exact hyx),
-          Set.indicator_of_mem (show x ∈ Ici y by exact hyx)]
-      · rw [Set.indicator_of_notMem (show (y, x) ∉ T by exact hyx),
-          Set.indicator_of_notMem (show x ∉ Ici y by exact hyx)]
+      · rw [indicator_of_mem (show (y, x) ∈ T by exact hyx),
+          indicator_of_mem (show x ∈ Ici y by exact hyx)]
+      · rw [indicator_of_notMem (show (y, x) ∉ T by exact hyx),
+          indicator_of_notMem (show x ∉ Ici y by exact hyx)]
     rw [hsection, integral_indicator measurableSet_Ici]
     change (∫ x, g y * ψ x ∂(volume.restrict I).restrict (Ici y)) = _
     rw [Measure.restrict_restrict measurableSet_Ici]

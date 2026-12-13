@@ -25,11 +25,15 @@ open MeasureTheory ProbabilityTheory Complex Set
 open scoped ENNReal
 
 namespace HypoellipticAleksandrov.KineticAleksandrov.Reconstruction
+open PDE
 
 variable {Y : Type*} [MeasurableSpace Y] {d : ℕ}
 
+section
+variable {m : Measure Y}
+
 /-- The final Hölder step: `∫ H^{q-1} g ≤ (∫ H^γ)^{(q-1)/γ} (∫ g^{q₁})^{1/q₁}`. -/
-lemma lintegral_rpow_mul_le {m : Measure Y} {H g : Y → ℝ≥0∞} (hH : Measurable H)
+lemma lintegral_rpow_mul_le {H g : Y → ℝ≥0∞} (hH : Measurable H)
     (hg : Measurable g) {q γ q₁ : ℝ} (hq : 1 < q) (hqγ : q < γ)
     (hq₁ : (q - 1) / γ + 1 / q₁ = 1) :
     ∫⁻ y, H y ^ (q - 1) * g y ∂m ≤
@@ -51,17 +55,17 @@ lemma lintegral_rpow_mul_le {m : Measure Y} {H g : Y → ℝ≥0∞} (hH : Measu
 
 
 /-- Lemma Lemma 5.2 for a Borel-measurable density `g`. -/
-theorem reconstruction_of_measurable {m : Measure Y} [SigmaFinite m]
-    (Γ : Measure (Y × PDE.Vec d)) [IsFiniteMeasure Γ] {g : Y → ℝ≥0∞} (hg : Measurable g)
+theorem reconstruction_of_measurable [SigmaFinite m]
+    (Γ : Measure (Y × Vec d)) [IsFiniteMeasure Γ] {g : Y → ℝ≥0∞} (hg : Measurable g)
     (hΓ : Γ.fst = m.withDensity g) {q γ q₁ : ℝ} (hq : 1 < q) (hqγ : q < γ)
     (hq₁ : (q - 1) / γ + 1 / q₁ = 1) (hgL : eLpNorm g (ENNReal.ofReal q₁) m < ∞)
-    (k : PDE.Vec d → Y → ℂ)
+    (k : Vec d → Y → ℂ)
     (hk : ∀ ξ, Integrable (k ξ) m ∧ ∀ E, MeasurableSet E →
-      ∫ y in E, k ξ y ∂m = ∫ p in E ×ˢ (univ : Set (PDE.Vec d)),
-        cexp (-((PDE.vecDot ξ p.2 : ℝ) * I)) ∂Γ)
+      ∫ y in E, k ξ y ∂m = ∫ p in E ×ˢ (univ : Set (Vec d)),
+        cexp (-((vecDot ξ p.2 : ℝ) * I)) ∂Γ)
     (hH : ENNReal.ofReal (((2 * Real.pi) ^ d)⁻¹) *
       ∫⁻ ξ, eLpNorm (k ξ) (ENNReal.ofReal γ) m < ∞) :
-    ∃ G : Y × PDE.Vec d → ℝ≥0∞, Measurable G ∧ Γ = (m.prod volume).withDensity G ∧
+    ∃ G : Y × Vec d → ℝ≥0∞, Measurable G ∧ Γ = (m.prod volume).withDensity G ∧
       ∫⁻ p, G p ^ q ∂(m.prod volume) ≤
         (ENNReal.ofReal (((2 * Real.pi) ^ d)⁻¹) *
           ∫⁻ ξ, eLpNorm (k ξ) (ENNReal.ofReal γ) m) ^ (q - 1) *
@@ -99,11 +103,11 @@ theorem reconstruction_of_measurable {m : Measure Y} [SigmaFinite m]
         have hHnorm : eLpNorm H (ENNReal.ofReal γ) m = (∫⁻ y, H y ^ γ ∂m) ^ (1 / γ) := by
           rw [eLpNorm_eq_lintegral_rpow_enorm_toReal hp0 ENNReal.ofReal_ne_top
             hHm.aestronglyMeasurable, ENNReal.toReal_ofReal hγ0.le]
-          simp only [enorm_eq_self]
+          simp
         have hgnorm : eLpNorm g (ENNReal.ofReal q₁) m = (∫⁻ y, g y ^ q₁ ∂m) ^ (1 / q₁) := by
           rw [eLpNorm_eq_lintegral_rpow_enorm_toReal hp1 ENNReal.ofReal_ne_top
             hg.aestronglyMeasurable, ENNReal.toReal_ofReal hq₁0.le]
-          simp only [enorm_eq_self]
+          simp
         rw [← hgnorm]
         refine mul_le_mul' ?_ le_rfl
         have : (∫⁻ y, H y ^ γ ∂m) ^ ((q - 1) / γ) = eLpNorm H (ENNReal.ofReal γ) m ^ (q - 1) := by
@@ -125,20 +129,20 @@ respect to `m`, and that `𝖧 = (2π)^{-d} ∫ ‖k ξ‖_{L^γ(m)} dξ < ∞`.
 density `G` with respect to `m ⊗ Leb`, and `‖G‖_{L^q}^q = ∫ G^q ≤ 𝖧^{q-1} ‖g‖_{L^{q₁}(m)} < ∞`.
 
 The paper's `Y` (a Borel subset of a Euclidean space with its Borel `σ`-algebra) is the special
-case `Y = ↥S` of an arbitrary measurable space.  Here `ℝ^d` is `PDE.Vec d = Fin d → ℝ` with
-product Lebesgue measure and `ξ·z = PDE.vecDot ξ z`.
+case `Y = ↥S` of an arbitrary measurable space.  Here `ℝ^d` is `Vec d = Fin d → ℝ` with
+product Lebesgue measure and `ξ·z = vecDot ξ z`.
 The hypothesis that each `k ξ` lies in `L^γ(m)` is not needed beyond `𝖧 < ∞`. -/
-theorem reconstruction {m : Measure Y} [SigmaFinite m]
-    (Γ : Measure (Y × PDE.Vec d)) [IsFiniteMeasure Γ] {g : Y → ℝ≥0∞} (hgm : AEMeasurable g m)
+theorem reconstruction [SigmaFinite m]
+    (Γ : Measure (Y × Vec d)) [IsFiniteMeasure Γ] {g : Y → ℝ≥0∞} (hgm : AEMeasurable g m)
     (hΓ : Γ.fst = m.withDensity g) {q γ q₁ : ℝ} (hq : 1 < q) (hqγ : q < γ)
     (hq₁ : (q - 1) / γ + 1 / q₁ = 1) (hgL : eLpNorm g (ENNReal.ofReal q₁) m < ∞)
-    (k : PDE.Vec d → Y → ℂ)
+    (k : Vec d → Y → ℂ)
     (hk : ∀ ξ, Integrable (k ξ) m ∧ ∀ E, MeasurableSet E →
-      ∫ y in E, k ξ y ∂m = ∫ p in E ×ˢ (univ : Set (PDE.Vec d)),
-        cexp (-((PDE.vecDot ξ p.2 : ℝ) * I)) ∂Γ)
+      ∫ y in E, k ξ y ∂m = ∫ p in E ×ˢ (univ : Set (Vec d)),
+        cexp (-((vecDot ξ p.2 : ℝ) * I)) ∂Γ)
     (hH : ENNReal.ofReal (((2 * Real.pi) ^ d)⁻¹) *
       ∫⁻ ξ, eLpNorm (k ξ) (ENNReal.ofReal γ) m < ∞) :
-    ∃ G : Y × PDE.Vec d → ℝ≥0∞, Measurable G ∧ Γ = (m.prod volume).withDensity G ∧
+    ∃ G : Y × Vec d → ℝ≥0∞, Measurable G ∧ Γ = (m.prod volume).withDensity G ∧
       ∫⁻ p, G p ^ q ∂(m.prod volume) ≤
         (ENNReal.ofReal (((2 * Real.pi) ^ d)⁻¹) *
           ∫⁻ ξ, eLpNorm (k ξ) (ENNReal.ofReal γ) m) ^ (q - 1) *
@@ -150,5 +154,7 @@ theorem reconstruction {m : Measure Y} [SigmaFinite m]
   rw [hnorm] at hgL ⊢
   exact reconstruction_of_measurable Γ hgm.measurable_mk
     (hΓ.trans (withDensity_congr_ae hae)) hq hqγ hq₁ hgL k hk hH
+
+end
 
 end HypoellipticAleksandrov.KineticAleksandrov.Reconstruction

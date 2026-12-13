@@ -10,15 +10,20 @@ public import HypoellipticAleksandrov.Parabolic.TimeVelocityMultiIndexLocalCalcu
 @[expose] public section
 
 namespace HypoellipticAleksandrov.Parabolic
+open PDE
 
 open scoped Topology
+
+variable {d : ℕ} {v : TimeVelocity d → ℝ}
 
 noncomputable section
 
 open TimeVelocityMultiIndex
 
+section
+variable {d : ℕ} (u : TimeVelocity d → ℝ) (z : TimeVelocity d)
+
 private theorem scalarTimeDerivative_eq_coordinate_local
-    {d : ℕ} (u : TimeVelocity d → ℝ) (z : TimeVelocity d)
     (hu : ContDiffAt ℝ 1 u z) :
     scalarTimeDerivative u z =
       coordinateIteratedFDeriv (Pi.single (timeCoord d) 1) u z := by
@@ -26,7 +31,7 @@ private theorem scalarTimeDerivative_eq_coordinate_local
     (0 : TimeVelocityMultiIndex d) (timeCoord d) u z
       (by simpa [TimeVelocityMultiIndex.order, VelocityMultiIndex.order,
         TimeVelocityMultiIndex.timeOrder, TimeVelocityMultiIndex.velocity] using hu)
-  simp only [zero_add, timeVelocityBasis_time] at h
+  simp at h
   rw [show coordinateIteratedFDeriv (0 : TimeVelocityMultiIndex d) u = u by
     funext x; exact coordinateIteratedFDeriv_zero u x] at h
   rw [h]
@@ -39,8 +44,7 @@ private theorem scalarTimeDerivative_eq_coordinate_local
     all_goals simp [Function.comp_def]
   exact hs.deriv
 
-private theorem scalarSpatialGradient_eq_coordinate_local
-    {d : ℕ} (u : TimeVelocity d → ℝ) (z : TimeVelocity d) (j : Fin d)
+private theorem scalarSpatialGradient_eq_coordinate_local (j : Fin d)
     (hu : ContDiffAt ℝ 1 u z) :
     scalarSpatialGradient u z j =
       coordinateIteratedFDeriv (Pi.single (velocityCoord j) 1) u z := by
@@ -48,25 +52,24 @@ private theorem scalarSpatialGradient_eq_coordinate_local
     (0 : TimeVelocityMultiIndex d) (velocityCoord j) u z
       (by simpa [TimeVelocityMultiIndex.order, VelocityMultiIndex.order,
         TimeVelocityMultiIndex.timeOrder, TimeVelocityMultiIndex.velocity] using hu)
-  simp only [zero_add, timeVelocityBasis_velocity] at h
+  simp at h
   rw [show coordinateIteratedFDeriv (0 : TimeVelocityMultiIndex d) u = u by
     funext x; exact coordinateIteratedFDeriv_zero u x] at h
-  rw [h, scalarSpatialGradient, PDE.classicalGradient_apply]
-  have hs : HasFDerivAt (fun y : PDE.Vec d ↦ u (z.1, y))
-      ((fderiv ℝ u z).comp (ContinuousLinearMap.inr ℝ ℝ (PDE.Vec d))) z.2 :=
+  rw [h, scalarSpatialGradient, classicalGradient_apply]
+  have hs : HasFDerivAt (fun y : Vec d ↦ u (z.1, y))
+      ((fderiv ℝ u z).comp (ContinuousLinearMap.inr ℝ ℝ (Vec d))) z.2 :=
     (hu.differentiableAt (by norm_num)).hasFDerivAt.comp z.2
       ((hasFDerivAt_const (x := z.2) z.1).prodMk (hasFDerivAt_id z.2))
   rw [hs.fderiv]
   simp
 
-private theorem scalarSpatialHessian_eq_coordinate_local
-    {d : ℕ} (u : TimeVelocity d → ℝ) (z : TimeVelocity d) (i j : Fin d)
+private theorem scalarSpatialHessian_eq_coordinate_local (i j : Fin d)
     (hu : ContDiffAt ℝ 2 u z) :
     scalarSpatialHessian u z i j =
       coordinateIteratedFDeriv
         (Pi.single (velocityCoord j) 1 + Pi.single (velocityCoord i) 1) u z := by
   classical
-  let q : TimeVelocity d → ℝ :=
+  let q :=
     coordinateIteratedFDeriv (Pi.single (velocityCoord j) 1) u
   have hq : ContDiffAt ℝ 1 q z := by
     have hr : ContDiffAt ℝ 1
@@ -88,31 +91,31 @@ private theorem scalarSpatialHessian_eq_coordinate_local
   have hgradientDiff : DifferentiableAt ℝ
       (fun x : TimeVelocity d ↦ scalarSpatialGradient u x j) z :=
     hgradient.differentiableAt_iff.mpr (hq.differentiableAt (by norm_num))
-  have hslice : ContDiffAt ℝ 2 (fun y : PDE.Vec d ↦ u (z.1, y)) z.2 :=
+  have hslice :=
     hu.comp z.2 (contDiffAt_const.prodMk contDiffAt_id)
   have hgradientApply :
-      (fderiv ℝ (fun y : PDE.Vec d ↦
-          PDE.classicalGradient (fun w : PDE.Vec d ↦ u (z.1, w)) y j) z.2)
-          (PDE.basisVec i) =
-        (fderiv ℝ (fun y : PDE.Vec d ↦
-          PDE.classicalGradient (fun w : PDE.Vec d ↦ u (z.1, w)) y) z.2
-          (PDE.basisVec i)) j := by
+      (fderiv ℝ (fun y : Vec d ↦
+          classicalGradient (fun w : Vec d ↦ u (z.1, w)) y j) z.2)
+          (basisVec i) =
+        (fderiv ℝ (fun y : Vec d ↦
+          classicalGradient (fun w : Vec d ↦ u (z.1, w)) y) z.2
+          (basisVec i)) j := by
     have hgrad : DifferentiableAt ℝ
-        (fun y ↦ PDE.classicalGradient (fun w : PDE.Vec d ↦ u (z.1, w)) y) z.2 := by
+        (fun y ↦ classicalGradient (fun w : Vec d ↦ u (z.1, w)) y) z.2 := by
       apply differentiableAt_pi.2
       intro k
       have hd : DifferentiableAt ℝ
-          (fderiv ℝ (fun w : PDE.Vec d ↦ u (z.1, w))) z.2 :=
+          (fderiv ℝ (fun w : Vec d ↦ u (z.1, w))) z.2 :=
         (hslice.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
-      exact hd.clm_apply (differentiableAt_const (c := PDE.basisVec k))
+      exact hd.clm_apply (differentiableAt_const (c := basisVec k))
     rw [fderiv_pi (fun k ↦ (differentiableAt_pi.mp hgrad) k)]
     simp
   have hcomp :
-      fderiv ℝ (fun y : PDE.Vec d ↦ scalarSpatialGradient u (z.1, y) j) z.2 =
+      fderiv ℝ (fun y : Vec d ↦ scalarSpatialGradient u (z.1, y) j) z.2 =
         (fderiv ℝ (fun x : TimeVelocity d ↦ scalarSpatialGradient u x j) z).comp
-          (ContinuousLinearMap.inr ℝ ℝ (PDE.Vec d)) := by
+          (ContinuousLinearMap.inr ℝ ℝ (Vec d)) := by
     change fderiv ℝ ((fun x : TimeVelocity d ↦ scalarSpatialGradient u x j) ∘
-      fun y : PDE.Vec d ↦ (z.1, y)) z.2 = _
+      fun y : Vec d ↦ (z.1, y)) z.2 = _
     rw [fderiv_comp z.2 hgradientDiff
       ((differentiableAt_const (c := z.1)).prodMk differentiableAt_id)]
     congr 1
@@ -123,14 +126,16 @@ private theorem scalarSpatialHessian_eq_coordinate_local
         TimeVelocityMultiIndex.velocity, TimeVelocityMultiIndex.timeOrder,
         timeCoord, velocityCoord, Pi.single_apply,
         show (1 : WithTop ℕ∞) + 1 = 2 by rfl] using hu)
-  change (fderiv ℝ (fun y : PDE.Vec d ↦
-      PDE.classicalGradient (fun w : PDE.Vec d ↦ u (z.1, w)) y) z.2
-      (PDE.basisVec i)) j = _
+  change (fderiv ℝ (fun y : Vec d ↦
+      classicalGradient (fun w : Vec d ↦ u (z.1, w)) y) z.2
+      (basisVec i)) j = _
   rw [← hgradientApply]
-  change (fderiv ℝ (fun y : PDE.Vec d ↦
-    scalarSpatialGradient u (z.1, y) j) z.2) (PDE.basisVec i) = _
+  change (fderiv ℝ (fun y : Vec d ↦
+    scalarSpatialGradient u (z.1, y) j) z.2) (basisVec i) = _
   rw [hcomp, hgradient.fderiv_eq]
   simpa [q] using hsucc.symm
+
+end
 
 private theorem coordinateIteratedFDeriv_contDiff_local
     {d m : ℕ} (alpha : TimeVelocityMultiIndex d)
@@ -142,11 +147,13 @@ private theorem coordinateIteratedFDeriv_contDiff_local
   exact (contDiff_const (c := ContinuousMultilinearMap.apply ℝ _ _
     (fun i ↦ timeVelocityBasis (alpha.coordinateList.get i)))).clm_apply hi
 
+section
+variable (hv : ContDiff ℝ 2 v)
+include hv
+
 /-- An ambient `C²` function has the scalar anisotropic `C¹˒²` regularity
 required on every carrier. -/
-theorem isScalarC12On_of_contDiff_two
-    {d : ℕ} {v : TimeVelocity d → ℝ}
-    (hv : ContDiff ℝ 2 v) (D : Set (TimeVelocity d)) :
+theorem isScalarC12On_of_contDiff_two (D : Set (TimeVelocity d)) :
     IsScalarC12On v D := by
   refine ⟨hv.continuous.continuousOn, ?_, ?_, ?_, ?_, ?_⟩
   · intro z hz
@@ -181,7 +188,6 @@ theorem isScalarC12On_of_contDiff_two
 
 /-- The scalar time derivative is the canonical time-coordinate derivative. -/
 theorem scalarTimeDerivative_eq_coordinateIteratedFDeriv_of_contDiff_two
-    {d : ℕ} {v : TimeVelocity d → ℝ} (hv : ContDiff ℝ 2 v)
     (z : TimeVelocity d) :
     scalarTimeDerivative v z =
       TimeVelocityMultiIndex.coordinateIteratedFDeriv
@@ -191,7 +197,6 @@ theorem scalarTimeDerivative_eq_coordinateIteratedFDeriv_of_contDiff_two
 /-- Each scalar spatial-gradient entry is its canonical velocity-coordinate
 derivative. -/
 theorem scalarSpatialGradient_apply_eq_coordinateIteratedFDeriv_of_contDiff_two
-    {d : ℕ} {v : TimeVelocity d → ℝ} (hv : ContDiff ℝ 2 v)
     (z : TimeVelocity d) (j : Fin d) :
     scalarSpatialGradient v z j =
       TimeVelocityMultiIndex.coordinateIteratedFDeriv
@@ -200,13 +205,14 @@ theorem scalarSpatialGradient_apply_eq_coordinateIteratedFDeriv_of_contDiff_two
 
 /-- The ordered Hessian entry `(i,j)` is `D_i(D_j v)`. -/
 theorem scalarSpatialHessian_apply_eq_coordinateIteratedFDeriv_of_contDiff_two
-    {d : ℕ} {v : TimeVelocity d → ℝ} (hv : ContDiff ℝ 2 v)
     (z : TimeVelocity d) (i j : Fin d) :
     scalarSpatialHessian v z i j =
       TimeVelocityMultiIndex.coordinateIteratedFDeriv
         (Pi.single (velocityCoord j) 1 +
           Pi.single (velocityCoord i) 1) v z :=
   scalarSpatialHessian_eq_coordinate_local v z i j hv.contDiffAt
+
+end
 
 end
 

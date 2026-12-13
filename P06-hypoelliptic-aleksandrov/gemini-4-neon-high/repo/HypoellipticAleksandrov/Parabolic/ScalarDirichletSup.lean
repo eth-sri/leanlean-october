@@ -18,20 +18,24 @@ solution and does not introduce a set supremum or coefficient norm.
 noncomputable section
 
 namespace HypoellipticAleksandrov.Parabolic
+open PDE
 
 open Filter Set Matrix
 open scoped MatrixOrder Topology
 
+section
+variable {n : ℕ}
+
 /-- The affine-time barrier used for the terminal, lateral, and source envelopes. -/
-private def sourceBarrier {n : ℕ} (Phi H Fmax r1 : ℝ) : TimeVelocity n → ℝ :=
+private def sourceBarrier (Phi H Fmax r1 : ℝ) : TimeVelocity n → ℝ :=
   fun z => Phi + H + (r1 - z.1) * Fmax
 
-private theorem sourceBarrier_continuous {n : ℕ} (Phi H Fmax r1 : ℝ) :
+private theorem sourceBarrier_continuous (Phi H Fmax r1 : ℝ) :
     Continuous (sourceBarrier (n := n) Phi H Fmax r1) := by
   exact (continuous_const.add continuous_const).add
     ((continuous_const.sub continuous_fst).mul continuous_const)
 
-private theorem scalarTimeDerivative_sourceBarrier {n : ℕ} (Phi H Fmax r1 : ℝ)
+private theorem scalarTimeDerivative_sourceBarrier (Phi H Fmax r1 : ℝ)
     (z : TimeVelocity n) :
     scalarTimeDerivative (sourceBarrier Phi H Fmax r1) z = -Fmax := by
   have hderiv : HasDerivAt
@@ -45,28 +49,28 @@ private theorem scalarTimeDerivative_sourceBarrier {n : ℕ} (Phi H Fmax r1 : �
     all_goals ring
   exact hderiv.deriv
 
-private theorem scalarSpatialGradient_sourceBarrier {n : ℕ} (Phi H Fmax r1 : ℝ)
+private theorem scalarSpatialGradient_sourceBarrier (Phi H Fmax r1 : ℝ)
     (z : TimeVelocity n) :
     scalarSpatialGradient (sourceBarrier Phi H Fmax r1) z = 0 := by
   ext i
   change fderiv ℝ
-      (Function.const (PDE.Vec n) (Phi + H + (r1 - z.1) * Fmax)) z.2
-      (PDE.basisVec i) = 0
+      (Function.const (Vec n) (Phi + H + (r1 - z.1) * Fmax)) z.2
+      (basisVec i) = 0
   rw [fderiv_const]
   rfl
 
-private theorem scalarSpatialHessian_sourceBarrier {n : ℕ} (Phi H Fmax r1 : ℝ)
+private theorem scalarSpatialHessian_sourceBarrier (Phi H Fmax r1 : ℝ)
     (z : TimeVelocity n) :
     scalarSpatialHessian (sourceBarrier Phi H Fmax r1) z = 0 := by
-  have hgradient : (fun y : PDE.Vec n =>
-      PDE.classicalGradient
-        (fun w : PDE.Vec n => sourceBarrier Phi H Fmax r1 (z.1, w)) y) =
+  have hgradient : (fun y : Vec n =>
+      classicalGradient
+        (fun w : Vec n => sourceBarrier Phi H Fmax r1 (z.1, w)) y) =
       fun _ => 0 := by
     funext y
     ext j
     change fderiv ℝ
-        (Function.const (PDE.Vec n) (Phi + H + (r1 - z.1) * Fmax)) y
-        (PDE.basisVec j) = 0
+        (Function.const (Vec n) (Phi + H + (r1 - z.1) * Fmax)) y
+        (basisVec j) = 0
     rw [fderiv_const]
     rfl
   ext i j
@@ -74,7 +78,7 @@ private theorem scalarSpatialHessian_sourceBarrier {n : ℕ} (Phi H Fmax r1 : �
   rw [hgradient]
   simp
 
-private theorem isScalarC12On_sourceBarrier {n : ℕ} {D : Set (TimeVelocity n)}
+private theorem isScalarC12On_sourceBarrier {D : Set (TimeVelocity n)}
     (Phi H Fmax r1 : ℝ) :
     IsScalarC12On (sourceBarrier Phi H Fmax r1) D := by
   refine ⟨(sourceBarrier_continuous Phi H Fmax r1).continuousOn, ?_, ?_, ?_, ?_, ?_⟩
@@ -90,35 +94,35 @@ private theorem isScalarC12On_sourceBarrier {n : ℕ} {D : Set (TimeVelocity n)}
       all_goals ring).differentiableAt
   · intro z _
     change ContDiffAt ℝ 2
-      (Function.const (PDE.Vec n) (Phi + H + (r1 - z.1) * Fmax)) z.2
+      (Function.const (Vec n) (Phi + H + (r1 - z.1) * Fmax)) z.2
     exact contDiffAt_const
   · refine (continuous_const : Continuous (fun _ : TimeVelocity n => -Fmax)).continuousOn.congr
       ?_
     intro z _
     exact scalarTimeDerivative_sourceBarrier Phi H Fmax r1 z
   · refine (continuous_zero : Continuous
-      (fun _ : TimeVelocity n => (0 : PDE.Vec n))).continuousOn.congr ?_
+      (fun _ : TimeVelocity n => (0 : Vec n))).continuousOn.congr ?_
     intro z _
     exact scalarSpatialGradient_sourceBarrier Phi H Fmax r1 z
   · refine (continuous_zero : Continuous
-      (fun _ : TimeVelocity n => (0 : PDE.Mat n))).continuousOn.congr ?_
+      (fun _ : TimeVelocity n => (0 : Mat n))).continuousOn.congr ?_
     intro z _
     exact scalarSpatialHessian_sourceBarrier Phi H Fmax r1 z
 
-private theorem scalarParabolicZeroOrderOperator_sourceBarrier {n : ℕ}
-    (a : CoefficientField n) (b : ℝ → PDE.Vec n → PDE.Vec n)
-    (c : ℝ → PDE.Vec n → ℝ) (Phi H Fmax r1 : ℝ) (z : TimeVelocity n) :
+private theorem scalarParabolicZeroOrderOperator_sourceBarrier
+    (a : CoefficientField n) (b : ℝ → Vec n → Vec n)
+    (c : ℝ → Vec n → ℝ) (Phi H Fmax r1 : ℝ) (z : TimeVelocity n) :
     scalarParabolicZeroOrderOperator a b c (sourceBarrier Phi H Fmax r1) z =
       -Fmax + c z.1 z.2 * sourceBarrier Phi H Fmax r1 z := by
   rw [scalarParabolicZeroOrderOperator_apply,
     scalarTimeDerivative_sourceBarrier, scalarSpatialHessian_sourceBarrier,
     scalarSpatialGradient_sourceBarrier]
-  simp only [HypoellipticAleksandrov.matrixContraction_zero_right, PDE.vecDot,
+  simp only [matrixContraction_zero_right, vecDot,
     Pi.zero_apply, mul_zero, Finset.sum_const_zero, add_zero]
 
-private theorem isClassicalBackwardDirichletSolution_sourceBarrier {n : ℕ}
-    {Omega : Set (PDE.Vec n)} {r0 r1 : ℝ} (a : CoefficientField n)
-    (b : ℝ → PDE.Vec n → PDE.Vec n) (c : ℝ → PDE.Vec n → ℝ)
+private theorem isClassicalBackwardDirichletSolution_sourceBarrier
+    {Omega : Set (Vec n)} {r0 r1 : ℝ} (a : CoefficientField n)
+    (b : ℝ → Vec n → Vec n) (c : ℝ → Vec n → ℝ)
     (Phi H Fmax : ℝ) :
     IsClassicalBackwardDirichletSolution r0 r1 Omega a b c
       (fun r y => -Fmax + c r y * sourceBarrier Phi H Fmax r1 (r, y))
@@ -134,8 +138,8 @@ private theorem isClassicalBackwardDirichletSolution_sourceBarrier {n : ℕ}
   · intro z _
     rfl
 
-private theorem sourceBarrier_nonneg_on_closedCylinder {n : ℕ}
-    {Omega : Set (PDE.Vec n)} {r0 r1 : ℝ} {Phi H Fmax : ℝ}
+private theorem sourceBarrier_nonneg_on_closedCylinder
+    {Omega : Set (Vec n)} {r0 r1 : ℝ} {Phi H Fmax : ℝ}
     (hPhiNonneg : 0 ≤ Phi) (hHNonneg : 0 ≤ H) (hFmaxNonneg : 0 ≤ Fmax)
     {z : TimeVelocity n} (hz : z ∈ scalarParabolicClosedCylinder r0 r1 Omega) :
     0 ≤ sourceBarrier Phi H Fmax r1 z := by
@@ -144,47 +148,47 @@ private theorem sourceBarrier_nonneg_on_closedCylinder {n : ℕ}
   exact add_nonneg (add_nonneg hPhiNonneg hHNonneg)
     (mul_nonneg (sub_nonneg.mpr hz1) hFmaxNonneg)
 
-private theorem scalarTimeDerivative_neg {n : ℕ} {u : TimeVelocity n → ℝ}
+private theorem scalarTimeDerivative_neg {u : TimeVelocity n → ℝ}
     {D : Set (TimeVelocity n)} (hu : IsScalarC12On u D) {z : TimeVelocity n}
     (hz : z ∈ D) :
     scalarTimeDerivative (fun q => -u q) z = -scalarTimeDerivative u z := by
   exact (hu.timeSlice_hasDerivAt hz).neg.deriv
 
-private theorem scalarSpatialGradient_neg {n : ℕ} (u : TimeVelocity n → ℝ)
+private theorem scalarSpatialGradient_neg (u : TimeVelocity n → ℝ)
     (z : TimeVelocity n) :
     scalarSpatialGradient (fun q => -u q) z = -scalarSpatialGradient u z := by
   ext i
-  change fderiv ℝ (-(fun y : PDE.Vec n => u (z.1, y))) z.2 (PDE.basisVec i) = _
+  change fderiv ℝ (-(fun y : Vec n => u (z.1, y))) z.2 (basisVec i) = _
   rw [fderiv_neg]
   rfl
 
-private theorem scalarSpatialHessian_apply_eq_sndFDeriv {n : ℕ}
+private theorem scalarSpatialHessian_apply_eq_sndFDeriv
     {u : TimeVelocity n → ℝ} {z : TimeVelocity n}
-    (hu : ContDiffAt ℝ 2 (fun y : PDE.Vec n => u (z.1, y)) z.2)
+    (hu : ContDiffAt ℝ 2 (fun y : Vec n => u (z.1, y)) z.2)
     (i j : Fin n) :
     scalarSpatialHessian u z i j =
-      fderiv ℝ (fderiv ℝ (fun y : PDE.Vec n => u (z.1, y))) z.2
-        (PDE.basisVec i) (PDE.basisVec j) := by
-  let g : PDE.Vec n → ℝ := fun y => u (z.1, y)
+      fderiv ℝ (fderiv ℝ (fun y : Vec n => u (z.1, y))) z.2
+        (basisVec i) (basisVec j) := by
+  let g : Vec n → ℝ := fun y => u (z.1, y)
   have hsecond : HasFDerivAt (fderiv ℝ g) (fderiv ℝ (fderiv ℝ g) z.2) z.2 :=
     ((hu.fderiv_right (m := 1) (by norm_num)).differentiableAt
       (by norm_num)).hasFDerivAt
   have hdiff : ∀ j : Fin n,
-      DifferentiableAt ℝ (fun y : PDE.Vec n => fderiv ℝ g y (PDE.basisVec j)) z.2 := by
+      DifferentiableAt ℝ (fun y : Vec n => fderiv ℝ g y (basisVec j)) z.2 := by
     intro j
-    exact (hsecond.clm_apply (hasFDerivAt_const (PDE.basisVec j) z.2)).differentiableAt
-  change (fderiv ℝ (fun y : PDE.Vec n => fun j =>
-      fderiv ℝ g y (PDE.basisVec j)) z.2 (PDE.basisVec i)) j = _
+    exact (hsecond.clm_apply (hasFDerivAt_const (basisVec j) z.2)).differentiableAt
+  change (fderiv ℝ (fun y : Vec n => fun j =>
+      fderiv ℝ g y (basisVec j)) z.2 (basisVec i)) j = _
   rw [fderiv_pi hdiff]
-  have hj := (hsecond.clm_apply (hasFDerivAt_const (PDE.basisVec j) z.2)).fderiv
-  have hjApply := congrArg (fun L : PDE.Vec n →L[ℝ] ℝ => L (PDE.basisVec i)) hj
+  have hj := (hsecond.clm_apply (hasFDerivAt_const (basisVec j) z.2)).fderiv
+  have hjApply := congrArg (fun L : Vec n →L[ℝ] ℝ => L (basisVec i)) hj
   simpa [ContinuousLinearMap.flip_apply] using hjApply
 
-private theorem scalarSpatialHessian_neg {n : ℕ} {u : TimeVelocity n → ℝ}
+private theorem scalarSpatialHessian_neg {u : TimeVelocity n → ℝ}
     {D : Set (TimeVelocity n)} (hu : IsScalarC12On u D) {z : TimeVelocity n}
     (hz : z ∈ D) :
     scalarSpatialHessian (fun q => -u q) z = -scalarSpatialHessian u z := by
-  let g : PDE.Vec n → ℝ := fun y => u (z.1, y)
+  let g : Vec n → ℝ := fun y => u (z.1, y)
   have hfirst : fderiv ℝ (fun y => -g y) =ᶠ[𝓝 z.2]
       fun y => -fderiv ℝ g y := by
     filter_upwards [(hu.spatialSlice_contDiffAt hz).eventually (by norm_num)] with y hy
@@ -199,14 +203,14 @@ private theorem scalarSpatialHessian_neg {n : ℕ} {u : TimeVelocity n → ℝ}
           fderiv ℝ (fun y => -fderiv ℝ g y) z.2 := hfirst.fderiv_eq
       _ = -fderiv ℝ (fderiv ℝ g) z.2 := fderiv_neg
   ext i j
-  rw [Matrix.neg_apply]
+  rw [neg_apply]
   rw [scalarSpatialHessian_apply_eq_sndFDeriv
       ((hu.spatialSlice_contDiffAt hz).neg) i j,
     scalarSpatialHessian_apply_eq_sndFDeriv (hu.spatialSlice_contDiffAt hz) i j]
-  simpa [g] using congrArg (fun L : PDE.Vec n →L[ℝ] PDE.Vec n →L[ℝ] ℝ =>
-    L (PDE.basisVec i) (PDE.basisVec j)) hsecondNeg
+  simpa [g] using congrArg (fun L : Vec n →L[ℝ] Vec n →L[ℝ] ℝ =>
+    L (basisVec i) (basisVec j)) hsecondNeg
 
-private theorem isScalarC12On_neg {n : ℕ} {u : TimeVelocity n → ℝ}
+private theorem isScalarC12On_neg {u : TimeVelocity n → ℝ}
     {D : Set (TimeVelocity n)} (hu : IsScalarC12On u D) :
     IsScalarC12On (fun q => -u q) D := by
   refine ⟨hu.continuousOn.neg, ?_, ?_, ?_, ?_, ?_⟩
@@ -224,9 +228,9 @@ private theorem isScalarC12On_neg {n : ℕ} {u : TimeVelocity n → ℝ}
     intro z hz
     exact scalarSpatialHessian_neg hu hz
 
-private theorem scalarParabolicZeroOrderOperator_neg {n : ℕ}
-    (a : CoefficientField n) (b : ℝ → PDE.Vec n → PDE.Vec n)
-    (c : ℝ → PDE.Vec n → ℝ) {u : TimeVelocity n → ℝ}
+private theorem scalarParabolicZeroOrderOperator_neg
+    (a : CoefficientField n) (b : ℝ → Vec n → Vec n)
+    (c : ℝ → Vec n → ℝ) {u : TimeVelocity n → ℝ}
     {D : Set (TimeVelocity n)} (hu : IsScalarC12On u D) {z : TimeVelocity n}
     (hz : z ∈ D) :
     scalarParabolicZeroOrderOperator a b c (fun q => -u q) z =
@@ -237,18 +241,18 @@ private theorem scalarParabolicZeroOrderOperator_neg {n : ℕ}
   have hHessian : matrixContraction (a z.1 z.2) (-scalarSpatialHessian u z) =
       -matrixContraction (a z.1 z.2) (scalarSpatialHessian u z) := by
     unfold matrixContraction
-    simp only [Matrix.neg_apply, mul_neg, Finset.sum_neg_distrib]
-  have hGradient : PDE.vecDot (b z.1 z.2) (-scalarSpatialGradient u z) =
-      -PDE.vecDot (b z.1 z.2) (scalarSpatialGradient u z) := by
-    unfold PDE.vecDot
-    simp only [Pi.neg_apply, mul_neg, Finset.sum_neg_distrib]
+    simp
+  have hGradient : vecDot (b z.1 z.2) (-scalarSpatialGradient u z) =
+      -vecDot (b z.1 z.2) (scalarSpatialGradient u z) := by
+    unfold vecDot
+    simp
   rw [hHessian, hGradient]
   ring
 
-private theorem isClassicalBackwardDirichletSolution_neg {n : ℕ}
-    {Omega : Set (PDE.Vec n)} {r0 r1 : ℝ} (a : CoefficientField n)
-    (b : ℝ → PDE.Vec n → PDE.Vec n) (c F : ℝ → PDE.Vec n → ℝ)
-    (phi : PDE.Vec n → ℝ) (h u : TimeVelocity n → ℝ)
+private theorem isClassicalBackwardDirichletSolution_neg
+    {Omega : Set (Vec n)} {r0 r1 : ℝ} (a : CoefficientField n)
+    (b : ℝ → Vec n → Vec n) (c F : ℝ → Vec n → ℝ)
+    (phi : Vec n → ℝ) (h u : TimeVelocity n → ℝ)
     (hu : IsClassicalBackwardDirichletSolution r0 r1 Omega a b c F phi h u) :
     IsClassicalBackwardDirichletSolution r0 r1 Omega a b c
       (fun r y => -F r y) (fun y => -phi y) (fun z => -h z) (fun z => -u z) := by
@@ -262,16 +266,18 @@ private theorem isClassicalBackwardDirichletSolution_neg {n : ℕ}
     change -u z = -h z
     rw [hu.2.2.2.2 z hz]
 
+end
+
 /-- A supplied classical solution is bounded by explicit terminal, lateral, and source envelopes. -/
 theorem abs_le_terminal_lateral_source_envelope_of_isClassicalBackwardDirichletSolution
-    {n : Nat} {Omega : Set (PDE.Vec n)} {r0 r1 : Real}
+    {n : Nat} {Omega : Set (Vec n)} {r0 r1 : Real}
     (hOmegaOpen : IsOpen Omega)
     (hOmegaBounded : Bornology.IsBounded Omega)
     (hr : r0 < r1)
     (a : CoefficientField n)
-    (b : Real -> PDE.Vec n -> PDE.Vec n)
-    (c F : Real -> PDE.Vec n -> Real)
-    (phi : PDE.Vec n -> Real) (h u : TimeVelocity n -> Real)
+    (b : Real -> Vec n -> Vec n)
+    (c F : Real -> Vec n -> Real)
+    (phi : Vec n -> Real) (h u : TimeVelocity n -> Real)
     (haContinuous : IsContinuousCoefficient a)
     (hbContinuous : Continuous (fun z : TimeVelocity n => b z.1 z.2))
     (haPsd : ∀ r y, (a r y).PosSemidef)
@@ -303,17 +309,17 @@ theorem abs_le_terminal_lateral_source_envelope_of_isClassicalBackwardDirichletS
     · intro q hq
       have hqClosed : q ∈ scalarParabolicClosedCylinder r0 r1 Omega :=
         ⟨⟨le_of_lt hq.1.1, le_of_lt hq.1.2⟩, subset_closure hq.2⟩
-      have hzero : c q.1 q.2 * B q ≤ 0 :=
+      have hzero :=
         mul_nonpos_of_nonpos_of_nonneg (hc q hq) (hBnonneg q hqClosed)
-      have hsource : -Fmax ≤ F q.1 q.2 := (abs_le.mp (hF q hq)).1
+      have hsource := (abs_le.mp (hF q hq)).1
       linarith
     · intro y hy
-      have hphiUpper : phi y ≤ Phi := (le_abs_self (phi y)).trans (hPhi y hy)
+      have hphiUpper := (le_abs_self (phi y)).trans (hPhi y hy)
       linarith
     · intro q hq
       have hqClosed : q ∈ scalarParabolicClosedCylinder r0 r1 Omega :=
         ⟨⟨hq.1.1, hq.1.2⟩, frontier_subset_closure hq.2⟩
-      have hUpper : h q ≤ H := (le_abs_self (h q)).trans (hH q hq)
+      have hUpper := (le_abs_self (h q)).trans (hH q hq)
       have hRest : 0 ≤ Phi + (r1 - q.1) * Fmax := by
         exact add_nonneg hPhiNonneg
           (mul_nonneg (sub_nonneg.mpr hqClosed.1.2) hFmaxNonneg)
@@ -329,17 +335,17 @@ theorem abs_le_terminal_lateral_source_envelope_of_isClassicalBackwardDirichletS
     · intro q hq
       have hqClosed : q ∈ scalarParabolicClosedCylinder r0 r1 Omega :=
         ⟨⟨le_of_lt hq.1.1, le_of_lt hq.1.2⟩, subset_closure hq.2⟩
-      have hzero : c q.1 q.2 * B q ≤ 0 :=
+      have hzero :=
         mul_nonpos_of_nonpos_of_nonneg (hc q hq) (hBnonneg q hqClosed)
-      have hsource : F q.1 q.2 ≤ Fmax := (abs_le.mp (hF q hq)).2
+      have hsource := (abs_le.mp (hF q hq)).2
       linarith
     · intro y hy
-      have hphiLower : -Phi ≤ phi y := (abs_le.mp (hPhi y hy)).1
+      have hphiLower := (abs_le.mp (hPhi y hy)).1
       linarith
     · intro q hq
       have hqClosed : q ∈ scalarParabolicClosedCylinder r0 r1 Omega :=
         ⟨⟨hq.1.1, hq.1.2⟩, frontier_subset_closure hq.2⟩
-      have hLower : -H ≤ h q := (abs_le.mp (hH q hq)).1
+      have hLower := (abs_le.mp (hH q hq)).1
       have hRest : 0 ≤ Phi + (r1 - q.1) * Fmax := by
         exact add_nonneg hPhiNonneg
           (mul_nonneg (sub_nonneg.mpr hqClosed.1.2) hFmaxNonneg)

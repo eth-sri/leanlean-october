@@ -20,34 +20,32 @@ theorem sourcePositiveMeasure_compl_eq_zero
   rw [sourcePositiveMeasure, withDensity_apply _ hU.compl]
   apply lintegral_eq_zero_of_ae_eq_zero
   filter_upwards [ae_restrict_mem hU.compl] with q hq
-  have hz : Ψ q = 0 := image_eq_zero_of_notMem_tsupport (fun h => hq (hs h))
+  have hz := image_eq_zero_of_notMem_tsupport (fun h => hq (hs h))
   rw [hz, max_self, ENNReal.ofReal_zero]
   rfl
 
 /-- Negating a compact weight preserves its closed support. -/
 theorem tsupport_neg_weight (Ψ : ℝ × EvolutionAmbientState d → ℝ) :
-    tsupport (fun q => -Ψ q) = tsupport Ψ := by
-  apply congrArg closure
-  ext q
-  change (-Ψ q ≠ 0) ↔ (Ψ q ≠ 0)
-  exact neg_ne_zero
+    tsupport (fun q => -Ψ q) = tsupport Ψ := by simp
+
+section
+variable (K : MovingFiberKernel Ω γ)
 
 /-- The two positive source measures in a signed weak identity. -/
-def weakSourcePositiveMeasure (K : MovingFiberKernel Ω γ)
+def weakSourcePositiveMeasure
     (Λ Ψ : ℝ × EvolutionAmbientState d → ℝ) (a T : ℝ) :
     Measure (ℝ × EvolutionAmbientState d) :=
   boundedSourceActionMeasure K (sourcePositiveStartMeasure Λ) a T + sourcePositiveMeasure Ψ
 
 /-- The negative source measure uses the negative weights, without source-value cutoffs. -/
-def weakSourceNegativeMeasure (K : MovingFiberKernel Ω γ)
+def weakSourceNegativeMeasure
     (Λ Ψ : ℝ × EvolutionAmbientState d → ℝ) (a T : ℝ) :
     Measure (ℝ × EvolutionAmbientState d) :=
   weakSourcePositiveMeasure K (fun q => -Λ q) (fun q => -Ψ q) a T
 
 /-- Smooth compact-source identities determine the corresponding finite source measures.
 The consumer supplies this identity from the proved smooth Duhamel theorem. -/
-theorem weakSourceMeasures_eq_of_smooth_identity
-    (K : MovingFiberKernel Ω γ) (hΩ : IsOpen Ω) (hγ : Continuous γ)
+theorem weakSourceMeasures_eq_of_smooth_identity (hΩ : IsOpen Ω) (hγ : Continuous γ)
     (Λ Ψ : ℝ × EvolutionAmbientState d → ℝ)
     (hΛ : Continuous Λ) (hΛc : HasCompactSupport Λ)
     (hΨ : Continuous Ψ) (hΨc : HasCompactSupport Ψ)
@@ -87,7 +85,7 @@ theorem weakSourceMeasures_eq_of_smooth_identity
   have hφΨn := integrable_bounded_real (sourcePositiveMeasure (fun q => -Ψ q)) φ hφm 1 hφb
   rw [integral_add_measure hφμ hφΨ, integral_add_measure hφμn hφΨn]
   let g := φ ∘ KineticPoint.equivProd d
-  have hgm : Measurable g := hφm.comp (KineticPoint.measurable_equivProd d)
+  have hgm := hφm.comp (KineticPoint.measurable_equivProd d)
   have hgb : ∀ p, |g p| ≤ 1 := fun p => hφb _
   have hfloorN : ∀ q, -Λ q ≠ 0 → a ≤ q.1 := fun q hq => hfloor q (neg_ne_zero.mp hq)
   have hact := integral_boundedSourceAction_positive_potential K hΩ.measurableSet hγ
@@ -118,5 +116,7 @@ theorem weakSourceMeasures_eq_of_smooth_identity
   change (∫ q, φ q ∂μn) = _ at hactn
   rw [hact, hactn, hbase, hbasen]
   linarith only [hsub, hsubbase, hid]
+
+end
 
 end HypoellipticAleksandrov.KineticAleksandrov.SectionTwo

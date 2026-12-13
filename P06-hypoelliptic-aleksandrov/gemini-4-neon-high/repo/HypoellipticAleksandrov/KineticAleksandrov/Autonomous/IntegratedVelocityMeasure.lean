@@ -1,6 +1,6 @@
 module
 
-public import HypoellipticAleksandrov.KineticAleksandrov.Evolution.DomainDominationMeasure
+public import HypoellipticAleksandrov.KineticAleksandrov.Evolution.WeakCompactLocal
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
 
 /-! # Passing compact smooth source bounds to total occupation mass -/

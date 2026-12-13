@@ -1,8 +1,8 @@
 module
 
-public import HypoellipticAleksandrov.KineticAleksandrov.LocalA.Geometry
+public import HypoellipticAleksandrov.KineticAleksandrov.LocalA.ShortTimeExitGeometry
 public import HypoellipticAleksandrov.KineticAleksandrov.ClassicalInputs
-public import HypoellipticAleksandrov.KineticAleksandrov.Holder.Setting
+public import HypoellipticAleksandrov.KineticAleksandrov.Holder.CovarianceBoundsTrace
 public import HypoellipticAleksandrov.Parabolic.KineticClassical
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 

@@ -18,12 +18,15 @@ identifies every higher jet as its actual derivative.
 @[expose] public section
 noncomputable section
 namespace HypoellipticAleksandrov.KineticAleksandrov.LocalA
+open Real
 open Set Filter Metric
 open scoped Topology ContDiff
 
+section
+variable {E : Type*}
+
 /-- Compactness of all jets on a closed ball, with one common subsequence. -/
-theorem corrector_all_jets_subsequence
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+theorem corrector_all_jets_subsequence [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     (f : ℕ → E → ℝ) (a : E) (r : ℝ)
     (hs : ∀ j, ∀ x ∈ closedBall a r, ContDiffAt ℝ (⊤ : ℕ∞) (f j) x)
     (M : ℕ → NNReal)
@@ -54,8 +57,7 @@ theorem corrector_all_jets_subsequence
     have h := (convex_closedBall a r).lipschitzOnWith_of_nnnorm_fderiv_le
       (fun x hx => (hs j x hx).differentiableAt_iteratedFDeriv
         (ENat.natCast_lt_of_coe_top_le_withTop le_rfl m))
-      (fun x hx => show ‖fderiv ℝ (iteratedFDeriv ℝ m (f j)) x‖₊ ≤ M (m + 1) from
-        by
+      (fun x hx =>  by
           apply NNReal.coe_le_coe.mp
           change ‖fderiv ℝ (iteratedFDeriv ℝ m (f j)) x‖ ≤ (M (m + 1) : ℝ)
           rw [norm_fderiv_iteratedFDeriv]
@@ -87,8 +89,7 @@ theorem corrector_all_jets_subsequence
     simp
 
 /-- Uniform convergence plus bounds at every order recover smoothness and all jets. -/
-theorem corrector_derivative_recovery
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+theorem corrector_derivative_recovery [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     (f : ℕ → E → ℝ) (u : E → ℝ) (a : E) (r : ℝ)
     (hs : ∀ j, ∀ x ∈ closedBall a r, ContDiffAt ℝ (⊤ : ℕ∞) (f j) x)
     (M : ℕ → NNReal)
@@ -121,7 +122,7 @@ theorem corrector_derivative_recovery
     simpa only [fderiv_iteratedFDeriv, Function.comp_apply] using
       ((hs (φ j) y (ball_subset_closedBall hy)).differentiableAt_iteratedFDeriv
         (ENat.natCast_lt_of_coe_top_le_withTop le_rfl m)).hasFDerivAt
-  have htaylor : HasFTaylorSeriesUpToOn (⊤ : ℕ∞) u g (ball a r) :=
+  have htaylor :=
     (hasFTaylorSeriesUpToOn_top_iff' le_rfl).mpr
       ⟨hzero, fun m x hx => (hder m x hx).hasFDerivWithinAt⟩
   refine ⟨htaylor.contDiffOn, φ, hφ, fun m => ?_⟩
@@ -133,8 +134,7 @@ theorem corrector_derivative_recovery
   exact ((hg m).mono ball_subset_closedBall).congr_right (fun _ hx => he _ hx)
 
 /-- Derivative estimates with convergent amplitudes pass to the same smooth limit. -/
-theorem corrector_derivative_estimates
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+theorem corrector_derivative_estimates [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     (f : ℕ → E → ℝ) (u : E → ℝ) (a : E) (r : ℝ) (hr : 0 < r)
     (hs : ∀ j, ∀ x ∈ closedBall a r, ContDiffAt ℝ (⊤ : ℕ∞) (f j) x)
     (hu : TendstoUniformlyOn f u atTop (closedBall a r))
@@ -146,13 +146,12 @@ theorem corrector_derivative_estimates
     ContDiffAt ℝ (⊤ : ℕ∞) u a ∧ ∀ m, 1 ≤ m →
       ‖iteratedFDeriv ℝ m u a‖ ≤ b m * v := by
   obtain ⟨B, hB⟩ := (isCompact_closedBall a r).exists_bound_of_continuousOn hc
-  have htail : ∀ᶠ j in atTop, (∀ x ∈ closedBall a r, dist (u x) (f j x) < 1) ∧
-      V j < v + 1 := ((Metric.tendstoUniformlyOn_iff.mp hu) 1 zero_lt_one).and
+  have htail := ((Metric.tendstoUniformlyOn_iff.mp hu) 1 zero_lt_one).and
     ((tendsto_order.mp hV).2 (v + 1) (by linarith))
   obtain ⟨N, hN⟩ := eventually_atTop.mp htail
   let F := fun j => f (j + N)
-  let M := fun m => if m = 0 then Real.toNNReal (max B 0 + 1)
-    else Real.toNNReal (b m * (v + 1))
+  let M := fun m => if m = 0 then toNNReal (max B 0 + 1)
+    else toNNReal (b m * (v + 1))
   have hF : TendstoUniformlyOn F u atTop (closedBall a r) :=
     by
       intro W hW
@@ -166,14 +165,14 @@ theorem corrector_derivative_estimates
       have hnorm := norm_le_norm_add_norm_sub (u x) (f (j + N) x)
       rw [dist_comm, dist_eq_norm] at hh
       dsimp only [M]
-      rw [ite_eq_left rfl, Real.coe_toNNReal _ (by positivity)]
+      rw [ite_eq_left rfl, coe_toNNReal _ (by positivity)]
       change ‖iteratedFDeriv ℝ 0 (F j) x‖ ≤ max B 0 + 1
       rw [norm_iteratedFDeriv_zero]
       change ‖f (j + N) x‖ ≤ max B 0 + 1
       rw [norm_sub_rev] at hnorm
       linarith only [hnorm, hh, hB x hx, le_max_left B 0]
     · dsimp only [M]
-      rw [ite_eq_right hm, Real.coe_toNNReal _ (mul_nonneg (hb m) (by linarith))]
+      rw [ite_eq_right hm, coe_toNNReal _ (mul_nonneg (hb m) (by linarith))]
       exact (hbound (j + N) m (Nat.one_le_iff_ne_zero.mpr hm) x hx).trans
         (mul_le_mul_of_nonneg_left (hN (j + N) (Nat.le_add_left N j)).2.le (hb m))
   obtain ⟨hsu, φ, hφ, hjet⟩ := corrector_derivative_recovery F u a r
@@ -184,5 +183,7 @@ theorem corrector_derivative_estimates
   have hright := ((hV.comp (tendsto_add_atTop_nat N)).comp hφ.tendsto_atTop).const_mul (b m)
   exact le_of_tendsto_of_tendsto hleft hright (Eventually.of_forall fun j =>
     hbound (φ j + N) m hm a (ball_subset_closedBall ha))
+
+end
 
 end HypoellipticAleksandrov.KineticAleksandrov.LocalA

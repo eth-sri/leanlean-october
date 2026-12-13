@@ -2,7 +2,7 @@ module
 
 public import HypoellipticAleksandrov.KineticAleksandrov.Scaling.Solutions
 public import HypoellipticAleksandrov.KineticAleksandrov.Scaling.Pushforward
-public import HypoellipticAleksandrov.KineticAleksandrov.SectionTwo.Realization
+public import HypoellipticAleksandrov.KineticAleksandrov.SectionTwo.Fourier
 public import Mathlib.Probability.Kernel.MeasurableIntegral
 
 /-!
@@ -23,6 +23,7 @@ original, and endpoint and composition follow from `kernelConj_id`, `kernelConj_
 noncomputable section
 
 namespace HypoellipticAleksandrov.KineticAleksandrov.Scaling
+open PDE ENNReal
 
 open MeasureTheory ProbabilityTheory Set
 open HypoellipticAleksandrov
@@ -31,7 +32,7 @@ open scoped ENNReal
 
 /-- The terminal operator family obtained by integrating bounded Borel data against the
 fibre kernels of `K`. -/
-def fiberOperator {n : ℕ} {Ω : Set (PDE.Vec n)} {γ : ℝ → PDE.Vec n}
+def fiberOperator {n : ℕ} {Ω : Set (Vec n)} {γ : ℝ → Vec n}
     (K : MovingFiberKernel Ω γ) (hΩ : MeasurableSet Ω) : TerminalOperatorFamily Ω γ :=
   fun σ τ hστ =>
     { toFun := fun f =>
@@ -41,13 +42,13 @@ def fiberOperator {n : ℕ} {Ω : Set (PDE.Vec n)} {γ : ℝ → PDE.Vec n}
             obtain ⟨C, hC, hb⟩ := f.exists_bound
             refine ⟨C, hC, fun p => ?_⟩
             have : IsFiniteMeasure (K.fiberKernel hΩ σ τ hστ p) :=
-              ⟨(K.fiberKernel_mass_le_one hΩ σ τ hστ p).trans_lt ENNReal.one_lt_top⟩
+              ⟨(K.fiberKernel_mass_le_one hΩ σ τ hστ p).trans_lt one_lt_top⟩
             have h1 := norm_integral_le_of_norm_le_const (μ := K.fiberKernel hΩ σ τ hστ p)
               (f := f) (C := C) (Filter.Eventually.of_forall fun x => by
-                simpa only [Real.norm_eq_abs] using hb x)
+                simpa using hb x)
             have h2 : (K.fiberKernel hΩ σ τ hστ p).real univ ≤ 1 := by
               rw [measureReal_def]
-              simpa only [ENNReal.toReal_one] using ENNReal.toReal_mono ENNReal.one_ne_top
+              simpa using toReal_mono one_ne_top
                 (K.fiberKernel_mass_le_one hΩ σ τ hστ p)
             calc |∫ q, f q ∂K.fiberKernel hΩ σ τ hστ p|
                 = ‖∫ q, f q ∂K.fiberKernel hΩ σ τ hστ p‖ := (Real.norm_eq_abs _).symm
@@ -59,7 +60,7 @@ def fiberOperator {n : ℕ} {Ω : Set (PDE.Vec n)} {γ : ℝ → PDE.Vec n}
         apply BoundedBorel.ext
         intro p
         have : IsFiniteMeasure (K.fiberKernel hΩ σ τ hστ p) :=
-          ⟨(K.fiberKernel_mass_le_one hΩ σ τ hστ p).trans_lt ENNReal.one_lt_top⟩
+          ⟨(K.fiberKernel_mass_le_one hΩ σ τ hστ p).trans_lt one_lt_top⟩
         exact integral_add (boundedBorel_integrable f _) (boundedBorel_integrable g _)
       map_smul' := by
         intro c f
@@ -67,24 +68,28 @@ def fiberOperator {n : ℕ} {Ω : Set (PDE.Vec n)} {γ : ℝ → PDE.Vec n}
         intro p
         exact integral_smul c f }
 
-theorem fiberOperator_apply {n : ℕ} {Ω : Set (PDE.Vec n)} {γ : ℝ → PDE.Vec n}
+theorem fiberOperator_apply {n : ℕ} {Ω : Set (Vec n)} {γ : ℝ → Vec n}
     (K : MovingFiberKernel Ω γ) (hΩ : MeasurableSet Ω) (σ τ : ℝ) (hστ : σ ≤ τ)
     (f : BoundedBorel (EvolutionState Ω γ τ)) (p : EvolutionState Ω γ σ) :
     fiberOperator K hΩ σ τ hστ f p = ∫ q, f q ∂K.fiberKernel hΩ σ τ hστ p := rfl
 
 namespace KineticAffineScaling
 
-variable {d : ℕ} {Φ : KineticAffineScaling d} {Ω Ω' : Set (PDE.Vec d)}
-  {γ γ' : ℝ → PDE.Vec d}
+variable {d : ℕ} {Φ : KineticAffineScaling d} {Ω Ω' : Set (Vec d)}
+  {γ γ' : ℝ → Vec d}
 
 theorem contDiff_ambientSymm (Φ : KineticAffineScaling d) (τ : ℝ) :
     ContDiff ℝ (⊤ : ℕ∞) (fun x : EvolutionAmbientState d => (Φ.ambientEquiv τ).symm x) := by
-  simp only [ambientEquiv_symm_apply]
+  simp
   unfold positionInv transportInv
   fun_prop
 
+section
+variable (h : Φ.MapsDomain Ω γ Ω' γ')
+include h
+
 /-- Terminal data of the rescaled problem come from terminal data of the original one. -/
-theorem exists_datum_of_hat (h : Φ.MapsDomain Ω γ Ω' γ') (τ : ℝ)
+theorem exists_datum_of_hat (τ : ℝ)
     (F' : BoundedBorel (EvolutionAmbientState d))
     (hF' : IsSmoothCompactTerminalDatum Ω' γ' τ F') :
     ∃ F : BoundedBorel (EvolutionAmbientState d),
@@ -99,12 +104,14 @@ theorem exists_datum_of_hat (h : Φ.MapsDomain Ω γ Ω' γ') (τ : ℝ)
         (Φ.ambientHomeo τ).symm.continuous hx
       have hx' := hF'.2.2 hx1
       have := (h.stateSet_mem_iff τ _).1 hx'
-      simpa [Φ.position_positionInv, Φ.transport_transportInv] using this
+      have heq :=
+        (Φ.ambientHomeo τ).apply_symm_apply x
+      exact heq ▸ this
   · intro x
     simp only [BoundedBorel.pullback_apply, MeasurableEquiv.symm_apply_apply]
 
 /-- The fibre kernels of `K̂` are conjugates of those of `K`. -/
-theorem fiberKernel_pushKernel_eq_conj (h : Φ.MapsDomain Ω γ Ω' γ') (K : MovingFiberKernel Ω γ)
+theorem fiberKernel_pushKernel_eq_conj (K : MovingFiberKernel Ω γ)
     (hΩ : MeasurableSet Ω) (hΩ' : MeasurableSet Ω') (τ τ' : ℝ) (hττ' : τ ≤ τ') :
     (pushKernel h K).fiberKernel hΩ' τ τ' hττ' =
       kernelConj (stateEquiv h τ) (stateEquiv h τ')
@@ -114,7 +121,7 @@ theorem fiberKernel_pushKernel_eq_conj (h : Φ.MapsDomain Ω γ Ω' γ') (K : Mo
   exact fiberKernel_pushKernel h K hΩ hΩ' τ τ' hττ' p
 
 /-- Integrals against the rescaled fibre kernel are integrals against the original one. -/
-theorem integral_fiberKernel_pushKernel (h : Φ.MapsDomain Ω γ Ω' γ')
+theorem integral_fiberKernel_pushKernel
     (K : MovingFiberKernel Ω γ) (hΩ : MeasurableSet Ω) (hΩ' : MeasurableSet Ω')
     (τ τ' : ℝ) (hττ' : τ ≤ τ') (p : EvolutionState Ω' γ' τ)
     (f : EvolutionState Ω' γ' τ' → ℝ) :
@@ -126,9 +133,9 @@ theorem integral_fiberKernel_pushKernel (h : Φ.MapsDomain Ω γ Ω' γ')
 /-- **Realization transport.**  If `(S, K)` realizes the terminal evolution for the data
 `(Ω, γ, B, b)` (`Ω` open, `γ` continuous), then `(Ŝ, K̂)` realizes it for the rescaled data
 `(Ω', γ', Φ.coefficient B, Φ.drift b)`. -/
-theorem realizes_pushKernel (h : Φ.MapsDomain Ω γ Ω' γ') (hΩo : IsOpen Ω)
+theorem realizes_pushKernel (hΩo : IsOpen Ω)
     (hγ : Continuous γ) (hΩ' : MeasurableSet Ω')
-    {B : FullKineticCoefficient d} {b : PDE.Vec d → PDE.Vec d}
+    {B : FullKineticCoefficient d} {b : Vec d → Vec d}
     {S : TerminalOperatorFamily Ω γ} {K : MovingFiberKernel Ω γ}
     (hreal : SectionTwo.RealizesTerminalEvolution Ω γ hΩo.measurableSet B b S K) :
     SectionTwo.RealizesTerminalEvolution Ω' γ' hΩ' (Φ.coefficient B) (Φ.drift b)
@@ -172,6 +179,8 @@ theorem realizes_pushKernel (h : Φ.MapsDomain Ω γ Ω' γ') (hΩo : IsOpen Ω)
       hreal.2.2.2 (Φ.time σ) (Φ.time r) (Φ.time τ) (Φ.time_le_iff.2 hσr)
         (Φ.time_le_iff.2 hrτ),
       kernelConj_comp (stateEquiv h σ) (stateEquiv h r) (stateEquiv h τ)]
+
+end
 
 end KineticAffineScaling
 

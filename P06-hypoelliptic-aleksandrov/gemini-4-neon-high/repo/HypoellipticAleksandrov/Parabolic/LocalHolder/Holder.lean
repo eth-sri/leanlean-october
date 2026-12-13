@@ -1,8 +1,8 @@
 module
 
 public import HypoellipticAleksandrov.Parabolic.LocalHolder.ForcedIterationDyadic
-public import HypoellipticAleksandrov.Parabolic.LocalHolder.HolderExponent
-public import HypoellipticAleksandrov.Parabolic.LocalHolder.HolderGeometry
+public import HypoellipticAleksandrov.Parabolic.LocalHolder.ReplacementApproxSquareNorm
+public import HypoellipticAleksandrov.Parabolic.LocalHolder.SourceComparisonCalculus
 
 /-! # The inhomogeneous parabolic Hölder estimate
 
@@ -14,6 +14,7 @@ pairs arbitrarily close to the top time. Constants precede all coefficient and s
 @[expose] public section
 noncomputable section
 namespace HypoellipticAleksandrov.Parabolic
+open PDE Real
 open Set LocalHolder KineticAleksandrov.LocalA
 
 /-- The smooth-coefficient bounded-source instance of Krylov--Safonov Lemma 4.3. -/
@@ -25,15 +26,15 @@ theorem parabolic_holder_of_bounded_source
       HasLowerEllipticity lam A → HasUpperEllipticity Lam A →
       ∀ (w : TimeVelocity N → ℝ) (M : ℝ), 0 ≤ M →
       IsScalarC12On w (scalarParabolicOpenCylinder (-9/16) 0
-        (PDE.euclideanBall 0 (3/4 : ℝ))) →
+        (euclideanBall 0 (3/4 : ℝ))) →
       (∀ z ∈ scalarParabolicOpenCylinder (-9/16) 0
-        (PDE.euclideanBall 0 (3/4 : ℝ)), |w z| ≤ M) →
+        (euclideanBall 0 (3/4 : ℝ)), |w z| ≤ M) →
       (∀ z ∈ scalarParabolicOpenCylinder (-9/16) 0
-        (PDE.euclideanBall 0 (3/4 : ℝ)),
+        (euclideanBall 0 (3/4 : ℝ)),
         |scalarTimeDerivative w z - matrixContraction (coefficientAt A z)
           (scalarSpatialHessian w z)| ≤ M) →
-      ∀ z ∈ scalarParabolicOpenCylinder (-1/4) 0 (PDE.euclideanBall 0 (1/2 : ℝ)),
-      ∀ z' ∈ scalarParabolicOpenCylinder (-1/4) 0 (PDE.euclideanBall 0 (1/2 : ℝ)),
+      ∀ z ∈ scalarParabolicOpenCylinder (-1/4) 0 (euclideanBall 0 (1/2 : ℝ)),
+      ∀ z' ∈ scalarParabolicOpenCylinder (-1/4) 0 (euclideanBall 0 (1/2 : ℝ)),
         |w z - w z'| ≤ C * M * parabolicDistance z z' ^ α := by
   obtain ⟨q, K, hqhalf, hq1, hK, hdecay⟩ :=
     exists_forced_dyadic_range_decay hLE N hN lam Lam hlam hLam
@@ -42,19 +43,19 @@ theorem parabolic_holder_of_bounded_source
   have hC : 0 < C := by dsimp [C]; positivity
   refine ⟨C, α, hC, hα, hα1, ?_⟩
   intro A hA hs hlo hhi w M hM hw hb hf z hz z' hz'
-  have hsub : scalarParabolicOpenCylinder (-1/4) 0 (PDE.euclideanBall (0 : PDE.Vec N) (1/2)) ⊆
-      scalarParabolicOpenCylinder (-9/16) 0 (PDE.euclideanBall 0 (3/4)) := by
+  have hsub : scalarParabolicOpenCylinder (-1/4) 0 (euclideanBall (0 : Vec N) (1/2)) ⊆
+      scalarParabolicOpenCylinder (-9/16) 0 (euclideanBall 0 (3/4)) := by
     intro y hy
     constructor
     · constructor
       · linarith only [hy.1.1]
       · exact hy.1.2
-    · rw [PDE.mem_euclideanBall_iff_vecEuclideanNorm_lt (by norm_num)]
-      exact ((PDE.mem_euclideanBall_iff_vecEuclideanNorm_lt
+    · rw [mem_euclideanBall_iff_vecEuclideanNorm_lt (by norm_num)]
+      exact ((mem_euclideanBall_iff_vecEuclideanNorm_lt
         (by norm_num : (0 : ℝ) < 1 / 2)).mp hy.2).trans (by norm_num)
   by_cases heq : z = z'
   · rw [heq, sub_self, abs_zero]
-    exact mul_nonneg (mul_nonneg hC.le hM) (Real.rpow_nonneg (parabolicDistance_nonneg _ _) _)
+    exact mul_nonneg (mul_nonneg hC.le hM) (rpow_nonneg (parabolicDistance_nonneg _ _) _)
   let δ := parabolicDistance z z'
   have hδ : 0 < δ := parabolicDistance_pos heq
   by_cases hsmall : δ < 1 / 64
@@ -77,21 +78,21 @@ theorem parabolic_holder_of_bounded_source
       rw [he] at hp
       exact hp
     have hC32 : K * (32 : ℝ) ^ α ≤ C :=
-      le_add_of_nonneg_right (mul_nonneg (by norm_num) (Real.rpow_nonneg (by norm_num) _))
+      le_add_of_nonneg_right (mul_nonneg (by norm_num) (rpow_nonneg (by norm_num) _))
     calc |w z - w z'| ≤ K * M * q ^ n := hbound
       _ ≤ K * M * (32 * δ) ^ α :=
         mul_le_mul_of_nonneg_left hpower (mul_nonneg hK.le hM)
       _ = (K * (32 : ℝ) ^ α) * M * δ ^ α := by
-        rw [Real.mul_rpow (by norm_num) hδ.le]
+        rw [mul_rpow (by norm_num) hδ.le]
         ring
       _ ≤ C * M * δ ^ α := by gcongr
   · have hlarge : (1 / 64 : ℝ) ≤ δ := not_lt.mp hsmall
     have hprod : 1 ≤ (64 : ℝ) ^ α * δ ^ α := by
-      rw [← Real.mul_rpow (by norm_num) hδ.le]
+      rw [← mul_rpow (by norm_num) hδ.le]
       have hscale : (1 : ℝ) ≤ 64 * δ := by linarith only [hlarge]
-      simpa only [Real.one_rpow] using Real.rpow_le_rpow zero_le_one hscale hα.le
+      simpa only [one_rpow] using rpow_le_rpow zero_le_one hscale hα.le
     have hC64 : 2 * (64 : ℝ) ^ α ≤ C :=
-      le_add_of_nonneg_left (mul_nonneg hK.le (Real.rpow_nonneg (by norm_num) _))
+      le_add_of_nonneg_left (mul_nonneg hK.le (rpow_nonneg (by norm_num) _))
     have habs : |w z - w z'| ≤ 2 * M :=
       (abs_sub_le (w z) 0 (w z')).trans (by
         simpa only [sub_zero, zero_sub, abs_neg, two_mul] using

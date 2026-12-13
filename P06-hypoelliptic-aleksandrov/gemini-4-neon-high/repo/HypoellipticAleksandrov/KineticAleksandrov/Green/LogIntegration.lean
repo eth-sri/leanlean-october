@@ -21,24 +21,25 @@ We also record the power integral `∫_0^S T^{δ-1} dT = S^δ/δ`.
 noncomputable section
 
 namespace HypoellipticAleksandrov.KineticAleksandrov.Green
+open Real
 
 open MeasureTheory Set
 open scoped ENNReal
 
 /-- `∫_{a/2}^{a} dT/T = log 2`. -/
 lemma lintegral_inv_Ioo_half {a : ℝ} (ha : 0 < a) :
-    ∫⁻ T in Ioo (a / 2) a, ENNReal.ofReal T⁻¹ = ENNReal.ofReal (Real.log 2) := by
+    ∫⁻ T in Ioo (a / 2) a, ENNReal.ofReal T⁻¹ = ENNReal.ofReal (log 2) := by
   have ha2 : 0 < a / 2 := by positivity
   have hle : a / 2 ≤ a := by linarith
   have hint : IntervalIntegrable (fun x : ℝ => x⁻¹) volume (a / 2) a :=
     intervalIntegral.intervalIntegrable_inv (fun x hx => by
-      rw [Set.uIcc_of_le hle] at hx
+      rw [uIcc_of_le hle] at hx
       exact (lt_of_lt_of_le ha2 hx.1).ne') continuousOn_id
   have h1 : ∫⁻ T in Ioo (a / 2) a, ENNReal.ofReal T⁻¹ =
       ∫⁻ T in Ioc (a / 2) a, ENNReal.ofReal T⁻¹ :=
     setLIntegral_congr Ioo_ae_eq_Ioc
   rw [h1, ← ofReal_integral_eq_lintegral_ofReal
-    (by simpa [IntegrableOn, Set.uIoc_of_le hle] using hint.1)
+    (by simpa [IntegrableOn, uIoc_of_le hle] using hint.1)
     ((ae_restrict_iff' measurableSet_Ioc).2 (Filter.Eventually.of_forall fun T hT =>
       inv_nonneg.2 (by linarith [hT.1])))]
   congr 1
@@ -50,7 +51,7 @@ lemma lintegral_inv_Ioo_half {a : ℝ} (ha : 0 < a) :
 lemma lintegral_inv_indicator {h S : ℝ} (hh : 0 < h) (hhS : h < S) :
     ∫⁻ T in Ioc 0 S, ENNReal.ofReal T⁻¹ *
         ({p : ℝ | p < h ∧ h < 2 * p}.indicator (fun _ => (1 : ℝ≥0∞)) T) =
-      ENNReal.ofReal (Real.log 2) := by
+      ENNReal.ofReal (log 2) := by
   rw [← lintegral_inv_Ioo_half hh]
   have hset : {p : ℝ | p < h ∧ h < 2 * p} = Ioo (h / 2) h := by
     ext p; simp only [mem_ofPred_eq, mem_Ioo]; constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;>
@@ -75,7 +76,7 @@ lemma lintegral_inv_indicator {h S : ℝ} (hh : 0 < h) (hhS : h < S) :
 /-- Logarithmic averaging: `log 2 · ν{h < S} ≤ ∫_0^S ν{T < h < 2T} dT/T`. -/
 lemma log_mul_measure_le {X : Type*} [MeasurableSpace X] (ν : Measure X) [SFinite ν]
     {h : X → ℝ} (hh : Measurable h) (hpos : ∀ x, 0 < h x) (S : ℝ) :
-    ENNReal.ofReal (Real.log 2) * ν {x | h x < S} ≤
+    ENNReal.ofReal (log 2) * ν {x | h x < S} ≤
       ∫⁻ T in Ioc 0 S, ENNReal.ofReal T⁻¹ * ν {x | T < h x ∧ h x < 2 * T} := by
   set f : X → ℝ → ℝ≥0∞ := fun x T => ENNReal.ofReal T⁻¹ *
     ({p : ℝ | p < h x ∧ h x < 2 * p}.indicator (fun _ => (1 : ℝ≥0∞)) T) with hf
@@ -89,15 +90,15 @@ lemma log_mul_measure_le {X : Type*} [MeasurableSpace X] (ν : Measure X) [SFini
     rw [this]
     exact (ENNReal.measurable_ofReal.comp measurable_snd.inv).mul
       (measurable_const.indicator hSet)
-  calc ENNReal.ofReal (Real.log 2) * ν {x | h x < S}
-      = ∫⁻ x, {x | h x < S}.indicator (fun _ => ENNReal.ofReal (Real.log 2)) x ∂ν := by
+  calc ENNReal.ofReal (log 2) * ν {x | h x < S}
+      = ∫⁻ x, {x | h x < S}.indicator (fun _ => ENNReal.ofReal (log 2)) x ∂ν := by
         rw [lintegral_indicator_const (measurableSet_lt hh measurable_const), mul_comm]
     _ ≤ ∫⁻ x, (∫⁻ T in Ioc 0 S, f x T) ∂ν := by
         refine lintegral_mono fun x => ?_
         by_cases hx : h x < S
-        · rw [Set.indicator_of_mem (show x ∈ {x | h x < S} from hx)]
+        · rw [indicator_of_mem (show x ∈ {x | h x < S} from hx)]
           exact (lintegral_inv_indicator (hpos x) hx).ge
-        · rw [Set.indicator_of_notMem (show x ∉ {x | h x < S} from hx)]
+        · rw [indicator_of_notMem (show x ∉ {x | h x < S} from hx)]
           exact zero_le
     _ = ∫⁻ T in Ioc 0 S, (∫⁻ x, f x T ∂ν) :=
         lintegral_lintegral_swap hfm.aemeasurable
@@ -120,9 +121,9 @@ lemma lintegral_inv_mul_rpow {S δ : ℝ} (hS : 0 < S) (hδ : 0 < δ) (K : ℝ�
   have h1 : ∀ T ∈ Ioc 0 S, ENNReal.ofReal T⁻¹ * (K * ENNReal.ofReal (T ^ δ)) =
       K * ENNReal.ofReal (T ^ (δ - 1)) := by
     intro T hT
-    have hT0 : 0 < T := hT.1
+    have hT0 := hT.1
     have : T ^ (δ - 1) = T⁻¹ * T ^ δ := by
-      rw [Real.rpow_sub hT0, Real.rpow_one]; field_simp
+      rw [rpow_sub hT0, rpow_one]; field_simp
     rw [this, ENNReal.ofReal_mul (inv_nonneg.2 hT0.le), mul_left_comm]
   have hmeas : Measurable fun x : ℝ => ENNReal.ofReal (x ^ (δ - 1)) :=
     ENNReal.measurable_ofReal.comp (measurable_id.pow_const _)
@@ -131,14 +132,14 @@ lemma lintegral_inv_mul_rpow {S δ : ℝ} (hS : 0 < S) (hδ : 0 < δ) (K : ℝ�
   have hint : IntegrableOn (fun T : ℝ => T ^ (δ - 1)) (Ioc 0 S) := by
     have := (intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := S)
       (by linarith : -1 < δ - 1)).1
-    simpa [Set.uIoc_of_le hS.le] using this
+    simpa [uIoc_of_le hS.le] using this
   rw [← ofReal_integral_eq_lintegral_ofReal hint
     ((ae_restrict_iff' measurableSet_Ioc).2 (Filter.Eventually.of_forall fun T hT =>
-      (Real.rpow_pos_of_pos hT.1 _).le))]
+      (rpow_pos_of_pos hT.1 _).le))]
   congr 1
   rw [← intervalIntegral.integral_of_le hS.le, integral_rpow (Or.inl (by linarith))]
   have : δ - 1 + 1 = δ := by ring
-  rw [this, Real.zero_rpow hδ.ne']
+  rw [this, zero_rpow hδ.ne']
   ring
 
 end HypoellipticAleksandrov.KineticAleksandrov.Green

@@ -37,7 +37,7 @@ lemma minkowski_aux [SFinite m] [SFinite ν] {p : ℝ} (hp : 1 < p) {F : α → 
   have hq := Real.HolderConjugate.conjExponent hp
   set q := p.conjExponent with hqdef
   have hp0 : 0 < p := by linarith
-  have hq0 : 0 < q := hq.symm.pos
+  have hq0 := hq.symm.pos
   have hpq : 1 / p + 1 / q = 1 := by simpa using hq.inv_add_inv_eq_one
   have hq1 : p - 1 = p / q := by
     have := hq.inv_add_inv_eq_one
@@ -82,7 +82,7 @@ lemma minkowski_aux [SFinite m] [SFinite ν] {p : ℝ} (hp : 1 < p) {F : α → 
       rw [← ENNReal.rpow_add_of_nonneg _ _ hq'.le (by positivity), add_comm, hpq,
         ENNReal.rpow_one]
     have hne0 : A ^ (1 / q) ≠ 0 := (ENNReal.rpow_pos (pos_iff_ne_zero.2 hA0) hA).ne'
-    have hneT : A ^ (1 / q) ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hq'.le hA
+    have hneT := ENNReal.rpow_ne_top_of_nonneg hq'.le hA
     rw [← ENNReal.mul_le_mul_iff_right hne0 hneT]
     calc A ^ (1 / q) * A ^ (1 / p) = A := hsplit.symm
       _ ≤ _ := key
@@ -108,8 +108,8 @@ lemma measurable_trunc (hF : Measurable (Function.uncurry F)) (n : ℕ) :
 lemma trunc_le (n : ℕ) (y : α) (ξ : β) : trunc m ν F n y ξ ≤ F y ξ := by
   unfold trunc
   by_cases h : (y, ξ) ∈ spanningSets m n ×ˢ spanningSets ν n
-  · rw [Set.indicator_of_mem h]; exact min_le_left _ _
-  · rw [Set.indicator_of_notMem h]; exact zero_le
+  · rw [indicator_of_mem h]; exact min_le_left _ _
+  · rw [indicator_of_notMem h]; exact zero_le
 
 /-- The truncation is monotone in `n`. -/
 lemma trunc_mono (y : α) (ξ : β) : Monotone fun n => trunc m ν F n y ξ := by
@@ -119,9 +119,9 @@ lemma trunc_mono (y : α) (ξ : β) : Monotone fun n => trunc m ν F n y ξ := b
   by_cases h : (y, ξ) ∈ spanningSets m a ×ˢ spanningSets ν a
   · have h2 : (y, ξ) ∈ spanningSets m b ×ˢ spanningSets ν b :=
       ⟨spanningSets_mono hab h.1, spanningSets_mono hab h.2⟩
-    rw [Set.indicator_of_mem h, Set.indicator_of_mem h2]
+    rw [indicator_of_mem h, indicator_of_mem h2]
     exact min_le_min le_rfl (by exact_mod_cast hab)
-  · rw [Set.indicator_of_notMem h]; exact zero_le
+  · rw [indicator_of_notMem h]; exact zero_le
 
 /-- The truncations increase to `F`. -/
 lemma iSup_trunc (y : α) (ξ : β) : ⨆ n, trunc m ν F n y ξ = F y ξ := by
@@ -136,34 +136,34 @@ lemma iSup_trunc (y : α) (ξ : β) : ⨆ n, trunc m ν F n y ξ = F y ξ := by
       spanningSets_mono (le_trans (le_max_right _ _) (le_max_left _ _)) hN'⟩
   refine lt_of_lt_of_le ?_ (le_iSup _ (max (max N N') k))
   unfold trunc
-  rw [Set.indicator_of_mem hmem]
+  rw [indicator_of_mem hmem]
   exact lt_min hc (hk.trans_le (by exact_mod_cast le_max_right _ _))
 
 /-- The truncated Minkowski left-hand side is finite. -/
 lemma lintegral_trunc_ne_top {p : ℝ} (hp : 0 < p) (n : ℕ) :
     ∫⁻ y, (∫⁻ ξ, trunc m ν F n y ξ ∂ν) ^ p ∂m ≠ ∞ := by
   set c : ℝ≥0∞ := n * ν (spanningSets ν n) with hc
-  have hcT : c ≠ ∞ :=
+  have hcT :=
     ENNReal.mul_ne_top (ENNReal.natCast_ne_top n) (measure_spanningSets_lt_top ν n).ne
   have hI : ∀ y, ∫⁻ ξ, trunc m ν F n y ξ ∂ν ≤ (spanningSets m n).indicator (fun _ => c) y := by
     intro y
     by_cases hy : y ∈ spanningSets m n
-    · rw [Set.indicator_of_mem hy]
+    · rw [indicator_of_mem hy]
       calc ∫⁻ ξ, trunc m ν F n y ξ ∂ν
           ≤ ∫⁻ ξ, (spanningSets ν n).indicator (fun _ => (n : ℝ≥0∞)) ξ ∂ν := by
             refine lintegral_mono fun ξ => ?_
             unfold trunc
             by_cases hξ : ξ ∈ spanningSets ν n
-            · rw [Set.indicator_of_mem (show (y, ξ) ∈ spanningSets m n ×ˢ spanningSets ν n from
-                ⟨hy, hξ⟩), Set.indicator_of_mem hξ]
+            · rw [indicator_of_mem (show (y, ξ) ∈ spanningSets m n ×ˢ spanningSets ν n from
+                ⟨hy, hξ⟩), indicator_of_mem hξ]
               exact min_le_right _ _
-            · rw [Set.indicator_of_notMem (fun h => hξ h.2)]; exact zero_le
+            · rw [indicator_of_notMem (fun h => hξ h.2)]; exact zero_le
         _ = c := by
             rw [lintegral_indicator_const (measurableSet_spanningSets ν n), hc]
-    · rw [Set.indicator_of_notMem hy]
+    · rw [indicator_of_notMem hy]
       have : ∀ ξ, trunc m ν F n y ξ = 0 := fun ξ => by
         unfold trunc
-        exact Set.indicator_of_notMem (fun h => hy h.1) _
+        exact indicator_of_notMem (fun h => hy h.1) _
       simp [this]
   refine ne_top_of_le_ne_top (b := ∫⁻ y, (spanningSets m n).indicator (fun _ => c ^ p) y ∂m) ?_ ?_
   · rw [lintegral_indicator_const (measurableSet_spanningSets m n)]
@@ -172,8 +172,8 @@ lemma lintegral_trunc_ne_top {p : ℝ} (hp : 0 < p) (n : ℕ) :
   · refine lintegral_mono fun y => ?_
     refine (ENNReal.rpow_le_rpow (hI y) hp.le).trans ?_
     by_cases hy : y ∈ spanningSets m n
-    · rw [Set.indicator_of_mem hy, Set.indicator_of_mem hy]
-    · rw [Set.indicator_of_notMem hy, Set.indicator_of_notMem hy, ENNReal.zero_rpow_of_pos hp]
+    · rw [indicator_of_mem hy, indicator_of_mem hy]
+    · rw [indicator_of_notMem hy, indicator_of_notMem hy, ENNReal.zero_rpow_of_pos hp]
 
 end Trunc
 
