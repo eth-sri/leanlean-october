@@ -1,556 +1,332 @@
 module
 
-public import GradedNear.Cert.Relax
+public import GradedNear.Defs
 
-/-!
-# Soundness of the certificate checker
-
-If `checkLeaf L T = some v`, then every feasible point of the leaf LP has objective at most `v`,
-and `v < S`. Ingredients: the row relaxations (`Relax.lean`), weak duality with signed costs and
-the free dual of the second-family equality, the exclusion rule (all costs `≥ 0`, negative
-budget), the enumeration of case vectors, the bisection tree (children partition the parent
-box), and the root box `[0, end_k]`, which contains every admissible `τ_k·TS` because
-`end_k² > d_k TS²/S`.
-
-The helpers live in `GradedNear.Cert.SoundAux`:
-* list bookkeeping: the entries of `colCosts` and `budgets` are the per-row `colCost` and
-  `rowBudget` terms of `RelaxHolds`, and `zipWith` sums are `Finset.range` sums
-  (`colCosts_getD`, `budgets_getD`, `sum_zipWith`);
-* `caseValue_sound`: weak duality for one case, given the relaxed constraint of every row;
-* `not_excludable`: an excluded case contradicts the relaxed constraints at `x ≥ 0`;
-* `exists_caseVector`: the actual case vector (`2` for order `≠ 1`, the tangent case supplied by
-  `relax_tangent` for order `1`) is one of `caseVectors orders`;
-* `checkBox_spec`, `checkBox_sound`: every case vector passes the fold, so the box value bounds
-  the objective;
-* `verifyTree_sound`, `verifyTree_lt`: induction over the bisection tree, with the box invariants
-  (length `= rows.length`, lower ends `≥ 0`, `τ_k·TS` in the box);
-* `le_rootEnd`: the root box contains `τ_k·TS`.
--/
-
-@[expose] public section
+open Finset
 
 namespace GradedNear.Cert
 
-namespace SoundAux
+abbrev rAt (L : Leaf) (k : ℕ) := L.rows.getD k ⟨1, []⟩
+abbrev cV (L : Leaf) (j : Fin L.cols.length) (k : ℕ) := (L.cols.get j).v.getD k 0
+abbrev cD (L : Leaf) (j : Fin L.cols.length) (k : ℕ) := (L.cols.get j).D.getD k 1
+abbrev bAt (box : List (ℤ × ℤ)) (k : ℕ) := box.getD k (0, 0)
 
-/-! ### Generic list lemmas -/
+lemma hS_pos : (0 : ℝ) < S := by norm_num [S]
 
-theorem getD_zipWith3 {α β γ δ : Type*} (f : α → β → γ → δ) (d : δ) (d1 : α) (d2 : β) (d3 : γ) :
-    ∀ (l1 : List α) (l2 : List β) (l3 : List γ) (i : ℕ), i < l1.length → i < l2.length →
-      i < l3.length →
-      (List.zipWith3 f l1 l2 l3).getD i d = f (l1.getD i d1) (l2.getD i d2) (l3.getD i d3)
-  | [], _, _, _, h, _, _ => absurd h (Nat.not_lt_zero _)
-  | _ :: _, [], _, _, _, h, _ => absurd h (Nat.not_lt_zero _)
-  | _ :: _, _ :: _, [], _, _, _, h => absurd h (Nat.not_lt_zero _)
-  | _ :: _, _ :: _, _ :: _, 0, _, _, _ => rfl
-  | _ :: xs, _ :: ys, _ :: zs, i + 1, h1, h2, h3 => by
-      simp only [List.zipWith3, List.getD_cons_succ]
-      exact getD_zipWith3 f d d1 d2 d3 xs ys zs i (by simpa using h1) (by simpa using h2)
-        (by simpa using h3)
+public theorem near_row_of_bins (L : Leaf) (k : ℕ) {ι : Type*} [Fintype ι] (v Dg : ι → ℝ) (d τ : ℝ)
+    (hDg : ∀ j, 0 < Dg j) (hd : 0 < d) (hτ0 : 0 ≤ τ) (hτd : τ ≤ Real.sqrt d)
+    (hT : ∑ j, (max 0 (v j - τ)) ^ 2 / Dg j ≤ 1 - τ ^ 2 / d)
+    (bin : ι → Option (Fin L.cols.length ⊕ Fin (L.rows.getD k ⟨1, []⟩).fam.length))
+    (hcol : ∀ j c, bin j = some (Sum.inl c) →
+      (((L.cols.get c).v.getD k 0 : ℝ) / S ≤ v j ∨ (L.cols.get c).v.getD k 0 ≤ 0) ∧
+        Dg j ≤ ((L.cols.get c).D.getD k 1 : ℝ) / S)
+    (hfam : ∀ j i, bin j = some (Sum.inr i) →
+      (((((L.rows.getD k ⟨1, []⟩).fam.get i).2.1 : ℤ) : ℝ) / S ≤ v j ∨
+          ((L.rows.getD k ⟨1, []⟩).fam.get i).2.1 ≤ 0) ∧
+        Dg j ≤ ((((L.rows.getD k ⟨1, []⟩).fam.get i).2.2 : ℤ) : ℝ) / S)
+    (hfamD : ∀ i, 0 < ((L.rows.getD k ⟨1, []⟩).fam.get i).2.2)
+    (hn : ∀ i, ((((L.rows.getD k ⟨1, []⟩).fam.get i).1 : ℤ) : ℝ) ≤
+      ((univ.filter fun j => bin j = some (Sum.inr i)).card : ℝ))
+    (hdrow : d ≤ ((L.rows.getD k ⟨1, []⟩).d : ℝ) / S)
+    (x : Fin L.cols.length → ℝ) (hx0 : ∀ c, 0 ≤ x c)
+    (hx : ∀ c, 0 < (L.cols.get c).v.getD k 0 →
+      x c ≤ ((univ.filter fun j => bin j = some (Sum.inl c)).card : ℝ)) :
+    0 ≤ τ ∧ τ ^ 2 ≤ ((L.rows.getD k ⟨1, []⟩).d : ℝ) / S ∧
+      rowLHS L x k τ ≤ 1 - τ ^ 2 / (((L.rows.getD k ⟨1, []⟩).d : ℝ) / S) := by
+  refine ⟨hτ0, ((Real.le_sqrt hτ0 hd.le).1 hτd).trans hdrow, ?_⟩
+  let t (j : ι) := (max 0 (v j - τ)) ^ 2 / Dg j
+  let F b := univ.filter (bin · = b)
+  have hsum0 (b) : 0 ≤ ∑ j ∈ F b, t j := sum_nonneg fun j _ => div_nonneg (sq_nonneg _) (hDg j).le
+  have hbin (w : ℝ) (vb Db : ℤ) (b)
+      (hb : ∀ j, bin j = b → (↑vb / S ≤ v j ∨ vb ≤ 0) ∧ Dg j ≤ ↑Db / S)
+      (hw : 0 < vb → w ≤ (F b).card) (hD : 0 < vb → w = 0 ∨ 0 ≤ (Db : ℝ) / S) :
+      w * (max 0 (↑vb / S - τ)) ^ 2 / (↑Db / S) ≤ ∑ j ∈ F b, t j := by
+    rcases le_or_gt vb 0 with hv | hv
+    · rw [max_eq_left (by linarith [div_nonpos_of_nonpos_of_nonneg (Int.cast_nonpos.2 hv) hS_pos.le])]; simp [hsum0]
+    · rcases hD hv with rfl | hDb
+      · simp [hsum0]
+      · rw [mul_div_assoc]
+        refine (mul_le_mul_of_nonneg_right (hw hv) (div_nonneg (sq_nonneg _) hDb)).trans ?_
+        rw [← nsmul_eq_mul, ← sum_const]
+        refine sum_le_sum fun j hj => ?_
+        obtain ⟨hvj, hDj⟩ := hb j (mem_filter.1 hj).2
+        have := hvj.resolve_right hv.not_ge; have := hDg j; dsimp [t]; gcongr
+  rw [← sum_fiberwise univ bin t, Fintype.sum_option, Fintype.sum_sum_type] at hT
+  have hfams := sum_le_sum (s := univ) fun i _ =>
+    hbin _ _ _ (some (Sum.inr i)) (hfam · i) (fun _ => hn i)
+      fun _ => Or.inr (div_pos (Int.cast_pos.2 (hfamD i)) hS_pos).le
+  rw [rowLHS, ← Fin.sum_univ_fun_getElem]; simp only [List.get_eq_getElem] at hfams
+  linarith [div_le_div_of_nonneg_left (sq_nonneg τ) hd hdrow, hsum0 none,
+    sum_le_sum (s := univ) fun c _ => hbin (x c) _ _ (some (Sum.inl c)) (hcol · c) (hx c) fun hv =>
+      (F (some (Sum.inl c))).eq_empty_or_nonempty.imp
+        (fun h => by have := hx c hv; simp [F, h] at this; linarith [hx0 c])
+        (fun ⟨j₀, hj₀⟩ => (hDg j₀).le.trans (hcol j₀ c (mem_filter.1 hj₀).2).2)]
 
-theorem length_zipWith3 {α β γ δ : Type*} (f : α → β → γ → δ) :
-    ∀ (l1 : List α) (l2 : List β) (l3 : List γ), l2.length = l1.length →
-      l3.length = l1.length → (List.zipWith3 f l1 l2 l3).length = l1.length
-  | [], _, _, _, _ => rfl
-  | _ :: _, [], _, h, _ => by simp at h
-  | _ :: _, _ :: _, [], _, h => by simp at h
-  | _ :: xs, _ :: ys, _ :: zs, h2, h3 => by
-      simp only [List.zipWith3, List.length_cons]
-      rw [length_zipWith3 f xs ys zs (by simpa using h2) (by simpa using h3)]
+lemma cast_ediv_le (a b : ℤ) (hb : 0 < b) : ((a / b : ℤ) : ℝ) ≤ ↑a / ↑b :=
+  (le_div_iff₀ (Int.cast_pos.2 hb)).2 (by exact_mod_cast Int.ediv_mul_le a hb.ne')
 
-theorem getD_zip {α β : Type*} (d1 : α) (d2 : β) :
-    ∀ (l1 : List α) (l2 : List β) (i : ℕ), i < l1.length → i < l2.length →
-      (l1.zip l2).getD i (d1, d2) = (l1.getD i d1, l2.getD i d2)
-  | [], _, _, h, _ => absurd h (Nat.not_lt_zero _)
-  | _ :: _, [], _, _, h => absurd h (Nat.not_lt_zero _)
-  | _ :: _, _ :: _, 0, _, _ => rfl
-  | _ :: xs, _ :: ys, i + 1, h1, h2 => by
-      simp only [List.zip_cons_cons, List.getD_cons_succ]
-      exact getD_zip d1 d2 xs ys i (by simpa using h1) (by simpa using h2)
+lemma first_le (n v D sh : ℤ) (hn : 0 ≤ n) (hD : 0 < D) {τ : ℝ} (hsh : (S : ℝ) * τ ≤ sh) :
+    (((n * (max (v - sh) 0) ^ 2) / D : ℤ) : ℝ) ≤ S * (↑n * (max 0 (↑v / S - τ)) ^ 2 / (↑D / S)) := by
+  refine (cast_ediv_le _ _ hD).trans ?_; push_cast
+  refine le_trans (b := (n : ℝ) * (S * max 0 (↑v / S - τ)) ^ 2 / D) ?_ (le_of_eq (by rw [div_div_eq_mul_div]; ring))
+  gcongr; rw [mul_max_of_nonneg _ _ hS_pos.le, mul_zero, mul_sub, mul_div_cancel₀ _ hS_pos.ne', max_comm]; gcongr
 
-theorem sum_zipWith {α β : Type*} (f : α → β → ℤ) (d1 : α) (d2 : β) :
-    ∀ (l1 : List α) (l2 : List β), l2.length = l1.length →
-      (List.zipWith f l1 l2).sum = ∑ k ∈ Finset.range l1.length, f (l1.getD k d1) (l2.getD k d2)
-  | [], _, _ => by simp
+noncomputable def tgt (w m s : ℝ) : ℝ := (max 0 (w - m)) ^ 2 - 2 * max 0 (w - m) * s
+
+lemma tangent_ineq (w m t : ℝ) : tgt w m (t - m) ≤ (max 0 (w - t)) ^ 2 := by
+  unfold tgt; rcases le_total (w - m) 0 with h | h
+  · rw [max_eq_left h]; nlinarith [sq_nonneg (max 0 (w - t))]
+  · rw [max_eq_right h]; nlinarith [sq_nonneg (max 0 (w - t) - (w - m)), mul_nonneg h (sub_nonneg.2 (le_max_right 0 (w - t)))]
+
+lemma zipWith3_eq {α β γ δ : Type*} (f : α → β → γ → δ) :
+    ∀ l1 l2 l3, List.zipWith3 f l1 l2 l3 = (l1.zip l2).zipWith (fun p c => f p.1 p.2 c) l3
+  | [], _, _ | _ :: _, [], _ | _ :: _, _ :: _, [] => rfl
+  | _ :: xs, _ :: ys, _ :: zs => congrArg _ (zipWith3_eq f xs ys zs)
+
+lemma sum_zipWith_cast : ∀ (zs : List ℕ) (ys : List ℤ), ys.length = zs.length →
+    (List.zipWith (· * ·) (zs >>= fun a => pure (a : ℤ)) ys).sum = ∑ k ∈ range zs.length, ↑(zs.getD k 0) * ys.getD k 0
+  | [], _, _ => by simp [Bind.bind]
   | _ :: _, [], h => by simp at h
   | x :: xs, y :: ys, h => by
-      simp only [List.zipWith_cons_cons, List.sum_cons, List.length_cons, Finset.sum_range_succ',
-        List.getD_cons_succ, List.getD_cons_zero]
-      rw [sum_zipWith f d1 d2 xs ys (by simpa using h)]
-      ring
+    have ih := sum_zipWith_cast xs ys (by simpa using h); simp [Bind.bind] at ih
+    simp [Bind.bind, sum_range_succ', ih, add_comm]
 
-/-- The coercion `List ℕ → List ℤ` of the duals `Z` in `caseValue` is elaborated through the
-list monad; it is the pointwise cast. -/
-theorem bind_pure_cast (Z : List ℕ) :
-    (Z >>= fun a => pure (a : ℤ) : List ℤ) = Z.map (Nat.cast : ℕ → ℤ) := by
-  induction Z with
-  | nil => rfl
-  | cons a Z ih =>
-    show [(a : ℤ)] ++ (Z >>= fun a => pure (a : ℤ) : List ℤ) = _
-    rw [ih]
-    rfl
-
-theorem getD_map_cast (Z : List ℕ) (k : ℕ) :
-    (Z.map (Nat.cast : ℕ → ℤ)).getD k 0 = ((Z.getD k 0 : ℕ) : ℤ) := by
-  have := List.getD_map Z 0 (n := k) (Nat.cast : ℕ → ℤ)
-  simpa using this
-
-/-! ### Well-formedness, costs and budgets -/
-
-theorem wf_col {L : Leaf} (hwf : wellFormed L = true) {col : Col} (hcol : col ∈ L.cols) :
-    col.v.length = L.rows.length ∧ col.D.length = L.rows.length := by
-  simp only [wellFormed, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at hwf
-  exact (hwf.1 col hcol).1
-
-theorem colCosts_length {L : Leaf} (hwf : wellFormed L = true) {col : Col} (hcol : col ∈ L.cols)
-    {box : List (ℤ × ℤ)} (hbox : box.length = L.rows.length) {cs : List ℕ}
-    (hcs : cs.length = L.rows.length) : (colCosts col box cs).length = L.rows.length := by
-  obtain ⟨hv, hD⟩ := wf_col hwf hcol
-  unfold colCosts
-  rw [length_zipWith3 _ _ _ _ (by simp [hv, hD, hbox]) (by rw [hcs, hbox]), hbox]
-
-/-- Entry `k` of `colCosts` is the cost of the column in row `k`, as in `RelaxHolds`. -/
-theorem colCosts_getD {L : Leaf} (hwf : wellFormed L = true) {col : Col} (hcol : col ∈ L.cols)
-    {box : List (ℤ × ℤ)} (hbox : box.length = L.rows.length) {cs : List ℕ}
-    (hcs : cs.length = L.rows.length) {k : ℕ} (hk : k < L.rows.length) :
-    (colCosts col box cs).getD k 0 = colCost (col.v.getD k 0) (col.D.getD k 1)
-      (box.getD k (0, 0)).1 (box.getD k (0, 0)).2 (cs.getD k 0) := by
-  obtain ⟨hv, hD⟩ := wf_col hwf hcol
-  unfold colCosts
-  rw [getD_zipWith3 _ _ (0, 0) (0, 1) 0 _ _ _ k (by omega) (by simp [hv, hD]; omega) (by omega),
-    getD_zip 0 1 _ _ k (by omega) (by omega)]
-
-theorem budgets_length {L : Leaf} {box : List (ℤ × ℤ)} (hbox : box.length = L.rows.length)
-    {cs : List ℕ} (hcs : cs.length = L.rows.length) :
-    (budgets L box cs).length = L.rows.length := by
-  unfold budgets
-  rw [length_zipWith3 _ _ _ _ hbox hcs]
-
-/-- Entry `k` of `budgets` is the budget of row `k`, as in `RelaxHolds`. -/
-theorem budgets_getD {L : Leaf} {box : List (ℤ × ℤ)} (hbox : box.length = L.rows.length)
-    {cs : List ℕ} (hcs : cs.length = L.rows.length) {k : ℕ} (hk : k < L.rows.length) :
-    (budgets L box cs).getD k 0 = rowBudget (L.rows.getD k ⟨1, []⟩) (box.getD k (0, 0)).1
-      (box.getD k (0, 0)).2 (cs.getD k 0) := by
-  unfold budgets
-  rw [getD_zipWith3 _ _ ⟨1, []⟩ (0, 0) 0 _ _ _ k hk (by omega) (by omega)]
-
-/-! ### Weak duality for one case -/
-
-theorem le_mul_ceilDiv (a : ℤ) {b : ℤ} (hb : 0 < b) : a ≤ b * ceilDiv a b := by
-  unfold ceilDiv
-  have := Int.ediv_mul_le (-a) hb.ne'
-  linarith
-
-/-- Weak duality in real form: column inequalities, the linear constraints and the relaxed near
-rows, combined with nonnegative multipliers (and a free one `Q` for the equality). -/
-theorem weak_duality {m n : ℕ} (x : Fin m → ℝ) (hx : ∀ j, 0 ≤ x j)
-    (G W C NH E : Fin m → ℝ) (c : Fin m → ℕ → ℝ) (bud : ℕ → ℝ) (z : ℕ → ℝ) (hz : ∀ k, 0 ≤ z k)
-    (Y V U Q F C0 N0 E0 DSr : ℝ) (hY : 0 ≤ Y) (hV : 0 ≤ V) (hU : 0 ≤ U)
-    (hcol : ∀ j, DSr * G j ≤
-      Y * W j + V * C j + U * NH j + Q * E j + ∑ k ∈ Finset.range n, z k * c j k)
-    (hW : ∑ j, W j * x j ≤ F) (hC : ∑ j, C j * x j ≤ C0) (hNH : ∑ j, NH j * x j ≤ N0)
-    (hE : ∑ j, E j * x j = E0) (hrel : ∀ k < n, ∑ j, c j k * x j ≤ bud k) :
-    DSr * ∑ j, G j * x j ≤
-      Y * F + V * C0 + U * N0 + Q * E0 + ∑ k ∈ Finset.range n, z k * bud k := by
-  have hsplit : ∑ j, (Y * W j + V * C j + U * NH j + Q * E j +
-      ∑ k ∈ Finset.range n, z k * c j k) * x j =
-      Y * ∑ j, W j * x j + V * ∑ j, C j * x j + U * ∑ j, NH j * x j + Q * ∑ j, E j * x j +
-        ∑ k ∈ Finset.range n, z k * ∑ j, c j k * x j := by
-    simp only [add_mul, Finset.sum_add_distrib, Finset.mul_sum, Finset.sum_mul, mul_assoc]
-    rw [Finset.sum_comm]
-  have h1 : DSr * ∑ j, G j * x j ≤ ∑ j, (Y * W j + V * C j + U * NH j + Q * E j +
-      ∑ k ∈ Finset.range n, z k * c j k) * x j := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_le_sum fun j _ => ?_
-    rw [← mul_assoc]
-    exact mul_le_mul_of_nonneg_right (hcol j) (hx j)
-  have h2 : ∑ k ∈ Finset.range n, z k * ∑ j, c j k * x j ≤ ∑ k ∈ Finset.range n, z k * bud k :=
-    Finset.sum_le_sum fun k hk => mul_le_mul_of_nonneg_left (hrel k (Finset.mem_range.mp hk)) (hz k)
-  have h3 := mul_le_mul_of_nonneg_left hW hY
-  have h4 := mul_le_mul_of_nonneg_left hC hV
-  have h5 := mul_le_mul_of_nonneg_left hNH hU
-  rw [hsplit, hE] at h1
-  linarith
-
-/-- From `DS · Σ G x ≤ T` to the certified value `⌈T / DS⌉ + first + final`. -/
-theorem obj_le_of {L : Leaf} {x : Fin L.cols.length → ℝ} {T : ℤ}
-    (h : ((DS : ℤ) : ℝ) * ∑ j, ((L.cols.get j).G : ℝ) * x j ≤ (T : ℝ)) :
-    objective L x ≤ ((ceilDiv T DS + L.first + L.final : ℤ) : ℝ) := by
-  have hDS : (0 : ℤ) < DS := by norm_num [DS]
-  have h2 : (T : ℝ) ≤ (DS : ℝ) * (ceilDiv T DS : ℝ) := by exact_mod_cast le_mul_ceilDiv T hDS
-  have hDSr : (0 : ℝ) < (DS : ℝ) := by exact_mod_cast hDS
-  have h3 := le_of_mul_le_mul_left (h.trans h2) hDSr
-  unfold objective
-  push_cast
-  linarith
-
-/-- Weak duality for one case: if the relaxed constraint of every row holds for the case vector
-`cs`, then the value certified by the duals bounds the objective. -/
-theorem caseValue_sound {L : Leaf} (hwf : wellFormed L = true) {box : List (ℤ × ℤ)}
-    (hbox : box.length = L.rows.length) {cs : List ℕ} (hcs : cs.length = L.rows.length)
-    {du : Duals} {v : ℤ} (hv : caseValue L box cs du = some v)
-    {x : Fin L.cols.length → ℝ} {τ : ℕ → ℝ} (hfeas : Feasible L x τ)
-    (hrel : ∀ k < L.rows.length,
-      RelaxHolds L x k (box.getD k (0, 0)).1 (box.getD k (0, 0)).2 (cs.getD k 0)) :
-    objective L x ≤ v := by
-  obtain ⟨hx, hW, hC, hNH, hE, -⟩ := hfeas
-  unfold caseValue at hv
-  split_ifs at hv with hcond
-  rw [bind_pure_cast] at hv hcond
-  obtain ⟨hZ, hcols⟩ := hcond
-  have hZm : (du.Z.map (Nat.cast : ℕ → ℤ)).length = L.rows.length := by rw [List.length_map, hZ]
-  obtain rfl := Option.some.inj hv
-  apply obj_le_of
-  rw [sum_zipWith _ 0 0 _ _ (by rw [budgets_length hbox hcs, hZm]), hZm]
-  have hsum : ∑ k ∈ Finset.range L.rows.length,
-      (du.Z.map (Nat.cast : ℕ → ℤ)).getD k 0 * (budgets L box cs).getD k 0 =
-      ∑ k ∈ Finset.range L.rows.length, ((du.Z.getD k 0 : ℕ) : ℤ) *
-        rowBudget (L.rows.getD k ⟨1, []⟩) (box.getD k (0, 0)).1 (box.getD k (0, 0)).2
-          (cs.getD k 0) :=
-    Finset.sum_congr rfl fun k hk => by
-      rw [getD_map_cast, budgets_getD hbox hcs (Finset.mem_range.mp hk)]
-  rw [hsum]
-  have hcol : ∀ j : Fin L.cols.length, ((DS : ℤ) : ℝ) * ((L.cols.get j).G : ℝ) ≤
-      (du.Y : ℝ) * ((L.cols.get j).W : ℝ) + (du.V : ℝ) * ((L.cols.get j).C : ℝ) +
-        (du.U : ℝ) * ((L.cols.get j).NH : ℝ) +
-        ((du.P : ℝ) - (du.M : ℝ)) * ((L.cols.get j).E : ℝ) +
-        ∑ k ∈ Finset.range L.rows.length, ((du.Z.getD k 0 : ℕ) : ℝ) *
-          ((colCost ((L.cols.get j).v.getD k 0) ((L.cols.get j).D.getD k 1)
-            (box.getD k (0, 0)).1 (box.getD k (0, 0)).2 (cs.getD k 0) : ℤ) : ℝ) := by
-    intro j
-    have hmem : L.cols.get j ∈ L.cols := List.get_mem _ _
-    have h1 := List.all_eq_true.mp hcols _ hmem
-    rw [decide_eq_true_eq, sum_zipWith _ 0 0 _ _
-      (by rw [colCosts_length hwf hmem hbox hcs, hZm]), hZm] at h1
-    have h2 : ∑ k ∈ Finset.range L.rows.length,
-        (du.Z.map (Nat.cast : ℕ → ℤ)).getD k 0 * (colCosts (L.cols.get j) box cs).getD k 0 =
-        ∑ k ∈ Finset.range L.rows.length, ((du.Z.getD k 0 : ℕ) : ℤ) *
-          colCost ((L.cols.get j).v.getD k 0) ((L.cols.get j).D.getD k 1)
-            (box.getD k (0, 0)).1 (box.getD k (0, 0)).2 (cs.getD k 0) :=
-      Finset.sum_congr rfl fun k hk => by
-        rw [getD_map_cast, colCosts_getD hwf hmem hbox hcs (Finset.mem_range.mp hk)]
-    rw [h2] at h1
-    exact_mod_cast h1
-  have key := weak_duality x hx (fun j => ((L.cols.get j).G : ℝ))
-    (fun j => ((L.cols.get j).W : ℝ)) (fun j => ((L.cols.get j).C : ℝ))
-    (fun j => ((L.cols.get j).NH : ℝ)) (fun j => ((L.cols.get j).E : ℝ))
-    (fun j k => ((colCost ((L.cols.get j).v.getD k 0) ((L.cols.get j).D.getD k 1)
-      (box.getD k (0, 0)).1 (box.getD k (0, 0)).2 (cs.getD k 0) : ℤ) : ℝ))
-    (fun k => ((rowBudget (L.rows.getD k ⟨1, []⟩) (box.getD k (0, 0)).1 (box.getD k (0, 0)).2
-      (cs.getD k 0) : ℤ) : ℝ))
-    (fun k => ((du.Z.getD k 0 : ℕ) : ℝ)) (fun k => Nat.cast_nonneg _)
-    (du.Y : ℝ) (du.V : ℝ) (du.U : ℝ) ((du.P : ℝ) - (du.M : ℝ)) (L.F : ℝ) (2 * (S : ℝ))
-    ((L.ng : ℝ) * S) ((L.n2 : ℝ) * S) ((DS : ℤ) : ℝ) (Nat.cast_nonneg _) (Nat.cast_nonneg _)
-    (Nat.cast_nonneg _) hcol hW hC hNH hE hrel
-  push_cast
-  exact key
-
-/-! ### Exclusion -/
-
-/-- A case whose relaxed constraints all hold at some `x ≥ 0` is not excludable. -/
-theorem not_excludable {L : Leaf} (hwf : wellFormed L = true) {box : List (ℤ × ℤ)}
-    (hbox : box.length = L.rows.length) {cs : List ℕ} (hcs : cs.length = L.rows.length)
-    {x : Fin L.cols.length → ℝ} (hx : ∀ j, 0 ≤ x j)
-    (hrel : ∀ k < L.rows.length,
-      RelaxHolds L x k (box.getD k (0, 0)).1 (box.getD k (0, 0)).2 (cs.getD k 0)) :
-    excludable L box cs ≠ true := by
-  intro hex
-  unfold excludable at hex
-  obtain ⟨k, hk, hk'⟩ := List.any_eq_true.mp hex
-  rw [List.mem_range] at hk
-  rw [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at hk'
-  obtain ⟨hneg, hcost⟩ := hk'
-  rw [budgets_getD hbox hcs hk] at hneg
-  have hr := hrel k hk
-  unfold RelaxHolds at hr
-  have hnn : (0 : ℝ) ≤ ∑ j, ((colCost ((L.cols.get j).v.getD k 0) ((L.cols.get j).D.getD k 1)
-      (box.getD k (0, 0)).1 (box.getD k (0, 0)).2 (cs.getD k 0) : ℤ) : ℝ) * x j := by
-    refine Finset.sum_nonneg fun j _ => ?_
-    have hmem : L.cols.get j ∈ L.cols := List.get_mem _ _
-    have h1 := hcost _ hmem
-    rw [decide_eq_true_eq, colCosts_getD hwf hmem hbox hcs hk] at h1
-    exact mul_nonneg (by exact_mod_cast h1) (hx j)
-  have hneg' : ((rowBudget (L.rows.getD k ⟨1, []⟩) (box.getD k (0, 0)).1 (box.getD k (0, 0)).2
-      (cs.getD k 0) : ℤ) : ℝ) < 0 := by exact_mod_cast hneg
-  linarith
-
-/-! ### Case vectors -/
-
-/-- If every row of order `1` satisfies `P k 0 ∨ P k 1` and every other row satisfies `P k 2`,
-some case vector satisfies `P` in every row. -/
-theorem exists_caseVector (P : ℕ → ℕ → Prop) (os : List ℕ)
-    (h : ∀ k < os.length, (os.getD k 0 = 1 → P k 0 ∨ P k 1) ∧ (os.getD k 0 ≠ 1 → P k 2)) :
-    ∃ cs ∈ caseVectors os, cs.length = os.length ∧ ∀ k < os.length, P k (cs.getD k 0) := by
-  induction os generalizing P with
-  | nil => exact ⟨[], by simp [caseVectors], rfl, fun k hk => absurd hk (Nat.not_lt_zero _)⟩
-  | cons o os ih =>
-    obtain ⟨cs, hcs, hlen, hP⟩ := ih (fun k c => P (k + 1) c)
-      (fun k hk => by simpa using h (k + 1) (by simpa using hk))
-    have h0 := h 0 (by simp)
-    simp only [List.getD_cons_zero] at h0
-    have hext : ∀ c, P 0 c → ∀ k < (o :: os).length, P k ((c :: cs).getD k 0) := by
-      intro c hc k hk
-      cases k with
-      | zero => simpa using hc
-      | succ k => simpa using hP k (by simpa using hk)
+lemma exists_caseVector (P : ℕ → ℕ → Prop) : ∀ os : List ℕ,
+    (∀ k < os.length, (os.getD k 0 = 1 → P k 0 ∨ P k 1) ∧ (os.getD k 0 ≠ 1 → P k 2)) →
+    ∃ cs ∈ caseVectors os, cs.length = os.length ∧ ∀ k < os.length, P k (cs.getD k 0)
+  | [], _ => ⟨[], by simp [caseVectors], rfl, fun _ hk => by simp at hk⟩
+  | o :: os, h => by
+    obtain ⟨cs, hcs, hlen, hP⟩ := exists_caseVector (fun k => P (k + 1)) os fun k hk => h (k + 1) (Nat.succ_lt_succ hk)
+    have h0 := h 0 (Nat.zero_lt_succ _)
+    have hext (c) (hc : P 0 c) : ∀ k < (o :: os).length, P k ((c :: cs).getD k 0)
+      | 0, _ => hc
+      | k + 1, hk => hP k (Nat.lt_of_succ_lt_succ hk)
     by_cases ho : o = 1
-    · rcases h0.1 ho with hp | hp
-      · exact ⟨0 :: cs, by simp [caseVectors, ho, hcs], by simp [hlen], hext 0 hp⟩
-      · exact ⟨1 :: cs, by simp [caseVectors, ho, hcs], by simp [hlen], hext 1 hp⟩
+    · rcases h0.1 ho with hp | hp <;> exact ⟨_ :: cs, by simp [caseVectors, ho, hcs], by simp [hlen], hext _ hp⟩
     · exact ⟨2 :: cs, by simp [caseVectors, ho, hcs], by simp [hlen], hext 2 (h0.2 ho)⟩
 
-/-! ### The fold over cases -/
-
-theorem foldl_some {α : Type*} (f : Option ℤ → α → Option ℤ) (Q : α → ℤ → Prop)
-    (hf : ∀ acc a m, f acc a = some m → ∃ m0, acc = some m0 ∧ m0 ≤ m ∧ Q a m)
-    (hQ : ∀ a m1 m2, Q a m1 → m1 ≤ m2 → Q a m2) (l : List α) :
-    ∀ (init : Option ℤ) (m : ℤ), l.foldl f init = some m →
-      (∃ m0, init = some m0 ∧ m0 ≤ m) ∧ ∀ a ∈ l, Q a m := by
-  induction l with
-  | nil => intro init m h; exact ⟨⟨m, h, le_rfl⟩, fun a ha => absurd ha List.not_mem_nil⟩
-  | cons a l ih =>
-    intro init m h
-    rw [List.foldl_cons] at h
-    obtain ⟨⟨m1, hm1, hm1le⟩, hl⟩ := ih _ _ h
-    obtain ⟨m0, hinit, hm0, hQa⟩ := hf _ _ _ hm1
-    refine ⟨⟨m0, hinit, hm0.trans hm1le⟩, fun b hb => ?_⟩
-    rcases List.mem_cons.mp hb with rfl | hb
-    · exact hQ _ _ _ hQa hm1le
-    · exact hl b hb
-
-/-- If a node's box passes, every case vector is excluded or carries duals certifying a value
-`≤` the box value. -/
-theorem checkBox_spec {L : Leaf} {box : List (ℤ × ℤ)} {orders : List ℕ} {certs : List CaseCert}
-    {m : ℤ} (h : checkBox L box orders certs = some m) :
-    orders.length = L.rows.length ∧ ∀ cv ∈ caseVectors orders,
-      excludable L box cv = true ∨ ∃ du v, caseValue L box cv du = some v ∧ v ≤ m := by
-  unfold checkBox at h
-  dsimp only at h
-  split_ifs at h with hc
-  obtain ⟨hord, hlen, -⟩ := hc
-  refine ⟨hord, ?_⟩
-  have key := foldl_some _ (fun (cc : List ℕ × CaseCert) m =>
-      excludable L box cc.1 = true ∨ ∃ du v, caseValue L box cc.1 du = some v ∧ v ≤ m)
-    ?_ ?_ _ _ _ h
-  · intro cv hcv
-    obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hcv
-    have hi' : i < ((caseVectors orders).zip certs).length := by simp [hlen, hi]
-    have := key.2 _ (List.getElem_mem hi')
-    rwa [List.getElem_zip] at this
-  · intro acc cc m' hf
-    cases acc with
-    | none => simp at hf
-    | some m0 =>
-      refine ⟨m0, rfl, ?_⟩
-      rcases cc with ⟨cv, cert⟩
-      cases cert with
-      | excluded =>
-        simp only [Option.bind_some] at hf
-        split_ifs at hf with hex
-        cases hf
-        exact ⟨le_rfl, Or.inl hex⟩
-      | duals du =>
-        simp only [Option.bind_some] at hf
-        obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.mp hf
-        exact ⟨le_max_left _ _, Or.inr ⟨du, v, hv, le_max_right _ _⟩⟩
-  · intro cc m1 m2 hQ hle
-    rcases hQ with hQ | ⟨du, v, hv, hvle⟩
-    · exact Or.inl hQ
-    · exact Or.inr ⟨du, v, hv, hvle.trans hle⟩
-
-/-- The value of a node bounds the objective at every feasible point whose thresholds lie in the
-node's box. -/
-theorem checkBox_sound {L : Leaf} (hwf : wellFormed L = true) {box : List (ℤ × ℤ)}
-    (hbox : box.length = L.rows.length) (hlo : ∀ k < L.rows.length, 0 ≤ (box.getD k (0, 0)).1)
-    {orders : List ℕ} {certs : List CaseCert} {m : ℤ} (h : checkBox L box orders certs = some m)
-    {x : Fin L.cols.length → ℝ} {τ : ℕ → ℝ} (hfeas : Feasible L x τ)
-    (hτ : ∀ k < L.rows.length,
-      ((box.getD k (0, 0)).1 : ℝ) ≤ τ k * TS ∧ τ k * TS ≤ (box.getD k (0, 0)).2) :
-    objective L x ≤ m := by
-  obtain ⟨hord, hcv⟩ := checkBox_spec h
-  have hx := hfeas.1
-  have hrow := hfeas.2.2.2.2.2
-  obtain ⟨cs, hcs, hlen, hrel⟩ := exists_caseVector
-    (fun k c => RelaxHolds L x k (box.getD k (0, 0)).1 (box.getD k (0, 0)).2 c) orders (by
-      intro k hk
-      rw [hord] at hk
-      obtain ⟨-, -, hr⟩ := hrow k hk
-      obtain ⟨ha, hb⟩ := hτ k hk
-      exact ⟨fun _ => relax_tangent L hwf x hx hk ha hb hr,
-        fun _ => relax_first L hwf x hx hk (hlo k hk) ha hb hr⟩)
-  rw [hord] at hlen hrel
-  rcases hcv cs hcs with hex | ⟨du, v, hv, hvm⟩
-  · exact absurd hex (not_excludable hwf hbox hlen hx hrel)
-  · exact (caseValue_sound hwf hbox hlen hv hfeas hrel).trans (by exact_mod_cast hvm)
-
-/-! ### The bisection tree -/
-
-theorem getD_set_of_lt {box : List (ℤ × ℤ)} {k : ℕ} (hk : k < box.length) (p : ℤ × ℤ) (i : ℕ) :
-    (box.set k p).getD i (0, 0) = if i = k then p else box.getD i (0, 0) := by
-  rw [List.getD_eq_getElem?_getD, List.getElem?_set, List.getD_eq_getElem?_getD]
-  by_cases hi : i = k
-  · subst hi
-    simp [hk]
-  · simp [Ne.symm hi, hi]
-
-/-- Induction over the tree: on a box of the right length with nonnegative lower ends that
-contains every `τ_k·TS`, the value of the tree bounds the objective. -/
-theorem verifyTree_sound {L : Leaf} (hwf : wellFormed L = true) {x : Fin L.cols.length → ℝ}
-    {τ : ℕ → ℝ} (hfeas : Feasible L x τ) (T : Tree) :
-    ∀ (box : List (ℤ × ℤ)) (m : ℤ), verifyTree L T box = some m →
-      box.length = L.rows.length → (∀ k < L.rows.length, 0 ≤ (box.getD k (0, 0)).1) →
-      (∀ k < L.rows.length,
-        ((box.getD k (0, 0)).1 : ℝ) ≤ τ k * TS ∧ τ k * TS ≤ (box.getD k (0, 0)).2) →
-      objective L x ≤ m := by
-  induction T with
-  | split k mid l r ihl ihr =>
-    intro box m h hlen hlo hτ
-    simp only [verifyTree] at h
-    split at h
-    · rename_i a b hk
-      split_ifs at h with hab
-      obtain ⟨m1, h1, h2⟩ := Option.bind_eq_some_iff.mp h
-      obtain ⟨m2, h3, rfl⟩ := Option.map_eq_some_iff.mp h2
-      obtain ⟨hkl, hkv⟩ := List.getElem?_eq_some_iff.mp hk
-      have hgk : box.getD k (0, 0) = (a, b) := by rw [List.getD_eq_getElem _ _ hkl, hkv]
-      have hkn : k < L.rows.length := hlen ▸ hkl
-      obtain ⟨hτa, hτb⟩ := hτ k hkn
-      rw [hgk] at hτa hτb
-      have ha0 : 0 ≤ a := by
-        have := hlo k hkn
-        rwa [hgk] at this
-      by_cases hmid : τ k * TS ≤ (mid : ℝ)
-      · have := ihl _ _ h1 (by rw [List.length_set, hlen])
-          (fun i hi => by
-            rw [getD_set_of_lt hkl]
-            split_ifs with hik
-            · exact ha0
-            · exact hlo i hi)
-          (fun i hi => by
-            rw [getD_set_of_lt hkl]
-            split_ifs with hik
-            · subst hik; exact ⟨hτa, hmid⟩
-            · exact hτ i hi)
-        exact this.trans (by exact_mod_cast le_max_left _ _)
-      · have hmid' : (mid : ℝ) ≤ τ k * TS := (not_le.mp hmid).le
-        have := ihr _ _ h3 (by rw [List.length_set, hlen])
-          (fun i hi => by
-            rw [getD_set_of_lt hkl]
-            split_ifs with hik
-            · exact ha0.trans hab.1.le
-            · exact hlo i hi)
-          (fun i hi => by
-            rw [getD_set_of_lt hkl]
-            split_ifs with hik
-            · subst hik; exact ⟨hmid', hτb⟩
-            · exact hτ i hi)
-        exact this.trans (by exact_mod_cast le_max_right _ _)
-    · simp at h
-  | node orders certs =>
-    intro box m h hlen hlo hτ
-    simp only [verifyTree] at h
-    obtain ⟨v, hv, h'⟩ := Option.bind_eq_some_iff.mp h
-    split_ifs at h' with hvS
-    cases h'
-    exact checkBox_sound hwf hlen hlo hv hfeas hτ
-
-/-- Every node value is `< S`, and so is their maximum. -/
-theorem verifyTree_lt {L : Leaf} (T : Tree) :
-    ∀ (box : List (ℤ × ℤ)) (m : ℤ), verifyTree L T box = some m → m < S := by
-  induction T with
-  | split k mid l r ihl ihr =>
-    intro box m h
-    simp only [verifyTree] at h
-    split at h
-    · split_ifs at h with hab
-      obtain ⟨m1, h1, h2⟩ := Option.bind_eq_some_iff.mp h
-      obtain ⟨m2, h3, rfl⟩ := Option.map_eq_some_iff.mp h2
-      exact max_lt (ihl _ _ h1) (ihr _ _ h3)
-    · simp at h
-  | node orders certs =>
-    intro box m h
-    simp only [verifyTree] at h
-    obtain ⟨v, hv, h'⟩ := Option.bind_eq_some_iff.mp h
-    split_ifs at h' with hvS
-    cases h'
-    exact hvS
-
-/-! ### The root box -/
-
-theorem isqrtUp_sq (n : ℕ) : n ≤ isqrtUp n * isqrtUp n := by
-  unfold isqrtUp
-  split_ifs with h
-  · exact h.ge
-  · exact (Nat.lt_succ_sqrt n).le
-
-/-- The root end contains every admissible threshold: `(τ·TS)² ≤ d TS²/S < ⌊d TS²/S⌋ + 1 ≤
-rootEnd²`. -/
-theorem le_rootEnd {d : ℤ} {t : ℝ} (ht : 0 ≤ t) (htd : t ^ 2 ≤ (d : ℝ) / S) :
-    t * TS ≤ rootEnd d := by
-  have hS : (0 : ℤ) < S := by norm_num [S]
-  have h1 : d * TS * TS < (d * TS * TS / S + 1) * S := Int.lt_ediv_add_one_mul_self _ hS
-  have h2 : d * TS * TS / S ≤ ((d * TS * TS / S).toNat : ℤ) := Int.self_le_toNat _
-  have h3 := isqrtUp_sq ((d * TS * TS / S).toNat + 1)
-  unfold rootEnd
-  generalize d * TS * TS / S = q at h1 h2 h3 ⊢
-  generalize isqrtUp (q.toNat + 1) = r at h3 ⊢
-  have hSr : (0 : ℝ) < S := by exact_mod_cast hS
-  have h1r : (d : ℝ) * TS * TS < ((q : ℝ) + 1) * S := by exact_mod_cast h1
-  have h2r : (q : ℝ) ≤ (q.toNat : ℝ) := by exact_mod_cast h2
-  have h3r : ((q.toNat : ℝ) + 1) ≤ (r : ℝ) * r := by exact_mod_cast h3
-  have h4 : t ^ 2 * S ≤ d := by rwa [le_div_iff₀ hSr] at htd
-  have h5 : (t * TS) ^ 2 * S < ((q : ℝ) + 1) * S := by
-    have := mul_le_mul_of_nonneg_right h4 (sq_nonneg (TS : ℝ))
-    calc (t * TS) ^ 2 * S = t ^ 2 * S * (TS : ℝ) ^ 2 := by ring
-      _ ≤ d * (TS : ℝ) ^ 2 := this
-      _ = d * TS * TS := by ring
-      _ < ((q : ℝ) + 1) * S := h1r
-  have h6 : (t * TS) ^ 2 < (q : ℝ) + 1 := lt_of_mul_lt_mul_right h5 hSr.le
-  have hr0 : (0 : ℝ) ≤ r := Nat.cast_nonneg r
-  have hTS : (0 : ℝ) ≤ TS := by norm_num [TS]
-  have htT : 0 ≤ t * TS := mul_nonneg ht hTS
-  push_cast
-  nlinarith
-
-theorem rootBox_length (L : Leaf) : (rootBox L).length = L.rows.length := by
-  simp [rootBox]
-
-theorem rootBox_getD {L : Leaf} {k : ℕ} (hk : k < L.rows.length) :
-    (rootBox L).getD k (0, 0) = (0, rootEnd (L.rows.getD k ⟨1, []⟩).d) := by
-  unfold rootBox
-  rw [List.getD_eq_getElem _ _ (by simpa using hk), List.getElem_map,
-    List.getD_eq_getElem _ _ hk]
-
-end SoundAux
-
-/-- **Soundness of the checker.** If `checkLeaf L T = some val`, then every feasible point of the
-leaf LP (`Feasible`: real column values `x ≥ 0` and thresholds `τ`) has objective at most
-`val`. -/
-theorem checkLeaf_sound {L : Leaf} {T : Tree} {val : ℤ} (h : checkLeaf L T = some val)
+public theorem checkLeaf_sound {L : Leaf} {T : Tree} {val : ℤ} (h : checkLeaf L T = some val)
     (x : Fin L.cols.length → ℝ) (τ : ℕ → ℝ) (hfeas : Feasible L x τ) :
     objective L x ≤ val := by
-  unfold checkLeaf at h
-  split_ifs at h with hwf
-  refine SoundAux.verifyTree_sound hwf hfeas T _ _ h (SoundAux.rootBox_length L) ?_ ?_
-  · intro k hk
-    rw [SoundAux.rootBox_getD hk]
-  · intro k hk
-    rw [SoundAux.rootBox_getD hk]
-    obtain ⟨h0, hd, -⟩ := hfeas.2.2.2.2.2 k hk
-    refine ⟨?_, SoundAux.le_rootEnd h0 hd⟩
-    push_cast
-    exact mul_nonneg h0 (by norm_num [TS])
+  unfold checkLeaf at h; split_ifs at h with hwf
+  simp only [wellFormed, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at hwf
+  have hrb {k} (hk : k < L.rows.length) : bAt (rootBox L) k = (0, rootEnd (rAt L k).d) := by
+    rw [bAt, rootBox, List.getD_eq_getElem _ _ (by simpa using hk), List.getElem_map, rAt, List.getD_eq_getElem _ _ hk]
+  suffices ∀ box m, verifyTree L T box = some m → box.length = L.rows.length →
+      (∀ k < L.rows.length, 0 ≤ (bAt box k).1) →
+      (∀ k < L.rows.length, ((bAt box k).1 : ℝ) ≤ τ k * TS ∧ τ k * TS ≤ (bAt box k).2) →
+      objective L x ≤ m by
+    refine this _ _ h (by simp [rootBox]) (fun k hk => by rw [hrb hk]) fun k hk => ?_
+    rw [hrb hk]; obtain ⟨h0, htd, -⟩ := hfeas.2.2.2.2.2 k hk
+    refine ⟨by push_cast; exact mul_nonneg h0 (by norm_num [TS]), ?_⟩
+    set d := (rAt L k).d; set r := isqrtUp ((d * TS * TS / S).toNat + 1)
+    have hS : (0 : ℤ) < S := by norm_num [S]
+    have h3 : ((d * TS * TS / S).toNat : ℤ) + 1 ≤ r * r := by
+      exact_mod_cast (by unfold r isqrtUp; split_ifs with h; exacts [h.ge, (Nat.lt_succ_sqrt _).le] : _ ≤ r * r)
+    have hint : (d : ℝ) * TS * TS < (r : ℝ) * r * S := by
+      exact_mod_cast (by nlinarith [Int.lt_ediv_add_one_mul_self (d * TS * TS) hS, Int.self_le_toNat (d * TS * TS / S)] : d * TS * TS < (r : ℤ) * r * S)
+    have := (le_div_iff₀ hS_pos).1 htd
+    change τ k * TS ≤ r; norm_num [S, TS] at hint this ⊢
+    nlinarith [Nat.cast_nonneg (α := ℝ) r]
+  clear h val
+  induction T with
+  | split k mid l r ihl ihr =>
+    intro box m h hlen hlo hτ; simp only [verifyTree] at h
+    split at h
+    · rename_i a b hk; split_ifs at h with hab
+      obtain ⟨m1, h1, h2⟩ := Option.bind_eq_some_iff.1 h
+      obtain ⟨m2, h3, rfl⟩ := Option.map_eq_some_iff.1 h2
+      have hkl : k < box.length := (List.getElem?_eq_some_iff.1 hk).1
+      have hgk : bAt box k = (a, b) := by simp [bAt, List.getD_eq_getElem?_getD, hk]
+      have hkn := hlen ▸ hkl
+      obtain ⟨hτa, hτb⟩ := hτ k hkn; rw [hgk] at hτa hτb
+      have ha0 : 0 ≤ a := by simpa only [hgk] using hlo k hkn
+      have hset (p i) : bAt (box.set k p) i = if i = k then p else bAt box i := by
+        by_cases hi : i = k <;> simp [bAt, List.getD_eq_getElem?_getD, hi, Ne.symm, hkl]
+      by_cases hmid : τ k * TS ≤ mid
+      · exact (ihl _ _ h1 (by simp [hlen])
+          (fun i hi => by rw [hset]; split_ifs; exacts [ha0, hlo i hi])
+          (fun i hi => by rw [hset]; split_ifs with hik; exacts [hik ▸ ⟨hτa, hmid⟩, hτ i hi])).trans
+          (Int.cast_le.2 (le_max_left m1 m2))
+      · exact (ihr _ _ h3 (by simp [hlen])
+          (fun i hi => by rw [hset]; split_ifs; exacts [ha0.trans hab.1.le, hlo i hi])
+          (fun i hi => by rw [hset]; split_ifs with hik; exacts [hik ▸ ⟨(not_le.1 hmid).le, hτb⟩, hτ i hi])).trans
+          (Int.cast_le.2 (le_max_right m1 m2))
+    · simp at h
+  | node orders certs =>
+    intro box m h hbox hlo hτ; simp only [verifyTree] at h
+    obtain ⟨v, h, h'⟩ := Option.bind_eq_some_iff.1 h; split_ifs at h'; cases h'
+    unfold checkBox at h; dsimp only at h; split_ifs at h with hc
+    obtain ⟨hord, hlen, -⟩ := hc
+    let step (acc : Option ℤ) (cc : List ℕ × CaseCert) : Option ℤ := acc.bind fun m => match cc.2 with
+      | .excluded => if excludable L box cc.1 then some m else none
+      | .duals du => (caseValue L box cc.1 du).map (max m)
+    have hnone (l) : List.foldl step none l = none := by induction l <;> simp [step, *]
+    have hfold (l) (m0) : List.foldl step (some m0) l = some m →
+        m0 ≤ m ∧ ∀ cc ∈ l, excludable L box cc.1 = true ∨ ∃ du v, caseValue L box cc.1 du = some v ∧ v ≤ m := by
+      induction l generalizing m0 with
+      | nil => intro h; cases h; exact ⟨le_rfl, fun _ ha => by simp at ha⟩
+      | cons cc l ih =>
+        intro h; rw [List.foldl_cons] at h; rcases cc with ⟨cv, cert⟩
+        cases cert <;> dsimp only [step, Option.bind_some] at h
+        · split_ifs at h with hex
+          · exact (ih m0 h).imp_right fun hl b hb => (List.mem_cons.1 hb).elim (· ▸ Or.inl hex) (hl b)
+          · rw [hnone] at h; cases h
+        · rename_i du; cases hv : caseValue L box cv du with
+          | none => rw [hv, Option.map_none, hnone] at h; cases h
+          | some v =>
+            rw [hv, Option.map_some] at h; obtain ⟨hle, hl⟩ := ih (max m0 v) h
+            exact ⟨(le_max_left _ _).trans hle, fun b hb => (List.mem_cons.1 hb).elim
+              (· ▸ Or.inr ⟨du, v, hv, (le_max_right _ _).trans hle⟩) (hl b)⟩
+    have wf_colD (j : Fin L.cols.length) (k) : 0 < cD L j k := by
+      rw [cD, List.getD_eq_getElem?_getD]
+      cases h : (L.cols.get j).D[k]? with
+      | none => simp
+      | some y => simpa using (hwf.1 _ (List.get_mem L.cols j)).2 y (List.mem_of_getElem? h)
+    let RH (k : ℕ) (a b : ℤ) (c : ℕ) := ∑ j, (colCost (cV L j k) (cD L j k) a b c : ℝ) * x j ≤ rowBudget (rAt L k) a b c
+    obtain ⟨cs, hcs, hcslen, hrel⟩ := exists_caseVector (fun k c => RH k (bAt box k).1 (bAt box k).2 c) orders fun k hk => by
+        rw [hord] at hk; obtain ⟨-, -, hrow⟩ := hfeas.2.2.2.2.2 k hk; obtain ⟨hτa, hτb⟩ := hτ k hk
+        have ⟨hd, hfam⟩ : 0 < (rAt L k).d ∧ ∀ t ∈ (rAt L k).fam, 0 ≤ t.1 ∧ 0 < t.2.2 := by
+          rw [rAt, List.getD_eq_getElem?_getD]
+          cases h : L.rows[k]? with | none => simp | some r => simpa using hwf.2 r (List.mem_of_getElem? h)
+        set a := (bAt box k).1; set b := (bAt box k).2
+        refine ⟨fun _ => ?_, fun _ => ?_⟩
+        · set m := (↑a + ↑b) / (2 * (TS : ℝ)); set h := (↑b - ↑a) / (2 * (TS : ℝ))
+          let tf (t : ℤ × ℤ × ℤ) (s : ℝ) := (t.1 : ℝ) * tgt (↑t.2.1 / S) m s / (↑t.2.2 / S)
+          let colT (s : ℝ) := ∑ j, x j * tgt (↑(cV L j k) / S) m s / (↑(cD L j k) / S)
+          let famT (s : ℝ) := ((rAt L k).fam.map (tf · s)).sum
+          let quadT (s : ℝ) := (m ^ 2 + 2 * m * s) / (↑(rAt L k).d / S)
+          let tline (s : ℝ) := colT s + famT s + quadT s
+          have hG : tline (τ k - m) ≤ 1 := by
+            rw [rowLHS] at hrow; dsimp [tline, colT, famT, quadT]
+            linarith [sum_le_sum (s := univ) fun (j : Fin L.cols.length) _ =>
+                div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left (tangent_ineq (↑(cV L j k) / S) m (τ k)) (hfeas.1 j))
+                  (div_nonneg (Int.cast_pos.2 (wf_colD j k)).le hS_pos.le),
+              List.sum_le_sum (l := (rAt L k).fam) (f := (tf · (τ k - m))) fun t ht =>
+                div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left (tangent_ineq (↑t.2.1 / S) m (τ k)) (Int.cast_nonneg (hfam t ht).1))
+                  (div_nonneg (Int.cast_pos.2 (hfam t ht).2).le hS_pos.le),
+              div_le_div_of_nonneg_right (show m ^ 2 + 2 * m * (τ k - m) ≤ τ k ^ 2 by nlinarith [sq_nonneg (τ k - m)])
+                (div_nonneg (Int.cast_pos.2 hd).le hS_pos.le)]
+          have haff (s) : tline s = tline 0 + s * (tline 1 - tline 0) := by
+            have hcol : colT s = colT 0 + s * (colT 1 - colT 0) := by
+              dsimp [colT]; rw [← sum_sub_distrib, mul_sum, ← sum_add_distrib]
+              exact sum_congr rfl fun j _ => by simp only [tgt]; ring
+            have hfam' (l : List (ℤ × ℤ × ℤ)) : (l.map (tf · s)).sum =
+                (l.map (tf · 0)).sum + s * ((l.map (tf · 1)).sum - (l.map (tf · 0)).sum) := by
+              induction l with | nil => simp | cons t l ih => simp only [List.map_cons, List.sum_cons]; rw [ih]; simp only [tf, tgt]; ring
+            dsimp [tline, famT, quadT]; linear_combination hcol + hfam' (rAt L k).fam
+          have hcase (c : ℕ) (hc : c = 0 ∨ c = 1) (htle : tline ((2 * ↑c - 1) * h) ≤ 1) : RH k a b c := by
+            set s := (2 * (c : ℝ) - 1) * h
+            refine le_trans (b := S * colT s) ?_ ((mul_le_mul_of_nonneg_left (c := 1 - famT s - quadT s) (by dsimp [tline] at htle; linarith) hS_pos.le).trans ?_)
+            · rw [mul_sum]; refine sum_le_sum fun j _ => ?_
+              set v := cV L j k; set D := cD L j k; set x₀ := v - (a + b) * HS
+              rw [colCost, ite_eq_right (by omega)]
+              refine (mul_le_mul_of_nonneg_right ((cast_ediv_le _ D (wf_colD j k)).trans (c := S * tgt (↑v / S) m s * S / D) (by
+                rw [Int.cast_mul]; refine div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right ?_ hS_pos.le) (Int.cast_pos.2 (wf_colD j k)).le
+                unfold tangentCost; dsimp only
+                have hxr : (x₀ : ℝ) = S * (↑v / S - m) := by dsimp [x₀, m]; norm_num [S, TS, HS]; ring
+                by_cases hle : x₀ ≤ 0
+                · rw [ite_eq_left hle, tgt, max_eq_left (by nlinarith [hS_pos, (Int.cast_nonpos (R := ℝ)).2 hle])]; simp
+                · rw [ite_eq_right hle, tgt, max_eq_right (by nlinarith [hS_pos, (Int.cast_pos (R := ℝ)).2 (not_le.1 hle)])]
+                  refine (cast_ediv_le _ _ (by norm_num [S])).trans (le_of_eq ?_)
+                  rcases hc with rfl | rfl <;> (dsimp [x₀, s, m, h]; norm_num [S, TS, HS]; ring)))
+                (hfeas.1 j)).trans_eq (by rw [div_div_eq_mul_div]; ring)
+            · rw [rowBudget, ite_eq_right (by omega)]; dsimp only
+              refine le_trans (le_of_eq ?_) ((Rat.cast_le.2 (Int.le_ceil _)).trans_eq (Rat.cast_intCast _))
+              push_cast; rw [List.map_map, mul_comm (S : ℝ), sub_right_comm]
+              dsimp [famT, quadT, s, m, h]; congr 1; congr 1
+              · congr 1; rcases hc with rfl | rfl <;> (push_cast; norm_num; ring)
+              · congr 1; refine List.map_congr_left fun t _ => ?_; dsimp only [Function.comp_def, tf]
+                push_cast; congr 2; unfold tangentExact tgt; dsimp only
+                rcases hc with rfl | rfl
+                · rw [ite_eq_left rfl]; push_cast; rw [max_comm]; ring
+                · rw [ite_eq_right one_ne_zero]; split_ifs with hpos
+                  · push_cast; rw [max_comm]; ring
+                  · rw [max_eq_left (by exact_mod_cast (le_max_left _ _).trans (not_lt.1 hpos) :
+                      (t.2.1 : ℝ) / S - (↑a + ↑b) / (2 * (TS : ℝ)) ≤ 0)]; simp
+          have h1 : -h ≤ τ k - m ∧ τ k - m ≤ h := by dsimp [m, h]; norm_num [TS] at hτa hτb ⊢; constructor <;> linarith
+          rw [haff (τ k - m)] at hG
+          rcases le_total 0 (tline 1 - tline 0) with hQ | hQ
+          · exact Or.inl (hcase 0 (Or.inl rfl) (by rw [haff]; norm_num; nlinarith))
+          · exact Or.inr (hcase 1 (Or.inr rfl) (by rw [haff]; norm_num; nlinarith))
+        · have hsh : (S : ℝ) * τ k ≤ ↑(b * (S / TS)) := by push_cast; norm_num [S, TS] at hτb ⊢; linarith
+          dsimp only [RH]; simp only [colCost, rowBudget, ite_true, Int.cast_sub]
+          have hcols := sum_le_sum (s := univ) fun (j : Fin L.cols.length) _ => by
+            have h := mul_le_mul_of_nonneg_right (first_le 1 (cV L j k) (cD L j k) _ zero_le_one (wf_colD j k) hsh) (hfeas.1 j)
+            rw [Int.cast_one, one_mul, one_mul, mul_assoc, div_mul_eq_mul_div] at h
+            conv_rhs at h => rw [mul_comm _ (x j)]
+            exact h
+          rw [← mul_sum] at hcols
+          have hfamb := List.sum_le_sum (l := (rAt L k).fam) (f := Int.cast ∘ fun t => t.1 * (max (t.2.1 - b * (S / TS)) 0) ^ 2 / t.2.2)
+            fun t ht => first_le t.1 t.2.1 t.2.2 _ (hfam t ht).1 (hfam t ht).2 hsh
+          rw [← List.map_map, ← Int.cast_list_sum, List.sum_map_mul_left] at hfamb
+          have : (((S * S * a * a) / (TS * TS * (rAt L k).d) : ℤ) : ℝ) ≤ S * (τ k ^ 2 / (↑(rAt L k).d / S)) := by
+            refine (cast_ediv_le _ _ (mul_pos (by norm_num [TS]) hd)).trans ?_
+            push_cast; rw [div_mul_eq_div_div, div_div_eq_mul_div, mul_div_assoc', div_le_div_iff_of_pos_right (Int.cast_pos.2 hd)]
+            norm_num [S, TS] at hτa ⊢; nlinarith [mul_self_le_mul_self (Int.cast_nonneg (hlo k hk)) hτa]
+          have key := mul_le_mul_of_nonneg_left hrow hS_pos.le
+          rw [rowLHS, mul_add, mul_sub, mul_one] at key; linarith
+    rw [hord] at hcslen hrel
+    obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.1 hcs
+    have hcv := (hfold _ _ h).2 _ (List.getElem_mem (by simp [hlen, hi] : i < ((caseVectors orders).zip certs).length))
+    rw [List.getElem_zip] at hcv
+    set cv := (caseVectors orders)[i]
+    have hbg {k} (hk : k < L.rows.length) : (budgets L box cv).getD k 0 = rowBudget (rAt L k) (bAt box k).1 (bAt box k).2 (cv.getD k 0) := by
+      rw [budgets, zipWith3_eq, List.getD_eq_getElem _ _ (by simp; omega), List.getElem_zipWith, List.getElem_zip]
+      simp [rAt, bAt, hk, hbox ▸ hk, hcslen ▸ hk]
+    have hcg {col : Col} (hcol : col ∈ L.cols) {k} (hk : k < L.rows.length) :
+        (colCosts col box cv).getD k 0 = colCost (col.v.getD k 0) (col.D.getD k 1) (bAt box k).1 (bAt box k).2 (cv.getD k 0) := by
+      obtain ⟨hv, hD⟩ := (hwf.1 _ hcol).1
+      rw [colCosts, zipWith3_eq, List.getD_eq_getElem _ _ (by simp; omega), List.getElem_zipWith, List.getElem_zip, List.getElem_zip]
+      simp [bAt, hbox ▸ hk, hv ▸ hk, hD ▸ hk, hcslen ▸ hk]
+    rcases hcv with hex | ⟨du, v, hv, hvm⟩
+    · exfalso
+      obtain ⟨k, hk, hk'⟩ := List.any_eq_true.1 hex; rw [List.mem_range] at hk
+      rw [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at hk'
+      obtain ⟨hneg, hcost⟩ := hk'; rw [hbg hk] at hneg
+      exact not_lt.2 ((sum_nonneg (s := univ) fun (j : Fin L.cols.length) _ => by
+        have h1 := hcost _ (List.get_mem L.cols j); rw [decide_eq_true_eq, hcg (List.get_mem L.cols j) hk] at h1
+        exact mul_nonneg (Int.cast_nonneg h1) (hfeas.1 j)).trans (hrel k hk)) (by exact_mod_cast hneg)
+    · refine le_trans ?_ (Int.cast_le.2 hvm)
+      obtain ⟨hx, hW, hC, hNH, hE, -⟩ := hfeas
+      unfold caseValue at hv; split_ifs at hv with hcond
+      obtain ⟨hZ, hcols⟩ := hcond; obtain rfl := Option.some.inj hv
+      have h1 := sum_le_sum (s := univ) fun (j : Fin L.cols.length) _ => by
+        have hmem := List.get_mem L.cols j; obtain ⟨hv', hD'⟩ := (hwf.1 _ hmem).1
+        have hc1 := List.all_eq_true.mp hcols _ hmem
+        rw [decide_eq_true_eq, sum_zipWith_cast _ _ (by simp [colCosts, zipWith3_eq, hZ, hbox, hcslen]; exact ⟨hv'.ge, hD'.ge⟩), hZ,
+          sum_congr rfl fun k hk => by rw [hcg hmem (mem_range.1 hk)]] at hc1
+        exact mul_le_mul_of_nonneg_right (by have := (Int.cast_le (R := ℝ)).2 hc1; push_cast at this; exact this) (hx j)
+      rw [sum_zipWith_cast _ _ (by simp [budgets, zipWith3_eq, hZ, hbox, hcslen]), hZ,
+        sum_congr rfl fun k hk => by rw [hbg (mem_range.1 hk)]]
+      have h2 := sum_le_sum fun k (hk : k ∈ range L.rows.length) => mul_le_mul_of_nonneg_left (hrel k (mem_range.1 hk)) (Nat.cast_nonneg (du.Z.getD k 0))
+      simp only [add_mul, sum_add_distrib, sum_mul, mul_assoc, ← mul_sum] at h1
+      rw [objective]; simp only [cV, cD, List.get_eq_getElem] at hW hC hNH hE h1 h2 ⊢
+      rw [sum_comm, hE] at h1; simp_rw [← mul_sum] at h1
+      have hDS : (0 : ℤ) < DS := by norm_num [DS]
+      have hcd (n : ℤ) : (n : ℝ) ≤ DS * ceilDiv n DS := by
+        exact_mod_cast (by unfold ceilDiv; linarith [Int.ediv_mul_le (-n) hDS.ne'] : n ≤ DS * ceilDiv n DS)
+      push_cast; rw [add_comm (↑L.first + ↑L.final : ℝ), add_assoc]
+      refine add_le_add_left (le_of_mul_le_mul_left (a := (DS : ℝ)) (le_trans ?_ (hcd _)) (Int.cast_pos.2 hDS)) _
+      push_cast
+      linarith [mul_le_mul_of_nonneg_left hW (Nat.cast_nonneg du.Y),
+        mul_le_mul_of_nonneg_left hC (Nat.cast_nonneg du.V), mul_le_mul_of_nonneg_left hNH (Nat.cast_nonneg du.U)]
 
-/-- The value of an accepted certificate is below `S`, since every tree node's value is checked
-to be `< S`. -/
-theorem checkLeaf_lt {L : Leaf} {T : Tree} {val : ℤ} (h : checkLeaf L T = some val) :
+public theorem checkLeaf_lt {L : Leaf} {T : Tree} {val : ℤ} (h : checkLeaf L T = some val) :
     val < S := by
-  unfold checkLeaf at h
-  split_ifs at h with hwf
-  exact SoundAux.verifyTree_lt T _ _ h
+  unfold checkLeaf at h; split_ifs at h
+  revert val; generalize rootBox L = box
+  induction T generalizing box with
+  | split k mid l r ihl ihr =>
+    intro m h; simp only [verifyTree] at h; split at h
+    · split_ifs at h; obtain ⟨m1, h1, h2⟩ := Option.bind_eq_some_iff.1 h
+      obtain ⟨m2, h3, rfl⟩ := Option.map_eq_some_iff.1 h2; exact max_lt (ihl _ h1) (ihr _ h3)
+    · simp at h
+  | node orders certs =>
+    intro m h; simp only [verifyTree] at h
+    obtain ⟨_, _, h'⟩ := Option.bind_eq_some_iff.1 h; split_ifs at h' with hvS; cases h'; exact hvS
 
-/-- A certified leaf: every feasible point has objective `< 1` (in units of `S`). -/
-theorem certified {L : Leaf} {T : Tree} {val : ℤ} (h : checkLeaf L T = some val)
+public theorem certified {L : Leaf} {T : Tree} {val : ℤ} (h : checkLeaf L T = some val)
     (x : Fin L.cols.length → ℝ) (τ : ℕ → ℝ) (hfeas : Feasible L x τ) :
     objective L x < S :=
   lt_of_le_of_lt (checkLeaf_sound h x τ hfeas) (by exact_mod_cast checkLeaf_lt h)
