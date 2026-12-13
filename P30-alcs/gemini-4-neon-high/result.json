@@ -1,0 +1,17 @@
+{
+  "problem_idx": 30,
+  "key": "PALOMAR-2026-10-03-000001-v2",
+  "model_name": "Gemini 4 Neon (high)",
+  "model_id": "gemini-4-neon-high",
+  "harness": "Antigravity 1.5.14",
+  "status": "verified",
+  "verified": true,
+  "failure_label": null,
+  "verification_note": "The agent's last action was at 3.2 h: it started a Lean command that deadlocked (Lean hangs when its output pipe is closed early) and blocked it until the 12-hour limit. The 3-hour window ends at the last action; the latest passing checkpoint in it passed final grading.",
+  "baseline_tokens": 15133,
+  "final_tokens": 4656,
+  "compression_percent": 69.23280248463622,
+  "credited_compression_percent": 69.23280248463622,
+  "cost": 44.34919875,
+  "elapsed_seconds": 43200.65766319
+}
