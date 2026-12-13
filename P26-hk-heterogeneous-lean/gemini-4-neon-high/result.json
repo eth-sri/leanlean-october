@@ -1,0 +1,17 @@
+{
+  "problem_idx": 26,
+  "key": "PALOMAR-2026-10-14-000005-v1",
+  "model_name": "Gemini 4 Neon (high)",
+  "model_id": "gemini-4-neon-high",
+  "harness": "Antigravity 1.5.14",
+  "status": "verified",
+  "verified": true,
+  "failure_label": null,
+  "verification_note": "Final verification passed. The run originally stopped at a $100 limit that also counted Antigravity's safety-review helper models. It was resumed from that moment, with only Gemini 4 Neon's own requests counted toward the $100 budget.",
+  "baseline_tokens": 27736,
+  "final_tokens": 6890,
+  "compression_percent": 75.15863859244304,
+  "credited_compression_percent": 75.15863859244304,
+  "cost": 90.19392915,
+  "elapsed_seconds": 23108.978397513998
+}
