@@ -1,13 +1,3 @@
-module
+import NormalizerDelta.Part3
 
-public import NormalizerDelta.StatementsExtra
-import NormalizerDelta.MDelta
-import NormalizerLean.Defs
-import NormalizerLean.Embed
-import NormalizerLean.LocalRels
-
-@[expose] public section
-
-/-! # The formal solution of `Challenge/Part3.lean`
-
-The statements files above prove its theorems. -/
+/-! The Part 3 theorems are proved directly in the library, beside their supporting lemmas. -/
