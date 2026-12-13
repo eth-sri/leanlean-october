@@ -1,17 +1,13 @@
 module
 
-public import GoldbachLean.Wu2008.Err
-public import GoldbachLean.Li2024.Lemma31
-import GoldbachLean.Wu2008.Real
-import GoldbachLean.Wu2008.Sieve
-import GoldbachLean.Wu2008.Sum
+public import GoldbachLean.Wu2008
 
 /-!
-# Proof of the Wu 2008 Lemma 2.2 entry
+# Wu 2008, Lemma 2.2, and Li 2024, Lemma 3.1
 
-The proofs live in `GoldbachLean/Wu2008/`: `Real.lean` proves the pointwise inequality in the real
-exponent model, `Int.lean` transfers it to integers through `p ↦ log p / log N`, `Sum.lean` sums it
-over `A` against Wu's sieve sums, and `Err.lean` bounds the non-squarefree error. AI wrote the Lean
-code, Claude, Anthropic; it was checked by the Lean kernel and reviewed against the paper by
-separate AI subagents and by the submitter.
+`GoldbachLean.Wu2008` contains the definitions, a direct counting proof of the repaired
+inequality, and its specialization to Wu's sequence and Li's parameters.
+
+Based on the AI-written Lean formalization in `sthubbar/goldbach-lean` at
+`4501f42c25c951fc2e461801ec661fdb3969a022`.
 -/
