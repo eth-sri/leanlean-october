@@ -146,7 +146,7 @@ theorem mainBracketClaim_of_separate_bounds {d : ℕ} (C : ModelConstants d)
   refine ⟨hl U n ((le_max_left _ _).trans hn), ?_⟩
   have hun := hu U n ((le_max_right _ _).trans hn)
   rw [paperUpperScale_eq C (hnL.trans ((le_max_left _ _).trans hn)), ← mul_assoc] at hun
-  exact hun
+  order
 
 /-- Finiteness needed before translating extended-valued risk to a real number. -/
 theorem minimaxRMS_finite {d : ℕ} (C : ModelConstants d) (n : ℕ) :
@@ -167,7 +167,7 @@ theorem hasNatRateBracket_of_mainBracketClaim {d : ℕ} (C : ModelConstants d)
   have hb := hbound C.originalDomain n hn
   rw [C.withDomain_original] at hb
   have hn2 := hn₀.trans hn
-  have hfin : minimaxRMS C n ≠ ∞ := ne_of_lt (minimaxRMS_finite C n)
+  have hfin := ne_of_lt (minimaxRMS_finite C n)
   have hlo := ENNReal.toReal_mono hfin hb.1
   have hhi := ENNReal.toReal_mono ENNReal.ofReal_ne_top hb.2
   rw [ENNReal.toReal_ofReal (mul_pos hc (paperRiskScale_pos C hn2)).le] at hlo
@@ -177,7 +177,7 @@ theorem hasNatRateBracket_of_mainBracketClaim {d : ℕ} (C : ModelConstants d)
   rw [ENNReal.toReal_ofReal hu, mul_assoc, ← paperUpperScale_eq C hn2] at hhi
   rw [paperRiskScale_eq_rateScale C hn2] at hlo
   rw [paperUpperScale_eq_rateScale C hn2] at hhi
-  exact ⟨hlo, hhi⟩
+  simp [*]
 
 /-- Conditional exponent limit; it does not establish the assumed main bracket. -/
 theorem paper_exponent_limit_of_mainBracketClaim {d : ℕ} (C : ModelConstants d)

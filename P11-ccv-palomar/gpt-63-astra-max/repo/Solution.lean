@@ -1,7 +1,6 @@
 module
 
 public import NearlyMinimax.PaperMain
-public import NearlyMinimax.PaperLowSmoothness
 public import NearlyMinimax.PaperParametric
 
 public section
@@ -32,14 +31,14 @@ theorem paper_main {d : ℕ} (C : ModelConstants d) :
           minimaxRMS (C.withDomain U) n ≤
             ENNReal.ofReal (A * paperRiskScale C n * (Real.log n) ^ paperLogGap C) := by
   change MainBracketClaim C
-  exact NearlyMinimax.paper_main C
+  exact NearlyMinimax.paper_main
 
 /-- Corollary 1.2: the root-mean-square minimax exponent equals `2(s+1)/(d+4)`. -/
 theorem exponent_limit {d : ℕ} (C : ModelConstants d)
     (hreg : highSmoothnessRegime C) :
     Tendsto (fun n : ℕ => -Real.log (minimaxRMS C n).toReal / Real.log (n : ℝ))
       atTop (𝓝 (rateExponent C.smoothness d)) := by
-  exact NearlyMinimax.paper_exponent_limit C hreg
+  exact paper_exponent_limit_of_mainBracketClaim C hreg (paper_main C)
 
 /-- Corollary 1.2: eventual polynomial brackets for every positive epsilon.
 The two constants precede epsilon; the eventual threshold can depend on it. -/
@@ -49,7 +48,8 @@ theorem polynomial_bounds {d : ℕ} (C : ModelConstants d)
       ∀ᶠ n : ℕ in atTop,
         c * (n : ℝ) ^ (-rateExponent C.smoothness d - epsilon) ≤ (minimaxRMS C n).toReal ∧
         (minimaxRMS C n).toReal ≤ A * (n : ℝ) ^ (-rateExponent C.smoothness d) := by
-  exact NearlyMinimax.paper_polynomial_bounds C hreg
+  exact polynomial_bounds_nat_of_rateBracket (paper_stretchConstant_pos C hreg)
+    (hasNatRateBracket_of_mainBracketClaim C hreg (paper_main C))
 
 /-- Theorem 1.3: for `0 < s ≤ 1`, the maximum of the parametric and
 nonparametric RMS scales brackets minimax RMS for every `n ≥ 1`. -/
@@ -58,7 +58,7 @@ theorem low_smoothness {d : ℕ} (C : ModelConstants d) :
       ENNReal.ofReal (A⁻¹ * lowSmoothnessScale C.smoothness d n) ≤ minimaxRMS C n ∧
       minimaxRMS C n ≤ ENNReal.ofReal (A * lowSmoothnessScale C.smoothness d n) := by
   change LowSmoothnessClaim C
-  exact NearlyMinimax.paper_low_smoothness C
+  exact NearlyMinimax.paper_low_smoothness
 
 /-- Theorem 1.4: for `s > 1` and `d ≤ 4s`, parametric RMS brackets hold
 for every `n ≥ 1`, including the boundary `d = 4s`. -/

@@ -89,7 +89,7 @@ theorem ModelConstants.order_eq {d : ℕ} (C : ModelConstants d) :
     apply (Nat.ceil_eq_iff (Nat.succ_ne_zero C.order)).mpr
     simpa only [Nat.succ_sub_one, Nat.cast_succ, Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one] using
       And.intro C.order_lt C.smoothness_le_order_add_one
-  rw [hc, Nat.add_sub_cancel]
+  omega
 
 theorem ModelConstants.alpha_pos {d : ℕ} (C : ModelConstants d) : 0 < C.alpha := by
   exact sub_pos.mpr C.order_lt
