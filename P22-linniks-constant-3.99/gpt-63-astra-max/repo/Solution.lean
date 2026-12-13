@@ -1,34 +1,20 @@
 module
-import GradedNear.Builder
-import GradedNear.BurgessReduction
-import GradedNear.Cert.Bins
-import GradedNear.Cert.Sound
-import GradedNear.Conj
-import GradedNear.Entry
-import GradedNear.Interval.Sound
-import GradedNear.Parabolic
-import GradedNear.Response
-import GradedNear.Row
-import GradedNear.Row.CheckSound
 import GradedNear.Statement
-import GradedNear.ZeroForm
-import IntervalCore
-import LeafNumCore
-
+import GradedNear.Cert
 
 /-!
-# The graded near lemma and the leaf-certificate checker (Palomar Solution)
+# The graded near lemma and the leaf-certificate checker
 
-The compared theorems (see `comparator.json`) are proved in the library:
-* `GradedNear.graded_near_lemma`: `GradedNear/Statement.lean`, assembled in `GradedNear/Main.lean`;
-* `GradedNear.response_lemma`: `GradedNear/Response.lean`;
-* `GradedNear.graded_near_threshold`: `GradedNear/ZeroForm.lean`;
-* `GradedNear.keptBound_single`, `GradedNear.keptBound_pair` and
-  `GradedNear.single_zero_threshold`: `GradedNear/Entry.lean`;
-* `GradedNear.Cert.near_row_of_bins`: `GradedNear/Cert/Bins.lean`;
-* `GradedNear.Cert.checkLeaf_sound`, `GradedNear.Cert.checkLeaf_lt` and
-  `GradedNear.Cert.certified`: `GradedNear/Cert/Sound.lean`, with the row relaxations in
-  `GradedNear/Cert/Relax.lean`.
+The results compared with `Challenge.lean` are in namespace `GradedNear`:
+
+* `Statement`: `graded_near_lemma`, `graded_near_threshold`, `single_zero_threshold`,
+  `builder_threshold` and `pairExcess_eq_zero`.
+* `BurgessReduction`: `burgessBound_of_primitive`.
+* `Response`: `response_lemma`, `zmult_conj`, `zeroTerm_conj`, `keptBound_single`, `keptBound_pair`, `keptBound_double`,
+  `keptBound_pair_neg` and `keptBound_pair_neg_real`.
+* `Cert`: `Cert.near_row_of_bins`, `Cert.checkLeaf_sound`,
+  `Cert.checkLeaf_lt` and `Cert.certified`.
+
+The analytic results use the four published estimates stated in `Defs` as hypotheses.
+These results and the LP checker do not by themselves prove the bound on Linnik's constant.
 -/
-
-@[expose] public section

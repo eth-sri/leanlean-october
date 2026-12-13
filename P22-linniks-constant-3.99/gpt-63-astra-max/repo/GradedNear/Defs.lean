@@ -5,9 +5,8 @@ public import Mathlib
 /-!
 # Definitions: the graded near lemma, its zero form, and the leaf-LP certificates
 
-All definitions that the compared theorems use are in this one module, so that the Palomar
-Challenge (`scripts/make_challenge.py`) is a verbatim copy that Lean elaborates identically
-(including the auxiliary proof constants it abstracts from definitions).
+The mathematical data and the checker used by the compared theorems. The section variables
+and notations here expand to the same definitions as in `Challenge.lean`.
 
 References:
 * [HB] D. R. Heath-Brown, *Zero-free regions for Dirichlet L-functions, and the least prime
@@ -50,17 +49,31 @@ noncomputable section
 
 namespace GradedNear
 
+-- Real powers, complex coordinates and normalized distances of zeros.
+scoped notation:80 q:81 " ^ᵣ " t:80 => (q : ℝ) ^ (t : ℝ)
+scoped notation:65 x:65 " +ᵢ " y:66 => (x : ℝ) + (y : ℝ) * I
+scoped notation:max "λZ " q:arg z:arg => (1 - Complex.re z) * Real.log q
+scoped notation:max "distZ " γ:arg z:arg => ‖1 + γ * I - z‖
+
+-- Quantify over sufficiently large moduli. The notation expands to ordinary
+-- quantifiers, including the instance binder required by `LFunction`.
+set_option quotPrecheck false in
+scoped notation "LargeQ " q ", " P => ∃ q₀, ∀ (q : ℕ) [NeZero q], q₀ ≤ q → P
+
 open Classical in
 /-- The set of indices `k ≠ j` of the same character as `j` (used for pair excesses). -/
-def sameCharOthers {ι : Type*} [Fintype ι] {α : Type*} (χ : ι → α) (j : ι) : Finset ι :=
+def sameCharOthers {ι : Type*} [Fintype ι] {α : Type*} (χ : ι → α) (j : ι) :=
   Finset.univ.filter (fun k => k ≠ j ∧ χ k = χ j)
 
 /-! ## Test functions -/
 
+section
+variable (f : ℝ → ℝ)
+
 /-- [HB, Condition 1, p. 280] = [X, Bedingung 1, p. 17]. The function `f` is continuous on
 `[0, ∞)`, vanishes on `[x₀, ∞)`, and is twice continuously differentiable on `(0, x₀)` with
 `|f''| ≤ B` there. -/
-structure Condition1 (f : ℝ → ℝ) (x₀ B : ℝ) : Prop where
+structure Condition1 (x₀ B : ℝ) : Prop where
   pos : 0 < x₀
   cont : ContinuousOn f (Set.Ici 0)
   vanish : ∀ t, x₀ ≤ t → f t = 0
@@ -68,21 +81,31 @@ structure Condition1 (f : ℝ → ℝ) (x₀ B : ℝ) : Prop where
   bound : ∀ t ∈ Set.Ioo 0 x₀, |deriv (deriv f) t| ≤ B
 
 /-- The Laplace transform `F(z) = ∫₀^∞ f(t) e^{-zt} dt`. -/
-def laplace (f : ℝ → ℝ) (z : ℂ) : ℂ :=
-  ∫ t in Set.Ioi (0 : ℝ), (f t : ℂ) * cexp (-(z * t))
+def laplace (z : ℂ) :=
+  ∫ t in Set.Ioi 0, f t * cexp (-(z * t))
 
 /-- [HB, Condition 2, p. 286] = [X, Bedingung 2, p. 18]: `f ≥ 0` on `[0, ∞)` and
 `Re F(z) ≥ 0` whenever `Re z ≥ 0`. -/
-structure Condition2 (f : ℝ → ℝ) : Prop where
+structure Condition2 : Prop where
   nonneg : ∀ t, 0 ≤ t → 0 ≤ f t
-  re_nonneg : ∀ z : ℂ, 0 ≤ z.re → 0 ≤ (laplace f z).re
+  re_nonneg : ∀ z, 0 ≤ Complex.re z → 0 ≤ (laplace f z).re
+
+end
+
+/-- A finite family of entries `(χ_j, γ_j, δ_j)`: characters mod `q`, heights, and anchor
+offsets; the response anchor of entry `j` is `s_j = s - δ_j`. -/
+structure Entries (q : ℕ) (ι : Type*) where
+  χ : ι → DirichletCharacter ℂ q
+  (γ δ : ι → ℝ)
 
 /-! ## Prime sums and zero sums -/
 
+variable {q : ℕ} {ι : Type*} [NeZero q] (χ : DirichletCharacter ℂ q) (f : ℝ → ℝ) (s : ℂ)
+
 /-- The smoothed prime sum `Σ_{n ≥ 1} Λ(n) χ(n) n^{-s} f(log n / log q)` of [X, Lemmas 3.1–3.2]
 (Heath-Brown's `K(s, χ)` is its real part). -/
-def primeSum {q : ℕ} (χ : DirichletCharacter ℂ q) (f : ℝ → ℝ) (s : ℂ) : ℂ :=
-  ∑' n : ℕ, (Λ n : ℂ) * χ n * (n : ℂ) ^ (-s) * (f (Real.log n / Real.log q) : ℂ)
+def primeSum :=
+  ∑' n, Λ n * χ n * n ^ (-s) * f (Real.log n / Real.log q)
 
 /-- The sum, over the zeros `ρ` of `L(s, χ)` with `|1 + i Im(s) - ρ| ≤ δ`, counted with
 multiplicity, of `Re F((s - ρ) log q)`: the zero sum of [X, Lemma 3.2]. For `δ < 1` the disc lies
@@ -90,14 +113,15 @@ in `Re ρ > 0`, so only nontrivial zeros enter; there Mathlib's `LFunction χ` (
 `χ` as a character mod `q`) has the same zeros and multiplicities as that of the primitive
 character inducing `χ`. For `χ ≠ 1` it is entire and not identically zero, so the zero set in the
 disc is finite and the `finsum` is a genuine finite sum. -/
-def zeroSum {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q) (f : ℝ → ℝ) (s : ℂ) (δ : ℝ) : ℝ :=
-  ∑ᶠ ρ ∈ {ρ : ℂ | ‖(1 + (s.im : ℂ) * I) - ρ‖ ≤ δ ∧ DirichletCharacter.LFunction χ ρ = 0},
-    (analyticOrderNatAt (DirichletCharacter.LFunction χ) ρ : ℝ) *
-      (laplace f ((s - ρ) * (Real.log q : ℂ))).re
+def zeroSum (δ : ℝ) :=
+  ∑ᶠ ρ ∈ {ρ | distZ s.im ρ ≤ δ ∧ DirichletCharacter.LFunction χ ρ = 0},
+    analyticOrderNatAt (DirichletCharacter.LFunction χ) ρ *
+      (laplace f ((s - ρ) * Real.log q)).re
 
+variable (q) in
 /-- The region of [X, Lemmas 3.1–3.2]: `|Re s - 1| ≤ (log 𝓛)^{1/2} / 𝓛` and `|Im s| ≤ 𝓛`,
 where `𝓛 = log q`. -/
-def LemmaRegion (q : ℕ) (s : ℂ) : Prop :=
+def LemmaRegion :=
   |s.re - 1| ≤ Real.sqrt (Real.log (Real.log q)) / Real.log q ∧ |s.im| ≤ Real.log q
 
 /-! ## The literature inputs -/
@@ -105,11 +129,11 @@ def LemmaRegion (q : ℕ) (s : ℂ) : Prop :=
 /-- [X, Lemma 3.1, p. 18] = [HB, Lemma 5.3]: for `f` satisfying Condition 1 and `s` in the
 region, `Σ Λ(n) χ₀(n) n^{-s} f(𝓛⁻¹ log n) = 𝓛 F((s - 1)𝓛) + O(𝓛 / log 𝓛)`, with the implied
 constant depending only on `f`. Here `χ₀ = 1` is the principal character mod `q`. -/
-def XylourisLemma31 : Prop :=
-  ∀ (f : ℝ → ℝ) (x₀ B : ℝ), Condition1 f x₀ B →
-    ∃ C : ℝ, ∃ q₀ : ℕ, ∀ q : ℕ, q₀ ≤ q → ∀ s : ℂ, LemmaRegion q s →
-      ‖primeSum (1 : DirichletCharacter ℂ q) f s - (Real.log q : ℂ) *
-          laplace f ((s - 1) * (Real.log q : ℂ))‖ ≤
+def XylourisLemma31 :=
+  ∀ f x₀ B, Condition1 f x₀ B →
+    ∃ C q₀, ∀ q, q₀ ≤ q → ∀ s, LemmaRegion q s →
+      ‖primeSum (1 : DirichletCharacter ℂ q) f s - Real.log q *
+          laplace f ((s - 1) * Real.log q)‖ ≤
         C * Real.log q / Real.log (Real.log q)
 
 /-- [X, Lemma 3.2, p. 18]; cf. [HB, Lemma 5.2, p. 24] (whose printed statement omits the factor
@@ -120,12 +144,16 @@ and every `ε > 0` there are `δ ∈ (0, 1)` and `q₀` such that for `q ≥ q�
 `Σ Λ(n) Re(χ(n) n^{-s}) f(𝓛⁻¹ log n) ≤ -𝓛 Σ_{|1+it-ρ| ≤ δ} Re F((s-ρ)𝓛) + (φ/2) f(0) 𝓛 + ε 𝓛`.
 The printed conductor coefficient is `φ(χ) ∈ {1/4, 1/3}` ([X, p. 17]); since `f(0) ≥ 0`, the
 statement below with `φ = 1/3` is implied by the printed one. -/
-def XylourisLemma32 : Prop :=
-  ∀ (f : ℝ → ℝ) (x₀ B : ℝ), Condition1 f x₀ B → 0 ≤ f 0 →
-    ∀ ε : ℝ, 0 < ε → ∃ δ : ℝ, 0 < δ ∧ δ < 1 ∧ ∃ q₀ : ℕ, ∀ q : ℕ, [NeZero q] → q₀ ≤ q →
-      ∀ χ : DirichletCharacter ℂ q, χ ≠ 1 → ∀ s : ℂ, LemmaRegion q s →
+def XylourisLemma32 :=
+  ∀ f x₀ B, Condition1 f x₀ B → 0 ≤ f 0 →
+    ∀ ε, 0 < ε → ∃ δ, 0 < δ ∧ δ < 1 ∧ LargeQ q,
+      ∀ χ : DirichletCharacter ℂ q, χ ≠ 1 → ∀ s, LemmaRegion q s →
         (primeSum χ f s).re ≤
           -(Real.log q * zeroSum χ f s δ) + f 0 / 6 * Real.log q + ε * Real.log q
+
+-- The common length restrictions and interval estimate in the two versions of Burgess.
+scoped notation:max "BurgessAt " q:arg χ:arg N:arg H:arg A:arg =>
+  1 ≤ H → H ≤ q → ‖∑ n ∈ Finset.Ioc N (N + H), χ n‖ ≤ A * H ^ᵣ (2 / 3)
 
 /-- Burgess's bound with `r = 3`: for every `ε > 0`, every non-principal character `χ` mod `q`,
 every `N ≥ 0` and every `1 ≤ H ≤ q`, `|Σ_{N < n ≤ N + H} χ(n)| ≪_ε q^{1/9 + ε} H^{2/3}`.
@@ -134,11 +162,9 @@ that Burgess's own formulation [B] covers non-principal characters that are not 
 primitive. The form below also follows from [HB, Lemma 2.1] by Möbius inversion over the primes of
 `q` not dividing the conductor (a factor `τ(q) ≪ q^ε`), removing complete periods, and shifting
 `N` by `q`. ([B] and [G] are cited here as secondary citations taken from [HB].) -/
-def BurgessBound : Prop :=
-  ∀ ε : ℝ, 0 < ε → ∃ C : ℝ, ∀ q : ℕ, ∀ χ : DirichletCharacter ℂ q, χ ≠ 1 →
-    ∀ N H : ℕ, 1 ≤ H → H ≤ q →
-      ‖∑ n ∈ Finset.Ioc N (N + H), χ n‖ ≤
-        C * (q : ℝ) ^ ((1 : ℝ) / 9 + ε) * (H : ℝ) ^ ((2 : ℝ) / 3)
+def BurgessBound :=
+  ∀ ε, 0 < ε → ∃ C, ∀ q (χ : DirichletCharacter ℂ q), χ ≠ 1 →
+    ∀ N H, BurgessAt q χ N H (C * q ^ᵣ (1 / 9 + ε))
 
 /-- [HB, Lemma 2.1, p. 7], the case `k = 3`, as printed: "Let `q ≥ 1` and let `χ` be a primitive
 character modulo `q`. Let `N ≥ 1` and `1 ≤ H ≤ q`. Then for any `ε > 0` we have
@@ -151,21 +177,19 @@ The remark after the lemma reads: "Actually Burgess's formulation refers to char
 non-principal, but not necessarily primitive. Of course (2.1) holds trivially when `1 ≤ H ≤ q` and
 `χ` is identically 1." The non-principal form with `N ≥ 0` is `BurgessBound`, derived from this
 statement in `burgessBound_of_primitive`. -/
-def BurgessPrimitive : Prop :=
-  ∀ ε : ℝ, 0 < ε → ∃ C : ℝ, ∀ q : ℕ, 1 ≤ q → ∀ χ : DirichletCharacter ℂ q, χ.IsPrimitive →
-    ∀ N H : ℕ, 1 ≤ N → 1 ≤ H → H ≤ q →
-      ‖∑ n ∈ Finset.Ioc N (N + H), χ n‖ ≤
-        C * (q : ℝ) ^ ((1 : ℝ) / 9 + ε) * (H : ℝ) ^ ((2 : ℝ) / 3)
+def BurgessPrimitive :=
+  ∀ ε, 0 < ε → ∃ C, ∀ q, 1 ≤ q → ∀ χ : DirichletCharacter ℂ q, χ.IsPrimitive →
+    ∀ N H, 1 ≤ N → BurgessAt q χ N H (C * q ^ᵣ (1 / 9 + ε))
 
 /-- The Selberg weights `ψ_d = μ(d) log(V/d) / log V` for `d ≤ V`, and `0` otherwise
 ([HB, (11.6)] with `U = 1`). -/
-def grahamWeight (V : ℝ) (d : ℕ) : ℝ :=
-  if (d : ℝ) ≤ V then (μ d : ℝ) * Real.log (V / d) / Real.log V else 0
+def grahamWeight (V : ℝ) (d : ℕ) :=
+  if d ≤ V then μ d * Real.log (V / d) / Real.log V else 0
 
 /-- Graham's estimate ([G, p. 84]; [HB, (11.13)] with `U = 1`, in the range `N ≥ V`):
 `Σ_{n ≤ N} (Σ_{d ∣ n} ψ_d)² = N / log V + O(N / log² V)`. -/
-def GrahamEstimate : Prop :=
-  ∃ C V₀ : ℝ, ∀ V N : ℝ, V₀ ≤ V → V ≤ N →
+def GrahamEstimate :=
+  ∃ C V₀, ∀ V N, V₀ ≤ V → V ≤ N →
     |∑ n ∈ Finset.Icc 1 ⌊N⌋₊, (∑ d ∈ n.divisors, grahamWeight V d) ^ 2 - N / Real.log V| ≤
       C * N / Real.log V ^ 2
 
@@ -178,16 +202,11 @@ of the paper's Definition 8.1; Heath-Brown's Lemma 12.1 corresponds to the limit
 anchor offsets. -/
 structure NearData where
   f : ℝ → ℝ
-  xf : ℝ
-  Bf : ℝ
+  (xf Bf : ℝ)
   g : ℝ → ℝ
-  xg : ℝ
-  Bg : ℝ
-  s₁ : ℝ
-  s : ℝ
+  (xg Bg s₁ s : ℝ)
   m : ℕ
-  t : ℕ → ℝ
-  h : ℕ → ℝ
+  (t h : ℕ → ℝ)
   ε' : ℝ
   Δ : Finset ℝ
 
@@ -196,26 +215,30 @@ namespace NearData
 variable (D : NearData)
 
 /-- The sieve weight `H(u) = Σ_{k < m} h_k 1_{[t_k, t_{k+1})}(u)`. -/
-def sieveH (u : ℝ) : ℝ :=
+def sieveH (u : ℝ) :=
   ∑ k ∈ Finset.range D.m, if D.t k ≤ u ∧ u < D.t (k + 1) then D.h k else 0
 
 /-- The Cauchy–Schwarz weight `ω(u) = g(u) e^{s₁ u} + H(u)`. -/
-def omega (u : ℝ) : ℝ := D.g u * Real.exp (D.s₁ * u) + D.sieveH u
+def omega (u : ℝ) := D.g u * Real.exp (D.s₁ * u) + D.sieveH u
 
 /-- `I_B(s) = ∫ e^{2su} f(u)² / ω(u) du`. -/
-def IB : ℝ := ∫ u in Set.Ioi (0 : ℝ), Real.exp (2 * D.s * u) * D.f u ^ 2 / D.omega u
+def IB := ∫ u in Set.Ioi 0, Real.exp (2 * D.s * u) * D.f u ^ 2 / D.omega u
 
 /-- The sieve level exponent `δ_k = (t_k - 1/3)/2 - ε'` (the level is `q^{δ_k}`). -/
-def level (k : ℕ) : ℝ := (D.t k - 1 / 3) / 2 - D.ε'
+def level (k : ℕ) := (D.t k - 1 / 3) / 2 - D.ε'
+
+-- Keep the two contributions available separately in the quadratic form proof.
+scoped notation:max "gramDiag " D:arg δ:arg =>
+  ∫ u in Set.Ioi 0, g D u * Real.exp ((s₁ D - 2 * δ) * u)
+scoped notation:max "sieveDiag " D:arg δ:arg =>
+  ∑ k ∈ Finset.range (m D), h D k * Real.exp (-2 * δ * t D k) *
+    (t D (k+1) ^ 2 - t D k ^ 2) / (2 * level D k)
 
 /-- `D(δ) = ∫ g(u) e^{(s₁ - 2δ)u} du + Σ_k h_k e^{-2δ t_k} (t_{k+1}² - t_k²) / (2 δ_k)`. -/
-def Dδ (δ : ℝ) : ℝ :=
-  (∫ u in Set.Ioi (0 : ℝ), D.g u * Real.exp ((D.s₁ - 2 * δ) * u)) +
-    ∑ k ∈ Finset.range D.m,
-      D.h k * Real.exp (-2 * δ * D.t k) * (D.t (k + 1) ^ 2 - D.t k ^ 2) / (2 * D.level k)
+def Dδ (δ : ℝ) := gramDiag D δ + sieveDiag D δ
 
 /-- `d₁ = g(0)/6`, the conductor charge of an off-diagonal Gram entry. -/
-def d₁ : ℝ := D.g 0 / 6
+def d₁ := D.g 0 / 6
 
 /-- The standing hypotheses on the data. -/
 structure Valid : Prop where
@@ -227,41 +250,33 @@ structure Valid : Prop where
   t_zero : 1 / 3 + 2 * D.ε' < D.t 0
   h_nonneg : ∀ k < D.m, 0 ≤ D.h k
   Δ_nonneg : ∀ δ ∈ D.Δ, 0 ≤ δ
-  omega_lb : ∃ c : ℝ, 0 < c ∧ ∀ u, 0 ≤ u → D.f u ≠ 0 → c ≤ D.omega u
+  omega_lb : ∃ c, 0 < c ∧ ∀ u, 0 ≤ u → D.f u ≠ 0 → c ≤ D.omega u
   IB_pos : 0 < D.IB
 
 end NearData
 
 /-! ## Entries, responses and the safe anchor -/
 
-/-- A finite family of entries `(χ_j, γ_j, δ_j)`: characters mod `q`, heights, and anchor
-offsets; the response anchor of entry `j` is `s_j = s - δ_j`. -/
-structure Entries (q : ℕ) (ι : Type*) where
-  χ : ι → DirichletCharacter ℂ q
-  γ : ι → ℝ
-  δ : ι → ℝ
+scoped notation:max "Probe " q:arg σ:arg γ:arg => 1 - σ / Real.log q +ᵢ γ
 
-variable {q : ℕ} {ι : Type*}
+variable [Fintype ι] (D : NearData) (E : Entries q ι) (Sz : ι → Finset ℂ) (η : ℝ) (j : ι)
 
 /-- The response `R_j = -𝓛⁻¹ Σ Λ(n) Re(χ_j(n) n^{-(1 - s_j/𝓛 + iγ_j)}) f(log n / 𝓛)`. -/
-def response (D : NearData) (E : Entries q ι) (j : ι) : ℝ :=
-  -(primeSum (E.χ j) D.f
-      (((1 - (D.s - E.δ j) / Real.log q : ℝ) : ℂ) + (E.γ j : ℂ) * I)).re / Real.log q
+def response :=
+  -(primeSum (E.χ j) D.f (Probe q (D.s - E.δ j) (E.γ j))).re / Real.log q
 
 /-- The pair excess `e_j = Σ_{k ≠ j, χ_k = χ_j} (Re G(-σ_{jk} + i y_{jk}) - d₁)_+`, where
 `G` is the Laplace transform of `g`, `σ_{jk} = s₁ - δ_j - δ_k` and `y_{jk} = (γ_j - γ_k) log q`. -/
-def pairExcess [Fintype ι] (D : NearData) (E : Entries q ι) (j : ι) : ℝ :=
+def pairExcess :=
   ∑ k ∈ sameCharOthers E.χ j,
-    max 0 ((laplace D.g (((-(D.s₁ - E.δ j - E.δ k)) : ℝ) +
-      (((E.γ j - E.γ k) * Real.log q : ℝ) : ℂ) * I)).re - D.d₁)
+    max 0 ((laplace D.g (-(D.s₁ - E.δ j - E.δ k) +ᵢ (E.γ j - E.γ k) * Real.log q)).re - D.d₁)
 
+variable (q) in
 /-- The safe-anchor hypothesis at height `T'`: no non-principal `L(s, ψ)` mod `q` vanishes
 at a point `ρ` with `|Im ρ| ≤ T'` and `Re ρ > 1 - s₁ / log q`. -/
-def SafeAnchor (q : ℕ) [NeZero q] (s₁ T' : ℝ) : Prop :=
-  ∀ ψ : DirichletCharacter ℂ q, ψ ≠ 1 → ∀ ρ : ℂ, DirichletCharacter.LFunction ψ ρ = 0 →
+def SafeAnchor (s₁ T' : ℝ) :=
+  ∀ ψ : DirichletCharacter ℂ q, ψ ≠ 1 → ∀ ρ, DirichletCharacter.LFunction ψ ρ = 0 →
     |ρ.im| ≤ T' → ρ.re ≤ 1 - s₁ / Real.log q
-
-end GradedNear
 
 /-!
 ## The zero form: responses, zero terms, multiplicities, kept bounds
@@ -272,28 +287,22 @@ end GradedNear
 * `keptBound D E S η j`: the lower bound for the response of entry `j` from its kept zeros.
 -/
 
-namespace GradedNear
-
 /-- The response of an entry `(χ, γ, σ)`: `-𝓛⁻¹ Re primeSum(χ, f, (1 - σ/𝓛) + iγ)`. -/
-def responseAt {q : ℕ} (χ : DirichletCharacter ℂ q) (f : ℝ → ℝ) (σ γ : ℝ) : ℝ :=
-  -(primeSum χ f (((1 - σ / Real.log q : ℝ) : ℂ) + (γ : ℂ) * I)).re / Real.log q
+def responseAt (σ γ : ℝ) :=
+  -(primeSum χ f (Probe q σ γ)).re / Real.log q
 
 /-- The term of a zero `ρ` in the response of `(σ, γ)`:
 `Re F((1 - Re ρ) 𝓛 - σ + i (γ - Im ρ) 𝓛)`. -/
-def zeroTerm (f : ℝ → ℝ) (q : ℕ) (σ γ : ℝ) (ρ : ℂ) : ℝ :=
-  (laplace f ((((1 - ρ.re) * Real.log q - σ : ℝ)) +
-    (((γ - ρ.im) * Real.log q : ℝ) : ℂ) * I)).re
+def zeroTerm (q : ℕ) (σ γ : ℝ) (ρ : ℂ) :=
+  (laplace f (λZ q ρ - σ +ᵢ (γ - ρ.im) * Real.log q)).re
 
 /-- The multiplicity of `ρ` as a zero of `L(s, χ)`, as a real number. -/
-abbrev zmult {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q) (ρ : ℂ) : ℝ :=
-  (analyticOrderNatAt (DirichletCharacter.LFunction χ) ρ : ℝ)
-
-variable {q : ℕ} {ι : Type*}
+abbrev zmult (ρ : ℂ) : ℝ :=
+  analyticOrderNatAt (DirichletCharacter.LFunction χ) ρ
 
 /-- The lower bound for the response of entry `j` given by its kept zeros `S_j`:
 `Σ_{ρ ∈ S_j} m_ρ Re F((λ_ρ - s_j) + i(γ_j - Im ρ)𝓛) - f(0)/6 - η`. -/
-def keptBound [NeZero q] (D : NearData) (E : Entries q ι) (Sz : ι → Finset ℂ) (η : ℝ)
-    (j : ι) : ℝ :=
+def keptBound :=
   ∑ ρ ∈ Sz j, zmult (E.χ j) ρ * zeroTerm D.f q (D.s - E.δ j) (E.γ j) ρ - D.f 0 / 6 - η
 
 end GradedNear
@@ -341,117 +350,107 @@ def HS : ℤ := 5 * 10 ^ 9
 /-- A column: objective, far weight, count cost, hidden-count cost, second-family indicator,
 and per-row feature and diagonal. -/
 structure Col where
-  G : ℤ
-  W : ℤ
-  C : ℤ
-  NH : ℤ
-  E : ℤ
-  v : List ℤ
-  D : List ℤ
-deriving Repr
+  (G W C NH E : ℤ)
+  (v D : List ℤ)
 
 /-- A near row: its radius `d` and its fixed family terms `(n, v, D)`. -/
 structure RowHead where
   d : ℤ
   fam : List (ℤ × ℤ × ℤ)
-deriving Repr
 
 /-- The integer data of a leaf. -/
 structure Leaf where
   cols : List Col
   rows : List RowHead
-  F : ℤ
-  ng : ℤ
-  n2 : ℤ
-  first : ℤ
-  final : ℤ
-deriving Repr
+  (F ng n2 first final : ℤ)
 
 /-! ## The checker -/
 
 /-- `⌈√n⌉`. -/
-def isqrtUp (n : ℕ) : ℕ := if Nat.sqrt n * Nat.sqrt n = n then Nat.sqrt n else Nat.sqrt n + 1
+def isqrtUp (n : ℕ) := if Nat.sqrt n * Nat.sqrt n = n then Nat.sqrt n else Nat.sqrt n + 1
 
 /-- The end (in ticks) of the root threshold box of a row of radius `d`. -/
-def rootEnd (d : ℤ) : ℤ := (isqrtUp ((d * TS * TS / S).toNat + 1) : ℤ)
+def rootEnd (d : ℤ) : ℤ := isqrtUp ((d * TS * TS / S).toNat + 1)
 
 /-- `⌈a / b⌉` for `b > 0`. -/
-def ceilDiv (a b : ℤ) : ℤ := -((-a) / b)
+def ceilDiv (a b : ℤ) := -((-a) / b)
+
+variable (r : RowHead) (v D a b m2 h2 : ℤ) (c : ℕ)
 
 /-- The tangent-case cost of a feature `v` on a box of midpoint `m2/2` and half-width `h2/2`
 ticks: `((v - m)₊ ± h)² - h²`, floored at scale `S`. -/
-def tangentCost (v m2 h2 : ℤ) (c : ℕ) : ℤ :=
+def tangentCost :=
   let x := v - m2 * HS
   if x ≤ 0 then 0 else
     let hS := h2 * HS
     (if c = 0 then x * (x + 2 * hS) else x * (x - 2 * hS)) / S
 
 /-- The exact tangent-case family term `((v - m)₊ ± h)² - h²`. -/
-def tangentExact (v m h : ℚ) (c : ℕ) : ℚ :=
+def tangentExact (v m h : ℚ) (c : ℕ) :=
   let x := max (v - m) 0
   if c = 0 then (x + h) ^ 2 - h ^ 2 else if 0 < x then (x - h) ^ 2 - h ^ 2 else 0
 
 /-- The cost of a column in a row on the box interval `[a, b]` (ticks), for case `c`
 (`2` first-order; `0`, `1` tangent). -/
-def colCost (v D a b : ℤ) (c : ℕ) : ℤ :=
-  if c = 2 then (max (v - b * (S / TS)) 0) ^ 2 / D
-  else (tangentCost v (a + b) (b - a) c * S) / D
+def colCost :=
+  if c = 2 then max (v - b * (S / TS)) 0 ^ 2 / D
+  else tangentCost v (a + b) (b - a) c * S / D
+
+local notation "Sℚ" => (S : ℚ)
 
 /-- The budget of a row on the box interval `[a, b]` for case `c`. -/
-def rowBudget (r : RowHead) (a b : ℤ) (c : ℕ) : ℤ :=
+def rowBudget :=
   if c = 2 then
-    S - (S * S * a * a) / (TS * TS * r.d) -
-      (r.fam.map (fun t => (t.1 * (max (t.2.1 - b * (S / TS)) 0) ^ 2) / t.2.2)).sum
+    S - S * S * a * a / (TS * TS * r.d) -
+      (r.fam.map (fun t => t.1 * max (t.2.1 - b * (S / TS)) 0 ^ 2 / t.2.2)).sum
   else
-    let p : ℚ := (if c = 0 then (a : ℚ) else (b : ℚ)) / (TS : ℚ)
-    let hq : ℚ := ((b - a : ℤ) : ℚ) / (2 * (TS : ℚ))
-    let bq : ℚ := 1 - (p ^ 2 - hq ^ 2) / ((r.d : ℚ) / (S : ℚ)) -
-      (r.fam.map (fun t => (t.1 : ℚ) * tangentExact ((t.2.1 : ℚ) / (S : ℚ))
-        (((a + b : ℤ) : ℚ) / (2 * (TS : ℚ))) hq c / ((t.2.2 : ℚ) / (S : ℚ)))).sum
-    ⌈bq * (S : ℚ)⌉
+    let p := (if c = 0 then (a : ℚ) else b) / TS
+    let hq := (b - a : ℤ) / (2 * (TS : ℚ))
+    let bq : ℚ := 1 - (p ^ 2 - hq ^ 2) / (r.d / Sℚ) -
+      (r.fam.map (fun t => t.1 * tangentExact (t.2.1 / Sℚ)
+        ((a + b : ℤ) / (2 * (TS : ℚ))) hq c / (t.2.2 / Sℚ))).sum
+    ⌈bq * S⌉
+
+variable (L : Leaf) (col : Col) (box : List (ℤ × ℤ)) (cs : List ℕ)
 
 /-- The costs of a column in every row, for a box and a case vector. -/
-def colCosts (col : Col) (box : List (ℤ × ℤ)) (cs : List ℕ) : List ℤ :=
+def colCosts :=
   List.zipWith3 (fun ab vD c => colCost vD.1 vD.2 ab.1 ab.2 c) box (col.v.zip col.D) cs
 
 /-- The budgets of every row, for a box and a case vector. -/
-def budgets (L : Leaf) (box : List (ℤ × ℤ)) (cs : List ℕ) : List ℤ :=
+def budgets :=
   List.zipWith3 (fun r ab c => rowBudget r ab.1 ab.2 c) L.rows box cs
 
 /-- Nonnegative integer duals: far `Y`, count `V`, hidden count `U`, the free dual `P - M` of the
 second-family equality, and one multiplier per near row. -/
 structure Duals where
-  Y : ℕ
-  V : ℕ
-  U : ℕ
-  P : ℕ
-  M : ℕ
+  (Y V U P M : ℕ)
   Z : List ℕ
-deriving Repr
 
 /-- The certificate of one case. -/
 inductive CaseCert where
   | excluded
   | duals (du : Duals)
-deriving Repr
+
+-- Use the same linear form for every reduced cost and for the dual objective.
+variable (du : Duals)
+local notation:max "dualPrice " w:arg u:arg n:arg e:arg costs:arg =>
+  du.Y * w + du.V * u + du.U * n + ((du.P : ℤ) - du.M) * e +
+    List.sum (List.zipWith (fun z b => (z : ℤ) * b) du.Z costs)
 
 /-- The value certified by duals for one case (`none` if a column inequality fails). -/
-def caseValue (L : Leaf) (box : List (ℤ × ℤ)) (cs : List ℕ) (du : Duals) : Option ℤ :=
-  if du.Z.length = L.rows.length ∧
-      L.cols.all (fun col => decide (DS * col.G ≤
-        (du.Y : ℤ) * col.W + (du.V : ℤ) * col.C + (du.U : ℤ) * col.NH +
-          ((du.P : ℤ) - du.M) * col.E +
-          (List.zipWith (fun z c => (z : ℤ) * c) du.Z (colCosts col box cs)).sum)) then
-    some (ceilDiv ((du.Y : ℤ) * L.F + (du.V : ℤ) * (2 * S) + (du.U : ℤ) * (L.ng * S) +
-      ((du.P : ℤ) - du.M) * (L.n2 * S) +
-      (List.zipWith (fun z b => (z : ℤ) * b) du.Z (budgets L box cs)).sum) DS + L.first + L.final)
+def caseValue :=
+  if du.Z.length = L.rows.length ∧ L.cols.all (fun col => DS * col.G ≤
+      dualPrice col.W col.C col.NH col.E (colCosts col box cs)) then
+    some (ceilDiv (dualPrice L.F (2 * S) (L.ng * S) (L.n2 * S) (budgets L box cs)) DS +
+      L.first + L.final)
   else none
 
 /-- A case may be excluded if some row has all column costs `≥ 0` and a negative budget. -/
-def excludable (L : Leaf) (box : List (ℤ × ℤ)) (cs : List ℕ) : Bool :=
+def excludable :=
   (List.range L.rows.length).any fun k =>
-    decide ((budgets L box cs).getD k 0 < 0) &&
-      L.cols.all fun col => decide (0 ≤ (colCosts col box cs).getD k 0)
+    (budgets L box cs).getD k 0 < 0 &&
+      L.cols.all fun col => 0 ≤ (colCosts col box cs).getD k 0
 
 /-- All case vectors for the given orders: `{0, 1}` for order 1, `{2}` otherwise. -/
 def caseVectors : List ℕ → List (List ℕ)
@@ -461,8 +460,7 @@ def caseVectors : List ℕ → List (List ℕ)
     if o = 1 then rest.map (0 :: ·) ++ rest.map (1 :: ·) else rest.map (2 :: ·)
 
 /-- The value of a tree node's box: the maximum over its cases (`-1` if all are excluded). -/
-def checkBox (L : Leaf) (box : List (ℤ × ℤ)) (orders : List ℕ) (certs : List CaseCert) :
-    Option ℤ :=
+def checkBox (orders : List ℕ) (certs : List CaseCert) :=
   let cvs := caseVectors orders
   if orders.length = L.rows.length ∧ certs.length = cvs.length ∧
       orders.all (fun o => o = 1 ∨ o = 2) then
@@ -478,16 +476,15 @@ and case certificates. -/
 inductive Tree where
   | split (k : ℕ) (mid : ℤ) (left right : Tree)
   | node (orders : List ℕ) (certs : List CaseCert)
-deriving Repr
 
 /-- Checks a tree on a box; returns the maximum certified value, each node's value `< S`. -/
-def verifyTree (L : Leaf) : Tree → List (ℤ × ℤ) → Option ℤ
+def verifyTree : Tree → List (ℤ × ℤ) → Option ℤ
   | .split k mid l r, box =>
     match box[k]? with
     | some (a, b) =>
       if a < mid ∧ mid < b then
-        (verifyTree L l (box.set k (a, mid))).bind fun m₁ =>
-          (verifyTree L r (box.set k (mid, b))).map (max m₁)
+        (verifyTree l (box.set k (a, mid))).bind fun m₁ =>
+          (verifyTree r (box.set k (mid, b))).map (max m₁)
       else none
     | none => none
   | .node orders certs, box =>
@@ -495,41 +492,44 @@ def verifyTree (L : Leaf) : Tree → List (ℤ × ℤ) → Option ℤ
 
 /-- Well-formedness: every column has one feature and one diagonal per row, all diagonals,
 radii and family diagonals are positive, and family counts are nonnegative. -/
-def wellFormed (L : Leaf) : Bool :=
+def wellFormed :=
   L.cols.all (fun col => col.v.length = L.rows.length && col.D.length = L.rows.length &&
-    col.D.all (fun x => decide (0 < x))) &&
-  L.rows.all (fun r => decide (0 < r.d) &&
-    r.fam.all (fun t => decide (0 ≤ t.1) && decide (0 < t.2.2)))
+    col.D.all (0 < ·)) &&
+  L.rows.all (fun r => 0 < r.d &&
+    r.fam.all (fun t => 0 ≤ t.1 && 0 < t.2.2))
 
 /-- The root box `∏_k [0, end_k]`. -/
-def rootBox (L : Leaf) : List (ℤ × ℤ) := L.rows.map fun r => (0, rootEnd r.d)
+def rootBox := L.rows.map fun r => ((0:ℤ), rootEnd r.d)
 
 /-- The checker: `some v` certifies that the leaf LP's objective is at most `v` (scaled by `S`)
 at every feasible point. -/
-def checkLeaf (L : Leaf) (T : Tree) : Option ℤ :=
+def checkLeaf (T : Tree) :=
   if wellFormed L then verifyTree L T (rootBox L) else none
 
 /-! ## Semantics -/
 
+scoped notation "Sᵣ" => (S : ℝ)
+scoped notation:max "rowAt " L:arg k:arg => List.getD (Leaf.rows L) k ⟨1,[]⟩
+scoped notation:max "radiusAt " L:arg k:arg => RowHead.d (rowAt L k) / Sᵣ
+scoped notation:max "cellV " L:arg j:arg k:arg => List.getD (Col.v (List.get (Leaf.cols L) j)) k 0
+scoped notation:max "cellD " L:arg j:arg k:arg => List.getD (Col.D (List.get (Leaf.cols L) j)) k 1
+
+variable (x : Fin L.cols.length → ℝ)
+local notation:max "colSum " f:arg => ∑ j, f (L.cols.get j) * x j
+
 /-- The left side of near row `k` at real column values `x` and threshold `τ`. -/
-noncomputable def rowLHS (L : Leaf) (x : Fin L.cols.length → ℝ) (k : ℕ) (τ : ℝ) : ℝ :=
-  (∑ j, x j * (max 0 (((L.cols.get j).v.getD k 0 : ℝ) / S - τ)) ^ 2 /
-      (((L.cols.get j).D.getD k 1 : ℝ) / S)) +
-    (((L.rows.getD k ⟨1, []⟩).fam).map fun t =>
-      (t.1 : ℝ) * (max 0 ((t.2.1 : ℝ) / S - τ)) ^ 2 / ((t.2.2 : ℝ) / S)).sum
+def rowLHS (k : ℕ) (τ : ℝ) :=
+  (∑ j, x j * max 0 (cellV L j k / Sᵣ - τ) ^ 2 / (cellD L j k / Sᵣ)) +
+    ((rowAt L k).fam.map fun t => t.1 * max 0 (t.2.1 / Sᵣ - τ) ^ 2 / (t.2.2 / Sᵣ)).sum
 
 /-- The constraints of the leaf LP at real column values `x` and real thresholds `τ`. -/
-def Feasible (L : Leaf) (x : Fin L.cols.length → ℝ) (τ : ℕ → ℝ) : Prop :=
-  (∀ j, 0 ≤ x j) ∧
-  (∑ j, ((L.cols.get j).W : ℝ) * x j ≤ L.F) ∧
-  (∑ j, ((L.cols.get j).C : ℝ) * x j ≤ 2 * S) ∧
-  (∑ j, ((L.cols.get j).NH : ℝ) * x j ≤ L.ng * S) ∧
-  (∑ j, ((L.cols.get j).E : ℝ) * x j = L.n2 * S) ∧
-  ∀ k < L.rows.length, 0 ≤ τ k ∧ τ k ^ 2 ≤ ((L.rows.getD k ⟨1, []⟩).d : ℝ) / S ∧
-    rowLHS L x k (τ k) ≤ 1 - τ k ^ 2 / (((L.rows.getD k ⟨1, []⟩).d : ℝ) / S)
+def Feasible (τ : ℕ → ℝ) :=
+  (∀ j, 0 ≤ x j) ∧ colSum Col.W ≤ L.F ∧ colSum Col.C ≤ 2 * S ∧
+  colSum Col.NH ≤ L.ng * S ∧ colSum Col.E = L.n2 * S ∧
+  ∀ k < L.rows.length, 0 ≤ τ k ∧ τ k ^ 2 ≤ radiusAt L k ∧
+    rowLHS L x k (τ k) ≤ 1 - τ k ^ 2 / radiusAt L k
 
 /-- The objective (scaled by `S`). -/
-noncomputable def objective (L : Leaf) (x : Fin L.cols.length → ℝ) : ℝ :=
-  L.first + L.final + ∑ j, ((L.cols.get j).G : ℝ) * x j
+def objective := L.first + L.final + colSum Col.G
 
 end GradedNear.Cert
