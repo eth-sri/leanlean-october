@@ -61,26 +61,26 @@ theorem steps_pair (I : Framed Z σ q m)
 /-- What the code of a test does, if it has size instructions, begins at pos, and tests p: in at
 most size steps the machine reaches the position after the code if p holds, and the position l if
 not.  Only scratch cells change. -/
-def Decides (code : List Instr) (F pos size l : ℕ) (m : ℤ → BitVec W) (p : Prop) : Prop :=
+def Decides code F pos size l m p :=
   ∃ (m' : ℤ → BitVec W) (n : ℕ), n ≤ size ∧ AgreeOutside (Scratch F) m m' ∧
     (p → Steps code n ⟨pos, m⟩ ⟨pos + size, m'⟩) ∧ (¬ p → Steps code n ⟨pos, m⟩ ⟨l, m'⟩)
 
 /-- The test holds. -/
-theorem Decides.of_holds {F size : ℕ} {p : Prop} (h : Decides code F pos size l m p) (hp : p) :
+theorem Decides.of_holds {F size} {p} (h : Decides code F pos size l m p) (hp : p) :
     ∃ (m' : ℤ → BitVec W) (n : ℕ), n ≤ size ∧ AgreeOutside (Scratch F) m m' ∧
       Steps code n ⟨pos, m⟩ ⟨pos + size, m'⟩ :=
   let ⟨m', n, le, A, run, _⟩ := h
-  ⟨m', n, le, A, run hp⟩
+  by grind
 
 /-- The test fails. -/
-theorem Decides.of_fails {F size : ℕ} {p : Prop} (h : Decides code F pos size l m p) (hp : ¬ p) :
+theorem Decides.of_fails {F size} {p} (h : Decides code F pos size l m p) (hp : ¬ p) :
     ∃ (m' : ℤ → BitVec W) (n : ℕ), n ≤ size ∧ AgreeOutside (Scratch F) m m' ∧
       Steps code n ⟨pos, m⟩ ⟨l, m'⟩ :=
   let ⟨m', n, le, A, _, run⟩ := h
-  ⟨m', n, le, A, run hp⟩
+  by grind
 
 /-- No overflow: the difference of two values fits in a word, and so does one less. -/
-private theorem inRange_sub (Z : Sizes W) {x y : ℤ} (hx : |x| ≤ Z.lim.word)
+private theorem inRange_sub (Z : Sizes W) {x y} (hx : |x| ≤ Z.lim.word)
     (hy : |y| ≤ Z.lim.word) : InRange W (x - y) ∧ InRange W (x - y - 1) := by
   obtain ⟨⟨hx₁, hx₂⟩, hy₁, hy₂⟩ := And.intro (abs_le.1 hx) (abs_le.1 hy)
   refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;> linarith [Z.fits.word]
@@ -97,13 +97,13 @@ private theorem decides_lt (I : Framed Z σ q m) (hσ : σ.Bounded Z.lim)
   -- D := b - a
   have run₂ := run₁.trans (steps_sub restCode vb va)
   -- D := D - 1
-  have run₃ := run₂.trans (steps_sub restCode.tail (Function.update_self _ _ _)
+  have run₃ := run₂.trans (steps_sub restCode.tail rfl
     (by cell_read using (I.rel.same A₁).one))
   -- leave if D < 0
-  have run₄ := run₃.trans (steps_bltz restCode.tail.tail (Function.update_self _ _ _)
+  have run₄ := run₃.trans (steps_bltz restCode.tail.tail rfl
     (inRange_sub Z (Expr.abs_val_le hσ b hsb) (Expr.abs_val_le hσ a hsa)).2)
   exact ⟨_, _, by rw [Cond.size], (A₁.update (by cells) _).update (by cells) _,
-    run₄.branch (by omega) (by rw [Cond.size]; omega)⟩
+    run₄.branch (by omega) rfl⟩
 
 /-- The test a = b. -/
 private theorem decides_eq (I : Framed Z σ q m) (hσ : σ.Bounded Z.lim)
@@ -120,25 +120,25 @@ private theorem decides_eq (I : Framed Z σ q m) (hσ : σ.Bounded Z.lim)
   have run₂ := run₁.trans (steps_sub restCode va vb)
   have A₂ := A₁.update (a := cD) (by cells) (wd W (a.val σ - b.val σ))
   -- leave if D < 0
-  have run₃ := run₂.trans (steps_bltz restCode.tail (Function.update_self _ _ _)
+  have run₃ := run₂.trans (steps_bltz restCode.tail rfl
     (inRange_sub Z ha hb).1)
   by_cases hlt : a.val σ - b.val σ < 0
   · rw [if_pos hlt] at run₃
-    exact ⟨_, _, by rw [Cond.size]; omega, A₂, fun h => absurd h (by omega), fun _ => run₃⟩
+    exact ⟨_, _, by rw [Cond.size]; omega, A₂, by omega, fun _ => run₃⟩
   rw [if_neg hlt] at run₃
   -- D := 0 - D
   have run₄ := run₃.trans (steps_sub restCode.tail.tail
     (by cell_read using (I.rel.same A₁).zero)
-    (Function.update_self _ _ _))
+    rfl)
   rw [zero_sub, neg_sub] at run₄
   -- leave if D < 0
-  have run₅ := run₄.trans (steps_bltz restCode.tail.tail.tail (Function.update_self _ _ _)
+  have run₅ := run₄.trans (steps_bltz restCode.tail.tail.tail rfl
     (inRange_sub Z hb ha).1)
   exact ⟨_, _, by rw [Cond.size], A₂.update (by cells) _,
-    run₅.branch (by omega) (by rw [Cond.size]; omega)⟩
+    run₅.branch (by omega) rfl⟩
 
 /-- The code of a test decides the test. -/
-theorem decides_compileCond (I : Framed Z σ q m) (hσ : σ.Bounded Z.lim) (c : Cond)
+theorem decides_compileCond (I : Framed Z σ q m) (hσ : σ.Bounded Z.lim) c
     (hcode : CodeAt code pos (compileCond c l)) (hw : c.width ≤ Z.F) (hs : c.Safe Z.lim σ) :
     Decides code Z.F pos c.size l m (c.Holds σ) := by
   cases c with

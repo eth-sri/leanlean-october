@@ -1,63 +1,40 @@
 module
 
 public import ImprovedExponents.AllEdges.Task
-public import ImprovedExponents.HostMid.Claim
+public import ThreeSumApsp.Lang.PolyBounded
+public import ThreeSumApsp.Lang.Lib.NextPair
+public import Mathlib.Data.Nat.Digits.Lemmas
+public import Mathlib.Tactic.Common
+public import Mathlib.Data.Nat.Prime.Factorial
+public import Mathlib.NumberTheory.Bertrand
+public import Mathlib.RingTheory.AdjoinRoot
+public import Mathlib.Algebra.Field.GeomSum
+public import ThreeSumApsp.Lang.Lib.Copy
+public import ThreeSumApsp.Lang.Lib.Sieve
+public import ThreeSumApsp.Lang.Lib.Sqrt
+public import Mathlib.Data.List.MinMax
+public import Mathlib.Algebra.Order.Ring.Nat
+public import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
+public import Mathlib.Algebra.Group.Action.Defs
+public import Mathlib.Data.Finset.Powerset
+public import Mathlib.Data.Fintype.BigOperators
+public import Mathlib.Order.Interval.Finset.Fin
+public import Mathlib.Combinatorics.Enumerative.DoubleCounting
+public import ThreeSumApsp.Programs.LightModel
 
 @[expose] public section
 
-/-!
-# The time model in which "Exact Triangle" is the all-edges version
+/-! # One model for both versions of Exact Triangle
 
-Upstream's deductions between running-time claims are made for an arbitrary reading
-`M : DetTimeModel` of "is solved in time `T`", and so are ours (`HostBound`, `Claim17Mid`,
-`ExplicitFrom`, `explicitFrom_mid`).  `lightModelAE` is upstream's `lightModel` with one field
-changed: `exactTriangle T` says that some procedure solves the all-edges version (`aeTask`) within
-`T`.  The other fields are those of `lightModel`, definitionally; in particular a solver of
-Lop-AE-SparseTri is the same thing in both models.
-
-So a host that solves `aeTask` from a solver of Lop-AE-SparseTri within the bound of Theorem 17
-(charged at the true size of the middle part) gives `Claim17Mid lightModelAE …`
-(`claim17MidAE_of_host`), and the arithmetic of `ImprovedExponents.Total` then gives
-`ExplicitFrom lightModelAE δ 1`: all-edges Exact Triangle in time `n^{3-δ} log n`.
--/
+The same program, time and memory bounds work for both tasks. Only the final linear
+pass over the output table differs. -/
 
 namespace ImprovedExponents.AllEdges
 
-open Light Light.Sec3 ThreeSumApsp ThreeSumApsp.Spec HostMid
+open Light Light.Sec3 ThreeSumApsp
 
-/-- Upstream's `lightModel`, with "Exact Triangle" read as all-edges Exact Triangle. -/
+/-- Upstream's `lightModel`, with "Exact Triangle" read as **both** tasks. -/
 noncomputable def lightModelAE : DetTimeModel :=
-  { lightModel with exactTriangle := SolvedIn aeTask }
-
-@[simp] theorem lightModelAE_exactTriangle :
-    lightModelAE.exactTriangle = SolvedIn aeTask := rfl
-
-@[simp] theorem lightModelAE_lopDetect : lightModelAE.lopDetect = lightModel.lopDetect := rfl
-
-@[simp] theorem lightModelAE_thinProduct :
-    lightModelAE.thinProduct = lightModel.thinProduct := rfl
-
-@[simp] theorem lightModelAE_minPlusProduct :
-    lightModelAE.minPlusProduct = lightModel.minPlusProduct := rfl
-
-@[simp] theorem lightModelAE_apsp : lightModelAE.apsp = lightModel.apsp := rfl
-
--- adapted from upstream ThreeSumApsp/Programs/Sec3/Theorem17/Claim.lean
-/-- **From an all-edges host to the claim**, as `ImprovedExponents.HostMid.claim17Mid_of_host`:
-`time` and `need` are the host's time and need as functions of those of the solver. -/
-theorem claim17MidAE_of_host (MM : ℕ → ℝ) (D g : ℕ → ℕ) (time : (List ℕ → ℕ) → ℕ → ℕ → ℕ)
-    (need : (List ℕ → Need) → ℕ → ℕ → Need)
-    (host : ∀ (Q : Program) (pS : ℕ) (Tn : List ℕ → ℕ) (r : List ℕ → Need), PolyNeedN r →
-      SolvesN lopDetectTask Q pS Tn r →
-      ∃ (R : Program) (p' : ℕ), Solves aeTask (Q ++ R) p' (time Tn) (need r) ∧ PolyNeed (need r))
-    (bound : ObeysBound17Mid MM D g time) :
-    Claim17Mid lightModelAE MM D g := by
-  obtain ⟨C, hC, bound⟩ := bound
-  refine ⟨C, hC, fun T hT => ?_⟩
-  obtain ⟨Q, pS, Tn, r, hpoly, hsolves, hle⟩ := hT
-  obtain ⟨R, p', hs, hp⟩ := host Q pS Tn r hpoly hsolves
-  exact ⟨timeUpTo (time Tn), hs.solvedIn hp, fun n κ u h16 hDn hg1 hg hκ hu =>
-    timeUpTo_le fun U hU =>
-      bound Tn T hle n U κ h16 hDn hg1 hg hκ (hU.trans (max_le hu (by positivity)))⟩
+  { lightModel with exactTriangle T := SolvedIn aeTask T ∧ SolvedIn etTask T }
 
 end ImprovedExponents.AllEdges

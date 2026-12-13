@@ -41,7 +41,7 @@ noncomputable def polyScale : Scale (ℕ × ℕ) (Fin 0) where
   one_le_base i := i.elim0
 
 /-- `F(n, U) ≤ K ((n + 1)(U + 1))^e` for some `K` and `e`. -/
-abbrev PolyBounded (F : ℕ → ℕ → ℕ) : Prop := polyScale.SoftO (fun p => F p.1 p.2) ![]
+abbrev PolyBounded (F : ℕ → ℕ → ℕ) := polyScale.SoftO (fun p => F p.1 p.2) ![]
 
 namespace PolyBounded
 
@@ -50,23 +50,23 @@ variable {F : ℕ → ℕ → ℕ}
 /-- The size `n` is polynomially bounded. -/
 theorem fst : PolyBounded (fun n _ => n) :=
   (Scale.SoftO.of_le_hidden fun p _ => Nat.cast_le.2 <|
-    (Nat.le_succ _).trans (Nat.le_mul_of_pos_right _ p.2.succ_pos)).mono (by decide)
+    (by grind)).mono (by decide)
 
 /-- The bound `U` is polynomially bounded. -/
 theorem snd : PolyBounded (fun _ U => U) :=
   (Scale.SoftO.of_le_hidden fun p _ => Nat.cast_le.2 <|
-    (Nat.le_succ _).trans (Nat.le_mul_of_pos_left _ p.1.succ_pos)).mono (by decide)
+    (by grind)).mono (by decide)
 
 /-- A smaller function has the same bound. -/
-theorem of_le {G : ℕ → ℕ → ℕ} (h : PolyBounded G) (hle : ∀ n U, F n U ≤ G n U) : PolyBounded F :=
-  Scale.SoftO.of_le h fun _ _ => hle _ _
+theorem of_le {G} (h : PolyBounded G) (hle : ∀ n U, F n U ≤ G n U) : PolyBounded F :=
+  Scale.SoftO.of_le h (by grind)
 
 /-- The bound with natural numbers. -/
 theorem exists_nat_le (h : PolyBounded F) :
     ∃ K e : ℕ, ∀ n U, F n U ≤ K * ((n + 1) * (U + 1)) ^ e := by
   obtain ⟨C, e, hC, hle⟩ := h.exists_le
   refine ⟨⌈C⌉₊, e, fun n U => ?_⟩
-  have hceil : (F n U : ℝ) ≤ ⌈C⌉₊ * (((n + 1) * (U + 1) : ℕ) : ℝ) ^ e := by
+  have hceil : (F n U : ℝ) ≤ ⌈C⌉₊ * ((n + 1) * (U + 1) : ℕ) ^ e := by
     simpa [polyScale, Scale.mon] using (hle (n, U) trivial).trans
       (mul_le_mul_of_nonneg_right (Nat.le_ceil C) (by simp [polyScale, Scale.mon]; positivity))
   exact_mod_cast hceil
@@ -81,13 +81,13 @@ macro "growth_poly" "[" hs:term,* "]" : tactic =>
 namespace PolyBounded
 
 /-- A polynomial bound at polynomially bounded parameters. -/
-theorem polyBound {A B : ℕ → ℕ → ℕ} (hA : PolyBounded A) (hB : PolyBounded B) (s k : ℕ) :
+theorem polyBound {A B} (hA : PolyBounded A) (hB : PolyBounded B) s k :
     PolyBounded (fun n U => polyBound s k [A n U, B n U]) :=
   of_le (G := fun n U => 2 ^ s * ((A n U + 1) * (B n U + 1)) ^ k) (by growth_poly [hA, hB])
-    fun n U => by simp [Light.polyBound]
+    (by grind [Light.polyBound])
 
 /-- Three polynomially bounded functions make a polynomially bounded need. -/
-theorem polyNeed {need : ℕ → ℕ → Need} (hw : PolyBounded fun n U => (need n U).word)
+theorem polyNeed {need} (hw : PolyBounded fun n U => (need n U).word)
     (hc : PolyBounded fun n U => (need n U).cells) (hd : PolyBounded fun n U => (need n U).depth) :
     PolyNeed need := by
   obtain ⟨K, e, hK⟩ := exists_nat_le (F := fun n U => (need n U).word + (need n U).cells +
@@ -97,7 +97,7 @@ theorem polyNeed {need : ℕ → ℕ → Need} (hw : PolyBounded fun n U => (nee
   have hpoly : K * ((n + 1) * (U + 1)) ^ e ≤ Light.polyBound (Nat.size K) e [n, U] := by
     simp only [Light.polyBound, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one]
     exact Nat.mul_le_mul_right _ (Nat.lt_size_self K).le
-  exact ⟨by omega, by omega, by omega⟩
+  omega
 
 end PolyBounded
 
@@ -115,25 +115,25 @@ private theorem part (h : PolyNeed need) (hA : polyScale.SoftO A a) (hB : polySc
       (need (A (n, U)) (B (n, U))).cells ≤ R n U ∧ (need (A (n, U)) (B (n, U))).depth ≤ R n U :=
   let ⟨s, k, hle⟩ := h
   ⟨_, PolyBounded.polyBound (A := fun n U => A (n, U)) (B := fun n U => B (n, U))
-    (hA.mono isEmptyElim) (hB.mono isEmptyElim) s k, fun _ _ => hle _ _⟩
+    (hA.mono isEmptyElim) (hB.mono isEmptyElim) s k, by grind⟩
 
 /-- The numbers of the solver. -/
 theorem word (h : PolyNeed need) (hA : polyScale.SoftO A a) (hB : polyScale.SoftO B b) :
     polyScale.SoftO (fun p => (need (A p) (B p)).word) ![] :=
   let ⟨_, hR, hle⟩ := h.part hA hB
-  Scale.SoftO.of_le hR fun p _ => (hle p.1 p.2).1
+  Scale.SoftO.of_le hR (by grind)
 
 /-- The cells of the solver. -/
 theorem cells (h : PolyNeed need) (hA : polyScale.SoftO A a) (hB : polyScale.SoftO B b) :
     polyScale.SoftO (fun p => (need (A p) (B p)).cells) ![] :=
   let ⟨_, hR, hle⟩ := h.part hA hB
-  Scale.SoftO.of_le hR fun p _ => (hle p.1 p.2).2.1
+  Scale.SoftO.of_le hR (by grind)
 
 /-- The depth of the calls of the solver. -/
 theorem depth (h : PolyNeed need) (hA : polyScale.SoftO A a) (hB : polyScale.SoftO B b) :
     polyScale.SoftO (fun p => (need (A p) (B p)).depth) ![] :=
   let ⟨_, hR, hle⟩ := h.part hA hB
-  Scale.SoftO.of_le hR fun p _ => (hle p.1 p.2).2.2
+  Scale.SoftO.of_le hR (by grind)
 
 end PolyNeed
 

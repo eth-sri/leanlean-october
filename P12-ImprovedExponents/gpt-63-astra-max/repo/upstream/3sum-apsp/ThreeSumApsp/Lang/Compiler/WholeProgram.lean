@@ -50,7 +50,7 @@ variable {W : ℕ}
 /-! ## The verdict -/
 
 /-- The verdict: accept, or, if dec is set, accept exactly if the result is positive. -/
-def _root_.Light.verdictOf (dec : Bool) (r : ℤ) : Bool := !dec || decide (0 < r)
+def _root_.Light.verdictOf dec (r : ℤ) := !dec || decide (0 < r)
 
 /-- What the code that follows the outermost statement leaves, if it starts in the memory m and the
 result is r: the machine is about to give the verdict, the cell `cRESULT` holds the result, and only
@@ -62,26 +62,25 @@ private structure Verdict (code : List Instr) (dec : Bool) (r : ℤ) (m : ℤ �
   agree : AgreeOutside {cRESULT, cD} m cfg.mem
 
 /-- The code that follows the outermost statement gets there in at most three steps. -/
-private theorem steps_tail {code : List Instr} {pos : ℕ} {dec : Bool}
-    (hcode : CodeAt code pos (tailCode dec pos)) {m : ℤ → BitVec W} {r : ℤ}
+private theorem steps_tail {code} {pos} {dec}
+    (hcode : CodeAt code pos (tailCode dec pos)) {m} {r}
     (hres : m (cStack mainFrame) = wd W r) (hzero : m cZERO = wd W 0) (hr : InRange W (-r)) :
     ∃ (n : ℕ) (cfg : Cfg W), n ≤ 3 ∧ Steps code n ⟨pos, m⟩ cfg ∧ Verdict code dec r m cfg := by
   -- the cell for the result := the result
-  have copy : Steps code 1 ⟨pos, m⟩ ⟨pos + 1, Function.update m cRESULT (wd W r)⟩ :=
+  have copy :=
     add_zero r ▸ steps_add hcode hres hzero
   cases dec with
   | false =>
     -- accept
-    have read : Function.update m cRESULT (wd W r) cRESULT = wd W r := Function.update_self ..
+    have read : Function.update m cRESULT (wd W r) cRESULT = wd W r := rfl
     exact ⟨1, _, by omega, copy, step_accept hcode.tail.head, read,
       (AgreeOutside.refl _ m).update (by simp) _⟩
   | true =>
-    have rest : CodeAt code (pos + 1)
-      [.sub cD cZERO (cStack mainFrame), .bltz cD (pos + 4), .reject, .accept] := hcode.tail
+    have rest := hcode.tail
     -- D := 0 - the result; go to accept if D < 0; reject
-    have run := (copy.trans (steps_sub rest (by cell_read using hzero)
-      (by cell_read using hres))).trans
-      (steps_bltz rest.tail (Function.update_self ..) (by rwa [zero_sub]))
+    have run := (copy.trans (steps_sub rest (by assumption)
+      (by assumption))).trans
+      (steps_bltz rest.tail rfl (by grind))
     have keep : AgreeOutside {cRESULT, cD} m
         (Function.update (Function.update m cRESULT (wd W r)) cD (wd W (0 - r))) :=
       ((AgreeOutside.refl _ m).update (by simp) _).update (by simp) _
@@ -101,27 +100,24 @@ private theorem steps_tail {code : List Instr} {pos : ℕ} {dec : Bool}
 /-- A bound for the number of steps of the compiled program outside the outermost statement:
 `dispPos` + `frameSize` + 9 before it (`steps_start`), at most three after it (`steps_tail`), and
 the verdict. -/
-def startCost (P : Program) (dec : Bool) : ℕ := dispPos P dec + frameSize P + 13
+def startCost P dec := dispPos P dec + frameSize P + 13
 
 /-- A bound for the number of steps of the compiled program, for c steps of the light program. -/
-def _root_.Light.ramSteps (P : Program) (dec : Bool) (c : ℕ) : ℕ :=
+def _root_.Light.ramSteps P dec c :=
   startCost P dec + stepsPerStep (dispPos P dec) * c
 
 /-- The number of cells of the stack that a run within the limits needs. -/
-def stackCells (P : Program) (lim : Limits) : ℕ :=
+def stackCells P (lim : Limits) :=
   mainFrame + (frameSize P + 1) * (lim.depth + 1)
 
 /-- A bound for the extent of the negative cells that the compiled program uses: the stack ends
 before the cell -2 · stackCells, and the pool, which reaches further down than the temporaries, ends
 at the cell -(25 + 4 · dispPos). -/
-def lowCell (P : Program) (dec : Bool) (lim : Limits) : ℕ :=
+def lowCell P dec lim :=
   max (2 * stackCells P lim) (25 + 4 * dispPos P dec)
 
-private theorem frame_le_stackCells (P : Program) (lim : Limits) :
-    mainFrame + frameSize P + 1 ≤ stackCells P lim := by
-  have := Nat.le_mul_of_pos_right (frameSize P + 1) (show 0 < lim.depth + 1 by omega)
-  unfold stackCells
-  omega
+private theorem frame_le_stackCells P lim :
+    mainFrame + frameSize P + 1 ≤ stackCells P lim := by grind [stackCells]
 
 /-! ## The setting of the simulation theorem -/
 
@@ -131,7 +127,7 @@ variable {lim : Limits} {P : Program} {p0 : ℕ} {dec : Bool}
 
 /-- The compiled program, with its numbers, satisfies what the simulation theorem assumes once and
 for all. -/
-private def setting (P : Program) (p0 : ℕ) (dec : Bool)
+private def setting P (p0 : ℕ) dec
     (hfit : Fits W lim (dispPos P dec) (stackCells P lim)) : Setting W where
   toCodeLayout := codeLayout P dec
   lim := lim
@@ -139,7 +135,7 @@ private def setting (P : Program) (p0 : ℕ) (dec : Bool)
   fits := hfit
   offsets_le := by
     have := two_mul_frameSize_add_le_dispPos P dec
-    simp only [codeLayout]
+    simp [codeLayout]
     omega
   P := P
   code := compileProgram P p0 dec
@@ -150,7 +146,7 @@ private def setting (P : Program) (p0 : ℕ) (dec : Bool)
 variable (hfit : Fits W lim (dispPos P dec) (stackCells P lim))
 
 /-- The outermost statement is at `mainPos` and runs in the frame `mainFrame`. -/
-private theorem start_mainStmt {σ : State} {m : ℤ → BitVec W} (hσ : σ.Bounded lim)
+private theorem start_mainStmt {σ} {m} (hσ : σ.Bounded lim)
     (R : Rel (setting P p0 dec hfit).toSizes σ mainFrame m) :
     Start (setting P p0 dec hfit) 0 (mainStmt p0) σ mainPos mainFrame m where
   rel := R
@@ -159,25 +155,22 @@ private theorem start_mainStmt {σ : State} {m : ℤ → BitVec W} (hσ : σ.Bou
   codeAt := codeAt_mainStmt P p0 dec
   below := by
     have := two_mul_frameSize_add_le_dispPos P dec
-    simp only [size_mainStmt, setting, codeLayout, mainPos]
+    simp [size_mainStmt, setting, codeLayout, mainPos]
     omega
   width := (width_mainStmt p0).trans_le (three_le_frameSize P)
   bounded := hσ
-  room := by
-    simp only [setting, codeLayout, stackCells, Nat.sub_zero, Nat.mul_succ]
-    omega
+  room := by grind [setting, codeLayout, stackCells]
 
 /-- The cells below `-lowCell` and the cells from `lim.space` on are not among those that the
 start-up code, the outermost statement or the code for the verdict may change. -/
 private theorem not_mem_of_far {a : ℤ}
-    (ha : a < -(lowCell P dec lim : ℤ) ∨ (lim.space : ℤ) ≤ a) :
+    (ha : a < -(lowCell P dec lim) ∨ lim.space ≤ a) :
     a ∉ Constants (dispPos P dec) ∪ ({cFP} ∪ MainFrame (frameSize P)) ∪
       Writable (setting P p0 dec hfit).toSizes mainFrame ∪ {cRESULT, cD} := by
-  have hframe := frame_le_stackCells P lim
   have htemps := two_mul_frameSize_add_le_dispPos P dec
   have hstack : 2 * stackCells P lim ≤ lowCell P dec lim := le_max_left _ _
   have hpool : 25 + 4 * dispPos P dec ≤ lowCell P dec lim := le_max_right _ _
-  simp only [Writable, setting, codeLayout]
+  simp [setting, codeLayout]
   rcases ha with ha | ha <;> cells
 
 end setting
@@ -186,13 +179,13 @@ end setting
 
 /-- The cells 0, 1, 2, … of the memory m of the machine hold the memory μ of the light language,
 and μ holds words. -/
-structure Holds (W : ℕ) (lim : Limits) (μ : ℕ → ℤ) (m : ℤ → BitVec W) : Prop where
-  rep : ∀ a : ℕ, m (a : ℤ) = wd W (μ a)
+structure Holds (W : ℕ) (lim : Limits) (μ : Memory) (m : ℤ → BitVec W) : Prop where
+  rep : ∀ a : ℕ, m a = wd W (μ a)
   bounded : ∀ a, |μ a| ≤ lim.word
 
 /-- What a run of a compiled program needs in the memory m: the memory μ of the light language, and
 the arguments i and j, which are words, in their two cells. -/
-structure Input (lim : Limits) (μ : ℕ → ℤ) (i j : ℤ) (m : ℤ → BitVec W) : Prop
+structure Input (lim : Limits) (μ : Memory) (i j : ℤ) (m : ℤ → BitVec W) : Prop
     extends Holds W lim μ m where
   arg1 : m cARG1 = wd W i
   arg2 : m cARG2 = wd W j
@@ -212,7 +205,7 @@ structure Outcome (lim : Limits) (P : Program) (dec : Bool) (m : ℤ → BitVec 
   /-- The second argument is still there. -/
   arg2 : m' cARG2 = m cARG2
   /-- The cells far below 0 and the cells from lim.space on are unchanged. -/
-  far : ∀ a : ℤ, a < -(lowCell P dec lim : ℤ) ∨ (lim.space : ℤ) ≤ a → m' a = m a
+  far : ∀ a : ℤ, a < -(lowCell P dec lim) ∨ lim.space ≤ a → m' a = m a
 
 /-- **The compiler is correct.**  Let the call of procedure p0 of the program P on the arguments i,
 j and the memory μ end after c steps within the limits, and let the word size fit the limits.  Then
@@ -221,8 +214,8 @@ cells -1 and -2 hold i and j, gives its verdict within `startCost + stepsPerStep
 the cell -3 holds the result of the procedure and the cells `a ≥ 0` hold the final memory.  The
 cells -1 and -2, the cells below `-lowCell` and the cells from `lim.space` on are unchanged.  The
 two constants of the time depend on the text of P and on dec only. -/
-theorem compileProgram_correct {lim : Limits} {P : Program} {p0 : ℕ} {dec : Bool} {μ : ℕ → ℤ}
-    {i j : ℤ} {σ' : State} {c : ℕ} {m : ℤ → BitVec W}
+theorem compileProgram_correct {lim} {P} {p0} {dec} {μ}
+    {i j} {σ'} {c} {m}
     (h : Exec lim P 0 (mainStmt p0) ⟨frame [0, i, j], μ⟩ σ' c)
     (hfit : Fits W lim (dispPos P dec) (stackCells P lim)) (hm : Input lim μ i j m) :
     ∃ m' : ℤ → BitVec W, exec (compileProgram P p0 dec) (ramSteps P dec c) 0 m
@@ -230,36 +223,36 @@ theorem compileProgram_correct {lim : Limits} {P : Program} {p0 : ℕ} {dec : Bo
   have hF := three_le_frameSize P
   have hdisp := two_mul_frameSize_add_le_dispPos P dec
   have hσ : State.Bounded lim ⟨frame [0, i, j], μ⟩ :=
-    bounded_frame (by simp [hm.arg1_le, hm.arg2_le, (abs_nonneg i).trans hm.arg1_le]) hm.bounded
+    bounded_frame (by grind [hm.arg1_le, hm.arg2_le]) hm.bounded
   have hσ' := h.bounded hσ
   -- the start-up code
   have run₁ := steps_start P p0 dec (setting P p0 dec hfit).inRange_neg_one m
   have keep₁ := agreeOutside_startMem hF (dispPos P dec) m
   -- the outermost statement
   obtain ⟨m', n, fin⟩ := sim (setting P p0 dec hfit) h mainPos mainFrame _ (start_mainStmt hfit hσ
-    (rel_startMem _ hF (by simp only [setting, codeLayout, mainFrame]; omega)
+    (rel_startMem _ hF (by simp [setting, codeLayout, mainFrame]; omega)
       (fun a _ => hm.rep a) hm.arg1 hm.arg2))
   have hn : n ≤ stepsPerStep (dispPos P dec) * c := fin.le
   have run₂ := fin.run.cast_pos (p' := tailPos (frameSize P))
-    (by simp only [tailPos, size_mainStmt, setting, codeLayout])
+    rfl
   -- the verdict
   obtain ⟨k, cfg, hk, run₃, tail⟩ := steps_tail (codeAt_tailCode P p0 dec)
     (fin.rel.loc 0 (show 0 < frameSize P by omega)) fin.rel.zero
     (hfit.inRange (by rw [abs_neg]; exact hσ'.1 0))
   have run := (run₁.trans run₂).trans run₃
   have keep := (keep₁.trans_union fin.agree).trans_union tail.agree
-  have far (a : ℤ) ha : cfg.mem a = m a := keep.cell (not_mem_of_far hfit ha)
+  have far a ha : cfg.mem a = m a := keep.cell (not_mem_of_far hfit ha)
   refine ⟨cfg.mem, exec_mono (c := ⟨0, m⟩) (exec_of_steps run tail.verdict) ?_,
     { holds := ⟨fun a => ?_, hσ'.2⟩
       result := tail.result ▸ toInt_wd (hfit.inRange (hσ'.1 0))
       arg1 := keep.cell (by cells)
       arg2 := keep.cell (by cells)
       far := far }⟩
-  · simp only [ramSteps, startCost]
+  · simp [ramSteps, startCost]
     omega
   · by_cases ha : a < lim.space
     · exact tail.agree.read (by cells) (fin.rel.mem a ha)
-    · rw [far _ (Or.inr (by exact_mod_cast not_lt.1 ha)), h.mem_outside a (not_lt.1 ha)]
+    · rw [far _ (Or.inr (by omega)), h.mem_outside a (not_lt.1 ha)]
       exact hm.rep a
 
 end Light.Compiler

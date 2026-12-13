@@ -33,8 +33,19 @@ and, up to a constant factor that depends on the program text only, step counts.
 
 namespace Light
 
+/-- Assign consecutive register (or procedure) numbers, in declaration order. -/
+macro "numbered_from " n:num names:(ppSpace colGt ident)+ : command => do
+  let mut ds := #[]
+  for name in names, i in [:names.size] do
+    let cmd ← `(abbrev $name : ℕ := $(Lean.quote (n.getNat + i)))
+    ds := ds.push cmd.raw
+  return ⟨Lean.mkNullNode ds⟩
+
+/-- Both the local frame and the heap map natural addresses to integer words. -/
+abbrev Memory := ℕ → ℤ
+
 /-- The operations on two words. -/
-inductive Op : Type
+inductive Op
   | add | sub | mul
   deriving DecidableEq, Repr
 
@@ -46,7 +57,7 @@ def Op.eval : Op → ℤ → ℤ → ℤ
 
 /-- Expressions: constants, local variables, operations, and the content of the memory cell at an
 address. -/
-inductive Expr : Type
+inductive Expr
   | const (n : ℕ)
   | var (x : ℕ)
   | op (o : Op) (a b : Expr)
@@ -54,14 +65,14 @@ inductive Expr : Type
   deriving Repr
 
 /-- Tests. -/
-inductive Cond : Type
+inductive Cond
   | lt (a b : Expr)
   | eq (a b : Expr)
   deriving Repr
 
 /-- Statements.  `call p args x` runs procedure number p on the values of args and puts its result
 into x. -/
-inductive Stmt : Type
+inductive Stmt
   | skip
   | set (x : ℕ) (e : Expr)
   | store (a e : Expr)
@@ -75,13 +86,13 @@ inductive Stmt : Type
 abbrev Program : Type := List Stmt
 
 /-- What a running procedure sees: its local variables and the memory. -/
-structure State : Type where
-  loc : ℕ → ℤ
-  mem : ℕ → ℤ
+structure State where
+  loc : Memory
+  mem : Memory
 
 /-- The limits on a run: largest absolute value of a word, number of memory cells, nesting depth of
 calls. -/
-structure Limits : Type where
+structure Limits where
   word : ℤ
   space : ℕ
   depth : ℕ
@@ -102,12 +113,12 @@ def Expr.cost : Expr → ℕ
   | .load a => a.cost + 1
 
 /-- An address within the limits. -/
-def Limits.Addr (lim : Limits) (a : ℤ) : Prop := 0 ≤ a ∧ a < lim.space
+def Limits.Addr (lim : Limits) (a : ℤ) := 0 ≤ a ∧ a < lim.space
 
 /-- The evaluation of an expression stays within the limits: every value that is formed fits in a
 word, and every address that is read is within the memory. -/
 def Expr.Safe (lim : Limits) (s : State) : Expr → Prop
-  | .const n => (n : ℤ) ≤ lim.word
+  | .const n => n ≤ lim.word
   | .var _ => True
   | .op o a b => a.Safe lim s ∧ b.Safe lim s ∧ |o.eval (a.val s) (b.val s)| ≤ lim.word
   | .load a => a.Safe lim s ∧ lim.Addr (a.val s)
@@ -158,7 +169,7 @@ inductive Exec (lim : Limits) (P : Program) : ℕ → Stmt → State → State �
         ((args.map Expr.cost).sum + 2 + k)
 
 /-- Everything held in a variable or in a cell fits in a word. -/
-def State.Bounded (lim : Limits) (σ : State) : Prop :=
+def State.Bounded (lim : Limits) (σ : State) :=
   (∀ x, |σ.loc x| ≤ lim.word) ∧ ∀ a, |σ.mem a| ≤ lim.word
 
 end Light

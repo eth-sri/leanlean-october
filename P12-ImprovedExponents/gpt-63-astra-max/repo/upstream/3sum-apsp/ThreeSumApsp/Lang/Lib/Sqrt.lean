@@ -23,36 +23,33 @@ variable {lim : Limits} {P : Program} {d : ℕ}
 
 namespace Sqrt
 
-/-- The local variables of sqrt: the argument K, which the result replaces, the candidate k, and the
+/- The local variables of sqrt: the argument K, which the result replaces, the candidate k, and the
 square (k + 1)². -/
-abbrev Arg : ℕ := 0
-@[inherit_doc Arg] abbrev Cand : ℕ := 1
-@[inherit_doc Arg] abbrev Square : ℕ := 2
+numbered_from 0 Arg Cand Square
 
 end Sqrt
 
 open Sqrt in
 /-- sqrt(K). -/
-def sqrtBody : Stmt :=
-  .set Cand (k 0) ;;
-  .set Square (k 1) ;;
-  .while (v Square ≤' v Arg) (
-    .set Square (v Square +' k 2 *' v Cand +' k 3) ;;
-    .set Cand (v Cand +' k 1)) ;;
-  .set Arg (v Cand)
+def sqrtBody :=
+  Cand ≔ 0 ;;
+  Square ≔ 1 ;;
+  .while (Square ≤' Arg) (
+    Square ≔ Square +' 2 *' Cand +' 3 ;;
+    Cand ≔ Cand +' 1) ;;
+  Arg ≔ Cand
 
 /-- The time of sqrt. -/
-@[simp] def sqrtTime (K : ℕ) : ℕ := 18 * Nat.sqrt K + 12
+@[simp] def sqrtTime K := 18 * Nat.sqrt K + 12
 
 /-- **sqrt(K)** returns ⌊√K⌋ and leaves the memory as it is. -/
-theorem sqrt_meets {p K : ℕ} (hp : P[p]? = some sqrtBody) (μ : ℕ → ℤ)
-    (hword : ((3 * K + 4 : ℕ) : ℤ) ≤ lim.word) :
-    Meets lim P p d [K] μ (sqrtTime K) fun r μ' => r = (Nat.sqrt K : ℤ) ∧ μ' = μ := by
-  have hle : Nat.sqrt K * Nat.sqrt K ≤ K := Nat.sqrt_le K
-  have hlt : K < (Nat.sqrt K + 1) * (Nat.sqrt K + 1) := Nat.lt_succ_sqrt K
-  have hself : Nat.sqrt K ≤ K := Nat.sqrt_le_self K
+theorem sqrt_meets {p K : ℕ} (hp : P[p]? = some sqrtBody) μ
+    (hword : ↑(3 * K + 4) ≤ lim.word) :
+    Meets lim P p d [K] μ (sqrtTime K) fun r μ' => r = (Nat.sqrt K) ∧ μ' = μ := by
+  have hle := Nat.sqrt_le K
+  have hlt := Nat.lt_succ_sqrt K
+  have hself := Nat.sqrt_le_self K
   refine .of_body hp ?_
-  unfold sqrtBody sqrtTime
   -- k := 0; sq := 1
   light_set 0
   light_set 1
@@ -62,7 +59,7 @@ theorem sqrt_meets {p K : ℕ} (hp : P[p]? = some sqrtBody) (μ : ℕ → ℤ)
     le_rfl)
   case round =>
     rintro i _ hi rfl
-    have hsq : (i + 1) * (i + 1) ≤ Nat.sqrt K * Nat.sqrt K := Nat.mul_le_mul (by omega) (by omega)
+    have hsq : (i + 1) * (i + 1) ≤ Nat.sqrt K * Nat.sqrt K := by nlinarith
     rw [show (i + 1 + 1) * (i + 1 + 1) = (i + 1) * (i + 1) + 2 * i + 3 by ring]
     generalize (i + 1) * (i + 1) = q at hsq
     -- The test is safe and holds.  sq := sq + 2 k + 3; k := k + 1 is safe and leads to the next
@@ -74,6 +71,6 @@ theorem sqrt_meets {p K : ℕ} (hp : P[p]? = some sqrtBody) (μ : ℕ → ℤ)
     refine ⟨by light_side, by light_side, ?_⟩
     -- the result is k
     light_set (Nat.sqrt K)
-    exact ⟨rfl, rfl⟩
+    simp
 
 end Light

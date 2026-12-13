@@ -39,50 +39,43 @@ namespace FirstGood
 /-! ## The least good element of a set is the first good element of its sorted list -/
 
 /-- The first good element of a list, and 0 if there is none. -/
-def hit (good : ℕ → Prop) [DecidablePred good] (l : List ℕ) : ℕ :=
+def hit good [DecidablePred good] (l : List ℕ) :=
   (l.find? fun q => decide (good q)).getD 0
 
 variable {good : ℕ → Prop} [DecidablePred good]
 
 /-- One more candidate: it counts if it is good and no earlier one was. -/
-theorem hit_snoc {l : List ℕ} (hl : ∀ x ∈ l, x ≠ 0) (q : ℕ) :
+theorem hit_snoc {l} (hl : ∀ x ∈ l, x ≠ 0) q :
     hit good (l ++ [q]) = if hit good l = 0 then (if good q then q else 0) else hit good l := by
   unfold hit
-  rw [List.find?_append]
   cases h : l.find? fun q => decide (good q) with
   | none =>
-    by_cases hq : good q <;> simp [hq]
+    grind
   | some x =>
-    have hx : x ≠ 0 := hl x (List.mem_of_find?_eq_some h)
-    simp [hx]
+    grind
 
 /-- The first good element among the first t + 1 elements of a list. -/
-theorem hit_take_succ {l : List ℕ} (hl : ∀ x ∈ l, x ≠ 0) {t : ℕ} (ht : t < l.length) :
+theorem hit_take_succ {l : List ℕ} (hl : ∀ x ∈ l, x ≠ 0) {t} (ht : t < l.length) :
     hit good (l.take (t + 1)) = if hit good (l.take t) = 0 then (if good l[t] then l[t] else 0)
       else hit good (l.take t) := by
   rw [List.take_succ_eq_append_getElem ht, hit_snoc fun x hx => hl x (List.mem_of_mem_take hx)]
 
 /-- The least good element of a set of positive numbers, from its sorted list. -/
-theorem pick_filter (Q : Finset ℕ) (h0 : ∀ q ∈ Q, q ≠ 0) :
+theorem pick_filter Q (h0 : ∀ q ∈ Q, q ≠ 0) :
     pick {q ∈ Q | good q}
       = if hit good (Q.sort (· ≤ ·)) = 0 then 1 else hit good (Q.sort (· ≤ ·)) := by
   unfold hit
   cases h : (Q.sort (· ≤ ·)).find? (fun q => decide (good q)) with
   | none =>
-    have hempty : ({q ∈ Q | good q} : Finset ℕ) = ∅ := by
-      rw [Finset.filter_eq_empty_iff]
-      intro q hq
-      simpa using List.find?_eq_none.1 h q ((Finset.mem_sort _).2 hq)
-    simp [pick, hempty]
+    simp_all [pick]
   | some x =>
     obtain ⟨hx, as, bs, hl, has⟩ := List.find?_eq_some_iff_append.1 h
-    have hxQ : x ∈ Q := (Finset.mem_sort (· ≤ ·)).1 (by rw [hl]; simp)
-    have hgood : good x := by simpa using hx
-    have hmem : x ∈ ({q ∈ Q | good q} : Finset ℕ) := by simp [hxQ, hgood]
-    have hne : ({q ∈ Q | good q} : Finset ℕ).Nonempty := ⟨x, hmem⟩
+    have hxQ : x ∈ Q := (Finset.mem_sort (· ≤ ·)).1 (by grind)
+    have hmem : x ∈ ({q ∈ Q | good q}) := by grind
+    have hne : ({q ∈ Q | good q}).Nonempty := by grind
     have hsorted := Finset.pairwise_sort Q (· ≤ ·)
     rw [hl, List.pairwise_append] at hsorted
-    have hmin : ({q ∈ Q | good q} : Finset ℕ).min' hne = x := by
+    have hmin : ({q ∈ Q | good q}).min' hne = x := by
       apply le_antisymm (Finset.min'_le _ _ hmem)
       apply Finset.le_min'
       intro y hy
@@ -90,21 +83,17 @@ theorem pick_filter (Q : Finset ℕ) (h0 : ∀ q ∈ Q, q ≠ 0) :
       have hyl : y ∈ as ++ x :: bs := by
         rw [← hl]
         exact (Finset.mem_sort _).2 hyQ
-      rcases List.mem_append.1 hyl with hbefore | hfrom
-      · exact absurd hyg (by simpa using has y hbefore)
-      · rcases List.mem_cons.1 hfrom with rfl | hafter
-        · exact le_rfl
-        · exact (List.pairwise_cons.1 hsorted.2.1).1 y hafter
-    simp [pick, hne, hmin, h0 x hxQ]
+      aesop
+    grind [pick]
 
 /-- The least element of a set of primes up to m, or 1, lies between 1 and m. -/
-theorem pick_bounds {m : ℕ} (hm : 1 ≤ m) {T : Finset ℕ} (hT : T ⊆ Nat.primesLE m) :
+theorem pick_bounds {m} (hm : 1 ≤ m) {T} (hT : T ⊆ Nat.primesLE m) :
     1 ≤ pick T ∧ pick T ≤ m := by
   unfold pick
   split_ifs with h
   · have := Nat.mem_primesLE.1 (hT (Finset.min'_mem T h))
-    exact ⟨this.2.one_le, this.1⟩
-  · exact ⟨le_rfl, hm⟩
+    exact ⟨this.2.one_le, by omega⟩
+  · omega
 
 end FirstGood
 
@@ -118,26 +107,9 @@ namespace Search
 cnt, fr; the number of the candidate; the first good candidate found so far (0 if none); the modulus
 mult · q; a number of colliding pairs; and whether the candidate has passed all tests so far.  Local
 0 also takes the result. -/
-abbrev Mult : ℕ := 0
-@[inherit_doc Mult] abbrev Result : ℕ := 0
-@[inherit_doc Mult] abbrev Set1 : ℕ := 1
-@[inherit_doc Mult] abbrev Len1 : ℕ := 2
-@[inherit_doc Mult] abbrev Set2 : ℕ := 3
-@[inherit_doc Mult] abbrev Len2 : ℕ := 4
-@[inherit_doc Mult] abbrev Set3 : ℕ := 5
-@[inherit_doc Mult] abbrev Len3 : ℕ := 6
-@[inherit_doc Mult] abbrev Bound1 : ℕ := 7
-@[inherit_doc Mult] abbrev Bound2 : ℕ := 8
-@[inherit_doc Mult] abbrev Bound3 : ℕ := 9
-@[inherit_doc Mult] abbrev NumPrimes : ℕ := 10
-@[inherit_doc Mult] abbrev Primes : ℕ := 11
-@[inherit_doc Mult] abbrev Count : ℕ := 12
-@[inherit_doc Mult] abbrev Free : ℕ := 13
-@[inherit_doc Mult] abbrev Idx : ℕ := 14
-@[inherit_doc Mult] abbrev Found : ℕ := 15
-@[inherit_doc Mult] abbrev Modulus : ℕ := 16
-@[inherit_doc Mult] abbrev Pairs : ℕ := 17
-@[inherit_doc Mult] abbrev Passed : ℕ := 18
+abbrev Mult := 0
+numbered_from 0 Result Set1 Len1 Set2 Len2 Set3 Len3 Bound1 Bound2 Bound3 NumPrimes Primes
+  Count Free Idx Found Modulus Pairs Passed
 
 end Search
 
@@ -145,58 +117,50 @@ open Search in
 /-- One test: pairs := coll(len, s, modulus, cnt, fr); if b < pairs * np then passed := 0.  The set
 has its length in local xl and its address in local xs, and the bound b is in local xb. -/
 def checkStmt (pColl xl xs xb : ℕ) : Stmt :=
-  .call pColl [v xl, v xs, v Modulus, v Count, v Free] Pairs ;;
-  .ite (v xb <' v Pairs *' v NumPrimes) (.set Passed (k 0)) .skip
+  .call pColl [xl, xs, Modulus, Count, Free] Pairs ;;
+  .ite (xb <' Pairs *' NumPrimes) (Passed ≔ 0) .skip
 
 /-- **One test** leaves the number of colliding pairs in the local Pairs, and puts 0 in the local
 Passed if it is too large.  The locals are arbitrary, since the test is made for each of
 the three sets; hloc says what the test reads, and for a state that is written as a list it holds by
 definition.  The bound must not stand in Pairs, which the call overwrites (hxb). -/
-theorem check_ends {pColl : ℕ} (hColl : CollSpec lim P pColl)
-    {d fr V Mo s len cnt cap np b xl xs xb : ℕ} {S : Finset ℤ} {loc μ : ℕ → ℤ}
+theorem check_ends {pColl} (hColl : CollSpec lim P pColl)
+    {d fr V Mo s len cnt cap np b xl xs xb : ℕ} {S} {loc μ : Memory}
     (hB : BucketMem μ fr V Mo s len cnt cap S) (hok : (collNeed len V Mo).Ok lim fr (d + 1))
-    (hprod : (len : ℤ) ^ 2 * np ≤ lim.word) (hxb : xb ≠ Search.Pairs := by decide)
+    (hprod : ↑len ^ 2 * np ≤ lim.word) (hxb : xb ≠ Search.Pairs := by decide)
     (hloc : loc xl = len ∧ loc xs = s ∧ loc xb = b ∧ loc Search.Modulus = Mo ∧
       loc Search.Count = cnt ∧ loc Search.Free = fr ∧ loc Search.NumPrimes = np := by
         exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩) :
     Ends lim P d (checkStmt pColl xl xs xb) ⟨loc, μ⟩ (15 + tColl len V) fun σ' =>
-      ∃ μ', Kept μ μ' fr ∧ σ' = ⟨updateLocals loc [(Search.Pairs, (coll S Mo : ℤ)),
+      ∃ μ', Kept μ μ' fr ∧ σ' = ⟨updateLocals loc [(Search.Pairs, (coll S Mo)),
         (Search.Passed, if coll S Mo * np ≤ b then loc Search.Passed else 0)], μ'⟩ := by
-  obtain ⟨el, es, eb, emod, ecnt, efr, enp⟩ := hloc
   have hdepth := hok.depth
-  have hcoll : (coll S Mo : ℤ) * np ≤ lim.word := by
-    have hsq : coll S Mo ≤ len ^ 2 := hB.set.card ▸ coll_le_sq S Mo
-    exact le_trans (mul_le_mul_of_nonneg_right (by exact_mod_cast hsq) (by positivity)) hprod
-  have hnonneg : (0 : ℤ) ≤ (coll S Mo : ℤ) * np := by positivity
-  simp only [checkStmt, Search.Modulus, Search.Count, Search.Free, Search.Pairs, Search.NumPrimes,
-    Search.Passed]
+  have hcoll : (coll S Mo) * np ≤ lim.word := by
+    have hsq := hB.set.card ▸ coll_le_sq S Mo
+    nlinarith
+  simp
   -- pairs := coll(len, s, modulus, cnt, fr)
   refine Ends.callThen (hColl (d + 1) fr V Mo s len cnt cap S μ hB hok) ?_
-    (by simp [el, es, emod, ecnt, efr])
+    (by simp_all)
   rintro _ μ' ⟨rfl, kept⟩
   -- if b < pairs * np
-  refine Ends.iteLast (fun hlarge => ?_) (fun hsmall => ?_) (by simp [enp]; omega)
+  refine Ends.iteLast (fun hlarge => ?_) (fun hsmall => ?_) (by simp_all)
   · -- passed := 0
     have hlarge' : ¬ coll S Mo * np ≤ b := fun h => by
-      have hlt : (b : ℤ) < (coll S Mo : ℤ) * np := by simpa [hxb, eb, enp] using hlarge
-      have hle : ((coll S Mo * np : ℕ) : ℤ) ≤ b := by exact_mod_cast h
-      push_cast at hle
+      have hlt : b < (coll S Mo : ℤ) * np := by simp_all
       omega
     exact Ends.setLast ⟨μ', kept, by simp [if_neg hlarge']⟩ (by simp; omega)
   · have hsmall' : coll S Mo * np ≤ b := by
-      have hnlt : ¬ (b : ℤ) < (coll S Mo : ℤ) * np := by simpa [hxb, eb, enp] using hsmall
-      exact_mod_cast not_lt.1 hnlt
+      have hnlt : ¬ b < (coll S Mo : ℤ) * np := by simp_all
+      omega
     refine Ends.skip ⟨μ', kept, ?_⟩
-    rw [if_pos hsmall', updateLocals, updateLocals, updateLocals,
-      show loc Search.Passed = Function.update loc Search.Pairs
-        (coll S Mo : ℤ) Search.Passed by simp,
-      Function.update_eq_self]
+    simp_all
 
 /-! ## The search -/
 
 open Search in
 /-- The three tests of a candidate. -/
-def searchChecks (pColl : ℕ) : Stmt :=
+def searchChecks pColl :=
   checkStmt pColl Len1 Set1 Bound1 ;;
   checkStmt pColl Len2 Set2 Bound2 ;;
   checkStmt pColl Len3 Set3 Bound3
@@ -204,55 +168,54 @@ def searchChecks (pColl : ℕ) : Stmt :=
 open Search in
 /-- The candidate is recorded: if passed = 1 and found = 0 then found := mem[pr + t]. -/
 def searchRecord : Stmt :=
-  .ite (v Passed =' k 1) (.ite (v Found =' k 0) (.set Found (M (v Primes +' v Idx))) .skip) .skip
+  .ite (Passed =' 1) (.ite (Found =' 0) (Found ≔ M (Primes +' Idx)) .skip) .skip
 
 open Search in
 /-- A round of search, for candidate number t: modulus := mult * mem[pr + t]; passed := 1; the three
 tests; the candidate is recorded. -/
-def searchRound (pColl : ℕ) : Stmt :=
-  .set Modulus (v Mult *' M (v Primes +' v Idx)) ;;
-  .set Passed (k 1) ;;
+def searchRound pColl :=
+  Modulus ≔ Mult *' M (Primes +' Idx) ;;
+  Passed ≔ 1 ;;
   searchChecks pColl ;;
   searchRecord
 
 open Search in
 /-- search(mult, s₁, l₁, s₂, l₂, s₃, l₃, b₁, b₂, b₃, np, pr, cnt, fr): found := 0; a round for each
 t < np; return found, or 1 if found = 0. -/
-def searchBody (pColl : ℕ) : Stmt :=
-  .set Found (k 0) ;;
-  .for Idx (v NumPrimes) (searchRound pColl) ;;
-  .ite (v Found =' k 0) (.set Result (k 1)) (.set Result (v Found))
+def searchBody pColl :=
+  Found ≔ 0 ;;
+  .for Idx NumPrimes (searchRound pColl) ;;
+  .ite (Found =' 0) (Result ≔ 1) (Result ≔ Found)
 
 section search
 
-variable {d pColl : ℕ} {x : SearchArgs} {μ : ℕ → ℤ}
+variable {d pColl : ℕ} {x : SearchArgs} {μ : Memory}
 
 /-- There are at most m² + 1 primes up to m.  (This is the shape y ≤ M + 1 that `mul_le_word` asks
 for, with M = m².) -/
 theorem Env.Ok.np_le {e : Env} (h : e.Ok μ) : e.np ≤ e.m * e.m + 1 := by
   have hcard := h.primes.1 ▸ Nat.card_primesLE_le e.m
-  have hsq := Nat.le_mul_self e.m
-  omega
+  nlinarith
 
 /-- What is allowed for search covers what coll needs one level of calls further down. -/
-theorem collNeed_ok_of_search {fr n V m l Mo : ℕ} (hok : (searchNeed n V m).Ok lim fr d)
+theorem collNeed_ok_of_search {fr n V m l Mo} (hok : (searchNeed n V m).Ok lim fr d)
     (hl : l ≤ n) (hMo : Mo ≤ m * m) : (collNeed l V Mo).Ok lim fr (d + 1) :=
-  hok.mono (wordNeed_mono hl hMo) (by simp only [collNeed, searchNeed]; omega)
+  hok.mono (wordNeed_mono hl hMo) (by simp [collNeed, searchNeed]; omega)
     (by simp only [collNeed, searchNeed]; omega)
 
 /-- The time of the three tests of a candidate. -/
-def tChecks (x : SearchArgs) : ℕ :=
+def tChecks (x : SearchArgs) :=
   45 + (tColl x.X₁.len x.V + tColl x.X₂.len x.V + tColl x.X₃.len x.V)
 
 /-- **The three tests** leave 1 in the local Passed if the candidate is good, and 0 if not. -/
 theorem searchChecks_ends (hColl : CollSpec lim P pColl) (hN : NodeMem μ x.toNodeArgs)
-    (hok : (searchNeed x.n x.V x.m).Ok lim x.fr d) {q t found : ℕ} {c : ℤ}
+    (hok : (searchNeed x.n x.V x.m).Ok lim x.fr d) {q t found : ℕ} {c}
     (hM1 : 1 ≤ x.mult * q) (hM : x.mult * q ≤ x.m * x.m) :
     Ends lim P d (searchChecks pColl)
-      ⟨frame (x.vals ++ [(t : ℤ), found, (x.mult * q : ℕ), c, 1]), μ⟩ (tChecks x) fun σ' =>
-      ∃ (c' : ℤ) (μ' : ℕ → ℤ), Kept μ μ' x.fr ∧ σ' = ⟨frame (x.vals ++
-        [(t : ℤ), found, (x.mult * q : ℕ), c', if x.Good q then 1 else 0]), μ'⟩ := by
-  have hprod : ∀ l ≤ x.n, (l : ℤ) ^ 2 * x.np ≤ lim.word := fun l hl => by
+      ⟨frame (x.vals ++ [(t : ℤ), found, (x.mult * q), c, 1]), μ⟩ (tChecks x) fun σ' =>
+      ∃ (c' : ℤ) (μ' : Memory), Kept μ μ' x.fr ∧ σ' = ⟨frame (x.vals ++
+        [(t : ℤ), found, ↑(x.mult * q), c', if x.Good q then 1 else 0]), μ'⟩ := by
+  have hprod : ∀ l ≤ x.n, l ^ 2 * x.np ≤ lim.word := fun l hl => by
     simpa using mul_le_word (x := l ^ 2) (z := 1) hok.word (Nat.pow_le_pow_left (by omega) 2)
       hN.envOk.np_le (by omega)
   unfold tChecks
@@ -267,55 +230,54 @@ theorem searchChecks_ends (hColl : CollSpec lim P pColl) (hN : NodeMem μ x.toNo
   -- the third set
   light_piece (check_ends hColl (hN₂.set₃.bucket hN₂.envOk hM1 hM)
     (collNeed_ok_of_search hok hN.set₃.le hM) (hprod _ hN.set₃.le)) with _ ⟨μ₃, kept₃, rfl⟩
-  refine ⟨coll x.X₃.set (x.mult * q), μ₃, kept₁.trans (kept₂.trans kept₃), ?_⟩
+  refine ⟨coll x.X₃.set (x.mult * q), μ₃, by light_keep, ?_⟩
   by_cases h₁ : coll x.X₁.set (x.mult * q) * x.np ≤ x.b₁ <;>
     by_cases h₂ : coll x.X₂.set (x.mult * q) * x.np ≤ x.b₂ <;>
     by_cases h₃ : coll x.X₃.set (x.mult * q) * x.np ≤ x.b₃ <;>
-    simp [update_frame_setLocal, SearchArgs.Good, h₁, h₂, h₃]
+    simp [update_frame_setLocal, SearchArgs.Good, h₂, h₃]
 
 /-- The candidates of search: the primes up to m, in ascending order. -/
-abbrev SearchArgs.candidates (x : SearchArgs) : List ℕ := (Nat.primesLE x.m).sort (· ≤ ·)
+abbrev SearchArgs.candidates (x : SearchArgs) := (Nat.primesLE x.m).sort (· ≤ ·)
 
 /-- The state before candidate number t is tested: the local Found holds the first good candidate
 among the first t (0 if there is none), the locals Modulus, Pairs and Passed hold anything, and no
 cell below the free pointer has changed. -/
-def SearchInv (μ : ℕ → ℤ) (x : SearchArgs) (t : ℕ) (σ : State) : Prop :=
-  ∃ (y z w : ℤ) (μ' : ℕ → ℤ), Kept μ μ' x.fr ∧
-    σ = ⟨frame (x.vals ++ [(t : ℤ), (hit x.Good (x.candidates.take t) : ℕ), y, z, w]), μ'⟩
+def SearchInv μ (x : SearchArgs) (t : ℕ) (σ : State) :=
+  ∃ (y z w : ℤ) (μ' : Memory), Kept μ μ' x.fr ∧
+    σ = ⟨frame (x.vals ++ [(t : ℤ), (hit x.Good (x.candidates.take t)), y, z, w]), μ'⟩
 
 /-- **The candidate is recorded** if it is good and no earlier one was. -/
-theorem searchRecord_ends {g : Prop} [Decidable g] {t found q : ℕ} {y c : ℤ}
-    (hread : μ (x.pr + t) = (q : ℕ)) (hpr : x.pr + t < lim.space)
-    (hw : (lim.space : ℤ) ≤ lim.word) (hone : (1 : ℤ) ≤ lim.word) :
+theorem searchRecord_ends {g} [Decidable g] {t found q : ℕ} {y c}
+    (hread : μ (x.pr + t) = q) (hpr : x.pr + t < lim.space)
+    (hw : lim.space ≤ lim.word) (hone : 1 ≤ lim.word) :
     Ends lim P d searchRecord
       ⟨frame (x.vals ++ [(t : ℤ), found, y, c, if g then 1 else 0]), μ⟩ 13 fun σ' =>
       σ' = ⟨frame (x.vals ++ [(t : ℤ),
-        ((if found = 0 then (if g then q else 0) else found : ℕ) : ℤ), y, c,
+        ↑(if found = 0 then (if g then q else 0) else found), y, c,
         if g then 1 else 0]), μ⟩ := by
   by_cases hg : g
-  · simp only [if_pos hg]
+  · simp [if_pos hg]
     -- if passed = 1
-    refine Ends.iteLast (fun _ => ?_) (fun h => absurd h (by simp))
+    refine Ends.iteLast (fun _ => ?_) (by simp)
     -- if found = 0 then found := mem[pr + t]
     refine Ends.iteLast (fun hfirst => ?_) (fun hlater => ?_)
-    · have hzero : found = 0 := by simpa using hfirst
-      exact Ends.setTo (q : ℤ) (by simp [hzero]) (by light_side [hread])
+    · exact Ends.setTo q (by simp_all) (by light_side)
     · have hpos : ¬ found = 0 := by simpa using hlater
-      exact Ends.skip (by simp [hpos])
-  · simp only [if_neg hg]
-    refine Ends.iteLast (fun h => absurd h (by simp)) (fun _ => Ends.skip ?_)
-    by_cases hzero : found = 0 <;> simp [hzero]
+      exact Ends.skip (by grind)
+  · simp [if_neg hg]
+    refine Ends.iteLast (by simp) (fun _ => Ends.skip ?_)
+    grind
 
 /-- **A round of search** tests candidate number t and records it if it is the first good one.  The
 conclusion has the form that `Ends.for` asks of a round: the counter is unchanged, and the invariant
 holds once it is increased. -/
 theorem searchRound_ends (hColl : CollSpec lim P pColl) (hN : NodeMem μ x.toNodeArgs)
     (hmult_pos : 1 ≤ x.mult) (hmult_le : x.mult ≤ x.m)
-    (hok : (searchNeed x.n x.V x.m).Ok lim x.fr d) {t : ℕ} (ht : t < x.np) {σ : State}
+    (hok : (searchNeed x.n x.V x.m).Ok lim x.fr d) {t} (ht : t < x.np) {σ}
     (hσ : SearchInv μ x t σ) :
     Ends lim P d (searchRound pColl) σ (tChecks x + 22) fun σ' =>
       σ'.loc Search.Idx = t ∧ SearchInv μ x (t + 1)
-        { σ' with loc := Function.update σ'.loc Search.Idx ((t : ℤ) + 1) } := by
+        { σ' with loc := Function.update σ'.loc Search.Idx (t + 1) } := by
   obtain ⟨y, z, w, μ', kept, rfl⟩ := hσ
   have hN' := hN.kept kept
   unfold SearchInv
@@ -323,24 +285,24 @@ theorem searchRound_ends (hColl : CollSpec lim P pColl) (hN : NodeMem μ x.toNod
   have htl : t < ps.length := by rw [← hps, Finset.length_sort, ← hN.envOk.primes.1]; exact ht
   have hprime : ∀ q ∈ ps, q.Prime ∧ q ≤ x.m := fun q hq => by
     rw [← hps, Finset.mem_sort, Nat.mem_primesLE] at hq
-    exact ⟨hq.2, hq.1⟩
+    grind
   obtain ⟨hqp, hqm⟩ := hprime ps[t] (List.getElem_mem htl)
   have hread : μ' (x.pr + t) = (ps[t] : ℕ) := SegN.getElem (hps ▸ hN'.envOk.primes.2) htl
   have hsucc := hit_take_succ (good := x.Good) (fun q hq => (hprime q hq).1.ne_zero) htl
-  have hMo : x.mult * ps[t] ≤ x.m * x.m := Nat.mul_le_mul hmult_le hqm
-  have hMw : (x.mult : ℤ) * ps[t] ≤ lim.word := by
+  have hMo := Nat.mul_le_mul hmult_le hqm
+  have hMw : x.mult * ps[t] ≤ lim.word := by
     exact_mod_cast le_word_of_le (y := x.mult * ps[t]) hok.word (by omega)
-  have hMpos : (1 : ℤ) ≤ (x.mult : ℤ) * ps[t] := by
+  have hMpos : 1 ≤ x.mult * ps[t] := by
     exact_mod_cast Nat.mul_pos hmult_pos hqp.one_le
   have hw := hok.space
   have hcells := hok.cells
   have hpr := hN.envOk.belowPr
   -- modulus := mult * mem[pr + t]
-  light_set (x.mult * ps[t] : ℕ) using hread
+  light_set (x.mult * ps[t]) using hread
   -- passed := 1
   light_set 1
   -- the three tests
-  light_piece (searchChecks_ends hColl hN' hok (Nat.mul_pos hmult_pos hqp.one_le) hMo)
+  light_piece (searchChecks_ends hColl hN' hok (by omega) hMo)
     with _ ⟨c, μ'', kept', rfl⟩
   -- the candidate is recorded
   light_piece (searchRecord_ends ((kept' _ (by omega)).trans hread) (by omega) hw (by omega))
@@ -348,12 +310,12 @@ theorem searchRound_ends (hColl : CollSpec lim P pColl) (hN : NodeMem μ x.toNod
   exact ⟨by simp, _, c, _, μ'', kept.trans kept', by rw [update_frame_setLocal, hsucc]; rfl⟩
 
 /-- **search** meets its specification. -/
-theorem search_spec {p : ℕ} (hP : P[p]? = some (searchBody pColl)) (hColl : CollSpec lim P pColl) :
+theorem search_spec {p} (hP : P[p]? = some (searchBody pColl)) (hColl : CollSpec lim P pColl) :
     SearchSpec lim P p := by
   intro x μ hN hmult_pos hmult_le d hok
   refine .of_body hP ?_
   have hone : ((1 : ℕ) : ℤ) ≤ lim.word := le_word_of_le hok.word (by omega)
-  have hnp : (x.np : ℤ) ≤ lim.word := le_word_of_le hok.word hN.envOk.np_le
+  have hnp := le_word_of_le hok.word hN.envOk.np_le
   -- found := 0
   refine Ends.setToThen 0 ?_ (hT := by simp [tSearch])
   -- for t < np
@@ -371,11 +333,9 @@ theorem search_spec {p : ℕ} (hP : P[p]? = some (searchBody pColl)) (hColl : Co
     -- return found, or 1 if found = 0
     refine Ends.iteLast (fun hnone => ?_) (fun hsome => ?_)
       (hT := by simp [tSearch, tChecks]; ring_nf; omega)
-    · have hzero : found = 0 := by simpa using hnone
-      exact Ends.setTo 1 ⟨by simp [hpick, hzero], kept⟩
+    · exact Ends.setTo 1 (by simp_all)
         (hT := by simp [tSearch, tChecks]; ring_nf; omega)
-    · have hpos : ¬ found = 0 := by simpa using hsome
-      exact Ends.setTo found ⟨by simp [hpick, hpos], kept⟩
+    · exact Ends.setTo found (by simp_all)
         (hT := by simp [tSearch, tChecks]; ring_nf; omega)
   case bound =>
     rintro t _ - - ⟨y, z, w, μ', -, rfl⟩
@@ -390,60 +350,46 @@ namespace Modulus
 /-- The local variables of modulus: the arguments s₁, l₁, s₂, l₂, s₃, l₃, Λ, np, pr, cnt, fr; the
 two primes; and the numbers of colliding pairs of the three sets modulo the first prime.  Local 0
 also takes the result. -/
-abbrev Set1 : ℕ := 0
-@[inherit_doc Set1] abbrev Result : ℕ := 0
-@[inherit_doc Set1] abbrev Len1 : ℕ := 1
-@[inherit_doc Set1] abbrev Set2 : ℕ := 2
-@[inherit_doc Set1] abbrev Len2 : ℕ := 3
-@[inherit_doc Set1] abbrev Set3 : ℕ := 4
-@[inherit_doc Set1] abbrev Len3 : ℕ := 5
-@[inherit_doc Set1] abbrev Digits : ℕ := 6
-@[inherit_doc Set1] abbrev NumPrimes : ℕ := 7
-@[inherit_doc Set1] abbrev Primes : ℕ := 8
-@[inherit_doc Set1] abbrev Count : ℕ := 9
-@[inherit_doc Set1] abbrev Free : ℕ := 10
-@[inherit_doc Set1] abbrev Prime1 : ℕ := 11
-@[inherit_doc Set1] abbrev Prime2 : ℕ := 12
-@[inherit_doc Set1] abbrev Pairs1 : ℕ := 13
-@[inherit_doc Set1] abbrev Pairs2 : ℕ := 14
-@[inherit_doc Set1] abbrev Pairs3 : ℕ := 15
+abbrev Set1 := 0
+numbered_from 0 Result Len1 Set2 Len2 Set3 Len3 Digits NumPrimes Primes Count Free Prime1
+  Prime2 Pairs1 Pairs2 Pairs3
 
 end Modulus
 
 open Modulus in
 /-- The numbers of colliding pairs of the three sets modulo the first prime. -/
 def modulusColls (pColl : ℕ) : Stmt :=
-  .call pColl [v Len1, v Set1, v Prime1, v Count, v Free] Pairs1 ;;
-  .call pColl [v Len2, v Set2, v Prime1, v Count, v Free] Pairs2 ;;
-  .call pColl [v Len3, v Set3, v Prime1, v Count, v Free] Pairs3
+  .call pColl [Len1, Set1, Prime1, Count, Free] Pairs1 ;;
+  .call pColl [Len2, Set2, Prime1, Count, Free] Pairs2 ;;
+  .call pColl [Len3, Set3, Prime1, Count, Free] Pairs3
 
 open Modulus in
 /-- The two searches of modulus, with the three calls of coll between them, and the product. -/
 def modulusMain (pSearch pColl : ℕ) : Stmt :=
   .call pSearch
-    [k 1, v Set1, v Len1, v Set2, v Len2, v Set3, v Len3,
-      k 3 *' v Digits *' v Len1 *' v Len1,
-      k 3 *' v Digits *' v Len2 *' v Len2,
-      k 3 *' v Digits *' v Len3 *' v Len3,
-      v NumPrimes, v Primes, v Count, v Free] Prime1 ;;
+    [1, Set1, Len1, Set2, Len2, Set3, Len3,
+      3 *' Digits *' Len1 *' Len1,
+      3 *' Digits *' Len2 *' Len2,
+      3 *' Digits *' Len3 *' Len3,
+      NumPrimes, Primes, Count, Free] Prime1 ;;
   modulusColls pColl ;;
   .call pSearch
-    [v Prime1, v Set1, v Len1, v Set2, v Len2, v Set3, v Len3,
-      k 3 *' v Digits *' v Pairs1,
-      k 3 *' v Digits *' v Pairs2,
-      k 3 *' v Digits *' v Pairs3,
-      v NumPrimes, v Primes, v Count, v Free] Prime2 ;;
-  .set Result (v Prime1 *' v Prime2)
+    [Prime1, Set1, Len1, Set2, Len2, Set3, Len3,
+      3 *' Digits *' Pairs1,
+      3 *' Digits *' Pairs2,
+      3 *' Digits *' Pairs3,
+      NumPrimes, Primes, Count, Free] Prime2 ;;
+  Result ≔ Prime1 *' Prime2
 
 open Modulus in
 /-- modulus(s₁, l₁, s₂, l₂, s₃, l₃, Λ, np, pr, cnt, fr) returns 1 if there is no prime, and the
 product of the two primes otherwise. -/
 def modulusBody (pSearch pColl : ℕ) : Stmt :=
-  .ite (v NumPrimes =' k 0) (.set Result (k 1)) (modulusMain pSearch pColl)
+  .ite (NumPrimes =' 0) (Result ≔ 1) (modulusMain pSearch pColl)
 
 section modulus
 
-variable {d Λ pSearch pColl : ℕ} {a : NodeArgs} {μ : ℕ → ℤ}
+variable {d Λ pSearch pColl : ℕ} {a : NodeArgs} {μ : Memory}
 
 /-- The arguments of the first search: the moduli are the primes, and the bounds are 3 Λ lᵢ². -/
 @[simp] def NodeArgs.firstSearch (a : NodeArgs) (Λ : ℕ) : SearchArgs :=
@@ -460,27 +406,27 @@ bounds are 3 Λ times the numbers of colliding pairs modulo p₁. -/
 theorem search_meets_firstP (hSearch : SearchSpec lim P pSearch) (hN : NodeMem μ a) (hm : 1 ≤ a.m)
     (hok : (searchNeed a.n a.V a.m).Ok lim a.fr d) :
     Meets lim P pSearch d (a.firstSearch Λ).vals μ (tSearch a.np a.X₁.len a.X₂.len a.X₃.len a.V)
-      fun r μ' => r = (firstP (Nat.primesLE a.m) Λ a.X₁.set a.X₂.set a.X₃.set : ℤ) ∧
+      fun r μ' => r = (firstP (Nat.primesLE a.m) Λ a.X₁.set a.X₂.set a.X₃.set) ∧
         Kept μ μ' a.fr := by
   refine (hSearch (a.firstSearch Λ) μ hN le_rfl hm d hok).mono le_rfl ?_
   rintro _ μ' ⟨rfl, kept⟩
   refine ⟨?_, kept⟩
   unfold firstP SearchArgs.Good
-  simp only [NodeArgs.firstSearch, one_mul, ← hN.envOk.primes.1, hN.set₁.set.card, hN.set₂.set.card,
+  simp [one_mul, ← hN.envOk.primes.1, hN.set₁.set.card, hN.set₂.set.card,
     hN.set₃.set.card, sq, mul_assoc]
 
 /-- The second search returns the second prime of the node. -/
-theorem search_meets_secondP (hSearch : SearchSpec lim P pSearch) (hN : NodeMem μ a) {p₁ : ℕ}
+theorem search_meets_secondP (hSearch : SearchSpec lim P pSearch) (hN : NodeMem μ a) {p₁}
     (hp₁_pos : 1 ≤ p₁) (hp₁_le : p₁ ≤ a.m) (hok : (searchNeed a.n a.V a.m).Ok lim a.fr d) :
     Meets lim P pSearch d (a.secondSearch Λ p₁).vals μ
       (tSearch a.np a.X₁.len a.X₂.len a.X₃.len a.V)
-      fun r μ' => r = (secondP (Nat.primesLE a.m) Λ a.X₁.set a.X₂.set a.X₃.set p₁ : ℤ) ∧
+      fun r μ' => r = (secondP (Nat.primesLE a.m) Λ a.X₁.set a.X₂.set a.X₃.set p₁) ∧
         Kept μ μ' a.fr := by
   refine (hSearch (a.secondSearch Λ p₁) μ hN hp₁_pos hp₁_le d hok).mono le_rfl ?_
   rintro _ μ' ⟨rfl, kept⟩
   refine ⟨?_, kept⟩
   unfold secondP SearchArgs.Good
-  simp only [NodeArgs.secondSearch, ← hN.envOk.primes.1]
+  simp [NodeArgs.secondSearch, ← hN.envOk.primes.1]
   rfl
 
 section words
@@ -488,51 +434,50 @@ section words
 variable {n V m : ℕ}
 
 /-- The bounds that are handed to search fit in a word: 3 Λ x for x up to (n + 1)². -/
-theorem three_lam_mul_le (hword : ((wordNeed n V (m * m) : ℕ) : ℤ) ≤ lim.word) (hΛ : Λ ≤ V + 2)
-    {x : ℕ} (hx : x ≤ (n + 1) ^ 2) : 0 ≤ 3 * (Λ : ℤ) * x ∧ 3 * (Λ : ℤ) * x ≤ lim.word := by
+theorem three_lam_mul_le (hword : (wordNeed n V (m * m)) ≤ lim.word) (hΛ : Λ ≤ V + 2)
+    {x} (hx : x ≤ (n + 1) ^ 2) : 0 ≤ 3 * (Λ : ℤ) * x ∧ 3 * Λ * x ≤ lim.word := by
   have h := mul_le_word (y := 1) (z := 3 * Λ) hword hx (by omega) (by omega)
-  push_cast at h
-  exact ⟨by positivity, by linarith⟩
+  grind
 
 /-- The same for a length and its square. -/
-theorem three_lam_sq_le (hword : ((wordNeed n V (m * m) : ℕ) : ℤ) ≤ lim.word) (hΛ : Λ ≤ V + 2)
-    {l : ℕ} (hl : l ≤ n) : (0 ≤ 3 * (Λ : ℤ) * l ∧ 3 * (Λ : ℤ) * l ≤ lim.word) ∧
-      0 ≤ 3 * (Λ : ℤ) * l * l ∧ 3 * (Λ : ℤ) * l * l ≤ lim.word := by
-  have hsq : l * l ≤ (n + 1) ^ 2 := by rw [sq]; exact Nat.mul_le_mul (by omega) (by omega)
+theorem three_lam_sq_le (hword : (wordNeed n V (m * m)) ≤ lim.word) (hΛ : Λ ≤ V + 2)
+    {l} (hl : l ≤ n) : (0 ≤ 3 * (Λ : ℤ) * l ∧ 3 * Λ * l ≤ lim.word) ∧
+      0 ≤ 3 * (Λ : ℤ) * l * l ∧ 3 * Λ * l * l ≤ lim.word := by
+  have hsq : l * l ≤ (n + 1) ^ 2 := by nlinarith
   have h := three_lam_mul_le hword hΛ hsq
   push_cast at h
   rw [← mul_assoc] at h
-  exact ⟨three_lam_mul_le hword hΛ ((Nat.le_mul_self l).trans hsq), h⟩
+  exact ⟨three_lam_mul_le hword hΛ (by nlinarith), h⟩
 
 /-- The same for a number of colliding pairs. -/
-theorem three_lam_coll_le (hword : ((wordNeed n V (m * m) : ℕ) : ℤ) ≤ lim.word) (hΛ : Λ ≤ V + 2)
-    {s l M : ℕ} {S : Finset ℤ} (hS : SetAt μ s l S) (hl : l ≤ n) :
-    0 ≤ 3 * (Λ : ℤ) * coll S M ∧ 3 * (Λ : ℤ) * coll S M ≤ lim.word :=
+theorem three_lam_coll_le (hword : (wordNeed n V (m * m)) ≤ lim.word) (hΛ : Λ ≤ V + 2)
+    {s l M} {S} (hS : SetAt μ s l S) (hl : l ≤ n) :
+    0 ≤ 3 * (Λ : ℤ) * coll S M ∧ 3 * Λ * coll S M ≤ lim.word :=
   three_lam_mul_le hword hΛ ((coll_le_sq S M).trans (hS.card ▸ Nat.pow_le_pow_left (by omega) 2))
 
 end words
 
 /-- coll, called for a set of a node. -/
-theorem Slot.Ok.coll_meets {e : Env} {X : Slot} {M : ℕ} (h : X.Ok μ e) (he : e.Ok μ)
+theorem Slot.Ok.coll_meets {e} {X : Slot} {M} (h : X.Ok μ e) (he : e.Ok μ)
     (hColl : CollSpec lim P pColl) (hM : 1 ≤ M) (hMm : M ≤ e.m * e.m)
     (hok : (collNeed X.len e.V M).Ok lim e.fr d) :
     Meets lim P pColl d [X.len, X.addr, M, e.cnt, e.fr] μ (tColl X.len e.V) fun r μ' =>
-      r = (coll X.set M : ℤ) ∧ Kept μ μ' e.fr :=
+      r = (coll X.set M) ∧ Kept μ μ' e.fr :=
   hColl d _ _ _ _ _ _ _ _ μ (h.bucket he hM hMm) hok
 
 /-- **The three calls of coll** between the two searches leave the numbers of colliding pairs modulo
 p₁ in Pairs1, Pairs2, Pairs3 and change no cell below the free pointer. -/
 theorem modulusColls_ends (hColl : CollSpec lim P pColl) (hN : NodeMem μ a)
-    (hok : (modulusNeed a.n a.V a.m).Ok lim a.fr d) {p₁ : ℕ} (hp₁_pos : 1 ≤ p₁)
+    (hok : (modulusNeed a.n a.V a.m).Ok lim a.fr d) {p₁} (hp₁_pos : 1 ≤ p₁)
     (hp₁_le_sq : p₁ ≤ a.m * a.m) :
     Ends lim P d (modulusColls pColl) ⟨frame (a.modulusVals Λ ++ [(p₁ : ℤ)]), μ⟩
       (21 + (tColl a.X₁.len a.V + tColl a.X₂.len a.V + tColl a.X₃.len a.V)) fun σ' =>
       ∃ μ', Kept μ μ' a.fr ∧ σ' = ⟨frame (a.modulusVals Λ ++
         [(p₁ : ℤ), 0, coll a.X₁.set p₁, coll a.X₂.set p₁, coll a.X₃.set p₁]), μ'⟩ := by
   have hdepth := hok.depth
-  simp only [modulusNeed] at hdepth
-  have hokC : ∀ {l : ℕ}, l ≤ a.n → (collNeed l a.V p₁).Ok lim a.fr (d + 1) := fun hl =>
-    hok.mono (wordNeed_mono hl hp₁_le_sq) (by simp only [collNeed, modulusNeed]; omega)
+  simp [modulusNeed] at hdepth
+  have hokC : ∀ {l}, l ≤ a.n → (collNeed l a.V p₁).Ok lim a.fr (d + 1) := fun hl =>
+    hok.mono (wordNeed_mono hl hp₁_le_sq) (by simp [collNeed, modulusNeed]; omega)
       (by simp only [collNeed, modulusNeed]; omega)
   -- c₁ := coll(l₁, s₁, p₁, cnt, fr)
   light_call (hN.set₁.coll_meets hN.envOk hColl hp₁_pos hp₁_le_sq (hokC hN.set₁.le))
@@ -545,7 +490,7 @@ theorem modulusColls_ends (hColl : CollSpec lim P pColl) (hN : NodeMem μ a)
   -- c₃ := coll(l₃, s₃, p₁, cnt, fr)
   light_call (hN₂.set₃.coll_meets hN₂.envOk hColl hp₁_pos hp₁_le_sq (hokC hN.set₃.le))
     with _ μ₃ ⟨rfl, kept₃⟩
-  exact ⟨μ₃, kept₁.trans (kept₂.trans kept₃), rfl⟩
+  exact ⟨μ₃, by light_keep, rfl⟩
 
 /-- **The main part of modulus** returns the product of the two primes of the node. -/
 theorem modulusMain_ends (hSearch : SearchSpec lim P pSearch) (hColl : CollSpec lim P pColl)
@@ -553,36 +498,36 @@ theorem modulusMain_ends (hSearch : SearchSpec lim P pSearch) (hColl : CollSpec 
     (hm : 1 ≤ a.m) :
     Ends lim P d (modulusMain pSearch pColl) ⟨frame (a.modulusVals Λ), μ⟩
       (tModulus a.np a.X₁.len a.X₂.len a.X₃.len a.V - 73) fun σ' =>
-      σ'.loc Modulus.Result = (modulus (Nat.primesLE a.m) Λ a.X₁.set a.X₂.set a.X₃.set : ℤ) ∧
+      σ'.loc Modulus.Result = (modulus (Nat.primesLE a.m) Λ a.X₁.set a.X₂.set a.X₃.set) ∧
         Kept μ σ'.mem a.fr := by
   have hdepth := hok.depth
-  simp only [modulusNeed] at hdepth
+  simp [modulusNeed] at hdepth
   have hokS : (searchNeed a.n a.V a.m).Ok lim a.fr (d + 1) :=
     hok.mono le_rfl le_rfl (by simp only [searchNeed, modulusNeed]; omega)
   obtain ⟨p₁, hfirst⟩ : ∃ p₁, p₁ = firstP (Nat.primesLE a.m) Λ a.X₁.set a.X₂.set a.X₃.set :=
-    ⟨_, rfl⟩
+    by simp
   obtain ⟨p₂, hsecond⟩ :
-      ∃ p₂, p₂ = secondP (Nat.primesLE a.m) Λ a.X₁.set a.X₂.set a.X₃.set p₁ := ⟨_, rfl⟩
+      ∃ p₂, p₂ = secondP (Nat.primesLE a.m) Λ a.X₁.set a.X₂.set a.X₃.set p₁ := by simp
   obtain ⟨hp₁_pos, hp₁_le⟩ : 1 ≤ p₁ ∧ p₁ ≤ a.m := by
     rw [hfirst, firstP]
-    exact pick_bounds hm (Finset.filter_subset _ _)
+    exact pick_bounds hm (by simp)
   obtain ⟨-, hp₂_le⟩ : 1 ≤ p₂ ∧ p₂ ≤ a.m := by
     rw [hsecond, secondP]
-    exact pick_bounds hm (Finset.filter_subset _ _)
+    exact pick_bounds hm (by simp)
   -- The words that are formed: 3, 3 Λ, 3 Λ lᵢ, 3 Λ lᵢ², 3 Λ cᵢ and p₁ p₂.
   have hthree := three_lam_mul_le (Λ := 1) hok.word (by omega) (x := 1)
-    (Nat.one_le_pow _ _ (by omega))
-  have hlam := three_lam_mul_le hok.word hΛ (x := 1) (Nat.one_le_pow _ _ (by omega))
+    (by grind)
+  have hlam := three_lam_mul_le hok.word hΛ (x := 1) (by grind)
   have hlen₁ := three_lam_sq_le hok.word hΛ hN.set₁.le
   have hlen₂ := three_lam_sq_le hok.word hΛ hN.set₂.le
   have hlen₃ := three_lam_sq_le hok.word hΛ hN.set₃.le
   have hcoll₁ := three_lam_coll_le (M := p₁) hok.word hΛ hN.set₁.set hN.set₁.le
   have hcoll₂ := three_lam_coll_le (M := p₁) hok.word hΛ hN.set₂.set hN.set₂.le
   have hcoll₃ := three_lam_coll_le (M := p₁) hok.word hΛ hN.set₃.set hN.set₃.le
-  have hprod : 0 ≤ (p₁ : ℤ) * p₂ ∧ (p₁ : ℤ) * p₂ ≤ lim.word := ⟨by positivity, by
+  have hprod : 0 ≤ p₁ * p₂ ∧ p₁ * p₂ ≤ lim.word := ⟨by positivity, by
     exact_mod_cast le_word_of_le (y := p₁ * p₂) hok.word
       ((Nat.mul_le_mul hp₁_le hp₂_le).trans (by omega))⟩
-  simp only [tModulus]
+  simp [tModulus]
   -- p₁ := search(1, s₁, l₁, s₂, l₂, s₃, l₃, 3 Λ l₁², 3 Λ l₂², 3 Λ l₃², np, pr, cnt, fr)
   light_call (search_meets_firstP (Λ := Λ) hSearch hN hm hokS) with _ μ₁ ⟨rfl, kept₁⟩
   rw [← hfirst]
@@ -594,12 +539,12 @@ theorem modulusMain_ends (hSearch : SearchSpec lim P pSearch) (hColl : CollSpec 
     hp₁_pos hp₁_le hokS) with _ μ₃ ⟨rfl, kept₃⟩
   rw [← hsecond]
   -- return p₁ * p₂
-  light_set ((p₁ : ℤ) * p₂)
-  refine ⟨?_, kept₁.trans (kept₂.trans kept₃)⟩
-  simp [modulus, ← hfirst, ← hsecond]
+  light_set (p₁ * p₂)
+  refine ⟨?_, by light_keep⟩
+  simp_all [modulus]
 
 /-- **modulus** meets its specification. -/
-theorem modulus_spec {p : ℕ} (hP : P[p]? = some (modulusBody pSearch pColl))
+theorem modulus_spec {p} (hP : P[p]? = some (modulusBody pSearch pColl))
     (hSearch : SearchSpec lim P pSearch) (hColl : CollSpec lim P pColl) : ModulusSpec lim P p := by
   intro a Λ μ hN hΛ d hok
   refine .of_body hP ?_
@@ -608,9 +553,7 @@ theorem modulus_spec {p : ℕ} (hP : P[p]? = some (modulusBody pSearch pColl))
   -- if np = 0
   refine Ends.iteLast (fun hnone => ?_) (fun hsome => ?_) (hT := by simp [tModulus])
   · -- return 1
-    have hempty : Nat.primesLE a.m = ∅ := Finset.card_eq_zero.1 (by
-      have hnp : a.np = 0 := by simpa using hnone
-      omega)
+    have hempty : Nat.primesLE a.m = ∅ := Finset.card_eq_zero.1 (by simp_all)
     exact Ends.setTo 1 ⟨by simp [modulus, firstP, secondP, pick, hempty], .refl⟩
       (hT := by simp [tModulus])
   · have hm : 1 ≤ a.m := by
@@ -619,10 +562,10 @@ theorem modulus_spec {p : ℕ} (hP : P[p]? = some (modulusBody pSearch pColl))
         omega
       obtain ⟨q, hq⟩ := Finset.card_pos.1 hpos
       exact (Nat.prime_of_mem_primesLE hq).one_le.trans (Nat.le_of_mem_primesLE hq)
-    exact (modulusMain_ends hSearch hColl hN hΛ hok hm).mono (by simp [tModulus]) fun _ h => h
+    exact (modulusMain_ends hSearch hColl hN hΛ hok hm).mono (by simp [tModulus]) (by simp)
 
 /-- The modulus, in a program that holds modulus and search, from the specification of coll. -/
-theorem modulusSpec_of {p : ℕ} (hP : P[p]? = some (modulusBody pSearch pColl))
+theorem modulusSpec_of {p} (hP : P[p]? = some (modulusBody pSearch pColl))
     (hPs : P[pSearch]? = some (searchBody pColl)) (hColl : CollSpec lim P pColl) :
     ModulusSpec lim P p :=
   modulus_spec hP (search_spec hPs hColl) hColl

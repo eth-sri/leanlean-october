@@ -40,23 +40,23 @@ private theorem _root_.Light.Expr.height_pos (e : Expr) : 0 < e.height := by
 
 /-- The temporary that receives the value of an expression is one of those that its code may
 change. -/
-private theorem cT_mem_temps_of_height (e : Expr) {k : ℕ} (hT : k + e.height ≤ 2 * F + 1) :
+private theorem cT_mem_temps_of_height (e : Expr) {k} (hT : k + e.height ≤ 2 * F + 1) :
     cT k ∈ Temps k F := by
   have := e.height_pos
   cells
 
 /-! ## Constants -/
 
-private theorem straight_digitsCode (c : ℤ) : ∀ L : List ℕ, ∀ i ∈ digitsCode c L, Straight i
+private theorem straight_digitsCode c : ∀ L, ∀ i ∈ digitsCode c L, Straight i
   | [] => by simp [digitsCode, Straight]
   | d :: L => by
     have := straight_digitsCode c L
-    by_cases hd : d = 0 <;> simpa [digitsCode, hd, Straight, or_imp, forall_and] using this
+    simp_all [digitsCode, Straight, or_imp, forall_and]
 
 /-- The code for a constant: the cell c receives the number with the given binary digits, and
 nothing else changes. -/
-private theorem effects_digitsCode {c : ℤ} (hc : cONE ≠ c) (L : List ℕ) (hL : ∀ d ∈ L, d < 2)
-    (m : ℤ → BitVec W) (hone : m cONE = wd W 1) :
+private theorem effects_digitsCode {c} (hc : cONE ≠ c) L (hL : ∀ d ∈ L, d < 2)
+    m (hone : m cONE = wd W 1) :
     effects (digitsCode c L) m c = wd W (Nat.ofDigits 2 L : ℕ) ∧
       AgreeOutside {c} m (effects (digitsCode c L) m) := by
   induction L with
@@ -66,32 +66,28 @@ private theorem effects_digitsCode {c : ℤ} (hc : cONE ≠ c) (L : List ℕ) (h
       effect_sub c (wd_toInt (m c)).symm (wd_toInt (m c)).symm, sub_self]
     exact ⟨by simp, (AgreeOutside.refl _ m).update (Set.mem_singleton c) _⟩
   | cons d L ih =>
-    obtain ⟨val, A⟩ := ih fun x hx => hL x (by simp [hx])
+    obtain ⟨val, A⟩ := ih (by grind)
     -- c := c + c
     rw [digitsCode, effects_append, effects_append, effects_cons, effects_nil, effect_add c val val]
     have hd : d = 0 ∨ d = 1 := by have := hL d (by simp); omega
     obtain rfl | rfl := hd
     · refine ⟨?_, A.update (Set.mem_singleton c) _⟩
       rw [if_pos rfl, effects_nil, Function.update_self, Nat.ofDigits_cons]
-      congr 1
-      push_cast
-      ring
+      grind
     · -- c := c + 1
       rw [if_neg one_ne_zero, effects_cons, effects_nil, effect_add c (Function.update_self _ _ _)
         ((Function.update_of_ne hc _ _).trans (A.read hc hone))]
       refine ⟨?_, (A.update (Set.mem_singleton c) _).update (Set.mem_singleton c) _⟩
       rw [Function.update_self, Nat.ofDigits_cons]
-      congr 1
-      push_cast
-      ring
+      grind
 
 /-! ## Expressions -/
 
-private theorem straight_instr (o : Op) (i j k : ℤ) : Straight (o.instr i j k) := by
+private theorem straight_instr (o : Op) i j k : Straight (o.instr i j k) := by
   cases o <;> trivial
 
 /-- The code of an expression only changes the memory. -/
-theorem straight_compileExpr : ∀ (e : Expr) (k : ℕ), ∀ i ∈ compileExpr e k, Straight i
+theorem straight_compileExpr : ∀ e k, ∀ i ∈ compileExpr e k, Straight i
   | .const _, _ => straight_digitsCode _ _
   | .var _, _ => by simp [compileExpr, Straight]
   | .op o a b, k => List.forall_mem_append.2 ⟨List.forall_mem_append.2
@@ -99,7 +95,7 @@ theorem straight_compileExpr : ∀ (e : Expr) (k : ℕ), ∀ i ∈ compileExpr e
   | .load a, k => List.forall_mem_append.2 ⟨straight_compileExpr a k, by simp [Straight]⟩
 
 /-- The instruction of an operation, on cells that hold known numbers. -/
-private theorem effect_instr (o : Op) {m : ℤ → BitVec W} {j k a b : ℤ} (i : ℤ) (hj : m j = wd W a)
+private theorem effect_instr (o : Op) {m} {j k a b} i (hj : m j = wd W a)
     (hk : m k = wd W b) : effect (o.instr i j k) m = Function.update m i (wd W (o.eval a b)) := by
   cases o
   exacts [effect_add i hj hk, effect_sub i hj hk, effect_mul i hj hk]
@@ -108,7 +104,7 @@ variable {Z : Sizes W} {σ : State} {q : ℕ} {m : ℤ → BitVec W}
 
 /-- The code of an expression leaves its value in T_k and changes nothing but ADDR and the
 temporaries from T_k on. -/
-private theorem effects_compileExpr (I : Framed Z σ q m) (e : Expr) (k : ℕ) (hvars : e.vars ≤ Z.F)
+private theorem effects_compileExpr (I : Framed Z σ q m) e k (hvars : e.vars ≤ Z.F)
     (hs : e.Safe Z.lim σ) (hT : k + e.height ≤ 2 * Z.F + 1) :
     effects (compileExpr e k) m (cT k) = wd W (e.val σ) ∧
       AgreeOutside (Temps k Z.F) m (effects (compileExpr e k) m) := by
@@ -118,7 +114,7 @@ private theorem effects_compileExpr (I : Framed Z σ q m) (e : Expr) (k : ℕ) (
     obtain ⟨val, A⟩ := effects_digitsCode (c := cT k) (by cells) (Nat.digits 2 n)
       (fun d hd => Nat.digits_lt_base (by norm_num) hd) m I.rel.one
     rw [Nat.ofDigits_digits] at val
-    exact ⟨val, A.mono (Set.singleton_subset_iff.2 hk)⟩
+    exact ⟨val, A.mono (by grind)⟩
   | var x =>
     have hk := cT_mem_temps_of_height _ hT
     have hx : x < Z.F := hvars
@@ -148,7 +144,7 @@ private theorem effects_compileExpr (I : Framed Z σ q m) (e : Expr) (k : ℕ) (
     obtain ⟨hsa, haddr⟩ := hs
     obtain ⟨va, Aa⟩ := ih I k hvars hsa hT
     -- the address is not negative, so it is neither ADDR nor a temporary
-    have hnonneg : 0 ≤ a.val σ := haddr.1
+    have hnonneg := haddr.1
     -- T_k := the cell at T_k
     rw [compileExpr, effects_append, effects_cons, effects_nil,
       effect_load (cT k) va (Z.inRange_addr haddr), Aa.cell (by cells), I.rel.read haddr]
@@ -156,7 +152,7 @@ private theorem effects_compileExpr (I : Framed Z σ q m) (e : Expr) (k : ℕ) (
 
 /-- The code of an expression of width at most F, when there are F temporaries from T_k on, leaves
 its value in T_k and changes nothing but ADDR and the temporaries from T_k on. -/
-theorem effects_compileExpr_of_width (I : Framed Z σ q m) (e : Expr) (k : ℕ) (hw : e.width ≤ Z.F)
+theorem effects_compileExpr_of_width (I : Framed Z σ q m) e k (hw : e.width ≤ Z.F)
     (hs : e.Safe Z.lim σ) (hk : k ≤ Z.F + 1) :
     effects (compileExpr e k) m (cT k) = wd W (e.val σ) ∧
       AgreeOutside (Temps k Z.F) m (effects (compileExpr e k) m) :=

@@ -44,13 +44,13 @@ open EndStatement (Instr)
 
 /-- The number of local variables of every frame: the width of the text, and at least 3 for the
 outermost frame. -/
-def frameSize (P : Program) : ℕ := max 3 (maxOf Stmt.width P)
+def frameSize P := max 3 (maxOf Stmt.width P)
 
 /-- The outermost frame has room for the result and the two arguments. -/
-theorem three_le_frameSize (P : Program) : 3 ≤ frameSize P := le_max_left _ _
+theorem three_le_frameSize P : 3 ≤ frameSize P := le_max_left _ _
 
 /-- Every body fits into a frame. -/
-theorem width_le_frameSize {P : Program} {b : Stmt} (hb : b ∈ P) : b.width ≤ frameSize P :=
+theorem width_le_frameSize {P} {b} (hb : b ∈ P) : b.width ≤ frameSize P :=
   (maxOf_le_iff.1 le_rfl b hb).trans (le_max_right _ _)
 
 /-! ## The parts of the code -/
@@ -68,13 +68,13 @@ def tailCode (dec : Bool) (pos : ℕ) : List Instr :=
       else [.accept])
 
 /-- The position of the outermost statement: after the four instructions of `headCode`. -/
-def mainPos : ℕ := 4
+def mainPos := 4
 
 /-- The position of the code that follows the outermost statement. -/
-def tailPos (F : ℕ) : ℕ := mainPos + (mainStmt 0).size F
+def tailPos F := mainPos + (mainStmt 0).size F
 
 /-- The position of the first body: after the outermost statement and what follows it. -/
-def firstBody (F : ℕ) (dec : Bool) : ℕ := tailPos F + (tailCode dec 0).length
+def firstBody F dec := tailPos F + (tailCode dec 0).length
 
 /-- The positions of the bodies, the first of them at pos.  A body is followed by the return
 sequence. -/
@@ -89,7 +89,7 @@ def endPos (F : ℕ) : List Stmt → ℕ → ℕ
 
 /-- The position after the last body, which is the position of the dispatcher.  It is also the
 largest number in the pool. -/
-def dispPos (P : Program) (dec : Bool) : ℕ := endPos (frameSize P) P (firstBody (frameSize P) dec)
+def dispPos P dec := endPos (frameSize P) P (firstBody (frameSize P) dec)
 
 /-- What the code of the statements of P needs to know about the whole code. -/
 def codeLayout (P : Program) (dec : Bool) : CodeLayout :=
@@ -120,41 +120,41 @@ def frameCode (F : ℕ) : List Instr :=
       [.add (cStack (mainFrame + 1)) cARG1 cZERO, .add (cStack (mainFrame + 2)) cARG2 cZERO])
 
 /-- The start-up code without its last jump. -/
-def startStraight (F N : ℕ) : List Instr := poolCode N ++ frameCode F
+def startStraight F N := poolCode N ++ frameCode F
 
 /-- The first part: the numbers 1, 0, -1, and the jump to the start-up code. -/
-def headCode (P : Program) (dec : Bool) : List Instr :=
+def headCode P dec :=
   headStraight ++ [.bltz cNEG (3 * dispPos P dec)]
 
 /-- The second part: the outermost statement and the verdict. -/
-def mainCode (P : Program) (p0 : ℕ) (dec : Bool) : List Instr :=
+def mainCode P p0 dec :=
   compileStmt (codeLayout P dec) (mainStmt p0) mainPos ++ tailCode dec (tailPos (frameSize P))
 
 /-- The last part: the start-up code and the jump back to the outermost statement. -/
-def startCode (P : Program) (dec : Bool) : List Instr :=
+def startCode P dec :=
   startStraight (frameSize P) (dispPos P dec) ++ [.bltz cNEG mainPos]
 
 /-- **The code of a program.**  With dec = false the machine accepts at the end of the run; with
 dec = true it accepts if the result of procedure p0 is positive and rejects if not. -/
-def _root_.Light.compileProgram (P : Program) (p0 : ℕ) (dec : Bool) : List Instr :=
+def _root_.Light.compileProgram P p0 dec :=
   headCode P dec ++ mainCode P p0 dec ++ bodiesCode (codeLayout P dec) P
       (firstBody (frameSize P) dec) ++
     dispatcher (dispPos P dec) ++ startCode P dec
 
 /-! ## Lengths and positions -/
 
-private theorem le_endPos (F : ℕ) : ∀ (bs : List Stmt) (pos : ℕ), pos ≤ endPos F bs pos
+private theorem le_endPos F : ∀ bs pos, pos ≤ endPos F bs pos
   | [], _ => le_rfl
   | b :: bs, pos => le_trans (by omega) (le_endPos F bs (pos + b.size F + epilogueSize))
 
 /-- The length of the outermost statement. -/
-theorem size_mainStmt (p0 F : ℕ) : (mainStmt p0).size F = 2 * F + 11 := by
+theorem size_mainStmt p0 F : (mainStmt p0).size F = 2 * F + 11 := by
   simp +arith [mainStmt, Stmt.size, callSize, argsSize, Expr.size]
 
 /-- The outermost statement uses the local variables 0, 1, 2. -/
-theorem width_mainStmt (p0 : ℕ) : (mainStmt p0).width = 3 := rfl
+theorem width_mainStmt p0 : (mainStmt p0).width = 3 := rfl
 
-private theorem length_tailCode (dec : Bool) (pos : ℕ) :
+private theorem length_tailCode dec pos :
     (tailCode dec pos).length = if dec then 5 else 2 := by
   cases dec <;> rfl
 
@@ -162,19 +162,19 @@ private theorem length_tailCode (dec : Bool) (pos : ℕ) :
 statement and at least two for the verdict.  So the pool also holds the distance 2 (F + 1) between
 two frames and the number 2 · `mainFrame` from which the start-up code forms the first frame
 pointer, and it reaches further down than the 2 F + 1 temporaries. -/
-theorem two_mul_frameSize_add_le_dispPos (P : Program) (dec : Bool) :
+theorem two_mul_frameSize_add_le_dispPos P dec :
     2 * frameSize P + 17 ≤ dispPos P dec := by
   have : firstBody (frameSize P) dec ≤ dispPos P dec := le_endPos _ _ _
   have htail : 2 ≤ if dec then 5 else 2 := by split_ifs <;> omega
-  simp only [firstBody, tailPos, mainPos, size_mainStmt, length_tailCode] at this
+  simp [firstBody, tailPos, mainPos, size_mainStmt, length_tailCode] at this
   omega
 
-private theorem length_bodiesCode (G : CodeLayout) :
-    ∀ (bs : List Stmt) (pos : ℕ), pos + (bodiesCode G bs pos).length = endPos G.F bs pos
+private theorem length_bodiesCode G :
+    ∀ bs pos, pos + (bodiesCode G bs pos).length = endPos G.F bs pos
   | [], _ => rfl
   | b :: bs, pos => by
     have ih := length_bodiesCode G bs (pos + b.size G.F + epilogueSize)
-    simp only [bodiesCode, endPos, List.length_append, length_compileStmt, length_epilogue]
+    simp [bodiesCode, endPos, length_compileStmt, length_epilogue]
     omega
 
 section parts
@@ -183,9 +183,8 @@ variable (P : Program) (p0 : ℕ) (dec : Bool)
 
 private theorem length_through_mainCode :
     (headCode P dec ++ mainCode P p0 dec).length = firstBody (frameSize P) dec := by
-  simp only [headCode, headStraight, mainCode, List.length_append, length_compileStmt,
-    size_mainStmt, length_tailCode, firstBody, tailPos, mainPos, codeLayout, List.length_cons,
-    List.length_nil]
+  simp [headCode, headStraight, mainCode, length_compileStmt,
+    size_mainStmt, length_tailCode, firstBody, tailPos, mainPos, codeLayout]
   omega
 
 private theorem length_through_bodiesCode :
@@ -219,7 +218,7 @@ theorem codeAt_tailCode :
     CodeAt (compileProgram P p0 dec) (tailPos (frameSize P))
       (tailCode dec (tailPos (frameSize P))) :=
   (codeAt_mainCode P p0 dec).right.cast_pos (by
-    simp only [length_compileStmt, size_mainStmt, tailPos, codeLayout])
+    simp [length_compileStmt, size_mainStmt, tailPos, codeLayout])
 
 /-- The bodies begin at `firstBody`. -/
 theorem codeAt_bodiesCode :
@@ -241,9 +240,9 @@ end parts
 
 /-- Every body is at its entry, followed by the return sequence, and ends at or before the position
 after the bodies. -/
-theorem codeAt_bodies {code : List Instr} (G : CodeLayout) :
-    ∀ (bs : List Stmt) (pos : ℕ), CodeAt code pos (bodiesCode G bs pos) →
-      ∀ (p : ℕ) (b : Stmt), bs[p]? = some b → ∃ e, (entries G.F bs pos)[p]? = some e ∧
+theorem codeAt_bodies {code} G :
+    ∀ bs pos, CodeAt code pos (bodiesCode G bs pos) →
+      ∀ (p : ℕ) b, bs[p]? = some b → ∃ e, (entries G.F bs pos)[p]? = some e ∧
         CodeAt code e (compileStmt G b e ++ epilogue G) ∧
         e + b.size G.F + epilogueSize ≤ endPos G.F bs pos
   | [], _, _, p, b, h => by simp at h
@@ -254,6 +253,6 @@ theorem codeAt_bodies {code : List Instr} (G : CodeLayout) :
     codeAt_bodies G bs _
       (hc.right.cast_pos (by
         rw [List.length_append, length_compileStmt, length_epilogue, Nat.add_assoc])) p b
-      (by simpa using h)
+      (by assumption)
 
 end Light.Compiler

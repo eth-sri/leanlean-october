@@ -38,15 +38,15 @@ variable {lim : Limits} {P : Program} {d : ℕ}
 
 /-- Procedure number p of the program P, run at depth d on the arguments vals in the memory μ, ends
 within T steps with a result r and a memory μ' that satisfy R r μ'. -/
-def Meets (lim : Limits) (P : Program) (p d : ℕ) (vals : List ℤ) (μ : ℕ → ℤ) (T : ℕ)
-    (R : ℤ → (ℕ → ℤ) → Prop) : Prop :=
+def Meets lim P (p d : ℕ) vals μ T
+    (R : ℤ → Memory → Prop) :=
   ∃ body, P[p]? = some body ∧ Ends lim P d body ⟨frame vals, μ⟩ T fun σ' => R (σ'.loc 0) σ'.mem
 
 section
-variable {p : ℕ} {vals : List ℤ} {μ : ℕ → ℤ} {T T' : ℕ} {R R' : ℤ → (ℕ → ℤ) → Prop}
+variable {p : ℕ} {vals : List ℤ} {μ : Memory} {T T' : ℕ} {R R' : ℤ → Memory → Prop}
 
 /-- From a theorem about a body to the specification. -/
-theorem Meets.of_body {args : List ℤ} {Q : ℤ → (ℕ → ℤ) → Prop} {body : Stmt}
+theorem Meets.of_body {args} {Q} {body}
     (hp : P[p]? = some body)
     (h : Ends lim P d body ⟨frame args, μ⟩ T fun σ' => Q (σ'.loc 0) σ'.mem) :
     Meets lim P p d args μ T Q :=
@@ -56,31 +56,20 @@ theorem Meets.of_body {args : List ℤ} {Q : ℤ → (ℕ → ℤ) → Prop} {bo
 theorem Meets.mono (h : Meets lim P p d vals μ T R) (hT : T ≤ T') (hR : ∀ r μ', R r μ' → R' r μ') :
     Meets lim P p d vals μ T' R' := by
   obtain ⟨body, hp, he⟩ := h
-  exact ⟨body, hp, he.mono hT fun _ => hR _ _⟩
+  exact ⟨body, hp, he.mono hT (by grind)⟩
 
 /-- A specification holds with every larger bound on the time. -/
 theorem Meets.mono_time (h : Meets lim P p d vals μ T R) (hT : T ≤ T' := by omega) :
     Meets lim P p d vals μ T' R :=
-  h.mono hT fun _ _ hR => hR
-
-/-- A specification whose time is a constant times a shape holds for every larger constant. -/
-theorem Meets.mono_const {c c' S : ℕ} (h : Meets lim P p d vals μ (c * S) R) (hc : c ≤ c') :
-    Meets lim P p d vals μ (c' * S) R :=
-  h.mono_time (Nat.mul_le_mul_right _ hc)
-
-/-- A specification holds for the program with more procedures appended. -/
-theorem Meets.append (h : Meets lim P p d vals μ T R) (P' : Program) :
-    Meets lim (P ++ P') p d vals μ T R := by
-  obtain ⟨body, hp, he⟩ := h
-  exact ⟨body, getElem?_append_of_eq_some hp P', he.append P'⟩
+  h.mono hT (by simp)
 
 end
 
 /-! ## The rule for calls -/
 
 section
-variable {loc μ : ℕ → ℤ} {l : List ℤ} {T T' p x : ℕ} {args : List Expr} {vals : List ℤ}
-  {R : ℤ → (ℕ → ℤ) → Prop} {Q : State → Prop} {s : Stmt}
+variable {loc μ : Memory} {l : List ℤ} {T T' p x : ℕ} {args : List Expr} {vals : List ℤ}
+  {R : ℤ → Memory → Prop} {Q : State → Prop} {s : Stmt}
 
 /-- `x := p(args)`, where the arguments give vals.  The procedure runs at depth d + 1. -/
 theorem Ends.callLast (hp : Meets lim P p (d + 1) vals μ T' R)
@@ -91,7 +80,7 @@ theorem Ends.callLast (hp : Meets lim P p (d + 1) vals μ T' R)
     Ends lim P d (.call p args x) ⟨loc, μ⟩ T Q := by
   obtain ⟨body, hb, he⟩ := hp
   obtain ⟨hs, rfl⟩ := ha
-  exact Ends.call T' hs hb hd (he.mono le_rfl fun _ hR => h _ _ hR) hT
+  exact Ends.call T' hs hb hd (he.mono le_rfl (by grind)) hT
 
 /-- `x := p(args) ; s`.  The rest s of the text gets the steps that are left. -/
 theorem Ends.callThen (hp : Meets lim P p (d + 1) vals μ T' R)
@@ -111,7 +100,7 @@ theorem Ends.callTo (hp : Meets lim P p (d + 1) vals μ T' R)
     (hd : d < lim.depth := by omega)
     (hT : (args.map Expr.cost).sum + 2 + T' ≤ T := by light_time) :
     Ends lim P d (.call p args x) ⟨frame l, μ⟩ T Q :=
-  Ends.callLast hp (fun r μ' hR => update_frame_setLocal l x r ▸ h r μ' hR) ha hd hT
+  Ends.callLast hp (fun r μ' hR => update_frame_setLocal l x r ▸ by grind) ha hd hT
 
 /-- `x := p(args) ; s`, with the local variables as a list.  The procedure runs at depth d + 1. -/
 theorem Ends.callToThen (hp : Meets lim P p (d + 1) vals μ T' R)

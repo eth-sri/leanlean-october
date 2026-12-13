@@ -38,62 +38,49 @@ variable {lim : Limits} {P : Program} {d : ℕ}
 
 namespace ConvFill
 
-/-- The local variables of convFill: the arguments t (Side), N (Len), s (Inst), F (Filler), x
+/- The local variables of convFill: the arguments t (Side), N (Len), s (Inst), F (Filler), x
 (Input), ab, bc, ac (MatAB, MatBC, MatAC); the row, the column and the number of the current cell
 (Row, Col, Cell); an index into x and what is picked there (Index, Value); -F (NegFiller) and t²
 (Area). -/
-abbrev Side : ℕ := 0
-@[inherit_doc Side] abbrev Len : ℕ := 1
-@[inherit_doc Side] abbrev Inst : ℕ := 2
-@[inherit_doc Side] abbrev Filler : ℕ := 3
-@[inherit_doc Side] abbrev Input : ℕ := 4
-@[inherit_doc Side] abbrev MatAB : ℕ := 5
-@[inherit_doc Side] abbrev MatBC : ℕ := 6
-@[inherit_doc Side] abbrev MatAC : ℕ := 7
-@[inherit_doc Side] abbrev Row : ℕ := 8
-@[inherit_doc Side] abbrev Col : ℕ := 9
-@[inherit_doc Side] abbrev Cell : ℕ := 10
-@[inherit_doc Side] abbrev Index : ℕ := 11
-@[inherit_doc Side] abbrev Value : ℕ := 12
-@[inherit_doc Side] abbrev NegFiller : ℕ := 13
-@[inherit_doc Side] abbrev Area : ℕ := 14
+numbered_from 0 Side Len Inst Filler Input MatAB MatBC MatAC Row Col Cell Index Value NegFiller
+  Area
 
 end ConvFill
 
 open ConvFill
 
 /-- Value := x[Index] if 0 ≤ Index < N, and the content of local f, a filler, if not. -/
-def pickStmt (f : ℕ) : Stmt :=
-  .set Value (v f) ;;
-  .ite (v Index <' k 0) .skip
-    (.ite (v Index <' v Len) (.set Value (M (v Input +' v Index))) .skip)
+def pickStmt (f : ℕ) :=
+  Value ≔ f ;;
+  .ite (Index <' 0) .skip
+    (.ite (Index <' Len) (Value ≔ M (Input +' Index)) .skip)
 
 /-- Computes the index ze, picks the cell there (or the filler in local f), and stores it, or minus
 it if neg is set, into the current cell of the matrix whose address is in local dst. -/
-def putStmt (ze : Expr) (f dst : ℕ) (neg : Bool) : Stmt :=
-  .set Index ze ;; pickStmt f ;; .store (v dst +' v Cell) (if neg then k 0 -' v Value else v Value)
+def putStmt ze (f dst : ℕ) (neg : Bool) :=
+  Index ≔ ze ;; pickStmt f ;; .store (dst +' Cell) (if neg then 0 -' Value else Value)
 
 /-- The current cell of each of the three matrices. -/
-def fillCells : Stmt :=
-  putStmt (v Cell) Filler MatAB false ;;
-  putStmt (v Col *' v Side +' v Inst -' v Row) Filler MatBC false ;;
-  putStmt ((v Row +' v Col) *' v Side +' v Inst) NegFiller MatAC true
+def fillCells :=
+  putStmt Cell Filler MatAB false ;;
+  putStmt (Col *' Side +' Inst -' Row) Filler MatBC false ;;
+  putStmt ((Row +' Col) *' Side +' Inst) NegFiller MatAC true
 
 /-- One round: the current cell of each matrix, and on to the next cell. -/
-def fillRound : Stmt :=
-  fillCells ;; .set Cell (v Cell +' k 1) ;; nextPair Row Col Side
+def fillRound :=
+  fillCells ;; Cell ≔ Cell +' 1 ;; nextPair Row Col Side
 
 /-- convFill(t, N, s, F, x, ab, bc, ac). -/
-def convFillBody : Stmt :=
-  .set NegFiller (k 0 -' v Filler) ;;
-  .set Area (v Side *' v Side) ;;
-  .set Row (k 0) ;;
-  .set Col (k 0) ;;
-  .set Cell (k 0) ;;
-  .while (v Cell <' v Area) fillRound
+def convFillBody :=
+  NegFiller ≔ 0 -' Filler ;;
+  Area ≔ Side *' Side ;;
+  Row ≔ 0 ;;
+  Col ≔ 0 ;;
+  Cell ≔ 0 ;;
+  .while (Cell <' Area) fillRound
 
 /-- The time of convFill. -/
-def convFillTime (t : ℕ) : ℕ := 106 * (t * t) + 18
+def convFillTime t := 106 * (t * t) + 18
 
 namespace ConvFill
 
@@ -104,42 +91,40 @@ which the part ends, then the part runs, within the limits, into R. -/
 
 section parts
 
-variable {μ : ℕ → ℤ} {R : State → Prop} {N x : ℕ} {F : ℤ} {X : List ℤ}
+variable {μ : Memory} {R : State → Prop} {N x : ℕ} {F : ℤ} {X : List ℤ}
 
 /-- The list X of N numbers stands at x, within the memory, and addresses fit in a word. -/
-structure InputAt (lim : Limits) (μ : ℕ → ℤ) (x N : ℕ) (X : List ℤ) : Prop where
+structure InputAt (lim : Limits) (μ : Memory) (x N : ℕ) (X : List ℤ) : Prop where
   seg : Seg μ x X
   len : X.length = N
   space : x + N ≤ lim.space
-  addr : (lim.space : ℤ) ≤ lim.word
+  addr : lim.space ≤ lim.word
 
 /-- pickStmt puts `cellOr N F X z` into Value and changes nothing else. -/
-private theorem pick_runs {loc : ℕ → ℤ} {f : ℕ} (z : ℤ)
+private theorem pick_runs {loc} {f} z
     (h : R ⟨Function.update loc Value (cellOr N F X z), μ⟩) (hX : InputAt lim μ x N X)
     (hz : loc Index = z) (hN : loc Len = N) (hx : loc Input = x) (hf : loc f = F) :
     (pickStmt f).Runs lim ⟨loc, μ⟩ R := by
   obtain ⟨hseg, hlen, hspace, haddr⟩ := hX
-  unfold pickStmt
   -- Value := f
   refine .seq ⟨trivial, ?_⟩
   by_cases hneg : z < 0
   · -- if Index < 0
     rw [cellOr_of_not (by omega)] at h
-    exact .ite_pos ⟨trivial, by simpa [hf] using h⟩ (by simpa [hz] using hneg) (by simp; omega)
-  refine .ite_neg ?_ (by simpa [hz] using hneg) (by simp; omega)
+    exact .ite_pos ⟨trivial, by simp_all⟩ (by simp_all) (by simp; omega)
+  refine .ite_neg ?_ (by simp_all) (by simp; omega)
   by_cases hlt : z < N
   · -- if Index < N: Value := x[Index]
     obtain ⟨i, rfl⟩ := Int.eq_ofNat_of_zero_le (not_lt.1 hneg)
     rw [cellOr_of_lt rfl (by omega), ← hseg.getD (by omega)] at h
-    refine .ite_pos ⟨?_, by simpa [hz, hx] using h⟩ (by simpa [hz, hN] using hlt) (by simp)
-    simp [hz, hx, Limits.Addr, abs_le]
-    omega
+    refine .ite_pos ⟨?_, by simp_all⟩ (by simp_all) (by simp)
+    light_side
   · rw [cellOr_of_not (by omega)] at h
-    exact .ite_neg ⟨trivial, by simpa [hf] using h⟩ (by simpa [hz, hN] using hlt) (by simp)
+    exact .ite_neg ⟨trivial, by simp_all⟩ (by simp_all) (by simp)
 
 /-- putStmt stores `cellOr N F X z`, or minus it, into cell q of the matrix at D.  Of the locals it
 changes only Index and Value. -/
-private theorem put_runs {l : List ℤ} {ze : Expr} {f dst : ℕ} {neg : Bool} (z : ℤ) (D q : ℕ)
+private theorem put_runs {l} {ze} {f dst} {neg} z D q
     (h : R ⟨frame (setLocal (setLocal l Index z) Value (cellOr N F X z)),
       Function.update μ (D + q) (if neg then -cellOr N F X z else cellOr N F X z)⟩)
     (hX : InputAt lim μ x N X) (hD : D + q < lim.space) (hV : |cellOr N F X z| ≤ lim.word)
@@ -158,16 +143,16 @@ private theorem put_runs {l : List ℤ} {ze : Expr} {f dst : ℕ} {neg : Bool} (
   -- Index := ze
   refine .seq ⟨hsafe, ?_⟩
   -- Value := x[Index] or the filler
-  refine .seq (pick_runs z ?_ hX (by simp [hval]) (by simpa using hN) (by simpa using hx)
+  refine .seq (pick_runs z ?_ hX (by assumption) (by assumption) (by assumption)
     (by simpa [hfI] using hf))
   -- dst[Cell] := Value or -Value
   cases neg
-  · refine ⟨?_, by simpa [hval, hdI, hdV, hdst, hq] using h⟩
-    simp [hdI, hdV, hdst, hq, Limits.Addr, abs_le]
+  · refine ⟨?_, by simp_all⟩
+    simp [hdI, hdV, Limits.Addr, abs_le]
     omega
-  · refine ⟨?_, by simpa [hval, hdI, hdV, hdst, hq] using h⟩
+  · refine ⟨?_, by simp_all⟩
     rw [abs_le] at hV
-    simp [hdI, hdV, hdst, hq, Limits.Addr, abs_le]
+    simp [hdI, hdV, Limits.Addr, abs_le]
     omega
 
 end parts
@@ -175,7 +160,7 @@ end parts
 /-! ## The data and the memory -/
 
 /-- The arguments of convFill, with the list X that stands at x. -/
-structure Args : Type where
+structure Args where
   t : ℕ
   N : ℕ
   s : ℕ
@@ -189,9 +174,9 @@ structure Args : Type where
 /-- What convFill assumes: there is at least one row; the input lies below the three matrices, which
 follow each other within the memory; V bounds the input and the filler; words hold addresses, V and
 the indices. -/
-structure Ctx (lim : Limits) (μ : ℕ → ℤ) (A : Args) (V : ℕ) : Prop where
+structure Ctx (lim : Limits) (μ : Memory) (A : Args) (V : ℕ) : Prop where
   side : 1 ≤ A.t
-  addr : (lim.space : ℤ) ≤ lim.word
+  addr : lim.space ≤ lim.word
   input : Seg μ A.x A.X
   len : A.X.length = A.N
   belowAB : A.x + A.N ≤ A.ab
@@ -200,25 +185,25 @@ structure Ctx (lim : Limits) (μ : ℕ → ℤ) (A : Args) (V : ℕ) : Prop wher
   space : A.ac + A.t * A.t ≤ lim.space
   inputLe : AbsLe A.X V
   fillerLe : |A.F| ≤ V
-  valueLe : (V : ℤ) ≤ lim.word
-  indexLe : ((2 * (A.t * A.t) + A.s + 1 : ℕ) : ℤ) ≤ lim.word
+  valueLe : V ≤ lim.word
+  indexLe : ↑(2 * (A.t * A.t) + A.s + 1) ≤ lim.word
 
 /-- What convFill achieves: the three matrices stand in the memory, and no cell before the first or
 after the last of them has changed. -/
-structure Post (A : Args) (μ μ' : ℕ → ℤ) : Prop where
+structure Post (A : Args) (μ μ' : Memory) : Prop where
   segAB : Seg μ' A.ab (convAB A.t A.N A.F A.X)
   segBC : Seg μ' A.bc (convBC A.t A.N A.s A.F A.X)
   segAC : Seg μ' A.ac (convAC A.t A.N A.s A.F A.X)
   same : SameOutside μ μ' A.ab (A.ac + A.t * A.t - A.ab)
 
 /-- The index into x for cell q of the second matrix: c t + s - b for row b and column c. -/
-def Args.idxBC (A : Args) (q : ℕ) : ℤ := ((q % A.t : ℕ) : ℤ) * A.t + A.s - ((q / A.t : ℕ) : ℤ)
+def Args.idxBC (A : Args) (q : ℕ) : ℤ := ↑(q % A.t) * A.t + A.s - ↑(q / A.t)
 
 /-- The index into x for cell q of the third matrix: (a + c) t + s for row a and column c. -/
-def Args.idxAC (A : Args) (q : ℕ) : ℤ := (((q / A.t : ℕ) : ℤ) + ((q % A.t : ℕ) : ℤ)) * A.t + A.s
+def Args.idxAC (A : Args) (q : ℕ) : ℤ := (↑(q / A.t) + ↑(q % A.t)) * A.t + A.s
 
 /-- The memory after q rounds: the first q cells of each matrix have been written. -/
-def Args.filled (A : Args) (μ : ℕ → ℤ) (q : ℕ) : ℕ → ℤ :=
+def Args.filled (A : Args) (μ : Memory) (q : ℕ) : ℕ → ℤ :=
   wrote (wrote (wrote μ A.ab (fun i => cellOr A.N A.F A.X i) q)
     A.bc (fun i => cellOr A.N A.F A.X (A.idxBC i)) q)
     A.ac (fun i => -cellOr A.N (-A.F) A.X (A.idxAC i)) q
@@ -226,12 +211,12 @@ def Args.filled (A : Args) (μ : ℕ → ℤ) (q : ℕ) : ℕ → ℤ :=
 /-- The local variables before round q; z and w are what the last round has left in Index and
 Value. -/
 abbrev Args.locals (A : Args) (q : ℕ) (z w : ℤ) : List ℤ :=
-  [A.t, A.N, A.s, A.F, A.x, A.ab, A.bc, A.ac, (q / A.t : ℕ), (q % A.t : ℕ), q, z, w, -A.F,
-    (A.t * A.t : ℕ)]
+  [A.t, A.N, A.s, A.F, A.x, A.ab, A.bc, A.ac, ↑(q / A.t), (q % A.t), q, z, w, -A.F,
+    ↑(A.t * A.t)]
 
 section memory
 
-variable {μ : ℕ → ℤ} {A : Args} {V q : ℕ}
+variable {μ : Memory} {A : Args} {V q : ℕ}
 
 /-- One round writes cell q of each matrix. -/
 private theorem filled_succ (C : Ctx lim μ A V) (hq : q < A.t * A.t) :
@@ -240,7 +225,7 @@ private theorem filled_succ (C : Ctx lim μ A V) (hq : q < A.t * A.t) :
       (A.ac + q) (-cellOr A.N (-A.F) A.X (A.idxAC q)) = A.filled μ (q + 1) := by
   obtain ⟨hBC, hAC⟩ := And.intro C.belowBC C.belowAC
   have offBC : A.ab + q < A.bc ∨ A.bc + q ≤ A.ab + q := by omega
-  have offAC (y : ℕ) (hy : y ≤ A.bc + q) : y < A.ac ∨ A.ac + q ≤ y := by omega
+  have offAC y (hy : y ≤ A.bc + q) : y < A.ac ∨ A.ac + q ≤ y := by omega
   unfold Args.filled
   rw [update_wrote (offAC _ (by omega)), update_wrote offBC, wrote_succ,
     update_wrote (offAC _ le_rfl), wrote_succ, wrote_succ]
@@ -249,9 +234,7 @@ private theorem filled_succ (C : Ctx lim μ A V) (hq : q < A.t * A.t) :
 private theorem sameOutside_filled (C : Ctx lim μ A V) (hq : q ≤ A.t * A.t) :
     SameOutside μ (A.filled μ q) A.ab (A.ac + A.t * A.t - A.ab) := fun b hb => by
   obtain ⟨hBC, hAC⟩ := And.intro C.belowBC C.belowAC
-  have off (dst : ℕ) (h₁ : A.ab ≤ dst) (h₂ : dst ≤ A.ac) : b < dst ∨ dst + q ≤ b := by
-    unfold Outside at hb
-    omega
+  have off dst (h₁ : A.ab ≤ dst) (h₂ : dst ≤ A.ac) : b < dst ∨ dst + q ≤ b := by omega
   rw [Args.filled, wrote_rest (off _ (by omega) le_rfl), wrote_rest (off _ (by omega) (by omega)),
     wrote_rest (off _ le_rfl (by omega))]
 
@@ -287,12 +270,12 @@ private theorem inputAt_filled (C : Ctx lim μ A V) (hq : q ≤ A.t * A.t) :
   addr := C.addr
 
 /-- A write to a cell of the matrices leaves the input alone. -/
-private theorem InputAt.write {μ' : ℕ → ℤ} (hX : InputAt lim μ' A.x A.N A.X) (C : Ctx lim μ A V)
-    {b : ℕ} (hb : A.ab ≤ b) (w : ℤ) : InputAt lim (Function.update μ' b w) A.x A.N A.X :=
+private theorem InputAt.write {μ'} (hX : InputAt lim μ' A.x A.N A.X) (C : Ctx lim μ A V)
+    {b} (hb : A.ab ≤ b) w : InputAt lim (Function.update μ' b w) A.x A.N A.X :=
   { hX with seg := hX.seg.update_out (Or.inr (by have := C.len; have := C.belowAB; omega)) w }
 
 /-- What is picked fits in a word. -/
-private theorem abs_cellOr_le_word (C : Ctx lim μ A V) (z : ℤ) :
+private theorem abs_cellOr_le_word (C : Ctx lim μ A V) z :
     |cellOr A.N A.F A.X z| ≤ lim.word ∧ |cellOr A.N (-A.F) A.X z| ≤ lim.word :=
   ⟨(abs_cellOr_le C.inputLe C.fillerLe z).trans C.valueLe,
     (abs_cellOr_le C.inputLe (by rw [abs_neg]; exact C.fillerLe) z).trans C.valueLe⟩
@@ -303,7 +286,7 @@ end memory
 
 section loop
 
-variable {μ : ℕ → ℤ} {A : Args} {V q : ℕ}
+variable {μ : Memory} {A : Args} {V q : ℕ}
 
 /-- The row and the column of a cell q < t² are below t, so the products that the two index
 expressions form lie between 0 and 2t². -/
@@ -311,21 +294,20 @@ private structure IndexBounds (t q : ℕ) : Prop where
   row : 0 ≤ (q : ℤ) / t ∧ (q : ℤ) / t < t
   col : 0 ≤ (q : ℤ) % t ∧ (q : ℤ) % t < t
   colSide : 0 ≤ (q : ℤ) % t * t ∧ (q : ℤ) % t * t ≤ t * t
-  sumSide : 0 ≤ ((q : ℤ) / t + (q : ℤ) % t) * t ∧ ((q : ℤ) / t + (q : ℤ) % t) * t ≤ 2 * (t * t)
+  sumSide : 0 ≤ (q / t + (q : ℤ) % t) * t ∧ (q / t + (q : ℤ) % t) * t ≤ 2 * (t * t)
   side : (t : ℤ) ≤ t * t
 
-private theorem indexBounds {t : ℕ} (hq : q < t * t) : IndexBounds t q := by
-  have hrow : q / t < t := Nat.div_lt_of_lt_mul hq
-  have hcol : q % t < t := Nat.mod_lt _ (Nat.pos_of_ne_zero fun h => by simp [h] at hq)
-  exact ⟨by exact_mod_cast And.intro (Nat.zero_le _) hrow,
-    by exact_mod_cast And.intro (Nat.zero_le _) hcol,
+private theorem indexBounds {t} (hq : q < t * t) : IndexBounds t q := by
+  have hrow := Nat.div_lt_of_lt_mul hq
+  have hcol : q % t < t := Nat.mod_lt _ (by grind)
+  exact ⟨by grind,
+    by omega,
     by exact_mod_cast And.intro (Nat.zero_le _) (Nat.mul_le_mul_right t hcol.le),
-    by exact_mod_cast And.intro (Nat.zero_le _) ((Nat.mul_le_mul_right t
-      (show q / t + q % t ≤ 2 * t by omega)).trans_eq (Nat.mul_assoc ..)),
+    by exact_mod_cast And.intro (Nat.zero_le _) (by nlinarith),
     by exact_mod_cast Nat.le_mul_self t⟩
 
 /-- fillCells writes cell q of each matrix. -/
-private theorem cells_runs {R : State → Prop} (C : Ctx lim μ A V) (hq : q < A.t * A.t) (z w : ℤ)
+private theorem cells_runs {R} (C : Ctx lim μ A V) (hq : q < A.t * A.t) z w
     (h : R ⟨frame (A.locals q (A.idxAC q) (cellOr A.N (-A.F) A.X (A.idxAC q))),
       A.filled μ (q + 1)⟩) :
     fillCells.Runs lim ⟨frame (A.locals q z w), A.filled μ q⟩ R := by
@@ -336,7 +318,7 @@ private theorem cells_runs {R : State → Prop} (C : Ctx lim μ A V) (hq : q < A
   rw [← filled_succ C hq] at h
   unfold fillCells
   -- ab[q] := x[q] or F
-  refine .seq (put_runs (q : ℤ) A.ab q ?_ hX (by omega) (abs_cellOr_le_word C _).1)
+  refine .seq (put_runs q A.ab q ?_ hX (by omega) (abs_cellOr_le_word C _).1)
   -- bc[q] := x[c t + s - b] or F, for row b and column c
   refine .seq (put_runs (A.idxBC q) A.bc q ?_ (hX.write C (by omega) _) (by omega)
     (abs_cellOr_le_word C _).1 (by light_side [Args.idxBC]))
@@ -346,11 +328,11 @@ private theorem cells_runs {R : State → Prop} (C : Ctx lim μ A V) (hq : q < A
 
 /-- The invariant of the loop: before round q the counters stand at cell q, and the first q cells of
 each matrix have been written. -/
-def LoopInv (A : Args) (μ : ℕ → ℤ) (q : ℕ) (σ : State) : Prop :=
+def LoopInv (A : Args) μ q (σ : State) :=
   ∃ z w : ℤ, σ = ⟨frame (A.locals q z w), A.filled μ q⟩
 
 /-- Round q: cell q of each matrix is written, and the counters move on to cell q + 1. -/
-private theorem round_spec (C : Ctx lim μ A V) (hq : q < A.t * A.t) (z w : ℤ) :
+private theorem round_spec (C : Ctx lim μ A V) (hq : q < A.t * A.t) z w :
     Ends lim P d fillRound ⟨frame (A.locals q z w), A.filled μ q⟩ fillRound.blockCost
       (LoopInv A μ (q + 1)) := by
   have hidx := C.indexLe
@@ -359,7 +341,7 @@ private theorem round_spec (C : Ctx lim μ A V) (hq : q < A.t * A.t) (z w : ℤ)
   -- the three cells
   refine Ends.next _ (Ends.block (cells_runs C hq z w ?_) le_rfl)
   -- Cell := Cell + 1
-  refine Ends.setToThen ((q + 1 : ℕ) : ℤ) ?_ (by light_side) (by simp [nextPair])
+  refine Ends.setToThen (q + 1) ?_ (by light_side) (by simp)
   -- on to the next row and column
   exact Ends.nextPair ⟨_, _, rfl⟩ C.side (by omega) (by omega) rfl rfl rfl
     (hT := by simp [nextPair])
@@ -370,7 +352,7 @@ end ConvFill
 
 /-- **convFill** writes the three matrices of instance number s, changes no cell before the first or
 after the last of them, and takes O(t²) steps. -/
-theorem convFill_meets {p : ℕ} (hp : P[p]? = some convFillBody) {μ : ℕ → ℤ} {A : Args} {V : ℕ}
+theorem convFill_meets {p} (hp : P[p]? = some convFillBody) {μ} {A} {V}
     (C : Ctx lim μ A V) :
     Meets lim P p d [A.t, A.N, A.s, A.F, A.x, A.ab, A.bc, A.ac] μ (convFillTime A.t)
       fun _ μ' => Post A μ μ' := by
@@ -380,7 +362,7 @@ theorem convFill_meets {p : ℕ} (hp : P[p]? = some convFillBody) {μ : ℕ → 
   unfold convFillBody convFillTime
   -- NegFiller := 0 - Filler; Area := Side * Side
   light_set (-A.F)
-  light_set (A.t * A.t : ℕ)
+  light_set (A.t * A.t)
   -- Row := 0; Col := 0; Cell := 0
   light_set 0
   light_set 0

@@ -1,7 +1,43 @@
 module
 
-public import ThreeSumApsp.TimeClaims.Sec3.Theorem19
-public import ImprovedExponents.Pipeline.ThinClaim
+public import Mathlib.Data.Nat.Prime.Factorial
+public import Mathlib.NumberTheory.Bertrand
+public import Mathlib.RingTheory.AdjoinRoot
+public import Mathlib.Combinatorics.Enumerative.DoubleCounting
+public import Mathlib.Algebra.Order.Floor.Semifield
+public import ThreeSumApsp.Util.Asymptotics.LogU
+public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
+public import ThreeSumApsp.Programs.LightModel
+public import Mathlib.Data.Int.SuccPred
+public import ThreeSumApsp.Sec2.Tiling
+public import Mathlib.Data.List.OfFn
+public import Mathlib.Logic.Equiv.Basic
+public import Mathlib.Data.Bool.Count
+public import Mathlib.Data.Fintype.Fin
+public import Mathlib.Data.Nat.Choose.Basic
+public import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
+public import Mathlib.Algebra.Group.Action.Defs
+public import Mathlib.Data.Finset.Powerset
+public import Mathlib.Data.Fintype.BigOperators
+public import Mathlib.Order.Interval.Finset.Fin
+public import Mathlib.Data.List.TakeWhile
+public import ThreeSumApsp.Lang.Lib.Copy
+public import ThreeSumApsp.Lang.Lib.Sqrt
+public import Mathlib.Algebra.Order.Ring.Rat
+public import Mathlib.Algebra.Field.GeomSum
+public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+public import ThreeSumApsp.Util.Choose
+public import Mathlib.Algebra.Order.Ring.Nat
+public import ThreeSumApsp.Lang.RowMajor
+public import ThreeSumApsp.Lang.ToMachine
+public import Mathlib.Algebra.Order.Field.GeomSum
+public import Mathlib.Algebra.BigOperators.Intervals
+public import Mathlib.Algebra.BigOperators.Ring.Finset
+public import Mathlib.Data.List.Range
+public import Mathlib.Logic.Function.Iterate
+public import Mathlib.Order.Interval.Finset.Nat
+public import Mathlib.Data.List.Induction
+public import Mathlib.Data.List.Iterate
 
 @[expose] public section
 
@@ -24,31 +60,13 @@ time model `M : DetTimeModel`, as upstream's `Claim.Corollary_16`, `Claim.Theore
 
 namespace ImprovedExponents
 
-open ThreeSumApsp Light Light.Sec4
-
-/-- Lop-AE-SparseTri (detection) is solved by one procedure whose time on the instances with
-`D ≤ n^ε` is at most a constant times `n² (log D + 1)²/D^γ + w D^q (log D + 1)`. -/
-def LopClaim (M : DetTimeModel) (ε γ q : ℝ) : Prop :=
-  ∃ (C : ℝ) (Td : ℕ → ℕ → ℕ → ℝ), M.lopDetect Td ∧
-    ∀ n D w : ℕ, 1 ≤ n → 1 ≤ D → (D : ℝ) ≤ (n : ℝ) ^ ε →
-      Td n D w ≤ C * (preBound31 γ n D + (w : ℝ) * queryBound31 q D)
-
-/-- The bound of Theorem 17 for the parameters `D(n)` and `g(n)`, with each of the at most `4ng`
-calls of the solver charged at the dimension `Dc(n)`. -/
-def HostBound (M : DetTimeModel) (MM : ℕ → ℝ) (D g Dc : ℕ → ℕ) : Prop :=
-  ∃ C : ℝ, 0 ≤ C ∧ ∀ T : ℕ → ℕ → ℕ → ℝ, M.lopDetect T →
-    ∃ T' : ℕ → ℝ → ℝ, M.exactTriangle T' ∧
-      ∀ (n : ℕ) (κ u : ℝ), 16 ≤ D n → D n ≤ n → 1 ≤ g n → (g n : ℝ) ≤ Real.sqrt (D n) → 1 ≤ κ →
-        u ≤ (n : ℝ) ^ κ →
-        T' n u ≤ 4 * (n : ℝ) * (g n : ℝ) *
-            (T n (Dc n) (queryCap n (D n)) + C * ((n : ℝ) ^ 2 / Real.sqrt (D n))) +
-          C * (termScans n (g n) κ + termPrime MM n (D n) + termBuild n (D n) (g n))
+open ThreeSumApsp Light
 
 /-- Exact Triangle is solved by one algorithm that, from some size `n₀` on and for every `κ ≥ 1`,
 takes time at most `K κ n^{3-δ} (log n)^e` on weights of absolute value at most `n^κ`. -/
-def ExplicitFrom (M : DetTimeModel) (δ : ℝ) (e : ℕ) : Prop :=
+def ExplicitFrom (M : DetTimeModel) (δ : ℝ) e :=
   ∃ (n₀ : ℕ) (K : ℝ) (T : ℕ → ℝ → ℝ), M.exactTriangle T ∧
-    ∀ (n : ℕ) (κ u : ℝ), n₀ ≤ n → 1 ≤ κ → u ≤ (n : ℝ) ^ κ →
-      T n u ≤ K * (κ * ((n : ℝ) ^ (3 - δ) * Real.log n ^ e))
+    ∀ n (κ u : ℝ), n₀ ≤ n → 1 ≤ κ → u ≤ n ^ κ →
+      T n u ≤ K * (κ * (↑n ^ (3 - δ) * Real.log n ^ e))
 
 end ImprovedExponents
