@@ -37,21 +37,41 @@ theorem primesIcc_two_eq (y : ℝ) : primesIcc 2 y = (Ioc 0 ⌊y⌋₊).filter N
 /-- Mertens' third theorem, lower bound: `∏_{p ≤ y} (1 - 1/p) ≥ c₃ / log y`. -/
 theorem mertens_third_lower : ∃ c₃ : ℝ, 0 < c₃ ∧ ∀ y : ℝ, 2 ≤ y →
     c₃ / Real.log y ≤ ∏ p ∈ primesIcc 2 y, (1 - (1 : ℝ) / p) := by
-  obtain ⟨C, hC⟩ := Mertens.E₃.abs_le
-  refine ⟨Real.exp (-eulerMascheroniConstant) * Real.exp (-(|C| / Real.log 2)), by positivity,
-    fun y hy => ?_⟩
-  have hly : Real.log 2 ≤ Real.log y := Real.log_le_log (by norm_num) hy
-  have hl2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  have hlpos : 0 < Real.log y := lt_of_lt_of_le hl2 hly
-  rw [primesIcc_two_eq, Mertens.prod_one_minus_div_prime_eq (by linarith)]
-  have hE := hC y hy
-  have hE' : -(|C| / Real.log 2) ≤ Mertens.E₃ y := by
-    have h1 : C / Real.log y ≤ |C| / Real.log 2 := by
-      calc C / Real.log y ≤ |C| / Real.log y := by gcongr; exact le_abs_self C
-        _ ≤ |C| / Real.log 2 := div_le_div_of_nonneg_left (abs_nonneg C) hl2 hly
-    have := neg_abs_le (Mertens.E₃ y)
-    rw [abs_le] at hE
+  obtain ⟨C, hC⟩ := sum_prime_div_eq_log_log
+  have hsum2 : Summable fun n : ℕ ↦ (1 : ℝ) / (n : ℝ) ^ 2 := by
+    simpa using Real.summable_one_div_nat_pow.mpr (by norm_num : 1 < 2)
+  set S2 := ∑' n : ℕ, (1 : ℝ) / (n : ℝ) ^ 2
+  refine ⟨Real.exp (-(|C| + 2 * S2)), Real.exp_pos _, fun y hy => ?_⟩
+  have hly : 0 < Real.log y := Real.log_pos (by linarith)
+  rw [primesIcc_two_eq]
+  have hprod_ge : Real.exp (-(∑ p ∈ (Ioc 0 ⌊y⌋₊).filter Nat.Prime, ((1 : ℝ) / p + 2 * (1 / (p : ℝ) ^ 2)))) ≤
+      ∏ p ∈ (Ioc 0 ⌊y⌋₊).filter Nat.Prime, (1 - (1 : ℝ) / p) := by
+    rw [Real.exp_neg, Real.exp_sum, ← Finset.prod_inv_distrib]
+    refine Finset.prod_le_prod₀ (fun _ _ ↦ by positivity) fun p hp ↦ ?_
+    have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast (mem_filter.mp hp).2.two_le
+    have hpos : 0 < 1 - (1 : ℝ) / p := by rw [sub_pos, div_lt_one (by linarith)]; linarith
+    rw [inv_le_comm₀ (Real.exp_pos _) hpos, ← one_div]
+    have h1 : (1 : ℝ) / (1 - 1 / p) = 1 + (1 / p + 1 / ((p : ℝ) * (p - 1))) := by
+      have : (p : ℝ) - 1 ≠ 0 := by linarith
+      field_simp; ring
+    have h2 : (1 : ℝ) / ((p : ℝ) * (p - 1)) ≤ 2 * (1 / (p : ℝ) ^ 2) := by
+      have : (p : ℝ) / 2 ≤ p - 1 := by linarith
+      rw [show 2 * (1 / (p : ℝ) ^ 2) = 1 / ((p : ℝ) * (p / 2)) by field_simp]
+      exact one_div_le_one_div_of_le (by positivity) (by gcongr)
+    have hexp := Real.add_one_le_exp (1 / (p : ℝ) + 2 * (1 / (p : ℝ) ^ 2))
     linarith
-  gcongr
+  have h1 : ∑ p ∈ (Ioc 0 ⌊y⌋₊).filter Nat.Prime, (1 : ℝ) / p ≤ Real.log (Real.log y) + |C| := by
+    have := (abs_le.mp (hC y hy)).2
+    linarith [le_abs_self C]
+  have h2 : ∑ p ∈ (Ioc 0 ⌊y⌋₊).filter Nat.Prime, (1 : ℝ) / (p : ℝ) ^ 2 ≤ S2 :=
+    hsum2.sum_le_tsum _ fun _ _ ↦ by positivity
+  calc Real.exp (-(|C| + 2 * S2)) / Real.log y
+      = Real.exp (-(|C| + 2 * S2) - Real.log (Real.log y)) := by
+        rw [Real.exp_sub, Real.exp_log hly]
+    _ ≤ Real.exp (-(∑ p ∈ (Ioc 0 ⌊y⌋₊).filter Nat.Prime, ((1 : ℝ) / p + 2 * (1 / (p : ℝ) ^ 2)))) := by
+        apply Real.exp_le_exp.mpr
+        rw [sum_add_distrib, ← mul_sum]
+        linarith
+    _ ≤ ∏ p ∈ (Ioc 0 ⌊y⌋₊).filter Nat.Prime, (1 - (1 : ℝ) / p) := hprod_ge
 
 end Erdos408.TypeII

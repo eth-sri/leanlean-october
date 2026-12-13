@@ -7,6 +7,7 @@ public import Erdos408.TwoSided.Endpoint.Tuple.Gram
 public import Erdos408.TwoSided.Endpoint.Tuple.Mark
 public import Erdos408.TwoSided.Endpoint.Tuple.Mean
 public import Erdos408.TwoSided.Endpoint.Tuple.Twist
+public import Mathlib.NumberTheory.LSeries.Dirichlet
 
 /-!
 # The mean square of one box (tuple part)

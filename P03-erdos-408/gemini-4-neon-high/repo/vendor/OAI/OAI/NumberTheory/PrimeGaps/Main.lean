@@ -143,25 +143,6 @@ lemma primeCharacterError_log_bound (A B : ℝ) (hA : 0<A) (hB : 0<B) :
       add_le_add (add_le_add herr (htail.trans htail')) (hδ.trans hsmall)
     _ = _ := by ring
 
-theorem siegelWalfisz : SiegelWalfisz := by
-  intro A B hA hB
-  obtain ⟨M,hM,hb⟩ := primeCharacterError_log_bound A B hA hB
-  have hevent : ∀ᶠ x : ℝ in atTop, 2≤x ∧ 1≤Real.log x ∧ (Real.log x)^(2*A+2)≤x := by
-    filter_upwards [eventually_ge_atTop (2:ℝ),eventually_ge_atTop (Real.exp 1),
-      eventually_log_rpow_le_rpow (2*A+2) (by norm_num : (0:ℝ)<1)] with x hx hex hp
-    refine ⟨hx,?_,by simpa only [Real.rpow_one] using hp⟩
-    rw [←Real.log_exp (1:ℝ)]
-    exact Real.log_le_log (Real.exp_pos _) hex
-  obtain ⟨x₀,hx₀⟩ := eventually_atTop.mp hevent
-  refine ⟨M,hM,max x₀ 2,by have := le_max_right x₀ (2:ℝ); linarith,?_⟩
-  intro x hx d hd hdlog χ hχ
-  let : NeZero d := ⟨ne_of_gt hd⟩
-  obtain ⟨hx2,hlog,hpower⟩ := hx₀ x ((le_max_left _ _).trans hx)
-  exact hb d χ hχ x hx2 hlog hpower hdlog
-
-theorem bombieriVinogradov : BombieriVinogradov :=
-  bombieriVinogradov_of_siegelWalfisz siegelWalfisz
-
 end LargePrimeGaps
 
 end OAI

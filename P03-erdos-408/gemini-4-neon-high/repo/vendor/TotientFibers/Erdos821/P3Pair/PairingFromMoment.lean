@@ -13,2818 +13,812 @@ public import Mathlib.RingTheory.HopfAlgebra.Basic
 @[expose] public section
 
 noncomputable section
-set_option maxHeartbeats 1000000
-open scoped BigOperators Matrix
-open Filter InnerProductSpace
-open scoped ComplexOrder
+open scoped BigOperators Matrix ComplexOrder
+open Filter InnerProductSpace Erdos821.Blueprint.Graph
 attribute [local instance] Classical.propDecidable
 
 namespace Erdos821.S2Core
 
-open Erdos821.Blueprint.Graph
+/-! ### Spectral inequalities and finite matrix pairing -/
 
-private theorem spectral_holder {E : Type*} [NormedAddCommGroup E]
+private lemma isPositive_quad_spectral {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℂ E] [FiniteDimensional ℂ E]
+    (T : E →ₗ[ℂ] E) (hT : T.IsPositive) (x : E) :
+    let hS := hT.isSymmetric
+    let b := hS.eigenvectorBasis rfl
+    let lam := hS.eigenvalues rfl
+    (∀ k : ℕ, (inner ℂ x ((T ^ k) x)).re = ∑ i, lam i ^ k * ‖(b.repr x).ofLp i‖ ^ 2) ∧
+      ‖x‖ ^ 2 = ∑ i, ‖(b.repr x).ofLp i‖ ^ 2 := by
+  intro hS b lam
+  have hcoord (k : ℕ) (i) : (b.repr ((T ^ k) x)).ofLp i = ((lam i : ℝ) ^ k : ℂ) * (b.repr x).ofLp i := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [pow_succ' T k, Module.End.mul_apply,
+        show (b.repr (T ((T ^ k) x))).ofLp i = (lam i : ℂ) * (b.repr ((T ^ k) x)).ofLp i by
+          simpa [b, lam] using hS.eigenvectorBasis_apply_self_apply rfl ((T ^ k) x) i, ih]
+      simp only [pow_succ]; ring
+  refine ⟨fun k => ?_, by rw [← b.repr.norm_map]; exact EuclideanSpace.norm_sq_eq (b.repr x)⟩
+  have hinner : inner ℂ x ((T ^ k) x) = ∑ i, ((lam i ^ k * ‖(b.repr x).ofLp i‖ ^ 2 : ℝ) : ℂ) := by
+    rw [← b.repr.inner_map_map x ((T ^ k) x), PiLp.inner_apply]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [RCLike.inner_apply', hcoord]
+    have hterm : star ((b.repr x).ofLp i) * (((lam i : ℝ) : ℂ) ^ k * (b.repr x).ofLp i) =
+        ((lam i ^ k * ‖(b.repr x).ofLp i‖ ^ 2 : ℝ) : ℂ) := by
+      rw [show star ((b.repr x).ofLp i) * (((lam i : ℝ) : ℂ) ^ k * (b.repr x).ofLp i) =
+        (((lam i : ℝ) : ℂ) ^ k) * (star ((b.repr x).ofLp i) * (b.repr x).ofLp i) by ring,
+        Complex.star_def, Complex.conj_mul']; push_cast; rfl
+    exact hterm
+  simpa only [Complex.re_sum, Complex.ofReal_re] using congrArg Complex.re hinner
+
+private lemma spectral_holder {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℂ E] [FiniteDimensional ℂ E]
     (T : E →ₗ[ℂ] E) (hT : T.IsPositive) (R : ℕ) (hR : 1 ≤ R) (x : E) :
-    (inner ℂ x (T x)).re ≤
-      (‖x‖ ^ 2) ^ (1 - (R : ℝ)⁻¹) *
-        (inner ℂ x ((T ^ R) x)).re ^ (R : ℝ)⁻¹ := by
-  classical
-  let hS := hT.isSymmetric
-  let n := Module.finrank ℂ E
-  let b := hS.eigenvectorBasis rfl
-  let c : Fin n → ℂ := fun i => (b.repr x).ofLp i
-  let lam : Fin n → ℝ := hS.eigenvalues rfl
-  have hlam (i : Fin n) : 0 ≤ lam i := by
-    exact hT.nonneg_eigenvalues rfl i
-  have hcoord (k : ℕ) (i : Fin n) :
-      (b.repr ((T ^ k) x)).ofLp i = ((lam i : ℝ) ^ k : ℂ) * c i := by
-    induction k with
-    | zero => simp [c]
-    | succ k ih =>
-      rw [pow_succ' T k, Module.End.mul_apply]
-      calc
-        (b.repr (T ((T ^ k) x))).ofLp i =
-            (lam i : ℂ) * (b.repr ((T ^ k) x)).ofLp i := by
-          simpa [b, lam] using hS.eigenvectorBasis_apply_self_apply rfl ((T ^ k) x) i
-        _ = _ := by rw [ih]; simp only [pow_succ]; ring
-  have hquad (k : ℕ) :
-      (inner ℂ x ((T ^ k) x)).re =
-        ∑ i : Fin n, lam i ^ k * ‖c i‖ ^ 2 := by
-    have hterm (i : Fin n) :
-        star (c i) * (((lam i : ℝ) : ℂ) ^ k * c i) =
-          ((lam i ^ k * ‖c i‖ ^ 2 : ℝ) : ℂ) := by
-      calc
-        _ = (((lam i : ℝ) : ℂ) ^ k) * (star (c i) * c i) := by ring
-        _ = (((lam i : ℝ) : ℂ) ^ k) * ((‖c i‖ : ℂ) ^ 2) :=
-          congrArg (fun z : ℂ => (((lam i : ℝ) : ℂ) ^ k) * z) (Complex.conj_mul' (c i))
-        _ = ((lam i ^ k * ‖c i‖ ^ 2 : ℝ) : ℂ) := by norm_cast
-    have hinner : inner ℂ x ((T ^ k) x) =
-        ∑ i : Fin n, ((lam i ^ k * ‖c i‖ ^ 2 : ℝ) : ℂ) := by
-      rw [← b.repr.inner_map_map x ((T ^ k) x), PiLp.inner_apply]
-      apply Finset.sum_congr rfl
-      intro i hi
-      rw [RCLike.inner_apply', hcoord]
-      simpa [c] using hterm i
-    have hre := congrArg Complex.re hinner
-    simpa only [Complex.re_sum, Complex.ofReal_re] using hre
-  have hnorm : ‖x‖ ^ 2 = ∑ i : Fin n, ‖c i‖ ^ 2 := by
-    calc
-      ‖x‖ ^ 2 = ‖b.repr x‖ ^ 2 := by rw [← b.repr.norm_map]
-      _ = ∑ i, ‖(b.repr x).ofLp i‖ ^ 2 := EuclideanSpace.norm_sq_eq (b.repr x)
-      _ = _ := by rfl
-  have hw (i : Fin n) : 0 ≤ ‖c i‖ ^ 2 := sq_nonneg _
-  have := Real.inner_le_weight_mul_Lp_of_nonneg Finset.univ (p := (R : ℝ)) (by exact_mod_cast hR)
-      (fun i => ‖c i‖ ^ 2) lam hw hlam
-  calc
-    (inner ℂ x (T x)).re = ∑ i : Fin n, ‖c i‖ ^ 2 * lam i := by
-      simpa [mul_comm] using hquad 1
-    _ ≤ (∑ i : Fin n, ‖c i‖ ^ 2) ^ (1 - (R : ℝ)⁻¹) *
-        (∑ i : Fin n, ‖c i‖ ^ 2 * lam i ^ R) ^ (R : ℝ)⁻¹ := by
-      simpa [mul_comm] using this
-    _ = (‖x‖ ^ 2) ^ (1 - (R : ℝ)⁻¹) *
-        (inner ℂ x ((T ^ R) x)).re ^ (R : ℝ)⁻¹ := by rw [hnorm, hquad R]; simp [mul_comm]
+    (inner ℂ x (T x)).re ≤ (‖x‖ ^ 2) ^ (1 - (R : ℝ)⁻¹) * (inner ℂ x ((T ^ R) x)).re ^ (R : ℝ)⁻¹ := by
+  obtain ⟨hquad, hnorm⟩ := isPositive_quad_spectral T hT x
+  have h := Real.inner_le_weight_mul_Lp_of_nonneg Finset.univ (p := (R : ℝ)) (by exact_mod_cast hR)
+    (fun i => ‖(hT.isSymmetric.eigenvectorBasis rfl |>.repr x).ofLp i‖ ^ 2)
+    (hT.isSymmetric.eigenvalues rfl) (fun _ => sq_nonneg _) (hT.nonneg_eigenvalues rfl)
+  rw [show (inner ℂ x (T x)).re = _ by simpa using hquad 1, hquad R, hnorm]
+  simpa [mul_comm, Real.rpow_natCast] using h
 
-private theorem pattern_D_le_sup_pow {P : PrimeGroups} {J ell m : ℕ}
-    (ν : Pattern P J ell m) (a : P.Labels (J + ell)) (u : P.Aux J) :
-    ν.D a u ≤ P.allPrimes.sup id ^ (J * P.count) := by
-  classical
-  let S := P.allPrimes.sup id
-  have hval (g : P.Group) (i : Fin J) :
-      (if i ∈ ν.changed g then (u g i).val else (a g (ν.slot i)).val) ≤ S := by
-    split_ifs with hi
-    · change (u g i).val ≤ P.allPrimes.sup id
-      exact Finset.le_sup (s := P.allPrimes) (f := id) (b := (u g i).val)
-        (Finset.mem_biUnion.mpr ⟨g, Finset.mem_univ g, (u g i).property⟩)
-    · change (a g (ν.slot i)).val ≤ P.allPrimes.sup id
-      exact Finset.le_sup (s := P.allPrimes) (f := id) (b := (a g (ν.slot i)).val)
-        (Finset.mem_biUnion.mpr ⟨g, Finset.mem_univ g, (a g (ν.slot i)).property⟩)
-  calc
-    ν.D a u = ∏ z ∈ (Finset.univ : Finset P.Group).product (Finset.univ : Finset (Fin J)),
-        (if z.2 ∈ ν.changed z.1 then (u z.1 z.2).val else (a z.1 (ν.slot z.2)).val) := by
-      simpa [Pattern.D] using
-        (Finset.prod_product' (Finset.univ : Finset P.Group) (Finset.univ : Finset (Fin J))
-          (fun g i => if i ∈ ν.changed g then (u g i).val else (a g (ν.slot i)).val)).symm
-    _ ≤ S ^ ((Finset.univ : Finset P.Group).product (Finset.univ : Finset (Fin J))).card :=
-      Finset.prod_le_pow_card _ _ S (by
-        intro z hz
-        exact hval z.1 z.2)
-    _ = S ^ (J * P.count) := by simp [mul_comm]
-
-private theorem displacement_mem_neighbors {F : FixedData} {P : PrimeGroups} {J m : ℕ}
-    (A : Model F P J m) (a b : A.State) (ν : Pattern P J F.ell m)
-    (labels : P.Labels (J + F.ell)) (u : P.Aux J)
-    (htrans : b.1 = a.1 + A.k * (ν.D labels u : ℤ)) :
-    b ∈ A.neighbors a.1 := by
-  have hD := pattern_D_le_sup_pow ν labels u
-  have hn : Int.natAbs (A.k * (ν.D labels u : ℤ)) ≤
-      A.k.natAbs * (P.allPrimes.sup id) ^ (J * P.count) := by
-    rw [Int.natAbs_mul, Int.natAbs_natCast]
-    exact Nat.mul_le_mul_left _ hD
-  have hcast : (Int.natAbs (A.k * (ν.D labels u : ℤ)) : ℤ) ≤ (A.stepBound : ℤ) := by
-    exact_mod_cast hn
-  have habs : |A.k * (ν.D labels u : ℤ)| ≤ (A.stepBound : ℤ) := by
-    simpa only [Int.natCast_natAbs] using hcast
-  have hdisp := abs_le.mp habs
-  have hmem : b.1 ∈ Finset.Icc (a.1 - A.stepBound) (a.1 + A.stepBound) := by
-    simp only [Finset.mem_Icc]
-    omega
-  simp [Model.neighbors, hmem]
-
-private theorem physicalKernel_false_zero_of_not_neighbor {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) (z z' : A.State)
-    (hz : z' ∉ A.neighbors z.1) : A.physicalKernel false z z' = 0 := by
-  classical
-  have hraw (π τ : P.Permutations (J + F.ell)) :
-      A.physicalRaw false (z.1, P.act π z.2) (z'.1, P.act τ z'.2) = 0 := by
-    unfold Model.physicalRaw
-    by_cases hphys : P.physical (J + F.ell) z.1 (P.act π z.2) ∧
-        P.physical (J + F.ell) z'.1 (P.act τ z'.2)
-    · simp only [ite_eq_left hphys]
-      apply Finset.sum_eq_zero
-      intro v hv
-      apply Finset.sum_eq_zero
-      intro u hu
-      by_cases hc : (A.pattern v).compatible (P.act π z.2) (P.act τ z'.2) ∧
-          (A.pattern v).ban (P.act π z.2) (P.act τ z'.2) u ∧
-          z'.1 = z.1 + A.k * ((A.pattern v).D (P.act π z.2) u : ℤ)
-      · have hmem := displacement_mem_neighbors A z z' (A.pattern v) (P.act π z.2) u hc.2.2
-        exact (hz hmem).elim
-      · simp [hc]
-    · simp [hphys]
-  simp [Model.physicalKernel, hraw]
-
-private theorem neighbors_symm {F : FixedData} {P : PrimeGroups} {J m : ℕ}
-    (A : Model F P J m) (z z' : A.State) :
-    z' ∈ A.neighbors z.1 ↔ z ∈ A.neighbors z'.1 := by
-  simp [Model.neighbors]
-  omega
-
-private theorem adjointKernel_zero_of_not_neighbor {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) (z z' : A.State)
-    (hz : z' ∉ A.neighbors z.1) : A.adjointKernel z z' = 0 := by
-  have hrev : z ∉ A.neighbors z'.1 := by
-    intro h
-    exact hz ((neighbors_symm A z' z).mp h)
-  simp [Model.adjointKernel, physicalKernel_false_zero_of_not_neighbor A z' z hrev]
-
-private theorem kernelComp_eq_sum_neighbors {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) (a b : A.State) :
-    kernelComp (A.physicalKernel false) A.adjointKernel a b =
-      ∑ z ∈ A.neighbors a.1,
-        A.physicalKernel false a z * A.adjointKernel z b := by
-  unfold kernelComp
-  apply tsum_eq_sum
-  intro z hz
-  simp [physicalKernel_false_zero_of_not_neighbor A a z hz]
-
-def twoNeighbors {F : FixedData} {P : PrimeGroups} {J m : ℕ}
-    (A : Model F P J m) (a : A.State) : Finset A.State :=
-  (A.neighbors a.1).biUnion fun z => A.neighbors z.1
-
-private theorem kernelComp_zero_of_not_twoNeighbors {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) (a b : A.State)
-    (h : b ∉ twoNeighbors A a) : kernelComp (A.physicalKernel false)
-      A.adjointKernel a b = 0 := by
-  rw [kernelComp_eq_sum_neighbors]
-  apply Finset.sum_eq_zero
-  intro z hz
-  have hbz : b ∉ A.neighbors z.1 := by
-    intro hbz
-    exact h (Finset.mem_biUnion.mpr ⟨z, hz, hbz⟩)
-  simp [adjointKernel_zero_of_not_neighbor A z b hbz]
-
-private theorem kernelComp_eq_twoNeighbors {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) (f : A.State → A.State → ℂ) (a b : A.State) :
-    kernelComp (kernelComp (A.physicalKernel false) A.adjointKernel) f a b =
-      ∑ z ∈ twoNeighbors A a,
-        kernelComp (A.physicalKernel false) A.adjointKernel a z * f z b := by
-  change (∑' z, kernelComp (A.physicalKernel false) A.adjointKernel a z * f z b) = _
-  apply tsum_eq_sum
-  intro z hz
-  simp [kernelComp_zero_of_not_twoNeighbors A a z hz]
-
-def twoReach {F : FixedData} {P : PrimeGroups} {J m : ℕ}
-    (A : Model F P J m) (s : Finset A.State) : ℕ → Finset A.State
-  | 0 => s
-  | n + 1 => twoReach A s n ∪ (twoReach A s n).biUnion (twoNeighbors A)
-
-private theorem twoReach_mono {F : FixedData} {P : PrimeGroups} {J m : ℕ}
-    (A : Model F P J m) (s : Finset A.State) (n : ℕ) :
-    twoReach A s n ⊆ twoReach A s (n + 1) := by
-  intro z hz
-  simp only [twoReach, Finset.mem_union]
-  exact Or.inl hz
-
-private theorem twoReach_subset {F : FixedData} {P : PrimeGroups} {J m : ℕ}
-    (A : Model F P J m) (s : Finset A.State) {n r : ℕ} (h : n ≤ r) :
-    twoReach A s n ⊆ twoReach A s r := by
-  induction r with
-  | zero =>
-    have hn : n = 0 := by omega
-    subst n
-    exact Finset.Subset.rfl
-  | succ r ih =>
-    by_cases hn : n ≤ r
-    · exact (ih hn).trans (twoReach_mono A s r)
-    · have : n = r + 1 := by omega
-      subst n
-      exact Finset.Subset.rfl
-
-private theorem twoHop_mem_reach_succ {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) (s : Finset A.State) (n : ℕ)
-    {a z : A.State} (ha : a ∈ twoReach A s n) (hz : z ∈ twoNeighbors A a) :
-    z ∈ twoReach A s (n + 1) := by
-  simp only [twoReach, Finset.mem_union]
-  exact Or.inr (Finset.mem_biUnion.mpr ⟨a, ha, hz⟩)
-
-private def finiteKernelPower {α : Type*} (B : α → α → ℂ) (S : Finset α) :
-    ℕ → α → α → ℂ
-  | 0, a, b => if a = b then 1 else 0
-  | n + 1, a, b => ∑ z ∈ S, B a z * finiteKernelPower B S n z b
-
-private theorem kernelPower_eq_finite {F : FixedData} {P : PrimeGroups} {J m : ℕ}
-    (A : Model F P J m) (s : Finset A.State) (R n k : ℕ)
-    (hk : k + n ≤ R) (a b : A.State)
-    (ha : a ∈ twoReach A s k) :
-    kernelPower (kernelComp (A.physicalKernel false) A.adjointKernel) n a b =
-      finiteKernelPower (kernelComp (A.physicalKernel false) A.adjointKernel)
-        (twoReach A s R) n a b := by
-  induction n generalizing k a with
-  | zero => rfl
-  | succ n ih =>
-    have hsub : twoNeighbors A a ⊆ twoReach A s R := by
-      intro z hz
-      exact (twoReach_subset A s (by omega))
-        (twoHop_mem_reach_succ A s k ha hz)
-    rw [kernelPower, kernelComp_eq_twoNeighbors]
-    calc
-      (∑ z ∈ twoNeighbors A a,
-          kernelComp (A.physicalKernel false) A.adjointKernel a z *
-            kernelPower (kernelComp (A.physicalKernel false) A.adjointKernel) n z b) =
-          ∑ z ∈ twoNeighbors A a,
-            kernelComp (A.physicalKernel false) A.adjointKernel a z *
-              finiteKernelPower (kernelComp (A.physicalKernel false) A.adjointKernel)
-                (twoReach A s R) n z b := by
-            apply Finset.sum_congr rfl
-            intro z hz
-            have hz' := twoHop_mem_reach_succ A s k ha hz
-            have hih := ih (k + 1) (by omega) z hz'
-            rw [hih]
-      _ = ∑ z ∈ twoReach A s R,
-          kernelComp (A.physicalKernel false) A.adjointKernel a z *
-            finiteKernelPower (kernelComp (A.physicalKernel false) A.adjointKernel)
-              (twoReach A s R) n z b := by
-            refine Finset.sum_subset hsub ?_
-            intro z hz hnot
-            simp [kernelComp_zero_of_not_twoNeighbors A a z hnot]
-
-private def finiteKernelMatrix {α : Type*} [DecidableEq α] (S : Finset α)
-    (B : α → α → ℂ) : Matrix {x : α // x ∈ S} {x : α // x ∈ S} ℂ :=
-  fun i j => B i.1 j.1
-
-private theorem matrix_pow_apply_eq_finiteKernelPower {α : Type*} [DecidableEq α]
-    (S : Finset α) [Fintype {x : α // x ∈ S}] [DecidableEq {x : α // x ∈ S}]
-    (B : α → α → ℂ) :
-    ∀ (n : ℕ) (i j : {x : α // x ∈ S}),
-      (finiteKernelMatrix S B ^ n) i j = finiteKernelPower B S n i.1 j.1 := by
-  classical
-  intro n
-  induction n with
-  | zero =>
-    intro i j
-    by_cases hij : i = j
-    · subst j
-      simp [finiteKernelPower]
-    · have hv : i.1 ≠ j.1 := by
-        intro h
-        apply hij
-        exact Subtype.ext h
-      simp [finiteKernelPower, hij, hv]
-  | succ n ih =>
-    intro i j
-    rw [pow_succ' (finiteKernelMatrix S B) n, Matrix.mul_apply]
-    simp_rw [ih]
-    change (∑ z : {x : α // x ∈ S}, B i.1 z.1 *
-      finiteKernelPower B S n z.1 j.1) =
-      ∑ z ∈ S, B i.1 z * finiteKernelPower B S n z j.1
-    symm
-    exact Finset.sum_subtype S (by intro x; simp) _
-
-def neighborUnion {F : FixedData} {P : PrimeGroups} {J m : ℕ}
-    (A : Model F P J m) (S : Finset A.State) : Finset A.State :=
-  S.biUnion fun z => A.neighbors z.1
-
-private theorem neighbors_subset_neighborUnion {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) (S : Finset A.State)
-    {a : A.State} (ha : a ∈ S) : A.neighbors a.1 ⊆ neighborUnion A S := by
-  intro z hz
-  exact Finset.mem_biUnion.mpr ⟨a, ha, hz⟩
-
-private def finitePhysicalMatrix {F : FixedData} {P : PrimeGroups} {J m : ℕ}
-    (A : Model F P J m) (S T : Finset A.State) :
-    Matrix {z // z ∈ S} {z // z ∈ T} ℂ :=
-  fun x y => A.physicalKernel false x.1 y.1
-
-private theorem kernelComp_eq_matrix_gram {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) (S T : Finset A.State)
-    (hST : ∀ a ∈ S, A.neighbors a.1 ⊆ T)
-    (a b : A.State) (ha : a ∈ S) (hb : b ∈ S) :
-    kernelComp (A.physicalKernel false) A.adjointKernel a b =
-      ((finitePhysicalMatrix A S T) * Matrix.conjTranspose (finitePhysicalMatrix A S T))
-        ⟨a, ha⟩ ⟨b, hb⟩ := by
-  classical
-  let C : Matrix {z // z ∈ S} {z // z ∈ T} ℂ := finitePhysicalMatrix A S T
-  calc
-    kernelComp (A.physicalKernel false) A.adjointKernel a b =
-        ∑ z ∈ A.neighbors a.1,
-          A.physicalKernel false a z * A.adjointKernel z b :=
-      kernelComp_eq_sum_neighbors A a b
-    _ = ∑ z ∈ T, A.physicalKernel false a z * star (A.physicalKernel false b z) := by
-      refine Finset.sum_subset (hST a ha) ?_
-      intro z hz hnot
-      simp [physicalKernel_false_zero_of_not_neighbor A a z hnot]
-    _ = ∑ z : {z // z ∈ T},
-          A.physicalKernel false a z.1 * star (A.physicalKernel false b z.1) :=
-      Finset.sum_subtype T (by intro z; simp) _
-    _ = _ := by
-      simp [Matrix.mul_apply, Matrix.conjTranspose_apply, finitePhysicalMatrix]
-
-private theorem gram_toEuclideanLin {ι κ : Type*} [Fintype ι] [Fintype κ]
-    [DecidableEq ι] [DecidableEq κ] (C : Matrix ι κ ℂ) :
-    (C * Matrix.conjTranspose C).toEuclideanLin =
-      C.toEuclideanLin.comp C.toEuclideanLin.adjoint := by
-  calc
-    (C * Matrix.conjTranspose C).toEuclideanLin =
-        C.toEuclideanLin.comp (Matrix.conjTranspose C).toEuclideanLin := by
-      simp [Matrix.toEuclideanLin]
-    _ = C.toEuclideanLin.comp C.toEuclideanLin.adjoint := by
-      rw [Matrix.toEuclideanLin_conjTranspose_eq_adjoint]
-
-private theorem matrix_toEuclideanLin_mul {m n o : Type*} [Fintype n] [DecidableEq n]
-    [Fintype o] [DecidableEq o] (A : Matrix m n ℂ) (B : Matrix n o ℂ) :
-    (A * B).toEuclideanLin = A.toEuclideanLin.comp B.toEuclideanLin := by
-  simp [Matrix.toEuclideanLin]
-
-private theorem matrix_pow_toEuclideanLin {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (G : Matrix ι ι ℂ) (R : ℕ) :
-    (G ^ R).toEuclideanLin = (G.toEuclideanLin) ^ R := by
-  simp [Matrix.toEuclideanLin, Matrix.toLpLin_pow]
-
-private theorem posSemidef_quadratic_le_trace {ι : Type*} [Fintype ι] [DecidableEq ι]
+private lemma posSemidef_quadratic_le_trace {ι : Type*} [Fintype ι] [DecidableEq ι]
     (G : Matrix ι ι ℂ) (hG : G.PosSemidef) (x : EuclideanSpace ℂ ι) :
     (inner ℂ x (G.toEuclideanLin x)).re ≤ G.trace.re * ‖x‖ ^ 2 := by
-  classical
-  let T := G.toEuclideanLin
-  have hT : T.IsPositive := by
-    change G.toEuclideanLin.IsPositive
-    exact (Matrix.isPositive_toEuclideanLin_iff (A := G)).2 hG
-  let hS := hT.isSymmetric
-  let n := Module.finrank ℂ (EuclideanSpace ℂ ι)
-  let b := hS.eigenvectorBasis rfl
-  let c : Fin n → ℂ := fun i => (b.repr x).ofLp i
-  let lam : Fin n → ℝ := hS.eigenvalues rfl
-  have hlam (i : Fin n) : 0 ≤ lam i := hT.nonneg_eigenvalues rfl i
-  have hcoord (k : ℕ) (i : Fin n) :
-      (b.repr ((T ^ k) x)).ofLp i = ((lam i : ℝ) ^ k : ℂ) * c i := by
-    induction k with
-    | zero => simp [c]
-    | succ k ih =>
-      rw [pow_succ' T k, Module.End.mul_apply]
-      calc
-        (b.repr (T ((T ^ k) x))).ofLp i =
-            (lam i : ℂ) * (b.repr ((T ^ k) x)).ofLp i := by
-          simpa [b, lam] using hS.eigenvectorBasis_apply_self_apply rfl ((T ^ k) x) i
-        _ = _ := by rw [ih]; simp only [pow_succ]; ring
-  have hquad (k : ℕ) :
-      (inner ℂ x ((T ^ k) x)).re =
-        ∑ i : Fin n, lam i ^ k * ‖c i‖ ^ 2 := by
-    have hterm (i : Fin n) :
-        star (c i) * (((lam i : ℝ) : ℂ) ^ k * c i) =
-          ((lam i ^ k * ‖c i‖ ^ 2 : ℝ) : ℂ) := by
-      calc
-        _ = (((lam i : ℝ) : ℂ) ^ k) * (star (c i) * c i) := by ring
-        _ = (((lam i : ℝ) : ℂ) ^ k) * ((‖c i‖ : ℂ) ^ 2) :=
-          congrArg (fun z : ℂ => (((lam i : ℝ) : ℂ) ^ k) * z) (Complex.conj_mul' (c i))
-        _ = ((lam i ^ k * ‖c i‖ ^ 2 : ℝ) : ℂ) := by norm_cast
-    have hinner : inner ℂ x ((T ^ k) x) =
-        ∑ i : Fin n, ((lam i ^ k * ‖c i‖ ^ 2 : ℝ) : ℂ) := by
-      rw [← b.repr.inner_map_map x ((T ^ k) x), PiLp.inner_apply]
-      apply Finset.sum_congr rfl
-      intro i hi
-      rw [RCLike.inner_apply', hcoord]
-      simpa [c] using hterm i
-    have hre := congrArg Complex.re hinner
-    simpa only [Complex.re_sum, Complex.ofReal_re] using hre
-  have hnorm : ‖x‖ ^ 2 = ∑ i : Fin n, ‖c i‖ ^ 2 := by
-    calc
-      ‖x‖ ^ 2 = ‖b.repr x‖ ^ 2 := by rw [← b.repr.norm_map]
-      _ = ∑ i, ‖(b.repr x).ofLp i‖ ^ 2 := EuclideanSpace.norm_sq_eq (b.repr x)
-      _ = _ := by rfl
-  have htrace : (T.trace ℂ (EuclideanSpace ℂ ι)).re = ∑ i : Fin n, lam i := by
-    exact hS.re_trace_eq_sum_eigenvalues rfl
-  have htraceG : (T.trace ℂ (EuclideanSpace ℂ ι)) = G.trace := by
-    change (Matrix.toEuclideanLin G).trace ℂ (EuclideanSpace ℂ ι) = G.trace
-    simpa only [Matrix.toEuclideanLin_eq_toLin_orthonormal] using
-      (Matrix.trace_toLin_eq G (EuclideanSpace.basisFun ι ℂ).toBasis)
-  have hLamSum : (∑ i : Fin n, lam i) = G.trace.re := by
-    rw [← htraceG]
-    exact htrace.symm
-  have hLamBound (i : Fin n) : lam i ≤ ∑ j : Fin n, lam j :=
-    Finset.single_le_sum (fun j hj => hlam j) (Finset.mem_univ i)
-  calc
-    (inner ℂ x (T x)).re = ∑ i : Fin n, lam i * ‖c i‖ ^ 2 := by
-      simpa using hquad 1
-    _ ≤ ∑ i : Fin n, (∑ j : Fin n, lam j) * ‖c i‖ ^ 2 := by
-      apply Finset.sum_le_sum
-      intro i hi
-      exact mul_le_mul_of_nonneg_right (hLamBound i) (sq_nonneg _)
-    _ = (∑ j : Fin n, lam j) * (∑ i : Fin n, ‖c i‖ ^ 2) := by
-      rw [Finset.mul_sum]
-    _ = G.trace.re * ‖x‖ ^ 2 := by rw [hLamSum, hnorm]
+  have hT : G.toEuclideanLin.IsPositive := (Matrix.isPositive_toEuclideanLin_iff (A := G)).2 hG
+  obtain ⟨hquad, hnorm⟩ := isPositive_quad_spectral G.toEuclideanLin hT x
+  have htr : (∑ i, hT.isSymmetric.eigenvalues rfl i) = G.trace.re := by
+    have htrG : LinearMap.trace ℂ (EuclideanSpace ℂ ι) G.toEuclideanLin = G.trace := by
+      simpa only [Matrix.toEuclideanLin_eq_toLin_orthonormal] using
+        Matrix.trace_toLin_eq G (EuclideanSpace.basisFun ι ℂ).toBasis
+    rw [← hT.isSymmetric.re_trace_eq_sum_eigenvalues rfl, htrG]; rfl
+  have hq1 : (inner ℂ x (G.toEuclideanLin x)).re =
+      ∑ i, hT.isSymmetric.eigenvalues rfl i * ‖((hT.isSymmetric.eigenvectorBasis rfl).repr x).ofLp i‖ ^ 2 := by
+    simpa using hquad 1
+  rw [hq1, ← htr, hnorm, Finset.mul_sum]
+  exact Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_right
+    (Finset.single_le_sum (fun j _ => hT.nonneg_eigenvalues rfl j) (Finset.mem_univ i)) (sq_nonneg _)
 
-private theorem finite_matrix_pairing_sq_bound {S T I : Type*}
-    [Fintype S] [Fintype T] [Fintype I]
+private lemma finite_matrix_pairing_bound {S T I : Type*} [Fintype S] [Fintype T] [Fintype I]
     [DecidableEq S] [DecidableEq T] [DecidableEq I]
     (C : Matrix S T ℂ) (U : Matrix S I ℂ) (R : ℕ) (hR : 1 ≤ R)
     (c : EuclideanSpace ℂ I) (g : EuclideanSpace ℂ T) :
-    ‖inner ℂ (U.toEuclideanLin c) (C.toEuclideanLin g)‖ ^ 2 ≤
-      ‖g‖ ^ 2 * (‖U.toEuclideanLin c‖ ^ 2) ^ (1 - (R : ℝ)⁻¹) *
-        (((Matrix.conjTranspose U * ((C * Matrix.conjTranspose C) ^ R) * U).trace.re * ‖c‖ ^ 2) ^ (R : ℝ)⁻¹) := by
-  classical
-  let G : Matrix S S ℂ := C * Matrix.conjTranspose C
-  let B : EuclideanSpace ℂ S →ₗ[ℂ] EuclideanSpace ℂ S := G.toEuclideanLin
-  let H : Matrix I I ℂ := Matrix.conjTranspose U * (G ^ R) * U
-  let Um : EuclideanSpace ℂ I →ₗ[ℂ] EuclideanSpace ℂ S := U.toEuclideanLin
-  let Cm : EuclideanSpace ℂ T →ₗ[ℂ] EuclideanSpace ℂ S := C.toEuclideanLin
-  have hBdecomp : B = Cm.comp Cm.adjoint := by
-    exact gram_toEuclideanLin C
-  have hB : B.IsPositive := by
-    rw [hBdecomp]
-    exact LinearMap.isPositive_self_comp_adjoint Cm
-  have hGpos : G.PosSemidef := by
-    exact Matrix.posSemidef_self_mul_conjTranspose C
-  have hGpow : (G ^ R).PosSemidef := hGpos.pow R
-  have hHpos : H.PosSemidef := by
-    exact hGpow.conjTranspose_mul_mul_same U
-  have hBpow : (G ^ R).toEuclideanLin = B ^ R := by
-    dsimp [B]
-    exact matrix_pow_toEuclideanLin G R
-  have hHmap : H.toEuclideanLin = Um.adjoint.comp ((B ^ R).comp Um) := by
-    dsimp [H, Um, B]
-    rw [matrix_toEuclideanLin_mul, matrix_toEuclideanLin_mul,
-      Matrix.toEuclideanLin_conjTranspose_eq_adjoint, matrix_pow_toEuclideanLin]
-    simp only [LinearMap.comp_assoc]
-  let F : EuclideanSpace ℂ S := Um c
-  have hQ : inner ℂ c (H.toEuclideanLin c) = inner ℂ F ((B ^ R) F) := by
-    rw [hHmap]
-    simpa [F, LinearMap.comp_apply] using
-      (LinearMap.adjoint_inner_right Um c ((B ^ R) (Um c)))
-  have hQle : (inner ℂ F ((B ^ R) F)).re ≤ H.trace.re * ‖c‖ ^ 2 := by
-    rw [← hQ]
-    exact posSemidef_quadratic_le_trace H hHpos c
-  have hQnonneg : 0 ≤ (inner ℂ F ((B ^ R) F)).re := by
-    rw [← hQ]
-    have hdot := hHpos.dotProduct_mulVec_nonneg (fun i => c i)
-    have hEq : (inner ℂ c (H.toEuclideanLin c)).re =
-        (star (fun i => c i) ⬝ᵥ (H *ᵥ fun i => c i)).re := by
-      simp [Matrix.toEuclideanLin, Matrix.toLpLin_apply, PiLp.inner_apply,
-        Matrix.mulVec, dotProduct]
-      apply Finset.sum_congr rfl
-      intro i hi
-      ring
-    exact hEq.symm ▸ (Complex.nonneg_iff.mp hdot).1
-  have hdnonneg : 0 ≤ H.trace.re * ‖c‖ ^ 2 := by
-    apply mul_nonneg
-    · exact (Complex.nonneg_iff.mp hHpos.trace_nonneg).1
-    · positivity
-  have hpow : (inner ℂ F ((B ^ R) F)).re ^ (R : ℝ)⁻¹ ≤
-      (H.trace.re * ‖c‖ ^ 2) ^ (R : ℝ)⁻¹ :=
-    Real.rpow_le_rpow hQnonneg hQle (by positivity)
-  have hspec := spectral_holder B hB R hR F
-  have hnormAdj : ‖Cm.adjoint F‖ ^ 2 = (inner ℂ F (B F)).re := by
-    calc
-      ‖Cm.adjoint F‖ ^ 2 =
-          (inner ℂ (Cm.adjoint F) (Cm.adjoint F)).re := by
-            simp [pow_two]
-      _ = (inner ℂ F (Cm (Cm.adjoint F))).re :=
-        congrArg Complex.re (LinearMap.adjoint_inner_left Cm (Cm.adjoint F) F)
-      _ = (inner ℂ F (B F)).re := by
-        simp [hBdecomp, LinearMap.comp_apply]
-  have hCS : ‖inner ℂ F (Cm g)‖ ≤ ‖Cm.adjoint F‖ * ‖g‖ := by
-    calc
-      _ = ‖inner ℂ (Cm.adjoint F) g‖ := by
-        rw [← LinearMap.adjoint_inner_left Cm g F]
-      _ ≤ _ := norm_inner_le_norm _ _
-  have hCSsq := (sq_le_sq₀ (norm_nonneg _) (mul_nonneg (norm_nonneg _) (norm_nonneg _))).mpr hCS
-  have hspec' : ‖Cm.adjoint F‖ ^ 2 ≤
-      (‖F‖ ^ 2) ^ (1 - (R : ℝ)⁻¹) *
-        (H.trace.re * ‖c‖ ^ 2) ^ (R : ℝ)⁻¹ := by
-    calc
-      _ = (inner ℂ F (B F)).re := hnormAdj
-      _ ≤ (‖F‖ ^ 2) ^ (1 - (R : ℝ)⁻¹) *
-          (inner ℂ F ((B ^ R) F)).re ^ (R : ℝ)⁻¹ := hspec
-      _ ≤ _ := mul_le_mul_of_nonneg_left hpow (by positivity)
-  calc
-    ‖inner ℂ F (Cm g)‖ ^ 2 ≤ (‖Cm.adjoint F‖ * ‖g‖) ^ 2 := hCSsq
-    _ = ‖g‖ ^ 2 * ‖Cm.adjoint F‖ ^ 2 := by ring
-    _ ≤ _ := by
-      simpa [F, Um, H, G, mul_assoc] using
-        mul_le_mul_of_nonneg_left hspec' (sq_nonneg (‖g‖))
-
-private theorem finite_matrix_pairing_bound {S T I : Type*}
-    [Fintype S] [Fintype T] [Fintype I]
-    [DecidableEq S] [DecidableEq T] [DecidableEq I]
-    (C : Matrix S T ℂ) (U : Matrix S I ℂ) (R : ℕ) (hR : 1 ≤ R)
-    (c : EuclideanSpace ℂ I) (g : EuclideanSpace ℂ T)
-    (hd : 0 ≤ (Matrix.conjTranspose U * ((C * Matrix.conjTranspose C) ^ R) * U).trace.re * ‖c‖ ^ 2) :
     ‖inner ℂ (U.toEuclideanLin c) (C.toEuclideanLin g)‖ ≤
       ‖g‖ * Real.sqrt ((‖U.toEuclideanLin c‖ ^ 2) ^ (1 - (R : ℝ)⁻¹)) *
         Real.sqrt (((Matrix.conjTranspose U * ((C * Matrix.conjTranspose C) ^ R) * U).trace.re *
           ‖c‖ ^ 2) ^ (R : ℝ)⁻¹) := by
-  have hs := finite_matrix_pairing_sq_bound C U R hR c g
-  let d : ℝ := (Matrix.conjTranspose U * ((C * Matrix.conjTranspose C) ^ R) * U).trace.re *
-      ‖c‖ ^ 2
-  let A : ℝ := ‖g‖ * Real.sqrt ((‖U.toEuclideanLin c‖ ^ 2) ^ (1 - (R : ℝ)⁻¹)) *
-    Real.sqrt (d ^ (R : ℝ)⁻¹)
-  have hd' : 0 ≤ d := hd
-  have hA : 0 ≤ A := by
-    dsimp [A]
-    positivity
-  have hA2 : A ^ 2 = ‖g‖ ^ 2 * (‖U.toEuclideanLin c‖ ^ 2) ^ (1 - (R : ℝ)⁻¹) *
-      (d ^ (R : ℝ)⁻¹) := by
-    dsimp [A]
-    rw [mul_pow, mul_pow, Real.sq_sqrt (Real.rpow_nonneg (sq_nonneg _) _),
-      Real.sq_sqrt (Real.rpow_nonneg hd' _)]
-  have hsq : ‖inner ℂ (U.toEuclideanLin c) (C.toEuclideanLin g)‖ ^ 2 ≤ A ^ 2 := by
-    calc
-      _ ≤ ‖g‖ ^ 2 * (‖U.toEuclideanLin c‖ ^ 2) ^ (1 - (R : ℝ)⁻¹) * d ^ (R : ℝ)⁻¹ := hs
-      _ = A ^ 2 := hA2.symm
-  exact (sq_le_sq₀ (norm_nonneg _) hA).mp hsq
+  let G := C * Matrix.conjTranspose C
+  let B := G.toEuclideanLin
+  let H := Matrix.conjTranspose U * (G ^ R) * U
+  let F := U.toEuclideanLin c
+  have hBdec : B = C.toEuclideanLin.comp C.toEuclideanLin.adjoint := by
+    simp [B, G, Matrix.toEuclideanLin, Matrix.toEuclideanLin_conjTranspose_eq_adjoint]
+  have hB : B.IsPositive := hBdec ▸ LinearMap.isPositive_self_comp_adjoint C.toEuclideanLin
+  have hHpos : H.PosSemidef := ((Matrix.posSemidef_self_mul_conjTranspose C).pow R).conjTranspose_mul_mul_same U
+  have hHmap : H.toEuclideanLin = U.toEuclideanLin.adjoint.comp ((B ^ R).comp U.toEuclideanLin) := by
+    simp [H, B, Matrix.toEuclideanLin, Matrix.toLpLin_pow, Matrix.toEuclideanLin_conjTranspose_eq_adjoint, LinearMap.comp_assoc]
+  have hQ : inner ℂ c (H.toEuclideanLin c) = inner ℂ F ((B ^ R) F) := by
+    rw [hHmap]; simpa [F, LinearMap.comp_apply] using LinearMap.adjoint_inner_right U.toEuclideanLin c ((B ^ R) F)
+  have hQ0 : 0 ≤ (inner ℂ F ((B ^ R) F)).re := by
+    rw [← hQ]
+    have hEq : (inner ℂ c (H.toEuclideanLin c)).re = (star (fun i => c i) ⬝ᵥ (H *ᵥ fun i => c i)).re := by
+      simp [Matrix.toEuclideanLin, Matrix.toLpLin_apply, PiLp.inner_apply, Matrix.mulVec, dotProduct]
+      exact Finset.sum_congr rfl fun _ _ => by ring
+    exact hEq.symm ▸ (Complex.nonneg_iff.mp (hHpos.dotProduct_mulVec_nonneg (fun i => c i))).1
+  have hQle : (inner ℂ F ((B ^ R) F)).re ≤ H.trace.re * ‖c‖ ^ 2 := hQ ▸ posSemidef_quadratic_le_trace H hHpos c
+  have hd0 : 0 ≤ H.trace.re * ‖c‖ ^ 2 := mul_nonneg (Complex.nonneg_iff.mp hHpos.trace_nonneg).1 (sq_nonneg _)
+  have hnormAdj : ‖C.toEuclideanLin.adjoint F‖ ^ 2 = (inner ℂ F (B F)).re := by
+    rw [show ‖C.toEuclideanLin.adjoint F‖ ^ 2 = (inner ℂ (C.toEuclideanLin.adjoint F) (C.toEuclideanLin.adjoint F)).re by simp [pow_two],
+      LinearMap.adjoint_inner_left C.toEuclideanLin]; simp [hBdec]
+  have hCS : ‖inner ℂ F (C.toEuclideanLin g)‖ ≤ ‖C.toEuclideanLin.adjoint F‖ * ‖g‖ := by
+    rw [← LinearMap.adjoint_inner_left C.toEuclideanLin g F]; exact norm_inner_le_norm _ _
+  have hsq : ‖inner ℂ F (C.toEuclideanLin g)‖ ^ 2 ≤
+      (‖g‖ * Real.sqrt ((‖F‖ ^ 2) ^ (1 - (R : ℝ)⁻¹)) * Real.sqrt ((H.trace.re * ‖c‖ ^ 2) ^ (R : ℝ)⁻¹)) ^ 2 := by
+    rw [mul_pow, mul_pow, Real.sq_sqrt (Real.rpow_nonneg (sq_nonneg _) _), Real.sq_sqrt (Real.rpow_nonneg hd0 _)]
+    have h1 : ‖inner ℂ F (C.toEuclideanLin g)‖ ^ 2 ≤ ‖g‖ ^ 2 * ‖C.toEuclideanLin.adjoint F‖ ^ 2 :=
+      ((sq_le_sq₀ (norm_nonneg _) (mul_nonneg (norm_nonneg _) (norm_nonneg _))).mpr hCS).trans_eq (by ring)
+    have h2 := (hnormAdj ▸ spectral_holder B hB R hR F).trans
+      (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow hQ0 hQle (by positivity)) (by positivity))
+    exact h1.trans (by simpa [mul_assoc] using mul_le_mul_of_nonneg_left h2 (sq_nonneg ‖g‖))
+  exact (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp hsq
 
-private theorem physical_act_iff {P : PrimeGroups} {M : ℕ}
-    (π : P.Permutations M) (n : ℤ) (a : P.Labels M) :
-    P.physical M n (P.act π a) ↔ P.physical M n a := by
-  constructor
-  · intro h g
-    obtain ⟨hi, hd⟩ := h g
-    constructor
-    · intro i j hij
-      have h' : (P.act π a) g ((π g).symm i) = (P.act π a) g ((π g).symm j) := by
-        simpa [PrimeGroups.act] using hij
-      have heq := hi h'
-      simpa using congrArg (π g) heq
-    · intro i
-      simpa [PrimeGroups.act] using hd ((π g).symm i)
-  · intro h g
-    obtain ⟨hi, hd⟩ := h g
-    constructor
-    · intro i j hij
-      have h' : a g (π g i) = a g (π g j) := by
-        simpa [PrimeGroups.act] using hij
-      exact (π g).injective (hi h')
-    · intro i
-      simpa [PrimeGroups.act] using hd (π g i)
+/-! ### Graph support, finite-matrix representation, and root moments -/
 
-private theorem physicalKernel_false_zero_of_invalid_left {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) (z z' : A.State)
-    (hz : ¬ P.physical (J + F.ell) z.1 z.2) :
-    A.physicalKernel false z z' = 0 := by
-  classical
-  unfold Model.physicalKernel
-  have hraw (π τ : P.Permutations (J + F.ell)) :
-      A.physicalRaw false (z.1, P.act π z.2) (z'.1, P.act τ z'.2) = 0 := by
-    unfold Model.physicalRaw
-    have hp : ¬ P.physical (J + F.ell) z.1 (P.act π z.2) := by
-      intro hp
-      exact hz ((physical_act_iff π z.1 z.2).mp hp)
-    simp [hp]
-  simp [hraw]
+private def twoNeighbors {F : FixedData} {P : PrimeGroups} {J m : ℕ} (A : Model F P J m) (a : A.State) : Finset A.State :=
+  (A.neighbors a.1).biUnion fun z => A.neighbors z.1
 
-private theorem physicalKernel_false_zero_of_invalid_right {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) (z z' : A.State)
-    (hz : ¬ P.physical (J + F.ell) z'.1 z'.2) :
-    A.physicalKernel false z z' = 0 := by
-  classical
-  unfold Model.physicalKernel
-  have hraw (π τ : P.Permutations (J + F.ell)) :
-      A.physicalRaw false (z.1, P.act π z.2) (z'.1, P.act τ z'.2) = 0 := by
-    unfold Model.physicalRaw
-    have hp : ¬ P.physical (J + F.ell) z'.1 (P.act τ z'.2) := by
-      intro hp
-      exact hz ((physical_act_iff τ z'.1 z'.2).mp hp)
-    simp [hp]
-  simp [hraw]
+private def twoReach {F : FixedData} {P : PrimeGroups} {J m : ℕ} (A : Model F P J m) (s : Finset A.State) : ℕ → Finset A.State
+  | 0 => s
+  | n + 1 => twoReach A s n ∪ (twoReach A s n).biUnion (twoNeighbors A)
 
-private theorem markMass_nonneg_of_admissible {F : FixedData} {P : PrimeGroups} {x : ℝ}
-    (hP : P.Admissible F x) (M : ℕ) : 0 ≤ P.markMass M := by
-  rcases hP with ⟨_, _, _, _, hV, _⟩
-  unfold PrimeGroups.markMass
-  apply Finset.prod_nonneg
-  intro g hg
-  have hv : 0 < P.V g := lt_of_lt_of_le F.vMin_pos (hV g).1
-  positivity
+private def neighborUnion {F : FixedData} {P : PrimeGroups} {J m : ℕ} (A : Model F P J m) (S : Finset A.State) : Finset A.State :=
+  S.biUnion fun z => A.neighbors z.1
 
-private theorem stateMass_nonneg_of_admissible {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) {x : ℝ} (hP : P.Admissible F x) (z : A.State) :
-    0 ≤ A.stateMass z := by
-  unfold Model.stateMass
-  split_ifs
-  · exact markMass_nonneg_of_admissible hP (J + F.ell)
-  · exact le_rfl
+private def blockStates {F : FixedData} {P : PrimeGroups} {J m : ℕ} (A : Model F P J m) (I : Finset ℤ) : Finset A.State :=
+  I.product Finset.univ
 
-private theorem stateMass_eq_markMass_of_physical {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) (n : ℤ) (a : A.Labels)
-    (h : P.physical (J + F.ell) n a) :
-    A.stateMass (n, a) = P.markMass (J + F.ell) := by
-  simp [Model.stateMass, h]
+private def finitePhysicalMatrix {F : FixedData} {P : PrimeGroups} {J m : ℕ} (A : Model F P J m) (S T : Finset A.State) :
+    Matrix {z // z ∈ S} {z // z ∈ T} ℂ := fun x y => A.physicalKernel false x.1 y.1
 
-private theorem stateMass_eq_zero_of_not_physical {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) (n : ℤ) (a : A.Labels)
-    (h : ¬ P.physical (J + F.ell) n a) : A.stateMass (n, a) = 0 := by
-  simp [Model.stateMass, h]
-
-private theorem kernelComp_zero_of_left_zero {α : Type*} [Countable α]
-    (K H : α → α → ℂ) (a b : α) (h : ∀ z, K a z = 0) :
-    kernelComp K H a b = 0 := by
-  unfold kernelComp
-  have hzero : (fun z => K a z * H z b) = 0 := by
-    funext z
-    simp [h z]
-  rw [hzero]
-  exact tsum_zero
-
-private theorem kernelComp_zero_of_right_zero {α : Type*} [Countable α]
-    (K H : α → α → ℂ) (a b : α) (h : ∀ z, H z b = 0) :
-    kernelComp K H a b = 0 := by
-  unfold kernelComp
-  have hzero : (fun z => K a z * H z b) = 0 := by
-    funext z
-    simp [h z]
-  rw [hzero]
-  exact tsum_zero
-
-private theorem physicalKernelComp_zero_of_invalid_left {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) (a b : A.State)
-    (ha : ¬ P.physical (J + F.ell) a.1 a.2) :
-    kernelComp (A.physicalKernel false) A.adjointKernel a b = 0 := by
-  apply kernelComp_zero_of_left_zero
-  intro z
-  exact physicalKernel_false_zero_of_invalid_left A a z ha
-
-private theorem physicalKernelComp_zero_of_invalid_right {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) (a b : A.State)
-    (hb : ¬ P.physical (J + F.ell) b.1 b.2) :
-    kernelComp (A.physicalKernel false) A.adjointKernel a b = 0 := by
-  apply kernelComp_zero_of_right_zero
-  intro z
-  change star (A.physicalKernel false b z) = 0
-  rw [physicalKernel_false_zero_of_invalid_left A b z hb]
-  simp
-
-private theorem kernelComp_invalid_left {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) (H : A.State → A.State → ℂ)
-    (a b : A.State) (ha : ¬ P.physical (J + F.ell) a.1 a.2) :
-    kernelComp (kernelComp (A.physicalKernel false) A.adjointKernel) H a b = 0 := by
-  apply kernelComp_zero_of_left_zero
-  intro z
-  exact physicalKernelComp_zero_of_invalid_left A a z ha
-
-private theorem kernelComp_invalid_right {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) (K : A.State → A.State → ℂ)
-    (a b : A.State) (hb : ∀ z, K z b = 0) :
-    kernelComp (kernelComp (A.physicalKernel false) A.adjointKernel) K a b = 0 := by
-  apply kernelComp_zero_of_right_zero
-  exact hb
-
-private theorem kernelPower_one {α : Type*} [Countable α] (K : α → α → ℂ)
-    (a b : α) : kernelPower K 1 a b = K a b := by
-  rw [kernelPower]
-  unfold kernelComp
-  change (∑' z, K a z * (if z = b then (1 : ℂ) else 0)) = K a b
-  rw [tsum_eq_single b]
-  · simp
-  · intro z hz
-    simp [hz]
-
-private theorem kernelPower_zero_of_invalid_left {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) (R : ℕ) (hR : 1 ≤ R) (a b : A.State)
-    (ha : ¬ P.physical (J + F.ell) a.1 a.2) :
-    kernelPower (kernelComp (A.physicalKernel false) A.adjointKernel) R a b = 0 := by
-  cases R with
-  | zero => omega
-  | succ R =>
-    cases R with
-    | zero => rw [kernelPower_one]; exact physicalKernelComp_zero_of_invalid_left A a b ha
-    | succ R =>
-      rw [kernelPower]
-      exact kernelComp_invalid_left A (kernelPower _ (R + 1)) a b ha
-
-private theorem kernelPower_zero_of_invalid_right {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) (R : ℕ) (hR : 1 ≤ R) (a b : A.State)
-    (hb : ¬ P.physical (J + F.ell) b.1 b.2) :
-    kernelPower (kernelComp (A.physicalKernel false) A.adjointKernel) R a b = 0 := by
-  cases R with
-  | zero => omega
-  | succ R =>
-    cases R with
-    | zero =>
-      rw [kernelPower_one]
-      exact physicalKernelComp_zero_of_invalid_right A a b hb
-    | succ R =>
-      rw [kernelPower]
-      apply kernelComp_invalid_right A
-      intro z
-      exact kernelPower_zero_of_invalid_right A (R + 1) (by omega) z b hb
-
-private theorem kernelPower_eq_matrix_entry {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) (base : Finset A.State) (R : ℕ)
-    {a b : A.State} (ha : a ∈ base) (hb : b ∈ base) :
-    kernelPower (kernelComp (A.physicalKernel false) A.adjointKernel) R a b =
-      ((finitePhysicalMatrix A (twoReach A base R) (neighborUnion A (twoReach A base R)) *
-        Matrix.conjTranspose (finitePhysicalMatrix A (twoReach A base R)
-          (neighborUnion A (twoReach A base R)))) ^ R)
-        ⟨a, (twoReach_subset A base (Nat.zero_le R) (by simpa [twoReach] using ha))⟩
-        ⟨b, (twoReach_subset A base (Nat.zero_le R) (by simpa [twoReach] using hb))⟩ := by
-  classical
-  let S := twoReach A base R
-  let T := neighborUnion A S
-  let C := finitePhysicalMatrix A S T
-  let D : A.State → A.State → ℂ := kernelComp (A.physicalKernel false) A.adjointKernel
-  let G : Matrix {z // z ∈ S} {z // z ∈ S} ℂ := fun x y => D x.1 y.1
-  have haS : a ∈ S := twoReach_subset A base (Nat.zero_le R) (by simpa [twoReach] using ha)
-  have hbS : b ∈ S := twoReach_subset A base (Nat.zero_le R) (by simpa [twoReach] using hb)
-  have hST : ∀ x ∈ S, A.neighbors x.1 ⊆ T := fun x hx => neighbors_subset_neighborUnion A S hx
-  have hG : G = C * Matrix.conjTranspose C := by
-    ext x y
-    simpa [G, C, D] using kernelComp_eq_matrix_gram A S T hST x.1 y.1 x.2 y.2
-  have hfin := kernelPower_eq_finite A base R R 0 (by omega) a b (by simpa [twoReach] using ha)
-  have hmatrix := matrix_pow_apply_eq_finiteKernelPower S D R
-    ⟨a, haS⟩ ⟨b, hbS⟩
-  have hM : finiteKernelMatrix S D = G := by
-    ext x y
-    rfl
-  calc
-    kernelPower D R a b = finiteKernelPower D S R a b := hfin
-    _ = (finiteKernelMatrix S D ^ R) ⟨a, haS⟩ ⟨b, hbS⟩ := hmatrix.symm
-    _ = (G ^ R) ⟨a, haS⟩ ⟨b, hbS⟩ := by rw [hM]
-    _ = ((C * Matrix.conjTranspose C) ^ R) ⟨a, haS⟩ ⟨b, hbS⟩ := by rw [hG]
-
-private def blockStates {F : FixedData} {P : PrimeGroups} {J m : ℕ}
-    (A : Model F P J m) (I : Finset ℤ) : Finset A.State := I.product Finset.univ
-
-private theorem sum_blockStates {F : FixedData} {P : PrimeGroups} {J m : ℕ}
-    (A : Model F P J m) (I : Finset ℤ) {R : Type*} [AddCommMonoid R]
-    (f : A.State → R) :
-    (∑ z ∈ blockStates A I, f z) = ∑ n ∈ I, ∑ a : A.Labels, f (n, a) := by
-  classical
-  simpa [blockStates] using
-    (Finset.sum_product I (Finset.univ : Finset A.Labels) f)
-
-private def rootMatrix {F : FixedData} {P : PrimeGroups} {J m : ℕ}
-    (A : Model F P J m) (S : Finset A.State) (I : Finset ℤ) :
+private def rootMatrix {F : FixedData} {P : PrimeGroups} {J m : ℕ} (A : Model F P J m) (S : Finset A.State) (I : Finset ℤ) :
     Matrix {z // z ∈ S} {n // n ∈ I} ℂ :=
   fun z n => if z.1.1 = n.1 then (Real.sqrt (A.stateMass z.1) : ℂ) else 0
 
-private theorem sum_subtype_states_at_time {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) (I : Finset ℤ) (S : Finset A.State)
-    (hbase : blockStates A I ⊆ S) (n : ℤ) (hn : n ∈ I)
-    (f : A.State → ℂ) :
-    (∑ z : {z // z ∈ S}, if z.1.1 = n then f z.1 else 0) =
-      ∑ a : A.Labels, f (n, a) := by
-  classical
-  let e : A.Labels → A.State := fun a => (n, a)
-  have hfilter : S.filter (fun z : A.State => z.1 = n) = Finset.univ.image e := by
-    ext z
-    constructor
-    · intro hz
-      rcases Finset.mem_filter.mp hz with ⟨hzS, hzn⟩
-      rcases z with ⟨z, a⟩
-      simp only at hzn
-      subst z
-      apply Finset.mem_image.mpr
-      exact ⟨a, Finset.mem_univ _, rfl⟩
-    · intro hz
-      rcases Finset.mem_image.mp hz with ⟨a, -, hza⟩
-      subst z
-      change (n, a) ∈ S.filter (fun z : A.State => z.1 = n)
-      apply Finset.mem_filter.mpr
-      constructor
-      · exact hbase (by simp [blockStates, hn])
-      · rfl
-  have hsubtype :
-      (∑ z : {z // z ∈ S}, if z.1.1 = n then f z.1 else 0) =
-        ∑ z ∈ S, if z.1 = n then f z else 0 := by
-    symm
-    exact Finset.sum_subtype S (by intro z; simp)
-      (fun z => if z.1 = n then f z else 0)
-  calc
-    _ = ∑ z ∈ S, if z.1 = n then f z else 0 := hsubtype
-    _ = ∑ z ∈ S.filter (fun z : A.State => z.1 = n), f z := by
-      rw [Finset.sum_filter]
-    _ = ∑ z ∈ Finset.univ.image e, f z := by rw [hfilter]
-    _ = ∑ a : A.Labels, f (n, a) := by
-      rw [Finset.sum_image (by
-        intro a ha b hb hab
-        injection hab)]
+private lemma twoReach_subset {F : FixedData} {P : PrimeGroups} {J m : ℕ}
+    (A : Model F P J m) (s : Finset A.State) {n r : ℕ} (h : n ≤ r) : twoReach A s n ⊆ twoReach A s r := by
+  induction r with
+  | zero =>
+    have : n = 0 := by omega
+    subst this; exact Finset.Subset.rfl
+  | succ r ih =>
+    by_cases hn : n ≤ r
+    · exact (ih hn).trans Finset.subset_union_left
+    · have : n = r + 1 := by omega
+      subst this; exact Finset.Subset.rfl
 
-private theorem rootMatrix_column_pairing {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) (I : Finset ℤ) (S : Finset A.State)
-    (hbase : blockStates A I ⊆ S) (n : ℤ) (hn : n ∈ I)
-    (f : {z // z ∈ S} → ℂ) :
-    (∑ z : {z // z ∈ S},
-      star (rootMatrix A S I z ⟨n, hn⟩) * f z) =
-      ∑ a : A.Labels,
-        (Real.sqrt (A.stateMass (n, a)) : ℂ) *
-          f ⟨(n, a), hbase (by simp [blockStates, hn])⟩ := by
-  classical
-  have hroot (a : A.Labels) : (n, a) ∈ S := hbase (by simp [blockStates, hn])
-  let r (a : A.Labels) : {z // z ∈ S} := ⟨(n, a), hroot a⟩
-  have hstar (z : {z // z ∈ S}) :
-      star (rootMatrix A S I z ⟨n, hn⟩) =
-        if z.1.1 = n then (Real.sqrt (A.stateMass z.1) : ℂ) else 0 := by
-    by_cases hz : z.1.1 = n <;> simp [rootMatrix, hz]
-  let q (z : A.State) : ℂ := (Real.sqrt (A.stateMass z) : ℂ) * f (r z.2)
-  calc
-    _ = ∑ z : {z // z ∈ S}, if z.1.1 = n then q z.1 else 0 := by
-      apply Finset.sum_congr rfl
-      intro z hz
-      by_cases htime : z.1.1 = n
-      · have hrow : z = r z.1.2 := by
-          apply Subtype.ext
-          rcases z with ⟨⟨k, a⟩, hz⟩
-          simp only at htime
-          subst k
-          rfl
-        rw [hstar]
-        simp only [ite_eq_left htime]
-        rw [hrow]
-      · rw [hstar]
-        simp [htime]
-    _ = ∑ a : A.Labels, q (n, a) :=
-      sum_subtype_states_at_time A I S hbase n hn q
-    _ = _ := by rfl
+private lemma physicalKernel_false_zero_of_not_neighbor {F : FixedData} {P : PrimeGroups} {J m : ℕ}
+    (A : Model F P J m) (z z' : A.State) (hz : z' ∉ A.neighbors z.1) : A.physicalKernel false z z' = 0 := by
+  have hD (ν : Pattern P J F.ell m) (a : P.Labels (J + F.ell)) (u : P.Aux J) :
+      ν.D a u ≤ P.allPrimes.sup id ^ (J * P.count) := by
+    have hv (g : P.Group) (i : Fin J) : (if i ∈ ν.changed g then (u g i).val else (a g (ν.slot i)).val) ≤ P.allPrimes.sup id := by
+      split_ifs
+      · exact Finset.le_sup (f := id) (Finset.mem_biUnion.mpr ⟨g, Finset.mem_univ _, (u g i).2⟩)
+      · exact Finset.le_sup (f := id) (Finset.mem_biUnion.mpr ⟨g, Finset.mem_univ _, (a g (ν.slot i)).2⟩)
+    rw [Pattern.D, ← Finset.prod_product']
+    exact (Finset.prod_le_pow_card _ _ _ fun x _ => hv x.1 x.2).trans_eq (by simp [mul_comm])
+  have hraw (π τ : P.Permutations (J + F.ell)) : A.physicalRaw false (z.1, P.act π z.2) (z'.1, P.act τ z'.2) = 0 := by
+    unfold Model.physicalRaw
+    by_cases hphys : P.physical (J + F.ell) z.1 (P.act π z.2) ∧ P.physical (J + F.ell) z'.1 (P.act τ z'.2)
+    · simp only [ite_eq_left hphys]
+      refine Finset.sum_eq_zero fun v _ => Finset.sum_eq_zero fun u _ => ?_
+      by_cases hc : (A.pattern v).compatible (P.act π z.2) (P.act τ z'.2) ∧
+          (A.pattern v).ban (P.act π z.2) (P.act τ z'.2) u ∧ z'.1 = z.1 + A.k * ((A.pattern v).D (P.act π z.2) u : ℤ)
+      · have hn : Int.natAbs (A.k * ((A.pattern v).D (P.act π z.2) u : ℤ)) ≤ A.stepBound := by
+          rw [Int.natAbs_mul, Int.natAbs_natCast]; exact Nat.mul_le_mul_left _ (hD _ _ _)
+        have habs : |A.k * ((A.pattern v).D (P.act π z.2) u : ℤ)| ≤ (A.stepBound : ℤ) := by
+          simpa only [Int.natCast_natAbs] using (show (Int.natAbs _ : ℤ) ≤ A.stepBound by exact_mod_cast hn)
+        have hdisp := abs_le.mp habs
+        exact (hz (by simp [Model.neighbors]; omega)).elim
+      · simp [hc]
+    · simp [hphys]
+  simp [Model.physicalKernel, hraw]
 
-private theorem rootMatrix_quadratic_expansion {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) (I : Finset ℤ) (S : Finset A.State)
-    (hbase : blockStates A I ⊆ S) (M : Matrix {z // z ∈ S} {z // z ∈ S} ℂ)
-    (n : ℤ) (hn : n ∈ I) :
-    ((Matrix.conjTranspose (rootMatrix A S I) * M * rootMatrix A S I)
-      ⟨n, hn⟩ ⟨n, hn⟩) =
-      ∑ a : A.Labels, ∑ b : A.Labels,
-        (Real.sqrt (A.stateMass (n, a)) : ℂ) *
-          M ⟨(n, a), hbase (by simp [blockStates, hn])⟩
-            ⟨(n, b), hbase (by simp [blockStates, hn])⟩ *
-          (Real.sqrt (A.stateMass (n, b)) : ℂ) := by
-  classical
-  let U := rootMatrix A S I
+private lemma physicalKernel_false_zero_of_invalid {F : FixedData} {P : PrimeGroups} {J m : ℕ}
+    (A : Model F P J m) (z z' : A.State)
+    (h : ¬ P.physical (J + F.ell) z.1 z.2 ∨ ¬ P.physical (J + F.ell) z'.1 z'.2) :
+    A.physicalKernel false z z' = 0 := by
+  have hact {M : ℕ} (π : P.Permutations M) (n : ℤ) (a : P.Labels M) :
+      P.physical M n (P.act π a) ↔ P.physical M n a :=
+    ⟨fun h g => ⟨fun i j hij => by
+        have h' : (P.act π a) g ((π g).symm i) = (P.act π a) g ((π g).symm j) := by simpa [PrimeGroups.act] using hij
+        simpa using congrArg (π g) ((h g).1 h'),
+      fun i => by simpa [PrimeGroups.act] using (h g).2 ((π g).symm i)⟩,
+     fun h g => ⟨fun i j hij => (π g).injective ((h g).1 (by simpa [PrimeGroups.act] using hij)),
+      fun i => by simpa [PrimeGroups.act] using (h g).2 (π g i)⟩⟩
+  have hraw (π τ : P.Permutations (J + F.ell)) : A.physicalRaw false (z.1, P.act π z.2) (z'.1, P.act τ z'.2) = 0 := by
+    unfold Model.physicalRaw
+    rcases h with hz | hz'
+    · simp [hact, hz]
+    · simp [hact, hz']
+  simp [Model.physicalKernel, hraw]
+
+private lemma kernelComp_eq_sum_neighbors {F : FixedData} {P : PrimeGroups} {J m : ℕ}
+    (A : Model F P J m) (a b : A.State) :
+    kernelComp (A.physicalKernel false) A.adjointKernel a b =
+      ∑ z ∈ A.neighbors a.1, A.physicalKernel false a z * A.adjointKernel z b :=
+  tsum_eq_sum fun z hz => by simp [physicalKernel_false_zero_of_not_neighbor A a z hz]
+
+private lemma kernelComp_zero_of_not_twoNeighbors {F : FixedData} {P : PrimeGroups} {J m : ℕ}
+    (A : Model F P J m) (a b : A.State) (h : b ∉ twoNeighbors A a) :
+    kernelComp (A.physicalKernel false) A.adjointKernel a b = 0 := by
+  rw [kernelComp_eq_sum_neighbors]
+  refine Finset.sum_eq_zero fun z hz => ?_
+  have hrev : z ∉ A.neighbors b.1 := fun hzb => h (Finset.mem_biUnion.mpr ⟨z, hz, by simp [Model.neighbors] at hzb ⊢; omega⟩)
+  simp [Model.adjointKernel, physicalKernel_false_zero_of_not_neighbor A b z hrev]
+
+private lemma kernelPower_eq_matrix_entry {F : FixedData} {P : PrimeGroups} {J m : ℕ}
+    (A : Model F P J m) (base : Finset A.State) (R : ℕ) {a b : A.State} (ha : a ∈ base) (hb : b ∈ base) :
+    kernelPower (kernelComp (A.physicalKernel false) A.adjointKernel) R a b =
+      ((finitePhysicalMatrix A (twoReach A base R) (neighborUnion A (twoReach A base R)) *
+        Matrix.conjTranspose (finitePhysicalMatrix A (twoReach A base R) (neighborUnion A (twoReach A base R)))) ^ R)
+        ⟨a, twoReach_subset A base (Nat.zero_le R) ha⟩
+        ⟨b, twoReach_subset A base (Nat.zero_le R) hb⟩ := by
+  let S := twoReach A base R
+  let T := neighborUnion A S
+  let D := kernelComp (A.physicalKernel false) A.adjointKernel
+  let G : Matrix {z // z ∈ S} {z // z ∈ S} ℂ := fun x y => D x.1 y.1
+  have hG : G = finitePhysicalMatrix A S T * Matrix.conjTranspose (finitePhysicalMatrix A S T) := by
+    ext x y
+    rw [show G x y = ∑ z ∈ A.neighbors x.1.1, A.physicalKernel false x.1 z * A.adjointKernel z y.1 from kernelComp_eq_sum_neighbors A x.1 y.1,
+      show (∑ z ∈ A.neighbors x.1.1, A.physicalKernel false x.1 z * A.adjointKernel z y.1) =
+        ∑ z ∈ T, A.physicalKernel false x.1 z * star (A.physicalKernel false y.1 z) from
+          Finset.sum_subset (fun z hz => Finset.mem_biUnion.mpr ⟨x.1, x.2, hz⟩) fun z _ hnot => by
+            simp [Model.adjointKernel, physicalKernel_false_zero_of_not_neighbor A x.1 z hnot],
+      ← Finset.sum_coe_sort T (fun z => A.physicalKernel false x.1 z * star (A.physicalKernel false y.1 z))]
+    simp [Matrix.mul_apply, Matrix.conjTranspose_apply, finitePhysicalMatrix]
+  have hpow (n k : ℕ) (hk : k + n ≤ R) (x : A.State) (hx : x ∈ twoReach A base k) (y : {z // z ∈ S}) :
+      kernelPower D n x y.1 = (G ^ n) ⟨x, twoReach_subset A base (by omega) hx⟩ y := by
+    induction n generalizing k x with
+    | zero =>
+      by_cases hxy : (⟨x, twoReach_subset A base (by omega) hx⟩ : {z // z ∈ S}) = y
+      · subst hxy; simp [kernelPower]
+      · have hne : x ≠ y.1 := fun h => hxy (Subtype.ext h)
+        simp [kernelPower, hxy, hne]
+    | succ n ih =>
+      rw [kernelPower, pow_succ' G n, Matrix.mul_apply]
+      have htsum : kernelComp D (kernelPower D n) x y.1 = ∑ z ∈ twoNeighbors A x, D x z * kernelPower D n z y.1 :=
+        tsum_eq_sum fun z hz => by simp [D, kernelComp_zero_of_not_twoNeighbors A x z hz]
+      have hsub : twoNeighbors A x ⊆ S := fun z hz =>
+        twoReach_subset A base (by omega : k + 1 ≤ R) (Finset.mem_union_right _ (Finset.mem_biUnion.mpr ⟨x, hx, hz⟩))
+      rw [htsum, show (∑ z ∈ twoNeighbors A x, D x z * kernelPower D n z y.1) =
+          ∑ z ∈ twoNeighbors A x, if hz : z ∈ S then D x z * (G ^ n) ⟨z, hz⟩ y else 0 from
+        Finset.sum_congr rfl fun z hz => by
+          rw [dite_eq_left (hsub hz), ih (k + 1) (by omega) z (Finset.mem_union_right _ (Finset.mem_biUnion.mpr ⟨x, hx, hz⟩))],
+        Finset.sum_subset hsub (fun z _ hnot => by
+          by_cases hz : z ∈ S
+          · simp [hz, D, kernelComp_zero_of_not_twoNeighbors A x z hnot]
+          · simp [hz])]
+      exact (Finset.sum_coe_sort S (fun z => if hz : z ∈ S then D x z * (G ^ n) ⟨z, hz⟩ y else 0)).symm.trans
+        (Finset.sum_congr rfl fun z _ => by simp [G, z.2])
+  simpa [hG] using hpow R 0 (by omega) a ha ⟨b, twoReach_subset A base (Nat.zero_le R) hb⟩
+
+private lemma stateMass_nonneg {F : FixedData} {P : PrimeGroups} {J m : ℕ}
+    (A : Model F P J m) {x : ℝ} (hP : P.Admissible F x) (z : A.State) : 0 ≤ A.stateMass z := by
+  unfold Model.stateMass; split_ifs
+  · exact Finset.prod_nonneg fun g _ => by have := lt_of_lt_of_le F.vMin_pos (hP.2.2.2.2.1 g).1; positivity
+  · exact le_rfl
+
+private lemma root_weighted_eq {F : FixedData} {P : PrimeGroups} {J m : ℕ}
+    (A : Model F P J m) {x : ℝ} (hP : P.Admissible F x) (K : A.State → A.State → ℂ)
+    (hK : ∀ a b, (¬ P.physical (J + F.ell) a.1 a.2 ∨ ¬ P.physical (J + F.ell) b.1 b.2) → K a b = 0)
+    (a b : A.State) :
+    (Real.sqrt (A.stateMass a) : ℂ) * K a b * (Real.sqrt (A.stateMass b) : ℂ) = (A.stateMass a : ℂ) * K a b := by
+  by_cases ha : P.physical (J + F.ell) a.1 a.2
+  · by_cases hb : P.physical (J + F.ell) b.1 b.2
+    · have hμ : 0 ≤ P.markMass (J + F.ell) := by simpa [Model.stateMass, ha] using stateMass_nonneg A hP a
+      have hsq : (Real.sqrt (P.markMass (J + F.ell)) : ℂ) ^ 2 = (P.markMass (J + F.ell) : ℂ) := by exact_mod_cast Real.sq_sqrt hμ
+      simp only [Model.stateMass, ha, hb, ↓reduceIte]
+      calc (Real.sqrt (P.markMass (J + F.ell)) : ℂ) * K a b * (Real.sqrt (P.markMass (J + F.ell)) : ℂ)
+          = (Real.sqrt (P.markMass (J + F.ell)) : ℂ) ^ 2 * K a b := by ring
+        _ = _ := by rw [hsq]
+    · simp [Model.stateMass, ha, hb, hK a b (Or.inr hb)]
+  · simp [Model.stateMass, ha, hK a b (Or.inl ha)]
+
+private lemma kernelPower_zero_of_invalid {F : FixedData} {P : PrimeGroups} {J m : ℕ}
+    (A : Model F P J m) (R : ℕ) (hR : 1 ≤ R) (a b : A.State)
+    (h : ¬ P.physical (J + F.ell) a.1 a.2 ∨ ¬ P.physical (J + F.ell) b.1 b.2) :
+    kernelPower (kernelComp (A.physicalKernel false) A.adjointKernel) R a b = 0 := by
+  have h1 (x y : A.State) (hxy : ¬ P.physical (J + F.ell) x.1 x.2 ∨ ¬ P.physical (J + F.ell) y.1 y.2) :
+      kernelComp (A.physicalKernel false) A.adjointKernel x y = 0 := by
+    unfold kernelComp
+    rcases hxy with hx | hy
+    · simp [physicalKernel_false_zero_of_invalid A x _ (Or.inl hx)]
+    · simp [Model.adjointKernel, physicalKernel_false_zero_of_invalid A y _ (Or.inl hy)]
+  induction R generalizing a with
+  | zero => omega
+  | succ R ih =>
+    cases R with
+    | zero =>
+      rw [kernelPower]
+      change (∑' z, kernelComp (A.physicalKernel false) A.adjointKernel a z *
+        kernelPower (kernelComp (A.physicalKernel false) A.adjointKernel) 0 z b) = 0
+      rw [tsum_eq_single b (fun z hz => by simp [kernelPower, hz]),
+        show kernelPower (kernelComp (A.physicalKernel false) A.adjointKernel) 0 b b = 1 by simp [kernelPower], mul_one]
+      exact h1 a b h
+    | succ R =>
+      rw [kernelPower]
+      change (∑' z, kernelComp (A.physicalKernel false) A.adjointKernel a z *
+        kernelPower (kernelComp (A.physicalKernel false) A.adjointKernel) (R + 1) z b) = 0
+      rcases h with ha | hb
+      · rw [show (fun z => kernelComp (A.physicalKernel false) A.adjointKernel a z *
+            kernelPower (kernelComp (A.physicalKernel false) A.adjointKernel) (R + 1) z b) = fun _ => 0 by
+          funext z; simp [h1 a z (Or.inl ha)], tsum_zero]
+      · rw [show (fun z => kernelComp (A.physicalKernel false) A.adjointKernel a z *
+            kernelPower (kernelComp (A.physicalKernel false) A.adjointKernel) (R + 1) z b) = fun _ => 0 by
+          funext z; simp [ih (by omega) z (Or.inr hb)], tsum_zero]
+
+private lemma sum_subtype_at_time {F : FixedData} {P : PrimeGroups} {J m : ℕ}
+    (A : Model F P J m) (I : Finset ℤ) (S : Finset A.State) (hbase : blockStates A I ⊆ S)
+    (n : ℤ) (hn : n ∈ I) (f : A.State → ℂ) :
+    (∑ z : {z // z ∈ S}, if z.1.1 = n then f z.1 else 0) = ∑ a : A.Labels, f (n, a) := by
+  rw [(Finset.sum_subtype S (fun _ => by simp) (fun z => if z.1 = n then f z else 0)).symm, ← Finset.sum_filter,
+    show S.filter (fun z : A.State => z.1 = n) = Finset.univ.image (fun a : A.Labels => (n, a)) by
+      ext ⟨k, a⟩; simp only [Finset.mem_filter, Finset.mem_image, Finset.mem_univ, true_and, Prod.mk.injEq]
+      exact ⟨fun ⟨_, hk⟩ => ⟨a, hk.symm, rfl⟩, fun ⟨a', hk, ha⟩ => ⟨hk ▸ ha ▸ hbase (by simp [blockStates, hn]), hk.symm⟩⟩,
+    Finset.sum_image (fun _ _ _ _ h => (Prod.mk.inj h).2)]
+
+private lemma rootMatrix_col_sum {F : FixedData} {P : PrimeGroups} {J m : ℕ}
+    (A : Model F P J m) (I : Finset ℤ) (S : Finset A.State) (hbase : blockStates A I ⊆ S)
+    (n : ℤ) (hn : n ∈ I) (f : {z // z ∈ S} → ℂ) :
+    (∑ z : {z // z ∈ S}, star (rootMatrix A S I z ⟨n, hn⟩) * f z) =
+      ∑ a : A.Labels, (Real.sqrt (A.stateMass (n, a)) : ℂ) * f ⟨(n, a), hbase (by simp [blockStates, hn])⟩ := by
   let r (a : A.Labels) : {z // z ∈ S} := ⟨(n, a), hbase (by simp [blockStates, hn])⟩
-  let q (j : {z // z ∈ S}) (z : A.State) : ℂ :=
-    (Real.sqrt (A.stateMass (n, z.2)) : ℂ) * M (r z.2) j
-  have hstarU (i : {z // z ∈ S}) :
-      star (U i ⟨n, hn⟩) =
-        if i.1.1 = n then (Real.sqrt (A.stateMass i.1) : ℂ) else 0 := by
-    by_cases hit : i.1.1 = n <;> simp [U, rootMatrix, hit]
-  have hinner (j : {z // z ∈ S}) :
-      (∑ i : {z // z ∈ S}, star (U i ⟨n, hn⟩) * M i j) =
-        ∑ a : A.Labels, (Real.sqrt (A.stateMass (n, a)) : ℂ) * M (r a) j := by
-    calc
-      _ = ∑ i : {z // z ∈ S}, if i.1.1 = n then q j i.1 else 0 := by
-            apply Finset.sum_congr rfl
-            intro i hi
-            by_cases hit : i.1.1 = n
-            · have hrow : i = r i.1.2 := by
-                apply Subtype.ext
-                rcases i with ⟨⟨k, a⟩, hi⟩
-                simp only at hit
-                subst k
-                rfl
-              rw [hstarU]
-              simp only [ite_eq_left hit]
-              rw [hrow]
-            · rw [hstarU]
-              simp [hit]
-      _ = ∑ a : A.Labels, q j (n, a) :=
-        sum_subtype_states_at_time A I S hbase n hn (q j)
-      _ = _ := by rfl
-  have : DecidableEq {z // z ∈ S} := Classical.decEq _
-  let x (j : {z // z ∈ S}) : ℂ :=
-    ∑ a : A.Labels, (Real.sqrt (A.stateMass (n, a)) : ℂ) * M (r a) j
-  have hUrow (j : {z // z ∈ S}) :
-      U j ⟨n, hn⟩ =
-        if j.1.1 = n then (Real.sqrt (A.stateMass j.1) : ℂ) else 0 := by
-    rfl
-  calc
-    ((Matrix.conjTranspose U * M * U) ⟨n, hn⟩ ⟨n, hn⟩) =
-        ∑ j : {z // z ∈ S}, x j * U j ⟨n, hn⟩ := by
-          change (∑ j : {z // z ∈ S},
-            (∑ i : {z // z ∈ S}, star (U i ⟨n, hn⟩) * M i j) * U j ⟨n, hn⟩) = _
-          apply Finset.sum_congr rfl
-          intro j hj
-          rw [hinner j]
-    _ = ∑ j : {z // z ∈ S},
-        if j.1.1 = n then x j * (Real.sqrt (A.stateMass j.1) : ℂ) else 0 := by
-          apply Finset.sum_congr rfl
-          intro j hj
-          by_cases htime : j.1.1 = n
-          · rw [hUrow]
-            simp only [ite_eq_left htime]
-          · rw [hUrow]
-            simp [htime]
-    _ = ∑ b : A.Labels,
-        (∑ a : A.Labels, (Real.sqrt (A.stateMass (n, a)) : ℂ) *
-          M (r a) (r b)) * (Real.sqrt (A.stateMass (n, b)) : ℂ) := by
-          let v (z : A.State) : ℂ :=
-            x ⟨(n, z.2), hbase (by simp [blockStates, hn])⟩ *
-              (Real.sqrt (A.stateMass (n, z.2)) : ℂ)
-          calc
-            _ = ∑ j : {z // z ∈ S}, if j.1.1 = n then v j.1 else 0 := by
-              apply Finset.sum_congr rfl
-              intro j hj
-              by_cases htime : j.1.1 = n
-              · have hrow : j = r j.1.2 := by
-                  apply Subtype.ext
-                  rcases j with ⟨⟨k, a⟩, hj⟩
-                  simp only at htime
-                  subst k
-                  rfl
-                rw [hrow]
-              · simp [htime]
-            _ = ∑ b : A.Labels, v (n, b) :=
-              sum_subtype_states_at_time A I S hbase n hn v
-            _ = _ := by rfl
-    _ = ∑ a : A.Labels, ∑ b : A.Labels,
-        (Real.sqrt (A.stateMass (n, a)) : ℂ) * M (r a) (r b) *
-          (Real.sqrt (A.stateMass (n, b)) : ℂ) := by
-          calc
-            _ = ∑ b : A.Labels, ∑ a : A.Labels,
-                ((Real.sqrt (A.stateMass (n, a)) : ℂ) * M (r a) (r b)) *
-                  (Real.sqrt (A.stateMass (n, b)) : ℂ) := by
-                  apply Finset.sum_congr rfl
-                  intro b hb
-                  rw [Finset.sum_mul]
-            _ = _ := Finset.sum_comm
+  have h1 : (∑ z : {z // z ∈ S}, star (rootMatrix A S I z ⟨n, hn⟩) * f z) =
+      ∑ z : {z // z ∈ S}, if z.1.1 = n then (Real.sqrt (A.stateMass z.1) : ℂ) * f (r z.1.2) else 0 :=
+    Finset.sum_congr rfl fun z _ => by
+      by_cases ht : z.1.1 = n
+      · have hrow : z = r z.1.2 := Subtype.ext (Prod.ext ht rfl)
+        simp only [rootMatrix, ite_eq_left ht, Complex.star_def, Complex.conj_ofReal]; rw [hrow]
+      · simp [rootMatrix, ht]
+  exact h1.trans (sum_subtype_at_time A I S hbase n hn (fun z => (Real.sqrt (A.stateMass z) : ℂ) * f (r z.2)))
 
-private theorem euclidean_matrix_pairing_expansion {S T I : Type*}
-    [Fintype S] [Fintype T] [Fintype I]
-    [DecidableEq S] [DecidableEq T] [DecidableEq I]
-    (C : Matrix S T ℂ) (U : Matrix S I ℂ)
-    (c : EuclideanSpace ℂ I) (g : EuclideanSpace ℂ T) :
-    inner ℂ (U.toEuclideanLin c) (C.toEuclideanLin g) =
-      ∑ s : S, star (∑ i : I, U s i * c i) * (∑ t : T, C s t * g t) := by
-  simp [Matrix.toEuclideanLin, Matrix.toLpLin_apply, PiLp.inner_apply,
-    Matrix.mulVec, dotProduct]
-  apply Finset.sum_congr rfl
-  intro s hs
-  ring
+private lemma block_root_trace {F : FixedData} {P : PrimeGroups} {J m : ℕ}
+    (A : Model F P J m) {x : ℝ} (hP : P.Admissible F x) (I : Finset ℤ) (R : ℕ) (hR : 1 ≤ R) :
+    (Matrix.conjTranspose (rootMatrix A (twoReach A (blockStates A I) R) I) *
+      ((finitePhysicalMatrix A (twoReach A (blockStates A I) R) (neighborUnion A (twoReach A (blockStates A I) R)) *
+        Matrix.conjTranspose (finitePhysicalMatrix A (twoReach A (blockStates A I) R) (neighborUnion A (twoReach A (blockStates A I) R)))) ^ R) *
+      rootMatrix A (twoReach A (blockStates A I) R) I).trace.re = ∑ n ∈ I, A.rootMoment R n := by
+  let S := twoReach A (blockStates A I) R
+  let T := neighborUnion A S
+  let M : Matrix {z // z ∈ S} {z // z ∈ S} ℂ := (finitePhysicalMatrix A S T * Matrix.conjTranspose (finitePhysicalMatrix A S T)) ^ R
+  let U := rootMatrix A S I
+  have hbase : blockStates A I ⊆ S := twoReach_subset A (blockStates A I) (Nat.zero_le R)
+  have hdiag (n : {n // n ∈ I}) : ((Matrix.conjTranspose U * M * U) n n).re = A.rootMoment R n.1 := by
+    let r (a : A.Labels) : {z // z ∈ S} := ⟨(n.1, a), hbase (by simp [blockStates, n.2])⟩
+    have hexp : (Matrix.conjTranspose U * M * U) n n =
+        ∑ a : A.Labels, ∑ b : A.Labels, (Real.sqrt (A.stateMass (n.1, a)) : ℂ) * M (r a) (r b) * (Real.sqrt (A.stateMass (n.1, b)) : ℂ) := by
+      have h1 : (Matrix.conjTranspose U * M * U) n n =
+          ∑ j : {z // z ∈ S}, (∑ a : A.Labels, (Real.sqrt (A.stateMass (n.1, a)) : ℂ) * M (r a) j) * U j n := by
+        simp only [Matrix.mul_apply, Matrix.conjTranspose_apply]
+        exact Finset.sum_congr rfl fun j _ => congrArg (· * U j n) (rootMatrix_col_sum A I S hbase n.1 n.2 (fun i => M i j))
+      let q (z : A.State) : ℂ := (∑ a : A.Labels, (Real.sqrt (A.stateMass (n.1, a)) : ℂ) * M (r a) (r z.2)) * (Real.sqrt (A.stateMass (n.1, z.2)) : ℂ)
+      rw [h1, show (∑ j : {z // z ∈ S}, (∑ a : A.Labels, (Real.sqrt (A.stateMass (n.1, a)) : ℂ) * M (r a) j) * U j n) =
+          ∑ j : {z // z ∈ S}, if j.1.1 = n.1 then q j.1 else 0 by
+        refine Finset.sum_congr rfl fun j _ => ?_
+        by_cases ht : j.1.1 = n.1
+        · have hrow : j = r j.1.2 := Subtype.ext (Prod.ext ht rfl)
+          rw [hrow]; simp [U, rootMatrix, q, r]
+        · simp [U, rootMatrix, ht],
+        sum_subtype_at_time A I S hbase n.1 n.2 q]
+      simp_rw [q, Finset.sum_mul]; exact Finset.sum_comm
+    rw [hexp]; unfold Model.rootMoment; congr 1
+    refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
+    have hMab : M (r a) (r b) = kernelPower (kernelComp (A.physicalKernel false) A.adjointKernel) R (n.1, a) (n.1, b) :=
+      (kernelPower_eq_matrix_entry A (blockStates A I) R (by simp [blockStates, n.2]) (by simp [blockStates, n.2])).symm
+    rw [hMab]; exact root_weighted_eq A hP _ (kernelPower_zero_of_invalid A R hR) (n.1, a) (n.1, b)
+  change (Matrix.conjTranspose U * M * U).trace.re = _
+  rw [Matrix.trace, Complex.re_sum, Finset.sum_congr rfl fun n _ => by simpa [Matrix.diag_apply] using hdiag n]
+  exact (Finset.sum_subtype I (fun _ => by simp) (fun n => A.rootMoment R n)).symm
 
-private theorem root_weighted_power_eq {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) {x : ℝ} (hP : P.Admissible F x)
-    (R : ℕ) (hR : 1 ≤ R) (n : ℤ) (a b : A.Labels) :
-    (Real.sqrt (A.stateMass (n, a)) : ℂ) *
-        kernelPower (kernelComp (A.physicalKernel false) A.adjointKernel) R
-          (n, a) (n, b) *
-        (Real.sqrt (A.stateMass (n, b)) : ℂ) =
-      (A.stateMass (n, a) : ℂ) *
-        kernelPower (kernelComp (A.physicalKernel false) A.adjointKernel) R
-          (n, a) (n, b) := by
-  by_cases ha : P.physical (J + F.ell) n a
-  · by_cases hb : P.physical (J + F.ell) n b
-    · rw [stateMass_eq_markMass_of_physical A n a ha,
-        stateMass_eq_markMass_of_physical A n b hb]
-      have hμ := markMass_nonneg_of_admissible hP (J + F.ell)
-      have hsqrt : (Real.sqrt (P.markMass (J + F.ell)) : ℂ) ^ 2 =
-          (P.markMass (J + F.ell) : ℂ) := by
-        exact_mod_cast Real.sq_sqrt hμ
-      calc
-        _ = ((Real.sqrt (P.markMass (J + F.ell)) : ℂ) ^ 2) *
-              kernelPower (kernelComp (A.physicalKernel false) A.adjointKernel) R
-                (n, a) (n, b) := by ring
-        _ = _ := by rw [hsqrt]
-    · rw [stateMass_eq_markMass_of_physical A n a ha,
-        stateMass_eq_zero_of_not_physical A n b hb]
-      simp [kernelPower_zero_of_invalid_right A R hR (n, a) (n, b) hb]
-  · rw [stateMass_eq_zero_of_not_physical A n a ha]
-    simp [kernelPower_zero_of_invalid_left A R hR (n, a) (n, b) ha]
+private lemma rootMoment_nonneg {F : FixedData} {P : PrimeGroups} {J m : ℕ}
+    (A : Model F P J m) {x : ℝ} (hP : P.Admissible F x) (n : ℤ) (R : ℕ) (hR : 1 ≤ R) : 0 ≤ A.rootMoment R n := by
+  let S := twoReach A (blockStates A {n}) R
+  let T := neighborUnion A S
+  have hH : (Matrix.conjTranspose (rootMatrix A S {n}) *
+      ((finitePhysicalMatrix A S T * Matrix.conjTranspose (finitePhysicalMatrix A S T)) ^ R) *
+      rootMatrix A S {n}).PosSemidef :=
+    ((Matrix.posSemidef_self_mul_conjTranspose _).pow R).conjTranspose_mul_mul_same _
+  have htr := block_root_trace A hP {n} R hR
+  simp only [Finset.sum_singleton] at htr
+  rw [← htr]; exact (Complex.nonneg_iff.mp hH.trace_nonneg).1
 
-private theorem root_weighted_kernel_eq {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) {x : ℝ} (hP : P.Admissible F x)
-    (n : ℤ) (a : A.Labels) (z : A.State) :
-    (Real.sqrt (A.stateMass (n, a)) : ℂ) * A.physicalKernel false (n, a) z *
-        (Real.sqrt (A.stateMass z) : ℂ) =
-      (A.stateMass (n, a) : ℂ) * A.physicalKernel false (n, a) z := by
-  by_cases ha : P.physical (J + F.ell) n a
-  · by_cases hz : P.physical (J + F.ell) z.1 z.2
-    · rw [stateMass_eq_markMass_of_physical A n a ha,
-        stateMass_eq_markMass_of_physical A z.1 z.2 hz]
-      have hμ := markMass_nonneg_of_admissible hP (J + F.ell)
-      have hsqrt : (Real.sqrt (P.markMass (J + F.ell)) : ℂ) ^ 2 =
-          (P.markMass (J + F.ell) : ℂ) := by
-        exact_mod_cast Real.sq_sqrt hμ
-      calc
-        _ = ((Real.sqrt (P.markMass (J + F.ell)) : ℂ) ^ 2) *
-              A.physicalKernel false (n, a) z := by ring
-        _ = _ := by rw [hsqrt]
-    · rw [stateMass_eq_markMass_of_physical A n a ha]
-      rw [stateMass_eq_zero_of_not_physical A z.1 z.2 hz]
-      simp [physicalKernel_false_zero_of_invalid_right A (n, a) z hz]
-  · rw [stateMass_eq_zero_of_not_physical A n a ha]
-    simp [physicalKernel_false_zero_of_invalid_left A (n, a) z ha]
-
-private theorem sum_supported_kernel_restrict {α : Type*} [DecidableEq α]
-    (T t : Finset α) (K : α → α → ℂ) (a : α) (w : α → ℂ)
-    (hK : ∀ z, z ∉ T → K a z = 0) :
-    (∑ z ∈ T, K a z * (if z ∈ t then w z else 0)) =
-      ∑ z ∈ t, K a z * w z := by
-  classical
-  have hT : T.filter (fun z => z ∈ t) ⊆ t := by
-    intro z hz
-    exact (Finset.mem_filter.mp hz).2
-  calc
-    (∑ z ∈ T, K a z * (if z ∈ t then w z else 0)) =
-        ∑ z ∈ T.filter (fun z => z ∈ t), K a z * w z := by
-          simp only [mul_ite, mul_zero]
-          rw [Finset.sum_filter]
-    _ = ∑ z ∈ t, K a z * w z := by
-      refine Finset.sum_subset hT ?_
-      intro z hz hnot
-      have hzT : z ∉ T := by
-        intro hzT
-        exact hnot (Finset.mem_filter.mpr ⟨hzT, hz⟩)
-      simp [hK z hzT]
-
-private theorem block_pairing_eq_matrix {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) {x : ℝ} (hP : P.Admissible F x)
-    (I : Finset ℤ) (t : Finset A.State) (f : ℤ → ℂ)
-    (g : A.State → ℂ) (R : ℕ) :
-    let B := blockStates A I
-    let S := twoReach A B R
-    let T := neighborUnion A S
-    let C := finitePhysicalMatrix A S T
-    let U := rootMatrix A S I
-    let c : EuclideanSpace ℂ {n // n ∈ I} :=
-      WithLp.toLp 2 (fun n : {n // n ∈ I} => f n.1)
-    let v : EuclideanSpace ℂ {z // z ∈ T} :=
-      WithLp.toLp 2 (fun z : {z // z ∈ T} =>
-        if z.1 ∈ t then (Real.sqrt (A.stateMass z.1) : ℂ) * g z.1 else 0)
-    (∑ n : {n // n ∈ I}, ∑ a : A.Labels, ∑ z ∈ t,
-        (A.stateMass (n.1, a) : ℂ) * star (f n.1) *
-          A.physicalKernel false (n.1, a) z * g z) =
-      inner ℂ (U.toEuclideanLin c) (C.toEuclideanLin v) := by
-  classical
-  let B := blockStates A I
-  let S := twoReach A B R
+private lemma block_pairing_factored {F : FixedData} {P : PrimeGroups} {J m : ℕ}
+    (A : Model F P J m) {x : ℝ} (hP : P.Admissible F x) (I : Finset ℤ) (t : Finset A.State)
+    (f : ℤ → ℂ) (g : A.State → ℂ) (R : ℕ) (hR : 1 ≤ R) :
+    ‖∑ n ∈ I, ∑ a : A.Labels, ∑ z ∈ t,
+        (A.stateMass (n, a) : ℂ) * star (f n) * A.physicalKernel false (n, a) z * g z‖ ≤
+      Real.sqrt (∑ z ∈ (neighborUnion A (twoReach A (blockStates A I) R)).filter (· ∈ t), A.stateMass z * ‖g z‖ ^ 2) *
+        Real.sqrt ((∑ n ∈ I, ∑ a : A.Labels, A.stateMass (n, a) * ‖f n‖ ^ 2) ^ (1 - (R : ℝ)⁻¹)) *
+        Real.sqrt (((∑ n ∈ I, A.rootMoment R n) * (∑ n ∈ I, ‖f n‖ ^ 2)) ^ (R : ℝ)⁻¹) := by
+  let S := twoReach A (blockStates A I) R
   let T := neighborUnion A S
   let C := finitePhysicalMatrix A S T
   let U := rootMatrix A S I
-  let c : EuclideanSpace ℂ {n // n ∈ I} :=
-    WithLp.toLp 2 (fun n : {n // n ∈ I} => f n.1)
-  let v : EuclideanSpace ℂ {z // z ∈ T} :=
-    WithLp.toLp 2 (fun z : {z // z ∈ T} =>
-      if z.1 ∈ t then (Real.sqrt (A.stateMass z.1) : ℂ) * g z.1 else 0)
-  let action (s : {z // z ∈ S}) : ℂ := ∑ z : {z // z ∈ T}, C s z * v z
-  have hbase : B ⊆ S := by exact twoReach_subset A B (Nat.zero_le R)
-  change blockStates A I ⊆ S at hbase
-  have hroot (n : {n // n ∈ I}) (a : A.Labels) : (n.1, a) ∈ S :=
-    hbase (by simp [blockStates, n.2])
-  let r (n : {n // n ∈ I}) (a : A.Labels) : {z // z ∈ S} :=
-    ⟨(n.1, a), hroot n a⟩
-  have hsource (n : {n // n ∈ I}) :
-      (∑ s : {z // z ∈ S}, star (U s n) * action s) =
-        ∑ a : A.Labels, (Real.sqrt (A.stateMass (n.1, a)) : ℂ) * action (r n a) := by
-    exact rootMatrix_column_pairing A I S hbase n.1 n.2 action
-  have haction (n : {n // n ∈ I}) (a : A.Labels) :
-      action (r n a) =
-        ∑ z ∈ t, A.physicalKernel false (n.1, a) z *
-          ((Real.sqrt (A.stateMass z) : ℂ) * g z) := by
-    have hK (z : A.State) (hz : z ∉ T) : A.physicalKernel false (n.1, a) z = 0 := by
-      apply physicalKernel_false_zero_of_not_neighbor A (n.1, a) z
-      intro hnbr
-      exact hz (neighbors_subset_neighborUnion A S
-        (hroot n a) hnbr)
-    calc
-      action (r n a) =
-          ∑ z ∈ T, A.physicalKernel false (n.1, a) z *
-            (if z ∈ t then (Real.sqrt (A.stateMass z) : ℂ) * g z else 0) := by
-              change (∑ z : {z // z ∈ T}, C (r n a) z * v z) = _
-              simpa only [C, finitePhysicalMatrix, v, WithLp.ofLp_toLp] using
-                (Finset.sum_subtype T (by intro z; simp)
-                  (fun z => A.physicalKernel false (n.1, a) z *
-                    (if z ∈ t then (Real.sqrt (A.stateMass z) : ℂ) * g z else 0))).symm
-      _ = ∑ z ∈ t, A.physicalKernel false (n.1, a) z *
-            ((Real.sqrt (A.stateMass z) : ℂ) * g z) :=
-              sum_supported_kernel_restrict T t (A.physicalKernel false) (n.1, a)
-                (fun z => (Real.sqrt (A.stateMass z) : ℂ) * g z) hK
-  have hmatrix : inner ℂ (U.toEuclideanLin c) (C.toEuclideanLin v) =
-      ∑ n : {n // n ∈ I}, ∑ s : {z // z ∈ S},
-        star (c n) * star (U s n) * action s := by
-    calc
-      _ = ∑ s : {z // z ∈ S},
-          star (∑ n : {n // n ∈ I}, U s n * c n) * action s := by
-            exact euclidean_matrix_pairing_expansion C U c v
-      _ = ∑ n : {n // n ∈ I}, ∑ s : {z // z ∈ S},
-          star (c n) * star (U s n) * action s := by
-            calc
-              _ = ∑ s : {z // z ∈ S}, ∑ n : {n // n ∈ I},
-                  star (c n) * star (U s n) * action s := by
-                    apply Finset.sum_congr rfl
-                    intro s hs
-                    calc
-                      _ = ∑ n : {n // n ∈ I}, star (U s n * c n) * action s := by
-                        have hs : star (∑ n : {n // n ∈ I}, U s n * c n) =
-                            ∑ n : {n // n ∈ I}, star (U s n * c n) := by
-                          simp
-                        rw [hs]
-                        simpa using (Finset.sum_mul (Finset.univ : Finset {n // n ∈ I})
-                          (fun n => star (U s n * c n)) (action s))
-                      _ = _ := by
-                        apply Finset.sum_congr rfl
-                        intro n hn
-                        rw [star_mul]
-              _ = _ := Finset.sum_comm
-  have hmatrix' : inner ℂ (U.toEuclideanLin c) (C.toEuclideanLin v) =
-      ∑ n : {n // n ∈ I}, ∑ a : A.Labels,
-        star (c n) * ((Real.sqrt (A.stateMass (n.1, a)) : ℂ) * action (r n a)) := by
-    calc
-      _ = ∑ n : {n // n ∈ I}, ∑ s : {z // z ∈ S},
-          star (U s n) * (star (c n) * action s) := by
-            rw [hmatrix]
-            apply Finset.sum_congr rfl
-            intro n hn
-            apply Finset.sum_congr rfl
-            intro s hs
-            ring
-      _ = ∑ n : {n // n ∈ I}, ∑ a : A.Labels,
-          (Real.sqrt (A.stateMass (n.1, a)) : ℂ) *
-            (star (c n) * action (r n a)) := by
-        apply Finset.sum_congr rfl
-        intro n hn
-        exact rootMatrix_column_pairing A I S hbase n.1 n.2
-          (fun s => star (c n) * action s)
-      _ = _ := by
-        apply Finset.sum_congr rfl
-        intro n hn
-        apply Finset.sum_congr rfl
-        intro a ha
-        ring
-  have htarget (n : {n // n ∈ I}) (a : A.Labels) :
-      (∑ z ∈ t, (A.stateMass (n.1, a) : ℂ) * star (f n.1) *
-        A.physicalKernel false (n.1, a) z * g z) =
-        star (f n.1) * ((Real.sqrt (A.stateMass (n.1, a)) : ℂ) *
-          ∑ z ∈ t, A.physicalKernel false (n.1, a) z *
-            ((Real.sqrt (A.stateMass z) : ℂ) * g z)) := by
-    calc
-      _ = ∑ z ∈ t, star (f n.1) *
-          ((Real.sqrt (A.stateMass (n.1, a)) : ℂ) *
-            (A.physicalKernel false (n.1, a) z *
-              ((Real.sqrt (A.stateMass z) : ℂ) * g z))) := by
-            apply Finset.sum_congr rfl
-            intro z hz
-            have hweight := root_weighted_kernel_eq A hP n.1 a z
-            calc
-              (A.stateMass (n.1, a) : ℂ) * star (f n.1) *
-                  A.physicalKernel false (n.1, a) z * g z =
-                star (f n.1) *
-                  ((Real.sqrt (A.stateMass (n.1, a)) : ℂ) *
-                    (A.physicalKernel false (n.1, a) z *
-                      ((Real.sqrt (A.stateMass z) : ℂ) * g z))) := by
-                        calc
-                          _ = star (f n.1) *
-                              ((A.stateMass (n.1, a) : ℂ) *
-                                A.physicalKernel false (n.1, a) z * g z) := by ring
-                          _ = star (f n.1) *
-                              ((Real.sqrt (A.stateMass (n.1, a)) : ℂ) *
-                                A.physicalKernel false (n.1, a) z *
-                                (Real.sqrt (A.stateMass z) : ℂ) * g z) := by
-                                  rw [← hweight]
-                          _ = _ := by ring
-              _ = _ := by ring
-      _ = star (f n.1) *
-          (∑ z ∈ t, (Real.sqrt (A.stateMass (n.1, a)) : ℂ) *
-            (A.physicalKernel false (n.1, a) z *
-              ((Real.sqrt (A.stateMass z) : ℂ) * g z))) :=
-            (Finset.mul_sum t _ _).symm
-      _ = _ := by
-            congr 1
-            exact (Finset.mul_sum t
-              (fun z => A.physicalKernel false (n.1, a) z *
-                ((Real.sqrt (A.stateMass z) : ℂ) * g z))
-              (Real.sqrt (A.stateMass (n.1, a)) : ℂ)).symm
-  calc
-    (∑ n : {n // n ∈ I}, ∑ a : A.Labels, ∑ z ∈ t,
-        (A.stateMass (n.1, a) : ℂ) * star (f n.1) *
-          A.physicalKernel false (n.1, a) z * g z) =
-      ∑ n : {n // n ∈ I}, ∑ a : A.Labels,
-        star (c n) * ((Real.sqrt (A.stateMass (n.1, a)) : ℂ) * action (r n a)) := by
-          apply Finset.sum_congr rfl
-          intro n hn
-          apply Finset.sum_congr rfl
-          intro a ha
-          rw [htarget n a, haction n a]
-    _ = inner ℂ (U.toEuclideanLin c) (C.toEuclideanLin v) := hmatrix'.symm
+  let c : EuclideanSpace ℂ {n // n ∈ I} := WithLp.toLp 2 (fun n => f n.1)
+  let v : EuclideanSpace ℂ {z // z ∈ T} := WithLp.toLp 2 (fun z => if z.1 ∈ t then (Real.sqrt (A.stateMass z.1) : ℂ) * g z.1 else 0)
+  have hbase : blockStates A I ⊆ S := twoReach_subset A (blockStates A I) (Nat.zero_le R)
+  have hpair : (∑ n ∈ I, ∑ a : A.Labels, ∑ z ∈ t,
+      (A.stateMass (n, a) : ℂ) * star (f n) * A.physicalKernel false (n, a) z * g z) =
+      inner ℂ (U.toEuclideanLin c) (C.toEuclideanLin v) := by
+    rw [← Finset.sum_coe_sort I (fun n => ∑ a : A.Labels, ∑ z ∈ t,
+      (A.stateMass (n, a) : ℂ) * star (f n) * A.physicalKernel false (n, a) z * g z)]
+    have hmat : inner ℂ (U.toEuclideanLin c) (C.toEuclideanLin v) =
+        ∑ n : {n // n ∈ I}, ∑ a : A.Labels,
+          star (f n.1) * ((Real.sqrt (A.stateMass (n.1, a)) : ℂ) *
+            ∑ z : {z // z ∈ T}, C ⟨(n.1, a), hbase (by simp [blockStates, n.2])⟩ z * v z) := by
+      have h1 : inner ℂ (U.toEuclideanLin c) (C.toEuclideanLin v) =
+          ∑ n : {n // n ∈ I}, ∑ s : {z // z ∈ S}, star (U s n) * (star (f n.1) * ∑ z : {z // z ∈ T}, C s z * v z) := by
+        rw [PiLp.inner_apply]
+        have h2 : ∀ s : {z // z ∈ S}, inner ℂ ((U.toEuclideanLin c).ofLp s) ((C.toEuclideanLin v).ofLp s) =
+            ∑ n : {n // n ∈ I}, star (U s n) * (star (f n.1) * ∑ z : {z // z ∈ T}, C s z * v z) := fun s => by
+          simp only [Matrix.toEuclideanLin, Matrix.toLpLin_apply, Matrix.mulVec, dotProduct, c, RCLike.inner_apply',
+            map_sum, map_mul, Finset.sum_mul]
+          exact Finset.sum_congr rfl fun _ _ => by simp only [Complex.star_def]; ring
+        rw [Finset.sum_congr rfl fun s _ => h2 s, Finset.sum_comm]
+      rw [h1]; refine Finset.sum_congr rfl fun n _ => ?_
+      rw [rootMatrix_col_sum A I S hbase n.1 n.2]
+      exact Finset.sum_congr rfl fun _ _ => by ring
+    rw [hmat]; refine Finset.sum_congr rfl fun n _ => Finset.sum_congr rfl fun a _ => ?_
+    have hact : (∑ z : {z // z ∈ T}, C ⟨(n.1, a), hbase (by simp [blockStates, n.2])⟩ z * v z) =
+        ∑ z ∈ t, A.physicalKernel false (n.1, a) z * ((Real.sqrt (A.stateMass z) : ℂ) * g z) := by
+      rw [show (∑ z : {z // z ∈ T}, C ⟨(n.1, a), hbase (by simp [blockStates, n.2])⟩ z * v z) =
+          ∑ z ∈ T, A.physicalKernel false (n.1, a) z * (if z ∈ t then (Real.sqrt (A.stateMass z) : ℂ) * g z else 0) by
+        simpa only [C, finitePhysicalMatrix, v, WithLp.ofLp_toLp] using
+          (Finset.sum_subtype T (fun _ => by simp) (fun z => A.physicalKernel false (n.1, a) z *
+            (if z ∈ t then (Real.sqrt (A.stateMass z) : ℂ) * g z else 0))).symm]
+      simp_rw [mul_ite, mul_zero]; rw [← Finset.sum_filter]
+      exact Finset.sum_subset (fun z hz => (Finset.mem_filter.mp hz).2) fun z hzt hnot => by
+        have hzT : z ∉ T := fun hzT => hnot (Finset.mem_filter.mpr ⟨hzT, hzt⟩)
+        have hnbr : z ∉ A.neighbors n.1 := fun h => hzT (Finset.mem_biUnion.mpr ⟨(n.1, a), hbase (by simp [blockStates, n.2]), h⟩)
+        simp [physicalKernel_false_zero_of_not_neighbor A (n.1, a) z hnbr]
+    rw [hact, Finset.mul_sum, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun z _ => ?_
+    have hw := root_weighted_eq A hP _ (physicalKernel_false_zero_of_invalid A) (n.1, a) z
+    calc (A.stateMass (n.1, a) : ℂ) * star (f n.1) * A.physicalKernel false (n.1, a) z * g z
+        = star (f n.1) * ((A.stateMass (n.1, a) : ℂ) * A.physicalKernel false (n.1, a) z) * g z := by ring
+      _ = _ := by rw [← hw]; ring
+  have hvnorm : ‖v‖ = Real.sqrt (∑ z ∈ T.filter (· ∈ t), A.stateMass z * ‖g z‖ ^ 2) := by
+    rw [← Real.sqrt_sq (norm_nonneg v), EuclideanSpace.norm_sq_eq]
+    congr 1
+    rw [show (∑ z : {z // z ∈ T}, ‖v.ofLp z‖ ^ 2) = ∑ z : {z // z ∈ T}, if z.1 ∈ t then A.stateMass z.1 * ‖g z.1‖ ^ 2 else 0 from
+      Finset.sum_congr rfl fun z _ => by
+        dsimp [v]; split_ifs with hzt
+        · rw [norm_mul, mul_pow, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _), Real.sq_sqrt (stateMass_nonneg A hP z.1)]
+        · simp,
+      (Finset.sum_subtype T (fun _ => by simp) (fun z => if z ∈ t then A.stateMass z * ‖g z‖ ^ 2 else 0)).symm, ← Finset.sum_filter]
+  have hUnorm : ‖U.toEuclideanLin c‖ ^ 2 = ∑ n ∈ I, ∑ a : A.Labels, A.stateMass (n, a) * ‖f n‖ ^ 2 := by
+    rw [EuclideanSpace.norm_sq_eq]
+    have hcoord (s : {z // z ∈ S}) : ‖(U.toEuclideanLin c).ofLp s‖ ^ 2 = if s.1.1 ∈ I then A.stateMass s.1 * ‖f s.1.1‖ ^ 2 else 0 := by
+      have hval : (U.toEuclideanLin c).ofLp s = if s.1.1 ∈ I then (Real.sqrt (A.stateMass s.1) : ℂ) * f s.1.1 else 0 := by
+        simp only [Matrix.toEuclideanLin, Matrix.toLpLin_apply, Matrix.mulVec, dotProduct, U, rootMatrix, c, WithLp.ofLp_toLp,
+          ite_mul, zero_mul]
+        by_cases ht : s.1.1 ∈ I
+        · rw [ite_eq_left ht, Finset.sum_eq_single ⟨s.1.1, ht⟩ (fun i _ hne => by
+            have : s.1.1 ≠ i.1 := fun h => hne (Subtype.ext h.symm); simp [this]) (by simp)]; simp
+        · rw [ite_eq_right ht]; exact Finset.sum_eq_zero fun i _ => by have : s.1.1 ≠ i.1 := fun h => ht (h ▸ i.2); simp [this]
+      rw [hval]; split_ifs with ht
+      · rw [norm_mul, mul_pow, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _), Real.sq_sqrt (stateMass_nonneg A hP s.1)]
+      · simp
+    rw [Finset.sum_congr rfl fun s _ => hcoord s,
+      (Finset.sum_subtype S (fun _ => by simp) (fun z => if z.1 ∈ I then A.stateMass z * ‖f z.1‖ ^ 2 else 0)).symm,
+      ← Finset.sum_filter, show S.filter (fun z => z.1 ∈ I) = blockStates A I by
+        ext z; simp [blockStates]; exact fun h => hbase (by simp [blockStates, h])]
+    exact Finset.sum_product I Finset.univ _
+  have hcnorm : ‖c‖ ^ 2 = ∑ n ∈ I, ‖f n‖ ^ 2 := by
+    rw [EuclideanSpace.norm_sq_eq]; exact (Finset.sum_subtype I (fun _ => by simp) (fun n => ‖f n‖ ^ 2)).symm
+  rw [hpair]
+  have hbnd := finite_matrix_pairing_bound C U R hR c v
+  rw [hvnorm, hUnorm, hcnorm] at hbnd
+  have htr : (Matrix.conjTranspose U * ((C * Matrix.conjTranspose C) ^ R) * U).trace.re = ∑ n ∈ I, A.rootMoment R n :=
+    block_root_trace A hP I R hR
+  simpa only [htr] using hbnd
+
+/-! ### Chunk decomposition, overlap, and scalar cleanup -/
 
 private def chunkIndex (lo : ℤ) (B : ℕ) (n : ℤ) : ℤ := (n - lo) / (B : ℤ)
 
-private theorem sum_by_chunk {α β γ : Type*} [DecidableEq β] [AddCommMonoid γ]
-    (s : Finset α) (q : α → β) (f : α → γ) :
-    (∑ a ∈ s, f a) = ∑ b ∈ s.image q, ∑ a ∈ s with q a = b, f a := by
-  classical
-  exact (Finset.sum_fiberwise_of_maps_to
-    (fun a ha => Finset.mem_image_of_mem q ha) f).symm
-
-private theorem dyad_card_bounds {X : ℝ} (hX : 1 ≤ X) :
-    0 < ((dyad X).card : ℝ) ∧ ((dyad X).card : ℝ) ≤ 2 * X := by
-  have hceilOrder : Int.ceil X ≤ Int.ceil (2 * X) := Int.ceil_mono (by linarith)
-  have hcard : ((dyad X).card : ℝ) = (Int.ceil (2 * X) : ℝ) - Int.ceil X := by
-    unfold dyad
-    exact_mod_cast (Int.card_Ico_of_le (a := Int.ceil X) (b := Int.ceil (2 * X)) hceilOrder)
-  have hceilXLower : X ≤ (Int.ceil X : ℝ) := Int.le_ceil X
-  have hceil2Upper : (Int.ceil (2 * X) : ℝ) < 2 * X + 1 := Int.ceil_lt_add_one _
-  have hcardPos : 0 < (dyad X).card := by
-    apply Finset.card_pos.mpr
-    refine ⟨Int.ceil X, ?_⟩
-    simp only [dyad, Finset.mem_Ico]
-    constructor
-    · exact le_rfl
-    · apply Int.lt_ceil.mpr
-      have hXceilLt : (Int.ceil X : ℝ) < 2 * X := by
-        calc
-          (Int.ceil X : ℝ) < X + 1 := Int.ceil_lt_add_one _
-          _ ≤ 2 * X := by linarith
-      exact hXceilLt
-  constructor
-  · exact_mod_cast hcardPos
-  · rw [hcard]
-    linarith
-
-private theorem allPrimes_sup_le_two_exp {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (_A : Model F P J m) {x : ℝ} (hP : P.Admissible F x)
-    (hy : 1 ≤ L x) :
-    ((P.allPrimes.sup id : ℕ) : ℝ) ≤ 2 * Real.exp ((L x) ^ F.d) := by
-  classical
-  let y := L x
-  have hdPos : 0 < F.d := lt_trans F.a_pos (lt_trans F.ab (lt_trans F.bc F.cd))
-  have hprimeUpper (p : ℕ) (hp : p ∈ P.allPrimes) :
-      (p : ℝ) ≤ Real.exp (y ^ F.d) := by
-    rcases Finset.mem_biUnion.mp hp with ⟨g, hg, hpGroup⟩
-    have hprime := hP.2.2.2.2.2 g p hpGroup
-    by_cases hbig : P.big g
-    · simp [hbig] at hprime
-      exact hprime.2
-    · simp [hbig] at hprime
-      calc
-        (p : ℝ) ≤ Real.exp (y ^ F.b) := hprime.2
-        _ ≤ Real.exp (y ^ F.d) := by
-          apply Real.exp_le_exp.mpr
-          exact Real.rpow_le_rpow_of_exponent_le hy (le_of_lt (lt_trans F.bc F.cd))
-  let Z : ℝ := Real.exp (y ^ F.d)
-  have hsup : P.allPrimes.sup id ≤ Nat.ceil Z := by
-    apply Finset.sup_le_iff.mpr
-    intro p hp
-    have hcast : (p : ℝ) ≤ (Nat.ceil Z : ℝ) :=
-      (hprimeUpper p hp).trans (Nat.le_ceil Z)
-    exact_mod_cast hcast
-  have hsupCast : ((P.allPrimes.sup id : ℕ) : ℝ) ≤ (Nat.ceil Z : ℝ) := by
-    exact_mod_cast hsup
-  have hceil : (Nat.ceil Z : ℝ) ≤ Z + 1 := by
-    have hcf : (Nat.ceil Z : ℝ) ≤ (Nat.floor Z : ℝ) + 1 := by
-      exact_mod_cast Nat.ceil_le_floor_add_one Z
-    have hfloor : (Nat.floor Z : ℝ) ≤ Z := Nat.floor_le (le_of_lt (Real.exp_pos _))
-    linarith
-  have hZ : 1 ≤ Z := Real.one_le_exp_iff.mpr (Real.rpow_nonneg (by linarith [hy]) _)
-  calc
-    ((P.allPrimes.sup id : ℕ) : ℝ) ≤ (Nat.ceil Z : ℝ) := hsupCast
-    _ ≤ Z + 1 := hceil
-    _ ≤ 2 * Z := by linarith
-    _ = 2 * Real.exp ((L x) ^ F.d) := by simp [Z, y]
-
-private theorem model_stepBound_exp_bound {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) {x C₂ : ℝ}
-    (hP : P.Admissible F x) (hy : 1 ≤ L x)
-    (hkBound : |(A.k : ℝ)| ≤ (L x) ^ C₂) :
-    (A.stepBound : ℝ) ≤
-      Real.exp (C₂ * Real.log (L x) + (J : ℝ) *
-        (2 * F.C₀ * Real.log (L x)) * (Real.log 2 + (L x) ^ F.d)) := by
-  classical
-  let y := L x
-  let S := P.allPrimes.sup id
-  let Q := 2 * Real.exp (y ^ F.d)
-  have hS : (S : ℝ) ≤ Q := allPrimes_sup_le_two_exp A hP hy
-  have hsmall : (P.smallGroups.card : ℝ) ≤ F.C₀ * Real.log y := by
-    simpa [T, y] using hP.2.1
-  have hbig : (P.bigGroups.card : ℝ) ≤ F.C₀ * Real.log y := by
-    simpa [T, y] using hP.2.2.2.1
-  have hcounts : P.smallGroups.card + P.bigGroups.card = P.count := by
-    have hfilter :
-        (Finset.univ.filter (fun g : P.Group => P.big g = false)) =
-          Finset.univ.filter (fun g : P.Group => ¬ P.big g = true) := by
-      ext g
-      simp
-    calc
-      _ = (Finset.univ.filter (fun g : P.Group => ¬ P.big g = true)).card +
-            (Finset.univ.filter (fun g : P.Group => P.big g = true)).card := by
-        simp only [PrimeGroups.smallGroups, PrimeGroups.bigGroups, hfilter]
-      _ = (Finset.univ : Finset P.Group).card := by
-        rw [Nat.add_comm]
-        exact Finset.card_filter_add_card_filter_not
-          (p := fun g : P.Group => P.big g = true)
-      _ = P.count := by simp [PrimeGroups.Group]
-  have hcount : (P.count : ℝ) ≤ 2 * F.C₀ * Real.log y := by
-    have hcast : (P.count : ℝ) =
-        (P.smallGroups.card : ℝ) + (P.bigGroups.card : ℝ) := by exact_mod_cast hcounts.symm
-    rw [hcast]
-    linarith
-  have hnatAbs : (A.k.natAbs : ℝ) = |(A.k : ℝ)| := by
-    calc
-      (A.k.natAbs : ℝ) = ((A.k.natAbs : ℤ) : ℝ) := by norm_num
-      _ = ((|A.k| : ℤ) : ℝ) := by exact_mod_cast (Int.natCast_natAbs A.k)
-      _ = |(A.k : ℝ)| := by norm_cast
-  have hYpos : 0 < y := by linarith [hy]
-  have hQpos : 0 < Q := by positivity
-  have hlogQ : Real.log Q = Real.log 2 + y ^ F.d := by
-    dsimp [Q]
-    rw [Real.log_mul (by norm_num) (Real.exp_ne_zero _), Real.log_exp]
-  let n : ℕ := J * P.count
-  have hn : (n : ℝ) ≤ (J : ℝ) * (2 * F.C₀ * Real.log y) := by
-    dsimp [n]
-    rw [Nat.cast_mul]
-    exact mul_le_mul_of_nonneg_left hcount (by positivity)
-  have hpow : (S : ℝ) ^ n ≤ Q ^ n := by
-    gcongr
-  have hpowEq : Q ^ n = Real.exp ((n : ℝ) * (Real.log 2 + y ^ F.d)) := by
-    rw [← Real.rpow_natCast, Real.rpow_def_of_pos hQpos, hlogQ]
-    congr 1
-    ring
-  have hpowExp : Real.exp ((n : ℝ) * (Real.log 2 + y ^ F.d)) ≤
-      Real.exp ((J : ℝ) * (2 * F.C₀ * Real.log y) * (Real.log 2 + y ^ F.d)) := by
-    apply Real.exp_le_exp.mpr
-    have hlogQ0 : 0 ≤ Real.log 2 + y ^ F.d := by
-      have hyPow : 0 ≤ y ^ F.d := Real.rpow_nonneg (le_of_lt hYpos) _
-      exact add_nonneg (Real.log_nonneg (by norm_num : (1 : ℝ) ≤ 2)) hyPow
-    exact mul_le_mul_of_nonneg_right hn hlogQ0
-  have hyRpow : y ^ C₂ = Real.exp (C₂ * Real.log y) := by
-    rw [Real.rpow_def_of_pos hYpos]
-    congr 1
-    ring
-  calc
-    (A.stepBound : ℝ) = (A.k.natAbs : ℝ) * (S : ℝ) ^ n := by
-      simp [Model.stepBound, S, n, Nat.cast_mul, Nat.cast_pow]
-    _ ≤ y ^ C₂ * Q ^ n := by
-      rw [hnatAbs]
-      exact mul_le_mul hkBound hpow (by positivity) (by positivity)
-    _ = Real.exp (C₂ * Real.log y) *
-          Real.exp ((n : ℝ) * (Real.log 2 + y ^ F.d)) := by rw [hyRpow, hpowEq]
-    _ ≤ Real.exp (C₂ * Real.log y) *
-          Real.exp ((J : ℝ) * (2 * F.C₀ * Real.log y) * (Real.log 2 + y ^ F.d)) :=
-        mul_le_mul_of_nonneg_left hpowExp (Real.exp_pos _).le
-    _ = _ := by rw [← Real.exp_add]
-
-private theorem blockLength_exp_bound {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) {x C₂ : ℝ}
-    (hP : P.Admissible F x) (hy : 1 ≤ L x) (hC₂ : 0 < C₂)
-    (hkBound : |(A.k : ℝ)| ≤ (L x) ^ C₂)
-    (hlarge : 64 + 100 * C₂ + 600 * (J : ℝ) * F.C₀ ≤ (L x) ^ ((3 : ℝ) / 100)) :
-    let R := Nat.ceil ((L x) ^ ((52 : ℝ) / 100))
-    let B := 2 * ((2 * R + 1) * A.stepBound) + 1
-    (B : ℝ) ≤ Real.exp ((L x) ^ ((51 : ℝ) / 100)) := by
-  classical
-  let y := L x
-  let R : ℕ := Nat.ceil (y ^ ((52 : ℝ) / 100))
-  let B : ℕ := 2 * ((2 * R + 1) * A.stepBound) + 1
-  let H : ℝ := C₂ * Real.log y + (J : ℝ) *
-    (2 * F.C₀ * Real.log y) * (Real.log 2 + y ^ F.d)
-  let Q : ℝ := 10 * y ^ ((52 : ℝ) / 100) * Real.exp H
-  have hypos : 0 < y := by linarith [hy]
-  have hyPowOne : 1 ≤ y ^ ((52 : ℝ) / 100) := by
-    calc
-      1 = (1 : ℝ) ^ ((52 : ℝ) / 100) := by simp
-      _ ≤ y ^ ((52 : ℝ) / 100) :=
-        Real.rpow_le_rpow (by norm_num) hy (by norm_num)
-  have hceil : (R : ℝ) ≤ y ^ ((52 : ℝ) / 100) + 1 := by
-    have hcf : Nat.ceil (y ^ ((52 : ℝ) / 100)) ≤
-        Nat.floor (y ^ ((52 : ℝ) / 100)) + 1 :=
-      Nat.ceil_le_floor_add_one _
-    have hfloor : (Nat.floor (y ^ ((52 : ℝ) / 100)) : ℝ) ≤
-        y ^ ((52 : ℝ) / 100) := Nat.floor_le (by positivity)
-    have hcast : (R : ℝ) ≤
-        (Nat.floor (y ^ ((52 : ℝ) / 100)) : ℝ) + 1 := by exact_mod_cast hcf
-    linarith
-  have hRlen : 2 * (R : ℝ) + 1 ≤ 5 * y ^ ((52 : ℝ) / 100) := by
-    linarith [hceil, hyPowOne]
-  have hlogSmall : Real.log y ≤ 100 * y ^ ((1 : ℝ) / 100) := by
-    have hlog := Real.log_le_rpow_div (le_of_lt hypos) (by norm_num : 0 < (1 : ℝ) / 100)
-    calc
-      Real.log y ≤ y ^ ((1 : ℝ) / 100) / ((1 : ℝ) / 100) := hlog
-      _ = 100 * y ^ ((1 : ℝ) / 100) := by norm_num [div_eq_mul_inv]; ring
-  have hlognonneg : 0 ≤ Real.log y := Real.log_nonneg hy
-  have hy01_le48 : y ^ ((1 : ℝ) / 100) ≤ y ^ ((48 : ℝ) / 100) :=
-    Real.rpow_le_rpow_of_exponent_le hy (by norm_num)
-  have hyd_le47 : y ^ F.d ≤ y ^ ((47 : ℝ) / 100) :=
-    Real.rpow_le_rpow_of_exponent_le hy F.d_lt.le
-  have hy48one : 1 ≤ y ^ ((48 : ℝ) / 100) := by
-    calc
-      1 = (1 : ℝ) ^ ((48 : ℝ) / 100) := by simp
-      _ ≤ y ^ ((48 : ℝ) / 100) :=
-        Real.rpow_le_rpow (by norm_num) hy (by norm_num)
-  have hlogy48 : Real.log y ≤ 100 * y ^ ((48 : ℝ) / 100) :=
-    hlogSmall.trans (mul_le_mul_of_nonneg_left hy01_le48 (by norm_num))
-  have hlogD : Real.log y * y ^ F.d ≤ 100 * y ^ ((48 : ℝ) / 100) := by
-    have hprod : y ^ ((1 : ℝ) / 100) * y ^ ((47 : ℝ) / 100) =
-        y ^ ((48 : ℝ) / 100) := by
-      rw [← Real.rpow_add hypos]
-      congr 1
-      norm_num
-    calc
-      Real.log y * y ^ F.d ≤
-          (100 * y ^ ((1 : ℝ) / 100)) * y ^ ((47 : ℝ) / 100) :=
-        mul_le_mul hlogSmall hyd_le47 (by positivity) (by positivity)
-      _ = 100 * y ^ ((48 : ℝ) / 100) := by
-        calc
-          _ = 100 * (y ^ ((1 : ℝ) / 100) * y ^ ((47 : ℝ) / 100)) := by ring
-          _ = _ := by rw [hprod]
-  have hlog2 : 0 ≤ Real.log 2 ∧ Real.log 2 ≤ 2 :=
-    ⟨Real.log_nonneg (by norm_num), Real.log_le_self (by norm_num)⟩
-  have hlogPart : Real.log y * (Real.log 2 + y ^ F.d) ≤
-      300 * y ^ ((48 : ℝ) / 100) := by
-    have hfirst : Real.log y * Real.log 2 ≤ 200 * y ^ ((48 : ℝ) / 100) := by
-      calc
-        _ ≤ Real.log y * 2 := mul_le_mul_of_nonneg_left hlog2.2 hlognonneg
-        _ = 2 * Real.log y := by ring
-        _ ≤ 200 * y ^ ((48 : ℝ) / 100) := by nlinarith [hlogy48]
-    calc
-      Real.log y * (Real.log 2 + y ^ F.d) =
-          Real.log y * Real.log 2 + Real.log y * y ^ F.d := by ring
-      _ ≤ 300 * y ^ ((48 : ℝ) / 100) := by linarith [hfirst, hlogD]
-  have hHbound : H ≤ (100 * C₂ + 600 * (J : ℝ) * F.C₀) *
-      y ^ ((48 : ℝ) / 100) := by
-    dsimp [H]
-    calc
-      _ = C₂ * Real.log y + ((J : ℝ) * (2 * F.C₀)) *
-            (Real.log y * (Real.log 2 + y ^ F.d)) := by ring
-      _ ≤ C₂ * (100 * y ^ ((48 : ℝ) / 100)) +
-            ((J : ℝ) * (2 * F.C₀)) *
-              (300 * y ^ ((48 : ℝ) / 100)) := by
-        exact add_le_add
-          (mul_le_mul_of_nonneg_left hlogy48 (le_of_lt hC₂))
-          (mul_le_mul_of_nonneg_left hlogPart
-            (mul_nonneg (by positivity)
-              (mul_nonneg (by norm_num) (le_of_lt F.C₀_pos))))
-      _ = _ := by ring
-  have hHnonneg : 0 ≤ H := by
-    dsimp [H]
-    have hcoef : 0 ≤ 2 * F.C₀ * Real.log y :=
-      mul_nonneg (mul_nonneg (by norm_num) (le_of_lt F.C₀_pos)) hlognonneg
-    have hlast : 0 ≤ Real.log 2 + y ^ F.d :=
-      add_nonneg hlog2.1 (Real.rpow_nonneg (le_of_lt hypos) _)
-    exact add_nonneg
-      (mul_nonneg (le_of_lt hC₂) hlognonneg)
-      (mul_nonneg (mul_nonneg (Nat.cast_nonneg J) hcoef) hlast)
-  have hExpHone : 1 ≤ Real.exp H := Real.one_le_exp_iff.mpr hHnonneg
-  have hQone : 1 ≤ Q := by
-    dsimp [Q]
-    calc
-      1 ≤ 10 * 1 * 1 := by norm_num
-      _ ≤ 10 * y ^ ((52 : ℝ) / 100) * Real.exp H := by gcongr
-  have hstep := model_stepBound_exp_bound A hP hy hkBound
-  have hBbound : (B : ℝ) ≤ Q + 1 := by
-    dsimp [B, Q]
-    push_cast
-    have hprod : (2 * (R : ℝ) + 1) * (A.stepBound : ℝ) ≤
-        (5 * y ^ ((52 : ℝ) / 100)) * Real.exp H :=
-      mul_le_mul hRlen hstep (by positivity) (by positivity)
-    calc
-      _ ≤ 2 * ((5 * y ^ ((52 : ℝ) / 100)) * Real.exp H) + 1 :=
-        by
-          have h2 : 2 * ((2 * (R : ℝ) + 1) * (A.stepBound : ℝ)) ≤
-              2 * ((5 * y ^ ((52 : ℝ) / 100)) * Real.exp H) :=
-            mul_le_mul_of_nonneg_left hprod (by norm_num)
-          linarith
-      _ = 10 * y ^ ((52 : ℝ) / 100) * Real.exp H + 1 := by ring
-  have hBtwice : (B : ℝ) ≤ 2 * Q := hBbound.trans (by linarith)
-  have hQpos : 0 < Q := by linarith
-  have hlogQ : Real.log Q = Real.log 10 +
-      ((52 : ℝ) / 100) * Real.log y + H := by
-    dsimp [Q]
-    rw [Real.log_mul (by positivity) (Real.exp_ne_zero _),
-      Real.log_mul (by norm_num) (by positivity), Real.log_rpow hypos, Real.log_exp]
-  have hlogB : Real.log (B : ℝ) ≤
-      (64 + 100 * C₂ + 600 * (J : ℝ) * F.C₀) * y ^ ((48 : ℝ) / 100) := by
-    have hBpos : 0 < (B : ℝ) := by positivity
-    calc
-      Real.log (B : ℝ) ≤ Real.log (2 * Q) := Real.log_le_log hBpos hBtwice
-      _ = Real.log 2 + Real.log Q := by rw [Real.log_mul (by norm_num) (ne_of_gt hQpos)]
-      _ = Real.log 2 + Real.log 10 + ((52 : ℝ) / 100) * Real.log y + H := by
-        rw [hlogQ]
-        ring
-      _ ≤ _ := by
-        have hLogSmall : ((52 : ℝ) / 100) * Real.log y ≤
-            52 * y ^ ((48 : ℝ) / 100) := by nlinarith [hlogy48]
-        nlinarith [hlog2.2, Real.log_le_self (by norm_num : 0 ≤ (10 : ℝ)), hLogSmall,
-          hHbound, hy48one]
-  have hLogBsmall : Real.log (B : ℝ) ≤ y ^ ((51 : ℝ) / 100) := by
-    calc
-      Real.log (B : ℝ) ≤
-          (64 + 100 * C₂ + 600 * (J : ℝ) * F.C₀) * y ^ ((48 : ℝ) / 100) := hlogB
-      _ ≤ y ^ ((3 : ℝ) / 100) * y ^ ((48 : ℝ) / 100) :=
-        mul_le_mul_of_nonneg_right hlarge (Real.rpow_nonneg (le_of_lt hypos) _)
-      _ = y ^ ((51 : ℝ) / 100) := by
-        rw [← Real.rpow_add hypos]
-        congr 1
-        norm_num
-  have hBpos : 0 < (B : ℝ) := by positivity
-  have hBexp : (B : ℝ) ≤ Real.exp (y ^ ((51 : ℝ) / 100)) :=
-    (Real.log_le_log_iff hBpos (Real.exp_pos _)).mp (by simpa using hLogBsmall)
-  simpa [R, B, y] using hBexp
-
-private theorem packet_scalar_cleanup (E C₃ Cf X y : ℝ) (R B : ℕ)
-    (t s r : ℝ) (hy : 1 ≤ y) (hX : 1 ≤ X) (hR : 2 ≤ R)
-    (hRlow : y ^ ((52 : ℝ) / 100) ≤ (R : ℝ))
-    (hB : (B : ℝ) ≤ Real.exp (y ^ ((51 : ℝ) / 100)))
-    (ht : t ≤ X * y ^ (2 * C₃))
-    (hs0 : 0 ≤ s) (hs : s ≤ X * y ^ (2 * C₃))
-    (hr0 : 0 ≤ r)
-    (hr : r ≤ 2 * X * y ^ (-2 * (E + 1) * (R : ℝ))) :
-    Real.sqrt (2 * t * s ^ (1 - (R : ℝ)⁻¹) *
-      ((B : ℝ) * Real.exp (2 * Cf * Real.sqrt y) * r) ^ (R : ℝ)⁻¹) ≤
-        Real.exp (10 + |Cf| + 2 * |C₃|) * X * y ^ (-E + 2 * C₃) := by
-  classical
-  let α : ℝ := 1 - (R : ℝ)⁻¹
-  let β : ℝ := (R : ℝ)⁻¹
-  let U : ℝ := X * y ^ (2 * C₃)
-  let V : ℝ := Real.exp (y ^ ((51 : ℝ) / 100)) *
-    Real.exp (2 * Cf * Real.sqrt y) *
-      (2 * X * y ^ (-2 * (E + 1) * (R : ℝ)))
-  let W : ℝ := (B : ℝ) * Real.exp (2 * Cf * Real.sqrt y) * r
-  let Upper : ℝ := 2 * U * U ^ α * V ^ β
-  let K : ℝ := Real.exp (10 + |Cf| + 2 * |C₃|)
-  have hypos : 0 < y := by linarith
-  have hXpos : 0 < X := by linarith
-  have hRpos : 0 < (R : ℝ) := by positivity
-  have hβpos : 0 < β := by dsimp [β]; positivity
-  have hβ0 : 0 ≤ β := hβpos.le
-  have hβ1 : β ≤ 1 := by
-    dsimp [β]
-    exact (inv_le_one₀ hRpos).2 (by exact_mod_cast (by omega : 1 ≤ R))
-  have hα0 : 0 ≤ α := by
-    dsimp [α]
-    linarith [hβ1]
-  have hβR : β * (R : ℝ) = 1 := by
-    dsimp [β]
-    exact inv_mul_cancel₀ hRpos.ne'
-  have hsqrtR : Real.sqrt y ≤ (R : ℝ) := by
-    calc
-      Real.sqrt y = y ^ ((1 : ℝ) / 2) := Real.sqrt_eq_rpow y
-      _ ≤ y ^ ((52 : ℝ) / 100) :=
-        Real.rpow_le_rpow_of_exponent_le hy (by norm_num)
-      _ ≤ (R : ℝ) := hRlow
-  have hpowR : y ^ ((51 : ℝ) / 100) ≤ (R : ℝ) := by
-    calc
-      y ^ ((51 : ℝ) / 100) ≤ y ^ ((52 : ℝ) / 100) :=
-        Real.rpow_le_rpow_of_exponent_le hy (by norm_num)
-      _ ≤ (R : ℝ) := hRlow
-  have hβsqrt : β * Real.sqrt y ≤ 1 := by
-    calc
-      β * Real.sqrt y ≤ β * (R : ℝ) := mul_le_mul_of_nonneg_left hsqrtR hβ0
-      _ = 1 := hβR
-  have hβpow : β * y ^ ((51 : ℝ) / 100) ≤ 1 := by
-    calc
-      β * y ^ ((51 : ℝ) / 100) ≤ β * (R : ℝ) := mul_le_mul_of_nonneg_left hpowR hβ0
-      _ = 1 := hβR
-  have hlogUpperR : Real.log y ≤ 2 * (R : ℝ) := by
-    have hlog := Real.log_le_rpow_div (le_of_lt hypos)
-      (by norm_num : 0 < (52 : ℝ) / 100)
-    have hcoeff : ((52 : ℝ) / 100)⁻¹ ≤ 2 := by norm_num
-    calc
-      Real.log y ≤ y ^ ((52 : ℝ) / 100) / ((52 : ℝ) / 100) := hlog
-      _ ≤ 2 * y ^ ((52 : ℝ) / 100) := by
-        calc
-          _ = ((52 : ℝ) / 100)⁻¹ * y ^ ((52 : ℝ) / 100) := by ring
-          _ ≤ _ := mul_le_mul_of_nonneg_right hcoeff
-            (Real.rpow_nonneg (le_trans zero_le_one hy) _)
-      _ ≤ 2 * (R : ℝ) := by gcongr
-  have hβlog : β * Real.log y ≤ 2 := by
-    calc
-      β * Real.log y = Real.log y / (R : ℝ) := by dsimp [β]; ring
-      _ ≤ 2 := (div_le_iff₀ hRpos).2 hlogUpperR
-  have hlognonneg : 0 ≤ Real.log y := Real.log_nonneg hy
-  have hUpos : 0 < U := by dsimp [U]; positivity
-  have hVpos : 0 < V := by dsimp [V]; positivity
-  have hW0 : 0 ≤ W := by dsimp [W]; positivity
-  have hWleV : W ≤ V := by
-    dsimp [W, V]
-    have hbExp : (B : ℝ) * Real.exp (2 * Cf * Real.sqrt y) ≤
-        Real.exp (y ^ ((51 : ℝ) / 100)) * Real.exp (2 * Cf * Real.sqrt y) :=
-      mul_le_mul_of_nonneg_right hB (Real.exp_pos _).le
-    exact mul_le_mul hbExp hr (by positivity) (by positivity)
-  have hRpowSource : s ^ α ≤ U ^ α := Real.rpow_le_rpow hs0 hs (by exact hα0)
-  have hRpowMoment : W ^ β ≤ V ^ β := Real.rpow_le_rpow hW0 hWleV hβ0
-  have hRad :
-      2 * t * s ^ α * W ^ β ≤ Upper := by
-    dsimp [Upper]
-    calc
-      _ ≤ 2 * U * s ^ α * W ^ β := by
-        apply mul_le_mul_of_nonneg_right
-        · apply mul_le_mul_of_nonneg_right
-          · exact mul_le_mul_of_nonneg_left ht (by norm_num)
-          · exact Real.rpow_nonneg hs0 _
-        · exact Real.rpow_nonneg hW0 _
-      _ ≤ 2 * U * U ^ α * W ^ β := by
-        apply mul_le_mul_of_nonneg_right
-        · exact mul_le_mul_of_nonneg_left hRpowSource (by positivity)
-        · exact Real.rpow_nonneg hW0 _
-      _ ≤ 2 * U * U ^ α * V ^ β := by
-        exact mul_le_mul_of_nonneg_left hRpowMoment
-          (mul_nonneg (mul_nonneg (by norm_num) hUpos.le)
-            (Real.rpow_nonneg (le_of_lt hUpos) _))
-  have hlogU : Real.log U = Real.log X + (2 * C₃) * Real.log y := by
-    dsimp [U]
-    rw [Real.log_mul (ne_of_gt hXpos) (ne_of_gt (Real.rpow_pos_of_pos hypos _)),
-      Real.log_rpow hypos]
-  have hpowMoment : 0 < 2 * X * y ^ (-2 * (E + 1) * (R : ℝ)) := by positivity
-  have hlogMomentBase :
-      Real.log (2 * X * y ^ (-2 * (E + 1) * (R : ℝ))) =
-        Real.log 2 + Real.log X + (-2 * (E + 1) * (R : ℝ)) * Real.log y := by
-    rw [Real.log_mul (ne_of_gt (mul_pos (by norm_num) hXpos))
-        (ne_of_gt (Real.rpow_pos_of_pos hypos _)),
-      Real.log_mul (by norm_num) (ne_of_gt hXpos), Real.log_rpow hypos]
-  have hlogV : Real.log V = y ^ ((51 : ℝ) / 100) +
-      2 * Cf * Real.sqrt y + Real.log 2 + Real.log X +
-        (-2 * (E + 1) * (R : ℝ)) * Real.log y := by
-    dsimp [V]
-    rw [Real.log_mul (by positivity) (ne_of_gt hpowMoment),
-      Real.log_mul (Real.exp_ne_zero _) (Real.exp_ne_zero _),
-      Real.log_exp, Real.log_exp, hlogMomentBase]
-    ring
-  have hlogUpper : Real.log Upper = Real.log 2 + Real.log U +
-      α * Real.log U + β * Real.log V := by
-    dsimp [Upper]
-    rw [Real.log_mul (by positivity) (by positivity)]
-    rw [Real.log_mul (by positivity) (by positivity)]
-    rw [Real.log_rpow hVpos]
-    rw [Real.log_mul (by norm_num) (ne_of_gt hUpos)]
-    rw [Real.log_rpow hUpos]
-  have hlogTarget :
-      Real.log ((K * X * y ^ (-E + 2 * C₃)) ^ 2) =
-        2 * ((10 + |Cf| + 2 * |C₃|) + Real.log X + (-E + 2 * C₃) * Real.log y) := by
-    dsimp [K]
-    rw [Real.log_pow]
-    rw [Real.log_mul (ne_of_gt (mul_pos (Real.exp_pos _) hXpos))
-      (ne_of_gt (Real.rpow_pos_of_pos hypos _))]
-    rw [Real.log_mul (Real.exp_ne_zero _) (ne_of_gt hXpos)]
-    rw [Real.log_exp, Real.log_rpow hypos]
-    ring
-  have hβlogV : β * Real.log V =
-      β * y ^ ((51 : ℝ) / 100) + 2 * Cf * β * Real.sqrt y +
-        β * Real.log 2 + β * Real.log X + (-2 * (E + 1)) * Real.log y := by
-    rw [hlogV]
-    have hcancel : β * ((-2 * (E + 1) * (R : ℝ)) * Real.log y) =
-        (-2 * (E + 1)) * Real.log y := by
-      calc
-        _ = (-2 * (E + 1)) * (β * (R : ℝ)) * Real.log y := by ring
-        _ = _ := by rw [hβR]; ring
-    calc
-      _ = β * y ^ ((51 : ℝ) / 100) + 2 * Cf * β * Real.sqrt y +
-            β * Real.log 2 + β * Real.log X +
-            β * ((-2 * (E + 1) * (R : ℝ)) * Real.log y) := by ring
-      _ = _ := by rw [hcancel]
-  have hlogUpperSimplified : Real.log Upper =
-      2 * Real.log X +
-        (4 * C₃ - 2 * C₃ * β - 2 * (E + 1)) * Real.log y +
-        (1 + β) * Real.log 2 + β * y ^ ((51 : ℝ) / 100) +
-        2 * Cf * β * Real.sqrt y := by
-    rw [hlogUpper, hlogU, hβlogV]
-    dsimp [α]
-    ring
-  have hlogUpper_le_target : Real.log Upper ≤
-      Real.log ((K * X * y ^ (-E + 2 * C₃)) ^ 2) := by
-    rw [hlogUpperSimplified, hlogTarget]
-    have hBetaY51 : (R : ℝ)⁻¹ * y ^ ((51 : ℝ) / 100) ≤ 1 := hβpow
-    have hCfTerm : 2 * Cf * (R : ℝ)⁻¹ * Real.sqrt y ≤ 2 * |Cf| := by
-      calc
-        2 * Cf * (R : ℝ)⁻¹ * Real.sqrt y = 2 * Cf * ((R : ℝ)⁻¹ * Real.sqrt y) := by ring
-        _ ≤ 2 * |Cf| * ((R : ℝ)⁻¹ * Real.sqrt y) :=
-          mul_le_mul_of_nonneg_right
-            (mul_le_mul_of_nonneg_left (le_abs_self Cf) (by norm_num)) (by positivity)
-        _ ≤ 2 * |Cf| := by
-          calc
-            2 * |Cf| * ((R : ℝ)⁻¹ * Real.sqrt y) ≤ 2 * |Cf| * 1 :=
-              mul_le_mul_of_nonneg_left hβsqrt (by positivity)
-            _ = 2 * |Cf| := by ring
-    have hC₃Term : -2 * C₃ * (R : ℝ)⁻¹ * Real.log y ≤ 4 * |C₃| := by
-      calc
-        -2 * C₃ * (R : ℝ)⁻¹ * Real.log y =
-            2 * (-C₃) * ((R : ℝ)⁻¹ * Real.log y) := by ring
-        _ ≤ 2 * |C₃| * ((R : ℝ)⁻¹ * Real.log y) :=
-          mul_le_mul_of_nonneg_right
-            (mul_le_mul_of_nonneg_left (neg_le_abs C₃) (by norm_num)) (by positivity)
-        _ ≤ 4 * |C₃| := by
-          calc
-            2 * |C₃| * ((R : ℝ)⁻¹ * Real.log y) ≤ 2 * |C₃| * 2 :=
-              mul_le_mul_of_nonneg_left hβlog (by positivity)
-            _ = 4 * |C₃| := by ring
-    have hlog2_nonneg : 0 ≤ Real.log 2 := Real.log_nonneg (by norm_num)
-    have hlog2le : Real.log 2 ≤ 2 := Real.log_le_self (by norm_num)
-    have hlog2part' : (1 + (R : ℝ)⁻¹) * Real.log 2 ≤ 4 := by
-      have hcoef : 1 + (R : ℝ)⁻¹ ≤ 2 := by linarith [hβ1]
-      calc
-        _ ≤ 2 * Real.log 2 := mul_le_mul_of_nonneg_right hcoef hlog2_nonneg
-        _ ≤ 4 := by nlinarith [hlog2le]
-    have hLterm : -2 * Real.log y ≤ 0 := by nlinarith [hlognonneg]
-    nlinarith [hBetaY51, hCfTerm, hC₃Term, hlog2part', hLterm,
-      hβR, hβlog, hlognonneg]
-  have hupper_le_target : Upper ≤ (K * X * y ^ (-E + 2 * C₃)) ^ 2 :=
-    (Real.log_le_log_iff (by positivity) (by positivity)).mp hlogUpper_le_target
-  have hrad_le_target :
-      2 * t * s ^ α * W ^ β ≤ (K * X * y ^ (-E + 2 * C₃)) ^ 2 :=
-    hRad.trans hupper_le_target
-  have htarget_nonneg : 0 ≤ K * X * y ^ (-E + 2 * C₃) := by positivity
-  rw [Real.sqrt_le_iff]
-  exact ⟨htarget_nonneg, hrad_le_target⟩
-
-private theorem chunk_fiber_card_le {B : ℕ} (hB : 0 < B) (lo : ℤ) (D : Finset ℤ)
-    (j : ℤ) :
+private lemma chunk_fiber_card_le {B : ℕ} (hB : 0 < B) (lo : ℤ) (D : Finset ℤ) (j : ℤ) :
     (D.filter (fun n => chunkIndex lo B n = j)).card ≤ B := by
-  classical
-  let I := D.filter (fun n => chunkIndex lo B n = j)
-  let rem (n : ℤ) : ℕ := ((n - lo) % (B : ℤ)).toNat
   have hBz : (0 : ℤ) < B := by exact_mod_cast hB
-  have hmod_nonneg (n : ℤ) : 0 ≤ (n - lo) % (B : ℤ) :=
-    Int.emod_nonneg _ (ne_of_gt hBz)
-  have hmod_lt (n : ℤ) : (n - lo) % (B : ℤ) < B := by
-    have h := Int.emod_lt_abs (n - lo) (ne_of_gt hBz)
-    simpa [abs_of_pos hBz] using h
-  have hmaps : ∀ n ∈ I, rem n ∈ Finset.range B := by
-    intro n hn
-    simp only [I, Finset.mem_filter] at hn
-    simp only [Finset.mem_range]
-    change ((n - lo) % (B : ℤ)).toNat < B
-    exact (Int.toNat_lt (hmod_nonneg n)).2 (hmod_lt n)
-  have hinj : Set.InjOn rem I := by
-    intro n hn m hm hnm
-    change n ∈ I at hn
-    change m ∈ I at hm
-    simp only [I, Finset.mem_filter] at hn hm
-    have hremn := hmod_nonneg n
-    have hremm := hmod_nonneg m
-    have heq : (n - lo) % (B : ℤ) = (m - lo) % (B : ℤ) := by
-      have hc := congrArg (fun k : ℕ => (k : ℤ)) hnm
-      simpa [rem, Int.toNat_of_nonneg hremn, Int.toNat_of_nonneg hremm] using hc
-    have hnq : chunkIndex lo B n = j := hn.2
-    have hmq : chunkIndex lo B m = j := hm.2
-    have hdiv : (n - lo) / (B : ℤ) = (m - lo) / (B : ℤ) := by simpa [chunkIndex] using hnq.trans hmq.symm
-    have hdecompN : n - lo = (n - lo) % (B : ℤ) + (B : ℤ) * ((n - lo) / (B : ℤ)) :=
-      (Int.emod_add_mul_ediv (n - lo) (B : ℤ)).symm
-    have hdecompM : m - lo = (m - lo) % (B : ℤ) + (B : ℤ) * ((m - lo) / (B : ℤ)) :=
-      (Int.emod_add_mul_ediv (m - lo) (B : ℤ)).symm
-    have hsub : n - lo = m - lo := by rw [hdecompN, hdecompM, heq, hdiv]
-    omega
-  have hcard := Finset.card_le_card_of_injOn rem hmaps hinj
-  simpa [I] using hcard
+  refine (Finset.card_le_card_of_injOn (fun n => ((n - lo) % (B : ℤ)).toNat)
+    (fun n _ => Finset.mem_range.mpr ((Int.toNat_lt (Int.emod_nonneg _ hBz.ne')).2
+      (by simpa [abs_of_pos hBz] using Int.emod_lt_abs (n - lo) hBz.ne')))
+    (fun n hn m hm hnm => by
+      have h1 : (n - lo) % (B : ℤ) = (m - lo) % (B : ℤ) := by
+        simpa [Int.toNat_of_nonneg (Int.emod_nonneg _ hBz.ne')] using congrArg (fun k : ℕ => (k : ℤ)) hnm
+      have h2 : (n - lo) / (B : ℤ) = (m - lo) / (B : ℤ) := (Finset.mem_filter.mp hn).2.trans (Finset.mem_filter.mp hm).2.symm
+      have hsub : n - lo = m - lo := by
+        rw [← Int.emod_add_mul_ediv (n - lo) (B : ℤ), ← Int.emod_add_mul_ediv (m - lo) (B : ℤ), h1, h2]
+      omega)).trans_eq (by simp)
 
-private theorem chunkIndex_close {B : ℕ} (hB : 0 < B) (lo n m : ℤ) (M : ℤ)
-    (hBM : 2 * M < B) (hclose : |n - m| ≤ 2 * M) :
-    |chunkIndex lo B n - chunkIndex lo B m| ≤ 1 := by
-  have hBz : (0 : ℤ) < B := by exact_mod_cast hB
-  have hmodn0 : 0 ≤ (n - lo) % (B : ℤ) := Int.emod_nonneg _ (ne_of_gt hBz)
-  have hmodm0 : 0 ≤ (m - lo) % (B : ℤ) := Int.emod_nonneg _ (ne_of_gt hBz)
-  have hmodnlt : (n - lo) % (B : ℤ) < B := by
-    simpa [abs_of_pos hBz] using Int.emod_lt_abs (n - lo) (ne_of_gt hBz)
-  have hmodmlt : (m - lo) % (B : ℤ) < B := by
-    simpa [abs_of_pos hBz] using Int.emod_lt_abs (m - lo) (ne_of_gt hBz)
-  have hdecompN : n - lo = (n - lo) % (B : ℤ) + (B : ℤ) * ((n - lo) / (B : ℤ)) :=
-    (Int.emod_add_mul_ediv (n - lo) (B : ℤ)).symm
-  have hdecompM : m - lo = (m - lo) % (B : ℤ) + (B : ℤ) * ((m - lo) / (B : ℤ)) :=
-    (Int.emod_add_mul_ediv (m - lo) (B : ℤ)).symm
-  by_contra hnot
-  have hnotQ : ¬ |(n - lo) / (B : ℤ) - (m - lo) / (B : ℤ)| ≤ 1 := by
-    simpa [chunkIndex] using hnot
-  have hdiff :
-      (n - lo) / (B : ℤ) + 2 ≤ (m - lo) / (B : ℤ) ∨
-        (m - lo) / (B : ℤ) + 2 ≤ (n - lo) / (B : ℤ) := by
-    have hbigQ : 1 < |(n - lo) / (B : ℤ) - (m - lo) / (B : ℤ)| :=
-      lt_of_not_ge hnotQ
-    by_cases hq : (n - lo) / (B : ℤ) ≤ (m - lo) / (B : ℤ)
-    · left
-      have hgap : 1 < (m - lo) / (B : ℤ) - (n - lo) / (B : ℤ) := by
-        simpa [abs_of_nonpos (sub_nonpos.mpr hq)] using hbigQ
-      omega
-    · right
-      have hq' : (m - lo) / (B : ℤ) ≤ (n - lo) / (B : ℤ) := by omega
-      have hgap : 1 < (n - lo) / (B : ℤ) - (m - lo) / (B : ℤ) := by
-        simpa [abs_of_nonneg (sub_nonneg.mpr hq')] using hbigQ
-      omega
-  rcases hdiff with hdiff | hdiff
-  · have hmul := mul_le_mul_of_nonneg_left hdiff (le_of_lt hBz)
-    have hmn : B + 1 ≤ m - n := by
-      nlinarith [hdecompN, hdecompM, hmul, hmodn0, hmodm0, hmodnlt, hmodmlt]
-    have hclose' := (abs_le.mp hclose).1
-    nlinarith [hBM]
-  · have hmul := mul_le_mul_of_nonneg_left hdiff (le_of_lt hBz)
-    have hnm : B + 1 ≤ n - m := by
-      nlinarith [hdecompN, hdecompM, hmul, hmodn0, hmodm0, hmodnlt, hmodmlt]
-    have hclose' := (abs_le.mp hclose).2
-    nlinarith [hBM]
-
-private theorem neighbors_time_span {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) (a z : A.State) (hz : z ∈ A.neighbors a.1) :
-    |z.1 - a.1| ≤ (A.stepBound : ℤ) := by
-  have hz' : z ∈ Finset.Icc (a.1 - A.stepBound) (a.1 + A.stepBound) ×ˢ Finset.univ := by
-    simpa [Model.neighbors] using hz
-  have htime : z.1 ∈ Finset.Icc (a.1 - A.stepBound) (a.1 + A.stepBound) :=
-    (Finset.mem_product.mp hz').1
-  simp only [Finset.mem_Icc] at htime
-  exact abs_le.mpr ⟨by omega, by omega⟩
-
-private theorem twoNeighbors_time_span {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) (a z : A.State) (hz : z ∈ twoNeighbors A a) :
-    |z.1 - a.1| ≤ 2 * (A.stepBound : ℤ) := by
-  classical
-  rcases Finset.mem_biUnion.mp hz with ⟨w, hwa, hwz⟩
-  have h1 := neighbors_time_span A a w hwa
-  have h2 := neighbors_time_span A w z hwz
-  calc
-    |z.1 - a.1| ≤ |z.1 - w.1| + |w.1 - a.1| := abs_sub_le _ _ _
-    _ ≤ 2 * (A.stepBound : ℤ) := by omega
-
-private theorem twoReach_time_span {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) (base : Finset A.State) :
-    ∀ (R : ℕ) (z : A.State), z ∈ twoReach A base R →
-      ∃ a ∈ base, |z.1 - a.1| ≤ 2 * (R : ℤ) * (A.stepBound : ℤ) := by
-  intro R
-  induction R with
-  | zero =>
-      intro z hz
-      simp only [twoReach] at hz
-      exact ⟨z, hz, by simp⟩
-  | succ R ih =>
-      intro z hz
-      simp only [twoReach, Finset.mem_union, Finset.mem_biUnion] at hz
-      rcases hz with hz | ⟨w, hw, hwz⟩
-      · obtain ⟨a, ha, hspan⟩ := ih z hz
-        refine ⟨a, ha, ?_⟩
-        have hstep : 0 ≤ (A.stepBound : ℤ) := Nat.cast_nonneg _
-        have hR : (R : ℤ) ≤ (R + 1 : ℤ) := by omega
-        have hmono : 2 * (R : ℤ) * (A.stepBound : ℤ) ≤
-            2 * (R + 1 : ℤ) * (A.stepBound : ℤ) := by
-          exact mul_le_mul_of_nonneg_right
-            (mul_le_mul_of_nonneg_left hR (by norm_num)) hstep
-        exact hspan.trans hmono
+private lemma model_chunk_target_overlap {F : FixedData} {P : PrimeGroups} {J m : ℕ}
+    (A : Model F P J m) (D : Finset ℤ) (lo : ℤ) {B : ℕ} (hB : 0 < B) (R : ℕ)
+    (hBM : 2 * ((2 * (R : ℤ) + 1) * (A.stepBound : ℤ)) < B) (z : A.State) :
+    ((D.image (chunkIndex lo B)).filter (fun j => z ∈ neighborUnion A (twoReach A
+      (blockStates A (D.filter (fun n => chunkIndex lo B n = j))) R))).card ≤ 2 := by
+  have hnbr (a w : A.State) (hw : w ∈ A.neighbors a.1) : |w.1 - a.1| ≤ (A.stepBound : ℤ) := by
+    simp [Model.neighbors] at hw; exact abs_le.mpr ⟨by omega, by omega⟩
+  have hreach (base : Finset A.State) : ∀ k w, w ∈ twoReach A base k → ∃ a ∈ base, |w.1 - a.1| ≤ 2 * (k : ℤ) * (A.stepBound : ℤ) := by
+    intro k; induction k with
+    | zero => intro w hw; exact ⟨w, hw, by simp⟩
+    | succ k ih =>
+      intro w hw; simp only [twoReach, Finset.mem_union, Finset.mem_biUnion] at hw
+      rcases hw with hw | ⟨u, hu, huw⟩
       · obtain ⟨a, ha, hspan⟩ := ih w hw
-        have hstep := twoNeighbors_time_span A w z hwz
+        exact ⟨a, ha, hspan.trans (mul_le_mul_of_nonneg_right (by omega) (Nat.cast_nonneg _))⟩
+      · obtain ⟨a, ha, hspan⟩ := ih u hu
+        rcases Finset.mem_biUnion.mp huw with ⟨v, huv, hvw⟩
+        have h1 := hnbr u v huv; have h2 := hnbr v w hvw
         refine ⟨a, ha, ?_⟩
-        calc
-          |z.1 - a.1| ≤ |z.1 - w.1| + |w.1 - a.1| := abs_sub_le _ _ _
-          _ ≤ 2 * (A.stepBound : ℤ) + 2 * (R : ℤ) * (A.stepBound : ℤ) :=
-            add_le_add hstep hspan
-          _ = 2 * ((R + 1 : ℕ) : ℤ) * (A.stepBound : ℤ) := by
-            simp only [Nat.cast_add, Nat.cast_one]
-            ring
-
-private theorem neighborUnion_time_span {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) (base : Finset A.State) (R : ℕ)
-    (z : A.State) (hz : z ∈ neighborUnion A (twoReach A base R)) :
-    ∃ a ∈ base,
-      |z.1 - a.1| ≤ (2 * (R : ℤ) + 1) * (A.stepBound : ℤ) := by
-  classical
-  rcases Finset.mem_biUnion.mp hz with ⟨w, hw, hwz⟩
-  obtain ⟨a, ha, hspan⟩ := twoReach_time_span A base R w hw
-  have hstep := neighbors_time_span A w z hwz
-  refine ⟨a, ha, ?_⟩
-  calc
-    |z.1 - a.1| ≤ |z.1 - w.1| + |w.1 - a.1| := abs_sub_le _ _ _
-    _ ≤ (A.stepBound : ℤ) + 2 * (R : ℤ) * (A.stepBound : ℤ) := add_le_add hstep hspan
-    _ = (2 * (R : ℤ) + 1) * (A.stepBound : ℤ) := by ring
-
-private theorem block_target_time_span {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) (I : Finset ℤ) (R : ℕ)
-    (z : A.State)
-    (hz : z ∈ neighborUnion A (twoReach A (blockStates A I) R)) :
-    ∃ n ∈ I, |z.1 - n| ≤ (2 * (R : ℤ) + 1) * (A.stepBound : ℤ) := by
-  obtain ⟨a, ha, hspan⟩ := neighborUnion_time_span A (blockStates A I) R z hz
-  have ha' : a.1 ∈ I := by simpa [blockStates] using ha
-  exact ⟨a.1, ha', hspan⟩
-
-private theorem chunk_target_overlap {α : Type*} (D : Finset ℤ) (lo : ℤ)
-    {B : ℕ} (hB : 0 < B) (M : ℤ) (hBM : 2 * M < B)
-    (time : α → ℤ) (Tgt : ℤ → Finset α)
-    (hspan : ∀ j ∈ D.image (chunkIndex lo B), ∀ z,
-      z ∈ Tgt j → ∃ n ∈ D, chunkIndex lo B n = j ∧ |time z - n| ≤ M)
-    (z : α) :
-    ((D.image (chunkIndex lo B)).filter (fun j => z ∈ Tgt j)).card ≤ 2 := by
-  classical
-  let U := (D.image (chunkIndex lo B)).filter (fun j => z ∈ Tgt j)
+        have := abs_sub_le w.1 v.1 u.1; have := abs_sub_le w.1 u.1 a.1
+        push_cast; linarith
+  have hspan (j : ℤ) (hz : z ∈ neighborUnion A (twoReach A (blockStates A (D.filter (fun n => chunkIndex lo B n = j))) R)) :
+      ∃ n ∈ D, chunkIndex lo B n = j ∧ |z.1 - n| ≤ (2 * (R : ℤ) + 1) * (A.stepBound : ℤ) := by
+    rcases Finset.mem_biUnion.mp hz with ⟨w, hw, hwz⟩
+    obtain ⟨a, ha, hs⟩ := hreach _ R w hw
+    have ha' : a.1 ∈ D ∧ chunkIndex lo B a.1 = j := by simpa [blockStates] using ha
+    have := hnbr w z hwz; have := abs_sub_le z.1 w.1 a.1
+    exact ⟨a.1, ha'.1, ha'.2, by linarith⟩
+  let U := (D.image (chunkIndex lo B)).filter (fun j => z ∈ neighborUnion A (twoReach A
+    (blockStates A (D.filter (fun n => chunkIndex lo B n = j))) R))
+  have hBz : (0 : ℤ) < B := by exact_mod_cast hB
   have hpair (j k : ℤ) (hj : j ∈ U) (hk : k ∈ U) : |j - k| ≤ 1 := by
-    have hj' := Finset.mem_filter.mp hj
-    have hk' := Finset.mem_filter.mp hk
-    obtain ⟨n, hn, hqN, hN⟩ := hspan j hj'.1 z hj'.2
-    obtain ⟨m, hm, hqM, hM⟩ := hspan k hk'.1 z hk'.2
-    have hclose : |n - m| ≤ 2 * M := by
-      calc
-        |n - m| ≤ |n - time z| + |time z - m| := abs_sub_le _ _ _
-        _ = |time z - n| + |time z - m| := by
-          congr 1
-          rw [show n - time z = -(time z - n) by ring, abs_neg]
-        _ ≤ M + M := add_le_add hN hM
-        _ = 2 * M := by ring
-    have hqclose := chunkIndex_close hB lo n m M hBM hclose
-    rw [hqN, hqM] at hqclose
-    exact hqclose
+    obtain ⟨n, _, rfl, hN⟩ := hspan j (Finset.mem_filter.mp hj).2
+    obtain ⟨m, _, rfl, hM⟩ := hspan k (Finset.mem_filter.mp hk).2
+    have hclose : |n - m| ≤ 2 * ((2 * (R : ℤ) + 1) * (A.stepBound : ℤ)) := by
+      have := abs_sub_le n z.1 m; rw [abs_sub_comm n z.1] at this; linarith
+    have hdn := Int.emod_add_mul_ediv (n - lo) (B : ℤ)
+    have hdm := Int.emod_add_mul_ediv (m - lo) (B : ℤ)
+    have hrn0 := Int.emod_nonneg (n - lo) hBz.ne'; have hrm0 := Int.emod_nonneg (m - lo) hBz.ne'
+    have hrn1 : (n - lo) % (B : ℤ) < B := by simpa [abs_of_pos hBz] using Int.emod_lt_abs (n - lo) hBz.ne'
+    have hrm1 : (m - lo) % (B : ℤ) < B := by simpa [abs_of_pos hBz] using Int.emod_lt_abs (m - lo) hBz.ne'
+    have hcl := abs_le.mp hclose
+    by_contra hnot; dsimp [chunkIndex] at hnot
+    have hgap : (n - lo) / (B : ℤ) + 2 ≤ (m - lo) / (B : ℤ) ∨ (m - lo) / (B : ℤ) + 2 ≤ (n - lo) / (B : ℤ) := by
+      rw [abs_le] at hnot; omega
+    rcases hgap with h | h <;> nlinarith [mul_le_mul_of_nonneg_left h hBz.le]
   by_cases hne : U.Nonempty
   · let j₀ := U.min' hne
-    have hj₀ : j₀ ∈ U := Finset.min'_mem U hne
-    have hlo (j : ℤ) (hj : j ∈ U) : j₀ ≤ j := Finset.min'_le U j hj
-    have hhi (j : ℤ) (hj : j ∈ U) : j ≤ j₀ + 1 := by
-      have h := hpair j j₀ hj hj₀
-      have hh := abs_le.mp h
-      omega
-    have hsub : U ⊆ Finset.Icc j₀ (j₀ + 1) := by
-      intro j hj
-      simp only [Finset.mem_Icc]
-      exact ⟨hlo j hj, hhi j hj⟩
-    have hcard : (Finset.Icc j₀ (j₀ + 1)).card = 2 := by
-      simp only [Int.card_Icc]
-      rw [show j₀ + 1 + 1 - j₀ = (2 : ℤ) by ring]
-      rfl
-    calc
-      U.card ≤ (Finset.Icc j₀ (j₀ + 1)).card := Finset.card_le_card hsub
-      _ = 2 := hcard
-  · have hU : U = ∅ := Finset.not_nonempty_iff_eq_empty.mp hne
-    simp [U, hU]
+    have hsub : U ⊆ Finset.Icc j₀ (j₀ + 1) := fun j hj => Finset.mem_Icc.mpr
+      ⟨Finset.min'_le U j hj, by have := abs_le.mp (hpair j j₀ hj (Finset.min'_mem U hne)); omega⟩
+    exact (Finset.card_le_card hsub).trans_eq (by simp [Int.card_Icc]; omega)
+  · change U.card ≤ 2; rw [Finset.not_nonempty_iff_eq_empty.mp hne]; simp
 
-private theorem model_chunk_target_overlap {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) (D : Finset ℤ) (lo : ℤ)
-    {B : ℕ} (hB : 0 < B) (R : ℕ)
-    (hBM : 2 * ((2 * (R : ℤ) + 1) * (A.stepBound : ℤ)) < B) :
-    ∀ z : A.State,
-      ((D.image (chunkIndex lo B)).filter (fun j => z ∈
-        (fun j => neighborUnion A (twoReach A
-          (blockStates A (D.filter (fun n => chunkIndex lo B n = j))) R)) j)).card ≤ 2 := by
-  intro z
-  let Tgt : ℤ → Finset A.State := fun j => neighborUnion A (twoReach A
-    (blockStates A (D.filter (fun n => chunkIndex lo B n = j))) R)
-  change (((D.image (chunkIndex lo B)).filter (fun j => z ∈ Tgt j)).card ≤ 2)
-  simpa [Tgt] using (chunk_target_overlap (D := D) (lo := lo) (B := B) hB
-    ((2 * (R : ℤ) + 1) * (A.stepBound : ℤ)) hBM
-    (fun z : A.State => z.1) Tgt
-    (by
-      intro j hj z' hz
-      obtain ⟨n, hn, hdist⟩ := block_target_time_span A
-        (D.filter (fun n => chunkIndex lo B n = j)) R z' hz
-      rcases Finset.mem_filter.mp hn with ⟨hnD, hq⟩
-      exact ⟨n, hnD, hq, hdist⟩) z)
+private lemma blockLength_exp_bound {F : FixedData} {P : PrimeGroups} {J m : ℕ}
+    (A : Model F P J m) {x C₂ : ℝ} (hP : P.Admissible F x) (hy : 1 ≤ L x) (hC₂ : 0 < C₂)
+    (hkBound : |(A.k : ℝ)| ≤ (L x) ^ C₂) (hlarge : 64 + 100 * C₂ + 600 * (J : ℝ) * F.C₀ ≤ (L x) ^ ((3 : ℝ) / 100)) :
+    ((2 * ((2 * Nat.ceil ((L x) ^ ((52 : ℝ) / 100)) + 1) * A.stepBound) + 1 : ℕ) : ℝ) ≤
+      Real.exp ((L x) ^ ((51 : ℝ) / 100)) := by
+  let y := L x; let R := Nat.ceil (y ^ ((52 : ℝ) / 100))
+  let B := 2 * ((2 * R + 1) * A.stepBound) + 1
+  let H := C₂ * Real.log y + (J : ℝ) * (2 * F.C₀ * Real.log y) * (Real.log 2 + y ^ F.d)
+  have hypos : 0 < y := by linarith only [hy]
+  have hlog0 : 0 ≤ Real.log y := Real.log_nonneg hy
+  have hlog2 : 0 ≤ Real.log 2 ∧ Real.log 2 ≤ 2 := ⟨Real.log_nonneg (by norm_num), Real.log_le_self (by norm_num)⟩
+  have hsup : ((P.allPrimes.sup id : ℕ) : ℝ) ≤ 2 * Real.exp (y ^ F.d) := by
+    have hpu (p : ℕ) (hp : p ∈ P.allPrimes) : (p : ℝ) ≤ Real.exp (y ^ F.d) := by
+      rcases Finset.mem_biUnion.mp hp with ⟨g, _, hpg⟩
+      have hpr := hP.2.2.2.2.2 g p hpg
+      cases hb : P.big g <;> simp [hb] at hpr
+      · exact hpr.2.trans (Real.exp_le_exp.mpr (Real.rpow_le_rpow_of_exponent_le hy (F.bc.trans F.cd).le))
+      · exact hpr.2
+    have hs : P.allPrimes.sup id ≤ Nat.ceil (Real.exp (y ^ F.d)) :=
+      Finset.sup_le_iff.mpr fun p hp => by exact_mod_cast (hpu p hp).trans (Nat.le_ceil _)
+    have h1 : ((P.allPrimes.sup id : ℕ) : ℝ) ≤ Nat.ceil (Real.exp (y ^ F.d)) := by exact_mod_cast hs
+    have h2 : (Nat.ceil (Real.exp (y ^ F.d)) : ℝ) < Real.exp (y ^ F.d) + 1 := Nat.ceil_lt_add_one (by positivity)
+    have h3 : 1 ≤ Real.exp (y ^ F.d) := Real.one_le_exp (by positivity)
+    linarith only [h1, h2, h3]
+  have hcnt : (P.count : ℝ) ≤ 2 * F.C₀ * Real.log y := by
+    have hc : P.smallGroups.card + P.bigGroups.card = P.count := by
+      simpa [PrimeGroups.smallGroups, PrimeGroups.bigGroups] using
+        Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset P.Group)) (p := fun g => P.big g = false)
+    have hR : (P.smallGroups.card : ℝ) + P.bigGroups.card = P.count := by exact_mod_cast hc
+    linarith only [hR, show (P.smallGroups.card : ℝ) ≤ F.C₀ * Real.log y from hP.2.1,
+      show (P.bigGroups.card : ℝ) ≤ F.C₀ * Real.log y from hP.2.2.2.1]
+  have hstep : (A.stepBound : ℝ) ≤ Real.exp H := by
+    have hnat : (A.k.natAbs : ℝ) = |(A.k : ℝ)| := by rw [← Int.cast_natCast, Int.natCast_natAbs, Int.cast_abs]
+    have hQpos : 0 < 2 * Real.exp (y ^ F.d) := by positivity
+    have hpow : (2 * Real.exp (y ^ F.d)) ^ (J * P.count) = Real.exp (((J * P.count : ℕ) : ℝ) * (Real.log 2 + y ^ F.d)) := by
+      rw [← Real.rpow_natCast, Real.rpow_def_of_pos hQpos, Real.log_mul (by norm_num) (Real.exp_ne_zero _), Real.log_exp]; congr 1; ring
+    have hexp : (((J * P.count : ℕ) : ℝ) * (Real.log 2 + y ^ F.d)) ≤ (J : ℝ) * (2 * F.C₀ * Real.log y) * (Real.log 2 + y ^ F.d) := by
+      push_cast; exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hcnt (by positivity)) (by positivity)
+    have h1 : (A.stepBound : ℝ) ≤ y ^ C₂ * (2 * Real.exp (y ^ F.d)) ^ (J * P.count) := by
+      simp only [Model.stepBound, Nat.cast_mul, Nat.cast_pow, hnat]
+      exact mul_le_mul hkBound (pow_le_pow_left₀ (by positivity) hsup _) (by positivity) (by positivity)
+    rw [show y ^ C₂ = Real.exp (C₂ * Real.log y) by rw [Real.rpow_def_of_pos hypos, mul_comm], hpow] at h1
+    exact h1.trans ((mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hexp) (Real.exp_pos _).le).trans_eq (Real.exp_add _ _).symm)
+  have hy52 : 1 ≤ y ^ ((52 : ℝ) / 100) := by simpa using Real.rpow_le_rpow_of_exponent_le hy (by norm_num : (0 : ℝ) ≤ 52 / 100)
+  have hy48 : 1 ≤ y ^ ((48 : ℝ) / 100) := by simpa using Real.rpow_le_rpow_of_exponent_le hy (by norm_num : (0 : ℝ) ≤ 48 / 100)
+  have hlog01 : Real.log y ≤ 100 * y ^ ((1 : ℝ) / 100) := by
+    have := Real.log_le_rpow_div hypos.le (by norm_num : (0 : ℝ) < 1 / 100); linarith only [this]
+  have hlogy48 : Real.log y ≤ 100 * y ^ ((48 : ℝ) / 100) :=
+    hlog01.trans (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le hy (by norm_num)) (by norm_num))
+  have hlogD : Real.log y * y ^ F.d ≤ 100 * y ^ ((48 : ℝ) / 100) := by
+    have h1 := mul_le_mul hlog01 (Real.rpow_le_rpow_of_exponent_le hy F.d_lt.le) (by positivity) (by positivity)
+    exact h1.trans_eq (by rw [mul_assoc, ← Real.rpow_add hypos]; norm_num)
+  have hHle : H ≤ (100 * C₂ + 600 * (J : ℝ) * F.C₀) * y ^ ((48 : ℝ) / 100) := by
+    have hlp : Real.log y * (Real.log 2 + y ^ F.d) ≤ 300 * y ^ ((48 : ℝ) / 100) := by
+      have := mul_le_mul_of_nonneg_left hlog2.2 hlog0; nlinarith only [this, hlogy48, hlogD]
+    have h1 := mul_le_mul_of_nonneg_left hlogy48 hC₂.le
+    have h2 := mul_le_mul_of_nonneg_left hlp (show 0 ≤ (J : ℝ) * (2 * F.C₀) by positivity [F.C₀_pos])
+    dsimp [H]; nlinarith only [h1, h2]
+  have hRlen : 2 * (R : ℝ) + 1 ≤ 5 * y ^ ((52 : ℝ) / 100) := by
+    have : (R : ℝ) < y ^ ((52 : ℝ) / 100) + 1 := Nat.ceil_lt_add_one (by positivity)
+    linarith only [this, hy52]
+  have hBle : (B : ℝ) ≤ 2 * (10 * y ^ ((52 : ℝ) / 100) * Real.exp H) := by
+    have hH0 : 0 ≤ H := by dsimp [H]; positivity [hC₂, F.C₀_pos, hlog0, hlog2.1]
+    have h1 : 1 ≤ 10 * y ^ ((52 : ℝ) / 100) * Real.exp H := by nlinarith only [hy52, Real.one_le_exp hH0]
+    have h2 := mul_le_mul hRlen hstep (by positivity) (by positivity)
+    dsimp [B]; push_cast; linarith only [h1, h2]
+  have hlogB : Real.log (B : ℝ) ≤ y ^ ((51 : ℝ) / 100) := by
+    have h1 : Real.log (B : ℝ) ≤ Real.log 2 + Real.log 10 + ((52 : ℝ) / 100) * Real.log y + H := by
+      refine (Real.log_le_log (by positivity) hBle).trans_eq ?_
+      rw [Real.log_mul (by norm_num) (by positivity), Real.log_mul (by positivity) (Real.exp_ne_zero _),
+        Real.log_mul (by norm_num) (by positivity), Real.log_rpow hypos, Real.log_exp]; ring
+    have h2 : Real.log (B : ℝ) ≤ (64 + 100 * C₂ + 600 * (J : ℝ) * F.C₀) * y ^ ((48 : ℝ) / 100) := by
+      have h10 : Real.log 10 ≤ 10 := Real.log_le_self (by norm_num)
+      nlinarith only [h1, hlog2.2, h10, hlogy48, hHle, hy48]
+    exact h2.trans ((mul_le_mul_of_nonneg_right hlarge (by positivity)).trans_eq (by rw [← Real.rpow_add hypos]; norm_num))
+  exact (Real.log_le_log_iff (by positivity) (Real.exp_pos _)).mp (by simpa [B, R, y] using hlogB)
 
-private theorem rootMatrix_mul_coordinate {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) (I : Finset ℤ) (S : Finset A.State)
-    (f : ℤ → ℂ) (s : {z // z ∈ S}) :
-    ((rootMatrix A S I).toEuclideanLin
-      (WithLp.toLp 2 (fun n : {n // n ∈ I} => f n.1))).ofLp s =
-      if s.1.1 ∈ I then
-        (Real.sqrt (A.stateMass s.1) : ℂ) * f s.1.1 else 0 := by
-  classical
-  simp [Matrix.toEuclideanLin, Matrix.toLpLin_apply, Matrix.mulVec,
-    dotProduct, rootMatrix, WithLp.ofLp_toLp]
-  by_cases htime : s.1.1 ∈ I
-  · rw [ite_eq_left htime]
-    change (∑ i ∈ I.attach,
-        if s.1.1 = i.1 then (Real.sqrt (A.stateMass s.1) : ℂ) * f i.1 else 0) =
-      (Real.sqrt (A.stateMass s.1) : ℂ) * f s.1.1
-    let i₀ : {n // n ∈ I} := ⟨s.1.1, htime⟩
-    calc
-      _ = (Real.sqrt (A.stateMass s.1) : ℂ) * f i₀.1 := by
-        calc
-          _ = if s.1.1 = i₀.1 then
-                (Real.sqrt (A.stateMass s.1) : ℂ) * f i₀.1 else 0 :=
-                  Finset.sum_eq_single (s := I.attach) i₀
-                    (by
-                      intro i hi hne
-                      have hneq : s.1.1 ≠ i.1 := by
-                        intro heq
-                        apply hne
-                        exact Subtype.ext heq.symm
-                      change (if s.1.1 = i.1 then
-                        (Real.sqrt (A.stateMass s.1) : ℂ) * f i.1 else 0) = 0
-                      split_ifs with heq
-                      · exact (hneq heq).elim
-                      · rfl)
-                    (by
-                      intro hnot
-                      exact False.elim (hnot (Finset.mem_attach I i₀)))
-          _ = (Real.sqrt (A.stateMass s.1) : ℂ) * f i₀.1 := by simp [i₀]
-      _ = _ := by simp [i₀]
-  · rw [ite_eq_right htime]
-    have hzero (i : {n // n ∈ I}) (hi : i ∈ I.attach) : s.1.1 ≠ i.1 := by
-      intro heq
-      exact htime (heq ▸ i.2)
-    change (∑ i ∈ I.attach,
-        if s.1.1 = i.1 then (Real.sqrt (A.stateMass s.1) : ℂ) * f i.1 else 0) = 0
-    apply Finset.sum_eq_zero
-    intro i hi
-    simp [hzero i hi]
-
-private theorem blockStates_filter_eq {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) (I : Finset ℤ) (S : Finset A.State)
-    (hbase : blockStates A I ⊆ S) :
-    S.filter (fun z => z.1 ∈ I) = blockStates A I := by
-  classical
-  ext z
-  constructor
-  · intro hz
-    rcases Finset.mem_filter.mp hz with ⟨_, htime⟩
-    change z ∈ I.product Finset.univ
-    exact Finset.mem_product.mpr ⟨htime, Finset.mem_univ _⟩
-  · intro hz
-    have hz' : z ∈ I.product Finset.univ := by simpa [blockStates] using hz
-    have htime := (Finset.mem_product.mp hz').1
-    apply Finset.mem_filter.mpr
-    exact ⟨hbase (by simpa [blockStates] using hz), htime⟩
-
-private theorem rootMatrix_mul_norm_sq {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) {x : ℝ} (hP : P.Admissible F x)
-    (I : Finset ℤ) (S : Finset A.State) (hbase : blockStates A I ⊆ S)
-    (f : ℤ → ℂ) :
-    ‖(rootMatrix A S I).toEuclideanLin
-        (WithLp.toLp 2 (fun n : {n // n ∈ I} => f n.1))‖ ^ 2 =
-      ∑ n ∈ I, ∑ a : A.Labels,
-        A.stateMass (n, a) * ‖f n‖ ^ 2 := by
-  classical
-  let c : EuclideanSpace ℂ {n // n ∈ I} :=
-    WithLp.toLp 2 (fun n : {n // n ∈ I} => f n.1)
-  let U := rootMatrix A S I
-  have hnorm : ‖U.toEuclideanLin c‖ ^ 2 =
-      ∑ z : {z // z ∈ S}, ‖(U.toEuclideanLin c).ofLp z‖ ^ 2 :=
-    EuclideanSpace.norm_sq_eq (U.toEuclideanLin c)
-  have hcoord (z : {z // z ∈ S}) :
-      (U.toEuclideanLin c).ofLp z =
-        if z.1.1 ∈ I then
-          (Real.sqrt (A.stateMass z.1) : ℂ) * f z.1.1 else 0 := by
-    exact rootMatrix_mul_coordinate A I S f z
-  let w (z : A.State) : ℝ :=
-    if z.1 ∈ I then A.stateMass z * ‖f z.1‖ ^ 2 else 0
-  have hsubsum :
-      (∑ z : {z // z ∈ S}, ‖(U.toEuclideanLin c).ofLp z‖ ^ 2) =
-        ∑ z ∈ S, w z := by
-    calc
-      _ = ∑ z : {z // z ∈ S}, w z.1 := by
-            apply Finset.sum_congr rfl
-            intro z hz
-            rw [hcoord]
-            by_cases htime : z.1.1 ∈ I
-            · simp only [ite_eq_left htime]
-              have hmass := stateMass_nonneg_of_admissible A hP z.1
-              calc
-                ‖(Real.sqrt (A.stateMass z.1) : ℂ) * f z.1.1‖ ^ 2 =
-                    ‖(Real.sqrt (A.stateMass z.1) : ℂ)‖ ^ 2 * ‖f z.1.1‖ ^ 2 := by
-                      rw [norm_mul]
-                      ring
-                _ = w z.1 := by
-                      simp [w, htime, Complex.norm_real, Real.sq_sqrt hmass]
-            · simp [w, htime]
-      _ = ∑ z ∈ S, w z :=
-        (Finset.sum_subtype S (by intro z; simp) w).symm
-  have hsum :
-      (∑ z : {z // z ∈ S}, ‖(U.toEuclideanLin c).ofLp z‖ ^ 2) =
-        ∑ n ∈ I, ∑ a : A.Labels,
-          A.stateMass (n, a) * ‖f n‖ ^ 2 := by
-    have hfilter :
-        (∑ z ∈ S, w z) =
-          ∑ z ∈ S.filter (fun z => z.1 ∈ I), A.stateMass z * ‖f z.1‖ ^ 2 := by
-      simp only [w]
-      rw [Finset.sum_filter]
-    have hproduct :
-        (∑ z ∈ blockStates A I, A.stateMass z * ‖f z.1‖ ^ 2) =
-          ∑ n ∈ I, ∑ a : A.Labels,
-            A.stateMass (n, a) * ‖f n‖ ^ 2 :=
-      sum_blockStates A I (fun z : A.State => A.stateMass z * ‖f z.1‖ ^ 2)
-    calc
-      _ = ∑ z ∈ S, w z := hsubsum
-      _ = ∑ z ∈ S.filter (fun z => z.1 ∈ I),
-          A.stateMass z * ‖f z.1‖ ^ 2 := hfilter
-      _ = ∑ z ∈ blockStates A I, A.stateMass z * ‖f z.1‖ ^ 2 := by
-        rw [blockStates_filter_eq A I S hbase]
-      _ = _ := hproduct
-  calc
-    _ = ∑ z : {z // z ∈ S}, ‖(U.toEuclideanLin c).ofLp z‖ ^ 2 := hnorm
-    _ = _ := hsum
-
-private theorem targetVector_norm_sq_eq {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) {x : ℝ} (hP : P.Admissible F x)
-    (T t : Finset A.State) (g : A.State → ℂ) :
-    ‖WithLp.toLp 2 (fun z : {z // z ∈ T} =>
-        if z.1 ∈ t then (Real.sqrt (A.stateMass z.1) : ℂ) * g z.1 else 0)‖ ^ 2 =
-      ∑ z ∈ T.filter (fun z => z ∈ t), A.stateMass z * ‖g z‖ ^ 2 := by
-  classical
-  let v : EuclideanSpace ℂ {z // z ∈ T} := WithLp.toLp 2 (fun z : {z // z ∈ T} =>
-    if z.1 ∈ t then (Real.sqrt (A.stateMass z.1) : ℂ) * g z.1 else 0)
-  have hnorm : ‖v‖ ^ 2 = ∑ z : {z // z ∈ T}, ‖v.ofLp z‖ ^ 2 :=
-    EuclideanSpace.norm_sq_eq v
-  have hsum :
-      (∑ z : {z // z ∈ T}, ‖v.ofLp z‖ ^ 2) =
-        ∑ z ∈ T, if z ∈ t then A.stateMass z * ‖g z‖ ^ 2 else 0 := by
-    calc
-      _ = ∑ z : {z // z ∈ T},
-          if z.1 ∈ t then A.stateMass z.1 * ‖g z.1‖ ^ 2 else 0 := by
-            apply Finset.sum_congr rfl
-            intro z hz
-            simp only [v]
-            by_cases hzt : z.1 ∈ t
-            · simp only [ite_eq_left hzt]
-              have hmass := stateMass_nonneg_of_admissible A hP z.1
-              calc
-                ‖(Real.sqrt (A.stateMass z.1) : ℂ) * g z.1‖ ^ 2 =
-                    ‖(Real.sqrt (A.stateMass z.1) : ℂ)‖ ^ 2 * ‖g z.1‖ ^ 2 := by
-                      rw [norm_mul]
-                      ring
-                _ = A.stateMass z.1 * ‖g z.1‖ ^ 2 := by
-                      simp [Complex.norm_real, Real.sq_sqrt hmass]
-            · simp [hzt]
-      _ = ∑ z ∈ T, if z ∈ t then A.stateMass z * ‖g z‖ ^ 2 else 0 := by
-            exact (Finset.sum_subtype T (by intro z; simp)
-              (fun z => if z ∈ t then A.stateMass z * ‖g z‖ ^ 2 else 0)).symm
-  have hfilter :
-      (∑ z ∈ T, if z ∈ t then A.stateMass z * ‖g z‖ ^ 2 else 0) =
-        ∑ z ∈ T.filter (fun z => z ∈ t), A.stateMass z * ‖g z‖ ^ 2 := by
-    rw [Finset.sum_filter]
-  calc
-    ‖v‖ ^ 2 = ∑ z : {z // z ∈ T}, ‖v.ofLp z‖ ^ 2 := hnorm
-    _ = ∑ z ∈ T, if z ∈ t then A.stateMass z * ‖g z‖ ^ 2 else 0 := hsum
-    _ = ∑ z ∈ T.filter (fun z => z ∈ t), A.stateMass z * ‖g z‖ ^ 2 := hfilter
-
-private theorem sourceVector_norm_sq (I : Finset ℤ) (f : ℤ → ℂ) :
-    ‖WithLp.toLp 2 (fun n : {n // n ∈ I} => f n.1)‖ ^ 2 =
-      ∑ n ∈ I, ‖f n‖ ^ 2 := by
-  classical
-  let c : EuclideanSpace ℂ {n // n ∈ I} :=
-    WithLp.toLp 2 (fun n : {n // n ∈ I} => f n.1)
-  calc
-    ‖c‖ ^ 2 = ∑ n : {n // n ∈ I}, ‖c.ofLp n‖ ^ 2 := EuclideanSpace.norm_sq_eq c
-    _ = ∑ n ∈ I, ‖f n‖ ^ 2 := by
-      change (∑ n : {n // n ∈ I}, ‖f n.1‖ ^ 2) = ∑ n ∈ I, ‖f n‖ ^ 2
-      exact (Finset.sum_subtype I (p := fun n => n ∈ I)
-        (by intro n; simp) (fun n => ‖f n‖ ^ 2)).symm
-
-private theorem rootMoment_eq_matrix_quadratic {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) {x : ℝ} (hP : P.Admissible F x)
-    (I : Finset ℤ) (S : Finset A.State) (hbase : blockStates A I ⊆ S)
-    (M : Matrix {z // z ∈ S} {z // z ∈ S} ℂ) (R : ℕ) (hR : 1 ≤ R)
-    (n : ℤ) (hn : n ∈ I)
-    (hM : ∀ a b : A.Labels,
-      M ⟨(n, a), hbase (by simp [blockStates, hn])⟩
-          ⟨(n, b), hbase (by simp [blockStates, hn])⟩ =
-        kernelPower (kernelComp (A.physicalKernel false) A.adjointKernel) R
-          (n, a) (n, b)) :
-    A.rootMoment R n =
-      ((Matrix.conjTranspose (rootMatrix A S I) * M * rootMatrix A S I)
-        ⟨n, hn⟩ ⟨n, hn⟩).re := by
-  have hsum :
-      ∑ a : A.Labels, ∑ b : A.Labels,
-          (Real.sqrt (A.stateMass (n, a)) : ℂ) *
-            M ⟨(n, a), hbase (by simp [blockStates, hn])⟩
-              ⟨(n, b), hbase (by simp [blockStates, hn])⟩ *
-            (Real.sqrt (A.stateMass (n, b)) : ℂ) =
-        ∑ a : A.Labels, ∑ b : A.Labels,
-          (A.stateMass (n, a) : ℂ) *
-            kernelPower (kernelComp (A.physicalKernel false) A.adjointKernel) R
-              (n, a) (n, b) := by
-    apply Finset.sum_congr rfl
-    intro a ha
-    apply Finset.sum_congr rfl
-    intro b hb
-    rw [hM]
-    exact root_weighted_power_eq A hP R hR n a b
-  rw [rootMatrix_quadratic_expansion A I S hbase M n hn]
-  unfold Model.rootMoment
-  exact (congrArg Complex.re hsum).symm
-
-private theorem block_root_trace {F : FixedData} {P : PrimeGroups} {J m : ℕ}
-    (A : Model F P J m) {x : ℝ} (hP : P.Admissible F x)
-    (I : Finset ℤ) (R : ℕ) (hR : 1 ≤ R) :
-    (Matrix.conjTranspose
-        (rootMatrix A (twoReach A (blockStates A I) R) I) *
-      ((finitePhysicalMatrix A (twoReach A (blockStates A I) R)
-          (neighborUnion A (twoReach A (blockStates A I) R)) *
-        Matrix.conjTranspose (finitePhysicalMatrix A (twoReach A (blockStates A I) R)
-          (neighborUnion A (twoReach A (blockStates A I) R)))) ^ R) *
-      rootMatrix A (twoReach A (blockStates A I) R) I).trace.re =
-        ∑ n ∈ I, A.rootMoment R n := by
-  classical
-  let B := blockStates A I
-  let S := twoReach A B R
-  let T := neighborUnion A S
-  let C := finitePhysicalMatrix A S T
-  let U := rootMatrix A S I
-  let M : Matrix {z // z ∈ S} {z // z ∈ S} ℂ := (C * Matrix.conjTranspose C) ^ R
-  let H : Matrix {n // n ∈ I} {n // n ∈ I} ℂ := Matrix.conjTranspose U * M * U
-  have hbase : B ⊆ S := by
-    exact twoReach_subset A B (Nat.zero_le R)
-  have hM (n : ℤ) (hn : n ∈ I) (a b : A.Labels) :
-      M ⟨(n, a), hbase (by simp [B, blockStates, hn])⟩
-          ⟨(n, b), hbase (by simp [B, blockStates, hn])⟩ =
-        kernelPower (kernelComp (A.physicalKernel false) A.adjointKernel) R
-          (n, a) (n, b) := by
-    dsimp [M, C, T, S, B]
-    exact (kernelPower_eq_matrix_entry A (blockStates A I) R
-      (by simp [blockStates, hn]) (by simp [blockStates, hn])).symm
-  have hdiag (n : ℤ) (hn : n ∈ I) : A.rootMoment R n = (H ⟨n, hn⟩ ⟨n, hn⟩).re := by
-    exact rootMoment_eq_matrix_quadratic A hP I S hbase M R hR n hn
-      (hM n hn)
-  have htrace : H.trace.re = ∑ n : {n // n ∈ I}, A.rootMoment R n := by
-    rw [Matrix.trace, Complex.re_sum]
-    apply Finset.sum_congr rfl
-    intro n hn
-    exact (hdiag n.1 n.2).symm
-  calc
-    H.trace.re = ∑ n : {n // n ∈ I}, A.rootMoment R n := htrace
-    _ = ∑ n ∈ I, A.rootMoment R n :=
-      (Finset.sum_subtype I (by intro n; simp) (fun n => A.rootMoment R n)).symm
-
-private theorem rootMoment_nonneg {F : FixedData} {P : PrimeGroups} {J m : ℕ}
-    (A : Model F P J m) {x : ℝ} (hP : P.Admissible F x)
-    (n : ℤ) (R : ℕ) (hR : 1 ≤ R) : 0 ≤ A.rootMoment R n := by
-  classical
-  let I : Finset ℤ := {n}
-  let B := blockStates A I
-  let S := twoReach A B R
-  let T := neighborUnion A S
-  let C := finitePhysicalMatrix A S T
-  let U := rootMatrix A S I
-  let G : Matrix {z // z ∈ S} {z // z ∈ S} ℂ := C * Matrix.conjTranspose C
-  let H : Matrix {n // n ∈ I} {n // n ∈ I} ℂ := Matrix.conjTranspose U * (G ^ R) * U
-  have hG : G.PosSemidef := by
-    dsimp [G]
-    exact Matrix.posSemidef_self_mul_conjTranspose C
-  have hH : H.PosSemidef := by
-    dsimp [H]
-    exact hG.pow R |>.conjTranspose_mul_mul_same U
-  have htrace : 0 ≤ H.trace.re := (Complex.nonneg_iff.mp hH.trace_nonneg).1
-  have hEq : H.trace.re = A.rootMoment R n := by
-    have h := block_root_trace A hP I R hR
-    simpa [I, B, S, T, C, U, G, H] using h
-  rw [← hEq]
-  exact htrace
-
-private theorem sum_three_factors_le {ι : Type*} (s : Finset ι)
-    (b u d : ι → ℝ) (R : ℕ) (hR : 2 ≤ R)
-    (hb : ∀ i, 0 ≤ b i) (hu : ∀ i, 0 ≤ u i) (hd : ∀ i, 0 ≤ d i) :
-    (∑ i ∈ s, b i * Real.sqrt (u i ^ (1 - (R : ℝ)⁻¹)) *
-        Real.sqrt (d i ^ (R : ℝ)⁻¹)) ≤
-      Real.sqrt ((∑ i ∈ s, b i ^ 2) *
-        (∑ i ∈ s, u i) ^ (1 - (R : ℝ)⁻¹) *
-        (∑ i ∈ s, d i) ^ (R : ℝ)⁻¹) := by
-  classical
-  let α : ℝ := 1 - (R : ℝ)⁻¹
-  let β : ℝ := (R : ℝ)⁻¹
+private lemma packet_scalar_cleanup (E C₃ Cf X y : ℝ) (R B : ℕ) (t s r : ℝ)
+    (hy : 1 ≤ y) (hX : 1 ≤ X) (hR : 2 ≤ R) (hRlow : y ^ ((52 : ℝ) / 100) ≤ (R : ℝ))
+    (hB : (B : ℝ) ≤ Real.exp (y ^ ((51 : ℝ) / 100))) (ht : t ≤ X * y ^ (2 * C₃))
+    (hs0 : 0 ≤ s) (hs : s ≤ X * y ^ (2 * C₃)) (hr0 : 0 ≤ r) (hr : r ≤ 2 * X * y ^ (-2 * (E + 1) * (R : ℝ))) :
+    Real.sqrt (2 * t * s ^ (1 - (R : ℝ)⁻¹) * ((B : ℝ) * Real.exp (2 * Cf * Real.sqrt y) * r) ^ (R : ℝ)⁻¹) ≤
+      Real.exp (10 + |Cf| + 2 * |C₃|) * X * y ^ (-E + 2 * C₃) := by
+  let α : ℝ := 1 - (R : ℝ)⁻¹; let β : ℝ := (R : ℝ)⁻¹
+  let U : ℝ := X * y ^ (2 * C₃)
+  let V : ℝ := Real.exp (y ^ ((51 : ℝ) / 100)) * Real.exp (2 * Cf * Real.sqrt y) * (2 * X * y ^ (-2 * (E + 1) * (R : ℝ)))
+  have hypos : 0 < y := by linarith only [hy]
+  have hXpos : 0 < X := by linarith only [hX]
   have hRpos : 0 < (R : ℝ) := by positivity
-  have hRgt : (1 : ℝ) < (R : ℝ) := by exact_mod_cast (by omega : 1 < R)
-  have hα : 0 < α := by
-    dsimp [α]
-    have hi : (R : ℝ)⁻¹ < 1 := (inv_lt_one₀ hRpos).2 hRgt
-    linarith
-  have hβ : 0 < β := by dsimp [β]; positivity
-  have hαβ : α + β = 1 := by dsimp [α, β]; ring
-  let q : ι → ℝ := fun i => Real.sqrt (u i ^ α) * Real.sqrt (d i ^ β)
-  have hq (i) : 0 ≤ q i := by dsimp [q]; positivity
-  have hq2 (i) : q i ^ 2 = u i ^ α * d i ^ β := by
-    dsimp [q]
-    rw [mul_pow, Real.sq_sqrt (Real.rpow_nonneg (hu i) _),
-      Real.sq_sqrt (Real.rpow_nonneg (hd i) _)]
-  have hHolderTriple : α⁻¹.HolderTriple β⁻¹ 1 := by
-    refine ⟨?_, inv_pos.mpr hα, inv_pos.mpr hβ⟩
-    simp [hαβ]
-  have hHolder := Real.Lr_rpow_le_Lp_mul_Lq_of_nonneg s
-      (f := fun i => u i ^ α) (g := fun i => d i ^ β)
-      (p := α⁻¹) (q := β⁻¹) (r := 1) hHolderTriple
-      (by intro i hi; exact Real.rpow_nonneg (hu i) _)
-      (by intro i hi; exact Real.rpow_nonneg (hd i) _)
-  have hsumU : (∑ i ∈ s, (u i ^ α) ^ α⁻¹) = ∑ i ∈ s, u i := by
-    apply Finset.sum_congr rfl
-    intro i hi
-    exact Real.rpow_rpow_inv (hu i) hα.ne'
-  have hsumD : (∑ i ∈ s, (d i ^ β) ^ β⁻¹) = ∑ i ∈ s, d i := by
-    apply Finset.sum_congr rfl
-    intro i hi
-    exact Real.rpow_rpow_inv (hd i) hβ.ne'
-  have hqSum :
-      (∑ i ∈ s, q i ^ 2) ≤
-        (∑ i ∈ s, u i) ^ α * (∑ i ∈ s, d i) ^ β := by
-    calc
-      _ = ∑ i ∈ s, u i ^ α * d i ^ β := by
-        apply Finset.sum_congr rfl
-        intro i hi
-        exact hq2 i
-      _ ≤ _ := by
-        have hHolderSum := hHolder
-        rw [hsumU, hsumD] at hHolderSum
-        have hαexp : (1 : ℝ) / α⁻¹ = α := by field_simp
-        have hβexp : (1 : ℝ) / β⁻¹ = β := by field_simp
-        simpa only [Real.rpow_one, hαexp, hβexp] using hHolderSum
-  have hCS := Finset.sum_mul_sq_le_sq_mul_sq s b q
-  have hsum_nonneg : 0 ≤ ∑ i ∈ s, b i * q i :=
-    Finset.sum_nonneg fun i hi => mul_nonneg (hb i) (hq i)
-  have hbound :
-      (∑ i ∈ s, b i * q i) ^ 2 ≤
-        (∑ i ∈ s, b i ^ 2) *
-          ((∑ i ∈ s, u i) ^ α * (∑ i ∈ s, d i) ^ β) := by
-    calc
-      _ ≤ (∑ i ∈ s, b i ^ 2) * ∑ i ∈ s, q i ^ 2 := hCS
-      _ ≤ _ := mul_le_mul_of_nonneg_left hqSum (Finset.sum_nonneg fun i hi => sq_nonneg _)
-  have hmain := Real.le_sqrt_of_sq_le hbound
-  simpa [q, α, β, mul_assoc] using hmain
+  have hβ0 : 0 ≤ β := by positivity
+  have hβ1 : β ≤ 1 := (inv_le_one₀ hRpos).2 (by exact_mod_cast (by omega : 1 ≤ R))
+  have hα0 : 0 ≤ α := by dsimp [α]; linarith only [hβ1]
+  have hβR : β * (R : ℝ) = 1 := inv_mul_cancel₀ hRpos.ne'
+  have hlog0 : 0 ≤ Real.log y := Real.log_nonneg hy
+  have hβsqrt : β * Real.sqrt y ≤ 1 := by
+    have hsr : Real.sqrt y ≤ (R : ℝ) := by rw [Real.sqrt_eq_rpow]; exact (Real.rpow_le_rpow_of_exponent_le hy (by norm_num)).trans hRlow
+    exact (mul_le_mul_of_nonneg_left hsr hβ0).trans_eq hβR
+  have hβpow : β * y ^ ((51 : ℝ) / 100) ≤ 1 :=
+    (mul_le_mul_of_nonneg_left ((Real.rpow_le_rpow_of_exponent_le hy (by norm_num)).trans hRlow) hβ0).trans_eq hβR
+  have hβlog : β * Real.log y ≤ 2 := by
+    have h1 := Real.log_le_rpow_div hypos.le (by norm_num : (0 : ℝ) < 52 / 100)
+    have h2 : Real.log y ≤ 2 * (R : ℝ) := by linarith only [h1, hRlow, Real.rpow_nonneg hypos.le ((52 : ℝ) / 100)]
+    exact (mul_le_mul_of_nonneg_left h2 hβ0).trans_eq (by rw [← mul_assoc, mul_comm β, mul_assoc, hβR, mul_one])
+  have hWleV : (B : ℝ) * Real.exp (2 * Cf * Real.sqrt y) * r ≤ V :=
+    mul_le_mul (mul_le_mul_of_nonneg_right hB (Real.exp_pos _).le) hr hr0 (by positivity)
+  have hRad : 2 * t * s ^ α * ((B : ℝ) * Real.exp (2 * Cf * Real.sqrt y) * r) ^ β ≤ 2 * U * U ^ α * V ^ β :=
+    mul_le_mul (mul_le_mul (mul_le_mul_of_nonneg_left ht (by norm_num)) (Real.rpow_le_rpow hs0 hs hα0)
+      (Real.rpow_nonneg hs0 _) (by positivity)) (Real.rpow_le_rpow (by positivity) hWleV hβ0) (by positivity) (by positivity)
+  have hlogUpper : Real.log (2 * U * U ^ α * V ^ β) =
+      2 * Real.log X + (4 * C₃ - 2 * C₃ * β - 2 * (E + 1)) * Real.log y +
+      (1 + β) * Real.log 2 + β * y ^ ((51 : ℝ) / 100) + 2 * Cf * (β * Real.sqrt y) := by
+    have hUpos : 0 < U := by positivity
+    have hVpos : 0 < V := by positivity
+    rw [Real.log_mul (by positivity) (by positivity), Real.log_mul (by positivity) (by positivity),
+      Real.log_mul (by norm_num) hUpos.ne', Real.log_rpow hUpos, Real.log_rpow hVpos]
+    rw [show Real.log U = Real.log X + 2 * C₃ * Real.log y by
+        dsimp [U]; rw [Real.log_mul hXpos.ne' (by positivity), Real.log_rpow hypos],
+      show Real.log V = y ^ ((51 : ℝ) / 100) + 2 * Cf * Real.sqrt y + Real.log 2 + Real.log X + (-2 * (E + 1) * (R : ℝ)) * Real.log y by
+        dsimp [V]; rw [Real.log_mul (by positivity) (by positivity), Real.log_mul (Real.exp_ne_zero _) (Real.exp_ne_zero _),
+          Real.log_mul (by positivity) (by positivity), Real.log_mul (by norm_num) hXpos.ne',
+          Real.log_exp, Real.log_exp, Real.log_rpow hypos]; ring]
+    have hcancel : β * ((-2 * (E + 1) * (R : ℝ)) * Real.log y) = -2 * (E + 1) * Real.log y := by
+      rw [show β * ((-2 * (E + 1) * (R : ℝ)) * Real.log y) = -2 * (E + 1) * (β * (R : ℝ)) * Real.log y by ring, hβR]; ring
+    dsimp [α]; linarith only [hcancel]
+  have hlogTgt : Real.log ((Real.exp (10 + |Cf| + 2 * |C₃|) * X * y ^ (-E + 2 * C₃)) ^ 2) =
+      2 * ((10 + |Cf| + 2 * |C₃|) + Real.log X + (-E + 2 * C₃) * Real.log y) := by
+    rw [Real.log_pow, Real.log_mul (by positivity) (by positivity), Real.log_mul (Real.exp_ne_zero _) hXpos.ne',
+      Real.log_exp, Real.log_rpow hypos]; ring
+  have hlogLe : Real.log (2 * U * U ^ α * V ^ β) ≤ Real.log ((Real.exp (10 + |Cf| + 2 * |C₃|) * X * y ^ (-E + 2 * C₃)) ^ 2) := by
+    rw [hlogUpper, hlogTgt]
+    have hCf : 2 * Cf * (β * Real.sqrt y) ≤ 2 * |Cf| :=
+      (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (le_abs_self Cf) (by norm_num)) (by positivity)).trans
+        ((mul_le_mul_of_nonneg_left hβsqrt (by positivity)).trans_eq (mul_one _))
+    have hC3 : -2 * C₃ * β * Real.log y ≤ 4 * |C₃| := by
+      have h1 := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (neg_le_abs C₃) (by norm_num : (0 : ℝ) ≤ 2)) (mul_nonneg hβ0 hlog0)
+      have h2 := mul_le_mul_of_nonneg_left hβlog (by positivity : 0 ≤ 2 * |C₃|)
+      linarith only [h1, h2]
+    have hl2 : (1 + β) * Real.log 2 ≤ 4 := by
+      have h2a := Real.log_nonneg (by norm_num : (1 : ℝ) ≤ 2); have h2b := Real.log_le_self (by norm_num : (0 : ℝ) ≤ 2)
+      nlinarith only [hβ1, h2a, h2b]
+    have hexpEq : (4 * C₃ - 2 * C₃ * β - 2 * (E + 1)) * Real.log y =
+        4 * C₃ * Real.log y + (-2 * C₃ * β * Real.log y) - 2 * E * Real.log y - 2 * Real.log y := by ring
+    have htgtEq : 2 * ((10 + |Cf| + 2 * |C₃|) + Real.log X + (-E + 2 * C₃) * Real.log y) =
+        20 + 2 * |Cf| + 4 * |C₃| + 2 * Real.log X - 2 * E * Real.log y + 4 * C₃ * Real.log y := by ring
+    linarith only [hβpow, hCf, hC3, hl2, hlog0, hexpEq, htgtEq]
+  exact Real.sqrt_le_iff.mpr ⟨by positivity, hRad.trans ((Real.log_le_log_iff (by positivity) (by positivity)).mp hlogLe)⟩
 
-private theorem block_matrix_pairing_spectral {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) {x : ℝ} (hP : P.Admissible F x)
-    (I : Finset ℤ) (t : Finset A.State) (f : ℤ → ℂ) (g : A.State → ℂ)
-    (R : ℕ) (hR : 1 ≤ R) :
-    let B := blockStates A I
-    let S := twoReach A B R
-    let T := neighborUnion A S
-    let C := finitePhysicalMatrix A S T
-    let U := rootMatrix A S I
-    let c : EuclideanSpace ℂ {n // n ∈ I} :=
-      WithLp.toLp 2 (fun n : {n // n ∈ I} => f n.1)
-    let v : EuclideanSpace ℂ {z // z ∈ T} :=
-      WithLp.toLp 2 (fun z : {z // z ∈ T} =>
-        if z.1 ∈ t then (Real.sqrt (A.stateMass z.1) : ℂ) * g z.1 else 0)
-    ‖∑ n : {n // n ∈ I}, ∑ a : A.Labels, ∑ z ∈ t,
-        (A.stateMass (n.1, a) : ℂ) * star (f n.1) *
-          A.physicalKernel false (n.1, a) z * g z‖ ≤
-      ‖v‖ * Real.sqrt ((‖U.toEuclideanLin c‖ ^ 2) ^ (1 - (R : ℝ)⁻¹)) *
-        Real.sqrt ((((Matrix.conjTranspose U *
-          ((C * Matrix.conjTranspose C) ^ R) * U).trace.re) * ‖c‖ ^ 2) ^
-          (R : ℝ)⁻¹) := by
-  classical
-  let B := blockStates A I
-  let S := twoReach A B R
-  let T := neighborUnion A S
-  let C := finitePhysicalMatrix A S T
-  let U := rootMatrix A S I
-  let c : EuclideanSpace ℂ {n // n ∈ I} :=
-    WithLp.toLp 2 (fun n : {n // n ∈ I} => f n.1)
-  let v : EuclideanSpace ℂ {z // z ∈ T} :=
-    WithLp.toLp 2 (fun z : {z // z ∈ T} =>
-      if z.1 ∈ t then (Real.sqrt (A.stateMass z.1) : ℂ) * g z.1 else 0)
-  let G : Matrix {z // z ∈ S} {z // z ∈ S} ℂ := C * Matrix.conjTranspose C
-  let H : Matrix {n // n ∈ I} {n // n ∈ I} ℂ := Matrix.conjTranspose U * (G ^ R) * U
-  have hG : G.PosSemidef := by
-    dsimp [G]
-    exact Matrix.posSemidef_self_mul_conjTranspose C
-  have hGpow : (G ^ R).PosSemidef := hG.pow R
-  have hH : H.PosSemidef := by
-    dsimp [H]
-    exact hGpow.conjTranspose_mul_mul_same U
-  have hd : 0 ≤ H.trace.re * ‖c‖ ^ 2 :=
-    mul_nonneg (Complex.nonneg_iff.mp hH.trace_nonneg).1 (sq_nonneg _)
-  calc
-    _ = ‖inner ℂ (U.toEuclideanLin c) (C.toEuclideanLin v)‖ := by
-      congr 1
-      exact block_pairing_eq_matrix A hP I t f g R
-    _ ≤ _ := by
-      simpa [B, S, T, C, U, c, v, G, H, mul_assoc] using
-        finite_matrix_pairing_bound C U R hR c v hd
+private lemma sum_three_factors_le {ι : Type*} (s : Finset ι) (b u d : ι → ℝ) (R : ℕ) (hR : 2 ≤ R)
+    (_hb : ∀ i, 0 ≤ b i) (hu : ∀ i, 0 ≤ u i) (hd : ∀ i, 0 ≤ d i) :
+    (∑ i ∈ s, b i * Real.sqrt (u i ^ (1 - (R : ℝ)⁻¹)) * Real.sqrt (d i ^ (R : ℝ)⁻¹)) ≤
+      Real.sqrt ((∑ i ∈ s, b i ^ 2) * (∑ i ∈ s, u i) ^ (1 - (R : ℝ)⁻¹) * (∑ i ∈ s, d i) ^ (R : ℝ)⁻¹) := by
+  let α : ℝ := 1 - (R : ℝ)⁻¹; let β : ℝ := (R : ℝ)⁻¹
+  have hα : 0 < α := by have : (R : ℝ)⁻¹ < 1 := (inv_lt_one₀ (by positivity)).2 (by exact_mod_cast (by omega : 1 < R)); dsimp [α]; linarith
+  have hβ : 0 < β := by positivity
+  let q i := Real.sqrt (u i ^ α) * Real.sqrt (d i ^ β)
+  have hq2 i : q i ^ 2 = u i ^ α * d i ^ β := by
+    rw [mul_pow, Real.sq_sqrt (Real.rpow_nonneg (hu i) _), Real.sq_sqrt (Real.rpow_nonneg (hd i) _)]
+  have hH := Real.Lr_rpow_le_Lp_mul_Lq_of_nonneg s (f := fun i => u i ^ α) (g := fun i => d i ^ β)
+    (p := α⁻¹) (q := β⁻¹) (r := 1) ⟨by simp [α, β], inv_pos.mpr hα, inv_pos.mpr hβ⟩
+    (fun i _ => Real.rpow_nonneg (hu i) _) (fun i _ => Real.rpow_nonneg (hd i) _)
+  simp_rw [Real.rpow_rpow_inv (hu _) hα.ne', Real.rpow_rpow_inv (hd _) hβ.ne', Real.rpow_one, div_inv_eq_mul, one_mul] at hH
+  have hCS := (Finset.sum_mul_sq_le_sq_mul_sq s b q).trans
+    (mul_le_mul_of_nonneg_left (by simpa [hq2] using hH) (Finset.sum_nonneg fun _ _ => sq_nonneg _))
+  simpa [q, α, β, mul_assoc] using Real.le_sqrt_of_sq_le hCS
 
-private theorem block_pairing_factored {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) {x : ℝ} (hP : P.Admissible F x)
-    (I : Finset ℤ) (t : Finset A.State) (f : ℤ → ℂ) (g : A.State → ℂ)
-    (R : ℕ) (hR : 1 ≤ R) :
-    let B := blockStates A I
-    let S := twoReach A B R
-    let T := neighborUnion A S
-    let _ : EuclideanSpace ℂ {n // n ∈ I} :=
-      WithLp.toLp 2 (fun n : {n // n ∈ I} => f n.1)
-    let v : EuclideanSpace ℂ {z // z ∈ T} :=
-      WithLp.toLp 2 (fun z : {z // z ∈ T} =>
-        if z.1 ∈ t then (Real.sqrt (A.stateMass z.1) : ℂ) * g z.1 else 0)
-    ‖∑ n ∈ I, ∑ a : A.Labels, ∑ z ∈ t,
-        (A.stateMass (n, a) : ℂ) * star (f n) *
-          A.physicalKernel false (n, a) z * g z‖ ≤
-      ‖v‖ * Real.sqrt ((∑ n ∈ I, ∑ a : A.Labels,
-        A.stateMass (n, a) * ‖f n‖ ^ 2) ^ (1 - (R : ℝ)⁻¹)) *
-        Real.sqrt (((∑ n ∈ I, A.rootMoment R n) *
-          (∑ n ∈ I, ‖f n‖ ^ 2)) ^ (R : ℝ)⁻¹) := by
-  classical
-  let B := blockStates A I
-  let S := twoReach A B R
-  let T := neighborUnion A S
-  let C := finitePhysicalMatrix A S T
-  let U := rootMatrix A S I
-  let c : EuclideanSpace ℂ {n // n ∈ I} :=
-    WithLp.toLp 2 (fun n : {n // n ∈ I} => f n.1)
-  let v : EuclideanSpace ℂ {z // z ∈ T} :=
-    WithLp.toLp 2 (fun z : {z // z ∈ T} =>
-      if z.1 ∈ t then (Real.sqrt (A.stateMass z.1) : ℂ) * g z.1 else 0)
-  have hbase : blockStates A I ⊆ S := twoReach_subset A B (Nat.zero_le R)
-  have hsubtype :
-      (∑ n : {n // n ∈ I}, ∑ a : A.Labels, ∑ z ∈ t,
-        (A.stateMass (n.1, a) : ℂ) * star (f n.1) *
-          A.physicalKernel false (n.1, a) z * g z) =
-        ∑ n ∈ I, ∑ a : A.Labels, ∑ z ∈ t,
-          (A.stateMass (n, a) : ℂ) * star (f n) *
-            A.physicalKernel false (n, a) z * g z := by
-    exact (Finset.sum_subtype I (p := fun n => n ∈ I) (by intro n; simp)
-      (fun n : ℤ => ∑ a : A.Labels, ∑ z ∈ t,
-        (A.stateMass (n, a) : ℂ) * star (f n) *
-          A.physicalKernel false (n, a) z * g z)).symm
-  have hspec := block_matrix_pairing_spectral A hP I t f g R hR
-  have hsource := rootMatrix_mul_norm_sq A hP I S hbase f
-  have htrace := block_root_trace A hP I R hR
-  have hcoord := sourceVector_norm_sq I f
-  dsimp only [U, c, S, B, T, C] at hsource htrace
-  rw [← hsubtype]
-  dsimp only [B, S, T, C, U, c, v] at hspec ⊢
-  simpa only [hsource, htrace, hcoord] using hspec
-
-private theorem dyad_chunk_pairing_bound {F : FixedData} {P : PrimeGroups}
-    {J m : ℕ} (A : Model F P J m) {x : ℝ} (hP : P.Admissible F x)
-    (D : Finset ℤ) (lo : ℤ) (B R : ℕ) (hB : 0 < B)
-    (hBM : 2 * ((2 * (R : ℤ) + 1) * (A.stepBound : ℤ)) < B)
-    (hR : 2 ≤ R) (t : Finset A.State) (f : ℤ → ℂ) (g : A.State → ℂ)
-    (Cf : ℝ) (hf : ∀ n ∈ D, ‖f n‖ ≤ Real.exp (Cf * Real.sqrt (L x))) :
-    ‖∑ n ∈ D, ∑ a : A.Labels, ∑ z ∈ t,
-        (A.stateMass (n, a) : ℂ) * star (f n) *
-          A.physicalKernel false (n, a) z * g z‖ ≤
-      Real.sqrt ((2 * (∑ z ∈ t, A.stateMass z * ‖g z‖ ^ 2)) *
-        (∑ n ∈ D, ∑ a : A.Labels, A.stateMass (n, a) * ‖f n‖ ^ 2) ^
-          (1 - (R : ℝ)⁻¹) *
-        ((B : ℝ) * Real.exp (2 * Cf * Real.sqrt (L x)) *
-          (∑ n ∈ D, A.rootMoment R n)) ^ (R : ℝ)⁻¹) := by
-  classical
-  let q : ℤ → ℤ := fun n => chunkIndex lo B n
-  let chunks := D.image q
-  let I (j : ℤ) := D.filter (fun n => q n = j)
-  let Tgt (j : ℤ) := neighborUnion A (twoReach A (blockStates A (I j)) R)
-  let v (j : ℤ) : EuclideanSpace ℂ {z // z ∈ Tgt j} :=
-    WithLp.toLp 2 (fun z : {z // z ∈ Tgt j} =>
-      if z.1 ∈ t then (Real.sqrt (A.stateMass z.1) : ℂ) * g z.1 else 0)
-  let b (j : ℤ) := ‖v j‖
-  let u (j : ℤ) := ∑ n ∈ I j, ∑ a : A.Labels,
-    A.stateMass (n, a) * ‖f n‖ ^ 2
-  let r (j : ℤ) := ∑ n ∈ I j, A.rootMoment R n
-  let c (j : ℤ) := ∑ n ∈ I j, ‖f n‖ ^ 2
-  let d (j : ℤ) := r j * c j
-  let blockPair (j : ℤ) := ∑ n ∈ I j, ∑ a : A.Labels, ∑ z ∈ t,
-    (A.stateMass (n, a) : ℂ) * star (f n) * A.physicalKernel false (n, a) z * g z
-  have hparts :
-      (∑ n ∈ D, ∑ a : A.Labels, ∑ z ∈ t,
-          (A.stateMass (n, a) : ℂ) * star (f n) *
-            A.physicalKernel false (n, a) z * g z) =
-        ∑ j ∈ chunks, blockPair j := by
-    simpa [chunks, blockPair, I, q] using
-      (sum_by_chunk D q (fun n => ∑ a : A.Labels, ∑ z ∈ t,
-        (A.stateMass (n, a) : ℂ) * star (f n) *
-          A.physicalKernel false (n, a) z * g z))
-  have hlocal (j : ℤ) (hj : j ∈ chunks) :
-      ‖blockPair j‖ ≤ b j *
-        Real.sqrt (u j ^ (1 - (R : ℝ)⁻¹)) * Real.sqrt (d j ^ (R : ℝ)⁻¹) := by
-    have h := block_pairing_factored A hP (I j) t f g R (by omega)
-    simpa [blockPair, b, u, d, r, c, v, Tgt, I, q] using h
-  have hb : ∀ j, 0 ≤ b j := fun j => norm_nonneg _
-  have hu : ∀ j, 0 ≤ u j := by
-    intro j
-    apply Finset.sum_nonneg
-    intro n hn
-    apply Finset.sum_nonneg
-    intro a ha
-    exact mul_nonneg (stateMass_nonneg_of_admissible A hP (n, a)) (sq_nonneg _)
-  have hr : ∀ j, 0 ≤ r j := by
-    intro j
-    apply Finset.sum_nonneg
-    intro n hn
-    exact rootMoment_nonneg A hP n R (by omega)
-  have hc : ∀ j, 0 ≤ c j := by
-    intro j
-    apply Finset.sum_nonneg
-    intro n hn
-    exact sq_nonneg _
-  have hd : ∀ j, 0 ≤ d j := by
-    intro j
-    exact mul_nonneg (hr j) (hc j)
-  let w (z : A.State) := A.stateMass z * ‖g z‖ ^ 2
-  have hw : ∀ z, 0 ≤ w z := by
-    intro z
-    exact mul_nonneg (stateMass_nonneg_of_admissible A hP z) (sq_nonneg _)
-  have hoverlap : ∀ z, (chunks.filter (fun j => z ∈ Tgt j)).card ≤ 2 := by
-    intro z
-    simpa [chunks, Tgt, I, q] using
-      (model_chunk_target_overlap A D lo hB R hBM z)
-  have hbsq : (∑ j ∈ chunks, b j ^ 2) ≤ 2 * (∑ z ∈ t, w z) := by
-    calc
-      _ = ∑ j ∈ chunks, ‖v j‖ ^ 2 := by
-        apply Finset.sum_congr rfl
-        intro j hj
-        rfl
-      _ ≤ ∑ j ∈ chunks, ∑ z ∈ (Tgt j).filter (fun z => z ∈ t), w z := by
-        apply Finset.sum_le_sum
-        intro j hj
-        have hv := targetVector_norm_sq_eq A hP (Tgt j) t g
-        have hv' : ‖v j‖ ^ 2 =
-            ∑ z ∈ (Tgt j).filter (fun z => z ∈ t), w z := by
-          simpa [v, b, w, Tgt, I, q] using hv
-        simpa [b] using hv'.le
-      _ = ∑ j ∈ chunks, ∑ z ∈ t.filter (fun z => z ∈ Tgt j), w z := by
-        apply Finset.sum_congr rfl
-        intro j hj
-        apply Finset.sum_congr
-        · ext z
-          simp [and_comm]
-        · intro z hz
-          rfl
-      _ = ∑ j ∈ chunks, ∑ z ∈ t, if z ∈ Tgt j then w z else 0 := by
-        apply Finset.sum_congr rfl
-        intro j hj
-        rw [Finset.sum_filter]
-      _ = ∑ z ∈ t, ∑ j ∈ chunks, if z ∈ Tgt j then w z else 0 :=
-        Finset.sum_comm
-      _ = ∑ z ∈ t, ((chunks.filter (fun j => z ∈ Tgt j)).card : ℝ) * w z := by
-        apply Finset.sum_congr rfl
-        intro z hz
-        rw [← Finset.sum_filter]
-        simp [Finset.sum_const, mul_comm]
-      _ ≤ ∑ z ∈ t, (2 : ℝ) * w z := by
-        apply Finset.sum_le_sum
-        intro z hz
-        exact mul_le_mul_of_nonneg_right (by exact_mod_cast hoverlap z) (hw z)
-      _ = 2 * (∑ z ∈ t, w z) := by rw [Finset.mul_sum]
-  have huEq :
-      (∑ j ∈ chunks, u j) =
-        ∑ n ∈ D, ∑ a : A.Labels, A.stateMass (n, a) * ‖f n‖ ^ 2 := by
-    simpa [chunks, u, I, q] using
-      (sum_by_chunk D q (fun n => ∑ a : A.Labels,
-        A.stateMass (n, a) * ‖f n‖ ^ 2)).symm
-  have hrEq : (∑ j ∈ chunks, r j) = ∑ n ∈ D, A.rootMoment R n := by
-    simpa [chunks, r, I, q] using
-      (sum_by_chunk D q (fun n => A.rootMoment R n)).symm
-  have hcBound (j : ℤ) : c j ≤ (B : ℝ) * Real.exp (2 * Cf * Real.sqrt (L x)) := by
-    have hterms : ∀ n ∈ I j, ‖f n‖ ^ 2 ≤ Real.exp (2 * Cf * Real.sqrt (L x)) := by
-      intro n hn
-      have hnD : n ∈ D := (Finset.mem_filter.mp hn).1
-      have hfn := hf n hnD
-      calc
-        ‖f n‖ ^ 2 ≤ Real.exp (Cf * Real.sqrt (L x)) ^ 2 :=
-          (sq_le_sq₀ (norm_nonneg _) (le_of_lt (Real.exp_pos _))).2 hfn
-        _ = Real.exp (2 * Cf * Real.sqrt (L x)) := by
-          rw [← Real.exp_nat_mul (Cf * Real.sqrt (L x)) 2]
-          ring_nf
-    calc
-      c j ≤ ∑ n ∈ I j, Real.exp (2 * Cf * Real.sqrt (L x)) := by
-        apply Finset.sum_le_sum
-        intro n hn
-        exact hterms n hn
-      _ = ((I j).card : ℝ) * Real.exp (2 * Cf * Real.sqrt (L x)) := by
-        simp [Finset.sum_const, mul_comm]
-      _ ≤ (B : ℝ) * Real.exp (2 * Cf * Real.sqrt (L x)) := by
-        gcongr
-        exact chunk_fiber_card_le hB lo D j
-  have hdSum :
-      (∑ j ∈ chunks, d j) ≤
-        (B : ℝ) * Real.exp (2 * Cf * Real.sqrt (L x)) *
-          (∑ n ∈ D, A.rootMoment R n) := by
-    calc
-      _ = ∑ j ∈ chunks, r j * c j := by rfl
-      _ ≤ ∑ j ∈ chunks, r j *
-          ((B : ℝ) * Real.exp (2 * Cf * Real.sqrt (L x))) := by
-        apply Finset.sum_le_sum
-        intro j hj
-        exact mul_le_mul_of_nonneg_left (hcBound j) (hr j)
-      _ = (B : ℝ) * Real.exp (2 * Cf * Real.sqrt (L x)) *
-          (∑ j ∈ chunks, r j) := by
-        rw [Finset.mul_sum]
-        apply Finset.sum_congr rfl
-        intro j hj
-        ring
-      _ = _ := by rw [hrEq]
-  have hsumLocal :
-      ‖∑ j ∈ chunks, blockPair j‖ ≤
-        Real.sqrt ((∑ j ∈ chunks, b j ^ 2) *
-          (∑ j ∈ chunks, u j) ^ (1 - (R : ℝ)⁻¹) *
-          (∑ j ∈ chunks, d j) ^ (R : ℝ)⁻¹) := by
-    calc
-      _ ≤ ∑ j ∈ chunks, ‖blockPair j‖ := norm_sum_le _ _
-      _ ≤ ∑ j ∈ chunks, b j * Real.sqrt (u j ^ (1 - (R : ℝ)⁻¹)) *
-            Real.sqrt (d j ^ (R : ℝ)⁻¹) := by
-        apply Finset.sum_le_sum
-        intro j hj
-        exact hlocal j hj
-      _ ≤ _ := sum_three_factors_le chunks b u d R hR hb hu hd
-  have hfinal :
-      Real.sqrt ((∑ j ∈ chunks, b j ^ 2) *
-          (∑ j ∈ chunks, u j) ^ (1 - (R : ℝ)⁻¹) *
-          (∑ j ∈ chunks, d j) ^ (R : ℝ)⁻¹) ≤
-        Real.sqrt ((2 * (∑ z ∈ t, w z)) *
-          (∑ n ∈ D, ∑ a : A.Labels, A.stateMass (n, a) * ‖f n‖ ^ 2) ^
-            (1 - (R : ℝ)⁻¹) *
-          ((B : ℝ) * Real.exp (2 * Cf * Real.sqrt (L x)) *
-            (∑ n ∈ D, A.rootMoment R n)) ^ (R : ℝ)⁻¹) := by
-    apply Real.sqrt_le_sqrt
-    have hsource0 : 0 ≤ ∑ n ∈ D, ∑ a : A.Labels,
-        A.stateMass (n, a) * ‖f n‖ ^ 2 := by
-      rw [← huEq]
-      exact Finset.sum_nonneg fun j hj => hu j
-    have htarget0 : 0 ≤ ∑ z ∈ t, w z :=
-      Finset.sum_nonneg fun z hz => hw z
-    have hroot0 : 0 ≤ ∑ n ∈ D, A.rootMoment R n := by
-      apply Finset.sum_nonneg
-      intro n hn
-      exact rootMoment_nonneg A hP n R (by omega)
-    have hα : 0 ≤ 1 - (R : ℝ)⁻¹ := by
-      have hRpos : 0 < (R : ℝ) := by positivity
-      have hRone : (1 : ℝ) ≤ (R : ℝ) := by exact_mod_cast (by omega : 1 ≤ R)
-      have hinv : (R : ℝ)⁻¹ ≤ 1 := (inv_le_one₀ hRpos).2 hRone
-      linarith
-    have hβ : 0 ≤ (R : ℝ)⁻¹ := by positivity
-    have hsourcePow : 0 ≤
-        (∑ n ∈ D, ∑ a : A.Labels, A.stateMass (n, a) * ‖f n‖ ^ 2) ^
-          (1 - (R : ℝ)⁻¹) := Real.rpow_nonneg hsource0 _
-    have hdPow : 0 ≤ (∑ j ∈ chunks, d j) ^ (R : ℝ)⁻¹ :=
-      Real.rpow_nonneg (Finset.sum_nonneg fun j hj => hd j) _
-    have hblockBase0 : 0 ≤
-        (B : ℝ) * Real.exp (2 * Cf * Real.sqrt (L x)) *
-          (∑ n ∈ D, A.rootMoment R n) := by positivity
-    have hdPow_le :
-        (∑ j ∈ chunks, d j) ^ (R : ℝ)⁻¹ ≤
-          ((B : ℝ) * Real.exp (2 * Cf * Real.sqrt (L x)) *
-            (∑ n ∈ D, A.rootMoment R n)) ^ (R : ℝ)⁻¹ :=
-      Real.rpow_le_rpow (Finset.sum_nonneg fun j hj => hd j) hdSum hβ
-    calc
-      _ = (∑ j ∈ chunks, b j ^ 2) *
-            (∑ n ∈ D, ∑ a : A.Labels,
-              A.stateMass (n, a) * ‖f n‖ ^ 2) ^ (1 - (R : ℝ)⁻¹) *
-            (∑ j ∈ chunks, d j) ^ (R : ℝ)⁻¹ := by rw [huEq]
-      _ ≤ (2 * (∑ z ∈ t, w z)) *
-            (∑ n ∈ D, ∑ a : A.Labels,
-              A.stateMass (n, a) * ‖f n‖ ^ 2) ^ (1 - (R : ℝ)⁻¹) *
-            (∑ j ∈ chunks, d j) ^ (R : ℝ)⁻¹ := by
-        calc
-          _ = (∑ j ∈ chunks, b j ^ 2) *
-                ((∑ n ∈ D, ∑ a : A.Labels,
-                  A.stateMass (n, a) * ‖f n‖ ^ 2) ^ (1 - (R : ℝ)⁻¹) *
-                  (∑ j ∈ chunks, d j) ^ (R : ℝ)⁻¹) := by ring
-          _ ≤ (2 * (∑ z ∈ t, w z)) *
-                ((∑ n ∈ D, ∑ a : A.Labels,
-                  A.stateMass (n, a) * ‖f n‖ ^ 2) ^ (1 - (R : ℝ)⁻¹) *
-                  (∑ j ∈ chunks, d j) ^ (R : ℝ)⁻¹) :=
-              mul_le_mul_of_nonneg_right hbsq (mul_nonneg hsourcePow hdPow)
-          _ = _ := by ring
-      _ ≤ (2 * (∑ z ∈ t, w z)) *
-            (∑ n ∈ D, ∑ a : A.Labels,
-              A.stateMass (n, a) * ‖f n‖ ^ 2) ^ (1 - (R : ℝ)⁻¹) *
-            ((B : ℝ) * Real.exp (2 * Cf * Real.sqrt (L x)) *
-              (∑ n ∈ D, A.rootMoment R n)) ^ (R : ℝ)⁻¹ :=
-          mul_le_mul_of_nonneg_left hdPow_le (mul_nonneg (by positivity) hsourcePow)
-  rw [hparts]
-  exact hsumLocal.trans hfinal
+/-! ### Main pairing-from-moment theorem -/
 
 theorem PairingFromMomentTask_proof : PairingFromMomentTask := by
-  intro _habs htrans
-  unfold TransferencePairing
-  intro F E hE
+  intro _ htrans F E hE
   obtain ⟨Eid, hEid, htransF⟩ := htrans F (E + 1) (by linarith)
-  refine ⟨Eid, hEid, ?_⟩
-  intro m C₁
+  refine ⟨Eid, hEid, fun m C₁ => ?_⟩
   obtain ⟨J₀, htransJ⟩ := htransF m C₁
-  refine ⟨J₀, ?_⟩
-  intro J hJ γ C₂ C₃ Cf hγ hC₂
-  let K : ℝ := Real.exp (10 + |Cf| + 2 * |C₃|)
+  refine ⟨J₀, fun J hJ γ C₂ C₃ Cf hγ hC₂ => ⟨Real.exp (10 + |Cf| + 2 * |C₃|), by positivity, ?_⟩⟩
   let Cblock : ℝ := 64 + 100 * C₂ + 600 * (J : ℝ) * F.C₀
-  have hKpos : 0 < K := by positivity
-  refine ⟨K, hKpos, ?_⟩
-  have hMomentEv := htransJ J hJ γ C₂ hγ hC₂
-  have hLlarge : ∀ᶠ x : ℝ in atTop, 1 ≤ L x := by
-    simpa [L] using Real.tendsto_log_atTop.eventually_ge_atTop 1
-  have hBlockCoeff : ∀ᶠ x : ℝ in atTop,
-      Cblock ≤ (L x) ^ ((3 : ℝ) / 100) := by
-    have hpow :=
-      (tendsto_rpow_atTop (by norm_num : (0 : ℝ) < (3 : ℝ) / 100)).eventually_ge_atTop Cblock
-    simpa [L] using Real.tendsto_log_atTop.eventually hpow
-  filter_upwards [hMomentEv, hLlarge, hBlockCoeff, eventually_gt_atTop (1 : ℝ)]
-    with x hMoment hy hCblock hx
+  filter_upwards [htransJ J hJ γ C₂ hγ hC₂, Real.tendsto_log_atTop.eventually_ge_atTop 1,
+    Real.tendsto_log_atTop.eventually ((tendsto_rpow_atTop (by norm_num : (0 : ℝ) < 3 / 100)).eventually_ge_atTop Cblock),
+    eventually_gt_atTop (1 : ℝ)] with x hMoment hy hCblock hx
   intro P A X t f g hP hmass hk hkBound hNorm hXlo hXhi hf hSourceNorm hTargetNorm
-  let y : ℝ := L x
-  let R : ℕ := Nat.ceil (y ^ ((52 : ℝ) / 100))
-  let B : ℕ := 2 * ((2 * R + 1) * A.stepBound) + 1
-  let D : Finset ℤ := dyad X
-  have hypos : 0 < y := by linarith [hy]
-  have hCblock64 : 64 ≤ Cblock := by dsimp [Cblock]; nlinarith [hC₂, F.C₀_pos]
-  have hy03 : 64 ≤ y ^ ((3 : ℝ) / 100) := by
-    simpa [y] using hCblock64.trans hCblock
-  have hy52 : 1 < y ^ ((52 : ℝ) / 100) := by
-    have hpow := Real.rpow_le_rpow_of_exponent_le hy (by norm_num :
-      (3 : ℝ) / 100 ≤ (52 : ℝ) / 100)
-    linarith
+  let y := L x; let R := Nat.ceil (y ^ ((52 : ℝ) / 100))
+  let B := 2 * ((2 * R + 1) * A.stepBound) + 1; let D := dyad X
+  change 1 ≤ y at hy; change Cblock ≤ y ^ ((3 : ℝ) / 100) at hCblock
+  have hypos : 0 < y := by linarith only [hy]
+  have hRlow : y ^ ((52 : ℝ) / 100) ≤ (R : ℝ) := Nat.le_ceil _
   have hR2 : 2 ≤ R := by
-    dsimp [R]
-    rw [Nat.add_one_le_ceil_iff]
-    exact_mod_cast hy52
-  have hRlow : y ^ ((52 : ℝ) / 100) ≤ (R : ℝ) := by
-    dsimp [R]
-    exact Nat.le_ceil _
+    have h64 : 64 ≤ y ^ ((3 : ℝ) / 100) := le_trans (by dsimp [Cblock]; nlinarith only [hC₂, F.C₀_pos]) hCblock
+    have h52 : 1 < y ^ ((52 : ℝ) / 100) := by linarith only [h64, Real.rpow_le_rpow_of_exponent_le hy (by norm_num : (3 : ℝ) / 100 ≤ 52 / 100)]
+    exact Nat.add_one_le_ceil_iff.mpr (by exact_mod_cast h52)
   have hBpos : 0 < B := by dsimp [B]; omega
-  have hBM : 2 * ((2 * (R : ℤ) + 1) * (A.stepBound : ℤ)) < (B : ℤ) := by
-    dsimp [B]
-    omega
-  have hBexp : (B : ℝ) ≤ Real.exp (y ^ ((51 : ℝ) / 100)) := by
-    simpa [B, R, y, Cblock] using
-      blockLength_exp_bound A hP hy hC₂ hkBound hCblock
-  have hxpow : 1 < x ^ γ := Real.one_lt_rpow hx hγ
-  have hX : 1 ≤ X := le_trans hxpow.le hXlo
+  have hBM : 2 * ((2 * (R : ℤ) + 1) * (A.stepBound : ℤ)) < (B : ℤ) := by dsimp [B]; omega
+  have hX : 1 ≤ X := (Real.one_lt_rpow hx hγ).le.trans hXlo
   have hDcard : 0 < (D.card : ℝ) ∧ (D.card : ℝ) ≤ 2 * X := by
-    simpa [D, dyad] using dyad_card_bounds hX
-  have hMoment : A.averagedMoment R X ≤
-      y ^ (-(E + 1) * (2 * (R : ℝ))) := by
-    have h := hMoment P A hP hmass hk hkBound hNorm X hXlo hXhi
-    have hRceil : R = Nat.ceil (L x ^ (0.52 : ℝ)) := by
-      dsimp [R, y]
-      congr 1
-      norm_num
-    rw [hRceil]
-    simpa [y] using h
-  have hrootSum0 : 0 ≤ ∑ n ∈ D, A.rootMoment R n := by
-    apply Finset.sum_nonneg
-    intro n hn
-    exact rootMoment_nonneg A hP n R (by omega)
-  have hrootSum : ∑ n ∈ D, A.rootMoment R n ≤
-      2 * X * y ^ (-2 * (E + 1) * (R : ℝ)) := by
-    have havg : (∑ n ∈ D, A.rootMoment R n) / (D.card : ℝ) ≤
-        y ^ (-(E + 1) * (2 * (R : ℝ))) := by
-      simpa [Model.averagedMoment, D, dyad] using hMoment
-    have hdiv := (div_le_iff₀ hDcard.1).mp havg
-    have hpowEq : y ^ (-(E + 1) * (2 * (R : ℝ))) =
-        y ^ (-2 * (E + 1) * (R : ℝ)) := by
-      congr 1
-      ring
-    calc
-      _ ≤ y ^ (-(E + 1) * (2 * (R : ℝ))) * (D.card : ℝ) := hdiv
-      _ ≤ y ^ (-(E + 1) * (2 * (R : ℝ))) * (2 * X) :=
-        mul_le_mul_of_nonneg_left hDcard.2 (Real.rpow_nonneg (le_of_lt hypos) _)
-      _ = 2 * X * y ^ (-(E + 1) * (2 * (R : ℝ))) := by ring
-      _ = 2 * X * y ^ (-2 * (E + 1) * (R : ℝ)) := by rw [hpowEq]
-  let sourceSq : ℝ := ∑ n ∈ D, ∑ a : A.Labels,
-    A.stateMass (n, a) * ‖f n‖ ^ 2
-  let targetSq : ℝ := ∑ z ∈ t, A.stateMass z * ‖g z‖ ^ 2
-  have hSourceRaw0 : 0 ≤ ∑ z ∈ D.product Finset.univ,
-      A.stateMass z * ‖f z.1‖ ^ 2 := by
-    apply Finset.sum_nonneg
-    intro z hz
-    exact mul_nonneg (stateMass_nonneg_of_admissible A hP z) (sq_nonneg _)
-  have hSourceNormSq :
-      A.normOn (D.product Finset.univ) (fun z => f z.1) ^ 2 = sourceSq := by
-    unfold Model.normOn
-    rw [Real.sq_sqrt hSourceRaw0]
-    simpa [sourceSq, blockStates] using
-      (sum_blockStates A D (fun z => A.stateMass z * ‖f z.1‖ ^ 2))
-  have hTargetRaw0 : 0 ≤ targetSq := by
-    dsimp [targetSq]
-    apply Finset.sum_nonneg
-    intro z hz
-    exact mul_nonneg (stateMass_nonneg_of_admissible A hP z) (sq_nonneg _)
-  have hTargetNormSq : A.normOn t g ^ 2 = targetSq := by
-    unfold Model.normOn
-    rw [Real.sq_sqrt hTargetRaw0]
-  have hSourceHyp :
-      A.normOn (D.product Finset.univ) (fun z => f z.1) ≤
-        Real.sqrt X * y ^ C₃ := by
-    simpa [D, dyad, y, L] using hSourceNorm
-  have hTargetHyp : A.normOn t g ≤ Real.sqrt X * y ^ C₃ := by
-    simpa [y, L] using hTargetNorm
-  have hSourceSqBound : sourceSq ≤ X * y ^ (2 * C₃) := by
-    have hpowSq : (y ^ C₃) ^ 2 = y ^ (2 * C₃) := by
-      calc
-        (y ^ C₃) ^ 2 = (y ^ C₃) ^ (2 : ℝ) := (Real.rpow_natCast _ _).symm
-        _ = y ^ (C₃ * 2) := (Real.rpow_mul (le_of_lt hypos) C₃ 2).symm
-        _ = y ^ (2 * C₃) := by congr 1; ring
-    calc
-      sourceSq = A.normOn (D.product Finset.univ) (fun z => f z.1) ^ 2 := hSourceNormSq.symm
-      _ ≤ (Real.sqrt X * y ^ C₃) ^ 2 :=
-        (sq_le_sq₀ (Real.sqrt_nonneg _) (by positivity)).2 hSourceHyp
-      _ = X * y ^ (2 * C₃) := by
-        rw [mul_pow, Real.sq_sqrt (by positivity), hpowSq]
-  have hTargetSqBound : targetSq ≤ X * y ^ (2 * C₃) := by
-    have hpowSq : (y ^ C₃) ^ 2 = y ^ (2 * C₃) := by
-      calc
-        (y ^ C₃) ^ 2 = (y ^ C₃) ^ (2 : ℝ) := (Real.rpow_natCast _ _).symm
-        _ = y ^ (C₃ * 2) := (Real.rpow_mul (le_of_lt hypos) C₃ 2).symm
-        _ = y ^ (2 * C₃) := by congr 1; ring
-    calc
-      targetSq = A.normOn t g ^ 2 := hTargetNormSq.symm
-      _ ≤ (Real.sqrt X * y ^ C₃) ^ 2 :=
-        (sq_le_sq₀ (Real.sqrt_nonneg _) (by positivity)).2 hTargetHyp
-      _ = X * y ^ (2 * C₃) := by
-        rw [mul_pow, Real.sq_sqrt (by positivity), hpowSq]
-  have hPair := dyad_chunk_pairing_bound A hP D (Int.ceil X) B R hBpos hBM hR2
-    t f g Cf (by simpa [D, dyad] using hf)
-  have hPair' : ‖A.pairing X t f g‖ ≤
-      Real.sqrt (2 * targetSq * sourceSq ^ (1 - (R : ℝ)⁻¹) *
-        ((B : ℝ) * Real.exp (2 * Cf * Real.sqrt y) *
-          (∑ n ∈ D, A.rootMoment R n)) ^ (R : ℝ)⁻¹) := by
-    simpa [Model.pairing, targetSq, sourceSq, D, dyad, y, L] using hPair
-  have hClean := packet_scalar_cleanup E C₃ Cf X y R B targetSq sourceSq
-    (∑ n ∈ D, A.rootMoment R n) hy hX hR2 hRlow hBexp
-    hTargetSqBound (by
-      dsimp [sourceSq]
-      exact Finset.sum_nonneg fun n hn =>
-        Finset.sum_nonneg fun a ha =>
-          mul_nonneg (stateMass_nonneg_of_admissible A hP (n, a)) (sq_nonneg _))
-    hSourceSqBound hrootSum0 hrootSum
-  calc
-    ‖A.pairing X t f g‖ ≤ _ := hPair'
-    _ ≤ K * X * y ^ (-E + 2 * C₃) := by simpa [K] using hClean
+    have hcard : (D.card : ℝ) = (⌈2 * X⌉ : ℝ) - ⌈X⌉ := by exact_mod_cast Int.card_Ico_of_le (⌈X⌉ : ℤ) ⌈2 * X⌉ (Int.ceil_mono (by linarith only [hX]))
+    have h1 : X ≤ (⌈X⌉ : ℝ) := Int.le_ceil X; have h2 : (⌈X⌉ : ℝ) < X + 1 := Int.ceil_lt_add_one X
+    have h3 : (⌈2 * X⌉ : ℝ) < 2 * X + 1 := Int.ceil_lt_add_one (2 * X)
+    have hpos : 0 < D.card := Finset.card_pos.mpr ⟨⌈X⌉, Finset.mem_Ico.mpr ⟨le_rfl, Int.lt_ceil.mpr (by linarith only [h2, hX])⟩⟩
+    exact ⟨by exact_mod_cast hpos, by linarith only [hcard, h1, h3, hX]⟩
+  have hroot0 : 0 ≤ ∑ n ∈ D, A.rootMoment R n := Finset.sum_nonneg fun n _ => rootMoment_nonneg A hP n R (by omega)
+  have hrootSum : ∑ n ∈ D, A.rootMoment R n ≤ 2 * X * y ^ (-2 * (E + 1) * (R : ℝ)) := by
+    have hR' : R = Nat.ceil (L x ^ (0.52 : ℝ)) := by dsimp [R, y]; congr 1; norm_num
+    have hM : (∑ n ∈ D, A.rootMoment R n) / (D.card : ℝ) ≤ y ^ (-(E + 1) * (2 * (R : ℝ))) := by
+      have h0 := hMoment P A hP hmass hk hkBound hNorm X hXlo hXhi
+      rw [← hR'] at h0; exact h0
+    exact ((div_le_iff₀ hDcard.1).mp hM).trans ((mul_le_mul_of_nonneg_left hDcard.2 (by positivity)).trans_eq
+      (by rw [mul_comm]; congr 2; ring))
+  -- Chunk decomposition of A.pairing
+  let q := chunkIndex ⌈X⌉ B; let chunks := D.image q; let I j := D.filter (fun n => q n = j)
+  let Tgt j := neighborUnion A (twoReach A (blockStates A (I j)) R)
+  let b j := Real.sqrt (∑ z ∈ (Tgt j).filter (· ∈ t), A.stateMass z * ‖g z‖ ^ 2)
+  let u j := ∑ n ∈ I j, ∑ a : A.Labels, A.stateMass (n, a) * ‖f n‖ ^ 2
+  let r j := ∑ n ∈ I j, A.rootMoment R n
+  let c j := ∑ n ∈ I j, ‖f n‖ ^ 2
+  have hsplit (F' : ℤ → ℝ) : (∑ j ∈ chunks, ∑ n ∈ I j, F' n) = ∑ n ∈ D, F' n :=
+    Finset.sum_fiberwise_of_maps_to (fun n hn => Finset.mem_image_of_mem q hn) F'
+  have hsplitC (F' : ℤ → ℂ) : (∑ j ∈ chunks, ∑ n ∈ I j, F' n) = ∑ n ∈ D, F' n :=
+    Finset.sum_fiberwise_of_maps_to (fun n hn => Finset.mem_image_of_mem q hn) F'
+  have hb0 (j : ℤ) : 0 ≤ b j := Real.sqrt_nonneg _
+  have hu0 (j : ℤ) : 0 ≤ u j := Finset.sum_nonneg fun n _ => Finset.sum_nonneg fun a _ => mul_nonneg (stateMass_nonneg A hP _) (sq_nonneg _)
+  have hr0 (j : ℤ) : 0 ≤ r j := Finset.sum_nonneg fun n _ => rootMoment_nonneg A hP n R (by omega)
+  have hd0 (j : ℤ) : 0 ≤ r j * c j := mul_nonneg (hr0 j) (Finset.sum_nonneg fun _ _ => sq_nonneg _)
+  have hbsq : (∑ j ∈ chunks, b j ^ 2) ≤ 2 * ∑ z ∈ t, A.stateMass z * ‖g z‖ ^ 2 := by
+    have h1 : (∑ j ∈ chunks, b j ^ 2) = ∑ j ∈ chunks, ∑ z ∈ t, if z ∈ Tgt j then A.stateMass z * ‖g z‖ ^ 2 else 0 :=
+      Finset.sum_congr rfl fun j _ => by
+        rw [Real.sq_sqrt (Finset.sum_nonneg fun z _ => mul_nonneg (stateMass_nonneg A hP z) (sq_nonneg _)),
+          show (Tgt j).filter (· ∈ t) = t.filter (· ∈ Tgt j) by ext z; simp [and_comm], Finset.sum_filter]
+    rw [h1, Finset.sum_comm, Finset.mul_sum]
+    refine Finset.sum_le_sum fun z _ => ?_
+    rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
+    exact mul_le_mul_of_nonneg_right (by exact_mod_cast model_chunk_target_overlap A D ⌈X⌉ hBpos R hBM z)
+      (mul_nonneg (stateMass_nonneg A hP z) (sq_nonneg _))
+  have hdSum : (∑ j ∈ chunks, r j * c j) ≤ (B : ℝ) * Real.exp (2 * Cf * Real.sqrt y) * ∑ n ∈ D, A.rootMoment R n := by
+    have hcB (j : ℤ) : c j ≤ (B : ℝ) * Real.exp (2 * Cf * Real.sqrt y) :=
+      (Finset.sum_le_sum fun n hn => ((sq_le_sq₀ (norm_nonneg _) (Real.exp_pos _).le).2 (hf n (Finset.mem_filter.mp hn).1)).trans_eq
+        (by rw [← Real.exp_nat_mul]; congr 1; dsimp [y]; ring)).trans
+        ((by simp [Finset.sum_const] : (∑ _ ∈ I j, Real.exp (2 * Cf * Real.sqrt y)) = (I j).card * Real.exp (2 * Cf * Real.sqrt y)).le.trans
+          (mul_le_mul_of_nonneg_right (by exact_mod_cast chunk_fiber_card_le hBpos ⌈X⌉ D j) (Real.exp_pos _).le))
+    refine (Finset.sum_le_sum fun j _ => mul_le_mul_of_nonneg_left (hcB j) (hr0 j)).trans_eq ?_
+    rw [← Finset.sum_mul, hsplit (A.rootMoment R), mul_comm]
+  have hPair : ‖A.pairing X t f g‖ ≤ Real.sqrt ((2 * ∑ z ∈ t, A.stateMass z * ‖g z‖ ^ 2) *
+      (∑ n ∈ D, ∑ a : A.Labels, A.stateMass (n, a) * ‖f n‖ ^ 2) ^ (1 - (R : ℝ)⁻¹) *
+      ((B : ℝ) * Real.exp (2 * Cf * Real.sqrt y) * ∑ n ∈ D, A.rootMoment R n) ^ (R : ℝ)⁻¹) := by
+    change ‖∑ n ∈ D, ∑ a : A.Labels, ∑ z ∈ t, (A.stateMass (n, a) : ℂ) * star (f n) * A.physicalKernel false (n, a) z * g z‖ ≤ _
+    rw [← hsplitC]
+    refine ((norm_sum_le _ _).trans ((Finset.sum_le_sum fun j _ => block_pairing_factored A hP (I j) t f g R (by omega)).trans
+      (sum_three_factors_le chunks b u (fun j => r j * c j) R hR2 hb0 hu0 hd0))).trans (Real.sqrt_le_sqrt ?_)
+    rw [hsplit (fun n => ∑ a : A.Labels, A.stateMass (n, a) * ‖f n‖ ^ 2)]
+    have huTot0 : 0 ≤ ∑ n ∈ D, ∑ a : A.Labels, A.stateMass (n, a) * ‖f n‖ ^ 2 :=
+      Finset.sum_nonneg fun n _ => Finset.sum_nonneg fun a _ => mul_nonneg (stateMass_nonneg A hP _) (sq_nonneg _)
+    exact mul_le_mul (mul_le_mul_of_nonneg_right hbsq (Real.rpow_nonneg huTot0 _))
+      (Real.rpow_le_rpow (Finset.sum_nonneg fun j _ => hd0 j) hdSum (by positivity))
+      (Real.rpow_nonneg (Finset.sum_nonneg fun j _ => hd0 j) _)
+      (mul_nonneg (mul_nonneg (by norm_num) (Finset.sum_nonneg fun z _ => mul_nonneg (stateMass_nonneg A hP z) (sq_nonneg _)))
+        (Real.rpow_nonneg huTot0 _))
+  have hsqBound {S' : Finset A.State} {w : A.State → ℂ} (hnorm : A.normOn S' w ≤ Real.sqrt X * y ^ C₃) :
+      (∑ z ∈ S', A.stateMass z * ‖w z‖ ^ 2) ≤ X * y ^ (2 * C₃) := by
+    have h0 : 0 ≤ ∑ z ∈ S', A.stateMass z * ‖w z‖ ^ 2 := Finset.sum_nonneg fun z _ => mul_nonneg (stateMass_nonneg A hP z) (sq_nonneg _)
+    have h1 := (sq_le_sq₀ (Real.sqrt_nonneg _) (by positivity)).2 hnorm
+    rw [Real.sq_sqrt h0, mul_pow, Real.sq_sqrt (by positivity), ← Real.rpow_natCast, ← Real.rpow_mul hypos.le,
+      show C₃ * (2 : ℕ) = 2 * C₃ by push_cast; ring] at h1
+    exact h1
+  have hSsq : (∑ n ∈ D, ∑ a : A.Labels, A.stateMass (n, a) * ‖f n‖ ^ 2) ≤ X * y ^ (2 * C₃) := by
+    simpa [Finset.sum_product] using hsqBound (S' := D.product Finset.univ) (w := fun z => f z.1) hSourceNorm
+  have hTsq : (∑ z ∈ t, A.stateMass z * ‖g z‖ ^ 2) ≤ X * y ^ (2 * C₃) := hsqBound hTargetNorm
+  exact hPair.trans (packet_scalar_cleanup E C₃ Cf X y R B _ _ _ hy hX hR2 hRlow
+    (blockLength_exp_bound A hP hy hC₂ hkBound hCblock) hTsq
+    (Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => mul_nonneg (stateMass_nonneg A hP _) (sq_nonneg _))
+    hSsq hroot0 hrootSum)
 
 end Erdos821.S2Core

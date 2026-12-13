@@ -1,6 +1,8 @@
 module
 
-public import Erdos821.P4Probe.GraphSharedPairing
+public import Erdos821.P4Probe.SharedPairingTask
+public import Erdos821.P4Probe.PatternMasses
+public import Erdos821.P4Probe.BigAveraging
 
 @[expose] public section
 

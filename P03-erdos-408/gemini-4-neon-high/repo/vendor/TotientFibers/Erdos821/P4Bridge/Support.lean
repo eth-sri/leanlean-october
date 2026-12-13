@@ -1,6 +1,5 @@
 module
 
-public import Erdos821.P4Probe.GraphSharedPairing
 public import Erdos821.P4Probe.SharedProducts
 public import Erdos821.P4Probe.PhaseProducts
 public import Erdos821.P4Probe.ConditionalBounds

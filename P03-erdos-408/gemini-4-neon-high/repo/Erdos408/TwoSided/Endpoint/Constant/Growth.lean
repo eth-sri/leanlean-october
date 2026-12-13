@@ -32,8 +32,8 @@ theorem rpow_sq_eq {L a : ℝ} (hL : 0 < L) : (L ^ a) ^ 2 = L ^ (2 * a) := by
 /-- The class bound in powers of `L`. -/
 theorem classBound_le_rpow {x D As B' G Nexp C₈ CW Z CNN JB : ℝ} (hx : 1 ≤ x)
     (hL1 : 1 ≤ Real.log x) (hCNN : 0 ≤ CNN) (hJB : 0 ≤ JB)
-    (hxC : x ^ (-(1 / 100 : ℝ)) ≤ Real.log x ^ (-G))
-    (hxD : JB * x ^ (-(1 / 150 : ℝ)) ≤ Real.log x ^ (-G))
+    (hxC : Real.exp (-(3 / 2 * Real.log x ^ (0.94 : ℝ))) ≤ Real.log x ^ (-G))
+    (hxD : JB * Real.exp (-Real.log x ^ (0.94 : ℝ)) ≤ Real.log x ^ (-G))
     (eA : -(2 * As) + 3 - D + 2 * CW ≤ -Z) (eB : -(2 * D) + 2 * C₈ - B' ≤ -Z)
     (eC : -(2 * D) + 2 * C₈ - G ≤ -Z) (eE : -(2 * D) + 1 - Nexp ≤ -Z) :
     classBound x (Real.log x ^ (-D)) (Real.log x ^ (-As)) (Real.log x ^ B') C₈ CNN Nexp JB
@@ -42,8 +42,6 @@ theorem classBound_le_rpow {x D As B' G Nexp C₈ CW Z CNN JB : ℝ} (hx : 1 ≤
   set L := Real.log x with hL
   have hL0 : 0 < L := by linarith
   have hLZ : 0 ≤ L ^ (-Z) := Real.rpow_nonneg hL0.le _
-  have hx0 : 0 < x := by linarith
-  -- the ordinary times
   have h1 : (L ^ (-As)) ^ 2 * ((17 + 48 * L) * (3 * L ^ (-D) * (L ^ (CW + 1)) ^ 2)) ≤
       195 * L ^ (-Z) := by
     have h65 : 17 + 48 * L ≤ 65 * L := by linarith
@@ -56,42 +54,40 @@ theorem classBound_le_rpow {x D As B' G Nexp C₈ CW Z CNN JB : ℝ} (hx : 1 ≤
           gcongr
           simp only [← Real.rpow_add hL0]
           exact Real.rpow_le_rpow_of_exponent_le hL1 (by linarith)
-  -- the medium range, the high range and the model error
   have hδ2 : 2 * (3 * L ^ (-D)) ^ 2 = 18 * L ^ (-(2 * D)) := by
     rw [mul_pow, rpow_sq_eq hL0]
     ring_nf
-  have hX : (x ^ (-(1 / 150 : ℝ))) ^ 2 * x ^ (1 / 300 : ℝ) = x ^ (-(1 / 100 : ℝ)) := by
-    rw [rpow_sq_eq hx0, ← Real.rpow_add hx0]
-    norm_num
-  have hε : 24 / x ^ (1 / 300 : ℝ) + x ^ (-(1 / 150 : ℝ)) ≤ 25 * x ^ (-(1 / 300 : ℝ)) := by
-    rw [Real.rpow_neg hx0.le (1 / 300), div_eq_mul_inv]
-    have : x ^ (-(1 / 150 : ℝ)) ≤ x ^ (-(1 / 300 : ℝ)) :=
-      Real.rpow_le_rpow_of_exponent_le hx (by norm_num)
-    rw [Real.rpow_neg hx0.le (1 / 300)] at this
+  set a := L ^ (0.94 : ℝ) with ha_def
+  have ha0 : 0 ≤ a := Real.rpow_nonneg hL0.le _
+  have hX : (Real.exp (-a)) ^ 2 * Real.exp (a / 2) = Real.exp (-(3 / 2 * a)) := by
+    rw [← Real.exp_nat_mul, ← Real.exp_add]; congr 1; ring
+  have hε : 24 / Real.exp (a / 2) + Real.exp (-a) ≤ 25 * Real.exp (-(a / 2)) := by
+    rw [div_eq_mul_inv, ← Real.exp_neg]
+    have : Real.exp (-a) ≤ Real.exp (-(a / 2)) := Real.exp_le_exp.2 (by linarith)
     linarith
-  have hε2 : (24 / x ^ (1 / 300 : ℝ) + x ^ (-(1 / 150 : ℝ))) ^ 2 ≤ 625 * x ^ (-(1 / 150 : ℝ)) := by
-    have h0 : 0 ≤ 24 / x ^ (1 / 300 : ℝ) + x ^ (-(1 / 150 : ℝ)) := by positivity
-    calc (24 / x ^ (1 / 300 : ℝ) + x ^ (-(1 / 150 : ℝ))) ^ 2 ≤ (25 * x ^ (-(1 / 300 : ℝ))) ^ 2 :=
+  have hε2 : (24 / Real.exp (a / 2) + Real.exp (-a)) ^ 2 ≤ 625 * Real.exp (-a) := by
+    have h0 : 0 ≤ 24 / Real.exp (a / 2) + Real.exp (-a) := by positivity
+    calc (24 / Real.exp (a / 2) + Real.exp (-a)) ^ 2 ≤ (25 * Real.exp (-(a / 2))) ^ 2 :=
           pow_le_pow_left₀ h0 hε 2
-      _ = 625 * x ^ (-(1 / 150 : ℝ)) := by rw [mul_pow, rpow_sq_eq hx0]; norm_num
-  have hB : (L ^ C₈) ^ 2 * (2304 / L ^ B' + 4 * (x ^ (-(1 / 150 : ℝ))) ^ 2 * x ^ (1 / 300 : ℝ))
+      _ = 625 * Real.exp (-a) := by rw [mul_pow, ← Real.exp_nat_mul]; congr 1 <;> ring_nf
+  have hB : (L ^ C₈) ^ 2 * (2304 / L ^ B' + 4 * (Real.exp (-a)) ^ 2 * Real.exp (a / 2))
       ≤ 2304 * L ^ (2 * C₈ - B') + 4 * L ^ (2 * C₈ - G) := by
     rw [mul_assoc 4, hX, rpow_sq_eq hL0, div_eq_mul_inv, ← Real.rpow_neg hL0.le, mul_add]
     have e1 : L ^ (2 * C₈) * (2304 * L ^ (-B')) = 2304 * L ^ (2 * C₈ - B') := by
       rw [sub_eq_add_neg, Real.rpow_add hL0]
       ring
-    have e2 : L ^ (2 * C₈) * (4 * x ^ (-(1 / 100 : ℝ))) ≤ 4 * L ^ (2 * C₈ - G) := by
+    have e2 : L ^ (2 * C₈) * (4 * Real.exp (-(3 / 2 * a))) ≤ 4 * L ^ (2 * C₈ - G) := by
       rw [sub_eq_add_neg, Real.rpow_add hL0]
       have := mul_le_mul_of_nonneg_left hxC (Real.rpow_nonneg hL0.le (2 * C₈))
       linarith
     linarith
-  have hD : JB * (L ^ C₈ * (24 / x ^ (1 / 300 : ℝ) + x ^ (-(1 / 150 : ℝ)))) ^ 2 ≤
+  have hD : JB * (L ^ C₈ * (24 / Real.exp (a / 2) + Real.exp (-a))) ^ 2 ≤
       625 * L ^ (2 * C₈ - G) := by
     rw [mul_pow, rpow_sq_eq hL0, sub_eq_add_neg, Real.rpow_add hL0]
     have hC8 : 0 ≤ L ^ (2 * C₈) := Real.rpow_nonneg hL0.le _
-    calc JB * (L ^ (2 * C₈) * (24 / x ^ (1 / 300 : ℝ) + x ^ (-(1 / 150 : ℝ))) ^ 2)
-        ≤ JB * (L ^ (2 * C₈) * (625 * x ^ (-(1 / 150 : ℝ)))) := by gcongr
-      _ = 625 * L ^ (2 * C₈) * (JB * x ^ (-(1 / 150 : ℝ))) := by ring
+    calc JB * (L ^ (2 * C₈) * (24 / Real.exp (a / 2) + Real.exp (-a)) ^ 2)
+        ≤ JB * (L ^ (2 * C₈) * (625 * Real.exp (-a))) := by gcongr
+      _ = 625 * L ^ (2 * C₈) * (JB * Real.exp (-a)) := by ring
       _ ≤ 625 * L ^ (2 * C₈) * L ^ (-G) := by gcongr
       _ = 625 * (L ^ (2 * C₈) * L ^ (-G)) := by ring
   have hE : (17 + 48 * L) * (CNN * L ^ (-Nexp)) ≤ 65 * CNN * L ^ (1 - Nexp) := by
@@ -101,8 +97,8 @@ theorem classBound_le_rpow {x D As B' G Nexp C₈ CW Z CNN JB : ℝ} (hx : 1 ≤
       _ = 65 * CNN * (L ^ (1 : ℝ) * L ^ (-Nexp)) := by rw [Real.rpow_one]; ring
       _ = 65 * CNN * L ^ (1 - Nexp) := by rw [← Real.rpow_add hL0]; ring_nf
   have hsum : 2 * (3 * L ^ (-D)) ^ 2 *
-      ((L ^ C₈) ^ 2 * (2304 / L ^ B' + 4 * (x ^ (-(1 / 150 : ℝ))) ^ 2 * x ^ (1 / 300 : ℝ)) +
-        JB * (L ^ C₈ * (24 / x ^ (1 / 300 : ℝ) + x ^ (-(1 / 150 : ℝ)))) ^ 2 +
+      ((L ^ C₈) ^ 2 * (2304 / L ^ B' + 4 * (Real.exp (-a)) ^ 2 * Real.exp (a / 2)) +
+        JB * (L ^ C₈ * (24 / Real.exp (a / 2) + Real.exp (-a))) ^ 2 +
         (17 + 48 * L) * (CNN * L ^ (-Nexp))) ≤
       18 * (2304 + 629 + 65 * CNN) * L ^ (-Z) := by
     rw [hδ2]
@@ -114,7 +110,7 @@ theorem classBound_le_rpow {x D As B' G Nexp C₈ CW Z CNN JB : ℝ} (hx : 1 ≤
     have p3 : L ^ (-(2 * D)) * L ^ (1 - Nexp) ≤ L ^ (-Z) := rpow_mul_rpow_le hL1 (by linarith)
     have q3 := mul_le_mul_of_nonneg_left p3 (mul_nonneg (by norm_num : (0 : ℝ) ≤ 18 * 65) hCNN)
     nlinarith
-  rw [classBound]
+  rw [classBound, ← hL, ← ha_def]
   linarith
 
 /-- `(L^a)^n = L^{na}`. -/
@@ -215,17 +211,17 @@ theorem total_le_rpow {x D As B' C₈ CNN Nexp JB CW d' M₀ M₁ Cm A₀ c₁ c
 
 /-- The growth facts in `L` alone used by S19. -/
 theorem eventually_constGrowth_log (Cm D G K : ℝ) (hK : 0 ≤ K) : ∀ᶠ L : ℝ in atTop,
-    4 ≤ L ∧ K * (L ^ (0.36 : ℝ) + L ^ (0.73 : ℝ) * Real.log L) + G * Real.log L ≤ L / 150 ∧
+    4 ≤ L ∧ K * (L ^ (0.36 : ℝ) + L ^ (0.73 : ℝ) * Real.log L) + G * Real.log L ≤ L ^ (0.94 : ℝ) ∧
       (Cm + 2) * Real.log L + L ^ (0.36 : ℝ) ≤ L ^ (0.38 : ℝ) ∧
       L ^ (0.47 : ℝ) + Real.log 16 ≤ L ∧ D * Real.log L + Real.log 2 ≤ L ^ (0.27 : ℝ) := by
   have hK1 : 0 < K + 1 := by linarith
   filter_upwards [eventually_ge_atTop 4,
-    IntegerKernel.eventually_rpow_le_mul_rpow (a := 0.36) (b := 1) (by norm_num)
-      (ε := 1 / (600 * (K + 1))) (by positivity),
+    IntegerKernel.eventually_rpow_le_mul_rpow (a := 0.36) (b := 0.94) (by norm_num)
+      (ε := 1 / (4 * (K + 1))) (by positivity),
     IntegerKernel.eventually_log_le_mul_rpow (b := 0.01) (by norm_num) (ε := 1) one_pos,
-    IntegerKernel.eventually_rpow_le_mul_rpow (a := 0.74) (b := 1) (by norm_num)
-      (ε := 1 / (600 * (K + 1))) (by positivity),
-    IntegerKernel.eventually_log_le_mul_rpow (b := 1) one_pos (ε := 1 / (600 * (|G| + 1)))
+    IntegerKernel.eventually_rpow_le_mul_rpow (a := 0.74) (b := 0.94) (by norm_num)
+      (ε := 1 / (4 * (K + 1))) (by positivity),
+    IntegerKernel.eventually_log_le_mul_rpow (b := 0.94) (by norm_num) (ε := 1 / (4 * (|G| + 1)))
       (by positivity),
     IntegerKernel.eventually_log_le_mul_rpow (b := 0.38) (by norm_num)
       (ε := 1 / (2 * (|Cm + 2| + 1))) (by positivity),
@@ -240,10 +236,10 @@ theorem eventually_constGrowth_log (Cm D G K : ℝ) (hK : 0 ≤ K) : ∀ᶠ L : 
     IntegerKernel.eventually_const_le_mul_rpow (Real.log 2) (b := 0.27) (by norm_num)
       (ε := 1 / 2) (by norm_num)]
     with L hL4 h36 hlog1 h74 hlogG hlog38 h3638 h47 h16 hlog27 h2
-  rw [Real.rpow_one] at h36 h74 hlogG h47 h16
+  rw [Real.rpow_one] at h47 h16
   have hL0 : 0 < L := by linarith
   have hlog0 : 0 ≤ Real.log L := Real.log_nonneg (by linarith)
-  -- `x ≤ ε' y` with `ε' = c/(c' (|a| + 1))` gives `|a| x ≤ y/c'`
+  have hL94 : 0 ≤ L ^ (0.94 : ℝ) := Real.rpow_nonneg hL0.le _
   have absorb : ∀ (a y z c' : ℝ), 0 < c' → 0 ≤ y → z ≤ 1 / (c' * (|a| + 1)) * y →
       |a| * z ≤ y / c' := by
     intro a y z c' hc' hy hz
@@ -257,22 +253,22 @@ theorem eventually_constGrowth_log (Cm D G K : ℝ) (hK : 0 ≤ K) : ∀ᶠ L : 
     linarith
   have hKabs : |K| = K := abs_of_nonneg hK
   refine ⟨hL4, ?_, ?_, ?_, ?_⟩
-  · have e1 : K * L ^ (0.36 : ℝ) ≤ L / 600 := by
-      have := absorb K L (L ^ (0.36 : ℝ)) 600 (by norm_num) hL0.le
+  · have e1 : K * L ^ (0.36 : ℝ) ≤ L ^ (0.94 : ℝ) / 4 := by
+      have := absorb K (L ^ (0.94 : ℝ)) (L ^ (0.36 : ℝ)) 4 (by norm_num) hL94
         (by rw [hKabs]; exact h36)
       rwa [hKabs] at this
-    have e2 : K * (L ^ (0.73 : ℝ) * Real.log L) ≤ L / 600 := by
+    have e2 : K * (L ^ (0.73 : ℝ) * Real.log L) ≤ L ^ (0.94 : ℝ) / 4 := by
       have h73 : L ^ (0.73 : ℝ) * Real.log L ≤ L ^ (0.74 : ℝ) := by
         calc L ^ (0.73 : ℝ) * Real.log L ≤ L ^ (0.73 : ℝ) * (1 * L ^ (0.01 : ℝ)) :=
               mul_le_mul_of_nonneg_left hlog1 (Real.rpow_nonneg hL0.le _)
           _ = L ^ (0.74 : ℝ) := by
               rw [one_mul, ← Real.rpow_add hL0]
               norm_num
-      have := absorb K L (L ^ (0.73 : ℝ) * Real.log L) 600 (by norm_num) hL0.le
+      have := absorb K (L ^ (0.94 : ℝ)) (L ^ (0.73 : ℝ) * Real.log L) 4 (by norm_num) hL94
         (by rw [hKabs]; exact h73.trans h74)
       rwa [hKabs] at this
-    have e3 : G * Real.log L ≤ L / 600 := by
-      have := absorb G L (Real.log L) 600 (by norm_num) hL0.le hlogG
+    have e3 : G * Real.log L ≤ L ^ (0.94 : ℝ) / 4 := by
+      have := absorb G (L ^ (0.94 : ℝ)) (Real.log L) 4 (by norm_num) hL94 hlogG
       exact (mul_le_mul_of_nonneg_right (le_abs_self G) hlog0).trans this
     nlinarith
   · have e1 : (Cm + 2) * Real.log L ≤ L ^ (0.38 : ℝ) / 2 := by
@@ -289,30 +285,30 @@ theorem eventually_constGrowth_log (Cm D G K : ℝ) (hK : 0 ≤ K) : ∀ᶠ L : 
 
 /-- The growth facts in `x` used by S19, with `L = log x`. -/
 theorem eventually_constScales (Cm D G K B' : ℝ) (hK : 0 ≤ K) : ∀ᶠ x : ℝ in atTop,
-    2 ≤ x ∧ 4 ≤ Real.log x ∧ x ^ (-(1 / 100 : ℝ)) ≤ Real.log x ^ (-G) ∧
+    2 ≤ x ∧ 4 ≤ Real.log x ∧ Real.exp (-(3 / 2 * Real.log x ^ (0.94 : ℝ))) ≤ Real.log x ^ (-G) ∧
       Real.exp (K * (Real.log x ^ (0.36 : ℝ) + Real.log x ^ (0.73 : ℝ) *
-        Real.log (Real.log x))) * x ^ (-(1 / 150 : ℝ)) ≤ Real.log x ^ (-G) ∧
+        Real.log (Real.log x))) * Real.exp (-Real.log x ^ (0.94 : ℝ)) ≤ Real.log x ^ (-G) ∧
       Real.log x ^ (Cm + 2) * Real.exp (Real.log x ^ (0.36 : ℝ)) ≤
         Real.exp (Real.log x ^ (0.38 : ℝ)) ∧
       16 * Real.exp (Real.log x ^ (0.47 : ℝ)) ≤ x ∧
       2 * Real.log x ^ D ≤ Real.exp (Real.log x ^ (0.27 : ℝ)) ∧
       4 * Real.log x ^ D ≤ x ∧ Real.log x ^ B' ≤ x * Real.log x ^ (Cm + 2) := by
   filter_upwards [Real.tendsto_log_atTop.eventually (eventually_constGrowth_log Cm D G K hK),
-    eventually_ge_atTop 2, (isLittleO_log_rpow_rpow_atTop G (by norm_num : (0 : ℝ) < 1 / 100)).bound
-      one_pos, eventually_log_rpow_le_self (D + 1), eventually_log_rpow_le_self (B' - Cm - 2)]
-    with x hg hx2 hG hD1 hB
+    eventually_ge_atTop 2, eventually_log_rpow_le_self (D + 1),
+    eventually_log_rpow_le_self (B' - Cm - 2)]
+    with x hg hx2 hD1 hB
   obtain ⟨hL4, hJ, h38, h47, h27⟩ := hg
   have hx0 : 0 < x := by linarith
   set L := Real.log x with hL
   have hL0 : 0 < L := by linarith
   have hexp : Real.exp L = x := Real.exp_log hx0
-  rw [Real.norm_of_nonneg (Real.rpow_nonneg hL0.le _), Real.norm_of_nonneg
-    (Real.rpow_nonneg hx0.le _), one_mul] at hG
+  have hlog0 : 0 ≤ Real.log L := Real.log_nonneg (by linarith)
+  have hKterm : 0 ≤ K * (L ^ (0.36 : ℝ) + L ^ (0.73 : ℝ) * Real.log L) := by positivity
+  have hL94 : 0 ≤ L ^ (0.94 : ℝ) := Real.rpow_nonneg hL0.le _
   refine ⟨hx2, hL4, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [Real.rpow_neg hx0.le, Real.rpow_neg hL0.le]
-    exact inv_anti₀ (Real.rpow_pos_of_pos hL0 _) hG
-  · rw [Real.rpow_def_of_pos hx0 (-(1 / 150 : ℝ)), Real.rpow_def_of_pos hL0 (-G),
-      ← Real.exp_add]
+  · rw [Real.rpow_def_of_pos hL0 (-G)]
+    exact Real.exp_le_exp.2 (by linarith)
+  · rw [Real.rpow_def_of_pos hL0 (-G), ← Real.exp_add]
     exact Real.exp_le_exp.2 (by linarith)
   · rw [Real.rpow_def_of_pos hL0 (Cm + 2), ← Real.exp_add]
     exact Real.exp_le_exp.2 (by linarith)
@@ -451,7 +447,7 @@ theorem integral_twistedPoly_const_le_rpow {x Y σ T₀ a b C₈ CNN Nexp JB D A
       (hi : ℝ) ≤ 2 * R → 1 ≤ |u| → |u| ≤ x ^ 3 →
       ‖(R : ℂ)⁻¹ * ∑ n ∈ (Finset.Ioc lo hi).filter (· ≡ β [MOD k]),
           (∑ d ∈ n.divisors, A₀' d) * (n : ℂ) ^ ((u : ℂ) * Complex.I)‖ ≤
-        Real.log x ^ C₈ * (12 / |u| + x ^ (-(1 / 150 : ℝ))))
+        Real.log x ^ C₈ * (12 / |u| + Real.exp (-Real.log x ^ (0.94 : ℝ))))
     (hmodel : ∀ R : ℝ, 1 ≤ R → ∑ n ∈ Finset.Ioc ⌊R⌋₊ ⌊2 * R⌋₊,
       ‖H n - ∑ d ∈ n.divisors, A₀' d‖ ^ 2 ≤ CNN * R * Real.log x ^ (-Nexp))
     (hOrd : ∀ (s : Finset ℕ) (cs : ℕ → ℂ) (N : ℕ) (cq : ℕ → ℂ) {a b θ : ℝ}, a ≤ b →
@@ -469,8 +465,8 @@ theorem integral_twistedPoly_const_le_rpow {x Y σ T₀ a b C₈ CNN Nexp JB D A
               ‖(P : ℂ)⁻¹ * ∑ p ∈ s, coeff p * (p : ℂ) ^ ((t : ℂ) * Complex.I)‖).card : ℝ) ≤
         JB)
     (h2Y : 2 * Y + 1 ≤ x ^ 3) (hCNN : 0 ≤ CNN)
-    (hxC : x ^ (-(1 / 100 : ℝ)) ≤ Real.log x ^ (-G))
-    (hxD : JB * x ^ (-(1 / 150 : ℝ)) ≤ Real.log x ^ (-G))
+    (hxC : Real.exp (-(3 / 2 * Real.log x ^ (0.94 : ℝ))) ≤ Real.log x ^ (-G))
+    (hxD : JB * Real.exp (-Real.log x ^ (0.94 : ℝ)) ≤ Real.log x ^ (-G))
     (eA : -(2 * As) + 3 - D + 2 * CW ≤ -(A₀ + 4 + 4 * D + 2 * d' + 2 * Cm))
     (eB : -(2 * D) + 2 * C₈ - B' ≤ -(A₀ + 4 + 4 * D + 2 * d' + 2 * Cm))
     (eC : -(2 * D) + 2 * C₈ - G ≤ -(A₀ + 4 + 4 * D + 2 * d' + 2 * Cm))

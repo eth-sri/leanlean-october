@@ -1,5 +1,5 @@
 name = "Erdos408"
-defaultTargets = ["OAI", "PrimeNumberTheoremAnd", "RellichKondrachov", "TotientFibers", "Erdos408", "Challenge", "Solution"]
+defaultTargets = ["OAI", "TotientFibers", "Erdos408", "Challenge", "Solution"]
 
 # No silently-introduced implicit binders anywhere in the corpus.
 [leanOptions]
@@ -16,20 +16,6 @@ rev = "v4.35.0-rc3"
 name = "OAI"
 srcDir = "vendor/OAI"
 globs = ["OAI.+"]
-
-# Import closures of `PrimeNumberTheoremAnd.IEANTN.Mertens`, which proves
-# Mertens' first and second theorems, and of `PrimeNumberTheoremAnd.Wiener`,
-# used by the OAI closure.
-[[lean_lib]]
-name = "PrimeNumberTheoremAnd"
-srcDir = "vendor/PrimeNumberTheoremAnd"
-globs = ["PrimeNumberTheoremAnd.+"]
-
-# Import closure of the Rellich–Kondrachov theorem, used by the OAI closure.
-[[lean_lib]]
-name = "RellichKondrachov"
-srcDir = "vendor/RellichKondrachov"
-globs = ["RellichKondrachov.+"]
 
 # Import closure of the transference (Lemma 3.4, Theorem 3.5, Corollary 3.11),
 # ideal-construction (Theorem 4.1, Lemma 4.3) and lifted shifted correlation

@@ -1,5 +1,6 @@
 module
 
+public import Erdos821.Blueprint.Analytic
 public import Erdos821.Blueprint.Transference
 
 /-! P4: an actual raw-plus-comparison model, independent of θ and ζ. -/

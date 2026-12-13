@@ -1,6 +1,7 @@
 module
 
 public import OAI.NumberTheory.PrimeGaps.CharacterErrors
+public import Mathlib.NumberTheory.Harmonic.Bounds
 public import Mathlib.Data.Rat.Star
 public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
 
@@ -394,49 +395,6 @@ theorem additive_large_sieve {ι : Type*} (s : Finset ι) (θ : ι→ℝ)
     ring
   have h := gram_large_sieve s (fun i => bvExponentialVector N (θ i)) hB hr (WithLp.toLp 2 a)
   simpa only [inner_bvExponentialVector_coefficients,EuclideanSpace.norm_sq_eq,WithLp.ofLp_toLp] using h
-
-theorem rat_abs_lower (r : ℚ) (hr : r≠0) : 1/(r.den:ℝ)≤|(r:ℝ)| := by
-  have hn : r.num≠0 := fun h => hr (Rat.zero_of_num_zero h)
-  have ha : (1:ℝ)≤|(r.num:ℝ)| := by
-    exact_mod_cast Int.one_le_abs hn
-  rw [Rat.cast_def,abs_div,abs_of_pos (by exact_mod_cast r.den_pos : (0:ℝ)<r.den)]
-  exact div_le_div_of_nonneg_right ha (Nat.cast_nonneg _)
-
-theorem rational_frequency_separation {r t : ℚ} {Q : ℕ}
-    (hr : 0≤r ∧ r<1) (ht : 0≤t ∧ t<1) (hrt : r≠t)
-    (hrQ : r.den≤Q) (htQ : t.den≤Q) (m : ℤ) :
-    1/((Q^2:ℕ):ℝ)≤|(r:ℝ)-(t:ℝ)-m| := by
-  have hu0 : r-t-(m:ℚ)≠0 := by
-    intro he
-    have hm0 : m=0 := by
-      have hlo : (-1:ℚ)<(m:ℚ) := by linarith [hr.1,ht.2]
-      have hup : (m:ℚ)<1 := by linarith [ht.1,hr.2]
-      have h1 : (-1:ℤ) < m := by exact_mod_cast hlo
-      have h2 : m<1 := by exact_mod_cast hup
-      omega
-    simp only [hm0,Int.cast_zero,sub_zero,sub_eq_zero] at he
-    exact hrt he
-  have hd : (r-t-(m:ℚ)).den≤Q^2 := by
-    rw [Rat.sub_intCast_den]
-    calc
-      _ ≤ r.den*t.den := Nat.le_of_dvd (Nat.mul_pos r.den_pos t.den_pos) (Rat.sub_den_dvd _ _)
-      _ ≤ Q*Q := Nat.mul_le_mul hrQ htQ
-      _ = _ := by ring
-  have hl := rat_abs_lower (r-t-(m:ℚ)) hu0
-  push_cast at hl
-  exact (one_div_le_one_div_of_le
-    (by exact_mod_cast (r-t-(m:ℚ)).den_pos : (0:ℝ)<(r-t-(m:ℚ)).den)
-    (by exact_mod_cast hd)).trans hl
-
-theorem rational_additive_large_sieve (s : Finset ℚ) {Q : ℕ} (hQ : 0<Q)
-    (hs : ∀ r∈s,0≤r ∧ r<1 ∧ r.den≤Q) (N : ℕ) (a : Fin N→ℂ) :
-    (∑ r∈s,‖∑ n:Fin N,a n*bvExp (((n:ℕ):ℝ)*(r:ℝ))‖^2)≤
-      ((N:ℝ)+(Q:ℝ)^2*(harmonic (Q^2):ℝ))*(∑ n:Fin N,‖a n‖^2) := by
-  have h := additive_large_sieve s (fun r => (r:ℝ)) (pow_pos hQ 2)
-    (fun r hr t ht hrt m => rational_frequency_separation
-      ⟨(hs r hr).1,(hs r hr).2.1⟩ ⟨(hs t ht).1,(hs t ht).2.1⟩ hrt
-      (hs r hr).2.2 (hs t ht).2.2 m) N a
-  simpa only [Nat.cast_pow] using h
 
 end LargePrimeGaps
 

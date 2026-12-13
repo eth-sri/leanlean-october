@@ -26,8 +26,8 @@ open Finset MeasureTheory
 /-- The bound of one class of a box, `integral_boxSmall_mul_le`. -/
 noncomputable def classBound (x δ θ c C₈ CNN Nexp JB Hc : ℝ) : ℝ :=
   θ ^ 2 * ((17 + 48 * Real.log x) * (3 * δ * Hc ^ 2)) + 2 * (3 * δ) ^ 2 *
-    ((Real.log x ^ C₈) ^ 2 * (2304 / c + 4 * (x ^ (-(1 / 150 : ℝ))) ^ 2 * x ^ (1 / 300 : ℝ)) +
-      JB * (Real.log x ^ C₈ * (24 / x ^ (1 / 300 : ℝ) + x ^ (-(1 / 150 : ℝ)))) ^ 2 +
+    ((Real.log x ^ C₈) ^ 2 * (2304 / c + 4 * (Real.exp (-Real.log x ^ (0.94 : ℝ))) ^ 2 * Real.exp (Real.log x ^ (0.94 : ℝ) / 2)) +
+      JB * (Real.log x ^ C₈ * (24 / Real.exp (Real.log x ^ (0.94 : ℝ) / 2) + Real.exp (-Real.log x ^ (0.94 : ℝ)))) ^ 2 +
       (17 + 48 * Real.log x) * (CNN * Real.log x ^ (-Nexp)))
 
 /-- The bound of the corner error of a box, `integral_boxErr_le_of_corner`. -/
@@ -46,11 +46,11 @@ theorem classBound_nonneg {x δ θ c C₈ CNN Nexp JB Hc : ℝ} (hx : 1 ≤ x) (
   have hL := Real.log_nonneg hx
   have h1 : 0 ≤ 17 + 48 * Real.log x := by linarith
   have h2 : 0 ≤ CNN * Real.log x ^ (-Nexp) := mul_nonneg hCNN (Real.rpow_nonneg hL _)
-  have h3 : 0 ≤ JB * (Real.log x ^ C₈ * (24 / x ^ (1 / 300 : ℝ) + x ^ (-(1 / 150 : ℝ)))) ^ 2 :=
+  have h3 : 0 ≤ JB * (Real.log x ^ C₈ * (24 / Real.exp (Real.log x ^ (0.94 : ℝ) / 2) + Real.exp (-Real.log x ^ (0.94 : ℝ)))) ^ 2 :=
     mul_nonneg hJB (sq_nonneg _)
-  have h4 : 0 ≤ (Real.log x ^ C₈) ^ 2 * (2304 / c + 4 * (x ^ (-(1 / 150 : ℝ))) ^ 2 *
-      x ^ (1 / 300 : ℝ)) := by
-    have : 0 ≤ x ^ (1 / 300 : ℝ) := Real.rpow_nonneg (by linarith) _
+  have h4 : 0 ≤ (Real.log x ^ C₈) ^ 2 * (2304 / c + 4 * (Real.exp (-Real.log x ^ (0.94 : ℝ))) ^ 2 *
+      Real.exp (Real.log x ^ (0.94 : ℝ) / 2)) := by
+    have : 0 ≤ Real.exp (Real.log x ^ (0.94 : ℝ) / 2) := (Real.exp_pos _).le
     positivity
   have h5 : 0 ≤ θ ^ 2 * ((17 + 48 * Real.log x) * (3 * δ * Hc ^ 2)) :=
     mul_nonneg (sq_nonneg _) (mul_nonneg h1 (by positivity))
@@ -149,13 +149,13 @@ theorem norm_boxResidual_model_le
       (hi : ℝ) ≤ 2 * R → 1 ≤ |u| → |u| ≤ x ^ 3 →
       ‖(R : ℂ)⁻¹ * ∑ n ∈ (Finset.Ioc lo hi).filter (· ≡ β [MOD k]),
           (∑ d ∈ n.divisors, A₀ d) * (n : ℂ) ^ ((u : ℂ) * Complex.I)‖ ≤
-        Real.log x ^ C₈ * (12 / |u| + x ^ (-(1 / 150 : ℝ))))
+        Real.log x ^ C₈ * (12 / |u| + Real.exp (-Real.log x ^ (0.94 : ℝ))))
     (hx : 1 ≤ x) (hδ0 : 0 ≤ δ) (hδ : δ ≤ 1 / 2) (hc : 2 ≤ c) (hσ : |σ| ≤ c / 2)
     (hT₀ : 2 * T₀ ≤ x ^ 3) {i : ℕ} (hi : x ^ (99 / 100 : ℝ) ≤ Real.exp (i * δ)) (β : ℕ) {t : ℝ}
     (ht : c ≤ |t|)
     (ht' : |t| ≤ T₀) :
     ‖boxResidual σ δ k (fun n => ∑ d ∈ n.divisors, A₀ d) i β t‖ ≤
-      Real.log x ^ C₈ * (24 / |t| + x ^ (-(1 / 150 : ℝ))) := by
+      Real.log x ^ C₈ * (24 / |t| + Real.exp (-Real.log x ^ (0.94 : ℝ))) := by
   have hrepr : boxResidual σ δ k (fun n => ∑ d ∈ n.divisors, A₀ d) i β t =
       ((Real.exp (i * δ) : ℝ) : ℂ)⁻¹ * ∑ n ∈ (Finset.Ioc (grid δ i) (grid δ (i + 1))).filter
         (· ≡ β [MOD k]), (∑ d ∈ n.divisors, A₀ d) *
@@ -349,7 +349,7 @@ theorem integral_boxSmall_mul_le (hab : a ≤ b) (hc : 2 ≤ c)
       (hi : ℝ) ≤ 2 * R → 1 ≤ |u| → |u| ≤ x ^ 3 →
       ‖(R : ℂ)⁻¹ * ∑ n ∈ (Finset.Ioc lo hi).filter (· ≡ β [MOD k]),
           (∑ d ∈ n.divisors, A₀ d) * (n : ℂ) ^ ((u : ℂ) * Complex.I)‖ ≤
-        Real.log x ^ C₈ * (12 / |u| + x ^ (-(1 / 150 : ℝ))))
+        Real.log x ^ C₈ * (12 / |u| + Real.exp (-Real.log x ^ (0.94 : ℝ))))
     (hmodel : ∀ R : ℝ, 1 ≤ R → ∑ n ∈ Finset.Ioc ⌊R⌋₊ ⌊2 * R⌋₊,
       ‖H n - ∑ d ∈ n.divisors, A₀ d‖ ^ 2 ≤ CNN * R * Real.log x ^ (-Nexp))
     (hOrd : ∀ (s : Finset ℕ) (cs : ℕ → ℂ) (N : ℕ) (cq : ℕ → ℂ) {a b θ : ℝ}, a ≤ b →
@@ -376,8 +376,8 @@ theorem integral_boxSmall_mul_le (hab : a ≤ b) (hc : 2 ≤ c)
   set s := boxPrimes δ Ps j with hsdef
   set Sβ := (gridPiece δ i).filter (· ≡ β [MOD k]) with hSβ
   set N := grid δ (i + 1) with hN
-  set ε := x ^ (-(1 / 150 : ℝ)) with hε
-  set X := x ^ (1 / 300 : ℝ) with hX
+  set ε := Real.exp (-Real.log x ^ (0.94 : ℝ)) with hε
+  set X := Real.exp (Real.log x ^ (0.94 : ℝ) / 2) with hX
   have hx0 : 0 < x := by linarith
   have hL0 : 0 < L := Real.log_pos hx
   have hej0 : 0 < ej := Real.exp_pos _
@@ -580,7 +580,7 @@ theorem integral_boxSum_le {κ : ℂ} {ψ : ℝ → ℂ} {M₀ M₁ Kc : ℝ} (h
       (hi : ℝ) ≤ 2 * R → 1 ≤ |u| → |u| ≤ x ^ 3 →
       ‖(R : ℂ)⁻¹ * ∑ n ∈ (Finset.Ioc lo hi).filter (· ≡ β [MOD k]),
           (∑ d ∈ n.divisors, A₀ d) * (n : ℂ) ^ ((u : ℂ) * Complex.I)‖ ≤
-        Real.log x ^ C₈ * (12 / |u| + x ^ (-(1 / 150 : ℝ))))
+        Real.log x ^ C₈ * (12 / |u| + Real.exp (-Real.log x ^ (0.94 : ℝ))))
     (hmodel : ∀ R : ℝ, 1 ≤ R → ∑ n ∈ Finset.Ioc ⌊R⌋₊ ⌊2 * R⌋₊,
       ‖H n - ∑ d ∈ n.divisors, A₀ d‖ ^ 2 ≤ CNN * R * Real.log x ^ (-Nexp))
     (hOrd : ∀ (s : Finset ℕ) (cs : ℕ → ℂ) (N : ℕ) (cq : ℕ → ℂ) {a b θ : ℝ}, a ≤ b →
@@ -700,7 +700,7 @@ theorem integral_twistedPoly_const_le {κ : ℂ} {ψ : ℝ → ℂ} {M₀ M₁ K
       (hi : ℝ) ≤ 2 * R → 1 ≤ |u| → |u| ≤ x ^ 3 →
       ‖(R : ℂ)⁻¹ * ∑ n ∈ (Finset.Ioc lo hi).filter (· ≡ β [MOD k]),
           (∑ d ∈ n.divisors, A₀ d) * (n : ℂ) ^ ((u : ℂ) * Complex.I)‖ ≤
-        Real.log x ^ C₈ * (12 / |u| + x ^ (-(1 / 150 : ℝ))))
+        Real.log x ^ C₈ * (12 / |u| + Real.exp (-Real.log x ^ (0.94 : ℝ))))
     (hmodel : ∀ R : ℝ, 1 ≤ R → ∑ n ∈ Finset.Ioc ⌊R⌋₊ ⌊2 * R⌋₊,
       ‖H n - ∑ d ∈ n.divisors, A₀ d‖ ^ 2 ≤ CNN * R * Real.log x ^ (-Nexp))
     (hOrd : ∀ (s : Finset ℕ) (cs : ℕ → ℂ) (N : ℕ) (cq : ℕ → ℂ) {a b θ : ℝ}, a ≤ b →

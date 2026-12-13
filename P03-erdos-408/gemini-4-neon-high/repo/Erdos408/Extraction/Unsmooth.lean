@@ -173,13 +173,12 @@ lemma isCutoff_upperCutoff {x : ℝ} (hT : 3 ≤ logLog x) :
 
 /-! ### Primes in short intervals and in the dyad -/
 
-/-- AC0 at the trivial character: `|ψ(y) - y| ≤ C y^{1-c}` with `0 < c ≤ 1`. -/
-lemma exists_abs_psi_sub_le : ∃ c > (0 : ℝ), c ≤ 1 ∧ ∃ C ≥ (0 : ℝ), ∀ y : ℝ, 2 ≤ y →
-    |ψ y - y| ≤ C * y ^ (1 - c) := by
-  obtain ⟨c, hc, C, h⟩ := sum_vonMangoldt_mul_char_sub_le
-  refine ⟨min c 1, lt_min hc one_pos, min_le_right _ _, max C 0, le_max_right _ _,
-    fun y hy => ?_⟩
-  have h₁ := h 1 (1 : DirichletCharacter ℂ 1) y hy
+/-- Siegel–Walfisz at the trivial character: `|ψ(y) - y| ≤ C y (log y)^{-360}`. -/
+lemma exists_abs_psi_sub_le : ∃ C ≥ (0 : ℝ), ∀ y : ℝ, 2 ≤ y →
+    |ψ y - y| ≤ C * y * Real.log y ^ (-360 : ℝ) := by
+  obtain ⟨C, hC, h⟩ := sum_vonMangoldt_mul_char_sub_le 360 0
+  refine ⟨C, hC, fun y hy => ?_⟩
+  have h₁ := h 1 (1 : DirichletCharacter ℂ 1) y hy (by simp)
   have hone : ∀ n : ℕ, (1 : DirichletCharacter ℂ 1) n = 1 := fun n =>
     MulChar.one_apply (isUnit_of_subsingleton _)
   have hsum : ∑ n ∈ Finset.Icc 1 ⌊y⌋₊, (ArithmeticFunction.vonMangoldt n : ℂ) - (y : ℂ) =
@@ -188,11 +187,7 @@ lemma exists_abs_psi_sub_le : ∃ c > (0 : ℝ), c ≤ 1 ∧ ∃ C ≥ (0 : ℝ)
     push_cast
     simp
   simp only [hone, mul_one, ite_true] at h₁
-  rw [hsum, Complex.norm_real, Real.norm_eq_abs, Nat.cast_one, Real.one_rpow, mul_one] at h₁
-  calc |ψ y - y| ≤ C * y ^ (1 - c) := h₁
-    _ ≤ max C 0 * y ^ (1 - min c 1) :=
-      mul_le_mul (le_max_left _ _) (Real.rpow_le_rpow_of_exponent_le (by linarith)
-        (by linarith [min_le_left c 1])) (by positivity) (le_max_right _ _)
+  rwa [hsum, Complex.norm_real, Real.norm_eq_abs] at h₁
 
 /-- `ψ(b) - ψ(a)` is the sum of `Λ` over `(a, b]`. -/
 lemma psi_sub_psi {a b : ℝ} (hab : a ≤ b) :
@@ -227,14 +222,14 @@ lemma card_primesIoc_mul_log_le {a b : ℝ} (ha : 1 ≤ a) (hab : a ≤ b) :
   exact Finset.sum_le_sum fun p hp => Real.log_le_log (by linarith) (mem_primesIoc.1 hp).2.1.le
 
 /-- Primes in short intervals: for `4 ≤ x` and `x/2 ≤ a ≤ b ≤ 3x`, the interval `(a, b]`
-contains at most `(2 / L) ((b - a) + C x^{1-c})` primes. -/
-lemma exists_card_primesIoc_le : ∃ c > (0 : ℝ), ∃ C ≥ (0 : ℝ), ∀ x : ℝ, 4 ≤ x → ∀ a b : ℝ,
+contains at most `(2 / L) ((b - a) + C x L^{-360})` primes. -/
+lemma exists_card_primesIoc_le : ∃ C ≥ (0 : ℝ), ∀ x : ℝ, 4 ≤ x → ∀ a b : ℝ,
     x / 2 ≤ a → a ≤ b → b ≤ 3 * x →
-      ((primesIoc a b).card : ℝ) ≤ 2 / Real.log x * ((b - a) + C * x ^ (1 - c)) := by
-  obtain ⟨c, hc, hc₁, C, hC, hψ⟩ := exists_abs_psi_sub_le
-  refine ⟨c, hc, 6 * C, by positivity, fun x hx a b ha hab hb => ?_⟩
+      ((primesIoc a b).card : ℝ) ≤
+        2 / Real.log x * ((b - a) + C * x * Real.log x ^ (-360 : ℝ)) := by
+  obtain ⟨C, hC, hψ⟩ := exists_abs_psi_sub_le
+  refine ⟨6 * (2 : ℝ) ^ (360 : ℝ) * C, by positivity, fun x hx a b ha hab hb => ?_⟩
   have hL : 0 < Real.log x := Real.log_pos (by linarith)
-  -- `log a ≥ log (x / 2) ≥ L / 2`
   have hla : Real.log x / 2 ≤ Real.log a := by
     have h4 : Real.log 4 = 2 * Real.log 2 := by
       rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
@@ -243,34 +238,40 @@ lemma exists_card_primesIoc_le : ∃ c > (0 : ℝ), ∃ C ≥ (0 : ℝ), ∀ x :
     have := Real.log_le_log (by linarith) ha
     rw [Real.log_div (by linarith) (by norm_num)] at this
     linarith
-  -- `y^{1-c} ≤ (3x)^{1-c} ≤ 3 x^{1-c}` for `y ≤ 3x`
-  have h3 : ∀ y : ℝ, 0 ≤ y → y ≤ 3 * x → y ^ (1 - c) ≤ 3 * x ^ (1 - c) := by
-    intro y hy0 hy
-    calc y ^ (1 - c) ≤ (3 * x) ^ (1 - c) := Real.rpow_le_rpow hy0 hy (by linarith)
-      _ = 3 ^ (1 - c) * x ^ (1 - c) := Real.mul_rpow (by norm_num) (by linarith)
-      _ ≤ 3 * x ^ (1 - c) := by
-        gcongr
-        calc (3 : ℝ) ^ (1 - c) ≤ 3 ^ (1 : ℝ) :=
-              Real.rpow_le_rpow_of_exponent_le (by norm_num) (by linarith)
-          _ = 3 := Real.rpow_one 3
+  have h3 : ∀ y : ℝ, a ≤ y → y ≤ 3 * x →
+      y * Real.log y ^ (-360 : ℝ) ≤ 3 * (2 : ℝ) ^ (360 : ℝ) * x * Real.log x ^ (-360 : ℝ) := by
+    intro y hay hy
+    have hly : Real.log x / 2 ≤ Real.log y := hla.trans (Real.log_le_log (by linarith) hay)
+    have hrp : Real.log y ^ (-360 : ℝ) ≤ (2 : ℝ) ^ (360 : ℝ) * Real.log x ^ (-360 : ℝ) := by
+      refine (Real.rpow_le_rpow_of_nonpos (by linarith) hly (by norm_num)).trans_eq ?_
+      rw [Real.div_rpow hL.le (by norm_num : (0 : ℝ) ≤ 2),
+        show (2 : ℝ) ^ (-360 : ℝ) = ((2 : ℝ) ^ (360 : ℝ))⁻¹ from Real.rpow_neg (by norm_num) _,
+        div_inv_eq_mul, mul_comm]
+    calc y * Real.log y ^ (-360 : ℝ)
+        ≤ (3 * x) * ((2 : ℝ) ^ (360 : ℝ) * Real.log x ^ (-360 : ℝ)) :=
+          mul_le_mul hy hrp (Real.rpow_nonneg (by linarith) _) (by linarith)
+      _ = 3 * (2 : ℝ) ^ (360 : ℝ) * x * Real.log x ^ (-360 : ℝ) := by ring
   have hψb := abs_le.1 (hψ b (by linarith))
   have hψa := abs_le.1 (hψ a (by linarith))
-  have hb' := h3 b (by linarith) hb
-  have ha' := h3 a (by linarith) (by linarith)
+  have hb' := h3 b hab hb
+  have ha' := h3 a le_rfl (hab.trans hb)
   have hcard := card_primesIoc_mul_log_le (by linarith) hab
-  have hN : ((primesIoc a b).card : ℝ) * (Real.log x / 2) ≤ (b - a) + 6 * C * x ^ (1 - c) := by
+  have hN : ((primesIoc a b).card : ℝ) * (Real.log x / 2) ≤
+      (b - a) + 6 * (2 : ℝ) ^ (360 : ℝ) * C * x * Real.log x ^ (-360 : ℝ) := by
     have := mul_le_mul_of_nonneg_left hla (Nat.cast_nonneg (primesIoc a b).card)
     nlinarith
   calc ((primesIoc a b).card : ℝ) = (primesIoc a b).card * (Real.log x / 2) * (2 / Real.log x) := by
         field_simp
-    _ ≤ ((b - a) + 6 * C * x ^ (1 - c)) * (2 / Real.log x) := by gcongr
+    _ ≤ ((b - a) + 6 * (2 : ℝ) ^ (360 : ℝ) * C * x * Real.log x ^ (-360 : ℝ)) * (2 / Real.log x) := by
+        gcongr
     _ = _ := by ring
 
 /-- The dyad `(x, 2x]` contains at least `x / (4L)` primes for large `x`. -/
 lemma eventually_card_dyadicPrimes_ge :
     ∀ᶠ x : ℝ in atTop, x / (4 * Real.log x) ≤ (dyadicPrimes x).card := by
-  obtain ⟨c, hc, hc₁, C, hC, hψ⟩ := exists_abs_psi_sub_le
-  have h₁ : ∀ᶠ x : ℝ in atTop, 12 * C ≤ x ^ c := (tendsto_rpow_atTop hc).eventually_ge_atTop _
+  obtain ⟨C, hC, hψ⟩ := exists_abs_psi_sub_le
+  have h₁ : ∀ᶠ x : ℝ in atTop, 12 * C ≤ Real.log x ^ (360 : ℝ) :=
+    ((tendsto_rpow_atTop (by norm_num : (0 : ℝ) < 360)).comp Real.tendsto_log_atTop).eventually_ge_atTop _
   have h₂ : ∀ᶠ x : ℝ in atTop, Real.log x ≤ 1 / 32 * x ^ (1 / 2 : ℝ) := by
     filter_upwards [(isLittleO_log_rpow_atTop (r := 1 / 2) (by norm_num)).bound
       (c := 1 / 32) (by norm_num), eventually_ge_atTop 1] with x hx hx1
@@ -282,19 +283,17 @@ lemma eventually_card_dyadicPrimes_ge :
   have hl2 : Real.log 2 ≤ Real.log x := Real.log_le_log (by norm_num) (by linarith)
   have hl2x : Real.log (2 * x) = Real.log 2 + Real.log x :=
     Real.log_mul (by norm_num) hx0.ne'
-  -- the power saving: `3 C x^{1-c} ≤ x / 4`
-  have hpow : x ^ (1 - c) * x ^ c = x := by
-    rw [← Real.rpow_add hx0, sub_add_cancel, Real.rpow_one]
-  have hsave : 12 * C * x ^ (1 - c) ≤ x := by
-    calc 12 * C * x ^ (1 - c) ≤ x ^ c * x ^ (1 - c) :=
-          mul_le_mul_of_nonneg_right h₁ (by positivity)
-      _ = x := by rw [mul_comm, hpow]
-  have h2x : (2 * x) ^ (1 - c) ≤ 2 * x ^ (1 - c) := by
-    rw [Real.mul_rpow (by norm_num) hx0.le]
+  have hpow : Real.log x ^ (-360 : ℝ) * Real.log x ^ (360 : ℝ) = 1 := by
+    rw [← Real.rpow_add hL]; norm_num
+  have hsave : 12 * C * x * Real.log x ^ (-360 : ℝ) ≤ x := by
+    calc 12 * C * x * Real.log x ^ (-360 : ℝ)
+        ≤ Real.log x ^ (360 : ℝ) * x * Real.log x ^ (-360 : ℝ) := by gcongr
+      _ = x * (Real.log x ^ (-360 : ℝ) * Real.log x ^ (360 : ℝ)) := by ring
+      _ = x := by rw [hpow, mul_one]
+  have h2x : (2 * x) * Real.log (2 * x) ^ (-360 : ℝ) ≤ 2 * x * Real.log x ^ (-360 : ℝ) := by
+    have : Real.log (2 * x) ^ (-360 : ℝ) ≤ Real.log x ^ (-360 : ℝ) :=
+      Real.rpow_le_rpow_of_nonpos hL (Real.log_le_log hx0 (by linarith)) (by norm_num)
     gcongr
-    calc (2 : ℝ) ^ (1 - c) ≤ 2 ^ (1 : ℝ) :=
-          Real.rpow_le_rpow_of_exponent_le (by norm_num) (by linarith)
-      _ = 2 := Real.rpow_one 2
   -- the prime powers: `2 √(2x) log (2x) ≤ 8 √x L ≤ x / 4`
   have hsq : √x * √x = x := Real.mul_self_sqrt hx0.le
   have hs2 : √2 ≤ 2 := by
@@ -562,12 +561,12 @@ theorem rectangleInput_of_oneSidedTypeII_of_twoSidedCorrelation (h₁ : OneSided
     (h₂ : TwoSidedCorrelation) : RectangleInput := by
   obtain ⟨C₀, hC₀⟩ := eventually_smooth_rectangle h₁ h₂ 1 3 400
     (fun r => 2 * transitionBound r) one_pos (by norm_num)
-  obtain ⟨c, hc, C, hC, hπ⟩ := exists_card_primesIoc_le
+  obtain ⟨C, hC, hπ⟩ := exists_card_primesIoc_le
   refine ⟨1, one_pos, 4 * (C₀ + 140 * (2 + C)), ?_⟩
   filter_upwards [hC₀, eventually_abs_slotCount_sub_slotMean_le, eventually_card_dyadicPrimes_ge,
     tendsto_logLog_atTop.eventually_ge_atTop 4, eventually_logLog_pow_le_rpow 400 one_pos,
-    eventually_logLog_pow_le_rpow 360 hc, eventually_ge_atTop 4]
-    with x hsmooth hslot hdyad hT hWx hsave hx k hk u v hu hv B hB
+    eventually_ge_atTop 4]
+    with x hsmooth hslot hdyad hT hWx hx k hk u v hu hv B hB
   have hadm : AdmissibleSlots 1 x u v := ⟨hu, hv⟩
   set T := logLog x with hTdef
   set L := Real.log x with hLdef
@@ -635,16 +634,17 @@ theorem rectangleInput_of_oneSidedTypeII_of_twoSidedCorrelation (h₁ : OneSided
     rw [this]
     exact mul_le_mul_of_nonneg_left
       (inv_anti₀ (by positivity) (pow_le_pow_right₀ (by linarith) (by norm_num))) (by positivity)
-  have hB' : T ^ 60 * (C * x ^ (1 - c)) ≤ C * x * τ := by
-    have hpow : x ^ c * x ^ (1 - c) = x := by
-      rw [← Real.rpow_add hx0, add_sub_cancel, Real.rpow_one]
-    have h360 : T ^ 360 * x ^ (1 - c) ≤ x :=
-      (mul_le_mul_of_nonneg_right hsave (by positivity)).trans_eq hpow
-    have : T ^ 60 * (C * x ^ (1 - c)) = C * (T ^ 360 * x ^ (1 - c)) * τ := by
-      rw [hτ]
-      field_simp
+  have hB' : T ^ 60 * (C * x * L ^ (-360 : ℝ)) ≤ C * x * τ := by
+    have hTL : T ^ 360 ≤ L ^ 360 := pow_le_pow_left₀ hT0.le (Real.log_le_self hL.le) 360
+    have hpow : L ^ 360 * L ^ (-360 : ℝ) = 1 := by
+      rw [← Real.rpow_natCast, ← Real.rpow_add hL]; norm_num
+    have h360 : T ^ 360 * L ^ (-360 : ℝ) ≤ 1 :=
+      (mul_le_mul_of_nonneg_right hTL (by positivity)).trans_eq hpow
+    have : T ^ 60 * (C * x * L ^ (-360 : ℝ)) = C * x * (T ^ 360 * L ^ (-360 : ℝ)) * τ := by
+      rw [hτ]; field_simp
     rw [this]
-    gcongr
+    calc C * x * (T ^ 360 * L ^ (-360 : ℝ)) * τ ≤ C * x * 1 * τ := by gcongr
+      _ = C * x * τ := by ring
   have hstrip' : 35 * T ^ 60 * ((primesIoc (x - 2 * x / W) x).card +
       (primesIoc (2 * x) (2 * x + 2 * x / W)).card) ≤ x / L * (140 * (2 + C) * τ) := by
     have h := add_le_add hS₁ hS₂
@@ -652,9 +652,9 @@ theorem rectangleInput_of_oneSidedTypeII_of_twoSidedCorrelation (h₁ : OneSided
       show 2 * x + 2 * x / W - 2 * x = 2 * x / W by ring] at h
     calc 35 * T ^ 60 * ((primesIoc (x - 2 * x / W) x).card +
           (primesIoc (2 * x) (2 * x + 2 * x / W)).card)
-        ≤ 35 * T ^ 60 * (2 / L * (2 * x / W + C * x ^ (1 - c)) +
-            2 / L * (2 * x / W + C * x ^ (1 - c))) := by gcongr
-      _ = 140 / L * (T ^ 60 * (2 * x / W) + T ^ 60 * (C * x ^ (1 - c))) := by ring
+        ≤ 35 * T ^ 60 * (2 / L * (2 * x / W + C * x * L ^ (-360 : ℝ)) +
+            2 / L * (2 * x / W + C * x * L ^ (-360 : ℝ))) := by gcongr
+      _ = 140 / L * (T ^ 60 * (2 * x / W) + T ^ 60 * (C * x * L ^ (-360 : ℝ))) := by ring
       _ ≤ 140 / L * (2 * x * τ + C * x * τ) := by gcongr
       _ = x / L * (140 * (2 + C) * τ) := by ring
   -- unsmoothing

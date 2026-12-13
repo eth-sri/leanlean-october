@@ -4,7 +4,7 @@ public import Erdos408.Analytic.IntegerKernel
 public import Erdos408.Analytic.PNT
 public import Erdos408.Analytic.PrimeTwist
 public import Erdos408.Extraction.Defs
-public import PrimeNumberTheoremAnd.IEANTN.Mertens
+public import Erdos408.Mertens
 public import Mathlib.Data.Int.CardIntervalMod
 public import Mathlib.NumberTheory.AbelSummation
 public import Mathlib.NumberTheory.EulerProduct.Basic
@@ -916,7 +916,7 @@ private theorem exp_le_dampedDensity (x : ℝ) {j : ℕ} (hj : 1 ≤ j) :
 /-- Mertens' bound `∑_{p ≤ Y} 1/p ≤ log log Y + C`. -/
 private theorem exists_sum_primesIcc_inv_le : ∃ C : ℝ, ∀ Y : ℝ, 2 ≤ Y →
     ∑ p ∈ primesIcc 2 Y, (1 : ℝ) / p ≤ Real.log (Real.log Y) + C := by
-  obtain ⟨C, hC⟩ := Mertens.sum_prime_div_eq_log_log
+  obtain ⟨C, hC⟩ := sum_prime_div_eq_log_log
   refine ⟨C, fun Y hY ↦ ?_⟩
   have h := (abs_le.mp (hC Y hY)).2
   have hset : primesIcc 2 Y = (Ioc 0 ⌊Y⌋₊).filter Nat.Prime := by
@@ -1455,29 +1455,39 @@ private theorem norm_sum_vonMangoldt_sub_sum_prime_le {k : ℕ} (χ : DirichletC
   exact_mod_cast (card_le_card hsub).trans (card_isPrimePow_not_prime_le N)
 
 open scoped Classical in
-/-- Low frequencies: partial summation of the prime number theorem in progressions. -/
-private theorem norm_sum_vonMangoldt_sub_le {c C : ℝ} (hc1 : c ≤ 1)
+/-- Low frequencies: partial summation of the Siegel–Walfisz theorem. -/
+private theorem norm_sum_vonMangoldt_sub_le {A_sw B_sw C : ℝ} (hAsw : 0 ≤ A_sw) (hBsw : 0 ≤ B_sw)
+    (hC0 : 0 ≤ C)
     (hPNT : ∀ (k : ℕ) [NeZero k] (χ : DirichletCharacter ℂ k) (y : ℝ), 2 ≤ y →
+      (k : ℝ) ≤ Real.log y ^ B_sw →
       ‖∑ n ∈ Icc 1 ⌊y⌋₊, (ArithmeticFunction.vonMangoldt n : ℂ) * χ n -
-          (if χ = 1 then (y : ℂ) else 0)‖ ≤ C * (k : ℝ) ^ C * y ^ (1 - c))
+          (if χ = 1 then (y : ℂ) else 0)‖ ≤ C * y * Real.log y ^ (-A_sw))
     {k : ℕ} [NeZero k] (χ : DirichletCharacter ℂ k) (t : ℝ) {lo hi : ℝ}
-    (hlo : Real.exp 1 ≤ lo) (hlohi : lo ≤ hi) (hhi : hi - lo ≤ lo) :
+    (hlo : Real.exp 1 ≤ lo) (hlohi : lo ≤ hi) (hhi : hi - lo ≤ lo)
+    (hklo : (k : ℝ) ≤ Real.log lo ^ B_sw) :
     ‖∑ n ∈ Ioc ⌊lo⌋₊ ⌊hi⌋₊, (ArithmeticFunction.vonMangoldt n : ℂ) * χ n * twistWeight t n -
         (if χ = 1 then ∫ u in lo..hi, twistWeight t u else 0)‖ ≤
-      2 * C * (k : ℝ) ^ C * hi ^ (1 - c) * (|t| + 2) := by
+      2 * C * hi * Real.log lo ^ (-A_sw) * (|t| + 2) := by
   have hlo2 : 2 ≤ lo := by
     have := Real.add_one_le_exp (1 : ℝ)
     linarith
+  have hlo0 : 0 < lo := by linarith
+  have hloglo1 : 1 ≤ Real.log lo := by
+    have := Real.log_le_log (Real.exp_pos 1) hlo
+    rwa [Real.log_exp] at this
   set ρ : ℂ := if χ = 1 then 1 else 0 with hρ
   have h := norm_sum_twistWeight_scaled_sub_le
     (fun n ↦ (ArithmeticFunction.vonMangoldt n : ℂ) * χ n) t ρ (d := 1)
-    (B := 2 * C * (k : ℝ) ^ C * hi ^ (1 - c)) le_rfl hlo hlohi hhi fun y hy ↦ ?_
+    (B := 2 * C * hi * Real.log lo ^ (-A_sw)) le_rfl hlo hlohi hhi fun y hy ↦ ?_
   · simp only [Nat.cast_one, div_one, one_mul, inv_one] at h
     convert h using 3
     rw [hρ]
     split_ifs <;> simp
   · simp only [Nat.cast_one, div_one] at hy ⊢
     have hy2 : 2 ≤ y := hlo2.trans hy.1
+    have hlogy_ge : Real.log lo ≤ Real.log y := Real.log_le_log hlo0 hy.1
+    have hky : (k : ℝ) ≤ Real.log y ^ B_sw :=
+      hklo.trans (Real.rpow_le_rpow (by linarith) hlogy_ge hBsw)
     have hsplit := sum_Ioc_consecutive (fun n ↦ (ArithmeticFunction.vonMangoldt n : ℂ) * χ n)
       (Nat.zero_le ⌊lo⌋₊) (Nat.floor_le_floor hy.1)
     have e : ∀ n : ℕ, Ioc 0 n = Icc 1 n := fun n ↦ by
@@ -1485,17 +1495,17 @@ private theorem norm_sum_vonMangoldt_sub_le {c C : ℝ} (hc1 : c ≤ 1)
       simp only [mem_Ioc, mem_Icc]
       omega
     rw [e, e] at hsplit
-    have h1 := hPNT k χ y hy2
-    have h2 := hPNT k χ lo hlo2
-    have hrp : ∀ z ∈ Set.Icc lo hi, z ^ (1 - c) ≤ hi ^ (1 - c) := fun z hz ↦
-      Real.rpow_le_rpow (by linarith [hz.1]) hz.2 (by linarith)
-    have hCk : 0 ≤ C * (k : ℝ) ^ C :=
-      (mul_nonneg_iff_of_pos_right (Real.rpow_pos_of_pos (by linarith) _)).mp
-        ((norm_nonneg _).trans h1)
-    have hC1 : C * (k : ℝ) ^ C * y ^ (1 - c) ≤ C * (k : ℝ) ^ C * hi ^ (1 - c) :=
-      mul_le_mul_of_nonneg_left (hrp y hy) hCk
-    have hC2 : C * (k : ℝ) ^ C * lo ^ (1 - c) ≤ C * (k : ℝ) ^ C * hi ^ (1 - c) :=
-      mul_le_mul_of_nonneg_left (hrp lo ⟨le_rfl, hlohi⟩) hCk
+    have h1 := hPNT k χ y hy2 hky
+    have h2 := hPNT k χ lo hlo2 hklo
+    have hC1 : C * y * Real.log y ^ (-A_sw) ≤ C * hi * Real.log lo ^ (-A_sw) := by
+      have hlogpow : Real.log y ^ (-A_sw) ≤ Real.log lo ^ (-A_sw) :=
+        Real.rpow_le_rpow_of_nonpos (by linarith) hlogy_ge (by linarith)
+      have hpos : 0 ≤ Real.log y ^ (-A_sw) := Real.rpow_nonneg (by linarith) _
+      have hChi : 0 ≤ C * hi := mul_nonneg hC0 (by linarith)
+      gcongr
+      exact hy.2
+    have hC2 : C * lo * Real.log lo ^ (-A_sw) ≤ C * hi * Real.log lo ^ (-A_sw) := by
+      gcongr
     have heq : ∑ m ∈ Ioc ⌊lo⌋₊ ⌊y⌋₊, (ArithmeticFunction.vonMangoldt m : ℂ) * χ m -
         ρ * ((y : ℂ) - (lo : ℂ)) =
         (∑ n ∈ Icc 1 ⌊y⌋₊, (ArithmeticFunction.vonMangoldt n : ℂ) * χ n -
@@ -1947,64 +1957,30 @@ private theorem primePower_term_le {N : ℕ} {H T M A' : ℝ} (hH1 : 1 ≤ H) (h
   rw [h1]
   nlinarith
 
-/-- The prime number theorem error: `2 C₀ k^{C₀} hi^{1 - c₁} (|t| + 2) ≤ 4 |C₀| (K'^E + 2) H
-exp(-A' T)`. -/
-private theorem pnt_term_le {k : ℕ} {H hi t T M A' C₀ c₁ Cm' K' E : ℝ} (hk : 1 ≤ k)
-    (hkexp : (k : ℝ) ≤ Real.exp (Cm' * T)) (hH1 : 1 ≤ H) (hHhi : H ≤ hi) (hhi : hi ≤ 2 * H)
-    (hMT : M * T ≤ Real.log H) (hc₁0 : 0 < c₁) (hc₁1 : c₁ ≤ 1)
-    (hMc : A' + Cm' * |C₀| + E ≤ c₁ * M) (ht : |t| ≤ K' ^ E * Real.exp (E * T)) (hE0 : 0 ≤ E)
+/-- The Siegel–Walfisz error:
+`2 C₀ hi (log lo)^{-3(A'+E)} (|t| + 2) ≤ 4 |C₀| (K'^E + 2) H exp(-A' T)`. -/
+private theorem pnt_term_le {H lo hi t T A' C₀ K' E : ℝ} (hC₀ : 0 ≤ C₀)
+    (hH1 : 1 ≤ H) (hhi : hi ≤ 2 * H) (hloglo : Real.exp (T / 3) ≤ Real.log lo)
+    (ht : |t| ≤ K' ^ E * Real.exp (E * T)) (hA'0 : 0 ≤ A') (hE0 : 0 ≤ E)
     (hK' : 1 ≤ K') (hT0 : 0 ≤ T) :
-    2 * C₀ * (k : ℝ) ^ C₀ * hi ^ (1 - c₁) * (|t| + 2) ≤
+    2 * C₀ * hi * Real.log lo ^ (-(3 * (A' + E))) * (|t| + 2) ≤
       H * (4 * |C₀| * (K' ^ E + 2) * Real.exp (-(A' * T))) := by
-  have hH0 : 0 < H := by linarith
-  have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
-  have hhi0 : 0 < hi := by linarith
   have hKE : 1 ≤ K' ^ E := Real.one_le_rpow hK' hE0
   have hET : 1 ≤ Real.exp (E * T) := Real.one_le_exp (by positivity)
-  -- `C₀ k^{C₀} ≤ |C₀| exp(|C₀| C_m' T)`
-  have hC : C₀ * (k : ℝ) ^ C₀ ≤ |C₀| * Real.exp (|C₀| * Cm' * T) := by
-    rcases le_or_gt C₀ 0 with h | h
-    · have : C₀ * (k : ℝ) ^ C₀ ≤ 0 :=
-        mul_nonpos_of_nonpos_of_nonneg h (Real.rpow_nonneg (by linarith) _)
-      exact this.trans (by positivity)
-    · rw [abs_of_pos h]
-      refine mul_le_mul_of_nonneg_left ?_ h.le
-      calc (k : ℝ) ^ C₀ ≤ Real.exp (Cm' * T) ^ C₀ :=
-            Real.rpow_le_rpow (by linarith) hkexp h.le
-        _ = Real.exp (C₀ * Cm' * T) := by rw [← Real.exp_mul]; ring_nf
-  -- `hi^{1 - c₁} ≤ 2 H exp(-c₁ M T)`
-  have hhic : hi ^ (1 - c₁) ≤ 2 * H * Real.exp (-(c₁ * (M * T))) := by
-    have h1 : hi ^ (1 - c₁) ≤ (2 * H) ^ (1 - c₁) :=
-      Real.rpow_le_rpow hhi0.le hhi (by linarith)
-    have h2 : (2 * H) ^ (1 - c₁) = 2 ^ (1 - c₁) * (H * H ^ (-c₁)) := by
-      rw [Real.mul_rpow (by norm_num) hH0.le, sub_eq_add_neg, Real.rpow_add hH0, Real.rpow_one]
-    have h3 : (2 : ℝ) ^ (1 - c₁) ≤ 2 := by
-      calc (2 : ℝ) ^ (1 - c₁) ≤ 2 ^ (1 : ℝ) :=
-            Real.rpow_le_rpow_of_exponent_le (by norm_num) (by linarith)
-        _ = 2 := Real.rpow_one 2
-    have h4 := rpow_neg_le_exp hH0 hMT hc₁0.le
-    rw [h2] at h1
-    calc hi ^ (1 - c₁) ≤ 2 ^ (1 - c₁) * (H * H ^ (-c₁)) := h1
-      _ ≤ 2 * (H * Real.exp (-(c₁ * (M * T)))) := by gcongr
-      _ = _ := by ring
   have ht2 : |t| + 2 ≤ (K' ^ E + 2) * Real.exp (E * T) := by nlinarith
-  have hexp : Real.exp (|C₀| * Cm' * T) * Real.exp (-(c₁ * (M * T))) * Real.exp (E * T) ≤
-      Real.exp (-(A' * T)) := by
-    rw [← Real.exp_add, ← Real.exp_add, Real.exp_le_exp]
-    have : c₁ * (M * T) = (c₁ * M) * T := by ring
-    rw [this]
-    have := mul_le_mul_of_nonneg_right hMc hT0
-    nlinarith [abs_nonneg C₀]
-  calc 2 * C₀ * (k : ℝ) ^ C₀ * hi ^ (1 - c₁) * (|t| + 2) =
-        2 * (C₀ * (k : ℝ) ^ C₀) * hi ^ (1 - c₁) * (|t| + 2) := by ring
-    _ ≤ 2 * (|C₀| * Real.exp (|C₀| * Cm' * T)) * (2 * H * Real.exp (-(c₁ * (M * T)))) *
-        ((K' ^ E + 2) * Real.exp (E * T)) := by
-        have : 0 ≤ hi ^ (1 - c₁) := Real.rpow_nonneg hhi0.le _
+  have hlogpow : Real.log lo ^ (-(3 * (A' + E))) ≤ Real.exp (-((A' + E) * T)) := by
+    refine (Real.rpow_le_rpow_of_nonpos (Real.exp_pos _) hloglo (by linarith)).trans_eq ?_
+    rw [← Real.exp_mul]; congr 1; ring
+  have hexp : Real.exp (-((A' + E) * T)) * Real.exp (E * T) = Real.exp (-(A' * T)) := by
+    rw [← Real.exp_add]; congr 1; ring
+  have hpos : 0 ≤ Real.log lo ^ (-(3 * (A' + E))) :=
+    Real.rpow_nonneg ((Real.exp_pos _).le.trans hloglo) _
+  rw [abs_of_nonneg hC₀]
+  calc 2 * C₀ * hi * Real.log lo ^ (-(3 * (A' + E))) * (|t| + 2)
+      ≤ 2 * C₀ * (2 * H) * Real.exp (-((A' + E) * T)) * ((K' ^ E + 2) * Real.exp (E * T)) := by
         gcongr
-    _ = 4 * |C₀| * (K' ^ E + 2) * H * (Real.exp (|C₀| * Cm' * T) *
-        Real.exp (-(c₁ * (M * T))) * Real.exp (E * T)) := by ring
-    _ ≤ 4 * |C₀| * (K' ^ E + 2) * H * Real.exp (-(A' * T)) := by gcongr
-    _ = _ := by ring
+    _ = H * (4 * C₀ * (K' ^ E + 2) * (Real.exp (-((A' + E) * T)) * Real.exp (E * T))) := by ring
+    _ = H * (4 * C₀ * (K' ^ E + 2) * Real.exp (-(A' * T))) := by rw [hexp]
 
 /-- The Rankin terms: `D⁻¹ (2 (hi - lo) D₀^{-ε} Π + hi^{1-ε} Π) ≤ 4 W H exp(-A' T)`. -/
 private theorem rankin_term_le {H lo hi ε R D T M A' W : ℝ} (hH1 : 1 ≤ H) (hHlo : H ≤ lo)
@@ -2135,13 +2111,15 @@ private theorem kernel_term_le {k : ℕ} {H t R D T M A' Cm' E W κ₃ L' : ℝ}
 open scoped Classical in
 /-- Low frequencies: the prime and proxy main terms cancel, up to `O(H exp(-A' T))`. -/
 private theorem low_frequency_bound {x : ℝ} {j : ℕ} (hj : 1 ≤ j) {k : ℕ} [NeZero k]
-    (χ : DirichletCharacter ℂ k) (t : ℝ) {H lo hi c₁ C₀ T M A' Cm' K' E W : ℝ}
+    (χ : DirichletCharacter ℂ k) (t : ℝ) {H lo hi C₀ T M A' Cm' K' E W : ℝ}
     (hP : ∀ p ∈ candidatePrimes x, (p : ℝ) ≤ proxyCutoff x) (hkY : (k : ℝ) ≤ proxyCutoff x)
-    (hkP : ∀ p ∈ candidatePrimes x, k < p) (hc₁0 : 0 < c₁) (hc₁1 : c₁ ≤ 1)
+    (hkP : ∀ p ∈ candidatePrimes x, k < p) (hC₀ : 0 ≤ C₀)
     (hPNT : ∀ (k : ℕ) [NeZero k] (χ : DirichletCharacter ℂ k) (y : ℝ), 2 ≤ y →
+      (k : ℝ) ≤ Real.log y ^ (3 * Cm') →
       ‖∑ n ∈ Icc 1 ⌊y⌋₊, (ArithmeticFunction.vonMangoldt n : ℂ) * χ n -
-          (if χ = 1 then (y : ℂ) else 0)‖ ≤ C₀ * (k : ℝ) ^ C₀ * y ^ (1 - c₁))
+          (if χ = 1 then (y : ℂ) else 0)‖ ≤ C₀ * y * Real.log y ^ (-(3 * (A' + E))))
     (hlo : Real.exp 1 ≤ lo) (hH1 : 1 ≤ H) (hHlo : H ≤ lo) (hlohi : lo ≤ hi) (hhi : hi ≤ 2 * H)
+    (hloglo : Real.exp (T / 3) ≤ Real.log lo)
     (hε0 : 0 ≤ 1 / Real.log (proxyCutoff x)) (hε2 : 1 / Real.log (proxyCutoff x) ≤ 1 / 2)
     (hR0 : 0 ≤ rankinProd (primesIcc 2 (proxyCutoff x)) (1 / Real.log (proxyCutoff x)))
     (hRD : rankinProd (primesIcc 2 (proxyCutoff x)) (1 / Real.log (proxyCutoff x)) *
@@ -2150,7 +2128,7 @@ private theorem low_frequency_bound {x : ℝ} {j : ℕ} (hj : 1 ≤ j) {k : ℕ}
     (hHε : H ^ (-(1 / Real.log (proxyCutoff x) / 2)) ≤ Real.exp (-(M / 2 * T)))
     (hMT : M * T ≤ Real.log H) (hkexp : (k : ℝ) ≤ Real.exp (Cm' * T))
     (ht : |t| ≤ K' ^ E * Real.exp (E * T)) (hMA : 4 * A' ≤ M)
-    (hMc : A' + Cm' * |C₀| + E ≤ c₁ * M) (hM : 2 * (A' + Cm' + E + 2) ≤ M)
+    (hM : 2 * (A' + Cm' + E + 2) ≤ M)
     (hE : A' + 14 ≤ E) (hK' : 1 ≤ K') (hA'0 : 0 ≤ A') (hCm' : 0 ≤ Cm') (hT0 : 0 ≤ T) :
     ‖∑ n ∈ Ioc ⌊lo⌋₊ ⌊hi⌋₊, ((if n.Prime then 1 else 0 : ℝ) : ℂ) *
           (χ n * (n : ℂ) ^ ((t : ℂ) * Complex.I)) -
@@ -2163,7 +2141,11 @@ private theorem low_frequency_bound {x : ℝ} {j : ℕ} (hj : 1 ≤ j) {k : ℕ}
   have hW : 0 ≤ W := by
     have := (inv_pos.mpr hD0).le.trans hDinv
     exact (mul_nonneg_iff_of_pos_right (Real.exp_pos _)).mp this
-  have h1 := norm_sum_vonMangoldt_sub_le hc₁1 hPNT χ t hlo hlohi hhi'
+  have hklo : (k : ℝ) ≤ Real.log lo ^ (3 * Cm') := by
+    calc (k : ℝ) ≤ Real.exp (Cm' * T) := hkexp
+      _ = Real.exp (T / 3) ^ (3 * Cm') := by rw [← Real.exp_mul]; congr 1; ring
+      _ ≤ Real.log lo ^ (3 * Cm') := Real.rpow_le_rpow (Real.exp_pos _).le hloglo (by linarith)
+  have h1 := norm_sum_vonMangoldt_sub_le (by linarith) (by linarith) hC₀ hPNT χ t hlo hlohi hhi' hklo
   have h2 := norm_sum_vonMangoldt_sub_sum_prime_le χ t ⌊lo⌋₊ ⌊hi⌋₊
   have h3 := norm_sum_dampedFun_sub_le hj hP hkY hkP χ t hlo hlohi hhi' hε0 (by linarith)
     ⌊Real.sqrt H⌋₊
@@ -2181,7 +2163,7 @@ private theorem low_frequency_bound {x : ℝ} {j : ℕ} (hj : 1 ≤ j) {k : ℕ}
       ring
     · ring
   have hnorm : ‖SP - (D : ℂ)⁻¹ * SG‖ ≤
-      2 * C₀ * (k : ℝ) ^ C₀ * hi ^ (1 - c₁) * (|t| + 2) +
+      2 * C₀ * hi * Real.log lo ^ (-(3 * (A' + E))) * (|t| + 2) +
         (Nat.sqrt ⌊hi⌋₊ : ℝ) * (Nat.log 2 ⌊hi⌋₊ + 1) +
         D⁻¹ * (2 * ((hi - lo) * (((⌊Real.sqrt H⌋₊ : ℝ) + 1) ^ (-(1 / Real.log (proxyCutoff x))) *
             rankinProd (primesIcc 2 (proxyCutoff x)) (1 / Real.log (proxyCutoff x)))) +
@@ -2194,8 +2176,7 @@ private theorem low_frequency_bound {x : ℝ} {j : ℕ} (hj : 1 ≤ j) {k : ℕ}
     exact mul_le_mul_of_nonneg_left h3 (inv_nonneg.mpr hD0.le)
   refine hnorm.trans ?_
   have hN : ((⌊hi⌋₊ : ℕ) : ℝ) ≤ 2 * H := (Nat.floor_le (by linarith)).trans hhi
-  have t1 := pnt_term_le (k := k) (t := t) (C₀ := C₀) (by have := NeZero.pos k; omega) hkexp
-    hH1 (hHlo.trans hlohi) hhi hMT hc₁0 hc₁1 hMc ht hE0 hK' hT0
+  have t1 := pnt_term_le hC₀ hH1 hhi hloglo ht hA'0 hE0 hK' hT0
   have t2 := primePower_term_le (A' := A') hH1 hN hMT hMA hT0
   have t3 := rankin_term_le (A' := A') hH1 hHlo hlohi hhi hε0 hR0 hD0 hW hRD hHε (by linarith) hT0
   have t4 := smallDivisor_term_le (k := k) (t := t) hH1 hD0 hDinv hkexp ht hMT hM hE0 hK' hCm'
@@ -2325,17 +2306,19 @@ private theorem xprime_facts {x K' : ℝ} (hx : 0 < x) (hK' : 1 ≤ K') (hL1 : 1
 
 open scoped Classical in
 /-- The bound above the cutoff, in both frequency ranges. -/
-private theorem proxyTwist_reduced {x c₁ C₀ E₂ κ₂ κ₃ A' Cm' K' E M W : ℝ} {j k : ℕ} [NeZero k]
+private theorem proxyTwist_reduced {x C₀ E₂ κ₂ κ₃ A' Cm' K' E M W : ℝ} {j k : ℕ} [NeZero k]
     (χ : DirichletCharacter ℂ k) (t : ℝ) {H lo hi : ℝ} (hj : 1 ≤ j)
     (hP : ∀ p ∈ candidatePrimes x, (p : ℝ) ≤ proxyCutoff x) (hkY : (k : ℝ) ≤ proxyCutoff x)
-    (hkP : ∀ p ∈ candidatePrimes x, k < p) (hc₁0 : 0 < c₁) (hc₁1 : c₁ ≤ 1)
+    (hkP : ∀ p ∈ candidatePrimes x, k < p) (hC₀ : 0 ≤ C₀)
     (hPNT : ∀ (k : ℕ) [NeZero k] (χ : DirichletCharacter ℂ k) (y : ℝ), 2 ≤ y →
+      (k : ℝ) ≤ Real.log y ^ (3 * Cm') →
       ‖∑ n ∈ Icc 1 ⌊y⌋₊, (ArithmeticFunction.vonMangoldt n : ℂ) * χ n -
-          (if χ = 1 then (y : ℂ) else 0)‖ ≤ C₀ * (k : ℝ) ^ C₀ * y ^ (1 - c₁))
+          (if χ = 1 then (y : ℂ) else 0)‖ ≤ C₀ * y * Real.log y ^ (-(3 * (A' + E))))
     (hPTx : PrimeTwistBound (x ^ K') A' E₂ Cm' κ₂) (hIKx : IntegerKernelBound (x ^ K') Cm' κ₃)
     (hx : 0 < x) (hL1 : 1 < Real.log x) (hT1 : 1 ≤ logLog x)
     (hF5 : M * logLog x ≤ Real.log x ^ (95 / 100 : ℝ))
     (hlo : Real.exp 1 ≤ lo) (hH1 : 1 ≤ H) (hHlo : H ≤ lo) (hlohi : lo ≤ hi) (hhi : hi ≤ 2 * H)
+    (hloglo : Real.exp (logLog x / 3) ≤ Real.log lo)
     (hHx : H ≤ x ^ K') (htx : |t| ≤ (x ^ K') ^ 3)
     (hscale : Real.exp (K' * Real.log x / logLog x ^ 22) ≤ Real.sqrt H)
     (hk : 1 ≤ k) (hkx : (k : ℝ) ≤ Real.log (x ^ K') ^ Cm')
@@ -2348,7 +2331,7 @@ private theorem proxyTwist_reduced {x c₁ C₀ E₂ κ₂ κ₃ A' Cm' K' E M W
     (hDinv : (dampedDensity x j)⁻¹ ≤ W * Real.exp (2 * logLog x))
     (hHε : H ^ (-(1 / Real.log (proxyCutoff x) / 2)) ≤ Real.exp (-(M / 2 * logLog x)))
     (hMT : M * logLog x ≤ Real.log H) (hK'1 : 1 ≤ K') (hE2 : E₂ ≤ E) (hE : A' + Cm' + 14 ≤ E)
-    (hMA : 4 * A' ≤ M) (hMc : A' + Cm' * |C₀| + E ≤ c₁ * M) (hM : 2 * (A' + Cm' + E + 2) ≤ M)
+    (hMA : 4 * A' ≤ M) (hM : 2 * (A' + Cm' + E + 2) ≤ M)
     (hA'0 : 0 ≤ A') (hCm'0 : 0 ≤ Cm') :
     ‖∑ n ∈ Ioc ⌊lo⌋₊ ⌊hi⌋₊, ((if n.Prime then 1 else 0 : ℝ) : ℂ) *
           (χ n * (n : ℂ) ^ ((t : ℂ) * Complex.I)) -
@@ -2375,8 +2358,8 @@ private theorem proxyTwist_reduced {x c₁ C₀ E₂ κ₂ κ₃ A' Cm' K' E M W
   rcases le_or_gt |t| (Real.log (x ^ K') ^ E) with htU | htU
   · -- low frequencies
     rw [hthrE] at htU
-    have h := low_frequency_bound hj χ t hP hkY hkP hc₁0 hc₁1 hPNT hlo hH1 hHlo hlohi hhi hε0 hε2
-      hR0 hRD hD0 hDinv hHε hMT hkexp htU hMA hMc hM (by linarith) hK'1 hA'0 hCm'0 hT0
+    have h := low_frequency_bound hj χ t hP hkY hkP hC₀ hPNT hlo hH1 hHlo hlohi hhi hloglo hε0 hε2
+      hR0 hRD hD0 hDinv hHε hMT hkexp htU hMA hM (by linarith) hK'1 hA'0 hCm'0 hT0
     refine h.trans (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right ?_ hW0) (by linarith))
     have : 0 ≤ 4 * W + 3 * |κ₂| + 4 * |κ₃| * W := by positivity
     linarith
@@ -2447,17 +2430,19 @@ private theorem proxyTwist_reduced {x c₁ C₀ E₂ κ₂ κ₃ A' Cm' K' E M W
       positivity
     linarith
 
+set_option maxHeartbeats 400000 in
 open scoped Classical in
 /-- AC1 at a fixed large `x`, from the parameter inequalities and the analytic inputs. -/
-private theorem proxyTwist_at {c Ch A Cm Kan x c₁ C₀ E₂ κ₂ κ₃ CM A' Cm' K' E M : ℝ}
-    (hc₁0 : 0 < c₁) (hc₁1 : c₁ ≤ 1)
+private theorem proxyTwist_at {c Ch A Cm Kan x C₀ E₂ κ₂ κ₃ CM A' Cm' K' E M : ℝ}
+    (hC₀ : 0 ≤ C₀)
     (hPNT : ∀ (k : ℕ) [NeZero k] (χ : DirichletCharacter ℂ k) (y : ℝ), 2 ≤ y →
+      (k : ℝ) ≤ Real.log y ^ (3 * Cm') →
       ‖∑ n ∈ Icc 1 ⌊y⌋₊, (ArithmeticFunction.vonMangoldt n : ℂ) * χ n -
-          (if χ = 1 then (y : ℂ) else 0)‖ ≤ C₀ * (k : ℝ) ^ C₀ * y ^ (1 - c₁))
+          (if χ = 1 then (y : ℂ) else 0)‖ ≤ C₀ * y * Real.log y ^ (-(3 * (A' + E))))
     (hCM : ∀ Y : ℝ, 2 ≤ Y → ∑ p ∈ primesIcc 2 Y, (1 : ℝ) / p ≤ Real.log (Real.log Y) + CM)
     (hAA' : A ≤ A') (hA'0 : 0 ≤ A') (hCm : Cm ≤ Cm') (hCm'0 : 0 ≤ Cm') (hKan : Kan ≤ K')
     (hK'1 : 1 ≤ K') (hE2 : E₂ ≤ E) (hE : A' + Cm' + 14 ≤ E) (hMA : 4 * A' ≤ M)
-    (hMc : A' + Cm' * |C₀| + E ≤ c₁ * M) (hM : 2 * (A' + Cm' + E + 2) ≤ M) (hM1 : 1 ≤ M)
+    (hM : 2 * (A' + Cm' + E + 2) ≤ M) (hM1 : 1 ≤ M)
     (hpar : 1 < Real.log x ∧ 1 ≤ logLog x ∧
       M * logLog x ≤ presieveExponent c Ch x * Real.log x - Real.log 2 ∧
       M * logLog x + 1 ≤ presieveExponent c Ch x * logLog x ^ 25 ∧
@@ -2516,6 +2501,20 @@ private theorem proxyTwist_at {c Ch A Cm Kan x c₁ C₀ E₂ κ₂ κ₃ CM A' 
   rw [sum_centered_eq_max x _ j χ t lo hi hxγ0]
   set lo' := max lo (x ^ presieveExponent c Ch x) with hlo'
   have hHlo' : H ≤ lo' := hHlo.trans (le_max_left _ _)
+  have hloglo' : Real.exp (logLog x / 3) ≤ Real.log lo' := by
+    have hTpow : logLog x ^ 22 ≤ logLog x ^ 25 := pow_le_pow_right₀ hT1 (by norm_num)
+    calc Real.exp (logLog x / 3) = Real.log x ^ (1 / 3 : ℝ) := by
+          rw [hrpowL]; congr 1; ring
+      _ ≤ Real.log x ^ (45 / 100 : ℝ) := Real.rpow_le_rpow_of_exponent_le hL1.le (by norm_num)
+      _ ≤ Real.log x / logLog x ^ 25 := hF7
+      _ ≤ 2 * K' * Real.log x / logLog x ^ 22 := by
+          calc Real.log x / logLog x ^ 25 ≤ Real.log x / logLog x ^ 22 :=
+                div_le_div_of_nonneg_left hL0.le (by positivity) hTpow
+            _ ≤ 2 * K' * Real.log x / logLog x ^ 22 := by
+                gcongr; nlinarith
+      _ ≤ presieveExponent c Ch x * Real.log x - Real.log 2 := hF4
+      _ ≤ Real.log H := hlogH
+      _ ≤ Real.log lo' := Real.log_le_log hH0 hHlo'
   have hκ0 : 0 ≤ (14 + 4 * |C₀| * (K' ^ E + 2) + 3 * (K' ^ E + 2) * Real.exp (14 * |CM|) +
       8 * Real.exp (14 * |CM|) + 3 * |κ₂| + 4 * |κ₃| * Real.exp (14 * |CM|)) := by
     have : 0 ≤ K' ^ E + 2 := by
@@ -2533,9 +2532,9 @@ private theorem proxyTwist_at {c Ch A Cm Kan x c₁ C₀ E₂ κ₂ κ₃ CM A' 
     exact (le_max_right _ _).trans_lt h
   rw [sum_centered_eq x _ j χ t hcut, norm_mul, norm_inv, Complex.norm_real, Real.norm_eq_abs,
     abs_of_pos hH0, inv_mul_le_iff₀ hH0]
-  have h := proxyTwist_reduced χ t (E₂ := E₂) (W := Real.exp (14 * |CM|)) hj hP hkY hkP hc₁0
-    hc₁1 hPNT hPTx hIKx hx hL1 hT1 hF5 (he.trans hHlo') hH1 hHlo' hhilo.le hhi hHx htx hscale hk
-    hkx hkexp hε0 hε2 hR0 hRD hD0 hDinv hHε hMT hK'1 hE2 hE hMA hMc hM hA'0 hCm'0
+  have h := proxyTwist_reduced χ t (E₂ := E₂) (W := Real.exp (14 * |CM|)) hj hP hkY hkP hC₀
+    hPNT hPTx hIKx hx hL1 hT1 hF5 (he.trans hHlo') hH1 hHlo' hhilo.le hhi hloglo' hHx htx hscale hk
+    hkx hkexp hε0 hε2 hR0 hRD hD0 hDinv hHε hMT hK'1 hE2 hE hMA hM hA'0 hCm'0
   exact h.trans (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hA hκ0) hH0.le)
 
 /-- The damped-proxy twist bound (AC1). -/
@@ -2552,8 +2551,7 @@ theorem eventually_proxyTwist (c Ch Cj A Cm Kan : ℝ) (hc : 0 < c) :
                 (unstrippedProxy x (presieveExponent c Ch x) j n : ℂ))‖ ≤
           κ * Real.log x ^ (-A) := by
   classical
-  -- the analytic inputs: AC0, AC2, AC3, and Mertens
-  obtain ⟨c₀, hc₀, C₀, hPNT⟩ := sum_vonMangoldt_mul_char_sub_le
+  -- the analytic inputs: AC2, AC3, Mertens, and Siegel–Walfisz
   obtain ⟨E₂, κ₂, hPT⟩ := eventually_primeTwistBound (max A 0) (max Cm 0)
   obtain ⟨κ₃, hIK⟩ := eventually_integerKernelBound (max Cm 0)
   obtain ⟨CM, hCM⟩ := exists_sum_primesIcc_inv_le
@@ -2561,52 +2559,29 @@ theorem eventually_proxyTwist (c Ch Cj A Cm Kan : ℝ) (hc : 0 < c) :
   set A' := max A 0
   set Cm' := max Cm 0
   set K' := max Kan 1
-  set c₁ := min c₀ 1
   set E := max E₂ 0 + A' + Cm' + 14
-  set M := 4 * A' + (A' + Cm' * |C₀| + E) / c₁ + 2 * (A' + Cm' + E + 2) + 1
+  set M := 4 * A' + 2 * (A' + Cm' + E + 2) + 1
+  obtain ⟨C₀, hC₀, hPNT⟩ := sum_vonMangoldt_mul_char_sub_le (3 * (A' + E)) (3 * Cm')
   have hA'0 : 0 ≤ A' := le_max_right _ _
   have hCm'0 : 0 ≤ Cm' := le_max_right _ _
   have hK'1 : 1 ≤ K' := le_max_right _ _
-  have hc₁0 : 0 < c₁ := lt_min hc₀ one_pos
-  have hc₁1 : c₁ ≤ 1 := min_le_right _ _
   have hE2 : E₂ ≤ E := by
     have := le_max_left E₂ 0
     linarith
   have hE : A' + Cm' + 14 ≤ E := by
     have := le_max_right E₂ 0
     linarith
-  have hQ0 : 0 ≤ (A' + Cm' * |C₀| + E) / c₁ := by
-    have : 0 ≤ Cm' * |C₀| := by positivity
-    exact div_nonneg (by linarith) hc₁0.le
   have hMA : 4 * A' ≤ M := by linarith
   have hMM : 2 * (A' + Cm' + E + 2) ≤ M := by linarith
   have hM1 : 1 ≤ M := by linarith
-  have hMc : A' + Cm' * |C₀| + E ≤ c₁ * M := by
-    have e : c₁ * ((A' + Cm' * |C₀| + E) / c₁) = A' + Cm' * |C₀| + E :=
-      mul_div_cancel₀ _ hc₁0.ne'
-    have : 0 ≤ c₁ * (4 * A' + 2 * (A' + Cm' + E + 2) + 1) := by positivity
-    have : c₁ * M = c₁ * ((A' + Cm' * |C₀| + E) / c₁) +
-        c₁ * (4 * A' + 2 * (A' + Cm' + E + 2) + 1) := by ring
-    linarith
-  -- the prime number theorem with exponent `c₁ ≤ 1`
-  have hPNT' : ∀ (k : ℕ) [NeZero k] (χ : DirichletCharacter ℂ k) (y : ℝ), 2 ≤ y →
-      ‖∑ n ∈ Icc 1 ⌊y⌋₊, (ArithmeticFunction.vonMangoldt n : ℂ) * χ n -
-          (if χ = 1 then (y : ℂ) else 0)‖ ≤ C₀ * (k : ℝ) ^ C₀ * y ^ (1 - c₁) := by
-    intro k _ χ y hy
-    have h := hPNT k χ y hy
-    have hy0 : 0 < y ^ (1 - c₀) := Real.rpow_pos_of_pos (by linarith) _
-    have hCk : 0 ≤ C₀ * (k : ℝ) ^ C₀ :=
-      (mul_nonneg_iff_of_pos_right hy0).mp ((norm_nonneg _).trans h)
-    refine h.trans (mul_le_mul_of_nonneg_left ?_ hCk)
-    exact Real.rpow_le_rpow_of_exponent_le (by linarith) (by linarith [min_le_left c₀ 1])
   refine ⟨14 + 4 * |C₀| * (K' ^ E + 2) + 3 * (K' ^ E + 2) * Real.exp (14 * |CM|) +
     8 * Real.exp (14 * |CM|) + 3 * |κ₂| + 4 * |κ₃| * Real.exp (14 * |CM|), ?_⟩
   have hx' : Tendsto (fun x : ℝ ↦ x ^ K') atTop atTop := tendsto_rpow_atTop (by linarith)
   filter_upwards [eventually_params c Ch hc M Cm' K', hx'.eventually hPT, hx'.eventually hIK,
     eventually_gt_atTop 1] with x hpar hPTx hIKx hx1
   intro j hj _ H lo hi hH hHK hHlo hhi k hk hkL χ t ht
-  exact proxyTwist_at hc₁0 hc₁1 hPNT' hCM (le_max_left _ _) hA'0 (le_max_left _ _) hCm'0
-    (le_max_left _ _) hK'1 hE2 hE hMA hMc hMM hM1 hpar hPTx hIKx hx1 hj hH hHK hHlo hhi hk hkL
+  exact proxyTwist_at hC₀ hPNT hCM (le_max_left _ _) hA'0 (le_max_left _ _) hCm'0
+    (le_max_left _ _) hK'1 hE2 hE hMA hMM hM1 hpar hPTx hIKx hx1 hj hH hHK hHlo hhi hk hkL
     χ ht
 
 end Erdos408

@@ -2,6 +2,7 @@ module
 
 public import Erdos821.Blueprint.Analytic
 public import OAI.NumberTheory.PrimeGaps.MultiplicativeSieve
+public import Mathlib.Algebra.Order.Chebyshev
 
 @[expose] public section
 

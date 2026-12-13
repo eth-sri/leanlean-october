@@ -1,6 +1,6 @@
 module
 
-public import PrimeNumberTheoremAnd.IEANTN.Mertens
+public import Erdos408.Mertens
 
 /-!
 # Counting rough numbers
@@ -47,8 +47,7 @@ theorem roughCount_le_one {Y : ℝ} {n : ℕ} (h : (n : ℝ) < Y) : roughCount Y
 theorem sum_log_div_le (n : ℕ) : ∑ b ∈ Icc 1 n, Real.log ((n : ℝ) / b) ≤ 2 * n := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp
-  have hge := Mertens.sum_log_ge (x := (n : ℝ)) (by exact_mod_cast hn)
-  rw [Nat.floor_natCast] at hge
+  have hge := sum_log_ge_sub n hn
   have hIcc : Icc 1 n = Ioc 0 n := by
     ext b; simp only [mem_Icc, mem_Ioc]; omega
   have hsplit : ∑ b ∈ Icc 1 n, Real.log ((n : ℝ) / b) =
@@ -57,6 +56,7 @@ theorem sum_log_div_le (n : ℕ) : ∑ b ∈ Icc 1 n, Real.log ((n : ℝ) / b) �
       (by have := (mem_Ioc.1 hb).1; positivity), sum_sub_distrib]
     simp
   rw [hsplit]
+  have hn0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
   linarith
 
 /-- A rough multiple `b ≤ n` of `d ≥ 1` is `d c` with `c ≤ n / d` rough, so there are at
@@ -89,7 +89,7 @@ theorem card_rough_dvd_le {Y : ℝ} {n d : ℕ} (hd : 0 < d) :
 large. -/
 theorem roughCount_le : ∃ A C₁ : ℝ, 0 < A ∧ ∀ Y : ℝ, 2 ≤ Y → C₁ ≤ Real.log Y →
     ∀ n : ℕ, (roughCount Y n : ℝ) ≤ A * n / Real.log Y + 1 := by
-  set E : ℝ := Real.log 4 + 4 with hE
+  set E : ℝ := Real.log 4 + 6 with hE
   have hE0 : 0 < E := by have := Real.log_nonneg (show (1 : ℝ) ≤ 4 by norm_num); linarith
   refine ⟨2 * (2 + E), 4 * E + 1, by positivity, fun Y hY hlY n => ?_⟩
   have hℓ : 0 < Real.log Y := by linarith
@@ -176,8 +176,8 @@ theorem roughCount_le : ∃ A C₁ : ℝ, 0 < A ∧ ∀ Y : ℝ, 2 ≤ Y → C�
   -- Mertens: `∑_{Y < d ≤ n} Λ(d) / d ≤ log n - log Y + 2E`
   have hmert : ∑ d ∈ (Icc 1 n).filter (fun d : ℕ => Y < d), Λ d / d ≤
       Real.log n - Real.log Y + 2 * E := by
-    have hn := Mertens.sum_mangoldt_div_eq_log (x := (n : ℝ)) hn1
-    have hy := Mertens.sum_mangoldt_div_eq_log (x := Y) (by linarith)
+    have hn := sum_mangoldt_div_eq_log (x := (n : ℝ)) hn1
+    have hy := sum_mangoldt_div_eq_log (x := Y) (by linarith)
     rw [Nat.floor_natCast] at hn
     have hfl : ⌊Y⌋₊ ≤ n := Nat.floor_le_of_le hnY
     have hsplit : ∑ d ∈ Ioc 0 n, Λ d / d =

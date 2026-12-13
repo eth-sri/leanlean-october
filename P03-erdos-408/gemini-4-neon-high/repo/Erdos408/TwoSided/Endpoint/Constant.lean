@@ -45,9 +45,9 @@ theorem integral_constCoeff_side_le {q q₀ c₀ C₀ vlo vhi alo ahi : ℝ} {K�
     (eC : -(2 * D) + 2 * C₈ - G ≤ -(A₀ + 4 + 4 * D + 2 * ((d : ℝ) + 3) + 2 * Cm))
     (eE : -(2 * D) + 1 - N ≤ -(A₀ + 4 + 4 * D + 2 * ((d : ℝ) + 3) + 2 * Cm))
     (eF : -(5 * D) + 2 * ((d : ℝ) + 3) + 2 * (CW + 1) + 1 ≤ -(A₀ + 4 + 4 * D)) {x : ℝ}
-    (hsc : 2 ≤ x ∧ 4 ≤ Real.log x ∧ x ^ (-(1 / 100 : ℝ)) ≤ Real.log x ^ (-G) ∧
+    (hsc : 2 ≤ x ∧ 4 ≤ Real.log x ∧ Real.exp (-(3 / 2 * Real.log x ^ (0.94 : ℝ))) ≤ Real.log x ^ (-G) ∧
       Real.exp (KJ * (Real.log x ^ (0.36 : ℝ) + Real.log x ^ (0.73 : ℝ) *
-        Real.log (Real.log x))) * x ^ (-(1 / 150 : ℝ)) ≤ Real.log x ^ (-G) ∧
+        Real.log (Real.log x))) * Real.exp (-Real.log x ^ (0.94 : ℝ)) ≤ Real.log x ^ (-G) ∧
       Real.log x ^ (Cm + 2) * Real.exp (Real.log x ^ (0.36 : ℝ)) ≤
         Real.exp (Real.log x ^ (0.38 : ℝ)) ∧
       16 * Real.exp (Real.log x ^ (0.47 : ℝ)) ≤ x ∧
@@ -62,7 +62,7 @@ theorem integral_constCoeff_side_le {q q₀ c₀ C₀ vlo vhi alo ahi : ℝ} {K�
       (k : ℝ) ≤ Real.log x ^ Cm → 1 ≤ |t| → |t| ≤ x ^ 3 →
       ‖(R : ℂ)⁻¹ * ∑ n ∈ (Finset.Ioc lo hi).filter (· ≡ β [MOD k]),
           (∑ d ∈ n.divisors, A d) * (n : ℂ) ^ ((t : ℂ) * Complex.I)‖ ≤
-        Real.log x ^ C₈ * (12 / |t| + x ^ (-(1 / 150 : ℝ))))
+        Real.log x ^ C₈ * (12 / |t| + Real.exp (-Real.log x ^ (0.94 : ℝ))))
     (h𝒲 : ∀ (r : ℕ) (a : Fin r → ℝ), InertAdmissible K₀ CN alo ahi x a →
       ∀ n, 0 ≤ markedWeight Finset.univ q (fun i => band x (a i)) n ∧
         markedWeight Finset.univ q (fun i => band x (a i)) n ≤ Real.log x)

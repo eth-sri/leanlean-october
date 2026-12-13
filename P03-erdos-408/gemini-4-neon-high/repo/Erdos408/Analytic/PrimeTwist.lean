@@ -1,13 +1,17 @@
 module
 
-public import Erdos408.Analytic.Core
+public import Erdos408.Analytic.ZeroFree
 public import Erdos408.Hypotheses
+public import Mathlib.Analysis.Complex.CauchyIntegral
+public import Mathlib.Analysis.Fourier.Inversion
+public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import Mathlib.NumberTheory.ArithmeticFunction.VonMangoldt
 public import Mathlib.NumberTheory.Chebyshev
 public import Mathlib.NumberTheory.Harmonic.ZetaAsymp
 public import Mathlib.NumberTheory.LSeries.Dirichlet
 public import Mathlib.NumberTheory.LSeries.DirichletContinuation
-public import PrimeNumberTheoremAnd.PerronFormula
 
 /-!
 # Twisted prime sums at large heights
@@ -36,7 +40,182 @@ namespace Erdos408
 namespace PrimeTwist
 
 open Complex ArithmeticFunction DirichletCharacter MeasureTheory Set LSeries
-open scoped LSeries.notation
+open scoped LSeries.notation Interval FourierTransform
+
+/-- Self-contained Perron kernel `x^s / (s (s + 1))` and contour integral helpers. -/
+noncomputable def perronF (x : ℝ) (s : ℂ) : ℂ := (x : ℂ) ^ s / (s * (s + 1))
+
+noncomputable def HIntegral (f : ℂ → ℂ) (x₁ x₂ y : ℝ) : ℂ :=
+  ∫ x in x₁..x₂, f (x + y * I)
+
+noncomputable def VIntegral (f : ℂ → ℂ) (x y₁ y₂ : ℝ) : ℂ :=
+  I • ∫ y in y₁..y₂, f (x + y * I)
+
+noncomputable def VerticalIntegral (f : ℂ → ℂ) (σ : ℝ) : ℂ :=
+  I • ∫ t : ℝ, f (σ + t * I)
+
+noncomputable def RectangleIntegral (f : ℂ → ℂ) (z w : ℂ) : ℂ :=
+  HIntegral f z.re w.re z.im - HIntegral f z.re w.re w.im +
+    VIntegral f w.re z.im w.im - VIntegral f z.re z.im w.im
+
+private lemma verticalIntegral_split_three {f : ℂ → ℂ} {σ : ℝ} (a b : ℝ)
+    (hf : Integrable (fun t : ℝ ↦ f (σ + t * I))) :
+    VerticalIntegral f σ =
+      I • (∫ t in Iic a, f (σ + t * I)) + VIntegral f σ a b +
+        I • ∫ t in Ici b, f (σ + t * I) := by
+  simp_rw [VerticalIntegral, VIntegral, ← smul_add]
+  congr 1
+  rw [← intervalIntegral.integral_Iic_sub_Iic hf.restrict hf.restrict, add_sub_cancel,
+    integral_Iic_eq_integral_Iio,
+    ← setIntegral_union (Iio_disjoint_Ici le_rfl) measurableSet_Ici hf.integrableOn hf.integrableOn,
+    Iio_union_Ici, setIntegral_univ]
+
+private lemma perronF_isIntegrable {x : ℝ} (hx : 0 < x) :
+    Integrable fun t : ℝ ↦ perronF x ((2 : ℝ) + t * I) := by
+  have hdom : Integrable fun t : ℝ ↦ x ^ 2 * (1 + t ^ 2)⁻¹ :=
+    integrable_inv_one_add_sq.const_mul (x ^ 2)
+  have hcont : Continuous fun t : ℝ ↦ perronF x ((2 : ℝ) + t * I) := by
+    refine (Continuous.const_cpow (by fun_prop) (Or.inl (ofReal_ne_zero.mpr hx.ne'))).div
+      (by fun_prop) fun t ↦ mul_ne_zero (fun h ↦ ?_) (fun h ↦ ?_)
+    · have := congrArg re h; simp at this
+    · have := congrArg re h; simp at this; norm_num at this
+  refine hdom.mono' hcont.aestronglyMeasurable (Filter.Eventually.of_forall fun t ↦ ?_)
+  rw [perronF, norm_div, norm_mul, norm_cpow_eq_rpow_re_of_pos hx]
+  simp only [add_re, ofReal_re, mul_re, I_re, I_im, ofReal_im, mul_zero, mul_one, sub_zero,
+    add_zero, Real.rpow_two]
+  have h1 : 1 + t ^ 2 ≤ ‖((2 : ℝ) : ℂ) + t * I‖ ^ 2 := by
+    rw [Complex.sq_norm, normSq_apply]; simp; nlinarith
+  have h2 : 1 + t ^ 2 ≤ ‖((2 : ℝ) : ℂ) + t * I + 1‖ ^ 2 := by
+    rw [Complex.sq_norm, normSq_apply]; simp; nlinarith
+  have hsq : (1 + t ^ 2) ^ 2 ≤ (‖((2 : ℝ) : ℂ) + t * I‖ * ‖((2 : ℝ) : ℂ) + t * I + 1‖) ^ 2 := by
+    rw [sq, mul_pow]; exact mul_le_mul h1 h2 (by positivity) (by positivity)
+  have hprod : 1 + t ^ 2 ≤ ‖((2 : ℝ) : ℂ) + t * I‖ * ‖((2 : ℝ) : ℂ) + t * I + 1‖ :=
+    (sq_le_sq₀ (by positivity) (by positivity)).mp hsq
+  rw [div_eq_mul_inv]
+  gcongr
+
+/-- Fourier-inversion proof of the Cesàro Perron integral on `re s = 2`:
+`∫ t, y^{2+it} / ((2+it)(3+it)) = 2π (1 - 1/y)` if `y > 1`, and `0` if `0 < y < 1`. -/
+private lemma integral_perronF_two {y : ℝ} (hy : 0 < y) :
+    ∫ t : ℝ, perronF y ((2 : ℝ) + t * I) =
+      if 1 ≤ y then (2 * Real.pi * (1 - 1 / y) : ℂ) else (0 : ℂ) := by
+  let g : ℝ → ℂ := fun u ↦ if 0 ≤ u then Complex.exp (-2 * u) - Complex.exp (-3 * u) else 0
+  have hg_ind : g = (Ioi (0 : ℝ)).indicator
+      (fun u ↦ Complex.exp ((-2 : ℂ) * u) - Complex.exp ((-3 : ℂ) * u)) := by
+    funext u
+    by_cases hu : 0 < u
+    · simp [g, hu, hu.le]
+    · by_cases h0 : u = 0
+      · subst h0; simp [g]
+      · have : ¬ (0 ≤ u) := by linarith [lt_of_le_of_ne (not_lt.mp hu) h0]
+        simp [g, hu, this]
+  have hg_cont : Continuous g :=
+    Continuous.if_le (by fun_prop) (by fun_prop) (by fun_prop) (by fun_prop) (fun u hu ↦ by simp [← hu])
+  have hg_int : Integrable g := by
+    rw [hg_ind, integrable_indicator_iff measurableSet_Ioi]
+    exact (integrableOn_exp_mul_complex_Ioi (by norm_num) 0).sub
+      (integrableOn_exp_mul_complex_Ioi (by norm_num) 0)
+  have hFg_val : ∀ ξ : ℝ, 𝓕 g ξ =
+      1 / ((2 + (2 * Real.pi * ξ : ℝ) * I) * (3 + (2 * Real.pi * ξ : ℝ) * I)) := by
+    intro ξ
+    rw [Real.fourier_eq', hg_ind]
+    have hmul : (fun u : ℝ ↦ Complex.exp (↑(-2 * Real.pi * inner ℝ u ξ) * I) •
+        (Ioi (0 : ℝ)).indicator (fun u ↦ Complex.exp ((-2 : ℂ) * u) - Complex.exp ((-3 : ℂ) * u)) u) =
+        (Ioi (0 : ℝ)).indicator (fun u ↦
+          Complex.exp (-(2 + (2 * Real.pi * ξ : ℝ) * I) * u) -
+          Complex.exp (-(3 + (2 * Real.pi * ξ : ℝ) * I) * u)) := by
+      funext u
+      by_cases hu : u ∈ Ioi (0 : ℝ)
+      · simp only [indicator_of_mem hu, smul_eq_mul, mul_sub, ← Complex.exp_add, RCLike.inner_apply,
+          conj_trivial]
+        congr 2 <;> (push_cast; ring)
+      · simp [indicator_of_notMem hu]
+    rw [hmul, integral_indicator measurableSet_Ioi]
+    have ha2 : (-(2 + (2 * Real.pi * ξ : ℝ) * I)).re < 0 := by simp
+    have ha3 : (-(3 + (2 * Real.pi * ξ : ℝ) * I)).re < 0 := by simp
+    rw [integral_sub (integrableOn_exp_mul_complex_Ioi ha2 0)
+        (integrableOn_exp_mul_complex_Ioi ha3 0),
+      integral_exp_mul_complex_Ioi ha2 0, integral_exp_mul_complex_Ioi ha3 0]
+    have hne2 : (2 : ℂ) + (2 * Real.pi * ξ : ℝ) * I ≠ 0 := fun h ↦ by
+      have := congrArg re h; simp at this
+    have hne3 : (3 : ℂ) + (2 * Real.pi * ξ : ℝ) * I ≠ 0 := fun h ↦ by
+      have := congrArg re h; simp at this
+    simp only [ofReal_zero, mul_zero, Complex.exp_zero]
+    field_simp
+    ring
+  have hFg_int : Integrable (𝓕 g) := by
+    rw [funext hFg_val]
+    have hcont : Continuous fun ξ : ℝ ↦
+        (1 : ℂ) / ((2 + (2 * Real.pi * ξ : ℝ) * I) * (3 + (2 * Real.pi * ξ : ℝ) * I)) := by
+      refine continuous_const.div (by fun_prop) fun ξ ↦ mul_ne_zero (fun h ↦ ?_) (fun h ↦ ?_)
+      · have := congrArg re h; simp at this
+      · have := congrArg re h; simp at this
+    refine integrable_inv_one_add_sq.mono' hcont.aestronglyMeasurable (Filter.Eventually.of_forall fun ξ ↦ ?_)
+    rw [norm_div, norm_one, norm_mul, one_div]
+    refine inv_anti₀ (by positivity) ?_
+    have hxi : ξ ^ 2 ≤ (2 * Real.pi * ξ) ^ 2 := by
+      have hpi : 1 ≤ (2 * Real.pi) ^ 2 := by nlinarith [Real.pi_gt_three]
+      rw [mul_pow]; nlinarith [sq_nonneg ξ]
+    have h1 : 1 + ξ ^ 2 ≤ ‖(2 : ℂ) + (2 * Real.pi * ξ : ℝ) * I‖ ^ 2 := by
+      rw [Complex.sq_norm, normSq_apply]; simp; nlinarith [hxi]
+    have h2 : 1 + ξ ^ 2 ≤ ‖(3 : ℂ) + (2 * Real.pi * ξ : ℝ) * I‖ ^ 2 := by
+      rw [Complex.sq_norm, normSq_apply]; simp; nlinarith [hxi]
+    have hsq : (1 + ξ ^ 2) ^ 2 ≤
+        (‖(2 : ℂ) + (2 * Real.pi * ξ : ℝ) * I‖ * ‖(3 : ℂ) + (2 * Real.pi * ξ : ℝ) * I‖) ^ 2 := by
+      rw [sq, mul_pow]; exact mul_le_mul h1 h2 (by positivity) (by positivity)
+    exact (sq_le_sq₀ (by positivity) (by positivity)).mp hsq
+  have hinv := congrFun (hg_cont.fourierInv_fourier_eq hg_int hFg_int) (Real.log y)
+  rw [Real.fourierInv_eq'] at hinv
+  simp only [RCLike.inner_apply, conj_trivial, smul_eq_mul, hFg_val] at hinv
+  let φ : ℝ → ℂ := fun t ↦
+    Complex.exp ((t * Real.log y : ℝ) * I) * (1 / ((2 + t * I) * (3 + t * I)))
+  have hsub := Measure.integral_comp_mul_left φ (2 * Real.pi)
+  have hphi_eq : (fun ξ : ℝ ↦ φ (2 * Real.pi * ξ)) = fun ξ : ℝ ↦
+      Complex.exp (↑(2 * Real.pi * (Real.log y * ξ)) * I) *
+        (1 / ((2 + (2 * Real.pi * ξ : ℝ) * I) * (3 + (2 * Real.pi * ξ : ℝ) * I))) := by
+    funext ξ; simp only [φ]; congr 2; push_cast; ring
+  rw [hphi_eq, hinv] at hsub
+  have h2pi : (0 : ℝ) < 2 * Real.pi := by positivity
+  rw [abs_of_pos (inv_pos.mpr h2pi), Complex.real_smul] at hsub
+  have hIntφ : ∫ t : ℝ, φ t = 2 * Real.pi * g (Real.log y) := by
+    have h' := congrArg (fun z : ℂ ↦ ((2 * Real.pi : ℝ) : ℂ) * z) hsub.symm
+    change ((2 * Real.pi : ℝ) : ℂ) * (((2 * Real.pi)⁻¹ : ℝ) * ∫ t : ℝ, φ t) =
+      ((2 * Real.pi : ℝ) : ℂ) * g (Real.log y) at h'
+    rw [← mul_assoc, ← Complex.ofReal_mul, mul_inv_cancel₀ h2pi.ne',
+      Complex.ofReal_one, one_mul] at h'
+    simpa [Complex.ofReal_mul] using h'
+  have hy1 : (y : ℂ) = Complex.exp (Real.log y : ℂ) := by
+    rw [← Complex.ofReal_exp, Real.exp_log hy]
+  have hy2 : (y : ℂ) ^ 2 = Complex.exp (2 * (Real.log y : ℂ)) := by
+    rw [sq, hy1, ← Complex.exp_add]; congr 1; ring
+  have hpf : (fun t : ℝ ↦ perronF y ((2 : ℝ) + t * I)) = fun t : ℝ ↦ (y : ℂ) ^ 2 * φ t := by
+    funext t
+    simp only [perronF, φ]
+    rw [Complex.cpow_def_of_ne_zero (ofReal_ne_zero.mpr hy.ne'), ← Complex.ofReal_log hy.le]
+    have hexp : Complex.exp ((Real.log y : ℂ) * ((2 : ℝ) + t * I)) =
+        (y : ℂ) ^ 2 * Complex.exp ((t * Real.log y : ℝ) * I) := by
+      rw [hy2, ← Complex.exp_add]
+      congr 1; push_cast; ring
+    rw [hexp, show ((2 : ℝ) : ℂ) + t * I + 1 = 3 + t * I by push_cast; ring,
+      show ((2 : ℝ) : ℂ) + t * I = 2 + t * I by push_cast; ring]
+    ring
+  rw [hpf, integral_const_mul, hIntφ]
+  split_ifs with h1
+  · have hlog_nn : 0 ≤ Real.log y := Real.log_nonneg h1
+    simp only [g, hlog_nn, ↓reduceIte]
+    have hmul1 : (y : ℂ) ^ 2 * Complex.exp (-2 * (Real.log y : ℂ)) = 1 := by
+      rw [hy2, ← Complex.exp_add]; simp
+    have hmul2 : (y : ℂ) ^ 2 * Complex.exp (-3 * (Real.log y : ℂ)) = 1 / (y : ℂ) := by
+      rw [hy2, hy1, ← Complex.exp_add,
+        show 2 * (Real.log y : ℂ) + -3 * (Real.log y : ℂ) = -(Real.log y : ℂ) by ring,
+        Complex.exp_neg, one_div]
+    calc (y : ℂ) ^ 2 * (2 * (Real.pi : ℂ) *
+            (Complex.exp (-2 * (Real.log y : ℂ)) - Complex.exp (-3 * (Real.log y : ℂ))))
+        = 2 * (Real.pi : ℂ) * ((y : ℂ) ^ 2 * Complex.exp (-2 * (Real.log y : ℂ)) -
+            (y : ℂ) ^ 2 * Complex.exp (-3 * (Real.log y : ℂ))) := by ring
+      _ = 2 * (Real.pi : ℂ) * (1 - 1 / (y : ℂ)) := by rw [hmul1, hmul2]
+  · have hlog_neg : ¬ (0 ≤ Real.log y) := not_le.mpr (Real.log_neg hy (not_le.mp h1))
+    simp [g, hlog_neg]
 
 /-- The twisted von Mangoldt coefficients `χ(n) Λ(n) n^{iu}`. -/
 noncomputable def twistCoeff {k : ℕ} (χ : DirichletCharacter ℂ k) (u : ℝ) (n : ℕ) : ℂ :=
@@ -45,7 +224,7 @@ noncomputable def twistCoeff {k : ℕ} (χ : DirichletCharacter ℂ k) (u : ℝ)
 /-- The Perron integrand `-(L'/L)(w - iu, χ) y^w / (w (w + 1))` of the twisted sum. -/
 noncomputable def twistIntegrand {k : ℕ} [NeZero k] (χ : DirichletCharacter ℂ k) (u y : ℝ)
     (w : ℂ) : ℂ :=
-  -(deriv (LFunction χ) (w - u * I) / LFunction χ (w - u * I)) * Perron.f y w
+  -(deriv (LFunction χ) (w - u * I) / LFunction χ (w - u * I)) * perronF y w
 
 /-- The terms of the L-series of `twistCoeff` are those of `χ Λ`, shifted by `iu`. -/
 theorem term_twistCoeff {k : ℕ} (χ : DirichletCharacter ℂ k) (u : ℝ) (w : ℂ) (n : ℕ) :
@@ -93,7 +272,7 @@ theorem norm_logDeriv_LFunction_le_tsum {k : ℕ} [NeZero k] (χ : DirichletChar
 
 /-- On `re s = 2`, `‖x^s / (s (s + 1))‖ ≤ x² / t²` with `t = im s`. -/
 theorem norm_perron_f_le {x : ℝ} (hx : 0 < x) {t : ℝ} (ht : t ≠ 0) :
-    ‖Perron.f x ((2 : ℝ) + t * I)‖ ≤ x ^ 2 / t ^ 2 := by
+    ‖perronF x ((2 : ℝ) + t * I)‖ ≤ x ^ 2 / t ^ 2 := by
   set s : ℂ := (2 : ℝ) + t * I
   have hs : ‖s‖ * ‖s + 1‖ = ‖s * (s + 1)‖ := (norm_mul _ _).symm
   have h1 : |t| ≤ ‖s‖ := by simpa [s] using abs_im_le_norm s
@@ -101,7 +280,7 @@ theorem norm_perron_f_le {x : ℝ} (hx : 0 < x) {t : ℝ} (ht : t ≠ 0) :
   have h3 : t ^ 2 ≤ ‖s * (s + 1)‖ := by
     rw [← hs, ← sq_abs]
     nlinarith [abs_nonneg t]
-  rw [Perron.f, norm_div, norm_cpow_eq_rpow_re_of_pos hx]
+  rw [perronF, norm_div, norm_cpow_eq_rpow_re_of_pos hx]
   simp only [s, add_re, ofReal_re, mul_re, ofReal_im, I_re, I_im, mul_zero, mul_one, sub_zero,
     add_zero, Real.rpow_two]
   gcongr
@@ -109,7 +288,7 @@ theorem norm_perron_f_le {x : ℝ} (hx : 0 < x) {t : ℝ} (ht : t ≠ 0) :
 /-- On `re w = 2`, the twisted integrand is dominated by `x^w / (w (w + 1))`. -/
 theorem norm_twistIntegrand_le {k : ℕ} [NeZero k] (χ : DirichletCharacter ℂ k) (u y t : ℝ) :
     ‖twistIntegrand χ u y ((2 : ℝ) + t * I)‖ ≤
-      (∑' n, ‖term ↗Λ 2 n‖) * ‖Perron.f y ((2 : ℝ) + t * I)‖ := by
+      (∑' n, ‖term ↗Λ 2 n‖) * ‖perronF y ((2 : ℝ) + t * I)‖ := by
   rw [twistIntegrand, norm_mul, norm_neg]
   gcongr
   have h := norm_logDeriv_LFunction_le_tsum χ (s := (2 : ℝ) + t * I - u * I) (by simp)
@@ -118,8 +297,7 @@ theorem norm_twistIntegrand_le {k : ℕ} [NeZero k] (χ : DirichletCharacter ℂ
 /-- The twisted integrand is integrable on the line `re w = 2`. -/
 theorem integrable_twistIntegrand {k : ℕ} [NeZero k] (χ : DirichletCharacter ℂ k) (u : ℝ)
     {y : ℝ} (hy : 0 < y) : Integrable fun t : ℝ ↦ twistIntegrand χ u y ((2 : ℝ) + t * I) := by
-  have hf : Integrable fun t : ℝ ↦ Perron.f y ((2 : ℝ) + t * I) :=
-    Perron.isIntegrable hy (by norm_num) (by norm_num)
+  have hf : Integrable fun t : ℝ ↦ perronF y ((2 : ℝ) + t * I) := perronF_isIntegrable hy
   have hline : Continuous fun t : ℝ ↦ ((2 : ℝ) : ℂ) + t * I - u * I := by fun_prop
   have hL : Continuous fun t : ℝ ↦ LFunction χ ((2 : ℝ) + t * I - u * I) := by
     refine continuous_iff_continuousAt.mpr fun t ↦ ?_
@@ -134,29 +312,27 @@ theorem integrable_twistIntegrand {k : ℕ} [NeZero k] (χ : DirichletCharacter 
 
 /-- Each term of an L-series times `x^s / (s (s + 1))` is a Perron kernel at `x / n`. -/
 theorem term_mul_perron_f_eq (f : ℕ → ℂ) {x : ℝ} (hx : 0 < x) {n : ℕ} (hn : n ≠ 0) (s : ℂ) :
-    term f s n * Perron.f x s = f n * Perron.f (x / n) s := by
-  have h := Perron.f_mul_eq_f hx (Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn)) s
-  rw [ofReal_natCast, cpow_neg] at h
-  rw [term_of_ne_zero hn, ← h]
+    term f s n * perronF x s = f n * perronF (x / n) s := by
+  have hn0 : (0 : ℝ) < n := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn)
+  have hdiv : ((x / n : ℝ) : ℂ) ^ s = (x : ℂ) ^ s / (n : ℂ) ^ s := by
+    rw [Complex.cpow_def_of_ne_zero (ofReal_ne_zero.mpr (div_pos hx hn0).ne'),
+      Complex.cpow_def_of_ne_zero (ofReal_ne_zero.mpr hx.ne'),
+      Complex.cpow_def_of_ne_zero (Nat.cast_ne_zero.mpr hn),
+      ← Complex.ofReal_log (div_pos hx hn0).le, ← Complex.ofReal_log hx.le,
+      ← Complex.ofReal_natCast, ← Complex.ofReal_log hn0.le,
+      Real.log_div hx.ne' hn0.ne', ofReal_sub, sub_mul, Complex.exp_sub]
+  rw [term_of_ne_zero hn, perronF, perronF, hdiv]
   ring
 
 /-- The line integral of the Perron kernel at `y > 1` is `2π (1 - 1/y)`. -/
 theorem integral_perron_f_of_one_lt {y : ℝ} (hy : 1 < y) :
-    ∫ t : ℝ, Perron.f y ((2 : ℝ) + t * I) = 2 * Real.pi * (1 - 1 / y) := by
-  have h := Perron.formulaGtOne (σ := 2) hy (by norm_num)
-  rw [VerticalIntegral', VerticalIntegral, smul_eq_mul, smul_eq_mul] at h
-  have hπ : (2 * Real.pi : ℂ) ≠ 0 := by simp [Real.pi_ne_zero]
-  change 1 / (2 * Real.pi * I) * (I * ∫ t : ℝ, Perron.f y ((2 : ℝ) + t * I)) = _ at h
-  generalize ∫ t : ℝ, Perron.f y ((2 : ℝ) + t * I) = J at h ⊢
-  rw [← h]
-  field_simp
+    ∫ t : ℝ, perronF y ((2 : ℝ) + t * I) = 2 * Real.pi * (1 - 1 / y) := by
+  rw [integral_perronF_two (by linarith), ite_eq_left hy.le]
 
 /-- The line integral of the Perron kernel at `0 < y < 1` vanishes. -/
 theorem integral_perron_f_of_lt_one {y : ℝ} (hy0 : 0 < y) (hy : y < 1) :
-    ∫ t : ℝ, Perron.f y ((2 : ℝ) + t * I) = 0 := by
-  have h := Perron.formulaLtOne (σ := 2) hy0 hy (by norm_num)
-  rw [VerticalIntegral, smul_eq_mul] at h
-  simpa using h
+    ∫ t : ℝ, perronF y ((2 : ℝ) + t * I) = 0 := by
+  rw [integral_perronF_two hy0, ite_eq_right (not_le.mpr hy)]
 
 /-- The twisted Perron formula: the vertical integral of `twistIntegrand` on `re w = 2` is
 `2πi` times the Cesàro-weighted twisted sum. -/
@@ -167,13 +343,13 @@ theorem verticalIntegral_twistIntegrand {k : ℕ} [NeZero k] (χ : DirichletChar
   have hy0 : 0 < y := by linarith
   -- Expand the integrand as a Dirichlet series of Perron kernels.
   set g : ℕ → ℝ → ℂ := fun n t ↦
-    term (twistCoeff χ u) ((2 : ℝ) + t * I) n * Perron.f y ((2 : ℝ) + t * I) with hg
+    term (twistCoeff χ u) ((2 : ℝ) + t * I) n * perronF y ((2 : ℝ) + t * I) with hg
   have hsum : ∀ t : ℝ, twistIntegrand χ u y ((2 : ℝ) + t * I) = ∑' n, g n t := by
     intro t
     rw [twistIntegrand, neg_logDeriv_LFunction_sub_eq χ u (by simp), LSeries,
       ← tsum_mul_right]
   have hg_eq : ∀ n, n ≠ 0 → ∀ t,
-      g n t = twistCoeff χ u n * Perron.f (y / n) ((2 : ℝ) + t * I) :=
+      g n t = twistCoeff χ u n * perronF (y / n) ((2 : ℝ) + t * I) :=
     fun n hn t ↦ term_mul_perron_f_eq _ hy0 hn _
   -- Each term is integrable, and the integrals of the norms are summable.
   have hg_int : ∀ n, Integrable (g n) := by
@@ -182,9 +358,9 @@ theorem verticalIntegral_twistIntegrand {k : ℕ} [NeZero k] (χ : DirichletChar
     · simp [hg]
     · rw [funext (hg_eq n hn)]
       have hyn : 0 < y / n := div_pos hy0 (Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn))
-      exact (Perron.isIntegrable hyn (by norm_num) (by norm_num)).const_mul _
+      exact (perronF_isIntegrable hyn).const_mul _
   have hg_norm : ∀ n, ∫ t, ‖g n t‖ =
-      ‖term (↗χ * ↗Λ) 2 n‖ * ∫ t : ℝ, ‖Perron.f y ((2 : ℝ) + t * I)‖ := by
+      ‖term (↗χ * ↗Λ) 2 n‖ * ∫ t : ℝ, ‖perronF y ((2 : ℝ) + t * I)‖ := by
     intro n
     rw [← integral_const_mul]
     congr 1 with t
@@ -276,9 +452,11 @@ theorem exists_norm_verticalIntegral_twist_sub_le :
     _ ≤ A * y ^ 2 / T + A * y ^ 2 / T := add_le_add hlower hupper
     _ = 2 * A * y ^ 2 / T := by ring
 
-/-- The twisted integrand is holomorphic at `w` when `re w > 7/8` and `w - iu ≠ 1`. -/
+/-- The twisted integrand is holomorphic at `w` when `re w > 0`, `w - iu ≠ 1`, and
+`L(w - iu, χ) ≠ 0`. -/
 theorem differentiableAt_twistIntegrand {k : ℕ} [NeZero k] (χ : DirichletCharacter ℂ k)
-    (u : ℝ) {y : ℝ} (hy : 0 < y) {w : ℂ} (hw : 7 / 8 < w.re) (hw1 : w - u * I ≠ 1) :
+    (u : ℝ) {y : ℝ} (hy : 0 < y) {w : ℂ} (hw : 0 < w.re) (hw1 : w - u * I ≠ 1)
+    (hne : LFunction χ (w - u * I) ≠ 0) :
     DifferentiableAt ℂ (twistIntegrand χ u y) w := by
   have hopen : IsOpen {s : ℂ | s ≠ 1} := isOpen_ne
   have hL : DifferentiableOn ℂ (LFunction χ) {s : ℂ | s ≠ 1} :=
@@ -290,8 +468,6 @@ theorem differentiableAt_twistIntegrand {k : ℕ} [NeZero k] (χ : DirichletChar
     hD'.comp w hshift
   have hLw : DifferentiableAt ℂ (LFunction χ ∘ fun w ↦ w - u * I) w :=
     (differentiableAt_LFunction χ _ (Or.inl hw1)).comp w hshift
-  have hne : LFunction χ (w - u * I) ≠ 0 :=
-    LFunction_ne_zero_of_seven_eighths_lt_re χ (by simpa using hw) fun h ↦ hw1 h.2
   have hw0 : w ≠ 0 := fun h ↦ by
     rw [h, zero_re] at hw
     linarith
@@ -299,17 +475,12 @@ theorem differentiableAt_twistIntegrand {k : ℕ} [NeZero k] (χ : DirichletChar
     have := congrArg re h
     rw [add_re, one_re, zero_re] at this
     linarith
-  have hK : DifferentiableAt ℂ (Perron.f y) w := by
+  have hK : DifferentiableAt ℂ (perronF y) w := by
     have h₁ : DifferentiableAt ℂ (fun s : ℂ ↦ (y : ℂ) ^ s) w :=
       DifferentiableAt.const_cpow differentiableAt_id (Or.inl (ofReal_ne_zero.mpr hy.ne'))
     have h₂ : DifferentiableAt ℂ (fun s : ℂ ↦ s * (s + 1)) w := by fun_prop
     exact h₁.div h₂ (mul_ne_zero hw0 hw1')
   exact ((hD.div hLw hne).neg).mul hK
-
-/-- Membership in a rectangle with ordered corners. -/
-theorem mem_rectangle_iff {a b c d : ℝ} (hab : a ≤ b) (hcd : c ≤ d) {p : ℂ} :
-    p ∈ Rectangle (a + c * I) (b + d * I) ↔ p.re ∈ Icc a b ∧ p.im ∈ Icc c d := by
-  simp [Rectangle, mem_reProdIm, uIcc_of_le hab, uIcc_of_le hcd]
 
 /-- The rectangle integral in terms of its four edges. -/
 theorem rectangleIntegral_eq (f : ℂ → ℂ) (a b c d : ℝ) :
@@ -318,22 +489,24 @@ theorem rectangleIntegral_eq (f : ℂ → ℂ) (a b c d : ℝ) :
   simp [RectangleIntegral]
 
 /-- The twisted integrand integrates to zero around a rectangle with ordered corners in
-`re w > 7/8` avoiding the pole `w = 1 + iu`. -/
+`re w > 0` avoiding the pole `w = 1 + iu` and zeros of `L(w - iu, χ)`. -/
 theorem rectangleIntegral_twistIntegrand_eq_zero {k : ℕ} [NeZero k]
     (χ : DirichletCharacter ℂ k) (u : ℝ) {y : ℝ} (hy : 0 < y) {a b c d : ℝ} (hab : a ≤ b)
-    (hcd : c ≤ d) (ha : 7 / 8 < a)
-    (hpole : ∀ p : ℂ, a ≤ p.re → p.re ≤ b → c ≤ p.im → p.im ≤ d → p - u * I ≠ 1) :
+    (hcd : c ≤ d) (ha : 0 < a)
+    (hpole : ∀ p : ℂ, a ≤ p.re → p.re ≤ b → c ≤ p.im → p.im ≤ d → p - u * I ≠ 1)
+    (hnz : ∀ p : ℂ, a ≤ p.re → p.re ≤ b → c ≤ p.im → p.im ≤ d → LFunction χ (p - u * I) ≠ 0) :
     RectangleIntegral (twistIntegrand χ u y) (a + c * I) (b + d * I) = 0 := by
-  refine HolomorphicOn.vanishesOnRectangle (U := Rectangle (a + c * I) (b + d * I))
-    (fun p hp ↦ ?_) subset_rfl
-  rw [mem_rectangle_iff hab hcd] at hp
+  refine integral_boundary_rect_eq_zero_of_differentiableOn _ (a + c * I) (b + d * I) fun p hp ↦ ?_
+  simp only [add_re, ofReal_re, mul_re, I_re, I_im, ofReal_im, mul_zero, mul_one, sub_zero,
+    add_zero, add_im, mul_im, zero_add, mem_reProdIm, uIcc_of_le hab, uIcc_of_le hcd, mem_Icc] at hp
   exact (differentiableAt_twistIntegrand χ u hy (by linarith [hp.1.1])
-    (hpole p hp.1.1 hp.1.2 hp.2.1 hp.2.2)).differentiableWithinAt
+    (hpole p hp.1.1 hp.1.2 hp.2.1 hp.2.2)
+    (hnz p hp.1.1 hp.1.2 hp.2.1 hp.2.2)).differentiableWithinAt
 
 /-- To the right of the imaginary axis, `‖y^w / (w (w + 1))‖ ≤ y^{re w} / ‖w‖²`. -/
 theorem norm_perron_f_le_div_sq {y : ℝ} (hy : 0 < y) {w : ℂ} (hw : 0 ≤ w.re) :
-    ‖Perron.f y w‖ ≤ y ^ w.re / ‖w‖ ^ 2 := by
-  rw [Perron.f, norm_div, norm_mul, norm_cpow_eq_rpow_re_of_pos hy]
+    ‖perronF y w‖ ≤ y ^ w.re / ‖w‖ ^ 2 := by
+  rw [perronF, norm_div, norm_mul, norm_cpow_eq_rpow_re_of_pos hy]
   rcases eq_or_ne w 0 with rfl | hw0
   · simp
   have hsq : ‖w‖ ^ 2 ≤ ‖w + 1‖ ^ 2 := by
@@ -455,8 +628,8 @@ theorem norm_vIntegral_le_mul_pi {F : ℂ → ℂ} {σ a b B : ℝ} (hab : a ≤
         gcongr
         linarith [Real.arctan_lt_pi_div_two b, Real.neg_pi_div_two_lt_arctan a]
 
-/-- Away from `u`, `u² / 4 ≤ t²` when `|t - u| ≤ 2 ≤ |u| / 2`. -/
-theorem sq_div_four_le_sq {u t : ℝ} (hu : 4 ≤ |u|) (ht : |t - u| ≤ 2) : u ^ 2 / 4 ≤ t ^ 2 := by
+/-- Away from `u`, `u² / 4 ≤ t²` when `|t - u| ≤ 4 ≤ |u| / 2`. -/
+theorem sq_div_four_le_sq {u t : ℝ} (hu : 8 ≤ |u|) (ht : |t - u| ≤ 4) : u ^ 2 / 4 ≤ t ^ 2 := by
   have h₁ : |u| ≤ |t| + |t - u| := by
     have := abs_sub_abs_le_abs_sub u t
     rw [abs_sub_comm] at this
@@ -467,116 +640,102 @@ theorem sq_div_four_le_sq {u t : ℝ} (hu : 4 ≤ |u|) (ht : |t - u| ≤ 2) : u 
   linarith
 
 /-- The right edge `re w = 2` of the truncated contour equals the notched contour through
-`re w = 15/16` and, near the pole `w = 1 + iu`, `re w = 1 + η`: the differences are three
+`re w = σ₀` and, near the pole `w = 1 + iu`, `re w = 1 + η`: the differences are three
 rectangles on which the twisted integrand is holomorphic. -/
 theorem vIntegral_two_twistIntegrand_eq {k : ℕ} [NeZero k] (χ : DirichletCharacter ℂ k)
-    {u y T η : ℝ} (hy0 : 0 < y) (hη : 0 < η) (hη1 : η ≤ 1) (hT₁ : u + 2 ≤ T)
-    (hT₂ : -T ≤ u - 2) :
+    {σ₀ u y T η : ℝ} (hσ₀ : 0 < σ₀) (hσ₀1 : σ₀ ≤ 1) (hy0 : 0 < y) (hη : 0 < η) (hη1 : η ≤ 1)
+    (hT₁ : u + 4 ≤ T) (hT₂ : -T ≤ u - 4)
+    (hnz : ∀ s : ℂ, σ₀ ≤ s.re → s.re ≤ 2 → 4 ≤ |s.im| → |s.im| ≤ T + |u| → LFunction χ s ≠ 0) :
     VIntegral (twistIntegrand χ u y) 2 (-T) T =
-      VIntegral (twistIntegrand χ u y) (15 / 16) (-T) (u - 2) -
-        HIntegral (twistIntegrand χ u y) (15 / 16) (1 + η) (-T) +
-        HIntegral (twistIntegrand χ u y) (15 / 16) (1 + η) (u - 2) +
-        VIntegral (twistIntegrand χ u y) (1 + η) (u - 2) (u + 2) +
-        VIntegral (twistIntegrand χ u y) (15 / 16) (u + 2) T -
-        HIntegral (twistIntegrand χ u y) (15 / 16) (1 + η) (u + 2) +
-        HIntegral (twistIntegrand χ u y) (15 / 16) (1 + η) T -
+      VIntegral (twistIntegrand χ u y) σ₀ (-T) (u - 4) -
+        HIntegral (twistIntegrand χ u y) σ₀ (1 + η) (-T) +
+        HIntegral (twistIntegrand χ u y) σ₀ (1 + η) (u - 4) +
+        VIntegral (twistIntegrand χ u y) (1 + η) (u - 4) (u + 4) +
+        VIntegral (twistIntegrand χ u y) σ₀ (u + 4) T -
+        HIntegral (twistIntegrand χ u y) σ₀ (1 + η) (u + 4) +
+        HIntegral (twistIntegrand χ u y) σ₀ (1 + η) T -
         HIntegral (twistIntegrand χ u y) (1 + η) 2 (-T) +
         HIntegral (twistIntegrand χ u y) (1 + η) 2 T := by
   set G := twistIntegrand χ u y with hG
   set σ₁ := 1 + η with hσ₁
-  -- the three rectangles
   have hσ₁2 : σ₁ ≤ 2 := by linarith
   have hσ₁1 : 1 < σ₁ := by linarith
   have hRA := rectangleIntegral_twistIntegrand_eq_zero χ u hy0 (a := σ₁) (b := 2) (c := -T)
-    (d := T) hσ₁2 (by linarith) (by linarith) fun p hp _ _ _ h ↦ by
-      have := congrArg re h
-      simp at this
-      linarith
-  have hRB := rectangleIntegral_twistIntegrand_eq_zero χ u hy0 (a := 15 / 16) (b := σ₁)
-    (c := u + 2) (d := T) (by linarith) (by linarith) (by norm_num)
-    fun p _ _ hp _ h ↦ by
-      have := congrArg im h
-      simp at this
-      linarith
-  have hRC := rectangleIntegral_twistIntegrand_eq_zero χ u hy0 (a := 15 / 16) (b := σ₁)
-    (c := -T) (d := u - 2) (by linarith) (by linarith) (by norm_num)
-    fun p _ _ _ hp h ↦ by
-      have := congrArg im h
-      simp at this
-      linarith
+    (d := T) hσ₁2 (by linarith) (by linarith)
+    (fun p hp _ _ _ h ↦ by have := congrArg re h; simp at this; linarith)
+    (fun p hp _ _ _ ↦ DirichletCharacter.LFunction_ne_zero_of_one_le_re χ
+      (Or.inr fun h ↦ by have := congrArg re h; simp at this; linarith) (by simp; linarith))
+  have hRB := rectangleIntegral_twistIntegrand_eq_zero χ u hy0 (a := σ₀) (b := σ₁)
+    (c := u + 4) (d := T) (by linarith) (by linarith) hσ₀
+    (fun p _ _ hp _ h ↦ by have := congrArg im h; simp at this; linarith)
+    (fun p h1 h2 h3 h4 ↦ hnz (p - u * I) (by simp; linarith) (by simp; linarith)
+      (by simp only [sub_im, mul_im, ofReal_re, I_im, mul_one, ofReal_im, I_re, mul_zero, add_zero]
+          rw [abs_of_nonneg (by linarith)]; linarith)
+      (by simp only [sub_im, mul_im, ofReal_re, I_im, mul_one, ofReal_im, I_re, mul_zero, add_zero]
+          rw [abs_of_nonneg (by linarith)]; linarith [neg_abs_le u]))
+  have hRC := rectangleIntegral_twistIntegrand_eq_zero χ u hy0 (a := σ₀) (b := σ₁)
+    (c := -T) (d := u - 4) (by linarith) (by linarith) hσ₀
+    (fun p _ _ _ hp h ↦ by have := congrArg im h; simp at this; linarith)
+    (fun p h1 h2 h3 h4 ↦ hnz (p - u * I) (by simp; linarith) (by simp; linarith)
+      (by simp only [sub_im, mul_im, ofReal_re, I_im, mul_one, ofReal_im, I_re, mul_zero, add_zero]
+          rw [abs_of_neg (by linarith)]; linarith)
+      (by simp only [sub_im, mul_im, ofReal_re, I_im, mul_one, ofReal_im, I_re, mul_zero, add_zero]
+          rw [abs_of_neg (by linarith)]; linarith [le_abs_self u]))
   rw [rectangleIntegral_eq] at hRA hRB hRC
-  -- split the notch line at `u ± 2`
   have hcont : Continuous fun t : ℝ ↦ G (σ₁ + t * I) := by
     have hline : Continuous fun t : ℝ ↦ (σ₁ : ℂ) + t * I := by fun_prop
     refine continuous_iff_continuousAt.mpr fun t ↦ ?_
     refine ((differentiableAt_twistIntegrand χ u hy0 (by simp; linarith)
-      fun h ↦ ?_).continuousAt).comp hline.continuousAt
-    have := congrArg re h
-    simp at this
-    linarith
-  have hsplit : VIntegral G σ₁ (-T) T = VIntegral G σ₁ (-T) (u - 2) +
-      VIntegral G σ₁ (u - 2) (u + 2) + VIntegral G σ₁ (u + 2) T := by
+      (fun h ↦ by have := congrArg re h; simp at this; linarith)
+      (DirichletCharacter.LFunction_ne_zero_of_one_le_re χ
+        (Or.inr fun h ↦ by have := congrArg re h; simp at this; linarith)
+        (by simp; linarith))).continuousAt).comp hline.continuousAt
+  have hsplit : VIntegral G σ₁ (-T) T = VIntegral G σ₁ (-T) (u - 4) +
+      VIntegral G σ₁ (u - 4) (u + 4) + VIntegral G σ₁ (u + 4) T := by
     simp only [VIntegral, ← smul_add]
     rw [intervalIntegral.integral_add_adjacent_intervals (hcont.intervalIntegrable _ _)
       (hcont.intervalIntegrable _ _), intervalIntegral.integral_add_adjacent_intervals
       (hcont.intervalIntegrable _ _) (hcont.intervalIntegrable _ _)]
   have hid : VIntegral G 2 (-T) T =
-      VIntegral G (15 / 16) (-T) (u - 2) - HIntegral G (15 / 16) σ₁ (-T) +
-        HIntegral G (15 / 16) σ₁ (u - 2) + VIntegral G σ₁ (u - 2) (u + 2) +
-        VIntegral G (15 / 16) (u + 2) T - HIntegral G (15 / 16) σ₁ (u + 2) +
-        HIntegral G (15 / 16) σ₁ T - HIntegral G σ₁ 2 (-T) + HIntegral G σ₁ 2 T := by
+      VIntegral G σ₀ (-T) (u - 4) - HIntegral G σ₀ σ₁ (-T) +
+        HIntegral G σ₀ σ₁ (u - 4) + VIntegral G σ₁ (u - 4) (u + 4) +
+        VIntegral G σ₀ (u + 4) T - HIntegral G σ₀ σ₁ (u + 4) +
+        HIntegral G σ₀ σ₁ T - HIntegral G σ₁ 2 (-T) + HIntegral G σ₁ 2 T := by
     linear_combination hRA + hsplit + hRB + hRC
   exact hid
 
-/-- The bound on the right edge `re w = 2` of the truncated contour, given
-`|L'/L(s, χ)| ≤ C log(k (|t| + 3))` on `15/16 ≤ re s ≤ 2`, `|s - 1| ≥ 1`. -/
+/-- The bound on the right edge `re w = 2` of the truncated contour, given zero-freeness and
+`|L'/L(s, χ)| ≤ M` on `σ₀ ≤ re s ≤ 2`, `4 ≤ |im s| ≤ T + |u|`. -/
 theorem norm_vIntegral_two_twistIntegrand_le {k : ℕ} [NeZero k] (χ : DirichletCharacter ℂ k)
-    {C : ℝ} (hC0 : 0 ≤ C) (hLog : ∀ s : ℂ, 15 / 16 ≤ s.re → s.re ≤ 2 → 1 ≤ ‖s - 1‖ →
-      ‖deriv (LFunction χ) s / LFunction χ s‖ ≤ C * Real.log (k * (|s.im| + 3)))
-    {u y T η : ℝ} (hu : 4 ≤ |u|) (hT : |u| + 3 ≤ T) (hy : 2 ≤ y) (hη : 0 < η) (hη1 : η ≤ 1) :
+    {σ₀ M u y T η : ℝ} (hσ₀ : 1 / 2 ≤ σ₀) (hσ₀1 : σ₀ ≤ 1) (hM0 : 0 ≤ M)
+    (hnz : ∀ s : ℂ, σ₀ ≤ s.re → s.re ≤ 2 → 4 ≤ |s.im| → |s.im| ≤ T + |u| → LFunction χ s ≠ 0)
+    (hLog : ∀ s : ℂ, σ₀ ≤ s.re → s.re ≤ 2 → 4 ≤ |s.im| → |s.im| ≤ T + |u| →
+      ‖deriv (LFunction χ) s / LFunction χ s‖ ≤ M)
+    (hu : 8 ≤ |u|) (hT : |u| + 5 ≤ T) (hy : 2 ≤ y) (hη : 0 < η) (hη1 : η ≤ 1) :
     ‖VIntegral (twistIntegrand χ u y) 2 (-T) T‖ ≤
-      10 * (C * Real.log (k * (T + |u| + 3)) * y ^ (15 / 16 : ℝ)) +
-        6 * (C * Real.log (k * (T + |u| + 3)) * (y ^ 2 / T ^ 2)) +
-        16 * (C * Real.log (k * (T + |u| + 3)) * (y ^ (1 + η) / u ^ 2)) +
-        96 * (y ^ (1 + η) / (η ^ 2 * u ^ 2)) := by
+      32 * (M * y ^ σ₀) + 6 * (M * (y ^ 2 / T ^ 2)) + 16 * (M * (y ^ (1 + η) / u ^ 2)) +
+        192 * (y ^ (1 + η) / (η ^ 2 * u ^ 2)) := by
   set G := twistIntegrand χ u y with hG
   set σ₁ := 1 + η with hσ₁
-  set M := Real.log (k * (T + |u| + 3)) with hM
   have hy0 : 0 < y := by linarith
   have hy1 : 1 ≤ y := by linarith
-  have hk : (1 : ℝ) ≤ k := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr (NeZero.ne k)
-  have hM0 : 0 ≤ M := Real.log_nonneg (by nlinarith [abs_nonneg u])
   have hT0 : 0 < T := by linarith [abs_nonneg u]
   have hu2 : 0 < u ^ 2 := by
     have : 0 < |u| := by linarith
     rw [← sq_abs]
     positivity
-  have hCM : 0 ≤ C * M := mul_nonneg hC0 hM0
   have hσ₁2 : σ₁ ≤ 2 := by linarith
-  -- the bound on `L'/L` away from the pole
-  have hLL : ∀ w : ℂ, 15 / 16 ≤ w.re → w.re ≤ 2 → 1 ≤ |w.im - u| → |w.im - u| ≤ T + |u| →
-      ‖deriv (LFunction χ) (w - u * I) / LFunction χ (w - u * I)‖ ≤ C * M := by
-    intro w h₁ h₂ h₃ h₄
-    have hre : (w - u * I).re = w.re := by simp
-    have him : (w - u * I).im = w.im - u := by simp
-    have hs1 : 1 ≤ ‖w - u * I - 1‖ := by
-      refine h₃.trans ?_
-      have := abs_im_le_norm (w - u * I - 1)
-      simpa using this
-    refine (hLog _ (by rw [hre]; exact h₁) (by rw [hre]; exact h₂) hs1).trans ?_
-    rw [him]
-    refine mul_le_mul_of_nonneg_left (Real.log_le_log (by positivity) ?_) hC0
-    gcongr
-  have hpt : ∀ w : ℂ, 15 / 16 ≤ w.re → w.re ≤ 2 → 1 ≤ |w.im - u| → |w.im - u| ≤ T + |u| →
-      ‖G w‖ ≤ C * M * (y ^ w.re / ‖w‖ ^ 2) := fun w h₁ h₂ h₃ h₄ ↦
-    norm_twistIntegrand_le_mul χ hy0 (by linarith) (hLL w h₁ h₂ h₃ h₄)
-  -- the horizontal edges at height `±T`
-  have hedgeT : ∀ τ : ℝ, |τ| = T → ∀ σ ∈ Icc (15 / 16 : ℝ) 2,
-      ‖G (σ + τ * I)‖ ≤ C * M * (y ^ 2 / T ^ 2) := by
+  have hpt : ∀ w : ℂ, σ₀ ≤ w.re → w.re ≤ 2 → 4 ≤ |w.im - u| → |w.im - u| ≤ T + |u| →
+      ‖G w‖ ≤ M * (y ^ w.re / ‖w‖ ^ 2) := fun w h₁ h₂ h₃ h₄ ↦
+    norm_twistIntegrand_le_mul χ hy0 (by linarith)
+      (hLog (w - u * I) (by simpa using h₁) (by simpa using h₂) (by simpa using h₃) (by simpa using h₄))
+  -- horizontal edges at height `±T`
+  have hedgeT : ∀ τ : ℝ, |τ| = T → ∀ σ ∈ Icc σ₀ 2,
+      ‖G (σ + τ * I)‖ ≤ M * (y ^ 2 / T ^ 2) := by
     intro τ hτ σ hσ
     have hre : ((σ : ℂ) + τ * I).re = σ := by simp
     have him : ((σ : ℂ) + τ * I).im = τ := by simp
-    have h₁ : 1 ≤ |τ - u| := by linarith [abs_sub_abs_le_abs_sub τ u]
+    have h₁ : 4 ≤ |τ - u| := by linarith [abs_sub_abs_le_abs_sub τ u]
     have h₂ : |τ - u| ≤ T + |u| := by linarith [abs_sub τ u]
     refine (hpt _ (by rw [hre]; exact hσ.1) (by rw [hre]; exact hσ.2) (by rw [him]; exact h₁)
       (by rw [him]; exact h₂)).trans ?_
@@ -586,15 +745,15 @@ theorem norm_vIntegral_two_twistIntegrand_le {k : ℕ} [NeZero k] (χ : Dirichle
       exact Real.rpow_le_rpow_of_exponent_le hy1 hσ.2
     · have := abs_im_le_norm ((σ : ℂ) + τ * I)
       rwa [him, hτ] at this
-  -- the horizontal edges at height `u ± 2`
-  have hedgeU : ∀ τ : ℝ, |τ - u| = 2 → ∀ σ ∈ Icc (15 / 16 : ℝ) σ₁,
-      ‖G (σ + τ * I)‖ ≤ C * M * (4 * (y ^ σ₁ / u ^ 2)) := by
+  -- horizontal edges at height `u ± 4`
+  have hedgeU : ∀ τ : ℝ, |τ - u| = 4 → ∀ σ ∈ Icc σ₀ σ₁,
+      ‖G (σ + τ * I)‖ ≤ M * (4 * (y ^ σ₁ / u ^ 2)) := by
     intro τ hτ σ hσ
     have hre : ((σ : ℂ) + τ * I).re = σ := by simp
     have him : ((σ : ℂ) + τ * I).im = τ := by simp
     have h₂ : |τ - u| ≤ T + |u| := by linarith [abs_nonneg u]
     refine (hpt _ (by rw [hre]; exact hσ.1) (by rw [hre]; linarith [hσ.2])
-      (by rw [him, hτ]; norm_num) (by rw [him]; exact h₂)).trans ?_
+      (by rw [him, hτ]) (by rw [him]; exact h₂)).trans ?_
     rw [hre]
     have hτu := sq_div_four_le_sq hu hτ.le
     have hw : u ^ 2 / 4 ≤ ‖(σ : ℂ) + τ * I‖ ^ 2 := by
@@ -605,8 +764,8 @@ theorem norm_vIntegral_two_twistIntegrand_le {k : ℕ} [NeZero k] (χ : Dirichle
     calc y ^ σ / ‖(σ : ℂ) + τ * I‖ ^ 2 ≤ y ^ σ₁ / (u ^ 2 / 4) :=
           div_le_div₀ (by positivity) hyσ (by positivity) hw
       _ = 4 * (y ^ σ₁ / u ^ 2) := by ring
-  -- the notch `re w = 1 + η`, `|im w - u| ≤ 2`
-  have hnotch : ∀ t ∈ Icc (u - 2) (u + 2),
+  -- notch `re w = 1 + η`, `|im w - u| ≤ 4`
+  have hnotch : ∀ t ∈ Icc (u - 4) (u + 4),
       ‖G (σ₁ + t * I)‖ ≤ 6 / η ^ 2 * (4 * (y ^ σ₁ / u ^ 2)) := by
     intro t ht
     have hre : ((σ₁ : ℂ) + t * I).re = σ₁ := by simp
@@ -618,7 +777,7 @@ theorem norm_vIntegral_two_twistIntegrand_le {k : ℕ} [NeZero k] (χ : Dirichle
     refine (norm_twistIntegrand_le_mul χ hy0 (by rw [hre]; linarith)
       (hL.trans (tsum_norm_term_vonMangoldt_le hη hη1))).trans ?_
     rw [hre]
-    have htu : |t - u| ≤ 2 := abs_le.mpr ⟨by linarith [ht.1], by linarith [ht.2]⟩
+    have htu : |t - u| ≤ 4 := abs_le.mpr ⟨by linarith [ht.1], by linarith [ht.2]⟩
     have hτu := sq_div_four_le_sq hu htu
     have hw : u ^ 2 / 4 ≤ ‖(σ₁ : ℂ) + t * I‖ ^ 2 := by
       rw [norm_sq_eq_re_sq_add_im_sq, him]
@@ -627,118 +786,171 @@ theorem norm_vIntegral_two_twistIntegrand_le {k : ℕ} [NeZero k] (χ : Dirichle
     calc y ^ σ₁ / ‖(σ₁ : ℂ) + t * I‖ ^ 2 ≤ y ^ σ₁ / (u ^ 2 / 4) :=
           div_le_div_of_nonneg_left (by positivity) (by positivity) hw
       _ = 4 * (y ^ σ₁ / u ^ 2) := by ring
-  -- the left edge `re w = 15/16`, `|im w - u| ≥ 2`
-  have hleft : ∀ t : ℝ, |t| ≤ T → 2 ≤ |t - u| →
-      ‖G ((15 / 16 : ℝ) + t * I)‖ ≤ C * M * y ^ (15 / 16 : ℝ) * (256 / 225) * (1 + t ^ 2)⁻¹ := by
+  -- left edge `re w = σ₀`, `|im w - u| ≥ 4`
+  have hleft : ∀ t : ℝ, |t| ≤ T → 4 ≤ |t - u| →
+      ‖G ((σ₀ : ℝ) + t * I)‖ ≤ M * y ^ σ₀ * 4 * (1 + t ^ 2)⁻¹ := by
     intro t ht htu
-    have hre : (((15 / 16 : ℝ) : ℂ) + t * I).re = 15 / 16 := by simp
-    have him : (((15 / 16 : ℝ) : ℂ) + t * I).im = t := by simp
-    refine (hpt _ (by rw [hre]) (by rw [hre]; norm_num) (by rw [him]; linarith)
+    have hre : ((σ₀ : ℂ) + t * I).re = σ₀ := by simp
+    have him : ((σ₀ : ℂ) + t * I).im = t := by simp
+    refine (hpt _ (by rw [hre]) (by rw [hre]; linarith) (by rw [him]; exact htu)
       (by rw [him]; linarith [abs_sub t u])).trans ?_
     rw [hre, norm_sq_eq_re_sq_add_im_sq, hre, him]
-    have h₁ : 0 < (15 / 16 : ℝ) ^ 2 + t ^ 2 := by positivity
-    rw [mul_assoc (C * M * _), mul_assoc (C * M)]
+    have h₁ : 0 < σ₀ ^ 2 + t ^ 2 := by positivity
+    rw [mul_assoc (M * _), mul_assoc M]
     gcongr
     rw [div_eq_mul_inv]
     gcongr
-    rw [← one_div, ← one_div, div_mul_div_comm, div_le_div_iff₀ h₁ (by positivity)]
+    rw [← one_div, ← one_div, mul_one_div, div_le_div_iff₀ h₁ (by positivity)]
     nlinarith
-  rw [vIntegral_two_twistIntegrand_eq χ hy0 hη hη1 (by linarith [le_abs_self u])
-    (by linarith [neg_abs_le u])]
+  rw [vIntegral_two_twistIntegrand_eq χ (by linarith) hσ₀1 hy0 hη hη1 (by linarith [le_abs_self u])
+    (by linarith [neg_abs_le u]) hnz]
   -- bound the nine pieces
-  have hb₁ : ‖VIntegral G (15 / 16) (-T) (u - 2)‖ ≤
-      C * M * y ^ (15 / 16 : ℝ) * (256 / 225) * Real.pi :=
+  have hb₁ : ‖VIntegral G σ₀ (-T) (u - 4)‖ ≤ M * y ^ σ₀ * 4 * Real.pi :=
     norm_vIntegral_le_mul_pi (by linarith [neg_abs_le u]) fun t ht ↦
       hleft t (abs_le.mpr ⟨ht.1, by linarith [ht.2, le_abs_self u]⟩)
         (le_abs.mpr (Or.inr (by linarith [ht.2])))
-  have hb₂ : ‖VIntegral G (15 / 16) (u + 2) T‖ ≤
-      C * M * y ^ (15 / 16 : ℝ) * (256 / 225) * Real.pi :=
+  have hb₂ : ‖VIntegral G σ₀ (u + 4) T‖ ≤ M * y ^ σ₀ * 4 * Real.pi :=
     norm_vIntegral_le_mul_pi (by linarith [le_abs_self u]) fun t ht ↦
       hleft t (abs_le.mpr ⟨by linarith [ht.1, neg_abs_le u], ht.2⟩)
         (le_abs.mpr (Or.inl (by linarith [ht.1])))
   have hTabs : |T| = T := abs_of_pos hT0
   have hTabs' : |-T| = T := by rw [abs_neg, hTabs]
-  have hh₁ : ‖HIntegral G (15 / 16) σ₁ (-T)‖ ≤ C * M * (y ^ 2 / T ^ 2) * (σ₁ - 15 / 16) :=
+  have hh₁ : ‖HIntegral G σ₀ σ₁ (-T)‖ ≤ M * (y ^ 2 / T ^ 2) * (σ₁ - σ₀) :=
     norm_hIntegral_le (by linarith) fun σ hσ ↦ hedgeT (-T) hTabs' σ ⟨hσ.1, by linarith [hσ.2]⟩
-  have hh₂ : ‖HIntegral G (15 / 16) σ₁ T‖ ≤ C * M * (y ^ 2 / T ^ 2) * (σ₁ - 15 / 16) :=
+  have hh₂ : ‖HIntegral G σ₀ σ₁ T‖ ≤ M * (y ^ 2 / T ^ 2) * (σ₁ - σ₀) :=
     norm_hIntegral_le (by linarith) fun σ hσ ↦ hedgeT T hTabs σ ⟨hσ.1, by linarith [hσ.2]⟩
-  have hh₃ : ‖HIntegral G σ₁ 2 (-T)‖ ≤ C * M * (y ^ 2 / T ^ 2) * (2 - σ₁) :=
+  have hh₃ : ‖HIntegral G σ₁ 2 (-T)‖ ≤ M * (y ^ 2 / T ^ 2) * (2 - σ₁) :=
     norm_hIntegral_le hσ₁2 fun σ hσ ↦ hedgeT (-T) hTabs' σ ⟨by linarith [hσ.1], hσ.2⟩
-  have hh₄ : ‖HIntegral G σ₁ 2 T‖ ≤ C * M * (y ^ 2 / T ^ 2) * (2 - σ₁) :=
+  have hh₄ : ‖HIntegral G σ₁ 2 T‖ ≤ M * (y ^ 2 / T ^ 2) * (2 - σ₁) :=
     norm_hIntegral_le hσ₁2 fun σ hσ ↦ hedgeT T hTabs σ ⟨by linarith [hσ.1], hσ.2⟩
-  have hh₅ : ‖HIntegral G (15 / 16) σ₁ (u - 2)‖ ≤
-      C * M * (4 * (y ^ σ₁ / u ^ 2)) * (σ₁ - 15 / 16) :=
-    norm_hIntegral_le (by linarith) (hedgeU (u - 2) (by norm_num [show u - 2 - u = -2 by ring]))
-  have hh₆ : ‖HIntegral G (15 / 16) σ₁ (u + 2)‖ ≤
-      C * M * (4 * (y ^ σ₁ / u ^ 2)) * (σ₁ - 15 / 16) :=
-    norm_hIntegral_le (by linarith) (hedgeU (u + 2) (by norm_num))
-  have hn : ‖VIntegral G σ₁ (u - 2) (u + 2)‖ ≤
-      6 / η ^ 2 * (4 * (y ^ σ₁ / u ^ 2)) * (u + 2 - (u - 2)) :=
+  have hh₅ : ‖HIntegral G σ₀ σ₁ (u - 4)‖ ≤ M * (4 * (y ^ σ₁ / u ^ 2)) * (σ₁ - σ₀) :=
+    norm_hIntegral_le (by linarith) (hedgeU (u - 4) (by norm_num [show u - 4 - u = -4 by ring]))
+  have hh₆ : ‖HIntegral G σ₀ σ₁ (u + 4)‖ ≤ M * (4 * (y ^ σ₁ / u ^ 2)) * (σ₁ - σ₀) :=
+    norm_hIntegral_le (by linarith) (hedgeU (u + 4) (by norm_num))
+  have hn : ‖VIntegral G σ₁ (u - 4) (u + 4)‖ ≤ 6 / η ^ 2 * (4 * (y ^ σ₁ / u ^ 2)) * (u + 4 - (u - 4)) :=
     norm_vIntegral_le (by linarith) hnotch
   set b := y ^ 2 / T ^ 2
   set c := y ^ σ₁ / u ^ 2
-  set d := y ^ (15 / 16 : ℝ)
+  set d := y ^ σ₀
   set e := y ^ σ₁ / (η ^ 2 * u ^ 2)
-  have hn' : 6 / η ^ 2 * (4 * c) * (u + 2 - (u - 2)) = 96 * e := by
-    simp only [c, e]
-    field_simp
-    ring
-  have hπ : C * M * d * (256 / 225) * Real.pi ≤ 5 * (C * M * d) := by
+  have hn' : 6 / η ^ 2 * (4 * c) * (u + 4 - (u - 4)) = 192 * e := by
+    simp only [c, e]; field_simp; ring
+  have hπ : M * d * 4 * Real.pi ≤ 16 * (M * d) := by
     have := Real.pi_le_four
-    have h0 : 0 ≤ C * M * d := by positivity
+    have h0 : 0 ≤ M * d := by positivity
     nlinarith
-  have hCMb : 0 ≤ C * M * b := by positivity
-  have hb₃ : C * M * b * (σ₁ - 15 / 16) ≤ C * M * b * 2 :=
-    mul_le_mul_of_nonneg_left (by linarith) hCMb
-  have hb₄ : C * M * b * (2 - σ₁) ≤ C * M * b * 1 :=
-    mul_le_mul_of_nonneg_left (by linarith) hCMb
-  have hb₅ : C * M * (4 * c) * (σ₁ - 15 / 16) ≤ C * M * (4 * c) * 2 :=
+  have hMb : 0 ≤ M * b := by positivity
+  have hb₃ : M * b * (σ₁ - σ₀) ≤ M * b * 2 :=
+    mul_le_mul_of_nonneg_left (by linarith) hMb
+  have hb₄ : M * b * (2 - σ₁) ≤ M * b * 1 :=
+    mul_le_mul_of_nonneg_left (by linarith) hMb
+  have hb₅ : M * (4 * c) * (σ₁ - σ₀) ≤ M * (4 * c) * 2 :=
     mul_le_mul_of_nonneg_left (by linarith) (by positivity)
   rw [hn'] at hn
   refine (norm_add_le _ _).trans ?_
   refine (add_le_add_left (norm_sub_le _ _) _).trans ?_
   refine (add_le_add_left (add_le_add_left (norm_add_le _ _) _) _).trans ?_
-  have h₁ := norm_sub_le (VIntegral G (15 / 16) (-T) (u - 2) - HIntegral G (15 / 16) σ₁ (-T) +
-    HIntegral G (15 / 16) σ₁ (u - 2) + VIntegral G σ₁ (u - 2) (u + 2) +
-    VIntegral G (15 / 16) (u + 2) T) (HIntegral G (15 / 16) σ₁ (u + 2))
-  have h₂ := norm_add_le (VIntegral G (15 / 16) (-T) (u - 2) - HIntegral G (15 / 16) σ₁ (-T) +
-    HIntegral G (15 / 16) σ₁ (u - 2) + VIntegral G σ₁ (u - 2) (u + 2))
-    (VIntegral G (15 / 16) (u + 2) T)
-  have h₃ := norm_add_le (VIntegral G (15 / 16) (-T) (u - 2) - HIntegral G (15 / 16) σ₁ (-T) +
-    HIntegral G (15 / 16) σ₁ (u - 2)) (VIntegral G σ₁ (u - 2) (u + 2))
-  have h₄ := norm_add_le (VIntegral G (15 / 16) (-T) (u - 2) - HIntegral G (15 / 16) σ₁ (-T))
-    (HIntegral G (15 / 16) σ₁ (u - 2))
-  have h₅ := norm_sub_le (VIntegral G (15 / 16) (-T) (u - 2)) (HIntegral G (15 / 16) σ₁ (-T))
+  have h₁ := norm_sub_le (VIntegral G σ₀ (-T) (u - 4) - HIntegral G σ₀ σ₁ (-T) +
+    HIntegral G σ₀ σ₁ (u - 4) + VIntegral G σ₁ (u - 4) (u + 4) +
+    VIntegral G σ₀ (u + 4) T) (HIntegral G σ₀ σ₁ (u + 4))
+  have h₂ := norm_add_le (VIntegral G σ₀ (-T) (u - 4) - HIntegral G σ₀ σ₁ (-T) +
+    HIntegral G σ₀ σ₁ (u - 4) + VIntegral G σ₁ (u - 4) (u + 4))
+    (VIntegral G σ₀ (u + 4) T)
+  have h₃ := norm_add_le (VIntegral G σ₀ (-T) (u - 4) - HIntegral G σ₀ σ₁ (-T) +
+    HIntegral G σ₀ σ₁ (u - 4)) (VIntegral G σ₁ (u - 4) (u + 4))
+  have h₄ := norm_add_le (VIntegral G σ₀ (-T) (u - 4) - HIntegral G σ₀ σ₁ (-T))
+    (HIntegral G σ₀ σ₁ (u - 4))
+  have h₅ := norm_sub_le (VIntegral G σ₀ (-T) (u - 4)) (HIntegral G σ₀ σ₁ (-T))
   linarith
 
-/-- The Cesàro-weighted twisted sum, by the contour shift to `re w = 15/16`, with a notch on
-`re w = 1 + η` around the pole `w = 1 + iu`. -/
-theorem exists_norm_twistCesaro_le : ∃ K : ℝ, 0 ≤ K ∧ ∀ {k : ℕ} [NeZero k]
-    (χ : DirichletCharacter ℂ k) {u y T η : ℝ}, 4 ≤ |u| → |u| + 3 ≤ T → 2 ≤ y →
+/-- The Vinogradov–Korobov zero-free width at height `S` and modulus `k`. -/
+noncomputable def vkWidth (c₂ : ℝ) (k : ℕ) (S : ℝ) : ℝ :=
+  c₂ / ((Real.log S) ^ (6 / 7 : ℝ) * (Real.log k + Real.log (Real.log S)))
+
+/-- The Vinogradov–Korobov log-derivative bound at height `S` and modulus `k`. -/
+noncomputable def vkLogDerivBnd (C₂ : ℝ) (k : ℕ) (S : ℝ) : ℝ :=
+  C₂ * (Real.log S) ^ (6 / 7 : ℝ) * (Real.log k + Real.log (Real.log S)) ^ 2
+
+/-- The Cesàro-weighted twisted sum, by the contour shift to the Vinogradov–Korobov boundary
+`re w = 1 - vkWidth c₂ k (T + |u|)` with a notch on `re w = 1 + η` around `w = 1 + iu`. -/
+theorem exists_norm_twistCesaro_le : ∃ c₂ C₂ K : ℝ,
+    0 < c₂ ∧ c₂ ≤ 1 / 16 ∧ 0 < C₂ ∧ 0 ≤ K ∧ ∀ {k : ℕ} [NeZero k]
+    (χ : DirichletCharacter ℂ k) {u y T η : ℝ}, 8 ≤ |u| → |u| + 5 ≤ T → 2 ≤ y →
     (∀ m : ℕ, (m : ℝ) ≠ y) → 0 < η → η ≤ 1 →
     ‖∑ m ∈ Finset.Icc 1 ⌊y⌋₊, twistCoeff χ u m * (1 - m / y)‖ ≤
-      K * (y ^ 2 / T + Real.log (k * (T + |u| + 3)) *
-        (y ^ 2 / T ^ 2 + y ^ (1 + η) / u ^ 2 + y ^ (15 / 16 : ℝ)) +
+      K * (y ^ 2 / T + vkLogDerivBnd C₂ k (T + |u|) *
+        (y ^ 2 / T ^ 2 + y ^ (1 + η) / u ^ 2 + y ^ (1 - vkWidth c₂ k (T + |u|))) +
         y ^ (1 + η) / (η ^ 2 * u ^ 2)) := by
   obtain ⟨C₁, hC₁⟩ := exists_norm_verticalIntegral_twist_sub_le
-  obtain ⟨C₂, hC₂⟩ := norm_logDeriv_LFunction_le
-  set C := max C₂ 0 with hC
-  have hC0 : 0 ≤ C := le_max_right _ _
-  refine ⟨|C₁| + 16 * C + 96, by positivity, ?_⟩
+  obtain ⟨c₁, hc₁_pos, hc₁_le, hzf⟩ := ZeroFree.vk_zero_free
+  obtain ⟨c₂, C₂, hc₂_pos, hc₂_le, hC₂_pos, hvk_ld⟩ := ZeroFree.norm_logDeriv_LFunction_vk_le
+  set c_min := min c₁ c₂
+  have hcmin_pos : 0 < c_min := lt_min hc₁_pos hc₂_pos
+  have hcmin_le : c_min ≤ 1 / 16 := (min_le_right _ _).trans hc₂_le
+  refine ⟨c_min, C₂, |C₁| + 192, hcmin_pos, hcmin_le, hC₂_pos, by positivity, ?_⟩
   intro k _ χ u y T η hu hT hy hyN hη hη1
-  have hLog : ∀ s : ℂ, 15 / 16 ≤ s.re → s.re ≤ 2 → 1 ≤ ‖s - 1‖ →
-      ‖deriv (LFunction χ) s / LFunction χ s‖ ≤ C * Real.log (k * (|s.im| + 3)) := by
-    intro s h₁ h₂ h₃
-    have hk : (1 : ℝ) ≤ k := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr (NeZero.ne k)
-    refine (hC₂ k χ s h₁ h₂ h₃).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) ?_)
-    exact Real.log_nonneg (by nlinarith [abs_nonneg s.im])
-  have hV := norm_vIntegral_two_twistIntegrand_le χ hC0 hLog hu hT hy hη hη1
+  have hk : (1 : ℝ) ≤ k := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr (NeZero.ne k)
+  set S_im := T + |u|
+  have hSim_ge : 21 ≤ S_im := by linarith [abs_nonneg u]
+  have hlog4_ge : 1 ≤ Real.log 4 := by
+    rw [Real.le_log_iff_exp_le (by norm_num)]; linarith [Real.exp_one_lt_d9]
+  have hlogSim_ge : 3 ≤ Real.log S_im := by
+    rw [Real.le_log_iff_exp_le (by linarith)]
+    have he1 : Real.exp 1 ≤ 2.72 := by linarith [Real.exp_one_lt_d9]
+    have he3 : Real.exp 3 ≤ (2.72 : ℝ) ^ 3 := by
+      calc Real.exp 3 = (Real.exp 1) ^ 3 := by rw [← Real.exp_nat_mul]; norm_num
+        _ ≤ (2.72 : ℝ) ^ 3 := pow_le_pow_left₀ (Real.exp_pos _).le he1 3
+    linarith [show (2.72 : ℝ) ^ 3 ≤ 21 by norm_num]
+  have hloglogSim_ge : 1 ≤ Real.log (Real.log S_im) := by
+    rw [Real.le_log_iff_exp_le (by linarith)]; linarith [Real.exp_one_lt_d9]
+  set wid := vkWidth c_min k S_im
+  set M := vkLogDerivBnd C₂ k S_im
+  have hD_ge1 : 1 ≤ Real.log k + Real.log (Real.log S_im) := by
+    linarith [Real.log_nonneg hk]
+  have hδ_pos : 0 < wid := by simp only [wid, vkWidth]; positivity
+  have hδ_le : wid ≤ 1 / 2 := by
+    have hpow1 : 1 ≤ (Real.log S_im) ^ (6 / 7 : ℝ) := Real.one_le_rpow (by linarith) (by norm_num)
+    have hden1 : 1 ≤ (Real.log S_im) ^ (6 / 7 : ℝ) * (Real.log k + Real.log (Real.log S_im)) :=
+      one_le_mul_of_one_le_of_one_le hpow1 hD_ge1
+    simp only [wid, vkWidth]
+    rw [div_le_iff₀ (by positivity)]; linarith
+  have hM0 : 0 ≤ M := by simp only [M, vkLogDerivBnd]; positivity
+  -- Verify VK zero-freeness and log-derivative bound on `[1 - wid, 2] × {4 ≤ |t| ≤ S_im}`
+  have hvk_on : ∀ s : ℂ, 1 - wid ≤ s.re → s.re ≤ 2 → 4 ≤ |s.im| → |s.im| ≤ S_im →
+      LFunction χ s ≠ 0 ∧ ‖deriv (LFunction χ) s / LFunction χ s‖ ≤ M := by
+    intro s hs_lo hs_hi h4 hle
+    have hlog_le : Real.log |s.im| ≤ Real.log S_im := Real.log_le_log (by linarith) hle
+    have hlog_ge : 1 ≤ Real.log |s.im| := hlog4_ge.trans (Real.log_le_log (by norm_num) h4)
+    have hloglog_le : Real.log (Real.log |s.im|) ≤ Real.log (Real.log S_im) :=
+      Real.log_le_log (by linarith) hlog_le
+    have hloglog_pos : 0 < Real.log (Real.log |s.im|) := by
+      have h4e : Real.exp 1 < 4 := by linarith [Real.exp_one_lt_d9]
+      exact Real.log_pos ((Real.lt_log_iff_exp_lt (by norm_num)).mpr h4e |>.trans_le
+        (Real.log_le_log (by norm_num) h4))
+    have hden_pos : 0 < (Real.log |s.im|) ^ (6 / 7 : ℝ) * (Real.log k + Real.log (Real.log |s.im|)) :=
+      mul_pos (by positivity) (by linarith [Real.log_nonneg hk])
+    have hden_le : (Real.log |s.im|) ^ (6 / 7 : ℝ) * (Real.log k + Real.log (Real.log |s.im|)) ≤
+        (Real.log S_im) ^ (6 / 7 : ℝ) * (Real.log k + Real.log (Real.log S_im)) := by
+      gcongr
+    have hδ_le1 : wid ≤ c₁ / ((Real.log |s.im|) ^ (6 / 7 : ℝ) * (Real.log k + Real.log (Real.log |s.im|))) := by
+      calc wid ≤ c_min / ((Real.log |s.im|) ^ (6 / 7 : ℝ) * (Real.log k + Real.log (Real.log |s.im|))) :=
+            div_le_div_of_nonneg_left hcmin_pos.le hden_pos hden_le
+        _ ≤ _ := div_le_div_of_nonneg_right (min_le_left _ _) hden_pos.le
+    have hδ_le2 : wid ≤ c₂ / ((Real.log |s.im|) ^ (6 / 7 : ℝ) * (Real.log k + Real.log (Real.log |s.im|))) := by
+      calc wid ≤ c_min / ((Real.log |s.im|) ^ (6 / 7 : ℝ) * (Real.log k + Real.log (Real.log |s.im|))) :=
+            div_le_div_of_nonneg_left hcmin_pos.le hden_pos hden_le
+        _ ≤ _ := div_le_div_of_nonneg_right (min_le_right _ _) hden_pos.le
+    have hnz : LFunction χ s ≠ 0 := hzf k χ s (by linarith) (by linarith)
+    have hld := hvk_ld k χ s h4 (by linarith) hs_hi
+    refine ⟨hnz, hld.trans ?_⟩
+    simp only [M, vkLogDerivBnd]
+    gcongr
+  have hV := norm_vIntegral_two_twistIntegrand_le χ (by linarith : 1 / 2 ≤ 1 - wid) (by linarith) hM0
+    (fun s h1 h2 h3 h4 ↦ (hvk_on s h1 h2 h3 h4).1)
+    (fun s h1 h2 h3 h4 ↦ (hvk_on s h1 h2 h3 h4).2) hu hT hy hη hη1
   set G := twistIntegrand χ u y with hG
-  set M := Real.log (k * (T + |u| + 3)) with hM
   have hy0 : 0 < y := by linarith
   have hy1 : 1 ≤ y := by linarith
-  have hk : (1 : ℝ) ≤ k := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr (NeZero.ne k)
-  have hM0 : 0 ≤ M := Real.log_nonneg (by nlinarith [abs_nonneg u])
   have hT0 : 0 < T := by linarith [abs_nonneg u]
   have htr := hC₁ χ u (y := y) (T := T) hy1 (by linarith [abs_nonneg u])
   have hVI : ‖VerticalIntegral G 2‖ ≤
@@ -749,13 +961,12 @@ theorem exists_norm_twistCesaro_le : ∃ K : ℝ, 0 ≤ K ∧ ∀ {k : ℕ} [NeZ
       ‖VerticalIntegral G 2‖ := by
     rw [hG, verticalIntegral_twistIntegrand χ u (by linarith) hyN, norm_mul]
     have : (1 : ℝ) ≤ ‖2 * (Real.pi : ℂ) * I‖ := by
-      simp [abs_of_pos Real.pi_pos]
-      linarith [Real.pi_gt_three]
+      simp [abs_of_pos Real.pi_pos]; linarith [Real.pi_gt_three]
     exact le_mul_of_one_le_left (norm_nonneg _) this
   set a := y ^ 2 / T
   set b := y ^ 2 / T ^ 2
   set c := y ^ (1 + η) / u ^ 2
-  set d := y ^ (15 / 16 : ℝ)
+  set d := y ^ (1 - wid)
   set e := y ^ (1 + η) / (η ^ 2 * u ^ 2)
   have ha : 0 ≤ a := by positivity
   have hb : 0 ≤ b := by positivity
@@ -763,17 +974,11 @@ theorem exists_norm_twistCesaro_le : ∃ K : ℝ, 0 ≤ K ∧ ∀ {k : ℕ} [NeZ
   have hd : 0 ≤ d := by positivity
   have he : 0 ≤ e := by positivity
   have htr' : C₁ * y ^ 2 / T ≤ |C₁| * a := by
-    rw [mul_div_assoc]
-    exact mul_le_mul_of_nonneg_right (le_abs_self _) ha
-  have h₁ : 0 ≤ (16 * C + 96) * a := by positivity
-  have h₂ : 0 ≤ (|C₁| + 96) * (M * (b + c + d)) := by positivity
-  have h₃ : 0 ≤ (|C₁| + 16 * C) * e := by positivity
-  have h₄ : 0 ≤ C * M * d := by positivity
-  have h₅ : 0 ≤ C * M * b := by positivity
-  have key : (|C₁| + 16 * C + 96) * (a + M * (b + c + d) + e) -
-      (|C₁| * a + (10 * (C * M * d) + 6 * (C * M * b) + 16 * (C * M * c) + 96 * e)) =
-      (16 * C + 96) * a + (|C₁| + 96) * (M * (b + c + d)) + 6 * (C * M * d) +
-        10 * (C * M * b) + (|C₁| + 16 * C) * e := by ring
+    rw [mul_div_assoc]; exact mul_le_mul_of_nonneg_right (le_abs_self _) ha
+  have hMb : 0 ≤ M * b := mul_nonneg hM0 hb
+  have hMc : 0 ≤ M * c := mul_nonneg hM0 hc
+  have hMd : 0 ≤ M * d := mul_nonneg hM0 hd
+  have hC1_nn : 0 ≤ |C₁| * (M * (b + c + d) + e) := mul_nonneg (abs_nonneg C₁) (by linarith)
   linarith
 
 /-- `log 3 > 1`. -/
@@ -782,10 +987,10 @@ theorem one_lt_log_three : 1 < Real.log 3 := by
   have := Real.exp_one_lt_d9
   linarith
 
-/-- The algebra of `exists_mul_norm_twistCesaro_le`, with `T = y² + |u| + 3`, `η = 1 / log y`,
-`y^{1+η} = e y` and `y^{15/16} = y z`. -/
+/-- The algebra of `exists_mul_norm_twistCesaro_le`, with `T = y² + |u| + 5`, `η = 1 / log y`,
+`y^{1+η} = e y` and `y^{1 - δ} = y z`. -/
 theorem cesaro_algebra {K y z M u T η ℓ S : ℝ} (hK0 : 0 ≤ K) (hy : 3 ≤ y) (hz0 : 0 < z)
-    (hyz : 1 ≤ y * z) (hM0 : 0 ≤ M) (hu : 4 ≤ |u|) (hT : T = y ^ 2 + |u| + 3) (hlog : 1 < ℓ)
+    (hyz : 1 ≤ y * z) (hM0 : 0 ≤ M) (hu : 8 ≤ |u|) (hT : T = y ^ 2 + |u| + 5) (hlog : 1 < ℓ)
     (hη : η = 1 / ℓ)
     (h : S ≤ K * (y ^ 2 / T + M * (y ^ 2 / T ^ 2 + y * Real.exp 1 / u ^ 2 + y * z) +
       y * Real.exp 1 / (η ^ 2 * u ^ 2))) :
@@ -853,43 +1058,59 @@ theorem cesaro_algebra {K y z M u T η ℓ S : ℝ} (hK0 : 0 ≤ K) (hy : 3 ≤ 
         hmain.trans (mul_le_mul_of_nonneg_left (by linarith) hK0)
     _ = 3 * K * y ^ 2 * ((M + 1) * (z + (1 + ℓ ^ 2) / u ^ 2)) := by ring
 
-/-- The Cesàro-weighted twisted sum, normalized: with `M = log(k (y² + 2|u| + 6))`,
-`y |S(y)| ≪ y² (M + 1) (y^{-1/16} + (1 + log² y) / u²)`. -/
-theorem exists_mul_norm_twistCesaro_le : ∃ K : ℝ, 0 ≤ K ∧ ∀ {k : ℕ} [NeZero k]
-    (χ : DirichletCharacter ℂ k) {u y : ℝ}, 4 ≤ |u| → 3 ≤ y → (∀ m : ℕ, (m : ℝ) ≠ y) →
+/-- The Cesàro-weighted twisted sum, normalized with the VK width and log-derivative bound. -/
+theorem exists_mul_norm_twistCesaro_le : ∃ c₂ C₂ K : ℝ,
+    0 < c₂ ∧ c₂ ≤ 1 / 16 ∧ 0 < C₂ ∧ 0 ≤ K ∧ ∀ {k : ℕ} [NeZero k]
+    (χ : DirichletCharacter ℂ k) {u y : ℝ}, 8 ≤ |u| → 3 ≤ y → (∀ m : ℕ, (m : ℝ) ≠ y) →
     y * ‖∑ m ∈ Finset.Icc 1 ⌊y⌋₊, twistCoeff χ u m * (1 - m / y)‖ ≤
-      K * y ^ 2 * ((Real.log (k * (y ^ 2 + 2 * |u| + 6)) + 1) *
-        (y ^ (-(1 / 16) : ℝ) + (1 + Real.log y ^ 2) / u ^ 2)) := by
-  obtain ⟨K, hK0, hK⟩ := exists_norm_twistCesaro_le
-  refine ⟨3 * K, by positivity, ?_⟩
+      K * y ^ 2 * ((vkLogDerivBnd C₂ k (y ^ 2 + 2 * |u| + 5) + 1) *
+        (y ^ (-vkWidth c₂ k (y ^ 2 + 2 * |u| + 5)) + (1 + Real.log y ^ 2) / u ^ 2)) := by
+  obtain ⟨c₂, C₂, K, hc₂_pos, hc₂_le, hC₂_pos, hK0, hK⟩ := exists_norm_twistCesaro_le
+  refine ⟨c₂, C₂, 3 * K, hc₂_pos, hc₂_le, hC₂_pos, by positivity, ?_⟩
   intro k _ χ u y hu hy hyN
   have hy0 : 0 < y := by linarith
+  have hk : (1 : ℝ) ≤ k := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr (NeZero.ne k)
   have hlog : 1 < Real.log y :=
     one_lt_log_three.trans_le (Real.log_le_log (by norm_num) hy)
   set ℓ := Real.log y with hℓ
   set η := 1 / ℓ with hη
   have hη0 : 0 < η := by positivity
   have hη1 : η ≤ 1 := by rw [hη, div_le_one (by linarith)]; linarith
-  set T := y ^ 2 + |u| + 3 with hT
+  set T := y ^ 2 + |u| + 5 with hT
   have h := hK χ (T := T) (η := η) hu (by nlinarith [abs_nonneg u]) (by linarith) hyN hη0 hη1
-  have hTu : T + |u| + 3 = y ^ 2 + 2 * |u| + 6 := by ring
+  have hTu : T + |u| = y ^ 2 + 2 * |u| + 5 := by ring
   rw [hTu] at h
-  set M := Real.log (k * (y ^ 2 + 2 * |u| + 6)) with hM
-  have hk : (1 : ℝ) ≤ k := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr (NeZero.ne k)
-  have hM0 : 0 ≤ M := Real.log_nonneg (by nlinarith [abs_nonneg u])
-  -- `y^{1+η} = e y` and `y^{15/16} = y · y^{-1/16}`
+  set S_im := y ^ 2 + 2 * |u| + 5
+  have hSim_ge : 30 ≤ S_im := by nlinarith [abs_nonneg u]
+  have hlogSim_ge : 3 ≤ Real.log S_im := by
+    rw [Real.le_log_iff_exp_le (by linarith)]
+    have he1 : Real.exp 1 ≤ 2.72 := by linarith [Real.exp_one_lt_d9]
+    have he3 : Real.exp 3 ≤ (2.72 : ℝ) ^ 3 := by
+      calc Real.exp 3 = (Real.exp 1) ^ 3 := by rw [← Real.exp_nat_mul]; norm_num
+        _ ≤ (2.72 : ℝ) ^ 3 := pow_le_pow_left₀ (Real.exp_pos _).le he1 3
+    linarith [show (2.72 : ℝ) ^ 3 ≤ 30 by norm_num]
+  have hloglogSim_ge : 1 ≤ Real.log (Real.log S_im) := by
+    rw [Real.le_log_iff_exp_le (by linarith)]; linarith [Real.exp_one_lt_d9]
+  set wid := vkWidth c₂ k S_im
+  set M := vkLogDerivBnd C₂ k S_im
+  have hD_ge1 : 1 ≤ Real.log k + Real.log (Real.log S_im) := by linarith [Real.log_nonneg hk]
+  have hδ_le : wid ≤ 1 / 2 := by
+    have hpow1 : 1 ≤ (Real.log S_im) ^ (6 / 7 : ℝ) := Real.one_le_rpow (by linarith) (by norm_num)
+    have hden1 : 1 ≤ (Real.log S_im) ^ (6 / 7 : ℝ) * (Real.log k + Real.log (Real.log S_im)) :=
+      one_le_mul_of_one_le_of_one_le hpow1 hD_ge1
+    simp only [wid, vkWidth]; rw [div_le_iff₀ (by positivity)]; linarith
+  have hM0 : 0 ≤ M := by simp only [M, vkLogDerivBnd]; positivity
   have he : y ^ (1 + η) = y * Real.exp 1 := by
     rw [Real.rpow_add hy0, Real.rpow_one, Real.rpow_def_of_pos hy0, ← hℓ, hη,
       mul_one_div_cancel (by linarith)]
-  have h1516 : y ^ (15 / 16 : ℝ) = y * y ^ (-(1 / 16) : ℝ) := by
-    rw [← Real.rpow_one_add' hy0.le (by norm_num)]
-    norm_num
-  rw [he, h1516] at h
-  set z := y ^ (-(1 / 16) : ℝ) with hz
+  have h1mδ : y ^ (1 - wid) = y * y ^ (-wid) := by
+    rw [show 1 - wid = 1 + (-wid) by ring, Real.rpow_add hy0, Real.rpow_one]
+  rw [he, h1mδ] at h
+  set z := y ^ (-wid) with hz
   have hz0 : 0 < z := by positivity
   have hyz : 1 ≤ y * z := by
-    rw [hz, ← Real.rpow_one_add' hy0.le (by norm_num)]
-    exact Real.one_le_rpow (by linarith) (by norm_num)
+    rw [hz, ← h1mδ]
+    exact Real.one_le_rpow (by linarith) (by linarith)
   exact cesaro_algebra hK0 hy hz0 hyz hM0 hu hT hlog hη h
 
 /-- `‖χ(n) Λ(n) n^{iu}‖ ≤ Λ(n)`. -/
@@ -1084,18 +1305,19 @@ theorem natCast_ne_add_half (j n : ℕ) : (n : ℝ) ≠ j + 1 / 2 := by
   have := Nat.cast_injective h₂
   omega
 
-/-- Partial sums of `primeCoeff`, given a bound `D` for the normalized Cesàro error on
+/-- Partial sums of `primeCoeff`, given a bound `D` for the normalized VK Cesàro error on
 `[j, j + m + 1]`. -/
-theorem exists_norm_sum_primeCoeff_le : ∃ K : ℝ, 0 ≤ K ∧ ∀ {k : ℕ} [NeZero k]
-    (χ : DirichletCharacter ℂ k) {u : ℝ} {j m : ℕ} {D : ℝ}, 4 ≤ |u| → 3 ≤ j → 1 ≤ m →
+theorem exists_norm_sum_primeCoeff_le : ∃ c₂ C₂ K : ℝ,
+    0 < c₂ ∧ c₂ ≤ 1 / 16 ∧ 0 < C₂ ∧ 0 ≤ K ∧ ∀ {k : ℕ} [NeZero k]
+    (χ : DirichletCharacter ℂ k) {u : ℝ} {j m : ℕ} {D : ℝ}, 8 ≤ |u| → 3 ≤ j → 1 ≤ m →
     (∀ y : ℝ, (j : ℝ) ≤ y → y ≤ j + m + 1 →
-      (Real.log (k * (y ^ 2 + 2 * |u| + 6)) + 1) *
-        (y ^ (-(1 / 16) : ℝ) + (1 + Real.log y ^ 2) / u ^ 2) ≤ D) →
+      (vkLogDerivBnd C₂ k (y ^ 2 + 2 * |u| + 5) + 1) *
+        (y ^ (-vkWidth c₂ k (y ^ 2 + 2 * |u| + 5)) + (1 + Real.log y ^ 2) / u ^ 2) ≤ D) →
     ‖∑ n ∈ Finset.Icc 1 j, primeCoeff χ u n‖ ≤
       2 * K * ((j : ℝ) + m + 1) ^ 2 * D / m + m * Real.log (j + m) +
         2 * √j * Real.log j := by
-  obtain ⟨K, hK0, hK⟩ := exists_mul_norm_twistCesaro_le
-  refine ⟨K, hK0, ?_⟩
+  obtain ⟨c₂, C₂, K, hc₂_pos, hc₂_le, hC₂_pos, hK0, hK⟩ := exists_mul_norm_twistCesaro_le
+  refine ⟨c₂, C₂, K, hc₂_pos, hc₂_le, hC₂_pos, hK0, ?_⟩
   intro k _ χ u j m D hu hj hm hD
   have hj3 : (3 : ℝ) ≤ j := by exact_mod_cast hj
   have hm1 : (1 : ℝ) ≤ m := by exact_mod_cast hm
@@ -1107,12 +1329,13 @@ theorem exists_norm_sum_primeCoeff_le : ∃ K : ℝ, 0 ≤ K ∧ ∀ {k : ℕ} [
     intro y hy₁ hy₂ hyN
     refine (hK χ hu (by linarith) hyN).trans ?_
     have hΔ := hD y hy₁ hy₂
-    have hk : (1 : ℝ) ≤ k := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr (NeZero.ne k)
-    have hΔ0 : 0 ≤ (Real.log (k * (y ^ 2 + 2 * |u| + 6)) + 1) *
-        (y ^ (-(1 / 16) : ℝ) + (1 + Real.log y ^ 2) / u ^ 2) := by
-      have : 0 ≤ Real.log (k * (y ^ 2 + 2 * |u| + 6)) :=
-        Real.log_nonneg (by nlinarith [abs_nonneg u, sq_nonneg y])
-      have : 0 < y := by linarith
+    have hΔ0 : 0 ≤ (vkLogDerivBnd C₂ k (y ^ 2 + 2 * |u| + 5) + 1) *
+        (y ^ (-vkWidth c₂ k (y ^ 2 + 2 * |u| + 5)) + (1 + Real.log y ^ 2) / u ^ 2) := by
+      have hSim : 3 ≤ y ^ 2 + 2 * |u| + 5 := by nlinarith [abs_nonneg u]
+      have hlogS : 0 < Real.log (y ^ 2 + 2 * |u| + 5) := Real.log_pos (by linarith)
+      have hM0 : 0 ≤ vkLogDerivBnd C₂ k (y ^ 2 + 2 * |u| + 5) := by
+        simp only [vkLogDerivBnd]; positivity
+      have hy0 : 0 < y := by linarith
       positivity
     rw [mul_assoc, mul_assoc]
     gcongr
@@ -1162,17 +1385,18 @@ theorem norm_sum_prime_le {k : ℕ} (χ : DirichletCharacter ℂ k) (u : ℝ) {a
     refine (norm_sub_le _ _).trans ?_
     linarith [hB j hj hjb, hB a le_rfl (hj.trans hjb)]
 
-/-- The normalized Cesàro error at heights `y ≍ H` with `H^{1/32} ≥ L^{2A + 2}`,
-`|u| ≥ L^{A + 2}` and `k ≤ x`, where `L = log x`: it is at most `36 L^{-2A}`. -/
-theorem cesaroError_le {A l x H y u : ℝ} {k : ℕ} (hA : 1 ≤ A) (hL : 3 ≤ l) (hx : 20 ≤ x)
-    (hLx : l = Real.log x) (hk : 1 ≤ k) (hkx : (k : ℝ) ≤ x)
-    (hHQ : l ^ (2 * A + 2) ≤ H ^ (1 / 32 : ℝ)) (hH : 16 ≤ H) (hHx : H ≤ x) (hy₁ : H - 1 ≤ y)
-    (hy₂ : y ≤ 4 * H) (hu : l ^ (A + 2) ≤ |u|) (hux : |u| ≤ x ^ 3) :
-    (Real.log (k * (y ^ 2 + 2 * |u| + 6)) + 1) *
-      (y ^ (-(1 / 16) : ℝ) + (1 + Real.log y ^ 2) / u ^ 2) ≤ 36 * (l ^ (-A)) ^ 2 := by
+/-- The normalized VK Cesàro error at heights `y ≍ H`: it is at most `36 L^{-2A}`. -/
+theorem cesaroError_le {c₂ C₂ A l x H y u : ℝ} {k : ℕ} (hA : 1 ≤ A) (hL : 3 ≤ l) (hx : 20 ≤ x)
+    (hLx : l = Real.log x) (hH : 16 ≤ H) (hHx : H ≤ x) (hy₁ : H - 1 ≤ y) (hy₂ : y ≤ 4 * H)
+    (hu : l ^ (A + 2) ≤ |u|)
+    (hM0 : 0 ≤ vkLogDerivBnd C₂ k (y ^ 2 + 2 * |u| + 5))
+    (hM : vkLogDerivBnd C₂ k (y ^ 2 + 2 * |u| + 5) + 1 ≤ 6 * l)
+    (hz : y ^ (-vkWidth c₂ k (y ^ 2 + 2 * |u| + 5)) ≤ (l ^ (2 * A + 2))⁻¹) :
+    (vkLogDerivBnd C₂ k (y ^ 2 + 2 * |u| + 5) + 1) *
+      (y ^ (-vkWidth c₂ k (y ^ 2 + 2 * |u| + 5)) + (1 + Real.log y ^ 2) / u ^ 2) ≤
+      36 * (l ^ (-A)) ^ 2 := by
   have hL0 : 0 < l := by linarith
   have hy0 : 0 < y := by linarith
-  have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
   set P := l ^ A with hP
   have hP1 : 1 ≤ P := Real.one_le_rpow (by linarith) (by linarith)
   have hPA : l ^ (2 * A + 2) = l ^ 2 * P ^ 2 := by
@@ -1182,54 +1406,12 @@ theorem cesaroError_le {A l x H y u : ℝ} {k : ℕ} (hA : 1 ≤ A) (hL : 3 ≤ 
     rw [Real.rpow_add hL0, Real.rpow_two]
     ring
   rw [Real.rpow_neg hL0.le, ← hP]
-  -- `log(k (y² + 2|u| + 6)) + 1 ≤ 6 l`
-  have hM : Real.log (k * (y ^ 2 + 2 * |u| + 6)) + 1 ≤ 6 * l := by
-    have hy4 : y ^ 2 ≤ 16 * x ^ 2 := by
-      have := pow_le_pow_left₀ hy0.le (show y ≤ 4 * x by linarith) 2
-      linarith [show (4 * x) ^ 2 = 16 * x ^ 2 by ring]
-    have hpoly : k * (y ^ 2 + 2 * |u| + 6) ≤ x ^ 5 := by
-      calc k * (y ^ 2 + 2 * |u| + 6) ≤ x * (16 * x ^ 2 + 2 * x ^ 3 + 6) := by
-            gcongr
-          _ = 2 * x ^ 4 + 16 * x ^ 3 + 6 * x := by ring
-          _ ≤ x ^ 5 := by
-            have hx0 : 0 < x := by linarith
-            have h3 := pow_pos hx0 3
-            have h4 := pow_pos hx0 4
-            have e1 : 16 * x ^ 3 ≤ x ^ 4 := by nlinarith
-            have e2 : 6 * x ≤ x ^ 4 := by nlinarith
-            have e3 : 4 * x ^ 4 ≤ x ^ 5 := by nlinarith
-            linarith
-    have hlog : Real.log (k * (y ^ 2 + 2 * |u| + 6)) ≤ 5 * l := by
-      have h5 : Real.log (x ^ 5) = 5 * Real.log x := by
-        rw [Real.log_pow]
-        norm_num
-      rw [hLx, ← h5]
-      exact Real.log_le_log (mul_pos (by linarith) (by positivity)) (by exact_mod_cast hpoly)
-    linarith
-  -- `y^{-1/16} ≤ l^{-(2A+2)}`
-  have hz : y ^ (-(1 / 16) : ℝ) ≤ (l ^ 2 * P ^ 2)⁻¹ := by
-    have hsq : H ^ (1 / 2 : ℝ) ≤ y := by
-      rw [← Real.sqrt_eq_rpow]
-      have h4 : 4 ≤ √H := by
-        rw [show (4 : ℝ) = √16 by rw [show (16 : ℝ) = 4 ^ 2 by norm_num, Real.sqrt_sq]; norm_num]
-        exact Real.sqrt_le_sqrt hH
-      have := Real.sq_sqrt (show 0 ≤ H by linarith)
-      have h₂ : 4 * √H ≤ √H * √H := mul_le_mul_of_nonneg_right h4 (Real.sqrt_nonneg H)
-      nlinarith
-    have h1 : H ^ (1 / 32 : ℝ) ≤ y ^ (1 / 16 : ℝ) := by
-      calc H ^ (1 / 32 : ℝ) = (H ^ (1 / 2 : ℝ)) ^ (1 / 16 : ℝ) := by
-            rw [← Real.rpow_mul (by linarith)]
-            norm_num
-        _ ≤ y ^ (1 / 16 : ℝ) := Real.rpow_le_rpow (by positivity) hsq (by norm_num)
-    rw [Real.rpow_neg hy0.le, ← hPA]
-    exact inv_anti₀ (by positivity) (hHQ.trans h1)
-  -- `(1 + log² y) / u² ≤ 5 l² / l^{2A+4}`
+  rw [hPA] at hz
   have hlogy : 1 + Real.log y ^ 2 ≤ 5 * l ^ 2 := by
     have h₁ : 0 ≤ Real.log y := Real.log_nonneg (by linarith)
     have h₂ : Real.log y ≤ 2 * l := by
       have h4 : Real.log 4 ≤ l := by
-        rw [hLx]
-        exact Real.log_le_log (by norm_num) (by linarith)
+        rw [hLx]; exact Real.log_le_log (by norm_num) (by linarith)
       calc Real.log y ≤ Real.log (4 * x) := Real.log_le_log hy0 (by linarith)
         _ = Real.log 4 + l := by rw [Real.log_mul (by norm_num) (by linarith), hLx]
         _ ≤ 2 * l := by linarith
@@ -1239,17 +1421,11 @@ theorem cesaroError_le {A l x H y u : ℝ} {k : ℕ} (hA : 1 ≤ A) (hL : 3 ≤ 
     exact pow_le_pow_left₀ (by positivity) hu 2
   have hw : (1 + Real.log y ^ 2) / u ^ 2 ≤ 5 * l ^ 2 / (l ^ 2 * P) ^ 2 :=
     div_le_div₀ (by positivity) hlogy (by positivity) hu2
-  have hM0 : 0 ≤ Real.log (k * (y ^ 2 + 2 * |u| + 6)) + 1 := by
-    have : 0 ≤ Real.log (k * (y ^ 2 + 2 * |u| + 6)) :=
-      Real.log_nonneg (one_le_mul_of_one_le_of_one_le hk1 (by nlinarith [abs_nonneg u]))
-    linarith
-  calc (Real.log (k * (y ^ 2 + 2 * |u| + 6)) + 1) *
-        (y ^ (-(1 / 16) : ℝ) + (1 + Real.log y ^ 2) / u ^ 2)
+  calc (vkLogDerivBnd C₂ k (y ^ 2 + 2 * |u| + 5) + 1) *
+        (y ^ (-vkWidth c₂ k (y ^ 2 + 2 * |u| + 5)) + (1 + Real.log y ^ 2) / u ^ 2)
       ≤ 6 * l * ((l ^ 2 * P ^ 2)⁻¹ + 5 * l ^ 2 / (l ^ 2 * P) ^ 2) :=
         mul_le_mul hM (add_le_add hz hw) (by positivity) (by positivity)
-    _ = 36 * (P⁻¹) ^ 2 / l := by
-        field_simp
-        ring
+    _ = 36 * (P⁻¹) ^ 2 / l := by field_simp; ring
     _ ≤ 36 * (P⁻¹) ^ 2 := div_le_self (by positivity) (by linarith)
 
 /-- `log (c H) ≤ 2 log H` for `c ≤ H`. -/
@@ -1308,19 +1484,21 @@ theorem partial_bound_aux {K H ε j m : ℝ} (hK0 : 0 ≤ K) (hH16 : 16 ≤ H) (
       _ ≤ 8 * (H * ε * Real.log H) := by gcongr
   linarith
 
-/-- The twisted prime sum at heights `H` with `H^{1/32} ≥ L^{2A + 2}`, for `k ≤ x` and
-`L^{A + 2} ≤ |u| ≤ x³`, where `L = log x`: it is `O(L^{-A})`. -/
-theorem exists_norm_sum_prime_le_of_large : ∃ κ : ℝ, ∀ {A l x H lo hi u : ℝ} {k : ℕ}
+/-- The twisted prime sum at heights `H` with `√H ≥ L^{2A + 2}` and VK Cesàro bounds,
+for `L^{A + 2} ≤ |u|`, where `L = log x`: it is `O(L^{-A})`. -/
+theorem exists_norm_sum_prime_le_of_large : ∃ c₂ C₂ κ : ℝ,
+    0 < c₂ ∧ c₂ ≤ 1 / 16 ∧ 0 < C₂ ∧ ∀ {A l x H lo hi u : ℝ} {k : ℕ}
     [NeZero k] (χ : DirichletCharacter ℂ k), 1 ≤ A → 3 ≤ l → 20 ≤ x → l = Real.log x →
-    (k : ℝ) ≤ x → l ^ (2 * A + 2) ≤ H ^ (1 / 32 : ℝ) → 1 ≤ H → H ≤ x → H ≤ lo →
-    hi ≤ 2 * H → l ^ (A + 2) ≤ |u| → |u| ≤ x ^ 3 →
+    l ^ (2 * A + 2) ≤ √H → 1 ≤ H → H ≤ x → H ≤ lo → hi ≤ 2 * H → l ^ (A + 2) ≤ |u| →
+    (∀ y : ℝ, H - 1 ≤ y → y ≤ 4 * H →
+      vkLogDerivBnd C₂ k (y ^ 2 + 2 * |u| + 5) + 1 ≤ 6 * l ∧
+      y ^ (-vkWidth c₂ k (y ^ 2 + 2 * |u| + 5)) ≤ (l ^ (2 * A + 2))⁻¹) →
     ‖∑ p ∈ (Finset.Ioc ⌊lo⌋₊ ⌊hi⌋₊).filter Nat.Prime,
         χ p * (p : ℂ) ^ ((-1 : ℂ) + (u : ℂ) * I)‖ ≤ κ * l ^ (-A) := by
-  obtain ⟨K, hK0, hK⟩ := exists_norm_sum_primeCoeff_le
-  refine ⟨2304 * K + 24, ?_⟩
-  intro A l x H lo hi u k _ χ hA hl hx hlx hkx hHQ hH1 hHx hlo hhi hu hux
+  obtain ⟨c₂, C₂, K, hc₂_pos, hc₂_le, hC₂_pos, hK0, hK⟩ := exists_norm_sum_primeCoeff_le
+  refine ⟨c₂, C₂, 2304 * K + 24, hc₂_pos, hc₂_le, hC₂_pos, ?_⟩
+  intro A l x H lo hi u k _ χ hA hl hx hlx hbig' hH1 hHx hlo hhi hu hvk_y
   have hl0 : 0 < l := by linarith
-  have hk : 1 ≤ k := Nat.one_le_iff_ne_zero.mpr (NeZero.ne k)
   set P := l ^ A with hP
   have hlP : l ≤ P := by
     have := Real.rpow_le_rpow_of_exponent_le (by linarith : (1 : ℝ) ≤ l) hA
@@ -1335,55 +1513,41 @@ theorem exists_norm_sum_prime_le_of_large : ∃ κ : ℝ, ∀ {A l x H lo hi u :
   have hεP : ε = P⁻¹ := by rw [hε, Real.rpow_neg hl0.le]
   have hP0 : 0 < P := by linarith
   have hε0 : 0 < ε := by rw [hεP]; positivity
-  -- sizes of `H`
-  have hQH : H ^ (1 / 32 : ℝ) ≤ √H := by
-    rw [Real.sqrt_eq_rpow]
-    exact Real.rpow_le_rpow_of_exponent_le hH1 (by norm_num)
   have hsqrtH : √H ≤ H := by
     rw [Real.sqrt_le_left (by linarith)]
     exact le_self_pow₀ hH1 two_ne_zero
-  have hbig : l ^ 2 * P ^ 2 ≤ √H := hPA ▸ (hHQ.trans hQH)
+  have hbig : l ^ 2 * P ^ 2 ≤ √H := hPA ▸ hbig'
   have hl9 : 9 ≤ l ^ 2 := by
-    have := pow_le_pow_left₀ (by norm_num) hl 2
-    norm_num at this
-    exact this
+    have := pow_le_pow_left₀ (by norm_num) hl 2; norm_num at this; exact this
   have hP9 : 9 ≤ P ^ 2 := by
-    have := pow_le_pow_left₀ (by norm_num) (hl.trans hlP) 2
-    norm_num at this
-    exact this
+    have := pow_le_pow_left₀ (by norm_num) (hl.trans hlP) 2; norm_num at this; exact this
   have hP2 : P ≤ l ^ 2 * P ^ 2 := by
     have h₁ : P ≤ P ^ 2 := le_self_pow₀ (by linarith) two_ne_zero
     have h₂ : P ^ 2 ≤ l ^ 2 * P ^ 2 := le_mul_of_one_le_left (sq_nonneg _) (by linarith)
     linarith
   have hPsq : P ≤ √H := hP2.trans hbig
   have h81 : 81 ≤ l ^ 2 * P ^ 2 := by
-    have := mul_le_mul hl9 hP9 (by norm_num) (by linarith)
-    linarith
+    have := mul_le_mul hl9 hP9 (by norm_num) (by linarith); linarith
   have hH16 : 16 ≤ H := by linarith
   have hH0 : 0 < H := by linarith
   have hHε : 1 ≤ H * ε := by
-    rw [hεP, ← div_eq_mul_inv, le_div_iff₀ hP0]
-    linarith
+    rw [hεP, ← div_eq_mul_inv, le_div_iff₀ hP0]; linarith
   have hsqrtHε : √H ≤ H * ε := by
     rw [hεP, ← div_eq_mul_inv, le_div_iff₀ hP0]
     calc √H * P ≤ √H * √H := mul_le_mul_of_nonneg_left hPsq (Real.sqrt_nonneg H)
       _ = H := Real.mul_self_sqrt hH0.le
   have hε3 : ε ≤ 1 / 3 := by
-    rw [hεP]
-    exact inv_le_of_inv_le₀ (by norm_num) (by linarith)
+    rw [hεP]; exact inv_le_of_inv_le₀ (by norm_num) (by linarith)
   have hlogH : 1 ≤ Real.log H := by
     have := one_lt_log_three.trans_le (Real.log_le_log (by norm_num) (by linarith : (3 : ℝ) ≤ H))
     linarith
-  -- the differencing step `m = ⌈H ε⌉`
   set m := ⌈H * ε⌉₊ with hm
   have hmlo : H * ε ≤ m := Nat.le_ceil _
   have hmhi : (m : ℝ) < H * ε + 1 := Nat.ceil_lt_add_one (by positivity)
   have hm1 : 1 ≤ m := Nat.one_le_ceil_iff.mpr (by positivity)
   have hm2 : (m : ℝ) ≤ 2 * (H * ε) := by linarith
   have hmH : (m : ℝ) ≤ H := by
-    have := mul_le_mul_of_nonneg_left hε3 hH0.le
-    linarith
-  -- the endpoints
+    have := mul_le_mul_of_nonneg_left hε3 hH0.le; linarith
   have hlo0 : 0 ≤ lo := by linarith
   have hN₁ : H < (⌊lo⌋₊ : ℝ) + 1 := hlo.trans_lt (Nat.lt_floor_add_one lo)
   have hN₁15 : 15 ≤ ⌊lo⌋₊ := by
@@ -1393,9 +1557,7 @@ theorem exists_norm_sum_prime_le_of_large : ∃ κ : ℝ, ∀ {A l x H lo hi u :
     have : (j : ℝ) ≤ ⌊hi⌋₊ := by exact_mod_cast hj
     rcases le_or_gt 0 hi with h | h
     · linarith [Nat.floor_le h]
-    · rw [Nat.floor_of_nonpos h.le, Nat.cast_zero] at this
-      linarith
-  -- the partial sums of `primeCoeff`
+    · rw [Nat.floor_of_nonpos h.le, Nat.cast_zero] at this; linarith
   set B₀ := (1152 * K + 12) * (H * ε * Real.log H) with hB₀
   have hB : ∀ j, ⌊lo⌋₊ ≤ j → j ≤ ⌊hi⌋₊ → ‖∑ n ∈ Finset.Icc 1 j, primeCoeff χ u n‖ ≤ B₀ := by
     intro j hj₁ hj₂
@@ -1406,109 +1568,232 @@ theorem exists_norm_sum_prime_le_of_large : ∃ κ : ℝ, ∀ {A l x H lo hi u :
     have hj3 : 3 ≤ j := by
       have : (2 : ℝ) < j := by linarith
       exact_mod_cast this
-    have hu4 : 4 ≤ |u| := by
+    have hu8 : 8 ≤ |u| := by
       rw [hPE] at hu
       have := mul_le_mul hl9 (hl.trans hlP) (by norm_num) (by linarith)
       linarith
-    have h := hK χ (u := u) (j := j) (m := m) (D := 36 * ε ^ 2) hu4 hj3 hm1 fun y hy₁ hy₂ ↦
-      cesaroError_le hA hl hx hlx hk hkx hHQ hH16 hHx (by linarith) (by linarith) hu hux
+    have h := hK χ (u := u) (j := j) (m := m) (D := 36 * ε ^ 2) hu8 hj3 hm1 fun y hy₁ hy₂ ↦ by
+      have hy_lo : H - 1 ≤ y := by linarith
+      have hy_hi : y ≤ 4 * H := by linarith
+      obtain ⟨hMy, hzy⟩ := hvk_y y hy_lo hy_hi
+      have hM0 : 0 ≤ vkLogDerivBnd C₂ k (y ^ 2 + 2 * |u| + 5) := by
+        have hS3 : 3 ≤ y ^ 2 + 2 * |u| + 5 := by nlinarith [abs_nonneg u]
+        have hlogS : 0 < Real.log (y ^ 2 + 2 * |u| + 5) := Real.log_pos (by linarith)
+        simp only [vkLogDerivBnd]; positivity
+      exact cesaroError_le hA hl hx hlx hH16 hHx hy_lo hy_hi hu hM0 hMy hzy
     refine h.trans ?_
     exact partial_bound_aux hK0 hH16 hε0 hHε hsqrtHε hj₁' hj₂' hmlo hm2 hmH hlogH
   have hB0 : 0 ≤ B₀ := by positivity
   refine (norm_sum_prime_le χ u (by omega) hB0 hB).trans ?_
-  -- `(⌊lo⌋ + 1) log (⌊lo⌋ + 1) ≥ H log H`
   have hw : (((⌊lo⌋₊ + 1 : ℕ) : ℝ) * Real.log ((⌊lo⌋₊ + 1 : ℕ) : ℝ))⁻¹ ≤ (H * Real.log H)⁻¹ := by
     refine inv_anti₀ (by positivity) ?_
     push_cast
     exact mul_le_mul hN₁.le (Real.log_le_log hH0 hN₁.le) (by linarith) (by linarith)
   calc 2 * B₀ * (((⌊lo⌋₊ + 1 : ℕ) : ℝ) * Real.log ((⌊lo⌋₊ + 1 : ℕ) : ℝ))⁻¹
       ≤ 2 * B₀ * (H * Real.log H)⁻¹ := by gcongr
-    _ = (2304 * K + 24) * ε := by
-        rw [hB₀]
-        field_simp
-        ring
-
-open Filter in
-/-- For large `x`, with `L = log x` and `T = log L`: `L ≥ 3`, `L^{C_m} ≤ x` and
-`L^B ≤ exp(L / T²² / 32)`. -/
-theorem eventually_log_bounds (Cm B : ℝ) (hB : 0 < B) : ∀ᶠ x : ℝ in atTop,
-    3 ≤ Real.log x ∧ Real.log x ^ Cm ≤ x ∧
-      Real.log x ^ B ≤ Real.exp (Real.log x / Real.log (Real.log x) ^ 22 / 32) := by
-  have hlog := Real.tendsto_log_atTop
-  have h₁ := (Real.isLittleO_log_id_atTop.comp_tendsto hlog).bound
-    (c := 1 / (|Cm| + 1)) (by positivity)
-  have h₂ := ((Real.isLittleO_pow_log_id_atTop (n := 23)).comp_tendsto hlog).bound
-    (c := 1 / (32 * B + 1)) (by positivity)
-  filter_upwards [hlog.eventually_ge_atTop 3, eventually_ge_atTop 1, h₁, h₂]
-    with x hL hx hx₁ hx₂
-  simp only [Function.comp_apply, id, Real.norm_eq_abs] at hx₁ hx₂
-  have hL0 : 0 < Real.log x := by linarith
-  have hT : 1 < Real.log (Real.log x) :=
-    one_lt_log_three.trans_le (Real.log_le_log (by norm_num) hL)
-  rw [abs_of_pos hL0, abs_of_pos (by linarith : (0 : ℝ) < Real.log (Real.log x))] at hx₁
-  rw [abs_of_pos hL0, abs_of_pos (pow_pos (by linarith) 23)] at hx₂
-  set l := Real.log x with hLdef
-  set T := Real.log l with hTdef
-  refine ⟨hL, ?_, ?_⟩
-  · rw [Real.rpow_def_of_pos hL0, ← hTdef]
-    calc Real.exp (T * Cm) ≤ Real.exp l := by
-          refine Real.exp_le_exp.mpr ?_
-          have h₃ : T * Cm ≤ T * |Cm| := mul_le_mul_of_nonneg_left (le_abs_self _) (by linarith)
-          have h₄ : T * |Cm| ≤ l := by
-            have := mul_le_mul_of_nonneg_left hx₁ (abs_nonneg Cm)
-            rw [show |Cm| * (1 / (|Cm| + 1) * l) = |Cm| / (|Cm| + 1) * l by ring] at this
-            have h₅ : |Cm| / (|Cm| + 1) ≤ 1 := by
-              rw [div_le_one (by positivity)]
-              linarith
-            rw [mul_comm]
-            exact this.trans (mul_le_of_le_one_left hL0.le h₅)
-          linarith
-      _ = x := Real.exp_log (by linarith)
-  · rw [Real.rpow_def_of_pos hL0, ← hTdef]
-    refine Real.exp_le_exp.mpr ?_
-    rw [div_div, le_div_iff₀ (by positivity)]
-    have h₃ : 32 * B * T ^ 23 ≤ l := by
-      have := mul_le_mul_of_nonneg_left hx₂ (by positivity : (0 : ℝ) ≤ 32 * B)
-      rw [show 32 * B * (1 / (32 * B + 1) * l) = 32 * B / (32 * B + 1) * l by ring] at this
-      have h₅ : 32 * B / (32 * B + 1) ≤ 1 := by
-        rw [div_le_one (by positivity)]
-        linarith
-      exact this.trans (mul_le_of_le_one_left hL0.le h₅)
-    calc T * B * (T ^ 22 * 32) = 32 * B * T ^ 23 := by ring
-      _ ≤ l := h₃
+    _ = (2304 * K + 24) * ε := by rw [hB₀]; field_simp; ring
 
 end PrimeTwist
 
 open PrimeTwist
 
+set_option maxHeartbeats 800000 in
 open Filter in
 /-- Twisted prime sums at large heights (AC2), the premise `PrimeTwistBound`
 of `TwoSidedCorrelation`. -/
 theorem eventually_primeTwistBound (A Cm : ℝ) :
     ∃ E κ : ℝ, ∀ᶠ x : ℝ in atTop, PrimeTwistBound x A E Cm κ := by
-  obtain ⟨κ, hκ⟩ := exists_norm_sum_prime_le_of_large
+  obtain ⟨c₂, C₂, κ, hc₂_pos, hc₂_le, hC₂_pos, hκ⟩ := exists_norm_sum_prime_le_of_large
   set A' := max A 1 with hA'
   have hA'1 : 1 ≤ A' := le_max_right _ _
   refine ⟨A' + 2, max κ 0, ?_⟩
-  filter_upwards [eventually_log_bounds Cm (2 * A' + 2) (by positivity),
-    eventually_ge_atTop 20] with x hx hx20
-  obtain ⟨hL3, hLCm, hLB⟩ := hx
+  let a := |Cm| + 3
+  have ha_pos : 0 < a := by positivity
+  let ε₁ : ℝ := 1 / (C₂ * (4 : ℝ) ^ (6 / 7 : ℝ) * a ^ 2 + 1)
+  have hε₁_pos : 0 < ε₁ := by positivity
+  let c_vk : ℝ := c₂ / (2 * (4 : ℝ) ^ (6 / 7 : ℝ) * a * (2 * A' + 2))
+  have hcvk_pos : 0 < c_vk := by positivity
+  have hlog := Real.tendsto_log_atTop
+  have h_log14 := hlog.eventually
+    ((isLittleO_log_rpow_atTop (by norm_num : (0 : ℝ) < 1 / 14)).bound
+      (Real.sqrt_pos.mpr hε₁_pos))
+  have h_log168 := hlog.eventually
+    ((isLittleO_log_rpow_atTop (by norm_num : (0 : ℝ) < 1 / 168)).bound
+      (Real.rpow_pos_of_pos hcvk_pos (1 / 24 : ℝ)))
+  have h_pow23 := ((Real.isLittleO_pow_log_id_atTop (n := 23)).comp_tendsto hlog).bound
+    (c := 1 / (2 * (2 * A' + 2) + 1)) (by positivity)
+  filter_upwards [hlog.eventually_ge_atTop 20, eventually_ge_atTop 20, h_log14, h_log168, h_pow23]
+    with x hl20 hx20 h14 h168 h23
+  simp only [Function.comp_apply, id, Real.norm_eq_abs] at h14 h168 h23
   intro H lo hi hH hHx hlo hhi k hk1 hkL χ u huL hux
-  have : NeZero k := ⟨by omega⟩
+  haveI : NeZero k := ⟨by omega⟩
   set l := Real.log x with hLdef
   have hL0 : 0 < l := by linarith
+  have hL3 : 3 ≤ l := by linarith
   set T := Real.log l with hTdef
-  have hT : 0 < T := Real.log_pos (by linarith)
-  -- `H^{1/32} ≥ exp(l / T²² / 32) ≥ l^{2A' + 2}`
-  have hH0 : 0 ≤ l / T ^ 22 := by positivity
-  have hH1 : 1 ≤ H := (Real.one_le_exp hH0).trans hH
-  have hHQ : l ^ (2 * A' + 2) ≤ H ^ (1 / 32 : ℝ) := by
-    refine hLB.trans ?_
-    calc Real.exp (l / T ^ 22 / 32) = Real.exp (l / T ^ 22) ^ (1 / 32 : ℝ) := by
-          rw [← Real.exp_mul]
-          ring_nf
-      _ ≤ H ^ (1 / 32 : ℝ) := Real.rpow_le_rpow (Real.exp_pos _).le hH (by norm_num)
-  have h := hκ χ hA'1 hL3 hx20 hLdef (hkL.trans hLCm) hHQ hH1 hHx hlo hhi huL hux
+  have hT1 : 1 < T := one_lt_log_three.trans_le (Real.log_le_log (by norm_num) hL3)
+  have hT0 : 0 < T := by linarith
+  have hH_exp0 : 0 ≤ l / T ^ 22 := by positivity
+  have hH1 : 1 ≤ H := (Real.one_le_exp hH_exp0).trans hH
+  have hlogH : l / T ^ 22 ≤ Real.log H := by
+    have := Real.log_le_log (Real.exp_pos _) hH
+    rwa [Real.log_exp] at this
+  -- `l ^ (2 * A' + 2) ≤ √H`
+  have hbig : l ^ (2 * A' + 2) ≤ √H := by
+    rw [Real.rpow_def_of_pos hL0, ← hTdef, Real.sqrt_eq_rpow, Real.rpow_def_of_pos (by linarith)]
+    refine Real.exp_le_exp.mpr ?_
+    rw [abs_of_pos hL0, abs_of_pos (pow_pos hT0 23)] at h23
+    have hmul := mul_le_mul_of_nonneg_left h23 (by positivity : (0 : ℝ) ≤ 2 * (2 * A' + 2))
+    have hrhs : 2 * (2 * A' + 2) * (1 / (2 * (2 * A' + 2) + 1) * l) ≤ l := by
+      have : 2 * (2 * A' + 2) / (2 * (2 * A' + 2) + 1) ≤ 1 :=
+        (div_le_one (by positivity)).mpr (by linarith)
+      calc 2 * (2 * A' + 2) * (1 / (2 * (2 * A' + 2) + 1) * l)
+          = (2 * (2 * A' + 2) / (2 * (2 * A' + 2) + 1)) * l := by ring
+        _ ≤ 1 * l := mul_le_mul_of_nonneg_right this hL0.le
+        _ = l := one_mul l
+    have hT23 : 2 * (2 * A' + 2) * T ^ 23 ≤ l := hmul.trans hrhs
+    have hdiv : (2 * A' + 2) * T ≤ l / T ^ 22 * (1 / 2) := by
+      rw [show l / T ^ 22 * (1 / 2) = l / (2 * T ^ 22) by ring, le_div_iff₀ (by positivity)]
+      calc (2 * A' + 2) * T * (2 * T ^ 22) = 2 * (2 * A' + 2) * T ^ 23 := by ring
+        _ ≤ l := hT23
+    calc T * (2 * A' + 2) = (2 * A' + 2) * T := mul_comm _ _
+      _ ≤ l / T ^ 22 * (1 / 2) := hdiv
+      _ ≤ Real.log H * (1 / 2) := mul_le_mul_of_nonneg_right hlogH (by norm_num)
+  -- Check VK bounds for `y ∈ [H - 1, 4 * H]`
+  have hH16 : 16 ≤ H := by
+    have h1 : (9 : ℝ) ≤ l ^ (2 * A' + 2) := by
+      calc (9 : ℝ) = 3 ^ (2 : ℝ) := by norm_num
+        _ ≤ l ^ (2 : ℝ) := Real.rpow_le_rpow (by norm_num) hL3 (by norm_num)
+        _ ≤ l ^ (2 * A' + 2) := Real.rpow_le_rpow_of_exponent_le (by linarith) (by linarith)
+    have h2 : (9 : ℝ) ≤ √H := h1.trans hbig
+    have h3 : (81 : ℝ) ≤ H := by
+      have := pow_le_pow_left₀ (by norm_num) h2 2
+      rw [Real.sq_sqrt (by linarith)] at this; linarith
+    linarith
+  have hvk_y : ∀ y : ℝ, H - 1 ≤ y → y ≤ 4 * H →
+      vkLogDerivBnd C₂ k (y ^ 2 + 2 * |u| + 5) + 1 ≤ 6 * l ∧
+      y ^ (-vkWidth c₂ k (y ^ 2 + 2 * |u| + 5)) ≤ (l ^ (2 * A' + 2))⁻¹ := by
+    intro y hy₁ hy₂
+    have hy0 : 0 < y := by linarith
+    set S_im := y ^ 2 + 2 * |u| + 5
+    have hSim_lo : 30 ≤ S_im := by nlinarith [abs_nonneg u]
+    have hSim_hi : S_im ≤ x ^ 4 := by
+      have hy4 : y ^ 2 ≤ 16 * x ^ 2 := by
+        have := pow_le_pow_left₀ hy0.le (show y ≤ 4 * x by linarith) 2
+        linarith [show (4 * x) ^ 2 = 16 * x ^ 2 by ring]
+      have hx0 : 0 < x := by linarith
+      have h2 := pow_pos hx0 2
+      have h3 := pow_pos hx0 3
+      nlinarith
+    have hlogS_hi : Real.log S_im ≤ 4 * l := by
+      have h1 : Real.log S_im ≤ Real.log (x ^ 4) := Real.log_le_log (by linarith) hSim_hi
+      rw [Real.log_pow] at h1; push_cast at h1; exact h1
+    have hlogS_ge3 : 3 ≤ Real.log S_im := by
+      rw [Real.le_log_iff_exp_le (by linarith)]
+      have he1 : Real.exp 1 ≤ 2.72 := by linarith [Real.exp_one_lt_d9]
+      have he3 : Real.exp 3 ≤ (2.72 : ℝ) ^ 3 := by
+        calc Real.exp 3 = (Real.exp 1) ^ 3 := by rw [← Real.exp_nat_mul]; norm_num
+          _ ≤ (2.72 : ℝ) ^ 3 := pow_le_pow_left₀ (Real.exp_pos _).le he1 3
+      linarith [show (2.72 : ℝ) ^ 3 ≤ 30 by norm_num]
+    have hD_pos : 0 < Real.log k + Real.log (Real.log S_im) := by
+      have hk_r : (1 : ℝ) ≤ k := by exact_mod_cast hk1
+      have := Real.log_nonneg hk_r
+      have := Real.log_pos (by linarith : 1 < Real.log S_im)
+      linarith
+    have hD_hi : Real.log k + Real.log (Real.log S_im) ≤ a * T := by
+      have hlogk : Real.log (k : ℝ) ≤ |Cm| * T := by
+        have h1 := Real.log_le_log (by positivity) hkL
+        rw [Real.log_rpow hL0, ← hTdef] at h1
+        exact h1.trans (mul_le_mul_of_nonneg_right (le_abs_self Cm) hT0.le)
+      have hlog4 : Real.log 4 ≤ 2 := by
+        rw [Real.log_le_iff_le_exp (by norm_num)]
+        have he1 : (2.7 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
+        have he2 : (2.7 : ℝ) ^ 2 ≤ Real.exp 2 := by
+          calc (2.7 : ℝ) ^ 2 ≤ (Real.exp 1) ^ 2 := pow_le_pow_left₀ (by norm_num) he1 2
+            _ = Real.exp 2 := by rw [← Real.exp_nat_mul]; norm_num
+        linarith [show (4 : ℝ) ≤ (2.7 : ℝ) ^ 2 by norm_num]
+      have hloglog : Real.log (Real.log S_im) ≤ 3 * T := by
+        calc Real.log (Real.log S_im) ≤ Real.log (4 * l) := Real.log_le_log (by linarith) hlogS_hi
+          _ = Real.log 4 + T := by rw [Real.log_mul (by norm_num) hL0.ne', hTdef]
+          _ ≤ 3 * T := by linarith
+      simp only [a]; linarith
+    constructor
+    · -- Bound 1: `vkLogDerivBnd C₂ k S_im + 1 ≤ 6 * l`
+      rw [abs_of_pos hT0, abs_of_pos (Real.rpow_pos_of_pos hL0 _)] at h14
+      have hT2 : T ^ 2 ≤ ε₁ * l ^ (1 / 7 : ℝ) := by
+        have hsq := pow_le_pow_left₀ hT0.le h14 2
+        rw [mul_pow, Real.sq_sqrt hε₁_pos.le, ← Real.rpow_natCast (l ^ (1 / 14 : ℝ)),
+          ← Real.rpow_mul hL0.le] at hsq
+        norm_num at hsq; exact hsq
+      have hM1 : vkLogDerivBnd C₂ k S_im ≤ l := by
+        simp only [vkLogDerivBnd]
+        calc C₂ * (Real.log S_im) ^ (6 / 7 : ℝ) * (Real.log k + Real.log (Real.log S_im)) ^ 2
+            ≤ C₂ * (4 * l) ^ (6 / 7 : ℝ) * (a * T) ^ 2 := by gcongr
+          _ = C₂ * (4 : ℝ) ^ (6 / 7 : ℝ) * a ^ 2 * (l ^ (6 / 7 : ℝ) * T ^ 2) := by
+              rw [Real.mul_rpow (by norm_num) hL0.le, mul_pow]; ring
+          _ ≤ C₂ * (4 : ℝ) ^ (6 / 7 : ℝ) * a ^ 2 * (l ^ (6 / 7 : ℝ) * (ε₁ * l ^ (1 / 7 : ℝ))) := by
+              gcongr
+          _ = (C₂ * (4 : ℝ) ^ (6 / 7 : ℝ) * a ^ 2 * ε₁) * l := by
+              have h7 : l ^ (6 / 7 : ℝ) * l ^ (1 / 7 : ℝ) = l := by
+                rw [← Real.rpow_add hL0]; norm_num
+              rw [show C₂ * (4 : ℝ) ^ (6 / 7 : ℝ) * a ^ 2 * (l ^ (6 / 7 : ℝ) * (ε₁ * l ^ (1 / 7 : ℝ))) =
+                (C₂ * (4 : ℝ) ^ (6 / 7 : ℝ) * a ^ 2 * ε₁) * (l ^ (6 / 7 : ℝ) * l ^ (1 / 7 : ℝ)) by ring, h7]
+          _ ≤ 1 * l := by
+              have hle : C₂ * (4 : ℝ) ^ (6 / 7 : ℝ) * a ^ 2 * ε₁ ≤ 1 := by
+                simp only [ε₁]; rw [mul_one_div, div_le_one (by positivity)]; linarith
+              exact mul_le_mul_of_nonneg_right hle hL0.le
+          _ = l := one_mul l
+      linarith
+    · -- Bound 2: `y ^ (-vkWidth c₂ k S_im) ≤ (l ^ (2 * A' + 2))⁻¹`
+      rw [abs_of_pos hT0, abs_of_pos (Real.rpow_pos_of_pos hL0 _)] at h168
+      have hT24 : T ^ 24 ≤ c_vk * l ^ (1 / 7 : ℝ) := by
+        have hp := pow_le_pow_left₀ hT0.le h168 24
+        rw [mul_pow, ← Real.rpow_natCast (c_vk ^ (1 / 24 : ℝ)), ← Real.rpow_mul hcvk_pos.le,
+          ← Real.rpow_natCast (l ^ (1 / 168 : ℝ)), ← Real.rpow_mul hL0.le] at hp
+        norm_num at hp; exact hp
+      have hlogy_lo : l / (2 * T ^ 22) ≤ Real.log y := by
+        have hy_sq : √H ≤ y := by
+          have h4 : (4 : ℝ) ≤ √H := by
+            rw [show (4 : ℝ) = √16 by rw [show (16 : ℝ) = 4 ^ 2 by norm_num, Real.sqrt_sq]; norm_num]
+            exact Real.sqrt_le_sqrt hH16
+          have := Real.sq_sqrt (by linarith : 0 ≤ H)
+          have h2 : 4 * √H ≤ √H * √H := mul_le_mul_of_nonneg_right h4 (Real.sqrt_nonneg H)
+          nlinarith
+        calc l / (2 * T ^ 22) = Real.log (Real.exp (l / T ^ 22)) / 2 := by rw [Real.log_exp]; ring
+          _ ≤ Real.log H / 2 := by gcongr
+          _ = Real.log (√H) := by
+              rw [Real.sqrt_eq_rpow, Real.log_rpow (by linarith)]; ring
+          _ ≤ Real.log y := Real.log_le_log (Real.sqrt_pos.mpr (by linarith)) hy_sq
+      have hδ_lo : c₂ / ((4 : ℝ) ^ (6 / 7 : ℝ) * l ^ (6 / 7 : ℝ) * (a * T)) ≤ vkWidth c₂ k S_im := by
+        simp only [vkWidth]
+        have hden : (Real.log S_im) ^ (6 / 7 : ℝ) * (Real.log k + Real.log (Real.log S_im)) ≤
+            (4 : ℝ) ^ (6 / 7 : ℝ) * l ^ (6 / 7 : ℝ) * (a * T) := by
+          rw [← Real.mul_rpow (by norm_num) hL0.le]
+          gcongr
+        exact div_le_div_of_nonneg_left hc₂_pos.le (by positivity) hden
+      have hexp_ge : (2 * A' + 2) * T ≤ vkWidth c₂ k S_im * Real.log y := by
+        have h1 : (2 * A' + 2) * T ≤
+            (c₂ / ((4 : ℝ) ^ (6 / 7 : ℝ) * l ^ (6 / 7 : ℝ) * (a * T))) * (l / (2 * T ^ 22)) := by
+          have hl17 : l / l ^ (6 / 7 : ℝ) = l ^ (1 / 7 : ℝ) := by
+            rw [show (1 / 7 : ℝ) = 1 - 6 / 7 by norm_num, Real.rpow_sub hL0, Real.rpow_one]
+          have hrhs_eq : (c₂ / ((4 : ℝ) ^ (6 / 7 : ℝ) * l ^ (6 / 7 : ℝ) * (a * T))) * (l / (2 * T ^ 22)) =
+              c_vk * (2 * A' + 2) * (l ^ (1 / 7 : ℝ) / T ^ 23) := by
+            simp only [c_vk]
+            rw [← hl17]
+            have hA2_ne : (2 * A' + 2 : ℝ) ≠ 0 := by positivity
+            field_simp [hA2_ne]
+          rw [hrhs_eq]
+          have hdiv : T ≤ c_vk * (l ^ (1 / 7 : ℝ) / T ^ 23) := by
+            rw [mul_div_assoc', le_div_iff₀ (by positivity)]
+            calc T * T ^ 23 = T ^ 24 := by ring
+              _ ≤ c_vk * l ^ (1 / 7 : ℝ) := hT24
+          have hmul := mul_le_mul_of_nonneg_left hdiv (by positivity : (0 : ℝ) ≤ 2 * A' + 2)
+          linarith
+        exact h1.trans (mul_le_mul hδ_lo hlogy_lo (by positivity) (by
+          simp only [vkWidth]; positivity))
+      rw [Real.rpow_def_of_pos hy0, Real.rpow_def_of_pos hL0, ← Real.exp_neg, ← hTdef]
+      exact Real.exp_le_exp.mpr (by linarith)
+  have h := hκ χ hA'1 hL3 hx20 hLdef hbig hH1 hHx hlo hhi huL hvk_y
   refine h.trans ?_
   have hLA : l ^ (-A') ≤ l ^ (-A) :=
     Real.rpow_le_rpow_of_exponent_le (by linarith) (neg_le_neg (le_max_left _ _))

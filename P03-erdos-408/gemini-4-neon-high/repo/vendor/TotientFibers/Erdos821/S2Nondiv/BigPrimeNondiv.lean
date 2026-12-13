@@ -12,7 +12,7 @@ open Asymptotics
 
 namespace Erdos821.S2Nondiv
 
-open Erdos821.S2
+open Erdos821.Blueprint.Graph
 open Erdos821.S2Core
 
 /-- A fixed logarithmic power is eventually smaller than an exponential of a

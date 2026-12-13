@@ -2,6 +2,7 @@ module
 
 public import OAI.NumberTheory.TwoPoint.ShortIntervals.MRTMeanSquare
 public import Erdos821.Blueprint.Classical
+public import Mathlib.Analysis.Complex.ExponentialBounds
 public import Mathlib.Algebra.Order.Star.Real
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.LocallyConvex.AbsConvexOpen

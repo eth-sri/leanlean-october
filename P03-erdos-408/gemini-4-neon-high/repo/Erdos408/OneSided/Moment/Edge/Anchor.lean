@@ -2,6 +2,8 @@ module
 
 public import Erdos408.OneSided.Bands
 public import Erdos408.OneSided.Moment.PathExpansion.Hermitian
+public import Mathlib.Data.Nat.Prime.Int
+public import Mathlib.FieldTheory.Finite.Basic
 
 /-!
 # The anchor congruence

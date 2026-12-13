@@ -3,6 +3,7 @@ module
 public import Erdos408.OneSided.Major.Characters
 public import Erdos408.OneSided.Major.Energy
 public import Erdos408.OneSided.Major.Mellin
+public import Mathlib.Analysis.Fourier.ZMod
 
 /-!
 # The major sum arc by arc

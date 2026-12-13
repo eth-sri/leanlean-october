@@ -2,6 +2,7 @@ module
 
 public import Erdos408.Extraction.Defs
 public import Erdos408.Mertens
+public import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # Supporting estimates for the smoothed rectangle statistic
@@ -207,7 +208,7 @@ lemma sum_primesIoc_one_eq (f : ℕ → ℝ) (y : ℝ) :
 `|∑_{p ≤ y} 1 / p - log log y| ≤ E`. -/
 lemma abs_sum_inv_primes_sub_le : ∃ E : ℝ, 0 ≤ E ∧ ∀ y : ℝ, 2 ≤ y →
     |∑ p ∈ primesIoc 1 y, (1 : ℝ) / p - Real.log (Real.log y)| ≤ E := by
-  obtain ⟨C, hC⟩ := Mertens.sum_prime_div_eq_log_log
+  obtain ⟨C, hC⟩ := sum_prime_div_eq_log_log
   refine ⟨max C 0, le_max_right _ _, fun y hy => ?_⟩
   rw [sum_primesIoc_one_eq]
   exact (hC y hy).trans (le_max_left _ _)

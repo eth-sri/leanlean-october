@@ -1,2 +1,2 @@
 module
-public import Erdos821.Blueprint.TypeII
+public import Erdos821.Blueprint.Analytic

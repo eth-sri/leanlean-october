@@ -8,7 +8,7 @@ noncomputable section
 
 namespace Erdos821.S2High
 
-open Erdos821.Blueprint.Graph
+open Erdos821.Blueprint.Graph Erdos821.S2Core
 
 def birthAddressGroup {P : PrimeGroups} {M n B : ℕ} :
     Erdos821.S2Core.BirthAddress P M n B → P.BigGroup
