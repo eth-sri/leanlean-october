@@ -96,16 +96,6 @@ noncomputable def etTask : Task where
   Pre := TriInst.Pre
   Post x μ fr r μ' := r = flag (triOf x.n x.AB x.BC x.AC).HasZeroTriangle ∧ Kept μ μ' fr
 
-/-- **Negative Triangle**: nt(n, U, ab, bc, ac, fr) returns 1 if there is a negative triangle and 0
-if not. -/
-noncomputable def ntTask : Task where
-  Inst := TriInst
-  size x := x.n
-  bound x := x.U
-  args x := [x.n, x.U, x.ab, x.bc, x.ac]
-  Pre := TriInst.Pre
-  Post x μ fr r μ' := r = flag (triOf x.n x.AB x.BC x.AC).HasNegativeTriangle ∧ Kept μ μ' fr
-
 /-- A list of `N` numbers in the memory. -/
 structure VecInst : Type where
   N : ℕ
@@ -297,8 +287,6 @@ abbrev Rows : ℕ := 0
 abbrev Cols : ℕ := 1
 /-- The number w of wanted positions. -/
 abbrev Wanted : ℕ := 2
-/-- The bound U on the entries. -/
-abbrev Bound : ℕ := 3
 /-- The address of X. -/
 abbrev AdrX : ℕ := 4
 /-- The address of Y. -/
@@ -309,8 +297,6 @@ abbrev AdrWI : ℕ := 6
 abbrev AdrWJ : ℕ := 7
 /-- The address of the output. -/
 abbrev AdrOut : ℕ := 8
-/-- The free pointer. -/
-abbrev Free : ℕ := 9
 
 end ThinArg
 

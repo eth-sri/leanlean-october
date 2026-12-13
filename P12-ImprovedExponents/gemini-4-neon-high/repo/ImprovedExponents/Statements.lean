@@ -1,151 +1,154 @@
 module
 
+public import Mathlib.Analysis.Complex.ExponentialBounds
 public import ThreeSumApsp.Statements.Exponents
-public import ImprovedExponents.Pipeline.General
+public import ImprovedExponents.Pipeline.ExactTriangle
 public import ImprovedExponents.Pipeline.PrunedClaim
-public import ImprovedExponents.Optimum.NumValues
-public import ImprovedExponents.Optimum.NumWitness
-public import ImprovedExponents.Optimum.Global
-public import ImprovedExponents.Optimum.GlobalFull
 public import ImprovedExponents.AllEdges.Pairs.TimeBound
 public import ImprovedExponents.AllEdges.Host.ClaimAE
+public import ImprovedExponents.AllEdges.EtFromAe
 
 @[expose] public section
-
-/-!
-# The improved bounds for 3SUM, Exact Triangle, the (min,+)-product and APSP
-
-The statements of this file are about programs of the word RAM of upstream's `EndStatement.lean`:
-`Q.SolvedInTime r` says that for every exponent `κ` there are a program, a slope `b` and a time
-bound `T(n) = O(n^r)` such that the program solves every instance of `Q` whose numbers have
-absolute value at most `n^κ`, at every word size of at least `b (⌊log₂ n⌋ + 1)` bits, within `T(n)`
-steps. Upstream proves the paper's Theorem 22 in this form: 3SUM with `r = 1.9992`, the
-(min,+)-product and APSP with `r = 2.99942`, Exact Triangle with `r = 3 - 0.0017`.
-
-Four sets of bounds follow, in the order of the ingredients they use. `δ` is the saving for Exact
-Triangle; 3SUM keeps half of it and the (min,+)-product and APSP a third, or all of it through
-all-edges Exact Triangle (`…_allEdges`). None of them has a hypothesis.
-
-| | ingredients | `δ >` | 3SUM | Exact Triangle | (min,+), APSP | all-edges route |
-|---|---|---|---|---|---|---|
-| `…_paper` | the paper's algorithm and analysis, better parameters | 0.00184 | 1.99908 | 2.99816 |
-2.99939 | |
-| `…_exact` | + exact count of the leaves | 0.00196 | 1.99902 | 2.99804 | 2.99935 | |
-| `…_full` | + reduction charged at the true middle size | 0.002059 | 1.99898 | 2.99795 | 2.99932 |
-2.99795 |
-| `…_pruned` | + pruned encodings | 0.002095 | 1.99896 | 2.99791 | 2.99931 | 2.99791 |
-
-The numerals of the first two rows are taken at the ratio `c = 108/5`, which the regime test
-`D^18 ≤ N` of the existing program admits; those of the third at `c = 107/5`, near the optimum of
-the method, with the solver whose test is `D^r ≤ N^s` (`ImprovedExponents.Pipeline.RegimeRS`); those
-of the last at `c = 22`, with the solver whose encoder is pruned
-(`ImprovedExponents.PrunedProgram`, `ImprovedExponents.Pipeline.PrunedClaim`). The general theorems
-behind them are `allSolved_paper`, `allSolved_exact`, `allSolved_full`
-(`ImprovedExponents.Pipeline.General`) and `allSolved_pruned`
-(`ImprovedExponents.Pipeline.PrunedClaim`), and the optima over the ratio are
-`optimum_global_full` (paper's encodings) and `optimum_global` (pruned encodings);
-`allSolved_full_sup` and `allSolved_pruned_sup` give every saving below them.
--/
 
 namespace ImprovedExponents
 
 open ThreeSumApsp ThreeSumApsp.WordRam Light Real
 
-/-! ## From a saving to the end statements -/
+private theorem log_ge_pade {y : ℝ} (hy : 1 ≤ y) : 2 * (y - 1) / (y + 1) ≤ log y := by
+  have hd (x : ℝ) (hx : x ∈ Set.Icc 1 y) :
+      HasDerivAt (fun t => log t - 2 * (t - 1) / (t + 1)) (1 / x - 4 / (x + 1) ^ 2) x :=
+    ((hasDerivAt_log (by linarith [hx.1])).sub
+      (((hasDerivAt_id x).sub_const 1 |>.const_mul 2).div ((hasDerivAt_id x).add_const 1)
+        (by dsimp; linarith [hx.1]))).congr_deriv (by
+          have : x ≠ 0 := by linarith [hx.1]
+          have : x + 1 ≠ 0 := by linarith [hx.1]
+          simp; field_simp; ring)
+  have hm := monotoneOn_of_deriv_nonneg (convex_Icc 1 y)
+    (fun x hx => (hd x hx).continuousAt.continuousWithinAt)
+    (fun x hx => (hd x (interior_subset hx)).differentiableAt.differentiableWithinAt)
+    fun x hx => by
+      have hx1 := (interior_subset hx).1
+      rw [(hd x (interior_subset hx)).deriv, sub_nonneg,
+        div_le_div_iff₀ (by positivity) (by linarith)]
+      nlinarith [sq_nonneg (x - 1)]
+  have h0 := hm ⟨le_rfl, hy⟩ ⟨hy, le_rfl⟩ hy
+  simp only [log_one, sub_self, mul_zero, zero_div] at h0; linarith
 
-/-- The four end statements at rational exponents above the bounds of a saving `δ`. -/
-theorem AllSolved.endStatements {δ : ℝ} (h : AllSolved δ) {r₃ rE rM : ℚ}
-    (h₃ : 2 - δ / 2 < (r₃ : ℝ)) (hE : 3 - δ < (rE : ℝ)) (hM : 3 - δ / 3 < (rM : ℝ))
-    (h₃0 : 0 ≤ r₃) (hE0 : 0 ≤ rE) (hM0 : 0 ≤ rM) :
-    EndStatement.ThreeSum.SolvedInTime r₃ ∧ EndStatement.ExactTriangle.SolvedInTime rE ∧
-      EndStatement.MinPlusProduct.SolvedInTime rM ∧ EndStatement.APSP.SolvedInTime rM :=
-  ⟨SolvedInTime.endStatement (h.threeSum _ h₃) rfl h₃0,
-    SolvedInTime.endStatement (h.exactTriangle _ hE) rfl hE0,
-    SolvedInTime.endStatement (h.minPlus _ hM) rfl hM0,
-    SolvedInTime.endStatement (h.apsp _ hM) rfl hM0⟩
+private theorem log_le_pade {y : ℝ} (hy : 1 ≤ y) : log y ≤ (y - y⁻¹) / 2 := by
+  have hd (x : ℝ) (hx : x ∈ Set.Icc 1 y) :
+      HasDerivAt (fun t => (t - t⁻¹) / 2 - log t) ((x - 1) ^ 2 / (2 * x ^ 2)) x :=
+    ((((hasDerivAt_id x).sub (hasDerivAt_inv (by linarith [hx.1]))).div_const 2).sub
+      (hasDerivAt_log (by linarith [hx.1]))).congr_deriv (by
+        have : x ≠ 0 := by linarith [hx.1]
+        simp; field_simp; ring)
+  have hm := monotoneOn_of_deriv_nonneg (convex_Icc 1 y)
+    (fun x hx => (hd x hx).continuousAt.continuousWithinAt)
+    (fun x hx => (hd x (interior_subset hx)).differentiableAt.differentiableWithinAt)
+    fun x hx => by rw [(hd x (interior_subset hx)).deriv]; positivity
+  have h0 := hm ⟨le_rfl, hy⟩ ⟨hy, le_rfl⟩ hy
+  simp only [inv_one, sub_self, zero_div, log_one] at h0; linarith
 
-/-! ## The savings -/
+private theorem log_bounds_of_ge {x : ℝ} (hx : 0 < x) {m k : ℕ} (hm : 0 < m)
+    (hge : (2 : ℝ) ^ k ≤ x ^ m) :
+    (k * log 2 + 2 * (x ^ m / 2 ^ k - 1) / (x ^ m / 2 ^ k + 1)) / m ≤ log x ∧
+      log x ≤ (k * log 2 + (x ^ m / 2 ^ k - (x ^ m / 2 ^ k)⁻¹) / 2) / m := by
+  have hy : 1 ≤ x ^ m / 2 ^ k := (one_le_div (by positivity)).2 hge
+  have hxm : m * log x = k * log 2 + log (x ^ m / 2 ^ k) := by
+    rw [log_div (by positivity) (by positivity), log_pow, log_pow]; ring
+  have hmR : (0 : ℝ) < m := by exact_mod_cast hm
+  constructor <;> [rw [div_le_iff₀ hmR]; rw [le_div_iff₀ hmR]] <;>
+    linarith [log_ge_pade hy, log_le_pade hy]
 
-/-- **With pruned encodings** (`c = 22`): a saving of more than `0.002095` for Exact Triangle;
-every saving below `R'_c(Γ) Γ/2 = 0.0020952…`. -/
-theorem allSolved_pruned_num :
-    ∃ δ : ℝ, (0.002095 : ℝ) < δ ∧ AllSolved δ :=
-  ⟨(0.002095 + savingF (basePruned 22) (Gam 22)) / 2, by linarith [savingF_pruned_gt],
-    allSolved_pruned (c := 22) (by norm_num) (by linarith [savingF_pruned_gt])
-      (by linarith [savingF_pruned_gt])⟩
+private theorem log_bounds_of_le {x : ℝ} (hx : 0 < x) {m k : ℕ} (hm : 0 < m)
+    (hle : x ^ m ≤ (2 : ℝ) ^ k) :
+    (k * log 2 - (2 ^ k / x ^ m - (2 ^ k / x ^ m)⁻¹) / 2) / m ≤ log x ∧
+      log x ≤ (k * log 2 - 2 * (2 ^ k / x ^ m - 1) / (2 ^ k / x ^ m + 1)) / m := by
+  have hy : 1 ≤ (2 : ℝ) ^ k / x ^ m := (one_le_div (by positivity)).2 hle
+  have hxm : m * log x = k * log 2 - log ((2 : ℝ) ^ k / x ^ m) := by
+    rw [log_div (by positivity) (by positivity), log_pow, log_pow]; ring
+  have hmR : (0 : ℝ) < m := by exact_mod_cast hm
+  constructor <;> [rw [div_le_iff₀ hmR]; rw [le_div_iff₀ hmR]] <;>
+    linarith [log_ge_pade hy, log_le_pade hy]
 
-/-! ## The paper's algorithm and analysis at better parameters -/
+private theorem hexAE_pruned : ExplicitFrom AllEdges.lightModelAE 0.0020901 1 := by
+  have h2l := log_two_gt_d9; have h2u := log_two_lt_d9
+  have h4 : log 4 = 2 * log 2 := by rw [show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow]; norm_num
+  have h9 : log 9 = 2 * log 3 := by rw [show (9 : ℝ) = 3 ^ 2 by norm_num, log_pow]; norm_num
+  have h3 := log_bounds_of_le (x := 3) (m := 5) (k := 8) (by norm_num) (by norm_num) (by norm_num)
+  have h22 := log_bounds_of_le (x := 22) (m := 2) (k := 9) (by norm_num) (by norm_num) (by norm_num)
+  have h61 := log_bounds_of_le (x := 61) (m := 1) (k := 6) (by norm_num) (by norm_num) (by norm_num)
+  have h1457 := log_bounds_of_ge (x := 1457) (m := 2) (k := 21) (by norm_num) (by norm_num) (by norm_num)
+  have h22_21 := log_le_pade (y := 22 / 21) (by norm_num)
+  have h1457_1449 := log_ge_pade (y := 1457 / 1449) (by norm_num)
+  have h24_23 := log_ge_pade (y := 24 / 23) (by norm_num)
+  have h69 : log 69 = 3 * log 2 + 2 * log 3 - log (24 / 23) := by
+    rw [show (69 : ℝ) = 2 ^ 3 * 3 ^ 2 / (24 / 23) by norm_num, log_div (by norm_num) (by norm_num),
+      log_mul (by norm_num) (by norm_num), log_pow, log_pow]; norm_num
+  have hbp_eq : basePruned 22 = 1 / 2 * log 22 + 21 / 2 * log (22 / 21) + 21 * log 3 := by
+    rw [basePruned, entropy, show (1 : ℝ) - 1 / 22 = 21 / 22 by norm_num,
+      log_div (by norm_num) (by norm_num), log_div (by norm_num) (by norm_num),
+      log_div (by norm_num) (by norm_num), log_one]; ring
+  have hbp : basePruned 22 + (7 / 92 : ℝ) * log 4 < (91 / 5 : ℝ) * log 4 := by
+    norm_num at h3 h22 h22_21 ⊢; linarith
+  have hbp_pos : 0 < basePruned 22 := by
+    have := log_nonneg (show (1 : ℝ) ≤ 22 / 21 by norm_num); norm_num at h3 h22 ⊢; linarith
+  have hg2 : g2 22 (8 / 69) = -21 * log (1457 / 1449) - 8 / 69 * (log 1457 - log 69) -
+      61 / 69 * (log 61 - log 69) + 16 / 69 * log 3 := by
+    have hd : (1457 : ℝ) / 1449 = 1457 / (21 * 69) := by norm_num
+    rw [g2, negMulLog, negMulLog, negMulLog, show (22 : ℝ) - 1 + 8 / 69 = 1457 / 69 by norm_num,
+      show (22 : ℝ) - 1 = 21 by norm_num, show (1 : ℝ) - 8 / 69 = 61 / 69 by norm_num, h9, hd,
+      log_div (by norm_num) (by norm_num), log_div (by norm_num) (by norm_num),
+      log_div (by norm_num) (by norm_num), log_mul (by norm_num) (by norm_num)]; ring
+  have hq_eq : qOf (8 / 69) * log 4 =
+      log 69 - 24 / 69 * log 2 - 61 / 69 * log 61 + 16 / 69 * log 3 := by
+    rw [qOf, div_mul_cancel₀ _ (by linarith), entropy, show (1 : ℝ) - 8 / 69 = 61 / 69 by norm_num,
+      h9, log_div (by norm_num) (by norm_num), log_div (by norm_num) (by norm_num),
+      show log 8 = 3 * log 2 by rw [show (8 : ℝ) = 2 ^ 3 by norm_num, log_pow]; norm_num]; ring
+  have hgx : (7 / 92 : ℝ) < gammaX ((22 : ℕ) / (1 : ℕ) : ℝ) ((8 : ℕ) / (69 : ℕ) : ℝ) := by
+    simp only [Nat.cast_ofNat, Nat.cast_one, div_one, gammaX]; rw [lt_div_iff₀ (by linarith)]
+    norm_num at h3 h61 h1457 h1457_1449 h24_23 ⊢; linarith
+  have hq : qOf ((8 : ℕ) / (69 : ℕ) : ℝ) < 163 / 368 := by
+    simp only [Nat.cast_ofNat]; rw [← mul_lt_mul_iff_left₀ (show (0 : ℝ) < log 4 by linarith), hq_eq]
+    norm_num at h3 h61 h24_23 ⊢; linarith
+  have hthin := thinClaimP_gammaX (a := 22) (b := 1) (p := 8) (q := 69) (r := 91) (s := 5)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num at hbp ⊢; linarith) (γ := 7 / 92) (ε := 5 / 91) (by norm_num) hgx
+    (by simp only [Nat.cast_ofNat, Nat.cast_one, div_one, RcP, thinR]; rw [lt_div_iff₀ (by linarith)]; linarith)
+    (by norm_num)
+  have hq0 : 0 ≤ qOf ((8 : ℕ) / (69 : ℕ) : ℝ) :=
+    qOf_nonneg _ (by norm_num) (by norm_num)
+  refine explicitFrom_of_thinClaim_mid (σ := 191 / 368) (e := 2747 / 50000) hthin
+    (by norm_num) hq0 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) ?_ AllEdges.lightModelAE rfl AllEdges.midHostRat_ae
+  have hm : (7 / 184 : ℝ) ≤ min (2 * ((191 / 368 : ℚ) : ℝ) - 1)
+      (min (7 / 92 : ℝ) (((191 / 368 : ℚ) : ℝ) - qOf ((8 : ℕ) / (69 : ℕ) : ℝ)) -
+        (2 * ((191 / 368 : ℚ) : ℝ) - 1)) := by
+    refine le_min (by norm_num) ?_
+    have : (7 / 92 : ℝ) ≤ min (7 / 92 : ℝ)
+        (((191 / 368 : ℚ) : ℝ) - qOf ((8 : ℕ) / (69 : ℕ) : ℝ)) :=
+      le_min le_rfl (by push_cast; linarith)
+    push_cast; linarith
+  have := mul_le_mul_of_nonneg_left hm (show (0 : ℝ) ≤ ((2747 / 50000 : ℚ) : ℝ) by norm_num)
+  norm_num at this ⊢; linarith
 
-/-! ## With the exact count of the leaves -/
+private theorem allSolved_pruned_num : AllSolved 0.0020901 :=
+  allSolved_of_explicitFrom (by norm_num) (by norm_num)
+    (AllEdges.explicitFrom_et_of_ae (by norm_num) hexAE_pruned)
 
-/-! ## With the reduction charged at the true size of the middle part -/
+private theorem minPlusSolved_pruned_num : AllEdges.MinPlusSolved 0.0020901 :=
+  AllEdges.minPlusSolved_of_explicitFrom AllEdges.CA_nonneg AllEdges.pairsFromAllEdges
+    (by norm_num) hexAE_pruned
 
-/-! ## With pruned encodings -/
-
-/-- With pruned encodings: 3SUM in `O(n^1.99896)`, Exact Triangle in `O(n^2.99791)`, the
-(min,+)-product and APSP in `O(n^2.99931)`. -/
-theorem endStatements_pruned :
-    EndStatement.ThreeSum.SolvedInTime 1.99896 ∧
-      EndStatement.ExactTriangle.SolvedInTime 2.99791 ∧
-      EndStatement.MinPlusProduct.SolvedInTime 2.99931 ∧
-      EndStatement.APSP.SolvedInTime 2.99931 := by
-  obtain ⟨δ, hδ, h⟩ := allSolved_pruned_num
-  exact h.endStatements (by norm_num; linarith) (by norm_num; linarith) (by norm_num; linarith)
-    (by norm_num) (by norm_num) (by norm_num)
-
-/-- **3SUM in `O(n^1.99896)` steps on the word RAM**: the exact count, the true middle size and
-pruned encodings. No hypothesis. -/
 theorem threeSum_pruned : EndStatement.ThreeSum.SolvedInTime 1.99896 :=
-  endStatements_pruned.1
+  SolvedInTime.endStatement (allSolved_pruned_num.threeSum _ (by norm_num)) rfl (by norm_num)
 
-/-- **Exact Triangle in `O(n^2.99791)` steps on the word RAM**, with pruned encodings. No
-hypothesis. -/
 theorem exactTriangle_pruned : EndStatement.ExactTriangle.SolvedInTime 2.99791 :=
-  endStatements_pruned.2.1
+  SolvedInTime.endStatement (allSolved_pruned_num.exactTriangle _ (by norm_num)) rfl (by norm_num)
 
-/-! ## The optimum of the method -/
+theorem minPlus_allEdges_pruned : EndStatement.MinPlusProduct.SolvedInTime 2.99791 :=
+  SolvedInTime.endStatement (minPlusSolved_pruned_num.minPlus _ (by norm_num)) rfl (by norm_num)
 
-/-! ## APSP through all-edges Exact Triangle
-
-Footnote 10 of the paper: the all-edges version of Exact Triangle is solved by the host of
-Theorem 17 within the same bound (`ImprovedExponents.AllEdges.Host`), and the (min,+)-product
-reduces to it on the same `n` vertices (`ImprovedExponents.AllEdges.Pairs`, upstream's bit search
-and repeated squaring). So the (min,+)-product and APSP keep all of the saving `δ` of Exact
-Triangle:
-the exponent is `3 - δ` instead of `3 - δ/3`. -/
-
-/-- The two end statements at a rational exponent above `3 - δ`. -/
-theorem AllEdges.MinPlusSolved.endStatements {δ : ℝ} (h : AllEdges.MinPlusSolved δ) {rM : ℚ}
-    (hM : 3 - δ < (rM : ℝ)) (hM0 : 0 ≤ rM) :
-    EndStatement.MinPlusProduct.SolvedInTime rM ∧ EndStatement.APSP.SolvedInTime rM :=
-  ⟨SolvedInTime.endStatement (h.minPlus _ hM) rfl hM0,
-    SolvedInTime.endStatement (h.apsp _ hM) rfl hM0⟩
-
-/-- **The (min,+)-product and APSP with pruned encodings**: every saving below
-`R'_c(Γ(c)) Γ(c)/2`, for every `c ≥ 21`, with the whole saving. No hypothesis. -/
-theorem minPlusSolved_pruned {c δ : ℝ} (hc : 21 ≤ c) (hδ0 : 0 ≤ δ)
-    (hδ : δ < savingF (basePruned c) (Gam c)) : AllEdges.MinPlusSolved δ := by
-  have hhalf : savingF (basePruned c) (Gam c) ≤ 1 / 2 :=
-    savingF_le_half (basePruned_pos (by linarith)).le (Gam_pos (by linarith)).le
-  exact AllEdges.minPlusSolved_of_explicitFrom AllEdges.CA_nonneg AllEdges.pairsFromAllEdges
-    (by linarith)
-    (explicitFrom_pruned hc hδ0 hδ AllEdges.lightModelAE rfl AllEdges.midHostRat_ae)
-
-/-- The (min,+)-product and APSP in `O(n^2.99791)`, with pruned encodings and the all-edges host,
-at `c = 22`. -/
-theorem endStatements_allEdges_pruned :
-    EndStatement.MinPlusProduct.SolvedInTime 2.99791 ∧ EndStatement.APSP.SolvedInTime 2.99791 :=
-  (minPlusSolved_pruned (c := 22) (by norm_num) (by norm_num)
-    savingF_pruned_gt).endStatements (by norm_num) (by norm_num)
-
-/-- **The (min,+)-product in `O(n^2.99791)` steps on the word RAM.** No hypothesis. -/
-theorem minPlus_allEdges_pruned :
-    EndStatement.MinPlusProduct.SolvedInTime 2.99791 :=
-  endStatements_allEdges_pruned.1
-
-/-- **APSP in `O(n^2.99791)` steps on the word RAM.** No hypothesis. -/
-theorem apsp_allEdges_pruned :
-    EndStatement.APSP.SolvedInTime 2.99791 :=
-  endStatements_allEdges_pruned.2
+theorem apsp_allEdges_pruned : EndStatement.APSP.SolvedInTime 2.99791 :=
+  SolvedInTime.endStatement (minPlusSolved_pruned_num.apsp _ (by norm_num)) rfl (by norm_num)
 
 end ImprovedExponents

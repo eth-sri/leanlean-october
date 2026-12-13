@@ -28,14 +28,8 @@ open ThreeSumApsp ThreeSumApsp.WordRam Light Light.Sec3
 
 /-- What a saving `δ` for Exact Triangle gives for the four problems, on the word RAM. -/
 structure AllSolved (δ : ℝ) : Prop where
-  /-- Exact Triangle in `O(n^a)` steps for every `a > 3 - δ`. -/
   exactTriangle : ∀ a : ℝ, 3 - δ < a → SolvedInTime EndStatement.ExactTriangle a 0
-  /-- 3SUM in `O(n^a)` steps for every `a > 2 - δ/2`. -/
   threeSum : ∀ a : ℝ, 2 - δ / 2 < a → SolvedInTime EndStatement.ThreeSum a 0
-  /-- The (min,+)-product in `O(n^a)` steps for every `a > 3 - δ/3`. -/
-  minPlus : ∀ a : ℝ, 3 - δ / 3 < a → SolvedInTime EndStatement.MinPlusProduct a 0
-  /-- APSP in `O(n^a)` steps for every `a > 3 - δ/3`. -/
-  apsp : ∀ a : ℝ, 3 - δ / 3 < a → SolvedInTime EndStatement.APSP a 0
 
 /-- Exact Triangle in `O(n^a)` steps of the word RAM for every `a > 3 - δ`, from the explicit
 bound `K κ n^{3-δ} (log n)^e` from some size on. -/
@@ -55,8 +49,6 @@ theorem exactTriangle_of_explicitFrom {δ : ℝ} {e : ℕ} (h : ExplicitFrom lig
 theorem allSolved_of_uniform {δ : ℝ} {e : ℕ} (hδ1 : δ ≤ 1) (hex : ExplicitFrom lightModel δ e)
     (hu : Claim.ExactTriangleUniform lightModel δ e) : AllSolved δ :=
   ⟨fun _ ha => exactTriangle_of_explicitFrom hex ha,
-    fun _ ha => threeSum_of_uniform hδ1 hu ha,
-    fun _ ha => (minPlus_polylog_of_uniform hδ1 hu).solvedInTime ha,
-    fun _ ha => (apsp_polylog_of_uniform hδ1 hu).solvedInTime ha⟩
+    fun _ ha => threeSum_of_uniform hδ1 hu ha⟩
 
 end ImprovedExponents

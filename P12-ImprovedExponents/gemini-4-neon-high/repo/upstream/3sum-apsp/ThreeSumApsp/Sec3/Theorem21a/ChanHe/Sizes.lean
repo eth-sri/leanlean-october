@@ -53,6 +53,8 @@ theorem softO_mPar (κ : ℕ) : SoftOSqrtPow (fun n => mPar n (2 * n ^ κ)) 1 :=
   unfold mPar
   growth_sqrt [softO_wPar κ]
 
+@[expose] def lenOf (κ n : ℕ) : ℕ := 8 * mPar n (2 * n ^ κ) ^ 2
+
 /-- The instances are not empty arrays. -/
 theorem one_le_lenOf (κ n : ℕ) : 1 ≤ lenOf κ n :=
   Nat.succ_le_of_lt (by unfold lenOf mPar; positivity)

@@ -107,40 +107,11 @@ section
 variable {p : Sec2.Par} {hmL : p.m ≤ p.L} {aX aY b0 : ℕ}
   {X : Matrix (Fin p.N) (Fin (D p.m)) ℤ} {Y : Matrix (Fin (D p.m)) (Fin p.N) ℤ} {μ : ℕ → ℤ}
 
-/-- A cell of the directory. -/
--- adapted from upstream ThreeSumApsp/Programs/Sec4/Theorem30/Areas.lean (dir_cell)
-theorem dir_cellP (h : Sec2.SharedReadyP p hmL aX aY b0 X Y μ) {j : ℕ} (hj : j < 31) :
-    μ (b0 + j) = (((Sec2.dirList p aX aY b0).getD j 0 : ℕ) : ℤ) :=
-  h.dir.read (by simpa [Sec2.dirList] using hj)
-
-/-- Cell j of the directory, with the address in the form in which the evaluation of mem[b0 + j]
-meets it. -/
--- adapted from upstream ThreeSumApsp/Programs/Sec2/Theorem5/CellDependencies.lean
--- (SharedReady.dir_read)
-theorem _root_.Light.Sec2.SharedReadyP.dir_read (h : Sec2.SharedReadyP p hmL aX aY b0 X Y μ)
-    {j : ℕ} (hj : j < 31) :
-    μ ((b0 : ℤ) + j).toNat = ((Sec2.dirList p aX aY b0).getD j 0 : ℕ) := by
-  rw [toNat_natCast_add_natCast]
-  exact dir_cellP h hj
-
-/-- After the pruned shared stage the directory holds what `DirCells` says. -/
--- adapted from upstream ThreeSumApsp/Programs/Sec4/Theorem30/Directory.lean
--- (SharedReady.dirCells)
 theorem _root_.Light.Sec2.SharedReadyP.dirCells (h : Sec2.SharedReadyP p hmL aX aY b0 X Y μ) :
-    DirCells p b0 μ where
-  levels := dir_cellP h (j := Dir.levels) (by norm_num)
-  inner := dir_cellP h (j := Dir.inner) (by norm_num)
-  outer := h.dir_read (j := Dir.outer) (by norm_num)
-  blocks := h.dir_read (j := Dir.blocks) (by norm_num)
-  bands := h.dir_read (j := Dir.bands) (by norm_num)
-  leaves := h.dir_read (j := Dir.leaves) (by norm_num)
-  mask := h.dir_read (j := Dir.mask) (by norm_num)
-  band := h.dir_read (j := Dir.band) (by norm_num)
-  block := h.dir_read (j := Dir.block) (by norm_num)
-  digits := h.dir_read (j := Dir.digits) (by norm_num)
-  encA := h.dir_read (j := Dir.encA) (by norm_num)
-  encB := h.dir_read (j := Dir.encB) (by norm_num)
-  sharedEnd := h.dir_read (j := Dir.sharedEnd) (by norm_num)
+    DirCells p b0 μ := by
+  refine ⟨h.dir.read (i := 0) (by simp [Sec2.dirList]), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  all_goals try rw [toNat_natCast_add_natCast]
+  all_goals refine h.dir.read ?_; simp [Sec2.dirList]
 
 end
 

@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 -/
 module
 
-public import ThreeSumApsp.Programs.Sec3.Theorem17.Host.Correct
+public import ThreeSumApsp.Programs.Sec3.Theorem17.Host.Arrays
 
 /-!
 # The host of Theorem 17: the program, assembled

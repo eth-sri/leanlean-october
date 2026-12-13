@@ -71,15 +71,6 @@ def preCoreFinish : Stmt :=
   .call Proc.allTiles [M (v Base +' k Dir.encA), M (v Base +' k Dir.encB), v Bands,
     M (v Base +' k Dir.leaves), v Roots, v Tries, v Free, v Cur, v Box, v Levels, v Last] Void
 
-open PreCore in
-/-- preCore(L, m, t, N, D, aX, aY, b0) builds the data structure for the matrices at aX and aY in
-the block from b0 on. -/
-def preCoreBody : Stmt :=
-  .call Sec2.pShared [v Levels, v Inner, v Size, v Width, v MatX, v MatY, v Base] Void ;;
-  .store (v Base +' k Dir.switch) (v Switch) ;;
-  preCoreAddr ;;
-  preCoreFinish
-
 /-- What the locals hold after the shared stage; r is its result. -/
 def preShared (p : Sec2.Par) (t aX aY b0 : ℕ) (r : ℤ) : List ℤ :=
   [p.L, p.m, t, p.N, p.D, aX, aY, b0, r]
