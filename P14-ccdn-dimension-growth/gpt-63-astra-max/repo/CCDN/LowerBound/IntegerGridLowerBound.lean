@@ -8,7 +8,7 @@ module
 public import CCDN.Algebra.PolynomialPredicates
 public import CCDN.Height.Box
 import CCDN.LowerBound.GridMultivariate
-import CCDN.Noether.ShearNormalization
+import CCDN.Noether.BivariateTotalDegree
 import Mathlib.Algebra.MvPolynomial.CommRing
 
 /-! Section 6, Lemma 6.1: an absolutely irreducible rational equation
@@ -27,7 +27,6 @@ lemma exists_irreducible_zero_one_equation
     ∃ f : MvPolynomial (Fin n) K,
       f.totalDegree = d ∧ Irreducible (map φ f) ∧
         eval (0 : Fin n → K) f = 0 ∧ eval (fun _ => (1 : K)) f = 0 := by
-  classical
   let f : MvPolynomial (Fin 2) K := X 0 - X 1 ^ d
   have hfdeg : f.totalDegree = d := by
     apply le_antisymm
@@ -40,16 +39,14 @@ lemma exists_irreducible_zero_one_equation
         simp only [Polynomial.coeff_sub, Polynomial.coeff_X_zero, Polynomial.coeff_C_zero,
           Polynomial.coeff_neg, Polynomial.coeff_X_pow, ite_true, zero_sub, neg_ne_zero]
         exact _root_.one_ne_zero
-      have hh := bivariateTotalDegree_coeff_le (bivariatePolynomialEquiv K f) 0 d hc
-      simpa [bivariateTotalDegree] using hh
+      simpa [bivariateTotalDegree] using bivariateTotalDegree_coeff_le (bivariatePolynomialEquiv K f) 0 d hc
   have hfir : Irreducible (map φ f) := by
     apply (MulEquiv.irreducible_iff (f := bivariatePolynomialEquiv L)).mp
-    simp only [f, map_sub, map_pow, map_X, bivariatePolynomialEquiv_X_zero,
+    simp [f, map_sub, map_pow, map_X, bivariatePolynomialEquiv_X_zero,
       bivariatePolynomialEquiv_X_one]
-    rw [← Polynomial.C_pow]
-    exact Polynomial.irreducible_X_sub_C (Polynomial.X ^ d : Polynomial L)
-  let i : Fin 2 → Fin n := Fin.castLE hn
-  have hi : Function.Injective i := Fin.castLE_injective hn
+    simpa using Polynomial.irreducible_X_sub_C (Polynomial.X ^ d : Polynomial L)
+  let i := Fin.castLE hn
+  have hi := Fin.castLE_injective hn
   let r : Fin n → Fin 2 := fun j => if j.val = 0 then 0 else 1
   have hr : Function.LeftInverse r i := by
     intro j

@@ -11,7 +11,6 @@ import CCDN.ForMathlib.Matrix
 
 /-!
 Independent rows can be selected from the finite evaluation matrix.
-A nonzero annihilator gives the strict rank deficiency required by Bombieri--Vaaler.
 
 The determinant argument selects independent evaluation rows. This module justifies why a
 coefficient vector annihilating those rows vanishes on every point whose row they span.
@@ -31,8 +30,8 @@ private theorem dotProduct_eq_zero_of_mem_span {s N : ℕ}
     obtain ⟨i, rfl⟩ := hr
     exact congrFun hAv i
   | zero => simp
-  | add x y hx hy ihx ihy => simp [add_dotProduct, ihx, ihy]
-  | smul a x hx ih => simp [smul_dotProduct, ih]
+  | add x y hx hy ihx ihy => simp_all
+  | smul a x hx ih => simp_all
 
 private theorem integer_dotProduct_eq_zero_of_mem_span {s N : ℕ}
     (A : Matrix (Fin s) (Fin N) ℤ) (v : Fin N → ℤ) (hAv : A *ᵥ v = 0)
@@ -41,9 +40,8 @@ private theorem integer_dotProduct_eq_zero_of_mem_span {s N : ℕ}
     r ⬝ᵥ v = 0 := by
   have hAvQ : A.map ((↑) : ℤ → ℚ) *ᵥ (fun j => (v j : ℚ)) = 0 := by
     ext i
-    have hi := congrFun hAv i
     change ∑ j, (A i j : ℚ) * (v j : ℚ) = 0
-    exact_mod_cast hi
+    exact_mod_cast congrFun hAv i
   have h := dotProduct_eq_zero_of_mem_span _ _ hAvQ hr
   simp only [dotProduct] at h ⊢
   exact_mod_cast h
@@ -76,42 +74,5 @@ theorem exists_independent_spanning_rows {F ι : Type*} [Field F] {N : ℕ}
         Submodule.span F (Set.range A.row) ∧ s ≤ N := by
   obtain ⟨s, a, ha, hli, hs⟩ := Matrix.exists_fin_linearIndependent_row_span_eq A
   exact ⟨s, a, ha, hli, hs, by simpa using hli.fintype_card_le_finrank⟩
-
-/-- A nonzero relation on all columns forces every independent row family
-to contain strictly fewer rows than columns. -/
-private theorem independent_rows_lt_of_kernel {s N : ℕ} (A : Matrix (Fin s) (Fin N) ℚ)
-    (hA : LinearIndependent ℚ A.row) (v : Fin N → ℚ) (hv : v ≠ 0)
-    (hker : A *ᵥ v = 0) : s < N := by
-  have hle : s ≤ N := by simpa using hA.fintype_card_le_finrank
-  by_contra h
-  have he : s = N := by omega
-  by_cases hs : s = 0
-  · have hN : N = 0 := by omega
-    apply hv
-    funext j
-    have hj := j.isLt
-    omega
-  let : Nonempty (Fin s) := ⟨⟨0, by omega⟩⟩
-  have hspan : Submodule.span ℚ (Set.range A.row) = ⊤ :=
-    hA.span_eq_top_of_card_eq_finrank (by simpa using he)
-  apply hv
-  funext j
-  have hz := dotProduct_eq_zero_of_mem_span A v hker
-    (r := Pi.single j 1) (by rw [hspan]; trivial)
-  simpa using hz
-
-/-- If a rational matrix with `N` columns has a nonzero kernel vector, then some injectively
-indexed family of `s < N` linearly independent rows spans its row space. -/
-theorem exists_independent_spanning_rows_lt {t N : ℕ}
-    (A : Matrix (Fin t) (Fin N) ℚ) (v : Fin N → ℚ) (hv : v ≠ 0)
-    (hker : A *ᵥ v = 0) :
-    ∃ (s : ℕ) (a : Fin s → Fin t), Function.Injective a ∧
-      LinearIndependent ℚ (A.submatrix a id).row ∧
-      Submodule.span ℚ (Set.range (A.submatrix a id).row) =
-        Submodule.span ℚ (Set.range A.row) ∧ s < N := by
-  obtain ⟨s, a, ha, hi, hs, _⟩ := exists_independent_spanning_rows A
-  refine ⟨s, a, ha, hi, hs, independent_rows_lt_of_kernel _ hi v hv ?_⟩
-  ext i
-  exact congrFun hker (a i)
 
 end CCDN

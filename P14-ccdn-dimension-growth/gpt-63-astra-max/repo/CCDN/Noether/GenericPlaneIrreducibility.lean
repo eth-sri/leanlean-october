@@ -8,7 +8,7 @@ module
 public import CCDN.Noether.ClosedFormBaseChange
 public import CCDN.Noether.GenericPlaneStretch
 import CCDN.Algebra.PolynomialPrimeLocalization
-import CCDN.Noether.ShearNormalization
+import CCDN.Noether.BivariateTotalDegree
 
 /-! Ordinary irreducibility of f(x,y*z_1,...,y*z_n) over the rational function
 field in the slopes z_i. The original equation is irreducible and monic in x;
@@ -41,10 +41,8 @@ private lemma genericPlaneCoefficientEquiv_stretch {K σ : Type*} [Field K]
   have he : (genericPlaneCoefficientEquiv K σ).toRingHom.comp
       (genericStretchCoefficients K σ).toRingHom = (genericPlaneCoefficients K σ).toRingHom := by
     apply MvPolynomial.ringHom_ext
-    · intro a
-      simp [genericPlaneCoefficientEquiv, genericStretchCoefficients, genericPlaneCoefficients]
-    · intro i
-      simp [genericPlaneCoefficientEquiv, genericStretchCoefficients, genericPlaneCoefficients]
+    · simp [genericPlaneCoefficientEquiv, genericStretchCoefficients, genericPlaneCoefficients]
+    · simp [genericPlaneCoefficientEquiv, genericStretchCoefficients, genericPlaneCoefficients]
   simp only [genericPlaneStretch, genericPlanePolynomial, Polynomial.map_map, he]
 
 /-- If `f` is monic in its distinguished variable, then so is the generic plane equation of `f`. -/
@@ -80,7 +78,7 @@ theorem genericPlanePolynomial_irreducible_fraction_slopes
     Irreducible (bivariateMap (algebraMap (MvPolynomial σ K) F) (genericPlanePolynomial f)) := by
   let R := MvPolynomial σ K
   let g := (bivariatePolynomialEquiv R).symm (genericPlanePolynomial f)
-  have hg : Irreducible g :=
+  have hg :=
     (MulEquiv.irreducible_iff (f := (bivariatePolynomialEquiv R).symm)).mpr
       (genericPlanePolynomial_irreducible f hf hd hm)
   have hgdeg : 0 < g.totalDegree := by
@@ -91,7 +89,7 @@ theorem genericPlanePolynomial_irreducible_fraction_slopes
     le_rfl g hg.prime hgdeg
   have he := (MulEquiv.irreducible_iff (f := bivariatePolynomialEquiv F)).mpr hp.irreducible
   rw [← bivariatePolynomialEquiv_map] at he
-  simpa only [g, AlgEquiv.apply_symm_apply] using he
+  simpa [g] using he
 
 end
 end CCDN

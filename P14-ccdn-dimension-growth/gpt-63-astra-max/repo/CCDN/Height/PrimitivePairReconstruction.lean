@@ -26,11 +26,8 @@ lemma adjoin_top_polynomial_fraction {K F σ : Type*} [Field K] [Field F] [Algeb
   by_cases hx : x = 0
   · exact ⟨0, 1, by simp, by simp [hx]⟩
   obtain ⟨r, s, he⟩ := (IntermediateField.mem_adjoin_range_iff K a x).mp
-    (by rw [ha]; trivial)
-  refine ⟨r, s, ?_, he⟩
-  intro hs
-  apply hx
-  rw [he, hs, div_zero]
+    (by simp_all)
+  grind
 
 end
 end CCDN

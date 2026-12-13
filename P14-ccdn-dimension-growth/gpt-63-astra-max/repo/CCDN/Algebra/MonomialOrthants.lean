@@ -26,7 +26,6 @@ def clampExponent {σ : Type*} (B : ℕ) (a : σ → ℕ) : σ → ℕ :=
 theorem lowerSet_clamp_stabilizes {σ : Type*} [Fintype σ]
     (S : Set (σ → ℕ)) (hS : IsLowerSet S) :
     ∃ B : ℕ, 0 < B ∧ ∀ a, a ∈ S ↔ clampExponent B a ∈ S := by
-  classical
   let T : Set (σ → ℕ) := {a | Minimal (fun a => a ∉ S) a}
   have hT : T.Finite :=
     WellQuasiOrderedLE.finite_of_isAntichain (setOfPred_minimal_antichain _)
@@ -35,9 +34,8 @@ theorem lowerSet_clamp_stabilizes {σ : Type*} [Fintype σ]
     have h₁ := Finset.le_sup (f := a) (Finset.mem_univ i)
     have h₂ := Finset.le_sup (f := fun a : σ → ℕ => Finset.univ.sup a)
       (hT.mem_toFinset.mpr ha)
-    dsimp [B]
     omega
-  refine ⟨B, by dsimp [B]; omega, ?_⟩
+  refine ⟨B, by positivity, ?_⟩
   intro a
   constructor
   · exact fun ha => hS (fun i => min_le_left _ _) ha
@@ -72,19 +70,14 @@ lemma clamp_orthantExpand {σ : Type*} {B : ℕ}
     (b : σ → Fin (B + 1)) (c : orthantFree b → ℕ) :
     clampExponent B (orthantExpand b c) = fun i => (b i).val := by
   funext i
-  simp only [clampExponent, orthantExpand]
-  split_ifs with h
-  · rw [h]
-    omega
-  · have hi := (b i).isLt
-    omega
+  simp [clampExponent, orthantExpand]
+  grind
 
 /-- The total degree of a point of the orthant with pattern `b` is the base degree of `b`
 plus the total of the added free coordinates. -/
 lemma orthantExpand_sum {σ : Type*} [Fintype σ] {B : ℕ}
     (b : σ → Fin (B + 1)) (c : orthantFree b → ℕ) :
     (∑ i, orthantExpand b c i) = orthantBaseDegree b + ∑ j, c j := by
-  classical
   simp only [orthantExpand, Finset.sum_add_distrib, orthantBaseDegree]
   congr 1
   have hh := Finset.sum_subtype (p := fun i => (b i).val = B) (F := inferInstance)
@@ -94,9 +87,7 @@ lemma orthantExpand_sum {σ : Type*} [Fintype σ] {B : ℕ}
     _ = ∑ i ∈ Finset.univ.filter (fun i => (b i).val = B),
         if h : (b i).val = B then c ⟨i, h⟩ else 0 := by
       rw [Finset.sum_filter]
-      apply Finset.sum_congr rfl
-      intro i _
-      by_cases hi : (b i).val = B <;> simp [hi]
+      grind
     _ = _ := hh
     _ = ∑ j, c j := Finset.sum_congr rfl (fun j _ => by simp [j.property])
 
@@ -114,13 +105,8 @@ def orthantExpandEquiv {σ : Type*} {B : ℕ} (b : σ → Fin (B + 1)) :
     funext i
     have hi := congrFun a.property i
     change min (a.val i) B = (b i).val at hi
-    simp only [orthantExpand]
-    split_ifs with h
-    · rw [h]
-      omega
-    · have hb := (b i).isLt
-      simp only [add_zero]
-      omega
+    simp [orthantExpand]
+    grind
 
 /-- Truncation gives the unique cell containing any exponent vector. -/
 def exponentPattern {σ : Type*} (B : ℕ) (a : σ → ℕ) : σ → Fin (B + 1) :=

@@ -50,10 +50,7 @@ theorem primitiveProjectiveReduction_hypersurface_chart {n p : ℕ} [Fact p.Prim
     IsCoprime (p : ℤ) (z (hypersurfaceResiduePivot r)) ∧
       ∀ j : Fin (n + 2), (p : ℤ) ∣ z (Equiv.swap 0 (hypersurfaceResiduePivot r) j.succ) -
         hypersurfaceResidueChartLift r j * z (hypersurfaceResiduePivot r) := by
-  have he' : Projectivization.mk (ZMod p) (fun i => (z i : ZMod p))
-      (primitive_mod_ne_zero z hz) = Projectivization.mk (ZMod p) r.rep r.rep_nonzero :=
-    he.trans r.mk_rep.symm
-  obtain ⟨u, hu⟩ := (Projectivization.mk_eq_mk_iff _ _ _ _ _).mp he'
+  obtain ⟨u, hu⟩ := (Projectivization.mk_eq_mk_iff _ _ _ _ _).mp (he.trans r.mk_rep.symm)
   have hcoord (j : Fin (n + 3)) : (z j : ZMod p) = (u : ZMod p) * r.rep j :=
     (congrFun hu j).symm
   constructor
@@ -74,7 +71,7 @@ lemma eval₂_hypersurfaceAffineChart {R : Type*} [CommRing R] {n : ℕ} (φ : �
     eval₂ φ a (affineChart (n + 2) f) = eval₂ φ (Fin.cons 1 a) f := by
   induction f using MvPolynomial.induction_on with
   | C c => simp only [affineChart, eval₂Hom_C, eval₂_C]
-  | add f g hf hg => simp only [map_add, eval₂_add, hf, hg]
+  | add f g hf hg => simp [map_add, eval₂_add, hf, hg]
   | mul_X f j hf =>
     rw [map_mul, eval₂_mul, eval₂_mul, hf]
     congr 1

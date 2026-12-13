@@ -13,7 +13,7 @@ import CCDN.Determinant.ClosedFormIntegerMinor
 import CCDN.Determinant.UniversalPlaneMinor
 import CCDN.ForMathlib.MvPolynomial
 import CCDN.Noether.ClosedFormParameterDegree
-import CCDN.Noether.ShearNormalization
+import CCDN.Noether.BivariateTotalDegree
 
 /-!
 A nonzero universal minor of cubic parameter degree, over the original coefficient field; the
@@ -34,8 +34,7 @@ private lemma universalPlaneMap_map {K L σ : Type*} [CommRing K] [CommRing L]
   have he : (universalPlaneMap L σ).toRingHom.comp (MvPolynomial.map φ) =
       (MvPolynomial.map (MvPolynomial.map φ)).comp (universalPlaneMap K σ).toRingHom := by
     apply MvPolynomial.ringHom_ext
-    · intro r
-      simp [universalPlaneMap]
+    · simp
     · intro i
       simp [universalPlaneMap]
   exact RingHom.congr_fun he f
@@ -63,8 +62,7 @@ theorem exists_universalPlane_minor_degree
       (((closedFormCoefficientMatrix f.totalDegree
         (universalPlanePolynomial f)).submatrix rows cols).det).totalDegree ≤
           (2 * f.totalDegree ^ 2 - 1) * f.totalDegree := by
-  let L := AlgebraicClosure K
-  let φ : K →+* L := algebraMap K L
+  let φ := algebraMap K (AlgebraicClosure K)
   have ht : (MvPolynomial.map φ f).totalDegree = f.totalDegree :=
       totalDegree_map_of_injective φ.injective _
   have hex := exists_universalPlane_minor
@@ -96,8 +94,7 @@ private lemma universalPlanePolynomial_specialize_axis {K σ : Type*} [CommRing 
         (eval₂Hom (C.comp (RingHom.id K))
           (fun i => C (a i) + C (b i) * X 0 + C (c i) * X 1))) = affineLinePolynomial a b := by
     apply MvPolynomial.ringHom_ext
-    · intro r
-      simp [affineLinePolynomial, bivariatePolynomialEquiv_C]
+    · simp [affineLinePolynomial, bivariatePolynomialEquiv_C]
     · intro i
       simp [affineLinePolynomial, bivariatePolynomialEquiv_C,
         bivariatePolynomialEquiv_X_zero, bivariatePolynomialEquiv_X_one]
@@ -126,7 +123,7 @@ private lemma universalPlaneLeading_map {K L σ : Type*} [Field K] [Field L]
       MvPolynomial.map φ (universalPlaneLeading f) := by
   have ht : (MvPolynomial.map φ f).totalDegree = f.totalDegree :=
       totalDegree_map_of_injective φ.injective _
-  simp only [universalPlaneLeading, ht, universalPlanePolynomial_map, bivariateMap_coeff]
+  simp [universalPlaneLeading, ht, universalPlanePolynomial_map, bivariateMap_coeff]
 
 /-- Over an algebraically closed field, irreducibility and the characteristic bound
 suffice for the leading polynomial to be nonzero. -/
@@ -148,13 +145,13 @@ theorem universalPlaneLeading_ne_zero
     (hf : Irreducible (MvPolynomial.map (algebraMap K (AlgebraicClosure K)) f))
     (hpos : 0 < f.totalDegree) (hchar : CharZeroOrGT K f.totalDegree) :
     universalPlaneLeading f ≠ 0 := by
-  let φ : K →+* AlgebraicClosure K := algebraMap K (AlgebraicClosure K)
+  let φ := algebraMap K (AlgebraicClosure K)
   have ht : (MvPolynomial.map φ f).totalDegree = f.totalDegree :=
       totalDegree_map_of_injective φ.injective _
   have hn := universalPlaneLeading_ne_zero_of_irreducible (MvPolynomial.map φ f) hf (ht ▸ hpos)
     (ht ▸ hchar.map φ)
   rw [universalPlaneLeading_map] at hn
-  exact fun hz ↦ hn (by rw [hz, map_zero])
+  grind
 
 end
 end CCDN

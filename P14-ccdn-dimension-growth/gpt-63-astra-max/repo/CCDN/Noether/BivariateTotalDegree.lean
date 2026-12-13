@@ -64,7 +64,7 @@ lemma bivariateTotalDegree_coeff_le {R : Type*} [CommRing R]
   have hc := bivariatePolynomialEquiv_coeff ((bivariatePolynomialEquiv R).symm f) i j
   rw [AlgEquiv.apply_symm_apply] at hc
   have hm := MvPolynomial.mem_support_iff.mpr (hc ▸ h)
-  simpa only [bivariate_exponent_sum, bivariateTotalDegree] using MvPolynomial.le_totalDegree hm
+  simpa [bivariate_exponent_sum, bivariateTotalDegree] using MvPolynomial.le_totalDegree hm
 
 /-- The total degree of `f` is at most `d` if and only if `i + j ≤ d` whenever the coefficient of
 `f` with outer exponent `i` and inner exponent `j` is nonzero. -/
@@ -81,10 +81,9 @@ lemma bivariateTotalDegree_le_iff {R : Type*} [CommRing R]
     rw [bivariate_exponent_sum]
     apply h
     have hc := bivariatePolynomialEquiv_coeff ((bivariatePolynomialEquiv R).symm f) (m 0) (m 1)
-    rw [AlgEquiv.apply_symm_apply] at hc
-    exact hc.symm ▸ MvPolynomial.mem_support_iff.mp hm
+    simp_all
 
-private lemma bivariateTotalDegree_mul {R : Type*} [CommRing R] [IsDomain R]
+lemma bivariateTotalDegree_mul {R : Type*} [CommRing R] [IsDomain R]
     (f g : R[X][X]) (hf : f ≠ 0) (hg : g ≠ 0) :
     bivariateTotalDegree (f * g) = bivariateTotalDegree f + bivariateTotalDegree g := by
   unfold bivariateTotalDegree
@@ -97,8 +96,7 @@ private lemma bivariateTotalDegree_mul {R : Type*} [CommRing R] [IsDomain R]
 lemma bivariateTotalDegree_mul_le {R : Type*} [CommRing R] (f g : R[X][X]) :
     bivariateTotalDegree (f * g) ≤ bivariateTotalDegree f + bivariateTotalDegree g := by
   unfold bivariateTotalDegree
-  rw [map_mul]
-  exact MvPolynomial.totalDegree_mul _ _
+  simpa using MvPolynomial.totalDegree_mul _ _
 
 /-- Differentiation in the outer variable lowers the total degree by at least one. -/
 lemma bivariateTotalDegree_outerDerivative_le {R : Type*} [CommRing R]
@@ -145,25 +143,10 @@ lemma bivariate_natDegree_le_totalDegree {R : Type*} [CommRing R]
     (f : R[X][X]) : f.natDegree ≤ bivariateTotalDegree f := by
   by_cases hf : f = 0
   · simp [hf]
-  have hc : f.coeff f.natDegree ≠ 0 := Polynomial.leadingCoeff_ne_zero.mpr hf
-  have hn : ((f.coeff f.natDegree).coeff (f.coeff f.natDegree).natDegree) ≠ 0 :=
-    Polynomial.leadingCoeff_ne_zero.mpr hc
+  have hn :=
+    Polynomial.leadingCoeff_ne_zero.mpr (Polynomial.leadingCoeff_ne_zero.mpr hf)
   have hh := bivariateTotalDegree_coeff_le f f.natDegree _ hn
   omega
-
-/-- Both components of the gradient fit the grid for a positive total-degree
-bound, in every characteristic. -/
-lemma bivariate_gradient_in_grid {R : Type*} [CommRing R]
-    (d : ℕ) (hd : 0 < d) (f : R[X][X]) (hf : bivariateTotalDegree f ≤ d) :
-    InBivariateGrid d f.derivative ∧
-      InBivariateGrid d ((bivariateCoefficientDerivative R) f) := by
-  constructor
-  · apply inBivariateGrid_of_totalDegree_lt
-    have h := bivariateTotalDegree_outerDerivative_le f
-    omega
-  · apply inBivariateGrid_of_totalDegree_lt
-    have h := bivariateTotalDegree_innerDerivative_le f
-    omega
 
 /-- The logarithmic form associated with a nonconstant factor has strictly
 smaller total degree than the product, so both numerators fit the matrix. -/
@@ -183,39 +166,13 @@ lemma bivariate_factor_form_in_grid {R : Type*} [CommRing R] [IsDomain R]
     have h₂ := bivariateTotalDegree_innerDerivative_le g
     omega
 
-/-- If `g` is nonconstant and `g ^ (k + 2) * h` has total degree at most `d`, then the products
-of `g ^ k * h` with both partial derivatives of `g` (the numerators of the higher-pole form) fit
-strictly inside the grid. -/
-lemma bivariate_power_factor_form_in_grid {R : Type*} [CommRing R] [IsDomain R]
-    (d k : ℕ) (g h : R[X][X]) (hg : g ≠ 0) (hh : h ≠ 0)
-    (hgdeg : 0 < bivariateTotalDegree g)
-    (hdeg : bivariateTotalDegree (g ^ (k + 2) * h) ≤ d) :
-    InBivariateGrid d (g ^ k * h * g.derivative) ∧
-      InBivariateGrid d (g ^ k * h * (bivariateCoefficientDerivative R) g) := by
-  have he : g ^ (k + 2) * h = g * (g * (g ^ k * h)) := by
-    rw [pow_add, pow_two]
-    ring
-  rw [he, bivariateTotalDegree_mul g _ hg (mul_ne_zero hg (mul_ne_zero (pow_ne_zero _ hg) hh)),
-    bivariateTotalDegree_mul g _ hg (mul_ne_zero (pow_ne_zero _ hg) hh)] at hdeg
-  apply bivariate_factor_form_in_grid d g (g ^ k * h) hg (mul_ne_zero (pow_ne_zero _ hg) hh) hgdeg
-  rw [bivariateTotalDegree_mul g _ hg (mul_ne_zero (pow_ne_zero _ hg) hh)]
-  omega
-
 /-- The inner degree of each outer coefficient is at most the total degree. -/
 lemma bivariate_coefficient_natDegree_le_totalDegree {R : Type*} [CommRing R]
     (f : R[X][X]) (i : ℕ) : (f.coeff i).natDegree ≤ bivariateTotalDegree f := by
   by_cases hc : f.coeff i = 0
   · simp [hc]
-  have hn : (f.coeff i).coeff (f.coeff i).natDegree ≠ 0 :=
-    Polynomial.leadingCoeff_ne_zero.mpr hc
-  have hh := bivariateTotalDegree_coeff_le f i _ hn
+  have hh := bivariateTotalDegree_coeff_le f i _ (Polynomial.leadingCoeff_ne_zero.mpr hc)
   omega
-
-/-- Applying a coefficient ring homomorphism to both levels preserves monicity in the outer
-variable. -/
-lemma bivariateMap_monic {R S : Type*} [CommRing R] [CommRing S]
-    (φ : R →+* S) {f : R[X][X]} (hf : f.Monic) : (bivariateMap φ f).Monic :=
-  hf.map (Polynomial.mapRingHom φ)
 
 /-- Applying a coefficient ring homomorphism to a polynomial monic in the outer variable preserves
 its outer degree, provided the target ring is nontrivial. -/
@@ -231,9 +188,32 @@ lemma bivariateTotalDegree_map_le {R S : Type*} [CommRing R] [CommRing S]
   rw [bivariateTotalDegree_le_iff]
   intro i j hij
   apply bivariateTotalDegree_coeff_le
-  intro hz
-  apply hij
-  rw [bivariateMap_coeff, hz, map_zero]
+  aesop
+/-- Variable zero corresponds to the outer variable of the nested polynomial ring. -/
+lemma bivariatePolynomialEquiv_X_zero {R : Type*} [CommRing R] :
+    bivariatePolynomialEquiv R (MvPolynomial.X 0) = (X : R[X][X]) := by
+  simp [bivariatePolynomialEquiv, MvPolynomial.finSuccEquiv_X_zero]
+
+/-- Variable one corresponds to the inner variable of the nested polynomial ring. -/
+lemma bivariatePolynomialEquiv_X_one {R : Type*} [CommRing R] :
+    bivariatePolynomialEquiv R (MvPolynomial.X 1) = (C X : R[X][X]) := by
+  change Polynomial.map (MvPolynomial.uniqueAlgEquiv R (Fin 1)).toRingHom
+    (MvPolynomial.finSuccEquiv R 1 (MvPolynomial.X (Fin.succ (0 : Fin 1)))) = _
+  rw [MvPolynomial.finSuccEquiv_X_succ, Polynomial.map_C]
+  simp
+
+/-- Constants correspond to constants of the nested polynomial ring. -/
+lemma bivariatePolynomialEquiv_C {R : Type*} [CommRing R] (a : R) :
+    bivariatePolynomialEquiv R (MvPolynomial.C a) = C (C a) := (bivariatePolynomialEquiv R).commutes a
+
+/-- The identification of two-variable polynomials with nested polynomials commutes with applying a
+coefficient ring homomorphism. -/
+lemma bivariatePolynomialEquiv_map {R S : Type*} [CommRing R] [CommRing S]
+    (φ : R →+* S) (f : MvPolynomial (Fin 2) R) :
+    bivariateMap φ (bivariatePolynomialEquiv R f) =
+      bivariatePolynomialEquiv S (MvPolynomial.map φ f) := by
+  ext i j
+  simp [bivariateMap_coeff, bivariatePolynomialEquiv_coeff, MvPolynomial.coeff_map]
 
 end
 end CCDN

@@ -46,7 +46,7 @@ theorem rescale_integral_ideal_square (I : (Ideal R)⁰) {α : R} (hα : α ≠ 
     apply hF0
     simp [← hJ₀, h]
   let J : (Ideal R)⁰ := ⟨J₀, mem_nonZeroDivisors_of_ne_zero hJ0⟩
-  have hJ : (J : FractionalIdeal R⁰ K) = F := hJ₀
+  have hJ := hJ₀
   have hsq : (J : FractionalIdeal R⁰ K) ^ 2 =
       spanSingleton R⁰ (algebraMap R K α * κ ^ 2) := by
     rw [hJ]
@@ -62,13 +62,7 @@ theorem rescale_integral_ideal_square (I : (Ideal R)⁰) {α : R} (hα : α ≠ 
   obtain ⟨β, hβ⟩ := (mem_one_iff R⁰).mp hβmem
   have hβ0 : β ≠ 0 := by
     intro hb
-    have hαK : algebraMap R K α ≠ 0 := by
-      intro hz
-      apply hα
-      apply IsFractionRing.injective R K
-      simpa using hz
-    have hn := mul_ne_zero hαK (pow_ne_zero 2 hκ)
-    exact hn (by rw [← hβ, hb, map_zero])
+    simp_all
   refine ⟨J, β, ?_, hβ0, hβ, ?_, hJ⟩
   · apply Eq.symm
     apply (ClassGroup.mk0_eq_mk0_iff_exists_fraction_ring K).mpr

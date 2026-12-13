@@ -42,7 +42,7 @@ theorem closedForm_minor_log_height
   have hr0 : (0 : ℝ) ≤ r := Nat.cast_nonneg _
   have hr' : (r : ℝ) ≤ 2 * (d : ℝ) ^ 2 := by exact_mod_cast hr
   have hH0 : 0 < H := by linarith
-  have hlog : 0 ≤ Real.log H := Real.log_nonneg hH
+  have hlog := Real.log_nonneg hH
   have hE0 : 0 < 2 * (d : ℝ) * H := by positivity
   have hb := closedForm_integer_minor_bound d r f H hH0.le hf houter hinner a c
   have hD0 : (0 : ℝ) < |((((closedFormCoefficientMatrix d f).submatrix a c).det : ℤ) : ℝ)| :=
@@ -55,14 +55,9 @@ theorem closedForm_minor_log_height
   have hl2 := Real.log_le_self (by norm_num : (0 : ℝ) ≤ 2)
   have hld := Real.log_le_self hd0.le
   have hterm : (r : ℝ) * (Real.log 2 + Real.log d + Real.log H) ≤
-      2 * (d : ℝ) ^ 2 * (2 + d + Real.log H) := by
-    calc
-      _ ≤ (r : ℝ) * (2 + d + Real.log H) := mul_le_mul_of_nonneg_left (by linarith) hr0
-      _ ≤ _ := mul_le_mul_of_nonneg_right hr' (by positivity)
+      2 * (d : ℝ) ^ 2 * (2 + d + Real.log H) := by bound
   have hrsq : (r : ℝ) ^ 2 ≤ (2 * (d : ℝ) ^ 2) ^ 2 := by nlinarith
   have hd2 : (d : ℝ) ^ 2 ≤ (d : ℝ) ^ 4 := by nlinarith [sq_nonneg ((d : ℝ) ^ 2 - 1)]
-  have hd3 : (d : ℝ) ^ 3 ≤ (d : ℝ) ^ 4 := by
-    nlinarith [mul_nonneg (show 0 ≤ (d : ℝ) ^ 3 by positivity) (sub_nonneg.mpr hd1)]
   have he : (27 * (d : ℝ) ^ 4) * (1 + Real.log H / (d : ℝ) ^ 2) =
       27 * (d : ℝ) ^ 4 + 27 * (d : ℝ) ^ 2 * Real.log H := by
     field_simp

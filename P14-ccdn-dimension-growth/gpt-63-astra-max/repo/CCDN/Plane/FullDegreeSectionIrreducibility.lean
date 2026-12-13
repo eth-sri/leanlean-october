@@ -34,11 +34,11 @@ theorem irreducible_of_full_degree_map {K σ τ : Type*} [Field K]
     (hdeg : (ψ f).totalDegree = f.totalDegree) : Irreducible f := by
   refine ⟨fun hu => hir.not_isUnit (hu.map ψ), ?_⟩
   intro a b he
-  have he' : ψ f = ψ a * ψ b := by rw [he, map_mul]
-  have ha : ψ a ≠ 0 := left_ne_zero_of_mul (he' ▸ hir.ne_zero)
-  have hb : ψ b ≠ 0 := right_ne_zero_of_mul (he' ▸ hir.ne_zero)
-  have ha0 : a ≠ 0 := by intro hz; exact ha (by rw [hz, map_zero])
-  have hb0 : b ≠ 0 := by intro hz; exact hb (by rw [hz, map_zero])
+  have he' : ψ f = ψ a * ψ b := by simp_all
+  have ha := left_ne_zero_of_mul (he' ▸ hir.ne_zero)
+  have hb := right_ne_zero_of_mul (he' ▸ hir.ne_zero)
+  have ha0 : a ≠ 0 := by grind
+  have hb0 : b ≠ 0 := by grind
   have ht := totalDegree_mul_of_isDomain ha0 hb0
   have ht' := totalDegree_mul_of_isDomain ha hb
   rw [← he] at ht

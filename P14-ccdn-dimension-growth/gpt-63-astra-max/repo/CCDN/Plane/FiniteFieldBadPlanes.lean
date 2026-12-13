@@ -33,9 +33,7 @@ def BadPlaneParameters {K σ : Type*} [Field K] (f : MvPolynomial σ K) :=
 homomorphism `ψ.comp φ` is the same as mapping along `φ` and then along `ψ`. -/
 lemma bivariateMap_comp_apply {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
     (φ : R →+* S) (ψ : S →+* T) (f : Polynomial (Polynomial R)) :
-    bivariateMap (ψ.comp φ) f = bivariateMap ψ (bivariateMap φ f) := by
-  ext i j
-  simp only [bivariateMap_coeff, RingHom.comp_apply]
+    bivariateMap (ψ.comp φ) f = bivariateMap ψ (bivariateMap φ f) := by aesop
 
 private lemma badPlaneParameters_witness_zero {K σ : Type*} [Field K] {p : ℕ} [CharP K p]
     (f : MvPolynomial σ K) (hpos : 0 < f.totalDegree) (hchar : f.totalDegree < p)
@@ -47,14 +45,13 @@ private lemma badPlaneParameters_witness_zero {K σ : Type*} [Field K] {p : ℕ}
     (eval v.val) h
   rcases v.property with hdeg | hir
   · exact hdeg hbase.2.1
-  · let L := AlgebraicClosure K
-    let φ : K →+* L := algebraMap K L
+  · let φ := algebraMap K (AlgebraicClosure K)
     have hw : (φ.comp (eval v.val)) (universalPlaneBadWitness f rows cols) ≠ 0 :=
       (map_ne_zero_iff φ φ.injective).mpr h
     have hh := universalPlaneBadWitness_good_specialization f hpos
       ((CharZeroOrGT.of_charP hchar).map φ) rows cols _ hw
     apply hir
-    simpa only [bivariateMap_comp_apply, universalPlaneSection, φ] using hh.2.2
+    simpa [bivariateMap_comp_apply, universalPlaneSection, φ] using hh.2.2
 
 /-- The proportion of geometrically bad plane parameters is at most 2*d^3/q. -/
 private theorem finite_field_bad_plane_parameters_mul_card
@@ -64,7 +61,6 @@ private theorem finite_field_bad_plane_parameters_mul_card
     (hpos : 0 < f.totalDegree) (hchar : 2 * f.totalDegree ^ 2 < p) :
     Nat.card (BadPlaneParameters f) * Fintype.card K ≤
       (2 * f.totalDegree ^ 3) * Fintype.card K ^ Fintype.card (PlaneParameters (Option σ)) := by
-  classical
   obtain ⟨rows, cols, hw, hdeg⟩ := exists_universalPlane_badWitness f hf hpos
     (.of_charP hchar)
   let W := universalPlaneBadWitness f rows cols
@@ -74,11 +70,9 @@ private theorem finite_field_bad_plane_parameters_mul_card
   have hψ : Function.Injective ψ := by
     intro x y h
     apply Subtype.ext
-    change (ψ x).val = (ψ y).val
-    exact congrArg Subtype.val h
-  have hcard := Nat.card_le_card_of_injective ψ hψ
+    grind
   have hb := finite_field_polynomial_zeros_mul_card W hw
-  exact ((Nat.mul_le_mul_right (Fintype.card K) hcard).trans hb).trans
+  exact ((Nat.mul_le_mul_right (Fintype.card K) (Nat.card_le_card_of_injective ψ hψ)).trans hb).trans
     (Nat.mul_le_mul_right _ hdeg)
 
 /-- In m ambient coordinates, at most 2*d^3*q^(3*m-1) parameter choices
@@ -91,15 +85,10 @@ theorem finite_field_bad_plane_parameters_card
     Nat.card (BadPlaneParameters f) ≤
       (2 * f.totalDegree ^ 3) * Fintype.card K ^ (3 * (Fintype.card σ + 1) - 1) := by
   have h := finite_field_bad_plane_parameters_mul_card f hf hpos hchar
-  have hN : 1 ≤ Fintype.card (PlaneParameters (Option σ)) := Fintype.card_pos
   have he : Fintype.card K ^ Fintype.card (PlaneParameters (Option σ)) =
-      Fintype.card K ^ (Fintype.card (PlaneParameters (Option σ)) - 1) * Fintype.card K := by
-    rw [← pow_succ, Nat.sub_add_cancel hN]
+      Fintype.card K ^ (Fintype.card (PlaneParameters (Option σ)) - 1) * Fintype.card K := by simp
   rw [he, ← Nat.mul_assoc] at h
-  have hc : Nat.card (BadPlaneParameters f) ≤
-      (2 * f.totalDegree ^ 3) * Fintype.card K ^ (Fintype.card (PlaneParameters (Option σ)) - 1) :=
-    Nat.le_of_mul_le_mul_right h Fintype.card_pos
-  simpa [PlaneParameters, Nat.mul_comm] using hc
+  simpa [PlaneParameters, Nat.mul_comm] using Nat.le_of_mul_le_mul_right h Fintype.card_pos
 
 end
 end CCDN

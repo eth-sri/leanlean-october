@@ -34,8 +34,7 @@ private lemma card_boundedExponentVectors {σ : Type*} [Fintype σ] (N : ℕ) :
       (Fintype.card σ + N).choose (Fintype.card σ) := by
   rw [Nat.card_congr (boundedExponentVectorEquivSym σ N), Nat.card_eq_fintype_card,
     Sym.card_sym_eq_choose, Fintype.card_option]
-  rw [show Fintype.card σ + 1 + N - 1 = Fintype.card σ + N by omega]
-  exact Nat.choose_symm_add.symm
+  simpa using Nat.choose_symm_add.symm
 
 instance finite_boundedLowerExponents {σ : Type*} [Fintype σ]
     (S : Set (σ → ℕ)) (N : ℕ) : Finite {a : σ → ℕ // a ∈ S ∧ ∑ i, a i ≤ N} :=
@@ -61,7 +60,6 @@ private theorem lowerSet_orthant_count {σ : Type*} [Fintype σ]
       ∑ b : σ → Fin (B + 1), if (fun i => (b i).val) ∈ S then
         (Fintype.card (orthantFree b) + (N - orthantBaseDegree b)).choose
           (Fintype.card (orthantFree b)) else 0 := by
-  classical
   let A := {a : σ → ℕ // a ∈ S ∧ ∑ i, a i ≤ N}
   let f : A → (σ → Fin (B + 1)) := fun a => exponentPattern B a.val
   rw [← Nat.card_congr (Equiv.sigmaFiberEquiv f), Nat.card_sigma]
@@ -76,29 +74,23 @@ private theorem lowerSet_orthant_count {σ : Type*} [Fintype σ]
           · funext i
             exact congrArg Fin.val (congrFun a.property i)
           · exact a.val.property.2⟩
-        invFun := fun a => ⟨⟨a.val, by
-          constructor
-          · apply (hstable a.val).mpr
-            rw [a.property.1]
-            exact hb
-          · exact a.property.2⟩, by
+        invFun := fun a => ⟨⟨a.val, by grind⟩, by
             funext i
             apply Fin.ext
             exact congrFun a.property.1 i⟩
-        left_inv := fun a => by apply Subtype.ext; apply Subtype.ext; rfl
-        right_inv := fun a => by apply Subtype.ext; rfl }
+        left_inv := fun a => by simp
+        right_inv := fun a => by simp }
     rw [Nat.card_congr E,
       ← Nat.card_congr (boundedOrthantEquiv b ((orthantBaseDegree_le b).trans hN)),
       card_boundedExponentVectors]
   · rw [ite_eq_right hb]
     let : IsEmpty {a : A // f a = b} := ⟨fun a => by
       apply hb
-      have hh := (hstable a.val.val).mp a.val.property.1
       have he : clampExponent B a.val.val = (fun i => (b i).val) := by
         funext i
         exact congrArg Fin.val (congrFun a.property i)
-      rwa [he] at hh⟩
-    exact Nat.card_eq_zero.mpr (Or.inl inferInstance)
+      grind⟩
+    simp
 
 /-- The orthant polynomial is a finite positive sum of shifted binomial
 polynomials. Its coefficients are rational, while its large integer values
@@ -117,9 +109,8 @@ lemma lowerSetOrthantPolynomial_eval {σ : Type*} [Fintype σ]
     (N : ℕ) (hN : Fintype.card σ * B ≤ N) :
     (lowerSetOrthantPolynomial S B).eval (N : ℚ) =
       (Nat.card {a : σ → ℕ // a ∈ S ∧ ∑ i, a i ≤ N} : ℚ) := by
-  classical
   rw [lowerSet_orthant_count S B hstable N hN]
-  simp only [lowerSetOrthantPolynomial, Polynomial.eval_finsetSum, Nat.cast_sum]
+  simp [lowerSetOrthantPolynomial, Polynomial.eval_finsetSum, Nat.cast_sum]
   apply Finset.sum_congr rfl
   intro b _
   split_ifs with hb

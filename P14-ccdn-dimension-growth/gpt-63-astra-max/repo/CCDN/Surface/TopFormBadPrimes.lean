@@ -5,11 +5,12 @@ Authors: Jason Davies
 -/
 module
 
-public import CCDN.AuxiliaryPolynomial.HypersurfaceBadPrimeFactor
+public import CCDN.Algebra.PolynomialPredicates
+import CCDN.ForMathlib.MvPolynomial
+public import CCDN.AuxiliaryPolynomial.HypersurfaceBadPrimeCoordinates
 public import CCDN.Height.PrimitiveIntegerPolynomial
 import CCDN.Algebra.PrimitiveNormalization
 import CCDN.AuxiliaryPolynomial.PlaneAuxiliaryCount
-import CCDN.AuxiliaryPolynomial.UnscaledHypersurfaceBadPrimes
 import CCDN.Surface.TopFormIrreducibility
 
 /-! Bad reduction of an affine equation is contained in bad reduction of
@@ -20,9 +21,17 @@ namespace CCDN
 noncomputable section
 open MvPolynomial
 
+/-- An absolutely irreducible integral polynomial has positive total degree. -/
+lemma absolute_integer_polynomial_totalDegree_pos {n : ℕ}
+    (f : MvPolynomial (Fin (n + 1)) ℤ)
+    (hf : AbsolutelyIrreducible f) :
+    0 < f.totalDegree := by
+  rw [← totalDegree_map_of_injective (Int.castRingHom (AlgebraicClosure ℚ)).injective_int f]
+  exact totalDegree_pos_of_ne_zero_of_not_isUnit hf.ne_zero hf.not_isUnit
+
 /-- If the top form has good geometric reduction, the original affine
  equation keeps its degree and has good geometric reduction as well. -/
-private theorem hypersurfaceBadReduction_imp_top_homogeneousComponent {σ : Type*}
+theorem hypersurfaceBadReduction_imp_top_homogeneousComponent {σ : Type*}
     (f : MvPolynomial σ ℤ) (p : ℕ) :
     HypersurfaceBadReduction f p →
       HypersurfaceBadReduction (homogeneousComponent f.totalDegree f) p := by
@@ -44,30 +53,6 @@ theorem absolute_irreducible_of_top_homogeneousComponent_irreducible {σ : Type*
     AbsolutelyIrreducible f :=
   (map_degree_and_irreducible_of_top_irreducible _ f hir).2
 
-/-- The affine bad-prime factor is no greater than that of the top
- form when the latter is absolutely irreducible. -/
-theorem hypersurfaceBadPrimeFactor_le_top_homogeneousComponent {n : ℕ}
-    (f : MvPolynomial (Fin (n + 1)) ℤ)
-    (hir : HasAbsIrreducibleTopForm f) :
-    hypersurfaceBadPrimeFactor f ≤
-      hypersurfaceBadPrimeFactor (homogeneousComponent f.totalDegree f) := by
-  have htop : homogeneousComponent f.totalDegree f ≠ 0 := by
-    intro hz
-    exact hir.ne_zero (by rw [hz, map_zero])
-  apply hypersurfaceBadPrimeFactor_mono_of_badReduction_imp
-  · exact ((homogeneousComponent_isHomogeneous _ _).totalDegree htop).symm
-  · exact fun _ => hir
-  · exact hypersurfaceBadReduction_imp_top_homogeneousComponent f
-
-/-- Primitivity reflects the irreducibility supplied by the absolute top form
- back to the integer polynomial ring. -/
-theorem PrimitiveIntegerPolynomial.irreducible_of_absolute_top {σ : Type*}
-    {f : MvPolynomial σ ℤ} (hprim : PrimitiveIntegerPolynomial f)
-    (hir : HasAbsIrreducibleTopForm f) : Irreducible f := by
-  apply hprim.irreducible_of_rational_map
-  exact rational_irreducible_of_charZero_map f
-    (absolute_irreducible_of_top_homogeneousComponent_irreducible f hir)
-
 /-- Removing nonzero integer content preserves absolute irreducibility of
  the top homogeneous form, along with the affine degree. -/
 theorem absolute_top_irreducible_of_integer_scalar_factor {σ : Type*}
@@ -88,8 +73,7 @@ theorem absolute_top_irreducible_of_integer_scalar_factor {σ : Type*}
       _ = _ := by rw [hdegree]
   dsimp only [HasAbsIrreducibleTopForm, AbsolutelyIrreducible] at hir
   rw [htop, map_mul, map_C] at hir
-  have hcK : (Int.castRingHom (AlgebraicClosure ℚ)) c ≠ 0 := by
-    simpa only [Int.coe_castRingHom, ne_eq, Int.cast_eq_zero] using hc
+  have hcK : (Int.castRingHom (AlgebraicClosure ℚ)) c ≠ 0 := by simp_all
   exact (irreducible_isUnit_mul ((isUnit_iff_ne_zero.mpr hcK).map C)).mp hir
 
 end

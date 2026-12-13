@@ -51,7 +51,7 @@ private theorem complex_multivariate_coefficient_bound_of_integer_grid {n : ℕ}
         (Polynomial.natDegree_map_le.trans ((natDegree_finSuccEquiv f).le.trans
           ((degreeOf_le_totalDegree f 0).trans hd))) hH
         (fun x hx => ?_) (m 0)
-      · simpa only [g, Polynomial.coeff_map] using hh
+      · simpa using hh
       · rw [← eval_eq_eval_mv_eval']
         have hcons : (Fin.cons (x : ℂ) (fun i => (a i : ℂ))) =
             (fun i => (((Fin.cons x a : Fin (n + 1) → ℕ) i) : ℂ)) := by
@@ -71,16 +71,13 @@ theorem exists_complex_multivariate_grid_height_witness {n : ℕ}
     (f : MvPolynomial (Fin n) ℂ) {d : ℕ} (hd : f.totalDegree ≤ d) :
     ∃ a : Fin n → ℕ, (∀ i, a i ≤ d) ∧ ∀ m,
       ‖f.coeff m‖ ≤ (3 : ℝ) ^ (n * d) * ‖eval (fun i => (a i : ℂ)) f‖ := by
-  classical
   let S := Fintype.piFinset (fun _ : Fin n => Finset.range (d + 1))
   have hS : S.Nonempty := ⟨fun _ => 0, by simp [S]⟩
   obtain ⟨a, ha, hmax⟩ := S.exists_max_image
     (fun a => ‖eval (fun i => (a i : ℂ)) f‖) hS
-  have hb : ∀ i, a i ≤ d := by
-    simpa only [S, Fintype.mem_piFinset, Finset.mem_range, Nat.lt_succ_iff] using ha
+  have hb : ∀ i, a i ≤ d := by grind
   refine ⟨a, hb, complex_multivariate_coefficient_bound_of_integer_grid f hd (norm_nonneg _) ?_⟩
-  intro b hb
-  exact hmax b (by simpa only [S, Fintype.mem_piFinset, Finset.mem_range, Nat.lt_succ_iff] using hb)
+  aesop
 
 /-- The sharp factor 3^(nd) is at most the factor (d+1)^(n(d+1)) of the real statements. -/
 private lemma three_pow_mul_le (n d : ℕ) :
@@ -103,7 +100,6 @@ private lemma coefficient_bound_of_integer_grid_of_ringHom {R : Type*} [CommRing
   have h := complex_multivariate_coefficient_bound_of_integer_grid (map φ f)
     ((totalDegree_map_le _ _).trans hd) hH
     (fun a ha => by simpa [map_eval, Function.comp_def] using heval a ha) m
-  rw [coeff_map] at h
   exact h.trans (mul_le_mul_of_nonneg_right (three_pow_mul_le n d) hH)
 
 /-- Iterated one-variable interpolation controls every coefficient from the
@@ -115,20 +111,7 @@ theorem multivariate_coefficient_bound_of_integer_grid {n : ℕ}
     (m : Fin n →₀ ℕ) :
     |f.coeff m| ≤ ((d : ℝ) + 1) ^ (n * (d + 1)) * H := by
   simpa [Complex.norm_real] using coefficient_bound_of_integer_grid_of_ringHom
-    Complex.ofRealHom f hd hH (fun a ha => by simpa [Complex.norm_real] using heval a ha) m
-
-/-- If an integer polynomial of total degree at most `d` has values of absolute value at most
-`H` on the grid `{0, …, d}ⁿ`, then every coefficient has absolute value at most
-`(d + 1) ^ (n * (d + 1)) * H`. -/
-theorem integer_multivariate_coefficient_bound_of_grid {n : ℕ}
-    (f : MvPolynomial (Fin n) ℤ) {d : ℕ} (hd : f.totalDegree ≤ d)
-    {H : ℝ} (hH : 0 ≤ H)
-    (heval : ∀ a : Fin n → ℕ, (∀ i, a i ≤ d) →
-      |(eval (fun i => (a i : ℤ)) f : ℝ)| ≤ H) (m : Fin n →₀ ℕ) :
-    |(f.coeff m : ℝ)| ≤ ((d : ℝ) + 1) ^ (n * (d + 1)) * H := by
-  simpa [Complex.norm_intCast] using coefficient_bound_of_integer_grid_of_ringHom
-    (Int.castRingHom ℂ) f hd hH
-    (fun a ha => by simpa [Complex.norm_intCast] using heval a ha) m
+    Complex.ofRealHom f hd hH (fun a ha => by simp_all) m
 
 /-- A nonzero integer polynomial of total degree at most `d` has a point `a` of the grid
 `{0, …, d}ⁿ` with `f(a) ≠ 0` such that every coefficient has absolute value at most
@@ -140,8 +123,7 @@ theorem exists_integer_multivariate_grid_height_witness {n : ℕ}
   obtain ⟨a, ha, hc⟩ := exists_complex_multivariate_grid_height_witness
     (map (Int.castRingHom ℂ) f) ((totalDegree_map_le _ _).trans hd)
   have he : eval (fun i => (a i : ℂ)) (map (Int.castRingHom ℂ) f) =
-      ((eval (fun i => (a i : ℤ)) f : ℤ) : ℂ) := by
-    simpa [Function.comp_def] using (map_eval (Int.castRingHom ℂ) (fun i => (a i : ℤ)) f).symm
+      ((eval (fun i => (a i : ℤ)) f : ℤ) : ℂ) := (map_eval (Int.castRingHom ℂ) (fun i => (a i : ℤ)) f).symm
   have hb (m) : |(f.coeff m : ℝ)| ≤ ((d : ℝ) + 1) ^ (n * (d + 1)) *
       |(eval (fun i => (a i : ℤ)) f : ℝ)| := by
     have h := (hc m).trans (mul_le_mul_of_nonneg_right (three_pow_mul_le n d) (norm_nonneg _))
@@ -149,9 +131,7 @@ theorem exists_integer_multivariate_grid_height_witness {n : ℕ}
   refine ⟨fun i => (a i : ℤ), fun i => ⟨Int.natCast_nonneg _, Int.ofNat_le.mpr (ha i)⟩, ?_, hb⟩
   intro hz
   refine hf (MvPolynomial.ext _ _ fun m => ?_)
-  have hh := hb m
-  rw [hz, Int.cast_zero, abs_zero, mul_zero] at hh
-  exact_mod_cast abs_nonpos_iff.mp hh
+  simp_all
 
 end
 end CCDN

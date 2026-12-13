@@ -5,6 +5,7 @@ Authors: Jason Davies
 -/
 module
 
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import CCDN.Algebra.CharZeroOrGT
 public import CCDN.AuxiliaryPolynomial.HypersurfaceAffineCoordinates
 public import CCDN.ForMathlib.Matrix
@@ -54,9 +55,7 @@ private lemma normalizedHypersurfaceCoordinates_natDegree {K σ : Type*} [Field 
 private lemma normalizedHypersurfaceCoordinates_totalDegree_le {K σ : Type*} [Field K]
     (a b : Option σ → K) (hb : b none ≠ 0) (f : MvPolynomial (Option σ) K) :
     (normalizedHypersurfaceCoordinates a b hb f).totalDegree ≤ f.totalDegree := by
-  exact (totalDegree_mul _ _).trans (by
-    rw [totalDegree_C, zero_add]
-    exact hypersurfaceAffineCoordinates_totalDegree_le a b hb f)
+  exact (totalDegree_mul _ _).trans (by simpa using hypersurfaceAffineCoordinates_totalDegree_le a b hb f)
 
 private lemma normalizedHypersurfaceCoordinates_irreducible {K σ : Type*} [Field K]
     (a b : Option σ → K) (hb : b none ≠ 0) (f : MvPolynomial (Option σ) K)
@@ -79,7 +78,7 @@ private lemma normalizedHypersurfaceCoordinates_partial_ne_zero {K σ : Type*} [
     eval (0 : Option σ → K) (pderiv none (normalizedHypersurfaceCoordinates a b hb f)) ≠ 0 := by
   rw [normalizedHypersurfaceCoordinates, pderiv_C_mul, map_mul, eval_C,
     hypersurfaceAffineCoordinates_partial_zero]
-  exact mul_ne_zero (inv_ne_zero hdir) ht
+  positivity
 
 /-- The equation `g` is in position for the generic-plane minor: it is irreducible, monic of
 degree `d` in the distinguished variable `none`, of total degree at most `d`, and passes through

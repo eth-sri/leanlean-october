@@ -8,7 +8,6 @@ module
 public import CCDN.Noether.BivariateTotalDegree
 import CCDN.Determinant.PlaneMultiplicity
 import CCDN.Noether.ClosedFormScaling
-import CCDN.Noether.ShearNormalization
 
 /-!
 # The universal affine plane
@@ -53,8 +52,7 @@ theorem universalPlaneMap_specialize {K A σ : Type*} [CommRing K] [CommRing A]
   have he : (MvPolynomial.map (planeParameterEval φ a b c)).comp (universalPlaneMap K σ).toRingHom =
       eval₂Hom (C.comp φ) (fun i => C (a i) + C (b i) * X 0 + C (c i) * X 1) := by
     apply MvPolynomial.ringHom_ext
-    · intro r
-      simp [universalPlaneMap, planeParameterEval]
+    · simp [universalPlaneMap, planeParameterEval]
     · intro i
       simp [universalPlaneMap, planeParameterEval]
   exact RingHom.congr_fun he f
@@ -77,7 +75,7 @@ lemma closedForm_minor_smul {R : Type*} [CommRing R]
       u ^ r * ((closedFormCoefficientMatrix d f).submatrix a c).det := by
   rw [closedFormCoefficientMatrix_smul]
   change (u • (closedFormCoefficientMatrix d f).submatrix a c).det = _
-  rw [Matrix.det_smul, Fintype.card_fin]
+  simp
 
 end
 end CCDN
@@ -94,10 +92,10 @@ lemma commAlgEquiv_coeff_coeff {K σ τ : Type*} [CommRing K]
     ((commAlgEquiv K σ τ f).coeff n).coeff m = (f.coeff m).coeff n := by
   classical
   induction f using MvPolynomial.induction_on' with
-  | add f g hf hg => simp [hf, hg]
+  | add f g hf hg => simp_all
   | monomial a b =>
     induction b using MvPolynomial.induction_on' with
-    | add b c hb hc => simp [hb, hc]
+    | add b c hb hc => simp_all
     | monomial b c =>
       simp [commAlgEquiv, monomial, AddMonoidAlgebra.commAlgEquiv_single_single,
         Finsupp.single_apply, eq_comm]
@@ -106,7 +104,6 @@ lemma commAlgEquiv_coeff_coeff {K σ τ : Type*} [CommRing K]
 private lemma coefficient_totalDegree_le_commAlgEquiv {K σ τ : Type*} [CommRing K]
     (f : MvPolynomial σ (MvPolynomial τ K)) (m : σ →₀ ℕ) :
     (f.coeff m).totalDegree ≤ (commAlgEquiv K σ τ f).totalDegree := by
-  classical
   apply Finset.sup_le
   intro n hn
   apply le_totalDegree
@@ -125,8 +122,7 @@ private lemma universalPlaneMap_comm {K σ : Type*} [CommRing K] (f : MvPolynomi
       eval₂Hom (C.comp (C : K →+* MvPolynomial (Fin 2) K))
         (fun i => X (i,0) + X (i,1) * C (X 0) + X (i,2) * C (X 1)) := by
     apply MvPolynomial.ringHom_ext
-    · intro r
-      simp [universalPlaneMap]
+    · simp
     · intro i
       simp [universalPlaneMap]
   exact RingHom.congr_fun he f

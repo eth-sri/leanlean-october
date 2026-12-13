@@ -33,18 +33,16 @@ theorem projective_hypersurface_finite_field_bound {n d : ℕ}
       projectiveHypersurfaceResidueConstant * (d : ℝ) ^ 2 * (p : ℝ) ^ n * Real.sqrt p := by
   rw [projectiveHypersurfaceResidueConstant_eq]
   have hi := mvPolynomial_irreducible_of_field_map _ f hir
-  have hdeg : f.totalDegree = d := hf.totalDegree hi.ne_zero
+  have hdeg := hf.totalDegree hi.ne_zero
   have hcone := affine_hypersurface_finite_field_bound p f hir (hdeg ▸ hsize)
   rw [hdeg, hypersurfaceResidueConstant_eq] at hcone
   have h := homogeneous_projective_count_of_cone_bound f hf hd
     (H := 164 * (d : ℝ) ^ 2 * Real.sqrt p) (by positivity) (by
-      simpa only [ZMod.card, mul_assoc, mul_left_comm, mul_comm] using hcone)
+      simpa [ZMod.card, mul_assoc, mul_left_comm, mul_comm] using hcone)
   simp only [ZMod.card] at h
   have hp : (1 : ℝ) ≤ p := by exact_mod_cast (Fact.out : p.Prime).one_le
   have hs : 1 ≤ Real.sqrt (p : ℝ) := Real.le_sqrt_of_sq_le (by simpa using hp)
   have hdR : (1 : ℝ) ≤ d := by exact_mod_cast hd
-  have hd2 : (1 : ℝ) ≤ (d : ℝ) ^ 2 := by nlinarith
-  have hds : (1 : ℝ) ≤ (d : ℝ) ^ 2 * Real.sqrt p := by nlinarith
   have he : 2 * (164 * (d : ℝ) ^ 2 * Real.sqrt p + 1) ≤
       330 * (d : ℝ) ^ 2 * Real.sqrt p := by nlinarith
   have hm := mul_le_mul_of_nonneg_right he (show 0 ≤ (p : ℝ) ^ n by positivity)
@@ -74,9 +72,7 @@ theorem projective_hypersurface_totalMultiplicity_bound {n p d : ℕ} [Fact p.Pr
       have hh : d ^ 2 ≤ d ^ 4 := by nlinarith [Nat.le_mul_self (d ^ 2)]
       nlinarith
     have hm := projectiveHypersurfaceTotalMultiplicity_le_card_add_sqrt_error f hf hd2 hi hs
-    have hh := hm.trans (add_le_add hc le_rfl)
-    convert hh using 1
-    ring
+    linarith
   · have hd1 : d = 1 := by omega
     subst d
     have hm := (projectiveHypersurfaceTotalMultiplicity_bounds f hf hf0).2

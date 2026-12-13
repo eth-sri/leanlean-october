@@ -7,7 +7,6 @@ module
 
 public import CCDN.Noether.BivariateCoefficientMatrix
 public import Mathlib.LinearAlgebra.Matrix.Rank
-import CCDN.Noether.BivariateFactorForms
 
 /-!
 The closed-form coefficient matrix commutes with coefficient ring maps,
@@ -36,8 +35,7 @@ lemma bivariateMap_coeff {R S : Type*} [CommRing R] [CommRing S]
 /-- Applying a coefficient ring homomorphism commutes with the outer derivative. -/
 lemma bivariateMap_derivative {R S : Type*} [CommRing R] [CommRing S]
     (φ : R →+* S) (f : R[X][X]) :
-    bivariateMap φ f.derivative = (bivariateMap φ f).derivative := by
-  exact (Polynomial.derivative_map _ _).symm
+    bivariateMap φ f.derivative = (bivariateMap φ f).derivative := (Polynomial.derivative_map _ _).symm
 
 /-- Applying a coefficient ring homomorphism commutes with the inner derivative. -/
 lemma bivariateMap_coefficientDerivative {R S : Type*} [CommRing R] [CommRing S]
@@ -45,7 +43,6 @@ lemma bivariateMap_coefficientDerivative {R S : Type*} [CommRing R] [CommRing S]
     bivariateMap φ ((bivariateCoefficientDerivative R) f) =
       (bivariateCoefficientDerivative S) (bivariateMap φ f) := by
   apply Polynomial.ext
-  intro i
   simp [bivariateMap, Polynomial.derivative_map]
 
 private lemma bivariateMap_gridPolynomial {R S : Type*} [CommRing R] [CommRing S]
@@ -61,7 +58,7 @@ lemma bivariateMap_closedFormOperator {R S : Type*} [CommRing R] [CommRing S]
     bivariateMap φ (closedFormOperator f u) =
       closedFormOperator (bivariateMap φ f) (bivariateMap φ u.1, bivariateMap φ u.2) := by
   change bivariateMap φ (_ - _ - _ + _) = _
-  simp only [map_add, map_sub, map_mul, bivariateMap_coefficientDerivative,
+  simp [map_add, map_sub, map_mul, bivariateMap_coefficientDerivative,
     bivariateMap_derivative, closedFormOperator, LinearMap.coe_mk, AddHom.coe_mk]
 
 /-- Matrix entries base-change exactly; no injectivity or characteristic
@@ -70,7 +67,6 @@ theorem closedFormCoefficientMatrix_map {R S : Type*} [CommRing R] [CommRing S]
     (φ : R →+* S) (d : ℕ) (f : R[X][X]) :
     (closedFormCoefficientMatrix d f).map φ =
       closedFormCoefficientMatrix d (bivariateMap φ f) := by
-  classical
   ext i j
   change φ ((bivariateCoefficients R (closedFormOperator f
     (closedFormPair R d (Pi.single j 1)))) i) =
@@ -85,12 +81,10 @@ theorem closedFormCoefficientMatrix_map {R S : Type*} [CommRing R] [CommRing S]
   · change bivariateMap φ (bivariateGridPolynomial R d _) = bivariateGridPolynomial S d _
     rw [bivariateMap_gridPolynomial]
     congr 1
-    ext k
     simp [Pi.single_apply]
   · change bivariateMap φ (bivariateGridPolynomial R d _) = bivariateGridPolynomial S d _
     rw [bivariateMap_gridPolynomial]
     congr 1
-    ext k
     simp [Pi.single_apply]
 
 end
@@ -109,15 +103,12 @@ monomial with outer exponent `i` and inner exponent `j` such that `d ≤ i` or `
 lemma bivariateGridPolynomial_coeff_zero {R : Type*} [CommRing R] (d : ℕ)
     (v : BivariateGrid d → R) (i j : ℕ) (h : d ≤ i ∨ d ≤ j) :
     ((bivariateGridPolynomial R d v).coeff i).coeff j = 0 := by
-  classical
-  simp only [bivariateGridPolynomial, LinearMap.coe_mk, AddHom.coe_mk, finsetSum_coeff]
+  simp [bivariateGridPolynomial, LinearMap.coe_mk, AddHom.coe_mk, finsetSum_coeff]
   apply Finset.sum_eq_zero
   intro k _
-  simp only [coeff_monomial]
+  simp [coeff_monomial]
   split_ifs with he
   · rw [coeff_monomial, ite_eq_right]
-    have hk := k.1.isLt
-    have hl := k.2.isLt
     omega
   · simp
 
@@ -144,16 +135,6 @@ private theorem exists_closedFormPair_of_grid {R : Type*} [CommRing R]
   exact Prod.ext (bivariateGridPolynomial_reconstruct d u.1 hp)
     (bivariateGridPolynomial_reconstruct d u.2 hq)
 
-/-- The gradient itself satisfies the closed-form equation in every field. -/
-lemma closedFormOperator_gradient {F : Type*} [Field F] (f : F[X][X]) :
-    closedFormOperator f (f.derivative, (bivariateCoefficientDerivative F) f) = 0 := by
-  change (bivariateCoefficientDerivative F) f.derivative * f -
-    f.derivative * (bivariateCoefficientDerivative F) f -
-    ((bivariateCoefficientDerivative F) f).derivative * f +
-    (bivariateCoefficientDerivative F) f * f.derivative = 0
-  rw [derivative_bivariateCoefficientDerivative]
-  ring
-
 /-- Two polynomial solutions, one not a scalar multiple of the other, give
 a rank drop of at least two. -/
 theorem closedForm_rank_drop_of_two_forms {F : Type*} [Field F]
@@ -168,17 +149,16 @@ theorem closedForm_rank_drop_of_two_forms {F : Type*} [Field F]
   let V := (closedFormCoefficientMatrix d f).mulVecLin.ker
   have hvk : v ∈ V := by
     apply (closedFormCoefficientMatrix_kernel d f v).mpr
-    rw [hv, hu]
+    simp_all
   have hzk : z ∈ V := by
     apply (closedFormCoefficientMatrix_kernel d f z).mpr
-    rw [hz, hw]
+    simp_all
   let v' : V := ⟨v, hvk⟩
   let z' : V := ⟨z, hzk⟩
   have hv0 : v' ≠ 0 := by
     intro hh
     have hh' : v = 0 := congrArg Subtype.val hh
-    apply hu0
-    rw [← hv, hh', map_zero]
+    simp_all
   have hi : LinearIndependent F ![v', z'] := by
     rw [LinearIndependent.pair_iff' hv0]
     intro a ha

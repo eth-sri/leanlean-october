@@ -42,9 +42,9 @@ theorem hypersurface_residue_pow_dvd_det_mod {p n μ s : ℕ} [Fact p.Prime]
       (Matrix.of fun i j => eval (x i) (F j)).det := by
   have h := hypersurface_pow_dvd_det_mod (originShift a f) hf hμ
     (fun i j => x i j - a j) hx
-    (fun i => by simpa only [eval_sub_originShift] using hfx i)
+    (fun i => by simpa [eval_sub_originShift] using hfx i)
     (fun j => originShift a (F j))
-  simpa only [eval_sub_originShift] using h
+  simpa [eval_sub_originShift] using h
 
 end
 end CCDN
@@ -65,7 +65,7 @@ lemma projective_hypersurface_chart_eval_congr {n M : ℕ} {q u : ℤ}
   intro j
   refine Fin.cases ?_ (fun k => ?_) j
   · simpa only [Fin.cons_zero, Pi.smul_apply, smul_eq_mul, neg_sub] using
-      (show q ∣ -(u * z 0 - 1) from dvd_neg.mpr hu)
+      (dvd_neg.mpr hu)
   · simp
 
 /-- Projective local determinant estimate in a chart whose first coordinate
@@ -83,30 +83,25 @@ theorem projective_hypersurface_chart_det_divisibility {p n μ s d M : ℕ} [Fac
     (hz : ∀ i, eval (z i) f = 0) :
     (p : ℤ) ^ hypersurfaceMultiplicityExponent (n + 1) μ s ∣
       (Matrix.of fun i j => eval (z i) (F j)).det := by
-  classical
   let N := hypersurfaceMultiplicityExponent (n + 1) μ s
   by_cases hN : N = 0
   · change (p : ℤ) ^ N ∣ _
     simp [hN]
-  have hNpos : 1 ≤ N := Nat.one_le_iff_ne_zero.mpr hN
   let q : ℤ := (p : ℤ) ^ N
   have hpq : (p : ℤ) ∣ q := by
-    simpa only [pow_one] using pow_dvd_pow (p : ℤ) hNpos
+    simpa only [pow_one] using pow_dvd_pow (p : ℤ) (Nat.one_le_iff_ne_zero.mpr hN)
   have hex (i : Fin s) := exists_integer_inverse_of_isCoprime
     (show IsCoprime q (z i 0) from (hunit i).pow_left)
   choose u hu huc using hex
   let x : Fin s → Fin (n + 2) → ℤ := fun i j => u i * z i j.succ
   have hx (i : Fin s) (j : Fin (n + 2)) : (p : ℤ) ∣ x i j - a j := by
     have he : x i j - a j =
-        u i * (z i j.succ - a j * z i 0) + a j * (u i * z i 0 - 1) := by
-      dsimp [x]
-      ring
+        u i * (z i j.succ - a j * z i 0) + a j * (u i * z i 0 - 1) := by ring
     rw [he]
     exact dvd_add (dvd_mul_of_dvd_right (hres i j) _)
       (dvd_mul_of_dvd_right (hpq.trans (hu i)) _)
   have hxf (i : Fin s) : q ∣ eval (x i) (affineChart (n + 2) f) := by
-    have h := projective_hypersurface_chart_eval_congr (z i) (hu i) f hfhom
-    simpa only [hz, mul_zero, sub_zero] using h
+    simpa [hz] using projective_hypersurface_chart_eval_congr (z i) (hu i) f hfhom
   let A := Matrix.of fun i j : Fin s => eval (x i) (affineChart (n + 2) (F j))
   let D := Matrix.of fun i j : Fin s => u i ^ M * eval (z i) (F j)
   have hA : q ∣ A.det :=
@@ -116,15 +111,12 @@ theorem projective_hypersurface_chart_det_divisibility {p n μ s d M : ℕ} [Fac
     apply Matrix.dvd_det_sub_det_of_dvd_sub
     intro i j
     exact projective_hypersurface_chart_eval_congr (z i) (hu i) (F j) (hF j)
-  have hD : q ∣ D.det := by
-    simpa only [sub_sub_cancel] using dvd_sub hA hAD
-  have hprod : IsCoprime q (∏ i, u i ^ M) :=
-    IsCoprime.prod_right fun i _ => (huc i).pow_right
+  have hD : q ∣ D.det := by simpa using dvd_sub hA hAD
   have he : D.det = (∏ i, u i ^ M) *
       (Matrix.of fun i j => eval (z i) (F j)).det :=
     Matrix.det_mul_column _ _
   rw [he] at hD
-  exact hprod.dvd_of_dvd_mul_left hD
+  exact (IsCoprime.prod_right fun i _ => (huc i).pow_right).dvd_of_dvd_mul_left hD
 
 /-- Move coordinate `k` to the first position before taking the affine chart. -/
 def projectiveHypersurfaceChart {n : ℕ} (k : Fin (n + 3)) (f : MvPolynomial (Fin (n + 3)) ℤ) :
@@ -158,10 +150,10 @@ theorem projective_hypersurface_local_det_divisibility {p n μ s d M : ℕ} [Fac
     (rename (Equiv.swap 0 k) f) hfhom.rename_isHomogeneous
     (fun j => rename (Equiv.swap 0 k) (F j)) (fun j => (hF j).rename_isHomogeneous)
     (fun i => z i ∘ Equiv.swap 0 k) a hf hμ
-    (fun i => by simpa using hunit i)
-    (fun i j => by simpa using hres i j)
+    (fun i => hunit i)
+    (fun i j => by simp_all)
     (fun i => by rw [eval_swap_hypersurface_coordinates]; exact hz i)
-  simpa only [eval_swap_hypersurface_coordinates] using h
+  simpa [eval_swap_hypersurface_coordinates] using h
 
 /-- Assemble local projective residue classes in their own coordinate charts.
 Every maximal minor acquires the sum of their local multiplicity exponents. -/
@@ -188,9 +180,9 @@ theorem projective_hypersurface_residue_minorGcd {p n c s N d M : ℕ} [Fact p.P
     (fun j => F (cols j)) (fun j => hF (cols j))
     (fun j => z (residueRows label i j)) (k i) (a i) (hf i) (hμ i)
   · intro j
-    simpa only [residueRows_label] using hunit (residueRows label i j)
+    simpa [residueRows_label] using hunit (residueRows label i j)
   · intro j l
-    simpa only [residueRows_label] using hres (residueRows label i j) l
+    simpa [residueRows_label] using hres (residueRows label i j) l
   · intro j
     exact hz _
 

@@ -36,11 +36,10 @@ private theorem plane_stepanov_smooth_bound {ι : Type*} [Fintype ι] [Decidable
       Module.finrank (ZMod p) (filteredCoordinateSpace (Ideal.span {f}) D) *
       Module.finrank (ZMod p) (filteredCoordinateSpace (Ideal.span {f}) A)) :
     Fintype.card ι * N ≤ f.totalDegree * (D + p * A) := by
-  classical
   obtain ⟨h, hd, hi⟩ := exists_filtered_polynomial_basis (Ideal.span {f}) D
   obtain ⟨b, hb, hbi⟩ := exists_filtered_polynomial_basis (Ideal.span {f}) A
   obtain ⟨a, ha, hne, hdiv⟩ := exists_planeFrobenius_coefficients f j h b hd hb hbi
-    (by simpa only [Fintype.card_fin] using hdim)
+    (by simpa [Fintype.card_fin] using hdim)
   exact planeFrobeniusAuxiliary_point_bound p f hf z hz hzero j hsmooth h a hD hN hd ha hi hne hdiv
 
 /-- Include the points where the selected partial derivative vanishes.
@@ -57,7 +56,6 @@ theorem plane_stepanov_bound {ι : Type*} [Fintype ι] [DecidableEq ι]
       Module.finrank (ZMod p) (filteredCoordinateSpace (Ideal.span {f}) A)) :
     Fintype.card ι * N ≤ f.totalDegree * (D + p * A) +
       f.totalDegree * (f.totalDegree - 1) * N := by
-  classical
   obtain ⟨k, hk⟩ := exists_pderiv_ne_zero hpos (CharZeroOrGT.of_charP hchar)
   let P (i : ι) := eval (z i) (pderiv k f) = 0
   have hgood := plane_stepanov_smooth_bound p f hf
@@ -67,7 +65,7 @@ theorem plane_stepanov_bound {ι : Type*} [Fintype ι] [DecidableEq ι]
     hD hN hdim
   have hnd : ¬ f ∣ pderiv k f := by
     rintro ⟨u, hu⟩
-    have hun : u ≠ 0 := by intro h; apply hk; simp [hu, h]
+    have hun : u ≠ 0 := by simp_all
     have he := totalDegree_mul_of_isDomain hf.ne_zero hun
     rw [← hu] at he
     have hd := pderiv_totalDegree_le f k
@@ -77,8 +75,7 @@ theorem plane_stepanov_bound {ι : Type*} [Fintype ι] [DecidableEq ι]
     (fun i => hzero i.val) (fun i => i.property)).trans
     (Nat.mul_le_mul_left _ (pderiv_totalDegree_le f k))
   have hpartition : Fintype.card {i // P i} + Fintype.card {i // ¬ P i} = Fintype.card ι := by
-    rw [Fintype.card_subtype_compl]
-    exact Nat.add_sub_of_le (Fintype.card_subtype_le P)
+    simpa using Nat.add_sub_of_le (Fintype.card_subtype_le P)
   nlinarith
 
 end

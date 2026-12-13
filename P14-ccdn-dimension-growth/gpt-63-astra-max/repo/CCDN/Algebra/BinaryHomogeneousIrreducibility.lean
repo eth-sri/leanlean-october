@@ -20,7 +20,6 @@ open MvPolynomial
 private theorem uniqueAlgEquiv_natDegree {R σ : Type*} [CommRing R] [Unique σ]
     (f : MvPolynomial σ R) :
     ((uniqueAlgEquiv R σ) f).natDegree = f.totalDegree := by
-  classical
   apply le_antisymm
   · apply Polynomial.natDegree_le_iff_coeff_eq_zero.mpr
     intro k hk
@@ -54,7 +53,7 @@ theorem binary_homogeneous_irreducible_degree_le_one
   have hX := variable_not_dvd_irreducible_homogeneous f hf hir hd 0
   have hdeg := affineChart_degree_of_not_variable_dvd f hf hX
   have hc := affineChart_irreducible_of_not_variable_dvd f hf hir hX
-  have hu : Irreducible ((uniqueAlgEquiv K (Fin 1)) (affineChart 1 f)) :=
+  have hu :=
     (MulEquiv.irreducible_iff (f := (uniqueAlgEquiv K (Fin 1)).toMulEquiv)).mpr hc
   have hh : ((uniqueAlgEquiv K (Fin 1)) (affineChart 1 f)).natDegree = 1 :=
     Polynomial.natDegree_eq_of_degree_eq_some

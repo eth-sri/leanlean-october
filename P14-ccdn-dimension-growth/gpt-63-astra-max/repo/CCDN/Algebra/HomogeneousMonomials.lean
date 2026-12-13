@@ -29,15 +29,12 @@ theorem card_degree_eq (n M : ℕ) :
     Nat.card {p : Fin (n + 1) →₀ ℕ // p.degree = M} = (n + M).choose M := by
   rw [Nat.card_congr (degreeEqEquivSym (Fin (n + 1)) M), Nat.card_eq_fintype_card,
     Sym.card_sym_eq_choose]
-  simp only [Fintype.card_fin]
-  congr 1
-  omega
+  simp
 
 /-- A canonical finite indexing of all degree-`M` monomials in `n+1` variables. -/
 def homogeneousExponentEquiv (n M : ℕ) :
     Fin ((n + M).choose M) ≃ {p : Fin (n + 1) →₀ ℕ // p.degree = M} := by
-  let e := degreeEqEquivSym (Fin (n + 1)) M
-  let _ := Fintype.ofEquiv (Sym (Fin (n + 1)) M) e.symm
+  let _ := Fintype.ofEquiv (Sym (Fin (n + 1)) M) (degreeEqEquivSym (Fin (n + 1)) M).symm
   have hc : Fintype.card {p : Fin (n + 1) →₀ ℕ // p.degree = M} =
       (n + M).choose M := by rw [← Nat.card_eq_fintype_card, card_degree_eq]
   exact (finCongr hc.symm).trans (Fintype.equivFin _).symm

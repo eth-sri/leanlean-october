@@ -22,7 +22,6 @@ open MvPolynomial
 lemma aeval_totalDegree_le {K σ τ : Type*} [Field K] [Fintype σ]
     (a : σ → MvPolynomial τ K) {m : ℕ} (ha : ∀ i, (a i).totalDegree ≤ m)
     (f : MvPolynomial σ K) : (aeval a f).totalDegree ≤ m * f.totalDegree := by
-  classical
   conv_lhs => rw [f.as_sum, map_sum]
   apply totalDegree_finsetSum_le
   intro e he
@@ -71,9 +70,7 @@ theorem linear_projection_filtered_finrank_le {K σ τ : Type*} [Field K]
     change (Ideal.Quotient.mk (RingHom.ker ψ)) f = v.val at he
     rw [← he]
     exact projectionCoordinateMap_filtered I a ha f ((mem_restrictTotalDegree _ _ _).mp hf)
-  let T : V →ₗ[K] filteredCoordinateSpace I M :=
-    (φ.toLinearMap.comp V.subtype).codRestrict _ hmem
-  have hi : Function.Injective T := by
+  have hi : Function.Injective ((φ.toLinearMap.comp V.subtype).codRestrict _ hmem) := by
     intro x y h
     apply Subtype.ext
     apply Ideal.kerLiftAlg_injective ψ

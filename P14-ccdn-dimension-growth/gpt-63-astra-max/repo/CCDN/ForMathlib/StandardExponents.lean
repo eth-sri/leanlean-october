@@ -66,7 +66,6 @@ theorem exists_standard_representative_degLex [LinearOrder σ] [WellFoundedGT σ
     ∃ r : MvPolynomial σ K,
       r ∈ restrictSupport K (standardExponents I MonomialOrder.degLex) ∧
       r.totalDegree ≤ f.totalDegree ∧ f - r ∈ I := by
-  classical
   let B : Set (MvPolynomial σ K) := {b | b ∈ I ∧ b ≠ 0}
   obtain ⟨g, r, hsum, hdeg, hstd⟩ :=
     MonomialOrder.div_set (m := MonomialOrder.degLex)
@@ -91,7 +90,7 @@ theorem exists_standard_representative_degLex [LinearOrder σ] [WellFoundedGT σ
       apply I.sum_mem
       intro b _
       exact I.mul_mem_left _ b.property.1
-    simpa only [hsum, add_sub_cancel_right] using hg
+    simpa [hsum, add_sub_cancel_right] using hg
 
 /-- Standard exponents of total degree at most `N`. -/
 def boundedStandardExponents (I : Ideal (MvPolynomial σ K)) (m : MonomialOrder σ) (N : ℕ) :

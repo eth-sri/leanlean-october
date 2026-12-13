@@ -28,7 +28,7 @@ private theorem prime_ideal_strict_hilbert_dimension_drop
     (hJ : J ≠ ⊤) (hIJ : I < J) :
     (filteredHilbertPolynomial J).natDegree ≤ m := by
   obtain ⟨f, hfJ, hfI⟩ := IsConcreteLE.not_le_iff_exists.mp (not_le_of_gt hIJ)
-  have hsection : I ⊔ Ideal.span {f} ≤ J :=
+  have hsection :=
     sup_le hIJ.le (Ideal.span_le.mpr (Set.singleton_subset_iff.mpr hfJ))
   have hsectionproper : I ⊔ Ideal.span {f} ≠ ⊤ :=
     fun h => hJ (top_le_iff.mp (h ▸ hsection))
@@ -73,9 +73,9 @@ theorem exists_prime_generator_of_hilbert_dimension {n : ℕ}
       Fintype.card_fin] at hdim
     omega
   obtain ⟨p, hpI, hp⟩ := hI.exists_mem_prime_of_ne_bot hbot
-  have hdeg : 0 < p.totalDegree :=
+  have hdeg :=
     totalDegree_pos_of_ne_zero_of_not_isUnit hp.ne_zero hp.not_isUnit
-  have : (Ideal.span {p}).IsPrime := (Ideal.span_singleton_prime hp.ne_zero).mpr hp
+  have  := (Ideal.span_singleton_prime hp.ne_zero).mpr hp
   refine ⟨p, hp, hdeg, ?_⟩
   by_contra hne
   exact prime_ideal_not_le_of_same_positive_dimension (Ideal.span {p}) I

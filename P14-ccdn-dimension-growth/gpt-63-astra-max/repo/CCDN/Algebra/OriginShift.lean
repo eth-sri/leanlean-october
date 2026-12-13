@@ -34,7 +34,7 @@ private lemma originShift_neg {R σ : Type*} [CommRing R] (a : σ → R) (f : Mv
     originShift (-a) (originShift a f) = f := by
   induction f using MvPolynomial.induction_on with
   | C c => simp
-  | add f g hf hg => simp only [map_add, hf, hg]
+  | add f g hf hg => simp [map_add, hf, hg]
   | mul_X f j hf => simp [hf]
 
 /-- The substitution `X j ↦ X j + a j` as an algebra automorphism, with inverse the
@@ -42,18 +42,8 @@ substitution `X j ↦ X j - a j`. -/
 def originShiftEquiv {R σ : Type*} [CommRing R] (a : σ → R) :
     MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R :=
   AlgEquiv.ofAlgHom (aeval fun j => X j + C (a j)) (aeval fun j => X j + C ((-a) j))
-    (by apply MvPolynomial.algHom_ext; intro j; simp)
-    (by apply MvPolynomial.algHom_ext; intro j; simp)
-
-/-- The automorphism `originShiftEquiv a` acts as the origin shift `originShift a`. -/
-@[simp] lemma originShiftEquiv_apply {R σ : Type*} [CommRing R] (a : σ → R)
-    (f : MvPolynomial σ R) : originShiftEquiv a f = originShift a f :=
-  rfl
-
-/-- The inverse of `originShiftEquiv a` acts as the origin shift by `-a`. -/
-@[simp] lemma originShiftEquiv_symm_apply {R σ : Type*} [CommRing R] (a : σ → R)
-    (f : MvPolynomial σ R) : (originShiftEquiv a).symm f = originShift (-a) f :=
-  rfl
+    (by apply MvPolynomial.algHom_ext; simp)
+    (by apply MvPolynomial.algHom_ext; simp)
 
 /-- The origin shift is injective. -/
 lemma originShift_injective {R σ : Type*} [CommRing R] (a : σ → R) :
@@ -72,7 +62,7 @@ lemma originShift_map {R S σ : Type*} [CommRing R] [CommRing S]
     map φ (originShift a f) = originShift (fun j => φ (a j)) (map φ f) := by
   induction f using MvPolynomial.induction_on with
   | C c => simp
-  | add f g hf hg => simp only [map_add, hf, hg]
+  | add f g hf hg => simp [map_add, hf, hg]
   | mul_X f j hf => simp [hf]
 
 private lemma eval_originShift {R σ : Type*} [CommRing R] (a x : σ → R)
@@ -80,7 +70,7 @@ private lemma eval_originShift {R σ : Type*} [CommRing R] (a x : σ → R)
     eval x (originShift a f) = eval (fun j => x j + a j) f := by
   induction f using MvPolynomial.induction_on with
   | C c => simp
-  | add f g hf hg => simp only [map_add, hf, hg]
+  | add f g hf hg => simp [map_add, hf, hg]
   | mul_X f j hf => simp [hf]
 
 /-- Evaluating the origin shift of `f` by `a` at `x - a` gives the value of `f` at `x`. -/
@@ -88,28 +78,35 @@ lemma eval_sub_originShift {R σ : Type*} [CommRing R] (a x : σ → R)
     (f : MvPolynomial σ R) :
     eval (fun j => x j - a j) (originShift a f) = eval x f := by
   rw [eval_originShift]
-  simp only [sub_add_cancel]
+  ring
 
 /-- The origin shift of `f` by `a` takes at the origin the value of `f` at `a`. -/
 lemma eval_zero_originShift {R σ : Type*} [CommRing R] (a : σ → R)
     (f : MvPolynomial σ R) : eval (0 : σ → R) (originShift a f) = eval a f := by
   rw [eval_originShift]
-  simp only [Pi.zero_apply, zero_add]
+  simp
 
 /-- The origin shift commutes with partial derivatives. -/
 lemma pderiv_originShift {R σ : Type*} [CommRing R] (a : σ → R)
     (f : MvPolynomial σ R) (j : σ) :
     pderiv j (originShift a f) = originShift a (pderiv j f) := by
-  classical
   induction f using MvPolynomial.induction_on with
   | C c => simp
-  | add f g hf hg => simp only [map_add, hf, hg]
+  | add f g hf hg => simp [map_add, hf, hg]
   | mul_X f k hf =>
     simp only [map_mul, pderiv_mul, map_add, hf]
     by_cases h : k = j
     · subst k
       simp
-    · simp [pderiv_X_of_ne h]
+    · simp_all
+
+@[simp] lemma originShiftEquiv_apply {R σ : Type*} [CommRing R] (a : σ → R)
+    (f : MvPolynomial σ R) : originShiftEquiv a f = originShift a f :=
+  rfl
+
+@[simp] lemma originShiftEquiv_symm_apply {R σ : Type*} [CommRing R] (a : σ → R)
+    (f : MvPolynomial σ R) : (originShiftEquiv a).symm f = originShift (-a) f :=
+  rfl
 
 end
 end CCDN

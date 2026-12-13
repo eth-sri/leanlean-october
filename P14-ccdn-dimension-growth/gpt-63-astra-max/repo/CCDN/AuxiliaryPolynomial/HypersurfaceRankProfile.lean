@@ -27,9 +27,7 @@ private lemma sum_shifted_choose_add (r k d : ℕ) :
   | zero => simp
   | succ d ih =>
     rw [sum_range_succ]
-    have hp := Nat.choose_succ_succ' (r + 1 + k + d) r
-    rw [show r + 1 + k + (d + 1) = (r + 1 + k + d) + 1 by omega]
-    omega
+    grind
 
 /-- The exact rank is a sum of d adjacent binomial layers. -/
 private theorem hypersurface_rank_eq_sum {r d M s : ℕ} (hdM : d ≤ M)
@@ -54,7 +52,7 @@ lemma hypersurface_rank_binomial_bounds {r d M s : ℕ} (hdM : d ≤ M)
       _ ≤ _ := sum_le_sum fun i _ => Nat.choose_le_choose r (by omega)
   · calc
       _ ≤ ∑ _i ∈ range d, (r + M).choose r :=
-        sum_le_sum fun i hi => Nat.choose_le_choose r (by have := mem_range.mp hi; omega)
+        sum_le_sum fun i hi => Nat.choose_le_choose r (by grind)
       _ = _ := by simp
 
 /-- Uniform power bounds with exact leading coefficient d/r!.
@@ -69,15 +67,14 @@ theorem hypersurface_rank_power_bounds {r d M s : ℕ} (hdM : d ≤ M)
   have hl : ((M : ℝ) - d + 1) ^ r / (r.factorial : ℝ) ≤ (r + (M - d)).choose r := by
     have h := Nat.pow_le_choose (α := ℝ) r (r + (M - d))
     rw [show r + (M - d) + 1 - r = M - d + 1 by omega] at h
-    simpa only [Nat.cast_add, Nat.cast_one, Nat.cast_sub hdM] using h
+    simp_all
   have hu : ((r + M).choose r : ℝ) ≤ ((M : ℝ) + r) ^ r / (r.factorial : ℝ) := by
-    simpa only [Nat.cast_add, add_comm] using Nat.choose_le_pow_div (α := ℝ) r (r + M)
+    simpa [add_comm] using Nat.choose_le_pow_div (α := ℝ) r (r + M)
   constructor
   · have h := mul_le_mul_of_nonneg_left hl (Nat.cast_nonneg d)
-    rw [← mul_div_assoc] at h
-    exact h.trans hloR
+    grind
   · exact hhiR.trans
-      (by simpa only [mul_div_assoc] using mul_le_mul_of_nonneg_left hu (Nat.cast_nonneg d))
+      (by simpa [mul_div_assoc] using mul_le_mul_of_nonneg_left hu (Nat.cast_nonneg d))
 
 end
 end CCDN

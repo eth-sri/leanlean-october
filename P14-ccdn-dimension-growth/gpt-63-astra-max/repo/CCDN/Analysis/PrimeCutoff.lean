@@ -39,7 +39,7 @@ theorem prime_sum_lower_sdiff {x : ℝ} (hx : 1 ≤ x) (B : Finset ℕ) :
   have hB : (∑ p ∈ S ∩ B, Real.log p / p) ≤ ∑ p ∈ B, Real.log p / p := by
     apply sum_le_sum_of_subset_of_nonneg inter_subset_right
     intro p _ _
-    exact div_nonneg (Real.log_natCast_nonneg p) (Nat.cast_nonneg p)
+    positivity
   change Real.log x - mertensError - _ ≤ ∑ p ∈ S \ B, Real.log p / p
   change -mertensError ≤ (∑ p ∈ S, Real.log p / p) - Real.log x at hm
   linarith
@@ -54,7 +54,7 @@ open Finset Real
 `p ≤ t`. -/
 lemma prime_mem_upto_iff {t : ℝ} (ht : 0 ≤ t) {p : ℕ} (hp : p.Prime) :
     p ∈ ((Ioc 0 ⌊t⌋₊).filter Nat.Prime) ↔ (p : ℝ) ≤ t := by
-  simp only [mem_filter, mem_Ioc, hp, and_true, hp.pos, true_and]
+  simp [mem_filter, mem_Ioc, hp, and_true, hp.pos, true_and]
   exact Nat.le_floor_iff ht
 
 /-- An explicit constant bounding the prime weight `∑ log p / p` over the primes in any
@@ -123,13 +123,7 @@ private lemma prime_sqrt_tail_le_of_pow_bound (n : ℕ) {L : ℝ} (hL : 1 ≤ L)
     ∑ p ∈ S, Real.log p / p / Real.sqrt p ≤ 2 * primeBlockMass / Real.sqrt L := by
   induction n generalizing L S with
   | zero =>
-    have hS : S = ∅ := by
-      apply eq_empty_iff_forall_notMem.mpr
-      intro p hp
-      have h1 := hlo p hp
-      have h2 := hhi p hp
-      simp only [pow_zero, one_mul] at h2
-      linarith
+    have hS : S = ∅ := by grind
     rw [hS, sum_empty]
     exact div_nonneg (mul_nonneg (by norm_num) primeBlockMass_pos.le) (Real.sqrt_nonneg _)
   | succ n ih =>
@@ -140,25 +134,18 @@ private lemma prime_sqrt_tail_le_of_pow_bound (n : ℕ) {L : ℝ} (hL : 1 ≤ L)
       (fun p hp => hlo p (mem_filter.mp hp).1) (fun _ hp => (mem_filter.mp hp).2)
     have hB := ih (L := 4 * L) (by linarith) B
       (fun p hp => hprime p (mem_sdiff.mp hp).1)
+      (fun p hp => by grind)
       (fun p hp => by
-        have hm := mem_sdiff.mp hp
-        have hn : ¬(p : ℝ) ≤ 4 * L := by simpa only [A, mem_filter, hm.1, true_and] using hm.2
-        exact lt_of_not_ge hn)
-      (fun p hp => by
-        have h := hhi p (mem_sdiff.mp hp).1
-        simpa only [pow_succ, mul_assoc] using h)
+        simpa [pow_succ, mul_assoc] using (hhi p (mem_sdiff.mp hp).1))
     have he : ∑ p ∈ S, Real.log p / p / Real.sqrt p =
         (∑ p ∈ A, Real.log p / p / Real.sqrt p) +
         ∑ p ∈ B, Real.log p / p / Real.sqrt p := by
       simpa only [add_comm] using
         (sum_sdiff (filter_subset (fun p : ℕ => (p : ℝ) ≤ 4 * L) S)
           (f := fun p : ℕ => Real.log p / p / Real.sqrt p)).symm
-    have hsqrt : Real.sqrt (4 * L) = 2 * Real.sqrt L := by
-      rw [Real.sqrt_mul (by norm_num)]
-      norm_num
+    have hsqrt : Real.sqrt (4 * L) = 2 * Real.sqrt L := by norm_num
     rw [he]
     rw [hsqrt] at hB
-    have hL0 : Real.sqrt L ≠ 0 := ne_of_gt (Real.sqrt_pos.mpr (by linarith))
     calc _ ≤ primeBlockMass / Real.sqrt L + 2 * primeBlockMass / (2 * Real.sqrt L) :=
           add_le_add hA hB
          _ = _ := by field_simp; ring
@@ -182,15 +169,14 @@ private lemma log_div_sqrt_perturbation_exact {p C N : ℝ} (hp : 1 ≤ p) (hC :
     (hN : 0 < N) (hupper : N ≤ p + C * Real.sqrt p) :
     Real.log p / p - C * (Real.log p / p / Real.sqrt p) ≤ Real.log p / N := by
   have hp0 : 0 < p := by linarith
-  have hs0 : 0 < Real.sqrt p := Real.sqrt_pos.mpr hp0
-  have hs : Real.sqrt p ^ 2 = p := Real.sq_sqrt hp0.le
+  have hs0 := Real.sqrt_pos.mpr hp0
+  have hs := Real.sq_sqrt hp0.le
   have hrec : 1 / p - C / (p * Real.sqrt p) ≤ 1 / (p + C * Real.sqrt p) := by
     apply (le_div_iff₀ (by positivity : 0 < p + C * Real.sqrt p)).mpr
     field_simp
     nlinarith [sq_nonneg C]
-  have hlog := mul_le_mul_of_nonneg_left hrec (Real.log_nonneg hp)
   calc _ = Real.log p * (1 / p - C / (p * Real.sqrt p)) := by ring
-       _ ≤ Real.log p * (1 / (p + C * Real.sqrt p)) := hlog
+       _ ≤ Real.log p * (1 / (p + C * Real.sqrt p)) := mul_le_mul_of_nonneg_left hrec (Real.log_nonneg hp)
        _ ≤ _ := by
          rw [mul_one_div]
          exact div_le_div_of_nonneg_left (Real.log_nonneg hp) hN hupper
@@ -206,18 +192,15 @@ theorem weighted_prime_sum_lower_cutoff {x L C : ℝ} (hx : 1 ≤ x) (hL : 1 ≤
       C * (2 * primeBlockMass / Real.sqrt L) ≤
       ∑ p ∈ (((Ioc 0 ⌊x⌋₊).filter Nat.Prime) \ B).filter (fun p : ℕ => L < (p : ℝ)),
         Real.log p / N p := by
-  classical
   let T := (Ioc 0 ⌊x⌋₊).filter Nat.Prime
   let U := (Ioc 0 ⌊L⌋₊).filter Nat.Prime
   let S := (T \ B).filter (fun p : ℕ => L < (p : ℝ))
   have hS : S = T \ (B ∪ U) := by
     ext p
     by_cases hp : p ∈ T
-    · have hprime := (mem_filter.mp hp).2
-      have hU : p ∈ U ↔ (p : ℝ) ≤ L := prime_mem_upto_iff (by linarith) hprime
-      simp only [S, mem_filter, mem_sdiff, mem_union, hp, true_and,
-        hU, not_or, not_le]
-    · simp only [S, mem_filter, mem_sdiff, hp, false_and]
+    · have hU : p ∈ U ↔ (p : ℝ) ≤ L := prime_mem_upto_iff (by linarith) (mem_filter.mp hp).2
+      grind
+    · grind
   have hcharge : (∑ p ∈ B ∪ U, Real.log p / p) ≤
       (∑ p ∈ B, Real.log p / p) + (∑ p ∈ U, Real.log p / p) := by
     have he := sum_union_inter (s₁ := B) (s₂ := U) (f := fun p : ℕ => Real.log p / p)
@@ -228,8 +211,6 @@ theorem weighted_prime_sum_lower_cutoff {x L C : ℝ} (hx : 1 ≤ x) (hL : 1 ≤
   have hm := prime_sum_lower_sdiff hx (B ∪ U)
   change Real.log x - mertensError - _ ≤ ∑ p ∈ T \ (B ∪ U), Real.log p / p at hm
   rw [← hS] at hm
-  have hbase : Real.log x - Real.log L - 2 * mertensError -
-      (∑ p ∈ B, Real.log p / p) ≤ ∑ p ∈ S, Real.log p / p := by linarith
   have hprime (p : ℕ) (hp : p ∈ S) : p.Prime :=
     (mem_filter.mp (mem_sdiff.mp (mem_filter.mp hp).1).1).2
   have htail := prime_sqrt_tail_le hL S hprime (fun _ hp => (mem_filter.mp hp).2)
@@ -237,11 +218,10 @@ theorem weighted_prime_sum_lower_cutoff {x L C : ℝ} (hx : 1 ≤ x) (hL : 1 ≤
       Real.log p / N p := by
     intro p hp
     have hmem := mem_filter.mp hp
-    exact log_div_sqrt_perturbation_exact (by exact_mod_cast (hprime p hp).one_le) hC
+    exact log_div_sqrt_perturbation_exact (by grind) hC
       (hN p hmem.1 hmem.2) (hupper p hmem.1 hmem.2)
   have hs := sum_le_sum hpoint
   rw [sum_sub_distrib, ← mul_sum] at hs
-  change _ ≤ ∑ p ∈ S, Real.log p / N p
   nlinarith
 
 end

@@ -5,65 +5,32 @@ Authors: Jason Davies
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.Eval
-public import Mathlib.LinearAlgebra.LinearIndependent.Defs
-import Mathlib.Algebra.BigOperators.Fin
+public import CCDN.Algebra.IdealZeroLocus
+public import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.Algebra.MvPolynomial.CommRing
-import Mathlib.Tactic.Ring
-
-/-!
-# Point separation for polynomial sections
-
-Powers of any nonzero element vanishing at the selected points give
-independent classes.
--/
 
 @[expose] public section
 namespace CCDN
 noncomputable section
+open MvPolynomial
 
-/-- Powers of a nonzero element times point separators are jointly independent
-when that element vanishes under all point evaluations. -/
-theorem separator_powers_independent {K A ι : Type*} [Field K] [CommRing A]
-    [IsDomain A] [Algebra K A] [Fintype ι] [DecidableEq ι]
-    (φ : ι → A →ₐ[K] K) (h : ι → A) (l : A) (hl : l ≠ 0)
-    (hzero : ∀ i, φ i l = 0)
-    (hsep : ∀ i j, φ i (h j) = if i = j then 1 else 0) (N : ℕ) :
-    LinearIndependent K (fun t : ι × Fin N => h t.1 * l ^ t.2.val) := by
-  classical
-  induction N with
-  | zero => exact linearIndependent_empty_type
-  | succ N ih =>
-    rw [Fintype.linearIndependent_iff]
-    intro a ha t
-    have hconst (i : ι) : a (i, 0) = 0 := by
-      have he := congrArg (φ i) ha
-      simpa [Fintype.sum_prod_type, Fin.sum_univ_succ, hzero, hsep, eq_comm] using he
-    have htail : ∑ t : ι × Fin N, a (t.1, t.2.succ) • (h t.1 * l ^ t.2.val) = 0 := by
-      apply (mul_left_cancel₀ hl)
-      rw [mul_zero, Finset.mul_sum]
-      have he : (∑ t : ι × Fin (N + 1), a t • (h t.1 * l ^ t.2.val)) =
-          ∑ t : ι × Fin N, l * (a (t.1, t.2.succ) • (h t.1 * l ^ t.2.val)) := by
-        simp only [Fintype.sum_prod_type, Fin.sum_univ_succ, hconst, zero_smul, zero_add]
-        apply Finset.sum_congr rfl
-        intro i _
-        apply Finset.sum_congr rfl
-        intro k _
-        simp only [Fin.val_succ, pow_succ, Algebra.smul_def]
-        ring
-      rw [← he]
-      exact ha
-    have hcoeff := Fintype.linearIndependent_iff.mp ih
-      (fun t => a (t.1, t.2.succ)) htail
-    obtain ⟨i, k⟩ := t
-    refine Fin.cases (hconst i) (fun k => hcoeff (i, k)) k
+/-- Evaluation at a rational point descends to its prime coordinate ring. -/
+def coordinatePoint {K σ : Type*} [Field K]
+    (p : Ideal (MvPolynomial σ K)) (z : σ → K) (hz : z ∈ idealZeroLocus p) :
+    (MvPolynomial σ K ⧸ p) →ₐ[K] K :=
+  Ideal.Quotient.liftₐ p (MvPolynomial.aeval z) (by aesop)
+
+/-- Evaluation at the point `z` sends the class of `f` to `f(z)`. -/
+@[simp] lemma coordinatePoint_mk {K σ : Type*} [Field K]
+    (p : Ideal (MvPolynomial σ K)) (z : σ → K) (hz : z ∈ idealZeroLocus p)
+    (f : MvPolynomial σ K) :
+    coordinatePoint p z hz ((Ideal.Quotient.mk p) f) = MvPolynomial.eval z f := by rfl
 
 /-- Explicit polynomial interpolation at a finite family of distinct affine points. -/
 theorem exists_point_separators {K σ ι : Type*} [Field K] [Fintype ι] [DecidableEq ι]
     (z : ι → σ → K) (hz : Function.Injective z) :
     ∃ h : ι → MvPolynomial σ K, ∀ i j,
       MvPolynomial.eval (z i) (h j) = if i = j then 1 else 0 := by
-  classical
   have hex (i : ι) : ∃ h : MvPolynomial σ K,
       MvPolynomial.eval (z i) h = 1 ∧
       ∀ j, j ≠ i → MvPolynomial.eval (z j) h = 0 := by
@@ -77,20 +44,15 @@ theorem exists_point_separators {K σ ι : Type*} [Field K] [Fintype ι] [Decida
     · rw [MvPolynomial.eval_prod]
       apply Finset.prod_eq_one
       intro j _
-      simp only [factor, MvPolynomial.eval_mul, MvPolynomial.eval_C,
+      simp [factor, MvPolynomial.eval_mul, MvPolynomial.eval_C,
         MvPolynomial.eval_sub, MvPolynomial.eval_X]
-      exact inv_mul_cancel₀ (sub_ne_zero.mpr (hk j))
+      grind
     · intro j hji
       rw [MvPolynomial.eval_prod]
       apply Finset.prod_eq_zero (Finset.mem_univ (⟨j, hji⟩ : {j : ι // j ≠ i}))
       simp [factor]
   choose h hon hoff using hex
-  refine ⟨h, ?_⟩
-  intro i j
-  by_cases he : i = j
-  · subst j
-    simpa using hon i
-  · simpa [he] using hoff j i he
+  exact ⟨h, fun i j => by grind⟩
 
 end
 end CCDN

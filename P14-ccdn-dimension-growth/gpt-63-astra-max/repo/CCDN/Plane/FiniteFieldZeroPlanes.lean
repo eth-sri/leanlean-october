@@ -52,7 +52,7 @@ private theorem zero_plane_parameters_card_le_cube {K σ : Type*} [CommRing K]
     funext j
     exact congrArg Subtype.val (congrFun h j)
   have h := Nat.card_le_card_of_injective ψ hψ
-  simpa only [Nat.card_eq_fintype_card, Fintype.card_fun, Fintype.card_fin] using h
+  simpa [Nat.card_eq_fintype_card, Fintype.card_fun, Fintype.card_fin] using h
 
 /-- In m ambient coordinates, zero restrictions have at most d^3*q^(3*m-3)
 parameter triples. This is substantially smaller than the general bad-plane
@@ -64,7 +64,7 @@ theorem finite_field_zero_plane_parameters_card
       f.totalDegree ^ 3 * Fintype.card K ^ (3 * Fintype.card σ) := by
   have h := (zero_plane_parameters_card_le_cube f).trans
     (Nat.pow_le_pow_left (finite_field_polynomial_zeros_card f hf) 3)
-  simpa only [Fintype.card_option, Nat.add_sub_cancel, mul_pow, ← pow_mul, Nat.mul_comm] using h
+  simpa [Fintype.card_option, Nat.add_sub_cancel, mul_pow, ← pow_mul, Nat.mul_comm] using h
 
 end
 end CCDN

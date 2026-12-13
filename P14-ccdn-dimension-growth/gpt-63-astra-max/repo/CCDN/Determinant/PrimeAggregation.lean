@@ -30,27 +30,20 @@ private lemma sum_log_disjoint_prime_powers_le_log (P Q : Finset ℕ)
     (hdivQ : ∀ p ∈ Q, (p : ℤ) ^ v p ∣ D) :
     (∑ p ∈ P, (e p : ℝ) * Real.log p) +
       (∑ p ∈ Q, (v p : ℝ) * Real.log p) ≤ Real.log D := by
-  classical
   let w : ℕ → ℕ := fun p => if p ∈ P then e p else v p
-  have hw (p : ℕ) (hp : p ∈ P ∪ Q) : (p : ℤ) ^ w p ∣ D := by
-    by_cases h : p ∈ P
-    · simpa only [w, ite_eq_left h] using hdivP p h
-    · simpa only [w, ite_eq_right h] using hdivQ p ((mem_union.mp hp).resolve_left h)
+  have hw (p : ℕ) (hp : p ∈ P ∪ Q) : (p : ℤ) ^ w p ∣ D := by grind
   have hh := sum_log_prime_powers_le_log (P ∪ Q) w hD
     (fun p hp => (mem_union.mp hp).elim (hP p) (hQ p)) hw
   rw [sum_union hPQ] at hh
   have h₁ : (∑ p ∈ P, (w p : ℝ) * Real.log p) =
-      ∑ p ∈ P, (e p : ℝ) * Real.log p := by
-    apply sum_congr rfl
-    intro p hp
-    simp only [w, ite_eq_left hp]
+      ∑ p ∈ P, (e p : ℝ) * Real.log p := by aesop
   have h₂ : (∑ p ∈ Q, (w p : ℝ) * Real.log p) =
       ∑ p ∈ Q, (v p : ℝ) * Real.log p := by
     apply sum_congr rfl
     intro p hp
     have hn : p ∉ P := fun h => (disjoint_left.mp hPQ) h hp
-    simp only [w, ite_eq_right hn]
-  rwa [h₁, h₂] at hh
+    grind
+  linarith
 
 /-- Prescribed primes excluded from the global sum contribute their entire
 local valuation, in addition to the global lower bound. A lower cutoff costs
@@ -71,14 +64,12 @@ theorem general_determinant_log_lower_cutoff_congruence {x L C A E : ℝ}
       (∑ p ∈ bad, Real.log p / p) - C * (2 * primeBlockMass / Real.sqrt L)) -
       E * ((Real.log 4 + 4) * x) +
       (∑ p ∈ P, (v p : ℝ) * Real.log p) ≤ Real.log D := by
-  classical
   let S := (((Ioc 0 ⌊x⌋₊).filter Nat.Prime) \ bad).filter (fun p : ℕ => L < (p : ℝ))
   have hp (p : ℕ) (hp : p ∈ S) : p.Prime :=
     (mem_filter.mp (mem_sdiff.mp (mem_filter.mp hp).1).1).2
   have hSP : Disjoint S P := by
     apply disjoint_left.mpr
-    intro p hpS hpP
-    exact (mem_sdiff.mp (mem_filter.mp hpS).1).2 (hPbad hpP)
+    grind
   have hsum := sum_log_disjoint_prime_powers_le_log S P hSP e v hD hp hP
     (fun p hp => hdiv p (mem_filter.mp hp).1 (mem_filter.mp hp).2) hcong
   have hlocal : A * (∑ p ∈ S, Real.log p / mass p) - E * (∑ p ∈ S, Real.log p) ≤
@@ -100,9 +91,7 @@ theorem general_determinant_log_lower_cutoff_congruence {x L C A E : ℝ}
         exact Real.log_natCast_nonneg p
       _ ≤ Chebyshev.psi x := Chebyshev.theta_le_psi x
       _ ≤ _ := Chebyshev.psi_le_const_mul_self (by linarith)
-  have hm' := mul_le_mul_of_nonneg_left hm hA
-  have ht' := mul_le_mul_of_nonneg_left htheta hE
-  linarith
+  nlinarith
 
 /-- Prime aggregation from a local divisor oracle. Every prime `p > L` up to `x` outside
 `bad` supplies an exponent `e` with `A / mass p - E ≤ e` and `p ^ e ∣ D`, where
@@ -120,22 +109,17 @@ theorem determinant_log_lower_of_local_divisors {x L K A E : ℝ} {d : ℕ}
     A * (Real.log x - Real.log L - 2 * mertensError - (∑ p ∈ bad, Real.log p / p) -
       2 * K * primeBlockMass) - E * ((Real.log 4 + 4) * x) +
       (∑ p ∈ P, (v p : ℝ) * Real.log p) ≤ Real.log D := by
-  classical
   have hd1 : (1 : ℝ) ≤ d := by exact_mod_cast hd
-  have hL : 1 ≤ L := (one_le_pow₀ hd1).trans hdL
+  have hL := (one_le_pow₀ hd1).trans hdL
   let G := ((Ioc 0 ⌊x⌋₊).filter Nat.Prime) \ bad
   let e : ℕ → ℕ := fun p => if h : p ∈ G ∧ L < (p : ℝ) then (hlocal p h.1 h.2).choose else 0
   have hspec (p : ℕ) (hp : p ∈ G) (hcut : L < (p : ℝ)) :
-      A / mass p - E ≤ e p ∧ (p : ℤ) ^ e p ∣ D := by
-    have h : p ∈ G ∧ L < (p : ℝ) := ⟨hp, hcut⟩
-    simp only [e, dite_eq_left h]
-    exact (hlocal p hp hcut).choose_spec
+      A / mass p - E ≤ e p ∧ (p : ℤ) ^ e p ∣ D := by grind
   have hh := general_determinant_log_lower_cutoff_congruence hx hL
     (mul_nonneg hK (sq_nonneg (d : ℝ))) hA hE bad P hPbad hP mass e v hD hmass hupper
     (fun p hp hcut => (hspec p hp hcut).1) (fun p hp hcut => (hspec p hp hcut).2) hcong
   have hsqrt : (d : ℝ) ^ 2 ≤ Real.sqrt L :=
-    Real.le_sqrt_of_sq_le (by calc ((d : ℝ) ^ 2) ^ 2 = (d : ℝ) ^ 4 := by ring
-                                _ ≤ L := hdL)
+    Real.le_sqrt_of_sq_le (by linarith)
   have htail : K * (d : ℝ) ^ 2 * (2 * primeBlockMass / Real.sqrt L) ≤
       2 * K * primeBlockMass := by
     rw [← mul_div_assoc]
@@ -158,7 +142,6 @@ theorem determinant_log_lower_of_local_divisors_degree_four {x K A E : ℝ} {d :
     A * (Real.log x - 4 * Real.log d - Real.log 27 - 2 * mertensError -
       (∑ p ∈ bad, Real.log p / p) - 2 * K * primeBlockMass) -
       E * ((Real.log 4 + 4) * x) + (∑ p ∈ P, (v p : ℝ) * Real.log p) ≤ Real.log D := by
-  have hd0 : (0 : ℝ) < d := by exact_mod_cast hd
   have h := determinant_log_lower_of_local_divisors hx hd
     (le_mul_of_one_le_left (by positivity) (by norm_num)) hK hA hE bad P hPbad hP v
     (fun p => p + K * (d : ℝ) ^ 2 * Real.sqrt p) hD
@@ -167,7 +150,6 @@ theorem determinant_log_lower_of_local_divisors_degree_four {x K A E : ℝ} {d :
       positivity)
     (fun _ _ _ => le_rfl) hlocal hcong
   rw [Real.log_mul (by norm_num) (by positivity), Real.log_pow] at h
-  push_cast at h
   linarith
 
 end

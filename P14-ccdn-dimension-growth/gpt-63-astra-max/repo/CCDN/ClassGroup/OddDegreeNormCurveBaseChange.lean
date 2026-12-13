@@ -7,7 +7,7 @@ module
 
 public import CCDN.ClassGroup.NormPolynomial
 import CCDN.ClassGroup.OddDegreeNormCurves
-import CCDN.Noether.ShearNormalization
+import CCDN.Noether.BivariateTotalDegree
 
 /-! Odd-degree norm curves keep their degree and irreducibility in every
 residue characteristic, including characteristic two. The signs ±1 remain
@@ -60,7 +60,7 @@ theorem signedNormCurvePolynomial_map_totalDegree
       Module.finrank ℚ K := by
     rw [signedNormCurvePolynomial_bivariate_map,
       double_cover_bivariateTotalDegree _ (by omega), hd]
-  simpa only [bivariateTotalDegree, AlgEquiv.symm_apply_apply] using hh
+  simpa [bivariateTotalDegree] using hh
 
 end
 end CCDN

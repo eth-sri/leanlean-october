@@ -21,7 +21,7 @@ open PowerSeries
 private lemma powerSeries_frobenius_constant_congruence {K : Type*} [Field K]
     (p r : ℕ) [Fact p.Prime] [CharP K p] (g : PowerSeries K) :
     PowerSeries.X ^ (p ^ r) ∣ g ^ (p ^ r) - PowerSeries.C (g.constantCoeff ^ (p ^ r)) := by
-  let : CharP (PowerSeries K) p :=
+  let  :=
     charP_of_injective_algebraMap (algebraMap K (PowerSeries K)).injective p
   have hh : (PowerSeries.X : PowerSeries K) ∣ g - PowerSeries.C g.constantCoeff :=
     PowerSeries.X_dvd_iff.mpr (by simp)
@@ -41,8 +41,7 @@ private lemma powerSeries_frobenius_relation_constants {K ι : Type*} [Field K]
     rw [← Finset.sum_sub_distrib]
     apply Finset.dvd_sum
     intro i _
-    have hh := dvd_mul_of_dvd_right (powerSeries_frobenius_constant_congruence p r (g i)) (f i)
-    convert hh using 1
+    convert (dvd_mul_of_dvd_right (powerSeries_frobenius_constant_congruence p r (g i)) (f i)) using 1
     rw [Algebra.smul_def, PowerSeries.algebraMap_eq]
     ring
   rw [hrel, zero_sub] at hdiff
@@ -59,22 +58,20 @@ private lemma powerSeries_common_order_factor {K ι : Type*} [Field K] [Fintype 
       ∃ i, (h i).constantCoeff ≠ 0 := by
   classical
   let S := Finset.univ.filter (fun i => g i ≠ 0)
-  have hS : S.Nonempty := by obtain ⟨i, hi⟩ := hg; exact ⟨i, by simp [S, hi]⟩
+  have hS : S.Nonempty := by obtain ⟨i, hi⟩ := hg; exact ⟨i, by grind⟩
   obtain ⟨j, hj, hmin⟩ := S.exists_min_image (fun i => (g i).order.toNat) hS
-  have hj0 : g j ≠ 0 := (Finset.mem_filter.mp hj).2
+  have hj0 := (Finset.mem_filter.mp hj).2
   let m := (g j).order.toNat
   have hdiv (i : ι) : PowerSeries.X ^ m ∣ g i := by
     by_cases hi : g i = 0
     · simp [hi]
-    · have hle := hmin i (by simp [S, hi])
-      exact (pow_dvd_pow PowerSeries.X hle).trans (PowerSeries.X_pow_order_dvd (φ := g i))
+    · exact (pow_dvd_pow PowerSeries.X (hmin i (by grind))).trans (PowerSeries.X_pow_order_dvd (φ := g i))
   choose h hh using hdiv
   refine ⟨m, h, hh, j, ?_⟩
   have hc := PowerSeries.coeff_order hj0
   change PowerSeries.coeff m (g j) ≠ 0 at hc
   rw [hh j] at hc
-  simpa only [PowerSeries.coeff_X_pow_mul',
-    le_refl, ite_true, Nat.sub_self, PowerSeries.coeff_zero_eq_constantCoeff_apply] using hc
+  simpa [PowerSeries.coeff_X_pow_mul'] using hc
 
 /-- Independent jets of length p^r prevent any nontrivial relation with
 p^r-th-power power-series coefficients. -/
@@ -92,10 +89,8 @@ theorem powerSeries_frobenius_relation_trivial {K ι : Type*} [Field K]
     intro i _
     rw [hh i, mul_pow, ← pow_mul]
     ring
-  have hX : (PowerSeries.X : PowerSeries K) ^ (m * (p ^ r)) ≠ 0 :=
-    pow_ne_zero _ PowerSeries.X_ne_zero
   rw [hfactor] at hrel
-  have hz := (mul_eq_zero.mp hrel).resolve_left hX
+  have hz := (mul_eq_zero.mp hrel).resolve_left (pow_ne_zero _ PowerSeries.X_ne_zero)
   exact hj (powerSeries_frobenius_relation_constants p r f h hjet hz j)
 
 end

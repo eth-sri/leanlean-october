@@ -19,8 +19,7 @@ open Polynomial
 private lemma bivariateTotalDegree_add_le {R : Type*} [CommRing R] (f g : R[X][X]) :
     bivariateTotalDegree (f + g) ≤ max (bivariateTotalDegree f) (bivariateTotalDegree g) := by
   unfold bivariateTotalDegree
-  rw [map_add]
-  exact MvPolynomial.totalDegree_add _ _
+  simpa using MvPolynomial.totalDegree_add _ _
 
 private lemma bivariateTotalDegree_C_le {R : Type*} [CommRing R] (f : R[X]) :
     bivariateTotalDegree (C f) ≤ f.natDegree := by
@@ -43,7 +42,7 @@ private lemma bivariateTotalDegree_map_C_le {R : Type*} [CommRing R] (f : R[X]) 
 private lemma gridEisensteinCorrection_monic_degree {K : Type*} [Field K]
     (V : K[X]) (k : ℕ) (hm : V.Monic) (hk : 2 ≤ k) :
     IsMonicOfDegree (gridEisensteinCorrection V k) (V.natDegree + k) := by
-  apply IsMonicOfDegree.mul (show IsMonicOfDegree V V.natDegree from ⟨rfl, hm⟩)
+  apply IsMonicOfDegree.mul (⟨rfl, hm⟩)
   apply (isMonicOfDegree_X_pow K k).add_right
   have h : (C (V.coeff 1 / V.coeff 0 + 1) * X).natDegree ≤ 1 := by
     simpa using (natDegree_mul_le (p := (C (V.coeff 1 / V.coeff 0 + 1) : K[X])) (q := X))
@@ -79,7 +78,7 @@ private lemma gridEisensteinPolynomial_totalDegree_le {K : Type*} [Field K]
   · apply (bivariateTotalDegree_add_le _ _).trans
     apply max_le
     · exact (bivariateTotalDegree_map_C_le V).trans (by omega)
-    · have hsub : (X ^ V.natDegree - V).natDegree < V.natDegree :=
+    · have hsub :=
         IsMonicOfDegree.natDegree_sub_lt (ne_of_gt hd)
           (isMonicOfDegree_X_pow K _) ⟨rfl, hm⟩
       have he : (X ^ V.natDegree : K[X][X]) - V.map C =
@@ -128,7 +127,7 @@ theorem gridEisensteinPolynomial_map_irreducible {K L : Type*} [Field K] [Field 
   rw [gridEisensteinPolynomial_map]
   apply gridEisensteinPolynomial_irreducible _ k (hm.map φ)
   · rwa [natDegree_map_eq_of_injective φ.injective]
-  · simpa only [coeff_map, map_ne_zero_iff φ φ.injective] using h0
+  · simp_all
   · exact hk
 
 end

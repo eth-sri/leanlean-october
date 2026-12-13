@@ -6,9 +6,10 @@ Authors: Jason Davies
 module
 
 public import CCDN.Algebra.PolynomialPredicates
+import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import CCDN.ClassGroup.NormPolynomial
 import CCDN.ClassGroup.NormPolynomialSubfield
-import CCDN.Noether.ShearNormalization
+import CCDN.Noether.BivariateTotalDegree
 import Mathlib.RingTheory.Polynomial.IsIntegral
 
 /-! A double-cover polynomial with an odd root multiplicity is
@@ -43,13 +44,10 @@ private lemma odd_rootMultiplicity_not_square_ratFunc {F : Type*} [Field F]
     intro h
     have hh : algebraMap F[X] (RatFunc F) p = 0 := by simpa [h] using he.symm
     exact hp (hi (by simpa using hh))
-  have hnum : b.num ≠ 0 := RatFunc.num_ne_zero hb
-  have hrepr : algebraMap F[X] (RatFunc F) b.num =
-      b * algebraMap F[X] (RatFunc F) b.denom :=
-    (div_eq_iff hd).mp b.num_div_denom
+  have hnum := RatFunc.num_ne_zero hb
   have hpoly : b.num ^ 2 = p * b.denom ^ 2 := by
     apply hi
-    rw [map_pow, map_mul, map_pow, hrepr, mul_pow, he]
+    rw [map_pow, map_mul, map_pow, ((div_eq_iff hd).mp b.num_div_denom), mul_pow, he]
   have hm := congrArg (rootMultiplicity a) hpoly
   rw [rootMultiplicity_pow_exact _ hnum,
     rootMultiplicity_mul (mul_ne_zero hp (pow_ne_zero _ b.denom_ne_zero)),
@@ -62,7 +60,7 @@ private lemma double_cover_irreducible_of_odd_root_multiplicity {F : Type*} [Fie
     Irreducible (X ^ 2 - C p : F[X][X]) := by
   apply (Polynomial.Monic.irreducible_iff_irreducible_map_fraction_map
     (K := RatFunc F) (monic_X_pow_sub_C p (by decide : (2 : ℕ) ≠ 0))).mpr
-  simp only [Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_X, Polynomial.map_C]
+  simp [Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_X, Polynomial.map_C]
   exact X_pow_sub_C_irreducible_of_prime Nat.prime_two
     (odd_rootMultiplicity_not_square_ratFunc p hp a ha)
 
@@ -71,9 +69,8 @@ private lemma separable_odd_power_double_cover_irreducible
     (p : F[X]) (hp : p.Separable) (hd : 0 < p.natDegree)
     {c : F} (hc : c ≠ 0) {e : ℕ} (he : Odd e) :
     Irreducible (X ^ 2 - C (C c * p ^ e) : F[X][X]) := by
-  have hp0 : p ≠ 0 := by intro h; simp [h] at hd
-  obtain ⟨a, ha⟩ := IsAlgClosed.exists_root p (by
-    exact ne_of_gt (Polynomial.natDegree_pos_iff_degree_pos.mp hd))
+  have hp0 : p ≠ 0 := by grind
+  obtain ⟨a, ha⟩ := IsAlgClosed.exists_root p (ne_of_gt (Polynomial.natDegree_pos_iff_degree_pos.mp hd))
   have hm : rootMultiplicity a p = 1 := by
     have hpos := (rootMultiplicity_pos hp0).mpr ha
     have hle := rootMultiplicity_le_one_of_separable hp a
@@ -101,14 +98,12 @@ theorem signedNormCurvePolynomial_absolute_irreducible_of_odd_subfield_index
   simp only [Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_X, Polynomial.map_C,
     coe_mapRingHom, Polynomial.map_mul]
   rw [integerNormPolynomial_map_eq_minpoly_pow_algebraicClosure]
-  have hβ : IsIntegral ℚ (β : K) := IsIntegral.of_finite ℚ (β : K)
+  have hβ := IsIntegral.of_finite ℚ (β : K)
   apply separable_odd_power_double_cover_irreducible
     ((minpoly ℚ (β : K)).map (algebraMap ℚ (AlgebraicClosure ℚ)))
     ((minpoly.irreducible hβ).separable.map) _ _ hindex
-  · rw [(minpoly.monic hβ).natDegree_map]
-    exact minpoly.natDegree_pos hβ
-  · change (ε : AlgebraicClosure ℚ) ≠ 0
-    exact_mod_cast hε
+  · simpa using minpoly.natDegree_pos hβ
+  · simp_all
 
 end
 end CCDN

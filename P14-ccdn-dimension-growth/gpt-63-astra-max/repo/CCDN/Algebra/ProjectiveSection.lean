@@ -77,17 +77,15 @@ private theorem projective_section_hilbert_drop {n m M : ℕ} {ι : Type*}
     (hzI : ∀ i, z i ∈ projectiveIdealZeroLocus I)
     (hzf : ∀ i, eval (z i).rep f = 0) (hM : Fintype.card ι - 1 ≤ m + M) :
     Fintype.card ι + projectiveHilbertFunction I M ≤ projectiveHilbertFunction I (m + M) := by
-  classical
-  let A := MvPolynomial (Fin (n + 1)) K ⧸ I
   let q := Ideal.Quotient.mkₐ K I
-  let ψ : ι → A →ₐ[K] K := fun i =>
+  let ψ : ι → (MvPolynomial (Fin (n + 1)) K ⧸ I) →ₐ[K] K := fun i =>
     Ideal.Quotient.liftₐ I (aeval (z i).rep) (by
       intro g hg
-      simpa only [aeval_eq_eval] using projectiveIdealZeroLocus_rep (hzI i) g hg)
+      exact projectiveIdealZeroLocus_rep (hzI i) g hg)
   have hψ (i : ι) (g : MvPolynomial (Fin (n + 1)) K) :
       ψ i (q g) = eval (z i).rep g := by
     rfl
-  let φ : A →ₗ[K] (ι → K) := LinearMap.pi fun i => (ψ i).toLinearMap
+  let φ := LinearMap.pi fun i => (ψ i).toLinearMap
   let V := homogeneousCoordinateSpace I (m + M)
   let W := homogeneousCoordinateSpace I M
   let U := W.map (LinearMap.mulLeft K (q f))
@@ -101,10 +99,9 @@ private theorem projective_section_hilbert_drop {n m M : ℕ} {ι : Type*}
     apply LinearMap.mem_ker.mpr
     ext i
     change ψ i (q f * b) = 0
-    rw [map_mul, hψ, hzf, zero_mul]
-  have hf0 : q f ≠ 0 := by
-    exact fun he => hfI (Ideal.Quotient.eq_zero_iff_mem.mp he)
-  have hUdim : Module.finrank K U = projectiveHilbertFunction I M :=
+    simp_all
+  have hf0 : q f ≠ 0 := fun he => hfI (Ideal.Quotient.eq_zero_iff_mem.mp he)
+  have hUdim :=
     (Submodule.equivMapOfInjective (LinearMap.mulLeft K (q f))
       (fun a b h => mul_left_cancel₀ hf0 h) W).finrank_eq.symm
   obtain ⟨h, hhom, heval⟩ := exists_projective_point_separators_degree z hz hM
@@ -138,15 +135,8 @@ theorem projective_section_card_le_degree {n d m : ℕ} {ι : Type*}
   obtain ⟨N, c, hN⟩ := hdegree
   let M := max N (Fintype.card ι)
   have hlow := projective_section_hilbert_drop I f hf hfI z hz hzI hzf
-    (show Fintype.card ι - 1 ≤ m + M by dsimp [M]; omega)
-  have h0 := hN M (le_max_left _ _)
-  have h1 := hN (m + M) (by dsimp [M]; omega)
-  have hlowZ : (Fintype.card ι : ℤ) + projectiveHilbertFunction I M ≤
-      projectiveHilbertFunction I (m + M) := by exact_mod_cast hlow
-  rw [h0, h1] at hlowZ
-  push_cast at hlowZ
-  have hcard : (Fintype.card ι : ℤ) ≤ (d : ℤ) * m := by linarith
-  exact_mod_cast hcard
+    (show Fintype.card ι - 1 ≤ m + M by omega)
+  grind
 
 end
 end CCDN

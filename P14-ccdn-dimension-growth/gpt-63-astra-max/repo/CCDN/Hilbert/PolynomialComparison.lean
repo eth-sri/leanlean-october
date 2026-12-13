@@ -28,13 +28,13 @@ lemma leadingCoeff_nonneg_of_eventual_nat_eval_nonneg (P : Polynomial ℚ)
     rw [he, Polynomial.eval_C] at hh
     exact hh
   · by_contra! hn
-    have hdeg : 0 < P.degree := Polynomial.natDegree_pos_iff_degree_pos.mp (Nat.pos_of_ne_zero hd)
-    have ht : Tendsto (fun n : ℕ => P.eval (n : ℚ)) atTop atBot :=
+    have hdeg := Polynomial.natDegree_pos_iff_degree_pos.mp (Nat.pos_of_ne_zero hd)
+    have ht :=
       (P.tendsto_atBot_of_leadingCoeff_nonpos hdeg hn.le).comp
         tendsto_natCast_atTop_atTop
     obtain ⟨n, hnN, hneg⟩ := ((eventually_ge_atTop N).and
       (ht.eventually_lt_atBot (0 : ℚ))).exists
-    exact (not_lt_of_ge (hN n hnN)) hneg
+    grind
 
 /-- If `P` has positive leading coefficient and `P(n) ≤ Q(n)` for all large `n`, then `deg P ≤ deg
 Q`. -/
@@ -44,8 +44,7 @@ lemma polynomial_natDegree_le_of_eventual_nat_eval_le
     P.natDegree ≤ Q.natDegree := by
   have hnon : 0 ≤ (Q - P).leadingCoeff := by
     apply leadingCoeff_nonneg_of_eventual_nat_eval_nonneg
-    obtain ⟨N, hN⟩ := hle
-    exact ⟨N, fun n hn => by simpa only [Polynomial.eval_sub, sub_nonneg] using hN n hn⟩
+    simp_all
   by_contra! hd
   rw [Polynomial.leadingCoeff_sub_of_degree_lt' (Polynomial.degree_lt_degree hd)] at hnon
   linarith
@@ -59,8 +58,7 @@ lemma polynomial_leadingCoeff_le_of_eventual_nat_eval_le
     P.leadingCoeff ≤ Q.leadingCoeff := by
   have hnon : 0 ≤ (Q - P).leadingCoeff := by
     apply leadingCoeff_nonneg_of_eventual_nat_eval_nonneg
-    obtain ⟨N, hN⟩ := hle
-    exact ⟨N, fun n hn => by simpa only [Polynomial.eval_sub, sub_nonneg] using hN n hn⟩
+    simp_all
   by_contra! hc
   have hdeg : Q.degree = P.degree := by
     rw [Polynomial.degree_eq_natDegree (Polynomial.leadingCoeff_ne_zero.mp (ne_of_gt hQ)),
@@ -90,8 +88,7 @@ theorem filteredHilbertPolynomial_natDegree_le
   obtain ⟨M, hM⟩ := filteredHilbertPolynomial_spec I
   obtain ⟨N, hN⟩ := filteredHilbertPolynomial_spec J
   refine ⟨max M N, fun n hn => ?_⟩
-  rw [hM n ((le_max_left _ _).trans hn), hN n ((le_max_right _ _).trans hn)]
-  exact_mod_cast hle n
+  simp_all
 
 /-- When dimensions agree, filtered comparison also compares the
 leading coefficients, and hence the geometric multiplicities. -/
@@ -110,8 +107,7 @@ theorem filteredHilbertPolynomial_leadingCoeff_le
   obtain ⟨M, hM⟩ := filteredHilbertPolynomial_spec I
   obtain ⟨N, hN⟩ := filteredHilbertPolynomial_spec J
   refine ⟨max M N, fun n hn => ?_⟩
-  rw [hM n ((le_max_left _ _).trans hn), hN n ((le_max_right _ _).trans hn)]
-  exact_mod_cast hle n
+  simp_all
 
 end
 end CCDN

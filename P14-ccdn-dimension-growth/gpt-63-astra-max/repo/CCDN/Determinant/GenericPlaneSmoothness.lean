@@ -7,7 +7,6 @@ module
 
 public import CCDN.Noether.BivariateTotalDegree
 public import CCDN.Noether.GenericPlaneIrreducibility
-import CCDN.Noether.ShearNormalization
 
 /-! The generic plane f(x,y*z), with slopes in their rational function
 field, has a smooth origin whenever the original equation does. Together with
@@ -41,13 +40,13 @@ lemma genericPlaneMap_bivariate {K F σ : Type*} [Field K] [Field F]
       bivariateMap, bivariatePolynomialEquiv_C]
     exact IsScalarTower.algebraMap_apply K (MvPolynomial σ K) F a
   | add f g hf hg =>
-    simp only [map_add, hf, hg, genericPlanePolynomial, Polynomial.map_add]
+    simp [map_add, hf, hg, genericPlanePolynomial, Polynomial.map_add]
   | mul_X f i hf =>
     cases i <;>
       simp [genericPlaneMap, genericPlanePolynomial, genericPlaneCoefficients,
         bivariateMap, bivariatePolynomialEquiv_X_zero, bivariatePolynomialEquiv_X_one,
         bivariatePolynomialEquiv_C] at hf ⊢
-    all_goals simp only [hf, true_or]
+    all_goals simp [hf, true_or]
 
 /-- The generic plane section of `f` takes at the origin the value `f(0)`. -/
 lemma genericPlaneMap_eval_zero {K F σ : Type*} [Field K] [Field F]
@@ -58,8 +57,7 @@ lemma genericPlaneMap_eval_zero {K F σ : Type*} [Field K] [Field F]
   have he : (eval (0 : Fin 2 → F)).comp (genericPlaneMap K F σ).toRingHom =
       (algebraMap K F).comp (eval (0 : Option σ → K)) := by
     apply MvPolynomial.ringHom_ext
-    · intro a
-      simp [genericPlaneMap]
+    · simp
     · intro i
       cases i <;> simp [genericPlaneMap]
   exact RingHom.congr_fun he f
@@ -70,13 +68,12 @@ lemma genericPlaneMap_pderiv {K F σ : Type*} [Field K] [Field F]
     [Algebra K F] [Algebra (MvPolynomial σ K) F]
     (f : MvPolynomial (Option σ) K) :
     pderiv 0 (genericPlaneMap K F σ f) = genericPlaneMap K F σ (pderiv none f) := by
-  classical
   induction f using MvPolynomial.induction_on with
-  | C a => simp [genericPlaneMap]
-  | add f g hf hg => simp only [map_add, hf, hg]
+  | C a => simp
+  | add f g hf hg => simp [map_add, hf, hg]
   | mul_X f i hf =>
     cases i <;> simp [genericPlaneMap, pderiv_X] at hf ⊢
-    all_goals simp only [hf, true_or]
+    all_goals simp [hf, true_or]
 
 /-- Ordinary irreducibility over the rational function field in slopes. -/
 theorem genericPlaneMap_irreducible

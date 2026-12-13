@@ -22,7 +22,6 @@ lemma homogeneous_eval_smul {K σ : Type*} [CommSemiring K]
     {f : MvPolynomial σ K} {d : ℕ} (hf : f.IsHomogeneous d)
     (a : K) (v : σ → K) :
     eval (a • v) f = a ^ d * eval v f := by
-  classical
   conv_lhs => rw [f.as_sum]
   conv_rhs => rw [f.as_sum]
   simp only [map_sum, eval_monomial, Finset.mul_sum]
@@ -31,7 +30,7 @@ lemma homogeneous_eval_smul {K σ : Type*} [CommSemiring K]
   have hd : m.degree = d := by
     rw [Finsupp.degree_eq_weight_one]
     exact hf (mem_support_iff.mp hm)
-  simp only [Pi.smul_apply, smul_eq_mul, mul_pow, Finsupp.prod, Finset.prod_mul_distrib,
+  simp [Pi.smul_apply, smul_eq_mul, mul_pow, Finsupp.prod, Finset.prod_mul_distrib,
     Finset.prod_pow_eq_pow_sum]
   change f.coeff m * (a ^ m.degree * _) = _
   rw [hd]
@@ -44,7 +43,7 @@ lemma homogeneous_eval_zero_iff_smul {K σ : Type*} [Field K]
     {a : K} (ha : a ≠ 0) (v : σ → K) :
     eval (a • v) f = 0 ↔ eval v f = 0 := by
   rw [homogeneous_eval_smul hf, mul_eq_zero]
-  simp [pow_ne_zero _ ha]
+  simp_all
 
 /-- A homogeneous polynomial vanishes at one nonzero vector exactly when it vanishes at any other
 nonzero vector spanning the same projective point. -/
@@ -97,39 +96,6 @@ lemma mem_integer_projectiveZeroLocus {n d : ℕ}
     (map (Int.castRingHom ℚ) f) = 0 ↔ _
   rw [← map_eval]
   exact Int.cast_eq_zero
-
-/-- Reduce a projective count to a finite family of bounded primitive
-integer vectors representing distinct projective points. -/
-theorem projective_zero_count_le_of_family_bound {n d : ℕ}
-    (f : MvPolynomial (Fin (n + 1)) ℤ) (hf : f.IsHomogeneous d)
-    (B R : ℝ)
-    (hbound : ∀ (t : ℕ) (z : Fin t → IntPoint (n + 1))
-      (hz : ∀ i, z i ≠ 0),
-      Function.Injective (fun i => Projectivization.mk ℚ (rationalPoint (z i))
-        (rationalPoint_ne_zero (hz i))) →
-      (∀ i, Finset.univ.gcd (z i) = 1) →
-      (∀ i, eval (z i) f = 0) →
-      (∀ i, InBox (z i) B) → (t : ℝ) ≤ R) :
-    (projectiveCount (projectiveZeroLocus (map (Int.castRingHom ℚ) f)) B : ℝ) ≤ R := by
-  classical
-  let S := projectivePoints (projectiveZeroLocus (map (Int.castRingHom ℚ) f)) B
-  let e := (Fintype.equivFin S).symm
-  let z : Fin (Fintype.card S) → IntPoint (n + 1) :=
-    fun i => primitiveProjectiveRep (e i).val
-  have hz (i) : z i ≠ 0 := primitiveProjectiveRep_ne_zero _
-  have he (i) : Projectivization.mk ℚ (rationalPoint (z i))
-      (rationalPoint_ne_zero (hz i)) = (e i).val := primitiveProjectiveRep_mk _
-  have hinj : Function.Injective (fun i => Projectivization.mk ℚ (rationalPoint (z i))
-      (rationalPoint_ne_zero (hz i))) := by
-    simp_rw [he]
-    exact Subtype.val_injective.comp e.injective
-  have hprim (i) : Finset.univ.gcd (z i) = 1 := primitiveProjectiveRep_gcd _
-  have hzero (i) : eval (z i) f = 0 :=
-    (mem_integer_projectiveZeroLocus hf _).mp (mem_projectivePoints.mp (e i).property).2
-  have hbox (i j) : |(z i j : ℝ)| ≤ B :=
-    (primitiveProjectiveRep_bound _ j).trans (mem_projectivePoints.mp (e i).property).1
-  have h := hbound _ z hz hinj hprim hzero hbox
-  simpa only [Fintype.card_coe, S, projectiveCount] using h
 
 end
 end CCDN

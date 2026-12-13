@@ -44,7 +44,6 @@ private lemma complex_nat_sub_norm (i j : ℕ) :
 private lemma complex_lagrange_product_bound (s : Finset ℕ) (i k : ℕ) :
     ‖(∏ j ∈ s, Lagrange.basisDivisor (i : ℂ) (j : ℂ)).coeff k‖ ≤
       ∏ j ∈ s, ((j : ℝ) + 1) / |(i : ℝ) - j| := by
-  classical
   induction s using Finset.induction_on generalizing k with
   | empty =>
     by_cases hk : k = 0 <;> simp [coeff_one, hk]
@@ -52,7 +51,7 @@ private lemma complex_lagrange_product_bound (s : Finset ℕ) (i k : ℕ) :
     rw [Finset.prod_insert hj, Finset.prod_insert hj]
     have he : Lagrange.basisDivisor (i : ℂ) (j : ℂ) =
         C (((i : ℂ) - j)⁻¹) * X + C (-((i : ℂ) - j)⁻¹ * j) := by
-      simp only [Lagrange.basisDivisor, neg_mul, map_neg, map_mul, sub_eq_add_neg]
+      simp [Lagrange.basisDivisor, neg_mul, map_neg, map_mul, sub_eq_add_neg]
       ring
     rw [he]
     have hh := complex_linear_mul_coefficient_bound
@@ -66,12 +65,9 @@ private lemma complex_lagrange_product_bound (s : Finset ℕ) (i k : ℕ) :
 private lemma integer_grid_lagrange_weight (d i : ℕ) (hi : i ≤ d) :
     (∏ j ∈ (range (d + 1)).erase i, ((j : ℝ) + 1) / |(i : ℝ) - j|) =
       ((d + 1).choose (i + 1) : ℝ) := by
-  classical
   induction d generalizing i with
   | zero =>
-    have : i = 0 := by omega
-    subst i
-    simp
+    simp_all
   | succ d ih =>
     by_cases hie : i = d + 1
     · subst i
@@ -85,7 +81,7 @@ private lemma integer_grid_lagrange_weight (d i : ℕ) (hi : i ≤ d) :
           _ = ∏ j ∈ range (d + 1), (((d + 1 - j : ℕ)) : ℝ) := by
             apply prod_congr rfl
             intro j hj
-            have hj' : j ≤ d + 1 := (mem_range.mp hj).le
+            have hj' := (mem_range.mp hj).le
             rw [Nat.cast_sub hj', abs_of_nonneg (sub_nonneg.mpr (by exact_mod_cast hj'))]
           _ = _ := by
             exact_mod_cast (Nat.descFactorial_eq_prod_range (d + 1) (d + 1)).symm.trans
@@ -93,8 +89,7 @@ private lemma integer_grid_lagrange_weight (d i : ℕ) (hi : i ≤ d) :
       rw [hn, hd, div_self (by positivity)]
       simp
     · have hid : i ≤ d := by omega
-      have hne : d + 1 ≠ i := Ne.symm hie
-      rw [range_add_one, erase_insert_of_ne hne,
+      rw [range_add_one, erase_insert_of_ne (Ne.symm hie),
         prod_insert (by simp [mem_erase])]
       rw [ih i hid]
       have hlt : (i : ℝ) < (d : ℝ) + 1 := by exact_mod_cast (show i < d + 1 by omega)
@@ -108,9 +103,7 @@ private lemma integer_grid_lagrange_weight (d i : ℕ) (hi : i ≤ d) :
         push_cast [Nat.cast_sub (show i ≤ d + 1 by omega)] at hhR
         convert hhR using 1
         ring
-      have hden : (i : ℝ) - ((d : ℝ) + 1) ≠ 0 := by linarith
-      field_simp
-      nlinarith [hc]
+      grind
 
 private lemma two_pow_succ_sub_one_le_three_pow (d : ℕ) :
     (2 : ℝ) ^ (d + 1) - 1 ≤ 3 ^ d := by
@@ -126,13 +119,11 @@ theorem complex_polynomial_coefficient_bound_of_integer_grid
     (f : ℂ[X]) {d : ℕ} (hd : f.natDegree ≤ d) {H : ℝ} (hH : 0 ≤ H)
     (heval : ∀ i : ℕ, i ≤ d → ‖f.eval (i : ℂ)‖ ≤ H) (k : ℕ) :
     ‖f.coeff k‖ ≤ (3 : ℝ) ^ d * H := by
-  have hinj : Set.InjOn (fun i : ℕ => (i : ℂ)) (range (d + 1)) :=
-    Nat.cast_injective.injOn
   have hdeg : f.degree < (range (d + 1)).card := by
     rw [card_range, degree_lt_iff_coeff_zero]
     intro n hn
     exact coeff_eq_zero_of_natDegree_lt (by omega)
-  have he := Lagrange.eq_interpolate hinj hdeg
+  have he := Lagrange.eq_interpolate Nat.cast_injective.injOn hdeg
   have hb (i : ℕ) (hi : i ≤ d) :
       ‖(Lagrange.basis (range (d + 1)) (fun j : ℕ => (j : ℂ)) i).coeff k‖ ≤
         ((d + 1).choose (i + 1) : ℝ) := by
@@ -156,9 +147,8 @@ theorem complex_polynomial_coefficient_bound_of_integer_grid
     _ ≤ ∑ i ∈ range (d + 1), H * ((d + 1).choose (i + 1) : ℝ) := by
       apply sum_le_sum
       intro i hi
-      have hi' : i ≤ d := by have := mem_range.mp hi; omega
-      rw [coeff_C_mul, norm_mul]
-      exact mul_le_mul (heval i hi') (hb i hi') (norm_nonneg _) hH
+      have hi' : i ≤ d := by grind
+      simpa using mul_le_mul (heval i hi') (hb i hi') (norm_nonneg _) hH
     _ = H * ((2 : ℝ) ^ (d + 1) - 1) := by rw [← mul_sum, hs]
     _ ≤ H * (3 : ℝ) ^ d := mul_le_mul_of_nonneg_left (two_pow_succ_sub_one_le_three_pow d) hH
     _ = _ := mul_comm _ _

@@ -32,7 +32,7 @@ private lemma algebraicIndependent_coordinates_of_standard
     ext i
     simp
   rw [he] at hp
-  have hmem : rename j p ∈ I := Ideal.Quotient.eq_zero_iff_mem.mp hp
+  have hmem := Ideal.Quotient.eq_zero_iff_mem.mp hp
   have hs : rename j p ∈ restrictSupport K (Ideal.standardExponents I m) := by
     intro a ha
     change a ∈ (rename j p).support at ha
@@ -40,7 +40,7 @@ private lemma algebraicIndependent_coordinates_of_standard
     obtain ⟨b, _, rfl⟩ := Finset.mem_image.mp ha
     exact hstd b
   have hz := Ideal.eq_zero_of_mem_restrictSupport_standardExponents I m hs hmem
-  exact (rename_injective j hj) (by simpa only [map_zero] using hz)
+  simp_all
 
 private lemma orthant_free_monomials_standard {K σ : Type*} [Field K] [Fintype σ]
     (I : Ideal (MvPolynomial σ K)) (m : MonomialOrder σ) (B : ℕ)
@@ -66,8 +66,7 @@ private lemma orthant_free_monomials_standard {K σ : Type*} [Field K] [Fintype 
     simp [orthantExpand, hi]
   · rw [Finsupp.mapDomain_of_notMem_range]
     · exact Nat.zero_le _
-    · rintro ⟨j, rfl⟩
-      exact hi j.property
+    · grind
 
 /-- The independent coordinates are constructed from a maximal
 standard orthant, with exactly the degree of the Hilbert polynomial. -/
@@ -84,7 +83,7 @@ theorem exists_hilbert_dimension_independent_coordinates
   have hs : s.Nonempty := by
     obtain ⟨a, ha⟩ := standardExponentVectors_nonempty I hI
     refine ⟨exponentPattern B a, ?_⟩
-    simp only [s, lowerSetOrthantPatterns, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp [s, lowerSetOrthantPatterns, Finset.mem_filter, Finset.mem_univ, true_and]
     exact (hB a).mp ha
   have hpoly : filteredHilbertPolynomial I = lowerSetOrthantPolynomial S B := by
     apply filteredHilbertPolynomial_eq_of_eventual
@@ -97,7 +96,7 @@ theorem exists_hilbert_dimension_independent_coordinates
     (fun b => Fintype.card (orthantFree b))
   refine ⟨{i | (b i).val = B}, ?_, ?_⟩
   · rw [Nat.card_eq_fintype_card, hpoly, lowerSetOrthantPolynomial_eq_sum, hdeg, he]
-    exact Fintype.card_congr (Equiv.refl _)
+    rfl
   · exact algebraicIndependent_coordinates_of_standard I MonomialOrder.degLex
       Subtype.val Subtype.val_injective
       (orthant_free_monomials_standard I MonomialOrder.degLex B hB b

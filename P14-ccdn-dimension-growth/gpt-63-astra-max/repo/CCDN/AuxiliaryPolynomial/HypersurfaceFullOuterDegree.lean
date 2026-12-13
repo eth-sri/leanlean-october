@@ -23,10 +23,9 @@ private lemma optionEquivLeft_top_coefficient_constant {K σ : Type*} [Field K]
   by_cases h : d ≤ f.totalDegree
   · have ht := totalDegree_coeff_optionEquivLeft_add_le K σ f d h
     have hz : ((optionEquivLeft K σ f).coeff d).totalDegree = 0 := by omega
-    simpa only [eval_zero, constantCoeff_eq] using totalDegree_eq_zero_iff_eq_C.mp hz
+    simpa [constantCoeff_eq] using totalDegree_eq_zero_iff_eq_C.mp hz
   · have hn : (optionEquivLeft K σ f).natDegree < d := by
-      rw [natDegree_optionEquivLeft]
-      exact (degreeOf_le_totalDegree f none).trans_lt (by omega)
+      simpa using (degreeOf_le_totalDegree f none).trans_lt (by omega)
     rw [Polynomial.coeff_eq_zero_of_natDegree_lt hn, map_zero, map_zero]
 
 private lemma hypersurfaceAffineCoordinates_axis {K σ : Type*} [Field K]
@@ -74,7 +73,7 @@ theorem hypersurfaceAffineCoordinates_full_outer_degree {K σ : Type*} [Field K]
   have hc :
       (optionEquivLeft K σ (hypersurfaceAffineCoordinates a b hb f)).coeff f.totalDegree ≠ 0 := by
     rw [hypersurfaceAffineCoordinates_top_coefficient]
-    exact (map_ne_zero_iff _ (C_injective σ K)).mpr hdir
+    aesop
   apply le_antisymm
   · rw [natDegree_optionEquivLeft]
     exact (degreeOf_le_totalDegree _ none).trans

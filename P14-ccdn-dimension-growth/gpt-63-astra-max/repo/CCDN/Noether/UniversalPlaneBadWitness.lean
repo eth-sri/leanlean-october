@@ -6,7 +6,7 @@ Authors: Jason Davies
 module
 
 public import CCDN.Noether.UniversalPlaneWitness
-import CCDN.AuxiliaryPolynomial.ConstantLeadingBadReduction
+import CCDN.Noether.ClosedFormReducibility
 import CCDN.Determinant.ClosedFormIntegerMinor
 import CCDN.Determinant.PlaneMultiplicity
 import CCDN.Determinant.UniversalPlaneMinor
@@ -49,7 +49,7 @@ lemma universalPlanePolynomial_specialization_totalDegree {K L σ : Type*}
     (φ : MvPolynomial (PlaneParameters σ) K →+* L) :
     bivariateTotalDegree (bivariateMap φ (universalPlanePolynomial f)) ≤ f.totalDegree := by
   apply (bivariateTotalDegree_map_le φ _).trans
-  simpa only [universalPlanePolynomial, bivariateTotalDegree, AlgEquiv.symm_apply_apply]
+  simpa [universalPlanePolynomial, bivariateTotalDegree, AlgEquiv.symm_apply_apply]
     using universalPlaneMap_planeDegree_le f
 
 /-- The bad-plane witness: the universal outer leading coefficient of the plane restriction of
@@ -78,7 +78,7 @@ private lemma universalPlaneBadWitness_degree {K σ : Type*} [CommRing K] (f : M
       by_cases h : f.totalDegree = 0
       · simp [h]
       · have h1 : 1 ≤ 2 * f.totalDegree ^ 2 := by
-          have : 0 < f.totalDegree := Nat.pos_of_ne_zero h; nlinarith
+          have  := Nat.pos_of_ne_zero h; nlinarith
         have he := Nat.sub_add_cancel h1
         nlinarith
 
@@ -113,14 +113,7 @@ theorem universalPlaneBadWitness_good_specialization
     le_antisymm ht (hd ▸ bivariate_natDegree_le_totalDegree g)
   refine ⟨hd, he, ?_⟩
   by_contra hred
-  have hl : g.leadingCoeff = Polynomial.C (φ (universalPlaneLeading f)) := by
-    rw [bivariate_leadingCoeff_eq_constant g (by omega)]
-    congr 1
-    change (g.coeff g.natDegree).coeff 0 = _
-    rw [hd]
-    exact bivariateMap_coeff φ _ _ _
-  have hr := closedForm_rank_drop_of_constant_leading f.totalDegree hpos hchar
-    _ hh.1 g hl hred hd ht
+  have hr := closedForm_rank_drop f.totalDegree hpos hchar g hred hd ht
   have hdet : ((closedFormCoefficientMatrix f.totalDegree g).submatrix rows cols).det ≠ 0 := by
     rw [← closedForm_minor_map]
     exact hh.2
@@ -154,7 +147,7 @@ theorem exists_integer_universalPlane_badWitness
       (cols : Fin (2 * f.totalDegree ^ 2 - 1) → ClosedFormColumns f.totalDegree),
       universalPlaneBadWitness f rows cols ≠ 0 ∧
       (universalPlaneBadWitness f rows cols).totalDegree ≤ 2 * f.totalDegree ^ 3 := by
-  let φ : ℤ →+* L := Int.castRingHom L
+  let φ := Int.castRingHom L
   have ht : (MvPolynomial.map φ f).totalDegree = f.totalDegree :=
     totalDegree_map_of_injective (RingHom.injective_int _) f
   have hex := exists_universalPlane_minor (MvPolynomial.map φ f) hf (ht ▸ hpos)
@@ -171,7 +164,7 @@ theorem exists_integer_universalPlane_badWitness
       (ht ▸ hpos) (.of_charZero _)
     have he : universalPlaneLeading (MvPolynomial.map φ f) =
         MvPolynomial.map φ (universalPlaneLeading f) := by
-      simp only [universalPlaneLeading, ht, universalPlanePolynomial_map, bivariateMap_coeff]
+      simp [universalPlaneLeading, ht, universalPlanePolynomial_map, bivariateMap_coeff]
     rw [he] at hn
     intro hz
     exact hn (by rw [hz, map_zero])

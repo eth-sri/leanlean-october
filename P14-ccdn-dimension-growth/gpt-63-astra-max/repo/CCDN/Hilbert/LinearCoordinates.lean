@@ -49,17 +49,15 @@ private lemma independent_linear_filtered_finrank_lower
     (hi : AlgebraicIndependent K (fun i => (Ideal.Quotient.mk I) (a i))) (N : ℕ) :
     (Fintype.card σ + N).choose (Fintype.card σ) ≤
       Module.finrank K (filteredCoordinateSpace I N) := by
-  let V := restrictTotalDegree σ K N
   let ψ := projectionCoordinateMap I a
-  let T : V →ₗ[K] filteredCoordinateSpace I N :=
-    (ψ.toLinearMap.comp V.subtype).codRestrict _ (fun v =>
+  let T :=
+    (ψ.toLinearMap.comp (restrictTotalDegree σ K N).subtype).codRestrict _ (fun v =>
       projectionCoordinateMap_filtered I a ha v.val
         ((mem_restrictTotalDegree _ _ _).mp v.property))
-  have hinj : Function.Injective ψ := injective_projectionCoordinateMap_iff.mpr hi
   have hiT : Function.Injective T := by
     intro x y h
     apply Subtype.ext
-    apply hinj
+    apply injective_projectionCoordinateMap_iff.mpr hi
     exact congrArg Subtype.val h
   have h := LinearMap.finrank_le_finrank_of_injective hiT
   change Module.finrank K (restrictTotalDegree σ K N) ≤ _ at h

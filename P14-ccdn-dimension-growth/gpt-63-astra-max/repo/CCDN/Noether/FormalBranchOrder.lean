@@ -28,16 +28,14 @@ lemma powerSeries_quotient_powers_independent {K : Type*} [Field K]
     (g : PowerSeries K) (N : ℕ) (hvan : PowerSeries.X ^ N ∣ g) :
     LinearIndependent K (fun i : Fin N =>
       (Ideal.Quotient.mkₐ K (Ideal.span {g})) (PowerSeries.X ^ i.val)) := by
-  classical
   rw [Fintype.linearIndependent_iff]
   intro a ha i
   let P := ∑ j : Fin N, a j • (PowerSeries.X : PowerSeries K) ^ j.val
   have hP : P ∈ Ideal.span {g} := by
     apply Ideal.Quotient.eq_zero_iff_mem.mp
     change (Ideal.Quotient.mkₐ K (Ideal.span {g})) P = 0
-    simpa only [P, map_sum, map_smul] using ha
-  have hX : PowerSeries.X ^ N ∣ P := hvan.trans (Ideal.mem_span_singleton.mp hP)
-  have hc := PowerSeries.X_pow_dvd_iff.mp hX i.val i.isLt
+    simpa [P, map_sum, map_smul] using ha
+  have hc := PowerSeries.X_pow_dvd_iff.mp (hvan.trans (Ideal.mem_span_singleton.mp hP)) i.val i.isLt
   simp only [P, map_sum, PowerSeries.coeff_smul, smul_eq_mul, PowerSeries.coeff_X_pow] at hc
   have hsum : (∑ j : Fin N, a j * if i.val = j.val then (1 : K) else 0) = a i := by
     simp [Fin.val_inj]
@@ -45,7 +43,7 @@ lemma powerSeries_quotient_powers_independent {K : Type*} [Field K]
 
 /-- If a proper degree-m section vanishes to order N on a formal plane
 branch, then N<=d*m. The parameter map and its equation are maps. -/
-private theorem formal_plane_vanishing_order_bound {K : Type*} [Field K]
+theorem formal_plane_vanishing_order_bound {K : Type*} [Field K]
     (f : MvPolynomial (Fin 2) K) (hf : Irreducible f)
     (ψ : MvPolynomial (Fin 2) K →ₐ[K] PowerSeries K) (hψ : ψ f = 0)
     (j : Fin 2) (a : K) (hparam : ψ (X j - C a) = PowerSeries.X)
@@ -91,7 +89,7 @@ private theorem formal_plane_jet_detects_divisibility {K : Type*} [Field K]
   by_contra hnd
   have hh := formal_plane_vanishing_order_bound f hf ψ hψ j a hparam g hnd
     (PowerSeries.X_pow_dvd_iff.mpr hzero)
-  exact (not_lt_of_ge (hh.trans (Nat.mul_le_mul_left _ hg))) hN
+  nlinarith
 
 /-- Low-degree independent classes give independent local jets, with the
 explicit length d*D+1 supplied by the preceding local intersection bound. -/
@@ -110,11 +108,10 @@ private theorem formal_plane_independent_jets {K ι : Type*} [Field K] [Fintype 
     intro i _
     exact (MvPolynomial.totalDegree_smul_le _ _).trans (hd i)
   have hdiv := formal_plane_jet_detects_divisibility f hf ψ hψ j a hparam hN g hg
-    (by simpa only [g, map_sum, map_smul] using hc)
+    (by simpa [g] using hc)
   have he : (Ideal.Quotient.mkₐ K (Ideal.span {f})) g = 0 :=
     Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton.mpr hdiv)
-  have hz : ∑ i, c i • (Ideal.Quotient.mkₐ K (Ideal.span {f})) (h i) = 0 := by
-    simpa only [g, map_sum, map_smul] using he
+  have hz : ∑ i, c i • (Ideal.Quotient.mkₐ K (Ideal.span {f})) (h i) = 0 := by simpa [g] using he
   exact Fintype.linearIndependent_iff.mp hi c hz
 
 /-- Frobenius coefficients cannot cancel a low-degree basis on a

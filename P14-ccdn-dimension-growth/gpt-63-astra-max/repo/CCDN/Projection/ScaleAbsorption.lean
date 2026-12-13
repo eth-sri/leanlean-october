@@ -32,16 +32,15 @@ lemma projectionBoxFactor_log_le (n : ℕ) {d : ℕ} (hd : 0 < d) :
   have hd1 : (1 : ℝ) ≤ d := by exact_mod_cast hd
   have hn0 : (0 : ℝ) < n + 1 := by positivity
   have hd0 : (0 : ℝ) < d + 1 := by positivity
-  have hln : Real.log ((n : ℝ) + 1) ≤ n := Real.log_add_one_le_self hn
-  have hld : Real.log ((d : ℝ) + 1) ≤ d := Real.log_add_one_le_self d.cast_nonneg
+  have hln := Real.log_add_one_le_self hn
+  have hld := Real.log_add_one_le_self d.cast_nonneg
   unfold projectionBoxFactor
   rw [Real.log_mul hn0.ne' (pow_pos (pow_pos (mul_pos hn0 hd0) _) _).ne',
     Real.log_pow, Real.log_pow, Real.log_mul hn0.ne' hd0.ne']
   unfold projectionLogConstant
   have hh := mul_le_mul_of_nonneg_left (add_le_add hln hld) (show 0 ≤ 2 * (n : ℝ) by positivity)
   have hh₂ := mul_le_mul_of_nonneg_left hd1 (show 0 ≤ 2 * (n : ℝ) ^ 2 + n by positivity)
-  norm_num only [Nat.cast_ofNat]
-  nlinarith
+  grind
 
 private lemma curveBound_scale_of_log_le {d : ℕ} (hd : 0 < d) {A B C : ℝ}
     (hA : 1 ≤ A) (hB : 1 ≤ B) (hC : 0 ≤ C) (hlog : Real.log A ≤ C * d) :

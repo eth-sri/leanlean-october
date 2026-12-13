@@ -29,9 +29,7 @@ theorem filteredHilbertPolynomial_bot {K σ : Type*} [Field K]
   refine ⟨0, fun N _ => ?_⟩
   rw [Polynomial.preHilbertPoly_eq_choose_add_sub ℚ _ (by omega), Nat.sub_zero]
   have he : (Ideal.Quotient.mkₐ K (⊥ : Ideal (MvPolynomial σ K))).toLinearMap =
-      (AlgEquiv.quotientBot K (MvPolynomial σ K)).symm.toLinearEquiv.toLinearMap := by
-    ext x
-    rfl
+      (AlgEquiv.quotientBot K (MvPolynomial σ K)).symm.toLinearEquiv.toLinearMap := by rfl
   rw [filteredCoordinateSpace, he, LinearEquiv.finrank_map_eq,
     finrank_restrictTotalDegree]
   rw [Nat.add_comm, Nat.choose_symm_add]
@@ -53,9 +51,7 @@ theorem hilbert_dimension_lt_ambient_of_degree_gt_one
     Polynomial.natDegree_preHilbertPoly] at hdegree
   have hf : (Fintype.card σ).factorial ≠ 0 := Nat.factorial_ne_zero _
   have hfq : ((Fintype.card σ).factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hf
-  have heq : (1 : ℚ) = d := by
-    apply (div_left_inj' hfq).mp
-    simpa only [one_div] using hdegree
+  have heq : (1 : ℚ) = d := by grind
   have heqn : d = 1 := by exact_mod_cast heq.symm
   omega
 

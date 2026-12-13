@@ -18,37 +18,28 @@ gcd `1`. -/
 theorem exists_primitive_projective_rep {n : ℕ} (x : ProjectivePoint n) :
     ∃ (z : IntPoint (n + 1)) (hz : z ≠ 0), Finset.univ.gcd z = 1 ∧
       Projectivization.mk ℚ (rationalPoint z) (rationalPoint_ne_zero hz) = x := by
-  classical
   obtain ⟨b, hb⟩ := IsLocalization.exist_integer_multiples_of_finite
     (nonZeroDivisors ℤ) x.rep
   choose u hu using hb
-  have hb0 : (b.val : ℚ) ≠ 0 := by
-    exact_mod_cast (mem_nonZeroDivisors_iff_ne_zero.mp b.property)
-  have huQ (i : Fin (n + 1)) : (u i : ℚ) = (b.val : ℚ) * x.rep i := by
-    simpa only [Algebra.smul_def, algebraMap_int_eq, Int.coe_castRingHom] using hu i
+  have huQ (i : Fin (n + 1)) : (u i : ℚ) = (b.val : ℚ) * x.rep i := by simp_all
   have hu0 : u ≠ 0 := by
     intro h
     apply x.rep_nonzero
-    funext i
-    have hi := huQ i
-    simp only [h, Pi.zero_apply, Int.cast_zero] at hi
-    exact (mul_eq_zero.mp hi.symm).resolve_left hb0
+    aesop
   obtain ⟨z, hz, hprim⟩ := Finset.extract_gcd u
-    (show (Finset.univ : Finset (Fin (n + 1))).Nonempty from Finset.univ_nonempty)
+    (Finset.univ_nonempty)
   have hzg (i : Fin (n + 1)) : u i = Finset.univ.gcd u * z i :=
     hz i (Finset.mem_univ i)
   have hg0 : Finset.univ.gcd u ≠ 0 := by
     intro h
     apply hu0
     funext i
-    simp [h] at hzg
-    exact hzg i
+    simp_all
   have hz0 : z ≠ 0 := by
     intro h
     apply hu0
     funext i
-    simp [h] at hzg
-    exact hzg i
+    simp_all
   refine ⟨z, hz0, hprim, ?_⟩
   have hgQ : ((Finset.univ.gcd u : ℤ) : ℚ) ≠ 0 := by exact_mod_cast hg0
   have he : rationalPoint z =

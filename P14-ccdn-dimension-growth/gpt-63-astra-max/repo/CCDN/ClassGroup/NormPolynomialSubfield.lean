@@ -31,11 +31,10 @@ private lemma norm_sub_eq_minpoly_eval_pow {F E : Type*} [Field F] [Field E]
     Algebra.norm F (algebraMap F E a - β) =
       (minpoly F β).eval a ^ Module.finrank F⟮β⟯ E := by
   let L := F⟮β⟯
-  let γ : L := AdjoinSimple.gen F β
-  have hβ : IsIntegral F β := IsIntegral.of_finite F β
+  let γ := AdjoinSimple.gen F β
+  have hβ := IsIntegral.of_finite F β
   let b := IntermediateField.adjoin.powerBasis hβ
-  have he : algebraMap L E (algebraMap F L a - γ) = algebraMap F E a - β := by
-    simp [γ, L]
+  have he : algebraMap L E (algebraMap F L a - γ) = algebraMap F E a - β := by rfl
   rw [← he, ← Algebra.norm_norm (S := L),
     Algebra.norm_algebraMap_of_basis (Module.Free.chooseBasis L E), map_pow,
     ← Module.finrank_eq_card_chooseBasisIndex]

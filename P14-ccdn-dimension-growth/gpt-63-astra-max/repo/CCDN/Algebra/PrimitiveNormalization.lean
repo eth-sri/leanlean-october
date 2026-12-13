@@ -20,10 +20,7 @@ noncomputable section
 open MvPolynomial
 
 private lemma integer_scalar_factor_ne_zero {σ : Type*} {f g : MvPolynomial σ ℤ} {c : ℤ}
-    (hf : f ≠ 0) (he : f = C c * g) : g ≠ 0 := by
-  intro hg
-  apply hf
-  rw [he, hg, mul_zero]
+    (hf : f ≠ 0) (he : f = C c * g) : g ≠ 0 := by simp_all
 
 /-- If a nonzero integer polynomial factors as `f = C c * g` with `c ≠ 0`, then `g` has the
 same total degree as `f`. -/
@@ -32,15 +29,6 @@ lemma integer_scalar_factor_degree {σ : Type*} {f g : MvPolynomial σ ℤ} {c :
   have hg := integer_scalar_factor_ne_zero hf he
   rw [he, totalDegree_mul_of_isDomain (C_eq_zero.not.mpr hc) hg, totalDegree_C, zero_add]
 
-/-- If `f = C c * g` with a nonzero integer `c`, then every coefficient of `g` is at most the
-corresponding coefficient of `f` in absolute value. -/
-lemma integer_scalar_factor_coefficient_bound {σ : Type*}
-    {f g : MvPolynomial σ ℤ} {c : ℤ} (hc : c ≠ 0) (he : f = C c * g) (m : σ →₀ ℕ) :
-    |(g.coeff m : ℝ)| ≤ |(f.coeff m : ℝ)| := by
-  have hc1 : (1 : ℝ) ≤ |(c : ℝ)| := by exact_mod_cast Int.one_le_abs hc
-  rw [he, coeff_C_mul, Int.cast_mul, abs_mul]
-  nlinarith [abs_nonneg (g.coeff m : ℝ)]
-
 /-- Every nonzero rational multivariate polynomial has a primitive integer
 model differing by a nonzero rational scalar. -/
 theorem exists_primitive_integer_model {σ : Type*} (f : MvPolynomial σ ℚ) (hf : f ≠ 0) :
@@ -48,10 +36,7 @@ theorem exists_primitive_integer_model {σ : Type*} (f : MvPolynomial σ ℚ) (h
       MvPolynomial.map (Int.castRingHom ℚ) g = C a * f := by
   obtain ⟨b, u, hb, hu⟩ := mvPolynomial_integer_multiple f
   have hbQ : (b : ℚ) ≠ 0 := by exact_mod_cast hb
-  have hu0 : u ≠ 0 := by
-    intro h
-    have hz : C (b : ℚ) * f = 0 := by simpa only [h, map_zero] using hu.symm
-    exact (mul_ne_zero (C_eq_zero.not.mpr hbQ) hf) hz
+  have hu0 : u ≠ 0 := by aesop
   obtain ⟨c, g, hc, hg, he⟩ := exists_primitive_integer_factor u hu0
   have hcQ : (c : ℚ) ≠ 0 := by exact_mod_cast hc
   refine ⟨g, (b : ℚ) / c, hg, div_ne_zero hbQ hcQ, ?_⟩
@@ -87,9 +72,7 @@ lemma rational_scalar_model_homogeneous {σ : Type*} {f : MvPolynomial σ ℚ}
 lemma rational_scalar_model_zero_iff {σ : Type*} {f : MvPolynomial σ ℚ}
     {g : MvPolynomial σ ℤ} {a : ℚ} (ha : a ≠ 0)
     (he : MvPolynomial.map (Int.castRingHom ℚ) g = C a * f) (x : σ → ℚ) :
-    eval x (MvPolynomial.map (Int.castRingHom ℚ) g) = 0 ↔ eval x f = 0 := by
-  rw [he, eval_mul, eval_C]
-  exact mul_eq_zero_iff_left ha
+    eval x (MvPolynomial.map (Int.castRingHom ℚ) g) = 0 ↔ eval x f = 0 := by simp_all
 
 end
 end CCDN

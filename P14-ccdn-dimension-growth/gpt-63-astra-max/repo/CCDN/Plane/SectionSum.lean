@@ -40,14 +40,13 @@ theorem plane_sections_incidence_bound {σ : Type*} [Fintype σ]
   let A : ℝ := p + planeResidueConstant * (f.totalDegree : ℝ) ^ 2 * Real.sqrt p
   have hA : 0 ≤ A := by
     have := planeResidueConstant_pos
-    dsimp [A]
     positivity
   have hpoint (v : V) : (Nat.card (PlaneSectionPoints f v) : ℝ) ≤
       A + (if B v then (f.totalDegree : ℝ) * p else 0) +
         (if Z v then (p : ℝ) ^ 2 else 0) := by
     by_cases hz : Z v
     · have hh : (Nat.card (PlaneSectionPoints f v) : ℝ) ≤ (p : ℝ) ^ 2 := by
-        exact_mod_cast (by simpa only [ZMod.card] using planeSectionPoints_card_le_square f v)
+        exact_mod_cast (by simpa using planeSectionPoints_card_le_square f v)
       rw [ite_eq_left hz]
       have hb : (0 : ℝ) ≤ if B v then (f.totalDegree : ℝ) * p else 0 := by split_ifs <;> positivity
       linarith
@@ -55,12 +54,12 @@ theorem plane_sections_incidence_bound {σ : Type*} [Fintype σ]
       by_cases hb : B v
       · rw [ite_eq_left hb]
         have hh : (Nat.card (PlaneSectionPoints f v) : ℝ) ≤ (f.totalDegree : ℝ) * p := by
-          exact_mod_cast (by simpa only [ZMod.card] using
+          exact_mod_cast (by simpa [ZMod.card] using
             planeSectionPoints_card_le_degree_mul_card f v hz)
         linarith
       · rw [ite_eq_right hb, add_zero]
         apply planeSectionPoints_card_le_add_mul_sqrt p f v _ hsize
-        exact not_not.mp (fun hh => hb (Or.inr hh))
+        grind
   have hsum := Finset.sum_le_sum (fun v (_ : v ∈ (Finset.univ : Finset V)) => hpoint v)
   have hi : (Nat.card {z : σ → ZMod p // eval z f = 0} : ℝ) *
       (p : ℝ) ^ (2 * Fintype.card σ + 2) =

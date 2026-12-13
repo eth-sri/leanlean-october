@@ -48,13 +48,12 @@ theorem exists_bounded_linear_parameter_primitive
   let R := IntermediateField.adjoin K (Set.range u)
   let uR : Fin (m + 1) → R := fun i =>
     ⟨u i, IntermediateField.subset_adjoin K _ ⟨i, rfl⟩⟩
-  have hiA : AlgebraicIndependent K (fun i => (Ideal.Quotient.mk I) (l i)) :=
+  have hiA :=
     injective_projectionCoordinateMap_iff.mp hi
   have hiF : AlgebraicIndependent K u := hiA.map' (IsFractionRing.injective A F)
-  have hiR : AlgebraicIndependent K uR := AlgebraicIndependent.of_comp R.val hiF
   obtain ⟨hfinite, hrank⟩ := hilbert_functionField_finite_rank_le (R := R) (F := F) I d
-    (by simpa only [Fintype.card_fin] using hdimdeg) l hl uR hiR (fun _ => rfl)
-  let : Module.Finite R F := hfinite
+    (by simp_all) l hl uR (AlgebraicIndependent.of_comp R.val hiF) (fun _ => rfl)
+  let  := hfinite
   obtain ⟨k, hk, hprim⟩ := exists_bounded_curve_primitive_element (R := R) (F := F) I
   refine ⟨k, hk.trans (Nat.mul_le_mul_left n (Nat.pow_le_pow_left hrank 2)), ?_⟩
   have hprim' : IntermediateField.adjoin R

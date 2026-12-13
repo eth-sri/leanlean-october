@@ -25,10 +25,7 @@ lemma polynomialCoefficientLinear_homogeneous {k K : Type*}
     (φ : K →ₗ[k] k) (f : MvPolynomial (Fin n) K) (hf : f.IsHomogeneous d) :
     (polynomialCoefficientLinear φ f).IsHomogeneous d := by
   intro m hm
-  apply hf
-  intro hzero
-  apply hm
-  rw [polynomialCoefficientLinear_coeff, hzero, map_zero]
+  aesop
 
 /-- A nonzero homogeneous polynomial `f` of degree `d` over an extension field `K` of `k` yields
 a nonzero homogeneous polynomial `g` of degree `d` over `k` that vanishes at every `k`-point
@@ -44,8 +41,7 @@ theorem exists_nonzero_homogeneous_linear_descent {k K : Type*}
     polynomialCoefficientLinear_homogeneous φ f hhom, ?_⟩
   · intro he
     have hh := polynomialCoefficientLinear_coeff φ f m
-    have hz : φ (f.coeff m) = 0 := by simpa [he] using hh.symm
-    exact hφ hz
+    simp_all
   · intro x hx
     rw [polynomialCoefficientLinear_eval, hx, map_zero]
 
@@ -55,7 +51,6 @@ lemma top_homogeneousComponent_mul {K σ : Type*} [CommRing K]
     (g h : MvPolynomial σ K) :
     homogeneousComponent (g.totalDegree + h.totalDegree) (g * h) =
       homogeneousComponent g.totalDegree g * homogeneousComponent h.totalDegree h := by
-  classical
   calc
     _ = homogeneousComponent (g.totalDegree + h.totalDegree)
         ((∑ i ∈ Finset.range (g.totalDegree + 1), homogeneousComponent i g) * h) := by
@@ -67,13 +62,12 @@ lemma top_homogeneousComponent_mul {K σ : Type*} [CommRing K]
         (homogeneousComponent g.totalDegree g * h) := by
       apply Finset.sum_eq_single g.totalDegree
       · intro i hi hne
-        have hi' : i < g.totalDegree := by have := Finset.mem_range.mp hi; omega
+        have hi' : i < g.totalDegree := by grind
         apply homogeneousComponent_eq_zero
         have hh := totalDegree_mul (homogeneousComponent i g) h
         have hh' := (homogeneousComponent_isHomogeneous i g).totalDegree_le
         omega
-      · intro hn
-        exact (hn (Finset.mem_range.mpr (Nat.lt_succ_self _))).elim
+      · simp
     _ = _ := homogeneousComponent_mul_of_isHomogeneous_left
       (homogeneousComponent_isHomogeneous _ _) h _
 

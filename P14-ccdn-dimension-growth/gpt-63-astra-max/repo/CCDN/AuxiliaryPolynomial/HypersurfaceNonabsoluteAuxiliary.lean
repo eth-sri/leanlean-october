@@ -41,13 +41,10 @@ private theorem nonabsolute_homogeneous_auxiliary {k K : Type*}
     by_contra! hn
     apply hred
     refine ⟨hmapu, ?_⟩
-    intro g h he
-    by_cases hu : IsUnit g
-    · exact Or.inl hu
-    · exact Or.inr (hn g h he hu)
+    grind
   obtain ⟨g, h, hfac, hgu, hhu⟩ := hfac
-  have hg0 : g ≠ 0 := fun he => hmap0 (by simp [hfac, he])
-  have hh0 : h ≠ 0 := fun he => hmap0 (by simp [hfac, he])
+  have hg0 : g ≠ 0 := fun he => hmap0 (by simp_all)
+  have hh0 : h ≠ 0 := fun he => hmap0 (by simp_all)
   have hgd := totalDegree_pos_of_ne_zero_of_not_isUnit hg0 hgu
   have hhd := totalDegree_pos_of_ne_zero_of_not_isUnit hh0 hhu
   obtain ⟨hdegrees, htop⟩ := homogeneous_factorization_top (hf.map _) hmap0 hg0 hh0 hfac
@@ -71,8 +68,8 @@ private theorem nonabsolute_homogeneous_auxiliary {k K : Type*}
     rw [map_eval, htop, eval_mul, map_zero] at he
     rw [eval_mul]
     rcases mul_eq_zero.mp he with hgzero | hhzero
-    · rw [hgz x hgzero, zero_mul]
-    · rw [hhz x hhzero, mul_zero]
+    · simp_all
+    · simp_all
 
 /-- Integer denominator clearing preserves the exact degree and all rational
 zeros. Irreducibility is stated over Q, and splitting may occur over any extension. -/
@@ -87,30 +84,13 @@ theorem integer_nonabsolute_homogeneous_auxiliary {K : Type*}
   obtain ⟨q, hq0, hqh, hqnd, hqzero⟩ := nonabsolute_homogeneous_auxiliary
     (map (Int.castRingHom ℚ) f) (hf.map _) hd hir hred
   obtain ⟨g, a, _, ha, he⟩ := exists_primitive_integer_model q hq0
-  have hg0 : g ≠ 0 := by
-    intro hz
-    have hh := mul_ne_zero (C_eq_zero.not.mpr ha) hq0
-    apply hh
-    simpa only [hz, map_zero] using he.symm
+  have hg0 : g ≠ 0 := by aesop
   refine ⟨g, hg0, rational_scalar_model_homogeneous he hqh, ?_, ?_⟩
   · intro hdiv
     apply hqnd
     have hh := dvd_mul_of_dvd_right (map_dvd (map (Int.castRingHom ℚ)) hdiv) (C a⁻¹)
-    simpa only [he, ← mul_assoc, ← C_mul, inv_mul_cancel₀ ha, C_1, one_mul] using hh
-  · intro x hx
-    exact (rational_scalar_model_zero_iff ha he x).mpr (hqzero x hx)
-
-/-- CCDN Lemma 3.3.1 for all rational projective zeros, independently of height. -/
-theorem nonabsolute_projective_auxiliary {K : Type*}
-    [Field K] [Algebra ℚ K] {n d : ℕ}
-    (f : MvPolynomial (Fin (n + 1)) ℤ) (hf : f.IsHomogeneous d) (hd : 0 < d)
-    (hir : Irreducible (map (Int.castRingHom ℚ) f))
-    (hred : ¬ Irreducible (map (algebraMap ℚ K) (map (Int.castRingHom ℚ) f))) :
-    ∃ g : MvPolynomial (Fin (n + 1)) ℤ, g ≠ 0 ∧ g.IsHomogeneous d ∧ ¬ f ∣ g ∧
-      projectiveZeroLocus (map (Int.castRingHom ℚ) f) ⊆
-        projectiveZeroLocus (map (Int.castRingHom ℚ) g) := by
-  obtain ⟨g, hg0, hgh, hgnd, hz⟩ := integer_nonabsolute_homogeneous_auxiliary f hf hd hir hred
-  exact ⟨g, hg0, hgh, hgnd, fun x hx => hz x.rep hx⟩
+    simp_all
+  · simp_all
 
 end
 end CCDN

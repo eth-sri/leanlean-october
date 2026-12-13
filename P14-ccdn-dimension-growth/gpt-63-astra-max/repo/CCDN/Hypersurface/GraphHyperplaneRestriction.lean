@@ -27,7 +27,7 @@ def graphHyperplaneRestriction {K σ : Type*} [CommRing K] [Fintype σ]
 
 /-- Restriction to a graph hyperplane does not increase the total degree. -/
 lemma graphHyperplaneRestriction_totalDegree_le {K σ : Type*}
-    [Field K] [Fintype σ] (a : σ → K) (f : MvPolynomial (Option σ) K) :
+    [CommRing K] [Nontrivial K] [Fintype σ] (a : σ → K) (f : MvPolynomial (Option σ) K) :
     (graphHyperplaneRestriction a f).totalDegree ≤ f.totalDegree := by
   apply linear_eval₂_totalDegree_le
   intro i
@@ -47,8 +47,7 @@ lemma graphHyperplaneRestriction_eval {K σ : Type*} [CommRing K] [Fintype σ]
   have he : (eval x).comp (graphHyperplaneRestriction a).toRingHom =
       eval (fun i => Option.elim i (∑ j, a j * x j) x) := by
     apply MvPolynomial.ringHom_ext
-    · intro r
-      simp [graphHyperplaneRestriction]
+    · simp
     · intro i
       cases i <;> simp [graphHyperplaneRestriction]
   exact RingHom.congr_fun he f
@@ -65,7 +64,7 @@ lemma graphHyperplaneRestriction_homogeneous {K σ : Type*}
     | none =>
       exact IsHomogeneous.sum _ _ _ (fun j _ => (isHomogeneous_X K j).C_mul (a j))
     | some j => exact isHomogeneous_X K j
-  simpa only [one_mul, v, graphHyperplaneRestriction] using hf.aeval v hv
+  simpa [graphHyperplaneRestriction] using hf.aeval v hv
 
 /-- Restriction to the graph hyperplane commutes with applying a ring homomorphism `φ` to the
 coefficients, the hyperplane coefficients `a` being mapped by `φ` as well. -/
@@ -77,8 +76,7 @@ lemma graphHyperplaneRestriction_map {K L σ : Type*}
   have he : (map φ).comp (graphHyperplaneRestriction a).toRingHom =
       (graphHyperplaneRestriction (φ ∘ a)).toRingHom.comp (map φ) := by
     apply MvPolynomial.ringHom_ext
-    · intro r
-      simp [graphHyperplaneRestriction]
+    · simp
     · intro i
       cases i <;> simp [graphHyperplaneRestriction]
   exact RingHom.congr_fun he f
@@ -90,14 +88,13 @@ lemma graphHyperplaneRestriction_homogeneousComponent {K σ : Type*}
     (f : MvPolynomial (Option σ) K) (d : ℕ) :
     graphHyperplaneRestriction a (homogeneousComponent d f) =
       homogeneousComponent d (graphHyperplaneRestriction a f) := by
-  classical
   induction f using MvPolynomial.induction_on' with
   | monomial m c =>
     have hm := isHomogeneous_monomial c (rfl : m.degree = m.degree)
     rw [homogeneousComponent_of_mem hm,
       homogeneousComponent_of_mem (graphHyperplaneRestriction_homogeneous a hm)]
     split_ifs <;> simp
-  | add f g hf hg => simp only [map_add, hf, hg]
+  | add f g hf hg => simp_all
 
 private lemma planeSectionPolynomial_eval {K σ : Type*} [CommRing K]
     (f : MvPolynomial σ K) (v : PlaneParameters σ → K) (t : Fin 2 → K) :

@@ -22,8 +22,7 @@ open MvPolynomial
 lemma irreducible_rename_of_injective {K σ τ : Type*} [Field K]
     (i : σ → τ) (hi : Function.Injective i) (f : MvPolynomial σ K)
     (hf : Irreducible f) : Irreducible (rename i f) := by
-  classical
-  let e : σ ≃ Set.range i := Equiv.ofInjective i hi
+  let e := Equiv.ofInjective i hi
   have he : rename i f = rename Subtype.val (renameEquiv K e f) := by
     rw [renameEquiv_apply, rename_rename]
     rfl
@@ -42,8 +41,8 @@ lemma totalDegree_rename_of_leftInverse {K σ τ : Type*} [CommRing K]
   have he : rename r (rename i f) = f := by
     rw [rename_rename]
     have hc : r ∘ i = id := funext hr
-    simp [hc, rename_id]
-  rwa [he] at h
+    simp_all
+  grind
 
 end
 end CCDN

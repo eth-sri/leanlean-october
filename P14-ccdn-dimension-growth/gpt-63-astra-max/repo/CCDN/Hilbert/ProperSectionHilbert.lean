@@ -25,11 +25,9 @@ private theorem proper_section_filtered_hilbert_drop
     Module.finrank K (filteredCoordinateSpace (I ⊔ Ideal.span {f}) (f.totalDegree + N)) +
       Module.finrank K (filteredCoordinateSpace I N) ≤
         Module.finrank K (filteredCoordinateSpace I (f.totalDegree + N)) := by
-  classical
   let J := I ⊔ Ideal.span {f}
-  let A := MvPolynomial σ K ⧸ I
   let q := Ideal.Quotient.mkₐ K I
-  let ψ : A →ₐ[K] MvPolynomial σ K ⧸ J :=
+  let ψ :=
     Ideal.Quotient.liftₐ I (Ideal.Quotient.mkₐ K J) (by
       intro g hg
       exact Ideal.Quotient.eq_zero_iff_mem.mpr ((show I ≤ J from le_sup_left) hg))
@@ -42,7 +40,7 @@ private theorem proper_section_filtered_hilbert_drop
     rintro x hx
     obtain ⟨b, hb, rfl⟩ := Submodule.mem_map.mp hx
     obtain ⟨g, hg, rfl⟩ := Submodule.mem_map.mp hb
-    refine Submodule.mem_map.mpr ⟨f * g, ?_, by simp [q]⟩
+    refine Submodule.mem_map.mpr ⟨f * g, ?_, by rfl⟩
     rw [mem_restrictTotalDegree] at hg ⊢
     exact (totalDegree_mul _ _).trans (Nat.add_le_add_left hg _)
   have hUker : U ≤ ψ.toLinearMap.ker := by
@@ -54,7 +52,7 @@ private theorem proper_section_filtered_hilbert_drop
       ((show Ideal.span {f} ≤ J from le_sup_right) (Ideal.subset_span (by simp))), zero_mul]
   have hf0 : q f ≠ 0 :=
     fun h => hf (Ideal.Quotient.eq_zero_iff_mem.mp h)
-  have hUdim : Module.finrank K U = Module.finrank K W :=
+  have hUdim :=
     (Submodule.equivMapOfInjective (LinearMap.mulLeft K (q f))
       (fun a b h => mul_left_cancel₀ hf0 h) W).finrank_eq.symm
   have hmap : V.map ψ.toLinearMap =
@@ -84,10 +82,8 @@ theorem proper_section_hilbert_polynomial_difference
   obtain ⟨M, hM⟩ := filteredHilbertPolynomial_spec I
   obtain ⟨L, hL⟩ := filteredHilbertPolynomial_spec (I ⊔ Ideal.span {f})
   refine ⟨max M L, fun N hN => ?_⟩
-  have hMN : M ≤ N := (le_max_left _ _).trans hN
-  have hLN : L ≤ f.totalDegree + N := by
-    have := (le_max_right M L).trans hN
-    omega
+  have hMN := (le_max_left _ _).trans hN
+  have hLN : L ≤ f.totalDegree + N := by omega
   simp only [Polynomial.eval_comp, Polynomial.eval_add, Polynomial.eval_X,
     Polynomial.eval_C, Polynomial.eval_sub]
   rw [show (N : ℚ) + f.totalDegree = ((f.totalDegree + N : ℕ) : ℚ) by push_cast; ring,
@@ -132,7 +128,7 @@ theorem proper_section_hilbert_dimension_leadingCoeff
   have hQlc :=
     Polynomial.leadingCoeff_comp_X_add_C_sub_self (filteredHilbertPolynomial I) hdim _ hs
   have hQpos : 0 < Q.leadingCoeff := by
-    rw [show Q.leadingCoeff = _ from hQlc]
+    rw [hQlc]
     exact mul_pos (mul_pos
       (filteredHilbertPolynomial_leadingCoeff_pos I (Ideal.IsPrime.ne_top ‹I.IsPrime›))
       (by positivity))
@@ -140,11 +136,11 @@ theorem proper_section_hilbert_dimension_leadingCoeff
   have hle := proper_section_hilbert_polynomial_difference I f hf
   constructor
   · have h := polynomial_natDegree_le_of_eventual_nat_eval_le P Q hPpos hle
-    simpa only [hPdeg, show Q.natDegree = m from hQdeg] using h
+    linarith
   · intro hdimsection
     have h := polynomial_leadingCoeff_le_of_eventual_nat_eval_le P Q hPpos hQpos
-      (by rw [hPdeg, hdimsection]; exact hQdeg.symm) hle
-    simpa only [hPlc, show Q.leadingCoeff = _ from hQlc] using h
+      (by linarith) hle
+    linarith
 
 end
 end CCDN

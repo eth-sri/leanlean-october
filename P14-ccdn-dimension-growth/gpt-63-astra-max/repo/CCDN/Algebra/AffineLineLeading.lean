@@ -23,7 +23,7 @@ private lemma polynomial_coeff_prod_sum_of_natDegree_le
   | empty => simp
   | @insert i s hi ih =>
     rw [Finset.prod_insert hi, Finset.sum_insert hi, Finset.prod_insert hi]
-    have ht : (∏ j ∈ s, q j).natDegree ≤ ∑ j ∈ s, e j :=
+    have ht :=
       (Polynomial.natDegree_prod_le _ _).trans
         (Finset.sum_le_sum fun j hj => hq j (Finset.mem_insert_of_mem hj))
     rw [Polynomial.coeff_mul_add_eq_of_natDegree_le
@@ -77,7 +77,6 @@ theorem affineLinePolynomial_top_coefficient {R σ : Type*} [CommRing R]
     (a b : σ → R) (f : MvPolynomial σ R) (d : ℕ) (hd : f.totalDegree ≤ d) :
     (affineLinePolynomial a b f).coeff d =
       MvPolynomial.eval b (MvPolynomial.homogeneousComponent d f) := by
-  classical
   conv_lhs => rw [f.as_sum]
   conv_rhs => rw [f.as_sum]
   simp only [map_sum, Polynomial.finsetSum_coeff]

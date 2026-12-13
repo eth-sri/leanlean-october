@@ -33,13 +33,13 @@ private theorem formal_plane_map_eq_zero_iff_dvd {K : Type*} [Field K]
   constructor
   · intro hg
     by_contra hnd
-    let p : Ideal (MvPolynomial (Fin 2) K) := Ideal.span {f}
-    have : p.IsPrime := Ideal.isPrime_span_singleton_of_prime hf.prime
-    let φ : (MvPolynomial (Fin 2) K ⧸ p) →ₐ[K] PowerSeries K :=
+    let p := Ideal.span {f}
+    have  := Ideal.isPrime_span_singleton_of_prime hf.prime
+    let φ :=
       Ideal.Quotient.liftₐ p ψ (by
         intro l hl
         obtain ⟨q, rfl⟩ := Ideal.mem_span_singleton.mp hl
-        rw [map_mul, hψ, zero_mul])
+        simp_all)
     have hφ (l : MvPolynomial (Fin 2) K) : φ ((Ideal.Quotient.mk p) l) = ψ l := by
       rfl
     let N := f.totalDegree * g.totalDegree + 1
@@ -49,20 +49,19 @@ private theorem formal_plane_map_eq_zero_iff_dvd {K : Type*} [Field K]
           (fun i : Fin N => (PowerSeries.X : PowerSeries K) ^ i.val) := by
         funext i
         rw [hφ]
-        simp only [h, map_pow, hparam]
+        simp [h, hparam]
       rw [he]
       exact PowerSeries.linearIndependent_of_order_injective _ Fin.val Fin.val_injective
         (fun i => PowerSeries.order_X_pow i.val)
     have hh := section_image_rank_le p f.totalDegree
       ⟨f.totalDegree, (f.totalDegree : ℤ) - f.totalDegree.choose 2,
         fun M hM => principal_plane_hilbert_function f hf.ne_zero hM⟩
-      φ h hi g (by simpa only [p, Ideal.mem_span_singleton] using hnd) g.totalDegree le_rfl
-      (by rw [hφ]; exact hg)
+      φ h hi g (by simpa [p, Ideal.mem_span_singleton] using hnd) g.totalDegree le_rfl
+      (by assumption)
     rw [Fintype.card_fin] at hh
-    dsimp only [N] at hh
     omega
   · rintro ⟨q, rfl⟩
-    rw [map_mul, hψ, zero_mul]
+    simp_all
 
 /-- The substitution map attached to a chosen formal branch. -/
 private def formalPlaneBranchMap {K : Type*} [Field K]
@@ -81,18 +80,16 @@ private lemma formalPlaneBranchMap_constant {K : Type*} [Field K]
     PowerSeries.constantCoeff (formalPlaneBranchMap z j g f) = eval z f := by
   have he : PowerSeries.constantCoeff.comp (formalPlaneBranchMap z j g).toRingHom = eval z := by
     apply MvPolynomial.ringHom_ext
-    · intro c
-      simp [formalPlaneBranchMap, PowerSeries.algebraMap_eq]
+    · simp
     · intro k
-      simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+      simp [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
         formalPlaneBranchMap, aeval_X]
       by_cases hk : k = j
-      · subst k
-        simp [hg]
-      · simp only [ite_eq_right hk, map_add, PowerSeries.constantCoeff_X,
+      · simp_all
+      · simp [ite_eq_right hk, map_add, PowerSeries.constantCoeff_X,
           PowerSeries.constantCoeff_C, zero_add]
         have hh := congrFun (plane_coordinate_cases z j) k
-        simpa only [ite_eq_right hk, MvPolynomial.eval_X] using hh
+        simp_all
   exact RingHom.congr_fun he f
 
 /-- Every nonsingular point on an irreducible plane curve gives a
@@ -106,12 +103,9 @@ theorem exists_faithful_formal_plane_branch {K : Type*} [Field K]
       ∀ h, ψ h = 0 ↔ f ∣ h := by
   obtain ⟨g, hg, _⟩ := exists_unique_formal_plane_branch f z j hz hj
   let ψ := formalPlaneBranchMap z j g
-  have hψ : ψ f = 0 := by
-    simpa only [ψ, formalPlaneBranchMap, MvPolynomial.aeval_def, PowerSeries.algebraMap_eq] using
-      hg.2
   refine ⟨ψ, formalPlaneBranchMap_constant z j g hg.1, formalPlaneBranchMap_parameter z j g, ?_⟩
   intro h
-  exact formal_plane_map_eq_zero_iff_dvd f hf ψ hψ j.rev (z j.rev)
+  exact formal_plane_map_eq_zero_iff_dvd f hf ψ hg.2 j.rev (z j.rev)
     (formalPlaneBranchMap_parameter z j g) h
 
 end

@@ -28,10 +28,8 @@ lemma polynomial_exists_small_nat_eval_ne_zero {K : Type*} [Field K] [CharZero K
   apply Polynomial.eq_zero_of_natDegree_lt_card_of_eval_eq_zero P
     (f := fun k : Fin (P.natDegree + 1) => (k.val : K))
     (fun i j h => Fin.ext (Nat.cast_injective h))
-  · intro i
-    exact hn i.val (by omega)
-  · simp only [Fintype.card_fin]
-    omega
+  · grind
+  · simp
 
 /-- Bounded integer moment-curve coefficients separate every pair of a finite
 family of distinct vectors. -/
@@ -48,12 +46,11 @@ theorem exists_bounded_moment_separation {K ι : Type*} [Field K] [CharZero K]
     apply t.property
     apply hv
     funext j
-    have hc := congrArg (fun q : Polynomial K => q.coeff j.val) he
     simpa only [P, Polynomial.ofFn_coeff_eq_val_of_lt _ j.isLt, Polynomial.coeff_zero,
-      sub_eq_zero] using hc
+      sub_eq_zero] using congrArg (fun q : Polynomial K => q.coeff j.val) he
   have hPd (t : T) : (P t).natDegree ≤ n := by
     cases n with
-    | zero => simp [P]
+    | zero => rfl
     | succ n => exact Nat.le_of_lt (Polynomial.ofFn_natDegree_lt (by omega) _)
   let Q := ∏ t : T, P t
   have hQ : Q ≠ 0 := Finset.prod_ne_zero_iff.mpr (fun t _ => hPn t)
@@ -72,13 +69,12 @@ theorem exists_bounded_moment_separation {K ι : Type*} [Field K] [CharZero K]
   by_contra hij
   let t : T := ⟨(i,j), hij⟩
   have hv : (P t).eval (k : K) ≠ 0 := by
-    have hp : (∏ t : T, (P t).eval (k : K)) ≠ 0 := by
-      simpa only [Q, Polynomial.eval_prod] using hval
+    have hp : (∏ t : T, (P t).eval (k : K)) ≠ 0 := by simpa [Q, Polynomial.eval_prod] using hval
     exact (Finset.prod_ne_zero_iff.mp hp) t (Finset.mem_univ t)
   apply hv
-  simp only [P, Polynomial.ofFn_eq_sum_monomial, Polynomial.eval_finsetSum,
+  simp [P, Polynomial.ofFn_eq_sum_monomial, Polynomial.eval_finsetSum,
     Polynomial.eval_monomial, t]
-  simpa only [sub_mul, Finset.sum_sub_distrib, sub_eq_zero] using he
+  simpa [sub_mul, Finset.sum_sub_distrib, sub_eq_zero] using he
 
 end
 end CCDN

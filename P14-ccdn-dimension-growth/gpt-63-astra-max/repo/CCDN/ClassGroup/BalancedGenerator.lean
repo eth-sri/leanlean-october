@@ -27,9 +27,7 @@ variable (K : Type*) [Field K] [NumberField K]
 
 /-- The absolute discriminant, as the absolute value of an integer cast to `ℕ` and to `ℝ`. -/
 lemma numberField_discriminant_natAbs_cast :
-    ((discr K).natAbs : ℝ) = |(discr K : ℝ)| := by
-  simpa only [Int.cast_natCast, Int.cast_abs] using
-    congrArg (fun z : ℤ => (z : ℝ)) (Int.natCast_natAbs (discr K))
+    ((discr K).natAbs : ℝ) = |(discr K : ℝ)| := by simp
 
 /-- The absolute discriminant `(discr K).natAbs` of a number field is positive. -/
 lemma numberField_discriminant_natAbs_pos : 0 < (discr K).natAbs :=
@@ -50,7 +48,7 @@ lemma three_le_abs_discr (hn : 2 ≤ Module.finrank ℚ K) : 3 ≤ |(discr K : �
 `log |discr K| ≥ 1`. -/
 lemma one_le_log_abs_discr (hn : 2 ≤ Module.finrank ℚ K) :
     1 ≤ Real.log |(discr K : ℝ)| := by
-  simpa only [Real.log_exp] using Real.log_le_log (Real.exp_pos 1)
+  simpa [Real.log_exp] using Real.log_le_log (Real.exp_pos 1)
     (Real.exp_one_lt_three.le.trans (three_le_abs_discr K hn))
 
 end Discriminant
@@ -59,12 +57,11 @@ private lemma prod_weighted_sqrt_radii {ι : Type*} [Fintype ι]
     (u : ι → ℝ≥0) (m : ι → ℕ) (T : ℝ≥0) :
     (∏ i, (T / NNReal.sqrt (u i)) ^ m i) =
       T ^ (∑ i, m i) / NNReal.sqrt (∏ i, u i ^ m i) := by
-  classical
   simp_rw [div_pow]
   rw [Finset.prod_div_distrib, Finset.prod_pow_eq_pow_sum]
   congr 1
   change (∏ i, (NNReal.sqrtHom (u i)) ^ m i) = NNReal.sqrtHom (∏ i, u i ^ m i)
-  simp only [map_prod, map_pow]
+  simp
 
 variable (K : Type*) [Field K] [NumberField K]
 
@@ -81,7 +78,6 @@ private lemma inverse_ideal_minkowskiBound_toReal (I : (Ideal (𝓞 K))⁰) :
       (Ideal.absNorm (I : Ideal (𝓞 K)) : ℝ)⁻¹ *
         (2⁻¹ : ℝ) ^ nrComplexPlaces K * Real.sqrt |(discr K : ℝ)| *
           2 ^ Module.finrank ℚ K := by
-  classical
   simp only [mixedEmbedding.minkowskiBound,
     mixedEmbedding.volume_fundamentalDomain_fractionalIdealLatticeBasis,
     mixedEmbedding.volume_fundamentalDomain_latticeBasis,
@@ -109,7 +105,7 @@ private lemma square_generator_radius_product (I : Ideal (𝓞 K)) {α : 𝓞 K}
     simpa only [NNReal.coe_prod, NNReal.coe_pow,
       Real.coe_toNNReal _ (apply_nonneg _ _), NNReal.coe_natCast]
       using principal_square_infinite_product K I hIα
-  rw [hp, NNReal.sqrt_sq]
+  simp_all
 
 /-- The anisotropic Minkowski step, with the radius left explicit. -/
 theorem exists_balanced_square_generator_of_radius
@@ -127,8 +123,7 @@ theorem exists_balanced_square_generator_of_radius
     fun w ↦ T / NNReal.sqrt (Real.toNNReal (w (α : K)))
   have hN : 0 < (Ideal.absNorm (I : Ideal (𝓞 K)) : ℝ) := by
     exact_mod_cast Ideal.absNorm_pos_of_nonZeroDivisors I
-  have hprod : (∏ w : InfinitePlace K, f w ^ mult w) =
-      T ^ Module.finrank ℚ K / (Ideal.absNorm (I : Ideal (𝓞 K)) : ℝ≥0) :=
+  have hprod :=
     square_generator_radius_product K _ hIα T
   have hvol : volume (mixedEmbedding.convexBodyLT K f) =
       ((mixedEmbedding.convexBodyLTFactor K *
@@ -143,7 +138,7 @@ theorem exists_balanced_square_generator_of_radius
       NNReal.coe_mul, NNReal.coe_div, NNReal.coe_pow, NNReal.coe_natCast]
     have hc : (2⁻¹ : ℝ) ^ nrComplexPlaces K ≤ 1 :=
       pow_le_one₀ (by norm_num) (by norm_num)
-    have hf : (1 : ℝ) ≤ mixedEmbedding.convexBodyLTFactor K :=
+    have hf :=
       NNReal.coe_le_coe.mpr (mixedEmbedding.one_le_convexBodyLTFactor K)
     calc
       _ ≤ (Ideal.absNorm (I : Ideal (𝓞 K)) : ℝ)⁻¹ *
@@ -161,10 +156,10 @@ theorem exists_balanced_square_generator_of_radius
     rescale_integral_ideal_square (K := K) I hα hIα hκ hκI
   refine ⟨J, β, hJ, hβ, hsq, fun w ↦ ?_⟩
   have hαK : (α : K) ≠ 0 := by
-    simpa only [ne_eq, RingOfIntegers.coe_eq_zero_iff] using hα
+    simpa [ne_eq, RingOfIntegers.coe_eq_zero_iff] using hα
   have hαw : 0 < w (α : K) := InfinitePlace.pos_iff.mpr hαK
   have hk : w κ < (T : ℝ) / Real.sqrt (w (α : K)) := by
-    simpa only [f, NNReal.coe_div, Real.coe_sqrt,
+    simpa [f, NNReal.coe_div, Real.coe_sqrt,
       Real.coe_toNNReal _ (apply_nonneg _ _)] using hκw w
   have hk2 := mul_lt_mul_of_pos_left
     (pow_lt_pow_left₀ hk (apply_nonneg _ _) (by decide : (2 : ℕ) ≠ 0)) hαw
@@ -180,7 +175,6 @@ private lemma balanced_discriminant_radius_powers {D : ℝ} (hD : 0 < D)
     {n : ℕ} (hn : 0 < n) :
     (3 * D ^ (1 / (2 * (n : ℝ)))) ^ n = 3 ^ n * Real.sqrt D ∧
     (3 * D ^ (1 / (2 * (n : ℝ)))) ^ 2 = 9 * D ^ (1 / (n : ℝ)) := by
-  have hn0 : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
   constructor
   · rw [mul_pow, ← Real.rpow_natCast (D ^ (1 / (2 * (n : ℝ)))) n,
       ← Real.rpow_mul hD.le]
@@ -189,9 +183,7 @@ private lemma balanced_discriminant_radius_powers {D : ℝ} (hD : 0 < D)
     rw [he, ← Real.sqrt_eq_rpow]
   · rw [mul_pow, ← Real.rpow_natCast (D ^ (1 / (2 * (n : ℝ)))) 2,
       ← Real.rpow_mul hD.le]
-    norm_num only [Nat.cast_ofNat]
-    have he : (1 / (2 * (n : ℝ))) * (2 : ℝ) = 1 / (n : ℝ) := by ring
-    rw [he]
+    ring
 
 /-- Every two-torsion class admits an integral square generator bounded
 at every infinite place by nine times the discriminant root. -/
@@ -204,8 +196,11 @@ private theorem exists_balanced_two_torsion_square_generator
       ∀ w : InfinitePlace K,
         w (β : K) < 9 * |(discr K : ℝ)| ^ (1 / (Module.finrank ℚ K : ℝ)) := by
   classical
-  obtain ⟨I, α, hIc, hα, hIα, _, _⟩ :=
-    exists_two_torsion_integral_square_representative K c
+  obtain ⟨I, hIc⟩ := ClassGroup.mk0_surjective c.val
+  have h : ClassGroup.mk0 I = (ClassGroup.mk0 I)⁻¹ := eq_inv_iff_mul_eq_one.mpr (by
+    rw [hIc, ← pow_two]; exact c.property)
+  obtain ⟨α, hα, hIα⟩ := ClassGroup.mk0_eq_mk0_inv_iff.mp h
+  rw [← pow_two] at hIα
   have hD : 0 < |(discr K : ℝ)| := zero_lt_one.trans_le (one_le_abs_discr K)
   have hn : 0 < Module.finrank ℚ K := Module.finrank_pos
   let T : ℝ≥0 := ⟨3 * |(discr K : ℝ)| ^
@@ -242,7 +237,10 @@ theorem exists_injective_balanced_two_torsion_generators :
   intro c e hce
   apply Subtype.ext
   rw [← hc c, ← hc e]
-  exact ideal_class_eq_of_square_generators_eq (J c) (J e) (hsq c) (hsq e) hce
+  congr 1
+  exact Subtype.ext (integralIdeal_pow_injective (m := 2) (by decide) (by
+    change (J c : Ideal (𝓞 K))^2 = (J e : Ideal (𝓞 K))^2
+    rw [hsq, hsq, hce]))
 
 end
 end CCDN

@@ -45,10 +45,9 @@ theorem pderiv_algHom {K σ τ : Type*} [CommRing K] [Fintype σ]
     (φ : MvPolynomial σ K →ₐ[K] MvPolynomial τ K) (f : MvPolynomial σ K) (k : τ) :
     pderiv k (φ f) = ∑ i, φ (pderiv i f) * pderiv k (φ (X i)) := by
   classical
-  have hC (a : K) : φ (C a) = C a := φ.commutes a
   induction f using MvPolynomial.induction_on with
-  | C a => simp [hC]
-  | add f g hf hg => simp only [map_add, hf, hg, add_mul, Finset.sum_add_distrib]
+  | C a => simp
+  | add f g hf hg => simp [map_add, hf, hg, add_mul, Finset.sum_add_distrib]
   | mul_X f j hf =>
     rw [map_mul, pderiv_mul, hf]
     calc
@@ -76,9 +75,7 @@ theorem coeff_mul_natCast_eq_zero_of_pderiv_eq_zero [CommSemiring R] {f : MvPoly
   · simp [hmi]
   have hu : m - Finsupp.single i 1 + Finsupp.single i 1 = m := by
     refine tsub_add_cancel_of_le fun j ↦ ?_
-    rcases eq_or_ne j i with rfl | hji
-    · simpa using Nat.one_le_iff_ne_zero.mpr hmi.ne'
-    · simp [Finsupp.single_eq_of_ne hji]
+    grind
   have hc : (pderiv i f).coeff (m - Finsupp.single i 1) = 0 := by simp [h]
   rw [coeff_pderiv, hu, Finsupp.tsub_apply, Finsupp.single_eq_same,
     ← Nat.cast_add_one, Nat.sub_add_cancel hmi] at hc
@@ -89,7 +86,6 @@ natural numbers up to its degree are nonzero in `R`. -/
 theorem notMem_vars_of_pderiv_eq_zero [CommSemiring R] [NoZeroDivisors R]
     {f : MvPolynomial σ R} {i : σ} (h : pderiv i f = 0)
     (hchar : ∀ n : ℕ, 0 < n → n ≤ f.degreeOf i → (n : R) ≠ 0) : i ∉ f.vars := by
-  classical
   intro hi
   obtain ⟨m, hm, hmi⟩ := (mem_vars_iff_mem_support i).mp hi
   exact mul_ne_zero (mem_support_iff.mp hm)
@@ -102,7 +98,6 @@ theorem exists_pderiv_ne_zero [CommSemiring R] [NoZeroDivisors R] {f : MvPolynom
     (hpos : 0 < f.totalDegree)
     (hchar : ∀ n : ℕ, 0 < n → n ≤ f.totalDegree → (n : R) ≠ 0) :
     ∃ i, pderiv i f ≠ 0 := by
-  classical
   obtain ⟨m, hm, i, hi⟩ : ∃ m ∈ f.support, ∃ i, m i ≠ 0 := by
     by_contra! h
     exact hpos.ne' ((totalDegree_eq_zero_iff (p := f)).mpr h)

@@ -26,12 +26,10 @@ theorem exists_bounded_primitive_element {R F : Type*} [Field R] [CharZero R] [F
   obtain ⟨k, hk, hinj⟩ := exists_bounded_moment_separation
     (fun φ : F →ₐ[R] AlgebraicClosure R => fun j => φ (a j)) hsep
   refine ⟨k, ?_, ?_⟩
-  · simpa only [AlgHom.card R F (AlgebraicClosure R)] using hk
+  · simp_all
   · apply (Field.primitive_element_iff_algHom_eq_of_eval' R (AlgebraicClosure R)
       (fun x => IsAlgClosed.splits _) _).mpr
-    intro φ ψ he
-    apply hinj
-    simpa only [map_sum, map_mul, map_pow, map_natCast] using he
+    simp_all
 
 /-- Maps from a fraction field are determined by the images of the
 original affine coordinates, even when the scalar field contains a parameter. -/

@@ -10,7 +10,7 @@ public import CCDN.Plane.ParameterIncidence
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.Analysis.Real.Sqrt
 import CCDN.AuxiliaryPolynomial.PlaneBadPrimes
-import CCDN.Noether.ShearNormalization
+import CCDN.Noether.BivariateTotalDegree
 import CCDN.Plane.CurveCount
 import CCDN.Plane.FiniteFieldZeroPlanes
 
@@ -29,8 +29,7 @@ lemma bivariateEval_equiv {K : Type*} [CommRing K]
     bivariateEval (t 0) (t 1) (bivariatePolynomialEquiv K f) = eval t f := by
   have he : (bivariateEval (t 0) (t 1)).comp (bivariatePolynomialEquiv K).toRingHom = eval t := by
     apply MvPolynomial.ringHom_ext
-    · intro r
-      simp [bivariateEval, bivariatePolynomialEquiv_C]
+    · simp [bivariateEval, bivariatePolynomialEquiv_C]
     · intro i
       fin_cases i <;> simp [bivariateEval,
         bivariatePolynomialEquiv_X_zero, bivariatePolynomialEquiv_X_one]
@@ -55,11 +54,7 @@ private lemma planeSectionPoints_card_eq {K σ : Type*} [CommRing K]
   have he (t : Fin 2 → K) : eval t (planeSectionPolynomial f v) =
       bivariateEval (t 0) (t 1) (universalPlaneSection f v) := by
     rw [← bivariateEval_equiv, planeSectionPolynomial, AlgEquiv.apply_symm_apply]
-  apply Nat.card_congr
-  exact { toFun := fun t => ⟨t.val, by rw [he]; exact t.property⟩
-          invFun := fun t => ⟨t.val, by rw [← he]; exact t.property⟩
-          left_inv := fun _ => rfl
-          right_inv := fun _ => rfl }
+  aesop
 
 /-- The number of points of a plane section over a finite ring `K` is at most `|K| ^ 2`. -/
 lemma planeSectionPoints_card_le_square {K σ : Type*} [CommRing K] [Fintype K]
@@ -67,7 +62,7 @@ lemma planeSectionPoints_card_le_square {K σ : Type*} [CommRing K] [Fintype K]
     Nat.card (PlaneSectionPoints f v) ≤ Fintype.card K ^ 2 := by
   have h := Nat.card_le_card_of_injective (fun t : PlaneSectionPoints f v => t.val)
     Subtype.val_injective
-  simpa only [Nat.card_eq_fintype_card, Fintype.card_fun, Fintype.card_fin] using h
+  simp_all
 
 /-- A nonzero plane section of `f` over a finite field `K` has at most `deg f * |K|` points. -/
 lemma planeSectionPoints_card_le_degree_mul_card {K σ : Type*} [Field K] [Fintype K]
@@ -77,12 +72,10 @@ lemma planeSectionPoints_card_le_degree_mul_card {K σ : Type*} [Field K] [Finty
   have hg : planeSectionPolynomial f v ≠ 0 := by
     intro hz
     apply hv
-    have h := congrArg (bivariatePolynomialEquiv K) hz
-    simpa only [planeSectionPolynomial, AlgEquiv.apply_symm_apply, map_zero] using h
+    simpa [planeSectionPolynomial] using congrArg (bivariatePolynomialEquiv K) hz
   rw [planeSectionPoints_card_eq]
   have h := finite_field_polynomial_zeros_card (planeSectionPolynomial f v) hg
-  simp only [Fintype.card_fin, Nat.reduceSub, pow_one] at h
-  exact h.trans (Nat.mul_le_mul_right _ (planeSectionPolynomial_totalDegree f v))
+  simpa using h.trans (Nat.mul_le_mul_right _ (planeSectionPolynomial_totalDegree f v))
 
 /-- A plane section that is absolutely irreducible over `𝔽_p`, for `p > 27 d⁴`, has at most
 `p + 161 d² √p` points. -/
@@ -94,14 +87,13 @@ lemma planeSectionPoints_card_le_add_mul_sqrt {σ : Type*}
     (hsize : stepanovThreshold (f.totalDegree : ℝ) < p) :
     (Nat.card (PlaneSectionPoints f v) : ℝ) ≤
       p + planeResidueConstant * (f.totalDegree : ℝ) ^ 2 * Real.sqrt p := by
-  classical
   let g := planeSectionPolynomial f v
   have hg : Irreducible g := by
     apply mvPolynomial_irreducible_of_field_map (algebraMap (ZMod p) (AlgebraicClosure (ZMod p)))
     apply (MulEquiv.irreducible_iff (f := bivariatePolynomialEquiv (AlgebraicClosure (ZMod p)))).mp
     rw [← bivariatePolynomialEquiv_map]
-    simpa only [g, planeSectionPolynomial, AlgEquiv.apply_symm_apply] using hir
-  have hd : g.totalDegree ≤ f.totalDegree := planeSectionPolynomial_totalDegree f v
+    simpa [g, planeSectionPolynomial] using hir
+  have hd := planeSectionPolynomial_totalDegree f v
   have hs : stepanovThreshold (g.totalDegree : ℝ) < p := by
     apply lt_of_le_of_lt _ hsize
     gcongr

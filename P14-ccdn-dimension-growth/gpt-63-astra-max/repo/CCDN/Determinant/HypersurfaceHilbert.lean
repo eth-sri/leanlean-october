@@ -50,17 +50,14 @@ lemma hypersurfaceLayerBound_succ_succ (n μ k : ℕ) :
     hypersurfaceLayerBound (n + 1) (μ + 1) (k + 1) =
       (n + (k + 1)).choose n + hypersurfaceLayerBound (n + 1) μ k := by
   have hchoose : (n + 1 + (k + 1)).choose (n + 1) =
-      (n + (k + 1)).choose n + (n + 1 + k).choose (n + 1) := by
-    rw [show n + 1 + (k + 1) = (n + 1 + k) + 1 by omega, Nat.choose_succ_succ']
-    rw [show n + 1 + k = n + (k + 1) by omega]
+      (n + (k + 1)).choose n + (n + 1 + k).choose (n + 1) := by grind
   unfold hypersurfaceLayerBound
   rw [hchoose]
   by_cases hk : μ ≤ k
   · rw [ite_eq_left hk, ite_eq_left (by omega : μ + 1 ≤ k + 1), Nat.add_sub_add_right]
     have hmono := Nat.choose_le_choose (n + 1) (show n + 1 + (k - μ) ≤ n + 1 + k by omega)
     omega
-  · rw [ite_eq_right hk, ite_eq_right (by omega : ¬ μ + 1 ≤ k + 1)]
-    omega
+  · grind
 
 /-- A uniform shifted bound with the exact leading coefficient. The dimension
 is n+1; unlike the sharper error in CCDN 2.1, the lower terms here may contain μ. -/
@@ -89,7 +86,7 @@ private theorem sum_hypersurfaceLayerBound_le (n μ k : ℕ) :
       rw [← Finset.mul_sum, Fin.sum_univ_eq_sum_range (fun j => (n + j).choose n)]
       simp_rw [Nat.add_comm n]
       rw [Nat.sum_range_add_choose]
-      simp only [Nat.add_comm 1 n]
+      grind
 
 /-- The cumulative local Hilbert function has this bound. -/
 theorem originLayer_cumulative_le {K : Type*} [Field K] {n μ : ℕ}

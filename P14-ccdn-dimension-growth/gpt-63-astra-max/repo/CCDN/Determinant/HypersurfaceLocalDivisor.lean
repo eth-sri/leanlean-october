@@ -6,6 +6,7 @@ Authors: Jason Davies
 module
 
 public import CCDN.AuxiliaryPolynomial.DegreeBound
+public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import CCDN.Determinant.ProjectiveHypersurfaceResidueDeterminant
 public import CCDN.Plane.FiniteFieldConstants
 import CCDN.Determinant.HypersurfaceCountNormalization
@@ -29,7 +30,6 @@ def hypersurfaceCountConstant (n : ℕ) : ℝ :=
 
 /-- The constant `hypersurfaceCountConstant n` is nonnegative. -/
 lemma hypersurfaceCountConstant_nonneg (n : ℕ) : 0 ≤ hypersurfaceCountConstant n := by
-  unfold hypersurfaceCountConstant
   exact add_nonneg projectiveHypersurfaceResidueConstant_pos.le (Nat.cast_nonneg _)
 
 /-- The main local coefficient for projective hypersurfaces of dimension n+1. -/
@@ -72,7 +72,7 @@ theorem projective_hypersurface_minorGcd_dvd {n s N p d M : ℕ} [Fact p.Prime]
   apply projective_hypersurface_minorGcd_of_count_bound f hf hf0 F hF z hprim hz
   · exact mul_nonneg (mul_nonneg (hypersurfaceCountConstant_nonneg n) (sq_nonneg _))
       (Real.sqrt_nonneg _)
-  · simpa only [hypersurfaceCountConstant, mul_assoc, mul_left_comm, mul_comm] using
+  · simpa [hypersurfaceCountConstant, mul_assoc, mul_left_comm, mul_comm] using
       projective_hypersurface_totalMultiplicity_bound f hf hd hf0 hir hsize
 
 end

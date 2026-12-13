@@ -44,7 +44,7 @@ noncomputable def integerBox (n : ℕ) (B : ℝ) : Finset (IntPoint n) :=
 at most `B`. -/
 theorem mem_integerBox {n : ℕ} {B : ℝ} {x : IntPoint n} :
     x ∈ integerBox n B ↔ InBox x B := by
-  simp only [integerBox, Fintype.mem_piFinset, Finset.mem_Icc]
+  simp [integerBox, Fintype.mem_piFinset, Finset.mem_Icc]
   apply forall_congr'
   intro i
   rw [abs_le]
@@ -53,8 +53,7 @@ theorem mem_integerBox {n : ℕ} {B : ℝ} {x : IntPoint n} :
     have hneg : -(x i) ≤ ⌊B⌋ := by omega
     have hn := Int.le_floor.mp hneg
     have hp := Int.le_floor.mp hhi
-    push_cast at hn
-    exact ⟨by linarith, hp⟩
+    grind
   · rintro ⟨hlo, hhi⟩
     have hn : (-(x i) : ℝ) ≤ B := by linarith
     have hneg : -(x i) ≤ ⌊B⌋ := Int.le_floor.mpr (by simpa using hn)
@@ -74,9 +73,7 @@ noncomputable def count {n : ℕ} (X : Set (RatPoint n)) (B : ℝ) : ℕ :=
 /-- An integer point belongs to `integralPoints X B` exactly when it lies in the box of radius `B`
 and its rational image lies in `X`. -/
 theorem mem_integralPoints {n : ℕ} {X : Set (RatPoint n)} {B : ℝ} {x : IntPoint n} :
-    x ∈ integralPoints X B ↔ InBox x B ∧ rationalPoint x ∈ X := by
-  classical
-  simp [integralPoints, mem_integerBox]
+    x ∈ integralPoints X B ↔ InBox x B ∧ rationalPoint x ∈ X := by simp [integralPoints, mem_integerBox]
 
 /-- The integral point count is monotone in both the locus and the box radius. -/
 theorem count_mono {n : ℕ} {X Y : Set (RatPoint n)} {B C : ℝ}
@@ -89,14 +86,12 @@ theorem count_mono {n : ℕ} {X Y : Set (RatPoint n)} {B C : ℝ}
 /-- The integral point count of a union is at most the sum of the counts. -/
 theorem count_union_le {n : ℕ} (X Y : Set (RatPoint n)) (B : ℝ) :
     count (X ∪ Y) B ≤ count X B + count Y B := by
-  classical
   have h : integralPoints (X ∪ Y) B = integralPoints X B ∪ integralPoints Y B := by
     ext x
-    simp only [mem_integralPoints, Finset.mem_union, Set.mem_union]
+    simp [mem_integralPoints, Finset.mem_union, Set.mem_union]
     tauto
   unfold count
-  rw [h]
-  exact Finset.card_union_le _ _
+  grind
 
 /-- The rational zeros of a polynomial with rational coefficients. -/
 def zeroLocus {n : ℕ} (f : MvPolynomial (Fin n) ℚ) : Set (RatPoint n) :=

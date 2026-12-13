@@ -40,7 +40,7 @@ corresponding coefficient of `f`. -/
     polynomialCoefficientLinear (σ := σ) φ (C a) = C (φ a) := by
   classical
   ext e
-  simp only [polynomialCoefficientLinear_coeff, coeff_C]
+  simp [polynomialCoefficientLinear_coeff, coeff_C]
   split_ifs <;> simp
 
 /-- If `φ (a * θ b) = φ a * b` for a ring map `θ : B →+* A`, then applying `φ` coefficientwise
@@ -57,8 +57,7 @@ lemma polynomialCoefficientLinear_mul_compatible {R A B σ : Type*}
   ext e
   rw [polynomialCoefficientLinear_coeff, coeff_mul, coeff_mul, map_sum]
   apply Finset.sum_congr rfl
-  intro p _
-  rw [coeff_map, polynomialCoefficientLinear_coeff, hφ]
+  aesop
 
 /-- For a field extension `L / K` and a `K`-linear functional `φ : L → K`, applying `φ`
 coefficientwise is linear over polynomials with coefficients in `K`: it sends
@@ -70,7 +69,7 @@ lemma polynomialCoefficientLinear_mul_map {K L σ : Type*}
       polynomialCoefficientLinear φ f * g := by
   apply polynomialCoefficientLinear_mul_compatible
   intro a b
-  simpa only [Algebra.smul_def, smul_eq_mul, mul_comm, Algebra.algebraMap_self,
+  simpa [Algebra.smul_def, smul_eq_mul, mul_comm, Algebra.algebraMap_self,
     RingHom.id_apply] using φ.map_smul b a
 
 /-- Applying a linear map coefficientwise does not increase the total degree. -/
@@ -94,11 +93,11 @@ lemma polynomialCoefficientLinear_eval {k K σ : Type*} [Field k] [Field K] [Alg
     eval x (polynomialCoefficientLinear φ f) = φ (eval (algebraMap k K ∘ x) f) := by
   induction f using MvPolynomial.induction_on with
   | C c => simp
-  | add f g hf hg => simp only [map_add, hf, hg]
+  | add f g hf hg => simp [map_add, hf, hg]
   | mul_X f j hf =>
     have hX : (X j : MvPolynomial σ K) = map (algebraMap k K) (X j) := by simp
     rw [hX, polynomialCoefficientLinear_mul_map, map_X]
-    simp only [map_mul, eval_X, hf, Function.comp_apply]
+    simp [map_mul, eval_X, hf, Function.comp_apply]
     rw [mul_comm _ (algebraMap k K (x j)), ← Algebra.smul_def, φ.map_smul, smul_eq_mul, mul_comm]
 
 /-- Linear coefficient descent: for a field extension `K / k`, a nonzero polynomial `f` over `K`
@@ -115,8 +114,7 @@ theorem exists_nonzero_polynomial_linear_descent {k K : Type*}
     polynomialCoefficientLinear_totalDegree_le φ f, ?_⟩
   · intro he
     have hh := polynomialCoefficientLinear_coeff φ f m
-    have hz : φ (f.coeff m) = 0 := by simpa [he] using hh.symm
-    exact hφ hz
+    simp_all
   · intro x hx
     rw [polynomialCoefficientLinear_eval, hx, map_zero]
 

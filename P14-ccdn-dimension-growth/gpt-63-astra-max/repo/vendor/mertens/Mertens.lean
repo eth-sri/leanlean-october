@@ -74,13 +74,12 @@ theorem sum_log_ge {x : ℝ} (hx : 1 ≤ x) :
     gcongr
     · exact log_nonneg hx
     · linarith [Nat.lt_floor_add_one x]
-  _ ≥ x * log x - x - log x := by simp only [integral_log, log_one, mul_zero, sub_zero, ge_iff_le,
-    tsub_le_iff_right, sub_add_cancel, le_add_iff_nonneg_right, zero_le_one]
+  _ ≥ x * log x - x - log x := by simp
   _ ≥ _ := by linarith [log_le_self (by linarith : 0 ≤ x)]
 
 theorem sum_log_eq_sum_mangoldt {x : ℝ} :
     ∑ n ∈ Ioc 0 ⌊x⌋₊, log n = ∑ d ∈ Ioc 0 ⌊x⌋₊, Λ d * ⌊x / d⌋₊ := by
-  have : ∀ n : ℕ, log n = (Λ * zeta) n := by simp [vonMangoldt_mul_zeta]
+  have : ∀ n : ℕ, log n = (Λ * zeta) n := by simp
   simp_rw [this, sum_Ioc_mul_zeta_eq_sum, ← Nat.floor_div_natCast]
 
 noncomputable abbrev E₁Λ (x : ℝ) : ℝ := ∑ d ∈ Ioc 0 ⌊ x ⌋₊, (Λ d) / d - log x
@@ -89,7 +88,7 @@ theorem E₁Λ.ge {x : ℝ} (hx : 1 ≤ x) :
     E₁Λ x  ≥ -2 := by
   unfold E₁Λ
   suffices x * ∑ d ∈ Ioc 0 ⌊x⌋₊, Λ d / d  ≥ x * (log x - 2) by
-    linarith [le_of_mul_le_mul_left this (by linarith)]
+    nlinarith
   calc
   _ = ∑ d ∈ Ioc 0 ⌊x⌋₊, Λ d * (x / d) := by
     rw [Finset.mul_sum]
@@ -105,7 +104,7 @@ theorem E₁Λ.le {x : ℝ} (hx : 1 ≤ x) :
     E₁Λ x ≤ log 4 + 4 := by
   unfold E₁Λ
   suffices x * ∑ d ∈ Ioc 0 ⌊x⌋₊, Λ d / d ≤ x * (log x + log 4 + 4) by
-    linarith [le_of_mul_le_mul_left this (by linarith)]
+    nlinarith
   calc
   _ = ∑ d ∈ Ioc 0 ⌊x⌋₊, Λ d * (x / d) := by
     rw [Finset.mul_sum]
@@ -130,7 +129,6 @@ theorem E₁p.le_E₁Λ (x : ℝ) :
     gcongr with p _
     split_ifs with hp
     · simp [vonMangoldt_apply_prime hp]
-    have : 0 ≤ Λ p := vonMangoldt_nonneg
     positivity
 
 theorem E₁p.le {x : ℝ} (hx : 1 ≤ x) :
@@ -183,7 +181,7 @@ theorem E₁Λ.le_E₁p_add_E₁ {x : ℝ} (hx : 1 ≤ x) :
     gcongr with k hk
     apply rpow_le_self_of_one_le hx
     simp only [mem_Icc] at hk
-    exact div_le_one₀ (by norm_cast; linarith)|>.mpr (mod_cast hk.1)
+    bound
   _ ≤ ∑ k ∈ Icc 1 (max 1 ⌊log x / log 2⌋₊), ∑ p ∈ Ioc 0 ⌊x⌋₊ with Nat.Prime p, log p / (p ^ k : ℕ) := by
     apply sum_le_sum_of_subset_of_nonneg
     · gcongr
@@ -206,8 +204,7 @@ theorem E₁Λ.le_E₁p_add_E₁ {x : ℝ} (hx : 1 ≤ x) :
       rw [(by rfl : Ioc 1 (max 1 ⌊log x / log 2⌋₊) = Ico 2 (max 1 ⌊log x / log 2⌋₊  + 1))]
       grw [geom_sum_Ico_le_of_lt_one (by simp)]
       · apply le_of_eq
-        have : (p : ℝ) ≠ 0 := by exact_mod_cast hp.1.1.ne.symm
-        field
+        grind
       · simpa using inv_lt_one_of_one_lt₀ (mod_cast hp.2.one_lt)
     _ ≤ _ := by
       rw [sum_filter]

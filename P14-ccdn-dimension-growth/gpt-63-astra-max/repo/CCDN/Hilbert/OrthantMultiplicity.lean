@@ -73,7 +73,7 @@ lemma lowerSetOrthantPolynomial_eq_sum {σ : Type*} [Fintype σ]
     lowerSetOrthantPolynomial S B =
       ∑ b ∈ lowerSetOrthantPatterns S B,
         Polynomial.preHilbertPoly ℚ (Fintype.card (orthantFree b)) (orthantBaseDegree b) := by
-  simp only [lowerSetOrthantPolynomial, lowerSetOrthantPatterns, Finset.sum_filter]
+  simp [lowerSetOrthantPolynomial, lowerSetOrthantPatterns, Finset.sum_filter]
 
 /-- A nonempty lower set has a positive integer multiplicity and an eventual
 polynomial of degree at most the number of exponent coordinates. -/
@@ -103,8 +103,7 @@ theorem lowerSet_eventually_polynomial_positive {σ : Type*} [Fintype σ]
     apply Finset.sup_le
     intro b _
     exact Fintype.card_subtype_le _
-  · rw [hPe, hdeg]
-    exact hlc
+  · grind
 
 end
 end CCDN

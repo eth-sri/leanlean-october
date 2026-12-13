@@ -27,7 +27,7 @@ private theorem local_exponent_root_bound (m s e : ℕ) (hm : 0 < m)
   have hs0 : (0 : ℝ) ≤ s := Nat.cast_nonneg s
   have hμ0 : (0 : ℝ) ≤ μ := Nat.cast_nonneg μ
   have hfac : (0 : ℝ) < m.factorial := by exact_mod_cast Nat.factorial_pos m
-  have hfac1 : (0 : ℝ) < (m + 1).factorial := by exact_mod_cast Nat.factorial_pos (m + 1)
+  have hfac1 : (0 : ℝ) < (m + 1).factorial := by positivity
   have hE0 : (0 : ℝ) ≤ e := Nat.cast_nonneg _
   by_cases hRm : (m : ℝ) ≤ R
   · let K : ℕ := ⌊R⌋₊ - m
@@ -42,7 +42,7 @@ private theorem local_exponent_root_bound (m s e : ℕ) (hm : 0 < m)
     have hb := Nat.choose_le_pow_div (α := ℝ) (n + 2) (n + 1 + K)
     have hpow : ((n + 1 + K : ℕ) : ℝ) ^ (n + 2) ≤ R ^ (n + 2) := by
       apply pow_le_pow_left₀ (by positivity)
-      simpa only [Nat.cast_add, Nat.cast_one, Nat.cast_succ] using hupper
+      simp_all
     have hb' := hb.trans (div_le_div_of_nonneg_right hpow (le_of_lt hfac1))
     have hfacEq : ((n + 2).factorial : ℝ) = ((n + 1 : ℕ) : ℝ) * (n + 1).factorial +
         (n + 1).factorial := by
@@ -50,20 +50,9 @@ private theorem local_exponent_root_bound (m s e : ℕ) (hm : 0 < m)
         Nat.cast_one]
       ring
     have hp : (μ : ℝ) * (R ^ (n + 2) / (n + 2).factorial) =
-        (s : ℝ) * R / ((n + 1 : ℕ) + 1 : ℝ) := by
-      calc
-        _ = ((μ : ℝ) * R ^ (n + 1)) * R / (n + 2).factorial := by
-          rw [show n + 2 = (n + 1) + 1 by omega, pow_succ]
-          ring
-        _ = ((n + 1).factorial : ℝ) * s * R / (n + 2).factorial := by rw [hR]
-        _ = _ := by
-          apply (div_eq_div_iff (ne_of_gt hfac1) (ne_of_gt hm1)).mpr
-          rw [hfacEq]
-          ring
+        (s : ℝ) * R / ((n + 1 : ℕ) + 1 : ℝ) := by grind
     have hpenalty := mul_le_mul_of_nonneg_left hb' hμ0
     rw [hp] at hpenalty
-    have hmain : (s : ℝ) * K ≤ e +
-        (s : ℝ) * R / ((n + 1 : ℕ) + 1 : ℝ) := by linarith
     have hlow := mul_le_mul_of_nonneg_left hlower hs0
     apply (div_le_iff₀ hm1).mpr
     have hmain' := (le_div_iff₀ hm1).mp
@@ -73,7 +62,7 @@ private theorem local_exponent_root_bound (m s e : ℕ) (hm : 0 < m)
   · have hsmall : R ≤ m := le_of_lt (lt_of_not_ge hRm)
     have hprod := mul_le_mul_of_nonneg_left hsmall hs0
     apply (div_le_iff₀ hm1).mpr
-    have hsr : 0 ≤ (s : ℝ) * R := mul_nonneg hs0 hR0
+    have hsr := mul_nonneg hs0 hR0
     nlinarith
 
 /-- The sharp multiplicity-dependent leading term, with a dimension-only
@@ -86,7 +75,6 @@ private theorem local_exponent_lower_bound (m s e : ℕ) (hm : 0 < m)
   have hbase : (0 : ℝ) ≤ (m.factorial : ℝ) * s / μ := by positivity
   apply local_exponent_root_bound m s e hm _ (Real.rpow_nonneg hbase _) ?_ hcutoff
   rw [one_div, Real.rpow_inv_natCast_pow hbase (Nat.ne_of_gt hm)]
-  have hμ0 : (μ : ℝ) ≠ 0 := by exact_mod_cast Nat.ne_of_gt hμ
   field_simp
 
 /-- Under the binomial cutoff hypothesis, `(m!/μ)^(1/m) · m/(m+1) · s^(1+1/m) − (m+1)s ≤ e`:
@@ -109,8 +97,7 @@ theorem local_exponent_separated_lower_bound (m s e : ℕ) (hm : 0 < m)
   have h := local_exponent_lower_bound m s e hm hμ hcutoff
   rw [hsplit] at h
   rw [hpower]
-  convert (sub_le_iff_le_add.mpr h) using 1
-  ring
+  grind
 
 /-- The local hypersurface profile satisfies the cutoff hypothesis in every
 positive dimension. -/

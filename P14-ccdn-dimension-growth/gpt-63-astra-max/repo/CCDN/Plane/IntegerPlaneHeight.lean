@@ -31,11 +31,7 @@ lemma universalPlaneSection_map {R S σ : Type*} [CommRing R] [CommRing S]
   rw [universalPlanePolynomial_map, ← bivariateMap_comp_apply,
     ← bivariateMap_comp_apply]
   congr 2
-  apply MvPolynomial.ringHom_ext
-  · intro r
-    simp
-  · intro i
-    simp
+  aesop
 
 /-- Height supplied by interpolation on the plane grid. -/
 def integerPlaneHeight (m d : ℕ) (H A : ℝ) : ℝ :=

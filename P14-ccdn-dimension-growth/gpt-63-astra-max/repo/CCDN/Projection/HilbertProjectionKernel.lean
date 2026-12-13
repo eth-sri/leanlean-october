@@ -61,9 +61,8 @@ theorem hypersurface_map_eq_zero_iff_dvd
   · intro hg
     by_contra hnd
     let I := RingHom.ker ψ
-    let φ := Ideal.kerLiftAlg ψ
     have hAI : AlgebraicIndependent K (fun i => (Ideal.Quotient.mk I) (b i)) := by
-      apply AlgebraicIndependent.of_comp φ
+      apply AlgebraicIndependent.of_comp (Ideal.kerLiftAlg ψ)
       exact hi
     have hlo := independent_linear_card_le_hilbert_dimension I b hb hAI
     have hhi := proper_intersection_hilbert_dimension_le hf.prime hnd I
@@ -71,7 +70,7 @@ theorem hypersurface_map_eq_zero_iff_dvd
     simp only [Fintype.card_fin] at hlo
     omega
   · rintro ⟨u, rfl⟩
-    rw [map_mul, hψ, zero_mul]
+    simp_all
 
 /-- A linear projection with one more coordinate than Hilbert dimension
 and an independent subtuple has a principal prime equation. -/
@@ -89,10 +88,9 @@ theorem exists_hypersurface_projection_equation
   have hker : RingHom.ker ψ ≠ ⊥ := by
     intro he
     exact linear_projection_not_injective_of_hilbert_dimension_lt I a ha
-      (by simpa only [Fintype.card_fin] using hd)
+      (by simp_all)
       ((RingHom.injective_iff_ker_eq_bot ψ.toRingHom).mpr he)
-  have hprime : (RingHom.ker ψ).IsPrime := RingHom.ker_isPrime ψ.toRingHom
-  obtain ⟨f, hfmem, hf⟩ := hprime.exists_mem_prime_of_ne_bot hker
+  obtain ⟨f, hfmem, hf⟩ := (RingHom.ker_isPrime ψ.toRingHom).exists_mem_prime_of_ne_bot hker
   refine ⟨f, hf.irreducible, ?_⟩
   ext g
   exact (hypersurface_map_eq_zero_iff_dvd f hf.irreducible ψ hfmem b hb hi g).trans

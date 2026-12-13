@@ -35,7 +35,7 @@ private theorem universalPlaneBadWitness_map_eq_zero_of_bad
   intro v
   rw [map_zero]
   by_contra h
-  let ψ : MvPolynomial (PlaneParameters σ) R →+* L := (eval v).comp (MvPolynomial.map φ)
+  let ψ := (eval v).comp (MvPolynomial.map φ)
   have hg := universalPlaneBadWitness_good_specialization f hpos (.of_charP hchar) rows cols ψ h
   have he : universalPlaneSection (MvPolynomial.map φ f) v =
       bivariateMap ψ (universalPlanePolynomial f) := by
@@ -44,10 +44,10 @@ private theorem universalPlaneBadWitness_map_eq_zero_of_bad
   have hs := universalPlanePolynomial_specialization_totalDegree (MvPolynomial.map φ f) (eval v)
   change bivariateTotalDegree (universalPlaneSection (MvPolynomial.map φ f) v) ≤ _ at hs
   rw [he, hg.2.1] at hs
-  have hd : (MvPolynomial.map φ f).totalDegree = f.totalDegree := le_antisymm hdle hs
-  have hi : Irreducible (MvPolynomial.map φ f) :=
-    irreducible_of_full_degree_planeSection _ v (he ▸ hg.2.2) (by rw [he, hg.2.1, hd])
-  exact hbad.elim (fun hh => hh hd) (fun hh => hh hi)
+  have hd := le_antisymm hdle hs
+  have hi :=
+    irreducible_of_full_degree_planeSection _ v (he ▸ hg.2.2) (by simp_all)
+  grind
 
 /-- Every coefficient is divisible by a bad prime above the degree. Degree
 loss, including the zero reduction, is included in the predicate. -/
@@ -65,7 +65,6 @@ theorem bad_prime_dvd_universalPlaneBadWitness_coeff
   have hz :=
     universalPlaneBadWitness_map_eq_zero_of_bad (Int.castRingHom L) f hpos hp rows cols hbad
   have hc := congrArg (fun W : MvPolynomial (PlaneParameters σ) L => W.coeff e) hz
-  rw [coeff_map] at hc
   exact (CharP.intCast_eq_zero_iff L p _).mp hc
 
 /-- A nonzero integer divisible by every bad prime larger than the

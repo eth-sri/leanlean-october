@@ -48,8 +48,7 @@ private lemma chartExponent_injective_on_degree {n M : ℕ} {m k : Fin (n + 1) �
     (he : chartExponent m = chartExponent k) : m = k := by
   have h0 : m 0 = k 0 := by
     rw [exponent_degree_split] at hm hk
-    rw [he] at hm
-    omega
+    grind
   ext i
   refine Fin.cases h0 (fun j => ?_) i
   exact congrArg (fun t => t j) he
@@ -71,7 +70,6 @@ lemma affineChart_homogeneous_coefficient {K : Type*} [CommRing K] {n M : ℕ}
     (j : Fin ((n + M).choose M)) :
     (affineChart n f).coeff (chartExponent (homogeneousMonomials n M j)) =
       f.coeff (homogeneousMonomials n M j) := by
-  classical
   have hinj : Function.Injective (fun j => chartExponent (homogeneousMonomials n M j)) := by
     intro j k he
     apply homogeneousMonomials_injective n M
@@ -89,12 +87,11 @@ lemma affineChart_injective_on_homogeneous {K : Type*} [CommRing K] {n M : ℕ}
     rw [← affineChart_homogeneous_coefficient f hf j,
       ← affineChart_homogeneous_coefficient g hg j, he]
   rw [homogeneous_eq_sum_coeff f hf, homogeneous_eq_sum_coeff g hg]
-  simp only [hc]
+  simp_all
 
 /-- Restriction to the affine chart `x₀ = 1` does not increase the total degree. -/
 lemma affineChart_totalDegree_le {K : Type*} [CommRing K] {n : ℕ}
     (f : MvPolynomial (Fin (n + 1)) K) : (affineChart n f).totalDegree ≤ f.totalDegree := by
-  classical
   conv_lhs => rw [f.as_sum, map_sum]
   apply totalDegree_finsetSum_le
   intro m hm
@@ -126,7 +123,7 @@ private lemma homogenizedExponent_degree {n M : ℕ} (m : Fin n →₀ ℕ)
 private lemma homogenizedExponent_injective {n : ℕ} (d : ℕ) :
     Function.Injective (homogenizedExponent (n := n) d) := by
   intro m k h
-  simpa only [chartExponent_homogenizedExponent] using congrArg chartExponent h
+  simpa using congrArg chartExponent h
 
 /-- Scaled homogenization in degree `d`: the monomial `x^m` becomes
 `h ^ |m| * x₀ ^ (d - |m|) * x^m`. With `h = 1` this is the usual homogenization,
@@ -141,7 +138,6 @@ lemma scaledHomogenize_coefficient {R : Type*} [CommRing R] {n : ℕ}
     (d : ℕ) (h : R) (f : MvPolynomial (Fin n) R) (m : Fin n →₀ ℕ) :
     (scaledHomogenize d h f).coeff (homogenizedExponent d m) =
       h ^ m.sum (fun _ e => e) * f.coeff m := by
-  classical
   by_cases hm : m ∈ f.support
   · simp [scaledHomogenize, coeff_monomial, (homogenizedExponent_injective d).eq_iff, hm]
   · have hz := notMem_support_iff.mp hm
@@ -160,7 +156,6 @@ lemma scaledHomogenize_homogeneous {R : Type*} [CommRing R] {n d : ℕ}
 the affine chart `x₀ = 1`. -/
 lemma affineChart_scaledHomogenize_one {R : Type*} [CommRing R] {n : ℕ}
     (d : ℕ) (f : MvPolynomial (Fin n) R) : affineChart n (scaledHomogenize d 1 f) = f := by
-  classical
   simp only [scaledHomogenize, map_sum, affineChart_monomial, chartExponent_homogenizedExponent,
     one_pow, one_mul]
   exact f.as_sum.symm
@@ -173,8 +168,7 @@ lemma affineChart_map {K L : Type*} [CommRing K] [CommRing L] {n : ℕ}
   have he : (affineChart n).comp (MvPolynomial.map φ) =
       (MvPolynomial.map φ).comp (affineChart n) := by
     apply MvPolynomial.ringHom_ext
-    · intro c
-      simp [affineChart]
+    · simp [affineChart]
     · intro i
       refine Fin.cases ?_ (fun j => ?_) i <;> simp [affineChart]
   exact RingHom.congr_fun he f
@@ -190,19 +184,6 @@ lemma affineChart_eval {K : Type*} [CommRing K] {n : ℕ}
     refine Fin.cases ?_ (fun j => ?_) i <;> simp
   rw [he]
 
-/-- Evaluating the affine chart of `f` at `a` through `φ` is evaluating `f` at `Fin.cons 1 a`
-through `φ`. -/
-lemma eval₂_affineChart {K R : Type*} [CommRing K] [CommRing R] {n : ℕ} (φ : K →+* R)
-    (a : Fin n → R) (f : MvPolynomial (Fin (n + 1)) K) :
-    eval₂ φ a (affineChart n f) = eval₂ φ (Fin.cons 1 a) f := by
-  induction f using MvPolynomial.induction_on with
-  | C c => simp only [affineChart, eval₂Hom_C, eval₂_C]
-  | add f g hf hg => simp only [map_add, eval₂_add, hf, hg]
-  | mul_X f j hf =>
-    rw [map_mul, eval₂_mul, eval₂_mul, hf]
-    congr 1
-    refine Fin.cases ?_ (fun k => ?_) j <;> simp [affineChart]
-
 /-- Divisibility of affine charts lifts to homogeneous divisibility when the
 first equation retains its degree on the chart. -/
 theorem homogeneous_dvd_of_affineChart_dvd {K : Type*} [CommRing K] [IsDomain K]
@@ -213,14 +194,13 @@ theorem homogeneous_dvd_of_affineChart_dvd {K : Type*} [CommRing K] [IsDomain K]
   have hcf : affineChart n f ≠ 0 := by
     intro hz
     exact hf0 (affineChart_injective_on_homogeneous hf (isHomogeneous_zero _ _ d)
-      (by simpa only [map_zero] using hz))
+      (by assumption))
   by_cases hcg : affineChart n g = 0
   · have hg0 := affineChart_injective_on_homogeneous hg (isHomogeneous_zero _ _ M)
-      (by simpa only [map_zero] using hcg)
-    rw [hg0]
-    exact dvd_zero f
+      (by assumption)
+    simp_all
   obtain ⟨q, hq⟩ := hdiv
-  have hq0 : q ≠ 0 := by intro hz; apply hcg; rw [hq, hz, mul_zero]
+  have hq0 : q ≠ 0 := by simp_all
   have hdeg : d + q.totalDegree ≤ M := by
     have hh := (affineChart_totalDegree_le g).trans hg.totalDegree_le
     rw [hq, totalDegree_mul_of_isDomain hcf hq0, hdchart] at hh
@@ -232,24 +212,6 @@ theorem homogeneous_dvd_of_affineChart_dvd {K : Type*} [CommRing K] [IsDomain K]
       hf.mul (scaledHomogenize_homogeneous 1 q (show q.totalDegree ≤ M - d by omega))
   · rw [map_mul, affineChart_scaledHomogenize_one]
     exact hq
-
-/-- Let `f` be a primitive integer homogeneous polynomial of degree `d` whose affine chart
-`x₀ = 1` still has degree `d`. If `f` does not divide the homogeneous polynomial `g`, then over
-`ℚ` the affine chart of `f` does not divide the affine chart of `g`. -/
-theorem rational_affineChart_not_dvd {n d M : ℕ} {f g : MvPolynomial (Fin (n + 1)) ℤ}
-    (hf : f.IsHomogeneous d) (hf0 : f ≠ 0) (hg : g.IsHomogeneous M)
-    (hprim : PrimitiveIntegerPolynomial f) (hdchart : (affineChart n f).totalDegree = d)
-    (hnd : ¬ f ∣ g) :
-    ¬ MvPolynomial.map (Int.castRingHom ℚ) (affineChart n f) ∣
-      MvPolynomial.map (Int.castRingHom ℚ) (affineChart n g) := by
-  intro hdiv
-  rw [← affineChart_map, ← affineChart_map] at hdiv
-  apply hnd
-  apply hprim.rational_map_dvd_iff.mp
-  apply homogeneous_dvd_of_affineChart_dvd (hf.map _) ?_ (hg.map _) ?_ hdiv
-  · exact fun he => hf0 ((map_injective (Int.castRingHom ℚ) Int.cast_injective) (by simpa using he))
-  · rw [affineChart_map]
-    exact (totalDegree_map_of_injective (RingHom.injective_int _) _).trans hdchart
 
 end
 end CCDN

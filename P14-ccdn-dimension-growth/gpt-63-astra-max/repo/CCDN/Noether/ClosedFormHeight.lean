@@ -39,8 +39,7 @@ lemma bivariateCoefficientBound_monomial_mul
   split_ifs
   · rw [coeff_monomial_mul_at]
     split_ifs
-    · simp only [Int.cast_mul, abs_mul]
-      exact mul_le_mul_of_nonneg_left (hf _ _) (abs_nonneg _)
+    · simpa using mul_le_mul_of_nonneg_left (hf _ _) (abs_nonneg _)
     · simpa using mul_nonneg (abs_nonneg (a : ℝ)) hH
   · simpa using mul_nonneg (abs_nonneg (a : ℝ)) hH
 
@@ -51,16 +50,10 @@ private lemma bivariateCoefficientBound_sub {f g : ℤ[X][X]} {H K : ℝ}
   simp only [coeff_sub, Int.cast_sub]
   exact (abs_sub _ _).trans (add_le_add (hf i j) (hg i j))
 
-/-- A coefficient bound `H` for `f` implies every larger coefficient bound `K`. -/
-lemma bivariateCoefficientBound_mono {f : ℤ[X][X]} {H K : ℝ}
-    (hf : BivariateCoefficientBound f H) (h : H ≤ K) :
-    BivariateCoefficientBound f K := fun i j => (hf i j).trans h
-
 private lemma bivariateGridPolynomial_single {R : Type*} [CommRing R] (d : ℕ)
     (i : BivariateGrid d) (a : R) :
     bivariateGridPolynomial R d (Pi.single i a) =
       monomial i.1.val (monomial i.2.val a) := by
-  classical
   simp [bivariateGridPolynomial, Pi.single_apply, apply_ite]
 
 /-- The standard basis vector of the first block decodes to the pair `(monomial, 0)` with the
@@ -69,16 +62,12 @@ lemma closedFormPair_single_inl {R : Type*} [CommRing R] (d : ℕ)
     (i : BivariateGrid d) :
     closedFormPair R d (Pi.single (.inl i) 1) =
       (monomial i.1.val (monomial i.2.val 1), 0) := by
-  classical
   apply Prod.ext
   · change bivariateGridPolynomial R d _ = _
     convert bivariateGridPolynomial_single d i (1 : R) using 1
     congr 1
-    ext j
-    simp [Pi.single_apply]
-  · change bivariateGridPolynomial R d _ = 0
-    simp only [Pi.single_apply, reduceCtorEq, ite_false]
-    exact (bivariateGridPolynomial R d).map_zero
+    grind
+  · exact (bivariateGridPolynomial R d).map_zero
 
 /-- The standard basis vector of the second block decodes to the pair `(0, monomial)` with the
 corresponding grid monomial. -/
@@ -86,16 +75,12 @@ lemma closedFormPair_single_inr {R : Type*} [CommRing R] (d : ℕ)
     (i : BivariateGrid d) :
     closedFormPair R d (Pi.single (.inr i) 1) =
       (0, monomial i.1.val (monomial i.2.val 1)) := by
-  classical
   apply Prod.ext
-  · change bivariateGridPolynomial R d _ = 0
-    simp only [Pi.single_apply, reduceCtorEq, ite_false]
-    exact (bivariateGridPolynomial R d).map_zero
+  · exact (bivariateGridPolynomial R d).map_zero
   · change bivariateGridPolynomial R d _ = _
     convert bivariateGridPolynomial_single d i (1 : R) using 1
     congr 1
-    ext j
-    simp [Pi.single_apply]
+    grind
 
 /-- Inner differentiation costs at most the inner degree. -/
 private lemma bivariateCoefficientBound_innerDerivative
@@ -187,15 +172,14 @@ theorem closedForm_integer_minor_bound
     (a : Fin r → ℕ × ℕ) (c : Fin r → ClosedFormColumns d) :
     |((((closedFormCoefficientMatrix d f).submatrix a c).det : ℤ) : ℝ)| ≤
       (r.factorial : ℝ) * (2 * d * H) ^ r := by
-  have he := closedFormCoefficientMatrix_entry_bound d f H hH hf houter hinner
   have hb := Matrix.det_le (abv := AbsoluteValue.abs)
     (A := ((closedFormCoefficientMatrix d f).submatrix a c).map (Int.castRingHom ℝ))
-    (fun i j => he (a i) (c j))
+    (fun i j => (closedFormCoefficientMatrix_entry_bound d f H hH hf houter hinner) (a i) (c j))
   have hd : (((closedFormCoefficientMatrix d f).submatrix a c).map (Int.castRingHom ℝ)).det =
       ((((closedFormCoefficientMatrix d f).submatrix a c).det : ℤ) : ℝ) :=
     ((Int.castRingHom ℝ).map_det _).symm
   rw [hd] at hb
-  simpa [nsmul_eq_mul] using hb
+  simpa using hb
 
 end
 end CCDN

@@ -24,17 +24,14 @@ private lemma odd_degree_polynomial_not_square_ratFunc {F : Type*} [Field F]
   intro he
   have hp0 : p ≠ 0 := by
     intro h
-    simp [h] at hp
+    simp_all
   have hb : b ≠ 0 := by
     intro h
     have hz : algebraMap F[X] (RatFunc F) p = 0 := by simpa [h] using he.symm
     exact hp0 ((IsFractionRing.injective F[X] (RatFunc F)) (by simpa using hz))
   have hd := congrArg RatFunc.intDegree he
   rw [sq, RatFunc.intDegree_mul hb hb, RatFunc.intDegree_polynomial] at hd
-  obtain ⟨k, hk⟩ := hp
-  have hk' := congrArg (Nat.cast : ℕ → ℤ) hk
-  push_cast at hk'
-  omega
+  grind
 
 /-- For a polynomial `p` of odd degree over a field `F`, the double-cover polynomial `Y ^ 2 - p` is
 irreducible in `F[X][Y]`. -/
@@ -43,7 +40,7 @@ lemma odd_degree_double_cover_irreducible {F : Type*} [Field F]
     Irreducible (X ^ 2 - C p : F[X][X]) := by
   apply (Polynomial.Monic.irreducible_iff_irreducible_map_fraction_map
     (K := RatFunc F) (monic_X_pow_sub_C p (by decide : (2 : ℕ) ≠ 0))).mpr
-  simp only [Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_X, Polynomial.map_C]
+  simp [Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_X, Polynomial.map_C]
   exact X_pow_sub_C_irreducible_of_prime Nat.prime_two
     (odd_degree_polynomial_not_square_ratFunc p hp)
 
@@ -56,22 +53,15 @@ lemma double_cover_bivariateTotalDegree {R : Type*} [CommRing R] [Nontrivial R]
   · rw [bivariateTotalDegree_le_iff]
     intro i j hij
     by_cases hi : i = 2
-    · subst i
-      have hc : ((X ^ 2 - C p : R[X][X]).coeff 2).coeff j =
-          (1 : R[X]).coeff j := by simp
-      rw [hc] at hij
-      have hj : j = 0 := by
-        by_contra h
-        simp [coeff_one, h] at hij
-      omega
+    · aesop
     · by_cases hi0 : i = 0
       · subst i
         have hj : p.coeff j ≠ 0 := by simpa using hij
         simpa using le_natDegree_of_ne_zero hj
       · simp [coeff_sub, coeff_X_pow, coeff_C, hi, hi0] at hij
-  · have hp0 : p ≠ 0 := by intro h; simp [h] at hp
+  · have hp0 : p ≠ 0 := by intro h; simp_all
     have h := bivariateTotalDegree_coeff_le (X ^ 2 - C p : R[X][X]) 0 p.natDegree
-      (by simpa using neg_ne_zero.mpr (leadingCoeff_ne_zero.mpr hp0))
+      (by simp_all)
     simpa using h
 
 /-- For `[K : ℚ] ≥ 2` and `ε ≠ 0`, the signed norm-curve polynomial `y ^ 2 - ε * N(x - β)` has total

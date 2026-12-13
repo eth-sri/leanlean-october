@@ -8,7 +8,6 @@ module
 public import CCDN.Hilbert.FilteredHilbertPolynomial
 public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 import CCDN.ForMathlib.MvPolynomial
-import CCDN.Hilbert.CurveFunctionField
 import CCDN.Hilbert.FunctionFieldRank
 import CCDN.Hilbert.LinearProjectionFiltration
 import CCDN.Hilbert.ScaledHilbertBlockComparison
@@ -41,7 +40,6 @@ private theorem bounded_degree_polynomial_parameters_rank_le
     (h : ι → MvPolynomial σ K)
     (hi : LinearIndependent R (fun i => φ ((Ideal.Quotient.mk I) (h i)))) :
     Fintype.card ι ≤ d * q ^ Fintype.card τ := by
-  classical
   let D := Finset.univ.sup (fun i => (h i).totalDegree)
   apply hilbert_scaled_block_count_le_multiplicity I hI (Fintype.card τ) d
     (Fintype.card ι) D q hq hdimdeg
@@ -51,15 +49,10 @@ private theorem bounded_degree_polynomial_parameters_rank_le
   let p : Fin (Module.finrank K V) → MvPolynomial τ K := fun j => (b j).val
   let uN : Fin (Module.finrank K V) → R := fun j => aeval u (p j)
   have huN : LinearIndependent K uN := by
-    have hinj : Function.Injective ((aeval u).toLinearMap.comp V.subtype) :=
-      (show Function.Injective (aeval u) from hu).comp Subtype.val_injective
     exact b.linearIndependent.map' ((aeval u).toLinearMap.comp V.subtype)
-      (LinearMap.ker_eq_bot.mpr hinj)
+      (LinearMap.ker_eq_bot.mpr ((show Function.Injective (aeval u) from hu).comp Subtype.val_injective))
   have hmap : (φ.comp (Ideal.Quotient.mkₐ K I)).comp (aeval l) =
-      (IsScalarTower.toAlgHom K R F).comp (aeval u) := by
-    ext i
-    simp only [AlgHom.comp_apply, aeval_X]
-    exact he i
+      (IsScalarTower.toAlgHom K R F).comp (aeval u) := by aesop
   let v : ι × Fin (Module.finrank K V) → filteredCoordinateSpace I (D + q * N) :=
     fun t => ⟨(Ideal.Quotient.mk I) (h t.1 * aeval l (p t.2)), by
       apply Submodule.mem_map.mpr
@@ -67,20 +60,19 @@ private theorem bounded_degree_polynomial_parameters_rank_le
       rw [mem_restrictTotalDegree]
       have hh : (h t.1).totalDegree ≤ D :=
         Finset.le_sup (f := fun i => (h i).totalDegree) (Finset.mem_univ _)
-      have hq : (p t.2).totalDegree ≤ N :=
+      have hq :=
         (mem_restrictTotalDegree _ _ _).mp (b t.2).property
-      have hlq : (aeval l (p t.2)).totalDegree ≤ q * N :=
+      have hlq :=
         (aeval_totalDegree_le l hl _).trans (Nat.mul_le_mul_left q hq)
       exact (totalDegree_mul _ _).trans (Nat.add_le_add hh hlq)⟩
   have hli : LinearIndependent K (fun t => φ (v t).val) := by
-    have hprod := tower_smul_independent _ hi uN huN
-    convert hprod using 1
+    convert (tower_smul_independent _ hi uN huN) using 1
     funext t
     have heq := DFunLike.congr_fun hmap (p t.2)
     change φ ((Ideal.Quotient.mk I) (aeval l (p t.2))) =
       algebraMap R F (aeval u (p t.2)) at heq
     simp only [v, map_mul, heq, Algebra.smul_def, uN]
-    rw [mul_comm]
+    ring
   have hv : LinearIndependent K v :=
     LinearIndependent.of_comp
       (φ.toLinearMap.comp (filteredCoordinateSpace I (D + q * N)).subtype) hli
@@ -106,7 +98,6 @@ private theorem bounded_degree_fraction_parameters_rank_le
     (he : ∀ i, algebraMap (MvPolynomial σ K ⧸ I) F ((Ideal.Quotient.mk I) (l i)) =
       algebraMap R F (u i))
     (v : ι → F) (hv : LinearIndependent R v) : Fintype.card ι ≤ d * q ^ Fintype.card τ := by
-  classical
   let A := MvPolynomial σ K ⧸ I
   let φ := IsScalarTower.toAlgHom K A F
   obtain ⟨b, hb⟩ := IsLocalization.exist_integer_multiples_of_finite (nonZeroDivisors A) v
@@ -116,7 +107,8 @@ private theorem bounded_degree_fraction_parameters_rank_le
   choose h hh using hrep
   have hbne : algebraMap A F b.val ≠ 0 :=
     IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors b.property
-  have hli := field_common_multiple_independent v hv (algebraMap A F b.val) hbne
+  have hli := hv.map' (LinearMap.mulLeft R (algebraMap A F b.val))
+    (LinearMap.ker_eq_bot.mpr fun _ _ h => mul_left_cancel₀ hbne h)
   have hlin : LinearIndependent R (fun i => φ ((Ideal.Quotient.mk I) (h i))) := by
     convert hli using 1
     funext i
@@ -139,17 +131,12 @@ theorem bounded_degree_hilbert_functionField_finite_rank_le
   have hrank : Module.rank R F ≤ ((d * q ^ Fintype.card τ : ℕ) : Cardinal) := by
     by_contra! hbad
     have hs : ((d * q ^ Fintype.card τ + 1 : ℕ) : Cardinal) ≤ Module.rank R F := by
-      simpa only [Nat.cast_add, Nat.cast_one] using Cardinal.add_one_le_of_lt hbad
+      exact_mod_cast Cardinal.add_one_le_of_lt hbad
     obtain ⟨v, hv⟩ := exists_linearIndependent_of_le_rank hs
     have hh := bounded_degree_fraction_parameters_rank_le I d q hq hdimdeg l hl u hu he v hv
-    simp only [Fintype.card_fin] at hh
-    omega
-  let : Module.Finite R F := Module.rank_lt_aleph0_iff.mp
-    (hrank.trans_lt Cardinal.natCast_lt_aleph0)
-  refine ⟨inferInstance, ?_⟩
-  have hh := bounded_degree_fraction_parameters_rank_le I d q hq hdimdeg l hl u hu he
-    (Module.finBasis R F) (Module.finBasis R F).linearIndependent
-  simpa only [Fintype.card_fin] using hh
+    simp_all
+  exact ⟨Module.rank_lt_aleph0_iff.mp (hrank.trans_lt Cardinal.natCast_lt_aleph0),
+    Module.finrank_le_of_rank_le hrank⟩
 
 /-- The function field is finite over any field containing the expected
 number of independent linear parameters, of rank at most the multiplicity. -/
@@ -161,7 +148,7 @@ theorem hilbert_functionField_finite_rank_le
     (he : ∀ i, algebraMap (MvPolynomial σ K ⧸ I) F ((Ideal.Quotient.mk I) (l i)) =
       algebraMap R F (u i)) :
     Module.Finite R F ∧ Module.finrank R F ≤ d := by
-  simpa only [one_pow, mul_one] using
+  simpa [one_pow, mul_one] using
     bounded_degree_hilbert_functionField_finite_rank_le I d 1 one_pos hdimdeg l hl u hu he
 
 end

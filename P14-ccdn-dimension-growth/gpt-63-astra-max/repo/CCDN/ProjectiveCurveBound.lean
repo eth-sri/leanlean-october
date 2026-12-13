@@ -6,12 +6,12 @@ Authors: Jason Davies
 module
 
 public import CCDN.Statements
-import CCDN.Curve.ProjectiveCurveCount
+import CCDN.Curve.CurveCounts
 
 /-! CCDN Theorem 2 in every ambient dimension. Degree is the slope of
 the homogeneous Hilbert function. The height and count use rational
 projective points. All projection and plane-counting inputs are proved; the count with an
-explicit constant is `projective_curve_count`, in `CCDN.Curve.ProjectiveCurveCount`. -/
+explicit constant is `projective_curve_count`, in `CCDN.Curve.CurveCounts`. -/
 
 @[expose] public section
 namespace CCDN
@@ -19,12 +19,8 @@ noncomputable section
 open MvPolynomial
 
 /-- CCDN (2020), Theorem 2: the bound `ProjectiveCurveBound`. -/
-theorem projectiveCurveBound : ProjectiveCurveBound := by
-  intro n _
-  refine ⟨projectiveCurveConstant n, projectiveCurveConstant_pos n, ?_⟩
-  intro I hI d hd hdegree B hB
-  have : I.IsPrime := hI
-  exact projective_curve_count I hd hdegree hB
+theorem projectiveCurveBound : ProjectiveCurveBound :=
+  fun n _ => projective_curve_count n
 
 end
 end CCDN

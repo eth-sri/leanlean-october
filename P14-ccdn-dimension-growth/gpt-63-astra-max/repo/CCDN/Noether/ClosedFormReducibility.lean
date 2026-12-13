@@ -5,206 +5,105 @@ Authors: Jason Davies
 -/
 module
 
-public import CCDN.Algebra.CharZeroOrGT
 public import CCDN.Noether.BivariateTotalDegree
-import CCDN.ForMathlib.Polynomial
+public import CCDN.Algebra.CharZeroOrGT
 import CCDN.Noether.BivariateFactorForms
-import Mathlib.FieldTheory.RatFunc.AsPolynomial
-import Mathlib.RingTheory.Polynomial.IsIntegral
+import CCDN.ForMathlib.Polynomial
+import Mathlib.RingTheory.Polynomial.UniqueFactorization
 
-/-!
-Reducibility forces a rank drop of the closed-form coefficient matrix for normalized monic
-bivariate equations whose degrees up to `d` are nonzero in the base field, in particular below
-the characteristic and in characteristic zero. The rank drop is first derived from coprime
-factor decompositions, with coprimality imposed in the univariate fraction-field ring, where
-factorization can supply it.
--/
+/-! A nontrivial factorization gives two independent forms. Use the two
+logarithmic differentials when the factors are coprime. If a prime factor
+is repeated, use both its logarithmic differential and `dg/g²`. -/
 
 @[expose] public section
 namespace CCDN
 noncomputable section
 open Polynomial
+/-- Full outer degree forces the outer leading coefficient to be constant. -/
+lemma bivariate_leadingCoeff_eq_constant {R : Type*} [CommRing R]
+    (f : R[X][X]) (htotal : bivariateTotalDegree f ≤ f.natDegree) :
+    f.leadingCoeff = C (f.leadingCoeff.coeff 0) := by
+  by_cases hc : f.leadingCoeff = 0
+  · simp [hc]
+  have hn :=
+    Polynomial.leadingCoeff_ne_zero.mpr hc
+  have h := bivariateTotalDegree_coeff_le f f.natDegree f.leadingCoeff.natDegree hn
+  have hz : f.leadingCoeff.natDegree = 0 := by omega
+  exact eq_C_of_natDegree_eq_zero hz
 
-/-- A bounded extra solution outside the scalar gradient span forces rank drop. -/
-private theorem closedForm_rank_drop_of_extra_form {F : Type*} [Field F]
-    (d : ℕ) (hd : 0 < d) (f p q : F[X][X])
-    (hf : bivariateTotalDegree f ≤ d) (hf' : f.derivative ≠ 0)
-    (hp : InBivariateGrid d p) (hq : InBivariateGrid d q)
-    (hclosed : closedFormOperator f (p,q) = 0)
-    (hind : ∀ a : F, p ≠ C (C a) * f.derivative) :
+private lemma positive_of_leading_unit {K : Type*} [Field K] {f : K[X][X]}
+    (hl : IsUnit f.leadingCoeff) (hf : ¬ IsUnit f) : 0 < f.natDegree := by
+  by_contra! h
+  have h0 := Nat.eq_zero_of_le_zero h
+  exact hf (Polynomial.isUnit_iff.mpr ⟨_, hl, by
+    rw [leadingCoeff, h0]; exact (eq_C_of_natDegree_eq_zero h0).symm⟩)
+
+theorem closedForm_rank_drop {K : Type*} [Field K]
+    (d : ℕ) (hd : 0 < d) (hc : CharZeroOrGT K d)
+    (f : K[X][X]) (hf : ¬ Irreducible f) (he : f.natDegree = d)
+    (ht : bivariateTotalDegree f ≤ d) :
     (closedFormCoefficientMatrix d f).rank + 2 ≤ 2 * d ^ 2 := by
-  obtain ⟨hg₁, hg₂⟩ := bivariate_gradient_in_grid d hd f hf
-  apply closedForm_rank_drop_of_two_forms d f
-    (f.derivative, (bivariateCoefficientDerivative F) f) (p,q)
-    hg₁ hg₂ hp hq (closedFormOperator_gradient f) hclosed
-  · intro he
-    exact hf' (congrArg Prod.fst he)
+  have h0 : f ≠ 0 := fun h => by simp [h] at he; omega
+  have hnu : ¬IsUnit f := fun h => by have := natDegree_eq_zero_of_isUnit h; omega
+  have hu : IsUnit f.leadingCoeff := by
+    have hl := bivariate_leadingCoeff_eq_constant f (by omega)
+    rw [hl]
+    exact (isUnit_iff_ne_zero.mpr (show f.leadingCoeff.coeff 0 ≠ 0 from fun h =>
+      (leadingCoeff_ne_zero.mpr h0) (by rw [hl, h, map_zero]))).map C
+  obtain ⟨g, hg, h, rfl⟩ := WfDvdMonoid.exists_irreducible_factor hnu h0
+  rw [leadingCoeff_mul] at hu
+  have hh0 := right_ne_zero_of_mul h0
+  have hgp := positive_of_leading_unit (isUnit_of_mul_isUnit_left hu) hg.not_isUnit
+  have hhp := positive_of_leading_unit (isUnit_of_mul_isUnit_right hu)
+    (fun hh => hf (irreducible_mul_isUnit hh |>.mpr hg))
+  rw [natDegree_mul hg.ne_zero hh0] at he
+  have hD (a : K[X][X]) (ha : 0 < a.natDegree) (ha' : a.natDegree ≤ d) : a.derivative ≠ 0 :=
+    derivative_ne_zero_of_natCast_natDegree_ne_zero (by
+      simpa using (map_ne_zero (C : K →+* K[X])).mpr (hc _ ha ha'))
+  have hg' := hD g hgp (by omega)
+  have hgt := hgp.trans_le (bivariate_natDegree_le_totalDegree g)
+  let D := bivariateCoefficientDerivative K
+  obtain ⟨hg1,hg2⟩ := bivariate_factor_form_in_grid d g h hg.ne_zero hh0 hgt ht
+  have hgf : closedFormOperator (g * h) (h * g.derivative, h * D g) = 0 := by
+    change _ - _ - _ + _ = (0 : K[X][X])
+    linear_combination bivariate_factor_closed_form g h
+  have hgn : (h * g.derivative, h * D g) ≠ 0 := fun e =>
+    (mul_ne_zero hh0 hg') (congrArg Prod.fst e)
+  by_cases hh : g ∣ h
+  · obtain ⟨k, rfl⟩ := hh
+    have hk := right_ne_zero_of_mul hh0
+    have ht' : bivariateTotalDegree (g*k) ≤ d := by
+      rw [bivariateTotalDegree_mul g _ hg.ne_zero hh0] at ht; omega
+    obtain ⟨h1,h2⟩ := bivariate_factor_form_in_grid d g k hg.ne_zero hk hgt ht'
+    apply closedForm_rank_drop_of_two_forms d _ _ (k * g.derivative, k * D g)
+      hg1 hg2 h1 h2 hgf _ hgn
+    · intro a ha
+      have he : C (C a) * (g*k*g.derivative) = k*g.derivative := by
+        simpa [Algebra.smul_def, Polynomial.algebraMap_apply] using congrArg Prod.fst ha
+      have hone : C (C a) * g = 1 := by
+        apply mul_right_cancel₀ (mul_ne_zero hk hg')
+        linear_combination he
+      exact hg.not_isUnit (isUnit_of_mul_isUnit_right (hone ▸ isUnit_one))
+    have e := bivariate_square_factor_closed_form g k
+    rw [sq, mul_assoc] at e
+    change _ - _ - _ + _ = (0 : K[X][X])
+    linear_combination e
+  obtain ⟨h1,h2⟩ := bivariate_factor_form_in_grid d h g hh0 hg.ne_zero
+    (hhp.trans_le (bivariate_natDegree_le_totalDegree h)) (by rw [mul_comm]; exact ht)
+  apply closedForm_rank_drop_of_two_forms d _ _ (g * h.derivative, g * D h)
+    hg1 hg2 h1 h2 hgf _ hgn
   · intro a ha
-    apply hind a
-    have he := congrArg Prod.fst ha
-    change a • f.derivative = p at he
-    simpa only [Algebra.smul_def, Polynomial.algebraMap_apply,
-      Algebra.algebraMap_self, RingHom.id_apply] using he.symm
-
-/-- A nontrivial coprime product gives two independent bounded closed forms,
-and hence the required matrix rank drop. -/
-private theorem closedForm_rank_drop_of_coprime_factors
-    {F : Type*} [Field F] (d : ℕ) (hd : 0 < d)
-    (hchar : CharZeroOrGT F d)
-    (g h : F[X][X]) (hg : Irreducible g) (hgm : g.Monic)
-    (hh : h ≠ 0) (hhpos : 0 < h.natDegree)
-    (hcop : IsCoprime (g.map (algebraMap F[X] (RatFunc F)))
-      (h.map (algebraMap F[X] (RatFunc F))))
-    (hdeg : (g * h).natDegree = d) (htotal : bivariateTotalDegree (g * h) ≤ d) :
-    (closedFormCoefficientMatrix d (g * h)).rank + 2 ≤ 2 * d ^ 2 := by
-  let φ := algebraMap F[X] (RatFunc F)
-  have hinj := RatFunc.algebraMap_injective F
-  have hgpos := hgm.natDegree_pos_of_not_isUnit hg.not_isUnit
-  have hsum := natDegree_mul hg.ne_zero hh
-  have hgnat : (g.map φ).natDegree = g.natDegree := natDegree_map_eq_of_injective hinj _
-  have hhnat : (h.map φ).natDegree = h.natDegree := natDegree_map_eq_of_injective hinj _
-  have hgR : Irreducible (g.map φ) := hgm.irreducible_iff_irreducible_map_fraction_map.mp hg
-  have hgg : IsCoprime (g.map φ) (g.map φ).derivative :=
-    (separable_iff_derivative_ne_zero hgR).mpr
-      (derivative_ne_zero_of_natCast_natDegree_ne_zero (by
-        rw [hgnat]
-        simpa using (map_ne_zero (algebraMap F (RatFunc F))).mpr (hchar _ hgpos (by omega))))
-  have hh' := derivative_ne_zero_of_natCast_natDegree_ne_zero (f := h.map φ) (by
-    rw [hhnat]
-    simpa using (map_ne_zero (algebraMap F (RatFunc F))).mpr (hchar _ hhpos (by omega)))
-  have hgd : 0 < bivariateTotalDegree g := hgpos.trans_le (bivariate_natDegree_le_totalDegree g)
-  obtain ⟨hpgrid, hqgrid⟩ := bivariate_factor_form_in_grid d g h hg.ne_zero hh hgd htotal
-  apply closedForm_rank_drop_of_extra_form d hd (g * h)
-    (h * g.derivative) (h * (bivariateCoefficientDerivative F) g) htotal
-    (derivative_ne_zero_of_natCast_natDegree_ne_zero (by
-      rw [hdeg]
-      simpa using (map_ne_zero (algebraMap F (F[X]))).mpr (hchar d hd le_rfl))) hpgrid hqgrid
-  · have he := bivariate_factor_closed_form g h
-    change _ - _ - _ + _ = (0 : F[X][X])
-    linear_combination he
-  · intro a he
-    apply factor_numerator_not_scalar_gradient (g.map φ) (h.map φ)
-      (natDegree_pos_iff_degree_pos.mp (hgnat ▸ hgpos)) hcop hgg hh' (algebraMap F (RatFunc F) a)
-    simpa only [Polynomial.map_mul, Polynomial.map_C, derivative_map, derivative_mul,
-      Polynomial.map_add, RatFunc.algebraMap_C, RatFunc.algebraMap_eq_C, φ] using
-      congrArg (Polynomial.map φ) he
-
-/-- Repeated irreducible factors of every multiplicity at least two likewise
-force rank drop; the whole equation need not be squarefree. -/
-private theorem closedForm_rank_drop_of_repeated_factor
-    {F : Type*} [Field F] (d k : ℕ) (hd : 0 < d)
-    (hchar : CharZeroOrGT F d)
-    (g h : F[X][X]) (hg : Irreducible g) (hgm : g.Monic) (hh : h ≠ 0)
-    (hcop : IsCoprime (g.map (algebraMap F[X] (RatFunc F)))
-      (h.map (algebraMap F[X] (RatFunc F))))
-    (hdeg : (g ^ (k + 2) * h).natDegree = d)
-    (htotal : bivariateTotalDegree (g ^ (k + 2) * h) ≤ d) :
-    (closedFormCoefficientMatrix d (g ^ (k + 2) * h)).rank + 2 ≤ 2 * d ^ 2 := by
-  let φ := algebraMap F[X] (RatFunc F)
-  have hinj := RatFunc.algebraMap_injective F
-  have hgpos := hgm.natDegree_pos_of_not_isUnit hg.not_isUnit
-  have hfn : g ^ (k + 2) * h ≠ 0 := mul_ne_zero (pow_ne_zero _ hg.ne_zero) hh
-  have hgdiv : g ∣ g ^ (k + 2) * h := dvd_mul_of_dvd_left (dvd_pow_self g (by omega)) h
-  have hgle := natDegree_le_of_dvd hgdiv hfn
-  have hgnat : (g.map φ).natDegree = g.natDegree := natDegree_map_eq_of_injective hinj _
-  have hgR : Irreducible (g.map φ) := hgm.irreducible_iff_irreducible_map_fraction_map.mp hg
-  have hgg : IsCoprime (g.map φ) (g.map φ).derivative :=
-    (separable_iff_derivative_ne_zero hgR).mpr
-      (derivative_ne_zero_of_natCast_natDegree_ne_zero (by
-        rw [hgnat]
-        simpa using (map_ne_zero (algebraMap F (RatFunc F))).mpr (hchar _ hgpos (by omega))))
-  have hgd : 0 < bivariateTotalDegree g := hgpos.trans_le (bivariate_natDegree_le_totalDegree g)
-  obtain ⟨hpgrid, hqgrid⟩ := bivariate_power_factor_form_in_grid d k g h hg.ne_zero hh hgd htotal
-  apply closedForm_rank_drop_of_extra_form d hd (g ^ (k + 2) * h)
-    (g ^ k * h * g.derivative) (g ^ k * h * (bivariateCoefficientDerivative F) g) htotal
-    (derivative_ne_zero_of_natCast_natDegree_ne_zero (by
-      rw [hdeg]
-      simpa using (map_ne_zero (algebraMap F (F[X]))).mpr (hchar d hd le_rfl))) hpgrid hqgrid
-  · have he := bivariate_power_factor_closed_form g h k
-    change _ - _ - _ + _ = (0 : F[X][X])
-    linear_combination he
-  · intro a he
-    apply power_factor_numerator_not_scalar_gradient (g.map φ) (h.map φ) k
-      (natDegree_pos_iff_degree_pos.mp (hgnat ▸ hgpos)) hcop hgg (algebraMap F (RatFunc F) a)
-    have hp : (g.map φ) ^ (k + 2) * h.map φ = (g ^ (k + 2) * h).map φ := by simp
-    rw [hp, Polynomial.derivative_map (g ^ (k + 2) * h) φ]
-    simpa only [Polynomial.map_mul, Polynomial.map_pow, Polynomial.map_C, derivative_map,
-      RatFunc.algebraMap_C, RatFunc.algebraMap_eq_C, φ] using congrArg (Polynomial.map φ) he
-
-end
-end CCDN
-
-namespace CCDN
-noncomputable section
-open Polynomial
-
-private lemma exists_monic_bivariate_irreducible_factor {F : Type*} [Field F]
-    (f : F[X][X]) (hf : f.Monic) (hu : ¬IsUnit f) :
-    ∃ g : F[X][X], Irreducible g ∧ g.Monic ∧ g ∣ f := by
-  obtain ⟨r, hr, hrf⟩ := WfDvdMonoid.exists_irreducible_factor hu hf.ne_zero
-  obtain ⟨s, hs⟩ := hrf
-  have hl : r.leadingCoeff * s.leadingCoeff = 1 := by
-    rw [← leadingCoeff_mul, ← hs]
-    exact hf
-  have hsU : IsUnit s.leadingCoeff :=
-    ⟨⟨s.leadingCoeff, r.leadingCoeff, by rw [mul_comm, hl], hl⟩, rfl⟩
-  have hC : IsUnit (C s.leadingCoeff) := hsU.map C
-  have ha := associated_mul_unit_right r (C s.leadingCoeff) hC
-  refine ⟨r * C s.leadingCoeff, ha.irreducible_iff.mp hr, ?_, ?_⟩
-  · change (r * C s.leadingCoeff).leadingCoeff = 1
-    rw [leadingCoeff_mul, leadingCoeff_C, hl]
-  · exact ha.dvd_iff_dvd_left.mp ⟨s, hs⟩
-
-/-- Extract one monic irreducible factor with its full multiplicity; the
-remaining factor is monic and coprime after passage to the fraction field. -/
-private lemma exists_monic_bivariate_primary_factor {F : Type*} [Field F]
-    (f : F[X][X]) (hf : f.Monic) (hu : ¬IsUnit f) :
-    ∃ (g h : F[X][X]) (m : ℕ), Irreducible g ∧ g.Monic ∧ h.Monic ∧
-      0 < m ∧ f = g ^ m * h ∧
-      IsCoprime (g.map (algebraMap F[X] (RatFunc F)))
-        (h.map (algebraMap F[X] (RatFunc F))) := by
-  obtain ⟨g, hg, hgm, hgf⟩ := exists_monic_bivariate_irreducible_factor f hf hu
-  obtain ⟨m, h, hnd, he⟩ := WfDvdMonoid.max_power_factor hf.ne_zero hg
-  have hm : 0 < m := by
-    by_contra hn
-    have hz : m = 0 := by omega
-    simp only [hz, pow_zero, one_mul] at he
-    exact hnd (he ▸ hgf)
-  have hhm : h.Monic := (hgm.pow m).of_mul_monic_left (he ▸ hf)
-  refine ⟨g, h, m, hg, hgm, hhm, hm, he, ?_⟩
-  have hgR : Irreducible (g.map (algebraMap F[X] (RatFunc F))) :=
-    hgm.irreducible_iff_irreducible_map_fraction_map.mp hg
-  apply (hgR.isCoprime_or_dvd _).resolve_right
-  intro hdiv
-  exact hnd ((hgm.isPrimitive.dvd_iff_fraction_map_dvd_fraction_map (RatFunc F)).mpr hdiv)
-
-/-- A reducible normalized equation of total degree at most d, with outer
-degree d, in characteristic zero or larger than d, has coefficient-matrix kernel
-dimension at least two. Both squarefree and repeated-factor cases are covered. -/
-theorem closedForm_rank_drop_of_not_irreducible
-    {F : Type*} [Field F] (d : ℕ) (hd : 0 < d)
-    (hchar : CharZeroOrGT F d)
-    (f : F[X][X]) (hf : f.Monic) (hred : ¬Irreducible f)
-    (hdeg : f.natDegree = d) (htotal : bivariateTotalDegree f ≤ d) :
-    (closedFormCoefficientMatrix d f).rank + 2 ≤ 2 * d ^ 2 := by
-  have hfu : ¬IsUnit f := not_isUnit_of_natDegree_pos f (hdeg ▸ hd)
-  obtain ⟨g, h, m, hg, hgm, hhm, hm, he, hcop⟩ :=
-    exists_monic_bivariate_primary_factor f hf hfu
-  by_cases hm1 : m = 1
-  · have he' : f = g * h := by simpa only [hm1, pow_one] using he
-    have hhu : ¬IsUnit h := by
-      intro hhU
-      apply hred
-      rw [he']
-      exact (associated_mul_unit_left g h hhU).irreducible_iff.mpr hg
-    rw [he'] at hdeg htotal ⊢
-    exact closedForm_rank_drop_of_coprime_factors d hd hchar g h hg hgm hhm.ne_zero
-      (hhm.natDegree_pos_of_not_isUnit hhu) hcop hdeg htotal
-  · have hm2 : m = (m - 2) + 2 := by omega
-    rw [hm2] at he
-    rw [he] at hdeg htotal ⊢
-    exact closedForm_rank_drop_of_repeated_factor d (m - 2) hd hchar g h hg hgm
-      hhm.ne_zero hcop hdeg htotal
+    have e : C (C a) * (h*g.derivative) = g*h.derivative := by
+        simpa [Algebra.smul_def, Polynomial.algebraMap_apply] using congrArg Prod.fst ha
+    have hv : g ∣ C (C a) * (h*g.derivative) := by rw [e]; exact dvd_mul_right _ _
+    rcases hg.prime.dvd_mul.mp hv with h|h
+    · have hn := left_ne_zero_of_mul (e.symm ▸ mul_ne_zero hg.ne_zero (hD _ hhp (by omega)))
+      exact hgp.not_ge (by simpa using natDegree_le_of_dvd h hn)
+    exact (natDegree_derivative_lt hgp.ne').not_ge
+      (natDegree_le_of_dvd ((hg.prime.dvd_mul.mp h).resolve_left hh) hg')
+  rw [mul_comm g h]
+  change _ - _ - _ + _ = (0 : K[X][X])
+  linear_combination bivariate_factor_closed_form h g
 
 end
 end CCDN

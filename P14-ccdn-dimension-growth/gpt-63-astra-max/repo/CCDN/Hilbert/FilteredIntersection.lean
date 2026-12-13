@@ -32,7 +32,7 @@ def filteredMultiples {K σ : Type*} [Field K] (f : MvPolynomial σ K) (N : ℕ)
 degree at most `N - deg f`. -/
 lemma mem_filteredMultiples {K σ : Type*} [Field K] (f x : MvPolynomial σ K) (N : ℕ) :
     x ∈ filteredMultiples f N ↔ ∃ u, u.totalDegree ≤ N - f.totalDegree ∧ f * u = x := by
-  simp [filteredMultiples, Submodule.mem_map, mem_restrictTotalDegree, LinearMap.mulLeft_apply]
+  simp [filteredMultiples, mem_restrictTotalDegree]
 
 /-- If `deg f ≤ N`, the filtered multiples of `f` at level `N` have total degree at most `N`. -/
 lemma filteredMultiples_le_degree {K σ : Type*} [Field K] (f : MvPolynomial σ K)
@@ -61,7 +61,7 @@ private theorem filteredMultiples_inf {K σ : Type*} [Field K]
     {f g : MvPolynomial σ K} (hf : Prime f) (hfg : ¬ f ∣ g)
     {N : ℕ} (hN : f.totalDegree + g.totalDegree ≤ N) :
     filteredMultiples f N ⊓ filteredMultiples g N = filteredMultiples (f * g) N := by
-  have hg : g ≠ 0 := by intro h; exact hfg (h ▸ dvd_zero f)
+  have hg : g ≠ 0 := by aesop
   have hprod := totalDegree_mul_of_isDomain hf.ne_zero hg
   ext x
   constructor
@@ -70,8 +70,7 @@ private theorem filteredMultiples_inf {K σ : Type*} [Field K]
     obtain ⟨v, hv, hvx⟩ := (mem_filteredMultiples g x N).mp hxg
     have hdvd : f ∣ g * v := ⟨u, hux.trans hvx.symm |>.symm⟩
     obtain ⟨w, hw⟩ := (hf.dvd_or_dvd hdvd).resolve_left hfg
-    have hfu : f * u = f * (g * w) := by rw [hux, ← hvx, hw]; ring
-    have huw : u = g * w := mul_left_cancel₀ hf.ne_zero hfu
+    have hfu : f * u = f * (g * w) := by grind
     apply (mem_filteredMultiples (f * g) x N).mpr
     refine ⟨w, ?_, ?_⟩
     · rw [hprod]
@@ -79,17 +78,17 @@ private theorem filteredMultiples_inf {K σ : Type*} [Field K]
       · simp [hw0]
       rw [hw, totalDegree_mul_of_isDomain hf.ne_zero hw0] at hv
       omega
-    · rw [mul_assoc, ← huw, hux]
+    · grind
   · intro hx
     obtain ⟨w, hw, hwx⟩ := (mem_filteredMultiples (f * g) x N).mp hx
     rw [hprod] at hw
     constructor
     · apply (mem_filteredMultiples f x N).mpr
       refine ⟨g * w, (totalDegree_mul _ _).trans (by omega), ?_⟩
-      simpa [mul_assoc] using hwx
+      grind
     · apply (mem_filteredMultiples g x N).mpr
       refine ⟨f * w, (totalDegree_mul _ _).trans (by omega), ?_⟩
-      simpa [mul_assoc, mul_comm, mul_left_comm] using hwx
+      grind
 
 
 /-- Dimension inclusion-exclusion for the bounded-degree multiples. -/
@@ -100,7 +99,7 @@ private theorem filteredMultiples_sup_finrank {K σ : Type*} [Field K] [Finite �
       Module.finrank K (restrictTotalDegree σ K (N - (f.totalDegree + g.totalDegree))) =
       Module.finrank K (restrictTotalDegree σ K (N - f.totalDegree)) +
       Module.finrank K (restrictTotalDegree σ K (N - g.totalDegree)) := by
-  have hg : g ≠ 0 := by intro h; exact hfg (h ▸ dvd_zero f)
+  have hg : g ≠ 0 := by aesop
   have h := Submodule.finrank_sup_add_finrank_inf_eq (filteredMultiples f N) (filteredMultiples g N)
   rw [filteredMultiples_inf hf hfg hN, filteredMultiples_finrank _ hf.ne_zero,
     filteredMultiples_finrank _ hg, filteredMultiples_finrank _ (mul_ne_zero hf.ne_zero hg),
@@ -169,7 +168,6 @@ theorem exists_filtered_polynomial_basis {K σ : Type*} [Field K] [Finite σ]
     ∃ h : Fin (Module.finrank K (filteredCoordinateSpace I D)) → MvPolynomial σ K,
       (∀ i, (h i).totalDegree ≤ D) ∧
       LinearIndependent K (fun i => (Ideal.Quotient.mkₐ K I) (h i)) := by
-  classical
   let b := Module.finBasis K (filteredCoordinateSpace I D)
   have hlift (i : Fin (Module.finrank K (filteredCoordinateSpace I D))) :
       ∃ h : MvPolynomial σ K, h.totalDegree ≤ D ∧
@@ -178,7 +176,7 @@ theorem exists_filtered_polynomial_basis {K σ : Type*} [Field K] [Finite σ]
     exact ⟨h, (mem_restrictTotalDegree _ _ _).mp hh, he⟩
   choose h hd he using hlift
   refine ⟨h, hd, ?_⟩
-  simp only [he]
+  simp [he]
   exact b.linearIndependent.map' (filteredCoordinateSpace I D).subtype (Submodule.ker_subtype _)
 
 /-- Enlarging the ideal can only shrink the filtered pieces of the coordinate ring. -/
@@ -187,7 +185,7 @@ lemma filteredCoordinateSpace_finrank_antitone_ideal
     (I J : Ideal (MvPolynomial σ K)) (hIJ : I ≤ J) (N : ℕ) :
     Module.finrank K (filteredCoordinateSpace J N) ≤
       Module.finrank K (filteredCoordinateSpace I N) := by
-  let φ : (MvPolynomial σ K ⧸ I) →ₐ[K] (MvPolynomial σ K ⧸ J) :=
+  let φ :=
     Ideal.Quotient.liftₐ I (Ideal.Quotient.mkₐ K J)
       (fun f hf => Ideal.Quotient.eq_zero_iff_mem.mpr (hIJ hf))
   have hmap : (filteredCoordinateSpace I N).map φ.toLinearMap =
@@ -202,7 +200,7 @@ lemma filteredCoordinateSpace_finrank_antitone_ideal
   have hh := finrank_map_add_kernel_subspace_le φ.toLinearMap
     (filteredCoordinateSpace I N) ⊥ bot_le bot_le
   rw [hmap] at hh
-  simpa only [finrank_bot, add_zero] using hh
+  omega
 
 end
 end CCDN

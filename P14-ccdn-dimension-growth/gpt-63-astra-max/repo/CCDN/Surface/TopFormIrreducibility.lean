@@ -25,9 +25,8 @@ component of degree `d`. -/
 lemma map_homogeneousComponent {R S σ : Type*} [CommRing R] [CommRing S]
     (φ : R →+* S) (d : ℕ) (f : MvPolynomial σ R) :
     map φ (homogeneousComponent d f) = homogeneousComponent d (map φ f) := by
-  classical
   ext m
-  simp only [coeff_map, coeff_homogeneousComponent]
+  simp [coeff_map, coeff_homogeneousComponent]
   split_ifs <;> simp
 
 private lemma isUnit_of_isUnit_top_homogeneousComponent {K σ : Type*} [Field K]
@@ -37,26 +36,24 @@ private lemma isUnit_of_isUnit_top_homogeneousComponent {K σ : Type*} [Field K]
     have hhom := (homogeneousComponent_isHomogeneous f.totalDegree f).totalDegree hu.ne_zero
     have hzero := (isUnit_iff_totalDegree_of_isReduced.mp hu).2
     omega
-  have he := totalDegree_eq_zero_iff_eq_C.mp hd
   rw [hd, homogeneousComponent_zero] at hu
-  rwa [he]
+  rwa [(totalDegree_eq_zero_iff_eq_C.mp hd)]
 
 /-- The product of highest components detects every proper factorization of
  the full equation, over any field. -/
 private theorem irreducible_of_top_homogeneousComponent_irreducible {K σ : Type*} [Field K]
     (f : MvPolynomial σ K)
     (hir : Irreducible (homogeneousComponent f.totalDegree f)) : Irreducible f := by
-  have hf : f ≠ 0 := by intro hz; exact hir.ne_zero (by rw [hz, map_zero])
+  have hf : f ≠ 0 := by aesop
   refine ⟨?_, ?_⟩
   · intro hu
     have hd := (isUnit_iff_totalDegree_of_isReduced.mp hu).2
-    have he := totalDegree_eq_zero_iff_eq_C.mp hd
     apply hir.not_isUnit
     rw [hd, homogeneousComponent_zero]
-    rwa [he] at hu
+    rwa [(totalDegree_eq_zero_iff_eq_C.mp hd)] at hu
   · intro g h he
-    have hg : g ≠ 0 := by intro hz; exact hf (by rw [he, hz, zero_mul])
-    have hh : h ≠ 0 := by intro hz; exact hf (by rw [he, hz, mul_zero])
+    have hg : g ≠ 0 := by simp_all
+    have hh : h ≠ 0 := by simp_all
     have hprod : homogeneousComponent f.totalDegree f =
         homogeneousComponent g.totalDegree g * homogeneousComponent h.totalDegree h := by
       rw [he, totalDegree_mul_of_isDomain hg hh, top_homogeneousComponent_mul]

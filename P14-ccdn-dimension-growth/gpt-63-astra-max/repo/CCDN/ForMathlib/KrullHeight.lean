@@ -34,13 +34,11 @@ theorem height_eq_two_of_mem_minimalPrimes_span_pair {R : Type*} [CommRing R] [I
     {p : Ideal R} (hp : p ∈ (Ideal.span ({f, g} : Set R)).minimalPrimes) :
     p.height = 2 := by
   classical
-  have : p.IsPrime := hp.isPrime
-  let : (Ideal.span ({f} : Set R)).IsPrime := (Ideal.span_singleton_prime hf.ne_zero).mpr hf
-  have hpf : Ideal.span ({f} : Set R) ≤ p :=
-    (Ideal.span_mono (by simp : ({f} : Set R) ⊆ {f, g})).trans hp.le
+  have  := hp.isPrime
+  let  := (Ideal.span_singleton_prime hf.ne_zero).mpr hf
   have hpg : g ∈ p := hp.le (Ideal.subset_span (by simp))
   have hlt : Ideal.span ({f} : Set R) < p := by
-    apply lt_of_le_of_ne hpf
+    apply lt_of_le_of_ne ((Ideal.span_mono (by simp : ({f} : Set R) ⊆ {f, g})).trans hp.le)
     intro he
     exact hfg (Ideal.mem_span_singleton.mp (he ▸ hpg))
   have h1 := Ideal.height_span_singleton_eq_one_of_mem_nonZeroDivisors
@@ -51,7 +49,6 @@ theorem height_eq_two_of_mem_minimalPrimes_span_pair {R : Type*} [CommRing R] [I
     have h := Ideal.height_le_card_of_mem_minimalPrimes_span_finset
       (s := ({f, g} : Finset R)) (by simpa using hp)
     exact h.trans (by exact_mod_cast (Finset.card_le_two : ({f, g} : Finset R).card ≤ 2))
-  norm_num at hlo
   exact le_antisymm hhi hlo
 
 end Ideal

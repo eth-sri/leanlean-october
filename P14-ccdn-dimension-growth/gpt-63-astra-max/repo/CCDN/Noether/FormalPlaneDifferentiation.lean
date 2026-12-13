@@ -34,17 +34,16 @@ private lemma powerSeries_plane_chain {K : Type*} [Field K]
     PowerSeries.derivative (ψ h) =
       ψ (pderiv j h) * PowerSeries.derivative (ψ (X j)) +
       ψ (pderiv j.rev h) * PowerSeries.derivative (ψ (X j.rev)) := by
-  have hC (c : K) : ψ (C c) = PowerSeries.C c := ψ.commutes c
   induction h using MvPolynomial.induction_on with
-  | C c => simp [hC]
-  | add h l hh hl => simp only [map_add, hh, hl]; ring
+  | C c => simp
+  | add h l hh hl => simp [map_add, hh, hl]; ring
   | mul_X h k hh =>
     fin_cases j <;> fin_cases k <;>
       simp [map_mul, Derivation.leibniz, smul_eq_mul, hh] <;> ring
 
 /-- Tangent differentiation becomes a unit times formal differentiation at a
 smooth point whose chosen coordinate is the parameter. -/
-private theorem formal_plane_tangent {K : Type*} [Field K]
+theorem formal_plane_tangent {K : Type*} [Field K]
     (f : MvPolynomial (Fin 2) K)
     (ψ : MvPolynomial (Fin 2) K →ₐ[K] PowerSeries K) (hψ : ψ f = 0)
     (j : Fin 2) (a : K) (hparam : ψ (X j - C a) = PowerSeries.X)
@@ -75,19 +74,18 @@ private lemma powerSeries_weighted_derivatives_vanishing {K : Type*} [Field K]
       apply ih (fun n hn hnN => hchar n hn (by omega))
       intro r hr
       have hh := hzero (r + 1) (by omega)
-      simpa only [Function.iterate_succ_apply] using hh
+      assumption
     have hd := hu.dvd_mul_left.mp ht
     apply PowerSeries.X_pow_dvd_iff.mpr
     intro n hn
     cases n with
     | zero =>
-      simpa only [Function.iterate_zero, id_eq, PowerSeries.coeff_zero_eq_constantCoeff] using
+      simpa [Function.iterate_zero, id_eq, PowerSeries.coeff_zero_eq_constantCoeff] using
         hzero 0 (by omega)
     | succ n =>
       have he := PowerSeries.X_pow_dvd_iff.mp hd n (by omega)
       rw [PowerSeries.coeff_derivative] at he
-      exact (mul_eq_zero.mp he).resolve_right (by
-        simpa only [Nat.cast_add, Nat.cast_one] using hchar (n + 1) (by omega) hn)
+      grind
 
 /-- Polynomial tangent derivatives give local divisibility. -/
 theorem formal_plane_multiplicity_of_tangent {K : Type*} [Field K]
@@ -112,9 +110,7 @@ theorem formal_plane_multiplicity_of_tangent {K : Type*} [Field K]
     | succ r hr =>
       rw [Function.iterate_succ_apply', Function.iterate_succ_apply', hr]
       exact (formal_plane_tangent f ψ hψ j (z j) hparam _).symm
-  intro r hr
-  rw [hiter, hconst]
-  exact hzero r hr
+  simp_all
 
 end
 end CCDN

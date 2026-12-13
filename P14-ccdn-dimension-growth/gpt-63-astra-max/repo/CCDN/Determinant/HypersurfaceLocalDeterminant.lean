@@ -49,8 +49,7 @@ lemma sum_cumulative_binomial (n K : ℕ) :
   | zero => simp
   | succ K ih =>
     rw [Finset.sum_range_succ, ih]
-    rw [show n + (K + 1) = (n + K) + 1 by omega, Nat.choose_succ_succ']
-    omega
+    grind
 
 /-- Cutoffs beyond s add no positive deficits. Hence the finite
 exponent controls every numerical cutoff. -/
@@ -62,10 +61,9 @@ private lemma sum_hypersurface_deficits_le (n s K : ℕ) {μ : ℕ} (hμ : 0 < �
   by_cases hK : K ≤ s
   · exact Finset.sum_le_sum_of_subset (Finset.range_mono hK)
   · have hsub : Finset.range s ⊆ Finset.range K := Finset.range_mono (by omega)
-    have he := Finset.sum_subset hsub (f := fun k => s - μ * (n + 1 + k).choose (n + 1))
-    apply le_of_eq (he ?_).symm
+    apply le_of_eq ((Finset.sum_subset hsub (f := fun k => s - μ * (n + 1 + k).choose (n + 1))) ?_).symm
     intro k _ hk
-    have hs : s ≤ k := by simpa only [Finset.mem_range, not_lt] using hk
+    have hs : s ≤ k := by simpa [Finset.mem_range, not_lt] using hk
     have hc := hypersurface_cumulative_capacity_ge n k hμ
     omega
 

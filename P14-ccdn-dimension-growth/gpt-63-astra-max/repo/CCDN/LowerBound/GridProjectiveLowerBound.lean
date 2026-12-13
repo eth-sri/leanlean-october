@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jason Davies
 -/
 module
+public import CCDN.Algebra.PolynomialPredicates
 
 public import CCDN.Projection.ProjectivePlaneProjection
 import CCDN.Algebra.ScaledHypersurfaceModel
@@ -30,9 +31,7 @@ private lemma affineProjectivePoint_integer_height_le {n : ℕ} (z : IntPoint n)
       Projectivization.mk ℚ (rationalPoint w)
         (rationalPoint_ne_zero (fun h => hw0 (congrFun h 0))) := by
     convert affineProjectivePoint_eq_integer w hw0 using 1
-    congr 1
-    funext j
-    simp [w, rationalPoint]
+    aesop
   rw [he]
   apply projective_integer_height_le w (fun h => hw0 (congrFun h 0))
   intro j
@@ -47,13 +46,12 @@ theorem integer_grid_le_projective_count {n d : ℕ}
     (hsB : ∀ a ∈ s, |(a : ℝ)| ≤ B)
     (hfzero : ∀ z : IntPoint n, (∀ j, z j ∈ s) → eval (rationalPoint z) f = 0) :
     s.card ^ n ≤ projectiveCount (projectiveZeroLocus (scaledHomogenize d 1 f)) B := by
-  classical
   let S : Finset (IntPoint n) := Fintype.piFinset (fun _ => s)
-  have hScard : S.card = s.card ^ n := by simp [S, Fintype.card_piFinset]
+  have hScard : S.card = s.card ^ n := by simp [S]
   rw [← hScard]
   apply Finset.card_le_card_of_injOn (fun z => affineProjectivePoint (rationalPoint z))
   · intro z hz
-    have hz' : ∀ j, z j ∈ s := Fintype.mem_piFinset.mp hz
+    have hz' := Fintype.mem_piFinset.mp hz
     apply mem_projectivePoints.mpr
     refine ⟨affineProjectivePoint_integer_height_le z hB (fun j => hsB (z j) (hz' j)), ?_⟩
     unfold affineProjectivePoint
@@ -61,9 +59,8 @@ theorem integer_grid_le_projective_count {n d : ℕ}
       ← affineChart_eval, affineChart_scaledHomogenize_one]
     exact hfzero z hz'
   · intro x _ y _ he
-    have hh := affineProjectivePoint_injective n he
     funext j
-    exact Int.cast_injective (congrFun hh j)
+    exact Int.cast_injective (congrFun (affineProjectivePoint_injective n he) j)
 
 /-- The homogenization of an absolutely irreducible rational polynomial of total degree `d` is a
 form of degree `d` that is again absolutely irreducible. -/
@@ -84,7 +81,7 @@ lemma projective_closure_absolute_irreducible {n d : ℕ}
   rw [scaledHomogenize_map, map_one]
   have hdeg : (map (algebraMap ℚ (AlgebraicClosure ℚ)) f).totalDegree = d :=
     (totalDegree_map_of_injective (algebraMap ℚ (AlgebraicClosure ℚ)).injective _).trans hd
-  simpa only [hdeg] using scaledHomogenize_irreducible _ hf one_ne_zero
+  simpa only [hdeg] using scaledHomogenize_irreducible _ hf
 
 /-- For d≥4, the precise asymmetric integer grid used in Section 6 supplies
 (floor((d−1)/2)+1)² distinct projective points at the paper's chosen height. -/
@@ -95,24 +92,23 @@ theorem exists_projective_grid_lower_bound (d : ℕ) (hd : 4 ≤ d) :
           ((d - 1) / 2 + 1) ^ 2 ≤
             projectiveCount (projectiveZeroLocus F)
               (((d - 1) / 2 - (d - 1) / 4 : ℕ) : ℝ) := by
-  classical
   let q := (d - 1) / 2
   let r := (d - 1) / 4
   let B := q - r
-  have hrq : r ≤ q := by dsimp [q, r]; omega
-  have hB : 1 ≤ B := by dsimp [B, q, r]; omega
-  have hrB : r ≤ B := by dsimp [B, q, r]; omega
-  let s : Finset ℤ := Finset.Icc (-(B : ℤ)) (r : ℤ)
+  have hrq : r ≤ q := by omega
+  have hB : 1 ≤ B := by omega
+  have hrB : r ≤ B := by omega
+  let s := Finset.Icc (-(B : ℤ)) (r : ℤ)
   have hs : s.card = q + 1 := by
     rw [Int.card_Icc]
     omega
-  let t : Finset ℚ := s.image (Int.castRingHom ℚ)
+  let t := s.image (Int.castRingHom ℚ)
   have ht : t.card = q + 1 := by
     change (s.image (fun x : ℤ => (x : ℚ))).card = _
     rw [Finset.card_image_of_injective _ Int.cast_injective, hs]
   obtain ⟨f, hfdeg, hfir, hfzero⟩ := exists_absolutely_irreducible_plane_grid
-    (algebraMap ℚ (AlgebraicClosure ℚ)) t (by rw [ht]; omega) d
-    (by rw [ht]; dsimp [q]; omega) (by rw [ht]; dsimp [q]; omega)
+    (algebraMap ℚ (AlgebraicClosure ℚ)) t (by omega) d
+    (by omega) (by omega)
   obtain ⟨hhom, hdeg, hir⟩ := projective_closure_absolute_irreducible f hfdeg hfir
   refine ⟨scaledHomogenize d 1 f, hhom, hdeg, hir, ?_⟩
   change (q + 1) ^ 2 ≤ projectiveCount _ (B : ℝ)
@@ -120,8 +116,7 @@ theorem exists_projective_grid_lower_bound (d : ℕ) (hd : 4 ≤ d) :
   apply integer_grid_le_projective_count f hfdeg.le s (by exact_mod_cast hB)
   · intro a ha
     have hab := Finset.mem_Icc.mp ha
-    have har : a ≤ (B : ℤ) := hab.2.trans (by exact_mod_cast hrB)
-    exact_mod_cast abs_le.mpr ⟨hab.1, har⟩
+    exact_mod_cast abs_le.mpr ⟨hab.1, (hab.2.trans (by omega))⟩
   · intro z hz
     apply hfzero
     intro j
@@ -135,7 +130,6 @@ theorem exists_projective_two_point_lower_bound (d : ℕ) (hd : 0 < d) :
       F.IsHomogeneous d ∧ F.totalDegree = d ∧
         AbsolutelyIrreducibleRat F ∧
           2 ≤ projectiveCount (projectiveZeroLocus F) 1 := by
-  classical
   obtain ⟨f, hfdeg, hfir, hfzero, hfone⟩ := exists_irreducible_zero_one_equation
     (algebraMap ℚ (AlgebraicClosure ℚ)) d 2 hd (by decide)
   obtain ⟨hhom, hdeg, hir⟩ := projective_closure_absolute_irreducible f hfdeg hfir
@@ -148,19 +142,15 @@ theorem exists_projective_two_point_lower_bound (d : ℕ) (hd : 0 < d) :
     have ha' : a = 0 ∨ a = 1 := by simpa using ha
     apply mem_projectivePoints.mpr
     refine ⟨affineProjectivePoint_integer_height_le _ le_rfl ?_, ?_⟩
-    · intro j
-      rcases ha' with rfl | rfl <;> norm_num
+    · aesop
     · unfold affineProjectivePoint
       rw [mem_projectiveZeroLocus_mk hhom,
         ← affineChart_eval, affineChart_scaledHomogenize_one]
       rcases ha' with rfl | rfl
-      · change eval (0 : Fin 2 → ℚ) f = 0
-        exact hfzero
-      · change eval (fun _ => (1 : ℚ)) f = 0
-        exact hfone
+      · assumption
+      · assumption
   · intro a _ b _ he
-    have hh := affineProjectivePoint_injective 2 he
-    have h := congrFun hh 0
+    have h := congrFun (affineProjectivePoint_injective 2 he) 0
     exact Int.cast_injective h
 
 end

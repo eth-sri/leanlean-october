@@ -30,7 +30,6 @@ theorem proper_intersection_count_le_box {n d : ℕ}
     {B : ℝ} (hB : 0 ≤ B) :
     (count (zeroLocus f ∩ zeroLocus g) B : ℝ) ≤
       (n + 2 : ℝ) ^ n * (d : ℝ) ^ 2 * (2 * B + 1) ^ n := by
-  classical
   let T := integralPoints (zeroLocus f ∩ zeroLocus g) B
   let S := (Finset.Icc (-⌊B⌋) ⌊B⌋).image (fun t : ℤ => (t : ℚ))
   let z : T → Fin (n + 2) → ℚ := fun x => rationalPoint x.val
@@ -52,9 +51,9 @@ theorem proper_intersection_count_le_box {n d : ℕ}
   have hcard : (count (zeroLocus f ∩ zeroLocus g) B : ℝ) ≤
       (n + 2 : ℝ) ^ n * (d : ℝ) ^ 2 * (S.card : ℝ) ^ n := by
     exact_mod_cast (show T.card ≤ (n + 2) ^ n * d ^ 2 * S.card ^ n by
-      simpa only [Fintype.card_coe] using hgrid)
+      simpa [Fintype.card_coe] using hgrid)
   have hScard : (S.card : ℝ) ≤ 2 * B + 1 := by
-    have hfloor : 0 ≤ ⌊B⌋ := Int.floor_nonneg.mpr hB
+    have hfloor := Int.floor_nonneg.mpr hB
     dsimp only [S]
     rw [Finset.card_image_of_injective _ Int.cast_injective, Int.card_Icc]
     rw [← Int.cast_natCast, Int.toNat_of_nonneg (by omega)]
@@ -98,7 +97,7 @@ theorem nonabsolute_hypersurface_dimension_growth {K : Type*}
     _ ≤ (n + 2 : ℝ) ^ n * (f.totalDegree : ℝ) ^ 2 * (3 * B) ^ n := by
       gcongr
       linarith
-    _ = _ := by simp only [mul_pow]; ring
+    _ = _ := by simp [mul_pow]; ring
 
 end
 end CCDN

@@ -6,109 +6,109 @@ Authors: Jason Davies
 module
 
 public import CCDN.Hypersurface.GraphHyperplaneRestriction
+public import CCDN.Algebra.PolynomialPredicates
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.MvPolynomial.Funext
+import Mathlib.Algebra.CharZero.Infinite
 import CCDN.Algebra.IntegerPolynomialAvoidance
-import CCDN.Hypersurface.EffectiveHyperplaneAvoidance
-import CCDN.Hypersurface.GoodHyperplaneReindex
+import CCDN.Determinant.PlaneMultiplicity
+import CCDN.Noether.UniversalPlaneWitness
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
-/-! A good integer hyperplane normal of height at most d³, obtained from
-the universal Noether detector and integer-grid avoidance. -/
+/-! # Bounded graph hyperplanes
+
+Test for a good *plane* inside a graph hyperplane. On the open set where its
+first three remaining rows are independent, every plane lies in such a graph.
+Keep these remaining rows fixed and substitute the graph in the plane witness:
+this substitution is linear in the slopes, so the same cubic degree suffices.
+-/
 
 @[expose] public section
 namespace CCDN
 noncomputable section
 open MvPolynomial
 
-private lemma exists_good_hyperplane_double_option {n : ℕ}
-    (f : MvPolynomial (Option (Option (Fin (2 + n)))) ℤ)
-    (d : ℕ) (hd : 2 ≤ d) (hf : f.IsHomogeneous d)
-    (hir : AbsolutelyIrreducible f) :
-    ∃ (D : ℤ) (a : Option (Fin (2 + n)) → ℤ),
-      D ≠ 0 ∧ |D| ≤ (d ^ 3 : ℕ) ∧ (∀ i, |a i| ≤ (d ^ 3 : ℕ)) ∧
-      (graphHyperplaneRestriction (fun i => (a i : ℚ) / D)
-        (map (Int.castRingHom ℚ) f)).totalDegree = d ∧
-      AbsolutelyIrreducibleRat (graphHyperplaneRestriction (fun i => (a i : ℚ) / D)
-        (map (Int.castRingHom ℚ) f)) := by
-  obtain ⟨G, hG, hhom, _, hbad⟩ := exists_effective_hyperplane_avoidance f d hd hf hir
-  have hd2 : 1 ≤ d ^ 2 := by nlinarith
-  have hdeg : G.totalDegree ≤ d ^ 3 := by
-    rw [hhom.totalDegree hG]
-    have he : d * (d ^ 2 - 1) + d = d ^ 3 := by
-      calc
-        _ = d * ((d ^ 2 - 1) + 1) := by ring
-        _ = d * d ^ 2 := by rw [Nat.sub_add_cancel hd2]
-        _ = _ := by ring
-    omega
-  obtain ⟨v, hv, hvalue⟩ := exists_integer_grid_eval_ne_zero G hG (d ^ 3) hdeg
-  let A : Option (Option (Fin (2 + n))) → ℚ := fun i => v i
-  have hvalueQ : eval₂ (Int.castRingHom ℚ) A G ≠ 0 := by
-    have he : eval₂ (Int.castRingHom ℚ) A G = (eval v G : ℚ) := by
-      rw [eval₂_eq_eval_map]
-      exact (map_eval (Int.castRingHom ℚ) v G).symm
-    rw [he]
-    exact_mod_cast hvalue
-  have hD : v none ≠ 0 := by
+private theorem graph_avoidance {K : Type*} [Field K] [CharZero K] {n : ℕ}
+    (W : MvPolynomial (PlaneParameters (Option (Fin (3+n)))) K) (hW : W ≠ 0) :
+    ∃ (a : Fin (3+n) → ℤ) (v : PlaneParameters (Option (Fin (3+n))) → K),
+      (∀ i, 0 ≤ a i ∧ a i ≤ W.totalDegree) ∧
+      (∀ j, v (none, j) = ∑ i, (a i : K) * v (some i, j)) ∧ eval v W ≠ 0 := by
+  classical
+  let P : MvPolynomial (PlaneParameters (Option (Fin (3+n)))) K :=
+    Matrix.det (Matrix.of fun i j : Fin 3 => X (some (i.castAdd n), j))
+  have hp (v) : eval v P = Matrix.det (Matrix.of fun i j : Fin 3 =>
+      v (some (i.castAdd n), j)) := by simp [P, Matrix.det_fin_three]
+  have hP : P ≠ 0 := by
+    let v : PlaneParameters (Option (Fin (3+n))) → K :=
+      fun p => Option.elim p.1 0 (fun i => if i.val = p.2.val then 1 else 0)
+    have h : eval v P = 1 := by rw [hp]; norm_num [v, Matrix.det_fin_three]
     intro hz
-    apply hvalueQ
-    exact hbad ℚ A (fun h => (h (by simp [A, hz])).elim)
-  have hirA : AbsolutelyIrreducibleRat (graphHyperplaneRestriction
-      (fun i => -A (some i) / A none) (map (Int.castRingHom ℚ) f)) := by
-    by_contra hn
-    exact hvalueQ (hbad ℚ A (fun _ => hn))
-  let a := fun i => -v (some i)
-  have hα : (fun i => (a i : ℚ) / (v none : ℚ)) =
-      (fun i => -A (some i) / A none) := by
-    funext i
-    simp [a, A]
-  refine ⟨v none, a, hD, ?_, ?_, ?_, ?_⟩
-  · rw [abs_of_nonneg (hv none).1]
-    exact (hv none).2
-  · intro i
-    simpa only [a, abs_neg, abs_of_nonneg (hv (some i)).1] using (hv (some i)).2
-  · rw [hα]
-    apply (graphHyperplaneRestriction_homogeneous _ (hf.map (Int.castRingHom ℚ))).totalDegree
+    simp [hz] at h
+  obtain ⟨w, hw⟩ : ∃ w, eval w (W * P) ≠ 0 := by
+    by_contra! h
+    exact mul_ne_zero hW hP (MvPolynomial.funext fun w => by rw [h w, map_zero])
+  rw [eval_mul, hp, ne_eq, mul_eq_zero, not_or] at hw
+  let M : Matrix (Fin 3) (Fin 3) K := Matrix.of fun i j => w (some (i.castAdd n), j)
+  have hM0 : IsUnit M := (Matrix.isUnit_iff_isUnit_det _).mpr (isUnit_iff_ne_zero.mpr hw.2)
+  obtain ⟨b, hM⟩ := Matrix.vecMul_surjective_iff_isUnit.mpr hM0 (fun j => w (none,j))
+  let c : Fin (3+n) → K := Fin.addCases b (fun _ => 0)
+  let L : PlaneParameters (Option (Fin (3+n))) → MvPolynomial (Fin (3+n)) K :=
+    fun p => Option.elim p.1 (∑ i, X i * C (w (some i, p.2))) (fun i => C (w (some i, p.2)))
+  let y (x : Fin (3+n) → K) := fun p => eval x (L p)
+  have hy (x) (j) : y x (none, j) = ∑ i, x i * w (some i, j) := by
+    simp [y, L, Option.elim]
+  have he : y c = w := by
+    funext ⟨i,j⟩
+    cases i with
+    | some i => simp [y, L, Option.elim]
+    | none =>
+      rw [hy, Fin.sum_univ_add]
+      simpa [c, Matrix.vecMul, dotProduct, M] using congrFun hM j
+  let G := aeval L W
+  have hG (x) : eval x G = eval (y x) W := by
+    change eval x (eval₂ C L W) = _
+    rw [← eval_assoc]
+    rfl
+  have hG0 : G ≠ 0 := by
     intro hz
-    exact hirA.ne_zero (by rw [hz, map_zero])
-  · rwa [hα]
+    apply hw.1
+    rw [← he, ← hG, hz, map_zero]
+  have hdeg : G.totalDegree ≤ W.totalDegree := by
+    apply linear_eval₂_totalDegree_le (RingHom.id K) L _ W
+    rintro ⟨i,j⟩
+    cases i with
+    | some i => simp [L, Option.elim]
+    | none =>
+      apply totalDegree_finsetSum_le
+      intro i _
+      apply (totalDegree_mul _ _).trans
+      simp
+  obtain ⟨a, ha, hval⟩ := exists_integer_grid_eval_ne_zero_of_totalDegree G hG0 _ hdeg
+  rw [hG] at hval
+  exact ⟨a, _, ha, fun j => by simp [y, L, Option.elim], hval⟩
 
-/-- Full-degree geometrically integral hyperplane restriction, with a cubic
-integer normal bound independent of the coefficients and ambient dimension. -/
+/-- An integral graph of slope at most `2d³` preserving geometric irreducibility. -/
 theorem exists_geometrically_good_hyperplane {n : ℕ}
-    (f : MvPolynomial (Option (Fin (3 + n))) ℤ)
-    (d : ℕ) (hd : 2 ≤ d) (hf : f.IsHomogeneous d)
-    (hir : AbsolutelyIrreducible f) :
-    ∃ (D : ℤ) (a : Fin (3 + n) → ℤ),
-      D ≠ 0 ∧ |D| ≤ (d ^ 3 : ℕ) ∧ (∀ i, |a i| ≤ (d ^ 3 : ℕ)) ∧
-      (graphHyperplaneRestriction (fun i => (a i : ℚ) / D)
-        (map (Int.castRingHom ℚ) f)).totalDegree = d ∧
-      AbsolutelyIrreducibleRat (graphHyperplaneRestriction (fun i => (a i : ℚ) / D)
-        (map (Int.castRingHom ℚ) f)) := by
-  let e : Fin (3 + n) ≃ Option (Fin (2 + n)) :=
-    (finCongr (by omega)).trans (_root_.finSuccEquiv (2 + n))
-  let F := rename (Equiv.optionCongr e) f
-  have hFir : AbsolutelyIrreducible F := by
-    rw [AbsolutelyIrreducible, map_rename]
-    exact (MulEquiv.irreducible_iff
-      (f := (renameEquiv (AlgebraicClosure ℚ) (Equiv.optionCongr e)).toMulEquiv)).mpr hir
-  obtain ⟨D, a, hD, hDb, hab, _, hirA⟩ :=
-    exists_good_hyperplane_double_option F d hd hf.rename_isHomogeneous hFir
-  have hgood : AbsolutelyIrreducibleRat (graphHyperplaneRestriction
-      (fun i => ((a ∘ e) i : ℚ) / D) (map (Int.castRingHom ℚ) f)) := by
-    have he := congrArg (map (algebraMap ℚ (AlgebraicClosure ℚ)))
-      (graphHyperplaneRestriction_rename e (fun i => (a i : ℚ) / D)
-        (map (Int.castRingHom ℚ) f))
-    rw [map_rename] at he
-    apply (MulEquiv.irreducible_iff
-      (f := (renameEquiv (AlgebraicClosure ℚ) e).toMulEquiv)).mp
-    change Irreducible (rename e (map (algebraMap ℚ (AlgebraicClosure ℚ))
-      (graphHyperplaneRestriction ((fun i => (a i : ℚ) / D) ∘ e)
-        (map (Int.castRingHom ℚ) f))))
-    rw [he]
-    simpa only [AbsolutelyIrreducibleRat, F, map_rename] using hirA
-  refine ⟨D, a ∘ e, hD, hDb, fun i => hab (e i), ?_, ?_⟩
-  · apply (graphHyperplaneRestriction_homogeneous _ (hf.map (Int.castRingHom ℚ))).totalDegree
-    intro hz
-    exact hgood.ne_zero (by rw [hz, map_zero])
-  · exact hgood
+    (f : MvPolynomial (Option (Fin (3+n))) ℤ) (hir : AbsolutelyIrreducible f)
+    (hd : 0 < f.totalDegree) :
+    ∃ a : Fin (3+n) → ℤ, (∀ i, |a i| ≤ (2 * f.totalDegree ^ 3 : ℕ)) ∧
+      AbsolutelyIrreducible (graphHyperplaneRestriction a f) := by
+  let K := AlgebraicClosure ℚ
+  let φ := Int.castRingHom K
+  obtain ⟨rows, cols, hw, hwD⟩ := exists_integer_universalPlane_badWitness f hir hd
+  let W := universalPlaneBadWitness f rows cols
+  have hm : map φ W ≠ 0 := (map_injective φ Int.cast_injective).ne hw |>.trans_eq (map_zero _)
+  obtain ⟨a, v, ha, hv, he⟩ := graph_avoidance _ hm
+  refine ⟨a, fun i => ?_, ?_⟩
+  · rw [abs_of_nonneg (ha i).1]
+    exact (ha i).2.trans (by exact_mod_cast (totalDegree_map_le φ W).trans hwD)
+  have hs := universalPlaneBadWitness_good_specialization f hd (.of_charZero _) rows cols
+    ((eval v).comp (map φ)) he
+  rw [bivariateMap_comp_apply, ← universalPlanePolynomial_map] at hs
+  unfold AbsolutelyIrreducible
+  rw [graphHyperplaneRestriction_map]
+  exact (graphHyperplaneRestriction_irreducible_of_plane (map φ f) (φ ∘ a) v hv
+    hs.2.2 (hs.2.1.trans (totalDegree_map_of_injective Int.cast_injective f).symm)).2
 
 end
 end CCDN

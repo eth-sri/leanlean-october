@@ -9,7 +9,7 @@ public import CCDN.Algebra.PolynomialPredicates
 public import CCDN.Hilbert.LinearProjectionFiltration
 import CCDN.ForMathlib.MvPolynomial
 import CCDN.Projection.HomogeneousFilteredProjection
-import CCDN.Projection.PlaneRelationSpace
+import Mathlib.RingTheory.MvPolynomial.IrreducibleQuadratic
 
 /-! The principal equation of the image of a homogeneous linear
 projection is homogeneous. -/
@@ -35,6 +35,20 @@ theorem projection_kernel_homogeneousComponent_mem
   apply Ideal.Quotient.eq_zero_iff_mem.mp
   exact hp
 
+lemma eq_scalar_mul_of_dvd_of_totalDegree_le {K σ : Type*} [Field K]
+    (f g : MvPolynomial σ K) (hf : f ≠ 0) (hdiv : f ∣ g)
+    (hdeg : g.totalDegree ≤ f.totalDegree) : ∃ c : K, g = c • f := by
+  by_cases hg : g = 0
+  · exact ⟨0, by simp [hg]⟩
+  obtain ⟨q, hq⟩ := hdiv
+  have hq0 : q ≠ 0 := by simp_all
+  have hd := totalDegree_mul_of_isDomain hf hq0
+  rw [← hq] at hd
+  have hqd : q.totalDegree = 0 := by omega
+  refine ⟨q.coeff 0, ?_⟩
+  rw [hq, (totalDegree_eq_zero_iff_eq_C.mp hqd), Algebra.smul_def]
+  simpa using (mul_comm f (C (q.coeff 0)))
+
 /-- A nonzero generator of a principal ideal that is closed under homogeneous components is
 homogeneous of its total degree. -/
 theorem principal_generator_isHomogeneous
@@ -43,7 +57,7 @@ theorem principal_generator_isHomogeneous
     (hI : IsHomogeneousIdeal I)
     (f : MvPolynomial σ K) (hf : f ≠ 0) (hgen : I = Ideal.span {f}) :
     f.IsHomogeneous f.totalDegree := by
-  have hmem : f ∈ I := by rw [hgen]; exact Ideal.subset_span (Set.mem_singleton f)
+  have hmem : f ∈ I := by simp_all
   have ht := hI f hmem f.totalDegree
   rw [hgen, Ideal.mem_span_singleton] at ht
   obtain ⟨c, hc⟩ := eq_scalar_mul_of_dvd_of_totalDegree_le f
@@ -52,11 +66,11 @@ theorem principal_generator_isHomogeneous
   have hcne : c ≠ 0 := by
     intro hz
     apply homogeneousComponent_totalDegree_ne_zero hf
-    rw [hc, hz, zero_smul]
+    simp_all
   have hh := (homogeneousComponent_isHomogeneous f.totalDegree f).C_mul c⁻¹
   rw [hc] at hh
   rw [← smul_eq_C_mul] at hh
-  simpa only [smul_smul, inv_mul_cancel₀ hcne, one_smul] using hh
+  simp_all
 
 /-- If the kernel of the projection of a homogeneous ideal by homogeneous linear forms is generated
 by a nonzero polynomial `f`, then `f` is homogeneous of its total degree. -/

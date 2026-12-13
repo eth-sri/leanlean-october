@@ -10,7 +10,7 @@ public import CCDN.Determinant.GenericPlaneSmoothness
 public import CCDN.Noether.UniversalPlane
 import CCDN.Determinant.ClosedFormIntegerMinor
 import CCDN.Noether.ClosedFormScaling
-import CCDN.Noether.ShearNormalization
+import CCDN.Noether.BivariateTotalDegree
 
 /-! The constructed positioned family is a specialization of the universal
 family of all affine planes. Its nonzero minor therefore proves that a
@@ -44,7 +44,7 @@ private lemma genericPlaneMap_affineCoordinates {K F σ : Type*} [Field K] [Fiel
       change genericPlaneMap K F σ (hypersurfaceAffineCoordinates a b hb (C r)) = _
       rw [show hypersurfaceAffineCoordinates a b hb (C r) = C r from
         (hypersurfaceAffineCoordinates a b hb).commutes r]
-      simp [genericPlaneMap]
+      simp
     · intro i
       change genericPlaneMap K F σ (hypersurfaceAffineCoordinates a b hb (X i)) = _
       rw [hypersurfaceAffineCoordinates_X]
@@ -66,7 +66,6 @@ lemma normalized_genericPlane_universal_specialization
   rw [← genericPlaneMap_bivariate, normalizedHypersurfaceCoordinates, map_mul,
     genericPlaneMap_affineCoordinates, map_mul]
   rw [bivariate_smul_eq_constant_mul, universalPlanePolynomial, bivariatePolynomialEquiv_map]
-  congr 1
   simp [genericPlaneMap, bivariatePolynomialEquiv_C]
 
 /-- Every irreducible positive-degree hypersurface over an algebraically closed
@@ -82,10 +81,7 @@ theorem exists_universalPlane_minor
     exists_positioned_genericPlane_minor f hf hpos hchar
   let R := MvPolynomial σ K
   let F := FractionRing R
-  let φ : R →+* F := algebraMap R F
-  have hne : φ (((closedFormCoefficientMatrix f.totalDegree
-      (genericPlanePolynomial (normalizedHypersurfaceCoordinates a b hb f))).submatrix
-        rows cols).det) ≠ 0 :=
+  have hne :=
     (map_ne_zero_iff _ (IsFractionRing.injective R F)).mpr hdet
   rw [closedForm_minor_map, normalized_genericPlane_universal_specialization,
     closedForm_minor_smul, ← closedForm_minor_map] at hne

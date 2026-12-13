@@ -34,7 +34,6 @@ private theorem lift_origin_truncation_generators {σ : Type*} {p : ℕ} [Fact p
       ∀ N u, ∃ (c : (k : Fin N) → Fin (r k.val) → ℤ) (h v w : MvPolynomial σ ℤ),
         v ∈ idealOfVars σ ℤ ^ N ∧
         u - ∑ k : Fin N, ∑ j, c k j • G k.val j = f * h + v + C (p : ℤ) * w := by
-  classical
   let π := Int.castRingHom (ZMod p)
   refine ⟨(fun k j => modularPolynomialLift (g k j)),
     (fun k j => modularPolynomialLift_homogeneous _ (hg k j)), ?_⟩
@@ -51,7 +50,7 @@ private theorem lift_origin_truncation_generators {σ : Type*} {p : ℕ} [Fact p
   have hlift (q : MvPolynomial σ (ZMod p)) : map π (modularPolynomialLift q) = q :=
     map_modularPolynomialLift q
   have hD : map π D = 0 := by
-    simp only [D, map_sub, map_mul, hlift, hS]
+    simp [D, map_sub, map_mul, hlift, hS]
     linear_combination -he
   obtain ⟨w, hw⟩ := (C_dvd_iff_zmod p D).mpr hD
   refine ⟨cZ, modularPolynomialLift h, modularPolynomialLift v, w,
@@ -59,7 +58,6 @@ private theorem lift_origin_truncation_generators {σ : Type*} {p : ℕ} [Fact p
   change u - S = _
   dsimp only [D] at hw
   linear_combination hw
-
 
 /-- Integer generators in arbitrary dimension, with the residue-layer
 Hilbert function as their weight profile. -/
@@ -75,23 +73,6 @@ theorem exists_integer_hypersurface_generators {p n : ℕ} [Fact p.Prime]
         u - ∑ k : Fin N, ∑ j, c k j • g k.val j = f * h + v + C (p : ℤ) * w := by
   obtain ⟨r, g, hr, hg, hs⟩ :=
     exists_origin_truncation_generators (map (Int.castRingHom (ZMod p)) f)
-  obtain ⟨G, hG, hrep⟩ := lift_origin_truncation_generators f r g hg hs
-  exact ⟨r, G, hr, hG, hrep⟩
-
-/-- The local generators are homogeneous integer polynomials. Their
-uniform reduction formula separates the defining equation, the origin-adic
-error, and the p-divisible error. -/
-theorem exists_integer_origin_generators {p μ : ℕ} [Fact p.Prime]
-    (f : MvPolynomial (Fin 2) ℤ)
-    (hf : map (Int.castRingHom (ZMod p)) f ∈ idealOfVars (Fin 2) (ZMod p) ^ μ)
-    (hμ : homogeneousComponent μ (map (Int.castRingHom (ZMod p)) f) ≠ 0) :
-    ∃ (r : ℕ → ℕ) (g : (k : ℕ) → Fin (r k) → MvPolynomial (Fin 2) ℤ),
-      (∀ k, r k ≤ μ) ∧ (∀ k j, (g k j).IsHomogeneous k) ∧
-      ∀ N u, ∃ (c : (k : Fin N) → Fin (r k.val) → ℤ) (h v w : MvPolynomial (Fin 2) ℤ),
-        v ∈ idealOfVars (Fin 2) ℤ ^ N ∧
-        u - ∑ k : Fin N, ∑ j, c k j • g k.val j = f * h + v + C (p : ℤ) * w := by
-  obtain ⟨r, g, hr, hg, hs⟩ :=
-    exists_plane_truncation_generators (map (Int.castRingHom (ZMod p)) f) hf hμ
   obtain ⟨G, hG, hrep⟩ := lift_origin_truncation_generators f r g hg hs
   exact ⟨r, G, hr, hG, hrep⟩
 

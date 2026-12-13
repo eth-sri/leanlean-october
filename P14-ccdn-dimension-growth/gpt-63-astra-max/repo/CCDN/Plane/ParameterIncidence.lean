@@ -63,9 +63,7 @@ private theorem planeIncidence_card {K σ : Type*} [CommRing K] [Fintype K] [Fin
   classical
   rw [Nat.card_congr (planeIncidenceEquiv f)]
   simp only [Nat.card_eq_fintype_card, Fintype.card_prod, Fintype.card_fun, Fintype.card_fin]
-  rw [← pow_add, ← pow_add]
-  congr 2
-  omega
+  ring
 
 /-- All plane coordinates whose image lies on the hypersurface. -/
 def PlaneSectionPoints {K σ : Type*} [CommRing K]
@@ -89,7 +87,7 @@ theorem sum_planeSectionPoints_card {K σ : Type*} [CommRing K] [Fintype K] [Fin
   let (v : PlaneParameters σ → K) : Fintype (PlaneSectionPoints f v) :=
     inferInstanceAs (Fintype {t : Fin 2 → K //
       bivariateEval (t 0) (t 1) (universalPlaneSection f v) = 0})
-  simp only [Nat.card_eq_fintype_card, Fintype.card_sigma]
+  simp [Nat.card_eq_fintype_card, Fintype.card_sigma]
 
 end
 end CCDN

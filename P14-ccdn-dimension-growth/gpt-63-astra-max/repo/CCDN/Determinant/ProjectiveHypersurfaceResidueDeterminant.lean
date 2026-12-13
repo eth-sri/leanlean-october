@@ -6,6 +6,7 @@ Authors: Jason Davies
 module
 
 public import CCDN.Determinant.BlockDeterminant
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import CCDN.Determinant.ProjectiveHypersurfaceReduction
 public import Mathlib.LinearAlgebra.Projectivization.Cardinality
 import CCDN.Determinant.HypersurfaceMultiplicityEstimate
@@ -31,7 +32,7 @@ theorem aggregate_hypersurface_exponents_cutoff {ι : Type*} [Fintype ι]
       (∑ i, μ i) * (m + K).choose (m + 1) := by
   have h := Finset.sum_le_sum (s := Finset.univ) (fun i _ =>
     hypersurfaceMultiplicityExponent_cutoff_pos m (s i) K hm (hμ i))
-  simpa only [Finset.sum_add_distrib, ← Finset.sum_mul] using h
+  simpa [Finset.sum_add_distrib, ← Finset.sum_mul] using h
 
 /-- The sharp leading term depends only on the sum of local multiplicities,
 with exactly the same dimension-only error as the single-residue bound. -/
@@ -62,9 +63,9 @@ lemma projectiveHypersurfaceChart_mod_ne_zero {n p d : ℕ} [Fact p.Prime]
       affineChart (n + 2) (rename (Equiv.swap 0 k) (map (Int.castRingHom (ZMod p)) f)) = 0 := by
     rw [← map_rename, affineChart_map]
     exact h
-  have he : rename (Equiv.swap 0 k) (map (Int.castRingHom (ZMod p)) f) = 0 :=
+  have he :=
     affineChart_injective_on_homogeneous (hf.map _).rename_isHomogeneous
-      (isHomogeneous_zero _ _ d) (by simpa only [map_zero] using hc)
+      (isHomogeneous_zero _ _ d) (by assumption)
   apply hf0
   exact (rename_injective (Equiv.swap 0 k) (Equiv.swap 0 k).injective)
     (he.trans (map_zero _).symm)
@@ -155,7 +156,6 @@ theorem projective_hypersurface_reduction_minorGcd {n s N p d M : ℕ}
         (1 / (n + 1 : ℝ)) * (n + 1 : ℝ) / (n + 2 : ℝ) *
         (s : ℝ) ^ (1 + 1 / (n + 1 : ℝ)) - (n + 2 : ℝ) * s ≤ e ∧
       (p : ℤ) ^ e ∣ Int.Matrix.minorGcd (Matrix.of fun i j => eval (z i) (F j)) := by
-  classical
   let red : Fin s → ProjectiveHypersurfaceResidue f p := fun i =>
     ⟨primitiveProjectiveReduction (z i) (hprim i),
       primitiveProjectiveReduction_zero f hf (z i) (hprim i) (hz i)⟩
@@ -171,16 +171,16 @@ theorem projective_hypersurface_reduction_minorGcd {n s N p d M : ℕ}
   have hsum : ∑ i : Fin c, μ i = projectiveHypersurfaceTotalMultiplicity f hf hf0 :=
     E.symm.sum_comp (projectiveHypersurfaceResidueMultiplicity f hf hf0)
   have hsize : ∑ i : Fin c, sizes i = s := sum_residue_class_sizes label
-  have hc : 0 < c := Fintype.card_pos_iff.mpr ⟨red ⟨0, hs⟩⟩
-  have hpos : 0 < projectiveHypersurfaceTotalMultiplicity f hf hf0 :=
+  have hc := Fintype.card_pos_iff.mpr ⟨red ⟨0, hs⟩⟩
+  have hpos :=
     hc.trans_le (projectiveHypersurfaceTotalMultiplicity_bounds f hf hf0).1
   refine ⟨hpos, e, ?_, ?_, ?_⟩
   · intro K
     have h := aggregate_hypersurface_exponents_cutoff (n + 1) (by omega) sizes μ
       (fun i => (hμ i).1) K
-    simpa only [hsum, hsize] using h
+    simpa [hsum, hsize] using h
   · have h := aggregate_hypersurface_exponents_lower_bound (n + 1) (by omega) sizes μ
-      (fun i => (hμ i).1) (by rw [hsum]; exact hpos)
+      (fun i => (hμ i).1) (by omega)
     simpa only [hsum, hsize, Nat.cast_add, Nat.cast_one,
       show (n : ℝ) + 1 + 1 = n + 2 by ring] using h
   · apply projective_hypersurface_residue_minorGcd f hf F hF z label k a μ
@@ -191,11 +191,11 @@ theorem projective_hypersurface_reduction_minorGcd {n s N p d M : ℕ}
     · intro i
       have h := (primitiveProjectiveReduction_hypersurface_chart
         (z i) (hprim i) (red i).val rfl).1
-      simpa only [k, label, E.symm_apply_apply] using h
+      simpa [k, label] using h
     · intro i j
       have h := (primitiveProjectiveReduction_hypersurface_chart
         (z i) (hprim i) (red i).val rfl).2 j
-      simpa only [k, a, label, E.symm_apply_apply] using h
+      simpa [k, a, label] using h
     · exact hz
 
 end

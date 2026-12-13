@@ -89,8 +89,7 @@ lemma hypersurfaceAffineCoordinates_totalDegree_le {K σ : Type*} [Field K]
       aeval (fun i => C (a i) + C (b i) * X none + Option.elim i 0 (fun j => X (some j))) := by
     apply MvPolynomial.algHom_ext
     intro i
-    simp only [AlgEquiv.coe_toAlgHom, aeval_X]
-    exact hypersurfaceAffineCoordinates_X a b hb i
+    simpa using hypersurfaceAffineCoordinates_X a b hb i
   change ((hypersurfaceAffineCoordinates a b hb).toAlgHom f).totalDegree ≤ _
   rw [he]
   apply linear_eval₂_totalDegree_le _ _ _ f

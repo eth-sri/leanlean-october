@@ -44,7 +44,7 @@ private theorem finite_field_common_zeros_card_le_choose {K ι : Type*} [Field K
   have hIf : f ∈ I := (show Ideal.span {f} ≤ I from le_sup_left) (Ideal.subset_span (by simp))
   have hIg : g ∈ I := (show Ideal.span {g} ≤ I from le_sup_right) (Ideal.subset_span (by simp))
   exact hlower.trans
-    (filteredCoordinateSpace_codim_two_bound hf hfg I hIf hIg (by dsimp [N]; omega))
+    (filteredCoordinateSpace_codim_two_bound hf hfg I hIf hIg (by omega))
 
 /-- Below the field-size degree threshold, a dimension-only constant times
 (degree f)(degree g) q^(ambient dimension-2) bounds the common zeros. -/
@@ -59,16 +59,15 @@ theorem finite_field_common_zeros_card_le {K ι : Type*} [Field K] [Fintype K]
   have hq : 1 ≤ Fintype.card K := Nat.succ_le_of_lt Fintype.card_pos
   have hbase : n + N ≤ (n + 4) * Fintype.card K := by
     calc
-      _ ≤ n + (n + 4) * (Fintype.card K - 1) := by dsimp [N]; nlinarith
+      _ ≤ n + (n + 4) * (Fintype.card K - 1) := by grind
       _ ≤ (n + 4) * Fintype.card K := by
         have he := congrArg (fun a => (n + 4) * a) (Nat.sub_add_cancel hq)
-        simp only [Nat.mul_add, Nat.mul_one] at he
-        omega
-  have hchoose : (n + N).choose n ≤ ((n + 4) * Fintype.card K) ^ n :=
+        linarith
+  have hchoose :=
     (Nat.choose_le_pow _ _).trans (Nat.pow_le_pow_left hbase n)
   have h := (finite_field_common_zeros_card_le_choose f g hf hfg z hz hzf hzg).trans
     (Nat.mul_le_mul_left (f.totalDegree * g.totalDegree) hchoose)
-  simpa only [mul_pow, Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm] using h
+  simpa [mul_pow, Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm] using h
 
 end
 end CCDN

@@ -56,8 +56,7 @@ theorem exists_planeFrobenius_coefficients {K ι κ : Type*} [Field K]
     ∃ a : ι → MvPolynomial (Fin 2) K,
       (∀ i, (a i).totalDegree ≤ A) ∧ (∃ i, ¬ f ∣ a i) ∧
       ∀ r < N, f ∣ ∑ i, (planeTangent f j)^[r] (h i) * a i := by
-  classical
-  let I : Ideal (MvPolynomial (Fin 2) K) := Ideal.span {f}
+  let I := Ideal.span {f}
   let π := Ideal.Quotient.mkₐ K I
   let V (r : Fin N) := filteredCoordinateSpace I (D + A + r.val * f.totalDegree)
   let v (r : Fin N) (t : ι × κ) : V r :=
@@ -67,16 +66,14 @@ theorem exists_planeFrobenius_coefficients {K ι κ : Type*} [Field K]
       rw [mem_restrictTotalDegree]
       exact (totalDegree_mul _ _).trans (by
         have hh := planeTangent_iterate_totalDegree_le f (h t.1) j r.val
-        have hh' := hd t.1
-        have hb' := hb t.2
-        omega)⟩
+        grind)⟩
   let F : (ι × κ → K) →ₗ[K] (∀ r, V r) :=
     { toFun := fun c r => ∑ t, c t • v r t
-      map_add' := by intros; funext r; simp only [Pi.add_apply, add_smul, Finset.sum_add_distrib]
+      map_add' := by intros; funext r; simp [Pi.add_apply, add_smul, Finset.sum_add_distrib]
       map_smul' := by
         intros
         funext r
-        simp only [Pi.smul_apply, smul_eq_mul, mul_smul, Finset.smul_sum, RingHom.id_apply] }
+        simp [Pi.smul_apply, smul_eq_mul, mul_smul, Finset.smul_sum, RingHom.id_apply] }
   have hdim' : Module.finrank K (∀ r, V r) < Module.finrank K (ι × κ → K) := by
     rw [Module.finrank_pi, Fintype.card_prod, Module.finrank_pi_fintype]
     exact hdim
@@ -94,8 +91,7 @@ theorem exists_planeFrobenius_coefficients {K ι κ : Type*} [Field K]
     funext t
     have he : π (a t.1) = 0 :=
       Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton.mpr (hn t.1))
-    have hs : ∑ k, c (t.1, k) • π (b k) = 0 := by
-      simpa only [a, map_sum, map_smul] using he
+    have hs : ∑ k, c (t.1, k) • π (b k) = 0 := by simpa [a] using he
     exact Fintype.linearIndependent_iff.mp hbi (fun k => c (t.1, k)) hs t.2
   · intro r hr
     have he := congrArg Subtype.val (congrFun hFc (⟨r, hr⟩ : Fin N))

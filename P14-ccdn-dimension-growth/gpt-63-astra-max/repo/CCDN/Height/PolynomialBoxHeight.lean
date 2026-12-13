@@ -23,8 +23,7 @@ private lemma polynomial_support_card_le {R σ : Type*} [CommSemiring R] [Fintyp
     f.support.card ≤ (f.totalDegree + 1) ^ Fintype.card σ := by
   classical
   have hb (e : σ →₀ ℕ) (he : e ∈ f.support) (i : σ) : e i ≤ f.totalDegree := by
-    have hh := (degreeOf_le_iff.mp (le_refl (f.degreeOf i))) e he
-    exact hh.trans (degreeOf_le_totalDegree f i)
+    exact ((degreeOf_le_iff.mp (le_refl (f.degreeOf i))) e he).trans (degreeOf_le_totalDegree f i)
   let ψ : {e // e ∈ f.support} → σ → Fin (f.totalDegree + 1) :=
     fun e i => ⟨e.val i, Nat.lt_succ_of_le (hb e.val e.property i)⟩
   have hi : Function.Injective ψ := by

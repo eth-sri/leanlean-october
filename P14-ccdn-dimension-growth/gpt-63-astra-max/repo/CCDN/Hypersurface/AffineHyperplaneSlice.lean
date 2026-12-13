@@ -32,8 +32,7 @@ private lemma optionCoordinateShift_rename {K : Type*} [CommRing K] {n : ℕ}
       (affineTranslation K (Fin.cons c (fun _ : Fin n => 0))).toRingHom.comp
         (rename (finSuccEquiv n).symm).toRingHom := by
     apply MvPolynomial.ringHom_ext
-    · intro r
-      simp [optionCoordinateShift, affineTranslation]
+    · simp [optionCoordinateShift, affineTranslation]
     · intro i
       cases i <;> simp [optionCoordinateShift, affineTranslation]
   exact RingHom.congr_fun he f
@@ -42,7 +41,7 @@ private lemma optionCoordinateShift_degree {K : Type*} [CommRing K] [Nontrivial 
     (c : K) (f : MvPolynomial (Option (Fin n)) K) :
     (optionCoordinateShift c f).totalDegree = f.totalDegree := by
   have hh := congrArg totalDegree (optionCoordinateShift_rename c f)
-  simpa only [← renameEquiv_apply, totalDegree_renameEquiv, affineTranslation_totalDegree] using hh
+  simpa [← renameEquiv_apply, totalDegree_renameEquiv, affineTranslation_totalDegree] using hh
 
 private lemma optionCoordinateShift_top {K : Type*} [CommRing K] [Nontrivial K] {n : ℕ}
     (c : K) (f : MvPolynomial (Option (Fin n)) K) :
@@ -61,8 +60,7 @@ private lemma optionCoordinateShift_eval {K : Type*} [CommRing K] {n : ℕ}
   have he : (eval x).comp (optionCoordinateShift c).toRingHom =
       eval (fun i => Option.elim i (x none + c) (fun j => x (some j))) := by
     apply MvPolynomial.ringHom_ext
-    · intro r
-      simp [optionCoordinateShift]
+    · simp
     · intro i
       cases i <;> simp [optionCoordinateShift]
   exact RingHom.congr_fun he f
@@ -94,7 +92,7 @@ lemma affineGraphHyperplaneSlice_top {K : Type*} [CommRing K] [Nontrivial K] {n 
 
 /-- A nonzero restriction of the top form prevents degree loss at every
 parallel affine level. -/
-theorem affineGraphHyperplaneSlice_degree {K : Type*} [Field K] {n : ℕ}
+theorem affineGraphHyperplaneSlice_degree {K : Type*} [CommRing K] [Nontrivial K] {n : ℕ}
     (a : Fin n → K) (c : K) (f : MvPolynomial (Option (Fin n)) K)
     (htop : graphHyperplaneRestriction a (homogeneousComponent f.totalDegree f) ≠ 0) :
     (affineGraphHyperplaneSlice a c f).totalDegree = f.totalDegree := by

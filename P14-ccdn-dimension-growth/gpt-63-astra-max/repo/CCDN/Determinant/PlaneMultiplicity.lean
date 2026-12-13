@@ -5,7 +5,13 @@ Authors: Jason Davies
 -/
 module
 
-public import CCDN.Determinant.SingularPlaneChart
+public import Mathlib.Algebra.Field.ZMod
+public import Mathlib.LinearAlgebra.Projectivization.Basic
+public import CCDN.Determinant.Minors
+public import CCDN.Algebra.OriginShift
+public import CCDN.Determinant.LocalDeterminant
+public import Mathlib.RingTheory.MvPolynomial.Ideal
+public import CCDN.ForMathlib.MvPolynomial
 
 /-! Positive singular multiplicity is derived from a nonzero equation
 vanishing at the origin; it is bounded by the equation's total degree. -/
@@ -26,22 +32,18 @@ theorem exists_origin_multiplicity {K σ : Type*} [Field K]
     push Not at h
     apply hf
     rw [← sum_homogeneousComponent f]
-    simp only [h, Finset.sum_const_zero]
+    simp_all
   let μ := Nat.find hex
   have hμ : homogeneousComponent μ f ≠ 0 := Nat.find_spec hex
   have hpow : f ∈ idealOfVars σ K ^ μ := by
     rw [mem_pow_idealOfVars_iff']
     intro e he
-    have hzero : homogeneousComponent e.degree f = 0 :=
-      not_not.mp (Nat.find_min hex he)
-    have hc := congrArg (fun u : MvPolynomial σ K => u.coeff e) hzero
+    have hc := congrArg (fun u : MvPolynomial σ K => u.coeff e) (not_not.mp (Nat.find_min hex he))
     simpa [coeff_homogeneousComponent] using hc
   have hpos : 0 < μ := by
     by_contra h
-    have he : μ = 0 := by omega
-    have hconst : f.coeff 0 = 0 := by simpa only [eval_zero, constantCoeff_eq] using hz
-    apply hμ
-    rw [he, homogeneousComponent_zero, hconst, map_zero]
+    have hconst : f.coeff 0 = 0 := by simpa [constantCoeff_eq] using hz
+    simp_all
   have hdeg : μ ≤ f.totalDegree := by
     by_contra h
     exact hμ (homogeneousComponent_eq_zero μ f (by omega))
@@ -84,18 +86,11 @@ theorem exists_hypersurface_reduction_multiplicity {p : ℕ} [Fact p.Prime] {σ 
   have hz : eval (0 : σ → ZMod p) (map φ (originShift a f)) = 0 := by
     rw [hshift, eval_zero_originShift, eval_map]
     exact ha
-  have he : map φ (originShift a f) =
-      eval₂Hom (C.comp φ) (fun j => X j + C (φ (a j))) f := by
-    rw [hshift]
-    exact eval₂Hom_map_hom φ _ C f
-  have hdeg : (map φ (originShift a f)).totalDegree ≤ f.totalDegree := by
-    rw [he]
-    apply linear_eval₂_totalDegree_le
-    intro j
-    exact (totalDegree_add _ _).trans
-      (max_le (le_of_eq (totalDegree_X _)) (by rw [totalDegree_C]; omega))
   obtain ⟨μ, hpos, hμdeg, hpow, hμ⟩ := exists_origin_multiplicity _ hn hz
-  exact ⟨μ, hpos, hμdeg.trans hdeg, hpow, hμ⟩
+  refine ⟨μ, hpos, hμdeg.trans ((totalDegree_map_le φ _).trans ?_), hpow, hμ⟩
+  apply linear_eval₂_totalDegree_le (RingHom.id ℤ) _ _ f
+  intro j
+  exact (totalDegree_add _ _).trans (by rw [totalDegree_C, totalDegree_X]; decide)
 
 end
 end CCDN

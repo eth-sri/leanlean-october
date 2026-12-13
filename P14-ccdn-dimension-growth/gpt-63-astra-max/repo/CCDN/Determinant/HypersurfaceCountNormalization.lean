@@ -25,7 +25,6 @@ theorem hypersurface_count_root_bound (m : ℕ) (hm : 0 < m)
     obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hm)
     simp only [Nat.succ_sub_one, pow_succ]
     have hpow := pow_le_pow_left₀ hP (show P ≤ P + H by linarith) n
-    have h := mul_le_mul_of_nonneg_right hpow (add_nonneg hP hH)
     nlinarith
   calc
     _ ≤ ((P + H) ^ m) ^ (1 / (m : ℝ)) :=
@@ -51,10 +50,7 @@ theorem local_exponent_separated_lower_bound_of_root_bound (m s e : ℕ) (hm : 0
   have hscale : (0 : ℝ) ≤ (m : ℝ) / (m + 1) * (s : ℝ) ^ (1 + 1 / (m : ℝ)) := by positivity
   have h := mul_le_mul_of_nonneg_right hcoef hscale
   have he := local_exponent_separated_lower_bound m s e hm hμ hcutoff
-  have heq (a : ℝ) : a * ((m : ℝ) / (m + 1) * (s : ℝ) ^ (1 + 1 / (m : ℝ))) =
-      a * m / (m + 1) * (s : ℝ) ^ (1 + 1 / (m : ℝ)) := by ring
-  simp only [heq] at h
-  linarith
+  grind
 
 /-- The global single-prime determinant bound in denominator form, assuming
 the displayed bound for the total residue multiplicity. -/
@@ -77,10 +73,9 @@ theorem projective_hypersurface_minorGcd_of_count_bound {n s N p d M : ℕ}
       projective_hypersurface_reduction_minorGcd hs f hf hf0 F hF z hprim hz
     have hroot := hypersurface_count_root_bound (n + 1) (by omega)
       (Nat.cast_nonneg p) hH (Nat.cast_nonneg (projectiveHypersurfaceTotalMultiplicity f hf hf0))
-      (by simpa only [Nat.add_sub_cancel] using hcount)
+      (by assumption)
     refine ⟨e, ?_, hd⟩
-    simpa only [Nat.cast_add, Nat.cast_one, show (n : ℝ) + 1 + 1 = n + 2 by ring] using
-      local_exponent_separated_lower_bound_of_root_bound (n + 1) s e (by omega) hpos hroot hcut
+    exact_mod_cast local_exponent_separated_lower_bound_of_root_bound (n + 1) s e (by omega) hpos hroot hcut
   · have hs0 : s = 0 := by omega
     refine ⟨0, ?_, by simp⟩
     simp only [hs0, Nat.cast_zero,

@@ -44,10 +44,7 @@ lemma standardExponentVectors_nonempty {K σ : Type*} [Field K] [Fintype σ]
     exact hI (Ideal.eq_top_of_isUnit_mem I hmem isUnit_one)
   obtain ⟨a, ha⟩ := support_nonempty.mpr hr0
   refine ⟨Finsupp.equivFunOnFinite a, ?_⟩
-  change Finsupp.equivFunOnFinite.symm (Finsupp.equivFunOnFinite a) ∈
-    Ideal.standardExponents I MonomialOrder.degLex
-  rw [Equiv.symm_apply_apply]
-  exact hr ha
+  aesop
 
 /-- The affine Hilbert function of `I` at `N` equals the number of standard exponent vectors of `I`,
 for the degree-lexicographic order, of total degree at most `N`. -/
@@ -79,8 +76,7 @@ lemma polynomial_eq_of_eventual_nat_eval_eq (P Q : Polynomial ℚ)
   obtain ⟨N, hN⟩ := h
   apply Polynomial.eq_of_infinite_eval_eq
   apply ((Set.Ici_infinite N).image (Nat.cast_injective (R := ℚ)).injOn).mono
-  rintro x ⟨n, hn, rfl⟩
-  exact hN n hn
+  grind
 
 /-- The uniquely determined filtered Hilbert polynomial. -/
 def filteredHilbertPolynomial {K σ : Type*} [Field K] [Fintype σ] [LinearOrder σ]
@@ -122,7 +118,7 @@ theorem filteredHilbertPolynomial_eq_of_eventual {K σ : Type*} [Field K]
   obtain ⟨M, hM⟩ := hP
   apply polynomial_eq_of_eventual_nat_eval_eq
   refine ⟨max N M, fun n hn => ?_⟩
-  rw [hN n ((le_max_left _ _).trans hn), hM n ((le_max_right _ _).trans hn)]
+  simp_all
 
 /-- Proper polynomial quotients have a positive integer factorial-normalized
 leading coefficient. -/
@@ -141,7 +137,7 @@ theorem filteredHilbertPolynomial_positive_multiplicity {K σ : Type*} [Field K]
     refine ⟨N, fun n hn => ?_⟩
     rw [filteredCoordinateSpace_finrank_eq_vector_card]
     exact hN n hn
-  exact ⟨d, hd, he.symm ▸ hdeg, he.symm ▸ hlc⟩
+  grind
 
 end
 end CCDN

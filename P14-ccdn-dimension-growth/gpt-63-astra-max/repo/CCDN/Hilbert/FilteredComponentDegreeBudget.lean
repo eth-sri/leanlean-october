@@ -6,86 +6,61 @@ Authors: Jason Davies
 module
 
 public import CCDN.Hilbert.FilteredPrimeDecomposition
+public import CCDN.Surface.CurveComponents
 import CCDN.Algebra.BinomialSectionBound
 import CCDN.Hilbert.FilteredComponentRank
 
 /-! Additivity of the leading filtered dimension bounds the total degree of
-the minimal-prime components of a two-equation section. -/
+the curve components of a two-equation section. -/
 
 @[expose] public section
 namespace CCDN
 noncomputable section
 open MvPolynomial
 
-/-- A common linear upper bound bounds the sum of the eventual linear
-slopes of the minimal-prime components. -/
-private theorem minimalPrimeComponents_slope_sum_le {K σ : Type*} [Field K] [Finite σ]
-    (I : Ideal (MvPolynomial σ K)) (C N₀ : ℕ)
-    (hupper : ∀ N ≥ N₀, Module.finrank K (filteredCoordinateSpace I N) ≤ C * (N + 1))
-    (d : minimalPrimeComponents I → ℕ)
-    (hdegree : ∀ P, HasFilteredCurveDegree P.val (d P)) :
-    ∑ P, d P ≤ C := by
-  classical
-  obtain ⟨D, hD⟩ := minimalPrimeComponents_filtered_rank_lower I
-  choose Nᵢ cᵢ hNᵢ using hdegree
-  let Nmax := Finset.univ.sup Nᵢ
-  let c := ∑ P, cᵢ P
-  let E := ∑ P, d P
-  have hsum (N : ℕ) (hN : Nmax ≤ N) :
-      ((∑ P : minimalPrimeComponents I,
-          Module.finrank K (filteredCoordinateSpace P.val N) : ℕ) : ℤ) =
-        (E : ℤ) * N + c := by
-    push_cast
-    calc
-      _ = ∑ P, ((d P : ℤ) * N + cᵢ P) := by
-        apply Finset.sum_congr rfl
-        intro P _
-        exact hNᵢ P N ((Finset.le_sup (Finset.mem_univ P)).trans hN)
-      _ = _ := by
-        simp only [Finset.sum_add_distrib, ← Finset.sum_mul, E, c, Nat.cast_sum]
-  by_contra h
-  have hbig : C + 1 ≤ E := by dsimp only [E]; omega
-  let N := C * (D + 1) + c.natAbs + Nmax + N₀ + 1
-  have hNmax : Nmax ≤ N := by dsimp only [N]; omega
-  have hNN₀ : N₀ ≤ D + N := by dsimp only [N]; omega
-  have hbound := (hD N).trans (hupper (D + N) hNN₀)
-  have hboundZ : (E : ℤ) * N + c ≤ (C : ℤ) * (D + N + 1) := by
-    rw [← hsum N hNmax]
-    exact_mod_cast hbound
-  have hmul : ((C : ℤ) + 1) * N ≤ (E : ℤ) * N := by
-    exact_mod_cast Nat.mul_le_mul_right N hbig
-  have hc : -(c.natAbs : ℤ) ≤ c := by
-    have hh : -c ≤ ((-c).natAbs : ℤ) := Int.le_natAbs
-    rw [Int.natAbs_neg] at hh
-    omega
-  have hNeq : (N : ℤ) = C * (D + 1) + c.natAbs + Nmax + N₀ + 1 := by
-    dsimp only [N]
-    push_cast
-    rfl
-  nlinarith
-
-/-- The product-of-degrees budget holds for the prime components.
-Only their eventual Hilbert formulas are inputs to this intermediate lemma. -/
-private theorem polynomialSection_minimalPrime_slope_sum_le {K : Type*} [Field K]
-    (f g : MvPolynomial (Fin 3) K) (hf : Prime f) (hfg : ¬ f ∣ g)
-    (d : minimalPrimeComponents (polynomialSectionIdeal f g) → ℕ)
-    (hdegree : ∀ P, HasFilteredCurveDegree P.val (d P)) :
-    ∑ P, d P ≤ f.totalDegree * g.totalDegree := by
-  apply minimalPrimeComponents_slope_sum_le (polynomialSectionIdeal f g)
-    (f.totalDegree * g.totalDegree) (f.totalDegree + g.totalDegree) _ d hdegree
-  intro N hN
-  have hh := filteredCoordinateSpace_codim_two_bound (n := 1) hf hfg
-    (polynomialSectionIdeal f g) (polynomialSectionIdeal_first_mem f g)
-    (polynomialSectionIdeal_second_mem f g) hN
-  simpa only [Nat.choose_one_right, Nat.add_comm 1] using hh
-
-/-- The additive degree inequality in the rational curve-degree interface. -/
-theorem polynomialSection_minimalPrime_curveDegree_sum_le
+/-- Distinct prime curves of height two contained in a proper surface
+section have total degree at most the product of the equation degrees. -/
+theorem surface_prime_curve_degree_sum_le
     (f g : CoordinatePolynomial 3) (hf : Irreducible f) (hfg : ¬ f ∣ g)
-    (d : minimalPrimeComponents (polynomialSectionIdeal f g) → ℕ)
-    (hdegree : ∀ P, HasAffineCurveDegree P.val (d P)) :
-    ∑ P, d P ≤ f.totalDegree * g.totalDegree :=
-  polynomialSection_minimalPrime_slope_sum_le f g hf.prime hfg d hdegree
+    (S : Finset (Ideal (CoordinatePolynomial 3)))
+    (δ : Ideal (CoordinatePolynomial 3) → ℕ)
+    (hS : ∀ P ∈ S, IsSurfaceCurve f P (δ P) ∧ g ∈ P) :
+    ∑ P ∈ S, δ P ≤ f.totalDegree * g.totalDegree := by
+  let I := polynomialSectionIdeal f g
+  have hp (i : S) := (hS i i.property).1.isPrime
+  have hle (i : S) : I ≤ i.val := by
+    apply Ideal.span_le.mpr
+    simp [Set.insert_subset_iff, Set.singleton_subset_iff]
+    exact ⟨(hS i i.property).1.mem, (hS i i.property).2⟩
+  have ha (i j : S) (h : i.val ≤ j.val) : i = j := by
+    have := hp i
+    have := hp j
+    rcases h.eq_or_lt with e | e
+    · exact Subtype.ext e
+    have hh := Ideal.height_add_one_le_of_lt_of_isPrime e
+    rw [(hS i i.property).1.height_eq, (hS j j.property).1.height_eq] at hh
+    norm_num at hh
+  obtain ⟨D, hD⟩ := prime_components_filtered_rank_lower I Subtype.val hp hle ha
+  choose M c hc using fun i : S => (hS i i.property).1.degree
+  rw [← Finset.sum_coe_sort]
+  by_contra! h
+  let b := f.totalDegree * g.totalDegree
+  let N := b * (1 + D) + (∑ i, c i).natAbs + Finset.univ.sup M + f.totalDegree + g.totalDegree + 1
+  have hb := (hD N).trans (filteredCoordinateSpace_codim_two_bound (n := 1) hf.prime hfg I
+    (polynomialSectionIdeal_first_mem f g) (polynomialSectionIdeal_second_mem f g) (by omega))
+  rw [Nat.choose_one_right] at hb
+  have hl := Int.ofNat_le.mpr hb
+  change ((∑ i : S, affineHilbertFunction i.val N : ℕ) : ℤ) ≤ ((b * (1 + (D + N)) : ℕ) : ℤ) at hl
+  have hn (i : S) : M i ≤ N := by
+    have : M i ≤ Finset.univ.sup M := Finset.le_sup (Finset.mem_univ i)
+    omega
+  rw [Nat.cast_sum] at hl
+  simp_rw [fun i => hc i N (hn i)] at hl
+  rw [Finset.sum_add_distrib, ← Finset.sum_mul, ← Nat.cast_sum,
+    ← Nat.add_assoc, Nat.mul_add] at hl
+  have hm := Nat.mul_le_mul_right N (show b + 1 ≤ ∑ i : S, δ i from h)
+  rw [Nat.add_mul, Nat.one_mul] at hm
+  omega
 
 end
 end CCDN

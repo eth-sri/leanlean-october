@@ -53,11 +53,8 @@ noncomputable def equivNatSumLeOfFintype : Sym (Option α) n ≃ {P : α → ℕ
     { toFun q := ⟨fun i ↦ q.val (some i), by
         have h := q.property
         rw [Fintype.sum_option] at h
-        change ∑ i, q.val (some i) ≤ n
-        omega⟩
-      invFun p := ⟨fun j ↦ j.elim (n - ∑ i, p.val i) p.val, by
-        simp only [Fintype.sum_option, Option.elim_none, Option.elim_some]
-        exact Nat.sub_add_cancel p.property⟩
+        linarith⟩
+      invFun p := ⟨fun j ↦ j.elim (n - ∑ i, p.val i) p.val, by simpa using Nat.sub_add_cancel p.property⟩
       left_inv q := by
         apply Subtype.ext
         funext j
@@ -106,7 +103,7 @@ theorem totalDegree_pos_of_ne_zero_of_not_isUnit [Field K] {f : MvPolynomial σ 
     (hu : ¬IsUnit f) : 0 < f.totalDegree := by
   refine Nat.pos_of_ne_zero fun hd ↦ hu ?_
   rw [totalDegree_eq_zero_iff_eq_C.mp hd] at hf ⊢
-  exact (isUnit_iff_ne_zero.mpr fun h ↦ hf (by rw [h, map_zero])).map C
+  exact (isUnit_iff_ne_zero.mpr fun h ↦ hf (by simp_all)).map C
 
 /-- Over a field, an irreducible polynomial has positive total degree. -/
 theorem totalDegree_pos_of_irreducible [Field K] {f : MvPolynomial σ K} (hf : Irreducible f) :
@@ -145,7 +142,7 @@ theorem finrank_homogeneousSubmodule [Field K] [Fintype σ] (n : ℕ) :
   classical
   let e : {p : σ →₀ ℕ // p.degree = n} ≃ Sym σ n :=
     ((Sym.equivNatSum σ n).trans
-      (Equiv.subtypeEquivRight fun p => by simp [Finsupp.degree_apply, Finsupp.sum])).symm
+      (Equiv.subtypeEquivRight fun p => by rfl)).symm
   have he : homogeneousSubmodule σ K n = restrictSupport K {p | p.degree = n} := by
     rw [homogeneousSubmodule_eq_finsupp_supported]
     rfl

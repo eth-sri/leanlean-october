@@ -36,13 +36,11 @@ theorem formal_plane_multiplicity_bound {K ι : Type*} [Field K]
     (g : MvPolynomial (Fin 2) K) (hnd : ¬ f ∣ g) (N : ℕ)
     (hvan : ∀ i, PowerSeries.X ^ N ∣ ψ i g) :
     Fintype.card ι * N ≤ f.totalDegree * g.totalDegree := by
-  classical
   by_cases hN : N = 0
   · simp [hN]
-  let J : Ideal (PowerSeries K) := Ideal.span {(PowerSeries.X : PowerSeries K) ^ N}
-  let Q := PowerSeries K ⧸ J
-  let π : PowerSeries K →ₐ[K] Q := Ideal.Quotient.mkₐ K J
-  let q : MvPolynomial (Fin 2) K →ₐ[K] (ι → Q) :=
+  let J := Ideal.span {(PowerSeries.X : PowerSeries K) ^ N}
+  let π := Ideal.Quotient.mkₐ K J
+  let q :=
     AlgHom.pi (fun i => π.comp (ψ i))
   obtain ⟨s, hs⟩ := exists_point_separators z hz
   let h : ι × Fin N → MvPolynomial (Fin 2) K :=
@@ -52,14 +50,14 @@ theorem formal_plane_multiplicity_bound {K ι : Type*} [Field K]
     apply Ideal.mem_span_singleton.mpr
     apply pow_dvd_pow_of_dvd
     rw [PowerSeries.X_dvd_iff]
-    rw [hconst, hs, ite_eq_right hik]
+    simp_all
   have himage (i k : ι) (b : Fin N) :
       q (h (k, b)) i = if i = k then π (ψ i (s i) ^ N) * π (PowerSeries.X ^ b.val) else 0 := by
     change π (ψ i (s k ^ N * (X (j k) - C (z k (j k))) ^ b.val)) = _
     rw [map_mul, map_pow, map_pow, map_mul]
     by_cases hik : i = k
     · subst k
-      simp only [ite_true, hparam]
+      simp [hparam]
     · rw [hoff i k hik, zero_mul, ite_eq_right hik]
   have hi : LinearIndependent K (fun t => q (h t)) := by
     rw [Fintype.linearIndependent_iff]
@@ -73,27 +71,27 @@ theorem formal_plane_multiplicity_bound {K ι : Type*} [Field K]
       have he'' : (∑ b : Fin N, a (t.1, b) •
           (π (ψ t.1 (s t.1) ^ N) * π (PowerSeries.X ^ b.val))) = 0 := by
         simpa using he
-      simpa only [mul_smul_comm] using he''
+      simpa [mul_smul_comm] using he''
     have hu : IsUnit (π (ψ t.1 (s t.1) ^ N)) := by
       apply IsUnit.map π
       apply IsUnit.pow
       rw [PowerSeries.isUnit_iff_constantCoeff, hconst, hs]
-      simp only [ite_true, isUnit_one, eq_self]
+      simp
     have hezero : (∑ b : Fin N, a (t.1, b) • π (PowerSeries.X ^ b.val)) = 0 := by
       apply hu.mul_left_cancel
-      simpa only [mul_zero] using he'
+      simpa [mul_zero] using he'
     have hli : LinearIndependent K (fun b : Fin N => π (PowerSeries.X ^ b.val)) :=
       powerSeries_quotient_powers_independent (PowerSeries.X ^ N) N dvd_rfl
     exact Fintype.linearIndependent_iff.mp hli (fun b => a (t.1, b)) hezero t.2
-  let p : Ideal (MvPolynomial (Fin 2) K) := Ideal.span {f}
-  have : p.IsPrime := Ideal.isPrime_span_singleton_of_prime hf.prime
-  let φ : (MvPolynomial (Fin 2) K ⧸ p) →ₐ[K] (ι → Q) :=
+  let p := Ideal.span {f}
+  have  := Ideal.isPrime_span_singleton_of_prime hf.prime
+  let φ :=
     Ideal.Quotient.liftₐ p q (by
       intro l hl
       obtain ⟨u, rfl⟩ := Ideal.mem_span_singleton.mp hl
       ext i
       change π (ψ i (f * u)) = 0
-      simp only [map_mul, hψ, zero_mul, map_zero])
+      simp [hψ])
   have hφ (l : MvPolynomial (Fin 2) K) : φ ((Ideal.Quotient.mk p) l) = q l := rfl
   have hz' : φ ((Ideal.Quotient.mk p) g) = 0 := by
     rw [hφ]
@@ -102,9 +100,9 @@ theorem formal_plane_multiplicity_bound {K ι : Type*} [Field K]
   have hb := section_image_rank_le p f.totalDegree
     ⟨f.totalDegree, (f.totalDegree : ℤ) - f.totalDegree.choose 2,
       fun M hM => principal_plane_hilbert_function f hf.ne_zero hM⟩
-    φ h (by simpa only [hφ] using hi) g
-    (by simpa only [p, Ideal.mem_span_singleton] using hnd) g.totalDegree le_rfl hz'
-  simpa only [Fintype.card_prod, Fintype.card_fin] using hb
+    φ h (by assumption) g
+    (by simpa [p, Ideal.mem_span_singleton] using hnd) g.totalDegree le_rfl hz'
+  simpa [Fintype.card_prod, Fintype.card_fin] using hb
 
 end
 end CCDN

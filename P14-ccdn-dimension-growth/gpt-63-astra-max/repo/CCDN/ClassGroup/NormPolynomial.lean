@@ -65,9 +65,7 @@ lemma square_norm_yields_signedNormCurve_point
     (h : (Algebra.norm ℤ (algebraMap ℤ (𝓞 K) x - β)).natAbs = m ^ 2) :
     MvPolynomial.eval ![(m : ℤ), x] (signedNormCurvePolynomial K β 1) = 0 ∨
       MvPolynomial.eval ![(m : ℤ), x] (signedNormCurvePolynomial K β (-1)) = 0 := by
-  have ha : |Algebra.norm ℤ (algebraMap ℤ (𝓞 K) x - β)| = (m : ℤ) ^ 2 := by
-    simpa only [Int.natCast_natAbs, Nat.cast_pow]
-      using congrArg (Nat.cast : ℕ → ℤ) h
+  have ha : |Algebra.norm ℤ (algebraMap ℤ (𝓞 K) x - β)| = (m : ℤ) ^ 2 := by linarith
   rcases (abs_eq (by positivity)).mp ha with hp | hn
   · left
     rw [signedNormCurvePolynomial_eval, hp]

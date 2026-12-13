@@ -19,7 +19,7 @@ This module imports only the foundation directories (the counting functions of `
 zero loci and degree predicates of `Algebra/`, and the Hilbert-function degrees of `Hilbert/`),
 so each statement can be read without the proof infrastructure.
 
-* `PlaneCurveBound`: Theorem 3 for plane curves, proved in `CCDN.Plane.CurveCount`;
+* `PlaneCurveBound`: Theorem 3 for plane curves, proved in `CCDN.Plane.Counts`;
 * `AffineCurveBound`: Theorem 3, proved in `CCDN.AffineCurveBound`;
 * `ProjectiveCurveBound`: Theorem 2, proved in `CCDN.ProjectiveCurveBound`;
 * `AffineHypersurfaceGrowth` and `RationalAffineHypersurfaceGrowth`: Theorem 4 with a given
@@ -47,7 +47,7 @@ noncomputable def curveBound (d : ℕ) (B : ℝ) : ℝ :=
 
 /-- The `n = 2` case of CCDN (2020), Theorem 3, expressed using rational defining
 polynomials. The proof (`planeCurveBound`, in
-`CCDN.Plane.CurveCount`) includes denominator clearing and content removal.
+`CCDN.Plane.Counts`) includes denominator clearing and content removal.
 Irreducibility is over `ℚ`, not absolute irreducibility. The one constant is uniform in the
 polynomial, its degree, its coefficients, and the real radius. -/
 def PlaneCurveBound : Prop :=
@@ -98,16 +98,6 @@ def RationalAffineHypersurfaceGrowth (n e : ℕ) : Prop :=
         (count (zeroLocus f) B : ℝ) ≤ C * (f.totalDegree : ℝ) ^ e * B ^ (n + 1)
 
 /-! ### Theorem 1: projective varieties -/
-
-/-- Dimension growth with degree exponent `e` for rationally irreducible projective
-hypersurfaces of degree at least five in `ℙ^(n+2)`. The height exponent is the
-hypersurface dimension `n + 1`. -/
-def ProjectiveHypersurfaceGrowth (n e : ℕ) : Prop :=
-  ∃ C : ℝ, 0 < C ∧
-    ∀ f : MvPolynomial (Fin (n + 3)) ℚ, f.IsHomogeneous f.totalDegree → Irreducible f →
-      5 ≤ f.totalDegree → ∀ B : ℝ, 1 ≤ B →
-        (projectiveCount (projectiveZeroLocus f) B : ℝ) ≤
-          C * (f.totalDegree : ℝ) ^ e * B ^ (n + 1)
 
 /-- CCDN Theorem 1 in `ℙⁿ` with degree exponent `E`. A homogeneous prime ideal whose
 Hilbert polynomial has degree `r` and leading coefficient `d / r!`, with `d ≥ 5`, has at

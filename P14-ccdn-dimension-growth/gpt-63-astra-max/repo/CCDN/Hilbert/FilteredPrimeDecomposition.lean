@@ -32,23 +32,6 @@ lemma mem_minimalPrimeComponents {R : Type*} [CommRing R] [IsNoetherianRing R]
     {I P : Ideal R} : P ∈ minimalPrimeComponents I ↔ I.IsMinimalPrime P :=
   Set.Finite.mem_toFinset _
 
-/-- Every member of `minimalPrimeComponents I` is a prime ideal. -/
-lemma minimalPrimeComponents_isPrime {R : Type*} [CommRing R] [IsNoetherianRing R]
-    {I P : Ideal R} (hP : P ∈ minimalPrimeComponents I) : P.IsPrime :=
-  (mem_minimalPrimeComponents.mp hP).isPrime
-
-/-- Every member of `minimalPrimeComponents I` contains `I`. -/
-lemma le_minimalPrimeComponents {R : Type*} [CommRing R] [IsNoetherianRing R]
-    {I P : Ideal R} (hP : P ∈ minimalPrimeComponents I) : I ≤ P :=
-  (mem_minimalPrimeComponents.mp hP).le
-
-/-- Two members of `minimalPrimeComponents I` that are comparable are equal. -/
-lemma minimalPrimeComponents_eq_of_le {R : Type*} [CommRing R] [IsNoetherianRing R]
-    {I P Q : Ideal R} (hP : P ∈ minimalPrimeComponents I)
-    (hQ : Q ∈ minimalPrimeComponents I) (hPQ : P ≤ Q) : P = Q :=
-  (mem_minimalPrimeComponents.mp hQ).eq_of_le
-    (mem_minimalPrimeComponents.mp hP).prop hPQ
-
 /-- The finite family is the minimal-prime decomposition, and its
 rational zero sets cover exactly the original zero set. -/
 theorem idealZeroLocus_eq_union_minimalPrimeComponents {n : ℕ}
@@ -57,21 +40,17 @@ theorem idealZeroLocus_eq_union_minimalPrimeComponents {n : ℕ}
   ext x
   constructor
   · intro hx
-    let J := RingHom.ker (eval x)
-    have : J.IsPrime := RingHom.ker_isPrime (eval x)
-    have hIJ : I ≤ J := by
+    have  := RingHom.ker_isPrime (eval x)
+    have hIJ : I ≤ (RingHom.ker (eval x)) := by
       intro f hf
       exact hx f hf
     obtain ⟨P, hP, hPJ⟩ := Ideal.exists_minimalPrimes_le hIJ
-    apply Set.mem_iUnion.mpr
-    refine ⟨P, Set.mem_iUnion.mpr ⟨mem_minimalPrimeComponents.mpr hP, ?_⟩⟩
-    intro f hf
-    exact hPJ hf
+    aesop
   · intro hx
     obtain ⟨P, hxP⟩ := Set.mem_iUnion.mp hx
     obtain ⟨hP, hxP⟩ := Set.mem_iUnion.mp hxP
     intro f hf
-    exact hxP f (le_minimalPrimeComponents hP hf)
+    exact hxP f ((mem_minimalPrimeComponents.mp hP).le hf)
 
 /-- Separators for any finite family of incomparable prime ideals. -/
 theorem exists_prime_component_separators {R ι : Type*} [CommRing R]
@@ -80,17 +59,15 @@ theorem exists_prime_component_separators {R ι : Type*} [CommRing R]
     (hanti : ∀ i j, P i ≤ P j → i = j) :
     ∃ a : ι → R, (∀ i, a i ∉ P i) ∧
       ∀ i j, i ≠ j → a i ∈ P j := by
-  classical
   have hex (i : ι) : ∃ a : R, a ∉ P i ∧ ∀ j, i ≠ j → a ∈ P j := by
     have hw (j : {j : ι // j ≠ i}) : ∃ x : R, x ∈ P j.val ∧ x ∉ P i := by
       by_contra! h
       exact j.property (hanti j.val i h)
     choose w hwmem hwnot using hw
-    have : (P i).IsPrime := hprime i
+    have  := hprime i
     refine ⟨∏ j, w j, ?_, ?_⟩
     · rw [Ideal.IsPrime.prod_mem_iff]
-      rintro ⟨j, _, hj⟩
-      exact hwnot j hj
+      simp_all
     · intro j hij
       exact (P j).prod_mem (Finset.mem_univ (⟨j, Ne.symm hij⟩ : {j : ι // j ≠ i}))
         (hwmem ⟨j, Ne.symm hij⟩)
@@ -123,11 +100,8 @@ lemma idealZeroLocus_polynomialSectionIdeal {n : ℕ} (f g : CoordinatePolynomia
     have hI : polynomialSectionIdeal f g ≤ RingHom.ker (eval x) := by
       apply Ideal.span_le.mpr
       intro p hp
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hp
-      rcases hp with rfl | rfl
-      · exact hxf
-      · exact hxg
-    exact fun p hp => hI hp
+      aesop
+    assumption
 
 end
 end CCDN

@@ -30,14 +30,13 @@ theorem exists_field_basis_of_euclidean_lattice_basis
     ∃ (v : ι → 𝓞 K) (q : Basis ι ℚ K),
       (∀ i, q i = (v i : K)) ∧
       ∀ i, euclideanNumberFieldEmbedding K (q i) = b i := by
-  classical
   have hv (i) := (mem_euclidean_integerLattice_iff K (b i)).mp (hb i)
   choose v hv using hv
   have hi : LinearIndependent ℚ (fun i => (v i : K)) := by
     apply LinearIndependent.of_comp (euclideanNumberFieldLinearMap K)
-    simpa only [Function.comp_def, euclideanNumberFieldLinearMap_apply, hv] using
+    simpa [Function.comp_def, euclideanNumberFieldLinearMap_apply, hv] using
       b.linearIndependent.restrict_scalars' ℚ
-  have hcard : Fintype.card ι = Module.finrank ℚ K :=
+  have hcard :=
     (Module.finrank_eq_card_basis b).symm.trans (mixedEmbedding.euclidean.finrank K)
   let q := basisOfLinearIndependentOfCardEqFinrank' (fun i => (v i : K)) hi hcard
   have hq (i) : q i = (v i : K) :=
@@ -55,9 +54,9 @@ private theorem euclidean_field_basis_repr
         (Algebra.linearMap ℚ ℝ).comp (q.coord i) := by
     apply q.ext
     intro j
-    simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+    simp [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
       euclideanNumberFieldLinearMap_apply, hmap, Basis.coord_apply, Basis.repr_self]
-    simp only [Finsupp.single_apply]
+    simp [Finsupp.single_apply]
     split_ifs <;> norm_num
   exact congrArg (fun f => f x) hmaps
 
@@ -72,9 +71,8 @@ theorem euclidean_notMem_basis_span_of_coordinate_ne_zero
     {S : Set ι} (hiS : i ∉ S) :
     euclideanNumberFieldEmbedding K x ∉ Submodule.span ℝ (b '' S) := by
   intro h
-  have hs := b.repr_support_subset_of_mem_span S h
   apply hiS
-  apply hs
+  apply b.repr_support_subset_of_mem_span S h
   apply Finsupp.mem_support_iff.mpr
   rw [euclidean_field_basis_repr K b q hmap]
   exact_mod_cast hi

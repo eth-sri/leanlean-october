@@ -37,30 +37,10 @@ theorem primitive_parameter_tuple_adjoin_top
     refine ⟨?_, ?_⟩
     · rintro _ ⟨r, rfl⟩
       exact hRL r.property
-    · intro x hx
-      obtain rfl := Set.mem_singleton_iff.mp hx
-      exact hv
+    · simpa using hv
   apply top_unique
   intro x _
   exact hsub (by rw [hprim]; trivial)
-
-/-- An injective algebra map into a field realizes that field as the fraction
-field whenever a tuple of source elements generates it as a field. -/
-theorem isFractionRing_of_generating_tuple
-    {K A F σ : Type*} [Field K] [CommRing A] [Field F]
-    [Algebra K A] [Algebra K F]
-    (φ : A →ₐ[K] F) (hφ : Function.Injective φ) (a : σ → A)
-    (ha : IntermediateField.adjoin K (Set.range (fun i => φ (a i))) = ⊤) :
-    let : Algebra A F := φ.toRingHom.toAlgebra
-    IsFractionRing A F := by
-  let : Algebra A F := φ.toRingHom.toAlgebra
-  let : FaithfulSMul A F := (faithfulSMul_iff_algebraMap_injective A F).mpr hφ
-  apply IsFractionRing.of_field
-  intro x
-  obtain ⟨p, q, _, he⟩ := adjoin_top_polynomial_fraction (fun i => φ (a i)) ha x
-  refine ⟨aeval a p, aeval a q, ?_⟩
-  change x = φ (aeval a p) / φ (aeval a q)
-  simpa only [comp_aeval_apply] using he
 
 end
 end CCDN

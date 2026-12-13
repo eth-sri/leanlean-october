@@ -8,7 +8,6 @@ module
 public import CCDN.Algebra.AffineTranslation
 public import CCDN.Algebra.HomogeneousSlice
 import CCDN.AuxiliaryPolynomial.AffineTranslationCount
-import CCDN.Height.MultivariateGridHeight
 
 /-! Translation preserves the leading homogeneous equation exactly. Bounded
 integer translations make the constant coefficient nonzero in every dimension. -/
@@ -46,18 +45,16 @@ private lemma homogeneousSlice_zero_translation {R : Type*} [CommRing R] {n : �
 private lemma homogeneousSlice_zero_scaledHomogenize_one {R : Type*} [CommRing R]
     {n d : ℕ} (f : MvPolynomial (Fin n) R) (hd : f.totalDegree ≤ d) :
     homogeneousSlice n 0 (scaledHomogenize d 1 f) = homogeneousComponent d f := by
-  classical
   rw [scaledHomogenize, map_sum]
   conv_rhs => rw [f.as_sum, map_sum]
   apply Finset.sum_congr rfl
   intro m hm
   rw [homogeneousSlice_monomial, chartExponent_homogenizedExponent]
-  have hmd : m.sum (fun _ e => e) ≤ d := (le_totalDegree hm).trans hd
   by_cases he : m.sum (fun _ e => e) = d
   · have hhom := isHomogeneous_monomial (f.coeff m) he
     rw [homogeneousComponent_eq_self hhom]
     simp [homogenizedExponent, he]
-  · have hlt : m.sum (fun _ e => e) < d := lt_of_le_of_ne hmd he
+  · have hlt := lt_of_le_of_ne ((le_totalDegree hm).trans hd) he
     rw [homogeneousComponent_eq_zero d _ ((totalDegree_monomial_le m (f.coeff m)).trans_lt hlt)]
     simp [homogenizedExponent, Nat.sub_ne_zero_of_lt hlt]
 
@@ -72,15 +69,5 @@ theorem affineTranslation_leading_homogeneousComponent {R : Type*}
   rw [← homogeneousSlice_zero_scaledHomogenize_one _ (affineTranslation_totalDegree_le a f),
     scaledHomogenize_one_affineTranslation a f le_rfl, homogeneousSlice_zero_translation,
     homogeneousSlice_zero_scaledHomogenize_one f le_rfl]
-
-/-- A nonzero integral polynomial `f` in `n` variables has an integral translate with nonzero
-constant coefficient by a vector whose entries lie in `[0, deg f]`. -/
-theorem exists_bounded_affine_translation_nonzero_constant {n : ℕ}
-    (f : MvPolynomial (Fin n) ℤ) (hf : f ≠ 0) :
-    ∃ a : Fin n → ℤ, (∀ j, 0 ≤ a j ∧ a j ≤ f.totalDegree) ∧
-      (affineTranslation ℤ a f).coeff 0 ≠ 0 := by
-  obtain ⟨a, ha, he, _⟩ := exists_integer_multivariate_grid_height_witness f hf le_rfl
-  exact ⟨a, ha, by rwa [affineTranslation_constantCoeff]⟩
-
 end
 end CCDN

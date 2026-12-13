@@ -29,8 +29,7 @@ private lemma bivariateParameterDegreeBound_sub {K τ : Type*} [CommRing K]
     (hf : BivariateParameterDegreeBound f D) (hg : BivariateParameterDegreeBound g D) :
     BivariateParameterDegreeBound (f - g) D := by
   intro i j
-  simp only [coeff_sub]
-  exact (MvPolynomial.totalDegree_sub _ _).trans (max_le (hf i j) (hg i j))
+  simpa using (MvPolynomial.totalDegree_sub _ _).trans (max_le (hf i j) (hg i j))
 
 private lemma bivariateParameterDegreeBound_monomial_mul {K τ : Type*} [CommRing K]
     {f : (MvPolynomial τ K)[X][X]} {D : ℕ}
@@ -89,7 +88,7 @@ private theorem closedFormCoefficientMatrix_parameterDegree {K τ : Type*} [Comm
       one_mul]
     have ha := bivariateParameterDegreeBound_monomial_mul hf (j.2.val : K) j.1.val (j.2.val-1)
     have hb := bivariateParameterDegreeBound_monomial_mul hdi (1 : K) j.1.val j.2.val
-    simpa only [map_natCast, map_one] using (bivariateParameterDegreeBound_sub ha hb) i.1 i.2
+    exact (bivariateParameterDegreeBound_sub ha hb) i.1 i.2
   | inr j =>
     rw [closedFormPair_single_inr]
     change ((((bivariateCoefficientDerivative _) 0 * f - 0 * (bivariateCoefficientDerivative _) f -
@@ -99,7 +98,7 @@ private theorem closedFormCoefficientMatrix_parameterDegree {K τ : Type*} [Comm
     rw [neg_add_eq_sub]
     have ha := bivariateParameterDegreeBound_monomial_mul hdo (1 : K) j.1.val j.2.val
     have hb := bivariateParameterDegreeBound_monomial_mul hf (j.1.val : K) (j.1.val-1) j.2.val
-    simpa only [map_natCast, map_one] using (bivariateParameterDegreeBound_sub ha hb) i.1 i.2
+    exact (bivariateParameterDegreeBound_sub ha hb) i.1 i.2
 
 /-- If every entry of a square matrix of multivariate polynomials has total degree at most `D`, then
 its determinant has total degree at most the size of the matrix times `D`. -/
@@ -107,7 +106,6 @@ lemma matrix_det_parameterDegree {K τ ι : Type*} [CommRing K] [Fintype ι] [De
     (M : Matrix ι ι (MvPolynomial τ K)) (D : ℕ)
     (hM : ∀ i j, (M i j).totalDegree ≤ D) :
     M.det.totalDegree ≤ Fintype.card ι * D := by
-  classical
   rw [Matrix.det_apply]
   apply MvPolynomial.totalDegree_finsetSum_le
   intro s _

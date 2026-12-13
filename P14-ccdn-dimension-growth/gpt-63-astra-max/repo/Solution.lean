@@ -97,7 +97,6 @@ def IsAffineHilbertPolynomial {n : ℕ} (I : Ideal (MvPolynomial (Fin n) ℚ))
 
 theorem affineCount_eq {n : ℕ} (X : Set (Fin n → ℚ)) (B : ℝ) :
     affineCount X B = CCDN.count X B := by
-  classical
   unfold affineCount CCDN.count
   rw [← Set.ncard_coe_finset]
   congr 1
@@ -106,7 +105,6 @@ theorem affineCount_eq {n : ℕ} (X : Set (Fin n → ℚ)) (B : ℝ) :
 
 theorem projectiveCount_eq {n : ℕ} (X : Set (Projectivization ℚ (Fin (n + 1) → ℚ))) (B : ℝ) :
     projectiveCount X B = CCDN.projectiveCount X B := by
-  classical
   unfold projectiveCount CCDN.projectiveCount
   rw [← Set.ncard_coe_finset]
   congr 1
@@ -144,7 +142,7 @@ theorem projective_dimension_growth (n : ℕ) :
     exact CCDN.filteredHilbertPolynomial_eq_of_eventual I P
       ⟨N, fun M hM => hN M hM⟩
   rw [projectiveCount_eq]
-  have := h I hI hhom d hd (by rw [hPI]; exact hlead) B hB
+  have := h I hI hhom d hd (by simp_all) B hB
   rwa [hPI] at this
 
 theorem projective_curve_bound (n : ℕ) (hn : 2 ≤ n) :

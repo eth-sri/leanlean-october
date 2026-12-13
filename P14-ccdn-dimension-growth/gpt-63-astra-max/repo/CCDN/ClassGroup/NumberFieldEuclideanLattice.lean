@@ -59,11 +59,7 @@ def euclideanNumberFieldLinearMap :
 
 /-- The Euclidean embedding of an algebraic integer lies in the Euclidean integer lattice. -/
 lemma euclideanNumberFieldEmbedding_mem_integerLattice (x : 𝓞 K) :
-    euclideanNumberFieldEmbedding K (x : K) ∈ mixedEmbedding.euclidean.integerLattice K := by
-  change mixedEmbedding.euclidean.toMixed K (euclideanNumberFieldEmbedding K (x : K)) ∈
-    mixedEmbedding.integerLattice K
-  rw [toMixed_euclideanNumberFieldEmbedding]
-  exact ⟨x, rfl⟩
+    euclideanNumberFieldEmbedding K (x : K) ∈ mixedEmbedding.euclidean.integerLattice K := ⟨x, rfl⟩
 
 /-- A vector lies in the Euclidean integer lattice if and only if it is the Euclidean embedding of
 an algebraic integer. -/
@@ -74,8 +70,7 @@ lemma mem_euclidean_integerLattice_iff
   constructor
   · rintro ⟨z, hz⟩
     refine ⟨z, (mixedEmbedding.euclidean.toMixed K).injective ?_⟩
-    rw [toMixed_euclideanNumberFieldEmbedding]
-    exact hz
+    assumption
   · rintro ⟨z, rfl⟩
     exact euclideanNumberFieldEmbedding_mem_integerLattice K z
 
@@ -128,8 +123,7 @@ lemma one_le_euclidean_integerLattice_norm
   obtain ⟨z, rfl⟩ := (mem_euclidean_integerLattice_iff K x).mp hx
   apply one_le_euclidean_norm_integer K
   intro hz
-  apply hne
-  simp [hz]
+  simp_all
 
 open Classical in
 /-- If `w x ≤ B` at every infinite place `w`, then the Euclidean embedding of `x` has norm at most
@@ -151,15 +145,7 @@ lemma euclideanNumberFieldEmbedding_norm_le {B : ℝ} (hB : 0 ≤ B)
     exact_mod_cast card_add_two_mul_card_eq_rank K
   apply (sq_le_sq₀ (norm_nonneg _) (mul_nonneg (Real.sqrt_nonneg _) hB)).mp
   rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _), euclideanNumberFieldEmbedding_norm_sq]
-  nlinarith [congrArg (fun r : ℝ ↦ r * B ^ 2) hrank,
-    mul_nonneg (Nat.cast_nonneg (nrComplexPlaces K) (α := ℝ)) (sq_nonneg B)]
-
-open Classical in
-/-- The Euclidean embedding of `1` has norm at most `√[K : ℚ]`. -/
-lemma euclideanNumberFieldEmbedding_one_norm_le :
-    ‖euclideanNumberFieldEmbedding K 1‖ ≤ Real.sqrt (Module.finrank ℚ K) := by
-  simpa using euclideanNumberFieldEmbedding_norm_le K (B := 1) zero_le_one 1
-    (fun w ↦ by simp)
+  nlinarith
 
 open Classical in
 /-- The Euclidean norm is submultiplicative on embedded field elements: the norm of the embedding of
@@ -181,7 +167,7 @@ lemma euclideanNumberFieldEmbedding_norm_mul_le (x y : K) :
   apply (sq_le_sq₀ (norm_nonneg _) (mul_nonneg (norm_nonneg _) (norm_nonneg _))).mp
   rw [mul_pow, euclideanNumberFieldEmbedding_norm_sq K (x * y),
     euclideanNumberFieldEmbedding_norm_sq K x]
-  nlinarith only [hreal, hcomplex]
+  linarith
 
 open Classical in
 /-- The Euclidean integer lattice has covolume `2 ^ (-r₂) * √|discr K|`, where `r₂` is the number of

@@ -32,7 +32,7 @@ private theorem hypersurface_projection_equation_degree_le
     f.totalDegree ≤ d := by
   have hp : Ideal.span {f} ≠ ⊤ := by
     rw [← hker]
-    let : Nontrivial (MvPolynomial τ K ⧸ I) := Ideal.Quotient.nontrivial_iff.mpr hI
+    let  := Ideal.Quotient.nontrivial_iff.mpr hI
     exact RingHom.ker_ne_top _
   have hh := filteredHilbertPolynomial_leadingCoeff_le (Ideal.span {f}) I hp hI
     ((principal_filteredHilbertPolynomial_natDegree f hf hfdeg).trans hdimdeg.natDegree_eq.symm)
@@ -57,7 +57,7 @@ theorem exists_hypersurface_projection_equation_degree_le
       RingHom.ker (projectionCoordinateMap I a) = Ideal.span {f} := by
   obtain ⟨f, hf, hker⟩ := exists_hypersurface_projection_equation I a ha
     (by rw [hdimdeg.natDegree_eq]; omega) b hb hi
-  have hfdeg : 0 < f.totalDegree :=
+  have hfdeg :=
     totalDegree_pos_of_ne_zero_of_not_isUnit hf.ne_zero hf.not_isUnit
   exact ⟨f, hf, hfdeg, hypersurface_projection_equation_degree_le I
     (Ideal.IsPrime.ne_top ‹I.IsPrime›) a ha d hdimdeg f hf.ne_zero hfdeg hker, hker⟩

@@ -4,147 +4,89 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jason Davies
 -/
 module
-
-public import CCDN.Algebra.PolynomialPredicates
-public import CCDN.Projection.BoundedIntegerNormalization
 public import CCDN.Projection.CurvePrimitivePair
-public import CCDN.Projection.ImageFractionField
-import CCDN.Projection.LeadingCoordinateExtension
+
+public import CCDN.Projection.BirationalDegree
+import CCDN.Hilbert.PrimeIdealDimensionDrop
+import CCDN.Hilbert.PrincipalHilbertPolynomial
+import CCDN.Hilbert.FullDimension
 import CCDN.Projection.LinearParameterPrimitive
 
-/-! A bounded integer linear finite birational projection of a
-homogeneous prime quotient to a hypersurface of exactly the same degree. -/
+/-! Adjoin one primitive element to the bounded linear parameters. -/
 
 @[expose] public section
 namespace CCDN
 noncomputable section
 open MvPolynomial
 
-/-- The coefficient bound for the birational hypersurface projection in `n` variables and degree
-`d`: the maximum of the normalization height and `(n * d ^ 2 + 1) ^ n`, which bounds the moment
-row. -/
-def integerBirationalProjectionHeight (n d : ℕ) : ℕ :=
-  max (integerNormalizationHeight n d) ((n * d ^ 2 + 1) ^ n)
+def integerBirationalProjectionHeight (n d : ℕ) := (((n+1)*(d+1))^2)^n
 
-/-- Prepending the integer moment row `(t ^ j)_j` to integer rows realizes the moment
-coordinate as the leading linear form. -/
 theorem integerLinearForm_moment_cons {m n : ℕ} (t : ℕ) (a : Fin (m + 1) → Fin n → ℤ) :
     (fun i => integerLinearForm
       ((Fin.cases (fun j => (t : ℤ) ^ j.val) a : Fin (m + 2) → Fin n → ℤ) i)) =
       Fin.cases (momentCoordinate ℚ n t) (fun i => integerLinearForm (a i)) := by
   funext i
   refine Fin.cases ?_ (fun _ => rfl) i
-  simp only [Fin.cases_zero, integerLinearForm, linearForm, momentCoordinate, Int.cast_pow,
-    Int.cast_natCast]
+  simp [integerLinearForm, linearForm, momentCoordinate]
 
-/-- Prepending the moment row with parameter `t ≤ n d²` to rows bounded by the normalization
-height keeps every entry within the birational projection height. -/
-theorem moment_cons_abs_le_integerBirationalProjectionHeight {m n d t : ℕ}
-    (ht : t ≤ n * d ^ 2) (a : Fin (m + 1) → Fin n → ℤ)
-    (ha : ∀ i j, |a i j| ≤ integerNormalizationHeight n d) (i : Fin (m + 2)) (j : Fin n) :
-    |(Fin.cases (fun j => (t : ℤ) ^ j.val) a : Fin (m + 2) → Fin n → ℤ) i j| ≤
-      integerBirationalProjectionHeight n d := by
-  refine Fin.cases ?_ (fun s => ?_) i
-  · change |(t : ℤ) ^ j.val| ≤ _
-    rw [abs_pow, abs_of_nonneg (Nat.cast_nonneg t)]
-    have hp : t ^ j.val ≤ (n * d ^ 2 + 1) ^ n := by
-      calc
-        _ ≤ (n * d ^ 2 + 1) ^ j.val :=
-          Nat.pow_le_pow_left (ht.trans (Nat.le_succ _)) _
-        _ ≤ _ := Nat.pow_le_pow_right (by omega) (Nat.le_of_lt j.isLt)
-    exact_mod_cast hp.trans (le_max_right (integerNormalizationHeight n d) _)
-  · exact (ha s j).trans (by
-      exact_mod_cast le_max_left (integerNormalizationHeight n d) ((n * d ^ 2 + 1) ^ n))
-
-/-- A bounded primitive augmentation of the constructed normalization
-produces a homogeneous irreducible equation of exactly the original degree. -/
-private theorem exists_bounded_birational_hypersurface_projection
-    (m k : ℕ) (I : Ideal (MvPolynomial (Fin (m + 1 + k)) ℚ)) [I.IsPrime]
-    (hI : IsHomogeneousIdeal I)
-    (d : ℕ) (hdimdeg : HasProjectiveDimensionDegree I m d) :
-    ∃ (b : Fin (m + 2) → Fin (m + 1 + k) → ℤ) (f : MvPolynomial (Fin (m + 2)) ℚ),
-      (∀ i j, |b i j| ≤ integerBirationalProjectionHeight (m + 1 + k) d) ∧
-      IsNoetherNormalization I (fun i : Fin (m + 1) => integerLinearForm (b i.succ)) ∧
-      IsBirationalProjection I (fun i => integerLinearForm (b i)) f ∧
-      f.IsHomogeneous d ∧ f.totalDegree = d := by
-  classical
-  let n := m + 1 + k
-  let F := FractionRing (MvPolynomial (Fin n) ℚ ⧸ I)
-  obtain ⟨a, ha, hinta, hinja⟩ := exists_bounded_integer_normalization m k I d hdimdeg
-  obtain ⟨t, ht, hfield⟩ := exists_bounded_linear_parameter_primitive (F := F)
-    I _ (fun i => linearForm_totalDegree_le _) hinja d hdimdeg
-  let b : Fin (m + 2) → Fin n → ℤ := Fin.cases (fun j => (t : ℤ) ^ j.val) a
-  let l : Fin (m + 2) → MvPolynomial (Fin n) ℚ := fun i => integerLinearForm (b i)
-  have hfield' : IntermediateField.adjoin ℚ (Set.range (fun i =>
-      algebraMap _ F ((Ideal.Quotient.mk I) (l i)))) = ⊤ := by
-    have hl : l = Fin.cases (momentCoordinate ℚ n t) (fun i => integerLinearForm (a i)) :=
-      integerLinearForm_moment_cons t a
-    rwa [hl]
-  obtain ⟨f, hf, hfhom, hfdeg, _, hker⟩ := exists_homogeneous_extended_projection_equation
-    (F := F) I hI l (fun i => linearForm_isHomogeneous _) hinta hinja hfield' d
-    hdimdeg
-  exact ⟨b, f, moment_cons_abs_le_integerBirationalProjectionHeight ht a ha, ⟨hinta, hinja⟩,
-    ⟨⟨hfield', hf, hker⟩, projectionCoordinateMap_isIntegral_of_tail I l hinta⟩, hfhom, hfdeg⟩
-
-/-- A homogeneous prime ideal in `n ≥ m + 1` variables, of projective dimension `m` and
-degree `d`, has a bounded integral linear projection to `m + 2` coordinates: the integer
-coefficients are bounded by `integerBirationalProjectionHeight n d`, the projection is integral
-and birational, and its kernel is generated by an irreducible homogeneous form of degree `d`.
-The number of variables is arbitrary, not written as `m + 1 + k`. -/
-theorem exists_bounded_birational_hypersurface_projection_of_le
-    (m n : ℕ) (hmn : m + 1 ≤ n)
-    (I : Ideal (MvPolynomial (Fin n) ℚ)) [I.IsPrime]
-    (hI : IsHomogeneousIdeal I)
-    (d : ℕ) (hdimdeg : HasProjectiveDimensionDegree I m d) :
-    ∃ (b : Fin (m + 2) → Fin n → ℤ) (f : MvPolynomial (Fin (m + 2)) ℚ),
+/-- A bounded integral linear substitution into a hypersurface equation,
+preserving the degree and with a uniform bound on the module generators. -/
+theorem bounded_projection {m n d : ℕ} (I : Ideal (CoordinatePolynomial n)) [I.IsPrime]
+    (hd : HasProjectiveDimensionDegree I m d) :
+    ∃ (b : Matrix (Fin (m+2)) (Fin n) ℤ) (f : CoordinatePolynomial (m+2)),
       (∀ i j, |b i j| ≤ integerBirationalProjectionHeight n d) ∧
-      IsNoetherNormalization I (fun i : Fin (m + 1) => integerLinearForm (b i.succ)) ∧
-      IsBirationalProjection I (fun i => integerLinearForm (b i)) f ∧
-      f.IsHomogeneous d ∧ f.totalDegree = d := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hmn
-  exact exists_bounded_birational_hypersurface_projection m k I hI d hdimdeg
-
-section
-
-/-! The constructed projection has a coefficient bound polynomial in
-the degree, with exponent and constant depending only on ambient
-dimension. -/
-
-/-- The constant `n! * 2 ^ n + (n + 1) ^ n` in the polynomial bound on the birational projection
-height in `n` variables. -/
-def birationalProjectionHeightConstant (n : ℕ) : ℕ :=
-  n.factorial * 2 ^ n + (n + 1) ^ n
-
-/-- The birational projection height constant is positive. -/
-lemma birationalProjectionHeightConstant_pos (n : ℕ) :
-    0 < birationalProjectionHeightConstant n := by
-  dsimp [birationalProjectionHeightConstant]
-  positivity
-
-/-- For degree `d ≥ 1`, the birational projection height in `n` variables is at most
-`birationalProjectionHeightConstant n * d ^ (2 * n)`. -/
-theorem integerBirationalProjectionHeight_le (n d : ℕ) (hd : 1 ≤ d) :
-    integerBirationalProjectionHeight n d ≤
-      birationalProjectionHeightConstant n * d ^ (2 * n) := by
-  have hpow : 1 ≤ d ^ 2 := Nat.one_le_pow _ _ hd
-  have hfirst : integerNormalizationHeight n d ≤
-      (n.factorial * 2 ^ n) * d ^ (2 * n) := by
-    dsimp only [integerNormalizationHeight]
-    calc
-      _ ≤ n.factorial * (2 * d) ^ n :=
-        Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (by omega) _)
-      _ = (n.factorial * 2 ^ n) * d ^ n := by rw [Nat.mul_pow, Nat.mul_assoc]
-      _ ≤ _ := Nat.mul_le_mul_left _ (Nat.pow_le_pow_right hd (by omega))
-  have hsecond : (n * d ^ 2 + 1) ^ n ≤ (n + 1) ^ n * d ^ (2 * n) := by
-    calc
-      _ ≤ ((n + 1) * d ^ 2) ^ n :=
-        Nat.pow_le_pow_left (by nlinarith) _
-      _ = _ := by rw [Nat.mul_pow, ← pow_mul]
-  apply max_le
-  · exact hfirst.trans (Nat.mul_le_mul_right _ (Nat.le_add_right _ _))
-  · exact hsecond.trans (Nat.mul_le_mul_right _ (Nat.le_add_left _ _))
-
-end
+      Irreducible f ∧ f.totalDegree = d ∧
+      RingHom.ker (projectionCoordinateMap I (intForms b)) = Ideal.span {f} ∧
+      Reduces I (intForms b) (n*d) := by
+  obtain ⟨_,_,hn,_⟩ := filteredHilbertPolynomial_positive_multiplicity I
+    (Ideal.IsPrime.ne_top ‹I.IsPrime›)
+  rw [hd.natDegree_eq, Fintype.card_fin] at hn
+  obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le hn
+  let n := m+1+k
+  let A := CoordinatePolynomial n ⧸ I
+  let F := FractionRing A
+  obtain ⟨a,ha,h⟩ := bounded_reduction (m+1) k hd (by omega)
+  have hi : Function.Injective (projectionCoordinateMap I (intForms a)) := by
+    apply (RingHom.injective_iff_ker_eq_bot _).mpr
+    exact ideal_eq_bot_of_full_hilbert_dimension _ (RingHom.ker_ne_top _)
+      (by rw [h.dim (fun _ => linearForm_totalDegree_le _), hd.natDegree_eq, Fintype.card_fin])
+  obtain ⟨t,ht,hfield⟩ := exists_bounded_linear_parameter_primitive (F := F)
+    I _ (fun _ => linearForm_totalDegree_le _) hi d hd
+  let b : Matrix (Fin (m+2)) (Fin n) ℤ := Fin.cases (fun j => (t : ℤ) ^ j.val) a
+  have hl : ∀ i, (intForms b i).totalDegree ≤ 1 := fun _ => linearForm_totalDegree_le _
+  have hb : Reduces I (intForms b) (n*d) := by
+    intro u
+    apply (h u).trans
+    apply mul_le_mul'
+    · refine pow_le_pow_left' (a := generators (projectionCoordinateMap I (intForms a))) (b := generators (projectionCoordinateMap I (intForms b))) ?_ u
+      refine generators_mono (generators_one _) (fun i => ?_)
+      simpa only [intForms,projectionCoordinateMap,AlgHom.comp_apply,aeval_X,show b i.succ = a i from rfl] using
+        generator_mem (projectionCoordinateMap I (intForms b)) i.succ
+    · rw [filtered_pow, filtered_pow]
+      exact pow_le_pow_right' (generators_one _) (Nat.mul_le_mul_right d (by unfold n; omega))
+  let J := RingHom.ker (projectionCoordinateMap I (intForms b))
+  have : J.IsPrime := RingHom.ker_isPrime _
+  obtain ⟨f,hf,hpos,hJ⟩ := exists_prime_generator_of_hilbert_dimension J
+    ((hb.dim hl).trans hd.natDegree_eq)
+  refine ⟨b,f,?_,hf.irreducible,?_,hJ,hb⟩
+  · intro i j
+    have lt : t ≤ ((n+1)*(d+1))^2 := ht.trans (by unfold n; ring_nf; omega)
+    refine Fin.cases ?_ (fun s => ?_) i
+    · change |(t : ℤ) ^ j.val| ≤ _
+      rw [abs_pow, abs_of_nonneg (Nat.cast_nonneg _)]
+      exact_mod_cast (Nat.pow_le_pow_left lt j.val).trans (Nat.pow_le_pow_right (by positivity) j.isLt.le)
+    · apply (ha s j).trans
+      exact_mod_cast (Nat.pow_le_pow_left (show d+1 ≤ ((n+1)*(d+1))^2 by ring_nf; omega) k).trans
+        (Nat.pow_le_pow_right (by positivity) (show k ≤ n by unfold n; omega))
+  · have he := Reduces.leadingCoeff (IsScalarTower.toAlgHom ℚ A F)
+      (IsFractionRing.injective A F) hb hl (by
+        have eq : intForms b = Fin.cases (momentCoordinate ℚ n t) (intForms a) :=
+          integerLinearForm_moment_cons t a
+        rwa [eq])
+    change (filteredHilbertPolynomial J).leadingCoeff = _ at he
+    rw [hJ, principal_filteredHilbertPolynomial_leadingCoeff f hf.ne_zero hpos,
+      hd.leadingCoeff_eq, div_left_inj' (by positivity)] at he
+    exact_mod_cast he
 
 end
 end CCDN

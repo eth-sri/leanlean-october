@@ -56,12 +56,6 @@ structure IsPointAuxiliary {σ R ι : Type*} [CommRing R] (f g : MvPolynomial σ
   /-- The auxiliary form is not a multiple of `f`. -/
   not_dvd : ¬ f ∣ g
 
-/-- Unbundled form of `CCDN.IsPointAuxiliary`. -/
-theorem isPointAuxiliary_iff {σ R ι : Type*} [CommRing R] {f g : MvPolynomial σ R} {M : ℕ}
-    {z : ι → σ → R} : IsPointAuxiliary f g M z ↔
-      g ≠ 0 ∧ g.IsHomogeneous M ∧ (∀ i, eval (z i) g = 0) ∧ ¬ f ∣ g :=
-  ⟨fun h => ⟨h.1, h.2, h.3, h.4⟩, fun h => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2⟩⟩
-
 /-- If there is no auxiliary form of degree `M` through the points `z`, then every form of
 degree `M` vanishing at all of them is a multiple of `f`. This is the hypothesis under which the
 determinant method bounds the number of points. -/

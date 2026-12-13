@@ -24,9 +24,7 @@ private theorem prime_power_product_dvd (P : Finset ℕ) (e : ℕ → ℕ) (D : 
     (∏ p ∈ P, (p : ℤ) ^ e p) ∣ D := by
   apply Finset.prod_dvd_of_coprime ?_ hdiv
   intro p hp q hq hpq
-  have hcop : IsCoprime (p : ℤ) (q : ℤ) :=
-    Nat.isCoprime_iff_coprime.mpr ((Nat.coprime_primes (hP p hp) (hP q hq)).mpr hpq)
-  exact hcop.pow
+  exact (Nat.isCoprime_iff_coprime.mpr ((Nat.coprime_primes (hP p hp) (hP q hq)).mpr hpq)).pow
 
 /-- If each prime `p` in the finite set `P` has `p ^ e p` dividing the positive integer `D`,
 then `∑ p ∈ P, e p * log p ≤ log D`. -/
@@ -41,10 +39,9 @@ theorem sum_log_prime_powers_le_log (P : Finset ℕ) (e : ℕ → ℕ) {D : ℤ}
     exact_mod_cast (hP p hp).pos
   have hpos : 0 < ∏ p ∈ P, (p : ℝ) ^ e p := by
     apply Finset.prod_pos
-    intro p hp
-    exact pow_pos (hpR p hp) _
+    simp_all
   have hlog := Real.log_le_log hpos hleR
   rw [Real.log_prod (fun p hp => (pow_pos (hpR p hp) (e p)).ne')] at hlog
-  simpa only [Real.log_pow] using hlog
+  simp_all
 
 end CCDN

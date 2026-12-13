@@ -22,7 +22,6 @@ open MvPolynomial
 rational equations with the same constant. -/
 theorem AffineHypersurfaceGrowth.rational {n e : ℕ} (h : AffineHypersurfaceGrowth n e) :
     RationalAffineHypersurfaceGrowth n e := by
-  classical
   obtain ⟨C, hC, hbound⟩ := h
   refine ⟨C, hC, fun f hir hd B hB => ?_⟩
   obtain ⟨g, hdeg, htop, hzero⟩ := exists_integer_model_absolute_top f hir
@@ -34,13 +33,13 @@ theorem AffineHypersurfaceGrowth.rational {n e : ℕ} (h : AffineHypersurfaceGro
       (map_eval (Int.castRingHom ℚ) x g).symm
     rw [hx, Int.cast_eq_zero, hzero]
     rfl
-  simpa only [hdeg, count, hpoints] using hbound g htop (by omega) B hB
+  simpa [hdeg, count, hpoints] using hbound g htop (by omega) B hB
 
 /-- Affine dimension growth with degree exponent `18 + 3 * n` for integer polynomials in `n + 3`
 variables of degree at least five with absolutely irreducible top-degree form. -/
 theorem affineHypersurfaceGrowth (n : ℕ) : AffineHypersurfaceGrowth n (18 + 3 * n) :=
   affineHypersurfaceGrowth_of_surface (by
-    simpa only [AffineHypersurfaceGrowth, Nat.zero_add, pow_one]
+    simpa [AffineHypersurfaceGrowth, Nat.zero_add, pow_one]
       using affine_surface_dimension_growth) n
 
 end

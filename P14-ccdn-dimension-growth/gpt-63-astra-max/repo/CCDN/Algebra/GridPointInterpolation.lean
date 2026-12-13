@@ -26,7 +26,6 @@ private lemma gridPointSeparator_eval {K σ : Type*} [Field K] [Fintype σ]
     [DecidableEq K]
     (S : Finset K) (a x : σ → K) (hx : ∀ j, x j ∈ S) :
     eval x (gridPointSeparator S a) = if x = a then 1 else 0 := by
-  classical
   rw [gridPointSeparator, eval_prod]
   by_cases h : x = a
   · subst x
@@ -36,8 +35,8 @@ private lemma gridPointSeparator_eval {K σ : Type*} [Field K] [Fintype σ]
     rw [eval_prod]
     apply Finset.prod_eq_one
     intro t ht
-    simp only [eval_mul, eval_C, eval_sub, eval_X]
-    exact inv_mul_cancel₀ (sub_ne_zero.mpr (Finset.mem_erase.mp ht).1.symm)
+    simp [eval_mul, eval_C, eval_sub, eval_X]
+    grind
   · rw [ite_eq_right h]
     obtain ⟨j, hj⟩ := Function.ne_iff.mp h
     apply Finset.prod_eq_zero (Finset.mem_univ j)
@@ -49,7 +48,6 @@ private lemma gridPointSeparator_degree {K σ : Type*} [Field K] [Fintype σ]
     [DecidableEq K]
     (S : Finset K) (a : σ → K) (ha : ∀ j, a j ∈ S) :
     (gridPointSeparator S a).totalDegree ≤ Fintype.card σ * (S.card - 1) := by
-  classical
   unfold gridPointSeparator
   calc
     _ ≤ ∑ j : σ, (∏ t ∈ S.erase (a j),
@@ -64,9 +62,8 @@ private lemma gridPointSeparator_degree {K σ : Type*} [Field K] [Fintype σ]
           apply Finset.sum_le_sum
           intro t _
           apply (totalDegree_mul _ _).trans
-          rw [totalDegree_C, Nat.zero_add]
-          exact (totalDegree_sub _ _).trans (by simp)
-        _ = _ := by simp [Finset.card_erase_of_mem (ha j)]
+          simpa using (totalDegree_sub _ _).trans (by simp)
+        _ = _ := by simp_all
     _ = _ := by simp
 
 /-- Distinct points of a fixed coordinate grid give independent filtered
@@ -82,9 +79,7 @@ theorem grid_points_filtered_lower {K σ ι : Type*} [Field K]
   classical
   let q := Ideal.Quotient.mkₐ K I
   let ψ : ι → (MvPolynomial σ K ⧸ I) →ₐ[K] K := fun i =>
-    Ideal.Quotient.liftₐ I (aeval (z i)) (by
-      intro f hf
-      simpa only [aeval_eq_eval] using hzI i f hf)
+    Ideal.Quotient.liftₐ I (aeval (z i)) (by simp_all)
   have hψ (i : ι) (f : MvPolynomial σ K) : ψ i (q f) = eval (z i) f := rfl
   let v : ι → filteredCoordinateSpace I N := fun j =>
     ⟨q (gridPointSeparator S (z j)), Submodule.mem_map.mpr

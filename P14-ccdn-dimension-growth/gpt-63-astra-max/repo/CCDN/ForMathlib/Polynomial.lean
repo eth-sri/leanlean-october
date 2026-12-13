@@ -39,16 +39,13 @@ private theorem natDegree_and_leadingCoeff_comp_X_add_C_sub_self
     (P : K[X]) {m : ℕ} (hm : P.natDegree = m + 1) (s : K) (hs : s ≠ 0) :
     (P.comp (X + C s) - P).natDegree = m ∧
       (P.comp (X + C s) - P).leadingCoeff = P.leadingCoeff * (m + 1) * s := by
-  have hP : P ≠ 0 := by
-    intro h
-    simp [h] at hm
+  have hP : P ≠ 0 := by grind
   have hhasse : (hasseDeriv m P).natDegree ≤ 1 := by
     have h := natDegree_hasseDeriv_le P m
     omega
-  have hform := eq_X_add_C_of_natDegree_le_one hhasse
   have hcoeff : (P.comp (X + C s) - P).coeff m =
       P.leadingCoeff * (m + 1) * s := by
-    rw [coeff_sub, ← taylor_apply, taylor_coeff, hform]
+    rw [coeff_sub, ← taylor_apply, taylor_coeff, (eq_X_add_C_of_natDegree_le_one hhasse)]
     simp only [eval_add, eval_mul, eval_C, eval_X, hasseDeriv_coeff,
       zero_add, Nat.choose_self, Nat.cast_one, one_mul]
     rw [show 1 + m = m + 1 by omega, Nat.choose_succ_self_right, ← hm,
@@ -92,15 +89,14 @@ theorem derivative_ne_zero_of_natCast_natDegree_ne_zero {R : Type*} [Semiring R]
   have hpos : 0 < f.natDegree := by
     rw [Nat.pos_iff_ne_zero]
     rintro h
-    simp [h] at hn
-  have hf : f ≠ 0 := by intro h; simp [h] at hpos
+    simp_all
+  have hf : f ≠ 0 := by grind
   intro hz
   have hc := congrArg (fun g : R[X] => g.coeff (f.natDegree - 1)) hz
   rw [coeff_derivative, show f.natDegree - 1 + 1 = f.natDegree by omega, coeff_zero] at hc
   have he : ((f.natDegree - 1 : ℕ) : R) + 1 = (f.natDegree : R) := by
     rw [← Nat.cast_add_one, Nat.sub_add_cancel hpos]
-  rw [he] at hc
-  exact (mul_ne_zero (leadingCoeff_ne_zero.mpr hf) hn) hc
+  simp_all
 
 /-- Divided differences agree with the derivative modulo the argument difference. -/
 theorem exists_divided_difference {R : Type*} [CommRing R]
@@ -109,7 +105,7 @@ theorem exists_divided_difference {R : Type*} [CommRing R]
       y - z ∣ q - f.derivative.eval z := by
   have hd : X - C z ∣ f - C (f.eval z) := by
     rw [dvd_iff_isRoot]
-    simp [IsRoot]
+    simp
   obtain ⟨g, hg⟩ := hd
   have he := congrArg (Polynomial.eval y) hg
   simp only [eval_sub, eval_C, eval_mul, eval_X] at he
@@ -127,58 +123,8 @@ namespace Matrix
 
 open Polynomial
 
-/-- The degree of a determinant of polynomials is at most the size times an entrywise degree
-bound. -/
-theorem natDegree_det_le {R ι : Type*} [CommRing R]
-    [Fintype ι] [DecidableEq ι] (M : Matrix ι ι R[X]) (D : ℕ)
-    (hM : ∀ i j, (M i j).natDegree ≤ D) :
-    M.det.natDegree ≤ Fintype.card ι * D := by
-  rw [Matrix.det_apply]
-  apply natDegree_sum_le_of_forall_le
-  intro σ _
-  apply (natDegree_smul_le _ _).trans
-  apply (natDegree_prod_le _ _).trans
-  calc
-    _ ≤ ∑ _i : ι, D := Finset.sum_le_sum fun i _ => hM (σ i) i
-    _ = _ := by simp
-
 end Matrix
 
 namespace Polynomial
-
-/-- The degree in the coefficient parameter of a Sylvester resultant is at most the Sylvester
-size times a coefficientwise degree bound. -/
-theorem natDegree_resultant_le {R : Type*} [CommRing R]
-    (f g : R[X][X]) (m n D : ℕ)
-    (hf : ∀ i, (f.coeff i).natDegree ≤ D)
-    (hg : ∀ i, (g.coeff i).natDegree ≤ D) :
-    (f.resultant g m n).natDegree ≤ (m + n) * D := by
-  have hM : ∀ i j, (f.sylvester g m n i j).natDegree ≤ D := by
-    intro i j
-    induction j using Fin.addCases with
-    | left j =>
-      simp only [sylvester, Matrix.of_apply, Fin.addCases_left]
-      split_ifs
-      · exact hg _
-      · simp
-    | right j =>
-      simp only [sylvester, Matrix.of_apply, Fin.addCases_right]
-      split_ifs
-      · exact hf _
-      · simp
-  simpa only [Fintype.card_fin, resultant] using Matrix.natDegree_det_le (f.sylvester g m n) D hM
-
-/-- Padding the second Sylvester degree preserves nonvanishing when the
-first polynomial is irreducible and the second is nonzero of smaller degree. -/
-theorem resultant_ne_zero_of_irreducible_of_natDegree_lt
-    {K : Type*} [Field K] (f g : K[X]) (hf : Irreducible f) (hg : g ≠ 0)
-    (hdeg : g.natDegree < f.natDegree) (n : ℕ) (hn : g.natDegree ≤ n) :
-    f.resultant g f.natDegree n ≠ 0 := by
-  have hcop : IsCoprime f g := hf.coprime_iff_not_dvd.mpr fun h =>
-    (not_le_of_gt hdeg) (natDegree_le_of_dvd h hg)
-  have he : n = g.natDegree + (n - g.natDegree) := by omega
-  rw [he, resultant_add_right_deg _ _ _ _ _ le_rfl, coeff_natDegree]
-  exact mul_ne_zero (pow_ne_zero _ (leadingCoeff_ne_zero.mpr hf.ne_zero))
-    (resultant_ne_zero f g hcop)
 
 end Polynomial

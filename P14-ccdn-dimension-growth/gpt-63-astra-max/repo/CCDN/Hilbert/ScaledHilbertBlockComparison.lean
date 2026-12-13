@@ -51,7 +51,7 @@ theorem hilbert_scaled_block_count_le_multiplicity
       Polynomial.leadingCoeff_preHilbertPoly, div_eq_mul_inv]
   have hQlc : Q.leadingCoeff = (filteredHilbertPolynomial I).leadingCoeff * (q : ℚ) ^ m := by
     dsimp only [Q]
-    rw [Polynomial.leadingCoeff_comp (by rw [hlinearDegree]; exact one_ne_zero), hlinearLC, hdim]
+    rw [Polynomial.leadingCoeff_comp (by positivity), hlinearLC, hdim]
   have hPpos : 0 < P.leadingCoeff := by rw [hPlc]; positivity
   have hQpos : 0 < Q.leadingCoeff := by
     rw [hQlc]
@@ -70,8 +70,7 @@ theorem hilbert_scaled_block_count_le_multiplicity
   rw [hPlc, hQlc, hdegree] at hh
   have hqbound : (r : ℚ) ≤ (d : ℚ) * q ^ m := by
     apply (div_le_div_iff_of_pos_right (by positivity : (0 : ℚ) < m.factorial)).mp
-    convert hh using 1
-    ring
+    grind
   exact_mod_cast hqbound
 
 end

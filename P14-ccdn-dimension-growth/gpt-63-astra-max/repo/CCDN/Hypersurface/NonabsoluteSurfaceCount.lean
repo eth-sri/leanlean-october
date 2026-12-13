@@ -46,20 +46,16 @@ theorem nonabsolute_affine_auxiliary {k K : Type*}
   have hmapu : ¬ IsUnit (map (algebraMap k K) f) := by
     intro hu
     have he := (isUnit_iff_totalDegree_of_isReduced.mp hu).2
-    rw [hmapd] at he
     omega
   have hfac : ∃ g h : MvPolynomial (Fin n) K,
       map (algebraMap k K) f = g * h ∧ ¬ IsUnit g ∧ ¬ IsUnit h := by
     by_contra! hn
     apply hred
     refine ⟨hmapu, ?_⟩
-    intro g h he
-    by_cases hu : IsUnit g
-    · exact Or.inl hu
-    · exact Or.inr (hn g h he hu)
+    grind
   obtain ⟨g, h, hfac, hgu, hhu⟩ := hfac
-  have hg0 : g ≠ 0 := fun he => hmap0 (by simp [hfac, he])
-  have hh0 : h ≠ 0 := fun he => hmap0 (by simp [hfac, he])
+  have hg0 : g ≠ 0 := fun he => hmap0 (by simp_all)
+  have hh0 : h ≠ 0 := fun he => hmap0 (by simp_all)
   have hgd := totalDegree_pos_of_ne_zero_of_not_isUnit hg0 hgu
   have hhd := totalDegree_pos_of_ne_zero_of_not_isUnit hh0 hhu
   have hdegrees : g.totalDegree + h.totalDegree = f.totalDegree := by
@@ -81,8 +77,8 @@ theorem nonabsolute_affine_auxiliary {k K : Type*}
     rw [map_eval, hfac, eval_mul, map_zero] at he
     rw [eval_mul]
     rcases mul_eq_zero.mp he with hgzero | hhzero
-    · rw [hgz x hgzero, zero_mul]
-    · rw [hhz x hhzero, mul_zero]
+    · simp_all
+    · simp_all
 
 /-- A finite union of affine curves in three-space, given by height-two primes `P` of degree
 `d P`, has at most `(∑ P, d P) * (2 * B + 1)` integral points of height at most `B`. -/
@@ -93,12 +89,11 @@ theorem finite_curve_union_count_le_box_side
     {B : ℝ} (hB : 0 ≤ B) :
     (count (⋃ P ∈ S, idealZeroLocus P) B : ℝ) ≤
       (∑ P ∈ S, (d P : ℝ)) * (2 * B + 1) := by
-  classical
   induction S using Finset.induction_on with
   | empty => simp [count, integralPoints]
   | @insert P S hPS ih =>
     have hP := hcurve P (Finset.mem_insert_self _ _)
-    have : P.IsPrime := hP.1
+    have  := hP.1
     have hS := ih (fun Q hQ => hcurve Q (Finset.mem_insert_of_mem hQ))
     rw [Finset.set_biUnion_insert, Finset.sum_insert hPS, add_mul]
     have hcount : (count (idealZeroLocus P ∪ ⋃ Q ∈ S, idealZeroLocus Q) B : ℝ) ≤

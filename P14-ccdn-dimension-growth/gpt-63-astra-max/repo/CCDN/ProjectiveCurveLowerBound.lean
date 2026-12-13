@@ -30,7 +30,7 @@ theorem projective_integral_curve_lower_bound (d : ℕ) (hd : 0 < d) :
             ((d : ℝ) ^ 2 / 5) * (B : ℝ) ^ (2 / (d : ℝ)) ≤
               (projectiveCount (projectiveIdealZeroLocus (Ideal.span {F})) B : ℝ) := by
   obtain ⟨F, B, hB, hhom, hdeg, habs, hcount⟩ := projective_plane_lower_bound d hd
-  have hir : Irreducible F :=
+  have hir :=
     mvPolynomial_irreducible_of_field_map (algebraMap ℚ (AlgebraicClosure ℚ)) F habs
   refine ⟨F, B, hB, hhom, hdeg, habs, Ideal.isPrime_span_singleton_of_prime hir.prime,
     principal_plane_hasProjectiveCurveDegree F hhom hir.ne_zero, ?_⟩

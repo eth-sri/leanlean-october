@@ -26,7 +26,7 @@ private lemma tangentDirectionPolynomial_coeff {K σ : Type*} [Field K] [Fintype
     (f : MvPolynomial σ K) (z : σ → K) (j : σ) :
     (tangentDirectionPolynomial f z).coeff (Finsupp.single j 1) = eval z (pderiv j f) := by
   classical
-  simp [tangentDirectionPolynomial, coeff_C_mul, coeff_X, Finsupp.single_eq_single_iff]
+  simp [tangentDirectionPolynomial]
 
 private lemma tangentDirectionPolynomial_eval {K σ : Type*} [Field K] [Fintype σ]
     (f : MvPolynomial σ K) (z b : σ → K) :
@@ -47,16 +47,14 @@ theorem exists_good_hypersurface_direction_with_coordinate
     ∃ b : σ → K, b k ≠ 0 ∧
       eval b (homogeneousComponent f.totalDegree f) ≠ 0 ∧
       (∑ i, eval z (pderiv i f) * b i) ≠ 0 := by
-  classical
   let H := homogeneousComponent f.totalDegree f
   let T := tangentDirectionPolynomial f z
-  have hH : H ≠ 0 := homogeneousComponent_totalDegree_ne_zero hf
   have hT : T ≠ 0 := by
     intro h
     have hc := congrArg (fun g : MvPolynomial σ K => g.coeff (Finsupp.single j 1)) h
     rw [tangentDirectionPolynomial_coeff] at hc
     exact hj hc
-  have hprod : H * T * X k ≠ 0 := mul_ne_zero (mul_ne_zero hH hT) (X_ne_zero k)
+  have hprod := mul_ne_zero (mul_ne_zero (homogeneousComponent_totalDegree_ne_zero hf) hT) (X_ne_zero k)
   have hhom : (H * T * X k).IsHomogeneous (f.totalDegree + 1 + 1) :=
     ((homogeneousComponent_isHomogeneous _ _).mul
       (tangentDirectionPolynomial_isHomogeneous f z)).mul (isHomogeneous_X K k)

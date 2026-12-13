@@ -8,7 +8,7 @@ module
 public import CCDN.Algebra.PolynomialPredicates
 public import CCDN.Height.ProjectiveZeroLocus
 import CCDN.AuxiliaryPolynomial.PlaneAuxiliaryCount
-import CCDN.Plane.ProjectivePlaneLinearCount
+import CCDN.Plane.Counts
 
 /-! The reciprocal heights of distinct rational projective points on a
 plane curve of degree at least three have a uniform, coefficient-independent
@@ -27,47 +27,33 @@ private theorem sum_inv_height_geometric_bound {α : Type*}
     (hcount : ∀ k : ℕ,
       ((s.filter (fun x => h x ≤ (8 : ℝ) ^ k)).card : ℝ) ≤ M * 4 ^ k) :
     ∑ x ∈ s, 1 / h x ≤ 9 * M - 8 * M * (1 / 2 : ℝ) ^ N := by
-  classical
   induction N generalizing s with
   | zero =>
-    have he (x : α) (hx : x ∈ s) : h x = 1 := by
-      have := hmax x hx
-      have := hheight x hx
-      norm_num at *
-      linarith
-    have hs : s.filter (fun x => h x ≤ (8 : ℝ) ^ 0) = s := by
-      exact Finset.filter_eq_self.mpr hmax
+    have he (x : α) (hx : x ∈ s) : h x = 1 := by grind
+    have hs : s.filter (fun x => h x ≤ (8 : ℝ) ^ 0) = s := Finset.filter_eq_self.mpr hmax
     have hc := hcount 0
     rw [hs] at hc
-    have hsum : ∑ x ∈ s, 1 / h x = (s.card : ℝ) := by
-      calc
-        _ = ∑ _x ∈ s, (1 : ℝ) := Finset.sum_congr rfl (fun x hx => by rw [he x hx]; norm_num)
-        _ = _ := by simp
-    rw [hsum]
-    simpa only [pow_zero, mul_one, show 9 * M - 8 * M = M by ring] using hc
+    have hsum : ∑ x ∈ s, 1 / h x = (s.card : ℝ) := by simp_all
+    linarith
   | succ N ih =>
     let t := s.filter (fun x => h x ≤ (8 : ℝ) ^ N)
     let u := s.filter (fun x => ¬h x ≤ (8 : ℝ) ^ N)
     have ht : ∑ x ∈ t, 1 / h x ≤ 9 * M - 8 * M * (1 / 2 : ℝ) ^ N := by
       apply ih t
-      · intro x hx
-        exact hheight x (Finset.mem_filter.mp hx).1
-      · intro x hx
-        exact (Finset.mem_filter.mp hx).2
+      · grind
+      · grind
       · intro k
         have hs : (t.filter (fun x => h x ≤ (8 : ℝ) ^ k)).card ≤
             (s.filter (fun x => h x ≤ (8 : ℝ) ^ k)).card := by
           apply Finset.card_le_card
-          intro x hx
-          obtain ⟨hx, hk⟩ := Finset.mem_filter.mp hx
-          exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hx).1, hk⟩
+          grind
         exact (show ((t.filter (fun x => h x ≤ (8 : ℝ) ^ k)).card : ℝ) ≤
           ((s.filter (fun x => h x ≤ (8 : ℝ) ^ k)).card : ℝ) by
             exact_mod_cast hs).trans (hcount k)
     have hscard : (s.card : ℝ) ≤ M * 4 ^ (N + 1) := by
-      have hs : s.filter (fun x => h x ≤ (8 : ℝ) ^ (N + 1)) = s :=
+      have hs :=
         Finset.filter_eq_self.mpr hmax
-      simpa only [hs] using hcount (N + 1)
+      grind
     have hu : ∑ x ∈ u, 1 / h x ≤ 4 * M * (1 / 2 : ℝ) ^ N := by
       calc
         _ ≤ ∑ _x ∈ u, 1 / (8 : ℝ) ^ N := by
@@ -99,10 +85,9 @@ private theorem sum_inv_height_le_of_geometric_count {α : Type*}
     (hcount : ∀ k : ℕ,
       ((s.filter (fun x => h x ≤ (8 : ℝ) ^ k)).card : ℝ) ≤ M * 4 ^ k) :
     ∑ x ∈ s, 1 / h x ≤ 9 * M := by
-  classical
   obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (∑ x ∈ s, h x) (show (1 : ℝ) < 8 by norm_num)
   have hmax (x : α) (hx : x ∈ s) : h x ≤ (8 : ℝ) ^ N := by
-    have hs : h x ≤ ∑ x ∈ s, h x := Finset.single_le_sum
+    have hs := Finset.single_le_sum
       (fun y hy => (zero_le_one.trans (hheight y hy))) hx
     exact hs.trans hN.le
   have hh := sum_inv_height_geometric_bound s h M hM N hheight hmax hcount
@@ -111,11 +96,7 @@ private theorem sum_inv_height_le_of_geometric_count {α : Type*}
 
 private lemma eight_pow_two_thirds (k : ℕ) :
     ((8 : ℝ) ^ k) ^ (2 / 3 : ℝ) = (4 : ℝ) ^ k := by
-  have he : (8 : ℝ) ^ (2 / 3 : ℝ) = 4 := by
-    calc
-      _ = ((2 : ℝ) ^ (3 : ℝ)) ^ (2 / 3 : ℝ) := by norm_num
-      _ = (2 : ℝ) ^ ((3 : ℝ) * (2 / 3 : ℝ)) := (Real.rpow_mul (by norm_num) _ _).symm
-      _ = 4 := by norm_num
+  have he : (8 : ℝ) ^ (2 / 3 : ℝ) = 4 := by norm_num
   rw [← Real.rpow_natCast_mul (by norm_num), mul_comm (k : ℝ),
     Real.rpow_mul_natCast (by norm_num), he]
 
@@ -127,18 +108,16 @@ private theorem projective_plane_reciprocal_height_sum :
       ∀ f : MvPolynomial (Fin 3) ℚ, f.IsHomogeneous d → Irreducible f →
       ∀ s : Finset (ProjectivePoint 2), (∀ x ∈ s, x ∈ projectiveZeroLocus f) →
         ∑ x ∈ s, 1 / x.mulHeight ≤ C * (d : ℝ) ^ 4 := by
-  classical
   refine ⟨9 * projectivePlaneAbsoluteConstant, by
     exact mul_pos (by norm_num) projectivePlaneAbsoluteConstant_pos, ?_⟩
   intro d hd f hf hir s hs
   have hC := projectivePlaneAbsoluteConstant_pos
-  have hd0 : (0 : ℝ) < d := by exact_mod_cast (show 0 < d by omega)
+  have hd0 : (0 : ℝ) < d := by positivity
   have hd3 : (3 : ℝ) ≤ d := by exact_mod_cast hd
   have h := sum_inv_height_le_of_geometric_count s (fun x => x.mulHeight)
     (projectivePlaneAbsoluteConstant * (d : ℝ) ^ 4)
     (by positivity) (fun x _ => x.one_le_mulHeight) ?_
-  · convert h using 1
-    ring
+  · grind
   intro k
   have hB : (1 : ℝ) ≤ 8 ^ k := one_le_pow₀ (by norm_num)
   have hc : (s.filter (fun x => x.mulHeight ≤ (8 : ℝ) ^ k)).card ≤

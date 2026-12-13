@@ -60,18 +60,17 @@ private theorem universalPlaneBadWitness_eval_log_bound {σ : Type*} [Fintype σ
   let D := ((closedFormCoefficientMatrix f.totalDegree g).submatrix rows cols).det
   have he : eval v (universalPlaneBadWitness f rows cols) = c * D :=
     universalPlaneBadWitness_eval f rows cols v
-  have hc : c ≠ 0 := fun h => hw (by rw [he, h, zero_mul])
-  have hD : D ≠ 0 := fun h => hw (by rw [he, h, mul_zero])
-  have ht : bivariateTotalDegree g ≤ f.totalDegree :=
+  have hc : c ≠ 0 := fun h => hw (by simp_all)
+  have hD : D ≠ 0 := fun h => hw (by simp_all)
+  have ht :=
     universalPlanePolynomial_specialization_totalDegree f (eval v)
   have hb := closedForm_minor_log_height f.totalDegree (2 * f.totalDegree ^ 2 - 1)
     hd (Nat.sub_le _ _) g S hS hf
     ((bivariate_natDegree_le_totalDegree g).trans ht)
     (fun i => (bivariate_coefficient_natDegree_le_totalDegree g i).trans ht) rows cols hD
-  have hl := Real.log_le_log (abs_pos.mpr (Int.cast_ne_zero.mpr hc)) (hf f.totalDegree 0)
   rw [he, Int.cast_mul, abs_mul, Real.log_mul
     (abs_ne_zero.mpr (Int.cast_ne_zero.mpr hc)) (abs_ne_zero.mpr (Int.cast_ne_zero.mpr hD))]
-  exact add_le_add hl hb
+  exact add_le_add (Real.log_le_log (abs_pos.mpr (Int.cast_ne_zero.mpr hc)) (hf f.totalDegree 0)) hb
 
 end
 end CCDN
@@ -87,7 +86,6 @@ private lemma bad_prime_dvd_universalPlaneBadWitness_eval {σ : Type*} [Fintype 
     (v : PlaneParameters σ → ℤ) (p : ℕ)
     (hp : f.totalDegree < p) (hbad : HypersurfaceBadReduction f p) :
     (p : ℤ) ∣ eval v (universalPlaneBadWitness f rows cols) := by
-  classical
   obtain ⟨hpprime, hbad⟩ := hbad
   let : Fact p.Prime := ⟨hpprime⟩
   rw [eval_eq']
@@ -138,21 +136,20 @@ theorem exists_hypersurface_bad_prime_height_witness
   obtain ⟨rows, cols, v, hv, hw, hdiv⟩ := exists_bounded_integer_plane_witness f hf hpos
   let S := integerPlaneHeight (Fintype.card (Option σ)) f.totalDegree H
     (2 * (f.totalDegree : ℝ) ^ 3)
-  have hd : 1 ≤ f.totalDegree := hpos
+  have hd := hpos
   have hdR : (1 : ℝ) ≤ f.totalDegree := by exact_mod_cast hd
   have hA : 1 ≤ 2 * (f.totalDegree : ℝ) ^ 3 := by nlinarith [one_le_pow₀ hdR (n := 3)]
   have hv' (i : PlaneParameters (Option σ)) : |(v i : ℝ)| ≤ 2 * (f.totalDegree : ℝ) ^ 3 := by
     rw [abs_of_nonneg (by exact_mod_cast (hv i).1)]
     exact_mod_cast (hv i).2
   have hS : 1 ≤ S := integerPlaneHeight_one_le _ _ hd H hH
-  have hcoeffS : BivariateCoefficientBound (universalPlaneSection f v) S :=
+  have hcoeffS :=
     integer_plane_section_coefficient_bound f H _ (by linarith) hA hcoeff v hv'
   refine ⟨|eval v (universalPlaneBadWitness f rows cols)|, abs_pos.mpr hw, ?_, ?_⟩
   · rw [Int.cast_abs]
     exact (universalPlaneBadWitness_eval_log_bound f hd rows cols v S hS hcoeffS hw).trans
       (integerPlaneHeight_scaled_log_le _ _ hd H hH)
-  · intro p hp hbad
-    exact (dvd_abs _ _).mpr (hdiv p hp hbad)
+  · simp_all
 
 /-- The logarithmic charge bound for any finite family of bad primes.
 This includes degree-dropping primes as well as geometric reducibility. -/
@@ -174,7 +171,6 @@ theorem hypersurface_bad_prime_charge
   · intro p hp
     apply hdiv p _ (hP p hp)
     have h1 := Nat.le_mul_self f.totalDegree
-    have h2 := Nat.le_mul_self (f.totalDegree * f.totalDegree)
     have h3 : 27 * f.totalDegree ^ 4 < p := hcut p hp
     nlinarith [h3]
   · nlinarith [one_le_pow₀ hd1 (n := 4)]

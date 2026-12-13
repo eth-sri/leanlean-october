@@ -41,13 +41,9 @@ private lemma projective_coordinate_ratio_height {n : ℕ} (x : ProjectivePoint 
 /-- Northcott finiteness in rational projective space, proved using affine charts. -/
 theorem projective_height_finite (n : ℕ) (B : ℝ) :
     {x : ProjectivePoint n | x.mulHeight ≤ B}.Finite := by
-  classical
   have hv : {v : Fin (n + 1) → ℚ | ∀ j, Height.mulHeight₁ (v j) ≤ B}.Finite := by
     exact Set.Finite.pi' fun _ => Northcott.finite_le B
-  have hs : {v : {v : Fin (n + 1) → ℚ // v ≠ 0} |
-      ∀ j, Height.mulHeight₁ (v.val j) ≤ B}.Finite :=
-    hv.preimage Subtype.val_injective.injOn
-  apply (hs.image (Projectivization.mk' ℚ)).subset
+  apply ((hv.preimage Subtype.val_injective.injOn).image (Projectivization.mk' ℚ)).subset
   intro x hx
   obtain ⟨i, hi⟩ := Function.ne_iff.mp x.rep_nonzero
   change x.rep i ≠ 0 at hi
@@ -76,17 +72,7 @@ def projectiveCount {n : ℕ} (X : Set (ProjectivePoint n)) (B : ℝ) : ℕ :=
 height at most `B`. -/
 lemma mem_projectivePoints {n : ℕ} {X : Set (ProjectivePoint n)} {B : ℝ}
     {x : ProjectivePoint n} :
-    x ∈ projectivePoints X B ↔ x.mulHeight ≤ B ∧ x ∈ X := by
-  classical
-  simp [projectivePoints]
-
-/-- The projective point count is monotone in both the set and the height bound. -/
-theorem projectiveCount_mono {n : ℕ} {X Y : Set (ProjectivePoint n)} {B C : ℝ}
-    (hXY : X ⊆ Y) (hBC : B ≤ C) : projectiveCount X B ≤ projectiveCount Y C := by
-  apply Finset.card_le_card
-  intro x hx
-  obtain ⟨hB, hX⟩ := mem_projectivePoints.mp hx
-  exact mem_projectivePoints.mpr ⟨hB.trans hBC, hXY hX⟩
+    x ∈ projectivePoints X B ↔ x.mulHeight ≤ B ∧ x ∈ X := by simp [projectivePoints]
 
 /-- A nonzero integer point remains nonzero as a rational point. -/
 lemma rationalPoint_ne_zero {n : ℕ} {x : IntPoint n} (hx : x ≠ 0) :
