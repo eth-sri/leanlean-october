@@ -4,450 +4,261 @@ public import AnalyticESC.Defs
 
 @[expose] public section
 
-/-!
-# Basic properties
+/-! # Uniform estimates for finite words -/
 
-The neighbourhoods `B_δ`, consequences of the conditions (A)–(C) defining the class, the
-constants `c_min` and `c_max`, compositions along finite words, and the passage between complex
-derivatives and derivatives of real restrictions.
--/
-
+noncomputable section
+open Challenge Set Filter Topology Metric
 namespace AnalyticESC
 
-open Set Metric Filter Topology
+variable (δ : ℝ)
 
-/-! ## The neighbourhoods `B_δ` -/
+lemma thick : nbhd δ = thickening δ (Complex.ofReal '' I) := by
+  ext; simp [nbhd, mem_thickening_iff, dist_eq_norm]
 
-/-- The image of `I` in `ℂ` is compact. -/
-theorem isCompact_image_I : IsCompact (((↑) : ℝ → ℂ) '' I) :=
+lemma isOpen_nbhd : IsOpen (nbhd δ) := by rw [thick]; exact isOpen_thickening
+
+lemma convex_nbhd : Convex ℝ (nbhd δ) := by
+  rw [thick]; exact ((convex_Icc (0 : ℝ) 1).linear_image Complex.ofRealCLM.toLinearMap).thickening _
+
+lemma compactI : IsCompact (Complex.ofReal '' I) :=
   isCompact_Icc.image Complex.continuous_ofReal
 
-/-- The image of `I` in `ℂ` is convex. -/
-theorem convex_image_I : Convex ℝ (((↑) : ℝ → ℂ) '' I) :=
-  (convex_Icc (0 : ℝ) 1).linear_image Complex.ofRealCLM.toLinearMap
+lemma compactB : IsCompact (closure (nbhd δ)) := by
+  rw [thick]; exact compactI.isBounded.thickening.isCompact_closure
 
-theorem isOpen_nbhd (δ : ℝ) : IsOpen (nbhd δ) := isOpen_thickening
+lemma doubleB (h : 0 < ε) : closure (nbhd ε) ⊆ nbhd (2 * ε) := by
+  rw [thick, thick]
+  exact (closure_thickening_subset_cthickening ε _).trans
+    (cthickening_subset_thickening' (by positivity) (by linarith) _)
 
-theorem convex_nbhd (δ : ℝ) : Convex ℝ (nbhd δ) := convex_image_I.thickening δ
+lemma ballB {ε x} (hx : x ∈ I) : ball (x : ℂ) ε ⊆ nbhd ε :=
+  fun _ h => ⟨x, hx, mem_ball_iff_norm.mp h⟩
 
-theorem isPreconnected_nbhd (δ : ℝ) : IsPreconnected (nbhd δ) := (convex_nbhd δ).isPreconnected
+lemma memB {x ε} (h : 0 < ε) (hx : x ∈ I) : (x : ℂ) ∈ nbhd ε :=
+  ballB hx (mem_ball_self h)
 
-theorem isBounded_nbhd (δ : ℝ) : Bornology.IsBounded (nbhd δ) :=
-  isCompact_image_I.isBounded.thickening
+lemma analytic_re {g : ℂ → ℂ} {x : ℝ} (h : AnalyticAt ℂ g x) :
+    AnalyticAt ℝ (fun t : ℝ => (g t).re) x :=
+  (Complex.reCLM.analyticAt _).comp ((h.restrictScalars (𝕜 := ℝ)).comp (Complex.ofRealCLM.analyticAt x))
 
-theorem isCompact_closure_nbhd (δ : ℝ) : IsCompact (closure (nbhd δ)) :=
-  (isBounded_nbhd δ).isCompact_closure
+lemma same {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] {f g : ℝ → E}
+    {x a b} (hx : x ∈ I) (hf : HasDerivAt f a x) (hg : HasDerivAt g b x)
+    (e : ∀ y ∈ I, f y = g y) : a = b :=
+  (uniqueDiffOn_Icc zero_lt_one x hx).eq_deriv _ hf.hasDerivWithinAt
+    (hg.hasDerivWithinAt.congr e (e x hx))
 
-theorem ofReal_mem_nbhd {δ : ℝ} (hδ : 0 < δ) {x : ℝ} (hx : x ∈ I) : (x : ℂ) ∈ nbhd δ :=
-  self_subset_thickening hδ _ (mem_image_of_mem _ hx)
+lemma deriv_real {g : ℂ → ℂ} {x} (hx : x ∈ I) (hg : AnalyticAt ℂ g x)
+    (h : ∀ y ∈ I, g y = ((g y).re : ℂ)) : deriv g x = ((deriv g x).re : ℂ) := by
+  have d := hg.differentiableAt.hasDerivAt
+  exact same hx d.comp_ofReal d.real_of_complex.ofReal_comp h
 
-theorem ball_subset_nbhd {δ x : ℝ} (hx : x ∈ I) : ball (x : ℂ) δ ⊆ nbhd δ :=
-  ball_subset_thickening (mem_image_of_mem _ hx) δ
+lemma le_sup {α : Type} [TopologicalSpace α] [CompactSpace α] {f : α → ℝ}
+    (h : Continuous f) (i : α) : f i ≤ ⨆ j, f j :=
+  le_ciSup (isCompact_range h).bddAbove i
 
-theorem nbhd_mono {δ δ' : ℝ} (h : δ ≤ δ') : nbhd δ ⊆ nbhd δ' := thickening_mono h _
+variable {N : ℕ} (w : Addr N)
 
-theorem nbhd_of_nonpos {δ : ℝ} (h : δ ≤ 0) : nbhd δ = ∅ := thickening_of_nonpos h _
+lemma front_add m n : front w (m+n) = front w m ++ front (shift w m) n := by
+  simp [shift, List.ofFn_add, add_comm]
 
-theorem zero_mem_closure_nbhd {δ : ℝ} (hδ : 0 < δ) : (0 : ℂ) ∈ closure (nbhd δ) := by
-  have h := ofReal_mem_nbhd hδ (x := 0) ⟨le_rfl, zero_le_one⟩
-  rw [Complex.ofReal_zero] at h
-  exact subset_closure h
-
-theorem closure_nbhd_subset {δ δ' : ℝ} (h : δ < δ') : closure (nbhd δ) ⊆ nbhd δ' := by
-  rcases le_or_gt δ' 0 with h' | h'
-  · simp [nbhd_of_nonpos (h.le.trans h')]
-  · exact (closure_thickening_subset_cthickening δ _).trans (cthickening_subset_thickening' h' h _)
-
-/-! ## Real restrictions -/
-
-/-- The derivative of the real restriction of a complex differentiable map. -/
-theorem hasDerivAt_re_ofReal {g : ℂ → ℂ} {x : ℝ} (hg : DifferentiableAt ℂ g x) :
-    HasDerivAt (fun t : ℝ => (g t).re) (deriv g x).re x := hg.hasDerivAt.real_of_complex
-
-/-- The real points of an open subset of `ℂ` form an open subset of `ℝ`. -/
-theorem isOpen_setOf_ofReal_mem {U : Set ℂ} (hU : IsOpen U) : IsOpen {t : ℝ | (t : ℂ) ∈ U} :=
-  hU.preimage Complex.continuous_ofReal
-
-/-- Iterated derivatives of the real restriction of a holomorphic map. -/
-theorem iteratedDeriv_re_ofReal {g : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U)
-    (hg : DifferentiableOn ℂ g U) (k : ℕ) {x : ℝ} (hx : (x : ℂ) ∈ U) :
-    iteratedDeriv k (fun t : ℝ => (g t).re) x = (iteratedDeriv k g x).re := by
-  have hdiff : ∀ k, DifferentiableOn ℂ (iteratedDeriv k g) U := by
-    intro k
-    rw [iteratedDeriv_eq_iterate]
-    exact ((hg.analyticOnNhd hU).iterated_deriv k).differentiableOn
-  induction k generalizing x with
-  | zero => simp
-  | succ k ih =>
-    have heq : iteratedDeriv k (fun t : ℝ => (g t).re) =ᶠ[𝓝 x]
-        fun t => (iteratedDeriv k g t).re := by
-      filter_upwards [(isOpen_setOf_ofReal_mem hU).mem_nhds hx] with t ht using ih ht
-    rw [iteratedDeriv_succ, heq.deriv_eq, iteratedDeriv_succ]
-    exact (hasDerivAt_re_ofReal ((hdiff k).differentiableAt (hU.mem_nhds hx))).deriv
-
-/-- The real restriction of a holomorphic map is smooth on the real points of its domain. -/
-theorem contDiffOn_re_ofReal {g : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U)
-    (hg : DifferentiableOn ℂ g U) (n : ℕ) :
-    ContDiffOn ℝ n (fun t : ℝ => (g t).re) {t : ℝ | (t : ℂ) ∈ U} := by
-  intro x hx
-  have h : ContDiffAt ℂ n g x := (hg.contDiffOn hU).contDiffAt (hU.mem_nhds hx)
-  exact h.real_of_complex.contDiffWithinAt
-
-/-- A holomorphic map that is real at the real points of an open set has real derivative
-there. -/
-theorem im_deriv_eq_zero {g : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U) (hg : DifferentiableOn ℂ g U)
-    (hreal : ∀ t : ℝ, (t : ℂ) ∈ U → (g t).im = 0) {x : ℝ} (hx : (x : ℂ) ∈ U) :
-    (deriv g x).im = 0 := by
-  have hd : HasDerivAt g (deriv g x) x := (hg.differentiableAt (hU.mem_nhds hx)).hasDerivAt
-  have h1 : HasDerivAt (fun t : ℝ => g t) (deriv g x) x := hd.comp_ofReal
-  have h2 : HasDerivAt (fun t : ℝ => (g t).im) (deriv g x).im x :=
-    Complex.imCLM.hasFDerivAt.comp_hasDerivAt x h1
-  have h3 : HasDerivAt (fun t : ℝ => (g t).im) 0 x := by
-    apply (hasDerivAt_const x (0 : ℝ)).congr_of_eventuallyEq
-    filter_upwards [(isOpen_setOf_ofReal_mem hU).mem_nhds hx] with t ht using hreal t ht
-  exact h2.unique h3
+lemma front_succ n : front w (n+1) = front w n ++ [w n] := by
+  rw [front_add]; simp [shift]
 
 namespace IFS
 
-variable {N : ℕ} {ε : ℝ} (Φ : IFS N ε)
+variable (Φ : IFS N) {z : ℂ} {x : ℝ}
 
-/-! ## Single maps -/
+lemma mem (hx : x ∈ I) : (x : ℂ) ∈ Φ.tube := memB Φ.ε_pos hx
 
-theorem nbhd_subset_two : nbhd ε ⊆ nbhd (2 * ε) := by
-  rcases le_or_gt ε 0 with h | h
-  · simp [nbhd_of_nonpos h]
-  · exact nbhd_mono (by linarith)
+lemma analyticF i (hz : z ∈ closure Φ.tube) : AnalyticAt ℂ (Φ.f i) z :=
+  (Φ.inClass i).differentiableOn.analyticOnNhd (isOpen_nbhd _) z (doubleB Φ.ε_pos hz)
 
-theorem closure_nbhd_subset_two : closure (nbhd ε) ⊆ nbhd (2 * ε) := by
-  rcases le_or_gt ε 0 with h | h
-  · simp [nbhd_of_nonpos h]
-  · exact closure_nbhd_subset (by linarith)
-
-theorem differentiableOn_f (i : Fin N) : DifferentiableOn ℂ (Φ.f i) (nbhd (2 * ε)) :=
-  (Φ.inClass i).differentiableOn
-
-theorem differentiableAt_f (i : Fin N) {z : ℂ} (hz : z ∈ closure (nbhd ε)) :
-    DifferentiableAt ℂ (Φ.f i) z :=
-  (Φ.differentiableOn_f i).differentiableAt ((isOpen_nbhd _).mem_nhds (closure_nbhd_subset_two hz))
-
-theorem continuousOn_deriv_f (i : Fin N) : ContinuousOn (deriv (Φ.f i)) (nbhd (2 * ε)) :=
-  ((Φ.differentiableOn_f i).deriv (isOpen_nbhd _)).continuousOn
-
-theorem mapsTo_f (i : Fin N) : MapsTo (Φ.f i) (nbhd ε) (nbhd ε) :=
-  fun _ hz => (Φ.inClass i).mapsTo (subset_closure hz)
-
-theorem im_f_ofReal (i : Fin N) {t : ℝ} (ht : (t : ℂ) ∈ nbhd (2 * ε)) : (Φ.f i t).im = 0 :=
-  (Φ.inClass i).im_eq_zero t ht
-
-theorem continuousOn_norm_deriv_f (i : Fin N) :
-    ContinuousOn (fun z => ‖deriv (Φ.f i) z‖) (closure (nbhd ε)) :=
-  ((Φ.continuousOn_deriv_f i).mono closure_nbhd_subset_two).norm
-
-theorem bddAbove_norm_deriv (i : Fin N) :
-    BddAbove (range fun z : closure (nbhd ε) => ‖deriv (Φ.f i) z‖) := by
-  rw [← image_eq_range (fun z => ‖deriv (Φ.f i) z‖)]
-  exact (isCompact_closure_nbhd ε).bddAbove_image (Φ.continuousOn_norm_deriv_f i)
-
-theorem bddBelow_norm_deriv (i : Fin N) :
-    BddBelow (range fun z : closure (nbhd ε) => ‖deriv (Φ.f i) z‖) :=
-  ⟨0, by rintro _ ⟨z, rfl⟩; exact norm_nonneg _⟩
-
-theorem cmax_nonneg : 0 ≤ Φ.cmax :=
+lemma cmax_nonneg : 0 ≤ Φ.cmax :=
   Real.iSup_nonneg fun _ => Real.iSup_nonneg fun _ => norm_nonneg _
 
-theorem cmin_nonneg : 0 ≤ Φ.cmin :=
-  Real.iInf_nonneg fun _ => Real.iInf_nonneg fun _ => norm_nonneg _
+private lemma compactNorm i :
+    IsCompact (range fun z : closure Φ.tube => ‖deriv (Φ.f i) z‖) := by
+  have := isCompact_iff_compactSpace.mp (compactB Φ.ε)
+  exact isCompact_range (continuous_iff_continuousAt.mpr fun z =>
+    ((Φ.analyticF i z.2).deriv.continuousAt.comp continuous_subtype_val.continuousAt).norm)
 
-theorem cmax_lt_one : Φ.cmax < 1 := by
-  rcases Nat.eq_zero_or_pos N with hN | hN
-  · subst hN
-    simp [cmax]
-  have hi : ∀ i, ⨆ z : closure (nbhd ε), ‖deriv (Φ.f i) z‖ < 1 := by
-    intro i
-    have : Nonempty (closure (nbhd ε)) := ⟨⟨0, zero_mem_closure_nbhd Φ.ε_pos⟩⟩
-    obtain ⟨z, hz, hmax⟩ := (isCompact_closure_nbhd ε).exists_isMaxOn
-      ⟨0, zero_mem_closure_nbhd Φ.ε_pos⟩ (Φ.continuousOn_norm_deriv_f i)
-    calc ⨆ z : closure (nbhd ε), ‖deriv (Φ.f i) z‖ ≤ ‖deriv (Φ.f i) z‖ :=
-          ciSup_le fun w => hmax w.2
-      _ < 1 := (Φ.inClass i).norm_deriv_lt_one z hz
-  have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
-  obtain ⟨i, hi'⟩ := exists_eq_ciSup_of_finite
-    (f := fun i : Fin N => ⨆ z : closure (nbhd ε), ‖deriv (Φ.f i) z‖)
-  rw [cmax, ← hi']
-  exact hi i
+private lemma neB : Nonempty (closure Φ.tube) := ⟨⟨_, subset_closure (Φ.mem unitInterval.zero_mem)⟩⟩
 
-theorem norm_deriv_le_cmax (i : Fin N) {z : ℂ} (hz : z ∈ closure (nbhd ε)) :
-    ‖deriv (Φ.f i) z‖ ≤ Φ.cmax :=
-  calc ‖deriv (Φ.f i) z‖ ≤ ⨆ z : closure (nbhd ε), ‖deriv (Φ.f i) z‖ :=
-        le_ciSup (Φ.bddAbove_norm_deriv i) ⟨z, hz⟩
-    _ ≤ Φ.cmax := le_ciSup (f := fun i => ⨆ z : closure (nbhd ε), ‖deriv (Φ.f i) z‖)
-        (finite_range _).bddAbove i
+lemma cmax_lt {c : ℝ} (hc : 0 < c)
+    (h : ∀ i, ∀ z ∈ closure Φ.tube, ‖deriv (Φ.f i) z‖ < c) : Φ.cmax < c := by
+  rcases isEmpty_or_nonempty (Fin N) with hN|hN
+  · simpa [cmax, Challenge.cmax]
+  have := Φ.neB
+  refine Finite.ciSup_lt_iff.mpr fun i => ?_
+  obtain ⟨z,hz⟩ := (Φ.compactNorm i).sSup_mem (range_nonempty _)
+  exact hz.ge.trans_lt (h i _ z.2)
 
-theorem cmin_pos (hN : 0 < N) : 0 < Φ.cmin := by
-  have hi : ∀ i, 0 < ⨅ z : closure (nbhd ε), ‖deriv (Φ.f i) z‖ := by
-    intro i
-    have : Nonempty (closure (nbhd ε)) := ⟨⟨0, zero_mem_closure_nbhd Φ.ε_pos⟩⟩
-    obtain ⟨z, hz, hmin⟩ := (isCompact_closure_nbhd ε).exists_isMinOn
-      ⟨0, zero_mem_closure_nbhd Φ.ε_pos⟩ (Φ.continuousOn_norm_deriv_f i)
-    calc (0 : ℝ) < ‖deriv (Φ.f i) z‖ := norm_pos_iff.2 ((Φ.inClass i).deriv_ne_zero z hz)
-      _ ≤ ⨅ z : closure (nbhd ε), ‖deriv (Φ.f i) z‖ := le_ciInf fun w => hmin w.2
-  have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
-  obtain ⟨i, hi'⟩ := (range_nonempty
-    (fun i : Fin N => ⨅ z : closure (nbhd ε), ‖deriv (Φ.f i) z‖)).csInf_mem (finite_range _)
-  rw [cmin, iInf, ← hi']
-  exact hi i
+lemma cmax_lt_one : Φ.cmax < 1 := Φ.cmax_lt one_pos fun i => (Φ.inClass i).norm_deriv_lt_one
 
-theorem cmin_le_norm_deriv (i : Fin N) {z : ℂ} (hz : z ∈ closure (nbhd ε)) :
-    Φ.cmin ≤ ‖deriv (Φ.f i) z‖ :=
-  calc Φ.cmin ≤ ⨅ z : closure (nbhd ε), ‖deriv (Φ.f i) z‖ :=
-        ciInf_le (f := fun i => ⨅ z : closure (nbhd ε), ‖deriv (Φ.f i) z‖)
-          (finite_range _).bddBelow i
-    _ ≤ ‖deriv (Φ.f i) z‖ := ciInf_le (Φ.bddBelow_norm_deriv i) ⟨z, hz⟩
+lemma decay : Tendsto (fun n : ℕ => Φ.cmax ^ n) atTop (𝓝 0) :=
+  tendsto_pow_atTop_nhds_zero_of_lt_one Φ.cmax_nonneg Φ.cmax_lt_one
 
-theorem cmin_le_cmax (hN : 0 < N) : Φ.cmin ≤ Φ.cmax :=
-  (Φ.cmin_le_norm_deriv ⟨0, hN⟩ (zero_mem_closure_nbhd Φ.ε_pos)).trans
-    (Φ.norm_deriv_le_cmax ⟨0, hN⟩ (zero_mem_closure_nbhd Φ.ε_pos))
+lemma cmin_pos : 0 < Φ.cmin := by
+  have := Φ.neB
+  refine Finite.lt_ciInf_iff.mpr ?_
+  rintro (_|i)
+  · exact one_pos
+  obtain ⟨z,hz⟩ := (Φ.compactNorm i).sInf_mem (range_nonempty _)
+  exact (norm_pos_iff.mpr ((Φ.inClass i).deriv_ne_zero _ z.2)).trans_le hz.le
 
-/-- `f_i''/f_i'` is holomorphic on an open set containing `cl B_ε`. -/
-theorem exists_differentiableOn_nonlin (i : Fin N) :
-    ∃ U : Set ℂ, IsOpen U ∧ closure (nbhd ε) ⊆ U ∧ U ⊆ nbhd (2 * ε) ∧
-      DifferentiableOn ℂ (Φ.nonlin i) U := by
-  refine ⟨nbhd (2 * ε) ∩ deriv (Φ.f i) ⁻¹' {0}ᶜ,
-    (Φ.continuousOn_deriv_f i).isOpen_inter_preimage (isOpen_nbhd _) isOpen_compl_singleton,
-    fun z hz => ⟨closure_nbhd_subset_two hz, (Φ.inClass i).deriv_ne_zero z hz⟩,
-    inter_subset_left, ?_⟩
-  have h1 := (Φ.differentiableOn_f i).deriv (isOpen_nbhd _)
-  have h2 := h1.deriv (isOpen_nbhd _)
-  exact (h2.mono inter_subset_left).div (h1.mono inter_subset_left) fun z hz => hz.2
+lemma cmin_le_one : Φ.cmin ≤ 1 := Finite.ciInf_le_of_le none le_rfl
 
-theorem exists_nonlin_bound :
-    ∃ M, 0 ≤ M ∧ ∀ i, ∀ z ∈ closure (nbhd ε), ‖Φ.nonlin i z‖ ≤ M := by
-  have h : ∀ i, ∃ C, ∀ z ∈ closure (nbhd ε), ‖Φ.nonlin i z‖ ≤ C := by
-    intro i
-    obtain ⟨U, -, hU, -, hd⟩ := Φ.exists_differentiableOn_nonlin i
-    exact (isCompact_closure_nbhd ε).exists_bound_of_continuousOn (hd.continuousOn.mono hU)
-  choose C hC using h
-  refine ⟨∑ i, |C i|, Finset.sum_nonneg fun i _ => abs_nonneg _, fun i z hz => ?_⟩
-  calc ‖Φ.nonlin i z‖ ≤ C i := hC i z hz
-    _ ≤ |C i| := le_abs_self _
-    _ ≤ ∑ i, |C i| :=
-        Finset.single_le_sum (f := fun i => |C i|) (fun j _ => abs_nonneg _) (Finset.mem_univ i)
+lemma letter i (hz : z ∈ Φ.tube) : ‖deriv (Φ.f i) z‖ ∈ Icc Φ.cmin Φ.cmax :=
+  ⟨Finite.ciInf_le_of_le (some i) (ciInf_le (Φ.compactNorm i).bddBelow ⟨z,subset_closure hz⟩),
+   Finite.le_ciSup_of_le i (le_ciSup (Φ.compactNorm i).bddAbove ⟨z,subset_closure hz⟩)⟩
 
-theorem im_deriv_f_ofReal (i : Fin N) {t : ℝ} (ht : (t : ℂ) ∈ nbhd (2 * ε)) :
-    (deriv (Φ.f i) t).im = 0 :=
-  im_deriv_eq_zero (isOpen_nbhd _) (Φ.differentiableOn_f i) (fun _ hs => Φ.im_f_ofReal i hs) ht
+lemma posC (hN : 0 < N) : 0 < Φ.cmax :=
+  let h := Φ.letter ⟨0,hN⟩ (Φ.mem unitInterval.zero_mem)
+  Φ.cmin_pos.trans_le (h.1.trans h.2)
 
-theorem im_nonlin_ofReal (i : Fin N) {t : ℝ} (ht : (t : ℂ) ∈ nbhd ε) :
-    (Φ.nonlin i t).im = 0 := by
-  have ht2 := nbhd_subset_two ht
-  have h1 := (Φ.differentiableOn_f i).deriv (isOpen_nbhd _)
-  have hdd : (deriv (deriv (Φ.f i)) t).im = 0 :=
-    im_deriv_eq_zero (isOpen_nbhd _) h1 (fun _ hs => Φ.im_deriv_f_ofReal i hs) ht2
-  simp [nonlin, Complex.div_im, Φ.im_deriv_f_ofReal i ht2, hdd]
+@[simp] lemma comp_nil : Φ.comp [] = id := rfl
+@[simp] lemma comp_cons i w : Φ.comp (i :: w) = Φ.f i ∘ Φ.comp w := rfl
 
-/-! ## Compositions along finite words -/
-
-@[simp] theorem comp_nil : Φ.comp [] = id := rfl
-
-@[simp] theorem comp_cons (i : Fin N) (w : List (Fin N)) : Φ.comp (i :: w) = Φ.f i ∘ Φ.comp w :=
-  rfl
-
-theorem comp_append (u v : List (Fin N)) : Φ.comp (u ++ v) = Φ.comp u ∘ Φ.comp v := by
+lemma comp_append u v : Φ.comp (u ++ v) = Φ.comp u ∘ Φ.comp v := by
   induction u with
   | nil => rfl
-  | cons i u ih => rw [List.cons_append, comp_cons, ih, comp_cons]; rfl
+  | cons i u ih => simp [ih, Function.comp_assoc]
 
-theorem mapsTo_comp (w : List (Fin N)) : MapsTo (Φ.comp w) (nbhd ε) (nbhd ε) := by
+lemma maps w : MapsTo (Φ.comp w) Φ.tube Φ.tube := by
   induction w with
   | nil => exact mapsTo_id _
-  | cons i w ih => rw [comp_cons]; exact (Φ.mapsTo_f i).comp ih
+  | cons i _ ih => exact fun _ h => (Φ.inClass i).mapsTo _ (subset_closure (ih h))
 
-theorem mapsTo_comp_closure (w : List (Fin N)) :
-    MapsTo (Φ.comp w) (closure (nbhd ε)) (closure (nbhd ε)) := by
+lemma hol w : AnalyticOnNhd ℂ (Φ.comp w) Φ.tube := by
+  intro z hz
   induction w with
-  | nil => exact mapsTo_id _
-  | cons i w ih =>
-    rw [comp_cons]
-    exact ((Φ.inClass i).mapsTo.mono_right subset_closure).comp ih
+  | nil => exact analyticAt_id
+  | cons i w ih => exact (Φ.analyticF i (subset_closure (Φ.maps w hz))).comp ih
 
-theorem differentiableAt_comp (w : List (Fin N)) {z : ℂ} (hz : z ∈ closure (nbhd ε)) :
-    DifferentiableAt ℂ (Φ.comp w) z := by
-  induction w with
-  | nil => exact differentiableAt_id
-  | cons i w ih =>
-    rw [comp_cons]
-    exact (Φ.differentiableAt_f i (Φ.mapsTo_comp_closure w hz)).comp z ih
+lemma contI {f : ℂ → ℂ} (a : AnalyticOnNhd ℂ f Φ.tube) : Continuous fun x : I => f x :=
+  a.continuousOn.comp_continuous (by fun_prop) fun x => Φ.mem x.2
 
-theorem differentiableOn_comp (w : List (Fin N)) : DifferentiableOn ℂ (Φ.comp w) (nbhd ε) :=
-  fun _ hz => (Φ.differentiableAt_comp w (subset_closure hz)).differentiableWithinAt
+lemma deriv_append u v (hz : z ∈ Φ.tube) :
+    Φ.jac (u ++ v) z = Φ.jac u (Φ.comp v z) * Φ.jac v z := by
+  rw [jac, comp_append]
+  exact deriv_comp z (Φ.hol u _ (Φ.maps v hz)).differentiableAt (Φ.hol v _ hz).differentiableAt
 
-/-- `f_w` is holomorphic on an open set containing `cl B_ε`. -/
-theorem exists_differentiableOn_comp (w : List (Fin N)) :
-    ∃ U : Set ℂ, IsOpen U ∧ closure (nbhd ε) ⊆ U ∧ DifferentiableOn ℂ (Φ.comp w) U := by
-  induction w with
-  | nil => exact ⟨univ, isOpen_univ, subset_univ _, differentiableOn_id⟩
-  | cons i w ih =>
-    obtain ⟨U, hU, hcl, hd⟩ := ih
-    refine ⟨U ∩ Φ.comp w ⁻¹' nbhd (2 * ε),
-      hd.continuousOn.isOpen_inter_preimage hU (isOpen_nbhd _),
-      fun z hz => ⟨hcl hz, closure_nbhd_subset_two (Φ.mapsTo_comp_closure w hz)⟩, ?_⟩
-    rw [comp_cons]
-    exact (Φ.differentiableOn_f i).comp (hd.mono inter_subset_left) fun z hz => hz.2
+variable (w : Word N) (hz : z ∈ Φ.tube) (hx : x ∈ I)
 
-theorem deriv_comp_cons (i : Fin N) (w : List (Fin N)) {z : ℂ} (hz : z ∈ closure (nbhd ε)) :
-    deriv (Φ.comp (i :: w)) z = deriv (Φ.f i) (Φ.comp w z) * deriv (Φ.comp w) z := by
-  rw [comp_cons]
-  exact deriv_comp z (Φ.differentiableAt_f i (Φ.mapsTo_comp_closure w hz))
-    (Φ.differentiableAt_comp w hz)
-
-theorem deriv_comp_append (u v : List (Fin N)) {z : ℂ} (hz : z ∈ closure (nbhd ε)) :
-    deriv (Φ.comp (u ++ v)) z = deriv (Φ.comp u) (Φ.comp v z) * deriv (Φ.comp v) z := by
-  rw [comp_append]
-  exact deriv_comp z (Φ.differentiableAt_comp u (Φ.mapsTo_comp_closure v hz))
-    (Φ.differentiableAt_comp v hz)
-
-theorem norm_deriv_comp_le (w : List (Fin N)) {z : ℂ} (hz : z ∈ closure (nbhd ε)) :
-    ‖deriv (Φ.comp w) z‖ ≤ Φ.cmax ^ w.length := by
-  induction w with
-  | nil => simp [deriv_id]
-  | cons i w ih =>
-    rw [Φ.deriv_comp_cons i w hz, norm_mul, List.length_cons, pow_succ']
-    exact mul_le_mul (Φ.norm_deriv_le_cmax i (Φ.mapsTo_comp_closure w hz)) ih (norm_nonneg _)
-      Φ.cmax_nonneg
-
-theorem cmin_pow_le_norm_deriv_comp (w : List (Fin N)) {z : ℂ} (hz : z ∈ closure (nbhd ε)) :
-    Φ.cmin ^ w.length ≤ ‖deriv (Φ.comp w) z‖ := by
-  induction w with
-  | nil => simp [deriv_id]
-  | cons i w ih =>
-    rw [Φ.deriv_comp_cons i w hz, norm_mul, List.length_cons, pow_succ']
-    exact mul_le_mul (Φ.cmin_le_norm_deriv i (Φ.mapsTo_comp_closure w hz)) ih
-      (pow_nonneg Φ.cmin_nonneg _) (norm_nonneg _)
-
-theorem deriv_comp_ne_zero (w : List (Fin N)) {z : ℂ} (hz : z ∈ closure (nbhd ε)) :
-    deriv (Φ.comp w) z ≠ 0 := by
-  induction w with
-  | nil => simp [deriv_id]
-  | cons i w ih =>
-    rw [Φ.deriv_comp_cons i w hz]
-    exact mul_ne_zero ((Φ.inClass i).deriv_ne_zero _ (Φ.mapsTo_comp_closure w hz)) ih
-
-/-- A uniform bound for all compositions on `cl B_ε`. -/
-theorem exists_comp_bound : ∃ R, 0 ≤ R ∧ ∀ w, ∀ z ∈ closure (nbhd ε), ‖Φ.comp w z‖ ≤ R := by
-  obtain ⟨R, hR⟩ := (isCompact_closure_nbhd ε).isBounded.exists_norm_le
-  exact ⟨max R 0, le_max_right _ _,
-    fun w z hz => (hR _ (Φ.mapsTo_comp_closure w hz)).trans (le_max_left _ _)⟩
-
-theorem norm_comp_sub_le (w : List (Fin N)) {z z' : ℂ} (hz : z ∈ nbhd ε) (hz' : z' ∈ nbhd ε) :
-    ‖Φ.comp w z - Φ.comp w z'‖ ≤ Φ.cmax ^ w.length * ‖z - z'‖ :=
-  (convex_nbhd ε).norm_image_sub_le_of_norm_deriv_le
-    (fun _ hx => Φ.differentiableAt_comp w (subset_closure hx))
-    (fun _ hx => Φ.norm_deriv_comp_le w (subset_closure hx)) hz' hz
-
-theorem im_comp_ofReal (w : List (Fin N)) {t : ℝ} (ht : (t : ℂ) ∈ nbhd ε) :
-    (Φ.comp w t).im = 0 := by
+include hz in
+lemma bounds : ‖Φ.jac w z‖ ∈ Icc (Φ.cmin ^ w.length) (Φ.cmax ^ w.length) := by
   induction w with
   | nil => simp
   | cons i w ih =>
-    rw [comp_cons, Function.comp_apply]
-    have h1 : Φ.comp w t = ((Φ.comp w t).re : ℂ) := Complex.ext (by simp) (by simp [ih])
-    have h2 : ((Φ.comp w t).re : ℂ) ∈ nbhd (2 * ε) := by
-      rw [← h1]
-      exact nbhd_subset_two (Φ.mapsTo_comp w ht)
-    rw [h1]
-    exact Φ.im_f_ofReal i h2
+    have h := Φ.letter i (Φ.maps w hz)
+    have := Φ.cmin_pos
+    erw [Φ.deriv_append [i] w hz, norm_mul, List.length_cons, pow_succ', pow_succ']
+    have := Φ.cmax_nonneg
+    constructor <;> gcongr <;> simp_all
 
-theorem comp_ofReal (w : List (Fin N)) {x : ℝ} (hx : x ∈ I) :
-    Φ.comp w x = ((Φ.comp w x).re : ℂ) :=
-  Complex.ext (by simp) (by simp [Φ.im_comp_ofReal w (ofReal_mem_nbhd Φ.ε_pos hx)])
+include hz in
+lemma nz : Φ.jac w z ≠ 0 :=
+  norm_pos_iff.mp ((pow_pos Φ.cmin_pos _).trans_le (Φ.bounds _ hz).1)
 
-theorem re_comp_mem_I (w : List (Fin N)) {x : ℝ} (hx : x ∈ I) : (Φ.comp w x).re ∈ I := by
+def R (x : ℝ) := (Φ.comp w x).re
+
+/-- On real inputs in the tube, restriction commutes with composition. -/
+lemma restrict v (hx : (x:ℂ) ∈ Φ.tube) :
+    Φ.comp v x = ↑(realComp (fun i => Φ.R [i]) v x) := by
+  induction v with
+  | nil => rfl
+  | cons i v ih =>
+    rw [comp_cons, Function.comp_apply, ih]
+    exact Complex.ext rfl ((Φ.inClass i).im_eq_zero _ (doubleB Φ.ε_pos (subset_closure (ih ▸ Φ.maps v hx))))
+
+include hx in
+lemma real : Φ.comp w x = (Φ.R w x : ℂ) := by
+  rw [R, Φ.restrict w (Φ.mem hx),Complex.ofReal_re]
+
+lemma toI : MapsTo (Φ.R w) I I := by
+  intro x hx
+  rw [R, Φ.restrict w (Φ.mem hx),Complex.ofReal_re]
   induction w with
-  | nil => simpa using hx
-  | cons i w ih =>
-    rw [comp_cons, Function.comp_apply, Φ.comp_ofReal w hx]
-    exact (Φ.inClass i).re_mem_I _ ih
+  | nil => exact hx
+  | cons i _ ih => exact (Φ.inClass i).re_mem_I _ ih
 
-theorem im_deriv_comp_ofReal (w : List (Fin N)) {t : ℝ} (ht : (t : ℂ) ∈ nbhd ε) :
-    (deriv (Φ.comp w) t).im = 0 :=
-  im_deriv_eq_zero (isOpen_nbhd ε) (Φ.differentiableOn_comp w)
-    (fun _ hs => Φ.im_comp_ofReal w hs) ht
+section
+include hx
 
-/-- The real restriction of a composition is injective on `I`. -/
-theorem injOn_re_comp (w : List (Fin N)) :
-    InjOn (fun t : ℝ => (Φ.comp w t).re) I := by
-  have hcl : ∀ t ∈ I, (t : ℂ) ∈ closure (nbhd ε) := fun t ht =>
-    subset_closure (ofReal_mem_nbhd Φ.ε_pos ht)
-  have hd : ∀ t ∈ I, HasDerivAt (fun t : ℝ => (Φ.comp w t).re) (deriv (Φ.comp w) t).re t :=
-    fun t ht => hasDerivAt_re_ofReal (Φ.differentiableAt_comp w (hcl t ht))
-  have hne : ∀ t ∈ I, (deriv (Φ.comp w) t).re ≠ 0 := fun t ht h0 =>
-    Φ.deriv_comp_ne_zero w (hcl t ht)
-      (Complex.ext h0 (Φ.im_deriv_comp_ofReal w (ofReal_mem_nbhd Φ.ε_pos ht)))
-  -- Rolle's theorem
-  have key : ∀ a ∈ I, ∀ b ∈ I, a < b → (Φ.comp w a).re ≠ (Φ.comp w b).re := by
-    intro a ha b hb hab heq
-    have hsub : Icc a b ⊆ I := Icc_subset_Icc ha.1 hb.2
-    obtain ⟨c, hc, hc0⟩ := exists_hasDerivAt_eq_zero (f' := fun t => (deriv (Φ.comp w) t).re)
-      hab (fun t ht => (hd t (hsub ht)).continuousAt.continuousWithinAt) heq
-      (fun t ht => hd t (hsub (Ioo_subset_Icc_self ht)))
-    exact hne c (hsub (Ioo_subset_Icc_self hc)) hc0
-  intro a ha b hb hab
-  rcases lt_trichotomy a b with h | h | h
-  · exact absurd hab (key a ha b hb h)
-  · exact h
-  · exact absurd hab.symm (key b hb a ha h)
+lemma realD : Φ.jac w x = ((Φ.jac w x).re : ℂ) :=
+  deriv_real hx (Φ.hol w _ (Φ.mem hx)) fun _ => Φ.real w
 
-/-- The image `f_w(I)` is an interval of length between `c_min^{|w|}` and `c_max^{|w|}`. -/
-theorem exists_image_comp_eq_Icc (w : List (Fin N)) :
-    ∃ p q : ℝ, 0 ≤ p ∧ p ≤ q ∧ q ≤ 1 ∧ Φ.cmin ^ w.length ≤ q - p ∧
-      q - p ≤ Φ.cmax ^ w.length ∧ (fun x : ℝ => (Φ.comp w x).re) '' I = Icc p q := by
-  set h : ℝ → ℝ := fun x => (Φ.comp w x).re with h_def
-  have hmem : ∀ {x : ℝ}, x ∈ I → (x : ℂ) ∈ nbhd ε := fun hx => ofReal_mem_nbhd Φ.ε_pos hx
-  have hderiv : ∀ x ∈ I, HasDerivAt h (deriv (Φ.comp w) x).re x := fun x hx =>
-    hasDerivAt_re_ofReal (Φ.differentiableAt_comp w (subset_closure (hmem hx)))
-  have hcont : ContinuousOn h I := fun x hx => (hderiv x hx).continuousAt.continuousWithinAt
-  have himage : h '' I = Icc (sInf (h '' I)) (sSup (h '' I)) := hcont.image_Icc zero_le_one
-  set p := sInf (h '' I)
-  set q := sSup (h '' I)
-  have h0 : h 0 ∈ Icc p q := himage ▸ mem_image_of_mem h (left_mem_Icc.2 zero_le_one)
-  have h1 : h 1 ∈ Icc p q := himage ▸ mem_image_of_mem h (right_mem_Icc.2 zero_le_one)
-  have hpq : p ≤ q := h0.1.trans h0.2
-  obtain ⟨a, ha, hpa⟩ : p ∈ h '' I := himage ▸ left_mem_Icc.2 hpq
-  obtain ⟨b, hb, hqb⟩ : q ∈ h '' I := himage ▸ right_mem_Icc.2 hpq
-  refine ⟨p, q, ?_, hpq, ?_, ?_, ?_, himage⟩
-  · rw [← hpa]; exact (Φ.re_comp_mem_I w ha).1
-  · rw [← hqb]; exact (Φ.re_comp_mem_I w hb).2
-  · -- lower bound via the mean value theorem on `[0,1]`
-    obtain ⟨c, hc, hslope⟩ := exists_hasDerivAt_eq_slope h (fun x => (deriv (Φ.comp w) x).re)
-      zero_lt_one hcont (fun x hx => hderiv x (Ioo_subset_Icc_self hx))
-    have hcI : c ∈ I := Ioo_subset_Icc_self hc
-    have hnorm : |(deriv (Φ.comp w) c).re| = ‖deriv (Φ.comp w) c‖ :=
-      Complex.abs_re_eq_norm.2 (Φ.im_deriv_comp_ofReal w (hmem hcI))
-    have hlow : Φ.cmin ^ w.length ≤ |h 1 - h 0| := by
-      have := Φ.cmin_pow_le_norm_deriv_comp w (subset_closure (hmem hcI))
-      rw [← hnorm, hslope] at this
-      simpa using this
-    have : |h 1 - h 0| ≤ q - p := by
-      rw [abs_sub_le_iff]
-      constructor <;> linarith [h0.1, h0.2, h1.1, h1.2]
-    linarith
-  · -- upper bound via the complex mean value inequality
-    have hab : ‖Φ.comp w b - Φ.comp w a‖ ≤ Φ.cmax ^ w.length * ‖(b : ℂ) - a‖ :=
-      Φ.norm_comp_sub_le w (hmem hb) (hmem ha)
-    have hre : q - p ≤ ‖Φ.comp w b - Φ.comp w a‖ := by
-      rw [← hpa, ← hqb]
-      calc h b - h a ≤ |h b - h a| := le_abs_self _
-        _ = |(Φ.comp w b - Φ.comp w a).re| := by simp [h_def]
-        _ ≤ ‖Φ.comp w b - Φ.comp w a‖ := Complex.abs_re_le_norm _
-    have hba : ‖(b : ℂ) - a‖ ≤ 1 := by
-      rw [← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs, abs_sub_le_iff]
-      constructor <;> linarith [ha.1, ha.2, hb.1, hb.2]
-    calc q - p ≤ ‖Φ.comp w b - Φ.comp w a‖ := hre
-      _ ≤ Φ.cmax ^ w.length * ‖(b : ℂ) - a‖ := hab
-      _ ≤ Φ.cmax ^ w.length * 1 :=
-          mul_le_mul_of_nonneg_left hba (pow_nonneg Φ.cmax_nonneg _)
-      _ = Φ.cmax ^ w.length := mul_one _
+lemma realD_norm : |(Φ.jac w x).re| = ‖Φ.jac w x‖ :=
+  Complex.abs_re_eq_norm.mpr (congrArg Complex.im (Φ.realD w hx))
+
+lemma nzR : (Φ.jac w x).re ≠ 0 :=
+  Complex.ofReal_ne_zero.mp ((Φ.realD w hx) ▸ Φ.nz w (Φ.mem hx))
+
+lemma hasR : HasDerivAt (Φ.R w) (Φ.jac w x).re x :=
+  (Φ.hol w _ (Φ.mem hx)).differentiableAt.hasDerivAt.real_of_complex
+
+end
+
+lemma analyticR : AnalyticOnNhd ℝ (Φ.R w) I := fun _ h => analytic_re (Φ.hol w _ (Φ.mem h))
+
+lemma R_append u v (hx : x ∈ I) : Φ.R (u ++ v) x = Φ.R u (Φ.R v x) := by
+  rw [R, comp_append, Function.comp_apply, Φ.real v hx]; rfl
+
+lemma lipC {y} (hx : z ∈ Φ.tube) (hy : y ∈ Φ.tube) :
+    ‖Φ.comp w z - Φ.comp w y‖ ≤ Φ.cmax ^ w.length * ‖z-y‖ :=
+  (convex_nbhd Φ.ε).norm_image_sub_le_of_norm_deriv_le (fun _ h => (Φ.hol w _ h).differentiableAt)
+    (fun _ h => (Φ.bounds w h).2) hy hx
+
+lemma lip {y} (hx : x ∈ I) (hy : y ∈ I) :
+    |Φ.R w x - Φ.R w y| ≤ Φ.cmax ^ w.length * |x-y| := by
+  simpa [R, ← Complex.ofReal_sub] using (Complex.abs_re_le_norm _).trans (Φ.lipC w (Φ.mem hx) (Φ.mem hy))
+
+lemma contract {v : Word N} (hv : 0 < v.length) {y} (hx : x ∈ I) (hy : y ∈ I) (ne : x ≠ y) :
+    |Φ.R v x - Φ.R v y| < |x-y| :=
+  (Φ.lip v hx hy).trans_lt (mul_lt_of_lt_one_left (abs_pos.mpr (sub_ne_zero.mpr ne))
+    (pow_lt_one₀ Φ.cmax_nonneg Φ.cmax_lt_one hv.ne'))
+
+/-- The extra open condition needed for the dimension statement. -/
+def Free := ¬ ∃ x : I, ∀ i, (Φ.f i x).re = x
 
 end IFS
+
+/-! ## Constructing IFSs using only derivative estimates on the real interval
+-/
+
+lemma buildIFS {U : Set ℂ} (ho : IsOpen U) (hu : ∀ x ∈ I, (x:ℂ) ∈ U)
+    {f : Family N} (c : Scale)
+    (hd : ∀ i, DifferentiableOn ℂ (f i) U) (him : ∀ i, ∀ x : ℝ, (x : ℂ) ∈ U → (f i x).im = 0)
+    (hI : ∀ i, ∀ x ∈ I, (f i x).re ∈ I)
+    (hb : ∀ i, ∀ x ∈ I, deriv (f i) x ≠ 0 ∧ ‖deriv (f i) x‖ < c.val) :
+    ∃ ε > 0, (∀ i, InClass ε (f i)) ∧ cmax ε f < c.val := by
+  let V i := U ∩ deriv (f i) ⁻¹' {z | z ≠ 0 ∧ ‖z‖ < c.val}
+  have hv i : IsOpen (V i) := ((hd i).deriv ho).continuousOn.isOpen_inter_preimage ho
+    (isOpen_ne.inter (isOpen_lt continuous_norm continuous_const))
+  obtain ⟨δ,hδ,h⟩ := compactI.exists_thickening_subset_open (isOpen_iInter_of_finite hv)
+    (image_subset_iff.mpr fun x hx => mem_iInter.mpr fun i => ⟨hu x hx,hb i x hx⟩)
+  let ε := δ/2
+  have he := half_pos hδ
+  have hV i : nbhd (2 * ε) ⊆ V i := by
+    rw [thick, mul_div_cancel₀ _ two_ne_zero]; exact h.trans (iInter_subset _ _)
+  have cl i := (doubleB he).trans (hV i)
+  suffices ∀ i, InClass ε (f i) from
+    ⟨_,he,this,IFS.cmax_lt ⟨f,ε,he,this⟩ c.2.1 fun i _ hz => (cl i hz).2.2⟩
+  intro i
+  refine ⟨(hd i).mono ((hV i).trans inter_subset_left), fun _ hx => him i _ (hV i hx).1, hI i, ?_,
+    fun _ hz => (cl i hz).2.1, fun _ hz => (cl i hz).2.2.trans c.2.2⟩
+  intro z hz
+  have e := closure_thickening_subset_cthickening ε _ (show z ∈ closure _ from (thick ε) ▸ hz)
+  rw [compactI.cthickening_eq_biUnion_closedBall he.le] at e
+  obtain ⟨_,⟨x,hx,rfl⟩,h₁⟩ := mem_iUnion₂.mp e
+  have hfx : f i x = ((f i x).re : ℂ) := Complex.ext rfl (him _ _ (hu _ hx))
+  refine ⟨_,hI i x hx, ?_⟩
+  rw [← hfx]
+  have mv := (convex_nbhd ε).closure.norm_image_sub_le_of_norm_deriv_le
+    (fun _ hy => (hd i).differentiableAt (ho.mem_nhds (cl i hy).1)) (fun _ hy => (cl i hy).2.2.le)
+    (subset_closure (memB he hx)) hz
+  have := c.2.1
+  grw [mv,mem_closedBall_iff_norm.mp h₁]
+  exact mul_lt_of_lt_one_left he c.2.2
 
 end AnalyticESC
