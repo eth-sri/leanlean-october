@@ -1,409 +1,263 @@
 module
 
-public import RadianRamsey.RadianAlgebra
-public import RadianRamsey.AlgebraicRamsey
-public import OAI.Combinatorics.EuclideanRamsey.NineLinearObstruction
-public import OAI.Combinatorics.EuclideanRamsey.NineGeometry
-public import OAI.Combinatorics.EuclideanRamsey.IndependentTensor
+public import RadianRamsey.Algebraic
 
-@[expose] public section
+@[expose] public noncomputable section
 
-/-!
-# Theorem D: the radian 9-gon is non-Ramsey when `tan (θ/2)` is transcendental
+/-! # Theorem D: the radian nine-gon -/
 
-Theorem D of the spherical-ramsey note (`note/spherical-ramsey.tex`,
-doi:10.5281/zenodo.23396387). The nine points `(cos kθ, sin kθ)`, `k = 0, …, 8`.
+variable (θ : ℝ)
+local notation "Eucl " d:max => EuclideanSpace ℝ (Fin d)
+local notation "points" => (fun k => WithLp.toLp 2
+  ![Real.cos ((k : ℕ) * θ), Real.sin ((k : ℕ) * θ)])
+local notation "Alg" => IsAlgebraic ℚ
+local notation "tanHalf" => Real.tan (θ/2)
+local notation "algCoords" => Alg (Real.cos θ) ∧ Alg (Real.sin θ)
 
-This mirrors OpenAI's `EuclideanRamseyNine` (openai/math @ fd4aeeb2, Apache-2.0, included under
-`OAI/` with header-only changes for the module system, and imported): `NineLinearObstruction.not_ramsey_of_det_ne_zero` (necessity direction
-through `ramsey_fieldCriterion`), `IndependentTensor.tensorEmbedding_injective`
-(`ℚ(t) ⊗ ℚ(t) ↪ ℚ(T, U)`), and `CircleConsequence.circle_five_affineSpan`. The local
-`Algebra ℚ` instances and the proof of `coefficientEquiv_tau` follow `NineField.lean`.
-The determinant is in `RadianRamsey.RadianAlgebra`. OAI's definitions (`Ramsey`, `FieldCriterion`,
-`augmented`, `coordinateField`) are used directly.
--/
+variable (ht : Transcendental ℚ (Real.tan (θ/2)))
 
-namespace OAI
-noncomputable section
-open scoped TensorProduct
-namespace EuclideanRamsey
-namespace Radian
+namespace OAI.EuclideanRamsey.Radian
 
 /-- The nine points at angles `0, θ, 2θ, …, 8θ` on the unit circle. -/
-def radianConfig (θ : ℝ) (k : Fin 9) : Space 2 :=
-  WithLp.toLp 2 ![Real.cos ((k : ℕ) * θ), Real.sin ((k : ℕ) * θ)]
+def radianConfig : Fin 9 → Space 2 := points
 
-@[simp] theorem radianConfig_zero (θ : ℝ) (k : Fin 9) :
-    radianConfig θ k 0 = Real.cos ((k : ℕ) * θ) := by simp [radianConfig]
+open Complex
+local notation "ω" => exp (θ * I)
 
-@[simp] theorem radianConfig_one (θ : ℝ) (k : Fin 9) :
-    radianConfig θ k 1 = Real.sin ((k : ℕ) * θ) := by simp [radianConfig]
+@[local simp] lemma point k : radianConfig θ k = orthonormalBasisOneI.repr (ω ^ k.val) := by
+  apply WithLp.ofLp_injective
+  simp [radianConfig,orthonormalBasisOneI_repr_apply,←exp_nat_mul,exp_re,exp_im]
 
-theorem radianConfig_on_circle (θ : ℝ) (k : Fin 9) : dist (radianConfig θ k) 0 = 1 := by
-  rw [EuclideanSpace.dist_eq]
-  simp [Fin.sum_univ_two, sq_abs]
+/-! A direct obstruction for consecutive powers. A real coordinate of a copy is an
+exponential sum with three frequencies. Squaring it in the *tensor* sense leaves
+nine frequencies, still distinguishable when the rotation is transcendental. -/
 
-/-! ## Half-angle trigonometry -/
+open TensorProduct Algebra.TensorProduct Finset LinearMap Rows
+open scoped RealInnerProductSpace
 
-section Trig
 
-theorem half_angle {θ : ℝ} (hc : Real.cos (θ / 2) ≠ 0) :
-    (1 + Real.tan (θ / 2) ^ 2) * Real.cos θ = 1 - Real.tan (θ / 2) ^ 2 ∧
-      (1 + Real.tan (θ / 2) ^ 2) * Real.sin θ = 2 * Real.tan (θ / 2) := by
-  obtain ⟨x, rfl⟩ : ∃ x, θ = 2 * x := ⟨θ / 2, by ring⟩
-  have hx : 2 * x / 2 = x := by ring
-  rw [hx] at hc ⊢
-  have h1 := Real.sin_sq_add_cos_sq x
-  rw [Real.cos_two_mul', Real.sin_two_mul, Real.tan_eq_sin_div_cos]
+abbrev T := ℂ ⊗[ℚ] ℂ
+abbrev J := Fin 3 × Fin 3
+
+abbrev liftPair (v : Fin 3 → ℂ) (p : J) : T := v p.1 ⊗ₜ v p.2
+
+attribute [local simp] liftPair tmul_mul_tmul
+
+variable {x : ℂ} (hx : Transcendental ℚ x)
+include hx
+
+/-- A tensor intertwining two multiplications has finite-dimensional invariant
+coefficient space. -/
+lemma cancel {y : ℂ} {t : T}
+    (h : (x ⊗ₜ 1) * t = (1 ⊗ₜ y) * t) : t = 0 := by
+  let b := Module.Free.chooseBasis ℚ ℂ
+  obtain ⟨c,rfl⟩ := eq_repr_basis_right b t
+  let V := Submodule.span ℚ (Set.range c)
+  by_contra ht
+  apply hx
+  refine (isIntegral_of_smul_mem_submodule V ?_ (Submodule.fg_span c.finite_range) x ?_).isAlgebraic
+  · intro; simp_all [V,Submodule.span_eq_bot,Finsupp.sum]
+  · apply Submodule.span_le (p := V.comap (mulLeft ℚ x)) |>.mpr
+    rintro _ ⟨i,rfl⟩
+    change x * c i ∈ V
+    have H := congr(equivFinsuppOfBasisRight b $h i)
+    simp [Finsupp.sum,mul_sum,Finsupp.finsetSum_apply,Finsupp.single_apply] at H
+    split_ifs at H with hz
+    · simp [hz]
+    rw [H]; exact V.sum_mem fun j _ => V.smul_mem _ (Submodule.subset_span (Set.mem_range_self j))
+
+abbrev freq (x : ℂ) := ![1,x,x⁻¹]
+
+lemma apart {p q : J} (hp : p ≠ q) {t : T}
+    (h : liftPair (freq x) p * t = liftPair (freq x) q * t) :
+    t = 0 := by
+  wlog e : p.1 ≠ q.1 generalizing p q t
+  · let σ := Algebra.TensorProduct.comm ℚ ℂ ℂ
+    apply σ.injective; rw [map_zero]
+    exact this (Prod.swap_injective.ne hp) (by simpa [σ] using congrArg σ h) (by grind)
+  have hn i : freq x i ≠ 0 := by fin_cases i <;> simp [freq,hx.ne_zero]
+  have hh {i j} (e : i ≠ j) : Transcendental ℚ (freq x i / freq x j) := by
+    have := hx.pow Nat.two_pos
+    fin_cases i <;> fin_cases j <;>
+      simp_all [freq,Transcendental,div_eq_mul_inv,← sq,IsAlgebraic.inv_iff]
+  apply cancel (y := freq x q.2 / freq x p.2) (hh e)
+  simpa [← mul_assoc,div_eq_inv_mul,hn]
+    using congr((freq x q.1)⁻¹ ⊗ₜ[ℚ] (freq x p.2)⁻¹ * $h)
+
+/-- The squared length of the first edge (in each real coordinate) is a sum
+of functions of the nine separate entries, independent of the copy. -/
+lemma recover (hn : ‖x‖ = 1) :
+    ∃ H : Pt → ℝ → ℝ, ∀ u z,
+      let f (k : Pt) := u + ⟪z,x^k.val-1⟫
+      ∑ k, H k (f k) = (f 0 - f 1)^2 := by
+  let a := liftPair (freq x)
+  let e := (@finProdFinEquiv 3 3).symm
+  let V := (Matrix.vandermonde (a ∘ e)).vecMulLinear.restrictScalars ℚ
+  have hV : ker V = ⊥ := by
+    refine eq_bot_iff.mpr fun b hb => Matrix.eq_zero_of_det_mem_nonZeroDivisors_of_vecMul_eq_zero ?_ hb
+    rw [Matrix.det_vandermonde]
+    refine prod_mem fun i _ => prod_mem fun j hj => mem_nonZeroDivisors_iff_left.mpr fun t ht => ?_
+    exact apart hx (e.injective.ne (mem_Ioi.mp hj).ne')
+      (by simpa [sub_mul,sub_eq_zero,a] using ht)
+  let d i := 1 - freq x i
+  refine ⟨fun k u => (lmul' ℚ (∑ j, V.leftInverse (Pi.single k ((u:ℂ) ⊗ₜ (u:ℂ))) (e.symm j) * liftPair d j) : ℂ).re, ?_⟩
+  intro u z f
+  let c := ![(u:ℂ)-z.re,star z/2,z/2]
+  have hc k : (f k:ℂ) = ∑ i, c i * freq x i ^ k.val := by
+    simp [f,c,inner_sub_right,Complex.inner,-Complex.mul_re,Fin.sum_univ_succ,freq,Complex.inv_eq_conj hn,Complex.re_eq_add_conj]
+    ring
+  let b := liftPair c
+  have hVb : (fun k => (f k:ℂ) ⊗ₜ (f k:ℂ)) = V (b ∘ e) := by
+    ext k
+    simp [V,Matrix.vecMul,dotProduct]
+    rw [e.sum_comp (fun i => b i * a i ^ k.val),Fintype.sum_prod_type,hc,sum_tmul]
+    simp [b,a,tmul_sum,tmul_pow]
+  have he : (↑(f 0 - f 1) : ℂ) = ∑ i, c i * d i := by
+    simp [hc,d,mul_sub,sum_sub_distrib]
+  rw [← Complex.re_sum,← map_sum,sum_comm]
+  simp only [← map_sum,← sum_mul,← Finset.sum_apply,univ_sum_single,hVb,leftInverse_apply_of_inj hV]
+  simp [b,Fintype.sum_prod_type,-Complex.re_sum]
+  rw [← sum_mul_sum,← sq,← he]; norm_cast
+
+omit hx
+
+attribute [local aesop safe apply] IsAlgebraic.add IsAlgebraic.mul IsAlgebraic.sub
+  IsAlgebraic.inv IsAlgebraic.pow isAlgebraic_one
+
+lemma trig : Alg ω ↔ algCoords := by
+  have cast {x : ℝ} : Alg (x:ℂ) ↔ Alg x :=
+    isAlgebraic_algebraMap_iff (A := ℂ) RCLike.ofReal_injective
+  rw [← cast,← cast,ofReal_cos,ofReal_sin]
+  have hI := (isIntegral_I ℚ).isAlgebraic
+  have h2 : Alg (2:ℂ) := isAlgebraic_natCast 2
   constructor
-  · field_simp
-    linear_combination (Real.cos x ^ 2 - Real.sin x ^ 2) * h1
-  · field_simp
-    linear_combination Real.sin x * h1
+  · simp [cos,sin,exp_neg,div_eq_mul_inv]
+    aesop
+  · rw [exp_mul_I]
+    aesop
 
-theorem trig_rot {θ : ℝ} (hc : Real.cos (θ / 2) ≠ 0) (n : ℕ) :
-    (1 + Real.tan (θ / 2) ^ 2) ^ n * Real.cos (n * θ) = (rot (Real.tan (θ / 2)) n).1 ∧
-      (1 + Real.tan (θ / 2) ^ 2) ^ n * Real.sin (n * θ) = (rot (Real.tan (θ / 2)) n).2 := by
-  obtain ⟨h1, h2⟩ := half_angle hc
-  induction n with
-  | zero => simp [rot]
-  | succ n ih =>
-    obtain ⟨i1, i2⟩ := ih
-    have hca : Real.cos (((n + 1 : ℕ) : ℝ) * θ) =
-        Real.cos (n * θ) * Real.cos θ - Real.sin (n * θ) * Real.sin θ := by
-      rw [Nat.cast_succ, add_mul, one_mul, Real.cos_add]
-    have hsa : Real.sin (((n + 1 : ℕ) : ℝ) * θ) =
-        Real.sin (n * θ) * Real.cos θ + Real.cos (n * θ) * Real.sin θ := by
-      rw [Nat.cast_succ, add_mul, one_mul, Real.sin_add]
-    rw [hca, hsa]
-    simp only [rot]
-    constructor
-    · linear_combination ((1 + Real.tan (θ / 2) ^ 2) * Real.cos θ) * i1 +
-        (rot (Real.tan (θ / 2)) n).1 * h1 - ((1 + Real.tan (θ / 2) ^ 2) * Real.sin θ) * i2 -
-        (rot (Real.tan (θ / 2)) n).2 * h2
-    · linear_combination ((1 + Real.tan (θ / 2) ^ 2) * Real.cos θ) * i2 +
-        (rot (Real.tan (θ / 2)) n).2 * h1 + ((1 + Real.tan (θ / 2) ^ 2) * Real.sin θ) * i1 +
-        (rot (Real.tan (θ / 2)) n).1 * h2
+lemma half : Alg ω ↔ Alg tanHalf := by
+  constructor
+  · intro h
+    have := (trig (θ/2)).mp (IsAlgebraic.of_pow Nat.two_pos
+      (by simpa [← exp_nat_mul,← mul_assoc,two_mul] using h))
+    rw [Real.tan_eq_sin_div_cos,div_eq_mul_inv]
+    aesop
+  · intro h
+    have s : Alg (Real.sin θ) := by
+      rw [Real.sin_eq_two_mul_tan_half_div_one_add_tan_half_sq,div_eq_mul_inv,two_mul]
+      aesop
+    refine (trig θ).mpr ⟨.of_pow Nat.two_pos ?_,s⟩
+    rw [Real.cos_sq']
+    aesop
 
-theorem one_add_tan_sq_ne (θ : ℝ) : 1 + Real.tan (θ / 2) ^ 2 ≠ 0 := by positivity
-
-theorem cos_eq {θ : ℝ} (hc : Real.cos (θ / 2) ≠ 0) (n : ℕ) :
-    Real.cos (n * θ) = (rot (Real.tan (θ / 2)) n).1 / (1 + Real.tan (θ / 2) ^ 2) ^ n := by
-  rw [eq_div_iff (pow_ne_zero n (one_add_tan_sq_ne θ)), mul_comm]
-  exact (trig_rot hc n).1
-
-theorem sin_eq {θ : ℝ} (hc : Real.cos (θ / 2) ≠ 0) (n : ℕ) :
-    Real.sin (n * θ) = (rot (Real.tan (θ / 2)) n).2 / (1 + Real.tan (θ / 2) ^ 2) ^ n := by
-  rw [eq_div_iff (pow_ne_zero n (one_add_tan_sq_ne θ)), mul_comm]
-  exact (trig_rot hc n).2
-
-theorem tan_recover {θ : ℝ} (hc : Real.cos (θ / 2) ≠ 0) :
-    Real.tan (θ / 2) = Real.sin θ / (1 + Real.cos θ) := by
-  obtain ⟨h1, h2⟩ := half_angle hc
-  have hne : 1 + Real.cos θ ≠ 0 := by
-    intro h
-    have : (1 + Real.tan (θ / 2) ^ 2) * (1 + Real.cos θ) = 2 := by linear_combination h1
-    rw [h, mul_zero] at this
-    norm_num at this
-  rw [eq_div_iff hne]
-  apply mul_left_cancel₀ (one_add_tan_sq_ne θ)
-  linear_combination Real.tan (θ / 2) * h1 - h2
-
-theorem cos_half_ne {θ : ℝ} (ht : Transcendental ℚ (Real.tan (θ / 2))) :
-    Real.cos (θ / 2) ≠ 0 := by
-  intro h
-  apply ht
-  rw [Real.tan_eq_sin_div_cos, h, div_zero]
-  exact isAlgebraic_zero
-
-end Trig
-
-/-! ## The coordinate field is `ℚ(tan (θ/2))` -/
-
-section CoordField
-
-variable (θ : ℝ) (ht : Transcendental ℚ (Real.tan (θ / 2)))
 include ht
 
-theorem tan_mem : Real.tan (θ / 2) ∈ coordinateField (radianConfig θ) := by
-  rw [tan_recover (cos_half_ne ht)]
-  let F := coordinateField (radianConfig θ)
-  have hc (j : Fin 2) : radianConfig θ 1 j ∈ F :=
-    IntermediateField.subset_adjoin ℚ _ (Set.mem_range_self ((1 : Fin 9), j))
-  have h0 := hc 0
-  have h1 := hc 1
-  simp only [radianConfig_zero, radianConfig_one, Fin.val_one, Nat.cast_one, one_mul] at h0 h1
-  exact F.div_mem h1 (F.add_mem F.one_mem h0)
-
-/-- The parameter `t = tan (θ/2)` as an element of the coordinate field. -/
-def tau : Coeff (radianConfig θ) := ⟨Real.tan (θ / 2), tan_mem θ ht⟩
-
-theorem coordinate_eq (k : Fin 9) :
-    coordinate (radianConfig θ) k 0 = (rot (tau θ ht) k).1 / (1 + tau θ ht ^ 2) ^ (k : ℕ) ∧
-      coordinate (radianConfig θ) k 1 = (rot (tau θ ht) k).2 / (1 + tau θ ht ^ 2) ^ (k : ℕ) := by
-  have hm := map_rot (algebraMap (Coeff (radianConfig θ)) ℝ) (tau θ ht) k
-  have hτ : algebraMap (Coeff (radianConfig θ)) ℝ (tau θ ht) = Real.tan (θ / 2) := rfl
-  rw [hτ] at hm
-  constructor
-  · apply (algebraMap (Coeff (radianConfig θ)) ℝ).injective
-    rw [map_div₀, map_pow, map_add, map_one, map_pow, hm.1, hτ]
-    change radianConfig θ k 0 = _
-    rw [radianConfig_zero, cos_eq (cos_half_ne ht)]
-  · apply (algebraMap (Coeff (radianConfig θ)) ℝ).injective
-    rw [map_div₀, map_pow, map_add, map_one, map_pow, hm.2, hτ]
-    change radianConfig θ k 1 = _
-    rw [radianConfig_one, sin_eq (cos_half_ne ht)]
-
-theorem coordinateField_eq :
-    coordinateField (radianConfig θ) =
-      IntermediateField.adjoin ℚ (Set.range (fun _ : Unit => Real.tan (θ / 2))) := by
-  let E : IntermediateField ℚ ℝ :=
-    IntermediateField.adjoin ℚ (Set.range (fun _ : Unit => Real.tan (θ / 2)))
-  let σ : E := ⟨Real.tan (θ / 2), IntermediateField.subset_adjoin ℚ _ ⟨(), rfl⟩⟩
-  have hm (k : ℕ) := map_rot (algebraMap E ℝ) σ k
-  have hσ : algebraMap E ℝ σ = Real.tan (θ / 2) := rfl
-  rw [hσ] at hm
-  apply le_antisymm
-  · apply IntermediateField.adjoin_le_iff.mpr
-    rintro x ⟨⟨k, j⟩, rfl⟩
-    fin_cases j
-    · have hx : radianConfig θ k 0 =
-          algebraMap E ℝ ((rot σ k).1 / (1 + σ ^ 2) ^ (k : ℕ)) := by
-        rw [map_div₀, map_pow, map_add, map_one, map_pow, (hm k).1, hσ, radianConfig_zero,
-          cos_eq (cos_half_ne ht)]
-      change radianConfig θ k 0 ∈ E
-      rw [hx]
-      exact Subtype.property ((rot σ k).1 / (1 + σ ^ 2) ^ (k : ℕ))
-    · have hx : radianConfig θ k 1 =
-          algebraMap E ℝ ((rot σ k).2 / (1 + σ ^ 2) ^ (k : ℕ)) := by
-        rw [map_div₀, map_pow, map_add, map_one, map_pow, (hm k).2, hσ, radianConfig_one,
-          sin_eq (cos_half_ne ht)]
-      change radianConfig θ k 1 ∈ E
-      rw [hx]
-      exact Subtype.property ((rot σ k).2 / (1 + σ ^ 2) ^ (k : ℕ))
-  · apply IntermediateField.adjoin_le_iff.mpr
-    rintro x ⟨_, rfl⟩
-    exact tan_mem θ ht
-
-/-! ## Embedding `B = F ⊗ F` into `ℚ(T, U)` (as in OAI `NineField`) -/
-
-local instance ratAlgebra : Algebra ℚ (IndependentTensor.Rat Unit) :=
-  OreLocalization.instAlgebra (R₀ := ℚ) (R := IndependentTensor.Poly Unit)
-    (S := nonZeroDivisors (IndependentTensor.Poly Unit))
-
-local instance jointAlgebra : Algebra ℚ (IndependentTensor.JointField Unit) :=
-  OreLocalization.instAlgebra (R₀ := ℚ) (R := IndependentTensor.JointPoly Unit)
-    (S := nonZeroDivisors (IndependentTensor.JointPoly Unit))
-
-theorem tan_indep : AlgebraicIndependent ℚ (fun _ : Unit => Real.tan (θ / 2)) :=
-  algebraicIndependent_unique_type_iff.mpr ht
-
-def coefficientEquiv : Coeff (radianConfig θ) ≃ₐ[ℚ] IndependentTensor.Rat Unit :=
-  (IntermediateField.equivOfEq (coordinateField_eq θ ht)).trans
-    (tan_indep θ ht).aevalEquivField.symm
-
-theorem coefficientEquiv_tau :
-    coefficientEquiv θ ht (tau θ ht) =
-      algebraMap (IndependentTensor.Poly Unit) (IndependentTensor.Rat Unit)
-        (MvPolynomial.X ()) := by
-  apply (tan_indep θ ht).aevalEquivField.injective
-  change (tan_indep θ ht).aevalEquivField
-      ((tan_indep θ ht).aevalEquivField.symm
-        ((IntermediateField.equivOfEq (coordinateField_eq θ ht)) (tau θ ht))) = _
-  rw [AlgEquiv.apply_symm_apply]
-  apply Subtype.ext
-  change Real.tan (θ / 2) =
-    ((tan_indep θ ht).aevalEquivField
-      (algebraMap (IndependentTensor.Poly Unit) (IndependentTensor.Rat Unit)
-        (MvPolynomial.X ())) : ℝ)
-  rw [AlgebraicIndependent.aevalEquivField_algebraMap_apply_coe]
-  simp
-
-def leftCoeff : Coeff (radianConfig θ) →ₐ[ℚ] IndependentTensor.JointField Unit :=
-  (IndependentTensor.leftMap Unit).comp (coefficientEquiv θ ht).toAlgHom
-
-def rightCoeff : Coeff (radianConfig θ) →ₐ[ℚ] IndependentTensor.JointField Unit :=
-  (IndependentTensor.rightMap Unit).comp (coefficientEquiv θ ht).toAlgHom
-
-/-- The polynomial inclusion `ℚ[T, U] → ℚ(T, U)`. -/
-abbrev incl : Poly →+* IndependentTensor.JointField Unit :=
-  algebraMap (IndependentTensor.JointPoly Unit) (IndependentTensor.JointField Unit)
-
-theorem leftCoeff_tau : leftCoeff θ ht (tau θ ht) = incl T := by
-  simp [leftCoeff, coefficientEquiv_tau, T]
-
-theorem rightCoeff_tau : rightCoeff θ ht (tau θ ht) = incl U := by
-  simp [rightCoeff, coefficientEquiv_tau, U]
-
-/-- Any algebra map sending `τ` to `z` sends the augmented coordinates to `rv z`. -/
-theorem map_augmented {K : Type*} [Field K] [Algebra ℚ K]
-    (g : Coeff (radianConfig θ) →ₐ[ℚ] K) (z : K) (hz : g (tau θ ht) = z) (k : Fin 9)
-    (m : Fin 3) : g (augmented (radianConfig θ) k (finSuccEquiv 2 m)) = rv z k m := by
-  have hm : g (rot (tau θ ht) k).1 = (rot z k).1 ∧ g (rot (tau θ ht) k).2 = (rot z k).2 := by
-    rw [← hz]
-    exact map_rot (g : Coeff (radianConfig θ) →+* K) (tau θ ht) k
-  obtain ⟨hx, hy⟩ := coordinate_eq θ ht k
-  fin_cases m
-  · simp [augmented, rv]
-  · change g (coordinate (radianConfig θ) k 0) = _
-    rw [hx, map_div₀, map_pow, map_add, map_one, map_pow, hm.1, hz]
-    simp [rv]
-  · change g (coordinate (radianConfig θ) k 1) = _
-    rw [hy, map_div₀, map_pow, map_add, map_one, map_pow, hm.2, hz]
-    simp [rv]
-
-/-- The tensor square of the coordinate field embeds in `ℚ(T, U)`. -/
-def tensorMap : TensorRing (radianConfig θ) →ₐ[ℚ] IndependentTensor.JointField Unit :=
-  (IndependentTensor.tensorEmbedding Unit).comp
-    (Algebra.TensorProduct.congr (coefficientEquiv θ ht) (coefficientEquiv θ ht)).toAlgHom
-
-theorem tensorMap_injective : Function.Injective (tensorMap θ ht) :=
-  (IndependentTensor.tensorEmbedding_injective Unit).comp
-    (Algebra.TensorProduct.congr (coefficientEquiv θ ht) (coefficientEquiv θ ht)).injective
-
-@[simp] theorem tensorMap_tmul (x y : Coeff (radianConfig θ)) :
-    tensorMap θ ht (x ⊗ₜ[ℚ] y) = leftCoeff θ ht x * rightCoeff θ ht y := by
-  simp [tensorMap, leftCoeff, rightCoeff]
-
-/-- Rows and columns: `Option (Fin 2) × Option (Fin 2) ≃ Fin 3 × Fin 3 ≃ Fin 9`. -/
-def e : NineLinearObstruction.Column 2 ≃ Fin 9 :=
-  (Equiv.prodCongr (finSuccEquiv 2).symm (finSuccEquiv 2).symm).trans
-    (finProdFinEquiv : Fin 3 × Fin 3 ≃ Fin (3 * 3))
-
-theorem reindex_evaluationMatrix :
-    Matrix.reindex e e
-        (NineLinearObstruction.evaluationMatrix (radianConfig θ) (tensorMap θ ht) e) =
-      G (incl T) (incl U) := by
-  ext k j
-  simp only [Matrix.reindex_apply, Matrix.submatrix_apply,
-    NineLinearObstruction.evaluationMatrix, Equiv.apply_symm_apply, tensorMap_tmul, map_one,
-    mul_one, one_mul, G]
-  obtain ⟨h1, h2⟩ : (e.symm j).1 = finSuccEquiv 2 (col j).1 ∧
-      (e.symm j).2 = finSuccEquiv 2 (col j).2 := ⟨rfl, rfl⟩
-  rw [h1, h2, map_augmented θ ht _ _ (leftCoeff_tau θ ht),
-    map_augmented θ ht _ _ (rightCoeff_tau θ ht)]
-
-theorem evaluationMatrix_det_ne_zero :
-    (NineLinearObstruction.evaluationMatrix (radianConfig θ) (tensorMap θ ht) e).det ≠ 0 := by
-  rw [← Matrix.det_reindex_self e, reindex_evaluationMatrix]
-  exact det_G_ne_zero incl
-    (IsFractionRing.injective (IndependentTensor.JointPoly Unit)
-      (IndependentTensor.JointField Unit))
-
-/-- Distinctness is a consequence: two equal points give two equal rows. -/
-theorem radianConfig_injective : Function.Injective (radianConfig θ) := by
-  intro i j hij
-  by_contra hne
-  apply evaluationMatrix_det_ne_zero θ ht
-  apply Matrix.det_zero_of_row_eq (e.symm.injective.ne hne)
-  funext q
-  have haug : augmented (radianConfig θ) i = augmented (radianConfig θ) j := by
-    funext α
-    cases α with
-    | none => rfl
-    | some m => exact Subtype.ext (congrArg (fun p : Space 2 => p m) hij)
-  simp only [NineLinearObstruction.evaluationMatrix, Equiv.apply_symm_apply, haug]
-
-theorem radianConfig_affineSpan : affineSpan ℝ (Set.range (radianConfig θ)) = ⊤ := by
-  have hfive : affineSpan ℝ (Set.range (radianConfig θ ∘ NineGeometry.firstFive)) = ⊤ :=
-    CircleConsequence.circle_five_affineSpan (radianConfig θ ∘ NineGeometry.firstFive)
-      ((radianConfig_injective θ ht).comp NineGeometry.firstFive_injective) 0 1
-      (fun i => radianConfig_on_circle θ (NineGeometry.firstFive i))
-  apply top_unique
-  rw [← hfive]
-  apply affineSpan_mono
-  rintro p ⟨i, rfl⟩
-  exact Set.mem_range_self (NineGeometry.firstFive i)
-
-/-- The main theorem inside the section, where the local `Algebra ℚ` instance on `ℚ(T, U)`
-matches the one `tensorMap` was built with. -/
-theorem radian_configuration_aux :
+open Polynomial in
+theorem radian_configuration :
     Function.Injective (radianConfig θ) ∧ (∀ k, dist (radianConfig θ k) 0 = 1) ∧
-      ¬ Ramsey (radianConfig θ) :=
-  ⟨radianConfig_injective θ ht, radianConfig_on_circle θ,
-    NineLinearObstruction.not_ramsey_of_det_ne_zero (radianConfig θ) (by decide) (by decide)
-      (radianConfig_affineSpan θ ht) (tensorMap θ ht) (tensorMap_injective θ ht) e
-      (evaluationMatrix_det_ne_zero θ ht)⟩
+      ¬ Ramsey (radianConfig θ) := by
+  have hx := mt (half θ).mp ht
+  have hp : Function.Injective (radianConfig θ) := by
+    intro i j h
+    simp at h
+    apply Fin.ext
+    simpa using congrArg natDegree (transcendental_iff_injective.mp hx
+      (a₁:=X^i.val) (a₂:=X^j.val) (by simp [h]))
+  refine ⟨hp, by simp [norm_exp_ofReal_mul_I], ?_⟩
+  obtain ⟨H,hH⟩ := recover hx (norm_exp_ofReal_mul_I θ)
+  let d := dist (radianConfig θ 0) (radianConfig θ 1)
+  have hd : d ≠ 0 := dist_ne_zero.mpr (hp.ne (by decide))
+  intro r
+  let Color := Pt → ZMod 20
+  let e := Fintype.equivFin Color
+  obtain ⟨D,_,h⟩ := r (Fintype.card Color) (by simp [Color])
+  let c (u : Space D) k := 10 * (∑ j, H k (u j)) / d^2
+  obtain ⟨b,hb,_,hk⟩ := h (fun u => e fun k => ⌊c u k⌋)
+  let f i := c (b i) i
+  let g := c (b 0)
+  have hf : ∑ i, f i = 10 := by
+    simp [f,c,←sum_div,←mul_sum,div_eq_iff (pow_ne_zero _ hd)]
+    rw [sum_comm]
+    unfold d; rw [← hb,EuclideanSpace.dist_sq_eq]
+    refine sum_congr rfl fun j _ => ?_
+    -- Project the coordinate vector onto the span of differences, then
+    -- use the same linear combination in ℂ. The Gram matrices are equal.
+    let V := Submodule.span ℝ (Set.range fun i => b i - b 0)
+    let e := EuclideanSpace.single j (1:ℝ)
+    obtain ⟨v,hv⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).mp (V.starProjection_apply_mem e)
+    let z := ∑ i, v i • (ω ^ i.val - 1)
+    have he i : b i j - b 0 j = ⟪z,ω ^ i.val - 1⟫ := by
+      have t := V.starProjection_inner_eq_zero e _ (Submodule.subset_span (Set.mem_range_self i))
+      rw [inner_sub_left,sub_eq_zero,← hv] at t
+      simp only [z,e,sum_inner,real_inner_smul_left,EuclideanSpace.inner_single_left] at t ⊢
+      simpa [real_inner_eq_norm_mul_self_add_norm_mul_self_sub_norm_sub_mul_self_div_two,
+        ← dist_eq_norm,hb _ _] using t
+    simpa [↓← he,Real.dist_eq] using hH (b 0 j) z
+  have hg : ∑ i, g i = 0 := by
+    have H z : ∑ i, H i z = 0 := by simpa using hH z 0
+    simp [g,c,←sum_div,←mul_sum,sum_comm,H]
+  -- Floor sums of a single color are congruent, but the sums here differ by 10.
+  let u (φ : Pt → ℝ) := ∑ i, ⌊φ i⌋
+  have hdiv : 20 ∣ u f - u g := by
+    apply (ZMod.intCast_eq_intCast_iff_dvd_sub _ _ 20).mp
+    simp [u]; exact sum_congr rfl fun i _ => congrFun (e.injective ((hk 0).trans (hk i).symm)) i
+  have b φ : (u φ:ℝ) ≤ (∑ i, φ i) ∧ (∑ i, φ i) ≤ (u φ:ℝ) + 9 := by
+    simp [u]
+    exact ⟨sum_le_sum fun _ _ => Int.floor_le _, by
+      simpa [sum_add_distrib] using sum_le_sum (s:=univ) fun i _ => (Int.lt_floor_add_one (φ i)).le⟩
+  have : 0 < u f - u g ∧ u f - u g < 20 := by
+    rify; grind
+  omega
 
-end CoordField
 
-/-! ## Main theorems -/
+theorem radian_not_ramsey :
+    ¬ Ramsey (radianConfig θ) := (radian_configuration θ ht).2.2
 
-/-- **Theorem D, ⇒.** If `tan (θ/2)` is transcendental, the nine points at angles
-`0, θ, …, 8θ` are distinct, lie on the unit circle, and are not Euclidean Ramsey. -/
-theorem radian_configuration (θ : ℝ) (ht : Transcendental ℚ (Real.tan (θ / 2))) :
-    Function.Injective (radianConfig θ) ∧ (∀ k, dist (radianConfig θ k) 0 = 1) ∧
-      ¬ Ramsey (radianConfig θ) :=
-  radian_configuration_aux θ ht
+omit ht
+variable (hinj : Function.Injective (radianConfig θ))
+include hinj
 
-theorem radian_not_ramsey (θ : ℝ) (ht : Transcendental ℚ (Real.tan (θ / 2))) :
-    ¬ Ramsey (radianConfig θ) :=
-  (radian_configuration θ ht).2.2
+theorem radian_ramsey_iff_tan :
+    Ramsey (radianConfig θ) ↔ Alg tanHalf := by
+  refine ⟨not_imp_not.mp (radian_not_ramsey θ), fun ht => ?_⟩
+  have hp : Function.Injective (fun k : Pt => ω ^ k.val) := by
+    simpa [Function.Injective] using hinj
+  exact (Rows.unequal hp ((half θ).mpr ht) (norm_exp_ofReal_mul_I θ) rfl).ramsey
+    hp (by simp [congruent_iff_dist_eq])
 
-/-! ## The converse (`ramsey_of_algebraic`) and the iff -/
+theorem radian_ramsey_iff :
+    Ramsey (radianConfig θ) ↔ algCoords :=
+  (radian_ramsey_iff_tan θ hinj).trans ((half θ).symm.trans (trig θ))
 
-theorem algebraic_of_tan {θ : ℝ} (h : IsAlgebraic ℚ (Real.tan (θ / 2))) :
-    IsAlgebraic ℚ (Real.cos θ) ∧ IsAlgebraic ℚ (Real.sin θ) := by
-  let A := algebraicClosure ℚ ℝ
-  by_cases hc : Real.cos (θ / 2) = 0
-  · have h2 : θ = 2 * (θ / 2) := by ring
-    rw [h2, Real.cos_two_mul, Real.sin_two_mul, hc]
-    refine ⟨?_, by simpa using isAlgebraic_zero⟩
-    rw [← mem_algebraicClosure_iff]
-    norm_num
-  · have hA : Real.tan (θ / 2) ∈ A := mem_algebraicClosure_iff.mpr h
-    obtain ⟨h1, h2⟩ := half_angle hc
-    have hd : 1 + Real.tan (θ / 2) ^ 2 ∈ A := A.add_mem A.one_mem (A.pow_mem hA 2)
-    have hcos : Real.cos θ = (1 - Real.tan (θ / 2) ^ 2) / (1 + Real.tan (θ / 2) ^ 2) := by
-      rw [eq_div_iff (one_add_tan_sq_ne θ), mul_comm, h1]
-    have hsin : Real.sin θ = (2 * Real.tan (θ / 2)) / (1 + Real.tan (θ / 2) ^ 2) := by
-      rw [eq_div_iff (one_add_tan_sq_ne θ), mul_comm, h2]
-    rw [← mem_algebraicClosure_iff, ← mem_algebraicClosure_iff, hcos, hsin]
-    exact ⟨A.div_mem (A.sub_mem A.one_mem (A.pow_mem hA 2)) hd,
-      A.div_mem (A.mul_mem (A.natCast_mem 2) hA) hd⟩
+end OAI.EuclideanRamsey.Radian
 
-theorem algebraic_multiples {θ : ℝ} (hc : IsAlgebraic ℚ (Real.cos θ))
-    (hs : IsAlgebraic ℚ (Real.sin θ)) (n : ℕ) :
-    IsAlgebraic ℚ (Real.cos (n * θ)) ∧ IsAlgebraic ℚ (Real.sin (n * θ)) := by
-  let A := algebraicClosure ℚ ℝ
-  rw [← mem_algebraicClosure_iff] at hc hs ⊢
-  rw [← mem_algebraicClosure_iff]
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Nat.cast_succ, add_mul, one_mul, Real.cos_add, Real.sin_add]
-    exact ⟨A.sub_mem (A.mul_mem ih.1 hc) (A.mul_mem ih.2 hs),
-      A.add_mem (A.mul_mem ih.2 hc) (A.mul_mem ih.1 hs)⟩
+/-! # Theorem D in Mathlib vocabulary
 
-/-- **Theorem D.** For distinct radian points: Ramsey iff `cos θ` and `sin θ` are algebraic
-(that is, iff `e^{iθ}` is algebraic). -/
-theorem radian_ramsey_iff (θ : ℝ) (hinj : Function.Injective (radianConfig θ)) :
-    Ramsey (radianConfig θ) ↔ IsAlgebraic ℚ (Real.cos θ) ∧ IsAlgebraic ℚ (Real.sin θ) := by
-  constructor
-  · intro hR
-    by_contra hna
-    exact radian_not_ramsey θ (fun htan => hna (algebraic_of_tan htan)) hR
-  · rintro ⟨hc, hs⟩
-    refine ramsey_of_algebraic (radianConfig θ) (by norm_num) (by norm_num) hinj ?_
-      ⟨0, 1, radianConfig_on_circle θ⟩
-    intro k j
-    fin_cases j
-    · simpa using (algebraic_multiples hc hs k).1
-    · simpa using (algebraic_multiples hc hs k).2
+The notation expands to just Mathlib definitions. -/
 
-/-- The same, phrased with the half-angle tangent (Mathlib's junk value `tan (π/2) = 0` is
-algebraic, and at `θ ≡ π` the points are `±1` with algebraic coordinates, so no case split
-is needed in the statement). -/
-theorem radian_ramsey_iff_tan (θ : ℝ) (hinj : Function.Injective (radianConfig θ)) :
-    Ramsey (radianConfig θ) ↔ IsAlgebraic ℚ (Real.tan (θ / 2)) := by
-  constructor
-  · intro hR
-    by_contra hna
-    exact radian_not_ramsey θ hna hR
-  · intro h
-    exact (radian_ramsey_iff θ hinj).2 (algebraic_of_tan h)
+namespace RadianRamsey
+open OAI.EuclideanRamsey Radian
 
-end Radian
-end EuclideanRamsey
-end
-end OAI
+set_option quotPrecheck false in
+local notation "copies " a:max => (dsimp% only [Space] CopiesWith _root_.Congruent a)
+
+lemma bridge : Ramsey (radianConfig θ) ↔ copies (radianConfig θ) := by
+  simp [Ramsey,OAI.EuclideanRamsey.Congruent,congruent_iff_dist_eq,eq_comm]
+
+include ht in
+theorem radian_configuration_mathlib :
+    let a : Fin 9 → Eucl 2 := points
+    Function.Injective a ∧ (∀ k, a k ∈ Metric.sphere (0 : Eucl 2) 1) ∧
+      ¬ copies a := by
+  simpa [bridge] using! radian_configuration θ ht
+
+theorem radian_ramsey_iff_mathlib :
+    let a : Fin 9 → Eucl 2 := points
+    Function.Injective a → (copies a ↔ algCoords) := by
+  simpa [bridge] using! radian_ramsey_iff θ
+
+theorem radian_ramsey_iff_tan_mathlib :
+    let a : Fin 9 → Eucl 2 := points
+    Function.Injective a → (copies a ↔ Alg tanHalf) := by
+  simpa [bridge] using! radian_ramsey_iff_tan θ
