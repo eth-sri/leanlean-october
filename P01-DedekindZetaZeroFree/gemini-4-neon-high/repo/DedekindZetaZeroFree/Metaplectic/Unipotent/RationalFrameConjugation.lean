@@ -89,7 +89,7 @@ theorem root_arch_insertion (a : NumberField.InfiniteAdeleRing F) :
         intro w
         simp [p, f, localToRestricted, RestrictedProduct.mulSingleMonoidHom_apply,
           RestrictedProduct.coe_mulSingle_apply]
-      simp [hf, KPGlobalTorusFunctionData.rootTuple, adeleEval, RingHom.snd, KPStandardLocalRootLifts.N_zero]
+      simp [hf, KPGlobalTorusFunctionData.rootTuple, adeleEval, RingHom.snd]
       change KPStandardLocalRootLifts.N F ζ hζ (Sum.inr q) 0 = 1
       exact KPStandardLocalRootLifts.N_zero F ζ hζ (Sum.inr q)
   change scalarQuotient F ζ hζ (amalgamation F ζ hζ (KPGlobalTorusFunctionData.rootTuple F ζ hζ (a,0))) = _

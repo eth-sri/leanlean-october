@@ -157,28 +157,6 @@ noncomputable def adicPrincipalUnitsContinuousAddEquivUnderlyingOfWithZeroValuat
       continuous_invFun := hcontinuous_symm }
     (fun _ _ => rfl)
 
-/--
-The continuous additive comparison from adic principal units to the underlying local-field model
-preserves `ℤ_p`-scalar multiplication.
--/
-@[simp] theorem adicPrincipalUnitsContinuousAddEquivUnderlyingOfWithZeroValuation_map_smul
-    (v : _root_.Valuation K (WithZero (Multiplicative ℤ)))
-    [ValuationTheory.DiscreteValuationField.Valuation.IsCompleteDiscrete v]
-    [Finite (IsLocalRing.ResidueField v.valuationSubring)] :
-    let F : LocalField.{u, 0} K := LocalField.ofWithZeroValuation v
-    letI : Valued K (WithZero (Multiplicative ℤ)) := Valued.mk' v
-    ∀ (a : ℤ_[F.residueCharacteristic])
-      (x : AdicPrincipalUnits F.toCompleteDVF),
-      adicPrincipalUnitsContinuousAddEquivUnderlyingOfWithZeroValuation v
-          (a • x) =
-        a • adicPrincipalUnitsContinuousAddEquivUnderlyingOfWithZeroValuation
-          v x := by
-  let F : LocalField.{u, 0} K := LocalField.ofWithZeroValuation v
-  let : Valued K (WithZero (Multiplicative ℤ)) := Valued.mk' v
-  dsimp only
-  intro a x
-  exact (AdicPrincipalUnits.linearEquivUnderlying F).map_smul a x
-
 /-- The same canonical action is jointly continuous for the topology carried
 directly by a standard `ℤᵐ⁰`-valued complete discrete valuation.  The bridge
 is the equality between the inherited valuation topology on the valuation

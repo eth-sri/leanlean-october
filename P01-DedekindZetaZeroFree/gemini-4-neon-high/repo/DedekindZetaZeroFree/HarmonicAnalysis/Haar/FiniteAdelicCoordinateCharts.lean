@@ -1,6 +1,11 @@
 module
 
-public import DedekindZetaZeroFree.Adeles.Characters.CanonicalTraceCharacterSpecifications
+public import DedekindZetaZeroFree.Arithmetic.LocalFields.TraceCharacterConductor
+public import DedekindZetaZeroFree.Adeles.Lattices.CompactOpenLevelLattices
+public import DedekindZetaZeroFree.Adeles.Characters.TraceCharacterNondegeneracy
+public import DedekindZetaZeroFree.Adeles.Characters.TracePairingNondegeneracy
+public import Mathlib.Algebra.Order.Archimedean.Real.Hom
+public import DedekindZetaZeroFree.Adeles.Characters.TraceCharacter
 public import DedekindZetaZeroFree.Arithmetic.LocalFields.TraceBaseChange.DifferentComparison
 public import DedekindZetaZeroFree.HarmonicAnalysis.Haar.NormalizedFiniteAdelicMeasure
 

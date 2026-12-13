@@ -46,7 +46,7 @@ private theorem freqOrbit_injective (R : PrincipalMellin.ActualRecipe S η) :
     have huu := congrArg (fun x : ThetaReflectionData.Row R.A => (x.val : F)) heq
     have hδF := congrArg (fun x : R.A.U => (x.val : F)) hδ
     apply Units.ext
-    simp only [m, ThetaReflectionData.rowUnit, Units.val_mk0, map_mul, map_pow]
+    simp only [m, ThetaReflectionData.rowUnit, Units.val_mk0]
     change (u.val.val : F) * (r : F) ^ 6 = (v.val.val : F) * (r : F) ^ 6 * (δ.val : F) ^ 6
     change ((R.A.unitEquiv γ.val : R.A.R) : F) * (v.val.val : F) = (u.val.val : F) at huu
     have hcoe : ((R.A.unitEquiv γ.val : R.A.R) : F) = (γ.val.val : F) := by

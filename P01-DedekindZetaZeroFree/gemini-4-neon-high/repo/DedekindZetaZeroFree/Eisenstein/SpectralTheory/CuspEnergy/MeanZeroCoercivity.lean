@@ -57,8 +57,8 @@ private theorem smooth_cross (G : KPCuspCharts.ChartOutput F hF S D)
 private theorem slice_deriv (f : KPCuspCharts.Cross F → ℂ)
     (hf : Differentiable ℝ f) (y : KPCuspCharts.Horizontal F) (b : KPCuspCharts.Shape F) :
     fderiv ℝ (fun z => f (z,b)) y =
-      (fderiv ℝ f (y,b)).comp (ContinuousLinearMap.inl ℝ _ _) := by
-  exact ((hf (y,b)).hasFDerivAt.comp y
+      (fderiv ℝ f (y,b)).comp (ContinuousLinearMap.inl ℝ _ _) :=
+  ((hf (y,b)).hasFDerivAt.comp y
     ((hasFDerivAt_id y).prodMk (hasFDerivAt_const b y))).fderiv
 private theorem continuous_energy (f : KPCuspCharts.Cross F → ℂ)
     (hf : ContDiff ℝ (⊤ : ℕ∞) f) (t : ℝ) :
@@ -116,7 +116,7 @@ private theorem derivative_rotation
     simpa only [ContinuousLinearMap.comp_apply, diagonal_single,
       ContinuousLinearMap.smul_apply, smul_eq_mul] using h
   dsimp [L] at hh
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.single_apply] at hh
+  simp only [ContinuousLinearMap.single_apply] at hh
   have hz1 := hz 1
   simp only [mul_one] at hz1
   rw [hz1, hz Complex.I, norm_mul, norm_mul, hc, one_mul, one_mul] at hh
@@ -130,7 +130,7 @@ private theorem chi_norm (s : S) :
   have hp : (ρ s) ^ 3 = 1 := by
     apply Subtype.ext
     exact (mem_rootsOfUnity 3 _).mp (ρ s).property
-  simpa only [map_pow, map_one, Units.val_pow_eq_pow_val, Units.val_one] using
+  simpa using
     congrArg (fun u => (KPCuspGenuineMonodromy.chi F ζ hζ u : ℂ)) hp
 private theorem invariant_energy
     (G : KPCuspCharts.ChartOutput F hF S D)
@@ -253,8 +253,7 @@ private theorem monodromy_preserving (G : KPCuspCharts.ChartOutput F hF S D)
   letI := hμ
   letI := hprob
   let M := H.monodromy s
-  let e : KPCuspGenuineMonodromy.KernelTorus S D ρ ≃ₜ
-      KPCuspGenuineMonodromy.KernelTorus S D ρ :=
+  let e :=
     M.trans (Homeomorph.addRight (- M 0))
   have hadd : ∀ x y, e (x + y) = e x + e y := by
     intro x y
@@ -319,7 +318,7 @@ private theorem scalar_norm_action {T : ℝ} (G : KPCuspCharts.ChartOutput F hF 
     have hp : (ρ s) ^ 3 = 1 := by
       apply Subtype.ext
       exact (mem_rootsOfUnity 3 _).mp (ρ s).property
-    simpa only [map_pow, map_one, Units.val_pow_eq_pow_val, Units.val_one] using
+    simpa using
       congrArg (fun u => (KPCuspGenuineMonodromy.chi F ζ hζ u : ℂ)) hp
   rw [he, norm_mul, hu, one_mul]
 
@@ -418,16 +417,16 @@ theorem gradientSq_cross_section_integrable
     Integrable (fun x : KPCuspCharts.Cross F => v.gradientSq (x, t.val))
       ((volume.prod G.shapeMeasure).restrict G.fundamentalDomain) := by
   have hgeom := KPCompactGreenRadialIntegrability.gradientSq_continuousOn_and_invariant G v
-  have hcont : Continuous (fun x : KPCuspCharts.Cross F => v.gradientSq (x, t.val)) :=
+  have hcont :=
     hgeom.1.comp_continuous (continuous_id.prodMk continuous_const) (fun _ => t.property)
   have hinv : ∀ x y : KPCuspCharts.Cross F, KPCuspCharts.crossRelation F S x y →
       v.gradientSq (x, t.val) = v.gradientSq (y, t.val) := by
     intro x y hxy
     exact hgeom.2 ⟨(x, t.val), t.property⟩ ⟨(y, t.val), t.property⟩
       ((KPCuspCharts.highRelation_product F hF S D T _ _).mpr ⟨hxy, rfl⟩)
-  let energy : KPCuspCharts.CrossQuotient F S → ℝ :=
+  let energy :=
     Quotient.lift (fun x => v.gradientSq (x, t.val)) hinv
-  have hecont : Continuous energy := hcont.quotient_lift hinv
+  have hecont := hcont.quotient_lift hinv
   letI := G.compact_cross
   letI : IsFiniteMeasure G.sectionMeasure := G.finite_sectionMeasure
   have hmap : IsFiniteMeasure (Measure.map (Quotient.mk (KPCuspCharts.crossRelation F S))
@@ -502,7 +501,7 @@ theorem scalar_norm_crossAffine
     have hp : (ρ s) ^ 3 = 1 := by
       apply Subtype.ext
       exact (mem_rootsOfUnity 3 _).mp (ρ s).property
-    simpa only [map_pow, map_one, Units.val_pow_eq_pow_val, Units.val_one] using
+    simpa using
       congrArg (fun u => (KPCuspGenuineMonodromy.chi F ζ hζ u : ℂ)) hp
   rw [he, norm_mul, hu, one_mul]
 
@@ -723,9 +722,7 @@ theorem cross_section_coercivity
       0 ≤ energy (QuotientAddGroup.mk x.1) x.2 := by
     intro x
     exact torusHorizontalSq_nonneg S D ρ x.2 t.val (v.torusSlice G H x.2 t) _
-  have he_int : Integrable (fun x : KPCuspCharts.Cross F =>
-      energy (QuotientAddGroup.mk x.1) x.2)
-        ((volume.prod G.shapeMeasure).restrict G.fundamentalDomain) :=
+  have he_int :=
     hg.mono_nonneg he_data.1.measurable.aestronglyMeasurable
       (Filter.Eventually.of_forall he_nonneg) (Filter.Eventually.of_forall hle)
   have hdom := integral_mono he_int hg hle
@@ -907,7 +904,6 @@ theorem mean_zero_gap_specialization
           KPCuspFrequencyGap.horizontalEnergy t b ξ := by
     intro b hb ξ hξ t
     have hgap := A.shortest_frequency a b hb ξ hξ
-    dsimp [KPCuspFrequencyGap.horizontalEnergy]
     calc
       _ = (4 * Real.pi ^ 2 * Real.exp (2 * t)) * A.frequencyGap := by ring
       _ ≤ _ := mul_le_mul_of_nonneg_left hgap (by positivity)

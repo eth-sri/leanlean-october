@@ -286,22 +286,6 @@ noncomputable def rationalPrimeFactorCompletionNontriviallyNormedField
         (RayClass.rationalPrime p)).Completion :=
   rationalFinitePlaceBaseNontriviallyNormedField p
 
-/-- The completion of `ℚ` at `p` is locally compact. -/
-theorem rationalPrimeFactorCompletionLocallyCompactSpace
-    (p : Nat.Primes) :
-    LocallyCompactSpace
-      (HeightOneSpectrum.adicAbv ℚ
-        (RayClass.rationalPrime p)).Completion :=
-  rationalFinitePlaceBaseLocallyCompactSpace p
-
-/-- The completion of `ℚ` at `p` carries its canonical ultrametric distance. -/
-theorem rationalPrimeFactorCompletionIsUltrametricDist
-    (p : Nat.Primes) :
-    IsUltrametricDist
-      (HeightOneSpectrum.adicAbv ℚ
-        (RayClass.rationalPrime p)).Completion :=
-  rationalFinitePlaceBaseIsUltrametricDist p
-
 /-- The canonical `ℝ≥0`-valued structure on the completion of `ℚ` at `p`. -/
 @[reducible]
 noncomputable def rationalPrimeFactorCompletionValued
@@ -320,47 +304,6 @@ noncomputable def rationalPrimeFactorCompletionValuativeRel
       (HeightOneSpectrum.adicAbv ℚ
         (RayClass.rationalPrime p)).Completion :=
   rationalFinitePlaceBaseValuativeRel p
-
-/-- The canonical valuation on the completion of `ℚ` at `p` is nontrivial. -/
-theorem rationalPrimeFactorCompletionValuationIsNontrivial
-    (p : Nat.Primes) :
-    (Valued.v : Valuation
-      (HeightOneSpectrum.adicAbv ℚ
-        (RayClass.rationalPrime p)).Completion ℝ≥0).IsNontrivial :=
-  rationalFinitePlaceBaseValuationIsNontrivial p
-
-/-- The canonical valuation on the completion of `ℚ` at `p` is compatible
-with its field structure. -/
-theorem rationalPrimeFactorCompletionValuationCompatible
-    (p : Nat.Primes) :
-    (Valued.v : Valuation
-      (HeightOneSpectrum.adicAbv ℚ
-        (RayClass.rationalPrime p)).Completion ℝ≥0).Compatible :=
-  rationalFinitePlaceBaseValuationCompatible p
-
-/-- The canonical valuative relation on the completion at `p` is nontrivial. -/
-theorem rationalPrimeFactorCompletionValuativeRelIsNontrivial
-    (p : Nat.Primes) :
-    ValuativeRel.IsNontrivial
-      (HeightOneSpectrum.adicAbv ℚ
-        (RayClass.rationalPrime p)).Completion :=
-  rationalFinitePlaceBaseValuativeRelIsNontrivial p
-
-/-- The completion topology at `p` is induced by its canonical valuation. -/
-theorem rationalPrimeFactorCompletionIsValuativeTopology
-    (p : Nat.Primes) :
-    IsValuativeTopology
-      (HeightOneSpectrum.adicAbv ℚ
-        (RayClass.rationalPrime p)).Completion :=
-  rationalFinitePlaceBaseIsValuativeTopology p
-
-/-- The completion of `ℚ` at `p` is a nonarchimedean local field. -/
-theorem rationalPrimeFactorCompletionIsNonarchimedeanLocalField
-    (p : Nat.Primes) :
-    IsNonarchimedeanLocalField
-      (HeightOneSpectrum.adicAbv ℚ
-        (RayClass.rationalPrime p)).Completion :=
-  rationalFinitePlaceBaseIsNonarchimedeanLocalField p
 
 /-- The positive conductor of the `n`-th ramified cyclotomic level at
 `p`. -/
@@ -891,25 +834,6 @@ theorem rationalPrincipalFiniteComponent_valuationMap
     rationalPrimeFinitePlaceFieldUnit_valuationMap,
     rationalPrimeUnitFinitePlaceField_valuationMap]
   ring
-
-/-- The principal finite component of the rational prime itself has
-normalized local exponent `-1`. -/
-theorem rationalPrimePrincipalFiniteComponent_valuationMap
-    (q : Nat.Primes) :
-    IsNonarchimedeanLocalField.valuationMap
-        (HeightOneSpectrum.adicAbv ℚ
-          (RayClass.rationalPrime q)).Completion
-        (Additive.ofMul
-          ((finitePlaceCompletionUnitsContinuousMulEquiv
-            (RayClass.rationalPrime q)).symm
-            (IdeleGroup.finiteComponent
-              (RayClass.rationalPrime q)
-              (IdeleGroup.principalIdele ℚ
-                (rationalPrimeGeneratorUnit q))))) =
-      -1 := by
-  rw [rationalPrincipalFiniteComponent_valuationMap,
-    rationalPrimeGeneratorUnit_coe,
-    padicValRat.self q.2.one_lt]
 
 /-- A cyclotomic automorphism which raises the selected primitive root to
 the `q`-th power has cyclotomic character equal to the residue-prime unit. -/
@@ -2467,17 +2391,6 @@ noncomputable def rationalCyclotomicArtinLocalExponent
   IsNonarchimedeanLocalField.valuationMap
     (rationalCyclotomicArtinBaseAbv q).Completion
     (Additive.ofMul (rationalCyclotomicArtinLocalInput q x))
-
-/-- The chosen finite-place Artin value in a rational cyclotomic level, with
-the completion and Galois instance arguments frozen at the provider boundary. -/
-noncomputable def rationalCyclotomicChosenFinitePlaceArtinValue
-    (m : ℕ+) (q : Nat.Primes)
-    (x : ((RayClass.rationalPrime q).adicCompletion ℚ)ˣ) :
-    Gal(KummerTheory.rationalCyclotomicLevel m / ℚ) :=
-  chosenFinitePlaceArtinMonoidHom
-    (K := ℚ)
-    (L := KummerTheory.rationalCyclotomicLevel m)
-    (RayClass.rationalPrime q) x
 
 private theorem rationalCyclotomicArtinLocalArtin_eq
     (m : ℕ+) (q : Nat.Primes)

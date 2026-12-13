@@ -98,9 +98,7 @@ theorem fourier_log_radial_contDiff
     intro v _
     exact continuous_subtype_val.comp ((he v).comp (by fun_prop))
   have hr : ContDiff ℝ 1 r := by
-    dsimp [r]
-    apply Real.contDiff_exp.comp
-    exact (contDiff_const.add contDiff_id).mul contDiff_const
+    fun_prop
   have hscale (u : ℝ) : (T₀ * Real.exp u) ^ p = r u := by
     rw [Real.rpow_def_of_pos (mul_pos hT₀ (Real.exp_pos u)),
       Real.log_mul hT₀.ne' (Real.exp_pos u).ne', Real.log_exp]
@@ -600,8 +598,7 @@ theorem fourier_log_radial_integrability
       ((⟨T₀ * Real.exp p.1, mul_pos hT₀ (Real.exp_pos _)⟩ :
         {T : ℝ // 0 < T}), p.2)) := by
     fun_prop
-  have hs : Continuous (fun p : ℝ × A.G1 =>
-      (sheetPointRaw A (T₀ * Real.exp p.1) p.2).val) :=
+  have hs :=
     Continuous.comp
       (g := fun p : {T : ℝ // 0 < T} × A.G1 => (sheetPointRaw A p.1 p.2).val)
       (f := fun p : ℝ × A.G1 =>
@@ -771,13 +768,13 @@ private theorem anchored_bound (f : ℝ → ℂ) (hf : ContDiff ℝ 1 f)
     (hi : IntervalIntegrable (fun u => ‖deriv f u‖) volume (-1) 1)
     {u : ℝ} (hu : u ∈ Icc (-1) 1) :
     ‖f u‖ ≤ ‖f 0‖ + ∫ v in (-1 : ℝ)..1, ‖deriv f v‖ := by
-  have hc : Continuous f := hf.continuous
-  have hd : Differentiable ℝ f := hf.differentiable (by simp)
-  have hbi : IntegrableOn (fun u => ‖deriv f u‖) (Ioc (-1) 1) :=
+  have hc := hf.continuous
+  have hd := hf.differentiable (by simp)
+  have hbi :=
     (intervalIntegrable_iff_integrableOn_Ioc_of_le (by norm_num)).mp hi
   have hstep (a b : ℝ) (hab : a ≤ b) (ha : -1 ≤ a) (hb : b ≤ 1) :
       ‖f b - f a‖ ≤ ∫ v in (-1 : ℝ)..1, ‖deriv f v‖ := by
-    have hs : Ioc a b ⊆ Ioc (-1) 1 := Ioc_subset_Ioc ha hb
+    have hs := Ioc_subset_Ioc ha hb
     calc
       ‖f b - f a‖ ≤ ∫ v in a..b, ‖deriv f v‖ := by
         apply norm_sub_le_integral_of_norm_deriv_le_of_le hab hc.continuousOn
@@ -881,7 +878,7 @@ theorem positive_sheet_continuous
     exact (integrable_finset_sum Finset.univ (fun w _ => h1 w)).const_mul _
   obtain ⟨B, hB, hb⟩ := radial_derivative_integrable_majorant f hf hf0 hderiv
   refine ⟨B, hB, ?_⟩
-  have hg : Continuous (fun T : {T : ℝ // 0 < T} => Real.log (T.val / T₀.val)) :=
+  have hg :=
     (continuous_subtype_val.div_const T₀.val).log
       (fun T => (div_pos T.property T₀.property).ne')
   have hg0 : Real.log (T₀.val / T₀.val) = 0 := by simp [T₀.property.ne']

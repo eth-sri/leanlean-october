@@ -32,12 +32,6 @@ def conjugateRayCharacter (η : DedekindZetaZeroFree.RayClassCharacter F m) :
     conjugateRayCharacter η I = (starRingEnd ℂ) (η I) := by
   rfl
 
-@[simp] theorem conjugateRayCharacter_isPrimitive_iff
-    (η : DedekindZetaZeroFree.RayClassCharacter F m) :
-    (conjugateRayCharacter η).IsPrimitive ↔ η.IsPrimitive := by
-  simp [DedekindZetaZeroFree.RayClassCharacter.IsPrimitive,
-    map_eq_one_iff (starRingEnd ℂ) (star_injective)]
-
 @[simp] theorem conjugateRayCharacter_isPrincipal_iff
     (η : DedekindZetaZeroFree.RayClassCharacter F m) :
     (conjugateRayCharacter η).IsPrincipal ↔ η.IsPrincipal := by

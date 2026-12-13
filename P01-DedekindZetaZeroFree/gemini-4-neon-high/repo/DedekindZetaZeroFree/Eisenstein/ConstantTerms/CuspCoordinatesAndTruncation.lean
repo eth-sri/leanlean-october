@@ -181,57 +181,6 @@ def cuspLift (j : Cusp (A := A) (U := U)) (Y : ℝ)
   if hx : x ∈ cuspEnd j Y then Classical.choose (cuspLift_exists j Y hY x hx)
     else Quotient.out x
 
-def cuspRadius (j : Cusp (A := A) (U := U)) (Y : ℝ)
-    (hY : KPMsFixedHaarDisintegration.AdmissibleCutoff
-      (Atlas (A := A) (U := U)) Y) (x : X F ζ hζ) :
-    KPMsFixedHaarDisintegration.Radius :=
-  ⟨((KPGlobalTorusBorelTwistCompatibility.iwasawaNorm F ζ hζ D
-    ((cuspRepresentative j)⁻¹ * cuspLift j Y hY x) : ℝ≥0) : ℝ), by exact NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr (Units.ne_zero _))⟩
-
- theorem iwasawaNorm_torus_mul (t : KPGlobalTorusFunctionData.E F ζ hζ)
-    (g : G F ζ hζ) :
-    KPGlobalTorusBorelTwistCompatibility.iwasawaNorm F ζ hζ D (t.val * g) =
-      KPGlobalTorusFunctionData.delta F ζ hζ t *
-      KPGlobalTorusBorelTwistCompatibility.iwasawaNorm F ζ hζ D g := by
-  let D' : KPGlobalTorusBorelNormTwistTransport.IwasawaData F ζ hζ :=
-    ⟨D.K, D.compact, D.decomposition, D.overlap⟩
-  have hh := KPGlobalTorusBorelNormTwistTransport.iwasawaNorm_borel_mul
-    F ζ hζ D' t 0 g
-  have hn : KPGlobalTorusFunctionData.N F ζ hζ 0 = 1 :=
-    (KPGlobalTorusFunctionData.Nhom F ζ hζ).map_one
-  simpa only [hn, mul_one, KPGlobalTorusBorelNormTwistTransport.iwasawaNorm,
-    KPGlobalTorusBorelTwistCompatibility.iwasawaNorm, D'] using hh
-
-def cuspAngular (j : Cusp (A := A) (U := U)) (Y : ℝ)
-    (hY : KPMsFixedHaarDisintegration.AdmissibleCutoff
-      (Atlas (A := A) (U := U)) Y) (x : X F ζ hζ) :
-    KPMsRationalCompactCrossPairing.NormOne F ζ hζ D :=
-  ⟨(KPMsFixedHaarDisintegration.radialSection F ζ hζ
-      (H.disintegration (A.atlasLevel U)).radial.slot (cuspRadius j Y hY x))⁻¹ *
-    (cuspRepresentative j)⁻¹ * cuspLift j Y hY x, by
-    let rad := (H.disintegration (A.atlasLevel U)).radial
-    let r := cuspRadius j Y hY x
-    let t := KPGlobalTorusFunctionData.torusArchChart F ζ hζ
-      (KPMsFixedHaarDisintegration.positiveSlots F rad.slot r)
-    let g := (cuspRepresentative j)⁻¹ * cuspLift j Y hY x
-    have hd : KPGlobalTorusFunctionData.delta F ζ hζ t =
-        KPGlobalTorusBorelTwistCompatibility.iwasawaNorm F ζ hζ D g := by
-      apply Units.ext
-      apply NNReal.eq
-      change ((KPGlobalTorusFunctionData.ideleAbs F
-        (KPGlobalTorusFunctionData.p F ζ hζ t) : ℝ≥0) : ℝ) = _
-      rw [rad.lift_ratio r]
-      exact rad.ell_norm r
-    rw [mul_assoc]
-    change KPGlobalTorusBorelTwistCompatibility.iwasawaNorm F ζ hζ D
-      ((t⁻¹).val * g) = 1
-    rw [iwasawaNorm_torus_mul (D := D), map_inv, hd, inv_mul_cancel]⟩
-
-run_cmd Lean.Elab.Command.liftTermElabM do
-  let _ ← Lean.Meta.getEqnsFor?
-    ``DedekindZetaZeroFree.KPMsClearedTruncationL2.cuspAngular
-  pure ()
-
 end KPMsClearedTruncationL2
 end DedekindZetaZeroFree
 

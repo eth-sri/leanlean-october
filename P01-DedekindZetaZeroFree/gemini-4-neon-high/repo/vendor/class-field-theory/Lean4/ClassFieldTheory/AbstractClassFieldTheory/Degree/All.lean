@@ -10,7 +10,7 @@ public import ClassFieldTheory.AbstractClassFieldTheory.Degree.NormConjugation
 public import ClassFieldTheory.AbstractClassFieldTheory.Degree.NormLaws
 public import ClassFieldTheory.AbstractClassFieldTheory.Degree.PadicCyclicClosure
 public import ClassFieldTheory.AbstractClassFieldTheory.Degree.PrimeElements
-public import ClassFieldTheory.AbstractClassFieldTheory.Degree.ProfiniteIntegerFiniteQuotient
+public import GaloisCohomology.ProfiniteIntegers.ProfiniteIntegerCore
 public import ClassFieldTheory.AbstractClassFieldTheory.Degree.Valuation
 public import ClassFieldTheory.AbstractClassFieldTheory.Degree.ValuationLaws
 

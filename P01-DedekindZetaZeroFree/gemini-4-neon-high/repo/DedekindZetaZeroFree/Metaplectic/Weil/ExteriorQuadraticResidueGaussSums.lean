@@ -37,11 +37,9 @@ private theorem residue_average
   let b : κ → v.adicCompletion F := fun z => r z
   have hU : MeasurableSet U := (isOpen_lt continuous_norm continuous_const).measurableSet
   have hB : (O : Set (v.adicCompletion F)) = {x | ‖x‖ ≤ 1} := by
-    ext x
-    exact ⟨norm_le_one_of_mem_adicCompletionIntegers v,
-      mem_adicCompletionIntegers_of_norm_le_one v⟩
+    aesop
   have hBfin : μ {x : v.adicCompletion F | ‖x‖ ≤ 1} ≠ ⊤ := by
-    rw [← hB, hμ]; simp
+    aesop
   have hUfin : μ U ≠ ⊤ := ne_top_of_le_ne_top hBfin
     (measure_mono (fun x hx => le_of_lt (show ‖x‖ < 1 from hx)))
   have hmax (x : O) : x ∈ IsLocalRing.maximalIdeal O ↔ ‖(x : v.adicCompletion F)‖ < 1 :=
@@ -147,7 +145,7 @@ theorem integer_quadratic_integral_eq_residue_sum
     intro h
     have hz : (2 : 𝓞 F ⧸ v.asIdeal) = 0 := by
       simpa only [map_ofNat] using Ideal.Quotient.eq_zero_iff_mem.mpr h
-    have hd : (ResidueTrace.rationalPrimeBelow v).val ∣ 2 :=
+    have hd :=
       (ringChar.spec (𝓞 F ⧸ v.asIdeal) 2).mp hz
     exact hgood (dvd_trans hd (by decide))
   have htwo : ‖(2 : v.adicCompletion F)‖ = 1 := by
@@ -196,8 +194,6 @@ open NumberField IsDedekindDomain
 namespace DedekindZetaZeroFree.SArithmeticData
 
 noncomputable section
-set_option autoImplicit false
-
 variable {F : Type} [Field F] [NumberField F]
 
 abbrev exteriorLocalResidue (v : HeightOneSpectrum (𝓞 F)) :=
@@ -219,9 +215,7 @@ theorem exterior_sInteger_integral (A : SArithmeticData F)
     exact v.isPrime.ne_top (top_le_iff.mp ht)
   rw [HeightOneSpectrum.mem_adicCompletionIntegers]
   change Valued.v ((WithVal.toVal (v.valuation F) (x : F) : WithVal (v.valuation F)) : v.adicCompletion F) ≤ 1
-  rw [HeightOneSpectrum.valuedAdicCompletion_eq_valuation']
-  exact Set.integer_valuation_le_one (A.Sf : Set (HeightOneSpectrum (𝓞 F))) F x
-    (by simpa only [Finset.mem_coe] using hv)
+  aesop
 
 def exteriorIntegerMap (A : SArithmeticData F)
     (I : A.Exterior) (v : HeightOneSpectrum (𝓞 F))
@@ -289,7 +283,7 @@ private theorem f_ker (A : SArithmeticData F) (I : A.Exterior)
         algebraMap (𝓞 F) A.R i * x := by
       rw [← hndR]
       have he := congrArg (algebraMap (𝓞 F) A.R) hiy
-      simp only [map_add, map_mul, map_one] at he
+      simp at he
       linear_combination -x * he
     rw [hsum]
     apply (A.extendIdeal I).add_mem
@@ -412,7 +406,7 @@ theorem exteriorTheta_local_apply (A : SArithmeticData F)
      (x - A.exteriorIntegerMap I v hIv r) = 0 := by rw [map_sub, hr, sub_self]
  have hint := local_div_integral A I v hIv p hp a hap _ hd
  have htr := (hzero _).mpr hint (1 : v.adicCompletionIntegers F)
- simp only [OneMemClass.coe_one, mul_one] at htr
+ simp at htr
  have hsame : ResidueTrace.localTraceCharacter v
      ((x : v.adicCompletion F) / algebraMap F (v.adicCompletion F) (a : F)) =
    ResidueTrace.localTraceCharacter v
@@ -420,8 +414,7 @@ theorem exteriorTheta_local_apply (A : SArithmeticData F)
    change ResidueTrace.localTraceCharacter v
      (((x : v.adicCompletion F) - algebraMap F (v.adicCompletion F) (r : F)) /
        algebraMap F (v.adicCompletion F) (a : F)) = 1 at htr
-   rw [sub_div, hap, ← map_div₀] at htr
-   rw [AddChar.map_sub_eq_div] at htr
+   rw [sub_div, hap, ← map_div₀, AddChar.map_sub_eq_div] at htr
    rw [hap]
    exact div_eq_one.mp htr
  rw [← hq]
@@ -516,8 +509,7 @@ private theorem local_order (A : SArithmeticData F) (σ : F →+* ℂ) (I : A.Ex
      have hv : (A.sexticResidueFamily I g : F) ^
          orderOf (A.sexticResiduePowerChar σ I 1) = 1 := by
        apply σ.injective
-       rw [map_pow, map_one, ← hchi, ← MulChar.pow_apply_coe]
-       rw [pow_orderOf_eq_one, MulChar.one_apply_coe]
+       rw [map_pow, map_one, ← hchi, ← MulChar.pow_apply_coe, pow_orderOf_eq_one, MulChar.one_apply_coe]
      rw [he] at hv
      have hz : (A.primitive_zeta12.toInteger ^ (2 * j)) ^
          orderOf (A.sexticResiduePowerChar σ I 1) = (1 : 𝓞 F) := by
@@ -573,14 +565,11 @@ private lemma square_count (χ : MulChar k ℂ) (hQ : Fintype.card k % 12 = 1) (
  have hs : (χ ^ 3) ^ 2 = 1 := by rw [← pow_mul]; norm_num; exact hχ ▸ pow_orderOf_eq_one χ
  let θ := (quadraticChar k).ringHomComp (Int.castRingHom ℂ)
  have hθ : θ ^ 2 = 1 := by
-  dsimp [θ]
   rw [MulChar.ringHomComp_pow, (quadraticChar_isQuadratic k).sq_eq_one, MulChar.ringHomComp_one]
  have hnθ : θ ≠ 1 := (MulChar.ringHomComp_ne_one_iff (by intro a b h; change (a : ℂ) = b at h; exact_mod_cast h)).mpr (quadraticChar_ne_one (char_ne_two hQ))
- have he := quad_unique (χ ^ 3) θ hs hθ (pow_ne_one_of_lt_orderOf (by norm_num) (by omega)) hnθ
- rw [he]
+ rw [quad_unique (χ ^ 3) θ hs hθ (pow_ne_one_of_lt_orderOf (by norm_num) (by omega)) hnθ]
  have H := quadraticChar_card_sqrts (char_ne_two hQ) t
- have H' := congrArg (fun z : ℤ => (z : ℂ)) H
- simpa [θ, MulChar.ringHomComp_apply] using H'
+ simpa [θ, MulChar.ringHomComp_apply] using congrArg (fun z : ℤ => (z : ℂ)) H
 
 end
 
@@ -771,8 +760,8 @@ theorem exteriorRawQuadraticCutoff_unit_eventually (A : SArithmeticData F)
     (u : (v.adicCompletionIntegers F)ˣ) :
     ∀ᶠ n : ℕ in Filter.atTop,
       exteriorRawQuadraticCutoff v μ
-        (Units.map (v.adicCompletionIntegers F).subtype.toMonoidHom u) n = 1 := by
-  exact ExteriorGauss.unit_cutoff_eventually v hgood hzero μ hμ u
+        (Units.map (v.adicCompletionIntegers F).subtype.toMonoidHom u) n = 1 :=
+  ExteriorGauss.unit_cutoff_eventually v hgood hzero μ hμ u
 
 theorem exterior_raw_quadratic_ratio_unit_eventually (A : SArithmeticData F)
     (I : A.Exterior) (v : HeightOneSpectrum (𝓞 F)) (hIv : I.val = v.asIdeal)

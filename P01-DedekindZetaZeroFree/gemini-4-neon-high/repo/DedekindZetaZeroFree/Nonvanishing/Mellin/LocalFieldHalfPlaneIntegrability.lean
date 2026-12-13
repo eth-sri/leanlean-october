@@ -20,8 +20,8 @@ theorem mellin_unit_shells_cover
   simp only [Set.mem_iUnion, Set.mem_setOf_eq]
   have hq : (1 : ℝ) < Ideal.absNorm v.asIdeal := by
     exact_mod_cast HeightOneSpectrum.one_lt_absNorm v
-  have hq0 : (0 : ℝ) < Ideal.absNorm v.asIdeal := zero_lt_one.trans hq
-  have hqi0 : (0 : ℝ) < ((Ideal.absNorm v.asIdeal : ℝ))⁻¹ := inv_pos.mpr hq0
+  have hq0 := zero_lt_one.trans hq
+  have hqi0 := inv_pos.mpr hq0
   have hqi1 : ((Ideal.absNorm v.asIdeal : ℝ))⁻¹ ≤ 1 := by
     rw [inv_le_one₀ hq0]
     exact hq.le
@@ -261,21 +261,17 @@ theorem additive_mellin_integrable
     exact_mod_cast NumberField.HeightOneSpectrum.one_lt_absNorm v
   have hr : 0 < r := inv_pos.mpr (lt_trans zero_lt_one hq)
   have hr1 : r < 1 := by
-    dsimp [r]
     exact (inv_lt_one₀ (lt_trans zero_lt_one hq)).mpr hq
   obtain ⟨C, hC, hmass⟩ := mellin_unit_shell_mass_bound F v μ
   obtain ⟨B, hB⟩ := hφlc.continuous.bounded_above_of_compact_support hφcs
   have hBnonneg : 0 ≤ B := (norm_nonneg (φ 0)).trans (hB 0)
-  have htail : IntegrableOn
-      (fun x : v.adicCompletion F => φ x * (‖x‖ : ℂ) ^ (s - 1))
-      (⋃ n, shell n) μ :=
+  have htail :=
     additive_mellin_integrableOn_of_geometric_shells μ φ hφlc.continuous B hBnonneg hB
       shell (fun n => (hmass n).1) (fun n => (hmass n).2.1)
       1 r C zero_lt_one hr hr1 hC
       (fun n x hx => by simpa only [one_mul] using (show ‖x‖ = r ^ n from hx))
       (fun n => (hmass n).2.2) s hs
-  have hcover : (⋃ n, shell n) =
-      {x : v.adicCompletion F | 0 < ‖x‖ ∧ ‖x‖ ≤ 1} :=
+  have hcover :=
     mellin_unit_shells_cover F v
   rw [hcover] at htail
   have hout := mellin_integrableOn_compl_punctured_unit_ball μ φ hφlc.continuous hφcs s

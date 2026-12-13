@@ -183,36 +183,6 @@ theorem chosenLocalExtensionCompleteDVF_isIntegralClosure
   Classical.choose_spec
     (Classical.choose_spec (chosenLocalExtensionCompleteDVF_exists K L))
 
-/-- The chosen valuation ring of a finite separable local extension is a
-finite module over the canonical base valuation ring. -/
-theorem chosenLocalExtensionCompleteDVF_valuationSubring_moduleFinite
-    (K L : Type) [Field K] [Field L] [Algebra K L]
-    [FiniteDimensional K L] [Algebra.IsSeparable K L]
-    [ValuativeRel K] [TopologicalSpace K]
-    [IsNonarchimedeanLocalField K] :
-    Module.Finite
-      (localCompleteDVF K).valuationSubring
-      (chosenLocalExtensionCompleteDVF K L).valuationSubring := by
-  let : IsIntegralClosure
-      (chosenLocalExtensionCompleteDVF K L).valuationSubring
-      (localCompleteDVF K).valuationSubring L :=
-    chosenLocalExtensionCompleteDVF_isIntegralClosure K L
-  exact IsIntegralClosure.finite
-    (localCompleteDVF K).valuationSubring K L
-    (chosenLocalExtensionCompleteDVF K L).valuationSubring
-
-/-- Completeness of the base makes the chosen valuation extension unique. -/
-theorem chosenLocalExtensionCompleteDVF_hasUniqueValuationExtension
-    (K L : Type) [Field K] [Field L] [Algebra K L]
-    [FiniteDimensional K L] [Algebra.IsSeparable K L]
-    [ValuativeRel K] [TopologicalSpace K]
-    [IsNonarchimedeanLocalField K] :
-    ValuedExtension.HasUniqueValuationExtension.{0, 0, 0, 0, y}
-      (base := localCompleteDVF K)
-      (target := chosenLocalExtensionCompleteDVF K L) :=
-  hasUniqueValuationExtension_of_finite_separable
-    (localCompleteDVF K) (chosenLocalExtensionCompleteDVF K L)
-
 end LocalFieldTheory
 
 end

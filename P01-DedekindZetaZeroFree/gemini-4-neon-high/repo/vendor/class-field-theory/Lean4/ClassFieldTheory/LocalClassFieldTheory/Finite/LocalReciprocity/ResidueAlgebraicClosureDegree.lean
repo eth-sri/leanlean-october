@@ -1,6 +1,9 @@
 module
 
-public import ClassFieldTheory.LocalClassFieldTheory.Finite.LocalReciprocity.ResidueAbsoluteDegree
+public import ClassFieldTheory.LocalClassFieldTheory.Finite.LocalReciprocity.ResidueAbsoluteFrobenius
+public import Mathlib.FieldTheory.AbsoluteGaloisGroup
+public import Mathlib.FieldTheory.Galois.Infinite
+public import Mathlib.FieldTheory.IsSepClosed
 public import ValuedFieldTheory.Ramification.GaloisValuation.AbsoluteGalois.InfiniteGaloisCorrespondence
 
 @[expose] public section
@@ -500,21 +503,6 @@ theorem residueAbsoluteDegreeIn_restrictScalars
   rw [← residueAbsoluteFrobenius_restrictScalars]
   exact congrArg (fun g : Omega ≃ₐ[E] Omega => g.restrictScalars k)
     ((residueAbsoluteFrobeniusEquivIn E Omega).apply_symm_apply sigma).symm
-
-/-- The intrinsic degree map sends arithmetic Frobenius to `1`. -/
-@[simp]
-theorem residueAbsoluteDegreeIn_frobenius :
-    residueAbsoluteDegreeIn k Omega
-        (FiniteField.frobeniusAlgEquivOfAlgebraic k Omega) =
-      Multiplicative.ofAdd (1 : ZHat) := by
-  apply (residueAbsoluteFrobeniusEquivIn k Omega).injective
-  change (residueAbsoluteFrobeniusEquivIn k Omega)
-      ((residueAbsoluteFrobeniusEquivIn k Omega).symm
-        (FiniteField.frobeniusAlgEquivOfAlgebraic k Omega)) =
-    (residueAbsoluteFrobeniusEquivIn k Omega)
-      (Multiplicative.ofAdd (1 : ZHat))
-  rw [(residueAbsoluteFrobeniusEquivIn k Omega).apply_symm_apply]
-  exact (residueAbsoluteFrobenius_one k Omega).symm
 
 /-- Finite-coordinate compatibility for the intrinsic residue degree. -/
 theorem finiteResidueFrobeniusExponentEquiv_symm_restrict_in

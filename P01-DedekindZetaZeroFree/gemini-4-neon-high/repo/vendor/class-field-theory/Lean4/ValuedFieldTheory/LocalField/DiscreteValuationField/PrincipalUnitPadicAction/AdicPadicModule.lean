@@ -163,43 +163,6 @@ principalUnitAddEquivInverseLimitCarrier F.toCompleteDVF x`.
   exact (principalUnitAddEquivInverseLimitCarrier
     F.toCompleteDVF).apply_symm_apply _
 
-/-- Coordinate formula for the canonical action: the class of `a • x` at
-level `n` is obtained by reducing `a` modulo `p^(f*n)` and acting on the class
-of `x`. -/
-@[simp] theorem Internal.principalUnitPadic_smul_carrier_coordinate
-    (F : LocalField.{u, v} K)
-    (a : ℤ_[F.residueCharacteristic])
-    (x : (LocalFieldTheory.DiscreteValuationField.CompleteDVF.higherPrincipalUnitGroup F.toCompleteDVF) 1) (n : ℕ) :
-    Additive.ofMul
-        ((principalUnitMulEquivInverseLimitCarrier F.toCompleteDVF
-          (Additive.toMul (a • Additive.ofMul x))).1 n) =
-      principalUnitQuotientCarrierPadicScalar F n a
-        (Additive.ofMul
-          ((principalUnitMulEquivInverseLimitCarrier F.toCompleteDVF x).1 n)) := by
-  rw [principalUnitQuotientCarrierPadicScalar_eq_smul]
-  have h := congrArg
-    (fun z : Additive
-        (Internal.principalUnitInverseLimitCarrier F.toCompleteDVF) =>
-      Additive.ofMul ((Additive.toMul z).1 n))
-      (principalUnitAddEquivInverseLimitCarrier_map_smul
-      F a (Additive.ofMul x))
-  exact h
-
-/-- The canonical identification of adic principal units with the
-prodiscrete limit respects the p-adic action. -/
-theorem adicPrincipalUnitsHomeomorphProdiscreteLimit_map_smul
-    (F : LocalField.{u, v} K)
-    (a : ℤ_[F.residueCharacteristic])
-    (x : AdicPrincipalUnits F.toCompleteDVF) :
-    adicPrincipalUnitsHomeomorphProdiscreteLimit F.toCompleteDVF (a • x) =
-      a • adicPrincipalUnitsHomeomorphProdiscreteLimit F.toCompleteDVF x := by
-  apply (PrincipalUnitProdiscreteLimit.addEquiv F.toCompleteDVF).injective
-  rw [adicPrincipalUnitsHomeomorphProdiscreteLimit_to_addEquiv,
-    PrincipalUnitProdiscreteLimit.addEquiv_map_smul,
-    adicPrincipalUnitsHomeomorphProdiscreteLimit_to_addEquiv,
-    AdicPrincipalUnits.addEquiv_map_smul,
-    Internal.principalUnitAddEquivInverseLimitCarrier_map_smul]
-
 /--
 Establishes the identity `adicPrincipalUnitsAddEquivProdiscreteLimit F.toCompleteDVF (a • x) = a •
 adicPrincipalUnitsAddEquivProdiscreteLimit F.toCompleteDVF x`.

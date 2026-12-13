@@ -13,29 +13,32 @@ namespace DedekindZetaZeroFree.KPGlobalTorusTensorFibers
 noncomputable section
 
 variable (F : Type) [Field F] [NumberField F] (ζ : F) (hζ : IsPrimitiveRoot ζ 12)
+
+local notation:max "§" f:max => f F ζ hζ
+
 open KPAdelicCoverRestrictedProduct
 private theorem raw_diagonal (g : KPGlobalTorusFunctionData.E F ζ hζ)
-    (x : RestrictedCover F ζ hζ)
-    (hx : scalarQuotient F ζ hζ (amalgamation F ζ hζ x) = g.val) :
+    (x : §RestrictedCover)
+    (hx : §scalarQuotient (§amalgamation x) = g.val) :
     ∀ v, (x v).g 1 0 = 0 ∧ (x v).g 0 1 = 0 := by
   obtain ⟨A, hA, h10, h01⟩ := g.property
-  have he : QuotientGroup.mk' (scalarSubgroup F) (restrictedProjection F ζ hζ x) =
+  have he : QuotientGroup.mk' (scalarSubgroup F) (§restrictedProjection x) =
       QuotientGroup.mk' (scalarSubgroup F) A := by
-    change pglProjection F ζ hζ (scalarQuotient F ζ hζ (amalgamation F ζ hζ x)) = _
+    change §pglProjection (§scalarQuotient (§amalgamation x)) = _
     rw [hx, hA]
   obtain ⟨s, ⟨u, hu⟩, hs⟩ := (QuotientGroup.mk'_eq_mk' (scalarSubgroup F)).mp he
-  have hm : restrictedProjection F ζ hζ x = A * (Matrix.GeneralLinearGroup.scalar (Fin 2) u)⁻¹ := by
+  have hm : §restrictedProjection x = A * (Matrix.GeneralLinearGroup.scalar (Fin 2) u)⁻¹ := by
     rw [← hu] at hs
     exact eq_mul_inv_of_mul_eq hs
-  have hd : (restrictedProjection F ζ hζ x) 1 0 = 0 ∧
-      (restrictedProjection F ζ hζ x) 0 1 = 0 := by
+  have hd : (§restrictedProjection x) 1 0 = 0 ∧
+      (§restrictedProjection x) 0 1 = 0 := by
     rw [hm]
     simp [Matrix.GeneralLinearGroup.coe_mul, ← map_inv,
       Matrix.GeneralLinearGroup.coe_scalar, Matrix.mul_apply, Matrix.scalar, h10, h01]
   intro v
   have h := congrArg (adeleEval F v) hd.1
   have h' := congrArg (adeleEval F v) hd.2
-  have hev := restrictedProjection_eval F ζ hζ x v
+  have hev := §restrictedProjection_eval x v
   have hh := congrArg (fun M : KPLocalCover.LocalGL2 F v => M 1 0) hev
   have hh' := congrArg (fun M : KPLocalCover.LocalGL2 F v => M 0 1) hev
   exact ⟨hh.symm.trans (by simpa [matrixEval] using h),
@@ -43,8 +46,8 @@ private theorem raw_diagonal (g : KPGlobalTorusFunctionData.E F ζ hζ)
 
 private theorem raw_image_torus (x : RestrictedCover F ζ hζ)
     (hd : ∀ v, (x v).g 1 0 = 0 ∧ (x v).g 0 1 = 0) :
-    scalarQuotient F ζ hζ (amalgamation F ζ hζ x) ∈ KPGlobalTorusFunctionData.E F ζ hζ := by
-  refine ⟨restrictedProjection F ζ hζ x, rfl, ?_, ?_⟩
+    §scalarQuotient (§amalgamation x) ∈ §KPGlobalTorusFunctionData.E := by
+  refine ⟨§restrictedProjection x, rfl, ?_, ?_⟩
   · apply Prod.ext
     · funext w; exact (hd (Sum.inl w)).1
     · apply RestrictedProduct.ext; intro q; exact (hd (Sum.inr q)).1
@@ -53,23 +56,23 @@ private theorem raw_image_torus (x : RestrictedCover F ζ hζ)
     · apply RestrictedProduct.ext; intro q; exact (hd (Sum.inr q)).2
 
 private theorem arch_mem_B
-    (P : KPGlobalProductPolarizationCharacter.CompatibleLocalData F ζ hζ) (x : RestrictedCover F ζ hζ)
+    (P : KPGlobalProductPolarizationCharacter.CompatibleLocalData F ζ hζ) (x : §RestrictedCover)
     (hd : ∀ v, (x v).g 1 0 = 0 ∧ (x v).g 0 1 = 0)
     (hf : ∀ q, x (Sum.inr q) = 1) :
-    (⟨scalarQuotient F ζ hζ (amalgamation F ζ hζ x), raw_image_torus F ζ hζ x hd⟩ :
-      KPGlobalTorusFunctionData.E F ζ hζ) ∈ KPGlobalProductPolarizationCharacter.B F ζ hζ P := by
-  let e : KPGlobalTorusFunctionData.E F ζ hζ :=
-    ⟨scalarQuotient F ζ hζ (amalgamation F ζ hζ x), raw_image_torus F ζ hζ x hd⟩
+    (⟨§scalarQuotient (§amalgamation x), §raw_image_torus x hd⟩ :
+      §KPGlobalTorusFunctionData.E) ∈ §KPGlobalProductPolarizationCharacter.B P := by
+  let e : §KPGlobalTorusFunctionData.E :=
+    ⟨§scalarQuotient (§amalgamation x), §raw_image_torus x hd⟩
   change ∀ v, KPGlobalCubicIdelePairing.classComparison F
-    (KPGlobalProductPolarizationCharacter.pD F ζ hζ e) v ∈ (P.localData v).L
+    (§KPGlobalProductPolarizationCharacter.pD e) v ∈ (P.localData v).L
   intro v
   cases v with
   | inl w => rw [P.complex_full]; trivial
   | inr q =>
     change KPGlobalCubicIdelePairing.localClass F (Sum.inr q)
-      (KPGlobalCubicIdelePairing.ideleEval F (Sum.inr q) (KPGlobalTorusFunctionData.p F ζ hζ e)) ∈ _
-    have hmat : (restrictedProjection F ζ hζ x) 1 0 = 0 ∧
-        (restrictedProjection F ζ hζ x) 0 1 = 0 := by
+      (KPGlobalCubicIdelePairing.ideleEval F (Sum.inr q) (§KPGlobalTorusFunctionData.p e)) ∈ _
+    have hmat : (§restrictedProjection x) 1 0 = 0 ∧
+        (§restrictedProjection x) 0 1 = 0 := by
       constructor
       · apply Prod.ext
         · funext w; exact (hd (Sum.inl w)).1
@@ -78,18 +81,18 @@ private theorem arch_mem_B
         · funext w; exact (hd (Sum.inl w)).2
         · apply RestrictedProduct.ext; intro q; exact (hd (Sum.inr q)).2
     have hr := KPGlobalTorusFunctionData.ratio_formula F
-      ⟨_, e.property⟩ (restrictedProjection F ζ hζ x) rfl hmat.1 hmat.2
+      ⟨_, e.property⟩ (§restrictedProjection x) rfl hmat.1 hmat.2
     have heval : KPGlobalCubicIdelePairing.ideleEval F (Sum.inr q)
-        (KPGlobalTorusFunctionData.p F ζ hζ e) = 1 := by
+        (§KPGlobalTorusFunctionData.p e) = 1 := by
       apply Units.ext
       have h := congrArg (adeleEval F (Sum.inr q)) hr
-      have hev := restrictedProjection_eval F ζ hζ x (Sum.inr q)
+      have hev := §restrictedProjection_eval x (Sum.inr q)
       rw [hf q, map_one] at hev
       have h00 := congrArg (fun M : KPLocalCover.LocalGL2 F (Sum.inr q) => M 0 0) hev
       have h11 := congrArg (fun M : KPLocalCover.LocalGL2 F (Sum.inr q) => M 1 1) hev
-      have h00' : adeleEval F (Sum.inr q) ((restrictedProjection F ζ hζ x) 0 0) = 1 := by
+      have h00' : adeleEval F (Sum.inr q) ((§restrictedProjection x) 0 0) = 1 := by
         simpa [matrixEval] using h00
-      have h11' : adeleEval F (Sum.inr q) ((restrictedProjection F ζ hζ x) 1 1) = 1 := by
+      have h11' : adeleEval F (Sum.inr q) ((§restrictedProjection x) 1 1) = 1 := by
         simpa [matrixEval] using h11
       change adeleEval F (Sum.inr q)
         ((KPGlobalTorusFunctionData.torusRatio F ⟨_, e.property⟩ : Ideles F) : Adeles F) = 1
@@ -114,7 +117,7 @@ theorem raw_product_polarization_finite_coset_cover
         (KPAdelicCoverRestrictedProduct.amalgamation F ζ hζ raw) = a.val := by
   obtain ⟨u, hu⟩ := QuotientGroup.mk'_surjective (splitScalarSubgroup F ζ hζ) g.val
   obtain ⟨x, hx⟩ := QuotientGroup.mk'_surjective (M F ζ hζ) u
-  have hxg : scalarQuotient F ζ hζ (amalgamation F ζ hζ x) = g.val :=
+  have hxg :=
     (congrArg (scalarQuotient F ζ hζ) hx).trans hu
   have hd := raw_diagonal F ζ hζ g x hxg
   let xi : RestrictedCover F ζ hζ :=
@@ -214,7 +217,7 @@ theorem raw_local_vector_compact_norm_one_stabilizer
   let ht := KPPGLLocalCover.finite_topological_cover F ζ hζ q
     (KPAdelicCoverRestrictedProduct.depth F ζ hζ q)
     (KPAdelicCoverRestrictedProduct.depth_admissible F ζ hζ q)
-  have hp : Continuous (KPLocalSmoothRepresentation.projection F ζ hζ q) :=
+  have hp :=
     (by
       letI := KPPGLLocalCover.scalarSubgroup_normal F (Sum.inr q)
       apply (QuotientGroup.isQuotientMap_mk
@@ -222,14 +225,12 @@ theorem raw_local_vector_compact_norm_one_stabilizer
       exact QuotientGroup.continuous_mk :
         Continuous (KPLocalSmoothRepresentation.ordinaryPGLMap F q)).comp
           ht.2.2.2.1.continuous
-  have hclosed : IsClosed
-      (KPLocalExceptionalConstruction.actualTorus F ζ hζ q : Set
-        (KPLocalExceptionalConstruction.ActualCover F ζ hζ q)) :=
+  have hclosed :=
     (diagonal_torus_closed F q).preimage hp
   let U := OpenSubgroup.comap
     (KPLocalExceptionalConstruction.actualTorus F ζ hζ q).subtype
     continuous_subtype_val S.iwasawa.compact.toOpenSubgroup
-  have hUc : IsCompact (U : Set (KPLocalExceptionalConstruction.actualTorus F ζ hζ q)) :=
+  have hUc :=
     hclosed.isClosedEmbedding_subtypeVal.isCompact_preimage S.iwasawa.compact.isCompact
   obtain ⟨J, hJ⟩ := KPLocalStoneVonNeumann.tau_smooth S.heisenberg (C.polarization q) f
   refine ⟨J ⊓ U, hUc.inter_left J.isClosed, ?_, ?_⟩
@@ -743,7 +744,7 @@ theorem rawTensorFormula_eq_functional
     (x : RestrictedTensorSimple.Stage
       (fun q => KPLocalStoneVonNeumann.InducedModule (C.polarization q)) S) :
     (R x).val.val g = rawFiniteTensorFunctional F ζ hζ P T C S t x := by
-  let ev : KPGlobalTorusFunctionData.TorusSmoothUnion F ζ hζ Q →ₗ[ℂ] ℂ :=
+  let ev :=
     (KPGlobalTorusFunctionData.evaluation Q.H Q.character.toMonoidHom g).comp
       (KPGlobalTorusFunctionData.TorusSmoothUnion F ζ hζ Q).subtype
   have he : ev.comp R = rawFiniteTensorFunctional F ζ hζ P T C S t := by
@@ -875,10 +876,10 @@ theorem raw_finite_tensor_realization_exists
       RawTensorFormula F ζ hζ P T C Q S R := by
   apply (raw_finite_tensor_realization_iff_pure_extensions F ζ hζ P T C Q S hS).mpr
   intro f
-  have hQraw : RawUnitProductModel F ζ hζ P T Q := hQ
+  have hQraw := hQ
   obtain ⟨v, hv⟩ := raw_pure_scalar_descent_exists F ζ hζ P T C Q hQraw S hS f
   obtain ⟨J, hJ⟩ := raw_pure_scalar_has_smooth_level F ζ hζ P T C Q hQraw S hS f v hv
-  have hmem : v ∈ KPGlobalTorusFunctionData.TorusSmoothUnion F ζ hζ Q :=
+  have hmem :=
     (le_iSup (fun J : KPGlobalTorusFunctionData.FiniteLevel F ζ hζ =>
       KPGlobalTorusFunctionData.TorusSmoothLevel F ζ hζ Q J) J) hJ
   refine ⟨⟨v, hmem⟩, ?_⟩

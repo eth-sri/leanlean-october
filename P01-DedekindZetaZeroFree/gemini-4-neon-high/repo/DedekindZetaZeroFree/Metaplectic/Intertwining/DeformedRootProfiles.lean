@@ -228,10 +228,6 @@ theorem diagonal_deformation_eq_evaluation_monomial
   push_cast
   ring
 
-@[simp] theorem diagonalAnchorTwist_zero (π : (LocalField F q)ˣ) (i : Fin 3) :
-    diagonalAnchorTwist F ζ hζ q S π i 0 = 1 := by
-  simp [diagonalAnchorTwist, normPower, sourceParameter]
-
 end DedekindZetaZeroFree.KPTameTransposeLiteralMassTransport.DiagonalLiftGeometry
 
 end

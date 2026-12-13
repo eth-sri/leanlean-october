@@ -248,12 +248,6 @@ theorem localInfiniteCongruenceSubgroup_of_mem
   simp [localInfiniteCongruenceSubgroup, v.property, hv]
 
 @[simp]
-theorem localInfiniteCongruenceSubgroup_of_not_mem
-    (m : Modulus K) (v : RealPlace K) (hv : v ∉ m.infinitePart) :
-    m.localInfiniteCongruenceSubgroup v.1 = ⊤ := by
-  simp [localInfiniteCongruenceSubgroup, v.property, hv]
-
-@[simp]
 theorem localInfiniteCongruenceSubgroup_of_not_isReal
     (m : Modulus K) (w : InfinitePlace K) (hw : ¬ w.IsReal) :
     m.localInfiniteCongruenceSubgroup w = ⊤ := by

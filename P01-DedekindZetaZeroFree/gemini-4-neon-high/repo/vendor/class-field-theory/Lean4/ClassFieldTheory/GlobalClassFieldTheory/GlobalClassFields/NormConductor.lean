@@ -6,8 +6,10 @@ public import ClassFieldTheory.AlgebraicNumberTheory.Completion.UnramifiedCompar
 public import ClassFieldTheory.AlgebraicNumberTheory.Idele.Cohomology.SupportedBridge
 public import ClassFieldTheory.AlgebraicNumberTheory.Idele.Norm
 public import ClassFieldTheory.GlobalClassFieldTheory.Reciprocity.OnePlaceNormKernel
-public import ClassFieldTheory.GlobalClassFieldTheory.GlobalClassFields.ConductorSupport
-public import ClassFieldTheory.GlobalClassFieldTheory.GlobalClassFields.ConductorRayClassMaximality
+public import ClassFieldTheory.GlobalClassFieldTheory.GlobalClassFields.ConductorLocalComparison
+public import ClassFieldTheory.AlgebraicNumberTheory.Idele.Extension.IdeleNorm
+public import ClassFieldTheory.AlgebraicNumberTheory.Ramification.Splitting.FinitePlace
+public import ClassFieldTheory.GlobalClassFieldTheory.GlobalClassFields.ConductorLattice
 
 @[expose] public section
 
@@ -275,24 +277,6 @@ theorem mem_ideleClassNormDefiningModulus_support_iff
     not_congr
       (ideleClassNormLocalHigherUnitExponent_eq_zero_iff
         (K := K) (L := L) v)
-
-/-- The constructed defining modulus is supported only at ramified
-finite places of the base field. -/
-theorem ideleClassNormDefiningModulus_support_subset_ramifiedBaseFinitePlaces :
-    (ideleClassNormDefiningModulus
-        (K := K) (L := L)).support ⊆
-      _root_.ramifiedBaseFinitePlaces
-        (K := K) (L := L) := by
-  intro v hv
-  by_contra hvRamified
-  have hne :
-      ideleClassNormDefiningModulus
-          (K := K) (L := L) v ≠ 0 :=
-    Finsupp.mem_support_iff.mp hv
-  rw [ideleClassNormDefiningModulus_apply,
-    ideleClassNormLocalHigherUnitExponent_eq_zero_of_not_mem_ramified
-      (K := K) (L := L) v hvRamified] at hne
-  exact hne rfl
 
 /-- The raw idele congruence subgroup of the constructed modulus lies
 in the image of the actual relative-idele norm. -/
@@ -619,23 +603,6 @@ theorem ideleClassNorm_narrowFiniteConductor_le_normDefiningModulus :
     (ideleClassNormDefiningModulus_isDefiningModulus
       (K := K) (L := L))
 
-/-- At every finite place, the exponent of the narrow finite conductor of
-the actual norm subgroup is bounded by the least higher-unit depth already
-contained in the chosen local norm subgroup. -/
-theorem ideleClassNorm_narrowFiniteConductor_apply_le_localHigherUnitExponent
-    (v : HeightOneSpectrum (𝓞 K)) :
-    ideleClassNormNarrowFiniteConductor (K := K) (L := L) v ≤
-      ideleClassNormLocalHigherUnitExponent
-        (K := K) (L := L) v := by
-  have hle :=
-    (ideleClassNormConductorialSubgroup
-      (K := K) (L := L)).narrowFiniteConductor_le
-      (ideleClassNormDefiningModulus_isDefiningModulus
-        (K := K) (L := L))
-  simpa only [ideleClassNormNarrowFiniteConductor,
-    RayClass.Modulus.finitePart_narrowOfFinite,
-    ideleClassNormDefiningModulus_apply] using hle v
-
 /-- Every finite prime occurring in the narrow finite conductor of the
 actual norm subgroup already occurs in the modulus constructed from the
 chosen local norm subgroups. -/
@@ -680,78 +647,6 @@ theorem
       ((ideleClassNormConductorialSubgroup
         (K := K) (L := L)).narrowFiniteLocalConductorExponent_le v hlocal)
 
-/-- If the chosen prime of `L` above `v` is algebraically unramified,
-then `v` does not occur in the conductor of the actual idele-class norm
-subgroup. -/
-theorem
-    not_mem_ideleClassNorm_narrowFiniteConductor_support_of_isUnramifiedAt
-    (v : HeightOneSpectrum (𝓞 K))
-    (hunram :
-      Algebra.IsUnramifiedAt (𝓞 K)
-        (_root_.finitePlaceExtensionCentre
-          (K := K) (L := L) v
-          (_root_.chosenFinitePlaceExtension (L := L) v)).asIdeal) :
-    v ∉
-      (ideleClassNormNarrowFiniteConductor
-        (K := K) (L := L)).support := by
-  apply
-    not_mem_ideleClassNorm_narrowFiniteConductor_support_of_localHigherUnitClassSubgroup_zero_le
-      (K := K) (L := L) v
-  exact
-    localHigherUnitClassSubgroup_zero_le_ideleClassNorm_range_of_isUnramifiedAt
-      (K := K) (L := L) v hunram
-
-/-- A finite place which splits completely does not occur in the narrow
-finite conductor of the actual idèle-class norm subgroup. -/
-theorem
-    not_mem_ideleClassNorm_narrowFiniteConductor_support_of_splitsCompletely
-    (v : HeightOneSpectrum (𝓞 K))
-    (hsplit :
-      _root_.FinitePlaceSplitsCompletely
-        (K := K) (L := L) v) :
-    v ∉
-      (ideleClassNormNarrowFiniteConductor
-        (K := K) (L := L)).support := by
-  apply
-    not_mem_ideleClassNorm_narrowFiniteConductor_support_of_localHigherUnitClassSubgroup_zero_le
-      (K := K) (L := L) v
-  intro c hc
-  obtain ⟨x, hx, rfl⟩ := hc
-  apply
-    finitePlaceIdeleClass_range_le_ideleClassNorm_range_of_splitsCompletely
-      (K := K) (L := L) v hsplit
-  exact ⟨x, rfl⟩
-
-/-- The narrow finite conductor of an actual finite Galois idèle-class norm
-subgroup is supported only at ramified finite places of the base field. -/
-theorem ideleClassNorm_narrowFiniteConductor_support_subset_ramifiedBaseFinitePlaces :
-    (ideleClassNormNarrowFiniteConductor
-      (K := K) (L := L)).support ⊆
-      _root_.ramifiedBaseFinitePlaces
-        (K := K) (L := L) := by
-  intro v hv
-  by_contra hvRamified
-  have hunram :
-      Algebra.IsUnramifiedAt (𝓞 K)
-        (_root_.finitePlaceExtensionCentre
-          (K := K) (L := L) v
-          (_root_.chosenFinitePlaceExtension (L := L) v)).asIdeal := by
-    by_contra hram
-    apply hvRamified
-    rw [_root_.mem_ramifiedBaseFinitePlaces_iff]
-    exact
-      ⟨_root_.finitePlaceExtensionCentre
-          (K := K) (L := L) v
-          (_root_.chosenFinitePlaceExtension (L := L) v),
-        _root_.finitePlaceExtensionCentre_liesOver
-          (K := K) (L := L) v
-          (_root_.chosenFinitePlaceExtension (L := L) v),
-        hram⟩
-  exact
-    (not_mem_ideleClassNorm_narrowFiniteConductor_support_of_isUnramifiedAt
-      (K := K) (L := L) v hunram) hv
-
 end GlobalClassFields
 end GlobalClassFieldTheory
-
 end

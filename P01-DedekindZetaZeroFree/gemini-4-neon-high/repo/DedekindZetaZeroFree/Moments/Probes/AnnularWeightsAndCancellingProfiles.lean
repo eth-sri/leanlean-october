@@ -57,7 +57,7 @@ private theorem phi_mellin_ne : complexNormMellin phi (5 / 6) ≠ 0 := by
         norm_num [bump, Complex.normSq_apply, Metric.mem_closedBall, Real.dist_eq]
       dsimp [g, phi, w]
       rw [hb]
-      simp only [Complex.ofReal_re, one_mul]
+      simp only [one_mul]
       exact (Real.rpow_pos_of_pos (lt_of_lt_of_le (by norm_num : (0 : ℝ) < 1) (le_max_right _ _)) _).ne'
   have he : complexNormMellinIntegrand phi (5 / 6) = fun z => (g z : ℂ) := by
     funext z
@@ -198,13 +198,10 @@ private theorem profile_exists : ∃ f : ℂ → ℂ, IsComplexAnnular f ∧
     rw [phi_radial z w h]
     congr 2
     apply phi_radial
-    simp [norm_mul, h]
+    simp [h]
   · rw [complexTraceFourier_normMellin f f_annular (1 / 6) (by norm_num) (by norm_num)]
     convert mul_ne_zero (complexGamma_ratio_ne_zero (1 / 6) (by norm_num) (by norm_num)) f_mellin_ne using 1 <;> norm_num
 end RadialCancellingProfile
-
- def radialBumpProfile : ContDiffBump (3 / 2 : ℝ) :=
-  ⟨1 / 4, 1 / 2, by norm_num, by norm_num⟩
 
 theorem exists_radial_complex_cancelling_profile :
     ∃ f : ℂ → ℂ, IsComplexAnnular f ∧
@@ -292,7 +289,7 @@ def shellCoordinates (A : SArithmeticData F) (f : ℂ → ℂ) (hf : IsComplexAn
       exact hx (by simp [TateFiniteShell.annularTest, U, h])
     intro h
     have := (TateFiniteShell.mem_unitShell_iff F v.val 0).mp (ht h)
-    simpa using this
+    simp at this
 
 theorem shellCoordinates_tensor_eq (A : SArithmeticData F) (f : ℂ → ℂ)
     (hf : IsComplexAnnular f) (hrad : ∀ z w : ℂ, ‖z‖ = ‖w‖ → f z = f w)
@@ -566,7 +563,7 @@ theorem probeRealWeightMellin_one (W : ProbeRealAnnularWeight) :
       (W v : ℂ) * (v : ℂ) ^ (1 : ℂ) / (v : ℂ) = (W v : ℂ) := by
     intro v
     by_cases hv : 0 < v
-    · simp [Complex.cpow_one, ne_of_gt hv,
+    · simp [Complex.cpow_one,
         Complex.ofReal_ne_zero.mpr (ne_of_gt hv)]
     · have hz : W v = 0 := by
         apply image_eq_zero_of_notMem_tsupport
@@ -680,9 +677,9 @@ theorem ProbeWeight.fourier_zero (F : Type) [Field F] [NumberField F]
   have h0 : ProbeAdditive.phase F S e (0 : SLocalProduct F S) = 1 := by
     unfold ProbeAdditive.phase ProbeAdditive.archPhase
     simp only [Prod.fst_zero, Prod.snd_zero]
-    simp [AddChar.map_zero_eq_one, NumberField.InfiniteAdeleRing, hx]
+    simp [AddChar.map_zero_eq_one, hx]
   rw [ProbeWeight.fourier]
-  simp only [mul_zero, neg_zero, h0, mul_one]
+  simp only [mul_zero, h0, mul_one]
 
 theorem probe_fixed_weight_construction (F : Type) [Field F] [NumberField F]
     (A : SArithmeticData F)

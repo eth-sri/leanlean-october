@@ -23,7 +23,7 @@ theorem fullModulus_le_of_le (m : Ideal (𝓞 F)) (hm : m ≠ ⊥)
       v.associates_irreducible
       (by rw [Associates.mk_le_mk_iff_dvd]; exact Ideal.dvd_iff_le.mpr hmf)
   · intro x hx
-    simpa using Finset.mem_univ x
+    simp
 
 def modulusReduction (m : Ideal (𝓞 F)) (hm : m ≠ ⊥)
     (f : Ideal (𝓞 F)) (hf : f ≠ ⊥) (hmf : m ≤ f) :
@@ -49,7 +49,7 @@ theorem modulusReduction_surjective (m : Ideal (𝓞 F)) (hm : m ≠ ⊥)
         exact sup_le_sup_left hmf I) := by
   unfold modulusReduction idealClass
   rw [ClassFieldTheory.rayClassIdealModulusProjection]
-  simp only [QuotientGroup.map_mk', QuotientGroup.mk'_apply]
+  simp only [QuotientGroup.mk'_apply]
   apply congrArg (fun z : ClassFieldTheory.rayClassPrimeToIdeals (fullModulus f hf) =>
     (z : ClassFieldTheory.RayClassGroup (fullModulus f hf)))
   apply Subtype.ext

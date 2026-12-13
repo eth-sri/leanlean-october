@@ -62,9 +62,7 @@ private theorem contDiff_coordinateDerivative {n : ℕ} (h : HyperbolicChart.Spa
   have h2 : ContDiff ℝ (⊤ : ℕ∞) (fun p : HyperbolicChart.Space n =>
       (p, HyperbolicChart.coordinateVector n i k)) := contDiff_id.prodMk contDiff_const
   have h3 := h1.comp h2
-  change ContDiff ℝ (⊤ : ℕ∞) (fun p : HyperbolicChart.Space n =>
-    (fderiv ℝ h p) (HyperbolicChart.coordinateVector n i k)) at h3
-  simpa only [HyperbolicChart.coordinateDerivative] using h3
+  assumption
 
 private theorem contDiff_laplacian {n : ℕ} (h : HyperbolicChart.Space n → ℂ)
     (hh : ContDiff ℝ (⊤ : ℕ∞) h) :
@@ -163,12 +161,7 @@ private theorem differential_frame (f : M F → ℂ) (x : M F) (k : Fin (d F) ×
       ext ⟨j, k⟩
       fin_cases k <;> simp [CotangentLogCoframe.H, CotangentLogCoframe.C,
         HyperbolicChart.coordinateVector, EuclideanSpace.basisFun_apply, eq_comm]
-    change (CotangentLogCoframe.j (d F) (HyperbolicChart.differential (d F) f x)) (i, (0 : Fin 3)) =
-      fderiv ℝ f x (CotangentLogCoframe.H (d F) x
-        (EuclideanSpace.basisFun _ ℝ (i, (0 : Fin 3))))
-    rw [hh]
-    simp [CotangentLogCoframe.j, HyperbolicChart.differential,
-      HyperbolicChart.coordinateDerivative]
+    aesop
   · have hh : CotangentLogCoframe.H (d F) x (EuclideanSpace.basisFun _ ℝ (i, (1 : Fin 3))) =
         Real.exp (x (i, 2)) • HyperbolicChart.coordinateVector (d F) i 0 := by
       ext ⟨j, k⟩

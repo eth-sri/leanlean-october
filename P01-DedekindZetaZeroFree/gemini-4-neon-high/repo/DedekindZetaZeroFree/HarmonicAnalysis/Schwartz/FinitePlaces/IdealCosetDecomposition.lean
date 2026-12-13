@@ -28,7 +28,7 @@ private lemma small {s : Set X} (hs : s ∈ 𝓝 (0 : X)) :
   have hh (v : S) : ∃ k : ℤ, {x : v.val.adicCompletion F | Valued.v x ≤ WithZero.exp (-k)} ⊆ t v := by
     obtain ⟨γ, hγ⟩ := Valued.mem_nhds_zero.mp (ht v)
     have hn : MonoidWithZeroHom.ValueGroup₀.embedding γ.val ≠ 0 := by
-      simpa using γ.ne_zero
+      simp
     obtain ⟨n, hn'⟩ := WithZero.exists_exp_neg_natCast_lt hn
     refine ⟨n, fun x hx => hγ ?_⟩
     rw [Set.mem_setOf_eq, Valuation.restrict_lt_iff_lt_embedding]

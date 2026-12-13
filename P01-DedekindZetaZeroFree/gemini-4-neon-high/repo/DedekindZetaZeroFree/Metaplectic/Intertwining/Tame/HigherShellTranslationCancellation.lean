@@ -62,7 +62,7 @@ private theorem ball_measurable
     change (∃ u : (valuation (LocalField F q)).integer, x = a * (u : LocalField F q)) ↔ _
     constructor
     · rintro ⟨u, rfl⟩
-      simpa [ha, mul_div_cancel_left₀] using u.property
+      simp [ha, mul_div_cancel_left₀]
     · intro hx
       exact ⟨⟨x/a, hx⟩, (mul_div_cancel₀ x ha).symm⟩
   rw [he]
@@ -91,7 +91,7 @@ theorem exists_conductor_one_translation
   obtain ⟨o, ho⟩ := hw
   refine ⟨-((o : LocalField F q) * (π : LocalField F q)⁻¹), ?_, ?_⟩
   · refine ⟨-o, ?_⟩
-    simp [expandingBall, mul_comm]
+    simp [mul_comm]
   · simpa only [neg_neg] using ho
 
 theorem integral_zero_of_translation

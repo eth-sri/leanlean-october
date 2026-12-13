@@ -92,7 +92,7 @@ theorem integralUnit_mem_primeTo_iff
     (I : Ideal (𝓞 F)) (hI : I ≠ ⊥) :
     integralUnit F I hI ∈ ClassFieldTheory.rayClassPrimeToIdeals
       (narrowIdealModulus F 𝔪 h𝔪) ↔ I ⊔ 𝔪 = ⊤ := by
-  simp only [ClassFieldTheory.rayClassPrimeToIdeals, Subgroup.mem_mk, Set.mem_setOf_eq]
+  simp only [ClassFieldTheory.rayClassPrimeToIdeals, Subgroup.mem_mk]
   constructor
   · intro h
     by_contra hne
@@ -145,21 +145,6 @@ theorem integralUnit_mul
     integralUnit F (I * J) hIJ = integralUnit F I hI * integralUnit F J hJ := by
   ext
   simp [integralUnit, FractionalIdeal.coeIdeal_mul]
-
-@[simp] theorem integralPrimeTo_top
-    (F : Type) [Field F] [NumberField F]
-    (𝔪 : Ideal (𝓞 F)) (h𝔪 : 𝔪 ≠ ⊥)
-    (h : (⊤ : Ideal (𝓞 F)) ≠ ⊥) (hcop : ⊤ ⊔ 𝔪 = ⊤) :
-    integralPrimeTo F 𝔪 h𝔪 ⊤ h hcop = 1 := by
-  ext
-  simp [integralPrimeTo, integralUnit_top]
-
-@[simp] theorem integralRayClass_top
-    (F : Type) [Field F] [NumberField F]
-    (𝔪 : Ideal (𝓞 F)) (h𝔪 : 𝔪 ≠ ⊥)
-    (h : (⊤ : Ideal (𝓞 F)) ≠ ⊥) (hcop : ⊤ ⊔ 𝔪 = ⊤) :
-    integralRayClass F 𝔪 h𝔪 ⊤ h hcop = 1 := by
-  simp [integralRayClass, integralPrimeTo_top]
 
 end DedekindZetaZeroFree.RayClassBridge
 

@@ -202,18 +202,6 @@ noncomputable def integralTensorComparisonBadPlaces :
       scaledRelativeBasisDiscriminantBadPlaces
         (K := K) (L := L)
 
-/-- Membership in the combined comparison bad-place set is componentwise. -/
-
-@[simp]
-theorem mem_integralTensorComparisonBadPlaces_iff
-    (w : HeightOneSpectrum (𝓞 K)) :
-    w ∈ integralTensorComparisonBadPlaces
-        (K := K) (L := L) ↔
-      w ∈ integralTensorBadPlaces (K := K) (L := L) ∨
-        w ∈ scaledRelativeBasisDiscriminantBadPlaces
-          (K := K) (L := L) := by
-  simp [integralTensorComparisonBadPlaces]
-
 omit [NumberField L] in
 /-- The local tensor-decomposition component of a pure tensor has the expected value. -/
 @[simp]

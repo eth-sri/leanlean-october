@@ -6,6 +6,20 @@ public import DedekindZetaZeroFree.Metaplectic.Intertwining.Cubic.CubeRatioHaarP
 
 @[expose] public section
 
+
+set_option quotPrecheck false
+set_option hygiene false
+local notation:max "§" f:max => f F q
+local notation:max "¶" f:max => f F ζ hζ
+local notation "q0_" => LocalField F q
+local notation "q2_" => KPCubicHaar.multiplicativeHaar L dx
+local notation "q3_" => ¶KPHilbert.B3 (Sum.inr q) c x
+local notation "q5_" => normPower L x ρ
+local notation "q8_" => KubotaRankTwo.w §LocalField
+local notation "q10_" => KPCubicExpansion.omega L t y
+set_option hygiene true
+set_option quotPrecheck true
+
 namespace DedekindZetaZeroFree.KPActualFullKernelArithmetic
 
 open scoped NumberField Valued
@@ -25,7 +39,7 @@ private lemma shifted_roots_null_generic
     (L : Type*) [Field L] [CharZero L] [ValuativeRel L] [TopologicalSpace L]
     [IsNonarchimedeanLocalField L] [MeasurableSpace L] [BorelSpace L]
     (dx : Measure L) [dx.IsAddHaarMeasure] (c : Lˣ) :
-    KPCubicHaar.multiplicativeHaar L dx {y : Lˣ | (y:L)^3+(c:L)=0} = 0 := by
+    q2_ {y : Lˣ | (y:L)^3+(c:L)=0} = 0 := by
   classical
   let _ := IsTopologicalAddGroup.rightUniformSpace L
   let _ := isUniformAddGroup_of_addCommGroup (G := L)
@@ -64,12 +78,12 @@ private lemma shifted_roots_null_generic
     _ = 0 := (hfin.image _).measure_zero _
 
 private lemma ordinary_hilbert_norm (c x : (LocalField F q)ˣ) :
-    ‖(KPExceptionalRaw.ordinaryIota F ζ hζ (KPHilbert.B3 F ζ hζ (Sum.inr q) c x) : ℂ)‖ = 1 := by
-  let w := KPExceptionalRaw.ordinaryIota F ζ hζ (KPHilbert.B3 F ζ hζ (Sum.inr q) c x)
+    ‖(KPExceptionalRaw.ordinaryIota F ζ hζ q3_ : ℂ)‖ = 1 := by
+  let w := ¶KPExceptionalRaw.ordinaryIota q3_
   have hpow : w^3=1 := by
     rw [← map_pow]
-    have hc : KPHilbert.B3 F ζ hζ (Sum.inr q) c x ^ 3 = 1 :=
-      Subtype.ext (KPHilbert.B3 F ζ hζ (Sum.inr q) c x).property
+    have hc : q3_ ^ 3 = 1 :=
+      Subtype.ext (q3_).property
     rw [hc, map_one]
   have hn : ‖(w:ℂ)‖^3=1 := by
     have h := congrArg (fun w : ℂˣ => ‖(w:ℂ)‖) hpow
@@ -84,7 +98,7 @@ private lemma twisted_mellin_generic
     (hχ : Continuous χ) (hnχ : ∀ x, ‖χ x‖=1)
     (φ : L → ℂ) (hφ : IsLocallyConstant φ) (hcφ : HasCompactSupport φ)
     (ρ : ℂ) (hρ : 0 < ρ.re) :
-    Integrable (fun x : Lˣ => φ (x:L) * χ x * normPower L x ρ)
+    Integrable (fun x : Lˣ => φ (x:L) * χ x * q5_)
       (KPCubicHaar.multiplicativeHaar L dx) := by
   let _ : BorelSpace Lˣ := ⟨by
     change MeasurableSpace.comap Units.val (inferInstance : MeasurableSpace L) = borel Lˣ
@@ -92,7 +106,7 @@ private lemma twisted_mellin_generic
   have hab (x : Lˣ) : KPCubicHaar.abs L (x:L) = localAbs L x := by
     simp [KPCubicHaar.abs, localAbs, Units.ne_zero, Real.rpow_intCast]; rfl
   have hi := KPJointRegulator.MellinBetaIntegrability.mellin_integrable L dx φ hφ hcφ ρ hρ
-  have hm : Continuous (fun x : Lˣ => normPower L x ρ) := by
+  have hm : Continuous (fun x : Lˣ => q5_) := by
     have he := KPJointRegulator.mellin_continuous L (fun _ => 1) (IsLocallyConstant.const (1:ℂ)) ρ
     change Continuous (fun x : Lˣ => (1:ℂ) * Complex.exp (ρ * (Real.log (KPCubicHaar.abs L (x:L)) : ℂ))) at he
     simpa only [one_mul, normPower, hab] using he
@@ -127,10 +141,10 @@ private lemma shifted_tensor_skew
     (L : Type*) [Field L] [CharZero L] [ValuativeRel L] [TopologicalSpace L]
     [IsNonarchimedeanLocalField L] [MeasurableSpace L] [BorelSpace L]
     (dx : Measure L) [dx.IsAddHaarMeasure]
-    (m β : Lˣ → ℂ) (hm : Integrable m (KPCubicHaar.multiplicativeHaar L dx))
-    (hβ : Integrable β (KPCubicHaar.multiplicativeHaar L dx))
+    (m β : Lˣ → ℂ) (hm : Integrable m q2_)
+    (hβ : Integrable β q2_)
     (a : Lˣ → Lˣ) (ha : Measurable a) :
-    let μ := KPCubicHaar.multiplicativeHaar L dx
+    let μ := q2_
     Integrable (fun xy : Lˣ×Lˣ => m (xy.1*a xy.2)*β xy.2) (μ.prod μ) ∧
       (∫ y : Lˣ, (∫ x : Lˣ, m (x*a y)*β y ∂μ) ∂μ) =
         (∫ x : Lˣ, m x ∂μ) * (∫ y : Lˣ, β y ∂μ) := by
@@ -141,7 +155,7 @@ private lemma shifted_tensor_skew
     rw [@BorelSpace.measurable_eq L _ _ _, Units.isEmbedding_val₀.isInducing.eq_induced, borel_comap]⟩
   let _ := KPJointRegulator.MellinBetaIntegrability.localField_secondCountable L
   let _ : SecondCountableTopology Lˣ := Units.isEmbedding_val₀.secondCountableTopology
-  let μ := KPCubicHaar.multiplicativeHaar L dx
+  let μ := q2_
   let _ : SigmaFinite μ := KPJointRegulator.MellinBetaIntegrability.multiplicativeHaar_sigmaFinite L dx
   have hcompact : IsCompact (KPCubicUnitIndices.Integers L : Set L) :=
     IsNonarchimedeanLocalField.isCompact_closedBall L 1
@@ -207,17 +221,17 @@ private lemma shifted_fiber_formula
     (χ : Lˣ →* ℂˣ) (φ : L → ℂ) (t : ℂˣ) (ρ : ℂ)
     (c x y : Lˣ) (hy : (y:L)^3+(c:L) ≠ 0)
     (hχ : χ (Units.mk0 ((y:L)^3+(c:L)) hy) = 1) :
-    φ ((x:L)*((y:L)^3+(c:L))) * (χ x:ℂ) * KPCubicExpansion.omega L t y *
-      normPower L x ρ =
+    φ ((x:L)*((y:L)^3+(c:L))) * (χ x:ℂ) * q10_ *
+      q5_ =
     (φ ((x * Units.mk0 ((y:L)^3+(c:L)) hy : Lˣ):L) *
       (χ (x * Units.mk0 ((y:L)^3+(c:L)) hy):ℂ) *
       normPower L (x * Units.mk0 ((y:L)^3+(c:L)) hy) ρ) *
-    (KPCubicExpansion.omega L t y * Complex.exp (-ρ *
+    (q10_ * Complex.exp (-ρ *
       (Real.log (KPCubicHaar.abs L ((y:L)^3+(c:L))) : ℂ))) := by
   have hab (w : Lˣ) : KPCubicHaar.abs L (w:L) = localAbs L w := by
     simp [KPCubicHaar.abs, localAbs, Units.ne_zero, Real.rpow_intCast]; rfl
   have hn : normPower L (x * Units.mk0 ((y:L)^3+(c:L)) hy) ρ =
-      normPower L x ρ * Complex.exp (ρ *
+      q5_ * Complex.exp (ρ *
         (Real.log (KPCubicHaar.abs L ((y:L)^3+(c:L))) : ℂ)) := by
     simp only [normPower, localAbs_mul,
       Real.log_mul (ne_of_gt (localAbs_pos L x))
@@ -229,7 +243,7 @@ private lemma shifted_fiber_formula
       Complex.exp (-ρ * (Real.log (KPCubicHaar.abs L ((y:L)^3+(c:L))) : ℂ)) = 1 := by
     rw [← Complex.exp_add]; simp
   linear_combination -(φ ((x:L)*((y:L)^3+(c:L))) * (χ x:ℂ) *
-    KPCubicExpansion.omega L t y * normPower L x ρ) * he
+    q10_ * q5_) * he
 
 open scoped Classical in
 private lemma shifted_product_of_scalar_estimates
@@ -239,20 +253,20 @@ private lemma shifted_product_of_scalar_estimates
     (χ : Lˣ →* ℂˣ) (φ : L → ℂ) (t : ℂˣ) (ρ : ℂ) (c : Lˣ)
     (hχ : ∀ (y : Lˣ) (hy : (y:L)^3+(c:L) ≠ 0),
       χ (Units.mk0 ((y:L)^3+(c:L)) hy) = 1)
-    (hm : Integrable (fun x : Lˣ => φ (x:L)*(χ x:ℂ)*normPower L x ρ)
-      (KPCubicHaar.multiplicativeHaar L dx))
+    (hm : Integrable (fun x : Lˣ => φ (x:L)*(χ x:ℂ)*q5_)
+      q2_)
     (hb : Integrable (fun y : Lˣ => if (y:L)^3+(c:L)=0 then 0 else
-      KPCubicExpansion.omega L t y * Complex.exp (-ρ *
+      q10_ * Complex.exp (-ρ *
         (Real.log (KPCubicHaar.abs L ((y:L)^3+(c:L))) : ℂ)))
-      (KPCubicHaar.multiplicativeHaar L dx)) :
-    let μ := KPCubicHaar.multiplicativeHaar L dx
+      q2_) :
+    let μ := q2_
     let g : Lˣ×Lˣ → ℂ := fun xy => φ ((xy.1:L)*((xy.2:L)^3+(c:L))) *
       (χ xy.1:ℂ)*KPCubicExpansion.omega L t xy.2*normPower L xy.1 ρ
     Integrable g (μ.prod μ) ∧
       (∫ y : Lˣ, (∫ x : Lˣ, g (x,y) ∂μ) ∂μ) =
-      (∫ x : Lˣ, φ (x:L)*(χ x:ℂ)*normPower L x ρ ∂μ) *
+      (∫ x : Lˣ, φ (x:L)*(χ x:ℂ)*q5_ ∂μ) *
       (∫ y : Lˣ, if (y:L)^3+(c:L)=0 then 0 else
-        KPCubicExpansion.omega L t y * Complex.exp (-ρ *
+        q10_ * Complex.exp (-ρ *
           (Real.log (KPCubicHaar.abs L ((y:L)^3+(c:L))) : ℂ)) ∂μ) := by
   classical
   let _ := IsTopologicalAddGroup.rightUniformSpace L
@@ -260,11 +274,11 @@ private lemma shifted_product_of_scalar_estimates
   let _ : BorelSpace Lˣ := ⟨by
     change MeasurableSpace.comap Units.val (inferInstance : MeasurableSpace L) = borel Lˣ
     rw [@BorelSpace.measurable_eq L _ _ _, Units.isEmbedding_val₀.isInducing.eq_induced, borel_comap]⟩
-  let μ := KPCubicHaar.multiplicativeHaar L dx
+  let μ := q2_
   let _ : SigmaFinite μ := KPJointRegulator.MellinBetaIntegrability.multiplicativeHaar_sigmaFinite L dx
-  let m := fun x : Lˣ => φ (x:L)*(χ x:ℂ)*normPower L x ρ
+  let m := fun x : Lˣ => φ (x:L)*(χ x:ℂ)*q5_
   let β := fun y : Lˣ => if (y:L)^3+(c:L)=0 then (0:ℂ) else
-    KPCubicExpansion.omega L t y * Complex.exp (-ρ *
+    q10_ * Complex.exp (-ρ *
       (Real.log (KPCubicHaar.abs L ((y:L)^3+(c:L))) : ℂ))
   let _ := KPJointRegulator.MellinBetaIntegrability.localField_secondCountable L
   let a := fun y : Lˣ => if hy : (y:L)^3+(c:L)=0 then (1:Lˣ) else
@@ -275,7 +289,7 @@ private lemma shifted_product_of_scalar_estimates
     apply ae_iff.mpr
     simpa only [not_not] using shifted_roots_null_generic L dx c
   have hform : ∀ (x y : Lˣ), (y:L)^3+(c:L) ≠ 0 →
-      φ ((x:L)*((y:L)^3+(c:L)))*(χ x:ℂ)*KPCubicExpansion.omega L t y*normPower L x ρ =
+      φ ((x:L)*((y:L)^3+(c:L)))*(χ x:ℂ)*q10_*q5_ =
         m (x*a y)*β y := by
     intro x y hy
     dsimp [m, β, a]
@@ -286,7 +300,7 @@ private lemma shifted_product_of_scalar_estimates
   · filter_upwards [hprod] with xy hxy
     exact (hform xy.1 xy.2 hxy).symm
   · change (∫ y : Lˣ, (∫ x : Lˣ,
-      φ ((x:L)*((y:L)^3+(c:L)))*(χ x:ℂ)*KPCubicExpansion.omega L t y*normPower L x ρ
+      φ ((x:L)*((y:L)^3+(c:L)))*(χ x:ℂ)*q10_*q5_
         ∂μ) ∂μ) = _
     rw [← hp.2]
     apply integral_congr_ae
@@ -342,10 +356,10 @@ private lemma cube_shear_integrable
     (dx : Measure L) [dx.IsAddHaarMeasure]
     (κ : KPCubicUnitIndices.Integers L) (hκ : IsPrimitiveRoot κ 3)
     (g : Lˣ×Lˣ → ℂ) (hg : Integrable g
-      ((KPCubicHaar.multiplicativeHaar L dx).prod (KPCubicHaar.multiplicativeHaar L dx)))
+      ((q2_).prod q2_))
     (a : Lˣ) :
     Integrable (fun uv : Lˣ×Lˣ => g (a*uv.2^3,uv.1/uv.2))
-      ((KPCubicHaar.multiplicativeHaar L dx).prod (KPCubicHaar.multiplicativeHaar L dx)) := by
+      ((q2_).prod q2_) := by
   let _ := IsTopologicalAddGroup.rightUniformSpace L
   let _ := isUniformAddGroup_of_addCommGroup (G := L)
   let _ : BorelSpace Lˣ := ⟨by
@@ -353,7 +367,7 @@ private lemma cube_shear_integrable
     rw [@BorelSpace.measurable_eq L _ _ _, Units.isEmbedding_val₀.isInducing.eq_induced, borel_comap]⟩
   let _ := KPJointRegulator.MellinBetaIntegrability.localField_secondCountable L
   let _ : SecondCountableTopology Lˣ := Units.isEmbedding_val₀.secondCountableTopology
-  let μ := KPCubicHaar.multiplicativeHaar L dx
+  let μ := q2_
   let _ : SigmaFinite μ := KPJointRegulator.MellinBetaIntegrability.multiplicativeHaar_sigmaFinite L dx
   have hc : IsCompact (KPCubicUnitIndices.Integers L : Set L) :=
     IsNonarchimedeanLocalField.isCompact_closedBall L 1
@@ -410,17 +424,17 @@ private lemma Xwnw (K : Type*) [Field K] (v : Kˣ) :
   apply Units.ext
   simp [KubotaRankTwo.X, KubotaRankTwo.x, Matrix.mul_apply, Units.ne_zero]
 
-private lemma BoneL (a : (LocalField F q)ˣ) : KPHilbert.B3 F ζ hζ (Sum.inr q) 1 a = 1 :=
-  KubotaDefectSymbolAlgebra.one_left _ _ _ (KPHilbert.B3_laws F ζ hζ (Sum.inr q)).1 a
-private lemma BoneR (a : (LocalField F q)ˣ) : KPHilbert.B3 F ζ hζ (Sum.inr q) a 1 = 1 :=
-  KubotaDefectSymbolAlgebra.one_right _ _ _ (KPHilbert.B3_laws F ζ hζ (Sum.inr q)).2.1 a
-private lemma BnegR (a : (LocalField F q)ˣ) : KPHilbert.B3 F ζ hζ (Sum.inr q) a (-1) = 1 :=
-  (KPHilbert.B3_laws F ζ hζ (Sum.inr q)).2.2.2.2.2 a |>.2.1
-private lemma sigmanR (g : KubotaRankTwo.GL2 (LocalField F q)) (s : LocalField F q) :
-    KPLocalCover.sigmaTwo F ζ hζ (Sum.inr q) g (KubotaRankTwo.n (LocalField F q) s) = 1 := by
+private lemma BoneL (a : q0_ˣ) : KPHilbert.B3 F ζ hζ (Sum.inr q) 1 a = 1 :=
+  KubotaDefectSymbolAlgebra.one_left _ _ _ (¶KPHilbert.B3_laws (Sum.inr q)).1 a
+private lemma BoneR (a : q0_ˣ) : KPHilbert.B3 F ζ hζ (Sum.inr q) a 1 = 1 :=
+  KubotaDefectSymbolAlgebra.one_right _ _ _ (¶KPHilbert.B3_laws (Sum.inr q)).2.1 a
+private lemma BnegR (a : q0_ˣ) : KPHilbert.B3 F ζ hζ (Sum.inr q) a (-1) = 1 :=
+  (¶KPHilbert.B3_laws (Sum.inr q)).2.2.2.2.2 a |>.2.1
+private lemma sigmanR (g : KubotaRankTwo.GL2 q0_) (s : §LocalField) :
+    KPLocalCover.sigmaTwo F ζ hζ (Sum.inr q) g (KubotaRankTwo.n §LocalField s) = 1 := by
   simp [KPLocalCover.sigmaTwo, KubotaElementaryLastArgument.tau, BoneL, BoneR]
 private lemma sigww : KPLocalCover.sigmaTwo F ζ hζ (Sum.inr q)
-    (KubotaRankTwo.w (LocalField F q)) (KubotaRankTwo.w (LocalField F q))⁻¹ = 1 := by
+    q8_ q8_⁻¹ = 1 := by
   simp [KPLocalCover.sigmaTwo, KubotaElementaryLastArgument.tau, Xwinv, BoneL, BoneR]
 private lemma sigwnw (v : (LocalField F q)ˣ) : KPLocalCover.sigmaTwo F ζ hζ (Sum.inr q)
     ((KubotaRankTwo.w (LocalField F q))⁻¹ * KubotaRankTwo.n (LocalField F q) (-((v⁻¹ : (LocalField F q)ˣ) : LocalField F q)))
@@ -453,13 +467,13 @@ private lemma Bselfpow (a : (LocalField F q)ˣ) (m n : ℤ) :
   change (KPHilbert.B3 F ζ hζ (Sum.inr q) a a ^ n) ^ m = 1
   rw [(KPHilbert.B3_laws F ζ hζ (Sum.inr q)).2.2.2.2.2 a |>.1]
   simp
-private lemma BnegL (a : (LocalField F q)ˣ) : KPHilbert.B3 F ζ hζ (Sum.inr q) (-1) a = 1 := by
-  rw [(KPHilbert.B3_laws F ζ hζ (Sum.inr q)).2.2.1, BnegR]
+private lemma BnegL (a : q0_ˣ) : KPHilbert.B3 F ζ hζ (Sum.inr q) (-1) a = 1 := by
+  rw [(¶KPHilbert.B3_laws (Sum.inr q)).2.2.1, BnegR]
   simp
-private lemma sigdnw (v : (LocalField F q)ˣ) (s : LocalField F q) :
+private lemma sigdnw (v : q0_ˣ) (s : §LocalField) :
     KPLocalCover.sigmaTwo F ζ hζ (Sum.inr q)
-      (KubotaRankTwo.d (LocalField F q) (v ^ 2) 1 * KubotaRankTwo.n (LocalField F q) s)
-      (KubotaRankTwo.w (LocalField F q))⁻¹ = 1 := by
+      (KubotaRankTwo.d §LocalField (v ^ 2) 1 * KubotaRankTwo.n §LocalField s)
+      q8_⁻¹ = 1 := by
   simp only [KPLocalCover.sigmaTwo, KubotaElementaryLastArgument.tau, Xdnw, KubotaRankTwo.X_mul_n,
     KubotaRankTwo.X_d, Xwinv, map_mul, map_inv, KubotaRankTwo.det_n, KubotaRankTwo.det_w,
     KubotaRankTwo.det_d, inv_one, mul_one, div_one, one_mul, one_pow]
@@ -532,13 +546,13 @@ private lemma center_lc {H₀ D : Type} [Group H₀] [TopologicalSpace H₀] [Is
 
 private lemma root_cont {H₀ D : Type} [Group H₀] [TopologicalSpace H₀] [IsTopologicalGroup H₀]
     [CommGroup D] [Finite D] (T : LocalHeisenbergData H₀ D)
-    (A : LocalBorelData (K := LocalField F q) (G := Cover F ζ hζ q) T)
-    (P : Polarization T) (B : Binding F ζ hζ q A P) : Continuous B.rootTorus := by
- have hc := (KPPGLLocalCover.finite_lifts_continuous F ζ hζ q _
-   (KPAdelicCoverRestrictedProduct.depth_admissible F ζ hζ q)).2.2
+    (A : LocalBorelData (K := q0_) (G := Cover F ζ hζ q) T)
+    (P : Polarization T) (B : ¶Binding q A P) : Continuous B.rootTorus := by
+ have hc := (¶KPPGLLocalCover.finite_lifts_continuous q _
+   (¶KPAdelicCoverRestrictedProduct.depth_admissible q)).2.2
  have ht : Continuous (fun v => A.torus (B.rootTorus v)) := by
    apply Continuous.subtype_mk
-   change Continuous (fun v => (A.torus (B.rootTorus v) : Cover F ζ hζ q))
+   change Continuous (fun v => (A.torus (B.rootTorus v) : ¶Cover q))
    simp_rw [B.torus_eq]
    exact hc.comp (continuous_id.pow 2)
  have he : B.rootTorus = fun v => A.retract (A.torus (B.rootTorus v)) := by
@@ -547,7 +561,7 @@ private lemma root_cont {H₀ D : Type} [Group H₀] [TopologicalSpace H₀] [Is
  exact A.retract_continuous.comp ht
 private lemma normPower_cont_units
     (L : Type*) [Field L] [CharZero L] [ValuativeRel L] [TopologicalSpace L]
-    [IsNonarchimedeanLocalField L] [MeasurableSpace L] [BorelSpace L] (ρ : ℂ) : Continuous (fun x : Lˣ => normPower L x ρ) := by
+    [IsNonarchimedeanLocalField L] [MeasurableSpace L] [BorelSpace L] (ρ : ℂ) : Continuous (fun x : Lˣ => q5_) := by
   have hab (x : Lˣ) : KPCubicHaar.abs L (x:L) = localAbs L x := by
     simp [KPCubicHaar.abs, localAbs, Units.ne_zero, Real.rpow_intCast]; rfl
   have he := KPJointRegulator.mellin_continuous L (fun _ => 1) (IsLocallyConstant.const (1:ℂ)) ρ

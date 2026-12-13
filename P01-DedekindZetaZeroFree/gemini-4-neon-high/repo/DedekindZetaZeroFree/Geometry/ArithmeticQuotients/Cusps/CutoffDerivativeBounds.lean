@@ -37,8 +37,8 @@ private theorem theta_deriv_zero {t : ℝ} (ht : t ∉ Set.Icc (0 : ℝ) 1) :
   rw [h.deriv_eq]
   simp
 
-theorem theta_deriv_compact : HasCompactSupport (deriv theta) := by
-  exact HasCompactSupport.intro (isCompact_Icc (a := (0 : ℝ)) (b := 1))
+theorem theta_deriv_compact : HasCompactSupport (deriv theta) :=
+  HasCompactSupport.intro (isCompact_Icc (a := (0 : ℝ)) (b := 1))
     (fun t ht => theta_deriv_zero ht)
 
 theorem theta_derivatives_bounded : ∃ B : ℝ, 0 ≤ B ∧ ∀ t : ℝ,
@@ -86,7 +86,7 @@ theorem radial_partial (d : ℕ) (g : ℝ → ℂ) (hg : Differentiable ℝ g)
   rw [fderiv_comp p (hg _) (mean d).differentiableAt,
     ContinuousLinearMap.comp_apply, (mean d).fderiv, fderiv_eq_smul_deriv,
     mean_coordinate]
-  split_ifs <;> simp [Algebra.smul_def, mul_comm]
+  split_ifs <;> simp [Algebra.smul_def]
 
 theorem radial_differential (d : ℕ) (g : ℝ → ℂ) (hg : Differentiable ℝ g)
     (p : HyperbolicChart.Space d) (i : Fin d) (k : Fin 3) :
@@ -144,7 +144,7 @@ theorem radial_derivative_bound (d : ℕ) (hd : 0 < d) (g : ℝ → ℂ)
         (Real.sqrt (d : ℝ) + 3) * B := by
   have hd1 : (1 : ℝ) ≤ d := by exact_mod_cast hd
   have hi : ‖(d : ℂ)⁻¹‖ ≤ 1 := by
-    simp only [norm_inv, Complex.norm_natCast]
+    simp
     exact inv_le_one_of_one_le₀ hd1
   have hmul (z : ℂ) (hz : ‖z‖ ≤ B) : ‖(d : ℂ)⁻¹ * z‖ ≤ B := by
     rw [norm_mul]
@@ -185,7 +185,7 @@ theorem translated_transition_bound (d : ℕ) (hd : 0 < d) : ∃ B : ℝ, 0 ≤ 
   have hθ2 : deriv (deriv theta) = -deriv (deriv smoothTransition) := by
     rw [hθ1]
     funext t
-    simp [deriv_neg]
+    simp
   have h1 : deriv g = fun t => ((deriv smoothTransition (t - shift) : ℝ) : ℂ) := by
     funext t
     simpa [g, Function.comp_def] using (Complex.ofRealCLM.hasFDerivAt.comp_hasDerivAt t
@@ -278,12 +278,12 @@ private theorem end_unique (c d : Cusp a) (x : X (F := F) (ζ := ζ) (hζ := hζ
   obtain ⟨z,hz,hz'⟩ := hd
   have hh : a.components ⟨c.1,y⟩ = a.components ⟨d.1,z⟩ := by
     simpa only [a.components_formula] using he.trans hz'.symm
-  have hi : c.1 = d.1 := Sigma.mk.inj (a.components.injective hh) |>.1
+  have hi := Sigma.mk.inj (a.components.injective hh) |>.1
   rcases c with ⟨i,c⟩
   rcases d with ⟨j,d⟩
   dsimp at hi
   subst j
-  have heq : y = z := component_injective a i (he.trans hz'.symm)
+  have heq := component_injective a i (he.trans hz'.symm)
   subst z
   have hcd : c = d := by
     by_contra hn
@@ -294,8 +294,8 @@ private theorem end_unique (c d : Cusp a) (x : X (F := F) (ζ := ζ) (hζ := hζ
   rfl
 
 private theorem eta_zero_off (n : ℕ) (c : Cusp a) {x : X (F := F) (ζ := ζ) (hζ := hζ) (U := U)}
-    (hx : x ∉ endRegion a a.threshold c) : eta a n c x = 0 := by
-  exact Set.indicator_of_notMem hx _
+    (hx : x ∉ endRegion a a.threshold c) : eta a n c x = 0 :=
+  Set.indicator_of_notMem hx _
 
 private theorem eta_bounds (n : ℕ) (c : Cusp a) (x : X (F := F) (ζ := ζ) (hζ := hζ) (U := U)) :
     0 ≤ eta a n c x ∧ eta a n c x ≤ 1 := by
@@ -392,7 +392,7 @@ theorem rho_compact_support (n : ℕ) : HasCompactSupport (rho a n) := by
     dsimp [shift]; have := le_max_right (n : ℝ) (a.threshold + 1); linarith
   rw [← range_lift a (shift a n + 1) hS c] at hc
   obtain ⟨z,hz,rfl⟩ := hc
-  have hz0 : a.threshold < z.2 := lt_of_le_of_lt hS hz
+  have hz0 := lt_of_le_of_lt hS hz
   have he : rho a n (lift a c z) = 0 := by
     rw [rho_on_lift a n c z hz0]
     exact RadialProfile.theta_zero (by change shift a n + 1 < z.2 at hz; linarith)
@@ -546,7 +546,7 @@ private theorem differential_norm_isometry (d : ℕ)
     (f : HyperbolicChart.Space d → ℂ) (hf : DifferentiableAt ℝ f (ψ x)) :
     (∑ i, ∑ k, ‖HyperbolicChart.differential d (f ∘ ψ) x i k‖ ^ 2) =
     ∑ i, ∑ k, ‖HyperbolicChart.differential d f (ψ x) i k‖ ^ 2 := by
-  let Q : EuclideanSpace ℝ (Fin d × Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin d × Fin 3) :=
+  let Q :=
     (CotangentLogCoframe.C d (ψ x)).toContinuousLinearMap.comp
       ((fderiv ℝ ψ x).comp (CotangentLogCoframe.H d x).toContinuousLinearMap)
   have hQ : ∀ v w, inner ℝ (Q v) (Q w) = inner ℝ v w := by
@@ -556,7 +556,7 @@ private theorem differential_norm_isometry (d : ℕ)
       (CotangentLogCoframe.C d (ψ x) (fderiv ℝ ψ x (CotangentLogCoframe.H d x w))) = _
     rw [CotangentLogCoframe.inner_C, hm, ← CotangentLogCoframe.inner_C]
     simp [CotangentLogCoframe.H]
-  let q : EuclideanSpace ℝ (Fin d × Fin 3) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin d × Fin 3) :=
+  let q :=
     LinearIsometryEquiv.ofSurjective
       {toLinearMap := Q.toLinearMap,
        norm_map' := (LinearMap.norm_map_iff_inner_map_map Q).2 hQ}
@@ -687,7 +687,7 @@ private theorem action_smooth_metric (F : Type) [Field F] [NumberField F]
     rw [KPCuspSiegel.action_mk]
     rfl
   rw [he]
-  have hs : ContDiff ℝ (⊤ : ℕ∞) (fun x => A.symm (KPArch.productAction n g (A x))) :=
+  have hs :=
     A.symm.contDiff.comp (((KPArch.productAction_contDiff n g).of_le
       (show (⊤ : ℕ∞) ≤ (⊤ : ℕ∞ω) from le_top)).comp A.contDiff)
   refine ⟨hs, ?_⟩

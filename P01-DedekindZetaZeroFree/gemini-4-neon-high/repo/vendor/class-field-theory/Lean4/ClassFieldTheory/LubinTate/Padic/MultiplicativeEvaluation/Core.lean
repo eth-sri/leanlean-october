@@ -251,41 +251,6 @@ theorem padicChangedUniformizerIntertwiner_endomorphism_evaluation
         padicCompletedLevelPowerSeriesEval_subst p n x hx
           H S (padicChangedUniformizerIntertwiner_hasSubst p u) hxH
 
-/-- The changed-uniformizer intertwiner carries the actual multiplicative
-action of `u p` to the defining changed standard Lubin--Tate series. -/
-theorem padicChangedUniformizerIntertwiner_changedSeries_evaluation
-    (p : ℕ) [Fact p.Prime]
-    (u : (padicLocalField p).valuationSubringˣ) (n : ℕ)
-    (x : (padicCompletedLevelCompleteDVF p n).valuationSubring)
-    (hx : PowerSeries.HasEval x) :
-    padicCompletedLevelPowerSeriesEval p n
-        (padicCompletedMultiplicativeScalarEndomorphismValue p n x hx
-          (standardLubinTateChangedUniformizer
-            (padicLocalField p)
-            (padicIntEquivValuationSubring p (p : ℤ_[p])) u))
-        (padicCompletedMultiplicativeScalarEndomorphismValue_hasEval
-          p n x hx
-          (standardLubinTateChangedUniformizer
-            (padicLocalField p)
-            (padicIntEquivValuationSubring p (p : ℤ_[p])) u))
-        (padicChangedUniformizerIntertwiner p u) =
-      padicCompletedLevelPowerSeriesEval p n
-        (padicCompletedLevelPowerSeriesEval p n x hx
-          (padicChangedUniformizerIntertwiner p u))
-        (padicCompletedLevelPowerSeriesEval_hasEval p n x hx
-          (padicChangedUniformizerIntertwiner p u)
-          (padicChangedUniformizerIntertwiner_hasSubst p u))
-        (padicCompletedChangedStandardSeries p u) := by
-  simpa only [
-    padicCompletedChangedStandardScalarEndomorphismValue,
-    padicCompletedChangedStandardScalarEndomorphism_uniformizer] using
-      padicChangedUniformizerIntertwiner_endomorphism_evaluation
-        p u
-        (standardLubinTateChangedUniformizer
-          (padicLocalField p)
-          (padicIntEquivValuationSubring p (p : ℤ_[p])) u)
-        n x hx
-
 /-- Evaluation of the changed-uniformizer intertwiner is injective on
 topologically nilpotent completed-level integers.  Its inverse is the
 formal substitution inverse determined by the genuine Witt-unit linear

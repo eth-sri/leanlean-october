@@ -132,8 +132,8 @@ theorem Iscale_eq_principal_add_nonprincipal (Z : ℝ) (hZ : 0 < Z) :
     refine (tsum_subtype (({ActualRowCount.principalRow D} : Set D.Row)ᶜ)
       (fun u => rowIntegral D u Z)).trans (tsum_congr fun u => ?_)
     by_cases h : u = ActualRowCount.principalRow D
-    · simp [Set.indicator_apply, h]
-    · simp [Set.indicator_apply, h]
+    · simp [h]
+    · simp [h]
   have hrep : ∑' u : repRows D, rowIntegral D u.val Z = ∑' u : D.Row, rowIntegral D u Z :=
     (repEquiv D).tsum_eq (fun u => rowIntegral D u Z)
   rw [h7, hrep, hJ, hnp]

@@ -14,7 +14,6 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 
 
-set_option autoImplicit false
 
 /-!
 # Norm--restriction for finite-place Artin homomorphisms
@@ -74,7 +73,7 @@ private theorem finitePlaceArtinNormUnits_map_ringEquiv
   AlgebraicNumberTheory.Valuations.LocalizedCompletion
     (NumberField.HeightOneSpectrum.adicAbv F v) w
 
- noncomputable def finitePlaceRelativeNormUnits
+ def finitePlaceRelativeNormUnits
     {K' : Type}
     [Field K'] [NumberField K'] [Algebra K K']
     (v : HeightOneSpectrum (𝓞 K))
@@ -91,7 +90,7 @@ private theorem finitePlaceArtinNormUnits_map_ringEquiv
     (finitePlaceNormCompletion K v)
     (finitePlaceNormCompletion K' W)
 
- noncomputable def finitePlaceConcreteNormUnits
+ def finitePlaceConcreteNormUnits
     {K' : Type}
     [Field K'] [NumberField K'] [Algebra K K']
     (v : HeightOneSpectrum (𝓞 K))
@@ -558,7 +557,7 @@ local instance finitePlaceNormUpperLocalField :
   finitePlaceArtinCompletionIsNonarchimedeanLocalField vKₙ'
     (NumberField.HeightOneSpectrum.isNonarchimedean_adicAbv K' W)
 
- noncomputable def finitePlaceNormRestrictedArtin
+ def finitePlaceNormRestrictedArtin
     [NumberField L]
     (hW : finitePlaceBelow (K := K) W = v)
     (hcentres :
@@ -577,7 +576,7 @@ local instance finitePlaceNormUpperLocalField :
         (K := K') (L := L') W w'
         (finitePlaceCompletionUnitsContinuousMulEquiv W y))
 
- noncomputable def finitePlaceNormLowerArtin
+ def finitePlaceNormLowerArtin
     (hW : finitePlaceBelow (K := K) W = v)
     (y : Dₙˣ) :
     finitePlaceNormLocalizedAut K L v w := by
@@ -588,13 +587,13 @@ local instance finitePlaceNormUpperLocalField :
       (finitePlaceRelativeNormUnits
           (K := K) (K' := K') v W hW y))
 
- noncomputable def finitePlaceNormUpperRawArtin
+ def finitePlaceNormUpperRawArtin
     (y : Dₙˣ) :
     finitePlaceNormLocalizedAut K' L' W w' :=
   LocalClassFieldTheory.abelianLocalArtinMonoidHom
     Dₙ Eₙ' y
 
- noncomputable def finitePlaceNormLowerRawArtin
+ def finitePlaceNormLowerRawArtin
     (hW : finitePlaceBelow (K := K) W = v)
     (y : Dₙˣ) :
     finitePlaceNormLocalizedAut K L v w :=

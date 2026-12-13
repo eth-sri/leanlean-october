@@ -42,7 +42,7 @@ theorem parameter_at_row (m : ThetaReflectionData.Row R.A)
         ((ThetaDigitAverage.residueLifts _).lift p (d p)) /
         algebraMap F (p.val.adicCompletion F)
           (R.probe.allowed.generator (ThetaBranch.primeIdeal R.A (exteriorRowPrime R m p)) : F) := by
-  simp only [digitParameter, map_sum, eval_localAdele]
+  simp only [digitParameter, map_sum]
   rw [Finset.sum_eq_single p]
   · rw [eval_localAdele]
     simp only [Pi.single_eq_same]

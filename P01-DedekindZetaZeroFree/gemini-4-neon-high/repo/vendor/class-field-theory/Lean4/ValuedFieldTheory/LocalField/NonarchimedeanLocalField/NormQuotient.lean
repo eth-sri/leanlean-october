@@ -225,24 +225,6 @@ theorem normClass_eq_one_iff_mem (K L : Type u) [Field K] [Field L]
   rw [← normClass_mem_ker_iff K L x]
   rfl
 
-/-- The map of norm quotients induced by inclusion of their norm subgroups. -/
-def normQuotientMapOfLE
-    (K L M : Type u) [Field K] [Field L] [Field M]
-    [Algebra K L] [Algebra K M]
-    (h : localNormSubgroup K L ≤ localNormSubgroup K M) :
-    NormQuotient K L →* NormQuotient K M :=
-  normQuotientLift (normClass K M) fun x hx =>
-    (normClass_eq_one_iff_mem K M x).2 (h hx)
-
-/-- The quotient map induced by inclusion of norm subgroups preserves representatives. -/
-@[simp]
-theorem normQuotientMapOfLE_normClass
-    (K L M : Type u) [Field K] [Field L] [Field M]
-    [Algebra K L] [Algebra K M]
-    (h : localNormSubgroup K L ≤ localNormSubgroup K M) (x : Kˣ) :
-    normQuotientMapOfLE K L M h (normClass K L x) = normClass K M x := by
-  exact normQuotientLift_normClass (normClass K M) _ x
-
 /-- Over the identity extension, the unit norm fixes every base-field unit. -/
 theorem normUnits_self_apply (K : Type u) [Field K] (x : Kˣ) :
     normUnits K K x = x := by
@@ -274,18 +256,6 @@ instance normQuotient_self_subsingleton (K : Type u) [Field K] :
   allEq x y := by
     rw [normQuotient_self_eq_one K x, normQuotient_self_eq_one K y]
 
-/-- A representative from the local norm subgroup has trivial norm class. -/
-theorem normClass_eq_one_of_mem (K L : Type u) [Field K] [Field L]
-    [Algebra K L] {x : Kˣ} (hx : x ∈ localNormSubgroup K L) :
-    normClass K L x = 1 :=
-  (normClass_eq_one_iff_mem K L x).2 hx
-
-/-- An integral power of a unit norm has trivial norm class. -/
-theorem normClass_normUnits_zpow_eq_one
-    (K L : Type u) [Field K] [Field L] [Algebra K L] (x : Lˣ) (n : Int) :
-    normClass K L ((normUnits K L x) ^ n) = 1 := by
-  rw [map_zpow, mk_normUnits_eq_one, one_zpow]
-
 /-- Two norm classes agree exactly when their representatives differ by a unit norm. -/
 theorem normClass_eq_iff_exists_norm_div (K L : Type u)
     [Field K] [Field L] [Algebra K L] (x y : Kˣ) :
@@ -300,97 +270,7 @@ theorem normClass_eq_iff_exists_norm_div (K L : Type u)
   · rintro ⟨z, hz⟩
     exact ⟨z, hz.symm⟩
 
-/-- Multiplying a representative on the left by a unit norm leaves its norm class unchanged. -/
-theorem normClass_normUnits_mul (K L : Type u)
-    [Field K] [Field L] [Algebra K L] (z : Lˣ) (x : Kˣ) :
-    normClass K L (normUnits K L z * x) = normClass K L x := by
-  rw [map_mul, mk_normUnits_eq_one]
-  exact one_mul (normClass K L x)
-
-/-- Multiplying a representative on the right by a unit norm leaves its norm class unchanged. -/
-theorem normClass_mul_normUnits (K L : Type u)
-    [Field K] [Field L] [Algebra K L] (x : Kˣ) (z : Lˣ) :
-    normClass K L (x * normUnits K L z) = normClass K L x := by
-  rw [map_mul, mk_normUnits_eq_one]
-  exact mul_one (normClass K L x)
-
-/-- Left multiplication by an integral power of a unit norm leaves a norm class unchanged. -/
-theorem normClass_normUnits_zpow_mul (K L : Type u)
-    [Field K] [Field L] [Algebra K L] (z : Lˣ) (n : Int) (x : Kˣ) :
-    normClass K L ((normUnits K L z) ^ n * x) =
-      normClass K L x := by
-  rw [map_mul, normClass_normUnits_zpow_eq_one K L z n]
-  exact one_mul (normClass K L x)
-
-/-- Right multiplication by an integral power of a unit norm leaves a norm class unchanged. -/
-theorem normClass_mul_normUnits_zpow (K L : Type u)
-    [Field K] [Field L] [Algebra K L] (x : Kˣ) (z : Lˣ) (n : Int) :
-    normClass K L (x * (normUnits K L z) ^ n) =
-      normClass K L x := by
-  rw [map_mul, normClass_normUnits_zpow_eq_one K L z n]
-  exact mul_one (normClass K L x)
-
 /-! ### Surjectivity and equality refinements for norm quotients -/
-
-/-- A representative obtained by multiplying another by a unit norm defines the same norm class. -/
-theorem normClass_eq_of_eq_normUnits_mul (K L : Type u)
-    [Field K] [Field L] [Algebra K L] {x y : Kˣ} (z : Lˣ)
-    (h : x = normUnits K L z * y) :
-    normClass K L x = normClass K L y := by
-  rw [h, normClass_normUnits_mul]
-
-/-- Two norm classes agree exactly when one representative times the other's inverse is a local
-norm. -/
-theorem normClass_eq_iff_mul_inv_mem (K L : Type u)
-    [Field K] [Field L] [Algebra K L] (x y : Kˣ) :
-    normClass K L x = normClass K L y ↔
-      x * y⁻¹ ∈ localNormSubgroup K L := by
-  simpa [div_eq_mul_inv] using normClass_eq_iff_div_mem K L x y
-
-/-- Two norm classes agree exactly when a unit norm converts the second representative to the first
-on the left. -/
-theorem normClass_eq_iff_exists_norm_mul_left (K L : Type u)
-    [Field K] [Field L] [Algebra K L] (x y : Kˣ) :
-    normClass K L x = normClass K L y ↔
-      ∃ z : Lˣ, x = normUnits K L z * y := by
-  constructor
-  · intro hxy
-    rcases (normClass_eq_iff_exists_norm_div K L x y).1 hxy with ⟨z, hz⟩
-    refine ⟨z, ?_⟩
-    rw [← hz]
-    exact (div_mul_cancel x y).symm
-  · rintro ⟨z, hz⟩
-    exact normClass_eq_of_eq_normUnits_mul K L z hz
-
-/-- Two norm classes agree exactly when a unit norm converts the second representative to the first
-on the right. -/
-theorem normClass_eq_iff_exists_norm_mul_right (K L : Type u)
-    [Field K] [Field L] [Algebra K L] (x y : Kˣ) :
-    normClass K L x = normClass K L y ↔
-      ∃ z : Lˣ, x = y * normUnits K L z := by
-  constructor
-  · intro hxy
-    rcases (normClass_eq_iff_exists_norm_mul_left K L x y).1 hxy with ⟨z, hz⟩
-    exact ⟨z, by simpa [mul_comm] using hz⟩
-  · rintro ⟨z, hz⟩
-    rw [hz]
-    exact normClass_mul_normUnits K L y z
-
-/-- If the unit norm is surjective, all base-field units have the same norm class. -/
-theorem normClass_eq_all_of_normUnits_surjective (K L : Type u)
-    [Field K] [Field L] [Algebra K L]
-    (h : Function.Surjective (normUnits K L)) (x y : Kˣ) :
-    normClass K L x = normClass K L y := by
-  apply (normClass_eq_iff_div_mem K L x y).2
-  exact MonoidHom.mem_range.mpr (h (x / y))
-
-/-- If every base-field unit is a local norm, all norm classes coincide. -/
-theorem normClass_eq_of_localNormSubgroup_eq_top (K L : Type u)
-    [Field K] [Field L] [Algebra K L] (h : localNormSubgroup K L = ⊤) (x y : Kˣ) :
-    normClass K L x = normClass K L y :=
-  (normClass_eq_iff_div_mem K L x y).2 (by
-    rw [h]
-    exact Subgroup.mem_top (x / y))
 
 end
 end LocalFieldTheory

@@ -43,7 +43,7 @@ private theorem casOp_eigen (ℓ : ℕ) (p : MvPolynomial (Fin 3) ℂ)
 private theorem rot_X (i j : Fin 3) (x : Ambient) :
     eval (fun k => (x k : ℂ)) (rot i (X j)) = ((rotationVector i x) j : ℂ) := by
   fin_cases i <;> fin_cases j <;>
-    simp [rot, pderiv_X, Pi.single_apply, rotationVector, Fin.reduceAdd]
+    simp [rot, pderiv_X, rotationVector, Fin.reduceAdd]
 private theorem rot_eval_flow (i : Fin 3) (p : MvPolynomial (Fin 3) ℂ)
     (x : Ambient) (t : ℝ) :
     HasDerivAt (fun t => eval (fun j => ((rotationFlow i t x) j : ℂ)) p)
@@ -97,15 +97,15 @@ private theorem pderiv_heightLift (i : Fin 3) (Q : Polynomial ℂ) :
       heightLift Q.derivative := by
   induction Q using Polynomial.induction_on' with
   | add p q hp hq =>
-    simp only [map_add, Polynomial.derivative_add, hp, hq, mul_add]
+    simp only [map_add, hp, hq, mul_add]
   | monomial n a =>
     simp only [heightLift, Polynomial.aeval_monomial, Polynomial.derivative_monomial,
-      Polynomial.aeval_C, Polynomial.aeval_mul, map_pow, Polynomial.aeval_X, algebraMap_eq]
+      Polynomial.aeval_C, algebraMap_eq]
     rw [pderiv_C_mul, pderiv_pow]
     have hx : pderiv i ((1 - X 0) * C (1 / 2 : ℂ)) = if i = 0 then C (-1 / 2 : ℂ) else 0 := by
       by_cases hi : i = 0
       · subst i; simp [div_eq_mul_inv]
-      · simp [pderiv_mul, pderiv_X, Pi.single_apply, hi, Ne.symm hi]
+      · simp [pderiv_X, hi, Ne.symm hi]
     simp only [hx, map_mul, map_natCast]
     by_cases hi : i = 0 <;> simp [hi] <;> ring
 private theorem casOp_heightLift (Q : Polynomial ℂ) :
@@ -113,7 +113,7 @@ private theorem casOp_heightLift (Q : Polynomial ℂ) :
       -(X 1 ^ 2 + X 2 ^ 2) * C (1 / 4) * heightLift Q.derivative.derivative -
         X 0 * heightLift Q.derivative := by
   simp only [casOp, rot, Fin.sum_univ_three, Fin.reduceAdd, pderiv_heightLift,
-    pderiv_mul, map_sub, pderiv_X, Pi.single_apply, pderiv_C]
+    pderiv_mul, map_sub, pderiv_X, Pi.single_apply]
   norm_num
   have hc : C (1 / 2 : ℂ) ^ 2 = (C (1 / 4 : ℂ) : MvPolynomial (Fin 3) ℂ) := by
     rw [← map_pow]; congr 1; norm_num
@@ -212,7 +212,7 @@ private theorem polynomialLaplacian_spinSubst (A : Matrix (Fin 3) (Fin 3) ℂ)
   change (∑ j, MvPolynomial.pderiv j (MvPolynomial.pderiv j (spinSubst A p))) =
     ∑ j, spinSubst A (MvPolynomial.pderiv j (MvPolynomial.pderiv j p))
   simp only [pderiv_spinSubst, map_sum, MvPolynomial.pderiv_C_mul]
-  simp only [pderiv_spinSubst, Finset.mul_sum, ← mul_assoc, ← MvPolynomial.C_mul]
+  simp only [Finset.mul_sum, ← mul_assoc, ← MvPolynomial.C_mul]
   rw [Finset.sum_comm]
   apply Finset.sum_congr rfl
   intro i hi
@@ -256,7 +256,7 @@ private theorem spinSubst_eval (t : ℝ) (p : MvPolynomial (Fin 3) ℂ) (x : Amb
   | C a => simp [spinSubst]
   | add p q hp hq => simp only [map_add, hp, hq]
   | mul_X p i hp =>
-    simp only [map_mul, hp, spinSubst, aeval_X, map_sum, eval_C, eval_X]
+    simp only [map_mul, spinSubst, aeval_X, map_sum, eval_C, eval_X]
     congr 1
     fin_cases i <;> simp [spinMatrix, Fin.sum_univ_three, rotationFlowMap,
       Complex.ofReal_add, Complex.ofReal_sub, Complex.ofReal_mul] <;> ring
@@ -280,7 +280,7 @@ private theorem spinCM_continuous (p : MvPolynomial (Fin 3) ℂ) : Continuous (s
 private theorem spinCM_integrable (p : MvPolynomial (Fin 3) ℂ) :
     Integrable (spinCM p) angleMeasure :=
   (spinCM_continuous p).integrableOn_Icc.smul_measure (by
-    simp [ENNReal.inv_ne_top]; positivity)
+    simp; positivity)
 private theorem average_harmonic (ℓ : ℕ) (p : MvPolynomial (Fin 3) ℂ)
     (hp : p ∈ harmonicPolynomials ℓ) :
     ∃ q ∈ harmonicPolynomials ℓ, ∀ x : Sphere,
@@ -365,7 +365,7 @@ private theorem latitude_flow (u θ t : ℝ) :
     fin_cases i <;> simp [Real.cos_add, Real.sin_add] <;> ring
   · simp only [sphereOrthogonal_coe, latitudePoint, dif_neg hu]
     ext i
-    fin_cases i <;> simp [rotationFlowMap, north, PiLp.single_apply]
+    fin_cases i <;> simp [rotationFlowMap, north]
 private theorem latitude_periodic_aux (u : ℝ) :
     Function.Periodic (latitudePoint (.refl ℝ Ambient) u) (2 * Real.pi) := by
   intro θ

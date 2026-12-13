@@ -86,8 +86,7 @@ private theorem upperRoot_injective : Function.Injective (upperRoot F ζ hζ w) 
   obtain ⟨u, hu⟩ := Matrix.ProjGenLinGroup.mk_eq_mk_iff.mp he
   have h11 := congrArg (fun A : KPRankOneInduction.GL2 F w => A 1 1) hu
   have h01 := congrArg (fun A : KPRankOneInduction.GL2 F w => A 0 1) hu
-  simp [KPRankOneInduction.ordinaryUpperRootHom, KPRankOneInduction.upperRootElement,
-    KPRankOneInduction.upperRootMatrix, Matrix.mul_apply, Fin.sum_univ_two,
+  simp [    KPRankOneInduction.upperRootMatrix, Matrix.mul_apply, Fin.sum_univ_two,
     Matrix.GeneralLinearGroup.coe_scalar, Matrix.scalar] at h11 h01
   apply Multiplicative.toAdd.injective
   simpa [h11] using h01

@@ -3,7 +3,7 @@ module
 public import ClassFieldTheory.AlgebraicNumberTheory.Idele.FinitePrime
 public import ClassFieldTheory.GlobalClassFieldTheory.GlobalClassFields.ArithmeticUnramifiedPrimeArtin
 public import ClassFieldTheory.GlobalClassFieldTheory.GlobalClassFields.RayClassPrimeIdele
-public import ClassFieldTheory.GlobalClassFieldTheory.IdealClassFieldTheory.IdealArtinQuotient
+public import ClassFieldTheory.GlobalClassFieldTheory.IdealClassFieldTheory.IdealArtinMap
 public import ClassFieldTheory.GlobalClassFieldTheory.Reciprocity.ArithmeticNormalization
 
 @[expose] public section
@@ -47,8 +47,7 @@ variable
     [Field L] [NumberField L] [Algebra K L]
     [IsAbelianGalois K L]
 
-attribute [local instance]
-  ideleClassSubgroupNormal idealArtinKernelNormal
+attribute [local instance] ideleClassSubgroupNormal
 
 /-- The genuine Galois-valued ideal Artin map in arithmetic Frobenius
 normalization. -/
@@ -79,100 +78,6 @@ theorem arithmeticIdealArtinGaloisMap_apply
         K L
         (idealArtinMap m
           ((_root_.ideleClassNorm K L).range) hm a) :=
-  rfl
-
-/-- The arithmetic ideal Artin map is exactly the inverse of the
-geometrically normalized map on every ideal. -/
-@[simp]
-theorem arithmeticIdealArtinGaloisMap_eq_inv_idealArtinGaloisMap
-    (m : RayClass.Modulus K)
-    (hm :
-      RayClass.Modulus.congruenceSubgroup m ≤
-        (_root_.ideleClassNorm K L).range)
-    (a : RayClass.primeToModulusIdeals m) :
-    arithmeticIdealArtinGaloisMap
-        (K := K) (L := L) m hm a =
-      (idealArtinGaloisMap
-        (K := K) (L := L) m hm a)⁻¹ := by
-  rw [arithmeticIdealArtinGaloisMap_apply,
-    Reciprocity.arithmeticGlobalNormResidueContinuousMulEquiv_apply,
-    Reciprocity.globalNormResidueContinuousMulEquiv_apply,
-    idealArtinGaloisMap_apply]
-
-/-- The arithmetic ideal Artin map is surjective. -/
-theorem arithmeticIdealArtinGaloisMap_surjective
-    (m : RayClass.Modulus K)
-    (hm :
-      RayClass.Modulus.congruenceSubgroup m ≤
-        (_root_.ideleClassNorm K L).range) :
-    Function.Surjective
-      (arithmeticIdealArtinGaloisMap
-        (K := K) (L := L) m hm) :=
-  (Reciprocity.arithmeticGlobalNormResidueContinuousMulEquiv
-      K L).surjective.comp
-    (idealArtinMap_surjective m
-      ((_root_.ideleClassNorm K L).range) hm)
-
-/-- Arithmetic normalization leaves the defining ideal group
-unchanged. -/
-@[simp]
-theorem arithmeticIdealArtinGaloisMap_ker
-    (m : RayClass.Modulus K)
-    (hm :
-      RayClass.Modulus.congruenceSubgroup m ≤
-        (_root_.ideleClassNorm K L).range) :
-    (arithmeticIdealArtinGaloisMap
-      (K := K) (L := L) m hm).ker =
-      idealArtinKernel m
-        ((_root_.ideleClassNorm K L).range) hm := by
-  ext a
-  let e :=
-    Reciprocity.arithmeticGlobalNormResidueContinuousMulEquiv K L
-  let x :=
-    idealArtinMap m
-      ((_root_.ideleClassNorm K L).range) hm a
-  change
-    e x = 1 ↔ x = 1
-  have hOne : e (1 : IdeleClassGroup K) = 1 :=
-    e.map_one
-  constructor
-  · intro h
-    exact e.injective (h.trans hOne.symm)
-  · intro h
-    exact (congrArg e h).trans hOne
-
-/-- The canonical ideal class-field isomorphism in arithmetic
-Frobenius normalization. -/
-noncomputable def arithmeticIdealClassQuotientEquivGaloisGroup
-    (m : RayClass.Modulus K)
-    (hm :
-      RayClass.Modulus.congruenceSubgroup m ≤
-        (_root_.ideleClassNorm K L).range) :
-    RayClass.primeToModulusIdeals m ⧸
-        idealArtinKernel m
-          ((_root_.ideleClassNorm K L).range) hm ≃*
-      (L ≃ₐ[K] L) :=
-  (idealClassQuotientEquivNormQuotient m
-      ((_root_.ideleClassNorm K L).range) hm).trans
-    (Reciprocity.arithmeticGlobalNormResidueContinuousMulEquiv
-      K L).toMulEquiv
-
-/-- The arithmetic ideal class-field equivalence sends a quotient
-representative to its arithmetic ideal Artin symbol. -/
-@[simp]
-theorem arithmeticIdealClassQuotientEquivGaloisGroup_mk
-    (m : RayClass.Modulus K)
-    (hm :
-      RayClass.Modulus.congruenceSubgroup m ≤
-        (_root_.ideleClassNorm K L).range)
-    (a : RayClass.primeToModulusIdeals m) :
-    arithmeticIdealClassQuotientEquivGaloisGroup
-        (K := K) (L := L) m hm
-        (QuotientGroup.mk'
-          (idealArtinKernel m
-            ((_root_.ideleClassNorm K L).range) hm) a) =
-      arithmeticIdealArtinGaloisMap
-        (K := K) (L := L) m hm a :=
   rfl
 
 /-- The arithmetic ideal Artin map and the arithmetic idèlic Artin
@@ -245,28 +150,6 @@ theorem
   rw [
     arithmeticIdealArtinGaloisMap_primeIdeal_eq_arithmeticFinitePlacePrimeArtin,
     GlobalClassFields.arithmeticFinitePlacePrimeArtin_eq_arithmeticChosenFinitePlaceArtin]
-
-/-- The arithmetic ideal class-field equivalence sends the class of a
-prime ideal to its arithmetic Frobenius automorphism. -/
-theorem
-    arithmeticIdealClassQuotientEquivGaloisGroup_primeIdeal
-    (m : RayClass.Modulus K)
-    (hm :
-      RayClass.Modulus.congruenceSubgroup m ≤
-        (_root_.ideleClassNorm K L).range)
-    (v : HeightOneSpectrum (𝓞 K))
-    (hv : v ∉ m.finitePart.support) :
-    arithmeticIdealClassQuotientEquivGaloisGroup
-        (K := K) (L := L) m hm
-        (QuotientGroup.mk'
-          (idealArtinKernel m
-            ((_root_.ideleClassNorm K L).range) hm)
-          (RayClass.primeToModulusIdeal m v hv)) =
-      GlobalClassFields.arithmeticFinitePlacePrimeArtin
-        (K := K) (L := L) v := by
-  rw [
-    arithmeticIdealClassQuotientEquivGaloisGroup_mk,
-    arithmeticIdealArtinGaloisMap_primeIdeal_eq_arithmeticFinitePlacePrimeArtin]
 
 end IdealClassFieldTheory
 end GlobalClassFieldTheory

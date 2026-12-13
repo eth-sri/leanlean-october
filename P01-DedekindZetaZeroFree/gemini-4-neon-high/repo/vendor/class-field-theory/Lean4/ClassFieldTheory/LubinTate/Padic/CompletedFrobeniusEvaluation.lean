@@ -306,25 +306,6 @@ theorem padicCompletedUnitFrobeniusIntegerEquiv_coe
         (x : padicCompletedLevelField p n) :=
   rfl
 
-/-- Coercion of the inverse integral completed Frobenius restriction agrees
-with the inverse ambient field automorphism. -/
-@[simp]
-theorem padicCompletedUnitFrobeniusIntegerEquiv_symm_coe
-    (p : ℕ) [Fact p.Prime] (n : ℕ)
-    (u : (padicLocalField p).valuationSubringˣ)
-    (x : (padicCompletedLevelCompleteDVF p n).valuationSubring) :
-    (((padicCompletedUnitFrobeniusIntegerEquiv p n u).symm x :
-        (padicCompletedLevelCompleteDVF p n).valuationSubring) :
-      padicCompletedLevelField p n) =
-      (padicCompletedUnitFrobeniusLiftEquiv p n u).symm
-        (x : padicCompletedLevelField p n) := by
-  apply (padicCompletedUnitFrobeniusLiftEquiv p n u).injective
-  rw [(padicCompletedUnitFrobeniusLiftEquiv p n u).apply_symm_apply]
-  simpa using
-    (padicCompletedUnitFrobeniusIntegerEquiv_coe
-      p n u
-      ((padicCompletedUnitFrobeniusIntegerEquiv p n u).symm x)).symm
-
 /-- The integral completed Frobenius restriction is continuous for the
 maximal-ideal adic topology. -/
 theorem padicCompletedUnitFrobeniusIntegerEquiv_continuous

@@ -1,9 +1,15 @@
 module
 
-public import ClassFieldTheory.GlobalClassFieldTheory.GlobalClassFields.AbelianConductorRamification
+public import ClassFieldTheory.GlobalClassFieldTheory.GlobalClassFields.AbelianNormConductor
 public import ClassFieldTheory.GlobalClassFieldTheory.GlobalClassFields.AbelianLocalConductorComparison
 public import ClassFieldTheory.GlobalClassFieldTheory.GlobalClassFields.ConductorInfinitePart
-public import ClassFieldTheory.GlobalClassFieldTheory.GlobalClassFields.SmallHilbertNormCharacterization
+public import ClassFieldTheory.AlgebraicNumberTheory.Idele.Relative.InfinitePlaceTensorNorm
+public import ClassFieldTheory.GlobalClassFieldTheory.GlobalClassFields.NormConductor
+public import ClassFieldTheory.GlobalClassFieldTheory.ClassFieldAxiom.CyclicIdeleClassNormIndex
+public import ClassFieldTheory.AlgebraicNumberTheory.RayClass.Topology
+public import Mathlib.NumberTheory.NumberField.ClassNumber
+public import ClassFieldTheory.GlobalClassFieldTheory.GlobalClassFields.ConductorLattice
+public import ClassFieldTheory.AlgebraicNumberTheory.RayClass.FullModulus
 public import ClassFieldTheory.GlobalClassFieldTheory.Reciprocity.InfiniteLocalGlobalArtinCompatibility
 public import ClassFieldTheory.GlobalClassFieldTheory.Reciprocity.LocalGlobalArtinCompatibility.SeparableClosurePadicLift
 public import ClassFieldTheory.GlobalClassFieldTheory.Reciprocity.LocalGlobalArtinCompatibility.FinitePadicCyclicData
@@ -468,65 +474,13 @@ theorem ideleClassNormFullConductor_infinitePart_eq_realRamificationLocus :
       infiniteTensorNormSubgroup_eq_top_iff_isUnramifiedIn
         (K := K) (L := L) v.1
 
-omit [FiniteDimensional K L] in
-/-- A finite abelian number-field extension is unramified at every
-infinite place exactly when every archimedean tensor determinant-norm
-image is the whole local multiplicative group. -/
-theorem
-    infiniteTensorNormSubgroups_eq_top_iff_isUnramifiedAtInfinitePlaces :
-    (∀ v : InfinitePlace K,
-        _root_.infiniteTensorNormSubgroup
-          (K := K) (L := L) v = ⊤) ↔
-      IsUnramifiedAtInfinitePlaces K L := by
-  constructor
-  · intro htop
-    exact
-      ⟨fun w =>
-        (infiniteTensorNormSubgroup_eq_top_iff_isUnramifiedIn
-          (K := K) (L := L)
-          (w.comap (algebraMap K L))).1
-          (htop (w.comap (algebraMap K L))) w rfl⟩
-  · intro hunramified
-    let : IsUnramifiedAtInfinitePlaces K L :=
-      hunramified
-    exact fun v =>
-      infiniteTensorNormSubgroup_eq_top_of_isUnramifiedAtInfinitePlaces
-        (K := K) (L := L) v
-
-/-- In the repository's modulus convention, the finite conductor is
-zero and every archimedean determinant-norm image is the full local
-group exactly when the extension is unramified at every finite and
-infinite place.
-
-This combines the finite support of the narrow finite conductor with the
-separate archimedean clause, so no ramification place is omitted by
-the fact that `RayClass.Modulus` records only finite exponents. -/
-theorem
-    ideleClassNorm_everywhereUnramified_iff_conductor_zero_and_infiniteNorms_top :
-    ((∀ P : HeightOneSpectrum (𝓞 L),
-          Algebra.IsUnramifiedAt (𝓞 K) P.asIdeal) ∧
-        IsUnramifiedAtInfinitePlaces K L) ↔
-      (ideleClassNormNarrowFiniteConductor
-            (K := K) (L := L) = 0 ∧
-        ∀ v : InfinitePlace K,
-          _root_.infiniteTensorNormSubgroup
-            (K := K) (L := L) v = ⊤) := by
-  rw [
-    ideleClassNorm_narrowFiniteConductor_eq_zero_iff_all_finitePlaces_unramified,
-    infiniteTensorNormSubgroups_eq_top_iff_isUnramifiedAtInfinitePlaces]
 
 end GlobalClassFields
 end GlobalClassFieldTheory
 
 namespace ClassFieldTheory
-
 open NumberField IsDedekindDomain
-
-variable
-    {K L : Type}
-    [Field K] [NumberField K]
-    [Field L] [NumberField L] [Algebra K L]
-    [FiniteDimensional K L] [IsAbelianGalois K L]
+variable {K L : Type} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L] [FiniteDimensional K L] [IsAbelianGalois K L]
 
 /-- The finite exponent of the full norm conductor is the local conductor
 exponent at the chosen completion above the place. -/
@@ -542,32 +496,6 @@ theorem abelianFullConductor_finiteExponent_eq_localConductorExponent
   exact
     GlobalClassFieldTheory.GlobalClassFields.ideleClassNorm_narrowFiniteConductor_apply_eq_chosenLocalConductorExponent
       (K := K) (L := L) v
-
-/-- A finite place has conductor exponent zero precisely when the chosen
-local extension is unramified. -/
-theorem abelianFullConductor_finiteExponent_eq_zero_iff_unramified
-    (v : HeightOneSpectrum (𝓞 K)) :
-    (GlobalClassFieldTheory.GlobalClassFields.ideleClassNormConductorialSubgroup
-        (K := K) (L := L)).fullConductor.finitePart v = 0 ↔
-      _root_.ChosenFinitePlaceIsUnramified
-        (K := K) (L := L) v := by
-  rw [abelianFullConductor_finiteExponent_eq_localConductorExponent]
-  rw [← GlobalClassFieldTheory.GlobalClassFields.ideleClassNormLocalHigherUnitExponent_eq_localConductorExponent
-    (K := K) (L := L) v]
-  exact
-    GlobalClassFieldTheory.GlobalClassFields.ideleClassNormLocalHigherUnitExponent_eq_zero_iff_chosenFinitePlaceIsUnramified
-      (K := K) (L := L) v
-
-/-- A real place belongs to the full norm conductor exactly when it
-ramifies, equivalently complexifies, in the extension. -/
-theorem abelianFullConductor_mem_infinitePart_iff_realRamified
-    (v : RayClass.RealPlace K) :
-    v ∈
-        (GlobalClassFieldTheory.GlobalClassFields.ideleClassNormConductorialSubgroup
-          (K := K) (L := L)).fullConductor.infinitePart ↔
-      ¬ v.1.IsUnramifiedIn L := by
-  rw [GlobalClassFieldTheory.GlobalClassFields.ideleClassNormFullConductor_infinitePart_eq_realRamificationLocus]
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
 
 end ClassFieldTheory
 

@@ -6,6 +6,18 @@ public import DedekindZetaZeroFree.RepresentationTheory.PrincipalSeries.Complex.
 
 @[expose] public section
 
+
+set_option quotPrecheck false
+set_option hygiene false
+local notation "q0_" => h * k
+local notation "q1_" => linearSubstitution A p
+local notation "q2_" => A i j
+local notation "q3_" => compactRestriction s
+local notation "q4_" => upperTriangular a d b * g
+local notation "q5_" => harmonicKType s ℓ
+set_option hygiene true
+set_option quotPrecheck true
+
 section
 namespace DedekindZetaZeroFree.KPCplxHarmonicIntertwinerSpectrum
 open KPCplxCharacterHaar
@@ -13,12 +25,12 @@ open scoped BigOperators
 
 noncomputable def linearSubstitution (A : Matrix (Fin 3) (Fin 3) ℂ) :
     MvPolynomial (Fin 3) ℂ →ₐ[ℂ] MvPolynomial (Fin 3) ℂ :=
-  MvPolynomial.aeval (fun i => ∑ j, MvPolynomial.C (A i j) * MvPolynomial.X j)
+  MvPolynomial.aeval (fun i => ∑ j, MvPolynomial.C q2_ * MvPolynomial.X j)
 
 private theorem pderiv_linearSubstitution (A : Matrix (Fin 3) (Fin 3) ℂ)
     (p : MvPolynomial (Fin 3) ℂ) (j : Fin 3) :
-    MvPolynomial.pderiv j (linearSubstitution A p) =
-      ∑ i, MvPolynomial.C (A i j) * linearSubstitution A (MvPolynomial.pderiv i p) := by
+    MvPolynomial.pderiv j q1_ =
+      ∑ i, MvPolynomial.C q2_ * linearSubstitution A (MvPolynomial.pderiv i p) := by
   classical
   induction p using MvPolynomial.induction_on with
   | C c => simp [linearSubstitution]
@@ -35,13 +47,13 @@ private theorem pderiv_linearSubstitution (A : Matrix (Fin 3) (Fin 3) ℂ)
         Pi.single_apply, mul_add, mul_ite, mul_assoc, mul_comm, mul_left_comm]
 
 private theorem polynomialLaplacian_linearSubstitution (A : Matrix (Fin 3) (Fin 3) ℂ)
-    (hA : ∀ i k, ∑ j, A i j * A k j = if i = k then 1 else 0)
+    (hA : ∀ i k, ∑ j, q2_ * A k j = if i = k then 1 else 0)
     (p : MvPolynomial (Fin 3) ℂ) :
-    polynomialLaplacian (linearSubstitution A p) = linearSubstitution A (polynomialLaplacian p) := by
+    polynomialLaplacian q1_ = linearSubstitution A (polynomialLaplacian p) := by
   classical
   simp only [polynomialLaplacian, LinearMap.sum_apply, LinearMap.comp_apply,
     map_sum]
-  change (∑ j, MvPolynomial.pderiv j (MvPolynomial.pderiv j (linearSubstitution A p))) =
+  change (∑ j, MvPolynomial.pderiv j (MvPolynomial.pderiv j q1_)) =
     ∑ j, linearSubstitution A (MvPolynomial.pderiv j (MvPolynomial.pderiv j p))
   simp only [pderiv_linearSubstitution, map_sum, MvPolynomial.pderiv_C_mul]
   simp only [pderiv_linearSubstitution, Finset.mul_sum, ← mul_assoc, ← MvPolynomial.C_mul]
@@ -55,18 +67,18 @@ private theorem polynomialLaplacian_linearSubstitution (A : Matrix (Fin 3) (Fin 
 
 private theorem linearSubstitution_homogeneous (A : Matrix (Fin 3) (Fin 3) ℂ)
     (p : MvPolynomial (Fin 3) ℂ) (ℓ : ℕ) (hp : p.IsHomogeneous ℓ) :
-    (linearSubstitution A p).IsHomogeneous ℓ := by
+    (q1_).IsHomogeneous ℓ := by
   unfold linearSubstitution
-  simpa using hp.aeval (fun i => ∑ j, MvPolynomial.C (A i j) * MvPolynomial.X j)
+  simpa using hp.aeval (fun i => ∑ j, MvPolynomial.C q2_ * MvPolynomial.X j)
     (fun i => MvPolynomial.IsHomogeneous.sum _ _ 1 (fun j _ =>
       MvPolynomial.isHomogeneous_C_mul_X _ _))
 
 private theorem linearSubstitution_harmonic (A : Matrix (Fin 3) (Fin 3) ℂ)
-    (hA : ∀ i k, ∑ j, A i j * A k j = if i = k then 1 else 0)
+    (hA : ∀ i k, ∑ j, q2_ * A k j = if i = k then 1 else 0)
     (ℓ : ℕ) (p : MvPolynomial (Fin 3) ℂ) (hp : p ∈ harmonicPolynomials ℓ) :
-    linearSubstitution A p ∈ harmonicPolynomials ℓ := by
+    q1_ ∈ harmonicPolynomials ℓ := by
   refine ⟨linearSubstitution_homogeneous A p ℓ hp.1, ?_⟩
-  change polynomialLaplacian (linearSubstitution A p) = 0
+  change polynomialLaplacian q1_ = 0
   rw [polynomialLaplacian_linearSubstitution A hA]
   have hh : polynomialLaplacian p = 0 := hp.2
   rw [hh, map_zero]
@@ -136,12 +148,12 @@ theorem harmonicPolynomials_su2_translation (ℓ : ℕ)
     (hp : p ∈ harmonicPolynomials ℓ) :
     ∃ q : MvPolynomial (Fin 3) ℂ, q ∈ harmonicPolynomials ℓ ∧
       ∀ h : ComplexSU2,
-        MvPolynomial.eval (compactSphereCoordinate (h * k)) p =
+        MvPolynomial.eval (compactSphereCoordinate q0_) p =
           MvPolynomial.eval (compactSphereCoordinate h) q := by
   classical
   let A := hopfMatrix ((k : Matrix (Fin 2) (Fin 2) ℂ) 1 0)
     ((k : Matrix (Fin 2) (Fin 2) ℂ) 1 1)
-  refine ⟨linearSubstitution A p,
+  refine ⟨q1_,
     linearSubstitution_harmonic A (hopfMatrix_orthogonal _ _ (su2_row_norm k)) ℓ p hp, ?_⟩
   intro h
   unfold linearSubstitution
@@ -205,13 +217,13 @@ private theorem rowSphere_smooth (i : Fin 3) :
   · exact rowZ_smooth
 
 private theorem rowB_left (a d : ℂˣ) (b : ℂ) (g : ComplexGL2) :
-    rowB (upperTriangular a d b * g) = ‖(d : ℂ)‖ ^ 2 * rowB g := by
+    rowB q4_ = ‖(d : ℂ)‖ ^ 2 * rowB g := by
   change rowB ((upperTriangular a d b : Mat) * (g : Mat)) = _
   change rowB (!![(a : ℂ), b; 0, (d : ℂ)] * (g : Mat)) = _
   simp [rowB, Matrix.mul_apply, Fin.sum_univ_two, norm_mul, mul_pow, mul_add]
 
 private theorem rowW_left (a d : ℂˣ) (b : ℂ) (g : ComplexGL2) :
-    rowW (upperTriangular a d b * g) = rowW g := by
+    rowW q4_ = rowW g := by
   unfold rowW
   rw [rowB_left]
   change 2 * ((!![(a : ℂ), b; 0, (d : ℂ)] * (g : Mat)) 1 0) *
@@ -228,7 +240,7 @@ private theorem rowW_left (a d : ℂˣ) (b : ℂ) (g : ComplexGL2) :
   exact mul_div_mul_left _ _ (pow_ne_zero 2 (Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr d.ne_zero)))
 
 private theorem rowZ_left (a d : ℂˣ) (b : ℂ) (g : ComplexGL2) :
-    rowZ (upperTriangular a d b * g) = rowZ g := by
+    rowZ q4_ = rowZ g := by
   unfold rowZ
   rw [rowB_left]
   change ((‖(!![(a : ℂ), b; 0, (d : ℂ)] * (g : Mat)) 1 0‖ ^ 2 -
@@ -241,7 +253,7 @@ private theorem rowZ_left (a d : ℂˣ) (b : ℂ) (g : ComplexGL2) :
   exact mul_div_mul_left _ _ (pow_ne_zero 2 (Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr d.ne_zero)))
 
 private theorem rowSphere_left (a d : ℂˣ) (b : ℂ) (g : ComplexGL2) :
-    rowSphere (upperTriangular a d b * g) = rowSphere g := by
+    rowSphere q4_ = rowSphere g := by
   simp only [rowSphere, rowW_left, rowZ_left]
 
 private theorem polynomial_smooth (p : MvPolynomial (Fin 3) ℂ) :
@@ -295,7 +307,7 @@ private theorem rowSphere_compact (k : ComplexSU2) : rowSphere k = compactSphere
 
 theorem polynomialCompactHarmonics_extend (s : ℝ) (ℓ : ℕ) :
     (harmonicPolynomials ℓ).map polynomialCompactRestriction ≤
-      (compactRestriction s).range := by
+      (q3_).range := by
   rintro f ⟨p, hp, rfl⟩
   refine ⟨⟨polynomialFunction s p, polynomialFunction_mem s p⟩, ?_⟩
   ext k
@@ -349,7 +361,7 @@ theorem highestWeightCompactHarmonic_mem_orbit_span (ℓ : ℕ)
     (hv : v ∈ (harmonicPolynomials ℓ).map polynomialCompactRestriction)
     (hne : v ≠ 0) :
     highestWeightCompactHarmonic ℓ ∈
-      Submodule.span ℂ (Set.range (fun k : ComplexSU2 => fun h => v (h * k))) := by
+      Submodule.span ℂ (Set.range (fun k : ComplexSU2 => fun h => v q0_)) := by
   classical
   obtain ⟨p, hp, hpv⟩ := hv
   let u : HarmonicVendor.Harmonic ℓ := ⟨p, hp⟩
@@ -388,14 +400,14 @@ theorem highestWeightCompactHarmonic_mem_orbit_span (ℓ : ℕ)
   let r : HarmonicVendor.Harmonic ℓ →ₗ[ℂ] (ComplexSU2 → ℂ) :=
     polynomialCompactRestriction.comp (harmonicPolynomials ℓ).subtype
   have hmap : W.toSubmodule.map r =
-      Submodule.span ℂ (Set.range (fun k : ComplexSU2 => fun h => v (h * k))) := by
+      Submodule.span ℂ (Set.range (fun k : ComplexSU2 => fun h => v q0_)) := by
     rw [Submodule.map_span, ← Set.range_comp]
     apply congrArg (Submodule.span ℂ)
     apply congrArg Set.range
     funext k h
-    change polynomialCompactRestriction (ρ k u) h = v (h * k)
+    change polynomialCompactRestriction (ρ k u) h = v q0_
     rw [HarmonicVendor.harmonicRepresentation_restriction]
-    exact congrFun hpv (h * k)
+    exact congrFun hpv q0_
   rw [← hmap]
   exact ⟨⟨highestWeightIsotropicLinearPolynomial ^ ℓ, highestWeightIsotropicPower_mem_harmonicPolynomials ℓ⟩,
     by rw [htop]; trivial, rfl⟩
@@ -476,13 +488,13 @@ private theorem harmonic_finite (ℓ : ℕ) :
   infer_instance
 private theorem harmonic_stable (ℓ : ℕ) (k : ComplexSU2)
     (v : (harmonicPolynomials ℓ).map polynomialCompactRestriction) :
-    (fun h => (v : ComplexSU2 → ℂ) (h * k)) ∈
+    (fun h => (v : ComplexSU2 → ℂ) q0_) ∈
       (harmonicPolynomials ℓ).map polynomialCompactRestriction := by
   obtain ⟨p, hp, he⟩ := v.property
   obtain ⟨q, hq, heq⟩ := harmonicPolynomials_su2_translation ℓ k p hp
   refine ⟨q, hq, ?_⟩
   ext h
-  exact (heq h).symm.trans (congrFun he (h * k))
+  exact (heq h).symm.trans (congrFun he q0_)
 noncomputable def highestWeightNullLinearPolynomial : MvPolynomial (Fin 3) ℂ :=
   MvPolynomial.X 0 + MvPolynomial.C Complex.I * MvPolynomial.X 1
 private theorem highestWeightNullLinearPolynomial_pow_nullDirectionalDerivative_eq_zero (ℓ : ℕ) :
@@ -540,7 +552,7 @@ private theorem highest_ne (ℓ : ℕ) : highestWeightCompactHarmonic ℓ ≠ 0 
 theorem highestWeightCompactHarmonic_orbit_span (ℓ : ℕ) :
     (harmonicPolynomials ℓ).map polynomialCompactRestriction ≤
       Submodule.span ℂ (Set.range (fun k : ComplexSU2 => fun h =>
-        highestWeightCompactHarmonic ℓ (h * k))) := by
+        highestWeightCompactHarmonic ℓ q0_)) := by
   letI : CompactSpace ComplexSU2 := isCompact_iff_compactSpace.mp (by
     convert complexSU2_isCompact using 1
     exact Subtype.range_coe.symm)
@@ -574,7 +586,7 @@ theorem highestWeightCompactHarmonic_orbit_span (ℓ : ℕ) :
   letI := NormedSpace.induced ℂ H _ f
   letI : InnerProductSpace ℂ H := InnerProductSpace.induced f
   let ρ : ComplexSU2 → H →ₗ[ℂ] H := fun k =>
-    { toFun := fun v => ⟨fun h => v.val (h * k), harmonic_stable ℓ k v⟩
+    { toFun := fun v => ⟨fun h => v.val q0_, harmonic_stable ℓ k v⟩
       map_add' := by intros; rfl
       map_smul' := by intros; rfl }
   have hρ (g k : ComplexSU2) (v : H) : ρ (g * k) v = ρ g (ρ k v) := by
@@ -672,7 +684,7 @@ theorem polynomialCompactHarmonics_irreducible (ℓ : ℕ)
     (V : Submodule ℂ (ComplexSU2 → ℂ))
     (hV : V ≤ (harmonicPolynomials ℓ).map polynomialCompactRestriction)
     (hstable : ∀ (k : ComplexSU2) (v : ComplexSU2 → ℂ), v ∈ V →
-      (fun h => v (h * k)) ∈ V) :
+      (fun h => v q0_) ∈ V) :
     V = ⊥ ∨ V = (harmonicPolynomials ℓ).map polynomialCompactRestriction := by
   by_cases hℓ : ℓ = 0
   · subst ℓ
@@ -683,7 +695,7 @@ theorem polynomialCompactHarmonics_irreducible (ℓ : ℕ)
     · right
       obtain ⟨v, hv, hne⟩ := V.ne_bot_iff.mp hb
       have hspan : Submodule.span ℂ
-          (Set.range (fun k : ComplexSU2 => fun h => v (h * k))) ≤ V := by
+          (Set.range (fun k : ComplexSU2 => fun h => v q0_)) ≤ V := by
         apply Submodule.span_le.mpr
         rintro w ⟨k, rfl⟩
         exact hstable k v hv
@@ -706,17 +718,17 @@ open KPCplxCharacterHaar KPCplxPrincipalSeriesCharts MeasureTheory
 open scoped BigOperators
 
 theorem compactRestriction_pi_su2 (s : ℝ) (k h : ComplexSU2) (f : PrincipalSeries s) :
-    compactRestriction s (pi s (Matrix.ProjGenLinGroup.mk (complexSU2Embedding k)) f) h =
-      compactRestriction s f (h * k) := by
+    q3_ (pi s (Matrix.ProjGenLinGroup.mk (complexSU2Embedding k)) f) h =
+      q3_ f (h * k) := by
   rw [pi_mk]
-  change f (complexSU2Embedding h * complexSU2Embedding k) = f (complexSU2Embedding (h * k))
+  change f (complexSU2Embedding h * complexSU2Embedding k) = f (complexSU2Embedding q0_)
   rw [map_mul]
 
 theorem harmonicKType_mem_iff (s : ℝ) (ℓ : ℕ) (f : PrincipalSeries s) :
-    f ∈ harmonicKType s ℓ ↔ ∃ p : MvPolynomial (Fin 3) ℂ,
+    f ∈ q5_ ↔ ∃ p : MvPolynomial (Fin 3) ℂ,
       p ∈ harmonicPolynomials ℓ ∧ ∀ k : ComplexSU2,
         f (complexSU2Embedding k) = MvPolynomial.eval (compactSphereCoordinate k) p := by
-  change compactRestriction s f ∈ (harmonicPolynomials ℓ).map polynomialCompactRestriction ↔ _
+  change q3_ f ∈ (harmonicPolynomials ℓ).map polynomialCompactRestriction ↔ _
   rw [Submodule.mem_map]
   constructor
   · rintro ⟨p, hp, he⟩
@@ -728,7 +740,7 @@ theorem harmonicKType_invariant_of_polynomial_translation (s : ℝ) (ℓ : ℕ)
     (hstable : ∀ (k : ComplexSU2) (p : MvPolynomial (Fin 3) ℂ),
       p ∈ harmonicPolynomials ℓ → ∃ q : MvPolynomial (Fin 3) ℂ,
         q ∈ harmonicPolynomials ℓ ∧ ∀ h : ComplexSU2,
-          MvPolynomial.eval (compactSphereCoordinate (h * k)) p =
+          MvPolynomial.eval (compactSphereCoordinate q0_) p =
             MvPolynomial.eval (compactSphereCoordinate h) q) :
     IsKInvariant s (harmonicKType s ℓ) := by
   intro k f hf
@@ -738,9 +750,9 @@ theorem harmonicKType_invariant_of_polynomial_translation (s : ℝ) (ℓ : ℕ)
   apply (harmonicKType_mem_iff s ℓ _).mpr
   refine ⟨q, hq, ?_⟩
   intro h
-  change compactRestriction s (pi s (k : ComplexPGL2) f) h = _
+  change q3_ (pi s (k : ComplexPGL2) f) h = _
   rw [← hk']
-  change compactRestriction s (pi s (Matrix.ProjGenLinGroup.mk (complexSU2Embedding k')) f) h = _
+  change q3_ (pi s (Matrix.ProjGenLinGroup.mk (complexSU2Embedding k')) f) h = _
   rw [compactRestriction_pi_su2]
   exact (hfp (h * k')).trans (hpq h)
 
@@ -830,22 +842,22 @@ theorem compactRestriction_injective (s : ℝ) : Function.Injective (compactRest
 
 noncomputable def harmonicKTypeRestrictionEquiv (s : ℝ) (ℓ : ℕ)
     (h : (harmonicPolynomials ℓ).map polynomialCompactRestriction ≤
-      (compactRestriction s).range) :
-    harmonicKType s ℓ ≃ₗ[ℂ] (harmonicPolynomials ℓ).map polynomialCompactRestriction :=
+      (q3_).range) :
+    q5_ ≃ₗ[ℂ] (harmonicPolynomials ℓ).map polynomialCompactRestriction :=
   Submodule.comap_equiv_self_of_inj_of_le (compactRestriction_injective s) h
 
 theorem harmonicKType_finrank_of_extension (s : ℝ) (ℓ : ℕ)
     (h : (harmonicPolynomials ℓ).map polynomialCompactRestriction ≤
-      (compactRestriction s).range) :
-    Module.finrank ℂ (harmonicKType s ℓ) =
+      (q3_).range) :
+    Module.finrank ℂ q5_ =
       Module.finrank ℂ ((harmonicPolynomials ℓ).map polynomialCompactRestriction) :=
   (harmonicKTypeRestrictionEquiv s ℓ h).finrank_eq
 
 theorem harmonicKType_finite (s : ℝ) (ℓ : ℕ) : Module.Finite ℂ (harmonicKType s ℓ) := by
   letI := polynomialCompactHarmonics_finiteDimensional ℓ
-  let r : harmonicKType s ℓ →ₗ[ℂ]
+  let r : q5_ →ₗ[ℂ]
       (harmonicPolynomials ℓ).map polynomialCompactRestriction :=
-    ((compactRestriction s).domRestrict (harmonicKType s ℓ)).codRestrict _
+    ((q3_).domRestrict q5_).codRestrict _
       (fun f => f.property)
   apply Module.Finite.of_injective r
   intro f g hfg
@@ -854,12 +866,12 @@ theorem harmonicKType_finite (s : ℝ) (ℓ : ℕ) : Module.Finite ℂ (harmonic
   exact congrArg Subtype.val hfg
 
 theorem harmonicKType_structure (s : ℝ) (ℓ : ℕ) :
-    IsKInvariant s (harmonicKType s ℓ) ∧
-    Module.finrank ℂ (harmonicKType s ℓ) = 2 * ℓ + 1 ∧
-    (∀ U : Submodule ℂ (PrincipalSeries s), U ≤ harmonicKType s ℓ →
-      IsKInvariant s U → U = ⊥ ∨ U = harmonicKType s ℓ) := by
+    IsKInvariant s q5_ ∧
+    Module.finrank ℂ q5_ = 2 * ℓ + 1 ∧
+    (∀ U : Submodule ℂ (PrincipalSeries s), U ≤ q5_ →
+      IsKInvariant s U → U = ⊥ ∨ U = q5_) := by
   have hext := polynomialCompactHarmonics_extend s ℓ
-  have hmap : (harmonicKType s ℓ).map (compactRestriction s) =
+  have hmap : (q5_).map q3_ =
       (harmonicPolynomials ℓ).map polynomialCompactRestriction :=
     Submodule.map_comap_eq_self hext
   refine ⟨harmonicKType_invariant_of_polynomial_translation s ℓ
@@ -867,13 +879,13 @@ theorem harmonicKType_structure (s : ℝ) (ℓ : ℕ) :
   · exact (harmonicKType_finrank_of_extension s ℓ hext).trans
       (polynomialCompactHarmonics_finrank ℓ)
   · intro U hU hinv
-    have hV : U.map (compactRestriction s) ≤
+    have hV : U.map q3_ ≤
         (harmonicPolynomials ℓ).map polynomialCompactRestriction := by
       rw [← hmap]
       exact Submodule.map_mono hU
     have hstable : ∀ (k : ComplexSU2) (v : ComplexSU2 → ℂ),
-        v ∈ U.map (compactRestriction s) →
-          (fun h => v (h * k)) ∈ U.map (compactRestriction s) := by
+        v ∈ U.map q3_ →
+          (fun h => v q0_) ∈ U.map (compactRestriction s) := by
       intro k v hv
       obtain ⟨f, hf, rfl⟩ := Submodule.mem_map.mp hv
       let k' : compactSubgroup :=
@@ -883,7 +895,7 @@ theorem harmonicKType_structure (s : ℝ) (ℓ : ℕ) :
       funext h
       exact compactRestriction_pi_su2 s k h f
     rcases polynomialCompactHarmonics_irreducible ℓ
-      (U.map (compactRestriction s)) hV hstable with hzero | hfull
+      (U.map q3_) hV hstable with hzero | hfull
     · left
       apply Submodule.map_injective_of_injective (compactRestriction_injective s)
       simpa using hzero

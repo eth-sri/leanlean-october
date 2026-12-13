@@ -1,13 +1,5 @@
 module
 
-public import ClassFieldTheory.Definitions.HasseArf.HerbrandFunction
-public import ClassFieldTheory.Definitions.HasseArf.HerbrandFunctionAtLowerIndex
-public import ClassFieldTheory.Definitions.HasseArf.InverseHerbrandFunction
-public import ClassFieldTheory.Definitions.HasseArf.IsUpperRamificationJump
-public import ClassFieldTheory.Definitions.HasseArf.IsLowerRamificationJump
-public import ClassFieldTheory.Definitions.HasseArf.LowerRamificationGroup
-public import ClassFieldTheory.Definitions.HasseArf.RealLowerRamificationGroup
-public import ClassFieldTheory.Definitions.HasseArf.UpperRamificationGroup
 
 @[expose] public section
 

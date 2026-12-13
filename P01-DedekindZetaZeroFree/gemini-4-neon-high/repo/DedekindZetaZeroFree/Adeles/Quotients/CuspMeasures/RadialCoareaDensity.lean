@@ -16,11 +16,6 @@ attribute [local instance] KPCompactStabilizerHaarSources.groupMeasurableSpace
   KPCompactStabilizerHaarSources.groupBorelSpace
 
 open _root_.DedekindZetaZeroFree.FullAngularHaar.Constructor.JointMeasure renaming actual_rational_Iwasawa_fiber → actual_rational_Iwasawa_fiber
-open _root_.DedekindZetaZeroFree.FullAngularHaar.Constructor.Step2Proof renaming framedFullAngular → framedFullAngular
-open _root_.DedekindZetaZeroFree.FullAngularHaar.Constructor.Step2Proof renaming framedFullAngular_continuous → framedFullAngular_continuous
-open _root_.DedekindZetaZeroFree.FullAngularHaar.Constructor.Step2Proof renaming framedRadius → framedRadius
-open _root_.DedekindZetaZeroFree.FullAngularHaar.Constructor.Step2Proof renaming framedNormOne → framedNormOne
-open _root_.DedekindZetaZeroFree.FullAngularHaar.Constructor.Step2Proof renaming framedFullAngular_upper_transition → framedFullAngular_upper_transition
 open KPMsResidualTailRestoration.OutgoingTailL2.CoordinateDescent
 open KPMsResidualTailRestoration.SharpConstantTerm
 variable {F : Type} [Field F] [NumberField F] {ζ : F} {hζ : IsPrimitiveRoot ζ 12}
@@ -56,7 +51,7 @@ private theorem radialSection_exponential_insertion
     funext v
     by_cases hv : v = w
     · subst v
-      simp only [KPMsFixedHaarDisintegration.positiveSlots, if_pos rfl, radialSlotLog]
+      simp only [KPMsFixedHaarDisintegration.positiveSlots, radialSlotLog]
       rw [show 2*(KPCuspLogShape.dimension F : ℝ)*t =
         2*((KPCuspLogShape.dimension F : ℝ)*t) by ring, sqrt_exp_double]
       rfl
@@ -88,7 +83,7 @@ private theorem section_diagonal_inverse (q : ℝ) (z : ℂ) (t : ℝ) :
     ext i j
     fin_cases i <;> fin_cases j <;>
       simp [KubotaRankTwo.d, Matrix.mul_apply, Fin.sum_univ_two, Real.exp_neg,
-        Complex.ofReal_inv, Real.exp_ne_zero]
+        Complex.ofReal_inv]
 
  def radialShapeCorrection (w : NumberField.InfinitePlace F) (t : ℝ) :
     KPCuspCharts.Shape F :=
@@ -136,8 +131,8 @@ private theorem section_diagonal_inverse (q : ℝ) (z : ℂ) (t : ℝ) :
   change _ * (KPArithmeticAction.hyperbolicProjectiveSection (p.1 i,t+p.2.val i) * _) = _
   simp only [Pi.inv_apply]
   rw [← mul_assoc, section_diagonal_inverse]
-  simp only [Pi.mul_apply, KPCuspCharts.toArch, radialShapeCorrection,
-    AddSubgroup.coe_add, Pi.add_apply, Pi.zero_apply, Equiv.apply_symm_apply]
+  simp only [Pi.mul_apply, radialShapeCorrection,
+    AddSubgroup.coe_add, Equiv.apply_symm_apply]
   change (Matrix.ProjGenLinGroup.mk (KubotaRankTwo.n ℂ
     ((Real.exp (-radialSlotLog w t (KPCusp.complexPlace F i)) : ℂ) * p.1 i)) *
       KPArithmeticAction.hyperbolicProjectiveSection
@@ -251,8 +246,6 @@ open _root_.DedekindZetaZeroFree.FullAngularHaar.Constructor.JointMeasure renami
     ∫⁻ z, f z ∂(stabilizerHaar d).prod (ν.restrict (B F ζ hζ hF V At i)) at hh
   simp only [htest] at hh
   exact hh.symm
-
-open _root_.DedekindZetaZeroFree.FullAngularHaar.Constructor.Step2Proof renaming rational_upper_literal_factorization → rational_upper_literal_factorization
 
 open _root_.DedekindZetaZeroFree.KPActualComponentHaarSources renaming actual_finiteOrbit_positive_finite → actual_finiteOrbit_positive_finite
 

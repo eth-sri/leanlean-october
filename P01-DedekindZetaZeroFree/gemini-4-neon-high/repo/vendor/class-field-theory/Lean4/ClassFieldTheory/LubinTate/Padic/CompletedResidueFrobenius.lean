@@ -127,24 +127,6 @@ theorem padicCompletedLevelResidueFieldEquiv_apply
         (padicCompletedLevelCompleteDVF p n).toDVF x :=
   rfl
 
-/-- On integral representatives, the completed-level residue equivalence is
-the residue of the canonical valuation-ring inclusion. -/
-@[simp]
-theorem padicCompletedLevelResidueFieldEquiv_apply_residue
-    (p : ℕ) [Fact p.Prime] (n : ℕ)
-    (a : (padicCompletedUnramifiedCompleteDVF p).valuationSubring) :
-    padicCompletedLevelResidueFieldEquiv p n
-        ((padicCompletedUnramifiedCompleteDVF p).residueMap a) =
-      (padicCompletedLevelCompleteDVF p n).residueMap
-        (integerMap
-          (padicCompletedUnramifiedCompleteDVF p).toDVF
-          (padicCompletedLevelCompleteDVF p n).toDVF a) := by
-  exact
-    residueFieldEquivOfSurjective_apply_residue
-      (padicCompletedUnramifiedCompleteDVF p).toDVF
-      (padicCompletedLevelCompleteDVF p n).toDVF
-      (padicCompletedLevel_residueMap_surjective p n) a
-
 private theorem
     padicCompletedUnramifiedWitt_residue_frobenius_eq_pow
     (p : ℕ) [Fact p.Prime]

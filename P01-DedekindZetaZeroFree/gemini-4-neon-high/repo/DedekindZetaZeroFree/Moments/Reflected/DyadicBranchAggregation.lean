@@ -150,8 +150,8 @@ theorem frozen_dyadic_weight_bound (A : SArithmeticData F)
     rw [(Summable.of_finite (f := g)).tsum_prod]
     have he (n : N) : (∑' z : A.UnitQuotient × Fin L, g (n,z)) =
         (Nat.card A.UnitQuotient : ℝ) * L * (idealNorm n.val.val)⁻¹ := by
-      simp [g, tsum_fintype, Fintype.sum_prod_type, ← Nat.card_eq_fintype_card,
-        Nat.card_fin, nsmul_eq_mul, mul_comm, mul_left_comm, mul_assoc]
+      simp [g, tsum_fintype, ← Nat.card_eq_fintype_card,
+        Nat.card_fin, nsmul_eq_mul, mul_comm]
     simp only [he, tsum_mul_left]
     rfl
   let t := s.image (fun i => (i.1, Nat.log 2 (Ideal.absNorm i.2.val.val)))
@@ -413,7 +413,7 @@ theorem finiteMinkowski {I J : Type*} [Fintype I]
           EuclideanSpace ℂ I)).symm
     _ = ‖∑ j ∈ s, v j‖ := congrArg norm he
     _ ≤ ∑ j ∈ s, ‖v j‖ := norm_sum_le _ _
-    _ = _ := by simp only [v, EuclideanSpace.norm_eq, PiLp.toLp_apply]
+    _ = _ := by simp only [v, EuclideanSpace.norm_eq]
 
 theorem retained_eq_finite_sum (A : SArithmeticData F) (G : AllowedRecipe A)
     (U : UnitRepresentatives A) (σ : F →+* ℂ)

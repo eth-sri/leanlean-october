@@ -3,7 +3,6 @@ module
 public import ClassFieldTheory.LubinTate.Padic.ChangedUniformizerCoefficient
 public import ClassFieldTheory.LubinTate.Padic.ChangedUniformizerIntertwiner.All
 public import ClassFieldTheory.LubinTate.Padic.CompletedChangedStandardCompositum
-public import ClassFieldTheory.LubinTate.Padic.CompletedChangedStandardFixedField
 public import ClassFieldTheory.LubinTate.Padic.CompletedChangedStandardFrobenius
 public import ClassFieldTheory.LubinTate.Padic.CompletedChangedStandardResidue
 public import ClassFieldTheory.LubinTate.Padic.CompletedChangedStandardUnramified

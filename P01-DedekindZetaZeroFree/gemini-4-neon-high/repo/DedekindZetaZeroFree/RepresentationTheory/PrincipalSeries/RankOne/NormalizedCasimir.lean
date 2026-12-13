@@ -4,6 +4,26 @@ public import DedekindZetaZeroFree.RepresentationTheory.PrincipalSeries.RankOne.
 
 @[expose] public section
 
+
+set_option quotPrecheck false
+set_option hygiene false
+local notation "q0_" => 1 + 2 * s
+local notation "q1_" => fderiv ℝ F
+local notation "q2_" => fderiv ℝ (KPCplxPrincipalSeriesCharts.matrixFunction f.val)
+local notation "q5_" => z • upperRoot
+local notation "q6_" => f g
+local notation "q7_" => -(t * c)
+local notation "q8_" => diagVel c m t
+local notation "q9_" => noncompactMatrix 1 * m
+local notation "q10_" => noncompactMatrix 2 * m
+local notation "q11_" => Matrix.GeneralLinearGroup.det_ne_zero g
+local notation "q12_" => diagFlow c t * g
+local notation "q14_" => m * X
+local notation "q15_" => t + 1
+local notation "q17_" => localDerivative s
+set_option hygiene true
+set_option quotPrecheck true
+
 section
 noncomputable section
 open scoped BigOperators Classical Matrix.Norms.Elementwise
@@ -89,13 +109,13 @@ open KPCplxPrincipalSeriesCharts
 
  def diagFlow (c : ℂ) (t : ℝ) : KPCplxCharacterHaar.ComplexGL2 :=
   upperTriangular (Units.mk0 (Complex.exp (t * c)) (Complex.exp_ne_zero _))
-    (Units.mk0 (Complex.exp (-(t * c))) (Complex.exp_ne_zero _)) 0
+    (Units.mk0 (Complex.exp q7_) (Complex.exp_ne_zero _)) 0
 
  def diagPath (c : ℂ) (m : Mat) (t : ℝ) : Mat :=
-  !![Complex.exp (t * c), 0; 0, Complex.exp (-(t * c))] * m
+  !![Complex.exp (t * c), 0; 0, Complex.exp q7_] * m
 
  def diagVel (c : ℂ) (m : Mat) (t : ℝ) : Mat :=
-  !![c * Complex.exp (t * c), 0; 0, -c * Complex.exp (-(t * c))] * m
+  !![c * Complex.exp (t * c), 0; 0, -c * Complex.exp q7_] * m
 
 private theorem diagPath_zero (c : ℂ) (m : Mat) : diagPath c m 0 = m := by
   simp [diagPath, Matrix.mul_apply, Fin.sum_univ_two]
@@ -103,10 +123,10 @@ private theorem diagPath_zero (c : ℂ) (m : Mat) : diagPath c m 0 = m := by
   fin_cases i <;> fin_cases j <;> simp [Matrix.vecMul, dotProduct, Fin.sum_univ_two]
 
 private theorem diagPath_deriv (c : ℂ) (m : Mat) (t : ℝ) :
-    HasDerivAt (diagPath c m) (diagVel c m t) t := by
+    HasDerivAt (diagPath c m) q8_ t := by
   have h := ((Complex.hasDerivAt_exp (t * c)).hasFDerivAt.restrictScalars ℝ).comp_hasDerivAt t
     (Complex.ofRealCLM.hasDerivAt.mul_const c)
-  have hn := ((Complex.hasDerivAt_exp (-(t * c))).hasFDerivAt.restrictScalars ℝ).comp_hasDerivAt t
+  have hn := ((Complex.hasDerivAt_exp q7_).hasFDerivAt.restrictScalars ℝ).comp_hasDerivAt t
     (Complex.ofRealCLM.hasDerivAt.mul_const c).neg
   simp only [Complex.ofRealCLM_apply, mul_one, one_mul,
     ContinuousLinearMap.coe_restrictScalars, ContinuousLinearMap.toSpanSingleton_apply,
@@ -138,8 +158,8 @@ private theorem diagVel_deriv (c : ℂ) (m : Mat) :
 
 private theorem diag_weight (s : ℝ) (c : ℂ) (t : ℝ) :
     inductionWeight s (Units.mk0 (Complex.exp (t * c)) (Complex.exp_ne_zero _))
-      (Units.mk0 (Complex.exp (-(t * c))) (Complex.exp_ne_zero _)) =
-      Real.exp ((2 * (1 + 2 * s) * c.re) * t) := by
+      (Units.mk0 (Complex.exp q7_) (Complex.exp_ne_zero _)) =
+      Real.exp ((2 * q0_ * c.re) * t) := by
   unfold inductionWeight complexAbs
   simp only [Units.val_mk0, norm_div, Complex.norm_exp, Complex.neg_re,
     Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero]
@@ -152,14 +172,14 @@ private theorem diag_weight (s : ℝ) (c : ℂ) (t : ℝ) :
 private theorem diag_covariance (s : ℝ) (f : PrincipalSeries s)
     (g : KPCplxCharacterHaar.ComplexGL2) (c : ℂ) (t : ℝ) :
     matrixFunction f.val (diagPath c (g : Mat) t) =
-      (Real.exp ((2 * (1 + 2 * s) * c.re) * t) : ℂ) * f g := by
-  have he : diagPath c (g : Mat) t = ((diagFlow c t * g) : Mat) := by
+      (Real.exp ((2 * q0_ * c.re) * t) : ℂ) * f g := by
+  have he : diagPath c (g : Mat) t = (q12_ : Mat) := by
     rfl
   rw [he]
   unfold matrixFunction
-  rw [dif_pos (show ((diagFlow c t : Mat) * (g : Mat)).det ≠ 0 from Matrix.GeneralLinearGroup.det_ne_zero (diagFlow c t * g))]
+  rw [dif_pos (show ((diagFlow c t : Mat) * (g : Mat)).det ≠ 0 from Matrix.GeneralLinearGroup.det_ne_zero q12_)]
   have hh : Matrix.GeneralLinearGroup.mkOfDetNeZero
-      ((diagFlow c t * g) : Mat) (show ((diagFlow c t : Mat) * (g : Mat)).det ≠ 0 from Matrix.GeneralLinearGroup.det_ne_zero (diagFlow c t * g)) = diagFlow c t * g := by
+      (q12_ : Mat) (show ((diagFlow c t : Mat) * (g : Mat)).det ≠ 0 from Matrix.GeneralLinearGroup.det_ne_zero q12_) = diagFlow c t * g := by
     apply Units.ext
     rfl
   rw [hh]
@@ -290,8 +310,8 @@ theorem offdiagonal_pauli_contraction
     (B : Matrix (Fin 2) (Fin 2) ℂ →L[ℝ]
       Matrix (Fin 2) (Fin 2) ℂ →L[ℝ] ℂ)
     (m : Matrix (Fin 2) (Fin 2) ℂ) :
-    B (noncompactMatrix 1 * m) (noncompactMatrix 1 * m) +
-      B (noncompactMatrix 2 * m) (noncompactMatrix 2 * m) -
+    B q9_ q9_ +
+      B q10_ q10_ -
       (B (compactMatrix 1 * m) (compactMatrix 1 * m) +
         B (compactMatrix 2 * m) (compactMatrix 2 * m)) =
     (B (upperRoot * m) (lowerRoot * m) + B (lowerRoot * m) (upperRoot * m)) -
@@ -346,7 +366,7 @@ open DedekindZetaZeroFree.RepresentationTheory.KPSmoothCoreCasimirEnergyHessianC
 open KPCplxPrincipalSeriesCharts
 
  def a (t : ℝ) : ℂˣ := Units.mk0 (Real.exp t : ℂ) (by exact_mod_cast Real.exp_ne_zero t)
-private lemma weight (t s : ℝ) : inductionWeight s (a t) 1 = Real.exp ((1 + 2*s)*t) := by
+private lemma weight (t s : ℝ) : inductionWeight s (a t) 1 = Real.exp (q0_*t) := by
   simp only [inductionWeight, complexAbs, a, Units.val_mk0, Units.val_one, div_one,
     Complex.norm_real, Real.norm_eq_abs, abs_of_pos (Real.exp_pos t)]
   rw [Real.rpow_eq_pow, Real.rpow_def_of_pos (by positivity), Real.log_pow, Real.log_exp]
@@ -374,7 +394,7 @@ private lemma path (g : KPCplxCharacterHaar.ComplexGL2) :
 
 private lemma cov (s t : ℝ) (f : PrincipalSeries s) (g : KPCplxCharacterHaar.ComplexGL2) :
     matrixFunction f.val (!![(Real.exp t : ℂ), 0; 0, 1] * (g : Matrix (Fin 2) (Fin 2) ℂ)) =
-      (Real.exp ((1+2*s)*t) : ℂ) * f g := by
+      (Real.exp (q0_*t) : ℂ) * f g := by
   have hc := ((principalSeries_mem_iff s f.val).mp f.property).1 (a t) 1 0 g
   rw [weight] at hc
   convert hc using 1
@@ -382,7 +402,7 @@ private lemma cov (s t : ℝ) (f : PrincipalSeries s) (g : KPCplxCharacterHaar.C
     rw [Matrix.det_mul]
     apply mul_ne_zero
     · simpa [Matrix.det_fin_two] using (a t).ne_zero
-    · exact Matrix.GeneralLinearGroup.det_ne_zero g
+    · exact q11_
   rw [matrixFunction, dif_pos hdet]
   apply congrArg f.val
   apply Units.ext
@@ -424,14 +444,14 @@ private lemma firstDerivative (s : ℝ) (f : PrincipalSeries s) (g : KPCplxChara
 theorem root_product_fderiv_covariance (s : ℝ)
     (f : KPCplxPrincipalSeriesCharts.PrincipalSeries s)
     (g : KPCplxCharacterHaar.ComplexGL2) :
-    fderiv ℝ (KPCplxPrincipalSeriesCharts.matrixFunction f.val)
+    q2_
       (g : Matrix (Fin 2) (Fin 2) ℂ)
       (upperRoot * (lowerRoot * (g : Matrix (Fin 2) (Fin 2) ℂ))) -
-    fderiv ℝ (KPCplxPrincipalSeriesCharts.matrixFunction f.val)
+    q2_
       (g : Matrix (Fin 2) (Fin 2) ℂ)
       ((Complex.I • upperRoot) *
         ((Complex.I • lowerRoot) * (g : Matrix (Fin 2) (Fin 2) ℂ))) =
-    ((2 * (1 + 2 * s) : ℝ) : ℂ) * f g := by
+    ((2 * q0_ : ℝ) : ℂ) * f g := by
   have hi : (Complex.I • upperRoot) *
       ((Complex.I • lowerRoot) * (g : Matrix (Fin 2) (Fin 2) ℂ)) =
       -(upperRoot * (lowerRoot * (g : Matrix (Fin 2) (Fin 2) ℂ))) := by
@@ -463,7 +483,7 @@ private theorem invertible_open : IsOpen {m : Mat | m.det ≠ 0} := by
 private theorem matrixFunction_coe (f : ComplexGL2 → ℂ) (g : ComplexGL2) :
     matrixFunction f (g : Mat) = f g := by
   unfold matrixFunction
-  rw [dif_pos (Matrix.GeneralLinearGroup.det_ne_zero g)]
+  rw [dif_pos q11_]
   congr 1
   apply Matrix.GeneralLinearGroup.ext
   intro i j
@@ -487,10 +507,10 @@ private theorem upper_invariant (s : ℝ) (f : PrincipalSeries s)
 
 private theorem upper_differential_zero (s : ℝ) (f : PrincipalSeries s)
     (g : ComplexGL2) (z : ℂ) :
-    fderiv ℝ (matrixFunction f.val) (g : Mat) ((z • upperRoot) * (g : Mat)) = 0 := by
-  let X := (z • upperRoot) * (g : Mat)
+    fderiv ℝ (matrixFunction f.val) (g : Mat) (q5_ * (g : Mat)) = 0 := by
+  let X := q5_ * (g : Mat)
   have hf := ((principalSeries_mem_iff s f.val).mp f.property).2
-  have hsm := hf.contDiffAt (invertible_open.mem_nhds (Matrix.GeneralLinearGroup.det_ne_zero g))
+  have hsm := hf.contDiffAt (invertible_open.mem_nhds q11_)
   have hd := hsm.differentiableAt (by simp)
   have hp : HasDerivAt (fun t : ℝ => (g : Mat) + t • X) X 0 := by
     convert (hasDerivAt_const (0 : ℝ) (g : Mat)).add
@@ -513,39 +533,39 @@ theorem upper_unipotent_hessian_covariance (s : ℝ)
     (f : KPCplxPrincipalSeriesCharts.PrincipalSeries s)
     (g : KPCplxCharacterHaar.ComplexGL2)
     (z : ℂ) (V : Matrix (Fin 2) (Fin 2) ℂ) :
-    fderiv ℝ (fderiv ℝ (KPCplxPrincipalSeriesCharts.matrixFunction f.val))
+    fderiv ℝ q2_
       (g : Matrix (Fin 2) (Fin 2) ℂ)
-      ((z • upperRoot) * (g : Matrix (Fin 2) (Fin 2) ℂ)) V +
-    fderiv ℝ (fderiv ℝ (KPCplxPrincipalSeriesCharts.matrixFunction f.val))
+      (q5_ * (g : Matrix (Fin 2) (Fin 2) ℂ)) V +
+    fderiv ℝ q2_
       (g : Matrix (Fin 2) (Fin 2) ℂ)
-      V ((z • upperRoot) * (g : Matrix (Fin 2) (Fin 2) ℂ)) =
-    -(2 : ℂ) * fderiv ℝ (KPCplxPrincipalSeriesCharts.matrixFunction f.val)
-      (g : Matrix (Fin 2) (Fin 2) ℂ) ((z • upperRoot) * V) := by
+      V (q5_ * (g : Matrix (Fin 2) (Fin 2) ℂ)) =
+    -(2 : ℂ) * q2_
+      (g : Matrix (Fin 2) (Fin 2) ℂ) (q5_ * V) := by
   let m : Mat := g
   let F : Mat → ℂ := matrixFunction f.val
-  let L : Mat →L[ℝ] Mat := (LinearMap.mulLeft ℝ (z • upperRoot)).toContinuousLinearMap
-  have hL (a : Mat) : L a = (z • upperRoot) * a := rfl
+  let L : Mat →L[ℝ] Mat := (LinearMap.mulLeft ℝ q5_).toContinuousLinearMap
+  have hL (a : Mat) : L a = q5_ * a := rfl
   have hsm : ContDiffAt ℝ (⊤ : ℕ∞) F m :=
     ((principalSeries_mem_iff s f.val).mp f.property).2.contDiffAt
-      (invertible_open.mem_nhds (Matrix.GeneralLinearGroup.det_ne_zero g))
-  have hD : DifferentiableAt ℝ (fderiv ℝ F) m :=
+      (invertible_open.mem_nhds q11_)
+  have hD : DifferentiableAt ℝ q1_ m :=
     (hsm.fderiv_right (m := 1) (by simp)).differentiableAt (by norm_num)
-  have he : (fun a : Mat => fderiv ℝ F a (L a)) =ᶠ[nhds m] (fun _ => (0 : ℂ)) := by
-    filter_upwards [invertible_open.mem_nhds (Matrix.GeneralLinearGroup.det_ne_zero g)] with a ha
+  have he : (fun a : Mat => q1_ a (L a)) =ᶠ[nhds m] (fun _ => (0 : ℂ)) := by
+    filter_upwards [invertible_open.mem_nhds q11_] with a ha
     let ga : ComplexGL2 := Matrix.GeneralLinearGroup.mkOfDetNeZero a ha
     exact upper_differential_zero s f ga z
   have hh := hD.hasFDerivAt.clm_apply (L.hasFDerivAt (x := m))
-  have hzero : fderiv ℝ (fun a : Mat => fderiv ℝ F a (L a)) m = 0 := by
+  have hzero : fderiv ℝ (fun a : Mat => q1_ a (L a)) m = 0 := by
     rw [he.fderiv_eq]
     exact (hasFDerivAt_const (0 : ℂ) m).fderiv
   have hv := congrArg (fun A : Mat →L[ℝ] ℂ => A V) (hh.fderiv.symm.trans hzero)
-  have hsum : fderiv ℝ F m (L V) + fderiv ℝ (fderiv ℝ F) m V (L m) = 0 := by
+  have hsum : q1_ m (L V) + fderiv ℝ q1_ m V (L m) = 0 := by
     convert hv using 1 <;> rfl
   have hsym := hsm.isSymmSndFDerivAt (by simp [minSmoothness]) (L m) V
-  change fderiv ℝ (fderiv ℝ F) m (L m) V +
-    fderiv ℝ (fderiv ℝ F) m V (L m) = -(2 : ℂ) * fderiv ℝ F m (L V)
-  have hsym' : fderiv ℝ (fderiv ℝ F) m (L m) V =
-      fderiv ℝ (fderiv ℝ F) m V (L m) := by
+  change fderiv ℝ q1_ m (L m) V +
+    fderiv ℝ q1_ m V (L m) = -(2 : ℂ) * q1_ m (L V)
+  have hsym' : fderiv ℝ q1_ m (L m) V =
+      fderiv ℝ q1_ m V (L m) := by
     convert hsym using 1 <;> rfl
   rw [hsym']
   linear_combination (2 : ℂ) * hsum
@@ -598,7 +618,7 @@ open scoped Matrix.Norms.Elementwise in
 theorem rightDerivative_fderiv (s : ℝ) (f : KPCplxPrincipalSeriesCharts.PrincipalSeries s)
     (g : KPCplxCharacterHaar.ComplexGL2) (M : Matrix (Fin 2) (Fin 2) ℂ) :
     deriv (fun t : ℝ => f (g * KPSmoothActualFlowData.matrixExponential ((t : ℂ) • M))) 0 =
-      fderiv ℝ (KPCplxPrincipalSeriesCharts.matrixFunction f.val) (g : Matrix (Fin 2) (Fin 2) ℂ)
+      q2_ (g : Matrix (Fin 2) (Fin 2) ℂ)
         ((g : Matrix (Fin 2) (Fin 2) ℂ) * M) := by
   have hf := ((KPCplxPrincipalSeriesCharts.principalSeries_mem_iff s f.val).mp f.property).2
   have hmat : HasDerivAt (fun t : ℝ => (g : Matrix (Fin 2) (Fin 2) ℂ) * NormedSpace.exp ((t : ℂ) • M))
@@ -606,7 +626,7 @@ theorem rightDerivative_fderiv (s : ℝ) (f : KPCplxPrincipalSeriesCharts.Princi
     hasDerivAt_pi.mpr (fun i => hasDerivAt_pi.mpr (casimir_path_hasDeriv_components g M i))
   have hcont : Continuous (fun m : Matrix (Fin 2) (Fin 2) ℂ => m.det) := by fun_prop
   have hh := (hf.differentiableOn (by simp)).differentiableAt
-    ((isOpen_ne.preimage hcont).mem_nhds (Matrix.GeneralLinearGroup.det_ne_zero g))
+    ((isOpen_ne.preimage hcont).mem_nhds q11_)
   have hc := hh.hasFDerivAt.comp_hasDerivAt_of_eq 0 hmat (by simp)
   have heq : (fun t : ℝ => f (g * KPSmoothActualFlowData.matrixExponential ((t : ℂ) • M))) =
       KPCplxPrincipalSeriesCharts.matrixFunction f.val ∘ (fun t : ℝ => (g : Matrix (Fin 2) (Fin 2) ℂ) * NormedSpace.exp ((t : ℂ) • M)) := by
@@ -644,12 +664,12 @@ open scoped Matrix.Norms.Elementwise in
 theorem localDerivative_twice_fderiv (s : ℝ) (b : LocalBasis)
     (f : KPCplxPrincipalSeriesCharts.PrincipalSeries s)
     (g : KPCplxCharacterHaar.ComplexGL2) :
-    localDerivative s b (localDerivative s b f) g =
-      fderiv ℝ (fderiv ℝ (KPCplxPrincipalSeriesCharts.matrixFunction f.val))
+    q17_ b (q17_ b f) g =
+      fderiv ℝ q2_
         (g : Matrix (Fin 2) (Fin 2) ℂ)
         ((g : Matrix (Fin 2) (Fin 2) ℂ) * cartanMatrix b)
         ((g : Matrix (Fin 2) (Fin 2) ℂ) * cartanMatrix b) +
-      fderiv ℝ (KPCplxPrincipalSeriesCharts.matrixFunction f.val)
+      q2_
         (g : Matrix (Fin 2) (Fin 2) ℂ)
         ((g : Matrix (Fin 2) (Fin 2) ℂ) * (cartanMatrix b * cartanMatrix b)) := by
   let m : Matrix (Fin 2) (Fin 2) ℂ := g
@@ -659,9 +679,9 @@ theorem localDerivative_twice_fderiv (s : ℝ) (b : LocalBasis)
   have hopen : IsOpen {m : Matrix (Fin 2) (Fin 2) ℂ | m.det ≠ 0} :=
     isOpen_ne.preimage hcont
   have hmem : {m : Matrix (Fin 2) (Fin 2) ℂ | m.det ≠ 0} ∈ nhds m :=
-    hopen.mem_nhds (Matrix.GeneralLinearGroup.det_ne_zero g)
+    hopen.mem_nhds q11_
   have hf := ((KPCplxPrincipalSeriesCharts.principalSeries_mem_iff s f.val).mp f.property).2
-  have hd : DifferentiableAt ℝ (fderiv ℝ F) m :=
+  have hd : DifferentiableAt ℝ q1_ m :=
     ((hf.fderiv_of_isOpen hopen (m := (⊤ : ℕ∞)) (by simp)).differentiableOn
       (by simp)).differentiableAt hmem
   let R : Matrix (Fin 2) (Fin 2) ℂ →L[ℝ] Matrix (Fin 2) (Fin 2) ℂ :=
@@ -671,19 +691,19 @@ theorem localDerivative_twice_fderiv (s : ℝ) (b : LocalBasis)
         map_smul' := fun a y => Matrix.smul_mul a y X }
   have hmul : HasFDerivAt (fun y : Matrix (Fin 2) (Fin 2) ℂ => y * X) R m :=
     R.hasFDerivAt
-  have he : KPCplxPrincipalSeriesCharts.matrixFunction (localDerivative s b f).val =ᶠ[nhds m]
-      (fun y : Matrix (Fin 2) (Fin 2) ℂ => fderiv ℝ F y (y * X)) := by
+  have he : KPCplxPrincipalSeriesCharts.matrixFunction (q17_ b f).val =ᶠ[nhds m]
+      (fun y : Matrix (Fin 2) (Fin 2) ℂ => q1_ y (y * X)) := by
     filter_upwards [hmem] with y hy
     unfold KPCplxPrincipalSeriesCharts.matrixFunction
     rw [dif_pos hy]
     exact localDerivative_fderiv s b f (Matrix.GeneralLinearGroup.mkOfDetNeZero y hy)
   rw [localDerivative_fderiv, he.fderiv_eq]
   have hh := (hd.hasFDerivAt.clm_apply hmul).fderiv
-  have hh' := congrArg (fun D : Matrix (Fin 2) (Fin 2) ℂ →L[ℝ] ℂ => D (m * X)) hh
-  change (fderiv ℝ (fun y => fderiv ℝ F y (y * X)) m) (m * X) =
-    fderiv ℝ (fderiv ℝ F) m (m * X) (m * X) + fderiv ℝ F m (m * (X * X))
+  have hh' := congrArg (fun D : Matrix (Fin 2) (Fin 2) ℂ →L[ℝ] ℂ => D q14_) hh
+  change (fderiv ℝ (fun y => q1_ y (y * X)) m) q14_ =
+    fderiv ℝ q1_ m q14_ q14_ + q1_ m (m * (X * X))
   exact hh'.trans (by
-    change fderiv ℝ F m ((m * X) * X) + fderiv ℝ (fderiv ℝ F) m (m * X) (m * X) = _
+    change q1_ m (q14_ * X) + fderiv ℝ q1_ m q14_ q14_ = _
     rw [Matrix.mul_assoc, add_comm])
 
 open scoped Matrix.Norms.Elementwise in
@@ -691,48 +711,48 @@ open scoped Matrix.Norms.Elementwise in
 theorem radial_fderiv_zero (s : ℝ)
     (f : KPCplxPrincipalSeriesCharts.PrincipalSeries s)
     (g : KPCplxCharacterHaar.ComplexGL2) :
-    fderiv ℝ (KPCplxPrincipalSeriesCharts.matrixFunction f.val)
+    q2_
       (g : Matrix (Fin 2) (Fin 2) ℂ) (g : Matrix (Fin 2) (Fin 2) ℂ) = 0 := by
   let m : Matrix (Fin 2) (Fin 2) ℂ := g
   let F := KPCplxPrincipalSeriesCharts.matrixFunction f.val
   have hcont : Continuous (fun m : Matrix (Fin 2) (Fin 2) ℂ => m.det) := by fun_prop
   have hmem : {m : Matrix (Fin 2) (Fin 2) ℂ | m.det ≠ 0} ∈ nhds m :=
-    (isOpen_ne.preimage hcont).mem_nhds (Matrix.GeneralLinearGroup.det_ne_zero g)
+    (isOpen_ne.preimage hcont).mem_nhds q11_
   have hf := ((KPCplxPrincipalSeriesCharts.principalSeries_mem_iff s f.val).mp f.property).2
   have hd : DifferentiableAt ℝ F m :=
     (hf.differentiableOn (by simp)).differentiableAt hmem
-  have hp : HasDerivAt (fun t : ℝ => (t + 1) • m) m 0 := by
+  have hp : HasDerivAt (fun t : ℝ => q15_ • m) m 0 := by
     apply hasDerivAt_pi.mpr
     intro i
     apply hasDerivAt_pi.mpr
     intro j
     simpa using ((hasDerivAt_id (0 : ℝ)).add_const 1).smul_const (m i j)
   have hh := hd.hasFDerivAt.comp_hasDerivAt_of_eq 0 hp (by simp)
-  have hn : ∀ᶠ t : ℝ in nhds 0, t + 1 ≠ 0 := by
-    exact (isOpen_ne.preimage (by fun_prop : Continuous (fun t : ℝ => t + 1))).mem_nhds (by norm_num)
-  have he : F ∘ (fun t : ℝ => (t + 1) • m) =ᶠ[nhds 0] (fun _ => f g) := by
+  have hn : ∀ᶠ t : ℝ in nhds 0, q15_ ≠ 0 := by
+    exact (isOpen_ne.preimage (by fun_prop : Continuous (fun t : ℝ => q15_))).mem_nhds (by norm_num)
+  have he : F ∘ (fun t : ℝ => q15_ • m) =ᶠ[nhds 0] (fun _ => q6_) := by
     filter_upwards [hn] with t ht
-    let c : ℂˣ := Units.mk0 ((t + 1 : ℝ) : ℂ) (by exact_mod_cast ht)
+    let c : ℂˣ := Units.mk0 ((q15_ : ℝ) : ℂ) (by exact_mod_cast ht)
     have hc : ((Matrix.GeneralLinearGroup.scalar (Fin 2) c * g) : Matrix (Fin 2) (Fin 2) ℂ) =
-        (t + 1) • m := by
+        q15_ • m := by
       simp only [Units.val_mul, Matrix.GeneralLinearGroup.coe_scalar, c, Units.val_mk0]
       rw [Matrix.scalar_apply]
       ext i j
       simp [Matrix.diagonal_mul, m, Complex.real_smul]
-    have hdet : ((t + 1) • m).det ≠ 0 := by
+    have hdet : (q15_ • m).det ≠ 0 := by
       rw [← hc]
       exact Matrix.GeneralLinearGroup.det_ne_zero (Matrix.GeneralLinearGroup.scalar (Fin 2) c * g)
-    change KPCplxPrincipalSeriesCharts.matrixFunction f.val ((t + 1) • m) = f g
+    change KPCplxPrincipalSeriesCharts.matrixFunction f.val (q15_ • m) = q6_
     unfold KPCplxPrincipalSeriesCharts.matrixFunction
     rw [dif_pos hdet]
-    have hg : Matrix.GeneralLinearGroup.mkOfDetNeZero ((t + 1) • m) hdet =
+    have hg : Matrix.GeneralLinearGroup.mkOfDetNeZero (q15_ • m) hdet =
         Matrix.GeneralLinearGroup.scalar (Fin 2) c * g := by
       apply Units.ext
       exact hc.symm
     rw [hg]
     exact KPCplxPrincipalSeriesCharts.central_invariance s f c g
   have hh' := hh.congr_of_eventuallyEq he.symm
-  exact hh'.unique (hasDerivAt_const (0 : ℝ) (f g))
+  exact hh'.unique (hasDerivAt_const (0 : ℝ) q6_)
 
 open scoped Matrix.Norms.Elementwise in
 

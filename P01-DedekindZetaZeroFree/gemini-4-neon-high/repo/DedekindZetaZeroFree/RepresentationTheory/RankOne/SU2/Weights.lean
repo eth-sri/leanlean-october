@@ -52,11 +52,6 @@ theorem weight_def (i : Fin (d + 1)) : weight d i = 2 * (i : ℕ) - (d : ℤ) :=
 @[simp]
 theorem weight_zero : weight d 0 = -(d : ℤ) := by simp [weight_def]
 
-@[simp]
-theorem weight_last : weight d (Fin.last d) = (d : ℤ) := by
-  rw [weight_def, Fin.val_last]
-  ring
-
 theorem weight_injective : Function.Injective (weight d) := by
   intro i j hij
   rw [weight_def, weight_def] at hij

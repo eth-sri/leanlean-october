@@ -9,9 +9,11 @@ open scoped NumberField Classical BigOperators NNReal
 open NumberField IsDedekindDomain
 namespace DedekindZetaZeroFree.ProductPolarization
 noncomputable section
-set_option autoImplicit false
 variable (F : Type) [Field F] [NumberField F]
 variable (ζ : F) (hζ : IsPrimitiveRoot ζ 12)
+
+local notation:max "§" f:max => f F ζ hζ
+
 attribute [local instance] KPAdelicCoverRestrictedProduct.localTopology localCoverTopology
 
 def restrictedM (P : CompatibleLocalData F ζ hζ) :
@@ -22,23 +24,23 @@ def restrictedM (P : CompatibleLocalData F ζ hζ) :
   inv_mem' := by intro x hx v; exact (P.localData v).L.inv_mem (hx v)
 
 def M (P : CompatibleLocalData F ζ hζ) : Subgroup (D F) :=
-  (restrictedM F ζ hζ P).comap (KPGlobalCubicIdelePairing.classComparison F)
+  (§restrictedM P).comap (KPGlobalCubicIdelePairing.classComparison F)
 
 def pD : E F ζ hζ →* D F :=
   (QuotientGroup.mk' (CubicCharacters.cubes (KPGlobalCenterRationalCharacter.Ideles F))).comp
-    (KPGlobalTorusFunctionData.p F ζ hζ)
+    §KPGlobalTorusFunctionData.p
 
-def B (P : CompatibleLocalData F ζ hζ) : Subgroup (E F ζ hζ) :=
-  (M F ζ hζ P).comap (pD F ζ hζ)
+def B (P : CompatibleLocalData F ζ hζ) : Subgroup §E :=
+  (§M P).comap §pD
 
 def J (P : CompatibleLocalData F ζ hζ) : Subgroup (D F) :=
-  KPGlobalPrincipalCubicLagrangian.A F ⊓ M F ζ hζ P
+  KPGlobalPrincipalCubicLagrangian.A F ⊓ §M P
 
 def rawB (P : CompatibleLocalData F ζ hζ) :
-    Subgroup (KPGlobalCenterRationalCharacter.Raw F ζ hζ) :=
-  ((B F ζ hζ P).map (E F ζ hζ).subtype).comap
-    ((KPAdelicCoverRestrictedProduct.scalarQuotient F ζ hζ).comp
-      (KPAdelicCoverRestrictedProduct.amalgamation F ζ hζ))
+    Subgroup §KPGlobalCenterRationalCharacter.Raw :=
+  ((§B P).map (§E).subtype).comap
+    ((§KPAdelicCoverRestrictedProduct.scalarQuotient).comp
+      §KPAdelicCoverRestrictedProduct.amalgamation)
 
  theorem diagonal_formula (t : KPGlobalTorusFunctionData.ordinaryTorus F) :
     KPGlobalCubicIdelePairing.diagonalPGL F (KPGlobalTorusFunctionData.torusRatio F t) = t.val := by
@@ -64,27 +66,26 @@ def rawB (P : CompatibleLocalData F ζ hζ) :
       (Matrix.GeneralLinearGroup.scalar (Fin 2) w) = 1 :=
     (QuotientGroup.eq_one_iff _).mpr ⟨w, rfl⟩
   rw [(QuotientGroup.mk' (KPAdelicCoverRestrictedProduct.scalarSubgroup F)).map_mul, hs, mul_one]
- def torusPullbackBridge : E F ζ hζ →* KPGlobalCubicIdelePairing.E F ζ hζ where
-  toFun e := ⟨(e.val, KPGlobalTorusFunctionData.p F ζ hζ e),
+ def torusPullbackBridge : E F ζ hζ →* §KPGlobalCubicIdelePairing.E where
+  toFun e := ⟨(e.val, §KPGlobalTorusFunctionData.p e),
     (diagonal_formula F ⟨_, e.property⟩).symm⟩
   map_one' := by apply Subtype.ext; exact Prod.ext rfl (map_one _)
   map_mul' x y := by apply Subtype.ext; exact Prod.ext rfl (map_mul _ _ _)
 
 private theorem torusPullbackBridge_injective :
-    Function.Injective (torusPullbackBridge F ζ hζ) := by
-  intro x y h
-  exact Subtype.ext (congrArg (fun t : KPGlobalCubicIdelePairing.E F ζ hζ => t.val.1) h)
+    Function.Injective (torusPullbackBridge F ζ hζ) := fun x y h =>
+  Subtype.ext (congrArg (fun t : §KPGlobalCubicIdelePairing.E => t.val.1) h)
 
 private theorem commute_iff_beta (x y : E F ζ hζ) :
-    Commute x y ↔ KPGlobalCubicIdelePairing.beta3 F ζ hζ
-      (pD F ζ hζ x) (pD F ζ hζ y) = 1 := by
-  have h := KPGlobalCubicIdelePairing.commutator_annihilators F ζ hζ
-    (torusPullbackBridge F ζ hζ x) (torusPullbackBridge F ζ hζ y)
+    Commute x y ↔ §KPGlobalCubicIdelePairing.beta3
+      (§pD x) (§pD y) = 1 := by
+  have h := §KPGlobalCubicIdelePairing.commutator_annihilators
+    (§torusPullbackBridge x) (§torusPullbackBridge y)
   constructor
   · intro hc
-    exact h.mp (hc.map (torusPullbackBridge F ζ hζ))
+    exact h.mp (hc.map §torusPullbackBridge)
   · intro hb
-    apply torusPullbackBridge_injective F ζ hζ
+    apply §torusPullbackBridge_injective
     simpa only [map_mul] using (h.mpr hb).eq
 
  def baseEval (v : KPHilbert.Place F) :
@@ -104,8 +105,6 @@ private theorem commute_iff_beta (x y : E F ζ hζ) :
  theorem eval_diagonal (v : KPHilbert.Place F) (y : KPGlobalCubicIdelePairing.Ideles F) :
     baseEval F v (KPGlobalCubicIdelePairing.diagonalPGL F y) =
       KPPGLLocalCover.baseQuotient F v (diagonalHom F v (KPGlobalCubicIdelePairing.ideleEval F v y)) := by
-  change KPPGLLocalCover.baseQuotient F v
-    (KPAdelicCoverRestrictedProduct.matrixEval F v (KPGlobalCubicIdelePairing.diagonalHom F y)) = _
   apply congrArg (KPPGLLocalCover.baseQuotient F v)
   apply Matrix.GeneralLinearGroup.ext
   intro i j
@@ -114,35 +113,34 @@ private theorem commute_iff_beta (x y : E F ζ hζ) :
       KPGlobalCubicIdelePairing.diagonalMatrix, diagonalHom, KubotaRankTwo.coe_d,
       KPGlobalCubicIdelePairing.ideleEval]
 private theorem raw_local (P : CompatibleLocalData F ζ hζ)
-    (x : rawB F ζ hζ P) (v : KPHilbert.Place F) :
-    ∃ b : localPreimage F ζ hζ v (P.localData v).L,
-      b.val.val = KPPGLLocalCover.coverQuotient F ζ hζ v (x.val v) := by
+    (x : §rawB P) (v : KPHilbert.Place F) :
+    ∃ b : §localPreimage v (P.localData v).L,
+      b.val.val = §KPPGLLocalCover.coverQuotient v (x.val v) := by
   obtain ⟨b, hb, he⟩ := x.property
-  let e : E F ζ hζ := b
-  have hproj : KPAdelicCoverRestrictedProduct.pglProjection F ζ hζ b.val =
-      KPGlobalCubicIdelePairing.diagonalPGL F (KPGlobalTorusFunctionData.p F ζ hζ e) :=
+  let e : §E := b
+  have hproj : §KPAdelicCoverRestrictedProduct.pglProjection b.val =
+      KPGlobalCubicIdelePairing.diagonalPGL F (§KPGlobalTorusFunctionData.p e) :=
     (diagonal_formula F ⟨_, b.property⟩).symm
-  have he' : b.val = KPAdelicCoverRestrictedProduct.scalarQuotient F ζ hζ
-      (KPAdelicCoverRestrictedProduct.amalgamation F ζ hζ x.val) := he
-  have hlocal : KPPGLLocalCover.projection F ζ hζ v
-      (KPPGLLocalCover.coverQuotient F ζ hζ v (x.val v)) =
+  have he' : b.val = §KPAdelicCoverRestrictedProduct.scalarQuotient
+      (§KPAdelicCoverRestrictedProduct.amalgamation x.val) := he
+  have hlocal : §KPPGLLocalCover.projection v
+      (§KPPGLLocalCover.coverQuotient v (x.val v)) =
       KPPGLLocalCover.baseQuotient F v (diagonalHom F v
-        (KPGlobalCubicIdelePairing.ideleEval F v (KPGlobalTorusFunctionData.p F ζ hζ e))) := by
+        (KPGlobalCubicIdelePairing.ideleEval F v (§KPGlobalTorusFunctionData.p e))) := by
     have h := congrArg (baseEval F v) hproj
-    rw [he'] at h
-    rw [eval_diagonal] at h
+    rw [he', eval_diagonal] at h
     change KPPGLLocalCover.baseQuotient F v
       (KPAdelicCoverRestrictedProduct.matrixEval F v
-        (KPAdelicCoverRestrictedProduct.restrictedProjection F ζ hζ x.val)) = _ at h
+        (§KPAdelicCoverRestrictedProduct.restrictedProjection x.val)) = _ at h
     rw [KPAdelicCoverRestrictedProduct.restrictedProjection_eval] at h
     exact h
-  let g : LocalE F ζ hζ v := ⟨KPPGLLocalCover.coverQuotient F ζ hζ v (x.val v),
-    ⟨KPGlobalCubicIdelePairing.ideleEval F v (KPGlobalTorusFunctionData.p F ζ hζ e), hlocal.symm⟩⟩
-  have hratio : localRatio F ζ hζ v g =
-      KPGlobalCubicIdelePairing.ideleEval F v (KPGlobalTorusFunctionData.p F ζ hζ e) :=
-    (localRatioValue_eq F ζ hζ v hlocal.symm).symm
+  let g : §LocalE v := ⟨§KPPGLLocalCover.coverQuotient v (x.val v),
+    ⟨KPGlobalCubicIdelePairing.ideleEval F v (§KPGlobalTorusFunctionData.p e), hlocal.symm⟩⟩
+  have hratio : §localRatio v g =
+      KPGlobalCubicIdelePairing.ideleEval F v (§KPGlobalTorusFunctionData.p e) :=
+    (§localRatioValue_eq v hlocal.symm).symm
   refine ⟨⟨g, ?_⟩, rfl⟩
-  change KPGlobalCubicIdelePairing.localClass F v (localRatio F ζ hζ v g) ∈ (P.localData v).L
+  change KPGlobalCubicIdelePairing.localClass F v (§localRatio v g) ∈ (P.localData v).L
   rw [hratio]
   exact hb v
 
@@ -165,7 +163,7 @@ private theorem diagonal_injective :
   simp [KPGlobalCubicIdelePairing.diagonalHom, KPGlobalCubicIdelePairing.diagonalMatrix,
     Matrix.GeneralLinearGroup.coe_mul, Matrix.GeneralLinearGroup.coe_scalar,
     Matrix.scalar, Matrix.mul_apply, Fin.sum_univ_two] at h11 h00
-  have hw1 : w = 1 := h11
+  have hw1 := h11
   subst hw1
   exact Units.ext (by simpa using h00)
 
@@ -173,18 +171,18 @@ private theorem pD_surjective : Function.Surjective (pD F ζ hζ) := by
   intro d
   obtain ⟨y, rfl⟩ := QuotientGroup.mk'_surjective
     (CubicCharacters.cubes (KPGlobalCenterRationalCharacter.Ideles F)) d
-  obtain ⟨g, hg⟩ := KPAdelicCoverRestrictedProduct.pglProjection_surjective F ζ hζ
+  obtain ⟨g, hg⟩ := §KPAdelicCoverRestrictedProduct.pglProjection_surjective
     (KPGlobalCubicIdelePairing.diagonalPGL F y)
-  have ht : g ∈ KPGlobalTorusFunctionData.torus F ζ hζ := by
+  have ht : g ∈ §KPGlobalTorusFunctionData.torus := by
     refine ⟨KPGlobalCubicIdelePairing.diagonalHom F y, hg.symm, ?_, ?_⟩
     · simp [KPGlobalCubicIdelePairing.diagonalHom, KPGlobalCubicIdelePairing.diagonalMatrix]
     · simp [KPGlobalCubicIdelePairing.diagonalHom, KPGlobalCubicIdelePairing.diagonalMatrix]
-  let e : E F ζ hζ := ⟨g, ht⟩
-  have hp : KPGlobalTorusFunctionData.p F ζ hζ e = y := by
+  let e : §E := ⟨g, ht⟩
+  have hp : §KPGlobalTorusFunctionData.p e = y := by
     apply diagonal_injective F
     exact (diagonal_formula F ⟨_, e.property⟩).trans hg
   refine ⟨e, ?_⟩
-  change QuotientGroup.mk' _ (KPGlobalTorusFunctionData.p F ζ hζ e) = _
+  change QuotientGroup.mk' _ (§KPGlobalTorusFunctionData.p e) = _
   rw [hp]
 
  def localPairingHom (v : KPHilbert.Place F) :
@@ -194,28 +192,28 @@ private theorem pD_surjective : Function.Surjective (pD F ζ hζ) := by
       map_one' := by
         induction x using QuotientGroup.induction_on with
         | H x =>
-          change KPGlobalCubicIdelePairing.localPairing F ζ hζ v
+          change §KPGlobalCubicIdelePairing.localPairing v
             (KPGlobalCubicIdelePairing.localClass F v x) 1 = 1
           rw [← map_one (KPGlobalCubicIdelePairing.localClass F v),
             KPGlobalCubicIdelePairing.localPairing_representatives]
-          simpa only [one_pow] using ((KPHilbert.B3_laws F ζ hζ v).2.2.2.2.1 x 1).2
+          simpa only [one_pow] using ((§KPHilbert.B3_laws v).2.2.2.2.1 x 1).2
       map_mul' y z := by
         induction x using QuotientGroup.induction_on with
         | H x =>
           induction y using QuotientGroup.induction_on with
           | H y =>
             induction z using QuotientGroup.induction_on with
-            | H z => exact (KPHilbert.B3_laws F ζ hζ v).2.1 x y z }
+            | H z => exact (§KPHilbert.B3_laws v).2.1 x y z }
   map_one' := by
     apply MonoidHom.ext
     intro y
     induction y using QuotientGroup.induction_on with
     | H y =>
-      change KPGlobalCubicIdelePairing.localPairing F ζ hζ v 1
+      change §KPGlobalCubicIdelePairing.localPairing v 1
         (KPGlobalCubicIdelePairing.localClass F v y) = 1
       rw [← map_one (KPGlobalCubicIdelePairing.localClass F v),
         KPGlobalCubicIdelePairing.localPairing_representatives]
-      simpa only [one_pow] using ((KPHilbert.B3_laws F ζ hζ v).2.2.2.2.1 1 y).1
+      simpa only [one_pow] using ((§KPHilbert.B3_laws v).2.2.2.2.1 1 y).1
   map_mul' x y := by
     apply MonoidHom.ext
     intro z
@@ -224,7 +222,7 @@ private theorem pD_surjective : Function.Surjective (pD F ζ hζ) := by
       induction y using QuotientGroup.induction_on with
       | H y =>
         induction z using QuotientGroup.induction_on with
-        | H z => exact (KPHilbert.B3_laws F ζ hζ v).1 x y z
+        | H z => exact (§KPHilbert.B3_laws v).1 x y z
 
 private theorem maximal_mem_of_annihilates {G : Type*} [CommGroup G]
     (b : G →* (G →* rootsOfUnity 3 F)) (halt : ∀ x, b x x = 1)
@@ -235,7 +233,7 @@ private theorem maximal_mem_of_annihilates {G : Type*} [CommGroup G]
     simp only [map_mul, MonoidHom.mul_apply, halt, one_mul, mul_one] at h
     exact eq_inv_of_mul_eq_one_right h
   have hxl (l : G) (hl : l ∈ L) (n : ℤ) : b (x ^ n) l = 1 := by
-    simp only [map_zpow, MonoidHom.zpow_apply, hx l hl, one_zpow]
+    simp [*]
   have hlx (l : G) (hl : l ∈ L) (n : ℤ) : b l (x ^ n) = 1 := by
     rw [hswap, hxl l hl n, inv_one]
   have hxx (n p : ℤ) : b (x ^ n) (x ^ p) = 1 := by
@@ -249,19 +247,18 @@ private theorem maximal_mem_of_annihilates {G : Type*} [CommGroup G]
     obtain ⟨p, rfl⟩ := Subgroup.mem_zpowers_iff.mp hv'
     simp only [map_mul, MonoidHom.mul_apply, hL.1 l hl m hm,
       hlx l hl p, hxl m hm n, hxx n p, mul_one, one_mul]
-  have heq := hL.2 _ le_sup_left hiso
-  rw [← heq]
+  rw [← hL.2 _ le_sup_left hiso]
   exact Subgroup.mem_sup_right (Subgroup.mem_zpowers x)
 
 private theorem product_maximal_isotropic (P : CompatibleLocalData F ζ hζ) :
-    IsMaximalIsotropic F (KPGlobalCubicIdelePairing.beta3 F ζ hζ) (M F ζ hζ P) := by
+    IsMaximalIsotropic F §KPGlobalCubicIdelePairing.beta3 (§M P) := by
   obtain ⟨e, he⟩ := KPGlobalCubicIdelePairing.restricted_cube_quotient F
   refine ⟨?_, ?_⟩
   · intro x hx y hy
-    change (∏ᶠ v, KPGlobalCubicIdelePairing.localPairing F ζ hζ v
+    change (∏ᶠ v, §KPGlobalCubicIdelePairing.localPairing v
       (KPGlobalCubicIdelePairing.classComparison F x v)
       (KPGlobalCubicIdelePairing.classComparison F y v)) = 1
-    have h : ∀ v, KPGlobalCubicIdelePairing.localPairing F ζ hζ v
+    have h : ∀ v, §KPGlobalCubicIdelePairing.localPairing v
         (KPGlobalCubicIdelePairing.classComparison F x v)
         (KPGlobalCubicIdelePairing.classComparison F y v) = 1 := by
       intro v
@@ -272,14 +269,14 @@ private theorem product_maximal_isotropic (P : CompatibleLocalData F ζ hζ) :
     intro x hx
     change ∀ v, KPGlobalCubicIdelePairing.classComparison F x v ∈ (P.localData v).L
     intro v
-    apply maximal_mem_of_annihilates F (localPairingHom F ζ hζ v) ?_
+    apply maximal_mem_of_annihilates F (§localPairingHom v) ?_
       (P.localData v).L (P.localData v).maximal
     · intro l hl
-      let t : KPGlobalCubicIdelePairing.RestrictedClasses F :=
+      let t :=
         RestrictedProduct.mulSingle (KPGlobalCubicIdelePairing.U F) v l
       obtain ⟨y, hy⟩ := e.surjective t
-      have hy' : KPGlobalCubicIdelePairing.classComparison F y = t := (he y).symm.trans hy
-      have hym : y ∈ M F ζ hζ P := by
+      have hy' := (he y).symm.trans hy
+      have hym : y ∈ §M P := by
         change ∀ w, KPGlobalCubicIdelePairing.classComparison F y w ∈ (P.localData w).L
         intro w
         rw [hy']
@@ -288,50 +285,50 @@ private theorem product_maximal_isotropic (P : CompatibleLocalData F ζ hζ) :
           simpa only [t, RestrictedProduct.mulSingle_eq_same] using hl
         · simpa only [t, RestrictedProduct.mulSingle_eq_of_ne _ _ hw] using (P.localData w).L.one_mem
       have hxy := hN x hx y (hMN hym)
-      change (∏ᶠ w, KPGlobalCubicIdelePairing.localPairing F ζ hζ w
+      change (∏ᶠ w, §KPGlobalCubicIdelePairing.localPairing w
         (KPGlobalCubicIdelePairing.classComparison F x w)
         (KPGlobalCubicIdelePairing.classComparison F y w)) = 1 at hxy
       rw [hy', finprod_eq_single _ v] at hxy
-      · change KPGlobalCubicIdelePairing.localPairing F ζ hζ v
+      · change §KPGlobalCubicIdelePairing.localPairing v
           (KPGlobalCubicIdelePairing.classComparison F x v) l = 1
         simpa only [t, RestrictedProduct.mulSingle_eq_same] using hxy
       · intro w hw
         rw [show t w = 1 from RestrictedProduct.mulSingle_eq_of_ne _ _ hw]
-        exact (localPairingHom F ζ hζ w _).map_one
+        exact (§localPairingHom w _).map_one
     · intro z
       induction z using QuotientGroup.induction_on with
-      | H z => exact ((KPHilbert.B3_laws F ζ hζ v).2.2.2.2.2 z).1
+      | H z => exact ((§KPHilbert.B3_laws v).2.2.2.2.2 z).1
 
 theorem product_polarization (P : CompatibleLocalData F ζ hζ) :
-    KPLocalPolarization.IsMaximalAbelian (B F ζ hζ P) ∧
-    ∀ (x : rawB F ζ hζ P) (v : KPHilbert.Place F),
-      ∃ b : localPreimage F ζ hζ v (P.localData v).L,
-        b.val.val = KPPGLLocalCover.coverQuotient F ζ hζ v (x.val v) := by
-  refine ⟨?_, fun x v => raw_local F ζ hζ P x v⟩
-  have hM := product_maximal_isotropic F ζ hζ P
-  refine ⟨fun x hx y hy => (commute_iff_beta F ζ hζ x y).mpr
+    KPLocalPolarization.IsMaximalAbelian (§B P) ∧
+    ∀ (x : §rawB P) (v : KPHilbert.Place F),
+      ∃ b : §localPreimage v (P.localData v).L,
+        b.val.val = §KPPGLLocalCover.coverQuotient v (x.val v) := by
+  refine ⟨?_, fun x v => §raw_local P x v⟩
+  have hM := §product_maximal_isotropic P
+  refine ⟨fun x hx y hy => (§commute_iff_beta x y).mpr
     (hM.1 _ hx _ hy), ?_⟩
   intro N hBN hN
-  have hNM : N.map (pD F ζ hζ) = M F ζ hζ P := by
+  have hNM : N.map §pD = §M P := by
     apply hM.2
     · intro d hd
-      obtain ⟨x, rfl⟩ := pD_surjective F ζ hζ d
+      obtain ⟨x, rfl⟩ := §pD_surjective d
       exact Subgroup.mem_map.mpr ⟨x, hBN hd, rfl⟩
     · intro x hx y hy
       obtain ⟨u, hu, rfl⟩ := Subgroup.mem_map.mp hx
       obtain ⟨v, hv, rfl⟩ := Subgroup.mem_map.mp hy
-      exact (commute_iff_beta F ζ hζ u v).mp (hN u hu v hv)
+      exact (§commute_iff_beta u v).mp (hN u hu v hv)
   apply le_antisymm _ hBN
   intro x hx
-  change pD F ζ hζ x ∈ M F ζ hζ P
+  change §pD x ∈ §M P
   rw [← hNM]
   exact Subgroup.mem_map.mpr ⟨x, hx, rfl⟩
 
 theorem raw_coordinate_mem (P : CompatibleLocalData F ζ hζ)
-    (x : rawB F ζ hζ P) (v : KPHilbert.Place F) :
-    ∃ b : localPreimage F ζ hζ v (P.localData v).L,
-      b.val.val = KPPGLLocalCover.coverQuotient F ζ hζ v (x.val v) :=
-  raw_local F ζ hζ P x v
+    (x : §rawB P) (v : KPHilbert.Place F) :
+    ∃ b : §localPreimage v (P.localData v).L,
+      b.val.val = §KPPGLLocalCover.coverQuotient v (x.val v) :=
+  §raw_local P x v
 
 end
 end DedekindZetaZeroFree.ProductPolarization
@@ -343,7 +340,6 @@ open scoped NumberField Classical BigOperators NNReal
 open NumberField IsDedekindDomain
 namespace DedekindZetaZeroFree.ProductPolarization
 noncomputable section
-set_option autoImplicit false
 variable (F : Type) [Field F] [NumberField F]
 variable (ζ : F) (hζ : IsPrimitiveRoot ζ 12)
 attribute [local instance] KPAdelicCoverRestrictedProduct.localTopology localCoverTopology
@@ -560,8 +556,8 @@ private theorem adjusted_locallyFinite (P : CompatibleLocalData F ζ hζ)
 theorem product_topology (P : CompatibleLocalData F ζ hζ)
     (T : FiniteAdjustment F ζ hζ P) :
     Continuous (rawProduct F ζ hζ P T) ∧
-      Topology.IsQuotientMap (rawProjection F ζ hζ P) := by
-  exact ⟨continuous_finprod (adjusted_raw_continuous F ζ hζ P T)
+      Topology.IsQuotientMap (rawProjection F ζ hζ P) :=
+  ⟨continuous_finprod (adjusted_raw_continuous F ζ hζ P T)
       (adjusted_locallyFinite F ζ hζ P T), projection_quotient F ζ hζ P⟩
 
 end
@@ -574,7 +570,6 @@ open scoped NumberField Classical BigOperators NNReal
 open NumberField IsDedekindDomain
 namespace DedekindZetaZeroFree.ProductPolarization
 noncomputable section
-set_option autoImplicit false
 variable (F : Type) [Field F] [NumberField F]
 variable (ζ : F) (hζ : IsPrimitiveRoot ζ 12)
 attribute [local instance] KPAdelicCoverRestrictedProduct.localTopology localCoverTopology
@@ -587,8 +582,7 @@ private theorem rawProduct_finiteSupport (P : CompatibleLocalData F ζ hζ)
     (T : FiniteAdjustment F ζ hζ P) (x : rawB F ζ hζ P) :
     Function.HasFiniteMulSupport
       (fun v => adjustedLocalValue F ζ hζ P T v (rawCoordinate F ζ hζ P x v)) := by
-  have hx : ∀ᶠ q in Filter.cofinite,
-      x.val (Sum.inr q) ∈ KPAdelicCoverRestrictedProduct.compact F ζ hζ (Sum.inr q) :=
+  have hx :=
     Filter.eventually_cofinite.mpr
       ((Filter.eventually_cofinite.mp x.val.property).preimage Sum.inr_injective.injOn)
   have hS : ∀ᶠ q in Filter.cofinite, q ∉ T.S := by
@@ -701,9 +695,7 @@ private theorem raw_local_center (P : CompatibleLocalData F ζ hζ)
   apply Subtype.ext
   change ⁅b.val, (rawCoordinate F ζ hζ P x v).val.val⁆ = 1
   apply hj
-  rw [map_one]
-  rw [hg'.symm, rawCoordinate_val, ← map_commutatorElement]
-  rw [hjformula]
+  rw [map_one, hg'.symm, rawCoordinate_val, ← map_commutatorElement, hjformula]
   have hh := raw_commutator_single F ζ hζ x.val v g
   have hmap := congrArg (fun y => KPAdelicCoverRestrictedProduct.scalarQuotient F ζ hζ
     (KPAdelicCoverRestrictedProduct.amalgamation F ζ hζ y)) hh
@@ -764,7 +756,6 @@ private theorem ordinaryTorus_commute (x y : KPGlobalTorusFunctionData.ordinaryT
   obtain ⟨b,hb,hb10,hb01⟩ := y.property
   rw [← ha, ← hb]
   apply Commute.map
-  change a * b = b * a
   apply Units.ext
   ext i j
   fin_cases i <;> fin_cases j <;>

@@ -96,7 +96,7 @@ theorem kp_cont_actual_cotangent_borel_refinement
     have h1 : (σ.val : KPCuspArithmetic.PGL2 F) * (σ⁻¹).val = 1 := by
       have h2 : ((σ * σ⁻¹ : (C.chart n).Isotropy) : KPCuspArithmetic.PGL2 F) = 1 := by
         rw [mul_inv_cancel]; simp
-      simpa using h2
+      simp
     rw [h1, one_smul]
   have hlmeas : ∀ n, MeasurableSet (liftedPiece C n) := fun n =>
     (C.properties n).measurable (hbase n)

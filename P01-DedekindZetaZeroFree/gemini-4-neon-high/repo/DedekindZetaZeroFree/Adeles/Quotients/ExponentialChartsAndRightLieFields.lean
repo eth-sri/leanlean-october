@@ -2,7 +2,7 @@ module
 
 public import DedekindZetaZeroFree.Metaplectic.Kubota.CubicLocalAndAdelicCovers
 public import DedekindZetaZeroFree.Eisenstein.Induction.HolomorphicSectionsAndResidueGerms
-public import DedekindZetaZeroFree.Adeles.Quotients.PGL.MeasurableSquaredNormDescent
+public import DedekindZetaZeroFree.Adeles.Quotients.PGL.DoubleQuotientTopology
 
 @[expose] public section
 
@@ -191,13 +191,6 @@ structure LiftedChart (U : FiniteLevel F ζ hζ) (geometric : Bool)
       (if geometric then (χ (centralLabel s) : ℂ) else 1) * f (lift x)
 
 attribute [instance] LiftedChart.stabilizer_group LiftedChart.stabilizer_finite
-
-structure SmallerChart {U : FiniteLevel F ζ hζ} {geometric : Bool}
-    {χ : rootsOfUnity 3 F →* Circle} (C : LiftedChart F ζ hζ U geometric χ) where
-  carrier : Set (ArchGroup F)
-  isOpen : IsOpen carrier
-  closure_compact : IsCompact (closure carrier)
-  closure_subset : closure carrier ⊆ C.openSet
 
 structure ExponentialChart (g : ArchGroup F) where
   chart : PartialHomeomorph (Coordinates F) (ArchGroup F)

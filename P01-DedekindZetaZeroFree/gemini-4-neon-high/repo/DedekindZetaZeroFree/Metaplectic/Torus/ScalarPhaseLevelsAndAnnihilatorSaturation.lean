@@ -5,6 +5,17 @@ public import DedekindZetaZeroFree.Metaplectic.Torus.ArchimedeanChartCharacter
 
 @[expose] public section
 
+
+set_option quotPrecheck false
+set_option hygiene false
+local notation:max "§" f:max => f F ζ hζ
+local notation "q1_" => §KPGlobalProductPolarizationCharacter.pD x
+local notation "q2_" => §KPGlobalProductPolarizationCharacter.B P
+local notation "q4_" => §KPGlobalCubicIdelePairing.beta3
+local notation "q5_" => §KPGlobalProductPolarizationCharacter.lambdaB P
+set_option hygiene true
+set_option quotPrecheck true
+
 section
 
 open scoped NumberField Classical
@@ -401,8 +412,8 @@ variable (F : Type) [Field F] [NumberField F] (ζ : F) (hζ : IsPrimitiveRoot ζ
       (Matrix.GeneralLinearGroup.scalar (Fin 2) w) = 1 :=
     (QuotientGroup.eq_one_iff _).mpr ⟨w, rfl⟩
   rw [(QuotientGroup.mk' (KPAdelicCoverRestrictedProduct.scalarSubgroup F)).map_mul, hs, mul_one]
- def torusPullbackBridge : KPGlobalTorusFunctionData.E F ζ hζ →* KPGlobalCubicIdelePairing.E F ζ hζ where
-  toFun e := ⟨(e.val, KPGlobalTorusFunctionData.p F ζ hζ e),
+ def torusPullbackBridge : KPGlobalTorusFunctionData.E F ζ hζ →* §KPGlobalCubicIdelePairing.E where
+  toFun e := ⟨(e.val, §KPGlobalTorusFunctionData.p e),
     (diagonal_formula F ⟨_, e.property⟩).symm⟩
   map_one' := by apply Subtype.ext; exact Prod.ext rfl (map_one _)
   map_mul' x y := by apply Subtype.ext; exact Prod.ext rfl (map_mul _ _ _)
@@ -413,15 +424,15 @@ private theorem torusPullbackBridge_injective :
   exact Subtype.ext (congrArg (fun t : KPGlobalCubicIdelePairing.E F ζ hζ => t.val.1) h)
 
 private theorem commute_iff_beta (x y : KPGlobalTorusFunctionData.E F ζ hζ) :
-    Commute x y ↔ KPGlobalCubicIdelePairing.beta3 F ζ hζ
-      (KPGlobalProductPolarizationCharacter.pD F ζ hζ x) (KPGlobalProductPolarizationCharacter.pD F ζ hζ y) = 1 := by
-  have h := KPGlobalCubicIdelePairing.commutator_annihilators F ζ hζ
-    (torusPullbackBridge F ζ hζ x) (torusPullbackBridge F ζ hζ y)
+    Commute x y ↔ q4_
+      q1_ (§KPGlobalProductPolarizationCharacter.pD y) = 1 := by
+  have h := §KPGlobalCubicIdelePairing.commutator_annihilators
+    (§torusPullbackBridge x) (§torusPullbackBridge y)
   constructor
   · intro hc
-    exact h.mp (hc.map (torusPullbackBridge F ζ hζ))
+    exact h.mp (hc.map §torusPullbackBridge)
   · intro hb
-    apply torusPullbackBridge_injective F ζ hζ
+    apply §torusPullbackBridge_injective
     simpa only [map_mul] using (h.mpr hb).eq
 
 private theorem central_difference (x y : KPGlobalTorusFunctionData.E F ζ hζ)
@@ -434,25 +445,25 @@ private theorem central_difference (x y : KPGlobalTorusFunctionData.E F ζ hζ)
   rw [map_mul, map_inv, h, mul_inv_cancel]
   exact (KPGlobalCubicIdelePairing.beta3_radical_zero F ζ hζ 1).mpr rfl _
 
-private theorem commutator_root (x y : KPGlobalTorusFunctionData.E F ζ hζ) :
+private theorem commutator_root (x y : §KPGlobalTorusFunctionData.E) :
     x * y * x⁻¹ * y⁻¹ =
-      (KPGlobalCenterRationalCharacter.centralRoot F ζ hζ
-        (KPGlobalCubicIdelePairing.beta3 F ζ hζ
-          (KPGlobalProductPolarizationCharacter.pD F ζ hζ x)
-          (KPGlobalProductPolarizationCharacter.pD F ζ hζ y) ^ 4)).val := by
+      (§KPGlobalCenterRationalCharacter.centralRoot
+        (q4_
+          q1_
+          (§KPGlobalProductPolarizationCharacter.pD y) ^ 4)).val := by
   apply Subtype.ext
   have h := congrArg (fun t : KPGlobalCubicIdelePairing.E F ζ hζ => t.val.1)
-    (KPGlobalCubicIdelePairing.actual_torus_commutator F ζ hζ
-      (torusPullbackBridge F ζ hζ x) (torusPullbackBridge F ζ hζ y))
+    (§KPGlobalCubicIdelePairing.actual_torus_commutator
+      (§torusPullbackBridge x) (§torusPullbackBridge y))
   rw [KPGlobalCenterRationalCharacter.centralRoot_formula]
   exact h
 
  def normalizedB
     (P : KPGlobalProductPolarizationCharacter.CompatibleLocalData F ζ hζ)
-    (T : KPGlobalProductPolarizationCharacter.FiniteAdjustment F ζ hζ P) :
-    KPGlobalProductPolarizationCharacter.B F ζ hζ P →* ℂˣ where
-  toFun b := KPGlobalProductPolarizationCharacter.lambdaB F ζ hζ P T b /
-    KPGlobalCenterRationalCharacter.positiveComplex (KPGlobalCenterRationalCharacter.nu F ζ hζ b.val)
+    (T : §KPGlobalProductPolarizationCharacter.FiniteAdjustment P) :
+    q2_ →* ℂˣ where
+  toFun b := q5_ T b /
+    KPGlobalCenterRationalCharacter.positiveComplex (§KPGlobalCenterRationalCharacter.nu b.val)
   map_one' := by simp
   map_mul' a b := by simp [div_mul_div_comm]
 
@@ -665,14 +676,14 @@ variable (F : Type) [Field F] [NumberField F] (ζ : F) (hζ : IsPrimitiveRoot ζ
 theorem archSmooth_of_chart_character_one
     (Q : KPGlobalTorusFunctionData.Polarization F ζ hζ)
     (hchart : ∀ z : KPGlobalTorusFunctionData.TorusArch F,
-      ∃ h : Q.H, h.val = KPGlobalTorusFunctionData.torusArchChart F ζ hζ z ∧
+      ∃ h : Q.H, h.val = §KPGlobalTorusFunctionData.torusArchChart z ∧
         Q.character h = 1)
-    (f : KPGlobalTorusFunctionData.TorusFunctions F ζ hζ Q) :
+    (f : §KPGlobalTorusFunctionData.TorusFunctions Q) :
     f ∈ KPGlobalTorusFunctionData.ArchSmooth Q.H Q.character.toMonoidHom
-      (KPGlobalTorusFunctionData.torusArchChart F ζ hζ)
+      §KPGlobalTorusFunctionData.torusArchChart
       (KPGlobalTorusFunctionData.torusArchDomain F) := by
   intro g
-  have he : (fun z => f.val (KPGlobalTorusFunctionData.torusArchChart F ζ hζ z * g)) =
+  have he : (fun z => f.val (§KPGlobalTorusFunctionData.torusArchChart z * g)) =
       fun _ => f.val g := by
     funext z
     obtain ⟨h, hh, hc⟩ := hchart z

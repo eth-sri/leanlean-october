@@ -45,7 +45,7 @@ theorem coset_left (u : inducingSubgroup U) (g : G) :
   apply Quotient.sound
   change (QuotientGroup.rightRel (inducingSubgroup U)) ((u : G) * g) g
   rw [QuotientGroup.rightRel_apply]
-  simpa using (inducingSubgroup U).inv_mem u.property
+  simp
 
 theorem sectionValue_out (F : P U) (g : G) :
     sectionValue U F (Quotient.mk (QuotientGroup.rightRel (inducingSubgroup U)) g).out =
@@ -172,17 +172,6 @@ theorem finiteSupportEquiv_apply (F : P U) (g : G) :
         sectionValue U F g := by
   exact sectionValue_out U F g
 
-noncomputable def finiteSupportRepresentation : Representation ℂ G (Cosets U →₀ ℂ) where
-  toFun h := (finiteSupportEquiv U).toLinearMap ∘ₗ representation U h ∘ₗ
-    (finiteSupportEquiv U).symm.toLinearMap
-  map_one' := by
-    ext f
-    simp
-  map_mul' := by
-    intro g h
-    ext f
-    simp [map_mul, Module.End.mul_apply]
-
 noncomputable def delta : P U :=
   (finiteSupportEquiv U).symm
     (Finsupp.single (Quotient.mk (QuotientGroup.rightRel (inducingSubgroup U)) 1) 1)
@@ -208,7 +197,7 @@ theorem delta_fixed (u : inducingSubgroup U) :
   rw [representation_apply, delta_apply, delta_apply]
   have he : g * (u : G) ∈ inducingSubgroup U ↔ g ∈ inducingSubgroup U :=
     mul_mem_cancel_right u.property
-  simp only [Set.indicator, Set.mem_setOf_eq]
+  simp only [Set.indicator]
   change (if g * (u : G) ∈ inducingSubgroup U then (1 : ℂ) else 0) =
     (if g ∈ inducingSubgroup U then 1 else 0)
   rw [he]

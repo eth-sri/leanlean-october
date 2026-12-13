@@ -45,13 +45,6 @@ theorem coe_traceDualIdealUnit
         (I : FractionalIdeal (𝓞 K)⁰ K) :=
   rfl
 
-@[simp]
-theorem traceDualIdealUnit_traceDualIdealUnit
-    (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
-    traceDualIdealUnit K (traceDualIdealUnit K I) = I := by
-  ext
-  simp
-
 theorem coe_traceDualIdealUnit_eq_dual_one_mul_inv
     (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
     (traceDualIdealUnit K I : FractionalIdeal (𝓞 K)⁰ K) =

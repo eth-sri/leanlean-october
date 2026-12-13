@@ -32,7 +32,7 @@ private lemma divisor_bin (X : ℝ) (hX : 1 ≤ 2 * X)
   cases hj0 : j with
   | zero =>
     refine ⟨1, Finset.mem_insert_self _ _, le_refl _, hf1, hf, ?_, ?_⟩
-    · simp only [if_pos rfl]; exact hf1
+    · simp; exact hf1
     · have hle : norm f ≤ 1 := by simpa only [hj0, pow_zero] using hj
       linarith
   | succ k =>

@@ -86,7 +86,7 @@ private lemma lift_conjugation (g k : KPLocalCube.LocalGL2 F v)
       subst xg
       change KPLocalCover.CubicGL2Raw.mk _ _ = KPLocalCover.CubicGL2Raw.mk _ _
       congr 1
-      · simp [KPLocalCover.rawMul, mul_assoc]
+      · simp [mul_assoc]
       · simpa [KPLocalCover.rawMul, KPLocalCover.sectionMap, mul_comm] using
           congrArg (fun z => xe * z) he
   exact (mul_inv_eq_iff_eq_mul).mpr hmul
@@ -292,7 +292,7 @@ theorem raw_extension_conjugation_near_identity (m : ℕ) (hm : 1 ≤ m)
       subst xg
       change KPLocalCover.CubicGL2Raw.mk _ _ = KPLocalCover.CubicGL2Raw.mk _ _
       congr 1
-      · simp [KPLocalCover.rawMul, mul_assoc]
+      · simp [mul_assoc]
       · simpa [KPLocalCover.rawMul, KPLocalCover.sectionMap, mul_comm] using
           congrArg (fun z => xe * z) he
   exact (mul_inv_eq_iff_eq_mul).mpr hmul

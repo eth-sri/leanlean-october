@@ -506,7 +506,7 @@ private theorem exponent_power (p q : ExteriorPrime A) (n : ℕ) :
   by_cases h : q = p
   · simp [h]
   · have h' : q.val.asIdeal ≠ p.val.asIdeal := fun hh => h (Subtype.ext (HeightOneSpectrum.asIdeal_injective hh))
-    simp [h, h', Ne.symm h']
+    simp [h, h']
 private theorem power_allowed (p : ExteriorPrime A) (n : ℕ) :
     A.IsAllowed C.correction.B
       (WeightedFiniteCoefficient.fieldUnit A (generator C p ^ n) (power_generates p n).1) := by
@@ -525,7 +525,7 @@ private theorem local_unit_one (p : ExteriorPrime A) (n : ℕ) :
   have hπ : (generator C p : F) ≠ 0 := by exact_mod_cast (generator_generates C p).1
   have hu : uniformizer C p ≠ 0 := (map_ne_zero (algebraMap F (LocalField p))).mpr hπ
   have hu' : algebraMap F (LocalField p) (generator C p : F) ≠ 0 := hu
-  simp [MaskedQuotientCRT.primeExponent, exponent_power, uniformizer, map_pow, hπ, hu']
+  simp [MaskedQuotientCRT.primeExponent, exponent_power, uniformizer, map_pow, hu']
 private theorem prime_sum_eq (D : ComparisonPoissonCoefficientData F A)
     (hD : WeightedFiniteCoefficient.ArithmeticCompatibility A D σ η hS C.correction)
     (p : ExteriorPrime A) (t k J : ℕ) :
@@ -1067,7 +1067,7 @@ theorem initial_absolute_euler
     have hsub {a : ℂ} (ha : ‖a‖ < 1) : 1 - a ≠ 0 := by
       intro he
       have he' : a = 1 := (sub_eq_zero.mp he).symm
-      simpa [he'] using ha
+      simp [he'] at ha
     have hv : 1 - CorrectionFactors.V p z ≠ 0 := by
       apply hsub
       rw [← raw_term_zeta]

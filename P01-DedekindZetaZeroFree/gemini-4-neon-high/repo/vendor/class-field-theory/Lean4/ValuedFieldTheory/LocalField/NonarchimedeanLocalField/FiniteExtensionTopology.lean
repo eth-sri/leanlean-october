@@ -86,20 +86,6 @@ noncomputable def finiteExtensionSpectralNormedField
   letI : IsUltrametricDist K := localFieldIsUltrametricDist K
   exact spectralNorm.nontriviallyNormedField K L
 
-/-- A finite extension is complete for its canonical spectral norm. -/
-theorem finiteExtensionSpectralCompleteSpace
-    (K L : Type) [Field K] [Field L] [Algebra K L]
-    [FiniteDimensional K L]
-    [ValuativeRel K] [TopologicalSpace K]
-    [IsNonarchimedeanLocalField K] :
-    letI : NontriviallyNormedField L :=
-      finiteExtensionSpectralNormedField K L
-    CompleteSpace L := by
-  let : NontriviallyNormedField K :=
-    localFieldNontriviallyNormedField K
-  let : IsUltrametricDist K := localFieldIsUltrametricDist K
-  exact spectralNorm.completeSpace K L
-
 /-- A finite extension is locally compact for its canonical spectral norm. -/
 theorem finiteExtensionSpectralLocallyCompactSpace
     (K L : Type) [Field K] [Field L] [Algebra K L]

@@ -93,12 +93,6 @@ theorem principalUnits_succ_le (K : Type u) [Field K] [ValuativeRel K] (n : Nat)
     principalUnits K (n + 1) ≤ principalUnits K n :=
   principalUnits_antitone K (Nat.le_succ n)
 
-/-- Every positive-index principal unit lies in the first principal-unit group. -/
-theorem principalUnits_le_one (K : Type u) [Field K] [ValuativeRel K]
-    {n : Nat} (hn : 1 ≤ n) :
-    principalUnits K n ≤ principalUnits K 1 :=
-  principalUnits_antitone K hn
-
 /-- Quotient of integer units by the actual principal-unit filtration. -/
 def IntegerUnitsPrincipalQuot (K : Type u) [Field K] [ValuativeRel K]
     (n : Nat) : Type u :=
@@ -136,39 +130,6 @@ theorem integerUnitsPrincipalQuotConcreteEquiv_mk
         (integerUnitsPrincipalQuotMk K n u) =
       QuotientGroup.mk u :=
   rfl
-
-/-- Every principal-unit quotient class has a valuation-ring unit representative. -/
-theorem integerUnitsPrincipalQuotMk_surjective
-    (K : Type u) [Field K] [ValuativeRel K] (n : Nat) :
-    Function.Surjective (integerUnitsPrincipalQuotMk K n) :=
-  QuotientGroup.mk'_surjective (principalUnits K n)
-
-/-- The kernel of the principal-unit quotient map is the `n`-th principal-unit subgroup. -/
-theorem integerUnitsPrincipalQuotMk_ker
-    (K : Type u) [Field K] [ValuativeRel K] (n : Nat) :
-    MonoidHom.ker (integerUnitsPrincipalQuotMk K n) = principalUnits K n :=
-  QuotientGroup.ker_mk' (N := principalUnits K n)
-
-/-- A unit maps to the identity quotient class exactly when it lies in the `n`-th principal-unit
-subgroup. -/
-@[simp]
-theorem integerUnitsPrincipalQuotMk_eq_one_iff
-    (K : Type u) [Field K] [ValuativeRel K] (n : Nat) (u : 𝒪[K]ˣ) :
-    integerUnitsPrincipalQuotMk K n u = 1 ↔ u ∈ principalUnits K n := by
-  change QuotientGroup.mk' (principalUnits K n) u = 1 ↔ _
-  exact QuotientGroup.eq_one_iff (N := principalUnits K n) u
-
-/-- Two units determine the same quotient class exactly when their quotient lies in the `n`-th
-principal-unit subgroup. -/
-@[simp]
-theorem integerUnitsPrincipalQuotMk_eq_iff_div_mem
-    (K : Type u) [Field K] [ValuativeRel K] (n : Nat) (u v : 𝒪[K]ˣ) :
-    integerUnitsPrincipalQuotMk K n u =
-        integerUnitsPrincipalQuotMk K n v ↔
-      u / v ∈ principalUnits K n := by
-  change (QuotientGroup.mk u : 𝒪[K]ˣ ⧸ principalUnits K n) =
-      QuotientGroup.mk v ↔ _
-  exact QuotientGroup.eq_iff_div_mem (N := principalUnits K n)
 
 /-- Descend a homomorphism that kills `U^n` to the named quotient. -/
 def integerUnitsPrincipalQuotLift
@@ -209,12 +170,6 @@ lemma unit_mul_sub_one_eq (K : Type u) [Field K] [ValuativeRel K] (a b : 𝒪[K]
         ((a : 𝒪[K]) - 1) + ((b : 𝒪[K]) - 1) := by
   simp only [Units.val_mul]
   ring
-
-/-- Powers of the maximal ideal decrease as their exponent increases. -/
-lemma maximalIdeal_pow_antitone (K : Type u) [Field K] [ValuativeRel K]
-    {m n : Nat} (h : m ≤ n) :
-    (𝓂[K] ^ n : Ideal 𝒪[K]) ≤ (𝓂[K] ^ m : Ideal 𝒪[K]) :=
-  Ideal.pow_le_pow_right h
 
 end
 end LocalFieldTheory

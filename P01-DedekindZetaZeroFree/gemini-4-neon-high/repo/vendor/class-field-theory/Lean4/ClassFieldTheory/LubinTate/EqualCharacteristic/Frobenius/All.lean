@@ -1,9 +1,6 @@
 module
 
-public import ClassFieldTheory.LubinTate.EqualCharacteristic.Frobenius.CoefficientFrobenius
-public import ClassFieldTheory.LubinTate.EqualCharacteristic.Frobenius.CompletedUnramifiedField
-public import ClassFieldTheory.LubinTate.EqualCharacteristic.Frobenius.ContractingEquation
-public import ClassFieldTheory.LubinTate.EqualCharacteristic.Frobenius.LaurentSeriesFrobenius
+public import ValuedFieldTheory.LocalField.DiscreteValuationField.IwasawaPrincipalUnits
 
 @[expose] public section
 

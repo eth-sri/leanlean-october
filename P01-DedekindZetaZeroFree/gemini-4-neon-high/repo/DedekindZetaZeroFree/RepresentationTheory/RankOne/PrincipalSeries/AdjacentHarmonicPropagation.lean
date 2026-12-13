@@ -78,7 +78,7 @@ theorem adjacent_raising (s : ℝ) (n : ℕ) (hcoeff : (n : ℂ)+1+2*(s : ℂ) �
       (KPCplxHarmonicPropagation.RaisingCalculation.harmonicSection_compact s n)]
     have hpartial : MvPolynomial.pderiv 2 p = 0 := by
       simp [p, KPCplxHarmonicPropagation.RaisingCalculation.transverse,
-        MvPolynomial.pderiv_pow, MvPolynomial.pderiv_C_mul, Pi.single_apply]
+        MvPolynomial.pderiv_pow]
     simp only [noncompactAxis, Matrix.cons_val_zero, hpartial, zero_sub,
       map_neg, map_smul, smul_neg, smul_smul]
     simp only [noncompactCoefficient, Matrix.cons_val_zero, c, neg_mul, neg_smul]
@@ -99,7 +99,7 @@ theorem adjacent_raising (s : ℝ) (n : ℕ) (hcoeff : (n : ℂ)+1+2*(s : ℂ) �
       have hp0 : MvPolynomial.X 2 * p ≠ 0 := by
         intro hz
         have hval := congrArg (MvPolynomial.eval (![1,0,1] : Fin 3 → ℂ)) hz
-        simpa [p, KPCplxHarmonicPropagation.RaisingCalculation.transverse] using hval
+        simp [p, KPCplxHarmonicPropagation.RaisingCalculation.transverse] at hval
       exact compact_polynomial_ne_zero_lowering (n+1) _ hhom hp0
     exact hpoly ((smul_eq_zero.mp hprof.symm).resolve_left hc)
   exact harmonic_le_of_nonzero_vector s U hU (n+1) D hDU hDt hD0

@@ -179,7 +179,7 @@ private theorem sign_tame (v : HeightOneSpectrum (𝓞 F)) (hodd : ringChar (Res
   have hs := tame_symbol_one_iff v hodd hm u
   have hq := quadraticChar_dichotomy hn
   have hqi := quadraticChar_one_iff_isSquare hn
-  simp only [signHom, MonoidHom.coe_mk, OneHom.coe_mk, MulEquiv.map_eq_one_iff]
+  simp only [signHom, MonoidHom.coe_mk, OneHom.coe_mk]
   split_ifs with h
   · have h := (KummerTheory.nthRootsSubgroupEquivRootsOfUnity (v.adicCompletion F) 2).map_eq_one_iff.mp h
     have h := hs.mp h
@@ -316,7 +316,7 @@ private theorem signed_formula (A : SArithmeticData F) (v : HeightOneSpectrum (�
       (if Even n then 1 else quadratic v (IsLocalRing.residue _ (w : v.adicCompletionIntegers F))) := by
   let B := signedPair A v
   change B _ _ = _
-  simp only [map_mul, MonoidHom.mul_apply, map_zpow, MonoidHom.zpow_apply]
+  simp only [map_mul, MonoidHom.mul_apply, map_zpow]
   have huu : B (localUnit v u) (localUnit v w) = 1 := by
     rw [signedPair_apply,actual_integral_integral A v hodd]
     exact map_one _

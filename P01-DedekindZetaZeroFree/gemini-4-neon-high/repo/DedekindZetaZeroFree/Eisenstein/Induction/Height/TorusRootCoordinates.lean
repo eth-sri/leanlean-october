@@ -20,7 +20,7 @@ private theorem row_map (A : KPChamberHeight.RatGL F) (B : KPChamberHeight.AdelG
       (GeneralLinearGroup.map f (GeneralLinearGroup.map (algebraMap F (KPChamberHeight.Adele F)) A * B)) j =
     KPChamberHeight.rowAction (fun i => (f.comp (algebraMap F (KPChamberHeight.Adele F))) (A 1 i))
       (GeneralLinearGroup.map f B) j := by
-  simp [KPChamberHeight.rowAction, Fin.sum_univ_two, Matrix.mul_apply, map_add, map_mul]
+  simp [KPChamberHeight.rowAction, Fin.sum_univ_two, Matrix.mul_apply, map_mul]
 
 private theorem finite_rational_mul (A : RatGL F) (B : AdelGL F)
     (v : HeightOneSpectrum (RingOfIntegers F)) :
@@ -119,7 +119,7 @@ private theorem rowHeight_rational_mul (A : RatGL F) (B : AdelGL F) :
     intro h
     have hz : ∀ i, A 1 i = 0 := fun i => congrFun h i
     have hi := congrArg (fun M : Matrix (Fin 2) (Fin 2) F => M 1 1) A.mul_inv
-    simpa [Matrix.mul_apply, hz] using hi
+    simp [Matrix.mul_apply, hz] at hi
   have hf : Function.HasFiniteMulSupport (finiteFactor F (fun i => A 1 i) B) :=
     Filter.eventually_cofinite.mp (finiteFactor_eventually_one F _ hr B)
   have hd : Function.HasFiniteMulSupport

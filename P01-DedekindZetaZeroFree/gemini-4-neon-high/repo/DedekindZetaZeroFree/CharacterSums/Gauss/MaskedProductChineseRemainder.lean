@@ -12,20 +12,22 @@ open NumberField IsDedekindDomain
 
 namespace DedekindZetaZeroFree.MaskedProductAssembly
 noncomputable section
-set_option autoImplicit false
 variable {F : Type} [Field F] [NumberField F]
 
+local notation "n0_" => HeightOneSpectrum (𝓞 F)
+
+
 def indexedPrime (A : SArithmeticData F)
-    (P : Finset (HeightOneSpectrum (𝓞 F)))
+    (P : Finset n0_)
     (p : P → A.Exterior) (hp : ∀ v : P, (p v).val = v.val.asIdeal)
     (v : P) : LocalFiniteSums.ExteriorPrime A :=
   ⟨v.val, by rw [← hp v]; exact (p v).property.2⟩
 
 @[simp] theorem indexedPrime_ideal (A : SArithmeticData F)
-    (P : Finset (HeightOneSpectrum (𝓞 F)))
+    (P : Finset n0_)
     (p : P → A.Exterior) (hp : ∀ v : P, (p v).val = v.val.asIdeal) (v : P) :
-    LocalFiniteSums.primeIdeal (indexedPrime A P p hp v) = p v := by
-  exact Subtype.ext (hp v).symm
+    LocalFiniteSums.primeIdeal (indexedPrime A P p hp v) = p v :=
+  Subtype.ext (hp v).symm
 
 private theorem span_prod (A : SArithmeticData F) {ι : Type*}
     (T : Finset ι) (f : ι → A.R) :
@@ -37,7 +39,7 @@ private theorem span_prod (A : SArithmeticData F) {ι : Type*}
       ← Ideal.span_singleton_mul_span_singleton, ih]
 
 private theorem product_generates (A : SArithmeticData F)
-    (I : A.Exterior) (P : Finset (HeightOneSpectrum (𝓞 F)))
+    (I : A.Exterior) (P : Finset n0_)
     (p : P → A.Exterior) (hp : ∀ v : P, (p v).val = v.val.asIdeal)
     (π : P → A.R) (hπ : ∀ v : P, A.Generates (p v) (π v))
     (e : P → ℕ) (hI : I.val = ∏ v : P, v.val.asIdeal ^ e v) :
@@ -83,7 +85,7 @@ private theorem exponent_prime (q v : HeightOneSpectrum (𝓞 F)) :
   exact propext HeightOneSpectrum.ext_iff.symm
 
 private theorem exponent_prime_product (P : Finset (HeightOneSpectrum (𝓞 F)))
-    (e : P → ℕ) (q : HeightOneSpectrum (𝓞 F)) :
+    (e : P → ℕ) (q : n0_) :
     idealPrimeExponent q.asIdeal (∏ v : P, v.val.asIdeal ^ e v) =
       ∑ v : P, if q = v.val then e v else 0 := by
   rw [exponent_prod _ _ (fun v _ => pow_ne_zero _ v.val.ne_bot)]
@@ -93,18 +95,16 @@ private theorem exponent_prime_product (P : Finset (HeightOneSpectrum (𝓞 F)))
   split <;> simp_all
 
 private theorem exponent_off_support (P : Finset (HeightOneSpectrum (𝓞 F)))
-    (e : P → ℕ) (q : HeightOneSpectrum (𝓞 F))
+    (e : P → ℕ) (q : n0_)
     (hq : ¬ ∃ v : P, q = v.val) :
     idealPrimeExponent q.asIdeal (∏ v : P, v.val.asIdeal ^ e v) = 0 := by
   rw [exponent_prime_product]
-  apply Finset.sum_eq_zero
-  intro v _
-  exact if_neg (fun h => hq ⟨v, h⟩)
+  aesop
 
 theorem prime_product_assembly_data
     (A : SArithmeticData F)
     (Ic In Is Ir Iu : A.Exterior) (u : A.R) (hu : A.Generates Iu u)
-    (P : Finset (HeightOneSpectrum (𝓞 F)))
+    (P : Finset n0_)
     (p : P → A.Exterior) (hp : ∀ v : P, (p v).val = v.val.asIdeal)
     (π : P → A.R) (hπ : ∀ v : P, A.Generates (p v) (π v))
     (hSupport : ∀ I ∈ ({Ic, In, Is, Ir, Iu} : Finset A.Exterior),
@@ -205,7 +205,6 @@ open NumberField IsDedekindDomain
 
 namespace DedekindZetaZeroFree.MaskedProductAssembly
 noncomputable section
-set_option autoImplicit false
 variable {F : Type} [Field F] [NumberField F]
 
 theorem indexed_coefficient_crt
@@ -238,7 +237,7 @@ theorem indexed_coefficient_crt
         (MaskedQuotientCRT.localUnitPart C (indexedPrime A P p hp v) Is s hs)
         (MaskedQuotientCRT.localUnitPart C (indexedPrime A P p hp v) Ia a ha)
         (MaskedQuotientCRT.localUnitPart C (indexedPrime A P p hp v) Ih h hh) := by
-  let Q : Finset (LocalFiniteSums.ExteriorPrime A) :=
+  let Q :=
     (Finset.univ : Finset P).image (indexedPrime A P p hp)
   have hinj : Set.InjOn (indexedPrime A P p hp) ↑(Finset.univ : Finset P) := by
     intro x _ y _ hxy
@@ -287,7 +286,6 @@ open NumberField IsDedekindDomain
 
 namespace DedekindZetaZeroFree.MaskedProductAssembly
 noncomputable section
-set_option autoImplicit false
 variable {F : Type} [Field F] [NumberField F]
 
 private theorem transport
@@ -310,17 +308,10 @@ private theorem transport
       UniqueFactorizationMonoid.normalizedFactors_irreducible p.val.irreducible]
   apply Units.ext
   apply Subtype.ext
-  change ((MaskedQuotientCRT.localUnitPart C p I x hx).val :
-      LocalFiniteSums.LocalField p) = _
   rw [MaskedQuotientCRT.localUnitPart_spec]
-  simp only [Units.val_mul, Units.val_pow_eq_pow_val]
-  change _ = (((MaskedQuotientCRT.localUnitPart C p
-    (LocalFiniteSums.primeIdeal p) π hπ).val : LocalFiniteSums.LocalField p) ^
-      MaskedQuotientCRT.primeExponent p I) * (u₀.val : LocalFiniteSums.LocalField p)
+  simp
   rw [MaskedQuotientCRT.localUnitPart_spec, hp, pow_one, hu₀, hfree]
-  change algebraMap F (LocalFiniteSums.LocalField p)
-      ((π : F) ^ MaskedQuotientCRT.primeExponent p I * (x₀ : F)) / _ = _
-  simp only [map_mul, map_pow, div_pow]
+  simp
   ring
 
 variable {A : SArithmeticData F} {σ : F →+* ℂ}
@@ -341,7 +332,7 @@ private theorem unit_exists
   have hr : IsUnit (IsLocalRing.residue (LocalFiniteSums.LocalIntegers p) i) := by
     rw [hi_eq, ← he]
     exact hx.map e.toRingHom
-  have hi : IsUnit i := (IsLocalRing.residue_ne_zero_iff_isUnit i).mp hr.ne_zero
+  have hi := (IsLocalRing.residue_ne_zero_iff_isUnit i).mp hr.ne_zero
   refine ⟨hi.unit, ?_⟩
   rw [hi.unit_spec]
 
@@ -376,7 +367,7 @@ private theorem cross_unit
     IsUnit (Ideal.Quotient.mk (A.extendIdeal (p v)) (π w)) := by
 
   have hne : v.val ≠ w.val := fun h => hwv (Subtype.ext h).symm
-  have hcop : IsCoprime (v.val.asIdeal) (w.val.asIdeal) :=
+  have hcop :=
     HeightOneSpectrum.isCoprime_of_ne v.val w.val hne
   have hsup : (p v).val ⊔ (p w).val = ⊤ := by
     rw [hp v, hp w]
@@ -489,7 +480,6 @@ theorem prime_product_local_rescale
   have hχE (e : P → ℕ) :
       CompatiblePrimeRawLocal.chiOnUnits (σ := σ) q (E e) =
         ∏ w ∈ ({v}ᶜ : Finset P), σ (A.sexticResidue (p v) (π w)) ^ e w := by
-    dsimp only [E]
     rw [chi_prod]
     apply Finset.prod_congr rfl
     intro w hw
@@ -536,10 +526,6 @@ theorem prime_product_local_rescale
   rw [chi_mul q (b ^ (j v + 6 * l v)) (Uu * E l ^ 6), hχh,
     chi_mul q (b ^ k v) (E k), hχE,
     chi_mul q (b ^ t v) (E t), hχE]
-  change _ = σ (A.sexticResidue (p v) (uPrimeFree v)) ^ ((k v : ℤ) - t v) *
-    (∏ w ∈ ({v}ᶜ : Finset P), σ (A.sexticResidue (p v) (π w)) ^ k w) ^ (t v : ℤ) *
-    (∏ w ∈ ({v}ᶜ : Finset P), σ (A.sexticResidue (p v) (π w)) ^ t w) ^ ((t v : ℤ) - k v) *
-    CompatiblePrimeRawLocal.R C q (t v) (k v) (j v + 6 * l v) (b ^ k v) (b ^ t v) (b ^ (j v + 6 * l v))
   rw [CompatiblePrimeRawLocal.R_unit_rescale]
   simp only [mul_zpow]
   ring
@@ -556,7 +542,6 @@ open NumberField IsDedekindDomain
 
 namespace DedekindZetaZeroFree.MaskedProductAssembly
 noncomputable section
-set_option autoImplicit false
 variable {F : Type} [Field F] [NumberField F]
 
 theorem cross_prime_residue_ne_zero
@@ -568,7 +553,7 @@ theorem cross_prime_residue_ne_zero
     σ (A.sexticResidue (p v) (π w)) ≠ 0 := by
 
   have hne : v.val ≠ w.val := fun h => hwv (Subtype.ext h).symm
-  have hcop : IsCoprime (v.val.asIdeal) (w.val.asIdeal) :=
+  have hcop :=
     HeightOneSpectrum.isCoprime_of_ne v.val w.val hne
   have hsup : (p v).val ⊔ (p w).val = ⊤ := by
     rw [hp v, hp w]
@@ -606,7 +591,6 @@ open NumberField IsDedekindDomain
 
 namespace DedekindZetaZeroFree.GaussProductCancellation
 noncomputable section
-set_option autoImplicit false
 variable {F : Type} [Field F] [NumberField F]
 
  theorem coefficient_eq_masked_crt
@@ -651,17 +635,10 @@ theorem localUnitPart_primeFree_transport
       UniqueFactorizationMonoid.normalizedFactors_irreducible p.val.irreducible]
   apply Units.ext
   apply Subtype.ext
-  change ((MaskedQuotientCRT.localUnitPart C p I x hx).val :
-      LocalFiniteSums.LocalField p) = _
   rw [MaskedQuotientCRT.localUnitPart_spec]
-  simp only [Units.val_mul, Units.val_pow_eq_pow_val]
-  change _ = (((MaskedQuotientCRT.localUnitPart C p
-    (LocalFiniteSums.primeIdeal p) π hπ).val : LocalFiniteSums.LocalField p) ^
-      MaskedQuotientCRT.primeExponent p I) * (u₀.val : LocalFiniteSums.LocalField p)
+  simp
   rw [MaskedQuotientCRT.localUnitPart_spec, hp, pow_one, hu₀, hfree]
-  change algebraMap F (LocalFiniteSums.LocalField p)
-      ((π : F) ^ MaskedQuotientCRT.primeExponent p I * (x₀ : F)) / _ = _
-  simp only [map_mul, map_pow, div_pow]
+  simp
   ring
 
 theorem prime_product_allowed
@@ -917,13 +894,9 @@ theorem masked_product_assembly
   obtain ⟨Ia, Ih, hs, ha, hh, hdepth, hcoverage⟩ :=
     MaskedProductAssembly.prime_product_assembly_data
       A Ic In Is Ir Iu u hu P p hp π hπ hSupport 3 6
-  have hsAllowed : A.IsAllowed C.correction.B
-      (Units.mk0 ((∏ v : P, π v ^ k v : A.R) : F)
-        (by exact_mod_cast hs.1)) :=
+  have hsAllowed :=
     prime_product_allowed A G.B P π aπ haπ hπAllowed k hs.1
-  have haAllowed : A.IsAllowed C.correction.B
-      (Units.mk0 ((∏ v : P, π v ^ t v : A.R) : F)
-        (by exact_mod_cast ha.1)) :=
+  have haAllowed :=
     prime_product_allowed A G.B P π aπ haπ hπAllowed t ha.1
   have hcrt := MaskedProductAssembly.indexed_coefficient_crt
     A σ η hS C D hCharacter hTrace Is Ia Ih
@@ -942,12 +915,6 @@ theorem masked_product_assembly
   have hlocal (v : P) := MaskedProductAssembly.prime_product_local_rescale
     A σ η hS C P p hp π hπ t k j l u Is Ia Ih hs ha hh hdepth
     uPrimeFree hPrimeFree hPrimeUnit v
-  change GeneratorInvariance.coefficient A D
-      (∏ v : P, π v ^ k v) (∏ v : P, π v ^ t v)
-      (u * (∏ v : P, π v ^ l v) ^ 6) _ _ =
-    (∏ v : P, θ v ^ ((k v : ℤ) - t v) * L v) *
-      (∏ v : P, ∏ w ∈ ({v}ᶜ : Finset P),
-        β v w ^ ((t v : ℤ) * k w + ((t v : ℤ) - k v) * t w))
   rw [hcrt]
   calc
     _ = ∏ v : P,
@@ -956,8 +923,7 @@ theorem masked_product_assembly
           (∏ w ∈ ({v}ᶜ : Finset P), β v w ^ t w) ^ ((t v : ℤ) - k v) * L v := by
       apply Finset.prod_congr rfl
       intro v _
-      rw [(hdepth v).1, (hdepth v).2.1, (hdepth v).2.2]
-      rw [hlocal v, hsingle v]
+      rw [(hdepth v).1, (hdepth v).2.1, (hdepth v).2.2, hlocal v, hsingle v]
     _ = _ := masked_rescale_product_assembly β
       (MaskedProductAssembly.cross_prime_residue_ne_zero A σ P p hp π hπ) θ L t k
 

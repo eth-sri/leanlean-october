@@ -1,7 +1,8 @@
 module
 
 public import ClassFieldTheory.RamificationTheory.HilbertRamification.All
-public import ClassFieldTheory.RamificationTheory.RamificationIndexComparison
+public import ValuedFieldTheory.Valuation.DiscreteValuationField.Extensions
+public import ValuedFieldTheory.Valuation.AbsoluteValue.AlgebraicExtension.RamificationInvariants
 
 @[expose] public section
 

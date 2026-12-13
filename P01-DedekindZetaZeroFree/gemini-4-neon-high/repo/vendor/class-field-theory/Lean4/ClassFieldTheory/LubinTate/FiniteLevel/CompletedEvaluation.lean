@@ -144,20 +144,6 @@ theorem standardLubinTateLevelPowerSeriesEval_X
   rw [standardLubinTateLevelPowerSeriesEval,
     PowerSeries.coe_eval₂Hom, PowerSeries.eval₂_X]
 
-/-- Evaluation sends a constant power series through the canonical
-coefficient map. -/
-@[simp]
-theorem standardLubinTateLevelPowerSeriesEval_C
-    {F : LocalField.{u, v} K} {π : F.valuationSubring}
-    (hπ : F.toCompleteDVF.valuation.IsUniformizer (π : K)) (n : ℕ)
-    (x : (standardLubinTateLevelCompleteDVF hπ n).valuationSubring)
-    (hx : PowerSeries.HasEval x) (a : F.valuationSubring) :
-    standardLubinTateLevelPowerSeriesEval hπ n x hx
-        (PowerSeries.C a) =
-      standardLubinTateLevelCoefficientHom hπ n a := by
-  rw [standardLubinTateLevelPowerSeriesEval,
-    PowerSeries.coe_eval₂Hom, PowerSeries.eval₂_C]
-
 /-- On polynomial power series, analytic evaluation agrees with ordinary
 polynomial evaluation. -/
 @[simp]

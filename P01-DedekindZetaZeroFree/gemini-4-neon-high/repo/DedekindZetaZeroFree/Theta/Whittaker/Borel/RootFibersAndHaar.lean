@@ -3,7 +3,8 @@ module
 public import DedekindZetaZeroFree.Adeles.Characters.CompactAbelianAndAdelicUniqueness
 public import DedekindZetaZeroFree.Adeles.Quotients.AdditiveCompactness
 public import DedekindZetaZeroFree.Metaplectic.Torus.AdelicSmoothFunctionTopology
-public import DedekindZetaZeroFree.Theta.Periods.WildPartialPeriodFactorization
+public import DedekindZetaZeroFree.RepresentationTheory.RankOne.FiniteExceptionalRepresentationData
+public import DedekindZetaZeroFree.Theta.Whittaker.NormalizedFiniteTensorProducts
 
 @[expose] public section
 

@@ -16,7 +16,9 @@ public import ClassFieldTheory.AlgebraicNumberTheory.Idele.NormCore
 public import ClassFieldTheory.AlgebraicNumberTheory.Idele.NormOneCompact
 public import ClassFieldTheory.AlgebraicNumberTheory.Idele.NormTopology.All
 public import ClassFieldTheory.AlgebraicNumberTheory.Idele.PositiveArchimedeanSection
-public import ClassFieldTheory.AlgebraicNumberTheory.Idele.Principal
+public import GaloisCohomology.Cyclic.Herbrand.HerbrandLowDegree.EquivariantEquiv
+public import ClassFieldTheory.AlgebraicNumberTheory.Idele.Cohomology.Herbrand
+public import ClassFieldTheory.LocalClassFieldTheory.ClassFormation.Valuation
 public import ClassFieldTheory.AlgebraicNumberTheory.Idele.PrincipalCore
 public import ClassFieldTheory.AlgebraicNumberTheory.Idele.PrincipalNorm
 public import ClassFieldTheory.AlgebraicNumberTheory.Idele.PrincipalTopology

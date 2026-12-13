@@ -813,7 +813,7 @@ theorem scalar_test_chart_pairing
   rw [hd] at he
   have hstar := congrArg star he
   simp only [Complex.star_def, map_mul, RCLike.real_smul_eq_coe_mul,
-    ENNReal.toReal_ofReal (density_positive F _).le, Complex.conj_ofReal,
+    ENNReal.toReal_ofReal (density_positive F _).le,
     ← integral_conj] at hstar
   rw [Complex.star_def]
   rw [hstar]
@@ -822,7 +822,7 @@ theorem scalar_test_chart_pairing
   apply integral_congr_ae
   filter_upwards with p
   rw [scalarPairing_scalarPair_coordinates f g i m p]
-  simp only [RCLike.inner_apply', map_mul, Complex.conj_conj, Complex.star_def,
+  simp only [RCLike.inner_apply', map_mul, Complex.conj_conj,
     RCLike.conj_ofReal]
   exact (mul_assoc (density F p : ℂ)
     (frameCoefficient F ζ hζ U R P H (scalarCovered f) i m p)
@@ -999,7 +999,7 @@ theorem projected_scalar_pairing
     apply integral_congr_ae
     filter_upwards [(weighted_test_memLp A φ).coeFn_toLp] with p hp
     rw [hp]
-    simp only [RCLike.inner_apply', map_mul, RCLike.conj_ofReal, Complex.star_def]
+    simp only [RCLike.inner_apply', map_mul, Complex.star_def]
     have hreal : starRingEnd ℂ (density F p : ℂ) = (density F p : ℂ) := RCLike.conj_ofReal _
     rw [hreal]
     exact mul_right_comm (density F p : ℂ) (starRingEnd ℂ (φ p)) (v p)
@@ -1322,7 +1322,7 @@ private theorem decode_differential (a : ShrunkChart F ζ hζ U R P H)
   generalize hi : finProdFinEquiv.symm j = ik
   obtain ⟨i,k⟩ := ik
   fin_cases k <;> simp [chartDifferential, CotangentLogCoframe.j_apply,
-    HyperbolicChart.differential, q, ← mul_assoc, ← Complex.ofReal_mul, ← Real.exp_add,
+    HyperbolicChart.differential, q, ← mul_assoc,
     ← Complex.exp_add]
 
 private theorem test_gradient_class
@@ -1369,7 +1369,7 @@ private theorem phased_decode_pair (p : Space (KPCuspLogShape.dimension F * 3))
       ((chi F ζ hζ ε : ℂ) * cotangentDecode (ζ := ζ) (hζ := hζ) p v j) *
       star ((chi F ζ hζ ε : ℂ) * cotangentDecode (ζ := ζ) (hζ := hζ) p w j)) = inner ℂ w v := by
   have he : (chi F ζ hζ ε : ℂ) * star (chi F ζ hζ ε : ℂ) = 1 := by
-    simpa [Complex.mul_conj] using (chi F ζ hζ ε).normSq_coe
+    simp [Complex.mul_conj]
   have hf : ∀ j, ((if (finProdFinEquiv.symm j).2 = 2 then 1 else Real.exp (2 * (coordinates F p (finProdFinEquiv.symm j).1).2)) : ℂ) *
       ((chi F ζ hζ ε : ℂ) * cotangentDecode (ζ := ζ) (hζ := hζ) p v j) *
       star ((chi F ζ hζ ε : ℂ) * cotangentDecode (ζ := ζ) (hζ := hζ) p w j) =

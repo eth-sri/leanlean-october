@@ -385,30 +385,6 @@ theorem
   by_contra hvS
   exact (hexists v hvS) hv
 
-/-- Finset-avoidance form of the unconditional full-decomposition
-infinitude theorem. -/
-theorem exists_fullDecompositionPlace_outside_finset
-    {p exponent : ℕ}
-    (hp : p.Prime)
-    (hexponent : 0 < exponent)
-    (hcard : Nat.card (L ≃ₐ[K] L) = p ^ exponent)
-    (S : Finset (HeightOneSpectrum (𝓞 K))) :
-    ∃ v : HeightOneSpectrum (𝓞 K),
-      v ∉ S ∧
-      finitePlaceDecompositionGroup
-          (K := K) (L := L) v = ⊤ := by
-  have hinfinite :=
-    cyclic_prime_power_infinite_fullDecompositionPlaces
-      (K := K) (L := L)
-      hp hexponent hcard
-  by_contra hexists
-  push Not at hexists
-  apply hinfinite
-  apply S.finite_toSet.subset
-  intro v hv
-  by_contra hvS
-  exact (hexists v hvS) hv
-
 end Cohomology
 end GlobalClassFieldTheory
 

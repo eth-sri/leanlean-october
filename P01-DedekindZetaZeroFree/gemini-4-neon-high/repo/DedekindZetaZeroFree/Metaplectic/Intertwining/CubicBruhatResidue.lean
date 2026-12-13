@@ -158,7 +158,7 @@ private lemma actualUc_neg_one
     apply Subtype.val_injective
     rw [← S.torus_full, (S.openCell P).central_eq, S.central_actual]
   have hm (u : rootsOfUnity 3 F) : (S.openCell P).centralTorus u ∈ S.heisenberg.C := by
-    rw [he]; exact (S.central u).property
+    simp [*]
   have hc (u : rootsOfUnity 3 F) : S.heisenberg.ω ⟨(S.openCell P).centralTorus u,hm u⟩ =
       (S.openCell P).eta u := by
     rw [S.openCell_ordinary]
@@ -178,10 +178,10 @@ private lemma actualUc_neg_one
     (Pi.single d (1:ℂ))) e
   change (((centerCoordinates S.heisenberg rep hrep).symm (Pi.single d (1:ℂ))).val (rep e)) = _ at hv
   unfold UcProposal.actualUc doubleKernel
-  simp only [reverseIncrement, one_pow, mul_one, one_mul, one_smul]
+  simp only [reverseIncrement, one_pow, mul_one, one_smul]
   simp only [normPower, zero_mul, Complex.exp_zero, mul_one] at h ⊢
   simp only [one_pow, mul_one, KPCubicExpansion.omega, KPCubicExpansion.valuationExponent,
-    map_one, WithZero.log_one, neg_zero, zero_mul, Complex.exp_zero, inv_one, one_mul] at h
+    map_one] at h
   rw [h, hv]
   simp [Pi.single_apply]
 
@@ -1590,7 +1590,7 @@ private theorem rational_sum_scalar {ι V : Type*} [AddCommMonoid V] [Module ℂ
     (e ((c • LinearMap.id) (1 ⊗ₜ[ℂ] v))) j
   simp only [LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.baseChange_tmul,
     TensorProduct.smul_tmul', smul_eq_mul,mul_one, map_sum, LinearMap.id_apply,
-    Finsupp.finsetSum_apply,TensorProduct.equivFinsuppOfBasisRight_apply_tmul_apply]
+    Finsupp.finsetSum_apply]
   dsimp only [e]
   simp only [TensorProduct.equivFinsuppOfBasisRight_apply_tmul_apply]
   apply rational_eq_of_regular_infinite _ _ U hU

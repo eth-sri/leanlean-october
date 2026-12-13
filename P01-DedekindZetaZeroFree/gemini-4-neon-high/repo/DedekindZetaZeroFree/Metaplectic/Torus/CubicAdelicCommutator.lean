@@ -204,6 +204,6 @@ theorem cover_torus_commutator (x y : E F ζ hζ) :
     simp only [mul_assoc, mul_inv_cancel, mul_one]
     rfl
   · change x.val.2 * y.val.2 * x.val.2⁻¹ * y.val.2⁻¹ = 1
-    simp [mul_assoc, mul_left_comm, mul_comm]
+    simp [mul_assoc]
 end
 end DedekindZetaZeroFree.RepresentationTheory.KPGlobalCubicIdelePairingRaw

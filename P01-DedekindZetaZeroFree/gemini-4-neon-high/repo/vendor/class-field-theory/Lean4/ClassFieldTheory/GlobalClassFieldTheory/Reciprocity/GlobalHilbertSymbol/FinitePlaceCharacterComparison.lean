@@ -16,8 +16,6 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 
 
-set_option autoImplicit false
-
 /-!
 # Finite-place Kummer root-character comparison
 
@@ -52,8 +50,7 @@ private theorem nthRootsSubgroupMap_comp_eq_unitsMap
         (nthRootsSubgroupMap F C m x)).1 =
       Units.map f.toMonoidHom
         (Units.map (algebraMap F L).toMonoidHom x.1) := by
-  apply Units.ext
-  exact hmap (x.1 : F)
+  aesop
 
 private theorem rootQuotient_map_ringHom_of_action
     {F G L S : Type} [Field F] [Field G] [Field L] [Field S]
@@ -66,9 +63,7 @@ private theorem rootQuotient_map_ringHom_of_action
         (Units.map f.toMonoidHom u) sigmaS := by
   apply Units.ext
   simp only [rootQuotient, Units.val_div_eq_div_val, Units.coe_map]
-  change f (sigmaL (u : L) / (u : L)) =
-    sigmaS (f (u : L)) / f (u : L)
-  rw [map_div₀, haction]
+  simp [*]
 
 /-- The normalized finite-place Artin action commutes with algebraic
 localization.  This generic boundary is compiled before the Kummer-specific
@@ -128,7 +123,7 @@ private theorem finitePlaceArtin_apply_localized
   exact localizationRamificationGroups_decompositionGroupEquiv_toLocalization
     vK hvK w delta z
 
- noncomputable def finitePlaceKummerGlobalArtinAutomorphism
+ def finitePlaceKummerGlobalArtinAutomorphism
     (n : ℕ+) (hnK : ((n : ℕ) : K) ≠ 0)
     (hmu : (primitiveRoots (n : ℕ) K).Nonempty)
     (v : HeightOneSpectrum (𝓞 K)) (a b : Kˣ)
@@ -146,7 +141,7 @@ private theorem finitePlaceArtin_apply_localized
   exact finitePlaceArtinMonoidHomOfExtension
     (K := K) (L := L) v w x
 
- noncomputable def finitePlaceKummerLocalArtinAutomorphism
+ def finitePlaceKummerLocalArtinAutomorphism
     (n : ℕ+) (hnK : ((n : ℕ) : K) ≠ 0)
     (hmu : (primitiveRoots (n : ℕ) K).Nonempty)
     (v : HeightOneSpectrum (𝓞 K)) (a b : Kˣ) :
@@ -168,7 +163,7 @@ private theorem finitePlaceArtin_apply_localized
 
 /-- The canonical map from the chosen global Kummer extension to the
 intrinsic Kummer extension over the finite-place completion. -/
- noncomputable def finitePlaceKummerGlobalToLocalRingHom
+ def finitePlaceKummerGlobalToLocalRingHom
     (n : ℕ+) (hnK : ((n : ℕ) : K) ≠ 0)
     (hmu : (primitiveRoots (n : ℕ) K).Nonempty)
     (v : HeightOneSpectrum (𝓞 K)) (b : Kˣ)
@@ -227,7 +222,7 @@ private theorem finitePlaceKummerGlobalToLocalRingHom_commutes
     _ = e (e.symm (toE (algebraMap K L y))) :=
       (e.apply_symm_apply _).symm
 
- noncomputable def
+ def
     finitePlaceKummerTransportedLocalizedArtinAutomorphism
     (n : ℕ+) (hnK : ((n : ℕ) : K) ≠ 0)
     (hmu : (primitiveRoots (n : ℕ) K).Nonempty)
@@ -304,25 +299,24 @@ private theorem finitePlaceKummerLocalArtin_eq_transported
       (K := K) (L := L) v w
         (chosenSimpleKummerExtension_finiteDimensional K n hnK b)
   let e := finitePlaceKummerLocalGlobalAlgEquiv K n hnK hmu v b w
-  let sigmaS : Gal(S/C) := abelianLocalArtinMonoidHom C S aC
-  let sigmaE : Gal(E/C) := abelianLocalArtinMonoidHom C E aC
-  let tauS : Gal(S/C) := (AlgEquiv.autCongr e).symm sigmaE
+  let sigmaS := abelianLocalArtinMonoidHom C S aC
+  let sigmaE := abelianLocalArtinMonoidHom C E aC
+  let tauS := (AlgEquiv.autCongr e).symm sigmaE
   have hArtinEquiv :
       (AlgEquiv.autCongr e).toMonoidHom sigmaS = sigmaE := by
     have h := DFunLike.congr_fun
       (LocalClassFieldTheory.abelianLocalArtinMonoidHom_autCongr
         C S E e) aC
-    simpa only [sigmaS, sigmaE, MonoidHom.comp_apply] using h
+    simpa using h
   have hsigma : sigmaS = tauS := by
     apply (AlgEquiv.autCongr e).injective
     calc
       (AlgEquiv.autCongr e) sigmaS = sigmaE := hArtinEquiv
       _ = (AlgEquiv.autCongr e) tauS := by
         exact ((AlgEquiv.autCongr e).apply_symm_apply sigmaE).symm
-  change sigmaS = tauS
   exact hsigma
 
- noncomputable def localizedDirectActionValue
+ def localizedDirectActionValue
     {L : Type} [Field L] [Algebra K L]
     [hfin : FiniteDimensional K L] [hab : IsAbelianGalois K L]
     (v : HeightOneSpectrum (𝓞 K))
@@ -345,7 +339,7 @@ private theorem finitePlaceKummerLocalArtin_eq_transported
     finitePlaceLocalArtinIsAbelianGalois v w hfin
   exact abelianLocalArtinMonoidHom C E y t
 
- noncomputable def finitePlaceKummerCommonRootAction
+ def finitePlaceKummerCommonRootAction
     (n : ℕ+) (hnK : ((n : ℕ) : K) ≠ 0)
     (hmu : (primitiveRoots (n : ℕ) K).Nonempty)
     (v : HeightOneSpectrum (𝓞 K)) (a b : Kˣ)
@@ -453,7 +447,7 @@ private theorem finitePlaceKummerTransportedArtinRoot_eq_common
     _ = directE := hdirect.symm
     _ = e (e.symm directE) := (e.apply_symm_apply _).symm
 
- noncomputable def localizedInputActionValue
+ def localizedInputActionValue
     {L : Type} [Field L] [Algebra K L]
     [hfin : FiniteDimensional K L] [hab : IsAbelianGalois K L]
     (v : HeightOneSpectrum (𝓞 K))
@@ -466,7 +460,7 @@ private theorem finitePlaceKummerTransportedArtinRoot_eq_common
     (AbsoluteValue.toAlgebraicLocalization
       (NumberField.HeightOneSpectrum.adicAbv K v) w.1 w.2 z)
 
- noncomputable def localizedGlobalActionValue
+ def localizedGlobalActionValue
     {L : Type} [Field L] [Algebra K L]
     [hfin : FiniteDimensional K L] [hab : IsAbelianGalois K L]
     (v : HeightOneSpectrum (𝓞 K))
@@ -488,10 +482,10 @@ private theorem localizedActionValue_eq
       (NumberField.HeightOneSpectrum.adicAbv K v) L)
     (x : (v.adicCompletion K)ˣ) (z : L) :
     localizedInputActionValue K v w x z =
-      localizedGlobalActionValue K v w x z := by
-  exact finitePlaceArtin_apply_localized (K := K) (L := L) v w x z
+      localizedGlobalActionValue K v w x z :=
+  finitePlaceArtin_apply_localized (K := K) (L := L) v w x z
 
- noncomputable def finitePlaceKummerLocalizedInputValue
+ def finitePlaceKummerLocalizedInputValue
     (n : ℕ+) (hnK : ((n : ℕ) : K) ≠ 0)
     (hmu : (primitiveRoots (n : ℕ) K).Nonempty)
     (v : HeightOneSpectrum (𝓞 K)) (a b : Kˣ)
@@ -507,7 +501,7 @@ private theorem localizedActionValue_eq
     (chosenSimpleKummerRootUnit K n hnK b :
       chosenSimpleKummerExtension K n hnK b)
 
- noncomputable def finitePlaceKummerLocalizedGlobalValue
+ def finitePlaceKummerLocalizedGlobalValue
     (n : ℕ+) (hnK : ((n : ℕ) : K) ≠ 0)
     (hmu : (primitiveRoots (n : ℕ) K).Nonempty)
     (v : HeightOneSpectrum (𝓞 K)) (a b : Kˣ)
@@ -531,8 +525,8 @@ private theorem finitePlaceKummerLocalizedValue_eq
       (NumberField.HeightOneSpectrum.adicAbv K v)
       (chosenSimpleKummerExtension K n hnK b)) :
     finitePlaceKummerLocalizedInputValue K n hnK hmu v a b w =
-      finitePlaceKummerLocalizedGlobalValue K n hnK hmu v a b w := by
-  exact localizedActionValue_eq
+      finitePlaceKummerLocalizedGlobalValue K n hnK hmu v a b w :=
+  localizedActionValue_eq
     (K := K) (L := chosenSimpleKummerExtension K n hnK b)
     (hfin := chosenSimpleKummerExtension_finiteDimensional K n hnK b)
     (hab := chosenSimpleKummerExtension_isAbelianGalois K n hnK hmu b)
@@ -554,35 +548,34 @@ private theorem finitePlaceKummerCommonImage_eq_localizedInputValue
   let L := chosenSimpleKummerExtension K n hnK b
   let C := finitePlaceKummerBaseCompletion K v
   let E := finitePlaceKummerLocalizedCompletion K n hnK v b w
-  let _ : FiniteDimensional K L :=
+  let _ :=
     chosenSimpleKummerExtension_finiteDimensional K n hnK b
-  let _ : IsAbelianGalois K L :=
+  let _ :=
     chosenSimpleKummerExtension_isAbelianGalois K n hnK hmu b
-  let _ : ValuativeRel C := finitePlaceLocalArtinCompletionValuativeRel v
-  let _ : IsNonarchimedeanLocalField C :=
+  let _ := finitePlaceLocalArtinCompletionValuativeRel v
+  let _ :=
     finitePlaceLocalArtinCompletionIsNonarchimedeanLocalField v
-  let _ : Algebra C E := finitePlaceKummerLocalizedAlgebra K n hnK v b w
-  let _ : FiniteDimensional C E :=
+  let _ := finitePlaceKummerLocalizedAlgebra K n hnK v b w
+  let _ :=
     finitePlaceKummerLocalizedFiniteDimensional K n hnK v b w
-  let _ : IsAbelianGalois C E :=
+  let _ :=
     finitePlaceLocalArtinIsAbelianGalois
       (K := K) (L := L) v w
         (chosenSimpleKummerExtension_finiteDimensional K n hnK b)
   let vK := NumberField.HeightOneSpectrum.adicAbv K v
-  let x : (v.adicCompletion K)ˣ :=
+  let x :=
     Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom a
-  let aC : Cˣ := finitePlaceHilbert_completionUnit K v a
+  let aC := finitePlaceHilbert_completionUnit K v a
   let z : L := chosenSimpleKummerRootUnit K n hnK b
-  let toE : L →+* E := AbsoluteValue.toAlgebraicLocalization vK w.1 w.2
+  let toE := AbsoluteValue.toAlgebraicLocalization vK w.1 w.2
   let e := finitePlaceKummerLocalGlobalAlgEquiv K n hnK hmu v b w
   let directFor (y : Cˣ) : E :=
     localizedDirectActionValue K v w y (toE z)
-  have hinput : finitePlaceLocalArtinInput v x = aC :=
+  have hinput :=
     finitePlaceLocalArtinInput_globalUnit K v a
   calc
     e (finitePlaceKummerCommonRootAction K n hnK hmu v a b w) =
         directFor aC := by
-      change e (e.symm (directFor aC)) = directFor aC
       exact e.apply_symm_apply _
     _ = directFor (finitePlaceLocalArtinInput v x) :=
       congrArg directFor hinput.symm
@@ -956,20 +949,20 @@ theorem finitePlaceKummerRootCharacterOfExtension_localGlobal
   let C := finitePlaceKummerBaseCompletion K v
   let L := chosenSimpleKummerExtension K n hnK b
   let S := finitePlaceKummerLocalExtension K n hnK v b
-  let f : L →+* S :=
+  let f :=
     finitePlaceKummerGlobalToLocalRingHom K n hnK hmu v b w
-  let uL : Lˣ := chosenSimpleKummerRootUnit K n hnK b
-  let sigmaG : Gal(L/K) :=
+  let uL := chosenSimpleKummerRootUnit K n hnK b
+  let sigmaG :=
     finitePlaceKummerGlobalArtinAutomorphism
       K n hnK hmu v a b w
   let globalValue :=
     finitePlaceKummerRootCharacterOfExtension K n hnK hmu v a b w
   let localValue :=
     finitePlaceLocalHilbertSymbol K n hnK hmu v a b
-  let uS : Sˣ := chosenSimpleKummerRootUnit C
+  let uS := chosenSimpleKummerRootUnit C
     n (finitePlaceHilbert_natCast_ne_zero K n hnK v)
       (finitePlaceHilbert_completionUnit K v b)
-  let sigmaS : Gal(S/C) :=
+  let sigmaS :=
     finitePlaceKummerLocalArtinAutomorphism
       K n hnK hmu v a b
   apply nthRootsSubgroupMap_injective K C (n : ℕ)

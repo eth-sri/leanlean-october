@@ -13,7 +13,6 @@ public import ClassFieldTheory.AlgebraicNumberTheory.Idele.Extension.InfiniteOne
 public import ClassFieldTheory.AlgebraicNumberTheory.Idele.Extension.LocalComponent
 public import ClassFieldTheory.AlgebraicNumberTheory.Idele.Extension.LocalNorm
 public import ClassFieldTheory.AlgebraicNumberTheory.Idele.Extension.NormLocalOrder
-public import ClassFieldTheory.AlgebraicNumberTheory.Idele.Extension.NormProperties
 public import ClassFieldTheory.AlgebraicNumberTheory.Idele.Extension.OnePlaceBaseNorm
 
 @[expose] public section

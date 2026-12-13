@@ -333,7 +333,7 @@ theorem high_euler_uniform_mellin_norm (h : LogMellinPhysical f δ P) (j : ℕ)
       ≤ ∫ x in Set.Ioi (0 : ℝ), G x :=
         setIntegral_mono_on hfin hGint measurableSet_Ioi hpt
     _ = C₁ / (u + δ) + C₂ / ((n : ℝ) - v) := by
-        rw [hG]; simp only [Pi.add_apply]
+        rw [hG]; simp
         rw [integral_add hintG₁ hintG₂]
         congr 1
         · rw [integral_indicator measurableSet_Ioc, hh₁,

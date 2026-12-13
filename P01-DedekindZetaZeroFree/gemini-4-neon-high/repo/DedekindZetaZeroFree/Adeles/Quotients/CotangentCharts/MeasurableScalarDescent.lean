@@ -65,7 +65,7 @@ theorem coordinate_lift (a : ShrunkChart F ζ hζ U R P H) :
       (omega_open a).measurableSet |>.2
     exact Filter.Eventually.of_forall fun y => by
       change c (c.symm y.val) ∈ a.domain
-      simpa using y.property
+      simp
   exact hmem
 
 theorem q_pushforward (a : ShrunkChart F ζ hζ U R P H) :

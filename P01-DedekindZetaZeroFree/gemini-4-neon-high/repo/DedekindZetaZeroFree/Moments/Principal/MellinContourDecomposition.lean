@@ -1,2 +1,2 @@
 module
-public import DedekindZetaZeroFree.Moments.Principal.NumeratorPoleExtraction
+public import DedekindZetaZeroFree.Moments.Comparison.TripleMellinKernel

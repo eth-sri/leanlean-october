@@ -22,7 +22,7 @@ theorem finite_row_minkowski {ι κ : Type*} (M : Finset ι)
   have hgnorm_sq : ∀ j, ‖g j‖ ^ 2 = ∑ m ∈ M, ‖f j m‖ ^ 2 := by
     intro j
     rw [EuclideanSpace.norm_sq_eq]
-    simp only [g, PiLp.toLp_apply]
+    simp only [g]
     rw [← Finset.sum_subtype M (fun x => Iff.rfl) (fun a => ‖f j a‖ ^ 2)]
 
   have hgnorm : ∀ j, ‖g j‖ ≤ Real.sqrt B * u j := by
@@ -56,7 +56,7 @@ theorem finite_row_minkowski {ι κ : Type*} (M : Finset ι)
       _ = ∑' j, f j m.1 := by
             apply tsum_congr
             intro j
-            simp only [EuclideanSpace.equiv, PiLp.coe_continuousLinearEquiv, g, PiLp.toLp_apply]
+            simp only [EuclideanSpace.equiv, PiLp.coe_continuousLinearEquiv, g]
 
   have hsq : ‖∑' j, g j‖ ^ 2 = ∑ m ∈ M, ‖∑' j, f j m‖ ^ 2 := by
     rw [EuclideanSpace.norm_sq_eq, hkey]
@@ -88,9 +88,7 @@ private theorem sum_units {R : Type*} [CommMonoid R] [Fintype R]
     (hf : ∀ x, ¬IsUnit x → f x = 0) :
     (∑ x : Rˣ, f x) = ∑ x : R, f x := by
   apply Fintype.sum_of_injective (fun x : Rˣ => (x : R)) Units.val_injective
-  · intro x hx
-    apply hf
-    simpa only [Set.mem_range, IsUnit] using hx
+  · assumption
   · intro x; rfl
  def presentation (A : SArithmeticData F) (D : ComparisonPoissonCoefficientData F A) :
     ProbeSeparation.Presentation F A.Sf where
@@ -149,12 +147,8 @@ private theorem row_mem (A : SArithmeticData F) (N : ℝ) (hN : 1 ≤ N)
     NormalizedProbe.asLocalPoint, SArithmeticData.localToAdditive_radialSection]
 private theorem point_continuous (A : SArithmeticData F) : Continuous (NormalizedProbe.asLocalPoint A) := by
   apply Continuous.prodMk
-  · apply continuous_pi
-    intro w
-    exact Units.continuous_val.comp ((continuous_apply w).comp continuous_fst)
-  · apply continuous_pi
-    intro v
-    exact Units.continuous_val.comp ((continuous_apply v).comp continuous_snd)
+  · fun_prop
+  · fun_prop
 private theorem indexed_sieve (A : SArithmeticData F)
     (e : (v : A.Sf) → AddChar (v.val.adicCompletion F) Circle)
     (he : ∀ v, Continuous (e v)) (htrace : ProbeAdditive.TraceCompatible F A.Sf e)
@@ -264,12 +258,10 @@ private theorem expansion (A : SArithmeticData F) (D : ComparisonPoissonCoeffici
       coeff A D Y L j i.1 i.2 * ProbeAdditive.phase F A.Sf e
       (sLocalDiagonal F A.Sf (-((m : F) * ProbeSeparation.value F (presentation A D) (rho A D T i))))) := by
   letI := fun s : ↥T => D.finiteResidue (D.generator s) (D.generates s).1
-  rw [Fintype.sum_sigma, ← Finset.sum_coe_sort T]
-  rw [Finset.mul_sum]
+  rw [Fintype.sum_sigma, ← Finset.sum_coe_sort T, Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro s hs
-  rw [NormalizedProbe.gaussRow, FiniteTransform.gaussSum, FiniteTransform.gaussSumWithLifts]
-  rw [Finset.mul_sum, Finset.sum_mul, Finset.mul_sum]
+  rw [NormalizedProbe.gaussRow, FiniteTransform.gaussSum, FiniteTransform.gaussSumWithLifts, Finset.mul_sum, Finset.sum_mul, Finset.mul_sum]
   have hu := sum_units (fun d : FiniteTransform.Residue A.R.toSubring (D.generator s) =>
       (Y⁻¹ : ℂ) * ((Real.sqrt (A.exteriorNorm s) : ℂ)⁻¹ * (D.character (D.generator s) d *
         D.additiveCharacter ((-m : A.R) * (FiniteTransform.canonicalLifts A.R.toSubring (D.generator s)).val d / (D.generator s : F))) *
@@ -534,7 +526,7 @@ theorem additiveCoefficient_energy_normalization_le {C X Y : ℝ}
     (hC : 0 ≤ C) (hX : 0 < X) (hY : 0 < Y) (hYX : Y ≤ X) :
     C * (X * Y)⁻¹ * (X * Y + Y ^ 2) / Y ≤ 2 * C / Y := by
   apply (div_le_div_iff_of_pos_right hY).2
-  have hxy : 0 < X * Y := mul_pos hX hY
+  have hxy := mul_pos hX hY
   calc
     C * (X * Y)⁻¹ * (X * Y + Y ^ 2) ≤ C * (X * Y)⁻¹ * (2 * (X * Y)) := by
       apply mul_le_mul_of_nonneg_left _ (mul_nonneg hC (inv_nonneg.mpr hxy.le))
@@ -561,7 +553,7 @@ private lemma normalizedResidueCoefficient_energy {R : Type*} [CommRing R] [Fint
     have hz0 := norm_nonneg (z d)
     have hn0 := norm_nonneg (χ d)
     have ha : 0 ≤ |Y⁻¹| * (Real.sqrt q)⁻¹ := by positivity
-    have hp : ‖χ d‖ * ‖z d‖ ≤ 1 := mul_le_one₀ hn hz0 (hz d)
+    have hp := mul_le_one₀ hn hz0 (hz d)
     have hb : |Y⁻¹| * (Real.sqrt q)⁻¹ * ‖χ d‖ * ‖z d‖ ≤
         |Y⁻¹| * (Real.sqrt q)⁻¹ := by nlinarith
     have he : (|Y⁻¹| * (Real.sqrt q)⁻¹) ^ 2 = Y⁻¹ ^ 2 * q⁻¹ := by
@@ -632,7 +624,7 @@ theorem gaussFrequencyEnergy_annular_bound (A : SArithmeticData F)
       A.exteriorNorm s ≤ v1 * Y} : ℝ) ≤ C * Y at hcard
     rw [Nat.card_coe_set_eq] at hcard
     exact (Nat.cast_le.mpr hn).trans hcard
-  have hYpos : 0 < Y := lt_of_lt_of_le zero_lt_one hY
+  have hYpos := lt_of_lt_of_le zero_lt_one hY
   calc
     (∑ s ∈ T, gaussFrequencyEnergy A D Y L j s) ≤ ∑ s ∈ T, Y⁻¹ ^ 2 := by
       apply Finset.sum_le_sum
@@ -659,7 +651,7 @@ theorem additiveCoefficient_scaled_normalization (A : SArithmeticData F)
         (Real.sqrt (X * Y) : ℂ)⁻¹ *
           (Real.sqrt (A.exteriorNorm s / Y) : ℂ)⁻¹ := by
     intro s
-    have hq : 0 < A.exteriorNorm s := A.exteriorNorm_pos s
+    have hq := A.exteriorNorm_pos s
     have h1 : Real.sqrt (A.exteriorNorm s * X) =
         Real.sqrt (X * Y) * Real.sqrt (A.exteriorNorm s / Y) := by
       rw [← Real.sqrt_mul (mul_nonneg hX.le hY.le) (A.exteriorNorm s / Y)]
@@ -688,9 +680,9 @@ theorem additiveCoefficient_scaled_normalization (A : SArithmeticData F)
   ring
 
 private lemma asLocalPoint_mul (A : SArithmeticData F) (g h : A.G) :
-    asLocalPoint A (g * h) = asLocalPoint A g * asLocalPoint A h := by rfl
+    asLocalPoint A (g * h) = asLocalPoint A g * asLocalPoint A h := rfl
 private lemma localUnits_point (A : SArithmeticData F) (g : A.G) :
-    (ProbeSheet.localUnits A g).val = asLocalPoint A g := by rfl
+    (ProbeSheet.localUnits A g).val = asLocalPoint A g := rfl
 private lemma radialSection_mul' (A : SArithmeticData F) (T U : ℝ) (hT : 0 < T) (hU : 0 < U) :
     radialSection A (T * U) = radialSection A T * radialSection A U := by
   simp only [radialSection, dif_pos hT, dif_pos hU, dif_pos (mul_pos hT hU)]
@@ -705,8 +697,7 @@ private lemma logweight_argument (A : SArithmeticData F) (q X Y : ℝ)
   have hqxy : q * X = X * Y * (q / Y) := by field_simp
   rw [hqxy, radialSection_mul' A _ _ (mul_pos hX hY) (div_pos hq hY)]
   simp only [ProbeSheet.ell, dif_pos (div_pos hq hY)]
-  rw [← map_inv, localUnits_point]
-  rw [← mul_assoc, mul_inv, asLocalPoint_mul]
+  rw [← map_inv, localUnits_point, ← mul_assoc, mul_inv, asLocalPoint_mul]
   simp only [radialSection, dif_pos (div_pos hq hY)]
   ring
 private lemma sqrt_neg_half (v : ℝ) (hv : 0 < v) :
@@ -818,9 +809,9 @@ theorem principal_additiveCoefficient_square_energy (A : SArithmeticData F)
     P.W0 P.compactSupport P.supportUnits P.W1
   obtain ⟨v0, v1, a, L, K, c, hc⟩ := probe_logweight_separation F A P.W0 P.W1
     P.annular P.compactSupport P.supportUnits
-  have hv0 : 0 < v0 := hc.1
-  have hv1 : v0 ≤ v1 := hc.2.1.le
-  have hcnorm : Summable (fun j : ℤ => ‖c j‖) := hc.2.2.2.2.2.2.2.2.2.2.2.1
+  have hv0 := hc.1
+  have hv1 := hc.2.1.le
+  have hcnorm := hc.2.2.2.2.2.2.2.2.2.2.2.1
   obtain ⟨E, hE, hcount⟩ := gaussFrequencyEnergy_annular_bound A P.coefficients
     v0 v1 hv0 hv1
   have hrawenergy : ∀ Y : ℝ, 1 ≤ Y → ∀ (L : ℝ) (j : ℤ) (T : Finset A.Exterior),
@@ -839,14 +830,14 @@ theorem principal_additiveCoefficient_square_energy (A : SArithmeticData F)
     Kbox hKbox c hcnorm v0 v1 E hE hrawenergy
   refine ⟨C, hC, ?_⟩
   intro X Y hX hY t ht
-  have hXpos : 0 < X := lt_of_lt_of_le zero_lt_one hX
-  have hYpos : 0 < Y := lt_of_lt_of_le zero_lt_one hY
+  have hXpos := lt_of_lt_of_le zero_lt_one hX
+  have hYpos := lt_of_lt_of_le zero_lt_one hY
   obtain ⟨hMfinite, hsupp⟩ := hsupport X Y hXpos hYpos
-  let M : Finset A.R := hMfinite.toFinset
+  let M := hMfinite.toFinset
   have hM : (↑M : Set A.R) ⊆ scaledIntegralRows A (X * Y) Kbox := by
     intro m hm
     exact hMfinite.mem_toFinset.mp hm
-  let T : Finset A.Exterior := (hcount Y hY).1.toFinset
+  let T := (hcount Y hY).1.toFinset
   have hTann : ∀ s ∈ T, v0 * Y ≤ A.exteriorNorm s ∧ A.exteriorNorm s ≤ v1 * Y := by
     intro s hs
     exact (hcount Y hY).1.mem_toFinset.mp hs

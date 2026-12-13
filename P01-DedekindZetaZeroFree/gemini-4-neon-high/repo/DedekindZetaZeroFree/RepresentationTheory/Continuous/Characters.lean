@@ -65,14 +65,6 @@ theorem character_trivial :
   rw [character_apply (ContRepresentation.trivial 𝕜 G V) continuous_const, hid,
     LinearMap.trace_id, ContinuousMap.const_apply]
 
-@[simp]
-theorem character_restrict {H : Type*} [Monoid H] [TopologicalSpace H] (φ : H →* G)
-    (hφ : Continuous φ) :
-    character (π.restrict φ) (hπ.comp hφ) = (character π hπ).comp ⟨φ, hφ⟩ := by
-  ext h
-  rw [character_apply, ContinuousMap.comp_apply, character_apply, ContinuousMap.coe_mk,
-    ContRepresentation.restrict_apply]
-
 end Monoid
 
 section MonoidInner

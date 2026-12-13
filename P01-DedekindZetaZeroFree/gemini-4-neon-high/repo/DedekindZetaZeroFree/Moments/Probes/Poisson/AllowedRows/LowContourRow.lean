@@ -83,7 +83,7 @@ theorem row_bound (ε : ℝ) (hε : 0 < ε) :
       (Filter.Eventually.of_forall key)
     rw [MeasureTheory.integral_const_mul] at hJ
     have hc : ‖(2 * (Real.pi : ℂ))⁻¹‖ = (2 * Real.pi)⁻¹ := by
-      simp [norm_inv, norm_mul, Real.pi_pos.le]
+      simp [norm_inv]
     have hP : 0 ≤ Z ^ (Scales.kernelExponent Scales.rightLine Scales.wLine Scales.zLine) * U ^ (1 / 25 + ε) := by
       positivity
     show ‖DedekindZetaZeroFree.comparisonVerticalIntegral Scales.rightLine (fun ξ =>

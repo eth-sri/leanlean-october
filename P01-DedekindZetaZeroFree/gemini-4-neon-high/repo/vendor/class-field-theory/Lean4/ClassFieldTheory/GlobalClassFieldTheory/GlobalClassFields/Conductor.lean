@@ -91,14 +91,6 @@ noncomputable def narrowFiniteConductorBoundingModulus
     RayClass.FiniteModulus K :=
   H.chosenDefiningModulus.finitePart
 
-/-- The finite bounding modulus comes from an actual defining full modulus. -/
-theorem narrowFiniteConductorBoundingModulus_spec
-    (H : ConductorialSubgroup K) :
-    ∃ m : RayClass.Modulus K,
-      IsDefiningModulus H.1 m ∧
-        m.finitePart = H.narrowFiniteConductorBoundingModulus :=
-  ⟨H.chosenDefiningModulus, H.chosenDefiningModulus_spec, rfl⟩
-
 /-- The least narrow finite conductor exponent at `v` among all defining
 moduli. -/
 noncomputable def narrowFiniteConductorExponent

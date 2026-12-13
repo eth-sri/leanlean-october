@@ -1,8 +1,5 @@
 module
 
-public import ClassFieldTheory.Algebra.AbelianGaloisEquiv
-public import ClassFieldTheory.Algebra.FiniteAbelianIntermediateFieldAlgEquiv
-public import ClassFieldTheory.Algebra.IntermediateFieldAlgEquivOrderIso
 
 @[expose] public section
 

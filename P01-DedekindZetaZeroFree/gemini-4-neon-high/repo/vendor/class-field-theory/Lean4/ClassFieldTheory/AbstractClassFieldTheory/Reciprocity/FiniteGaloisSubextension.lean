@@ -273,31 +273,6 @@ theorem finite_extension_over_intermediate
   change (extensionSubgroup M P hPM).index ≠ 0
   simpa [Subgroup.relIndex] using hPM0
 
-/-- Every intermediate field of a finite extension is finite over the
-base.  No normality hypothesis is needed: this is the finite-index
-statement for an arbitrary subgroup between the two endpoint subgroups. -/
-theorem finite_intermediate_extension
-    {P M K : ClosedSubgroup G}
-    (hPK : P.toSubgroup ≤ K.toSubgroup)
-    (hPM : P.toSubgroup ≤ M.toSubgroup)
-    (hMK : M.toSubgroup ≤ K.toSubgroup)
-    [hPKfinite : Finite
-      (K.toSubgroup ⧸ extensionSubgroup K P hPK)] :
-    Finite (K.toSubgroup ⧸ extensionSubgroup K M hMK) := by
-  have hPK0 : P.toSubgroup.relIndex K.toSubgroup ≠ 0 := by
-    rw [Subgroup.relIndex]
-    exact @Subgroup.index_ne_zero_of_finite K.toSubgroup _
-      (extensionSubgroup K P hPK) hPKfinite
-  have hMK0 : M.toSubgroup.relIndex K.toSubgroup ≠ 0 := by
-    intro hzero
-    have hmul := Subgroup.relIndex_mul_relIndex
-      P.toSubgroup M.toSubgroup K.toSubgroup hPM hMK
-    rw [hzero, mul_zero] at hmul
-    exact hPK0 hmul.symm
-  apply Nat.finite_of_card_ne_zero
-  change (extensionSubgroup K M hMK).index ≠ 0
-  simpa [Subgroup.relIndex] using hMK0
-
 /-- Base change of a finite Galois extension `M / K` to an arbitrary
 intermediate field `L / K`.  Contravariantly, the compositum `ML` is the
 intersection `G_M ∩ G_L`; normality and finite index are pulled back from

@@ -166,15 +166,15 @@ theorem kp_kubota_defect_symbol_algebra
   have s_pq : B q p = (B p q)⁻¹ := KubotaDefectSymbolAlgebra.skew_symmetry K M B hL hR hAlt q p
   simp only [
     div_eq_mul_inv, hL, hR,
-    KubotaDefectSymbolAlgebra.one_left K M B hL, KubotaDefectSymbolAlgebra.one_right K M B hR,
+    KubotaDefectSymbolAlgebra.one_left K M B hL,
     KubotaDefectSymbolAlgebra.inv_left K M B hL, KubotaDefectSymbolAlgebra.inv_right K M B hR, hAlt,
-    s_rx, s_ry, s_rz, s_rt, s_rv, s_rp, s_rq, s_xy, s_xz, s_xt, s_xv, s_xp, s_xq, s_yz, s_yt, s_yv, s_yp, s_yq, s_zt, s_zv, s_zp, s_zq, s_tv, s_tp, s_tq, s_vp, s_vq, s_pq]
+    s_rx, s_ry, s_rz, s_rt, s_xz, s_yz, s_yt, s_zt]
   apply Additive.ofMul.injective
   have omul : ∀ p q : M, Additive.ofMul (p * q) = Additive.ofMul p + Additive.ofMul q :=
     fun p q => rfl
   have oinv : ∀ p : M, Additive.ofMul p⁻¹ = - Additive.ofMul p := fun p => rfl
   have oone : Additive.ofMul (1 : M) = 0 := rfl
-  simp only [div_eq_mul_inv, omul, oinv, oone, one_mul, mul_one, inv_one]
+  simp only [omul, oinv, one_mul, mul_one]
   abel
 
 end DedekindZetaZeroFree

@@ -196,7 +196,7 @@ theorem uniform_fourier_l1 {I : Type*} [Fintype I]
       _ ≤ ‖iteratedDeriv 2 a x * f x‖ + ‖2 * deriv a x * deriv f x‖ +
           ‖a x * iteratedDeriv 2 f x‖ := norm_add₃_le
       _ = ‖iteratedDeriv 2 a x‖ * ‖f x‖ + 2 * ‖deriv a x‖ * ‖deriv f x‖ +
-          ‖a x‖ * ‖iteratedDeriv 2 f x‖ := by simp [norm_mul]
+          ‖a x‖ * ‖iteratedDeriv 2 f x‖ := by simp
       _ ≤ ‖iteratedDeriv 2 a x‖ * (L * E x * m) +
           2 * ‖deriv a x‖ * (L * E x * m) + ‖a x‖ * (L * E x * m) := by
         exact add_le_add (add_le_add (mul_le_mul_of_nonneg_left h0 (norm_nonneg _))
@@ -309,7 +309,7 @@ theorem dyadic_separation {I : Type*} [Fintype I]
   · rw [Real.fourierInv_eq']
     apply integral_congr_ae
     filter_upwards [] with t
-    simp only [real_inner_comm, RCLike.inner_apply, conj_trivial, smul_eq_mul]
+    simp only [RCLike.inner_apply, conj_trivial, smul_eq_mul]
     rw [mul_comm x t, hphase]
     ring
 

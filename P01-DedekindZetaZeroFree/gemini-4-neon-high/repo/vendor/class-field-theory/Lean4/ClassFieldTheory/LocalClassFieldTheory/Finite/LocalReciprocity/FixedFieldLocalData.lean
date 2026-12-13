@@ -4,7 +4,7 @@ public import ClassFieldTheory.LocalClassFieldTheory.Finite.LocalReciprocity.Loc
 public import ClassFieldTheory.LocalClassFieldTheory.Finite.LocalReciprocity.UnramifiedComparison
 public import ValuedFieldTheory.LocalField.NonarchimedeanLocalField.FiniteExtensionTopology
 public import ValuedFieldTheory.LocalField.NonarchimedeanLocalField.NormalizedIntegerValuation
-public import ValuedFieldTheory.Valuation.DiscreteValuationField.ValuationTransport
+public import ValuedFieldTheory.Valuation.DiscreteValuationField.Basic
 
 @[expose] public section
 

@@ -51,101 +51,6 @@ open ValuationTheory.DiscreteValuationField.DVF
 
 variable (F : ValuationTheory.DiscreteValuationField.CompleteDVF.{u, v} K)
 
-/--
-Characterizes `QuotientGroup.mk' (higherPrincipalUnitGroup F 1) u = QuotientGroup.mk'
-(higherPrincipalUnitGroup F 1) v` by the equivalent condition
-`higherPrincipalUnitGroup.residueUnitHom F u = higherPrincipalUnitGroup.residueUnitHom F v`.
--/
-theorem unitsModOne_mk_eq_iff_residueUnitHom_eq
-    (u v : F.valuationSubringˣ) :
-    QuotientGroup.mk' (higherPrincipalUnitGroup F 1) u =
-        QuotientGroup.mk' (higherPrincipalUnitGroup F 1) v ↔
-      higherPrincipalUnitGroup.residueUnitHom F u =
-        higherPrincipalUnitGroup.residueUnitHom F v := by
-  constructor
-  · intro h
-    have h' := congrArg
-      (higherPrincipalUnitGroup.unitsModOneEquivResidueFieldUnits F) h
-    rw [higherPrincipalUnitGroup.unitsModOneEquivResidueFieldUnits_mk,
-      higherPrincipalUnitGroup.unitsModOneEquivResidueFieldUnits_mk] at h'
-    exact h'
-  · intro h
-    apply (higherPrincipalUnitGroup.unitsModOneEquivResidueFieldUnits F).injective
-    rw [higherPrincipalUnitGroup.unitsModOneEquivResidueFieldUnits_mk,
-      higherPrincipalUnitGroup.unitsModOneEquivResidueFieldUnits_mk]
-    exact h
-
-/--
-Characterizes `QuotientGroup.mk' (higherPrincipalUnitGroup F 1) u = QuotientGroup.mk'
-(higherPrincipalUnitGroup F 1) v` by the equivalent condition `F.residueMap (u :
-F.valuationSubring) = F.residueMap (v : F.valuationSubring)`.
--/
-theorem unitsModOne_mk_eq_iff_residue_eq
-    (u v : F.valuationSubringˣ) :
-    QuotientGroup.mk' (higherPrincipalUnitGroup F 1) u =
-        QuotientGroup.mk' (higherPrincipalUnitGroup F 1) v ↔
-      F.residueMap (u : F.valuationSubring) =
-        F.residueMap (v : F.valuationSubring) := by
-  rw [higherPrincipalUnitGroup.unitsModOne_mk_eq_iff_residueUnitHom_eq F u v,
-    higherPrincipalUnitGroup.residueUnitHom_eq_iff_residue_eq F u v]
-
-/-- A valuation-ring-preserving field automorphism induces a ring automorphism
-on every quotient `O/m^n`. -/
-noncomputable def quotientMaximalIdealPowRingEquivOfPreserves
-    (e : K ≃+* K)
-    (hmem :
-      ∀ x : K,
-        x ∈ F.valuation.valuationSubring ↔
-          e x ∈ F.valuation.valuationSubring)
-    (n : ℕ) :
-    F.valuationSubring ⧸ F.maximalIdeal ^ n ≃+*
-      F.valuationSubring ⧸ F.maximalIdeal ^ n := by
-  let r := valuationSubringRingEquivOfPreserves F e hmem
-  have hmax :
-      F.maximalIdeal.map
-          (r : F.valuationSubring →+* F.valuationSubring) =
-        F.maximalIdeal :=
-    IsLocalRing.map_ringEquiv_maximalIdeal r
-  have hpow :
-      F.maximalIdeal ^ n =
-        (F.maximalIdeal ^ n).map
-          (r : F.valuationSubring →+* F.valuationSubring) := by
-    rw [Ideal.map_pow, hmax]
-  exact
-    Ideal.quotientEquiv (F.maximalIdeal ^ n) (F.maximalIdeal ^ n) r
-      hpow
-
-/--
-Establishes the identity `quotientMaximalIdealPowRingEquivOfPreserves F e hmem n
-(Ideal.Quotient.mk (F.maximalIdeal ^ n) x) = Ideal.Quotient.mk (F.maximalIdeal ^ n)
-(valuationSubringRingEquivOfPreserves F e hmem x)`.
--/
-@[simp] theorem quotientMaximalIdealPowRingEquivOfPreserves_mk
-    (e : K ≃+* K)
-    (hmem :
-      ∀ x : K,
-        x ∈ F.valuation.valuationSubring ↔
-          e x ∈ F.valuation.valuationSubring)
-    (n : ℕ) (x : F.valuationSubring) :
-    quotientMaximalIdealPowRingEquivOfPreserves F e hmem n
-        (Ideal.Quotient.mk (F.maximalIdeal ^ n) x) =
-      Ideal.Quotient.mk (F.maximalIdeal ^ n)
-        (valuationSubringRingEquivOfPreserves F e hmem x) := by
-  let r := valuationSubringRingEquivOfPreserves F e hmem
-  have hmax :
-      F.maximalIdeal.map
-          (r : F.valuationSubring →+* F.valuationSubring) =
-        F.maximalIdeal :=
-    IsLocalRing.map_ringEquiv_maximalIdeal r
-  have hpow :
-      F.maximalIdeal ^ n =
-        (F.maximalIdeal ^ n).map
-          (r : F.valuationSubring →+* F.valuationSubring) := by
-    rw [Ideal.map_pow, hmax]
-  exact
-    Ideal.quotientEquiv_mk (F.maximalIdeal ^ n) (F.maximalIdeal ^ n) r
-      hpow x
-
 /-- Reduction of valuation-ring units modulo the `n`-th power of the maximal
 ideal. -/
 def quotientUnitHom (n : ℕ) :
@@ -165,24 +70,6 @@ F.valuationSubring)`.
       F.valuationSubring ⧸ F.maximalIdeal ^ n) =
       Ideal.Quotient.mk (F.maximalIdeal ^ n) (u : F.valuationSubring) :=
   rfl
-
-/-- Compatibility between the induced action on `O^*`, the induced action on
-`O/m^n`, and reduction of units modulo `m^n`. -/
-theorem quotientUnitHom_valuationSubringUnitEquivOfPreserves
-    (e : K ≃+* K)
-    (hmem :
-      ∀ x : K,
-        x ∈ F.valuation.valuationSubring ↔
-          e x ∈ F.valuation.valuationSubring)
-    (n : ℕ) (u : F.valuationSubringˣ) :
-    Units.map
-        (quotientMaximalIdealPowRingEquivOfPreserves F e hmem n).toMonoidHom
-        (higherPrincipalUnitGroup.quotientUnitHom F n u) =
-      higherPrincipalUnitGroup.quotientUnitHom F n
-        (valuationSubringUnitEquivOfPreserves F e hmem u) := by
-  apply Units.ext
-  simp [higherPrincipalUnitGroup.quotientUnitHom_apply,
-    valuationSubringUnitEquivOfPreserves_apply]
 
 /-- The kernel of unit reduction modulo `m^n` is exactly the concrete
 principal-unit subgroup `U^n`. -/
@@ -228,68 +115,6 @@ noncomputable def unitsModHigherPrincipalUnitGroupEquivRange (n : ℕ) :
     (QuotientGroup.quotientKerEquivRange
       (higherPrincipalUnitGroup.quotientUnitHom F n))
 
-/-- For `n ≥ 1`, every unit modulo `m^n` is the reduction of a valuation-ring
-unit. -/
-theorem quotientUnitHom_surjective_of_pos {n : ℕ} (hn : 1 ≤ n) :
-    Function.Surjective (higherPrincipalUnitGroup.quotientUnitHom F n) := by
-  intro y
-  obtain ⟨a, ha⟩ :=
-    Ideal.Quotient.mk_surjective
-      (((y : (F.valuationSubring ⧸ F.maximalIdeal ^ n)ˣ) :
-        F.valuationSubring ⧸ F.maximalIdeal ^ n))
-  have ha_unit : IsUnit a := by
-    by_contra hnot
-    have ha_mem : a ∈ F.maximalIdeal := by
-      rw [IsLocalRing.mem_maximalIdeal]
-      exact (mem_nonunits_iff).2 hnot
-    obtain ⟨b, hb⟩ :=
-      Ideal.Quotient.mk_surjective
-        (((y⁻¹ : (F.valuationSubring ⧸ F.maximalIdeal ^ n)ˣ) :
-          F.valuationSubring ⧸ F.maximalIdeal ^ n))
-    have habq :
-        Ideal.Quotient.mk (F.maximalIdeal ^ n) (a * b) =
-          (1 : F.valuationSubring ⧸ F.maximalIdeal ^ n) := by
-      calc
-        Ideal.Quotient.mk (F.maximalIdeal ^ n) (a * b) =
-            Ideal.Quotient.mk (F.maximalIdeal ^ n) a *
-              Ideal.Quotient.mk (F.maximalIdeal ^ n) b := by simp
-        _ = ((y : (F.valuationSubring ⧸ F.maximalIdeal ^ n)ˣ) :
-              F.valuationSubring ⧸ F.maximalIdeal ^ n) *
-              ((y⁻¹ : (F.valuationSubring ⧸ F.maximalIdeal ^ n)ˣ) :
-                F.valuationSubring ⧸ F.maximalIdeal ^ n) := by
-              rw [ha, hb]
-        _ = 1 := by simp
-    have hdiff_pow : a * b - 1 ∈ F.maximalIdeal ^ n := by
-      exact (Ideal.Quotient.mk_eq_mk_iff_sub_mem
-        (I := F.maximalIdeal ^ n) (a * b) (1 : F.valuationSubring)).1
-        (by simpa using habq)
-    have hn0 : n ≠ 0 := by omega
-    have hdiff_max : a * b - 1 ∈ F.maximalIdeal :=
-      Ideal.pow_le_self hn0 hdiff_pow
-    have hab_mem : a * b ∈ F.maximalIdeal :=
-      F.maximalIdeal.mul_mem_right b ha_mem
-    have hone : (1 : F.valuationSubring) ∈ F.maximalIdeal := by
-      have hsub : a * b - (a * b - 1) ∈ F.maximalIdeal :=
-        F.maximalIdeal.sub_mem hab_mem hdiff_max
-      simp at hsub
-    exact (IsLocalRing.maximalIdeal.isMaximal F.valuationSubring).isPrime.one_notMem hone
-  rcases ha_unit with ⟨u, rfl⟩
-  refine ⟨u, ?_⟩
-  apply Units.ext
-  simpa [higherPrincipalUnitGroup.quotientUnitHom_apply] using ha
-
-/-- The unit-quotient coordinate theorem, first unit-quotient form:
-`O^*/U^n ≃ (O/m^n)^*` for `n ≥ 1`. -/
-noncomputable def unitsModHigherPrincipalUnitGroupEquivQuotientUnits
-    (n : ℕ) (hn : 1 ≤ n) :
-    F.valuationSubringˣ ⧸ higherPrincipalUnitGroup F n ≃*
-      (F.valuationSubring ⧸ F.maximalIdeal ^ n)ˣ :=
-  (QuotientGroup.quotientMulEquivOfEq
-    (higherPrincipalUnitGroup.quotientUnitHom_ker_eq F n).symm).trans
-    (QuotientGroup.quotientKerEquivOfSurjective
-      (higherPrincipalUnitGroup.quotientUnitHom F n)
-      (higherPrincipalUnitGroup.quotientUnitHom_surjective_of_pos F hn))
-
 /-- The maximal ideal of a complete DVF valuation ring is finitely generated:
 it is generated by any uniformizer. -/
 theorem maximalIdeal_fg :
@@ -333,17 +158,6 @@ noncomputable instance unitsModHigherPrincipalUnitGroupFinite
     Finite (F.valuationSubringˣ ⧸ higherPrincipalUnitGroup F n) :=
   higherPrincipalUnitGroup.finite_unitsModHigherPrincipalUnitGroup_of_finite_residue
     F n
-
-/-- Cardinality form of `O^*/U^n ≃ (O/m^n)^*` for `n ≥ 1` over a
-finite residue field.  The finite instances are derived from the residue
-field before either natural cardinal is formed. -/
-theorem card_unitsModHigherPrincipalUnitGroup_eq_quotientUnits
-    [Finite F.residueField] (n : ℕ) (hn : 1 ≤ n) :
-    Nat.card (F.valuationSubringˣ ⧸ higherPrincipalUnitGroup F n) =
-      Nat.card ((F.valuationSubring ⧸ F.maximalIdeal ^ n)ˣ) := by
-  exact Nat.card_congr
-    (higherPrincipalUnitGroup.unitsModHigherPrincipalUnitGroupEquivQuotientUnits
-      F n hn).toEquiv
 
 /-- Every concrete principal-unit subquotient is finite when the residue
 field is finite.  It is identified with the range of the inclusion into the
@@ -1242,130 +1056,6 @@ by the principal unit `1 + r * pi^n`. -/
       (higherPrincipalUnitGroup.principalUnitSuccQuotOfIdealPow F n hn
         (maximalIdealPowMulUniformizerPowMap F.toDVF hpi n r))
   rw [higherPrincipalUnitGroup.principalUnitSuccQuotOfMaximalIdealPowSuccQuot_mk]
-
-/-- The equivalence `U^n/U^(n+1) ≃ k` sends the coordinate class
-`[1 + r * pi^n]` to the residue of `r`. -/
-@[simp] theorem principalUnitSuccQuotAddEquivResidueOfUniformizer_coord
-    {pi : F.valuationSubring} (hpi : F.valuation.IsUniformizer (pi : K))
-    (n : ℕ) (hn : 1 ≤ n) (r : F.valuationSubring) :
-    higherPrincipalUnitGroup.principalUnitSuccQuotAddEquivResidueOfUniformizer
-        F hpi n hn
-        (Additive.ofMul
-          (higherPrincipalUnitGroup.principalUnitSuccQuotOfIdealPow F n hn
-            (maximalIdealPowMulUniformizerPowMap F.toDVF hpi n r))) =
-      F.residueMap r := by
-  let E := higherPrincipalUnitGroup.principalUnitSuccQuotAddEquivResidueOfUniformizer
-    F hpi n hn
-  have hcoord :
-      E.symm (F.residueMap r) =
-        Additive.ofMul
-          (higherPrincipalUnitGroup.principalUnitSuccQuotOfIdealPow F n hn
-            (maximalIdealPowMulUniformizerPowMap F.toDVF hpi n r)) := by
-    simp [E]
-  change E
-      (Additive.ofMul
-        (higherPrincipalUnitGroup.principalUnitSuccQuotOfIdealPow F n hn
-          (maximalIdealPowMulUniformizerPowMap F.toDVF hpi n r))) =
-    F.residueMap r
-  rw [← hcoord]
-  exact E.apply_symm_apply (F.residueMap r)
-
-/-- The induced action on `O^*/U^n` preserves the image of `U^m` in that
-quotient.  This is the finite-stage principal-unit class compatibility needed
-before applying prime-to-`p` quotient invisibility. -/
-theorem unitsModPrincipalUnitEquivOfPreserves_mem_principalUnitClassInQuotient_iff
-    (e : K ≃+* K)
-    (hmem :
-      ∀ x : K,
-        x ∈ F.valuation.valuationSubring ↔
-          e x ∈ F.valuation.valuationSubring)
-    {m n : ℕ} (hmn : m ≤ n)
-    (q : F.valuationSubringˣ ⧸ higherPrincipalUnitGroup F n) :
-    unitsModPrincipalUnitEquivOfPreserves F e hmem n q ∈
-        (higherPrincipalUnitGroup.toPrincipalUnitFiltration F).principalUnitSubgroupClassInQuotient
-          m n ↔
-      q ∈
-        (higherPrincipalUnitGroup.toPrincipalUnitFiltration F).principalUnitSubgroupClassInQuotient
-          m n := by
-  obtain ⟨u, rfl⟩ := QuotientGroup.mk'_surjective
-    (higherPrincipalUnitGroup F n) q
-  have hleft' :
-      QuotientGroup.mk' (higherPrincipalUnitGroup F n)
-          (valuationSubringUnitEquivOfPreserves F e hmem u) ∈
-        (higherPrincipalUnitGroup.toPrincipalUnitFiltration F).principalUnitSubgroupClassInQuotient
-          m n ↔
-      valuationSubringUnitEquivOfPreserves F e hmem u ∈
-        higherPrincipalUnitGroup F m := by
-    exact
-      AntitoneSubgroupFiltration.quotient_principalUnitSubgroup_mk_mem_classInQuotient_iff
-        (higherPrincipalUnitGroup.toPrincipalUnitFiltration F) hmn
-          (valuationSubringUnitEquivOfPreserves F e hmem u)
-  have hright' :
-      QuotientGroup.mk' (higherPrincipalUnitGroup F n) u ∈
-        (higherPrincipalUnitGroup.toPrincipalUnitFiltration F).principalUnitSubgroupClassInQuotient
-          m n ↔
-      u ∈ higherPrincipalUnitGroup F m := by
-    exact
-      AntitoneSubgroupFiltration.quotient_principalUnitSubgroup_mk_mem_classInQuotient_iff
-        (higherPrincipalUnitGroup.toPrincipalUnitFiltration F) hmn u
-  rw [unitsModPrincipalUnitEquivOfPreserves_mk]
-  rw [hleft', hright']
-  exact valuationSubringUnitEquivOfPreserves_mem_principalUnit_iff F e hmem m u
-
-/-- If the induced residue-field automorphism is pointwise trivial, then the
-displacement of the induced action on `O^*/U^n` lies in the image of
-`U^1/U^n`. -/
-theorem unitsModPrincipalUnitEquivOfPreserves_div_mem_principalUnitClass_one
-    (e : K ≃+* K)
-    (hmem :
-      ∀ x : K,
-        x ∈ F.valuation.valuationSubring ↔
-          e x ∈ F.valuation.valuationSubring)
-    (hres :
-      ∀ x : F.residueField,
-        valuationSubringResidueFieldEquivOfPreserves F e hmem x = x)
-    (n : ℕ)
-    (q : F.valuationSubringˣ ⧸ higherPrincipalUnitGroup F n) :
-    unitsModPrincipalUnitEquivOfPreserves F e hmem n q / q ∈
-      (higherPrincipalUnitGroup.toPrincipalUnitFiltration F).principalUnitSubgroupClassInQuotient
-        1 n := by
-  obtain ⟨u, rfl⟩ := QuotientGroup.mk'_surjective
-    (higherPrincipalUnitGroup F n) q
-  have hdisp :
-      valuationSubringUnitEquivOfPreserves F e hmem u / u ∈
-        higherPrincipalUnitGroup F 1 :=
-    unitEquiv_div_mem_principalUnit_one_of_residueFieldEquiv_fixed
-      F e hmem hres u
-  have hclass' :
-      QuotientGroup.mk' (higherPrincipalUnitGroup F n)
-          (valuationSubringUnitEquivOfPreserves F e hmem u / u) ∈
-        (higherPrincipalUnitGroup.toPrincipalUnitFiltration F).principalUnitSubgroupClassInQuotient
-          1 n := by
-    apply
-      AntitoneSubgroupFiltration.principalUnitSubgroupClassInQuotient_mk_mem
-        (higherPrincipalUnitGroup.toPrincipalUnitFiltration F)
-    exact hdisp
-  rw [unitsModPrincipalUnitEquivOfPreserves_mk]
-  simpa only [map_div] using hclass'
-
-/-- Therefore every adjacent concrete principal-unit class
-`U^i/U^(i+1)` is finite when the residue field is finite. -/
-theorem finite_principalUnitSubgroupClassInQuotient_of_finite_residue
-    [Finite F.residueField] (i : ℕ) :
-    Finite
-      ((higherPrincipalUnitGroup.toPrincipalUnitFiltration F).principalUnitSubgroupClassInQuotient
-        i (i + 1)) := by
-  have :
-      Finite
-        (F.valuationSubringˣ ⧸
-          (higherPrincipalUnitGroup.toPrincipalUnitFiltration F).principalUnitSubgroup
-            (i + 1)) := by
-    change Finite
-      (F.valuationSubringˣ ⧸ higherPrincipalUnitGroup F (i + 1))
-    exact
-      higherPrincipalUnitGroup.finite_unitsModHigherPrincipalUnitGroup_of_finite_residue
-        F (i + 1)
-  exact Finite.of_injective Subtype.val Subtype.val_injective
 
 end higherPrincipalUnitGroup
 

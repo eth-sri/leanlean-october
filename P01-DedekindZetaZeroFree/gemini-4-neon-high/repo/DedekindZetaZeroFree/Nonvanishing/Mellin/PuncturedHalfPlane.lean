@@ -8,8 +8,8 @@ public import Mathlib.Analysis.Complex.HalfPlane
 namespace DedekindZetaZeroFree
 
 theorem mellin_punctured_halfplane_isOpen (σ : ℝ) (hσ : σ < 1) :
-    IsOpen {s : ℂ | σ < s.re ∧ s ≠ 1} := by
-  exact (Complex.isOpen_re_gt σ).inter isOpen_ne
+    IsOpen {s : ℂ | σ < s.re ∧ s ≠ 1} :=
+  (Complex.isOpen_re_gt σ).inter isOpen_ne
 
 theorem mellin_punctured_halfplane_isPreconnected (σ : ℝ) (hσ : σ < 1) :
     IsPreconnected {s : ℂ | σ < s.re ∧ s ≠ 1} := by
@@ -24,11 +24,11 @@ theorem mellin_punctured_halfplane_isPreconnected (σ : ℝ) (hσ : σ < 1) :
     (convex_halfSpace_im_lt 0)).isPreconnected
   have hL : IsPreconnected L := ((convex_halfSpace_re_gt σ).inter
     (convex_halfSpace_re_lt 1)).isPreconnected
-  have hRU : IsPreconnected (R ∪ U) := hR.union (2 + Complex.I)
+  have hRU := hR.union (2 + Complex.I)
     (by simp [R]) (by simp [U]; linarith) hU
-  have hRUD : IsPreconnected ((R ∪ U) ∪ D) := hRU.union (2 - Complex.I)
+  have hRUD := hRU.union (2 - Complex.I)
     (by left; simp [R]) (by simp [D]; linarith) hD
-  have hAll : IsPreconnected (((R ∪ U) ∪ D) ∪ L) :=
+  have hAll :=
     hRUD.union (((σ + 1) / 2 : ℝ) + Complex.I)
       (by left; right; simp [U]; linarith)
       (by simp [L]; constructor <;> linarith) hL

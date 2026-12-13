@@ -13,8 +13,6 @@ set_option autoImplicit false
 
 open LocalFiniteSums
 
-def localPrincipalRegion : Set ℂ := {s | (1 / 2 : ℝ) < s.re}
-
 def principalModel (Q : ℝ) (α β : ℂ) (s : ℂ) : ℂ :=
   Audit.Euler.principalCorrection (Q : ℂ)⁻¹
     (α * Complex.exp (-s * (Real.log Q : ℂ)))

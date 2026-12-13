@@ -211,8 +211,7 @@ private theorem kernel_compact (f : IMinusActual F ζ hζ v S P) (hf : f.val 1 =
 private theorem valuation_norm_le (x y : LocalField F v) :
     valuation (LocalField F v) x ≤ valuation (LocalField F v) y ↔ ‖x‖ ≤ ‖y‖ := by
   rw [← Valuation.Compatible.vle_iff_le]
-  change Valued.v x ≤ Valued.v y ↔ _
-  exact (Valued.toNormedField.norm_le_iff).symm
+  aesop
 
 private theorem ball_norm (π : (valuation (LocalField F v)).integer) (hπ : Irreducible π)
     (R : ℕ) (x : LocalField F v) :
@@ -226,9 +225,7 @@ private theorem ball_norm (π : (valuation (LocalField F v)).integer) (hπ : Irr
   change (∃ u : (valuation (LocalField F v)).integer,
     x = (π : LocalField F v) ^ (-(R : ℤ)) * (u : LocalField F v)) ↔ _
   constructor
-  · rintro ⟨u, rfl⟩
-    rw [norm_mul, norm_zpow]
-    exact mul_le_of_le_one_right (by positivity) ((hm _).mp u.property)
+  · simp_all
   · intro hx
     have hz : ‖(π : LocalField F v) ^ (-(R : ℤ))‖ ≠ 0 := norm_ne_zero_iff.mpr (zpow_ne_zero _ hp)
     refine ⟨⟨x / (π : LocalField F v) ^ (-(R : ℤ)), (hm _).mpr ?_⟩, ?_⟩
@@ -255,7 +252,7 @@ private theorem compact_cutoff (π : (valuation (LocalField F v)).integer) (hπ 
   obtain ⟨R₀, hR₀⟩ := Filter.eventually_atTop.mp (ht.eventually (Filter.eventually_ge_atTop (max C ‖t‖)))
   refine ⟨R₀, fun R hR => ?_⟩
   have hbound : max C ‖t‖ ≤ ‖(π : LocalField F v)‖ ^ (-(R : ℤ)) := by
-    simpa [zpow_neg, zpow_natCast, inv_pow] using hR₀ R hR
+    simp_all
   refine ⟨(ball_norm F v π hπ R t).mpr ((le_max_right _ _).trans hbound), ?_⟩
   intro x hx
   by_contra hz

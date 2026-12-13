@@ -91,14 +91,6 @@ theorem integratedOperator_apply (f : C(G, 𝕜)) (v : V) :
 
 omit [CompleteSpace V] in
 @[simp]
-theorem integratedOperator_zero : integratedOperator π hπ (0 : C(G, 𝕜)) = 0 := by
-  have hzero : weightFamily π hπ (0 : C(G, 𝕜)) = 0 := by
-    ext g v
-    simp
-  rw [integratedOperator, hzero, map_zero]
-
-omit [CompleteSpace V] in
-@[simp]
 theorem integratedOperator_add (f₁ f₂ : C(G, 𝕜)) :
     integratedOperator π hπ (f₁ + f₂)
       = integratedOperator π hπ f₁ + integratedOperator π hπ f₂ := by

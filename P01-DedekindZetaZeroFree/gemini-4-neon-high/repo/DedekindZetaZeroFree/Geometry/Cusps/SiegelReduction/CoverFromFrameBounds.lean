@@ -109,7 +109,7 @@ theorem meanHeight_conjugated_parabolic
     kp_cusp_arithmetic_parabolic_stabilizers F M hM Γ hΓ hcomm q σ hσ
   let S := KPCuspArithmetic.conjugatedStabilizer F Γ q σ
   let u : S := ⟨σ⁻¹ * (g : KPCuspArithmetic.PGL2 F) * σ,
-    Subgroup.mem_map.mpr ⟨g, g.property, by simp [MulAut.conj_apply]⟩⟩
+    Subgroup.mem_map.mpr ⟨g, g.property, by simp⟩⟩
   obtain ⟨A, hA, hzero⟩ := hupper u u.property
   have hr := hratio u A hA hzero
   change KPCuspLogShape.meanHeight _ (action F (u : KPCuspArithmetic.PGL2 F) z) = _
@@ -304,7 +304,7 @@ theorem rowCusp_eq_of_flag_eq (r s : KPCusp.Row F)
       exact s.property (Prod.ext hs hd')
     refine ⟨Units.mk0 (r.val.2 / s.val.2) (div_ne_zero hd hd'), ?_⟩
     ext i
-    fin_cases i <;> simp [hc, hs, div_mul_cancel₀ _ hd', mul_neg]
+    fin_cases i <;> simp [hc, hs, div_mul_cancel₀ _ hd']
   · have hc' : s.val.1 ≠ 0 := by
       intro hs
       have hd' : s.val.2 = 0 := by simpa [hs, hc] using hv
@@ -342,7 +342,7 @@ theorem rowCusp_frameLowerRow (A : Matrix.GeneralLinearGroup (Fin 2) F) :
     refine ⟨Units.mk0 (-(A : Matrix (Fin 2) (Fin 2) F).det) (neg_ne_zero.mpr A.det_ne_zero), ?_⟩
     ext i
     fin_cases i <;>
-      simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two, frameLowerRow, Matrix.det_fin_two] <;>
+      simp [frameLowerRow, Matrix.det_fin_two] <;>
       ring
   rw [map_inv]
   rw [← he, inv_smul_smul]

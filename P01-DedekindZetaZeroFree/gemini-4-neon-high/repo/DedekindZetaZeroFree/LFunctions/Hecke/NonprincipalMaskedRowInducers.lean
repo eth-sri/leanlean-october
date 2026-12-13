@@ -136,7 +136,7 @@ theorem actual_context_and_raw_frequencies
         Units.mk0 (r : F) (by exact_mod_cast hIgen.1) := Units.ext rfl
     have h6 := (R.probe.frequencies.sixthFree u.val u.property ⟨p.val, hpS⟩).2
     rw [hrow, order_eq_exponent R.A r I hIgen ⟨p.val, hpS⟩] at h6
-    simp only [Subtype.coe_mk] at h6
+    simp at h6
     omega
   choose U hUeq using hU
   exact ⟨recipeArithmeticContext R, U, rfl, hUeq⟩

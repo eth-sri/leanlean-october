@@ -5,6 +5,26 @@ public import DedekindZetaZeroFree.Analysis.EllipticEquations.Regularity.Integer
 
 @[expose] public section
 
+
+set_option quotPrecheck false
+set_option hygiene false
+local notation:max "§" f:max => f F ζ hζ U R P H
+local notation:max "¶" f:max => f F ζ hζ
+local notation:max "†" f:max => f a f
+local notation "q0_" => CotangentLogCoframe.j (d F) (HyperbolicChart.differential (d F) f x)
+local notation "q1_" => 3*d F
+local notation "q3_" => u.derivatives (zeroIndex n)
+local notation "q4_" => multiplierCoordinate η a
+local notation "q5_" => u.derivatives (KPContLocalEnergy.SobolevEnergyEstimates.Raw.firstIndex j)
+local notation "q6_" => isotropyArrow a γ
+local notation "q7_" => EuclideanSpace.single j 1
+local notation "q8_" => smooth_cutoff_flat η a
+local notation "q9_" => coordinateDomain a
+local notation "q11_" => BorelL2Sections F ζ hζ
+local notation "q12_" => Q e x
+set_option hygiene true
+set_option quotPrecheck true
+
 noncomputable section
 open scoped Classical NumberField
 open MeasureTheory Topology
@@ -41,45 +61,45 @@ private theorem compactMultiplier_bounded
 
  def actualBorelProduct (η : KPFiniteCuspAtlas.rawXU F ζ hζ U → ℝ)
     (hη : Measurable η) (B : ℝ) (hB : ∀ x, |η x| ≤ B)
-    (s : BorelL2Sections F ζ hζ U R P H) : BorelL2Sections F ζ hζ U R P H := by
-  let v := scalarRepresentative F ζ hζ U R P H s.val
-  let f : GenuineCoveredScalars F ζ hζ U :=
-    ⟨fun x => (η (KPContSectorCoveredQuotientVocabulary.q F ζ hζ U x) : ℂ) * v.val x, by
+    (s : §BorelL2Sections) : ¶BorelL2Sections U R P H := by
+  let v := §scalarRepresentative s.val
+  let f : ¶GenuineCoveredScalars U :=
+    ⟨fun x => (η (¶KPContSectorCoveredQuotientVocabulary.q U x) : ℂ) * v.val x, by
       intro ε x
       simp only [q_z, v.property ε x]
       ring⟩
-  have hq : Measurable (KPContSectorCoveredQuotientVocabulary.q F ζ hζ U) :=
-    (KPContSectorQuotientRelationsComparison.q_continuous F ζ hζ U).measurable
+  have hq : Measurable (¶KPContSectorCoveredQuotientVocabulary.q U) :=
+    (¶KPContSectorQuotientRelationsComparison.q_continuous U).measurable
   have hf : Measurable f.val :=
     ((Complex.measurable_ofReal.comp hη).comp hq).mul
-      ((borel_iff F ζ hζ U R P H s.val).mp s.property.1)
-  have hlp : MemLp f.val 2 (KPContSectorFixedPushforwardSupport.coveredMeasure F ζ hζ R U) := by
-    refine (representative_memLp F ζ hζ U R P H s).of_le_mul hf.aestronglyMeasurable
+      ((§borel_iff s.val).mp s.property.1)
+  have hlp : MemLp f.val 2 (¶KPContSectorFixedPushforwardSupport.coveredMeasure R U) := by
+    refine (§representative_memLp s).of_le_mul hf.aestronglyMeasurable
       (c := B) (Filter.Eventually.of_forall (fun x => ?_))
     change ‖(η _ : ℂ) * v.val x‖ ≤ B * ‖v.val x‖
     rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
     exact mul_le_mul_of_nonneg_right (hB _) (norm_nonneg _)
-  exact borelS F ζ hζ U R P H ⟨f, hf, hlp⟩
+  exact §borelS ⟨f, hf, hlp⟩
 
 private theorem actualBorelProduct_coefficient
     (η : KPFiniteCuspAtlas.rawXU F ζ hζ U → ℝ)
     (hη : Measurable η) (B : ℝ) (hB : ∀ x, |η x| ≤ B)
-    (s : BorelL2Sections F ζ hζ U R P H) (a : ActualChart (U := U) (H := H))
+    (s : §BorelL2Sections) (a : ActualChart (U := U) (H := H))
     (y : a.domain) :
     (a.coefficient (actualBorelProduct η hη B hB s).val y : ℂ) =
       (η (a.toBase y) : ℂ) * (a.coefficient s.val y : ℂ) := by
-  change (S F ζ hζ U R P H ⟨_,_⟩ a.component).val y.val = _
+  change (§S ⟨_,_⟩ a.component).val y.val = _
   rw [S_apply]
-  change (η (KPContSectorCoveredQuotientVocabulary.q F ζ hζ U (Quotient.mk _
+  change (η (¶KPContSectorCoveredQuotientVocabulary.q U (Quotient.mk _
       (y.val, (H.atlas U).representative a.component))) : ℂ) *
-    (scalarRepresentative F ζ hζ U R P H s.val).val
+    (§scalarRepresentative s.val).val
       (Quotient.mk _ (y.val, (H.atlas U).representative a.component)) = _
   rw [q_mk]
-  have he := congrArg (fun t : KPContSectorSmoothFramesSupport.Sections F ζ hζ U R P H =>
+  have he := congrArg (fun t : ¶KPContSectorSmoothFramesSupport.Sections U R P H =>
       (t a.component).val y.val)
-    ((S F ζ hζ U R P H).apply_symm_apply s.val)
+    ((§S).apply_symm_apply s.val)
   rw [S_apply] at he
-  change (scalarRepresentative F ζ hζ U R P H s.val).val
+  change (§scalarRepresentative s.val).val
     (Quotient.mk _ (y.val, (H.atlas U).representative a.component)) = _ at he
   rw [he]
   congr 2
@@ -88,7 +108,7 @@ private theorem continuous_labeledA_self :
     Continuous (labeledA (placeEquiv F ζ hζ) : M F → KPCuspGenuineMonodromy.SymmetricSpace F) := by
   apply continuous_pi
   intro k
-  exact (continuous_apply (placeEquiv F ζ hζ |>.symm k)).comp
+  exact (continuous_apply (¶placeEquiv |>.symm k)).comp
     (CotangentLogCoframe.A (d F)).continuous
 private theorem isOpen_omega (a : ActualChart (U := U) (H := H)) : IsOpen (omega a) :=
   a.domain_open.preimage continuous_labeledA_self
@@ -96,7 +116,7 @@ private theorem isOpen_omega (a : ActualChart (U := U) (H := H)) : IsOpen (omega
 private lemma q_coordinates (a : ActualChart (U := U) (H := H)) (y : a.domain) :
     q a (coordinates a y).val = a.toBase y := by
   have hi : ∀ z : KPCuspGenuineMonodromy.SymmetricSpace F,
-      labeledA (placeEquiv F ζ hζ) (labeledAInv (placeEquiv F ζ hζ) z) = z := by
+      labeledA (placeEquiv F ζ hζ) (labeledAInv ¶placeEquiv z) = z := by
     intro z; funext k; simp [labeledA, labeledAInv]
   simp only [ShrunkChart.toBase, KPContCotangentOverlapRationalBranches.q, coordinates]
   rw [hi]
@@ -167,7 +187,7 @@ private theorem measurable_smooth {W : Type*} [NormedAddCommGroup W] [NormedSpac
   exact hg.continuousOn.domRestrict.measurable
 
 private theorem differential_frame (f : M F → ℂ) (x : M F) (k : Fin (d F) × Fin 3) :
-    (CotangentLogCoframe.j (d F) (HyperbolicChart.differential (d F) f x)) k =
+    q0_ k =
       fderiv ℝ f x (CotangentLogCoframe.H (d F) x
         (EuclideanSpace.basisFun _ ℝ k)) := by
   rcases k with ⟨i, k⟩
@@ -177,7 +197,7 @@ private theorem differential_frame (f : M F → ℂ) (x : M F) (k : Fin (d F) ×
       ext ⟨j, k⟩
       fin_cases k <;> simp [CotangentLogCoframe.H, CotangentLogCoframe.C,
         HyperbolicChart.coordinateVector, EuclideanSpace.basisFun_apply, eq_comm]
-    change (CotangentLogCoframe.j (d F) (HyperbolicChart.differential (d F) f x)) (i, (0 : Fin 3)) =
+    change q0_ (i, (0 : Fin 3)) =
       fderiv ℝ f x (CotangentLogCoframe.H (d F) x
         (EuclideanSpace.basisFun _ ℝ (i, (0 : Fin 3))))
     rw [hh]
@@ -189,7 +209,7 @@ private theorem differential_frame (f : M F → ℂ) (x : M F) (k : Fin (d F) ×
       fin_cases k <;> simp [CotangentLogCoframe.H, CotangentLogCoframe.C,
         HyperbolicChart.coordinateVector, EuclideanSpace.basisFun_apply, eq_comm]
       split_ifs with h <;> simp_all
-    change (CotangentLogCoframe.j (d F) (HyperbolicChart.differential (d F) f x)) (i, (1 : Fin 3)) =
+    change q0_ (i, (1 : Fin 3)) =
       fderiv ℝ f x (CotangentLogCoframe.H (d F) x
         (EuclideanSpace.basisFun _ ℝ (i, (1 : Fin 3))))
     rw [hh]
@@ -201,7 +221,7 @@ private theorem differential_frame (f : M F → ℂ) (x : M F) (k : Fin (d F) ×
       fin_cases k <;> simp [CotangentLogCoframe.H, CotangentLogCoframe.C,
         HyperbolicChart.coordinateVector, EuclideanSpace.basisFun_apply, eq_comm]
       split_ifs with h <;> simp_all
-    change (CotangentLogCoframe.j (d F) (HyperbolicChart.differential (d F) f x)) (i, (2 : Fin 3)) =
+    change q0_ (i, (2 : Fin 3)) =
       fderiv ℝ f x (CotangentLogCoframe.H (d F) x
         (EuclideanSpace.basisFun _ ℝ (i, (2 : Fin 3))))
     rw [hh]
@@ -211,7 +231,7 @@ private theorem differential_frame (f : M F → ℂ) (x : M F) (k : Fin (d F) ×
 private theorem differential_frame_sum (f : M F → ℂ) (x : M F) (v : V F) :
     fderiv ℝ f x (CotangentLogCoframe.H (d F) x v) =
       ∑ k, (v k : ℂ) *
-        (CotangentLogCoframe.j (d F) (HyperbolicChart.differential (d F) f x)) k := by
+        q0_ k := by
   conv_lhs => rw [← OrthonormalBasis.sum_repr (EuclideanSpace.basisFun _ ℝ) v]
   simp only [EuclideanSpace.basisFun_repr, map_sum, map_smul, differential_frame,
     RCLike.real_smul_eq_coe_mul]
@@ -223,7 +243,7 @@ private theorem differential_arrow_const {i : Fin (H.atlas U).componentCount}
     (hf : DifferentiableAt ℝ f x) (hg : DifferentiableAt ℝ g (e.psi x))
     (he : (fun y => g (e.psi y)) =ᶠ[𝓝 x] c • f) :
     CotangentLogCoframe.j (d F) (HyperbolicChart.differential (d F) g (e.psi x)) =
-      c • KPContCotangentRealOrthogonalComplexification.operatorComplexification _ (Q e x)
+      c • KPContCotangentRealOrthogonalComplexification.operatorComplexification _ q12_
         (CotangentLogCoframe.j (d F) (HyperbolicChart.differential (d F) f x)) := by
   have hψ : DifferentiableAt ℝ e.psi x :=
     ((smooth_metric e).1.differentiableOn (by simp) x hx).differentiableAt
@@ -239,7 +259,7 @@ private theorem differential_arrow_const {i : Fin (H.atlas U).componentCount}
   have hh : fderiv ℝ e.psi x (CotangentLogCoframe.H (d F) x v) =
       CotangentLogCoframe.H (d F) (e.psi x) (EuclideanSpace.basisFun _ ℝ k) := by
     apply (CotangentLogCoframe.C (d F) (e.psi x)).injective
-    change Q e x v = _
+    change q12_ v = _
     change KPContCotangentActualGenuineTwistIsotropy.q e x hx v = _
     simp [v, CotangentLogCoframe.H]
   rw [← hh]
@@ -248,20 +268,20 @@ private theorem differential_arrow_const {i : Fin (H.atlas U).componentCount}
     differential_frame_sum] at hdv
   rw [hdv]
   change _ = c *
-    (KPContCotangentRealOrthogonalComplexification.operatorComplexification _ (Q e x)
-      (CotangentLogCoframe.j (d F) (HyperbolicChart.differential (d F) f x))) k
+    (KPContCotangentRealOrthogonalComplexification.operatorComplexification _ q12_
+      q0_) k
   rw [KPContCotangentRealOrthogonalComplexification.operatorComplexification_apply]
   congr 1
   apply Finset.sum_congr rfl
   intro l _
-  have hv : v l = Q e x (EuclideanSpace.basisFun _ ℝ l) k := by
+  have hv : v l = q12_ (EuclideanSpace.basisFun _ ℝ l) k := by
     have hi := (KPContCotangentActualGenuineTwistIsotropy.q e x hx).inner_map_map
       v (EuclideanSpace.basisFun _ ℝ l)
     have hvq : KPContCotangentActualGenuineTwistIsotropy.q e x hx v =
         EuclideanSpace.basisFun _ ℝ k := by simp [v]
     rw [hvq] at hi
     change inner ℝ (EuclideanSpace.basisFun _ ℝ k)
-      (Q e x (EuclideanSpace.basisFun _ ℝ l)) =
+      (q12_ (EuclideanSpace.basisFun _ ℝ l)) =
       inner ℝ v (EuclideanSpace.basisFun _ ℝ l) at hi
     simpa [EuclideanSpace.inner_eq_star_dotProduct, dotProduct,
       EuclideanSpace.basisFun_apply, Pi.single_apply] using hi.symm
@@ -281,9 +301,9 @@ private theorem differentiable_liftExtension {a : ActualChart (U := U) (H := H)}
 
 private theorem sectionFields_apply (s : KPContSectorSmoothFramesSupport.Sections F ζ hζ U R P H)
     (a : ActualChart (U := U) (H := H)) (x : omega a) :
-    sectionFields s a x = (s a.component).val (labeledA (placeEquiv F ζ hζ) x.val) := by
+    sectionFields s a x = (s a.component).val (labeledA ¶placeEquiv x.val) := by
   have hcoe : (KPContCotangentActualGenuineTwistIsotropy.isotropyChart a).coefficient s x.val =
-      (KPCuspGenuineMonodromy.chi F ζ hζ
+      (¶KPCuspGenuineMonodromy.chi
           ((KPContCotangentActualGenuineTwistIsotropy.isotropyChart a).splitting x.val) : ℂ) *
         (s a.component).val
           ((KPContCotangentActualGenuineTwistIsotropy.isotropyChart a).kind.representative •
@@ -296,7 +316,7 @@ private theorem section_compatible (s : KPContSectorSmoothFramesSupport.Sections
     ScalarCompatible (sectionFields s) := by
   constructor
   · intro a γ x hx
-    exact (unitary_phase (isotropyArrow a γ)).2.2.2 s x (omega_subset_larger a hx)
+    exact (unitary_phase q6_).2.2.2 s x (omega_subset_larger a hx)
   · intro a b e x hx
     obtain ⟨hab, arr, hsource, htarget, hlarger⟩ := e
     cases a with
@@ -311,22 +331,22 @@ private theorem measurable_sectionFields
     (s : BorelL2Sections F ζ hζ U R P H) (a : ActualChart (U := U) (H := H)) :
     Measurable (sectionFields s.val a) := by
   have he : sectionFields s.val a = fun x =>
-      (s.val a.component).val (labeledA (placeEquiv F ζ hζ) x.val) :=
+      (s.val a.component).val (labeledA ¶placeEquiv x.val) :=
     funext (sectionFields_apply s.val a)
   rw [he]
   exact (s.property.1 a.component).comp
     (continuous_labeledA_self.measurable.comp measurable_subtype_coe)
 
 private theorem q_isotropy (a : ActualChart (U := U) (H := H)) (γ : Gamma a) (x : M F) :
-    q a ((isotropyArrow a γ).psi x) = q a x := by
+    q a ((q6_).psi x) = q a x := by
   apply congrArg (KPFiniteCuspAtlas.componentMap F ζ hζ U
     ((H.atlas U).representative a.component))
   have hA (y : KPCuspGenuineMonodromy.SymmetricSpace F) :
-      labeledA (placeEquiv F ζ hζ) (labeledAInv (placeEquiv F ζ hζ) y) = y := by
+      labeledA ¶placeEquiv (labeledAInv ¶placeEquiv y) = y := by
     funext k
     simp [labeledA, labeledAInv]
   change KPCuspSiegel.projection F _
-    (labeledA (placeEquiv F ζ hζ)
+    (labeledA ¶placeEquiv
       (coordinateMap (isotropyChart a) (isotropyChart a) γ.val.1.val x)) = _
   simp only [coordinateMap, isotropyChart, ChartKind.representative, inv_one,
     one_mul, mul_one, hA]
@@ -342,11 +362,11 @@ private theorem q_branch {a b : ActualChart (U := U) (H := H)} (e : ActualBranch
   subst j
   apply congrArg (KPFiniteCuspAtlas.componentMap F ζ hζ U ((H.atlas U).representative i))
   have hA (y : KPCuspGenuineMonodromy.SymmetricSpace F) :
-      labeledA (placeEquiv F ζ hζ) (labeledAInv (placeEquiv F ζ hζ) y) = y := by
+      labeledA ¶placeEquiv (labeledAInv ¶placeEquiv y) = y := by
     funext k
     simp [labeledA, labeledAInv]
   change KPCuspSiegel.projection F _
-    (labeledA (placeEquiv F ζ hζ) (coordinateMap _ _ e.gamma x)) = _
+    (labeledA ¶placeEquiv (coordinateMap _ _ e.gamma x)) = _
   simp only [coordinateMap, targetChart, isotropyChart, ChartKind.representative,
     inv_one, one_mul, mul_one, hA]
   apply Quotient.sound
@@ -405,8 +425,8 @@ private theorem q_branch {a b : ActualChart (U := U) (H := H)} (e : ActualBranch
   (⟨fun a x => cutoffLift η a x • coefficient W a x, cutoff_family η W⟩ : Family) +
     ⟨fun a x => sectionFields s.val a x • cutoffDifferential η a x, cutoff_gradient η s⟩
 
-private theorem base_direction (j : Fin (3*d F)) :
-    (baseReindex (F:=F)).symm (EuclideanSpace.single j 1) =
+private theorem base_direction (j : Fin q1_) :
+    (baseReindex (F:=F)).symm q7_ =
       HyperbolicChart.coordinateVector (d F) ((coefficientIndex (F:=F)).symm j).1
         ((coefficientIndex (F:=F)).symm j).2 := by
   ext ik
@@ -495,13 +515,13 @@ private theorem smooth_cutoff_flat (η : CompactMultiplier (U := U) (H := H))
   exact ⟨fun x => (g x : ℂ), Complex.ofRealCLM.contDiff.comp_contDiffOn hg,
     fun x => congrArg Complex.ofReal (he x)⟩
 
- def decode (x : Space (3*d F)) (j : Fin (3*d F)) (v : KPContCotangentActualGenuineTwistIsotropy.E F) : ℂ :=
+ def decode (x : Space q1_) (j : Fin q1_) (v : KPContCotangentActualGenuineTwistIsotropy.E F) : ℂ :=
   let p := (baseReindex (F := F)).symm x
   let ik := (coefficientIndex (F := F)).symm j
   ![(Real.exp (-p (ik.1,2)) : ℂ) * v (ik.1,1),
     (Real.exp (-p (ik.1,2)) : ℂ) * v (ik.1,2), v (ik.1,0)] ik.2
 
-private theorem decode_add_smul (x : Space (3*d F)) (j : Fin (3*d F))
+private theorem decode_add_smul (x : Space q1_) (j : Fin q1_)
     (b c : ℂ) (v w : KPContCotangentActualGenuineTwistIsotropy.E F) :
     decode x j (b • v + c • w) = b * decode x j v + c * decode x j w := by
   generalize hi : (coefficientIndex (F := F)).symm j = ik
@@ -509,8 +529,8 @@ private theorem decode_add_smul (x : Space (3*d F)) (j : Fin (3*d F))
   fin_cases k <;> simp [decode, hi, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul] <;> ring
 
  def cutoffPartial (η : CompactMultiplier (U := U) (H := H))
-    (a : ActualChart (U := U) (H := H)) (j : Fin (3*d F)) (x : Space (3*d F)) : ℂ :=
-  fderiv ℝ (multiplierCoordinate η a) x (EuclideanSpace.single j 1)
+    (a : ActualChart (U := U) (H := H)) (j : Fin (3*d F)) (x : Space q1_) : ℂ :=
+  fderiv ℝ q4_ x q7_
 
 private theorem cutoffPartial_decode (η : CompactMultiplier (U := U) (H := H))
     (a : ActualChart (U := U) (H := H)) (j : Fin (3*d F))
@@ -561,17 +581,17 @@ open WeakJets.Raw
     (hΩ : IsOpen Ω) (hB : IsCompact (closure B.carrier) ∧ closure B.carrier ⊆ Ω)
     (b : Space n → ℂ) (hb : ContDiffOn ℝ (⊤ : ℕ∞) b Ω)
     (u : IntegerSobolev B 1) : IntegerSobolev B 1 := by
-  let db := fun j x => fderiv ℝ b x (EuclideanSpace.single j 1)
+  let db := fun j x => fderiv ℝ b x q7_
   have hpartial j : ContinuousOn (db j) Ω :=
     ((hb.fderiv_of_isOpen hΩ (m := (⊤ : ℕ∞)) (by simp)).clm_apply contDiffOn_const).continuousOn
   let M := mulBall B b (memLp_top_on_ball B Ω hΩ hB b hb.continuousOn)
   let N := fun j => mulBall B (db j) (memLp_top_on_ball B Ω hΩ hB _ (hpartial j))
   let pick := fun α : MultiIndex n 1 => α.directions.headD ⟨0, B.dimension_pos⟩
   let v := fun α : MultiIndex n 1 => if α = zeroIndex n then M (u.derivatives α)
-    else M (u.derivatives α) + N (pick α) (u.derivatives (zeroIndex n))
+    else M (u.derivatives α) + N (pick α) q3_
   have hzero : v (zeroIndex n) = M (u.derivatives (zeroIndex n)) := by simp [v]
   have hfirst j : v (KPContLocalEnergy.SobolevEnergyEstimates.Raw.firstIndex j) =
-      M (u.derivatives (KPContLocalEnergy.SobolevEnergyEstimates.Raw.firstIndex j)) +
+      M q5_ +
         N j (u.derivatives (zeroIndex n)) := by
     have hn : KPContLocalEnergy.SobolevEnergyEstimates.Raw.firstIndex j ≠ zeroIndex n := by
       intro h
@@ -609,20 +629,20 @@ open WeakJets.Raw
       simp
     rw [hdegree, pow_one, neg_one_mul]
     calc
-      _ = ∫ x in B.carrier, b x * u.derivatives (zeroIndex n) x *
+      _ = ∫ x in B.carrier, b x * q3_ x *
           coordinateDerivativeList [j] (fun y => φ y) x := by
         apply integral_congr_ae
-        filter_upwards [mulBall_ae B b _ (u.derivatives (zeroIndex n))] with x hx
+        filter_upwards [mulBall_ae B b _ q3_] with x hx
         rw [hx]
-      _ = -(∫ x in B.carrier, (db j x * u.derivatives (zeroIndex n) x +
-          b x * u.derivatives (KPContLocalEnergy.SobolevEnergyEstimates.Raw.firstIndex j) x) * φ x) := hw
+      _ = -(∫ x in B.carrier, (db j x * q3_ x +
+          b x * q5_ x) * φ x) := hw
       _ = _ := by
         congr 1
         apply integral_congr_ae
-        filter_upwards [Lp.coeFn_add (M (u.derivatives (KPContLocalEnergy.SobolevEnergyEstimates.Raw.firstIndex j)))
-          (N j (u.derivatives (zeroIndex n))),
-          mulBall_ae B b _ (u.derivatives (KPContLocalEnergy.SobolevEnergyEstimates.Raw.firstIndex j)),
-          mulBall_ae B (db j) _ (u.derivatives (zeroIndex n))] with x h1 h2 h3
+        filter_upwards [Lp.coeFn_add (M q5_)
+          (N j q3_),
+          mulBall_ae B b _ q5_,
+          mulBall_ae B (db j) _ q3_] with x h1 h2 h3
         rw [h1]
         change (_ + _) * φ x = (M _ x + N j _ x) * φ x
         change M _ x = _ at h2
@@ -634,7 +654,7 @@ private theorem multipliedSobolev_zero {n : ℕ} (B : LocalBall n) (Ω : Set (Sp
     (b : Space n → ℂ) (hb : ContDiffOn ℝ (⊤ : ℕ∞) b Ω)
     (u : IntegerSobolev B 1) :
     (fun x => (multipliedSobolev B Ω hΩ hB b hb u).derivatives (zeroIndex n) x)
-      =ᵐ[volume.restrict B.carrier] fun x => b x * u.derivatives (zeroIndex n) x := by
+      =ᵐ[volume.restrict B.carrier] fun x => b x * q3_ x := by
   simp only [multipliedSobolev, ↓reduceIte]
   exact mulBall_ae B b _ _
 
@@ -644,8 +664,8 @@ private theorem multipliedSobolev_first {n : ℕ} (B : LocalBall n) (Ω : Set (S
     (u : IntegerSobolev B 1) (j : Fin n) :
     (fun x => (multipliedSobolev B Ω hΩ hB b hb u).derivatives
       (KPContLocalEnergy.SobolevEnergyEstimates.Raw.firstIndex j) x) =ᵐ[volume.restrict B.carrier]
-      fun x => b x * u.derivatives (KPContLocalEnergy.SobolevEnergyEstimates.Raw.firstIndex j) x +
-        fderiv ℝ b x (EuclideanSpace.single j 1) * u.derivatives (zeroIndex n) x := by
+      fun x => b x * q5_ x +
+        fderiv ℝ b x q7_ * q3_ x := by
   have hn : KPContLocalEnergy.SobolevEnergyEstimates.Raw.firstIndex j ≠ zeroIndex n := by
     intro h
     have he := congrArg (fun α : MultiIndex n 1 => (α.val j).val) h
@@ -653,14 +673,14 @@ private theorem multipliedSobolev_first {n : ℕ} (B : LocalBall n) (Ω : Set (S
   simp only [multipliedSobolev, hn, ↓reduceIte, KPContLocalEnergy.SobolevEnergyEstimates.firstIndex_directions,
     List.headD_cons]
   let M := mulBall B b (memLp_top_on_ball B Ω hΩ hB b hb.continuousOn)
-  let N := mulBall B (fun x => fderiv ℝ b x (EuclideanSpace.single j 1))
+  let N := mulBall B (fun x => fderiv ℝ b x q7_)
     (memLp_top_on_ball B Ω hΩ hB _
       ((hb.fderiv_of_isOpen hΩ (m := (⊤ : ℕ∞)) (by simp)).clm_apply contDiffOn_const).continuousOn)
-  filter_upwards [Lp.coeFn_add (M (u.derivatives (KPContLocalEnergy.SobolevEnergyEstimates.Raw.firstIndex j)))
-      (N (u.derivatives (zeroIndex n))), mulBall_ae B b _
-      (u.derivatives (KPContLocalEnergy.SobolevEnergyEstimates.Raw.firstIndex j)),
-    mulBall_ae B (fun x => fderiv ℝ b x (EuclideanSpace.single j 1)) _
-      (u.derivatives (zeroIndex n))] with x h1 h2 h3
+  filter_upwards [Lp.coeFn_add (M q5_)
+      (N q3_), mulBall_ae B b _
+      q5_,
+    mulBall_ae B (fun x => fderiv ℝ b x q7_) _
+      q3_] with x h1 h2 h3
   rw [h1]
   simp only [Pi.add_apply]
   rw [h2, h3]
@@ -668,7 +688,7 @@ private theorem multipliedSobolev_first {n : ℕ} (B : LocalBall n) (Ω : Set (S
 private theorem actualBorelProduct_fields
     (η : KPFiniteCuspAtlas.rawXU F ζ hζ U → ℝ)
     (hη : Measurable η) (B : ℝ) (hB : ∀ x, |η x| ≤ B)
-    (s : BorelL2Sections F ζ hζ U R P H) (a : ActualChart (U := U) (H := H))
+    (s : q11_ U R P H) (a : ActualChart (U := U) (H := H))
     (x : omega a) :
     sectionFields (actualBorelProduct η hη B hB s).val a x =
       (η (q a x.val) : ℂ) * sectionFields s.val a x := by
@@ -679,19 +699,19 @@ private theorem scalarCoordinate_product
     (η : CompactMultiplier (U := U) (H := H))
     (hη : Measurable η.val.val) (C : ℝ) (hC : ∀ x, |η.val.val x| ≤ C)
     (s : BorelL2Sections F ζ hζ U R P H) (a : ActualChart (U := U) (H := H))
-    (x : Space (3*d F)) (hx : x ∈ coordinateDomain a) :
+    (x : Space q1_) (hx : x ∈ q9_) :
     scalarCoordinate (actualBorelProduct η.val.val hη C hC s) a x =
-      multiplierCoordinate η a x * scalarCoordinate s a x := by
+      q4_ x * scalarCoordinate s a x := by
   simp only [scalarCoordinate, multiplierCoordinate, liftExtension, dite_eq_left (show (baseReindex (F := F)).symm x ∈ omega a from hx)]
   exact actualBorelProduct_fields η.val.val hη C hC s a ⟨_, hx⟩
 
 private theorem covariantCoordinate_product
     (η : CompactMultiplier (U := U) (H := H))
     (s : BorelL2Sections F ζ hζ U R P H) (W : Family (U := U) (H := H))
-    (a : ActualChart (U := U) (H := H)) (x : Space (3*d F))
-    (hx : x ∈ coordinateDomain a) (j : Fin (3*d F)) :
+    (a : ActualChart (U := U) (H := H)) (x : Space q1_)
+    (hx : x ∈ q9_) (j : Fin q1_) :
     covariantCoordinate (productFamily η.val s W) a x j =
-      multiplierCoordinate η a x * covariantCoordinate W a x j +
+      q4_ x * covariantCoordinate W a x j +
         cutoffPartial η a j x * scalarCoordinate s a x := by
   have hD := cutoffPartial_decode η a j x hx
   have hdecode (Z : Family (U := U) (H := H)) : covariantCoordinate Z a x j =
@@ -713,11 +733,11 @@ private theorem product_weakChartData
     WeakChartData (actualBorelProduct η.val.val hη C hC s) (productFamily η.val s W) := by
   intro a B hB ε
   obtain ⟨h, hzero, hfirst⟩ := hw a B hB ε
-  let v := multipliedSobolev B (coordinateDomain a) (coordinateDomain_isOpen a) hB
-    (multiplierCoordinate η a) (smooth_cutoff_flat η a) h
+  let v := multipliedSobolev B q9_ (coordinateDomain_isOpen a) hB
+    q4_ q8_ h
   refine ⟨v, ?_, ?_⟩
-  · filter_upwards [multipliedSobolev_zero B (coordinateDomain a) (coordinateDomain_isOpen a) hB
-      (multiplierCoordinate η a) (smooth_cutoff_flat η a) h,
+  · filter_upwards [multipliedSobolev_zero B q9_ (coordinateDomain_isOpen a) hB
+      q4_ q8_ h,
       hzero, ae_restrict_mem B.toOpens.isOpen.measurableSet] with x hv hx hmem
     rw [hv, hx, scalarCoordinate_product η hη C hC s a x (hB.2 (subset_closure hmem))]
     ring
@@ -732,8 +752,8 @@ private theorem product_weakChartData
     subst α
     have hj' : ((KPContLocalEnergy.SobolevEnergyEstimates.Raw.firstIndex j).val j).val = 1 := by
       simp [KPContLocalEnergy.SobolevEnergyEstimates.Raw.firstIndex]
-    filter_upwards [multipliedSobolev_first B (coordinateDomain a) (coordinateDomain_isOpen a) hB
-        (multiplierCoordinate η a) (smooth_cutoff_flat η a) h j,
+    filter_upwards [multipliedSobolev_first B q9_ (coordinateDomain_isOpen a) hB
+        q4_ q8_ h j,
       hzero, hfirst _ j hj', ae_restrict_mem B.toOpens.isOpen.measurableSet] with x hv h0 h1 hx
     rw [hv, h0, h1, covariantCoordinate_product η s W a x (hB.2 (subset_closure hx)) j]
     dsimp [cutoffPartial]
@@ -742,35 +762,35 @@ private theorem product_weakChartData
 private theorem actualBorelProduct_supported
     (η : CompactMultiplier (U := U) (H := H))
     (hη : Measurable η.val.val) (C : ℝ) (hC : ∀ x, |η.val.val x| ≤ C)
-    (s : BorelL2Sections F ζ hζ U R P H) (x : KPFiniteCuspAtlas.rawXU F ζ hζ U)
+    (s : BorelL2Sections F ζ hζ U R P H) (x : ¶KPFiniteCuspAtlas.rawXU U)
     (hx : x ∉ tsupport η.val.val) :
-    squaredNorm F ζ hζ U R P H (actualBorelProduct η.val.val hη C hC s).val x = 0 := by
-  obtain ⟨y, rfl⟩ := KPContSectorQuotientRelationsComparison.q_surjective F ζ hζ U x
-  have he : η.val.val (KPContSectorCoveredQuotientVocabulary.q F ζ hζ U y) = 0 :=
+    §squaredNorm (actualBorelProduct η.val.val hη C hC s).val x = 0 := by
+  obtain ⟨y, rfl⟩ := ¶KPContSectorQuotientRelationsComparison.q_surjective U x
+  have he : η.val.val (¶KPContSectorCoveredQuotientVocabulary.q U y) = 0 :=
     image_eq_zero_of_notMem_tsupport hx
   unfold squaredNorm
   change ENNReal.ofReal
-    (KPContSectorSmoothFramesSupport.sectionNorm F ζ hζ U R P H
-      (S F ζ hζ U R P H ⟨_, _⟩) (KPContSectorCoveredQuotientVocabulary.q F ζ hζ U y) ^ 2) = 0
+    (§KPContSectorSmoothFramesSupport.sectionNorm
+      (§S ⟨_, _⟩) (¶KPContSectorCoveredQuotientVocabulary.q U y) ^ 2) = 0
   rw [KPContSectorSmoothFramesSupport.sectionNorm_pullback]
-  change ENNReal.ofReal (‖(η.val.val (KPContSectorCoveredQuotientVocabulary.q F ζ hζ U y) : ℂ) *
-    (scalarRepresentative F ζ hζ U R P H s.val).val y‖ ^ 2) = 0
+  change ENNReal.ofReal (‖(η.val.val (¶KPContSectorCoveredQuotientVocabulary.q U y) : ℂ) *
+    (§scalarRepresentative s.val).val y‖ ^ 2) = 0
   simp [he]
 
 theorem compactMultiplier_product_weakH1
     (η : CompactMultiplier (U := U) (H := H))
     (u : KPContSectorClosedLpSubspace.H F ζ hζ R U)
     (hweak : ActualWeakH1Loc (H := H) u) :
-    ∃ v : KPContSectorClosedLpSubspace.H F ζ hζ R U,
+    ∃ v : ¶KPContSectorClosedLpSubspace.H R U,
       IsActualProduct η u v ∧ ActualWeakH1Loc (H := H) v ∧
-      ∃ L : Set (KPFiniteCuspAtlas.rawXU F ζ hζ U), IsCompact L ∧ SupportedAE (H := H) v L := by
+      ∃ L : Set (¶KPFiniteCuspAtlas.rawXU U), IsCompact L ∧ SupportedAE (H := H) v L := by
   obtain ⟨s, W, hs, hw⟩ := hweak
   obtain ⟨C, D, hC0, hD0, hC, hD⟩ := compactMultiplier_bounded η
   have hη : Measurable η.val.val := (cutoff_continuous η.val).measurable
   let t := actualBorelProduct η.val.val hη C hC s
-  let v := (sectorLineIsometry F ζ hζ U R P H).symm (mk F ζ hζ U R P H t)
-  have hv : sectorLineIsometry F ζ hζ U R P H v = mk F ζ hζ U R P H t :=
-    (sectorLineIsometry F ζ hζ U R P H).apply_symm_apply _
+  let v := (sectorLineIsometry F ζ hζ U R P H).symm (§mk t)
+  have hv : §sectorLineIsometry v = §mk t :=
+    (§sectorLineIsometry).apply_symm_apply _
   refine ⟨v, ⟨s, t, hs, hv, ?_⟩, ⟨t, productFamily η.val s W, hv, ?_⟩,
     tsupport η.val.val, η.property, t, hv, ?_⟩
   · intro a

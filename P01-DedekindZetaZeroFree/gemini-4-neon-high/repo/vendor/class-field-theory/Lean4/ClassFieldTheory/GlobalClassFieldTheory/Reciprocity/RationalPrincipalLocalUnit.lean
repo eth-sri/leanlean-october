@@ -61,30 +61,6 @@ open LocalFieldTheory.DiscreteValuationField.Examples.Qp
 local instance (p : Nat.Primes) : Fact p.1.Prime :=
   ⟨p.2⟩
 
-/-- The rational `p`-unit has value one for the height-one valuation
-corresponding to `p`. -/
-theorem rationalPrimeUnit_heightOneValuation_eq_one
-    (x : ℚˣ) (p : Nat.Primes) :
-    (RayClass.rationalPrime p).valuation ℚ
-        (rationalPrimeUnit x p : ℚ) =
-      1 := by
-  let v : HeightOneSpectrum (𝓞 ℚ) :=
-    RayClass.rationalPrime p
-  have hequiv :=
-    Rat.HeightOneSpectrum.valuation_equiv_padicValuation v
-  apply hequiv.eq_one_iff_eq_one.mpr
-  have hv :
-      Rat.HeightOneSpectrum.primesEquiv v = p := by
-    simp only [v, RayClass.rationalPrime, Equiv.apply_symm_apply]
-  rw [hv]
-  change
-    (if (rationalPrimeUnit x p : ℚ) = 0 then 0
-      else WithZero.exp
-        (-padicValRat p.1 (rationalPrimeUnit x p : ℚ))) =
-      1
-  rw [ite_eq_right (Units.ne_zero _), padicValRat_rationalPrimeUnit]
-  rfl
-
 /-- The rational `p`-unit, expressed as a unit of the valuation subring of
 the standard local field `ℚ_[p]`. -/
 def rationalPrimeUnitValuationSubringUnit
@@ -385,26 +361,6 @@ theorem padicCompletionEquiv_principalFiniteComponent
   exact
     (Padic.adicCompletionEquiv (𝓞 ℚ) p).symm.commutes
       (x : ℚ)
-
-/-- The transported rational principal finite component has the explicit
-standard Lubin--Tate uniformizer/unit factorization. -/
-theorem padicCompletionEquiv_principalFiniteComponent_factorization
-    (x : ℚˣ) (p : Nat.Primes) :
-    Units.map
-        (Padic.adicCompletionEquiv (𝓞 ℚ) p).symm.toMonoidHom
-        (IdeleGroup.finiteComponent
-          (RayClass.rationalPrime p)
-          (IdeleGroup.principalIdele ℚ x)) =
-      LubinTate.standardLubinTateUnitFactorFieldUnit
-          (padicLocalField p.1)
-          (rationalPrimeUnitValuationSubringUnit x p) *
-        LubinTate.standardLubinTateBaseUniformizerUnit
-            (LubinTate.padicMultiplicativeLubinTateSeries_isUniformizer
-              p.1) ^
-          padicValRat p.1 (x : ℚ) := by
-  rw [
-    padicCompletionEquiv_principalFiniteComponent,
-    rationalPadicFieldUnit_eq_unitFactor_mul_baseUniformizer_zpow]
 
 /-- Applying the actual complete-DVF unit-part operation to a transported
 rational principal finite component returns the integral

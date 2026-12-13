@@ -33,7 +33,7 @@ private theorem raw_diagonal (g : KPGlobalTorusFunctionData.E F ζ hζ)
   have hd : (restrictedProjection F ζ hζ x) 1 0 = 0 ∧
       (restrictedProjection F ζ hζ x) 0 1 = 0 := by
     rw [hm]
-    simp [Matrix.GeneralLinearGroup.coe_mul, ← map_inv,
+    simp [← map_inv,
       Matrix.GeneralLinearGroup.coe_scalar, Matrix.mul_apply, Matrix.scalar, h10, h01]
   intro v
   have h := congrArg (adeleEval F v) hd.1
@@ -112,7 +112,7 @@ theorem raw_unit_product_covariant_cover
   have hd := raw_diagonal F ζ hζ g x hxg
   let xi : RestrictedCover F ζ hζ :=
     ⟨fun v => match v with | Sum.inl w => x (Sum.inl w) | Sum.inr _ => 1,
-      Filter.Eventually.of_forall (by intro v; cases v <;> simp [compact, Subgroup.one_mem])⟩
+      Filter.Eventually.of_forall (by intro v; cases v <;> simp [compact])⟩
   let xf : RestrictedCover F ζ hζ :=
     ⟨fun v => match v with | Sum.inl _ => 1 | Sum.inr q => x (Sum.inr q),
       x.property.mono (by
@@ -366,7 +366,7 @@ theorem rawFiniteTensor_evaluations_separate (C : RawLocalScalarData F ζ hζ P 
 theorem raw_reference_evaluation_one (C : RawLocalScalarData F ζ hζ P T)
     (q : HeightOneSpectrum (𝓞 F)) : C.evaluation q (C.reference q) 1 = 1 := by
   rw [C.evaluation_formula, C.reference_formula]
-  simp only [map_one, Subgroup.one_mem, dite_true, Units.val_one]
+  simp only [map_one, Subgroup.one_mem, dite_true]
   rw [show (⟨1, _⟩ : (C.polarization q).L.comap (C.canonical q).heisenberg.π) = 1 from rfl, map_one]
   simp [KPGlobalCenterRationalCharacter.localAbs]
 
@@ -446,7 +446,7 @@ private theorem localRaw_diagonal (q : HeightOneSpectrum (𝓞 F))
     (localRaw F ζ hζ q t).g 1 0 = 0 ∧ (localRaw F ζ hζ q t).g 0 1 = 0 := by
   simp [localRaw, KPLocalCover.centralInjection, KPStandardLocalRootLifts.A,
     KPLocalCover.projection, KubotaRankTwo.d, Matrix.mul_apply,
-    MonoidHom.coe_mk, OneHom.coe_mk]
+    MonoidHom.coe_mk]
   exact ⟨rfl, rfl⟩
  def finiteRawTuple (S : Finset (HeightOneSpectrum (𝓞 F)))
     (t : ∀ q, KPLocalExceptionalConstruction.actualTorus F ζ hζ q) : RestrictedCover F ζ hζ :=
@@ -475,7 +475,7 @@ private theorem finiteRawTuple_diagonal (S : Finset (HeightOneSpectrum (𝓞 F))
       restrictedProjection F ζ hζ (finiteRawTuple F ζ hζ S t) i j = 0 := by
     apply Prod.ext
     · funext w
-      simp [restrictedProjection, matrixValue, KPAdelicCoverCertificatesRaw.matrixValue,
+      simp [restrictedProjection, matrixValue,
         KPAdelicCoverCertificatesRaw.matrixEntry, matrixEntry, finiteRawTuple, hij]
       rfl
     · apply RestrictedProduct.ext

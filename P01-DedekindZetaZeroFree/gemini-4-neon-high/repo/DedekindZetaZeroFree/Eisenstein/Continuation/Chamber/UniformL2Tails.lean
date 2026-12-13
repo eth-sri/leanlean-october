@@ -503,7 +503,7 @@ theorem smoothGradient_at_arch (s : KPContSectorSmoothFramesSupport.Sections F �
       (fun z => (s i).val (labeledA (placeEquiv F ζ hζ) z)) := by
     filter_upwards [hopen.mem_nhds hx] with z hz
     rw [liftExtension, dite_eq_left hz]
-    simp only [sectionFields, LiftedChart.coefficient, isotropyChart, ChartKind.representative,
+    simp only [LiftedChart.coefficient, isotropyChart, ChartKind.representative,
       map_one, Units.val_one, one_mul, one_smul]
     rw [hi]
   have hcoeff : ∀ j k, coefficient (smoothGradient s hs) a ⟨x, hx⟩ (j,k) =
@@ -664,14 +664,14 @@ theorem smoothGradient_cusp_coframe
             EuclideanSpace.basisFun_apply, KPContActualSphericalFlatStage.coordinateDirection,
             KPMeanZeroWeightedEnergy.realCoordinates, KPArch.height, eq_comm, Complex.real_smul]
         all_goals
-          simp only [Pi.single_apply, EuclideanSpace.single_apply, PiLp.single_apply]
-          split_ifs <;> simp_all [KPArch.height, ← Complex.ofReal_exp]
+          simp only [Pi.single_apply]
+          split_ifs <;> simp_all [← Complex.ofReal_exp]
       · fin_cases k <;> simp [A, CotangentLogCoframe.A_apply, CotangentLogCoframe.H, CotangentLogCoframe.C,
             EuclideanSpace.basisFun_apply, KPContActualSphericalFlatStage.coordinateDirection,
-            KPMeanZeroWeightedEnergy.realCoordinates, KPArch.height, eq_comm, Complex.real_smul]
+            KPMeanZeroWeightedEnergy.realCoordinates, KPArch.height, eq_comm]
         all_goals
-          simp only [Pi.single_apply, EuclideanSpace.single_apply, PiLp.single_apply]
-          split_ifs <;> simp_all [KPArch.height, ← Complex.ofReal_exp]
+          simp only [Pi.single_apply]
+          split_ifs <;> simp_all
     change fderiv ℝ g z (A _) = _
     rw [hv, map_smul]
     rfl
@@ -731,14 +731,14 @@ private theorem arch_coframe_norm_at (n : ℕ) (g : KPArch.Space n → ℂ)
             EuclideanSpace.basisFun_apply, KPContActualSphericalFlatStage.coordinateDirection,
             KPMeanZeroWeightedEnergy.realCoordinates, KPArch.height, eq_comm, Complex.real_smul]
         all_goals
-          simp only [Pi.single_apply, EuclideanSpace.single_apply, PiLp.single_apply]
-          split_ifs <;> simp_all [KPArch.height, ← Complex.ofReal_exp]
+          simp only [Pi.single_apply]
+          split_ifs <;> simp_all [← Complex.ofReal_exp]
       · fin_cases k <;> simp [A, CotangentLogCoframe.A_apply, CotangentLogCoframe.H, CotangentLogCoframe.C,
             EuclideanSpace.basisFun_apply, KPContActualSphericalFlatStage.coordinateDirection,
-            KPMeanZeroWeightedEnergy.realCoordinates, KPArch.height, eq_comm, Complex.real_smul]
+            KPMeanZeroWeightedEnergy.realCoordinates, KPArch.height, eq_comm]
         all_goals
-          simp only [Pi.single_apply, EuclideanSpace.single_apply, PiLp.single_apply]
-          split_ifs <;> simp_all [KPArch.height, ← Complex.ofReal_exp]
+          simp only [Pi.single_apply]
+          split_ifs <;> simp_all
     change fderiv ℝ g z (A _) = _
     rw [hv, map_smul]
     rfl
@@ -939,7 +939,7 @@ private theorem list_index {n : ℕ} (l : List (Fin n)) :
   intro i
   rw [MultiIndex.directions, List.count_flatMap,
     ← List.sum_toFinset _ (List.nodup_finRange n)]
-  simp [α, Function.comp_def, List.count_replicate]
+  simp [α, List.count_replicate]
 
 private theorem flat_word (n : ℕ) (w : List (Fin n)) (u : Space n → ℂ) :
     RightFrame.PullbackWords.directionalWord (fun i _ => EuclideanSpace.single i (1:ℝ)) w u =
@@ -1170,7 +1170,7 @@ private theorem point_holomorphic {n : ℕ} (A : LocalBall n) (Ω : Set ℂ)
   intro s hs
   have h := he s hs α ⟨x,rfl⟩
   have hd : α.directions = [] := by
-    simp only [MultiIndex.directions,α,List.replicate_zero]
+    simp only [MultiIndex.directions,α]
     induction List.finRange n with
     | nil => rfl
     | cons i l ih => simpa using ih
@@ -1284,7 +1284,7 @@ private theorem source_component_jet_joint (b : Bool) (k : ℕ)
   have hα : ∀ u x, coordinateDerivative α u x = u x := by
     intro u x
     have hd : α.directions = [] := by
-      simp only [MultiIndex.directions,α,List.replicate_zero]
+      simp only [MultiIndex.directions,α]
       induction List.finRange (KPCuspLogShape.dimension F * 3) with
       | nil => rfl
       | cons i l ih => simpa using ih

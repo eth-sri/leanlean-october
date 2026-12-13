@@ -254,16 +254,6 @@ def permutationLatticeScale
   ((Fintype.card ι : ℝ) + 1) *
       latticeApproximationRadius L + 1
 
-omit [DecidableEq ι] in
-theorem permutationLatticeScale_pos
-    (L : Submodule ℤ (ι → ℝ)) [DiscreteTopology L]
-    [IsZLattice ℝ L] :
-    0 < permutationLatticeScale L := by
-  have hB := latticeApproximationRadius_nonneg L
-  have hs : 0 ≤ (Fintype.card ι : ℝ) := by positivity
-  unfold permutationLatticeScale
-  nlinarith
-
 @[simp]
 theorem averagedLatticeVector_apply
     (ρ : G →* Equiv.Perm ι)
@@ -676,31 +666,6 @@ theorem permutationSublatticeBasis_permuted
         ρ L hL (permutationLatticeScale L) g i)
   simpa only [coe_permutationLatticeEquiv,
     permutationSublatticeBasis_apply_coe] using h
-
-/-- An invariant complete lattice in a real
-permutation representation contains a complete sublattice with a basis
-permuted in exactly the prescribed way. -/
-theorem exists_complete_permutationSublattice
-    (ρ : G →* Equiv.Perm ι)
-    (L : Submodule ℤ (ι → ℝ)) [DiscreteTopology L]
-    [IsZLattice ℝ L]
-    (hL : ∀ (g : G) (x : ι → ℝ), x ∈ L →
-      permutationRepresentation ρ g x ∈ L) :
-    ∃ L' : Submodule ℤ (ι → ℝ),
-      L' ≤ L ∧
-      DiscreteTopology L' ∧
-      Submodule.span ℝ (L' : Set (ι → ℝ)) = ⊤ ∧
-      ∃ b : Basis ι ℤ L',
-        ∀ (g : G) (i : ι),
-          permutationRepresentation ρ g
-              (b i : ι → ℝ) =
-            (b (ρ g i) : ι → ℝ) := by
-  refine ⟨permutationSublattice ρ L hL,
-    permutationSublattice_le ρ L hL,
-    inferInstance,
-    permutationSublattice_span_eq_top ρ L hL,
-    permutationSublatticeBasis ρ L hL, ?_⟩
-  exact permutationSublatticeBasis_permuted ρ L hL
 
 end Averaging
 

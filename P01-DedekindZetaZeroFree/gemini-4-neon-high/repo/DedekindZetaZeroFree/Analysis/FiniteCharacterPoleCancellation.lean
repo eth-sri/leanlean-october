@@ -50,8 +50,8 @@ theorem finiteCharacterEntireAssembly
         = fun a => ∑ c : G, ψ c * (if q a = some c then w a s else 0) := by
       funext a
       rcases hq : q a with _ | c₀
-      · simp [hq]
-      · simp [hq]
+      · simp
+      · simp
 
     have hsum := hasSum_finset_sum Finset.univ
         (fun c a => ψ c * (if q a = some c then w a s else 0))

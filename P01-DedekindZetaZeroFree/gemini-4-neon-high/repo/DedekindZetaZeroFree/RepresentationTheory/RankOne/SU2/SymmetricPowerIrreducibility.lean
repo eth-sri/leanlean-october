@@ -114,15 +114,6 @@ theorem isIrreducible_symPower : Representation.IsIrreducible (symPower d) := by
   rw [eq_top_iff, ← (weightBasis d).span_eq]
   exact Submodule.span_le.2 (by rintro _ ⟨i, rfl⟩; exact hall i)
 
-@[simp]
-theorem nonempty_equiv_symPower_iff (e : ℕ) :
-    Nonempty ((symPower d).Equiv (symPower e)) ↔ d = e := by
-  refine ⟨fun ⟨f⟩ => ?_, fun h => h ▸ ⟨Representation.Equiv.refl _⟩⟩
-  have hrank : Module.finrank ℂ (Sym[ℂ]^d(Fin 2 → ℂ)) = Module.finrank ℂ (Sym[ℂ]^e(Fin 2 → ℂ)) :=
-    f.toLinearEquiv.finrank_eq
-  rw [finrank_symPower, finrank_symPower] at hrank
-  omega
-
 end SU2
 
 end DedekindZetaZeroFree.TauCeti

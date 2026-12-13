@@ -44,7 +44,7 @@ private lemma e_ratio (A : SArithmeticData F) (K : (FractionalIdeal A.R⁰ F)ˣ)
     exact K.ne_zero (FractionalIdeal.num_eq_zero_iff.mp h)
   let d : Ideal A.R := Ideal.span {(k.den : A.R)}
   have hd : d ≠ ⊥ := by
-    simpa [d, Ideal.span_singleton_eq_bot] using nonZeroDivisors.coe_ne_zero k.den
+    simp [d, Ideal.span_singleton_eq_bot]
   let I := A.exteriorIdealEquiv.symm ⟨k.num, hn⟩
   let J := A.exteriorIdealEquiv.symm ⟨d, hd⟩
   have hI : A.extendIdeal I = k.num := by
@@ -690,7 +690,7 @@ theorem continuous_glue (A : SArithmeticData F) (χ : A.G →* Circle)
       (_root_.IdeleGroup.fractionalIdeal (_root_.IdeleGroup.principalIdele F a)) = _
     rw [_root_.IdeleGroup.fractionalIdeal_principalIdele]
     apply Units.ext
-    simp only [Units.coe_map, MonoidHom.coe_coe, coe_toPrincipalIdeal]
+    simp only [Units.coe_map, coe_toPrincipalIdeal]
     change (FractionalIdeal.extendedHom F A.R)
       (FractionalIdeal.spanSingleton (𝓞 F)⁰ (a : F)) =
         FractionalIdeal.spanSingleton A.R⁰ (a : F)
@@ -728,8 +728,7 @@ theorem glued_infinity (A : SArithmeticData F) (χ : A.G →* Circle)
     A.ideleInfiniteComponent Φ w z = (χ (Pi.mulSingle w z, 1))⁻¹ := by
   have h := (ClassCharacterSteps.glued_character_local_components A χ κ Φ heval).1
     (Pi.mulSingle w z, 1)
-  simp only [Pi.mulSingle_apply, map_one, inv_one, Finset.prod_const_one,
-    mul_one] at h
+  simp only [    mul_one] at h
   have hp : (∏ x : InfinitePlace F,
       Φ (NumberField.IdeleClassGroup.ofCompletion (𝓞 F) F x (Pi.mulSingle (M := fun u : InfinitePlace F => u.Completionˣ) w z x))) =
         A.ideleInfiniteComponent Φ w z := by

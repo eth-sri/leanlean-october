@@ -12,6 +12,23 @@ public import ValuedFieldTheory.LocalField.NonarchimedeanLocalField.ValuationExa
 
 @[expose] public section
 
+
+set_option quotPrecheck false
+set_option hygiene false
+local notation:max "§" f:max => f K n
+local notation:max "¶" f:max => f K u
+local notation:max "†" f:max => f K L
+local notation "q0_" => §natCast_ne_zero_of_valuation_eq_one hn
+local notation "q2_" => §localTamePowerResidueSymbol hn hmu u
+local notation "q3_" => ValuativeRel.valuation K
+local notation "q4_" => §nthRootIntegerUnit z
+local notation "q5_" => †valuationMap_eq_zero_of_pow_eq_map_integerUnit n u beta hbetaPow
+local notation "q7_" => Additive.ofMul x
+local notation "q9_" => ValuativeRel.valuation L
+local notation "q10_" => ¶integerUnitsToFieldUnits
+set_option hygiene true
+set_option quotPrecheck true
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -28,7 +45,6 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 
 
-set_option autoImplicit false
 
 /-!
 # Tame local power-residue formula
@@ -65,33 +81,33 @@ theorem nthRootsSubgroup_valuationMap_eq_zero
 
 /-- The canonical valuation-ring unit underlying a local `n`-th root of
 unity. -/
-noncomputable def nthRootIntegerUnit
+def nthRootIntegerUnit
     (n : ℕ+) (z : nthRootsSubgroup K (n : ℕ)) : 𝒪[K]ˣ :=
   integerUnitOfValuationMapZero K z.1
-    (nthRootsSubgroup_valuationMap_eq_zero K n z)
+    (§nthRootsSubgroup_valuationMap_eq_zero z)
 
 @[simp]
 theorem integerUnitsToFieldUnits_nthRootIntegerUnit
     (n : ℕ+) (z : nthRootsSubgroup K (n : ℕ)) :
-    integerUnitsToFieldUnits K (nthRootIntegerUnit K n z) = z.1 :=
+    integerUnitsToFieldUnits K q4_ = z.1 :=
   integerUnitOfValuationMapZero_spec K z.1
-    (nthRootsSubgroup_valuationMap_eq_zero K n z)
+    (§nthRootsSubgroup_valuationMap_eq_zero z)
 
 theorem nthRootIntegerUnit_pow
     (n : ℕ+) (z : nthRootsSubgroup K (n : ℕ)) :
-    nthRootIntegerUnit K n z ^ (n : ℕ) = 1 := by
+    q4_ ^ (n : ℕ) = 1 := by
   apply integerUnitsToFieldUnits_injective K
   rw [map_pow, integerUnitsToFieldUnits_nthRootIntegerUnit, z.2, map_one]
 
 /-- Reduction of roots of unity from a nonarchimedean local field to its
 residue field. -/
-noncomputable def localNthRootsReduction
+def localNthRootsReduction
     (n : ℕ+) :
     nthRootsSubgroup K (n : ℕ) →* rootsOfUnity (n : ℕ) 𝓀[K] where
   toFun z :=
-    ⟨integerUnitsToResidueUnits K (nthRootIntegerUnit K n z), by
+    ⟨integerUnitsToResidueUnits K q4_, by
       change
-        integerUnitsToResidueUnits K (nthRootIntegerUnit K n z) ^
+        integerUnitsToResidueUnits K q4_ ^
             (n : ℕ) = 1
       rw [← map_pow, nthRootIntegerUnit_pow, map_one]⟩
   map_one' := by
@@ -107,33 +123,33 @@ noncomputable def localNthRootsReduction
 @[simp]
 theorem localNthRootsReduction_apply
     (n : ℕ+) (z : nthRootsSubgroup K (n : ℕ)) :
-    (localNthRootsReduction K n z).1 =
-      integerUnitsToResidueUnits K (nthRootIntegerUnit K n z) :=
+    (§localNthRootsReduction z).1 =
+      integerUnitsToResidueUnits K (§nthRootIntegerUnit z) :=
   rfl
 
 /-- Reduction of roots of unity commutes with extension of valued fields. -/
 theorem localNthRootsReduction_nthRootsSubgroupMap
     (L : Type) [Field L] [ValuativeRel L] [TopologicalSpace L]
-    [IsNonarchimedeanLocalField L] [Algebra K L]
+    [IsNonarchimedeanLocalField L] [†Algebra]
     [Valuation.HasExtension
-      (ValuativeRel.valuation K) (ValuativeRel.valuation L)]
+      q3_ q9_]
     (n : ℕ+) (z : nthRootsSubgroup K (n : ℕ)) :
     localNthRootsReduction L n
-        (nthRootsSubgroupMap K L (n : ℕ) z) =
-      ⟨residueUnitsMapOfValuationExtension K L
-          (localNthRootsReduction K n z).1,
+        (†nthRootsSubgroupMap (n : ℕ) z) =
+      ⟨†residueUnitsMapOfValuationExtension
+          (§localNthRootsReduction z).1,
         by
           change
-            residueUnitsMapOfValuationExtension K L
-                (localNthRootsReduction K n z).1 ^ (n : ℕ) = 1
-          rw [← map_pow, (localNthRootsReduction K n z).2, map_one]⟩ := by
+            †residueUnitsMapOfValuationExtension
+                (§localNthRootsReduction z).1 ^ (n : ℕ) = 1
+          rw [← map_pow, (§localNthRootsReduction z).2, map_one]⟩ := by
   apply Subtype.ext
   change
     integerUnitsToResidueUnits L
         (nthRootIntegerUnit L n
-          (nthRootsSubgroupMap K L (n : ℕ) z)) =
-      residueUnitsMapOfValuationExtension K L
-        (integerUnitsToResidueUnits K (nthRootIntegerUnit K n z))
+          (†nthRootsSubgroupMap (n : ℕ) z)) =
+      †residueUnitsMapOfValuationExtension
+        (integerUnitsToResidueUnits K q4_)
   rw [residueUnitsMap_integerUnitsToResidueUnits]
   congr 1
   apply Units.ext
@@ -145,27 +161,27 @@ omit [TopologicalSpace K] [IsNonarchimedeanLocalField K] in
 valuation zero. -/
 theorem valuationMap_eq_zero_of_pow_eq_map_integerUnit
     (L : Type) [Field L] [ValuativeRel L] [TopologicalSpace L]
-    [IsNonarchimedeanLocalField L] [Algebra K L]
+    [IsNonarchimedeanLocalField L] [†Algebra]
     [Valuation.HasExtension
-      (ValuativeRel.valuation K) (ValuativeRel.valuation L)]
+      q3_ q9_]
     (n : ℕ+) (u : 𝒪[K]ˣ) (beta : Lˣ)
     (hbetaPow :
       beta ^ (n : ℕ) =
-        Units.map (algebraMap K L).toMonoidHom
-          (integerUnitsToFieldUnits K u)) :
+        Units.map (†algebraMap).toMonoidHom
+          q10_) :
     valuationMap L (Additive.ofMul beta) = 0 := by
   have hfieldUnits :
-      Units.map (algebraMap K L).toMonoidHom
-          (integerUnitsToFieldUnits K u) =
+      Units.map (†algebraMap).toMonoidHom
+          q10_ =
         integerUnitsToFieldUnits L
-          (integerUnitsMapOfValuationExtension K L u) := by
+          (†integerUnitsMapOfValuationExtension u) := by
     apply Units.ext
     rfl
   have hbaseValuationMap :
       valuationMap L
           (Additive.ofMul
-            (Units.map (algebraMap K L).toMonoidHom
-              (integerUnitsToFieldUnits K u))) = 0 := by
+            (Units.map (†algebraMap).toMonoidHom
+              q10_)) = 0 := by
     rw [hfieldUnits, valuationMap_apply, v_integerUnitsToFieldUnits]
   have hpow := valuationMap_ofMul_pow L beta (n : ℕ)
   rw [hbetaPow, hbaseValuationMap] at hpow
@@ -177,30 +193,28 @@ omit [TopologicalSpace K] [IsNonarchimedeanLocalField K] in
 `n`-th power. -/
 theorem integerUnitOfValuationMapZero_pow_eq_integerUnitsMap
     (L : Type) [Field L] [ValuativeRel L] [TopologicalSpace L]
-    [IsNonarchimedeanLocalField L] [Algebra K L]
+    [IsNonarchimedeanLocalField L] [†Algebra]
     [Valuation.HasExtension
-      (ValuativeRel.valuation K) (ValuativeRel.valuation L)]
+      q3_ q9_]
     (n : ℕ+) (u : 𝒪[K]ˣ) (beta : Lˣ)
     (hbetaPow :
       beta ^ (n : ℕ) =
-        Units.map (algebraMap K L).toMonoidHom
-          (integerUnitsToFieldUnits K u)) :
+        Units.map (†algebraMap).toMonoidHom
+          q10_) :
     integerUnitOfValuationMapZero L beta
-        (valuationMap_eq_zero_of_pow_eq_map_integerUnit
-          K L n u beta hbetaPow) ^ (n : ℕ) =
-      integerUnitsMapOfValuationExtension K L u := by
+        q5_ ^ (n : ℕ) =
+      †integerUnitsMapOfValuationExtension u := by
   apply integerUnitsToFieldUnits_injective L
   calc
     integerUnitsToFieldUnits L
         (integerUnitOfValuationMapZero L beta
-          (valuationMap_eq_zero_of_pow_eq_map_integerUnit
-            K L n u beta hbetaPow) ^ (n : ℕ)) =
+          q5_ ^ (n : ℕ)) =
         beta ^ (n : ℕ) := by
       rw [map_pow, integerUnitOfValuationMapZero_spec]
-    _ = Units.map (algebraMap K L).toMonoidHom
+    _ = Units.map (†algebraMap).toMonoidHom
         (integerUnitsToFieldUnits K u) := hbetaPow
     _ = integerUnitsToFieldUnits L
-        (integerUnitsMapOfValuationExtension K L u) := by
+        (†integerUnitsMapOfValuationExtension u) := by
       apply Units.ext
       rfl
 
@@ -283,38 +297,34 @@ theorem residue_arithmeticFrobenius_integerUnitQuotient
 `n`-th roots of unity. -/
 theorem localNthRootsReduction_injective
     (n : ℕ+)
-    (hn : ValuativeRel.valuation K ((n : ℕ) : K) = 1) :
+    (hn : q3_ ((n : ℕ) : K) = 1) :
     Function.Injective (localNthRootsReduction K n) := by
   intro z w hzw
-  let zO : 𝒪[K]ˣ := nthRootIntegerUnit K n z
-  let wO : 𝒪[K]ˣ := nthRootIntegerUnit K n w
+  let zO : 𝒪[K]ˣ := q4_
+  let wO : 𝒪[K]ˣ := §nthRootIntegerUnit w
   have hzPow : zO ^ (n : ℕ) = 1 := by
-    simpa only [zO] using nthRootIntegerUnit_pow K n z
+    simpa only [zO] using §nthRootIntegerUnit_pow z
   have hwPow : wO ^ (n : ℕ) = 1 := by
-    simpa only [wO] using nthRootIntegerUnit_pow K n w
+    simpa only [wO] using §nthRootIntegerUnit_pow w
   let f : Polynomial 𝒪[K] := Polynomial.X ^ (n : ℕ) - 1
   have hzRoot : f.IsRoot (zO : 𝒪[K]) := by
     rw [Polynomial.IsRoot.def]
-    dsimp only [f]
     rw [Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X,
       Polynomial.eval_one]
     apply sub_eq_zero.mpr
-    change (zO : 𝒪[K]) ^ (n : ℕ) = 1
     exact congrArg Units.val hzPow
   have hwRoot : f.IsRoot (wO : 𝒪[K]) := by
     rw [Polynomial.IsRoot.def]
-    dsimp only [f]
     rw [Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X,
       Polynomial.eval_one]
     apply sub_eq_zero.mpr
-    change (wO : 𝒪[K]) ^ (n : ℕ) = 1
     exact congrArg Units.val hwPow
   have hresUnits :
       residueUnitsConcreteEquiv K (integerUnitsToResidueUnits K wO) =
         residueUnitsConcreteEquiv K (integerUnitsToResidueUnits K zO) := by
     change
-      (localNthRootsReduction K n w).1 =
-        (localNthRootsReduction K n z).1
+      (§localNthRootsReduction w).1 =
+        (§localNthRootsReduction z).1
     exact congrArg Subtype.val hzw.symm
   have hres :
       IsLocalRing.residue 𝒪[K] (wO : 𝒪[K]) =
@@ -332,15 +342,14 @@ theorem localNthRootsReduction_injective
   have hnUnit : IsUnit ((n : ℕ) : 𝒪[K]) := by
     apply
       (Valuation.integer.integers
-        (ValuativeRel.valuation K)).isUnit_iff_valuation_eq_one.mpr
-    change ValuativeRel.valuation K ((n : ℕ) : K) = 1
+        q3_).isUnit_iff_valuation_eq_one.mpr
     exact hn
-  have hzUnit : IsUnit (zO : 𝒪[K]) := zO.isUnit
+  have hzUnit := zO.isUnit
   have hderiv : IsUnit (f.derivative.eval (zO : 𝒪[K])) := by
     simpa [f, Polynomial.derivative_sub, Polynomial.derivative_one,
       Polynomial.derivative_X_pow, Polynomial.eval_mul] using
       hnUnit.mul (hzUnit.pow ((n : ℕ) - 1))
-  have hwz : (wO : 𝒪[K]) = (zO : 𝒪[K]) :=
+  have hwz :=
     eq_of_simple_roots_of_residue_eq hzRoot hwRoot hres hderiv
   have hO : zO = wO := by
     apply Units.ext
@@ -349,17 +358,17 @@ theorem localNthRootsReduction_injective
   calc
     z.1 = integerUnitsToFieldUnits K zO := by
       simpa only [zO] using
-        (integerUnitsToFieldUnits_nthRootIntegerUnit K n z).symm
+        (§integerUnitsToFieldUnits_nthRootIntegerUnit z).symm
     _ = integerUnitsToFieldUnits K wO := congrArg _ hO
     _ = w.1 := by
       simpa only [wO] using
-        integerUnitsToFieldUnits_nthRootIntegerUnit K n w
+        §integerUnitsToFieldUnits_nthRootIntegerUnit w
 
 /-- Away from the residue characteristic, reduction identifies the local
 and residue-field `n`-th roots of unity. -/
-noncomputable def localNthRootsReductionEquiv
+def localNthRootsReductionEquiv
     (n : ℕ+)
-    (hn : ValuativeRel.valuation K ((n : ℕ) : K) = 1)
+    (hn : q3_ ((n : ℕ) : K) = 1)
     (hmu : (primitiveRoots (n : ℕ) K).Nonempty) :
     nthRootsSubgroup K (n : ℕ) ≃* rootsOfUnity (n : ℕ) 𝓀[K] := by
   letI : NeZero (n : ℕ) := ⟨n.ne_zero⟩
@@ -383,25 +392,25 @@ noncomputable def localNthRootsReductionEquiv
   have hsourceLe :
       Fintype.card (nthRootsSubgroup K (n : ℕ)) ≤
         Fintype.card (rootsOfUnity (n : ℕ) 𝓀[K]) :=
-    Fintype.card_le_of_injective (localNthRootsReduction K n)
-      (localNthRootsReduction_injective K n hn)
+    Fintype.card_le_of_injective §localNthRootsReduction
+      (§localNthRootsReduction_injective hn)
   have htarget :
       Fintype.card (rootsOfUnity (n : ℕ) 𝓀[K]) = (n : ℕ) := by
     apply Nat.le_antisymm htargetLe
     calc
       (n : ℕ) = Fintype.card (nthRootsSubgroup K (n : ℕ)) := hsource.symm
       _ ≤ Fintype.card (rootsOfUnity (n : ℕ) 𝓀[K]) := hsourceLe
-  apply MulEquiv.ofBijective (localNthRootsReduction K n)
+  apply MulEquiv.ofBijective §localNthRootsReduction
   apply (Fintype.bijective_iff_injective_and_card
-    (localNthRootsReduction K n)).2
-  exact ⟨localNthRootsReduction_injective K n hn,
+    §localNthRootsReduction).2
+  exact ⟨§localNthRootsReduction_injective hn,
     hsource.trans htarget.symm⟩
 
 /-- If `K` contains the `n`-th roots of unity and `n` is a local unit, then
 `n` divides the order of the residue-field unit group. -/
 theorem dvd_residueCard_sub_one_of_primitiveRoots
     (n : ℕ+)
-    (hn : ValuativeRel.valuation K ((n : ℕ) : K) = 1)
+    (hn : q3_ ((n : ℕ) : K) = 1)
     (hmu : (primitiveRoots (n : ℕ) K).Nonempty) :
     (n : ℕ) ∣ Nat.card 𝓀[K] - 1 := by
   let : NeZero (n : ℕ) := ⟨n.ne_zero⟩
@@ -411,7 +420,7 @@ theorem dvd_residueCard_sub_one_of_primitiveRoots
       Nat.card (rootsOfUnity (n : ℕ) 𝓀[K]) =
           Nat.card (nthRootsSubgroup K (n : ℕ)) :=
         Nat.card_congr
-          (localNthRootsReductionEquiv K n hn hmu).symm.toEquiv
+          (§localNthRootsReductionEquiv hn hmu).symm.toEquiv
       _ = Nat.card (rootsOfUnity (n : ℕ) K) :=
         Nat.card_congr
           (nthRootsSubgroupEquivRootsOfUnity K (n : ℕ)).toEquiv
@@ -514,38 +523,38 @@ theorem residue_arithmeticFrobenius_kummerRootQuotient
 local `n`-th roots of unity. -/
 noncomputable def localTamePowerResidueSymbol
     (n : ℕ+)
-    (hn : ValuativeRel.valuation K ((n : ℕ) : K) = 1)
+    (hn : q3_ ((n : ℕ) : K) = 1)
     (hmu : (primitiveRoots (n : ℕ) K).Nonempty)
     (u : 𝒪[K]ˣ) :
     nthRootsSubgroup K (n : ℕ) := by
   letI : Fintype 𝓀[K] := Fintype.ofFinite _
   exact
-    (localNthRootsReductionEquiv K n hn hmu).symm
+    (§localNthRootsReductionEquiv hn hmu).symm
       (AlgebraicNumberTheory.PowerResidueSymbols.finiteFieldPowerResidueSymbol
         𝓀[K] n
         (by
           rw [← Nat.card_eq_fintype_card]
-          exact dvd_residueCard_sub_one_of_primitiveRoots K n hn hmu)
-        (integerUnitsToResidueUnits K u))
+          exact §dvd_residueCard_sub_one_of_primitiveRoots hn hmu)
+        ¶integerUnitsToResidueUnits)
 
 /-- Reduction of the lifted tame symbol is the literal finite-field
 power-residue symbol. -/
 theorem localNthRootsReductionEquiv_localTamePowerResidueSymbol
     (n : ℕ+)
-    (hn : ValuativeRel.valuation K ((n : ℕ) : K) = 1)
+    (hn : q3_ ((n : ℕ) : K) = 1)
     (hmu : (primitiveRoots (n : ℕ) K).Nonempty)
     (u : 𝒪[K]ˣ) :
     letI : Fintype 𝓀[K] := Fintype.ofFinite _
-    localNthRootsReductionEquiv K n hn hmu
-        (localTamePowerResidueSymbol K n hn hmu u) =
+    §localNthRootsReductionEquiv hn hmu
+        q2_ =
       AlgebraicNumberTheory.PowerResidueSymbols.finiteFieldPowerResidueSymbol
         𝓀[K] n
         (by
           rw [← Nat.card_eq_fintype_card]
-          exact dvd_residueCard_sub_one_of_primitiveRoots K n hn hmu)
+          exact §dvd_residueCard_sub_one_of_primitiveRoots hn hmu)
         (integerUnitsToResidueUnits K u) := by
   let : Fintype 𝓀[K] := Fintype.ofFinite _
-  exact (localNthRootsReductionEquiv K n hn hmu).apply_symm_apply _
+  exact (§localNthRootsReductionEquiv hn hmu).apply_symm_apply _
 
 /-- The tame power-residue symbol embedded in an unramified extension is the
 root quotient of an `n`-th root by arithmetic Frobenius. -/
@@ -713,13 +722,13 @@ simple Kummer extension without adding a redundant assumption to the tame
 formula. -/
 theorem natCast_ne_zero_of_valuation_eq_one
     (n : ℕ+)
-    (hn : ValuativeRel.valuation K ((n : ℕ) : K) = 1) :
+    (hn : q3_ ((n : ℕ) : K) = 1) :
     ((n : ℕ) : K) ≠ 0 := by
   intro hn0
   have hzero :
-      ValuativeRel.valuation K (0 : K) = 1 := by
+      q3_ (0 : K) = 1 := by
     simpa only [hn0] using hn
-  exact zero_ne_one ((ValuativeRel.valuation K).map_zero.symm.trans hzero)
+  exact zero_ne_one ((q3_).map_zero.symm.trans hzero)
 
 /-- For a valuation-ring unit `u`, the Hilbert symbol with the chosen inverse
 prime element in the first slot is the tame residue symbol of `u`.  The proof
@@ -729,23 +738,23 @@ the local Artin map. -/
 theorem
     localHilbertSymbol_inverseIntegerRingUniformizerFieldUnit_integerUnit_eq_tame
     (n : ℕ+)
-    (hn : ValuativeRel.valuation K ((n : ℕ) : K) = 1)
+    (hn : q3_ ((n : ℕ) : K) = 1)
     (hmu : (primitiveRoots (n : ℕ) K).Nonempty)
     (u : 𝒪[K]ˣ) :
-    localHilbertSymbol K n
-        (natCast_ne_zero_of_valuation_eq_one K n hn) hmu
+    §localHilbertSymbol
+        q0_ hmu
         (inverseIntegerRingUniformizerFieldUnit K)
-        (integerUnitsToFieldUnits K u) =
-      localTamePowerResidueSymbol K n hn hmu u := by
+        q10_ =
+      §localTamePowerResidueSymbol hn hmu u := by
   let hnK : ((n : ℕ) : K) ≠ 0 :=
-    natCast_ne_zero_of_valuation_eq_one K n hn
-  let b : Kˣ := integerUnitsToFieldUnits K u
-  let E := chosenSimpleKummerExtension K n hnK b
-  let beta : Eˣ := chosenSimpleKummerRootUnit K n hnK b
+    q0_
+  let b : Kˣ := q10_
+  let E := §chosenSimpleKummerExtension hnK b
+  let beta : Eˣ := §chosenSimpleKummerRootUnit hnK b
   let : FiniteDimensional K E :=
-    chosenSimpleKummerExtension_finiteDimensional K n hnK b
+    §chosenSimpleKummerExtension_finiteDimensional hnK b
   let : IsAbelianGalois K E :=
-    chosenSimpleKummerExtension_isAbelianGalois K n hnK hmu b
+    §chosenSimpleKummerExtension_isAbelianGalois hnK hmu b
   let : NontriviallyNormedField E :=
     finiteExtensionSpectralNormedField K E
   let : ValuativeRel E :=
@@ -753,7 +762,7 @@ theorem
   let : IsNonarchimedeanLocalField E :=
     finiteExtensionSpectralIsNonarchimedeanLocalField K E
   let : Valuation.HasExtension
-      (ValuativeRel.valuation K) (ValuativeRel.valuation E) :=
+      q3_ (ValuativeRel.valuation E) :=
     finiteExtensionSpectralValuation_hasExtension K E
   let : Algebra 𝒪[K] E := Algebra.ofSubsemiring 𝒪[K]
   let : IsIntegralClosure 𝒪[E] 𝒪[K] E :=
@@ -763,14 +772,14 @@ theorem
   have hbetaPowUnits :
       beta ^ (n : ℕ) = Units.map (algebraMap K E).toMonoidHom b := by
     simpa only [E, beta] using
-      chosenSimpleKummerRootUnit_pow K n hnK b
+      §chosenSimpleKummerRootUnit_pow hnK b
   have hbetaPow :
       (beta : E) ^ (n : ℕ) = algebraMap K E (b : K) := by
     exact congrArg Units.val hbetaPowUnits
-  have hbVal : ValuativeRel.valuation K (b : K) = 1 := by
+  have hbVal : q3_ (b : K) = 1 := by
     apply valuation_eq_one_of_valuationMap_eq_zero K
     rw [valuationMap_apply]
-    simpa only [b] using v_integerUnitsToFieldUnits K u
+    simpa only [b] using ¶v_integerUnitsToFieldUnits
   have hbetaVal : ValuativeRel.valuation E (beta : E) = 1 := by
     apply valuation_eq_one_of_valuationMap_eq_zero E
     exact
@@ -778,8 +787,8 @@ theorem
         K E n u beta (by simpa only [b] using hbetaPowUnits)
   have hgenIntermediate :
       IntermediateField.adjoin K {(beta : E)} = ⊤ := by
-    simpa only [E, beta] using
-      chosenSimpleKummerExtension_adjoin_root_eq_top K n hnK b
+    simpa using
+      §chosenSimpleKummerExtension_adjoin_root_eq_top hnK b
   have hgen : Algebra.adjoin K {(beta : E)} = ⊤ := by
     apply
       (IntermediateField.adjoin_simple_eq_top_iff_of_isAlgebraic
@@ -790,63 +799,59 @@ theorem
       n (b : K) (beta : E) hbVal hn hbetaVal hbetaPow hgen
   let piInv : Kˣ := inverseIntegerRingUniformizerFieldUnit K
   have hArtin :
-      chosenSimpleKummerNormResidueAutomorphism K n hnK hmu b piInv =
+      §chosenSimpleKummerNormResidueAutomorphism hnK hmu b piInv =
         arithmeticFrobeniusOfUnramifiedValuation K E := by
     change abelianLocalArtinMonoidHom K E piInv = _
     rw [abelianLocalArtinMonoidHom_eq_frobenius_zpow,
       valuationMap_apply, v_inverseIntegerRingUniformizerFieldUnit, zpow_one]
   have hHilbertVal := congrArg Subtype.val
-    (localHilbertSymbol_map_eq_rootQuotient K n hnK hmu piInv b)
+    (§localHilbertSymbol_map_eq_rootQuotient hnK hmu piInv b)
   have hTameVal :=
     nthRootsSubgroupMap_localTamePowerResidueSymbol_eq_arithmeticFrobenius_rootQuotient
       K E n hn hmu u beta (by simpa only [b] using hbetaPowUnits)
-  change localHilbertSymbol K n hnK hmu piInv b =
-    localTamePowerResidueSymbol K n hn hmu u
   apply nthRootsSubgroupMap_injective K E (n : ℕ)
   apply Subtype.ext
   calc
     (nthRootsSubgroupMap K E (n : ℕ)
-        (localHilbertSymbol K n hnK hmu piInv b)).1 =
+        (§localHilbertSymbol hnK hmu piInv b)).1 =
         rootQuotient (K := K) (L := E) beta
-          (chosenSimpleKummerNormResidueAutomorphism
-            K n hnK hmu b piInv) := by
+          (§chosenSimpleKummerNormResidueAutomorphism hnK hmu b piInv) := by
       simpa only [E, beta] using hHilbertVal
     _ = rootQuotient (K := K) (L := E) beta
           (arithmeticFrobeniusOfUnramifiedValuation K E) := by
       rw [hArtin]
     _ = (nthRootsSubgroupMap K E (n : ℕ)
-        (localTamePowerResidueSymbol K n hn hmu u)).1 := hTameVal.symm
+        q2_).1 := hTameVal.symm
 
 /-- Tame local Hilbert-symbol formula in the unit-first convention.  It is the
 skew-symmetric form of the preceding arithmetic-Frobenius calculation. -/
 theorem
     localHilbertSymbol_integerUnit_inverseIntegerRingUniformizerFieldUnit_eq_tame_inv
     (n : ℕ+)
-    (hn : ValuativeRel.valuation K ((n : ℕ) : K) = 1)
+    (hn : q3_ ((n : ℕ) : K) = 1)
     (hmu : (primitiveRoots (n : ℕ) K).Nonempty)
     (u : 𝒪[K]ˣ) :
-    localHilbertSymbol K n
-        (natCast_ne_zero_of_valuation_eq_one K n hn) hmu
-        (integerUnitsToFieldUnits K u)
+    §localHilbertSymbol
+        q0_ hmu
+        q10_
         (inverseIntegerRingUniformizerFieldUnit K) =
-      (localTamePowerResidueSymbol K n hn hmu u)⁻¹ := by
+      q2_⁻¹ := by
   calc
-    localHilbertSymbol K n
-        (natCast_ne_zero_of_valuation_eq_one K n hn) hmu
-        (integerUnitsToFieldUnits K u)
+    §localHilbertSymbol
+        q0_ hmu
+        q10_
         (inverseIntegerRingUniformizerFieldUnit K) =
-        (localHilbertSymbol K n
-          (natCast_ne_zero_of_valuation_eq_one K n hn) hmu
+        (§localHilbertSymbol
+          q0_ hmu
           (inverseIntegerRingUniformizerFieldUnit K)
-          (integerUnitsToFieldUnits K u))⁻¹ :=
-      localHilbertSymbol_skew K n
-        (natCast_ne_zero_of_valuation_eq_one K n hn) hmu
-        (integerUnitsToFieldUnits K u)
+          q10_)⁻¹ :=
+      §localHilbertSymbol_skew
+        q0_ hmu
+        q10_
         (inverseIntegerRingUniformizerFieldUnit K)
-    _ = (localTamePowerResidueSymbol K n hn hmu u)⁻¹ :=
+    _ = q2_⁻¹ :=
       congrArg Inv.inv
-        (localHilbertSymbol_inverseIntegerRingUniformizerFieldUnit_integerUnit_eq_tame
-          K n hn hmu u)
+        (§localHilbertSymbol_inverseIntegerRingUniformizerFieldUnit_integerUnit_eq_tame hn hmu u)
 
 /-- The local Hilbert symbol is compatible with arbitrary integral powers in
 its second argument. -/
@@ -854,17 +859,16 @@ theorem localHilbertSymbol_zpow_right
     (n : ℕ+) (hnK : ((n : ℕ) : K) ≠ 0)
     (hmu : (primitiveRoots (n : ℕ) K).Nonempty)
     (a b : Kˣ) (m : ℤ) :
-    localHilbertSymbol K n hnK hmu a (b ^ m) =
-      localHilbertSymbol K n hnK hmu a b ^ m := by
+    §localHilbertSymbol hnK hmu a (b ^ m) =
+      §localHilbertSymbol hnK hmu a b ^ m := by
   calc
-    localHilbertSymbol K n hnK hmu a (b ^ m) =
-        maximalLocalKummerPairingRightHom K n hnK hmu a (b ^ m) := by
+    §localHilbertSymbol hnK hmu a (b ^ m) =
+        §maximalLocalKummerPairingRightHom hnK hmu a (b ^ m) := by
       simpa only [localHilbertSymbolHom_apply] using
-        (maximalLocalKummerPairingRightHom_eq_localHilbertSymbolHom
-          K n hnK hmu a (b ^ m)).symm
-    _ = maximalLocalKummerPairingRightHom K n hnK hmu a b ^ m := by
+        (§maximalLocalKummerPairingRightHom_eq_localHilbertSymbolHom hnK hmu a (b ^ m)).symm
+    _ = §maximalLocalKummerPairingRightHom hnK hmu a b ^ m := by
       rw [map_zpow]
-    _ = localHilbertSymbol K n hnK hmu a b ^ m := by
+    _ = §localHilbertSymbol hnK hmu a b ^ m := by
       rw [maximalLocalKummerPairingRightHom_eq_localHilbertSymbolHom,
         localHilbertSymbolHom_apply]
 
@@ -873,23 +877,23 @@ trivial.  The chosen simple Kummer extension generated by the second unit is
 unramified, so the first unit has trivial local Artin symbol. -/
 theorem localHilbertSymbol_integerUnit_integerUnit_eq_one
     (n : ℕ+)
-    (hn : ValuativeRel.valuation K ((n : ℕ) : K) = 1)
+    (hn : q3_ ((n : ℕ) : K) = 1)
     (hmu : (primitiveRoots (n : ℕ) K).Nonempty)
     (u v : 𝒪[K]ˣ) :
-    localHilbertSymbol K n
-        (natCast_ne_zero_of_valuation_eq_one K n hn) hmu
-        (integerUnitsToFieldUnits K u)
+    §localHilbertSymbol
+        q0_ hmu
+        q10_
         (integerUnitsToFieldUnits K v) = 1 := by
   let hnK : ((n : ℕ) : K) ≠ 0 :=
-    natCast_ne_zero_of_valuation_eq_one K n hn
-  let a : Kˣ := integerUnitsToFieldUnits K u
+    q0_
+  let a : Kˣ := q10_
   let b : Kˣ := integerUnitsToFieldUnits K v
-  let E := chosenSimpleKummerExtension K n hnK b
-  let beta : Eˣ := chosenSimpleKummerRootUnit K n hnK b
+  let E := §chosenSimpleKummerExtension hnK b
+  let beta : Eˣ := §chosenSimpleKummerRootUnit hnK b
   let : FiniteDimensional K E :=
-    chosenSimpleKummerExtension_finiteDimensional K n hnK b
+    §chosenSimpleKummerExtension_finiteDimensional hnK b
   let : IsAbelianGalois K E :=
-    chosenSimpleKummerExtension_isAbelianGalois K n hnK hmu b
+    §chosenSimpleKummerExtension_isAbelianGalois hnK hmu b
   let : NontriviallyNormedField E :=
     finiteExtensionSpectralNormedField K E
   let : ValuativeRel E :=
@@ -897,7 +901,7 @@ theorem localHilbertSymbol_integerUnit_integerUnit_eq_one
   let : IsNonarchimedeanLocalField E :=
     finiteExtensionSpectralIsNonarchimedeanLocalField K E
   let : Valuation.HasExtension
-      (ValuativeRel.valuation K) (ValuativeRel.valuation E) :=
+      q3_ (ValuativeRel.valuation E) :=
     finiteExtensionSpectralValuation_hasExtension K E
   let : Algebra 𝒪[K] E := Algebra.ofSubsemiring 𝒪[K]
   let : IsIntegralClosure 𝒪[E] 𝒪[K] E :=
@@ -907,11 +911,11 @@ theorem localHilbertSymbol_integerUnit_integerUnit_eq_one
   have hbetaPowUnits :
       beta ^ (n : ℕ) = Units.map (algebraMap K E).toMonoidHom b := by
     simpa only [E, beta] using
-      chosenSimpleKummerRootUnit_pow K n hnK b
+      §chosenSimpleKummerRootUnit_pow hnK b
   have hbetaPow :
       (beta : E) ^ (n : ℕ) = algebraMap K E (b : K) := by
     exact congrArg Units.val hbetaPowUnits
-  have hbVal : ValuativeRel.valuation K (b : K) = 1 := by
+  have hbVal : q3_ (b : K) = 1 := by
     apply valuation_eq_one_of_valuationMap_eq_zero K
     rw [valuationMap_apply]
     simpa only [b] using v_integerUnitsToFieldUnits K v
@@ -922,8 +926,8 @@ theorem localHilbertSymbol_integerUnit_integerUnit_eq_one
         K E n v beta (by simpa only [b] using hbetaPowUnits)
   have hgenIntermediate :
       IntermediateField.adjoin K {(beta : E)} = ⊤ := by
-    simpa only [E, beta] using
-      chosenSimpleKummerExtension_adjoin_root_eq_top K n hnK b
+    simpa using
+      §chosenSimpleKummerExtension_adjoin_root_eq_top hnK b
   have hgen : Algebra.adjoin K {(beta : E)} = ⊤ := by
     apply
       (IntermediateField.adjoin_simple_eq_top_iff_of_isAlgebraic
@@ -934,22 +938,20 @@ theorem localHilbertSymbol_integerUnit_integerUnit_eq_one
       n (b : K) (beta : E) hbVal hn hbetaVal hbetaPow hgen
   have haVal : valuationMap K (Additive.ofMul a) = 0 := by
     rw [valuationMap_apply]
-    simpa only [a] using v_integerUnitsToFieldUnits K u
+    simpa only [a] using ¶v_integerUnitsToFieldUnits
   have hArtin :
-      chosenSimpleKummerNormResidueAutomorphism K n hnK hmu b a = 1 := by
+      §chosenSimpleKummerNormResidueAutomorphism hnK hmu b a = 1 := by
     change abelianLocalArtinMonoidHom K E a = 1
     rw [abelianLocalArtinMonoidHom_eq_frobenius_zpow, haVal, zpow_zero]
   have hHilbertVal := congrArg Subtype.val
-    (localHilbertSymbol_map_eq_rootQuotient K n hnK hmu a b)
-  change localHilbertSymbol K n hnK hmu a b = 1
+    (§localHilbertSymbol_map_eq_rootQuotient hnK hmu a b)
   apply nthRootsSubgroupMap_injective K E (n : ℕ)
   apply Subtype.ext
   calc
     (nthRootsSubgroupMap K E (n : ℕ)
-        (localHilbertSymbol K n hnK hmu a b)).1 =
+        (§localHilbertSymbol hnK hmu a b)).1 =
         rootQuotient (K := K) (L := E) beta
-          (chosenSimpleKummerNormResidueAutomorphism
-            K n hnK hmu b a) := by
+          (§chosenSimpleKummerNormResidueAutomorphism hnK hmu b a) := by
       simpa only [E, beta] using hHilbertVal
     _ = rootQuotient (K := K) (L := E) beta 1 := by
       rw [hArtin]
@@ -963,14 +965,14 @@ chosen valuation-one prime power reduces the calculation to the unit-unit
 vanishing and the inverse-prime special case above. -/
 theorem localHilbertSymbol_tame_formula
     (n : ℕ+)
-    (hn : ValuativeRel.valuation K ((n : ℕ) : K) = 1)
+    (hn : q3_ ((n : ℕ) : K) = 1)
     (hmu : (primitiveRoots (n : ℕ) K).Nonempty)
     (u : 𝒪[K]ˣ) (x : Kˣ) :
-    localHilbertSymbol K n
-        (natCast_ne_zero_of_valuation_eq_one K n hn) hmu
-        (integerUnitsToFieldUnits K u) x =
-      localTamePowerResidueSymbol K n hn hmu u ^
-        (-valuationMap K (Additive.ofMul x)) := by
+    §localHilbertSymbol
+        q0_ hmu
+        q10_ x =
+      q2_ ^
+        (-valuationMap K q7_) := by
   let piInv : Kˣ := inverseIntegerRingUniformizerFieldUnit K
   have hpiInv : valuationMap K (Additive.ofMul piInv) = 1 := by
     simpa only [piInv, valuationMap_apply] using
@@ -978,47 +980,45 @@ theorem localHilbertSymbol_tame_formula
   let xUnit : 𝒪[K]ˣ := uniformizerUnitFactor K piInv hpiInv x
   have hxDecomp :
       integerUnitsToFieldUnits K xUnit *
-          piInv ^ valuationMap K (Additive.ofMul x) = x := by
+          piInv ^ valuationMap K q7_ = x := by
     simpa only [xUnit] using
       uniformizerUnitFactor_mul_uniformizer_zpow K piInv hpiInv x
   calc
-    localHilbertSymbol K n
-        (natCast_ne_zero_of_valuation_eq_one K n hn) hmu
-        (integerUnitsToFieldUnits K u) x =
-        localHilbertSymbol K n
-          (natCast_ne_zero_of_valuation_eq_one K n hn) hmu
-          (integerUnitsToFieldUnits K u)
+    §localHilbertSymbol
+        q0_ hmu
+        q10_ x =
+        §localHilbertSymbol
+          q0_ hmu
+          q10_
           (integerUnitsToFieldUnits K xUnit *
-            piInv ^ valuationMap K (Additive.ofMul x)) := by
+            piInv ^ valuationMap K q7_) := by
       rw [hxDecomp]
-    _ = localHilbertSymbol K n
-          (natCast_ne_zero_of_valuation_eq_one K n hn) hmu
-          (integerUnitsToFieldUnits K u)
+    _ = §localHilbertSymbol
+          q0_ hmu
+          q10_
           (integerUnitsToFieldUnits K xUnit) *
-        localHilbertSymbol K n
-          (natCast_ne_zero_of_valuation_eq_one K n hn) hmu
-          (integerUnitsToFieldUnits K u)
-          (piInv ^ valuationMap K (Additive.ofMul x)) := by
+        §localHilbertSymbol
+          q0_ hmu
+          q10_
+          (piInv ^ valuationMap K q7_) := by
       rw [localHilbertSymbol_mul_right]
     _ = 1 *
-        localHilbertSymbol K n
-          (natCast_ne_zero_of_valuation_eq_one K n hn) hmu
-          (integerUnitsToFieldUnits K u) piInv ^
+        §localHilbertSymbol
+          q0_ hmu
+          q10_ piInv ^
             valuationMap K (Additive.ofMul x) := by
-      rw [localHilbertSymbol_integerUnit_integerUnit_eq_one
-          K n hn hmu u xUnit,
-        localHilbertSymbol_zpow_right K n
-          (natCast_ne_zero_of_valuation_eq_one K n hn) hmu]
-    _ = (localTamePowerResidueSymbol K n hn hmu u)⁻¹ ^
+      rw [§localHilbertSymbol_integerUnit_integerUnit_eq_one hn hmu u xUnit,
+        §localHilbertSymbol_zpow_right
+          q0_ hmu]
+    _ = q2_⁻¹ ^
           valuationMap K (Additive.ofMul x) := by
       rw [one_mul]
       simpa only [piInv] using congrArg
         (fun z : nthRootsSubgroup K (n : ℕ) =>
-          z ^ valuationMap K (Additive.ofMul x))
-        (localHilbertSymbol_integerUnit_inverseIntegerRingUniformizerFieldUnit_eq_tame_inv
-          K n hn hmu u)
-    _ = localTamePowerResidueSymbol K n hn hmu u ^
-          (-valuationMap K (Additive.ofMul x)) := by
+          z ^ valuationMap K q7_)
+        (§localHilbertSymbol_integerUnit_inverseIntegerRingUniformizerFieldUnit_eq_tame_inv hn hmu u)
+    _ = q2_ ^
+          (-valuationMap K q7_) := by
       exact inv_zpow' _ _
 
 end Kummer

@@ -17,39 +17,6 @@ instance angleMeasure_isProbabilityMeasure : IsProbabilityMeasure angleMeasure :
   exact ENNReal.inv_mul_cancel (ne_of_gt (ENNReal.ofReal_pos.mpr
     (mul_pos (by norm_num) Real.pi_pos))) ENNReal.ofReal_ne_top
 
-@[simp] theorem shiftedLegendre_eval_zero (ℓ : ℕ) :
-    (Polynomial.shiftedLegendre ℓ).eval₂ (Int.castRingHom ℝ) 0 = 1 := by
-  simp [Polynomial.shiftedLegendre, Polynomial.eval₂_finset_sum, Finset.sum_range_succ']
-
-@[simp] theorem latitudePoint_zero_val (g : Ambient ≃ₗᵢ[ℝ] Ambient) (θ : ℝ) :
-    (latitudePoint g 0 θ : Ambient) = g north := by
-  rw [latitudePoint_val _ _ _ (by constructor <;> norm_num)]
-  apply congrArg g
-  rw [WithLp.ext_iff]
-  funext i
-  fin_cases i <;> simp [latitudeAmbient, north, PiLp.single_apply]
-
-@[simp] theorem latitudePoint_one_val (g : Ambient ≃ₗᵢ[ℝ] Ambient) (θ : ℝ) :
-    (latitudePoint g 1 θ : Ambient) = -g north := by
-  rw [latitudePoint_val _ _ _ (by constructor <;> norm_num), latitudeAmbient, ← map_neg]
-  apply congrArg g
-  rw [WithLp.ext_iff]
-  funext i
-  fin_cases i <;> norm_num [north, PiLp.single_apply]
-
-@[simp] theorem shiftedLegendre_eval_one (ℓ : ℕ) :
-    (Polynomial.shiftedLegendre ℓ).eval₂ (Int.castRingHom ℝ) 1 = (-1 : ℝ) ^ ℓ := by
-  have h := Polynomial.shiftedLegendre_eval_symm ℓ (1 : ℝ)
-  simpa [Polynomial.aeval_def, Polynomial.coeff_shiftedLegendre] using h
-
-theorem harmonic_latitude_average_north (ℓ : ℕ) (p : MvPolynomial (Fin 3) ℂ)
-    (g : Ambient ≃ₗᵢ[ℝ] Ambient) :
-    (∫ θ : ℝ, polynomialSphere p (latitudePoint g 0 θ) ∂angleMeasure) =
-      ((Polynomial.shiftedLegendre ℓ).eval₂ (Int.castRingHom ℝ) 0 : ℝ) *
-        polynomialSphere p ⟨g north,
-          mem_sphere_zero_iff_norm.mpr (by rw [g.norm_map, north_norm])⟩ := by
-  simp [polynomialSphere, integral_const, Polynomial.coeff_shiftedLegendre]
-
 noncomputable def linearSubstitution (A : Matrix (Fin 3) (Fin 3) ℂ) :
     MvPolynomial (Fin 3) ℂ →ₐ[ℂ] MvPolynomial (Fin 3) ℂ :=
   MvPolynomial.aeval (fun i => ∑ j, MvPolynomial.C (A i j) * MvPolynomial.X j)
@@ -83,7 +50,7 @@ theorem polynomialLaplacian_linearSubstitution (A : Matrix (Fin 3) (Fin 3) ℂ)
   change (∑ j, MvPolynomial.pderiv j (MvPolynomial.pderiv j (linearSubstitution A p))) =
     ∑ j, linearSubstitution A (MvPolynomial.pderiv j (MvPolynomial.pderiv j p))
   simp only [pderiv_linearSubstitution, map_sum, MvPolynomial.pderiv_C_mul]
-  simp only [pderiv_linearSubstitution, Finset.mul_sum, ← mul_assoc, ← MvPolynomial.C_mul]
+  simp only [Finset.mul_sum, ← mul_assoc, ← MvPolynomial.C_mul]
   rw [Finset.sum_comm]
   apply Finset.sum_congr rfl
   intro i hi
@@ -125,15 +92,15 @@ theorem orthogonalSubstitutionMatrix_orthogonal (g : Ambient ≃ₗᵢ[ℝ] Ambi
       simpa [mul_comm] using hh]
   by_cases h : i = k
   · subst k
-    simp [EuclideanSpace.inner_single_left, PiLp.single_apply]
-  · simp [EuclideanSpace.inner_single_left, PiLp.single_apply, h, Ne.symm h]
+    simp
+  · simp [EuclideanSpace.inner_single_left, h]
 
 theorem orthogonalSubstitutionMatrix_eval (g : Ambient ≃ₗᵢ[ℝ] Ambient) (v : Ambient) (i : Fin 3) :
     ∑ j, orthogonalSubstitutionMatrix g i j * (v j : ℂ) = ((g v) i : ℂ) := by
   simp only [orthogonalSubstitutionMatrix, ← Complex.ofReal_mul, ← Complex.ofReal_sum]
   congr 1
   have hh := g.symm.inner_map_map (EuclideanSpace.single i 1) (g v)
-  simp only [g.symm_apply_apply, EuclideanSpace.inner_single_left, mul_one] at hh
+  simp only [g.symm_apply_apply, EuclideanSpace.inner_single_left] at hh
   rw [PiLp.inner_apply] at hh
   simp only [RCLike.inner_apply, conj_trivial] at hh
   simpa [mul_comm] using hh

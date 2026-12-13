@@ -1,6 +1,5 @@
 module
 
-public import ClassFieldTheory.AbstractClassFieldTheory.Reciprocity.ClassField
 public import ClassFieldTheory.AbstractClassFieldTheory.Reciprocity.ClassFieldAxiom
 public import ClassFieldTheory.AbstractClassFieldTheory.Reciprocity.ClassFieldCandidate
 public import ClassFieldTheory.AbstractClassFieldTheory.Reciprocity.Construction.All
@@ -14,15 +13,13 @@ public import ClassFieldTheory.AbstractClassFieldTheory.Reciprocity.Intermediate
 public import ClassFieldTheory.AbstractClassFieldTheory.Reciprocity.Main
 public import ClassFieldTheory.AbstractClassFieldTheory.Reciprocity.MaximalUnramifiedReciprocity
 public import ClassFieldTheory.AbstractClassFieldTheory.Reciprocity.MaximalUnramifiedSymbol
-public import ClassFieldTheory.AbstractClassFieldTheory.Reciprocity.NormContinuity
 public import ClassFieldTheory.AbstractClassFieldTheory.Reciprocity.NormTopology
-public import ClassFieldTheory.AbstractClassFieldTheory.Reciprocity.NormTopologyCharacterization
-public import ClassFieldTheory.AbstractClassFieldTheory.Reciprocity.ProfiniteAPI
+public import GaloisCohomology.Cyclic.IntegralRepUniverse
+public import ClassFieldTheory.AbstractClassFieldTheory.Degree.FrobeniusFixedField
 public import ClassFieldTheory.AbstractClassFieldTheory.Reciprocity.Reduction
 public import ClassFieldTheory.AbstractClassFieldTheory.Reciprocity.Sylow
 public import ClassFieldTheory.AbstractClassFieldTheory.Reciprocity.TotallyRamified
 public import ClassFieldTheory.AbstractClassFieldTheory.Reciprocity.TotallyRamifiedCase.All
-public import ClassFieldTheory.AbstractClassFieldTheory.Reciprocity.ValuationContinuity
 
 @[expose] public section
 

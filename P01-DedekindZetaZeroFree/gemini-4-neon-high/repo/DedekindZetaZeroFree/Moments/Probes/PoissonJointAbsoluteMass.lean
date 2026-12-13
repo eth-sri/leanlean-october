@@ -515,7 +515,7 @@ theorem finiteCoefficient_norm_le (A : SArithmeticData F) (ι : F →+* ℂ)
     exact q_forwardModulus A D c n
   have hp (x : F) : ‖D.additiveCharacter x‖ = 1 := by
     rw [P.sameTrace]
-    simp [ProbeAdditive.phase, ProbeAdditive.archPhase, norm_mul, norm_prod, Complex.norm_exp]
+    simp [ProbeAdditive.phase, ProbeAdditive.archPhase, norm_prod, Complex.norm_exp]
   exact (FiniteTransform.finiteCoefficient_norm_le A.R.toSubring (D.generator s) a h
     (D.character (D.generator s)) (D.character a) D.additiveCharacter hp).trans_eq
     (congrArg₂ (fun x y : ℝ => x * y) hsN haN)
@@ -594,9 +594,9 @@ theorem integrated_orbit_mass_bound (A : SArithmeticData F) (ι : F →+* ℂ)
         (ProbeSheetTranslation.fractionPoint A X hX (D.generator s) a h.val
           (D.generates s).1 ha h.property) t‖ ∂P.domain.measure) := by
     simp only [kernel, norm_mul, lambda, norm_div, Complex.norm_real, Real.norm_eq_abs,
-      abs_inv, abs_of_pos hY, abs_of_nonneg (Real.sqrt_nonneg _),
+      abs_inv, abs_of_nonneg (Real.sqrt_nonneg _),
       abs_of_pos (A.exteriorNorm_pos n), abs_of_pos (mul_pos (A.exteriorNorm_pos c.val)
-        (pow_pos (A.exteriorNorm_pos n) _)), abs_div,
+        (pow_pos (A.exteriorNorm_pos n) _)),
       htranslate, modulusNorm]
     rw [integral_const_mul]
     simp only [norm_inv, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hY,

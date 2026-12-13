@@ -1,3 +1,5 @@
 module
-public import DedekindZetaZeroFree.Moments.Principal.Corrections.MeromorphicQuotientGluing
+public import DedekindZetaZeroFree.LFunctions.Hecke.MaskedMeromorphicContinuation
+public import DedekindZetaZeroFree.Moments.Principal.Corrections.CoordinateHolomorphy
+public import DedekindZetaZeroFree.Moments.Principal.EulerProducts.SeparatedHeckeFactors
 public import DedekindZetaZeroFree.Moments.Principal.Corrections.FrequencySubpowerBound

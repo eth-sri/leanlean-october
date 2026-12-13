@@ -236,92 +236,6 @@ theorem globalNormResidueEquiv_finiteNormClass
   (globalNormResidueEquiv_transport_apply K L x).trans
     (numberFieldTowerAbstractNormResidueGaloisEquiv_apply K L x)
 
-/-- On the genuine finite-reciprocity class of an abstract extension
-automorphism, the global norm-residue equivalence is the corresponding
-actual automorphism of `L / K`. -/
-@[simp]
-theorem globalNormResidueEquiv_finiteReciprocityHom
-    (q :
-      ClassFormation.FiniteGaloisSubextension.extensionQuotient
-        (numberFieldTowerFiniteGaloisSubextension K L)) :
-    globalNormResidueEquiv K L
-        (numberFieldTowerFiniteNormQuotientEquivIdeleClassNormQuotient
-          K L
-          (rationalCyclotomicDegreeData.finiteReciprocityHom
-            rationalIdeleClassRepresentation
-            rationalCyclotomicIdeleClassValuationData
-            (rationalCyclotomicIdeleClassValuationData.classFieldAxiom_implies_unramifiedUnitCohomology
-                rationalIdeleClassRepresentation_satisfiesClassFieldAxiom)
-            (numberFieldTowerReciprocityFiniteAbstractField K L)
-            (numberFieldTowerFiniteGaloisSubextension K L).field
-            (numberFieldTowerFiniteGaloisSubextension K L).below
-            (hLnormal :=
-              (numberFieldTowerFiniteGaloisSubextension K L).normal)
-            (hLfinite :=
-              (numberFieldTowerFiniteGaloisSubextension K L).finite)
-            (Additive.ofMul q))) =
-      Additive.ofMul
-        (numberFieldTowerExtensionQuotientEquivGaloisGroup K L q) := by
-  let x : FiniteNormQuotient rationalIdeleClassRepresentation
-      (numberFieldTowerBaseSubgroup K L)
-      (numberFieldTowerTopSubgroup L)
-      (numberFieldTowerTopSubgroup_le_baseSubgroup K L) :=
-    rationalCyclotomicDegreeData.finiteReciprocityHom
-      rationalIdeleClassRepresentation
-      rationalCyclotomicIdeleClassValuationData
-      (rationalCyclotomicIdeleClassValuationData.classFieldAxiom_implies_unramifiedUnitCohomology
-        rationalIdeleClassRepresentation_satisfiesClassFieldAxiom)
-      (numberFieldTowerReciprocityFiniteAbstractField K L)
-      (numberFieldTowerFiniteGaloisSubextension K L).field
-      (numberFieldTowerFiniteGaloisSubextension K L).below
-      (hLnormal :=
-        (numberFieldTowerFiniteGaloisSubextension K L).normal)
-      (hLfinite :=
-        (numberFieldTowerFiniteGaloisSubextension K L).finite)
-      (Additive.ofMul q)
-  change
-    globalNormResidueEquiv K L
-        (numberFieldTowerFiniteNormQuotientEquivIdeleClassNormQuotient
-          K L x) =
-      Additive.ofMul
-        (numberFieldTowerExtensionQuotientEquivGaloisGroup K L q)
-  calc
-    _ = numberFieldTowerAbstractNormResidueGaloisEquiv K L x :=
-      globalNormResidueEquiv_transport_apply K L x
-    _ =
-        numberFieldTowerAbelianizedExtensionQuotientEquivGaloisGroup K L
-          (rationalCyclotomicDegreeData.normResidueSymbol
-            rationalIdeleClassRepresentation
-            rationalCyclotomicIdeleClassValuationData
-            rationalIdeleClassRepresentation_satisfiesClassFieldAxiom
-            (numberFieldTowerReciprocityFiniteAbstractField K L)
-            (numberFieldTowerFiniteGaloisSubextension K L)
-            x) :=
-      numberFieldTowerAbstractNormResidueGaloisEquiv_apply K L x
-    _ =
-        numberFieldTowerAbelianizedExtensionQuotientEquivGaloisGroup K L
-          (Additive.ofMul (Abelianization.of q)) :=
-      congrArg
-        (numberFieldTowerAbelianizedExtensionQuotientEquivGaloisGroup K L)
-        (rationalCyclotomicDegreeData.normResidueSymbol_finiteReciprocityHom
-          rationalIdeleClassRepresentation
-          rationalCyclotomicIdeleClassValuationData
-          rationalIdeleClassRepresentation_satisfiesClassFieldAxiom
-          (numberFieldTowerReciprocityFiniteAbstractField K L)
-          (numberFieldTowerFiniteGaloisSubextension K L) q)
-    _ = _ :=
-      numberFieldTowerAbelianizedExtensionQuotientEquivGaloisGroup_of K L q
-
-/-- The inverse global reciprocity equivalence
-
-`Gal(L / K) ≃ C_K / N_{L/K} C_L`. -/
-noncomputable def globalReciprocityEquiv :
-    Additive (Gal(L / K)) ≃+
-      Additive
-        (IdeleClassGroup K ⧸
-          (_root_.ideleClassNorm K L).range) :=
-  (globalNormResidueEquiv K L).symm
-
 /-- The actual global norm-residue homomorphism on the idele class
 group, obtained by composing the genuine quotient map with the global
 norm-residue equivalence. -/
@@ -350,88 +264,6 @@ theorem globalNormResidueMonoidHom_apply
             (QuotientGroup.mk'
           (_root_.ideleClassNorm K L).range c))) :=
   rfl
-
-/-- For a finite extension whose compatible abstract realization is
-unramified for the cyclotomic degree datum, the actual global
-norm-residue symbol is the finite restriction of the
-maximal-unramified valuation symbol. -/
-theorem globalNormResidueMonoidHom_eq_maximalUnramifiedRestriction
-    (hUnramified :
-      (numberFieldTowerFiniteGaloisSubextension K L).IsUnramified
-        rationalCyclotomicDegreeData)
-    (c : IdeleClassGroup K) :
-    globalNormResidueMonoidHom K L c =
-      numberFieldTowerExtensionQuotientEquivGaloisGroup K L
-        (DegreeData.finiteUnramifiedRestriction
-          rationalCyclotomicDegreeData
-          (ClassFormation.FiniteAbstractField.toFiniteResidueAbstractField
-            (numberFieldTowerReciprocityFiniteAbstractField K L)
-            rationalCyclotomicDegreeData)
-          (numberFieldTowerFiniteGaloisSubextension K L)
-          hUnramified
-          (ClassFormation.ValuationData.maximalUnramifiedNormResidueSymbol
-            rationalCyclotomicIdeleClassValuationData
-            (numberFieldTowerReciprocityFiniteAbstractField K L)
-            (numberFieldTowerIdeleClassEquivAmbientFixed K L
-              (Additive.ofMul c))).toMul) := by
-  let H :=
-    numberFieldTowerReciprocityFiniteAbstractField K L
-  let E :=
-    numberFieldTowerFiniteGaloisSubextension K L
-  let a : ambientFixedAddSubgroup rationalIdeleClassRepresentation
-      (numberFieldTowerBaseSubgroup K L) :=
-    numberFieldTowerIdeleClassEquivAmbientFixed K L
-      (Additive.ofMul c)
-  let x : FiniteNormQuotient rationalIdeleClassRepresentation
-      (numberFieldTowerBaseSubgroup K L)
-      (numberFieldTowerTopSubgroup L)
-      (numberFieldTowerTopSubgroup_le_baseSubgroup K L) :=
-    finiteNormClass rationalIdeleClassRepresentation
-      (numberFieldTowerBaseSubgroup K L)
-      (numberFieldTowerTopSubgroup L)
-      (numberFieldTowerTopSubgroup_le_baseSubgroup K L) a
-  let q : E.extensionQuotient :=
-    DegreeData.finiteUnramifiedRestriction
-      rationalCyclotomicDegreeData
-      (ClassFormation.FiniteAbstractField.toFiniteResidueAbstractField
-        H rationalCyclotomicDegreeData)
-      E hUnramified
-      (ClassFormation.ValuationData.maximalUnramifiedNormResidueSymbol
-        rationalCyclotomicIdeleClassValuationData H a).toMul
-  have hclass :=
-    numberFieldTowerFiniteNormQuotientEquivIdeleClassNormQuotient_ideleClass
-      K L c
-  rw [globalNormResidueMonoidHom_apply, ← hclass]
-  calc
-    _ = Additive.toMul
-        (numberFieldTowerAbstractNormResidueGaloisEquiv K L x) :=
-      congrArg Additive.toMul
-        (globalNormResidueEquiv_transport_apply K L x)
-    _ = Additive.toMul
-        (numberFieldTowerAbelianizedExtensionQuotientEquivGaloisGroup K L
-          (rationalCyclotomicDegreeData.normResidueSymbol
-            rationalIdeleClassRepresentation
-            rationalCyclotomicIdeleClassValuationData
-            rationalIdeleClassRepresentation_satisfiesClassFieldAxiom
-            H E x)) :=
-      congrArg Additive.toMul
-        (numberFieldTowerAbstractNormResidueGaloisEquiv_apply K L x)
-    _ =
-        Additive.toMul
-          (numberFieldTowerAbelianizedExtensionQuotientEquivGaloisGroup K L
-            (Additive.ofMul (Abelianization.of q))) :=
-      congrArg
-        (fun z =>
-          Additive.toMul
-            (numberFieldTowerAbelianizedExtensionQuotientEquivGaloisGroup
-              K L z))
-        (ClassFormation.ValuationData.normResidueSymbol_finiteNormClass_eq_maximalUnramifiedRestriction
-          rationalCyclotomicIdeleClassValuationData
-          rationalIdeleClassRepresentation_satisfiesClassFieldAxiom
-          H E hUnramified a)
-    _ = _ := by
-      rw [numberFieldTowerAbelianizedExtensionQuotientEquivGaloisGroup_of]
-      exact toMul_ofMul _
 
 /-- An idele class has trivial global norm-residue symbol exactly when
 it is an actual idele-class norm from `L`. -/
@@ -471,22 +303,6 @@ theorem globalNormResidueMonoidHom_eq_one_iff
         congrArg e hq
       _ = 1 := map_one e
 
-/-- The actual global norm-residue homomorphism is surjective. -/
-theorem globalNormResidueMonoidHom_surjective :
-    Function.Surjective
-      (globalNormResidueMonoidHom K L) := by
-  change
-    Function.Surjective
-      ((AddEquiv.toMultiplicative
-          (globalNormResidueEquiv K L)).toMonoidHom.comp
-        (QuotientGroup.mk'
-          (_root_.ideleClassNorm K L).range))
-  exact
-    (AddEquiv.toMultiplicative
-        (globalNormResidueEquiv K L)).surjective.comp
-      (QuotientGroup.mk'_surjective
-        (_root_.ideleClassNorm K L).range)
-
 /-- The index of the actual idele-class norm subgroup of a finite
 abelian extension is its field degree. -/
 theorem ideleClassNorm_index_eq_finrank_abelian :
@@ -508,18 +324,6 @@ theorem ideleClassNorm_index_eq_finrank_abelian :
       Nat.card_congr Additive.toMul
     _ = Module.finrank K L :=
       IsGalois.card_aut_eq_finrank K L
-
-/-- The kernel of the actual global norm-residue homomorphism is
-exactly the range of the ordinary idele-class norm. -/
-@[simp]
-theorem globalNormResidueMonoidHom_ker :
-    (globalNormResidueMonoidHom K L).ker =
-      (_root_.ideleClassNorm K L).range := by
-  ext c
-  change
-    globalNormResidueMonoidHom K L c = 1 ↔
-      c ∈ (_root_.ideleClassNorm K L).range
-  exact globalNormResidueMonoidHom_eq_one_iff K L c
 
 end Reciprocity
 end GlobalClassFieldTheory

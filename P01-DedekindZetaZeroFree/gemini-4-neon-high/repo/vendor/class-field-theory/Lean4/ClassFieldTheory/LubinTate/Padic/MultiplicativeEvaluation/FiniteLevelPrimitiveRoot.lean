@@ -7,6 +7,20 @@ public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 
 @[expose] public section
 
+
+set_option quotPrecheck false
+set_option hygiene false
+local notation:max "§" f:max => f hπ n
+local notation:max "¶" f:max => f p n
+local notation "q0_" => n + 1
+local notation "q2_" => padicMultiplicativeLubinTateSeries p
+local notation "q3_" => standardLubinTateUnitParameterClass (padicLocalField p) n u
+local notation "q4_" => 1 + PowerSeries.X
+local notation "q5_" => 1 + ¶padicMultiplicativePrimitivePoint
+local notation "q8_" => §standardLubinTateLevelPowerSeriesEval
+set_option hygiene true
+set_option quotPrecheck true
+
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -54,18 +68,18 @@ private theorem padicMultiplicativeScalarEndomorphism_nat
     (p : ℕ) [Fact p.Prime] (m : ℕ) :
     recursiveIntertwiner
         (padicMultiplicativeLubinTateSeries_isUniformizer p)
-        (padicMultiplicativeLubinTateSeries p)
-        (padicMultiplicativeLubinTateSeries p)
+        q2_
+        q2_
         (fun _ : Unit =>
           (m : (padicLocalField p).valuationSubring)) =
-      (1 + PowerSeries.X) ^ m - 1 := by
+      q4_ ^ m - 1 := by
   let hπ := padicMultiplicativeLubinTateSeries_isUniformizer p
   let A :
       PowerSeries (padicLocalField p).valuationSubring :=
-    (1 + PowerSeries.X) ^ m - 1
+    q4_ ^ m - 1
   let Eps :
       PowerSeries (padicLocalField p).valuationSubring :=
-    (padicMultiplicativeLubinTateSeries p).toPowerSeries
+    (q2_).toPowerSeries
   have hEps :
       Eps =
         PowerSeries.binomialSeries
@@ -138,7 +152,7 @@ private theorem padicMultiplicativeScalarEndomorphism_nat
   have hEsubst :
       PowerSeries.HasSubst Eps := by
     apply PowerSeries.HasSubst.of_constantCoeff_zero
-    exact (padicMultiplicativeLubinTateSeries p).constantCoeff_eq_zero
+    exact (q2_).constantCoeff_eq_zero
   have hAsubstOne :
       PowerSeries.subst A
           (1 : PowerSeries (padicLocalField p).valuationSubring) =
@@ -162,12 +176,12 @@ private theorem padicMultiplicativeScalarEndomorphism_nat
     rw [PowerSeries.subst_C]
     rfl
   have hAone :
-      1 + A = (1 + PowerSeries.X) ^ m := by
+      1 + A = q4_ ^ m := by
     dsimp only [A]
     ring
   have hEone :
       1 + Eps =
-        (1 + PowerSeries.X) ^ p := by
+        q4_ ^ p := by
     rw [hEps, PowerSeries.binomialSeries_nat (R := ℤ)]
     ring
   have hcommutes :
@@ -181,13 +195,13 @@ private theorem padicMultiplicativeScalarEndomorphism_nat
           PowerSeries.subst_pow hAsubst,
           PowerSeries.subst_add hAsubst,
           PowerSeries.subst_X hAsubst, hAsubstOne]
-      _ = ((1 + PowerSeries.X) ^ m) ^ p - 1 := by
+      _ = (q4_ ^ m) ^ p - 1 := by
         rw [hAone]
-      _ = (1 + PowerSeries.X) ^ (m * p) - 1 := by
+      _ = q4_ ^ (m * p) - 1 := by
         rw [← pow_mul]
-      _ = (1 + PowerSeries.X) ^ (p * m) - 1 := by
+      _ = q4_ ^ (p * m) - 1 := by
         rw [mul_comm m p]
-      _ = ((1 + PowerSeries.X) ^ p) ^ m - 1 := by
+      _ = (q4_ ^ p) ^ m - 1 := by
         rw [pow_mul]
       _ =
           (1 + Eps) ^ m - 1 := by
@@ -208,13 +222,13 @@ private theorem padicMultiplicativeScalarEndomorphism_nat
         rfl
   have hAintertwines :
       Intertwines
-        (padicMultiplicativeLubinTateSeries p)
-        (padicMultiplicativeLubinTateSeries p) A := by
+        q2_
+        q2_ A := by
     change
       PowerSeries.subst A Eps =
         MvPowerSeries.subst
           (fun i : Unit =>
-            inVariable (padicMultiplicativeLubinTateSeries p) i) A
+            inVariable q2_ i) A
     calc
       PowerSeries.subst A Eps =
           PowerSeries.subst Eps A :=
@@ -222,7 +236,7 @@ private theorem padicMultiplicativeScalarEndomorphism_nat
       _ =
           MvPowerSeries.subst
             (fun i : Unit =>
-              inVariable (padicMultiplicativeLubinTateSeries p) i) A := by
+              inVariable q2_ i) A := by
         symm
         rw [PowerSeries.subst_def]
         congr 1
@@ -233,18 +247,18 @@ private theorem padicMultiplicativeScalarEndomorphism_nat
         exact PowerSeries.X_subst Eps
   exact
     eq_of_hasLinearTerm_of_intertwines hπ
-      (padicMultiplicativeLubinTateSeries p)
-      (padicMultiplicativeLubinTateSeries p)
+      q2_
+      q2_
       (fun _ : Unit =>
         (m : (padicLocalField p).valuationSubring))
       (recursiveIntertwiner_hasLinearTerm hπ
-        (padicMultiplicativeLubinTateSeries p)
-        (padicMultiplicativeLubinTateSeries p)
+        q2_
+        q2_
         (fun _ : Unit =>
           (m : (padicLocalField p).valuationSubring)))
       (recursiveIntertwiner_intertwines hπ
-        (padicMultiplicativeLubinTateSeries p)
-        (padicMultiplicativeLubinTateSeries p)
+        q2_
+        q2_
         (fun _ : Unit =>
           (m : (padicLocalField p).valuationSubring)))
       hAlinear hAintertwines
@@ -256,17 +270,17 @@ private theorem
     let z :=
       (padicIntEquivValuationSubring p).symm
         a
-    let m := (PadicInt.toZModPow (p := p) (n + 1) z).val
+    let m := (PadicInt.toZModPow (p := p) q0_ z).val
     a - (m : (padicLocalField p).valuationSubring) ∈
       (padicLocalField p).toCompleteDVF.maximalIdeal ^ (n + 1) := by
   change (padicDVRValuation p).valuationSubring at a
   let e := padicIntEquivValuationSubring p
   let z : ℤ_[p] :=
     e.symm a
-  let m := (PadicInt.toZModPow (p := p) (n + 1) z).val
+  let m := (PadicInt.toZModPow (p := p) q0_ z).val
   have hz :
       z - (m : ℤ_[p]) ∈
-        Ideal.span ({(p : ℤ_[p]) ^ (n + 1)} : Set ℤ_[p]) := by
+        Ideal.span ({(p : ℤ_[p]) ^ q0_} : Set ℤ_[p]) := by
     rw [← PadicInt.ker_toZModPow, RingHom.mem_ker]
     rw [map_sub, map_natCast]
     dsimp only [m]
@@ -281,11 +295,11 @@ private theorem
         IsLocalRing.maximalIdeal
             (padicDVRValuation p).valuationSubring ^ (n + 1) :=
     (ValuationTheory.ringEquiv_mem_maximalIdeal_pow_iff
-      e (n + 1) (z - (m : ℤ_[p]))).2 hzmax
+      e q0_ (z - (m : ℤ_[p]))).2 hzmax
   change
     a - (m : (padicDVRValuation p).valuationSubring) ∈
       IsLocalRing.maximalIdeal
-          (padicDVRValuation p).valuationSubring ^ (n + 1)
+          (padicDVRValuation p).valuationSubring ^ q0_
   simpa only [map_sub, map_natCast, e, z, m,
     RingEquiv.apply_symm_apply] using hmapped
 
@@ -294,7 +308,7 @@ private theorem
     (p : ℕ) [Fact p.Prime] (n : ℕ)
     (u : (padicLocalField p).valuationSubringˣ) :
     let m :=
-      (PadicInt.toZModPow (p := p) (n + 1)
+      (PadicInt.toZModPow (p := p) q0_
         ((padicIntEquivValuationSubring p).symm
           (u : (padicLocalField p).valuationSubring))).val
     standardLubinTatePrimitivePointIntegerAction
@@ -304,7 +318,7 @@ private theorem
         (m : (padicLocalField p).valuationSubring) := by
   let hπ := padicMultiplicativeLubinTateSeries_isUniformizer p
   let m :=
-    (PadicInt.toZModPow (p := p) (n + 1)
+    (PadicInt.toZModPow (p := p) q0_
       ((padicIntEquivValuationSubring p).symm
         (u : (padicLocalField p).valuationSubring))).val
   let d : (padicLocalField p).valuationSubring :=
@@ -312,47 +326,46 @@ private theorem
   have hd :
       d ∈ (padicLocalField p).toCompleteDVF.maximalIdeal ^ (n + 1) := by
     simpa only [d, m] using
-      padicValuationSubring_sub_toZModPow_val_mem_maximalIdeal_pow p n
+      ¶padicValuationSubring_sub_toZModPow_val_mem_maximalIdeal_pow
         (u : (padicLocalField p).valuationSubring)
   have hdzero :
-      standardLubinTateEndomorphismValue hπ n d = 0 :=
-    (standardLubinTateEndomorphismValue_eq_zero_iff_mem_maximalIdeal_pow
-      hπ n d).2 hd
+      §standardLubinTateEndomorphismValue d = 0 :=
+    (§standardLubinTateEndomorphismValue_eq_zero_iff_mem_maximalIdeal_pow d).2 hd
   change
-    standardLubinTateEndomorphismValue hπ n
+    §standardLubinTateEndomorphismValue
         (u : (padicLocalField p).valuationSubring) =
-      standardLubinTateEndomorphismValue hπ n
+      §standardLubinTateEndomorphismValue
         (m : (padicLocalField p).valuationSubring)
   calc
-    standardLubinTateEndomorphismValue hπ n
+    §standardLubinTateEndomorphismValue
         (u : (padicLocalField p).valuationSubring) =
-        standardLubinTateEndomorphismValue hπ n
+        §standardLubinTateEndomorphismValue
           ((m : (padicLocalField p).valuationSubring) + d) := by
       congr 1
       dsimp only [d]
       ring
     _ =
-        standardLubinTateFormalAdd hπ n
-          (standardLubinTateEndomorphismValue hπ n
+        §standardLubinTateFormalAdd
+          (§standardLubinTateEndomorphismValue
             (m : (padicLocalField p).valuationSubring))
-          (standardLubinTateEndomorphismValue hπ n d) :=
-      standardLubinTateEndomorphismValue_add hπ n m d
+          (§standardLubinTateEndomorphismValue d) :=
+      §standardLubinTateEndomorphismValue_add m d
     _ =
-        standardLubinTateFormalAdd hπ n
-          (standardLubinTateEndomorphismValue hπ n
+        §standardLubinTateFormalAdd
+          (§standardLubinTateEndomorphismValue
             (m : (padicLocalField p).valuationSubring))
-          (standardLubinTateEndomorphismValue hπ n 0) := by
+          (§standardLubinTateEndomorphismValue 0) := by
       exact congrArg
-        (standardLubinTateFormalAdd hπ n
-          (standardLubinTateEndomorphismValue hπ n
+        (§standardLubinTateFormalAdd
+          (§standardLubinTateEndomorphismValue
             (m : (padicLocalField p).valuationSubring)))
-        (hdzero.trans (standardLubinTateEndomorphismValue_zero hπ n).symm)
+        (hdzero.trans (§standardLubinTateEndomorphismValue_zero).symm)
     _ =
-        standardLubinTateEndomorphismValue hπ n
+        §standardLubinTateEndomorphismValue
           ((m : (padicLocalField p).valuationSubring) + 0) :=
-      (standardLubinTateEndomorphismValue_add hπ n m 0).symm
+      (§standardLubinTateEndomorphismValue_add m 0).symm
     _ =
-        standardLubinTateEndomorphismValue hπ n
+        §standardLubinTateEndomorphismValue
           (m : (padicLocalField p).valuationSubring) := by
       rw [add_zero]
 
@@ -498,7 +511,7 @@ noncomputable def padicMultiplicativePrimitiveRoot
     (p : ℕ) [Fact p.Prime] (n : ℕ) :
     standardLubinTateLevelField
       (padicMultiplicativeLubinTateSeries_isUniformizer p) n :=
-  1 + (padicMultiplicativePrimitivePoint p n).val
+  1 + (¶padicMultiplicativePrimitivePoint).val
 
 /-- The finite Lubin--Tate unit action becomes the usual power action on
 the actual primitive `p ^ (n + 1)`-st root.  The exponent is the canonical
@@ -674,8 +687,7 @@ private theorem padicMultiplicativePrimitiveRoot_unitAction
   constructor
   · exact hforward σ
   · intro hσx
-    have hback := hforward σ.symm hσx
-    simpa using hback
+    simpa using hforward σ.symm hσx
 
  noncomputable def
     padicMultiplicativeLevelAutomorphismIntegerRingEquiv
@@ -806,8 +818,6 @@ private theorem
           (padicLocalField p)).toTopologicalSpace
         (inferInstance : UniformSpace target.valuationSubring).toTopologicalSpace
         (standardLubinTateLevelCoefficientHom hπ n) := by
-    change @Continuous
-      (padicLocalField p).valuationSubring target.valuationSubring ⊥ _ _
     exact
       @continuous_of_discreteTopology
         (padicLocalField p).valuationSubring
@@ -863,52 +873,49 @@ theorem padicMultiplicativePrimitiveRoot_galoisAction
     (standardLubinTateUnitParameterEquivGal
         (padicLocalField p)
         (padicMultiplicativeLubinTateSeries_isUniformizer p) n
-        (standardLubinTateUnitParameterClass
-          (padicLocalField p) n u))⁻¹
-        (padicMultiplicativePrimitiveRoot p n) =
-      padicMultiplicativePrimitiveRoot p n ^
-        (PadicInt.toZModPow (p := p) (n + 1)
+        q3_)⁻¹
+        ¶padicMultiplicativePrimitiveRoot =
+      ¶padicMultiplicativePrimitiveRoot ^
+        (PadicInt.toZModPow (p := p) q0_
           ((padicIntEquivValuationSubring p).symm
             ((u⁻¹ : (padicLocalField p).valuationSubringˣ) :
               (padicLocalField p).valuationSubring))).val := by
   let hπ := padicMultiplicativeLubinTateSeries_isUniformizer p
-  let target := standardLubinTateLevelCompleteDVF hπ n
-  let L := standardLubinTateLevelField hπ n
+  let target := §standardLubinTateLevelCompleteDVF
+  let L := §standardLubinTateLevelField
   let σ : Gal(L / ℚ_[p]) :=
     (standardLubinTateUnitParameterEquivGal
       (padicLocalField p) hπ n
-      (standardLubinTateUnitParameterClass
-        (padicLocalField p) n u))⁻¹
-  let r := padicMultiplicativeLevelAutomorphismIntegerRingEquiv p n σ
+      q3_)⁻¹
+  let r := ¶padicMultiplicativeLevelAutomorphismIntegerRingEquiv σ
   let H := padicStandardToMultiplicativeIntertwiner p
   let lambdaInv :=
-    standardLubinTatePrimitivePointIntegerAction hπ n u⁻¹
+    §standardLubinTatePrimitivePointIntegerAction u⁻¹
   let hlambdaInv :=
-    standardLubinTatePrimitivePointIntegerAction_hasEval hπ n u⁻¹
-  let zetaMinusOne := padicMultiplicativePrimitivePoint p n
+    §standardLubinTatePrimitivePointIntegerAction_hasEval u⁻¹
+  let zetaMinusOne := ¶padicMultiplicativePrimitivePoint
   have hσOneAdd (x : L) : σ (1 + x) = 1 + σ x := by
     calc
       σ (1 + x) = σ 1 + σ x := σ.map_add 1 x
       _ = 1 + σ x := congrArg (fun y : L => y + σ x) σ.map_one
   have hrApply (x : target.valuationSubring) :
       (r x).val = σ x.val :=
-    padicMultiplicativeLevelAutomorphismIntegerRingEquiv_apply p n σ x
+    ¶padicMultiplicativeLevelAutomorphismIntegerRingEquiv_apply σ x
   have hrEval :
       r zetaMinusOne =
-        standardLubinTateLevelPowerSeriesEval hπ n
+        q8_
           lambdaInv hlambdaInv H := by
     exact
-      padicMultiplicativeLevelAutomorphismIntegerRingEquiv_primitivePointEvaluation
-        p n u
+      ¶padicMultiplicativeLevelAutomorphismIntegerRingEquiv_primitivePointEvaluation u
   change
-    σ (padicMultiplicativePrimitiveRoot p n) =
-      padicMultiplicativePrimitiveRoot p n ^
-        (PadicInt.toZModPow (p := p) (n + 1)
+    σ ¶padicMultiplicativePrimitiveRoot =
+      ¶padicMultiplicativePrimitiveRoot ^
+        (PadicInt.toZModPow (p := p) q0_
           ((padicIntEquivValuationSubring p).symm
             ((u⁻¹ : (padicLocalField p).valuationSubringˣ) :
               (padicLocalField p).valuationSubring))).val
   calc
-    σ (padicMultiplicativePrimitiveRoot p n) =
+    σ ¶padicMultiplicativePrimitiveRoot =
         σ (1 + zetaMinusOne.val) := by
       rfl
     _ = 1 + σ zetaMinusOne.val :=
@@ -917,17 +924,17 @@ theorem padicMultiplicativePrimitiveRoot_galoisAction
       rw [hrApply]
     _ =
         1 +
-          (standardLubinTateLevelPowerSeriesEval hπ n
+          (q8_
             lambdaInv hlambdaInv H).val := by
       rw [hrEval]
     _ =
-        padicMultiplicativePrimitiveRoot p n ^
-          (PadicInt.toZModPow (p := p) (n + 1)
+        ¶padicMultiplicativePrimitiveRoot ^
+          (PadicInt.toZModPow (p := p) q0_
             ((padicIntEquivValuationSubring p).symm
               ((u⁻¹ : (padicLocalField p).valuationSubringˣ) :
                 (padicLocalField p).valuationSubring))).val := by
-      simpa only [hπ, H, lambdaInv, hlambdaInv] using
-        padicMultiplicativePrimitiveRoot_unitAction p n u⁻¹
+      simpa using
+        ¶padicMultiplicativePrimitiveRoot_unitAction u⁻¹
 
 /-- The finite Lubin--Tate parameter automorphism itself acts on the
 genuine primitive `p ^ (n + 1)`-st root by the direct unit exponent.
@@ -941,105 +948,100 @@ theorem padicMultiplicativePrimitiveRoot_unitParameterGaloisAction
     standardLubinTateUnitParameterEquivGal
         (padicLocalField p)
         (padicMultiplicativeLubinTateSeries_isUniformizer p) n
-        (standardLubinTateUnitParameterClass
-          (padicLocalField p) n u)
-        (padicMultiplicativePrimitiveRoot p n) =
-      padicMultiplicativePrimitiveRoot p n ^
-        (PadicInt.toZModPow (p := p) (n + 1)
+        q3_
+        ¶padicMultiplicativePrimitiveRoot =
+      ¶padicMultiplicativePrimitiveRoot ^
+        (PadicInt.toZModPow (p := p) q0_
           ((padicIntEquivValuationSubring p).symm
             ((u : (padicLocalField p).valuationSubringˣ) :
               (padicLocalField p).valuationSubring))).val := by
   simpa only [map_inv, inv_inv] using
-    padicMultiplicativePrimitiveRoot_galoisAction p n u⁻¹
+    ¶padicMultiplicativePrimitiveRoot_galoisAction u⁻¹
 
 /-- The multiplicative comparison identifies the standard level-`n`
 Lubin--Tate generator with a primitive `p ^ (n + 1)`-st root of unity. -/
 theorem padicMultiplicativePrimitiveRoot_isPrimitiveRoot
     (p : ℕ) [Fact p.Prime] (n : ℕ) :
-    IsPrimitiveRoot (padicMultiplicativePrimitiveRoot p n) (p ^ (n + 1)) := by
+    IsPrimitiveRoot ¶padicMultiplicativePrimitiveRoot (p ^ q0_) := by
   let hπ := padicMultiplicativeLubinTateSeries_isUniformizer p
   let H := padicStandardToMultiplicativeIntertwiner p
   let iteratePoint :=
-    standardLubinTatePrimitivePointIterateInteger hπ n
+    §standardLubinTatePrimitivePointIterateInteger
   have hfinalInteger :
-      (1 + padicMultiplicativePrimitivePoint p n) ^ (p ^ (n + 1)) = 1 := by
+      q5_ ^ (p ^ q0_) = 1 := by
     have hpow :=
-      padicMultiplicativePrimitivePoint_pow_primePower p n (n + 1)
+      ¶padicMultiplicativePrimitivePoint_pow_primePower q0_
     have hevalZero :
-        standardLubinTateLevelPowerSeriesEval hπ n
-            (iteratePoint (n + 1))
-            (standardLubinTatePrimitivePointIterateInteger_hasEval
-              hπ n (n + 1)) H =
+        q8_
+            (iteratePoint q0_)
+            (§standardLubinTatePrimitivePointIterateInteger_hasEval q0_) H =
           0 := by
       have hpoint :
-          iteratePoint (n + 1) = 0 := by
+          iteratePoint q0_ = 0 := by
         simpa only [iteratePoint,
           standardLubinTatePrimitivePointIterateInteger,
           standardLubinTateLevelCoefficientHom] using
-          standardLubinTatePrimitivePointInteger_iterate_succ_eq_zero hπ n
+          §standardLubinTatePrimitivePointInteger_iterate_succ_eq_zero
       let evalForward :
           {z :
-              (standardLubinTateLevelCompleteDVF hπ n).valuationSubring //
+              (§standardLubinTateLevelCompleteDVF).valuationSubring //
             PowerSeries.HasEval z} →
-            (standardLubinTateLevelCompleteDVF hπ n).valuationSubring :=
+            (§standardLubinTateLevelCompleteDVF).valuationSubring :=
         fun z =>
-          standardLubinTateLevelPowerSeriesEval hπ n z.1 z.2 H
+          q8_ z.1 z.2 H
       have hpacked :
-          (⟨iteratePoint (n + 1),
-              standardLubinTatePrimitivePointIterateInteger_hasEval
-                hπ n (n + 1)⟩ :
+          (⟨iteratePoint q0_,
+              §standardLubinTatePrimitivePointIterateInteger_hasEval q0_⟩ :
               {z :
-                  (standardLubinTateLevelCompleteDVF hπ n).valuationSubring //
+                  (§standardLubinTateLevelCompleteDVF).valuationSubring //
                 PowerSeries.HasEval z}) =
             ⟨0, PowerSeries.HasEval.zero⟩ :=
         Subtype.ext hpoint
       exact
         (congrArg evalForward hpacked).trans
-          (padicStandardToMultiplicativeIntertwiner_eval_zero p n)
+          ¶padicStandardToMultiplicativeIntertwiner_eval_zero
     calc
       _ = 1 +
-          standardLubinTateLevelPowerSeriesEval hπ n
-            (iteratePoint (n + 1))
-            (standardLubinTatePrimitivePointIterateInteger_hasEval
-              hπ n (n + 1)) H := hpow
+          q8_
+            (iteratePoint q0_)
+            (§standardLubinTatePrimitivePointIterateInteger_hasEval q0_) H := hpow
       _ = 1 := by rw [hevalZero, add_zero]
   have hfinal :
-      padicMultiplicativePrimitiveRoot p n ^ (p ^ (n + 1)) = 1 := by
+      ¶padicMultiplicativePrimitiveRoot ^ (p ^ q0_) = 1 := by
     simpa [padicMultiplicativePrimitiveRoot] using
       congrArg
         (fun z :
-          (standardLubinTateLevelCompleteDVF hπ n).valuationSubring =>
+          (§standardLubinTateLevelCompleteDVF).valuationSubring =>
             z.val)
         hfinalInteger
   have hprevious :
-      ¬padicMultiplicativePrimitiveRoot p n ^ (p ^ n) = 1 := by
+      ¬¶padicMultiplicativePrimitiveRoot ^ (p ^ n) = 1 := by
     intro hpower
     have hpowerInteger :
-        (1 + padicMultiplicativePrimitivePoint p n) ^ (p ^ n) = 1 := by
+        q5_ ^ (p ^ n) = 1 := by
       apply Subtype.ext
       simpa [padicMultiplicativePrimitiveRoot] using hpower
     have hiterateEvaluation :
-        standardLubinTateLevelPowerSeriesEval hπ n (iteratePoint n)
-            (standardLubinTatePrimitivePointIterateInteger_hasEval hπ n n) H =
+        q8_ (iteratePoint n)
+            (§standardLubinTatePrimitivePointIterateInteger_hasEval n) H =
           0 := by
       have hpow :=
-        padicMultiplicativePrimitivePoint_pow_primePower p n n
+        ¶padicMultiplicativePrimitivePoint_pow_primePower n
       rw [hpowerInteger] at hpow
       have hsub := congrArg
         (fun z :
-          (standardLubinTateLevelCompleteDVF hπ n).valuationSubring =>
+          (§standardLubinTateLevelCompleteDVF).valuationSubring =>
             z - 1)
         hpow
       simpa using hsub.symm
     have hiterateZero : iteratePoint n = 0 := by
-      apply padicStandardToMultiplicativeIntertwiner_eval_injective
-        p n
-        (standardLubinTatePrimitivePointIterateInteger_hasEval hπ n n)
+      apply ¶padicStandardToMultiplicativeIntertwiner_eval_injective
+        (§standardLubinTatePrimitivePointIterateInteger_hasEval n)
         PowerSeries.HasEval.zero
       simpa [H, padicStandardToMultiplicativeIntertwiner_eval_zero] using
         hiterateEvaluation
     exact
-      padicStandardLubinTatePrimitivePointIterateInteger_ne_zero p n
+      ¶padicStandardLubinTatePrimitivePointIterateInteger_ne_zero
         hiterateZero
   rw [IsPrimitiveRoot.iff_orderOf]
   exact orderOf_eq_prime_pow hprevious hfinal

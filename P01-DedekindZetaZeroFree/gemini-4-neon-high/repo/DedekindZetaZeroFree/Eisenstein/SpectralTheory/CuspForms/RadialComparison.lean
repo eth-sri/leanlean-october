@@ -324,8 +324,7 @@ private theorem chi_norm_one (ε : rootsOfUnity 3 F) :
   apply isOfFinOrder_iff_pow_eq_one.mpr
   refine ⟨3, by decide, ?_⟩
   have hp : ε ^ 3 = 1 := by
-    apply Subtype.ext
-    exact (mem_rootsOfUnity 3 _).mp ε.property
+    aesop
   simpa only [map_pow, map_one, Units.val_pow_eq_pow_val, Units.val_one] using
     congrArg (fun x => (KPCuspGenuineMonodromy.chi F ζ hζ x : ℂ)) hp
 

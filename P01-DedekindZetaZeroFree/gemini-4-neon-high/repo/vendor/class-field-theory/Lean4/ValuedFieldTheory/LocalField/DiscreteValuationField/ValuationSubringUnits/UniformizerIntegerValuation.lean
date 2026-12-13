@@ -1,7 +1,8 @@
 module
 
 public import ValuedFieldTheory.LocalField.DiscreteValuationField.ValuationSubringUnits.CompleteRangeRestriction
-public import ValuedFieldTheory.LocalField.DiscreteValuationField.ValueGroup
+public import ValuedFieldTheory.LocalField.DiscreteValuationField.Norm.Quotients
+public import Mathlib.Data.Int.ModEq
 
 @[expose] public section
 

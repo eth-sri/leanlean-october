@@ -4,7 +4,8 @@ public import ClassFieldTheory.LocalClassFieldTheory.Finite.Unramified.Cohomolog
 public import ClassFieldTheory.LocalClassFieldTheory.Finite.Unramified.Norm
 public import ClassFieldTheory.LocalClassFieldTheory.Finite.Unramified.PrincipalUnits.All
 public import ClassFieldTheory.LocalClassFieldTheory.Finite.Unramified.ResidueNorm
-public import ClassFieldTheory.LocalClassFieldTheory.Finite.Unramified.Uniformizer
+public import ClassFieldTheory.LocalClassFieldTheory.Finite.Existence.UnramifiedNormSubgroup
+public import ValuedFieldTheory.LocalField.NonarchimedeanLocalField.IdealQuotients
 
 @[expose] public section
 

@@ -13,7 +13,7 @@ private theorem zero_dirs (n k : ℕ) : (zeroIndex n k).directions = [] := by
 private theorem first_dirs {n : ℕ} (i : Fin n) : (firstIndex i).directions = [i] := by
   classical
   simp only [MultiIndex.directions, firstIndex, apply_ite Fin.val, Fin.val_one,
-    Fin.val_zero, List.replicate_one, List.replicate_zero]
+    Fin.val_zero]
   have h : ∀ l : List (Fin n), l.flatMap (fun j => if j = i then [j] else []) = l.filter (· = i) := by
     intro l; induction l with
     | nil => rfl
@@ -45,12 +45,12 @@ private theorem first_degree {n : ℕ} (i : Fin n) : (firstIndex i).degree = 1 :
 private theorem first_ne_zero {n : ℕ} (i : Fin n) : firstIndex i ≠ zeroIndex n 1 := by
   intro h
   have he := congrArg (fun α : MultiIndex n 1 => (α.val i).val) h
-  simpa [firstIndex, zeroIndex] using he
+  simp [firstIndex, zeroIndex] at he
 private theorem first_inj {n : ℕ} : Function.Injective (@firstIndex n) := by
   intro i j h
   have he := congrArg (fun α : MultiIndex n 1 => (α.val i).val) h
   by_contra hij
-  simpa [firstIndex, hij] using he
+  simp [firstIndex, hij] at he
 
  def productTest {n : ℕ} {B : LocalBall n}
     (a φ : TestFunction B.toOpens ℂ ⊤) : TestFunction B.toOpens ℂ ⊤ :=
@@ -206,7 +206,7 @@ theorem multiply_smooth_compact {n : ℕ} (B : LocalBall n)
     rw [partialTest_eq, product_deriv] at hx
     simp only [productTest, TestFunction.coe_mk, a,
       TestFunction.postcompCLM_apply, Function.comp_apply, Complex.ofRealCLM_apply,
-      partialTest_eq, pow_two] at hx
+      partialTest_eq] at hx
     rw [hx]
     ring
 end DedekindZetaZeroFree.KPContLocalEnergy.SobolevEnergyEstimates

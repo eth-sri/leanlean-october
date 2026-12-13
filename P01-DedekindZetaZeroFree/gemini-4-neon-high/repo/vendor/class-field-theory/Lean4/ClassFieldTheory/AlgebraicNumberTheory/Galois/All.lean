@@ -1,16 +1,11 @@
 module
 
-public import ClassFieldTheory.AlgebraicNumberTheory.Galois.AbsoluteAbelianization
 public import ClassFieldTheory.AlgebraicNumberTheory.Galois.CyclicPrimeDegreeSubextension
 public import ClassFieldTheory.AlgebraicNumberTheory.Galois.CyclicPrimeSubextension
 public import ClassFieldTheory.AlgebraicNumberTheory.Galois.FixedFieldLattice
 public import ClassFieldTheory.AlgebraicNumberTheory.Galois.InfiniteBaseChange
-public import ClassFieldTheory.AlgebraicNumberTheory.Galois.MathlibAbsoluteAbelianization
-public import ClassFieldTheory.AlgebraicNumberTheory.Galois.MathlibAbsoluteGaloisBaseEquiv
-public import ClassFieldTheory.AlgebraicNumberTheory.Galois.MaximalAbelianSubextension
-public import ClassFieldTheory.AlgebraicNumberTheory.Galois.NormalFieldRange
-public import ClassFieldTheory.AlgebraicNumberTheory.Galois.RelativeAbelianization
-public import ClassFieldTheory.AlgebraicNumberTheory.Galois.UnboundedDegree
+public import ValuedFieldTheory.Ramification.GaloisValuation.AbsoluteGalois.InfiniteGaloisCorrespondence
+public import ClassFieldTheory.AlgebraicNumberTheory.NormalClosure
 
 @[expose] public section
 

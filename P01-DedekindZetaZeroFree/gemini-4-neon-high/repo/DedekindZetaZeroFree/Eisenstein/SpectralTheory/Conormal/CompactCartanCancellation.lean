@@ -10,8 +10,6 @@ set_option backward.isDefEq.respectTransparency false
 set_option synthInstance.maxHeartbeats 100000
 open scoped Classical NumberField Topology ENNReal NNReal BigOperators Matrix.Norms.Operator
 open MeasureTheory
-open _root_.DedekindZetaZeroFree.KPMsGreenFlux.IntrinsicFrameSpectral renaming smooth_intrinsic_scalar → smooth_intrinsic_scalar
-open _root_.DedekindZetaZeroFree.KPMsGreenFlux.ActualSharpStokes renaming intrinsic_level → intrinsic_level
 open _root_.DedekindZetaZeroFree.KPMsGreenFlux.ActualSharpStokes renaming normalRadial_finite_right → normalRadial_finite_right
 namespace DedekindZetaZeroFree.KPMsGreenFlux.FramedConormal.NativeShellStokes
 variable {F : Type} [Field F] [NumberField F] {ζ : F} {hζ : IsPrimitiveRoot ζ 12}
@@ -138,7 +136,7 @@ private theorem compact_direction_curve_coe (w : NumberField.InfinitePlace F) (j
   by_cases hv : v = w
   · subst v
     simp [compactDirectionCurve, exponential, compactDirection, sl2Matrix,
-      Pi.smul_apply, smul_eq_mul, Matrix.smul_apply, Complex.ofReal_mul]
+      Pi.smul_apply, smul_eq_mul, Complex.ofReal_mul]
     congr 2
     ext i k
     fin_cases i <;> fin_cases k <;> simp <;> ring

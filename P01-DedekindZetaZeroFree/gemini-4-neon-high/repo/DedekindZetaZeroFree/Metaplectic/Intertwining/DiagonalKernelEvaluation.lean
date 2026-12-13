@@ -72,7 +72,7 @@ theorem signed_double_kernel_same_diagonal
   simp only [mul_assoc]
   rw [w_upper]
   rw [← mul_assoc (L _) (L _), ← KPPGLLocalCover.LowerN_add]
-  simp only [div_eq_mul_inv, Units.val_inv_eq_inv_val, add_comm, mul_assoc]
+  simp only [div_eq_mul_inv, Units.val_inv_eq_inv_val, add_comm]
 
 theorem diagonalLift_index_zero_eq_eta (π : (LocalField F q)ˣ) (i : Fin 3) :
     KPTameTransposeKernelUnfolding.diagonalLift F ζ hζ q π ((i.val : ℤ), 0) =

@@ -37,7 +37,7 @@ private theorem chamber_evaluation_infinite
     | minus =>
       change ‖(r K (x : ℂ))⁻¹‖ = _
       simp only [r, norm_inv, Complex.norm_exp, Complex.mul_re, Complex.neg_re,
-        Complex.ofReal_re, Complex.neg_im, Complex.ofReal_im, mul_zero, sub_zero,
+        Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero,
         ← Real.exp_neg, neg_mul, neg_neg, reduceCtorEq, if_false]
   have hinj : Function.Injective (fun n => evaluationUnit K ε (a n : ℂ)) := by
     intro m n h

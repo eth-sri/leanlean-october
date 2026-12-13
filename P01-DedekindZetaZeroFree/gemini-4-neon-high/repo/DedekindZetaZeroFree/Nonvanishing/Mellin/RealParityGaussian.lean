@@ -36,7 +36,7 @@ private theorem parity_sign_abs (a : ℝ) (ha : a ≠ 0) :
 private theorem parity_odd_cpow (a : ℝ) (ha : a ≠ 0) (s : ℂ) :
     (a : ℂ) * ((a ^ 2 : ℝ) : ℂ) ^ (-(s + 1) / 2) =
       (Real.sign a : ℂ) * ((|a| : ℝ) : ℂ) ^ (-s) := by
-  have habs : ((|a| : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (abs_ne_zero.mpr ha)
+  have habs := Complex.ofReal_ne_zero.mpr (abs_ne_zero.mpr ha)
   have hsign : (a : ℂ) = (Real.sign a : ℂ) * ((|a| : ℝ) : ℂ) := by
     rw [← Complex.ofReal_mul, parity_sign_abs a ha]
   rw [parity_square_cpow, show -(s + 1) = -s - 1 by ring,
@@ -58,8 +58,7 @@ theorem real_parityGaussian_integrableOn
       hs' (sq_pos_of_ne_zero ha)).const_mul (a : ℂ)
     apply IntegrableOn.congr_fun h _ measurableSet_Ioi
     intro q hq
-    dsimp only
-    simp only [Bool.true_eq, ↓reduceIte]
+    simp only [↓reduceIte]
     rw [parity_odd_kernel s q a hq]
     ring
 
@@ -77,7 +76,7 @@ theorem real_parityGaussian_mellin
     rw [gaussian_real_place_mellin s (a ^ 2) hs (sq_pos_of_ne_zero ha), parity_square_cpow]
     ring
   | true =>
-    simp only [Bool.true_eq, ↓reduceIte]
+    simp only [↓reduceIte]
     have hs' : 0 < (s + 1).re := by simpa using (by linarith : 0 < s.re + 1)
     have hk : (∫ q : ℝ in Set.Ioi 0,
         ((q * a : ℝ) : ℂ) * (q : ℂ) ^ (s - 1) *

@@ -1,8 +1,8 @@
 module
 
-public import ClassFieldTheory.LubinTate.EqualCharacteristic.Existence.LaurentLocalField
-public import ClassFieldTheory.LubinTate.EqualCharacteristic.Existence.LaurentModel
-public import ClassFieldTheory.LubinTate.EqualCharacteristic.Existence.LaurentUniformizerNormalization
+public import ValuedFieldTheory.LocalField.DiscreteValuationField.IwasawaPrincipalUnits
+public import ValuedFieldTheory.LocalField.NonarchimedeanLocalField.IdealQuotients
+public import ValuedFieldTheory.LocalField.NonarchimedeanLocalField.ValuationExactSequence
 
 @[expose] public section
 

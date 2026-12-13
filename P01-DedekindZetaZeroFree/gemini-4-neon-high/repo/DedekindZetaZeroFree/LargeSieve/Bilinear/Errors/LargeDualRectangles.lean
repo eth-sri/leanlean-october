@@ -157,7 +157,7 @@ private lemma bucket_eq (C : Context Q) (B : ℝ) (unit : Bool) (e : Ideal (𝓞
     apply Finset.sum_congr rfl
     intro f₁ hf₁
     by_cases hd₁ : f₁ ∣ p.1
-    · simp only [if_pos hd₁, Finset.mul_sum, true_and]
+    · simp only [if_pos hd₁, Finset.mul_sum]
       apply Finset.sum_congr rfl
       intro f₂ hf₂
       by_cases hd₂ : f₂ ∣ p.2
@@ -207,7 +207,7 @@ private lemma norm_row_sum (C : Context Q) (B : ℝ) (unit : Bool) (e f₁ f₂ 
   apply (norm_sum_le _ _).trans_eq
   apply Finset.sum_congr rfl
   intro a ha
-  simp [norm_mul, Complex.norm_real, abs_of_nonneg (Real.sqrt_nonneg _)]
+  simp [Complex.norm_real, abs_of_nonneg (Real.sqrt_nonneg _)]
 
 theorem rectangle_bucket_bound :
     ∃ J : ℝ, 0 < J ∧

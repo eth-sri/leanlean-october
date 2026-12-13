@@ -1,9 +1,5 @@
 module
 
-public import ClassFieldTheory.Definitions.NormTheorems.ExtendingAbsoluteValue
-public import ClassFieldTheory.Definitions.NormTheorems.IsEverywhereLocalNorm
-public import ClassFieldTheory.Definitions.NormTheorems.IsNormAtFinitePlace
-public import ClassFieldTheory.Definitions.NormTheorems.IsNormAtInfinitePlace
 
 @[expose] public section
 

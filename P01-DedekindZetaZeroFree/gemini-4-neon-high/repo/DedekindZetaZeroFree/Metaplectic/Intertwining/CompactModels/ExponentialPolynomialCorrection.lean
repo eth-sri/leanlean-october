@@ -80,7 +80,7 @@ theorem forwardAbs_locallyConstant (J : IwasawaData S.borel) :
     (fun x => g⁻¹ * x) ⁻¹' (J.compact.toOpenSubgroup : Set (ActualCover F ζ hζ q))
   refine ⟨U, J.compact.toOpenSubgroup.isOpen.preimage (continuous_const.mul continuous_id), ?_, ?_⟩
   · change g⁻¹ * g ∈ J.compact.toOpenSubgroup
-    simpa using J.compact.toOpenSubgroup.one_mem
+    simp
   · intro x hx
     let k : J.compact.toOpenSubgroup := ⟨g⁻¹ * x, hx⟩
     have hxg : x = g * k.val := by simp [k]

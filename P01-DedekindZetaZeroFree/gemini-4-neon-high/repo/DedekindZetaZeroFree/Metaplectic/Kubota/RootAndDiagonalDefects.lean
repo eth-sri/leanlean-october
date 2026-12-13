@@ -166,7 +166,7 @@ theorem defect_n
     (g h : KubotaRankTwo.GL2 K) (t : K) :
     defect K M B g h (KubotaRankTwo.n K t) = 1 := by
   rw [defect_eq_factor K M B hL hR hAlt hCub g h (KubotaRankTwo.n K t)]
-  simp only [X_n_mul, X_mul_n, X_n]
+  simp only [X_mul_n, X_n]
   rw [show X K (g * h) * X K h / (X K (g * h) * X K h) = 1 by
         rw [div_eq_mul_inv]; exact mul_inv_cancel _]
   exact KubotaDefectSymbolAlgebra.one_left K M B hL _

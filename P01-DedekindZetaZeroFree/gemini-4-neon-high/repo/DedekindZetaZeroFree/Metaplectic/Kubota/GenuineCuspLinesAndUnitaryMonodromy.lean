@@ -1128,46 +1128,6 @@ theorem kernelLattice_stable (s : S) (x : kernelLattice S D ρ) :
   intro h
   exact hr
 
-private theorem horizontal_kernel_invariant (V : Submodule ℂ ℂ)
-    (f : horizontalSections (ζ := ζ) (hζ := hζ) S D ρ V)
-    (x : kernelLattice S D ρ) (y : KPCuspCharts.Horizontal F) :
-    f.val (y + KPCuspCharts.embedding F x) = f.val y := by
-  have he := f.property.2 (⟨x.val, x.property.1⟩ : D.L) y
-  rw [x.property.2 x.property.1] at he
-  simpa using he
-
-def descendHorizontal (V : Submodule ℂ ℂ)
-    (f : horizontalSections (ζ := ζ) (hζ := hζ) S D ρ V) : KernelTorus S D ρ → ℂ :=
-  Quotient.lift f.val (by
-    intro a b hab
-    obtain ⟨x, hx, he⟩ := (QuotientAddGroup.leftRel_apply.mp hab)
-    have hb : b = a + KPCuspCharts.embedding F x := by
-      rw [he]
-      abel
-    rw [hb]
-    exact (horizontal_kernel_invariant S D ρ V f ⟨x,hx⟩ a).symm)
-
-def torusSectionEquiv (V : Submodule ℂ ℂ) :
-    torusSections (ζ := ζ) (hζ := hζ) S D ρ V ≃ₗ[ℂ]
-      horizontalSections (ζ := ζ) (hζ := hζ) S D ρ V where
-  toFun f := ⟨fun y => f.val (QuotientAddGroup.mk y),
-    ⟨fun y => f.property.1 _, f.property.2⟩⟩
-  invFun f := ⟨descendHorizontal S D ρ V f, by
-    refine ⟨?_, ?_⟩
-    · intro z
-      induction z using QuotientAddGroup.induction_on with
-      | H y => exact f.property.1 y
-    · intro x y
-      exact f.property.2 x y⟩
-  left_inv f := by
-    apply Subtype.ext
-    funext z
-    induction z using QuotientAddGroup.induction_on with
-    | H y => rfl
-  right_inv f := rfl
-  map_add' f g := rfl
-  map_smul' a f := rfl
-
 structure CuspOutput (V : Submodule ℂ ℂ) where
   kernel_le : kernelLattice S D ρ ≤ D.L
   index : ((kernelLattice S D ρ).addSubgroupOf D.L).index ≤ 3

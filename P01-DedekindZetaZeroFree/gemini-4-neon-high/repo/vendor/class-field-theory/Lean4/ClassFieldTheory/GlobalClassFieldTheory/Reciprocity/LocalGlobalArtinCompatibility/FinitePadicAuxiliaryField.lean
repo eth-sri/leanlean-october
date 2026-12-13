@@ -1478,15 +1478,8 @@ theorem
       numberFieldTowerFinitePadicRangeRestriction_surjective
         (K := K) (L := L) p z
     refine ⟨u, ?_, ?_⟩
-    · change rangeRestriction u ∈ Γ.toSubgroup
-      rw [hu]
-      exact hzΓ
-    · calc
-        numberFieldTowerFiniteQuotientCoordinate
-            (K := K) (L := L) u =
-            finiteProjection (rangeRestriction u) := rfl
-        _ = finiteProjection z := congrArg finiteProjection hu
-        _ = q := hzq
+    · aesop
+    · aesop
   apply top_unique
   intro h _
   obtain ⟨u, huU, huq⟩ :=

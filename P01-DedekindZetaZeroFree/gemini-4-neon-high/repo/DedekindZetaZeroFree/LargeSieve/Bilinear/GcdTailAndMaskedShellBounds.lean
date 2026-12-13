@@ -203,10 +203,10 @@ theorem quotient_reindex
               _ = (columnMask (d * u) * lam (d * u)) *
                   (starRingEnd ℂ) (columnMask (d * v) * lam (d * v)) *
                   (W ((Ideal.absNorm a : ℝ) / M) * rowMask a : ℂ) *
-                  ((Q.χ (d * u)) a * (starRingEnd ℂ) ((Q.χ (d * v)) a)) := by simp only [map_mul, Complex.ofReal_mul]; ring
+                  ((Q.χ (d * u)) a * (starRingEnd ℂ) ((Q.χ (d * v)) a)) := by simp only [map_mul]; ring
               _ = _ := by
                 rw [htr]
-                simp only [map_mul, star_mul, Complex.ofReal_mul]
+                simp only [map_mul, star_mul]
                 change (columnMask (d * u) * lam (d * u)) *
                     (star (columnMask (d * v)) * star (lam (d * v))) *
                     (W ((Ideal.absNorm a : ℝ) / M) * rowMask a : ℂ) *

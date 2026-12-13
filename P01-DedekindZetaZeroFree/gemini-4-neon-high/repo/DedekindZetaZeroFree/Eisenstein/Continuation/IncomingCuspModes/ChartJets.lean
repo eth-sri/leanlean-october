@@ -18,33 +18,36 @@ section Mixed
 variable {A E Y : Type*} [NormedAddCommGroup A] [NormedSpace ℝ A]
  [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
 set_option backward.isDefEq.respectTransparency.types false in
+
+local notation "n0_" => fderiv ℝ
+
 private lemma partial_eq (h : A → E → Y) (s : A) (z : E)
  (hh : DifferentiableAt ℝ (Function.uncurry h) (s,z)) :
- fderiv ℝ (h s) z = (fderiv ℝ (Function.uncurry h) (s,z)).comp (ContinuousLinearMap.inr ℝ A E) := by
- exact (hh.hasFDerivAt.comp z (hasFDerivAt_prodMk_right s z)).fderiv
+ n0_ (h s) z = (n0_ (Function.uncurry h) (s,z)).comp (ContinuousLinearMap.inr ℝ A E) :=
+  (hh.hasFDerivAt.comp z (hasFDerivAt_prodMk_right s z)).fderiv
 set_option backward.isDefEq.respectTransparency.types false in
 private lemma mixed_partial (h : A → E → Y) (s : A) (z : E)
  (hh : ContDiffAt ℝ (⊤ : ℕ∞) (Function.uncurry h) (s,z)) (v : A) (w : E) :
- (fderiv ℝ (fun t => fderiv ℝ (h t) z) s) v w =
- (fderiv ℝ (fun x => fderiv ℝ (fun t => h t x) s) z) w v := by
+ (n0_ (fun t => n0_ (h t) z) s) v w =
+ (n0_ (fun x => n0_ (fun t => h t x) s) z) w v := by
  let H := Function.uncurry h
- let D := fderiv ℝ H
+ let D := n0_ H
  let L := ContinuousLinearMap.inl ℝ A E
  let R := ContinuousLinearMap.inr ℝ A E
  let CR := (ContinuousLinearMap.compL ℝ E (A × E) Y).flip R
  let CL := (ContinuousLinearMap.compL ℝ A (A × E) Y).flip L
- have hD : HasFDerivAt D (fderiv ℝ D (s,z)) (s,z) :=
+ have hD :=
    (hh.fderiv_right (m := (⊤ : ℕ∞)) (by simp)).differentiableAt (by simp) |>.hasFDerivAt
- have hs : (fun t => fderiv ℝ (h t) z) =ᶠ[𝓝 s]
+ have hs : (fun t => n0_ (h t) z) =ᶠ[𝓝 s]
      (fun t => CR (D (t,z))) := by
    have hn := (hh.of_le (show (2 : WithTop ℕ∞) ≤ (⊤ : ℕ∞) by simp)).eventually (by simp)
    filter_upwards [(continuous_id.prodMk continuous_const).continuousAt.eventually hn] with t ht
    exact partial_eq h t z (ht.differentiableAt (by simp))
- have hz : (fun x => fderiv ℝ (fun t => h t x) s) =ᶠ[𝓝 z]
+ have hz : (fun x => n0_ (fun t => h t x) s) =ᶠ[𝓝 z]
      (fun x => CL (D (s,x))) := by
    have hn := (hh.of_le (show (2 : WithTop ℕ∞) ≤ (⊤ : ℕ∞) by simp)).eventually (by simp)
    filter_upwards [(continuous_const.prodMk continuous_id).continuousAt.eventually hn] with x hx
-   have hd : HasFDerivAt H (D (s,x)) (s,x) := (hx.differentiableAt (by simp)).hasFDerivAt
+   have hd := (hx.differentiableAt (by simp)).hasFDerivAt
    have hleft : HasFDerivAt (fun t : A => H (t,x)) (CL (D (s,x))) s :=
      by convert hd.comp s (hasFDerivAt_prodMk_left (𝕜 := ℝ) s x) using 1 <;> rfl
    exact hleft.fderiv
@@ -64,19 +67,18 @@ private lemma partial_snd_hasDeriv (h k : ℂ → E → Y) (U : Set E) (hU : IsO
  (hk : ContDiffOn ℝ (⊤ : ℕ∞) (Function.uncurry k) (Set.univ ×ˢ U))
  (hd : ∀ s z, z ∈ U → HasDerivAt (fun t => h t z) (k s z) s)
  (s : ℂ) (z : E) (hz : z ∈ U) :
- HasDerivAt (fun t => fderiv ℝ (h t) z) (fderiv ℝ (k s) z) s := by
+ HasDerivAt (fun t => n0_ (h t) z) (n0_ (k s) z) s := by
  have hlocal := hh.contDiffAt ((isOpen_univ.prod hU).mem_nhds (show (s,z) ∈ Set.univ ×ˢ U from ⟨Set.mem_univ s,hz⟩))
- have hcomp : ContDiffAt ℝ (⊤ : ℕ∞)
-     (fun q : ℂ × E => h q.1 q.2) (s,z) := hlocal
- have hder : DifferentiableAt ℝ (fun t => fderiv ℝ (h t) z) s := by
+ have hcomp := hlocal
+ have hder : DifferentiableAt ℝ (fun t => n0_ (h t) z) s := by
    have h2 : ContDiffAt ℝ (⊤ : ℕ∞)
        (Function.uncurry (fun t x => h t x)) (s,z) := hlocal
    exact (h2.fderiv (g := fun _ : ℂ => z) (m := (⊤ : ℕ∞)) contDiffAt_const (by simp)).differentiableAt (by simp)
- have heq : (ContinuousLinearMap.toSpanSingleton ℂ (fderiv ℝ (k s) z)).restrictScalars ℝ =
-     fderiv ℝ (fun t => fderiv ℝ (h t) z) s := by
+ have heq : (ContinuousLinearMap.toSpanSingleton ℂ (n0_ (k s) z)).restrictScalars ℝ =
+     n0_ (fun t => n0_ (h t) z) s := by
    ext d w
    rw [mixed_partial h s z hlocal d w]
-   have ht : (fun x => (fderiv ℝ (fun t => h t x) s) d) =ᶠ[𝓝 z]
+   have ht : (fun x => (n0_ (fun t => h t x) s) d) =ᶠ[𝓝 z]
        (fun x => d • k s x) := by
      filter_upwards [hU.mem_nhds hz] with x hx
      rw [((hd s x hx).hasFDerivAt.restrictScalars ℝ).fderiv]
@@ -88,14 +90,14 @@ private lemma partial_snd_hasDeriv (h k : ℂ → E → Y) (U : Set E) (hU : IsO
      hlocal.comp (z,s) (contDiff_snd.prodMk contDiff_fst).contDiffAt
    have happ := (ContinuousLinearMap.apply ℝ Y d).hasFDerivAt.comp z
      ((hswap.fderiv (g := fun _ : E => s) (m := (⊤ : ℕ∞)) contDiffAt_const (by simp)).differentiableAt (by simp)).hasFDerivAt
-   have he : (fderiv ℝ (fun x => (fderiv ℝ (fun t => h t x) s) d) z) w =
-       ((fderiv ℝ (fun x => fderiv ℝ (fun t => h t x) s) z) w) d := by
+   have he : (n0_ (fun x => (n0_ (fun t => h t x) s) d) z) w =
+       ((n0_ (fun x => n0_ (fun t => h t x) s) z) w) d := by
      have he := happ.fderiv
      dsimp only [Function.comp_def] at he
      convert congrArg (fun T : E →L[ℝ] Y => T w) he using 1 <;> rfl
    rw [← he, ht.fderiv_eq]
    have hf' : DifferentiableAt ℝ (k s) z := hf
-   change (d • fderiv ℝ (k s) z) w = (fderiv ℝ (d • k s) z) w
+   change (d • n0_ (k s) z) w = (n0_ (d • k s) z) w
    rw [fderiv_const_smul hf' d]
  exact hasFDerivAt_of_restrictScalars ℝ hder.hasFDerivAt heq
 end Complex
@@ -146,8 +148,7 @@ section Coordinates
   | cons i l ih =>
     intro p hp
     have hl := ih.contDiffAt ((isOpen_univ.prod hU).mem_nhds hp)
-    have hc : ContDiffAt ℝ (⊤ : ℕ∞)
-        (fun q : (ℂ × Space n) × Space n => coordinateDerivativeList l (h q.1.1) q.2) (p,p.2) :=
+    have hc :=
       hl.comp (p,p.2) (contDiff_fst.fst.prodMk contDiff_snd).contDiffAt
     have hd := ContDiffAt.fderiv (f := fun q : ℂ × Space n => coordinateDerivativeList l (h q.1))
       (g := fun q : ℂ × Space n => q.2) (m := (⊤ : ℕ∞)) hc contDiff_snd.contDiffAt (by simp)
@@ -319,8 +320,6 @@ private theorem compact_family_holomorphic {X : Type*} [TopologicalSpace X] [Com
     exact (((hd x).mono hclosed).mono Metric.closure_ball_subset_closedBall).diffContOnCl
       |>.two_pi_i_inv_smul_circleIntegral_sub_inv_smul hw
   have hg : DifferentiableAt ℂ g s := by
-    change DifferentiableAt ℂ (fun w => (2 * Real.pi * Complex.I : ℂ)⁻¹ •
-      circleIntegral (fun z => (z-w)⁻¹ • j z) s R) s
     exact ((Complex.hasDerivAt_circleIntegral_sub_inv_smul (w := s) hcircle (by
       simpa [abs_of_pos hR] using (ne_of_gt hR).symm)).const_smul (2 * Real.pi * Complex.I : ℂ)⁻¹).differentiableAt
   have he : g =ᶠ[𝓝 s] j := Filter.eventually_of_mem (Metric.ball_mem_nhds s hR) (fun w hw => heq hw)
@@ -434,7 +433,7 @@ theorem incoming_scalar_coefficient_holomorphic (Ω : Set ℂ) (f : ℂ → S)
     DifferentiableOn ℂ (fun s =>
       (KPContFlatCuspIncomingEvaluation.zeroProjection F ζ hζ C R P H U a
         (KPContFlatCuspIncomingEvaluation.sheetEvaluation F ζ hζ C R P H U a ι s (f s))).val 0) Ω := by
-  let E : (rootsOfUnity 3 F → ℂ) →ₗ[ℂ] ℂ :=
+  let E :=
     (KPContFlatCuspCoefficientTransition.zeroFiberEvaluation F ζ hζ C R P H U a).comp
       (KPContFlatCuspIncomingEvaluation.zeroProjection F ζ hζ C R P H U a)
   have hsheet : DifferentiableOn ℂ (fun s =>
@@ -451,7 +450,6 @@ theorem incoming_scalar_coefficient_holomorphic (Ω : Set ℂ) (f : ℂ → S)
       (KPContFlatSourceRecipe.alpha F ζ hζ g : ℂ)).cexp).mul he
     apply hx.congr
     intro s hs
-    change KPContFlatCommonLevelKernel.L F ζ hζ U ι s (f s) g = _
     exact KPContFlatCommonLevelKernel.L_formula F ζ hζ U ι s (f s) g
   exact E.toContinuousLinearMap.differentiable.comp_differentiableOn hsheet
 
@@ -597,7 +595,7 @@ theorem incoming_cutoff_zero_germ {T : ℝ}
           incomingRealization F ζ hζ C R P H U ι buffer s v y) y = 0 := by
   let q := KPContSectorCoveredQuotientVocabulary.q F ζ hζ (level F ζ hζ C R P H U)
   let E := KPContActualCollarBuffer.endSet F ζ hζ (level F ζ hζ C R P H U) R P H buffer.τ a
-  have hxE : q x ∉ E := hx
+  have hxE := hx
   have hq : Continuous q := KPContSectorQuotientRelationsComparison.q_continuous F ζ hζ
     (level F ζ hζ C R P H U)
   by_cases hcl : q x ∈ closure E

@@ -1,7 +1,9 @@
 module
 
 public import DedekindZetaZeroFree.Eisenstein.Continuation.SmoothSections.CoherentSpatialSeries
-public import DedekindZetaZeroFree.Eisenstein.Residues.Automorphy.ArchimedeanSmoothness
+public import DedekindZetaZeroFree.Eisenstein.Continuation.MovingCharts.LocalExponentialInverse
+public import DedekindZetaZeroFree.RepresentationTheory.Smooth.ActualNativeWordIdentification
+public import DedekindZetaZeroFree.Eisenstein.Continuation.CompactWordNumerator
 
 @[expose] public section
 
@@ -9,7 +11,6 @@ noncomputable section
 open scoped NumberField Classical Topology ContDiff
 namespace DedekindZetaZeroFree.EisensteinSmoothGerms.SmoothSource
 open KPContActualSphericalRightFieldIdentification KPContActualCutoffPlusClearedGerm
-open _root_.DedekindZetaZeroFree.KPLiteralExceptionalResidue.ResidueAutomorphy.NativeArchSmooth renaming groupScalar_word_arch_smooth → groupScalar_word_arch_smooth
 
 variable (F : Type) [Field F] [NumberField F] (ζ : F) (hζ : IsPrimitiveRoot ζ 12)
 variable (C : KPGlobalTorusInducingPlan.ModelData F ζ hζ)

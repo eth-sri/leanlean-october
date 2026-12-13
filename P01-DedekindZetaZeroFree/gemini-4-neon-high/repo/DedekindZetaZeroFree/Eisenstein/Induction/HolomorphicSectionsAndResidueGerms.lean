@@ -137,12 +137,6 @@ def compactRestriction (B K : Subgroup G) (τ₀ : Representation ℂ B V)
   map_add' := by intros; rfl
   map_smul' := by intros; rfl
 
-structure FlatSection (B K : Subgroup G) (τ₀ : Representation ℂ B V)
-    (δ δhalf : B →* (ℝ≥0)ˣ) where
-  profile : K → V
-  sectionValue : ∀ s : ℂ, induction B τ₀ δ δhalf s
-  flat : ∀ s : ℂ, compactRestriction B K τ₀ δ δhalf s (sectionValue s) = profile
-
 end Induction
 
 section Core
@@ -175,12 +169,6 @@ end ScalarOperators
 section SmoothTopology
 
 variable {G H : Type*} [TopologicalSpace G] [AddCommGroup H] [Module ℂ H]
-
-structure HolomorphicCompactSection {J : Type*} (D : J → H →ₗ[ℂ] C(G, ℂ))
-    (core : Submodule ℂ H) (O : Set ℂ) where
-  profile : ℂ → H
-  in_core : ∀ s ∈ O, profile s ∈ core
-  holomorphic : SmoothHolomorphicOn D profile O
 
 def residue {J : Type*} {D : J → H →ₗ[ℂ] C(G, ℂ)} {f : ℂ → H}
     (germ : SimplePoleGerm D f) : H := germ.cleared 0

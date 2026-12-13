@@ -55,7 +55,7 @@ private lemma cleared_graph_projection {H : Type*} [NormedAddCommGroup H]
   intro x
   have hx : e.symm (x : H × H) ∈ K := by
     change e (e.symm (x : H × H)) ∈ Δ.graph
-    simpa using x.property
+    simp
   have hp := K.orthogonalProjectionOnto_mem_subspace_eq_self ⟨e.symm x, hx⟩
   change L (K.orthogonalProjectionOnto (e.symm x)) = x
   rw [hp]

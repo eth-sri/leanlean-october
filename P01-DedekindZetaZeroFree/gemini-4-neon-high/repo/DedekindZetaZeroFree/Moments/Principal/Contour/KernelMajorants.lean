@@ -199,8 +199,8 @@ private lemma wResidue_majorant_aux (u : D.Row) (hu : u.u = 1) (v₀ : ℝ)
     rw [Complex.norm_cpow_eq_rpow_re_of_pos hZ0]
     congr 1
     simp only [Complex.add_re, Complex.sub_re, Complex.mul_re, Complex.ofReal_re,
-      Complex.ofReal_im, Complex.I_re, Complex.I_im, Complex.add_im, Complex.sub_im,
-      Complex.mul_im, Complex.one_re, Complex.one_im]
+      Complex.ofReal_im, Complex.I_re, Complex.I_im, Complex.add_im,
+      Complex.mul_im, Complex.one_re]
     unfold Scales.kernelExponent
     ring
   have hEn : ‖Complex.exp ((((Scales.rightLine : ℂ) + (t.1 : ℂ) * Complex.I) +

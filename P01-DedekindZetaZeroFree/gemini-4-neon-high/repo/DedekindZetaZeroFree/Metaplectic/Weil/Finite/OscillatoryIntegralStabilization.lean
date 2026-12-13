@@ -158,7 +158,7 @@ private theorem admissible_ball (v : HeightOneSpectrum (𝓞 F))
     change Valued.v y ≤ 1 at hy
     simpa using mul_le_mul_left hy (WithZero.exp (-finiteCompletionUnitOrder F v c))
   · intro hx
-    refine ⟨(↑c⁻¹ : v.adicCompletion F) * x, ?_, by simp [mul_assoc]⟩
+    refine ⟨(↑c⁻¹ : v.adicCompletion F) * x, ?_, by simp⟩
     change Valued.v ((↑c⁻¹ : v.adicCompletion F) * x) ≤ 1
     rw [map_mul, Units.val_inv_eq_inv_val, map_inv₀, finiteCompletionUnitOrder_valuation]
     exact (inv_mul_le_one₀ WithZero.exp_pos).mpr hx
@@ -346,7 +346,7 @@ theorem finiteOscillatoryIntegral_eventually_eq_gauss (A : SArithmeticData F)
   rw [gauss_ball A v a m hq hHL c hc]
   unfold finiteOscillatoryIntegral
   rw [cutoff_ball, hc, Measure.restrict_smul, integral_smul_measure]
-  simp only [smul_eq_mul, char_eq]
+  simp only [char_eq]
   rw [hN n hn]
   simp only [Complex.real_smul]
 

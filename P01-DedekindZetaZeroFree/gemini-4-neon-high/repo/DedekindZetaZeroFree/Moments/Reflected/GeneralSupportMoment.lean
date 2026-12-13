@@ -58,9 +58,9 @@ private theorem mask_reindex (A : SArithmeticData F) (P Q : ℝ)
     · rw [Set.indicator_of_mem hd]
       have hhh : Powerful h.val ∧ P ≤ A.exteriorNorm h ∧
           A.exteriorNorm h < 2 * P := hh
-      simp only [hhh.1, hhh.2.1, hhh.2.2, hd, true_and, and_true]
+      simp only [hhh.1, hhh.2.1, hhh.2.2, hd, true_and]
       congr 1
-      simp [sup_comm, and_comm, and_left_comm, and_assoc]
+      simp [sup_comm, and_comm, and_assoc]
     · rw [Set.indicator_of_notMem hd]
       simp [hd]
   · rw [Set.indicator_of_notMem hh]

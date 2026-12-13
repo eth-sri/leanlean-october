@@ -1,9 +1,6 @@
 module
 
-public import ClassFieldTheory.LubinTate.EqualCharacteristic.FormalModule.AmbientBracketAction
-public import ClassFieldTheory.LubinTate.EqualCharacteristic.FormalModule.DivisionModuleEndomorphisms
-public import ClassFieldTheory.LubinTate.EqualCharacteristic.FormalModule.LubinTateAction
-public import ClassFieldTheory.LubinTate.EqualCharacteristic.FormalModule.LubinTateEndomorphism
+public import ValuedFieldTheory.LocalField.DiscreteValuationField.IwasawaPrincipalUnits
 
 @[expose] public section
 

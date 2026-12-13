@@ -43,11 +43,6 @@ lemma toSubmodule_le_toSubmodule {ρ₁ ρ₂ : Subrepresentation ρ} :
     ρ₁.toSubmodule ≤ ρ₂.toSubmodule ↔ ρ₁ ≤ ρ₂ := Iff.rfl
 
 @[simp]
-lemma toSubmodule_lt_toSubmodule {ρ₁ ρ₂ : Subrepresentation ρ} :
-    ρ₁.toSubmodule < ρ₂.toSubmodule ↔ ρ₁ < ρ₂ := by
-  simp only [lt_iff_le_not_ge, toSubmodule_le_toSubmodule]
-
-@[simp]
 theorem isCompl_toSubmodule {ρ₁ ρ₂ : Subrepresentation ρ} :
     IsCompl ρ₁.toSubmodule ρ₂.toSubmodule ↔ IsCompl ρ₁ ρ₂ := by
   simp only [isCompl_iff, disjoint_iff, codisjoint_iff, ← toSubmodule_inf, ← toSubmodule_sup,
@@ -57,32 +52,12 @@ theorem toRepresentation_apply (S : Subrepresentation ρ) (g : G) :
     S.toRepresentation g = (ρ g).restrict (S.apply_mem_toSubmodule g) :=
   rfl
 
-@[simp]
-theorem coe_toRepresentation_asAlgebraHom_apply {k H V : Type*} [CommSemiring k] [Monoid H]
-    [AddCommMonoid V] [Module k V] {σ : Representation k H V} (S : Subrepresentation σ)
-    (a : MonoidAlgebra k H) (x : S.toSubmodule) :
-    ((S.toRepresentation.asAlgebraHom a x : S.toSubmodule) : V) =
-      σ.asAlgebraHom a (x : V) := by
-  induction a using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add a b ha hb =>
-      simpa only [map_add, LinearMap.add_apply, Submodule.coe_add] using
-        congrArg₂ (fun u v => u + v) ha hb
-  | single g r =>
-      simp only [Representation.asAlgebraHom_single]
-      congr 1
-
 section AsSubmodule
 
 open scoped MonoidAlgebra
 
 variable {A G W : Type*} [CommRing A] [Monoid G] [AddCommGroup W] [Module A W]
   {ρ : Representation A G W}
-
-@[simp]
-theorem isSimpleModule_asSubmodule_iff {σ : Subrepresentation ρ} :
-    IsSimpleModule A[G] σ.asSubmodule ↔ IsAtom σ :=
-  isSimpleModule_iff_isAtom.trans (subrepresentationSubmoduleOrderIso.isAtom_iff σ)
 
 end AsSubmodule
 
@@ -155,16 +130,5 @@ section Irreducible
 
 variable {k : Type*} [Field k] {H K : Type*} [Monoid H] [Monoid K]
   {V : Type*} [AddCommGroup V] [Module k V]
-
-@[simp]
-theorem MonoidHom.isIrreducible_comp_surjective_iff (f : H →* K) (hf : Function.Surjective f)
-    (ρ : Representation k K V) :
-    Representation.IsIrreducible (ρ.comp f) ↔ Representation.IsIrreducible ρ :=
-  (f.resSubrepresentationOrderIso hf ρ).isSimpleOrder_iff
-
-@[simp]
-theorem MulEquiv.isIrreducible_comp_equiv_iff (e : H ≃* K) (ρ : Representation k K V) :
-    Representation.IsIrreducible (ρ.comp (e : H →* K)) ↔ Representation.IsIrreducible ρ :=
-  e.toMonoidHom.isIrreducible_comp_surjective_iff e.surjective ρ
 
 end Irreducible

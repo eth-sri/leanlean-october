@@ -84,7 +84,7 @@ private theorem localValue_scalar (v : KPHilbert.Place F)
   have he1 : h1.unit = u := Units.ext (h1.unit_spec.trans hu)
   have he2 : h2.unit = u := Units.ext (h2.unit_spec.trans hu')
   rw [localValue, dif_pos ⟨h1, h2⟩]
-  simp [he1, he2, localAbs_one F v, KPScalarSplitCentral.scalarHom,
+  simp [localAbs_one F v, KPScalarSplitCentral.scalarHom,
     KPScalarSplitCentral.scalarLift, KPLocalCover.sectionMap]
 
 private theorem rawProduct_splitScalar (u : Ideles F) (x : rawCenter F ζ hζ)

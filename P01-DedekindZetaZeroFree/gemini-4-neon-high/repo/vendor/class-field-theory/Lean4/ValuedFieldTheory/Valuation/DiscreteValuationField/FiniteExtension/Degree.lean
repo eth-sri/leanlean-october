@@ -2,7 +2,8 @@ module
 
 public import ValuedFieldTheory.Valuation.DiscreteValuationField.IntegralClosure
 public import ValuedFieldTheory.Valuation.DiscreteValuationField.ChevalleyExtension
-public import ValuedFieldTheory.Valuation.DiscreteValuationField.HenselianValuationExtension
+public import ValuedFieldTheory.Valuation.DiscreteValuationField.Henselian
+public import Mathlib.RingTheory.Valuation.Extension
 public import ValuedFieldTheory.Valuation.DiscreteValuationField.FiniteExtension.Defectless
 public import Mathlib.RingTheory.RamificationInertia.Basic
 
@@ -42,19 +43,6 @@ namespace ValuedExtension
 
 open ValuationTheory.DiscreteValuationField.Valuation
 
-/-- If an element maps into the maximal ideal of a local target ring, then the
-original element is in the maximal ideal of the local source ring.  This is the
-automatic half of the center/maximal-ideal condition used in the Henselian
-finite-extension frontier. -/
-theorem mem_maximalIdeal_of_map_mem_maximalIdeal
-    {R : Type u} {S : Type w} [CommRing R] [CommRing S]
-    [IsLocalRing R] [IsLocalRing S] (f : R →+* S) {x : R}
-    (hx : f x ∈ IsLocalRing.maximalIdeal S) :
-    x ∈ IsLocalRing.maximalIdeal R := by
-  rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff] at hx ⊢
-  intro hxunit
-  exact hx (hxunit.map f)
-
 /-- Integral valuation overrings have maximal center.
 
 For a valuation overring `R ≤ S`, if the inclusion is integral, then the center
@@ -73,13 +61,6 @@ theorem idealOfLE_eq_maximalIdeal_of_isIntegral
         (x : M) = ((R.inclusion S hRS x : S) : M) := rfl
         _ = ((R.inclusion S hRS y : S) : M) := congrArg Subtype.val hxy
         _ = (y : M) := rfl))
-
-/-- Finite valuation overrings have maximal center. -/
-theorem idealOfLE_eq_maximalIdeal_of_finite
-    {M : Type u} [Field M] (R S : ValuationSubring M) (hRS : R ≤ S)
-    (hFinite : (R.inclusion S hRS).Finite) :
-    ValuationSubring.idealOfLE R S hRS = IsLocalRing.maximalIdeal R :=
-  idealOfLE_eq_maximalIdeal_of_isIntegral R S hRS hFinite.to_isIntegral
 
 variable {K : Type u} {L : Type w} [Field K] [Field L]
 variable [Algebra K L] [FiniteDimensional K L]
@@ -483,114 +464,6 @@ target_valuationSubring_isIntegralClosure_of_integralClosure_mem_or_inv_of_cente
       B target.valuation.valuationSubring htarget_le
       (by simpa [B, htarget_le] using htargetCenterMem)
 
-/-- Module-finiteness of the target valuation ring from the Henselian
-frontier-shaped hypotheses: valuative dichotomy for the actual integral
-closure plus local inclusion into the target. -/
-theorem moduleFinite_target_valuationSubring_of_integralClosure_mem_or_inv_of_local_inclusion
-    (base : CompleteDVF.{u, v} K) (target : CompleteDVF.{w, x} L)
-    [base.valuation.HasExtension target.valuation]
-    [Algebra.IsSeparable K L]
-    [IsScalarTower base.valuationSubring target.valuationSubring L]
-    (hval :
-      ∀ z : L,
-        z ∈ (integralClosure base.valuationSubring L).toSubring ∨
-          z⁻¹ ∈ (integralClosure base.valuationSubring L).toSubring)
-    (htargetLocal :
-      IsLocalHom
-        ((integralClosureValuationSubringOfMemOrInv
-            (L := L) base.valuation hval).inclusion
-          target.valuation.valuationSubring
-          (integralClosureValuationSubringOfMemOrInv_le_valuationSubring_of_hasExtension
-            (L := L) base.valuation target.valuation hval))) :
-    Module.Finite base.valuationSubring target.valuationSubring := by
-  let : IsIntegralClosure target.valuationSubring base.valuationSubring L :=
-    target_valuationSubring_isIntegralClosure_of_integralClosure_mem_or_inv_of_local_inclusion
-      (K := K) (L := L) base target hval htargetLocal
-  exact moduleFinite_target_valuationSubring_of_isIntegralClosure
-    (K := K) (L := L) base target
-
-/-- Center-prime form of module-finiteness for the target valuation ring. -/
-theorem moduleFinite_target_valuationSubring_of_integralClosure_mem_or_inv_of_center_eq_maximalIdeal
-    (base : CompleteDVF.{u, v} K) (target : CompleteDVF.{w, x} L)
-    [base.valuation.HasExtension target.valuation]
-    [Algebra.IsSeparable K L]
-    [IsScalarTower base.valuationSubring target.valuationSubring L]
-    (hval :
-      ∀ z : L,
-        z ∈ (integralClosure base.valuationSubring L).toSubring ∨
-          z⁻¹ ∈ (integralClosure base.valuationSubring L).toSubring)
-    (htargetCenter :
-      ValuationSubring.idealOfLE
-        (integralClosureValuationSubringOfMemOrInv
-          (L := L) base.valuation hval)
-        target.valuation.valuationSubring
-        (integralClosureValuationSubringOfMemOrInv_le_valuationSubring_of_hasExtension
-          (L := L) base.valuation target.valuation hval) =
-          IsLocalRing.maximalIdeal
-            (integralClosureValuationSubringOfMemOrInv
-              (L := L) base.valuation hval)) :
-    Module.Finite base.valuationSubring target.valuationSubring := by
-  let : IsIntegralClosure target.valuationSubring base.valuationSubring L := (
-target_valuationSubring_isIntegralClosure_of_integralClosure_mem_or_inv_of_center_eq_maximalIdeal
-    (K := K) (L := L) base target hval htargetCenter)
-  exact moduleFinite_target_valuationSubring_of_isIntegralClosure
-    (K := K) (L := L) base target
-
-/-- Integral-inclusion form of module-finiteness for the target valuation
-ring. -/
-theorem moduleFinite_target_valuationSubring_of_integralClosure_mem_or_inv_of_integral_inclusion
-    (base : CompleteDVF.{u, v} K) (target : CompleteDVF.{w, x} L)
-    [base.valuation.HasExtension target.valuation]
-    [Algebra.IsSeparable K L]
-    [IsScalarTower base.valuationSubring target.valuationSubring L]
-    (hval :
-      ∀ z : L,
-        z ∈ (integralClosure base.valuationSubring L).toSubring ∨
-          z⁻¹ ∈ (integralClosure base.valuationSubring L).toSubring)
-    (htargetIntegral :
-      let B :=
-        integralClosureValuationSubringOfMemOrInv
-          (L := L) base.valuation hval
-      let htarget_le : B ≤ target.valuation.valuationSubring :=
-        integralClosureValuationSubringOfMemOrInv_le_valuationSubring_of_hasExtension
-          (L := L) base.valuation target.valuation hval
-      (B.inclusion target.valuation.valuationSubring htarget_le).IsIntegral) :
-    Module.Finite base.valuationSubring target.valuationSubring := by
-  let : IsIntegralClosure target.valuationSubring base.valuationSubring L :=
-    target_valuationSubring_isIntegralClosure_of_integralClosure_mem_or_inv_of_integral_inclusion
-      (K := K) (L := L) base target hval htargetIntegral
-  exact moduleFinite_target_valuationSubring_of_isIntegralClosure
-    (K := K) (L := L) base target
-
-/-- Elementwise center form of module-finiteness for the target valuation
-ring. -/
-theorem moduleFinite_target_valuationSubring_of_integralClosure_mem_or_inv_of_center_mem_iff
-    (base : CompleteDVF.{u, v} K) (target : CompleteDVF.{w, x} L)
-    [base.valuation.HasExtension target.valuation]
-    [Algebra.IsSeparable K L]
-    [IsScalarTower base.valuationSubring target.valuationSubring L]
-    (hval :
-      ∀ z : L,
-        z ∈ (integralClosure base.valuationSubring L).toSubring ∨
-          z⁻¹ ∈ (integralClosure base.valuationSubring L).toSubring)
-    (htargetCenterMem :
-      let B :=
-        integralClosureValuationSubringOfMemOrInv
-          (L := L) base.valuation hval
-      let htarget_le : B ≤ target.valuation.valuationSubring :=
-        integralClosureValuationSubringOfMemOrInv_le_valuationSubring_of_hasExtension
-          (L := L) base.valuation target.valuation hval
-      ∀ x : B,
-        B.inclusion target.valuation.valuationSubring htarget_le x ∈
-            IsLocalRing.maximalIdeal target.valuation.valuationSubring ↔
-          x ∈ IsLocalRing.maximalIdeal B) :
-    Module.Finite base.valuationSubring target.valuationSubring := by
-  let : IsIntegralClosure target.valuationSubring base.valuationSubring L :=
-    target_valuationSubring_isIntegralClosure_of_integralClosure_mem_or_inv_of_center_mem_iff
-      (K := K) (L := L) base target hval htargetCenterMem
-  exact moduleFinite_target_valuationSubring_of_isIntegralClosure
-    (K := K) (L := L) base target
-
 /-- Local-inclusion form of the local-Dedekind fundamental identity.  This is
 the degree bridge used after the Henselian proof supplies the valuative
 dichotomy and target local-overring condition. -/
@@ -616,34 +489,6 @@ ideal_ramificationIdx_mul_inertiaDeg_eq_finrank_of_integralClosure_mem_or_inv_of
   let : IsIntegralClosure target.valuationSubring base.valuationSubring L :=
     target_valuationSubring_isIntegralClosure_of_integralClosure_mem_or_inv_of_local_inclusion
       (K := K) (L := L) base target hval htargetLocal
-  exact ideal_ramificationIdx_mul_inertiaDeg_eq_finrank_of_isIntegralClosure
-    (K := K) (L := L) base target
-
-/-- Center-prime form of the local-Dedekind fundamental identity. -/
-theorem IntegralClosureMemOrInv.ideal_degree_eq_finrank_of_center_eq_maximalIdeal
-    (base : CompleteDVF.{u, v} K) (target : CompleteDVF.{w, x} L)
-    [base.valuation.HasExtension target.valuation]
-    [Algebra.IsSeparable K L]
-    [IsScalarTower base.valuationSubring target.valuationSubring L]
-    (hval :
-      ∀ z : L,
-        z ∈ (integralClosure base.valuationSubring L).toSubring ∨
-          z⁻¹ ∈ (integralClosure base.valuationSubring L).toSubring)
-    (htargetCenter :
-      ValuationSubring.idealOfLE
-        (integralClosureValuationSubringOfMemOrInv
-          (L := L) base.valuation hval)
-        target.valuation.valuationSubring
-        (integralClosureValuationSubringOfMemOrInv_le_valuationSubring_of_hasExtension
-          (L := L) base.valuation target.valuation hval) =
-          IsLocalRing.maximalIdeal
-            (integralClosureValuationSubringOfMemOrInv
-              (L := L) base.valuation hval)) :
-    Ideal.ramificationIdx' base.maximalIdeal target.maximalIdeal *
-      target.maximalIdeal.inertiaDeg base.valuationSubring = Module.finrank K L := by
-  let : IsIntegralClosure target.valuationSubring base.valuationSubring L := (
-target_valuationSubring_isIntegralClosure_of_integralClosure_mem_or_inv_of_center_eq_maximalIdeal
-    (K := K) (L := L) base target hval htargetCenter)
   exact ideal_ramificationIdx_mul_inertiaDeg_eq_finrank_of_isIntegralClosure
     (K := K) (L := L) base target
 
@@ -761,13 +606,6 @@ theorem residueField_finiteDimensional_of_moduleFinite
   exact FiniteDimensional.of_finrank_pos h
 
 omit [FiniteDimensional K L] in
-/-- The residue degree of a finite extension is nonzero. -/
-theorem residueDegree_ne_zero
-    [Module.Finite base.valuationSubring target.valuationSubring] :
-    (ValuedExtension.residueDegree base.toDVF target.toDVF) ≠ 0 :=
-  Nat.ne_of_gt (residueDegree_pos base target)
-
-omit [FiniteDimensional K L] in
 /-- The ramification index of a finite extension is nonzero. -/
 theorem ramificationIndex_ne_zero
     [Module.IsTorsionFree base.valuationSubring target.valuationSubring] :
@@ -834,32 +672,6 @@ ramificationIndex_mul_residueDegree_eq_degree_of_integralClosure_mem_or_inv_of_l
 ideal_ramificationIdx_mul_inertiaDeg_eq_finrank_of_integralClosure_mem_or_inv_of_local_inclusion
     (K := K) (L := L) base target hval htargetLocal)
 
-/-- Center-prime form of the canonical Dedekind degree identity. -/
-theorem IntegralClosureMemOrInv.degree_eq_of_center_eq_maximalIdeal
-    [Algebra.IsSeparable K L]
-    [IsScalarTower base.valuationSubring target.valuationSubring L]
-    (hval :
-      ∀ z : L,
-        z ∈ (integralClosure base.valuationSubring L).toSubring ∨
-          z⁻¹ ∈ (integralClosure base.valuationSubring L).toSubring)
-    (htargetCenter :
-      ValuationSubring.idealOfLE
-        (integralClosureValuationSubringOfMemOrInv
-          (L := L) base.valuation hval)
-        target.valuation.valuationSubring
-        (integralClosureValuationSubringOfMemOrInv_le_valuationSubring_of_hasExtension
-          (L := L) base.valuation target.valuation hval) =
-          IsLocalRing.maximalIdeal
-            (integralClosureValuationSubringOfMemOrInv
-              (L := L) base.valuation hval)) :
-    (ValuedExtension.ramificationIndex base.toDVF target.toDVF) *
-        ValuedExtension.residueDegree base.toDVF target.toDVF =
-      ValuedExtension.degree base.toDVF target.toDVF := by
-  simpa [ramificationIndex, residueDegree,
-    ramificationIndex, residueDegree, degree] using
-    (IntegralClosureMemOrInv.ideal_degree_eq_finrank_of_center_eq_maximalIdeal
-      (K := K) (L := L) base target hval htargetCenter)
-
 /-- Integral-inclusion form of the canonical Dedekind degree identity. -/
 theorem
 ramificationIndex_mul_residueDegree_eq_degree_of_integralClosure_mem_or_inv_of_integral_inclusion
@@ -913,15 +725,6 @@ ramificationIndex_mul_residueDegree_eq_degree_of_integralClosure_mem_or_inv_of_c
     (ideal_ramificationIdx_mul_inertiaDeg_eq_finrank_of_integralClosure_mem_or_inv_of_center_mem_iff
       (K := K) (L := L) base target hval htargetCenterMem)
 
-omit [FiniteDimensional K L] in
-/-- The local-Dedekind formula in raw mathlib notation. -/
-theorem ideal_ramificationIdx_mul_inertiaDeg_eq_finrank
-    [Module.Finite base.valuationSubring target.valuationSubring]
-    [IsScalarTower base.valuationSubring target.valuationSubring L] :
-    Ideal.ramificationIdx' base.maximalIdeal target.maximalIdeal *
-      target.maximalIdeal.inertiaDeg base.valuationSubring = Module.finrank K L :=
-  ideal_ramificationIdx_mul_inertiaDeg_eq_finrank_of_hasExtension
-    (K := K) (L := L) base target
 end ValuedExtension
 end DiscreteValuationField
 

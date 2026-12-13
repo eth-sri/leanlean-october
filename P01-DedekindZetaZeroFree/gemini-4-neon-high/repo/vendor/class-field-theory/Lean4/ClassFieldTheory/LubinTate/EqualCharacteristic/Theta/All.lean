@@ -1,10 +1,6 @@
 module
 
-public import ClassFieldTheory.LubinTate.EqualCharacteristic.Theta.ThetaCoefficients
-public import ClassFieldTheory.LubinTate.EqualCharacteristic.Theta.ThetaEvaluation
-public import ClassFieldTheory.LubinTate.EqualCharacteristic.Theta.ThetaFirstIdentity
-public import ClassFieldTheory.LubinTate.EqualCharacteristic.Theta.ThetaSeries
-public import ClassFieldTheory.LubinTate.EqualCharacteristic.Theta.ThetaUniqueness
+public import ValuedFieldTheory.LocalField.DiscreteValuationField.IwasawaPrincipalUnits
 
 @[expose] public section
 

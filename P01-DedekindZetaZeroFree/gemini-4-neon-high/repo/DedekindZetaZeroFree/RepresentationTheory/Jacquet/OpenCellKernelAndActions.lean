@@ -29,8 +29,7 @@ private theorem orbit_lc {G V : Type*} [Group G] [TopologicalSpace G]
     J.isOpen.preimage (continuous_const.mul continuous_id), ?_, ?_⟩
   · simpa using J.one_mem
   · intro x hx
-    have he := congrArg (fun w => ρ g w) (hJ (g⁻¹ * x) hx)
-    simpa only [← Module.End.mul_apply, ← map_mul, mul_inv_cancel_left] using he
+    simpa only [← Module.End.mul_apply, ← map_mul, mul_inv_cancel_left] using congrArg (fun w => ρ g w) (hJ (g⁻¹ * x) hx)
 
 private theorem compact_avoids_inverse {K : Type*} [Field K] [TopologicalSpace K]
     [IsTopologicalRing K] [T1Space K] {S : Set K} (hS : IsCompact S) :
@@ -155,12 +154,11 @@ theorem open_cell_section_smooth
       obtain ⟨U, hU, h0U, havoid⟩ := compact_avoids_inverse φ.property
       have hy : Continuous (deltaCoordinate F ζ hζ w) :=
         (continuous_snd.comp (deltaHomeomorph F ζ hζ w m hm).symm.continuous)
-      have he : ∀ᶠ r : delta F ζ hζ w in nhds q,
-          deltaCoordinate F ζ hζ w r ∈ U :=
+      have he :=
         hy.continuousAt.preimage_mem_nhds (hy0 ▸ hU.mem_nhds h0U)
       have heq : ∀ᶠ r : delta F ζ hζ w in nhds q, f.val r.val = f.val g := by
         filter_upwards [he] with r hr
-        have hg0 : f.val g = 0 := hclosed ⟨g, hgB⟩
+        have hg0 := hclosed ⟨g, hgB⟩
         rw [hg0]
         by_cases hrΩ : r.val ∈ omega F ζ hζ w
         · let s : omega F ζ hζ w := ⟨r.val, hrΩ⟩
@@ -234,8 +232,7 @@ theorem kernel_restriction_hasCompactSupport
       f.val.val (lowerRoot F ζ hζ w (Multiplicative.ofAdd y)) = 0 := by
     intro y hy
     have hj := hJ _ (he (by simpa [Metric.mem_ball, dist_zero_right] using hy))
-    have hv := congrArg (fun s => s.val (1 : FiniteCover F ζ hζ w)) hj
-    simpa [eqSectionsRepresentation_apply, hf] using hv
+    simpa [eqSectionsRepresentation_apply, hf] using congrArg (fun s => s.val (1 : FiniteCover F ζ hζ w)) hj
   have hlarge : ∀ x : KPRankOneInduction.LocalField F w, ε⁻¹ < ‖x‖ →
       f.val.val (KPPGLLocalCover.W F ζ hζ (Sum.inr w) *
         upperRoot F ζ hζ w (Multiplicative.ofAdd x)) = 0 := by
@@ -250,8 +247,6 @@ theorem kernel_restriction_hasCompactSupport
     let A := KPStandardLocalRootLifts.weylSwap (KPRankOneInduction.LocalField F w) *
       KubotaRankTwo.n (KPRankOneInduction.LocalField F w) x
     have hA : Matrix.ProjGenLinGroup.mk A = projection F ζ hζ w g := by
-      change Matrix.ProjGenLinGroup.mk (_ * _) = _
-      rw [map_mul, map_mul]
       rfl
     have hd : g ∈ KPJacquetBruhatCharts.delta F ζ hζ w := by
       refine ⟨A, hA, ?_⟩
@@ -273,9 +268,7 @@ theorem kernel_restriction_hasCompactSupport
     simp [hzero _ hxi]
   apply HasCompactSupport.intro (K := Metric.closedBall 0 ε⁻¹)
   · exact isCompact_closedBall _ _
-  · intro x hx
-    apply hlarge x
-    simpa [Metric.mem_closedBall, dist_zero_right, not_le] using hx
+  · simp_all
 
 end DedekindZetaZeroFree.KPJacquetOpenCellSections
 
@@ -351,8 +344,6 @@ theorem torus_conjugates_upperRoot_ratio
   have hn (y : Multiplicative (KPRankOneInduction.LocalField F w)) :
       projection F ζ hζ w (upperRoot F ζ hζ w y) =
         KPRankOneInductionRaw.ordinaryUpperRootHom F w y := by
-    change Matrix.ProjGenLinGroup.mk (KubotaRankTwo.n _ _) =
-      Matrix.ProjGenLinGroup.mk (KPRankOneInductionRaw.upperRootMatrix F w _)
     rfl
   exact FiniteCentralBorel.torusLift_conjugates_root F w
     (projection F ζ hζ w) (projection_kernel_central F ζ hζ w)
@@ -381,6 +372,11 @@ variable (F : Type) [Field F] [NumberField F]
   (ζ : F) (hζ : IsPrimitiveRoot ζ 12)
   (w : HeightOneSpectrum (RingOfIntegers F)) (m : ℕ)
   (hm : KPLocalChartTopology.MatrixChartDepth F w m)
+
+local notation:max "§" f:max => f F ζ hζ w
+local notation:max "¶" f:max => f F w
+local notation:max "†" f:max => f F ζ hζ
+
 variable {E : Type*} [AddCommGroup E] [Module ℂ E] [FiniteDimensional ℂ E]
   (τB : Representation ℂ (Borel F ζ hζ w) E)
   (hτB : letI := finiteCoverTopology F ζ hζ w m; SmoothRepresentation τB)
@@ -389,32 +385,32 @@ abbrev TestFunctions := KPJacquetStepFunction.CcLC (KPRankOneInduction.LocalFiel
 
 def extensionFunction (φ : TestFunctions F w (E := E))
     (g : FiniteCover F ζ hζ w) : E :=
-  if hg : g ∈ KPJacquetBruhatCharts.omega F ζ hζ w then
-    let p := KPJacquetBruhatCharts.omegaInverse F ζ hζ w ⟨g, hg⟩
-    inducingRepresentation F ζ hζ w τB p.1 (KPJacquetStepFunction.value φ p.2)
+  if hg : g ∈ §KPJacquetBruhatCharts.omega then
+    let p := §KPJacquetBruhatCharts.omegaInverse ⟨g, hg⟩
+    §inducingRepresentation τB p.1 (KPJacquetStepFunction.value φ p.2)
   else 0
 
 omit [FiniteDimensional ℂ E] in
  theorem extension_on (φ : TestFunctions F w (E := E))
-    (b : Borel F ζ hζ w) (x : KPRankOneInduction.LocalField F w) :
-    extensionFunction F ζ hζ w τB φ
-      (b.val * KPPGLLocalCover.W F ζ hζ (Sum.inr w) *
-        upperRoot F ζ hζ w (Multiplicative.ofAdd x)) =
-      (Real.sqrt ((deltaB F ζ hζ w b : ℝ≥0) : ℝ) : ℂ) •
+    (b : Borel F ζ hζ w) (x : ¶KPRankOneInduction.LocalField) :
+    §extensionFunction τB φ
+      (b.val * †KPPGLLocalCover.W (Sum.inr w) *
+        §upperRoot (Multiplicative.ofAdd x)) =
+      (Real.sqrt ((§deltaB b : ℝ≥0) : ℝ) : ℂ) •
         τB b (KPJacquetStepFunction.value φ x) := by
-  obtain ⟨n, hn, _⟩ := KPLocalChartTopology.deep_chart_topology F ζ hζ w
-  letI := finiteCoverTopology F ζ hζ w n
-  letI := (KPPGLLocalCover.finite_topological_cover F ζ hζ w n hn).2.2.1
-  let p := KPJacquetBruhatCharts.omegaMap F ζ hζ w (b, x)
-  have hi : KPJacquetBruhatCharts.omegaInverse F ζ hζ w p = (b, x) :=
-    (KPJacquetBruhatCharts.omegaHomeomorph F ζ hζ w n hn).left_inv (b, x)
-  change extensionFunction F ζ hζ w τB φ p.val = _
+  obtain ⟨n, hn, _⟩ := §KPLocalChartTopology.deep_chart_topology
+  letI := §finiteCoverTopology n
+  letI := (§KPPGLLocalCover.finite_topological_cover n hn).2.2.1
+  let p := §KPJacquetBruhatCharts.omegaMap (b, x)
+  have hi : §KPJacquetBruhatCharts.omegaInverse p = (b, x) :=
+    (§KPJacquetBruhatCharts.omegaHomeomorph n hn).left_inv (b, x)
+  change §extensionFunction τB φ p.val = _
   simp only [extensionFunction, dif_pos p.property]
   rw [hi]
-  change normalizedSectionRepresentation (Borel F ζ hζ w) τB (dB F ζ hζ w) b
+  change normalizedSectionRepresentation §Borel τB §dB b
     (KPJacquetStepFunction.value φ x) = _
   rw [normalizedSectionRepresentation_apply]
-  change (↑(↑(KPRankOneInduction.halfModulus (deltaB F ζ hζ w) b) : ℝ) : ℂ) • _ = _
+  change (↑(↑(KPRankOneInduction.halfModulus §deltaB b) : ℝ) : ℂ) • _ = _
   rw [KPRankOneInduction.halfModulus_eq]
 
 omit [FiniteDimensional ℂ E] in
@@ -428,48 +424,48 @@ omit [FiniteDimensional ℂ E] in
   simp only [extensionFunction, dif_neg hb]
 
 theorem extensionFunction_on (φ : TestFunctions F w (E := E))
-    (b : Borel F ζ hζ w) (x : KPRankOneInduction.LocalField F w) :
-    extensionFunction F ζ hζ w τB φ
-      (b.val * KPPGLLocalCover.W F ζ hζ (Sum.inr w) *
-        upperRoot F ζ hζ w (Multiplicative.ofAdd x)) =
-      (Real.sqrt ((deltaB F ζ hζ w b : ℝ≥0) : ℝ) : ℂ) •
-        τB b (KPJacquetStepFunction.value φ x) := by
-  exact extension_on F ζ hζ w τB φ b x
+    (b : Borel F ζ hζ w) (x : ¶KPRankOneInduction.LocalField) :
+    §extensionFunction τB φ
+      (b.val * †KPPGLLocalCover.W (Sum.inr w) *
+        §upperRoot (Multiplicative.ofAdd x)) =
+      (Real.sqrt ((§deltaB b : ℝ≥0) : ℝ) : ℂ) •
+        τB b (KPJacquetStepFunction.value φ x) :=
+  §extension_on τB φ b x
 
 include hm in
 omit [FiniteDimensional ℂ E] in
  theorem extension_covariance (φ : TestFunctions F w (E := E))
-    (b : Borel F ζ hζ w) (g : FiniteCover F ζ hζ w) :
-    extensionFunction F ζ hζ w τB φ (b.val * g) =
-      inducingRepresentation F ζ hζ w τB b (extensionFunction F ζ hζ w τB φ g) := by
-  letI := finiteCoverTopology F ζ hζ w m
-  letI := (KPPGLLocalCover.finite_topological_cover F ζ hζ w m hm).2.2.1
-  have hon (a : Borel F ζ hζ w) (x : KPRankOneInduction.LocalField F w) :
-      extensionFunction F ζ hζ w τB φ (a.val * KPPGLLocalCover.W F ζ hζ (Sum.inr w) *
-        upperRoot F ζ hζ w (Multiplicative.ofAdd x)) =
-        inducingRepresentation F ζ hζ w τB a (KPJacquetStepFunction.value φ x) := by
+    (b : Borel F ζ hζ w) (g : §FiniteCover) :
+    §extensionFunction τB φ (b.val * g) =
+      §inducingRepresentation τB b (§extensionFunction τB φ g) := by
+  letI := §finiteCoverTopology m
+  letI := (§KPPGLLocalCover.finite_topological_cover m hm).2.2.1
+  have hon (a : §Borel) (x : ¶KPRankOneInduction.LocalField) :
+      §extensionFunction τB φ (a.val * †KPPGLLocalCover.W (Sum.inr w) *
+        §upperRoot (Multiplicative.ofAdd x)) =
+        §inducingRepresentation τB a (KPJacquetStepFunction.value φ x) := by
     rw [extension_on]
-    change _ = (↑(↑(KPRankOneInduction.halfModulus (deltaB F ζ hζ w) a) : ℝ) : ℂ) • τB a (KPJacquetStepFunction.value φ x)
+    change _ = (↑(↑(KPRankOneInduction.halfModulus §deltaB a) : ℝ) : ℂ) • τB a (KPJacquetStepFunction.value φ x)
     rw [KPRankOneInduction.halfModulus_eq]
-  by_cases hg : g ∈ KPJacquetBruhatCharts.omega F ζ hζ w
-  · let p := KPJacquetBruhatCharts.omegaInverse F ζ hζ w ⟨g, hg⟩
-    have hp : (KPJacquetBruhatCharts.omegaMap F ζ hζ w p).val = g :=
-      congrArg Subtype.val ((KPJacquetBruhatCharts.omegaHomeomorph F ζ hζ w m hm).right_inv ⟨g, hg⟩)
-    change p.1.val * KPPGLLocalCover.W F ζ hζ (Sum.inr w) *
-      upperRoot F ζ hζ w (Multiplicative.ofAdd p.2) = g at hp
+  by_cases hg : g ∈ §KPJacquetBruhatCharts.omega
+  · let p := §KPJacquetBruhatCharts.omegaInverse ⟨g, hg⟩
+    have hp :=
+      congrArg Subtype.val ((§KPJacquetBruhatCharts.omegaHomeomorph m hm).right_inv ⟨g, hg⟩)
+    change p.1.val * †KPPGLLocalCover.W (Sum.inr w) *
+      §upperRoot (Multiplicative.ofAdd p.2) = g at hp
     rw [← hp, hon]
-    have he : b.val * (p.1.val * KPPGLLocalCover.W F ζ hζ (Sum.inr w) *
-        upperRoot F ζ hζ w (Multiplicative.ofAdd p.2)) =
-        (b * p.1).val * KPPGLLocalCover.W F ζ hζ (Sum.inr w) *
-          upperRoot F ζ hζ w (Multiplicative.ofAdd p.2) := by
+    have he : b.val * (p.1.val * †KPPGLLocalCover.W (Sum.inr w) *
+        §upperRoot (Multiplicative.ofAdd p.2)) =
+        (b * p.1).val * †KPPGLLocalCover.W (Sum.inr w) *
+          §upperRoot (Multiplicative.ofAdd p.2) := by
       simp only [Subgroup.coe_mul, mul_assoc]
     rw [he, hon, map_mul, Module.End.mul_apply]
-  · have hb : g ∈ Borel F ζ hζ w :=
-      (show g ∈ (Borel F ζ hζ w : Set (FiniteCover F ζ hζ w)) from
-        (KPJacquetBruhatCharts.omega_complement F ζ hζ w ▸ hg))
-    have hbg : b.val * g ∈ Borel F ζ hζ w := (Borel F ζ hζ w).mul_mem b.property hb
-    rw [extension_off F ζ hζ w τB φ ⟨b.val * g, hbg⟩,
-      extension_off F ζ hζ w τB φ ⟨g, hb⟩, map_zero]
+  · have hb : g ∈ §Borel :=
+      (show g ∈ (§Borel : Set §FiniteCover) from
+        (§KPJacquetBruhatCharts.omega_complement ▸ hg))
+    have hbg := (§Borel).mul_mem b.property hb
+    rw [§extension_off τB φ ⟨b.val * g, hbg⟩,
+      §extension_off τB φ ⟨g, hb⟩, map_zero]
 
 def ext_w (hm : KPLocalChartTopology.MatrixChartDepth F w m)
     (τB : Representation ℂ (Borel F ζ hζ w) E)
@@ -510,22 +506,20 @@ def ext_w (hm : KPLocalChartTopology.MatrixChartDepth F w m)
     · simp
 
 theorem ext_w_value (φ : TestFunctions F w (E := E)) (g : FiniteCover F ζ hζ w) :
-    (ext_w F ζ hζ w m hm τB hτB φ).val.val g =
-      extensionFunction F ζ hζ w τB φ g := by
-  rfl
-
+    (§ext_w m hm τB hτB φ).val.val g =
+      §extensionFunction τB φ g := rfl
 include hm in
 omit [FiniteDimensional ℂ E] in
  theorem restriction_locallyConstant (f : LinearMap.ker (ev1 F ζ hζ w m τB)) :
-    IsLocallyConstant (fun x : KPRankOneInduction.LocalField F w => f.val.val.val
-      (KPPGLLocalCover.W F ζ hζ (Sum.inr w) *
-        upperRoot F ζ hζ w (Multiplicative.ofAdd x))) := by
-  letI := finiteCoverTopology F ζ hζ w m
-  letI := (KPPGLLocalCover.finite_topological_cover F ζ hζ w m hm).2.2.1
-  have hf : IsLocallyConstant f.val.val.val :=
-    SmoothInd_le_LCSections (Borel F ζ hζ w) τB (dB F ζ hζ w) f.val.property
+    IsLocallyConstant (fun x : ¶KPRankOneInduction.LocalField => f.val.val.val
+      (†KPPGLLocalCover.W (Sum.inr w) *
+        §upperRoot (Multiplicative.ofAdd x))) := by
+  letI := §finiteCoverTopology m
+  letI := (§KPPGLLocalCover.finite_topological_cover m hm).2.2.1
+  have hf :=
+    SmoothInd_le_LCSections §Borel τB §dB f.val.property
   exact hf.comp_continuous (continuous_const.mul
-    (KPPGLLocalCover.finite_lifts_continuous F ζ hζ w m hm).1)
+    (§KPPGLLocalCover.finite_lifts_continuous m hm).1)
 
 def restriction (hm : KPLocalChartTopology.MatrixChartDepth F w m)
     (τB : Representation ℂ (Borel F ζ hζ w) E) :
@@ -545,24 +539,20 @@ theorem ext_w_injective : Function.Injective (ext_w F ζ hζ w m hm τB hτB) :=
   apply Subtype.ext
   apply LocallyConstant.ext
   intro x
-  have hx := congrArg (fun f : Induced F ζ hζ w m τB =>
-    f.val.val (KPPGLLocalCover.W F ζ hζ (Sum.inr w) *
-      upperRoot F ζ hζ w (Multiplicative.ofAdd x))) h
+  have hx := congrArg (fun f : §Induced m τB =>
+    f.val.val (†KPPGLLocalCover.W (Sum.inr w) *
+      §upperRoot (Multiplicative.ofAdd x))) h
   rw [ext_w_value, ext_w_value] at hx
-  have hφ := extensionFunction_on F ζ hζ w τB φ 1 x
-  have hψ := extensionFunction_on F ζ hζ w τB ψ 1 x
-  simp only [OneMemClass.coe_one, one_mul, map_one, Units.val_one,
-    NNReal.coe_one, Real.sqrt_one, Complex.ofReal_one, one_smul,
-    Module.End.one_apply] at hφ hψ
+  have hφ := §extensionFunction_on τB φ 1 x
+  have hψ := §extensionFunction_on τB ψ 1 x
+  simp at hφ hψ
   rw [hφ, hψ] at hx
   exact hx
 
 omit [FiniteDimensional ℂ E] in
  theorem extension_mem_kernel (φ : TestFunctions F w (E := E)) :
-    ext_w F ζ hζ w m hm τB hτB φ ∈ LinearMap.ker (ev1 F ζ hζ w m τB) := by
-  change (ext_w F ζ hζ w m hm τB hτB φ).val.val 1 = 0
-  change extensionFunction F ζ hζ w τB φ 1 = 0
-  exact extension_off F ζ hζ w τB φ 1
+    ext_w F ζ hζ w m hm τB hτB φ ∈ LinearMap.ker (§ev1 m τB) :=
+  §extension_off τB φ 1
 
 omit [FiniteDimensional ℂ E] in
  theorem restrict_extension (φ : TestFunctions F w (E := E)) :
@@ -615,24 +605,24 @@ omit [FiniteDimensional ℂ E] in
     simpa only [mul_one, hzero, map_zero] using hf.symm
 
 theorem range_ext_w : LinearMap.range (ext_w F ζ hζ w m hm τB hτB) =
-    LinearMap.ker (ev1 F ζ hζ w m τB) := by
+    LinearMap.ker (§ev1 m τB) := by
   apply le_antisymm
   · rintro f ⟨φ, rfl⟩
-    exact extension_mem_kernel F ζ hζ w m hm τB hτB φ
+    exact §extension_mem_kernel m hm τB hτB φ
   · intro f hf
-    exact ⟨restriction F ζ hζ w m hm τB ⟨f, hf⟩,
-      extension_restrict F ζ hζ w m hm τB hτB ⟨f, hf⟩⟩
+    exact ⟨§restriction m hm τB ⟨f, hf⟩,
+      §extension_restrict m hm τB hτB ⟨f, hf⟩⟩
 
 omit [FiniteDimensional ℂ E] in
  theorem borel_stable (b : Borel F ζ hζ w) :
-    LinearMap.ker (ev1 F ζ hζ w m τB) ≤
-      (LinearMap.ker (ev1 F ζ hζ w m τB)).comap
-        (inducedRepresentation F ζ hζ w m hm τB b.val) := by
+    LinearMap.ker (§ev1 m τB) ≤
+      (LinearMap.ker (§ev1 m τB)).comap
+        (§inducedRepresentation m hm τB b.val) := by
   intro f hf
-  change ev1 F ζ hζ w m τB
-    (inducedRepresentation F ζ hζ w m hm τB b.val f) = 0
-  rw [ev1_borel F ζ hζ w m hm τB b f]
-  change ev1 F ζ hζ w m τB f = 0 at hf
+  change §ev1 m τB
+    (§inducedRepresentation m hm τB b.val f) = 0
+  rw [§ev1_borel m hm τB b f]
+  change §ev1 m τB f = 0 at hf
   rw [hf, map_zero]
 
 omit [FiniteDimensional ℂ E] in
@@ -703,19 +693,19 @@ theorem ext_w_borel (b : Borel F ζ hζ w) (φ : TestFunctions F w (E := E)) :
     ext_w F ζ hζ w m hm τB hτB
       (openCellRepresentation F ζ hζ w m hm τB hτB b φ) =
       inducedRepresentation F ζ hζ w m hm τB b.val
-        (ext_w F ζ hζ w m hm τB hτB φ) := by
-  exact extension_restrict F ζ hζ w m hm τB hτB _
+        (ext_w F ζ hζ w m hm τB hτB φ) :=
+  extension_restrict F ζ hζ w m hm τB hτB _
 
 include hτB in
 private theorem smooth_borel_induced :
     letI := finiteCoverTopology F ζ hζ w m
-    SmoothRepresentation (G := Borel F ζ hζ w) (V := Induced F ζ hζ w m τB)
-      ((inducedRepresentation F ζ hζ w m hm τB).comp
-      (Borel F ζ hζ w).subtype) := by
-  letI := finiteCoverTopology F ζ hζ w m
+    SmoothRepresentation (G := §Borel) (V := §Induced m τB)
+      ((§inducedRepresentation m hm τB).comp
+      (§Borel).subtype) := by
+  letI := §finiteCoverTopology m
   intro f
-  obtain ⟨J, hJ⟩ := (ev1_smooth_borel F ζ hζ w m hm τB hτB).1 f
-  refine ⟨J.comap (Borel F ζ hζ w).subtype continuous_subtype_val, ?_⟩
+  obtain ⟨J, hJ⟩ := (§ev1_smooth_borel m hm τB hτB).1 f
+  refine ⟨J.comap (§Borel).subtype continuous_subtype_val, ?_⟩
   intro b hb
   exact hJ b.val hb
 
@@ -751,11 +741,11 @@ def r : Torus F ζ hζ w →* (KPRankOneInduction.LocalField F w)ˣ := by
       simp only [map_mul] }
 
 def d (h : Torus F ζ hζ w) : ℝ :=
-  ((deltaB F ζ hζ w (torusInBorel F ζ hζ w m hm h) : ℝ≥0) : ℝ)
+  ((§deltaB (§torusInBorel m hm h) : ℝ≥0) : ℝ)
 
  theorem weyl_matrix_inv :
     (KPStandardLocalRootLifts.weylSwap (KPRankOneInduction.LocalField F w))⁻¹ =
-      KPStandardLocalRootLifts.weylSwap (KPRankOneInduction.LocalField F w) := by
+      KPStandardLocalRootLifts.weylSwap ¶KPRankOneInduction.LocalField := by
   symm
   apply eq_inv_of_mul_eq_one_left
   apply Units.ext
@@ -765,15 +755,14 @@ def d (h : Torus F ζ hζ w) : ℝ :=
       KPStandardLocalRootLifts.weylSwap, Matrix.GeneralLinearGroup.mkOfDetNeZero]
 
  theorem projection_weyl : projection F ζ hζ w
-    (KPPGLLocalCover.W F ζ hζ (Sum.inr w)) =
+    (†KPPGLLocalCover.W (Sum.inr w)) =
       Matrix.ProjGenLinGroup.mk
-        (KPStandardLocalRootLifts.weylSwap (KPRankOneInduction.LocalField F w)) := rfl
-
-def alpha : Torus F ζ hζ w →* Torus F ζ hζ w where
-  toFun h := ⟨KPPGLLocalCover.W F ζ hζ (Sum.inr w) * h.val *
-    (KPPGLLocalCover.W F ζ hζ (Sum.inr w))⁻¹, by
+        (KPStandardLocalRootLifts.weylSwap ¶KPRankOneInduction.LocalField) := rfl
+def alpha : Torus F ζ hζ w →* §Torus where
+  toFun h := ⟨†KPPGLLocalCover.W (Sum.inr w) * h.val *
+    (†KPPGLLocalCover.W (Sum.inr w))⁻¹, by
       obtain ⟨A, hA, hc, hb⟩ := h.property
-      let W := KPStandardLocalRootLifts.weylSwap (KPRankOneInduction.LocalField F w)
+      let W := KPStandardLocalRootLifts.weylSwap ¶KPRankOneInduction.LocalField
       refine ⟨W * A * W⁻¹, ?_, ?_, ?_⟩
       · rw [map_mul, map_mul, map_inv, map_mul, map_mul, map_inv,
           projection_weyl, hA]
@@ -787,8 +776,8 @@ def alpha : Torus F ζ hζ w →* Torus F ζ hζ w where
           KPStandardLocalRootLifts.weylSwap, Matrix.GeneralLinearGroup.mkOfDetNeZero, hc, Matrix.vecMul, dotProduct]⟩
   map_one' := by
     apply Subtype.ext
-    change KPPGLLocalCover.W F ζ hζ (Sum.inr w) * 1 *
-      (KPPGLLocalCover.W F ζ hζ (Sum.inr w))⁻¹ = 1
+    change †KPPGLLocalCover.W (Sum.inr w) * 1 *
+      (†KPPGLLocalCover.W (Sum.inr w))⁻¹ = 1
     simp
   map_mul' := by
     intro a b
@@ -797,7 +786,7 @@ def alpha : Torus F ζ hζ w →* Torus F ζ hζ w where
     group
 
 def tauW : Representation ℂ (Torus F ζ hζ w) E where
-  toFun h := τB (torusInBorel F ζ hζ w m hm (alpha F ζ hζ w h))
+  toFun h := τB (§torusInBorel m hm (§alpha h))
   map_one' := by
     rw [map_one]
     change τB 1 = 1
@@ -805,55 +794,53 @@ def tauW : Representation ℂ (Torus F ζ hζ w) E where
   map_mul' := by
     intro a b
     rw [map_mul]
-    change τB (torusInBorel F ζ hζ w m hm (alpha F ζ hζ w a) *
-      torusInBorel F ζ hζ w m hm (alpha F ζ hζ w b)) = _
+    change τB (§torusInBorel m hm (§alpha a) *
+      §torusInBorel m hm (§alpha b)) = _
     exact map_mul τB _ _
 
 theorem torus_conjugates_root (h : Torus F ζ hζ w)
     (x : KPRankOneInduction.LocalField F w) :
     h.val * upperRoot F ζ hζ w (Multiplicative.ofAdd x) * h.val⁻¹ =
       upperRoot F ζ hζ w (Multiplicative.ofAdd
-        ((r F ζ hζ w m hm h : KPRankOneInduction.LocalField F w) * x)) := by
-  exact KPJacquetOpenCellSections.torus_conjugates_upperRoot_ratio F ζ hζ w m hm h x
+        ((r F ζ hζ w m hm h : KPRankOneInduction.LocalField F w) * x)) :=
+  KPJacquetOpenCellSections.torus_conjugates_upperRoot_ratio F ζ hζ w m hm h x
 
 theorem d_eq_abs_r (h : Torus F ζ hζ w) :
     d F ζ hζ w m hm h =
-      ((KPRankOneInduction.localAbs F w (r F ζ hζ w m hm h) : ℝ≥0) : ℝ) := by
-  rfl
-
+      ((KPRankOneInduction.localAbs F w (r F ζ hζ w m hm h) : ℝ≥0) : ℝ) := rfl
 theorem d_alpha (h : Torus F ζ hζ w) :
-    d F ζ hζ w m hm (alpha F ζ hζ w h) = (d F ζ hζ w m hm h)⁻¹ := by
-  letI := finiteCoverTopology F ζ hζ w m
-  letI := (KPPGLLocalCover.finite_topological_cover F ζ hζ w m hm).2.2.1
+    §d m hm (§alpha h) = (§d m hm h)⁻¹ := by
+  letI := §finiteCoverTopology m
+  letI := (§KPPGLLocalCover.finite_topological_cover m hm).2.2.1
   obtain ⟨A, hA, hc, hb⟩ := h.property
-  let W := KPStandardLocalRootLifts.weylSwap (KPRankOneInduction.LocalField F w)
+  let W := KPStandardLocalRootLifts.weylSwap ¶KPRankOneInduction.LocalField
   have hWA : Matrix.ProjGenLinGroup.mk (W * A * W⁻¹) =
-      projection F ζ hζ w (alpha F ζ hζ w h).val := by
-    change _ = projection F ζ hζ w (_ * h.val * _)
+      §projection (§alpha h).val := by
+    change _ = §projection (_ * h.val * _)
     rw [map_mul, map_mul, map_inv, map_mul, map_mul, map_inv, projection_weyl, hA]
-  have hu : (W * A * W⁻¹ : KPRankOneInduction.GL2 F w) 1 0 = 0 := by
+  have hu : (W * A * W⁻¹ : ¶KPRankOneInduction.GL2) 1 0 = 0 := by
     dsimp [W]
     rw [weyl_matrix_inv]
     simp [Units.val_mul, Matrix.mul_apply, Fin.sum_univ_two, Matrix.vecMul, dotProduct,
       KPStandardLocalRootLifts.weylSwap, Matrix.GeneralLinearGroup.mkOfDetNeZero, hb]
-  change ((deltaB F ζ hζ w (torusInBorel F ζ hζ w m hm (alpha F ζ hζ w h)) : ℝ≥0) : ℝ) = _
-  rw [KPRankOneInduction.deltaB_eq F w (projection F ζ hζ w) _ (W * A * W⁻¹) hWA hu]
-  change _ = (((deltaB F ζ hζ w (torusInBorel F ζ hζ w m hm h) : ℝ≥0) : ℝ))⁻¹
-  rw [KPRankOneInduction.deltaB_eq F w (projection F ζ hζ w) _ A hA hc]
+  change ((§deltaB (§torusInBorel m hm (§alpha h)) : ℝ≥0) : ℝ) = _
+  rw [¶KPRankOneInduction.deltaB_eq §projection _ (W * A * W⁻¹) hWA hu]
+  change _ = (((§deltaB (§torusInBorel m hm h) : ℝ≥0) : ℝ))⁻¹
+  rw [¶KPRankOneInduction.deltaB_eq §projection _ A hA hc]
   dsimp [W]
   rw [weyl_matrix_inv]
-  have h00 : (KPStandardLocalRootLifts.weylSwap (KPRankOneInduction.LocalField F w) * A *
-      KPStandardLocalRootLifts.weylSwap (KPRankOneInduction.LocalField F w)) 0 0 = A 1 1 := by
+  have h00 : (KPStandardLocalRootLifts.weylSwap ¶KPRankOneInduction.LocalField * A *
+      KPStandardLocalRootLifts.weylSwap ¶KPRankOneInduction.LocalField) 0 0 = A 1 1 := by
     simp [Units.val_mul, Matrix.mul_apply, Fin.sum_univ_two, Matrix.vecMul, dotProduct,
       KPStandardLocalRootLifts.weylSwap, Matrix.GeneralLinearGroup.mkOfDetNeZero]
-  have h11 : (KPStandardLocalRootLifts.weylSwap (KPRankOneInduction.LocalField F w) * A *
-      KPStandardLocalRootLifts.weylSwap (KPRankOneInduction.LocalField F w)) 1 1 = A 0 0 := by
+  have h11 : (KPStandardLocalRootLifts.weylSwap ¶KPRankOneInduction.LocalField * A *
+      KPStandardLocalRootLifts.weylSwap ¶KPRankOneInduction.LocalField) 1 1 = A 0 0 := by
     simp [Units.val_mul, Matrix.mul_apply, Fin.sum_univ_two, Matrix.vecMul, dotProduct,
       KPStandardLocalRootLifts.weylSwap, Matrix.GeneralLinearGroup.mkOfDetNeZero]
-  change ‖(KPStandardLocalRootLifts.weylSwap (KPRankOneInduction.LocalField F w) * A *
-    KPStandardLocalRootLifts.weylSwap (KPRankOneInduction.LocalField F w)) 0 0 /
-    (KPStandardLocalRootLifts.weylSwap (KPRankOneInduction.LocalField F w) * A *
-    KPStandardLocalRootLifts.weylSwap (KPRankOneInduction.LocalField F w)) 1 1‖ = _
+  change ‖(KPStandardLocalRootLifts.weylSwap ¶KPRankOneInduction.LocalField * A *
+    KPStandardLocalRootLifts.weylSwap ¶KPRankOneInduction.LocalField) 0 0 /
+    (KPStandardLocalRootLifts.weylSwap ¶KPRankOneInduction.LocalField * A *
+    KPStandardLocalRootLifts.weylSwap ¶KPRankOneInduction.LocalField) 1 1‖ = _
   rw [h00, h11, ← inv_div, norm_inv]
 
 theorem upperRoot_action
@@ -904,7 +891,7 @@ theorem torus_action (h : Torus F ζ hζ w)
             (((r F ζ hζ w m hm h)⁻¹ : (KPRankOneInduction.LocalField F w)ˣ) * x)) := by
   letI := finiteCoverTopology F ζ hζ w m
   letI := (KPPGLLocalCover.finite_topological_cover F ζ hζ w m hm).2.2.1
-  let z : KPRankOneInduction.LocalField F w :=
+  let z :=
     (((r F ζ hζ w m hm h)⁻¹ : (KPRankOneInduction.LocalField F w)ˣ) * x)
   have hz : (r F ζ hζ w m hm h : KPRankOneInduction.LocalField F w) * z = x := by
     dsimp [z]
@@ -984,10 +971,10 @@ variable (q : Borel F ζ hζ w →* Torus F ζ hζ w)
 
 theorem tauW_inflation
     (hqH : ∀ h, q (torusInBorel F ζ hζ w m hm h) = h)
-    (h : Torus F ζ hζ w) :
-    tauW F ζ hζ w m hm (inflatedRepresentation F ζ hζ w q τ) h =
-      τ (alpha F ζ hζ w h) := by
-  change τ (q (torusInBorel F ζ hζ w m hm (alpha F ζ hζ w h))) = _
+    (h : §Torus) :
+    §tauW m hm (§inflatedRepresentation q τ) h =
+      τ (§alpha h) := by
+  change τ (q (§torusInBorel m hm (§alpha h))) = _
   rw [hqH]
 
 end TorusInflation

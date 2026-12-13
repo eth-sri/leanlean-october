@@ -361,7 +361,7 @@ theorem principalMellinIntegrand_eq_primal
       by_contra heq
       simp only [Set.mem_setOf_eq, not_not] at heq
       subst I
-      simpa [Function.mem_support] using hI
+      simp [Function.mem_support] at hI
     calc
       (∑' I : {I : Ideal (𝓞 F) // I ≠ ⊥},
           principalCharacter F I.val * (Ideal.absNorm I.val : ℂ) ^ (-s))
@@ -476,7 +476,7 @@ theorem principalPoisson
       hnorm.congr fun I => by simp [I.property]
     have hi := (summable_subtype_iff_indicator).mp hn
     exact hi.congr fun I => by
-      by_cases hI : I = ⊥ <;> simp [Set.indicator_apply, hI]
+      by_cases hI : I = ⊥ <;> simp [hI]
   have hsum' : Summable (fun I : Ideal (𝓞 F) =>
       if I = ⊥ then (0 : ℂ) else T₀ (X * (Ideal.absNorm I : ℝ))) := by
     have hn : Summable ((fun I : Ideal (𝓞 F) => T₀ (X * (Ideal.absNorm I : ℝ))) ∘
@@ -484,7 +484,7 @@ theorem principalPoisson
       hsum.congr fun I => by simp [I.property]
     have hi := (summable_subtype_iff_indicator).mp hn
     exact hi.congr fun I => by
-      by_cases hI : I = ⊥ <;> simp [Set.indicator_apply, hI]
+      by_cases hI : I = ⊥ <;> simp [hI]
   have htsum : (∑' I : {I : Ideal (𝓞 F) // I ≠ ⊥},
       principalCharacter F I.val * T₀ (X * (Ideal.absNorm I.val : ℝ))) =
       ∑' I : Ideal (𝓞 F), if I = ⊥ then 0 else T₀ (X * (Ideal.absNorm I : ℝ)) := by
@@ -495,7 +495,7 @@ theorem principalPoisson
       by_contra heq
       simp only [Set.mem_setOf_eq, not_not] at heq
       subst I
-      simpa [Function.mem_support] using hI
+      simp [Function.mem_support] at hI
     calc
       _ = ∑' I : {I : Ideal (𝓞 F) // I ≠ ⊥},
           if I.val = ⊥ then 0 else T₀ (X * (Ideal.absNorm I.val : ℝ)) := by

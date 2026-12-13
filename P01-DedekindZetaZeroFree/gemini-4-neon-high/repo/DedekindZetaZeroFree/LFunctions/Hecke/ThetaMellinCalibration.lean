@@ -130,8 +130,8 @@ private theorem aggregate_calibration
     intro I
     rw [hdescent I]
     cases hI : rayIdealClass F m hm I with
-    | none => simp [hI]
-    | some c => simp [hI, eq_comm]
+    | none => simp
+    | some c => simp
   refine ⟨hconv, ?_⟩
   rw [hmel]
   exact hseries.mul_left _

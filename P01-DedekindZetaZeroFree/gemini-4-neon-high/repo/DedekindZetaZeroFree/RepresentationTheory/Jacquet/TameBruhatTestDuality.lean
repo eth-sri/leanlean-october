@@ -25,8 +25,8 @@ theorem basis_of_delta_tests
     refine (Fintype.linearIndependent_iff (v := L)).mpr ?_
     intro g hg j
     have h := congrArg (fun w : W => (LinearMap.applyₗ (test j)) w.val) hg
-    simp only [map_sum, map_smul, map_zero, Submodule.coe_sum, Submodule.coe_smul,
-      LinearMap.smul_apply, LinearMap.zero_apply, LinearMap.applyₗ_apply_apply] at h
+    simp only [map_sum, map_smul, Submodule.coe_sum, Submodule.coe_smul,
+      LinearMap.smul_apply, LinearMap.applyₗ_apply_apply] at h
     rw [Finset.sum_eq_single j] at h
     · rw [hpair, if_pos rfl, mul_one, smul_eq_mul] at h
       exact (mul_eq_zero.mp h).resolve_right hv
@@ -35,7 +35,7 @@ theorem basis_of_delta_tests
     · intro hj
       exact absurd (Finset.mem_univ j) hj
 
-  have hcard : Fintype.card ι = Module.finrank K W :=
+  have hcard :=
     le_antisymm (LinearIndependent.fintype_card_le_finrank hli) hdim
   exact ⟨basisOfLinearIndependentOfCardEqFinrank' (K := K) L hli hcard, fun i => by simp⟩
 
@@ -137,15 +137,13 @@ theorem root_restriction_and_mass
             bruhatSupport F ζ hζ q S P π j m := by
           rw [hcell]
           exact fun h => hij h.1
-        have hz := Function.notMem_support.mp (fun h => hnot (hsupport j h))
-        simpa only [Set.indicator_of_mem hx, if_neg hij] using hz
+        simpa only [Set.indicator_of_mem hx, if_neg hij] using Function.notMem_support.mp (fun h => hnot (hsupport j h))
     · have hnot : eta F ζ hζ q π i * KPPGLLocalCover.W F ζ hζ (Sum.inr q) *
           KPPGLLocalCover.N F ζ hζ (Sum.inr q) x ∉
           bruhatSupport F ζ hζ q S P π j m := by
         rw [hcell]
         exact fun h => hx h.2
-      have hz := Function.notMem_support.mp (fun h => hnot (hsupport j h))
-      simpa only [Set.indicator_of_notMem hx] using hz
+      simpa only [Set.indicator_of_notMem hx] using Function.notMem_support.mp (fun h => hnot (hsupport j h))
 
 end DedekindZetaZeroFree.KPTameJacquetBruhatTests.BruhatRootRestriction
 
@@ -172,17 +170,14 @@ private theorem unique (hd : ∀ b : B, a⁻¹ * (b : G) * a ∈ K → χ b = 1)
     (b c : B) (k l : K) (he : (b : G) * a * k = c * a * l) : χ b = χ c := by
   have hm : a⁻¹ * ((c⁻¹ * b : B) : G) * a ∈ K := by
     have h : a⁻¹ * ((c⁻¹ * b : B) : G) * a = (l : G) * (k : G)⁻¹ := by
-      simp only [Subgroup.coe_mul, Subgroup.coe_inv]
+      simp
       calc
         a⁻¹ * ((c : G)⁻¹ * b) * a = a⁻¹ * (c : G)⁻¹ * ((b : G) * a * k) * (k : G)⁻¹ := by group
         _ = a⁻¹ * (c : G)⁻¹ * ((c : G) * a * l) * (k : G)⁻¹ := by rw [he]
         _ = (l : G) * (k : G)⁻¹ := by group
     rw [h]
     exact K.mul_mem l.property (K.inv_mem k.property)
-  have hχ := hd (c⁻¹ * b) hm
-  calc
-    χ b = χ (c * (c⁻¹ * b)) := by simp
-    _ = χ c := by rw [map_mul, hχ, mul_one]
+  grind
 private theorem f_chart (hd : ∀ b : B, a⁻¹ * (b : G) * a ∈ K → χ b = 1)
     (b : B) (k : K) : f B K a χ ((b : G) * a * k) = χ b := by
   have h : chart B K a ((b : G) * a * k) := ⟨b, k, rfl⟩
@@ -310,7 +305,6 @@ theorem scalar_characteristic_sections
     have hkK : k ∈ K := by change k ∈ (K : Set _); rw [hK]; exact hk
     have ht := ScalarConstruction.f_chart B K.toSubgroup (eta F ζ hζ q π j * W) χ
       (hd j) b ⟨W⁻¹ * k * W, conjugate k hkK⟩
-    change f j _ = χ b
     have he : (b : ActualCover F ζ hζ q) * eta F ζ hζ q π j * k * W =
         (b : ActualCover F ζ hζ q) * (eta F ζ hζ q π j * W) * (W⁻¹ * k * W) := by group
     rw [he]
@@ -394,8 +388,7 @@ theorem conductor_trivial_on_integers
     {x : LocalField F q} (hx : x ∈ (valuation (LocalField F q)).integer) :
     ψ (Multiplicative.ofAdd (-x)) = 1 := by
   have hn := ((valuation (LocalField F q)).integer).neg_mem hx
-  have hh := (hc (-x)).mpr hn (1 : 𝒪[LocalField F q])
-  simpa using hh
+  simpa using (hc (-x)).mpr hn (1 : 𝒪[LocalField F q])
 
 theorem stable_delta_of_root_restriction
     (hP : IsTamePolarization F ζ hζ q S P) (ε : Sign)
@@ -731,8 +724,8 @@ def jacquetDualEquiv (hP : IsTamePolarization F ζ hζ q S P) (ε : Sign)
     (f : scalarSections F ζ hζ q S P hP ε) :
     descend F ζ hζ q S P hP ε ψ L
       (rootCoinvariantsMk (scalarAction F ζ hζ q S P hP ε)
-        (KPLocalSmoothRepresentation.upperRoot F ζ hζ q) ψ f) = L.val f := by
-  exact rootCoinvariantsLift_mk _ _ _ _ _
+        (KPLocalSmoothRepresentation.upperRoot F ζ hζ q) ψ f) = L.val f :=
+  rootCoinvariantsLift_mk _ _ _ _ _
 
 theorem descend_basis_separates
     (hP : IsTamePolarization F ζ hζ q S P) (ε : Sign)

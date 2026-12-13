@@ -156,21 +156,6 @@ theorem galoisGroupIntegerRingEquivOfIsIntegralClosure_integerRingMap
   change σ (algebraMap K L (x : K)) = algebraMap K L (x : K)
   exact σ.commutes (x : K)
 
-/-- The actual `Gal(L / K)` action on `𝒪[L]` fixes the image of `𝒪[K]`. -/
-theorem galoisGroupIntegerRingMulSemiringActionOfIsIntegralClosure_integerRingMap
-    (K L : Type u) [Field K] [ValuativeRel K] [Field L] [ValuativeRel L]
-    [Algebra K L]
-    [Valuation.HasExtension (ValuativeRel.valuation K) (ValuativeRel.valuation L)]
-    [IsIntegralClosure 𝒪[L] 𝒪[K] L]
-    (σ : Gal(L / K)) (x : 𝒪[K]) :
-    letI := galoisGroupIntegerRingMulSemiringActionOfIsIntegralClosure K L
-    σ • integerRingMapOfValuationExtension K L x =
-      integerRingMapOfValuationExtension K L x := by
-  change galoisGroupIntegerRingEquivOfIsIntegralClosure K L σ
-      (integerRingMapOfValuationExtension K L x) =
-    integerRingMapOfValuationExtension K L x
-  exact galoisGroupIntegerRingEquivOfIsIntegralClosure_integerRingMap K L σ x
-
 /-- The actual integral-closure action commutes with the canonical
 `𝒪[K]`-scalar action on `𝒪[L]`. -/
 theorem galoisGroupIntegerRingSMulCommClassOfIsIntegralClosure
@@ -690,84 +675,6 @@ theorem galoisGroupPrincipalUnitsSuccQuotAddDistribMulActionOfIsIntegralClosure_
       (galoisGroupPrincipalUnitsSuccQuotMapEquivOfIsIntegralClosure K L n σ
         (Additive.toMul x)) :=
   rfl
-
-/-- The comparison from a maximal-ideal quotient to a principal-unit quotient intertwines the Galois
-actions. -/
-theorem principalUnitsSuccQuotOfMaximalIdealPowSuccQuot_galoisGroup_of_isIntegralClosure
-    (K L : Type u) [Field K] [ValuativeRel K] [Field L] [ValuativeRel L]
-    [Algebra K L]
-    [Valuation.HasExtension (ValuativeRel.valuation K) (ValuativeRel.valuation L)]
-    [IsIntegralClosure 𝒪[L] 𝒪[K] L]
-    (n : Nat) (hn : 1 ≤ n) (σ : Gal(L / K))
-    (x : MaximalIdealPowSuccQuot L n) :
-    galoisGroupPrincipalUnitsSuccQuotMapEquivOfIsIntegralClosure K L n σ
-        (principalUnitsSuccQuotOfMaximalIdealPowSuccQuot L n hn x) =
-      principalUnitsSuccQuotOfMaximalIdealPowSuccQuot L n hn
-        (galoisGroupMaximalIdealPowSuccQuotMapEquivOfIsIntegralClosure K L n σ x) :=
-  principalUnitsSuccQuotOfMaximalIdealPowSuccQuot_integerRingEquiv L n hn
-    (galoisGroupIntegerRingEquivOfIsIntegralClosure K L σ) x
-
-/-- The additive comparison between maximal-ideal and principal-unit quotients is Galois
-equivariant. -/
-theorem principalUnitsSuccQuotOfMaximalIdealPowSuccQuotAdd_galoisGroup_of_isIntegralClosure
-    (K L : Type u) [Field K] [ValuativeRel K] [Field L] [ValuativeRel L]
-    [Algebra K L]
-    [Valuation.HasExtension (ValuativeRel.valuation K) (ValuativeRel.valuation L)]
-    [IsIntegralClosure 𝒪[L] 𝒪[K] L]
-    (n : Nat) (hn : 1 ≤ n) (σ : Gal(L / K))
-    (x : MaximalIdealPowSuccQuot L n) :
-    Additive.ofMul
-        (galoisGroupPrincipalUnitsSuccQuotMapEquivOfIsIntegralClosure K L n σ
-          (principalUnitsSuccQuotOfMaximalIdealPowSuccQuot L n hn x)) =
-      principalUnitsSuccQuotOfMaximalIdealPowSuccQuotAdd L n hn
-        (galoisGroupMaximalIdealPowSuccQuotMapEquivOfIsIntegralClosure K L n σ x) := by
-  rw [principalUnitsSuccQuotOfMaximalIdealPowSuccQuot_galoisGroup_of_isIntegralClosure]
-  rfl
-
-/-- Real Galois equivariance of the additive associated-graded comparison,
-with both sides using the packaged additive actions. -/
-theorem maximalIdealPowSuccQuotAddEquivPrincipalUnitsSuccQuot_galoisGroup_of_isIntegralClosure
-    (K L : Type u) [Field K] [ValuativeRel K] [Field L] [ValuativeRel L]
-    [Algebra K L]
-    [Valuation.HasExtension (ValuativeRel.valuation K) (ValuativeRel.valuation L)]
-    [IsIntegralClosure 𝒪[L] 𝒪[K] L]
-    (n : Nat) (hn : 1 ≤ n) (σ : Gal(L / K))
-    (x : MaximalIdealPowSuccQuot L n) :
-    letI := galoisGroupMaximalIdealPowSuccQuotDistribMulActionOfIsIntegralClosure K L n
-    letI := galoisGroupPrincipalUnitsSuccQuotAddDistribMulActionOfIsIntegralClosure K L n
-    σ • (maximalIdealPowSuccQuotAddEquivPrincipalUnitsSuccQuot L n hn x) =
-      maximalIdealPowSuccQuotAddEquivPrincipalUnitsSuccQuot L n hn (σ • x) := by
-  change principalUnitsSuccQuotAddEquivOfIntegerRingEquiv L n
-        (galoisGroupIntegerRingEquivOfIsIntegralClosure K L σ)
-        (maximalIdealPowSuccQuotAddEquivPrincipalUnitsSuccQuot L n hn x) =
-      maximalIdealPowSuccQuotAddEquivPrincipalUnitsSuccQuot L n hn
-        (galoisGroupMaximalIdealPowSuccQuotMapEquivOfIsIntegralClosure K L n σ x)
-  exact maximalIdealPowSuccQuotAddEquivPrincipalUnitsSuccQuot_integerRingEquiv L n hn
-    (galoisGroupIntegerRingEquivOfIsIntegralClosure K L σ) x
-
-/-- Real Galois equivariance of the multiplicative associated-graded
-comparison, with both sides using the multiplicative packaged actions. -/
-theorem maximalIdealPowSuccQuotMulEquivPrincipalUnitsSuccQuot_galoisGroup_of_isIntegralClosure
-    (K L : Type u) [Field K] [ValuativeRel K] [Field L] [ValuativeRel L]
-    [Algebra K L]
-    [Valuation.HasExtension (ValuativeRel.valuation K) (ValuativeRel.valuation L)]
-    [IsIntegralClosure 𝒪[L] 𝒪[K] L]
-    (n : Nat) (hn : 1 ≤ n) (σ : Gal(L / K))
-    (x : Multiplicative (MaximalIdealPowSuccQuot L n)) :
-    letI :=
-      galoisGroupMaximalIdealPowSuccQuotMultiplicativeMulDistribMulActionOfIsIntegralClosure
-        K L n
-    letI := galoisGroupPrincipalUnitsSuccQuotMulDistribMulActionOfIsIntegralClosure K L n
-    σ • (maximalIdealPowSuccQuotMulEquivPrincipalUnitsSuccQuot L n hn x) =
-      maximalIdealPowSuccQuotMulEquivPrincipalUnitsSuccQuot L n hn (σ • x) := by
-  change principalUnitsSuccQuotMapEquivOfIntegerRingEquiv L n
-        (galoisGroupIntegerRingEquivOfIsIntegralClosure K L σ)
-        (maximalIdealPowSuccQuotMulEquivPrincipalUnitsSuccQuot L n hn x) =
-      maximalIdealPowSuccQuotMulEquivPrincipalUnitsSuccQuot L n hn
-        (maximalIdealPowSuccQuotMultiplicativeMapEquivOfIntegerRingEquiv L n
-          (galoisGroupIntegerRingEquivOfIsIntegralClosure K L σ) x)
-  exact maximalIdealPowSuccQuotMulEquivPrincipalUnitsSuccQuot_integerRingEquiv L n hn
-    (galoisGroupIntegerRingEquivOfIsIntegralClosure K L σ) x
 
 /-- Actual integral-closure first-order expansion of the real Galois product
 attached to a principal-unit representative. -/

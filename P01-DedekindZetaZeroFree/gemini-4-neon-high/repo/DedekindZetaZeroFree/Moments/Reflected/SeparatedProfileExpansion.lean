@@ -98,15 +98,6 @@ theorem coordinate_summand_exact_squarefree (A : SArithmeticData F) (G : Allowed
     (rowClass A G D.d) (rowClass A G v.c) rfl rfl Z
   simp only [summand, termClass, hc, hn]
 
-def FiniteProfiles (A : SArithmeticData F) (H : A.V → ℝ → ℂ) : Prop :=
-  ∃ (I : Finset A.V) (P : I → ℝ → ℂ),
-    (∀ v, ∃ i : I, H v = P i) ∧
-    (∀ i, ContDiff ℝ 2 (logProfile (P i))) ∧
-    ∀ (B : ℝ), 0 < B → ∃ K : ℝ, 0 < K ∧
-      ∀ (i : I) (j : ℕ), j ≤ 2 → ∀ x : ℝ, 0 < x →
-        ‖iteratedDeriv j (logProfile (P i)) (Real.log x)‖ ≤
-          K * min (Real.rpow x (1 / 8)) (Real.rpow x (-B))
-
 def FiniteProfileFamily (A : SArithmeticData F)
     (H : A.UnitQuotient → A.V → ℝ → ℂ) : Prop :=
   ∃ (I : Finset (A.UnitQuotient × A.V)) (P : I → ℝ → ℂ),

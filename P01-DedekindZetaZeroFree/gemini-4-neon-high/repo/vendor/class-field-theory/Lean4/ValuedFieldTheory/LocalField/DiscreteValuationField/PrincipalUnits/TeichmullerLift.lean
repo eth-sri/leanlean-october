@@ -317,23 +317,6 @@ higherPrincipalUnitGroup.residueTeichmullerLift F x`.
       higherPrincipalUnitGroup.residueTeichmullerLift F x :=
   rfl
 
-/--
-Establishes the identity `F.residueMap.comp
-(higherPrincipalUnitGroup.residueTeichmullerRingHomOfCharP (F := F) p hcard) = RingHom.id
-F.residueField`.
--/
-theorem residueMap_comp_residueTeichmullerRingHomOfCharP
-    [Finite F.residueField] (p : ℕ) [Fact p.Prime]
-    [CharP F.valuationSubring p] {n : ℕ+}
-    (hcard : Nat.card F.residueField = p ^ (n : ℕ)) :
-    F.residueMap.comp
-        (higherPrincipalUnitGroup.residueTeichmullerRingHomOfCharP
-          (F := F) p hcard) =
-      RingHom.id F.residueField := by
-  ext x
-  exact higherPrincipalUnitGroup.residueMap_residueTeichmullerLift
-    (F := F) x
-
 /-- The corresponding coefficient-field embedding into the fraction field. -/
 noncomputable def residueTeichmullerFieldHomOfCharP
     [Finite F.residueField] (p : ℕ) [Fact p.Prime]

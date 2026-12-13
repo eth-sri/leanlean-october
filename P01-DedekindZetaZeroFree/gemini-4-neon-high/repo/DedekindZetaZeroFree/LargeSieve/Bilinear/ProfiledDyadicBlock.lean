@@ -39,7 +39,7 @@ private theorem finiteMinkowski {I J : Type*} [Fintype I]
           EuclideanSpace ℂ I)).symm
     _ = ‖∑ j ∈ s, v j‖ := congrArg norm he
     _ ≤ ∑ j ∈ s, ‖v j‖ := norm_sum_le _ _
-    _ = _ := by simp only [v, EuclideanSpace.norm_eq, PiLp.toLp_apply]
+    _ = _ := by simp only [v, EuclideanSpace.norm_eq]
 
 theorem frozen_scalar_norm_le (A : SArithmeticData F) (G : AllowedRecipe A)
     (U : UnitRepresentatives A) (σ : F →+* ℂ)

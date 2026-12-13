@@ -25,7 +25,7 @@ theorem single_slot_mean_zero
     haveI : Nonempty {v : NumberField.InfinitePlace F // v.IsComplex} := ⟨⟨w, hw⟩⟩
     have hc : Fintype.card {v : NumberField.InfinitePlace F // v.IsComplex} ≠ 0 :=
       Fintype.card_ne_zero
-    simpa [KPCuspLogShape.dimension, NumberField.InfinitePlace.nrComplexPlaces] using hc
+    simp [KPCuspLogShape.dimension, NumberField.InfinitePlace.nrComplexPlaces]
   have hd : (KPCuspLogShape.dimension F : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hdim
 
   let e : {v : NumberField.InfinitePlace F // v.IsComplex} ≃ Fin (KPCuspLogShape.dimension F) :=

@@ -119,7 +119,7 @@ theorem N_add (t u : KPHilbert.Completion F v) :
   have hs : KPLocalCover.sigmaTwo F ζ hζ v
       (KubotaRankTwo.n _ t) (KubotaRankTwo.n _ u) = 1 := by
     simp [KPLocalCover.sigmaTwo, KubotaElementaryLastArgument.tau,
-      n_add_matrix, B_one_left, B_one_right]
+      n_add_matrix, B_one_right]
   rw [N, N, N, KPLocalCover.sectionMap_mul, hs, map_one, one_mul, n_add_matrix]
 
 @[simp] theorem LowerN_zero : LowerN F ζ hζ v 0 = 1 := by
@@ -137,7 +137,7 @@ theorem LowerN_add (t u : KPHilbert.Completion F v) :
       lower_X _ u hu]
     by_cases hz : t + u = 0
     · rw [hz, lower_zero_matrix, KubotaRankTwo.X_one]
-      simp only [one_div, mul_one]
+      simp only [one_div]
       rw [KubotaDefectSymbolAlgebra.inv_inv _ _ _
         (KPHilbert.B3_laws F ζ hζ v).1 (KPHilbert.B3_laws F ζ hζ v).2.1]
       have he : Units.mk0 u hu = -Units.mk0 t ht := by
@@ -175,7 +175,7 @@ theorem W_sq : W F ζ hζ v ^ 2 = 1 := by
   have hs : KPLocalCover.sigmaTwo F ζ hζ v (weylSwap _) (weylSwap _) = 1 := by
     simp only [KPLocalCover.sigmaTwo, KubotaElementaryLastArgument.tau,
       swap_sq_matrix, KubotaRankTwo.X_one, swap_X, swap_det, mul_neg_one,
-      div_one, one_mul]
+      div_one]
     rw [B_one_left, ((KPHilbert.B3_laws F ζ hζ v).2.2.2.2.2 (-1)).1]
     simp
   rw [pow_two, W, KPLocalCover.sectionMap_mul, hs, map_one, one_mul,
@@ -187,7 +187,7 @@ theorem signedW_sq :
   have hs : KPLocalCover.sigmaTwo F ζ hζ v (KubotaRankTwo.w _) (KubotaRankTwo.w _) = 1 := by
     simp only [KPLocalCover.sigmaTwo, KubotaElementaryLastArgument.tau,
       signed_sq_matrix, KubotaRankTwo.X_d, KubotaRankTwo.X_w,
-      KubotaRankTwo.det_w, div_one, one_mul, one_pow]
+      KubotaRankTwo.det_w, div_one, one_mul]
     rw [((KPHilbert.B3_laws F ζ hζ v).2.2.2.2.2 (-1)).1, B_one_left]
     simp
   rw [pow_two, signedW, KPLocalCover.sectionMap_mul, hs, map_one, one_mul,
@@ -203,7 +203,7 @@ theorem A_mul (x y : (KPHilbert.Completion F v)ˣ) :
   have hs : KPLocalCover.sigmaTwo F ζ hζ v (KubotaRankTwo.d _ x 1)
       (KubotaRankTwo.d _ y 1) = KPHilbert.B3 F ζ hζ v x y ^ 2 := by
     simp [KPLocalCover.sigmaTwo, KubotaElementaryLastArgument.tau,
-      d_mul_matrix, B_one_left, B_one_right]
+      d_mul_matrix, B_one_left]
   rw [A, A, KPLocalCover.sectionMap_mul, hs, d_mul_matrix]
   rfl
 
@@ -213,7 +213,7 @@ private theorem n_continuous (K : Type*) [Field K] [TopologicalSpace K]
   constructor
   · apply continuous_pi; intro i; apply continuous_pi; intro j
     fin_cases i <;> fin_cases j <;> simp only [Function.comp_def, KubotaRankTwo.coe_n,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons, Matrix.head_fin_const]
+      Matrix.cons_val_zero]
     all_goals first | exact continuous_const | exact continuous_id
   · have he : ∀ t : K, (KubotaRankTwo.n K t)⁻¹ = KubotaRankTwo.n K (-t) := by
       intro t
@@ -222,7 +222,7 @@ private theorem n_continuous (K : Type*) [Field K] [TopologicalSpace K]
     simp only [he]
     apply continuous_pi; intro i; apply continuous_pi; intro j
     fin_cases i <;> fin_cases j <;> simp only [KubotaRankTwo.coe_n,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons, Matrix.head_fin_const]
+      Matrix.cons_val_zero]
     all_goals first | exact continuous_const | exact continuous_neg
 
 private theorem lower_continuous (K : Type*) [Field K] [TopologicalSpace K]

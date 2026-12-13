@@ -71,7 +71,7 @@ theorem cutoff_pair_decay
       let η : ∀ u v : Ideal (𝓞 F),
           DedekindZetaZeroFree.RayClassCharacter F (u * v) := fun u v =>
         if h : C.ValidPair (u, v) then C.primitive (u, v) h
-        else Sieve.Initial.liftCharacter (by simp [Ideal.dvd_iff_le]) (principalCharacter F)
+        else Sieve.Initial.liftCharacter (by simp) (principalCharacter F)
       have hθ : ∀ u ∈ L, ∀ v ∈ L, ‖θ u v‖ ≤ 1 := by
         intro u _ v _
         dsimp [θ]
@@ -98,7 +98,7 @@ theorem cutoff_pair_decay
           exact hp.offDiagonal (by simp [he, htop])
         calc
           _ = TransformTail.mobiusTail c C.d W C.M C.K p.1 p.2 (η p.1 p.2) := by
-            simp [TransformTail.blockTail, θ, L, hneq, Ne.symm hneq]
+            simp [TransformTail.blockTail, θ, L, hneq]
           _ = _ := by rw [hηp, hCW']; rfl
       rw [heq] at hbound
       calc
@@ -728,7 +728,7 @@ private lemma local_block_budget {F : Type} [Field F] [NumberField F]
       (hthr.2 e he).1 (hthr.2 e he).2 hthr.1.2.2
     convert h using 1 <;> simp only [Context.reflectedRemainder, ReflectedCoprimeTruncation.remainder,
       ReflectedTails.dualCutoffTail, ReflectedTails.dualCutoffSummand, Context.reflectedKernel,
-      ExplicitTerms.norm, Complex.ofReal_div, Complex.ofReal_natCast, Context.L2]
+      ExplicitTerms.norm, Complex.ofReal_natCast, Context.L2]
     rfl
   have hchar (r : Ideal (𝓞 F)) : ‖C.primitive p hp r‖ ≤ 1 := RayOperations.norm_le_one _ _
   have hrbound :

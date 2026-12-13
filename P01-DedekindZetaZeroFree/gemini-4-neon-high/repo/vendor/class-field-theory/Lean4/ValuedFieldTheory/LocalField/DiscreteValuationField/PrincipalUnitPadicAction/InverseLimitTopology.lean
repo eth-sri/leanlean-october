@@ -79,41 +79,6 @@ theorem Internal.principalUnitQuotientCarrierToFull_injective
     ((higherPrincipalUnitGroup.toPrincipalUnitFiltration F).principalUnitSubquotientEquivClassInQuotientOfLe
         (Nat.le_add_left 1 n)).injective
 
-/-- A first principal unit, viewed as a point of its class inside the full
-finite unit quotient. -/
-def Internal.principalUnitToClassInFullQuotient
-    (F : CompleteDVF.{u, v} K) (n : ℕ) :
-    (LocalFieldTheory.DiscreteValuationField.CompleteDVF.higherPrincipalUnitGroup F) 1 →*
-      (higherPrincipalUnitGroup.toPrincipalUnitFiltration F).principalUnitSubgroupClassInQuotient
-        1 (n + 1) where
-  toFun x :=
-    ⟨QuotientGroup.mk (x : F.valuationSubringˣ),
-      (higherPrincipalUnitGroup.toPrincipalUnitFiltration F).principalUnitSubgroupClassInQuotient_mk_mem
-        x.property⟩
-  map_one' := by ext; rfl
-  map_mul' x y := by ext; rfl
-
-/--
-Establishes the identity `((higherPrincipalUnitGroup.toPrincipalUnitFiltration
-F).principalUnitSubquotientEquivClassInQuotientOfLe (Nat.le_add_left 1 n)).symm
-(principalUnitToClassInFullQuotient F n x) = (higherPrincipalUnitGroup.toPrincipalUnitFiltration
-F).principalUnitSubquotientMk 1 (n + 1) x`.
--/
-@[simp] theorem Internal.principalUnitQuotientCarrierEquivClass_symm_toClass
-    (F : CompleteDVF.{u, v} K) (n : ℕ)
-    (x : (LocalFieldTheory.DiscreteValuationField.CompleteDVF.higherPrincipalUnitGroup F) 1) :
-    ((higherPrincipalUnitGroup.toPrincipalUnitFiltration F).principalUnitSubquotientEquivClassInQuotientOfLe
-          (Nat.le_add_left 1 n)).symm
-        (principalUnitToClassInFullQuotient F n x) =
-      (higherPrincipalUnitGroup.toPrincipalUnitFiltration F).principalUnitSubquotientMk
-        1 (n + 1) x := by
-  apply ((higherPrincipalUnitGroup.toPrincipalUnitFiltration F).principalUnitSubquotientEquivClassInQuotientOfLe
-      (Nat.le_add_left 1 n)).injective
-  rw [MulEquiv.apply_symm_apply]
-  apply Subtype.ext
-  exact ((higherPrincipalUnitGroup.toPrincipalUnitFiltration F).coe_principalUnitSubquotientEquivClassInQuotientOfLe_mk
-      (Nat.le_add_left 1 n) x).symm
-
 /--
 Establishes the identity `higherUnitQuotientTransition F hmn (principalUnitQuotientCarrierToFull F
 n q) = principalUnitQuotientCarrierToFull F m (principalUnitQuotientCarrierTransition F hmn q)`.

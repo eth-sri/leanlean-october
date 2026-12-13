@@ -22,7 +22,7 @@ namespace DedekindZetaZeroFree.PrincipalCorrection
 set_option autoImplicit false
 
 open LocalFiniteSums CorrectionFactors InitialSeparatedEuler
-open FrequencyCharacterMasks MaskedHeckeMeromorphic MeromorphicSeparationGluing
+open FrequencyCharacterMasks MaskedHeckeMeromorphic
 
 variable {F : Type} [Field F] [NumberField F]
 variable {A : SArithmeticData F} {σ : F →+* ℂ}

@@ -307,38 +307,6 @@ theorem
       (globalIdeleClassArtinMonoidHom_eq_globalNormResidueMonoidHom
         (K := K) (L := L)) c
 
-/-- The descended global Artin homomorphism is surjective. -/
-theorem globalIdeleClassArtinMonoidHom_surjective :
-    Function.Surjective
-      (globalIdeleClassArtinMonoidHom
-        (K := K) (L := L)) := by
-  rw [
-    globalIdeleClassArtinMonoidHom_eq_globalNormResidueMonoidHom]
-  exact globalNormResidueMonoidHom_surjective K L
-
-/-- The kernel of the descended global Artin homomorphism is exactly
-the genuine idele-class norm range. -/
-@[simp]
-theorem globalIdeleClassArtinMonoidHom_ker :
-    (globalIdeleClassArtinMonoidHom
-      (K := K) (L := L)).ker =
-      (_root_.ideleClassNorm K L).range := by
-  rw [
-    globalIdeleClassArtinMonoidHom_eq_globalNormResidueMonoidHom,
-    globalNormResidueMonoidHom_ker]
-
-/-- An idele class has trivial global Artin symbol exactly when it is
-the norm of an idele class from the extension. -/
-@[simp]
-theorem globalIdeleClassArtinMonoidHom_eq_one_iff
-    (c : IdeleClassGroup K) :
-    globalIdeleClassArtinMonoidHom
-        (K := K) (L := L) c = 1 ↔
-      c ∈ (_root_.ideleClassNorm K L).range := by
-  rw [
-    globalIdeleClassArtinMonoidHom_eq_globalNormResidueMonoidHom,
-    globalNormResidueMonoidHom_eq_one_iff]
-
 end Reciprocity
 end GlobalClassFieldTheory
 

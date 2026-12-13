@@ -381,7 +381,7 @@ private theorem norm_fderiv_average_coordinate_le {n r : ℕ} {Γ : Type*}
   apply mul_le_mul_of_nonneg_left _ (by positivity)
   refine Finset.sum_le_sum fun γ _ => ?_
   have ht := norm_fderiv_operator_term_le D γ u hu (hCchart hx) (coordinateDirection j)
-  have hz : ‖coordinateDirection j‖ = 1 := by simp [coordinateDirection, EuclideanSpace.norm_single]
+  have hz : ‖coordinateDirection j‖ = 1 := by simp [coordinateDirection]
   rw [hz, mul_one, mul_one] at ht
   refine ht.trans (add_le_add ?_ ?_)
   · calc ‖fderiv ℝ u (D.act γ x)‖ * ‖fderiv ℝ (D.act γ) x‖

@@ -318,19 +318,6 @@ noncomputable instance
     (standardLubinTateLevelField hπ n)
     (standardLubinTateLevelCompleteDVF hπ n).valuationSubring
 
-/-- The chosen complete-DVF structure is a local-field structure: its
-residue field is finite over the finite residue field of `F`. -/
-noncomputable def standardLubinTateLevelLocalField
-    {F : LocalField.{u, v} K} {π : F.valuationSubring}
-    (hπ : F.toCompleteDVF.valuation.IsUniformizer (π : K)) (n : ℕ) :
-    LocalField.{u, 0} (standardLubinTateLevelField hπ n) := by
-  let target := standardLubinTateLevelCompleteDVF hπ n
-  letI : FiniteDimensional F.residueField target.residueField :=
-    residueField_finiteDimensional_of_moduleFinite F.toCompleteDVF target
-  letI : Finite target.residueField :=
-    Module.finite_of_finite F.residueField
-  exact { toCompleteDVF := target }
-
 /-- The level generator is integral over the base valuation ring, witnessed
 by the genuine integral primitive division polynomial. -/
 theorem standardLubinTateLevelGenerator_isIntegral_over_valuationSubring
@@ -341,28 +328,6 @@ theorem standardLubinTateLevelGenerator_isIntegral_over_valuationSubring
   ⟨standardLubinTatePrimitivePolynomial F π n,
     standardLubinTatePrimitivePolynomial_monic F π n,
     standardLubinTateLevelGenerator_aeval_primitivePolynomial hπ n⟩
-
-/-- The integral minimal polynomial of the primitive level generator is the
-standard primitive division polynomial. -/
-theorem standardLubinTatePrimitivePoint_minpoly
-    {F : LocalField.{u, v} K} {π : F.valuationSubring}
-    (hπ : F.toCompleteDVF.valuation.IsUniformizer (π : K)) (n : ℕ) :
-    minpoly F.valuationSubring
-        (standardLubinTateLevelPowerBasis hπ n).gen =
-      standardLubinTatePrimitivePolynomial F π n := by
-  have hgen :
-      IsIntegral F.valuationSubring
-        (standardLubinTateLevelPowerBasis hπ n).gen := by
-    simpa only [standardLubinTateLevelGenerator] using
-      standardLubinTateLevelGenerator_isIntegral_over_valuationSubring
-        hπ n
-  apply Polynomial.map_injective
-    (algebraMap F.valuationSubring K)
-    (fun x y h => Subtype.ext h)
-  rw [← minpoly.isIntegrallyClosed_eq_field_fractions' K
-      hgen,
-    standardLubinTateLevelPowerBasis_minpoly hπ n]
-  rfl
 
 /-- The chosen primitive root belongs to the selected integral-closure
 valuation ring. -/
@@ -407,42 +372,6 @@ theorem standardLubinTatePrimitivePointInteger_coe
     (standardLubinTatePrimitivePointInteger hπ n).val =
         standardLubinTateLevelGenerator hπ n :=
   rfl
-
-/-- The primitive Lubin--Tate point generates the entire integral-closure
-valuation ring over the base valuation ring. -/
-theorem standardLubinTatePrimitivePointInteger_adjoin_eq_top
-    {F : LocalField.{u, v} K} {π : F.valuationSubring}
-    (hπ : F.toCompleteDVF.valuation.IsUniformizer (π : K)) (n : ℕ) :
-    Algebra.adjoin F.valuationSubring
-        ({standardLubinTatePrimitivePointInteger hπ n} :
-          Set
-            (standardLubinTateLevelCompleteDVF hπ n).valuationSubring) =
-      ⊤ := by
-  let : FiniteDimensional K (standardLubinTateLevelField hπ n) :=
-    standardLubinTateLevelField_finiteDimensional hπ n
-  let : IsScalarTower F.valuationSubring
-      (standardLubinTateLevelCompleteDVF hπ n).valuationSubring
-      (standardLubinTateLevelField hπ n) :=
-    IsScalarTower.of_algebraMap_eq' rfl
-  let : IsIntegralClosure
-      (standardLubinTateLevelCompleteDVF hπ n).valuationSubring
-      F.valuationSubring (standardLubinTateLevelField hπ n) :=
-    standardLubinTateLevelCompleteDVF_isIntegralClosure hπ n
-  have hπIrreducible : Irreducible π :=
-    (IsDiscreteValuationRing.irreducible_iff_uniformizer π).2
-      (F.toCompleteDVF.maximalIdeal_eq_span_uniformizer hπ)
-  apply
-    integralClosure_adjoin_eq_top_of_powerBasis_minpoly_isEisensteinAt
-      (standardLubinTateLevelPowerBasis hπ n)
-      π hπIrreducible
-      (standardLubinTatePrimitivePointInteger hπ n)
-      (by rfl)
-      (fun x y h => Subtype.ext h)
-      (standardLubinTateLevelGenerator_isIntegral_over_valuationSubring
-        hπ n)
-  rw [standardLubinTatePrimitivePoint_minpoly hπ n]
-  rw [← F.toCompleteDVF.maximalIdeal_eq_span_uniformizer hπ]
-  exact standardLubinTatePrimitivePolynomial_isEisensteinAt hπ n
 
  noncomputable def
     standardLubinTatePrimitivePointIntegerToSeparableClosure

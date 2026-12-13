@@ -5,10 +5,33 @@ public import ClassFieldTheory.GlobalClassFieldTheory.Reciprocity.CyclotomicIdel
 public import ClassFieldTheory.GlobalClassFieldTheory.Reciprocity.CyclotomicZHatBaseChange
 public import ClassFieldTheory.GlobalClassFieldTheory.Reciprocity.IdeleClassDirectLimitExtension
 public import ClassFieldTheory.AlgebraicNumberTheory.Idele.NormOneCompact
-public import ClassFieldTheory.AlgebraicNumberTheory.Idele.NormTopology.IdeleClassNorm
+public import ClassFieldTheory.AlgebraicNumberTheory.Idele.PrincipalNorm
+public import ClassFieldTheory.AlgebraicNumberTheory.Idele.Extension.IdealClass
+public import ClassFieldTheory.AlgebraicNumberTheory.Idele.Norm
+public import ClassFieldTheory.AlgebraicNumberTheory.Idele.Extension.IdeleNormComponents
+public import ClassFieldTheory.AlgebraicNumberTheory.Idele.Extension.NormLocalOrder
+public import Mathlib.Algebra.BigOperators.Finprod
+public import Mathlib.NumberTheory.NumberField.Completion.Ramification
+public import Mathlib.RingTheory.Ideal.Norm.RelNorm
 public import ClassFieldTheory.AbstractClassFieldTheory.Degree.Valuation
 
 @[expose] public section
+
+
+set_option quotPrecheck false
+set_option hygiene false
+local notation:max "§" f:max => f K E
+local notation "q0_" => IdeleGroup.principalIdele K x
+local notation "q1_" => LocalClassFieldTheory.abstractFixedField ℚ (SeparableClosure ℚ) H.field
+local notation "q2_" => SeparableClosure ℚ ≃ₐ[ℚ] SeparableClosure ℚ
+local notation "q3_" => QuotientGroup.mk' (IdeleGroup.principalSubgroup K) a
+local notation "q4_" => QuotientGroup.mk' N a
+local notation "q5_" => numberFieldCyclotomicZHatCompositum K
+local notation "q6_" => rationalAbstractFixedFieldIdeleClassEquivFixed H.field c
+local notation "q7_" => IdeleClassGroup K
+local notation "q8_" => Additive.ofMul a
+set_option hygiene true
+set_option quotPrecheck true
 
 /-
 Copyright (c) 2026 Naganori Yamaguchi (https://github.com/n-yamaguchi-0729). All rights reserved.
@@ -77,9 +100,9 @@ rational and number-field cyclotomic values. -/
     (hN : N ≤ f.toMonoidHom.ker) : (A ⧸ N) →ₜ* B := by
   let φ : (A ⧸ N) →* B := QuotientGroup.lift N f.toMonoidHom hN
   have hcomp :
-      Continuous (fun a : A => φ (QuotientGroup.mk' N a)) := by
+      Continuous (fun a : A => φ q4_) := by
     refine f.continuous_toFun.congr (fun a => ?_)
-    change f.toMonoidHom a = φ (QuotientGroup.mk' N a)
+    change f.toMonoidHom a = φ q4_
     exact (QuotientGroup.lift_mk N hN a).symm
   exact
     { toMonoidHom := φ
@@ -94,10 +117,10 @@ private theorem ideleClassContinuousQuotientLift_mk
     (N : Subgroup A) [N.Normal] (f : A →ₜ* B)
     (hN : N ≤ f.toMonoidHom.ker) (a : A) :
     ideleClassContinuousQuotientLift N f hN
-        (QuotientGroup.mk' N a) =
+        q4_ =
       f a := by
   change QuotientGroup.lift N f.toMonoidHom hN
-      (QuotientGroup.mk' N a) = f a
+      q4_ = f a
   exact QuotientGroup.lift_mk N hN a
 
 /-- Principal rational ideles lie in the kernel of the cyclotomic value. -/
@@ -169,14 +192,14 @@ variable (K : Type) [Field K] [NumberField K]
   rintro _ ⟨x, rfl⟩
   change
     normalizedCyclotomicZHatIdeleValue K
-        (Additive.ofMul (IdeleGroup.principalIdele K x)) =
+        (Additive.ofMul q0_) =
       0
   exact normalizedCyclotomicZHatIdeleValue_principalIdele_eq_zero K x
 
 /-- The normalized cyclotomic value descended continuously through
 `C_K = I_K / Kˣ`. -/
 noncomputable def normalizedCyclotomicZHatIdeleClassValueContinuousMul :
-    IdeleClassGroup K →ₜ* Multiplicative ZHat :=
+    q7_ →ₜ* Multiplicative ZHat :=
   ideleClassContinuousQuotientLift
     (IdeleGroup.principalSubgroup K)
     (normalizedCyclotomicZHatIdeleValueContinuousMul K)
@@ -187,11 +210,10 @@ noncomputable def normalizedCyclotomicZHatIdeleClassValueContinuousMul :
 theorem normalizedCyclotomicZHatIdeleClassValueContinuousMul_mk
     (a : IdeleGroup K) :
     normalizedCyclotomicZHatIdeleClassValueContinuousMul K
-        (QuotientGroup.mk'
-          (IdeleGroup.principalSubgroup K) a) =
+        q3_ =
       Multiplicative.ofAdd
         (normalizedCyclotomicZHatIdeleValue K
-          (Additive.ofMul a)) := by
+          q8_) := by
   exact
     ideleClassContinuousQuotientLift_mk
       (IdeleGroup.principalSubgroup K)
@@ -201,7 +223,7 @@ theorem normalizedCyclotomicZHatIdeleClassValueContinuousMul_mk
 /-- The normalized cyclotomic value on idele classes, in continuous
 additive notation. -/
 noncomputable def normalizedCyclotomicZHatIdeleClassValueContinuous :
-    Additive (IdeleClassGroup K) →ₜ+ ZHat where
+    Additive q7_ →ₜ+ ZHat where
   __ := MonoidHom.toAdditiveLeft
     (normalizedCyclotomicZHatIdeleClassValueContinuousMul K).toMonoidHom
   continuous_toFun := continuous_toAdd.comp
@@ -214,17 +236,15 @@ theorem normalizedCyclotomicZHatIdeleClassValueContinuous_mk
     (a : IdeleGroup K) :
     normalizedCyclotomicZHatIdeleClassValueContinuous K
         (Additive.ofMul
-          (QuotientGroup.mk'
-            (IdeleGroup.principalSubgroup K) a)) =
+          q3_) =
       normalizedCyclotomicZHatIdeleValue K
         (Additive.ofMul a) := by
   change
     Multiplicative.toAdd
         (normalizedCyclotomicZHatIdeleClassValueContinuousMul K
-          (QuotientGroup.mk'
-            (IdeleGroup.principalSubgroup K) a)) =
+          q3_) =
       normalizedCyclotomicZHatIdeleValue K
-        (Additive.ofMul a)
+        q8_
   rw [normalizedCyclotomicZHatIdeleClassValueContinuousMul_mk]
   rfl
 
@@ -240,8 +260,8 @@ theorem
     infiniteGlobalArtinMonoidHom_numberFieldCyclotomicZHatCompositum_principalIdele
     (x : Kˣ) :
     infiniteGlobalArtinMonoidHom K
-        (numberFieldCyclotomicZHatCompositum K)
-        (IdeleGroup.principalIdele K x) =
+        q5_
+        q0_ =
       1 := by
   apply numberFieldCyclotomicZHatCompositumRestriction_injective K
   rw [
@@ -258,12 +278,12 @@ theorem
 `ZHat`-compositum, descended to the idele class group. -/
 noncomputable def
     numberFieldCyclotomicZHatCompositumIdeleClassArtinMonoidHom :
-    IdeleClassGroup K →*
-      Gal(numberFieldCyclotomicZHatCompositum K / K) :=
+    q7_ →*
+      Gal(q5_ / K) :=
   QuotientGroup.lift
     (IdeleGroup.principalSubgroup K)
     (infiniteGlobalArtinMonoidHom K
-      (numberFieldCyclotomicZHatCompositum K)).toMonoidHom
+      q5_).toMonoidHom
     (by
       rintro _ ⟨x, rfl⟩
       exact
@@ -277,10 +297,9 @@ theorem
     numberFieldCyclotomicZHatCompositumIdeleClassArtinMonoidHom_mk
     (a : IdeleGroup K) :
     numberFieldCyclotomicZHatCompositumIdeleClassArtinMonoidHom K
-        (QuotientGroup.mk'
-          (IdeleGroup.principalSubgroup K) a) =
+        q3_ =
       infiniteGlobalArtinMonoidHom K
-        (numberFieldCyclotomicZHatCompositum K) a := by
+        q5_ a := by
   rw [numberFieldCyclotomicZHatCompositumIdeleClassArtinMonoidHom]
   exact QuotientGroup.lift_mk _ _ _
 
@@ -289,7 +308,7 @@ idele-class Artin symbol over `K` is exactly `f_K` times the normalized
 cyclotomic valuation. -/
 theorem
     numberFieldCyclotomicZHatCompositumIdeleClassArtin_coordinate
-    (c : IdeleClassGroup K) :
+    (c : q7_) :
     Multiplicative.toAdd
         (rationalCyclotomicZHatFieldGalEquivZHat
           (numberFieldCyclotomicZHatCompositumRestriction K
@@ -306,12 +325,12 @@ theorem
     numberFieldCyclotomicZHatCompositumRestriction_infiniteGlobalArtinMonoidHom,
     normalizedCyclotomicZHatIdeleClassValueContinuous_mk]
   change
-    cyclotomicZHatNormComposite K (Additive.ofMul a) =
+    cyclotomicZHatNormComposite K q8_ =
       cyclotomicZHatIntersectionDegree K •
-        normalizedCyclotomicZHatIdeleValue K (Additive.ofMul a)
+        normalizedCyclotomicZHatIdeleValue K q8_
   exact
     (cyclotomicZHatIntersectionDegree_nsmul_normalizedIdeleValue
-      K (Additive.ofMul a)).symm
+      K q8_).symm
 
 /-- The kernel of the genuine Artin map to the cyclotomic
 `ZHat`-compositum is the zero fibre of the normalized cyclotomic
@@ -319,7 +338,7 @@ idele-class valuation. -/
 @[simp]
 theorem
     numberFieldCyclotomicZHatCompositumIdeleClassArtin_eq_one_iff
-    (c : IdeleClassGroup K) :
+    (c : q7_) :
     numberFieldCyclotomicZHatCompositumIdeleClassArtinMonoidHom K c =
         1 ↔
       normalizedCyclotomicZHatIdeleClassValueContinuous K
@@ -373,7 +392,7 @@ module-finiteness construction from being rebuilt along distinct paths. -/
     NumberField
       (numberFieldCyclotomicZHatFiniteLayerInCompositum K E) :=
   NumberField.of_module_finite K
-    (numberFieldCyclotomicZHatFiniteLayerInCompositum K E)
+    §numberFieldCyclotomicZHatFiniteLayerInCompositum
 
 attribute [local instance]
   numberFieldCyclotomicZHatFiniteLayerNumberField
@@ -385,14 +404,14 @@ attribute [local instance]
     Type where
   toMonoidHom :
     IdeleGroup K →*
-      Gal(numberFieldCyclotomicZHatFiniteLayerInCompositum K E / K)
+      Gal(§numberFieldCyclotomicZHatFiniteLayerInCompositum / K)
   principal (x : Kˣ) :
-    toMonoidHom (IdeleGroup.principalIdele K x) = 1
+    toMonoidHom q0_ = 1
   restriction (a : IdeleGroup K) :
     AlgEquiv.restrictNormalHom
-        (numberFieldCyclotomicZHatFiniteLayerInCompositum K E)
+        §numberFieldCyclotomicZHatFiniteLayerInCompositum
         (infiniteGlobalArtinMonoidHom K
-          (numberFieldCyclotomicZHatCompositum K) a) =
+          q5_ a) =
       toMonoidHom a
 
  theorem
@@ -404,43 +423,43 @@ attribute [local instance]
     globalArtinMonoidHom
         (K := K)
         (L :=
-          numberFieldCyclotomicZHatFiniteLayerInCompositum K E)
-        (IdeleGroup.principalIdele K x) =
+          §numberFieldCyclotomicZHatFiniteLayerInCompositum)
+        q0_ =
       1 := by
   have hprojection :
       AlgEquiv.restrictNormalHom
-          (numberFieldCyclotomicZHatFiniteLayerInCompositum K E)
+          §numberFieldCyclotomicZHatFiniteLayerInCompositum
           (infiniteGlobalArtinMonoidHom K
-            (numberFieldCyclotomicZHatCompositum K)
-            (IdeleGroup.principalIdele K x)) =
+            q5_
+            q0_) =
         globalArtinMonoidHom
           (K := K)
           (L :=
-            numberFieldCyclotomicZHatFiniteLayerInCompositum K E)
+            §numberFieldCyclotomicZHatFiniteLayerInCompositum)
           (IdeleGroup.principalIdele K x) :=
     restrictNormalHom_infiniteGlobalArtinMonoidHom
-      K (numberFieldCyclotomicZHatCompositum K)
-      (IdeleGroup.principalIdele K x)
-      (numberFieldCyclotomicZHatFiniteGaloisLayerInCompositum K E)
+      K q5_
+      q0_
+      §numberFieldCyclotomicZHatFiniteGaloisLayerInCompositum
   calc
     globalArtinMonoidHom
           (K := K)
           (L :=
-            numberFieldCyclotomicZHatFiniteLayerInCompositum K E)
-          (IdeleGroup.principalIdele K x) =
+            §numberFieldCyclotomicZHatFiniteLayerInCompositum)
+          q0_ =
         AlgEquiv.restrictNormalHom
-          (numberFieldCyclotomicZHatFiniteLayerInCompositum K E)
+          §numberFieldCyclotomicZHatFiniteLayerInCompositum
           (infiniteGlobalArtinMonoidHom K
-            (numberFieldCyclotomicZHatCompositum K)
-            (IdeleGroup.principalIdele K x)) :=
+            q5_
+            q0_) :=
       hprojection.symm
     _ = AlgEquiv.restrictNormalHom
-        (numberFieldCyclotomicZHatFiniteLayerInCompositum K E) 1 := by
+        §numberFieldCyclotomicZHatFiniteLayerInCompositum 1 := by
       rw [
         infiniteGlobalArtinMonoidHom_numberFieldCyclotomicZHatCompositum_principalIdele]
     _ = 1 := map_one
       (AlgEquiv.restrictNormalHom
-        (numberFieldCyclotomicZHatFiniteLayerInCompositum K E))
+        §numberFieldCyclotomicZHatFiniteLayerInCompositum)
 
  theorem
     rawGlobalArtinMonoidHom_numberFieldCyclotomicZHatFiniteLayer_restriction
@@ -449,33 +468,31 @@ attribute [local instance]
         ℚ rationalCyclotomicZHatField)
     (a : IdeleGroup K) :
     AlgEquiv.restrictNormalHom
-        (numberFieldCyclotomicZHatFiniteLayerInCompositum K E)
+        §numberFieldCyclotomicZHatFiniteLayerInCompositum
         (infiniteGlobalArtinMonoidHom K
-          (numberFieldCyclotomicZHatCompositum K) a) =
+          q5_ a) =
       globalArtinMonoidHom
         (K := K)
         (L :=
-          numberFieldCyclotomicZHatFiniteLayerInCompositum K E) a :=
+          §numberFieldCyclotomicZHatFiniteLayerInCompositum) a :=
   restrictNormalHom_infiniteGlobalArtinMonoidHom
-    K (numberFieldCyclotomicZHatCompositum K) a
-    (numberFieldCyclotomicZHatFiniteGaloisLayerInCompositum K E)
+    K q5_ a
+    §numberFieldCyclotomicZHatFiniteGaloisLayerInCompositum
 
  noncomputable def
     numberFieldCyclotomicZHatFiniteLayerArtinData
     (E :
       FiniteGaloisIntermediateField
         ℚ rationalCyclotomicZHatField) :
-    NumberFieldCyclotomicZHatFiniteLayerArtinData K E where
+    §NumberFieldCyclotomicZHatFiniteLayerArtinData where
   toMonoidHom :=
     globalArtinMonoidHom
       (K := K)
-      (L := numberFieldCyclotomicZHatFiniteLayerInCompositum K E)
+      (L := §numberFieldCyclotomicZHatFiniteLayerInCompositum)
   principal :=
-    rawGlobalArtinMonoidHom_numberFieldCyclotomicZHatFiniteLayer_principalIdele
-      K E
+    §rawGlobalArtinMonoidHom_numberFieldCyclotomicZHatFiniteLayer_principalIdele
   restriction :=
-    rawGlobalArtinMonoidHom_numberFieldCyclotomicZHatFiniteLayer_restriction
-      K E
+    §rawGlobalArtinMonoidHom_numberFieldCyclotomicZHatFiniteLayer_restriction
 
 /-- The chosen finite-layer global Artin map, kept opaque so every descended
 idele-class declaration shares the same dependent instance data. -/
@@ -485,8 +502,8 @@ noncomputable def
       FiniteGaloisIntermediateField
         ℚ rationalCyclotomicZHatField) :
     IdeleGroup K →*
-      Gal(numberFieldCyclotomicZHatFiniteLayerInCompositum K E / K) :=
-  (numberFieldCyclotomicZHatFiniteLayerArtinData K E).toMonoidHom
+      Gal(§numberFieldCyclotomicZHatFiniteLayerInCompositum / K) :=
+  (§numberFieldCyclotomicZHatFiniteLayerArtinData).toMonoidHom
 
 /-- Every finite cyclotomic layer over a number field inherits the
 principal-idele product formula from the full cyclotomic
@@ -498,11 +515,11 @@ theorem
       FiniteGaloisIntermediateField
         ℚ rationalCyclotomicZHatField)
     (x : Kˣ) :
-    numberFieldCyclotomicZHatFiniteLayerGlobalArtinMonoidHom K E
-        (IdeleGroup.principalIdele K x) =
+    §numberFieldCyclotomicZHatFiniteLayerGlobalArtinMonoidHom
+        q0_ =
       1 := by
   exact
-    (numberFieldCyclotomicZHatFiniteLayerArtinData K E).principal x
+    (§numberFieldCyclotomicZHatFiniteLayerArtinData).principal x
 
  theorem
     numberFieldCyclotomicZHatFiniteLayer_principalSubgroup_le_ker
@@ -510,11 +527,10 @@ theorem
       FiniteGaloisIntermediateField
         ℚ rationalCyclotomicZHatField) :
     IdeleGroup.principalSubgroup K ≤
-      (numberFieldCyclotomicZHatFiniteLayerGlobalArtinMonoidHom K E).ker := by
+      (§numberFieldCyclotomicZHatFiniteLayerGlobalArtinMonoidHom).ker := by
   rintro _ ⟨x, rfl⟩
   exact
-    globalArtinMonoidHom_numberFieldCyclotomicZHatFiniteLayer_principalIdele
-      K E x
+    §globalArtinMonoidHom_numberFieldCyclotomicZHatFiniteLayer_principalIdele x
 
 /-- The actual chosen-local-factor Artin map of a finite cyclotomic
 layer, descended through `C_K = I_K / Kˣ`. -/
@@ -523,13 +539,13 @@ noncomputable def
     (E :
       FiniteGaloisIntermediateField
         ℚ rationalCyclotomicZHatField) :
-    IdeleClassGroup K →*
-      Gal(numberFieldCyclotomicZHatFiniteLayerInCompositum K E / K) := by
+    q7_ →*
+      Gal(§numberFieldCyclotomicZHatFiniteLayerInCompositum / K) := by
   exact
     QuotientGroup.lift
       (IdeleGroup.principalSubgroup K)
-      (numberFieldCyclotomicZHatFiniteLayerGlobalArtinMonoidHom K E)
-      (numberFieldCyclotomicZHatFiniteLayer_principalSubgroup_le_ker K E)
+      §numberFieldCyclotomicZHatFiniteLayerGlobalArtinMonoidHom
+      §numberFieldCyclotomicZHatFiniteLayer_principalSubgroup_le_ker
 
 /-- Evaluation of the descended finite-layer Artin map on an idele
 representative. -/
@@ -540,15 +556,14 @@ theorem
       FiniteGaloisIntermediateField
         ℚ rationalCyclotomicZHatField)
     (a : IdeleGroup K) :
-    numberFieldCyclotomicZHatFiniteLayerIdeleClassArtinMonoidHom K E
-        (QuotientGroup.mk'
-          (IdeleGroup.principalSubgroup K) a) =
-      numberFieldCyclotomicZHatFiniteLayerGlobalArtinMonoidHom K E a := by
+    §numberFieldCyclotomicZHatFiniteLayerIdeleClassArtinMonoidHom
+        q3_ =
+      §numberFieldCyclotomicZHatFiniteLayerGlobalArtinMonoidHom a := by
   rw [numberFieldCyclotomicZHatFiniteLayerIdeleClassArtinMonoidHom]
   exact
     QuotientGroup.lift_mk
       (IdeleGroup.principalSubgroup K)
-      (numberFieldCyclotomicZHatFiniteLayer_principalSubgroup_le_ker K E)
+      §numberFieldCyclotomicZHatFiniteLayer_principalSubgroup_le_ker
       a
 
 /-- Restriction of the descended Artin map of the full cyclotomic
@@ -560,7 +575,7 @@ theorem
       FiniteGaloisIntermediateField
         ℚ rationalCyclotomicZHatField) :
     (AlgEquiv.restrictNormalHom
-        (numberFieldCyclotomicZHatFiniteLayerInCompositum K E)).comp
+        §numberFieldCyclotomicZHatFiniteLayerInCompositum).comp
         (numberFieldCyclotomicZHatCompositumIdeleClassArtinMonoidHom K) =
       numberFieldCyclotomicZHatFiniteLayerIdeleClassArtinMonoidHom K E := by
   apply MonoidHom.ext
@@ -573,7 +588,7 @@ theorem
     numberFieldCyclotomicZHatCompositumIdeleClassArtinMonoidHom_mk,
     numberFieldCyclotomicZHatFiniteLayerIdeleClassArtinMonoidHom_mk]
   exact
-    (numberFieldCyclotomicZHatFiniteLayerArtinData K E).restriction a
+    (§numberFieldCyclotomicZHatFiniteLayerArtinData).restriction a
 
 /-- The descended rational class value has dense image already on the
 compact norm-one idele class group. -/
@@ -651,7 +666,7 @@ theorem normalizedCyclotomicZHatIdeleClassValue_normOne_denseRange :
     DenseRange
       (fun c : IdeleClassGroup.normOneSubgroup (K := K) =>
         normalizedCyclotomicZHatIdeleClassValueContinuous K
-          (Additive.ofMul (c : IdeleClassGroup K))) := by
+          (Additive.ofMul (c : q7_))) := by
   apply
     (normalizedCyclotomicZHatIdeleValue_normOne_denseRange K).mono
   rintro z ⟨b, rfl⟩
@@ -671,11 +686,11 @@ theorem normalizedCyclotomicZHatIdeleClassValue_normOne_surjective :
     Function.Surjective
       (fun c : IdeleClassGroup.normOneSubgroup (K := K) =>
         normalizedCyclotomicZHatIdeleClassValueContinuous K
-          (Additive.ofMul (c : IdeleClassGroup K))) := by
+          (Additive.ofMul (c : q7_))) := by
   let f :=
     fun c : IdeleClassGroup.normOneSubgroup (K := K) =>
       normalizedCyclotomicZHatIdeleClassValueContinuous K
-        (Additive.ofMul (c : IdeleClassGroup K))
+        (Additive.ofMul (c : q7_))
   have hf : Continuous f := by
     exact
       (normalizedCyclotomicZHatIdeleClassValueContinuous K).continuous_toFun.comp
@@ -699,25 +714,7 @@ theorem normalizedCyclotomicZHatIdeleClassValue_surjective :
   intro z
   obtain ⟨c, hc⟩ :=
     normalizedCyclotomicZHatIdeleClassValue_normOne_surjective K z
-  exact ⟨Additive.ofMul (c : IdeleClassGroup K), hc⟩
-
-/-- The normalized cyclotomic class value has full value group. -/
-@[simp]
-theorem normalizedCyclotomicZHatIdeleClassValue_range :
-    (normalizedCyclotomicZHatIdeleClassValueContinuous K).toAddMonoidHom.range =
-      (⊤ : AddSubgroup ZHat) :=
-  AddMonoidHom.range_eq_top_of_surjective
-    (normalizedCyclotomicZHatIdeleClassValueContinuous K).toAddMonoidHom
-    (normalizedCyclotomicZHatIdeleClassValue_surjective K)
-
-/-- The rational cyclotomic class value has full value group. -/
-@[simp]
-theorem rationalCyclotomicZHatIdeleClassValue_range :
-    rationalCyclotomicZHatIdeleClassValueContinuous.toAddMonoidHom.range =
-      (⊤ : AddSubgroup ZHat) :=
-  AddMonoidHom.range_eq_top_of_surjective
-    rationalCyclotomicZHatIdeleClassValueContinuous.toAddMonoidHom
-    rationalCyclotomicZHatIdeleClassValue_surjective
+  exact ⟨Additive.ofMul (c : q7_), hc⟩
 
 /-- The defining normalized-value identity after descent to idele
 classes:
@@ -725,7 +722,7 @@ classes:
 `f_K v_K(c) = v_ℚ(N_{K/ℚ} c)`. -/
 theorem
     cyclotomicZHatIntersectionDegree_nsmul_normalizedIdeleClassValue
-    (c : Additive (IdeleClassGroup K)) :
+    (c : Additive q7_) :
     cyclotomicZHatIntersectionDegree K •
         normalizedCyclotomicZHatIdeleClassValueContinuous K c =
       rationalCyclotomicZHatIdeleClassValueContinuous
@@ -748,19 +745,19 @@ theorem
     rationalCyclotomicZHatIdeleClassValueContinuous_mk]
   simpa only [cyclotomicZHatNormComposite_apply] using
     (cyclotomicZHatIntersectionDegree_nsmul_normalizedIdeleValue
-      K (Additive.ofMul a))
+      K q8_)
 
 /-- The rational cyclotomic value after the actual class norm
 `N_{K/ℚ} : C_K → C_ℚ`. -/
 noncomputable def rationalCyclotomicZHatIdeleClassNormComposite :
-    Additive (IdeleClassGroup K) →+ ZHat :=
+    Additive q7_ →+ ZHat :=
   (rationalCyclotomicZHatIdeleClassValueContinuous.toAddMonoidHom).comp
       (MonoidHom.toAdditive (_root_.ideleClassNorm ℚ K))
 
 /-- Evaluation of the rational class-norm composite. -/
 @[simp]
 theorem rationalCyclotomicZHatIdeleClassNormComposite_apply
-    (c : Additive (IdeleClassGroup K)) :
+    (c : Additive q7_) :
     rationalCyclotomicZHatIdeleClassNormComposite K c =
       rationalCyclotomicZHatIdeleClassValueContinuous
         (Additive.ofMul
@@ -821,83 +818,9 @@ theorem normalizedCyclotomicZHatNormOneIdeleClassValue_surjective :
   refine ⟨Additive.ofMul c, ?_⟩
   change
     normalizedCyclotomicZHatIdeleClassValueContinuous K
-        (Additive.ofMul (c : IdeleClassGroup K)) =
+        (Additive.ofMul (c : q7_)) =
       z
   exact hc
-
-/-- The rational class value composed with the actual class norm,
-restricted to norm-one idele classes.  The codomain restriction in
-`normOneNorm` is supplied by preservation of the absolute idele norm. -/
-noncomputable def rationalCyclotomicZHatNormOneIdeleClassNormComposite :
-    Additive (IdeleClassGroup.normOneSubgroup (K := K)) →+ ZHat :=
-  (rationalCyclotomicZHatIdeleClassValueContinuous.toAddMonoidHom).comp
-      (MonoidHom.toAdditive
-        ((IdeleClassGroup.normOneSubgroup (K := ℚ)).subtype.comp
-          (IdeleClassGroup.normOneNorm ℚ K)))
-
-/-- The normalized identity restricted to the actual norm-one class
-norm. -/
-theorem
-    cyclotomicZHatIntersectionDegree_nsmul_normalizedNormOneIdeleClassValue
-    (c : Additive
-      (IdeleClassGroup.normOneSubgroup (K := K))) :
-    cyclotomicZHatIntersectionDegree K •
-        normalizedCyclotomicZHatNormOneIdeleClassValue K c =
-      rationalCyclotomicZHatNormOneIdeleClassNormComposite K c := by
-  change
-    cyclotomicZHatIntersectionDegree K •
-        normalizedCyclotomicZHatIdeleClassValueContinuous K
-          (Additive.ofMul
-            ((Additive.toMul c :
-                IdeleClassGroup.normOneSubgroup (K := K)) :
-              IdeleClassGroup K)) =
-      rationalCyclotomicZHatIdeleClassValueContinuous
-        (Additive.ofMul
-          ((IdeleClassGroup.normOneNorm ℚ K
-              (Additive.toMul c) :
-            IdeleClassGroup.normOneSubgroup (K := ℚ)) :
-            IdeleClassGroup ℚ))
-  rw [IdeleClassGroup.normOneNorm_apply]
-  exact
-    cyclotomicZHatIntersectionDegree_nsmul_normalizedIdeleClassValue
-      K
-      (Additive.ofMul
-        ((Additive.toMul c :
-            IdeleClassGroup.normOneSubgroup (K := K)) :
-          IdeleClassGroup K))
-
-/-- The exact cyclotomic image of the actual class norm is already
-attained on norm-one idele classes. -/
-theorem
-    rationalCyclotomicZHatNormOneIdeleClassNormComposite_range :
-    (rationalCyclotomicZHatNormOneIdeleClassNormComposite K).range =
-      nsmulImage (⊤ : AddSubgroup ZHat)
-        (cyclotomicZHatIntersectionDegree K) := by
-  ext z
-  constructor
-  · rintro ⟨c, rfl⟩
-    rw [mem_nsmulImage_iff]
-    refine
-      ⟨normalizedCyclotomicZHatNormOneIdeleClassValue K c,
-        AddSubgroup.mem_top _, ?_⟩
-    exact
-      cyclotomicZHatIntersectionDegree_nsmul_normalizedNormOneIdeleClassValue
-        K c
-  · rw [mem_nsmulImage_iff]
-    rintro ⟨x, _hx, hx⟩
-    obtain ⟨c, hc⟩ :=
-      normalizedCyclotomicZHatNormOneIdeleClassValue_surjective K x
-    refine ⟨c, ?_⟩
-    calc
-      rationalCyclotomicZHatNormOneIdeleClassNormComposite K c =
-          cyclotomicZHatIntersectionDegree K •
-            normalizedCyclotomicZHatNormOneIdeleClassValue K c :=
-        (cyclotomicZHatIntersectionDegree_nsmul_normalizedNormOneIdeleClassValue
-          K c).symm
-      _ =
-          cyclotomicZHatIntersectionDegree K • x := by
-        rw [hc]
-      _ = z := hx
 
 /-- The rational cyclotomic class valuation transported to the
 distinguished base fixed part of the absolute idele-class
@@ -906,7 +829,7 @@ noncomputable def rationalCyclotomicZHatValuation :
     KummerTheory.ambientFixedAddSubgroup
         rationalIdeleClassRepresentation
         (ClassFormation.baseField
-          (SeparableClosure ℚ ≃ₐ[ℚ] SeparableClosure ℚ)) →+
+          q2_) →+
       ZHat :=
   (rationalCyclotomicZHatIdeleClassValueContinuous.toAddMonoidHom).comp
       rationalIdeleClassEquivBaseFixed.symm.toAddMonoidHom
@@ -965,10 +888,10 @@ variable
 local instance rationalCyclotomicFiniteAbstractFieldQuotientFinite :
     Finite
       ((ClassFormation.baseField
-        (SeparableClosure ℚ ≃ₐ[ℚ] SeparableClosure ℚ)).toSubgroup ⧸
+        q2_).toSubgroup ⧸
         CyclicCohomology.extensionSubgroup
           (ClassFormation.baseField
-            (SeparableClosure ℚ ≃ₐ[ℚ] SeparableClosure ℚ))
+            q2_)
           H.field (ClassFormation.le_baseField H.field)) :=
   H.finite
 
@@ -988,8 +911,7 @@ theorem rationalAbstractFixedFieldNumberField :
         ℚ (SeparableClosure ℚ) H.field) :=
     rationalAbstractFixedFieldFiniteDimensional H
   exact NumberField.of_module_finite ℚ
-    (LocalClassFieldTheory.abstractFixedField
-      ℚ (SeparableClosure ℚ) H.field)
+    q1_
 
 /-- For the actual number field fixed by a finite abstract field, the
 actual idele-class norm has cyclotomic image equal to the
@@ -997,8 +919,7 @@ residue-degree multiples of `ZHat`. -/
 theorem
     rationalCyclotomicZHatIdeleClassNormComposite_abstractFixedField_range :
     let F :=
-      LocalClassFieldTheory.abstractFixedField
-        ℚ (SeparableClosure ℚ) H.field
+      q1_
     let : FiniteDimensional ℚ F :=
       rationalAbstractFixedFieldFiniteDimensional H
     let : NumberField F :=
@@ -1024,8 +945,7 @@ theorem rationalCyclotomicZHatValuation_normToBase_range :
       nsmulImage rationalCyclotomicZHatValuation.range
         (H.residueDegree rationalCyclotomicDegreeData : ℕ) := by
   let F :=
-    LocalClassFieldTheory.abstractFixedField
-      ℚ (SeparableClosure ℚ) H.field
+    q1_
   let : NumberField F :=
     rationalAbstractFixedFieldNumberField H
   let eF :=
@@ -1099,27 +1019,24 @@ absolute representation and then taking the base norm gives its
 ordinary idele-class norm cyclotomic value. -/
 theorem rationalCyclotomicZHatValuation_normToBase_fixed_apply
     (H : FiniteAbstractField
-      (SeparableClosure ℚ ≃ₐ[ℚ] SeparableClosure ℚ))
+      q2_)
     (c : Additive
       (IdeleClassGroup
-        (LocalClassFieldTheory.abstractFixedField
-          ℚ (SeparableClosure ℚ) H.field))) :
+        q1_)) :
     rationalCyclotomicZHatValuation
         (normToBase rationalIdeleClassRepresentation H.field
-          (rationalAbstractFixedFieldIdeleClassEquivFixed H.field c)) =
+          q6_) =
       rationalCyclotomicZHatIdeleClassNormComposite
-        (LocalClassFieldTheory.abstractFixedField
-          ℚ (SeparableClosure ℚ) H.field) c := by
+        q1_ c := by
   let F :=
-    LocalClassFieldTheory.abstractFixedField
-      ℚ (SeparableClosure ℚ) H.field
+    q1_
   let : NumberField F :=
     rationalAbstractFixedFieldNumberField H
   change
     rationalCyclotomicZHatIdeleClassValueContinuous
         (rationalIdeleClassEquivBaseFixed.symm
           (normToBase rationalIdeleClassRepresentation H.field
-            (rationalAbstractFixedFieldIdeleClassEquivFixed H.field c))) =
+            q6_)) =
       rationalCyclotomicZHatIdeleClassValueContinuous
         (Additive.ofMul
           (_root_.ideleClassNorm ℚ F
@@ -1136,24 +1053,21 @@ cyclotomic idele-class value of that fixed field. -/
 theorem
     rationalCyclotomicIdeleClassValuationData_valuationAt_fixed_apply
     (H : FiniteAbstractField
-      (SeparableClosure ℚ ≃ₐ[ℚ] SeparableClosure ℚ))
+      q2_)
     (c : Additive
       (IdeleClassGroup
-        (LocalClassFieldTheory.abstractFixedField
-          ℚ (SeparableClosure ℚ) H.field))) :
+        q1_)) :
     ((rationalCyclotomicIdeleClassValuationData.valuationAt H
-        (rationalAbstractFixedFieldIdeleClassEquivFixed H.field c) :
+        q6_ :
           rationalCyclotomicIdeleClassValuationData.valueGroup) :
         ZHat) =
       normalizedCyclotomicZHatIdeleClassValueContinuous
-        (LocalClassFieldTheory.abstractFixedField
-          ℚ (SeparableClosure ℚ) H.field) c := by
+        q1_ c := by
   have hdegree :=
     cyclotomicZHatIntersectionDegree_abstractFixedField_eq_residueDegree
       H
   let F :=
-    LocalClassFieldTheory.abstractFixedField
-      ℚ (SeparableClosure ℚ) H.field
+    q1_
   let : NumberField F :=
     rationalAbstractFixedFieldNumberField H
   apply
@@ -1162,7 +1076,7 @@ theorem
   calc
     (H.residueDegree rationalCyclotomicDegreeData : ℕ) •
           ((rationalCyclotomicIdeleClassValuationData.valuationAt H
-              (rationalAbstractFixedFieldIdeleClassEquivFixed H.field c) :
+              q6_ :
                 rationalCyclotomicIdeleClassValuationData.valueGroup) :
             ZHat) =
         rationalCyclotomicIdeleClassValuationData.normCompositeAt H
@@ -1170,7 +1084,7 @@ theorem
       exact
         rationalCyclotomicIdeleClassValuationData.residueDegree_nsmul_dividedAt
           H
-          (rationalAbstractFixedFieldIdeleClassEquivFixed H.field c)
+          q6_
     _ =
         rationalCyclotomicZHatIdeleClassNormComposite F c :=
       rationalCyclotomicZHatValuation_normToBase_fixed_apply H c

@@ -7,6 +7,23 @@ public import DedekindZetaZeroFree.CharacterSums.Gauss.NormalizedSexticPowerIden
 
 @[expose] public section
 
+
+set_option quotPrecheck false
+set_option hygiene false
+local notation:max "§" f:max => f F v
+local notation:max "¶" f:max => f E F
+local notation:max "†" f:max => f F A
+local notation "q1_" => Residue E q
+local notation "q3_" => §Residue
+local notation "q4_" => Algebra.norm k x
+local notation "q5_" => (Fintype.card K - 1) / (Fintype.card k - 1)
+local notation "q6_" => (Fintype.card k - 1) / 3
+local notation "q7_" => Field F
+local notation "q8_" => r z
+local notation "q9_" => SArithmeticData F
+set_option hygiene true
+set_option quotPrecheck true
+
 section
 
 open scoped NumberField Classical
@@ -16,13 +33,13 @@ namespace DedekindZetaZeroFree.DHCubic.ResidueFields
 
 noncomputable section
 
-abbrev Residue (F : Type) [Field F] [NumberField F]
+abbrev Residue (F : Type) [q7_] [NumberField F]
     (v : HeightOneSpectrum (𝓞 F)) := 𝓞 F ⧸ v.asIdeal
 
-instance residueField (F : Type) [Field F] [NumberField F]
+instance residueField (F : Type) [q7_] [NumberField F]
     (v : HeightOneSpectrum (𝓞 F)) : Field (Residue F v) := Ideal.Quotient.field _
 
-instance residueFintype (F : Type) [Field F] [NumberField F]
+instance residueFintype (F : Type) [q7_] [NumberField F]
     (v : HeightOneSpectrum (𝓞 F)) : Fintype (Residue F v) := Fintype.ofFinite _
 
 end
@@ -38,8 +55,8 @@ open NumberField IsDedekindDomain
 namespace DedekindZetaZeroFree.DHCubic.ResidueFields
 
 theorem exists_prime_below_exterior
-    (E F : Type) [Field E] [NumberField E] [Field F] [NumberField F]
-    [Algebra E F] (A : SArithmeticData F)
+    (E F : Type) [Field E] [NumberField E] [q7_] [NumberField F]
+    [¶Algebra] (A : q9_)
     (v : HeightOneSpectrum (𝓞 F)) (hv : v ∉ A.Sf) :
     ∃ q : HeightOneSpectrum (𝓞 E), v.asIdeal.LiesOver q.asIdeal ∧
       q.asIdeal ⊔ Ideal.span {(6 : 𝓞 E)} = ⊤ := by
@@ -71,16 +88,16 @@ open NumberField IsDedekindDomain
 namespace DedekindZetaZeroFree.DHCubic.ResidueFields
 
 theorem primary_power_div_sqrt_residue_card
-    (E F : Type) [Field E] [NumberField E] [Field F] [NumberField F]
-    [IsCyclotomicExtension {3} ℚ E] [Algebra E F]
+    (E F : Type) [Field E] [NumberField E] [q7_] [NumberField F]
+    [IsCyclotomicExtension {3} ℚ E] [¶Algebra]
     (ι : E →+* ℂ) (v : HeightOneSpectrum (𝓞 F))
     (q : HeightOneSpectrum (𝓞 E)) (hq : v.asIdeal.LiesOver q.asIdeal)
     (hq6 : q.asIdeal ⊔ Ideal.span {(6 : 𝓞 E)} = ⊤) :
     letI := hq
     Eisenstein.ιR E ι
         (Eisenstein.primaryGenerator E (Eisenstein.q3 E q.asIdeal q.ne_bot hq6)) ^
-          Module.finrank (Residue E q) (Residue F v) /
-            (Real.sqrt (Fintype.card (Residue F v)) : ℂ) =
+          Module.finrank q1_ q3_ /
+            (Real.sqrt (Fintype.card q3_) : ℂ) =
       if hI : Ideal.relNorm (𝓞 E) v.asIdeal ∈ Eisenstein.I3 E then
         Eisenstein.ιR E ι
             (Eisenstein.primaryGenerator E ⟨Ideal.relNorm (𝓞 E) v.asIdeal, hI⟩) /
@@ -90,7 +107,7 @@ theorem primary_power_div_sqrt_residue_card
   classical
   letI := hq
   let A := Eisenstein.q3 E q.asIdeal q.ne_bot hq6
-  let f := Module.finrank (Residue E q) (Residue F v)
+  let f := Module.finrank q1_ q3_
   have hrel : Ideal.relNorm (𝓞 E) v.asIdeal = q.asIdeal ^ f := by
     rw [Ideal.relNorm_eq_pow_of_isMaximal v.asIdeal q.asIdeal,
       Ideal.inertiaDeg_eq_of_isMaximal q.asIdeal v.asIdeal]
@@ -109,7 +126,7 @@ theorem primary_power_div_sqrt_residue_card
     | succ n ih => simp [pow_succ, ih]
   rw [hA, hpow, map_pow]
   have hn : ‖Eisenstein.ιR E ι (Eisenstein.primaryGenerator E A) ^ f‖ =
-      Real.sqrt (Fintype.card (Residue F v)) := by
+      Real.sqrt (Fintype.card q3_) := by
     have habs := Eisenstein.absNorm_span_eq_normSq E ι
       (Eisenstein.primaryGenerator E (A ^ f))
     rw [Eisenstein.span_primaryGenerator] at habs
@@ -197,80 +214,80 @@ theorem lambdaBase_mul (E : Type) [Field E] [NumberField E]
     rw [dif_neg]
     exact fun hIJ => hI (key I J hIJ)
 
-def lambdaF (E F : Type) [Field E] [NumberField E] [Field F] [NumberField F]
-    [IsCyclotomicExtension {3} ℚ E] [Algebra E F]
+def lambdaF (E F : Type) [Field E] [NumberField E] [q7_] [NumberField F]
+    [IsCyclotomicExtension {3} ℚ E] [¶Algebra]
     (ι : E →+* ℂ) (I : Ideal (𝓞 F)) : ℂ :=
   lambdaBase E ι (Ideal.relNorm (𝓞 E) I)
 
 def infinityComponent (E F : Type) [Field E] [NumberField E]
-    [Field F] [NumberField F] [Algebra E F]
+    [q7_] [NumberField F] [¶Algebra]
     (ι : E →+* ℂ) (w : InfinitePlace F) (z : ℂ) : ℂ :=
-  if w.embedding.comp (algebraMap E F) = ι then angular z else star (angular z)
+  if w.embedding.comp ¶algebraMap = ι then angular z else star (angular z)
 
-abbrev E0 (F : Type) [Field F] [NumberField F] (A : SArithmeticData F) : Type :=
+abbrev E0 (F : Type) [q7_] [NumberField F] (A : q9_) : Type :=
   ↥(IntermediateField.adjoin ℚ ({A.zeta12 ^ 4} : Set F))
 
-instance e0Cyclotomic (F : Type) [Field F] [NumberField F] (A : SArithmeticData F) :
+instance e0Cyclotomic (F : Type) [q7_] [NumberField F] (A : q9_) :
     IsCyclotomicExtension {3} ℚ (E0 F A) :=
   (A.primitive_zeta12.pow (by decide) (by decide : 12 = 4 * 3)).intermediateField_adjoin_isCyclotomicExtension ℚ
 
-def omega0 (F : Type) [Field F] [NumberField F] (A : SArithmeticData F) : E0 F A :=
+def omega0 (F : Type) [q7_] [NumberField F] (A : q9_) : E0 F A :=
   ⟨A.zeta12 ^ 4, IntermediateField.mem_adjoin_simple_self ℚ _⟩
 
-theorem omega0_primitive (F : Type) [Field F] [NumberField F] (A : SArithmeticData F) :
-    IsPrimitiveRoot (omega0 F A) 3 := by
+theorem omega0_primitive (F : Type) [q7_] [NumberField F] (A : q9_) :
+    IsPrimitiveRoot †omega0 3 := by
   apply (IsPrimitiveRoot.map_iff_of_injective
-    (RingHom.injective (algebraMap (E0 F A) F))).mp
+    (RingHom.injective (algebraMap †E0 F))).mp
   exact A.primitive_zeta12.pow (by decide) (by decide : 12 = 4 * 3)
 
-def lambda (F : Type) [Field F] [NumberField F] (A : SArithmeticData F)
-    (ι : E0 F A →+* ℂ) (I : Ideal (𝓞 F)) : ℂ := lambdaF (E0 F A) F ι I
+def lambda (F : Type) [q7_] [NumberField F] (A : q9_)
+    (ι : †E0 →+* ℂ) (I : Ideal (𝓞 F)) : ℂ := lambdaF †E0 F ι I
 
-abbrev Residue (F : Type) [Field F] [NumberField F]
+abbrev Residue (F : Type) [q7_] [NumberField F]
     (v : HeightOneSpectrum (𝓞 F)) := 𝓞 F ⧸ v.asIdeal
 
-instance residueField (F : Type) [Field F] [NumberField F]
+instance residueField (F : Type) [q7_] [NumberField F]
     (v : HeightOneSpectrum (𝓞 F)) : Field (Residue F v) :=
   Ideal.Quotient.field _
 
-instance residueFintype (F : Type) [Field F] [NumberField F]
+instance residueFintype (F : Type) [q7_] [NumberField F]
     (v : HeightOneSpectrum (𝓞 F)) : Fintype (Residue F v) := Fintype.ofFinite _
 
-def IsNormalizedSextic (F : Type) [Field F] [NumberField F]
-    (A : SArithmeticData F) (v : HeightOneSpectrum (𝓞 F))
-    (χ : MulChar (Residue F v) (𝓞 F)) : Prop :=
-  ∀ x : Residue F v, x ≠ 0 →
+def IsNormalizedSextic (F : Type) [q7_] [NumberField F]
+    (A : q9_) (v : HeightOneSpectrum (𝓞 F))
+    (χ : MulChar q3_ (𝓞 F)) : Prop :=
+  ∀ x : q3_, x ≠ 0 →
     (∃ j : ℕ, j < 6 ∧ χ x = A.primitive_zeta12.toInteger ^ (2 * j)) ∧
-      Ideal.Quotient.mk v.asIdeal (χ x) = x ^ ((Fintype.card (Residue F v) - 1) / 6)
+      Ideal.Quotient.mk v.asIdeal (χ x) = x ^ ((Fintype.card q3_ - 1) / 6)
 
-def gammaTwo (F : Type) [Field F] [NumberField F]
+def gammaTwo (F : Type) [q7_] [NumberField F]
     (v : HeightOneSpectrum (𝓞 F)) (σ : F →+* ℂ)
-    (χ : MulChar (Residue F v) (𝓞 F)) (ψ : AddChar (Residue F v) ℂ) : ℂ :=
+    (χ : MulChar q3_ (𝓞 F)) (ψ : AddChar q3_ ℂ) : ℂ :=
   FiniteGauss.normalizedGaussPower
     (χ.ringHomComp (σ.comp (algebraMap (𝓞 F) F))) ψ 2
 
-private theorem red_sextic_primitive (F : Type) [Field F] [NumberField F]
-    (A : SArithmeticData F) (v : HeightOneSpectrum (𝓞 F)) (hv : v ∉ A.Sf) :
+private theorem red_sextic_primitive (F : Type) [q7_] [NumberField F]
+    (A : q9_) (v : HeightOneSpectrum (𝓞 F)) (hv : v ∉ A.Sf) :
     IsPrimitiveRoot (Ideal.Quotient.mk v.asIdeal (A.primitive_zeta12.toInteger ^ 2)) 6 := by
   let r := Ideal.Quotient.mk v.asIdeal
   let z := A.primitive_zeta12.toInteger ^ 2
   have hp : IsPrimitiveRoot z 6 := A.primitive_zeta12.toInteger_isPrimitiveRoot.pow
     (by decide) (by decide : 12 = 2 * 6)
-  have h6 : (6 : Residue F v) ≠ 0 := by
+  have h6 : (6 : q3_) ≠ 0 := by
     intro h
     apply hv
     apply A.above_six v
     exact Ideal.Quotient.eq_zero_iff_mem.mp (by simpa only [map_ofNat] using h)
-  have h2 : (2 : Residue F v) ≠ 0 := by
+  have h2 : (2 : q3_) ≠ 0 := by
     intro h
     apply h6
     linear_combination 3 * h
-  have h3 : (3 : Residue F v) ≠ 0 := by
+  have h3 : (3 : q3_) ≠ 0 := by
     intro h
     apply h6
     linear_combination 2 * h
   have hc : z ^ 3 = -1 := (hp.pow (by decide) (by decide : 6 = 3 * 2)).eq_neg_one_of_two_right
-  have hr3 : IsPrimitiveRoot ((r z) ^ 3) 2 := by
+  have hr3 : IsPrimitiveRoot (q8_ ^ 3) 2 := by
     rw [← map_pow, hc, map_neg, map_one]
     apply (IsPrimitiveRoot.iff (by decide : 0 < 2)).mpr
     refine ⟨by simp, ?_⟩
@@ -281,10 +298,10 @@ private theorem red_sextic_primitive (F : Type) [Field F] [NumberField F]
     apply h2
     simp only [pow_one] at h
     linear_combination -h
-  have hr2 : IsPrimitiveRoot ((r z) ^ 2) 3 := by
+  have hr2 : IsPrimitiveRoot (q8_ ^ 2) 3 := by
     have hp2 := hp.pow (by decide) (by decide : 6 = 2 * 3)
-    have hpow : ((r z) ^ 2) ^ 3 = 1 := by rw [← map_pow, ← map_pow, hp2.pow_eq_one, map_one]
-    have hne : (r z) ^ 2 ≠ 1 := by
+    have hpow : (q8_ ^ 2) ^ 3 = 1 := by rw [← map_pow, ← map_pow, hp2.pow_eq_one, map_one]
+    have hne : q8_ ^ 2 ≠ 1 := by
       intro h
       have hg := congrArg r (hp2.geom_sum_eq_zero (by decide : 1 < 3))
       simp [Finset.sum_range_succ, map_add, map_pow, h] at hg
@@ -297,20 +314,20 @@ private theorem red_sextic_primitive (F : Type) [Field F] [NumberField F]
   have hd2 : 2 ∣ l := hr3.dvd_of_pow_eq_one l (by rw [pow_right_comm, hl, one_pow])
   have hd3 : 3 ∣ l := hr2.dvd_of_pow_eq_one l (by rw [pow_right_comm, hl, one_pow])
   exact Nat.lcm_dvd hd2 hd3
-private theorem sextic_roots_red_bijective (F : Type) [Field F] [NumberField F]
-    (A : SArithmeticData F) (v : HeightOneSpectrum (𝓞 F)) (hv : v ∉ A.Sf) :
+private theorem sextic_roots_red_bijective (F : Type) [q7_] [NumberField F]
+    (A : q9_) (v : HeightOneSpectrum (𝓞 F)) (hv : v ∉ A.Sf) :
     Function.Bijective (restrictRootsOfUnity (Ideal.Quotient.mk v.asIdeal) 6) := by
   let r := Ideal.Quotient.mk v.asIdeal
   let z := A.primitive_zeta12.toInteger ^ 2
   have hp : IsPrimitiveRoot z 6 := A.primitive_zeta12.toInteger_isPrimitiveRoot.pow
     (by decide) (by decide : 12 = 2 * 6)
-  have hr : IsPrimitiveRoot (r z) 6 := red_sextic_primitive F A v hv
+  have hr : IsPrimitiveRoot q8_ 6 := †red_sextic_primitive v hv
   constructor
   · intro a b hab
     obtain ⟨i, hi, hai⟩ := hp.eq_pow_of_pow_eq_one ((mem_rootsOfUnity' 6 a.val).mp a.prop)
     obtain ⟨j, hj, hbj⟩ := hp.eq_pow_of_pow_eq_one ((mem_rootsOfUnity' 6 b.val).mp b.prop)
     have he : i = j := hr.pow_inj hi hj (by
-      have hv := congrArg (fun z : rootsOfUnity 6 (Residue F v) => (z.val : Residue F v)) hab
+      have hv := congrArg (fun z : rootsOfUnity 6 (Residue F v) => (z.val : q3_)) hab
       change r (a.val : 𝓞 F) = r (b.val : 𝓞 F) at hv
       simpa only [← hai, ← hbj, map_pow] using hv)
     apply rootsOfUnity.coe_injective
@@ -320,44 +337,44 @@ private theorem sextic_roots_red_bijective (F : Type) [Field F] [NumberField F]
     refine ⟨rootsOfUnity.mkOfPowEq (z ^ i) ?_, ?_⟩
     · rw [← pow_mul, Nat.mul_comm i 6, pow_mul, hp.pow_eq_one, one_pow]
     · apply rootsOfUnity.coe_injective
-      change r (z ^ i) = (a.val : Residue F v)
+      change r (z ^ i) = (a.val : q3_)
       simpa only [map_pow] using hai
 
-theorem existsUnique_normalizedSextic (F : Type) [Field F] [NumberField F]
-    (A : SArithmeticData F) (v : HeightOneSpectrum (𝓞 F)) (hv : v ∉ A.Sf) :
-    ∃! χ : MulChar (Residue F v) (𝓞 F), IsNormalizedSextic F A v χ := by
+theorem existsUnique_normalizedSextic (F : Type) [q7_] [NumberField F]
+    (A : q9_) (v : HeightOneSpectrum (𝓞 F)) (hv : v ∉ A.Sf) :
+    ∃! χ : MulChar q3_ (𝓞 F), †IsNormalizedSextic v χ := by
   let r := Ideal.Quotient.mk v.asIdeal
   let z := A.primitive_zeta12.toInteger ^ 2
-  let n := (Fintype.card (Residue F v) - 1) / 6
+  let n := (Fintype.card q3_ - 1) / 6
   have hp : IsPrimitiveRoot z 6 := A.primitive_zeta12.toInteger_isPrimitiveRoot.pow
     (by decide) (by decide : 12 = 2 * 6)
-  have hr : IsPrimitiveRoot (r z) 6 := red_sextic_primitive F A v hv
-  have hd : 6 ∣ Fintype.card (Residue F v) - 1 :=
+  have hr : IsPrimitiveRoot q8_ 6 := †red_sextic_primitive v hv
+  have hd : 6 ∣ Fintype.card q3_ - 1 :=
     hr.dvd_of_pow_eq_one _ (FiniteField.pow_card_sub_one_eq_one _ (hr.ne_zero (by decide)))
   let e := MulEquiv.ofBijective (restrictRootsOfUnity r 6)
-    (sextic_roots_red_bijective F A v hv)
-  let f : (Residue F v)ˣ →* rootsOfUnity 6 (Residue F v) := {
+    (†sextic_roots_red_bijective v hv)
+  let f : q3_ˣ →* rootsOfUnity 6 (Residue F v) := {
     toFun := fun x => ⟨x ^ n, by
       rw [mem_rootsOfUnity, ← pow_mul, Nat.div_mul_cancel hd]
       apply Units.ext
-      exact FiniteField.pow_card_sub_one_eq_one (x : Residue F v) x.ne_zero⟩
+      exact FiniteField.pow_card_sub_one_eq_one (x : q3_) x.ne_zero⟩
     map_one' := by apply Subtype.ext; simp
     map_mul' := by intros; apply Subtype.ext; simp [mul_pow] }
-  let g : (Residue F v)ˣ →* (𝓞 F)ˣ :=
+  let g : q3_ˣ →* (𝓞 F)ˣ :=
     (rootsOfUnity 6 (𝓞 F)).subtype.comp (e.symm.toMonoidHom.comp f)
   let χ := MulChar.ofUnitHom g
-  have hred (x : (Residue F v)ˣ) : r (χ x) = (x : Residue F v) ^ n := by
+  have hred (x : q3_ˣ) : r (χ x) = (x : q3_) ^ n := by
     have he := e.apply_symm_apply (f x)
-    have hv := congrArg (fun z : rootsOfUnity 6 (Residue F v) => (z.val : Residue F v)) he
-    change r (g x : 𝓞 F) = (x : Residue F v) ^ n at hv
+    have hv := congrArg (fun z : rootsOfUnity 6 (Residue F v) => (z.val : q3_)) he
+    change r (g x : 𝓞 F) = (x : q3_) ^ n at hv
     simpa only [χ, MulChar.ofUnitHom_coe] using hv
-  have hpow (x : (Residue F v)ˣ) : χ x ^ 6 = 1 := by
+  have hpow (x : q3_ˣ) : χ x ^ 6 = 1 := by
     change (MulChar.ofUnitHom g) x ^ 6 = 1
     rw [MulChar.ofUnitHom_coe]
     exact (mem_rootsOfUnity' 6 (e.symm (f x)).val).mp (e.symm (f x)).prop
   refine ⟨χ, ?_, ?_⟩
   · intro x hx
-    lift x to (Residue F v)ˣ using (isUnit_iff_ne_zero.mpr hx)
+    lift x to q3_ˣ using (isUnit_iff_ne_zero.mpr hx)
     obtain ⟨i, hi, hei⟩ := hp.eq_pow_of_pow_eq_one (hpow x)
     refine ⟨⟨i, hi, ?_⟩, hred x⟩
     simpa only [z, ← pow_mul] using hei.symm
@@ -374,13 +391,13 @@ theorem existsUnique_normalizedSextic (F : Type) [Field F] [NumberField F]
       apply rootsOfUnity.coe_injective
       exact hred'.trans (hred x).symm
     exact congrArg (fun z : rootsOfUnity 6 (𝓞 F) => (z.val : 𝓞 F))
-      ((sextic_roots_red_bijective F A v hv).1 he)
+      ((†sextic_roots_red_bijective v hv).1 he)
 
-theorem orderOf_normalizedSextic (F : Type) [Field F] [NumberField F]
-    (A : SArithmeticData F) (v : HeightOneSpectrum (𝓞 F)) (hv : v ∉ A.Sf)
-    (χ : MulChar (Residue F v) (𝓞 F)) (hχ : IsNormalizedSextic F A v χ) :
+theorem orderOf_normalizedSextic (F : Type) [q7_] [NumberField F]
+    (A : q9_) (v : HeightOneSpectrum (𝓞 F)) (hv : v ∉ A.Sf)
+    (χ : MulChar q3_ (𝓞 F)) (hχ : †IsNormalizedSextic v χ) :
     orderOf χ = 6 := by
-  let q := Fintype.card (Residue F v) - 1
+  let q := Fintype.card q3_ - 1
   let n := q / 6
   have hd : 6 ∣ q := by
     have hm := A.exterior_norm_mod_twelve v hv
@@ -389,7 +406,7 @@ theorem orderOf_normalizedSextic (F : Type) [Field F] [NumberField F]
     rw [ha] at hm
     omega
   have hqpos : 0 < q := by
-    have := Fintype.one_lt_card (α := Residue F v)
+    have := Fintype.one_lt_card (α := q3_)
     dsimp [q]; omega
   have hn : 0 < n := Nat.div_pos (Nat.le_of_dvd hqpos hd) (by decide)
   have he : n * 6 = q := Nat.div_mul_cancel hd
@@ -402,39 +419,39 @@ theorem orderOf_normalizedSextic (F : Type) [Field F] [NumberField F]
     have he : 2 * j * 6 = 12 * j := by omega
     rw [he, pow_mul, A.primitive_zeta12.toInteger_isPrimitiveRoot.pow_eq_one, one_pow]
   · intro m hm hmpos h
-    have hpow : ∀ x : (Residue F v)ˣ, x ^ (n * m) = 1 := by
+    have hpow : ∀ x : q3_ˣ, x ^ (n * m) = 1 := by
       intro x
       apply Units.ext
       have hred := (hχ x x.ne_zero).2
-      have hval := congrArg (fun c : MulChar (Residue F v) (𝓞 F) => c x) h
+      have hval := congrArg (fun c : MulChar q3_ (𝓞 F) => c x) h
       rw [MulChar.pow_apply_coe, MulChar.one_apply_coe] at hval
       have hmap := congrArg (Ideal.Quotient.mk v.asIdeal) hval
       simpa only [map_pow, map_one, hred, ← pow_mul, Units.val_pow_eq_pow_val, Units.val_one] using hmap
     have hl := Nat.le_of_dvd (Nat.mul_pos hn hmpos)
-      ((FiniteField.forall_pow_eq_one_iff (Residue F v) _).mp hpow)
+      ((FiniteField.forall_pow_eq_one_iff q3_ _).mp hpow)
     change q ≤ n * m at hl
     nlinarith
-theorem orderOf_normalizedSextic_complex (F : Type) [Field F] [NumberField F]
-    (A : SArithmeticData F) (v : HeightOneSpectrum (𝓞 F)) (hv : v ∉ A.Sf)
-    (σ : F →+* ℂ) (χ : MulChar (Residue F v) (𝓞 F))
-    (hχ : IsNormalizedSextic F A v χ) :
+theorem orderOf_normalizedSextic_complex (F : Type) [q7_] [NumberField F]
+    (A : q9_) (v : HeightOneSpectrum (𝓞 F)) (hv : v ∉ A.Sf)
+    (σ : F →+* ℂ) (χ : MulChar q3_ (𝓞 F))
+    (hχ : †IsNormalizedSextic v χ) :
     orderOf (χ.ringHomComp (σ.comp (algebraMap (𝓞 F) F))) = 6 := by
-  rw [← orderOf_normalizedSextic F A v hv χ hχ]
+  rw [← †orderOf_normalizedSextic v hv χ hχ]
   exact (orderOf_injective (MulChar.ringHomCompHom (σ.comp (algebraMap (𝓞 F) F)))
     (MulChar.injective_ringHomComp (σ.injective.comp NumberField.RingOfIntegers.coe_injective)) χ)
 
-theorem gammaTwo_cube_eq_jacobi (F : Type) [Field F] [NumberField F]
-    (A : SArithmeticData F) (v : HeightOneSpectrum (𝓞 F)) (hv : v ∉ A.Sf)
-    (σ : F →+* ℂ) (χ : MulChar (Residue F v) (𝓞 F))
-    (hχ : IsNormalizedSextic F A v χ) (ψ : AddChar (Residue F v) ℂ) (hψ : ψ ≠ 1) :
-    gammaTwo F v σ χ ψ ^ 3 =
+theorem gammaTwo_cube_eq_jacobi (F : Type) [q7_] [NumberField F]
+    (A : q9_) (v : HeightOneSpectrum (𝓞 F)) (hv : v ∉ A.Sf)
+    (σ : F →+* ℂ) (χ : MulChar q3_ (𝓞 F))
+    (hχ : †IsNormalizedSextic v χ) (ψ : AddChar q3_ ℂ) (hψ : ψ ≠ 1) :
+    §gammaTwo σ χ ψ ^ 3 =
       jacobiSum ((χ.ringHomComp (σ.comp (algebraMap (𝓞 F) F))) ^ 2)
         ((χ.ringHomComp (σ.comp (algebraMap (𝓞 F) F))) ^ 2) /
-          (Real.sqrt (Fintype.card (Residue F v)) : ℂ) := by
+          (Real.sqrt (Fintype.card q3_) : ℂ) := by
   apply FiniteGauss.normalizedGaussPower_two_cube
   · have hm := A.exterior_norm_mod_twelve v hv
     rwa [Ideal.absNorm_apply, Submodule.cardQuot_apply, Nat.card_eq_fintype_card] at hm
-  · exact orderOf_normalizedSextic_complex F A v hv σ χ hχ
+  · exact †orderOf_normalizedSextic_complex v hv σ χ hχ
   · exact hψ
 
 private theorem card_sub_one_dvd (k K : Type) [Field k] [Fintype k] [Field K] [Fintype K] [Algebra k K] :
@@ -453,30 +470,30 @@ private theorem card_sub_one_dvd (k K : Type) [Field k] [Fintype k] [Field K] [F
     exact orderOf_dvd_card
   rwa [he, ho] at hd
 
-theorem normalizedSextic_sq_norm_lift (E F : Type) [Field E] [NumberField E] [Field F] [NumberField F]
-    [IsCyclotomicExtension {3} ℚ E] [Algebra E F]
-    (A : SArithmeticData F) (ω : E) (hω : IsPrimitiveRoot ω 3)
-    (hcompat : algebraMap E F ω = A.zeta12 ^ 4)
+theorem normalizedSextic_sq_norm_lift (E F : Type) [Field E] [NumberField E] [q7_] [NumberField F]
+    [IsCyclotomicExtension {3} ℚ E] [¶Algebra]
+    (A : q9_) (ω : E) (hω : IsPrimitiveRoot ω 3)
+    (hcompat : ¶algebraMap ω = A.zeta12 ^ 4)
     (v : HeightOneSpectrum (𝓞 F)) (q : Ideal (𝓞 E))
     (hq0 : q ≠ ⊥) (hqp : q.IsPrime) (hq6 : q ⊔ Ideal.span {(6 : 𝓞 E)} = ⊤)
     [v.asIdeal.LiesOver q]
-    (χ : MulChar (Residue F v) (𝓞 F)) (hχ : IsNormalizedSextic F A v χ)
-    (h6 : 6 ∣ Fintype.card (Residue F v) - 1) :
+    (χ : MulChar q3_ (𝓞 F)) (hχ : †IsNormalizedSextic v χ)
+    (h6 : 6 ∣ Fintype.card q3_ - 1) :
     letI := Eisenstein.residueField E q hq0 hqp
     letI := Eisenstein.residueFintype E q hq0
-    ∀ x : Residue F v, χ x ^ 2 = algebraMap (𝓞 E) (𝓞 F)
+    ∀ x : q3_, χ x ^ 2 = algebraMap (𝓞 E) (𝓞 F)
       (Eisenstein.ρq E ω hω q hq0 hqp hq6 (Algebra.norm (𝓞 E ⧸ q) x)) := by
   letI := Eisenstein.residueField E q hq0 hqp
   letI := Eisenstein.residueFintype E q hq0
   let k := 𝓞 E ⧸ q
-  let K := Residue F v
+  let K := q3_
   let r := Ideal.Quotient.mk v.asIdeal
   let z := A.primitive_zeta12.toInteger ^ 4
   have hz : algebraMap (𝓞 E) (𝓞 F) (Eisenstein.η E ω hω) = z := by
     apply NumberField.RingOfIntegers.coe_injective
-    change algebraMap E F (hω.toInteger : E) = (A.primitive_zeta12.toInteger : F) ^ 4
+    change ¶algebraMap (hω.toInteger : E) = (A.primitive_zeta12.toInteger : F) ^ 4
     exact hcompat
-  have hp : IsPrimitiveRoot (r z) 3 := by
+  have hp : IsPrimitiveRoot q8_ 3 := by
     have hp := (Eisenstein.redq_η_isPrimitiveRoot E ω hω q hq0 hqp hq6).map_of_injective
       (algebraMap k K).injective
     simpa only [k, K, Eisenstein.redq, Ideal.Quotient.algebraMap_mk_of_liesOver, hz] using hp
@@ -485,22 +502,22 @@ theorem normalizedSextic_sq_norm_lift (E F : Type) [Field E] [NumberField E] [Fi
   · subst x
     have hc0 : χ 0 = 0 := χ.map_nonunit (by simp)
     simp [hc0]
-  have hnx : Algebra.norm k x ≠ 0 := Algebra.norm_ne_zero_iff.mpr hx
+  have hnx : q4_ ≠ 0 := Algebra.norm_ne_zero_iff.mpr hx
   obtain ⟨⟨j, hj, hjval⟩, hjred⟩ := hχ x hx
-  have hh := Eisenstein.ρq_mem E ω hω q hq0 hqp hq6 (Algebra.norm k x) hnx
-  have hpred := Eisenstein.redq_ρq E ω hω q hq0 hqp hq6 (Algebra.norm k x)
-  have hexp : ((Fintype.card K - 1) / (Fintype.card k - 1)) *
-      ((Fintype.card k - 1) / 3) = 2 * ((Fintype.card K - 1) / 6) := by
+  have hh := Eisenstein.ρq_mem E ω hω q hq0 hqp hq6 q4_ hnx
+  have hpred := Eisenstein.redq_ρq E ω hω q hq0 hqp hq6 q4_
+  have hexp : q5_ *
+      q6_ = 2 * ((Fintype.card K - 1) / 6) := by
     have hd := card_sub_one_dvd k K
     have h3 : 3 ∣ Fintype.card k - 1 :=
       Eisenstein.three_dvd_residueCard_sub_one E q hq0 hqp hq6
     have hb : 0 < Fintype.card k - 1 := by have := Fintype.one_lt_card (α := k); omega
     apply Nat.eq_of_mul_eq_mul_right hb
     calc
-      _ = ((Fintype.card K - 1) / (Fintype.card k - 1)) *
-          (((Fintype.card k - 1) / 3) * (Fintype.card k - 1)) := by ring
-      _ = ((Fintype.card K - 1) / (Fintype.card k - 1)) *
-          ((Fintype.card k - 1) * ((Fintype.card k - 1) / 3)) := by ring
+      _ = q5_ *
+          (q6_ * (Fintype.card k - 1)) := by ring
+      _ = q5_ *
+          ((Fintype.card k - 1) * q6_) := by ring
       _ = (Fintype.card K - 1) * ((Fintype.card k - 1) / 3) := by
         rw [← mul_assoc, Nat.div_mul_cancel hd]
       _ = 2 * ((Fintype.card K - 1) / 6) * (Fintype.card k - 1) := by
@@ -508,16 +525,16 @@ theorem normalizedSextic_sq_norm_lift (E F : Type) [Field E] [NumberField E] [Fi
         have hc := Nat.div_mul_cancel h3
         nlinarith
   have hred : r (χ x ^ 2) = r (algebraMap (𝓞 E) (𝓞 F)
-      (Eisenstein.ρq E ω hω q hq0 hqp hq6 (Algebra.norm k x))) := by
+      (Eisenstein.ρq E ω hω q hq0 hqp hq6 q4_)) := by
     rw [map_pow, hjred]
     change _ = algebraMap k K (Eisenstein.redq E q
-      (Eisenstein.ρq E ω hω q hq0 hqp hq6 (Algebra.norm k x)))
+      (Eisenstein.ρq E ω hω q hq0 hqp hq6 q4_))
     rw [hpred]
     rw [map_pow, FiniteField.algebraMap_norm_eq_pow, Nat.card_eq_fintype_card,
       Nat.card_eq_fintype_card, ← pow_mul]
     change x ^ (((Fintype.card K - 1) / 6) * 2) =
-      (x ^ ((Fintype.card K - 1) / (Fintype.card k - 1))) ^
-        ((Fintype.card k - 1) / 3)
+      (x ^ q5_) ^
+        q6_
     rw [← pow_mul, hexp]
     congr 1
     omega
@@ -535,7 +552,7 @@ theorem normalizedSextic_sq_norm_lift (E F : Type) [Field E] [NumberField E] [Fi
     simpa only [hpz.eq_orderOf] using (pow_mod_orderOf z j).symm
   obtain ⟨i, hi, hright⟩ : ∃ i : ℕ, i < 3 ∧
       algebraMap (𝓞 E) (𝓞 F)
-        (Eisenstein.ρq E ω hω q hq0 hqp hq6 (Algebra.norm k x)) = z ^ i := by
+        (Eisenstein.ρq E ω hω q hq0 hqp hq6 q4_) = z ^ i := by
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hh
     rcases hh with h | h | h
     · exact ⟨0, by decide, by rw [h, map_one, pow_zero]⟩
@@ -552,7 +569,7 @@ theorem jacobiSum_norm_pullback
     (ψ : AddChar k ℂ) (ψK : AddChar K ℂ)
     (hρ : ρ * ρ ≠ 1) (hρK : ρK * ρK ≠ 1)
     (hψ : ψ ≠ 1) (hψK : ψK ≠ 1)
-    (hnorm : ∀ x : K, ρK x = ρ (Algebra.norm k x))
+    (hnorm : ∀ x : K, ρK x = ρ q4_)
     (htrace : ∀ x : K, ψK x = ψ (Algebra.trace k K x)) :
     jacobiSum ρK ρK = -(-jacobiSum ρ ρ) ^ Module.finrank k K := by
   have hex : ∃ x : k, ψ x ≠ 1 := by
@@ -574,60 +591,60 @@ theorem jacobiSum_norm_pullback
   ring
 
 theorem gammaTwo_cube
-    (E F : Type) [Field E] [NumberField E] [Field F] [NumberField F]
-    [IsCyclotomicExtension {3} ℚ E] [Algebra E F]
-    (A : SArithmeticData F) (ω : E) (hω : IsPrimitiveRoot ω 3)
-    (hcompat : algebraMap E F ω = A.zeta12 ^ 4)
-    (ι : E →+* ℂ) (σ : F →+* ℂ) (hσ : σ.comp (algebraMap E F) = ι)
+    (E F : Type) [Field E] [NumberField E] [q7_] [NumberField F]
+    [IsCyclotomicExtension {3} ℚ E] [¶Algebra]
+    (A : q9_) (ω : E) (hω : IsPrimitiveRoot ω 3)
+    (hcompat : ¶algebraMap ω = A.zeta12 ^ 4)
+    (ι : E →+* ℂ) (σ : F →+* ℂ) (hσ : σ.comp ¶algebraMap = ι)
     (v : HeightOneSpectrum (𝓞 F)) (hv : v ∉ A.Sf)
-    (χ : MulChar (Residue F v) (𝓞 F)) (hχ : IsNormalizedSextic F A v χ)
-    (ψ : AddChar (Residue F v) ℂ) (hψ : ψ ≠ 1) :
-    gammaTwo F v σ χ ψ ^ 3 = -lambdaF E F ι v.asIdeal := by
-  obtain ⟨q, hq, hq6⟩ := ResidueFields.exists_prime_below_exterior E F A v hv
+    (χ : MulChar q3_ (𝓞 F)) (hχ : †IsNormalizedSextic v χ)
+    (ψ : AddChar q3_ ℂ) (hψ : ψ ≠ 1) :
+    §gammaTwo σ χ ψ ^ 3 = -¶lambdaF ι v.asIdeal := by
+  obtain ⟨q, hq, hq6⟩ := ¶ResidueFields.exists_prime_below_exterior A v hv
   letI := hq
   letI := ResidueFields.residueField E q
   letI := ResidueFields.residueFintype E q
   let ρ := Eisenstein.ρqC E ω hω ι q.asIdeal q.ne_bot q.isPrime hq6
   let ρF := (χ.ringHomComp (σ.comp (algebraMap (𝓞 F) F))) ^ 2
-  have h6 : 6 ∣ Fintype.card (Residue F v) - 1 := by
+  have h6 : 6 ∣ Fintype.card q3_ - 1 := by
     have hm := A.exterior_norm_mod_twelve v hv
     rw [Ideal.absNorm_apply, Submodule.cardQuot_apply, Nat.card_eq_fintype_card] at hm
-    change Fintype.card (Residue F v) % 12 = 1 at hm
+    change Fintype.card q3_ % 12 = 1 at hm
     exact dvd_trans (by decide : 6 ∣ 12) (Nat.dvd_of_mod_eq_zero (by omega))
-  have hint := normalizedSextic_sq_norm_lift E F A ω hω hcompat v q.asIdeal
+  have hint := ¶normalizedSextic_sq_norm_lift A ω hω hcompat v q.asIdeal
     q.ne_bot q.isPrime hq6 χ hχ h6
   have hemb : (σ.comp (algebraMap (𝓞 F) F)).comp (algebraMap (𝓞 E) (𝓞 F)) =
       Eisenstein.ιR E ι := by
     ext x
-    change σ (algebraMap E F (x : E)) = ι (x : E)
+    change σ (¶algebraMap (x : E)) = ι (x : E)
     exact DFunLike.congr_fun hσ (x : E)
-  have hnorm : ∀ x : Residue F v, ρF x = ρ (Algebra.norm (Residue E q) x) := by
+  have hnorm : ∀ x : q3_, ρF x = ρ (Algebra.norm q1_ x) := by
     intro x
     by_cases hx : x = 0
     · subst x
       have hc0 : ρF 0 = 0 := ρF.map_nonunit (by simp)
       have hρ0 : ρ 0 = 0 := ρ.map_nonunit (by simp)
       simp only [hc0, Algebra.norm_zero, hρ0]
-    · lift x to (Residue F v)ˣ using isUnit_iff_ne_zero.mpr hx
+    · lift x to q3_ˣ using isUnit_iff_ne_zero.mpr hx
       simp only [ρF, MulChar.pow_apply_coe, MulChar.ringHomComp_apply]
       rw [← map_pow, hint x]
       exact DFunLike.congr_fun hemb _
   have hρ : orderOf ρ = 3 :=
     (Eisenstein.ρqC_facts E ω hω ι q.asIdeal q.ne_bot q.isPrime hq6).1
   have hJ : jacobiSum ρF ρF =
-      -(-jacobiSum ρ ρ) ^ Module.finrank (Residue E q) (Residue F v) := by
+      -(-jacobiSum ρ ρ) ^ Module.finrank q1_ (Residue F v) := by
     obtain ⟨ψbase, hψbase1⟩ :=
-      (AddChar.exists_apply_ne_zero (α := Residue E q) (a := 1)).mpr one_ne_zero
+      (AddChar.exists_apply_ne_zero (α := q1_) (a := 1)).mpr one_ne_zero
     have hψbase : ψbase ≠ 1 := by
       intro h
       simpa [h] using hψbase1
     let ψF := ψbase.compAddMonoidHom
-      (Algebra.trace (Residue E q) (Residue F v)).toAddMonoidHom
+      (Algebra.trace q1_ q3_).toAddMonoidHom
     have hψF : ψF ≠ 1 := by
-      obtain ⟨x, hx⟩ := Algebra.trace_surjective (Residue E q) (Residue F v) 1
+      obtain ⟨x, hx⟩ := Algebra.trace_surjective q1_ q3_ 1
       intro h
       have hh := DFunLike.congr_fun h x
-      change ψbase (Algebra.trace (Residue E q) (Residue F v) x) = 1 at hh
+      change ψbase (Algebra.trace q1_ q3_ x) = 1 at hh
       rw [hx] at hh
       exact hψbase1 hh
     have hρsq : ρ * ρ ≠ 1 := by
@@ -640,16 +657,16 @@ theorem gammaTwo_cube
       apply hρsq
       apply MulChar.ext
       intro x
-      obtain ⟨y, hy⟩ := FiniteField.norm_surjective (Residue E q) (Residue F v) (x : Residue E q)
+      obtain ⟨y, hy⟩ := FiniteField.norm_surjective q1_ q3_ (x : q1_)
       have hh := DFunLike.congr_fun h y
       have hyne : y ≠ 0 := by
         intro hzero
-        have : (x : Residue E q) = 0 := by simpa [hzero] using hy.symm
+        have : (x : q1_) = 0 := by simpa [hzero] using hy.symm
         exact x.ne_zero this
       have hyunit : IsUnit y := isUnit_iff_ne_zero.mpr hyne
       simp only [MulChar.mul_apply, hnorm, hy, MulChar.one_apply hyunit] at hh
       simpa only [MulChar.mul_apply, MulChar.one_apply x.isUnit] using hh
-    exact jacobiSum_norm_pullback (Residue E q) (Residue F v) ρ ρF ψbase ψF
+    exact jacobiSum_norm_pullback q1_ q3_ ρ ρF ψbase ψF
       hρsq hρFsq hψbase hψF hnorm (fun _ => rfl)
   have hbase : jacobiSum ρ ρ =
       -Eisenstein.ιR E ι
@@ -657,34 +674,34 @@ theorem gammaTwo_cube
     exact Eisenstein.jacobiSum_ρqC_eq_neg_primaryGenerator E ω hω ι
       q.asIdeal q.ne_bot q.isPrime hq6
   rw [hbase, neg_neg] at hJ
-  rw [gammaTwo_cube_eq_jacobi F A v hv σ χ hχ ψ hψ]
-  change jacobiSum ρF ρF / (Real.sqrt (Fintype.card (Residue F v)) : ℂ) = _
+  rw [†gammaTwo_cube_eq_jacobi v hv σ χ hχ ψ hψ]
+  change jacobiSum ρF ρF / (Real.sqrt (Fintype.card q3_) : ℂ) = _
   rw [hJ, neg_div]
   congr 1
-  exact ResidueFields.primary_power_div_sqrt_residue_card E F ι v q hq hq6
+  exact ¶ResidueFields.primary_power_div_sqrt_residue_card ι v q hq hq6
 
 theorem gammaTwo_cube_canonical
-    (F : Type) [Field F] [NumberField F] (A : SArithmeticData F)
+    (F : Type) [q7_] [NumberField F] (A : q9_)
     (σ : F →+* ℂ) (v : HeightOneSpectrum (𝓞 F)) (hv : v ∉ A.Sf)
-    (χ : MulChar (Residue F v) (𝓞 F)) (hχ : IsNormalizedSextic F A v χ)
-    (ψ : AddChar (Residue F v) ℂ) (hψ : ψ ≠ 1) :
-    gammaTwo F v σ χ ψ ^ 3 =
-      -lambda F A (σ.comp (algebraMap (E0 F A) F)) v.asIdeal := by
-  exact gammaTwo_cube (E0 F A) F A (omega0 F A) (omega0_primitive F A)
-    rfl (σ.comp (algebraMap (E0 F A) F)) σ rfl v hv χ hχ ψ hψ
+    (χ : MulChar q3_ (𝓞 F)) (hχ : †IsNormalizedSextic v χ)
+    (ψ : AddChar q3_ ℂ) (hψ : ψ ≠ 1) :
+    §gammaTwo σ χ ψ ^ 3 =
+      -†lambda (σ.comp (algebraMap †E0 F)) v.asIdeal := by
+  exact gammaTwo_cube †E0 F A †omega0 †omega0_primitive
+    rfl (σ.comp (algebraMap †E0 F)) σ rfl v hv χ hχ ψ hψ
 
 theorem lambdaF_mul (E F : Type) [Field E] [NumberField E]
-    [Field F] [NumberField F] [IsCyclotomicExtension {3} ℚ E] [Algebra E F]
+    [q7_] [NumberField F] [IsCyclotomicExtension {3} ℚ E] [¶Algebra]
     (ι : E →+* ℂ) (I J : Ideal (𝓞 F)) :
-    lambdaF E F ι (I * J) = lambdaF E F ι I * lambdaF E F ι J := by
+    ¶lambdaF ι (I * J) = ¶lambdaF ι I * ¶lambdaF ι J := by
   unfold lambdaF
   rw [map_mul]
   exact lambdaBase_mul E ι _ _
 
 private theorem lambdaF_prime_unitary (E F : Type) [Field E] [NumberField E]
-    [Field F] [NumberField F] [IsCyclotomicExtension {3} ℚ E] [Algebra E F]
-    (A : SArithmeticData F) (ι : E →+* ℂ) (v : HeightOneSpectrum (𝓞 F)) (hv : v ∉ A.Sf) :
-    ‖lambdaF E F ι v.asIdeal‖ = 1 := by
+    [q7_] [NumberField F] [IsCyclotomicExtension {3} ℚ E] [¶Algebra]
+    (A : q9_) (ι : E →+* ℂ) (v : HeightOneSpectrum (𝓞 F)) (hv : v ∉ A.Sf) :
+    ‖¶lambdaF ι v.asIdeal‖ = 1 := by
   let q := v.asIdeal.under (𝓞 E)
   have hq0 : q ≠ ⊥ := Ideal.under_ne_bot (𝓞 E) v.ne_bot
   have hq3 : q ⊔ Ideal.span {(3 : 𝓞 E)} = ⊤ := by
@@ -710,10 +727,10 @@ private theorem lambdaF_prime_unitary (E F : Type) [Field E] [NumberField E]
   simpa only [Eisenstein.ιR, RingHom.comp_apply, Function.comp_apply, map_zero] using h
 
 theorem lambdaF_exterior_norm (E F : Type) [Field E] [NumberField E]
-    [Field F] [NumberField F] [IsCyclotomicExtension {3} ℚ E] [Algebra E F]
-    (A : SArithmeticData F) (ι : E →+* ℂ) (I : A.Exterior) :
-    ‖lambdaF E F ι I.val‖ = 1 := by
-  have hfac : ∀ p ∈ normalizedFactors I.val, ‖lambdaF E F ι p‖ = 1 := by
+    [q7_] [NumberField F] [IsCyclotomicExtension {3} ℚ E] [¶Algebra]
+    (A : q9_) (ι : E →+* ℂ) (I : A.Exterior) :
+    ‖¶lambdaF ι I.val‖ = 1 := by
+  have hfac : ∀ p ∈ normalizedFactors I.val, ‖¶lambdaF ι p‖ = 1 := by
     intro p hp
     have hp0 : p ≠ ⊥ := ne_zero_of_mem_normalizedFactors hp
     obtain ⟨hpp, hIp⟩ := (Ideal.mem_normalizedFactors_iff I.property.1).mp hp
@@ -728,7 +745,7 @@ theorem lambdaF_exterior_norm (E F : Type) [Field E] [NumberField E]
         rw [← I.property.2]
         exact sup_le hIp hc
       exact hpp.ne_top (top_le_iff.mp ht)
-    exact lambdaF_prime_unitary E F A ι v hv
+    exact ¶lambdaF_prime_unitary A ι v hv
   rw [← prod_normalizedFactors_eq_self I.property.1]
   generalize normalizedFactors I.val = ps at hfac ⊢
   induction ps using Multiset.induction_on with
@@ -744,10 +761,10 @@ theorem lambdaF_exterior_norm (E F : Type) [Field E] [NumberField E]
       exact hfac q (Multiset.mem_cons_of_mem hq)
 
 theorem infinity_restriction (E F : Type) [Field E] [NumberField E]
-    [Field F] [NumberField F] [IsCyclotomicExtension {3} ℚ E] [Algebra E F]
+    [q7_] [NumberField F] [IsCyclotomicExtension {3} ℚ E] [¶Algebra]
     (ι : E →+* ℂ) (w : InfinitePlace F) :
-    w.embedding.comp (algebraMap E F) = ι ∨
-      w.embedding.comp (algebraMap E F) = (starRingEnd ℂ).comp ι := by
+    w.embedding.comp ¶algebraMap = ι ∨
+      w.embedding.comp ¶algebraMap = (starRingEnd ℂ).comp ι := by
   obtain ⟨ω, hω⟩ := IsCyclotomicExtension.exists_isPrimitiveRoot ℚ E
     (show 3 ∈ ({3} : Set ℕ) by simp) (by decide)
   have hr : InfinitePlace.nrRealPlaces E = 0 :=
@@ -761,33 +778,33 @@ theorem infinity_restriction (E F : Type) [Field E] [NumberField E]
   have hsub : Subsingleton (InfinitePlace E) :=
     Fintype.card_le_one_iff_subsingleton.mp
       (by rw [InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces, hr, hc])
-  have heq : InfinitePlace.mk (w.embedding.comp (algebraMap E F)) =
+  have heq : InfinitePlace.mk (w.embedding.comp ¶algebraMap) =
       InfinitePlace.mk ι := Subsingleton.elim _ _
   rcases InfinitePlace.mk_eq_iff.mp heq with h | h
   · exact Or.inl h
   · exact Or.inr (by rw [← h]; ext x; simp [ComplexEmbedding.conjugate_coe_eq])
 
 theorem infinity_angular (E F : Type) [Field E] [NumberField E]
-    [Field F] [NumberField F] [IsCyclotomicExtension {3} ℚ E] [Algebra E F]
-    (A : SArithmeticData F) (ι : E →+* ℂ) (w : InfinitePlace F) :
+    [q7_] [NumberField F] [IsCyclotomicExtension {3} ℚ E] [¶Algebra]
+    (A : q9_) (ι : E →+* ℂ) (w : InfinitePlace F) :
     w.IsComplex ∧ ∃ n : ℤ, (n = 1 ∨ n = -1) ∧
-      ∀ z : ℂ, z ≠ 0 → infinityComponent E F ι w z = angular z ^ n := by
+      ∀ z : ℂ, z ≠ 0 → ¶infinityComponent ι w z = angular z ^ n := by
   refine ⟨A.complex_place w, ?_⟩
-  by_cases h : w.embedding.comp (algebraMap E F) = ι
+  by_cases h : w.embedding.comp ¶algebraMap = ι
   · exact ⟨1, Or.inl rfl, fun z _ => by rw [infinityComponent, if_pos h, zpow_one]⟩
   · exact ⟨-1, Or.inr rfl, fun z hz => by
       rw [infinityComponent, if_neg h, star_angular z hz]⟩
 
 theorem infinity_no_radial (E F : Type) [Field E] [NumberField E]
-    [Field F] [NumberField F] [Algebra E F]
+    [q7_] [NumberField F] [¶Algebra]
     (ι : E →+* ℂ) (w : InfinitePlace F) (z : ℂ)
     (r : ℝ) (hr : 0 < r) :
-    infinityComponent E F ι w ((r : ℂ) * z) = infinityComponent E F ι w z := by
+    ¶infinityComponent ι w ((r : ℂ) * z) = ¶infinityComponent ι w z := by
   unfold infinityComponent
   rw [angular_smul_ofReal z hr]
 
 private theorem norm_primary_congruence (E F : Type) [Field E] [NumberField E]
-    [Field F] [NumberField F] [IsCyclotomicExtension {3} ℚ E] [Algebra E F]
+    [q7_] [NumberField F] [IsCyclotomicExtension {3} ℚ E] [¶Algebra]
     (α : 𝓞 F) (hα3 : α - 1 ∈ Ideal.span {(3 : 𝓞 F)}) :
     Algebra.intNorm (𝓞 E) (𝓞 F) α - 1 ∈ Ideal.span {(3 : 𝓞 E)} := by
   haveI : IsPrincipalIdealRing (𝓞 E) := IsCyclotomicExtension.Rat.three_pid E
@@ -827,19 +844,19 @@ private theorem auxiliary_embedding_not_real (E : Type) [Field E] [NumberField E
   norm_num at hd
 
 private theorem angular_norm_eq_infinity_product (E F : Type) [Field E] [NumberField E]
-    [Field F] [NumberField F] [IsCyclotomicExtension {3} ℚ E] [Algebra E F]
+    [q7_] [NumberField F] [IsCyclotomicExtension {3} ℚ E] [¶Algebra]
     (ι : E →+* ℂ) (x : F) :
     angular (ι (Algebra.norm E x)) =
-      ∏ w : InfinitePlace F, infinityComponent E F ι w (w.embedding x) := by
+      ∏ w : InfinitePlace F, ¶infinityComponent ι w (w.embedding x) := by
   letI : Algebra E ℂ := ι.toAlgebra
   let k : InfinitePlace F → (F →ₐ[E] ℂ) := fun w => {
-    toRingHom := if w.embedding.comp (algebraMap E F) = ι then
+    toRingHom := if w.embedding.comp ¶algebraMap = ι then
       w.embedding else ComplexEmbedding.conjugate w.embedding
     commutes' := by
       intro y
       split_ifs with h
       · exact DFunLike.congr_fun h y
-      · obtain h' | h' := infinity_restriction E F ι w
+      · obtain h' | h' := ¶infinity_restriction ι w
         · exact False.elim (h h')
         · have hy := DFunLike.congr_fun h' y
           simpa [ComplexEmbedding.conjugate_coe_eq, RingHom.algebraMap_toAlgebra] using congrArg star hy }
@@ -860,7 +877,7 @@ private theorem angular_norm_eq_infinity_product (E F : Type) [Field E] [NumberF
     · exfalso
       apply auxiliary_embedding_not_real E ι
       ext y
-      have hc := DFunLike.congr_fun he (algebraMap E F y)
+      have hc := DFunLike.congr_fun he (¶algebraMap y)
       simpa [ComplexEmbedding.conjugate_coe_eq, RingHom.algebraMap_toAlgebra] using hc
   rw [show ι (Algebra.norm E x) = ∏ σ : F →ₐ[E] ℂ, σ x from Algebra.norm_eq_prod_embeddings E ℂ x]
   have hap : ∀ s : Finset (F →ₐ[E] ℂ), angular (∏ σ ∈ s, σ x) = ∏ σ ∈ s, angular (σ x) := by
@@ -873,7 +890,7 @@ private theorem angular_norm_eq_infinity_product (E F : Type) [Field E] [NumberF
   apply Fintype.prod_bijective k ⟨hkinj, hksurj⟩
   intro w
   symm
-  change angular ((if w.embedding.comp (algebraMap E F) = ι then w.embedding else
+  change angular ((if w.embedding.comp ¶algebraMap = ι then w.embedding else
     ComplexEmbedding.conjugate w.embedding) x) = _
   split_ifs with h
   · simp [infinityComponent, h]
@@ -881,15 +898,15 @@ private theorem angular_norm_eq_infinity_product (E F : Type) [Field E] [NumberF
       map_div₀, Complex.norm_conj]
 
 theorem lambdaF_principal_congruence (E F : Type) [Field E] [NumberField E]
-    [Field F] [NumberField F] [IsCyclotomicExtension {3} ℚ E] [Algebra E F]
+    [q7_] [NumberField F] [IsCyclotomicExtension {3} ℚ E] [¶Algebra]
     (ι : E →+* ℂ) (α : 𝓞 F) (hα : α ≠ 0)
     (hα3 : α - 1 ∈ Ideal.span {(3 : 𝓞 F)}) :
-    lambdaF E F ι (Ideal.span {α}) =
-      ∏ w : InfinitePlace F, infinityComponent E F ι w (w.embedding (α : F)) := by
+    ¶lambdaF ι (Ideal.span {α}) =
+      ∏ w : InfinitePlace F, ¶infinityComponent ι w (w.embedding (α : F)) := by
   let β := Algebra.intNorm (𝓞 E) (𝓞 F) α
   have hβ : β ≠ 0 := Algebra.intNorm_ne_zero.mpr hα
   have hβ3 : Eisenstein.red3 E β = 1 := by
-    have hm := norm_primary_congruence E F α hα3
+    have hm := ¶norm_primary_congruence α hα3
     have hr := Ideal.Quotient.eq_zero_iff_mem.mpr hm
     change Ideal.Quotient.mk (Ideal.span {(3 : 𝓞 E)}) β = 1
     simpa only [β, map_sub, map_one, sub_eq_zero] using hr
@@ -901,7 +918,7 @@ theorem lambdaF_principal_congruence (E F : Type) [Field E] [NumberField E]
   have hnorm : (β : E) = Algebra.norm E (α : F) := Algebra.algebraMap_intNorm (K := E) (L := F) α
   change angular (ι (β : E)) = _
   rw [hnorm]
-  exact angular_norm_eq_infinity_product E F ι (α : F)
+  exact ¶angular_norm_eq_infinity_product ι (α : F)
 
 end
 end DedekindZetaZeroFree.DHCubic

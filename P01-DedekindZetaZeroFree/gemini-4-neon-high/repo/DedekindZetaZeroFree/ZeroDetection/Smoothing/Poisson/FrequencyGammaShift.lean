@@ -379,7 +379,7 @@ theorem detector_shift :
     funext t
     apply hpt
     simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re,
-      Complex.ofReal_im, Complex.I_im, Complex.mul_im]
+      Complex.ofReal_im, Complex.I_im]
     linarith
 
   have hE : DetectorDef.qExp * (1 - DetectorDef.c) + (1 - DetectorDef.c) / 2 +

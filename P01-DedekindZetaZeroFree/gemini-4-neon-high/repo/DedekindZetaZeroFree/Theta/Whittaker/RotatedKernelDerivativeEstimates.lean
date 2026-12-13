@@ -8,9 +8,6 @@ section
 
 namespace DedekindZetaZeroFree.KPCplxQuadraticKernelDerivatives
 
-noncomputable def radialOp (F : ℝ → ℂ → ℂ) : ℝ → ℂ → ℂ :=
-  fun ρ x => ((ρ / 2 : ℝ) : ℂ) * deriv (fun r : ℝ => F r x) ρ
-
 end DedekindZetaZeroFree.KPCplxQuadraticKernelDerivatives
 
 end
@@ -38,7 +35,7 @@ theorem exists_norm_eq_one_radialUnit_eq (y : ℂˣ) :
   · change ‖((a⁻¹ * y : ℂˣ) : ℂ)‖ = 1
     simp only [Units.val_mul, Units.val_inv_eq_inv_val, norm_mul, norm_inv]
     change (‖(‖(y : ℂ)‖ : ℂ)‖)⁻¹ * ‖(y : ℂ)‖ = 1
-    simp [Complex.norm_real, abs_of_pos hr, hr.ne']
+    simp [Complex.norm_real, hr.ne']
   · apply Units.ext
     simp only [radialUnit, dif_pos hr, Units.val_mk0, Units.val_mul, Units.val_inv_eq_inv_val]
     change (‖(y : ℂ)‖ : ℂ) * ((‖(y : ℂ)‖ : ℂ)⁻¹ * (y : ℂ)) = (y : ℂ)

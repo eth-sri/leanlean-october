@@ -1,6 +1,8 @@
 module
 
-public import DedekindZetaZeroFree.RepresentationTheory.Smooth.FiniteLevelChartRegularity
+public import DedekindZetaZeroFree.Eisenstein.Residues.MetaplecticRealizations
+public import DedekindZetaZeroFree.RepresentationTheory.RankOne.TranslatedBigCellCoordinates
+public import DedekindZetaZeroFree.Eisenstein.SpectralTheory.GreenIdentity.PairingsAndFluxDefinitions
 public import DedekindZetaZeroFree.RepresentationTheory.Smooth.QuotientDescentAndHolomorphicJets
 
 @[expose] public section
@@ -10,7 +12,6 @@ set_option backward.isDefEq.respectTransparency false
 open scoped Classical NumberField Topology
 namespace DedekindZetaZeroFree.KPMsSameContinuationGreen.CanonicalWordRegularity
 open KPMsClearedTruncationL2
-open _root_.DedekindZetaZeroFree.KPMsSameContinuationGreen.CanonicalFiniteLevelSmooth renaming upstairs_smooth_finiteLevel_rawSmooth → upstairs_smooth_finiteLevel_rawSmooth
 
 variable {F : Type} [Field F] [NumberField F] {ζ : F} {hζ : IsPrimitiveRoot ζ 12}
 variable {U : Level F ζ hζ}

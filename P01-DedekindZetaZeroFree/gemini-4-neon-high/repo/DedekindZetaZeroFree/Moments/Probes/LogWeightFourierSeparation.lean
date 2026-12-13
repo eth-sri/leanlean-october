@@ -67,7 +67,7 @@ theorem quadratic_coefficient_bound {Y : Type*} (f : Y → ℝ → ℂ)
     simp only [add_sub_cancel_left]
     rw [intervalIntegral.integral_of_le hab.le]
     rw [normalizedCoefficient, ← integral_Icc_eq_integral_Ioc]
-    simp only [Complex.real_smul, Complex.ofReal_div, Complex.ofReal_one, one_div,
+    simp only [Complex.real_smul, one_div,
       Complex.ofReal_inv]
     congr 1
     apply setIntegral_congr_fun measurableSet_Icc
@@ -398,7 +398,7 @@ theorem row_eq_zero_outside_annulus (A : SArithmeticData F) (W0 : SLocalProduct 
     have hx := hK v hvinterval _ (subset_tsupport W0 hw)
     apply hy
     convert hx using 1
-    simp [mul_left_comm, mul_assoc]
+    simp [mul_left_comm]
   simp [row, hw]
 
 theorem coefficient_tsupport_subset (A : SArithmeticData F) (W0 : SLocalProduct F A.Sf → ℂ)

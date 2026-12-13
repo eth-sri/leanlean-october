@@ -120,13 +120,6 @@ def finiteExtensionNormFormulaValue
     (v : AbsoluteValue K ℝ) (x : L) : ℝ :=
   Real.rpow (v (Algebra.norm K x)) (1 / (Module.finrank K L : ℝ))
 
-/-- The finite-degree norm formula candidate is nonnegative. -/
-theorem finiteExtensionNormFormulaValue_nonneg
-    {K L : Type*} [Field K] [Field L] [Algebra K L] [FiniteDimensional K L]
-    (v : AbsoluteValue K ℝ) (x : L) :
-    0 ≤ finiteExtensionNormFormulaValue v x :=
-  Real.rpow_nonneg (v.nonneg _) _
-
 end Valuations
 end AlgebraicNumberTheory
 

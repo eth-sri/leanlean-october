@@ -467,7 +467,7 @@ private lemma rows_match (C : Context Q) (hM : 1 ≤ C.M)
         ((Ideal.isCoprime_iff_sup_eq.mpr hrow.2.1).mul_right (Ideal.isCoprime_iff_sup_eq.mpr had))
       have hprim := (C.primitive_spec p hp).2.2 a hcd
       have hnot : ¬sc c a ≤ C.K := by rw [hsc]; exact not_le.mpr hrow.2.2
-      simp only [S4allTerm, S4Term, hrow.1, hcd, hnot, and_self, and_false,
+      simp only [S4allTerm, S4Term, hcd, hnot, and_false,
         if_true, if_false, sub_zero, and_true]
       rw [if_pos hrow.1]
       change C.source _ * _ * _ = C.source _ * _
@@ -704,7 +704,7 @@ theorem reflected_block_match (C : Context Q) (B : ℝ) (unit : Bool)
   rw [hexpand]
   unfold T E1 E2 E3 reflectedTailBlock Context.pairSum
   simp only [sub_neg_eq_add, mul_add, mul_sub, Finset.sum_add_distrib,
-    Finset.sum_sub_distrib, mul_assoc, ite_add, ite_sub, sub_self, add_zero]
+    Finset.sum_sub_distrib, mul_assoc]
   simp only [← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
   apply Finset.sum_congr rfl
   intro p hp
@@ -759,7 +759,7 @@ private lemma core_partition (C : Context Q) (m : Ideal (𝓞 F)) (hK : 1 ≤ C.
   have hz : Sieve.clippedDyadicBlock F m C.K 0 = {⊤} := by
     ext a
     simp [Sieve.clippedDyadicBlock, Sieve.idealDyadicBlock, Sieve.mem_idealAdmissibleFinset,
-      hK, show Squarefree (⊤ : Ideal (𝓞 F)) from by simpa only [← Ideal.one_eq_top] using squarefree_one]
+      hK]
   rw [← Sieve.biUnion_clippedDyadicBlock F m C.K hK,
     Finset.sum_biUnion (Sieve.pairwiseDisjoint_clippedDyadicBlock F m C.K hK),
     Finset.sum_range_succ', hz, hu]
@@ -835,7 +835,7 @@ private lemma reflected_partition (C : Context Q) (hK : 1 ≤ C.K)
         ∑ B ∈ dyadicScales C, ∑ a ∈ C.reflectedRows B false, G a := by
   rw [reflected_rows_sum C 1 true (reflected_core_subset C hK 1 true)]
   simp_rw [reflected_rows_sum C _ false (reflected_core_subset C hK _ false)]
-  simp only [Context.reflectedCoreRows, Bool.true_eq, ↓reduceIte]
+  simp only [Context.reflectedCoreRows, ↓reduceIte]
   simp_rw [core_partition C c hK]
   rw [Finset.sum_add_distrib]
   congr 1
@@ -974,7 +974,7 @@ private lemma pair_identity (C : Context Q) (hM : 1 ≤ C.M) (hK : 1 ≤ C.K)
         (fieldTransform (principalDiscriminant F) (principalComplexPlaces F) C.source)
         (C.dualScale e p) (C.primitive p hp) a := by
     unfold primitiveMobiusTransformTail
-    simp only [Context.mobiusDivisors, Context.prefactor, Context.source,
+    simp only [Context.mobiusDivisors, Context.prefactor,
       Context.dualScale, primitiveDualScale, ExplicitTerms.norm, map_mul, Nat.cast_mul, mul_assoc,
       Complex.ofReal_natCast]
     rfl

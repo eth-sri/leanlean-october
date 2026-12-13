@@ -67,7 +67,7 @@ theorem center_character_trivial_on_good_compact
       (h1.unit * h2.unit⁻¹) = 1 := by
     apply NNReal.eq
     simp [KPGlobalCenterRationalCharacter.localAbs, IsUnit.unit_spec,
-      norm_mul, norm_inv, ha, hd]
+      norm_mul, ha, hd]
   change KPGlobalTorusFunctionData.iota F ζ hζ (KPTameCompact.kappa F q ζ hζ k) *
     KPGlobalCenterRationalCharacter.positiveComplex
       (KPGlobalCenterRationalCharacter.sixthPower

@@ -103,7 +103,7 @@ lemma norm_mul (x y : A.G) : A.norm (x * y) = A.norm x * A.norm y := by
     Units.val_mul, _root_.norm_mul, mul_pow, Finset.prod_mul_distrib]
   ring
 lemma norm_div (x y : A.G) : A.norm (x / y) = A.norm x / A.norm y := by
-  simp [SArithmeticData.norm, norm_div, div_pow, Finset.prod_div_distrib, div_mul_div_comm]
+  simp [SArithmeticData.norm, div_pow, Finset.prod_div_distrib, div_mul_div_comm]
 lemma continuous_norm : Continuous A.norm := by
   unfold SArithmeticData.norm
   fun_prop
@@ -149,9 +149,8 @@ def normOnePart (x : A.G) : A.G1 :=
     rw [ProbeSheet.norm_div, A.norm_radialSection, div_self (norm_pos A x).ne']⟩
 lemma continuous_normOnePart : Continuous (normOnePart A) := by
   apply Continuous.subtype_mk
-  change Continuous (fun x : A.G => x / A.radialSection (A.norm x) _)
   simp only [div_eq_mul_inv]
-  have hr : Continuous (fun x : A.G => A.radialSection (A.norm x) (norm_pos A x)) :=
+  have hr :=
     A.continuous_radialSection.comp
       ((continuous_norm A).subtype_mk fun x => norm_pos A x)
   fun_prop
@@ -341,15 +340,14 @@ lemma normalized_haar_exists
   letI : dt₀.IsHaarMeasure := by dsimp [dt₀]; infer_instance
   letI : ν₀.IsHaarMeasure := sheet_map_isHaar A dt₀
   let c : NNReal := ν.haarScalarFactor ν₀
-  have hc : c ≠ 0 := (Measure.haarScalarFactor_pos_of_isHaarMeasure ν ν₀).ne'
+  have hc := (Measure.haarScalarFactor_pos_of_isHaarMeasure ν ν₀).ne'
   refine ⟨c • dt₀, Measure.IsHaarMeasure.nnreal_smul dt₀ hc, ?_⟩
   unfold HaarDisintegration
   rw [Measure.prod_smul_right, Measure.map_smul c (measurable_sheetPoint A).aemeasurable]
   exact Measure.isMulLeftInvariant_eq_smul ν ν₀
 
 lemma modulus_localUnits (A : SArithmeticData F) (x : A.G) :
-    ProbeWeight.modulus F A.Sf (localUnits A x) = A.norm x := by
-  rfl
+    ProbeWeight.modulus F A.Sf (localUnits A x) = A.norm x := rfl
 lemma modulus_sheetPoint (A : SArithmeticData F) (T : ℝ) (hT : 0 < T) (t : A.G1) :
     ProbeWeight.modulus F A.Sf (sheetPoint A T t) = T := by
   unfold sheetPoint ell
@@ -362,9 +360,9 @@ lemma radial_integrable_iff (f : ℝ → ℂ) :
   rw [integrable_withDensity_iff_integrable_smul' (by fun_prop) (by simp)]
   apply integrable_congr
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with T hT
-  have hp : 0 < T := hT
+  have hp := hT
   simp only [one_div, ENNReal.toReal_ofReal (inv_nonneg.mpr hp.le), Complex.ofReal_inv, Complex.real_smul,
-    Complex.ofReal_div, Complex.ofReal_one, smul_eq_mul]
+    Complex.ofReal_div]
   ring
 lemma radial_integral (f : ℝ → ℂ) :
     (∫ T, f T ∂radialMeasure) = ∫ T in Set.Ioi (0 : ℝ), f T / (T : ℂ) := by
@@ -372,9 +370,9 @@ lemma radial_integral (f : ℝ → ℂ) :
   rw [integral_withDensity_eq_integral_toReal_smul (by fun_prop) (by simp)]
   apply integral_congr_ae
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with T hT
-  have hp : 0 < T := hT
+  have hp := hT
   simp only [one_div, ENNReal.toReal_ofReal (inv_nonneg.mpr hp.le), Complex.ofReal_inv, Complex.real_smul,
-    Complex.ofReal_div, Complex.ofReal_one, smul_eq_mul]
+    Complex.ofReal_div]
   ring
 
 lemma sheet_mellin_of_integrable (A : SArithmeticData F)
@@ -409,7 +407,7 @@ lemma complexNormFlow_zero (A : SArithmeticData F) (w : InfinitePlace F)
     (x : SLocalProduct F A.Sf) : complexNormFlow A w 0 x = x := by
   apply Prod.ext
   · dsimp [complexNormFlow]
-    simp only [zero_div, Real.exp_zero, Complex.ofReal_one, map_one, one_mul]
+    simp
     exact Function.update_eq_self w x.1
   · rfl
 lemma logDerivative_zero (A : SArithmeticData F) (w : InfinitePlace F)
@@ -444,7 +442,7 @@ private theorem realWeight_mellin_eq (W : ProbeRealAnnularWeight) :
   funext z
   apply setIntegral_congr_fun measurableSet_Ioi
   intro t ht
-  have hn : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (ne_of_gt ht)
+  have hn := Complex.ofReal_ne_zero.mpr (ne_of_gt ht)
   simp only [smul_eq_mul]
   rw [Complex.cpow_sub _ _ hn]
   simp only [Complex.cpow_one]
@@ -484,15 +482,15 @@ private theorem cpow_mul_integrable {f : ℝ → ℂ} (hf : Continuous f)
     Complex.continuous_ofReal.continuousAt).mul hf.continuousAt
 private theorem cpow_derivative (z : ℂ) (t : ℝ) (ht : 0 < t) :
     HasDerivAt (fun x : ℝ => (x : ℂ) ^ z) (z * (t : ℂ) ^ (z - 1)) t := by
-  simpa only [mul_one, id_eq] using
+  simpa using
     ((hasDerivAt_id (t : ℂ)).cpow_const (c := z) (by simpa using ht)).comp_ofReal
 
 theorem annular_mellin_logDerivative {f : ℝ → ℂ}
     (hf : ContDiff ℝ (⊤ : ℕ∞) f) (hc : HasCompactSupport f)
     (hp : tsupport f ⊆ Set.Ioi 0) (z : ℂ) :
     mellin (fun t : ℝ => (t : ℂ) * deriv f t) z = -z * mellin f z := by
-  have hdc : Continuous (deriv f) := hf.continuous_deriv (by simp)
-  have hdp : tsupport (deriv f) ⊆ Set.Ioi 0 := tsupport_deriv_subset.trans hp
+  have hdc := hf.continuous_deriv (by simp)
+  have hdp := tsupport_deriv_subset.trans hp
   have hi := integral_mul_deriv_eq_deriv_mul_of_integrable
     (u := fun t : ℝ => (t : ℂ) ^ z) (v := f)
     (u' := fun t : ℝ => z * (t : ℂ) ^ (z - 1)) (v' := deriv f)
@@ -502,7 +500,7 @@ theorem annular_mellin_logDerivative {f : ℝ → ℂ}
     (by simpa only [Pi.mul_def, mul_assoc] using
       (cpow_mul_integrable hf.continuous hc hp (z - 1)).const_mul z)
     (cpow_mul_integrable hf.continuous hc hp z)
-  simp only [Pi.mul_def, mul_assoc, integral_const_mul] at hi
+  simp only [mul_assoc, integral_const_mul] at hi
   have hleft : mellin (fun t : ℝ => (t : ℂ) * deriv f t) z =
       ∫ t : ℝ, (t : ℂ) ^ z * deriv f t := by
     unfold mellin
@@ -516,14 +514,14 @@ theorem annular_mellin_logDerivative {f : ℝ → ℂ}
       · have hd : deriv f t = 0 := deriv_of_notMem_tsupport (fun h => ht (hp h))
         simp [hd]
     · intro t ht
-      have hd : deriv f t = 0 := deriv_of_notMem_tsupport (fun h => ht (hp h))
+      have hd := deriv_of_notMem_tsupport (fun h => ht (hp h))
       simp [hd]
   have hright : mellin f z = ∫ t : ℝ, (t : ℂ) ^ (z - 1) * f t := by
     unfold mellin
     simp only [smul_eq_mul]
     apply setIntegral_eq_integral_of_forall_compl_eq_zero
     intro t ht
-    have hd : f t = 0 := image_eq_zero_of_notMem_tsupport (fun h => ht (hp h))
+    have hd := image_eq_zero_of_notMem_tsupport (fun h => ht (hp h))
     simp [hd]
   rw [hleft, hright]
   simpa [neg_mul] using hi
@@ -552,9 +550,7 @@ theorem annular_mellin_bounded_on_strip {f : ℝ → ℂ} (hf : Continuous f)
   · simp only [g, _root_.norm_mul]
     rw [Complex.norm_cpow_eq_rpow_re_of_pos ht, Complex.norm_cpow_eq_rpow_re_of_pos ht,
       Complex.norm_cpow_eq_rpow_re_of_pos ht]
-    simp only [Complex.sub_re, Complex.one_re, Complex.add_re, Complex.ofReal_re,
-      Complex.mul_re, Complex.I_re, Complex.ofReal_im, Complex.I_im, mul_zero,
-      zero_mul, sub_zero, add_zero]
+    simp
     have hh : t ^ (σ - 1) ≤ t ^ (a - 1) + t ^ (b - 1) := by
       by_cases ht1 : t ≤ 1
       · exact (Real.rpow_le_rpow_of_exponent_ge ht ht1 (sub_le_sub_right hσ.1 1)).trans
@@ -580,7 +576,6 @@ private theorem eulerIterate_properties {f : ℝ → ℂ}
   | zero => exact ⟨hf, hc, hp⟩
   | succ n ih =>
     refine ⟨?_, ih.2.1.deriv.mul_left, tsupport_mul_subset_right.trans (tsupport_deriv_subset.trans ih.2.2)⟩
-    dsimp only [eulerIterate]
     exact (Complex.ofRealCLM.contDiff : ContDiff ℝ (⊤ : ℕ∞) (fun t : ℝ => (t : ℂ))).mul
       ((contDiff_infty_iff_deriv.mp ih.1).2)
 private theorem eulerIterate_mellin {f : ℝ → ℂ}
@@ -669,8 +664,7 @@ theorem inverse_kernel_integrable (M : ℂ → ℂ) (c T : ℝ) (hT : 0 < T)
   filter_upwards [] with τ
   simp only [Pi.mul_apply]
   rw [_root_.norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos hT]
-  simp only [Complex.sub_re, Complex.neg_re, Complex.ofReal_re, Complex.mul_re,
-    Complex.ofReal_im, Complex.I_re, Complex.I_im, mul_zero, zero_mul, sub_zero]
+  simp
   exact le_of_eq (mul_comm _ _)
 
 theorem mellin_inversion_explicit (f : ℝ → ℂ) (M : ℂ → ℂ) (c T : ℝ) (hT : 0 < T)
@@ -688,8 +682,7 @@ theorem mellin_inversion_explicit (f : ℝ → ℂ) (M : ℂ → ℂ) (c T : ℝ
     have hh := hM
     unfold Complex.VerticalIntegrable at hh
     simpa only [heq] using hh
-  have hi := mellinInv_mellin_eq c f hT hconv hFm hcont
-  rw [← hi]
+  rw [← mellinInv_mellin_eq c f hT hconv hFm hcont]
   unfold mellinInv
   simp only [heq, smul_eq_mul, Complex.real_smul, one_div, Complex.ofReal_inv,
     Complex.ofReal_mul, Complex.ofReal_ofNat, neg_add]
@@ -704,7 +697,7 @@ lemma mellinConvergent_iff_explicit (f : ℝ → ℂ) (z : ℂ) :
   unfold MellinConvergent
   apply integrable_congr
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with T hT
-  have hn : (T : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (ne_of_gt hT)
+  have hn := Complex.ofReal_ne_zero.mpr (ne_of_gt hT)
   simp only [smul_eq_mul, Complex.cpow_sub _ _ hn, Complex.cpow_one]
   ring
 lemma mellin_eq_explicit (f : ℝ → ℂ) (z : ℂ) :
@@ -712,7 +705,7 @@ lemma mellin_eq_explicit (f : ℝ → ℂ) (z : ℂ) :
   unfold mellin
   apply setIntegral_congr_fun measurableSet_Ioi
   intro T hT
-  have hn : (T : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (ne_of_gt hT)
+  have hn := Complex.ofReal_ne_zero.mpr (ne_of_gt hT)
   simp only [smul_eq_mul, Complex.cpow_sub _ _ hn, Complex.cpow_one]
   ring
 
@@ -852,7 +845,7 @@ theorem probe_sheet_mellin_estimates_of_disintegration (F : Type) [Field F] [Num
     intro T hT
     apply (norm_integral_le_integral_norm _).trans
     simpa only [ProbeSheet.logDerivative_zero] using (hbound T hT).2
-  have hhol : DifferentiableOn ℂ M {z | 0 < z.re} :=
+  have hhol :=
     ProbeSheet.MellinProof.positive_profile_mellin_holomorphic V M hcont
       (fun z hz => (hprofile z hz).2) henvelopeBound
   unfold ProbeSheet.MellinEstimates

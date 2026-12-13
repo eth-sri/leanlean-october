@@ -92,13 +92,13 @@ theorem diagonal_entries_units (A : AdelicMatrixGroup F) (h10 : A 1 0 = 0) (h01 
       (A * Matrix.GeneralLinearGroup.scalar (Fin 2) u) k).1.unit =
       (KPGlobalTorusMatrixCertificates.diagonal_units A h).1.unit * u := by
     apply Units.ext
-    simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.GeneralLinearGroup.coe_scalar,
+    simp [Matrix.mul_apply, Matrix.GeneralLinearGroup.coe_scalar,
       Matrix.scalar, Matrix.diagonal]
   have h1 : (KPGlobalTorusMatrixCertificates.diagonal_units
       (A * Matrix.GeneralLinearGroup.scalar (Fin 2) u) k).2.unit =
       (KPGlobalTorusMatrixCertificates.diagonal_units A h).2.unit * u := by
     apply Units.ext
-    simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.GeneralLinearGroup.coe_scalar,
+    simp [Matrix.mul_apply, Matrix.GeneralLinearGroup.coe_scalar,
       Matrix.scalar, Matrix.diagonal]
   unfold rawRatio
   rw [h0, h1]
@@ -304,9 +304,6 @@ def rightTranslation : Representation ℂ T (ScalarFunctions H χ) where
       map_smul' := by intros; rfl }
   map_one' := by ext f g; simp
   map_mul' := by intros; ext f g; simp [mul_assoc]
-
-@[simp] theorem evaluation_covariance (f : ScalarFunctions H χ) (h : H) (g : T) :
-    evaluation H χ ((h : T) * g) f = (χ h : ℂ) * evaluation H χ g f := f.property h g
 
 @[simp] theorem evaluation_rightTranslation (a g : T) (f : ScalarFunctions H χ) :
     evaluation H χ g (rightTranslation H χ a f) = evaluation H χ (g * a) f := rfl

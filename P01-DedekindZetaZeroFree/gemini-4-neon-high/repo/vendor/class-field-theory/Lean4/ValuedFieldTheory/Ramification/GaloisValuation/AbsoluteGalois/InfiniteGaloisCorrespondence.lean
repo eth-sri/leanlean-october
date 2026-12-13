@@ -1,7 +1,7 @@
 module
 
 public import Mathlib.SetTheory.Cardinal.Finite
-public import ValuedFieldTheory.Ramification.GaloisValuation.AbsoluteGalois.AbsoluteRamification
+public import ValuedFieldTheory.Ramification.GaloisValuation.AbsoluteGalois.FiniteLevelValuationRestriction
 
 @[expose] public section
 
@@ -315,16 +315,6 @@ theorem algEquiv_autCongr_continuous
   rw [hfix]
   exact e.apply_symm_apply x
 
-/-- The inverse of algebra-equivalence conjugation is continuous for Krull
-topologies. -/
-theorem algEquiv_autCongr_symm_continuous
-    {F : Type u} {A : Type v} {B : Type w} [Field F] [Field A] [Field B]
-    [Algebra F A] [Algebra F B]
-    (e : A ≃ₐ[F] B) :
-    Continuous ((AlgEquiv.autCongr e).symm : Gal(B / F) → Gal(A / F)) := by
-  rw [AlgEquiv.autCongr_symm]
-  exact algEquiv_autCongr_continuous e.symm
-
 /-- Extend a `K`-automorphism of the absolute separable closure to the fixed
 chosen algebraic closure.  The extension is canonical because
 `AlgebraicClosure K` is purely inseparable over `SeparableClosure K`. -/
@@ -376,19 +366,6 @@ noncomputable def separableClosureExtensionAlgEquiv
           algebraMap K (SeparableClosure K) x from τ.commutes x]
     _ = algebraMap K (AlgebraicClosure K) x := rfl
 
-/-- Restrict an absolute Galois element of the chosen algebraic closure to the
-absolute separable closure. -/
-def restrictToSeparableClosure
-    (K : Type u) [Field K] :
-    Gal(AlgebraicClosure K / K) →* Gal(SeparableClosure K / K) where
-  toFun σ := AlgEquiv.separableClosure σ
-  map_one' := by
-    ext x
-    rfl
-  map_mul' σ τ := by
-    ext x
-    rfl
-
 /-- States the theorem `separableClosureExtensionAlgEquiv_restricts`. -/
 @[simp]
 theorem separableClosureExtensionAlgEquiv_restricts
@@ -414,14 +391,6 @@ theorem separableClosureExtensionAlgEquiv_restricts
   exact
     IsAlgClosure.equivOfEquiv_algebraMap
       (AlgebraicClosure K) (AlgebraicClosure K) τ.toRingEquiv x
-
-/-- States the theorem `restrictToSeparableClosure_extension`. -/
-@[simp]
-theorem restrictToSeparableClosure_extension
-    (K : Type u) [Field K] (τ : Gal(SeparableClosure K / K)) :
-    AlgEquiv.separableClosure (separableClosureExtensionAlgEquiv K τ) = τ := by
-  ext x
-  exact separableClosureExtensionAlgEquiv_restricts K τ x
 
 /-- States the theorem `extension_restrictToSeparableClosure`. -/
 @[simp]
@@ -453,185 +422,6 @@ theorem extension_restrictToSeparableClosure
   ext x
   exact congrArg (fun f : AlgebraicClosure K →ₐ[K] AlgebraicClosure K => f x) hAlg
 
-/-- The algebraic absolute Galois group of the chosen algebraic closure is
-canonically the Galois group of the absolute separable closure. -/
-noncomputable def separableClosureMulEquiv
-    (K : Type u) [Field K] :
-    Gal(AlgebraicClosure K / K) ≃* Gal(SeparableClosure K / K) where
-  toFun σ := AlgEquiv.separableClosure σ
-  invFun τ := separableClosureExtensionAlgEquiv K τ
-  left_inv σ := extension_restrictToSeparableClosure K σ
-  right_inv τ := restrictToSeparableClosure_extension K τ
-  map_mul' σ τ := by
-    ext x
-    rfl
-
-/-- States the theorem `separableClosureMulEquiv_continuous`. -/
-theorem separableClosureMulEquiv_continuous
-    (K : Type u) [Field K] :
-    Continuous (separableClosureMulEquiv K :
-      Gal(AlgebraicClosure K / K) → Gal(SeparableClosure K / K)) := by
-  refine continuous_of_continuousAt_one (restrictToSeparableClosure K) ?_
-  rw [ContinuousAt, MonoidHom.map_one, Filter.Tendsto]
-  intro s hs
-  rw [Filter.mem_map]
-  rcases (krullTopology_mem_nhds_one_iff K (SeparableClosure K) s).1 hs with
-    ⟨E, hE, hEs⟩
-  let Elift : IntermediateField K (AlgebraicClosure K) := IntermediateField.lift E
-  have : FiniteDimensional K E := hE
-  have : FiniteDimensional K Elift := by
-    let eLin : E ≃ₗ[K] Elift := (IntermediateField.liftAlgEquiv E).toLinearEquiv
-    exact Module.Finite.equiv eLin
-  refine (krullTopology_mem_nhds_one_iff K (AlgebraicClosure K)
-    ((separableClosureMulEquiv K) ⁻¹' s)).2 ?_
-  refine ⟨Elift, inferInstance, ?_⟩
-  intro σ hσ
-  apply hEs
-  change AlgEquiv.separableClosure σ ∈ E.fixingSubgroup
-  rw [IntermediateField.mem_fixingSubgroup_iff]
-  intro x hx
-  apply Subtype.ext
-  change σ x = x
-  have hxElift : (x : AlgebraicClosure K) ∈ Elift := by
-    exact (IntermediateField.mem_lift x).2 hx
-  exact (IntermediateField.mem_fixingSubgroup_iff Elift σ).1 hσ x hxElift
-
-/-- States the theorem `lift_separableClosure_le_absoluteSeparableClosure`. -/
-theorem lift_separableClosure_le_absoluteSeparableClosure
-    (K : Type u) [Field K]
-    (E : IntermediateField K (AlgebraicClosure K)) :
-    IntermediateField.lift (separableClosure K E) ≤
-      (separableClosure K (AlgebraicClosure K)) := by
-  intro x hx
-  rcases hx with ⟨y, hy, rfl⟩
-  exact (mem_separableClosure_iff.1 hy).map E.val E.val.injective
-
-/-- The separable part of a finite algebraic-closure intermediate field, viewed
-inside the absolute separable closure. -/
-def separablePartInAbsoluteSeparableClosure
-    (K : Type u) [Field K]
-    (E : IntermediateField K (AlgebraicClosure K)) :
-    IntermediateField K (SeparableClosure K) :=
-  IntermediateField.restrict
-    (lift_separableClosure_le_absoluteSeparableClosure K E)
-
-/-- States the theorem `finiteDimensional_separablePartInAbsoluteSeparableClosure`. -/
-theorem finiteDimensional_separablePartInAbsoluteSeparableClosure
-    (K : Type u) [Field K]
-    (E : IntermediateField K (AlgebraicClosure K)) [FiniteDimensional K E] :
-    FiniteDimensional K (separablePartInAbsoluteSeparableClosure K E) := by
-  let Esep : IntermediateField K E := separableClosure K E
-  have : FiniteDimensional K Esep := inferInstance
-  let EsepLift : IntermediateField K (AlgebraicClosure K) :=
-    IntermediateField.lift Esep
-  have : FiniteDimensional K EsepLift := by
-    let eLin : Esep ≃ₗ[K] EsepLift :=
-      (IntermediateField.liftAlgEquiv Esep).toLinearEquiv
-    exact Module.Finite.equiv eLin
-  let hle := lift_separableClosure_le_absoluteSeparableClosure K E
-  let eAlg :
-      EsepLift ≃ₐ[K] separablePartInAbsoluteSeparableClosure K E :=
-    IntermediateField.restrictAlgEquiv hle
-  exact Module.Finite.equiv eAlg.toLinearEquiv
-
-/-- States the theorem `separableClosureExtension_mem_fixingSubgroup_of_mem_separablePart`. -/
-theorem separableClosureExtension_mem_fixingSubgroup_of_mem_separablePart
-    (K : Type u) [Field K]
-    (E : IntermediateField K (AlgebraicClosure K)) [FiniteDimensional K E]
-    (τ : Gal(SeparableClosure K / K))
-    (hτ : τ ∈ (separablePartInAbsoluteSeparableClosure K E).fixingSubgroup) :
-    separableClosureExtensionAlgEquiv K τ ∈ E.fixingSubgroup := by
-  let Esep : IntermediateField K E := separableClosure K E
-  let EsepLift : IntermediateField K (AlgebraicClosure K) :=
-    IntermediateField.lift Esep
-  let hle := lift_separableClosure_le_absoluteSeparableClosure K E
-  have hfixSepLift :
-      ∀ y ∈ EsepLift, separableClosureExtensionAlgEquiv K τ y = y := by
-    intro y hy
-    have hyS : y ∈ separableClosure K (AlgebraicClosure K) := hle hy
-    let ys : SeparableClosure K := ⟨y, hyS⟩
-    have hyF : ys ∈ separablePartInAbsoluteSeparableClosure K E := by
-      exact (IntermediateField.mem_restrict hle ys).2 hy
-    have hτfix :
-        τ ys = ys :=
-      (IntermediateField.mem_fixingSubgroup_iff
-        (separablePartInAbsoluteSeparableClosure K E) τ).1 hτ ys hyF
-    calc
-      separableClosureExtensionAlgEquiv K τ y =
-          separableClosureExtensionAlgEquiv K τ (ys : AlgebraicClosure K) := rfl
-      _ = τ ys := separableClosureExtensionAlgEquiv_restricts K τ ys
-      _ = ys := congrArg Subtype.val hτfix
-      _ = y := rfl
-  rw [IntermediateField.mem_fixingSubgroup_iff]
-  intro x hx
-  let : Algebra E (AlgebraicClosure K) := E.val.toRingHom.toAlgebra
-  have : IsScalarTower K E (AlgebraicClosure K) :=
-    IsScalarTower.of_algebraMap_eq fun _ => by
-      rfl
-  have : IsPurelyInseparable Esep E :=
-    separableClosure.isPurelyInseparable K E
-  let : Algebra Esep (AlgebraicClosure K) :=
-    ((algebraMap E (AlgebraicClosure K)).comp
-      (algebraMap Esep E)).toAlgebra
-  let incl : E →ₐ[Esep] AlgebraicClosure K :=
-    { algebraMap E (AlgebraicClosure K) with
-      commutes' := by
-        intro y
-        rfl }
-  let moved : E →ₐ[Esep] AlgebraicClosure K :=
-    { ((separableClosureExtensionAlgEquiv K τ).toRingHom.comp
-        (algebraMap E (AlgebraicClosure K))) with
-      commutes' := by
-        intro y
-        change separableClosureExtensionAlgEquiv K τ
-            (algebraMap E (AlgebraicClosure K) (algebraMap Esep E y)) =
-          algebraMap E (AlgebraicClosure K) (algebraMap Esep E y)
-        have hyLift : (algebraMap E (AlgebraicClosure K)
-            (algebraMap Esep E y)) ∈ EsepLift := by
-          exact (IntermediateField.mem_lift (algebraMap Esep E y)).2 y.2
-        exact hfixSepLift
-          (algebraMap E (AlgebraicClosure K) (algebraMap Esep E y)) hyLift }
-  have hmoved : moved = incl := Subsingleton.elim _ _
-  have hpoint :=
-    congrArg (fun f : E →ₐ[Esep] AlgebraicClosure K => f ⟨x, hx⟩) hmoved
-  dsimp [moved, incl] at hpoint
-  exact hpoint
-
-/-- States the theorem `separableClosureMulEquiv_symm_continuous`. -/
-theorem separableClosureMulEquiv_symm_continuous
-    (K : Type u) [Field K] :
-    Continuous ((separableClosureMulEquiv K).symm :
-      Gal(SeparableClosure K / K) → Gal(AlgebraicClosure K / K)) := by
-  refine continuous_of_continuousAt_one (separableClosureMulEquiv K).symm.toMonoidHom ?_
-  rw [ContinuousAt, MonoidHom.map_one, Filter.Tendsto]
-  intro s hs
-  rw [Filter.mem_map]
-  rcases (krullTopology_mem_nhds_one_iff K (AlgebraicClosure K) s).1 hs with
-    ⟨E, hE, hEs⟩
-  let F : IntermediateField K (SeparableClosure K) :=
-    separablePartInAbsoluteSeparableClosure K E
-  have : FiniteDimensional K E := hE
-  have : FiniteDimensional K F :=
-    finiteDimensional_separablePartInAbsoluteSeparableClosure K E
-  refine (krullTopology_mem_nhds_one_iff K (SeparableClosure K)
-    (((separableClosureMulEquiv K).symm) ⁻¹' s)).2 ?_
-  refine ⟨F, inferInstance, ?_⟩
-  intro τ hτ
-  apply hEs
-  change separableClosureExtensionAlgEquiv K τ ∈ E.fixingSubgroup
-  exact
-    separableClosureExtension_mem_fixingSubgroup_of_mem_separablePart
-      K E τ hτ
-
-/-- Topological identification of the usual algebraic-closure absolute Galois
-group with the Galois group of the absolute separable closure. -/
-noncomputable def separableClosureContinuousMulEquiv
-    (K : Type u) [Field K] :
-    Gal(AlgebraicClosure K / K) ≃ₜ* Gal(SeparableClosure K / K) where
-  toMulEquiv := separableClosureMulEquiv K
-  continuous_toFun := separableClosureMulEquiv_continuous K
-  continuous_invFun := separableClosureMulEquiv_symm_continuous K
-
 /-- The natural inclusion `Gal(M/E) -> Gal(M/K)` for an intermediate field
 `E` of a field extension `M/K`. -/
 def ofIntermediateFieldInExtension
@@ -650,34 +440,6 @@ theorem ofIntermediateFieldInExtension_apply
     ofIntermediateFieldInExtension E σ = σ.restrictScalars K :=
   rfl
 
-/-- The image of `Gal(M/E)` in `Gal(M/K)` is exactly the subgroup fixing `E`. -/
-theorem range_ofIntermediateFieldInExtension
-    {K : Type u} {M : Type v} [Field K] [Field M] [Algebra K M]
-    (E : IntermediateField K M) :
-    MonoidHom.range (ofIntermediateFieldInExtension E) = E.fixingSubgroup := by
-  ext σ
-  constructor
-  · rintro ⟨τ, rfl⟩
-    rw [IntermediateField.mem_fixingSubgroup_iff]
-    intro x hx
-    change τ x = x
-    simpa using τ.commutes ⟨x, hx⟩
-  · intro hσ
-    refine ⟨IntermediateField.fixingSubgroupEquiv E ⟨σ, hσ⟩, ?_⟩
-    apply AlgEquiv.ext
-    intro x
-    rfl
-
-/-- Exactness of the finite-level Galois restriction map:
-`ker(Gal(M/K) -> Gal(E/K))` is the image of `Gal(M/E) -> Gal(M/K)`. -/
-theorem restrictNormalHom_ker_eq_range_ofIntermediateFieldInExtension
-    {K : Type u} {M : Type v} [Field K] [Field M] [Algebra K M]
-    (E : IntermediateField K M) [Normal K E] :
-    (AlgEquiv.restrictNormalHom E : Gal(M / K) →* Gal(E / K)).ker =
-      MonoidHom.range (ofIntermediateFieldInExtension E) := by
-  rw [IntermediateField.restrictNormalHom_ker E,
-    range_ofIntermediateFieldInExtension]
-
 variable (K : Type u) [Field K]
 
 /-- The natural inclusion `Gal(K^al/E) → G_K`, for an intermediate field
@@ -695,40 +457,6 @@ theorem ofIntermediateField_apply
     (σ : Gal(AlgebraicClosure K / E)) :
     ofIntermediateField K E σ = σ.restrictScalars K :=
   rfl
-
-/-- The image of `Gal(K^al/E)` in `G_K` is exactly the subgroup fixing `E`. -/
-theorem range_ofIntermediateField
-    (E : IntermediateField K (AlgebraicClosure K)) :
-    MonoidHom.range (ofIntermediateField K E) = E.fixingSubgroup := by
-  ext σ
-  constructor
-  · rintro ⟨τ, rfl⟩
-    rw [IntermediateField.mem_fixingSubgroup_iff]
-    intro x hx
-    change τ x = x
-    simpa using τ.commutes ⟨x, hx⟩
-  · intro hσ
-    refine ⟨IntermediateField.fixingSubgroupEquiv E ⟨σ, hσ⟩, ?_⟩
-    apply AlgEquiv.ext
-    intro x
-    rfl
-
-/-- The natural inclusion `Gal(K^al/E) → G_K` is injective. -/
-theorem ofIntermediateField_injective
-    (E : IntermediateField K (AlgebraicClosure K)) :
-    Function.Injective (ofIntermediateField K E) := by
-  intro σ τ hστ
-  apply AlgEquiv.ext
-  intro x
-  exact congrArg
-    (fun ρ : Gal(AlgebraicClosure K / K) => ρ x) hστ
-
-/-- States the theorem `ofIntermediateField_eq_iff`. -/
-theorem ofIntermediateField_eq_iff
-    (E : IntermediateField K (AlgebraicClosure K))
-    (σ τ : Gal(AlgebraicClosure K / E)) :
-    ofIntermediateField K E σ = ofIntermediateField K E τ ↔ σ = τ :=
-  ⟨fun h => ofIntermediateField_injective K E h, fun h => by rw [h]⟩
 
 theorem finiteDimensional_extendScalars_sup
     (k : Type u) (M : Type v) [Field k] [Field M] [Algebra k M]
@@ -805,64 +533,6 @@ theorem ofIntermediateFieldInExtension_continuous
     exact hxEF
   exact (IntermediateField.mem_fixingSubgroup_iff EEF σ).1 hσ x hxEEF
 
-private theorem finiteDimensional_restrictScalars
-    (E : IntermediateField K (AlgebraicClosure K)) [FiniteDimensional K E]
-    (F : IntermediateField E (AlgebraicClosure K)) [FiniteDimensional E F] :
-    FiniteDimensional K (F.restrictScalars K) := by
-  have : FiniteDimensional K F := FiniteDimensional.trans K E F
-  let FK : IntermediateField K (AlgebraicClosure K) := F.restrictScalars K
-  let eLin : FK ≃ₗ[K] F :=
-    { toFun := fun x => ⟨x.1, x.2⟩
-      invFun := fun x => ⟨x.1, x.2⟩
-      left_inv := by
-        intro x
-        ext
-        rfl
-      right_inv := by
-        intro x
-        ext
-        rfl
-      map_add' := by
-        intro x y
-        ext
-        rfl
-      map_smul' := by
-        intro a x
-        ext
-        rfl }
-  exact Module.Finite.equiv eLin.symm
-
-/-- The natural inclusion `Gal(K^al/E) → G_K` is continuous for the Krull
-topologies when `E/K` is finite. -/
-theorem ofIntermediateField_continuous
-    (E : IntermediateField K (AlgebraicClosure K)) [FiniteDimensional K E] :
-    Continuous (ofIntermediateField K E) := by
-  refine continuous_of_continuousAt_one (ofIntermediateField K E) ?_
-  rw [ContinuousAt, MonoidHom.map_one, Filter.Tendsto]
-  intro s hs
-  rcases (krullTopology_mem_nhds_one_iff K (AlgebraicClosure K) s).1 hs with
-    ⟨F, hF, hFs⟩
-  let EF : IntermediateField K (AlgebraicClosure K) := E ⊔ F
-  let EEF : IntermediateField E (AlgebraicClosure K) :=
-    IntermediateField.extendScalars (F := E) (E := EF) le_sup_left
-  have : FiniteDimensional K F := hF
-  have : FiniteDimensional E EEF :=
-    finiteDimensional_extendScalars_sup K (AlgebraicClosure K) E F
-  refine (krullTopology_mem_nhds_one_iff E (AlgebraicClosure K)
-    ((ofIntermediateField K E) ⁻¹' s)).2 ?_
-  refine ⟨EEF, inferInstance, ?_⟩
-  intro σ hσ
-  apply hFs
-  change ofIntermediateField K E σ ∈ F.fixingSubgroup
-  rw [IntermediateField.mem_fixingSubgroup_iff]
-  intro x hx
-  change σ x = x
-  have hxEF : x ∈ EF := (show F ≤ EF from le_sup_right) hx
-  have hxEEF : x ∈ EEF := by
-    change x ∈ EF
-    exact hxEF
-  exact (IntermediateField.mem_fixingSubgroup_iff EEF σ).1 hσ x hxEEF
-
 /-- The finite-subextension open subgroup of `G_K` corresponding to
 `E ⊆ K^al`. This is the concrete form of `G_E ≤ G_K`. -/
 def openSubgroupOfFiniteIntermediateField
@@ -888,74 +558,6 @@ theorem mem_openSubgroupOfFiniteIntermediateField
       ∀ x ∈ E, σ x = x := by
   rw [← IntermediateField.mem_fixingSubgroup_iff E σ]
   rfl
-
-/-- The finite-intermediate-field open subgroup construction is contravariant:
-if `E ≤ F`, then `G_F ≤ G_E` inside `G_K`. -/
-theorem openSubgroupOfFiniteIntermediateField_le
-    (E F : IntermediateField K (AlgebraicClosure K))
-    [FiniteDimensional K E] [FiniteDimensional K F] (hEF : E ≤ F) :
-    (openSubgroupOfFiniteIntermediateField K F :
-      Subgroup (Gal(AlgebraicClosure K / K))) ≤
-      openSubgroupOfFiniteIntermediateField K E := by
-  change F.fixingSubgroup ≤ E.fixingSubgroup
-  exact E.fixingSubgroup_le hEF
-
-/-- The finite-subextension open subgroup attached to the compositum `E ⊔ F`.
-Its underlying subgroup is the intersection of the open subgroups attached to
-`E` and `F`. -/
-def openSubgroupOfFiniteIntermediateFieldSup
-    (E F : IntermediateField K (AlgebraicClosure K))
-    [FiniteDimensional K E] [FiniteDimensional K F] :
-    OpenSubgroup (Gal(AlgebraicClosure K / K)) := by
-  let EF : IntermediateField K (AlgebraicClosure K) := E ⊔ F
-  haveI : FiniteDimensional K EF := E.finiteDimensional_sup F
-  exact openSubgroupOfFiniteIntermediateField K EF
-
-/-- States the theorem `openSubgroupOfFiniteIntermediateFieldSup_toSubgroup`. -/
-@[simp]
-theorem openSubgroupOfFiniteIntermediateFieldSup_toSubgroup
-    (E F : IntermediateField K (AlgebraicClosure K))
-    [FiniteDimensional K E] [FiniteDimensional K F] :
-    (openSubgroupOfFiniteIntermediateFieldSup K E F :
-      Subgroup (Gal(AlgebraicClosure K / K))) =
-      (openSubgroupOfFiniteIntermediateField K E :
-        Subgroup (Gal(AlgebraicClosure K / K))) ⊓
-        openSubgroupOfFiniteIntermediateField K F := by
-  change (E ⊔ F).fixingSubgroup = E.fixingSubgroup ⊓ F.fixingSubgroup
-  exact IntermediateField.fixingSubgroup_sup
-
-/-- States the theorem `mem_openSubgroupOfFiniteIntermediateFieldSup`. -/
-theorem mem_openSubgroupOfFiniteIntermediateFieldSup
-    (E F : IntermediateField K (AlgebraicClosure K))
-    [FiniteDimensional K E] [FiniteDimensional K F]
-    (σ : Gal(AlgebraicClosure K / K)) :
-    σ ∈ openSubgroupOfFiniteIntermediateFieldSup K E F ↔
-      σ ∈ openSubgroupOfFiniteIntermediateField K E ∧
-        σ ∈ openSubgroupOfFiniteIntermediateField K F := by
-  change
-    σ ∈ (openSubgroupOfFiniteIntermediateFieldSup K E F :
-      Subgroup (Gal(AlgebraicClosure K / K))) ↔
-      σ ∈ (openSubgroupOfFiniteIntermediateField K E :
-        Subgroup (Gal(AlgebraicClosure K / K))) ∧
-        σ ∈ (openSubgroupOfFiniteIntermediateField K F :
-          Subgroup (Gal(AlgebraicClosure K / K)))
-  rw [openSubgroupOfFiniteIntermediateFieldSup_toSubgroup]
-  simp
-
-/-- States the theorem `range_ofIntermediateField_sup`. -/
-theorem range_ofIntermediateField_sup
-    (E F : IntermediateField K (AlgebraicClosure K)) :
-    MonoidHom.range (ofIntermediateField K (E ⊔ F)) =
-      E.fixingSubgroup ⊓ F.fixingSubgroup := by
-  rw [range_ofIntermediateField, IntermediateField.fixingSubgroup_sup]
-
-/-- States the theorem `mem_range_ofIntermediateField_sup_iff`. -/
-theorem mem_range_ofIntermediateField_sup_iff
-    (E F : IntermediateField K (AlgebraicClosure K))
-    (σ : Gal(AlgebraicClosure K / K)) :
-    σ ∈ MonoidHom.range (ofIntermediateField K (E ⊔ F)) ↔
-      σ ∈ E.fixingSubgroup ∧ σ ∈ F.fixingSubgroup := by
-  rw [range_ofIntermediateField_sup, Subgroup.mem_inf]
 
 /-- The normal-closure open subgroup contained in the open subgroup attached
 to a finite intermediate field. -/
@@ -1012,121 +614,12 @@ theorem coe_openSubgroupOfFiniteIntermediateFieldEquiv_symm_apply
       ofIntermediateField K E σ :=
   rfl
 
-/-- The identification between the finite-subextension open subgroup and
-`Gal(K^al/E)` is continuous from the open subgroup to the Galois group. -/
-theorem openSubgroupOfFiniteIntermediateFieldEquiv_continuous
-    (E : IntermediateField K (AlgebraicClosure K)) [FiniteDimensional K E] :
-    Continuous (openSubgroupOfFiniteIntermediateFieldEquiv K E :
-      openSubgroupOfFiniteIntermediateField K E → Gal(AlgebraicClosure K / E)) := by
-  let H : Subgroup (Gal(AlgebraicClosure K / K)) :=
-    openSubgroupOfFiniteIntermediateField K E
-  let e : H ≃* Gal(AlgebraicClosure K / E) :=
-    openSubgroupOfFiniteIntermediateFieldEquiv K E
-  change Continuous (e : H → Gal(AlgebraicClosure K / E))
-  refine continuous_of_continuousAt_one e.toMonoidHom ?_
-  rw [ContinuousAt, MonoidHom.map_one, Filter.Tendsto]
-  intro s hs
-  rw [Filter.mem_map]
-  rcases (krullTopology_mem_nhds_one_iff E (AlgebraicClosure K) s).1 hs with
-    ⟨F, hF, hFs⟩
-  let FK : IntermediateField K (AlgebraicClosure K) := F.restrictScalars K
-  have : FiniteDimensional E F := hF
-  have : FiniteDimensional K FK :=
-    finiteDimensional_restrictScalars K E F
-  have hOpen :
-      IsOpen {τ : openSubgroupOfFiniteIntermediateField K E |
-        (τ : Gal(AlgebraicClosure K / K)) ∈ FK.fixingSubgroup} :=
-    (IntermediateField.fixingSubgroup_isOpen FK).preimage continuous_subtype_val
-  have hMem :
-      {τ : openSubgroupOfFiniteIntermediateField K E |
-        (τ : Gal(AlgebraicClosure K / K)) ∈ FK.fixingSubgroup} ∈
-          𝓝 (1 : openSubgroupOfFiniteIntermediateField K E) := by
-    apply hOpen.mem_nhds
-    change (1 : Gal(AlgebraicClosure K / K)) ∈ FK.fixingSubgroup
-    exact FK.fixingSubgroup.one_mem
-  refine Filter.mem_of_superset hMem ?_
-  intro τ hτ
-  apply hFs
-  change e τ ∈ F.fixingSubgroup
-  rw [IntermediateField.mem_fixingSubgroup_iff]
-  intro x hx
-  change (τ : Gal(AlgebraicClosure K / K)) x = x
-  have hxFK : x ∈ FK := by
-    change x ∈ F
-    exact hx
-  exact (IntermediateField.mem_fixingSubgroup_iff FK
-    (τ : Gal(AlgebraicClosure K / K))).1 hτ x hxFK
-
-/-- The inverse identification `Gal(K^al/E) → Gal(K^al/E) ≤ G_K` is
-continuous for finite `E/K`. -/
-theorem openSubgroupOfFiniteIntermediateFieldEquiv_symm_continuous
-    (E : IntermediateField K (AlgebraicClosure K)) [FiniteDimensional K E] :
-    Continuous ((openSubgroupOfFiniteIntermediateFieldEquiv K E).symm :
-      Gal(AlgebraicClosure K / E) → openSubgroupOfFiniteIntermediateField K E) := by
-  have hcomp :
-      Continuous
-        (fun σ : Gal(AlgebraicClosure K / E) =>
-          (((openSubgroupOfFiniteIntermediateFieldEquiv K E).symm σ :
-            openSubgroupOfFiniteIntermediateField K E) :
-            Gal(AlgebraicClosure K / K))) := by
-    simpa only [coe_openSubgroupOfFiniteIntermediateFieldEquiv_symm_apply,
-      ofIntermediateField] using ofIntermediateField_continuous K E
-  exact Continuous.subtype_mk hcomp fun σ =>
-    ((openSubgroupOfFiniteIntermediateFieldEquiv K E).symm σ).property
-
-/-- The finite-subextension open subgroup is topologically isomorphic to
-`Gal(K^al/E)`. -/
-def openSubgroupOfFiniteIntermediateFieldContinuousMulEquiv
-    (E : IntermediateField K (AlgebraicClosure K)) [FiniteDimensional K E] :
-    openSubgroupOfFiniteIntermediateField K E ≃ₜ*
-      Gal(AlgebraicClosure K / E) :=
-  { toMulEquiv := openSubgroupOfFiniteIntermediateFieldEquiv K E
-    continuous_toFun := openSubgroupOfFiniteIntermediateFieldEquiv_continuous K E
-    continuous_invFun := openSubgroupOfFiniteIntermediateFieldEquiv_symm_continuous K E }
-
-/-- The range of the natural inclusion is the finite-subextension open
-subgroup. -/
-theorem range_ofIntermediateField_eq_openSubgroup
-    (E : IntermediateField K (AlgebraicClosure K)) [FiniteDimensional K E] :
-    MonoidHom.range (ofIntermediateField K E) =
-      (openSubgroupOfFiniteIntermediateField K E :
-        Subgroup (Gal(AlgebraicClosure K / K))) := by
-  rw [range_ofIntermediateField]
-  rfl
-
-/-- In particular, the image of `Gal(K^al/E)` inside `G_K` is open whenever
-`E/K` is finite. -/
-theorem isOpen_range_ofIntermediateField
-    (E : IntermediateField K (AlgebraicClosure K)) [FiniteDimensional K E] :
-    IsOpen (MonoidHom.range (ofIntermediateField K E) :
-      Set (Gal(AlgebraicClosure K / K))) := by
-  rw [range_ofIntermediateField_eq_openSubgroup]
-  exact (openSubgroupOfFiniteIntermediateField K E).isOpen'
-
-/-- States the theorem `mem_range_ofIntermediateField_iff`. -/
-theorem mem_range_ofIntermediateField_iff
-    (E : IntermediateField K (AlgebraicClosure K))
-    (σ : Gal(AlgebraicClosure K / K)) :
-    σ ∈ MonoidHom.range (ofIntermediateField K E) ↔
-      σ ∈ E.fixingSubgroup := by
-  rw [range_ofIntermediateField]
-
 /-- If `E/K` is normal inside `K^al`, then the subgroup fixing `E` is normal
 in `G_K`. -/
 instance fixingSubgroup_normal_of_normal
     (E : IntermediateField K (AlgebraicClosure K)) [Normal K E] :
     E.fixingSubgroup.Normal := by
   rw [← IntermediateField.restrictNormalHom_ker E]
-  infer_instance
-
-/-- The finite-subextension open subgroup is normal when the finite
-subextension is normal over `K`. -/
-theorem openSubgroupOfFiniteIntermediateField_normal
-    (E : IntermediateField K (AlgebraicClosure K)) [FiniteDimensional K E]
-    [Normal K E] :
-    ((openSubgroupOfFiniteIntermediateField K E :
-      Subgroup (Gal(AlgebraicClosure K / K)))).Normal := by
-  change E.fixingSubgroup.Normal
   infer_instance
 
 /-- The normal-closure open subgroup is normal in `G_K`. -/
@@ -1162,17 +655,6 @@ def quotientEquivGalOfNormalIntermediateField
       (AlgEquiv.restrictNormalHom E : Gal(AlgebraicClosure K / K) →* Gal(E / K))
       (AlgEquiv.restrictNormalHom_surjective (AlgebraicClosure K)))
 
-/-- States the theorem `quotientEquivGalOfNormalIntermediateField_mk'`. -/
-@[simp]
-theorem quotientEquivGalOfNormalIntermediateField_mk'
-    (E : IntermediateField K (AlgebraicClosure K)) [Normal K E]
-    (σ : Gal(AlgebraicClosure K / K)) :
-    quotientEquivGalOfNormalIntermediateField K E
-        (QuotientGroup.mk' E.fixingSubgroup σ) =
-      AlgEquiv.restrictNormalHom E σ := by
-  exact QuotientGroup.kerLift_mk
-    (AlgEquiv.restrictNormalHom E : Gal(AlgebraicClosure K / K) →* Gal(E / K)) σ
-
 /-- Quotienting `G_K` by the normal-closure open subgroup attached to a finite
 intermediate field gives the Galois group of that normal closure. -/
 def quotientNormalClosureOpenSubgroupEquivGal
@@ -1183,20 +665,6 @@ def quotientNormalClosureOpenSubgroupEquivGal
       Gal(IntermediateField.normalClosure K E (AlgebraicClosure K) / K) :=
   quotientEquivGalOfNormalIntermediateField K
     (IntermediateField.normalClosure K E (AlgebraicClosure K))
-
-/-- States the theorem `quotientNormalClosureOpenSubgroupEquivGal_mk'`. -/
-@[simp]
-theorem quotientNormalClosureOpenSubgroupEquivGal_mk'
-    (E : IntermediateField K (AlgebraicClosure K)) [FiniteDimensional K E]
-    (σ : Gal(AlgebraicClosure K / K)) :
-    quotientNormalClosureOpenSubgroupEquivGal K E
-        (QuotientGroup.mk'
-          (openSubgroupOfNormalClosureFiniteIntermediateField K E :
-            Subgroup (Gal(AlgebraicClosure K / K))) σ) =
-      AlgEquiv.restrictNormalHom
-        (IntermediateField.normalClosure K E (AlgebraicClosure K)) σ :=
-  quotientEquivGalOfNormalIntermediateField_mk' K
-    (IntermediateField.normalClosure K E (AlgebraicClosure K)) σ
 
 /-- The index of the normal-closure open subgroup is the cardinality of the
 finite automorphism group of the normal closure. -/
@@ -1224,34 +692,6 @@ instance openSubgroupOfFiniteIntermediateField.instFiniteIndex
       Subgroup (Gal(AlgebraicClosure K / K)))).FiniteIndex :=
   Subgroup.finiteIndex_of_le
     (openSubgroupOfNormalClosureFiniteIntermediateField_le K E)
-
-/-- If the chosen algebraic closure is Galois over `K`, the index of the
-finite-intermediate-field open subgroup is `[E : K]`.  This hypothesis is
-automatic in characteristic zero, but is intentionally explicit in general. -/
-theorem openSubgroupOfFiniteIntermediateField_index_eq_finrank
-    [IsGalois K (AlgebraicClosure K)]
-    (E : IntermediateField K (AlgebraicClosure K)) [FiniteDimensional K E] :
-    (openSubgroupOfFiniteIntermediateField K E :
-      Subgroup (Gal(AlgebraicClosure K / K))).index = Module.finrank K E := by
-  change E.fixingSubgroup.index = Module.finrank K E
-  exact (IntermediateField.finrank_eq_fixingSubgroup_index
-    (F := K) (AlgebraicClosure K) E).symm
-
-/-- The image of `Gal(K^al/E) → G_K` has finite index for finite `E/K`. -/
-theorem range_ofIntermediateField_finiteIndex
-    (E : IntermediateField K (AlgebraicClosure K)) [FiniteDimensional K E] :
-    (MonoidHom.range (ofIntermediateField K E)).FiniteIndex := by
-  rw [range_ofIntermediateField_eq_openSubgroup]
-  infer_instance
-
-/-- If the chosen algebraic closure is Galois over `K`, the image of
-`Gal(K^al/E) → G_K` has index `[E : K]`. -/
-theorem range_ofIntermediateField_index_eq_finrank
-    [IsGalois K (AlgebraicClosure K)]
-    (E : IntermediateField K (AlgebraicClosure K)) [FiniteDimensional K E] :
-    (MonoidHom.range (ofIntermediateField K E)).index = Module.finrank K E := by
-  rw [range_ofIntermediateField_eq_openSubgroup]
-  exact openSubgroupOfFiniteIntermediateField_index_eq_finrank K E
 
 /-- An open subgroup of `G_K`, viewed as a closed subgroup.  This is the bridge
 from the topological finite-level API to mathlib's infinite Galois
@@ -1311,109 +751,6 @@ instance fixedFieldOfOpenSubgroup.instFiniteDimensional
     FiniteDimensional K (fixedFieldOfOpenSubgroup K H) :=
   finiteDimensional_fixedFieldOfOpenSubgroup K H
 
-/-- The reverse construction sends the finite-subextension open subgroup back
-to the original finite intermediate field. -/
-@[simp]
-theorem fixedFieldOfOpenSubgroup_openSubgroupOfFiniteIntermediateField
-    [IsGalois K (AlgebraicClosure K)]
-    (E : IntermediateField K (AlgebraicClosure K)) [FiniteDimensional K E] :
-    fixedFieldOfOpenSubgroup K
-        (openSubgroupOfFiniteIntermediateField K E) = E := by
-  change IntermediateField.fixedField E.fixingSubgroup = E
-  exact InfiniteGalois.fixedField_fixingSubgroup E
-
-/-- The finite-intermediate-field construction sends the fixed field of an
-open subgroup back to that open subgroup. -/
-@[simp]
-theorem openSubgroupOfFiniteIntermediateField_fixedFieldOfOpenSubgroup
-    [IsGalois K (AlgebraicClosure K)]
-    (H : OpenSubgroup (Gal(AlgebraicClosure K / K))) :
-    openSubgroupOfFiniteIntermediateField K
-        (fixedFieldOfOpenSubgroup K H) = H := by
-  apply OpenSubgroup.toSubgroup_injective
-  exact fixingSubgroup_fixedFieldOfOpenSubgroup K H
-
-private theorem intermediateField_eq_of_fixingSubgroup_eq
-    [IsGalois K (AlgebraicClosure K)]
-    {E F : IntermediateField K (AlgebraicClosure K)}
-    (h : E.fixingSubgroup = F.fixingSubgroup) :
-    E = F := by
-  rw [← InfiniteGalois.fixedField_fixingSubgroup E,
-    ← InfiniteGalois.fixedField_fixingSubgroup F, h]
-
-/-- The open-subgroup fixed-field construction is antitone. -/
-theorem fixedFieldOfOpenSubgroup_le_of_le
-    (H J : OpenSubgroup (Gal(AlgebraicClosure K / K))) (hHJ : H ≤ J) :
-    fixedFieldOfOpenSubgroup K J ≤ fixedFieldOfOpenSubgroup K H := by
-  exact IntermediateField.fixedField_le hHJ
-
-/-- Order comparison under the open-subgroup fixed-field correspondence. -/
-theorem fixedFieldOfOpenSubgroup_le_iff
-    [IsGalois K (AlgebraicClosure K)]
-    (H J : OpenSubgroup (Gal(AlgebraicClosure K / K))) :
-    fixedFieldOfOpenSubgroup K H ≤ fixedFieldOfOpenSubgroup K J ↔ J ≤ H := by
-  constructor
-  · intro h
-    have hfix :
-        (fixedFieldOfOpenSubgroup K J).fixingSubgroup ≤
-          (fixedFieldOfOpenSubgroup K H).fixingSubgroup :=
-      IntermediateField.fixingSubgroup_le h
-    rw [fixingSubgroup_fixedFieldOfOpenSubgroup K J,
-      fixingSubgroup_fixedFieldOfOpenSubgroup K H] at hfix
-    exact hfix
-  · intro h
-    exact fixedFieldOfOpenSubgroup_le_of_le K J H h
-
-/-- Intersection of open subgroups corresponds to compositum of finite fixed
-fields. -/
-theorem fixedFieldOfOpenSubgroup_inf
-    [IsGalois K (AlgebraicClosure K)]
-    (H J : OpenSubgroup (Gal(AlgebraicClosure K / K))) :
-    fixedFieldOfOpenSubgroup K (H ⊓ J) =
-      fixedFieldOfOpenSubgroup K H ⊔ fixedFieldOfOpenSubgroup K J := by
-  apply intermediateField_eq_of_fixingSubgroup_eq K
-  rw [fixingSubgroup_fixedFieldOfOpenSubgroup K (H ⊓ J),
-    IntermediateField.fixingSubgroup_sup,
-    fixingSubgroup_fixedFieldOfOpenSubgroup K H,
-    fixingSubgroup_fixedFieldOfOpenSubgroup K J,
-    OpenSubgroup.toSubgroup_inf]
-
-/-- The open subgroup generated by two open subgroups corresponds to the
-intersection of their finite fixed fields. -/
-theorem fixedFieldOfOpenSubgroup_sup
-    (H J : OpenSubgroup (Gal(AlgebraicClosure K / K))) :
-    fixedFieldOfOpenSubgroup K (H ⊔ J) =
-      fixedFieldOfOpenSubgroup K H ⊓ fixedFieldOfOpenSubgroup K J := by
-  ext x
-  rw [IntermediateField.mem_inf]
-  constructor
-  · intro hx
-    constructor
-    · exact (fixedFieldOfOpenSubgroup_le_of_le K H (H ⊔ J) le_sup_left) hx
-    · exact (fixedFieldOfOpenSubgroup_le_of_le K J (H ⊔ J) le_sup_right) hx
-  · rintro ⟨hxH, hxJ⟩
-    rw [fixedFieldOfOpenSubgroup_def, IntermediateField.mem_fixedField_iff] at hxH hxJ ⊢
-    intro σ hσ
-    change σ ∈ (H.toSubgroup ⊔ J.toSubgroup :
-      Subgroup (Gal(AlgebraicClosure K / K))) at hσ
-    rw [Subgroup.sup_eq_closure] at hσ
-    refine Subgroup.closure_induction (p := fun τ _ =>
-      (show Gal(AlgebraicClosure K / K) from τ) x = x) ?mem ?one ?mul ?inv hσ
-    · intro τ hτ
-      rcases hτ with hτ | hτ
-      · exact hxH τ hτ
-      · exact hxJ τ hτ
-    · rfl
-    · intro τ η _ _ hτ hη
-      change (show Gal(AlgebraicClosure K / K) from τ)
-        ((show Gal(AlgebraicClosure K / K) from η) x) = x
-      rw [hη, hτ]
-    · intro τ _ hτ
-      have h :=
-        congrArg (fun y =>
-          ((show Gal(AlgebraicClosure K / K) from τ)⁻¹) y) hτ
-      simpa using h.symm
-
 /-- Conjugate an arbitrary open subgroup of `G_K` through the finite-level
 reverse Galois correspondence.  Its fixed field is the image of the original
 finite fixed field under the chosen absolute Galois element. -/
@@ -1457,117 +794,6 @@ theorem conjugateOpenSubgroupOfOpenSubgroup_toSubgroup
     _ = Subgroup.map (MulAut.conj σ').toMonoidHom H.toSubgroup := by
       rw [fixingSubgroup_fixedFieldOfOpenSubgroup K H]
 
-/-- Membership in a conjugate arbitrary open subgroup can be tested by
-conjugating the element back into the original open subgroup. -/
-theorem mem_conjugateOpenSubgroupOfOpenSubgroup_iff
-    [IsGalois K (AlgebraicClosure K)]
-    (σ τ : Gal(AlgebraicClosure K / K))
-    (H : OpenSubgroup (Gal(AlgebraicClosure K / K))) :
-    τ ∈ conjugateOpenSubgroupOfOpenSubgroup K σ H ↔
-      σ⁻¹ * τ * σ ∈ H := by
-  change τ ∈ (conjugateOpenSubgroupOfOpenSubgroup K σ H :
-      Subgroup (Gal(AlgebraicClosure K / K))) ↔
-    σ⁻¹ * τ * σ ∈ H
-  rw [conjugateOpenSubgroupOfOpenSubgroup_toSubgroup]
-  constructor
-  · rintro ⟨η, hη, rfl⟩
-    simpa [MulAut.conj_apply, mul_assoc] using hη
-  · intro hτ
-    refine ⟨σ⁻¹ * τ * σ, hτ, ?_⟩
-    simp [MulAut.conj_apply, mul_assoc]
-
-/-- The fixed field of the conjugate open subgroup is the conjugate of the
-finite fixed field. -/
-@[simp]
-theorem fixedFieldOfConjugateOpenSubgroupOfOpenSubgroup
-    [IsGalois K (AlgebraicClosure K)]
-    (σ : Gal(AlgebraicClosure K / K))
-    (H : OpenSubgroup (Gal(AlgebraicClosure K / K))) :
-    fixedFieldOfOpenSubgroup K
-        (conjugateOpenSubgroupOfOpenSubgroup K σ H) =
-      (fixedFieldOfOpenSubgroup K H).map
-        (show Gal(AlgebraicClosure K / K) from σ).toAlgHom := by
-  let E : IntermediateField K (AlgebraicClosure K) :=
-    fixedFieldOfOpenSubgroup K H
-  change fixedFieldOfOpenSubgroup K
-      (openSubgroupOfFiniteIntermediateField K
-        (E.map (show Gal(AlgebraicClosure K / K) from σ).toAlgHom)) =
-    E.map (show Gal(AlgebraicClosure K / K) from σ).toAlgHom
-  exact fixedFieldOfOpenSubgroup_openSubgroupOfFiniteIntermediateField K
-    (E.map (show Gal(AlgebraicClosure K / K) from σ).toAlgHom)
-
-/-- Conjugation carries the fixed field of an intersection of open subgroups
-to the conjugate of the compositum of their fixed fields. -/
-@[simp]
-theorem fixedFieldOfConjugateOpenSubgroupOfOpenSubgroup_inf
-    [IsGalois K (AlgebraicClosure K)]
-    (σ : Gal(AlgebraicClosure K / K))
-    (H J : OpenSubgroup (Gal(AlgebraicClosure K / K))) :
-    fixedFieldOfOpenSubgroup K
-        (conjugateOpenSubgroupOfOpenSubgroup K σ (H ⊓ J)) =
-      (fixedFieldOfOpenSubgroup K H ⊔ fixedFieldOfOpenSubgroup K J).map
-        (show Gal(AlgebraicClosure K / K) from σ).toAlgHom := by
-  rw [fixedFieldOfConjugateOpenSubgroupOfOpenSubgroup,
-    fixedFieldOfOpenSubgroup_inf]
-
-/-- Conjugation carries the fixed field of the generated open subgroup to the
-conjugate of the intersection of the fixed fields. -/
-@[simp]
-theorem fixedFieldOfConjugateOpenSubgroupOfOpenSubgroup_sup
-    [IsGalois K (AlgebraicClosure K)]
-    (σ : Gal(AlgebraicClosure K / K))
-    (H J : OpenSubgroup (Gal(AlgebraicClosure K / K))) :
-    fixedFieldOfOpenSubgroup K
-        (conjugateOpenSubgroupOfOpenSubgroup K σ (H ⊔ J)) =
-      (fixedFieldOfOpenSubgroup K H ⊓ fixedFieldOfOpenSubgroup K J).map
-        (show Gal(AlgebraicClosure K / K) from σ).toAlgHom := by
-  rw [fixedFieldOfConjugateOpenSubgroupOfOpenSubgroup,
-    fixedFieldOfOpenSubgroup_sup]
-
-/-- States the theorem `conjugateOpenSubgroupOfOpenSubgroup_one`. -/
-@[simp]
-theorem conjugateOpenSubgroupOfOpenSubgroup_one
-    [IsGalois K (AlgebraicClosure K)]
-    (H : OpenSubgroup (Gal(AlgebraicClosure K / K))) :
-    conjugateOpenSubgroupOfOpenSubgroup K 1 H = H := by
-  apply OpenSubgroup.toSubgroup_injective
-  rw [conjugateOpenSubgroupOfOpenSubgroup_toSubgroup]
-  ext τ
-  simp
-
-/-- States the theorem `conjugateOpenSubgroupOfOpenSubgroup_inf`. -/
-@[simp]
-theorem conjugateOpenSubgroupOfOpenSubgroup_inf
-    [IsGalois K (AlgebraicClosure K)]
-    (σ : Gal(AlgebraicClosure K / K))
-    (H J : OpenSubgroup (Gal(AlgebraicClosure K / K))) :
-    conjugateOpenSubgroupOfOpenSubgroup K σ (H ⊓ J) =
-      conjugateOpenSubgroupOfOpenSubgroup K σ H ⊓
-        conjugateOpenSubgroupOfOpenSubgroup K σ J := by
-  apply OpenSubgroup.toSubgroup_injective
-  rw [conjugateOpenSubgroupOfOpenSubgroup_toSubgroup]
-  rw [OpenSubgroup.toSubgroup_inf, OpenSubgroup.toSubgroup_inf,
-    conjugateOpenSubgroupOfOpenSubgroup_toSubgroup,
-    conjugateOpenSubgroupOfOpenSubgroup_toSubgroup,
-    Subgroup.map_inf]
-  exact (MulAut.conj σ).injective
-
-/-- States the theorem `conjugateOpenSubgroupOfOpenSubgroup_sup`. -/
-@[simp]
-theorem conjugateOpenSubgroupOfOpenSubgroup_sup
-    [IsGalois K (AlgebraicClosure K)]
-    (σ : Gal(AlgebraicClosure K / K))
-    (H J : OpenSubgroup (Gal(AlgebraicClosure K / K))) :
-    conjugateOpenSubgroupOfOpenSubgroup K σ (H ⊔ J) =
-      conjugateOpenSubgroupOfOpenSubgroup K σ H ⊔
-        conjugateOpenSubgroupOfOpenSubgroup K σ J := by
-  apply OpenSubgroup.toSubgroup_injective
-  rw [conjugateOpenSubgroupOfOpenSubgroup_toSubgroup]
-  rw [OpenSubgroup.toSubgroup_sup, OpenSubgroup.toSubgroup_sup,
-    conjugateOpenSubgroupOfOpenSubgroup_toSubgroup,
-    conjugateOpenSubgroupOfOpenSubgroup_toSubgroup,
-    Subgroup.map_sup]
-
 /-- The normal core of an open subgroup of `G_K`, as an open normal subgroup.
 This is the canonical finite Galois quotient lying below an arbitrary finite
 level. -/
@@ -1593,15 +819,6 @@ theorem openNormalCoreOfOpenSubgroup_toSubgroup
     (openNormalCoreOfOpenSubgroup K H :
       Subgroup (Gal(AlgebraicClosure K / K))) = H.toSubgroup.normalCore :=
   rfl
-
-/-- The normal core is contained in the original open subgroup. -/
-theorem openNormalCoreOfOpenSubgroup_le
-    [IsGalois K (AlgebraicClosure K)]
-    (H : OpenSubgroup (Gal(AlgebraicClosure K / K))) :
-    (openNormalCoreOfOpenSubgroup K H :
-      Subgroup (Gal(AlgebraicClosure K / K))) ≤ H.toSubgroup := by
-  rw [openNormalCoreOfOpenSubgroup_toSubgroup]
-  exact Subgroup.normalCore_le H.toSubgroup
 
 /-- The fixed field of an open normal subgroup is a finite Galois
 intermediate field. -/
@@ -1644,119 +861,6 @@ instance fixedFieldOfOpenNormalSubgroup.instNormal
   have : IsGalois K (fixedFieldOfOpenNormalSubgroup K H) :=
     isGalois_fixedFieldOfOpenNormalSubgroup K H
   infer_instance
-
-/-- The finite Galois quotient attached to an arbitrary open normal subgroup
-of `G_K`. -/
-def quotientOpenNormalSubgroupEquivGalFixedField
-    [IsGalois K (AlgebraicClosure K)]
-    (H : OpenNormalSubgroup (Gal(AlgebraicClosure K / K))) :
-    Gal(AlgebraicClosure K / K) ⧸ H.toSubgroup ≃*
-      Gal(fixedFieldOfOpenNormalSubgroup K H / K) := by
-  let Hc : ClosedSubgroup (Gal(AlgebraicClosure K / K)) :=
-    closedSubgroupOfOpenSubgroup K H.toOpenSubgroup
-  haveI : Hc.Normal := by
-    change H.toSubgroup.Normal
-    infer_instance
-  exact InfiniteGalois.normalAutEquivQuotient Hc
-
-/-- States the theorem `quotientOpenNormalSubgroupEquivGalFixedField_mk'`. -/
-@[simp]
-theorem quotientOpenNormalSubgroupEquivGalFixedField_mk'
-    [IsGalois K (AlgebraicClosure K)]
-    (H : OpenNormalSubgroup (Gal(AlgebraicClosure K / K)))
-    (σ : Gal(AlgebraicClosure K / K)) :
-    quotientOpenNormalSubgroupEquivGalFixedField K H
-        (QuotientGroup.mk' H.toSubgroup σ) =
-      AlgEquiv.restrictNormalHom
-        (fixedFieldOfOpenNormalSubgroup K H) σ := by
-  let Hc : ClosedSubgroup (Gal(AlgebraicClosure K / K)) :=
-    closedSubgroupOfOpenSubgroup K H.toOpenSubgroup
-  have : Hc.Normal := by
-    change H.toSubgroup.Normal
-    infer_instance
-  change InfiniteGalois.normalAutEquivQuotient Hc
-      (QuotientGroup.mk' Hc.toSubgroup σ) =
-    AlgEquiv.restrictNormalHom (IntermediateField.fixedField Hc.toSubgroup) σ
-  exact InfiniteGalois.normalAutEquivQuotient_apply Hc σ
-
-/-- Passing from an open subgroup to its normal core corresponds on fixed
-fields to taking the normal closure. -/
-theorem fixedFieldOfOpenNormalCoreOfOpenSubgroup
-    [IsGalois K (AlgebraicClosure K)]
-    (H : OpenSubgroup (Gal(AlgebraicClosure K / K))) :
-    fixedFieldOfOpenNormalSubgroup K
-        (openNormalCoreOfOpenSubgroup K H) =
-      IntermediateField.normalClosure K (fixedFieldOfOpenSubgroup K H)
-        (AlgebraicClosure K) := by
-  let E : IntermediateField K (AlgebraicClosure K) :=
-    fixedFieldOfOpenSubgroup K H
-  let C : OpenNormalSubgroup (Gal(AlgebraicClosure K / K)) :=
-    openNormalCoreOfOpenSubgroup K H
-  apply intermediateField_eq_of_fixingSubgroup_eq K
-  change (fixedFieldOfOpenSubgroup K C.toOpenSubgroup).fixingSubgroup =
-    (IntermediateField.normalClosure K E (AlgebraicClosure K)).fixingSubgroup
-  rw [fixingSubgroup_fixedFieldOfOpenSubgroup K C.toOpenSubgroup]
-  change H.toSubgroup.normalCore =
-    (IntermediateField.normalClosure K E (AlgebraicClosure K)).fixingSubgroup
-  apply le_antisymm
-  · have hE_le_core :
-        E ≤ fixedFieldOfOpenNormalSubgroup K C := by
-      change fixedFieldOfOpenSubgroup K H ≤
-        fixedFieldOfOpenSubgroup K C.toOpenSubgroup
-      exact fixedFieldOfOpenSubgroup_le_of_le K C.toOpenSubgroup H
-        (openNormalCoreOfOpenSubgroup_le K H)
-    have : Normal K (fixedFieldOfOpenNormalSubgroup K C) := by
-      infer_instance
-    have hcl :
-        IntermediateField.normalClosure K E (AlgebraicClosure K) ≤
-          fixedFieldOfOpenNormalSubgroup K C := by
-      exact (IntermediateField.normalClosure_le_iff_of_normal
-        (K₁ := E) (K₂ := fixedFieldOfOpenNormalSubgroup K C)).2 hE_le_core
-    have hfix :
-        (fixedFieldOfOpenNormalSubgroup K C).fixingSubgroup ≤
-          (IntermediateField.normalClosure K E
-            (AlgebraicClosure K)).fixingSubgroup :=
-      IntermediateField.fixingSubgroup_le hcl
-    change H.toSubgroup.normalCore ≤
-      (IntermediateField.normalClosure K E
-        (AlgebraicClosure K)).fixingSubgroup
-    rw [← openNormalCoreOfOpenSubgroup_toSubgroup K H,
-      ← fixingSubgroup_fixedFieldOfOpenSubgroup K C.toOpenSubgroup]
-    exact hfix
-  · have hNleH :
-        (IntermediateField.normalClosure K E
-          (AlgebraicClosure K)).fixingSubgroup ≤ H.toSubgroup := by
-      rw [← fixingSubgroup_fixedFieldOfOpenSubgroup K H]
-      exact IntermediateField.fixingSubgroup_le
-        (IntermediateField.le_normalClosure E)
-    have : IsGalois K
-        (IntermediateField.normalClosure K E (AlgebraicClosure K)) := by
-      infer_instance
-    have :
-        ((IntermediateField.normalClosure K E
-          (AlgebraicClosure K)).fixingSubgroup).Normal := by
-      infer_instance
-    exact (Subgroup.normal_le_normalCore
-      (H := H.toSubgroup)
-      (N := (IntermediateField.normalClosure K E
-        (AlgebraicClosure K)).fixingSubgroup)).2 hNleH
-
-/-- Normal core is invariant under conjugating the original open subgroup,
-expressed on fixed fields. -/
-@[simp]
-theorem fixedFieldOfOpenNormalCoreOfConjugateOpenSubgroupOfOpenSubgroup
-    [IsGalois K (AlgebraicClosure K)]
-    (σ : Gal(AlgebraicClosure K / K))
-    (H : OpenSubgroup (Gal(AlgebraicClosure K / K))) :
-    fixedFieldOfOpenNormalSubgroup K
-        (openNormalCoreOfOpenSubgroup K
-          (conjugateOpenSubgroupOfOpenSubgroup K σ H)) =
-      fixedFieldOfOpenNormalSubgroup K
-        (openNormalCoreOfOpenSubgroup K H) := by
-  rw [fixedFieldOfOpenNormalCoreOfOpenSubgroup,
-    fixedFieldOfConjugateOpenSubgroupOfOpenSubgroup,
-    IntermediateField.normalClosure_map_eq,
-    fixedFieldOfOpenNormalCoreOfOpenSubgroup]
 
 end absoluteGaloisGroup
 end Field

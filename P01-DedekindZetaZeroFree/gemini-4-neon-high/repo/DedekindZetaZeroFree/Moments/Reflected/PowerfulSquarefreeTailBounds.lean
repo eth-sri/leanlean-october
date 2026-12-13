@@ -354,7 +354,7 @@ def weight (A : SArithmeticData F) (h : A.Exterior) (i : MajorantIndex A h) : �
 theorem rowWeight_nonneg {cS : Ideal (𝓞 F)} (f : ExteriorSquarefreeIdeal cS)
     (x : PositiveRowIndex f) : 0 ≤ positiveRowWeight f 1 x := by
   have hb := betaIdealTerm_nonneg f 0 (by norm_num) x.1
-  simp only [betaIdealTerm, neg_zero, Real.rpow_zero, mul_one] at hb
+  simp only [betaIdealTerm, neg_zero] at hb
   change 0 ≤ betaIdeal f x.1.val.val * (idealNorm x.1.val.val) ^ (0 : ℝ) at hb
   rw [Real.rpow_zero, mul_one] at hb
   unfold positiveRowWeight
@@ -371,7 +371,7 @@ theorem weight_summable (A : SArithmeticData F) (h : A.Exterior) : Summable (wei
   intro f
   apply (summable_prod_of_nonneg (fun x => rowWeight_nonneg f.val x.1)).mpr
   refine ⟨fun _ => Summable.of_finite, ?_⟩
-  simp only [weight, tsum_const, nsmul_eq_mul]
+  simp only [tsum_const, nsmul_eq_mul]
   exact (positiveRowWeight_summable_le f.val 1 (by norm_num)).1.mul_left _
 
 theorem weight_tsum_le (A : SArithmeticData F) (h : A.Exterior) :

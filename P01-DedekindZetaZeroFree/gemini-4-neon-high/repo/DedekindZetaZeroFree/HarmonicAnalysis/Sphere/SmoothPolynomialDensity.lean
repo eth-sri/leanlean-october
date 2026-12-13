@@ -62,7 +62,7 @@ theorem homogeneous_sphere_eq_zero {p : MvPolynomial (Fin 3) ℂ} {ℓ : ℕ}
         have htd : p.totalDegree = 0 := (MvPolynomial.totalDegree_zero_iff_isHomogeneous (σ := Fin 3)).mpr hp
         have hc : p = MvPolynomial.C (p.coeff 0) := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp htd
         rw [hc]
-        have hs := h (⟨WithLp.toLp 2 ![1,0,0], by simp [Metric.mem_sphere, dist_zero_right, EuclideanSpace.norm_eq, Fin.sum_univ_succ]⟩ : Sphere)
+        have hs := h (⟨WithLp.toLp 2 ![1,0,0], by simp [EuclideanSpace.norm_eq, Fin.sum_univ_succ]⟩ : Sphere)
         rw [hc] at hs
         simpa only [polynomialSphere, MvPolynomial.eval_C] using hs
       · have hs := homogeneous_eval_scale hp 0 (fun _ => 0)
@@ -108,9 +108,6 @@ theorem polynomialSphere_smooth (p : MvPolynomial (Fin 3) ℂ) :
   have hx' : x ≠ 0 := hx
   simp [radialExtension, polynomialSphere, hx']
 
-noncomputable def densityOuterBump : ContDiffBump (0 : Ambient) :=
-  ⟨3 / 2, 2, by norm_num, by norm_num⟩
-
 open MeasureTheory
 open scoped RealInnerProductSpace
 noncomputable def zonalFactor (i : Option (Fin 3)) : MvPolynomial (Fin 3) ℂ :=
@@ -142,7 +139,7 @@ noncomputable def polynomialZonalApproximant (N : ℕ) (F : Sphere → ℂ) : Mv
         ∏ k : Fin N, zonalFactor (w k)
 private theorem zonalFactor_eval (i : Option (Fin 3)) (x : Sphere) :
     MvPolynomial.eval (fun i => ((x : Ambient) i : ℂ)) (zonalFactor i) = zonalCoord i x := by
-  cases i <;> simp [zonalFactor, zonalCoord, polynomialSphere]
+  cases i <;> simp [zonalFactor, zonalCoord]
 
 theorem polynomialZonalApproximant_eq_integral (N : ℕ) (F : Sphere → ℂ) (hF : Continuous F) (x : Sphere) :
     polynomialSphere (polynomialZonalApproximant N F) x =

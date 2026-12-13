@@ -298,19 +298,6 @@ theorem isUniformizer_of_mem_maximalIdeal_of_not_mem_maximalIdeal_sq
     simpa [hn_eq_one] using hn.symm
   exact Valuation.isUniformizer_of_maximalIdeal_eq_span (v := F.valuation) hmax
 
-/-- Multiplying a uniformizer by a valuation-ring unit does not move it into
-the square of the maximal ideal. -/
-theorem uniformizer_mul_unit_not_mem_maximalIdeal_sq
-    (F : DVF.{u, v} K) {pi u : F.valuationSubring}
-    (hpi : F.valuation.IsUniformizer (pi : K)) (hu : IsUnit u) :
-    pi * u ∉ F.maximalIdeal ^ 2 := by
-  intro hmem
-  have hmem' : u * pi ∈ F.maximalIdeal ^ 2 := by
-    rw [mul_comm u pi]
-    exact hmem
-  exact F.uniformizer_not_mem_maximalIdeal_sq hpi
-    (((F.maximalIdeal ^ 2).unit_mul_mem_iff_mem hu).1 hmem')
-
 /-- The maximal ideal of a DVF valuation ring is nonzero. -/
 theorem maximalIdeal_ne_bot (F : DVF.{u, v} K) :
     F.maximalIdeal ≠ ⊥ := by
@@ -389,12 +376,6 @@ theorem maximalIdealPowSuccQuotConcreteLinearEquiv_mk
         (F.maximalIdealPowSuccQuotMk n a) =
       Submodule.Quotient.mk a :=
   rfl
-
-/-- The canonical map onto a successive maximal-ideal quotient is surjective. -/
-theorem maximalIdealPowSuccQuotMk_surjective
-    (F : DVF.{u, v} K) (n : ℕ) :
-    Function.Surjective (F.maximalIdealPowSuccQuotMk n) :=
-  Submodule.mkQ_surjective (F.maximalIdealPowSuccSubmodule n)
 
 /-- Eliminate an ideal-power quotient class through its canonical map. -/
 protected theorem MaximalIdealPowSuccQuot.inductionOn

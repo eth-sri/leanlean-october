@@ -288,12 +288,7 @@ private theorem pinnedCrossTransition_formula
     (h : S.map (MulAut.conj (Matrix.ProjGenLinGroup.mk A)).toMonoidHom ≤ T)
     (p : KPCuspCharts.Cross F) :
     pinnedCrossTransition GS GT w A hA u hr h (Quotient.mk _ p) =
-      Quotient.mk _ (pinnedCrossCoordinate hF GS.positive_dimension w u (A 0 1 / A 1 1) p) := by
-  unfold pinnedCrossTransition
-  simp only [Function.comp_apply]
-  change actual_shape_translation GT _ (Quotient.mk _ _) = _
-  rw [actual_shape_translation_formula]
-  rfl
+      Quotient.mk _ (pinnedCrossCoordinate hF GS.positive_dimension w u (A 0 1 / A 1 1) p) := rfl
 
 private theorem pinnedCrossTransition_continuous
     {hF : NumberField.InfinitePlace.nrRealPlaces F = 0}
@@ -640,10 +635,7 @@ private theorem angularTransition_continuous
   change Continuous (fun b : KPCuspCharts.Shape F =>
     (QuotientAddGroup.mk b : KPCuspCharts.Base F hF DT.E DT.integralUnits) +
       QuotientAddGroup.mk (shapeShift GS.positive_dimension u))
-  have hc : Continuous (fun b : KPCuspCharts.Shape F =>
-      (QuotientAddGroup.mk b : KPCuspCharts.Base F hF DT.E DT.integralUnits)) :=
-    continuous_quotient_mk'
-  exact hc.add continuous_const
+  fun_prop
 
 open _root_.DedekindZetaZeroFree.KPMsFixedHaar.PinnedRadialCharts renaming actual_shape_translation → actual_shape_translation
 open _root_.DedekindZetaZeroFree.KPMsFixedHaar.PinnedRadialCharts renaming actual_shape_translation_formula → actual_shape_translation_formula

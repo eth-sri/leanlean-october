@@ -5,6 +5,24 @@ public import DedekindZetaZeroFree.LargeSieve.Bilinear.FourierRectangles.Reflect
 
 @[expose] public section
 
+
+set_option quotPrecheck false
+set_option hygiene false
+local notation:max "§" f:max => f Q B M N n θ Cq
+local notation:max "¶" f:max => f F B M N n θ Cq
+local notation:max "†" f:max => f M N n θ Cq
+local notation "q0_" => Real.rpow (C.M * C.N) C.δ
+local notation "q2_" => C.M * C.N * norm C.d
+local notation "q5_" => max 1 (norm c)
+local notation "q6_" => 2 * C.N / norm C.d
+local notation "q8_" => A * T ^ e
+local notation "q9_" => norm e
+local notation "q12_" => Context Q
+local notation "q14_" => c * C.d
+local notation "q16_" => norm_one_le (ne_bot_of_mem_idealDivisors he)
+set_option hygiene true
+set_option quotPrecheck true
+
 section
 
 noncomputable section
@@ -14,7 +32,7 @@ open ExplicitTerms
 variable {F : Type} [Field F] [NumberField F] {c : Ideal (𝓞 F)}
 variable {Q : DedekindZetaZeroFree.QuadraticHeckeFamily F c}
 
- def WC (C : Context Q) : Context Q :=
+ def WC (C : q12_) : Context Q :=
   { C with lam := fun b => weightedColumn C (Function.invFun (fun u => C.d * u) b) }
 private lemma wc_lam (C : Context Q) (u : Ideal (𝓞 F)) :
     (WC C).lam (C.d*u) = weightedColumn C u := by
@@ -136,9 +154,9 @@ private lemma cost_one (C : Context Q) : 1 ≤ Origin.assemblyCost C := by
     refine (mem_idealDivisors ?_).mpr ?_
     · intro hh
       have hc : c ≠ ⊥ := by simpa only [C.core] using C.D.bad_ne_bot
-      have hcd : c * C.d ≠ ⊥ := mul_ne_zero hc C.hd0
+      have hcd : q14_ ≠ ⊥ := mul_ne_zero hc C.hd0
       exact hcd (bot_unique (hh ▸ Ideal.le_radical))
-    · simpa only [← Ideal.one_eq_top] using one_dvd ((c * C.d).radical)
+    · simpa only [← Ideal.one_eq_top] using one_dvd ((q14_).radical)
   have hs : 1 ≤ (ErrorRectangles.scales (C.N / norm C.d)).card :=
     Finset.one_le_card.mpr ⟨1, Finset.mem_insert_self _ _⟩
   unfold Origin.assemblyCost
@@ -255,11 +273,11 @@ private lemma norm_one_le {f : Ideal (𝓞 F)} (hf : f ≠ ⊥) : 1 ≤ norm f :
   exact_mod_cast Nat.one_le_iff_ne_zero.mpr (Ideal.absNorm_eq_zero_iff.not.mpr hf)
 
 private lemma fixed_mass_le (C : Context Q) :
-    (∑ e ∈ C.mobiusDivisors, (norm e)⁻¹) ≤ (idealDivisorCount (c * C.d) : ℝ) := by
-  have hcd : c * C.d ≠ ⊥ := mul_ne_zero C.D.original_ne_bot C.hd0
-  have hr : (c * C.d).radical ≠ ⊥ := by
+    (∑ e ∈ C.mobiusDivisors, q9_⁻¹) ≤ (idealDivisorCount q14_ : ℝ) := by
+  have hcd : q14_ ≠ ⊥ := mul_ne_zero C.D.original_ne_bot C.hd0
+  have hr : (q14_).radical ≠ ⊥ := by
     intro h
-    have hh := Ideal.le_radical (I := c * C.d)
+    have hh := Ideal.le_radical (I := q14_)
     rw [h] at hh
     exact hcd (le_bot_iff.mp hh)
   have hsub : C.mobiusDivisors ⊆ idealDivisors (c * C.d) := by
@@ -270,7 +288,7 @@ private lemma fixed_mass_le (C : Context Q) :
     _ ≤ ∑ e ∈ C.mobiusDivisors, (1 : ℝ) := by
       apply Finset.sum_le_sum
       intro e he
-      exact inv_le_one_of_one_le₀ (norm_one_le (ne_bot_of_mem_idealDivisors he))
+      exact inv_le_one_of_one_le₀ q16_
     _ = (C.mobiusDivisors.card : ℝ) := by simp
     _ ≤ _ := by exact_mod_cast Finset.card_le_card hsub
 
@@ -278,23 +296,23 @@ private lemma common_threshold (C : Context Q) (B : ℝ) (hM : 1 ≤ C.M)
     (hN : 1 ≤ C.N) (hB : 1 ≤ B) : Threshold C B (max 1 (norm c)) := by
   intro e he
   have hn := norm_one_le C.hd0
-  have hcd : c * C.d ≠ ⊥ := mul_ne_zero C.D.original_ne_bot C.hd0
-  have hr : (c * C.d).radical ≠ ⊥ := by
+  have hcd : q14_ ≠ ⊥ := mul_ne_zero C.D.original_ne_bot C.hd0
+  have hr : (q14_).radical ≠ ⊥ := by
     intro h
     exact hcd (le_bot_iff.mp (h ▸ Ideal.le_radical))
   have hedvd : e ∣ c * C.d := ((mem_idealDivisors hr).mp he).trans
     (Ideal.dvd_iff_le.mpr Ideal.le_radical)
-  have heN : norm e ≤ norm c * norm C.d := by
+  have heN : q9_ ≤ norm c * norm C.d := by
     have hp := Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr hcd)
     have hle := Nat.le_of_dvd hp (Ideal.absNorm_dvd_absNorm_of_le (Ideal.dvd_iff_le.mp hedvd))
-    simpa [ExplicitTerms.norm, map_mul] using (show (Ideal.absNorm e : ℝ) ≤ Ideal.absNorm (c * C.d) by exact_mod_cast hle)
+    simpa [ExplicitTerms.norm, map_mul] using (show (Ideal.absNorm e : ℝ) ≤ Ideal.absNorm q14_ by exact_mod_cast hle)
   have hc : 1 ≤ max 1 (norm c) := le_max_left _ _
   have hc' : norm c ≤ max 1 (norm c) := le_max_right _ _
-  have hs : Real.sqrt (norm e) ≤ max 1 (norm c) * norm C.d := by
+  have hs : Real.sqrt q9_ ≤ q5_ * norm C.d := by
     apply Real.sqrt_le_iff.mpr
     refine ⟨by positivity, ?_⟩
-    have hprod : 1 ≤ max 1 (norm c) * norm C.d := one_le_mul_of_one_le_of_one_le hc hn
-    have heq : norm e ≤ max 1 (norm c) * norm C.d :=
+    have hprod : 1 ≤ q5_ * norm C.d := one_le_mul_of_one_le_of_one_le hc hn
+    have heq : q9_ ≤ q5_ * norm C.d :=
       heN.trans (mul_le_mul_of_nonneg_right hc' (by linarith))
     nlinarith
   have hn0 : 0 < norm C.d := by linarith
@@ -341,22 +359,22 @@ private lemma frequencyWeight_integral : (∫ p : ℝ × ℝ, frequencyWeight p)
 private lemma finite_cost_epsilon (η : ℝ) (hη : 0 < η) :
     ∃ J : ℝ, 0 < J ∧ ∀ C : Context Q,
       1 ≤ C.M → 1 ≤ C.N → norm C.d ≤ 2 * C.N → ∀ B Cq : ℝ,
-        (∑ e ∈ C.mobiusDivisors, (norm e)⁻¹) *
-          ((rectangles F B C.M C.N (norm C.d) (Real.rpow (C.M * C.N) C.δ) Cq).card : ℝ) ≤
-            J * Real.rpow (C.M * C.N * norm C.d) η := by
+        (∑ e ∈ C.mobiusDivisors, q9_⁻¹) *
+          ((rectangles F B C.M C.N (norm C.d) q0_ Cq).card : ℝ) ≤
+            J * Real.rpow q2_ η := by
   let e := η / 3
   have he : 0 < e := by dsimp [e]; linarith
   obtain ⟨A, hA, hdiv⟩ := ideal_divisor_count_le_rpow F e he
-  let T := max 1 (norm c)
+  let T := q5_
   let L := 2 + 1 / (e * Real.log 2)
   let H := L * (2 : ℝ) ^ e
   have hT : 0 < T := lt_of_lt_of_le zero_lt_one (le_max_left _ _)
   have hL : 0 < L := Vendor.dyadicLength_small_power_constant_pos he
   have hH : 0 < H := mul_pos hL (Real.rpow_pos_of_pos (by norm_num) _)
-  refine ⟨(A * T ^ e) * H ^ 2, by positivity, ?_⟩
+  refine ⟨q8_ * H ^ 2, by positivity, ?_⟩
   intro C hM hN hnN B Cq
   have hn := norm_one_le C.hd0
-  let Z := C.M * C.N * norm C.d
+  let Z := q2_
   have hMN : 1 ≤ C.M * C.N := one_le_mul_of_one_le_of_one_le hM hN
   have hZ : 1 ≤ Z := one_le_mul_of_one_le_of_one_le hMN hn
   have hnZ : norm C.d ≤ Z := le_mul_of_one_le_left (by linarith) hMN
@@ -364,60 +382,60 @@ private lemma finite_cost_epsilon (η : ℝ) (hη : 0 < η) :
     dsimp [Z]
     exact (le_mul_of_one_le_left (by linarith) hM).trans
       (le_mul_of_one_le_right (by linarith) hn)
-  have hf : (∑ e ∈ C.mobiusDivisors, (norm e)⁻¹) ≤ (A * T ^ e) * Z ^ e := by
-    have hb : norm (c * C.d) ≤ T * Z := by
+  have hf : (∑ e ∈ C.mobiusDivisors, q9_⁻¹) ≤ q8_ * Z ^ e := by
+    have hb : norm q14_ ≤ T * Z := by
       simp only [ExplicitTerms.norm, map_mul, Nat.cast_mul]
       change norm c * norm C.d ≤ T * Z
       exact mul_le_mul (le_max_right _ _) hnZ (by unfold ExplicitTerms.norm; positivity) hT.le
     calc
-      _ ≤ (idealDivisorCount (c * C.d) : ℝ) := fixed_mass_le C
-      _ ≤ A * (norm (c * C.d)) ^ e := hdiv _
+      _ ≤ (idealDivisorCount q14_ : ℝ) := fixed_mass_le C
+      _ ≤ A * (norm q14_) ^ e := hdiv _
       _ ≤ A * (T * Z) ^ e := mul_le_mul_of_nonneg_left
         (Real.rpow_le_rpow (by unfold ExplicitTerms.norm; positivity) hb he.le) (by linarith)
-      _ = (A * T ^ e) * Z ^ e := by rw [Real.mul_rpow hT.le (by linarith)]; ring
+      _ = q8_ * Z ^ e := by rw [Real.mul_rpow hT.le (by linarith)]; ring
   have hX : 1 ≤ 2 * C.N / norm C.d :=
     (le_div_iff₀ (by linarith : 0 < norm C.d)).mpr (by simpa using hnN)
-  have hx : 2 * C.N / norm C.d ≤ 2 * Z := by
+  have hx : q6_ ≤ 2 * Z := by
     exact (div_le_self (by linarith : 0 ≤ 2 * C.N) hn).trans (by linarith)
-  have hl : (Vendor.dyadicLength (2 * C.N / norm C.d) + 1 : ℝ) ≤ H * Z ^ e := by
+  have hl : (Vendor.dyadicLength q6_ + 1 : ℝ) ≤ H * Z ^ e := by
     calc
-      _ ≤ L * (2 * C.N / norm C.d) ^ e := Vendor.dyadicLength_small_power he hX
+      _ ≤ L * q6_ ^ e := Vendor.dyadicLength_small_power he hX
       _ ≤ L * (2 * Z) ^ e := mul_le_mul_of_nonneg_left
         (Real.rpow_le_rpow (by linarith) hx he.le) hL.le
       _ = H * Z ^ e := by dsimp [H]; rw [Real.mul_rpow (by norm_num) (by linarith)]; ring
-  have hcard : ((rectangles F B C.M C.N (norm C.d) (Real.rpow (C.M * C.N) C.δ) Cq).card : ℝ) ≤
+  have hcard : ((rectangles F B C.M C.N (norm C.d) q0_ Cq).card : ℝ) ≤
       (H * Z ^ e) ^ 2 := by
     have hnat := Finset.card_filter_le
-      (s := (Finset.range (Vendor.dyadicLength (2 * C.N / norm C.d) + 1)) ×ˢ
-        (Finset.range (Vendor.dyadicLength (2 * C.N / norm C.d) + 1)))
-      (p := fun ij => divisorScale ij.1 ≤ 2 * C.N / norm C.d ∧
-        divisorScale ij.2 ≤ 2 * C.N / norm C.d ∧
-        divisorScale ij.1 * divisorScale ij.2 ≤ Cq * C.N * Real.rpow (C.M * C.N) C.δ / Real.sqrt (B * C.M) ∧
-        (divisorBucket F (2 * C.N / norm C.d) ij.1).Nonempty ∧
-        (divisorBucket F (2 * C.N / norm C.d) ij.2).Nonempty)
-    have hh : ((rectangles F B C.M C.N (norm C.d) (Real.rpow (C.M * C.N) C.δ) Cq).card : ℝ) ≤
-      (Vendor.dyadicLength (2 * C.N / norm C.d) + 1 : ℝ)^2 := by
-      have hh : (rectangles F B C.M C.N (norm C.d) (Real.rpow (C.M * C.N) C.δ) Cq).card ≤
-          (Vendor.dyadicLength (2 * C.N / norm C.d) + 1)^2 := by
+      (s := (Finset.range (Vendor.dyadicLength q6_ + 1)) ×ˢ
+        (Finset.range (Vendor.dyadicLength q6_ + 1)))
+      (p := fun ij => divisorScale ij.1 ≤ q6_ ∧
+        divisorScale ij.2 ≤ q6_ ∧
+        divisorScale ij.1 * divisorScale ij.2 ≤ Cq * C.N * q0_ / Real.sqrt (B * C.M) ∧
+        (divisorBucket F q6_ ij.1).Nonempty ∧
+        (divisorBucket F q6_ ij.2).Nonempty)
+    have hh : ((rectangles F B C.M C.N (norm C.d) q0_ Cq).card : ℝ) ≤
+      (Vendor.dyadicLength q6_ + 1 : ℝ)^2 := by
+      have hh : (rectangles F B C.M C.N (norm C.d) q0_ Cq).card ≤
+          (Vendor.dyadicLength q6_ + 1)^2 := by
         simpa only [rectangles, Finset.card_product, Finset.card_range, pow_two] using hnat
       exact_mod_cast hh
     exact hh.trans (pow_le_pow_left₀ (by positivity) hl 2)
   calc
-    _ ≤ ((A * T ^ e) * Z ^ e) * (H * Z ^ e)^2 :=
+    _ ≤ (q8_ * Z ^ e) * (H * Z ^ e)^2 :=
       mul_le_mul hf hcard (Nat.cast_nonneg _) (by positivity)
-    _ = ((A * T ^ e) * H ^ 2) * Z ^ η := by
+    _ = (q8_ * H ^ 2) * Z ^ η := by
       have hp : Z ^ e * Z ^ e * Z ^ e = Z ^ η := by
         rw [← Real.rpow_add (by linarith : 0 < Z), ← Real.rpow_add (by linarith : 0 < Z)]
         congr 1
         dsimp [e]
         ring
       calc
-        _ = ((A * T ^ e) * H ^ 2) * (Z ^ e * Z ^ e * Z ^ e) := by ring
+        _ = (q8_ * H ^ 2) * (Z ^ e * Z ^ e * Z ^ e) := by ring
         _ = _ := by rw [hp]
 
 private lemma dual_norm_bound : ∃ L : ℝ, 0 < L ∧ ∀ C : Context Q,
     1 ≤ C.M → 1 ≤ C.N → 0 < C.δ →
-      dualNormCost C ≤ L * Real.rpow (Real.rpow (C.M * C.N) C.δ) 2 := by
+      dualNormCost C ≤ L * Real.rpow q0_ 2 := by
   obtain ⟨L, hL, _, hcount⟩ := exists_ideal_count_bound_finset F
   refine ⟨8 * L, by positivity, ?_⟩
   intro C hM hN hδ
@@ -438,7 +456,7 @@ private lemma dual_norm_bound : ∃ L : ℝ, 0 < L ∧ ∀ C : Context Q,
           (norm_one_le (Finset.mem_filter.mp hb).2))) (inv_le_one_of_one_le₀
           (norm_one_le (Finset.mem_filter.mp hb).2))
       _ = _ := by simp
-  have heq : C.L1 = 8 * Real.rpow (Real.rpow (C.M * C.N) C.δ) 2 := by
+  have heq : C.L1 = 8 * Real.rpow q0_ 2 := by
     change 8 * (C.M * C.N) ^ (2 * C.δ) = 8 * ((C.M * C.N) ^ C.δ) ^ (2 : ℝ)
     rw [← Real.rpow_mul (by positivity : 0 ≤ C.M * C.N)]
     congr 2

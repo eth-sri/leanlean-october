@@ -362,8 +362,7 @@ private theorem rectangle_torus_measure
     intro k hk
     obtain ⟨c, hc, hec⟩ := k.property
     have hkc : y + KPCuspCharts.embedding F c ∈ A := by
-      change y + k.val.unop ∈ A at hk
-      rwa [← hec] at hk
+      aesop
     have he := hau ⟨c, hc⟩ hkc
     apply Subtype.ext
     apply AddOpposite.unop_injective
@@ -1897,16 +1896,6 @@ private theorem cusp_index_transport {G X : Type*} [Group G] [MulAction G X]
   exact (and_iff_left x.property.2).symm
 
 open DedekindZetaZeroFree
-
- def actual_component_cusp_orbit_equiv
-    {F : Type} [Field F] [NumberField F] {ζ : F} {hζ : IsPrimitiveRoot ζ 12}
-    (V U : Level F ζ hζ) (c : KPFiniteCuspAtlas.FiniteCover F ζ hζ)
-    (q : KPCuspArithmetic.Cusp F) :
-    let Γ := KPCuspGenuineMonodromy.Component F ζ hζ V c
-    let Δ := KPCuspGenuineMonodromy.Component F ζ hζ U c
-    Quotient (orbitRel (stabilizer Δ q) (Δ ⧸ Γ.subgroupOf Δ)) ≃
-      Quotient (orbitRel (Γ.subgroupOf Δ) (orbit Δ q)) :=
-  cosetOrbitsEquivCuspOrbits _ q
 
 end CuspIndexAccounting
 

@@ -1,6 +1,7 @@
 module
 
-public import DedekindZetaZeroFree.Theta.Periods.WildPartialPeriodFactorization
+public import DedekindZetaZeroFree.RepresentationTheory.RankOne.FiniteExceptionalRepresentationData
+public import DedekindZetaZeroFree.Theta.Whittaker.NormalizedFiniteTensorProducts
 public import DedekindZetaZeroFree.RepresentationTheory.RankOne.ArchimedeanBigCellBasePoint
 public import DedekindZetaZeroFree.Theta.Profiles.ResidualCoreAndUnitRotations
 public import DedekindZetaZeroFree.Theta.Periods.TranslatedStandardPeriodNonvanishing
@@ -15,8 +16,7 @@ set_option backward.isDefEq.respectTransparency false
 open scoped NumberField TensorProduct Classical
 open NumberField IsDedekindDomain MeasureTheory
 namespace DedekindZetaZeroFree.KPWildActualCompactKernel
-open KPLocalExceptionalConstruction
-  KPWildPartialPeriodFactorization KPGlobalResidualConstruction
+open KPLocalExceptionalConstruction KPGlobalResidualConstruction
 
 variable (F : Type) [Field F] [NumberField F] (ζ : F) (hζ : IsPrimitiveRoot ζ 12)
 

@@ -196,8 +196,8 @@ theorem normalized_minus_chiH_norm
    simp [localAbs, hv]
  rw [he, normPower, Complex.norm_exp]
  simp only [Complex.mul_re, Complex.div_re, Complex.one_re, Complex.ofReal_re,
-   Complex.ofReal_im, Complex.one_im, mul_zero, sub_zero, zero_div, mul_one,
-   one_pow, add_zero]
+   Complex.ofReal_im, Complex.one_im, mul_zero, sub_zero,
+   one_pow]
  rw [Real.rpow_def_of_pos (localAbs_pos _ _)]
  congr 1
  norm_num [Complex.normSq, Complex.ofReal_re, Complex.ofReal_im]

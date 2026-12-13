@@ -36,7 +36,7 @@ private lemma mul_scalar_apply (A : GL2 F v) (u : (LocalField F v)ˣ) (i j : Fin
     (A * Matrix.GeneralLinearGroup.scalar (Fin 2) u) i j = A i j * (u : LocalField F v) := by
   rw [Units.val_mul, Matrix.mul_apply, Fin.sum_univ_two]
   fin_cases i <;> fin_cases j <;>
-    simp [Matrix.GeneralLinearGroup.coe_scalar, Matrix.scalar_apply, Matrix.diagonal_apply]
+    simp [Matrix.GeneralLinearGroup.coe_scalar, Matrix.scalar_apply]
 
  lemma mul_entry (A B : GL2 F v) (i j : Fin 2) :
     (A * B) i j = A i 0 * B 0 j + A i 1 * B 1 j := by
@@ -57,9 +57,9 @@ private lemma mul_scalar_apply (A : GL2 F v) (u : (LocalField F v)ˣ) (i j : Fin
     have h := congr_arg
       (fun g : GL2 F v => (g : Matrix (Fin 2) (Fin 2) (LocalField F v)) 1 0)
       (mul_inv_cancel A)
-    simpa using h
+    simp
   rw [Matrix.mul_apply, Fin.sum_univ_two] at hmul
-  simp only [hu, zero_mul, zero_add, Matrix.one_apply, Fin.isValue, Fin.reduceEq,
+  simp only [hu, zero_mul, zero_add, Fin.isValue,
     reduceIte] at hmul
   exact (mul_eq_zero.mp hmul).resolve_left h11
 
@@ -71,9 +71,9 @@ private lemma mul_scalar_apply (A : GL2 F v) (u : (LocalField F v)ˣ) (i j : Fin
     have h := congr_arg
       (fun g : GL2 F v => (g : Matrix (Fin 2) (Fin 2) (LocalField F v)) 0 1)
       (mul_inv_cancel A)
-    simpa using h
+    simp
   rw [Matrix.mul_apply, Fin.sum_univ_two] at hmul
-  simp only [hv, zero_mul, add_zero, Matrix.one_apply, Fin.isValue, Fin.reduceEq,
+  simp only [hv, zero_mul, add_zero, Fin.isValue,
     reduceIte] at hmul
   exact (mul_eq_zero.mp hmul).resolve_left h00
 
@@ -110,7 +110,7 @@ def diagonalTorus : Subgroup (PGL2 F v) where
   have hmem : A ∈ Subgroup.center (GL2 F v) := Matrix.ProjGenLinGroup.mk_eq_one.mp hA
   rw [Matrix.GeneralLinearGroup.center_eq_range_scalar] at hmem
   obtain ⟨u, rfl⟩ := hmem
-  simp [Matrix.GeneralLinearGroup.coe_scalar, Matrix.scalar_apply, Matrix.diagonal_apply]
+  simp [Matrix.GeneralLinearGroup.coe_scalar, Matrix.scalar_apply]
 
  lemma choose_ratio_eq (b : upperBorel F v) (A : GL2 F v)
     (hA : Matrix.ProjGenLinGroup.mk A = b.val) (hu : A 1 0 = 0) :
@@ -364,10 +364,10 @@ private theorem alt_inv (x : LocalField F v) : (alt F v x)⁻¹ = altInv F v x :
   · rfl
   · change q F v (alt F v 0) = q F v (chart F v _) at h
     rw [q_eq, alt_inv] at h
-    simpa [chart, altInv, Matrix.mul_apply, Fin.sum_univ_two] using h
+    simp [chart, altInv, Matrix.mul_apply, Fin.sum_univ_two] at h
   · change q F v (chart F v _) = q F v (alt F v 0) at h
     rw [q_eq, chart_inv] at h
-    simpa [chart, alt, Matrix.mul_apply, Fin.sum_univ_two] using h
+    simp [chart, alt, Matrix.mul_apply, Fin.sum_univ_two] at h
   · change q F v (chart F v _) = q F v (chart F v _) at h
     rw [q_eq, chart_inv] at h
     simp [chart, Matrix.mul_apply, Fin.sum_univ_two] at h

@@ -149,7 +149,7 @@ theorem norm_weight_scale (Z : ℝ) (hZ : 0 < Z) (ξ w z : ℂ) (hξ : ξ.re = 4
   have hre : ((((Scales.xExponent / 2 : ℝ)) : ℂ) + ξ - 1 + (Scales.smoothingExponent : ℂ) * z +
       (Scales.yExponent : ℂ) * (w - 1)).re = weightExp := by
     simp only [Complex.add_re, Complex.sub_re, Complex.mul_re, Complex.ofReal_re,
-      Complex.ofReal_im, Complex.one_re, Complex.one_im, hξ, hw, hz, weightExp]
+      Complex.ofReal_im, Complex.one_re, hξ, hw, hz, weightExp]
     ring
   rw [hre, Real.div_rpow hZ.le h2.le]
   have : (2 : ℝ) ^ weightExp ≠ 0 := (Real.rpow_pos_of_pos h2 _).ne'

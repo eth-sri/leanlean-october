@@ -67,19 +67,6 @@ theorem rationalCyclotomicZHatIdeleValue_apply
         (rationalCyclotomicZHatGlobalArtin a) :=
   rfl
 
-/-- The rational cyclotomic value has dense image in `ZHat`. -/
-theorem rationalCyclotomicZHatIdeleValue_denseRange :
-    DenseRange rationalCyclotomicZHatIdeleValue := by
-  change
-    DenseRange
-      (fun a =>
-        rationalCyclotomicZHatFieldGalEquivZHat
-          (rationalCyclotomicZHatGlobalArtin a))
-  exact
-    rationalCyclotomicZHatFieldGalEquivZHat.surjective.denseRange.comp
-      rationalCyclotomicZHatGlobalArtin_denseRange
-      rationalCyclotomicZHatFieldGalEquivZHat.continuous
-
 /-- The norm-one rational ideles already have dense image in the actual
 cyclotomic `ZHat` coordinate.  This is the compact source used for
 surjectivity after descent to the idele class group. -/
@@ -211,15 +198,6 @@ theorem
           (rationalCyclotomicZHatGlobalArtin
             (IdeleGroup.norm ℚ K a)) := by
       exact hQProjection.symm
-
-/-- The rational normalization factor is one:
-`[ℚ ∩ ℚ̃ : ℚ] = 1`. -/
-@[simp]
-theorem cyclotomicZHatIntersectionDegree_rat :
-    cyclotomicZHatIntersectionDegree ℚ = 1 :=
-  Nat.dvd_one.mp (by
-    simpa using
-      (cyclotomicZHatIntersectionDegree_dvd_finrank ℚ))
 
 /-- The unnormalized composite
 `v_ℚ ∘ N_{K/ℚ}`, in additive notation. -/
@@ -783,15 +761,6 @@ theorem cyclotomicZHatNormComposite_mem_mulNat_range
       (zHatMulNat
         (cyclotomicZHatIntersectionDegree K)).toAddMonoidHom.range
   exact hadd
-
-/-- Subgroup form of the upper image bound:
-`v_ℚ(N_{K/ℚ}(I_K)) ⊆ f_K ZHat`. -/
-theorem cyclotomicZHatNormComposite_range_le_mulNat_range :
-    (cyclotomicZHatNormComposite K).range ≤
-      (zHatMulNat
-        (cyclotomicZHatIntersectionDegree K)).toAddMonoidHom.range := by
-  rintro _ ⟨a, rfl⟩
-  exact cyclotomicZHatNormComposite_mem_mulNat_range K a
 
 /-- The unnormalized composite, with codomain restricted to the actual
 multiple subgroup `f_K ZHat`. -/

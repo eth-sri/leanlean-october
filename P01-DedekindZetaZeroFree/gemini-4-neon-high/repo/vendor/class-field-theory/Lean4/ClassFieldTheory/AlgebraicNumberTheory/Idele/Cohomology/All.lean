@@ -2,7 +2,7 @@ module
 
 public import ClassFieldTheory.AlgebraicNumberTheory.Idele.Cohomology.Decomposition
 public import ClassFieldTheory.AlgebraicNumberTheory.Idele.Cohomology.Herbrand
-public import ClassFieldTheory.AlgebraicNumberTheory.Idele.Cohomology.HerbrandExactSequence
+public import GaloisCohomology.Cyclic.Herbrand.HerbrandLowDegree.Index
 public import ClassFieldTheory.AlgebraicNumberTheory.Idele.Cohomology.SPlaces.All
 public import ClassFieldTheory.AlgebraicNumberTheory.Idele.Cohomology.SupportedBridge
 

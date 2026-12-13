@@ -13,27 +13,6 @@ set_option maxHeartbeats 1200000
 open scoped Topology NNReal
 namespace DedekindZetaZeroFree.KPLocalInducedCompactPairing
 
-def bidualMap {G V : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [AddCommGroup V] [Module ℂ V]
-    (ρ : Representation ℂ G V) (hρ : SmoothRepresentation ρ) :
-    V →ₗ[ℂ] smoothSubmodule (smoothPart ρ.dual).dual := by
-  let j : V →ₗ[ℂ] Module.Dual ℂ (smoothSubmodule ρ.dual) :=
-    { toFun := fun v =>
-        { toFun := fun ℓ => ℓ.val v
-          map_add' := by intros; rfl
-          map_smul' := by intros; rfl }
-      map_add' := by intros; ext; simp
-      map_smul' := by intros; ext; simp }
-  refine j.codRestrict _ ?_
-  intro v
-  rw [mem_smoothSubmodule]
-  obtain ⟨U, hU⟩ := hρ v
-  refine ⟨U, ?_⟩
-  intro g hg
-  ext ℓ
-  change ℓ.val (ρ (g⁻¹)⁻¹ v) = ℓ.val v
-  rw [inv_inv, hU g hg]
-
 end DedekindZetaZeroFree.KPLocalInducedCompactPairing
 
 end

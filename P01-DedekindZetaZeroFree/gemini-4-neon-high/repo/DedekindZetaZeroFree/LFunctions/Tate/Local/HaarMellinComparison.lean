@@ -103,7 +103,7 @@ theorem additive_fourier_comparison (S : Finset (HeightOneSpectrum (𝓞 F)))
   · intro W y
     rw [Measure.isAddLeftInvariant_eq_smul μ (TateTensorProfile.additiveMeasure F S),
       integral_smul_nnreal_measure]
-    simp only [TateTensorProfile.fourier, neg_mul, Complex.real_smul]
+    simp only [TateTensorProfile.fourier, neg_mul]
     rfl
 
 def canonicalUnitsMeasure (S : Finset (HeightOneSpectrum (𝓞 F)))
@@ -176,7 +176,7 @@ theorem canonicalUnitsMeasure_left (S : Finset (HeightOneSpectrum (𝓞 F)))
     (g := fun x : SLocalProduct F S => g.val * x)
     (s := Units.val '' s) (ev.measurableSet_image.mpr hs) hD (by fun_prop)
   rw [hscale, Measure.restrict_smul, lintegral_smul_measure] at hm
-  simp only [ENNReal.smul_def, smul_eq_mul] at hm
+  simp only [smul_eq_mul] at hm
   simp_rw [hmul] at hm
   rw [lintegral_const_mul _ hD] at hm
   exact (ENNReal.mul_right_inj

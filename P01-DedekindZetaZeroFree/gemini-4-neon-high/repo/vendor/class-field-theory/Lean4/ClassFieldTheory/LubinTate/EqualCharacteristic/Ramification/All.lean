@@ -1,10 +1,17 @@
 module
 
-public import ClassFieldTheory.LubinTate.EqualCharacteristic.Ramification.Core
-public import ClassFieldTheory.LubinTate.EqualCharacteristic.Ramification.DisplacementValuation
-public import ClassFieldTheory.LubinTate.EqualCharacteristic.Ramification.GaloisAction
-public import ClassFieldTheory.LubinTate.EqualCharacteristic.Ramification.LowerGroups
-public import ClassFieldTheory.LubinTate.EqualCharacteristic.Ramification.PrimitivePoint
+public import ValuedFieldTheory.Valuation.DiscreteValuationField.AddVal
+public import ValuedFieldTheory.LocalField.DiscreteValuationField.PrincipalUnits.Core
+public import ValuedFieldTheory.Valuation.HenselLemma
+public import ValuedFieldTheory.Valuation.DiscreteValuationField.ChevalleyExtension
+public import ValuedFieldTheory.Valuation.DiscreteValuationField.Basic
+public import ValuedFieldTheory.LocalField.DiscreteValuationField.RamificationAddVal
+public import ValuedFieldTheory.LocalField.NonarchimedeanLocalField.FiniteExtensionCompleteDVF
+public import ValuedFieldTheory.Valuation.DiscreteValuationField.Extensions
+public import ValuedFieldTheory.Valuation.DiscreteValuationField.FiniteIntegralClosure
+public import ValuedFieldTheory.Valuation.DiscreteValuationField.FiniteExtension.Uniqueness
+public import ValuedFieldTheory.LocalField.DiscreteValuationField.IwasawaPrincipalUnits
+public import ValuedFieldTheory.LocalField.DiscreteValuationField.Basic
 
 @[expose] public section
 

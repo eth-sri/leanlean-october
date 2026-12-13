@@ -56,7 +56,7 @@ theorem comparisonGaussianMellinWeight_polynomial_bound
   obtain ⟨hze, hzf⟩ := hz
   have hK : (ξ + z - 1).re ^ 2 ≤ (|a| + |e| + |b| + |f| + 1) ^ 2 := by
     have hre : (ξ + z - 1).re = ξ.re + z.re - 1 := by
-      simp only [Complex.add_re, Complex.sub_re, Complex.one_re, sub_zero]
+      simp only [Complex.add_re, Complex.sub_re, Complex.one_re]
     rw [hre]
     have habs : |ξ.re + z.re - 1| ≤ |a| + |e| + |b| + |f| + 1 := by
       refine abs_le.mpr ⟨?_, ?_⟩

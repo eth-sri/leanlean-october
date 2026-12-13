@@ -240,15 +240,6 @@ def chosenNormalBasisCoordinateMaximalSubmodule :
     Submodule 𝒪[K] (Gal(L / K) → 𝒪[K]) :=
   Submodule.pi Set.univ (fun _ => (𝓂[K] : Ideal 𝒪[K]))
 
-omit [FiniteDimensional K L] [IsGalois K L] in
-/-- A coordinate function lies in the maximal submodule exactly when every value is nonunit. -/
-@[simp]
-theorem mem_chosenNormalBasisCoordinateMaximalSubmodule_iff
-    (f : Gal(L / K) → 𝒪[K]) :
-    f ∈ chosenNormalBasisCoordinateMaximalSubmodule K L ↔
-      ∀ σ : Gal(L / K), f σ ∈ (𝓂[K] : Ideal 𝒪[K]) := by
-  simp [chosenNormalBasisCoordinateMaximalSubmodule]
-
 /-- Normal-basis coordinates identify the uniformizer submodule with pointwise maximal-ideal values. -/
 theorem chosenNormalBasisIntegerLatticeUniformizerSubmodule_map_equivFun :
     (chosenNormalBasisIntegerLatticeUniformizerSubmodule K L).map

@@ -195,8 +195,7 @@ private theorem section_rational_diagonal_invariant (s : ℂ)
     apply Matrix.GeneralLinearGroup.ext
     intro i j
     fin_cases i <;> fin_cases j <;>
-      simp [KPChamberBruhatTwoCells.rationalWeyl,
-        KPGlobalTorusFunctionData.rationalDiagonal, KPStandardLocalRootLifts.weylSwap,
+      simp [        KPGlobalTorusFunctionData.rationalDiagonal, KPStandardLocalRootLifts.weylSwap,
         Matrix.mul_apply, Fin.sum_univ_two]
   rw [hmatrix, map_mul, unsigned_weyl, mul_assoc]
   change v.val ((KPGlobalTorusFunctionData.s F ζ hζ (-1)).val * _) = _

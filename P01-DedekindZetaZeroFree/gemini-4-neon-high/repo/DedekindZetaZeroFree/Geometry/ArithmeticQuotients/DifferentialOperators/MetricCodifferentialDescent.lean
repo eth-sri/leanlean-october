@@ -93,7 +93,7 @@ private theorem part_codifferential (d : ℕ) (f : ℂ →L[ℝ] ℝ)
     have hcoord : HasFDerivAt (fun y : HyperbolicChart.Space d => y (i,2)) (EuclideanSpace.proj (𝕜 := ℝ) (i,2)) x :=
       (EuclideanSpace.proj (𝕜 := ℝ) (i,2)).hasFDerivAt
     rw [hcoord.exp.fderiv]
-    simp [HyperbolicChart.coordinateVector, hk, Ne.symm hk]
+    simp [HyperbolicChart.coordinateVector, Ne.symm hk]
   have hprod (i : Fin d) (k l : Fin 3) (hk : k ≠ 2) :
       fderiv ℝ (fun y : HyperbolicChart.Space d => Real.exp (y (i,2)) * f (V y (i,l))) x
         (HyperbolicChart.coordinateVector d i k) =
@@ -179,7 +179,7 @@ theorem actual_codifferential_arrow {i : Fin (H.atlas U).componentCount}
   have hc : c ≠ 0 := by
     have hn := (unitary_phase e).2.2.1 x hx
     intro h
-    simp [c, show e.phase x = 0 from h] at hn
+    simp [show e.phase x = 0 from h] at hn
   let W' : M F → E F := fun y => c⁻¹ • W y
   have hW' : ContDiffAt ℝ (⊤ : ℕ∞) W' (e.psi x) := by
     exact (contDiffAt_const (c := c⁻¹)).smul hW
@@ -461,7 +461,7 @@ private theorem codifferential_cutoff_product
     rfl
   simp only [positiveC, hArg, HyperbolicChart.codifferential, hcd, hfx, hZx,
     CotangentLogCoframe.j_apply, HyperbolicChart.differential, Fin.sum_univ_three,
-    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, ← Finset.mul_sum,
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
     ← Finset.sum_sub_distrib]
   rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
   apply Finset.sum_congr rfl

@@ -31,10 +31,10 @@ theorem reflectedSquareSpectrum_differentiableOn
     (hsupp : Function.support W ⊆ Set.Icc a b)
     (ha : 0 < a) (hab : a < b) :
     DifferentiableOn ℂ (reflectedSquareSpectrum D r W) {s : ℂ | 0 < s.re} := by
-  have hpow : Differentiable ℂ (fun s : ℂ => (D : ℂ) ^ ((s - 1) / 2)) :=
+  have hpow :=
     ((differentiable_id.sub_const 1).div_const (2 : ℂ)).const_cpow
       (Or.inl (Complex.ofReal_ne_zero.mpr (ne_of_gt hD)))
-  have hmel : Differentiable ℂ (fun s : ℂ => mellin W ((1 + s) / 2)) :=
+  have hmel :=
     (Vendor.compact_mellin_differentiable W a b hW hsupp ha hab).comp
       (((differentiable_const (1 : ℂ)).add differentiable_id).div_const (2 : ℂ))
   exact (((differentiable_const (c := (1 / 2 : ℂ))).differentiableOn.mul
@@ -53,9 +53,9 @@ theorem reflectedSquareSpectrum_eq_of_im_ne_zero
     HasCompactSupport.of_support_subset_isCompact isCompact_Icc hsupp
   have harg : 1 - (1 - s) / 2 = (1 + s) / 2 := by ring
   have hq := Vendor.originMellinQ_eq_mellin_div_Gammaℂ W hW hc ((1 + s) / 2)
-    (by simp [Complex.div_re, Complex.add_re]; linarith)
+    (by simp [Complex.add_re]; linarith)
   have hdup := Vendor.reflected_square_gamma_duplication s hsi
-  have hDne : (D : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (ne_of_gt hD)
+  have hDne := Complex.ofReal_ne_zero.mpr (ne_of_gt hD)
   have hcp : (D : ℂ) ^ (s - 1 / 2) * (D : ℂ) ^ ((1 - s) / 2 - 1 / 2) =
       (D : ℂ) ^ ((s - 1) / 2) := by
     rw [← Complex.cpow_add _ _ hDne]
@@ -129,7 +129,7 @@ private lemma square_small_factor_bound (D : ℝ) (r : ℕ) (u v : ℝ)
         Complex.Gammaℂ ((1 + ((σ : ℂ) + (t : ℂ) * Complex.I)) / 2)‖ ≤ C := by
   let f : ℂ → ℂ := fun s => (1 / 2 : ℂ) * (D : ℂ) ^ ((s - 1) / 2) *
     Vendor.reflectedSquareGammaContinuation s ^ r * Complex.Gammaℂ ((1 + s) / 2)
-  have hp : Differentiable ℂ (fun s : ℂ => (D : ℂ) ^ ((s - 1) / 2)) :=
+  have hp :=
     ((differentiable_id.sub_const 1).div_const (2 : ℂ)).const_cpow
       (Or.inl (Complex.ofReal_ne_zero.mpr (ne_of_gt hD)))
   have hc : ContinuousOn (fun p : ℝ × ℝ => f ((p.1 : ℂ) + (p.2 : ℂ) * Complex.I))
@@ -141,7 +141,7 @@ private lemma square_small_factor_bound (D : ℝ) (r : ℕ) (u v : ℝ)
     have hg : DifferentiableAt ℂ Vendor.reflectedSquareGammaContinuation s :=
       Vendor.reflectedSquareGammaContinuation_differentiableOn.differentiableAt
         ((isOpen_lt continuous_const Complex.continuous_re).mem_nhds hs)
-    have hG : DifferentiableAt ℂ (fun s : ℂ => Complex.Gammaℂ ((1 + s) / 2)) s :=
+    have hG :=
       (square_gamma_diff_pos _ (by simp; linarith)).comp s
         (((differentiableAt_const (1 : ℂ)).add differentiableAt_id).div_const (2 : ℂ))
     have hf : ContinuousAt f s :=
@@ -227,7 +227,6 @@ theorem reflectedSquareSpectrum_uniform_rapid_bound
       rw [hi] at hg
       exact mul_le_mul (pow_le_pow_left₀ (norm_nonneg _) h2 r) hg
         (norm_nonneg _) (by positivity)
-    change (1 + |t|) ^ n * ‖reflectedSquareSpectrum D r W s‖ ≤ _
     unfold reflectedSquareSpectrum
     rw [norm_mul, norm_mul, norm_mul]
     have hhalf : ‖(1 / 2 : ℂ)‖ = (1 / 2 : ℝ) := by norm_num
@@ -259,7 +258,6 @@ theorem reflectedSquareSpectrum_uniform_rapid_bound
             Vendor.originMellinQ W ((1 + s) / 2) := by
       unfold reflectedSquareSpectrum Vendor.reflectedSquareGammaContinuation
       rw [← hmell]; ring
-    change (1 + |t|) ^ n * ‖reflectedSquareSpectrum D r W s‖ ≤ _
     rw [hid, norm_mul]
     calc
       _ ≤ (3 : ℝ) ^ n * (CF * (CQ * Vendor.S b NQ W)) := by gcongr

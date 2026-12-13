@@ -132,7 +132,7 @@ theorem finset_norm_sum_le (A ρ : ℝ) (hA : 0 ≤ A) (hconv : RawConvexityExpo
     have hsub : ((G.filter (fun u => dyadIndex D u = k) : Finset (Frequency D.recipe)) : Set (Frequency D.recipe))
         ⊆ rawExceptionalSet D ρ ((2:ℝ)^k) := by
       intro u hu
-      simp only [Finset.coe_filter, Set.mem_setOf_eq, Finset.mem_coe] at hu
+      simp only [Finset.coe_filter, Set.mem_setOf_eq] at hu
       have hm := hG (Finset.mem_coe.mpr hu.1)
       have hex := (exceptionalMedium_mem_dyad D hm).1
       rw [hu.2] at hex

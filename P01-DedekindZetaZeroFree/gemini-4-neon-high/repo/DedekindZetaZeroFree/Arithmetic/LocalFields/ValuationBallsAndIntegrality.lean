@@ -22,11 +22,6 @@ def ball (v : HeightOneSpectrum (𝓞 F)) (k : ℤ) : AddSubgroup (v.adicComplet
     (x : v.adicCompletion F) :
     x ∈ ball F v k ↔ Valued.v x ≤ WithZero.exp (-k) := Iff.rfl
 
-@[simp] theorem ball_zero (v : HeightOneSpectrum (𝓞 F)) :
-    (ball F v 0 : Set (v.adicCompletion F)) = v.adicCompletionIntegers F := by
-  ext x
-  simp [HeightOneSpectrum.mem_adicCompletionIntegers]
-
 theorem ball_isOpen (v : HeightOneSpectrum (𝓞 F)) (k : ℤ) :
     IsOpen (ball F v k : Set (v.adicCompletion F)) := by
   obtain ⟨a, ha⟩ := HeightOneSpectrum.valuedAdicCompletion_surjective F v
@@ -71,7 +66,7 @@ theorem ball_basis_nat (v : HeightOneSpectrum (𝓞 F)) :
   · intro hU
     obtain ⟨γ, hγ⟩ := Valued.mem_nhds_zero.mp hU
     have hn : MonoidWithZeroHom.ValueGroup₀.embedding γ.val ≠ 0 := by
-      simpa using γ.ne_zero
+      simp
     obtain ⟨n, hn'⟩ := WithZero.exists_exp_neg_natCast_lt hn
     refine ⟨n, trivial, fun x hx => hγ ?_⟩
     rw [Set.mem_setOf_eq, Valuation.restrict_lt_iff_lt_embedding]

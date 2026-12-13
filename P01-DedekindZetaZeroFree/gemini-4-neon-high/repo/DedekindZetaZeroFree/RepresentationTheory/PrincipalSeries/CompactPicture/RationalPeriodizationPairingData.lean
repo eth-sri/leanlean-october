@@ -1,6 +1,6 @@
 module
 
-public import DedekindZetaZeroFree.RepresentationTheory.Smooth.FiniteFactorAveraging
+public import DedekindZetaZeroFree.Metaplectic.Torus.BorelTwistCompatibility
 public import DedekindZetaZeroFree.Eisenstein.Induction.BorelModulusAndIwasawaContinuity
 public import DedekindZetaZeroFree.Eisenstein.SpectralTheory.AngularHaarDisintegration
 public import DedekindZetaZeroFree.Eisenstein.Induction.ExceptionalParameterExponents
@@ -190,10 +190,10 @@ theorem torusRatio_weylConjugation_inv_rationalPeriodizationPairingData (t : E F
     rw [hA]
   have h10' : (W * A * W) 1 0 = 0 := by
     simp [W, KPAdelicCoverRestrictedProduct.rationalBase, KPStandardLocalRootLifts.weylSwap,
-      Matrix.mul_apply, Fin.sum_univ_two, h10, h01]
+      Matrix.mul_apply, Fin.sum_univ_two, h01]
   have h01' : (W * A * W) 0 1 = 0 := by
     simp [W, KPAdelicCoverRestrictedProduct.rationalBase, KPStandardLocalRootLifts.weylSwap,
-      Matrix.mul_apply, Fin.sum_univ_two, h10, h01]
+      Matrix.mul_apply, Fin.sum_univ_two, h10]
   have h1 := KPGlobalTorusFunctionData.ratio_formula F
     ⟨_, (weylTorusConjugation F ζ hζ t).property⟩ (W * A * W) hW.symm h10' h01'
   have h0 := KPGlobalTorusFunctionData.ratio_formula F ⟨_, t.property⟩ A hA h10 h01
@@ -533,10 +533,10 @@ set_option backward.isDefEq.respectTransparency false
     rw [hA]
   have h10' : (W * A * W) 1 0 = 0 := by
     simp [W, KPAdelicCoverRestrictedProduct.rationalBase, KPStandardLocalRootLifts.weylSwap,
-      Matrix.mul_apply, Fin.sum_univ_two, h10, h01]
+      Matrix.mul_apply, Fin.sum_univ_two, h01]
   have h01' : (W * A * W) 0 1 = 0 := by
     simp [W, KPAdelicCoverRestrictedProduct.rationalBase, KPStandardLocalRootLifts.weylSwap,
-      Matrix.mul_apply, Fin.sum_univ_two, h10, h01]
+      Matrix.mul_apply, Fin.sum_univ_two, h10]
   have h1 := KPGlobalTorusFunctionData.ratio_formula F
     ⟨_, (weylTorusConjugation F ζ hζ t).property⟩ (W * A * W) hW.symm h10' h01'
   have h0 := KPGlobalTorusFunctionData.ratio_formula F ⟨_, t.property⟩ A hA h10 h01
@@ -714,140 +714,6 @@ structure RawCompactComparison (C : ModelData F ζ hζ) (D : Iwasawa F ζ hζ)
 section Detection
 variable {F ζ hζ}
 
-private theorem compact_radialSection_eq_diagonalLift (B : KPMsFixedHaarDisintegration.RadialData F ζ hζ)
-    (r : KPMsFixedHaarDisintegration.Radius) :
-    KPMsFixedHaarDisintegration.radialSection F ζ hζ B.slot r =
-      KPGlobalCenterRationalCharacter.diagonalLift F ζ hζ (B.ell r) := by
-  unfold KPMsFixedHaarDisintegration.radialSection KPGlobalTorusFunctionData.archDiagonalLift
-    KPGlobalCenterRationalCharacter.diagonalLift
-  congr 2
-  apply Subtype.ext
-  funext v
-  cases v with
-  | inl w =>
-    simp only [KPGlobalTorusFunctionData.archDiagonalTuple,
-      KPGlobalCenterRationalCharacter.diagonalTuple]
-    have hz : KPMsFixedHaarDisintegration.positiveSlots F B.slot r w ≠ 0 := by
-      unfold KPMsFixedHaarDisintegration.positiveSlots
-      split_ifs
-      · exact_mod_cast (Real.sqrt_pos.2 r.property).ne'
-      · exact one_ne_zero
-    simp only [dif_neg hz]
-    congr 1
-    apply Units.ext
-    change _ = KPAdelicCoverRestrictedProduct.adeleEval F (Sum.inl w) (B.ell r : KPAdeles F)
-    rw [B.ell_slots]
-    rfl
-  | inr q =>
-    simp only [KPGlobalTorusFunctionData.archDiagonalTuple,
-      KPGlobalCenterRationalCharacter.diagonalTuple]
-    have he : KPGlobalCubicIdelePairing.ideleEval F (Sum.inr q) (B.ell r) = 1 := by
-      apply Units.ext
-      exact B.ell_finite r q
-    rw [he]
-    simp
-
-private theorem compact_radialSection_mem_center (B : KPMsFixedHaarDisintegration.RadialData F ζ hζ)
-    (r : KPMsFixedHaarDisintegration.Radius) :
-    ∃ t : KPGlobalTorusFunctionData.Z F ζ hζ,
-      t.val.val = KPMsFixedHaarDisintegration.radialSection F ζ hζ B.slot r := by
-  let y : CubicCharacters.cubes (KPGlobalTorusFunctionData.Ideles F) :=
-    ⟨B.ell r, B.ell_cube r⟩
-  refine ⟨KPGlobalCenterRationalCharacter.cubeLift F ζ hζ y, ?_⟩
-  rw [KPGlobalCenterRationalCharacter.cubeLift_formula, compact_radialSection_eq_diagonalLift]
-
- theorem compact_radialSection_delta (B : KPMsFixedHaarDisintegration.RadialData F ζ hζ)
-    (r : KPMsFixedHaarDisintegration.Radius) :
-    (((KPGlobalTorusFunctionData.delta F ζ hζ
-      (KPGlobalTorusFunctionData.torusArchChart F ζ hζ
-        (KPMsFixedHaarDisintegration.positiveSlots F B.slot r)) : ℝ≥0) : ℝ)) = r.val := by
-  change (((KPGlobalTorusFunctionData.ideleAbs F
-    (KPGlobalTorusFunctionData.p F ζ hζ
-      (KPGlobalTorusFunctionData.torusArchChart F ζ hζ
-        (KPMsFixedHaarDisintegration.positiveSlots F B.slot r))) : ℝ≥0) : ℝ)) = r.val
-  rw [B.lift_ratio, B.ell_norm]
-
-private theorem compact_radial_lambdaR (B : KPMsFixedHaarDisintegration.RadialData F ζ hζ)
-    (r : KPMsFixedHaarDisintegration.Radius)
-    (t : KPGlobalCenterRationalCharacter.R F ζ hζ)
-    (ht : t.val.val = KPMsFixedHaarDisintegration.radialSection F ζ hζ B.slot r) :
-    (KPGlobalCenterRationalCharacter.lambdaR F ζ hζ t : ℂ) =
-      KPGlobalExceptionalParameter.realLogPower r.val (1 / 6) := by
-  let y : CubicCharacters.cubes (KPGlobalTorusFunctionData.Ideles F) :=
-    ⟨B.ell r, B.ell_cube r⟩
-  let z := KPGlobalCenterRationalCharacter.cubeLift F ζ hζ y
-  have hz : z.val = t.val := by
-    apply Subtype.ext
-    rw [KPGlobalCenterRationalCharacter.cubeLift_formula, ht, compact_radialSection_eq_diagonalLift]
-  rw [KPGlobalCenterRationalCharacter.lambdaR_formula F ζ hζ t 1 z (by simpa using hz),
-    KPGlobalCenterRationalCharacter.omegaA_cube]
-  change ((Real.rpow (((KPGlobalTorusFunctionData.ideleAbs F (B.ell r) : ℝ≥0) : ℝ)) (1 / 6) : ℝ) : ℂ) = _
-  rw [B.ell_norm]
-  change ((r.val ^ (1 / 6 : ℝ) : ℝ) : ℂ) = _
-  rw [Real.rpow_def_of_pos r.property]
-  rw [KPGlobalExceptionalParameter.realLogPower, Complex.ofReal_exp]
-  congr 1
-  push_cast
-  ring
-
-private theorem compact_source_radial_covariance (B : KPMsFixedHaarDisintegration.RadialData F ζ hζ)
-    (s : ℂ) (r : KPMsFixedHaarDisintegration.Radius)
-    (f : Source F ζ hζ s) (g : G F ζ hζ) :
-    f.val (KPMsFixedHaarDisintegration.radialSection F ζ hζ B.slot r * g) =
-      KPGlobalExceptionalParameter.realLogPower r.val
-        (KPGlobalExceptionalParameter.sourceExponent s) * f.val g := by
-  obtain ⟨z, hz⟩ := compact_radialSection_mem_center B r
-  let t : (sourcePolarization F ζ hζ s).H :=
-    ⟨z.val, Subgroup.mem_sup_right z.property⟩
-  have ht : t.val = KPGlobalTorusFunctionData.torusArchChart F ζ hζ
-      (KPMsFixedHaarDisintegration.positiveSlots F B.slot r) := Subtype.ext hz
-  have hd : (((KPGlobalTorusFunctionData.delta F ζ hζ t.val : ℝ≥0) : ℝ)) = r.val := by
-    rw [ht]
-    exact compact_radialSection_delta B r
-  have hh : KPGlobalTorusFunctionData.deltaHalf F ζ hζ t.val =
-      KPGlobalExceptionalParameter.realLogPower r.val (1 / 2) := by
-    unfold KPGlobalTorusFunctionData.deltaHalf
-    rw [hd, Real.sqrt_eq_rpow, Real.rpow_def_of_pos r.property]
-    rw [KPGlobalExceptionalParameter.realLogPower, Complex.ofReal_exp]
-    congr 1
-    push_cast
-    ring
-  have hc : ((sourcePolarization F ζ hζ s).character t : ℂ) =
-      KPGlobalExceptionalParameter.realLogPower r.val (1 / 6) *
-        KPGlobalExceptionalParameter.realLogPower r.val s := by
-    change (KPGlobalCenterRationalCharacter.lambdaR F ζ hζ t : ℂ) *
-      KPGlobalTorusBorelTwistCompatibility.normPower F ζ hζ s t.val = _
-    rw [compact_radial_lambdaR B r t hz]
-    simp only [KPGlobalTorusBorelTwistCompatibility.normPower, hd,
-      KPGlobalExceptionalParameter.realLogPower]
-  have he := f.property t 0 g
-  have hn : KPGlobalTorusFunctionData.N F ζ hζ 0 = 1 :=
-    (KPGlobalTorusFunctionData.Nhom F ζ hζ).map_one
-  change f.val ((t.val.val * KPGlobalTorusFunctionData.N F ζ hζ 0) * g) = _ at he
-  rw [hn, mul_one, hz, hh, hc, ← mul_assoc,
-    KPGlobalExceptionalParameter.source_multiplier r.val r.property s] at he
-  exact he
-
-private theorem compact_target_radial_covariance (B : KPMsFixedHaarDisintegration.RadialData F ζ hζ)
-    (s : ℂ) (r : KPMsFixedHaarDisintegration.Radius)
-    (f : Target F ζ hζ s) (g : G F ζ hζ) :
-    f.val (KPMsFixedHaarDisintegration.radialSection F ζ hζ B.slot r * g) =
-      KPGlobalExceptionalParameter.realLogPower r.val
-        (KPGlobalExceptionalParameter.weylExponent s) * f.val g := by
-  have hp : targetPolarization F ζ hζ s = sourcePolarization F ζ hζ (-1 / 3 - s) :=
-    actual_weyl_fibre F ζ hζ s
-  let f' : Source F ζ hζ (-1 / 3 - s) := ⟨f.val, by
-    change f.val ∈ KPGlobalTorusFunctionData.BorelFunctions F ζ hζ
-      (sourcePolarization F ζ hζ (-1 / 3 - s))
-    rw [← hp]
-    exact f.property⟩
-  have he := compact_source_radial_covariance B (-1 / 3 - s) r f' g
-  have hx : KPGlobalExceptionalParameter.sourceExponent (-1 / 3 - s) =
-      KPGlobalExceptionalParameter.weylExponent s := by
-    unfold KPGlobalExceptionalParameter.sourceExponent KPGlobalExceptionalParameter.weylExponent
-    ring
-  simpa only [hx] using he
-
 end Detection
 
 namespace CompactCoreTransport
@@ -1008,78 +874,6 @@ local instance minusTopology (U : Level F ζ hζ) :
     TopologicalSpace (fixedMinus F ζ hζ D U) :=
   TopologicalSpace.induced (fun v : fixedMinus F ζ hζ D U => v.val.val)
     (scalarLevelTopology F ζ hζ (targetPolarization F ζ hζ 0) U)
-
-theorem radial_angular_decomposition (U : Level F ζ hζ)
-    (s : ℂ) (r : KPMsFixedHaarDisintegration.Radius)
-    (f : fixedPlus F ζ hζ D U) (v : fixedMinus F ζ hζ D U)
-    (g : NormOne F ζ hζ D) :
-    (A.sourceFlat s f.val).val
-      (KPMsFixedHaarDisintegration.radialSection F ζ hζ
-        (H.disintegration (A.atlasLevel U)).radial.slot r * g.val) =
-      KPGlobalExceptionalParameter.realLogPower r.val
-        (KPGlobalExceptionalParameter.sourceExponent s) *
-          A.sourceAngular U f (Quotient.mk _ g) ∧
-    (A.targetFlat s v.val).val
-      (KPMsFixedHaarDisintegration.radialSection F ζ hζ
-        (H.disintegration (A.atlasLevel U)).radial.slot r * g.val) =
-      KPGlobalExceptionalParameter.realLogPower r.val
-        (KPGlobalExceptionalParameter.weylExponent s) *
-          A.targetAngular U v (Quotient.mk _ g) := by
-  have hp : (A.sourceFlat s f.val).val g.val = f.val.val.val g.val := by
-    rw [A.sourceFlat_recipe]
-    simp [g.property]
-  have hm : (A.targetFlat s v.val).val g.val = v.val.val.val g.val := by
-    rw [A.targetFlat_recipe]
-    simp [g.property]
-  exact ⟨(compact_source_radial_covariance
-      (H.disintegration (A.atlasLevel U)).radial s r (A.sourceFlat s f.val) g.val).trans
-        (by rw [hp, A.source_formula]),
-    (compact_target_radial_covariance
-      (H.disintegration (A.atlasLevel U)).radial s r (A.targetFlat s v.val) g.val).trans
-        (by rw [hm, A.target_formula])⟩
-
- theorem actual_full_source_continuous (f : Vplus F ζ hζ D) :
-    Continuous (A.fullSourceAngular f) := by
-  apply isQuotientMap_quotient_mk'.continuous_iff.mpr
-  simpa only [Function.comp_def, Quotient.mk', A.full_source_formula] using
-    (compact_core_scalar_continuous _ _ (compact_source_core_smooth f.property)).comp
-      continuous_subtype_val
-
-theorem full_radial_angular_decomposition
-    (U : Level F ζ hζ) (s : ℂ) (r : KPMsFixedHaarDisintegration.Radius)
-    (f : Vplus F ζ hζ D) (v : Vminus F ζ hζ D) (g : NormOne F ζ hζ D) :
-    (A.sourceFlat s f).val
-      (KPMsFixedHaarDisintegration.radialSection F ζ hζ
-        (H.disintegration (A.atlasLevel U)).radial.slot r * g.val) =
-      KPGlobalExceptionalParameter.realLogPower r.val (2 / 3 + s) *
-        A.fullSourceAngular f (Quotient.mk _ g) ∧
-    (A.targetFlat s v).val
-      (KPMsFixedHaarDisintegration.radialSection F ζ hζ
-        (H.disintegration (A.atlasLevel U)).radial.slot r * g.val) =
-      KPGlobalExceptionalParameter.realLogPower r.val (1 / 3 - s) *
-        A.fullTargetAngular v (Quotient.mk _ g) := by
-  obtain ⟨J, hJ⟩ := CompactCoreTransport.scalarSmooth_exists_right_level U _ f.val
-    (compact_source_core_smooth f.property)
-  obtain ⟨L, hL⟩ := CompactCoreTransport.scalarSmooth_exists_right_level U _ v.val
-    (compact_target_core_smooth v.property)
-  let fJ : fixedPlus F ζ hζ D J := ⟨f, hJ⟩
-  let vL : fixedMinus F ζ hζ D L := ⟨v, hL⟩
-  have hpf := (radial_angular_decomposition A J s ⟨1, by norm_num⟩ fJ 0 g).1
-  have hmv := (radial_angular_decomposition A L s ⟨1, by norm_num⟩ 0 vL g).2
-  have hf : (A.sourceFlat s f).val g.val = f.val.val g.val := by
-    simpa only [(H.disintegration (A.atlasLevel J)).radial.section_one,
-      one_mul, KPGlobalExceptionalParameter.realLogPower, Real.log_one,
-      Complex.ofReal_zero, mul_zero, Complex.exp_zero, A.source_formula] using hpf
-  have hv : (A.targetFlat s v).val g.val = v.val.val g.val := by
-    simpa only [(H.disintegration (A.atlasLevel L)).radial.section_one,
-      one_mul, KPGlobalExceptionalParameter.realLogPower, Real.log_one,
-      Complex.ofReal_zero, mul_zero, Complex.exp_zero, A.target_formula] using hmv
-  rw [A.full_source_formula, A.full_target_formula]
-  constructor
-  · rw [compact_source_radial_covariance, hf]
-    rfl
-  · rw [compact_target_radial_covariance, hv]
-    rfl
 
 end Pairing
 end DedekindZetaZeroFree.KPMsRationalCompactCrossPairing

@@ -683,50 +683,6 @@ theorem
     rationalCyclotomicZHatFieldGal_fixingSubgroup_image_eq_mulNat_range
       F
 
-/-- A surjective restriction map admits positive cyclotomic-degree
-lifts as soon as the degrees contributed by its kernel have finite
-index in `ZHat`.
-
-This is the group-theoretic core of the decomposition-compatible
-Frobenius lift: the initial preimage is corrected inside the genuine
-restriction kernel, so its prescribed image is unchanged. -/
-theorem exists_positiveZHatDegree_lift_of_surjective
-    {D A : Type*} [Group D] [Group A]
-    (restriction : D →* A)
-    (hrestriction : Function.Surjective restriction)
-    (degree : D →* Multiplicative ZHat)
-    (hdegree :
-      ((restriction.ker.map degree).toAddSubgroup').index ≠ 0)
-    (σ : A) :
-    ∃ τ : D,
-      restriction τ = σ ∧
-        ∃ n : ℕ, 0 < n ∧
-          degree τ =
-            (Multiplicative.ofAdd (1 : ZHat)) ^ n := by
-  obtain ⟨s, hs⟩ := hrestriction σ
-  let H : AddSubgroup ZHat :=
-    (restriction.ker.map degree).toAddSubgroup'
-  obtain ⟨n, hn, hmem⟩ :=
-    exists_positive_nsmul_one_sub_mem_of_index_ne_zero
-      H hdegree (Multiplicative.toAdd (degree s))
-  have hcorrection :
-      n • (1 : ZHat) -
-          Multiplicative.toAdd (degree s) ∈ H := by
-    simpa only [neg_sub] using H.neg_mem hmem
-  rw [Subgroup.mem_toAddSubgroup'] at hcorrection
-  obtain ⟨k, hk, hdk⟩ := hcorrection
-  refine ⟨s * k, ?_, ⟨n, hn, ?_⟩⟩
-  · rw [map_mul, hs]
-    change restriction k = 1 at hk
-    rw [hk, mul_one]
-  · apply Multiplicative.ext
-    rw [map_mul]
-    rw [toAdd_mul, toAdd_pow, toAdd_ofAdd]
-    have hdk' := congrArg Multiplicative.toAdd hdk
-    rw [toAdd_ofAdd] at hdk'
-    rw [hdk']
-    abel
-
 /-- Two homomorphisms out of a finite commutative group agree once
 they agree on every primary component.
 
@@ -943,13 +899,7 @@ theorem
           (Multiplicative.toAdd
             (rationalCyclotomicZHatIdeleValue
               (IdeleGroup.norm ℚ F a)))) := by
-  apply Multiplicative.ext
-  rw [
-    numberFieldCyclotomicPadicDecompositionCoordinate_apply,
-    numberFieldCyclotomicZHatCompositumRestriction_infiniteGlobalArtinMonoidHom,
-    rationalCyclotomicPadicCoordinate_apply,
-    rationalCyclotomicZHatIdeleValue_apply]
-  rfl
+  aesop
 
 /-- The image of a cyclotomic `p`-adic decomposition coordinate is
 closed.  This is the compact image of the actual closed decomposition
@@ -1957,35 +1907,6 @@ theorem
       F p n)
     (numberFieldCyclotomicPadicFiniteCompositumCoordinate_injective
       F p n)
-
-/-- The degree of the genuine finite `p^n` cyclotomic level is
-exactly `p^n`. -/
-theorem rationalCyclotomicPadicFiniteLevel_finrank
-    (p : Nat.Primes) (n : ℕ) :
-    Module.finrank ℚ
-        (rationalCyclotomicPadicFiniteLevel p n) =
-      p.1 ^ n := by
-  let :
-      FiniteDimensional ℚ
-        (rationalCyclotomicPadicFiniteLevel p n).toIntermediateField :=
-    (rationalCyclotomicPadicFiniteLevel p n).finiteDimensional
-  calc
-    Module.finrank ℚ
-        (rationalCyclotomicPadicFiniteLevel p n) =
-        Nat.card
-          (rationalCyclotomicPadicFiniteLevel p n ≃ₐ[ℚ]
-            rationalCyclotomicPadicFiniteLevel p n) :=
-      (IsGalois.card_aut_eq_finrank
-        ℚ (rationalCyclotomicPadicFiniteLevel p n)).symm
-    _ =
-        Nat.card
-          (Multiplicative (ZMod (p.1 ^ n))) :=
-      Nat.card_congr
-        (rationalCyclotomicPadicFiniteLevelGalEquivZMod
-          p n).toEquiv
-    _ = Nat.card (ZMod (p.1 ^ n)) :=
-      Nat.card_congr Multiplicative.toAdd
-    _ = p.1 ^ n := Nat.card_zmod (p.1 ^ n)
 
 end Reciprocity
 end GlobalClassFieldTheory

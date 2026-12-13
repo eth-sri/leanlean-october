@@ -750,7 +750,7 @@ theorem hessian_radial (n : ℕ) (g : ℝ → ℂ) (hg : Differentiable ℝ g)
         fun y => ((fun t => (n : ℂ)⁻¹ * deriv g t) (KPCuspLogShape.meanHeight n y)) := rfl
     rw [heq, frameDerivative_radial n _ ((hg').const_mul _)]
     simp_rw [deriv_const_mul _ (hg' _)]
-    by_cases hv : v.2 = 0 <;> simp [hv, hw, pow_two, mul_assoc]
+    by_cases hv : v.2 = 0 <;> simp [hv, pow_two, mul_assoc]
   · simp only [hw, ite_false]
     have hz : frameDerivative n v (fun _ : KPArch.Space n => (0 : ℂ)) z = 0 := by
       simp [frameDerivative]
@@ -845,8 +845,8 @@ theorem covariantNorm_radial_bound (n : ℕ) (hn : 0 < n) (j : Fin 3)
         hessian n (fun y => g (KPCuspLogShape.meanHeight n y)) z vw.1 vw.2) (2*B) (by positivity)
         (fun vw => hhess vw.1 vw.2)
     rw [Fintype.sum_prod_type] at hs
-    convert hs using 1 <;> simp only [Fintype.card_prod, Fintype.card_fin, Nat.cast_mul, Nat.cast_pow,
-      Nat.cast_add, Nat.cast_one, Nat.cast_ofNat] <;> ring
+    convert hs using 1 <;> simp only [Fintype.card_prod, Fintype.card_fin, Nat.cast_mul,
+      Nat.cast_add, Nat.cast_ofNat] <;> ring
 
 def jetNorm (k : ℕ) (j : Fin 3) (s : ℂ) (p : KPCuspCharts.Coordinates F) : ℝ :=
   covariantNorm (d F) j
@@ -1106,7 +1106,7 @@ private theorem exponential_tail_tendsto (A₀ : ℝ) :
         have hd : 0 < (d F : ℝ) := by exact_mod_cast KPCuspLogShape.dimension_pos F H.totallyComplex
         linarith) A₀).ne
   have h := tendsto_measure_iInter_atTop (μ := ν) (fun A => (hmeas A).nullMeasurableSet) hanti ⟨A₀,hfin⟩
-  simp only [hinter, measure_empty, Function.comp_apply] at h
+  simp only [hinter, measure_empty] at h
   have heq : (⇑ν ∘ tail F) = (fun A : ℝ => ∫⁻ p in tail F A,
       ENNReal.ofReal (Real.exp ((d F : ℝ)*p.2)) ∂endMeasure F ζ hζ C R P H U a) := by
     funext A
@@ -1151,66 +1151,6 @@ theorem squareTail_uniform_vanishing (hι : Function.Injective ι)
       exact Finset.single_le_sum (f := fun b : Cusps F ζ hζ C R P H U =>
         ∫⁻ p in tail F A', ENNReal.ofReal (Real.exp ((d F : ℝ)*p.2)) ∂endMeasure F ζ hζ C R P H U b)
         (fun b hb => zero_le) (Finset.mem_univ a)
-
-structure OutgoingConclusions : Prop where
-  fiber_probability : ∀ a, IsProbabilityMeasure (fiberMeasure F ζ hζ C R P H U a)
-
-  standard_integrable : ∀ s ∈ V, ∀ a b ε,
-    KPGlobalEisensteinData.IntertwinerIntegrable (KPAdditiveHaar.adelicMeasure F)
-      (KPAdelicCoverRestrictedProduct.scalarQuotient F ζ hζ
-        (KPCubicCoverConstruction.adelicW F ζ hζ))
-      (KPGlobalTorusFunctionData.N F ζ hζ)
-      (KPContActualSphericalFlatStage.L F ζ hζ U ι s (f s))
-      (KPContFlatCuspIncomingEvaluation.localGroup F ζ hζ C R P H U a 0 0 b ε)
-
-  local_system : ∀ s ∈ V, ∀ a,
-    coefficient F ζ hζ C R P H U a ι f s ∈ LocalZeroSections F ζ hζ C R P H U a
-  unitary : ∀ a u (v : ZeroFiber F ζ hζ C R P H U a),
-    ‖((KPContFlatCuspIncomingEvaluation.frequencies F ζ hζ C R P H U a).constantSystem.transport u v).val 0‖ =
-      ‖v.val 0‖
-
-  smooth_holomorphic : ∀ a (q : Chart F ζ hζ C R P H U a)
-      (n : ℕ) (A : KPContLocalNorm.LocalBall n) (b : KPCuspCharts.Shape F)
-      (e : KPContLocalNorm.Space n →L[ℝ] KPCuspCharts.Shape F),
-    (∀ x ∈ A.carrier, b + e x ∈ (geometry F ζ hζ C R P H U a).atlas.shapeLift q) →
-    KPCutoffSource.ChartSmoothHolomorphicOn A
-      (fun s x => (coefficient F ζ hζ C R P H U a ι f s (b + e x)).val 0) V
-
-  fiber_integrable : ∀ s ∈ V, ∀ a t b ε, T + 1 ≤ t → B.τ < t →
-    Integrable (fun z : KernelTorus F ζ hζ C R P H U a =>
-      correctionSheet F ζ hζ C R P H U a ι B f χ source s t (Quotient.out z) b ε)
-      (fiberMeasure F ζ hζ C R P H U a)
-  representative_independent : ∀ s ∈ V, ∀ a t b ε, T + 1 ≤ t → B.τ < t →
-    ∀ x y : KPCuspCharts.Horizontal F,
-      (QuotientAddGroup.mk x : KernelTorus F ζ hζ C R P H U a) = QuotientAddGroup.mk y →
-      correctionSheet F ζ hζ C R P H U a ι B f χ source s t x b ε =
-        correctionSheet F ζ hζ C R P H U a ι B f χ source s t y b ε
-
-  outgoing_formula : ∀ s ∈ V, ∀ a t b, T + 1 ≤ t → B.τ < t →
-    zeroMode F ζ hζ C R P H U a ι B f χ source s t b =
-      KPChamberOutgoingL2.outgoingFactor (d F) s t • coefficient F ζ hζ C R P H U a ι f s b
-
-  exponent_margin : ∀ s ∈ V, ∀ t : ℝ, 0 ≤ t →
-    Real.exp (-(d F : ℝ) * t) * ‖KPChamberOutgoingL2.outgoingFactor (d F) s t‖ ≤
-      Real.exp (-(d F : ℝ) * t)
-
-  uniform_jets : ∀ K : Set ℂ, IsCompact K → K ⊆ V → ∀ k : ℕ, ∀ j : Fin 3,
-    ∀ A : ∀ a, Chart F ζ hζ C R P H U a → Set (KPCuspCharts.Shape F),
-      (∀ a q, IsCompact (A a q) ∧ A a q ⊆ (geometry F ζ hζ C R P H U a).atlas.shapeLift q) →
-      ∃ t₀ c : ℝ, 0 ≤ t₀ ∧ T + 1 < t₀ ∧ B.τ < t₀ ∧ 0 ≤ c ∧
-        ∀ a q s, s ∈ K → ∀ b ∈ A a q, ∀ t : ℝ, t₀ ≤ t →
-          Real.exp (-(d F : ℝ) * t) *
-            jetNorm F ζ hζ C R P H U a ι B f χ source k j s ((0,b),t) ≤
-              c * (1 + t) ^ k * Real.exp (-(d F : ℝ) * t)
-
-  l2_tails : ∀ K : Set ℂ, IsCompact K → K ⊆ V → ∀ k : ℕ, ∀ j : Fin 3,
-    ∃ t₀ c : ℝ, 0 ≤ t₀ ∧ T + 1 < t₀ ∧ B.τ < t₀ ∧ 0 ≤ c ∧
-      (∀ a s, s ∈ K →
-        MemLp (jetNorm F ζ hζ C R P H U a ι B f χ source k j s) 2
-          ((endMeasure F ζ hζ C R P H U a).restrict (tail F t₀)) ∧
-        squareTail F ζ hζ C R P H U a ι B f χ source k j s t₀ ≤ ENNReal.ofReal c) ∧
-      ∀ ε : ℝ, 0 < ε → ∃ A : ℝ, t₀ ≤ A ∧ ∀ A' : ℝ, A ≤ A' → ∀ a s, s ∈ K →
-        squareTail F ζ hζ C R P H U a ι B f χ source k j s A' ≤ ENNReal.ofReal ε
 
 end DedekindZetaZeroFree.KPContActualChamberOutgoingAdapter
 

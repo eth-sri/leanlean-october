@@ -241,7 +241,7 @@ private lemma pair_sum_as_product (C : Context Q) (B : ℝ) (unit : Bool)
   have hiff := valid_iff C hu hv
   by_cases hp : C.ValidPair (u,v)
   · have hprim := (C.primitive_spec (u,v) hp).2.2 a (row_data C B unit hunit hB ha).2
-    simp only [if_pos hp, dif_pos hp, hiff.mp hp, true_and, and_true]
+    simp only [if_pos hp, dif_pos hp, hiff.mp hp, true_and]
     rw [hprim.2]
     by_cases hf : f₁ ∣ u ∧ f₂ ∣ v
     · simp only [if_pos hf, Context.coefficient]

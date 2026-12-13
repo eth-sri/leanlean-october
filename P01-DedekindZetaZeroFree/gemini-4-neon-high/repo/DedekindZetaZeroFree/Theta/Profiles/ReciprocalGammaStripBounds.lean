@@ -19,9 +19,6 @@ def reciprocalGamma (z : ℂ) : ℂ := (Complex.Gamma z)⁻¹
 theorem reciprocalGamma_differentiable : Differentiable ℂ reciprocalGamma := by
   exact Complex.differentiable_one_div_Gamma
 
-@[simp] theorem reciprocalGamma_neg_nat (n : ℕ) : reciprocalGamma (-(n : ℂ)) = 0 := by
-  simp [reciprocalGamma, Complex.Gamma_neg_nat_eq_zero]
-
 theorem reciprocalGamma_strip_exp_bound (a b : ℝ) (hab : a ≤ b) :
     ∃ C : ℝ, 0 < C ∧ ∀ z : ℂ, a ≤ z.re → z.re ≤ b →
       ‖reciprocalGamma z‖ ≤ C * Real.exp (Real.pi * |z.im|) := by

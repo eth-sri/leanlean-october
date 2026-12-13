@@ -45,7 +45,7 @@ private theorem rootCoord_eq (b : upperBorel F w) (A : GL2 F w)
   rw [← heq]
   have hs (i j : Fin 2) : (A * Matrix.GeneralLinearGroup.scalar (Fin 2) u) i j =
       A i j * (u : LocalField F w) := by
-    simp [Matrix.GeneralLinearGroup.coe_mul, Matrix.GeneralLinearGroup.coe_scalar,
+    simp [Matrix.GeneralLinearGroup.coe_scalar,
       Matrix.mul_diagonal]
   dsimp only
   rw [hs, hs]

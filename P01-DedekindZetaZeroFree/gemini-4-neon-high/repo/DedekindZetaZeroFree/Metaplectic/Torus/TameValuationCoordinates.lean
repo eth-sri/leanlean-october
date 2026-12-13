@@ -35,7 +35,7 @@ lemma unit_of_exponent_zero (y : Kˣ)
     y ∈ (KPRamifiedBeta.unitsInclusion K).range := by
   have hn : IsNonarchimedeanLocalField.valueGroupWithZeroIsoInt K
       (valuation K (y : K)) ≠ 0 := by
-    simpa using (Units.ne_zero y)
+    simp
   have hv : valuation K (y : K) = 1 := by
     apply (IsNonarchimedeanLocalField.valueGroupWithZeroIsoInt K).injective
     change IsNonarchimedeanLocalField.valueGroupWithZeroIsoInt K (valuation K (y : K)) =

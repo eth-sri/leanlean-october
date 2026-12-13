@@ -5,13 +5,14 @@ public import ValuedFieldTheory.LocalField.DiscreteValuationField.ValuationSubri
 public import ValuedFieldTheory.LocalField.DiscreteValuationField.ValuationSubringUnits.CyclicValueGroup
 public import ValuedFieldTheory.LocalField.DiscreteValuationField.ValuationSubringUnits.IntegerValuation
 public import ValuedFieldTheory.LocalField.DiscreteValuationField.ValuationSubringUnits.SeriesValuationEstimates
-public import ValuedFieldTheory.LocalField.DiscreteValuationField.ValuationSubringUnits.IntegerValuationUniformizer
+public import Mathlib.RingTheory.Valuation.Extension
+public import ValuedFieldTheory.LocalField.DiscreteValuationField.FieldNorm
 public import ValuedFieldTheory.LocalField.DiscreteValuationField.ValuationSubringUnits.CompleteRangeRestriction
 public import ValuedFieldTheory.LocalField.DiscreteValuationField.ValuationSubringUnits.UniformizerIntegerValuation
 public import ValuedFieldTheory.LocalField.DiscreteValuationField.ValuationSubringUnits.RangeRestrictedTopology
 public import ValuedFieldTheory.LocalField.DiscreteValuationField.ValuationSubringUnits.ValuationSubringUnitMap
 public import ValuedFieldTheory.LocalField.DiscreteValuationField.ValuationSubringUnits.LocalFieldRangeRestriction
-public import ValuedFieldTheory.LocalField.DiscreteValuationField.ValuationSubringUnits.ValuedExtensionUnitMap
+public import ValuedFieldTheory.LocalField.DiscreteValuationField.RamificationIdeal
 
 @[expose] public section
 
@@ -165,18 +166,6 @@ theorem standardLubinTateChangedUniformizerUnit_eq_unit_mul
         standardLubinTateBaseUniformizerUnit hπ := by
   apply Units.ext
   simp [standardLubinTateChangedUniformizer]
-
-/-- Equivalently, the unit factor is the quotient of the changed and
-original uniformizers. -/
-theorem standardLubinTateUnitFactorFieldUnit_eq_changed_mul_uniformizer_inv
-    {F : LocalField.{u, v} K} {π : F.valuationSubring}
-    (hπ : F.toCompleteDVF.valuation.IsUniformizer (π : K))
-    (u : F.valuationSubringˣ) :
-    standardLubinTateUnitFactorFieldUnit F u =
-      standardLubinTateChangedUniformizerUnit hπ u *
-        (standardLubinTateBaseUniformizerUnit hπ)⁻¹ := by
-  rw [standardLubinTateChangedUniformizerUnit_eq_unit_mul]
-  simp
 
 /-- The negative primitive generator at the changed level has norm `uπ`. -/
 theorem standardLubinTateChanged_norm_neg_levelGenerator

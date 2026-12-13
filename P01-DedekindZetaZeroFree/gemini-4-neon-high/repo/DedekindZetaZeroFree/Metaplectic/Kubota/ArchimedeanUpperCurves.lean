@@ -36,7 +36,7 @@ theorem upperCoordinates_smooth (w : InfinitePlace F) (b : Bool) :
     ContDiff ℝ (⊤ : ℕ∞) (upperCoordinates w b) := by
   apply contDiff_pi.mpr; intro v
   apply contDiff_pi.mpr; intro i
-  fin_cases i <;> simp only [upperCoordinates, Matrix.cons_val_zero, Matrix.cons_val_one,
+  fin_cases i <;> simp only [upperCoordinates,
     Matrix.cons_val_two]
   · change ContDiff ℝ (⊤ : ℕ∞) (fun t : ℝ => if v = w then (t : ℂ) * direction b else 0)
     split_ifs

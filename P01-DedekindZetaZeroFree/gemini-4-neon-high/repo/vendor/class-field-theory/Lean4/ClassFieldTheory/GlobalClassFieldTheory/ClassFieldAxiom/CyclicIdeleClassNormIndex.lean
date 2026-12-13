@@ -8,7 +8,10 @@ public import ClassFieldTheory.GlobalClassFieldTheory.ClassFieldAxiom.IdeleClass
 public import ClassFieldTheory.GlobalClassFieldTheory.ClassFieldAxiom.IdeleClassPowerLocalUnitQuotient.SupportedIdeleIndex
 public import ClassFieldTheory.GlobalClassFieldTheory.ClassFieldAxiom.IdeleClassPowerLocalUnitQuotient.SupportedPrincipalQuotient
 public import ClassFieldTheory.GlobalClassFieldTheory.ClassFieldAxiom.IdeleClassPowerLocalUnitQuotient.PrimePowerKummerIndex
-public import ClassFieldTheory.AlgebraicNumberTheory.Idele.Principal
+public import ClassFieldTheory.AlgebraicNumberTheory.Idele.PrincipalCore
+public import GaloisCohomology.Cyclic.Herbrand.HerbrandLowDegree.EquivariantEquiv
+public import ClassFieldTheory.AlgebraicNumberTheory.Idele.Cohomology.Herbrand
+public import ClassFieldTheory.LocalClassFieldTheory.ClassFormation.Valuation
 public import ClassFieldTheory.AlgebraicNumberTheory.Idele.ClassGroup.BaseChange
 public import ClassFieldTheory.AlgebraicNumberTheory.Idele.ClassGroup.NormComparison
 public import ClassFieldTheory.AlgebraicNumberTheory.Idele.ClassGroup.TowerBaseChange
@@ -126,24 +129,6 @@ local instance cyclicNormBase_isMulCommutative
     (A : Type) [Field A] [NumberField A] :
     IsMulCommutative (IdeleClassGroup A) :=
   ⟨⟨fun a b => mul_comm a b⟩⟩
-
-/-- The concrete class-norm quotient `C_K / N C_L` has exponent dividing
-`[L:K]`. -/
-theorem ideleClassNormQuotient_pow_finrank_eq_one
-    (K L : Type)
-    [Field K] [NumberField K]
-    [Field L] [NumberField L] [Algebra K L]
-    [FiniteDimensional K L] [IsGalois K L]
-    (q : RelativeIdeleGroup.Cohomology.IdeleClassNormQuotient K L) :
-    q ^ Module.finrank K L = 1 := by
-  let :=
-    RelativeIdeleGroup.Cohomology.ideleClassMulDistribMulAction K L
-  let e :=
-    RelativeIdeleGroup.Cohomology.ideleClassHerbrandH0EquivNormQuotient K L
-  have h :=
-    ideleClassHerbrandH0_pow_finrank_eq_one K L (e.symm q)
-  simpa only [map_pow, e.apply_symm_apply, map_one] using
-    congrArg e h
 
 /-- If a commutative group has exponent dividing `p`, then every
 `d`-power map with `d` coprime to `p` is injective.  In the prime-degree
@@ -265,45 +250,6 @@ noncomputable def actualPushoutNormQuotientMap
   fun q =>
     intermediateClassNormQuotientBaseChangeMulEquiv
       K M N (pushoutNormQuotientMap K M L N q)
-
-/-- The actual pushout norm-quotient map sends a quotient representative
-to the corresponding base-changed representative. -/
-@[simp]
-theorem actualPushoutNormQuotientMap_mk
-    (K M L N : Type)
-    [Field K] [NumberField K]
-    [Field M] [NumberField M]
-    [Field L] [NumberField L]
-    [Field N] [NumberField N]
-    [Algebra K M] [Algebra K L]
-    [Algebra M N] [Algebra L N] [Algebra K N]
-    [IsScalarTower K M N] [IsScalarTower K L N]
-    [Algebra.IsPushout K M L N]
-    [FiniteDimensional K M] [FiniteDimensional K L]
-    [FiniteDimensional M N] [FiniteDimensional L N]
-    [IsGalois K M]
-    (c : IdeleClassGroup K) :
-    actualPushoutNormQuotientMap K M L N
-        (QuotientGroup.mk'
-          (RelativeIdeleGroup.Cohomology.ideleClassNorm K L).range c) =
-      QuotientGroup.mk'
-        (RelativeIdeleGroup.Cohomology.ideleClassNorm M N).range
-        (_root_.relativeIdeleClassBaseChangeMulEquiv
-          (K := K) (L := M)
-          (RelativeIdeleGroup.classInclusion K M c)) := by
-  change
-    intermediateClassNormQuotientBaseChangeMulEquiv
-        K M N
-        (pushoutNormQuotientMap K M L N
-          (QuotientGroup.mk'
-            (RelativeIdeleGroup.classNorm K L).range c)) =
-      QuotientGroup.mk'
-        (RelativeIdeleGroup.classNorm M N).range
-        (_root_.relativeIdeleClassBaseChangeMulEquiv
-          (K := K) (L := M)
-          (RelativeIdeleGroup.classInclusion K M c))
-  rw [pushoutNormQuotientMap_mk,
-    intermediateClassNormQuotientBaseChangeMulEquiv_mk]
 
 /-- Actual-target form of the injective roots-of-unity base-change
 step. -/
@@ -642,20 +588,6 @@ theorem relativeIdeleClassNorm_index_eq_finrank_cyclic
           (K := K) (L := L) sigma hsigma
       exact (le_antisymm hUpper hLower).trans hfinrank
 
-/-- The ordinary idele-class norm has index equal to the degree for every
-finite cyclic extension. -/
-theorem ideleClassNorm_index_eq_finrank_cyclic
-    (K L : Type)
-    [Field K] [NumberField K]
-    [Field L] [NumberField L] [Algebra K L]
-    [FiniteDimensional K L] [IsGalois K L]
-    [IsCyclic (L ≃ₐ[K] L)] :
-    (_root_.ideleClassNorm K L).range.index =
-      Module.finrank K L := by
-  rw [ordinaryIdeleClassNorm_range_eq_relative]
-  exact
-    relativeIdeleClassNorm_index_eq_finrank_cyclic K L
-
 /-- Finiteness propagation through the actual tower norm-quotient
 sequence. -/
 theorem relativeIdeleClassNormQuotient_finite_of_actual_tower
@@ -843,38 +775,6 @@ theorem
           rw [Nat.mul_comm,
             Module.finrank_mul_finrank K M L]
         _ = degree := hfinrank
-
-/-- Finiteness of the actual ordinary idele-class norm quotient of a finite
-abelian Galois extension. -/
-theorem ideleClassNormQuotient_finite_abelian
-    (K L : Type)
-    [Field K] [NumberField K]
-    [Field L] [NumberField L] [Algebra K L]
-    [FiniteDimensional K L] [IsAbelianGalois K L] :
-    Finite
-      (IdeleClassGroup K ⧸
-        (_root_.ideleClassNorm K L).range) := by
-  rw [ordinaryIdeleClassNorm_range_eq_relative]
-  exact
-    (relativeIdeleClassNormQuotient_finite_and_card_le_finrank_abelian
-      K L).1
-
-/-- Degree upper bound for the cardinality of the actual ordinary
-idele-class norm quotient of a finite abelian Galois
-extension. -/
-theorem ideleClassNormQuotient_card_le_finrank_abelian
-    (K L : Type)
-    [Field K] [NumberField K]
-    [Field L] [NumberField L] [Algebra K L]
-    [FiniteDimensional K L] [IsAbelianGalois K L] :
-    Nat.card
-        (IdeleClassGroup K ⧸
-          (_root_.ideleClassNorm K L).range) ≤
-      Module.finrank K L := by
-  rw [ordinaryIdeleClassNorm_range_eq_relative]
-  exact
-    (relativeIdeleClassNormQuotient_finite_and_card_le_finrank_abelian
-      K L).2
 
 /-- The cardinalities of the actual Herbrand models of the low Tate groups
 for a finite cyclic extension.  The canonical Herbrand support
@@ -1070,149 +970,6 @@ theorem ideleClass_tate_lowDegree_finite_card_eq_finrank_cyclic
                 (RelativeIdeleGroup.ClassGroup K L) sigma) =
             1
         exact hHerbrand.2
-
-/-- The degree-minus-one vanishing conclusion in the exact multiplicative
-form consumed by the Hasse norm principle. -/
-theorem ideleClass_tateHMinusOne_subsingleton_cyclic
-    (K L : Type)
-    [Field K] [NumberField K]
-    [Field L] [NumberField L] [Algebra K L]
-    [FiniteDimensional K L] [IsGalois K L]
-    (sigma : L ≃ₐ[K] L)
-    (hsigma :
-      ∀ tau : L ≃ₐ[K] L,
-        tau ∈ Subgroup.zpowers sigma) :
-    letI :=
-      RelativeIdeleGroup.Cohomology.ideleClassMulDistribMulAction K L
-    Subsingleton
-      (Multiplicative
-        (tateCohomology
-          (Rep.ofMulDistribMulAction (L ≃ₐ[K] L)
-            (RelativeIdeleGroup.ClassGroup K L)) (-1))) := by
-  let :=
-    RelativeIdeleGroup.Cohomology.ideleClassMulDistribMulAction K L
-  have h :=
-    ideleClass_tate_lowDegree_finite_card_eq_finrank_cyclic
-      K L sigma hsigma
-  change
-    Subsingleton
-      (tateCohomology
-        (Rep.ofMulDistribMulAction (L ≃ₐ[K] L)
-          (RelativeIdeleGroup.ClassGroup K L)) (-1))
-  exact (Nat.card_eq_one_iff_unique.mp h.2.2.2).1
-
-/-- Hilbert 90 makes the actual multiplicative `H⁻¹(G,Lˣ)` a
-subsingleton for a supplied cyclic generator. -/
-theorem fieldUnitsHerbrandHMinusOne_subsingleton
-    (K L : Type)
-    [Field K] [Field L] [Algebra K L]
-    [FiniteDimensional K L]
-    (σ : L ≃ₐ[K] L)
-    (hσ : ∀ τ : L ≃ₐ[K] L, τ ∈ Subgroup.zpowers σ) :
-    letI :=
-      LocalClassFieldTheory.galoisGroupFieldUnitsMulDistribMulAction K L
-    Subsingleton (HerbrandHMinusOne (L ≃ₐ[K] L) Lˣ σ) := by
-  let :=
-    LocalClassFieldTheory.galoisGroupFieldUnitsMulDistribMulAction K L
-  let e :=
-    LocalClassFieldTheory.herbrandHminusOneEquivUnitsTateHminusOne
-      K L σ hσ
-  constructor
-  intro x y
-  apply e.injective
-  have hTateSubsingleton :
-      Subsingleton
-        (tateCohomology
-          (Rep.ofAlgebraAutOnUnits K L) (-1)) :=
-    (Nat.card_eq_one_iff_unique.mp
-      (LocalClassFieldTheory.unitsTateHminusOne_card_eq_one
-        K L σ hσ)).1
-  exact hTateSubsingleton.elim (e x) (e y)
-
-/-- Cardinal form of the Hilbert-90 calculation. -/
-theorem fieldUnitsHerbrandHMinusOne_card_eq_one
-    (K L : Type)
-    [Field K] [Field L] [Algebra K L]
-    [FiniteDimensional K L]
-    (σ : L ≃ₐ[K] L)
-    (hσ : ∀ τ : L ≃ₐ[K] L, τ ∈ Subgroup.zpowers σ) :
-    letI :=
-      LocalClassFieldTheory.galoisGroupFieldUnitsMulDistribMulAction K L
-    Nat.card (HerbrandHMinusOne (L ≃ₐ[K] L) Lˣ σ) = 1 := by
-  let :=
-    LocalClassFieldTheory.galoisGroupFieldUnitsMulDistribMulAction K L
-  let :
-      Subsingleton
-        (HerbrandHMinusOne (L ≃ₐ[K] L) Lˣ σ) :=
-    fieldUnitsHerbrandHMinusOne_subsingleton K L σ hσ
-  exact Nat.card_eq_one_iff_unique.mpr
-    ⟨inferInstance, ⟨1⟩⟩
-
-/-- Transport Hilbert 90 from field units to the actual subgroup of
-principal relative ideles. -/
-theorem principalIdelesHerbrandHMinusOne_subsingleton
-    (K L : Type)
-    [Field K] [NumberField K]
-    [Field L] [NumberField L] [Algebra K L]
-    [FiniteDimensional K L] [IsGalois K L]
-    (σ : L ≃ₐ[K] L)
-    (hσ : ∀ τ : L ≃ₐ[K] L, τ ∈ Subgroup.zpowers σ) :
-    letI :=
-      LocalClassFieldTheory.galoisGroupFieldUnitsMulDistribMulAction K L
-    letI :=
-      RelativeIdeleGroup.Cohomology.relativeIdeleMulDistribMulAction K L
-    letI :=
-      RelativeIdeleGroup.Cohomology.principalIdeleMulDistribMulAction K L
-    Subsingleton
-      (HerbrandHMinusOne (L ≃ₐ[K] L)
-        (RelativeIdeleGroup.principalSubgroup K L) σ) := by
-  let :=
-    LocalClassFieldTheory.galoisGroupFieldUnitsMulDistribMulAction K L
-  let :=
-    RelativeIdeleGroup.Cohomology.relativeIdeleMulDistribMulAction K L
-  let :=
-    RelativeIdeleGroup.Cohomology.principalIdeleMulDistribMulAction K L
-  let e :=
-    fieldUnitsHerbrandHMinusOneEquivPrincipalIdeles
-      K L σ
-  let :
-      Subsingleton
-        (HerbrandHMinusOne (L ≃ₐ[K] L) Lˣ σ) :=
-    fieldUnitsHerbrandHMinusOne_subsingleton K L σ hσ
-  constructor
-  intro x y
-  apply e.symm.injective
-  exact Subsingleton.elim (e.symm x) (e.symm y)
-
-/-- Cardinal form for the principal-idele term in the class-group exact
-sequence. -/
-theorem principalIdelesHerbrandHMinusOne_card_eq_one
-    (K L : Type)
-    [Field K] [NumberField K]
-    [Field L] [NumberField L] [Algebra K L]
-    [FiniteDimensional K L] [IsGalois K L]
-    (σ : L ≃ₐ[K] L)
-    (hσ : ∀ τ : L ≃ₐ[K] L, τ ∈ Subgroup.zpowers σ) :
-    letI :=
-      RelativeIdeleGroup.Cohomology.relativeIdeleMulDistribMulAction K L
-    letI :=
-      RelativeIdeleGroup.Cohomology.principalIdeleMulDistribMulAction K L
-    Nat.card
-      (HerbrandHMinusOne (L ≃ₐ[K] L)
-        (RelativeIdeleGroup.principalSubgroup K L) σ) = 1 := by
-  let :=
-    LocalClassFieldTheory.galoisGroupFieldUnitsMulDistribMulAction K L
-  let :=
-    RelativeIdeleGroup.Cohomology.relativeIdeleMulDistribMulAction K L
-  let :=
-    RelativeIdeleGroup.Cohomology.principalIdeleMulDistribMulAction K L
-  let :
-      Subsingleton
-        (HerbrandHMinusOne (L ≃ₐ[K] L)
-          (RelativeIdeleGroup.principalSubgroup K L) σ) :=
-    principalIdelesHerbrandHMinusOne_subsingleton K L σ hσ
-  exact Nat.card_eq_one_iff_unique.mpr
-    ⟨inferInstance, ⟨1⟩⟩
 
 end NormQuotientCommutativity
 

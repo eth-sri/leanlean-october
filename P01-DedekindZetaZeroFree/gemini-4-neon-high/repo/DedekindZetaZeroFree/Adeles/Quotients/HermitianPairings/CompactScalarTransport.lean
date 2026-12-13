@@ -21,7 +21,7 @@ open KPContSectorCoveredQuotientVocabulary KPContSectorScalarLineAlgebra
  theorem unit_product (u : Circle) (z w : ℂ) :
     (u : ℂ) * z * star ((u : ℂ) * w) = z * star w := by
   have hu : (u : ℂ) * star (u : ℂ) = 1 := by
-    simpa [Complex.mul_conj] using u.normSq_coe
+    simp [Complex.mul_conj]
   rw [star_mul]
   calc _ = ((u : ℂ) * star (u : ℂ)) * (z * star w) := by ring
        _ = _ := by rw [hu, one_mul]
@@ -80,7 +80,7 @@ private theorem basePair_pullback {V : KPMsFixedHaarDisintegration.Level F ζ h�
   rw [KPContSectorPhaseComponentCharts.componentHomeomorph_forget]
   change basePair s t ((H.atlas V).components ⟨i, Quotient.mk _ x⟩) = _
   rw [basePair_component, phase_component_restriction, phase_component_restriction]
-  simp only [LinearEquiv.apply_symm_apply, phaseCoefficient_class]
+  simp only [LinearEquiv.apply_symm_apply]
   exact (unit_product _ _ _).symm
 
 private theorem basePair_zero {V : KPMsFixedHaarDisintegration.Level F ζ hζ}

@@ -32,7 +32,7 @@ private theorem actual_ray (b : Fin (groupDimension F)) (t : ℝ) :
   unfold KPSmoothActualFlowData.flow
   congr 1
   funext c
-  simp [actualLieIndexEquiv, Pi.single_apply, eq_comm, smul_eq_mul]
+  simp [actualLieIndexEquiv, Pi.single_apply, smul_eq_mul]
 
 theorem actualRight_right_covariance
     (f : Functions R) (hf : KPLiteralRaw.Smooth F R.A.zeta12 R.A.primitive_zeta12 f)

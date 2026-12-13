@@ -12,33 +12,6 @@ open Filter
 
 namespace DedekindZetaZeroFree.LargeSieve
 
-structure NonprincipalHeckeData (F : Type) [Field F] [NumberField F]
-    (m : Ideal (𝓞 F)) (η : DedekindZetaZeroFree.RayClassCharacter F m) where
-  Lambda : ℂ → ℂ
-  LambdaBar : ℂ → ℂ
-  W : ℂ
-  Lambda_entire : Differentiable ℂ Lambda
-  LambdaBar_entire : Differentiable ℂ LambdaBar
-  W_norm : ‖W‖ = 1
-  Lambda_hasSum : ∀ s : ℂ, 1 < s.re → HasSum (fun I : Ideal (𝓞 F) =>
-    (((|NumberField.discr F| : ℤ) : ℂ) * (Ideal.absNorm m : ℂ)) ^ (s / 2) *
-      Complex.Gammaℂ s ^ principalComplexPlaces F *
-      (η I * (Ideal.absNorm I : ℂ) ^ (-s))) (Lambda s)
-  LambdaBar_hasSum : ∀ s : ℂ, 1 < s.re → HasSum (fun I : Ideal (𝓞 F) =>
-    (((|NumberField.discr F| : ℤ) : ℂ) * (Ideal.absNorm m : ℂ)) ^ (s / 2) *
-      Complex.Gammaℂ s ^ principalComplexPlaces F *
-      ((starRingEnd ℂ) (η I) * (Ideal.absNorm I : ℂ) ^ (-s))) (LambdaBar s)
-  functional_equation : ∀ s : ℂ, Lambda s = W * LambdaBar (1 - s)
-  Lambda_growth : ∀ ε : ℝ, 0 < ε → ∃ C : ℝ, ∀ s : ℂ,
-    ‖Lambda s‖ ≤ C * Real.exp (‖s‖ ^ (1 + ε))
-
-def nonprincipalL {F : Type} [Field F] [NumberField F]
-    {m : Ideal (𝓞 F)} {η : DedekindZetaZeroFree.RayClassCharacter F m}
-    (data : NonprincipalHeckeData F m η) (s : ℂ) : ℂ :=
-  data.Lambda s *
-    ((principalDiscriminant F * (Ideal.absNorm m : ℝ) : ℂ) ^ (-(s / 2))) *
-      (Complex.Gammaℂ s)⁻¹ ^ principalComplexPlaces F
-
 private lemma inverse_completion_entire (A : ℂ) (hA : A ≠ 0) :
     Differentiable ℂ (fun s : ℂ => A ^ (-(s / 2))) := by
   haveI : NeZero A := ⟨hA⟩

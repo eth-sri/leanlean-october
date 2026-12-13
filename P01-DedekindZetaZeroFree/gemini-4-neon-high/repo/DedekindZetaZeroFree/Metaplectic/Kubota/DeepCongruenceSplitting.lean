@@ -130,7 +130,7 @@ private lemma tau_chart (K : Type*) [Field K] (M : Type*) [CommGroup M]
           simpa only [inv_div] using he
         have he : B (S / U) (S / V) =
             B (S / KubotaRankTwo.X K g) (S / KubotaRankTwo.X K h) := by
-          simp only [U, V, hDL, hDR, hL, hR, hAL, hAR, hDL', hDR', mul_one, one_mul, div_one]
+          simp only [U, V, hDL, hDR, hL, hR, hAL, hDR', mul_one, one_mul]
         exact he ▸ hsti
 
 theorem sigmaTwo_eq_one_on_Gamma (r : ℕ)

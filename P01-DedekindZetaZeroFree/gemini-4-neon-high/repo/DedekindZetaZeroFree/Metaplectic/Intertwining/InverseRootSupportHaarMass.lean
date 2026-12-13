@@ -38,7 +38,7 @@ theorem rootLevelSet_eq_congruence_ideal
     have h01 := congrArg (fun g : GL (Fin 2) (LocalField F q) => g 0 1) hc
     have h11 := congrArg (fun g : GL (Fin 2) (LocalField F q) => g 1 1) hc
     simp [Matrix.GeneralLinearGroup.coe_scalar, Matrix.scalar, Matrix.diagonal_apply,
-      KubotaRankTwo.n, Matrix.mul_apply, Fin.sum_univ_two] at h01 h11
+      KubotaRankTwo.n, Matrix.mul_apply] at h01 h11
     obtain ⟨k₀, hk₀, he₀⟩ := k.property
     have hent := (KPLocalCube.mem_integerCongruence_iff F q m k₀).mp hk₀
     have h11ideal : k₀ 1 1 - 1 ∈ KPLocalCube.maximalIdeal F q ^ m := by simpa using hent 1 1
@@ -169,7 +169,7 @@ theorem fullDiagonal_inverse_root_ideal_image
   rw [show (i.val : ℤ) + 2 = ((i.val : ℤ) + 1) + 1 by omega,
     zpow_add, zpow_one]
   simp only [Units.val_mul, Units.val_div_eq_div_val, Units.val_pow_eq_pow_val]
-  simp only [zpow_add, zpow_one, zpow_ofNat, Units.val_mul, Units.val_pow_eq_pow_val]
+  simp only [zpow_add, zpow_ofNat, Units.val_mul, Units.val_pow_eq_pow_val]
   field_simp
   <;> ring
 

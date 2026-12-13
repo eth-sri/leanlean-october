@@ -22,7 +22,7 @@ theorem unit_mem_integer_iff_exponent_nonneg (u : Kˣ) :
   rw [map_one]
   have hn : IsNonarchimedeanLocalField.valueGroupWithZeroIsoInt K
       (valuation K (u : K)) ≠ 0 := by
-    simpa using (Units.ne_zero u)
+    simp
   rw [← WithZero.exp_log hn, WithZero.exp_le_one_iff]
   change WithZero.log _ ≤ 0 ↔ 0 ≤ -WithZero.log _
   omega

@@ -158,7 +158,7 @@ theorem actual_component_product_disintegration
     intro γ y
     apply Quotient.sound
     apply QuotientGroup.rightRel_apply.mpr
-    simpa [Subgroup.smul_def, mul_assoc] using γ.property
+    simp [Subgroup.smul_def, mul_assoc]
   have hcompare := ProductDisintegration.quotient_restrict_of_partial_domain
     R.adelicHaar R.domain R.domain_measurable R.domain_fundamental
     (KPSmoothLocalQuotientCharts.quotientMap F ζ hζ) hq hqi

@@ -5,6 +5,33 @@ public import DedekindZetaZeroFree.Analysis.QuadraticForms.TestDifferentialFried
 
 @[expose] public section
 
+
+set_option quotPrecheck false
+set_option hygiene false
+local notation "q0_" => v i
+local notation "q1_" => f n p
+local notation "q2_" => Real.exp (2 * A * p.2) * (‖v.scalar p‖ ^ 2 + v.gradientSq p)
+local notation "q3_" => Section E T
+local notation "q5_" => KPCuspLogShape.dimension F
+local notation "q7_" => Real.exp (-2 * A * R)
+local notation "q8_" => b₀ + n
+local notation "q9_" => KPCuspCharts.Coordinates F
+local notation "q10_" => g i
+local notation "q11_" => b * t
+local notation "q12_" => Z + 1 / 2
+local notation "q13_" => b + 1
+local notation "q15_" => forcingMass E
+local notation "q16_" => KPCuspCharts.toArch F p
+local notation "q17_" => 2 * p.2
+local notation "q18_" => v.gradientSq_nonneg E p
+local notation "q19_" => ‖g.scalar p‖
+local notation "q20_" => 2 * Z + 1
+local notation "q21_" => 2 * b * p.2
+local notation "q22_" => energy E v
+local notation "q23_" => ENNReal.ofReal B
+set_option hygiene true
+set_option quotPrecheck true
+
 noncomputable section
 open MeasureTheory
 open scoped Classical ENNReal
@@ -40,7 +67,7 @@ abbrev KernelTorus := KPCuspGenuineMonodromy.KernelTorus E.parabolicGroup E.para
 
 def measure : Measure (KPCuspCharts.Coordinates F) :=
   ((volume.prod E.geometry.shapeMeasure).prod
-    (KPCuspCharts.radialMeasure (KPCuspLogShape.dimension F))).restrict
+    (KPCuspCharts.radialMeasure q5_)).restrict
       {p | p.1 ∈ E.geometry.fundamentalDomain}
 
 end End
@@ -54,31 +81,31 @@ def realCoordinates (d : ℕ) (p : KPArch.Space d) : HyperbolicChart.Space d :=
 variable {F ζ hζ hF U} (E : End F ζ hζ hF U)
 
 structure Section (T : ℝ) where
-  val : KPArch.Space (KPCuspLogShape.dimension F) → ℂ
+  val : KPArch.Space q5_ → ℂ
   smooth : ContDiffOn ℝ (⊤ : ℕ∞) val
-    {x | T < KPCuspLogShape.meanHeight (KPCuspLogShape.dimension F) x}
-  fiber : ∀ x, T < KPCuspLogShape.meanHeight (KPCuspLogShape.dimension F) x →
+    {x | T < KPCuspLogShape.meanHeight q5_ x}
+  fiber : ∀ x, T < KPCuspLogShape.meanHeight q5_ x →
     val x ∈ KPCuspGenuineMonodromy.scalarFiber F ζ hζ U
   equivariant : ∀ (s : E.parabolicGroup) x,
-    T < KPCuspLogShape.meanHeight (KPCuspLogShape.dimension F) x →
+    T < KPCuspLogShape.meanHeight q5_ x →
     val (KPCuspSiegel.action F (s : KPCuspArithmetic.PGL2 F) x) =
       (KPCuspGenuineMonodromy.chi F ζ hζ (E.rho s) : ℂ) * val x
 
 namespace Section
 variable {E} {T : ℝ} (v : Section E T)
 
-def scalar (p : KPCuspCharts.Coordinates F) : ℂ := v.val (KPCuspCharts.toArch F p)
+def scalar (p : KPCuspCharts.Coordinates F) : ℂ := v.val q16_
 
 def gradientSq (p : KPCuspCharts.Coordinates F) : ℝ :=
-  let w := HyperbolicChart.differential (KPCuspLogShape.dimension F)
-    (v.val ∘ archCoordinates (KPCuspLogShape.dimension F))
-    (realCoordinates (KPCuspLogShape.dimension F) (KPCuspCharts.toArch F p))
+  let w := HyperbolicChart.differential q5_
+    (v.val ∘ archCoordinates q5_)
+    (realCoordinates q5_ q16_)
   ∑ i, ∑ k, ‖w i k‖ ^ 2
 
 def laplacian (p : KPCuspCharts.Coordinates F) : ℂ :=
-  HyperbolicChart.laplacian (KPCuspLogShape.dimension F)
-    (v.val ∘ archCoordinates (KPCuspLogShape.dimension F))
-    (realCoordinates (KPCuspLogShape.dimension F) (KPCuspCharts.toArch F p))
+  HyperbolicChart.laplacian q5_
+    (v.val ∘ archCoordinates q5_)
+    (realCoordinates q5_ q16_)
 
 def horizontalSlice (b : KPCuspCharts.Shape F) (t : Set.Ioi T) :
     KPCuspGenuineMonodromy.horizontalSections (ζ := ζ) (hζ := hζ)
@@ -90,7 +117,7 @@ def horizontalSlice (b : KPCuspCharts.Shape F) (t : Set.Ioi T) :
       rw [KPCuspCharts.toArch_meanHeight F E.geometry.positive_dimension]
       exact t.property
     · intro x y
-      have hh : T < KPCuspLogShape.meanHeight (KPCuspLogShape.dimension F)
+      have hh : T < KPCuspLogShape.meanHeight q5_
           (KPCuspCharts.toArch F ((y,b),t.val)) := by
         rw [KPCuspCharts.toArch_meanHeight F E.geometry.positive_dimension]
         exact t.property
@@ -105,12 +132,11 @@ end Section
 
 def forcingMass {T : ℝ} (g : Section E T) (A R : ℝ) : ℝ≥0∞ :=
   ∫⁻ p in {p : KPCuspCharts.Coordinates F | R < p.2},
-    ENNReal.ofReal (Real.exp (2 * A * p.2) * ‖g.scalar p‖ ^ 2) ∂E.measure
+    ENNReal.ofReal (Real.exp (2 * A * p.2) * q19_ ^ 2) ∂E.measure
 
 def energy {T : ℝ} (v : Section E T) (A R : ℝ) : ℝ≥0∞ :=
   ∫⁻ p in {p : KPCuspCharts.Coordinates F | R < p.2},
-    ENNReal.ofReal (Real.exp (2 * A * p.2) *
-      (‖v.scalar p‖ ^ 2 + v.gradientSq p)) ∂E.measure
+    ENNReal.ofReal q2_ ∂E.measure
 
 def IsCutoff (T : ℝ) (η : ℝ → ℝ) : Prop :=
   ContDiff ℝ (⊤ : ℕ∞) η ∧ HasCompactSupport η ∧ tsupport η ⊆ Set.Ioi T
@@ -119,62 +145,62 @@ def average {T : ℝ} (μ : Measure E.KernelTorus) (v : Section E T)
     (b : KPCuspCharts.Shape F) (t : Set.Ioi T) : ℂ :=
   ∫ y, v.torusSlice b t y ∂μ
 
-def MeanZero {T : ℝ} (μ : Measure E.KernelTorus) (v : Section E T) : Prop :=
+def MeanZero {T : ℝ} (μ : Measure E.KernelTorus) (v : q3_) : Prop :=
   ∀ b t, average E μ v b t = 0
 
 structure AnalyticAdapter where
   fiberMeasure : Measure E.KernelTorus
   fiberHaar : fiberMeasure.IsAddHaarMeasure
   fiberProbability : IsProbabilityMeasure fiberMeasure
-  slice_integrable : ∀ {T : ℝ} (v : Section E T) b t,
+  slice_integrable : ∀ {T : ℝ} (v : q3_) b t,
     Integrable (v.torusSlice b t) fiberMeasure
 
-  compact_integrable : ∀ {T : ℝ} (v : Section E T) (η : ℝ → ℝ), IsCutoff T η →
+  compact_integrable : ∀ {T : ℝ} (v : q3_) (η : ℝ → ℝ), IsCutoff T η →
     Integrable (fun p => η p.2 ^ 2 * v.gradientSq p) E.measure ∧
     Integrable (fun p => deriv η p.2 ^ 2 * ‖v.scalar p‖ ^ 2) E.measure ∧
-    Integrable (fun p => Real.exp (2 * p.2) * η p.2 ^ 2 * ‖v.scalar p‖ ^ 2) E.measure ∧
+    Integrable (fun p => Real.exp q17_ * η p.2 ^ 2 * ‖v.scalar p‖ ^ 2) E.measure ∧
     Integrable (fun p => η p.2 ^ 2 *
       (star (v.scalar p) * v.laplacian p).re) E.measure
 
-  cutoffEnergy : ∀ {T : ℝ} (v : Section E T) (η : ℝ → ℝ), IsCutoff T η →
+  cutoffEnergy : ∀ {T : ℝ} (v : q3_) (η : ℝ → ℝ), IsCutoff T η →
     ∃ q : ℝ, 0 ≤ q ∧
       q = (∫ p, η p.2 ^ 2 * (star (v.scalar p) * v.laplacian p).re ∂E.measure) +
         (KPCuspLogShape.dimension F : ℝ)⁻¹ *
           (∫ p, deriv η p.2 ^ 2 * ‖v.scalar p‖ ^ 2 ∂E.measure) ∧
       (∫ p, η p.2 ^ 2 * v.gradientSq p ∂E.measure) ≤
-        2 * q + 2 * (KPCuspLogShape.dimension F : ℝ)⁻¹ *
+        2 * q + 2 * (q5_ : ℝ)⁻¹ *
           (∫ p, deriv η p.2 ^ 2 * ‖v.scalar p‖ ^ 2 ∂E.measure)
   potential : ℝ
   positive_potential : 0 < potential
 
-  meanZero_coercivity : ∀ {T : ℝ} (v : Section E T),
+  meanZero_coercivity : ∀ {T : ℝ} (v : q3_),
     MeanZero E fiberMeasure v → ∀ (η : ℝ → ℝ), IsCutoff T η →
-    potential * (∫ p, Real.exp (2 * p.2) * η p.2 ^ 2 * ‖v.scalar p‖ ^ 2 ∂E.measure) ≤
+    potential * (∫ p, Real.exp q17_ * η p.2 ^ 2 * ‖v.scalar p‖ ^ 2 ∂E.measure) ≤
       (∫ p, η p.2 ^ 2 * v.gradientSq p ∂E.measure)
 
 theorem IsCutoff.exp_mul {T : ℝ} {η : ℝ → ℝ} (hη : IsCutoff T η)
-    (b : ℝ) : IsCutoff T (fun t => Real.exp (b * t) * η t) := by
+    (b : ℝ) : IsCutoff T (fun t => Real.exp q11_ * η t) := by
   refine ⟨((contDiff_const.mul contDiff_id).exp).mul hη.1, ?_, ?_⟩
   · exact hη.2.1.mul_left
   · exact (tsupport_mul_subset_right).trans hη.2.2
 
 theorem cutoff_mass_integrable (D : AnalyticAdapter E) {T : ℝ}
-    (v : Section E T) (η : ℝ → ℝ) (hη : IsCutoff T η) :
+    (v : q3_) (η : ℝ → ℝ) (hη : IsCutoff T η) :
     Integrable (fun p => η p.2 ^ 2 * ‖v.scalar p‖ ^ 2) E.measure := by
   have hi := (D.compact_integrable v _ (hη.exp_mul (-1))).2.2.1
   convert hi using 1
   funext p
   rw [mul_pow]
-  have hexp : Real.exp (2 * p.2) * Real.exp (-1 * p.2) ^ 2 = 1 := by
+  have hexp : Real.exp q17_ * Real.exp (-1 * p.2) ^ 2 = 1 := by
     rw [← Real.exp_nat_mul, ← Real.exp_add]
     ring_nf
     exact Real.exp_zero
   calc
     η p.2 ^ 2 * ‖v.scalar p‖ ^ 2 = 1 * (η p.2 ^ 2 * ‖v.scalar p‖ ^ 2) := by ring
-    _ = Real.exp (2 * p.2) * (Real.exp (-1 * p.2) ^ 2 * η p.2 ^ 2) *
+    _ = Real.exp q17_ * (Real.exp (-1 * p.2) ^ 2 * η p.2 ^ 2) *
         ‖v.scalar p‖ ^ 2 := by
       calc
-        _ = (Real.exp (2 * p.2) * Real.exp (-1 * p.2) ^ 2) *
+        _ = (Real.exp q17_ * Real.exp (-1 * p.2) ^ 2) *
             (η p.2 ^ 2 * ‖v.scalar p‖ ^ 2) := by rw [hexp]
         _ = _ := by ring
 
@@ -182,7 +208,7 @@ theorem laplacian_pairing_bound {T : ℝ} (v g : Section E T)
     (z : ℂ) {Z : ℝ} (hz : ‖z‖ ≤ Z) (p : KPCuspCharts.Coordinates F)
     (heq : v.laplacian p - z * v.scalar p = g.scalar p) :
     (star (v.scalar p) * v.laplacian p).re ≤
-      (1 / 2 : ℝ) * ‖g.scalar p‖ ^ 2 + (Z + 1 / 2) * ‖v.scalar p‖ ^ 2 := by
+      (1 / 2 : ℝ) * q19_ ^ 2 + q12_ * ‖v.scalar p‖ ^ 2 := by
   have he : v.laplacian p = g.scalar p + z * v.scalar p := by
     linear_combination heq
   rw [he, mul_add, Complex.add_re]
@@ -195,16 +221,16 @@ theorem laplacian_pairing_bound {T : ℝ} (v g : Section E T)
       _ ≤ ‖star (v.scalar p) * (z * v.scalar p)‖ := Complex.re_le_norm _
       _ = ‖z‖ * ‖v.scalar p‖ ^ 2 := by rw [norm_mul, norm_mul, norm_star]; ring
       _ ≤ Z * ‖v.scalar p‖ ^ 2 := mul_le_mul_of_nonneg_right hz (sq_nonneg _)
-  nlinarith [sq_nonneg (‖v.scalar p‖ - ‖g.scalar p‖)]
+  nlinarith [sq_nonneg (‖v.scalar p‖ - q19_)]
 
-theorem cutoff_pairing_bound {T : ℝ} (v g : Section E T)
+theorem cutoff_pairing_bound {T : ℝ} (v g : q3_)
     (z : ℂ) {Z : ℝ} (hz : ‖z‖ ≤ Z)
     (heq : ∀ p : KPCuspCharts.Coordinates F, T < p.2 →
       v.laplacian p - z * v.scalar p = g.scalar p)
-    (η : ℝ → ℝ) (hη : IsCutoff T η) (p : KPCuspCharts.Coordinates F) :
+    (η : ℝ → ℝ) (hη : IsCutoff T η) (p : q9_) :
     η p.2 ^ 2 * (star (v.scalar p) * v.laplacian p).re ≤
-      η p.2 ^ 2 * ((1 / 2 : ℝ) * ‖g.scalar p‖ ^ 2 +
-        (Z + 1 / 2) * ‖v.scalar p‖ ^ 2) := by
+      η p.2 ^ 2 * ((1 / 2 : ℝ) * q19_ ^ 2 +
+        q12_ * ‖v.scalar p‖ ^ 2) := by
   by_cases hp : η p.2 = 0
   · simp [hp]
   · have ht : T < p.2 := hη.2.2 (subset_tsupport η (Function.mem_support.mpr hp))
@@ -212,7 +238,7 @@ theorem cutoff_pairing_bound {T : ℝ} (v g : Section E T)
       (sq_nonneg _)
 
 theorem cutoff_gradient_bound (D : AnalyticAdapter E) {T : ℝ}
-    (v : Section E T) (η : ℝ → ℝ) (hη : IsCutoff T η) :
+    (v : q3_) (η : ℝ → ℝ) (hη : IsCutoff T η) :
     (∫ p, η p.2 ^ 2 * v.gradientSq p ∂E.measure) ≤
       2 * (∫ p, η p.2 ^ 2 * (star (v.scalar p) * v.laplacian p).re ∂E.measure) +
       4 * (KPCuspLogShape.dimension F : ℝ)⁻¹ *
@@ -222,25 +248,25 @@ theorem cutoff_gradient_bound (D : AnalyticAdapter E) {T : ℝ}
   nlinarith
 
 theorem cutoff_equation_energy (D : AnalyticAdapter E) {T : ℝ}
-    (v g : Section E T) (z : ℂ) {Z : ℝ} (hz : ‖z‖ ≤ Z)
+    (v g : q3_) (z : ℂ) {Z : ℝ} (hz : ‖z‖ ≤ Z)
     (heq : ∀ p : KPCuspCharts.Coordinates F, T < p.2 →
       v.laplacian p - z * v.scalar p = g.scalar p)
     (η : ℝ → ℝ) (hη : IsCutoff T η) :
     (∫ p, η p.2 ^ 2 * v.gradientSq p ∂E.measure) ≤
-      (∫ p, η p.2 ^ 2 * ‖g.scalar p‖ ^ 2 ∂E.measure) +
-      (2 * Z + 1) * (∫ p, η p.2 ^ 2 * ‖v.scalar p‖ ^ 2 ∂E.measure) +
-      4 * (KPCuspLogShape.dimension F : ℝ)⁻¹ *
+      (∫ p, η p.2 ^ 2 * q19_ ^ 2 ∂E.measure) +
+      q20_ * (∫ p, η p.2 ^ 2 * ‖v.scalar p‖ ^ 2 ∂E.measure) +
+      4 * (q5_ : ℝ)⁻¹ *
         (∫ p, deriv η p.2 ^ 2 * ‖v.scalar p‖ ^ 2 ∂E.measure) := by
   have hg := cutoff_mass_integrable E D g η hη
   have hv := cutoff_mass_integrable E D v η hη
   have hi := (D.compact_integrable v η hη).2.2.2
-  have hsum := (hg.const_mul (1 / 2 : ℝ)).add (hv.const_mul (Z + 1 / 2))
+  have hsum := (hg.const_mul (1 / 2 : ℝ)).add (hv.const_mul q12_)
   have hb : (∫ p, η p.2 ^ 2 * (star (v.scalar p) * v.laplacian p).re ∂E.measure) ≤
-      (1 / 2 : ℝ) * (∫ p, η p.2 ^ 2 * ‖g.scalar p‖ ^ 2 ∂E.measure) +
-      (Z + 1 / 2) * (∫ p, η p.2 ^ 2 * ‖v.scalar p‖ ^ 2 ∂E.measure) := by
+      (1 / 2 : ℝ) * (∫ p, η p.2 ^ 2 * q19_ ^ 2 ∂E.measure) +
+      q12_ * (∫ p, η p.2 ^ 2 * ‖v.scalar p‖ ^ 2 ∂E.measure) := by
     calc
-      _ ≤ ∫ p, (1 / 2 : ℝ) * (η p.2 ^ 2 * ‖g.scalar p‖ ^ 2) +
-          (Z + 1 / 2) * (η p.2 ^ 2 * ‖v.scalar p‖ ^ 2) ∂E.measure := by
+      _ ≤ ∫ p, (1 / 2 : ℝ) * (η p.2 ^ 2 * q19_ ^ 2) +
+          q12_ * (η p.2 ^ 2 * ‖v.scalar p‖ ^ 2) ∂E.measure := by
         apply integral_mono hi hsum
         intro p
         convert cutoff_pairing_bound E v g z hz heq η hη p using 1 <;>
@@ -256,55 +282,55 @@ theorem Section.gradientSq_nonneg {T : ℝ} (v : Section E T)
   exact Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _
 
 theorem energy_mono_radius {T : ℝ} (v : Section E T) (A : ℝ)
-    {R S : ℝ} (hRS : R ≤ S) : energy E v A S ≤ energy E v A R := by
+    {R S : ℝ} (hRS : R ≤ S) : q22_ A S ≤ q22_ A R := by
   unfold energy
   apply lintegral_mono'
   · exact Measure.restrict_mono (fun p hp => lt_of_le_of_lt hRS hp) le_rfl
   · exact le_rfl
 
-theorem energy_tail_of_weighted_bound {T : ℝ} (v : Section E T)
+theorem energy_tail_of_weighted_bound {T : ℝ} (v : q3_)
     {A T1 B : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B)
-    (hbound : energy E v A T1 ≤ ENNReal.ofReal B)
+    (hbound : q22_ A T1 ≤ q23_)
     {R : ℝ} (hR : T1 ≤ R) :
-    energy E v 0 R ≤ ENNReal.ofReal (B * Real.exp (-2 * A * R)) := by
+    q22_ 0 R ≤ ENNReal.ofReal (B * q7_) := by
   have hpoint (p : KPCuspCharts.Coordinates F) (hp : R < p.2) :
       ENNReal.ofReal (Real.exp (2 * 0 * p.2) *
         (‖v.scalar p‖ ^ 2 + v.gradientSq p)) ≤
-      ENNReal.ofReal (Real.exp (-2 * A * R)) *
+      ENNReal.ofReal q7_ *
         ENNReal.ofReal (Real.exp (2 * A * p.2) *
           (‖v.scalar p‖ ^ 2 + v.gradientSq p)) := by
     rw [← ENNReal.ofReal_mul (Real.exp_nonneg _), ← mul_assoc,
       ← Real.exp_add]
     apply ENNReal.ofReal_le_ofReal
     have hn : 0 ≤ ‖v.scalar p‖ ^ 2 + v.gradientSq p :=
-      add_nonneg (sq_nonneg _) (v.gradientSq_nonneg E p)
+      add_nonneg (sq_nonneg _) q18_
     apply mul_le_mul_of_nonneg_right _ hn
     apply Real.exp_le_exp.mpr
     nlinarith [mul_nonneg hA (sub_nonneg.mpr (le_of_lt hp))]
-  have hcompare : energy E v 0 R ≤
-      ENNReal.ofReal (Real.exp (-2 * A * R)) * energy E v A R := by
+  have hcompare : q22_ 0 R ≤
+      ENNReal.ofReal q7_ * q22_ A R := by
     unfold energy
     rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
     exact lintegral_mono_ae (ae_restrict_mem (measurableSet_lt measurable_const
       measurable_snd) |>.mono hpoint)
   calc
-    energy E v 0 R ≤ ENNReal.ofReal (Real.exp (-2 * A * R)) * energy E v A R := hcompare
-    _ ≤ ENNReal.ofReal (Real.exp (-2 * A * R)) * ENNReal.ofReal B :=
+    q22_ 0 R ≤ ENNReal.ofReal q7_ * q22_ A R := hcompare
+    _ ≤ ENNReal.ofReal q7_ * ENNReal.ofReal B :=
       mul_le_mul_right ((energy_mono_radius E v A hR).trans hbound) _
-    _ = ENNReal.ofReal (B * Real.exp (-2 * A * R)) := by
+    _ = ENNReal.ofReal (B * q7_) := by
       rw [mul_comm, ← ENNReal.ofReal_mul hB]
 
 set_option maxHeartbeats 800000 in
 
 theorem energy_le_of_compact_cutoffs (D : AnalyticAdapter E) {T : ℝ}
-    (v : Section E T) (A R B : ℝ) (η : ℕ → ℝ → ℝ)
+    (v : q3_) (A R B : ℝ) (η : ℕ → ℝ → ℝ)
     (hη : ∀ n, IsCutoff T (η n))
     (hlimit : ∀ t : ℝ, R < t →
       Filter.Tendsto (fun n => η n t) Filter.atTop (nhds 1))
     (hbound : ∀ n,
       (∫ p, Real.exp (2 * A * p.2) * η n p.2 ^ 2 *
         (‖v.scalar p‖ ^ 2 + v.gradientSq p) ∂E.measure) ≤ B) :
-    energy E v A R ≤ ENNReal.ofReal B := by
+    q22_ A R ≤ ENNReal.ofReal B := by
   let f : ℕ → KPCuspCharts.Coordinates F → ℝ := fun n p =>
     Real.exp (2 * A * p.2) * η n p.2 ^ 2 *
       (‖v.scalar p‖ ^ 2 + v.gradientSq p)
@@ -324,33 +350,33 @@ theorem energy_le_of_compact_cutoffs (D : AnalyticAdapter E) {T : ℝ}
     intro n p
     dsimp [f]
     exact mul_nonneg (mul_nonneg (Real.exp_nonneg _) (sq_nonneg _))
-      (add_nonneg (sq_nonneg _) (v.gradientSq_nonneg E p))
-  have hfinite : ∀ n, (∫⁻ p, ENNReal.ofReal (f n p) ∂E.measure) ≤
+      (add_nonneg (sq_nonneg _) q18_)
+  have hfinite : ∀ n, (∫⁻ p, ENNReal.ofReal q1_ ∂E.measure) ≤
       ENNReal.ofReal B := by
     intro n
     rw [← ofReal_integral_eq_lintegral_ofReal (hf n) (Filter.Eventually.of_forall (hn n))]
     exact ENNReal.ofReal_le_ofReal (hbound n)
-  have hmeas : MeasurableSet {p : KPCuspCharts.Coordinates F | R < p.2} :=
+  have hmeas : MeasurableSet {p : q9_ | R < p.2} :=
     measurableSet_lt measurable_const measurable_snd
-  have hlim : ∀ᵐ p ∂E.measure.restrict {p : KPCuspCharts.Coordinates F | R < p.2},
-      Filter.liminf (fun n => ENNReal.ofReal (f n p)) Filter.atTop =
+  have hlim : ∀ᵐ p ∂E.measure.restrict {p : q9_ | R < p.2},
+      Filter.liminf (fun n => ENNReal.ofReal q1_) Filter.atTop =
         ENNReal.ofReal (Real.exp (2 * A * p.2) *
           (‖v.scalar p‖ ^ 2 + v.gradientSq p)) := by
     filter_upwards [ae_restrict_mem hmeas] with p hp
     have ht := hlimit p.2 hp
     have hl := ((tendsto_const_nhds (x := Real.exp (2 * A * p.2))).mul (ht.pow 2)).mul
       (tendsto_const_nhds (x := ‖v.scalar p‖ ^ 2 + v.gradientSq p))
-    have hl' : Filter.Tendsto (fun n => f n p) Filter.atTop
-        (nhds (Real.exp (2 * A * p.2) * (‖v.scalar p‖ ^ 2 + v.gradientSq p))) := by
+    have hl' : Filter.Tendsto (fun n => q1_) Filter.atTop
+        (nhds q2_) := by
       simpa [f] using hl
     exact (ENNReal.continuous_ofReal.tendsto _ |>.comp hl').liminf_eq
   calc
-    energy E v A R = ∫⁻ p in {p : KPCuspCharts.Coordinates F | R < p.2},
-        Filter.liminf (fun n => ENNReal.ofReal (f n p)) Filter.atTop ∂E.measure := by
+    q22_ A R = ∫⁻ p in {p : q9_ | R < p.2},
+        Filter.liminf (fun n => ENNReal.ofReal q1_) Filter.atTop ∂E.measure := by
       exact lintegral_congr_ae (hlim.mono fun _ hp => hp.symm)
-    _ ≤ Filter.liminf (fun n => ∫⁻ p in {p : KPCuspCharts.Coordinates F | R < p.2},
-        ENNReal.ofReal (f n p) ∂E.measure) Filter.atTop := by
-      exact lintegral_liminf_le' (μ := E.measure.restrict {p : KPCuspCharts.Coordinates F | R < p.2}) (u := Filter.atTop) fun n =>
+    _ ≤ Filter.liminf (fun n => ∫⁻ p in {p : q9_ | R < p.2},
+        ENNReal.ofReal q1_ ∂E.measure) Filter.atTop := by
+      exact lintegral_liminf_le' (μ := E.measure.restrict {p : q9_ | R < p.2}) (u := Filter.atTop) fun n =>
         ENNReal.continuous_ofReal.measurable.comp_aemeasurable
           ((hf n).aestronglyMeasurable.restrict.aemeasurable)
     _ ≤ ENNReal.ofReal B := by
@@ -361,14 +387,14 @@ theorem energy_le_of_compact_cutoffs (D : AnalyticAdapter E) {T : ℝ}
 set_option maxHeartbeats 800000 in
 
 theorem mass_le_of_compact_cutoffs (D : AnalyticAdapter E) {T : ℝ}
-    (v : Section E T) (A R B : ℝ) (η : ℕ → ℝ → ℝ)
+    (v : q3_) (A R B : ℝ) (η : ℕ → ℝ → ℝ)
     (hη : ∀ n, IsCutoff T (η n))
     (hlimit : ∀ t : ℝ, R < t →
       Filter.Tendsto (fun n => η n t) Filter.atTop (nhds 1))
     (hbound : ∀ n,
       (∫ p, Real.exp (2 * A * p.2) * η n p.2 ^ 2 *
         (‖v.scalar p‖ ^ 2) ∂E.measure) ≤ B) :
-    forcingMass E v A R ≤ ENNReal.ofReal B := by
+    q15_ v A R ≤ ENNReal.ofReal B := by
   let f : ℕ → KPCuspCharts.Coordinates F → ℝ := fun n p =>
     Real.exp (2 * A * p.2) * η n p.2 ^ 2 *
       (‖v.scalar p‖ ^ 2)
@@ -386,32 +412,32 @@ theorem mass_le_of_compact_cutoffs (D : AnalyticAdapter E) {T : ℝ}
     dsimp [f]
     exact mul_nonneg (mul_nonneg (Real.exp_nonneg _) (sq_nonneg _))
       (sq_nonneg _)
-  have hfinite : ∀ n, (∫⁻ p, ENNReal.ofReal (f n p) ∂E.measure) ≤
+  have hfinite : ∀ n, (∫⁻ p, ENNReal.ofReal q1_ ∂E.measure) ≤
       ENNReal.ofReal B := by
     intro n
     rw [← ofReal_integral_eq_lintegral_ofReal (hf n) (Filter.Eventually.of_forall (hn n))]
     exact ENNReal.ofReal_le_ofReal (hbound n)
-  have hmeas : MeasurableSet {p : KPCuspCharts.Coordinates F | R < p.2} :=
+  have hmeas : MeasurableSet {p : q9_ | R < p.2} :=
     measurableSet_lt measurable_const measurable_snd
-  have hlim : ∀ᵐ p ∂E.measure.restrict {p : KPCuspCharts.Coordinates F | R < p.2},
-      Filter.liminf (fun n => ENNReal.ofReal (f n p)) Filter.atTop =
+  have hlim : ∀ᵐ p ∂E.measure.restrict {p : q9_ | R < p.2},
+      Filter.liminf (fun n => ENNReal.ofReal q1_) Filter.atTop =
         ENNReal.ofReal (Real.exp (2 * A * p.2) *
           (‖v.scalar p‖ ^ 2)) := by
     filter_upwards [ae_restrict_mem hmeas] with p hp
     have ht := hlimit p.2 hp
     have hl := ((tendsto_const_nhds (x := Real.exp (2 * A * p.2))).mul (ht.pow 2)).mul
       (tendsto_const_nhds (x := ‖v.scalar p‖ ^ 2))
-    have hl' : Filter.Tendsto (fun n => f n p) Filter.atTop
+    have hl' : Filter.Tendsto (fun n => q1_) Filter.atTop
         (nhds (Real.exp (2 * A * p.2) * (‖v.scalar p‖ ^ 2))) := by
       simpa [f] using hl
     exact (ENNReal.continuous_ofReal.tendsto _ |>.comp hl').liminf_eq
   calc
-    forcingMass E v A R = ∫⁻ p in {p : KPCuspCharts.Coordinates F | R < p.2},
-        Filter.liminf (fun n => ENNReal.ofReal (f n p)) Filter.atTop ∂E.measure := by
+    q15_ v A R = ∫⁻ p in {p : q9_ | R < p.2},
+        Filter.liminf (fun n => ENNReal.ofReal q1_) Filter.atTop ∂E.measure := by
       exact lintegral_congr_ae (hlim.mono fun _ hp => hp.symm)
-    _ ≤ Filter.liminf (fun n => ∫⁻ p in {p : KPCuspCharts.Coordinates F | R < p.2},
-        ENNReal.ofReal (f n p) ∂E.measure) Filter.atTop := by
-      exact lintegral_liminf_le' (μ := E.measure.restrict {p : KPCuspCharts.Coordinates F | R < p.2}) (u := Filter.atTop) fun n =>
+    _ ≤ Filter.liminf (fun n => ∫⁻ p in {p : q9_ | R < p.2},
+        ENNReal.ofReal q1_ ∂E.measure) Filter.atTop := by
+      exact lintegral_liminf_le' (μ := E.measure.restrict {p : q9_ | R < p.2}) (u := Filter.atTop) fun n =>
         ENNReal.continuous_ofReal.measurable.comp_aemeasurable
           ((hf n).aestronglyMeasurable.restrict.aemeasurable)
     _ ≤ ENNReal.ofReal B := by
@@ -424,28 +450,28 @@ private lemma compact_integral_le_mass {T : ℝ} (v : Section E T)
     (w : KPCuspCharts.Coordinates F → ℝ)
     (hw : Integrable w E.measure) (hw0 : ∀ p, 0 ≤ w p)
     (hpoint : ∀ p, w p ≤
-      Set.indicator {p : KPCuspCharts.Coordinates F | S < p.2}
-        (fun p => K * (Real.exp (2 * b * p.2) * ‖v.scalar p‖ ^ 2)) p)
-    (hbound : forcingMass E v b S ≤ ENNReal.ofReal B) :
+      Set.indicator {p : q9_ | S < p.2}
+        (fun p => K * (Real.exp q21_ * ‖v.scalar p‖ ^ 2)) p)
+    (hbound : q15_ v b S ≤ q23_) :
     (∫ p, w p ∂E.measure) ≤ K * B := by
   apply (ENNReal.ofReal_le_ofReal_iff (mul_nonneg hK hB)).mp
   calc
     ENNReal.ofReal (∫ p, w p ∂E.measure)
         = ∫⁻ p, ENNReal.ofReal (w p) ∂E.measure :=
       ofReal_integral_eq_lintegral_ofReal hw (Filter.Eventually.of_forall hw0)
-    _ ≤ ∫⁻ p, Set.indicator {p : KPCuspCharts.Coordinates F | S < p.2}
+    _ ≤ ∫⁻ p, Set.indicator {p : q9_ | S < p.2}
         (fun p => ENNReal.ofReal K *
-          ENNReal.ofReal (Real.exp (2 * b * p.2) * ‖v.scalar p‖ ^ 2)) p ∂E.measure := by
+          ENNReal.ofReal (Real.exp q21_ * ‖v.scalar p‖ ^ 2)) p ∂E.measure := by
       apply lintegral_mono
       intro p
       have hpt := hpoint p
-      by_cases hp : p ∈ {p : KPCuspCharts.Coordinates F | S < p.2}
+      by_cases hp : p ∈ {p : q9_ | S < p.2}
       · simp only [Set.indicator_of_mem hp] at hpt ⊢
         rw [← ENNReal.ofReal_mul hK]
         exact ENNReal.ofReal_le_ofReal hpt
       · simp only [Set.indicator_of_notMem hp] at hpt ⊢
         exact ENNReal.ofReal_eq_zero.mpr hpt |>.le
-    _ = ENNReal.ofReal K * forcingMass E v b S := by
+    _ = ENNReal.ofReal K * q15_ v b S := by
       rw [lintegral_indicator (measurableSet_lt measurable_const measurable_snd),
         lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
       rfl
@@ -672,7 +698,7 @@ theorem weighted_step_from_cutoffs (D : AnalyticAdapter E) {T : ℝ}
 
 theorem energy_compare_weights {T : ℝ} (v : Section E T)
     {a b R : ℝ} (hab : a ≤ b) :
-    energy E v a R ≤ ENNReal.ofReal (Real.exp (2 * (a - b) * R)) * energy E v b R := by
+    q22_ a R ≤ ENNReal.ofReal (Real.exp (2 * (a - b) * R)) * q22_ b R := by
   unfold energy
   rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   apply lintegral_mono_ae
@@ -680,15 +706,15 @@ theorem energy_compare_weights {T : ℝ} (v : Section E T)
   rw [← ENNReal.ofReal_mul (Real.exp_nonneg _), ← mul_assoc, ← Real.exp_add]
   apply ENNReal.ofReal_le_ofReal
   apply mul_le_mul_of_nonneg_right _
-    (add_nonneg (sq_nonneg _) (v.gradientSq_nonneg E p))
+    (add_nonneg (sq_nonneg _) q18_)
   apply Real.exp_le_exp.mpr
   have h := mul_nonneg (sub_nonneg.mpr hab) (sub_nonneg.mpr (le_of_lt hp))
   nlinarith
 
 theorem mass_compare_weights {T : ℝ} (v : Section E T)
     {a b R : ℝ} (hab : a ≤ b) :
-    forcingMass E v a R ≤
-      ENNReal.ofReal (Real.exp (2 * (a - b) * R)) * forcingMass E v b R := by
+    q15_ v a R ≤
+      ENNReal.ofReal (Real.exp (2 * (a - b) * R)) * q15_ v b R := by
   unfold forcingMass
   rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   apply lintegral_mono_ae
@@ -700,11 +726,11 @@ theorem mass_compare_weights {T : ℝ} (v : Section E T)
   have h := mul_nonneg (sub_nonneg.mpr hab) (sub_nonneg.mpr (le_of_lt hp))
   nlinarith
 
-theorem forcing_bounds_all_real {T : ℝ} {I : Type*} (g : I → Section E T)
+theorem forcing_bounds_all_real {T : ℝ} {I : Type*} (g : I → q3_)
     (hforcing : ∀ a : ℝ, 0 ≤ a → ∃ B : ℝ, 0 ≤ B ∧ ∀ i,
-      forcingMass E (g i) a T ≤ ENNReal.ofReal B) :
+      q15_ q10_ a T ≤ q23_) :
     ∀ a : ℝ, ∃ B : ℝ, 0 ≤ B ∧ ∀ i,
-      forcingMass E (g i) a T ≤ ENNReal.ofReal B := by
+      q15_ q10_ a T ≤ ENNReal.ofReal B := by
   intro a
   by_cases ha : 0 ≤ a
   · exact hforcing a ha
@@ -712,95 +738,94 @@ theorem forcing_bounds_all_real {T : ℝ} {I : Type*} (g : I → Section E T)
     refine ⟨Real.exp (2 * a * T) * B, mul_nonneg (Real.exp_nonneg _) hB, ?_⟩
     intro i
     calc
-      forcingMass E (g i) a T ≤
-          ENNReal.ofReal (Real.exp (2 * (a - 0) * T)) * forcingMass E (g i) 0 T :=
-        mass_compare_weights E (g i) (le_of_not_ge ha)
+      q15_ q10_ a T ≤
+          ENNReal.ofReal (Real.exp (2 * (a - 0) * T)) * q15_ q10_ 0 T :=
+        mass_compare_weights E q10_ (le_of_not_ge ha)
       _ ≤ ENNReal.ofReal (Real.exp (2 * (a - 0) * T)) * ENNReal.ofReal B :=
         mul_le_mul_right (hb i) _
       _ = _ := by rw [← ENNReal.ofReal_mul (Real.exp_nonneg _)]; simp
 
 theorem bootstrap_from_uniform_mass_step {T : ℝ} {I : Type*}
-    (v : I → Section E T) (b₀ : ℝ)
+    (v : I → q3_) (b₀ : ℝ)
     (hseed : ∀ R : ℝ, T < R → ∃ V : ℝ, 0 ≤ V ∧ ∀ i,
-      forcingMass E (v i) b₀ R ≤ ENNReal.ofReal V)
+      q15_ q0_ b₀ R ≤ ENNReal.ofReal V)
     (hstep : ∀ b S R : ℝ, T < S → S < R →
-      (∃ V : ℝ, 0 ≤ V ∧ ∀ i, forcingMass E (v i) b S ≤ ENNReal.ofReal V) →
-      (∃ V : ℝ, 0 ≤ V ∧ ∀ i, forcingMass E (v i) (b + 1) R ≤ ENNReal.ofReal V) ∧
-      (∃ B : ℝ, 0 ≤ B ∧ ∀ i, energy E (v i) b R ≤ ENNReal.ofReal B)) :
+      (∃ V : ℝ, 0 ≤ V ∧ ∀ i, q15_ q0_ b S ≤ ENNReal.ofReal V) →
+      (∃ V : ℝ, 0 ≤ V ∧ ∀ i, q15_ q0_ q13_ R ≤ ENNReal.ofReal V) ∧
+      (∃ B : ℝ, 0 ≤ B ∧ ∀ i, energy E q0_ b R ≤ q23_)) :
     ∀ a R : ℝ, T < R → ∃ B : ℝ, 0 ≤ B ∧ ∀ i,
-      energy E (v i) a R ≤ ENNReal.ofReal B := by
+      energy E q0_ a R ≤ ENNReal.ofReal B := by
   have hm : ∀ n : ℕ, ∀ R : ℝ, T < R → ∃ V : ℝ, 0 ≤ V ∧ ∀ i,
-      forcingMass E (v i) (b₀ + n) R ≤ ENNReal.ofReal V := by
+      q15_ q0_ q8_ R ≤ ENNReal.ofReal V := by
     intro n
     induction n with
     | zero => simpa only [Nat.cast_zero, add_zero] using hseed
     | succ n ih =>
       intro R hR
       obtain ⟨S, hTS, hSR⟩ := exists_between hR
-      have hh := (hstep (b₀ + n) S R hTS hSR (ih S hTS)).1
-      simpa only [Nat.cast_add, Nat.cast_one, ← add_assoc] using hh
+      simpa only [Nat.cast_add, Nat.cast_one, ← add_assoc] using (hstep q8_ S R hTS hSR (ih S hTS)).1
   intro a R hR
   obtain ⟨n, hn⟩ := exists_nat_gt (a - b₀)
   obtain ⟨S, hTS, hSR⟩ := exists_between hR
-  obtain ⟨B, hB, hb⟩ := (hstep (b₀ + n) S R hTS hSR (hm n S hTS)).2
-  refine ⟨Real.exp (2 * (a - (b₀ + n)) * R) * B,
+  obtain ⟨B, hB, hb⟩ := (hstep q8_ S R hTS hSR (hm n S hTS)).2
+  refine ⟨Real.exp (2 * (a - q8_) * R) * B,
     mul_nonneg (Real.exp_nonneg _) hB, ?_⟩
   intro i
   calc
-    energy E (v i) a R ≤ ENNReal.ofReal (Real.exp (2 * (a - (b₀ + n)) * R)) *
-        energy E (v i) (b₀ + n) R := energy_compare_weights E (v i) (by linarith)
-    _ ≤ ENNReal.ofReal (Real.exp (2 * (a - (b₀ + n)) * R)) * ENNReal.ofReal B :=
+    energy E q0_ a R ≤ ENNReal.ofReal (Real.exp (2 * (a - q8_) * R)) *
+        energy E q0_ q8_ R := energy_compare_weights E q0_ (by linarith)
+    _ ≤ ENNReal.ofReal (Real.exp (2 * (a - q8_) * R)) * ENNReal.ofReal B :=
       mul_le_mul_right (hb i) _
     _ = _ := (ENNReal.ofReal_mul (Real.exp_nonneg _)).symm
 
 theorem uniform_weighted_step (D : AnalyticAdapter E) {T : ℝ} {I : Type*}
-    (v g : I → Section E T) (z : I → ℂ) (Z b S R V G : ℝ)
+    (v g : I → q3_) (z : I → ℂ) (Z b S R V G : ℝ)
     (hZ : 0 ≤ Z) (hz : ∀ i, ‖z i‖ ≤ Z) (hTS : T ≤ S) (hSR : S < R)
     (hV : 0 ≤ V) (hG : 0 ≤ G)
-    (hv0 : ∀ i, MeanZero E D.fiberMeasure (v i))
-    (heq : ∀ i p, T < p.2 → (v i).laplacian p - z i * (v i).scalar p = (g i).scalar p)
-    (hmass : ∀ i, forcingMass E (v i) b S ≤ ENNReal.ofReal V)
-    (hforcing : ∀ i, forcingMass E (g i) b S ≤ ENNReal.ofReal G) :
+    (hv0 : ∀ i, MeanZero E D.fiberMeasure q0_)
+    (heq : ∀ i p, T < p.2 → (q0_).laplacian p - z i * (q0_).scalar p = (q10_).scalar p)
+    (hmass : ∀ i, q15_ q0_ b S ≤ ENNReal.ofReal V)
+    (hforcing : ∀ i, q15_ q10_ b S ≤ ENNReal.ofReal G) :
     ∃ B : ℝ, 0 ≤ B ∧
-      (∀ i, forcingMass E (v i) (b + 1) R ≤ ENNReal.ofReal B) ∧
-      (∀ i, energy E (v i) b R ≤ ENNReal.ofReal B) := by
+      (∀ i, q15_ q0_ q13_ R ≤ q23_) ∧
+      (∀ i, energy E q0_ b R ≤ q23_) := by
   obtain ⟨K, hK, η, hη, hs, hd, hl⟩ := exists_weighted_cutoff_family S R b hSR
-  let Q := G + (2 * Z + 1) * V +
+  let Q := G + q20_ * V +
     4 * (KPCuspLogShape.dimension F : ℝ)⁻¹ * (K * V)
   have hQ : 0 ≤ Q := by dsimp [Q]; positivity
   refine ⟨max (Q / D.potential) (V + Q), ?_, ?_, ?_⟩
   · exact (add_nonneg hV hQ).trans (le_max_right _ _)
   · intro i
-    exact (weighted_step_from_cutoffs E D (v i) (g i) (z i) Z b S R V G K
+    exact (weighted_step_from_cutoffs E D q0_ q10_ (z i) Z b S R V G K
       hZ (hz i) hTS hV hG hK (hv0 i) (heq i) (hmass i) (hforcing i)
       η hη hs hd hl).1.trans (ENNReal.ofReal_le_ofReal (le_max_left _ _))
   · intro i
-    exact (weighted_step_from_cutoffs E D (v i) (g i) (z i) Z b S R V G K
+    exact (weighted_step_from_cutoffs E D q0_ q10_ (z i) Z b S R V G K
       hZ (hz i) hTS hV hG hK (hv0 i) (heq i) (hmass i) (hforcing i)
       η hη hs hd hl).2.trans (ENNReal.ofReal_le_ofReal (le_max_right _ _))
 
 theorem weighted_energy_from_mass_seed (D : AnalyticAdapter E) {T : ℝ} {I : Type*}
-    (v g : I → Section E T) (z : I → ℂ) (Z b₀ : ℝ)
+    (v g : I → q3_) (z : I → ℂ) (Z b₀ : ℝ)
     (hZ : 0 ≤ Z) (hz : ∀ i, ‖z i‖ ≤ Z)
-    (hv0 : ∀ i, MeanZero E D.fiberMeasure (v i))
-    (heq : ∀ i p, T < p.2 → (v i).laplacian p - z i * (v i).scalar p = (g i).scalar p)
+    (hv0 : ∀ i, MeanZero E D.fiberMeasure q0_)
+    (heq : ∀ i p, T < p.2 → (q0_).laplacian p - z i * (q0_).scalar p = (q10_).scalar p)
     (hseed : ∀ R : ℝ, T < R → ∃ V : ℝ, 0 ≤ V ∧ ∀ i,
-      forcingMass E (v i) b₀ R ≤ ENNReal.ofReal V)
+      q15_ q0_ b₀ R ≤ ENNReal.ofReal V)
     (hforcing : ∀ a : ℝ, 0 ≤ a → ∃ G : ℝ, 0 ≤ G ∧ ∀ i,
-      forcingMass E (g i) a T ≤ ENNReal.ofReal G) :
+      q15_ q10_ a T ≤ ENNReal.ofReal G) :
     ∀ a : ℝ, 0 ≤ a → ∀ R : ℝ, T < R → ∃ B : ℝ, 0 ≤ B ∧
-      (∀ i, energy E (v i) a R ≤ ENNReal.ofReal B) ∧
+      (∀ i, energy E q0_ a R ≤ q23_) ∧
       (∀ S : ℝ, R ≤ S → ∀ i,
-        energy E (v i) 0 S ≤ ENNReal.ofReal (B * Real.exp (-2 * a * S))) := by
+        energy E q0_ 0 S ≤ ENNReal.ofReal (B * Real.exp (-2 * a * S))) := by
   have hg := forcing_bounds_all_real E g hforcing
   have hs : ∀ b S R : ℝ, T < S → S < R →
-      (∃ V : ℝ, 0 ≤ V ∧ ∀ i, forcingMass E (v i) b S ≤ ENNReal.ofReal V) →
-      (∃ V : ℝ, 0 ≤ V ∧ ∀ i, forcingMass E (v i) (b + 1) R ≤ ENNReal.ofReal V) ∧
-      (∃ B : ℝ, 0 ≤ B ∧ ∀ i, energy E (v i) b R ≤ ENNReal.ofReal B) := by
+      (∃ V : ℝ, 0 ≤ V ∧ ∀ i, q15_ q0_ b S ≤ ENNReal.ofReal V) →
+      (∃ V : ℝ, 0 ≤ V ∧ ∀ i, q15_ q0_ q13_ R ≤ ENNReal.ofReal V) ∧
+      (∃ B : ℝ, 0 ≤ B ∧ ∀ i, energy E q0_ b R ≤ q23_) := by
     intro b S R hTS hSR hmass
     obtain ⟨V, hV, hv⟩ := hmass
     obtain ⟨G, hG, hb⟩ := hg b
-    have hgs : ∀ i, forcingMass E (g i) b S ≤ ENNReal.ofReal G := by
+    have hgs : ∀ i, q15_ q10_ b S ≤ ENNReal.ofReal G := by
       intro i
       refine le_trans ?_ (hb i)
       unfold forcingMass
@@ -810,7 +835,7 @@ theorem weighted_energy_from_mass_seed (D : AnalyticAdapter E) {T : ℝ} {I : Ty
     exact ⟨⟨B, hB, hmv⟩, ⟨B, hB, hev⟩⟩
   intro a ha R hR
   obtain ⟨B, hB, hb⟩ := bootstrap_from_uniform_mass_step E v b₀ hseed hs a R hR
-  exact ⟨B, hB, hb, fun S hS i => energy_tail_of_weighted_bound E (v i) ha hB (hb i) hS⟩
+  exact ⟨B, hB, hb, fun S hS i => energy_tail_of_weighted_bound E q0_ ha hB (hb i) hS⟩
 
 def Section.rawRepresentative {T : ℝ} (v : Section E T) :
     KPMeanZeroWeightedEnergy.Representative ζ hζ E.parabolicGroup E.rho

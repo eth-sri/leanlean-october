@@ -291,7 +291,7 @@ private lemma finiteKernel_compact_fubini (A : SArithmeticData F) (v : HeightOne
     have hir := hi.norm
     apply hir.mono' hcont.aestronglyMeasurable
     filter_upwards [] with p
-    simp [g, Function.uncurry, norm_mul]
+    simp [g, Function.uncurry]
   have hswap := integral_integral_swap hg
   have hphase (x z : v.adicCompletion F) :
       g x z = (ResidueTrace.localTraceCharacter v ((a : v.adicCompletion F)*x^2) : ℂ) *

@@ -135,7 +135,7 @@ private lemma cube_coordinate_iff (K : Type*) [Field K] [ValuativeRel K]
   constructor
   · rintro ⟨y, hy⟩
     obtain ⟨p, rfl⟩ := hf.2 y
-    have hp : p ^ 3 = (Multiplicative.ofAdd j, u) :=
+    have hp :=
       hf.1 ((map_pow f p 3).trans hy)
     have hj := congrArg (fun q : Multiplicative ℤ × (𝒪[K])ˣ => q.1.toAdd) hp
     have hu := congrArg Prod.snd hp
@@ -211,8 +211,7 @@ theorem cubic_family_resolution
     rw [hsum]
     by_cases h : (3 : ℤ) ∣ n.toAdd ∧ u ∈ KPCubicUnitIndices.cubeUnits K
     · have hv := (cube_coordinate_iff K π hπ n.toAdd u).mpr h
-      rw [if_pos h, Set.indicator_of_mem hv]
-      rw [hone]
+      rw [if_pos h, Set.indicator_of_mem hv, hone]
     · have hv := mt (cube_coordinate_iff K π hπ n.toAdd u).mp h
       rw [if_neg h, Set.indicator_of_notMem hv, mul_zero]
 
@@ -266,8 +265,7 @@ theorem integrate_cube_resolution
     exact_mod_cast (Subgroup.FiniteIndex.index_ne_zero (H := H))) (by norm_num)
   simp only [finsum_eq_sum_of_fintype] at hresolution ⊢
   have hcont : Continuous (fun v : Kˣ => a * ∑ i : I, ∑ j : J, (χ i j v : ℂ)) := by
-    exact continuous_const.mul (continuous_finset_sum _ fun i _ =>
-      continuous_finset_sum _ fun j _ => Units.continuous_val.comp (χ i j).continuous)
+    fun_prop
   have hH : MeasurableSet (H : Set Kˣ) := by
     have he : (H : Set Kˣ) = {v : Kˣ | a * ∑ i : I, ∑ j : J, (χ i j v : ℂ) ≠ 0} := by
       ext v
@@ -286,8 +284,7 @@ theorem integrate_cube_resolution
   have hGeq : ∀ v, G v = c * Set.indicator (H : Set Kˣ)
       (fun v => (ψ v : ℂ) * F v) v := by
     intro v
-    have hh := congrArg (fun z : ℂ => z * F v) (hresolution v)
-    simpa [G, c, H, Finset.sum_mul, mul_assoc, Set.indicator_mul_left] using hh
+    simpa [G, c, H, Finset.sum_mul, mul_assoc, Set.indicator_mul_left] using congrArg (fun z : ℂ => z * F v) (hresolution v)
   have hmap : Measure.map (fun y : Kˣ => y ^ 3) μ =
       ENNReal.ofReal ((H.index : ℝ) / 3) • μ.restrict (H : Set Kˣ) :=
     KPCubicHaarTransport.cube_pushforward K κ hκ dx
@@ -340,8 +337,7 @@ private lemma units_borel (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpa
     BorelSpace Kˣ := by
   constructor
   unfold Units.instMeasurableSpace
-  rw [‹BorelSpace K›.measurable_eq, ← borel_comap]
-  rw [← (Units.isEmbedding_val₀ (G₀ := K)).isInducing.eq_induced]
+  rw [‹BorelSpace K›.measurable_eq, ← borel_comap, ← (Units.isEmbedding_val₀ (G₀ := K)).isInducing.eq_induced]
 
 private theorem cube_proper (K : Type*) [Field K] [CharZero K] [ValuativeRel K]
     [TopologicalSpace K] [IsNonarchimedeanLocalField K] :
@@ -357,7 +353,7 @@ private theorem cube_proper (K : Type*) [Field K] [CharZero K] [ValuativeRel K]
     convert (Polynomial.X ^ 3 : Polynomial K).isProperMap_eval (by simp) using 1
     funext x
     simp
-  have hprod : IsProperMap (fun p : K × Kᵐᵒᵖ => (p.1 ^ 3, p.2 ^ 3)) := hp.prodMap (by
+  have hprod := hp.prodMap (by
     simpa only [MulOpposite.op_pow] using
       (MulOpposite.opHomeomorph.isProperMap.comp hp).comp
         MulOpposite.opHomeomorph.symm.isProperMap)
@@ -485,9 +481,9 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
 
 lemma valuationExponent_mul (y z : Kˣ) :
     valuationExponent K (y * z) = valuationExponent K y + valuationExponent K z := by
-  have hy : ValuativeRel.valuation K ((y : K)) ≠ 0 :=
+  have hy :=
     (Valuation.ne_zero_iff (ValuativeRel.valuation K)).mpr (Units.ne_zero y)
-  have hz : ValuativeRel.valuation K ((z : K)) ≠ 0 :=
+  have hz :=
     (Valuation.ne_zero_iff (ValuativeRel.valuation K)).mpr (Units.ne_zero z)
   have hiy : IsNonarchimedeanLocalField.valueGroupWithZeroIsoInt K
       (ValuativeRel.valuation K (y : K)) ≠ 0 := fun h =>
@@ -865,7 +861,7 @@ theorem family_beta_integrable
   have hn : ‖(((ζ : ℂˣ) * z : ℂˣ) : ℂ)‖ = ‖(z : ℂ)‖ := by
     rw [Units.val_mul, norm_mul]
     have hpow : (((ζ : ℂˣ) : ℂ)) ^ 3 = 1 := by
-      simpa only [Units.val_pow_eq_pow_val, Units.val_one] using
+      simpa using
         congrArg Units.val ((mem_rootsOfUnity 3 _).mp ζ.property)
     have hnorm : ‖((ζ : ℂˣ) : ℂ)‖ = 1 := by
       exact Complex.norm_eq_one_of_pow_eq_one hpow (by norm_num)

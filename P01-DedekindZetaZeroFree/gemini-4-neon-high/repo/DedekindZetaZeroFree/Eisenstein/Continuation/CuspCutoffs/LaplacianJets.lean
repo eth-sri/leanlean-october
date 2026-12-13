@@ -30,7 +30,7 @@ private theorem list_index {n : ℕ} (l : List (Fin n)) :
   intro i
   rw [MultiIndex.directions, List.count_flatMap,
     ← List.sum_toFinset _ (List.nodup_finRange n)]
-  simp [α, Function.comp_def, List.count_replicate]
+  simp [α, List.count_replicate]
 
 private theorem flat_word (n : ℕ) (w : List (Fin n)) (u : Space n → ℂ) :
     RightFrame.PullbackWords.directionalWord (fun i _ => EuclideanSpace.single i (1:ℝ)) w u =

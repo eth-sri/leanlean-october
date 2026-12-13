@@ -4,6 +4,32 @@ public import DedekindZetaZeroFree.LargeSieve.Bilinear.BoundaryTerms.PrefixOpera
 
 @[expose] public section
 
+
+set_option quotPrecheck false
+set_option hygiene false
+local notation:max "§" f:max => f W kappa M N K d g lam
+local notation "q0_" => n^4 * Real.sqrt M * K ^ (α - 1/2) + n^4 * Real.sqrt (M/K) * N
+local notation "q1_" => Real.sqrt (M/K) * N + Real.sqrt M * K^(α-1/2) * n^4
+local notation "q2_" => 2 * K * 2 ^ η + K ^ 3 * (C0 + 1) * 2 ^ (2 * η) * 8 ^ (ε / 4) * (4 + 2 ^ α)
+local notation "q3_" => 2*(ε/5)
+local notation "q4_" => 4 * Y + 2 ^ α * X ^ α
+local notation "q5_" => M / K
+local notation "q7_" => N + K^α * n^4
+local notation "q8_" => 8 * X * Y
+local notation "q9_" => pairCharacter Q u v
+local notation "q10_" => ‖densityRow Q D.bad d N g lam b‖
+local notation "q11_" => idealSize F
+local notation "q12_" => K * 2 ^ η * Y ^ η
+local notation "q13_" => 2 * (Y + X ^ α)
+local notation "q14_" => (K*n^2)*N
+local notation "q15_" => M * N * n
+local notation "q16_" => K * n ^ 2
+local notation "q17_" => 2 * Y
+local notation "q18_" => shellPrefixEnvelope F c Q
+local notation "q23_" => DedekindZetaZeroFree.QuadraticHeckeFamily F c
+set_option hygiene true
+set_option quotPrecheck true
+
 section
 
 noncomputable section
@@ -20,7 +46,7 @@ private lemma rel_of_sup {a b : Ideal (𝓞 F)} (h : a ⊔ b = ⊤) :
     (h ▸ sup_le (Ideal.dvd_iff_le.mp hza) (Ideal.dvd_iff_le.mp hzb))
 
 private lemma annular_rows_prime_ideal_size_gt_one (p : Ideal (𝓞 F)) (hp : Prime p) :
-    1 < ((idealSize F) p : ℝ) := by
+    1 < (q11_ p : ℝ) := by
   have h0 : Ideal.absNorm p ≠ 0 := fun h => hp.ne_zero (Ideal.absNorm_eq_zero_iff.mp h)
   have h1 : Ideal.absNorm p ≠ 1 :=
     fun h => hp.not_isUnit (Ideal.isUnit_iff.mpr (Ideal.absNorm_eq_one_iff.mp h))
@@ -61,7 +87,7 @@ theorem collected_le_squarefree_rows
   have hd0 : d ≠ 0 := hd.ne_zero
   have hK0 : 0 < K := by linarith
   let H := cutoffBase D.bad d K
-  let beta := Vendor.CutoffDifference.boundaryCoefficient (idealSize F) K H d
+  let beta := Vendor.CutoffDifference.boundaryCoefficient q11_ K H d
   let S := (Vendor.CutoffDifference.boundaryElements H d).filter (fun b => beta b ≠ 0)
   let A := idealAdmissibleFinset F D.bad (K * (Ideal.absNorm d : ℝ) ^ 2)
   let T := Vendor.CutoffDifference.divisors d ×ˢ A
@@ -71,7 +97,7 @@ theorem collected_le_squarefree_rows
     have hh' := (mem_idealAdmissibleFinset F (D.bad * d) K h).mp hh
     exact ⟨hh'.1, (rel_of_sup hh'.2.1).of_dvd_right (dvd_mul_left d D.bad)⟩
   have hprops (b : Ideal (𝓞 F)) :=
-    Vendor.CutoffDifference.boundary_coefficient_properties (idealSize F)
+    Vendor.CutoffDifference.boundary_coefficient_properties q11_
       annular_rows_prime_ideal_size_gt_one d hd0 hd K hK0 H hH b
   have hsubset : S ⊆ T.image phi := by
     intro b hb
@@ -107,10 +133,10 @@ theorem collected_le_squarefree_rows
       abs_of_nonneg (Real.sqrt_nonneg _)]
     apply mul_le_mul_of_nonneg_right _ (norm_nonneg _)
     exact div_le_div₀ (sq_nonneg _) (hprops b).2 hsqrt hsqrtle
-  have hsum : (∑ b ∈ S, ‖densityRow Q D.bad d N g lam b‖) ≤
+  have hsum : (∑ b ∈ S, q10_) ≤
       squarefreeRows Q D.bad d (K * (Ideal.absNorm d : ℝ) ^ 2) N g lam := by
     calc
-      (∑ b ∈ S, ‖densityRow Q D.bad d N g lam b‖) ≤
+      (∑ b ∈ S, q10_) ≤
           ∑ b ∈ T.image phi, ‖densityRow Q D.bad d N g lam b‖ :=
         Finset.sum_le_sum_of_subset_of_nonneg hsubset (fun _ _ _ => norm_nonneg _)
       _ ≤ ∑ x ∈ T, ‖densityRow Q D.bad d N g lam (phi x)‖ :=
@@ -154,7 +180,7 @@ variable {F : Type} [Field F] [NumberField F]
 variable {c : Ideal (𝓞 F)}
 
 private lemma prime_idealSize_real_gt_one (p : Ideal (𝓞 F)) (hp : Prime p) :
-    1 < (idealSize F p : ℝ) := by
+    1 < (q11_ p : ℝ) := by
   have hn0 : Ideal.absNorm p ≠ 0 := by
     intro h
     exact hp.ne_zero (Ideal.absNorm_eq_zero_iff.mp h)
@@ -166,7 +192,7 @@ private lemma prime_idealSize_real_gt_one (p : Ideal (𝓞 F)) (hp : Prime p) :
   omega
 
 private lemma column_value_sq
-    (Q : DedekindZetaZeroFree.QuadraticHeckeFamily F c)
+    (Q : q23_)
     (D : NormalizedFamilyData Q) (d : Ideal (𝓞 F)) (hdq : d ⊔ D.bad = ⊤)
     (N : ℝ) (g : Q.G) (u : Ideal (𝓞 F))
     (hu : u ∈ quotientColumns Q D.bad d N g)
@@ -272,7 +298,7 @@ def pairCharacter (Q : DedekindZetaZeroFree.QuadraticHeckeFamily F c)
 def cutoffBase (q d : Ideal (𝓞 F)) (K : ℝ) : Finset (Ideal (𝓞 F)) :=
   idealAdmissibleFinset F (q * d) K
 
-def quotientColumns (Q : DedekindZetaZeroFree.QuadraticHeckeFamily F c)
+def quotientColumns (Q : q23_)
     (q d : Ideal (𝓞 F)) (N : ℝ) (g : Q.G) : Finset (Ideal (𝓞 F)) :=
   (idealAdmissibleFinset F q (2 * N / (Ideal.absNorm d : ℝ))).filter
     (fun u => u ⊔ d = ⊤ ∧ d * u ∈ paperShell F c N ∧ Q.cls (d * u) = g)
@@ -280,10 +306,10 @@ def quotientColumns (Q : DedekindZetaZeroFree.QuadraticHeckeFamily F c)
 def cutoffDifference (q d : Ideal (𝓞 F)) (K : ℝ)
     (χ : Ideal (𝓞 F) →* ℂ) : ℂ :=
   let H := cutoffBase q d K
-  Vendor.CutoffDifference.divisorCutoffSum (idealSize F) χ K H d *
-      Vendor.CutoffDifference.moebiusDivisorSum (idealSize F) χ d -
-    Vendor.CutoffDifference.baseCutoffSum (idealSize F) χ K H *
-      (Vendor.CutoffDifference.density (idealSize F) d : ℂ)
+  Vendor.CutoffDifference.divisorCutoffSum q11_ χ K H d *
+      Vendor.CutoffDifference.moebiusDivisorSum q11_ χ d -
+    Vendor.CutoffDifference.baseCutoffSum q11_ χ K H *
+      (Vendor.CutoffDifference.density q11_ d : ℂ)
 
 def cancelledMainTerms (Q : DedekindZetaZeroFree.QuadraticHeckeFamily F c)
     (q : Ideal (𝓞 F)) (W : ℝ → ℝ) (kappa : ℂ)
@@ -294,17 +320,17 @@ def cancelledMainTerms (Q : DedekindZetaZeroFree.QuadraticHeckeFamily F c)
     ∑ u ∈ quotientColumns Q q d N g, ∑ v ∈ quotientColumns Q q d N g,
       if u ⊔ v = ⊤ ∧ u * v ≠ ⊤ then
         lam (d * u) * star (lam (d * v)) *
-          (Vendor.CutoffDifference.density (idealSize F) (q * u * v) : ℂ) *
-          cutoffDifference q d K (pairCharacter Q u v)
+          (Vendor.CutoffDifference.density q11_ (q * u * v) : ℂ) *
+          cutoffDifference q d K q9_
       else 0
 
 def shellPrefixEnvelope (F : Type) [Field F] [NumberField F]
-    (c : Ideal (𝓞 F)) (Q : DedekindZetaZeroFree.QuadraticHeckeFamily F c)
+    (c : Ideal (𝓞 F)) (Q : q23_)
     (X Y : ℝ) : ℝ :=
-  ((Vendor.dyadicLength (2 * Y) + 1 : ℕ) : ℝ) *
+  ((Vendor.dyadicLength q17_ + 1 : ℕ) : ℝ) *
     (1 + X + Y +
       ∑ i ∈ Finset.range (Vendor.dyadicLength X),
-        ∑ j ∈ Finset.range (Vendor.dyadicLength (2 * Y)),
+        ∑ j ∈ Finset.range (Vendor.dyadicLength q17_),
           B1 F c Q ((2 : ℝ) ^ j) ((2 : ℝ) ^ i))
 
 theorem cancelledMainTerms_le_envelope
@@ -452,11 +478,11 @@ private lemma rpow_mul_le_pow {a b s t e : ℝ} (ha : 1 ≤ a) (hb : 1 ≤ b)
     _ = (a * b) ^ e := (Real.mul_rpow ha0 hb0).symm
 
 theorem shellPrefixEnvelope_le_of_exponent
-    (Q : DedekindZetaZeroFree.QuadraticHeckeFamily F c)
+    (Q : q23_)
     (α : ℝ) (hα : 1 ≤ α) (hE : HasSieveExponent F c Q α) :
     ∀ ε : ℝ, 0 < ε → ∃ C : ℝ, 0 < C ∧
       ∀ X Y : ℝ, 1 ≤ X → 1 ≤ Y →
-        shellPrefixEnvelope F c Q X Y ≤ C * (X * Y) ^ ε * (Y + X ^ α) := by
+        q18_ X Y ≤ C * (X * Y) ^ ε * (Y + X ^ α) := by
   intro ε hε
   have hε4 : 0 < ε / 4 := by linarith
   obtain ⟨C0, hC0, hB⟩ := hE (ε / 4) hε4
@@ -468,11 +494,10 @@ theorem shellPrefixEnvelope_le_of_exponent
   set K : ℝ := 2 + 1 / (η * Real.log 2) with hKdef
   have hK : 0 < K := by
     rw [hKdef]; exact DedekindZetaZeroFree.LargeSieve.Vendor.dyadicLength_small_power_constant_pos hη
-  refine ⟨max 1 (2 * K * 2 ^ η + K ^ 3 * (C0 + 1) * 2 ^ (2 * η) * 8 ^ (ε / 4) *
-      (4 + 2 ^ α)), lt_of_lt_of_le one_pos (le_max_left _ _), ?_⟩
+  refine ⟨max 1 q2_, lt_of_lt_of_le one_pos (le_max_left _ _), ?_⟩
   intro X Y hX hY
   set L := DedekindZetaZeroFree.LargeSieve.Vendor.dyadicLength X with hLdef
-  set L' := DedekindZetaZeroFree.LargeSieve.Vendor.dyadicLength (2 * Y) with hL'def
+  set L' := DedekindZetaZeroFree.LargeSieve.Vendor.dyadicLength q17_ with hL'def
   have hX0 : (0 : ℝ) < X := lt_of_lt_of_le one_pos hX
   have hY0 : (0 : ℝ) < Y := lt_of_lt_of_le one_pos hY
   have h2Y1 : (1 : ℝ) ≤ 2 * Y := by linarith
@@ -486,12 +511,12 @@ theorem shellPrefixEnvelope_le_of_exponent
   have hYη0 : 0 ≤ Y ^ η := Real.rpow_nonneg hY0.le η
   have hXa0 : 0 ≤ X ^ α := Real.rpow_nonneg hX0.le α
   have h2a0 : 0 ≤ (2 : ℝ) ^ α := Real.rpow_nonneg (by norm_num) α
-  have h2Yeta : (2 * Y) ^ η = 2 ^ η * Y ^ η := Real.mul_rpow (by norm_num) hY0.le
+  have h2Yeta : q17_ ^ η = 2 ^ η * Y ^ η := Real.mul_rpow (by norm_num) hY0.le
   have hYeta : Y ^ η ≤ (X * Y) ^ ε := by
     have hYX : Y ≤ X * Y := by nlinarith [hX0, hY0]
     exact le_trans (Real.rpow_le_rpow hY0.le hYX hη.le)
       (Real.rpow_le_rpow_of_exponent_le hXY1 hηε)
-  set Bc : ℝ := C0 * (8 * X * Y) ^ (ε / 4) * (4 * Y + 2 ^ α * X ^ α) with hBcdef
+  set Bc : ℝ := C0 * q8_ ^ (ε / 4) * q4_ with hBcdef
   have hBc0 : 0 ≤ Bc := by rw [hBcdef]; positivity
   have hterm : ∀ i ∈ Finset.range L, ∀ j ∈ Finset.range L',
       B1 F c Q ((2 : ℝ) ^ j) ((2 : ℝ) ^ i) ≤ Bc := by
@@ -507,7 +532,7 @@ theorem shellPrefixEnvelope_le_of_exponent
       le_trans (pow_le_pow_right₀ (by norm_num) (le_of_lt hjL)) hpowL'
     have hmn : ((2 : ℝ) ^ j) * ((2 : ℝ) ^ i) ≤ 8 * X * Y := by
       nlinarith [hpow_i, hpow_j, hX0, hY0]
-    have hp1 : (((2 : ℝ) ^ j) * ((2 : ℝ) ^ i)) ^ (ε / 4) ≤ (8 * X * Y) ^ (ε / 4) :=
+    have hp1 : (((2 : ℝ) ^ j) * ((2 : ℝ) ^ i)) ^ (ε / 4) ≤ q8_ ^ (ε / 4) :=
       Real.rpow_le_rpow (by positivity) hmn hε4.le
     have hp2 : (2 : ℝ) ^ j + ((2 : ℝ) ^ i) ^ α ≤ 4 * Y + 2 ^ α * X ^ α := by
       have h1 : ((2 : ℝ) ^ i) ^ α ≤ 2 ^ α * X ^ α := by
@@ -518,7 +543,7 @@ theorem shellPrefixEnvelope_le_of_exponent
     calc B1 F c Q ((2 : ℝ) ^ j) ((2 : ℝ) ^ i)
         ≤ C0 * (((2 : ℝ) ^ j) * ((2 : ℝ) ^ i)) ^ (ε / 4) *
             ((2 : ℝ) ^ j + ((2 : ℝ) ^ i) ^ α) := hb
-      _ ≤ C0 * (8 * X * Y) ^ (ε / 4) * (4 * Y + 2 ^ α * X ^ α) := by
+      _ ≤ C0 * q8_ ^ (ε / 4) * (4 * Y + 2 ^ α * X ^ α) := by
           gcongr
       _ = Bc := by rw [hBcdef]
   have hSum : (∑ i ∈ Finset.range L, ∑ j ∈ Finset.range L',
@@ -531,7 +556,7 @@ theorem shellPrefixEnvelope_le_of_exponent
           exact hterm i hi j hj
       _ = (L : ℝ) * ((L' : ℝ) * Bc) := by
           simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-  have hR : (((L' + 1 : ℕ) : ℝ)) ≤ K * (2 * Y) ^ η := by
+  have hR : (((L' + 1 : ℕ) : ℝ)) ≤ K * q17_ ^ η := by
     have h := DedekindZetaZeroFree.LargeSieve.Vendor.dyadicLength_small_power hη h2Y1
     rw [← hL'def] at h
     push_cast at h
@@ -542,17 +567,17 @@ theorem shellPrefixEnvelope_le_of_exponent
     rw [← hLdef] at h
     push_cast at h
     linarith
-  have hP' : (L' : ℝ) ≤ K * (2 * Y) ^ η := by
+  have hP' : (L' : ℝ) ≤ K * q17_ ^ η := by
     have h := DedekindZetaZeroFree.LargeSieve.Vendor.dyadicLength_small_power hη h2Y1
     rw [← hL'def] at h
     push_cast at h
     linarith
   have hRle : (((L' + 1 : ℕ) : ℝ)) ≤ K * 2 ^ η * Y ^ η := by
-    calc (((L' + 1 : ℕ) : ℝ)) ≤ K * (2 * Y) ^ η := hR
+    calc (((L' + 1 : ℕ) : ℝ)) ≤ K * q17_ ^ η := hR
       _ = K * (2 ^ η * Y ^ η) := by rw [h2Yeta]
       _ = K * 2 ^ η * Y ^ η := by ring
   have hP'le : (L' : ℝ) ≤ K * 2 ^ η * Y ^ η := by
-    calc (L' : ℝ) ≤ K * (2 * Y) ^ η := hP'
+    calc (L' : ℝ) ≤ K * q17_ ^ η := hP'
       _ = K * (2 ^ η * Y ^ η) := by rw [h2Yeta]
       _ = K * 2 ^ η * Y ^ η := by ring
   have hRPP : (((L' + 1 : ℕ) : ℝ)) * (L : ℝ) * (L' : ℝ) ≤
@@ -561,7 +586,7 @@ theorem shellPrefixEnvelope_le_of_exponent
     have hL'0 : (0 : ℝ) ≤ (L' : ℝ) := Nat.cast_nonneg _
     have hK2 : (0 : ℝ) ≤ K * 2 ^ η * Y ^ η := by positivity
     calc (((L' + 1 : ℕ) : ℝ)) * (L : ℝ) * (L' : ℝ)
-        ≤ (K * 2 ^ η * Y ^ η) * (K * X ^ η) * (K * 2 ^ η * Y ^ η) := by
+        ≤ q12_ * (K * X ^ η) * (K * 2 ^ η * Y ^ η) := by
           apply mul_le_mul
           · exact mul_le_mul hRle hP hL0 hK2
           · exact hP'le
@@ -572,19 +597,19 @@ theorem shellPrefixEnvelope_le_of_exponent
             rw [← Real.rpow_add (by norm_num : (0 : ℝ) < 2)]; congr 1; ring
           have hy : Y ^ η * Y ^ η = Y ^ (2 * η) := by
             rw [← Real.rpow_add hY0]; congr 1; ring
-          rw [show (K * 2 ^ η * Y ^ η) * (K * X ^ η) * (K * 2 ^ η * Y ^ η)
+          rw [show q12_ * (K * X ^ η) * q12_
               = K ^ 3 * (2 ^ η * 2 ^ η) * X ^ η * (Y ^ η * Y ^ η) by ring, h2, hy]
-  have hpart1 : (((L' + 1 : ℕ) : ℝ)) * (2 * (Y + X ^ α)) ≤
+  have hpart1 : (((L' + 1 : ℕ) : ℝ)) * q13_ ≤
       2 * K * 2 ^ η * (X * Y) ^ ε * (Y + X ^ α) := by
     have h1 : (((L' + 1 : ℕ) : ℝ)) ≤ K * 2 ^ η * (X * Y) ^ ε :=
       le_trans hRle (mul_le_mul_of_nonneg_left hYeta (by positivity))
-    calc (((L' + 1 : ℕ) : ℝ)) * (2 * (Y + X ^ α))
+    calc (((L' + 1 : ℕ) : ℝ)) * q13_
         ≤ (K * 2 ^ η * (X * Y) ^ ε) * (2 * (Y + X ^ α)) :=
           mul_le_mul_of_nonneg_right h1 (by positivity)
       _ = 2 * K * 2 ^ η * (X * Y) ^ ε * (Y + X ^ α) := by ring
-  have hcore : X ^ η * Y ^ (2 * η) * (8 * X * Y) ^ (ε / 4) * (4 * Y + 2 ^ α * X ^ α) ≤
+  have hcore : X ^ η * Y ^ (2 * η) * q8_ ^ (ε / 4) * q4_ ≤
       8 ^ (ε / 4) * (4 + 2 ^ α) * (X * Y) ^ ε * (Y + X ^ α) := by
-    have h8 : (8 * X * Y) ^ (ε / 4) = 8 ^ (ε / 4) * (X * Y) ^ (ε / 4) := by
+    have h8 : q8_ ^ (ε / 4) = 8 ^ (ε / 4) * (X * Y) ^ (ε / 4) := by
       rw [show (8 : ℝ) * X * Y = 8 * (X * Y) by ring,
         Real.mul_rpow (by norm_num) (by positivity)]
     have hcomb : X ^ η * Y ^ (2 * η) * (X * Y) ^ (ε / 4) ≤ (X * Y) ^ ε := by
@@ -597,8 +622,8 @@ theorem shellPrefixEnvelope_le_of_exponent
       rw [heq]
       exact rpow_mul_le_pow hX hY (by positivity) (by positivity) hηe4ε
         (by rw [hηdef]; linarith)
-    have hsum : 4 * Y + 2 ^ α * X ^ α ≤ (4 + 2 ^ α) * (Y + X ^ α) := by nlinarith [hXa0, h2a0, hY0.le]
-    calc X ^ η * Y ^ (2 * η) * (8 * X * Y) ^ (ε / 4) * (4 * Y + 2 ^ α * X ^ α)
+    have hsum : q4_ ≤ (4 + 2 ^ α) * (Y + X ^ α) := by nlinarith [hXa0, h2a0, hY0.le]
+    calc X ^ η * Y ^ (2 * η) * q8_ ^ (ε / 4) * q4_
         = 8 ^ (ε / 4) * (X ^ η * Y ^ (2 * η) * (X * Y) ^ (ε / 4)) *
             (4 * Y + 2 ^ α * X ^ α) := by rw [h8]; ring
       _ ≤ 8 ^ (ε / 4) * (X * Y) ^ ε * (4 * Y + 2 ^ α * X ^ α) := by gcongr
@@ -611,8 +636,8 @@ theorem shellPrefixEnvelope_le_of_exponent
     calc (((L' + 1 : ℕ) : ℝ)) * (L : ℝ) * (L' : ℝ) * Bc
         ≤ (K ^ 3 * 2 ^ (2 * η) * X ^ η * Y ^ (2 * η)) * Bc :=
           mul_le_mul_of_nonneg_right hRPP hBc0
-      _ = K ^ 3 * 2 ^ (2 * η) * (X ^ η * Y ^ (2 * η) * (8 * X * Y) ^ (ε / 4) *
-            (4 * Y + 2 ^ α * X ^ α)) * C0 := by rw [hBcdef]; ring
+      _ = K ^ 3 * 2 ^ (2 * η) * (X ^ η * Y ^ (2 * η) * q8_ ^ (ε / 4) *
+            q4_) * C0 := by rw [hBcdef]; ring
       _ ≤ K ^ 3 * 2 ^ (2 * η) * (8 ^ (ε / 4) * (4 + 2 ^ α) * (X * Y) ^ ε *
             (Y + X ^ α)) * C0 := by gcongr
       _ ≤ K ^ 3 * 2 ^ (2 * η) * (8 ^ (ε / 4) * (4 + 2 ^ α) * (X * Y) ^ ε *
@@ -629,17 +654,17 @@ theorem shellPrefixEnvelope_le_of_exponent
     have : (0 : ℝ) ≤ Y + X ^ α := by linarith [hXa0, hY0.le]
     positivity
   have hnn : (0 : ℝ) ≤ (((L' + 1 : ℕ) : ℝ)) := Nat.cast_nonneg _
-  have hfin : shellPrefixEnvelope F c Q X Y ≤
-      (2 * K * 2 ^ η + K ^ 3 * (C0 + 1) * 2 ^ (2 * η) * 8 ^ (ε / 4) * (4 + 2 ^ α)) *
+  have hfin : q18_ X Y ≤
+      q2_ *
         (X * Y) ^ ε * (Y + X ^ α) := by
     rw [shellPrefixEnvelope]
     calc (((L' + 1 : ℕ) : ℝ)) * (1 + X + Y + ∑ i ∈ Finset.range L,
             ∑ j ∈ Finset.range L', B1 F c Q ((2 : ℝ) ^ j) ((2 : ℝ) ^ i))
         ≤ (((L' + 1 : ℕ) : ℝ)) * (1 + X + Y + (L : ℝ) * ((L' : ℝ) * Bc)) :=
           mul_le_mul_of_nonneg_left (by linarith [hSum]) hnn
-      _ ≤ (((L' + 1 : ℕ) : ℝ)) * (2 * (Y + X ^ α) + (L : ℝ) * ((L' : ℝ) * Bc)) :=
+      _ ≤ (((L' + 1 : ℕ) : ℝ)) * (q13_ + (L : ℝ) * ((L' : ℝ) * Bc)) :=
           mul_le_mul_of_nonneg_left (by linarith [h1XY]) hnn
-      _ = (((L' + 1 : ℕ) : ℝ)) * (2 * (Y + X ^ α)) +
+      _ = (((L' + 1 : ℕ) : ℝ)) * q13_ +
             (((L' + 1 : ℕ) : ℝ)) * ((L : ℝ) * ((L' : ℝ) * Bc)) := by ring
       _ ≤ 2 * K * 2 ^ η * (X * Y) ^ ε * (Y + X ^ α) +
             K ^ 3 * (C0 + 1) * 2 ^ (2 * η) * 8 ^ (ε / 4) * (4 + 2 ^ α) * (X * Y) ^ ε *
@@ -648,12 +673,12 @@ theorem shellPrefixEnvelope_le_of_exponent
           calc (((L' + 1 : ℕ) : ℝ)) * ((L : ℝ) * ((L' : ℝ) * Bc))
               = (((L' + 1 : ℕ) : ℝ)) * (L : ℝ) * (L' : ℝ) * Bc := by ring
             _ ≤ _ := hpart2
-      _ = (2 * K * 2 ^ η + K ^ 3 * (C0 + 1) * 2 ^ (2 * η) * 8 ^ (ε / 4) * (4 + 2 ^ α)) *
+      _ = q2_ *
             (X * Y) ^ ε * (Y + X ^ α) := by ring
-  calc shellPrefixEnvelope F c Q X Y
-      ≤ (2 * K * 2 ^ η + K ^ 3 * (C0 + 1) * 2 ^ (2 * η) * 8 ^ (ε / 4) * (4 + 2 ^ α)) *
+  calc q18_ X Y
+      ≤ q2_ *
           (X * Y) ^ ε * (Y + X ^ α) := hfin
-    _ ≤ max 1 (2 * K * 2 ^ η + K ^ 3 * (C0 + 1) * 2 ^ (2 * η) * 8 ^ (ε / 4) * (4 + 2 ^ α)) *
+    _ ≤ max 1 q2_ *
           (X * Y) ^ ε * (Y + X ^ α) :=
         mul_le_mul_of_nonneg_right
           (mul_le_mul_of_nonneg_right (le_max_right _ _) (by positivity))
@@ -662,20 +687,20 @@ theorem shellPrefixEnvelope_le_of_exponent
 private lemma core_bound
     {M N K n α ε : ℝ} (hM : 1 ≤ M) (hN : 1 ≤ N) (hK : 1 ≤ K) (hKM : K ≤ M)
     (hn1 : 1 ≤ n) (hn2 : n ≤ 2 * N) (hα : 1 ≤ α) (hα₂ : α ≤ 2) (hε : 0 < ε) :
-    (M * N * n) ^ (ε/5) * ((K * n^2) * N) ^ (ε/5) * Real.sqrt (M/K) * (N + (K * n^2) ^ α)
+    q15_ ^ (ε/5) * q14_ ^ (ε/5) * Real.sqrt q5_ * (N + q16_ ^ α)
       ≤ 8 ^ (ε/5) * (M * N) ^ ε *
-          (n^4 * Real.sqrt M * K ^ (α - 1/2) + n^4 * Real.sqrt (M/K) * N) := by
+          (n^4 * Real.sqrt M * K ^ (α - 1/2) + n^4 * Real.sqrt q5_ * N) := by
   have hM0 : (0:ℝ) < M := lt_of_lt_of_le one_pos hM
   have hN0 : (0:ℝ) < N := lt_of_lt_of_le one_pos hN
   have hK0 : (0:ℝ) < K := lt_of_lt_of_le one_pos hK
   have hn0 : (0:ℝ) < n := lt_of_lt_of_le one_pos hn1
   have hm0 : (0:ℝ) < ε/5 := by linarith
   have hm0' : (0:ℝ) ≤ ε/5 := hm0.le
-  have hsq : Real.sqrt (M/K) * K^α = Real.sqrt M * K^(α - 1/2) := by
+  have hsq : Real.sqrt q5_ * K^α = Real.sqrt M * K^(α - 1/2) := by
     rw [Real.sqrt_div hM0.le K, Real.sqrt_eq_rpow M, Real.sqrt_eq_rpow K, Real.rpow_sub hK0]
     field_simp
-  have hAB : (M*N*n)^(ε/5) * ((K*n^2)*N)^(ε/5) ≤ 8^(ε/5) * M^(2*(ε/5)) * N^ε := by
-    rw [show (M*N*n)^(ε/5) * ((K*n^2)*N)^(ε/5) = (M*K*N^2*n^3)^(ε/5) by
+  have hAB : q15_^(ε/5) * q14_^(ε/5) ≤ 8^(ε/5) * M^q3_ * N^ε := by
+    rw [show q15_^(ε/5) * q14_^(ε/5) = (M*K*N^2*n^3)^(ε/5) by
       rw [← Real.mul_rpow (by positivity) (by positivity)]; congr 1; ring]
     have hbase : M*K*N^2*n^3 ≤ 8*M^2*N^5 := by
       have hMK : M*K ≤ M*M := mul_le_mul_of_nonneg_left hKM hM0.le
@@ -687,15 +712,15 @@ private lemma core_bound
         _ = 8*M^2*N^5 := by ring
     calc (M*K*N^2*n^3)^(ε/5) ≤ (8*M^2*N^5)^(ε/5) :=
           Real.rpow_le_rpow (by positivity) hbase hm0'
-      _ = 8^(ε/5) * M^(2*(ε/5)) * N^ε := by
+      _ = 8^(ε/5) * M^q3_ * N^ε := by
           rw [Real.mul_rpow (by positivity) (by positivity),
               Real.mul_rpow (by positivity) (by positivity)]
           rw [← Real.rpow_natCast_mul hM0.le 2 (ε/5),
               ← Real.rpow_natCast_mul hN0.le 5 (ε/5)]
           rw [show (↑(5:ℕ):ℝ) * (ε/5) = ε by push_cast; ring]
           norm_num
-  have hKpow : (K * n^2)^α ≤ K^α * n^4 := by
-    have h1 : (K * n^2)^α = K^α * n^(2*α) := by
+  have hKpow : q16_^α ≤ K^α * n^4 := by
+    have h1 : q16_^α = K^α * n^(2*α) := by
       rw [Real.mul_rpow (by positivity) (by positivity),
           ← Real.rpow_natCast_mul hn0.le 2 α]
       norm_num
@@ -703,67 +728,67 @@ private lemma core_bound
     exact mul_le_mul_of_nonneg_left
       (Real.rpow_le_rpow_of_exponent_le hn1 (by linarith : 2*α ≤ 4))
       (Real.rpow_nonneg hK0.le α)
-  have hMle : M^(2*(ε/5)) ≤ M^ε :=
-    Real.rpow_le_rpow_of_exponent_le hM (by linarith : 2*(ε/5) ≤ ε)
+  have hMle : M^q3_ ≤ M^ε :=
+    Real.rpow_le_rpow_of_exponent_le hM (by linarith : q3_ ≤ ε)
   have hn4 : (1:ℝ) ≤ n^4 := one_le_pow₀ hn1
-  have hstep1 : (M * N * n) ^ (ε/5) * ((K * n^2) * N) ^ (ε/5) * Real.sqrt (M/K) * (N + (K * n^2) ^ α)
-      ≤ 8^(ε/5) * M^(2*(ε/5)) * N^ε * Real.sqrt (M/K) * (N + K^α * n^4) := by
-    have h2 : N + (K*n^2)^α ≤ N + K^α*n^4 := by linarith [hKpow]
+  have hstep1 : q15_ ^ (ε/5) * q14_ ^ (ε/5) * Real.sqrt q5_ * (N + q16_ ^ α)
+      ≤ 8^(ε/5) * M^q3_ * N^ε * Real.sqrt q5_ * (N + K^α * n^4) := by
+    have h2 : N + q16_^α ≤ N + K^α*n^4 := by linarith [hKpow]
     have hs : 0 ≤ Real.sqrt (M/K) := Real.sqrt_nonneg _
-    have h0 : 0 ≤ 8^(ε/5) * M^(2*(ε/5)) * N^ε := by positivity
-    calc (M*N*n)^(ε/5) * ((K*n^2)*N)^(ε/5) * Real.sqrt (M/K) * (N + (K*n^2)^α)
-        = ((M*N*n)^(ε/5) * ((K*n^2)*N)^(ε/5)) * (Real.sqrt (M/K) * (N + (K*n^2)^α)) := by ring
-      _ ≤ (8^(ε/5) * M^(2*(ε/5)) * N^ε) * (Real.sqrt (M/K) * (N + K^α*n^4)) :=
+    have h0 : 0 ≤ 8^(ε/5) * M^q3_ * N^ε := by positivity
+    calc q15_^(ε/5) * q14_^(ε/5) * Real.sqrt q5_ * (N + q16_^α)
+        = (q15_^(ε/5) * q14_^(ε/5)) * (Real.sqrt q5_ * (N + q16_^α)) := by ring
+      _ ≤ (8^(ε/5) * M^q3_ * N^ε) * (Real.sqrt q5_ * q7_) :=
           mul_le_mul hAB (mul_le_mul_of_nonneg_left h2 hs) (by positivity) h0
-      _ = 8^(ε/5) * M^(2*(ε/5)) * N^ε * Real.sqrt (M/K) * (N + K^α * n^4) := by ring
-  have hstep2 : 8^(ε/5) * M^(2*(ε/5)) * N^ε * Real.sqrt (M/K) * (N + K^α * n^4)
-      = 8^(ε/5) * M^(2*(ε/5)) * N^ε * (Real.sqrt (M/K) * N + Real.sqrt M * K^(α-1/2) * n^4) := by
-    have hh : Real.sqrt (M/K) * (K^α * n^4) = Real.sqrt M * K^(α-1/2) * n^4 := by
+      _ = 8^(ε/5) * M^q3_ * N^ε * Real.sqrt q5_ * (N + K^α * n^4) := by ring
+  have hstep2 : 8^(ε/5) * M^q3_ * N^ε * Real.sqrt q5_ * q7_
+      = 8^(ε/5) * M^q3_ * N^ε * (Real.sqrt q5_ * N + Real.sqrt M * K^(α-1/2) * n^4) := by
+    have hh : Real.sqrt q5_ * (K^α * n^4) = Real.sqrt M * K^(α-1/2) * n^4 := by
       rw [← mul_assoc, hsq]
-    calc 8^(ε/5) * M^(2*(ε/5)) * N^ε * Real.sqrt (M/K) * (N + K^α * n^4)
-        = 8^(ε/5) * M^(2*(ε/5)) * N^ε * (Real.sqrt (M/K) * N + Real.sqrt (M/K) * (K^α * n^4)) := by
+    calc 8^(ε/5) * M^q3_ * N^ε * Real.sqrt q5_ * q7_
+        = 8^(ε/5) * M^q3_ * N^ε * (Real.sqrt q5_ * N + Real.sqrt q5_ * (K^α * n^4)) := by
           ring
-      _ = 8^(ε/5) * M^(2*(ε/5)) * N^ε * (Real.sqrt (M/K) * N + Real.sqrt M * K^(α-1/2) * n^4) := by
+      _ = 8^(ε/5) * M^q3_ * N^ε * (Real.sqrt q5_ * N + Real.sqrt M * K^(α-1/2) * n^4) := by
           rw [hh]
-  have hstep3 : 8^(ε/5) * M^(2*(ε/5)) * N^ε * (Real.sqrt (M/K) * N + Real.sqrt M * K^(α-1/2) * n^4)
+  have hstep3 : 8^(ε/5) * M^q3_ * N^ε * q1_
       ≤ 8^(ε/5) * M^ε * N^ε *
-          (n^4 * Real.sqrt M * K ^ (α - 1/2) + n^4 * Real.sqrt (M/K) * N) := by
-    have hA : Real.sqrt (M/K) * N ≤ n^4 * Real.sqrt (M/K) * N := by
-      have h := mul_le_mul_of_nonneg_right hn4 (by positivity : (0:ℝ) ≤ Real.sqrt (M/K) * N)
+          (n^4 * Real.sqrt M * K ^ (α - 1/2) + n^4 * Real.sqrt q5_ * N) := by
+    have hA : Real.sqrt q5_ * N ≤ n^4 * Real.sqrt q5_ * N := by
+      have h := mul_le_mul_of_nonneg_right hn4 (by positivity : (0:ℝ) ≤ Real.sqrt q5_ * N)
       simpa [one_mul, mul_assoc] using h
     have hB : Real.sqrt M * K^(α-1/2) * n^4 ≤ n^4 * Real.sqrt M * K^(α-1/2) :=
       le_of_eq (by ring)
-    have hAB' : Real.sqrt (M/K) * N + Real.sqrt M * K^(α-1/2) * n^4 ≤
-        n^4 * Real.sqrt M * K^(α-1/2) + n^4 * Real.sqrt (M/K) * N :=
+    have hAB' : q1_ ≤
+        n^4 * Real.sqrt M * K^(α-1/2) + n^4 * Real.sqrt q5_ * N :=
       le_trans (add_le_add hA hB) (le_of_eq (by ring))
-    have hmain : M^(2*(ε/5)) * (Real.sqrt (M/K) * N + Real.sqrt M * K^(α-1/2) * n^4) ≤
-        M^ε * (n^4 * Real.sqrt M * K ^ (α - 1/2) + n^4 * Real.sqrt (M/K) * N) := by
-      have h1 : M^(2*(ε/5)) * (Real.sqrt (M/K) * N + Real.sqrt M * K^(α-1/2) * n^4) ≤
-          M^ε * (Real.sqrt (M/K) * N + Real.sqrt M * K^(α-1/2) * n^4) :=
+    have hmain : M^q3_ * q1_ ≤
+        M^ε * (n^4 * Real.sqrt M * K ^ (α - 1/2) + n^4 * Real.sqrt q5_ * N) := by
+      have h1 : M^q3_ * q1_ ≤
+          M^ε * (Real.sqrt q5_ * N + Real.sqrt M * K^(α-1/2) * n^4) :=
         mul_le_mul hMle le_rfl (by positivity) (Real.rpow_nonneg hM0.le ε)
-      have h2 : M^ε * (Real.sqrt (M/K) * N + Real.sqrt M * K^(α-1/2) * n^4) ≤
-          M^ε * (n^4 * Real.sqrt M * K ^ (α - 1/2) + n^4 * Real.sqrt (M/K) * N) :=
+      have h2 : M^ε * q1_ ≤
+          M^ε * (n^4 * Real.sqrt M * K ^ (α - 1/2) + n^4 * Real.sqrt q5_ * N) :=
         mul_le_mul_of_nonneg_left hAB' (Real.rpow_nonneg hM0.le ε)
       exact le_trans h1 h2
-    calc 8^(ε/5) * M^(2*(ε/5)) * N^ε * (Real.sqrt (M/K) * N + Real.sqrt M * K^(α-1/2) * n^4)
-        = (8^(ε/5) * N^ε) * (M^(2*(ε/5)) * (Real.sqrt (M/K) * N + Real.sqrt M * K^(α-1/2) * n^4)) := by
+    calc 8^(ε/5) * M^q3_ * N^ε * q1_
+        = (8^(ε/5) * N^ε) * (M^q3_ * q1_) := by
           ring
-      _ ≤ (8^(ε/5) * N^ε) * (M^ε * (n^4 * Real.sqrt M * K ^ (α - 1/2) + n^4 * Real.sqrt (M/K) * N)) :=
+      _ ≤ (8^(ε/5) * N^ε) * (M^ε * q0_) :=
           mul_le_mul_of_nonneg_left hmain (by positivity)
       _ = 8^(ε/5) * M^ε * N^ε *
-          (n^4 * Real.sqrt M * K ^ (α - 1/2) + n^4 * Real.sqrt (M/K) * N) := by ring
+          (n^4 * Real.sqrt M * K ^ (α - 1/2) + n^4 * Real.sqrt q5_ * N) := by ring
   have hstep4 : 8^(ε/5) * M^ε * N^ε *
-          (n^4 * Real.sqrt M * K ^ (α - 1/2) + n^4 * Real.sqrt (M/K) * N)
+          q0_
       = 8 ^ (ε/5) * (M * N) ^ ε *
-          (n^4 * Real.sqrt M * K ^ (α - 1/2) + n^4 * Real.sqrt (M/K) * N) := by
+          (n^4 * Real.sqrt M * K ^ (α - 1/2) + n^4 * Real.sqrt q5_ * N) := by
     rw [Real.mul_rpow hM0.le hN0.le]; ring
-  calc (M * N * n) ^ (ε/5) * ((K * n^2) * N) ^ (ε/5) * Real.sqrt (M/K) * (N + (K * n^2) ^ α)
-      ≤ 8^(ε/5) * M^(2*(ε/5)) * N^ε * Real.sqrt (M/K) * (N + K^α * n^4) := hstep1
-    _ = 8^(ε/5) * M^(2*(ε/5)) * N^ε * (Real.sqrt (M/K) * N + Real.sqrt M * K^(α-1/2) * n^4) := hstep2
+  calc q15_ ^ (ε/5) * q14_ ^ (ε/5) * Real.sqrt q5_ * (N + q16_ ^ α)
+      ≤ 8^(ε/5) * M^q3_ * N^ε * Real.sqrt q5_ * (N + K^α * n^4) := hstep1
+    _ = 8^(ε/5) * M^q3_ * N^ε * (Real.sqrt q5_ * N + Real.sqrt M * K^(α-1/2) * n^4) := hstep2
     _ ≤ 8^(ε/5) * M^ε * N^ε *
-          (n^4 * Real.sqrt M * K ^ (α - 1/2) + n^4 * Real.sqrt (M/K) * N) := hstep3
+          (n^4 * Real.sqrt M * K ^ (α - 1/2) + n^4 * Real.sqrt q5_ * N) := hstep3
     _ = 8 ^ (ε/5) * (M * N) ^ ε *
-          (n^4 * Real.sqrt M * K ^ (α - 1/2) + n^4 * Real.sqrt (M/K) * N) := hstep4
+          (n^4 * Real.sqrt M * K ^ (α - 1/2) + n^4 * Real.sqrt q5_ * N) := hstep4
 
 theorem cancelledMainTerms_le_of_exponent
     (Q : DedekindZetaZeroFree.QuadraticHeckeFamily F c)

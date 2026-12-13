@@ -210,16 +210,6 @@ theorem radicalQuotientMk_apply (a : D.carrier) :
       (QuotientGroup.mk a : D.carrier ⧸ D.ambientNthPowersSubgroup) :=
   rfl
 
-/-- A radical quotient class is trivial exactly when its representative is an
-ambient `n`th power. -/
-@[simp]
-theorem radicalQuotientMk_eq_one_iff (a : D.carrier) :
-    D.radicalQuotientMk a = 1 ↔ a ∈ D.ambientNthPowersSubgroup := by
-  change
-    (QuotientGroup.mk' D.ambientNthPowersSubgroup) a = 1 ↔
-      a ∈ D.ambientNthPowersSubgroup
-  exact QuotientGroup.eq_one_iff a
-
 /-- Two radical quotient representatives agree exactly when their ratio is an
 ambient `n`th power. -/
 @[simp]

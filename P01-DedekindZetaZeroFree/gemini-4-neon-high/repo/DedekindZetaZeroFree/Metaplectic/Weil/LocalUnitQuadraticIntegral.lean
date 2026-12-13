@@ -152,7 +152,7 @@ theorem unit_cutoff_eventually
       calc
         _ = ∫ _ in (O : Set (v.adicCompletion F)), (1 : ℂ) ∂μ :=
           setIntegral_congr_fun hOc.measurableSet (fun x hx => by simp [f, hq x hx])
-        _ = 1 := by simp [setIntegral_const, Measure.real, hμO]
+        _ = 1 := by simp [Measure.real, hμO]
     simpa [Measure.real, hμO, hfi] using havg.symm
   change (Real.sqrt ‖2 * a‖ : ℂ) * (∫ x in (U : Set (v.adicCompletion F)), f x ∂μ) = 1
   simp [norm_mul, htwo, ha, hi]

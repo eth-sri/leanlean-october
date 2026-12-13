@@ -164,8 +164,8 @@ def scalarCoordinateEquiv (ε : Sign) :
       dsimp [inducingAction, inducingScalar, deltaHalf, borelAction, tau,
         inducedRepresentation, Representation.subrepresentation,
         rightTranslationRepresentation] at hf ⊢
-      simp only [S.borel.retract_torus, normPower, zero_mul, Complex.exp_zero,
-        mul_one, one_mul, Pi.smul_apply, smul_eq_mul] at hf ⊢
+      simp only [normPower, zero_mul, Complex.exp_zero,
+        mul_one] at hf ⊢
       rw [hf]
       dsimp [rightTranslate]
       simp [S.borel.retract_torus, Complex.exp_ne_zero,
@@ -178,8 +178,8 @@ def scalarCoordinateEquiv (ε : Sign) :
       dsimp [inducingAction, inducingScalar, deltaHalf, borelAction, tau,
         weylConjugate, inducedRepresentation, Representation.subrepresentation,
         rightTranslationRepresentation] at hf ⊢
-      simp only [S.borel.retract_torus, normPower, zero_mul, Complex.exp_zero,
-        mul_one, one_mul, Pi.smul_apply, smul_eq_mul,
+      simp only [normPower, zero_mul, Complex.exp_zero,
+        mul_one,
         ContinuousMulEquiv.apply_symm_apply] at hf ⊢
       rw [hf]
       dsimp [rightTranslate]

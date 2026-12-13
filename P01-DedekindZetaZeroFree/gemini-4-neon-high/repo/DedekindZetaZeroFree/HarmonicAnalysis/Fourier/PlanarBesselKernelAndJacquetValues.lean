@@ -56,7 +56,7 @@ private theorem oscillatory_gaussian (c t : ℝ) (ht : 0 < t) :
     (Real.pi / t : ℂ) * Complex.exp (-(c : ℂ) ^ 2 / (4 * (t : ℂ))) := by
   have h := GaussianFourier.integral_cexp_neg_mul_sq_norm_add
     (V := ℂ) (b := (t : ℂ)) (by simpa using ht) (-Complex.I * (c : ℂ)) (1 : ℂ)
-  simp only [Complex.finrank_real_complex, Nat.cast_ofNat, norm_one, one_pow,
+  simp only [Complex.finrank_real_complex, Nat.cast_ofNat, norm_one,
     mul_one, show (2 : ℂ) / 2 = 1 by norm_num, Complex.cpow_one] at h
   calc
     _ = ∫ x : ℂ, Complex.exp (-(t : ℂ) * (‖x‖ : ℂ) ^ 2 +

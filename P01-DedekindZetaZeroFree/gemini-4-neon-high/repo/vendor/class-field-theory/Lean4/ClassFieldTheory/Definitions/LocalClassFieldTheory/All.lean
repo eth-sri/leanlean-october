@@ -1,12 +1,6 @@
 module
 
-public import ClassFieldTheory.Definitions.LocalClassFieldTheory.FieldNormHom
-public import ClassFieldTheory.Definitions.LocalClassFieldTheory.FieldNormQuotient
-public import ClassFieldTheory.Definitions.LocalClassFieldTheory.FieldNormSubgroup
 public import ClassFieldTheory.Definitions.LocalClassFieldTheory.FiniteAbelianLocalExtension
-public import ClassFieldTheory.Definitions.LocalClassFieldTheory.IsFieldNorm
-public import ClassFieldTheory.Definitions.LocalClassFieldTheory.OpenFiniteIndexSubgroup
-public import ClassFieldTheory.Definitions.LocalClassFieldTheory.TopologicalProfiniteCompletion
 
 @[expose] public section
 

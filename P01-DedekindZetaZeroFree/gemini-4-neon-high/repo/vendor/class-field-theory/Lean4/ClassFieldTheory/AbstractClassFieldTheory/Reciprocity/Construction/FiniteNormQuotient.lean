@@ -97,26 +97,6 @@ def finiteNormClass
     FiniteNormQuotient A K L hLK :=
   finiteNormClassHom A K L hLK a
 
-/-- The finite norm-class map sends zero to the trivial quotient class. -/
-@[simp]
-theorem finiteNormClass_zero
-    (A : Rep ℤ G) (K L : ClosedSubgroup G)
-    (hLK : L.toSubgroup ≤ K.toSubgroup)
-    [Finite (K.toSubgroup ⧸ extensionSubgroup K L hLK)] :
-    finiteNormClass A K L hLK 0 = 0 := by
-  exact map_zero (finiteNormClassHom A K L hLK)
-
-/-- Finite norm classes preserve addition of representatives. -/
-@[simp]
-theorem finiteNormClass_add
-    (A : Rep ℤ G) (K L : ClosedSubgroup G)
-    (hLK : L.toSubgroup ≤ K.toSubgroup)
-    [Finite (K.toSubgroup ⧸ extensionSubgroup K L hLK)]
-    (a b : ambientFixedAddSubgroup A K) :
-    finiteNormClass A K L hLK (a + b) =
-      finiteNormClass A K L hLK a + finiteNormClass A K L hLK b := by
-  exact map_add (finiteNormClassHom A K L hLK) a b
-
 /-- Finite norm classes preserve subtraction of representatives. -/
 @[simp]
 theorem finiteNormClass_sub

@@ -51,9 +51,6 @@ theorem fractionalKernel_nonneg (α : ℝ) (hα : 0 < α) (x y : Sphere) :
         mem_sphere_zero_iff_norm.mp y.property]
   linarith
 
-@[simp] theorem fractionalKernel_one (x y : Sphere) : fractionalKernel 1 x y = 1 := by
-  simp [fractionalKernel]
-
 private lemma interval_kernel_integrable (α : ℝ) (hα : 0 < α) :
     Integrable (fun t : ℝ => α * t ^ (α - 1)) (volume.restrict (Icc 0 1)) := by
   have h := (intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := 1)

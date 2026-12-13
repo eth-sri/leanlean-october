@@ -232,51 +232,6 @@ theorem relativeAdeleOfLocalData_toLocalData
       (K := K) (L := L)]
     rfl
 
-omit [NumberField L] in
-@[simp]
-theorem relativeAdeleToLocalData_ofLocalData
-    (a : RelativeLocalAdeleData (K := K) (L := L)) :
-    relativeAdeleToLocalData
-        (K := K) (L := L)
-        (relativeAdeleOfLocalData
-          (K := K) (L := L) a) =
-      a := by
-  apply RelativeLocalAdeleData.ext
-  · funext w
-    change
-      relativeAdeleInfiniteComponent
-          (K := K) (L := L) w
-          (relativeAdeleOfLocalData
-            (K := K) (L := L) a) =
-        a.infinite w
-    rw [relativeAdeleOfLocalData_infiniteComponent
-      (K := K) (L := L)]
-  · funext w
-    change
-      relativeAdeleFiniteComponent
-          (K := K) (L := L) w
-          (relativeAdeleOfLocalData
-            (K := K) (L := L) a) =
-        a.finite w
-    rw [relativeAdeleOfLocalData_finiteComponent
-      (K := K) (L := L)]
-
-/-- Coordinatewise restricted local tensor families are exactly
-relative adeles. -/
-noncomputable def relativeAdeleEquivLocalData :
-    RelativeAdeleRing K L ≃
-      RelativeLocalAdeleData (K := K) (L := L) where
-  toFun :=
-    relativeAdeleToLocalData (K := K) (L := L)
-  invFun :=
-    relativeAdeleOfLocalData (K := K) (L := L)
-  left_inv :=
-    relativeAdeleOfLocalData_toLocalData
-      (K := K) (L := L)
-  right_inv :=
-    relativeAdeleToLocalData_ofLocalData
-      (K := K) (L := L)
-
 /-- A restricted family of local tensor units.  Restrictedness is
 required both for the family and for its pointwise inverse. -/
 structure RelativeLocalIdeleData where

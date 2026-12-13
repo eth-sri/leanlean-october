@@ -159,7 +159,7 @@ variable [NormedSpace ℂ Y] [IsScalarTower ℝ ℂ Y]
  map_smul' c v := by
    ext w
    simp only [continuousMultilinearCurryLeftEquiv_symm_apply,
-     ContinuousLinearMap.smul_apply, ContinuousMultilinearMap.smul_apply, RingHom.id_apply]
+     ContinuousLinearMap.smul_apply, RingHom.id_apply]
  cont := (continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (n+1) => E) Y).symm.continuous
 set_option backward.isDefEq.respectTransparency.types false in
 private lemma jets_hasDeriv (h k : ℂ → E → Y) (U : Set E) (hU : IsOpen U)
@@ -500,7 +500,7 @@ theorem stage_uniform_right_level :
     conv_lhs => rw [← e.sum_repr v]
     conv_rhs => rw [← e.sum_repr v]
     simp only [map_sum, map_smul, Submodule.coe_sum, Submodule.coe_smul,
-      Finset.sum_apply, Finset.sum_fn, Pi.smul_apply, smul_eq_mul]
+      Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
     change (∑ i, e.repr v i * (ι (e i)).val.val (g * j.val)) =
       ∑ i, e.repr v i * (ι (e i)).val.val g
     apply Finset.sum_congr rfl
@@ -691,7 +691,7 @@ theorem compactJet_holomorphic
     ∑ i, e.equivFunL (f s) i • compactJet F ζ hζ ι hSmooth g n C s (e i))
   · convert (DifferentiableOn.sum (u := Finset.univ)
       (fun i _ => (hcoeff i).smul (hfix (e i)))) using 1 <;>
-      simp only [Finset.sum_apply, Finset.sum_fn, Pi.smul_apply]
+      simp only [Finset.sum_fn]
     funext s
     rfl
   · intro s hs

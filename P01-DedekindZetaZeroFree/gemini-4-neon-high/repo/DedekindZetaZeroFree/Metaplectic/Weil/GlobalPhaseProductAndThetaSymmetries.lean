@@ -206,9 +206,9 @@ theorem exists_nonzero_theta (T : Finset (HeightOneSpectrum (𝓞 F))) :
     rw [theta, Complex.re_tsum hs]
     apply (Complex.reCLM.summable hs).tsum_pos
       (fun m => hn _) (0 : sIntegerRing F T)
-    simpa [hzero] using (show (0 : ℝ) < 1 by norm_num)
+    simp [hzero]
   intro h
-  simpa [h] using hpos
+  simp [h] at hpos
 
 end DedekindZetaZeroFree.QuadraticRawProduct
 
@@ -427,7 +427,7 @@ theorem finiteGamma_diagonal_cofinite (A : SArithmeticData F) (a : Fˣ) :
   obtain ⟨T, hT⟩ := ArithmeticContext.exists_trace_exclusion_set F
   have hself : ∀ᶠ v : HeightOneSpectrum (𝓞 F) in Filter.cofinite, ResidueTrace.IsSelfDual v := by
     have ht : ∀ᶠ v : HeightOneSpectrum (𝓞 F) in Filter.cofinite, v ∉ T := by
-      simpa using Filter.eventually_cofinite.mpr T.finite_toSet
+      simp
     filter_upwards [ht] with v hv
     exact hT v hv
   have hodd : ∀ᶠ v : HeightOneSpectrum (𝓞 F) in Filter.cofinite, (2 : 𝓞 F) ∉ v.asIdeal := by
@@ -463,7 +463,7 @@ theorem exists_quadratic_auxiliary_set (A : SArithmeticData F) (a : Fˣ) :
       ResidueTrace.IsSelfDual v ∧ v.valuation F (a : F) = 1 ∧
         v.valuation F (2 * (a : F)) = 1 := by
     have ht : ∀ᶠ v : HeightOneSpectrum (𝓞 F) in Filter.cofinite, v ∉ T₀ := by
-      simpa using Filter.eventually_cofinite.mpr T₀.finite_toSet
+      simp
     filter_upwards [ht, Detector.FrequencyDetection.valuation_unit_cofinite a,
       Detector.FrequencyDetection.valuation_unit_cofinite (two * a)] with v hv ha h2a
     exact ⟨hT₀ v hv, ha, h2a⟩

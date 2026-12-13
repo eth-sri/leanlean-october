@@ -41,16 +41,6 @@ theorem fractionalIdealQuotient_isTorsionBySet
     Module (NumberField.RingOfIntegers F ⧸ m) (fractionalIdealQuotient I J) :=
   (fractionalIdealQuotient_isTorsionBySet m I J hJI hratio).module
 
-@[simp] theorem fractionalIdealQuotient_mk_smul
-    (m : Ideal (NumberField.RingOfIntegers F))
-    (I J : FractionalIdeal (NumberField.RingOfIntegers F)⁰ F)
-    (hJI : J ≤ I)
-    (hratio : I * (m : FractionalIdeal (NumberField.RingOfIntegers F)⁰ F) = J) :
-    letI := fractionalIdealQuotientResidueModule m I J hJI hratio
-    ∀ (r : NumberField.RingOfIntegers F) (x : fractionalIdealQuotient I J),
-      Ideal.Quotient.mk m r • x = r • x := by
-  exact (fractionalIdealQuotient_isTorsionBySet m I J hJI hratio).mk_smul
-
 def idealRatioResidueLinearEquiv
     (m : Ideal (NumberField.RingOfIntegers F)) (hm : m ≠ ⊥)
     (I J : FractionalIdeal (NumberField.RingOfIntegers F)⁰ F)

@@ -49,14 +49,6 @@ end Representation
 
 namespace Subrepresentation
 
-@[simp]
-theorem char_add_eq_of_isCompl {k : Type u} {G : Type v} {V : Type w} [Field k] [Monoid G]
-    [AddCommGroup V] [Module k V] [FiniteDimensional k V] {ρ : Representation k G V}
-    {ρ₁ ρ₂ : Subrepresentation ρ} (h : IsCompl ρ₁ ρ₂) :
-    ρ₁.toRepresentation.character + ρ₂.toRepresentation.character = ρ.character := by
-  funext g
-  rw [Pi.add_apply, ← Representation.char_prod, Representation.char_iso (equivProdOfIsCompl h)]
-
 end Subrepresentation
 
 namespace FDRep
@@ -127,39 +119,6 @@ open CategoryTheory Limits
 
 variable {k : Type u} {G : Type v} [Field k] [Monoid G]
 
-private theorem trace_comp_of_retraction {X B : FDRep k G} (i : X ⟶ B) (p : B ⟶ X)
-    (h : i ≫ p = 𝟙 X) (g : G) :
-    LinearMap.trace k B ((B.ρ g ∘ₗ i.hom.hom.hom) ∘ₗ p.hom.hom.hom) = X.character g := by
-
-  have hcomm : i.hom.hom.hom ∘ₗ X.ρ g = B.ρ g ∘ₗ i.hom.hom.hom := by
-    simpa using congrArg (fun t : X.V ⟶ B.V => t.hom.hom) (i.comm g)
-
-  have hpi : p.hom.hom.hom ∘ₗ i.hom.hom.hom = LinearMap.id := by
-    simpa using congrArg (fun t : X ⟶ X => t.hom.hom.hom) h
-  rw [LinearMap.trace_comp_comm', ← hcomm, ← LinearMap.comp_assoc, hpi]
-  simp [FDRep.character]
-
-@[simp]
-theorem char_biprod (X Y : FDRep k G) : (X ⊞ Y).character = X.character + Y.character := by
-  ext g
-  have htot : (biprod.inl : X ⟶ X ⊞ Y).hom.hom.hom ∘ₗ (biprod.fst : X ⊞ Y ⟶ X).hom.hom.hom
-      + (biprod.inr : Y ⟶ X ⊞ Y).hom.hom.hom ∘ₗ (biprod.snd : X ⊞ Y ⟶ Y).hom.hom.hom
-      = LinearMap.id := by
-    have h := congrArg (fun t : (X ⊞ Y) ⟶ (X ⊞ Y) => t.hom.hom.hom)
-      (biprod.total (X := X) (Y := Y))
-    simp only [Action.id_hom] at h
-    exact h
-  have hsplit : (X ⊞ Y).ρ g
-      = ((X ⊞ Y).ρ g ∘ₗ (biprod.inl : X ⟶ X ⊞ Y).hom.hom.hom)
-          ∘ₗ (biprod.fst : X ⊞ Y ⟶ X).hom.hom.hom
-        + ((X ⊞ Y).ρ g ∘ₗ (biprod.inr : Y ⟶ X ⊞ Y).hom.hom.hom)
-          ∘ₗ (biprod.snd : X ⊞ Y ⟶ Y).hom.hom.hom := by
-    rw [LinearMap.comp_assoc, LinearMap.comp_assoc, ← LinearMap.comp_add, htot,
-      LinearMap.comp_id]
-  rw [FDRep.character, hsplit, map_add,
-    trace_comp_of_retraction biprod.inl biprod.fst biprod.inl_fst,
-    trace_comp_of_retraction biprod.inr biprod.snd biprod.inr_snd, Pi.add_apply]
-
 end Biproduct
 
 section TensorUnit
@@ -179,11 +138,6 @@ end TensorUnit
 section Kernel
 
 variable {k : Type u} {G : Type v} [Field k] [Group G]
-
-@[simp]
-theorem char_mul_of_mem_ker_left (V : FDRep k G) {g : G} (hg : g ∈ V.ρ.ker) (h : G) :
-    V.character (g * h) = V.character h := by
-  simp only [character, map_mul, MonoidHom.mem_ker.1 hg, one_mul]
 
 end Kernel
 

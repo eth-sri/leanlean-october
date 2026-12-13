@@ -51,12 +51,6 @@ section Field
 
 variable [Field k]
 
-@[simp]
-theorem char_stdRep (g : GL (Fin n) k) :
-    (stdRep k n).character g = Matrix.trace (g : Matrix (Fin n) (Fin n) k) := by
-  rw [Representation.character, stdRep_apply, ← Matrix.toLin'_apply']
-  exact Matrix.trace_toLin'_eq (g : Matrix (Fin n) (Fin n) k)
-
 end Field
 
 end DedekindZetaZeroFree.TauCeti

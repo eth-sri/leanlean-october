@@ -172,7 +172,7 @@ private lemma fourierCLM_apply (f : SchwartzMap (ι → ℂ) ℂ) :
   funext y
   rw [prodFourier_eq]
   simp [fourierCLM, SchwartzMap.compCLMOfContinuousLinearEquiv_apply,
-    SchwartzMap.fourier_coe, Function.comp_def, smul_eq_mul]
+    SchwartzMap.fourier_coe, Function.comp_def]
  def evalCLM (y : ι → ℂ) : SchwartzMap (ι → ℂ) ℂ →L[ℂ] ℂ :=
   (BoundedContinuousFunction.evalCLM ℂ y).comp
     (SchwartzMap.toBoundedContinuousFunctionCLM ℂ (ι → ℂ) ℂ)
@@ -283,7 +283,7 @@ theorem complex_coordinate_transport {F : Type} [Field F] [NumberField F]
       rw [MeasureTheory.Measure.smul_apply, MeasureTheory.volume_pi,
         MeasureTheory.Measure.pi_pi]
       simp only [ComplexWeil.mu, MeasureTheory.Measure.smul_apply,
-        Finset.prod_mul_distrib, Finset.prod_const, PoissonArch.haarScalar]
+        Finset.prod_mul_distrib, PoissonArch.haarScalar]
       norm_num [ENNReal.ofReal_pow]
       rw [Finset.prod_mul_distrib, Finset.prod_const]
       rfl
@@ -300,7 +300,7 @@ theorem complex_coordinate_transport {F : Type} [Field F] [NumberField F]
     simp only [ContinuousLinearEquiv.apply_symm_apply, Pi.zero_apply, zero_mul,
       Finset.sum_const_zero, zero_add]
     unfold ComplexWeil.psi
-    simp only [map_neg, Complex.mul_re, Complex.ofReal_ofNat]
+    simp only [Complex.mul_re]
     rw [← Complex.exp_sum]
     congr 1
     push_cast
@@ -401,7 +401,7 @@ theorem archChirp_complexCoordinates (b : F)
   congr 1
   unfold archComplexLift PoissonArch.tracePairing PoissonArch.fieldMul
   simp only [ContinuousLinearEquiv.apply_symm_apply, Prod.fst_mul, Prod.snd_mul,
-    Pi.mul_apply, Pi.zero_apply, mul_zero, zero_mul, Finset.sum_const_zero, zero_add]
+    Pi.mul_apply, Pi.zero_apply, mul_zero, Finset.sum_const_zero, zero_add]
   unfold ComplexWeil.psi
   rw [← Complex.exp_sum]
   congr 1
@@ -483,7 +483,7 @@ theorem archimedean_quadratic_operator (A : SArithmeticData F) (a : Fˣ)
   have hc : (fun w : ι => (mixedEmbedding F (1 / (2 * (a : F)))).2 w) =
       (fun w => 1 / (2 * ac w)) := by
     funext w
-    simp [ac, mixedEmbedding.mixedEmbedding_apply_isComplex, map_div₀, map_ofNat]
+    simp [ac, mixedEmbedding.mixedEmbedding_apply_isComplex, map_ofNat]
   have hF (f : PoissonArch.Space F → ℂ) (z : ι → ℂ) :
       PoissonArch.traceFourier F f (ArchimedeanSteps.complexLift F z) =
         ArchimedeanSteps.productFourier (fun z => f (ArchimedeanSteps.complexLift F z)) z := by
@@ -513,8 +513,8 @@ theorem archimedean_quadratic_operator (A : SArithmeticData F) (a : Fˣ)
   rw [hchirp]
   simp only [ArchimedeanSteps.productChirp]
   rw [hD, hF, hMfun, hgfun]
-  simp only [hb, hc, ArchimedeanSteps.productChirp, ArchimedeanSteps.productDilation,
-    ac, mul_assoc]
+  simp only [hb, hc, ArchimedeanSteps.productDilation,
+    ac]
   rfl
 
 end DedekindZetaZeroFree.QuadraticRawProduct.TensorKernelSteps

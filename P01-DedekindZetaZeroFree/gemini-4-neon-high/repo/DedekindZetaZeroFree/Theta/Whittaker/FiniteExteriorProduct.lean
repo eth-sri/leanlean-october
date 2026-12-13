@@ -151,7 +151,7 @@ theorem exteriorSlotValue_compact (p : ThetaBranch.ExteriorPrime R.A)
     (DigitMasks.exteriorFactor_le_compact R _ ha)]
   apply D.reference_value
   rw [D.bad_exact]
-  simp only [Sum.inr_ne_inl, false_and, exists_false, Sum.inr.injEq, false_or]
+  simp only [Sum.inr_ne_inl, exists_false, Sum.inr.injEq, false_or]
   rintro ⟨q, hq, hmem⟩
   subst q
   exact p.property hmem

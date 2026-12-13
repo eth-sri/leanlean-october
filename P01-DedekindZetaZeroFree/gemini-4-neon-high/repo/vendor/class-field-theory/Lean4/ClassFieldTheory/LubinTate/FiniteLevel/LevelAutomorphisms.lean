@@ -638,16 +638,6 @@ theorem standardLubinTateUnitParameterToGal_bijective
     ← standardLubinTateLevelField_finrank hπ n,
     ← standardLubinTateLevelField_natCard_gal hπ n]
 
-/-- Every finite-level automorphism is obtained from a finite unit
-parameter. -/
-theorem standardLubinTateUnitParameterToGal_surjective
-    (F : LocalField.{u, v} K) {π : F.valuationSubring}
-    (hπ : F.toCompleteDVF.valuation.IsUniformizer (π : K))
-    (n : ℕ) :
-    Function.Surjective
-      (standardLubinTateUnitParameterToGal F hπ n) :=
-  (standardLubinTateUnitParameterToGal_bijective F hπ n).2
-
 /-- Every standard finite Lubin--Tate level field is Galois over its base
 field. -/
 theorem standardLubinTateLevelField_isGalois

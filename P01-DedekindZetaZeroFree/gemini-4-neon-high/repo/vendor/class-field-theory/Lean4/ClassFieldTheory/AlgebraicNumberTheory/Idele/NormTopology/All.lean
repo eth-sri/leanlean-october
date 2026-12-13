@@ -1,11 +1,12 @@
 module
 
-public import ClassFieldTheory.AlgebraicNumberTheory.Idele.NormTopology.ArchimedeanNorm
+public import ClassFieldTheory.AlgebraicNumberTheory.Idele.Norm
+public import ClassFieldTheory.AlgebraicNumberTheory.Idele.Extension.IdeleNormComponents
+public import ClassFieldTheory.AlgebraicNumberTheory.Idele.Extension.IdealClass
+public import ClassFieldTheory.AlgebraicNumberTheory.Idele.Extension.NormLocalOrder
 public import ClassFieldTheory.AlgebraicNumberTheory.Idele.NormTopology.Continuity
 public import ClassFieldTheory.AlgebraicNumberTheory.Idele.NormTopology.ExtensionBehavior
-public import ClassFieldTheory.AlgebraicNumberTheory.Idele.NormTopology.FiniteNormArithmetic
-public import ClassFieldTheory.AlgebraicNumberTheory.Idele.NormTopology.IdeleClassNorm
-public import ClassFieldTheory.AlgebraicNumberTheory.Idele.NormTopology.NormOne
+public import ClassFieldTheory.AlgebraicNumberTheory.Idele.PrincipalNorm
 
 @[expose] public section
 

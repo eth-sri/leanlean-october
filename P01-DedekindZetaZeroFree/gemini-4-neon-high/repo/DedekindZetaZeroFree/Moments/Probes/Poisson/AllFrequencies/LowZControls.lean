@@ -112,7 +112,7 @@ theorem kernel_norm_le_M (u : Frequency D.recipe) (hu : u ≠ principalFrequency
         (Scales.yExponent : ℂ) * (w - 1)).re =
         (Scales.xExponent / 2 + ξ.re - 1 + Scales.yExponent * (w.re - 1)) + Scales.smoothingExponent * z.re := by
       simp only [Complex.add_re, Complex.sub_re, Complex.mul_re, Complex.ofReal_re,
-        Complex.ofReal_im, Complex.one_re, Complex.one_im]
+        Complex.ofReal_im, Complex.one_re]
       ring
     rw [hre]
     have hhz : |Scales.smoothingExponent * z.re| ≤ |Scales.smoothingExponent| * 2 := by

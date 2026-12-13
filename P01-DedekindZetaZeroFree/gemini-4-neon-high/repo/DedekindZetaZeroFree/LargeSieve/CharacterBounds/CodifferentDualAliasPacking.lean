@@ -160,7 +160,7 @@ theorem colored_euclidean_power_packing
   rw [hcard, Nat.cast_sum]
   calc
     _ ≤ ∑ k : Fin n, K * (1 + ρ ^ d * W) := Finset.sum_le_sum (fun k _ => hcolor k)
-    _ = _ := by simp [d, mul_comm, mul_left_comm, mul_assoc]
+    _ = _ := by simp [d, mul_comm, mul_left_comm]
 
 end
 end DedekindZetaZeroFree.ProbeAdditiveGramBounds.ArithmeticGramPacking
@@ -443,8 +443,8 @@ private theorem arch_product (F : Type) [Field F] [NumberField F]
     InfinitePlace.Completion.ringEquivComplexOfIsComplex_apply, Circle.coe_exp]
   rw [← Complex.exp_sum]
   congr 1
-  simp only [Complex.ofReal_mul, Complex.ofReal_ofNat, Complex.ofReal_sum,
-    Finset.mul_sum, Finset.sum_mul]
+  simp only [Complex.ofReal_mul, Complex.ofReal_ofNat,
+    Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro v _
   ring
@@ -686,7 +686,7 @@ theorem dual_alias_family_finite
     Set.finite_iUnion (fun i => (hA i).image (fun z => (i, z)))
   refine ⟨hf.toFinset, fun z => ?_⟩
   rw [Set.Finite.mem_toFinset]
-  simp only [Set.mem_iUnion, Set.mem_image, Prod.mk.injEq, A, Set.mem_setOf_eq]
+  simp only [Set.mem_iUnion, Set.mem_image, A, Set.mem_setOf_eq]
   constructor
   · rintro ⟨i, w, hw, rfl⟩
     exact hw

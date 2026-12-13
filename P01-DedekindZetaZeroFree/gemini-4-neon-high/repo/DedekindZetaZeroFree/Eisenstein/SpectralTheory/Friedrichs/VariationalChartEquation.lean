@@ -209,8 +209,7 @@ private theorem reindex_direction {n m : ℕ} (e : Fin n ≃ Fin m) (j : Fin n) 
     LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e (EuclideanSpace.single j 1) =
       EuclideanSpace.single (e j) 1 := by
   ext k
-  simp [LinearIsometryEquiv.piLpCongrLeft_apply, EuclideanSpace.single_apply,
-    e.symm_apply_eq, Pi.single_apply]
+  simp [    e.symm_apply_eq]
  def pullbackTest {n m : ℕ} (e : Fin n ≃ Fin m) (A : LocalBall n)
     (φ : TestFunction A.toOpens ℂ ⊤) : TestFunction (reindexedBall e A).toOpens ℂ ⊤ where
   toFun := fun p => φ ((LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e).symm p)
@@ -223,7 +222,7 @@ private theorem reindex_direction {n m : ℕ} (e : Fin n ≃ Fin m) (j : Fin n) 
     have heq : (fun p => φ ((LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e).symm p)) =
         φ ∘ he := by
       funext p
-      simp [he, Function.comp_def, LinearIsometryEquiv.coe_toHomeomorph]
+      simp [he]
     rw [heq, tsupport]
     rw [hs, ← he.preimage_closure]
     intro p hp

@@ -145,18 +145,8 @@ noncomputable def forwardSection (s : ℂ) (φ : CompactPicture) (g : ComplexGL2
  lemma ratio_wn (x : ℂ) :
     rowRatio (weyl * upperUnipotent x) = (1 + ‖x‖ ^ 2)⁻¹ := by
   unfold rowRatio bottomRowNormSq weyl upperUnipotent
-  simp [Matrix.GeneralLinearGroup.det, Matrix.GeneralLinearGroup.coe_mul,
+  simp [Matrix.GeneralLinearGroup.det,
     Matrix.mul_apply, Fin.sum_univ_two, Matrix.det_fin_two]
-
-structure CompactGroupChart (n : ℕ) where
-  domain : Set (Fin n → ℝ)
-  domain_open : IsOpen domain
-  closedSet : Set (Fin n → ℝ)
-  closedSet_compact : IsCompact closedSet
-  closedSet_subset : closedSet ⊆ domain
-  lift : (Fin n → ℝ) → ComplexSU2
-  lift_smooth : ContDiffOn ℝ ∞
-    (fun u => (lift u : Matrix (Fin 2) (Fin 2) ℂ)) domain
 
 structure ChartDifferentialOperator (n j : ℕ) (U : Set (Fin n → ℝ)) where
   coefficient : (q : Fin (j + 1)) → (Fin q.val → Fin n) → (Fin n → ℝ) → ℂ
@@ -254,7 +244,7 @@ private lemma radial_rpow_integral (p : ℝ) (hp : 1 < p) :
               (fun _ => (1 : ℝ)) (Set.Ioi (0 : ℝ)) (Set.Ioo (-π) π)]
           refine setIntegral_congr_fun (measurableSet_Ioi.prod measurableSet_Ioo) ?_
           intro q _
-          simp only [Pi.one_apply, mul_one]
+          simp only [mul_one]
     _ = π / (p - 1) := by
           rw [hrad, h2pi]
           field_simp
@@ -321,7 +311,7 @@ private lemma bottomRowLine_upper (a d : ℂˣ) (b : ℂ) (g : ComplexGL2) :
 private lemma bottomRowLine_wn (x : ℂ) :
     bottomRowLine (weyl * upperUnipotent x) = projectiveOpen x := by
   unfold bottomRowLine weyl upperUnipotent
-  simp [Matrix.GeneralLinearGroup.coe_mul, Matrix.mul_apply, Fin.sum_univ_two]
+  simp [Matrix.mul_apply, Fin.sum_univ_two]
 
 private lemma bottomRowLine_lower (u : ℂ) :
     bottomRowLine (lowerUnipotent u) = projectiveInfinity u := by

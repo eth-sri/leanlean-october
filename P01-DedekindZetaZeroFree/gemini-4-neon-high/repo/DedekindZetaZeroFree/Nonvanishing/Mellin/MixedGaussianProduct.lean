@@ -131,9 +131,7 @@ private theorem kernel_real_norm (x : K) (σ : ℝ) (q : InfinitePlace K → ℝ
       (‖mixedMellinGaussian K x (σ : ℂ) q‖ : ℂ) := by
   rw [norm_mixedMellinGaussian K x (σ : ℂ) q hq]
   unfold mixedMellinGaussian
-  simp only [Complex.ofReal_re, Complex.ofReal_prod, Complex.ofReal_mul,
-    Complex.ofReal_exp, Complex.ofReal_neg, Complex.ofReal_pow,
-    Complex.ofReal_natCast, Complex.ofReal_sub, Complex.ofReal_one]
+  simp
   apply Finset.prod_congr rfl
   intro v hv
   rw [Complex.ofReal_cpow (hq v).le]

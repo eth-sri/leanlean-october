@@ -190,7 +190,7 @@ theorem finite_polynomial_maximal :
   have hpoint : ∀ t, (∑ i, H i t) ≤ R * (1 + L ^ 2) * E := by
     intro t
     have he : (∑ k, ‖b k * phase (q k) t‖ ^ 2) = E := by
-      simp [phase_norm, norm_mul, E]
+      simp [phase_norm, E]
     have hb := hprefix m ι A K hK hop (fun k => b k * phase (q k) t)
     rw [he] at hb
     let d := fun k => (-Complex.I * (Real.log (q k) : ℂ)) * b k

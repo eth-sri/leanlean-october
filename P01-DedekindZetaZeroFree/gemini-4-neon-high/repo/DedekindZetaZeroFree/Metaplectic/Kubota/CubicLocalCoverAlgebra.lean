@@ -92,7 +92,7 @@ theorem rawInv_mul_cancel (x : CubicGL2Raw F ζ hζ v) :
     have hc := sigmaTwo_cocycle F ζ hζ v x.g x.g⁻¹ x.g
     simpa using hc.symm
   cases x
-  simp [rawMul, rawInv, rawOne, hi, mul_assoc, mul_left_comm, mul_comm]
+  simp [rawMul, rawInv, rawOne, hi, mul_comm]
 
 instance rawGroup : Group (CubicGL2Raw F ζ hζ v) where
   mul := rawMul F ζ hζ v

@@ -80,7 +80,7 @@ theorem mem_unitShell_iff (v : HeightOneSpectrum (𝓞 F)) (x : v.adicCompletion
   induction g using WithZero.expRecOn with
   | zero => simp
   | exp i =>
-    simp only [neg_zero, WithZero.exp_zero, ← WithZero.exp_zero,
+    simp only [neg_zero, ← WithZero.exp_zero,
       WithZero.exp_le_exp, WithZero.exp_inj]
     omega
 
@@ -208,7 +208,7 @@ theorem fourier_ballTest (v : HeightOneSpectrum (𝓞 F))
     apply integral_congr_ae
     filter_upwards with x
     by_cases hx : x ∈ finiteCompletionBall F v n
-    · simp [Set.indicator_of_mem hx, χ, mul_comm, neg_mul, mul_neg]
+    · simp [Set.indicator_of_mem hx, χ, mul_comm, mul_neg]
     · simp [Set.indicator_of_notMem hx]
   rw [hint, ho.2, ← Measure.real, finiteCompletionBall_mass F v μ hμ n]
   by_cases hy : y ∈ finiteCompletionBall F v (-n)
@@ -291,7 +291,7 @@ theorem multiplicativeHaar_unitShell (v : HeightOneSpectrum (𝓞 F))
     have hv := (mem_unitShell_iff F v x).mp hx
     simp only [Set.mem_compl_iff, Set.mem_singleton_iff]
     intro hx0
-    simpa [hx0] using hv
+    simp [hx0] at hv
   unfold multiplicativeHaar
   rw [withDensity_apply _ hS, Measure.restrict_restrict hS,
     Set.inter_eq_left.mpr hzero]
@@ -375,10 +375,10 @@ theorem multiplicativeHaar_map_mul (v : HeightOneSpectrum (𝓞 F))
   have hscale : Measure.map (fun x => a * x) μ = (ENNReal.ofReal ‖a‖)⁻¹ • μ := by
     simpa only [Units.val_mk0] using CompletionHaarModule.map_mul F v μ (Units.mk0 a ha)
   rw [hscale, Measure.restrict_smul, lintegral_smul_measure] at hm
-  simp only [ENNReal.smul_def, smul_eq_mul, Units.val_mk0] at hm
+  simp only [smul_eq_mul] at hm
   simp_rw [hmul] at hm
   rw [lintegral_const_mul _ hD] at hm
-  exact (ENNReal.mul_right_inj (by simp [ha]) (by simp [ha])).mp hm.symm
+  exact (ENNReal.mul_right_inj (by simp) (by simp [ha])).mp hm.symm
 
 theorem multiplicativeHaar_eq_smul (v : HeightOneSpectrum (𝓞 F)) (μ : Measure (v.adicCompletion F)) :
     multiplicativeHaar F v μ = ENNReal.ofReal ((1 - (q F v : ℝ)⁻¹)⁻¹) •
@@ -557,7 +557,7 @@ theorem exists_conductorZero_rescaling (v : HeightOneSpectrum (𝓞 F))
   constructor
   · intro hy
     by_contra hyO
-    have hy0 : y ≠ 0 := by intro he; simp [he, mem_finiteCompletionBall] at hyO
+    have hy0 : y ≠ 0 := by intro he; simp [he] at hyO
     have hval : 1 ≤ Valued.v (π * y) := by
       rw [map_mul, finiteCompletionUniformizer_valuation]
       change 1 ≤ WithZero.exp (-1) * Valued.v y

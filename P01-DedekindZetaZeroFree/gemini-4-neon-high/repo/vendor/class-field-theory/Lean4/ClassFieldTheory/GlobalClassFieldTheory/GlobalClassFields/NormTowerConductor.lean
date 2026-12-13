@@ -243,26 +243,6 @@ theorem ideleClassNormQuotientTowerMap_ker :
           (QuotientGroup.mk' ((_root_.ideleClassNorm K L).range)))
         (Subgroup.comap_id ((_root_.ideleClassNorm K M).range)))
 
-/-- Quotienting the top norm quotient by the image of the intermediate
-norm subgroup gives the intermediate norm quotient. -/
-def ideleClassNormQuotientModuloIntermediateEquiv :
-    ((IdeleClassGroup K ⧸
-          (_root_.ideleClassNorm K L).range) ⧸
-        Subgroup.map
-          (QuotientGroup.mk'
-            ((_root_.ideleClassNorm K L).range))
-          ((_root_.ideleClassNorm K M).range)) ≃*
-      (IdeleClassGroup K ⧸
-        (_root_.ideleClassNorm K M).range) :=
-  (QuotientGroup.quotientMulEquivOfEq
-      (ideleClassNormQuotientTowerMap_ker
-        (K := K) (M := M) (L := L)).symm).trans
-    (QuotientGroup.quotientKerEquivOfSurjective
-      (ideleClassNormQuotientTowerMap
-        (K := K) (M := M) (L := L))
-      (ideleClassNormQuotientTowerMap_surjective
-        (K := K) (M := M) (L := L)))
-
 /-- The tower norm-quotient transition transported to the
 narrow-finite-conductor ray-class norm-subgroup quotient presentations. -/
 noncomputable def
@@ -359,50 +339,6 @@ theorem
             (_root_.ideleClassNorm K M).range) := by
       rw [ideleClassNormQuotientTowerMap_ker
         (K := K) (M := M) (L := L)]
-
-omit [IsGalois K M] [IsGalois K L] in
-/-- The intermediate norm quotient order divides the top norm quotient
-order. -/
-theorem ideleClassNormQuotient_card_dvd_of_tower :
-    Nat.card
-        (IdeleClassGroup K ⧸
-          (_root_.ideleClassNorm K M).range) ∣
-      Nat.card
-        (IdeleClassGroup K ⧸
-          (_root_.ideleClassNorm K L).range) := by
-  simpa only [Subgroup.index_eq_card] using
-    Subgroup.index_dvd_of_le
-      (ideleClassNorm_range_le_of_tower
-        (K := K) (M := M) (L := L))
-
-/-- In a finite Galois tower, the narrow finite conductor of the intermediate
-norm subgroup is bounded by that of the top norm subgroup. -/
-theorem ideleClassNorm_narrowFiniteConductor_le_of_tower :
-    ideleClassNormNarrowFiniteConductor (K := K) (L := M) ≤
-      ideleClassNormNarrowFiniteConductor (K := K) (L := L) := by
-  exact
-    ConductorialSubgroup.narrowFiniteConductor_antitone
-      (ideleClassNormConductorialSubgroup (K := K) (L := L))
-      (ideleClassNormConductorialSubgroup (K := K) (L := M))
-      (ideleClassNorm_range_le_of_tower
-        (K := K) (M := M) (L := L))
-
-/-- In a finite Galois tower, every prime in the narrow finite conductor
-support of the intermediate norm subgroup also occurs in that of the top
-norm subgroup. -/
-theorem ideleClassNorm_narrowFiniteConductor_support_subset_of_tower :
-    (ideleClassNormNarrowFiniteConductor (K := K) (L := M)).support ⊆
-      (ideleClassNormNarrowFiniteConductor (K := K) (L := L)).support := by
-  intro v hv
-  have hne :
-      ideleClassNormNarrowFiniteConductor (K := K) (L := M) v ≠ 0 :=
-    Finsupp.mem_support_iff.mp hv
-  apply Finsupp.mem_support_iff.mpr
-  intro htopZero
-  apply hne
-  exact Nat.eq_zero_of_le_zero
-    ((ideleClassNorm_narrowFiniteConductor_le_of_tower
-      (K := K) (M := M) (L := L) v).trans_eq htopZero)
 
 end Tower
 

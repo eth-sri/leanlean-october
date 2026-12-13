@@ -111,7 +111,7 @@ theorem assembly (C : Context Q) (B : ℝ) (unit : Bool)
     unfold Context.pairSum
     apply Finset.sum_congr rfl
     intro p hp
-    split_ifs <;> simp [v, mul_assoc] <;> ring
+    split_ifs <;> simp [mul_assoc] <;> ring
   rw [heq]
   apply le_trans (norm_sum_le _ _)
   calc

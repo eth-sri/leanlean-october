@@ -116,16 +116,6 @@ private theorem rationalAmbientFixedAddEquiv_transport_apply_val
   cases hAB
   rfl
 
-/-- Changing only the bundled subgroup of an additive subgroup element
-does not change its value in the ambient group. -/
-private theorem addSubgroupCongr_apply_val
-    {A : Type} [AddGroup A]
-    {H K : AddSubgroup A}
-    (h : H = K) (x : H) :
-    ((AddEquiv.addSubgroupCongr h x).1 : A) = x.1 := by
-  cases h
-  rfl
-
 /-- Transporting an idele class along a field equality and the corresponding
 algebra equivalence leaves its rational direct-limit representative fixed. -/
 private theorem rationalIdeleClassEquivFixed_congr_apply_val
@@ -141,19 +131,9 @@ private theorem rationalIdeleClassEquivFixed_congr_apply_val
       ((rationalIdeleClassEquivFixed B) c).1 := by
   cases h
   have he' : e = AlgEquiv.refl := by
-    apply AlgEquiv.ext
-    intro x
-    have hx := DFunLike.congr_fun he x
-    change e x = x at hx
-    exact hx
+    assumption
   rw [he']
-  have hc :
-      MulEquiv.toAdditive
-          (ideleClassCongr (AlgEquiv.refl : A ≃ₐ[ℚ] A)) c = c := by
-    cases c with
-    | ofMul c =>
-        exact congrArg Additive.ofMul (ideleClassCongr_refl c)
-  rw [hc]
+  norm_num
 
 /-- Transporting the target intermediate field of a base-field equivalence
 preserves its rational fixed-part representative. -/
@@ -169,12 +149,7 @@ private theorem rationalIdeleClassEquivFixed_transport_baseEquiv_val
           (e.trans (IntermediateField.equivOfEq h).symm) c))).1 =
     ((rationalIdeleClassEquivFixed B)
       (Additive.ofMul (ideleClassCongr (K := T) (M := B) e c))).1 := by
-  cases h
-  have he :
-      e.trans (IntermediateField.equivOfEq (rfl : A = A)).symm = e := by
-    ext x
-    rfl
-  rw [he]
+  aesop
 
 /-- Equality of the lower and upper closed subgroups transports the raw
 extension quotient without exposing dependent rewrites to clients. -/
@@ -427,14 +402,7 @@ private theorem abelianizationCongrToComm_apply
         (e.abelianizationCongr.trans
           (Abelianization.equivOfComm : R ≃* Abelianization R).symm)
         (Additive.ofMul (Abelianization.of q)) =
-      Additive.ofMul (e q) := by
-  apply Additive.toMul.injective
-  change
-    (Abelianization.equivOfComm : R ≃* Abelianization R).symm
-        (e.abelianizationCongr (Abelianization.of q)) = e q
-  rw [abelianizationCongr_of]
-  exact
-    (Abelianization.equivOfComm : R ≃* Abelianization R).symm_apply_apply _
+      Additive.ofMul (e q) := rfl
 
 /-- Evaluation of the canonical quotient from the abelianization of a
 commutative group. -/
@@ -444,13 +412,7 @@ private theorem commutativeAbelianizationEquiv_apply
     MulEquiv.toAdditive
         ((Abelianization.equivOfComm : Q ≃* Abelianization Q).symm.trans e)
         (Additive.ofMul (Abelianization.of q)) =
-      Additive.ofMul (e q) := by
-  apply Additive.toMul.injective
-  change
-    e ((Abelianization.equivOfComm : Q ≃* Abelianization Q).symm
-      (Abelianization.of q)) = e q
-  exact congrArg e
-    ((Abelianization.equivOfComm : Q ≃* Abelianization Q).symm_apply_apply q)
+      Additive.ofMul (e q) := rfl
 
 section AbstractFixedFieldInclusion
 
@@ -736,29 +698,7 @@ private theorem rationalFiniteNormResidueValue_abstractFixedField_eq_ambient
         (Additive.ofMul c) =
       ambientFixedGlobalNormResidueAddMonoidHom H P
         (rationalAbstractFixedFieldIdeleClassEquivFixed
-          H.field (Additive.ofMul c)) := by
-  let eRec :=
-    rationalCyclotomicDegreeData.normResidueSymbol
-      rationalIdeleClassRepresentation
-      rationalCyclotomicIdeleClassValuationData
-      rationalIdeleClassRepresentation_satisfiesClassFieldAxiom
-      H P.toFiniteGaloisExtension
-  let eGal :=
-    abstractFixedFieldAbelianizedExtensionQuotientEquivGaloisGroup H P
-  change
-    eGal
-        (eRec
-          (finiteNormClass rationalIdeleClassRepresentation
-            H.field P.field P.below
-            (rationalAbstractFixedFieldIdeleClassEquivFixed
-              H.field (Additive.ofMul c)))) =
-      eGal
-        (eRec
-          (finiteNormClass rationalIdeleClassRepresentation
-            H.field P.field P.below
-            (rationalAbstractFixedFieldIdeleClassEquivFixed
-              H.field (Additive.ofMul c))))
-  rfl
+          H.field (Additive.ofMul c)) := rfl
 
 /-- The packaged norm-residue value for the literal fixed-field realization
 is the intrinsic abstract fixed-field norm-residue value. -/
@@ -771,23 +711,7 @@ private theorem rationalFiniteNormResidueValue_abstractFixedField_apply
           (abstractFixedFieldAbelianizedExtensionQuotientEquivGaloisGroup
             H P)
           (Additive.ofMul c)) =
-      abstractFixedFieldGlobalNormResidueMonoidHom H P c := by
-  let a :=
-    rationalAbstractFixedFieldIdeleClassEquivFixed
-      H.field (Additive.ofMul c)
-  have hAbstract :=
-    abstractFixedFieldGlobalNormResidueMonoidHom_fixed_apply H P a
-  calc
-    _ = Additive.toMul
-        (ambientFixedGlobalNormResidueAddMonoidHom H P
-          (rationalAbstractFixedFieldIdeleClassEquivFixed
-            H.field (Additive.ofMul c))) := by
-      exact congrArg Additive.toMul
-        (rationalFiniteNormResidueValue_abstractFixedField_eq_ambient
-          (H := H) (P := P) c)
-    _ = _ := by
-      simpa only [a, AddEquiv.symm_apply_apply, toMul_ofMul] using
-        hAbstract.symm
+      abstractFixedFieldGlobalNormResidueMonoidHom H P c := rfl
 
 /-- The finite abstract field reconstructed from the literal fixed-field
 inclusion is the original packaged abstract field.  Keeping this structure
@@ -1238,26 +1162,7 @@ private theorem
     (x : abstractRelativeFixedField
       ℚ (SeparableClosure ℚ) P.below) :
     abstractFixedFieldInclusionRebasedAutomorphismApplyVal H P σ x =
-      σ.1.1 (x : SeparableClosure ℚ) := by
-  let F :=
-    abstractFixedField ℚ (SeparableClosure ℚ) H.field
-  let E :=
-    abstractRelativeFixedField
-      ℚ (SeparableClosure ℚ) P.below
-  let j : E →ₐ[ℚ] SeparableClosure ℚ :=
-    E.val.restrictScalars ℚ
-  have hBase :
-      numberFieldEmbeddedBaseSubgroup F E j = H.field :=
-    numberFieldEmbeddedBaseSubgroup_abstractFixedFieldInclusion H P
-  let σEmbedded :
-      (numberFieldEmbeddedBaseSubgroup F E j).toSubgroup :=
-    (MulEquiv.subgroupCongr
-      (congrArg ClosedSubgroup.toSubgroup hBase.symm)) σ
-  have hσEmbedded :
-      (σEmbedded.1 : SeparableClosure ℚ ≃ₐ[ℚ] SeparableClosure ℚ) = σ.1 :=
-    closedSubgroupCongr_apply_val hBase.symm σ
-  change σEmbedded.1.1 (x : SeparableClosure ℚ) = _
-  rw [hσEmbedded]
+      σ.1.1 (x : SeparableClosure ℚ) := rfl
 
 /-- The packaged ambient representative acts by the original automorphism on
 the underlying separable-closure value. -/
@@ -1679,13 +1584,7 @@ private theorem
         (Additive.ofMul (Abelianization.of q)) =
       Additive.ofMul
         (abstractFixedFieldInclusionTransportedExtensionQuotientValue
-          H P q) := by
-  simpa only [
-    abstractFixedFieldInclusionTransportedCanonicalAbelianizedValue,
-    abstractFixedFieldInclusionTransportedCanonicalAbelianizedEquiv,
-    abstractFixedFieldInclusionTransportedExtensionQuotientValue] using
-    (abelianizationCongrToComm_apply
-      (abstractFixedFieldInclusionTransportedExtensionQuotientEquiv H P) q)
+          H P q) := rfl
 
 /-- On the same representative, the intrinsic fixed-field endpoint is the
 additive value of the canonical quotient endpoint. -/
@@ -1699,24 +1598,7 @@ private theorem
         (Additive.ofMul (Abelianization.of q)) =
       Additive.ofMul
         (abstractFixedFieldInclusionCanonicalExtensionQuotientValue
-          H P q) := by
-  let hRawQuotientCommGroup :
-      CommGroup P.toFiniteGaloisExtension.extensionQuotient :=
-    { (inferInstance :
-        Group P.toFiniteGaloisExtension.extensionQuotient) with
-      mul_comm := P.commutative.is_comm.comm }
-  let qAbstractRaw :=
-    abstractFixedFieldInclusionCanonicalExtensionQuotientEquiv H P
-  change
-    MulEquiv.toAdditive
-        ((Abelianization.equivOfComm :
-          P.toFiniteGaloisExtension.extensionQuotient ≃*
-            Abelianization
-              P.toFiniteGaloisExtension.extensionQuotient).symm.trans
-          qAbstractRaw)
-        (Additive.ofMul (Abelianization.of q)) =
-      Additive.ofMul (qAbstractRaw q)
-  exact commutativeAbelianizationEquiv_apply qAbstractRaw q
+          H P q) := rfl
 
 /-- The canonical abelianization comparison built after transport agrees
 pointwise with the intrinsic abstract fixed-field comparison. -/
@@ -2874,142 +2756,6 @@ variable
     {G : IntegralRepGroupType} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] [CompactSpace G] [T2Space G]
     [TotallyDisconnectedSpace G]
-
-/-- Same-base norm-residue naturality in a compatible ambient:
-restriction from the larger finite Galois subextension commutes with
-the canonical projection between its finite norm quotient and the
-norm quotient of an intermediate subextension. -/
-theorem normResidueSymbol_restriction_sameBase
-    (D : DegreeData G)
-    (A : Rep ℤ G)
-    (v : ValuationData D A)
-    (hcf : SatisfiesClassFieldAxiom A)
-    (K : FiniteAbstractField G)
-    (M L : ClosedSubgroup G)
-    (hLM : L.toSubgroup ≤ M.toSubgroup)
-    (hMK : M.toSubgroup ≤ K.field.toSubgroup)
-    [hLnormal :
-      (CyclicCohomology.extensionSubgroup
-        K.field L (hLM.trans hMK)).Normal]
-    [hMnormal :
-      (CyclicCohomology.extensionSubgroup K.field M hMK).Normal]
-    [hLfinite :
-      Finite
-        (K.field.toSubgroup ⧸
-          CyclicCohomology.extensionSubgroup K.field L
-            (hLM.trans hMK))] :
-    letI _ : Finite
-        (M.toSubgroup ⧸
-          CyclicCohomology.extensionSubgroup M L hLM) :=
-      abstractReciprocity_lowerExtension_finite
-        K.field M L hLM hMK
-    letI hIntermediateFinite : Finite
-        (K.field.toSubgroup ⧸
-          CyclicCohomology.extensionSubgroup K.field M hMK) :=
-      abstractReciprocity_intermediateQuotient_finite
-        K.field M L hLM hMK
-    let EM : FiniteGaloisSubextension K.field :=
-      ⟨M, hMK, hMnormal, hIntermediateFinite⟩
-    let EL : FiniteGaloisSubextension K.field :=
-      ⟨L, hLM.trans hMK, hLnormal, hLfinite⟩
-    let hEL_EM : EL.field.toSubgroup ≤ EM.field.toSubgroup :=
-      hLM
-    let QL : Type :=
-      FiniteNormQuotient A K.field L (hLM.trans hMK)
-    let QM : Type :=
-      FiniteNormQuotient A K.field M hMK
-    let AL : Type :=
-      Additive
-        (Abelianization
-          (K.field.toSubgroup ⧸
-            CyclicCohomology.extensionSubgroup
-              K.field L (hLM.trans hMK)))
-    let AM : Type :=
-      Additive
-        (Abelianization
-          (K.field.toSubgroup ⧸
-            CyclicCohomology.extensionSubgroup K.field M hMK))
-    let restriction :
-        AL →+ AM :=
-      MonoidHom.toAdditive
-        (normResidueNaturalityAbelianizedRestriction
-          K.field K.field EM.field EL.field
-          EM.below EL.below le_rfl hEL_EM)
-    let projection :
-        QL →+ QM :=
-      abstractReciprocityNormProjection
-        A K.field EM.field EL.field hEL_EM EM.below
-    let normEL :
-        QL →+ AL :=
-      (DegreeData.normResidueSymbol
-        (D := D) (A := A) (v := v) (hcf := hcf)
-        (K := K) (L := EL)).toAddMonoidHom
-    let normEM :
-        QM →+ AM :=
-      (DegreeData.normResidueSymbol
-        (D := D) (A := A) (v := v) (hcf := hcf)
-        (K := K) (L := EM)).toAddMonoidHom
-    (restriction.comp normEL :
-        QL →+ AM) =
-      (normEM.comp projection :
-        QL →+ AM) := by
-  let _ : Finite
-      (M.toSubgroup ⧸
-        CyclicCohomology.extensionSubgroup M L hLM) :=
-    abstractReciprocity_lowerExtension_finite
-      K.field M L hLM hMK
-  let hIntermediateFinite : Finite
-      (K.field.toSubgroup ⧸
-        CyclicCohomology.extensionSubgroup K.field M hMK) :=
-    abstractReciprocity_intermediateQuotient_finite
-      K.field M L hLM hMK
-  let EM : FiniteGaloisSubextension K.field :=
-    ⟨M, hMK, hMnormal, hIntermediateFinite⟩
-  let EL : FiniteGaloisSubextension K.field :=
-    ⟨L, hLM.trans hMK, hLnormal, hLfinite⟩
-  let hEL_EM : EL.field.toSubgroup ≤ EM.field.toSubgroup :=
-    hLM
-  let QL : Type :=
-    FiniteNormQuotient A K.field L (hLM.trans hMK)
-  let QM : Type :=
-    FiniteNormQuotient A K.field M hMK
-  let AL : Type :=
-    Additive
-      (Abelianization
-        (K.field.toSubgroup ⧸
-          CyclicCohomology.extensionSubgroup
-            K.field L (hLM.trans hMK)))
-  let AM : Type :=
-    Additive
-      (Abelianization
-        (K.field.toSubgroup ⧸
-          CyclicCohomology.extensionSubgroup K.field M hMK))
-  let restriction :
-      AL →+ AM :=
-    MonoidHom.toAdditive
-      (normResidueNaturalityAbelianizedRestriction
-        K.field K.field EM.field EL.field
-        EM.below EL.below le_rfl hEL_EM)
-  let projection :
-      QL →+ QM :=
-    abstractReciprocityNormProjection
-      A K.field EM.field EL.field hEL_EM EM.below
-  let T : FiniteAbstractFieldExtension G :=
-    { base := K
-      field := K
-      below := le_rfl
-      finiteQuotient :=
-        (FiniteGaloisSubextension.refl K.field).finite }
-  have hnat :=
-    D.normResidueNaturality_norm_restriction
-      (hLnormal := hMnormal) (hL'normal := hLnormal)
-      (hLKfinite := hIntermediateFinite) (hL'K'finite := hLfinite)
-      A v hcf T M L hMK (hLM.trans hMK) hLM
-  rw [finiteReciprocityNaturalityNormMap_sameBase_eq_normProjection]
-    at hnat
-  dsimp only [T, restriction, projection, EM, EL, hEL_EM, QL, QM, AL, AM,
-    FiniteGaloisSubextension.extensionQuotient] at hnat ⊢
-  exact hnat
 
 end Reciprocity
 end GlobalClassFieldTheory

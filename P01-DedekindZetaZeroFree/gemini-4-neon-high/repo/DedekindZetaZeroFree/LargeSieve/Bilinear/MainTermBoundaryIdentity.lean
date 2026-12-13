@@ -66,8 +66,7 @@ private lemma row_partition (c m : Ideal (𝓞 F)) (K : ℝ) (hK : 1 ≤ K)
       (Sieve.pairwiseDisjoint_clippedDyadicBlock F m K hK) (f := f)).symm
     rw [Sieve.biUnion_clippedDyadicBlock F m K hK, Finset.sum_range_succ'] at hsum
     simpa only [clipped_succ, clipped_zero m K hK, unit_eq c m K hK, add_comm] using hsum
-  · intro i hi j hj heq
-    exact pow_right_injective₀ (by norm_num : (0:ℝ)<2) (by norm_num : (2:ℝ) ≠ 1) heq
+  · norm_num
 
 lemma original_partition (C : Context Q) (hK : 1 ≤ C.K) (f : Ideal (𝓞 F) → ℂ) :
     (∑ a ∈ C.originalRows 1 true, f a) +
@@ -189,13 +188,7 @@ private theorem sqrt_prefactor (M e j a : ℝ)
   rw [Real.sqrt_div (by positivity), Real.sqrt_div (by positivity), Real.sqrt_mul he.le]
   have hsM := Real.sq_sqrt hM.le
   have hse := Real.sq_sqrt he.le
-  have hsj := Real.sq_sqrt hj.le
-  have hMa := Real.sqrt_pos.mpr hM
-  have hea := Real.sqrt_pos.mpr he
-  have hja := Real.sqrt_pos.mpr hj
-  have haa := Real.sqrt_pos.mpr ha
-  field_simp
-  nlinarith
+  grind
 
 private theorem norm_pos {a : Ideal (𝓞 F)} (ha : a ≠ ⊥) : 0 < norm a := by
   unfold ExplicitTerms.norm

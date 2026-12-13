@@ -37,13 +37,6 @@ theorem boundedNormIdeals_mono (F : Type*) [Field F] [NumberField F]
   exact le_trans hI hXY
 
 @[simp]
-theorem boundedNormIdeals_eq_empty_of_neg (F : Type*) [Field F] [NumberField F]
-    {X : ℝ} (hX : X < 0) : boundedNormIdeals F X = ∅ := by
-  ext I
-  simp only [mem_boundedNormIdeals, Finset.notMem_empty, iff_false, not_le]
-  exact lt_of_lt_of_le hX (Nat.cast_nonneg (Ideal.absNorm I))
-
-@[simp]
 theorem boundedNormIdeals_eq_singleton_bot (F : Type*) [Field F] [NumberField F]
     {X : ℝ} (hX0 : 0 ≤ X) (hX1 : X < 1) : boundedNormIdeals F X = {⊥} := by
   ext I

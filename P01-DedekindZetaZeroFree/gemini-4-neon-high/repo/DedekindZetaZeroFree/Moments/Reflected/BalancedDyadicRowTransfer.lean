@@ -144,7 +144,7 @@ theorem compactShape_idealFiber_bound (A : SArithmeticData F)
       have he : ThetaReflectionData.rowUnit A m.val /
           ThetaReflectionData.rowUnit A n = Units.map (algebraMap A.R F).toMonoidHom (v m) := by
         apply Units.ext
-        simp only [Units.val_div_eq_div_val, Units.coe_map, MonoidHom.coe_coe,
+        simp only [Units.val_div_eq_div_val, Units.coe_map,
           ThetaReflectionData.rowUnit, Units.val_mk0]
         change (m.val.val : F) / (n.val : F) = (((v m : A.R) : F))
         have h := congrArg (fun r : A.R => (r : F)) (hv m)

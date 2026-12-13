@@ -362,7 +362,7 @@ private lemma coefficient_bound {F : Type} [Field F] [NumberField F]
     nlinarith [norm_nonneg (η e), norm_nonneg (UniqueFactorizationMonoid.moebius e : ℂ)]
   rw [norm_mul]
   apply (mul_le_mul_of_nonneg_right hb (norm_nonneg _)).trans_eq
-  simp [norm_div, norm_mul, Complex.norm_natCast, Complex.norm_real,
+  simp [Complex.norm_real,
     abs_of_nonneg hM.le, abs_of_nonneg (Real.sqrt_nonneg _), map_mul]
 private lemma pair_scale_bounds {F : Type} [Field F] [NumberField F]
     (q d e u v : Ideal (𝓞 F)) (hq : q ≠ ⊥) (hd : d ≠ ⊥)

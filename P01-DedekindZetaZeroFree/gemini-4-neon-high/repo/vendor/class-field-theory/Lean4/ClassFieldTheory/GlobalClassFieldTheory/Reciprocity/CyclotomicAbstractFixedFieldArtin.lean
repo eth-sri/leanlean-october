@@ -1061,21 +1061,6 @@ noncomputable def
   isGalois :=
     (abstractFixedFieldCyclotomicFiniteLayer_isAbelianGalois H E).toIsGalois
 
-/-- The explicit base algebra on a finite cyclotomic layer is the canonical
-intermediate-field inclusion used by the finite Galois inverse system. -/
-theorem abstractFixedFieldCyclotomicFiniteLayer_baseAlgebra_eq_algebra'
-    (H : FiniteAbstractField
-      (SeparableClosure ℚ ≃ₐ[ℚ] SeparableClosure ℚ))
-    (E :
-      FiniteGaloisIntermediateField
-        ℚ rationalCyclotomicZHatField) :
-    abstractFixedFieldCyclotomicFiniteLayer_baseAlgebra H E =
-      (abstractFixedFieldCyclotomicFiniteGaloisLayer H E).algebra' := by
-  apply Algebra.algebra_ext
-  intro x
-  apply Subtype.ext
-  rfl
-
 /-- The finite Galois layer uses its canonical inclusion into the full
 relative fixed field for the upper scalar action. -/
 instance

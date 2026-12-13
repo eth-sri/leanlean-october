@@ -69,16 +69,6 @@ theorem standardLubinTatePolynomial_formula
         Polynomial.C π * Polynomial.X :=
   rfl
 
-/-- Evaluation of the standard polynomial has the expected two-term
-formula. -/
-@[simp]
-theorem standardLubinTatePolynomial_eval
-    (F : LocalField.{u, v} K) (π : F.valuationSubring)
-    (x : F.valuationSubring) :
-    (standardLubinTatePolynomial F π).eval x =
-      x ^ Nat.card F.residueField + π * x := by
-  simp [standardLubinTatePolynomial]
-
 /-- Coercing the standard polynomial to a power series gives the standard
 Lubin--Tate power series. -/
 @[simp]

@@ -245,13 +245,13 @@ private theorem cutoffLiftFunction_eLpNorm_le (A : KPFiniteCuspAtlas.Atlas F ζ 
   · filter_upwards with x
     dsimp [cutoffLiftFunction, D]
     by_cases hx : x ∈ Metric.ball 0 (C.chart i).radius
-    · simp only [cutoffLiftFunction, Set.indicator_of_mem hx, norm_mul, P.unitary_phase, mul_one]
+    · simp only [Set.indicator_of_mem hx, norm_mul, P.unitary_phase, mul_one]
       have hc : C.cutoff i x = C.phi i (D.toBase F ζ hζ hF U x) := by
         rw [C.cutoff_formula, Set.indicator_of_mem hx]
       rw [← hc]
       simpa only [Complex.norm_real, Real.norm_eq_abs] using
         mul_le_mul_of_nonneg_right (hB x) (norm_nonneg (v (D.toBase F ζ hζ hF U x) : ℂ))
-    · simp [cutoffLiftFunction, Set.indicator_of_notMem hx]
+    · simp [Set.indicator_of_notMem hx]
 
  def cutoffLiftLinear (A : KPFiniteCuspAtlas.Atlas F ζ hζ hF U)
     (M : Realization F ζ hζ hF U A) {K : Set (X F ζ hζ U)}
@@ -481,7 +481,7 @@ private theorem chartAverageBall_formula (A : KPFiniteCuspAtlas.Atlas F ζ hζ h
   rw [hc]
   simp only [Pi.smul_apply, smul_eq_mul]
   rw [hs]
-  simp only [Pi.smul_apply, smul_eq_mul, Finset.sum_apply, Chart.average,
+  simp only [Finset.sum_apply, Chart.average,
     Set.indicator_of_mem hxb]
   congr 1
   exact Finset.sum_congr rfl (fun g _ => hx g)
@@ -1012,7 +1012,7 @@ theorem untwisted_average_global_memLp (A : KPFiniteCuspAtlas.Atlas F ζ hζ hF 
     have hr := scalarDescent_spec F ζ hζ hF U A M C P i
     apply chart_descent_ae_unique F ζ hζ hF U A C i (hr (c • f)).1 ((hr f).1.const_smul c)
     · filter_upwards [hc (c • f), hc f, Lp.coeFn_smul c (S f)] with x hcf hf hh
-      simp only [Function.comp_apply, Pi.smul_apply, RingHom.id_apply] at *
+      simp only [Function.comp_apply, Pi.smul_apply] at *
       rw [hcf, hf, map_smul, hh]
     · exact (hr (c • f)).2.2
     · intro x hx

@@ -121,7 +121,7 @@ theorem integralTensorMap_field_square (p : Nat.Primes) (x : IntegralTensor F p)
       (((Padic.adicCompletionEquiv (𝓞 ℚ) p) (a : ℚ_[p])) ⊗ₜ[ℚ] (b : F)) v = _
     rw [finitePlaceTensorRingEquivAboveAdic_tmul]
     simp only [integralTensorMap, Algebra.TensorProduct.lift_tmul,
-      Algebra.ofId_apply, RingHom.toIntAlgHom_apply, integralDiagonalAt, Pi.ringHom_apply,
+      Algebra.ofId_apply, RingHom.toIntAlgHom_apply, integralDiagonalAt,
       Subring.coe_mul]
     change _ = (integerScalarMap F p v a : v.val.adicCompletion F) *
       algebraMap F (v.val.adicCompletion F) (b : F)

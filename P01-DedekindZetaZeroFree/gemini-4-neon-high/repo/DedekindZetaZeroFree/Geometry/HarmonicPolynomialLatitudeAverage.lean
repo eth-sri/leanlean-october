@@ -68,7 +68,7 @@ private lemma poly_integrable (p : MvPolynomial (Fin 3) ℂ) (u : ℝ)
     intro i
     fin_cases i <;> change Continuous _ <;> dsimp [latitudeAmbient]
     all_goals fun_prop
-  exact (hc.integrableOn_Icc).smul_measure (by simp [ENNReal.inv_ne_top]; positivity)
+  exact (hc.integrableOn_Icc).smul_measure (by simp; positivity)
 private lemma exists_profile (p : MvPolynomial (Fin 3) ℂ) :
     ∃ Q : Polynomial ℂ, ∀ u : ℝ, u ∈ Set.Icc (0:ℝ) 1 →
       (∫ θ : ℝ, polynomialSphere p (latitudePoint (.refl ℝ Ambient) u θ) ∂angleMeasure) = Q.eval (u:ℂ) := by
@@ -123,7 +123,7 @@ theorem latitude_average_polynomial (p : MvPolynomial (Fin 3) ℂ) :
     apply Subtype.ext
     rw [latitudePoint_val _ _ _ (by constructor <;> norm_num)]
     ext i
-    fin_cases i <;> simp [latitudeAmbient, north, PiLp.single_apply]
+    fin_cases i <;> simp [latitudeAmbient, north]
   have he := hQ 0 (by constructor <;> norm_num)
   simp only [hz, Complex.ofReal_zero, integral_const, Measure.real, hm,
     ENNReal.toReal_one, one_smul] at he

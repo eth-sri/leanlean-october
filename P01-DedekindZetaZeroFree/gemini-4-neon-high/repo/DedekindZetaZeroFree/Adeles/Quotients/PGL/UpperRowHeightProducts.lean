@@ -76,7 +76,7 @@ theorem infiniteFactor_upper_mul (B C : KPChamberHeight.AdelGL F)
     unfold KPChamberHeight.infiniteFactor
     dsimp only
     simp only [KPChamberHeight.rowAction, Fin.sum_univ_two,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
+      Matrix.cons_val_zero, Matrix.cons_val_one,
       map_zero, map_one, zero_mul, one_mul, zero_add]
   rw [hrow, hrow, hrow, map_mul]
   change _ = (Real.sqrt (‖Bv 1 0‖ ^ 2 + ‖Bv 1 1‖ ^ 2) / _) ^ _ * _
@@ -91,7 +91,7 @@ theorem rowHeight_upper_mul (B C : KPChamberHeight.AdelGL F)
   have hr : (![0, 1] : Fin 2 → F) ≠ 0 := by
     intro h
     have := congrFun h 1
-    simpa using this
+    simp at this
   have hf (A : KPChamberHeight.AdelGL F) :
       Function.HasFiniteMulSupport (KPChamberHeight.finiteFactor F ![0, 1] A) :=
     Filter.eventually_cofinite.mp
@@ -113,7 +113,7 @@ theorem rowHeight_upper_compact_bounds
   have hr : (![0, 1] : Fin 2 → F) ≠ 0 := by
     intro h
     have := congrFun h 1
-    simpa using this
+    simp at this
   let ℓ : KPChamberHeight.Line F := Projectivization.mk F ![0, 1] hr
   obtain ⟨m, M, hm, hmM, hb⟩ := KPChamberHeight.compact_uniform_height F S hS
   let z := KPChamberHeight.height F ℓ 1

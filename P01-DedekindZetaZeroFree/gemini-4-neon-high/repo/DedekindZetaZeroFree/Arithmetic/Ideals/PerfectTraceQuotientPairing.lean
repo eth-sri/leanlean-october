@@ -99,14 +99,7 @@ local notation "B" => rayTraceQuotientPairing m hm
     B (k + k') t = B k t * B k' t := by
   simp [rayTraceQuotientPairing, residueTraceQuotientPairing]
 
-@[simp] theorem rayTraceQuotientPairing_add_right (k : R) (t t' : T) :
-    B k (t + t') = B k t * B k t' := by
-  simp [rayTraceQuotientPairing, residueTraceQuotientPairing]
-
 @[simp] theorem rayTraceQuotientPairing_zero_left (t : T) : B 0 t = 1 := by
-  simp [rayTraceQuotientPairing, residueTraceQuotientPairing]
-
-@[simp] theorem rayTraceQuotientPairing_zero_right (k : R) : B k 0 = 1 := by
   simp [rayTraceQuotientPairing, residueTraceQuotientPairing]
 
 theorem rayTraceQuotientPairing_balance :
@@ -119,9 +112,6 @@ theorem rayTraceQuotientPairing_balance :
   rw [(rayTraceQuotientEquiv m hm).map_smul]
   exact residueTraceQuotientPairing_balance m hm (Ideal.Quotient.mk m r) k
     (rayTraceQuotientEquiv m hm t)
-
-@[simp] theorem norm_rayTraceQuotientPairing (k : R) (t : T) : ‖B k t‖ = 1 := by
-  exact norm_traceQuotientPairing _ _ _ _ _ _ _
 
 theorem rayTraceQuotientPairing_left_radical (k : R) :
     (∀ t : T, B k t = 1) ↔ k = 0 := by
@@ -146,42 +136,6 @@ def charCongr {G H : Type} [AddCommGroup G] [AddCommGroup H]
   left_inv χ := by ext x; simp
   right_inv χ := by ext x; simp
   map_add' χ ψ := by ext x; rfl
-
-def oneTraceEquiv (hm : m ≠ ⊥) :
-    fractionalIdealQuotient (1 : FractionalIdeal (NumberField.RingOfIntegers F)⁰ F)
-      (m : FractionalIdeal (NumberField.RingOfIntegers F)⁰ F) ≃+
-    AddChar (fractionalIdealQuotient (traceDualFractionalIdeal
-      (m : FractionalIdeal (NumberField.RingOfIntegers F)⁰ F))
-      (traceDualFractionalIdeal 1)) ℂ := by
-  exact AddEquiv.ofBijective
-    (traceQuotientPairing 1 _ one_ne_zero
-      ((residueFractionalIdeal_ne_zero_iff m).mpr hm) (residueFractionalIdeal_le_one m))
-    (by
-      letI : Finite (fractionalIdealQuotient
-          (1 : FractionalIdeal (NumberField.RingOfIntegers F)⁰ F)
-          (m : FractionalIdeal (NumberField.RingOfIntegers F)⁰ F)) := by
-        simpa only [one_mul] using conductorIdealQuotient_finite m hm 1 one_ne_zero
-      letI : Finite (fractionalIdealQuotient (traceDualFractionalIdeal
-          (m : FractionalIdeal (NumberField.RingOfIntegers F)⁰ F))
-          (traceDualFractionalIdeal 1)) := by
-        simpa only [one_mul] using conductorTraceQuotient_finite m hm 1 one_ne_zero
-      letI := Fintype.ofFinite (fractionalIdealQuotient
-        (1 : FractionalIdeal (NumberField.RingOfIntegers F)⁰ F)
-        (m : FractionalIdeal (NumberField.RingOfIntegers F)⁰ F))
-      letI := Fintype.ofFinite (fractionalIdealQuotient (traceDualFractionalIdeal
-        (m : FractionalIdeal (NumberField.RingOfIntegers F)⁰ F)) (traceDualFractionalIdeal 1))
-      apply (Fintype.bijective_iff_injective_and_card _).mpr
-      refine ⟨traceQuotientPairing_injective _ _ _ _ _, ?_⟩
-      rw [AddChar.card_eq, ← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card]
-      have hA : Nat.card (fractionalIdealQuotient
-          (1 : FractionalIdeal (NumberField.RingOfIntegers F)⁰ F)
-          (m : FractionalIdeal (NumberField.RingOfIntegers F)⁰ F)) = Ideal.absNorm m := by
-        simpa only [one_mul] using conductorIdealQuotient_card m hm 1 one_ne_zero
-      have hT : Nat.card (fractionalIdealQuotient (traceDualFractionalIdeal
-          (m : FractionalIdeal (NumberField.RingOfIntegers F)⁰ F))
-          (traceDualFractionalIdeal 1)) = Ideal.absNorm m := by
-        simpa only [one_mul] using conductorTraceQuotient_card m hm 1 one_ne_zero
-      exact hA.trans hT.symm)
 
 def oneTraceTransposeEquiv (hm : m ≠ ⊥) :
     fractionalIdealQuotient (traceDualFractionalIdeal

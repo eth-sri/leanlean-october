@@ -85,7 +85,7 @@ theorem section_laws (A : SArithmeticData F) (v₀ : InfinitePlace F) :
     · funext v
       by_cases hv : v = v₀
       · subst v
-        simp only [normSectionRaw, Pi.mulSingle_eq_same, Pi.mul_apply]
+        simp only [normSectionRaw, Pi.mulSingle_eq_same]
         apply Units.ext
         apply (InfinitePlace.Completion.extensionEmbedding v₀).injective
         simp only [Prod.fst_mul, Pi.mul_apply, Pi.mulSingle_eq_same, Units.val_mul, map_mul]

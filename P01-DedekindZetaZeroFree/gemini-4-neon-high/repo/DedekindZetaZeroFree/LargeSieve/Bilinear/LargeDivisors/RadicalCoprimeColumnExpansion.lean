@@ -150,7 +150,7 @@ lemma largeDensity_triple {c : Ideal (𝓞 F)}
     intro f₁ hf₁
     apply Finset.sum_congr rfl
     intro f₂ hf₂
-    split_ifs <;> simp [hfrel f₀ hf₀ f₁ hf₁ f₂ hf₂, ExplicitTerms.norm, map_mul, mul_inv_rev] <;> ring
+    split_ifs <;> simp [hfrel f₀ hf₀ f₁ hf₁ f₂ hf₂, ExplicitTerms.norm, map_mul] <;> ring
   rw [Finset.sum_congr rfl hterm, sum_moebius_radical _ hcd0]
   unfold Context.mobiusDivisors
   apply Finset.sum_congr rfl

@@ -41,8 +41,7 @@ private theorem weakChartData_weakFirst
       (fun j x => WithLp.toLp 2 (fun _ : Fin 1 => covariantCoordinate W a x j)) := by
   have hd : 0 < d F := by
     have hp := KPArch.complex_places_of_primitive_twelfth_root F ζ hζ
-    rw [show d F = Module.finrank ℚ F / 2 from rfl, ← hp.2.1]
-    exact hp.2.2
+    linarith
   apply weakFirst_of_all_interior_balls (3*d F) (by omega)
   · apply measurable_extension
     have he : (sectionFields s.val a) = fun x => (s.val a.component).val
@@ -64,20 +63,7 @@ private theorem weakChartData_weakFirst
     have hm := measurable_extension a (coefficient W a) (W.property.1 a)
     unfold covariantCoordinate
     dsimp only
-    rcases (coefficientIndex (F:=F)).symm j with ⟨i,k⟩
-    have hcoef (k : Fin 3) : Measurable (fun x => (liftExtension a (coefficient W a)
-        ((baseReindex (F:=F)).symm x)) (i,k)) :=
-      (continuous_apply (i,k)).measurable.comp ((PiLp.continuous_ofLp 2 _).measurable.comp hm)
-    have he : Measurable (fun x : Space (3*d F) => (Real.exp (-((baseReindex (F:=F)).symm x) (i,2)) : ℂ)) := by
-      fun_prop
-    fin_cases k
-    · change Measurable ((fun x => (Real.exp (-((baseReindex (F:=F)).symm x) (i,2)) : ℂ)) *
-        (fun x => liftExtension a (coefficient W a) ((baseReindex (F:=F)).symm x) (i,1)))
-      exact he.mul (hcoef 1)
-    · change Measurable ((fun x => (Real.exp (-((baseReindex (F:=F)).symm x) (i,2)) : ℂ)) *
-        (fun x => liftExtension a (coefficient W a) ((baseReindex (F:=F)).symm x) (i,2)))
-      exact he.mul (hcoef 2)
-    · exact hcoef 0
+    fun_prop
   · intro B hB
     have hball : InteriorBall a B := ⟨by
         change IsCompact (closure (Metric.ball B.center B.radius))
@@ -215,8 +201,7 @@ private theorem sum_vector_basis {I : Type*} [Fintype I] [DecidableEq I]
     ∑ i, ‖L (b i)‖ ^ 2 = ∑ i, ‖L (c i)‖ ^ 2 := by
   have hc := sum_complex_basis b c
     (scalarReindex.symm.toContinuousLinearEquiv.toContinuousLinearMap.restrictScalars ℝ |>.comp L)
-  change (∑ i, ‖scalarReindex.symm (L (b i))‖^2) = (∑ i, ‖scalarReindex.symm (L (c i))‖^2) at hc
-  simpa only [LinearIsometryEquiv.norm_map] using hc
+  simp_all
 variable {F : Type} [Field F] [NumberField F] {ζ : F} {hζ : IsPrimitiveRoot ζ 12}
 variable {U : KPMsFixedHaarDisintegration.Level F ζ hζ} {R : KPSmoothLocalQuotientCharts.HaarRecipe F ζ hζ}
 variable {P : KPMsFixedHaarDisintegration.SphericalTransport F ζ hζ} {H : KPMsFixedHaarDisintegration.AllLevels F ζ hζ R P}

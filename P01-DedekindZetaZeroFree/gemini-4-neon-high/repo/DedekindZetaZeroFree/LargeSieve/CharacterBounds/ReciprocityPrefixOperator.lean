@@ -356,21 +356,21 @@ theorem prefixBlock_bound (Q : DedekindZetaZeroFree.QuadraticHeckeFamily F c)
     (prefixBlock D.bad (2 * N) S j) z hs
   by_cases hi : i = 0
   · subst i
-    simp only [blockMajorant, if_pos rfl]
+    simp only [blockMajorant]
     have h0 : ((prefixBlock D.bad X R 0).card : ℝ) ≤ 1 := by
       exact_mod_cast prefixBlock_zero_card D.bad X R
     exact hc.trans (mul_le_mul_of_nonneg_right
       (mul_le_of_le_one_left (by positivity) h0) (by positivity))
   by_cases hj : j = 0
   · subst j
-    simp only [blockMajorant, if_neg hi, if_pos rfl]
+    simp only [blockMajorant, if_neg hi]
     have h0 : ((prefixBlock D.bad (2 * N) S 0).card : ℝ) ≤ 1 := by
       exact_mod_cast prefixBlock_zero_card D.bad (2 * N) S
     exact hc.trans (mul_le_mul_of_nonneg_right
       (mul_le_of_le_one_right (by positivity) h0) (by positivity))
   obtain ⟨i', rfl⟩ := Nat.exists_eq_succ_of_ne_zero hi
   obtain ⟨j', rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj
-  simp only [blockMajorant, Nat.succ_ne_zero, if_false, Nat.add_sub_cancel]
+  simp only [blockMajorant, Nat.succ_ne_zero, if_false]
   apply transposed_shell_bound Q D ((2 : ℝ) ^ i') ((2 : ℝ) ^ j')
   · intro a ha
     exact (Finset.mem_inter.mp (Finset.mem_inter.mp ha).2).1
@@ -407,7 +407,7 @@ theorem sum_blockMajorant (Q : DedekindZetaZeroFree.QuadraticHeckeFamily F c)
   rw [Finset.sum_range_succ']
   have hrow0 : (∑ j ∈ Finset.range (Vendor.dyadicLength (2 * N) + 1),
       blockMajorant Q D X N R S 0 j) = (S.card : ℝ) := by
-    simp only [blockMajorant, if_pos rfl]
+    simp only [blockMajorant]
     exact sum_prefixBlock_card D.bad (2 * N) (by linarith) S hS
   rw [hrow0]
   have hsum : (∑ i ∈ Finset.range (Vendor.dyadicLength X),

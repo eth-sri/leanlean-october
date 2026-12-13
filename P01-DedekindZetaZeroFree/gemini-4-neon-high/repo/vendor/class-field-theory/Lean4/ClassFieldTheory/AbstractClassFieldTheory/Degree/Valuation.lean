@@ -151,16 +151,6 @@ theorem canonicalValueQuotientMap_top_bijective
           ⟨z, AddSubgroup.mem_top z⟩,
         hz⟩
 
-/-- The quotient used by the norm has the positive degree carried by a
-finite abstract field. -/
-@[simp] theorem FiniteAbstractField.normToBase_index_eq_degree
-    {G : Type*} [Group G] [TopologicalSpace G]
-    (K : FiniteAbstractField G) :
-    (extensionSubgroup (baseField G) K.field
-      (le_baseField K.field)).index =
-      (K.toFiniteAbstractExtension.degree : ℕ) :=
-  K.toFiniteAbstractExtension.extensionSubgroup_index_eq_degree
-
 /-- **the valuation-quotient axiom.** A henselian valuation of `A_k` with respect to `d`.
 
 `integers_mem` and `canonical_value_quotient_bijective` are precisely

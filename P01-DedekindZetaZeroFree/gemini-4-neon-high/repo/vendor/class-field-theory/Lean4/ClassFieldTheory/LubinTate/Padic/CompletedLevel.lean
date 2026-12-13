@@ -579,19 +579,6 @@ theorem padicCompletedLevelPowerSeriesEval_X
   rw [padicCompletedLevelPowerSeriesEval,
     PowerSeries.coe_eval₂Hom, PowerSeries.eval₂_X]
 
-/-- Completed-level evaluation sends constants through the canonical Witt
-coefficient map. -/
-@[simp]
-theorem padicCompletedLevelPowerSeriesEval_C
-    (p : ℕ) [Fact p.Prime] (n : ℕ)
-    (x : (padicCompletedLevelCompleteDVF p n).valuationSubring)
-    (hx : PowerSeries.HasEval x)
-    (a : padicCompletedUnramifiedWittRing p) :
-    padicCompletedLevelPowerSeriesEval p n x hx (PowerSeries.C a) =
-      padicCompletedLevelWittCoefficientHom p n a := by
-  rw [padicCompletedLevelPowerSeriesEval,
-    PowerSeries.coe_eval₂Hom, PowerSeries.eval₂_C]
-
 /-- On polynomial power series, completed-level analytic evaluation agrees
 with ordinary polynomial evaluation. -/
 @[simp]

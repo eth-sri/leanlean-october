@@ -26,7 +26,7 @@ private theorem list_index {n : ℕ} (l : List (Fin n)) :
   intro i
   rw [MultiIndex.directions, List.count_flatMap,
     ← List.sum_toFinset _ (List.nodup_finRange n)]
-  simp [α, Function.comp_def, List.count_replicate]
+  simp [α, List.count_replicate]
 
 private theorem flat_word (n : ℕ) (w : List (Fin n)) (u : Space n → ℂ) :
     RightFrame.PullbackWords.directionalWord (fun i _ => EuclideanSpace.single i (1:ℝ)) w u =
@@ -556,7 +556,7 @@ private theorem raw_chart_sub (a : ActualChart (U := U) (H := H))
   obtain ⟨l,hl,hlval⟩ := hghol K hK hKω n v
   refine ⟨fun s => j s - l s, hj.sub hl, ?_⟩
   intro s hs x
-  simp only [Pi.sub_apply, ContinuousMap.sub_apply, hjval s hs x, hlval s hs x]
+  simp only [ContinuousMap.sub_apply, hjval s hs x, hlval s hs x]
   have he : (isotropyChart a).coefficient (f s - g s) =
       (isotropyChart a).coefficient (f s) - (isotropyChart a).coefficient (g s) := by
     funext y

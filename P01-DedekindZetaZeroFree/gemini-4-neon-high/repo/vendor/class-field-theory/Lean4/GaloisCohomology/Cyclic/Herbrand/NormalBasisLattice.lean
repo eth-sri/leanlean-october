@@ -77,12 +77,6 @@ theorem normalBasis_mem_integerLattice (σ : Gal(L / K)) :
   rw [IsGalois.normalBasis_apply]
   exact Submodule.subset_span (Set.mem_range_self σ)
 
-/-- Mathlib's normal-basis generator lies in the `𝒪_K`-span lattice `M`. -/
-theorem normalBasis_one_mem_integerLattice :
-    IsGalois.normalBasis K L (1 : Gal(L / K)) ∈
-      chosenNormalBasisIntegerLattice K L :=
-  normalBasis_mem_integerLattice (K := K) (L := L) (1 : Gal(L / K))
-
 /-- After extending scalars back to `K`, the normal-basis lattice spans all of
 `L`. -/
 theorem chosenNormalBasisIntegerLattice_field_span_eq_top :
@@ -161,13 +155,6 @@ theorem mem_baseIntegerScalarMulSubmodule_iff
       ∃ y : L, y ∈ N ∧ algebraMap 𝒪[K] L a * y = x :=
   Iff.rfl
 
-omit [FiniteDimensional K L] [IsGalois K L] in
-/-- Scalar multiplication by base integers preserves finite generation of submodules. -/
-theorem baseIntegerScalarMulSubmodule_fg_of_fg
-    (a : 𝒪[K]) {N : Submodule 𝒪[K] L} (hN : N.FG) :
-    (baseIntegerScalarMulSubmodule K L a N).FG :=
-  hN.map (baseIntegerScalarMulLinearMap K L a)
-
 variable [TopologicalSpace K] [IsNonarchimedeanLocalField K]
 
 /-- Multiplication of an `𝒪_K`-submodule by a power of the chosen base
@@ -188,14 +175,6 @@ theorem mem_chosenBaseUniformizerPowSubmodule_iff
       ∃ y : L, y ∈ N ∧
         algebraMap 𝒪[K] L (chosenIntegerRingUniformizer K ^ n) * y = x :=
   Iff.rfl
-
-omit [FiniteDimensional K L] [IsGalois K L] in
-/-- Multiplication by a chosen uniformizer power preserves finite generation. -/
-theorem chosenBaseUniformizerPowSubmodule_fg_of_fg
-    (n : Nat) {N : Submodule 𝒪[K] L} (hN : N.FG) :
-    (chosenBaseUniformizerPowSubmodule K L n N).FG :=
-  baseIntegerScalarMulSubmodule_fg_of_fg (K := K) (L := L)
-    (chosenIntegerRingUniformizer K ^ n) hN
 
 omit [FiniteDimensional K L] [IsGalois K L] in
 /-- Increasing the base-uniformizer exponent preserves membership after
@@ -236,12 +215,6 @@ theorem chosenBaseUniformizerPowSubmodule_succ_le
     chosenBaseUniformizerPowSubmodule K L (n + 1) N ≤
       chosenBaseUniformizerPowSubmodule K L n N :=
   chosenBaseUniformizerPowSubmodule_antitone (K := K) (L := L) N (Nat.le_succ n)
-
-/-- Every chosen uniformizer-power normal-basis lattice is finitely generated. -/
-theorem chosenBaseUniformizerPow_chosenNormalBasisIntegerLattice_fg (n : Nat) :
-    (chosenBaseUniformizerPowSubmodule K L n (chosenNormalBasisIntegerLattice K L)).FG :=
-  chosenBaseUniformizerPowSubmodule_fg_of_fg (K := K) (L := L) n
-    (chosenNormalBasisIntegerLattice_fg (K := K) (L := L))
 
 omit [FiniteDimensional K L] [IsGalois K L] in
 /-- If an `𝒪_K`-submodule spans `L` after extending scalars to `K`, then every
@@ -435,21 +408,6 @@ theorem exists_chosenBaseUniformizerPow_mul_mul_mem_of_fg_of_field_span_eq_top
       simpa [Algebra.smul_def, mul_assoc] using M.smul_mem a hx
     simpa [Algebra.smul_def, mul_assoc, mul_comm, mul_left_comm] using hscaled
 
-/-- A sufficiently deep uniformizer-power normal-basis lattice absorbs the indicated products. -/
-theorem exists_chosenBaseUniformizerPow_chosenNormalBasisIntegerLattice_mul_mul_mem :
-    ∃ n : Nat, ∀ x : L, x ∈ chosenNormalBasisIntegerLattice K L →
-      ∀ y : L, y ∈ chosenNormalBasisIntegerLattice K L →
-        algebraMap 𝒪[K] L (chosenIntegerRingUniformizer K ^ n) * (x * y) ∈
-          chosenNormalBasisIntegerLattice K L :=
-  exists_chosenBaseUniformizerPow_mul_mul_mem_of_fg_of_field_span_eq_top
-    (K := K) (L := L)
-    (M := chosenNormalBasisIntegerLattice K L)
-    (N := chosenNormalBasisIntegerLattice K L)
-    (P := chosenNormalBasisIntegerLattice K L)
-    (chosenNormalBasisIntegerLattice_fg (K := K) (L := L))
-    (chosenNormalBasisIntegerLattice_fg (K := K) (L := L))
-    (chosenNormalBasisIntegerLattice_field_span_eq_top (K := K) (L := L))
-
 omit [FiniteDimensional K L] [IsGalois K L] in
 /-- For sufficiently large `n`, the lattice `π_K^n M` is closed under
 multiplication.  It supplies the multiplicative
@@ -570,13 +528,6 @@ def inverseCorrectionPartialSum (x : L) (d : Nat) : L :=
   (Finset.range d).sum fun i => (-x) ^ (i + 1)
 
 omit [FiniteDimensional K L] [IsGalois K L] in
-/-- The zeroth inverse-correction partial sum is its initial term. -/
-@[simp]
-theorem inverseCorrectionPartialSum_zero (x : L) :
-    inverseCorrectionPartialSum (L := L) x 0 = 0 := by
-  simp [inverseCorrectionPartialSum]
-
-omit [FiniteDimensional K L] [IsGalois K L] in
 /-- Expands the inverse-correction partial sum at a successor index. -/
 theorem inverseCorrectionPartialSum_succ (x : L) (d : Nat) :
     inverseCorrectionPartialSum (L := L) x (d + 1) =
@@ -605,15 +556,6 @@ theorem one_add_mul_one_add_inverseCorrectionPartialSum (x : L) (d : Nat) :
   simpa [sub_neg_eq_add] using
     (mul_neg_geom_sum (x := (-x : L)) (n := d + 1))
 
-omit [FiniteDimensional K L] [IsGalois K L] in
-/-- The residual error after applying a finite inverse correction. -/
-theorem one_add_mul_one_add_inverseCorrectionPartialSum_sub_one
-    (x : L) (d : Nat) :
-    (1 + x) * (1 + inverseCorrectionPartialSum (L := L) x d) - 1 =
-      -((-x) ^ (d + 1)) := by
-  rw [one_add_mul_one_add_inverseCorrectionPartialSum]
-  simp [sub_eq_add_neg, add_assoc]
-
 omit [FiniteDimensional K L] [IsGalois K L]
   [TopologicalSpace K] [IsNonarchimedeanLocalField K] in
 /-- Inverse-correction partial sums remain in any additive set closed under multiplication. -/
@@ -627,20 +569,6 @@ theorem inverseCorrectionPartialSum_mem_of_mul_closed
   intro i _
   exact submodule_pow_succ_mem_of_mul_closed (K := K) (L := L)
     hmul (E.neg_mem hx) i
-
-omit [FiniteDimensional K L] [IsGalois K L]
-  [TopologicalSpace K] [IsNonarchimedeanLocalField K] in
-/-- A finite inverse correction kills `1+x` modulo the same multiplicatively
-closed additive lattice. -/
-theorem inverseCorrectionPartialProductError_mem_of_mul_closed
-    {E : Submodule 𝒪[K] L}
-    (hmul : ∀ x : L, x ∈ E → ∀ y : L, y ∈ E → x * y ∈ E)
-    {x : L} (hx : x ∈ E) (d : Nat) :
-    (1 + x) * (1 + inverseCorrectionPartialSum (L := L) x d) - 1 ∈ E := by
-  rw [one_add_mul_one_add_inverseCorrectionPartialSum_sub_one]
-  exact E.neg_mem
-    (submodule_pow_succ_mem_of_mul_closed (K := K) (L := L)
-      hmul (E.neg_mem hx) d)
 
 omit [FiniteDimensional K L] [IsGalois K L]
   [TopologicalSpace K] [IsNonarchimedeanLocalField K] in
@@ -820,13 +748,6 @@ theorem mem_integerRingFieldSubmodule_iff (x : L) :
     x ∈ integerRingFieldSubmodule K L ↔ x ∈ 𝒪[L] :=
   Iff.rfl
 
-omit [FiniteDimensional K L] [IsGalois K L] [TopologicalSpace K]
-  [IsNonarchimedeanLocalField K] in
-/-- Every integer-ring element lies in the corresponding field submodule. -/
-theorem integerRing_mem_integerRingFieldSubmodule (x : 𝒪[L]) :
-    (x : L) ∈ integerRingFieldSubmodule K L :=
-  x.2
-
 omit [FiniteDimensional K L] [IsGalois K L] in
 /-- A base-uniformizer multiple of `𝒪_L` is a zero-neighborhood in `L`. -/
 theorem chosenBaseUniformizerPow_integerRingFieldSubmodule_mem_nhds_zero
@@ -894,16 +815,6 @@ theorem mem_maximalIdealFieldSubmodule_iff (x : L) :
     x ∈ maximalIdealFieldSubmodule K L ↔
       ∃ a : 𝒪[L], a ∈ (𝓂[L] : Ideal 𝒪[L]) ∧ (a : L) = x :=
   Iff.rfl
-
-omit [FiniteDimensional K L] [IsGalois K L] [TopologicalSpace K]
-  [IsNonarchimedeanLocalField K] in
-/-- The maximal-ideal field submodule is contained in the integer-ring field submodule. -/
-theorem maximalIdealFieldSubmodule_le_integerRingFieldSubmodule :
-    maximalIdealFieldSubmodule K L ≤ integerRingFieldSubmodule K L := by
-  intro x hx
-  rcases (mem_maximalIdealFieldSubmodule_iff (K := K) (L := L) x).1 hx with
-    ⟨a, _, rfl⟩
-  exact integerRing_mem_integerRingFieldSubmodule (K := K) (L := L) a
 
 omit [FiniteDimensional K L] [IsGalois K L] in
 /-- A finitely generated `𝒪_K`-submodule of `L` is sent into `𝒪_L` after
@@ -1196,67 +1107,6 @@ theorem chosenNormalBasisPrincipalUnitSet_inverseCorrectionPartialSum_mem {n : N
       chosenBaseUniformizerPowSubmodule K L n (chosenNormalBasisIntegerLattice K L) :=
   inverseCorrectionPartialSum_mem_of_mul_closed (K := K) (L := L) hmul hu d
 
-omit [Valuation.HasExtension
-  (ValuativeRel.valuation K) (ValuativeRel.valuation L)] in
-/-- A suitable normal-basis principal-unit set contains every inverse-correction partial sum. -/
-theorem exists_chosenNormalBasisPrincipalUnitSet_inverseCorrectionPartialSum_mem :
-    ∃ c : Nat, ∀ n : Nat, c ≤ n →
-      ∀ u : 𝒪[L]ˣ, u ∈ chosenNormalBasisPrincipalUnitSet K L n → ∀ d : Nat,
-        inverseCorrectionPartialSum (L := L)
-            ((((u : 𝒪[L]ˣ) : 𝒪[L]) - 1 : 𝒪[L]) : L) d ∈
-          chosenBaseUniformizerPowSubmodule K L n (chosenNormalBasisIntegerLattice K L) := by
-  rcases exists_chosenBaseUniformizerPow_chosenNormalBasisIntegerLattice_mul_mul_mem_self
-      (K := K) (L := L) with
-    ⟨c, hc⟩
-  refine ⟨c, ?_⟩
-  intro n hcn u hu d
-  exact chosenNormalBasisPrincipalUnitSet_inverseCorrectionPartialSum_mem
-    (K := K) (L := L) (hc n hcn) hu d
-
-omit [Valuation.HasExtension
-  (ValuativeRel.valuation K) (ValuativeRel.valuation L)] in
-/-- The inverse-correction product error remains in the chosen lattice. -/
-theorem chosenNormalBasisPrincipalUnitSet_inverseCorrectionPartialProductError_mem {n : Nat}
-    (hmul : ∀ x : L,
-      x ∈ chosenBaseUniformizerPowSubmodule K L n (chosenNormalBasisIntegerLattice K L) →
-      ∀ y : L,
-        y ∈ chosenBaseUniformizerPowSubmodule K L n (chosenNormalBasisIntegerLattice K L) →
-          x * y ∈ chosenBaseUniformizerPowSubmodule K L n (chosenNormalBasisIntegerLattice K L))
-    {u : 𝒪[L]ˣ} (hu : u ∈ chosenNormalBasisPrincipalUnitSet K L n) (d : Nat) :
-    (((u : 𝒪[L]ˣ) : 𝒪[L]) : L) *
-        (1 + inverseCorrectionPartialSum (L := L)
-          ((((u : 𝒪[L]ˣ) : 𝒪[L]) - 1 : 𝒪[L]) : L) d) - 1 ∈
-      chosenBaseUniformizerPowSubmodule K L n (chosenNormalBasisIntegerLattice K L) := by
-  let E : Submodule 𝒪[K] L :=
-    chosenBaseUniformizerPowSubmodule K L n (chosenNormalBasisIntegerLattice K L)
-  let x : L := ((((u : 𝒪[L]ˣ) : 𝒪[L]) - 1 : 𝒪[L]) : L)
-  have hx : x ∈ E := hu
-  have herror :
-      (1 + x) * (1 + inverseCorrectionPartialSum (L := L) x d) - 1 ∈ E :=
-    inverseCorrectionPartialProductError_mem_of_mul_closed
-      (K := K) (L := L) hmul hx d
-  have hu_eq : 1 + x = (((u : 𝒪[L]ˣ) : 𝒪[L]) : L) := by
-    simp [x]
-  simpa [E, x, hu_eq] using herror
-
-omit [Valuation.HasExtension
-  (ValuativeRel.valuation K) (ValuativeRel.valuation L)] in
-/-- A suitable normal-basis principal-unit set contains every inverse-correction product error. -/
-theorem exists_chosenNormalBasisPrincipalUnitSet_inverseCorrectionPartialProductError_mem :
-    ∃ c : Nat, ∀ n : Nat, c ≤ n →
-      ∀ u : 𝒪[L]ˣ, u ∈ chosenNormalBasisPrincipalUnitSet K L n → ∀ d : Nat,
-        (((u : 𝒪[L]ˣ) : 𝒪[L]) : L) *
-            (1 + inverseCorrectionPartialSum (L := L)
-              ((((u : 𝒪[L]ˣ) : 𝒪[L]) - 1 : 𝒪[L]) : L) d) - 1 ∈
-          chosenBaseUniformizerPowSubmodule K L n (chosenNormalBasisIntegerLattice K L) := by
-  rcases exists_chosenBaseUniformizerPow_chosenNormalBasisIntegerLattice_mul_mul_mem_self
-      (K := K) (L := L) with
-    ⟨c, hc⟩
-  refine ⟨c, ?_⟩
-  intro n hcn u hu d
-  exact chosenNormalBasisPrincipalUnitSet_inverseCorrectionPartialProductError_mem
-    (K := K) (L := L) (hc n hcn) hu d
-
 /-- Successive powers of the negative deviation from one converge to zero. -/
 theorem chosenNormalBasisPrincipalUnitSet_neg_sub_one_pow_succ_tendsto_zero
     [TopologicalSpace L] [IsNonarchimedeanLocalField L] {n : Nat}
@@ -1276,29 +1126,6 @@ theorem chosenNormalBasisPrincipalUnitSet_neg_sub_one_pow_succ_tendsto_zero
       (((u : 𝒪[L]ˣ) : 𝒪[L]) - 1) ∈ (𝓂[L] : Ideal 𝒪[L]) := by
     simpa [pow_one] using hpow
   exact tendsto_neg_pow_succ_of_mem_maximalIdeal L hmax
-
-/-- A suitable normal-basis principal-unit set has powers of the negative
-deviation converging to zero. -/
-theorem exists_chosenNormalBasisPrincipalUnitSet_neg_sub_one_pow_succ_tendsto_zero
-    [TopologicalSpace L] [IsNonarchimedeanLocalField L] :
-    ∃ c : Nat, ∀ n : Nat, c ≤ n →
-      ∀ u : 𝒪[L]ˣ, u ∈ chosenNormalBasisPrincipalUnitSet K L n →
-        Tendsto
-          (fun d : Nat => (-(((u : 𝒪[L]ˣ) : 𝒪[L]) - 1)) ^ (d + 1))
-          atTop (nhds (0 : 𝒪[L])) := by
-  rcases exists_chosenBaseUniformizerPow_chosenNormalBasisIntegerLattice_le_maximalIdealFieldSubmodule
-      (K := K) (L := L) with
-    ⟨c, hc⟩
-  refine ⟨c, ?_⟩
-  intro n hcn u hu
-  have hle :
-      chosenBaseUniformizerPowSubmodule K L n (chosenNormalBasisIntegerLattice K L) ≤
-        maximalIdealFieldSubmodule K L :=
-    (chosenBaseUniformizerPowSubmodule_antitone
-      (K := K) (L := L) (m := c) (n := n)
-      (chosenNormalBasisIntegerLattice K L) hcn).trans hc
-  exact chosenNormalBasisPrincipalUnitSet_neg_sub_one_pow_succ_tendsto_zero
-    (K := K) (L := L) hle hu
 
 /-- The inverse-correction partial products converge to one. -/
 theorem chosenNormalBasisPrincipalUnitSet_inverseCorrectionProduct_tendsto_one
@@ -1388,31 +1215,6 @@ theorem chosenNormalBasisPrincipalUnitSet_inverseCorrection_tendsto_inv_sub_one
       (K := K) (L := L) hle hu
   simpa [sub_eq_add_neg, add_assoc, add_comm, add_left_comm] using
     h.sub (tendsto_const_nhds (x := (1 : L)))
-
-/-- A suitable normal-basis principal-unit set admits inverse corrections
-converging to the inverse minus one. -/
-theorem exists_chosenNormalBasisPrincipalUnitSet_inverseCorrection_tendsto_inv_sub_one
-    [TopologicalSpace L] [IsNonarchimedeanLocalField L] :
-    ∃ c : Nat, ∀ n : Nat, c ≤ n →
-      ∀ u : 𝒪[L]ˣ, u ∈ chosenNormalBasisPrincipalUnitSet K L n →
-        Tendsto
-          (fun d : Nat =>
-            inverseCorrectionPartialSum (L := L)
-              ((((u : 𝒪[L]ˣ) : 𝒪[L]) - 1 : 𝒪[L]) : L) d)
-          atTop (nhds (((((u⁻¹ : 𝒪[L]ˣ) : 𝒪[L]) : L) - 1))) := by
-  rcases exists_chosenBaseUniformizerPow_chosenNormalBasisIntegerLattice_le_maximalIdealFieldSubmodule
-      (K := K) (L := L) with
-    ⟨c, hc⟩
-  refine ⟨c, ?_⟩
-  intro n hcn u hu
-  have hle :
-      chosenBaseUniformizerPowSubmodule K L n (chosenNormalBasisIntegerLattice K L) ≤
-        maximalIdealFieldSubmodule K L :=
-    (chosenBaseUniformizerPowSubmodule_antitone
-      (K := K) (L := L) (m := c) (n := n)
-      (chosenNormalBasisIntegerLattice K L) hcn).trans hc
-  exact chosenNormalBasisPrincipalUnitSet_inverseCorrection_tendsto_inv_sub_one
-    (K := K) (L := L) hle hu
 
 /-- Closedness of the lattice puts the inverse minus one back in the lattice. -/
 theorem chosenNormalBasisPrincipalUnitSet_inverse_sub_one_mem_of_closed
@@ -1719,13 +1521,6 @@ theorem chosenNormalBasisLatticeSuccQuotConcreteLinearEquiv_mk (n : Nat)
         (chosenNormalBasisLatticeSuccQuotMk K L n x) =
       Submodule.Quotient.mk x :=
   rfl
-
-omit [ValuativeRel L]
-  [Valuation.HasExtension (ValuativeRel.valuation K) (ValuativeRel.valuation L)] in
-/-- Every successive lattice-quotient class has a representative. -/
-theorem chosenNormalBasisLatticeSuccQuotMk_surjective (n : Nat) :
-    Function.Surjective (chosenNormalBasisLatticeSuccQuotMk K L n) :=
-  Submodule.mkQ_surjective (chosenNormalBasisLatticeSuccSubmodule K L n)
 
 omit [ValuativeRel L]
   [Valuation.HasExtension (ValuativeRel.valuation K) (ValuativeRel.valuation L)] in
@@ -2095,20 +1890,6 @@ theorem chosenNormalBasisPrincipalUnitSuccQuotMk_eq_one_iff
   rw [QuotientGroup.eq_one_iff]
   exact mem_chosenNormalBasisPrincipalUnitSuccSubgroup_iff (L := L) hV u
 
-/-- Two principal units represent the same class exactly when their quotient
-lies in the next subgroup. -/
-@[simp] theorem chosenNormalBasisPrincipalUnitSuccQuotMk_eq_iff_div_mem
-    {Vn Vsucc : Subgroup 𝒪[L]ˣ} (hV : Vsucc ≤ Vn) (u v : Vn) :
-    chosenNormalBasisPrincipalUnitSuccQuotMk (L := L) hV u =
-        chosenNormalBasisPrincipalUnitSuccQuotMk (L := L) hV v ↔
-      u / v ∈ chosenNormalBasisPrincipalUnitSuccSubgroup (L := L) hV := by
-  change
-    (QuotientGroup.mk u :
-      Vn ⧸ chosenNormalBasisPrincipalUnitSuccSubgroup (L := L) hV) =
-      QuotientGroup.mk v ↔ _
-  exact QuotientGroup.eq_iff_div_mem
-    (N := chosenNormalBasisPrincipalUnitSuccSubgroup (L := L) hV)
-
 /-- The map `u ↦ u - 1` from a subgroup `Vn = V^n` to the additive
 successive quotient, viewed multiplicatively on the target. -/
 def chosenNormalBasisPrincipalUnitToLatticeSuccQuotHom (n : Nat)
@@ -2222,65 +2003,6 @@ theorem chosenNormalBasisPrincipalUnitSuccQuotToLatticeSuccQuotHom_mk
         K L n hVn hVsucc hV hmul_error
         (chosenNormalBasisPrincipalUnitSuccQuotMk (L := L) hV u) =
       chosenNormalBasisPrincipalUnitToLatticeSuccQuotHom K L n hVn hmul_error u :=
-  rfl
-
-/-- There exists a boundary map for the successive normal-basis principal-unit quotient. -/
-theorem exists_chosenNormalBasisPrincipalUnitSuccQuotBoundary
-    [TopologicalSpace L] [IsNonarchimedeanLocalField L] [Module.Finite 𝒪[K] 𝒪[L]] :
-    ∃ c : Nat, ∀ n : Nat, c ≤ n →
-      ∃ Vn Vsucc : Subgroup 𝒪[L]ˣ,
-        ∃ hV : Vsucc ≤ Vn,
-          (Vn : Set 𝒪[L]ˣ) = chosenNormalBasisPrincipalUnitSet K L n ∧
-          (Vsucc : Set 𝒪[L]ˣ) = chosenNormalBasisPrincipalUnitSet K L (n + 1) ∧
-          Vn ≤ principalUnits L 1 ∧
-          ∀ u : Vn,
-            chosenNormalBasisPrincipalUnitSuccQuotMk (L := L) hV u = 1 ↔
-              (u : 𝒪[L]ˣ) ∈ Vsucc := by
-  rcases exists_chosenNormalBasisPrincipalUnitSubgroupSuccPair (K := K) (L := L) with
-    ⟨c, hc⟩
-  refine ⟨c, ?_⟩
-  intro n hcn
-  rcases hc n hcn with ⟨Vn, Vsucc, hVn, hVsucc, hV, hVnle⟩
-  refine ⟨Vn, Vsucc, hV, hVn, hVsucc, hVnle, ?_⟩
-  intro u
-  exact chosenNormalBasisPrincipalUnitSuccQuotMk_eq_one_iff (L := L) hV u
-
-/-- There exists a homomorphism from the successive principal-unit quotient to
-the lattice quotient. -/
-theorem exists_chosenNormalBasisPrincipalUnitSuccQuotToLatticeSuccQuotHom
-    [TopologicalSpace L] [IsNonarchimedeanLocalField L] [Module.Finite 𝒪[K] 𝒪[L]] :
-    ∃ c : Nat, ∀ n : Nat, c ≤ n →
-      ∃ Vn Vsucc : Subgroup 𝒪[L]ˣ,
-        ∃ hV : Vsucc ≤ Vn,
-          ∃ hVn : (Vn : Set 𝒪[L]ˣ) = chosenNormalBasisPrincipalUnitSet K L n,
-            ∃ _hVsucc :
-              (Vsucc : Set 𝒪[L]ˣ) = chosenNormalBasisPrincipalUnitSet K L (n + 1),
-              ∃ Φ : chosenNormalBasisPrincipalUnitSuccQuot (L := L) hV →*
-                  Multiplicative (chosenNormalBasisLatticeSuccQuot K L n),
-                ∀ u : Vn,
-                  Φ (chosenNormalBasisPrincipalUnitSuccQuotMk (L := L) hV u) =
-                    Multiplicative.ofAdd
-                      (chosenNormalBasisPrincipalUnitLatticeClass K L n
-                        (u : 𝒪[L]ˣ) (by
-                          exact hVn ▸ u.2)) := by
-  rcases exists_chosenNormalBasisPrincipalUnitSubgroupSuccPair (K := K) (L := L) with
-    ⟨c₁, hc₁⟩
-  rcases exists_chosenNormalBasisPrincipalUnitSet_mul_error_mem_succ (K := K) (L := L) with
-    ⟨c₂, hc₂⟩
-  refine ⟨max c₁ c₂, ?_⟩
-  intro n hmaxn
-  have hc₁n : c₁ ≤ n := le_trans (le_max_left c₁ c₂) hmaxn
-  have hc₂n : c₂ ≤ n := le_trans (le_max_right c₁ c₂) hmaxn
-  rcases hc₁ n hc₁n with ⟨Vn, Vsucc, hVn, hVsucc, hV, _hVnle⟩
-  let hmul_error := hc₂ n hc₂n
-  let Φ : chosenNormalBasisPrincipalUnitSuccQuot (L := L) hV →*
-      Multiplicative (chosenNormalBasisLatticeSuccQuot K L n) :=
-    chosenNormalBasisPrincipalUnitSuccQuotToLatticeSuccQuotHom
-      K L n hVn hVsucc hV hmul_error
-  refine ⟨Vn, Vsucc, hV, hVn, hVsucc, Φ, ?_⟩
-  intro u
-  dsimp [Φ]
-  rw [chosenNormalBasisPrincipalUnitSuccQuotToLatticeSuccQuotHom_mk]
   rfl
 
 end

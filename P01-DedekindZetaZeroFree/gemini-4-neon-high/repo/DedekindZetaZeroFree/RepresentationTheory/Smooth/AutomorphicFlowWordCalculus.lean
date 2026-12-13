@@ -21,7 +21,7 @@ theorem pullback_rational (f : X F ζ hζ → ℂ)
   apply congrArg f
   apply Quotient.sound
   apply QuotientGroup.rightRel_apply.mpr
-  simpa using γ.property
+  simp
 
 theorem pullback_word (f : X F ζ hζ → ℂ) (word : List (B F)) :
     word.foldr (fun b v => rightDerivative F ζ hζ b.1 b.2 v) (pullback f) =

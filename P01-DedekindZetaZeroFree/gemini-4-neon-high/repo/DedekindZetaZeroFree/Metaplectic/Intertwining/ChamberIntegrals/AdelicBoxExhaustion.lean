@@ -1,6 +1,8 @@
 module
 
-public import DedekindZetaZeroFree.Metaplectic.Intertwining.StandardIntegralConvergence
+public import DedekindZetaZeroFree.Adeles.Lattices.AdditiveFundamentalDomain
+public import DedekindZetaZeroFree.Eisenstein.Induction.Height.ChamberCosetBounds
+public import DedekindZetaZeroFree.Eisenstein.Induction.CompactModels.SmoothAngularProfiles
 public import DedekindZetaZeroFree.HarmonicAnalysis.Haar.AdelicCharts.TraceBoxFubini
 
 @[expose] public section
@@ -14,7 +16,6 @@ namespace DedekindZetaZeroFree.KPGlobalResidualConstruction.StandardIntertwinerP
 variable (F : Type) [Field F] [NumberField F] (ζ : F) (hζ : IsPrimitiveRoot ζ 12)
 local notation "W" => KPAdelicCoverRestrictedProduct.scalarQuotient F ζ hζ
   (KPCubicCoverConstruction.adelicW F ζ hζ)
-open _root_.DedekindZetaZeroFree.KPGlobalResidualKernel.ChamberNorm.Actual renaming actual_standard_integrable → actual_standard_integrable
 open _root_.DedekindZetaZeroFree.KPGlobalResidualKernel.ChamberNorm.Actual renaming section_signed_weyl → section_signed_weyl
 open _root_.DedekindZetaZeroFree.KPGlobalResidualKernel.ChamberNorm.Actual renaming rational → rational
 

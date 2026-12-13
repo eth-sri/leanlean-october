@@ -1,6 +1,6 @@
 module
 
-public import DedekindZetaZeroFree.Eisenstein.Induction.HolomorphicTorusMapsAndCompactRestriction
+public import DedekindZetaZeroFree.Eisenstein.Induction.UniformConjugateTorusFiberLevels
 
 @[expose] public section
 
@@ -23,10 +23,6 @@ local instance smoothTopology6 (P : Polarization F ζ hζ) :
 
 local instance inducedTop6 (P : Polarization F ζ hζ) : TopologicalSpace (Induced F ζ hζ P) :=
   inducedTopology F ζ hζ P
-
-local instance compactTop6 (P : Polarization F ζ hζ)
-    (J : KPGlobalTorusFunctionData.FiniteLevel F ζ hζ) (K : Subgroup (G F ζ hζ)) :
-    TopologicalSpace (CompactLevel F ζ hζ P J K) := compactLevelTopology F ζ hζ P J K
 
  def upperRoot (x : KPGlobalTorusFunctionData.Adeles F) :
     KPAdelicCoverRestrictedProduct.AdelicGL2 F :=
@@ -122,10 +118,10 @@ private theorem upperRoot_ratio (x : KPGlobalTorusFunctionData.Adeles F) :
     iwasawaUpperRatio F (upperRoot F x) (upperRoot_zero F x) = 1 := by
   have h00 : (iwasawaUpperUnits F (upperRoot F x) (upperRoot_zero F x)).1.unit = 1 := by
     apply Units.ext
-    simp [IsUnit.unit_spec, upperRoot_entries]
+    simp [upperRoot_entries]
   have h11 : (iwasawaUpperUnits F (upperRoot F x) (upperRoot_zero F x)).2.unit = 1 := by
     apply Units.ext
-    simp [IsUnit.unit_spec, upperRoot_entries]
+    simp [upperRoot_entries]
   simp [iwasawaUpperRatio, h00, h11]
 
 theorem iwasawaUpperRatio_torus (t : E F ζ hζ)
@@ -435,14 +431,6 @@ def iwasawaWeight (D : IwasawaData F ζ hζ) (s : ℂ) (g : G F ζ hζ) : ℂ :=
  theorem iwasawaNorm_pos (D : IwasawaData F ζ hζ) (g : G F ζ hζ) :
     0 < (((iwasawaNorm F ζ hζ D g : ℝ≥0) : ℝ)) := by
   exact_mod_cast pos_iff_ne_zero.mpr (Units.ne_zero (iwasawaNorm F ζ hζ D g))
-
-@[simp] theorem iwasawaWeight_compact (D : IwasawaData F ζ hζ) (s : ℂ) (k : D.K) :
-    iwasawaWeight F ζ hζ D s k.val = 1 := by
-  simp [iwasawaWeight, iwasawaNorm_compact]
-
-@[simp] theorem iwasawaWeight_cancel (D : IwasawaData F ζ hζ) (s : ℂ) (g : G F ζ hζ) :
-    iwasawaWeight F ζ hζ D s g * iwasawaWeight F ζ hζ D (-s) g = 1 := by
-  simp only [iwasawaWeight, neg_mul, ← Complex.exp_add, add_neg_cancel, Complex.exp_zero]
 
 section IwasawaLowerWeightPorts
 open scoped Matrix.Norms.Elementwise ContDiff

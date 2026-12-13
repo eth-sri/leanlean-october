@@ -291,7 +291,7 @@ private theorem abstract_haar {G : Type*} [AddCommGroup G]
     apply hΩ.measure_ne_zero
     intro hν
     have hp := Measure.IsOpenPosMeasure.open_pos (μ := ν) Set.univ isOpen_univ Set.univ_nonempty
-    simpa [hν] using hp
+    simp [hν] at hp
   have hfin : μ Set.univ ≠ ⊤ := by
     intro ht
     obtain ⟨n, hn⟩ := (Measure.exists_measure_inter_spanningSets_pos (μ := μ) Set.univ).mpr
@@ -647,7 +647,7 @@ private theorem quotientProbability_integral_compact (F : Type) [Field F] [Numbe
       (RestrictedProduct.inclusion (fun v => v.adicCompletion F) A h ∘
         RestrictedProduct.homeoTop) '' Set.univ := by
     ext x
-    simp only [Set.image_univ, Set.mem_range]
+    simp only [Set.image_univ]
     constructor
     · intro hx
       refine ⟨fun v => ⟨x v, hx v⟩, ?_⟩

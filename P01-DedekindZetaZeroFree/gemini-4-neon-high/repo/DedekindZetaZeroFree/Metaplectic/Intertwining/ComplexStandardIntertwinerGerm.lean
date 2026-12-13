@@ -27,7 +27,7 @@ private lemma suMatrix_mem (a b : ℂ) (h : ‖a‖ ^ 2 + ‖b‖ ^ 2 = 1) :
   · rw [Matrix.mem_unitaryGroup_iff]
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [suMatrix, Matrix.mul_apply, Fin.sum_univ_two, Matrix.star_apply, star_star]
+      simp [suMatrix, Matrix.mul_apply, Fin.sum_univ_two, Matrix.star_apply]
     · change star b * b + star a * a = 1
       calc star b * b + star a * a = a * star a + b * star b := by ring
            _ = 1 := h'

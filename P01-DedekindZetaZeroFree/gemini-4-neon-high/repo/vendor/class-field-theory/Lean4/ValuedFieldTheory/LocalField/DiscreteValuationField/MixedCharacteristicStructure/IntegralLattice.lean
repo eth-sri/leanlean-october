@@ -30,8 +30,6 @@ Authors: Naganori Yamaguchi (assisted by OpenAI Codex)
 
 
 
-set_option autoImplicit false
-
 /-!
 # The integral lattice of a mixed-characteristic local field
 
@@ -78,7 +76,7 @@ instance mixedQPadicContextFact
 Equips the target with its canonical `Algebra` structure, namely `Algebra
 ℚ_[F.residueCharacteristic] K`.
 -/
-noncomputable instance mixedQPadicContextAlgebra
+instance mixedQPadicContextAlgebra
     (F : LocalField.{u, v} K) [CharZero K] [MixedQPadicContext F] :
     Algebra ℚ_[F.residueCharacteristic] K :=
   F.qpadicNumbersAlgebra
@@ -87,7 +85,7 @@ noncomputable instance mixedQPadicContextAlgebra
 Equips the target with its canonical `FiniteDimensional` structure, namely `FiniteDimensional
 ℚ_[F.residueCharacteristic] K`.
 -/
-noncomputable instance mixedQPadicContextFiniteDimensional
+instance mixedQPadicContextFiniteDimensional
     (F : LocalField.{u, v} K) [CharZero K] [MixedQPadicContext F] :
     FiniteDimensional ℚ_[F.residueCharacteristic] K :=
   F.finiteDimensional_over_qpadicNumbers
@@ -268,7 +266,7 @@ theorem qpadicDVRValuation_hasExtension
       htarget.symm
 
 /-- The `p`-adic valuation extends to the valuation on the mixed-characteristic local field. -/
-noncomputable instance mixedQPadicContextValuationExtension
+instance mixedQPadicContextValuationExtension
     (F : LocalField.{u, v} K) [CharZero K] [MixedQPadicContext F] :
     (Examples.Qp.padicCompleteDVF F.residueCharacteristic).valuation.HasExtension
       F.toCompleteDVF.valuation :=
@@ -286,105 +284,11 @@ instance mixedQPadicContextValuationSubringTower
       F.toCompleteDVF.valuationSubring K :=
   IsScalarTower.of_algebraMap_eq (by intro a; rfl)
 
-/-- The integer ring of `K` is the integral closure of the integer ring of
-the canonical `Q_p`.  This is the integral-basis input used in the mixed-characteristic field-unit proof of the mixed-characteristic field-unit structure theorem. -/
-theorem valuationSubring_isIntegralClosure_over_qpadicIntegers
-    (F : LocalField.{u, v} K) [CharZero K] :
-    let p := F.residueCharacteristic
-    letI : MixedQPadicContext F := mixedQPadicContext F
-    IsIntegralClosure F.toCompleteDVF.valuationSubring
-      (Examples.Qp.padicCompleteDVF p).valuationSubring K := by
-  let p : ℕ := F.residueCharacteristic
-  let : MixedQPadicContext F := mixedQPadicContext F
-  let : Algebra.IsSeparable ℚ_[p] K := by infer_instance
-  exact _root_.ValuationTheory.DiscreteValuationField.ValuedExtension.target_valuationSubring_isIntegralClosure_of_finite_separable
-    (Examples.Qp.padicCompleteDVF p) F.toCompleteDVF
-
-/-- Consequently the integer ring of `K` is finite over the integer ring of
-the canonical `Q_p`. -/
-theorem valuationSubring_moduleFinite_over_qpadicIntegers
-    (F : LocalField.{u, v} K) [CharZero K] :
-    let p := F.residueCharacteristic
-    letI : MixedQPadicContext F := mixedQPadicContext F
-    Module.Finite (Examples.Qp.padicCompleteDVF p).valuationSubring
-      F.toCompleteDVF.valuationSubring := by
-  let p : ℕ := F.residueCharacteristic
-  let : MixedQPadicContext F := mixedQPadicContext F
-  let : Algebra.IsSeparable ℚ_[p] K := by infer_instance
-  exact _root_.ValuationTheory.DiscreteValuationField.ValuedExtension.moduleFinite_target_valuationSubring_of_finite_separable
-    (Examples.Qp.padicCompleteDVF p) F.toCompleteDVF
-
-/-- The same integer ring is free over the canonical `Q_p` integer ring. -/
-theorem valuationSubring_moduleFree_over_qpadicIntegers
-    (F : LocalField.{u, v} K) [CharZero K] :
-    let p := F.residueCharacteristic
-    letI : MixedQPadicContext F := mixedQPadicContext F
-    Module.Free (Examples.Qp.padicCompleteDVF p).valuationSubring
-      F.toCompleteDVF.valuationSubring := by
-  let p : ℕ := F.residueCharacteristic
-  let : MixedQPadicContext F := mixedQPadicContext F
-  let : Algebra.IsSeparable ℚ_[p] K := by infer_instance
-  let : Module.Finite
-      (Examples.Qp.padicCompleteDVF p).valuationSubring
-      F.toCompleteDVF.valuationSubring :=
-    _root_.ValuationTheory.DiscreteValuationField.ValuedExtension.moduleFinite_target_valuationSubring_of_finite_separable
-      (Examples.Qp.padicCompleteDVF p) F.toCompleteDVF
-  let : IsIntegralClosure F.toCompleteDVF.valuationSubring
-      (Examples.Qp.padicCompleteDVF p).valuationSubring K :=
-    _root_.ValuationTheory.DiscreteValuationField.ValuedExtension.target_valuationSubring_isIntegralClosure_of_finite_separable
-      (Examples.Qp.padicCompleteDVF p) F.toCompleteDVF
-  let : IsFractionRing
-      (Examples.Qp.padicCompleteDVF p).valuationSubring ℚ_[p] :=
-    ValuationTheory.DiscreteValuationField.ValuedExtension.base_valuationSubring_isFractionRing
-      (K := ℚ_[p]) (Examples.Qp.padicCompleteDVF p)
-  let : FaithfulSMul
-      (Examples.Qp.padicCompleteDVF p).valuationSubring K :=
-    FaithfulSMul.of_field_isFractionRing
-      (Examples.Qp.padicCompleteDVF p).valuationSubring K ℚ_[p] K
-  let : Module.IsTorsionFree
-      (Examples.Qp.padicCompleteDVF p).valuationSubring K := inferInstance
-  let : Module.IsTorsionFree
-      (Examples.Qp.padicCompleteDVF p).valuationSubring
-      F.toCompleteDVF.valuationSubring :=
-    IsIntegralClosure.isTorsionFree
-      (Examples.Qp.padicCompleteDVF p).valuationSubring K
-  exact Module.free_of_finite_type_torsion_free'
-
-/-- Integral-basis rank formula over the canonical valuation ring. -/
-theorem valuationSubring_finrank_over_qpadicIntegers
-    (F : LocalField.{u, v} K) [CharZero K] :
-    let p := F.residueCharacteristic
-    letI : MixedQPadicContext F := mixedQPadicContext F
-    Module.finrank (Examples.Qp.padicCompleteDVF p).valuationSubring
-        F.toCompleteDVF.valuationSubring =
-      Module.finrank ℚ_[p] K := by
-  let p : ℕ := F.residueCharacteristic
-  let : MixedQPadicContext F := mixedQPadicContext F
-  let : Algebra.IsSeparable ℚ_[p] K := by infer_instance
-  let : IsIntegralClosure F.toCompleteDVF.valuationSubring
-      (Examples.Qp.padicCompleteDVF p).valuationSubring K :=
-    _root_.ValuationTheory.DiscreteValuationField.ValuedExtension.target_valuationSubring_isIntegralClosure_of_finite_separable
-      (Examples.Qp.padicCompleteDVF p) F.toCompleteDVF
-  let : IsFractionRing
-      (Examples.Qp.padicCompleteDVF p).valuationSubring ℚ_[p] :=
-    ValuationTheory.DiscreteValuationField.ValuedExtension.base_valuationSubring_isFractionRing
-      (K := ℚ_[p]) (Examples.Qp.padicCompleteDVF p)
-  let : FaithfulSMul
-      (Examples.Qp.padicCompleteDVF p).valuationSubring K :=
-    FaithfulSMul.of_field_isFractionRing
-      (Examples.Qp.padicCompleteDVF p).valuationSubring K ℚ_[p] K
-  let : Module.IsTorsionFree
-      (Examples.Qp.padicCompleteDVF p).valuationSubring K :=
-    inferInstance
-  exact IsIntegralClosure.rank
-    (Examples.Qp.padicCompleteDVF p).valuationSubring ℚ_[p] K
-      F.toCompleteDVF.valuationSubring
-
 /-! ### the canonical `Z_p` integral basis -/
 
 /-- The canonical ring map `Z_p → O_K`, obtained by restricting the
 canonical `Q_p → K` map proved above. -/
-noncomputable def padicIntToValuationSubring
+def padicIntToValuationSubring
     (F : LocalField.{u, v} K) [CharZero K] :
     ℤ_[F.residueCharacteristic] →+* F.toCompleteDVF.valuationSubring := by
   let p : ℕ := F.residueCharacteristic
@@ -411,7 +315,7 @@ theorem padicIntToValuationSubring_coe
 
 /-- The corresponding `Z_p`-algebra structure on `O_K`. -/
 @[implicit_reducible]
-noncomputable def padicIntValuationSubringAlgebra
+def padicIntValuationSubringAlgebra
     (F : LocalField.{u, v} K) [CharZero K] :
     Algebra ℤ_[F.residueCharacteristic]
       F.toCompleteDVF.valuationSubring :=
@@ -419,7 +323,7 @@ noncomputable def padicIntValuationSubringAlgebra
 
 /-- The corresponding `Z_p`-algebra structure on `K`. -/
 @[implicit_reducible]
-noncomputable def padicIntFieldAlgebra
+def padicIntFieldAlgebra
     (F : LocalField.{u, v} K) [CharZero K] :
     Algebra ℤ_[F.residueCharacteristic] K := by
   let p : ℕ := F.residueCharacteristic
@@ -470,7 +374,7 @@ instance mixedIntegralAlgebraContextQPadic
 Equips the target with its canonical `Algebra` structure, namely `Algebra
 ℤ_[F.residueCharacteristic] F.toCompleteDVF.valuationSubring`.
 -/
-noncomputable instance mixedIntegralAlgebraContextValuationSubringAlgebra
+instance mixedIntegralAlgebraContextValuationSubringAlgebra
     (F : LocalField.{u, v} K) [CharZero K]
     [MixedIntegralAlgebraContext F] :
     Algebra ℤ_[F.residueCharacteristic]
@@ -481,7 +385,7 @@ noncomputable instance mixedIntegralAlgebraContextValuationSubringAlgebra
 Equips the target with its canonical `Algebra` structure, namely `Algebra
 ℤ_[F.residueCharacteristic] K`.
 -/
-noncomputable instance mixedIntegralAlgebraContextFieldAlgebra
+instance mixedIntegralAlgebraContextFieldAlgebra
     (F : LocalField.{u, v} K) [CharZero K]
     [MixedIntegralAlgebraContext F] :
     Algebra ℤ_[F.residueCharacteristic] K :=
@@ -615,7 +519,7 @@ instance mixedIntegralLatticeContextAlgebra
 Equips the target with its canonical `Module.Finite` structure, namely `Module.Finite
 ℤ_[F.residueCharacteristic] F.toCompleteDVF.valuationSubring`.
 -/
-noncomputable instance mixedIntegralLatticeContextModuleFinite
+instance mixedIntegralLatticeContextModuleFinite
     (F : LocalField.{u, v} K) [CharZero K]
     [MixedIntegralLatticeContext F] :
     Module.Finite ℤ_[F.residueCharacteristic]
@@ -626,7 +530,7 @@ noncomputable instance mixedIntegralLatticeContextModuleFinite
 Equips the target with its canonical `Module.Free` structure, namely `Module.Free
 ℤ_[F.residueCharacteristic] F.toCompleteDVF.valuationSubring`.
 -/
-noncomputable instance mixedIntegralLatticeContextModuleFree
+instance mixedIntegralLatticeContextModuleFree
     (F : LocalField.{u, v} K) [CharZero K]
     [MixedIntegralLatticeContext F] :
     Module.Free ℤ_[F.residueCharacteristic]
@@ -634,7 +538,7 @@ noncomputable instance mixedIntegralLatticeContextModuleFree
   F.mixed_valuationSubring_moduleFree
 
 /-- A concrete integral basis indexed by the field degree `d = [K:Q_p]`. -/
-noncomputable def mixed_integralBasis
+def mixed_integralBasis
     (F : LocalField.{u, v} K) [CharZero K] :
     letI : MixedIntegralLatticeContext F :=
       mixedIntegralLatticeContext F
@@ -645,20 +549,6 @@ noncomputable def mixed_integralBasis
     mixedIntegralLatticeContext F
   exact Module.finBasisOfFinrankEq ℤ_[p] F.toCompleteDVF.valuationSubring
     F.mixed_valuationSubring_finrank
-
-/-- Coordinate form of the integral basis used in the free factor of
-the mixed-characteristic field-unit structure theorem. -/
-noncomputable def mixed_valuationSubringLinearEquivPi
-    (F : LocalField.{u, v} K) [CharZero K] :
-    letI : MixedIntegralLatticeContext F :=
-      mixedIntegralLatticeContext F
-    F.toCompleteDVF.valuationSubring ≃ₗ[ℤ_[F.residueCharacteristic]]
-      (Fin (Module.finrank ℚ_[F.residueCharacteristic] K) →
-        ℤ_[F.residueCharacteristic]) := by
-  let p : ℕ := F.residueCharacteristic
-  letI : MixedIntegralLatticeContext F :=
-    mixedIntegralLatticeContext F
-  exact F.mixed_integralBasis.equivFun
 
 /-- Every power of the maximal ideal is a finite `Z_p`-module. -/
 theorem mixed_maximalIdealPow_moduleFinite
@@ -737,7 +627,7 @@ Equips the target with its canonical `Module.Finite` structure, namely `Module.F
 ℤ_[F.residueCharacteristic] ((F.toCompleteDVF.maximalIdeal ^ n : Ideal
 F.toCompleteDVF.valuationSubring))`.
 -/
-noncomputable instance mixedMaximalIdealPowContextModuleFinite
+instance mixedMaximalIdealPowContextModuleFinite
     (F : LocalField.{u, v} K) [CharZero K] (n : ℕ)
     [MixedIntegralLatticeContext F]
     [ctx : MixedMaximalIdealPowContext F n] :
@@ -751,7 +641,7 @@ Equips the target with its canonical `Module.Free` structure, namely `Module.Fre
 ℤ_[F.residueCharacteristic] ((F.toCompleteDVF.maximalIdeal ^ n : Ideal
 F.toCompleteDVF.valuationSubring))`.
 -/
-noncomputable instance mixedMaximalIdealPowContextModuleFree
+instance mixedMaximalIdealPowContextModuleFree
     (F : LocalField.{u, v} K) [CharZero K] (n : ℕ)
     [MixedIntegralLatticeContext F]
     [ctx : MixedMaximalIdealPowContext F n] :
@@ -791,7 +681,7 @@ theorem mixed_maximalIdealPow_finrank
 
 /-- Coordinate form for a deep additive ideal, the source side of
 the deep exponential–logarithm equivalence. -/
-noncomputable def mixed_maximalIdealPowLinearEquivPi
+def mixed_maximalIdealPowLinearEquivPi
     (F : LocalField.{u, v} K) [CharZero K] (n : ℕ) :
     letI : MixedIntegralLatticeContext F :=
       mixedIntegralLatticeContext F
@@ -854,7 +744,7 @@ theorem higherPrincipalUnitAddToFirst_injective
 /-- Restrict the canonical p-adic scalar action on `U^1` to the stable
 subgroup `U^r`. -/
 @[reducible]
-noncomputable def higherPrincipalUnitPadicSMul
+def higherPrincipalUnitPadicSMul
     (F : LocalField.{u, v} K) {r : ℕ} (hr : 1 ≤ r) :
     SMul ℤ_[F.residueCharacteristic]
       (Additive (LocalFieldTheory.DiscreteValuationField.CompleteDVF.higherPrincipalUnitGroup (F.toCompleteDVF) r)) where
@@ -882,7 +772,7 @@ theorem higherPrincipalUnitAddToFirst_smul
 
 /-- The stable subgroup `U^r` with its canonical `Z_p`-module structure. -/
 @[reducible]
-noncomputable def higherPrincipalUnitPadicModule
+def higherPrincipalUnitPadicModule
     (F : LocalField.{u, v} K) {r : ℕ} (hr : 1 ≤ r) :
     Module ℤ_[F.residueCharacteristic]
       (Additive (LocalFieldTheory.DiscreteValuationField.CompleteDVF.higherPrincipalUnitGroup (F.toCompleteDVF) r)) := by
@@ -911,43 +801,8 @@ noncomputable def higherPrincipalUnitPadicModule
       apply F.higherPrincipalUnitAddToFirst_injective hr
       simp only [F.higherPrincipalUnitAddToFirst_smul, one_smul])
 
-/-- Natural scalars on `U^r` are the ordinary group powers. -/
-theorem higherPrincipalUnitPadic_natCast_smul
-    (F : LocalField.{u, v} K) {r : ℕ} (hr : 1 ≤ r)
-    (m : ℕ) (x : LocalFieldTheory.DiscreteValuationField.CompleteDVF.higherPrincipalUnitGroup (F.toCompleteDVF) r) :
-    letI : Module ℤ_[F.residueCharacteristic]
-        (Additive (LocalFieldTheory.DiscreteValuationField.CompleteDVF.higherPrincipalUnitGroup (F.toCompleteDVF) r)) :=
-      F.higherPrincipalUnitPadicModule hr
-    (m : ℤ_[F.residueCharacteristic]) • Additive.ofMul x =
-      Additive.ofMul (x ^ m) := by
-  let : Module ℤ_[F.residueCharacteristic]
-      (Additive (LocalFieldTheory.DiscreteValuationField.CompleteDVF.higherPrincipalUnitGroup (F.toCompleteDVF) r)) :=
-    F.higherPrincipalUnitPadicModule hr
-  apply F.higherPrincipalUnitAddToFirst_injective hr
-  rw [F.higherPrincipalUnitAddToFirst_smul]
-  exact
-    CompleteDVF.higherPrincipalUnitGroup.principalUnitPadic_natCast_smul
-      F m (F.higherPrincipalUnitToFirst hr x)
-
-/-- The inclusion `U^r \hookrightarrow U^1` is linear for the canonical
-`Z_p`-actions. -/
-noncomputable def higherPrincipalUnitLinearToFirst
-    (F : LocalField.{u, v} K) {r : ℕ} (hr : 1 ≤ r) :
-    letI : Module ℤ_[F.residueCharacteristic]
-        (Additive (LocalFieldTheory.DiscreteValuationField.CompleteDVF.higherPrincipalUnitGroup (F.toCompleteDVF) r)) :=
-      F.higherPrincipalUnitPadicModule hr
-    Additive (LocalFieldTheory.DiscreteValuationField.CompleteDVF.higherPrincipalUnitGroup (F.toCompleteDVF) r) →ₗ[
-        ℤ_[F.residueCharacteristic]]
-      Additive (LocalFieldTheory.DiscreteValuationField.CompleteDVF.higherPrincipalUnitGroup (F.toCompleteDVF) 1) := by
-  letI : Module ℤ_[F.residueCharacteristic]
-      (Additive (LocalFieldTheory.DiscreteValuationField.CompleteDVF.higherPrincipalUnitGroup (F.toCompleteDVF) r)) :=
-    F.higherPrincipalUnitPadicModule hr
-  exact
-    { F.higherPrincipalUnitAddToFirst hr with
-      map_smul' := fun a x => F.higherPrincipalUnitAddToFirst_smul hr a x }
-
 /-- The deep principal units, regarded as a `Z_p`-submodule of `U^1`. -/
-noncomputable def higherPrincipalUnitPadicSubmodule
+def higherPrincipalUnitPadicSubmodule
     (F : LocalField.{u, v} K) {r : ℕ} (hr : 1 ≤ r) :
     Submodule ℤ_[F.residueCharacteristic]
       (Additive (LocalFieldTheory.DiscreteValuationField.CompleteDVF.higherPrincipalUnitGroup (F.toCompleteDVF) 1)) where
@@ -975,7 +830,7 @@ noncomputable def higherPrincipalUnitPadicSubmodule
 /-- A higher principal-unit group is linearly equivalent to its image in
 `U^1`.  This is the submodule used in the finite-index argument in the
 proof of the mixed-characteristic field-unit structure theorem. -/
-noncomputable def higherPrincipalUnitLinearEquivPadicSubmodule
+def higherPrincipalUnitLinearEquivPadicSubmodule
     (F : LocalField.{u, v} K) {r : ℕ} (hr : 1 ≤ r) :
     letI : Module ℤ_[F.residueCharacteristic]
         (Additive (LocalFieldTheory.DiscreteValuationField.CompleteDVF.higherPrincipalUnitGroup (F.toCompleteDVF) r)) :=
@@ -1010,7 +865,7 @@ noncomputable def higherPrincipalUnitLinearEquivPadicSubmodule
 
 /-- Projection of `U^1` to the wrapped quotient `U^1/U^(n+1)`, as a
 `Z_p`-linear map. -/
-noncomputable def principalUnitQuotientProjectionLinear
+def principalUnitQuotientProjectionLinear
     (F : LocalField.{u, v} K) (n : ℕ) :
     Additive (LocalFieldTheory.DiscreteValuationField.CompleteDVF.higherPrincipalUnitGroup (F.toCompleteDVF) 1) →ₗ[
         ℤ_[F.residueCharacteristic]]
@@ -1022,7 +877,7 @@ noncomputable def principalUnitQuotientProjectionLinear
       F).symm.toLinearMap
 
 /-- The canonically indexed image of `U^(n+1)` inside `U^1`. -/
-noncomputable def principalUnitSuccPadicSubmodule
+def principalUnitSuccPadicSubmodule
     (F : LocalField.{u, v} K) (n : ℕ) :
     Submodule ℤ_[F.residueCharacteristic]
       (Additive (LocalFieldTheory.DiscreteValuationField.CompleteDVF.higherPrincipalUnitGroup (F.toCompleteDVF) 1)) :=
@@ -1035,15 +890,9 @@ theorem principalUnitQuotientProjectionLinear_ker
     (F : LocalField.{u, v} K) (n : ℕ) :
     LinearMap.ker (F.principalUnitQuotientProjectionLinear n) =
       F.principalUnitSuccPadicSubmodule n := by
-  let hn : 1 ≤ n + 1 := Nat.succ_le_succ (Nat.zero_le n)
-  change LinearMap.ker (F.principalUnitQuotientProjectionLinear n) =
-    F.higherPrincipalUnitPadicSubmodule hn
+  let hn := Nat.succ_le_succ (Nat.zero_le n)
   ext x
   rw [LinearMap.mem_ker]
-  change (F.principalUnitQuotientProjectionLinear n) x = 0 ↔
-    ((Additive.toMul x : LocalFieldTheory.DiscreteValuationField.CompleteDVF.higherPrincipalUnitGroup (F.toCompleteDVF) 1) :
-      F.toCompleteDVF.valuationSubringˣ) ∈
-        LocalFieldTheory.DiscreteValuationField.CompleteDVF.higherPrincipalUnitGroup (F.toCompleteDVF) (n + 1)
   constructor
   · intro hx
     have hxq :
@@ -1063,17 +912,8 @@ theorem principalUnitQuotientProjectionLinear_ker
             CompleteDVF.higherPrincipalUnitGroup.Internal.principalUnitQuotientCarrier
               F.toCompleteDVF n) = 0 at hx'
         exact hx'
-      have hxtomul := congrArg Additive.toMul hxadd
-      simpa using hxtomul
-    have hxmem : ((Additive.toMul x :
-        LocalFieldTheory.DiscreteValuationField.CompleteDVF.higherPrincipalUnitGroup (F.toCompleteDVF) 1) :
-          F.toCompleteDVF.valuationSubringˣ) ∈
-        LocalFieldTheory.DiscreteValuationField.CompleteDVF.higherPrincipalUnitGroup (F.toCompleteDVF) (n + 1) := by
-      exact (QuotientGroup.eq_one_iff
-        (N := (CompleteDVF.higherPrincipalUnitGroup F.toCompleteDVF (n + 1)).subgroupOf
-          (CompleteDVF.higherPrincipalUnitGroup F.toCompleteDVF 1))
-        (Additive.toMul x)).mp hxq
-    exact hxmem
+      simpa using congrArg Additive.toMul hxadd
+    aesop
   · intro hx
     apply (CompleteDVF.higherPrincipalUnitGroup.DiscretePrincipalUnitQuotient.addEquiv
       F.toCompleteDVF n).injective

@@ -2,7 +2,9 @@ module
 
 public import DedekindZetaZeroFree.RepresentationTheory.PrincipalSeries.Complex.SixRealLieWordExpansion
 public import DedekindZetaZeroFree.Eisenstein.Induction.TensorProducts.FinitePureCoreExpansion
-public import DedekindZetaZeroFree.RepresentationTheory.Smooth.RightWords.SupportLocality
+public import DedekindZetaZeroFree.RepresentationTheory.Smooth.RightInvariantDifferentialWords
+public import DedekindZetaZeroFree.RepresentationTheory.Smooth.NativeLieWordReindexing
+public import DedekindZetaZeroFree.Eisenstein.SpectralTheory.GreenIdentity.PairingsAndFluxDefinitions
 public import DedekindZetaZeroFree.Metaplectic.Cubic.OrbifoldCharts.RightInvariantFieldCoordinates
 
 @[expose] public section
@@ -11,6 +13,9 @@ noncomputable section
 open scoped Classical NumberField NNReal
 open NumberField IsDedekindDomain
 namespace DedekindZetaZeroFree.KPGlobalResidualConstruction.ActualRaisingGeometry
+
+local notation "n0_" => Fin 3 × Fin 2
+
 
 theorem matrixExp_single_slot
     (F : Type) [Field F] [NumberField F] (w : NumberField.InfinitePlace F)
@@ -118,8 +123,7 @@ theorem actualRight_pure_tensor
         (fun v => Matrix.ProjGenLinGroup.mk ((Function.update a w (a w * e)) v)) := by
       funext v
       by_cases hv : v = w <;> simp [hv, map_mul]
-    rw [mul_assoc, hc.eq.symm, ← mul_assoc, ← hm, ha, hf]
-    rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ w)]
+    rw [mul_assoc, hc.eq.symm, ← mul_assoc, ← hm, ha, hf, ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ w)]
     simp only [Function.update_self]
     rw [mul_assoc]
     congr 2
@@ -129,8 +133,7 @@ theorem actualRight_pure_tensor
   rw [show (fun t : ℝ => h _) = (fun t : ℝ =>
       C * (f w (a w * KPSmoothActualFlowData.matrixExponential
         ((t : ℂ) • slotLieMatrix i j))) * ∏ v ∈ Finset.univ.erase w, f v (a v)) from funext he]
-  rw [deriv_mul_const_field, deriv_const_mul_field]
-  rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ w)]
+  rw [deriv_mul_const_field, deriv_const_mul_field, ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ w)]
   simp only [Function.update_self]
   rw [mul_assoc]
   congr 2
@@ -141,7 +144,7 @@ theorem actualRight_pure_tensor
 def wordAtSlot {F : Type} [Field F] [NumberField F]
     (v : NumberField.InfinitePlace F)
     (r : List (KPContActualSphericalRightFieldIdentification.LieIndex F)) :
-    List (Fin 3 × Fin 2) :=
+    List n0_ :=
   r.filterMap (fun b => if b.1 = v then some b.2 else none)
 
 theorem actualRightWord_pure_tensor
@@ -287,9 +290,7 @@ private theorem spherical_word_matrix_smooth (w : KPContHolomorphicKGeneration.R
   have hf := ((KPCplxPrincipalSeriesCharts.principalSeries_mem_iff _ _).mp
     (KPCplxPrincipalSeriesCharts.sphericalSection KPCplxPrincipalSeriesCharts.positiveParameter).property).2
   have hsum : ContDiffOn ℝ (⊤ : ℕ∞) (fun g => ∑ j, (p j).eval s * h j g) {g | g.det ≠ 0} := by
-    apply ContDiffOn.sum
-    intro j hj
-    exact contDiffOn_const.mul (hh j)
+    fun_prop
   apply ((hs.cexp.mul hf).mul hsum).congr
   intro g hg
   let a := Matrix.GeneralLinearGroup.mkOfDetNeZero g hg
@@ -297,8 +298,7 @@ private theorem spherical_word_matrix_smooth (w : KPContHolomorphicKGeneration.R
       KPCplxPrincipalSeriesCharts.matrixFunction f g = f a := by
     simp only [KPCplxPrincipalSeriesCharts.matrixFunction]
     rw [dite_eq_left (show g.det ≠ 0 from hg)]
-  rw [hm, he, ← complex_spherical_twist]
-  rw [hm (KPCplxPrincipalSeriesCharts.sphericalSection KPCplxPrincipalSeriesCharts.positiveParameter)]
+  rw [hm, he, ← complex_spherical_twist, hm (KPCplxPrincipalSeriesCharts.sphericalSection KPCplxPrincipalSeriesCharts.positiveParameter)]
   rfl
 
 set_option backward.isDefEq.respectTransparency false in
@@ -328,8 +328,7 @@ private theorem rightDerivative_smooth_fderiv (f : KPCplxCharacterHaar.ComplexGL
     deriv (fun t : ℝ => f (g * KPSmoothActualFlowData.matrixExponential ((t : ℂ) • M))) 0 =
       fderiv ℝ (KPCplxPrincipalSeriesCharts.matrixFunction f) (g : Matrix (Fin 2) (Fin 2) ℂ)
         ((g : Matrix (Fin 2) (Fin 2) ℂ) * M) := by
-  have hmat : HasDerivAt (fun t : ℝ => (g : Matrix (Fin 2) (Fin 2) ℂ) * NormedSpace.exp ((t : ℂ) • M))
-      ((g : Matrix (Fin 2) (Fin 2) ℂ) * M) 0 :=
+  have hmat :=
     hasDerivAt_pi.mpr (fun i => hasDerivAt_pi.mpr (parameter_path_hasDeriv_components g M i))
   have hcont : Continuous (fun m : Matrix (Fin 2) (Fin 2) ℂ => m.det) := by fun_prop
   have hh := (hf.differentiableOn (by simp)).differentiableAt
@@ -356,7 +355,7 @@ private theorem rightDerivative_smooth_fderiv (f : KPCplxCharacterHaar.ComplexGL
 open scoped Matrix.Norms.Elementwise in
 
 private theorem nativeSlotWord_complex_spherical
-    (r : List (Fin 3 × Fin 2)) (s : ℂ) (g : KPCplxCharacterHaar.ComplexGL2) :
+    (r : List n0_) (s : ℂ) (g : KPCplxCharacterHaar.ComplexGL2) :
     nativeSlotWord r (KPContHolomorphicKGeneration.complexSpherical s) g =
       KPContHolomorphicKGeneration.complexSphericalWord
         (r.map (fun ij => slotLieMatrix ij.1 ij.2)) s g := by
@@ -528,7 +527,7 @@ private theorem source_finite_pure_with_spherical_formula
   exact congrArg (fun z => z * ∏ w, f j w (a w)) hc.symm
 
  def LocalClears (f : KPCplxPrincipalSeriesCharts.PrincipalSeries KPCplxPrincipalSeriesCharts.positiveParameter) : Prop :=
-  ∃ (n : ℕ) (r : Fin n → List (Fin 3 × Fin 2)) (q : ℂ → ℂ) (b : Fin n → ℂ → ℂ),
+  ∃ (n : ℕ) (r : Fin n → List n0_) (q : ℂ → ℂ) (b : Fin n → ℂ → ℂ),
     AnalyticOnNhd ℂ q Set.univ ∧ q 0 = 1 ∧ (∀ j, AnalyticOnNhd ℂ (b j) Set.univ) ∧
     ∀ (s : ℂ) (g : KPCplxCharacterHaar.ComplexGL2), q s * Complex.exp (s * (KPContFlatLogNormSmooth.complexMatrixLogNorm g : ℂ)) * f g =
       ∑ j, b j s * KPContHolomorphicKGeneration.complexSphericalWord
@@ -574,8 +573,8 @@ private theorem clears_add
   obtain ⟨m,u,p,d,hp,hp0,hd,hf⟩ := hh
   let I := Fin n ⊕ Fin m
   let e := Fintype.equivFin I
-  let rr : I → List (Fin 3 × Fin 2) := Sum.elim r u
-  let bb : I → ℂ → ℂ := Sum.elim (fun j s => p s*b j s) (fun j s => q s*d j s)
+  let rr := Sum.elim r u
+  let bb := Sum.elim (fun j s => p s*b j s) (fun j s => q s*d j s)
   refine ⟨Fintype.card I, rr ∘ e.symm, fun s => q s*p s, fun j => bb (e.symm j),
     hq.mul hp, by simp [hq0,hp0], ?_, ?_⟩
   · intro j
@@ -613,18 +612,18 @@ private theorem kfinite_local_clears
       (ih (fun k hk => ha k (Finset.mem_insert_of_mem hk)))
 
  def assembledWord {F : Type} [Field F] [NumberField F]
-    (l : List (NumberField.InfinitePlace F)) (r : NumberField.InfinitePlace F → List (Fin 3 × Fin 2)) :
+    (l : List (NumberField.InfinitePlace F)) (r : NumberField.InfinitePlace F → List n0_) :
     List (KPContActualSphericalRightFieldIdentification.LieIndex F) :=
   l.flatMap (fun v => (r v).map (fun ij => (v,ij)))
 
 private theorem assembledWord_slot {F : Type} [Field F] [NumberField F]
     (l : List (NumberField.InfinitePlace F)) (hl : l.Nodup)
-    (r : NumberField.InfinitePlace F → List (Fin 3 × Fin 2)) (v : NumberField.InfinitePlace F) :
+    (r : NumberField.InfinitePlace F → List n0_) (v : NumberField.InfinitePlace F) :
     wordAtSlot v (assembledWord l r) = if v ∈ l then r v else [] := by
   induction l with
   | nil => simp [assembledWord,wordAtSlot]
   | cons a l ih =>
-    have hal : a ∉ l := (List.nodup_cons.mp hl).1
+    have hal := (List.nodup_cons.mp hl).1
     have hll := (List.nodup_cons.mp hl).2
     have hfilter : wordAtSlot v ((r a).map (fun ij => (a,ij))) = if a = v then r a else [] := by
       unfold wordAtSlot
@@ -646,7 +645,7 @@ private theorem assembledWord_slot {F : Type} [Field F] [NumberField F]
     · simp [hav, Ne.symm hav]
 
 private theorem assembled_all_slots {F : Type} [Field F] [NumberField F]
-    (r : NumberField.InfinitePlace F → List (Fin 3 × Fin 2)) (v : NumberField.InfinitePlace F) :
+    (r : NumberField.InfinitePlace F → List n0_) (v : NumberField.InfinitePlace F) :
     wordAtSlot v (assembledWord Finset.univ.toList r) = r v := by
   rw [assembledWord_slot _ (Finset.nodup_toList _) r v]
   simp

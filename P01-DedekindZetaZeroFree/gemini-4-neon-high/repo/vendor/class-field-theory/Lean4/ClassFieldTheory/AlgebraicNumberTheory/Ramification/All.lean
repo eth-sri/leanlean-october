@@ -1,11 +1,10 @@
 module
 
-public import ClassFieldTheory.AlgebraicNumberTheory.Ramification.DegreeFromChosenPrimes
-public import ClassFieldTheory.AlgebraicNumberTheory.Ramification.DegreeProduct
+public import ValuedFieldTheory.Ramification.HilbertRamification.Dedekind.Basic
+public import ValuedFieldTheory.Ramification.HilbertRamification.Dedekind.PrimeContractions
+public import ValuedFieldTheory.Ramification.HilbertRamification.Dedekind.OrbitCardinality
 public import ClassFieldTheory.AlgebraicNumberTheory.Ramification.FiniteRamifiedPrimes
-public import ClassFieldTheory.AlgebraicNumberTheory.Ramification.RationalPrime
 public import ClassFieldTheory.AlgebraicNumberTheory.Ramification.Splitting.All
-public import ClassFieldTheory.AlgebraicNumberTheory.Ramification.UnramifiedRationals
 
 @[expose] public section
 
