@@ -274,8 +274,10 @@ theorem angMode_lap {r : ℝ} (hr : r ≠ 0) :
 /-- Bessel's equation for the modes of a solution of `(Δ + E) v = 0` on a circle. -/
 theorem angMode_bessel {E r : ℝ} (hr : r ≠ 0)
     (hhelm : ∀ θ, lap v (circPt x₀ r θ) + E * v (circPt x₀ r θ) = 0) :
-    angMode2 v x₀ n r = -(angMode1 v x₀ n r / r) -
-      ((E - (n : ℝ) ^ 2 / r ^ 2 : ℝ) : ℂ) * angMode v x₀ n r := by
+    Bessel E ((n:ℝ)^2) (angMode v x₀ n) (angMode1 v x₀ n) r := by
+  refine ⟨hasDerivAt_angMode hv _ _ _, ?_⟩
+  convert hasDerivAt_angMode1 hv x₀ n r using 1
+  symm
   have h := angMode_lap hv x₀ n hr
   have h2 : ∫ θ in (0 : ℝ)..2 * π, angChar n θ * lap v (circPt x₀ r θ) =
       -(E : ℂ) * angMode v x₀ n r := by

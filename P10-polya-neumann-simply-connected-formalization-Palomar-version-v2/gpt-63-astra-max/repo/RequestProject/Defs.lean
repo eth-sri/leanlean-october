@@ -74,9 +74,6 @@ def IsWeakGradient (Ω : Set ℂ) (u : L2 Ω) (g : Fin 2 → L2 Ω) : Prop :=
   ∀ φ : ℂ → ℂ, TestFunction Ω φ → ∀ i : Fin 2,
     ∫ w in Ω, u w * fderiv ℝ φ w (coordDir i) = - ∫ w in Ω, g i w * φ w
 
-/-- The Sobolev space `H¹(Ω)`, as a subset of `L²(Ω)`. -/
-def H1 (Ω : Set ℂ) : Set (L2 Ω) := {u | ∃ g, IsWeakGradient Ω u g}
-
 /-- The Neumann form `q_Ω[u,u] = ∫_Ω |∇u|²`, with value `⊤` if `u ∉ H¹(Ω)`. -/
 def neumannEnergy (Ω : Set ℂ) (u : L2 Ω) : ENNReal :=
   ⨅ (g : Fin 2 → L2 Ω) (_ : IsWeakGradient Ω u g), ∑ i, (‖g i‖₊ : ENNReal) ^ 2

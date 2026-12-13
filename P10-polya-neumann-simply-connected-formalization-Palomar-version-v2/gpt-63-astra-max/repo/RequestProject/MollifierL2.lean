@@ -189,6 +189,10 @@ theorem tendsto_mollify_L2 {φ : ℕ → ContDiffBump (0 : ℂ)}
         · exact (eLpNorm_mollify_le _ (hH.aestronglyMeasurable.sub hG.aestronglyMeasurable)).trans hHG
         · rw [eLpNorm_sub_comm]; exact hHG
     _ = ENNReal.ofReal ε * 3 := by ring
+lemma memLp_mollify (φ : ContDiffBump (0 : ℂ)) {H : ℂ → ℂ} (hH : MemLp H 2 volume) :
+    MemLp (mollify (φ.normed volume) H) 2 volume :=
+  ((eLpNorm_mollify_le φ hH.aestronglyMeasurable).trans_lt hH.eLpNorm_lt_top)
+
 end PolyaNeumann
 
 end

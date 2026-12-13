@@ -59,12 +59,6 @@ instance : ContinuousStar (Ell2 →L[ℂ] Ell2) :=
 instance : StarModule ℝ (Ell2 →L[ℂ] Ell2) :=
   @StarModule.complexToReal (Ell2 →L[ℂ] Ell2) _ _ _ _
 
-instance : IsScalarTower ℝ (Ell2 →L[ℂ] Ell2) (Ell2 →L[ℂ] Ell2) :=
-  @IsScalarTower.right ℝ (Ell2 →L[ℂ] Ell2) _ _ _
-
-instance : SMulCommClass ℝ (Ell2 →L[ℂ] Ell2) (Ell2 →L[ℂ] Ell2) :=
-  @Algebra.to_smulCommClass ℝ (Ell2 →L[ℂ] Ell2) _ _ _
-
 /-- `r • x = (r : ℂ) • x` for real scalars acting on `ℋ`. -/
 lemma real_smul_eq_coe_smul_ell2 (r : ℝ) (x : Ell2) : r • x = (r : ℂ) • x :=
   (Complex.coe_smul r x).symm
@@ -93,9 +87,6 @@ def shiftFun (f : ℕ → ℂ) : ℕ → ℂ
   | 0 => 0
   | n + 1 => shiftWeight n * f n
 
-/-- Coordinates of `S_N^* f`. -/
-def shiftAdjFun (f : ℕ → ℂ) : ℕ → ℂ := fun n => shiftWeight n * f (n + 1)
-
 lemma two_toReal : (2 : ENNReal).toReal = 2 := by simp
 
 lemma summable_sq (f : Ell2) : Summable fun n => ‖(f : ℕ → ℂ) n‖ ^ 2 := by
@@ -117,20 +108,11 @@ lemma shift_sq_bound (f : Ell2) (n : ℕ) :
   rw [norm_mul, mul_pow]
   exact mul_le_mul_of_nonneg_right (norm_shiftWeight_sq_le n) (by positivity)
 
-lemma shiftAdj_sq_bound (f : Ell2) (n : ℕ) :
-    ‖shiftWeight n * (f : ℕ → ℂ) (n + 1)‖ ^ 2 ≤ 2 * ‖(f : ℕ → ℂ) (n + 1)‖ ^ 2 := by
-  rw [norm_mul, mul_pow]
-  exact mul_le_mul_of_nonneg_right (norm_shiftWeight_sq_le n) (by positivity)
-
 lemma summable_shiftFun (f : Ell2) : Summable fun n => ‖shiftFun f n‖ ^ 2 := by
   rw [← summable_nat_add_iff 1]
   refine Summable.of_nonneg_of_le (fun _ => by positivity) (fun n => ?_)
     ((summable_sq f).mul_left 2)
   exact shift_sq_bound f n
-
-lemma summable_shiftAdjFun (f : Ell2) : Summable fun n => ‖shiftAdjFun f n‖ ^ 2 := by
-  refine Summable.of_nonneg_of_le (fun _ => by positivity) (fun n => shiftAdj_sq_bound f n)
-    (((summable_nat_add_iff 1).mpr (summable_sq f)).mul_left 2)
 
 /-- `S_N` as a linear map. -/
 def shiftLin : Ell2 →ₗ[ℂ] Ell2 where
@@ -143,18 +125,6 @@ def shiftLin : Ell2 →ₗ[ℂ] Ell2 where
     apply lp.ext; funext n
     change shiftFun (⇑(c • f)) n = c • shiftFun ⇑f n
     cases n <;> simp [shiftFun]; ring
-
-/-- `S_N^*` as a linear map. -/
-def shiftAdjLin : Ell2 →ₗ[ℂ] Ell2 where
-  toFun f := ⟨shiftAdjFun f, memℓp_of_summable_sq (summable_shiftAdjFun f)⟩
-  map_add' f g := by
-    apply lp.ext; funext n
-    change shiftAdjFun (⇑(f + g)) n = shiftAdjFun ⇑f n + shiftAdjFun ⇑g n
-    simp [shiftAdjFun, mul_add]
-  map_smul' c f := by
-    apply lp.ext; funext n
-    change shiftAdjFun (⇑(c • f)) n = c • shiftAdjFun ⇑f n
-    simp [shiftAdjFun]; ring
 
 lemma shiftLin_norm_le (f : Ell2) : ‖shiftLin f‖ ≤ Real.sqrt 2 * ‖f‖ := by
   apply lp.norm_le_of_tsum_le (p := 2) (by simp) (by positivity)
@@ -170,44 +140,13 @@ lemma shiftLin_norm_le (f : Ell2) : ‖shiftLin f‖ ≤ Real.sqrt 2 * ‖f‖ :
           ((summable_sq f).mul_left 2)
     _ ≤ _ := le_rfl
 
-lemma shiftAdjLin_norm_le (f : Ell2) : ‖shiftAdjLin f‖ ≤ Real.sqrt 2 * ‖f‖ := by
-  apply lp.norm_le_of_tsum_le (p := 2) (by simp) (by positivity)
-  simp only [two_toReal, Real.rpow_two]
-  rw [mul_pow, Real.sq_sqrt (by norm_num), ← tsum_sq_eq_norm_sq, ← tsum_mul_left]
-  change ∑' n, ‖shiftAdjFun f n‖ ^ 2 ≤ _
-  calc ∑' n, ‖shiftAdjFun f n‖ ^ 2 ≤ ∑' n, 2 * ‖(f : ℕ → ℂ) (n + 1)‖ ^ 2 :=
-        Summable.tsum_le_tsum (fun n => shiftAdj_sq_bound f n) (summable_shiftAdjFun f)
-          (((summable_nat_add_iff 1).mpr (summable_sq f)).mul_left 2)
-    _ ≤ ∑' n, 2 * ‖(f : ℕ → ℂ) n‖ ^ 2 := by
-      rw [((summable_sq f).mul_left 2).tsum_eq_zero_add]
-      exact le_add_of_nonneg_left (by positivity)
-
 /-- The weighted shift `S_N`: `S_N e_0 = √2 e_1`, `S_N e_n = e_{n+1}` for `n ≥ 1`. -/
 def shiftN : Ell2 →L[ℂ] Ell2 := shiftLin.mkContinuous (Real.sqrt 2) shiftLin_norm_le
-
-/-- The concrete formula for `S_N^*`. -/
-def shiftNAdj : Ell2 →L[ℂ] Ell2 := shiftAdjLin.mkContinuous (Real.sqrt 2) shiftAdjLin_norm_le
 
 @[simp] lemma shiftN_apply_zero (f : Ell2) : (shiftN f : ℕ → ℂ) 0 = 0 := rfl
 
 @[simp] lemma shiftN_apply_succ (f : Ell2) (n : ℕ) :
     (shiftN f : ℕ → ℂ) (n + 1) = shiftWeight n * (f : ℕ → ℂ) n := rfl
-
-@[simp] lemma shiftNAdj_apply (f : Ell2) (n : ℕ) :
-    (shiftNAdj f : ℕ → ℂ) n = shiftWeight n * (f : ℕ → ℂ) (n + 1) := rfl
-
-/-- `shiftNAdj` is the Hilbert-space adjoint of `S_N`. -/
-lemma shiftNAdj_eq_adjoint : shiftNAdj = ContinuousLinearMap.adjoint shiftN := by
-  rw [ContinuousLinearMap.eq_adjoint_iff]
-  intro f g
-  have hs : Summable fun i => inner ℂ ((f : ℕ → ℂ) i) ((shiftN g : ℕ → ℂ) i) :=
-    lp.summable_inner f (shiftN g)
-  rw [lp.inner_eq_tsum, lp.inner_eq_tsum, hs.tsum_eq_zero_add]
-  simp only [shiftNAdj_apply, shiftN_apply_zero, shiftN_apply_succ,
-    RCLike.inner_apply]
-  rw [zero_mul, zero_add]
-  congr 1; funext n
-  rw [map_mul, conj_shiftWeight]; ring
 
 /-- The operator `D_N = 2 P_0 - P_1`, i.e. the diagonal operator with entries
 `(2, -1, 0, 0, …)`. -/
@@ -222,9 +161,14 @@ def diagEntry (n : ℕ) : ℂ := if n = 0 then 2 else if n = 1 then -1 else 0
 
 lemma inner_single (f : Ell2) (k : ℕ) :
     inner ℂ (lp.single 2 k (1 : ℂ) : Ell2) f = (f : ℕ → ℂ) k := by
-  rw [lp.inner_eq_tsum, tsum_eq_single k]
-  · simp
-  · intro b hb; simp [lp.single_apply, hb]
+  simp [lp.inner_single_left]
+
+lemma shiftAdj_apply (f : Ell2) (n : ℕ) :
+    (ContinuousLinearMap.adjoint shiftN f : ℕ → ℂ) n = shiftWeight n * f (n+1) := by
+  have hs : shiftN (lp.single 2 n 1) = lp.single 2 (n+1) (shiftWeight n) := by
+    ext j; cases j <;> simp [lp.single_apply,Pi.single_apply] <;> split <;> simp_all
+  rw [← inner_single,ContinuousLinearMap.adjoint_inner_right,hs,lp.inner_single_left,
+    RCLike.inner_apply',conj_shiftWeight]
 
 lemma diagN_apply (f : Ell2) (n : ℕ) :
     (diagN f : ℕ → ℂ) n = diagEntry n * (f : ℕ → ℂ) n := by
@@ -238,21 +182,17 @@ lemma diagN_apply (f : Ell2) (n : ℕ) :
 theorem shift_commutator :
     ContinuousLinearMap.adjoint shiftN * shiftN - shiftN * ContinuousLinearMap.adjoint shiftN
       = diagN := by
-  rw [← shiftNAdj_eq_adjoint]
   ext1 f
   apply lp.ext; funext n
   simp only [ContinuousLinearMap.sub_apply, ContinuousLinearMap.mul_apply, lp.coeFn_sub,
-    Pi.sub_apply, diagN_apply, shiftNAdj_apply, shiftN_apply_succ]
+    Pi.sub_apply, diagN_apply, shiftAdj_apply, shiftN_apply_succ]
   rcases n with _ | _ | n
   · simp [shiftWeight_mul_self, diagEntry, ← mul_assoc]
-  · simp only [shiftN_apply_succ, shiftNAdj_apply, diagEntry]
+  · simp only [shiftN_apply_succ, shiftAdj_apply, diagEntry]
     rw [← mul_assoc, ← mul_assoc, shiftWeight_mul_self, shiftWeight_mul_self]; norm_num; ring
-  · simp only [shiftN_apply_succ, shiftNAdj_apply, diagEntry]
+  · simp only [shiftN_apply_succ, shiftAdj_apply, diagEntry]
     rw [← mul_assoc, ← mul_assoc, shiftWeight_mul_self, shiftWeight_mul_self]; simp
 
-/-- `G_x = -i (S_N + S_N^*) / 2`. -/
-def Gx : Ell2 →L[ℂ] Ell2 :=
-  (-Complex.I / 2) • (shiftN + ContinuousLinearMap.adjoint shiftN)
 
 /-- The standard basis vector `e_n` of `ℓ²(ℕ₀)`. -/
 def basisVec (n : ℕ) : Ell2 := lp.single 2 n (1 : ℂ)

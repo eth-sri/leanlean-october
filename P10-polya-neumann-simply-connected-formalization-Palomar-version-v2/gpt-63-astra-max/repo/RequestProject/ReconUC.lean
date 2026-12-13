@@ -56,6 +56,19 @@ lemma eI_periodic : Function.Periodic eI (2 * π) := by
   rw [add_mul, Complex.exp_add]
   simp
 
+lemma zero_of_modes {v : ℂ → ℂ} (hv : Continuous v) (y z : ℂ)
+    (h : ∀ n, angMode v y n ‖z-y‖ = 0) : v z = 0 := by
+  let r := ‖z-y‖
+  have hf : Continuous fun θ => v (circPt y r θ) :=
+    hv.comp ((continuous_circPt y).comp (Continuous.prodMk_right r))
+  have hper : Function.Periodic (fun θ => v (circPt y r θ)) (2 * π) := by
+    intro θ; simp only [circPt, eI_periodic θ]
+  have := eq_zero_of_angModes hf hper h (Complex.arg (z - y))
+  have hz' : circPt y r (Complex.arg (z - y)) = z := by
+    simp only [circPt, eI, r]
+    rw [Complex.norm_mul_exp_arg_mul_I]; ring
+  rwa [hz'] at this
+
 /-- Unique continuation for `C²` solutions of `(Δ + E) v = 0` on a disc, from a smaller
 concentric disc. -/
 theorem eq_zero_on_ball_of_helmholtz {v : ℂ → ℂ} (hv : ContDiff ℝ 2 v) {E : ℝ} {y : ℂ}
@@ -77,50 +90,19 @@ theorem eq_zero_on_ball_of_helmholtz {v : ℂ → ℂ} (hv : ContDiff ℝ 2 v) {
       rw [h0, mul_zero]
       rw [mem_ball, dist_circPt y (by linarith [hr.1]) θ]; exact hr.2
     have hr₀ : δ / 2 ∈ Ioo a ρ := ⟨by simp only [a]; linarith, by linarith⟩
-    refine ode2_unique (p := fun r => ((1 / r : ℝ) : ℂ))
-      (q := fun r => ((E - (n : ℝ) ^ 2 / r ^ 2 : ℝ) : ℂ)) (P := 1 / a)
-      (Q := |E| + (n : ℝ) ^ 2 / a ^ 2) ?_ ?_ (fun r _ => hasDerivAt_angMode hv y n r) ?_ hr₀
-      (hloc _ ⟨by simp only [a]; linarith, by linarith⟩) ?_
-    · intro r hr
-      rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos (one_div_pos.mpr (ha.trans hr.1))]
-      exact one_div_le_one_div_of_le ha hr.1.le
-    · intro r hr
-      rw [Complex.norm_real, Real.norm_eq_abs]
-      have hr0 : 0 < r := ha.trans hr.1
-      refine (abs_sub _ _).trans ?_
-      gcongr
-      rw [abs_of_nonneg (by positivity)]
-      gcongr
-      exact hr.1.le
-    · intro r hr
-      have hr0 : 0 < r := ha.trans hr.1
-      have hb := angMode_bessel hv y n (E := E) hr0.ne' (fun θ => hhelm _ (by
-        rw [mem_ball, dist_circPt y hr0.le θ]; exact hr.2))
-      convert hasDerivAt_angMode1 hv y n r using 1
-      rw [hb]
-      push_cast
-      ring
-    · have hev : angMode v y n =ᶠ[𝓝 (δ / 2)] fun _ => 0 := by
+    refine bessel_unique (m' := angMode1 v y n) (E := E) (c := (n:ℝ)^2) ha
+      (fun r hr => angMode_bessel hv y n (ha.trans hr.1).ne' fun θ => hhelm _ (by
+        rw [mem_ball,dist_circPt y (ha.trans hr.1).le]; exact hr.2)) hr₀
+      (hloc _ ⟨hr₀.1, by linarith⟩) ?_
+    have hev : angMode v y n =ᶠ[𝓝 (δ / 2)] fun _ => 0 := by
         filter_upwards [Ioo_mem_nhds (show a < δ / 2 by simp only [a]; linarith)
           (show δ / 2 < δ by linarith)] with r hr using hloc r hr
-      exact (hasDerivAt_angMode hv y n (δ / 2)).unique
+    exact (hasDerivAt_angMode hv y n (δ / 2)).unique
         ((hasDerivAt_const (δ / 2) (0 : ℂ)).congr_of_eventuallyEq hev)
-  -- Fourier uniqueness on the circle through `z`
-  set r := ‖z - y‖
-  have hr : r ∈ Ioo a ρ := by
-    constructor
-    · have : δ ≤ r := by
-        have := not_lt.mp (mt mem_ball.mpr hzδ); rwa [dist_eq_norm] at this
-      simp only [a]; linarith
-    · have := mem_ball.mp hz; rwa [dist_eq_norm] at this
-  have hf : Continuous fun θ => v (circPt y r θ) :=
-    hv.continuous.comp ((continuous_circPt y).comp (Continuous.prodMk_right r))
-  have hper : Function.Periodic (fun θ => v (circPt y r θ)) (2 * π) := by
-    intro θ; simp only [circPt, eI_periodic θ]
-  have := eq_zero_of_angModes hf hper (fun n => hmode n r hr) (Complex.arg (z - y))
-  have hz' : circPt y r (Complex.arg (z - y)) = z := by
-    simp only [circPt, eI, r]
-    rw [Complex.norm_mul_exp_arg_mul_I]; ring
-  rwa [hz'] at this
+  apply zero_of_modes hv.continuous y
+  intro n
+  apply hmode n
+  rw [← dist_eq_norm]
+  exact ⟨by unfold a; linarith [show δ ≤ dist z y from not_lt.mp hzδ], hz⟩
 
 end PolyaNeumann

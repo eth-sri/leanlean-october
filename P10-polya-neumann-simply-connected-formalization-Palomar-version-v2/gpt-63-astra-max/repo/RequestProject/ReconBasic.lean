@@ -1,7 +1,7 @@
 module
 
-public import RequestProject.FixedSpace
-public import RequestProject.ChainRule
+public import RequestProject.Herglotz
+public import RequestProject.MollifierL2
 public import RequestProject.WeakCompact
 public import RequestProject.GreenWinding
 
@@ -122,28 +122,5 @@ lemma ae_eq_zero_of_integral_mul_test {U : Set ℂ} (hU : IsOpen U) {f : ℂ →
       exact e)
   exact (ae_restrict_iff' hU.measurableSet).mpr h0
 
-/-- A product of bounded Lipschitz functions is Lipschitz. -/
-lemma lipschitzWith_mul_of_bounded {f g : ℂ → ℂ} {Kf Kg : NNReal} (hf : LipschitzWith Kf f)
-    (hg : LipschitzWith Kg g) {Cf Cg : ℝ} (hCf : ∀ z, ‖f z‖ ≤ Cf) (hCg : ∀ z, ‖g z‖ ≤ Cg) :
-    ∃ K : NNReal, LipschitzWith K (fun z => f z * g z) := by
-  have hCf0 : 0 ≤ Cf := (norm_nonneg _).trans (hCf 0)
-  have hCg0 : 0 ≤ Cg := (norm_nonneg _).trans (hCg 0)
-  refine ⟨⟨Cf * Kg + Cg * Kf, by positivity⟩, LipschitzWith.of_dist_le_mul fun x y => ?_⟩
-  rw [dist_eq_norm, dist_eq_norm]
-  change _ ≤ (Cf * Kg + Cg * Kf) * _
-  have e : f x * g x - f y * g y = f x * (g x - g y) + g y * (f x - f y) := by ring
-  rw [e]
-  calc ‖f x * (g x - g y) + g y * (f x - f y)‖
-      ≤ ‖f x‖ * ‖g x - g y‖ + ‖g y‖ * ‖f x - f y‖ := by
-        refine (norm_add_le _ _).trans ?_
-        rw [norm_mul, norm_mul]
-    _ ≤ Cf * (Kg * ‖x - y‖) + Cg * (Kf * ‖x - y‖) := by
-        have h1 := hg.dist_le_mul x y
-        have h2 := hf.dist_le_mul x y
-        rw [dist_eq_norm, dist_eq_norm] at h1 h2
-        gcongr
-        · exact hCf x
-        · exact hCg y
-    _ = (Cf * Kg + Cg * Kf) * ‖x - y‖ := by ring
-
 end PolyaNeumann
+end

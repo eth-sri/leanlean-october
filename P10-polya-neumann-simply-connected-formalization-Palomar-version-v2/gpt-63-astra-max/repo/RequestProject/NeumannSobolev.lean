@@ -1,21 +1,22 @@
 module
 
-public import RequestProject.NeumannEigenspace
-public import RequestProject.WeakCompact
+public import RequestProject.ReconTrace
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
+public import Mathlib.Analysis.Normed.Lp.PiLp
+public import Mathlib.MeasureTheory.Function.LpSpace.Complete
 
 /-!
-# The operator of the actual weak Neumann form
+# A form core for the variational bound
 
-The form domain below consists of L² functions together with their two weak
-derivatives. Its Hilbert inner product is the shifted form `q + ⟨·,·⟩`.
-The adjoint of its inclusion constructs the resolvent, without any spectral
-or min–max assumption.
+It suffices to produce *trial spaces* in H¹. We use just the completion
+of smooth restrictions in the graph norm. Every element has a weak
+gradient, and there is no need for an extension or density theorem on Ω.
 -/
 
 @[expose] public section
 
 open MeasureTheory Filter Topology Set
-open scoped InnerProductSpace
+open scoped InnerProductSpace ComplexConjugate
 
 noncomputable section
 
@@ -24,63 +25,149 @@ namespace PolyaNeumann
 /-- Value and both weak derivatives, with the Hilbert sum norm. -/
 abbrev H1Jet (Ω : Set ℂ) := PiLp 2 (fun _ : Fin 3 => L2 Ω)
 
-def h1JetSubmodule (Ω : Set ℂ) : Submodule ℂ (H1Jet Ω) where
-  carrier := {x | IsWeakGradient Ω (x 0) (fun i => x i.succ)}
-  zero_mem' := isWeakGradient_zero
-  add_mem' := fun hx hy => hx.add hy
-  smul_mem' := fun c _ hx => hx.smul c
+/-- The smooth functions used to construct the trace are compactly supported
+in the whole plane; they need not vanish on the boundary of the domain. -/
+def smoothTraceTests : Submodule ℂ (ℂ → ℂ) where
+  carrier := {f | TestFunction univ f}
+  zero_mem' := by
+    refine ⟨contDiff_const, ?_, subset_univ _⟩
+    exact HasCompactSupport.zero
+  add_mem' := fun hf hg => hf.add hg
+  smul_mem' := fun c f hf => by
+    change TestFunction univ (fun z => c * f z)
+    exact hf.const_mul c
 
-theorem isClosed_h1JetSubmodule (Ω : Set ℂ) :
-    IsClosed (h1JetSubmodule Ω : Set (H1Jet Ω)) := by
-  refine IsSeqClosed.isClosed fun x X hx hX => ?_
-  exact isWeakGradient_of_tendsto hx
-    (((PiLp.continuous_apply 2 (fun _ : Fin 3 => L2 Ω) 0).tendsto X).comp hX)
-    (fun i => ((PiLp.continuous_apply 2 (fun _ : Fin 3 => L2 Ω) i.succ).tendsto X).comp hX)
+instance smoothTraceTestsCoeFun : CoeFun smoothTraceTests (fun _ => ℂ → ℂ) :=
+  ⟨fun f => f.1⟩
 
-/-- The genuine H¹ space, retaining the weak gradient as part of its data. -/
-abbrev NeumannH1 (Ω : Set ℂ) := h1JetSubmodule Ω
+lemma smoothTraceTests_memLp (Ω : Set ℂ) (f : smoothTraceTests) :
+    MemLp (f : ℂ → ℂ) 2 (volume.restrict Ω) :=
+  f.property.memLp' 2
+
+lemma smoothTraceTests_memLp_deriv (Ω : Set ℂ) (f : smoothTraceTests)
+    (i : Fin 2) : MemLp (fun z => fderiv ℝ (f : ℂ → ℂ) z (coordDir i)) 2
+      (volume.restrict Ω) :=
+  (f.property.dirD (coordDir i)).memLp' 2
+
+
+/-- A smooth function can be cut off without changing any of its jets on Ω̄. -/
+theorem smooth_cut {Ω : Set ℂ} (hb : Bornology.IsBounded Ω) {φ : ℂ → ℂ}
+    (hφ : ContDiff ℝ (⊤ : ℕ∞) φ) : ∃ f : smoothTraceTests, ∀ z ∈ closure Ω, (f : ℂ → ℂ) =ᶠ[𝓝 z] φ := by
+  obtain ⟨R,hR⟩ := hb.closure.subset_ball (0:ℂ)
+  obtain ⟨χ,hχ,hc,h1⟩ := exists_cutoff_one_on_ball (max R 1) (by positivity)
+  refine ⟨⟨fun z => (χ z : ℂ)*φ z, (Complex.ofRealCLM.contDiff.comp hχ).mul hφ,
+    (hc.comp_left Complex.ofReal_zero).mul_right, subset_univ _⟩, fun z hz => ?_⟩
+  filter_upwards [Metric.isOpen_ball.mem_nhds (hR hz)] with w hw
+  rw [h1 _ (Metric.ball_subset_closedBall (Metric.ball_subset_ball (le_max_left _ _) hw)),
+    Complex.ofReal_one,one_mul]
+
+lemma TestFunction.lipschitz {Ω : Set ℂ} {f : ℂ → ℂ} (hf : TestFunction Ω f) : ∃ K, LipschitzWith K f :=
+  ContDiff.lipschitzWith_of_hasCompactSupport hf.2.1 hf.1 (by simp)
+
+def smoothJet (Ω : Set ℂ) : smoothTraceTests →ₗ[ℂ] H1Jet Ω where
+  toFun f := WithLp.toLp 2 (Fin.cons ((smoothTraceTests_memLp Ω f).toLp _)
+    (fun i => (smoothTraceTests_memLp_deriv Ω f i).toLp _))
+  map_add' f g := by
+    apply PiLp.ext; intro i; induction i using Fin.cases with
+    | zero => exact MemLp.toLp_add (smoothTraceTests_memLp Ω f) (smoothTraceTests_memLp Ω g)
+    | succ i =>
+      change (smoothTraceTests_memLp_deriv Ω (f+g) i).toLp _ =
+        (smoothTraceTests_memLp_deriv Ω f i).toLp _ + (smoothTraceTests_memLp_deriv Ω g i).toLp _
+      rw [← MemLp.toLp_add]
+      refine MemLp.toLp_congr _ _ (Eventually.of_forall fun x => ?_)
+      dsimp only
+      rw [show ((f+g : smoothTraceTests) : ℂ → ℂ) = (f : ℂ → ℂ) + g from rfl,
+        fderiv_add (f.property.1.differentiable (by simp) x) (g.property.1.differentiable (by simp) x)]
+      rfl
+  map_smul' c f := by
+    apply PiLp.ext; intro i; induction i using Fin.cases with
+    | zero => exact MemLp.toLp_const_smul c (smoothTraceTests_memLp Ω f)
+    | succ i =>
+      change (smoothTraceTests_memLp_deriv Ω (c • f) i).toLp _ =
+        c • (smoothTraceTests_memLp_deriv Ω f i).toLp _
+      rw [← MemLp.toLp_const_smul]
+      refine MemLp.toLp_congr _ _ (Eventually.of_forall fun x => ?_)
+      dsimp only
+      rw [show ((c • f : smoothTraceTests) : ℂ → ℂ) = c • (f : ℂ → ℂ) from rfl,
+        fderiv_const_smul (f.property.1.differentiable (by simp) x)]
+      rfl
+
+abbrev NeumannH1 (Ω : Set ℂ) := (smoothJet Ω).range.topologicalClosure
 
 instance (Ω : Set ℂ) : CompleteSpace (NeumannH1 Ω) :=
-  (isClosed_h1JetSubmodule Ω).completeSpace_coe
+  (smoothJet Ω).range.isClosed_topologicalClosure.completeSpace_coe
 
 def h1Value (Ω : Set ℂ) : NeumannH1 Ω →L[ℂ] L2 Ω :=
-  (PiLp.proj 2 (fun _ : Fin 3 => L2 Ω) 0).comp (h1JetSubmodule Ω).subtypeL
+  (PiLp.proj 2 (fun _ : Fin 3 => L2 Ω) 0).comp (NeumannH1 Ω).subtypeL
 
 def h1Gradient (Ω : Set ℂ) (i : Fin 2) : NeumannH1 Ω →L[ℂ] L2 Ω :=
-  (PiLp.proj 2 (fun _ : Fin 3 => L2 Ω) i.succ).comp (h1JetSubmodule Ω).subtypeL
+  (PiLp.proj 2 (fun _ : Fin 3 => L2 Ω) i.succ).comp (NeumannH1 Ω).subtypeL
+
+def smoothTraceH1 (Ω : Set ℂ) : smoothTraceTests →ₗ[ℂ] NeumannH1 Ω :=
+  (smoothJet Ω).codRestrict _ fun f => subset_closure (Set.mem_range_self f)
+
+theorem dense_smooth (Ω : Set ℂ) : DenseRange (smoothTraceH1 Ω) :=
+  ((denseRange_inclusion_iff subset_closure).2 subset_rfl).comp
+    (Set.rangeFactorization_surjective (f := smoothJet Ω)).denseRange (continuous_inclusion _)
+
+@[simp] theorem h1Value_smoothTraceH1 (Ω : Set ℂ) (f : smoothTraceTests) :
+    h1Value Ω (smoothTraceH1 Ω f) =
+      (smoothTraceTests_memLp Ω f).toLp (f : ℂ → ℂ) := rfl
+
+@[simp] theorem h1Gradient_smoothTraceH1 (Ω : Set ℂ) (f : smoothTraceTests) (i : Fin 2) :
+    h1Gradient Ω i (smoothTraceH1 Ω f) =
+      (smoothTraceTests_memLp_deriv Ω f i).toLp
+        (fun z => fderiv ℝ (f : ℂ → ℂ) z (coordDir i)) := rfl
+
+lemma inner_conj_test_toLp {Ω : Set ℂ} {φ : ℂ → ℂ}
+    (hφ : TestFunction univ φ) (u : L2 Ω) :
+    ⟪(hφ.conj.memLp' 2).toLp (fun z => conj (φ z)), u⟫_ℂ =
+      ∫ z in Ω, u z * φ z := by
+  rw [L2.inner_def]
+  apply integral_congr_ae
+  filter_upwards [(hφ.conj.memLp' 2 (μ := volume.restrict Ω)).coeFn_toLp] with z hz
+  simp only [RCLike.inner_apply, hz, Complex.conj_conj]
 
 theorem h1Value_weakGradient (Ω : Set ℂ) (u : NeumannH1 Ω) :
-    IsWeakGradient Ω (h1Value Ω u) (fun i => h1Gradient Ω i u) := u.property
-
-def h1Vector {Ω : Set ℂ} {u : L2 Ω} {g : Fin 2 → L2 Ω}
-    (hg : IsWeakGradient Ω u g) : NeumannH1 Ω :=
-  ⟨WithLp.toLp 2 (Fin.cons u g), hg⟩
-
-@[simp] theorem h1Value_h1Vector {Ω : Set ℂ} {u : L2 Ω} {g : Fin 2 → L2 Ω}
-    (hg : IsWeakGradient Ω u g) : h1Value Ω (h1Vector hg) = u := rfl
-
-@[simp] theorem h1Gradient_h1Vector {Ω : Set ℂ} {u : L2 Ω} {g : Fin 2 → L2 Ω}
-    (hg : IsWeakGradient Ω u g) (i : Fin 2) : h1Gradient Ω i (h1Vector hg) = g i := rfl
-
-theorem h1Value_range (Ω : Set ℂ) : Set.range (h1Value Ω) = H1 Ω := by
-  ext u
-  constructor
-  · rintro ⟨v, rfl⟩
-    exact ⟨_, h1Value_weakGradient Ω v⟩
-  · rintro ⟨g, hg⟩
-    exact ⟨h1Vector hg, rfl⟩
+    IsWeakGradient Ω (h1Value Ω u) (fun i => h1Gradient Ω i u) := by
+  intro φ hφ i
+  change (∫ z in Ω, h1Value Ω u z * dirD φ (coordDir i) z) = -∫ z in Ω, h1Gradient Ω i u z * φ z
+  rw [← inner_conj_test_toLp (hφ.dirD _).univ', ← inner_conj_test_toLp hφ.univ']
+  refine (dense_smooth Ω).induction_on u (isClosed_eq (by fun_prop) (by fun_prop)) (fun f => ?_)
+  rw [inner_conj_test_toLp (hφ.dirD _).univ', inner_conj_test_toLp hφ.univ', h1Value_smoothTraceH1, h1Gradient_smoothTraceH1]
+  erw [integral_congr_ae (((smoothTraceTests_memLp Ω f).coeFn_toLp).mul (EventuallyEq.refl _ (dirD φ (coordDir i)))),
+    integral_congr_ae (((smoothTraceTests_memLp_deriv Ω f i).coeFn_toLp).mul (EventuallyEq.refl _ φ))]
+  simp only [Pi.mul_apply]
+  have hout : ∀ w ∉ Ω, w ∉ tsupport φ := fun w hw h => hw (hφ.2.2 h)
+  rw [setIntegral_eq_integral_of_forall_compl_eq_zero (fun w hw => by
+      simp [dirD, fderiv_of_notMem_tsupport (𝕜 := ℝ) (hout w hw)]),
+    setIntegral_eq_integral_of_forall_compl_eq_zero (fun w hw => by
+      simp [image_eq_zero_of_notMem_tsupport (hout w hw)])]
+  exact smooth_ibp f.property.1 hφ _
 
 theorem h1Value_injective {Ω : Set ℂ} (hΩ : IsOpen Ω) :
     Function.Injective (h1Value Ω) := by
-  intro u v huv
-  have hgrad := (h1Value_weakGradient Ω u).unique hΩ
-    (huv.symm ▸ h1Value_weakGradient Ω v)
+  apply (injective_iff_map_eq_zero _).mpr
+  intro u hu
   apply Subtype.ext
   apply PiLp.ext
   intro i
-  refine Fin.cases ?_ (fun j => ?_) i
-  · exact huv
-  · exact congrFun hgrad j
+  refine Fin.cases hu (fun i => ?_) i
+  let g := h1Gradient Ω i u
+  have h0 := ae_eq_zero_of_integral_mul_test hΩ (locallyIntegrable_indicator_L2 hΩ.measurableSet g)
+    (fun φ hφ => by
+      simp_rw [← indicator_mul_left]
+      rw [integral_indicator hΩ.measurableSet]
+      have h := h1Value_weakGradient Ω u φ hφ i
+      rw [hu] at h
+      unfold g; erw [← neg_eq_zero, ← h]
+      exact integral_eq_zero_of_ae ((Lp.coeFn_zero ℂ 2 (volume.restrict Ω)).mono
+        fun z hz => mul_eq_zero_of_left hz _))
+  apply Lp.ext
+  filter_upwards [h0, Lp.coeFn_zero ℂ 2 (volume.restrict Ω), ae_restrict_mem hΩ.measurableSet]
+    with w hw hz hwΩ
+  rw [indicator_of_mem hwΩ] at hw
+  exact hw.trans hz.symm
 
 theorem h1_inner (Ω : Set ℂ) (u v : NeumannH1 Ω) :
     ⟪u, v⟫_ℂ = ⟪h1Value Ω u, h1Value Ω v⟫_ℂ +
@@ -95,94 +182,5 @@ theorem h1_norm_sq (Ω : Set ℂ) (u : NeumannH1 Ω) :
   simp only [inner_self_eq_norm_sq_to_K] at h
   exact Complex.ofReal_injective (by push_cast; exact h)
 
-/-- H¹ test vectors separate L², proved using actual smooth test functions. -/
-theorem eq_zero_of_inner_h1 {Ω : Set ℂ} (hΩ : IsOpen Ω) (f : L2 Ω)
-    (hf : ∀ u : NeumannH1 Ω, ⟪h1Value Ω u, f⟫_ℂ = 0) : f = 0 := by
-  have hloc := locallyIntegrable_indicator_L2 hΩ.measurableSet f
-  have h0 := hΩ.ae_eq_zero_of_integral_contDiff_smul_eq_zero (hloc.locallyIntegrableOn Ω)
-    (fun ψ hψ hψc hψs => by
-      let φ : ℂ → ℂ := fun w => (ψ w : ℂ)
-      have hφ : TestFunction Ω φ :=
-        ⟨Complex.ofRealCLM.contDiff.comp hψ, hψc.comp_left Complex.ofReal_zero,
-          (tsupport_comp_subset Complex.ofReal_zero ψ).trans hψs⟩
-      let g : Fin 2 → L2 Ω := fun i => (hφ.memLp_fderiv (coordDir i)).toLp _
-      have hg : IsWeakGradient Ω (hφ.memLp.toLp φ) g :=
-        isWeakGradient_of_smooth hφ.1 hφ.memLp (fun i => hφ.memLp_fderiv _)
-      have h := hf (h1Vector hg)
-      rw [h1Value_h1Vector, L2.inner_def] at h
-      have heq : ∫ w in Ω, (ψ w) • (f : ℂ → ℂ) w = 0 := by
-        rw [← h]
-        apply integral_congr_ae
-        filter_upwards [hφ.memLp.coeFn_toLp] with w hw
-        simp [hw, φ, RCLike.inner_apply, Complex.real_smul, mul_comm]
-      have e : ∀ w, ψ w • Ω.indicator (fun z => (f : ℂ → ℂ) z) w =
-          Ω.indicator (fun w => ψ w • (f : ℂ → ℂ) w) w := by
-        intro w
-        by_cases hw : w ∈ Ω <;> simp [hw]
-      simp_rw [e]
-      rw [integral_indicator hΩ.measurableSet, heq])
-  apply Lp.ext
-  filter_upwards [(ae_restrict_iff' hΩ.measurableSet).mpr h0,
-    Lp.coeFn_zero ℂ 2 (volume.restrict Ω), ae_restrict_mem hΩ.measurableSet] with w hw hz hwΩ
-  rw [Set.indicator_of_mem hwΩ] at hw
-  rw [hz, hw]
-  rfl
-
-theorem h1Value_denseRange {Ω : Set ℂ} (hΩ : IsOpen Ω) : DenseRange (h1Value Ω) := by
-  change Dense ((h1Value Ω).range : Set (L2 Ω))
-  rw [Submodule.dense_iff_topologicalClosure_eq_top, Submodule.topologicalClosure_eq_top_iff]
-  apply eq_bot_iff.mpr
-  intro f hf
-  rw [Submodule.mem_bot]
-  exact eq_zero_of_inner_h1 hΩ f (fun u =>
-    ((h1Value Ω).range.mem_orthogonal f).mp hf _ ⟨u, rfl⟩)
-
-/-- Convergent subsequences imply total boundedness even when their limits
-need not belong to the set. -/
-theorem totallyBounded_of_subsequence {X : Type*} [UniformSpace X] (s : Set X)
-    (H : ∀ u : ℕ → X, (∀ n, u n ∈ s) →
-      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ v : X, Tendsto (u ∘ φ) atTop (𝓝 v)) :
-    TotallyBounded s := by
-  classical
-  intro V V_in
-  contrapose! H
-  obtain ⟨u, u_in, hu⟩ : ∃ u : ℕ → X, (∀ n, u n ∈ s) ∧
-      ∀ n m, m < n → u m ∉ UniformSpace.ball (u n) V := by
-    simp only [Set.not_subset, Set.mem_iUnion₂, not_exists, exists_prop] at H
-    have := seq_of_forall_finite_exists H
-    simp only [forall_and, forall_mem_image, not_and] at this
-    obtain ⟨u, hu1, hu2⟩ := this
-    exact ⟨u, hu1, fun n m hmn h => hu2 n (Set.mem_Iio.mpr hmn) h⟩
-  refine ⟨u, u_in, fun φ hφ v huφ => ?_⟩
-  obtain ⟨N, hN⟩ : ∃ N, ∀ p q, p ≥ N → q ≥ N → (u (φ p), u (φ q)) ∈ V :=
-    huφ.cauchySeq.mem_entourage V_in
-  exact hu (φ (N + 1)) (φ N) (hφ (Nat.lt_add_one N))
-    (hN (N + 1) N N.le_succ le_rfl)
-
-/-- Rellich compactness is compactness of the actual H¹ inclusion. -/
-theorem h1Value_isCompactOperator {Ω : Set ℂ} (hb : Bornology.IsBounded Ω)
-    (hL : IsLipschitzDomain Ω) : IsCompactOperator (h1Value Ω) := by
-  classical
-  let S : Set (L2 Ω) := h1Value Ω '' Metric.closedBall (0 : NeumannH1 Ω) 1
-  have hS : TotallyBounded S := by
-    apply totallyBounded_of_subsequence
-    intro u hu
-    choose v hv hveq using hu
-    have hvnorm (n : ℕ) : ‖v n‖ ≤ 1 := by
-      simpa only [Metric.mem_closedBall, dist_zero_right] using hv n
-    have hweak (n : ℕ) : IsWeakGradient Ω (u n) (fun i => h1Gradient Ω i (v n)) := by
-      rw [← hveq n]
-      exact h1Value_weakGradient Ω (v n)
-    have huC (n : ℕ) : ‖u n‖ ≤ 1 := by
-      rw [← hveq n]
-      exact (PiLp.norm_apply_le (v n : H1Jet Ω) 0).trans (hvnorm n)
-    have hgC (n : ℕ) (i : Fin 2) : ‖h1Gradient Ω i (v n)‖ ≤ 1 :=
-      (PiLp.norm_apply_le (v n : H1Jet Ω) i.succ).trans (hvnorm n)
-    exact rellich_compact hb hL u (fun n i => h1Gradient Ω i (v n)) hweak 1 huC hgC
-  apply (isCompactOperator_iff_isCompact_closure_image_closedBall
-    (h1Value Ω).toLinearMap one_pos).2
-  exact isCompact_iff_totallyBounded_isComplete.2 ⟨hS.closure, isClosed_closure.isComplete⟩
-
 end PolyaNeumann
-
 end

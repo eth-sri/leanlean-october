@@ -192,7 +192,7 @@ lemma ae_eq_zero_of_mollify_eq_zero {u : ℂ → ℂ} (hu : MemLp u 2 volume) {W
 /-- An `L²` weak solution of `(Δ + E) u = 0` on a connected open set containing the exterior
 of a disc vanishes a.e. on that set. -/
 theorem ae_eq_zero_of_helmholtz {E : ℝ} (hE : 0 < E) {D : Set ℂ} (hDo : IsOpen D)
-    (hDc : IsConnected D) {R : ℝ} (hR : ∀ z : ℂ, R < ‖z‖ → z ∈ D) {u : ℂ → ℂ}
+    (hDc : IsPreconnected D) {R : ℝ} (hR : ∀ z : ℂ, R < ‖z‖ → z ∈ D) {u : ℂ → ℂ}
     (hu : MemLp u 2 volume)
     (hhelm : ∀ φ : ℂ → ℂ, TestFunction D φ → ∫ z, u z * (lap φ z + E * φ z) = 0) :
     ∀ᵐ z ∂(volume.restrict D), u z = 0 := by
@@ -265,7 +265,7 @@ theorem ae_eq_zero_of_helmholtz {E : ℝ} (hE : 0 < E) {D : Set ℂ} (hDo : IsOp
       (ae_eq_zero_of_mollify_eq_zero hu measurableSet_ball hk)⟩
     rw [mem_ball] at hw ⊢
     linarith [dist_triangle w x y]
-  have hDS : D ⊆ S := hDc.isPreconnected.subset_of_closure_inter_subset hSo hne hcl
+  have hDS : D ⊆ S := hDc.subset_of_closure_inter_subset hSo hne hcl
   rw [ae_restrict_iff' hDo.measurableSet]
   have hnull : volume (D ∩ {z | u z ≠ 0}) = 0 := by
     refine measure_null_of_locally_null _ fun x hx => ?_

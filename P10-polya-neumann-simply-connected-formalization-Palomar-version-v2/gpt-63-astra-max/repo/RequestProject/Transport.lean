@@ -1,8 +1,7 @@
 module
 
 public import RequestProject.Shift
-public import RequestProject.Defs
-public import RequestProject.Picard
+public import RequestProject.IntervalLip
 
 /-!
 # Boundary transport and its monodromy (Sections 4 and 10 of the paper)
@@ -12,84 +11,98 @@ For a closed Lipschitz boundary curve `γ : [0, L] → ∂Ω` (`L = 2π`) and an
 `W_E' = C_E W_E`, `W_E(0) = I`, with
 `C_E(θ) = -(i k / 2) (γ'(θ) S_N^* + conj (γ'(θ)) S_N)`,
 and the monodromy is `U_E = V_E^*`, `V_E = W_E(L)`.
-We phrase the differential equation in its integral form, which is the meaning of the
-almost-everywhere equation for absolutely continuous solutions.
+Solutions are Lipschitz and solve the equation almost everywhere.
 -/
 
 @[expose] public section
 
 open scoped ComplexConjugate Real
-open MeasureTheory
+open MeasureTheory Filter Set
 
 noncomputable section
 
 namespace PolyaNeumann
 
-/-- A positively oriented, constant-speed (rescaled arclength) Lipschitz parametrization
-`γ` of the boundary of `Ω` over the period `L = 2π`.  Positive orientation is expressed
-through Green's formula: the signed area integral `∫₀^L Im(conj(γ) γ') dθ` equals `2|Ω|`
-(for a Jordan parametrization of the boundary it is `±2|Ω|`, with the sign giving the
-orientation). -/
+/-- The winding number `(2πi)⁻¹ ∫₀^{2π} γ'(θ) / (γ(θ) - z) dθ` of a Lipschitz curve. -/
+def windingNumber (γ : ℝ → ℂ) (z : ℂ) : ℂ :=
+  (2 * π * Complex.I)⁻¹ * ∫ θ in (0 : ℝ)..(2 * π), deriv γ θ / (γ θ - z)
+
+/-- A positively oriented Lipschitz Jordan parametrization over one period.
+We only require a lower bound on speed, not an arclength parametrization. -/
 structure IsBoundaryParam (Ω : Set ℂ) (γ : ℝ → ℂ) : Prop where
   lipschitz : ∃ K, LipschitzWith K γ
   periodic : Function.Periodic γ (2 * π)
   injOn : Set.InjOn γ (Set.Ico 0 (2 * π))
   image : γ '' Set.Icc 0 (2 * π) = frontier Ω
-  const_speed : ∃ c : ℝ, 0 < c ∧ ∀ᵐ θ, ‖deriv γ θ‖ = c
-  area : ∫ θ in (0 : ℝ)..(2 * π), (conj (γ θ) * deriv γ θ).im = 2 * (volume Ω).toReal
+  speed : ∃ c : ℝ, 0 < c ∧ ∀ᵐ θ, c ≤ ‖deriv γ θ‖
+  inside : ∀ z ∈ Ω, windingNumber γ z = 1
+  outside : ∀ z, z ∉ closure Ω → windingNumber γ z = 0
 
-/-- The transport coefficient
-`C_E(θ) = -(i √E / 2) (γ'(θ) S_N^* + conj(γ'(θ)) S_N)`. -/
-def transportCoeff (γ : ℝ → ℂ) (E : ℝ) (θ : ℝ) : Ell2 →L[ℂ] Ell2 :=
-  (-(Complex.I * (Real.sqrt E : ℂ)) / 2) •
-    (deriv γ θ • ContinuousLinearMap.adjoint shiftN + conj (deriv γ θ) • shiftN)
+local notation "L" => (2 * π)
+local notation "J" => Icc (0 : ℝ) L
+local notation "Op" => (Ell2 →L[ℂ] Ell2)
 
-/-- `W` is a transport for `γ` at energy `E`: it is continuous on `[0, L]` and solves
-`W(θ) = I + ∫₀^θ C_E(s) W(s) ds` there. -/
-def IsTransport (γ : ℝ → ℂ) (E : ℝ) (W : ℝ → Ell2 →L[ℂ] Ell2) : Prop :=
-  ContinuousOn W (Set.Icc 0 (2 * π)) ∧
-  ∀ θ ∈ Set.Icc 0 (2 * π), W θ = 1 + ∫ s in (0 : ℝ)..θ, transportCoeff γ E s * W s
+/-- The linear dependence on the tangent for wavenumber one. -/
+def B : ℂ →L[ℝ] Op := LinearMap.toContinuousLinearMap {
+  toFun := fun z => -(Complex.I / 2) • (z • ContinuousLinearMap.adjoint shiftN + conj z • shiftN)
+  map_add' := by intros; simp only [map_add, add_smul]; module
+  map_smul' := by
+    intros; simp only [Complex.real_smul, map_mul, Complex.conj_ofReal, RingHom.id_apply,
+      real_smul_eq_coe_smul_clm]; module }
 
-/-- The monodromy `U_E = W_E(L)^*`. -/
-def monodromy (W : ℝ → Ell2 →L[ℂ] Ell2) : Ell2 →L[ℂ] Ell2 :=
-  ContinuousLinearMap.adjoint (W (2 * π))
+def transportCoeff (γ : ℝ → ℂ) (E s : ℝ) := Real.sqrt E • B (deriv γ s)
 
-/-- `‖U - I‖ > 0` as soon as `U ≠ I`. -/
-lemma norm_sub_one_pos {U : Ell2 →L[ℂ] Ell2} (h : U ≠ 1) : 0 < ‖U - 1‖ :=
-  norm_pos_iff.mpr (sub_ne_zero.mpr h)
+structure IsTransport (γ : ℝ → ℂ) (E : ℝ) (W : ℝ → Op) : Prop where
+  lip : Lip W
+  zero : W 0 = 1
+  ae : ∀ᵐ t, t ∈ J → HasDerivAt W (transportCoeff γ E t * W t) t
 
-lemma transportCoeff_aestronglyMeasurable (γ : ℝ → ℂ) (E : ℝ) :
-    AEStronglyMeasurable (transportCoeff γ E) volume := by
-  have hg : Continuous fun z : ℂ => (-(Complex.I * (Real.sqrt E : ℂ)) / 2) •
-      (z • ContinuousLinearMap.adjoint shiftN + conj z • shiftN) := by
-    have : Continuous fun z : ℂ => conj z := Complex.continuous_conj
-    fun_prop
-  exact hg.comp_aestronglyMeasurable (measurable_deriv γ).aestronglyMeasurable
+def monodromy (W : ℝ → Op) : Op := ContinuousLinearMap.adjoint (W L)
 
-lemma transportCoeff_norm_le (γ : ℝ → ℂ) (E : ℝ) {K : NNReal} (hK : LipschitzWith K γ)
-    (θ : ℝ) : ‖transportCoeff γ E θ‖ ≤ ‖(-(Complex.I * (Real.sqrt E : ℂ)) / 2)‖ *
-      (K * ‖(ContinuousLinearMap.adjoint shiftN : Ell2 →L[ℂ] Ell2)‖ + K * ‖shiftN‖) := by
-  have hd : ‖deriv γ θ‖ ≤ K := norm_deriv_le_of_lipschitz hK
+lemma transportCoeff_star (γ : ℝ → ℂ) (E t : ℝ) :
+    star (transportCoeff γ E t) = -transportCoeff γ E t := by
+  rw [transportCoeff,star_smul,star_trivial,← smul_neg]
+  congr 1
+  simp [B,ContinuousLinearMap.star_eq_adjoint,add_comm,neg_div]
+
+/-- The `n`-th coordinate of `C_E(s) g`. -/
+lemma transportCoeff_apply_coord (γ : ℝ → ℂ) (E s : ℝ) (g : Ell2) (n : ℕ) :
+    (transportCoeff γ E s g : ℕ → ℂ) n =
+      (-(Complex.I * (Real.sqrt E : ℂ)) / 2) *
+        (deriv γ s * (shiftWeight n * (g : ℕ → ℂ) (n + 1)) +
+          conj (deriv γ s) * (shiftN g : ℕ → ℂ) n) := by
   unfold transportCoeff
-  rw [norm_smul]
-  gcongr
-  refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
-  · rw [norm_smul]; gcongr
-  · rw [norm_smul, Complex.norm_conj]; gcongr
+  rw [real_smul_eq_coe_smul_clm]
+  simp only [B,LinearMap.coe_toContinuousLinearMap',LinearMap.coe_mk,AddHom.coe_mk,smul_apply, add_apply, lp.coeFn_smul,
+    lp.coeFn_add, Pi.smul_apply, Pi.add_apply, smul_eq_mul, shiftAdj_apply]
+  ring
 
-/-- Lemma 10.2 (existence): for a Lipschitz curve the transport equation has a solution. -/
+lemma start_mem : (0:ℝ) ∈ J := ⟨le_rfl,Real.two_pi_pos.le⟩
+lemma stop_mem : L ∈ J := ⟨Real.two_pi_pos.le,le_rfl⟩
+
+/-- Construct the transport from the Volterra integral equation. -/
 theorem transport_exists_of_lipschitz (γ : ℝ → ℂ) {K : NNReal} (hK : LipschitzWith K γ)
-    (E : ℝ) : ∃ W : ℝ → Ell2 →L[ℂ] Ell2, IsTransport γ E W :=
-  exists_volterra_solution (transportCoeff_aestronglyMeasurable γ E)
-    (transportCoeff_norm_le γ E hK) (2 * π)
-
-/-- Lemma 10.2 (uniqueness): the transport is unique on `[0, L]`. -/
-theorem transport_unique_of_lipschitz (γ : ℝ → ℂ) {K : NNReal} (hK : LipschitzWith K γ)
-    (E : ℝ) {W W' : ℝ → Ell2 →L[ℂ] Ell2} (hW : IsTransport γ E W)
-    (hW' : IsTransport γ E W') : Set.EqOn W W' (Set.Icc 0 (2 * π)) :=
-  volterra_unique (transportCoeff_aestronglyMeasurable γ E) (transportCoeff_norm_le γ E hK)
-    (2 * π) hW.1 hW'.1 hW.2 hW'.2
+    (E : ℝ) : ∃ W, IsTransport γ E W := by
+  have hm : AEStronglyMeasurable (transportCoeff γ E) volume :=
+    (B.continuous.comp_aestronglyMeasurable (measurable_deriv γ).aestronglyMeasurable).const_smul (Real.sqrt E)
+  let M := ‖Real.sqrt E‖ * (‖B‖ * K)
+  have hb s : ‖transportCoeff γ E s‖ ≤ M := by
+    rw [transportCoeff,norm_smul]
+    exact mul_le_mul_of_nonneg_left (B.le_opNorm_of_le (norm_deriv_le_of_lipschitz hK)) (norm_nonneg _)
+  obtain ⟨W,hc,hw⟩ := exists_volterra_solution hm hb L
+  have hL := uIcc_of_le Real.two_pi_pos.le
+  have hi := (intervalIntegrable_of_bounded hm hb 0 L).mul_continuousOn (g := W) (hL.symm ▸ hc)
+  refine ⟨W,?_,by simpa using hw 0 start_mem,?_⟩
+  · obtain ⟨D,hD⟩ := isCompact_Icc.exists_bound_of_continuousOn hc
+    obtain ⟨A,hA⟩ := lip_primitive hi (M := M * D) (fun t ht => (norm_mul_le _ _).trans
+      (mul_le_mul (hb t) (hD t (hL ▸ ht)) (norm_nonneg _) ((norm_nonneg _).trans (hb t))))
+    rw [hL] at hA
+    refine ⟨A, LipschitzOnWith.of_dist_le_mul fun x hx y hy => ?_⟩
+    rw [hw x hx,hw y hy,dist_add_left]; exact hA.dist_le_mul x hx y hy
+  · have hd := hi.ae_hasDerivAt_integral
+    rw [hL] at hd
+    filter_upwards [ae_Ioo,hd] with t ht h h'
+    exact ((h h' 0 start_mem).const_add 1).congr_of_eventuallyEq
+      (eventually_of_mem (Icc_mem_nhds (ht h').1 (ht h').2) hw)
 
 end PolyaNeumann
-
-end
