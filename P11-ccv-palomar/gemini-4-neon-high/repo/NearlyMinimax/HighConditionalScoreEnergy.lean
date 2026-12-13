@@ -1,7 +1,7 @@
 module
 
 public import NearlyMinimax.HighRawScoreEnergy
-public import NearlyMinimax.HighMarkedMeasurable
+public import NearlyMinimax.HighMarkedSpatialDesign
 
 @[expose] public section
 

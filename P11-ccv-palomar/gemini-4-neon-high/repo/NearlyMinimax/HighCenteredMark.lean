@@ -1,7 +1,7 @@
 module
 
 public import NearlyMinimax.ActualSeparatedPacket
-public import NearlyMinimax.HistoryPriorDensity
+public import NearlyMinimax.HistoryReferenceMeasure
 
 @[expose] public section
 

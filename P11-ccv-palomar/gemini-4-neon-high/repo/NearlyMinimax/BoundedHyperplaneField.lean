@@ -1,7 +1,6 @@
 module
 
-public import NearlyMinimax.GaussianHyperplaneGeometry
-public import NearlyMinimax.GaussianProjectionMean
+public import NearlyMinimax.GaussianTensorCost
 public import NearlyMinimax.PoissonCellMomentBounds
 
 @[expose] public section

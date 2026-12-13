@@ -1,7 +1,7 @@
 module
 
 public import NearlyMinimax.HighObservableProductRule
-public import NearlyMinimax.HistoryExpectationRegularity
+public import NearlyMinimax.HistoryInvariantLaw
 
 @[expose] public section
 

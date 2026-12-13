@@ -1,6 +1,6 @@
 module
 
-public import NearlyMinimax.HighTiltedScoreDerivative
+public import NearlyMinimax.HighHistoryLikelihoodScore
 
 
 @[expose] public section

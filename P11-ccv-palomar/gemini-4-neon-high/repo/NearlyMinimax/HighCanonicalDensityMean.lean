@@ -1,7 +1,7 @@
 module
 
 public import NearlyMinimax.HighHistoryDensityMean
-public import NearlyMinimax.HistoryReferenceMean
+public import NearlyMinimax.HistoryReferenceMeasure
 
 @[expose] public section
 

@@ -3,7 +3,7 @@ module
 public import NearlyMinimax.HighLocalScores
 public import NearlyMinimax.ScoreSupport
 public import NearlyMinimax.HighWindowGeometry
-public import NearlyMinimax.NeighborScoreEnergy
+public import NearlyMinimax.Risk
 public import NearlyMinimax.ActualSeparatedPacket
 
 @[expose] public section

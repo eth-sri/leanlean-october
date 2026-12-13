@@ -1,7 +1,7 @@
 module
 
 public import NearlyMinimax.HighCanonicalDensityMean
-public import NearlyMinimax.HistoryMassConcentration
+public import NearlyMinimax.HistoryInvariantLaw
 public import NearlyMinimax.MassTiltTail
 
 @[expose] public section

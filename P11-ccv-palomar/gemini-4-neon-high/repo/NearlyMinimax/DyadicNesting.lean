@@ -1,6 +1,7 @@
 module
 
-public import NearlyMinimax.DyadicPilotLift
+public import NearlyMinimax.PilotCoordinateExpansion
+public import NearlyMinimax.KernelMomentBounds
 
 
 @[expose] public section

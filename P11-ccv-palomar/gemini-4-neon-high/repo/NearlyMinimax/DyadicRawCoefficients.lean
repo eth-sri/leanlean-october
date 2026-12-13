@@ -2,7 +2,7 @@ module
 
 public import NearlyMinimax.PilotCommonBounds
 public import NearlyMinimax.PopulationPilotCoefficients
-public import NearlyMinimax.TwoScalarPilotVector
+public import NearlyMinimax.PairPilotFromScalars
 
 @[expose] public section
 

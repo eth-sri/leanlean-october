@@ -1,6 +1,6 @@
 module
 
-public import NearlyMinimax.HighSeparatedScores
+public import NearlyMinimax.HighScoreOrthogonality
 public import NearlyMinimax.HighCenteredMark
 
 @[expose] public section

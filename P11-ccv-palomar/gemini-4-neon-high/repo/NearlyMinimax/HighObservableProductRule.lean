@@ -1,6 +1,6 @@
 module
 
-public import NearlyMinimax.HistoryPriorWeakTransport
+public import NearlyMinimax.HistoryInvariantLaw
 
 
 @[expose] public section

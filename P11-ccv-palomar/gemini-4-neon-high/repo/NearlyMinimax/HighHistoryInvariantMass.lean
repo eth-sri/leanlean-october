@@ -2,8 +2,8 @@ module
 
 public import NearlyMinimax.HighHistoryMassConcentration
 public import NearlyMinimax.HistoryInvariantLaw
-public import NearlyMinimax.HistoryPatchStateAppend
-public import NearlyMinimax.HighMassAnnihilation
+public import NearlyMinimax.HighCanonicalDensityMean
+public import NearlyMinimax.HighPacketBalancing
 
 @[expose] public section
 

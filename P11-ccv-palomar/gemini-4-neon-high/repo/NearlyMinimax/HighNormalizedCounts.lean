@@ -1,7 +1,7 @@
 module
 
 public import NearlyMinimax.DesignCounts
-public import NearlyMinimax.HighObservationLaw
+public import NearlyMinimax.HighObservationReal
 public import NearlyMinimax.HighWindowGeometry
 
 @[expose] public section

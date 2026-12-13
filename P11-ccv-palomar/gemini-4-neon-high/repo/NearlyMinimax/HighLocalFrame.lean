@@ -1,7 +1,7 @@
 module
 
 public import NearlyMinimax.HighFrameEvaluation
-public import NearlyMinimax.HighSeparatedScores
+public import NearlyMinimax.HighScoreOrthogonality
 public import Mathlib.MeasureTheory.Function.Floor
 
 

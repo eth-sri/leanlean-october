@@ -1,6 +1,6 @@
 module
 
-public import NearlyMinimax.LocalEnergySeries
+public import NearlyMinimax.PoissonCellMomentBounds
 
 
 @[expose] public section

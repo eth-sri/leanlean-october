@@ -1,7 +1,7 @@
 module
 
 public import NearlyMinimax.ScoreCostAlgebra
-public import NearlyMinimax.HistoryReferenceSum
+public import NearlyMinimax.HistoryReferenceMeasure
 
 @[expose] public section
 

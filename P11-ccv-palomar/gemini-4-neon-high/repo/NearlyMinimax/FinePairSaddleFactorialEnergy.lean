@@ -1,7 +1,7 @@
 module
 
 public import NearlyMinimax.FinePairFactorialEnergy
-public import NearlyMinimax.LowerAliasScale
+public import NearlyMinimax.LowerActivityHierarchy
 
 
 @[expose] public section

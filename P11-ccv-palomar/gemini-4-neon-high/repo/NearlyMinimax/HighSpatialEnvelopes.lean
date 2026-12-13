@@ -2,7 +2,7 @@ module
 
 public import NearlyMinimax.HighCardinalSpatialEnergy
 public import NearlyMinimax.FinePairCountTwoSpatialEnergy
-public import NearlyMinimax.ResponseConfigurationEnergy
+public import NearlyMinimax.HighSelectedScoreEnergy
 
 @[expose] public section
 

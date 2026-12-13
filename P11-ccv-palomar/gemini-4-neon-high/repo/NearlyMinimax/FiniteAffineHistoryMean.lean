@@ -1,6 +1,6 @@
 module
 
-public import NearlyMinimax.HistoryCanonicalDeletion
+public import NearlyMinimax.HistoryReferenceMeasure
 
 @[expose] public section
 

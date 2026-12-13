@@ -1,6 +1,6 @@
 module
 
-public import NearlyMinimax.ExponentialOrthantTail
+public import NearlyMinimax.ExponentialSpatialKernels
 
 
 @[expose] public section

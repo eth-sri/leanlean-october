@@ -1,6 +1,6 @@
 module
 
-public import NearlyMinimax.GaussianPrimitiveSeparated
+public import NearlyMinimax.GaussianTensorCost
 public import Mathlib.MeasureTheory.Integral.Pi
 
 

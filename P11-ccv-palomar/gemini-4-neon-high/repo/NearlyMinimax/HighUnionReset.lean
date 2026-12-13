@@ -2,7 +2,7 @@ module
 
 public import NearlyMinimax.HighCenteredRowUnion
 public import NearlyMinimax.HighCanonicalDensityMean
-public import NearlyMinimax.HistoryAppendMeasurable
+public import NearlyMinimax.HistoryReferenceMeasure
 
 @[expose] public section
 

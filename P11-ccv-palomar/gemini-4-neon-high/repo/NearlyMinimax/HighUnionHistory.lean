@@ -1,7 +1,7 @@
 module
 
 public import NearlyMinimax.HighUnionReset
-public import NearlyMinimax.HistoryPatchStateAppend
+public import NearlyMinimax.HistoryInvariantLaw
 
 @[expose] public section
 
