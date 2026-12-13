@@ -1,11 +1,24 @@
 module
 
-public import HypoellipticAleksandrov.KineticAleksandrov.MainAssembly
-public import HypoellipticAleksandrov.KineticAleksandrov.TheoremA.Final
-public import HypoellipticAleksandrov.KineticAleksandrov.Geometry
-public import HypoellipticAleksandrov.KineticAleksandrov.Operator
-public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
-public import HypoellipticAleksandrov.Geometry.KineticPointMeasure
+public import HypoellipticAleksandrov.KineticAleksandrov.Autonomous.FinalAutonomous
+public import HypoellipticAleksandrov.KineticAleksandrov.TheoremA.FinalEvolution
+public import Mathlib.Analysis.Complex.Exponential
+public import Mathlib.Analysis.Fourier.FourierTransformDeriv
+public import Mathlib.Analysis.Normed.Module.Multilinear.Basic
+public import Mathlib.Geometry.Manifold.SmoothApprox
+public import Mathlib.MeasureTheory.Function.L1Space.AEEqFun
+public import Mathlib.MeasureTheory.Function.LpSpace.ContinuousFunctions
+public import Mathlib.Topology.ContinuousMap.Bounded.ArzelaAscoli
+public import Mathlib.Topology.Sequences
+public import Mathlib.Topology.TietzeExtension
+import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
+import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.FDeriv.Partial
+import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import Mathlib.MeasureTheory.Constructions.HaarToSphere
+import Mathlib.Topology.MetricSpace.Pseudo.Basic
+import all Mathlib.Basic.Complex.Basic
+import all Mathlib.Basic.Real.Basic
 
 /-!
 # Kinetic Aleksandrov estimate for time–velocity coefficients
@@ -16,9 +29,7 @@ supplied by the `hormander` package and classical Dirichlet solvability (Lieberm
 Theorem 5.14) is proved in this library, so the statement carries no extra hypotheses.
 -/
 
-@[expose] public section
-
-noncomputable section
+@[expose] public noncomputable section
 
 namespace HypoellipticAleksandrov
 
@@ -29,11 +40,11 @@ namespace KineticAleksandrov
 
 /-- Companion paper, Theorem 1.1, with the uniform constant quantified before the data. -/
 theorem kinetic_aleksandrov_timeVelocity
-    (d : ℕ) (hd : 1 ≤ d) (lam Lam p : ℝ)
+    (d : ℕ) (hd : 1 ≤ d) lam Lam p
     (hlam : 0 < lam) (hLam : lam ≤ Lam) (hp : 2 * (d : ℝ) + 1 < p) :
-    ∃ C : ℝ, 0 ≤ C ∧
-      ∀ (P₀ : KineticPoint d) (R : ℝ), 0 < R →
-      ∀ (A : CoefficientField d),
+    ∃ C, 0 ≤ C ∧
+      ∀ P₀ R, 0 < R →
+      ∀ A,
         IsBorelCoefficient A → IsSymmetricCoefficient A →
         HasLowerEllipticityAE lam A → HasUpperEllipticityAE Lam A →
       ∀ (f u : KineticPoint d → ℝ),
@@ -46,12 +57,10 @@ theorem kinetic_aleksandrov_timeVelocity
           (volume.restrict (backwardCylinder P₀ R)) →
         ∀ P ∈ closure (backwardCylinder P₀ R),
           u P ≤ sSup ((fun P => max (u P) 0) '' kineticBoundary P₀ R) +
-            C * R ^ (2 - (4 * (d : ℝ) + 2) / p) *
+            C * R ^ (2 - (4 * d + 2) / p) *
               (eLpNorm (fun P => max (f P) 0) (ENNReal.ofReal p)
-                (volume.restrict (backwardCylinder P₀ R))).toReal := by
-  exact HypoellipticAleksandrov.KineticAleksandrov.kinetic_aleksandrov_timeVelocity_proof
-    d hd lam Lam p hlam hLam hp
+                (volume.restrict (backwardCylinder P₀ R))).toReal :=
+                  kinetic_aleksandrov_timeVelocity_of_terminalEvolution d hd lam Lam p hlam hLam hp
+                    exists_terminalEvolution_of_classical
 
-end KineticAleksandrov
-
-end HypoellipticAleksandrov
+end HypoellipticAleksandrov.KineticAleksandrov

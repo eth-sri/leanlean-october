@@ -3,17 +3,12 @@
 
 module
 
-public import Mathlib
-public import HypoellipticAleksandrov.Statements.KineticAleksandrovTimeVelocity
-public import HypoellipticAleksandrov.Statements.KineticAleksandrovTimeVelocityLocalised
+public import HypoellipticAleksandrov.KineticAleksandrov.Counterexample.Construction
+public import HypoellipticAleksandrov.Statements.HolderAutonomous
 public import HypoellipticAleksandrov.Statements.HolderTimeVelocity
 public import HypoellipticAleksandrov.Statements.KineticAleksandrovAutonomous
-public import HypoellipticAleksandrov.Statements.KineticAleksandrovAutonomousLocalised
-public import HypoellipticAleksandrov.Statements.HolderAutonomous
-public import HypoellipticAleksandrov.Statements.KineticAleksandrovCounterexample
-public import HypoellipticAleksandrov.Statements.BellmanExponentWellDefined
-public import HypoellipticAleksandrov.Statements.ParabolicAleksandrov
-public import HypoellipticAleksandrov.Statements.ParabolicHarnack
+public import HypoellipticAleksandrov.Statements.KineticAleksandrovTimeVelocity
+public import Mathlib
 
 /-!
 # Kinetic Aleksandrov estimates for kinetic Fokker–Planck type operators
@@ -302,12 +297,6 @@ def bellmanAdjointExponent (ratio : ℝ) : ℝ := sSup (bellmanAdmissibleDegrees
 
 namespace Bridge
 
-/-- The admissible degrees of the Challenge are the library's. -/
-theorem bellmanAdmissibleDegrees_eq (ratio : ℝ) :
-    bellmanAdmissibleDegrees ratio =
-      HypoellipticAleksandrov.KineticAleksandrov.bellmanAdmissibleDegrees ratio :=
-  rfl
-
 /-- The explicit supremum is the library's `Classical.choose`-based exponent. -/
 theorem bellmanAdjointExponent_eq (ratio : ℝ) (hRatio : 1 ≤ ratio) :
     bellmanAdjointExponent ratio =
@@ -321,9 +310,7 @@ end Bridge
 /-- Well-definedness: for `ratio ≥ 1` the admissible degrees have a unique real least upper
 bound. Nonemptiness and boundedness are part of the conclusion. -/
 theorem existsUnique_bellmanAdjointExponent (ratio : ℝ) (hRatio : 1 ≤ ratio) :
-    ∃! β : ℝ, IsLUB (bellmanAdmissibleDegrees ratio) β := by
-  rw [Bridge.bellmanAdmissibleDegrees_eq]
-  exact HypoellipticAleksandrov.KineticAleksandrov.existsUnique_bellmanAdjointExponent ratio hRatio
+    ∃! β : ℝ, IsLUB (bellmanAdmissibleDegrees ratio) β := HypoellipticAleksandrov.KineticAleksandrov.existsUnique_bellmanAdjointExponent ratio hRatio
 
 /-- Characterization of the explicit exponent: it is the unique real least upper bound of the
 admissible degrees. -/
@@ -333,7 +320,7 @@ theorem bellmanAdjointExponent_characterization (ratio : ℝ) (hRatio : 1 ≤ ra
   obtain ⟨β, hβ, huniq⟩ := existsUnique_bellmanAdjointExponent ratio hRatio
   have h : bellmanAdjointExponent ratio = β := hβ.csSup_eq hβ.nonempty
   rw [h]
-  exact ⟨hβ, fun γ hγ => huniq γ hγ⟩
+  exact ⟨hβ, huniq⟩
 
 /-! ## Bridge to the library: kinetic points, geometry and classes -/
 
@@ -390,8 +377,7 @@ theorem eLpNorm_comp_ofLib {d : ℕ} (g : KineticPoint d → ℝ) (p : ENNReal)
     (S : Set (KineticPoint d)) :
     eLpNorm (fun P => g (ofLib P)) p (volume.restrict (ofLib ⁻¹' S)) =
       eLpNorm g p (volume.restrict S) := by
-  have hmp := (measurePreserving_ofLib d).restrict_preimage_emb (measurableEmbedding_ofLib d) S
-  rw [← hmp.map_eq, (measurableEmbedding_ofLib d).eLpNorm_map_measure]
+  rw [← ((measurePreserving_ofLib d).restrict_preimage_emb (measurableEmbedding_ofLib d) S).map_eq, (measurableEmbedding_ofLib d).eLpNorm_map_measure]
   rfl
 
 theorem memLp_comp_ofLib {d : ℕ} {g : KineticPoint d → ℝ} {p : ENNReal}
@@ -413,20 +399,6 @@ theorem closure_preimage_ofLib {d : ℕ} (S : Set (KineticPoint d)) :
 theorem lib_backwardCylinder {d : ℕ} (P₀ : KineticPoint d) (R : ℝ) :
     HypoellipticAleksandrov.KineticAleksandrov.backwardCylinder (toLib P₀) R =
       ofLib ⁻¹' backwardCylinder P₀ R := rfl
-
-theorem lib_kineticBoundary {d : ℕ} (P₀ : KineticPoint d) (R : ℝ) :
-    HypoellipticAleksandrov.KineticAleksandrov.kineticBoundary (toLib P₀) R =
-      ofLib ⁻¹' kineticBoundary P₀ R := by
-  have hc : closure (HypoellipticAleksandrov.KineticAleksandrov.backwardCylinder (toLib P₀) R) =
-      ofLib ⁻¹' closure (backwardCylinder P₀ R) := by
-    rw [lib_backwardCylinder, closure_preimage_ofLib]
-  ext P
-  constructor
-  · rintro ⟨h1, h2⟩
-    rw [hc] at h1
-    exact ⟨h1, h2⟩
-  · rintro ⟨h1, h2⟩
-    exact ⟨by rw [hc]; exact h1, h2⟩
 
 theorem lib_initialFullLateralBoundary {d : ℕ} (P₀ : KineticPoint d) (R : ℝ) :
     HypoellipticAleksandrov.KineticAleksandrov.initialFullLateralBoundary (toLib P₀) R =
@@ -460,46 +432,21 @@ theorem lib_oscillationOn {d : ℕ} (u : KineticPoint d → ℝ) (E : Set (Kinet
   unfold HypoellipticAleksandrov.KineticAleksandrov.Holder.oscillationOn oscillationOn
   rw [image_comp_ofLib]
 
-theorem ktd_comp {d : ℕ} (u : KineticPoint d → ℝ) :
-    HypoellipticAleksandrov.Parabolic.kineticTimeDerivative (fun P => u (ofLib P)) =
-      fun z => kineticTimeDerivative u (ofLib z) := by
-  funext z
-  unfold HypoellipticAleksandrov.Parabolic.kineticTimeDerivative kineticTimeDerivative
-  rfl
-
-theorem kpg_comp {d : ℕ} (u : KineticPoint d → ℝ) :
-    HypoellipticAleksandrov.Parabolic.kineticPositionGradient (fun P => u (ofLib P)) =
-      fun z => kineticPositionGradient u (ofLib z) := by
-  funext z
-  unfold HypoellipticAleksandrov.Parabolic.kineticPositionGradient kineticPositionGradient
-  rfl
-
-theorem kvg_comp {d : ℕ} (u : KineticPoint d → ℝ) :
-    HypoellipticAleksandrov.Parabolic.kineticVelocityGradient (fun P => u (ofLib P)) =
-      fun z => kineticVelocityGradient u (ofLib z) := by
-  funext z
-  unfold HypoellipticAleksandrov.Parabolic.kineticVelocityGradient kineticVelocityGradient
-  rfl
-
-theorem kvh_comp {d : ℕ} (u : KineticPoint d → ℝ) :
-    HypoellipticAleksandrov.Parabolic.kineticVelocityHessian (fun P => u (ofLib P)) =
-      fun z => kineticVelocityHessian u (ofLib z) := by
-  funext z
-  unfold HypoellipticAleksandrov.Parabolic.kineticVelocityHessian kineticVelocityHessian
-  rfl
-
 theorem isKineticC112On_comp {d : ℕ} {u : KineticPoint d → ℝ} {D : Set (KineticPoint d)}
     (h : IsKineticC112On u D) :
     HypoellipticAleksandrov.Parabolic.IsKineticC112On (fun P => u (ofLib P)) (ofLib ⁻¹' D) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := h
-  have hc : Continuous (ofLib (d := d)) := continuous_ofLib d
+  have hc := continuous_ofLib d
   have hm : Set.MapsTo ofLib (ofLib ⁻¹' D) D := fun _ hz => hz
-  refine ⟨h1.comp hc.continuousOn hm, fun z hz => h2 (ofLib z) hz,
-    fun z hz => h3 (ofLib z) hz, fun z hz => h4 (ofLib z) hz, ?_, ?_, ?_, ?_⟩
-  · rw [ktd_comp]; exact h5.comp hc.continuousOn hm
-  · rw [kpg_comp]; exact h6.comp hc.continuousOn hm
-  · rw [kvg_comp]; exact h7.comp hc.continuousOn hm
-  · rw [kvh_comp]; exact h8.comp hc.continuousOn hm
+  refine ⟨h1.comp hc.continuousOn hm, fun z ↦ h2 (ofLib z),
+    fun z ↦ h3 (ofLib z), fun z ↦ h4 (ofLib z), ?_, ?_, ?_, ?_⟩
+  · exact h5.comp hc.continuousOn hm
+  · exact h6.comp hc.continuousOn hm
+  · exact h7.comp hc.continuousOn hm
+  · have kvh_comp :
+      HypoellipticAleksandrov.Parabolic.kineticVelocityHessian (fun P => u (ofLib P)) =
+      fun z => kineticVelocityHessian u (ofLib z) := rfl
+    rw [kvh_comp]; exact h8.comp hc.continuousOn hm
 
 theorem measurable_comp_ofLib {d : ℕ} (P₀ : KineticPoint d) (R : ℝ) (f : KineticPoint d → ℝ)
     (hf : Measurable (fun P : backwardCylinder P₀ R => f P)) :
@@ -529,7 +476,17 @@ theorem sSup_boundary_eq {d : ℕ} (P₀ : KineticPoint d) (R : ℝ) (u : Kineti
     sSup ((fun P => max (u (ofLib P)) 0) ''
       HypoellipticAleksandrov.KineticAleksandrov.kineticBoundary (toLib P₀) R) =
       sSup ((fun P => max (u P) 0) '' kineticBoundary P₀ R) := by
-  rw [lib_kineticBoundary]
+  rw [(show HypoellipticAleksandrov.KineticAleksandrov.kineticBoundary (toLib P₀) R = ofLib ⁻¹' kineticBoundary P₀ R from by
+      have hc : closure (HypoellipticAleksandrov.KineticAleksandrov.backwardCylinder (toLib P₀) R) =
+          ofLib ⁻¹' closure (backwardCylinder P₀ R) := by
+        rw [lib_backwardCylinder, closure_preimage_ofLib]
+      ext P
+      constructor
+      · rintro ⟨h1, h2⟩
+        rw [hc] at h1
+        exact ⟨h1, h2⟩
+      · rintro ⟨h1, h2⟩
+        exact ⟨by rw [hc]; exact h1, h2⟩)]
   exact congrArg sSup (image_comp_ofLib (fun P => max (u P) 0) _)
 
 end Bridge
@@ -609,7 +566,7 @@ theorem kinetic_aleksandrov_timeVelocity_localised
       (volume.restrict (HypoellipticAleksandrov.KineticAleksandrov.backwardCylinder (Bridge.toLib P₀) R)) =
       eLpNorm ({P | 0 < u P}.indicator (fun P => max (f P) 0)) (ENNReal.ofReal p) (volume.restrict (backwardCylinder P₀ R)) :=
     by
-      have e : ({P' | 0 < u (Bridge.ofLib P')}.indicator (fun P' => max (f (Bridge.ofLib P')) 0)) = fun P' => ({P | 0 < u P}.indicator (fun P => max (f P) 0)) (Bridge.ofLib P') := funext fun P' => rfl
+      have e : {P' | 0 < u (Bridge.ofLib P')}.indicator (fun P' => max (f (Bridge.ofLib P')) 0) = fun P' => ({P | 0 < u P}.indicator (fun P => max (f P) 0)) (Bridge.ofLib P') := funext fun P' => rfl
       rw [e, Bridge.lib_backwardCylinder]
       exact Bridge.eLpNorm_comp_ofLib ({P | 0 < u P}.indicator (fun P => max (f P) 0)) _ _
   rw [Bridge.sSup_boundary_eq, hnorm] at key
@@ -639,16 +596,15 @@ theorem kinetic_holder_timeVelocity
   obtain ⟨M, hM⟩ := hbd
   have key := H A hB hS hL hU (Bridge.ofLib ⁻¹' Ω)
     (hΩ.preimage (Bridge.continuous_ofLib _)) (fun P => u (Bridge.ofLib P))
-    ⟨M, fun P hP => hM _ hP⟩ (Bridge.isKineticC112On_comp hu) (Bridge.ae_comp_ofLib hop)
+    ⟨M, fun P ↦ hM _⟩ (Bridge.isKineticC112On_comp hu) (Bridge.ae_comp_ofLib hop)
     (Bridge.ofLib ⁻¹' K) (Set.preimage_mono hK)
     ((Bridge.homeo _).symm.isCompact_preimage.2 hKc) R₀ hR₀
     (fun Q hQ => by
-      have h1 := hcl (Bridge.ofLib Q) hQ
       have h2 : closure (HypoellipticAleksandrov.KineticAleksandrov.backwardCylinder Q (2 * R₀)) =
           Bridge.ofLib ⁻¹' closure (backwardCylinder (Bridge.ofLib Q) (2 * R₀)) :=
         Bridge.closure_lib_backwardCylinder (Bridge.ofLib Q) (2 * R₀)
       rw [h2]
-      exact Set.preimage_mono h1)
+      exact Set.preimage_mono (hcl (Bridge.ofLib Q) hQ))
     (Bridge.toLib P) hP (Bridge.toLib P') hP'
   rw [Bridge.lib_holderNeighbourhood, Bridge.lib_oscillationOn] at key
   exact key
@@ -680,7 +636,7 @@ theorem kinetic_aleksandrov_autonomous
   obtain ⟨C, hC, H⟩ := HypoellipticAleksandrov.KineticAleksandrov.kinetic_aleksandrov_autonomous lam Lam p hlam hLam
     (by
       rw [Bridge.bellmanAdjointExponent_eq (Lam / lam)
-        ((le_div_iff₀ hlam).2 (by simpa only [one_mul] using hLam))] at hp
+        ((le_div_iff₀ hlam).2 (by simpa using hLam))] at hp
       exact hp)
   refine ⟨C, hC, fun P₀ R hR a ha hab f u hf hcont hC112 hop hmem P hP => ?_⟩
   have key := H (Bridge.toLib P₀) R hR a ha hab (fun P => f (Bridge.ofLib P))
@@ -723,7 +679,7 @@ theorem kinetic_aleksandrov_autonomous_localised
   obtain ⟨C, hC, H⟩ := HypoellipticAleksandrov.KineticAleksandrov.kinetic_aleksandrov_autonomous_localised lam Lam p hlam hLam
     (by
       rw [Bridge.bellmanAdjointExponent_eq (Lam / lam)
-        ((le_div_iff₀ hlam).2 (by simpa only [one_mul] using hLam))] at hp
+        ((le_div_iff₀ hlam).2 (by simpa using hLam))] at hp
       exact hp)
   refine ⟨C, hC, fun P₀ R hR a ha hab f u hf hcont hC112 hop hmem P hP => ?_⟩
   have key := H (Bridge.toLib P₀) R hR a ha hab (fun P => f (Bridge.ofLib P))
@@ -736,7 +692,7 @@ theorem kinetic_aleksandrov_autonomous_localised
       (volume.restrict (HypoellipticAleksandrov.KineticAleksandrov.backwardCylinder (Bridge.toLib P₀) R)) =
       eLpNorm ({P | 0 < u P}.indicator (fun P => max (f P) 0)) (ENNReal.ofReal p) (volume.restrict (backwardCylinder P₀ R)) :=
     by
-      have e : ({P' | 0 < u (Bridge.ofLib P')}.indicator (fun P' => max (f (Bridge.ofLib P')) 0)) = fun P' => ({P | 0 < u P}.indicator (fun P => max (f P) 0)) (Bridge.ofLib P') := funext fun P' => rfl
+      have e : {P' | 0 < u (Bridge.ofLib P')}.indicator (fun P' => max (f (Bridge.ofLib P')) 0) = fun P' => ({P | 0 < u P}.indicator (fun P => max (f P) 0)) (Bridge.ofLib P') := funext fun P' => rfl
       rw [e, Bridge.lib_backwardCylinder]
       exact Bridge.eLpNorm_comp_ofLib ({P | 0 < u P}.indicator (fun P => max (f P) 0)) _ _
   rw [Bridge.sSup_boundary_eq, hnorm] at key
@@ -765,16 +721,15 @@ theorem kinetic_holder_autonomous
   obtain ⟨M, hM⟩ := hbd
   have key := H a ha hab (Bridge.ofLib ⁻¹' Ω)
     (hΩ.preimage (Bridge.continuous_ofLib _)) (fun P => u (Bridge.ofLib P))
-    ⟨M, fun P hP => hM _ hP⟩ (Bridge.isKineticC112On_comp hu) (Bridge.ae_comp_ofLib hop)
+    ⟨M, fun P ↦ hM _⟩ (Bridge.isKineticC112On_comp hu) (Bridge.ae_comp_ofLib hop)
     (Bridge.ofLib ⁻¹' K) (Set.preimage_mono hK)
     ((Bridge.homeo _).symm.isCompact_preimage.2 hKc) R₀ hR₀
     (fun Q hQ => by
-      have h1 := hcl (Bridge.ofLib Q) hQ
       have h2 : closure (HypoellipticAleksandrov.KineticAleksandrov.backwardCylinder Q (2 * R₀)) =
           Bridge.ofLib ⁻¹' closure (backwardCylinder (Bridge.ofLib Q) (2 * R₀)) :=
         Bridge.closure_lib_backwardCylinder (Bridge.ofLib Q) (2 * R₀)
       rw [h2]
-      exact Set.preimage_mono h1)
+      exact Set.preimage_mono (hcl (Bridge.ofLib Q) hQ))
     (Bridge.toLib P) hP (Bridge.toLib P') hP'
   rw [Bridge.lib_holderNeighbourhood, Bridge.lib_oscillationOn] at key
   exact key
@@ -816,8 +771,8 @@ theorem kinetic_aleksandrov_autonomous_counterexample
     ⟨A', U', hAs, hAb', hUs', hU0', hUb', hUp', hUt'⟩⟩ :=
     HypoellipticAleksandrov.KineticAleksandrov.kinetic_aleksandrov_autonomous_counterexample d hd p hp hpd
   refine ⟨lam, Lam, Bridge.ofLib P₀, R, hlam, hLL, hR, ⟨A, fun j P => U j (Bridge.toLib P),
-    hAm, hAb, fun j => hUs j, fun j P => hU0 j _, ?_, ?_, ?_⟩,
-    ⟨A', fun j P => U' j (Bridge.toLib P), hAs, hAb', fun j => hUs' j,
+    hAm, hAb, hUs, fun j P => hU0 j _, ?_, ?_, ?_⟩,
+    ⟨A', fun j P => U' j (Bridge.toLib P), hAs, hAb', hUs',
       fun j P => hU0' j _, ?_, ?_, ?_⟩⟩
   · intro j P hP
     exact hUb j (Bridge.toLib P) (show Bridge.toLib P ∈ HypoellipticAleksandrov.KineticAleksandrov.initialFullLateralBoundary
@@ -943,8 +898,7 @@ theorem parabolic_aleksandrov
             ≤ f z) →
         (∀ z ∈ krylovParabolicBoundary t₀ h v₀, u z ≤ 0) →
         ∀ z ∈ krylovCylinder t₀ h v₀,
-          u z ≤ C * parabolicLpNormOn N f (krylovCylinder t₀ h v₀) := by
-  exact HypoellipticAleksandrov.Parabolic.parabolic_aleksandrov N hN lam Lam hlam hLam
+          u z ≤ C * parabolicLpNormOn N f (krylovCylinder t₀ h v₀) := HypoellipticAleksandrov.Parabolic.parabolic_aleksandrov N hN lam Lam hlam hLam
 
 /-- The parabolic Harnack inequality (Krylov–Safonov), comparing every pair of points in the
 lower and upper cylinders with a uniform positive constant. -/
@@ -968,7 +922,6 @@ theorem parabolic_harnack_unit_cylinder
             matrixContraction (coefficientAt B z) (scalarSpatialHessian u z)) →
         ∀ P ∈ Set.Ioo (1 / 4 : ℝ) (1 / 2 : ℝ) ×ˢ euclideanBall (0 : Vec N) (1 / 2 : ℝ),
           ∀ P' ∈ Set.Ioo (3 / 4 : ℝ) 1 ×ˢ euclideanBall (0 : Vec N) (1 / 2 : ℝ),
-            h * u P ≤ u P' := by
-  exact HypoellipticAleksandrov.Parabolic.parabolic_harnack_unit_cylinder N hN lam hlam Lam hlamLam
+            h * u P ≤ u P' := HypoellipticAleksandrov.Parabolic.parabolic_harnack_unit_cylinder N hN lam hlam Lam hlamLam
 
 end KineticAleksandrovChallenge

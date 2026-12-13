@@ -2,7 +2,141 @@ module
 
 public import HypoellipticAleksandrov.Ambient.MatrixContraction
 public import HypoellipticAleksandrov.Coefficients.Ellipticity
-public import HypoellipticAleksandrov.Parabolic.WeakDerivativesUnique
+public import HypoellipticAleksandrov.Measure.VaryingCenterIntervalUnion
+public import HypoellipticAleksandrov.Parabolic.Derivatives
+public import Mathlib.Analysis.Calculus.FDeriv.Mul
+public import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
+public import Mathlib.Geometry.Manifold.SmoothApprox
+public import Mathlib.MeasureTheory.Function.LocallyIntegrable
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+public import Mathlib.Topology.UrysohnsLemma
+
+/-!
+# Weak derivatives on time--velocity space
+
+This module defines the representative-level anisotropic weak-derivative data
+used for the time--velocity parabolic regularity surface.
+-/
+
+@[expose] public noncomputable section
+
+namespace HypoellipticAleksandrov.Parabolic
+
+open MeasureTheory
+open scoped ENNReal Topology
+
+section
+variable {d : ℕ}
+
+/-- Product Lebesgue volume restricted to a time--velocity set. -/
+abbrev timeVelocityVolumeOn (U : Set (TimeVelocity d)) :
+    Measure (TimeVelocity d) :=
+  (volume : Measure (TimeVelocity d)).restrict U
+
+/-- Restricted-product-volume `L^p` membership on time--velocity space. -/
+abbrev ParabolicMemLpOn (U : Set (TimeVelocity d)) (p : ℝ≥0∞)
+    (f : TimeVelocity d → ℝ) : Prop :=
+  MeasureTheory.MemLp f p (timeVelocityVolumeOn U)
+
+/-- The distributional time derivative relation on a raw time--velocity set. -/
+def HasWeakTimeDerivOn (U : Set (TimeVelocity d))
+    (u du : TimeVelocity d → ℝ) : Prop :=
+  ∀ φ : TimeVelocity d → ℝ,
+    ContDiff ℝ (⊤ : ℕ∞) φ →
+    HasCompactSupport φ →
+    tsupport φ ⊆ U →
+    (∫ z in U, u z * timeDerivative φ z ∂(volume : Measure (TimeVelocity d))) =
+      -∫ z in U, du z * φ z ∂(volume : Measure (TimeVelocity d))
+
+/-- The distributional derivative relation in one velocity coordinate on a raw
+time--velocity set. -/
+def HasWeakVelocityPartialDerivOn (U : Set (TimeVelocity d))
+    (i : Fin d) (u dui : TimeVelocity d → ℝ) : Prop :=
+  ∀ φ : TimeVelocity d → ℝ,
+    ContDiff ℝ (⊤ : ℕ∞) φ →
+    HasCompactSupport φ →
+    tsupport φ ⊆ U →
+    (∫ z in U, u z * velocityGradient φ z i
+      ∂(volume : Measure (TimeVelocity d))) =
+      -∫ z in U, dui z * φ z ∂(volume : Measure (TimeVelocity d))
+
+end
+
+/-- A representative-level anisotropic weak `W^{1,2,p}` jet on a raw
+time--velocity set. -/
+structure ParabolicW12Function (d : Nat) (U : Set (TimeVelocity d)) (p : ℝ≥0∞) where
+  toFun : TimeVelocity d → ℝ
+  timeDeriv : TimeVelocity d → ℝ
+  velocityGrad : TimeVelocity d → PDE.Vec d
+  velocityHessian : TimeVelocity d → PDE.Mat d
+  memLp : ParabolicMemLpOn U p toFun
+  timeDeriv_memLp : ParabolicMemLpOn U p timeDeriv
+  velocityGrad_memLp : ∀ i : Fin d,
+    ParabolicMemLpOn U p (fun z => velocityGrad z i)
+  velocityHessian_memLp : ∀ i j : Fin d,
+    ParabolicMemLpOn U p (fun z => velocityHessian z i j)
+  hasWeakTimeDeriv : HasWeakTimeDerivOn U toFun timeDeriv
+  hasWeakVelocityPartialDeriv : ∀ i : Fin d,
+    HasWeakVelocityPartialDerivOn U i toFun (fun z => velocityGrad z i)
+  hasWeakVelocitySecondPartialDeriv : ∀ i j : Fin d,
+    HasWeakVelocityPartialDerivOn U j (fun z => velocityGrad z i)
+      (fun z => velocityHessian z i j)
+
+end HypoellipticAleksandrov.Parabolic
+
+/-!
+# Elementary locality for weak time--velocity derivatives
+
+This module transports the raw weak-derivative predicates across restricted
+domains and restricted-volume almost-everywhere representative changes.  It
+also packages the corresponding local representative predicate.
+-/
+
+/-!
+# Distributional uniqueness for weak time--velocity derivatives
+
+This module proves uniqueness of locally integrable weak derivative
+representatives on open time--velocity domains, and the resulting coherence
+of the selected representatives in a parabolic weak jet.
+-/
+
+namespace HypoellipticAleksandrov.Parabolic
+
+open Filter MeasureTheory Set
+open scoped ENNReal Topology
+
+namespace ParabolicMemLpOn
+
+/-- Restricted `L^p` membership with exponent at least one is locally
+integrable on the underlying raw set. -/
+theorem locallyIntegrableOn {d} {U}
+    {p} {f : TimeVelocity d → ℝ}
+    (hf : ParabolicMemLpOn U p f) (hp : 1 ≤ p) :
+    LocallyIntegrableOn f U volume := locallyIntegrableOn_of_locallyIntegrable_restrict (hf.locallyIntegrable hp)
+
+end ParabolicMemLpOn
+
+namespace ParabolicW12Function
+
+section
+variable {d : ℕ}
+
+variable {f : TimeVelocity d → ℝ} {i : Fin d}
+
+theorem velocityGradient_contDiff_infty
+    (hf : ContDiff ℝ (⊤ : ℕ∞) f) :
+    ContDiff ℝ (⊤ : ℕ∞) (fun z => velocityGradient f z i) := (contDiff_infty_iff_fderiv.mp hf).2.clm_apply contDiff_const
+
+theorem velocityGradient_hasCompactSupport
+    (hf : HasCompactSupport f) :
+    HasCompactSupport (fun z => velocityGradient f z i) := hf.fderiv_apply (𝕜 := ℝ)
+    (0, Pi.single i 1)
+
+end
+
+end ParabolicW12Function
+
+end HypoellipticAleksandrov.Parabolic
 
 /-!
 # Homogeneous weak parabolic equations
@@ -12,122 +146,3 @@ parabolic equation predicates for selected time--velocity weak jets, together
 with their invariance under almost-everywhere changes of value representative.
 -/
 
-@[expose] public section
-
-noncomputable section
-
-namespace HypoellipticAleksandrov.Parabolic
-
-open Filter MeasureTheory Set
-open scoped ENNReal MatrixOrder
-
-/-- A lower Loewner bound holding almost everywhere after restriction to `U`. -/
-def HasLowerEllipticityAEOn {d : ℕ} (lam : ℝ) (A : CoefficientField d)
-    (U : Set (TimeVelocity d)) : Prop :=
-  ∀ᵐ z ∂timeVelocityVolumeOn U, lam • (1 : PDE.Mat d) ≤ coefficientAt A z
-
-namespace HasLowerEllipticityAEOn
-
-end HasLowerEllipticityAEOn
-
-namespace HasUpperEllipticityAEOn
-
-end HasUpperEllipticityAEOn
-
-namespace IsSymmetricCoefficientAEOn
-
-end IsSymmetricCoefficientAEOn
-
-/-- The selected-jet forward parabolic operator `w_t - A : D_v^2 w`. -/
-def weakParabolicOperator {d : ℕ} {U : Set (TimeVelocity d)} {p : ℝ≥0∞}
-    (A : CoefficientField d) (w : ParabolicW12Function d U p)
-    (z : TimeVelocity d) : ℝ :=
-  w.timeDeriv z - matrixContraction (coefficientAt A z) (w.velocityHessian z)
-
-/-- Evaluation of the selected-jet forward parabolic operator. -/
-@[simp]
-theorem weakParabolicOperator_apply {d : ℕ} {U : Set (TimeVelocity d)} {p : ℝ≥0∞}
-    (A : CoefficientField d) (w : ParabolicW12Function d U p)
-    (z : TimeVelocity d) :
-    weakParabolicOperator A w z =
-      w.timeDeriv z - matrixContraction (coefficientAt A z) (w.velocityHessian z) :=
-  rfl
-
-/-- A selected weak jet solves the homogeneous forward equation almost everywhere. -/
-def IsWeakParabolicEquationOn {d : ℕ} {U : Set (TimeVelocity d)} {p : ℝ≥0∞}
-    (A : CoefficientField d) (w : ParabolicW12Function d U p) : Prop :=
-  weakParabolicOperator A w =ᵐ[timeVelocityVolumeOn U] 0
-
-/-- A value representative satisfies the homogeneous equation through selected weak
-jets on every compactly-contained open subdomain. -/
-def IsWeakParabolicEquationLoc {d : ℕ} (A : CoefficientField d)
-    (U : Set (TimeVelocity d)) (p : ℝ≥0∞) (u : TimeVelocity d → ℝ) : Prop :=
-  ∀ V : Set (TimeVelocity d), IsOpen V → IsCompact (closure V) → closure V ⊆ U →
-    ∃ w : ParabolicW12Function d V p,
-      w.toFun =ᵐ[timeVelocityVolumeOn V] u ∧ IsWeakParabolicEquationOn A w
-
-/-- A.e.-equal value representatives have a.e.-equal selected-jet operators.
-No symmetry of the selected velocity Hessians is assumed. -/
-theorem weakParabolicOperator_congr_ae_of_value_ae
-    {d : ℕ} {U : Set (TimeVelocity d)} {p : ℝ≥0∞} (A : CoefficientField d)
-    (hU : IsOpen U) (hp : 1 ≤ p) (w w' : ParabolicW12Function d U p)
-    (hvalue : w.toFun =ᵐ[timeVelocityVolumeOn U] w'.toFun) :
-    weakParabolicOperator A w =ᵐ[timeVelocityVolumeOn U] weakParabolicOperator A w' := by
-  rcases w.ae_eq_jet_of_value_ae hU hp w' hvalue with ⟨htime, _hgrad, hhess⟩
-  have hhessAll : ∀ᵐ z ∂timeVelocityVolumeOn U,
-      ∀ i j : Fin d, w.velocityHessian z i j = w'.velocityHessian z i j := by
-    exact ae_all_iff.mpr fun i => ae_all_iff.mpr fun j => hhess i j
-  filter_upwards [htime, hhessAll] with z htimez hhessz
-  unfold weakParabolicOperator
-  rw [htimez]
-  congr 1
-  unfold matrixContraction
-  apply Finset.sum_congr rfl
-  intro i _hi
-  apply Finset.sum_congr rfl
-  intro j _hj
-  rw [hhessz i j]
-
-namespace IsWeakParabolicEquationOn
-
-/-- The homogeneous selected-jet equation is invariant under a.e.-equal values. -/
-theorem congr_value_ae_iff {d : ℕ} {U : Set (TimeVelocity d)} {p : ℝ≥0∞}
-    {A : CoefficientField d} (hU : IsOpen U) (hp : 1 ≤ p)
-    (w w' : ParabolicW12Function d U p)
-    (hvalue : w.toFun =ᵐ[timeVelocityVolumeOn U] w'.toFun) :
-    IsWeakParabolicEquationOn A w ↔ IsWeakParabolicEquationOn A w' := by
-  have hop := weakParabolicOperator_congr_ae_of_value_ae A hU hp w w' hvalue
-  constructor
-  · intro h
-    exact hop.symm.trans h
-  · intro h
-    exact hop.trans h
-
-end IsWeakParabolicEquationOn
-
-namespace IsWeakParabolicEquationLoc
-
-/-- A local homogeneous equation supplies the underlying local weak Sobolev data. -/
-theorem parabolicW12Loc {d : ℕ} {A : CoefficientField d}
-    {U : Set (TimeVelocity d)} {p : ℝ≥0∞} {u : TimeVelocity d → ℝ}
-    (h : IsWeakParabolicEquationLoc A U p u) : ParabolicW12Loc U p u := by
-  intro V hVOpen hVCompact hVU
-  rcases h V hVOpen hVCompact hVU with ⟨w, hwu, _hweq⟩
-  exact ⟨w, hwu⟩
-
-/-- Every compatible selected jet on a compactly-contained open subdomain obeys
-the local homogeneous equation. -/
-theorem equationOn {d : ℕ} {A : CoefficientField d}
-    {U V : Set (TimeVelocity d)} {p : ℝ≥0∞} {u : TimeVelocity d → ℝ}
-    (h : IsWeakParabolicEquationLoc A U p u) (hVOpen : IsOpen V)
-    (hVCompact : IsCompact (closure V)) (hVU : closure V ⊆ U) (hp : 1 ≤ p)
-    (w : ParabolicW12Function d V p)
-    (hwu : w.toFun =ᵐ[timeVelocityVolumeOn V] u) :
-    IsWeakParabolicEquationOn A w := by
-  rcases h V hVOpen hVCompact hVU with ⟨w', hw'u, hw'eq⟩
-  exact (IsWeakParabolicEquationOn.congr_value_ae_iff hVOpen hp w' w
-    (hw'u.trans hwu.symm)).mp hw'eq
-
-end IsWeakParabolicEquationLoc
-
-end HypoellipticAleksandrov.Parabolic

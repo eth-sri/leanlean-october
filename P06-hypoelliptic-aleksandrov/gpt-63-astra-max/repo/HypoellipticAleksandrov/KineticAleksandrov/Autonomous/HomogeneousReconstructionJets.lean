@@ -1,7 +1,6 @@
 module
 
-public import HypoellipticAleksandrov.KineticAleksandrov.Evolution.TruncationWeakIntegration
-public import HypoellipticAleksandrov.KineticAleksandrov.Evolution.HormanderBridgeCoord
+public import HypoellipticAleksandrov.KineticAleksandrov.Evolution.TruncationWeakAdjoint
 
 /-! # Anisotropic adjoint identity without second transported derivatives
 
@@ -9,18 +8,19 @@ Only the time derivative, the first transported derivatives and the first two di
  derivatives occur in the kinetic operator. The integrations by parts use these actual jets.
 -/
 
-@[expose] public section
-noncomputable section
+@[expose] public noncomputable section
+
 namespace HypoellipticAleksandrov.KineticAleksandrov.Autonomous
+
 open Set MeasureTheory
 open Evolution
 
 /-- Continuous anisotropic directional jets give the exact transported adjoint identity. -/
 theorem integral_transportedAdjoint_of_anisotropic_jets
-    {n : ℕ} {U : Set (EvolutionVec n)}
-    (B : FullKineticCoefficient n) (b : PDE.Vec n → PDE.Vec n)
+    {n} {U}
+    B b
     (hB : IsSmoothFullKineticCoefficient B) (hb : IsSmoothDrift b)
-    (u T : EvolutionVec n → ℝ) (V Z : Fin n → EvolutionVec n → ℝ)
+    u T (V Z : Fin n → EvolutionVec n → ℝ)
     (H : Fin n → Fin n → EvolutionVec n → ℝ)
     (hu : ContinuousOn u U) (hT : ContinuousOn T U)
     (hV : ∀ i, ContinuousOn (V i) U) (hZ : ∀ i, ContinuousOn (Z i) U)
@@ -29,7 +29,7 @@ theorem integral_transportedAdjoint_of_anisotropic_jets
     (hdV : ∀ i x, x ∈ U → HasLineDerivAt ℝ u (V i x) x (basisV i))
     (hdZ : ∀ i x, x ∈ U → HasLineDerivAt ℝ u (Z i x) x (basisZ i))
     (hdH : ∀ i j x, x ∈ U → HasLineDerivAt ℝ (V i) (H i j x) x (basisV j))
-    (ψ : EvolutionVec n → ℝ) (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
+    ψ (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
     (hc : HasCompactSupport ψ) (hs : tsupport ψ ⊆ U) :
     (∫ x in U, u x * transportedAdjoint B b ψ x) =
       ∫ x in U, (T x +
@@ -145,6 +145,5 @@ theorem integral_transportedAdjoint_of_anisotropic_jets
   erw [integral_finsetSum _ (fun i _ => sumInt _ (jH i))]
   simp_rw [integral_finsetSum _ (fun j _ => jH _ j)]
   erw [integral_finsetSum _ (fun i _ => jZ i)]
-
 
 end HypoellipticAleksandrov.KineticAleksandrov.Autonomous

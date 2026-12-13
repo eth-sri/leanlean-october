@@ -1,13 +1,82 @@
 module
 
-public import PDEFoundation.Ambient.Basis
-public import PDEFoundation.Measure.RestrictedVolume
-public import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
-public import Mathlib.Analysis.Calculus.ContDiff.Operations
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.FDeriv.Add
+public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
-public import Mathlib.MeasureTheory.Function.LocallyIntegrable
-public import Mathlib.MeasureTheory.Integral.Bochner.Set
+public import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
+public import PDEFoundation.Measure.IntervalJensen
+public import PDEFoundation.Measure.SegmentDouble
+
+/-!
+# Integral means on native vector domains
+
+The compatibility definitions of zero mean and integral average are kept
+separate.  `MeanZeroOn` remains meaningful without dividing by the volume;
+results using `integralAverage` state positive finite volume explicitly when
+that condition matters.
+-/
+
+@[expose] public noncomputable section
+
+namespace PDE
+
+open MeasureTheory
+open scoped ENNReal Pointwise
+
+/-!
+# Classical gradients in the native ambient space
+
+The inherited norm on `PDE.Vec d` is the finite-product supremum norm. This
+file packages the coordinate gradient of a classically differentiable scalar
+function as a native vector and relates directional derivatives to the
+explicit Euclidean dot product. Quantitative PDE estimates should use the
+resulting Euclidean Cauchy--Schwarz inequality, not the operator norm induced
+by the inherited product norm.
+-/
+
+section
+variable {d : ℕ}
+
+/-- The coordinate gradient of a scalar function, expressed in the native
+vector carrier. -/
+def classicalGradient
+    (f : Vec d → ℝ) (x : Vec d) : Vec d :=
+  fun i => (fderiv ℝ f x) (basisVec i)
+
+@[simp]
+theorem classicalGradient_apply
+    f x (i : Fin d) :
+    classicalGradient f x i =
+      (fderiv ℝ f x) (basisVec i) :=
+  rfl
+
+/-- A continuous linear functional on native vectors is reconstructed from
+its values on the coordinate basis. -/
+theorem ContinuousLinearMap.apply_eq_vecDot_basisValues (L : Vec d →L[ℝ] ℝ) v :
+    L v = vecDot (fun i => L (basisVec i)) v := by
+  calc
+    L v = L (∑ i : Fin d, v i • basisVec i) := by
+      rw [sum_smul_basisVec]
+    _ = ∑ i : Fin d, v i * L (basisVec i) := by
+      simp
+    _ = ∑ i : Fin d, L (basisVec i) * v i := by
+      apply Finset.sum_congr rfl
+      intro i _hi
+      ring
+    _ = vecDot (fun i => L (basisVec i)) v := rfl
+
+/-- Directional derivatives are Euclidean dot products with the coordinate
+gradient. -/
+theorem fderiv_apply_eq_vecDot_classicalGradient
+    f (x v : Vec d) :
+    (fderiv ℝ f x) v = vecDot (classicalGradient f x) v :=
+  PDE.ContinuousLinearMap.apply_eq_vecDot_basisValues
+    (fderiv ℝ f x) v
+
+end
+
+end PDE
 
 /-!
 # Weak first derivatives on native vector domains
@@ -16,8 +85,6 @@ The raw integration-by-parts predicates remain compatible with LIH. A bundled
 test-function facade packages smoothness, compact support, and support
 containment for later PDE proofs.
 -/
-
-@[expose] public section
 
 namespace PDE
 
@@ -33,14 +100,16 @@ instance {d : ℕ} {U : Set (Vec d)} :
     CoeFun (WeakTestFunction U) (fun _ => Vec d → ℝ) where
   coe φ := φ.toFun
 
+section
+variable {d : ℕ}
+
 /-- The classical `i`th derivative of a bundled test function. -/
-noncomputable def WeakTestFunction.partialDeriv
-    {d : ℕ} {U : Set (Vec d)}
+def WeakTestFunction.partialDeriv {U : Set (Vec d)}
     (φ : WeakTestFunction U) (i : Fin d) (x : Vec d) : ℝ :=
   (fderiv ℝ φ.toFun x) (basisVec i)
 
 /-- `gi` is the `i`th weak derivative of `u` on `U`. -/
-def HasWeakPartialDerivOn {d : ℕ} (U : Set (Vec d)) (i : Fin d)
+def HasWeakPartialDerivOn (U : Set (Vec d)) (i : Fin d)
     (u gi : Vec d → ℝ) : Prop :=
   ∀ φ : Vec d → ℝ,
     ContDiff ℝ (⊤ : ℕ∞) φ →
@@ -50,13 +119,12 @@ def HasWeakPartialDerivOn {d : ℕ} (U : Set (Vec d)) (i : Fin d)
       -∫ x in U, gi x * φ x ∂MeasureTheory.volume
 
 /-- `Du` is a coordinate weak gradient of `u` on `U`. -/
-def HasWeakGradientOn {d : ℕ}
+def HasWeakGradientOn
     (U : Set (Vec d)) (u : Vec d → ℝ) (Du : Vec d → Vec d) : Prop :=
   ∀ i : Fin d, HasWeakPartialDerivOn U i u (fun x => Du x i)
 
-theorem hasWeakPartialDerivOn_iff_forall_testFunction
-    {d : ℕ} {U : Set (Vec d)} {i : Fin d}
-    {u gi : Vec d → ℝ} :
+theorem hasWeakPartialDerivOn_iff_forall_testFunction {U} {i : Fin d}
+    {u gi} :
     HasWeakPartialDerivOn U i u gi ↔
       ∀ φ : WeakTestFunction U,
         ∫ x in U, u x * φ.partialDeriv i x ∂MeasureTheory.volume =
@@ -71,12 +139,14 @@ theorem hasWeakPartialDerivOn_iff_forall_testFunction
         hasCompactSupport := hφCompact
         tsupport_subset := hφSupport }
 
+end
+
 namespace HasWeakPartialDerivOn
 
 /-- Weak partial derivatives that are locally integrable are unique a.e. on an
 open set. -/
-theorem ae_eq {d : ℕ} {U : Set (Vec d)} (hU : IsOpen U)
-    {i : Fin d} {u gi hi : Vec d → ℝ}
+theorem ae_eq {d} {U} (hU : IsOpen U)
+    {i : Fin d} {u gi hi}
     (hgiLoc : MeasureTheory.LocallyIntegrableOn gi U MeasureTheory.volume)
     (hhiLoc : MeasureTheory.LocallyIntegrableOn hi U MeasureTheory.volume)
     (hgi : HasWeakPartialDerivOn U i u gi)
@@ -84,26 +154,11 @@ theorem ae_eq {d : ℕ} {U : Set (Vec d)} (hU : IsOpen U)
     gi =ᵐ[volumeOn U] hi := by
   have hdiffZero :
       ∀ᵐ x ∂MeasureTheory.volume, x ∈ U → gi x - hi x = 0 := by
-    refine hU.ae_eq_zero_of_integral_contDiff_smul_eq_zero
-      (f := fun x => gi x - hi x) (hgiLoc.sub hhiLoc) ?_
+    refine hU.ae_eq_zero_of_integral_contDiff_smul_eq_zero (hgiLoc.sub hhiLoc) ?_
     intro φ hφSmooth hφCompact hφSub
-    have hφCont : Continuous φ := hφSmooth.continuous
-    have hgiK :
-        MeasureTheory.IntegrableOn gi (tsupport φ) MeasureTheory.volume :=
-      hgiLoc.integrableOn_compact_subset hφSub hφCompact.isCompact
-    have hhiK :
-        MeasureTheory.IntegrableOn hi (tsupport φ) MeasureTheory.volume :=
-      hhiLoc.integrableOn_compact_subset hφSub hφCompact.isCompact
-    have hgiφK :
-        MeasureTheory.IntegrableOn (fun x => gi x * φ x) (tsupport φ)
-          MeasureTheory.volume := by
-      simpa [smul_eq_mul] using
-        hgiK.smul_continuousOn hφCont.continuousOn hφCompact.isCompact
-    have hhiφK :
-        MeasureTheory.IntegrableOn (fun x => hi x * φ x) (tsupport φ)
-          MeasureTheory.volume := by
-      simpa [smul_eq_mul] using
-        hhiK.smul_continuousOn hφCont.continuousOn hφCompact.isCompact
+    have hφCont := hφSmooth.continuous
+    have hgiφK := (hgiLoc.integrableOn_compact_subset hφSub hφCompact.isCompact).smul_continuousOn hφCont.continuousOn hφCompact.isCompact
+    have hhiφK := (hhiLoc.integrableOn_compact_subset hφSub hφCompact.isCompact).smul_continuousOn hφCont.continuousOn hφCompact.isCompact
     have hgiφZero :
         ∀ x ∈ U \ tsupport φ, gi x * φ x = 0 := by
       intro x hx
@@ -112,23 +167,18 @@ theorem ae_eq {d : ℕ} {U : Set (Vec d)} (hU : IsOpen U)
         ∀ x ∈ U \ tsupport φ, hi x * φ x = 0 := by
       intro x hx
       simp [image_eq_zero_of_notMem_tsupport hx.2]
-    have hgiInt :
-        MeasureTheory.Integrable (fun x => gi x * φ x) (volumeOn U) := by
+    have hgiInt := by
       simpa [MeasureTheory.IntegrableOn, volumeOn] using
         hgiφK.of_forall_sdiff_eq_zero hU.measurableSet hgiφZero
-    have hhiInt :
-        MeasureTheory.Integrable (fun x => hi x * φ x) (volumeOn U) := by
+    have hhiInt := by
       simpa [MeasureTheory.IntegrableOn, volumeOn] using
         hhiφK.of_forall_sdiff_eq_zero hU.measurableSet hhiφZero
     have hsetEq :
         ∫ x in U, gi x * φ x ∂MeasureTheory.volume =
           ∫ x in U, hi x * φ x ∂MeasureTheory.volume := by
-      have hgi' := hgi φ hφSmooth hφCompact hφSub
-      have hhi' := hhi φ hφSmooth hφCompact hφSub
       apply neg_injective
-      rw [← hgi', ← hhi']
-    have hsetZero :
-        ∫ x in U, φ x * (gi x - hi x) ∂MeasureTheory.volume = 0 := by
+      rw [← hgi φ hφSmooth hφCompact hφSub, ← hhi φ hφSmooth hφCompact hφSub]
+    have hsetZero := by
       calc
         ∫ x in U, φ x * (gi x - hi x) ∂MeasureTheory.volume =
             ∫ x in U, (gi x * φ x - hi x * φ x)
@@ -143,12 +193,10 @@ theorem ae_eq {d : ℕ} {U : Set (Vec d)} (hU : IsOpen U)
     have hzeroOut :
         ∀ x, x ∉ U → φ x * (gi x - hi x) = 0 := by
       intro x hx
-      have hxNotIn : x ∉ tsupport φ := fun hx' => hx (hφSub hx')
-      simp [image_eq_zero_of_notMem_tsupport hxNotIn]
+      simp [image_eq_zero_of_notMem_tsupport (fun hx' => hx (hφSub hx'))]
     calc
       ∫ x, φ x • (gi x - hi x) ∂MeasureTheory.volume =
-          ∫ x, φ x * (gi x - hi x) ∂MeasureTheory.volume := by
-            simp [smul_eq_mul]
+          ∫ x, φ x * (gi x - hi x) ∂MeasureTheory.volume := rfl
       _ = ∫ x in U, φ x * (gi x - hi x) ∂MeasureTheory.volume := by
             rw [MeasureTheory.setIntegral_eq_integral_of_forall_compl_eq_zero
               hzeroOut]
@@ -159,102 +207,74 @@ theorem ae_eq {d : ℕ} {U : Set (Vec d)} (hU : IsOpen U)
 
 end HasWeakPartialDerivOn
 
-theorem HasWeakPartialDerivOn.restrict {d : ℕ}
-    {U V : Set (Vec d)} (_hVOpen : IsOpen V) (hVU : V ⊆ U)
-    {i : Fin d} {u gi : Vec d → ℝ}
+section
+variable {d : ℕ}
+
+theorem HasWeakPartialDerivOn.restrict
+    {U V} (_hVOpen : IsOpen V) (hVU : V ⊆ U)
+    {i : Fin d} {u gi}
     (h : HasWeakPartialDerivOn U i u gi) :
     HasWeakPartialDerivOn V i u gi := by
   intro φ hφSmooth hφCompact hφSupport
-  have hφSupportU : tsupport φ ⊆ U := hφSupport.trans hVU
-  have hWeak := h φ hφSmooth hφCompact hφSupportU
   have hValueZero :
       ∀ x, x ∉ V → u x * (fderiv ℝ φ x) (basisVec i) = 0 := by
     intro x hx
-    have hxNotIn : x ∉ tsupport φ := fun hx' => hx (hφSupport hx')
-    have hφEq : φ =ᶠ[nhds x] 0 :=
-      (isClosed_tsupport (f := φ)).isOpen_compl.eventually_mem hxNotIn |>.mono
-        (fun y hy => image_eq_zero_of_notMem_tsupport hy)
-    rw [Filter.EventuallyEq.fderiv_eq hφEq]
+    rw [Filter.EventuallyEq.fderiv_eq
+      ((isClosed_tsupport (f := φ)).isOpen_compl.eventually_mem (fun hx' => hx (hφSupport hx')) |>.mono
+        fun y hy => image_eq_zero_of_notMem_tsupport hy)]
     simp
   have hGradZero :
       ∀ x, x ∉ V → gi x * φ x = 0 := by
     intro x hx
     simp [image_eq_zero_of_notMem_tsupport
       (fun hx' => hx (hφSupport hx'))]
-  have hValueZeroU :
-      ∀ x, x ∉ U → u x * (fderiv ℝ φ x) (basisVec i) = 0 :=
-    fun x hx => hValueZero x (fun hx' => hx (hVU hx'))
-  have hGradZeroU :
-      ∀ x, x ∉ U → gi x * φ x = 0 :=
-    fun x hx => hGradZero x (fun hx' => hx (hVU hx'))
   rw [MeasureTheory.setIntegral_eq_integral_of_forall_compl_eq_zero
         hValueZero,
     MeasureTheory.setIntegral_eq_integral_of_forall_compl_eq_zero hGradZero,
     ← MeasureTheory.setIntegral_eq_integral_of_forall_compl_eq_zero
-        hValueZeroU,
+        (fun x hx => hValueZero x (fun hx' => hx (hVU hx'))),
     ← MeasureTheory.setIntegral_eq_integral_of_forall_compl_eq_zero
-        hGradZeroU,
-    hWeak]
+        (fun x hx => hGradZero x (fun hx' => hx (hVU hx'))),
+    h φ hφSmooth hφCompact (hφSupport.trans hVU)]
 
-theorem HasWeakGradientOn.restrict {d : ℕ}
-    {U V : Set (Vec d)} (hVOpen : IsOpen V) (hVU : V ⊆ U)
-    {u : Vec d → ℝ} {Du : Vec d → Vec d}
-    (h : HasWeakGradientOn U u Du) :
-    HasWeakGradientOn V u Du := by
-  intro i
-  exact (h i).restrict hVOpen hVU
-
-theorem HasWeakPartialDerivOn.of_contDiff {d : ℕ}
-    {U : Set (Vec d)} {i : Fin d} {f : Vec d → ℝ}
+theorem HasWeakPartialDerivOn.of_contDiff
+    {U} {i : Fin d} {f}
     (hf : ContDiff ℝ 1 f) :
     HasWeakPartialDerivOn U i f
       (fun x => (fderiv ℝ f x) (basisVec i)) := by
   intro φ hφSmooth hφSupport hφSubset
-  let ei : Vec d := basisVec i
-  have hfDiff : Differentiable ℝ f := hf.differentiable (by simp)
-  have hφDiff : Differentiable ℝ φ :=
+  let ei := basisVec i
+  have hfDiff := hf.differentiable (by simp)
+  have hφDiff :=
     hφSmooth.differentiable (by simp)
-  have hfCont : Continuous f := hfDiff.continuous
-  have hφCont : Continuous φ := hφDiff.continuous
-  have hfderivφCont :
-      Continuous (fun x => (fderiv ℝ φ x) ei) := by
-    simpa [ei] using
-      (hφSmooth.continuous_fderiv (by simp)).clm_apply continuous_const
+  have hfCont := hfDiff.continuous
+  have hφCont := hφDiff.continuous
   have hfderivfCont :
-      Continuous (fun x => (fderiv ℝ f x) ei) := by
-    simpa [ei] using
-      (hf.continuous_fderiv (by simp)).clm_apply continuous_const
-  have hφFderivSupport :
-      HasCompactSupport (fun x => (fderiv ℝ φ x) ei) := by
-    simpa [ei] using hφSupport.fderiv_apply (𝕜 := ℝ) ei
+      Continuous (fun x => (fderiv ℝ f x) ei) := by fun_prop
   rw [MeasureTheory.setIntegral_eq_integral_of_forall_compl_eq_zero,
     MeasureTheory.setIntegral_eq_integral_of_forall_compl_eq_zero]
-  · simpa [ei] using
-      integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable
+  · exact integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable
         ((hfderivfCont.mul hφCont).integrable_of_hasCompactSupport
           hφSupport.mul_left)
-        ((hfCont.mul hfderivφCont).integrable_of_hasCompactSupport
-          hφFderivSupport.mul_left)
+        ((hfCont.mul ((hφSmooth.continuous_fderiv (by simp)).clm_apply continuous_const)).integrable_of_hasCompactSupport
+          (hφSupport.fderiv_apply (𝕜 := ℝ) ei).mul_left)
         ((hfCont.mul hφCont).integrable_of_hasCompactSupport
           hφSupport.mul_left)
         (fun x _ => hfDiff x) (fun x _ => hφDiff x)
   · intro x hx
-    have hxNotIn : x ∉ tsupport φ := fun hx' => hx (hφSubset hx')
-    simp [image_eq_zero_of_notMem_tsupport hxNotIn]
+    simp [image_eq_zero_of_notMem_tsupport (fun hx' => hx (hφSubset hx'))]
   · intro x hx
-    have hxNotIn : x ∉ tsupport φ := fun hx' => hx (hφSubset hx')
-    have hφEq : φ =ᶠ[nhds x] 0 :=
-      (isClosed_tsupport (f := φ)).isOpen_compl.eventually_mem hxNotIn |>.mono
-        (fun y hy => image_eq_zero_of_notMem_tsupport hy)
-    rw [Filter.EventuallyEq.fderiv_eq hφEq]
+    rw [Filter.EventuallyEq.fderiv_eq
+      ((isClosed_tsupport (f := φ)).isOpen_compl.eventually_mem (fun hx' => hx (hφSubset hx')) |>.mono
+        fun y hy => image_eq_zero_of_notMem_tsupport hy)]
     simp
 
-theorem HasWeakGradientOn.of_contDiff {d : ℕ}
-    {U : Set (Vec d)} {f : Vec d → ℝ}
+theorem HasWeakGradientOn.of_contDiff
+    {U} {f : Vec d → ℝ}
     (hf : ContDiff ℝ 1 f) :
     HasWeakGradientOn U f
-      (fun x i => (fderiv ℝ f x) (basisVec i)) := by
-  intro i
-  exact HasWeakPartialDerivOn.of_contDiff hf
+      (fun x i => (fderiv ℝ f x) (basisVec i)) := fun i => HasWeakPartialDerivOn.of_contDiff hf
+
+end
 
 end PDE

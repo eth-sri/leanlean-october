@@ -1,7 +1,56 @@
 module
 
-public import PDEFoundation.Measure.Jensen
+public import Mathlib.Analysis.Convex.Integral
+public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+
+/-!
+# Jensen's inequality for scalar moments
+
+This file packages the probability-measure form of Jensen's inequality used
+by the quantitative PDE development. For a real exponent `p ≥ 1`, it compares
+the `p`th power of the absolute expectation with the expected `p`th absolute
+power.
+
+The proof applies Jensen's inequality to the nonnegative function `|f|` and
+then uses the integral triangle inequality. Both integrability assumptions
+are explicit, matching the hypotheses of Mathlib's Bochner-integral Jensen
+theorem.
+
+## Main result
+
+- `abs_integral_rpow_le_integral_abs_rpow`: scalar moment Jensen inequality.
+-/
+
+@[expose] public noncomputable section
+
+namespace PDE
+
+open MeasureTheory Set
+
+/-- Jensen's inequality for the `p`th absolute moment on a probability space.
+
+Here `^ p` is real exponentiation (`Real.rpow`). The assumption that `f` is
+integrable supplies the first-moment input, while integrability of
+`x ↦ |f x| ^ p` makes the right-hand Bochner integral meaningful.
+-/
+theorem abs_integral_rpow_le_integral_abs_rpow
+    {α} [MeasurableSpace α]
+    {μ : Measure α} [IsProbabilityMeasure μ]
+    {f : α → ℝ} {p : ℝ} (hp : 1 ≤ p)
+    (hf : Integrable f μ)
+    (hfp : Integrable (fun x => |f x| ^ p) μ) :
+    |∫ x, f x ∂μ| ^ p ≤ ∫ x, |f x| ^ p ∂μ := by
+  have hpNonneg :=
+    zero_le_one.trans hp
+  exact
+    (Real.rpow_le_rpow (abs_nonneg _)
+      MeasureTheory.abs_integral_le_integral_abs hpNonneg).trans
+        ((convexOn_rpow hp).map_integral_le
+          (Real.continuous_rpow_const hpNonneg).continuousOn
+          isClosed_Ici
+          (Filter.Eventually.of_forall fun x => abs_nonneg (f x))
+          hf.abs hfp)
 
 /-!
 # Jensen's inequality on the unit interval
@@ -10,48 +59,5 @@ The Lebesgue measure of `[0,1]` is one, so restricting volume to that
 interval is a probability measure.  This file packages the resulting
 real-power Jensen inequality in interval-integral notation.
 -/
-
-@[expose] public section
-
-namespace PDE
-
-open MeasureTheory Set
-
-/-- The `p`th power of an integral on `[0,1]` is controlled by the integral of
-the `p`th power, for every real `p ≥ 1`. -/
-theorem abs_intervalIntegral_rpow_le_intervalIntegral_abs_rpow
-    {f : ℝ → ℝ} {p : ℝ} (hp : 1 ≤ p)
-    (hf : IntervalIntegrable f volume 0 1)
-    (hfp : IntervalIntegrable (fun t => |f t| ^ p)
-      volume 0 1) :
-    |∫ t in (0 : ℝ)..1, f t| ^ p ≤
-      ∫ t in (0 : ℝ)..1, |f t| ^ p := by
-  let μ : Measure ℝ :=
-    volume.restrict (Icc (0 : ℝ) 1)
-  let : IsProbabilityMeasure μ := by
-    refine ⟨?_⟩
-    simp only [μ, Measure.restrict_apply_univ,
-      Real.volume_Icc, sub_zero, ENNReal.ofReal_one]
-  have hfμ : Integrable f μ := by
-    change
-      Integrable f
-        (volume.restrict (Icc (0 : ℝ) 1))
-    exact
-      (intervalIntegrable_iff_integrableOn_Icc_of_le
-        zero_le_one).mp hf
-  have hfpμ :
-      Integrable (fun t => |f t| ^ p) μ := by
-    change
-      Integrable (fun t => |f t| ^ p)
-        (volume.restrict (Icc (0 : ℝ) 1))
-    exact
-      (intervalIntegrable_iff_integrableOn_Icc_of_le
-        zero_le_one).mp hfp
-  have hJensen :=
-    abs_integral_rpow_le_integral_abs_rpow
-      (μ := μ) hp hfμ hfpμ
-  simpa only [μ, integral_Icc_eq_integral_Ioc,
-    ← intervalIntegral.integral_of_le zero_le_one] using
-      hJensen
 
 end PDE

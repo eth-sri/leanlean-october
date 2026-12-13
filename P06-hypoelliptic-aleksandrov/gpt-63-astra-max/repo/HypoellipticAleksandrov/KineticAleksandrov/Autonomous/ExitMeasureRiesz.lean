@@ -1,10 +1,10 @@
 module
 
-public import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
 public import Mathlib.MeasureTheory.Integral.CompactlySupported
-public import Mathlib.Topology.UrysohnsLemma
+public import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
 public import Mathlib.MeasureTheory.Measure.Regular
 public import Mathlib.Topology.Metrizable.Basic
+public import Mathlib.Topology.UrysohnsLemma
 
 /-! # Unique subprobability representation of a positive boundary functional
 
@@ -12,8 +12,8 @@ This measure-theoretic step takes a positive contraction functional, rather than
 uncharacterized measure. The functional's PDE construction is separate from this module.
 -/
 
-@[expose] public section
-noncomputable section
+@[expose] public noncomputable section
+
 namespace HypoellipticAleksandrov.KineticAleksandrov.Autonomous
 open MeasureTheory Set TopologicalSpace
 open scoped CompactlySupported ENNReal
@@ -43,15 +43,15 @@ theorem boundaryFunctional_rieszMeasure_mass (ℓ : C_c(X, ℝ) →ₚ[ℝ] ℝ)
 
 /-- Full compact-test characterization determines exactly one subprobability measure. -/
 theorem existsUnique_boundaryFunctional_measure (ℓ : C_c(X, ℝ) →ₚ[ℝ] ℝ)
-    (hbd : ∀ (f : C_c(X, ℝ)) (c : ℝ), 0 ≤ c → (∀ x, |f x| ≤ c) → |ℓ f| ≤ c) :
-    ∃! μ : Measure X, μ univ ≤ 1 ∧ ∀ f : C_c(X, ℝ), ∫ x, f x ∂μ = ℓ f := by
+    (hbd : ∀ f c, 0 ≤ c → (∀ x, |f x| ≤ c) → |ℓ f| ≤ c) :
+    ∃! μ : Measure X, μ univ ≤ 1 ∧ ∀ f, ∫ x, f x ∂μ = ℓ f := by
   refine ⟨RealRMK.rieszMeasure ℓ,
     ⟨boundaryFunctional_rieszMeasure_mass ℓ hbd,
-      fun f => RealRMK.integral_rieszMeasure ℓ f⟩,
+      RealRMK.integral_rieszMeasure ℓ⟩,
     ?_⟩
   intro μ hμ
   let : IsFiniteMeasure μ := ⟨hμ.1.trans_lt (by simp)⟩
   exact Measure.ext_of_integral_eq_on_compactlySupported fun f => by
-    rw [hμ.2 f, RealRMK.integral_rieszMeasure]
+    rw [hμ.2, RealRMK.integral_rieszMeasure]
 
 end HypoellipticAleksandrov.KineticAleksandrov.Autonomous
