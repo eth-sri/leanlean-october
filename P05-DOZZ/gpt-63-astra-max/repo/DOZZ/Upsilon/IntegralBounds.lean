@@ -4,12 +4,21 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import DOZZ.Statements.Defs.DualMu
-import Mathlib.Analysis.Calculus.ParametricIntegral
-import Mathlib.Analysis.Calculus.Taylor
-import Mathlib.Analysis.Complex.RealDeriv
-import Mathlib.Analysis.Calculus.IteratedDeriv.FaaDiBruno
-import Mathlib.MeasureTheory.Integral.IntegrableOn
+public import DOZZ.Definitions
+public import Mathlib.Analysis.Calculus.IteratedDeriv.FaaDiBruno
+public import Mathlib.Analysis.Calculus.Taylor
+public import Mathlib.Analysis.Complex.CauchyIntegral
+public import Mathlib.Analysis.Complex.Exponential
+public import Mathlib.Analysis.Complex.RealDeriv
+public import Mathlib.Analysis.SpecialFunctions.FrullaniIntegral
+public import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Integral.IntegrableOn
+
+@[expose] public noncomputable section
+
+section
 
 /-!
 # DOZZ Upsilon integral convergence
@@ -17,8 +26,6 @@ import Mathlib.MeasureTheory.Integral.IntegrableOn
 This module contains the integrand bounds behind the convergence and strip-regularity results
 for `upsilonLog`.
 -/
-
-@[expose] public section
 
 namespace DOZZ.Proofs
 
@@ -50,7 +57,7 @@ private def canceledNumerator (γ : ℝ) (z : ℂ) (t : ℝ) : ℂ :=
 private lemma canceledNumerator_eq_source (γ : ℝ) (z : ℂ) (t : ℝ) :
     canceledNumerator γ z t =
       (Q γ / 2 - z) ^ 2 * Real.exp (-t) *
-          (Real.sinh (t * γ / 4) * Real.sinh (t / γ) : ℂ) -
+          (Real.sinh (t * γ / 4) * Real.sinh (t / γ)) -
         Complex.sinh ((Q γ / 2 - z) * (t / 2)) ^ 2 := by
   simp only [canceledNumerator, complexNumerator, complexDenom,
     Complex.ofReal_sinh, Complex.ofReal_exp, Complex.ofReal_mul,
@@ -58,18 +65,18 @@ private lemma canceledNumerator_eq_source (γ : ℝ) (z : ℂ) (t : ℝ) :
 
 private lemma complexNumerator_contDiff (γ : ℝ) (z : ℂ) :
     ContDiff ℂ 3 (complexNumerator γ z) := by
-  change ContDiff ℂ 3 (fun t : ℂ =>
-    ((Q γ : ℂ) / 2 - z) ^ 2 * Complex.exp (-t) *
-        (Complex.sinh (t * (γ : ℂ) / 4) * Complex.sinh (t / (γ : ℂ))) -
-      Complex.sinh (((Q γ : ℂ) / 2 - z) * (t / 2)) ^ 2)
+  change ContDiff ℂ 3 (fun t =>
+    (Q γ / 2 - z) ^ 2 * Complex.exp (-t) *
+        (Complex.sinh (t * γ / 4) * Complex.sinh (t / γ)) -
+      Complex.sinh ((Q γ / 2 - z) * (t / 2)) ^ 2)
   fun_prop
 
 private lemma complexNumerator_deriv_zero (γ : ℝ) (z : ℂ) :
     deriv (complexNumerator γ z) 0 = 0 := by
-  change deriv (fun t : ℂ =>
-    ((Q γ : ℂ) / 2 - z) ^ 2 * Complex.exp (-t) *
-        (Complex.sinh (t * (γ : ℂ) / 4) * Complex.sinh (t / (γ : ℂ))) -
-      Complex.sinh (((Q γ : ℂ) / 2 - z) * (t / 2)) ^ 2) 0 = 0
+  change deriv (fun t =>
+    (Q γ / 2 - z) ^ 2 * Complex.exp (-t) *
+        (Complex.sinh (t * γ / 4) * Complex.sinh (t / γ)) -
+      Complex.sinh ((Q γ / 2 - z) * (t / 2)) ^ 2) 0 = 0
   simp (disch := fun_prop) only [deriv_fun_sub, deriv_fun_mul, deriv_fun_pow, Nat.cast_ofNat,
     Nat.add_one_sub_one, pow_one, deriv_div_const, deriv_const', zero_div, sub_self, mul_zero,
     neg_zero, Complex.exp_zero, mul_one, deriv_cexp, deriv_neg'', mul_neg, zero_add, zero_mul,
@@ -78,11 +85,11 @@ private lemma complexNumerator_deriv_zero (γ : ℝ) (z : ℂ) :
 private lemma complexNumerator_deriv_eq (γ : ℝ) (z : ℂ) :
     deriv (complexNumerator γ z) = complexNumeratorDerivative γ z := by
   funext t
-  change deriv (fun t : ℂ =>
-    ((Q γ : ℂ) / 2 - z) ^ 2 * Complex.exp (-t) *
-        (Complex.sinh (t * (γ : ℂ) / 4) * Complex.sinh (t / (γ : ℂ))) -
-      Complex.sinh (((Q γ : ℂ) / 2 - z) * (t / 2)) ^ 2) t =
-    complexNumeratorDerivative γ z t
+  change deriv (fun t =>
+    (Q γ / 2 - z) ^ 2 * Complex.exp (-t) *
+        (Complex.sinh (t * γ / 4) * Complex.sinh (t / γ)) -
+      Complex.sinh ((Q γ / 2 - z) * (t / 2)) ^ 2) t =
+    _
   simp (disch := fun_prop) only [deriv_fun_sub, deriv_fun_mul, deriv_fun_pow, Nat.cast_ofNat,
     Nat.add_one_sub_one, pow_one, deriv_div_const, deriv_const', zero_div, sub_self, mul_zero,
     zero_mul, deriv_cexp, deriv_neg'', mul_neg, mul_one, zero_add, neg_mul, deriv_csinh,
@@ -93,35 +100,31 @@ private lemma complexNumerator_iteratedDeriv_two_zero (γ : ℝ) (z : ℂ)
     (hγ : 0 < γ) :
     iteratedDeriv 2 (complexNumerator γ z) 0 = 0 := by
   rw [iteratedDeriv_succ]
-  rw [show iteratedDeriv 1 (complexNumerator γ z) =
-      deriv (complexNumerator γ z) by simp]
+  conv_lhs => arg 1; equals deriv (complexNumerator γ z) => simp
   rw [complexNumerator_deriv_eq]
-  change deriv (fun t : ℂ =>
-    ((Q γ : ℂ) / 2 - z) ^ 2 * Complex.exp (-t) *
-        ((γ : ℂ) / 4 * Complex.cosh (t * (γ : ℂ) / 4) * Complex.sinh (t / (γ : ℂ)) +
-          (γ : ℂ)⁻¹ * Complex.sinh (t * (γ : ℂ) / 4) * Complex.cosh (t / (γ : ℂ)) -
-          (Complex.sinh (t * (γ : ℂ) / 4) * Complex.sinh (t / (γ : ℂ)))) -
-      ((Q γ : ℂ) / 2 - z) *
-        Complex.sinh (((Q γ : ℂ) / 2 - z) * (t / 2)) *
-        Complex.cosh (((Q γ : ℂ) / 2 - z) * (t / 2))) 0 = 0
+  change deriv (fun t =>
+    (Q γ / 2 - z) ^ 2 * Complex.exp (-t) *
+        (γ / 4 * Complex.cosh (t * γ / 4) * Complex.sinh (t / γ) +
+          (γ : ℂ)⁻¹ * Complex.sinh (t * γ / 4) * Complex.cosh (t / γ) -
+          (Complex.sinh (t * γ / 4) * Complex.sinh (t / γ))) -
+      (Q γ / 2 - z) *
+        Complex.sinh ((Q γ / 2 - z) * (t / 2)) *
+        Complex.cosh ((Q γ / 2 - z) * (t / 2))) 0 = 0
   simp (disch := fun_prop) only [deriv_fun_sub, deriv_fun_mul, deriv_fun_pow, Nat.cast_ofNat,
     Nat.add_one_sub_one, pow_one, deriv_div_const, deriv_const', zero_div, sub_self, mul_zero,
     neg_zero, Complex.exp_zero, mul_one, deriv_cexp, deriv_neg'', mul_neg, zero_add, zero_mul,
     Complex.cosh_zero, Complex.sinh_zero, add_zero, deriv_fun_add, deriv_ccosh, deriv_id'',
     one_mul, deriv_csinh, one_div, sub_zero]
   have hγC : (γ : ℂ) ≠ 0 := by exact_mod_cast (ne_of_gt hγ)
-  field_simp [hγC]
-  ring
+  field_simp; ring
 
 private lemma canceledNumerator_contDiff (γ : ℝ) (z : ℂ) :
     ContDiff ℝ 3 (canceledNumerator γ z) := by
-  change ContDiff ℝ 3 (fun t : ℝ => complexNumerator γ z (t : ℂ))
   exact ((complexNumerator_contDiff γ z).restrict_scalars ℝ).comp
     Complex.ofRealCLM.contDiff
 
 private lemma canceledNumerator_contDiffOn (γ : ℝ) (z : ℂ) :
-    ContDiffOn ℝ 3 (canceledNumerator γ z) (Icc 0 1) := by
-  exact (canceledNumerator_contDiff γ z).contDiffOn.mono (Set.subset_univ _)
+    ContDiffOn ℝ 3 (canceledNumerator γ z) (Icc 0 1) := (canceledNumerator_contDiff γ z).contDiffOn.mono (Set.subset_univ _)
 
 private lemma canceledNumerator_zero (γ : ℝ) (z : ℂ) :
     canceledNumerator γ z 0 = 0 := by
@@ -131,86 +134,56 @@ private lemma canceledNumerator_zero (γ : ℝ) (z : ℂ) :
 
 private lemma canceledNumerator_deriv_zero (γ : ℝ) (z : ℂ) :
     deriv (canceledNumerator γ z) 0 = 0 := by
-  change deriv (fun t : ℝ => complexNumerator γ z (t : ℂ)) 0 = 0
   have hF : HasDerivAt (complexNumerator γ z) 0 0 := by
-    have hd : HasDerivAt (complexNumerator γ z)
-        (deriv (complexNumerator γ z) 0) 0 :=
+    have hd :=
       ((complexNumerator_contDiff γ z).differentiable (by norm_num) 0).hasDerivAt
     rwa [complexNumerator_deriv_zero] at hd
-  simpa using hF.comp_ofReal.deriv
+  exact hF.comp_ofReal.deriv
 
 private lemma deriv_real_restrict (F : ℂ → ℂ) (hF : Differentiable ℂ F) :
     deriv (fun t : ℝ => F (t : ℂ)) = fun t : ℝ => deriv F (t : ℂ) := by
   funext t
   exact (hF t).hasDerivAt.comp_ofReal.deriv
 
-private lemma canceledNumerator_iteratedDeriv_two_zero (γ : ℝ) (z : ℂ)
-    (hγ : 0 < γ) :
-    iteratedDeriv 2 (canceledNumerator γ z) 0 = 0 := by
-  change iteratedDeriv 2 (fun t : ℝ => complexNumerator γ z (t : ℂ)) 0 = 0
-  rw [iteratedDeriv_succ]
-  have hF : Differentiable ℂ (complexNumerator γ z) :=
-    (complexNumerator_contDiff γ z).differentiable (by norm_num)
-  have hfirst : iteratedDeriv 1 (fun t : ℝ => complexNumerator γ z (t : ℂ)) =
-      fun t : ℝ => deriv (complexNumerator γ z) (t : ℂ) := by
-    simpa [iteratedDeriv_succ] using deriv_real_restrict _ hF
-  rw [hfirst]
-  have hF' : Differentiable ℂ (deriv (complexNumerator γ z)) := by
-    have hC2 : ContDiff ℂ (1 + 1) (complexNumerator γ z) :=
-      (complexNumerator_contDiff γ z).of_le (by norm_num)
-    simpa [iteratedDeriv_succ] using hC2.differentiable_iteratedDeriv' 1
-  have hsecond := (hF' (0 : ℂ)).hasDerivAt.comp_ofReal.deriv
-  calc
-    deriv (fun t : ℝ => deriv (complexNumerator γ z) (t : ℂ)) 0 =
-        deriv (deriv (complexNumerator γ z)) 0 := hsecond
-    _ = iteratedDeriv 2 (complexNumerator γ z) 0 := by
-      rw [iteratedDeriv_succ]
-      simp
-    _ = 0 := complexNumerator_iteratedDeriv_two_zero γ z hγ
-
 private lemma canceledNumerator_iteratedDerivWithin_one_zero (γ : ℝ) (z : ℂ) :
     iteratedDerivWithin 1 (canceledNumerator γ z) (Icc 0 1) 0 = 0 := by
-  have hf : ContDiffAt ℝ 1 (canceledNumerator γ z) 0 :=
-    (canceledNumerator_contDiff γ z).contDiffAt.of_le (by norm_num)
-  have hEq := iteratedDerivWithin_eq_iteratedDeriv
-    (uniqueDiffOn_Icc (by norm_num : (0 : ℝ) < 1)) hf (by simp)
-  rw [hEq]
-  simpa [iteratedDeriv_succ] using canceledNumerator_deriv_zero γ z
+  rw [iteratedDerivWithin_eq_iteratedDeriv
+    (uniqueDiffOn_Icc (by norm_num : (0 : ℝ) < 1)) ((canceledNumerator_contDiff γ z).contDiffAt.of_le (by norm_num)) (by simp)]
+  simpa using canceledNumerator_deriv_zero γ z
 
 private lemma canceledNumerator_iteratedDerivWithin_two_zero (γ : ℝ) (z : ℂ)
     (hγ : 0 < γ) :
     iteratedDerivWithin 2 (canceledNumerator γ z) (Icc 0 1) 0 = 0 := by
-  have hf : ContDiffAt ℝ 2 (canceledNumerator γ z) 0 :=
-    (canceledNumerator_contDiff γ z).contDiffAt.of_le (by norm_num)
-  have hEq := iteratedDerivWithin_eq_iteratedDeriv
-    (uniqueDiffOn_Icc (by norm_num : (0 : ℝ) < 1)) hf (by simp)
-  rw [hEq]
-  exact canceledNumerator_iteratedDeriv_two_zero γ z hγ
+  rw [iteratedDerivWithin_eq_iteratedDeriv
+    (uniqueDiffOn_Icc (by norm_num : (0 : ℝ) < 1)) ((canceledNumerator_contDiff γ z).contDiffAt.of_le (by norm_num)) (by simp)]
+  change iteratedDeriv 2 (fun t : ℝ => complexNumerator γ z t) 0 = 0
+  rw [iteratedDeriv_succ]
+  rw [show iteratedDeriv 1 (fun t : ℝ => complexNumerator γ z (t : ℂ)) =
+    fun t : ℝ => deriv (complexNumerator γ z) (t : ℂ) by
+    simpa using deriv_real_restrict _ ((complexNumerator_contDiff γ z).differentiable (by norm_num))]
+  have hF' := ((complexNumerator_contDiff γ z).of_le (by norm_num)).differentiable_iteratedDeriv' 1
+  simp [iteratedDeriv_succ] at hF'
+  refine Eq.trans (hF' 0).hasDerivAt.comp_ofReal.deriv ?_
+  refine Eq.trans ?_ (complexNumerator_iteratedDeriv_two_zero γ z hγ)
+  simp [iteratedDeriv_succ]
 
 private lemma canceledNumerator_taylorWithinEval_zero (γ : ℝ) (z : ℂ)
     (hγ : 0 < γ) (t : ℝ) :
     taylorWithinEval (canceledNumerator γ z) 2 (Icc 0 1) 0 t = 0 := by
   rw [taylor_within_apply]
-  have h0 : iteratedDerivWithin 0 (canceledNumerator γ z) (Icc 0 1) 0 = 0 := by
-    simpa using canceledNumerator_zero γ z
-  have h1 := canceledNumerator_iteratedDerivWithin_one_zero γ z
-  have h2 := canceledNumerator_iteratedDerivWithin_two_zero γ z hγ
-  simp [Finset.sum_range_succ, h0, h1, h2]
+  simp [Finset.sum_range_succ, canceledNumerator_zero, canceledNumerator_iteratedDerivWithin_one_zero, canceledNumerator_iteratedDerivWithin_two_zero γ z hγ]
 
 private lemma exists_canceledNumerator_taylor_bound (γ : ℝ) (z : ℂ)
     (hγ : 0 < γ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ t ∈ Icc 0 1,
       ‖canceledNumerator γ z t‖ ≤ C * t ^ 3 := by
-  have hcont : ContDiffOn ℝ (2 + 1) (canceledNumerator γ z) (Icc 0 1) := by
-    exact (canceledNumerator_contDiffOn γ z).of_le (by norm_num)
   obtain ⟨C, hC⟩ := exists_taylor_mean_remainder_bound
-    (f := canceledNumerator γ z) (a := 0) (b := 1) (n := 2)
-    (by norm_num) hcont
+    (n := 2)
+    (by norm_num) ((canceledNumerator_contDiffOn γ z).of_le (by norm_num))
   refine ⟨C, ?_, ?_⟩
   · have h := hC 1 (by norm_num)
     rw [canceledNumerator_taylorWithinEval_zero γ z hγ 1] at h
-    have h' : ‖canceledNumerator γ z 1‖ ≤ C := by simpa using h
-    exact (norm_nonneg _).trans h'
+    exact (norm_nonneg _).trans (by simpa using h)
   · intro t ht
     have h := hC t ht
     rw [canceledNumerator_taylorWithinEval_zero γ z hγ t] at h
@@ -218,86 +191,52 @@ private lemma exists_canceledNumerator_taylor_bound (γ : ℝ) (z : ℂ)
 
 lemma realDenom_ge_quadratic {γ t : ℝ} (hγ : 0 < γ) (ht : 0 < t) :
     t ^ 2 / 4 ≤ realDenom γ t := by
-  have hγ' : γ ≠ 0 := ne_of_gt hγ
-  have hs₁ : t * γ / 4 ≤ Real.sinh (t * γ / 4) :=
-    (Real.self_le_sinh_iff).2 (by positivity)
-  have hs₂ : t / γ ≤ Real.sinh (t / γ) :=
-    (Real.self_le_sinh_iff).2 (by positivity)
-  calc
-    t ^ 2 / 4 = (t * γ / 4) * (t / γ) := by field_simp [hγ']
-    _ ≤ Real.sinh (t * γ / 4) * Real.sinh (t / γ) :=
-      mul_le_mul hs₁ hs₂ (by positivity) (by positivity)
+  refine le_of_eq_of_le ?_ (mul_le_mul ((Real.self_le_sinh_iff).2 (by positivity)) ((Real.self_le_sinh_iff).2 (by positivity)) (by positivity) (by positivity))
+  field_simp
 
 lemma realDenom_pos {γ t : ℝ} (hγ : 0 < γ) (ht : 0 < t) :
     0 < realDenom γ t := by
   unfold realDenom
-  exact mul_pos (Real.sinh_pos_iff.2 (by positivity))
-    (Real.sinh_pos_iff.2 (div_pos ht hγ))
-
-private lemma upsilonLogIntegrand_eq_canceled_div {γ : ℝ} (hγ : 0 < γ)
-    (z : ℂ) {t : ℝ} (ht : 0 < t) :
-    upsilonLogIntegrand γ z t =
-      canceledNumerator γ z t / ((realDenom γ t : ℂ) * (t : ℂ)) := by
-  rw [upsilonLogIntegrand, canceledNumerator_eq_source]
-  have hD : (realDenom γ t : ℂ) ≠ 0 :=
-    Complex.ofReal_ne_zero.mpr (realDenom_pos hγ ht).ne'
-  have hS₁ : (Real.sinh (t * γ / 4) : ℂ) ≠ 0 :=
-    Complex.ofReal_ne_zero.mpr (Real.sinh_pos_iff.2 (by positivity)).ne'
-  have hS₂ : (Real.sinh (t / γ) : ℂ) ≠ 0 :=
-    Complex.ofReal_ne_zero.mpr (Real.sinh_pos_iff.2 (div_pos ht hγ)).ne'
-  have htC : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (ne_of_gt ht)
-  have hRD : (realDenom γ t : ℂ) =
-      (Real.sinh (t * γ / 4) : ℂ) * (Real.sinh (t / γ) : ℂ) := by
-    simp [realDenom]
-  rw [hRD]
-  field_simp [hD, hS₁, hS₂, htC]
+  positivity
 
 private lemma upsilonLogIntegrand_norm_le_of_taylor {γ : ℝ} (hγ : 0 < γ)
     (z : ℂ) (C : ℝ) (hC : 0 ≤ C)
     (hG : ∀ t ∈ Icc 0 1, ‖canceledNumerator γ z t‖ ≤ C * t ^ 3)
     {t : ℝ} (ht : 0 < t) (ht1 : t ≤ 1) :
     ‖upsilonLogIntegrand γ z t‖ ≤ 4 * C := by
-  have hDen : 0 < realDenom γ t := realDenom_pos hγ ht
+  have hDen := realDenom_pos hγ ht
   have hDLower := realDenom_ge_quadratic hγ ht
   have hDt : t ^ 3 / 4 ≤ realDenom γ t * t := by
-    calc
-      t ^ 3 / 4 = (t ^ 2 / 4) * t := by ring
-      _ ≤ realDenom γ t * t := mul_le_mul_of_nonneg_right hDLower (le_of_lt ht)
-  have hDtPos : 0 < realDenom γ t * t := mul_pos hDen ht
-  have hnormDen : ‖(realDenom γ t : ℂ) * (t : ℂ)‖ = realDenom γ t * t := by
-    rw [norm_mul, Complex.norm_real, Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs,
-      abs_of_pos hDen, abs_of_pos ht]
-  have hG' : ‖canceledNumerator γ z t‖ ≤ C * t ^ 3 := hG t ⟨le_of_lt ht, ht1⟩
-  rw [upsilonLogIntegrand_eq_canceled_div hγ z ht, norm_div, hnormDen]
-  calc
-    ‖canceledNumerator γ z t‖ / (realDenom γ t * t) ≤
-        (C * t ^ 3) / (realDenom γ t * t) :=
-          div_le_div_of_nonneg_right hG' (le_of_lt hDtPos)
-    _ ≤ 4 * C := (div_le_iff₀ hDtPos).2 <| by
-      calc
-        C * t ^ 3 = 4 * C * (t ^ 3 / 4) := by ring
-        _ ≤ 4 * C * (realDenom γ t * t) :=
-          mul_le_mul_of_nonneg_left hDt (by positivity)
+    nlinarith
+  have hDtPos := mul_pos hDen ht
+  conv_lhs => rhs; equals canceledNumerator γ z t / (realDenom γ t * t) =>
+    rw [upsilonLogIntegrand, canceledNumerator_eq_source]
+    have hD :=
+      Complex.ofReal_ne_zero.mpr (realDenom_pos hγ ht).ne'
+    have hS₁ :=
+      Complex.ofReal_ne_zero.mpr (Real.sinh_pos_iff.2 (by positivity)).ne'
+    have hS₂ :=
+      Complex.ofReal_ne_zero.mpr (Real.sinh_pos_iff.2 (div_pos ht hγ)).ne'
+    have htC := Complex.ofReal_ne_zero.mpr (ne_of_gt ht)
+    have hRD : (realDenom γ t : ℂ) =
+        Real.sinh (t * γ / 4) * Real.sinh (t / γ) := by
+      simp [realDenom]
+    grind
+  rw [norm_div, norm_mul, Complex.norm_real, Complex.norm_real, Real.norm_eq_abs,
+    Real.norm_eq_abs, abs_of_pos hDen, abs_of_pos ht]
+  exact le_trans (div_le_div_of_nonneg_right (hG t ⟨le_of_lt ht, ht1⟩) (le_of_lt hDtPos)) ((div_le_iff₀ hDtPos).2 <| by
+    nlinarith)
 
 private lemma upsilonLogIntegrand_integrableOn_Ioc {γ : ℝ} (hγ : 0 < γ)
-    (z : ℂ) : IntegrableOn (fun t : ℝ => upsilonLogIntegrand γ z t) (Ioc 0 1) := by
+    (z : ℂ) : IntegrableOn (upsilonLogIntegrand γ z) (Ioc 0 1) := by
   obtain ⟨C, hC, hG⟩ := exists_canceledNumerator_taylor_bound γ z hγ
-  have hmeas : AEStronglyMeasurable (fun t : ℝ => upsilonLogIntegrand γ z t) volume := by
-    change AEStronglyMeasurable (fun t : ℝ =>
-      ((Q γ / 2 - z) ^ 2 * Real.exp (-t) -
-        Complex.sinh ((Q γ / 2 - z) * (t / 2)) ^ 2 /
-          (Real.sinh (t * γ / 4) * Real.sinh (t / γ))) / t) volume
-    have hA : Measurable (fun t : ℝ => (Q γ / 2 - z) ^ 2 * Real.exp (-t)) := by
-      fun_prop
-    have hB : Measurable (fun t : ℝ =>
-        Complex.sinh ((Q γ / 2 - z) * (t / 2)) ^ 2) := by
-      fun_prop
-    have hD : Measurable (fun t : ℝ =>
-        (Real.sinh (t * γ / 4) : ℂ) * (Real.sinh (t / γ) : ℂ)) := by
+  have hmeas : AEStronglyMeasurable (upsilonLogIntegrand γ z) volume := by
+    have hA : Measurable (fun t => (Q γ / 2 - z) ^ 2 * Real.exp (-t)) := by
       fun_prop
     have ht : Measurable (fun t : ℝ => (t : ℂ)) := by
       fun_prop
-    exact ((hA.sub (hB.div hD)).div ht).aestronglyMeasurable
+    refine ((hA.sub (Measurable.div ?_ (by fun_prop))).div ht).aestronglyMeasurable
+    fun_prop
   apply Measure.integrableOn_of_bounded (s := Ioc 0 1) (μ := volume) (by simp) hmeas
   filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
   exact upsilonLogIntegrand_norm_le_of_taylor hγ z C hC hG ht.1 ht.2
@@ -309,14 +248,14 @@ def tailConst (γ : ℝ) : ℝ :=
 lemma tailConst_pos {γ : ℝ} (hγ : 0 < γ) : 0 < tailConst γ := by
   have hγ4 : 0 < γ / 4 := by positivity
   have hγinv : 0 < 1 / γ := by positivity
-  have h₁ : -2 * (γ / 4) < 0 := by linarith only [hγ4]
-  have h₂ : -2 * (1 / γ) < 0 := by linarith only [hγinv]
-  have h₁' : 0 < 1 - Real.exp (-2 * (γ / 4)) :=
+  have h₁ : -2 * (γ / 4) < 0 := by linarith
+  have h₂ : -2 * (1 / γ) < 0 := by linarith
+  have h₁' :=
     sub_pos.mpr (Real.exp_lt_one_iff.mpr h₁)
-  have h₂' : 0 < 1 - Real.exp (-2 * (1 / γ)) :=
+  have h₂' :=
     sub_pos.mpr (Real.exp_lt_one_iff.mpr h₂)
   unfold tailConst
-  exact mul_pos (div_pos h₁' (by norm_num)) (div_pos h₂' (by norm_num))
+  positivity
 
 private lemma real_sinh_ge_exp {a x : ℝ} (hax : a ≤ x) :
     ((1 - Real.exp (-2 * a)) / 2) * Real.exp x ≤ Real.sinh x := by
@@ -325,98 +264,63 @@ private lemma real_sinh_ge_exp {a x : ℝ} (hax : a ≤ x) :
     congr 1
     ring
   have hmono : Real.exp (-2 * x) ≤ Real.exp (-2 * a) :=
-    Real.exp_le_exp.mpr (by linarith only [hax])
+    Real.exp_le_exp.mpr (by linarith)
   have hfactor : 1 - Real.exp (-2 * a) ≤ 1 - Real.exp (-2 * x) := by
     linarith
   have hmul := mul_le_mul_of_nonneg_right hfactor (le_of_lt (Real.exp_pos x))
-  calc
-    ((1 - Real.exp (-2 * a)) / 2) * Real.exp x ≤
-        ((1 - Real.exp (-2 * x)) / 2) * Real.exp x := by
-          linarith only [hmul]
-    _ = Real.sinh x := by
-      rw [Real.sinh_eq]
-      calc
-        ((1 - Real.exp (-2 * x)) / 2) * Real.exp x =
-            (Real.exp x - Real.exp x * Real.exp (-2 * x)) / 2 := by ring
-        _ = (Real.exp x - Real.exp (-x)) / 2 := by rw [hexp]
+  rw [Real.sinh_eq]
+  linarith
 
 lemma realDenom_ge_tail_exp {γ t : ℝ} (hγ : 0 < γ) (ht : 1 ≤ t) :
     tailConst γ * Real.exp (Q γ / 2 * t) ≤ realDenom γ t := by
-  have hs₁ : ((1 - Real.exp (-2 * (γ / 4))) / 2) * Real.exp (t * γ / 4) ≤
-      Real.sinh (t * γ / 4) :=
-    real_sinh_ge_exp (by linarith only [mul_le_mul_of_nonneg_right ht hγ.le])
-  have hs₂ : ((1 - Real.exp (-2 * (1 / γ))) / 2) * Real.exp (t / γ) ≤
-      Real.sinh (t / γ) :=
-    real_sinh_ge_exp (div_le_div_of_nonneg_right ht (by positivity))
-  have hq : Q γ / 2 * t = t * γ / 4 + t / γ := by
-    unfold Q
-    field_simp [ne_of_gt hγ]
+  refine le_of_eq_of_le (b := (((1 - Real.exp (-2 * (γ / 4))) / 2) * Real.exp (t * γ / 4)) *
+    (((1 - Real.exp (-2 * (1 / γ))) / 2) * Real.exp (t / γ))) ?_ ?_
+  · unfold tailConst
+    conv_lhs => rhs; equals Real.exp (t * γ / 4) * Real.exp (t / γ) =>
+      rw [← Real.exp_add]
+      conv_lhs => arg 1; equals t * γ / 4 + t / γ =>
+        unfold Q
+        field_simp [ne_of_gt hγ]
+        ring
     ring
-  have hc₂ : 0 < (1 - Real.exp (-2 * (1 / γ))) / 2 := by
+  refine le_of_le_of_eq (b := Real.sinh (t * γ / 4) * Real.sinh (t / γ)) ?_ ?_
+  · refine mul_le_mul (real_sinh_ge_exp (by linarith only [mul_le_mul_of_nonneg_right ht hγ.le])) (real_sinh_ge_exp (div_le_div_of_nonneg_right ht (by positivity))) (le_of_lt (mul_pos ?_ (Real.exp_pos _))) (Real.sinh_pos_iff.mpr (by positivity)).le
     apply div_pos
     · apply sub_pos.mpr
       have hγinv : 0 < 1 / γ := by positivity
-      exact Real.exp_lt_one_iff.mpr (by linarith only [hγinv])
+      exact Real.exp_lt_one_iff.mpr (by linarith)
     · norm_num
-  have hsecond : 0 ≤ ((1 - Real.exp (-2 * (1 / γ))) / 2) * Real.exp (t / γ) :=
-    le_of_lt (mul_pos hc₂ (Real.exp_pos _))
-  have hfirst : 0 ≤ Real.sinh (t * γ / 4) :=
-    (Real.sinh_pos_iff.mpr (by positivity)).le
-  calc
-    tailConst γ * Real.exp (Q γ / 2 * t) =
-        (((1 - Real.exp (-2 * (γ / 4))) / 2) * Real.exp (t * γ / 4)) *
-          (((1 - Real.exp (-2 * (1 / γ))) / 2) * Real.exp (t / γ)) := by
-            unfold tailConst
-            have he : Real.exp (Q γ / 2 * t) =
-                Real.exp (t * γ / 4) * Real.exp (t / γ) := by
-              rw [← Real.exp_add]
-              rw [hq]
-            rw [he]
-            ring
-    _ ≤ Real.sinh (t * γ / 4) * Real.sinh (t / γ) :=
-      mul_le_mul hs₁ hs₂ hsecond hfirst
-    _ = realDenom γ t := by rfl
+  rfl
 
 lemma complex_sinh_norm_le_exp_abs_re (w : ℂ) :
     ‖Complex.sinh w‖ ≤ Real.exp |w.re| := by
-  rw [Complex.sinh]
-  calc
-    ‖(Complex.exp w - Complex.exp (-w)) / 2‖ =
-        ‖Complex.exp w - Complex.exp (-w)‖ / 2 := by simp
-    _ ≤ (‖Complex.exp w‖ + ‖Complex.exp (-w)‖) / 2 := by
-      exact div_le_div_of_nonneg_right (norm_sub_le _ _) (by norm_num)
-    _ = (Real.exp w.re + Real.exp (-w.re)) / 2 := by
-      simp [Complex.norm_exp]
-    _ ≤ Real.exp |w.re| := by
-      have h₁ : Real.exp w.re ≤ Real.exp |w.re| :=
-        Real.exp_le_exp.mpr (le_abs_self _)
-      have h₂ : Real.exp (-w.re) ≤ Real.exp |w.re| :=
-        Real.exp_le_exp.mpr (neg_le_abs _)
-      linarith
+  simp [Complex.sinh]
+  trans (‖Complex.exp w‖ + ‖Complex.exp (-w)‖) / 2
+  · bound
+  simp [Complex.norm_exp]
+  have h₁ : Real.exp w.re ≤ Real.exp |w.re| :=
+    Real.exp_le_exp.mpr (le_abs_self _)
+  have h₂ : Real.exp (-w.re) ≤ Real.exp |w.re| :=
+    Real.exp_le_exp.mpr (neg_le_abs _)
+  linarith
 
 lemma complex_cosh_norm_le_exp_abs_re (w : ℂ) :
     ‖Complex.cosh w‖ ≤ Real.exp |w.re| := by
-  rw [Complex.cosh]
-  calc
-    ‖(Complex.exp w + Complex.exp (-w)) / 2‖ =
-        ‖Complex.exp w + Complex.exp (-w)‖ / 2 := by simp
-    _ ≤ (‖Complex.exp w‖ + ‖Complex.exp (-w)‖) / 2 := by
-      exact div_le_div_of_nonneg_right (norm_add_le _ _) (by norm_num)
-    _ = (Real.exp w.re + Real.exp (-w.re)) / 2 := by
-      simp [Complex.norm_exp]
-    _ ≤ Real.exp |w.re| := by
-      have h₁ : Real.exp w.re ≤ Real.exp |w.re| :=
-        Real.exp_le_exp.mpr (le_abs_self _)
-      have h₂ : Real.exp (-w.re) ≤ Real.exp |w.re| :=
-        Real.exp_le_exp.mpr (neg_le_abs _)
-      linarith
+  simp [Complex.cosh]
+  refine le_trans (div_le_div_of_nonneg_right (norm_add_le _ _) (by norm_num)) ?_
+  simp [Complex.norm_exp]
+  have h₁ : Real.exp w.re ≤ Real.exp |w.re| :=
+    Real.exp_le_exp.mpr (le_abs_self _)
+  have h₂ : Real.exp (-w.re) ≤ Real.exp |w.re| :=
+    Real.exp_le_exp.mpr (neg_le_abs _)
+  linarith
 
 lemma upsilonLogIntegrand_norm_le_tail {γ : ℝ} (hγ : 0 < γ)
     (z : ℂ) (hz0 : 0 < z.re) (hzQ : z.re < Q γ) {t : ℝ} (ht : 1 ≤ t) :
     ‖upsilonLogIntegrand γ z t‖ ≤
     ‖(Q γ / 2 : ℂ) - z‖ ^ 2 * Real.exp (-t) +
         (tailConst γ)⁻¹ * Real.exp (-(Q γ / 2 - |Q γ / 2 - z.re|) * t) := by
-  let w : ℂ := (Q γ / 2 : ℂ) - z
+  let w : ℂ := (Q γ / 2) - z
   let δ : ℝ := Q γ / 2 - |w.re|
   have hQpos : 0 < Q γ := by
     unfold Q
@@ -426,162 +330,515 @@ lemma upsilonLogIntegrand_norm_le_tail {γ : ℝ} (hγ : 0 < γ)
     constructor <;> dsimp [w] <;> simp <;> linarith
   have hδ : 0 < δ := by dsimp [δ]; linarith
   have hdenPos := realDenom_pos hγ (by linarith : 0 < t)
-  have hdenLower := realDenom_ge_tail_exp hγ ht
-  have hK : 0 < tailConst γ := tailConst_pos hγ
-  have hKinv : 0 ≤ (tailConst γ)⁻¹ := le_of_lt (inv_pos.mpr hK)
+  have hK := tailConst_pos hγ
   have hdeltaExp :
       Real.exp (|w.re| * t) / realDenom γ t ≤
         (tailConst γ)⁻¹ * Real.exp (-δ * t) := by
     apply (div_le_iff₀ hdenPos).2
     have hfactor : 0 ≤ (tailConst γ)⁻¹ * Real.exp (-δ * t) := by positivity
-    have hprod := mul_le_mul_of_nonneg_left hdenLower hfactor
-    have hEq :
-        (tailConst γ)⁻¹ * Real.exp (-δ * t) *
-            (tailConst γ * Real.exp (Q γ / 2 * t)) =
-          Real.exp (|w.re| * t) := by
-      calc
-        (tailConst γ)⁻¹ * Real.exp (-δ * t) *
-            (tailConst γ * Real.exp (Q γ / 2 * t)) =
-            ((tailConst γ)⁻¹ * tailConst γ) *
-              (Real.exp (-δ * t) * Real.exp (Q γ / 2 * t)) := by ring
-        _ = Real.exp (|w.re| * t) := by
-          rw [inv_mul_cancel₀ hK.ne', ← Real.exp_add]
-          rw [show -δ * t + Q γ / 2 * t = |w.re| * t by
-            dsimp [δ]
-            ring_nf]
-          ring
-    calc
-      Real.exp (|w.re| * t) =
-          (tailConst γ)⁻¹ * Real.exp (-δ * t) *
-            (tailConst γ * Real.exp (Q γ / 2 * t)) := hEq.symm
-      _ ≤ (tailConst γ)⁻¹ * Real.exp (-δ * t) * realDenom γ t := hprod
-  have hSinhNorm :
-      ‖Complex.sinh (w * (t / 2))‖ ^ 2 ≤ Real.exp (|w.re| * t) := by
-    have hre : (w * (t / 2)).re = w.re * (t / 2) := by simp
-    have habs : |(w * (t / 2)).re| = |w.re| * (t / 2) := by
-      rw [hre, abs_mul, abs_of_nonneg (by positivity : 0 ≤ t / 2)]
-    have hnorm := complex_sinh_norm_le_exp_abs_re (w * (t / 2))
-    have hpow : (Real.exp |(w * (t / 2)).re|) ^ 2 = Real.exp (|w.re| * t) := by
-      rw [pow_two, ← Real.exp_add]
-      rw [habs]
-      congr 1
-      ring
-    calc
-      ‖Complex.sinh (w * (t / 2))‖ ^ 2 ≤
-          (Real.exp |(w * (t / 2)).re|) ^ 2 := by
-            exact pow_le_pow_left₀ (norm_nonneg _) hnorm 2
-      _ = Real.exp (|w.re| * t) := hpow
+    have hprod := mul_le_mul_of_nonneg_left (realDenom_ge_tail_exp hγ ht) hfactor
+    refine le_of_eq_of_le (Eq.symm ?_) hprod
+    trans ((tailConst γ)⁻¹ * tailConst γ) *
+      (Real.exp (-δ * t) * Real.exp (Q γ / 2 * t))
+    · ring
+    rw [inv_mul_cancel₀ hK.ne', ← Real.exp_add]
+    grind
   have hB :
-      ‖Complex.sinh (w * (t / 2)) ^ 2 / (realDenom γ t : ℂ)‖ ≤
+      ‖Complex.sinh (w * (t / 2)) ^ 2 / realDenom γ t‖ ≤
         (tailConst γ)⁻¹ * Real.exp (-δ * t) := by
     rw [norm_div, norm_pow, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hdenPos]
-    calc
-      ‖Complex.sinh (w * (t / 2))‖ ^ 2 / realDenom γ t ≤
-          Real.exp (|w.re| * t) / realDenom γ t :=
-        div_le_div_of_nonneg_right hSinhNorm (le_of_lt hdenPos)
-      _ ≤ (tailConst γ)⁻¹ * Real.exp (-δ * t) := hdeltaExp
-  have hA : ‖w ^ 2 * Complex.exp (-(t : ℂ))‖ = ‖w‖ ^ 2 * Real.exp (-t) := by
-    simp [Complex.norm_exp]
-  have htC : ‖(t : ℂ)‖ = t := by
-    simp [abs_of_pos (by linarith : 0 < t)]
+    refine le_trans (div_le_div_of_nonneg_right ?_ (le_of_lt hdenPos)) hdeltaExp
+    have hre : (w * (t / 2)).re = w.re * (t / 2) := by simp
+    have hnorm := complex_sinh_norm_le_exp_abs_re (w * (t / 2))
+    refine le_of_le_of_eq (b := Real.exp |(w * (t / 2)).re| ^ 2) ?_ ?_
+    · gcongr
+    rw [pow_two, ← Real.exp_add, show |(w * (t / 2)).re| = |w.re| * (t / 2) by
+      grind]
+    congr 1
+    ring
   have hbound :
-      ‖(w ^ 2 * Complex.exp (-(t : ℂ)) -
-          Complex.sinh (w * (t / 2)) ^ 2 / (realDenom γ t : ℂ)) / (t : ℂ)‖ ≤
+      ‖(w ^ 2 * Complex.exp (-t) -
+          Complex.sinh (w * (t / 2)) ^ 2 / realDenom γ t) / t‖ ≤
         ‖w‖ ^ 2 * Real.exp (-t) + (tailConst γ)⁻¹ * Real.exp (-δ * t) := by
-    rw [norm_div, htC]
+    rw [norm_div]
+    conv_lhs => rhs; simp [abs_of_pos (by linarith : 0 < t)]
+    trans (‖w ^ 2 * Complex.exp (-t)‖ +
+      ‖Complex.sinh (w * (t / 2)) ^ 2 / realDenom γ t‖) / t
+    · bound
+    conv_lhs => arg 1; arg 1; equals ‖w‖ ^ 2 * Real.exp (-t) => simp [Complex.norm_exp]
+    have hsum :
+        ‖w‖ ^ 2 * Real.exp (-t) +
+          ‖Complex.sinh (w * (t / 2)) ^ 2 / realDenom γ t‖ ≤
+        ‖w‖ ^ 2 * Real.exp (-t) + (tailConst γ)⁻¹ * Real.exp (-δ * t) :=
+      by
+        gcongr
     calc
-      ‖w ^ 2 * Complex.exp (-(t : ℂ)) -
-          Complex.sinh (w * (t / 2)) ^ 2 / (realDenom γ t : ℂ)‖ / t ≤
-          (‖w ^ 2 * Complex.exp (-(t : ℂ))‖ +
-            ‖Complex.sinh (w * (t / 2)) ^ 2 / (realDenom γ t : ℂ)‖) / t := by
-              exact div_le_div_of_nonneg_right (norm_sub_le _ _) (by positivity)
-      _ ≤ ‖w‖ ^ 2 * Real.exp (-t) + (tailConst γ)⁻¹ * Real.exp (-δ * t) := by
-            rw [hA]
-            have hsum :
-                ‖w‖ ^ 2 * Real.exp (-t) +
-                  ‖Complex.sinh (w * (t / 2)) ^ 2 / (realDenom γ t : ℂ)‖ ≤
-                ‖w‖ ^ 2 * Real.exp (-t) + (tailConst γ)⁻¹ * Real.exp (-δ * t) :=
-              by
-                simpa [add_comm] using
-                  add_le_add_right hB (‖w‖ ^ 2 * Real.exp (-t))
-            calc
-              _ ≤ _ := div_le_self
-                (add_nonneg (by positivity) (by positivity)) ht
-              _ ≤ _ := hsum
+      _ ≤ _ := div_le_self
+        (add_nonneg (by positivity) (by positivity)) ht
+      _ ≤ _ := hsum
   simpa [upsilonLogIntegrand, w, δ, realDenom, Complex.sub_re,
     Complex.ofReal_re, Complex.ofReal_sinh, Complex.ofReal_mul,
-    abs_of_pos (by linarith : 0 < t)] using hbound
+    abs_of_pos] using hbound
 
 lemma upsilonLogIntegrand_aestronglyMeasurable (γ : ℝ) (z : ℂ) :
-    AEStronglyMeasurable (fun t : ℝ => upsilonLogIntegrand γ z t) volume := by
-  change AEStronglyMeasurable (fun t : ℝ =>
-    ((Q γ / 2 - z) ^ 2 * Real.exp (-t) -
-      Complex.sinh ((Q γ / 2 - z) * (t / 2)) ^ 2 /
-        (Real.sinh (t * γ / 4) * Real.sinh (t / γ))) / t) volume
-  have hA : Measurable (fun t : ℝ => (Q γ / 2 - z) ^ 2 * Real.exp (-t)) := by
+    AEStronglyMeasurable (upsilonLogIntegrand γ z) volume := by
+  have hA : Measurable (fun t => (Q γ / 2 - z) ^ 2 * Real.exp (-t)) := by
     fun_prop
-  have hB : Measurable (fun t : ℝ =>
-      Complex.sinh ((Q γ / 2 - z) * (t / 2)) ^ 2) := by
-    fun_prop
-  have hD : Measurable (fun t : ℝ =>
-      (Real.sinh (t * γ / 4) : ℂ) * (Real.sinh (t / γ) : ℂ)) := by
-    fun_prop
-  have ht : Measurable (fun t : ℝ => (t : ℂ)) := by
-    fun_prop
-  exact ((hA.sub (hB.div hD)).div ht).aestronglyMeasurable
-
-private lemma upsilonLogIntegrand_integrableOn_Ioi_one {γ : ℝ} (hγ : 0 < γ)
-    (z : ℂ) (hz0 : 0 < z.re) (hzQ : z.re < Q γ) :
-    IntegrableOn (fun t : ℝ => upsilonLogIntegrand γ z t) (Ioi 1) := by
-  let w : ℂ := (Q γ / 2 : ℂ) - z
-  let δ : ℝ := Q γ / 2 - |w.re|
-  let A : ℝ := ‖(Q γ / 2 : ℂ) - z‖ ^ 2
-  let B : ℝ := (tailConst γ)⁻¹
-  have hQpos : 0 < Q γ := by unfold Q; positivity
-  have hstrip : |w.re| < Q γ / 2 := by
-    apply (abs_lt).2
-    constructor <;> dsimp [w] <;> simp <;> linarith
-  have hδ : 0 < δ := by dsimp [δ]; linarith
-  have hB : 0 ≤ B := by
-    dsimp [B]
-    exact le_of_lt (inv_pos.mpr (tailConst_pos hγ))
-  have hA : 0 ≤ A := by dsimp [A]; positivity
-  have hmajor1 : IntegrableOn (fun t : ℝ => A * Real.exp (-t)) (Ioi 1) := by
-    change Integrable (fun t : ℝ => A * Real.exp (-t)) (volume.restrict (Ioi 1))
-    simpa [mul_comm] using (exp_neg_integrableOn_Ioi 1 (b := 1) (by norm_num)).const_mul A
-  have hmajor2 : IntegrableOn (fun t : ℝ => B * Real.exp (-δ * t)) (Ioi 1) := by
-    change Integrable (fun t : ℝ => B * Real.exp (-δ * t)) (volume.restrict (Ioi 1))
-    simpa [mul_comm] using (exp_neg_integrableOn_Ioi 1 (b := δ) hδ).const_mul B
-  have hmajor : IntegrableOn
-      (fun t : ℝ => A * Real.exp (-t) + B * Real.exp (-δ * t)) (Ioi 1) :=
-    hmajor1.add hmajor2
-  apply Integrable.mono' hmajor
-    (upsilonLogIntegrand_aestronglyMeasurable γ z).restrict
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
-  have htail := upsilonLogIntegrand_norm_le_tail hγ z hz0 hzQ ht.le
-  simpa [w, δ, A, B, tailConst, mul_comm] using htail
+  refine ((hA.sub (Measurable.div ?_ (by fun_prop))).div (by fun_prop)).aestronglyMeasurable
+  fun_prop
 
 theorem upsilonLogIntegrand_integrableOn {γ : ℝ} (hγ : 0 < γ)
     (_hγ2 : γ < 2) (z : ℂ) (hz0 : 0 < z.re) (hzQ : z.re < Q γ) :
-    IntegrableOn (fun t : ℝ => upsilonLogIntegrand γ z t) (Ioi 0) := by
-  have hsplit : Ioi (0 : ℝ) = Ioc 0 1 ∪ Ioi 1 := by
+    IntegrableOn (upsilonLogIntegrand γ z) (Ioi 0) := by
+  have upsilonLogIntegrand_integrableOn_Ioi_one : IntegrableOn (upsilonLogIntegrand γ z) (Ioi 1) := by
+    let w := (Q γ / 2) - z
+    let δ := Q γ / 2 - |w.re|
+    let A := ‖(Q γ / 2) - z‖ ^ 2
+    let B := (tailConst γ)⁻¹
+    have hQpos : 0 < Q γ := by unfold Q; positivity
+    have hstrip : |w.re| < Q γ / 2 := by
+      apply (abs_lt).2
+      constructor <;> dsimp [w] <;> simp <;> linarith
+    have hmajor1 := (exp_neg_integrableOn_Ioi 1 (b := 1) (by norm_num)).const_mul A
+    simp [mul_comm] at hmajor1
+    rw [← MeasureTheory.IntegrableOn] at hmajor1
+    have hmajor2 : IntegrableOn (fun t => B * Real.exp (-δ * t)) (Ioi 1) := by
+      unfold MeasureTheory.IntegrableOn
+      simpa [mul_comm] using (exp_neg_integrableOn_Ioi 1 (by dsimp [δ]; linarith)).const_mul B
+    apply Integrable.mono' (hmajor1.add hmajor2)
+      (upsilonLogIntegrand_aestronglyMeasurable γ z).restrict
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+    simpa [w, δ, A, B, tailConst, mul_comm] using upsilonLogIntegrand_norm_le_tail hγ z hz0 hzQ ht.le
+  conv => arg 2; equals Ioc 0 1 ∪ Ioi 1 =>
     ext t
     simp only [mem_Ioi, mem_union, mem_Ioc]
     constructor
-    · intro ht
-      by_cases hle : t ≤ 1
-      · exact Or.inl ⟨ht, hle⟩
-      · exact Or.inr (lt_of_not_ge hle)
+    · grind
     · rintro (⟨ht, _⟩ | ht)
       · exact ht
       · linarith
-  rw [hsplit, integrableOn_union]
+  rw [integrableOn_union]
   exact ⟨upsilonLogIntegrand_integrableOn_Ioc hγ z,
-    upsilonLogIntegrand_integrableOn_Ioi_one hγ z hz0 hzQ⟩
-
+    upsilonLogIntegrand_integrableOn_Ioi_one⟩
 
 end
 
 end DOZZ.Proofs
 
 end
+
+namespace DOZZ.Proofs
+
+open Complex MeasureTheory Set
+
+/-!
+# DOZZ — elementary strip identities for the defining Υ integral
+
+These lemmas concern the literal integral definition on the strip. They do not
+use or assert an entire continuation.
+-/
+
+/-- At the midpoint, the defining integrand vanishes pointwise. -/
+theorem upsilonLog_center (γ : ℝ) :
+    upsilonLog γ (Q γ / 2) = 0 := by
+  simp [upsilonLog, upsilonLogIntegrand]
+
+/-- Literal reflection of the logarithmic integral across the strip midpoint. -/
+theorem upsilonLog_reflect (γ : ℝ) (z : ℂ)
+    (_hz₀ : 0 < z.re) (_hzQ : z.re < Q γ) :
+    upsilonLog γ (Q γ - z) = upsilonLog γ z := by
+  have hcenter :
+      (Q γ / 2) - (Q γ - z) = -((Q γ / 2) - z) := by
+    ring
+  apply setIntegral_congr_fun measurableSet_Ioi
+  intro t ht
+  simp only [upsilonLogIntegrand, hcenter, neg_sq, neg_mul, Complex.sinh_neg]
+
+end DOZZ.Proofs
+
+section
+
+/-!
+# Uniqueness of the entire Upsilon continuation
+-/
+
+open Filter Topology
+
+namespace DOZZ.Proofs
+
+variable {γ : ℝ}
+
+private theorem openStrip_mem_nhds (q : ℝ) (hq : 0 < q) :
+    {z : ℂ | 0 < z.re ∧ z.re < q} ∈ 𝓝 ((q : ℂ) / 2) := by
+  let S : Set ℂ := {z | 0 < z.re ∧ z.re < q}
+  let c : ℂ := q / 2
+  have hc : c ∈ S := by
+    dsimp [c, S]
+    simp only [Complex.div_ofNat_re, Complex.ofReal_re]
+    constructor <;> linarith
+  exact (IsOpen.preimage Complex.continuous_re isOpen_Ioo).mem_nhds hc
+
+/-- Uniqueness of `Υ_{γ/2}` (identity theorem on the strip). -/
+theorem _root_.DOZZ.IsUpsilon.unique {U V : ℂ → ℂ} (hγ : 0 < γ) (hU : IsUpsilon γ U)
+    (hV : IsUpsilon γ V) : U = V := by
+  have hQ : 0 < Q γ := by
+    unfold Q
+    positivity
+  let c : ℂ := Q γ / 2
+  let S : Set ℂ := {z | 0 < z.re ∧ z.re < Q γ}
+  have hS : S ∈ 𝓝 c := by
+    exact openStrip_mem_nhds _ hQ
+  have hEq : U =ᶠ[𝓝 c] V := by
+    filter_upwards [hS] with z hz
+    dsimp [S] at hz
+    exact (hU.2 z hz.1 hz.2).trans (hV.2 z hz.1 hz.2).symm
+  exact AnalyticOnNhd.eq_of_eventuallyEq (fun z _ => hU.1.analyticAt z) (fun z _ => hV.1.analyticAt z) hEq
+
+/-- Reflection symmetry `Υ(Q - z) = Υ(z)`. -/
+theorem IsUpsilon.reflect {U : ℂ → ℂ} (hγ : 0 < γ) (hγ2 : γ < 2)
+    (hU : IsUpsilon γ U) (z : ℂ) :
+    U (Q γ - z) = U z := by
+  have hratio : γ / 2 < 2 / γ := by
+    apply (div_lt_iff₀ (show (0 : ℝ) < 2 by norm_num)).2
+    conv_rhs => equals 4 / γ => ring
+    apply (lt_div_iff₀ hγ).2
+    have h1 : 0 < 2 - γ := by linarith
+    have h2 : 0 < 2 + γ := by linarith
+    nlinarith
+  have hγQ : γ < Q γ := by
+    unfold Q
+    linarith
+  have hQ : 0 < Q γ := by linarith
+  let S : Set ℂ := {w | 0 < w.re ∧ w.re < Q γ}
+  have hS : S ∈ 𝓝 ((Q γ : ℂ) / 2) := by
+    exact openStrip_mem_nhds _ hQ
+  have hEq : (fun w => U (Q γ - w)) =ᶠ[𝓝 ((Q γ : ℂ) / 2)] U := by
+    filter_upwards [hS] with w hw
+    dsimp [S] at hw
+    have hw' : 0 < (Q γ - w).re ∧ (Q γ - w).re < Q γ := by
+      simp only [Complex.sub_re, Complex.ofReal_re]
+      constructor <;> linarith
+    rw [hU.2 (Q γ - w) hw'.1 hw'.2, upsilonLog_reflect γ w hw.1 hw.2]
+    exact (hU.2 w hw.1 hw.2).symm
+  have hVdiff : Differentiable ℂ (fun w => U (Q γ - w)) := by
+    apply hU.1.comp
+    fun_prop
+  have hFunext := AnalyticOnNhd.eq_of_eventuallyEq (fun w _ => hVdiff.analyticAt w) (fun w _ => hU.1.analyticAt w) hEq
+  exact congrFun hFunext z
+
+end DOZZ.Proofs
+
+end
+
+namespace DOZZ.Proofs
+
+open Filter MeasureTheory Set Topology
+
+/-!
+# Malmsten representation and Gamma identification
+-/
+
+private def malmstenRealNumerator (x u : ℝ) : ℝ :=
+  (x - 1) * Real.exp (-u) * (1 - Real.exp (-u)) +
+    Real.exp (-x * u) - Real.exp (-u)
+
+def malmstenRealIntegrand (x u : ℝ) : ℝ :=
+  ((x - 1) * Real.exp (-u) +
+    (Real.exp (-x * u) - Real.exp (-u)) / (1 - Real.exp (-u))) / u
+
+private lemma malmstenRealIntegrand_eq_num {x u : ℝ} (hu : 0 < u) :
+    malmstenRealIntegrand x u =
+      malmstenRealNumerator x u / (u * (1 - Real.exp (-u))) := by
+  rw [malmstenRealIntegrand, malmstenRealNumerator]
+  have hden : 1 - Real.exp (-u) ≠ 0 :=
+    (sub_pos.mpr (Real.exp_lt_one_iff.mpr (by linarith))).ne'
+  grind
+
+private lemma malmstenRealNumerator_contDiff (x : ℝ) :
+    ContDiff ℝ 2 (malmstenRealNumerator x) := by
+  unfold malmstenRealNumerator
+  fun_prop
+
+private lemma malmstenRealNumerator_zero (x : ℝ) : malmstenRealNumerator x 0 = 0 := by
+  simp [malmstenRealNumerator]
+
+private lemma malmstenRealNumerator_iteratedDerivWithin_one_zero (x : ℝ) :
+    iteratedDerivWithin 1 (malmstenRealNumerator x) (Icc 0 1) 0 = 0 := by
+  rw [iteratedDerivWithin_eq_iteratedDeriv
+    (uniqueDiffOn_Icc (by norm_num : (0 : ℝ) < 1)) ((malmstenRealNumerator_contDiff x).contDiffAt.of_le (by norm_num)) (by simp)]
+  simpa using (by
+      unfold malmstenRealNumerator
+      simp (disch := fun_prop)
+      ring)
+
+private lemma malmstenRealNumerator_taylorWithinEval_zero (x u : ℝ) :
+    taylorWithinEval (malmstenRealNumerator x) 1 (Icc 0 1) 0 u = 0 := by
+  rw [taylor_within_apply]
+  simp [Finset.sum_range_succ, malmstenRealNumerator_zero, malmstenRealNumerator_iteratedDerivWithin_one_zero]
+
+private lemma exists_malmstenRealNumerator_taylor_bound (x : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ u ∈ Icc 0 1,
+      |malmstenRealNumerator x u| ≤ C * u ^ 2 := by
+  obtain ⟨C, hC⟩ := exists_taylor_mean_remainder_bound
+    (f := malmstenRealNumerator x) (a := 0) (b := 1) (n := 1) (by norm_num) ((malmstenRealNumerator_contDiff x).contDiffOn.mono (Set.subset_univ _))
+  refine ⟨C, ?_, ?_⟩
+  · have h := hC 1 (by norm_num)
+    rw [malmstenRealNumerator_taylorWithinEval_zero x 1] at h
+    have h' : |malmstenRealNumerator x 1| ≤ C := by simpa using h
+    grind
+  · intro u hu
+    have h := hC u hu
+    rw [malmstenRealNumerator_taylorWithinEval_zero x u] at h
+    simpa using h
+
+private lemma malmstenRealIntegrand_norm_le_local {x u C : ℝ}
+    (hC : 0 ≤ C)
+    (hTaylor : ∀ u ∈ Icc 0 1, |malmstenRealNumerator x u| ≤ C * u ^ 2)
+    (hu : 0 < u) (hu1 : u ≤ 1) :
+    |malmstenRealIntegrand x u| ≤ C / (1 - Real.exp (-1)) := by
+  have hc : 0 < 1 - Real.exp (-1) := by
+    norm_num
+  have hden : 0 < u * (1 - Real.exp (-u)) := by
+    apply mul_pos hu
+    exact sub_pos.mpr (Real.exp_lt_one_iff.mpr (by linarith))
+  have hdenLower : (1 - Real.exp (-1)) * u ^ 2 ≤ u * (1 - Real.exp (-u)) := by
+    have one_sub_exp_neg_ge_linear : (1 - Real.exp (-1)) * u ≤ 1 - Real.exp (-u) := by
+      have hchord : Real.exp (-u) ≤ (1 - u) * Real.exp 0 + u * Real.exp (-1) := by
+        simpa using convexOn_exp.2 (Set.mem_univ 0) (Set.mem_univ (-1))
+          (by positivity) hu.le (by ring)
+      refine le_of_eq_of_le ?_ (sub_le_sub_left hchord 1)
+      simp [Real.exp_zero]
+      ring
+    refine le_of_eq_of_le ?_ (mul_le_mul_of_nonneg_left (one_sub_exp_neg_ge_linear) hu.le)
+    ring
+  rw [malmstenRealIntegrand_eq_num hu, abs_div, abs_of_pos hden]
+  apply (div_le_iff₀ hden).2
+  refine le_trans (hTaylor u ⟨hu.le, hu1⟩) ?_
+  refine le_of_eq_of_le ?_ (mul_le_mul_of_nonneg_left hdenLower (by positivity))
+  field_simp
+
+private lemma malmstenRealIntegrand_measurable (x : ℝ) :
+    Measurable (malmstenRealIntegrand x) := by
+  unfold malmstenRealIntegrand
+  fun_prop
+
+private lemma malmstenRealIntegrand_aestronglyMeasurable (x : ℝ) :
+    AEStronglyMeasurable (malmstenRealIntegrand x) volume :=
+  (malmstenRealIntegrand_measurable x).aestronglyMeasurable
+
+private lemma malmstenRealIntegrand_norm_le_tail {x u : ℝ} (_hx : 0 < x)
+    (hu : 1 ≤ u) :
+    |malmstenRealIntegrand x u| ≤
+      ((|x - 1| + 1) / (1 - Real.exp (-1))) * Real.exp (-u) +
+        (1 / (1 - Real.exp (-1))) * Real.exp (-x * u) := by
+  have hc : 0 < 1 - Real.exp (-1) := by
+    norm_num
+  have huPos : 0 < u := by linarith
+  have hexp : Real.exp (-u) ≤ Real.exp (-1) :=
+    Real.exp_le_exp.mpr (by linarith)
+  have hden : 1 - Real.exp (-1) ≤ 1 - Real.exp (-u) := by linarith
+  have hden' : 0 < u * (1 - Real.exp (-u)) := by
+    apply mul_pos huPos
+    exact sub_pos.mpr (Real.exp_lt_one_iff.mpr (by linarith))
+  have hdenLower : 1 - Real.exp (-1) ≤ u * (1 - Real.exp (-u)) := by
+    nlinarith
+  have hfac' : 1 - Real.exp (-u) ≤ 1 := by
+    linarith [Real.exp_pos (-u)]
+  have hnum :
+      |malmstenRealNumerator x u| ≤
+        (|x - 1| + 1) * Real.exp (-u) + Real.exp (-x * u) := by
+    unfold malmstenRealNumerator
+    have ha :
+        |(x - 1) * Real.exp (-u) * (1 - Real.exp (-u))| =
+          |x - 1| * Real.exp (-u) * (1 - Real.exp (-u)) := by
+      rw [abs_mul, abs_mul, abs_of_pos (Real.exp_pos _), abs_of_nonneg (sub_nonneg.mpr (Real.exp_le_one_iff.mpr (by linarith)))]
+    have hb :
+        |Real.exp (-x * u) - Real.exp (-u)| ≤ Real.exp (-x * u) + Real.exp (-u) := by
+      simpa [abs_of_pos (Real.exp_pos _)] using
+        (abs_sub_le (Real.exp (-x * u)) 0 (Real.exp (-u)))
+    trans |(x - 1) * Real.exp (-u) * (1 - Real.exp (-u))| +
+      |Real.exp (-x * u) - Real.exp (-u)|
+    · refine le_of_eq_of_le ?_ (abs_add_le _ _)
+      ring
+    trans |x - 1| * Real.exp (-u) * (1 - Real.exp (-u)) +
+      Real.exp (-x * u) + Real.exp (-u)
+    · linarith
+    have hp : 0 ≤ |x - 1| * Real.exp (-u) :=
+      mul_nonneg (abs_nonneg _) (le_of_lt (Real.exp_pos _))
+    have hq : 0 ≤ 1 - (1 - Real.exp (-u)) := by linarith
+    nlinarith [mul_nonneg hp hq]
+  rw [malmstenRealIntegrand_eq_num huPos, abs_div, abs_of_pos hden']
+  refine le_trans (div_le_div_of_nonneg_right hnum (le_of_lt hden')) ?_
+  refine le_of_le_of_eq (mul_le_mul_of_nonneg_left ((inv_le_inv₀ hden' hc).2 hdenLower) (by positivity)) ?_
+  ring
+
+private lemma malmstenRealIntegrand_integrableOn_Ioi_one {x : ℝ} (hx : 0 < x) :
+    IntegrableOn (malmstenRealIntegrand x) (Ioi 1) := by
+  let A := (|x - 1| + 1) / (1 - Real.exp (-1))
+  let B := 1 / (1 - Real.exp (-1))
+  have hmajor1 : IntegrableOn (fun u => A * Real.exp (-u)) (Ioi 1) := by
+    unfold MeasureTheory.IntegrableOn
+    simpa [mul_comm] using (exp_neg_integrableOn_Ioi 1 (b := 1) (by norm_num)).const_mul A
+  have hmajor2 : IntegrableOn (fun u => B * Real.exp (-x * u)) (Ioi 1) := by
+    unfold MeasureTheory.IntegrableOn
+    simpa [mul_comm] using (exp_neg_integrableOn_Ioi 1 hx).const_mul B
+  apply Integrable.mono' (hmajor1.add hmajor2) (malmstenRealIntegrand_aestronglyMeasurable x).restrict
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+  have hbound := malmstenRealIntegrand_norm_le_tail hx hu.le
+  assumption
+
+theorem malmstenRealIntegrand_integrableOn {x : ℝ} (hx : 0 < x) :
+    IntegrableOn (malmstenRealIntegrand x) (Ioi 0) := by
+  have malmstenRealIntegrand_integrableOn_Ioc : IntegrableOn (malmstenRealIntegrand x) (Ioc 0 1) := by
+    obtain ⟨C, hC, hTaylor⟩ := exists_malmstenRealNumerator_taylor_bound x
+    apply Measure.integrableOn_of_bounded (s := Ioc 0 1) (μ := volume) (by simp) (malmstenRealIntegrand_aestronglyMeasurable x)
+    filter_upwards [ae_restrict_mem measurableSet_Ioc] with u hu
+    simpa [Real.norm_eq_abs] using malmstenRealIntegrand_norm_le_local hC hTaylor hu.1 hu.2
+  conv => arg 2; equals Ioc 0 1 ∪ Ioi 1 =>
+    ext u
+    simp only [mem_Ioi, mem_union, mem_Ioc]
+    constructor
+    · grind
+    · rintro (⟨hu, _⟩ | hu)
+      · exact hu
+      · linarith
+  rw [integrableOn_union]
+  exact ⟨malmstenRealIntegrand_integrableOn_Ioc,
+    malmstenRealIntegrand_integrableOn_Ioi_one hx⟩
+
+def malmstenRealH (x : ℝ) : ℝ :=
+  ∫ u in Ioi (0 : ℝ), malmstenRealIntegrand x u
+
+private lemma malmstenRealIntegrand_convex_inequality {x y a b u : ℝ}
+    (hu : 0 < u) (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1) :
+    malmstenRealIntegrand (a * x + b * y) u ≤
+      a * malmstenRealIntegrand x u + b * malmstenRealIntegrand y u := by
+  have hexp : Real.exp (-(a * x + b * y) * u) ≤
+      a * Real.exp (-x * u) + b * Real.exp (-y * u) := by
+    convert convexOn_exp.2 (Set.mem_univ _) (Set.mem_univ _) ha hb hab using 1; ring_nf
+  have hnum :
+    malmstenRealNumerator (a * x + b * y) u ≤
+        a * malmstenRealNumerator x u + b * malmstenRealNumerator y u := by
+    unfold malmstenRealNumerator
+    have hcoeff : a * x + b * y - 1 = a * (x - 1) + b * (y - 1) := by
+      grind
+    have hlinear :
+        (a * x + b * y - 1) * Real.exp (-u) * (1 - Real.exp (-u)) -
+            Real.exp (-u) =
+          a * ((x - 1) * Real.exp (-u) * (1 - Real.exp (-u)) - Real.exp (-u)) +
+            b * ((y - 1) * Real.exp (-u) * (1 - Real.exp (-u)) - Real.exp (-u)) := by
+      linear_combination
+        (Real.exp (-u) * (1 - Real.exp (-u))) * hcoeff +
+          Real.exp (-u) * hab
+    calc
+      _ = ((a * x + b * y) - 1) * Real.exp (-u) * (1 - Real.exp (-u)) -
+          Real.exp (-u) + Real.exp (-(a * x + b * y) * u) := by ring
+      _ = Real.exp (-(a * x + b * y) * u) +
+          ((a * x + b * y - 1) * Real.exp (-u) * (1 - Real.exp (-u)) - Real.exp (-u)) := by ring
+      _ ≤ (a * Real.exp (-x * u) + b * Real.exp (-y * u)) +
+          ((a * x + b * y - 1) * Real.exp (-u) * (1 - Real.exp (-u)) - Real.exp (-u)) := by
+            gcongr
+      _ = a * malmstenRealNumerator x u + b * malmstenRealNumerator y u := by
+            unfold malmstenRealNumerator
+            linear_combination hlinear
+  rw [malmstenRealIntegrand_eq_num hu, malmstenRealIntegrand_eq_num hu,
+    malmstenRealIntegrand_eq_num hu]
+  refine le_of_le_of_eq (div_le_div_of_nonneg_right hnum (le_of_lt (mul_pos hu (sub_pos.mpr (Real.exp_lt_one_iff.mpr (by linarith)))))) ?_
+  ring
+
+private lemma malmstenRealH_convexOn : ConvexOn ℝ (Ioi 0) malmstenRealH := by
+  refine ⟨convex_Ioi _, ?_⟩
+  intro x hx y hy a b ha hb hab
+  have hz : 0 < a * x + b * y := by
+    rcases le_total x y with hxy | hyx
+    · have hmul := mul_le_mul_of_nonneg_left hxy hb
+      have hle : x ≤ a * x + b * y := by
+        calc
+          x = (a + b) * x := by rw [hab]; ring
+          _ = a * x + b * x := by ring
+        linarith
+      exact lt_of_lt_of_le hx hle
+    · have hmul := mul_le_mul_of_nonneg_left hyx ha
+      have hle : y ≤ a * x + b * y := by
+        calc
+          y = (a + b) * y := by rw [hab]; ring
+          _ = a * y + b * y := by ring
+        linarith
+      exact lt_of_lt_of_le hy hle
+  have hix := malmstenRealIntegrand_integrableOn hx
+  have hiy := malmstenRealIntegrand_integrableOn hy
+  have hiR : IntegrableOn
+      (fun u => a * malmstenRealIntegrand x u + b * malmstenRealIntegrand y u)
+      (Ioi 0) := by
+    exact (Integrable.const_mul hix a).add (hiy.const_mul b)
+  have hle := integral_mono_ae (malmstenRealIntegrand_integrableOn hz) hiR (by
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+    exact malmstenRealIntegrand_convex_inequality hu ha hb hab)
+  rw [integral_add (hix.const_mul a) (hiy.const_mul b), integral_const_mul,
+    integral_const_mul] at hle
+  assumption
+
+theorem malmstenRealIntegrand_add_one_sub {x u : ℝ} (hu : 0 < u) :
+    malmstenRealIntegrand (x + 1) u - malmstenRealIntegrand x u =
+      u⁻¹ * (Real.exp (-u) - Real.exp (-x * u)) := by
+  simp only [malmstenRealIntegrand_eq_num hu, malmstenRealNumerator]
+  have hden : 1 - Real.exp (-u) ≠ 0 :=
+    (sub_pos.mpr (Real.exp_lt_one_iff.mpr (by linarith))).ne'
+  rw [show -(x + 1) * u = -u + -(x * u) by ring, Real.exp_add]
+  grind
+
+private lemma malmstenRealH_add_one {x : ℝ} (hx : 0 < x) :
+    malmstenRealH (x + 1) = malmstenRealH x + Real.log x := by
+  have hix1 := malmstenRealIntegrand_integrableOn (add_pos hx one_pos)
+  have hix := malmstenRealIntegrand_integrableOn hx
+  have hpoint : ∀ u ∈ Ioi 0,
+      malmstenRealIntegrand (x + 1) u - malmstenRealIntegrand x u =
+        u⁻¹ * (Real.exp (-u) - Real.exp (-x * u)) := by
+    intro u hu
+    exact malmstenRealIntegrand_add_one_sub hu
+  have hint : IntegrableOn
+      (fun u => u⁻¹ * (Real.exp (-u) - Real.exp (-x * u))) (Ioi 0) := by
+    apply (hix1.sub hix).congr
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+    exact hpoint u hu
+  have hfr := Frullani.integral_Ioi_eq (by
+    have hcont : Continuous (fun u => Real.exp (-u)) := by fun_prop
+    exact hcont.continuousOn.locallyIntegrableOn measurableSet_Ioi) one_pos hx (by
+    have hcont : ContinuousAt (fun u => Real.exp (-u)) 0 := by fun_prop
+    simpa using hcont.tendsto.mono_left nhdsWithin_le_nhds) Real.tendsto_exp_neg_atTop_nhds_zero (by simpa using hint)
+  have hsubEval :
+      ∫ u in Ioi 0,
+          (malmstenRealIntegrand (x + 1) u - malmstenRealIntegrand x u) = Real.log x := by
+    trans ∫ u in Ioi 0, u⁻¹ * (Real.exp (-u) - Real.exp (-x * u))
+    · apply setIntegral_congr_fun measurableSet_Ioi
+      exact hpoint
+    simpa using hfr
+  have hsubEq :
+      (∫ u in Ioi 0, malmstenRealIntegrand (x + 1) u) -
+        ∫ u in Ioi 0, malmstenRealIntegrand x u =
+      ∫ u in Ioi 0,
+        (malmstenRealIntegrand (x + 1) u - malmstenRealIntegrand x u) := by
+    rw [integral_sub hix1 hix]
+  unfold malmstenRealH
+  linarith
+
+private lemma malmstenRealH_one : malmstenRealH 1 = 0 := by
+  unfold malmstenRealH malmstenRealIntegrand
+  simp
+
+private def malmstenRealExp (x : ℝ) : ℝ := Real.exp (malmstenRealH x)
+
+theorem malmstenRealH_exp_eq_Gamma {x : ℝ} (hx : 0 < x) :
+    Real.exp (malmstenRealH x) = Real.Gamma x := (Real.eq_Gamma_of_log_convex (by
+    rw [show (Real.log ∘ malmstenRealExp) = malmstenRealH by
+      funext y
+      simp [Function.comp_apply, malmstenRealExp, Real.log_exp]]
+    exact malmstenRealH_convexOn) (by
+    intro y hy
+    rw [malmstenRealExp, malmstenRealExp, malmstenRealH_add_one hy,
+      Real.exp_add, Real.exp_log hy]
+    ring) (by
+    intro y hy
+    exact Real.exp_pos _) (by rw [malmstenRealExp, malmstenRealH_one, Real.exp_zero])) hx
+
+end DOZZ.Proofs

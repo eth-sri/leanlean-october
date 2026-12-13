@@ -4,16 +4,7 @@
 module
 
 public import Mathlib
-import DOZZ.Statements.Roots.DozzMain
-import DOZZ.Statements.Roots.DozzUnitVolume
-import DOZZ.Statements.Roots.DozzExistence
-import DOZZ.Statements.Special.IsUpsilonUnique
-import DOZZ.Statements.GFFStructure.CircleAverageIsGaussianProcess
-import DOZZ.Statements.GMC.IsCircleAverageCovariance
-import DOZZ.Statements.GMC.EquatorGFFGMCUniqueAe
-import DOZZ.Statements.GMC.EquatorGFFGMCNontrivial
-import DOZZ.Statements.GMC.EquatorGFFGMCLawTransport
-import DOZZ.Statements.GMC.EquatorGFFExtendedSeibergRhoMoment
+import DOZZ.Roots.Assembly
 
 /-!
 # Solution: the DOZZ formula, proved
@@ -191,7 +182,7 @@ theorem isCircleAverage_law {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω) (
       ∀ (x y : ℂ) (r s : ℝ), ∫ ω, Xc ω x r * Xc ω y s ∂P =
         ∫ u, ∫ v, gffKernel u v ∂circleMeasure y s ∂circleMeasure x r := by
   obtain ⟨hG, hmean⟩ := DOZZ.circleAverage_isGaussianProcess P X Xc hX hXc
-  exact ⟨hG, hmean, fun x y r s => DOZZ.isCircleAverage_covariance P X hX Xc hXc x y r s⟩
+  exact ⟨hG, hmean, DOZZ.isCircleAverage_covariance P X hX Xc hXc⟩
 
 /-- The regularized chaos `M_{γ,r}(d²x) = e^{γ X_r(x) - γ² E[X_r(x)²]/2} |x|₊^{-4} d²x`
 ([KRV, §2.1]). -/

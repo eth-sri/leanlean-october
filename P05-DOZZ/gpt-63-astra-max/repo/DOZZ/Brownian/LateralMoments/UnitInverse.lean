@@ -6,12 +6,14 @@ module
 
 public import DOZZ.Brownian.LateralUnitBlock.LateralMoment
 
-/-! Fixed-charge inverse moments of the lateral unit interval. -/
+public section
 
-@[expose] public section
-open MeasureTheory ProbabilityTheory Set
-open scoped ENNReal NNReal
 namespace DOZZ.Proofs
+
+open MeasureTheory _root_.ProbabilityTheory _root_.Set
+open scoped _root_.ENNReal _root_.NNReal
+
+/-! Fixed-charge inverse moments of the lateral unit interval. -/
 
 /-- Every inverse order of the closed lateral unit interval is finite for any source
 lateral GMC. The planar inverse estimate and the radial comparison are supplied by the
@@ -22,7 +24,11 @@ theorem lateralGMC_unit_inverse_moment_lt_top
     (γ : ℝ) (Z : Ω → Measure ℝ) (hZ : IsLateralGMCOf P γ Z)
     (v : ℝ) (hv : 0 < v) :
     (∫⁻ ω, ENNReal.rpow (Z ω (Icc 0 1)) (-v) ∂P) < ⊤ :=
-  lateralUnitBlock_lateral_unit_inverse_moment_lt_top P γ v hZ.1 hZ.2.1 hv Z hZ
+  by
+  /- The unconditional reference inverse estimate and radial transfer give the lateral input
+  needed by the conditional unit-block bound and its stopping-time form. -/
+  apply lateralUnitBlock_lateral_unit_inverse_finite_of_reference P γ v Z hZ hv
+  intro X M hX hM
+  exact gmc_reference_inverse_moment_lt_top P X hX γ hZ.1 hZ.2.1 M hM v hv
 
 end DOZZ.Proofs
-end

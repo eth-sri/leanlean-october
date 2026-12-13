@@ -4,12 +4,16 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import DOZZ.FourPoint.SeedOne.Reduction
 public import DOZZ.ShiftEquations.Residual.Composition
-public import DOZZ.FourPoint.Crossing.GammaHalfCrossing
-public import DOZZ.FourPoint.Dual.FullFusion
-public import DOZZ.FourPoint.SeedOne.Assembly
-public import DOZZ.ShiftEquations.Shifts.Seeds.SeedTwo
 public import DOZZ.ShiftEquations.Shifts.Rtheor
+
+public section
+
+namespace DOZZ.Proofs
+
+open Filter MeasureTheory _root_.ProbabilityTheory _root_.Set TopologicalSpace Topology
+open scoped _root_.ENNReal _root_.NNReal
 
 /-! Proof of `DOZZ.unitVolume_residual_factor_eq_one` (the single input of the main theorems
 `DOZZ.dozz_main` and `DOZZ.dozz_unitVolume`): a reduction to the γ/2 crossing
@@ -17,13 +21,6 @@ public import DOZZ.ShiftEquations.Shifts.Rtheor
 coefficient off its poles. Seed one is `DOZZ.dual_crossing_seed_one`; seed two and the off-pole
 identification come from the dual fusion statement `DOZZ.dual_full_fusion_and_asymptotic` through
 the reductions `dual_crossing_seed_two_of_fusion` and `reflection_Rtheor_off_poles_of_seedTwo`. -/
-
-@[expose] public section
-
-open MeasureTheory ProbabilityTheory Filter Topology TopologicalSpace Set
-open scoped ENNReal NNReal Topology
-
-namespace DOZZ.Proofs
 
 theorem unitVolume_residual_factor_eq_one
     {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω) (X : Ω → Distr)
@@ -46,28 +43,19 @@ theorem unitVolume_residual_factor_eq_one
                   (unitVolumeStructureConstant P M γ α₁ α₂ α₃ : ℂ) =
                     cγ * ((μ : ℂ) ^ ((sExp γ α₁ α₂ α₃ : ℂ)) /
                       Complex.Gamma (sExp γ α₁ α₂ α₃ : ℂ) *
-                        dozzFormula γ μ U (α₁ : ℂ) (α₂ : ℂ) (α₃ : ℂ)) := by
-  exact unitVolume_residual_factor_eq_one_of_crossing_seeds P X M γ μ η U hγ hγ2 hγirr hμ hη hX hM hU
-    (fun P X M γ μ α' ε α hγ hγ₂ hμ h1 h2 h3 h4 h5 hX hM =>
-      gammaHalf_crossing P X M γ μ α' ε α hγ hγ₂ hμ h1 h2 h3 h4 h5 hX hM)
-    (fun P M X γ μ α ε α' hγ hγ₂ hμ hα hε hα' hs hX hM =>
-      dual_crossing_seed_one P M X γ μ α ε α' hγ hγ₂ hμ hα hε hα' hs hX hM)
+                        dozzFormula γ μ U (α₁ : ℂ) (α₂ : ℂ) (α₃ : ℂ)) := unitVolume_residual_factor_eq_one_of_crossing_seeds P X M γ μ η U hγ hγ2 hγirr hμ hη hX hM hU
+    gammaHalf_crossing
+    dual_crossing_seed_one
     (fun P M X γ μ α ε α' hγ hγ₂ hμ hα hε hα' hs hX hM =>
       dual_crossing_seed_two_of_fusion
-      (fun hH P M X γ μ α₁ α₂ α₃ η ξ h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 hX hM =>
-        dual_full_fusion_and_asymptotic hH P M X γ μ α₁ α₂ α₃ η ξ h1 h2 h3 h4 h5 h6 h7 h8 h9 h10
-          h11 h12 h13 h14 hX hM)
+      dual_full_fusion_and_asymptotic
       P M X γ μ α ε α' hγ hγ₂ hμ hα hε hα' hs hX hM)
     (fun P γ μ α hγ hγ2 hμ hα hPole B Z hData =>
       reflection_Rtheor_off_poles_of_seedTwo
         (fun P M X γ μ α ε α' hγ hγ₂ hμ hα hε hα' hs hX hM =>
           dual_crossing_seed_two_of_fusion
-          (fun hH P M X γ μ α₁ α₂ α₃ η ξ h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 hX hM =>
-        dual_full_fusion_and_asymptotic hH P M X γ μ α₁ α₂ α₃ η ξ h1 h2 h3 h4 h5 h6 h7 h8 h9 h10
-          h11 h12 h13 h14 hX hM)
+          dual_full_fusion_and_asymptotic
           P M X γ μ α ε α' hγ hγ₂ hμ hα hε hα' hs hX hM)
         P γ μ α hγ hγ2 hμ hα hPole B Z hData)
 
 end DOZZ.Proofs
-
-end

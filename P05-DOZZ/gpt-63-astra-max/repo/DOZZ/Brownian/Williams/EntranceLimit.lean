@@ -3,10 +3,446 @@ Copyright (c) 2026 Scott Armstrong and Amélie Loher. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
-public import DOZZ.Brownian.Williams.ConditionedBandFinite
-public import DOZZ.Brownian.LastExitFDDMarkov
-public import DOZZ.Statements.Brownian.ConditionedPositiveEntranceDensity
+
+public import DOZZ.Brownian.ConditionedFDDMeasure
+public import DOZZ.Brownian.Williams.ThinBand
 public import Mathlib.Analysis.Calculus.Deriv.Slope
+public import Mathlib.MeasureTheory.Function.Floor
+
+@[expose] public noncomputable section
+
+namespace DOZZ.Proofs
+
+open Filter MeasureTheory ProbabilityTheory Set
+open scoped ENNReal NNReal Topology
+
+/-!
+# Actual finite laws of the upper-conditioned Brownian future
+
+Infinite positive-half-line survival splits at deterministic times. The
+actual surviving state and full future have the killed-state restart law,
+and iteration identifies every finite coordinate law with killed densities
+and the final harmonic survival factor. Normalizing telescopes those factors
+into the literal Doob transition product, whose mass is one.
+
+Reflection identifies this construction with the actual negative-drift
+Brownian future conditioned below a positive upper edge, preserving every
+finite sample on the original continuous-path carrier. This is the actual
+finite law needed by the Williams entrance limit; no conditioned avoidance
+or last-exit premise is imported or assumed.
+-/
+
+/-- Actual infinite positive-half-line survival for Brownian motion started at a real state. -/
+def brownianForeverSurvival (a x : ℝ) : Set BrownianPath :=
+  {p | ∀ t : ℝ≥0, 0 ≤ x+p t+a*(t : ℝ)}
+
+/-- Infinite survival is exactly countable finite-horizon exhaustion. -/
+theorem brownianForeverSurvival_eq_iInter (a x : ℝ) :
+    brownianForeverSurvival a x = ⋂ n : ℕ, brownianLowerSurvival a x n := by
+  ext p
+  simp only [brownianForeverSurvival,brownianLowerSurvival,mem_ofPred_eq,mem_iInter]
+  constructor
+  · grind
+  · intro h t
+    obtain ⟨n,hn⟩ := exists_nat_ge (t : ℝ)
+    exact h n t (by exact_mod_cast hn)
+
+/-- Infinite survival is jointly measurable in its starting state and original Brownian path. -/
+theorem measurableSet_brownianForeverSurvival_joint (a : ℝ) :
+    MeasurableSet {z : ℝ × BrownianPath | z.2 ∈ brownianForeverSurvival a z.1} := by
+  have he : {z : ℝ × BrownianPath | z.2 ∈ brownianForeverSurvival a z.1} =
+      ⋂ n : ℕ, {z : ℝ × BrownianPath | z.2 ∈ brownianLowerSurvival a z.1 n} := by
+    ext z
+    simp only [brownianForeverSurvival_eq_iInter,mem_iInter,mem_ofPred_eq]
+  exact he ▸ MeasurableSet.iInter (fun n => measurableSet_brownianLowerSurvival_joint a n)
+
+/-- A fixed starting-state infinite survival event is measurable. -/
+theorem measurableSet_brownianForeverSurvival (a x : ℝ) : MeasurableSet (brownianForeverSurvival a x) :=
+  (measurableSet_brownianForeverSurvival_joint a).preimage (measurable_const.prodMk measurable_id)
+
+/-- The actual infinite survival mass equals the harmonic function at every nonnegative state. -/
+theorem brownianPath_foreverSurvival_measure (P : Measure BrownianPath)
+    (hB : IsBrownianReal (fun t p => p t) P) (ν x : ℝ) (hν : 0 < ν) (hx : 0 ≤ x) :
+    P (brownianForeverSurvival ν x) = ENNReal.ofReal (conditionedH ν x) := by
+  let _ := (hB.hasLaw_eval 0).isProbabilityMeasure
+  let E : Set BrownianPath := {p | ∃ t : ℝ≥0, x < -p t-ν*t}
+  have he : brownianForeverSurvival ν x = Eᶜ := by
+    ext p
+    simp only [brownianForeverSurvival,E,mem_compl_iff,mem_ofPred_eq,not_exists]
+    apply forall_congr'
+    intro t
+    rw [not_lt]
+    constructor <;> intro h <;> linarith only [h]
+  rw [he,prob_compl_eq_one_sub (by
+    have hh := (measurableSet_brownianForeverSurvival ν x).compl
+    rwa [he,compl_compl] at hh),
+    negativeDriftBrownian_maximum_tail P (fun t p => -p t) hB.neg ν x hν hx,
+    conditionedH,ite_eq_right hν.ne',ENNReal.ofReal_sub 1 (Real.exp_pos _).le,ENNReal.ofReal_one]
+
+/-- Infinite survival splits at a deterministic time into its surviving past and actual shifted future. -/
+theorem brownianForeverSurvival_restart (a x : ℝ) (s : ℝ≥0) (p : BrownianPath) :
+    p ∈ brownianForeverSurvival a x ↔ p ∈ brownianLowerSurvival a x s ∧
+      brownianShiftPath s p ∈ brownianForeverSurvival a (x+p s+a*s) := by
+  constructor
+  · intro h
+    refine ⟨fun t ht => h t,fun t => ?_⟩
+    have ht := h (s+t)
+    rw [NNReal.coe_add] at ht
+    change 0 ≤ (x+p s+a*s)+(p (s+t)-p s)+a*t
+    linarith
+  · rintro ⟨hp,hq⟩ t
+    by_cases ht : t ≤ s
+    · exact hp t ht
+    · have hst := (lt_of_not_ge ht).le
+      have hh := hq (t-s)
+      change 0 ≤ (x+p s+a*s)+(p (s+(t-s))-p s)+a*(t-s : ℝ≥0) at hh
+      rw [add_tsub_cancel_of_le hst,NNReal.coe_sub hst] at hh
+      linarith
+
+/-- Infinite-survival state and full-future tests have the actual killed-state restart law. -/
+theorem brownianPath_foreverSurvival_state_future_lintegral (P : Measure BrownianPath)
+    (hB : IsBrownianReal (fun t p => p t) P) (a x : ℝ) (hx : 0 < x)
+    (s : ℝ≥0) (hs : s ≠ 0) (F : ℝ × BrownianPath → ℝ≥0∞) (hF : Measurable F) :
+    (∫⁻ p in brownianForeverSurvival a x, F (x+p s+a*s,brownianShiftPath s p) ∂P) =
+      ∫⁻ y, ENNReal.ofReal (brownianKilledTransitionPDF a s x y)*
+        ∫⁻ q in brownianForeverSurvival a y, F (y,q) ∂P := by
+  classical
+  /- Every nonnegative endpoint test of an actually surviving path integrates against the killed transition density. -/
+  have brownianPath_lowerKilled_endpoint_lintegral (F : ℝ → ℝ≥0∞) (hF : Measurable F) :
+      (∫⁻ p in {p : BrownianPath | ∀ u : ℝ≥0, u ≤ s → 0 ≤ x+p u+a*u},
+        F (x+p s+a*s) ∂P) =
+        ∫⁻ y, ENNReal.ofReal (brownianKilledTransitionPDF a s x y)*F y := by
+    calc
+      _ = ∫⁻ y, F y ∂(P.restrict {p : BrownianPath | ∀ u : ℝ≥0, u ≤ s → 0 ≤ x+p u+a*u}).map
+          (fun p => x+p s+a*s) := (lintegral_map hF ((measurable_const.add (ContinuousMap.measurable_eval s)).add measurable_const)).symm
+      _ = ∫⁻ y, F y ∂volume.withDensity (fun y => ENNReal.ofReal (brownianKilledTransitionPDF a s x y)) := by
+        rw [brownianPath_lowerKilled_endpoint_map P hB a x hx s hs]
+    exact lintegral_withDensity_eq_lintegral_mul volume ((measurable_brownianKilledTransitionPDF a s).comp (measurable_const.prodMk measurable_id)).ennreal_ofReal hF
+  let _ := (hB.hasLaw_eval 0).isProbabilityMeasure
+  let J :=
+    {z : ℝ × BrownianPath | z.2 ∈ brownianForeverSurvival a z.1}.indicator F
+  have hJ := hF.indicator (measurableSet_brownianForeverSurvival_joint a)
+  have he := brownianPath_surviving_restart_lintegral P hB a x s J hJ
+  rw [← lintegral_indicator (measurableSet_brownianLowerSurvival a x s)] at he
+  conv at he => lhs; rhs; equals (brownianForeverSurvival a x).indicator (fun p => F (x+p s+a*s,brownianShiftPath s p)) =>
+    funext p
+    have hh := brownianForeverSurvival_restart a x s p
+    simp only [J,Set.indicator_apply,mem_ofPred_eq]
+    by_cases hp : p ∈ brownianLowerSurvival a x s
+    · grind
+    · simp [ite_eq_right hp,ite_eq_right (fun h => hp (hh.mp h).1)]
+  rw [lintegral_indicator (measurableSet_brownianForeverSurvival a x)] at he
+  refine he.trans ((brownianPath_lowerKilled_endpoint_lintegral _ (Measurable.lintegral_prod_right (f := fun y q => J (y,q)) hJ)).trans ?_)
+  apply lintegral_congr
+  intro y
+  congr 1
+  conv_lhs => arg 2; equals (brownianForeverSurvival a y).indicator (fun q => F (y,q)) =>
+    funext q
+    simp only [J,Set.indicator_apply,mem_ofPred_eq]
+  rw [lintegral_indicator (measurableSet_brownianForeverSurvival a y)]
+
+/-- Positive coordinates sampled at the already constructed elapsed-time schedule. -/
+def brownianPositiveSamples (a : ℝ) (n : ℕ) (ds : Fin n → ℝ≥0)
+    (x : ℝ) (p : BrownianPath) : Fin n → ℝ :=
+  fun i => x+p (brownianFirstHitTimes n ds i)+a*(brownianFirstHitTimes n ds i : ℝ)
+
+/-- Positive sampled coordinates are jointly measurable in their start and actual path. -/
+theorem measurable_brownianPositiveSamples (a : ℝ) (n : ℕ) (ds : Fin n → ℝ≥0) :
+    Measurable (fun z : ℝ × BrownianPath => brownianPositiveSamples a n ds z.1 z.2) := by
+  apply measurable_pi_iff.mpr
+  intro i
+  exact (measurable_fst.add ((ContinuousMap.measurable_eval _).comp measurable_snd)).add measurable_const
+
+/-- Positive finite coordinates split into their first state and the actual shifted future coordinates. -/
+theorem brownianPositiveSamples_cons (a : ℝ) (n : ℕ) (ds : Fin (n+1) → ℝ≥0)
+    (x : ℝ) (p : BrownianPath) :
+    brownianPositiveSamples a (n+1) ds x p = Fin.cons (x+p (ds 0)+a*ds 0)
+      (brownianPositiveSamples a n (Fin.tail ds) (x+p (ds 0)+a*ds 0) (brownianShiftPath (ds 0) p)) := by
+  funext i
+  refine Fin.cases ?_ (fun j => ?_) i
+  · rfl
+  · simp only [brownianPositiveSamples,brownianFirstHitTimes,Fin.cons_succ]
+    change x+p (ds 0+brownianFirstHitTimes n (Fin.tail ds) j)+
+        a*((ds 0+brownianFirstHitTimes n (Fin.tail ds) j : ℝ≥0) : ℝ) =
+      (x+p (ds 0)+a*(ds 0 : ℝ))+
+        (p (ds 0+brownianFirstHitTimes n (Fin.tail ds) j)-p (ds 0))+
+          a*(brownianFirstHitTimes n (Fin.tail ds) j : ℝ)
+    rw [NNReal.coe_add]
+    ring
+
+/-- The actual finite survival law is its successive killed integrals and final harmonic mass. -/
+def brownianForeverFiniteIntegral (a : ℝ) :
+    (n : ℕ) → (Fin n → ℝ≥0) → ℝ → ((Fin n → ℝ) → ℝ≥0∞) → ℝ≥0∞
+  | 0, _, x, F => ENNReal.ofReal (conditionedH a x)*F (fun i : Fin 0 => Fin.elim0 i)
+  | n+1, ds, x, F => ∫⁻ y : ℝ,
+      ENNReal.ofReal (brownianKilledTransitionPDF a (ds 0) x y)*
+        brownianForeverFiniteIntegral a n (Fin.tail ds) y (fun ys => F (Fin.cons y ys))
+
+/-- All actual finite positive coordinates under infinite survival have the successive killed/harmonic law. -/
+theorem brownianPath_foreverSurvival_finite_lintegral (P : Measure BrownianPath)
+    (hB : IsBrownianReal (fun t p => p t) P) (ν : ℝ) (hν : 0 < ν)
+    (n : ℕ) (ds : Fin n → ℝ≥0) (hds : ∀ i, 0 < ds i)
+    (x : ℝ) (hx : 0 < x) (F : (Fin n → ℝ) → ℝ≥0∞) (hF : Measurable F) :
+    (∫⁻ p in brownianForeverSurvival ν x, F (brownianPositiveSamples ν n ds x p) ∂P) =
+      brownianForeverFiniteIntegral ν n ds x F := by
+  let _ := (hB.hasLaw_eval 0).isProbabilityMeasure
+  induction n generalizing x with
+  | zero =>
+      conv_lhs => rhs; equals fun _ => F Fin.elim0 =>
+        funext p
+        congr 1
+        exact Subsingleton.elim _ _
+      rw [setLIntegral_const, brownianPath_foreverSurvival_measure P hB ν x hν hx.le]
+      exact mul_comm _ _
+  | succ n ih =>
+      let J : ℝ × BrownianPath → ℝ≥0∞ :=
+        fun z => F (Fin.cons z.1 (brownianPositiveSamples ν n (Fin.tail ds) z.1 z.2))
+      conv_lhs => rhs; ext p; rw [brownianPositiveSamples_cons]
+      refine (brownianPath_foreverSurvival_state_future_lintegral P hB ν x hx _ (hds 0).ne' J (hF.comp ((measurable_fin_cons_real n).comp
+        (measurable_fst.prodMk (measurable_brownianPositiveSamples ν n _))))).trans ?_
+      apply lintegral_congr
+      intro y
+      by_cases hy : 0 < y
+      · have hFy : Measurable (fun ys => F (Fin.cons y ys)) :=
+          hF.comp ((measurable_fin_cons_real n).comp (measurable_const.prodMk measurable_id))
+        rw [ih (Fin.tail ds) (fun i => hds i.succ) y hy _ hFy]
+      · simp only [brownianKilledTransitionPDF,hx,hy,and_false,ite_false,
+          ENNReal.ofReal_zero,zero_mul]
+
+/-- The explicit finite killed density, with its final infinite-survival harmonic factor. -/
+def brownianForeverFinitePDF (a : ℝ) :
+    (n : ℕ) → (Fin n → ℝ≥0) → ℝ → (Fin n → ℝ) → ℝ≥0∞
+  | 0, _, x, _ => ENNReal.ofReal (conditionedH a x)
+  | n+1, ds, x, ys => ENNReal.ofReal (brownianKilledTransitionPDF a (ds 0) x (ys 0))*
+      brownianForeverFinitePDF a n (Fin.tail ds) (ys 0) (Fin.tail ys)
+
+/-- The explicit finite survival density is jointly measurable in its start and all states. -/
+theorem measurable_brownianForeverFinitePDF (a : ℝ) (n : ℕ) (ds : Fin n → ℝ≥0) :
+    Measurable (fun z : ℝ × (Fin n → ℝ) => brownianForeverFinitePDF a n ds z.1 z.2) := by
+  induction n with
+  | zero =>
+      have hH : Measurable (conditionedH a) := by unfold conditionedH; split_ifs <;> fun_prop
+      exact hH.ennreal_ofReal.comp measurable_fst
+  | succ n ih =>
+      have hy : Measurable (fun z : ℝ × (Fin (n+1) → ℝ) => z.2 0) :=
+        (measurable_pi_apply 0).comp measurable_snd
+      exact (((measurable_brownianKilledTransitionPDF a _).comp
+        (measurable_fst.prodMk hy)).ennreal_ofReal).mul
+          ((ih (Fin.tail ds)).comp (hy.prodMk ((measurable_fin_tail_real n).comp measurable_snd)))
+
+/-- The finite iterated killed/harmonic integral is exactly its product-volume density integral. -/
+theorem brownianForeverFiniteIntegral_eq_density (a : ℝ) (n : ℕ) (ds : Fin n → ℝ≥0) (x : ℝ)
+    (F : (Fin n → ℝ) → ℝ≥0∞) (hF : Measurable F) :
+    brownianForeverFiniteIntegral a n ds x F = ∫⁻ ys, brownianForeverFinitePDF a n ds x ys*F ys := by
+  induction n generalizing x with
+  | zero =>
+      rw [lintegral_unique]
+      have hv : (volume : Measure (Fin 0 → ℝ)) univ = 1 := Measure.pi_empty_univ _
+      rw [hv,mul_one]
+      rfl
+  | succ n ih =>
+      have hm (y : ℝ) : Measurable (brownianForeverFinitePDF a n (Fin.tail ds) y) :=
+        (measurable_brownianForeverFinitePDF a n _).comp (measurable_const.prodMk measurable_id)
+      have hFy (y : ℝ) : Measurable (fun ys => F (Fin.cons y ys)) :=
+        hF.comp ((measurable_fin_cons_real n).comp (measurable_const.prodMk measurable_id))
+      have hD : Measurable (fun ys => brownianForeverFinitePDF a _ ds x ys*F ys) :=
+        ((measurable_brownianForeverFinitePDF a _ ds).comp
+          (measurable_const.prodMk measurable_id)).mul hF
+      rw [brownian_lintegral_fin_cons n _ hD]
+      apply lintegral_congr
+      intro y
+      rw [ih (Fin.tail ds) y _ (hFy y)]
+      have hp : Measurable (fun ys =>
+          brownianForeverFinitePDF a n (Fin.tail ds) y ys*F (Fin.cons y ys)) := (hm y).mul (hFy y)
+      rw [← lintegral_const_mul _ hp]
+      ac_rfl
+
+private theorem harmonic_positive (ν x : ℝ) (hν : 0 < ν) (hx : 0 < x) :
+    0 < conditionedH ν x := by
+  rw [conditionedH,ite_eq_right hν.ne']
+  exact sub_pos.mpr (Real.exp_lt_one_iff.mpr (by nlinarith))
+
+/-- The Doob kernel is exactly the positive-drift killed kernel times its harmonic ratio. -/
+theorem conditionedPositiveTransitionDensity_eq_killed (ν : ℝ) (hν : 0 < ν)
+    (T : ℝ≥0) (hT : 0 < T) (x y : ℝ) (hx : 0 < x) :
+    conditionedPositiveTransitionDensity ν T x y =
+      brownianKilledTransitionPDF ν T x y*conditionedH ν y/conditionedH ν x := by
+  by_cases hy : 0 < y
+  · have hTR : 0 < (T : ℝ) := hT
+    simp only [conditionedPositiveTransitionDensity,hν.le,hTR,hx,hy,and_self,ite_true,
+      brownianKilledTransitionPDF,brownianHeatDensity,gaussianPDFReal,sub_zero]
+    ring
+  · simp only [conditionedPositiveTransitionDensity,hy,and_false,ite_false,
+      brownianKilledTransitionPDF,zero_mul,zero_div]
+
+/-- The exact killed-to-Doob harmonic cancellation retains every finite transition factor. -/
+theorem brownianKilledTransitionPDF_harmonic_cancel (ν : ℝ) (hν : 0 < ν)
+    (T : ℝ≥0) (hT : 0 < T) (x y : ℝ) (hx : 0 < x) :
+    ENNReal.ofReal (brownianKilledTransitionPDF ν T x y)*ENNReal.ofReal (conditionedH ν y) =
+      ENNReal.ofReal (conditionedH ν x)*ENNReal.ofReal (conditionedPositiveTransitionDensity ν T x y) := by
+  have hHx := harmonic_positive ν x hν hx
+  rw [conditionedPositiveTransitionDensity_eq_killed ν hν T hT x y hx,
+    ENNReal.ofReal_div_of_pos hHx,
+    ENNReal.ofReal_mul (brownianKilledTransitionPDF_nonneg ν T hT.ne' x y),div_eq_mul_inv]
+  trans (ENNReal.ofReal (conditionedH ν x)*(ENNReal.ofReal (conditionedH ν x))⁻¹)*
+    (ENNReal.ofReal (brownianKilledTransitionPDF ν T x y)*ENNReal.ofReal (conditionedH ν y))
+  · rw [ENNReal.mul_inv_cancel (ne_of_gt (ENNReal.ofReal_pos.mpr hHx)) ENNReal.ofReal_ne_top,one_mul]
+  ring
+
+/-- The finite positive-start Doob transition density on the explicit elapsed schedule. -/
+def brownianDoobFinitePDF (ν : ℝ) :
+    (n : ℕ) → (Fin n → ℝ≥0) → ℝ → (Fin n → ℝ) → ℝ≥0∞
+  | 0, _, _, _ => 1
+  | n+1, ds, x, ys => ENNReal.ofReal (conditionedPositiveTransitionDensity ν (ds 0) x (ys 0))*
+      brownianDoobFinitePDF ν n (Fin.tail ds) (ys 0) (Fin.tail ys)
+
+/-- The normalized actual finite survival density is exactly the Doob transition product. -/
+theorem brownianForeverFinitePDF_eq_harmonic_mul_doob (ν : ℝ) (hν : 0 < ν)
+    (n : ℕ) (ds : Fin n → ℝ≥0) (hds : ∀ i, 0 < ds i) (x : ℝ) (hx : 0 < x) (ys : Fin n → ℝ) :
+    brownianForeverFinitePDF ν n ds x ys = ENNReal.ofReal (conditionedH ν x)*brownianDoobFinitePDF ν n ds x ys := by
+  induction n generalizing x with
+  | zero => exact (mul_one _).symm
+  | succ n ih =>
+      change ENNReal.ofReal (brownianKilledTransitionPDF ν (ds 0) x (ys 0))*
+          brownianForeverFinitePDF ν n (Fin.tail ds) (ys 0) (Fin.tail ys) =
+        ENNReal.ofReal (conditionedH ν x)*
+          (ENNReal.ofReal (conditionedPositiveTransitionDensity ν (ds 0) x (ys 0))*
+            brownianDoobFinitePDF ν n (Fin.tail ds) (ys 0) (Fin.tail ys))
+      by_cases hy : 0 < ys 0
+      · rw [ih (Fin.tail ds) (hds ·.succ) (ys 0) hy (Fin.tail ys),← mul_assoc,
+          brownianKilledTransitionPDF_harmonic_cancel ν hν _ (hds 0) x _ hx,mul_assoc]
+      · simp only [brownianKilledTransitionPDF,conditionedPositiveTransitionDensity,hx,hy,and_false,
+          ite_false,ENNReal.ofReal_zero,mul_zero,zero_mul]
+
+/-- The normalized actual finite Doob density has mass one. -/
+theorem lintegral_brownianDoobFinitePDF_one (P : Measure BrownianPath)
+    (hB : IsBrownianReal (fun t p => p t) P) (ν : ℝ) (hν : 0 < ν)
+    (n : ℕ) (ds : Fin n → ℝ≥0) (hds : ∀ i, 0 < ds i) (x : ℝ) (hx : 0 < x) :
+    (∫⁻ ys, brownianDoobFinitePDF ν n ds x ys) = 1 := by
+  /- The actual finite survival density has exactly the total harmonic survival mass. -/
+  have hn := ne_of_gt (ENNReal.ofReal_pos.mpr (harmonic_positive ν x hν hx))
+  have he (ys : Fin n → ℝ) : brownianDoobFinitePDF ν n ds x ys =
+      (ENNReal.ofReal (conditionedH ν x))⁻¹*brownianForeverFinitePDF ν n ds x ys := by
+    rw [brownianForeverFinitePDF_eq_harmonic_mul_doob ν hν n ds hds x hx ys,← mul_assoc,
+      ENNReal.inv_mul_cancel hn ENNReal.ofReal_ne_top,one_mul]
+  simp_rw [he]
+  have hm : Measurable (brownianForeverFinitePDF ν n ds x) :=
+    (measurable_brownianForeverFinitePDF ν n ds).comp (measurable_const.prodMk measurable_id)
+  rw [lintegral_const_mul _ hm]
+  conv_lhs => rhs; equals ENNReal.ofReal (conditionedH ν x) =>
+    have he := brownianPath_foreverSurvival_finite_lintegral P hB ν hν n ds hds x hx (fun _ => 1) measurable_const
+    rw [brownianForeverFiniteIntegral_eq_density ν n ds x (fun _ => 1) measurable_const] at he
+    simp only [mul_one,lintegral_one,Measure.restrict_apply MeasurableSet.univ,univ_inter] at he
+    exact he.symm.trans (brownianPath_foreverSurvival_measure P hB ν x hν hx.le)
+  rw [ENNReal.inv_mul_cancel hn ENNReal.ofReal_ne_top]
+
+/-- Every normalized finite Doob density is measurable, directly from its actual killed density. -/
+theorem measurable_brownianDoobFinitePDF (ν : ℝ) (hν : 0 < ν)
+    (n : ℕ) (ds : Fin n → ℝ≥0) (hds : ∀ i, 0 < ds i) (x : ℝ) (hx : 0 < x) :
+    Measurable (brownianDoobFinitePDF ν n ds x) := by
+  convert (measurable_const (a := (ENNReal.ofReal (conditionedH ν x))⁻¹)).mul ((measurable_brownianForeverFinitePDF ν n ds).comp (measurable_const.prodMk measurable_id)) using 1
+  funext ys
+  change brownianDoobFinitePDF ν n ds x ys =
+    (ENNReal.ofReal (conditionedH ν x))⁻¹*brownianForeverFinitePDF ν n ds x ys
+  rw [brownianForeverFinitePDF_eq_harmonic_mul_doob ν hν n ds hds x hx ys,← mul_assoc,
+    ENNReal.inv_mul_cancel (ne_of_gt (ENNReal.ofReal_pos.mpr (harmonic_positive ν x hν hx))) ENNReal.ofReal_ne_top,one_mul]
+
+/-- Reflecting whole-path upper conditioning gives the actual infinite positive-survival tests. -/
+theorem brownianPath_below_finite_reflect_lintegral (P : Measure BrownianPath)
+    (hB : IsBrownianReal (fun t p => p t) P) (ν x : ℝ) (hν : 0 < ν)
+    (n : ℕ) (ds : Fin n → ℝ≥0) (F : (Fin n → ℝ) → ℝ≥0∞) (hF : Measurable F) :
+    (∫⁻ p in {p | ∀ t : ℝ≥0, driftedBrownianPath (-ν) p t < x},
+      F (fun i => x-driftedBrownianPath (-ν) p (brownianFirstHitTimes n ds i)) ∂P) =
+      ∫⁻ p in brownianForeverSurvival ν x, F (brownianPositiveSamples ν n ds x p) ∂P := by
+  classical
+  let _ := noAtoms_brownianMaximumReferenceLaw ν
+  have hM := aemeasurable_driftedBrownianMaximum P hB ν hν
+  have hne : ∀ᵐ p ∂P, driftedBrownianMaximum ν p ≠ x := by
+    apply ae_of_ae_map (p := fun z : ℝ => z ≠ x) hM
+    exact brownianPath_globalMaximum_map P hB ν hν ▸ Measure.ae_ne _ x
+  have ha : ∀ᵐ p ∂P, (-p ∈ brownianForeverSurvival ν x) ↔
+      ∀ t : ℝ≥0, driftedBrownianPath (-ν) p t < x := by
+    filter_upwards [brownianPath_negativeDrift_maximum_attained_ae P hB ν hν,hne] with p hp hn
+    have hw : (-p ∈ brownianForeverSurvival ν x) ↔ driftedBrownianMaximum ν p ≤ x := by
+      constructor
+      · intro h
+        apply csSup_le (range_nonempty _)
+        rintro y ⟨t,rfl⟩
+        have ht := h t
+        change 0 ≤ x+(-p t)+_ at ht
+        linarith
+      · intro h t
+        have ht := le_csSup hp.1 (mem_range_self t)
+        change _ ≤ driftedBrownianMaximum ν p at ht
+        change 0 ≤ x+(-p t)+_
+        linarith
+    have hs : (∀ t : ℝ≥0, driftedBrownianPath (-ν) p t < x) ↔ driftedBrownianMaximum ν p < x := by
+      constructor
+      · intro h
+        obtain ⟨t,ht⟩ := hp.2
+        have hh := h t
+        change _+_ < x at hh
+        linarith
+      · intro h t
+        have ht := le_csSup hp.1 (mem_range_self t)
+        change _ ≤ driftedBrownianMaximum ν p at ht
+        change _+_ < x
+        bound
+    rw [hw,hs]
+    exact le_iff_lt_or_eq.trans (or_iff_left hn)
+  let J := (brownianForeverSurvival ν x).indicator
+    (fun p => F (brownianPositiveSamples ν n ds x p))
+  have hmJ : Measurable J :=
+    (hF.comp ((measurable_brownianPositiveSamples ν n ds).comp
+      (measurable_const.prodMk measurable_id))).indicator (measurableSet_brownianForeverSurvival ν x)
+  have ht := lintegral_map hmJ (measurable_neg : Measurable (fun p : BrownianPath => -p)) (μ := P)
+  rw [brownianPath_neg_map P hB] at ht
+  let E := {p | ∀ t : ℝ≥0, driftedBrownianPath (-ν) p t < x}
+  have hE : MeasurableSet E := (measurableSet_brownianPath_below x).preimage
+    (continuous_driftedBrownianPath.measurable.comp (measurable_const.prodMk measurable_id))
+  have he : (fun p => J (-p)) =ᵐ[P] E.indicator
+      (fun p => F (fun i => x-driftedBrownianPath (-ν) p (brownianFirstHitTimes n ds i))) := by
+    filter_upwards [ha] with p hp
+    have hcoords : brownianPositiveSamples ν n ds x (-p) =
+        fun i => x-driftedBrownianPath (-ν) p (brownianFirstHitTimes n ds i) := by
+      funext i
+      change x+(-p (brownianFirstHitTimes n ds i))+ν*brownianFirstHitTimes n ds i =
+        x-(p (brownianFirstHitTimes n ds i)+(-ν)*brownianFirstHitTimes n ds i)
+      ring
+    simp only [J,E,Set.indicator_apply,mem_ofPred_eq,hcoords,hp]
+  rw [lintegral_congr_ae he,lintegral_indicator hE] at ht
+  exact ht.symm.trans (lintegral_indicator (measurableSet_brownianForeverSurvival ν x) _)
+
+/-- The normalized actual upper-conditioned finite law is exactly the positive-start Doob product. -/
+theorem brownianBelowConditionedLaw_finite_positive_density_map (P : Measure BrownianPath)
+    (hB : IsBrownianReal (fun t p => p t) P) (ν x : ℝ) (hν : 0 < ν) (hx : 0 < x)
+    (n : ℕ) (ds : Fin n → ℝ≥0) (hds : ∀ i, 0 < ds i) :
+    (brownianBelowConditionedLaw P ν x).map
+      (fun q i => x-q (brownianFirstHitTimes n ds i)) =
+      volume.withDensity (brownianDoobFinitePDF ν n ds x) := by
+  have hm : Measurable (fun q : BrownianPath => fun i => x-q (brownianFirstHitTimes n ds i)) := by
+    apply measurable_pi_iff.mpr
+    intro i
+    exact measurable_const.sub (ContinuousMap.measurable_eval _)
+  have hD := measurable_brownianDoobFinitePDF ν hν n ds hds x hx
+  apply Measure.ext_of_lintegral
+  intro F hF
+  have hFm : Measurable (fun q : BrownianPath => F (fun i => x-q (brownianFirstHitTimes n ds i))) := hF.comp hm
+  rw [lintegral_map hF hm,lintegral_brownianBelowConditionedLaw P ν x _ hFm,
+    brownianPath_below_finite_reflect_lintegral P hB ν x hν n ds F hF,
+    brownianPath_foreverSurvival_finite_lintegral P hB ν hν n ds hds x hx F hF,
+    brownianForeverFiniteIntegral_eq_density ν n ds x F hF]
+  have hprod : Measurable (fun ys => brownianForeverFinitePDF ν n ds x ys*F ys) :=
+    ((measurable_brownianForeverFinitePDF ν n ds).comp (measurable_const.prodMk measurable_id)).mul hF
+  rw [← lintegral_const_mul _ hprod,lintegral_withDensity_eq_lintegral_mul _ hD hF]
+  apply lintegral_congr
+  intro ys
+  rw [brownianForeverFinitePDF_eq_harmonic_mul_doob ν hν n ds hds x hx ys, ← mul_assoc,
+    ← mul_assoc, ENNReal.inv_mul_cancel
+      (ne_of_gt (ENNReal.ofReal_pos.mpr (harmonic_positive ν x hν hx))) ENNReal.ofReal_ne_top,
+    one_mul]
+  rfl
+
 /-!
 # The actual Williams band future converges to the entrance law
 
@@ -22,64 +458,54 @@ including tests translated with the initial state. This gives convergence
 of the actual normalized upper-conditioned Brownian future on every finite
 continuous cylinder. No last-exit identity is used in this identification.
 -/
-@[expose] public section
-open MeasureTheory ProbabilityTheory Filter Set
-open scoped NNReal ENNReal Topology
-namespace DOZZ.Proofs
 
 private theorem heat_start_derivative (t y : ℝ) (ht : 0 < t) :
-    HasDerivAt (fun x : ℝ => brownianHeatDensity t (y-x)-brownianHeatDensity t (y+x))
+    HasDerivAt (fun x => brownianHeatDensity t (y-x)-brownianHeatDensity t (y+x))
       (2*y/t*brownianHeatDensity t y) 0 := by
-  have hargL : HasDerivAt (fun x : ℝ => y-x) (-1) 0 := by
-    convert (hasDerivAt_const (0 : ℝ) y).sub (hasDerivAt_id 0) using 1 <;> first | rfl | norm_num
-  have hargR : HasDerivAt (fun x : ℝ => y+x) 1 0 := by
-    convert (hasDerivAt_const (0 : ℝ) y).add (hasDerivAt_id 0) using 1 <;> first | rfl | norm_num
-  have hleft : HasDerivAt (fun x : ℝ => Real.exp (-((y-x)^2)/(2*t)))
+  have hargL : HasDerivAt (y-·) (-1) 0 := by
+    convert (hasDerivAt_const 0 y).sub (hasDerivAt_id 0) using 1 <;> first | rfl | norm_num
+  have hargR : HasDerivAt (y+·) 1 0 := by
+    convert (hasDerivAt_const 0 y).add (hasDerivAt_id 0) using 1 <;> first | rfl | norm_num
+  have hleft : HasDerivAt (fun x => Real.exp (-((y-x)^2)/(2*t)))
       (Real.exp (-y^2/(2*t))*(y/t)) 0 := by
     convert ((hargL.pow 2).neg.div_const (2*t)).exp using 1
     simp only [Pi.neg_apply,Pi.pow_apply,sub_zero,Nat.cast_ofNat,Nat.reduceSub,pow_one,mul_neg_one,neg_neg]
     field_simp
-  have hright : HasDerivAt (fun x : ℝ => Real.exp (-((y+x)^2)/(2*t)))
+  have hright : HasDerivAt (fun x => Real.exp (-((y+x)^2)/(2*t)))
       (Real.exp (-y^2/(2*t))*(-y/t)) 0 := by
     convert ((hargR.pow 2).neg.div_const (2*t)).exp using 1
     simp only [Pi.neg_apply,Pi.pow_apply,add_zero,Nat.cast_ofNat,Nat.reduceSub,pow_one,mul_one]
     field_simp
-  have hh := (hleft.div_const (Real.sqrt (2*Real.pi*t))).sub (hright.div_const (Real.sqrt (2*Real.pi*t)))
-  convert hh using 1
+  convert (hleft.div_const (Real.sqrt (2*Real.pi*t))).sub (hright.div_const (Real.sqrt (2*Real.pi*t))) using 1
   · funext x
     simp only [brownianHeatDensity,ht,ite_eq_left,Pi.sub_apply]
   · simp only [brownianHeatDensity,ht,ite_eq_left]
     field_simp
     ring
 
-private theorem harmonic_start_derivative (ν : ℝ) (hν : 0 < ν) :
-    HasDerivAt (conditionedH ν) (2*ν) 0 := by
-  have harg : HasDerivAt (fun x : ℝ => Real.exp (-2*ν*x)) (-2*ν) 0 := by
-    simpa only [id_eq,mul_zero,Real.exp_zero,mul_one,one_mul] using
-      ((hasDerivAt_id (0 : ℝ)).const_mul (-2*ν)).exp
-  have hh := (hasDerivAt_const (0 : ℝ) 1).sub harg
-  convert hh using 1
-  · funext x
-    simp only [conditionedH,ite_eq_right hν.ne',Pi.sub_apply]
-  · ring
-
 /-- The positive-start Doob transition density tends to the entrance density. -/
 theorem conditionedPositiveTransitionDensity_tendsto_entrance (ν t y : ℝ)
     (hν : 0 < ν) (ht : 0 < t) :
-    Tendsto (fun x => conditionedPositiveTransitionDensity ν t x y)
-      (𝓝[>] (0 : ℝ)) (𝓝 (conditionedPositiveEntranceDensity ν t y)) := by
+    Tendsto (conditionedPositiveTransitionDensity ν t · y)
+      (𝓝[>] 0) (𝓝 (conditionedPositiveEntranceDensity ν t y)) := by
   by_cases hy : 0 < y
-  · have hnum := (heat_start_derivative t y ht).tendsto_slope_zero_right
-    have hden := (harmonic_start_derivative ν hν).tendsto_slope_zero_right
+  · have harmonic_start_derivative : HasDerivAt (conditionedH ν) (2*ν) 0 := by
+      have harg := ((hasDerivAt_id 0).const_mul (-2*ν)).exp
+      simp only [id_eq,mul_zero,Real.exp_zero,mul_one,one_mul] at harg
+      convert (hasDerivAt_const 0 1).sub harg using 1
+      · funext x
+        simp [conditionedH,ite_eq_right hν.ne',Pi.sub_apply]
+      · ring
+    have hnum := (heat_start_derivative t y ht).tendsto_slope_zero_right
+    have hden := (harmonic_start_derivative).tendsto_slope_zero_right
     simp only [zero_add,brownianHeatDensity,ht,ite_eq_left,sub_zero,add_zero,sub_self] at hnum
     simp only [zero_add,conditionedH,ite_eq_right hν.ne',mul_zero,Real.exp_zero,sub_self,sub_zero] at hden
-    have hquot := hnum.div hden (by positivity : (2*ν : ℝ) ≠ 0)
-    have hexp : Tendsto (fun x : ℝ => Real.exp (ν*(y-x)-ν^2*t/2)) (𝓝[>] 0)
+    have hexp : Tendsto (fun x => Real.exp (ν*(y-x)-ν^2*t/2)) (𝓝[>] 0)
         (𝓝 (Real.exp (ν*y-ν^2*t/2))) := by
-      have hc : Continuous (fun x : ℝ => Real.exp (ν*(y-x)-ν^2*t/2)) := by fun_prop
-      simpa only [sub_zero] using (hc.continuousAt (x := (0 : ℝ))).tendsto.mono_left nhdsWithin_le_nhds
-    have hprod := (hexp.mul hquot).mul_const (conditionedH ν y)
-    have he : (fun x : ℝ => conditionedPositiveTransitionDensity ν t x y) =ᶠ[𝓝[>] 0]
+      have hc : Continuous (fun x => Real.exp (ν*(y-x)-ν^2*t/2)) := by fun_prop
+      simpa only [sub_zero] using (hc.continuousAt (x := 0)).tendsto.mono_left nhdsWithin_le_nhds
+    have hprod := (hexp.mul (hnum.div hden (by positivity))).mul_const (conditionedH ν y)
+    have he : (conditionedPositiveTransitionDensity ν t · y) =ᶠ[𝓝[>] 0]
         (fun x => Real.exp (ν*(y-x)-ν^2*t/2)*
           (((brownianHeatDensity t (y-x)-brownianHeatDensity t (y+x))/x)/(conditionedH ν x/x))*conditionedH ν y) := by
       filter_upwards [self_mem_nhdsWithin] with x hx
@@ -93,44 +519,41 @@ theorem conditionedPositiveTransitionDensity_tendsto_entrance (ν t y : ℝ)
         conditionedH,ite_eq_right hν.ne']
       ring
     · apply congrArg nhds
-      rw [conditionedPositiveEntranceDensity_eq_firstHit ν t y hν ht hy,
-        brownianFirstHitDensity_heat ν y t ht,brownianHeatDensity,ite_eq_left ht]
+      rw [conditionedPositiveEntranceDensity_eq_firstHit ν t y hν ht hy]
+      conv_lhs => lhs; rhs; equals y/t*brownianHeatDensity t y*Real.exp (ν*y-ν^2*t/2) =>
+        have he : -y^2/(2*t)+ν*y-ν^2*t/2 = -y^2/(2*t)+(ν*y-ν^2*t/2) := by ring_nf
+        simp [brownianFirstHitDensity, brownianHeatDensity, ite_eq_left ht, he, Real.exp_add]
+        ring_nf
+      rw [brownianHeatDensity, ite_eq_left ht]
       field_simp
-  · have he : (fun x : ℝ => conditionedPositiveTransitionDensity ν t x y) = fun _ => 0 := by
-      funext x
-      simp [conditionedPositiveTransitionDensity,hy]
-    rw [he]
+  · conv => arg 1; ext x; simp [conditionedPositiveTransitionDensity,hy]
     simpa only [conditionedPositiveEntranceDensity,hy,and_false,ite_false] using
-      (tendsto_const_nhds (x := (0 : ℝ)))
-
+      (tendsto_const_nhds)
 
 /-- Probability densities converging pointwise transport uniformly bounded moving tests. -/
 private theorem density_test_limit {E : Type*} [MeasurableSpace E] (μ : Measure E)
     (f : ℕ → E → ℝ≥0∞) (g : E → ℝ≥0∞) (hf : ∀ n, Measurable (f n)) (hg : Measurable g)
     (hfm : ∀ n, (∫⁻ x, f n x ∂μ) = 1) (hgm : (∫⁻ x, g x ∂μ) = 1)
-    (hfg : ∀ x, Tendsto (fun n => f n x) atTop (𝓝 (g x)))
+    (hfg : ∀ x, Tendsto (f · x) atTop (𝓝 (g x)))
     (φ : ℕ → E → ℝ≥0∞) (ψ : E → ℝ≥0∞) (hφ : ∀ n, Measurable (φ n))
     (K : ℝ≥0∞) (hK : K ≠ ∞) (hbound : ∀ n x, φ n x ≤ K)
-    (hlim : ∀ x, Tendsto (fun n => φ n x) atTop (𝓝 (ψ x))) :
+    (hlim : ∀ x, Tendsto (φ · x) atTop (𝓝 (ψ x))) :
     Tendsto (fun n => ∫⁻ x, f n x*φ n x ∂μ) atTop (𝓝 (∫⁻ x, g x*ψ x ∂μ)) := by
   let A : ℕ → E → ℝ≥0∞ := fun n x => min (f n x) (g x)
   have hA (n : ℕ) : Measurable (A n) := (hf n).min hg
   have hAm (n : ℕ) : (∫⁻ x, A n x ∂μ) ≠ ∞ := ne_top_of_le_ne_top
     (hgm ▸ ENNReal.one_ne_top) (lintegral_mono (fun x => min_le_right _ _))
-  have hAlim (x : E) : Tendsto (fun n => A n x) atTop (𝓝 (g x)) := by
-    simpa only [min_self] using (hfg x).min (tendsto_const_nhds (x := g x))
-  have hJ : Tendsto (fun n => ∫⁻ x, A n x ∂μ) atTop (𝓝 1) := by
-    rw [← hgm]
-    exact tendsto_lintegral_of_dominated_convergence g hA
-      (fun n => ae_of_all _ (fun x => min_le_right _ _)) (hgm ▸ ENNReal.one_ne_top)
-        (ae_of_all _ hAlim)
+  have hAlim (x : E) : Tendsto (A · x) atTop (𝓝 (g x)) := by
+    simpa using (hfg x).min (tendsto_const_nhds (x := g x))
+  have hJ := hgm.symm ▸ tendsto_lintegral_of_dominated_convergence g hA
+    (fun n => ae_of_all _ (fun x => min_le_right _ _)) (hgm ▸ ENNReal.one_ne_top)
+      (ae_of_all _ hAlim)
   have hψbound (x : E) : ψ x ≤ K := le_of_tendsto (hlim x)
-    (Filter.Eventually.of_forall (fun n => hbound n x))
+    (Filter.Eventually.of_forall (hbound · x))
   have hKg : Measurable (fun x => K*g x) := measurable_const.mul hg
-  have hKgfin : (∫⁻ x, K*g x ∂μ) ≠ ∞ := by rw [lintegral_const_mul K hg,hgm,mul_one]; exact hK
   have hAP (n : ℕ) : Measurable (fun x => A n x*φ n x) := (hA n).mul (hφ n)
   have hT : Tendsto (fun n => ∫⁻ x, A n x*φ n x ∂μ) atTop (𝓝 (∫⁻ x, g x*ψ x ∂μ)) := by
-    refine tendsto_lintegral_of_dominated_convergence (fun x => K*g x) hAP ?_ hKgfin ?_
+    refine tendsto_lintegral_of_dominated_convergence _ hAP ?_ (by rw [lintegral_const_mul K hg,hgm,mul_one]; exact hK) ?_
     · intro n
       exact ae_of_all _ (fun x => (mul_le_mul' (min_le_right _ _) (hbound n x)).trans_eq (mul_comm _ _))
     · filter_upwards [ae_lt_top hg (hgm ▸ ENNReal.one_ne_top)] with x hx
@@ -138,32 +561,22 @@ private theorem density_test_limit {E : Type*} [MeasurableSpace E] (μ : Measure
         (hlim x) (Or.inr hx.ne)
   have hres : Tendsto (fun n => K*(1-∫⁻ x, A n x ∂μ)) atTop (𝓝 0) := by
     have hh := ENNReal.Tendsto.const_mul
-      (ENNReal.Tendsto.sub (tendsto_const_nhds (x := (1 : ℝ≥0∞))) hJ (Or.inl ENNReal.one_ne_top))
+      (ENNReal.Tendsto.sub (tendsto_const_nhds) hJ (Or.inl ENNReal.one_ne_top))
       (Or.inr hK)
     simpa only [tsub_self,mul_zero] using hh
   have hupper (n : ℕ) : (∫⁻ x, f n x*φ n x ∂μ) ≤
       (∫⁻ x, A n x*φ n x ∂μ)+K*(1-∫⁻ x, A n x ∂μ) := by
-    have hdecomp : (fun x => f n x*φ n x) =
-        (fun x => A n x*φ n x+(f n x-A n x)*φ n x) := by
+    conv_lhs => rhs; equals (fun x => A n x*φ n x+(f n x-A n x)*φ n x) =>
       funext x
       rw [← add_mul,add_tsub_cancel_of_le (min_le_left _ _)]
-    rw [hdecomp,lintegral_add_left (hAP n)]
+    rw [lintegral_add_left (hAP n)]
     apply add_le_add le_rfl
-    calc
-      _ ≤ ∫⁻ x, K*(f n x-A n x) ∂μ := lintegral_mono (fun x =>
-        (mul_le_mul' le_rfl (hbound n x)).trans_eq (mul_comm _ _))
-      _ = K*(1-∫⁻ x, A n x ∂μ) := by
-        have hm : Measurable (fun x => f n x-A n x) := (hf n).sub (hA n)
-        rw [lintegral_const_mul K hm,lintegral_sub (hA n) (hAm n)
-          (ae_of_all _ (fun x => min_le_left _ _)),hfm n]
-  have hI : (∫⁻ x, g x*ψ x ∂μ) ≤ K := by
-    calc
-      _ ≤ ∫⁻ x, K*g x ∂μ := lintegral_mono (fun x => (mul_le_mul' le_rfl (hψbound x)).trans_eq (mul_comm _ _))
-      _ = K := by rw [lintegral_const_mul K hg,hgm,mul_one]
-  have hTop : Tendsto (fun n => (∫⁻ x, A n x*φ n x ∂μ)+K*(1-∫⁻ x, A n x ∂μ)) atTop
-      (𝓝 (∫⁻ x, g x*ψ x ∂μ)) := by
-    simpa only [add_zero] using hT.add hres
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le hT hTop
+    refine le_of_le_of_eq (lintegral_mono (fun x =>
+      (mul_le_mul' le_rfl (hbound n x)).trans_eq (mul_comm _ _))) ?_
+    have hm : Measurable (fun x => f n x-A n x) := (hf n).sub (hA n)
+    rw [lintegral_const_mul K hm,lintegral_sub (hA n) (hAm n)
+      (ae_of_all _ (fun x => min_le_left _ _)),hfm n]
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le hT (by simpa using hT.add hres)
     (fun n => lintegral_mono (fun x => mul_le_mul' (min_le_left _ _) le_rfl)) hupper
 
 private theorem transition_nonneg (ν : ℝ) (t : ℝ≥0) (x y : ℝ) (hν : 0 < ν) (ht : 0 < t) :
@@ -192,7 +605,7 @@ private theorem entrance_nonneg (ν t y : ℝ) (hν : 0 < ν) (ht : 0 < t) :
   · simp only [conditionedPositiveEntranceDensity,hy,and_false,ite_false,le_refl]
 
 /-- The entrance factor followed by the elapsed-schedule Doob transition product. -/
-noncomputable def brownianEntranceFinitePDF (ν : ℝ) :
+def brownianEntranceFinitePDF (ν : ℝ) :
     (n : ℕ) → (Fin n → ℝ≥0) → (Fin n → ℝ) → ℝ≥0∞
   | 0, _, _ => 1
   | n+1, ds, ys => ENNReal.ofReal (conditionedPositiveEntranceDensity ν (ds 0) (ys 0))*
@@ -201,17 +614,16 @@ noncomputable def brownianEntranceFinitePDF (ν : ℝ) :
 private theorem doob_chain_eq (ν : ℝ) (hν : 0 < ν) (n : ℕ) (ds : Fin n → ℝ≥0)
     (hds : ∀ i, 0 < ds i) (t x : ℝ) (ys : Fin n → ℝ) :
     ENNReal.ofReal (conditionedPositiveTimeChainDensity ν t x
-      (List.ofFn fun i => t+(brownianFirstHitTimes n ds i : ℝ)) (List.ofFn ys)) =
+      (List.ofFn fun i => t+brownianFirstHitTimes n ds i) (List.ofFn ys)) =
         brownianDoobFinitePDF ν n ds x ys := by
   induction n generalizing t x with
   | zero => simp [conditionedPositiveTimeChainDensity,brownianDoobFinitePDF]
   | succ n ih =>
-    rw [List.ofFn_succ,List.ofFn_succ]
-    simp only [brownianFirstHitTimes,Fin.cons_zero,Fin.cons_succ,NNReal.coe_add,
-      conditionedPositiveTimeChainDensity,add_sub_cancel_left]
+    simp [List.ofFn_succ, brownianFirstHitTimes, Fin.cons_zero, Fin.cons_succ, NNReal.coe_add,
+      conditionedPositiveTimeChainDensity, add_sub_cancel_left]
     rw [ENNReal.ofReal_mul (transition_nonneg ν (ds 0) x (ys 0) hν (hds 0))]
-    change _ * ENNReal.ofReal (conditionedPositiveTimeChainDensity ν (t+(ds 0 : ℝ)) (ys 0)
-      (List.ofFn fun i => t+((ds 0 : ℝ)+(brownianFirstHitTimes n (Fin.tail ds) i : ℝ)))
+    change _ * ENNReal.ofReal (conditionedPositiveTimeChainDensity ν (t+ds 0) (ys 0)
+      (List.ofFn fun i => t+(ds 0+brownianFirstHitTimes n (Fin.tail ds) i))
       (List.ofFn (Fin.tail ys))) = _
     simp_rw [← add_assoc]
     rw [ih (Fin.tail ds) (fun i => hds i.succ) (t+(ds 0 : ℝ)) (ys 0) (Fin.tail ys)]
@@ -221,20 +633,19 @@ private theorem doob_chain_eq (ν : ℝ) (hν : 0 < ν) (n : ℕ) (ds : Fin n �
 theorem brownianEntranceFinitePDF_eq_conditionedPositiveFDDDensity (ν : ℝ) (hν : 0 < ν) (n : ℕ)
     (ds : Fin n → ℝ≥0) (hds : ∀ i, 0 < ds i) (ys : Fin n → ℝ) :
     brownianEntranceFinitePDF ν n ds ys = ENNReal.ofReal (conditionedPositiveFDDDensity ν
-      (List.ofFn fun i => (brownianFirstHitTimes n ds i : ℝ)) (List.ofFn ys)) := by
+      (List.ofFn fun i => brownianFirstHitTimes n ds i) (List.ofFn ys)) := by
   cases n with
   | zero => simp [brownianEntranceFinitePDF,conditionedPositiveFDDDensity]
   | succ n =>
-    rw [List.ofFn_succ,List.ofFn_succ]
-    simp only [brownianFirstHitTimes,Fin.cons_zero,Fin.cons_succ,NNReal.coe_add,
+    simp [List.ofFn_succ, brownianFirstHitTimes, Fin.cons_zero, Fin.cons_succ, NNReal.coe_add,
       conditionedPositiveFDDDensity]
     change ENNReal.ofReal (conditionedPositiveEntranceDensity ν (ds 0) (ys 0)) *
       brownianDoobFinitePDF ν n (Fin.tail ds) (ys 0) (Fin.tail ys) =
       ENNReal.ofReal (conditionedPositiveEntranceDensity ν (ds 0) (ys 0)*
         conditionedPositiveTimeChainDensity ν (ds 0) (ys 0)
-          (List.ofFn fun i => (ds 0 : ℝ)+(brownianFirstHitTimes n (Fin.tail ds) i : ℝ))
+          (List.ofFn fun i => ds 0+brownianFirstHitTimes n (Fin.tail ds) i)
           (List.ofFn (Fin.tail ys)))
-    rw [ENNReal.ofReal_mul (entrance_nonneg ν (ds 0) (ys 0) hν (hds 0)),
+    rw [ENNReal.ofReal_mul (entrance_nonneg ν (ds 0) _ hν (hds 0)),
       doob_chain_eq ν hν n (Fin.tail ds) (fun i => hds i.succ) (ds 0) (ys 0) (Fin.tail ys)]
 
 /-- Every finite Doob product is finite, including states outside its support. -/
@@ -249,39 +660,38 @@ theorem brownianDoobFinitePDF_ne_top (ν : ℝ) (n : ℕ) (ds : Fin n → ℝ≥
 /-- Only the first transition changes when the initial state tends to zero. -/
 theorem brownianDoobFinitePDF_tendsto_entrance (ν : ℝ) (hν : 0 < ν) (n : ℕ)
     (ds : Fin n → ℝ≥0) (hds : ∀ i, 0 < ds i) (ys : Fin n → ℝ) :
-    Tendsto (fun x => brownianDoobFinitePDF ν n ds x ys) (𝓝[>] 0)
+    Tendsto (brownianDoobFinitePDF ν n ds · ys) (𝓝[>] 0)
       (𝓝 (brownianEntranceFinitePDF ν n ds ys)) := by
   cases n with
   | zero => exact tendsto_const_nhds
   | succ n =>
       exact ENNReal.Tendsto.mul_const
-        (ENNReal.tendsto_ofReal (conditionedPositiveTransitionDensity_tendsto_entrance ν (ds 0) (ys 0) hν (hds 0)))
-        (Or.inr (brownianDoobFinitePDF_ne_top ν n (Fin.tail ds) (ys 0) (Fin.tail ys)))
+        (ENNReal.tendsto_ofReal (conditionedPositiveTransitionDensity_tendsto_entrance ν _ _ hν (hds 0)))
+        (Or.inr (brownianDoobFinitePDF_ne_top ν n _ _ _))
 
 /-- Entrance products are measurable limits of the actual positive-start densities. -/
 theorem measurable_brownianEntranceFinitePDF (ν : ℝ) (hν : 0 < ν) (n : ℕ)
     (ds : Fin n → ℝ≥0) (hds : ∀ i, 0 < ds i) :
     Measurable (brownianEntranceFinitePDF ν n ds) := by
-  let xs : ℕ → ℝ := fun k => 1/((k : ℝ)+1)
+  let xs : ℕ → ℝ := fun k => 1/(k+1)
   have hxs (k : ℕ) : 0 < xs k := one_div_pos.mpr (by positivity)
-  have hxlim : Tendsto xs atTop (𝓝[>] 0) := tendsto_nhdsWithin_iff.mpr
-    ⟨tendsto_one_div_add_atTop_nhds_zero_nat,Filter.Eventually.of_forall hxs⟩
   exact measurable_of_tendsto_metrizable
-    (fun k => measurable_brownianDoobFinitePDF ν hν n ds hds (xs k) (hxs k))
-    (tendsto_pi_nhds.mpr (fun ys => (brownianDoobFinitePDF_tendsto_entrance ν hν n ds hds ys).comp hxlim))
+    (fun k => measurable_brownianDoobFinitePDF ν hν n ds hds _ (hxs k))
+    (tendsto_pi_nhds.mpr (fun ys => (brownianDoobFinitePDF_tendsto_entrance ν hν n ds hds ys).comp (tendsto_nhdsWithin_iff.mpr
+      ⟨tendsto_one_div_add_atTop_nhds_zero_nat,Filter.Eventually.of_forall hxs⟩)))
 
 private theorem negative_pdf_eq (ν : ℝ) (hν : 0 < ν) (n : ℕ)
     (ds : Fin n → ℝ≥0) (hds : ∀ i, 0 < ds i) (ys : Fin n → ℝ) :
     ENNReal.ofReal (max 0 (negativeConditionedFDDDensity ν
-      (List.ofFn fun i => (brownianFirstHitTimes n ds i : ℝ)) (List.ofFn ys))) =
+      (List.ofFn fun i => brownianFirstHitTimes n ds i) (List.ofFn ys))) =
         brownianEntranceFinitePDF ν n ds (-ys) := by
   rw [brownianEntranceFinitePDF_eq_conditionedPositiveFDDDensity ν hν n ds hds]
-  have he : List.ofFn ys = (List.ofFn (-ys)).map (fun y => -y) := by
+  rw [show List.ofFn ys = (List.ofFn (-ys)).map (fun y => -y) by
     rw [List.map_ofFn]
     congr 1
     funext i
-    simp only [Function.comp_apply,Pi.neg_apply,neg_neg]
-  rw [he,negativeConditionedFDDDensity_reflect,ENNReal.ofReal_max,ENNReal.ofReal_zero,
+    simp only [Function.comp_apply,Pi.neg_apply,neg_neg],
+    negativeConditionedFDDDensity_reflect, ENNReal.ofReal_max, ENNReal.ofReal_zero,
     max_eq_right (show (0 : ℝ≥0∞) ≤ _ from bot_le)]
 
 /-- The given entrance law has precisely the reflected positive-coordinate density. -/
@@ -293,26 +703,19 @@ theorem negativeConditionedLaw_finite_positive_lintegral (Q : Measure BrownianPa
   let _ := hQ.2.1
   by_cases hn : 0 < n
   · have hmap := hQ.2.2.2 n hn (brownianFirstHitTimes n ds)
-      (fun i => brownianFirstHitTimes_pos n ds hds i) (strictMono_brownianFirstHitTimes n ds hds)
-    have hEval : Measurable (fun q : BrownianPath => fun i => q (brownianFirstHitTimes n ds i)) :=
-      Measurable.of_eval (fun i => ContinuousMap.measurable_eval _)
-    have hneg : Measurable (fun ys : Fin n → ℝ => F (-ys)) := hF.comp measurable_neg
-    have hm : Measurable (fun ys : Fin n → ℝ => ENNReal.ofReal (max 0
-      (negativeConditionedFDDDensity ν (List.ofFn fun i => (brownianFirstHitTimes n ds i : ℝ)) (List.ofFn ys)))) := by
+      (brownianFirstHitTimes_pos n ds hds) (strictMono_brownianFirstHitTimes n ds hds)
+    have hneg : Measurable (fun ys => F (-ys)) := hF.comp measurable_neg
+    refine Eq.trans (lintegral_map hneg (Measurable.of_eval (fun i => ContinuousMap.measurable_eval _))).symm ?_
+    refine Eq.trans ?_ (lintegral_neg_eq_self (fun ys => brownianEntranceFinitePDF ν n ds ys*F ys))
+    rw [hmap,lintegral_withDensity_eq_lintegral_mul _ (by
       simp_rw [negative_pdf_eq ν hν n ds hds]
-      exact (measurable_brownianEntranceFinitePDF ν hν n ds hds).comp measurable_neg
-    calc
-      _ = ∫⁻ ys, F (-ys) ∂Q.map (fun q i => q (brownianFirstHitTimes n ds i)) :=
-        (lintegral_map hneg hEval).symm
-      _ = ∫⁻ ys, brownianEntranceFinitePDF ν n ds (-ys)*F (-ys) := by
-        rw [hmap,lintegral_withDensity_eq_lintegral_mul _ hm hneg]
-        exact lintegral_congr (fun ys => congrArg (fun a => a*F (-ys)) (negative_pdf_eq ν hν n ds hds ys))
-      _ = _ := lintegral_neg_eq_self (fun ys => brownianEntranceFinitePDF ν n ds ys*F ys)
+      exact (measurable_brownianEntranceFinitePDF ν hν n ds hds).comp measurable_neg) hneg]
+    exact lintegral_congr (fun ys => congrArg (·*F (-ys)) (negative_pdf_eq ν hν n ds hds ys))
   · have hz : n = 0 := Nat.eq_zero_of_not_pos hn
     subst n
     have he (ys : Fin 0 → ℝ) : ys = Fin.elim0 := Subsingleton.elim _ _
-    have hv : (volume : Measure (Fin 0 → ℝ)) univ = 1 := Measure.pi_empty_univ (fun _ : Fin 0 => (volume : Measure ℝ))
-    simp only [he,brownianEntranceFinitePDF,one_mul,lintegral_const,measure_univ,hv,mul_one]
+    have hv : (volume : Measure (Fin 0 → ℝ)) univ = 1 := Measure.pi_empty_univ _
+    simp [he,brownianEntranceFinitePDF,one_mul,lintegral_const,measure_univ,hv,mul_one]
 
 /-- The finite entrance density has mass one, as a consequence of the given path law. -/
 theorem lintegral_brownianEntranceFinitePDF_one (Q : Measure BrownianPath)
@@ -334,24 +737,23 @@ theorem brownianBelowConditionedLaw_tendsto_entrance_cylinder (P : Measure Brown
     Tendsto (fun k => ∫⁻ q, F (fun i => q (brownianFirstHitTimes n ds i))
         ∂brownianBelowConditionedLaw P ν (xs k)) atTop
       (𝓝 (∫⁻ q, F (fun i => q (brownianFirstHitTimes n ds i)) ∂Q)) := by
-  have hwithin : Tendsto xs atTop (𝓝[>] 0) := tendsto_nhdsWithin_iff.mpr
+  have hwithin := tendsto_nhdsWithin_iff.mpr
     ⟨hxlim,Filter.Eventually.of_forall hxs⟩
   let fn : ℕ → (Fin n → ℝ) → ℝ≥0∞ := fun k => brownianDoobFinitePDF ν n ds (xs k)
   let g := brownianEntranceFinitePDF ν n ds
-  let φ : ℕ → (Fin n → ℝ) → ℝ≥0∞ := fun k ys => F (fun i => xs k-ys i)
+  let φ : ℕ → (Fin n → ℝ) → ℝ≥0∞ := fun k ys => F (xs k-ys ·)
   let ψ : (Fin n → ℝ) → ℝ≥0∞ := fun ys => F (-ys)
   have hφ (k : ℕ) : Measurable (φ k) := hF.measurable.comp
     (Measurable.of_eval (fun i => measurable_const.sub (measurable_pi_apply i)))
-  have hψ : Measurable ψ := hF.measurable.comp measurable_neg
-  have hφlim (ys : Fin n → ℝ) : Tendsto (fun k => φ k ys) atTop (𝓝 (ψ ys)) := by
+  have hφlim (ys : Fin n → ℝ) : Tendsto (φ · ys) atTop (𝓝 (ψ ys)) := by
     apply hF.continuousAt.tendsto.comp
     apply tendsto_pi_nhds.mpr
     intro i
-    simpa only [zero_sub,Pi.neg_apply] using hxlim.sub (tendsto_const_nhds (x := ys i))
+    simpa only [zero_sub,Pi.neg_apply] using hxlim.sub (tendsto_const_nhds)
   have hlim := density_test_limit volume fn g
-    (fun k => measurable_brownianDoobFinitePDF ν hν n ds hds (xs k) (hxs k))
+    (fun k => measurable_brownianDoobFinitePDF ν hν n ds hds _ (hxs k))
     (measurable_brownianEntranceFinitePDF ν hν n ds hds)
-    (fun k => lintegral_brownianDoobFinitePDF_one P hB ν hν n ds hds (xs k) (hxs k))
+    (fun k => lintegral_brownianDoobFinitePDF_one P hB ν hν n ds hds _ (hxs k))
     (lintegral_brownianEntranceFinitePDF_one Q ν hν hQ n ds hds)
     (fun ys => (brownianDoobFinitePDF_tendsto_entrance ν hν n ds hds ys).comp hwithin)
     φ ψ hφ K hK (fun k ys => hbound _) hφlim
@@ -359,22 +761,18 @@ theorem brownianBelowConditionedLaw_tendsto_entrance_cylinder (P : Measure Brown
       ∫⁻ q, F (fun i => q (brownianFirstHitTimes n ds i)) ∂brownianBelowConditionedLaw P ν (xs k) := by
     have hm : Measurable (fun q : BrownianPath => fun i => xs k-q (brownianFirstHitTimes n ds i)) :=
       Measurable.of_eval (fun i => measurable_const.sub (ContinuousMap.measurable_eval _))
-    have he := brownianBelowConditionedLaw_finite_positive_density_map P hB ν (xs k) hν (hxs k) n ds hds
+    have he := brownianBelowConditionedLaw_finite_positive_density_map P hB ν _ hν (hxs k) n ds hds
     calc
       _ = ∫⁻ ys, φ k ys ∂volume.withDensity (brownianDoobFinitePDF ν n ds (xs k)) :=
         (lintegral_withDensity_eq_lintegral_mul _
-          (measurable_brownianDoobFinitePDF ν hν n ds hds (xs k) (hxs k)) (hφ k)).symm
+          (measurable_brownianDoobFinitePDF ν hν n ds hds _ (hxs k)) (hφ k)).symm
       _ = ∫⁻ ys, φ k ys ∂(brownianBelowConditionedLaw P ν (xs k)).map
           (fun q i => xs k-q (brownianFirstHitTimes n ds i)) := by rw [he]
       _ = _ := by
         rw [lintegral_map (hφ k) hm]
-        apply lintegral_congr
-        intro q
-        apply congrArg F
-        funext i
-        exact sub_sub_cancel _ _
+        grind
   have hgiven : (∫⁻ ys, g ys*ψ ys) = ∫⁻ q, F (fun i => q (brownianFirstHitTimes n ds i)) ∂Q := by
-    rw [← negativeConditionedLaw_finite_positive_lintegral Q ν hν hQ n ds hds ψ hψ]
+    rw [← negativeConditionedLaw_finite_positive_lintegral Q ν hν hQ n ds hds ψ (hF.measurable.comp measurable_neg)]
     apply lintegral_congr
     intro q
     apply congrArg F
@@ -383,5 +781,336 @@ theorem brownianBelowConditionedLaw_tendsto_entrance_cylinder (P : Measure Brown
   simp_rw [hactual,hgiven] at hlim
   exact hlim
 
+end DOZZ.Proofs
+
+namespace DOZZ.Proofs
+
+open Filter Function MeasureTheory ProbabilityTheory Set
+open scoped BigOperators ENNReal NNReal Topology
+
+/-!
+# Exact first-hit laws selected by lifetime cells
+
+A countable measurable selector partitions a nonnegative integral into its
+disjoint measurable fibers. On every fiber, its selected finite observation
+tuple is deterministic. Restricting the proved finite ordered marked law to
+a lifetime cell lying beyond its last observation gives exactly the same
+restriction of its full product-density measure.
+
+Summing these actual cell identities identifies the entire law selected by
+the lifetime. Both the selected observation map and the selected density are
+measurable by their countable families. The actual selected pushforward equals
+its selected density measure on the prescribed lifetime domain. That density
+measure is finite because it is the restricted Brownian observation law.
+
+For the reversal grid, round the real lifetime upward to its dyadic ceiling.
+Clip every deterministic grid horizon above the fixed localization cutoff;
+this makes every tuple in the countable family positive and ordered, even
+when its lifetime cell is empty. On a lifetime above the cutoff, the clipped
+selected horizon equals the literal ceiling.
+
+A mesh smaller than the first reversed observation time puts the whole
+selected forward tuple strictly before the actual lifetime cell. Every
+observation time in that tuple is positive when the cutoff exceeds the last
+reversed observation. These are proved geometric facts, rather than inputs
+asserting a probabilistic reversal law.
+
+The exact dyadic-cell density identity is then a specialization of the
+countable-selector identity for all nonnegative measurable observation tests.
+Its density retains the complete finite killed/hitting factors and the actual
+absolute lifetime mark. No Markov restart is made at the selected grid time.
+Each probabilistic identity is applied at fixed deterministic cell times.
+
+Dyadic widths tend to zero. The lifetime ceilings converge to the input time,
+and every selected forward observation time converges to its lifetime-indexed
+time. Continuity of each actual path gives convergence of the entire finite
+observation tuple together with its unchanged lifetime mark.
+
+Passing the cell densities through a localized integral limit, and identifying
+the conditioned last-exit marked law, remain the next proof steps. The grid
+law and pathwise convergence alone do not assert the final reversal.
+-/
+
+/-- A countable measurable selector partitions every nonnegative integral into its disjoint fibers. -/
+theorem brownian_lintegral_selector_fibers {E : Type*} [MeasurableSpace E]
+    (μ : Measure E) (A : Set E) (hA : MeasurableSet A) (κ : E → ℕ) (hκ : Measurable κ)
+    (F : E → ℝ≥0∞) :
+    (∫⁻ z in A, F z ∂μ) = ∑' j, ∫⁻ z in A ∩ {z | κ z = j}, F z ∂μ := by
+  have he : A = ⋃ j : ℕ, A ∩ {z | κ z = j} := by
+    ext z
+    simp only [mem_iUnion,mem_inter_iff,mem_ofPred_eq]
+    exact ⟨fun hz => ⟨κ z,hz,rfl⟩,fun ⟨_,hz,_⟩ => hz⟩
+  have hm (j : ℕ) : MeasurableSet (A ∩ {z | κ z = j}) := hA.inter (measurableSet_eq_fun hκ measurable_const)
+  conv_lhs => rw [he]
+  exact lintegral_iUnion hm (by
+    intro i j hij
+    apply Set.disjoint_left.mpr
+    rintro z ⟨_,hi⟩ ⟨_,hj⟩
+    exact hij (hi.symm.trans hj)) F
+
+/-- The actual observation tuple at fixed absolute times, together with its first-hit lifetime. -/
+def brownianOrderedFirstHitObservation (a c : ℝ) (n : ℕ) (ts : Fin n → ℝ≥0)
+    (p : BrownianPath) : (Fin n → ℝ) × ℝ :=
+  ((fun i => c-(p (ts i)+a*(ts i : ℝ))), (firstPassageTime (driftedBrownianPath a p) c : ℝ))
+
+/-- Every fixed absolute-time observation map is measurable on the actual path carrier. -/
+theorem measurable_brownianOrderedFirstHitObservation (a c : ℝ) (n : ℕ) (ts : Fin n → ℝ≥0) :
+    Measurable (brownianOrderedFirstHitObservation a c n ts) := by
+  refine Measurable.prodMk ?_ (NNReal.continuous_coe.measurable.comp ((measurable_firstPassageTime c).comp
+    (continuous_driftedBrownianPath.measurable.comp (measurable_const.prodMk measurable_id))))
+  apply measurable_pi_iff.mpr
+  intro i
+  exact measurable_const.sub ((ContinuousMap.measurable_eval _).add measurable_const)
+
+/-- A finite ordered marked law restricted to any lifetime cell beyond its last observation has exactly the corresponding restriction of its full density. -/
+theorem brownianPath_firstHit_ordered_cell_map (P : Measure BrownianPath)
+    (hB : IsBrownianReal (fun t p => p t) P) (a c : ℝ) (ha : 0 < a) (hc : 0 < c)
+    (n : ℕ) (ts : Fin (n+1) → ℝ≥0) (ht0 : ∀ i, 0 < ts i) (hts : StrictMono ts)
+    (S : Set ℝ) (hS : MeasurableSet S) (hafter : ∀ t ∈ S, ts (Fin.last n) < t) :
+    (P.restrict {p : BrownianPath | (firstPassageTime (driftedBrownianPath a p) c : ℝ) ∈ S}).map
+      (brownianOrderedFirstHitObservation a c (n+1) ts) =
+      ((volume.prod volume).withDensity (fun z =>
+        brownianFirstHitFinitePDF a (n+1) (brownianFirstHitElapsed (n+1) ts) c z.1 z.2)).restrict {z | z.2 ∈ S} := by
+  /- The actual finite ordered observation/lifetime law has the explicit density at those exact absolute times. -/
+  have he :
+      (P.restrict {p : BrownianPath | ts (Fin.last n) < firstPassageTime (driftedBrownianPath a p) c}).map
+        (fun p => ((fun i => c-(p (ts i)+a*ts i)),
+          (firstPassageTime (driftedBrownianPath a p) c : ℝ))) =
+        (volume.prod volume).withDensity (fun z =>
+          brownianFirstHitFinitePDF a (n+1) (brownianFirstHitElapsed (n+1) ts) c z.1 z.2) := by
+    have he := brownianPath_firstHit_finite_density_map P hB a c ha hc _
+      _ (brownianFirstHitElapsed_pos _ ts ht0 hts)
+    rw [brownianFirstHitHorizon_elapsed n ts hts.monotone] at he
+    rw [show brownianFirstHitSamples _ (brownianFirstHitElapsed _ ts) a c =
+        (fun p => fun i => c-(p (ts i)+a*ts i)) by
+      funext p i
+      simp only [brownianFirstHitSamples,brownianFirstHitTimes_elapsed n ts hts.monotone]] at he
+    exact he
+  change (P.restrict {p : BrownianPath | ts (Fin.last n) < firstPassageTime (driftedBrownianPath a p) c}).map
+    (brownianOrderedFirstHitObservation a c _ ts) = _ at he
+  rw [← he,
+    Measure.restrict_map (measurable_brownianOrderedFirstHitObservation a c (n+1) ts) (show MeasurableSet {z : (Fin (n+1) → ℝ) × ℝ | z.2 ∈ S} from hS.preimage measurable_snd), Measure.restrict_restrict_of_subset (by
+      intro p hp
+      exact NNReal.coe_lt_coe.mp (hafter _ hp))]
+  rfl
+
+/-- A measurable lifetime selector chooses a finite observation tuple from a countable family. -/
+def brownianSelectedFirstHitObservation (a c : ℝ) (n : ℕ)
+    (κ : ℝ → ℕ) (ts : ℕ → Fin n → ℝ≥0) (p : BrownianPath) : (Fin n → ℝ) × ℝ :=
+  brownianOrderedFirstHitObservation a c n (ts (κ (firstPassageTime (driftedBrownianPath a p) c : ℝ))) p
+
+/-- The complete actual observation map selected by its lifetime is measurable. -/
+theorem measurable_brownianSelectedFirstHitObservation (a c : ℝ) (n : ℕ)
+    (κ : ℝ → ℕ) (hκ : Measurable κ) (ts : ℕ → Fin n → ℝ≥0) :
+    Measurable (brownianSelectedFirstHitObservation a c n κ ts) := by
+  have hmτ : Measurable (fun p => (firstPassageTime (driftedBrownianPath a p) c : ℝ)) :=
+    NNReal.continuous_coe.measurable.comp ((measurable_firstPassageTime c).comp
+      (continuous_driftedBrownianPath.measurable.comp (measurable_const.prodMk measurable_id)))
+  have hm : Measurable (fun z : ℕ × BrownianPath => brownianOrderedFirstHitObservation a c n (ts z.1) z.2) :=
+    measurable_from_prod_countable_right (fun j => measurable_brownianOrderedFirstHitObservation a c n (ts j))
+  exact hm.comp ((hκ.comp hmτ).prodMk measurable_id)
+
+/-- The countably selected complete finite density is a measurable function of states and absolute lifetime. -/
+theorem measurable_brownianSelectedFirstHitPDF (a c : ℝ) (n : ℕ)
+    (κ : ℝ → ℕ) (hκ : Measurable κ) (ts : ℕ → Fin n → ℝ≥0) :
+    Measurable (fun z : (Fin n → ℝ) × ℝ =>
+      brownianFirstHitFinitePDF a n (brownianFirstHitElapsed n (ts (κ z.2))) c z.1 z.2) := by
+  have hm : Measurable (fun z : ℕ × ((Fin n → ℝ) × ℝ) =>
+      brownianFirstHitFinitePDF a n (brownianFirstHitElapsed n (ts z.1)) c z.2.1 z.2.2) :=
+    measurable_from_prod_countable_right (fun j =>
+      measurable_brownianFirstHitFinitePDF_fixed a c n (brownianFirstHitElapsed n (ts j)))
+  exact hm.comp ((hκ.comp measurable_snd).prodMk measurable_id)
+
+/-- Countably selected deterministic observation tuples have their exact selected density law whenever every selected observation precedes the actual lifetime cell. -/
+theorem brownianPath_firstHit_selected_lintegral (P : Measure BrownianPath)
+    (hB : IsBrownianReal (fun t p => p t) P) (a c : ℝ) (ha : 0 < a) (hc : 0 < c)
+    (n : ℕ) (κ : ℝ → ℕ) (hκ : Measurable κ) (ts : ℕ → Fin (n+1) → ℝ≥0)
+    (ht0 : ∀ j i, 0 < ts j i) (hts : ∀ j, StrictMono (ts j))
+    (A : Set ℝ) (hA : MeasurableSet A) (hafter : ∀ t ∈ A, ts (κ t) (Fin.last n) < t)
+    (H : ((Fin (n+1) → ℝ) × ℝ) → ℝ≥0∞) (hH : Measurable H) :
+    (∫⁻ p in {p : BrownianPath | (firstPassageTime (driftedBrownianPath a p) c : ℝ) ∈ A},
+      H (brownianSelectedFirstHitObservation a c (n+1) κ ts p) ∂P) =
+      ∫⁻ z : (Fin (n+1) → ℝ) × ℝ in {z | z.2 ∈ A},
+        brownianFirstHitFinitePDF a (n+1) (brownianFirstHitElapsed (n+1) (ts (κ z.2))) c z.1 z.2*H z ∂volume.prod volume := by
+  /- Every nonnegative test of a finite ordered law in a lifetime cell integrates against its exact cell density. -/
+  have brownianPath_firstHit_ordered_cell_lintegral (ts : Fin (n+1) → ℝ≥0) (ht0 : ∀ i, 0 < ts i)
+      (hts : StrictMono ts) (S : Set ℝ) (hS : MeasurableSet S)
+      (hafter : ∀ t ∈ S, ts (Fin.last n) < t) (H : ((Fin (n+1) → ℝ) × ℝ) → ℝ≥0∞)
+      (hH : Measurable H) :
+      (∫⁻ p in {p : BrownianPath | (firstPassageTime (driftedBrownianPath a p) c : ℝ) ∈ S},
+        H (brownianOrderedFirstHitObservation a c (n+1) ts p) ∂P) =
+        ∫⁻ z : (Fin (n+1) → ℝ) × ℝ in {z | z.2 ∈ S},
+          brownianFirstHitFinitePDF a (n+1) (brownianFirstHitElapsed (n+1) ts) c z.1 z.2*H z ∂volume.prod volume := by
+    refine Eq.trans (lintegral_map hH (measurable_brownianOrderedFirstHitObservation a c _ ts)).symm ?_
+    rw [brownianPath_firstHit_ordered_cell_map P hB a c ha hc n ts ht0 hts S hS hafter,
+      restrict_withDensity (show MeasurableSet {z : (Fin (n+1) → ℝ) × ℝ | z.2 ∈ S} from hS.preimage measurable_snd), lintegral_withDensity_eq_lintegral_mul _
+          (measurable_brownianFirstHitFinitePDF_fixed a c (n+1) (brownianFirstHitElapsed (n+1) ts)) hH]
+    rfl
+  have hmτ : Measurable (fun p => (firstPassageTime (driftedBrownianPath a p) c : ℝ)) :=
+    NNReal.continuous_coe.measurable.comp ((measurable_firstPassageTime c).comp
+      (continuous_driftedBrownianPath.measurable.comp (measurable_const.prodMk measurable_id)))
+  rw [brownian_lintegral_selector_fibers P {p : BrownianPath | (firstPassageTime (driftedBrownianPath a p) c : ℝ) ∈ A}
+      (hA.preimage hmτ) _
+      (hκ.comp hmτ),
+    brownian_lintegral_selector_fibers (volume.prod volume) {z : (Fin (n+1) → ℝ) × ℝ | z.2 ∈ A}
+      (hA.preimage measurable_snd) (fun z => κ z.2)
+      (hκ.comp measurable_snd)]
+  apply tsum_congr
+  intro j
+  let S := A ∩ {t | κ t = j}
+  have hS : MeasurableSet S := hA.inter (measurableSet_eq_fun hκ measurable_const)
+  change (∫⁻ p in {p : BrownianPath | (firstPassageTime (driftedBrownianPath a p) c : ℝ) ∈ S},
+      H (brownianSelectedFirstHitObservation a c _ κ ts p) ∂P) =
+    ∫⁻ z : (Fin (n+1) → ℝ) × ℝ in {z | z.2 ∈ S},
+      brownianFirstHitFinitePDF a _ (brownianFirstHitElapsed _ (ts (κ z.2))) c z.1 z.2*H z ∂volume.prod volume
+  trans ∫⁻ p in {p : BrownianPath | (firstPassageTime (driftedBrownianPath a p) c : ℝ) ∈ S},
+    H (brownianOrderedFirstHitObservation a c _ (ts j) p) ∂P
+  · apply lintegral_congr_ae
+    filter_upwards [ae_restrict_mem (hS.preimage hmτ)] with p hp
+    dsimp [brownianSelectedFirstHitObservation]
+    rw [hp.2]
+  rw [brownianPath_firstHit_ordered_cell_lintegral (ts j) (ht0 j) (hts j) S hS (by
+    intro t ht
+    have hh := hafter t ht.1
+    rw [ht.2] at hh
+    exact hh) H hH]
+  apply lintegral_congr_ae
+  filter_upwards [ae_restrict_mem (hS.preimage measurable_snd)] with z hz
+  rw [hz.2]
+
+/-- A dyadic lifetime-cell index, defined measurably on the whole real time axis. -/
+def brownianLifetimeCellIndex (m : ℕ) (t : ℝ) : ℕ :=
+  Nat.ceil (Real.toNNReal t*brownianDyadicMesh m)
+
+/-- The dyadic lifetime ceiling, without any stopping-time assertion. -/
+def brownianLifetimeCeiling (m : ℕ) (t : ℝ) : ℝ≥0 :=
+  (brownianLifetimeCellIndex m t : ℝ≥0)/brownianDyadicMesh m
+
+/-- The dyadic lifetime index is a measurable countable selector. -/
+theorem measurable_brownianLifetimeCellIndex (m : ℕ) : Measurable (brownianLifetimeCellIndex m) := Nat.measurable_ceil.comp (measurable_real_toNNReal.mul_const _)
+
+/-- The dyadic lifetime ceiling is at least its nonnegative input time. -/
+theorem brownianLifetimeCeiling_lower (m : ℕ) (t : ℝ) :
+    Real.toNNReal t ≤ brownianLifetimeCeiling m t := by
+  have hq : 0 < brownianDyadicMesh m := pow_pos (by norm_num) m
+  apply (le_div_iff₀ hq).mpr
+  exact_mod_cast Nat.le_ceil _
+
+/-- The lifetime ceiling differs from its input by at most one dyadic mesh interval. -/
+theorem brownianLifetimeCeiling_upper (m : ℕ) (t : ℝ) :
+    brownianLifetimeCeiling m t ≤ Real.toNNReal t+(brownianDyadicMesh m)⁻¹ := by
+  have hq : 0 < brownianDyadicMesh m := pow_pos (by norm_num) m
+  apply (div_le_iff₀ hq).mpr
+  rw [add_mul,inv_mul_cancel₀ hq.ne']
+  refine le_trans ?_ (add_le_add (Nat.floor_le zero_le) le_rfl)
+  exact_mod_cast Nat.ceil_le_floor_add_one _
+
+/-- Dyadic mesh widths tend to zero. -/
+theorem tendsto_brownianLifetimeMesh_zero :
+    Tendsto (fun m => (brownianDyadicMesh m)⁻¹) atTop (𝓝 0) := by
+  have he : (fun m => (brownianDyadicMesh m)⁻¹) = fun m => (1/2)^m := by
+    funext m
+    simp only [brownianDyadicMesh,inv_pow,one_div]
+  exact he ▸ tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
+
+/-- Every dyadic lifetime ceiling converges to the nonnegative input time. -/
+theorem tendsto_brownianLifetimeCeiling (t : ℝ) :
+    Tendsto (brownianLifetimeCeiling · t) atTop (𝓝 (Real.toNNReal t)) := by
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (by
+    simpa using tendsto_const_nhds.add tendsto_brownianLifetimeMesh_zero)
+    (brownianLifetimeCeiling_lower · t) (brownianLifetimeCeiling_upper · t)
+
+/-- A countable grid horizon is clipped above the localization cutoff. -/
+def brownianLifetimeGridHorizon (b : ℝ≥0) (m j : ℕ) : ℝ≥0 :=
+  max b ((j : ℝ≥0)/brownianDyadicMesh m)
+
+/-- On a lifetime above the cutoff, its selected clipped grid horizon is exactly its ceiling. -/
+theorem brownianLifetimeGridHorizon_selected (b : ℝ≥0) (m : ℕ) (t : ℝ) (hbt : b < t) :
+    brownianLifetimeGridHorizon b m (brownianLifetimeCellIndex m t) = brownianLifetimeCeiling m t := by
+  apply max_eq_right
+  exact (NNReal.coe_le_coe.mp (by rw [Real.coe_toNNReal t (le_of_lt ((NNReal.coe_nonneg b).trans_lt hbt))];exact hbt.le)).trans (brownianLifetimeCeiling_lower m t)
+
+/-- The deterministic forward observation times attached to a reversed-time tuple in a lifetime cell. -/
+def brownianReversalGridTimes (n : ℕ) (ss : Fin (n+1) → ℝ≥0) (b : ℝ≥0) (m j : ℕ) : Fin (n+1) → ℝ≥0 :=
+  fun i => brownianLifetimeGridHorizon b m j-ss i.rev
+
+/-- Every clipped-grid forward observation time is positive above the last reversed observation. -/
+theorem brownianReversalGridTimes_pos (n : ℕ) (ss : Fin (n+1) → ℝ≥0)
+    (hss : StrictMono ss) (b : ℝ≥0) (hb : ss (Fin.last n) < b) (m j : ℕ) (i : Fin (n+1)) :
+    0 < brownianReversalGridTimes n ss b m j i := by
+  apply tsub_pos_iff_lt.mpr
+  exact ((hss.monotone (Fin.le_last i.rev)).trans_lt hb).trans_le (le_max_left _ _)
+
+/-- The deterministic forward times in every clipped cell are strictly ordered. -/
+theorem strictMono_brownianReversalGridTimes (n : ℕ) (ss : Fin (n+1) → ℝ≥0)
+    (hss : StrictMono ss) (b : ℝ≥0) (hb : ss (Fin.last n) < b) (m j : ℕ) :
+    StrictMono (brownianReversalGridTimes n ss b m j) := by
+  intro i k hik
+  exact tsub_lt_tsub_left_of_le (((hss.monotone (Fin.le_last i.rev)).trans hb.le).trans (le_max_left _ _)) (hss (Fin.rev_lt_rev.mpr hik))
+
+/-- With a mesh smaller than the first reversed observation time, every selected forward observation lies strictly before its lifetime cell. -/
+theorem brownianReversalGridTimes_last_lt_lifetime (n : ℕ) (ss : Fin (n+1) → ℝ≥0)
+    (hss : StrictMono ss) (b : ℝ≥0) (hb : ss (Fin.last n) < b) (m : ℕ)
+    (hmesh : (brownianDyadicMesh m)⁻¹ < ss 0) (t : ℝ) (hbt : b < t) :
+    brownianReversalGridTimes n ss b m (brownianLifetimeCellIndex m t) (Fin.last n) < t := by
+  have hs0 : ss 0 ≤ brownianLifetimeGridHorizon b m (brownianLifetimeCellIndex m t) :=
+    ((hss.monotone (Fin.zero_le _)).trans hb.le).trans (le_max_left _ _)
+  have hceil : (brownianLifetimeCeiling m t : ℝ) ≤ t+((brownianDyadicMesh m)⁻¹ : ℝ) := by
+    have he := NNReal.coe_le_coe.mpr (brownianLifetimeCeiling_upper m t)
+    rwa [NNReal.coe_add,Real.coe_toNNReal t ((NNReal.coe_nonneg b).trans hbt.le)] at he
+  conv_lhs => rhs; unfold brownianReversalGridTimes
+  rw [Fin.rev_last,NNReal.coe_sub hs0,brownianLifetimeGridHorizon_selected b m t hbt]
+  linarith
+
+/-- The exact dyadic lifetime-cell approximation law follows from countable selection of the actual deterministic finite densities. -/
+theorem brownianPath_firstHit_reversal_grid_lintegral (P : Measure BrownianPath)
+    (hB : IsBrownianReal (fun t p => p t) P) (a c : ℝ) (ha : 0 < a) (hc : 0 < c)
+    (n : ℕ) (ss : Fin (n+1) → ℝ≥0) (hss : StrictMono ss) (b : ℝ≥0) (hb : ss (Fin.last n) < b)
+    (m : ℕ) (hmesh : (brownianDyadicMesh m)⁻¹ < ss 0)
+    (H : ((Fin (n+1) → ℝ) × ℝ) → ℝ≥0∞) (hH : Measurable H) :
+    (∫⁻ p in {p : BrownianPath | b < firstPassageTime (driftedBrownianPath a p) c},
+      H (brownianSelectedFirstHitObservation a c (n+1) (brownianLifetimeCellIndex m)
+        (brownianReversalGridTimes n ss b m) p) ∂P) =
+      ∫⁻ z : (Fin (n+1) → ℝ) × ℝ in {z | (b : ℝ) < z.2},
+        brownianFirstHitFinitePDF a (n+1)
+          (brownianFirstHitElapsed (n+1) (brownianReversalGridTimes n ss b m (brownianLifetimeCellIndex m z.2)))
+          c z.1 z.2*H z ∂volume.prod volume :=
+  brownianPath_firstHit_selected_lintegral P hB a c ha hc n _
+    (measurable_brownianLifetimeCellIndex m) _
+    (brownianReversalGridTimes_pos n ss hss b hb m)
+    (strictMono_brownianReversalGridTimes n ss hss b hb m) _ measurableSet_Ioi
+    (brownianReversalGridTimes_last_lt_lifetime n ss hss b hb m hmesh) H hH
+
+/-- Every selected deterministic forward grid time converges to its lifetime-indexed forward time. -/
+theorem tendsto_brownianReversalGridTimes_selected (n : ℕ) (ss : Fin (n+1) → ℝ≥0)
+    (b : ℝ≥0) (t : ℝ) (hbt : b < t) (i : Fin (n+1)) :
+    Tendsto (fun m => brownianReversalGridTimes n ss b m (brownianLifetimeCellIndex m t) i)
+      atTop (𝓝 (Real.toNNReal t-ss i.rev)) := by
+  have he : (fun m => brownianReversalGridTimes n ss b m (brownianLifetimeCellIndex m t) i) =
+      (brownianLifetimeCeiling · t-ss i.rev) := by
+    funext m
+    unfold brownianReversalGridTimes
+    rw [brownianLifetimeGridHorizon_selected b m t hbt]
+  exact he ▸ (tendsto_brownianLifetimeCeiling t).sub tendsto_const_nhds
+
+/-- The actual complete grid observation and lifetime mark converge pathwise to their lifetime-indexed observations. -/
+theorem tendsto_brownianSelectedFirstHitObservation_grid (a c : ℝ) (n : ℕ)
+    (ss : Fin (n+1) → ℝ≥0) (b : ℝ≥0) (p : BrownianPath)
+    (hp : b < firstPassageTime (driftedBrownianPath a p) c) :
+    Tendsto (fun m => brownianSelectedFirstHitObservation a c (n+1) (brownianLifetimeCellIndex m)
+      (brownianReversalGridTimes n ss b m) p) atTop
+      (𝓝 ((fun i => c-(p (firstPassageTime (driftedBrownianPath a p) c-ss i.rev)+
+        a*(firstPassageTime (driftedBrownianPath a p) c-ss i.rev : ℝ≥0))),
+        (firstPassageTime (driftedBrownianPath a p) c))) := by
+  let τ := firstPassageTime (driftedBrownianPath a p) c
+  have ht (i : Fin (n+1)) : Tendsto
+      (fun m => brownianReversalGridTimes n ss b m (brownianLifetimeCellIndex m τ) i)
+        atTop (𝓝 (τ-ss i.rev)) := by
+    simpa using tendsto_brownianReversalGridTimes_selected n ss b _ hp i
+  rw [nhds_prod_eq]
+  refine Tendsto.prodMk ?_ (tendsto_const_nhds)
+  apply tendsto_pi_nhds.mpr
+  intro i
+  exact (tendsto_const_nhds).sub (((p.continuous.tendsto (τ-ss i.rev)).comp (ht i)).add ((tendsto_const_nhds).mul ((NNReal.continuous_coe.tendsto (τ-ss i.rev)).comp (ht i))))
 
 end DOZZ.Proofs

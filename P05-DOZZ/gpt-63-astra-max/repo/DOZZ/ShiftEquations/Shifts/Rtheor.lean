@@ -4,13 +4,15 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import DOZZ.Brownian.Reflection.RtheorIdentification
-public import DOZZ.Statements.FourPoint.DualCrossingL
-import DOZZ.Brownian.ReflectionPoleIsolation
-import DOZZ.FourPoint.Crossing.GammaHalfCrossing
-import DOZZ.ShiftEquations.Shift.Wrappers
-import DOZZ.ShiftEquations.DualR.Wrapper
-import DOZZ.ShiftEquations.Reflection.EndpointContinuity
+public import DOZZ.FourPoint.Crossing.Assembly
+public import DOZZ.ShiftEquations.DualR.Assembly
+
+public section
+
+namespace DOZZ.Proofs
+
+open Filter MeasureTheory _root_.ProbabilityTheory _root_.Set Topology
+open scoped _root_.ENNReal _root_.NNReal
 
 /-!
 # `R = R^DOZZ` from the second dual crossing seed
@@ -30,13 +32,6 @@ crossing `gammaHalf_crossing`, the reductions below discharge all three from the
 
 So both `R_theor` statements depend only on the second dual seed.
 -/
-
-@[expose] public section
-
-open MeasureTheory ProbabilityTheory Filter Topology Set
-open scoped ENNReal NNReal Topology
-
-namespace DOZZ.Proofs
 
 /-- **`R = R^DOZZ` off the poles, from the second dual seed.** `hseedTwo` is the complete statement
 of `dual_crossing_seed_two` at universe `0`. -/
@@ -84,5 +79,3 @@ theorem reflection_Rtheor_off_poles_of_seedTwo
     P γ μ α hγ hγ2 hμ hα hPole B Z hData
 
 end DOZZ.Proofs
-
-end
