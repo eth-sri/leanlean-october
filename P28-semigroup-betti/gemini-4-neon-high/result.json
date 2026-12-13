@@ -1,0 +1,17 @@
+{
+  "problem_idx": 28,
+  "key": "PALOMAR-2026-10-07-000005-v1",
+  "model_name": "Gemini 4 Neon (high)",
+  "model_id": "gemini-4-neon-high",
+  "harness": "Antigravity 1.5.14",
+  "status": "verified",
+  "verified": true,
+  "failure_label": null,
+  "verification_note": "Final verification passed.",
+  "baseline_tokens": 19921,
+  "final_tokens": 4914,
+  "compression_percent": 75.33256362632397,
+  "credited_compression_percent": 75.33256362632397,
+  "cost": 53.59114605,
+  "elapsed_seconds": 11319.747595419
+}
