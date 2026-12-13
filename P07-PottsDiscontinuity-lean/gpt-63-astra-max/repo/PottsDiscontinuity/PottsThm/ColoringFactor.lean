@@ -1,19 +1,46 @@
 module
 
-public import PottsDiscontinuity.PottsThm.LatticeColorNoise
 public import PottsDiscontinuity.PottsThm.ProductErgodicity
-public import PottsDiscontinuity.RCInfinite.ClusterEvents
-public import Mathlib.Data.Prod.Lex
+public import PottsDiscontinuity.RCInfinite.GraphModification
 
 @[expose] public section
 
+noncomputable section
+
 namespace PottsDiscontinuity.PottsThm
 
-open MeasureTheory Set
-open PottsDiscontinuity.FK
-open PottsDiscontinuity.RCInfinite
+open MeasureTheory Filter Set Topology FK RCInfinite
+open scoped ENNReal Classical
 
-noncomputable section
+abbrev LatticeVertex := ℤ × ℤ
+
+def latticeShiftEquiv (a : LatticeVertex) : LatticeVertex ≃ LatticeVertex where
+  toFun x := x + a
+  invFun x := x - a
+  left_inv x := by simp
+  right_inv x := by simp
+
+theorem eventually_latticeShift_disjoint (F G : Finset LatticeVertex) :
+    ∀ᶠ a : LatticeVertex in cofinite,
+      Disjoint F (G.map (latticeShiftEquiv a).symm.toEmbedding) := by
+  let bad := (G ×ˢ F).image fun p => p.1 - p.2
+  filter_upwards [bad.eventually_cofinite_notMem] with a ha
+  apply Finset.disjoint_left.mpr
+  intro x hxF hxshift
+  obtain ⟨y, hyG, hyx⟩ := Finset.mem_map.mp hxshift
+  have hbad : a ∈ bad := by
+    apply Finset.mem_image.mpr
+    refine ⟨(y, x), Finset.mem_product.mpr ⟨hyG, hxF⟩, ?_⟩
+    apply Prod.ext
+    · have hcoord := congrArg Prod.fst hyx
+      change y.1 - a.1 = x.1 at hcoord
+      change y.1 - x.1 = a.1
+      omega
+    · have hcoord := congrArg Prod.snd hyx
+      change y.2 - a.2 = x.2 at hcoord
+      change y.2 - x.2 = a.2
+      omega
+  contradiction
 
 abbrev Vertex := ℤ × ℤ
 
@@ -29,11 +56,9 @@ private theorem vertexLex_translate_le_iff (a x y : Vertex) :
 clusters. Finite nonempty clusters are represented by their lexicographic
 minimum. -/
 def clusterRepresentative (ω : LatticeConfiguration) (x : Vertex) : Option Vertex := by
-  classical
   exact if h : (cluster ω x).Finite then
-    some (Classical.choose (Set.exists_min_image (cluster ω x) vertexLex h ⟨x, by
-      change (rcInfiniteOpenGraph ω).Reachable x x
-      exact SimpleGraph.Reachable.refl x⟩))
+    some (Classical.choose (Set.exists_min_image (cluster ω x) vertexLex h ⟨x, 
+      SimpleGraph.Reachable.refl x⟩))
   else
     none
 
@@ -41,48 +66,26 @@ theorem clusterRepresentative_spec (ω : LatticeConfiguration) (x y : Vertex) :
     clusterRepresentative ω x = some y ↔
       (cluster ω x).Finite ∧ y ∈ cluster ω x ∧
         ∀ z ∈ cluster ω x, vertexLex y ≤ vertexLex z := by
-  classical
   unfold clusterRepresentative
   split_ifs with h
   · constructor
-    · intro heq
-      have hspec := Classical.choose_spec
-        (Set.exists_min_image (cluster ω x) vertexLex h ⟨x, by
-          change (rcInfiniteOpenGraph ω).Reachable x x
-          exact SimpleGraph.Reachable.refl x⟩)
-      cases heq
-      exact ⟨h, hspec.1, hspec.2⟩
+    · grind
     · rintro ⟨_, hy, hmin⟩
       have hspec := Classical.choose_spec
-        (Set.exists_min_image (cluster ω x) vertexLex h ⟨x, by
-          change (rcInfiniteOpenGraph ω).Reachable x x
-          exact SimpleGraph.Reachable.refl x⟩)
-      have heq : Classical.choose
-          (Set.exists_min_image (cluster ω x) vertexLex h ⟨x, by
-            change (rcInfiniteOpenGraph ω).Reachable x x
-            exact SimpleGraph.Reachable.refl x⟩) = y := by
+        (Set.exists_min_image (cluster ω x) vertexLex h ⟨x, SimpleGraph.Reachable.refl x⟩)
+      exact congrArg some (by
         apply toLex_inj.mp
         apply le_antisymm
-        · exact hspec.2 _ hy
-        · exact hmin _ hspec.1
-      exact congrArg some heq
-  · constructor
-    · simp
-    · rintro ⟨hfinite, _, _⟩
-      exact (h hfinite).elim
+        · apply hspec.2 <;> assumption
+        · exact hmin _ hspec.1)
+  · grind
 
 private theorem cluster_eq_of_reachable (ω : LatticeConfiguration) {x y : Vertex}
     (hxy : (rcInfiniteOpenGraph ω).Reachable x y) : cluster ω x = cluster ω y := by
   ext z
   constructor
-  · intro hz
-    change (rcInfiniteOpenGraph ω).Reachable x z at hz
-    change (rcInfiniteOpenGraph ω).Reachable y z
-    exact hxy.symm.trans hz
-  · intro hz
-    change (rcInfiniteOpenGraph ω).Reachable y z at hz
-    change (rcInfiniteOpenGraph ω).Reachable x z
-    exact hxy.trans hz
+  · solve_by_elim [hxy.symm.trans]
+  · solve_by_elim [hxy.trans]
 
 /-- Canonical finite-cluster representatives agree exactly on connected
 vertices. -/
@@ -91,7 +94,6 @@ theorem clusterRepresentative_eq_iff_reachable (ω : LatticeConfiguration)
     (hfiniteY : (cluster ω y).Finite) :
     clusterRepresentative ω x = clusterRepresentative ω y ↔
       (rcInfiniteOpenGraph ω).Reachable x y := by
-  classical
   constructor
   · intro heq
     have hne : clusterRepresentative ω x ≠ none := by
@@ -99,59 +101,44 @@ theorem clusterRepresentative_eq_iff_reachable (ω : LatticeConfiguration)
     have hsome : ∃ z, clusterRepresentative ω x = some z := by
       cases h : clusterRepresentative ω x with
       | none =>
-        exact (hne h).elim
-      | some z => exact ⟨z, rfl⟩
+        grind
+      | some z => simp
     obtain ⟨z, hz⟩ := hsome
-    have hzy : clusterRepresentative ω y = some z := by rw [← heq, hz]
-    have hxz : z ∈ cluster ω x := (clusterRepresentative_spec ω x z).mp hz |>.2.1
-    have hyz : z ∈ cluster ω y := (clusterRepresentative_spec ω y z).mp hzy |>.2.1
-    change (rcInfiniteOpenGraph ω).Reachable x z at hxz
-    change (rcInfiniteOpenGraph ω).Reachable y z at hyz
-    exact hxz.trans hyz.symm
+    have hzy : clusterRepresentative ω y = some z := by simp_all
+    have hyz := (clusterRepresentative_spec ω y z).mp hzy |>.2.1
+    exact (clusterRepresentative_spec ω x z).mp hz |>.2.1.trans hyz.symm
   · intro hxy
     have hclusters := cluster_eq_of_reachable ω hxy
     obtain ⟨a, ha, hminA⟩ := Set.exists_min_image (cluster ω x) vertexLex hfiniteX
-      ⟨x, by change (rcInfiniteOpenGraph ω).Reachable x x; exact SimpleGraph.Reachable.refl x⟩
+      ⟨x, SimpleGraph.Reachable.refl x⟩
     obtain ⟨b, hb, hminB⟩ := Set.exists_min_image (cluster ω y) vertexLex hfiniteY
-      ⟨y, by change (rcInfiniteOpenGraph ω).Reachable y y; exact SimpleGraph.Reachable.refl y⟩
-    have hba : b ∈ cluster ω x := by rw [hclusters]; exact hb
-    have hab : a ∈ cluster ω y := by rw [← hclusters]; exact ha
-    have hle₁ : vertexLex a ≤ vertexLex b := hminA b hba
-    have hle₂ : vertexLex b ≤ vertexLex a := hminB a hab
-    have hab' : a = b := toLex_inj.mp (le_antisymm hle₁ hle₂)
+      ⟨y, SimpleGraph.Reachable.refl y⟩
+    have hab' := toLex_inj.mp (le_antisymm (hminA b (by grind)) (hminB a (by grind)))
     have hrepA := (clusterRepresentative_spec ω x a).2 ⟨hfiniteX, ha, hminA⟩
     have hrepB := (clusterRepresentative_spec ω y b).2 ⟨hfiniteY, hb, hminB⟩
-    rw [hrepA, hrepB, hab']
+    simp_all
 
 theorem clusterRepresentative_covariant (a : Vertex) (ω : LatticeConfiguration) (x : Vertex) :
     clusterRepresentative (edgeTranslate a ω) (latticeTranslate a x) =
       Option.map (latticeTranslate a) (clusterRepresentative ω x) := by
-  classical
   by_cases hfin : (cluster ω x).Finite
   · obtain ⟨y, hy, hmin⟩ := Set.exists_min_image (cluster ω x) vertexLex hfin
-      ⟨x, by change (rcInfiniteOpenGraph ω).Reachable x x; exact SimpleGraph.Reachable.refl x⟩
-    have himage : (cluster (edgeTranslate a ω) (latticeTranslate a x)).Finite := by
-      rw [cluster_translation]
-      exact hfin.image _
-    have hyspec : latticeTranslate a y ∈
-        cluster (edgeTranslate a ω) (latticeTranslate a x) := by
-      rw [cluster_translation]
-      exact ⟨y, hy, rfl⟩
+      ⟨x, SimpleGraph.Reachable.refl x⟩
     have hminspec : ∀ z ∈ cluster (edgeTranslate a ω) (latticeTranslate a x),
         vertexLex (latticeTranslate a y) ≤ vertexLex z := by
       intro z hz
       rw [cluster_translation] at hz
       obtain ⟨w, hw, rfl⟩ := hz
       exact (vertexLex_translate_le_iff a y w).2 (hmin w hw)
-    have hold := (clusterRepresentative_spec ω x y).2 ⟨hfin, hy, hmin⟩
-    have hnew := (clusterRepresentative_spec (edgeTranslate a ω)
-      (latticeTranslate a x) (latticeTranslate a y)).2 ⟨himage, hyspec, hminspec⟩
-    simp [hold, hnew]
+    simp [(clusterRepresentative_spec ω x y).2 ⟨hfin, hy, hmin⟩, (clusterRepresentative_spec (edgeTranslate a ω)
+      (latticeTranslate a x) (latticeTranslate a y)).2 ⟨by
+        simp [cluster_translation, hfin.image], by
+        rw [cluster_translation]
+        solve_by_elim, hminspec⟩]
   · have hnewInf : (cluster (edgeTranslate a ω) (latticeTranslate a x)).Infinite := by
       rw [cluster_translation]
       exact (Set.infinite_image_iff
-        (show Set.InjOn (latticeTranslate a) (cluster ω x) from
-          (latticeTranslationIso a).injective.injOn)).2 hfin
+        ((latticeTranslationIso a).injective.injOn)).2 hfin
     have hleft : clusterRepresentative (edgeTranslate a ω) (latticeTranslate a x) = none := by
       simp [clusterRepresentative, hnewInf]
     have hright : Option.map (latticeTranslate a) (clusterRepresentative ω x) = none := by
@@ -160,14 +147,11 @@ theorem clusterRepresentative_covariant (a : Vertex) (ω : LatticeConfiguration)
 
 theorem clusterRepresentative_none_iff (ω : LatticeConfiguration) (x : Vertex) :
     clusterRepresentative ω x = none ↔ (cluster ω x).Infinite := by
-  classical
   by_cases h : (cluster ω x).Finite
-  · simp [clusterRepresentative, h]
+  · simp [clusterRepresentative]
   · constructor
-    · intro _
-      exact h
-    · intro _
-      simp [clusterRepresentative, h]
+    · simp_all
+    · simp [clusterRepresentative, h]
 
 /-- Colour finite clusters from the iid coordinate of their canonical
 representative and pin infinite clusters to `c₀`. -/
@@ -180,13 +164,10 @@ theorem measurableSet_clusterRepresentative (x y : Vertex) :
   have hfinite : MeasurableSet {ω : LatticeConfiguration | (cluster ω x).Finite} := by
     have heq : {ω : LatticeConfiguration | (cluster ω x).Finite} = (infiniteAt x)ᶜ := by
       ext ω
-      change (cluster ω x).Finite ↔ ¬¬(cluster ω x).Finite
-      classical
+      change _ ↔ ¬¬(cluster ω x).Finite
       tauto
     rw [heq]
     exact (measurableSet_infiniteAt x).compl
-  have hmem : MeasurableSet {ω : LatticeConfiguration | y ∈ cluster ω x} :=
-    measurableSet_open_reachable x y
   have hmin : MeasurableSet {ω : LatticeConfiguration |
       ∀ z, z ∈ cluster ω x → vertexLex y ≤ vertexLex z} := by
     have heq : {ω : LatticeConfiguration |
@@ -200,39 +181,23 @@ theorem measurableSet_clusterRepresentative (x y : Vertex) :
     intro z
     by_cases hle : vertexLex y ≤ vertexLex z
     · simp [hle]
-    · have hreach : {ω : LatticeConfiguration | z ∈ cluster ω x} =
-          {ω | (rcInfiniteOpenGraph ω).Reachable x z} := rfl
-      rw [show {ω : LatticeConfiguration | z ∈ cluster ω x →
+    · rw [show {ω : LatticeConfiguration | z ∈ cluster ω x →
           vertexLex y ≤ vertexLex z} =
           {ω : LatticeConfiguration | z ∉ cluster ω x} by
-            ext ω
             simp [hle]]
-      have hnot : {ω : LatticeConfiguration | z ∉ cluster ω x} =
-          {ω | ¬(rcInfiniteOpenGraph ω).Reachable x z} := by
-        ext ω
-        rfl
-      rw [hnot]
       exact (measurableSet_open_reachable x z).compl
   rw [show {ω : LatticeConfiguration | clusterRepresentative ω x = some y} =
       {ω | (cluster ω x).Finite ∧ y ∈ cluster ω x ∧
         ∀ z ∈ cluster ω x, vertexLex y ≤ vertexLex z} by
-        ext ω
-        change clusterRepresentative ω x = some y ↔ _
-        exact clusterRepresentative_spec ω x y]
-  exact hfinite.inter (hmem.inter hmin)
+        simp [clusterRepresentative_spec]]
+  exact hfinite.inter ((measurableSet_open_reachable x y).inter hmin)
 
 theorem measurable_clusterColoring {C : Type*} [MeasurableSpace C]
     [MeasurableSingletonClass C] [Fintype C] (c₀ : C) :
-    Measurable (clusterColoring c₀ :
-      LatticeConfiguration × (Vertex → C) → Vertex → C) := by
-  classical
+    Measurable (clusterColoring c₀) := by
   apply measurable_pi_iff.mpr
-  intro x
-  change ∀ s : Set C, MeasurableSet s →
-    MeasurableSet ((fun z : LatticeConfiguration × (Vertex → C) =>
-      clusterColoring c₀ z x) ⁻¹' s)
-  intro s hs
-  have hdecomp : s = ⋃ c : {c : C // c ∈ s}, ({c.1} : Set C) := by
+  intro x s hs
+  have hdecomp : s = ⋃ c : {c : C // c ∈ s}, ({c.1}) := by
     ext c
     simp
   rw [hdecomp, Set.preimage_iUnion]
@@ -251,71 +216,126 @@ theorem measurable_clusterColoring {C : Type*} [MeasurableSpace C]
     · intro hz
       cases hr : clusterRepresentative ω x with
       | none =>
-        have hinf := (clusterRepresentative_none_iff ω x).mp hr
-        exact Or.inl ⟨hinf, by simpa [clusterColoring, hr] using hz⟩
+        exact Or.inl ⟨(clusterRepresentative_none_iff ω x).mp hr, by simpa [clusterColoring, hr] using hz⟩
       | some y =>
         apply Or.inr
         exact ⟨y, ⟨hr, by simpa [clusterColoring, hr] using hz⟩⟩
     · rintro (⟨hinf, hc⟩ | ⟨y, hr, hc⟩)
-      · have hr := (clusterRepresentative_none_iff ω x).2 hinf
-        simpa [clusterColoring, hr] using hc
-      · change clusterRepresentative ω x = some y at hr
+      · simpa [clusterColoring, (clusterRepresentative_none_iff ω x).2 hinf] using hc
+      · change _ = some y at hr
         simpa [clusterColoring, hr] using hc
   change MeasurableSet {z : LatticeConfiguration × (Vertex → C) |
     clusterColoring c₀ z x = c.1}
   rw [hpre]
   apply MeasurableSet.union
   · apply (measurableSet_infiniteAt x).prod
-    by_cases h : c₀ = c.1 <;> simp [h]
+    simp
   · exact MeasurableSet.iUnion fun y =>
       (measurableSet_clusterRepresentative x y).prod <| by
         have heval : Measurable (fun u : Vertex → C => u y) := measurable_pi_apply y
-        have hset : {u : Vertex → C | u y = c.1} =
-            (fun u : Vertex → C => u y) ⁻¹' {c.1} := by
-          ext u
-          simp
-        rw [hset]
         exact heval (measurableSet_singleton c.1)
 
 theorem clusterColoring_equivariant {C : Type*} (c₀ : C) (a : Vertex)
     (z : LatticeConfiguration × (Vertex → C)) (x : Vertex) :
     clusterColoring c₀
-        (productShift (fun a ω => edgeTranslate a ω)
-          (fun a u => iidFieldShift (latticeShiftEquiv a) u) a z) x =
+        (productShift (fun a => edgeTranslate a)
+          (fun a => iidFieldShift (latticeShiftEquiv a)) a z) x =
       clusterColoring c₀ z (x - a) := by
   rcases z with ⟨ω, u⟩
   have hrep := clusterRepresentative_covariant a ω (latticeTranslate (-a) x)
   have hcancel : latticeTranslate a (latticeTranslate (-a) x) = x := by
-    simpa using (latticeTranslate_neg_cancel (-a) x)
+    simpa using latticeTranslate_neg_cancel (-a) x
   rw [hcancel] at hrep
-  have hcoord : latticeTranslate (-a) x = x - a := by
-    ext <;> simp [latticeTranslate, sub_eq_add_neg]
+  have hcoord : latticeTranslate (-a) x = x - a := rfl
   cases hr : clusterRepresentative ω (x - a) with
   | none =>
     rw [← hcoord] at hr
-    have hnone : clusterRepresentative ω (latticeTranslate (-a) x) = none := by
-      exact hr
-    have hnone' : clusterRepresentative ω (x - a) = none := by
-      rw [← hcoord]
-      exact hnone
-    simp [clusterColoring, productShift, latticeShiftEquiv, hrep, hnone,
+    have hnone' : clusterRepresentative ω (x - a) = none := hr
+    simp [clusterColoring, productShift, latticeShiftEquiv, hrep, hr,
       hnone']
   | some y =>
     rw [← hcoord] at hr
-    have hsome : clusterRepresentative ω (latticeTranslate (-a) x) = some y := by
-      exact hr
-    have hsome' : clusterRepresentative ω (x - a) = some y := by
-      rw [← hcoord]
-      exact hsome
-    have harg : (latticeTranslate a y) - a = y := by
+    have hsome' : clusterRepresentative ω (x - a) = some y := hr
+    have harg : latticeTranslate a y - a = y := by
       ext <;> dsimp [latticeTranslate] <;> omega
-    have hshift : iidFieldShift (latticeShiftEquiv a) u (latticeTranslate a y) = u y := by
-      rw [iidFieldShift]
-      change u ((latticeTranslate a y) - a) = u y
-      rw [harg]
-    simp only [clusterColoring, productShift, hrep, hsome, hsome', Option.map_some,
+    simp [clusterColoring, productShift, hrep, hr, hsome', Option.map_some,
       Option.elim_some]
-    exact hshift
+    exact by
+      change u (latticeTranslate a y - a) = u y; rw [harg]
 
-end
+/-- A measurable equivariant factor of the product of two mixing lattice
+actions is translation ergodic. -/
+theorem mixingProduct_factor_translationErgodic {C : Type*} [MeasurableSpace C]
+    {μ : Measure LatticeConfiguration} {ν : Measure (Vertex → C)}
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    (T : Vertex → LatticeConfiguration → LatticeConfiguration)
+    (S : Vertex → (Vertex → C) → (Vertex → C))
+    (hTpres : ∀ a, MeasurePreserving (T a) μ μ)
+    (hSpres : ∀ a, MeasurePreserving (S a) ν ν)
+    (hTmix : ∀ A B : Set LatticeConfiguration, MeasurableSet A → MeasurableSet B →
+      Tendsto (fun a => μ.real (A ∩ T a ⁻¹' B)) cofinite
+        (𝓝 (μ.real A * μ.real B)))
+    (hSmix : ∀ A B : Set (Vertex → C), MeasurableSet A → MeasurableSet B →
+      Tendsto (fun a => ν.real (A ∩ S a ⁻¹' B)) cofinite
+        (𝓝 (ν.real A * ν.real B)))
+    (F : LatticeConfiguration × (Vertex → C) → Vertex → C)
+    (hF : Measurable F)
+    (hFshift : ∀ a z x, F (productShift T S a z) x = F z (x - a)) :
+    PottsDiscontinuity.IsTranslationErgodic
+      ((μ.prod ν).map F) := by
+  have hQmeas (a : Vertex) : Measurable ((productShift T S) a) := ((hTpres a).measurable.comp measurable_fst).prodMk ((hSpres a).measurable.comp measurable_snd)
+  have hQpres (a : Vertex) : MeasurePreserving ((productShift T S) a) (μ.prod ν) (μ.prod ν) := 
+    (hTpres a).prod (hSpres a)
+  have hτmeas (a : Vertex) : Measurable (fun σ : Vertex → C => fun x => σ (x + a)) :=
+    measurable_pi_iff.mpr fun x => measurable_pi_apply (x + a)
+  constructor
+  · intro a
+    rw [Measure.map_map (hτmeas a) hF]
+    have hcomp : (fun σ : Vertex → C => fun x => σ (x + a)) ∘ F = F ∘ (productShift T S) (-a) := by
+      funext z x
+      simpa using (hFshift (-a) z x).symm
+    rw [hcomp, ← Measure.map_map hF (hQmeas (-a)), (hQpres (-a)).map_eq]
+  · intro A hA hAinv
+    let E := F ⁻¹' A
+    have hEinv : ∀ a, (productShift T S) a ⁻¹' E = E := by
+      intro a
+      ext z
+      change F ((productShift T S) a z) ∈ A ↔ _
+      rw [funext (hFshift a z)]
+      have hinv := Set.ext_iff.mp (hAinv (-a)) (F z)
+      assumption
+    rcases mixingProduct_invariant_event μ ν T S hTpres hSpres hTmix hSmix (hF hA) hEinv with h | h
+    · left
+      rw [Measure.map_apply hF hA]
+      exact h
+    · simp [*, Measure.map_apply, E, Set.preimage_compl]
+
+/-- The canonical iid cluster-colouring factor of an RC infinite-volume limit
+is translation ergodic. -/
+theorem clusterColoring_map_ergodic_of_RCmixing {C : Type*} [MeasurableSpace C]
+    [MeasurableSingletonClass C] [Fintype C] [Nonempty C]
+    (θ : FK.Parameters) (i : Fin 2) (φ : Measure LatticeConfiguration)
+    (hφ : IsRCInfiniteVolumeLimit θ.toP θ.toQ i φ) (c₀ : C) :
+    IsTranslationErgodic
+      ((φ.prod (iidFieldMeasure (ProbabilityTheory.uniformOn Set.univ))).map
+        (clusterColoring c₀)) := by
+  let ν := ProbabilityTheory.uniformOn (Set.univ : Set C)
+  have : IsProbabilityMeasure (iidFieldMeasure (I := Vertex) ν) := by
+    change IsProbabilityMeasure (Measure.infinitePi (fun _ : Vertex => ν))
+    infer_instance
+  have hcolorPres (a : Vertex) :=
+    iidFieldShift_measurePreserving ν (latticeShiftEquiv a)
+  have hcolorMix (A B : Set (Vertex → C)) (hA : MeasurableSet A) (hB : MeasurableSet B) :=
+    iidField_mixing_of_finite_separation ν c₀ latticeShiftEquiv
+      eventually_latticeShift_disjoint hA hB
+  have hRCmix := isRCInfiniteVolumeLimit_interior_edge_mixing θ i φ hφ
+  let := hφ.1
+  exact mixingProduct_factor_translationErgodic
+    (fun a ω => edgeTranslate a ω)
+    (fun a => iidFieldShift (latticeShiftEquiv a))
+    (fun a => ⟨edgeTranslate_measurable a, hRCmix.1 a⟩) hcolorPres
+    hRCmix.2 hcolorMix
+    (clusterColoring c₀) (measurable_clusterColoring c₀)
+    (clusterColoring_equivariant c₀)
+
 end PottsDiscontinuity.PottsThm

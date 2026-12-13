@@ -1,102 +1,172 @@
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
-public import Mathlib.Topology.Homotopy.Lifting
-public import Mathlib.Topology.Homotopy.Path
-public import PottsDiscontinuity.Duality.Decay
-public import PottsDiscontinuity.Duality.FiniteSupportEvenEdgeCycle
-public import PottsDiscontinuity.Duality.LatticeCellBoundaryFiniteEdges
-public import PottsDiscontinuity.Duality.LatticeCellBoundaryParity
-public import PottsDiscontinuity.Duality.ScreenBridge
-public import PottsDiscontinuity.Duality.WholePlaneDualGraph
-
-/-! Actual finite-cluster dual boundary and simple cycles. These results do not
-yet assert that the selected cycle has nonzero winding about the marked vertex. -/
+public import PottsDiscontinuity.Duality.DualBonds
 
 @[expose] public section
 
-namespace PottsDiscontinuity.Duality
-
-open FK FK.Medial
 noncomputable section
 
-/-- Cell bases representing primal vertices, with the dual face-base convention. -/
-def vertexCellBases (C : Finset LatticeVertex) : Finset LatticeVertex :=
-  C.image fun v => (v.1 - 1, v.2 - 1)
+/- Adapted from an earlier, unpublished formalization of the planar FK model by the same author.
+Namespaces/imports adapted to the shared FK library. -/
 
-lemma mem_vertexCellBases (C : Finset LatticeVertex) (x : LatticeVertex) :
-    x ∈ vertexCellBases C ↔ (x.1 + 1, x.2 + 1) ∈ C := by
+namespace PottsDiscontinuity.Duality
+
+open MeasureTheory
+
+/-!
+# Exponential two-point decay excludes an infinite origin cluster
+
+The hypothesis below uses the integer lattice's ℓ¹ distance, explicitly
+`|x₁| + |x₂|`. This module works for any measure with the stated bound; it
+requires neither a Gibbs property nor planar duality. It does not prove wired
+percolation or the discontinuity implication.
+-/
+
+/-- The actual open cluster, with no boundary identifications. -/
+def cluster (ω : FK.LatticeConfiguration) (v : ℤ × ℤ) : Set (ℤ × ℤ) :=
+  {x | (rcInfiniteOpenGraph ω).Reachable v x}
+
+/-- The two-point event for actual open connectivity. -/
+def connectionEvent (v x : ℤ × ℤ) : Set FK.LatticeConfiguration :=
+  {ω | x ∈ cluster ω v}
+
+/-- The event that the actual open cluster of `v` has infinitely many vertices. -/
+def infiniteClusterAt (v : ℤ × ℤ) : Set FK.LatticeConfiguration :=
+  {ω | (cluster ω v).Infinite}
+
+/-- Existence of an infinite actual open cluster. -/
+def existsInfiniteCluster : Set FK.LatticeConfiguration :=
+  {ω | ∃ v : ℤ × ℤ, (cluster ω v).Infinite}
+
+lemma summable_exp_neg_abs_int {c : ℝ} (hc : 0 < c) :
+    Summable (fun n : ℤ => Real.exp (-c * |(n : ℝ)|)) := by
+  apply summable_int_iff_summable_nat_and_neg.2
+  have h := Real.summable_exp_nat_mul_iff.2 (neg_neg_of_pos hc)
   constructor
-  · rintro hx
-    obtain ⟨v, hv, h⟩ := Finset.mem_image.1 hx
-    have hvx : v = (x.1 + 1, x.2 + 1) := by
-      have h₁ := congrArg Prod.fst h
-      have h₂ := congrArg Prod.snd h
-      ext <;> dsimp at h₁ h₂ ⊢ <;> omega
-    simpa only [← hvx] using hv
-  · intro hx
-    apply Finset.mem_image.2
-    exact ⟨(x.1 + 1, x.2 + 1), hx, by ext <;> simp⟩
+  · simpa [mul_comm] using h
+  · simpa [mul_comm] using h
 
-/-- The literal cell boundary of a finite actual cluster consists of closed-dual edges. -/
-theorem clusterCellBoundary_le_closedDual (ω : LatticeConfiguration) (v : LatticeVertex)
-    (C : Finset LatticeVertex) (hC : ∀ x, x ∈ C ↔ x ∈ cluster ω v) :
-    latticeCellBoundaryGraph (vertexCellBases C) ≤ wholePlaneClosedDualGraph ω := by
-  intro x y hxy
-  obtain ⟨_, d, hd, hfaces⟩ := (latticeCellBoundaryGraph_adj_iff _ x y).1 hxy
-  have hsource : ((d.faceBase false).1 + 1, (d.faceBase false).2 + 1) =
-      (primalBondOfDual d).source := by
-    rcases d with ⟨⟨a, b⟩, ax⟩
-    cases ax <;> simp [LatticeBond.faceBase, primalBondOfDual, LatticeBond.source]
-  have htarget : ((d.faceBase true).1 + 1, (d.faceBase true).2 + 1) =
-      (primalBondOfDual d).target := by
-    rcases d with ⟨⟨a, b⟩, ax⟩
-    cases ax <;> simp [LatticeBond.faceBase, primalBondOfDual, LatticeBond.target]
-  have hclosed : latticeConfigurationBondState ω (primalBondOfDual d) = false := by
-    cases hs : latticeConfigurationBondState ω (primalBondOfDual d)
-    · rfl
-    · have ha := (wholePlaneOpenPrimalGraph_adj_bond ω (primalBondOfDual d)).2 hs
-      rw [wholePlaneOpenPrimalGraph_eq_rcInfiniteOpenGraph] at ha
-      have hi : (primalBondOfDual d).target ∈ C ↔ (primalBondOfDual d).source ∈ C := by
-        rw [hC, hC]
-        exact ⟨fun h => h.trans ha.symm.reachable, fun h => h.trans ha.reachable⟩
-      rw [mem_vertexCellBases, mem_vertexCellBases, htarget, hsource] at hfaces
-      exact (hfaces (propext hi)).elim
-  apply (wholePlaneClosedDualGraph_adj_iff_dualBond ω x y).2
-  refine ⟨d, hclosed, ?_⟩
-  have hp : s(d.source, d.target) = s(x, y) := hd
-  rcases Sym2.eq_iff.1 hp with h | h
-  · exact Or.inl ⟨h.1.symm, h.2.symm⟩
-  · exact Or.inr ⟨h.2.symm, h.1.symm⟩
+lemma summable_exp_neg_l1 {c : ℝ} (hc : 0 < c) :
+    Summable (fun x : ℤ × ℤ => Real.exp (-c * (|(x.1 : ℝ)| + |(x.2 : ℝ)|))) := by
+  have h := summable_exp_neg_abs_int hc
+  simpa [mul_add, Real.exp_add] using h.mul_of_nonneg h (fun _ => (Real.exp_pos _).le)
+    (fun _ => (Real.exp_pos _).le)
 
-/-- Every nonempty finite cell set has a genuine simple boundary cycle through
-an edge immediately to the right of a rightmost cell. -/
-theorem finite_cell_boundary_has_outerEdge_simpleCycle
-    (S : Finset LatticeVertex) (hS : S.Nonempty) :
-    ∃ x ∈ S, (∀ y ∈ S, y.1 ≤ x.1) ∧
-      ∃ z : LatticeVertex, ∃ p : (latticeCellBoundaryGraph S).Walk z z,
-        p.IsCycle ∧ s((x.1 + 1, x.2), (x.1 + 1, x.2 + 1)) ∈ p.edges := by
-  classical
-  obtain ⟨x, hx, hmax⟩ := S.exists_max_image (fun v => v.1) hS
-  let d : LatticeBond := ⟨(x.1 + 1, x.2), .vertical⟩
-  have heast : (x.1 + 1, x.2) ∉ S := by
-    intro h
-    have hm := hmax (x.1 + 1, x.2) h
-    dsimp at hm
-    omega
-  have hdiff : (d.faceBase true ∈ S) ≠ (d.faceBase false ∈ S) := by
-    have ht : d.faceBase true = (x.1 + 1, x.2) := rfl
-    have hf : d.faceBase false = x := by ext <;> simp [d, LatticeBond.faceBase]
-    rw [ht, hf]
-    intro heq
-    exact heast (heq.mpr hx)
-  have hadj : (latticeCellBoundaryGraph S).Adj d.source d.target :=
-    (latticeCellBoundaryGraph_adj_iff _ _ _).2 ⟨d.adjacent, d, rfl, hdiff⟩
-  let : DecidableRel (latticeCellBoundaryGraph S).Adj := Classical.decRel _
-  obtain ⟨z, p, hp, he⟩ := edge_mem_some_isCycle_of_even_degree_of_finite_edgeSet
-    (latticeCellBoundaryGraph S) (latticeCellBoundaryGraph_edgeSet_finite S)
-    (latticeCellBoundaryGraph_even_degree S) hadj
-  exact ⟨x, hx, hmax, z, p, hp, he⟩
+/-- In particular the infinite-cluster event at the origin is null. -/
+theorem infiniteClusterAt_zero_of_exponential_decay
+    (μ : Measure FK.LatticeConfiguration) (C c : ℝ) (hc : 0 < c)
+    (hdecay : ∀ x : ℤ × ℤ, μ (connectionEvent 0 x) ≤
+      ENNReal.ofReal (C * Real.exp (-c * (|(x.1 : ℝ)| + |(x.2 : ℝ)|)))) :
+    μ (infiniteClusterAt 0) = 0 := by
+  exact ae_finite_setOfPred_mem (ne_top_of_le_ne_top
+    ((summable_exp_neg_l1 hc).mul_left C).tsum_ofReal_ne_top (ENNReal.tsum_le_tsum hdecay))
 
-end
+open FK FK.Medial MeasureTheory
+open scoped Classical
+
+/-! The copied whole-plane geometry uses the exact frozen open graph. -/
+
+/-- Equality of the literal edge-state graph and the frozen open graph. -/
+theorem wholePlaneOpenPrimalGraph_eq_rcInfiniteOpenGraph (ω : LatticeConfiguration) :
+    wholePlaneOpenPrimalGraph ω = rcInfiniteOpenGraph ω := by
+  ext u v
+  rw [rcInfiniteOpenGraph, SimpleGraph.fromEdgeSet_adj]
+  constructor
+  · rintro ⟨hadj, hopen⟩
+    grind
+  · tauto
+
+/-! Finite actual-path witnesses for whole-plane connectivity. -/
+
+private lemma finite_openGraph_le (ω : LatticeConfiguration)
+    (F : Finset squareLattice.edgeSet) (hF : ω ∈ LatticeConfiguration.allOpen F) :
+    openGraph squareLattice F ≤ wholePlaneOpenPrimalGraph ω := by
+  intro u v huv
+  have hG := openGraph_le squareLattice F huv
+  obtain ⟨e, he, heval⟩ := (openGraph_adj squareLattice F u v).1 huv
+  have heq : e = ⟨s(u, v), squareLattice.mem_edgeSet.mpr hG⟩ := Subtype.ext heval
+  refine ⟨hG, ?_⟩
+  simpa [heq] using hF e he
+
+/-- Every actual whole-plane connection is witnessed by finitely many open
+original lattice edges, and conversely. -/
+theorem mem_connectionEvent_iff_finite_witness
+    (ω : LatticeConfiguration) (u v : LatticeVertex) :
+    ω ∈ connectionEvent u v ↔ ∃ F : Finset squareLattice.edgeSet,
+      ActualConnected squareLattice F u v ∧ ω ∈ LatticeConfiguration.allOpen F := by
+  change (rcInfiniteOpenGraph ω).Reachable u v ↔ _
+  rw [← wholePlaneOpenPrimalGraph_eq_rcInfiniteOpenGraph]
+  constructor
+  · rintro ⟨p⟩
+    induction p with
+    | nil => exact ⟨∅, SimpleGraph.Reachable.refl _, fun _ h => False.elim (Finset.notMem_empty _ h)⟩
+    | @cons a b c hab p ih =>
+      obtain ⟨F, hconn, hF⟩ := ih
+      obtain ⟨hG, hopen⟩ := hab
+      let e : squareLattice.edgeSet := ⟨s(a, b), squareLattice.mem_edgeSet.mpr hG⟩
+      have hadj : (openGraph squareLattice (insert e F)).Adj a b := by
+        rw [openGraph_adj]
+        exact ⟨e, Finset.mem_insert_self _ _, rfl⟩
+      refine ⟨insert e F, hadj.reachable.trans
+        (actualConnected_mono (Finset.subset_insert _ _) hconn), ?_⟩
+      aesop
+  · rintro ⟨F, hconn, hF⟩
+    exact hconn.mono (finite_openGraph_le ω F hF)
+
+/-- A finite original-edge configuration connecting the prescribed vertices. -/
+abbrev ConnectionWitness (u v : LatticeVertex) :=
+  {F : Finset squareLattice.edgeSet // ActualConnected squareLattice F u v}
+
+/-- A finite union of finite path cylinders. -/
+def finiteConnectionUnion (u v : LatticeVertex) (S : Finset (ConnectionWitness u v)) :
+    Set LatticeConfiguration :=
+  ⋃ F ∈ S, LatticeConfiguration.allOpen F.val
+
+lemma finiteConnectionUnion_isClopen (u v : LatticeVertex)
+    (S : Finset (ConnectionWitness u v)) : IsClopen (finiteConnectionUnion u v S) :=
+  isClopen_biUnion_finset (fun F _ => LatticeConfiguration.allOpen_isClopen F.val)
+
+lemma allOpen_isUpperSet (F : Finset squareLattice.edgeSet) :
+    IsUpperSet (LatticeConfiguration.allOpen F) := by
+  intro ω η hle hω e he
+  aesop
+
+lemma finiteConnectionUnion_isUpperSet (u v : LatticeVertex)
+    (S : Finset (ConnectionWitness u v)) : IsUpperSet (finiteConnectionUnion u v S) := by
+  intro ω η hle hω
+  obtain ⟨F, hF, hω⟩ := Set.mem_iUnion₂.1 hω
+  exact Set.mem_iUnion₂.2 ⟨F, hF, allOpen_isUpperSet F.val hle hω⟩
+
+lemma finiteConnectionUnion_mono (u v : LatticeVertex) :
+    Monotone (finiteConnectionUnion u v) := by
+  intro S T hST ω hω
+  obtain ⟨F, hF, hω⟩ := Set.mem_iUnion₂.1 hω
+  exact Set.mem_iUnion₂.2 ⟨F, hST hF, hω⟩
+
+lemma connectionEvent_eq_iUnion (u v : LatticeVertex) :
+    connectionEvent u v = ⋃ S : Finset (ConnectionWitness u v), finiteConnectionUnion u v S := by
+  ext ω
+  rw [mem_connectionEvent_iff_finite_witness]
+  constructor
+  · rintro ⟨F, hconn, hF⟩
+    exact Set.mem_iUnion.2 ⟨{⟨F, hconn⟩},
+      Set.mem_iUnion₂.2 ⟨⟨F, hconn⟩, Finset.mem_singleton_self _, hF⟩⟩
+  · intro h
+    obtain ⟨S, hS⟩ := Set.mem_iUnion.1 h
+    obtain ⟨F, _, hF⟩ := Set.mem_iUnion₂.1 hS
+    grind
+
+lemma connectionEvent_isOpen (u v : LatticeVertex) : IsOpen (connectionEvent u v) := by
+  rw [connectionEvent_eq_iUnion]
+  exact isOpen_iUnion (fun S => (finiteConnectionUnion_isClopen u v S).isOpen)
+
+lemma connectionEvent_measurableSet (u v : LatticeVertex) :
+    MeasurableSet (connectionEvent u v) := (connectionEvent_isOpen u v).measurableSet
+
+lemma measure_connectionEvent_eq_iSup (μ : Measure LatticeConfiguration) (u v : LatticeVertex) :
+    μ (connectionEvent u v) =
+      ⨆ S : Finset (ConnectionWitness u v), μ (finiteConnectionUnion u v S) := by
+  rw [connectionEvent_eq_iUnion]
+  exact (finiteConnectionUnion_mono u v).directed_le.measure_iUnion
+
 end PottsDiscontinuity.Duality
