@@ -29,38 +29,6 @@ This is blueprint `def:admissible-size`, with paper origin
 -/
 def IsAdmissibleSize (q : ℕ) : Prop := ∃ k : ℕ, Odd k ∧ q = 2 ^ k
 
-/-- An admissible field size is at least two, its binary exponent being odd
-and therefore positive.  This is a property of blueprint
-`def:admissible-size`, paper origin
-`references/qpbt-paper/04_preliminaries.tex:662-667`.
--/
-theorem IsAdmissibleSize.two_le {q : ℕ} (hq : IsAdmissibleSize q) : 2 ≤ q := by
-  obtain ⟨k, hk, hqk⟩ := hq
-  obtain ⟨j, hj⟩ := hk
-  rw [hqk, hj]
-  calc 2 = 2 ^ 1 := by norm_num
-    _ ≤ 2 ^ (2 * j + 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
-
-/-- An admissible field size is either two or a multiple of eight: its binary
-exponent is odd, hence either one or at least three.  This is a property of
-blueprint
-`def:admissible-size`, paper origin
-`references/qpbt-paper/04_preliminaries.tex:662-667`.
--/
-theorem IsAdmissibleSize.eq_two_or_eight_dvd {q : ℕ} (hq : IsAdmissibleSize q) :
-    q = 2 ∨ 8 ∣ q := by
-  obtain ⟨k, hk, hqk⟩ := hq
-  obtain ⟨j, hj⟩ := hk
-  rcases Nat.eq_zero_or_pos j with hj0 | hj0
-  · left
-    rw [hqk, hj, hj0]
-    norm_num
-  · right
-    refine ⟨2 ^ (2 * j + 1 - 3), ?_⟩
-    rw [hqk, hj, show (8 : ℕ) = 2 ^ 3 by norm_num, ← pow_add]
-    congr 1
-    omega
-
 /-- A dual pair of bases for blueprint
 `def:dual-self-dual-normal-basis`, paper `04_preliminaries.tex:494-496`. -/
 def IsDualBasisPair {F K ι : Type*} [CommRing F] [CommRing K] [DecidableEq ι]
@@ -139,33 +107,31 @@ noncomputable local instance instDecidableEqGaloisZMod2 : DecidableEq G :=
 theorem normal_basis_trace_dual_apply (σ : G) :
     (IsGalois.normalBasis (ZMod 2) K).traceDual σ =
       σ ((IsGalois.normalBasis (ZMod 2) K).traceDual 1) := by
-  classical
   let b := IsGalois.normalBasis (ZMod 2) K
   have hdual : (b.traceDual : G → K) = fun τ => τ (b.traceDual 1) := by
     rw [b.traceDual_eq_iff]
     intro τ υ
     simp only [Algebra.traceForm_apply]
     calc
-      Algebra.trace (ZMod 2) K (τ (b.traceDual 1) * b υ) =
+      _ =
           Algebra.trace (ZMod 2) K
             (τ⁻¹ (τ (b.traceDual 1) * b υ)) := by
               symm
               exact Algebra.trace_eq_of_algEquiv τ⁻¹ _
-      _ = Algebra.trace (ZMod 2) K (b.traceDual 1 * b (τ⁻¹ * υ)) := by
+      _ = _ := by
         congr 2
         rw [map_mul]
         have hτ : τ⁻¹ (τ (b.traceDual 1)) = b.traceDual 1 := by
-          change τ.symm (τ (b.traceDual 1)) = b.traceDual 1
-          exact τ.symm_apply_apply _
+          simp
         have hυ : τ⁻¹ (b υ) = b (τ⁻¹ * υ) := by
           calc
-            τ⁻¹ (b υ) = τ⁻¹ (υ (b 1)) := by
+            _ = τ⁻¹ (υ (b 1)) := by
               rw [IsGalois.normalBasis_apply]
             _ = (τ⁻¹ * υ) (b 1) := rfl
-            _ = b (τ⁻¹ * υ) := (IsGalois.normalBasis_apply _).symm
+            _ = _ := (IsGalois.normalBasis_apply _).symm
         rw [hτ, hυ]
-      _ = if τ⁻¹ * υ = 1 then 1 else 0 := b.trace_traceDual_mul 1 (τ⁻¹ * υ)
-      _ = if υ = τ then 1 else 0 := by simp only [inv_mul_eq_one, eq_comm]
+      _ = _ := b.trace_traceDual_mul 1 (τ⁻¹ * υ)
+      _ = _ := by simp [inv_mul_eq_one, eq_comm]
   exact congr_fun hdual σ
 
 theorem normal_basis_repr_symm_mul_single
@@ -175,24 +141,21 @@ theorem normal_basis_repr_symm_mul_single
         (a * MonoidAlgebra.single σ r) =
       r • σ (((MonoidAlgebra.coeffLinearEquiv (ZMod 2)).trans
         (IsGalois.normalBasis (ZMod 2) K).repr.symm) a) := by
-  classical
   let b := IsGalois.normalBasis (ZMod 2) K
   let φ := (MonoidAlgebra.coeffLinearEquiv (ZMod 2)).trans b.repr.symm
   change φ (a * MonoidAlgebra.single σ r) = r • σ (φ a)
   induction a using MonoidAlgebra.induction_linear with
   | zero => simp
-  | add x y hx hy => simp only [add_mul, map_add, hx, hy, smul_add]
+  | add x y hx hy => simp [add_mul, map_add, hx, hy, smul_add]
   | single τ s =>
       simp only [MonoidAlgebra.single_mul_single, φ, LinearEquiv.trans_apply,
         MonoidAlgebra.coeffLinearEquiv_apply, MonoidAlgebra.coeff_single,
         b.repr_symm_single, map_smul, smul_smul]
-      rw [mul_comm s r]
+      rw [mul_comm]
       apply congrArg (fun x : K => (r * s) • x)
-      rw [mul_comm τ σ]
-      calc
-        b (σ * τ) = (σ * τ) (b 1) := IsGalois.normalBasis_apply _
-        _ = σ (τ (b 1)) := rfl
-        _ = σ (b τ) := congrArg σ (IsGalois.normalBasis_apply τ).symm
+      rw [mul_comm]
+      rw [IsGalois.normalBasis_apply _]
+      exact congrArg σ (IsGalois.normalBasis_apply τ).symm
 
 theorem normal_basis_transition (a : MonoidAlgebra (ZMod 2) G) :
     let b := IsGalois.normalBasis (ZMod 2) K
@@ -200,7 +163,6 @@ theorem normal_basis_transition (a : MonoidAlgebra (ZMod 2) G) :
     let ψ := (MonoidAlgebra.coeffLinearEquiv (ZMod 2)).trans b.traceDual.repr.symm
     let v := φ.symm (b.traceDual 1)
     φ (v * a) = ψ a := by
-  classical
   dsimp only
   let b := IsGalois.normalBasis (ZMod 2) K
   let φ := (MonoidAlgebra.coeffLinearEquiv (ZMod 2)).trans b.repr.symm
@@ -209,10 +171,10 @@ theorem normal_basis_transition (a : MonoidAlgebra (ZMod 2) G) :
   change φ (v * a) = ψ a
   induction a using MonoidAlgebra.induction_linear with
   | zero => simp
-  | add x y hx hy => simp only [mul_add, map_add, hx, hy]
+  | add x y hx hy => simp [mul_add, map_add, hx, hy]
   | single σ r =>
-      rw [normal_basis_repr_symm_mul_single]
-      rw [show φ v = b.traceDual 1 from φ.apply_symm_apply _]
+      rw [normal_basis_repr_symm_mul_single,
+        show φ v = b.traceDual 1 from φ.apply_symm_apply _]
       simp only [ψ, LinearEquiv.trans_apply, MonoidAlgebra.coeffLinearEquiv_apply,
         MonoidAlgebra.coeff_single, b.traceDual.repr_symm_single]
       exact congrArg (fun x : K => r • x) (normal_basis_trace_dual_apply σ).symm
@@ -221,7 +183,6 @@ theorem normal_basis_transition_is_unit :
     let b := IsGalois.normalBasis (ZMod 2) K
     let φ := (MonoidAlgebra.coeffLinearEquiv (ZMod 2)).trans b.repr.symm
     IsUnit (φ.symm (b.traceDual 1)) := by
-  classical
   dsimp only
   let b := IsGalois.normalBasis (ZMod 2) K
   let φ := (MonoidAlgebra.coeffLinearEquiv (ZMod 2)).trans b.repr.symm
@@ -240,48 +201,34 @@ theorem normal_basis_transition_is_unit :
 theorem normal_basis_repr_apply_eq_trace (x : K) (σ : G) :
     let b := IsGalois.normalBasis (ZMod 2) K
     (b.repr x) σ = Algebra.trace (ZMod 2) K (x * b.traceDual σ) := by
-  classical
   dsimp only
   let b := IsGalois.normalBasis (ZMod 2) K
-  simpa only [Algebra.traceForm_apply, b.traceDual_traceDual] using
-    b.traceDual.traceDual_repr_apply x σ
+  simpa using b.traceDual.traceDual_repr_apply x σ
 
 theorem normal_basis_transition_inv :
     let b := IsGalois.normalBasis (ZMod 2) K
     let φ := (MonoidAlgebra.coeffLinearEquiv (ZMod 2)).trans b.repr.symm
     let v := φ.symm (b.traceDual 1)
     MonoidAlgebra.domCongr (ZMod 2) (ZMod 2) (MulEquiv.inv G) v = v := by
-  classical
   dsimp only
   let b := IsGalois.normalBasis (ZMod 2) K
   let φ := (MonoidAlgebra.coeffLinearEquiv (ZMod 2)).trans b.repr.symm
   let v := φ.symm (b.traceDual 1)
   let invAlg := MonoidAlgebra.domCongr (ZMod 2) (ZMod 2) (MulEquiv.inv G)
-  change invAlg v = v
   ext σ
   have hv (τ : G) : v.coeff τ =
-      Algebra.trace (ZMod 2) K (b.traceDual 1 * b.traceDual τ) := by
-    change (b.repr (b.traceDual 1)) τ = _
-    exact normal_basis_repr_apply_eq_trace (b.traceDual 1) τ
+      Algebra.trace (ZMod 2) K (b.traceDual 1 * b.traceDual τ) := normal_basis_repr_apply_eq_trace (b.traceDual 1) τ
   rw [MonoidAlgebra.coeff_domCongr, hv, hv]
-  change Algebra.trace (ZMod 2) K (b.traceDual 1 * b.traceDual σ⁻¹) =
-    Algebra.trace (ZMod 2) K (b.traceDual 1 * b.traceDual σ)
-  calc
-    Algebra.trace (ZMod 2) K (b.traceDual 1 * b.traceDual σ⁻¹) =
-        Algebra.trace (ZMod 2) K
-          (σ (b.traceDual 1 * b.traceDual σ⁻¹)) := by
-            symm
-            exact Algebra.trace_eq_of_algEquiv σ _
-    _ = Algebra.trace (ZMod 2) K (b.traceDual σ * b.traceDual 1) := by
-      congr 2
-      rw [map_mul, ← normal_basis_trace_dual_apply σ,
-        normal_basis_trace_dual_apply σ⁻¹]
-      have hσ : σ (σ⁻¹ (b.traceDual 1)) = b.traceDual 1 := by
-        change σ (σ.symm (b.traceDual 1)) = b.traceDual 1
-        exact σ.apply_symm_apply _
-      rw [hσ]
-    _ = Algebra.trace (ZMod 2) K (b.traceDual 1 * b.traceDual σ) := by
-      rw [mul_comm]
+  trans Algebra.trace (ZMod 2) K
+      (σ (b.traceDual 1 * b.traceDual σ⁻¹))
+  · symm
+    exact Algebra.trace_eq_of_algEquiv σ _
+  trans Algebra.trace (ZMod 2) K (b.traceDual σ * b.traceDual 1)
+  · congr 2
+    rw [map_mul, ← normal_basis_trace_dual_apply σ,
+      normal_basis_trace_dual_apply σ⁻¹]
+    conv_lhs => simp
+  rw [mul_comm]
 
 theorem trace_group_algebra_pairing
     (a d : MonoidAlgebra (ZMod 2) G) :
@@ -290,7 +237,6 @@ theorem trace_group_algebra_pairing
     let ψ := (MonoidAlgebra.coeffLinearEquiv (ZMod 2)).trans b.traceDual.repr.symm
     let invAlg := MonoidAlgebra.domCongr (ZMod 2) (ZMod 2) (MulEquiv.inv G)
     Algebra.trace (ZMod 2) K (φ a * ψ d) = (invAlg a * d).coeff 1 := by
-  classical
   dsimp only
   let b := IsGalois.normalBasis (ZMod 2) K
   let φ := (MonoidAlgebra.coeffLinearEquiv (ZMod 2)).trans b.repr.symm
@@ -300,19 +246,18 @@ theorem trace_group_algebra_pairing
   induction a using MonoidAlgebra.induction_linear with
   | zero => simp
   | add x y hx hy =>
-      simp only [map_add, add_mul, hx, hy, MonoidAlgebra.coeff_add, Finsupp.add_apply]
+      simp [map_add, add_mul, hx, hy, MonoidAlgebra.coeff_add, Finsupp.add_apply]
   | single σ r =>
       induction d using MonoidAlgebra.induction_linear with
       | zero => simp
       | add x y hx hy =>
-          simp only [map_add, mul_add, hx, hy, MonoidAlgebra.coeff_add,
-            Finsupp.add_apply]
+          simp [map_add, mul_add, hx, hy, MonoidAlgebra.coeff_add, Finsupp.add_apply]
       | single τ s =>
           simp only [φ, ψ, invAlg, LinearEquiv.trans_apply,
             MonoidAlgebra.coeffLinearEquiv_apply, MonoidAlgebra.coeff_single,
             b.repr_symm_single, b.traceDual.repr_symm_single, smul_mul_smul,
             map_smul, b.trace_mul_traceDual, MonoidAlgebra.domCongr_single,
-            MonoidAlgebra.single_mul_single, MonoidAlgebra.coeff_single]
+            MonoidAlgebra.single_mul_single]
           by_cases h : σ = τ
           · subst τ
             simp [mul_comm]
@@ -333,11 +278,9 @@ theorem exists_self_dual_normal_basis_gal (hodd : Odd (Nat.card G)) :
   classical
   let A := MonoidAlgebra (ZMod 2) G
   let b := IsGalois.normalBasis (ZMod 2) K
-  let φ : A ≃ₗ[ZMod 2] K :=
-    (MonoidAlgebra.coeffLinearEquiv (ZMod 2)).trans b.repr.symm
-  let ψ : A ≃ₗ[ZMod 2] K :=
-    (MonoidAlgebra.coeffLinearEquiv (ZMod 2)).trans b.traceDual.repr.symm
-  let v : A := φ.symm (b.traceDual 1)
+  let φ := (MonoidAlgebra.coeffLinearEquiv (ZMod 2)).trans b.repr.symm
+  let ψ := (MonoidAlgebra.coeffLinearEquiv (ZMod 2)).trans b.traceDual.repr.symm
+  let v := φ.symm (b.traceDual 1)
   let invAlg : A ≃ₐ[ZMod 2] A :=
     MonoidAlgebra.domCongr (ZMod 2) (ZMod 2) (MulEquiv.inv G)
   obtain ⟨u, hu⟩ := (monoid_algebra_sq_bijective hodd).surjective v
@@ -346,23 +289,19 @@ theorem exists_self_dual_normal_basis_gal (hodd : Odd (Nat.card G)) :
   have hu_unit : IsUnit u := by
     rw [← isUnit_pow_iff (by omega : 2 ≠ 0), hu]
     exact hv_unit
-  let U : Aˣ := hu_unit.unit
-  have hU : (U : A) = u := hu_unit.unit_spec
+  let U := hu_unit.unit
+  have hU := hu_unit.unit_spec
   have hu_inv : invAlg u = u := by
     apply (monoid_algebra_sq_bijective hodd).injective
-    calc
-      invAlg u ^ 2 = invAlg (u ^ 2) := (map_pow invAlg u 2).symm
-      _ = invAlg v := congrArg invAlg hu
-      _ = v := normal_basis_transition_inv
-      _ = u ^ 2 := hu.symm
-  let mulU : A ≃ₗ[ZMod 2] A := Units.mulLeftLinearEquiv (ZMod 2) A U
+    refine Eq.trans ?_ hu.symm
+    refine Eq.trans ?_ normal_basis_transition_inv
+    refine Eq.trans ?_ (congrArg invAlg hu)
+    exact (map_pow invAlg u 2).symm
+  let mulU := Units.mulLeftLinearEquiv (ZMod 2) A U
   let c : Module.Basis G (ZMod 2) K :=
     (MonoidAlgebra.basis G (ZMod 2)).map (mulU.trans φ)
   have hc (σ : G) :
-      c σ = φ ((U : A) * MonoidAlgebra.single σ (1 : ZMod 2)) := by
-    simp only [c, Module.Basis.map_apply, LinearEquiv.trans_apply,
-      MonoidAlgebra.basis_apply]
-    exact congrArg φ (Units.mulLeftLinearEquiv_apply (ZMod 2) U _)
+      c σ = φ ((U : A) * MonoidAlgebra.single σ (1 : ZMod 2)) := rfl
   have htransition (a : A) : φ (v * a) = ψ a := normal_basis_transition a
   have hc_dual (τ : G) :
       c τ = ψ ((U⁻¹ : Aˣ) * MonoidAlgebra.single τ (1 : ZMod 2)) := by
@@ -378,8 +317,8 @@ theorem exists_self_dual_normal_basis_gal (hodd : Odd (Nat.card G)) :
       _ = (U : A) * MonoidAlgebra.single τ (1 : ZMod 2) := by simp
   refine ⟨c, ?_, φ (U : A), ?_⟩
   · intro σ τ
-    rw [hc σ, hc_dual τ, trace_group_algebra_pairing]
-    have hInvU : invAlg (U : A) = (U : A) := by simpa [hU] using hu_inv
+    rw [hc, hc_dual, trace_group_algebra_pairing]
+    have hInvU : invAlg (U : A) = (U : A) := by assumption
     rw [map_mul, hInvU, MonoidAlgebra.domCongr_single]
     simp only [MulEquiv.inv_apply]
     by_cases h : σ = τ
@@ -389,9 +328,7 @@ theorem exists_self_dual_normal_basis_gal (hodd : Odd (Nat.card G)) :
       have hne' : τ * σ⁻¹ ≠ 1 := by simpa [mul_comm] using hne
       simp [mul_assoc, mul_comm, mul_left_comm, h, hne']
   · intro σ
-    rw [hc, normal_basis_repr_symm_mul_single]
-    simp only [one_smul]
-    rfl
+    rw [hc, normal_basis_repr_symm_mul_single, one_smul]
 
 end NormalTraceDual
 
@@ -403,35 +340,29 @@ theorem exists_selfDualNormalBasis {K : Type*} [Field K] [Fintype K]
     (hcard : Fintype.card K = 2 ^ k) :
     ∃ b : Module.Basis (Fin k) (ZMod 2) K,
       Basis.IsSelfDual b ∧ Basis.IsNormal b := by
-  classical
   let G := Gal(K/(ZMod 2))
   letI : CommGroup G := IsCyclic.commGroup
   have hfinrank : Module.finrank (ZMod 2) K = k := by
     apply Nat.pow_right_injective (by omega : 1 < 2)
-    change 2 ^ Module.finrank (ZMod 2) K = 2 ^ k
-    calc
-      2 ^ Module.finrank (ZMod 2) K =
-          Fintype.card (ZMod 2) ^ Module.finrank (ZMod 2) K := by norm_num
-      _ = Fintype.card K := Module.card_eq_pow_finrank.symm
-      _ = 2 ^ k := hcard
-  have hcardG : Nat.card G = k :=
-    (IsGalois.card_aut_eq_finrank (ZMod 2) K).trans hfinrank
-  have hoddG : Odd (Nat.card G) := hcardG ▸ hk
+    trans Fintype.card (ZMod 2) ^ Module.finrank (ZMod 2) K
+    · norm_num
+    refine Eq.trans Module.card_eq_pow_finrank.symm ?_
+    exact hcard
+  have hcardG := (IsGalois.card_aut_eq_finrank (ZMod 2) K).trans hfinrank
+  have hoddG := hcardG ▸ hk
   obtain ⟨cG, hcG_selfDual, α, hcG_normal⟩ :=
     exists_self_dual_normal_basis_gal (K := K) hoddG
   let frob := FiniteField.frobeniusAlgEquivOfAlgebraic (ZMod 2) K
-  let e₀ : Fin (Module.finrank (ZMod 2) K) ≃ G := Equiv.ofBijective
+  let e := (finCongr hfinrank.symm).trans (Equiv.ofBijective
     (fun i => frob ^ i.1)
-    (FiniteField.bijective_frobeniusAlgEquivOfAlgebraic_pow (ZMod 2) K)
-  let e : Fin k ≃ G := (finCongr hfinrank.symm).trans e₀
-  let c : Module.Basis (Fin k) (ZMod 2) K := cG.reindex e.symm
-  refine ⟨c, ?_, α, ?_⟩
+    (FiniteField.bijective_frobeniusAlgEquivOfAlgebraic_pow (ZMod 2) K))
+  refine ⟨(cG.reindex e.symm), ?_, α, ?_⟩
   · intro i j
     rw [Module.Basis.reindex_apply, Module.Basis.reindex_apply]
-    simpa [e] using hcG_selfDual (e i) (e j)
+    simp_all
   · intro i
     rw [Module.Basis.reindex_apply, hcG_normal]
-    change (frob ^ i.1) α = α ^ (Fintype.card (ZMod 2) ^ i.1)
+    change (frob ^ i.1) α = _
     rw [AlgEquiv.coe_pow,
       FiniteField.coe_frobeniusAlgEquivOfAlgebraic_iterate]
 
@@ -515,8 +446,7 @@ theorem exists_fixed_field_model (q : ℕ) (hq : IsAdmissibleSize q) :
     exists_selfDualNormalBasis (K := K) k hk hcardK
   let bitEquiv : (Fin k → ZMod 2) ≃ (Fin k → Fin 2) :=
     Equiv.piCongrRight fun _ => (ZMod.finEquiv 2).symm
-  let fieldEquiv : K ≃ Fin (2 ^ k) :=
-    b.equivFun.toEquiv |>.trans bitEquiv |>.trans finFunctionFinEquiv
+  let fieldEquiv := b.equivFun.toEquiv |>.trans bitEquiv |>.trans finFunctionFinEquiv
   refine ⟨{
     toFieldModel := {
       K := K
@@ -535,18 +465,10 @@ theorem exists_fixed_field_model (q : ℕ) (hq : IsAdmissibleSize q) :
     normal := ?_
   }⟩
   · intro v
-    change (fieldEquiv (b.equivFun.symm v)).val = _
     simp only [fieldEquiv, Equiv.trans_apply, LinearEquiv.coe_toEquiv,
       LinearEquiv.apply_symm_apply, bitEquiv]
-    rw [finFunctionFinEquiv_apply]
-    apply Finset.sum_congr rfl
-    intro i _
-    change ((ZMod.finEquiv 2).symm (v i)).val * 2 ^ i.1 = _
-    rw [zmod2_fin_equiv_symm_val]
-    split_ifs <;> simp
-  · obtain ⟨α, hα⟩ := hb_normal
-    refine ⟨α, fun i => ?_⟩
-    simpa using hα i
+    simp [finFunctionFinEquiv_apply, zmod2_fin_equiv_symm_val]
+  · assumption
 
 /-- The once-and-for-all field model selected for an admissible size.  Every
 QPBT parameter record uses this same choice, matching the paper's fixed

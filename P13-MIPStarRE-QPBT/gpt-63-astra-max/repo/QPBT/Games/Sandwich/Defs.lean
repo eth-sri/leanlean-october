@@ -1,8 +1,12 @@
 module
 
-public import QPBT.Games.Defs
-public import QPBT.Games.DistanceTheorems
-public import QPBT.Games.ErrorFunctions
+public import MIPStarRE.LDT.MakingMeasurementsProjective.Orthonormalization
+public import MIPStarRE.LDT.Preliminaries.Triangles.Core
+public import MIPStarRE.LDT.Test.StrategyRole.Algebra
+public import QPBT.Games.DistanceTheorems.TensorSupport
+public import QPBT.Games.StrategyClasses
+public import MIPStarRE.LDT.Preliminaries.SwitchSandwichPrep.Core
+public import MIPStarRE.LDT.Basic.ParametersBase
 
 /-! # Definitions for sandwiched measurements
 
@@ -24,35 +28,6 @@ namespace MIPStarRE.QPBT
 open MIPStarRE.LDT hiding Measurement
 open MIPStarRE.Quantum
 open DistanceCalculus
-
-namespace SandwichProduct
-
-end SandwichProduct
-
-/-- The two-family sandwiched product
-`(G₂)_{g₂} (G₁)_{g₁} (G₂)_{g₂}` from blueprint
-`eq:pasting-2a`, paper
-`references/qpbt-paper/06_nonlocal_games_and_mipstar.tex:504-525`. -/
-def pastedMeasurement {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {G₁ G₂ : Type*} (M₁ : G₁ → Op ι) (M₂ : G₂ → Op ι)
-    (g₁ : G₁) (g₂ : G₂) : Op ι :=
-  M₂ g₂ * M₁ g₁ * M₂ g₂
-
-/-- The positive-mass conditional collision bound used by `lem:pasting`.
-This is a formalization-only spelling of the conditional probability in
-`lem:pasting`, with paper origin
-`references/qpbt-paper/06_nonlocal_games_and_mipstar.tex:504-525`. -/
-def HasConditionalCollisionBound {X Y₁ Y₂ R₂ Γ₂ : Type*}
-    [Fintype X] [DecidableEq X] [Fintype Y₁] [DecidableEq Y₁]
-    [Fintype Y₂] [DecidableEq Y₂] [Fintype R₂] [DecidableEq R₂]
-    [Fintype Γ₂]
-    (D : Distribution ((X × Y₁) × Y₂)) (eval₂ : Γ₂ → Y₂ → R₂)
-    (η : ℝ) : Prop :=
-  ∀ x y₁, 0 < (D.map Prod.fst).weight (x, y₁) →
-    ∀ g g' : Γ₂, g ≠ g' →
-      (∑ y₂ : Y₂, D.weight ((x, y₁), y₂) *
-        if eval₂ g y₂ = eval₂ g' y₂ then 1 else 0) ≤
-        η * (D.map Prod.fst).weight (x, y₁)
 
 /-! ### Tensor placements of measurements
 
@@ -76,18 +51,6 @@ noncomputable def Measurement.rightPlacement {α ιA ιB : Type*} [Fintype α]
     (M : Measurement α ιB) : Measurement α (ιA × ιB) :=
   DistanceCalculus.rightPlacedMeasurement M
 
-/-- The effects of the left placement. -/
-@[simp] theorem Measurement.leftPlacement_effect {α ιA ιB : Type*} [Fintype α]
-    [Fintype ιA] [DecidableEq ιA] [Fintype ιB] [DecidableEq ιB]
-    (M : Measurement α ιA) (a : α) :
-    (Measurement.leftPlacement (ιB := ιB) M).effect a = heteroKron (M.effect a) 1 := rfl
-
-/-- The effects of the right placement. -/
-@[simp] theorem Measurement.rightPlacement_effect {α ιA ιB : Type*} [Fintype α]
-    [Fintype ιA] [DecidableEq ιA] [Fintype ιB] [DecidableEq ιB]
-    (M : Measurement α ιB) (a : α) :
-    (Measurement.rightPlacement (ιA := ιA) M).effect a = heteroKron 1 (M.effect a) := rfl
-
 /-- The left placement of a projective measurement is projective.
 Formalization support for `lem:pasting`, blueprint
 `ch12_qpbt_games.tex:960-990`. -/
@@ -102,7 +65,7 @@ theorem Measurement.isProjective_leftPlacement {α ιA ιB : Type*} [Fintype α]
     rw [heteroKron_mul, (hM a).isIdempotentElem.eq, mul_one]
   · show (heteroKron (M.effect a) (1 : Op ιB))ᴴ = heteroKron (M.effect a) 1
     unfold heteroKron Matrix.kronecker
-    rw [Matrix.conjTranspose_kronecker, measurement_effect_hermitian M a,
+    rw [Matrix.conjTranspose_kronecker, measurement_effect_hermitian,
       Matrix.conjTranspose_one]
 
 /-- The right placement of a projective measurement is projective. This is the
@@ -120,75 +83,7 @@ theorem Measurement.isProjective_rightPlacement {α ιA ιB : Type*} [Fintype α
     rw [heteroKron_mul, (hM a).isIdempotentElem.eq, mul_one]
   · show (heteroKron (1 : Op ιA) (M.effect a))ᴴ = heteroKron 1 (M.effect a)
     unfold heteroKron Matrix.kronecker
-    rw [Matrix.conjTranspose_kronecker, measurement_effect_hermitian M a,
+    rw [Matrix.conjTranspose_kronecker, measurement_effect_hermitian,
       Matrix.conjTranspose_one]
-
-/-- Postprocessing commutes with the left tensor placement. This is one of the
-four properties of the placement collected in the formalization-support node
-`lem:pasting-tensor-placement`, blueprint `ch12_qpbt_games.tex:1063-1071`; it
-records the compatibility of the placement of `lem:pasting` with the outcome
-coarse-grainings its statement applies, and is stated for the left factor
-alongside its right-factor mirror below. -/
-theorem Measurement.leftPlacement_postprocess {α β ιA ιB : Type*}
-    [Fintype α] [DecidableEq α] [Fintype β] [DecidableEq β]
-    [Fintype ιA] [DecidableEq ιA] [Fintype ιB] [DecidableEq ιB]
-    (M : Measurement α ιA) (f : α → β) (b : β) :
-    (Measurement.leftPlacement (ιB := ιB) (M.postprocess f)).effect b =
-      ((Measurement.leftPlacement (ιB := ιB) M).postprocess f).effect b := by
-  classical
-  simp only [Measurement.leftPlacement_effect, Measurement.postprocess_effect,
-    heteroKron_finset_sum_left]
-
-/-- Postprocessing commutes with the right tensor placement. This is the
-right-factor mirror of the preceding compatibility, the fourth of the four
-properties of the placement collected in the formalization-support node
-`lem:pasting-tensor-placement`, blueprint `ch12_qpbt_games.tex:1063-1071`. -/
-theorem Measurement.rightPlacement_postprocess {α β ιA ιB : Type*}
-    [Fintype α] [DecidableEq α] [Fintype β] [DecidableEq β]
-    [Fintype ιA] [DecidableEq ιA] [Fintype ιB] [DecidableEq ιB]
-    (M : Measurement α ιB) (f : α → β) (b : β) :
-    (Measurement.rightPlacement (ιA := ιA) (M.postprocess f)).effect b =
-      ((Measurement.rightPlacement (ιA := ιA) M).postprocess f).effect b := by
-  classical
-  simp only [Measurement.rightPlacement_effect, Measurement.postprocess_effect,
-    heteroKron_finset_sum_right]
-
-/-- The measurement obtained by relabelling the outcome set along a bijection.
-Formalization support for `lem:pasting`, blueprint
-`ch12_qpbt_games.tex:960-990`. -/
-noncomputable def Measurement.congrAlphabet {α β ι : Type*} [Fintype α]
-    [Fintype β] [Fintype ι] [DecidableEq ι] (e : β ≃ α) (M : Measurement α ι) :
-    Measurement β ι :=
-  Measurement.ofSumEqOne (fun b => M.effect (e b)) (fun b => M.pos (e b))
-    ((e.sum_comp M.effect).trans M.sum_eq_one)
-
-/-- The effects of a relabelled measurement. -/
-@[simp] theorem Measurement.congrAlphabet_effect {α β ι : Type*} [Fintype α]
-    [Fintype β] [Fintype ι] [DecidableEq ι] (e : β ≃ α) (M : Measurement α ι)
-    (b : β) :
-    (Measurement.congrAlphabet e M).effect b = M.effect (e b) := rfl
-
-/-- Relabelling the outcome set preserves projectivity. Formalization support
-for `lem:pasting`, blueprint `ch12_qpbt_games.tex:960-990`. -/
-theorem Measurement.isProjective_congrAlphabet {α β ι : Type*} [Fintype α]
-    [Fintype β] [Fintype ι] [DecidableEq ι] (e : β ≃ α) (M : Measurement α ι)
-    (hM : MIPStarRE.QPBT.Measurement.IsProjective M) :
-    MIPStarRE.QPBT.Measurement.IsProjective (Measurement.congrAlphabet e M) :=
-  fun b => hM (e b)
-
-/-- Postprocessing a relabelled measurement is the postprocessing of the
-original measurement along the transported map. Formalization support for
-`lem:pasting`, blueprint `ch12_qpbt_games.tex:960-990`. -/
-theorem Measurement.postprocess_congrAlphabet {α β γ ι : Type*} [Fintype α]
-    [DecidableEq α] [Fintype β] [DecidableEq β] [Fintype γ] [DecidableEq γ]
-    [Fintype ι] [DecidableEq ι] (e : β ≃ α) (M : Measurement α ι)
-    (f : β → γ) (c : γ) :
-    ((Measurement.congrAlphabet e M).postprocess f).effect c =
-      (M.postprocess (fun a => f (e.symm a))).effect c := by
-  classical
-  simp only [Measurement.postprocess_effect, Measurement.congrAlphabet_effect,
-    Finset.sum_filter]
-  rw [← Equiv.sum_comp e (fun a => if f (e.symm a) = c then M.effect a else 0)]
-  simp
 
 end MIPStarRE.QPBT
