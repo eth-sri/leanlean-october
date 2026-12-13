@@ -1,8 +1,9 @@
 module
 
 public import RequestProject.NormalizedPeriodicBoundary
-public import RequestProject.LocalConformalHerglotzDensity
-public import RequestProject.TraceReparamReverse
+public import RequestProject.LocalConformalRegularObservation
+public import RequestProject.Reconstruction
+public import RequestProject.TraceReparam
 
 /-!
 The true normalized Neumann pole in a basis indexed by the multiplicity

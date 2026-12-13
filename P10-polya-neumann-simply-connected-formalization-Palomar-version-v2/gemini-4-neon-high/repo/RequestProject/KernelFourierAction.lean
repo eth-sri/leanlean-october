@@ -13,7 +13,11 @@ public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Ring
 
 public import RequestProject.KernelIdentity
-public import RequestProject.CorrectedKernelDomain
+public import RequestProject.CorrectedKernelSymm
+public import RequestProject.BoundaryChart
+public import RequestProject.ArcLength
+public import RequestProject.SmoothDomain
+public import RequestProject.ReconChordArc
 public import RequestProject.FractionalInterp
 public import RequestProject.CorrectedKernelEnergy
 public import RequestProject.PeriodicForm

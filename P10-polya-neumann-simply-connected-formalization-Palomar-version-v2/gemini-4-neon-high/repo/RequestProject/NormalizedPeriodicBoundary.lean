@@ -2,7 +2,13 @@ module
 
 public import RequestProject.PeriodicRegularContinuity
 public import RequestProject.PeriodicRegularSelfAdjoint
-public import RequestProject.NeumannResidueBasis
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
+public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import RequestProject.NeumannTraceInjective
+public import RequestProject.NeumannResonanceDimension
+public import RequestProject.NeumannConstantTrace
 public import RequestProject.NeumannRegularSolutionAtReference
 
 /-! The genuine normalized periodic boundary family and its Neumann pole.

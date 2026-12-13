@@ -1,7 +1,9 @@
 module
 
 public import RequestProject.LocalConformalRegularPrincipal
-public import RequestProject.CorrectedKernelSobolevGain
+public import RequestProject.CorrectedKernelSymm
+public import RequestProject.ConormalNormalization
+public import RequestProject.SobolevMultiplier
 
 /-!
 # The Fourier operator assembled from the genuine regular Neumann map

@@ -1,6 +1,6 @@
 module
 
-public import RequestProject.NeumannRegularSelfAdjoint
+public import RequestProject.NeumannNormalizedBoundary
 public import RequestProject.MatrixHSSymmetry
 public import RequestProject.NormalizedPeriodicRegular
 
