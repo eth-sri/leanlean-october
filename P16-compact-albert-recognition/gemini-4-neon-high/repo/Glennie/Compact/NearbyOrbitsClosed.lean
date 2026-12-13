@@ -1,113 +1,93 @@
 module
-
-public import Glennie.Compact.PairNormNearby
-
-/- Nearby fibre classification with local orbit-completeness premises discharged.
-
-`NearbyOrbits.nearby_sign_rigidity` and `NearbyOrbits.nearby_fibres_two_orbits` take
-`LocalOrbitCompleteness flatBaseTriple` and `LocalOrbitCompleteness flatBaseRev3`.
-`PairNormNearby.localOrbitCompleteness_flatBaseTriple` and
-`PairNormNearby.localOrbitCompleteness_flatBaseRev3` discharge these premises.
-`PairNormNearby.both_localOrbitCompleteness` packages their conjunction; the consumers
-here use the separate theorems. `PairNormNearby` imports `NearbyOrbits`, so the single
-import supplies all declarations needed by this module.
-
-WHAT THE RESULT SAYS, in words, so that it is not overstated. Two statements, both local and
-both about ORDERED triples under the DIAGONAL action.
-
- (1) Sign rigidity. There is an open set of ledger values containing the flat one such that
-     any two genuine frame triples with the SAME 54-entry ledger in that set whose Phi values
-     have the SAME SIGN are carried onto one another by a single automorphism acting on all
-     nine atoms. Near the flat ledger, the ledger plus the sign of Phi determines the triple
-     up to one automorphism.
-
- (2) The fibre classification. There is an open neighbourhood of the flat chart point in the
-     twenty-coordinate chart space, and two continuous sections over it, one with Phi > 0 and
-     one with Phi < 0, such that over EVERY chart point of that neighbourhood the full
-     54-entry fibre is EXACTLY the union of the two automorphism orbits of the two section
-     values, those two orbits are DISJOINT, and the twenty-coordinate fibre is the same set.
-
-WHAT IS STILL NOT CLAIMED. The neighbourhood is existential: there is no radius, no size and
-no construction. The two sections are existential too -- they come from
-`NativeFlatSections.native_flat_two_sections_full54`, whose only regularity clause is
-`ContinuousOn` -- so the classification names the orbits of two functions that are known to
-exist and are not computable from this statement. NO SECTION IS DIFFERENTIATED ANYWHERE in
-the chain. And "exactly two" is a count of ORBITS OF ORDERED TRIPLES under the diagonal
-action: modulo the 1296 outcome relabellings the flat fibre is ONE class
-(`FlatOrbit.flat_fibre_eq_single_relabel_class`), a different statement about a different
-object, and quotienting would delete the result rather than weaken it.
-
-NO RESIDUAL SIDE CONDITION. The fibre classification is FALSE without Phi-nonvanishing, because a member
-with Phi = 0 would lie in neither orbit. That is discharged unconditionally by
-`NearbyOrbits.phi_bounded_away_near_flat` (:295), which shrinks the neighbourhood until every
-frame triple over it has |Phi| > 1/27. PairNormNearby's Phi-SIGN conditions sit INSIDE the
-existential open set of `LocalOrbitCompleteness` -- `PBox` intersected with {Phi < 0} at the
-original triple and with {Phi > 0} at the reversal -- and so are not premises either. The Phi
-signs that survive into the conclusion of (2) are CONCLUSIONS about the two sections, not
-assumptions about anything. Neither theorem below has a hypothesis of any kind.
-
-CONVENTIONS. flatXN = diag(1,0,-1)
-(FlatBase.lean); `encoder p = p 2 - p 0` (Native.lean); Phi = -4/27 at the ORIGINAL
-flat ordered triple (`FlatOrbit.phi_flatBase`) and +4/27 at `flatBaseRev3`, the THIRD-frame
-reversal, over the one shared ledger, which is why the two base points carry OPPOSITE Phi-sign
-conditions. `flatFramePRev := projectorFrame witnessX` -- the FIRST-frame convention, built on
-a different element from `flatFrameP := projectorFrame flatXN` -- is named in this header only
-and occurs in no statement below, so it cannot leak in. Octonion conjugation is an
-ANTI-automorphism and is not used here; no sign is corrected anywhere. `mapAtoms` is the
-DIAGONAL action, one automorphism on all nine atoms (Relabel.lean), and
-`CompactAutomorphism.comp g h` means "first h, then g" (Automorphism.lean).
-
-NO NOVELTY IS CLAIMED. The level-set and orbit description of a frame-triple fibre may well be
-classical for H3(K); this module only closes a premise.
--/
+public import Glennie.Compact.FlatOrbit
+public import Glennie.Compact.NativeFlatRank20
+public import Glennie.Compact.Sections
 
 @[expose] public section
-
-namespace Glennie.Compact.NearbyOrbitsClosed
-
+namespace Glennie.Compact.NearbyOrbits
 open Glennie Glennie.Compact.FlatBase Glennie.Compact.Affine20
-open Glennie.Compact.FrameTopology Glennie.Compact.FlatOrbit
-open Glennie.Compact.Sections Glennie.Compact.NearbyOrbits
-
+  Glennie.Compact.FrameTopology Glennie.Compact.FlatOrbit
+  Glennie.Compact.Sections Glennie.Compact.PairNormNearby
 noncomputable section
-
 set_option autoImplicit false
-set_option maxHeartbeats 2000000
 
-/-! ## 1. Sign rigidity over a neighbourhood of the flat ledger, with no premise -/
+theorem ledger54_eq_decode20 {T : Triple} (hT : ∀ a : Fin 3, Frame (T a))
+    {b : Fin 20 → ℝ} (hb : encode20 (ledger54 T) = b) :
+    ledger54 T = decode20 b := by subst hb; exact (decode_encode_frames T hT).symm
 
-/-- **UNCONDITIONAL SIGN RIGIDITY.** `NearbyOrbits.nearby_sign_rigidity` (:415) with both of
-its premises discharged by `PairNormNearby`. Over an open set of ledger values containing the
-flat one, two genuine frame triples with equal ledgers and Phi of the same sign are related by
-one automorphism acting diagonally on all nine atoms. -/
+def fibre54 (b : Fin 20 → ℝ) : Set Triple :=
+  {T : Triple | (∀ a : Fin 3, Frame (T a)) ∧ ledger54 T = decode20 b}
+
+def fibre20 (b : Fin 20 → ℝ) : Set Triple :=
+  {T : Triple | (∀ a : Fin 3, Frame (T a)) ∧ encode20 (ledger54 T) = b}
+
+theorem phiOf_mapAtoms (g : CompactAutomorphism) (T : Triple) :
+    phiOf (mapAtoms g T) = phiOf T := phi_mapAtoms g T
+
+theorem phiOf_eq_of_mem_autOrbit {S T : Triple} (h : T ∈ autOrbit S) :
+    phiOf T = phiOf S := phi_eq_of_mem_autOrbit h
+
+theorem phi_bounded_away_near_flat :
+    ∃ V : Set Ledger54, IsOpen V ∧ ledger54 flatBaseTriple ∈ V ∧
+      ∀ T : Triple, (∀ a : Fin 3, Frame (T a)) → ledger54 T ∈ V → 1 / 27 < |phiOf T| :=
+  flatBase_ledger_saturated (isOpen_lt continuous_const continuous_phiOf.abs) fun T hT hL => by
+    change 1 / 27 < |phiOf T|
+    rw [phiOf_apply, abs_phi_of_ledger54_eq_flat T hT hL]; norm_num
+
+end
+end Glennie.Compact.NearbyOrbits
+
+@[expose] public section
+namespace Glennie.Compact.NearbyOrbitsClosed
+open Glennie Glennie.Compact.FlatBase Glennie.Compact.Affine20
+  Glennie.Compact.FrameTopology Glennie.Compact.FlatOrbit
+  Glennie.Compact.Sections Glennie.Compact.NearbyOrbits Glennie.Compact.PairNormNearby
+noncomputable section
+set_option autoImplicit false
+
 theorem nearby_sign_rigidity_unconditional :
     ∃ V : Set Ledger54, IsOpen V ∧ ledger54 flatBaseTriple ∈ V ∧
-      ∀ T S : Triple, (∀ a : Fin 3, Glennie.Frame (T a)) →
-        (∀ a : Fin 3, Glennie.Frame (S a)) → ledger54 T ∈ V →
+      ∀ T S : Triple, (∀ a : Fin 3, Frame (T a)) →
+        (∀ a : Fin 3, Frame (S a)) → ledger54 T ∈ V →
         ledger54 T = ledger54 S →
         ((phiOf T < 0 ∧ phiOf S < 0) ∨ (0 < phiOf T ∧ 0 < phiOf S)) →
-        ∃ k : Glennie.CompactAutomorphism, mapAtoms k S = T :=
-  NearbyOrbits.nearby_sign_rigidity
-    PairNormNearby.localOrbitCompleteness_flatBaseTriple
-    PairNormNearby.localOrbitCompleteness_flatBaseRev3
+        ∃ k : CompactAutomorphism, mapAtoms k S = T := by
+  let U0 := PBox ∩ {T : Triple | phiOf T < 0}
+  let U3 := PBox ∩ {T : Triple | 0 < phiOf T}
+  have hopen : IsOpen (U0 ∪ U3) :=
+    (isOpen_PBox.inter (isOpen_lt continuous_phiOf continuous_const)).union
+      (isOpen_PBox.inter (isOpen_lt continuous_const continuous_phiOf))
+  obtain ⟨W, hWopen, hUW, hWinv, hWmem⟩ := exists_invariant_open _ hopen
+  have hmem0 : flatBaseTriple ∈ U0 :=
+    ⟨flatBaseTriple_mem_PBox, by simp only [Set.mem_setOf_eq, phiOf_apply, phi_flatBase]; norm_num⟩
+  have hmem3 : flatBaseRev3 ∈ U3 :=
+    ⟨fun i j => by rw [ledger54_flatBaseRev3]; exact flatBaseTriple_mem_PBox i j,
+      by simp only [Set.mem_setOf_eq, phiOf_apply, phi_flatBaseRev3]; norm_num⟩
+  obtain ⟨V, hVopen, hVmem, hVsub⟩ :=
+    flat_fibre_no_remote_components hWopen (hUW (Or.inl hmem0)) (hUW (Or.inr hmem3)) hWinv
+  refine ⟨V, hVopen, hVmem, fun T S hT hS hTV hLTS hsign => ?_⟩
+  obtain ⟨g, hgU⟩ := hWmem T (hVsub T hT hTV)
+  obtain ⟨m, hmU⟩ := hWmem S (hVsub S hS (hLTS ▸ hTV))
+  have hgP : mapAtoms g T ∈ PBox := by rcases hgU with h | h <;> exact h.1
+  have hLmap : ledger54 (mapAtoms g T) = ledger54 (mapAtoms m S) := by
+    rw [ledger54_map, ledger54_map, hLTS]
+  have hgphi : phiOf (mapAtoms g T) = phiOf T := phiOf_mapAtoms g T
+  have hmphi : phiOf (mapAtoms m S) = phiOf S := phiOf_mapAtoms m S
+  have hne : phiOf (mapAtoms g T) ≠ 0 := by rw [hgphi]; rcases hsign with ⟨h, _⟩ | ⟨h, _⟩ <;> linarith
+  obtain ⟨hsq, himp⟩ := nearby_core _ _ (frame_mapAtoms g T hT) (frame_mapAtoms m S hS) hgP hLmap hne
+  obtain ⟨k, hk⟩ := himp (by
+    rw [hgphi, hmphi] at hsq ⊢
+    rcases hsign with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> nlinarith only [hsq, h1, h2])
+  exact ⟨g.symm.comp (k.comp m), by
+    rw [← mapAtoms_comp, ← mapAtoms_comp, hk, mapAtoms_symm_mapAtoms]⟩
 
-/-! ## 2. The nearby fibre classification, with no premise -/
-
-/-- **THE UNCONDITIONAL NEARBY FIBRE CLASSIFICATION.**
-`NearbyOrbits.nearby_fibres_two_orbits` (:510) with both of its premises discharged by
-`PairNormNearby`. Over an open chart neighbourhood of the flat chart point, every full
-54-entry fibre is exactly the disjoint union of the two section orbits under the diagonal
-automorphism action, and the twenty-coordinate fibre is the same set.
-
-ORDERED TRIPLES, DIAGONAL ACTION. "Exactly two" counts orbits of ordered triples under one
-automorphism applied to all nine atoms. No relabelling is quotiented anywhere. -/
 theorem nearby_fibres_two_orbits_unconditional :
     ∃ V : Set (Fin 20 → ℝ), IsOpen V ∧
-      encode20 (ledger54 Glennie.Compact.Sections.flatBase) ∈ V ∧
+      encode20 (ledger54 flatBase) ∈ V ∧
       ∃ secPos secNeg : (Fin 20 → ℝ) → Triple,
         ContinuousOn secPos V ∧ ContinuousOn secNeg V ∧
-        (∀ b ∈ V, ∀ a : Fin 3, Glennie.Frame (secPos b a)) ∧
-        (∀ b ∈ V, ∀ a : Fin 3, Glennie.Frame (secNeg b a)) ∧
+        (∀ b ∈ V, ∀ a : Fin 3, Frame (secPos b a)) ∧
+        (∀ b ∈ V, ∀ a : Fin 3, Frame (secNeg b a)) ∧
         (∀ b ∈ V, encode20 (ledger54 (secPos b)) = b) ∧
         (∀ b ∈ V, encode20 (ledger54 (secNeg b)) = b) ∧
         (∀ b ∈ V, ledger54 (secPos b) = decode20 b) ∧
@@ -116,18 +96,45 @@ theorem nearby_fibres_two_orbits_unconditional :
         (∀ b ∈ V, phiOf (secNeg b) < 0) ∧
         (∀ b ∈ V, fibre54 b = autOrbit (secNeg b) ∪ autOrbit (secPos b)) ∧
         (∀ b ∈ V, Disjoint (autOrbit (secNeg b)) (autOrbit (secPos b))) ∧
-        (∀ b ∈ V, fibre20 b = fibre54 b) :=
-  NearbyOrbits.nearby_fibres_two_orbits
-    PairNormNearby.localOrbitCompleteness_flatBaseTriple
-    PairNormNearby.localOrbitCompleteness_flatBaseRev3
-
-/-! ## 3. The discharged premise holds at every point of both orbits
-
-`NearbyOrbits.localOrbitCompleteness_mapAtoms` (:359) is the statement that the premise is a
-property of the ORBIT rather than of the point, and it is unconditional. Composed with the two
-endpoints it says the premise now holds, with no hypothesis, at every triple either orbit
-reaches. These two are corollaries for downstream use; the headline results are sections 1 and
-2 above. -/
+        (∀ b ∈ V, fibre20 b = fibre54 b) := by
+  obtain ⟨e, he, _, _, _⟩ := Glennie.Compact.NativeFlatRank20.native_rank20_strict_with_inverse
+  obtain ⟨V0, hV0, hbase, secPos, secNeg, hcP, hcN, hfP, hfN, heP, heN, hpP, hpN⟩ :=
+    flat_two_sections e (by simpa only [flatBase] using he)
+  have hlP (b : Fin 20 → ℝ) (hb : b ∈ V0) : ledger54 (secPos b) = decode20 b :=
+    ledger54_eq_decode20 (hfP b hb) (heP b hb)
+  have hlN (b : Fin 20 → ℝ) (hb : b ∈ V0) : ledger54 (secNeg b) = decode20 b :=
+    ledger54_eq_decode20 (hfN b hb) (heN b hb)
+  obtain ⟨V1, hV1, hV1mem, hrig⟩ := nearby_sign_rigidity_unconditional
+  obtain ⟨V2, hV2, hV2mem, hV2sub⟩ := phi_bounded_away_near_flat
+  have hbL : ledger54 (secNeg (encode20 (ledger54 flatBase))) = ledger54 flatBaseTriple := by
+    rw [hlN _ hbase]; exact decode_encode_frames flatBase flatBase_frames
+  refine ⟨V0 ∩ (fun b => ledger54 (secNeg b)) ⁻¹' (V1 ∩ V2),
+    (continuous_ledger54.comp_continuousOn' hcN).isOpen_inter_preimage hV0 (hV1.inter hV2),
+    ⟨hbase, by show ledger54 (secNeg _) ∈ V1 ∩ V2; rw [hbL]; exact ⟨hV1mem, hV2mem⟩⟩,
+    secPos, secNeg, hcP.mono Set.inter_subset_left, hcN.mono Set.inter_subset_left,
+    fun b hb => hfP b hb.1, fun b hb => hfN b hb.1,
+    fun b hb => heP b hb.1, fun b hb => heN b hb.1,
+    fun b hb => hlP b hb.1, fun b hb => hlN b hb.1,
+    fun b hb => hpP b hb.1, fun b hb => hpN b hb.1, ?_, ?_, ?_⟩
+  · intro b hb
+    refine Set.Subset.antisymm ?_ ?_
+    · rintro T ⟨hT, hTL⟩
+      have hTN : ledger54 T = ledger54 (secNeg b) := by rw [hTL, hlN b hb.1]
+      have hTP : ledger54 T = ledger54 (secPos b) := by rw [hTL, hlP b hb.1]
+      have hbd := hV2sub T hT (hTN.symm ▸ hb.2.2)
+      rcases lt_trichotomy (phiOf T) 0 with hneg | h0 | hpos
+      · exact Or.inl (hrig T (secNeg b) hT (hfN b hb.1) (hTN.symm ▸ hb.2.1) hTN (Or.inl ⟨hneg, hpN b hb.1⟩))
+      · rw [h0, abs_zero] at hbd; norm_num at hbd
+      · exact Or.inr (hrig T (secPos b) hT (hfP b hb.1) (hTN.symm ▸ hb.2.1) hTP (Or.inr ⟨hpos, hpP b hb.1⟩))
+    · rintro T (⟨g, rfl⟩ | ⟨g, rfl⟩)
+      · exact ⟨frame_mapAtoms g _ (hfN b hb.1), by rw [ledger54_map, hlN b hb.1]⟩
+      · exact ⟨frame_mapAtoms g _ (hfP b hb.1), by rw [ledger54_map, hlP b hb.1]⟩
+  · intro b hb; rw [Set.disjoint_left]; intro T hTN hTP
+    have := phiOf_eq_of_mem_autOrbit hTN; have := phiOf_eq_of_mem_autOrbit hTP
+    linarith [hpN b hb.1, hpP b hb.1]
+  · intro b hb
+    exact Set.Subset.antisymm (fun _ ⟨hT, he⟩ => ⟨hT, ledger54_eq_decode20 hT he⟩)
+      (fun _ ⟨hT, hL⟩ => ⟨hT, by rw [hL, ← hlN b hb.1]; exact heN b hb.1⟩)
 
 end
 end Glennie.Compact.NearbyOrbitsClosed

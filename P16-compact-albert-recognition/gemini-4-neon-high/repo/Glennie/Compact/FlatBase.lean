@@ -1,21 +1,10 @@
-/- The flat base, read through the dictionary, gives actual native frames
-  P = projectorFrame x,  Q = projectorFrame y,  R = projectorFrame z,
-with x = -witnessX, y = s * Y1, z = s * witnessZ and s = 1/sqrt 3. Here
-witnessX and witnessZ are the literals of Native/Statements, and Y1
-is the flat y at s = 1.
-  * phi(P, Q, R) = -4/27. The first-frame reversal P' = projectorFrame witnessX
-    (proved equal to reverseFrame P) has phi(P', Q, R) = +4/27.
-  * Both triples have the uniform ledger (all 27 raw triple traces 1/9), by
-    the `frame_equality`, and all 27 pair overlaps 1/3. So the two
-    opposite-sign triples share the same complete 54-entry ledger.
-The literal computation, phi(witnessX, Y1, witnessZ) = 4, follows the
-Theorems/Witness.lean pattern. -/
 module
 
-public import Glennie.Compact.NativeDictionaryLiteral
+public import Glennie.Compact.NativeDictionary
+public import Glennie.Theorems.CubicNorm
 public import Glennie.Theorems.ProjectorFrame
-public import Glennie.Theorems.Frames
-public import Glennie.Theorems.FrameEquality
+public import Glennie.Theorems.ComplexSectorSpan
+public import Glennie.UnitShifts
 public import Glennie.BasicLaws
 
 @[expose] public section
@@ -30,180 +19,88 @@ set_option autoImplicit false
 set_option maxHeartbeats 2000000
 set_option linter.unusedSimpArgs false
 
-/-! ## The flat elements and their coordinates -/
-
-/-- s = theta^-1 = 1/sqrt 3. -/
 def flatScale : ℝ := 1 / Real.sqrt 3
 
 theorem flatScale_sq : flatScale ^ 2 = 1 / 3 := by
-  dsimp [flatScale]
-  rw [div_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3)]
-  norm_num
+  dsimp [flatScale]; rw [div_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3)]; norm_num
 
-/-- The flat x = diag(1, 0, -1). -/
 def flatXN : Albert := ⟨1, 0, -1, 0, 0, 0⟩
-
-/-- The flat y at s = 1. -/
 def flatY1 : Albert := ⟨0, 0, 0, octScalar 1, -octI, octScalar 1⟩
 
 theorem flatXN_eq : flatXN = (-1 : ℝ) • witnessX := by
-  refine Albert.ext ?_ ?_ ?_ ?_ ?_ ?_
-  · rw [Albert.smul_d0]
-    norm_num [flatXN, witnessX]
-  · rw [Albert.smul_d1]
-    norm_num [flatXN, witnessX]
-  · rw [Albert.smul_d2]
-    norm_num [flatXN, witnessX]
-  · rw [Albert.smul_o01]
-    simp [flatXN, witnessX]
-  · rw [Albert.smul_o02]
-    simp [flatXN, witnessX]
-  · rw [Albert.smul_o12]
-    simp [flatXN, witnessX]
+  apply Albert.ext <;>
+    simp only [Albert.smul_d0, Albert.smul_d1, Albert.smul_d2, Albert.smul_o01, Albert.smul_o02,
+      Albert.smul_o12, flatXN, witnessX, smul_zero] <;> norm_num
 
-/-! ## Literal invariants (Witness.lean pattern) -/
+private lemma phi_witnessX_flatY1_witnessZ : phi witnessX flatY1 witnessZ = 4 := by
+  have hdx : IsDiagonal witnessX := ⟨rfl, rfl, rfl⟩
+  have hcy : InComplexSector flatY1 := by
+    simp [InComplexSector, OctInComplex, flatY1, octScalar, octI, quatI]
+  rw [phi_of_diagonal_complex witnessX flatY1 witnessZ hdx hcy]
+  have hdet : (hiddenMatrix witnessZ).det.im = 1 := by
+    simp [hiddenMatrix, hiddenColumn, witnessZ, Matrix.det_fin_three, octJL, octL, octK, quatJ, quatK,
+      Complex.mul_re, Complex.mul_im]
+  have htri : (complexPart flatY1.o01 * complexPart flatY1.o12 * star (complexPart flatY1.o02)).im = 1 := by
+    simp [flatY1, complexPart, octScalar, octI, quatI, Complex.star_def, Complex.mul_re, Complex.mul_im]
+  rw [hdet, htri]; norm_num [witnessX]
 
-theorem flat_traces :
-    trace flatXN = 0 ∧ trace witnessX = 0 ∧ trace flatY1 = 0 ∧ trace witnessZ = 0 := by
-  norm_num [trace, flatXN, witnessX, flatY1, witnessZ]
-
-theorem flat_norms : inner flatXN flatXN = 2 ∧ inner witnessX witnessX = 2 ∧
-    inner flatY1 flatY1 = 6 ∧ inner witnessZ witnessZ = 6 := by
-  norm_num [inner_self_coordinates, flatXN, witnessX, flatY1, witnessZ, octNormSq,
-    Quaternion.normSq_def', octScalar, octI, octJL, octL, octK, quatI, quatJ, quatK]
-
-theorem flat_cubic_norms : newtonCubicNorm flatXN = 0 ∧ newtonCubicNorm witnessX = 0 ∧
-    newtonCubicNorm flatY1 = 0 ∧ newtonCubicNorm witnessZ = 0 := by
-  norm_num [newtonCubicNorm_coordinates, flatXN, witnessX, flatY1, witnessZ, octNormSq,
-    Quaternion.normSq_def', octScalar, octI, octJL, octL, octK, quatI, quatJ, quatK,
-    octMul, octConj, octRe, Quaternion.re_mul, Quaternion.imI_mul,
-    Quaternion.imJ_mul, Quaternion.imK_mul]
-  all_goals (try norm_num [QuaternionAlgebra.re_ofNat, QuaternionAlgebra.imI_ofNat,
-    QuaternionAlgebra.imJ_ofNat, QuaternionAlgebra.imK_ofNat])
-
-/-- witnessX o Y1 (equal to the private witnessXY). -/
-def flatBaseXY : Albert := ⟨0, 0, 0,
-  ((⟨(-1/2 : ℝ), 0, 0, 0⟩ : Quaternion ℝ), 0), 0,
-  ((⟨(1/2 : ℝ), 0, 0, 0⟩ : Quaternion ℝ), 0)⟩
-
-/-- U witnessX (U Y1 witnessZ). -/
-def flatBaseFirstU : Albert := ⟨0, 0, 0, 0,
-  ((⟨0, 0, -1, 0⟩ : Quaternion ℝ), (⟨-1, 0, 0, -1⟩ : Quaternion ℝ)), 0⟩
-
-/-- U Y1 (U witnessX witnessZ). -/
-def flatBaseSecondU : Albert := ⟨0, 0, 0,
-  (0, (⟨0, 1, 0, 0⟩ : Quaternion ℝ)),
-  (0, (⟨-1, 0, 0, 0⟩ : Quaternion ℝ)),
-  (0, (⟨0, -1, 0, 0⟩ : Quaternion ℝ))⟩
-
-/-- U witnessZ (witnessX o Y1). -/
-def flatBaseThirdU : Albert := ⟨0, 0, 0,
-  ((⟨(1/2 : ℝ), 0, 0, 0⟩ : Quaternion ℝ), (⟨0, (-1/2 : ℝ), 0, 0⟩ : Quaternion ℝ)),
-  ((⟨0, 0, (-1/2 : ℝ), 0⟩ : Quaternion ℝ), (⟨0, 0, 0, (-1/2 : ℝ)⟩ : Quaternion ℝ)),
-  ((⟨(-1/2 : ℝ), 0, 0, 0⟩ : Quaternion ℝ), (⟨0, (1/2 : ℝ), 0, 0⟩ : Quaternion ℝ))⟩
-
-theorem flat_xy : jordan witnessX flatY1 = flatBaseXY := by
-  ext <;> norm_num [flatBaseXY, witnessX, flatY1, octI, quatI, octScalar,
-    jordan_d0, jordan_d1, jordan_d2, jordan_o01, jordan_o02, jordan_o12,
-    octDot_coordinates, octMul, octConj, Quaternion.re_mul, Quaternion.imI_mul,
-    Quaternion.imJ_mul, Quaternion.imK_mul, octNormSq, Quaternion.normSq_def']
-  all_goals (try norm_num [QuaternionAlgebra.re_ofNat, QuaternionAlgebra.imI_ofNat,
-    QuaternionAlgebra.imJ_ofNat, QuaternionAlgebra.imK_ofNat])
-  all_goals (try ring)
-
-theorem flat_first_u : U witnessX (U flatY1 witnessZ) = flatBaseFirstU := by
-  ext <;> norm_num [U, flatBaseFirstU, witnessX, flatY1, witnessZ,
-    octI, octJ, octK, octL, octJL, quatI, quatJ, quatK, octScalar,
-    jordan_d0, jordan_d1, jordan_d2, jordan_o01, jordan_o02, jordan_o12,
-    octDot_coordinates, octMul, octConj, Quaternion.re_mul, Quaternion.imI_mul,
-    Quaternion.imJ_mul, Quaternion.imK_mul, octNormSq, Quaternion.normSq_def']
-  all_goals (try norm_num [QuaternionAlgebra.re_ofNat, QuaternionAlgebra.imI_ofNat,
-    QuaternionAlgebra.imJ_ofNat, QuaternionAlgebra.imK_ofNat])
-  all_goals (try ring)
-
-theorem flat_second_u : U flatY1 (U witnessX witnessZ) = flatBaseSecondU := by
-  ext <;> norm_num [U, flatBaseSecondU, witnessX, flatY1, witnessZ,
-    octI, octJ, octK, octL, octJL, quatI, quatJ, quatK, octScalar,
-    jordan_d0, jordan_d1, jordan_d2, jordan_o01, jordan_o02, jordan_o12,
-    octDot_coordinates, octMul, octConj, Quaternion.re_mul, Quaternion.imI_mul,
-    Quaternion.imJ_mul, Quaternion.imK_mul, octNormSq, Quaternion.normSq_def']
-  all_goals (try norm_num [QuaternionAlgebra.re_ofNat, QuaternionAlgebra.imI_ofNat,
-    QuaternionAlgebra.imJ_ofNat, QuaternionAlgebra.imK_ofNat])
-  all_goals (try ring)
-
-theorem flat_third_u : U witnessZ (jordan witnessX flatY1) = flatBaseThirdU := by
-  rw [flat_xy]
-  ext <;> norm_num [U, flatBaseXY, flatBaseThirdU, witnessZ,
-    octJ, octK, octL, octJL, quatI, quatJ, quatK, octScalar,
-    jordan_d0, jordan_d1, jordan_d2, jordan_o01, jordan_o02, jordan_o12,
-    octDot_coordinates, octMul, octConj, Quaternion.re_mul, Quaternion.imI_mul,
-    Quaternion.imJ_mul, Quaternion.imK_mul, octNormSq, Quaternion.normSq_def']
-  all_goals (try norm_num [QuaternionAlgebra.re_ofNat, QuaternionAlgebra.imI_ofNat,
-    QuaternionAlgebra.imJ_ofNat, QuaternionAlgebra.imK_ofNat])
-  all_goals (try ring)
-
-/-- The one new scalar: phi(witnessX, Y1, witnessZ) = 4. -/
-theorem phi_witnessX_flatY1_witnessZ : phi witnessX flatY1 witnessZ = 4 := by
-  rw [phi, flat_first_u, flat_second_u, flat_third_u]
-  norm_num [inner_coordinates, octDot_coordinates, flatBaseFirstU, flatBaseSecondU,
-    flatBaseThirdU]
-
-/-! ## Frames, first-frame reversal and the shared complete ledger -/
-
-/-- First-frame reversal of an ordered frame. -/
 def reverseFrame (p : Fin 3 → Albert) : Fin 3 → Albert := ![p 2, p 1, p 0]
 
-theorem reverseFrame_reverseFrame (p : Fin 3 → Albert) :
-    reverseFrame (reverseFrame p) = p := by
-  funext i
-  fin_cases i <;> rfl
+theorem reverseFrame_reverseFrame (p : Fin 3 → Albert) : reverseFrame (reverseFrame p) = p := by
+  funext i; fin_cases i <;> rfl
 
 theorem projectorFrame_neg_one_smul (x : Albert) :
     projectorFrame ((-1 : ℝ) • x) = reverseFrame (projectorFrame x) := by
   have hxx : jordan ((-1 : ℝ) • x) ((-1 : ℝ) • x) = jordan x x := by
-    rw [jordan_smul_left, jordan_smul_right, smul_smul, neg_one_mul, neg_neg, one_smul]
-  funext i
-  fin_cases i
-  · show (1 / 2 : ℝ) • (jordan ((-1 : ℝ) • x) ((-1 : ℝ) • x) - (-1 : ℝ) • x) =
-      (1 / 2 : ℝ) • (jordan x x + x)
-    rw [hxx]
-    module
-  · show (1 : Albert) - jordan ((-1 : ℝ) • x) ((-1 : ℝ) • x) = 1 - jordan x x
-    rw [hxx]
-  · show (1 / 2 : ℝ) • (jordan ((-1 : ℝ) • x) ((-1 : ℝ) • x) + (-1 : ℝ) • x) =
-      (1 / 2 : ℝ) • (jordan x x - x)
-    rw [hxx]
-    module
+    rw [jordan_smul_left, jordan_smul_right, smul_smul]; norm_num
+  funext i; fin_cases i
+  · change (1 / 2 : ℝ) • (jordan _ _ - (-1 : ℝ) • x) = (1 / 2 : ℝ) • (jordan x x + x)
+    rw [hxx]; module
+  · change (1 : Albert) - jordan _ _ = 1 - jordan x x; rw [hxx]
+  · change (1 / 2 : ℝ) • (jordan _ _ + (-1 : ℝ) • x) = (1 / 2 : ℝ) • (jordan x x - x)
+    rw [hxx]; module
 
 def flatFrameP : Fin 3 → Albert := projectorFrame flatXN
 def flatFrameQ : Fin 3 → Albert := projectorFrame (flatScale • flatY1)
 def flatFrameR : Fin 3 → Albert := projectorFrame (flatScale • witnessZ)
-/-- The opposite-sign partner: first-frame reversal of flatFrameP. -/
 def flatFramePRev : Fin 3 → Albert := projectorFrame witnessX
 
 theorem flatFramePRev_eq_reverse : flatFramePRev = reverseFrame flatFrameP := by
-  show projectorFrame witnessX = reverseFrame (projectorFrame flatXN)
+  change projectorFrame witnessX = reverseFrame (projectorFrame flatXN)
   rw [flatXN_eq, projectorFrame_neg_one_smul, reverseFrame_reverseFrame]
 
+private lemma flat_invariants :
+    (trace flatXN = 0 ∧ trace witnessX = 0 ∧ trace flatY1 = 0 ∧ trace witnessZ = 0) ∧
+    (inner flatXN flatXN = 2 ∧ inner witnessX witnessX = 2 ∧
+      inner flatY1 flatY1 = 6 ∧ inner witnessZ witnessZ = 6) ∧
+    (newtonCubicNorm flatXN = 0 ∧ newtonCubicNorm witnessX = 0 ∧
+      newtonCubicNorm flatY1 = 0 ∧ newtonCubicNorm witnessZ = 0) := by
+  refine ⟨?_, ?_, ?_⟩
+  · norm_num [trace, flatXN, witnessX, flatY1, witnessZ]
+  · norm_num [inner_self_coordinates, flatXN, witnessX, flatY1, witnessZ, octNormSq,
+      Quaternion.normSq_def', octScalar, octI, octJL, octL, octK, quatI, quatJ, quatK]
+  · norm_num [newtonCubicNorm_coordinates, flatXN, witnessX, flatY1, witnessZ, octNormSq,
+      Quaternion.normSq_def', octScalar, octI, octJL, octL, octK, quatI, quatJ, quatK,
+      octMul, octConj, octRe, Quaternion.re_mul, Quaternion.imI_mul,
+      Quaternion.imJ_mul, Quaternion.imK_mul]
+    all_goals (try norm_num [QuaternionAlgebra.re_ofNat, QuaternionAlgebra.imI_ofNat,
+      QuaternionAlgebra.imJ_ofNat, QuaternionAlgebra.imK_ofNat])
+
 theorem flatFrameP_frame : Frame flatFrameP :=
-  projectorFrame_is_frame flatXN flat_traces.1 flat_norms.1 flat_cubic_norms.1
+  projectorFrame_is_frame flatXN flat_invariants.1.1 flat_invariants.2.1.1 flat_invariants.2.2.1
 
 theorem flatFramePRev_frame : Frame flatFramePRev :=
-  projectorFrame_is_frame witnessX flat_traces.2.1 flat_norms.2.1 flat_cubic_norms.2.1
+  projectorFrame_is_frame witnessX flat_invariants.1.2.1 flat_invariants.2.1.2.1 flat_invariants.2.2.2.1
 
-theorem flatFrameQ_frame : Frame flatFrameQ := by
-  apply projectorFrame_is_frame
-  · rw [trace_smul, flat_traces.2.2.1, mul_zero]
-  · rw [inner_smul_left, inner_smul_right, flat_norms.2.2.1]
-    linear_combination 6 * flatScale_sq
-  · rw [newtonCubicNorm_smul, flat_cubic_norms.2.2.1, mul_zero]
+theorem flatFrameQ_frame : Frame flatFrameQ :=
+  projectorFrame_is_frame _ (by rw [trace_smul, flat_invariants.1.2.2.1, mul_zero])
+    (by rw [inner_smul_left, inner_smul_right, flat_invariants.2.1.2.2.1]; linear_combination 6 * flatScale_sq)
+    (by rw [newtonCubicNorm_smul, flat_invariants.2.2.2.2.1, mul_zero])
 
-theorem flatFrameR_frame : Frame flatFrameR := by
-  apply projectorFrame_is_frame
-  · rw [trace_smul, flat_traces.2.2.2, mul_zero]
-  · rw [inner_smul_left, inner_smul_right, flat_norms.2.2.2]
-    linear_combination 6 * flatScale_sq
-  · rw [newtonCubicNorm_smul, flat_cubic_norms.2.2.2, mul_zero]
+theorem flatFrameR_frame : Frame flatFrameR :=
+  projectorFrame_is_frame _ (by rw [trace_smul, flat_invariants.1.2.2.2, mul_zero])
+    (by rw [inner_smul_left, inner_smul_right, flat_invariants.2.1.2.2.2]; linear_combination 6 * flatScale_sq)
+    (by rw [newtonCubicNorm_smul, flat_invariants.2.2.2.2.2, mul_zero])
 
 theorem flatFrameP_encoder : encoder flatFrameP = flatXN := projectorFrame_encoder _
 theorem flatFramePRev_encoder : encoder flatFramePRev = witnessX := projectorFrame_encoder _
@@ -214,28 +111,101 @@ theorem flat_phi :
     phi (encoder flatFrameP) (encoder flatFrameQ) (encoder flatFrameR) = -4 / 27 := by
   rw [flatFrameP_encoder, flatFrameQ_encoder, flatFrameR_encoder, flatXN_eq,
     phi_smul_first, phi_smul_second, phi_smul_third, phi_witnessX_flatY1_witnessZ]
-  calc
-    _ = -4 * (flatScale ^ 2) ^ 3 := by ring
+  calc _ = -4 * (flatScale ^ 2) ^ 3 := by ring
     _ = -4 / 27 := by rw [flatScale_sq]; norm_num
 
 theorem flatRev_phi :
     phi (encoder flatFramePRev) (encoder flatFrameQ) (encoder flatFrameR) = 4 / 27 := by
   rw [flatFramePRev_encoder, flatFrameQ_encoder, flatFrameR_encoder,
     phi_smul_second, phi_smul_third, phi_witnessX_flatY1_witnessZ]
-  calc
-    _ = 4 * (flatScale ^ 2) ^ 3 := by ring
+  calc _ = 4 * (flatScale ^ 2) ^ 3 := by ring
     _ = 4 / 27 := by rw [flatScale_sq]; norm_num
 
-/-- All 27 raw triple traces are 1/9, by the audited frame equality. -/
-theorem flat_uniform : UniformLedger flatFrameP flatFrameQ flatFrameR :=
-  (frame_equality flatFrameP flatFrameQ flatFrameR flatFrameP_frame flatFrameQ_frame
-    flatFrameR_frame).mp (by rw [flat_phi, abs_of_neg (by norm_num : (-4 / 27 : ℝ) < 0)]; norm_num)
+theorem flat_uniform : UniformLedger flatFrameP flatFrameQ flatFrameR := by
+  have hPsec : ∀ i, InComplexSector (flatFrameP i) := fun i =>
+    (complexSector_mem_iff _).mp (frame_in_complexSector flatFrameP flatFrameP_frame
+      (by rw [flatFrameP_encoder]; simp [InComplexSector, OctInComplex, flatXN]) i)
+  have hQsec : ∀ j, InComplexSector (flatFrameQ j) := fun j =>
+    (complexSector_mem_iff _).mp (frame_in_complexSector flatFrameQ flatFrameQ_frame
+      (by rw [flatFrameQ_encoder]; simp [InComplexSector, OctInComplex, flatY1, octScalar, octI, quatI]) j)
+  have hRcp0 : complexProjection witnessZ = 0 := by
+    ext <;> simp [complexProjection, complexOct, complexPart, witnessZ, octJL, octL, octK, quatJ, quatK]
+  have hRcp2 : complexProjection (jordan witnessZ witnessZ) = (2 : ℝ) • (1 : Albert) := by
+    ext <;> norm_num [complexProjection, complexOct, complexPart, witnessZ, unit, octScalar,
+      jordan_d0, jordan_d1, jordan_d2, jordan_o01, jordan_o02, jordan_o12, octNormSq,
+      Quaternion.normSq_def', octMul, octConj, octJL, octL, octK, quatJ, quatK,
+      Quaternion.re_mul, Quaternion.imI_mul, Quaternion.imJ_mul, Quaternion.imK_mul]
+    all_goals (try norm_num [QuaternionAlgebra.re_ofNat, QuaternionAlgebra.imI_ofNat,
+      QuaternionAlgebra.imJ_ofNat, QuaternionAlgebra.imK_ofNat])
+  have hRcp (k : Fin 3) : complexProjection (flatFrameR k) = (1 / 3 : ℝ) • (1 : Albert) := by
+    have hsq : complexProjection (jordan (flatScale • witnessZ) (flatScale • witnessZ)) =
+        (2 / 3 : ℝ) • (1 : Albert) := by
+      rw [jordan_smul_left, jordan_smul_right, smul_smul, ← pow_two, flatScale_sq,
+        complexProjection_smul, hRcp2, smul_smul]; norm_num
+    fin_cases k
+    · change complexProjection ((1 / 2 : ℝ) • (jordan _ _ - flatScale • witnessZ)) = _
+      rw [complexProjection_smul, complexProjection_sub, complexProjection_smul, hsq, hRcp0,
+        smul_zero, sub_zero, smul_smul]; norm_num
+    · change complexProjection ((1 : Albert) - jordan _ _) = _
+      rw [complexProjection_sub, complexProjection_unit, hsq]; module
+    · change complexProjection ((1 / 2 : ℝ) • (jordan _ _ + flatScale • witnessZ)) = _
+      rw [complexProjection_smul, complexProjection_add, complexProjection_smul, hsq, hRcp0,
+        smul_zero, add_zero, smul_smul]; norm_num
+  have hJXX : jordan flatXN flatXN = diagonalAlbert 1 0 1 := by
+    ext <;> simp [jordan_d0, jordan_d1, jordan_d2, jordan_o01, jordan_o02, jordan_o12,
+      flatXN, diagonalAlbert, octNormSq, Quaternion.normSq_def', octMul, octConj]
+  have hY2d : (jordan flatY1 flatY1).d0 = 2 ∧ (jordan flatY1 flatY1).d1 = 2 ∧
+      (jordan flatY1 flatY1).d2 = 2 := by
+    norm_num [jordan_d0, jordan_d1, jordan_d2, flatY1, octNormSq, Quaternion.normSq_def',
+      octScalar, octI, quatI]
+  have hQd (j : Fin 3) : (flatFrameQ j).d0 = 1 / 3 ∧ (flatFrameQ j).d1 = 1 / 3 ∧
+      (flatFrameQ j).d2 = 1 / 3 := by
+    let Y := flatScale • flatY1
+    have hY0 : Y.d0 = 0 := by simp [Y, flatY1]
+    have hY1 : Y.d1 = 0 := by simp [Y, flatY1]
+    have hY2 : Y.d2 = 0 := by simp [Y, flatY1]
+    have hsq : jordan Y Y = (1 / 3 : ℝ) • jordan flatY1 flatY1 := by
+      simp only [Y, jordan_smul_left, jordan_smul_right, smul_smul, ← pow_two, flatScale_sq]
+    have hS0 : (jordan Y Y).d0 = 2 / 3 := by rw [hsq, Albert.smul_d0, hY2d.1]; norm_num
+    have hS1 : (jordan Y Y).d1 = 2 / 3 := by rw [hsq, Albert.smul_d1, hY2d.2.1]; norm_num
+    have hS2 : (jordan Y Y).d2 = 2 / 3 := by rw [hsq, Albert.smul_d2, hY2d.2.2]; norm_num
+    match j with
+    | 0 => exact ⟨by change ((1 / 2 : ℝ) • (jordan Y Y - Y)).d0 = _; simp [hS0, hY0]; norm_num,
+                  by change ((1 / 2 : ℝ) • (jordan Y Y - Y)).d1 = _; simp [hS1, hY1]; norm_num,
+                  by change ((1 / 2 : ℝ) • (jordan Y Y - Y)).d2 = _; simp [hS2, hY2]; norm_num⟩
+    | 1 => exact ⟨by change ((1 : Albert) - jordan Y Y).d0 = _; simp [hS0]; norm_num,
+                  by change ((1 : Albert) - jordan Y Y).d1 = _; simp [hS1]; norm_num,
+                  by change ((1 : Albert) - jordan Y Y).d2 = _; simp [hS2]; norm_num⟩
+    | 2 => exact ⟨by change ((1 / 2 : ℝ) • (jordan Y Y + Y)).d0 = _; simp [hS0, hY0]; norm_num,
+                  by change ((1 / 2 : ℝ) • (jordan Y Y + Y)).d1 = _; simp [hS1, hY1]; norm_num,
+                  by change ((1 / 2 : ℝ) • (jordan Y Y + Y)).d2 = _; simp [hS2, hY2]; norm_num⟩
+  have hPQ (i j : Fin 3) : inner (flatFrameP i) (flatFrameQ j) = 1 / 3 := by
+    have hPi : flatFrameP 0 = diagonalAlbert 0 0 1 ∧ flatFrameP 1 = diagonalAlbert 0 1 0 ∧
+        flatFrameP 2 = diagonalAlbert 1 0 0 := by
+      refine ⟨?_, ?_, ?_⟩ <;>
+        (change _ = diagonalAlbert _ _ _; simp only [flatFrameP, projectorFrame, Matrix.cons_val_zero,
+          Matrix.cons_val_one, Matrix.cons_val, hJXX]; ext <;> simp [diagonalAlbert, flatXN] <;> norm_num)
+    match i with
+    | 0 => rw [hPi.1]; simp [inner_coordinates, diagonalAlbert, octDot_coordinates, (hQd j).2.2]
+    | 1 => rw [hPi.2.1]; simp [inner_coordinates, diagonalAlbert, octDot_coordinates, (hQd j).2.1]
+    | 2 => rw [hPi.2.2]; simp [inner_coordinates, diagonalAlbert, octDot_coordinates, (hQd j).1]
+  intro i j k
+  change inner (jordan (flatFrameP i) (flatFrameQ j)) (flatFrameR k) = 1 / 9
+  have hv : InComplexSector (jordan (flatFrameP i) (flatFrameQ j)) :=
+    complexSector_jordan _ _ (hPsec i) (hQsec j)
+  conv_lhs => rw [← complex_hidden_decomposition (flatFrameR k)]
+  rw [inner_add_right, ← complexProjection_eq_self _ hv, complex_hidden_orthogonal, add_zero,
+    complexProjection_eq_self _ hv, hRcp k, inner_smul_right, inner, jordan_unit_right]
+  change (1 / 3 : ℝ) * inner (flatFrameP i) (flatFrameQ j) = 1 / 9
+  rw [hPQ i j]; norm_num
 
-theorem flatRev_uniform : UniformLedger flatFramePRev flatFrameQ flatFrameR :=
-  (frame_equality flatFramePRev flatFrameQ flatFrameR flatFramePRev_frame flatFrameQ_frame
-    flatFrameR_frame).mp (by rw [flatRev_phi, abs_of_pos (by norm_num : (0 : ℝ) < 4 / 27)])
+theorem flatRev_uniform : UniformLedger flatFramePRev flatFrameQ flatFrameR := by
+  rw [flatFramePRev_eq_reverse]; intro i j k
+  match i with
+  | 0 => exact flat_uniform 2 j k
+  | 1 => exact flat_uniform 1 j k
+  | 2 => exact flat_uniform 0 j k
 
-/-- The three 9-entry pair-overlap blocks of a uniform frame triple are all 1/3. -/
 theorem uniform_pair_blocks (p q r : Fin 3 → Albert) (hp : Frame p) (hq : Frame q)
     (hr : Frame r) (hu : UniformLedger p q r) (i j : Fin 3) :
     inner (p i) (q j) = 1 / 3 ∧ inner (q i) (r j) = 1 / 3 ∧ inner (r i) (p j) = 1 / 3 :=

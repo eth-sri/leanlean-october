@@ -1,44 +1,45 @@
 /- Unified independent native and admitted orbit-quotient statement surface. -/
 module
-public import Glennie.Compact.ExceptionalWorkingPackageR02
-public import Mathlib.Analysis.Quaternion
-public import Mathlib.Topology.Homeomorph.Lemmas
-public import Mathlib.Topology.Maps.Basic
-public import AlbertGeometry.IntrinsicLocalGenerationCapstoneR01
-public import AlbertGeometry.BasedNormAdjointTransport
 public import AlbertGeometry.ActualU2NativeGeometry
+public import Glennie.Compact.DefectAndDisplacement
+public import Glennie.Compact.LocalOrbitQuotientR01
+public import Glennie.Compact.LocalReconstruction
+public import Glennie.Compact.NativeQ20AdapterR01
+public import Glennie.Compact.NativeWordTableBasisR01
+public import Glennie.Compact.NearbyOrbitsClosed
+public import Glennie.Compact.OperationalPhi
+public import Glennie.NativeGenerationEndpointR01
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Normed.Module.Multilinear.Curry
 public import Mathlib.Analysis.Normed.Operator.Bilinear
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
+public import Mathlib.Analysis.Quaternion
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Restrict
-public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
+public import Mathlib.Topology.Homeomorph.Lemmas
+public import Mathlib.Topology.Maps.Basic
 
 @[expose] public section
 
 namespace Glennie.SubmissionR03
 noncomputable section
-open Glennie
-open Glennie.Compact.Affine20
+open Glennie Glennie.Compact.Affine20
 
-/-- Named Fin indices avoid compiler-generated numeral witnesses in the statement. -/
 def f0 : Fin 3 := ⟨0, Nat.zero_lt_succ 2⟩
 def f1 : Fin 3 := ⟨1, Nat.lt_succ_of_le (Nat.le_succ 1)⟩
 def f2 : Fin 3 := ⟨2, Nat.lt_succ_self 2⟩
 def b0 : Fin 2 := ⟨0, Nat.zero_lt_succ 1⟩
 def b1 : Fin 2 := ⟨1, Nat.lt_succ_self 1⟩
 
-/-- The complete triple-trace block and three pair-trace blocks. -/
 def fullLedger (T : Triple) : Ledger54 :=
   (ledger (T f0) (T f1) (T f2),
    fun i j => inner (T f0 i) (T f1 j),
    fun j k => inner (T f1 j) (T f2 k),
    fun k i => inner (T f2 k) (T f0 i))
 
-/-- The fixed frame encoder or its Jordan square. -/
 def framePower (p : Fin 3 → Albert) (s : Fin 2) : Albert :=
   if s = b0 then encoder p else jordan (encoder p) (encoder p)
 def qSingle (T : Triple) (v : Fin 3) (s : Fin 2) : ℝ :=
@@ -48,7 +49,6 @@ def qPair (T : Triple) (v w : Fin 3) (s t : Fin 2) : ℝ :=
 def qTriple (T : Triple) (s t u : Fin 2) : ℝ :=
   trace (jordan (jordan (framePower (T f0) s) (framePower (T f1) t))
     (framePower (T f2) u))
-/-- Six single-frame readings, twelve pair readings and eight triple readings. -/
 def q26 (T : Triple) : Fin 26 → ℝ := ![
   qSingle T f0 b0, qSingle T f0 b1, qSingle T f1 b0, qSingle T f1 b1,
   qSingle T f2 b0, qSingle T f2 b1,
@@ -63,11 +63,9 @@ def q26 (T : Triple) : Fin 26 → ℝ := ![
   qTriple T b1 b0 b0, qTriple T b1 b0 b1,
   qTriple T b1 b1 b0, qTriple T b1 b1 b1]
 
-/-- The signed scalar of the three fixed-orientation frame encoders. -/
 def phiOf (T : Triple) : ℝ :=
   phi (encoder (T f0)) (encoder (T f1)) (encoder (T f2))
 
-/-- An explicit flat reference with ordered outcomes. -/
 def quatI : Quaternion ℝ := ⟨0,1,0,0⟩
 def quatJ : Quaternion ℝ := ⟨0,0,1,0⟩
 def quatK : Quaternion ℝ := ⟨0,0,0,1⟩
@@ -84,11 +82,9 @@ def projectorFrame (x : Albert) : Fin 3 → Albert :=
     (1 / (Nat.cast 2 : ℝ)) • (jordan x x + x)]
 def flatBase : Triple := ![projectorFrame flatXN,
   projectorFrame (flatScale • flatY1), projectorFrame (flatScale • witnessZ)]
-/-- A single automorphism acts on every label of all three frames. -/
 def mapAtoms (g : CompactAutomorphism) (T : Triple) : Triple :=
   fun a i => g.equiv (T a i)
 
-/-- Six algebraic readings use an unnormalized input y. -/
 def contrast (x y z v : Albert) : ℝ :=
   inner z (U y (U x (U z v)) - U x (U y (U z v)))
 def halfAmplitude (x : Albert) : Albert :=
@@ -98,11 +94,8 @@ def score (T : Triple) : ℝ :=
   let x := encoder (T f0)
   let y := encoder (T f1)
   let z := encoder (T f2)
-  4 * delta x y z (halfAmplitude x) y -
-    delta x y z x y - delta x y z 1 y
+  4 * delta x y z (halfAmplitude x) y - delta x y z x y - delta x y z 1 y
 
-/-- Nonzero Phi for arbitrary native elements forces full unital generation
-and fixes the pointwise simultaneous automorphism stabilizer. -/
 theorem phi_nonzero_generation_stabilizer
     (x y z : Albert) (hphi : phi x y z ≠ 0) :
     (∀ K : Submodule ℝ Albert, (1 : Albert) ∈ K →
@@ -113,84 +106,61 @@ theorem phi_nonzero_generation_stabilizer
       g.equiv = LinearEquiv.refl ℝ Albert) ∧
     (∀ D : Albert →ₗ[ℝ] Albert,
       (∀ p q, D (jordan p q) = jordan (D p) q + jordan p (D q)) →
-      D x = 0 → D y = 0 → D z = 0 → D = 0) := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro K h1 hJ hx hy hz
-    exact Glennie.NativeGenerationEndpointR01.eq_top_of_phi_ne_zero
-      K h1 hJ x y z hx hy hz hphi
-  · intro g hx hy hz
-    have hg := Glennie.NativeGenerationStabilizersR01.automorphism_eq_refl_of_phi_ne_zero
-      g x y z hphi hx hy hz
-    rw [hg]
-    rfl
-  · intro D hD hx hy hz
-    exact Glennie.NativeGenerationStabilizersR01.derivation_eq_zero_of_phi_ne_zero
-      D hD x y z hphi hx hy hz
+      D x = 0 → D y = 0 → D z = 0 → D = 0) :=
+  ⟨fun K h1 hJ hx hy hz =>
+      Glennie.NativeGenerationEndpointR01.eq_top_of_phi_ne_zero K h1 hJ x y z hx hy hz hphi,
+   fun g hx hy hz =>
+      congrArg CompactAutomorphism.equiv
+        (Glennie.NativeGenerationEndpointR01.automorphism_eq_refl_of_phi_ne_zero
+          g x y z hphi hx hy hz),
+   fun D hD hx hy hz =>
+      Glennie.NativeGenerationEndpointR01.derivation_eq_zero_of_phi_ne_zero
+        D hD x y z hphi hx hy hz⟩
 
 theorem q26_eq_iff_fullLedger_eq (T S : Triple)
     (hT : ∀ a, Frame (T a)) (hS : ∀ a, Frame (S a)) :
-    q26 T = q26 S ↔ fullLedger T = fullLedger S := by
-  change Glennie.Compact.NativeQFamilyLedger.q26 T =
-      Glennie.Compact.NativeQFamilyLedger.q26 S ↔
-      Glennie.Compact.Affine20.ledger54 T = Glennie.Compact.Affine20.ledger54 S
-  exact Glennie.Compact.NativeQFamilyLedger.q26_eq_iff_ledger54_eq T S hT hS
+    q26 T = q26 S ↔ fullLedger T = fullLedger S :=
+  Glennie.Compact.NativeQFamilyLedger.q26_eq_iff_ledger54_eq T S hT hS
 
-/-- Q20 is the final twenty Q26 readings; the first six are fixed on actual frames. -/
 def q20 (T : Triple) : Fin 20 → ℝ :=
   fun i => q26 T ⟨i.val + 6, Nat.add_lt_add_right i.2 6⟩
 
-/-- On actual ordered frames, Q20 still determines the complete 54-trace ledger. -/
 theorem q20_eq_iff_fullLedger_eq (T S : Triple)
     (hT : ∀ a, Frame (T a)) (hS : ∀ a, Frame (S a)) :
-    q20 T = q20 S ↔ fullLedger T = fullLedger S := by
-  change Glennie.Compact.NativeQ20AdapterR01.q20 T =
-      Glennie.Compact.NativeQ20AdapterR01.q20 S ↔
-      Glennie.Compact.Affine20.ledger54 T = Glennie.Compact.Affine20.ledger54 S
-  exact Glennie.Compact.NativeQ20AdapterR01.q20_eq_iff_ledger54_eq T S hT hS
+    q20 T = q20 S ↔ fullLedger T = fullLedger S :=
+  Glennie.Compact.NativeQ20AdapterR01.q20_eq_iff_ledger54_eq T S hT hS
 
-private theorem q26_eq_source (T : Triple) :
-    q26 T = Glennie.Compact.NativeQFamilyLedger.q26 T := by rfl
-private theorem f0_eq : f0 = (0 : Fin 3) := rfl
-private theorem f1_eq : f1 = (1 : Fin 3) := rfl
-private theorem f2_eq : f2 = (2 : Fin 3) := rfl
-private theorem delta_eq (x y z a rho : Albert) :
-    delta x y z a rho = Glennie.Compact.OperationalPhi.delta x y z a rho := rfl
-private theorem halfAmplitude_eq (x : Albert) :
-    halfAmplitude x = Glennie.Compact.OperationalPhi.halfAmplitude x := rfl
-private theorem phiOf_eq (T : Triple) :
-    phiOf T = Glennie.Compact.Sections.phiOf T := by
-  simp only [phiOf, Glennie.Compact.Sections.phiOf, f0_eq, f1_eq, f2_eq]
-private theorem score_eq_source (T : Triple) :
-    score T = Glennie.Compact.LocalContrast.score T := by
-  simp only [score, Glennie.Compact.LocalContrast.score,
-    f0_eq, f1_eq, f2_eq, delta_eq, halfAmplitude_eq]
+private lemma halfAmplitude_eq (x : Albert) :
+    halfAmplitude x = Glennie.Compact.OperationalPhi.halfAmplitude x := by
+  unfold halfAmplitude Glennie.Compact.OperationalPhi.halfAmplitude; norm_num
+
+private lemma score_eq (T : Triple) : score T = Glennie.Compact.LocalContrast.score T := by
+  have h0 : f0 = 0 := rfl; have h1 : f1 = 1 := rfl; have h2 : f2 = 2 := rfl
+  simp only [score, delta, contrast, Glennie.Compact.LocalContrast.score,
+    Glennie.Compact.OperationalPhi.delta, Glennie.Compact.OperationalPhi.contrast,
+    halfAmplitude_eq, h0, h1, h2]
+
+private lemma flatBase_eq : flatBase = Glennie.Compact.Sections.flatBase := by
+  have hp (x : Albert) : projectorFrame x = Glennie.projectorFrame x := by
+    funext i; fin_cases i <;> simp [projectorFrame, Glennie.projectorFrame]
+  funext a; fin_cases a <;> exact hp _
 
 theorem division_free (x y z : Albert) :
     4 * delta x y z (halfAmplitude x) y - delta x y z x y -
       delta x y z 1 y = 2 * phi x y z := by
-  rw [delta_eq, halfAmplitude_eq, delta_eq, delta_eq]
-  exact Glennie.Compact.OperationalPhi.phi_division_free x y z
+  rw [halfAmplitude_eq]; exact Glennie.Compact.OperationalPhi.phi_division_free x y z
 
 theorem score_eq_two_phi (T : Triple) : score T = 2 * phiOf T := by
-  rw [score_eq_source, phiOf_eq]
-  exact Glennie.Compact.LocalContrast.score_eq_two_phi T
+  rw [score_eq]; exact Glennie.Compact.LocalContrast.score_eq_two_phi T
 
 theorem atoms_generate_of_score
     (T : Triple) (hT : ∀ a, Frame (T a)) (hs : score T ≠ 0)
     (K : Submodule ℝ Albert)
     (hJ : ∀ p ∈ K, ∀ q ∈ K, jordan p q ∈ K)
     (hAtoms : ∀ a i, T a i ∈ K) : K = ⊤ := by
-  have hsource : Glennie.Compact.LocalContrast.score T ≠ 0 := by
-    simpa only [score_eq_source] using hs
-  exact Glennie.NativeOrderedFrameGenerationR01.ordered_frame_atoms_generate_of_score
-    T hT hsource K hJ hAtoms
-
-private theorem flatBase_eq_source :
-    flatBase = Glennie.Compact.FrameTopology.flatBaseTriple := by rfl
-private theorem fullLedger_eq_source (T : Triple) :
-    fullLedger T = Glennie.Compact.Affine20.ledger54 T := by rfl
-private theorem mapAtoms_eq_source (g : CompactAutomorphism) (T : Triple) :
-    mapAtoms g T = Glennie.Compact.Affine20.mapAtoms g T := by rfl
+  rw [score_eq] at hs
+  exact Glennie.NativeGenerationEndpointR01.ordered_frame_atoms_generate_of_score
+    T hT hs K hJ hAtoms
 
 theorem nearby_sign_rigidity :
     ∃ V : Set Ledger54, IsOpen V ∧ fullLedger flatBase ∈ V ∧
@@ -199,44 +169,16 @@ theorem nearby_sign_rigidity :
         fullLedger T = fullLedger S →
         ((phiOf T < 0 ∧ phiOf S < 0) ∨ (0 < phiOf T ∧ 0 < phiOf S)) →
         ∃ k : CompactAutomorphism, mapAtoms k S = T := by
-  obtain ⟨V, hopen, hbase, hrigid⟩ :=
-    Glennie.Compact.NearbyOrbitsClosed.nearby_sign_rigidity_unconditional
-  refine ⟨V, hopen, ?_, ?_⟩
-  · rw [flatBase_eq_source, fullLedger_eq_source]
-    exact hbase
-  · intro T S hT hS hTV hTS hsign
-    have hsourceTV : Glennie.Compact.Affine20.ledger54 T ∈ V := by
-      rw [← fullLedger_eq_source]
-      exact hTV
-    have hsourceTS : Glennie.Compact.Affine20.ledger54 T =
-        Glennie.Compact.Affine20.ledger54 S := by
-      rw [← fullLedger_eq_source T, ← fullLedger_eq_source S]
-      exact hTS
-    have hsourceSign :
-        ((Glennie.Compact.Sections.phiOf T < 0 ∧
-            Glennie.Compact.Sections.phiOf S < 0) ∨
-          (0 < Glennie.Compact.Sections.phiOf T ∧
-            0 < Glennie.Compact.Sections.phiOf S)) := by
-      simpa only [← phiOf_eq T, ← phiOf_eq S] using hsign
-    obtain ⟨g, hg⟩ := hrigid T S hT hS hsourceTV hsourceTS hsourceSign
-    refine ⟨g, ?_⟩
-    rw [mapAtoms_eq_source]
-    exact hg
+  rw [flatBase_eq]
+  exact Glennie.Compact.NearbyOrbitsClosed.nearby_sign_rigidity_unconditional
 
-/-- A specific native near-flat full-fiber margin in a supplied open ledger neighborhood. -/
 theorem near_flat_scalar_margin :
     ∃ V : Set Ledger54, IsOpen V ∧ fullLedger flatBase ∈ V ∧
       ∀ T : Triple, (∀ a : Fin 3, Frame (T a)) → fullLedger T ∈ V →
         1 / 27 < |phiOf T| := by
-  obtain ⟨V, ho, hb, hm⟩ := Glennie.Compact.NearbyOrbits.phi_bounded_away_near_flat
-  refine ⟨V, ho, ?_, ?_⟩
-  · rw [flatBase_eq_source, fullLedger_eq_source]
-    exact hb
-  · intro T hT hV
-    rw [fullLedger_eq_source] at hV
-    simpa only [phiOf_eq] using hm T hT hV
+  rw [flatBase_eq]
+  exact Glennie.Compact.NearbyOrbits.phi_bounded_away_near_flat
 
-/-- The fixed twenty-coordinate affine chart of complete overlap ledgers. -/
 def centred (L : Ledger54) (i j k : Fin 3) : ℝ :=
   L.1 i j k - (L.2.1 i j + L.2.2.1 j k + L.2.2.2 k i) / (Nat.cast 3 : ℝ) + (Nat.cast 2 : ℝ) / (Nat.cast 9 : ℝ)
 def encode20 (L : Ledger54) : Fin 20 → ℝ :=
@@ -245,7 +187,6 @@ def encode20 (L : Ledger54) : Fin 20 → ℝ :=
     L.2.2.2 f0 f0 - 1 / (Nat.cast 3 : ℝ), L.2.2.2 f0 f1 - 1 / (Nat.cast 3 : ℝ), L.2.2.2 f1 f0 - 1 / (Nat.cast 3 : ℝ), L.2.2.2 f1 f1 - 1 / (Nat.cast 3 : ℝ),
     centred L f0 f0 f0, centred L f0 f0 f1, centred L f0 f1 f0, centred L f0 f1 f1,
     centred L f1 f0 f0, centred L f1 f0 f1, centred L f1 f1 f0, centred L f1 f1 f1]
-/-- The chart decoder uses zero-margin 2-by-2 and 2-by-2-by-2 lifts. -/
 def ext3 (x y : ℝ) : Fin 3 → ℝ := ![x, y, -(x + y)]
 def lift4 (a b c d : ℝ) (i j : Fin 3) : ℝ := ext3 (ext3 a b j) (ext3 c d j) i
 def lift8 (h000 h001 h010 h011 h100 h101 h110 h111 : ℝ) (i j k : Fin 3) : ℝ :=
@@ -259,7 +200,32 @@ def decC (v : Fin 20 → ℝ) (i j k : Fin 3) : ℝ :=
     (decP v i j + decQ v j k + decR v k i) / (Nat.cast 3 : ℝ) - (Nat.cast 2 : ℝ) / (Nat.cast 9 : ℝ)
 def decode20 (v : Fin 20 → ℝ) : Ledger54 := (decC v, decP v, decQ v, decR v)
 
-/-- Full admitted fibers and the simultaneous product-and-trace automorphism orbit. -/
+private lemma encode20_eq (L : Ledger54) :
+    encode20 L = Glennie.Compact.Affine20.encode20 L := by
+  funext i; fin_cases i <;>
+    simp [encode20, centred, Glennie.Compact.Affine20.encode20,
+      Glennie.Compact.Affine20.centred, f0, f1]
+
+private lemma decode20_eq (v : Fin 20 → ℝ) :
+    decode20 v = Glennie.Compact.Affine20.decode20 v := by
+  have hP (i j : Fin 3) : decP v i j = Glennie.Compact.Affine20.decP v i j := by
+    simp [decP, Glennie.Compact.Affine20.decP, lift4, Glennie.Compact.Affine20.lift4,
+      ext3, Glennie.Compact.Affine20.ext3]
+  have hQ (j k : Fin 3) : decQ v j k = Glennie.Compact.Affine20.decQ v j k := by
+    simp [decQ, Glennie.Compact.Affine20.decQ, lift4, Glennie.Compact.Affine20.lift4,
+      ext3, Glennie.Compact.Affine20.ext3]
+  have hR (k i : Fin 3) : decR v k i = Glennie.Compact.Affine20.decR v k i := by
+    simp [decR, Glennie.Compact.Affine20.decR, lift4, Glennie.Compact.Affine20.lift4,
+      ext3, Glennie.Compact.Affine20.ext3]
+  refine Prod.ext (funext fun i => funext fun j => funext fun k => ?_)
+    (Prod.ext (funext fun i => funext fun j => hP i j)
+      (Prod.ext (funext fun j => funext fun k => hQ j k)
+        (funext fun k => funext fun i => hR k i)))
+  change decC v i j k = Glennie.Compact.Affine20.decC v i j k
+  unfold decC Glennie.Compact.Affine20.decC
+  rw [hP, hQ, hR]
+  norm_num [lift8, Glennie.Compact.Affine20.lift8, ext3, Glennie.Compact.Affine20.ext3]
+
 def fibre54 (b : Fin 20 → ℝ) : Set Triple :=
   {T | (∀ a : Fin 3, Frame (T a)) ∧ fullLedger T = decode20 b}
 def fibre20 (b : Fin 20 → ℝ) : Set Triple :=
@@ -267,25 +233,11 @@ def fibre20 (b : Fin 20 → ℝ) : Set Triple :=
 def autOrbit (S : Triple) : Set Triple :=
   {T | ∃ g : CompactAutomorphism, mapAtoms g S = T}
 
-/-- Every admitted nearby full fiber is exactly two disjoint simultaneous
-    automorphism orbits, with continuous signed sections and exact chart fibers. -/
-private theorem flatBase_eq_sections :
-    flatBase = Glennie.Compact.Sections.flatBase := by rfl
-private theorem encode20_eq_source (L : Ledger54) :
-    encode20 L = Glennie.Compact.Affine20.encode20 L := by rfl
-private theorem decode20_eq_source (b : Fin 20 → ℝ) :
-    decode20 b = Glennie.Compact.Affine20.decode20 b := by rfl
-private theorem fibre54_eq_source (b : Fin 20 → ℝ) :
-    fibre54 b = Glennie.Compact.NearbyOrbits.fibre54 b := by
-  simp only [fibre54, Glennie.Compact.NearbyOrbits.fibre54,
-    fullLedger_eq_source, decode20_eq_source]
-private theorem fibre20_eq_source (b : Fin 20 → ℝ) :
-    fibre20 b = Glennie.Compact.NearbyOrbits.fibre20 b := by
-  simp only [fibre20, Glennie.Compact.NearbyOrbits.fibre20,
-    fullLedger_eq_source, encode20_eq_source]
-private theorem autOrbit_eq_source (T : Triple) :
-    autOrbit T = Glennie.Compact.FlatOrbit.autOrbit T := by
-  simp only [autOrbit, Glennie.Compact.FlatOrbit.autOrbit, mapAtoms_eq_source]
+private theorem cont_tripleCoord :
+    Continuous (fun T : Triple => fun a i => Albert.coordinateEquiv (T a i)) :=
+  continuous_pi fun a => continuous_pi fun i =>
+    (Albert.coordinateLinearEquiv.toLinearMap.continuous_of_finiteDimensional).comp
+      ((continuous_apply i).comp (continuous_apply a))
 
 theorem nearby_fibres_two_orbits :
     ∃ V : Set (Fin 20 → ℝ), IsOpen V ∧ encode20 (fullLedger flatBase) ∈ V ∧
@@ -306,40 +258,11 @@ theorem nearby_fibres_two_orbits :
   obtain ⟨V, ho, hb, p, n, hcp, hcn, hfp, hfn, hep, hen,
     hlp, hln, hpp, hnn, hcover, hdisj, heq⟩ :=
     Glennie.Compact.NearbyOrbitsClosed.nearby_fibres_two_orbits_unconditional
-  have hcoordinate : Continuous
-      (Albert.coordinateEquiv : Albert → Albert.Coordinates) :=
-    Albert.coordinateLinearEquiv.toLinearMap.continuous_of_finiteDimensional
-  have hcoord : Continuous
-      (fun T : Triple => fun a i => Albert.coordinateEquiv (T a i)) := by
-    apply continuous_pi
-    intro a
-    apply continuous_pi
-    intro i
-    exact hcoordinate.comp ((continuous_apply i).comp (continuous_apply a))
-  refine ⟨V, ho, ?_, p, n, ?_, ?_, hfp, hfn,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [flatBase_eq_sections, fullLedger_eq_source, encode20_eq_source]
-    exact hb
-  · exact hcoord.comp_continuousOn hcp
-  · exact hcoord.comp_continuousOn hcn
-  · intro b h; rw [fullLedger_eq_source, encode20_eq_source]; exact hep b h
-  · intro b h; rw [fullLedger_eq_source, encode20_eq_source]; exact hen b h
-  · intro b h; rw [fullLedger_eq_source, decode20_eq_source]; exact hlp b h
-  · intro b h; rw [fullLedger_eq_source, decode20_eq_source]; exact hln b h
-  · intro b h; rw [phiOf_eq]; exact hpp b h
-  · intro b h; rw [phiOf_eq]; exact hnn b h
-  · intro b h
-    rw [fibre54_eq_source, autOrbit_eq_source, autOrbit_eq_source]
-    exact hcover b h
-  · intro b h
-    rw [autOrbit_eq_source, autOrbit_eq_source]
-    exact hdisj b h
-  · intro b h
-    rw [fibre20_eq_source, fibre54_eq_source]
-    exact heq b h
+  simp only [encode20_eq, decode20_eq, flatBase_eq, fibre54, fibre20]
+  exact ⟨V, ho, hb, p, n, cont_tripleCoord.comp_continuousOn hcp,
+    cont_tripleCoord.comp_continuousOn hcn, hfp, hfn, hep, hen, hlp, hln,
+    hpp, hnn, hcover, hdisj, heq⟩
 
-/-- On the admitted local chart, Q26 plus the nonzero score sign classifies
-all actual ordered-frame triples under one simultaneous product-and-trace action. -/
 theorem local_q26_score_orbit_test :
     ∃ V : Set (Fin 20 → ℝ), IsOpen V ∧ encode20 (fullLedger flatBase) ∈ V ∧
       ∀ T S : Triple, (∀ a, Frame (T a)) → (∀ a, Frame (S a)) →
@@ -348,31 +271,9 @@ theorem local_q26_score_orbit_test :
         ((∃ k : CompactAutomorphism, mapAtoms k S = T) ↔
           q26 T = q26 S ∧
           ((score T < 0 ∧ score S < 0) ∨ (0 < score T ∧ 0 < score S))) := by
-  obtain ⟨V, ho, hb, ht⟩ :=
-    Glennie.Compact.LocalReconstruction.nearby_q26_score_complete
-  refine ⟨V, ho, ?_, ?_⟩
-  · rw [flatBase_eq_sections, fullLedger_eq_source, encode20_eq_source]
-    exact hb
-  · intro T S hT hS hTV
-    have hsourceTV : Glennie.Compact.Affine20.encode20
-        (Glennie.Compact.Affine20.ledger54 T) ∈ V := by
-      rw [← encode20_eq_source, ← fullLedger_eq_source]
-      exact hTV
-    obtain ⟨hs, hiff⟩ := ht T S hT hS hsourceTV
-    refine ⟨?_, ?_⟩
-    · simpa only [score_eq_source] using hs
-    · change (∃ k : CompactAutomorphism,
-          Glennie.Compact.Affine20.mapAtoms k S = T) ↔
-          Glennie.Compact.NativeQFamilyLedger.q26 T =
-            Glennie.Compact.NativeQFamilyLedger.q26 S ∧
-          ((Glennie.Compact.LocalContrast.score T < 0 ∧
-            Glennie.Compact.LocalContrast.score S < 0) ∨
-           (0 < Glennie.Compact.LocalContrast.score T ∧
-            0 < Glennie.Compact.LocalContrast.score S)) at hiff
-      simpa only [← mapAtoms_eq_source, ← score_eq_source, ← q26_eq_source] using hiff
+  simp only [encode20_eq, flatBase_eq, score_eq]
+  exact Glennie.Compact.LocalReconstruction.nearby_q26_score_complete
 
-/-- Every compact region of the established admitted chart has a positive
-uniform Phi margin for its entire actual ordered-frame fiber. -/
 theorem compact_local_phi_margin :
     ∃ V : Set (Fin 20 → ℝ), IsOpen V ∧ encode20 (fullLedger flatBase) ∈ V ∧
       ∀ K : Set V, IsCompact K →
@@ -380,33 +281,12 @@ theorem compact_local_phi_margin :
           ∀ hb : encode20 (fullLedger T) ∈ V,
             (⟨encode20 (fullLedger T), hb⟩ : V) ∈ K →
               m ≤ |phiOf T| := by
+  simp only [encode20_eq, flatBase_eq]
   let d := Glennie.Compact.LocalOrbitQuotientR01.localData
-  refine ⟨d.V, d.openV, ?_, ?_⟩
-  · rw [flatBase_eq_sections, fullLedger_eq_source, encode20_eq_source]
-    exact d.base
-  · intro K hK
-    obtain ⟨m, hm, hbound⟩ :=
-      Glennie.Compact.NativeQ20AdapterR01.compact_response_margin d K hK
-    refine ⟨m, hm, ?_⟩
-    intro T hT hb hmem
-    have hnative : Glennie.Compact.Affine20.encode20
-        (Glennie.Compact.Affine20.ledger54 T) ∈ d.V := by
-      rw [← encode20_eq_source, ← fullLedger_eq_source]
-      exact hb
-    let Td : Glennie.Compact.LocalOrbitQuotientR01.Admitted d :=
-      ⟨T, hT, hnative⟩
-    have hchart : Glennie.Compact.LocalOrbitQuotientR01.chart d Td =
-        (⟨encode20 (fullLedger T), hb⟩ : d.V) := by
-      apply Subtype.ext
-      change Glennie.Compact.Affine20.encode20
-        (Glennie.Compact.Affine20.ledger54 T) = encode20 (fullLedger T)
-      rw [← encode20_eq_source, ← fullLedger_eq_source]
-    have hk : Glennie.Compact.LocalOrbitQuotientR01.chart d Td ∈ K := by
-      rw [hchart]
-      exact hmem
-    simpa only [phiOf_eq] using hbound Td hk
+  refine ⟨d.V, d.openV, d.base, fun K hK => ?_⟩
+  obtain ⟨m, hm, hbound⟩ := Glennie.Compact.NativeQ20AdapterR01.compact_response_margin d K hK
+  exact ⟨m, hm, fun T hT hb hmem => hbound ⟨T, hT, hb⟩ hmem⟩
 
-/-- Six raw algebraic readings, in h+, h-, x+, x-, 1+, 1- order. -/
 structure Readouts where
   hPlus : ℝ
   hMinus : ℝ
@@ -434,37 +314,36 @@ def ErrorsAtMost (noisy exact : Readouts) (ε : ℝ) : Prop :=
   |noisy.onePlus - exact.onePlus| ≤ ε ∧
   |noisy.oneMinus - exact.oneMinus| ≤ ε
 
-/-- Six absolute-error bounds and a strict observed margin certify the
-    native scalar sign; no probability or measurement semantics is assumed. -/
+private theorem weightedScore_sub_two_phi (T : Triple) (noisy : Readouts) (ε : ℝ)
+    (h : ErrorsAtMost noisy (exactReadouts T) ε) :
+    |weightedScore noisy - 2 * phiOf T| ≤ 12 * ε := by
+  have hex : weightedScore (exactReadouts T) = 2 * phiOf T := by
+    rw [← score_eq_two_phi T]
+    simp only [weightedScore, exactReadouts, rawPlus, rawMinus, score, delta, contrast,
+      inner_sub_right]
+    ring
+  rw [← hex]
+  rcases h with ⟨h0, h1, h2, h3, h4, h5⟩
+  rcases abs_le.mp h0 with ⟨l0, u0⟩; rcases abs_le.mp h1 with ⟨l1, u1⟩
+  rcases abs_le.mp h2 with ⟨l2, u2⟩; rcases abs_le.mp h3 with ⟨l3, u3⟩
+  rcases abs_le.mp h4 with ⟨l4, u4⟩; rcases abs_le.mp h5 with ⟨l5, u5⟩
+  dsimp [weightedScore]; exact abs_le.mpr ⟨by linarith, by linarith⟩
+
 theorem signed_readout_margin (T : Triple) (noisy : Readouts) (ε : ℝ)
     (hε : 0 ≤ ε) (h : ErrorsAtMost noisy (exactReadouts T) ε)
     (hm : 12 * ε < |weightedScore noisy|) :
     (weightedScore noisy < 0 ∧ phiOf T < 0) ∨
     (0 < weightedScore noisy ∧ 0 < phiOf T) := by
-  let toSource (r : Readouts) : Glennie.Compact.ReadoutRobustnessR01.Readouts :=
-    ⟨r.hPlus, r.hMinus, r.xPlus, r.xMinus, r.onePlus, r.oneMinus⟩
-  have hexact : toSource (exactReadouts T) =
-      Glennie.Compact.ReadoutRobustnessR01.exactReadouts T := by
-    rfl
-  have herr : Glennie.Compact.ReadoutRobustnessR01.ErrorsAtMost
-      (toSource noisy) (Glennie.Compact.ReadoutRobustnessR01.exactReadouts T) ε := by
-    rw [← hexact]
-    exact h
-  have hscore (r : Readouts) : weightedScore r =
-      Glennie.Compact.ReadoutRobustnessR01.weightedScore (toSource r) := rfl
-  have hmargin : 12 * ε <
-      |Glennie.Compact.ReadoutRobustnessR01.weightedScore (toSource noisy)| := by
-    rwa [hscore] at hm
-  have hs := Glennie.Compact.ReadoutRobustnessR01.sign_certificate
-    T (toSource noisy) ε hε herr hmargin
-  simpa only [← hscore, ← phiOf_eq] using hs
+  rcases abs_le.mp (weightedScore_sub_two_phi T noisy ε h) with ⟨hl, hu⟩
+  rcases le_total 0 (weightedScore noisy) with hp | hn
+  · rw [abs_of_nonneg hp] at hm; exact Or.inr ⟨by linarith, by linarith⟩
+  · rw [abs_of_nonpos hn] at hm; exact Or.inl ⟨by linarith, by linarith⟩
 
-/-- The native raw trace norm, used to state perturbation radii independently. -/
 def nA (x : Albert) : ℝ := Real.sqrt (inner x x)
 
-/-- On a compact feasible chart region, nearby feasible coordinates recover
-an actual frame triple up to one simultaneous automorphism, atom by atom.
-Both the true and proposed coordinates must belong to the compact region. -/
+private theorem nA_eq_norm (x : Albert) : nA x = ‖x‖ := by
+  rw [nA, ← Glennie.native_norm_sq, Real.sqrt_sq (norm_nonneg x)]
+
 theorem compact_feasible_element_recovery :
     ∃ V : Set (Fin 20 → ℝ), IsOpen V ∧ encode20 (fullLedger flatBase) ∈ V ∧
       ∃ secPos secNeg : (Fin 20 → ℝ) → Triple,
@@ -485,90 +364,29 @@ theorem compact_feasible_element_recovery :
                   ∃ g : CompactAutomorphism, ∀ a i : Fin 3,
                     nA (T a i - g.equiv
                       ((if 0 < phiOf T then secPos b.1 else secNeg b.1) a i)) < ζ) := by
+  simp only [encode20_eq, flatBase_eq]
   let d := Glennie.Compact.LocalOrbitQuotientR01.localData
-  have hcoordinate : Continuous
-      (Albert.coordinateEquiv : Albert → Albert.Coordinates) :=
-    Albert.coordinateLinearEquiv.toLinearMap.continuous_of_finiteDimensional
-  have hcoord : Continuous
-      (fun T : Triple => fun a i => Albert.coordinateEquiv (T a i)) := by
-    apply continuous_pi
-    intro a
-    apply continuous_pi
-    intro i
-    exact hcoordinate.comp ((continuous_apply i).comp (continuous_apply a))
-  refine ⟨d.V, d.openV, ?_, d.pos, d.neg, ?_, ?_,
-    d.framePos, d.frameNeg, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [flatBase_eq_sections, fullLedger_eq_source, encode20_eq_source]
-    exact d.base
-  · exact hcoord.comp_continuousOn d.contPos
-  · exact hcoord.comp_continuousOn d.contNeg
-  · intro b hb
-    rw [fullLedger_eq_source, encode20_eq_source]
-    exact d.chartPos b hb
-  · intro b hb
-    rw [fullLedger_eq_source, encode20_eq_source]
-    exact d.chartNeg b hb
-  · intro b hb
-    rw [phiOf_eq]
-    exact d.phiPos b hb
-  · intro b hb
-    rw [phiOf_eq]
-    exact d.phiNeg b hb
-  · intro K hK ζ hζ
-    obtain ⟨η, hη, hrec⟩ :=
-      Glennie.Compact.NativeQ20AdapterR01.compact_feasible_recovery d K hK ζ hζ
-    refine ⟨η, hη, ?_⟩
-    intro T hT hb hTK b hbK hdist
-    have hnative : Glennie.Compact.Affine20.encode20
-        (Glennie.Compact.Affine20.ledger54 T) ∈ d.V := by
-      rw [← encode20_eq_source, ← fullLedger_eq_source]
-      exact hb
-    let Td : Glennie.Compact.LocalOrbitQuotientR01.Admitted d :=
-      ⟨T, hT, hnative⟩
-    have hchart : Glennie.Compact.LocalOrbitQuotientR01.chart d Td =
-        (⟨encode20 (fullLedger T), hb⟩ : d.V) := by
-      apply Subtype.ext
-      change Glennie.Compact.Affine20.encode20
-        (Glennie.Compact.Affine20.ledger54 T) = encode20 (fullLedger T)
-      rw [← encode20_eq_source, ← fullLedger_eq_source]
-    have hTK' : Glennie.Compact.LocalOrbitQuotientR01.chart d Td ∈ K := by
-      rw [hchart]
-      exact hTK
-    have hdist' : dist (Glennie.Compact.LocalOrbitQuotientR01.chart d Td) b < η := by
-      rwa [hchart]
-    obtain ⟨g, hg⟩ := hrec Td hTK' b hbK hdist'
-    refine ⟨g, ?_⟩
-    have hsection :
-        Glennie.Compact.NativeQ20AdapterR01.branchSection d b
-          (Glennie.Compact.LocalOrbitQuotientR01.sheet d Td) =
-          (if 0 < phiOf T then d.pos b.1 else d.neg b.1) := by
-      by_cases hp : 0 < phiOf T
-      · have hps : 0 < Glennie.Compact.Sections.phiOf T := by
-          rwa [← phiOf_eq]
-        simp [Glennie.Compact.NativeQ20AdapterR01.branchSection,
-          Glennie.Compact.LocalOrbitQuotientR01.sheet, hp, hps, Td]
-      · have hps : ¬ 0 < Glennie.Compact.Sections.phiOf T := by
-          rwa [← phiOf_eq]
-        simp [Glennie.Compact.NativeQ20AdapterR01.branchSection,
-          Glennie.Compact.LocalOrbitQuotientR01.sheet, hp, hps, Td]
-    rw [hsection] at hg
-    intro a i
-    have hbound :
-        ‖(T - Glennie.Compact.Affine20.mapAtoms g
-          (if 0 < phiOf T then d.pos b.1 else d.neg b.1)) a i‖ ≤
-        ‖T - Glennie.Compact.Affine20.mapAtoms g
-          (if 0 < phiOf T then d.pos b.1 else d.neg b.1)‖ :=
-      (norm_le_pi_norm _ i).trans (norm_le_pi_norm _ a)
-    have hlt := lt_of_le_of_lt hbound hg
-    have hnorm (x : Albert) : nA x = ‖x‖ := by
-      unfold nA
-      rw [← Glennie.native_norm_sq]
-      exact Real.sqrt_sq (norm_nonneg x)
-    simpa only [hnorm, Pi.sub_apply, Glennie.Compact.Affine20.mapAtoms]
-      using hlt
+  refine ⟨d.V, d.openV, d.base, d.pos, d.neg,
+    cont_tripleCoord.comp_continuousOn d.contPos,
+    cont_tripleCoord.comp_continuousOn d.contNeg,
+    d.framePos, d.frameNeg, d.chartPos, d.chartNeg, d.phiPos, d.phiNeg,
+    fun K hK ζ hζ => ?_⟩
+  obtain ⟨η, hη, hrec⟩ :=
+    Glennie.Compact.NativeQ20AdapterR01.compact_feasible_recovery d K hK ζ hζ
+  refine ⟨η, hη, fun T hT hb hTK b hbK hdist => ?_⟩
+  obtain ⟨g, hg⟩ := hrec ⟨T, hT, hb⟩ hTK b hbK hdist
+  refine ⟨g, fun a i => ?_⟩
+  let D : Triple := T - Glennie.Compact.Affine20.mapAtoms g
+    (Glennie.Compact.NativeQ20AdapterR01.branchSection d b
+      (Glennie.Compact.LocalOrbitQuotientR01.sheet d ⟨T, hT, hb⟩))
+  have hlt : ‖D a i‖ < ζ := lt_of_le_of_lt ((norm_le_pi_norm (D a) i).trans (norm_le_pi_norm D a)) hg
+  have hphi : Glennie.Compact.Sections.phiOf T = phiOf T := rfl
+  rw [nA_eq_norm]
+  by_cases hp : 0 < phiOf T <;>
+    simpa [D, Glennie.Compact.NativeQ20AdapterR01.branchSection,
+      Glennie.Compact.LocalOrbitQuotientR01.sheet, hphi, hp,
+      Glennie.Compact.Affine20.mapAtoms] using hlt
 
-/-- A strict six-reading margin selects the correct continuous branch for
-compact feasible-coordinate recovery. The proposed chart remains feasible. -/
 theorem compact_noisy_feasible_element_recovery :
     ∃ V : Set (Fin 20 → ℝ), IsOpen V ∧ encode20 (fullLedger flatBase) ∈ V ∧
       ∃ secPos secNeg : (Fin 20 → ℝ) → Triple,
@@ -595,23 +413,17 @@ theorem compact_noisy_feasible_element_recovery :
                           else secNeg b.1) a i)) < ζ) := by
   obtain ⟨V, ho, hb, p, n, hcp, hcn, hfp, hfn, hep, hen, hpp, hpn, hrec⟩ :=
     compact_feasible_element_recovery
-  refine ⟨V, ho, hb, p, n, hcp, hcn, hfp, hfn, hep, hen, hpp, hpn, ?_⟩
-  intro K hK ζ hζ
-  obtain ⟨η, hη, hrecover⟩ := hrec K hK ζ hζ
-  refine ⟨η, hη, ?_⟩
-  intro T hT hbT hTK b hbK hdist noisy ε hε herr hm
-  obtain ⟨g, hg⟩ := hrecover T hT hbT hTK b hbK hdist
+  refine ⟨V, ho, hb, p, n, hcp, hcn, hfp, hfn, hep, hen, hpp, hpn, fun K hK ζ hζ => ?_⟩
+  obtain ⟨η, hη, hr⟩ := hrec K hK ζ hζ
+  refine ⟨η, hη, fun T hT hbT hTK b hbK hd noisy ε hε herr hm => ?_⟩
+  obtain ⟨g, hg⟩ := hr T hT hbT hTK b hbK hd
   refine ⟨g, ?_⟩
-  rcases signed_readout_margin T noisy ε hε herr hm with hn | hp
-  · have hns : ¬ 0 < weightedScore noisy := not_lt_of_ge hn.1.le
-    have hnp : ¬ 0 < phiOf T := not_lt_of_ge hn.2.le
-    simpa only [if_neg hns, if_neg hnp] using hg
-  · simpa only [if_pos hp.1, if_pos hp.2] using hg
+  rcases signed_readout_margin T noisy ε hε herr hm with ⟨h1, h2⟩ | ⟨h1, h2⟩
+  · simpa [not_lt_of_ge h1.le, not_lt_of_ge h2.le] using hg
+  · simpa [h1, h2] using hg
 
 def noisyPhi (r : Readouts) : ℝ := weightedScore r / (Nat.cast 2 : ℝ)
 
-/-- Raw six-readout errors and three bounded input displacements certify the
-sign, full unital generation, and pointwise stabilizer at the displaced inputs. -/
 theorem six_readout_displaced_generation
     (T : Triple) (noisy : Readouts) (x' y' z' : Albert)
     (ε ξ R δ : ℝ) (hξ : 0 ≤ ξ) (hR : 0 ≤ R)
@@ -632,45 +444,39 @@ theorem six_readout_displaced_generation
     (∀ g : CompactAutomorphism,
       g.equiv x' = x' → g.equiv y' = y' → g.equiv z' = z' →
       g.equiv = LinearEquiv.refl ℝ Albert) := by
-  let r : Glennie.Compact.ReadoutRobustnessR01.Readouts :=
-    ⟨noisy.hPlus, noisy.hMinus, noisy.xPlus, noisy.xMinus,
-      noisy.onePlus, noisy.oneMinus⟩
-  have herr : Glennie.Compact.ReadoutRobustnessR01.ErrorsAtMost r
-      (Glennie.Compact.ReadoutRobustnessR01.exactReadouts T) ε := by
-    change ErrorsAtMost noisy (exactReadouts T) ε
-    exact hreadout
-  have hnoisy : Glennie.Compact.ReadoutRobustnessR01.noisyPhi r =
-      noisyPhi noisy := by rfl
-  have hnorm (x : Albert) : nA x = ‖x‖ := by
-    unfold nA
-    rw [← Glennie.native_norm_sq]
-    exact Real.sqrt_sq (norm_nonneg x)
-  have hsource := Glennie.Compact.MeasuredMarginR01.six_readout_same_radius_sign_and_generation
-    T r x' y' z' ε ξ R δ hξ hR herr hallowance
-    (by simpa only [hnorm, f0_eq] using hx)
-    (by simpa only [hnorm, f1_eq] using hy)
-    (by simpa only [hnorm, f2_eq] using hz)
-    (by simpa only [hnorm] using hx')
-    (by simpa only [hnorm] using hy')
-    (by simpa only [hnorm] using hz')
-    (by simpa only [hnorm, f0_eq] using hdx)
-    (by simpa only [hnorm, f1_eq] using hdy)
-    (by simpa only [hnorm, f2_eq] using hdz)
-    (by rw [hnoisy]; exact hmargin)
-  rcases hsource with ⟨hsign, hgen, hstab⟩
-  refine ⟨?_, hgen, ?_⟩
-  · rw [hnoisy] at hsign
-    exact hsign
-  · intro g hgx hgy hgz
-    rw [hstab g hgx hgy hgz]
-    rfl
+  simp only [nA_eq_norm] at hx hy hz hx' hy' hz' hdx hdy hdz
+  have hws := weightedScore_sub_two_phi T noisy ε hreadout
+  have hnp : |noisyPhi noisy - phi (encoder (T f0)) (encoder (T f1)) (encoder (T f2))| ≤ ξ := by
+    rcases abs_le.mp hws with ⟨hl, hu⟩
+    dsimp [phiOf] at hl hu
+    have hn : noisyPhi noisy = weightedScore noisy / 2 := by unfold noisyPhi; norm_num
+    rw [hn]; exact abs_le.mpr ⟨by linarith, by linarith⟩
+  have hdisp := Glennie.Compact.DefectAndDisplacement.phi_displacement_18
+    (encoder (T f0)) (encoder (T f1)) (encoder (T f2)) x' y' z' R δ hR
+    hx hy hz hx' hy' hz' hdx hdy hdz
+  have herr : |noisyPhi noisy - phi x' y' z'| ≤ ξ + 18 * R^8 * δ := by
+    have : noisyPhi noisy - phi x' y' z' =
+        (noisyPhi noisy - phi (encoder (T f0)) (encoder (T f1)) (encoder (T f2))) +
+        (phi (encoder (T f0)) (encoder (T f1)) (encoder (T f2)) - phi x' y' z') := by ring
+    rw [this]; exact (abs_add_le _ _).trans (add_le_add hnp hdisp)
+  have hδ : 0 ≤ δ := (norm_nonneg _).trans hdx
+  have hE : 0 ≤ ξ + 18 * R^8 * δ := by positivity
+  rcases abs_le.mp herr with ⟨hl, hu⟩
+  have hsign : (noisyPhi noisy < 0 ∧ phi x' y' z' < 0) ∨
+      (0 < noisyPhi noisy ∧ 0 < phi x' y' z') := by
+    rcases le_total 0 (noisyPhi noisy) with hp | hn
+    · rw [abs_of_nonneg hp] at hmargin; exact Or.inr ⟨by linarith, by linarith⟩
+    · rw [abs_of_nonpos hn] at hmargin; exact Or.inl ⟨by linarith, by linarith⟩
+  have hne : phi x' y' z' ≠ 0 := by rcases hsign with ⟨_, h⟩ | ⟨_, h⟩ <;> linarith
+  exact ⟨hsign,
+    fun K h1 hJ hxK hyK hzK =>
+      Glennie.NativeGenerationEndpointR01.eq_top_of_phi_ne_zero K h1 hJ x' y' z' hxK hyK hzK hne,
+    fun g h1 h2 h3 => congrArg CompactAutomorphism.equiv
+      (Glennie.NativeGenerationEndpointR01.automorphism_eq_refl_of_phi_ne_zero g x' y' z' hne h1 h2 h3)⟩
 
-/-- The coordinatewise special Jordan product in arbitrary Euclidean dimension. -/
 def diagonalNProduct {n : ℕ} (a b : EuclideanSpace ℝ (Fin n)) :
     EuclideanSpace ℝ (Fin n) := WithLp.toLp (Nat.cast 2 : ENNReal) (fun i => a i * b i)
 
-/-- A uniform all-input defect bounds the degree-nine scalar on any
-radius-bounded triple for every finite coordinatewise Euclidean target. -/
 theorem diagonalN_defect_response_radius {n : ℕ}
     (f : Albert →ₗ[ℝ] EuclideanSpace ℝ (Fin n))
     (hf : ∀ x : Albert, ‖f x‖ = nA x)
@@ -681,28 +487,10 @@ theorem diagonalN_defect_response_radius {n : ℕ}
     (x y z : Albert) (hx : nA x ≤ R) (hy : nA y ≤ R)
     (hz : nA z ≤ R) :
     |phi x y z| ≤ 38 * μ * R^9 := by
-  have hnorm (w : Albert) : nA w = ‖w‖ := by
-    unfold nA
-    rw [← Glennie.native_norm_sq]
-    exact Real.sqrt_sq (norm_nonneg w)
-  let fIso : Albert →ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n) :=
-    ⟨f, fun w => (hf w).trans (hnorm w)⟩
-  have hdef' : ∀ a b : Albert,
-      ‖fIso (jordan a b) -
-        Glennie.Compact.VariableDiagonalNullTargetR01.diagonalNProduct
-          (fIso a) (fIso b)‖ ≤ μ * ‖a‖ * ‖b‖ := by
-    intro a b
-    change ‖f (jordan a b) - diagonalNProduct (f a) (f b)‖ ≤
-      μ * ‖a‖ * ‖b‖
-    simpa only [hnorm] using hdef a b
-  exact Glennie.Compact.VariableDiagonalDefectReadoutR01.native_diagonalN_defect_response
-    fIso μ R hμ hR hdef' x y z
-    (by simpa only [hnorm] using hx)
-    (by simpa only [hnorm] using hy)
-    (by simpa only [hnorm] using hz)
+  simp only [nA_eq_norm] at hf hdef hx hy hz
+  exact Glennie.Compact.DefectAndDisplacement.diagonalN_defect_response
+    ⟨f, hf⟩ μ R hμ hR hdef x y z hx hy hz
 
-/-- An actual-frame noisy score forces a uniform multiplication defect for
-any norm-preserving linear map into a coordinatewise Euclidean target. -/
 theorem frame_noisy_diagonalN_defect_lower {n : ℕ}
     (f : Albert →ₗ[ℝ] EuclideanSpace ℝ (Fin n))
     (hf : ∀ x : Albert, ‖f x‖ = nA x)
@@ -713,37 +501,15 @@ theorem frame_noisy_diagonalN_defect_lower {n : ℕ}
       ‖f (jordan a b) - diagonalNProduct (f a) (f b)‖ ≤
         μ * nA a * nA b) :
     (|weightedScore noisy| - 12 * ε) / (1216 * Real.sqrt 2) ≤ μ := by
-  let r : Glennie.Compact.ReadoutRobustnessR01.Readouts :=
-    ⟨noisy.hPlus, noisy.hMinus, noisy.xPlus, noisy.xMinus,
-      noisy.onePlus, noisy.oneMinus⟩
-  have herr : Glennie.Compact.ReadoutRobustnessR01.ErrorsAtMost r
-      (Glennie.Compact.ReadoutRobustnessR01.exactReadouts T) ε := by
-    change ErrorsAtMost noisy (exactReadouts T) ε
-    exact hreadout
-  have hnorm (x : Albert) : nA x = ‖x‖ := by
-    unfold nA
-    rw [← Glennie.native_norm_sq]
-    exact Real.sqrt_sq (norm_nonneg x)
-  let fIso : Albert →ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n) :=
-    ⟨f, fun x => (hf x).trans (hnorm x)⟩
-  have hdef' : ∀ a b : Albert,
-      ‖fIso (jordan a b) -
-        Glennie.Compact.VariableDiagonalNullTargetR01.diagonalNProduct
-          (fIso a) (fIso b)‖ ≤ μ * ‖a‖ * ‖b‖ := by
-    intro a b
-    change ‖f (jordan a b) - diagonalNProduct (f a) (f b)‖ ≤
-      μ * ‖a‖ * ‖b‖
-    simpa only [hnorm] using hdef a b
-  have hs :=
-    Glennie.Compact.VariableDiagonalDefectReadoutR01.frame_noisy_diagonalN_defect_lower
-      fIso T hT r ε μ hμ herr hdef'
-  have hscore : Glennie.Compact.ReadoutRobustnessR01.weightedScore r =
-      weightedScore noisy := by rfl
-  rw [hscore] at hs
-  exact hs
+  simp only [nA_eq_norm] at hf hdef
+  exact Glennie.Compact.DefectAndDisplacement.defect_lower_of_frame_bound
+    (weightedScore_sub_two_phi T noisy ε hreadout)
+    (Glennie.Compact.DefectAndDisplacement.diagonalN_defect_response ⟨f, hf⟩ μ (Real.sqrt 2) hμ
+      (Real.sqrt_nonneg 2) hdef (encoder (T 0)) (encoder (T 1)) (encoder (T 2))
+      (Glennie.Compact.DefectAndDisplacement.frame_encoder_norm_le _ (hT 0))
+      (Glennie.Compact.DefectAndDisplacement.frame_encoder_norm_le _ (hT 1))
+      (Glennie.Compact.DefectAndDisplacement.frame_encoder_norm_le _ (hT 2)))
 
-/-- A noisy actual-frame score also forces a defect for an associative
-cyclic-trace represented target with its exact product and metric adapters. -/
 theorem frame_noisy_represented_defect_lower
     {E N : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [NormedRing N] [NormedAlgebra ℝ N]
@@ -760,38 +526,15 @@ theorem frame_noisy_represented_defect_lower
     (hdef : ∀ a b : Albert,
       ‖f (jordan a b) - jE (f a) (f b)‖ ≤ μ * nA a * nA b) :
     (|weightedScore noisy| - 12 * ε) / (1216 * Real.sqrt 2) ≤ μ := by
-  let r : Glennie.Compact.ReadoutRobustnessR01.Readouts :=
-    ⟨noisy.hPlus, noisy.hMinus, noisy.xPlus, noisy.xMinus,
-      noisy.onePlus, noisy.oneMinus⟩
-  have herr : Glennie.Compact.ReadoutRobustnessR01.ErrorsAtMost r
-      (Glennie.Compact.ReadoutRobustnessR01.exactReadouts T) ε := by
-    change ErrorsAtMost noisy (exactReadouts T) ε
-    exact hreadout
-  have hnorm (x : Albert) : nA x = ‖x‖ := by
-    unfold nA
-    rw [← Glennie.native_norm_sq]
-    exact Real.sqrt_sq (norm_nonneg x)
-  let fIso : Albert →ₗᵢ[ℝ] E :=
-    ⟨f, fun x => (hf x).trans (hnorm x)⟩
-  have hj' : ∀ a b : E, ρ (jE a b) =
-      Glennie.Compact.CyclicTraceNullR01.symmProd (ρ a) (ρ b) := by
-    intro a b
-    exact hj a b
-  have hdef' : ∀ a b : Albert,
-      ‖fIso (jordan a b) - jE (fIso a) (fIso b)‖ ≤
-        μ * ‖a‖ * ‖b‖ := by
-    intro a b
-    change ‖f (jordan a b) - jE (f a) (f b)‖ ≤ μ * ‖a‖ * ‖b‖
-    simpa only [hnorm] using hdef a b
-  have hs :=
-    Glennie.Compact.RepresentedDefectReadoutR01.frame_noisy_represented_defect_lower
-      jE fIso ρ τ hj' hB hcyclic T hT r ε μ hμ herr hdef'
-  have hscore : Glennie.Compact.ReadoutRobustnessR01.weightedScore r =
-      weightedScore noisy := by rfl
-  rw [hscore] at hs
-  exact hs
+  simp only [nA_eq_norm] at hf hdef
+  exact Glennie.Compact.DefectAndDisplacement.defect_lower_of_frame_bound
+    (weightedScore_sub_two_phi T noisy ε hreadout)
+    (Glennie.Compact.DefectAndDisplacement.represented_defect_response jE ⟨f, hf⟩ ρ τ hj hB hcyclic
+      μ (Real.sqrt 2) hμ (Real.sqrt_nonneg 2) hdef (encoder (T 0)) (encoder (T 1)) (encoder (T 2))
+      (Glennie.Compact.DefectAndDisplacement.frame_encoder_norm_le _ (hT 0))
+      (Glennie.Compact.DefectAndDisplacement.frame_encoder_norm_le _ (hT 1))
+      (Glennie.Compact.DefectAndDisplacement.frame_encoder_norm_le _ (hT 2)))
 
-/-- The same 27 fixed bracketed words evaluated in any marked product. -/
 def witnessX : Albert := ⟨-1,0,1,0,0,0⟩
 def witnessY : Albert := ⟨0,0,0,octScalar 1,octI,octScalar 1⟩
 def nativeMarks : Fin 3 → Albert := ![witnessX,witnessY,witnessZ]
@@ -815,12 +558,10 @@ def nativeWordValues : Fin 27 → Albert := wordValues 1 nativeMarks jordan
 def candidateWordValues {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     (e : E) (a : Fin 3 → E) (j : E →ₗ[ℝ] E →ₗ[ℝ] E) : Fin 27 → E :=
   wordValues e a (fun x y => j x y)
-/-- The generated unital product-closed submodule is independent of the list. -/
 def generated {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     (e : E) (a : Fin 3 → E) (j : E →ₗ[ℝ] E →ₗ[ℝ] E) : Submodule ℝ E :=
   sInf {K : Submodule ℝ E | e ∈ K ∧ (∀ i, a i ∈ K) ∧
     (∀ x ∈ K, ∀ y ∈ K, j x y ∈ K)}
-/-- Three fully determined families of scalar data from the fixed native words. -/
 structure Match27 {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     (e : E) (a : Fin 3 → E) (j : E →ₗ[ℝ] E →ₗ[ℝ] E) : Prop where
   gram : ∀ i k,
@@ -836,38 +577,6 @@ structure Match27 {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
       inner (jordan (nativeWordValues i) (nativeWordValues k))
         (jordan (nativeWordValues i) (nativeWordValues k))
 
-private theorem wordValues_eq_source {E : Type*} (e : E) (a : Fin 3 → E)
-    (j : E → E → E) (i : Fin 27) :
-    wordValues e a j i =
-      Glennie.Compact.NativeWordTableR01.eval e a j
-        (Glennie.Compact.NativeWordTableR01.words i) := by
-  fin_cases i <;> rfl
-
-private theorem nativeWordValue_eq_source (i : Fin 27) :
-    nativeWordValues i = Glennie.Compact.NativeWordTableR01.nativeWords i := by
-  have hmarks : nativeMarks = Glennie.Compact.NativeWordTableR01.marks := by
-    funext k
-    fin_cases k <;> rfl
-  change wordValues 1 nativeMarks jordan i =
-    Glennie.Compact.NativeWordTableR01.eval 1
-      Glennie.Compact.NativeWordTableR01.marks jordan
-      (Glennie.Compact.NativeWordTableR01.words i)
-  rw [hmarks]
-  exact wordValues_eq_source 1 _ jordan i
-private theorem candidateWordValues_eq_source
-    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    (e : E) (a : Fin 3 → E) (j : E →ₗ[ℝ] E →ₗ[ℝ] E) :
-    candidateWordValues e a j =
-      Glennie.Compact.MarkedModelConsumerCandidate.candidateWords e a j := by
-  funext i
-  fin_cases i <;> rfl
-private theorem generated_eq_source
-    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    (e : E) (a : Fin 3 → E) (j : E →ₗ[ℝ] E →ₗ[ℝ] E) :
-    generated e a j = Glennie.Compact.MarkedModelConsumerCandidate.generated e a j := by rfl
-
-/-- The native word certificate supplies a unique unit-, mark-, product- and
-metric-preserving embedding into the ambient carrier. -/
 theorem finite_word_marked_recognition
     {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     (e : E) (a : Fin 3 → E) (j : E →ₗ[ℝ] E →ₗ[ℝ] E)
@@ -878,112 +587,118 @@ theorem finite_word_marked_recognition
       (∀ x y : Albert, L (jordan x y) = j (L x) (L y)) ∧
       (∀ x y : Albert, Inner.inner ℝ (L x) (L y) = inner x y) ∧
       Function.Injective L ∧ LinearMap.range L = generated e a j := by
-  have hsrc : Glennie.Compact.MarkedModelConsumerCandidate.Match27 e a j := by
-    refine ⟨?_, ?_, ?_⟩
-    · intro i k
-      simpa only [← candidateWordValues_eq_source,
-        ← nativeWordValue_eq_source] using h.gram i k
-    · intro i k l
-      simpa only [← candidateWordValues_eq_source,
-        ← nativeWordValue_eq_source] using h.mixed i k l
-    · intro i k
-      simpa only [← candidateWordValues_eq_source,
-        ← nativeWordValue_eq_source] using h.product_sq i k
-  obtain ⟨_, I, _⟩ :=
-    Glennie.Compact.MarkedModelConsumerCandidate.unique_generated_marked_recognition
-      e a j hsrc
-  let L : Albert →ₗ[ℝ] E :=
-    (Submodule.subtype _).comp I.A.symm.toLinearMap
+  open Glennie.Compact.NativeWordTableR01 in
+  have hwA (i : Fin 27) : nativeWordValues i = nativeWords i := by
+    have hm0 : nativeMarks f0 = marks 0 := rfl
+    have hm1 : nativeMarks f1 = marks 1 := rfl
+    have hm2 : nativeMarks f2 = marks 2 := rfl
+    fin_cases i <;> simp [nativeWordValues, wordValues, nativeWords, nativeEval, words, eval,
+      hm0, hm1, hm2]
+  have hwE (i : Fin 27) : candidateWordValues e a j i = eval e a (fun x y => j x y) (words i) := by
+    have hf0 : a f0 = a 0 := rfl
+    have hf1 : a f1 = a 1 := rfl
+    have hf2 : a f2 = a 2 := rfl
+    fin_cases i <;> simp [candidateWordValues, wordValues, words, eval, hf0, hf1, hf2]
+  let c := candidateWordValues e a j
+  let L : Albert →ₗ[ℝ] E := wordBasis.constr ℝ c
+  have hLb (i : Fin 27) : L (nativeWords i) = c i := by
+    rw [← wordBasis_eq_nativeWords]; exact wordBasis.constr_basis ℝ c i
   have hunit : L 1 = e := by
-    have hI : I.A.symm (1 : Albert) =
-        Glennie.Compact.MarkedModelConsumerCandidate.spanUnit e a j := by
-      apply I.A.injective
-      rw [I.A.apply_symm_apply]
-      exact I.map_unit.symm
-    change ((I.A.symm (1 : Albert) :
-      Glennie.Compact.MarkedModelConsumerCandidate.wordSpan e a j) : E) = e
-    rw [hI]
-    rfl
-  have hmarks : ∀ i : Fin 3, L (nativeMarks i) = a i := by
-    intro i
-    have hI : I.A.symm (nativeMarks i) =
-        Glennie.Compact.MarkedModelConsumerCandidate.spanMarks e a j i := by
-      apply I.A.injective
-      rw [I.A.apply_symm_apply]
-      exact (I.map_marks i).symm
-    change ((I.A.symm (nativeMarks i) :
-      Glennie.Compact.MarkedModelConsumerCandidate.wordSpan e a j) : E) = a i
-    rw [hI]
-    rfl
-  have hprod : ∀ x y : Albert, L (jordan x y) = j (L x) (L y) := by
-    intro x y
-    have hz : I.A.symm (jordan x y) =
-        Glennie.Compact.MarkedModelConsumerCandidate.spanProduct e a j hsrc
-          (I.A.symm x) (I.A.symm y) := by
-      apply I.A.injective
-      rw [I.A.apply_symm_apply, I.map_product,
-        I.A.apply_symm_apply, I.A.apply_symm_apply]
-    change ((I.A.symm (jordan x y) :
-      Glennie.Compact.MarkedModelConsumerCandidate.wordSpan e a j) : E) =
-      j (I.A.symm x).1 (I.A.symm y).1
-    rw [hz]
-    rfl
-  have hmetric : ∀ x y : Albert, Inner.inner ℝ (L x) (L y) = inner x y := by
-    intro x y
-    change Inner.inner ℝ (I.A.symm x : E) (I.A.symm y : E) = inner x y
-    have hm := I.map_metric (I.A.symm x) (I.A.symm y)
-    simpa only [Submodule.coe_inner, I.A.apply_symm_apply] using hm
+    rw [← nativeWords_unit]; exact hLb 0
+  have hmarks (i : Fin 3) : L (nativeMarks i) = a i := by
+    fin_cases i
+    · change L Glennie.witnessX = a 0; rw [← nativeWords_markX]; exact hLb 1
+    · change L Glennie.witnessY = a 1; rw [← nativeWords_markY]; exact hLb 2
+    · change L Glennie.witnessZ = a 2; rw [← nativeWords_markZ]; exact hLb 3
+  have hrepr (x : Albert) : x = ∑ i, wordBasis.repr x i • nativeWords i := by
+    simpa only [wordBasis_eq_nativeWords] using (wordBasis.sum_repr x).symm
+  let inL (z : Albert) : Albert →ₗ[ℝ] ℝ :=
+    { toFun := fun x => inner x z, map_add' := fun u v => inner_add_left u v z,
+      map_smul' := fun r u => inner_smul_left r u z }
+  let inR (z : Albert) : Albert →ₗ[ℝ] ℝ :=
+    { toFun := fun x => inner z x, map_add' := fun u v => inner_add_right z u v,
+      map_smul' := fun r u => inner_smul_right r z u }
+  let jL (z : Albert) : Albert →ₗ[ℝ] Albert :=
+    { toFun := fun x => jordan x z, map_add' := fun u v => jordan_add_left u v z,
+      map_smul' := fun r u => jordan_smul_left r u z }
+  let jR (z : Albert) : Albert →ₗ[ℝ] Albert :=
+    { toFun := fun x => jordan z x, map_add' := fun u v => jordan_add_right z u v,
+      map_smul' := fun r u => jordan_smul_right r z u }
+  have hIL (f : Fin 27 → Albert) (z : Albert) : inner (∑ i, f i) z = ∑ i, inner (f i) z :=
+    map_sum (inL z) f Finset.univ
+  have hIR (z : Albert) (f : Fin 27 → Albert) : inner z (∑ i, f i) = ∑ i, inner z (f i) :=
+    map_sum (inR z) f Finset.univ
+  have hJL (f : Fin 27 → Albert) (z : Albert) : jordan (∑ i, f i) z = ∑ i, jordan (f i) z :=
+    map_sum (jL z) f Finset.univ
+  have hJR (z : Albert) (f : Fin 27 → Albert) : jordan z (∑ i, f i) = ∑ i, jordan z (f i) :=
+    map_sum (jR z) f Finset.univ
+  have hmet (x y : Albert) : Inner.inner ℝ (L x) (L y) = inner x y := by
+    conv_lhs => rw [hrepr x, hrepr y]
+    conv_rhs => rw [hrepr x, hrepr y]
+    simp only [map_sum, map_smul, hLb, sum_inner, inner_sum, real_inner_smul_left,
+      real_inner_smul_right, hIL, hIR, inner_smul_left, inner_smul_right]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun k _ => ?_
+    rw [show Inner.inner ℝ (c i) (c k) = inner (nativeWords i) (nativeWords k) by
+      simpa only [hwA] using h.gram i k]
+  have hprodBasis (i k : Fin 27) :
+      L (jordan (nativeWords i) (nativeWords k)) = j (c i) (c k) := by
+    let p := jordan (nativeWords i) (nativeWords k)
+    have hsq : ‖L p - j (c i) (c k)‖ ^ 2 = 0 := by
+      rw [norm_sub_sq_real, ← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq,
+        hmet p p, real_inner_comm (j (c i) (c k)) (L p)]
+      have hmix : Inner.inner ℝ (j (c i) (c k)) (L p) = inner p p := by
+        conv_lhs => rw [hrepr p]
+        conv_rhs => arg 2; rw [hrepr p]
+        simp only [map_sum, map_smul, hLb, inner_sum, real_inner_smul_right, hIR, inner_smul_right]
+        refine Finset.sum_congr rfl fun l _ => ?_
+        congr 1; simpa only [hwA, p] using h.mixed i k l
+      have hpsq : Inner.inner ℝ (j (c i) (c k)) (j (c i) (c k)) = inner p p := by
+        simpa only [hwA, p] using h.product_sq i k
+      rw [hmix, hpsq]; ring
+    exact sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp hsq))
+  have hprod (x y : Albert) : L (jordan x y) = j (L x) (L y) := by
+    conv_lhs => rw [hrepr x, hrepr y]
+    conv_rhs => rw [hrepr x, hrepr y]
+    simp only [hJL, hJR, jordan_smul_left, jordan_smul_right, map_sum, map_smul,
+      LinearMap.sum_apply, LinearMap.smul_apply, hLb, hprodBasis, Finset.smul_sum]
+    rw [Finset.sum_comm]
   have hinj : Function.Injective L := by
-    intro x y hxy
-    have hsub : I.A.symm x = I.A.symm y := Subtype.ext hxy
-    exact I.A.symm.injective hsub
+    rw [injective_iff_map_eq_zero]
+    intro x hx
+    exact (Glennie.inner_self_eq_zero x).mp (by rw [← hmet x x, hx]; simp)
   have hrange : LinearMap.range L = generated e a j := by
-    rw [generated_eq_source]
-    ext x
-    constructor
-    · rintro ⟨v, rfl⟩
-      rw [← Glennie.Compact.MarkedModelConsumerCandidate.wordSpan_eq_generated e a j hsrc]
-      exact (I.A.symm v).2
-    · intro hx
-      rw [← Glennie.Compact.MarkedModelConsumerCandidate.wordSpan_eq_generated e a j hsrc] at hx
-      refine ⟨I.A ⟨x,hx⟩, ?_⟩
-      change (I.A.symm (I.A ⟨x,hx⟩) : E) = x
-      rw [I.A.symm_apply_apply]
-  refine ⟨L, ⟨hunit, hmarks, hprod, hmetric, hinj, hrange⟩, ?_⟩
-  intro J hJ
-  rcases hJ with ⟨hJu, hJm, hJp, _, _, _⟩
-  have heval (M : Albert →ₗ[ℝ] E)
-      (hu : M 1 = e) (hm : ∀ i : Fin 3, M (nativeMarks i) = a i)
-      (hp : ∀ x y, M (jordan x y) = j (M x) (M y))
-      (w : Glennie.Compact.NativeWordTableR01.Word) :
-      M (Glennie.Compact.NativeWordTableR01.nativeEval w) =
-        Glennie.Compact.NativeWordTableR01.eval e a (fun x y => j x y) w := by
+    apply le_antisymm
+    · rw [LinearMap.range_le_iff_comap, ← top_le_iff, ← wordBasis.span_eq, Submodule.span_le]
+      rintro _ ⟨i, rfl⟩
+      change L (wordBasis i) ∈ generated e a j
+      rw [wordBasis_eq_nativeWords, hLb]
+      refine Submodule.mem_sInf.mpr fun K ⟨hKe, hKa, hKj⟩ => ?_
+      change candidateWordValues e a j i ∈ K
+      rw [hwE]
+      have hev (w : Word) : eval e a (fun x y => j x y) w ∈ K := by
+        induction w with
+        | unit => exact hKe
+        | mark m => exact hKa m
+        | mul u v ihu ihv => exact hKj _ ihu _ ihv
+      exact hev _
+    · exact sInf_le ⟨⟨1, hunit⟩, fun i => ⟨nativeMarks i, hmarks i⟩,
+        by rintro _ ⟨x, rfl⟩ _ ⟨y, rfl⟩; exact ⟨jordan x y, hprod x y⟩⟩
+  refine ⟨L, ⟨hunit, hmarks, hprod, hmet, hinj, hrange⟩, fun J ⟨hJu, hJm, hJp, _, _, _⟩ => ?_⟩
+  have hev (M : Albert →ₗ[ℝ] E) (hu : M 1 = e) (hm : ∀ i, M (nativeMarks i) = a i)
+      (hp : ∀ x y, M (jordan x y) = j (M x) (M y)) (w : Word) :
+      M (nativeEval w) = eval e a (fun x y => j x y) w := by
     induction w with
     | unit => exact hu
-    | mark i => exact hm i
+    | mark m =>
+      have hmk : marks m = nativeMarks m := by fin_cases m <;> rfl
+      simpa only [nativeEval, eval, hmk] using hm m
     | mul u v ihu ihv =>
-        change M (jordan (Glennie.Compact.NativeWordTableR01.nativeEval u)
-          (Glennie.Compact.NativeWordTableR01.nativeEval v)) = _
-        rw [hp, ihu, ihv]
-        rfl
-  have hwords (i : Fin 27) :
-      J (Glennie.Compact.NativeWordTableR01.nativeWords i) =
-        L (Glennie.Compact.NativeWordTableR01.nativeWords i) := by
-    exact (heval J hJu hJm hJp _).trans
-      (heval L hunit hmarks hprod _).symm
-  apply LinearMap.ext
-  intro x
-  have hx : x ∈ Submodule.span ℝ
-      (Set.range Glennie.Compact.NativeWordTableR01.nativeWords) := by
-    rw [Glennie.Compact.NativeWordTableR01.nativeWords_span]
-    trivial
-  induction hx using Submodule.span_induction with
-  | mem x hx =>
-      obtain ⟨i, rfl⟩ := hx
-      exact hwords i
-  | zero => simp
-  | add x y _ _ hx hy => simp [map_add, hx, hy]
-  | smul r x _ hx => simp [map_smul, hx]
+      change M (jordan (nativeEval u) (nativeEval v)) = _
+      rw [hp, ihu, ihv]; rfl
+  refine wordBasis.ext fun i => ?_
+  rw [wordBasis_eq_nativeWords]
+  exact (hev J hJu hJm hJp _).trans (hev L hunit hmarks hprod _).symm
 
 end
 end Glennie.SubmissionR03
@@ -993,37 +708,27 @@ namespace Glennie.SubmissionR04Quotient
 noncomputable section
 open Glennie Glennie.Compact.Affine20 Glennie.SubmissionR03
 set_option autoImplicit false
-set_option maxHeartbeats 1000000
 
 abbrev ChartPoint := Fin 20 → ℝ
 abbrev TripleCoordinates := Fin 3 → Fin 3 → Albert.Coordinates
-
 def tripleCoordinates (T : Triple) : TripleCoordinates :=
   fun a i => Albert.coordinateEquiv (T a i)
 
-/-- The honest topology from all nine native coordinate vectors. -/
 def tripleCoordinateTopology : TopologicalSpace Triple :=
   TopologicalSpace.induced tripleCoordinates inferInstance
-
-private def tripleCoordinateHomeomorph : Triple ≃ₜ TripleCoordinates :=
-  Homeomorph.piCongrRight (fun _ : Fin 3 =>
-    Homeomorph.piCongrRight (fun _ : Fin 3 =>
-      Albert.coordinateLinearEquiv.toContinuousLinearEquiv.toHomeomorph))
-
-private theorem tripleCoordinateTopology_eq_native :
-    tripleCoordinateTopology = (inferInstance : TopologicalSpace Triple) := by
-  change TopologicalSpace.induced
-    (tripleCoordinateHomeomorph : Triple → TripleCoordinates) inferInstance = _
-  exact tripleCoordinateHomeomorph.isInducing.eq_induced.symm
-
 def tripleTopologicalSpace : TopologicalSpace Triple := tripleCoordinateTopology
+
+private lemma tripleTopologicalSpace_eq :
+    tripleTopologicalSpace = Pi.topologicalSpace :=
+  (Homeomorph.piCongrRight fun _ : Fin 3 =>
+    Homeomorph.piCongrRight fun _ : Fin 3 =>
+      Albert.coordinateLinearEquiv.toContinuousLinearEquiv.toHomeomorph).isInducing.eq_induced.symm
+
 attribute [local instance] tripleTopologicalSpace
 
-/-- Admission requires actual ordered frames and the exact centered chart. -/
 abbrev Admitted (V : Set ChartPoint) :=
   {T : Triple // (∀ a : Fin 3, Frame (T a)) ∧
     Glennie.SubmissionR03.encode20 (fullLedger T) ∈ V}
-
 def invariant (V : Set ChartPoint) (T : Admitted V) : V × Bool :=
   (⟨Glennie.SubmissionR03.encode20 (fullLedger T.1), T.2.2⟩,
     decide (0 < phiOf T.1))
@@ -1033,12 +738,10 @@ def refl : CompactAutomorphism where
   equiv := LinearEquiv.refl ℝ Albert
   map_jordan x y := by simp only [LinearEquiv.refl_apply]
   map_trace x := by simp only [LinearEquiv.refl_apply]
-
 def comp (g h : CompactAutomorphism) : CompactAutomorphism where
   equiv := h.equiv.trans g.equiv
   map_jordan x y := by simp only [LinearEquiv.trans_apply, h.map_jordan, g.map_jordan]
   map_trace x := by simp only [LinearEquiv.trans_apply, g.map_trace, h.map_trace]
-
 def symm (g : CompactAutomorphism) : CompactAutomorphism where
   equiv := g.equiv.symm
   map_jordan x y := by
@@ -1048,7 +751,6 @@ def symm (g : CompactAutomorphism) : CompactAutomorphism where
     simpa only [LinearEquiv.apply_symm_apply] using (g.map_trace (g.equiv.symm x)).symm
 end NativeAction
 
-/-- One actual simultaneous product-and-trace automorphism, on fixed labels. -/
 def orbitSetoid (V : Set ChartPoint) : Setoid (Admitted V) where
   r T S := ∃ g : CompactAutomorphism, Glennie.SubmissionR03.mapAtoms g T.1 = S.1
   iseqv := by
@@ -1071,70 +773,6 @@ def orbitSetoid (V : Set ChartPoint) : Setoid (Admitted V) where
 abbrev OrbitQuotient (V : Set ChartPoint) := Quotient (orbitSetoid V)
 local instance (V : Set ChartPoint) : Setoid (Admitted V) := orbitSetoid V
 
-private theorem flatBase_eq_source :
-    flatBase = Glennie.Compact.Sections.flatBase := rfl
-private theorem fullLedger_eq_source (T : Triple) :
-    fullLedger T = Glennie.Compact.Affine20.ledger54 T := rfl
-private theorem encode20_eq_source (L : Ledger54) :
-    Glennie.SubmissionR03.encode20 L = Glennie.Compact.Affine20.encode20 L := rfl
-
-private def quotientCoordinateTopology
-    (d : Glennie.Compact.LocalOrbitQuotientR01.LocalData) :
-    TopologicalSpace (OrbitQuotient d.V) :=
-  @instTopologicalSpaceQuotient (Admitted d.V) (orbitSetoid d.V)
-    (@instTopologicalSpaceSubtype Triple _ tripleCoordinateTopology)
-
-private def quotientNativeTopology
-    (d : Glennie.Compact.LocalOrbitQuotientR01.LocalData) :
-    TopologicalSpace (Glennie.Compact.LocalOrbitQuotientR01.OrbitQuotient d) :=
-  @instTopologicalSpaceQuotient
-    (Glennie.Compact.LocalOrbitQuotientR01.Admitted d)
-    (Glennie.Compact.LocalOrbitQuotientR01.orbitSetoid d)
-    (@instTopologicalSpaceSubtype Triple _ Pi.topologicalSpace)
-
-private theorem quotientTopology_eq_source
-    (d : Glennie.Compact.LocalOrbitQuotientR01.LocalData) :
-    quotientCoordinateTopology d = quotientNativeTopology d := by
-  unfold quotientCoordinateTopology quotientNativeTopology
-  rw [tripleCoordinateTopology_eq_native]
-  rfl
-
-private theorem continuous_forward_induced
-    (d : Glennie.Compact.LocalOrbitQuotientR01.LocalData) :
-    Continuous (Glennie.Compact.LocalOrbitQuotientR01.forward d :
-      OrbitQuotient d.V → d.V × Bool) := by
-  let Q := Glennie.Compact.LocalOrbitQuotientR01.OrbitQuotient d
-  let τn : TopologicalSpace Q := quotientNativeTopology d
-  let τc : TopologicalSpace Q :=
-    quotientCoordinateTopology d
-  let P : TopologicalSpace Q → Prop := fun τ =>
-    @Continuous Q (d.V × Bool) τ inferInstance
-      (Glennie.Compact.LocalOrbitQuotientR01.forward d)
-  have hs : P τn := by
-    with_unfolding_all exact Glennie.Compact.LocalOrbitQuotientR01.continuous_forward d
-  have heq : τn = τc := (quotientTopology_eq_source d).symm
-  with_unfolding_all change P τc
-  exact heq ▸ hs
-
-private theorem continuous_inverse_induced
-    (d : Glennie.Compact.LocalOrbitQuotientR01.LocalData) :
-    Continuous (Glennie.Compact.LocalOrbitQuotientR01.inverse d :
-      d.V × Bool → OrbitQuotient d.V) := by
-  let Q := Glennie.Compact.LocalOrbitQuotientR01.OrbitQuotient d
-  let τn : TopologicalSpace Q := quotientNativeTopology d
-  let τc : TopologicalSpace Q :=
-    quotientCoordinateTopology d
-  let P : TopologicalSpace Q → Prop := fun τ =>
-    @Continuous (d.V × Bool) Q inferInstance τ
-      (Glennie.Compact.LocalOrbitQuotientR01.inverse d)
-  have hs : P τn := by
-    with_unfolding_all exact Glennie.Compact.LocalOrbitQuotientR01.continuous_inverse d
-  have heq : τn = τc := (quotientTopology_eq_source d).symm
-  with_unfolding_all change P τc
-  exact heq ▸ hs
-
-/-- The actual automorphism quotient of all admitted ordered frames is
-homeomorphic to the centered feasible chart and its two algebraic sign sheets. -/
 theorem admitted_orbit_quotient_homeomorph :
     ∃ V : Set ChartPoint, IsOpen V ∧
       Glennie.SubmissionR03.encode20 (fullLedger flatBase) ∈ V ∧
@@ -1143,26 +781,38 @@ theorem admitted_orbit_quotient_homeomorph :
         (∀ T S : Admitted V,
           (orbitSetoid V).r T S ↔ invariant V T = invariant V S) := by
   let d := Glennie.Compact.LocalOrbitQuotientR01.localData
-  refine ⟨d.V, d.openV, ?_, ?_⟩
-  · simpa only [flatBase_eq_source, fullLedger_eq_source,
-      encode20_eq_source] using d.base
-  · let H : OrbitQuotient d.V ≃ₜ d.V × Bool := {
-      toFun := Glennie.Compact.LocalOrbitQuotientR01.forward d
+  have hQ : @instTopologicalSpaceQuotient (Glennie.Compact.LocalOrbitQuotientR01.Admitted d)
+        (Glennie.Compact.LocalOrbitQuotientR01.orbitSetoid d)
+        (@instTopologicalSpaceSubtype Triple _ tripleTopologicalSpace) =
+      @instTopologicalSpaceQuotient (Glennie.Compact.LocalOrbitQuotientR01.Admitted d)
+        (Glennie.Compact.LocalOrbitQuotientR01.orbitSetoid d)
+        (@instTopologicalSpaceSubtype Triple _ Pi.topologicalSpace) := by
+    rw [tripleTopologicalSpace_eq]
+  let eAdm : Admitted d.V ≃ₜ Glennie.Compact.LocalOrbitQuotientR01.Admitted d :=
+    { toFun := fun T => ⟨T.1, T.2.1, Glennie.SubmissionR03.encode20_eq (fullLedger T.1) ▸ T.2.2⟩
+      invFun := fun T => ⟨T.1, T.2.1, (Glennie.SubmissionR03.encode20_eq (fullLedger T.1)).symm ▸ T.2.2⟩
+      left_inv := fun _ => rfl
+      right_inv := fun _ => rfl
+      continuous_toFun := Continuous.subtype_mk continuous_subtype_val _
+      continuous_invFun := Continuous.subtype_mk continuous_subtype_val _ }
+  let eQ : OrbitQuotient d.V ≃ₜ Glennie.Compact.LocalOrbitQuotientR01.OrbitQuotient d :=
+    { toFun := Quotient.lift (fun T => Quotient.mk' (eAdm T)) fun _ _ h => Quotient.sound h
+      invFun := Quotient.lift (fun T => Quotient.mk' (eAdm.symm T)) fun _ _ h => Quotient.sound h
+      left_inv := Quotient.ind fun _ => rfl
+      right_inv := Quotient.ind fun _ => rfl
+      continuous_toFun := continuous_quot_lift _ (continuous_quot_mk.comp eAdm.continuous)
+      continuous_invFun := continuous_quot_lift _ (continuous_quot_mk.comp eAdm.symm.continuous) }
+  let H0 : Glennie.Compact.LocalOrbitQuotientR01.OrbitQuotient d ≃ₜ d.V × Bool :=
+    { toFun := Glennie.Compact.LocalOrbitQuotientR01.forward d
       invFun := Glennie.Compact.LocalOrbitQuotientR01.inverse d
       left_inv := Glennie.Compact.LocalOrbitQuotientR01.inverse_forward d
       right_inv := Glennie.Compact.LocalOrbitQuotientR01.forward_inverse d
-      continuous_toFun := continuous_forward_induced d
-      continuous_invFun := continuous_inverse_induced d }
-    refine ⟨H, ?_, ?_⟩
-    · intro T
-      rfl
-    · intro T S
-      change (Glennie.Compact.LocalOrbitQuotientR01.orbitSetoid d).r T S ↔
-        Glennie.Compact.LocalOrbitQuotientR01.invariant d T =
-          Glennie.Compact.LocalOrbitQuotientR01.invariant d S
-      simpa only [Glennie.Compact.LocalOrbitQuotientR01.invariant,
-        Prod.mk.injEq] using
-        (Glennie.Compact.LocalOrbitQuotientR01.rel_iff_chart_sheet_eq d T S)
+      continuous_toFun := hQ ▸ Glennie.Compact.LocalOrbitQuotientR01.continuous_forward d
+      continuous_invFun := hQ ▸ Glennie.Compact.LocalOrbitQuotientR01.continuous_inverse d }
+  have hcomp (T : Admitted d.V) : (eQ.trans H0) (Quotient.mk' T) = invariant d.V T :=
+    Prod.ext (Subtype.ext (Glennie.SubmissionR03.encode20_eq _).symm) rfl
+  refine ⟨d.V, d.openV, by rw [Glennie.SubmissionR03.encode20_eq, Glennie.SubmissionR03.flatBase_eq]; exact d.base, eQ.trans H0,
+    hcomp, fun T S => by rw [← hcomp T, ← hcomp S, (eQ.trans H0).injective.eq_iff, Quotient.eq']⟩
 
 end
 end Glennie.SubmissionR04Quotient
@@ -1192,72 +842,52 @@ def product (P : BasedCubic E) (e x y : E) : E :=
   (1 / 2 : ℝ) • ((adjoint P e (x + y) - adjoint P e x - adjoint P e y) +
     traceAt P e x • y + traceAt P e y • x -
     (traceAt P e x * traceAt P e y - rawPair P e x y) • e)
+
 section TangentOperators
 variable (P : BasedCubic E) (e : E)
 local notation "W" => tangent P e
 local instance tangentDualNormedAddCommGroup : NormedAddCommGroup (W →L[ℝ] ℝ) :=
-  ContinuousLinearMap.toNormedAddCommGroup (𝕜 := ℝ) (𝕜₂ := ℝ)
-    (E := W) (F := ℝ) (σ₁₂ := RingHom.id ℝ)
+  ContinuousLinearMap.toNormedAddCommGroup (𝕜 := ℝ) (𝕜₂ := ℝ) (E := W) (F := ℝ) (σ₁₂ := RingHom.id ℝ)
 local instance tangentDualNormedSpace : NormedSpace ℝ (W →L[ℝ] ℝ) :=
-  ContinuousLinearMap.toNormedSpace (𝕜 := ℝ) (𝕜₂ := ℝ) (𝕜' := ℝ)
-    (E := W) (F := ℝ) (σ₁₂ := RingHom.id ℝ)
-local instance tangentBilinearNormedAddCommGroup :
-    NormedAddCommGroup (W →L[ℝ] W →L[ℝ] ℝ) :=
-  ContinuousLinearMap.toNormedAddCommGroup (𝕜 := ℝ) (𝕜₂ := ℝ)
-    (E := W) (F := W →L[ℝ] ℝ) (σ₁₂ := RingHom.id ℝ)
+  ContinuousLinearMap.toNormedSpace (𝕜 := ℝ) (𝕜₂ := ℝ) (𝕜' := ℝ) (E := W) (F := ℝ) (σ₁₂ := RingHom.id ℝ)
+local instance tangentBilinearNormedAddCommGroup : NormedAddCommGroup (W →L[ℝ] W →L[ℝ] ℝ) :=
+  ContinuousLinearMap.toNormedAddCommGroup (𝕜 := ℝ) (𝕜₂ := ℝ) (E := W) (F := W →L[ℝ] ℝ) (σ₁₂ := RingHom.id ℝ)
 local instance tangentBilinearNormedSpace : NormedSpace ℝ (W →L[ℝ] W →L[ℝ] ℝ) :=
-  ContinuousLinearMap.toNormedSpace (𝕜 := ℝ) (𝕜₂ := ℝ) (𝕜' := ℝ)
-    (E := W) (F := W →L[ℝ] ℝ) (σ₁₂ := RingHom.id ℝ)
-local instance tangentTrilinearNormedAddCommGroup :
-    NormedAddCommGroup (W →L[ℝ] W →L[ℝ] W →L[ℝ] ℝ) :=
-  ContinuousLinearMap.toNormedAddCommGroup (𝕜 := ℝ) (𝕜₂ := ℝ)
-    (E := W) (F := W →L[ℝ] W →L[ℝ] ℝ) (σ₁₂ := RingHom.id ℝ)
-local instance tangentTrilinearNormedSpace :
-    NormedSpace ℝ (W →L[ℝ] W →L[ℝ] W →L[ℝ] ℝ) :=
-  ContinuousLinearMap.toNormedSpace (𝕜 := ℝ) (𝕜₂ := ℝ) (𝕜' := ℝ)
-    (E := W) (F := W →L[ℝ] W →L[ℝ] ℝ) (σ₁₂ := RingHom.id ℝ)
+  ContinuousLinearMap.toNormedSpace (𝕜 := ℝ) (𝕜₂ := ℝ) (𝕜' := ℝ) (E := W) (F := W →L[ℝ] ℝ) (σ₁₂ := RingHom.id ℝ)
+local instance tangentTrilinearNormedAddCommGroup : NormedAddCommGroup (W →L[ℝ] W →L[ℝ] W →L[ℝ] ℝ) :=
+  ContinuousLinearMap.toNormedAddCommGroup (𝕜 := ℝ) (𝕜₂ := ℝ) (E := W) (F := W →L[ℝ] W →L[ℝ] ℝ) (σ₁₂ := RingHom.id ℝ)
+local instance tangentTrilinearNormedSpace : NormedSpace ℝ (W →L[ℝ] W →L[ℝ] W →L[ℝ] ℝ) :=
+  ContinuousLinearMap.toNormedSpace (𝕜 := ℝ) (𝕜₂ := ℝ) (𝕜' := ℝ) (E := W) (F := W →L[ℝ] W →L[ℝ] ℝ) (σ₁₂ := RingHom.id ℝ)
 local instance tangentEndNormedAddCommGroup : NormedAddCommGroup (W →L[ℝ] W) :=
-  ContinuousLinearMap.toNormedAddCommGroup (𝕜 := ℝ) (𝕜₂ := ℝ)
-    (E := W) (F := W) (σ₁₂ := RingHom.id ℝ)
+  ContinuousLinearMap.toNormedAddCommGroup (𝕜 := ℝ) (𝕜₂ := ℝ) (E := W) (F := W) (σ₁₂ := RingHom.id ℝ)
 local instance tangentEndNormedSpace : NormedSpace ℝ (W →L[ℝ] W) :=
-  ContinuousLinearMap.toNormedSpace (𝕜 := ℝ) (𝕜₂ := ℝ) (𝕜' := ℝ)
-    (E := W) (F := W) (σ₁₂ := RingHom.id ℝ)
-local instance tangentVectorBilinearNormedAddCommGroup :
-    NormedAddCommGroup (W →L[ℝ] W →L[ℝ] W) :=
-  ContinuousLinearMap.toNormedAddCommGroup (𝕜 := ℝ) (𝕜₂ := ℝ)
-    (E := W) (F := W →L[ℝ] W) (σ₁₂ := RingHom.id ℝ)
+  ContinuousLinearMap.toNormedSpace (𝕜 := ℝ) (𝕜₂ := ℝ) (𝕜' := ℝ) (E := W) (F := W) (σ₁₂ := RingHom.id ℝ)
+local instance tangentVectorBilinearNormedAddCommGroup : NormedAddCommGroup (W →L[ℝ] W →L[ℝ] W) :=
+  ContinuousLinearMap.toNormedAddCommGroup (𝕜 := ℝ) (𝕜₂ := ℝ) (E := W) (F := W →L[ℝ] W) (σ₁₂ := RingHom.id ℝ)
 local instance tangentVectorBilinearNormedSpace : NormedSpace ℝ (W →L[ℝ] W →L[ℝ] W) :=
-  ContinuousLinearMap.toNormedSpace (𝕜 := ℝ) (𝕜₂ := ℝ) (𝕜' := ℝ)
-    (E := W) (F := W →L[ℝ] W) (σ₁₂ := RingHom.id ℝ)
-local instance tangentInverseNormedAddCommGroup :
-    NormedAddCommGroup ((W →L[ℝ] ℝ) →L[ℝ] W) :=
-  ContinuousLinearMap.toNormedAddCommGroup (𝕜 := ℝ) (𝕜₂ := ℝ)
-    (E := W →L[ℝ] ℝ) (F := W) (σ₁₂ := RingHom.id ℝ)
+  ContinuousLinearMap.toNormedSpace (𝕜 := ℝ) (𝕜₂ := ℝ) (𝕜' := ℝ) (E := W) (F := W →L[ℝ] W) (σ₁₂ := RingHom.id ℝ)
+local instance tangentInverseNormedAddCommGroup : NormedAddCommGroup ((W →L[ℝ] ℝ) →L[ℝ] W) :=
+  ContinuousLinearMap.toNormedAddCommGroup (𝕜 := ℝ) (𝕜₂ := ℝ) (E := W →L[ℝ] ℝ) (F := W) (σ₁₂ := RingHom.id ℝ)
 local instance tangentInverseNormedSpace : NormedSpace ℝ ((W →L[ℝ] ℝ) →L[ℝ] W) :=
-  ContinuousLinearMap.toNormedSpace (𝕜 := ℝ) (𝕜₂ := ℝ) (𝕜' := ℝ)
-    (E := W →L[ℝ] ℝ) (F := W) (σ₁₂ := RingHom.id ℝ)
-/-- The restricted derivative metric, viewed as the tangent-to-dual map. -/
+  ContinuousLinearMap.toNormedSpace (𝕜 := ℝ) (𝕜₂ := ℝ) (𝕜' := ℝ) (E := W →L[ℝ] ℝ) (F := W) (σ₁₂ := RingHom.id ℝ)
 def tangentMetricDual : W →L[ℝ] W →L[ℝ] ℝ :=
   (metric P e).bilinearComp (tangent P e).subtypeL (tangent P e).subtypeL
-/-- Total Mathlib inverse; positivity will prove it is the genuine inverse. -/
 def tangentMetricRaise : (W →L[ℝ] ℝ) →L[ℝ] W :=
   (tangentMetricDual P e).inverse
-/-- Literal restriction of the given form, without any prescribed curvature. -/
 def tangentCubicForm : ContinuousMultilinearMap ℝ (fun _ : Fin 3 => W) ℝ :=
   P.form.compContinuousLinearMap (fun _ : Fin 3 => (tangent P e).subtypeL)
 def tangentCubicCurried : W →L[ℝ] W →L[ℝ] W →L[ℝ] ℝ :=
   (((continuousMultilinearCurryFin1 ℝ W (W →L[ℝ] ℝ)).toContinuousLinearEquiv).toContinuousLinearMap).comp
     ((tangentCubicForm P e).curryRight.curryLeft)
-/-- Raising the last cubic slot by the actual restricted metric. -/
 def independentRaisedCubic : W →L[ℝ] W →L[ℝ] W :=
   ((ContinuousLinearMap.compL ℝ W (W →L[ℝ] ℝ) W)
     (tangentMetricRaise P e)).comp (tangentCubicCurried P e)
-/-- Full basepoint formula; its equality to actual curvature is a theorem below. -/
 def independentCurvature (u v w : W) : W :=
   -(tangentMetricDual P e v w) • u + (tangentMetricDual P e u w) • v -
     independentRaisedCubic P e u (independentRaisedCubic P e v w) +
     independentRaisedCubic P e v (independentRaisedCubic P e u w)
 end TangentOperators
+
 local instance taskAmbientDualNorm : NormedAddCommGroup (E →L[ℝ] ℝ) :=
   ContinuousLinearMap.toNormedAddCommGroup (𝕜 := ℝ) (𝕜₂ := ℝ) (E := E) (F := ℝ) (σ₁₂ := RingHom.id ℝ)
 local instance taskAmbientDualSpace : NormedSpace ℝ (E →L[ℝ] ℝ) :=
@@ -1282,32 +912,27 @@ local instance taskAmbientInverseNorm : NormedAddCommGroup ((E →L[ℝ] ℝ) �
   ContinuousLinearMap.toNormedAddCommGroup (𝕜 := ℝ) (𝕜₂ := ℝ) (E := E →L[ℝ] ℝ) (F := E) (σ₁₂ := RingHom.id ℝ)
 local instance taskAmbientInverseSpace : NormedSpace ℝ ((E →L[ℝ] ℝ) →L[ℝ] E) :=
   ContinuousLinearMap.toNormedSpace (𝕜 := ℝ) (𝕜₂ := ℝ) (𝕜' := ℝ) (E := E →L[ℝ] ℝ) (F := E) (σ₁₂ := RingHom.id ℝ)
-/-- Literal derivative of the varying normalized log-Hessian metric. -/
+
 def ambientMetricD1 (P : BasedCubic E) (x : E) :
     E →L[ℝ] E →L[ℝ] E →L[ℝ] ℝ := fderiv ℝ (metric P) x
-/-- Three-term affine Koszul covector, before any Hessian-symmetry shortcut. -/
 def ambientKoszulTensor (P : BasedCubic E) (x : E) :
     E →L[ℝ] E →L[ℝ] E →L[ℝ] ℝ :=
   (1 / 2 : ℝ) • (ambientMetricD1 P x + (ambientMetricD1 P x).flip -
     ((((ContinuousLinearMap.flipₗᵢ ℝ E E ℝ).toContinuousLinearEquiv).toContinuousLinearMap :
       (E →L[ℝ] E →L[ℝ] ℝ) →L[ℝ] E →L[ℝ] E →L[ℝ] ℝ).comp
       (ambientMetricD1 P x).flip))
-/-- Actual ambient affine connection coefficient. Positivity later proves that
-the total metric inverse is the genuine inverse near the normalized base. -/
 def ambientConnection (P : BasedCubic E) (x : E) : E →L[ℝ] E →L[ℝ] E :=
   ((ContinuousLinearMap.compL ℝ E (E →L[ℝ] ℝ) E)
     (metric P x).inverse).comp (ambientKoszulTensor P x)
-/-- Actual covariant derivative in a constant affine direction. -/
 def ambientCovariantDerivative (P : BasedCubic E) (u : E)
     (Y : E → E) (x : E) : E :=
   fderiv ℝ Y x u + ambientConnection P x u (Y x)
-/-- Actual curvature on all ambient vectors. The constant direction fields
-commute, so their Lie bracket vanishes. This is not a product definition. -/
 def ambientCurvature (P : BasedCubic E) (x u v w : E) : E :=
   ambientCovariantDerivative P u (ambientCovariantDerivative P v (fun _ : E => w)) x -
     ambientCovariantDerivative P v (ambientCovariantDerivative P u (fun _ : E => w)) x
 end
 end Glennie.SubmissionR04Intrinsic
+
 namespace Glennie.SubmissionR04Intrinsic.Local
 noncomputable section
 set_option autoImplicit false
@@ -1404,7 +1029,6 @@ def ScoreComplete (e : E) (t : E → ℝ) (j : E → E → E) (V : Set Chart) : 
     Glennie.SubmissionR03.encode20 (ledger t j T) ∈ V →
     score e t j T ≠ 0 ∧
       ((T ∈ orbit t j S) ↔ q26 t j T = q26 t j S ∧ SameSign e t j T S)
-/-- OUTPUT data. The final public theorem must construct this record. -/
 structure Result (e : E) (N : E → ℝ) (t : E → ℝ)
     (a B : E → E → ℝ) (j Gamma : E → E → E) (R : E → E → E → E)
     (nativeN : Glennie.Albert → ℝ) where
@@ -1440,10 +1064,13 @@ structure Result (e : E) (N : E → ℝ) (t : E → ℝ)
       (∀ f i, D (T f i) = 0) → D = 0
 end
 end Glennie.SubmissionR04Intrinsic.Local
+
 @[expose] public section
 namespace Glennie.SubmissionR04Intrinsic
 noncomputable section
 set_option autoImplicit false
+open Glennie AlbertGeometry.Cubic
+
 def nativeCubic (x : Albert) : ℝ :=
   (Glennie.trace x ^ 3 - 3 * Glennie.trace x * Glennie.inner x x +
     2 * Glennie.inner x (jordan x x)) / 6
@@ -1488,658 +1115,8 @@ abbrev ReconstructionResult {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ 
   Local.Result e (cubic P) (fun x => traceAt P e x)
     (fun x y => metric P e x y) (fun x y => rawPair P e x y) (product P e)
     (fun x y => ambientConnection P e x y) (ambientCurvature P e) nativeCubic
-end
-end Glennie.SubmissionR04Intrinsic
 
-@[expose] public section
-namespace Glennie.SubmissionR04Intrinsic
-noncomputable section
-set_option autoImplicit false
-open AlbertGeometry.Cubic
-open AlbertGeometry.BasedNormDerivativeTransport.BasedNormIso
-open AlbertGeometry.BasedNormAdjointTransport
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-def toSource (P : BasedCubic E) : SymmetricTrilinearForm E where
-  form := P.form
-  swap12 := P.swap12
-  swap23 := P.swap23
-
-theorem cubic_eq_source (P : BasedCubic E) (x : E) :
-    cubic P x = diagonalCubic (toSource P).form x := rfl
-
-theorem metric_eq_source (P : BasedCubic E) (x : E) :
-    metric P x = logHessianForm (toSource P) x := rfl
-
-/- The function and both derivatives are literal, not desired formulas. -/
-theorem traceAt_eq_source (P : BasedCubic E) (e : E) :
-    traceAt P e = normTrace (toSource P) e := rfl
-
-theorem rawPair_eq_source (P : BasedCubic E) (e : E) :
-    rawPair P e = rawTraceForm (toSource P) e := rfl
-
-/- The factor 3 is a theorem requiring N(e)=1; it is not definitional. -/
-theorem rawPair_eq_three_metric (P : BasedCubic E) (e : E)
-    (he : cubic P e = 1) (x y : E) :
-    rawPair P e x y = 3 * metric P e x y := by
-  exact rawTraceForm_eq_three_logMetric (toSource P) e he x y
-
-theorem traceAt_eq_three_metric_unit (P : BasedCubic E) (e : E)
-    (he : cubic P e = 1) (x : E) :
-    traceAt P e x = 3 * metric P e x e := by
-  have hepos : 0 < diagonalCubic (toSource P).form e := by
-    change 0 < cubic P e
-    rw [he]
-    norm_num
-  change fderiv ℝ (diagonalCubic (toSource P).form) e x =
-    3 * logHessianForm (toSource P) e x e
-  rw [logHessianForm_symm (toSource P) hepos x e,
-    logHessianForm_radial_at_one (toSource P) e x he]
-  ring
-
-variable [FiniteDimensional ℝ E]
-
-/- Build the continuous raw-pairing equivalence from the EXISTING algebraic
-nondegeneracy producer. This does not build the tangent metric dual or K. -/
-theorem rawPair_isInvertible (P : BasedCubic E) (e : E)
-    (he : cubic P e = 1)
-    (hp : ∀ x : E, x ≠ 0 → 0 < metric P e x x) :
-    (rawPair P e).IsInvertible := by
-  let B := rawBilinearForm (toSource P) e
-  have hB : B.Nondegenerate := rawBilinearForm_nondegenerate (toSource P) e he hp
-  let d : Module.Dual ℝ E ≃ₗ[ℝ] (E →L[ℝ] ℝ) := LinearMap.toContinuousLinearMap
-  let A : E ≃L[ℝ] (E →L[ℝ] ℝ) := ((B.toDual hB).trans d).toContinuousLinearEquiv
-  refine ⟨A, ?_⟩
-  ext x y
-  rfl
-
-/- Under the unchanged entrance hypotheses, inverse's zero fallback is excluded. -/
-theorem adjoint_pairing (P : BasedCubic E) (e : E)
-    (he : cubic P e = 1)
-    (hp : ∀ x : E, x ≠ 0 → 0 < metric P e x x) (x y : E) :
-    rawPair P e (adjoint P e x) y = fderiv ℝ (cubic P) x y := by
-  exact congrArg (fun L : E →L[ℝ] ℝ => L y)
-    ((rawPair_isInvertible P e he hp).self_apply_inverse (fderiv ℝ (cubic P) x))
-
-/- hB is any proof for the source representation: proof identity is immaterial. -/
-theorem adjoint_eq_source (P : BasedCubic E) (e : E)
-    (he : cubic P e = 1)
-    (hp : ∀ x : E, x ≠ 0 → 0 < metric P e x x)
-    (hB : (rawBilinearForm (toSource P) e).Nondegenerate) (x : E) :
-    adjoint P e x = intrinsicAdjoint (toSource P) e hB x := by
-  apply intrinsicAdjoint_unique (toSource P) e hB x
-  intro y
-  exact adjoint_pairing P e he hp x y
-
-theorem product_eq_source (P : BasedCubic E) (e : E)
-    (he : cubic P e = 1)
-    (hp : ∀ x : E, x ≠ 0 → 0 < metric P e x x)
-    (hB : (rawBilinearForm (toSource P) e).Nondegenerate) (x y : E) :
-    product P e x y = intrinsicProduct (toSource P) e hB x y := by
-  simp only [product, intrinsicProduct, intrinsicCross, intrinsicS,
-    adjoint_eq_source P e he hp hB, traceAt_eq_source, rawPair_eq_source]
-
-theorem product_eq_sourceProduct (P : BasedCubic E) (e : E)
-    (he : cubic P e = 1)
-    (hp : ∀ x : E, x ≠ 0 → 0 < metric P e x x) (x y : E) :
-    product P e x y = AlbertGeometry.IntrinsicLocalTransport.sourceProduct
-      (toSource P) e he hp x y := by
-  exact product_eq_source P e he hp
-    (rawBilinearForm_nondegenerate (toSource P) e he hp) x y
-
-end
-end Glennie.SubmissionR04Intrinsic
-
-@[expose] public section
-namespace Glennie.SubmissionR04Intrinsic
-noncomputable section
-set_option autoImplicit false
-open Glennie
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-theorem nativeCubic_eq_source (x : Albert) :
-    nativeCubic x = AlbertGeometry.NativeNormAlgebra.nativeNewtonNorm x := rfl
-
-theorem nativeTraceLinear_eq_source :
-    nativeTraceLinear = AlbertRecognition.traceLinear := by
-  ext x
-  rfl
-
-theorem nativeTangent_eq_source : NativeTangent = AlbertRecognition.V := by
-  change nativeTraceLinear.ker = AlbertRecognition.traceLinear.ker
-  rw [nativeTraceLinear_eq_source]
-
-def nativeToSource : NativeTangent ≃ₗ[ℝ] AlbertRecognition.V :=
-  LinearEquiv.ofEq _ _ nativeTangent_eq_source
-
-theorem nativeToSource_K (u v : NativeTangent) :
-    nativeToSource (nativeK u v) =
-      AlbertRecognition.KA (nativeToSource u) (nativeToSource v) := by
-  apply Subtype.ext
-  simp only [nativeToSource, LinearEquiv.coe_ofEq_apply]
-  rfl
-
-theorem nativeToSource_metric (u v : NativeTangent) :
-    nativeMetric u v = AlbertRecognition.gA (nativeToSource u) (nativeToSource v) := by
-  simp only [nativeToSource, nativeMetric, AlbertRecognition.gA,
-    LinearEquiv.coe_ofEq_apply]
-
-private theorem gA_neg_left_local (x y : AlbertRecognition.V) :
-    AlbertRecognition.gA (-x) y = -AlbertRecognition.gA x y := by
-  change Glennie.inner (-(x : Albert)) (y : Albert) / 3 =
-    -(Glennie.inner (x : Albert) (y : Albert) / 3)
-  rw [Glennie.inner_neg_left, neg_div]
-
-private theorem gA_sub_left_local (x y z : AlbertRecognition.V) :
-    AlbertRecognition.gA (x - y) z =
-      AlbertRecognition.gA x z - AlbertRecognition.gA y z := by
-  rw [sub_eq_add_neg, AlbertRecognition.gA_add_left, gA_neg_left_local]
-  ring
-
-theorem nativeCurvature_reference (u v w : NativeTangent) :
-    nativeToSource (nativeCurvature u v w) =
-      -(AlbertRecognition.D (nativeToSource u) (nativeToSource v)
-        (nativeToSource w)) := by
-  simp only [nativeCurvature, map_add, map_sub, map_smul,
-    nativeToSource_K, nativeToSource_metric]
-  simp only [AlbertRecognition.D, AlbertRecognition.wedge,
-    AlbertRecognition.q, AlbertRecognition.operatorComm,
-    AlbertRecognition.KB_referenceCubic,
-    LinearMap.add_apply, LinearMap.sub_apply, LinearMap.comp_apply]
-  change _ =
-    -(AlbertRecognition.gA (nativeToSource v) (nativeToSource w) • nativeToSource u -
-      AlbertRecognition.gA (nativeToSource u) (nativeToSource w) • nativeToSource v +
-      (AlbertRecognition.KA (nativeToSource u)
-        (AlbertRecognition.KA (nativeToSource v) (nativeToSource w)) -
-       AlbertRecognition.KA (nativeToSource v)
-        (AlbertRecognition.KA (nativeToSource u) (nativeToSource w))))
-  module
-
-theorem referenceCurvature_eq_native_actual
-    (u v w : AlbertRecognition.V) :
-    -(AlbertRecognition.D u v w) =
-      AlbertGeometry.NativeCurvatureDictionary.nativeCurvatureValue u v w := by
-  apply AlbertRecognition.metricDual.injective
-  apply LinearMap.ext
-  intro t
-  change AlbertRecognition.gA (-(AlbertRecognition.D u v w)) t =
-    AlbertRecognition.gA
-      (AlbertGeometry.NativeCurvatureDictionary.nativeCurvatureValue u v w) t
-  rw [AlbertGeometry.NativeCurvatureDictionary.nativeCurvatureValue_pairing,
-    AlbertGeometry.NativeCurvatureDictionary.nativeScalarCurvature_eq_native_q]
-  simp only [AlbertRecognition.D, AlbertRecognition.wedge,
-    AlbertRecognition.q, AlbertRecognition.operatorComm,
-    AlbertRecognition.KB_referenceCubic,
-    LinearMap.add_apply, LinearMap.sub_apply, LinearMap.comp_apply]
-  change AlbertRecognition.gA
-    (-(AlbertRecognition.gA v w • u - AlbertRecognition.gA u w • v +
-      (AlbertRecognition.KA u (AlbertRecognition.KA v w) -
-        AlbertRecognition.KA v (AlbertRecognition.KA u w)))) t = _
-  simp only [gA_neg_left_local, AlbertRecognition.gA_add_left,
-    gA_sub_left_local, AlbertRecognition.gA_smul_left]
-  ring
-
-def nativeCurvatureOnV (u v w : AlbertRecognition.V) : AlbertRecognition.V :=
-  nativeToSource (nativeCurvature
-    (nativeToSource.symm u) (nativeToSource.symm v) (nativeToSource.symm w))
-
-theorem nativeCurvatureOnV_eq_actual (u v w : AlbertRecognition.V) :
-    nativeCurvatureOnV u v w =
-      AlbertGeometry.NativeCurvatureDictionary.nativeCurvatureValue u v w := by
-  rw [nativeCurvatureOnV, nativeCurvature_reference]
-  simp only [LinearEquiv.apply_symm_apply]
-  exact referenceCurvature_eq_native_actual u v w
-
-theorem ambientConnection_eq_source (P : BasedCubic E) (x : E) :
-    ambientConnection P x =
-      AlbertGeometry.AmbientLeviCivitaProduct.ambientGamma (toSource P) x := rfl
-variable [CompleteSpace E] [FiniteDimensional ℝ E]
-theorem ambientCurvature_eq_source (P : BasedCubic E) (x u v w : E) :
-    ambientCurvature P x u v w =
-      AlbertGeometry.AmbientCurvatureProduct.ambientCurvature (toSource P) x u v w := rfl
-end
-end Glennie.SubmissionR04Intrinsic
-
-@[expose] public section
-namespace Glennie.SubmissionR04Intrinsic
-noncomputable section
-set_option autoImplicit false
-open Glennie
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-variable [CompleteSpace E]
-variable [FiniteDimensional ℝ E]
-
-attribute [local instance] tangentDualNormedAddCommGroup tangentDualNormedSpace
-  tangentBilinearNormedAddCommGroup tangentBilinearNormedSpace
-  tangentTrilinearNormedAddCommGroup tangentTrilinearNormedSpace
-  tangentEndNormedAddCommGroup tangentEndNormedSpace
-  tangentVectorBilinearNormedAddCommGroup tangentVectorBilinearNormedSpace
-  tangentInverseNormedAddCommGroup tangentInverseNormedSpace
-
-theorem tangentMetricDual_apply (P : BasedCubic E) (e : E)
-    (u v : tangent P e) :
-    tangentMetricDual P e u v = metric P e (u : E) (v : E) := rfl
-
-theorem tangentMetricDual_eq_baseChartMetric (P : BasedCubic E) (e : E)
-    (he : cubic P e = 1) :
-    tangentMetricDual P e = AlbertGeometry.Cubic.baseChartMetric (toSource P) e he := by
-  ext u v
-  rw [tangentMetricDual_apply, metric_eq_source]
-  exact (AlbertGeometry.Cubic.baseChartMetric_apply (toSource P) e he u v).symm
-
-theorem tangentCubicCurried_eq_source (P : BasedCubic E) (e : E) :
-    tangentCubicCurried P e = AlbertGeometry.Cubic.fullyCurried
-      (AlbertGeometry.Cubic.tangentSymmetricCubic (toSource P) e) := rfl
-
-theorem tangentMetricRaise_eq_source (P : BasedCubic E) (e : E)
-    (he : cubic P e = 1) :
-    tangentMetricRaise P e =
-      (AlbertGeometry.Cubic.baseChartMetric (toSource P) e he).inverse := by
-  unfold tangentMetricRaise
-  rw [tangentMetricDual_eq_baseChartMetric P e he]
-  rfl
-
-theorem independentRaisedCubic_eq_source (P : BasedCubic E) (e : E)
-    (he : cubic P e = 1) :
-    independentRaisedCubic P e =
-      AlbertGeometry.Cubic.raisedTangentCubic (toSource P) e he := by
-  unfold independentRaisedCubic AlbertGeometry.Cubic.raisedTangentCubic
-  rw [tangentMetricRaise_eq_source P e he, tangentCubicCurried_eq_source P e]
-  rfl
-
-theorem tangent_metric_eq_source (P : BasedCubic E) (e : E)
-    (he : cubic P e = 1) (u v : tangent P e) :
-    metric P e (u : E) (v : E) =
-      AlbertGeometry.Cubic.baseChartMetric (toSource P) e he u v := by
-  rw [metric_eq_source]
-  exact (AlbertGeometry.Cubic.baseChartMetric_apply (toSource P) e he u v).symm
-
-def sourceK (P : BasedCubic E) (e : E) (he : cubic P e = 1)
-    (u v : tangent P e) : tangent P e :=
-  AlbertGeometry.Cubic.raisedTangentCubic (toSource P) e he u v
-
-def sourceCurvatureOnSource (P : BasedCubic E) (e : E)
-    (he : AlbertGeometry.Cubic.diagonalCubic (toSource P).form e = 1)
-    (u v w : AlbertGeometry.Cubic.tangentSpace (toSource P) e) :
-    AlbertGeometry.Cubic.tangentSpace (toSource P) e :=
-  -(AlbertGeometry.Cubic.baseChartMetric (toSource P) e he v w) • u +
-    (AlbertGeometry.Cubic.baseChartMetric (toSource P) e he u w) • v -
-    AlbertGeometry.Cubic.raisedTangentCubic (toSource P) e he u
-      (AlbertGeometry.Cubic.raisedTangentCubic (toSource P) e he v w) +
-    AlbertGeometry.Cubic.raisedTangentCubic (toSource P) e he v
-      (AlbertGeometry.Cubic.raisedTangentCubic (toSource P) e he u w)
-
-theorem sourceCurvatureOnSource_eq_actual (P : BasedCubic E) (e : E)
-    (he : AlbertGeometry.Cubic.diagonalCubic (toSource P).form e = 1)
-    (hp : ∀ u : E, u ≠ 0 → 0 < metric P e u u)
-    (u v w : AlbertGeometry.Cubic.tangentSpace (toSource P) e) :
-    sourceCurvatureOnSource P e he u v w =
-      AlbertGeometry.Cubic.chartCurvature (toSource P) e he 0 u v w := by
-  have hpos : ∀ z : E, z ≠ 0 →
-      0 < AlbertGeometry.Cubic.logHessianForm (toSource P) e z z := hp
-  rw [AlbertGeometry.Cubic.chartCurvature_zero (toSource P) e he hpos]
-  simp only [sourceCurvatureOnSource,
-    AlbertGeometry.Cubic.baseMetricWedge,
-    AlbertGeometry.Cubic.raisedCubicCommutator]
-  rw [neg_smul]
-  abel
-
-theorem curvaturePremise_iff_actual (P : BasedCubic E) (e : E)
-    (he : AlbertGeometry.Cubic.diagonalCubic (toSource P).form e = 1)
-    (hp : ∀ z : E, z ≠ 0 → 0 < metric P e z z)
-    (F : AlbertRecognition.V ≃ₗ[ℝ]
-      AlbertGeometry.Cubic.tangentSpace (toSource P) e) :
-    (∀ u v w : AlbertRecognition.V,
-      sourceCurvatureOnSource P e he (F u) (F v) (F w) =
-        F (nativeCurvatureOnV u v w)) ↔
-    (∀ u v w : AlbertRecognition.V,
-      AlbertGeometry.Cubic.chartCurvature (toSource P) e he 0
-        (F u) (F v) (F w) =
-        F (AlbertGeometry.NativeCurvatureDictionary.nativeCurvatureValue u v w)) := by
-  simp only [sourceCurvatureOnSource_eq_actual P e he hp,
-    nativeCurvatureOnV_eq_actual]
-
-open AlbertGeometry.Cubic AlbertGeometry.NativeCurvatureDictionary
-  AlbertGeometry.NativeEuclideanNormBinding
-
-set_option maxHeartbeats 800000 in
-
-def frameToActualIso (P : BasedCubic E) (e : E)
-    (he : diagonalCubic (toSource P).form e = 1)
-    (hp : ∀ z : E, z ≠ 0 → 0 < metric P e z z)
-    (F : AlbertRecognition.V ≃ₗ[ℝ] tangentSpace (toSource P) e)
-    (hmetric : ∀ x y : AlbertRecognition.V,
-      baseChartMetric (toSource P) e he (F x) (F y) = AlbertRecognition.gA x y)
-    (hcurv : ∀ x y z : AlbertRecognition.V,
-      sourceCurvatureOnSource P e he (F x) (F y) (F z) =
-        F (nativeCurvatureOnV x y z)) :
-    AlbertGeometry.RecognitionFromCurvature.TangentCurvatureIso
-      (toSource P) e he where
-  equiv := F.symm.trans nativeMetricFrame
-  map_metric := by
-    intro u v
-    change baseChartMetric _ _ _ (nativeMetricFrame (F.symm u))
-      (nativeMetricFrame (F.symm v)) = baseChartMetric (toSource P) e he u v
-    rw [nativeMetricFrame_metric,
-      ← hmetric (F.symm u) (F.symm v),
-      F.apply_symm_apply, F.apply_symm_apply]
-  map_curvature := by
-    intro u v w
-    have hactual := (curvaturePremise_iff_actual P e he hp F).mp hcurv
-      (F.symm u) (F.symm v) (F.symm w)
-    simp only [F.apply_symm_apply] at hactual
-    change nativeMetricFrame (F.symm (chartCurvature (toSource P) e he 0 u v w)) =
-      chartCurvature nativeEuclideanRepresentation nativeCoordinateUnit
-        nativeNormalization 0 (nativeMetricFrame (F.symm u))
-        (nativeMetricFrame (F.symm v)) (nativeMetricFrame (F.symm w))
-    rw [hactual, F.symm_apply_apply]
-    exact nativeMetricFrame.apply_symm_apply _
-
-set_option maxHeartbeats 800000 in
-theorem actualIso_iff_independentFrame (P : BasedCubic E) (e : E)
-    (he : diagonalCubic (toSource P).form e = 1)
-    (hp : ∀ z : E, z ≠ 0 → 0 < metric P e z z) :
-    Nonempty (AlbertGeometry.RecognitionFromCurvature.TangentCurvatureIso
-      (toSource P) e he) ↔
-    ∃ F : AlbertRecognition.V ≃ₗ[ℝ] tangentSpace (toSource P) e,
-      (∀ x y : AlbertRecognition.V,
-        metric P e (F x : E) (F y : E) = AlbertRecognition.gA x y) ∧
-      (∀ x y z : AlbertRecognition.V,
-        sourceCurvatureOnSource P e he (F x) (F y) (F z) =
-          F (nativeCurvatureOnV x y z)) := by
-  constructor
-  · rintro ⟨I⟩
-    let F := AlbertGeometry.RecognitionFromCurvature.matchingMetricFrame
-      (toSource P) e he I
-    refine ⟨F, ?_, ?_⟩
-    · intro x y
-      calc
-        metric P e (F x : E) (F y : E) =
-            baseChartMetric (toSource P) e he (F x) (F y) :=
-          tangent_metric_eq_source P e he (F x) (F y)
-        _ = AlbertRecognition.gA x y :=
-          AlbertGeometry.RecognitionFromCurvature.matchingMetricFrame_metric
-            (toSource P) e he I x y
-    · apply (curvaturePremise_iff_actual P e he hp F).mpr
-      intro x y z
-      exact AlbertGeometry.RecognitionFromCurvature.matchingMetricFrame_curvature
-        (toSource P) e he I x y z
-  · rintro ⟨F, hmetric, hcurv⟩
-    refine ⟨frameToActualIso P e he hp F ?_ hcurv⟩
-    intro x y
-    calc
-      baseChartMetric (toSource P) e he (F x) (F y) =
-          metric P e (F x : E) (F y : E) :=
-        (tangent_metric_eq_source P e he (F x) (F y)).symm
-      _ = AlbertRecognition.gA x y := hmetric x y
-
-theorem independentCurvature_eq_sourceFormula (P : BasedCubic E) (e : E)
-    (he : cubic P e = 1) (u v w : tangent P e) :
-    independentCurvature P e u v w = sourceCurvatureOnSource P e he u v w := by
-  simp only [independentCurvature, sourceCurvatureOnSource,
-    ← tangentMetricDual_eq_baseChartMetric P e he,
-    ← independentRaisedCubic_eq_source P e he]
-  rfl
-
-/-- The source formula now uses only the independently defined raised cubic. -/
-theorem actualIso_iff_independentRaisedFrame (P : BasedCubic E) (e : E)
-    (he : cubic P e = 1)
-    (hp : ∀ x : E, x ≠ 0 → 0 < metric P e x x) :
-    Nonempty (AlbertGeometry.RecognitionFromCurvature.TangentCurvatureIso
-      (toSource P) e he) ↔
-    ∃ F : AlbertRecognition.V ≃ₗ[ℝ] tangent P e,
-      (∀ x y : AlbertRecognition.V,
-        metric P e (F x : E) (F y : E) = AlbertRecognition.gA x y) ∧
-      (∀ x y z : AlbertRecognition.V,
-        independentCurvature P e (F x) (F y) (F z) =
-          F (nativeCurvatureOnV x y z)) := by
-  constructor
-  · intro h
-    obtain ⟨F, hm, hc⟩ := (actualIso_iff_independentFrame P e he hp).mp h
-    refine ⟨F, hm, ?_⟩
-    intro x y z
-    rw [independentCurvature_eq_sourceFormula P e he]
-    exact hc x y z
-  · rintro ⟨F, hm, hc⟩
-    apply (actualIso_iff_independentFrame P e he hp).mpr
-    refine ⟨F, hm, ?_⟩
-    intro x y z
-    exact (independentCurvature_eq_sourceFormula P e he (F x) (F y) (F z)).symm.trans
-      (hc x y z)
-
-end
-end Glennie.SubmissionR04Intrinsic
-
-@[expose] public section
-namespace Glennie.SubmissionR04Intrinsic.LocalBridge
-noncomputable section
-set_option autoImplicit false
-open AlbertGeometry.Cubic AlbertGeometry.IntrinsicLocalTransport
-open AlbertGeometry.RecognitionFromCurvature
-open AlbertGeometry.IntrinsicLocalGenerationCapstoneR01
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [CompleteSpace E] [FiniteDimensional ℝ E]
-
-/- Native vocabulary equalities by definitional reduction. -/
-theorem encode20_binding (L : Local.Ledger54) :
-    Glennie.SubmissionR03.encode20 L = Glennie.Compact.Affine20.encode20 L := rfl
-theorem decode20_binding (b : Local.Chart) :
-    Glennie.SubmissionR03.decode20 b = Glennie.Compact.Affine20.decode20 b := rfl
-theorem flatBase_binding :
-    Glennie.SubmissionR03.flatBase = Glennie.Compact.Sections.flatBase := rfl
-
-section LocalBindings
-variable (P : SymmetricTrilinearForm E) (e : E)
-  (he : diagonalCubic P.form e = 1)
-  (hp : ∀ x : E, x ≠ 0 → 0 < logHessianForm P e x x)
-  (t : E → ℝ) (j : E → E → E)
-  (ht : t = sourceTrace P e) (hj : j = sourceProduct P e he hp)
-include ht hj
-
-theorem frame_binding (p : Fin 3 → E) :
-    Local.Frame e t j p ↔ SourceFrame P e he hp p := by
-  subst t
-  subst j
-  constructor
-  · intro h
-    exact ⟨h.trace_one, h.idempotent, h.orthogonal, h.sum_unit⟩
-  · intro h
-    exact ⟨h.trace_one, h.idempotent, h.orthogonal, h.sum_unit⟩
-
-theorem ledger_binding (T : Local.Triple E) :
-    Local.ledger t j T = sourceLedger54 P e he hp T := by
-  subst t
-  subst j
-  rfl
-theorem q26_binding (T : Local.Triple E) :
-    Local.q26 t j T = sourceQ26 P e he hp T := by
-  subst t
-  subst j
-  rfl
-theorem score_binding (T : Local.Triple E) :
-    Local.score e t j T = sourceScore P e he hp T := by
-  subst t
-  subst j
-  rfl
-theorem phi_binding (x y z : E) :
-    Local.phi t j x y z = sourcePhi P e he hp x y z := by
-  subst t
-  subst j
-  rfl
-theorem sameSign_binding (T S : Local.Triple E) :
-    Local.SameSign e t j T S ↔ SameSourceScoreSign P e he hp T S := by
-  subst t
-  subst j
-  rfl
-
-def autToSource (g : Local.Automorphism t j) : SourceAutomorphism P e he hp where
-  equiv := g.equiv
-  map_product := by
-    intro x y
-    simpa only [← hj] using g.map_product x y
-  map_trace := by
-    intro x
-    simpa only [← ht] using g.map_trace x
-def autFromSource (g : SourceAutomorphism P e he hp) : Local.Automorphism t j where
-  equiv := g.equiv
-  map_product := by
-    intro x y
-    simpa only [hj] using g.map_product x y
-  map_trace := by
-    intro x
-    simpa only [ht] using g.map_trace x
-
-/-- Both directions range over ALL product-and-trace linear automorphisms. -/
-theorem orbit_binding (T : Local.Triple E) :
-    Local.orbit t j T = sourceAutOrbit P e he hp T := by
-  ext S
-  constructor
-  · rintro ⟨g, hg⟩
-    exact ⟨autToSource P e he hp t j ht hj g, hg⟩
-  · rintro ⟨g, hg⟩
-    exact ⟨autFromSource P e he hp t j ht hj g, hg⟩
-
-theorem fibre54_binding (b : Local.Chart) :
-    Local.fibre54 e t j b = sourceFibre54 P e he hp b := by
-  ext T
-  simp only [Local.fibre54, sourceFibre54, Set.mem_setOf_eq,
-    frame_binding P e he hp t j ht hj,
-    ledger_binding P e he hp t j ht hj, decode20_binding]
-theorem fibre20_binding (b : Local.Chart) :
-    Local.fibre20 e t j b = sourceFibre20 P e he hp b := by
-  ext T
-  simp only [Local.fibre20, sourceFibre20, Set.mem_setOf_eq,
-    frame_binding P e he hp t j ht hj,
-    ledger_binding P e he hp t j ht hj, encode20_binding]
-
-theorem twoOrbitSections_binding (V : Set Local.Chart) :
-    Local.TwoOrbitSections e t j V ↔ TwoOrbitSections P e he hp V := by
-  simp only [Local.TwoOrbitSections, TwoOrbitSections,
-    frame_binding P e he hp t j ht hj,
-    ledger_binding P e he hp t j ht hj, decode20_binding,
-    score_binding P e he hp t j ht hj,
-    fibre54_binding P e he hp t j ht hj,
-    fibre20_binding P e he hp t j ht hj,
-    orbit_binding P e he hp t j ht hj]
-
-theorem scoreComplete_binding (V : Set Local.Chart) :
-    Local.ScoreComplete e t j V ↔ ScoreComplete P e he hp V := by
-  simp only [Local.ScoreComplete, ScoreComplete,
-    frame_binding P e he hp t j ht hj,
-    ledger_binding P e he hp t j ht hj, encode20_binding,
-    score_binding P e he hp t j ht hj, q26_binding P e he hp t j ht hj,
-    sameSign_binding P e he hp t j ht hj,
-    orbit_binding P e he hp t j ht hj]
-
-/-- Internal composition: every equality argument must be discharged by an
-upstream identification theorem. The public theorem exposes only the based
-cubic, normalization/positivity, and independent full-curvature matching. -/
-theorem exists_result_from_actual_entrance
-    (N : E → ℝ) (a B : E → E → ℝ)
-    (Gamma : E → E → E) (R : E → E → E → E) (nativeN : Glennie.Albert → ℝ)
-    (hN : N = diagonalCubic P.form)
-    (ha : ∀ x y : E, a x y = logHessianForm P e x y)
-    (hB : ∀ x y : E, B x y = 3 * a x y)
-    (hGamma : ∀ x y : E, Gamma x y = AlbertGeometry.AmbientLeviCivitaProduct.ambientGamma P e x y)
-    (hRdef : R = AlbertGeometry.AmbientCurvatureProduct.ambientCurvature P e)
-    (hnativeN : nativeN = AlbertGeometry.NativeCoordinateDictionary.nativeDeterminant)
-    (hEntrance : Nonempty (TangentCurvatureIso P e he)) :
-    Nonempty (Local.Result e N t a B j Gamma R nativeN) := by
-  obtain ⟨d, hgen, hstab, hder⟩ :=
-    exists_intrinsic_local_reconstruction_with_generation P e he hp hEntrance
-  refine ⟨{
-    A := d.A
-    map_unit := d.map_unit
-    map_norm := ?_
-    map_metric := ?_
-    map_raw_pairing := ?_
-    map_trace := ?_
-    map_product := ?_
-    map_connection := ?_
-    map_curvature := ?_
-    V := d.V
-    V_open := d.V_open
-    flat_mem := ?_
-    two_orbits := (twoOrbitSections_binding P e he hp t j ht hj d.V).mpr d.two_orbits
-    score_complete := (scoreComplete_binding P e he hp t j ht hj d.V).mpr
-      d.finite_observation_test
-    q26_iff_ledger := ?_
-    score_eq_two_phi := ?_
-    atoms_generate := ?_
-    atom_stabilizer := ?_
-    atom_derivation := ?_ }⟩
-  · intro x
-    rw [hnativeN, hN]
-    exact d.map_norm x
-  · intro x y
-    rw [ha x y]
-    exact d.map_metric x y
-  · intro x y
-    rw [hB x y, ha x y, d.map_metric x y]
-    change 3 * (Glennie.inner (d.A x) (d.A y) / 3) =
-      Glennie.inner (d.A x) (d.A y)
-    ring
-  · intro x
-    rw [ht]
-    exact sourceTrace_eq P e d.A d.map_unit d.map_metric x
-  · intro x y
-    rw [hj]
-    exact d.map_product x y
-  · intro x y
-    rw [hGamma x y]
-    exact d.map_connection x y
-  · intro u v w
-    rw [hRdef]
-    exact d.map_curvature u v w
-  · rw [ledger_binding P e he hp t j ht hj, encode20_binding, flatBase_binding]
-    exact d.flat_mem
-  · intro T S hT hS
-    rw [q26_binding P e he hp t j ht hj T,
-      q26_binding P e he hp t j ht hj S,
-      ledger_binding P e he hp t j ht hj T,
-      ledger_binding P e he hp t j ht hj S]
-    exact sourceQ26_eq_iff_ledger54_eq P e he hp d.A
-      d.map_unit d.map_metric d.map_product T S
-      (fun f => (frame_binding P e he hp t j ht hj (T f)).mp (hT f))
-      (fun f => (frame_binding P e he hp t j ht hj (S f)).mp (hS f))
-  · intro T
-    rw [score_binding P e he hp t j ht hj T,
-      phi_binding P e he hp t j ht hj]
-    exact sourceScore_eq_twoPhi P e he hp d.A
-      d.map_unit d.map_metric d.map_product T
-  · intro T hT K hK hAtoms
-    have hframes : ∀ f, SourceFrame P e he hp (T f) :=
-      fun f => (frame_binding P e he hp t j ht hj (T f)).mp (hT.1 f)
-    have hb : Glennie.Compact.Affine20.encode20 (sourceLedger54 P e he hp T) ∈ d.V := by
-      simpa only [ledger_binding P e he hp t j ht hj, encode20_binding] using hT.2
-    have hK' : ∀ p ∈ K, ∀ q ∈ K, sourceProduct P e he hp p q ∈ K := by
-      simpa only [hj] using hK
-    exact hgen T hframes hb K hK' hAtoms
-  · intro T hT g hfix
-    have hframes : ∀ f, SourceFrame P e he hp (T f) :=
-      fun f => (frame_binding P e he hp t j ht hj (T f)).mp (hT.1 f)
-    have hb : Glennie.Compact.Affine20.encode20 (sourceLedger54 P e he hp T) ∈ d.V := by
-      simpa only [ledger_binding P e he hp t j ht hj, encode20_binding] using hT.2
-    exact hstab T hframes hb (autToSource P e he hp t j ht hj g) hfix
-  · intro T hT D hD hkill
-    have hframes : ∀ f, SourceFrame P e he hp (T f) :=
-      fun f => (frame_binding P e he hp t j ht hj (T f)).mp (hT.1 f)
-    have hb : Glennie.Compact.Affine20.encode20 (sourceLedger54 P e he hp T) ∈ d.V := by
-      simpa only [ledger_binding P e he hp t j ht hj, encode20_binding] using hT.2
-    have hD' : ∀ p q, D (sourceProduct P e he hp p q) =
-        sourceProduct P e he hp (D p) q + sourceProduct P e he hp p (D q) := by
-      simpa only [hj] using hD
-    exact hder T hframes hb D hD' hkill
-end LocalBindings
-
-end
-end Glennie.SubmissionR04Intrinsic.LocalBridge
-
-@[expose] public section
-namespace Glennie.SubmissionR04Intrinsic
-noncomputable section
-set_option autoImplicit false
+set_option maxHeartbeats 1200000 in
 theorem intrinsic_local_reconstruction
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [CompleteSpace E] [FiniteDimensional ℝ E]
@@ -2152,61 +1129,214 @@ theorem intrinsic_local_reconstruction
         independentCurvature P e (F x) (F y) (F z) =
           F (nativeCurvature x y z))) :
     Nonempty (ReconstructionResult P e) := by
-  obtain ⟨F, hmetric, hcurvature⟩ := hMatch
-  let FSource : AlbertRecognition.V ≃ₗ[ℝ] tangent P e :=
-    nativeToSource.symm.trans F
-  have hmetricSource : ∀ x y : AlbertRecognition.V,
-      metric P e (FSource x : E) (FSource y : E) = AlbertRecognition.gA x y := by
-    intro x y
-    change metric P e (F (nativeToSource.symm x) : E)
-      (F (nativeToSource.symm y) : E) = AlbertRecognition.gA x y
-    rw [hmetric, nativeToSource_metric]
-    simp only [LinearEquiv.apply_symm_apply]
-  have hcurvatureSource : ∀ x y z : AlbertRecognition.V,
-      independentCurvature P e (FSource x) (FSource y) (FSource z) =
-        FSource (nativeCurvatureOnV x y z) := by
-    intro x y z
-    change independentCurvature P e (F (nativeToSource.symm x))
-      (F (nativeToSource.symm y)) (F (nativeToSource.symm z)) =
-        F (nativeToSource.symm (nativeCurvatureOnV x y z))
-    rw [hcurvature]
-    simp only [nativeCurvatureOnV, LinearEquiv.symm_apply_apply]
-  have hActual : Nonempty
-      (AlbertGeometry.RecognitionFromCurvature.TangentCurvatureIso (toSource P) e he) :=
-    (actualIso_iff_independentRaisedFrame P e he hp).mpr
-      ⟨FSource, hmetricSource, hcurvatureSource⟩
-  have ht : (fun x : E => traceAt P e x) =
-      AlbertGeometry.IntrinsicLocalTransport.sourceTrace (toSource P) e :=
-    by
-      funext x
-      exact traceAt_eq_three_metric_unit P e he x
-  have hj : product P e =
-      AlbertGeometry.IntrinsicLocalTransport.sourceProduct (toSource P) e he hp := by
-    funext x y
-    exact product_eq_sourceProduct P e he hp x y
-  have hN : cubic P = AlbertGeometry.Cubic.diagonalCubic (toSource P).form :=
-    funext (cubic_eq_source P)
-  have ha : ∀ x y : E, metric P e x y =
-      AlbertGeometry.Cubic.logHessianForm (toSource P) e x y := by
-    intro x y
-    exact congrArg (fun B => B x y) (metric_eq_source P e)
-  have hGamma : ∀ x y : E, ambientConnection P e x y =
-      AlbertGeometry.AmbientLeviCivitaProduct.ambientGamma (toSource P) e x y := by
-    intro x y
-    exact congrArg (fun G => G x y) (ambientConnection_eq_source P e)
-  have hRdef : ambientCurvature P e =
-      AlbertGeometry.AmbientCurvatureProduct.ambientCurvature (toSource P) e := by
-    funext u v w
-    exact ambientCurvature_eq_source P e u v w
-  have hn : nativeCubic = AlbertGeometry.NativeCoordinateDictionary.nativeDeterminant := by
-    funext x
-    exact (nativeCubic_eq_source x).trans
-      (AlbertGeometry.NativeCoordinateDictionary.nativeNewtonNorm_eq_nativeDeterminant x)
-  exact LocalBridge.exists_result_from_actual_entrance
-    (toSource P) e he hp (fun x => traceAt P e x) (product P e) ht hj
-    (cubic P) (fun x y => metric P e x y) (fun x y => rawPair P e x y)
-    (fun x y => ambientConnection P e x y) (ambientCurvature P e) nativeCubic
-    hN ha (rawPair_eq_three_metric P e he) hGamma hRdef hn hActual
+  let Ps : SymmetricTrilinearForm E := ⟨P.form, P.swap12, P.swap23⟩
+  have he' : diagonalCubic Ps.form e = 1 := he
+  have hp' : ∀ x : E, x ≠ 0 → 0 < logHessianForm Ps e x x := hp
+  obtain ⟨F, hFm, hFc⟩ := hMatch
+  have hNT : NativeTangent = AlbertRecognition.V :=
+    congrArg LinearMap.ker (LinearMap.ext fun _ => rfl)
+  let nToV : NativeTangent ≃ₗ[ℝ] AlbertRecognition.V := LinearEquiv.ofEq _ _ hNT
+  let F' : AlbertRecognition.V ≃ₗ[ℝ] AlbertGeometry.ActualU2NativeGeometry.tangentSpace Ps e :=
+    nToV.symm.trans F
+  obtain ⟨A, hunit, hnorm, hmet, hraw, htr, hprod_int, hconn, hcurv⟩ :=
+    AlbertGeometry.ActualU2NativeGeometry.exists_native_recognition Ps e he' hp' F'
+      (fun x y => hFm (nToV.symm x) (nToV.symm y))
+      (fun x y z => by
+        have h := hFc (nToV.symm x) (nToV.symm y) (nToV.symm z)
+        have hK (a b : NativeTangent) : nToV (nativeK a b) = AlbertRecognition.KA (nToV a) (nToV b) :=
+          Subtype.ext rfl
+        have hnc : nToV (nativeCurvature (nToV.symm x) (nToV.symm y) (nToV.symm z)) =
+            -(AlbertRecognition.gA y z) • x + (AlbertRecognition.gA x z) • y -
+              AlbertRecognition.KA x (AlbertRecognition.KA y z) +
+              AlbertRecognition.KA y (AlbertRecognition.KA x z) := by
+          simp only [nativeCurvature, map_add, map_sub, map_smul, hK,
+            LinearEquiv.apply_symm_apply]; rfl
+        refine h.trans (congrArg F (nToV.injective ?_))
+        rw [hnc]; exact (nToV.apply_symm_apply _).symm)
+  have htr (x : E) : traceAt P e x = Glennie.trace (A x) := htr x
+  have hprod (x y : E) : A (product P e x y) = jordan (A x) (A y) := by
+    let hB := rawBilinearForm_nondegenerate Ps e he' hp'
+    have hInv : (rawPair P e).IsInvertible :=
+      ⟨((rawBilinearForm Ps e).toDual hB |>.trans LinearMap.toContinuousLinearMap).toContinuousLinearEquiv,
+       by ext u v; rfl⟩
+    have hadj (u : E) : adjoint P e u = intrinsicAdjoint Ps e hB u :=
+      intrinsicAdjoint_unique Ps e hB u _ fun v =>
+        congrArg (fun L : E →L[ℝ] ℝ => L v) (hInv.self_apply_inverse (fderiv ℝ (cubic P) u))
+    have hpeq : product P e x y = intrinsicProduct Ps e hB x y := by
+      simp only [product, intrinsicProduct, intrinsicCross, intrinsicS, hadj]; rfl
+    rw [hpeq]; exact hprod_int x y
+  -- 3. Transport local frame/orbit/generation results directly through `A`.
+  let mapT (T : Local.Triple E) : Glennie.Compact.Affine20.Triple := fun a i => A (T a i)
+  let pullT (T : Glennie.Compact.Affine20.Triple) : Local.Triple E := fun a i => A.symm (T a i)
+  have hmap_pull (T : Glennie.Compact.Affine20.Triple) : mapT (pullT T) = T :=
+    funext fun a => funext fun i => A.apply_symm_apply _
+  have hFrame (p : Fin 3 → E) :
+      Local.Frame e (fun x => traceAt P e x) (product P e) p ↔ Frame (fun i => A (p i)) :=
+    ⟨fun h => ⟨fun i => (htr _).symm.trans (h.trace_one i),
+        fun i => (hprod _ _).symm.trans (congrArg A (h.idempotent i)),
+        fun i k hik => (hprod _ _).symm.trans (by rw [h.orthogonal i k hik, map_zero]),
+        by simpa only [← map_add, h.sum_unit] using hunit⟩,
+     fun h => ⟨fun i => (htr _).trans (h.trace_one i),
+        fun i => A.injective ((hprod _ _).trans (h.idempotent i)),
+        fun i k hik => A.injective ((hprod _ _).trans (by rw [map_zero]; exact h.orthogonal i k hik)),
+        A.injective (by simpa only [map_add, hunit] using h.sum_unit)⟩⟩
+  have hEnc (p : Fin 3 → E) : A (Local.encoder p) = encoder (fun i => A (p i)) := map_sub A _ _
+  have hPair (x y : E) : Local.pairing (fun x => traceAt P e x) (product P e) x y = inner (A x) (A y) := by
+    simp only [Local.pairing, htr, hprod]; rfl
+  have hQuad (x z : E) : A (Local.quad (product P e) x z) = U (A x) (A z) := by
+    simp only [Local.quad, U, map_sub, map_smul, hprod]
+  have hPhi (x y z : E) : Local.phi (fun x => traceAt P e x) (product P e) x y z = phi (A x) (A y) (A z) := by
+    simp only [Local.phi, phi, hPair, map_sub, hQuad, hprod]
+  have hLedger (T : Local.Triple E) :
+      Local.ledger (fun x => traceAt P e x) (product P e) T = Glennie.Compact.Affine20.ledger54 (mapT T) := by
+    refine Prod.ext (funext fun i => funext fun k => funext fun l => ?_)
+      (Prod.ext (funext fun i => funext fun k => hPair _ _)
+        (Prod.ext (funext fun k => funext fun l => hPair _ _)
+          (funext fun l => funext fun i => hPair _ _)))
+    change traceAt P e (product P e (product P e (T 0 i) (T 1 k)) (T 2 l)) = _
+    simp only [Glennie.Compact.Affine20.ledger54, ledger, htr, hprod, mapT]
+  have hPow (p : Fin 3 → E) (s : Fin 2) :
+      A (Local.power (product P e) p s) = Glennie.Compact.NativeQFamilyLedger.framePower (fun i => A (p i)) s := by
+    simp only [Local.power, Glennie.Compact.NativeQFamilyLedger.framePower]; split_ifs
+    · exact hEnc p
+    · rw [hprod, hEnc]
+  have hQ26 (T : Local.Triple E) :
+      Local.q26 (fun x => traceAt P e x) (product P e) T = Glennie.Compact.NativeQFamilyLedger.q26 (mapT T) := by
+    funext i; fin_cases i <;>
+      simp [Local.q26, Glennie.Compact.NativeQFamilyLedger.q26, Local.qSingle, Local.qPair,
+        Local.qTriple, Local.pairing, inner, Glennie.Compact.NativeQFamilyLedger.qSingle,
+        Glennie.Compact.NativeQFamilyLedger.qPair, Glennie.Compact.NativeQFamilyLedger.qTriple,
+        hPow, htr, hprod, mapT]
+  have hScore (T : Local.Triple E) :
+      Local.score e (fun x => traceAt P e x) (product P e) T = Glennie.Compact.LocalContrast.score (mapT T) := by
+    simp only [Local.score, Glennie.Compact.LocalContrast.score, Local.delta, Local.contrast,
+      Local.half, Glennie.Compact.OperationalPhi.delta, Glennie.Compact.OperationalPhi.contrast,
+      Glennie.Compact.OperationalPhi.halfAmplitude, hPair, map_sub, map_add, map_smul, hQuad,
+      hEnc, hunit, mapT]
+  have hprodSymm (x y : Albert) : A.symm (jordan x y) = product P e (A.symm x) (A.symm y) :=
+    A.injective (by rw [A.apply_symm_apply, hprod, A.apply_symm_apply, A.apply_symm_apply])
+  let hAut (g : Local.Automorphism (fun x => traceAt P e x) (product P e)) : CompactAutomorphism :=
+    { equiv := (A.symm.trans g.equiv).trans A
+      map_jordan := fun x y => by
+        change A (g.equiv (A.symm (jordan x y))) = jordan (A (g.equiv (A.symm x))) (A (g.equiv (A.symm y)))
+        rw [hprodSymm, g.map_product, hprod]
+      map_trace := fun x => by
+        change trace (A (g.equiv (A.symm x))) = trace x
+        rw [← htr, g.map_trace, htr, A.apply_symm_apply] }
+  let hAutInv (g : CompactAutomorphism) : Local.Automorphism (fun x => traceAt P e x) (product P e) :=
+    { equiv := (A.trans g.equiv).trans A.symm
+      map_product := fun x y => A.injective (by
+        change A (A.symm (g.equiv (A (product P e x y)))) = A (product P e (A.symm (g.equiv (A x))) (A.symm (g.equiv (A y))))
+        rw [A.apply_symm_apply, hprod, g.map_jordan, hprod, A.apply_symm_apply, A.apply_symm_apply])
+      map_trace := fun x => by
+        change traceAt P e (A.symm (g.equiv (A x))) = traceAt P e x
+        rw [htr, A.apply_symm_apply, g.map_trace, ← htr] }
+  have hOrb (T S : Local.Triple E) :
+      T ∈ Local.orbit (fun x => traceAt P e x) (product P e) S ↔
+        mapT T ∈ Glennie.Compact.FlatOrbit.autOrbit (mapT S) :=
+    ⟨fun ⟨g, hg⟩ => ⟨hAut g, funext fun a => funext fun i => by
+        have := congrArg A (congrFun (congrFun hg a) i)
+        simpa [hAut, mapT, Glennie.Compact.Affine20.mapAtoms, Local.mapAtoms] using this⟩,
+     fun ⟨g, hg⟩ => ⟨hAutInv g, funext fun a => funext fun i => A.injective (by
+        have := congrFun (congrFun hg a) i
+        simpa [hAutInv, mapT, Glennie.Compact.Affine20.mapAtoms, Local.mapAtoms] using this)⟩⟩
+  have hContPull : Continuous pullT :=
+    continuous_pi fun a => continuous_pi fun i =>
+      A.symm.toContinuousLinearEquiv.continuous.comp ((continuous_apply i).comp (continuous_apply a))
+  obtain ⟨V, hVopen, hbase, ⟨secPos, secNeg, hcP, hcN, hfP, hfN, _, _, hlP, hlN,
+      hpP, hpN, hcover, hdisj, h20⟩, htest⟩ :=
+    Glennie.Compact.LocalReconstruction.nearby_two_orbits_and_score_complete
+  refine ⟨{
+    A := A
+    map_unit := hunit
+    map_norm := hnorm
+    map_metric := hmet
+    map_raw_pairing := hraw
+    map_trace := htr
+    map_product := hprod
+    map_connection := hconn
+    map_curvature := hcurv
+    V := V
+    V_open := hVopen
+    flat_mem := by
+      rw [Glennie.SubmissionR03.encode20_eq, hLedger]
+      simpa only [Glennie.SubmissionR03.flatBase_eq, mapT, A.apply_symm_apply] using hbase
+    two_orbits := ⟨fun b => pullT (secPos b), fun b => pullT (secNeg b),
+      hContPull.comp_continuousOn hcP, hContPull.comp_continuousOn hcN,
+      fun b hb a => (hFrame _).mpr (by simpa [pullT, A.apply_symm_apply] using hfP b hb a),
+      fun b hb a => (hFrame _).mpr (by simpa [pullT, A.apply_symm_apply] using hfN b hb a),
+      fun b hb => by rw [Glennie.SubmissionR03.decode20_eq, hLedger, hmap_pull]; exact hlP b hb,
+      fun b hb => by rw [Glennie.SubmissionR03.decode20_eq, hLedger, hmap_pull]; exact hlN b hb,
+      fun b hb => by
+        rw [hScore, hmap_pull, Glennie.Compact.LocalContrast.score_eq_two_phi]; linarith [hpP b hb],
+      fun b hb => by
+        rw [hScore, hmap_pull, Glennie.Compact.LocalContrast.score_eq_two_phi]; linarith [hpN b hb],
+      fun b hb => Set.ext fun T => by
+        simp only [Local.fibre54, Glennie.SubmissionR03.decode20_eq, Set.mem_ofPred_eq,
+          Set.mem_union, hFrame, hLedger, hOrb, hmap_pull]
+        exact Set.ext_iff.mp (hcover b hb) (mapT T),
+      fun b hb => Set.disjoint_left.mpr fun T h1 h2 =>
+        Set.disjoint_left.mp (hdisj b hb)
+          (by simpa only [hmap_pull] using (hOrb T _).mp h1)
+          (by simpa only [hmap_pull] using (hOrb T _).mp h2),
+      fun b hb => Set.ext fun T => by
+        simp only [Local.fibre20, Local.fibre54, Glennie.SubmissionR03.encode20_eq,
+          Glennie.SubmissionR03.decode20_eq, Set.mem_ofPred_eq, hFrame, hLedger]
+        exact Set.ext_iff.mp (h20 b hb) (mapT T)⟩
+    score_complete := fun T S hT hS hb => by
+      have ht := htest (mapT T) (mapT S) (fun a => (hFrame _).mp (hT a))
+        (fun a => (hFrame _).mp (hS a)) (by simpa only [Glennie.SubmissionR03.encode20_eq, hLedger] using hb)
+      simpa only [hScore, hOrb, Glennie.Compact.FlatOrbit.autOrbit, Set.mem_ofPred_eq,
+        hQ26, Local.SameSign, Glennie.Compact.LocalReconstruction.SameScoreSign] using ht
+    q26_iff_ledger := fun T S hT hS => by
+      simpa only [hQ26, hLedger] using
+        Glennie.Compact.NativeQFamilyLedger.q26_eq_iff_ledger54_eq (mapT T) (mapT S)
+          (fun a => (hFrame _).mp (hT a)) (fun a => (hFrame _).mp (hS a))
+    score_eq_two_phi := fun T => by
+      simpa only [hScore, hPhi, hEnc, mapT, Glennie.Compact.Sections.phiOf] using
+        Glennie.Compact.LocalContrast.score_eq_two_phi (mapT T)
+    atoms_generate := fun T ⟨hT, hb⟩ K hK hAtoms => by
+      have hs := (htest (mapT T) (mapT T) (fun a => (hFrame _).mp (hT a))
+        (fun a => (hFrame _).mp (hT a)) (by simpa only [Glennie.SubmissionR03.encode20_eq, hLedger] using hb)).1
+      have hKtop : K.map A.toLinearMap = ⊤ :=
+        Glennie.NativeGenerationEndpointR01.ordered_frame_atoms_generate_of_score
+          (mapT T) (fun a => (hFrame _).mp (hT a)) hs (K.map A.toLinearMap)
+          (by rintro _ ⟨p, hp, rfl⟩ _ ⟨q, hq, rfl⟩; exact ⟨product P e p q, hK p hp q hq, hprod p q⟩)
+          (fun a i => ⟨T a i, hAtoms a i, rfl⟩)
+      rw [eq_top_iff]; intro x _
+      have ⟨y, hy, hyx⟩ : A x ∈ K.map A.toLinearMap := by rw [hKtop]; trivial
+      exact A.injective hyx ▸ hy
+    atom_stabilizer := fun T ⟨hT, hb⟩ g hfix => by
+      have hs := (htest (mapT T) (mapT T) (fun a => (hFrame _).mp (hT a))
+        (fun a => (hFrame _).mp (hT a)) (by simpa only [Glennie.SubmissionR03.encode20_eq, hLedger] using hb)).1
+      rw [Glennie.Compact.LocalContrast.score_eq_two_phi] at hs
+      have hphi : phi (encoder (mapT T 0)) (encoder (mapT T 1)) (encoder (mapT T 2)) ≠ 0 := by
+        intro h0; exact hs (by simp [Glennie.Compact.Sections.phiOf, h0])
+      have hfg (a : Fin 3) : (hAut g).equiv (encoder (mapT T a)) = encoder (mapT T a) := by
+        have hfix' (i : Fin 3) : g.equiv (T a i) = T a i := congrFun (congrFun hfix a) i
+        simp [hAut, encoder, mapT, hfix']
+      have heq := Glennie.NativeGenerationEndpointR01.automorphism_eq_refl_of_phi_ne_zero
+        (hAut g) _ _ _ hphi (hfg 0) (hfg 1) (hfg 2)
+      ext x; exact A.injective (by
+        have := congrArg (fun k : CompactAutomorphism => k.equiv (A x)) heq
+        simpa [hAut, CompactAutomorphism.refl] using this)
+    atom_derivation := fun T ⟨hT, hb⟩ D hD hkill => by
+      have hs := (htest (mapT T) (mapT T) (fun a => (hFrame _).mp (hT a))
+        (fun a => (hFrame _).mp (hT a)) (by simpa only [Glennie.SubmissionR03.encode20_eq, hLedger] using hb)).1
+      rw [Glennie.Compact.LocalContrast.score_eq_two_phi] at hs
+      have hphi : phi (encoder (mapT T 0)) (encoder (mapT T 1)) (encoder (mapT T 2)) ≠ 0 := by
+        intro h0; exact hs (by simp [Glennie.Compact.Sections.phiOf, h0])
+      let DA : Albert →ₗ[ℝ] Albert := (A.toLinearMap.comp D).comp A.symm.toLinearMap
+      have hDA (p q : Albert) : DA (jordan p q) = jordan (DA p) q + jordan p (DA q) := by
+        change A (D (A.symm (jordan p q))) = jordan (A (D (A.symm p))) q + jordan p (A (D (A.symm q)))
+        rw [hprodSymm, hD, map_add, hprod, hprod, A.apply_symm_apply, A.apply_symm_apply]
+      have hkillA (a : Fin 3) : DA (encoder (mapT T a)) = 0 := by
+        simp [DA, encoder, mapT, hkill]
+      have hDA0 := Glennie.NativeGenerationEndpointR01.derivation_eq_zero_of_phi_ne_zero
+        DA hDA _ _ _ hphi (hkillA 0) (hkillA 1) (hkillA 2)
+      ext x; exact A.injective (by
+        have := LinearMap.congr_fun hDA0 (A x)
+        simpa [DA] using this) }⟩
 
 end
 end Glennie.SubmissionR04Intrinsic

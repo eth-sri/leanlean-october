@@ -1,7 +1,7 @@
 module
 
 public import Glennie.Native.AlgebraLaws
-public import Glennie.Theorems.ScalarEstimates
+public import Glennie.Obligations
 public import Mathlib.Tactic.Module
 
 /- Native frame encoder and marginal identities, without spectral assumptions. -/
