@@ -4,7 +4,7 @@ public import QPBT.Algebra.PauliTheorems
 public import QPBT.Games.DistanceTheorems.TensorSupport
 public import QPBT.Observables.ExpandedCommutation
 public import QPBT.Observables.LineMeasurement.Restriction
-public import QPBT.Test.MagicSquareTheorems
+public import QPBT.Test.MagicSquareTheorems.PerfectStrategy
 public import QPBT.Test.PauliBasisTest
 
 /-!
@@ -463,6 +463,13 @@ theorem pauliMagicMeasurement_var_effect (P : AdmissibleParams)
         heteroKron
           ((pauliTraceMeasurement P .Z (pauliZBlock z) (pauliRZBlock z)).effect b)
           (1 : Op (ZMod 2)) := by
+  have hrefl {ιA ιB : Type} [Fintype ιA] [DecidableEq ιA] [Fintype ιB] [DecidableEq ιB]
+      (Z : Op ιA) (b : ZMod 2) :
+      heteroKron (reflectionEffect Z b) (1 : Op ιB) =
+        reflectionEffect (heteroKron Z (1 : Op ιB)) b := by
+    rcases zmod_two_eq_zero_or_one b with rfl | rfl <;>
+      simp [reflectionEffect, MagicSquareRigidity.heteroKron_smul_left, heteroKron_add_left,
+        heteroKron_sub_left, heteroKron_one_one]
   constructor
   · unfold pauliMagicMeasurement
     rw [msStrategyMeasurement_var_bit]
@@ -470,16 +477,14 @@ theorem pauliMagicMeasurement_var_effect (P : AdmissibleParams)
         (heteroKron
           (obsOf (pauliTraceMeasurement P .X (pauliXBlock z) (pauliRXBlock z)))
           (1 : Op (ZMod 2))) b = _
-    rw [← MagicSquareRigidity.reflectionEffect_heteroKron_left,
-      reflectionEffect_obsOf_measurement]
+    rw [← hrefl, reflectionEffect_obsOf_measurement]
   · unfold pauliMagicMeasurement
     rw [msStrategyMeasurement_var_bit]
     change reflectionEffect
         (heteroKron
           (obsOf (pauliTraceMeasurement P .Z (pauliZBlock z) (pauliRZBlock z)))
           (1 : Op (ZMod 2))) b = _
-    rw [← MagicSquareRigidity.reflectionEffect_heteroKron_left,
-      reflectionEffect_obsOf_measurement]
+    rw [← hrefl, reflectionEffect_obsOf_measurement]
 
 /-! ### The Pair measurement in the case `γ = 0`
 

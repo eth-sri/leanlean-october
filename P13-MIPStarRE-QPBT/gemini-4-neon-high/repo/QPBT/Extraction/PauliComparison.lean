@@ -3,7 +3,7 @@ module
 public import QPBT.Extraction.OverlapTransfer
 public import QPBT.Extraction.EncodingSupport
 public import QPBT.Extraction.Defs
-public import QPBT.Test.MagicSquareTheorems.Rigidity.Transfer
+public import QPBT.Test.MagicSquareTheorems.Rigidity.GroundSlice
 
 /-!
 # Total Pauli comparison on a normalized ideal state

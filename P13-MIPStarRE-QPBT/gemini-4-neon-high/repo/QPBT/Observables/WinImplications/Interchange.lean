@@ -1,24 +1,7 @@
 module
 
-public import QPBT.Observables.WinImplications.Consistency
-
-/-!
-# Interchange of the tensor factors in the winning implications
-
-This module collects the statements shared by the operator-distance companions
-of the winning implications and by their factor-interchanged forms: transport of
-the state-dependent distance along the interchange of the two tensor factors,
-the constant-factor passage from consistency to distance, the reversed
-verifier edges, and the clause-by-clause symmetry of the Pauli win predicate
-on the ordered type pairs that the implications use.
-
-## References
-
-The declarations support the trailing clause of `lem:qld-win-implications` in
-`blueprint/src/chapter/ch14_qpbt_observables.tex:616-706`. Their paper source
-is `references/qpbt-paper/14_analysis_of_the_pauli_basis_test.tex:192-267`,
-whose closing sentences at lines 227 and 263-264 state both companions.
--/
+public import QPBT.Observables.WinImplications.LowDegree
+public import QPBT.Test.MagicSquareTheorems.Basic
 
 @[expose] public section
 
@@ -33,35 +16,35 @@ noncomputable section
 
 namespace WinImplications
 
-/-! ## Transport of the distance functional along the factor interchange -/
-
-/-- The identity operator acts trivially on a state. Formalization-only support
-for blueprint `def:strategy-observables`. -/
 theorem applyOperatorToState_one {ι : Type*} [Fintype ι] [DecidableEq ι]
     (ψ : EuclideanSpace ℂ ι) : applyOperatorToState (1 : Op ι) ψ = ψ := by
-  ext i
-  simp [applyOperatorToState]
+  ext i; simp [applyOperatorToState]
 
-/-- Reindexing an operator is computed entrywise, hence commutes with
-subtraction. Formalization-only support for the interchanged conclusions of
-`lem:qld-win-implications`, blueprint `ch14_qpbt_observables.tex:701-703`. -/
 theorem reindexOp_sub {ι ι' : Type*} (e : ι ≃ ι') (M N : Op ι') :
     reindexOp e (M - N) = reindexOp e M - reindexOp e N := rfl
 
-/-- Interchanging the two tensor factors turns a Kronecker product into the
-product of the exchanged factors. Formalization-only support for the
-interchanged conclusions of `lem:qld-win-implications`, blueprint
-`ch14_qpbt_observables.tex:701-703`. -/
-theorem reindexOp_prodComm_heteroKron {ιA ιB : Type*}
-    (A : Op ιA) (B : Op ιB) :
-    reindexOp (Equiv.prodComm ιA ιB) (heteroKron B A) = heteroKron A B := by
-  ext i j
-  simp [reindexOp, heteroKron, Matrix.kronecker, Matrix.kroneckerMap,
-    Matrix.reindex_apply, mul_comm]
+theorem reindexOp_smul {ι κ : Type*} (e : ι ≃ κ) (c : ℂ) (M : Op κ) :
+    reindexOp e (c • M) = c • reindexOp e M := rfl
 
-/-- Coordinates of an operator applied to a reindexed state. Formalization-only
-support for the interchanged conclusions of `lem:qld-win-implications`,
-blueprint `ch14_qpbt_observables.tex:701-703`. -/
+theorem reindexOp_one {ι κ : Type*} [DecidableEq ι] [DecidableEq κ] (e : ι ≃ κ) :
+    reindexOp e (1 : Op κ) = (1 : Op ι) := by
+  ext i j; simp [reindexOp, Matrix.one_apply, e.injective.eq_iff]
+
+theorem reindexOp_mul {ι κ : Type*} [Fintype ι] [Fintype κ] (e : ι ≃ κ) (M N : Op κ) :
+    reindexOp e (M * N) = reindexOp e M * reindexOp e N := by
+  ext i j
+  change (M * N) (e i) (e j) = ∑ k : ι, M (e i) (e k) * N (e k) (e j)
+  rw [Matrix.mul_apply, ← e.sum_comp (fun l : κ => M (e i) l * N l (e j))]
+
+theorem reindexOp_prodComm_heteroKron {ιA ιB : Type*} (A : Op ιA) (B : Op ιB) :
+    reindexOp (Equiv.prodComm ιA ιB) (heteroKron B A) = heteroKron A B := by
+  ext i j; simp [reindexOp, heteroKron, Matrix.kronecker, Matrix.kroneckerMap, Matrix.reindex_apply, mul_comm]
+
+theorem heteroKron_left_right_comm {ιA ιB : Type*} [Fintype ιA] [DecidableEq ιA]
+    [Fintype ιB] [DecidableEq ιB] (A : Op ιA) (B : Op ιB) :
+    heteroKron A (1 : Op ιB) * heteroKron (1 : Op ιA) B = heteroKron (1 : Op ιA) B * heteroKron A 1 := by
+  rw [heteroKron_mul, heteroKron_mul, mul_one, one_mul, one_mul, mul_one]
+
 theorem applyOperatorToState_reindexState_ofLp {ι κ : Type*}
     [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
     (e : ι ≃ κ) (T : Op κ) (ψ : EuclideanSpace ℂ ι) (k : κ) :
@@ -70,31 +53,63 @@ theorem applyOperatorToState_reindexState_ofLp {ι κ : Type*}
   change (T *ᵥ (reindexState e ψ).ofLp) k = (reindexOp e T *ᵥ ψ.ofLp) (e.symm k)
   rw [Matrix.mulVec, Matrix.mulVec, dotProduct, dotProduct,
     ← e.sum_comp (fun l : κ => T k l * (reindexState e ψ).ofLp l)]
-  apply Finset.sum_congr rfl
-  intro j _
-  simp [reindexState, reindexOp]
+  exact Finset.sum_congr rfl fun j _ => by simp [reindexState, reindexOp]
 
-/-- Reindexing a state and its operator preserves the length of the image.
-Formalization-only support for the interchanged conclusions of
-`lem:qld-win-implications`, blueprint `ch14_qpbt_observables.tex:701-703`. -/
 theorem norm_applyOperatorToState_reindexState {ι κ : Type*}
     [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
     (e : ι ≃ κ) (T : Op κ) (ψ : EuclideanSpace ℂ ι) :
-    ‖applyOperatorToState T (reindexState e ψ)‖ =
-      ‖applyOperatorToState (reindexOp e T) ψ‖ := by
+    ‖applyOperatorToState T (reindexState e ψ)‖ = ‖applyOperatorToState (reindexOp e T) ψ‖ := by
   apply (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp
   rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq,
-    ← e.symm.sum_comp (fun i : ι =>
-      ‖(applyOperatorToState (reindexOp e T) ψ).ofLp i‖ ^ 2)]
-  apply Finset.sum_congr rfl
-  intro k _
-  rw [applyOperatorToState_reindexState_ofLp]
+    ← e.symm.sum_comp (fun i : ι => ‖(applyOperatorToState (reindexOp e T) ψ).ofLp i‖ ^ 2)]
+  exact Finset.sum_congr rfl fun k _ => by rw [applyOperatorToState_reindexState_ofLp]
 
-/-- Consistency bounds the state-dependent distance of two oppositely placed
-measurement families. This is the first item of `fact:agreement`, blueprint
-`ch12_qpbt_games.tex:260-276`, in the placed form used by the trailing clause
-of `lem:qld-win-implications`, blueprint `ch14_qpbt_observables.tex:699-701`,
-paper `14_analysis_of_the_pauli_basis_test.tex:263-264`. -/
+theorem norm_swappedState {P : AdmissibleParams} {ε : ℝ} (S : ProjectiveSetting P ε) :
+    ‖S.swappedState‖ = 1 := by
+  rw [ProjectiveSetting.swappedState, reindexState_norm_eq, S.toStrategy.ψ_norm]
+
+theorem stateQForm_reindexState {ι κ : Type*} [Fintype ι] [DecidableEq ι]
+    [Fintype κ] [DecidableEq κ] (e : ι ≃ κ) (T : Op κ) (ψ : EuclideanSpace ℂ ι) :
+    DistanceCalculus.stateQForm (reindexState e ψ) T = DistanceCalculus.stateQForm ψ (reindexOp e T) := by
+  unfold DistanceCalculus.stateQForm
+  rw [EuclideanSpace.inner_eq_star_dotProduct, EuclideanSpace.inner_eq_star_dotProduct]
+  apply congrArg Complex.re
+  change (∑ k : κ, (applyOperatorToState T (reindexState e ψ)).ofLp k * star ((reindexState e ψ).ofLp k)) =
+    ∑ i : ι, (applyOperatorToState (reindexOp e T) ψ).ofLp i * star (ψ.ofLp i)
+  rw [← e.sum_comp]
+  exact Finset.sum_congr rfl fun i _ => by
+    rw [applyOperatorToState_reindexState_ofLp,
+      show (reindexState e ψ).ofLp (e i) = ψ.ofLp (e.symm (e i)) from rfl, e.symm_apply_apply]
+
+theorem consistencyDefect_swappedState {X α ιA ιB : Type*}
+    [Fintype X] [DecidableEq X] [Fintype α] [DecidableEq α]
+    [Fintype ιA] [DecidableEq ιA] [Fintype ιB] [DecidableEq ιB]
+    (μ : Distribution X) (M : X → α → Op ιA) (N : X → α → Op ιB)
+    (ψ : EuclideanSpace ℂ (ιA × ιB)) :
+    consistencyDefect μ (fun x a => heteroKron (N x a) 1) (fun x a => heteroKron 1 (M x a))
+        (reindexState (Equiv.prodComm ιA ιB) ψ) =
+      consistencyDefect μ (fun x a => heteroKron (M x a) 1) (fun x a => heteroKron 1 (N x a)) ψ := by
+  classical
+  refine avgOver_congr _ _ _ fun x => ?_
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
+  by_cases hab : b = a
+  · simp [hab]
+  · simp only [if_neg hab, if_neg (Ne.symm hab)]
+    rw [DistanceCalculus.consistency_term_eq_stateQForm, DistanceCalculus.consistency_term_eq_stateQForm,
+      stateQForm_reindexState, reindexOp_mul, reindexOp_prodComm_heteroKron,
+      reindexOp_prodComm_heteroKron, heteroKron_left_right_comm]
+
+theorem opDistSq_smul_swappedState {X ιA ιB : Type*}
+    [Fintype X] [DecidableEq X] [Fintype ιA] [DecidableEq ιA] [Fintype ιB] [DecidableEq ιB]
+    (μ : Distribution X) (c : X → ℂ) (M N : X → Op ιB) (ψ : EuclideanSpace ℂ (ιA × ιB)) :
+    opDistSq μ (fun x => heteroKron (M x) (1 : Op ιA)) (fun x => c x • heteroKron (N x) (1 : Op ιA))
+        (reindexState (Equiv.prodComm ιA ιB) ψ) =
+      opDistSq μ (fun x => heteroKron (1 : Op ιA) (M x)) (fun x => c x • heteroKron (1 : Op ιA) (N x)) ψ := by
+  refine avgOver_congr _ _ _ fun x => Finset.sum_congr rfl fun _ _ => ?_
+  rw [norm_applyOperatorToState_reindexState, reindexOp_sub, reindexOp_smul,
+    reindexOp_prodComm_heteroKron, reindexOp_prodComm_heteroKron]
+
 theorem opFamilyDistSq_placed_le_two_mul_consistencyDefect
     {X α ιA ιB : Type*} [Fintype X] [DecidableEq X] [Fintype α] [DecidableEq α]
     [Fintype ιA] [DecidableEq ιA] [Fintype ιB] [DecidableEq ιB]
@@ -108,12 +123,6 @@ theorem opFamilyDistSq_placed_le_two_mul_consistencyDefect
     (fun x => DistanceCalculus.leftPlacedMeasurement (A x))
     (fun x => DistanceCalculus.rightPlacedMeasurement (B x)) ψ
 
-/-- Consistency at level `c` gives operator distance at level `2 * c` for two
-oppositely placed measurement families. This is the quantitative form of
-`fact:agreement`, blueprint `ch12_qpbt_games.tex:260-276`, used by the trailing
-clause of `lem:qld-win-implications`, blueprint
-`ch14_qpbt_observables.tex:699-701`, paper
-`14_analysis_of_the_pauli_basis_test.tex:263-264`. -/
 theorem opFamilyDistSq_placed_le_of_consistencyDefect_le
     {X α ιA ιB : Type*} [Fintype X] [DecidableEq X] [Fintype α] [DecidableEq α]
     [Fintype ιA] [DecidableEq ιA] [Fintype ιB] [DecidableEq ιB]
@@ -122,99 +131,115 @@ theorem opFamilyDistSq_placed_le_of_consistencyDefect_le
     (h : consistencyDefect μ (fun x a => heteroKron ((A x).effect a) 1)
       (fun x a => heteroKron 1 ((B x).effect a)) ψ ≤ c) :
     opFamilyDistSq μ (fun x a => heteroKron ((A x).effect a) 1)
-      (fun x a => heteroKron 1 ((B x).effect a)) ψ ≤ 2 * c := by
-  have hstep := opFamilyDistSq_placed_le_two_mul_consistencyDefect μ A B ψ
-  linarith
+      (fun x a => heteroKron 1 ((B x).effect a)) ψ ≤ 2 * c :=
+  (opFamilyDistSq_placed_le_two_mul_consistencyDefect μ A B ψ).trans (by linarith)
 
-/-! ## Reversed verifier edges
+def pauliPointEdge (W : PauliKind) : PauliEdge := ⟨(.pauli W, .point W), by simp [pauliEdges]⟩
 
-The Pauli type graph is a set of unordered pairs, so every ordered edge used by
-the exact implications has its reverse in the graph. The reversed edges carry
-the interchanged conclusions of `lem:qld-win-implications`, blueprint
-`ch14_qpbt_observables.tex:701-703`. -/
+private theorem pauliWinPredicate_symm (P : AdmissibleParams)
+    (q₁ q₂ : PauliQuestion P) (a b : PauliAnswer P) :
+    pauliWinPredicate P q₂ q₁ b a = pauliWinPredicate P q₁ q₂ a b := by
+  rcases q₁ with ⟨t₁, x₁⟩; rcases q₂ with ⟨t₂, x₂⟩
+  by_cases hv : validPauliAnswer t₁ a && validPauliAnswer t₂ b
+  · have hv' : (validPauliAnswer t₂ b && validPauliAnswer t₁ a) = true := by rwa [Bool.and_comm]
+    by_cases ht : t₁ = t₂
+    · subst ht; by_cases hab : a = b <;> simp [pauliWinPredicate, hv, hab, Ne.symm]
+    · have ht' : t₂ ≠ t₁ := Ne.symm ht
+      simp only [pauliWinPredicate, hv, hv', ht, ht', ↓reduceIte]
+      rcases Bool.and_eq_true_iff.mp hv with ⟨hva, hvb⟩
+      cases t₁ with
+      | ms m₁ =>
+        cases m₁ <;> cases a <;>
+          first | (simp [validPauliAnswer] at hva; done) |
+            (cases t₂ with
+            | ms m₂ => cases m₂ <;> cases b <;>
+                first | (simp [validPauliAnswer] at hvb; done) | rfl | simp [msWinPredicate_symm]
+            | _ => cases b <;> first | (simp [validPauliAnswer] at hvb; done) | rfl)
+      | _ =>
+        cases a <;>
+          first | (simp [validPauliAnswer] at hva; done) |
+            (cases t₂ with
+            | ms m₂ => cases m₂ <;> cases b <;> first | (simp [validPauliAnswer] at hvb; done) | rfl
+            | _ => cases b <;>
+                first | (simp [validPauliAnswer] at hvb; done) | rfl |
+                  (dsimp only; split_ifs with h1 h2 h3
+                   · subst h1; rfl
+                   · exact absurd h1.symm h2
+                   · exact absurd h3.symm h1
+                   · rfl))
+  · have hv' : (validPauliAnswer t₂ b && validPauliAnswer t₁ a) = false := by
+      rw [Bool.and_comm]; exact Bool.eq_false_iff.mpr hv
+    simp [pauliWinPredicate, Bool.eq_false_iff.mpr hv, hv']
 
-/-- The point/axis-line verifier edge, reversing `alinePointEdge`. -/
-def pointAlineEdge (W : PauliKind) : PauliEdge :=
-  ⟨(.point W, .aline W), by simp [pauliEdges]⟩
+def _root_.MIPStarRE.QPBT.ProjectiveSetting.swap {P : AdmissibleParams} {ε : ℝ}
+    (S : ProjectiveSetting P ε) : ProjectiveSetting P ε where
+  toStrategy :=
+    { ιA := S.toStrategy.ιB
+      ιB := S.toStrategy.ιA
+      ψ := S.swappedState
+      ψ_norm := norm_swappedState S
+      A := S.toStrategy.B
+      B := S.toStrategy.A }
+  isProjective := ⟨S.isProjective.2, S.isProjective.1⟩
+  win := by
+    refine S.win.trans (le_of_eq ?_)
+    let S' : Strategy (pauliBasisTest P) :=
+      { ιA := S.toStrategy.ιB, ιB := S.toStrategy.ιA, ψ := S.swappedState,
+        ψ_norm := norm_swappedState S, A := S.toStrategy.B, B := S.toStrategy.A }
+    have hwt (q₁ q₂ : PauliQuestion P) (a b : PauliAnswer P) :
+        outcomeWeight S' q₂ q₁ b a = outcomeWeight S.toStrategy q₁ q₂ a b := by
+      change DistanceCalculus.stateQForm (reindexState (Equiv.prodComm _ _) S.toStrategy.ψ)
+          (heteroKron ((S.toStrategy.B q₂).effect b) ((S.toStrategy.A q₁).effect a)) =
+        DistanceCalculus.stateQForm S.toStrategy.ψ
+          (heteroKron ((S.toStrategy.A q₁).effect a) ((S.toStrategy.B q₂).effect b))
+      rw [stateQForm_reindexState, reindexOp_prodComm_heteroKron]
+    let edgeSwap : PauliEdge ≃ PauliEdge :=
+      { toFun := fun e => ⟨(e.1.2, e.1.1), by rw [Sym2.eq_swap]; exact e.2⟩
+        invFun := fun e => ⟨(e.1.2, e.1.1), by rw [Sym2.eq_swap]; exact e.2⟩
+        left_inv := fun ⟨⟨_, _⟩, _⟩ => rfl
+        right_inv := fun ⟨⟨_, _⟩, _⟩ => rfl }
+    let g (T : Strategy (pauliBasisTest P)) (s : PauliEdge × PauliSpace P) : ℝ :=
+      ∑ a, ∑ b,
+        if pauliWinPredicate P (s.1.1.1, pauliCL P s.1.1.1 s.2)
+            (s.1.1.2, pauliCL P s.1.1.2 s.2) a b = true then
+          outcomeWeight T (s.1.1.1, pauliCL P s.1.1.1 s.2)
+            (s.1.1.2, pauliCL P s.1.1.2 s.2) a b else 0
+    have hval (T : Strategy (pauliBasisTest P)) :
+        T.value = avgOver (uniformDistribution (PauliEdge × PauliSpace P)) (g T) := by
+      unfold Strategy.value; exact Distribution.avgOver_map _ _ _
+    change S.toStrategy.value = S'.value
+    rw [hval S.toStrategy, hval S', avgOver_uniform_eq_inv_card_mul_sum,
+      avgOver_uniform_eq_inv_card_mul_sum]
+    refine congrArg _
+      (Fintype.sum_equiv (edgeSwap.prodCongr (Equiv.refl (PauliSpace P))) _ _ fun ⟨e, z⟩ => ?_)
+    dsimp only [g, Equiv.prodCongr_apply, Prod.map_apply, Equiv.refl_apply, edgeSwap]
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => by
+      rw [pauliWinPredicate_symm, hwt]; rfl
 
-/-- The point/diagonal-line verifier edge, reversing `dlinePointEdge`. -/
-def pointDlineEdge (W : PauliKind) : PauliEdge :=
-  ⟨(.point W, .dline W), by simp [pauliEdges]⟩
+theorem win_low_degree_interchanged_explicit :
+    ∀ (P : AdmissibleParams) (ε : ℝ) (S : ProjectiveSetting P ε),
+      0 ≤ ε → ∀ W : PauliKind,
+      consistencyDefect (linePointDist P.toLdParams)
+        (fun sample a => heteroKron ((S.pointMeasOption .alice W sample.2).effect a) 1)
+        (fun sample a => heteroKron 1 ((S.lineEvalMeas .bob W sample.1 sample.2).effect a))
+        S.toStrategy.ψ ≤ 86 * ε := fun P ε S hε W =>
+  (consistencyDefect_swappedState (linePointDist P.toLdParams)
+    (fun s a => (S.pointMeasOption .alice W s.2).effect a)
+    (fun s a => (S.lineEvalMeas .bob W s.1 s.2).effect a) S.toStrategy.ψ).symm.trans_le
+    (win_low_degree_explicit P ε S.swap hε W)
 
-/-- The Pauli/point verifier edge, reversing `pointPauliEdge`. -/
-def pauliPointEdge (W : PauliKind) : PauliEdge :=
-  ⟨(.pauli W, .point W), by simp [pauliEdges]⟩
-
-/-- The Pair/Pair-W verifier edge, reversing `pairWPairEdge`. -/
-def pairPairWEdge (W : PauliKind) : PauliEdge :=
-  ⟨(.pair, .pairW W), by simp [pauliEdges]⟩
-
-/-- The Pair-W/point verifier edge, reversing `pointPairWEdge`. -/
-def pairWPointEdge (W : PauliKind) : PauliEdge :=
-  ⟨(.pairW W, .point W), by simp [pauliEdges]⟩
-
-/-- The variable/point verifier edge, reversing `pointMsImplicationEdge`. -/
-def msVarPointEdge : PauliKind → PauliEdge
-  | .X => ⟨(.ms (.var 0), .point .X), by simp [pauliEdges]⟩
-  | .Z => ⟨(.ms (.var 4), .point .Z), by simp [pauliEdges]⟩
-
-/-! ## Symmetry of the win predicate on the subtests used here
-
-`def:pauli-win-predicate` lists every clause together with its mirror image, so
-on each ordered type pair occurring in `lem:qld-win-implications` exchanging the
-two questions and the two answers leaves the predicate unchanged. Paper
-`08_classical_and_quantum_low_degree_tests.tex:1126-1225`, blueprint
-`ch13_qpbt_test.tex:410-449`. -/
-
-/-- Point/axis-line clause symmetry. -/
-theorem win_symm_point_aline (P : AdmissibleParams) (W : PauliKind)
-    (x y : PauliSpace P) (A B : PauliAnswer P) :
-    pauliWinPredicate P (.point W, x) (.aline W, y) A B =
-      pauliWinPredicate P (.aline W, y) (.point W, x) B A := by
-  cases A <;> cases B <;>
-    simp [pauliWinPredicate, validPauliAnswer, eq_comm]
-
-/-- Point/diagonal-line clause symmetry. -/
-theorem win_symm_point_dline (P : AdmissibleParams) (W : PauliKind)
-    (x y : PauliSpace P) (A B : PauliAnswer P) :
-    pauliWinPredicate P (.point W, x) (.dline W, y) A B =
-      pauliWinPredicate P (.dline W, y) (.point W, x) B A := by
-  cases A <;> cases B <;>
-    simp [pauliWinPredicate, validPauliAnswer, eq_comm]
-
-/-- Pauli/point clause symmetry. -/
-theorem win_symm_pauli_point (P : AdmissibleParams) (W : PauliKind)
-    (x y : PauliSpace P) (A B : PauliAnswer P) :
-    pauliWinPredicate P (.pauli W, x) (.point W, y) A B =
-      pauliWinPredicate P (.point W, y) (.pauli W, x) B A := by
-  cases A <;> cases B <;>
-    simp [pauliWinPredicate, validPauliAnswer, eq_comm]
-
-/-- Pair/Pair-W clause symmetry. -/
-theorem win_symm_pair_pairW (P : AdmissibleParams) (W : PauliKind)
-    (x y : PauliSpace P) (A B : PauliAnswer P) :
-    pauliWinPredicate P (.pair, x) (.pairW W, y) A B =
-      pauliWinPredicate P (.pairW W, y) (.pair, x) B A := by
-  cases A <;> cases B <;>
-    simp [pauliWinPredicate, validPauliAnswer, eq_comm]
-
-/-- Pair-W/point clause symmetry. -/
-theorem win_symm_pairW_point (P : AdmissibleParams) (W : PauliKind)
-    (x y : PauliSpace P) (A B : PauliAnswer P) :
-    pauliWinPredicate P (.pairW W, x) (.point W, y) A B =
-      pauliWinPredicate P (.point W, y) (.pairW W, x) B A := by
-  cases A <;> cases B <;>
-    simp [pauliWinPredicate, validPauliAnswer, eq_comm]
-
-/-- Variable/point clause symmetry. -/
-theorem win_symm_msvar_point (P : AdmissibleParams) (W : PauliKind)
-    (j : Fin 9) (x y : PauliSpace P) (A B : PauliAnswer P) :
-    pauliWinPredicate P (.ms (.var j), x) (.point W, y) A B =
-      pauliWinPredicate P (.point W, y) (.ms (.var j), x) B A := by
-  cases A <;> cases B <;>
-    simp [pauliWinPredicate, validPauliAnswer, eq_comm]
-
-/-! ## Numeric bookkeeping -/
+theorem win_pauli_basis_cons_interchanged_explicit :
+    ∀ (P : AdmissibleParams) (ε : ℝ) (S : ProjectiveSetting P ε),
+      0 ≤ ε → ∀ W : PauliKind,
+      consistencyDefect (uniformDistribution (Fin P.m → PauliScalar P))
+        (fun u a => heteroKron ((S.pauliEvalMeas .alice W u).effect a) 1)
+        (fun u a => heteroKron 1 ((S.pointMeas .bob W u).effect a))
+        S.toStrategy.ψ ≤ 86 * ε := fun P ε S hε W =>
+  (consistencyDefect_swappedState (uniformDistribution (Fin P.m → PauliScalar P))
+    (fun u a => (S.pauliEvalMeas .alice W u).effect a)
+    (fun u a => (S.pointMeas .bob W u).effect a) S.toStrategy.ψ).symm.trans_le
+    (win_pauli_basis_cons_explicit P ε S.swap hε W)
 
 end WinImplications
 

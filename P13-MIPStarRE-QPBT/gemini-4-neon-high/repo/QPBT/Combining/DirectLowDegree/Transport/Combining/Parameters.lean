@@ -1,36 +1,7 @@
 module
 
 public import QPBT.Combining.DirectLowDegree.Game
-public import QPBT.Combining.DirectLowDegree.Transport.Combining.Polynomial
-
-/-!
-# The combined parameters of the simultaneity reduction
-
-The extension of the quantum soundness of the low individual degree test from
-simultaneity parameter `1` to a general simultaneity parameter `k` applies the
-case `k = 1` once, to a directly indexed low-degree game whose dimension is
-`m + k` and whose simultaneity parameter is `1`.  This module records that
-parameter map, the polynomial-tuple outcomes it carries, and the two maps
-relating outcomes of the two games: the combining map, which sends a tuple of
-`k` polynomials in `m` variables to the one-component tuple consisting of the
-combined polynomial in `m + k` variables, and its total left inverse, which
-returns the components of a combined polynomial and an arbitrary tuple
-otherwise.
-
-The field, the degree, and the admissibility of the field size are inherited
-unchanged; only the dimension and the simultaneity parameter change.  The
-degree is inherited because the combining map is linear in the fresh
-coordinates, so it raises no individual degree above `d` when `1 ≤ d`; this is
-where the individual-degree formulation differs from the total-degree
-formulation of the source, which passes from degree `d` to degree `d + 1`.
-
-## References
-
-* `references/neexp-paper/05_quantum_preliminaries.tex:1409-1503`
-* `references/qpbt-paper/08_classical_and_quantum_low_degree_tests.tex:413-458`
-* `blueprint/src/chapter/ch13_qpbt_test.tex:240-250`
-* `docs/paper-gaps/qpbt_ld-simultaneous-sandwich.tex`
--/
+public import MIPStarRE.LDT.Preliminaries.Polynomials
 
 @[expose] public section
 
@@ -38,139 +9,156 @@ open scoped BigOperators
 
 namespace MIPStarRE.QPBT
 
-open MIPStarRE.LDT
-open MIPStarRE.LDT.Preliminaries
+open MIPStarRE.LDT MIPStarRE.LDT.Preliminaries
 
 noncomputable section
 
-/-! ## The combined parameter tuple -/
+def combinedPointVar (m k : ℕ) (j : Fin m) : Fin (m + k) := finSumFinEquiv (Sum.inl j)
+def combinedCoefficientVar (m k : ℕ) (r : Fin k) : Fin (m + k) := finSumFinEquiv (Sum.inr r)
 
-/-- The parameters of the game to which the reduction applies the case of
-simultaneity parameter `1`: the dimension grows from `m` to `m + k` and the
-simultaneity parameter becomes `1`, while the field size, the degree, and the
-admissibility hypothesis are unchanged. -/
+theorem combinedPointVar_injective (m k : ℕ) : Function.Injective (combinedPointVar m k) :=
+  fun _ _ h => by simpa using finSumFinEquiv.injective h
+
+theorem combinedCoefficientVar_injective (m k : ℕ) :
+    Function.Injective (combinedCoefficientVar m k) :=
+  fun _ _ h => by simpa using finSumFinEquiv.injective h
+
+theorem combinedCoefficientVar_ne_combinedPointVar (m k : ℕ) (r : Fin k) (j : Fin m) :
+    combinedCoefficientVar m k r ≠ combinedPointVar m k j := fun h => by
+  have := finSumFinEquiv.injective h; simp at this
+
+def combinedPointPart {K : Type*} {m k : ℕ} (z : Fin (m + k) → K) : Fin m → K :=
+  fun j => z (combinedPointVar m k j)
+
+def combinedCoefficientPart {K : Type*} {m k : ℕ} (z : Fin (m + k) → K) : Fin k → K :=
+  fun r => z (combinedCoefficientVar m k r)
+
+def combinedPoint {K : Type*} {m k : ℕ} (u : Fin m → K) (α : Fin k → K) : Fin (m + k) → K :=
+  fun i => Sum.elim u α (finSumFinEquiv.symm i)
+
+@[simp] theorem combinedPointPart_combinedPoint {K : Type*} {m k : ℕ}
+    (u : Fin m → K) (α : Fin k → K) : combinedPointPart (combinedPoint u α) = u :=
+  funext fun j => by simp [combinedPointPart, combinedPoint, combinedPointVar]
+
+@[simp] theorem combinedCoefficientPart_combinedPoint {K : Type*} {m k : ℕ}
+    (u : Fin m → K) (α : Fin k → K) : combinedCoefficientPart (combinedPoint u α) = α :=
+  funext fun r => by simp [combinedCoefficientPart, combinedPoint, combinedCoefficientVar]
+
+def combinePolyTuple {K : Type*} [CommSemiring K] {m k : ℕ}
+    (g : Fin k → MvPolynomial (Fin m) K) : MvPolynomial (Fin (m + k)) K :=
+  ∑ r : Fin k, MvPolynomial.X (combinedCoefficientVar m k r) *
+    MvPolynomial.rename (combinedPointVar m k) (g r)
+
+theorem combinePolyTuple_eval_combinedPoint {K : Type*} [CommSemiring K] {m k : ℕ}
+    (g : Fin k → MvPolynomial (Fin m) K) (u : Fin m → K) (α : Fin k → K) :
+    MvPolynomial.eval (combinedPoint u α) (combinePolyTuple g) =
+      ∑ r : Fin k, α r * MvPolynomial.eval u (g r) := by
+  simp only [combinePolyTuple, map_sum, map_mul, MvPolynomial.eval_X, MvPolynomial.eval_rename]
+  exact Finset.sum_congr rfl fun r _ => by
+    have h1 : combinedPoint u α (combinedCoefficientVar m k r) = α r := by
+      simp [combinedPoint, combinedCoefficientVar]
+    have h2 : combinedPoint u α ∘ combinedPointVar m k = u := combinedPointPart_combinedPoint u α
+    rw [h1, h2]
+
+theorem combinePolyTuple_injective {K : Type*} [CommSemiring K] {m k : ℕ} :
+    Function.Injective (combinePolyTuple (K := K) (m := m) (k := k)) := by
+  classical
+  intro g g' h
+  funext r
+  let sub : Fin (m + k) → MvPolynomial (Fin m) K :=
+    fun i => Sum.elim MvPolynomial.X (fun s => if s = r then 1 else 0) (finSumFinEquiv.symm i)
+  have hsub : ∀ f : Fin k → MvPolynomial (Fin m) K, MvPolynomial.aeval sub (combinePolyTuple f) = f r := by
+    intro f
+    rw [combinePolyTuple, map_sum]
+    have hcomp : sub ∘ combinedPointVar m k = (MvPolynomial.X : Fin m → MvPolynomial (Fin m) K) :=
+      funext fun j => by simp [Function.comp, sub, combinedPointVar]
+    have hterm : ∀ s : Fin k, MvPolynomial.aeval sub
+        (MvPolynomial.X (combinedCoefficientVar m k s) * MvPolynomial.rename (combinedPointVar m k) (f s)) =
+        if s = r then f s else 0 := fun s => by
+      rw [map_mul, MvPolynomial.aeval_X, MvPolynomial.aeval_rename, hcomp, MvPolynomial.aeval_X_left_apply]
+      simp only [sub, combinedCoefficientVar, Equiv.symm_apply_apply, Sum.elim_inr]
+      split_ifs <;> simp
+    rw [Finset.sum_congr rfl fun s _ => hterm s]; simp
+  rw [← hsub g, h, hsub g']
+
+theorem mem_polyFunc_of_degreeOf_le {m d : ℕ} {K : Type*} [CommSemiring K]
+    {p : MvPolynomial (Fin m) K} (h : ∀ i, p.degreeOf i ≤ d) : p ∈ polyFunc m K d := by
+  rw [MvPolynomial.mem_restrictDegree]
+  exact fun s hs i => MvPolynomial.degreeOf_le_iff.mp (h i) s hs
+
+theorem combinePolyTuple_mem_polyFunc {K : Type*} [CommSemiring K] {m k d : ℕ}
+    (hd : 1 ≤ d) (g : Fin k → MvPolynomial (Fin m) K) (hg : ∀ r, g r ∈ polyFunc m K d) :
+    combinePolyTuple g ∈ polyFunc (m + k) K d := by
+  classical
+  refine Submodule.sum_mem _ fun r _ => mem_polyFunc_of_degreeOf_le fun i =>
+    (MvPolynomial.degreeOf_mul_le i _ _).trans ?_
+  rcases hi : finSumFinEquiv.symm i with j | s
+  · have hi' : i = combinedPointVar m k j := by rw [combinedPointVar, ← hi, Equiv.apply_symm_apply]
+    subst hi'
+    rw [MvPolynomial.degreeOf_X_of_ne (combinedCoefficientVar_ne_combinedPointVar m k r j).symm,
+      zero_add, MvPolynomial.degreeOf_rename_of_injective (combinedPointVar_injective m k)]
+    exact degreeOf_le_of_mem_polyFunc (hg r) j
+  · have hi' : i = combinedCoefficientVar m k s := by
+      rw [combinedCoefficientVar, ← hi, Equiv.apply_symm_apply]
+    subst hi'
+    have hzero : (MvPolynomial.rename (combinedPointVar m k) (g r)).degreeOf
+        (combinedCoefficientVar m k s) = 0 := by
+      rw [← Nat.le_zero, MvPolynomial.degreeOf_le_iff]
+      intro e he
+      rw [MvPolynomial.support_rename_of_injective (combinedPointVar_injective m k)] at he
+      obtain ⟨t, _, rfl⟩ := Finset.mem_image.mp he
+      exact le_of_eq (Finsupp.mapDomain_of_notMem_range t _ fun ⟨j, hj⟩ =>
+        combinedCoefficientVar_ne_combinedPointVar m k s j hj.symm)
+    rw [hzero, add_zero]
+    refine le_trans (MvPolynomial.degreeOf_le_iff.mpr fun e he => ?_) hd
+    have h1 := Finset.mem_singleton.mp (MvPolynomial.support_monomial_subset he)
+    subst h1; by_cases hsr : combinedCoefficientVar m k r = combinedCoefficientVar m k s <;> simp [hsr]
+
 @[reducible] def DirectLdParams.combined (D : DirectLdParams) : DirectLdParams where
-  q := D.q
-  m := D.m + D.k
-  d := D.d
-  k := 1
-  hm := le_trans D.hm (Nat.le_add_right D.m D.k)
-  hd := D.hd
-  hk := le_refl 1
-  hq := D.hq
+  q := D.q; m := D.m + D.k; d := D.d; k := 1
+  hm := le_trans D.hm (Nat.le_add_right D.m D.k); hd := D.hd; hk := le_refl 1; hq := D.hq
 
-@[simp] theorem DirectLdParams.combined_q (D : DirectLdParams) :
-    D.combined.q = D.q := rfl
+@[simp] theorem DirectLdParams.combined_q (D : DirectLdParams) : D.combined.q = D.q := rfl
+@[simp] theorem DirectLdParams.combined_m (D : DirectLdParams) : D.combined.m = D.m + D.k := rfl
+@[simp] theorem DirectLdParams.combined_d (D : DirectLdParams) : D.combined.d = D.d := rfl
+@[simp] theorem DirectLdParams.combined_k (D : DirectLdParams) : D.combined.k = 1 := rfl
 
-@[simp] theorem DirectLdParams.combined_m (D : DirectLdParams) :
-    D.combined.m = D.m + D.k := rfl
-
-@[simp] theorem DirectLdParams.combined_d (D : DirectLdParams) :
-    D.combined.d = D.d := rfl
-
-@[simp] theorem DirectLdParams.combined_k (D : DirectLdParams) :
-    D.combined.k = 1 := rfl
-
-/-- The scalar field of a directly indexed low-degree game has `q` elements. -/
-theorem card_directScalarQ (D : DirectLdParams) :
-    Fintype.card (DirectScalarQ D) = D.q := by
+theorem card_directScalarQ (D : DirectLdParams) : Fintype.card (DirectScalarQ D) = D.q := by
   rw [Fintype.card_congr (binaryRepresentation D.model), Fintype.card_fin]
 
-/-- The one-element index set of the combined simultaneity parameter. -/
 instance instUniqueFinKCombined (D : DirectLdParams) : Unique (Fin D.combined.k) :=
   show Unique (Fin 1) from inferInstance
 
-/-! ## The combining map on game outcomes -/
-
-/-- The combined polynomial of a tuple of direct polynomial representatives:
-`(u, α) ↦ ∑_{r < k} α_r g_r(u)`, of individual degree at most `d` in the
-`m + k` variables of the combined parameters.
-
-Source `references/neexp-paper/05_quantum_preliminaries.tex:1425-1435`. -/
 def directCombinedPolynomial (D : DirectLdParams) (g : DirectPolyTuple D) :
     PolyIndex D.combined.m (DirectScalarQ D) D.d :=
-  ⟨combinePolyTuple (fun r => (g r).1),
-    combinePolyTuple_mem_polyFunc D.hd _ fun r => (g r).2⟩
+  ⟨combinePolyTuple (fun r => (g r).1), combinePolyTuple_mem_polyFunc D.hd _ fun r => (g r).2⟩
 
-@[simp] theorem directCombinedPolynomial_val (D : DirectLdParams) (g : DirectPolyTuple D) :
-    (directCombinedPolynomial D g).1 = combinePolyTuple (fun r => (g r).1) :=
-  rfl
-
-/-- Evaluating the combined polynomial at a point of the combined space with
-point part `u` and combining part `α` gives `∑_{r < k} α_r g_r(u)`. -/
 theorem directCombinedPolynomial_eval (D : DirectLdParams) (g : DirectPolyTuple D)
     (u : Fin D.m → DirectScalarQ D) (α : Fin D.k → DirectScalarQ D) :
     MvPolynomial.eval (combinedPoint u α) (directCombinedPolynomial D g).1 =
-      ∑ r : Fin D.k, α r * evalDirectPolyTupleAt u g r := by
-  rw [directCombinedPolynomial_val, combinePolyTuple_eval_combinedPoint]
-  rfl
+      ∑ r : Fin D.k, α r * evalDirectPolyTupleAt u g r :=
+  combinePolyTuple_eval_combinedPoint _ u α
 
-/-- The combining map is injective on polynomial tuples. -/
-theorem directCombinedPolynomial_injective (D : DirectLdParams) :
-    Function.Injective (directCombinedPolynomial D) := by
-  intro g g' h
-  have hval : combinePolyTuple (fun r => (g r).1) =
-      combinePolyTuple (fun r => (g' r).1) := congrArg Subtype.val h
-  have hcomp := combinePolyTuple_injective hval
-  funext r
-  exact Subtype.ext (congrFun hcomp r)
-
-/-- The one-component polynomial tuple of the combined game carrying the
-combined polynomial of a tuple. -/
-def directCombinedTuple (D : DirectLdParams) (g : DirectPolyTuple D) :
-    DirectPolyTuple D.combined :=
-  fun _ => directCombinedPolynomial D g
-
-@[simp] theorem directCombinedTuple_apply (D : DirectLdParams) (g : DirectPolyTuple D)
-    (r : Fin D.combined.k) :
-    directCombinedTuple D g r = directCombinedPolynomial D g := rfl
-
-/-! ## Recovering the polynomial tuple -/
-
-/-- A polynomial in the variables of the combined parameters is combined when it
-is the combined polynomial of a tuple.  This is the source's exact linearity in
-the combining variables, together with the individual-degree bound on the
-components.  Source
-`references/neexp-paper/05_quantum_preliminaries.tex:1462-1477`. -/
 def IsDirectCombined (D : DirectLdParams)
     (p : PolyIndex D.combined.m (DirectScalarQ D) D.d) : Prop :=
   ∃ g : DirectPolyTuple D, directCombinedPolynomial D g = p
 
-theorem isDirectCombined_directCombinedPolynomial (D : DirectLdParams)
-    (g : DirectPolyTuple D) : IsDirectCombined D (directCombinedPolynomial D g) :=
-  ⟨g, rfl⟩
-
-/-- The polynomial tuple represented by a polynomial in the variables of the
-combined parameters: its components when it is combined, and the zero tuple
-otherwise.  The source leaves the value on non-combined outcomes arbitrary; the
-zero tuple is one admissible choice, and the estimates use only the value on
-combined outcomes.  Source
-`references/neexp-paper/05_quantum_preliminaries.tex:1477-1483`. -/
 def directTupleOfCombined (D : DirectLdParams)
     (p : PolyIndex D.combined.m (DirectScalarQ D) D.d) : DirectPolyTuple D := by
   classical
   exact if h : IsDirectCombined D p then h.choose else fun _ => 0
 
-/-- The components of a combined polynomial are the tuple it combines. -/
 @[simp] theorem directTupleOfCombined_directCombinedPolynomial (D : DirectLdParams)
-    (g : DirectPolyTuple D) :
-    directTupleOfCombined D (directCombinedPolynomial D g) = g := by
+    (g : DirectPolyTuple D) : directTupleOfCombined D (directCombinedPolynomial D g) = g := by
   classical
-  have hex : IsDirectCombined D (directCombinedPolynomial D g) :=
-    isDirectCombined_directCombinedPolynomial D g
+  have hex : IsDirectCombined D (directCombinedPolynomial D g) := ⟨g, rfl⟩
   rw [directTupleOfCombined, dif_pos hex]
-  exact directCombinedPolynomial_injective D hex.choose_spec
+  have hval := combinePolyTuple_injective (congrArg Subtype.val hex.choose_spec)
+  exact funext fun r => Subtype.ext (congrFun hval r)
 
-/-- The polynomial tuple represented by an outcome of the combined game. -/
 def directTupleOfCombinedTuple (D : DirectLdParams)
     (p : DirectPolyTuple D.combined) : DirectPolyTuple D :=
   directTupleOfCombined D (p default)
-
-@[simp] theorem directTupleOfCombinedTuple_directCombinedTuple (D : DirectLdParams)
-    (g : DirectPolyTuple D) :
-    directTupleOfCombinedTuple D (directCombinedTuple D g) = g := by
-  rw [directTupleOfCombinedTuple, directCombinedTuple_apply,
-    directTupleOfCombined_directCombinedPolynomial]
 
 end
 

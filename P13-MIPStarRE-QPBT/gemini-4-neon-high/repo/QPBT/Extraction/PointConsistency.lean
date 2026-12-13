@@ -1,7 +1,7 @@
 module
 
 public import QPBT.Extraction.Observables
-public import QPBT.Combining.Points.PlacementSupport
+public import QPBT.Combining.Points.Placement
 public import QPBT.Combining.Lines.ConsistencyPositivity
 
 /-!

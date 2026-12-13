@@ -1,6 +1,6 @@
 module
 
-public import QPBT.Combining.Points.Commutation
+public import QPBT.Combining.Points.Closeness
 public import QPBT.Extraction.Observables
 
 /-!

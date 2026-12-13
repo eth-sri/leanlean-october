@@ -7,7 +7,7 @@ public import QPBT.Test.Completeness.HonestStrategy
 public import QPBT.Test.Completeness.HonestStrategy.MeasurementFamily
 public import QPBT.Test.Completeness.Rejection
 public import QPBT.Test.LowDegreeGameMeasurements
-public import QPBT.Test.MagicSquareTheorems
+public import QPBT.Test.MagicSquareTheorems.PerfectStrategy
 public import QPBT.Test.PauliBasisTest
 
 /-!

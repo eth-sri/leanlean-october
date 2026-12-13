@@ -1,6 +1,7 @@
 module
 
-public import QPBT.Palomar.ExtractionBridge
+public import QPBT.Palomar.Bridge
+public import QPBT.Test.QubitForm
 public import QPBT.Palomar.PauliExtraction
 public import QPBT.Palomar.PauliGameStrategyBridge
 
