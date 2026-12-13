@@ -1,32 +1,8 @@
 module
 
 public import ADR11.MSC.Contract
-public import ADR11.Introduction
+public import ADR11.MSC.Relabel
 public import ADR11.FourTaxa
-
-/-!
-# Section 5: nonbinary species trees
-
-The paper obtains the probabilities of binary gene trees under a nonbinary species tree as the
-limits of the formulas for binary species trees, as one or more branch lengths go to `0`
-(l.697–699).
-
-* `section5_limit`: the distributions of a nonbinary species tree are limits of those of a binary
-  resolution as the added branch lengths tend to `0`. Hence (`lim_rootedDist_eq`,
-  `lim_unrootedDist_eq`) a formula for the gene tree probabilities of the binary resolution,
-  continuous in the added lengths, gives those of the nonbinary tree with the added lengths set
-  to `0`.
-* `section5_threeTaxa`: for the unresolved 3-taxon species tree the three rooted gene trees are
-  equiprobable: letting `t → 0` in equation (1) for `((a,b):t,c)` gives `1/3` each
-  (`lim_threeTaxa_unresolved`). For a resolved one exactly one has probability greater than `1/3`
-  (equation (1)).
-* `section5_triples`, `section5_proposition1`, `section5_corollary2` are in
-  `ADR11.Nonbinary.Triples`.
-* `section5_fourTaxa`: `(a,b,c,d)` and `((a,b,c):y,d)` give the same unrooted distribution, and so
-  do `(((a,b):x,c):y,d)` and `((a,b):x,c,d)`, with `ℙ(T_{AB|CD}) = 1 - (2/3) e^{-x}`. The three
-  nonbinary trees are limits of the caterpillar `(((a,b):x,c):y,d)` of Section 4.1, as `y → 0`,
-  `x → 0`, or both (`lim_fourTaxa_quartets`).
--/
 
 @[expose] public section
 
@@ -36,82 +12,153 @@ open Finset Real
 
 variable {X : Type*} [Fintype X] [DecidableEq X]
 
-/-! ### Limits of the formulas for binary species trees -/
-
-/-- Section 5: the gene tree probabilities of a nonbinary species tree are the limits of those of a
-binary resolution `H` of it as the lengths of the added edges tend to `0`. -/
-theorem section5_limit (σ : SpeciesTree X) {H : Finset (Finset X)} (hH : IsHierarchy H)
-    (hsub : σ.clusters ⊆ H) (T : Finset (Finset X)) :
-    Filter.Tendsto
-      (fun ε : ℝ => unrootedDistOf H (fun A => if A ∈ σ.clusters then σ.length A else ε) id T)
-      (nhdsWithin 0 (Set.Ioi 0)) (nhds (σ.unrootedDist id T)) :=
-  -- the distribution is continuous in `ε`, and at `ε = 0` the added edges contract
-  (σ.tendsto_unrootedDistOf hH hsub id T).mono_left nhdsWithin_le_nhds
-
-/-- For `ε > 0`, the species tree with the clusters of a hierarchy `H`, the lengths of `σ` on the
-clusters of `σ` and the length `ε` on the other clusters. -/
-theorem lim_exists_resolution (σ : SpeciesTree X) {H : Finset (Finset X)} (hH : IsHierarchy H)
-    {ε : ℝ} (hε : 0 < ε) :
-    ∃ τ : SpeciesTree X, τ.clusters = H ∧
-      τ.length = fun A => if A ∈ σ.clusters then σ.length A else ε :=
-  ⟨{ clusters := H
-     univ_mem := hH.1
-     singleton_mem := hH.2.1
-     nonempty_of_mem := hH.2.2.1
-     laminar := hH.2.2.2
-     length := fun A => if A ∈ σ.clusters then σ.length A else ε
-     length_pos := fun A _ hA => by
-       split_ifs with h
-       exacts [σ.length_pos A h hA, hε] }, rfl, rfl⟩
-
-/-- The lengths of `σ` on its edges and `ε` on the added edges depend continuously on `ε`. -/
 theorem lim_continuous_length (σ : SpeciesTree X) (A : Finset X) :
     Continuous fun ε : ℝ => if A ∈ σ.clusters then σ.length A else ε :=
   continuous_if_const _ (fun _ => continuous_const) fun _ => continuous_id
 
-/-- **The formulas for a binary resolution, with the added lengths set to `0`**, for unrooted gene
-trees: as `lim_rootedDist_eq`, with `section5_limit`. -/
 theorem lim_unrootedDist_eq (σ : SpeciesTree X) {H : Finset (Finset X)} (hH : IsHierarchy H)
     (hsub : σ.clusters ⊆ H) (T : Finset (Finset X)) (φ : (Finset X → ℝ) → ℝ)
     (hφ : ∀ τ : SpeciesTree X, τ.clusters = H → τ.unrootedDist id T = φ τ.length)
     (hcont : ContinuousAt (fun ε : ℝ => φ fun A => if A ∈ σ.clusters then σ.length A else ε) 0) :
-    σ.unrootedDist id T = φ fun A => if A ∈ σ.clusters then σ.length A else 0 := by
-  refine tendsto_nhds_unique_of_eventuallyEq (section5_limit σ hH hsub T)
+    σ.unrootedDist id T = φ fun A => if A ∈ σ.clusters then σ.length A else 0 :=
+  tendsto_nhds_unique_of_eventuallyEq (l := nhdsWithin (0 : ℝ) (Set.Ioi 0))
+    ((σ.tendsto_unrootedDistOf hH hsub id T).mono_left nhdsWithin_le_nhds)
     (hcont.tendsto.mono_left nhdsWithin_le_nhds)
-    (eventually_nhdsWithin_of_forall fun ε (hε : 0 < ε) => ?_)
-  -- for `ε > 0` the formula applies to the species tree with the length `ε` on the added edges
-  obtain ⟨τ, hτ, hlen⟩ := lim_exists_resolution σ hH hε
-  dsimp only
-  rw [← hlen, ← hφ τ hτ, ← hτ]
-  rfl
+    (eventually_nhdsWithin_of_forall fun ε (hε : 0 < ε) =>
+      hφ ⟨H, hH.1, hH.2.1, hH.2.2.1, hH.2.2.2, fun A => if A ∈ σ.clusters then σ.length A else ε,
+        fun A _ hA => by split_ifs with h; exacts [σ.length_pos A h hA, hε]⟩ rfl)
 
-/-! ### Three taxa -/
+theorem relabelFamily_treeOfClusters {Y : Type*} [Fintype Y] [DecidableEq Y]
+    (e : X ≃ Y) (C : Finset (Finset X)) :
+    relabelFamily e (treeOfClusters C) = treeOfClusters (relabelFamily e C) := by
+  unfold treeOfClusters hierarchyOf; rw [← unroot_relabelFamily]; congr 1
+  simp only [relabelFamily, image_insert, image_union, image_image, Finset.map_univ_equiv]
+  congr 2; ext D; simp only [mem_image, mem_univ, true_and, Function.comp_apply, Finset.map_singleton]
+  exact ⟨fun ⟨x, hx⟩ => ⟨e x, hx⟩, fun ⟨y, hy⟩ => ⟨e.symm y, by simpa using hy⟩⟩
 
-/-! ### Four taxa -/
+private def lamB (a b : ℕ) : Bool := (a &&& b == a) || (a &&& b == b) || (a &&& b == 0)
+private def popB (n a : ℕ) : ℕ := ((List.finRange n).filter fun i : Fin n => a.testBit i.val).length
+private def ntB (n a : ℕ) : Bool := let k := popB n a; decide (2 ≤ k ∧ k < n)
 
-/-- **Four taxa as limits of the caterpillar** (l.709–711). The species trees `((a,b):x,c,d)`,
-`((a,b,c):y,d)` and `(a,b,c,d)` are the limits of the caterpillar `(((a,b):x,c):y,d)` as `y → 0`,
-`x → 0`, or both. So their quartet probabilities are those of Section 4.1 for the caterpillar,
-`1 - (2/3) e^{-x}`, `(1/3) e^{-x}`, `(1/3) e^{-x}`, which do not depend on `y`, with `x = 0` when
-the edge above `{a, b}` is contracted. -/
-theorem lim_fourTaxa_quartets (σ : SpeciesTree (Fin 4)) (hσ : σ.clusters ⊆ caterpillar4) :
-    σ.unrootedDist id (treeOfClusters {{0, 1}}) =
-        1 - 2 / 3 * exp (-if ({0, 1} : Finset (Fin 4)) ∈ σ.clusters then σ.length {0, 1} else 0) ∧
-      σ.unrootedDist id (treeOfClusters {{0, 2}}) =
-        1 / 3 * exp (-if ({0, 1} : Finset (Fin 4)) ∈ σ.clusters then σ.length {0, 1} else 0) ∧
-      σ.unrootedDist id (treeOfClusters {{0, 3}}) =
-        1 / 3 * exp (-if ({0, 1} : Finset (Fin 4)) ∈ σ.clusters then σ.length {0, 1} else 0) := by
-  have hH : IsHierarchy caterpillar4 := ⟨by decide, by decide, by decide, by decide⟩
-  -- `e^{-x}` is continuous in the length `x`
-  have hc : Continuous fun ε : ℝ =>
-      exp (-if ({0, 1} : Finset (Fin 4)) ∈ σ.clusters then σ.length {0, 1} else ε) :=
-    (lim_continuous_length σ {0, 1}).neg.rexp
-  exact ⟨lim_unrootedDist_eq σ hH hσ _ (fun ℓ => 1 - 2 / 3 * exp (-ℓ {0, 1}))
-      (fun τ hτ => (fourTaxa_caterpillar τ hτ).1)
-      (continuous_const.sub (continuous_const.mul hc)).continuousAt,
-    lim_unrootedDist_eq σ hH hσ _ (fun ℓ => 1 / 3 * exp (-ℓ {0, 1}))
-      (fun τ hτ => (fourTaxa_caterpillar τ hτ).2.1) (continuous_const.mul hc).continuousAt,
-    lim_unrootedDist_eq σ hH hσ _ (fun ℓ => 1 / 3 * exp (-ℓ {0, 1}))
-      (fun τ hτ => (fourTaxa_caterpillar τ hτ).2.2) (continuous_const.mul hc).continuousAt⟩
+private def mapB (a : ℕ) : List ℕ → ℕ
+  | [] => 0
+  | x :: l => (if a.testBit x then 1 else 0) + 2 * mapB a l
+
+private def insAll (x : ℕ) : List ℕ → List (List ℕ)
+  | [] => [[x]]
+  | y :: l => (x :: y :: l) :: (insAll x l).map (y :: ·)
+
+private def perms : List ℕ → List (List ℕ)
+  | [] => [[]]
+  | x :: l => (perms l).flatMap (insAll x)
+
+private def allLam : List ℕ → List ℕ → List (List ℕ)
+  | acc, [] => [acc]
+  | acc, a :: M => allLam acc M ++ if acc.all (lamB · a) then allLam (a :: acc) M else []
+
+private def covAll (n : ℕ) (targets : List (List ℕ)) : Bool :=
+  let P := perms (List.range n)
+  (allLam [] ((List.range (2 ^ n)).filter (ntB n))).all fun S =>
+    P.any fun p => targets.any fun T => S.all fun a => mapB a p ∈ T
+
+private theorem popB_eq_card (n a : ℕ) : popB n a = #(Computation.decC n a) := by
+  unfold popB; rw [← List.toFinset_card_of_nodup ((List.nodup_finRange n).filter _)]
+  congr 1; ext i; simp [Computation.decC]
+
+private theorem testBit_mapB (a : ℕ) : ∀ (p : List ℕ) (j : ℕ) (hj : j < p.length),
+    (mapB a p).testBit j = a.testBit p[j]
+  | _ :: _, 0, _ => by simp [mapB]; cases a.testBit _ <;> simp
+  | x :: l, j + 1, hj => by
+    simp only [mapB, List.getElem_cons_succ]
+    rw [← testBit_mapB a l j (Nat.lt_of_succ_lt_succ hj)]
+    cases a.testBit x <;> simp [Nat.testBit_succ, show (1 + 2 * mapB a l) / 2 = mapB a l by omega]
+
+private theorem perm_of_mem_insAll {x : ℕ} : ∀ {l p : List ℕ}, p ∈ insAll x l → p.Perm (x :: l)
+  | [], _, h => by simp [insAll] at h; rw [h]
+  | y :: l, _, h => by
+    simp only [insAll, List.mem_cons, List.mem_map] at h
+    rcases h with rfl | ⟨q, hq, rfl⟩
+    · exact .refl _
+    · exact ((perm_of_mem_insAll hq).cons y).trans (List.Perm.swap x y l)
+
+private theorem perm_of_mem_perms : ∀ {l p : List ℕ}, p ∈ perms l → p.Perm l
+  | [], _, h => by simp [perms] at h; rw [h]
+  | x :: l, _, h => by
+    obtain ⟨q, hq, hp⟩ := List.mem_flatMap.1 h
+    exact (perm_of_mem_insAll hp).trans ((perm_of_mem_perms hq).cons x)
+
+private theorem mem_allLam : ∀ {M acc S : List ℕ}, S.Sublist M →
+    (∀ a ∈ acc, ∀ b ∈ S, lamB a b = true) → S.Pairwise (fun a b => lamB a b = true) →
+    S.reverse ++ acc ∈ allLam acc M
+  | [], acc, [], _, _, _ => by simp [allLam]
+  | a :: M, acc, S, hsub, hacc, hpw => by
+    rw [allLam, List.mem_append]
+    cases hsub with
+    | cons _ hsub' => exact Or.inl (mem_allLam hsub' hacc hpw)
+    | cons_cons _ hsub' =>
+      rw [List.pairwise_cons] at hpw
+      rw [ite_eq_left (List.all_eq_true.2 fun x hx => hacc x hx a (List.mem_cons_self ..))]
+      refine Or.inr ?_
+      simpa [List.reverse_cons] using mem_allLam hsub' (fun x hx b hb =>
+        (List.mem_cons.1 hx).elim (· ▸ hpw.1 b hb) fun hx' => hacc x hx' b (List.mem_cons_of_mem _ hb)) hpw.2
+
+private theorem exists_sub_of_covAll {n : ℕ} {targets : List (List ℕ)}
+    (hcov : covAll n targets = true) (τ : SpeciesTree (Fin n)) :
+    ∃ g : Equiv.Perm (Fin n), ∃ T ∈ targets, (τ.relabel g).clusters ⊆ hierarchyOf (Computation.decF n T) := by
+  let M := (List.range (2 ^ n)).filter (ntB n)
+  let S := M.filter fun a => decide (Computation.decC n a ∈ τ.clusters)
+  have hS : ∀ a ∈ S, a < 2 ^ n ∧ Computation.decC n a ∈ τ.clusters ∧ ntB n a = true := fun a ha => by
+    simpa [S, M, and_assoc] using ha
+  have hpw : S.Pairwise (fun a b => lamB a b = true) := List.pairwise_iff_getElem.2 fun i j hi hj _ => by
+    have hi' := hS S[i] (List.getElem_mem hi); have hj' := hS S[j] (List.getElem_mem hj)
+    simp only [lamB, Bool.or_eq_true, beq_iff_eq]
+    rcases τ.laminar _ hi'.2.1 _ hj'.2.1 with h | h | h
+    · exact Or.inl (Or.inl ((Computation.decC_subset_iff hi'.1).1 h))
+    · exact Or.inl (Or.inr (Nat.and_comm _ _ ▸ (Computation.decC_subset_iff hj'.1).1 h))
+    · exact Or.inr ((Computation.decC_disjoint_iff hi'.1).1 h)
+  have hrev : S.reverse ∈ allLam [] M := by simpa using mem_allLam (acc := []) (List.filter_sublist) (by simp) hpw
+  simp only [covAll, List.all_eq_true, List.any_eq_true, decide_eq_true_eq] at hcov
+  obtain ⟨p, hp, T, hT, hmap⟩ := hcov S.reverse hrev
+  have hperm := perm_of_mem_perms hp
+  have hlen : p.length = n := by rw [hperm.length_eq, List.length_range]
+  have hnd : p.Nodup := hperm.nodup_iff.2 List.nodup_range
+  let v : Fin n → Fin n := fun j => ⟨p[j.val]'(by omega), List.mem_range.1 (hperm.subset (List.getElem_mem _))⟩
+  let e : Equiv.Perm (Fin n) := Equiv.ofBijective v
+    (Finite.injective_iff_bijective.1 fun i j h => Fin.ext ((List.Nodup.getElem_inj_iff hnd).1 (congrArg Fin.val h)))
+  refine ⟨e.symm, T, hT, fun C hC => ?_⟩
+  obtain ⟨D, hD, rfl⟩ := mem_image.1 (SpeciesTree.relabel_clusters τ e.symm ▸ hC)
+  have := (τ.nonempty_of_mem D hD).card_pos; have : #D ≤ n := by simpa using card_le_univ D
+  by_cases h1 : #D = 1
+  · obtain ⟨x, rfl⟩ := card_eq_one.1 h1; simp [hierarchyOf]
+  · by_cases hn : #D = n
+    · rw [eq_univ_of_card D (by simpa using hn), map_univ_equiv]; simp [hierarchyOf]
+    · have hbij := (Fintype.bijective_iff_injective_and_card (fun a : Fin (2 ^ n) => Computation.decC n a.val)).2
+        ⟨fun a b h => Fin.ext ((Computation.decC_inj a.2 b.2).1 h), by simp⟩
+      obtain ⟨⟨a, ha⟩, hDa⟩ := hbij.2 D; dsimp only at hDa; subst hDa
+      have haS : a ∈ S.reverse := by
+        rw [List.mem_reverse]; simp [S, M, ha, ntB, popB_eq_card, hD]; omega
+      have hDm : (Computation.decC n a).map e.symm.toEmbedding = Computation.decC n (mapB a p) := by
+        ext j; simp [mem_map_equiv, Computation.mem_decC, testBit_mapB a p j.val (by omega), e, v]
+      rw [hDm]; exact mem_insert_of_mem (mem_union_left _ (Computation.decC_mem_decF (hmap a haS)))
+
+theorem n4_exists_sub (τ : SpeciesTree (Fin 4)) :
+    ∃ g : Equiv.Perm (Fin 4),
+      (τ.relabel g).clusters ⊆ balanced4 ∨ (τ.relabel g).clusters ⊆ caterpillar4 := by
+  obtain ⟨g, T, hT, hg⟩ := exists_sub_of_covAll (n := 4) (targets := [[3, 12], [3, 7]]) (by decide +kernel) τ
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hT
+  rcases hT with rfl | rfl
+  · exact ⟨g, Or.inl (hg.trans (by decide +kernel))⟩
+  · exact ⟨g, Or.inr (hg.trans (by decide +kernel))⟩
+
+theorem n5_exists_sub (τ : SpeciesTree (Fin 5)) :
+    ∃ g : Equiv.Perm (Fin 5),
+      (τ.relabel g).clusters ⊆ balanced5 ∨ (τ.relabel g).clusters ⊆ caterpillar5 ∨
+      (τ.relabel g).clusters ⊆ pseudocaterpillar5 := by
+  obtain ⟨g, T, hT, hg⟩ := exists_sub_of_covAll (n := 5) (targets := [[3, 7, 24], [3, 7, 15], [3, 24, 27]]) (by decide +kernel) τ
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hT
+  rcases hT with rfl | rfl | rfl
+  · exact ⟨g, Or.inl (hg.trans (by decide +kernel))⟩
+  · exact ⟨g, Or.inr (Or.inl (hg.trans (by decide +kernel)))⟩
+  · exact ⟨g, Or.inr (Or.inr (hg.trans (by decide +kernel)))⟩
 
 end ADR11

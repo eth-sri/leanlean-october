@@ -1,36 +1,27 @@
 module
 
+public import ADR11.Computation.Toolkit
 public import ADR11.SmallTrees
-public import ADR11.Computation.FourTaxa
-public import ADR11.Introduction.Counts
-public import ADR11.Rootings.Support
-
-/-!
-# Section 4.1: four taxa
-
-With four taxa `a, b, c, d` (`Fin 4`), the unrooted gene trees are `T_{AB|CD}`, `T_{AC|BD}` and
-`T_{AD|BC}` (`treeOfClusters {{0,1}}`, `treeOfClusters {{0,2}}`, `treeOfClusters {{0,3}}`).
-
-* `fourTaxa_card_shapes`: of the 15 rooted binary species tree topologies on four taxa, three are
-  labelled balanced trees and twelve are labelled caterpillars.
-* `fourTaxa_balanced`, `fourTaxa_caterpillar`: the unrooted gene tree distributions of the
-  balanced species tree `((a,b):x,(c,d):y)` and of the rooted caterpillar `(((a,b):x,c):y,d)`.
-* `fourTaxa_sameDistribution`: the five rooted species trees `(((a,b):x,c):y₁,d)`,
-  `(((a,b):x,d):y₂,c)`, `(((c,d):x,a):y₃,b)`, `(((c,d):x,b):y₄,a)` and `((a,b):z,(c,d):x-z)`
-  give the same unrooted gene tree distribution.
-* `fourTaxa_recovery` and `proposition3` are in `ADR11.Identifiability.Proposition3`.
--/
 
 @[expose] public section
 
 namespace ADR11
 
-open Finset Real
+open Finset Real ADR11.Computation
 
-variable {X : Type*} [Fintype X] [DecidableEq X]
+private def qCode (a : ℕ) : List ℕ := unrootL 4 [1, 2, 4, 8, a, 15]
 
-/-- Section 4.1: for the balanced species tree `((a,b):x,(c,d):y)`,
-`ℙ(T_{AB|CD}) = 1 - (2/3) e^{-(x+y)}` and `ℙ(T_{AC|BD}) = ℙ(T_{AD|BC}) = (1/3) e^{-(x+y)}`. -/
+private theorem fourTaxa_aux (σ : SpeciesTree (Fin 4)) {H : Finset (Finset (Fin 4))}
+    (hσ : σ.clusters = H) (T : BTree) (hwf : T.wfB 4 H = true) (htop : T.code = 15)
+    {P₁ P₂ P₃ : List (ℚ × List (ℕ × ℕ))}
+    (hc : certTargetsB 4 (T.unrootedL 4) [(qCode 3, P₁), (qCode 5, P₂), (qCode 9, P₃)] = true) :
+    σ.unrootedDist id (treeOfClusters {{0, 1}}) = evalPoly σ.length P₁ ∧
+    σ.unrootedDist id (treeOfClusters {{0, 2}}) = evalPoly σ.length P₂ ∧
+    σ.unrootedDist id (treeOfClusters {{0, 3}}) = evalPoly σ.length P₃ :=
+  ⟨unrootedDist_eq_of_certTargetsB σ hσ T hwf htop hc (t := qCode 3) (by simp) (by decide +kernel),
+   unrootedDist_eq_of_certTargetsB σ hσ T hwf htop hc (t := qCode 5) (by simp) (by decide +kernel),
+   unrootedDist_eq_of_certTargetsB σ hσ T hwf htop hc (t := qCode 9) (by simp) (by decide +kernel)⟩
+
 theorem fourTaxa_balanced (σ : SpeciesTree (Fin 4)) (hσ : σ.clusters = balanced4) :
     σ.unrootedDist id (treeOfClusters {{0, 1}}) =
         1 - 2 / 3 * exp (-(σ.length {0, 1} + σ.length {2, 3})) ∧
@@ -38,48 +29,27 @@ theorem fourTaxa_balanced (σ : SpeciesTree (Fin 4)) (hσ : σ.clusters = balanc
         1 / 3 * exp (-(σ.length {0, 1} + σ.length {2, 3})) ∧
     σ.unrootedDist id (treeOfClusters {{0, 3}}) =
         1 / 3 * exp (-(σ.length {0, 1} + σ.length {2, 3})) := by
-  have h := Computation.unrootedDist_bal4 σ hσ
-  refine ⟨?_, ?_, ?_⟩
-  · rw [h, Computation.ite₃_eq_first]
-  · rw [h, Computation.ite₃_eq_second _ _ _ _ Computation.quartet_ne_01_02]
-  · rw [h, Computation.ite₃_eq_third _ _ _ Computation.quartet_ne_01_03
-      Computation.quartet_ne_02_03]
+  have h := fourTaxa_aux σ hσ (.node 15 (.node 3 (.leaf 0) (.leaf 1)) (.node 12 (.leaf 2) (.leaf 3)))
+    (by decide +kernel) rfl
+    (P₁ := [(1, []), (-2 / 3, [(3, 1), (12, 1)])])
+    (P₂ := [(1 / 3, [(3, 1), (12, 1)])])
+    (P₃ := [(1 / 3, [(3, 1), (12, 1)])]) (by decide +kernel)
+  have h3 : decC 4 3 = {0, 1} := by decide +kernel
+  have h12 : decC 4 12 = {2, 3} := by decide +kernel
+  simp only [evalPoly_cons, evalPoly_nil, monoVal_cons, monoVal_nil, h3, h12] at h
+  refine ⟨?_, ?_, ?_⟩ <;> rw [neg_add, exp_add] <;> push_cast at h <;> linarith
 
-/-- Section 4.1: for the rooted caterpillar species tree `(((a,b):x,c):y,d)`,
-`ℙ(T_{AB|CD}) = 1 - (2/3) e^{-x}` and `ℙ(T_{AC|BD}) = ℙ(T_{AD|BC}) = (1/3) e^{-x}`. -/
 theorem fourTaxa_caterpillar (σ : SpeciesTree (Fin 4)) (hσ : σ.clusters = caterpillar4) :
     σ.unrootedDist id (treeOfClusters {{0, 1}}) = 1 - 2 / 3 * exp (-σ.length {0, 1}) ∧
     σ.unrootedDist id (treeOfClusters {{0, 2}}) = 1 / 3 * exp (-σ.length {0, 1}) ∧
     σ.unrootedDist id (treeOfClusters {{0, 3}}) = 1 / 3 * exp (-σ.length {0, 1}) := by
-  have h := Computation.unrootedDist_cat4_0123 σ hσ
-  refine ⟨?_, ?_, ?_⟩
-  · rw [h, Computation.ite₃_eq_first]
-  · rw [h, Computation.ite₃_eq_second _ _ _ _ Computation.quartet_ne_01_02]
-  · rw [h, Computation.ite₃_eq_third _ _ _ Computation.quartet_ne_01_03
-      Computation.quartet_ne_02_03]
-
-/-- Section 4.1: for `x > 0`, `yᵢ > 0` and `x > z > 0`, the rooted species trees
-`(((a,b):x,c):y₁,d)`, `(((a,b):x,d):y₂,c)`, `(((c,d):x,a):y₃,b)`, `(((c,d):x,b):y₄,a)` and
-`((a,b):z,(c,d):x-z)` produce the same unrooted gene tree distribution. The trees are given by
-their clusters and the lengths of their internal edges. -/
-theorem fourTaxa_sameDistribution (σ₁ σ₂ σ₃ σ₄ σ₅ : SpeciesTree (Fin 4))
-    (h₁ : σ₁.clusters = hierarchyOf {{0, 1}, {0, 1, 2}})
-    (h₂ : σ₂.clusters = hierarchyOf {{0, 1}, {0, 1, 3}})
-    (h₃ : σ₃.clusters = hierarchyOf {{2, 3}, {0, 2, 3}})
-    (h₄ : σ₄.clusters = hierarchyOf {{2, 3}, {1, 2, 3}})
-    (h₅ : σ₅.clusters = hierarchyOf {{0, 1}, {2, 3}})
-    (hx₂ : σ₂.length {0, 1} = σ₁.length {0, 1}) (hx₃ : σ₃.length {2, 3} = σ₁.length {0, 1})
-    (hx₄ : σ₄.length {2, 3} = σ₁.length {0, 1})
-    (hx₅ : σ₅.length {0, 1} + σ₅.length {2, 3} = σ₁.length {0, 1}) :
-    σ₂.unrootedDist id = σ₁.unrootedDist id ∧ σ₃.unrootedDist id = σ₁.unrootedDist id ∧
-      σ₄.unrootedDist id = σ₁.unrootedDist id ∧ σ₅.unrootedDist id = σ₁.unrootedDist id := by
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> funext U
-  · rw [Computation.unrootedDist_cat4_0132 σ₂ h₂ U, Computation.unrootedDist_cat4_0123 σ₁ h₁ U,
-      hx₂]
-  · rw [Computation.unrootedDist_cat4_2301 σ₃ h₃ U, Computation.unrootedDist_cat4_0123 σ₁ h₁ U,
-      hx₃]
-  · rw [Computation.unrootedDist_cat4_2310 σ₄ h₄ U, Computation.unrootedDist_cat4_0123 σ₁ h₁ U,
-      hx₄]
-  · rw [Computation.unrootedDist_bal4 σ₅ h₅ U, Computation.unrootedDist_cat4_0123 σ₁ h₁ U, hx₅]
+  have h := fourTaxa_aux σ hσ (.node 15 (.node 7 (.node 3 (.leaf 0) (.leaf 1)) (.leaf 2)) (.leaf 3))
+    (by decide +kernel) rfl
+    (P₁ := [(1, []), (-2 / 3, [(3, 1)])])
+    (P₂ := [(1 / 3, [(3, 1)])])
+    (P₃ := [(1 / 3, [(3, 1)])]) (by decide +kernel)
+  have h3 : decC 4 3 = {0, 1} := by decide +kernel
+  simp only [evalPoly_cons, evalPoly_nil, monoVal_cons, monoVal_nil, h3] at h
+  refine ⟨?_, ?_, ?_⟩ <;> push_cast at h <;> linarith
 
 end ADR11
