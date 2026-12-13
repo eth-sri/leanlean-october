@@ -1,93 +1,65 @@
+/- Spectral projectors and ordered diagonalization for spectrum {1,0,-1}. -/
 module
-
-public import Glennie.Native.CubicIdentity
-public import Glennie.Theorems.CubicNorm
-public import Glennie.Theorems.Frames
-
-/- Polynomial projectors for trace-zero norm-two cubic-norm-zero elements.
-   These are derived from the native cubic residual and Jordan identity. -/
+public import Glennie.Diagonalization
+public import Glennie.Compact.Slice
 
 @[expose] public section
-namespace Glennie
 noncomputable section
+namespace Glennie.SubmissionR03
+set_option maxHeartbeats 1200000
 
-set_option maxHeartbeats 2000000
+private def Ordered (a b c : ℝ) :=
+  ∃ g : CompactAutomorphism, g.equiv (diagonalAlbert a b c) = flatXN
 
-def projectorFrame (x : Albert) : Fin 3 → Albert :=
-  ![(1 / 2 : ℝ) • (jordan x x - x), 1 - jordan x x,
-    (1 / 2 : ℝ) • (jordan x x + x)]
+private theorem swap01 {a b c} (h : Ordered b a c) : Ordered a b c := by
+  obtain ⟨g,hg⟩ := h
+  refine ⟨g.comp realSwap01Automorphism,?_⟩
+  change g.equiv (Glennie.swap01 _) = _
+  simp [Glennie.swap01,diagonalAlbert,octConj]; exact hg
 
-private theorem projector_cube_recursion (x : Albert) :
-    jordan x (jordan x x) = (trace x) • jordan x x -
-      (((trace x)^2-inner x x)/2) • x + newtonCubicNorm x • (1 : Albert) := by
-  have h6 : (6 : ℝ) • (jordan x (jordan x x) -
-      ((trace x) • jordan x x - (((trace x)^2-inner x x)/2) • x +
-        newtonCubicNorm x • (1 : Albert))) = 0 := by
-    calc
-      _ = CubicJordan.residual jordanLinear traceLinear (1 : Albert) x := by
-        simp only [CubicJordan.residual,jordanLinear_apply,traceLinear_apply,
-          newtonCubicNorm,inner]
-        module
-      _ = 0 := cubicResidual_eq_zero x
-  have h := congrArg (fun z : Albert => (1/6 : ℝ) • z) h6
-  have hz : jordan x (jordan x x) -
-      ((trace x) • jordan x x - (((trace x)^2-inner x x)/2) • x +
-        newtonCubicNorm x • (1 : Albert)) = 0 := by
-    simpa [smul_smul] using h
-  exact sub_eq_zero.mp hz
+private theorem swap02 {a b c} (h : Ordered c b a) : Ordered a b c := by
+  obtain ⟨g,hg⟩ := h
+  refine ⟨g.comp realSwap02Automorphism,?_⟩
+  change g.equiv (Glennie.swap02 _) = _
+  simp [Glennie.swap02,diagonalAlbert,octConj]; exact hg
 
-theorem cube_of_trace_norm_cubic (x : Albert) (ht : trace x=0)
-    (hn : inner x x=2) (hc : newtonCubicNorm x=0) :
-    jordan x (jordan x x)=x := by
-  rw [projector_cube_recursion,ht,hn,hc]
-  norm_num
+theorem order (x : Albert) (hx : trace x = 0) (hn : inner x x = 2)
+    (hc : inner x (jordan x x) = 0) : ∃ g : CompactAutomorphism, g.equiv x = flatXN := by
+  obtain ⟨d,hd⟩ := native_diagonalization x
+  have s := (d.map_trace x).trans hx
+  have t := (d.inner_map x x).trans hn
+  have u : inner (d.equiv x) (jordan (d.equiv x) (d.equiv x)) = 0 := by
+    simpa only [inner,← d.map_jordan,d.map_trace] using hc
+  rw [← diagonalAlbert_eq _ hd] at s t u
+  generalize ha : (d.equiv x).d0 = a, hb : (d.equiv x).d1 = b,
+    hc : (d.equiv x).d2 = c at s t u
+  norm_num [diagonalAlbert,inner,trace,jordan_coord,oct_coord] at s t u
+  have w : Ordered 1 0 (-1) := ⟨.refl,rfl⟩
+  have ho : Ordered a b c := by
+    have ha : a^2 = 1 ↔ _ := sq_eq_one_iff
+    have hb : b^2 = 1 ↔ _ := sq_eq_one_iff
+    grind [swap01,swap02]
+  obtain ⟨g,hg⟩ := ho
+  refine ⟨g.comp d,?_⟩
+  rw [CompactAutomorphism.comp_apply,← diagonalAlbert_eq _ hd,ha,hb,hc,hg]
 
-theorem projectorFrame_is_frame_of_cube (x : Albert) (ht : trace x=0)
-    (hn : inner x x=2) (hc : jordan x (jordan x x)=x) :
-    Frame (projectorFrame x) := by
-  have hs : trace (jordan x x)=2 := hn
-  have h4 : jordan (jordan x x) (jordan x x)=jordan x x := by
-    rw [jordan_identity x x,hc]
-  have hsx : jordan (jordan x x) x=x := by rw [jordan_comm,hc]
-  refine ⟨?_,?_,?_,?_⟩
-  · intro i
-    fin_cases i <;> norm_num [projectorFrame,trace_smul,trace_add,
-      trace_sub,trace_unit,ht,hs]
-  · intro i
-    fin_cases i <;> simp only [Fin.reduceFinMk,projectorFrame,Matrix.cons_val_zero,
-      Matrix.cons_val_one,Matrix.cons_val_two,Matrix.tail_cons,Matrix.head_cons,
-      Matrix.cons_val_fin_one,
-      jordan_add_left,jordan_add_right,jordan_sub_left,jordan_sub_right,
-      jordan_smul_left,jordan_smul_right,jordan_unit_left,jordan_unit_right,
-      hc,h4,hsx] <;> module
-  · intro i j hij
-    fin_cases i <;> fin_cases j
-    all_goals try exact (hij rfl).elim
-    all_goals simp only [Fin.reduceFinMk,projectorFrame,Matrix.cons_val_zero,
-      Matrix.cons_val_one,Matrix.cons_val_two,Matrix.tail_cons,Matrix.head_cons,
-      Matrix.cons_val_fin_one,
-      jordan_add_left,jordan_add_right,jordan_sub_left,jordan_sub_right,
-      jordan_smul_left,jordan_smul_right,jordan_unit_left,jordan_unit_right,
-      hc,h4,hsx]
-    all_goals module
-  · simp only [projectorFrame,Matrix.cons_val_zero,Matrix.cons_val_one,
-      Matrix.cons_val_two,Matrix.tail_cons,Matrix.head_cons,Matrix.cons_val_fin_one]
-    module
+theorem projectorFrame_encoder (x) : encoder (projectorFrame x) = x := by
+  simp [projectorFrame,encoder]; module
 
-theorem projectorFrame_is_frame (x : Albert) (ht : trace x=0)
-    (hn : inner x x=2) (hc : newtonCubicNorm x=0) : Frame (projectorFrame x) :=
-  projectorFrame_is_frame_of_cube x ht hn (cube_of_trace_norm_cubic x ht hn hc)
+namespace Slice
 
-theorem projectorFrame_encoder (x : Albert) : encoder (projectorFrame x)=x := by
-  simp only [encoder,projectorFrame,Matrix.cons_val_zero,
-    Matrix.cons_val_two,Matrix.tail_cons,Matrix.head_cons]
-  module
+theorem first_frame : Frame P := by
+  constructor <;> norm_num [Fin.forall_fin_succ,P,projectorFrame,flatXN,trace,
+    jordan_coord,oct_coord,Albert.ext_iff]
 
-theorem newtonCubicNorm_smul (a : ℝ) (x : Albert) :
-    newtonCubicNorm (a • x)=a^3*newtonCubicNorm x := by
-  simp only [newtonCubicNorm,jordan_smul_left,jordan_smul_right,
-    trace_smul,smul_smul]
-  ring
+theorem projectorFrame_is_frame (x) (ht : trace x = 0) (hn : inner x x = 2)
+    (hd : inner x (jordan x x) = 0) : Frame (projectorFrame x) := by
+  obtain ⟨g,hg⟩ := order _ ht hn hd
+  have e : projectorFrame x = fun i => g.symm.equiv (P i) := by
+    funext i
+    apply g.equiv.injective
+    fin_cases i <;> simp [projectorFrame,P,g.map_jordan,g.map_unit,hg]
+  rw [e]; exact g.symm.map_frame _ first_frame
 
-end
-end Glennie
+end Slice
+end Glennie.SubmissionR03

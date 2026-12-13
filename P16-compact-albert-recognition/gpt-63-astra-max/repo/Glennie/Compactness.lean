@@ -3,6 +3,9 @@ The maximum theorem does not assert diagonalization; explicit rotations are
 needed to show that a maximizing point has vanishing off-diagonal entries. -/
 module
 public import Glennie.Hilbert
+public import Mathlib.Analysis.Normed.Operator.Bilinear
+public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
+public import Mathlib.Analysis.Quaternion
 public import Glennie.Automorphism
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Topology.Order.Compact
@@ -15,15 +18,10 @@ set_option maxHeartbeats 2000000
 set_option backward.isDefEq.respectTransparency false
 
 def jordanContinuous : Albert →L[ℝ] Albert →L[ℝ] Albert :=
-  LinearMap.toContinuousLinearMap
-    ((LinearMap.toContinuousLinearMap :
-      (Albert →ₗ[ℝ] Albert) ≃ₗ[ℝ] (Albert →L[ℝ] Albert)).toLinearMap.comp jordanLinear)
+  jordanLinear.toContinuousBilinearMap
 
 @[simp] theorem jordanContinuous_apply (x y : Albert) :
     jordanContinuous x y = jordan x y := rfl
-
-theorem continuous_jordan : Continuous (fun p : Albert × Albert => jordan p.1 p.2) :=
-  (jordanContinuous.continuous.comp continuous_fst).clm_apply continuous_snd
 
 section StableNativePairing
 set_option backward.isDefEq.respectTransparency false
@@ -61,177 +59,56 @@ def nativeInnerContinuous : Albert →L[ℝ] Albert →L[ℝ] ℝ where
   cont := nativeInnerRightLinear_cont
 end StableNativePairing
 
-theorem continuous_native_inner : Continuous (fun p : Albert × Albert => inner p.1 p.2) :=
-  (nativeInnerContinuous.continuous.comp continuous_fst).clm_apply continuous_snd
+theorem nativeInnerContinuous_apply (x y) : nativeInnerContinuous x y = inner x y := rfl
 
-/-- An actual real-linear map is represented by its images on a fixed basis.
-The parameter space has the ordinary product topology on 27 native Albert
-columns, with no operator-space metric or alternate topology. -/
-abbrev AutomorphismColumns := Fin 27 → Albert
-
-def automorphismBasis : Module.Basis (Fin 27) ℝ Albert :=
-  Module.finBasisOfFinrankEq ℝ Albert albert_finrank
-
-def columnMap (v : AutomorphismColumns) : Albert →ₗ[ℝ] Albert :=
-  automorphismBasis.constr ℝ v
-
-@[simp] theorem columnMap_basis (v : AutomorphismColumns) (i : Fin 27) :
-    columnMap v (automorphismBasis i) = v i :=
-  automorphismBasis.constr_basis ℝ v i
-
-theorem columnMap_apply (v : AutomorphismColumns) (x : Albert) :
-    columnMap v x = ∑ i, automorphismBasis.equivFun x i • v i :=
-  automorphismBasis.constr_apply_fintype ℝ v x
-
-@[simp] theorem columnMap_linearImage (f : Albert →ₗ[ℝ] Albert) :
-    columnMap (fun i => f (automorphismBasis i)) = f :=
-  automorphismBasis.constr_self ℝ f
-
-theorem continuous_columnMap_apply (x : Albert) :
-    Continuous (fun v : AutomorphismColumns => columnMap v x) := by
-  simp_rw [columnMap_apply]
-  exact continuous_finsetSum Finset.univ fun i _ =>
-    (continuous_const : Continuous (fun _ : AutomorphismColumns =>
-      automorphismBasis.equivFun x i)).smul (continuous_apply i)
-
-/-- Only actual unit, product and native metric preservation are required.
-No spectral, transitivity or endpoint condition occurs in this closed set. -/
-def automorphismMaps : Set AutomorphismColumns :=
-  {v | columnMap v 1 = 1 ∧
-    (∀ x y, columnMap v (jordan x y) = jordan (columnMap v x) (columnMap v y)) ∧
-    ∀ x y, inner (columnMap v x) (columnMap v y) = inner x y}
-
-theorem automorphismMaps_closed : IsClosed automorphismMaps := by
-  have heval (x : Albert) :
-      Continuous (fun v : AutomorphismColumns => columnMap v x) :=
-    continuous_columnMap_apply x
-  have hj (x y : Albert) :
-      IsClosed {v : AutomorphismColumns |
-        columnMap v (jordan x y) = jordan (columnMap v x) (columnMap v y)} := by
-    have hprod : Continuous (fun v : AutomorphismColumns =>
-        (columnMap v x, columnMap v y)) := (heval x).prodMk (heval y)
-    have hright : Continuous (fun v : AutomorphismColumns =>
-        jordan (columnMap v x) (columnMap v y)) := by
-      simpa only [Function.comp_def] using continuous_jordan.comp hprod
-    exact isClosed_eq (heval (jordan x y)) hright
-  have hi (x y : Albert) :
-      IsClosed {v : AutomorphismColumns |
-        inner (columnMap v x) (columnMap v y) = inner x y} := by
-    have hprod : Continuous (fun v : AutomorphismColumns =>
-        (columnMap v x, columnMap v y)) := (heval x).prodMk (heval y)
-    have hleft : Continuous (fun v : AutomorphismColumns =>
-        inner (columnMap v x) (columnMap v y)) := by
-      simpa only [Function.comp_def] using continuous_native_inner.comp hprod
-    exact isClosed_eq hleft
-      (continuous_const : Continuous (fun _ : AutomorphismColumns => inner x y))
-  have hunit : IsClosed {v : AutomorphismColumns | columnMap v 1 = 1} :=
-    isClosed_eq (heval 1)
-      (continuous_const : Continuous (fun _ : AutomorphismColumns => (1 : Albert)))
-  have hc := hunit.inter
-    ((isClosed_iInter fun x => isClosed_iInter fun y => hj x y).inter
-      (isClosed_iInter fun x => isClosed_iInter fun y => hi x y))
-  convert hc using 1
-  ext v
-  simp [automorphismMaps]
-
-theorem automorphismMaps_norm (v : AutomorphismColumns) (hv : v ∈ automorphismMaps)
-    (x : Albert) : ‖columnMap v x‖ = ‖x‖ := by
-  have h := hv.2.2 x x
-  rw [← native_norm_sq, ← native_norm_sq] at h
-  nlinarith [norm_nonneg (columnMap v x), norm_nonneg x]
-
-/-- Each basis image lies in its native compact closed ball. A finite product
-of these balls bounds the actual automorphism columns. -/
-theorem automorphismMaps_compact : IsCompact automorphismMaps := by
-  have hb : IsCompact {v : AutomorphismColumns |
-      ∀ i, v i ∈ Metric.closedBall (0 : Albert) ‖automorphismBasis i‖} :=
-    isCompact_pi_infinite fun i => isCompact_closedBall (0 : Albert) ‖automorphismBasis i‖
-  apply hb.of_isClosed_subset automorphismMaps_closed
-  intro v hv i
-  have hn := automorphismMaps_norm v hv (automorphismBasis i)
-  rw [columnMap_basis] at hn
-  simpa only [Metric.mem_closedBall, dist_zero_right] using hn.le
-
-theorem automorphismMaps_nonempty : automorphismMaps.Nonempty := by
-  have hm : columnMap (fun i => automorphismBasis i) = (LinearMap.id : Albert →ₗ[ℝ] Albert) := by
-    simpa only [LinearMap.id_apply] using columnMap_linearImage
-      (LinearMap.id : Albert →ₗ[ℝ] Albert)
-  refine ⟨(fun i => automorphismBasis i), ?_⟩
-  change columnMap _ 1 = 1 ∧ _
-  rw [hm]
-  exact ⟨rfl, (fun _ _ => rfl), (fun _ _ => rfl)⟩
-
-def CompactAutomorphism.columns (g : CompactAutomorphism) : AutomorphismColumns :=
-  fun i => g.equiv (automorphismBasis i)
-
-@[simp] theorem CompactAutomorphism.columns_apply (g : CompactAutomorphism) (x : Albert) :
-    columnMap g.columns x = g.equiv x := by
-  rw [show columnMap g.columns = g.equiv.toLinearMap from
-    columnMap_linearImage g.equiv.toLinearMap]
-  rfl
-
-theorem CompactAutomorphism.columns_mem (g : CompactAutomorphism) :
-    g.columns ∈ automorphismMaps := by
-  refine ⟨?_, ?_, ?_⟩
-  · simpa only [CompactAutomorphism.columns_apply] using g.map_unit
-  · intro x y
-    simpa only [CompactAutomorphism.columns_apply] using g.map_jordan x y
-  · intro x y
-    simpa only [CompactAutomorphism.columns_apply] using g.inner_map x y
-
-/-- Metric preservation supplies injectivity and finite dimension supplies
-surjectivity. Unit and metric preservation then imply trace preservation. -/
-def compactAutomorphismOfMap (v : AutomorphismColumns) (hv : v ∈ automorphismMaps) :
-    CompactAutomorphism := by
-  have hinj : Function.Injective (columnMap v) := by
-    intro x y hxy
-    apply sub_eq_zero.mp
-    apply (inner_self_eq_zero (x-y)).mp
-    have h := hv.2.2 (x-y) (x-y)
-    simpa only [map_sub, hxy, sub_self, inner_zero_left] using h.symm
-  refine ⟨LinearEquiv.ofBijective (columnMap v)
-    ⟨hinj, LinearMap.injective_iff_surjective.mp hinj⟩, hv.2.1, ?_⟩
-  intro x
-  rw [LinearEquiv.ofBijective_apply]
-  have h := hv.2.2 x 1
-  simpa only [hv.1, inner_unit_right] using h
-
-@[simp] theorem compactAutomorphismOfMap_apply (v : AutomorphismColumns)
-    (hv : v ∈ automorphismMaps) (x : Albert) :
-    (compactAutomorphismOfMap v hv).equiv x = columnMap v x := by
-  simp only [compactAutomorphismOfMap, LinearEquiv.ofBijective_apply]
+/- Evaluate the chain-rule maps without distributing through their arguments. -/
+open ContinuousLinearMap in
+attribute [eval_clm] add_apply sub_apply smul_apply zero_apply precompL_apply precompR compL_apply
+  comp_apply map_zero add_zero zero_add jordanContinuous_apply nativeInnerContinuous_apply
 
 def diagonalEnergy (x : Albert) : ℝ := x.d0^2 + x.d1^2 + x.d2^2
 
-def diagonalCoordinateLinear (i : Fin 3) : Albert →ₗ[ℝ] ℝ where
-  toFun x := ![x.d0,x.d1,x.d2] i
-  map_add' x y := by fin_cases i <;> rfl
-  map_smul' r x := by fin_cases i <;> rfl
+theorem norm_eq_of_maps (f : Albert →ₗ[ℝ] Albert)
+    (ht : ∀ x, trace (f x) = trace x)
+    (hj : ∀ x y, f (jordan x y) = jordan (f x) (f y)) (a) : ‖f a‖ = ‖a‖ := by
+  apply (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp
+  rw [native_norm_sq,native_norm_sq,inner,← hj,ht]; rfl
 
-theorem continuous_diagonalEnergy : Continuous diagonalEnergy := by
-  have h0 : Continuous (fun x : Albert => x.d0) :=
-    (diagonalCoordinateLinear 0).continuous_of_finiteDimensional
-  have h1 : Continuous (fun x : Albert => x.d1) :=
-    (diagonalCoordinateLinear 1).continuous_of_finiteDimensional
-  have h2 : Continuous (fun x : Albert => x.d2) :=
-    (diagonalCoordinateLinear 2).continuous_of_finiteDimensional
-  exact ((h0.pow 2).add (h1.pow 2)).add (h2.pow 2)
+def mkAuto (f : Albert → Albert) (ha : ∀ x y, f (x+y) = f x + f y)
+    (hs : ∀ (r : ℝ) x, f (r • x) = r • f x) (ht : ∀ x, trace (f x) = trace x)
+    (hj : ∀ x y, f (jordan x y) = jordan (f x) (f y)) : CompactAutomorphism := by
+  let l : Albert →ₗ[ℝ] Albert := ⟨⟨f,ha⟩,hs⟩
+  have i := (LinearIsometry.mk l (norm_eq_of_maps l ht hj)).injective
+  exact ⟨LinearEquiv.ofBijective l ⟨i,LinearMap.injective_iff_surjective.mp i⟩,hj,ht⟩
 
-/-- Every native Albert element admits an actual automorphism maximizing
-its diagonal energy. The compact parameter set contains no diagonalization
-conclusion; that conclusion still requires the explicit rotation argument. -/
+/-- Closed equations cut out the automorphisms in the operator unit ball:
+the equations force an isometry, hence surjectivity in finite dimension. -/
 theorem exists_diagonalEnergy_maximum (x : Albert) :
     ∃ g : CompactAutomorphism, ∀ h : CompactAutomorphism,
       diagonalEnergy (h.equiv x) ≤ diagonalEnergy (g.equiv x) := by
-  have hc : Continuous (fun v : AutomorphismColumns => diagonalEnergy (columnMap v x)) := by
-    simpa only [Function.comp_def] using
-      continuous_diagonalEnergy.comp (continuous_columnMap_apply x)
-  obtain ⟨v, hv, hmax⟩ := automorphismMaps_compact.exists_isMaxOn
-    automorphismMaps_nonempty hc.continuousOn
-  refine ⟨compactAutomorphismOfMap v hv, fun h => ?_⟩
-  have hm : diagonalEnergy (columnMap h.columns x) ≤ diagonalEnergy (columnMap v x) :=
-    hmax h.columns_mem
-  simpa only [compactAutomorphismOfMap_apply, CompactAutomorphism.columns_apply] using hm
-
+  let S := {f : Albert →L[ℝ] Albert | (∀ a b, f (jordan a b) = jordan (f a) (f b)) ∧
+    ∀ a, trace (f a) = trace a}
+  have closed : IsClosed S := by
+    have ht : Continuous Glennie.trace := nativeTraceLinear.continuous_of_finiteDimensional
+    simp only [S, Set.ofPred_and, Set.ofPred_forall]
+    apply IsClosed.inter <;> repeat' (apply isClosed_iInter; intro)
+    all_goals apply isClosed_eq
+    all_goals try simp only [← jordanContinuous_apply]
+    all_goals fun_prop
+  have compact : IsCompact S := by
+    let := FiniteDimensional.proper ℝ (Albert →L[ℝ] Albert)
+    refine IsCompact.of_isClosed_subset (s := Metric.closedBall 0 1) (isCompact_closedBall _ _) closed ?_
+    intro f h
+    refine (mem_closedBall_zero_iff (a := f) (r := 1)).mpr ?_
+    exact f.opNorm_le_bound zero_le_one (fun a => by rw [one_mul]; exact (norm_eq_of_maps f.toLinearMap h.2 h.1 a).le)
+  have hc : Continuous (fun f : Albert →L[ℝ] Albert => diagonalEnergy (f x)) := by
+    change Continuous fun f : Albert →L[ℝ] Albert =>
+      let a := Albert.coordinateLinearEquiv.toContinuousLinearEquiv (f x)
+      a.1^2 + a.2.1^2 + a.2.2.1^2
+    fun_prop
+  obtain ⟨f,h,m⟩ := compact.exists_isMaxOn
+    ⟨ContinuousLinearMap.id ℝ Albert, fun _ _ => rfl,fun _ => rfl⟩ hc.continuousOn
+  refine ⟨mkAuto f (map_add f) (map_smul f) h.2 h.1,fun g => ?_⟩
+  exact m (show g.equiv.toContinuousLinearEquiv.toContinuousLinearMap ∈ S from ⟨g.map_jordan,g.map_trace⟩)
 end
 end Glennie

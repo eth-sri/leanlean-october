@@ -1,105 +1,44 @@
-/- Structured native sector action using the raw trace and hidden column gauge.
-No cubic-norm reconstruction, book U identity, or desired scalar factor is imported
-or assumed. -/
 module
 public import Glennie.SectorModel
 
 @[expose] public section
-namespace Glennie
 noncomputable section
+namespace Glennie.Response
+open scoped Matrix
+set_option maxHeartbeats 3000000
 
-namespace SectorAction
+def B (D H : SectorMatrix) := (1/2:ℂ) • (D*H+H*D)
+def delta (K A : SectorMatrix) := (K*A).trace • (1:SectorMatrix) - K*A
+def gamma (G A : SectorMatrix) := G*A+A*G-A.trace • G-G.trace • A+
+    (G.trace*A.trace-(G*A).trace) • (1:SectorMatrix)
+local notation "C" => sectorComplexMatrix
+local notation "M" => hiddenMatrix
 
-set_option maxHeartbeats 2000000
+theorem visible (H K Y : SectorMatrix) : sectorProductComplex H 0 K Y = B H K := by
+  simp [sectorProductComplex,B]
 
-abbrev Mat := Matrix (Fin 3) (Fin 3) ℂ
+theorem hidden (H K Y : SectorMatrix) : sectorProductHidden H 0 K Y =
+    (1/2:ℂ) • (Y*(H.trace • (1:SectorMatrix)-H)) := by
+  simp [sectorProductHidden,sectorPolarAdjugate,sectorAdjointAdjugate]
 
-@[simp] theorem polarAdjugate_zero_left (N : Mat) :
-    sectorPolarAdjugate 0 N = 0 := by
-  simp [sectorPolarAdjugate, sectorAdjointAdjugate, Matrix.adjugate_zero]
+theorem U_lead {x} (h : M x = 0) (z) :
+    C (U x z) = C x*C z*C x ∧ M (U x z) = M z*(C x).adjugate := by
+  have m : M (jordan x x) = 0 := by rw [hiddenMatrix_jordan,h,hidden]; simp
+  simp only [U,map_sub,two_smul,map_add,m,sectorComplexMatrix_jordan,hiddenMatrix_jordan,h,visible,hidden]
+  constructor <;> ext i j <;> fin_cases i <;> fin_cases j <;>
+    simp [B,Matrix.adjugate_fin_three,Matrix.mul_apply,Matrix.trace,Matrix.diag,
+      Matrix.one_apply,Fin.sum_univ_three,smul_eq_mul] <;> ring
 
-/-- Complex-left Jordan multiplication has no contribution from the hidden
-right argument to its complex component. -/
-theorem productComplex_complex_left (H K M : Mat) :
-    sectorProductComplex H 0 K M = (1/2:ℂ) • (H*K+K*H) := by
-  simp [sectorProductComplex]
-
-/-- The hidden block is a right matrix action, including the trace term. -/
-theorem productHidden_complex_left (H K M : Mat) :
-    sectorProductHidden H 0 K M =
-      (1/2:ℂ) • (M*(H.trace • (1:Mat)-H)) := by
-  simp [sectorProductHidden, polarAdjugate_zero_left]
-
-/-- Actual native U on the complex block, derived only through the product map. Nine cubic complex entry goals, split into real and imaginary. -/
-theorem complex_U (y z : Albert) (hy : hiddenMatrix y = 0) :
-    sectorComplexMatrix (U y z) =
-      sectorComplexMatrix y * sectorComplexMatrix z * sectorComplexMatrix y := by
-  have hs : hiddenMatrix (jordan y y) = 0 := by
-    rw [hiddenMatrix_jordan, hy, productHidden_complex_left]
-    simp
-  change sectorComplexLinear ((2:ℝ) • jordan y (jordan y z) -
-    jordan (jordan y y) z) = _
-  rw [map_sub, map_smul]
-  change (2:ℝ) • sectorComplexMatrix (jordan y (jordan y z)) -
-    sectorComplexMatrix (jordan (jordan y y) z) = _
-  simp only [hs, sectorComplexMatrix_jordan, hy, productComplex_complex_left]
-  ext i j
-  fin_cases i <;> fin_cases j <;> apply Complex.ext
-  all_goals simp [Matrix.mul_apply, Fin.sum_univ_three, smul_eq_mul,
-    Complex.mul_re, Complex.mul_im]
-  all_goals ring
-
-/-- Actual native U on the hidden block. The quadratic Newton multiplier is
-adj(H), and the output is M*adj(H), without conjugating this adjugate. -/
-theorem hidden_U (y z : Albert) (hy : hiddenMatrix y = 0) :
-    hiddenMatrix (U y z) = hiddenMatrix z * (sectorComplexMatrix y).adjugate := by
-  have hs : hiddenMatrix (jordan y y) = 0 := by
-    rw [hiddenMatrix_jordan, hy, productHidden_complex_left]
-    simp
-  change sectorHiddenLinear ((2:ℝ) • jordan y (jordan y z) -
-    jordan (jordan y y) z) = _
-  rw [map_sub, map_smul]
-  change (2:ℝ) • hiddenMatrix (jordan y (jordan y z)) -
-    hiddenMatrix (jordan (jordan y y) z) = _
-  simp only [hs, hiddenMatrix_jordan, sectorComplexMatrix_jordan, hy,
-    productHidden_complex_left, productComplex_complex_left]
-  ext i j
-  fin_cases i <;> fin_cases j <;> apply Complex.ext
-  all_goals simp [Matrix.adjugate_fin_three, Matrix.mul_apply, Matrix.trace,
-    Matrix.diag, Matrix.one_apply, Fin.sum_univ_three, smul_eq_mul,
-    Complex.mul_re, Complex.mul_im]
-  all_goals ring
-
-/-- Both bases have vanishing hidden component; no restriction on z. -/
-theorem hidden_commutator (x y z : Albert)
-    (hx : hiddenMatrix x = 0) (hy : hiddenMatrix y = 0) :
-    hiddenMatrix (U x (U y z) - U y (U x z)) =
-      hiddenMatrix z * ((sectorComplexMatrix y).adjugate *
-        (sectorComplexMatrix x).adjugate - (sectorComplexMatrix x).adjugate *
-        (sectorComplexMatrix y).adjugate) := by
-  change sectorHiddenLinear (U x (U y z) - U y (U x z)) = _
-  rw [map_sub]
-  change hiddenMatrix (U x (U y z)) - hiddenMatrix (U y (U x z)) = _
-  rw [hidden_U x (U y z) hx, hidden_U y z hy,
-    hidden_U y (U x z) hy, hidden_U x z hx]
-  rw [Matrix.mul_assoc, Matrix.mul_assoc, mul_sub]
-
-/-- The complementary complex commutator retains K explicitly. -/
-theorem complex_commutator (x y z : Albert)
-    (hx : hiddenMatrix x = 0) (hy : hiddenMatrix y = 0) :
-    sectorComplexMatrix (U x (U y z) - U y (U x z)) =
-      sectorComplexMatrix x * sectorComplexMatrix y * sectorComplexMatrix z *
-        sectorComplexMatrix y * sectorComplexMatrix x -
-      sectorComplexMatrix y * sectorComplexMatrix x * sectorComplexMatrix z *
-        sectorComplexMatrix x * sectorComplexMatrix y := by
-  change sectorComplexLinear (U x (U y z) - U y (U x z)) = _
-  rw [map_sub]
-  change sectorComplexMatrix (U x (U y z)) -
-    sectorComplexMatrix (U y (U x z)) = _
-  rw [complex_U x (U y z) hx, complex_U y z hy,
-    complex_U y (U x z) hy, complex_U x z hx]
-  simp only [Matrix.mul_assoc]
-
-end SectorAction
-end
-end Glennie
+set_option maxHeartbeats 5000000 in
+theorem U_arg {x} (h : M x = 0) (z) :
+    C (U z x) = C z*C x*C z + gamma ((M z)ᴴ*M z) (C x) ∧
+    M (U z x) = M z*delta (C z) (C x) + sectorAdjointAdjugate (M z)*C x := by
+  have hx := (sectorComplexMatrix_isHermitian x).apply
+  simp only [U,map_sub,two_smul,map_add,jordan_comm z x,jordan_comm (jordan z z) x,
+    sectorComplexMatrix_jordan,hiddenMatrix_jordan,h,visible,hidden]
+  constructor <;> ext i j <;> fin_cases i <;> fin_cases j <;>
+    simp [sectorProductComplex,sectorProductHidden,sectorPolarAdjugate,sectorAdjointAdjugate,gamma,B,delta,
+      Matrix.adjugate_fin_three,Matrix.mul_apply,Matrix.trace,Matrix.diag,
+      Matrix.conjTranspose_apply,Fin.sum_univ_three,smul_eq_mul,
+      -Complex.star_def,hx] <;> ring
+end Glennie.Response

@@ -1,67 +1,96 @@
-/- Actual compact diagonal/complex pair reduction.
-Every reduction map is a constructed native product- and trace-preserving equivalence.
-No spectral, triality-transitivity, or pair-reduction conclusion is a hypothesis.
--/
+/- Normalize the second element using triality, fixing the diagonal pointwise.
+The choice of a *nonnegative* imaginary part removes residual conjugation. -/
 module
-
 public import Glennie.Diagonalization
 public import Glennie.Native.PairNormalization
-public import Glennie.Theorems.OctonionAutomorphisms
+public import Glennie.SectorFactor
 
 @[expose] public section
-
 namespace Glennie
 noncomputable section
+set_option maxHeartbeats 500000
 
-set_option maxHeartbeats 2000000
+structure Normal where
+  d : ℝ
+  e : ℝ
+  f : ℝ
+  a : ℝ
+  b : ℝ
+  u : ℝ
+  v : ℝ
+  ha : 0 ≤ a
+  hb : 0 ≤ b
+  hv : 0 ≤ v
 
-@[simp] theorem octInComplex_scalar (r : ℝ) : OctInComplex (octScalar r) := by
-  simp [OctInComplex, octScalar]
+def Normal.y (n : Normal) : Albert :=
+  ⟨n.d,n.e,n.f,octScalar n.a,(⟨n.u,n.v,0,0⟩,0),octScalar n.b⟩
 
-theorem octInComplex_standardLine (z : ℂ) : OctInComplex (octComplexLine octI z) := by
-  simp [OctInComplex, octComplexLine, octI, quatI, octScalar, smul_eq_mul]
+theorem Normal.sector (n : Normal) : InComplexSector n.y := by
+  simp [InComplexSector,OctInComplex,y,octScalar]
 
-/-- A genuine diagonal related triple fixes every real scalar. -/
-theorem diagonalOctTriple_scalar (g : OctRelatedTriple) (hg : DiagonalOctTriple g)
-    (r : ℝ) : g.A (octScalar r) = octScalar r := by
-  have hs : r • octScalar 1 = octScalar r := by simpa using octScalar_smul r 1
-  rw [← hs, map_smul, hg.2.2]
+theorem normalize_second (y : Albert) :
+    ∃ (g : CompactAutomorphism) (n : Normal), (∀ x, IsDiagonal x → g.equiv x = x) ∧
+      g.equiv y = n.y := by
+  obtain ⟨p,a,n,ha,h,_⟩ := Spin.scale y.o01
+  let m := mid (octConj p) (by simpa using n)
+  let x := m.equiv y
+  have i : x.o01 = octScalar a := by
+    change octMul (octConj p) y.o01 = _
+    rw [h,octMul_smul_right,octMul_conj_self,n,octScalar_smul,mul_one]
+  obtain ⟨s,b,hb,j⟩ := Spin.real x.o12
+  obtain ⟨t,u,v,hv,l,k⟩ := Spin.complex (s.F x.o02)
+  refine ⟨(t.comp s).g.comp m,⟨x.d0,x.d1,x.d2,a,b,u,v,ha,hb,hv⟩,?_,?_⟩
+  · intro w d
+    have e : m.equiv w = w := by
+      change middle _ w = _
+      ext <;> simp [middle,d.1,d.2.1,d.2.2,octMul]
+    rw [CompactAutomorphism.comp_apply,e,(t.comp s).fix _ d]
+  · have e : x = ⟨x.d0,x.d1,x.d2,octScalar a,x.o02,x.o12⟩ := by rw [← i]
+    change t.g.equiv (s.g.equiv x) = _
+    conv_lhs => rw [e,s.act,j]
+    rw [t.act,k,l]; rfl
 
-/-- Every octonion, including real elements and zero, is transported into the
-standard complex line by a genuine scalar-fixing octonion automorphism. -/
-theorem exists_octAutomorphism_to_complex (v : Octonion) :
-    ∃ g : OctRelatedTriple, DiagonalOctTriple g ∧ OctInComplex (g.C v) := by
-  obtain ⟨I, hi, hn, z, hz⟩ := exists_octComplexLine v
-  obtain ⟨g, hg, hI⟩ := exists_octAutomorphism_to_i I hi hn
-  have hv : g.A v = octComplexLine octI z := by
-    simp only [← hz, octComplexLine, map_add, map_smul, hg.2.2, hI]
-  refine ⟨g, hg, ?_⟩
-  rw [hg.2.1, hv]
-  exact octInComplex_standardLine z
+theorem normal_pair (x y : Albert) : ∃ (g : CompactAutomorphism) (n : Normal),
+    IsDiagonal (g.equiv x) ∧ g.equiv y = n.y := by
+  obtain ⟨d,h⟩ := native_diagonalization x
+  obtain ⟨g,n,e,k⟩ := normalize_second (d.equiv y)
+  exact ⟨g.comp d,n,by rw [CompactAutomorphism.comp_apply,e _ h]; exact h,k⟩
 
-/-- Any actual related-triple Albert map preserves the entire diagonal subspace. -/
-theorem relatedTriple_isDiagonal (g : OctRelatedTriple) (x : Albert)
-    (hx : IsDiagonal x) : IsDiagonal (g.compactAutomorphism.equiv x) := by
-  change g.A x.o01 = 0 ∧ g.C x.o02 = 0 ∧ g.B x.o12 = 0
-  simp only [hx.1, hx.2.1, hx.2.2, map_zero, and_self]
+set_option maxHeartbeats 1000000
 
-/-- Unrestricted native compact pair reduction, including zero slots and repeated
-spectra. Its dependencies are actual complete diagonalization and constructed maps. -/
-theorem universal_pair_reduction : UniversalPairReduction := by
-  intro x y
-  obtain ⟨d, hdx⟩ := native_diagonalization x
-  let y' := d.equiv y
-  obtain ⟨t,a,b,ha,hb,h01,h12⟩ := octTwoSlotsReal y'.o01 y'.o12
-  obtain ⟨k,hk,h02⟩ := exists_octAutomorphism_to_complex (t.C y'.o02)
-  refine ⟨k.compactAutomorphism.comp (t.compactAutomorphism.comp d), ?_, ?_⟩
-  · change IsDiagonal (k.compactAutomorphism.equiv
-      (t.compactAutomorphism.equiv (d.equiv x)))
-    exact relatedTriple_isDiagonal k _ (relatedTriple_isDiagonal t _ hdx)
-  · change OctInComplex (k.A (t.A y'.o01)) ∧
-      OctInComplex (k.C (t.C y'.o02)) ∧ OctInComplex (k.B (t.B y'.o12))
-    rw [h01, h12, diagonalOctTriple_scalar k hk a, hk.1,
-      diagonalOctTriple_scalar k hk b]
-    exact ⟨octInComplex_scalar a, h02, octInComplex_scalar b⟩
+def SameDiag (x y : Albert) := x.d0 = y.d0 ∧ x.d1 = y.d1 ∧ x.d2 = y.d2
 
+namespace Normal
+
+def Regular (n : Normal) := n.a ≠ 0 ∧ n.b ≠ 0 ∧ n.v ≠ 0
+
+theorem response (n : Normal) (x z) (hx : IsDiagonal x) :
+    phi x n.y z = -2 * (x.d0-x.d1) * (x.d1-x.d2) * (x.d2-x.d0) * n.a * n.b * n.v *
+      (hiddenMatrix z).det.im := by
+  rw [phi_of_diagonal_complex x _ z hx n.sector]
+  simp [y,complexPart,octScalar,Complex.mul_im,Complex.mul_re]; left; ring
+
+theorem unique (n m : Normal) (h : n.Regular) (h1 : SameDiag n.y m.y)
+    (h2 : SameDiag (jordan n.y n.y) (jordan m.y m.y))
+    (hc : inner n.y (jordan n.y n.y) = inner m.y (jordan m.y m.y)) : n.y = m.y := by
+  have ha := sq_eq_sq₀ n.ha m.ha
+  have hb := sq_eq_sq₀ n.hb m.hb
+  have hv := sq_eq_sq₀ n.hv m.hv
+  unfold Regular at h
+  simp [SameDiag,y,octScalar,inner,trace,jordan_coord,oct_coord] at h1 h2 hc
+  simp [y]
+  grind
+
+/-- Testing the diagonal against 1, y, y² detects the entire complex sector. -/
+theorem detects (n : Normal) (h : n.Regular) (x : Albert) (h0 : SameDiag x 0)
+    (h1 : SameDiag (jordan n.y x) 0) (h2 : SameDiag (jordan (jordan n.y n.y) x) 0) :
+    sectorComplexMatrix x = 0 := by
+  simp [SameDiag,y,octScalar,jordan_coord,oct_coord] at h0 h1 h2
+  unfold Regular at h
+  apply Matrix.ext
+  simp [sectorComplexMatrix,complexPart,h0,Complex.ext_iff,Fin.forall_fin_succ]
+  grind
+
+end Normal
 end
 end Glennie

@@ -1,26 +1,41 @@
 /- Native invariance under an actual product- and trace-preserving linear equivalence.
 No automorphism existence or transitivity is assumed or proved here. -/
 module
-public import Glennie.Obligations
-public import Glennie.BasicLaws
+public import Glennie.Native.AlgebraLaws
+import Mathlib.Tactic.MkIffOfInductiveProp
 
 @[expose] public section
-namespace Glennie.CompactAutomorphism
 noncomputable section
+namespace Glennie
 
+/-- An actual invertible real-linear map preserving the native product and trace.
+No orbit, spectral, pair-reduction, or endpoint conclusion is a structure field. -/
+structure CompactAutomorphism where
+  equiv : Albert ≃ₗ[ℝ] Albert
+  map_jordan : ∀ x y, equiv (jordan x y) = jordan (equiv x) (equiv y)
+  map_trace : ∀ x, trace (equiv x) = trace x
+
+def IsDiagonal (x : Albert) : Prop := x.o01 = 0 ∧ x.o02 = 0 ∧ x.o12 = 0
+
+/-- The fixed ordinary complex line is span(1,i) inside the first quaternion. -/
+def OctInComplex (x : Octonion) : Prop := x.1.imJ = 0 ∧ x.1.imK = 0 ∧ x.2 = 0
+
+def InComplexSector (x : Albert) : Prop :=
+  OctInComplex x.o01 ∧ OctInComplex x.o02 ∧ OctInComplex x.o12
+
+mk_iff_of_inductive_prop Glennie.Frame frame_iff
+
+namespace SubmissionR04Quotient
+namespace NativeAction
 def refl : CompactAutomorphism where
   equiv := LinearEquiv.refl ℝ Albert
   map_jordan x y := by simp only [LinearEquiv.refl_apply]
   map_trace x := by simp only [LinearEquiv.refl_apply]
 
-/-- Composition means first apply h, then g. -/
 def comp (g h : CompactAutomorphism) : CompactAutomorphism where
   equiv := h.equiv.trans g.equiv
   map_jordan x y := by simp only [LinearEquiv.trans_apply, h.map_jordan, g.map_jordan]
   map_trace x := by simp only [LinearEquiv.trans_apply, g.map_trace, h.map_trace]
-
-@[simp] theorem comp_apply (g h : CompactAutomorphism) (x : Albert) :
-    (g.comp h).equiv x = g.equiv (h.equiv x) := rfl
 
 def symm (g : CompactAutomorphism) : CompactAutomorphism where
   equiv := g.equiv.symm
@@ -29,6 +44,14 @@ def symm (g : CompactAutomorphism) : CompactAutomorphism where
     simp only [LinearEquiv.apply_symm_apply, g.map_jordan]
   map_trace x := by
     simpa only [LinearEquiv.apply_symm_apply] using (g.map_trace (g.equiv.symm x)).symm
+end NativeAction
+end SubmissionR04Quotient
+
+namespace CompactAutomorphism
+export Glennie.SubmissionR04Quotient.NativeAction (comp symm refl)
+
+@[simp] theorem comp_apply (g h : CompactAutomorphism) (x : Albert) :
+    (g.comp h).equiv x = g.equiv (h.equiv x) := rfl
 
 @[simp] theorem symm_apply (g : CompactAutomorphism) (x : Albert) :
     g.symm.equiv x = g.equiv.symm x := rfl
@@ -50,25 +73,16 @@ theorem phi_map (g : CompactAutomorphism) (x y z : Albert) :
     phi (g.equiv x) (g.equiv y) (g.equiv z) = phi x y z := by
   simp only [phi, ← g.map_U, ← map_sub, ← g.map_jordan, g.inner_map]
 
-theorem map_traceless (g : CompactAutomorphism) (x : Albert) :
-    g.equiv (traceless x) = traceless (g.equiv x) := by
-  simp only [traceless, map_sub, map_smul, g.map_unit, g.map_trace]
-
 theorem map_frame (g : CompactAutomorphism) (p : Fin 3 → Albert) (hp : Frame p) :
-    Frame (fun i => g.equiv (p i)) where
-  trace_one i := by rw [g.map_trace, hp.trace_one]
-  idempotent i := by rw [← g.map_jordan, hp.idempotent]
-  orthogonal i j hij := by rw [← g.map_jordan, hp.orthogonal i j hij, map_zero]
-  sum_unit := by rw [← map_add, ← map_add, hp.sum_unit, g.map_unit]
+    Frame (fun i => g.equiv (p i)) := by
+  simp [frame_iff,← g.map_jordan,← map_add,g.map_trace,hp.sum_unit,g.map_unit,
+    hp.trace_one,hp.idempotent]
+  exact hp.orthogonal
 
 theorem encoder_map (g : CompactAutomorphism) (p : Fin 3 → Albert) :
     encoder (fun i => g.equiv (p i)) = g.equiv (encoder p) := by
   simp [encoder]
 
-theorem ledger_map (g : CompactAutomorphism) (p q r : Fin 3 → Albert) (i j k : Fin 3) :
-    ledger (fun a => g.equiv (p a)) (fun a => g.equiv (q a))
-      (fun a => g.equiv (r a)) i j k = ledger p q r i j k := by
-  simp only [ledger, ← g.map_jordan, g.map_trace]
-
+end CompactAutomorphism
+end Glennie
 end
-end Glennie.CompactAutomorphism

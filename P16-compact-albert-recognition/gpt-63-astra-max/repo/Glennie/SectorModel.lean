@@ -1,8 +1,9 @@
-/- The full real-linear compact sector model and its native matrix semantics.
-The complex Hermitian coordinate type stores three real diagonal entries and
-three complex upper entries; it is not the split Albert model. -/
+/- Fixed compact complex-sector coordinates in the declared gauge.
+The hidden columns are (-extract(o12), +extract(o02), -extract(o01)). -/
 module
-public import Glennie.SectorSubspace
+public import Glennie.Hilbert
+public import Glennie.Automorphism
+public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 
 @[expose] public section
@@ -11,153 +12,91 @@ noncomputable section
 
 set_option maxHeartbeats 2000000
 
-abbrev ComplexHermitianCoordinates := ComplexCoordinates
+abbrev SectorMatrix := Matrix (Fin 3) (Fin 3) ℂ
 
-def complexHermitianMatrix (q : ComplexHermitianCoordinates) : Matrix (Fin 3) (Fin 3) ℂ :=
-  !![(q.1.1:ℂ),q.2.1,q.2.2.1;
-     star q.2.1,(q.1.2.1:ℂ),q.2.2.2;
-     star q.2.2.1,star q.2.2.2,(q.1.2.2:ℂ)]
+def complexPart (x : Octonion) : ℂ := ⟨x.1.re,x.1.imI⟩
 
-def matrixComplexCoordinates (H : Matrix (Fin 3) (Fin 3) ℂ) : ComplexHermitianCoordinates :=
-  (((H 0 0).re,(H 1 1).re,(H 2 2).re),(H 0 1,H 0 2,H 1 2))
+/-- The last imaginary coordinate has the sign i(jℓ)=−kℓ. -/
+def hiddenColumn (x : Octonion) : Fin 3 → ℂ :=
+  ![⟨x.1.imJ,x.1.imK⟩,⟨x.2.re,x.2.imI⟩,⟨x.2.imJ,-x.2.imK⟩]
 
-theorem complexHermitianMatrix_isHermitian (q : ComplexHermitianCoordinates) :
-    (complexHermitianMatrix q).IsHermitian := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [complexHermitianMatrix, Matrix.conjTranspose_apply]
+def hiddenOct (v : Fin 3 → ℂ) : Octonion :=
+  (⟨0,0,(v 0).re,(v 0).im⟩,⟨(v 1).re,(v 1).im,(v 2).re,-(v 2).im⟩)
 
-theorem matrixComplexCoordinates_inverse (q : ComplexHermitianCoordinates) :
-    matrixComplexCoordinates (complexHermitianMatrix q)=q := by
-  rcases q with ⟨⟨a,b,c⟩,⟨u,v,w⟩⟩
-  simp [matrixComplexCoordinates,complexHermitianMatrix]
+set_option linter.unusedSimpArgs false
+local macro "matrix_entries" : tactic => `(tactic| (
+  ext i j; fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
+    simp [hiddenColumn,complexPart,smul_eq_mul] <;> ring))
 
-theorem complexHermitianMatrix_inverse (H : Matrix (Fin 3) (Fin 3) ℂ)
-    (hH : H.IsHermitian) : complexHermitianMatrix (matrixComplexCoordinates H)=H := by
-  have hs (i j : Fin 3) : star (H j i)=H i j := congrFun (congrFun hH i) j
-  have hd (i : Fin 3) : ((H i i).re:ℂ)=H i i := by
-    apply Complex.ext
-    · simp
-    · have h := congrArg Complex.im (hs i i)
-      simp at h ⊢
-      linarith
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [complexHermitianMatrix,matrixComplexCoordinates,hd,hs]
+def hiddenMatrix : Albert →ₗ[ℝ] SectorMatrix where
+  toFun z := Matrix.of fun i => ![-hiddenColumn z.o12 i, hiddenColumn z.o02 i, -hiddenColumn z.o01 i]
+  map_add' _ _ := by matrix_entries
+  map_smul' _ _ := by matrix_entries
 
-def sectorHiddenLinear : Albert →ₗ[ℝ] Matrix (Fin 3) (Fin 3) ℂ where
-  toFun := hiddenMatrix
-  map_add' x y := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
-      simp [hiddenMatrix,hiddenColumn]
-    all_goals ring
-  map_smul' r x := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
-      simp [hiddenMatrix,hiddenColumn,smul_eq_mul,Complex.mul_re,Complex.mul_im]
+def sectorComplexMatrix : Albert →ₗ[ℝ] SectorMatrix where
+  toFun x := !![(x.d0:ℂ),complexPart x.o01,complexPart x.o02;
+    star (complexPart x.o01),(x.d1:ℂ),complexPart x.o12;
+    star (complexPart x.o02),star (complexPart x.o12),(x.d2:ℂ)]
+  map_add' _ _ := by matrix_entries
+  map_smul' _ _ := by matrix_entries
 
-theorem hiddenMatrix_hiddenAlbert (M : Matrix (Fin 3) (Fin 3) ℂ) :
-    hiddenMatrix (hiddenAlbert M)=M := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
-    simp [hiddenMatrix,hiddenAlbert,hiddenColumn,hiddenOct]
+def hiddenAlbert (M : SectorMatrix) : Albert :=
+  ⟨0,0,0,-hiddenOct (fun i => M i 2),hiddenOct (fun i => M i 1),
+    -hiddenOct (fun i => M i 0)⟩
 
-theorem hiddenMatrix_complexAlbert (q : ComplexCoordinates) :
-    hiddenMatrix (complexAlbertLinear q)=0 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
-    simp [hiddenMatrix,complexAlbertLinear,complexAlbert,hiddenColumn,complexOct]
+local notation "C" => sectorComplexMatrix
+local notation "Z" => hiddenMatrix
+open scoped Matrix
 
-theorem complexCoordinates_hiddenAlbert (M : Matrix (Fin 3) (Fin 3) ℂ) :
-    complexCoordinatesLinear (hiddenAlbert M)=0 := by
-  simp [complexCoordinatesLinear,hiddenAlbert,complexPart,hiddenOct,Complex.ext_iff]
+theorem sectorComplexMatrix_isHermitian (x) : (C x).IsHermitian := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [sectorComplexMatrix,Matrix.conjTranspose_apply]
 
-/-- The actual full real-linear sector equivalence. -/
-def compactSectorEquiv : Albert ≃ₗ[ℝ]
-    ComplexHermitianCoordinates × Matrix (Fin 3) (Fin 3) ℂ where
-  toFun x := (complexCoordinatesLinear x,sectorHiddenLinear x)
-  invFun p := complexAlbertLinear p.1+hiddenAlbert p.2
-  left_inv x := by
-    change complexProjection x+hiddenAlbert (hiddenMatrix x)=x
-    exact complex_hidden_decomposition x
-  right_inv p := by
-    apply Prod.ext
-    · change complexCoordinatesLinear (complexAlbertLinear p.1+hiddenAlbert p.2)=p.1
-      rw [map_add,complexCoordinates_albert,complexCoordinates_hiddenAlbert,add_zero]
-    · change sectorHiddenLinear (complexAlbertLinear p.1+hiddenAlbert p.2)=p.2
-      rw [map_add]
-      change hiddenMatrix (complexAlbertLinear p.1)+hiddenMatrix (hiddenAlbert p.2)=p.2
-      rw [hiddenMatrix_complexAlbert,hiddenMatrix_hiddenAlbert,zero_add]
-  map_add' x y := by simp only [map_add,Prod.mk_add_mk]
-  map_smul' r x := by simp only [map_smul,Prod.smul_mk,RingHom.id_apply]
+theorem hiddenMatrix_eq_zero (x : Albert) (h : InComplexSector x) : Z x = 0 := by
+  obtain ⟨⟨a,b,c⟩,⟨d,e,f⟩,⟨g,h,k⟩⟩ := h
+  ext i j; fin_cases i <;> fin_cases j <;>
+    simp [hiddenMatrix,hiddenColumn,a,b,c,d,e,f,g,h,k,Complex.ext_iff]
 
-def sectorComplexMatrix (x : Albert) : Matrix (Fin 3) (Fin 3) ℂ :=
-  complexHermitianMatrix (complexCoordinatesLinear x)
+def sectorAdjointAdjugate (M : SectorMatrix) := M.adjugate.conjTranspose
 
-theorem sectorComplexMatrix_isHermitian (x : Albert) :
-    (sectorComplexMatrix x).IsHermitian :=
-  complexHermitianMatrix_isHermitian (complexCoordinatesLinear x)
-
-def sectorDecode (H : Matrix (Fin 3) (Fin 3) ℂ)
-    (M : Matrix (Fin 3) (Fin 3) ℂ) : Albert :=
-  complexAlbertLinear (matrixComplexCoordinates H)+hiddenAlbert M
-
-def sectorAdjointAdjugate (M : Matrix (Fin 3) (Fin 3) ℂ) := M.adjugate.conjTranspose
-
-def sectorPolarAdjugate (M N : Matrix (Fin 3) (Fin 3) ℂ) :=
+def sectorPolarAdjugate (M N : SectorMatrix) :=
   sectorAdjointAdjugate (M+N)-sectorAdjointAdjugate M-sectorAdjointAdjugate N
 
-def sectorProductComplex (H M K N : Matrix (Fin 3) (Fin 3) ℂ) :=
-  (1/2:ℂ) • (H*K+K*H-M.conjTranspose*N-N.conjTranspose*M)+
-    ((M.conjTranspose*N).trace.re:ℂ) • (1 : Matrix (Fin 3) (Fin 3) ℂ)
+def sectorProductComplex (H M K N : SectorMatrix) :=
+  let G := Mᴴ*N+Nᴴ*M
+  (1/2:ℂ) • (H*K+K*H + (G.trace • (1:SectorMatrix)-G))
 
-def sectorProductHidden (H M K N : Matrix (Fin 3) (Fin 3) ℂ) :=
-  (1/2:ℂ) • (M*(K.trace • (1 : Matrix (Fin 3) (Fin 3) ℂ)-K)+
-    N*(H.trace • (1 : Matrix (Fin 3) (Fin 3) ℂ)-H)+sectorPolarAdjugate M N)
+def sectorProductHidden (H M K N : SectorMatrix) :=
+  (1/2:ℂ) • (M*(K.trace • (1 : SectorMatrix)-K)+
+    N*(H.trace • (1 : SectorMatrix)-H)+sectorPolarAdjugate M N)
 
-/-- The complex component of the complete bilinear product, in the 
-column gauge. Both arguments range over all 27 real coordinates. -/
-theorem sectorComplexMatrix_jordan (x y : Albert) :
-    sectorComplexMatrix (jordan x y) =
-      sectorProductComplex (sectorComplexMatrix x) (hiddenMatrix x)
-        (sectorComplexMatrix y) (hiddenMatrix y) := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> apply Complex.ext
-  all_goals simp [sectorComplexMatrix, complexHermitianMatrix,
-    complexCoordinatesLinear, complexPart, hiddenMatrix, hiddenColumn,
-    sectorProductComplex, jordan_d0, jordan_d1, jordan_d2,
-    jordan_o01, jordan_o02, jordan_o12, octDot_coordinates,
-    octMul, octConj, Quaternion.re_mul, Quaternion.imI_mul,
-    Quaternion.imJ_mul, Quaternion.imK_mul, smul_eq_mul,
-    Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.trace,
-    Matrix.diag, Matrix.one_apply, Fin.sum_univ_three,
-    Complex.mul_re, Complex.mul_im]
-  all_goals ring
+/- Both component identities are coefficient comparisons in the same coordinates. -/
+set_option linter.unusedSimpArgs false
+local macro "sector_ring" : tactic => `(tactic| (
+  ext i j; fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
+    simp [hiddenMatrix,hiddenColumn,sectorComplexMatrix,complexPart,
+      sectorProductComplex,sectorProductHidden,sectorPolarAdjugate,sectorAdjointAdjugate,
+      jordan_coord,oct_coord,smul_eq_mul,Matrix.adjugate_fin_three,
+      Matrix.mul_apply,Matrix.conjTranspose_apply,Matrix.trace,Matrix.diag,Fin.sum_univ_three,
+      Complex.mul_re,Complex.mul_im] <;> ring))
 
-/-- The hidden component includes the full polarized adjoint-adjugate term.
-This polynomial identity also covers singular hidden matrices. -/
-theorem hiddenMatrix_jordan (x y : Albert) :
-    hiddenMatrix (jordan x y) =
-      sectorProductHidden (sectorComplexMatrix x) (hiddenMatrix x)
-        (sectorComplexMatrix y) (hiddenMatrix y) := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> apply Complex.ext
-  all_goals simp [hiddenMatrix, hiddenColumn, sectorComplexMatrix,
-    complexHermitianMatrix, complexCoordinatesLinear, complexPart,
-    sectorProductHidden, sectorPolarAdjugate, sectorAdjointAdjugate,
-    jordan_o01, jordan_o02, jordan_o12, octMul, octConj,
-    Quaternion.re_mul, Quaternion.imI_mul, Quaternion.imJ_mul,
-    Quaternion.imK_mul, smul_eq_mul, Matrix.adjugate_fin_three,
-    Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.trace,
-    Matrix.diag, Matrix.one_apply, Fin.sum_univ_three,
-    Complex.mul_re, Complex.mul_im]
-  all_goals ring
+theorem sectorComplexMatrix_jordan (x y) :
+    C (jordan x y) = sectorProductComplex (C x) (Z x) (C y) (Z y) := by sector_ring
+
+theorem hiddenMatrix_jordan (x y) :
+    Z (jordan x y) = sectorProductHidden (C x) (Z x) (C y) (Z y) := by sector_ring
+
+/-- Recover the symmetrized hidden Gram matrix from the three visible parts. -/
+theorem gram_pair (x y) :
+    let A := C x*C y+C y*C x-(2:ℂ) • C (jordan x y)
+    (Z x)ᴴ*Z y+(Z y)ᴴ*Z x = A-(A.trace/2) • (1:SectorMatrix) := by
+  simp only [sectorComplexMatrix_jordan, sectorProductComplex,smul_smul]
+  norm_num [Matrix.trace_sub, Matrix.trace_add, Matrix.trace_smul]
+  module
 
 /-- Raw trace normalization T(1)=3 is preserved by the complex matrix component. -/
 theorem trace_sectorComplexMatrix (x : Albert) :
     (sectorComplexMatrix x).trace = (trace x : ℂ) := by
-  simp [sectorComplexMatrix, complexHermitianMatrix, complexCoordinatesLinear,
+  simp [sectorComplexMatrix,
     Matrix.trace, Matrix.diag, Fin.sum_univ_three, trace]
 
 /-- The full positive compact metric, with the required factor two on hidden
@@ -166,49 +105,15 @@ theorem inner_sector_model (x y : Albert) :
     inner x y = ((sectorComplexMatrix x * sectorComplexMatrix y).trace).re +
       2 * (((hiddenMatrix x).conjTranspose * hiddenMatrix y).trace).re := by
   simp [inner_coordinates, octDot_coordinates, sectorComplexMatrix,
-    complexHermitianMatrix, complexCoordinatesLinear, complexPart,
+      complexPart,
     hiddenMatrix, hiddenColumn, Matrix.trace, Matrix.diag,
     Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_three,
-    Complex.mul_re, Complex.mul_im]
+    Complex.mul_re]
   ring
 
-@[simp] theorem sectorDecode_encode (x : Albert) :
-    sectorDecode (sectorComplexMatrix x) (hiddenMatrix x) = x := by
-  unfold sectorDecode sectorComplexMatrix
-  rw [matrixComplexCoordinates_inverse]
-  exact complex_hidden_decomposition x
-
-/-- Decoding arbitrary complex matrices is an inverse only on the stated
-Hermitian component; there is no silent extension to non-Hermitian inputs. -/
-theorem sectorComplexMatrix_decode (H M : Matrix (Fin 3) (Fin 3) ℂ)
-    (hH : H.IsHermitian) : sectorComplexMatrix (sectorDecode H M) = H := by
-  simp only [sectorDecode, sectorComplexMatrix, map_add,
-    complexCoordinates_albert, complexCoordinates_hiddenAlbert, add_zero]
-  exact complexHermitianMatrix_inverse H hH
-
-theorem hiddenMatrix_decode (H M : Matrix (Fin 3) (Fin 3) ℂ) :
-    hiddenMatrix (sectorDecode H M) = M := by
-  change sectorHiddenLinear (complexAlbertLinear (matrixComplexCoordinates H) +
-    hiddenAlbert M) = M
-  rw [map_add]
-  change hiddenMatrix (complexAlbertLinear (matrixComplexCoordinates H)) +
-    hiddenMatrix (hiddenAlbert M) = M
-  rw [hiddenMatrix_complexAlbert, hiddenMatrix_hiddenAlbert, zero_add]
-
-def sectorComplexLinear : Albert →ₗ[ℝ] Matrix (Fin 3) (Fin 3) ℂ where
-  toFun := sectorComplexMatrix
-  map_add' x y := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
-      simp [sectorComplexMatrix, complexHermitianMatrix,
-        complexCoordinatesLinear, complexPart]
-    all_goals ring
-  map_smul' r x := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
-      simp [sectorComplexMatrix, complexHermitianMatrix,
-        complexCoordinatesLinear, complexPart, smul_eq_mul,
-        Complex.mul_re, Complex.mul_im]
-
+theorem native_sector_ext {x y : Albert} (h : C x = C y) (k : Z x = Z y) : x = y := by
+  apply sub_eq_zero.mp
+  apply (inner_self_eq_zero _).mp
+  simp [inner_sector_model,map_sub,h,k]
 end
 end Glennie

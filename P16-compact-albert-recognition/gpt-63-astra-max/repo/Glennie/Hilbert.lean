@@ -1,7 +1,7 @@
 /- The positive native trace form as a real Hilbert space.
 Diagonalizing a multiplication operator is not yet a Jordan-frame theorem. -/
 module
-public import Glennie.Native.CubicIdentity
+public import Glennie.Native.AlgebraLaws
 public import Mathlib.Analysis.InnerProductSpace.Spectrum
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.Analysis.Matrix.PosDef
