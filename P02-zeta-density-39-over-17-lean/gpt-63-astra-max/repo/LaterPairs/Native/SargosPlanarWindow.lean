@@ -1,7 +1,7 @@
 module
 public import TaoTrudgianYang2025.HeathBrownExponentPairs
 public import Mathlib
-public import TaoTrudgianYang2025.BProcessBaseline
+
 public import LaterPairs.Native.SargosPlanarRegularity
 
 @[expose] public section
@@ -14,7 +14,6 @@ open MathCollab.Density.Stronger.Atkinson MathCollab.Density.Stronger.PointMean 
 
                                                                
                                                                       
-
 
 noncomputable section
 

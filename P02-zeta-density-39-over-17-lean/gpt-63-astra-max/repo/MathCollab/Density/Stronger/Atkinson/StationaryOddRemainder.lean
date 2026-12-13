@@ -5,7 +5,10 @@ Selected proof slices from revision 6e2d10c6c2252ee1575bb7ef12dea12e2f1a3af1.
 Narrow stationary refinement; see third_party/twelfth/ATKINSON_SYMMETRIC_MANIFEST.json.
 Mathlib and previously ported PNT foundations retain Apache-2.0 attribution.
 -/
-public import MathCollab.Density.Stronger.Atkinson.AtkinsonLocalStationary
+public import MathCollab.Density.Stronger.Atkinson.AtkinsonQuadraticKernel
+public import MathCollab.Density.Stronger.Atkinson.AtkinsonStationaryTails
+public import MathCollab.Density.Stronger.Atkinson.AtkinsonNaturalAmplitude
+public import MathCollab.Density.Stronger.Atkinson.AtkinsonPowerIntegral
 
 @[expose] public section
 

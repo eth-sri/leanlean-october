@@ -2,7 +2,7 @@ module
 public import TaoTrudgianYang2025.HeathBrownExponentPairs
 public import MathCollab.Density.Stronger.Atkinson.FiniteWeightedGram
 public import Mathlib
-public import TaoTrudgianYang2025.BProcessBaseline
+
 public import LaterPairs.Native.SargosDualTentKernel
 public import LaterPairs.Native.SargosPlanarWindow
 
@@ -157,7 +157,6 @@ theorem integral_sargosTentPacket_character {a b : ℝ}
     integral_sargosRealTent_shift_character hb,fordAdditiveCharacter_add,Complex.ofReal_mul]
   ring
 
-
 def sargosTentCloud {ι : Type*} (S : Finset ι) (z : ι → ℂ) (x y : ι → ℝ)
     (a b : ℝ) (p : ℝ × ℝ) : ℂ :=
   ∑ i ∈ S, z i*(sargosTentPacket a b (x i) (y i) p:ℂ)
@@ -265,7 +264,6 @@ theorem sargosTentCloud_fourier_pairing {ι κ : Type*}
   intro j _
   rw [integral_const_mul,integral_sargosTentPacket_character ha hb]
   ring
-
 
 private theorem sargos_norm_integral_mul_sq {α : Type*} [MeasurableSpace α]
     {μ : Measure α} {F G : α → ℂ}
@@ -378,7 +376,6 @@ theorem sargos_tent_weighted_bilinear_bound {ι κ : Type*}
   dsimp [D,L]
   ring
 
-
                                                                              
 theorem sargos_double_large_sieve_rectangle {ι κ : Type*}
     (S : Finset ι) (T : Finset κ) (z : ι → ℂ) (w : κ → ℂ)
@@ -431,7 +428,6 @@ theorem sargos_double_large_sieve_rectangle {ι κ : Type*}
   field_simp
   ring
 
-
                                                                                
 theorem sargos_double_large_sieve_sum_norm {ι κ : Type*}
     (S : Finset ι) (T : Finset κ) (w : κ → ℂ)
@@ -468,7 +464,6 @@ theorem sargos_double_large_sieve_sum_norm {ι κ : Type*}
   rw [he,Complex.norm_real,Real.norm_eq_abs,
     abs_of_nonneg (Finset.sum_nonneg (fun _ _ => norm_nonneg _))] at h
   exact h
-
 
 def sargosIntegerNearPairs {ι : Type*} (S : Finset ι) (u : ι → ℤ)
     (v : ι → ℝ) (B : ℝ) : Finset (ι × ι) := by
@@ -593,7 +588,6 @@ theorem sargos_double_large_sieve_integer {ι κ : Type*}
   · exact hcard₂
   · positivity
   · positivity
-
 
                                                                        
 theorem sargos_double_large_sieve_family {ρ ι κ : Type*}

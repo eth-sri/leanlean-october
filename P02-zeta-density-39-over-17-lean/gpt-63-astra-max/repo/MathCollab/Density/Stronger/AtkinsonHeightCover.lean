@@ -1,5 +1,7 @@
 module
-public import MathCollab.Density.Stronger.AtkinsonCardinalityAbsorption
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.Tactic
 
 @[expose] public section
 

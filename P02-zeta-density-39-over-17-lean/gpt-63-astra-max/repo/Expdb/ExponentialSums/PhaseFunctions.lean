@@ -49,12 +49,6 @@ def modelPhaseError
     VariableFunction (VariableObject.fixed phaseInterval) ℝ :=
   fun i u ↦ modelPhaseErrorAt (F i) σ p u
 
-@[simp] theorem modelPhaseError_apply
-    (F : VariableFunction (VariableObject.fixed ℝ) ℝ) (σ : ℝ) (p i : ℕ)
-    (u : phaseInterval) :
-    modelPhaseError F σ p i u = modelPhaseErrorAt (F i) σ p u :=
-  rfl
-
 /-- The phase interval has unique derivatives. -/
 theorem uniqueDiffOn_phaseInterval : UniqueDiffOn ℝ phaseInterval :=
   uniqueDiffOn_Icc (by norm_num [phaseInterval])
@@ -107,17 +101,6 @@ def IsApproximateModelPhaseFunction
   ContDiffOn ℝ ∞ F phaseInterval ∧
     ∀ p : ℕ, p ≤ P → ∀ u : phaseInterval,
       ‖modelPhaseErrorAt F σ p u‖ ≤ δ
-
-/-- The derivatives of orders `1, …, n` of `F` are bounded by `K` on the phase interval. -/
-def HasPhaseDerivBound (F : ℝ → ℝ) (n : ℕ) (K : ℝ) : Prop :=
-  ∀ k : ℕ, 1 ≤ k → k ≤ n → ∀ u ∈ phaseInterval,
-    ‖iteratedDerivWithin k F phaseInterval u‖ ≤ K
-
-/-- A derivative bound may be restricted to a smaller order. -/
-theorem HasPhaseDerivBound.of_le {F : ℝ → ℝ} {m n : ℕ} {K : ℝ}
-    (hF : HasPhaseDerivBound F n K) (hmn : m ≤ n) :
-    HasPhaseDerivBound F m K :=
-  fun k hk hkm u hu ↦ hF k hk (hkm.trans hmn) u hu
 
 /-- The data defining a model phase when its reference exponent `σ` has already been fixed. -/
 structure IsModelPhaseFunctionWith

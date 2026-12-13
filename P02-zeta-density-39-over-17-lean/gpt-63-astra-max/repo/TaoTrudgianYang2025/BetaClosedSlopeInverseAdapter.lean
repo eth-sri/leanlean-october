@@ -1,5 +1,5 @@
 module
-public import TaoTrudgianYang2025.BProcessBaseline
+
 public import TaoTrudgianYang2025.BetaSlopeInverse
 public import TaoTrudgianYang2025.BetaClosedSlope
 public import Mathlib
@@ -66,6 +66,5 @@ theorem modelPhaseClosedSlope_deriv_bounds {σ δ : ℝ} {F : ℝ → ℝ}
   rw [← modelPhaseClosedSlope_eq_deriv hu]
   exact ⟨hm ⟨hu.1.le,hu.2.le⟩ (by norm_num) hu.2.le,
     hm (by norm_num) ⟨hu.1.le,hu.2.le⟩ hu.1.le⟩
-
 
 end TaoTrudgianYang2025

@@ -1,7 +1,7 @@
 module
 public import TaoTrudgianYang2025.HeathBrownExponentPairs
 public import Mathlib
-public import TaoTrudgianYang2025.BProcessBaseline
+
 public import LaterPairs.Native.RobertSargosNonzeroPartialSummation
 public import LaterPairs.Native.RobertSargosTaylorCount
 public import LaterPairs.Native.SargosDoubleLargeSieve
@@ -107,7 +107,6 @@ theorem robertSargos_box_frequency_bounds {A : ℝ} {r q h n : ℝ} {Q : ℕ}
       _ = _ := by simp only [abs_mul,abs_pow,abs_of_pos (show (0:ℝ) < 2 by norm_num)]
   linarith
 
-
 theorem robertSargos_third_derivative_source_range (f : ℝ → ℝ) (M : ℕ)
     {C lam : ℝ} (hC : 0 ≤ C) (hlam : 0 ≤ lam)
     (hf : ∀ x ∈ Icc (1:ℝ) M, ContDiffAt ℝ 4 f x)
@@ -169,7 +168,6 @@ theorem robertSargos_dyadic_prefix_q_range (H Q : ℕ) (r : ℤ)
   · have h : (p.1.natAbs:ℝ) ≤ (2:ℝ)^j*2 := by exact_mod_cast hhi.le
     rw [he] at h
     linarith
-
 
 theorem robertSargos_prefix_box_frequency_bounds {A : ℝ}
     (H Q : ℕ) (r : ℤ) (positive : Bool) (X Y N : ℕ)
@@ -585,7 +583,6 @@ theorem robertSargos_sample_shift_spacing (f : ℝ → ℝ) (M k : ℕ)
   have hlen : ((M-k:ℕ):ℝ) ≤ M := by exact_mod_cast Nat.sub_le M k
   gcongr
 
-
 private theorem sargos_periodic_pair_swap {ι : Type*} (S : Finset ι) (x y : ι → ℝ)
     (theta delta : ℝ) {p : ι × ι} (hp : p ∈ sargosPeriodicNearPairs S x y theta delta) :
     p.swap ∈ sargosPeriodicNearPairs S x y theta delta := by
@@ -773,7 +770,6 @@ theorem robertSargos_sample_pairs_spacing_bound (f : ℝ → ℝ) (M : ℕ)
   have hMp : (0:ℝ) ≤ M := Nat.cast_nonneg M
   nlinarith only [hb,hsum,hkterm,hhterm,h₁,h₂,h₃,h₄,hCM,hML,hMC,hMp]
 
-
 private theorem robertSargos_spacing_scale_budgets (M Q : ℕ) {T lam : ℝ}
     (hT : 2 ≤ T) (hlam : 0 < lam) (hnorm : T^13*lam = 1)
     (hQ : T^3/2 ≤ (Q:ℝ)) (hM : T^8 ≤ M) :
@@ -823,7 +819,6 @@ private theorem robertSargos_spacing_scale_budgets (M Q : ℕ) {T lam : ℝ}
     nlinarith only [h,h',hnorm]
   · rw [hthetaLam] at htheta
     exact htheta.trans (mul_le_mul_of_nonneg_left hM hlam.le)
-
 
                                                                            
 theorem robertSargos_physical_sample_spacing (f : ℝ → ℝ) (M : ℕ)

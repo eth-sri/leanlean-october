@@ -6,7 +6,8 @@ Copyright 2026 S. McColm. See third_party/twelfth/ATKINSON_PACKET_MANIFEST.json 
 third_party/twelfth/LICENSE-MIT-0.
 Mathlib dependencies retain Apache-2.0 attribution.
 -/
-public import MathCollab.Density.Stronger.Atkinson.AtkinsonNearGap
+public import MathCollab.Density.Stronger.Atkinson.AtkinsonIndexFirstDerivative
+public import MathCollab.Density.Stronger.Atkinson.AtkinsonPrefixMax
 public import Mathlib.NumberTheory.Harmonic.Bounds
 
 @[expose] public section
@@ -141,6 +142,5 @@ theorem sum_inv_distance_near_le_harmonic
       push_cast
       simp only [inv_eq_one_div]
       rw [Finset.mul_sum]
-
 
 end MathCollab.Density.Stronger.Atkinson

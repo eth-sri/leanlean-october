@@ -1,7 +1,7 @@
 module
 public import TaoTrudgianYang2025.HeathBrownExponentPairs
 public import Mathlib
-public import TaoTrudgianYang2025.BProcessBaseline
+
 public import LaterPairs.Native.SargosKernelBasic
 
 @[expose] public section
@@ -16,7 +16,6 @@ open MathCollab.Density.Stronger.Atkinson MathCollab.Density.Stronger.PointMean 
                                                                           
                                                                          
                        
-
 
 noncomputable section
 
@@ -83,7 +82,6 @@ theorem sargos_integral_symmetric_tent_character
     _ = ((2 * ∫ x in (0 : ℝ)..w,
           (1 - x / w) * Real.cos (2 * Real.pi * ξ * x) : ℝ) : ℂ) := by
       rw [intervalIntegral.integral_const_mul]
-
 
 theorem sargos_integral_symmetric_tent_character_eq_kernel
     {w : ℝ} (hw : 0 < w) (ξ : ℝ) :

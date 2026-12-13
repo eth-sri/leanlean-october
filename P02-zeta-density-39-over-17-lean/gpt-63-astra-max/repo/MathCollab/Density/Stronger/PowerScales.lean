@@ -107,15 +107,4 @@ theorem bounded_power_support_scale {T M c : ℝ} {k K : ℕ}
   exact mul_le_mul (pow_le_pow_right₀ (by norm_num) hkK) hhi
     (pow_nonneg hM k) (by positivity)
 
-/-- A fixed dyadic enlargement stays below the original height once c<1.
-This is the precise eventual assertion needed after convolution splitting. -/
-theorem fixed_scale_factor_eventually_below_height {C c : ℝ} (hc : c < 1) :
-    ∀ᶠ T : ℝ in atTop, C*T^c ≤ T := by
-  filter_upwards [eventually_gt_atTop (0 : ℝ),
-    (tendsto_rpow_atTop (show 0 < 1-c by linarith)).eventually_ge_atTop C]
-    with T hT hlarge
-  calc
-    C*T^c ≤ T^(1-c)*T^c := mul_le_mul_of_nonneg_right hlarge (by positivity)
-    _ = T := by rw [← Real.rpow_add hT]; norm_num
-
 end MathCollab.Density.Stronger

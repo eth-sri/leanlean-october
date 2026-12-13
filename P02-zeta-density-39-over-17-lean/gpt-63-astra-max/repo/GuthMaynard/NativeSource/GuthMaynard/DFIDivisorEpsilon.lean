@@ -1,5 +1,6 @@
 module
-public import GuthMaynard.NativeSource.GuthMaynard.DFIEquation26
+public import Mathlib
+public import GuthMaynard.NativeSource.GuthMaynard.ArithmeticCoefficients
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 public import Mathlib.NumberTheory.Harmonic.Bounds
 

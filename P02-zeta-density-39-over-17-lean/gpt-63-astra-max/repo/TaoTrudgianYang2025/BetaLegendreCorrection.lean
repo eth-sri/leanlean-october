@@ -1,6 +1,6 @@
 module
-public import TaoTrudgianYang2025.BProcessBaseline
-public import TaoTrudgianYang2025.BetaCutoffEstimates
+
+public import TaoTrudgianYang2025.BetaSmoothCutoff
 
 @[expose] public section
 

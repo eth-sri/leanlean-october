@@ -1,12 +1,14 @@
 module
 public import DensityEnergyGM.LargeValuesS3Refined
 public import DensityEnergyGM.HeathBrownReflection
-public import GuthMaynard.NativeSource.GuthMaynard.ClassicalEndpointSlab
+public import MathCollab.Density.Stronger.LongScalarBudget
 
 @[expose] public section
 
 open Complex Finset Filter FourierTransform MeasureTheory Real Set
 open scoped BigOperators ContDiff FourierTransform SchwartzMap
+
+open RiemannZeta.GuthMaynard
 
 namespace GuthMaynard.NativeMoment
 
@@ -159,7 +161,7 @@ theorem gmAffineLocalBumpSchwartz_one_on_dyadicLog
   have habs : |Real.log (n : ℝ) - Real.log (M : ℝ)| ≤ 1 := by
     rw [abs_of_nonneg (sub_nonneg.mpr hlogLower)]
     linarith [Real.log_two_lt_d9]
-  rw [gmAffineLocalBumpSchwartz_apply, gmCubicLocalBump_one habs]
+  rw [gmAffineLocalBumpSchwartz_apply, RiemannZeta.GuthMaynard.gmCubicLocalBump_one habs]
   norm_num
 
 /-- Exact band-limited reproducing formula for the actual source polynomial.
@@ -2506,7 +2508,7 @@ theorem gmDiscreteFourthMoment_native :
   have hδ : 0 < δ := by dsimp only [δ]; positivity
   obtain ⟨C₁, T₁, hC₁, hT₁, hRaw⟩ :=
     gmDiscreteFourthMoment_raw_native 100 ε η (by norm_num) hε hη
-  have hLogEventually := eventually_log_nat_power_le_rpow 2 δ hδ
+  have hLogEventually := MathCollab.Density.Stronger.log_pow_eventually_le_rpow 2 hδ
   rw [eventually_atTop] at hLogEventually
   obtain ⟨Tlog, hTlog⟩ := hLogEventually
   let T₀ : ℝ := max T₁ (max (Real.exp 1) Tlog)
@@ -3476,7 +3478,7 @@ theorem finiteExpSum_fourier_reproduction
     have habs : |freq a / (B * T)| ≤ 1 := by
       rw [abs_div, abs_of_pos hBT]
       exact (div_le_one hBT).2 (hfreq a ha)
-    rw [gmCubicLocalBump_one habs]
+    rw [RiemannZeta.GuthMaynard.gmCubicLocalBump_one habs]
     norm_num
   have hInt (a : α) : Integrable (fun ξ : ℝ =>
       c a * Complex.exp ((((freq a) * x : ℝ) : ℂ) * I) *

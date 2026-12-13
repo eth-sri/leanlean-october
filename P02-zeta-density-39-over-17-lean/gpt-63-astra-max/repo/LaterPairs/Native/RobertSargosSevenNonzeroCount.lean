@@ -1,7 +1,7 @@
 module
 public import TaoTrudgianYang2025.HeathBrownExponentPairs
 public import Mathlib
-public import TaoTrudgianYang2025.BProcessBaseline
+
 public import LaterPairs.Native.RobertSargosReducedCount
 public import LaterPairs.Native.RobertSargosSevenMultiplicity
 
@@ -25,7 +25,6 @@ theorem robertSargos_quadratic_difference {r q₁ q₂ h₁ h₂ n₁ n₂ : ℝ
   unfold robertSargosQuadratic robertSargosReduced
   nlinarith only [mul_eq_zero_of_left hl (2*n₂)]
 
-
 theorem RobertSargosSevenSystem.linear_real {R H Q N δ : ℝ}
     {p : RobertSargosSevenPoint} (h : RobertSargosSevenSystem R H Q N δ p) :
     robertSargosLinear p.r p.q₁ p.h₁ p.n₁ =
@@ -45,8 +44,6 @@ theorem RobertSargosSevenSystem.to_reduced {R H Q N δ : ℝ}
       δ*H*Q^2
     rw [Int.cast_sub,← robertSargos_quadratic_difference h.linear_real]
     exact h.near
-
-
 
 theorem exists_robertSargos_seven_nonzero_count (ε : ℝ) (hε : 0 < ε) :
     ∃ C : ℝ, 0 < C ∧ ∀ (S : Finset RobertSargosSevenPoint) (R H Q N δ : ℝ),

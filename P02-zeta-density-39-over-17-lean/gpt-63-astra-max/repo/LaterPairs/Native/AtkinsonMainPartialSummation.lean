@@ -1,9 +1,8 @@
 module
 public import TaoTrudgianYang2025.HeathBrownExponentPairs
 public import Mathlib
-public import TaoTrudgianYang2025.BProcessBaseline
-public import LaterPairs.Native.AtkinsonNaturalAmplitude
-public import LaterPairs.Native.IntervalAmplitudeBounds
+
+public import LaterPairs.Native.ZetaMomentKernel
 public import LaterPairs.Native.ReciprocalSecondDerivativeBounds
 
 @[expose] public section
@@ -17,7 +16,6 @@ open MathCollab.Density.Stronger.Atkinson MathCollab.Density.Stronger.PointMean 
                                                                           
                                                                      
                                                              
-
 
 noncomputable section
 

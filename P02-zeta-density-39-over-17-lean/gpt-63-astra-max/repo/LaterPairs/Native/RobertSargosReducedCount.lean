@@ -1,7 +1,7 @@
 module
 public import TaoTrudgianYang2025.HeathBrownExponentPairs
 public import Mathlib
-public import TaoTrudgianYang2025.BProcessBaseline
+
 public import LaterPairs.Native.RobertSargosGcdProjection
 public import LaterPairs.Native.RobertSargosGcdSums
 public import LaterPairs.Native.RobertSargosWeightedGcdFibers
@@ -33,8 +33,6 @@ theorem RobertSargosReducedSystem.frequency_gcd_le {R H Q δ : ℝ}
       congrArg (fun z : ℤ => (z:ℝ)) (Int.natCast_natAbs p.q₁)
   exact hcR.trans (he.trans_le h.q₁_support.2)
 
-
-
 theorem RobertSargosReducedSystem.gcd_key_mem {R H Q δ : ℝ}
     {p : RobertSargosPoint} (h : RobertSargosReducedSystem R H Q δ p) (hQ : 0 < Q) :
     robertSargosGcdKey p ∈ (Finset.Icc 1 ⌊R⌋₊) ×ˢ (Finset.Icc 1 ⌊2*Q⌋₊) := by
@@ -45,8 +43,6 @@ theorem RobertSargosReducedSystem.gcd_key_mem {R H Q δ : ℝ}
       (Nat.le_floor_iff hR).mpr h.coefficient_gcd_le⟩
   · exact Finset.mem_Icc.mpr ⟨h.frequency_gcd_pos,
       (Nat.le_floor_iff (by positivity : 0 ≤ 2*Q)).mpr (h.frequency_gcd_le hQ)⟩
-
-
 
 theorem exists_robertSargos_reduced_count (ε : ℝ) (hε : 0 < ε) :
     ∃ C : ℝ, 0 < C ∧ ∀ (S : Finset RobertSargosPoint) (R H Q δ : ℝ),

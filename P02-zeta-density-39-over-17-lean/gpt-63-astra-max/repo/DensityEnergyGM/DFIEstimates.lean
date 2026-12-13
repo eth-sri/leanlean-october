@@ -3,7 +3,8 @@ public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import Mathlib.Analysis.Fourier.FourierTransformDeriv
 public import Mathlib.Analysis.Fourier.Inversion
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-public import DensityEnergyGM.DFIEquation12
+public import Mathlib
+public import GuthMaynard.NativeSource.GuthMaynard.ArithmeticCoefficients
 
 @[expose] public section
 

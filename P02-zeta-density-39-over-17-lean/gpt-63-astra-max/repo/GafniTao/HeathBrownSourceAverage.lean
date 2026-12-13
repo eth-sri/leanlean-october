@@ -1,5 +1,5 @@
 module
-public import GafniTao.HeathBrownShiftAverage
+public import GafniTao.HeathBrownKthDerivativeSetup
 
 @[expose] public section
 
@@ -123,7 +123,6 @@ theorem norm_heathBrown_source_average_sub_le
     _ = (H : ℝ) ^ 2 := by
       rw [Finset.sum_const, nsmul_eq_mul]
       simp [Nat.card_Icc, pow_two]
-
 
 end
 

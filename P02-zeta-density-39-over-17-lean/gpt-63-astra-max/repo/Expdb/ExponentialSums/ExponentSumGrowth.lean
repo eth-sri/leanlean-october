@@ -61,10 +61,6 @@ def IsExponentSumBound (α : ℝ≥0) (β : ℝ) : Prop :=
 def exponentSumBounds (α : ℝ≥0) : Set ℝ :=
   {β : ℝ | IsExponentSumBound α β}
 
-@[simp] theorem mem_exponentSumBounds {α : ℝ≥0} {β : ℝ} :
-    β ∈ exponentSumBounds α ↔ IsExponentSumBound α β :=
-  Iff.rfl
-
 /-- The exponential sum growth exponent `β(α)` from the blueprint definition `beta-def`. -/
 def exponentSumGrowthExponent (α : ℝ≥0) : ℝ :=
   sInf (exponentSumBounds α)
@@ -149,7 +145,7 @@ theorem IsExponentSumBound.nonneg
       isModelPhaseFunction_log ha
   apply exponent_le_of_isPowerBounded_of_eventually_norm_ge_rpow
     hT hTunbounded hbound zero_lt_one
-  exact Filter.Eventually.of_forall fun i ↦ by simp
+  exact Filter.Eventually.of_forall fun i ↦ by simp [exponentialSum]
 
 private lemma exponentSumBounds_bddBelow {α : ℝ≥0} :
     BddBelow (exponentSumBounds α) :=

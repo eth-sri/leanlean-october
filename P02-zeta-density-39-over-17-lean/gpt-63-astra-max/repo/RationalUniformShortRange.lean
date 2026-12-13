@@ -1,6 +1,5 @@
 module
-public import RationalShortRange
-public import RationalMomentCover
+public import RationalMomentTheorem
 
 @[expose] public section
 

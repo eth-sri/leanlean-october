@@ -1,5 +1,5 @@
 module
-public import GafniTao.FordExponentialSum
+public import Mathlib
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 
 @[expose] public section

@@ -3,9 +3,8 @@ public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 public import Mathlib.Analysis.Calculus.Deriv.Support
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 public import Mathlib.Analysis.Normed.Group.Bounded
-public import DensityEnergyGM.DFIDelta
+
 public import DensityEnergyGM.DFIEstimates
-public import DensityEnergyGM.DFIEquation21
 
 @[expose] public section
 
@@ -23,12 +22,6 @@ constructs the two smooth cutoffs from ordinary `ContDiffBump`s.  The
 derivative constants are obtained from compact support, so no analytic
 existence assumption is introduced.
 -/
-
-/-- The centered bump used for the redundant factor before DFI equation
-(21). -/
-noncomputable def dfiStandardRedundantBump (U : ℝ) (hU : 0 < U) :
-    ContDiffBump (0 : ℝ) :=
-  ⟨U / 2, U, by positivity, by linarith⟩
 
 /-! ## A genuinely scale-uniform redundant-cutoff family -/
 

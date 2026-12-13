@@ -10,7 +10,7 @@ reduced to the stationary source inequality by Atkinson.AtkinsonSourceAssembly.
 No unconditional high-value, twelfth-moment or stronger-density bound is asserted.
 -/
 public import MathCollab.Density.Stronger.MomentGrowth
-public import MathCollab.Density.Stronger.AtkinsonGlobalCardinality
+public import MathCollab.Density.Stronger.AtkinsonHeightCover
 public import WeylPort.GrowthAlgebra
 
 @[expose] public section
@@ -45,16 +45,5 @@ def PointMeanInput : Prop :=
         V ^ (2 : ℕ) * (W.card : ℝ) ≤
           C * Real.log T *
             ((W.card : ℝ) + 4 * (∫ u in center - G..center + G, zetaMomentCriticalNorm u ^ (2 : ℕ)))
-
-/-- Explicit, currently unproved physical packet input, with constants
-chosen before height, width, localization interval and finite set. -/
-def LocalMeanPacketInput : Prop :=
-  ∀ δ κ ν : ℝ, 0 < δ → 0 < κ → 0 < ν →
-    ∃ C : ℝ, 0 < C ∧ ∃ D : ℝ, 0 < D ∧ ∃ H₀ : ℝ, 40000 ≤ H₀ ∧
-      ∀ H G A L : ℝ, ∀ W : Finset ℝ, H₀ ≤ H → 0 < G → separatedAt G W →
-      (∀ t ∈ W, H ≤ t ∧ t ≤ 2*H ∧ t^δ ≤ G ∧ G ≤ t^(1/2-δ) ∧ t^(1/4+κ) ≤ G) →
-      (∀ t ∈ W, A ≤ t ∧ t ≤ A+L) →
-      (∑ t ∈ W, atkinsonLocalMeanExcess G t (C*G*Real.log t))^2 ≤
-        D*H^ν*((W.card:ℝ)*H/G+(W.card:ℝ)^2*Real.sqrt (G*L))
 
 end MathCollab.Density.Stronger.Peaks

@@ -417,13 +417,6 @@ theorem GMAffineSupportedOn.mono
   intro hab
   exact hu ⟨hca.trans hab.1, hab.2.trans hbd⟩
 
-/-- Intrinsic Fourier-to-mass ratio used to keep all normalized tail
-constants uniform during the finite descent. -/
-def GMAffineFourierMassBound
-    (n : ℕ) (D : ℝ) (f : SchwartzMap ℝ ℝ) : Prop :=
-  SchwartzMap.seminorm ℝ n 0 (fourier (gmAffineComplexify f)) ≤
-    D * ∫ x : ℝ, f x
-
 theorem GMAffineSourceSupported.supportedOn
     {f : ℝ → ℝ} (hf : GMAffineSourceSupported f) :
     GMAffineSupportedOn (1 / 2 : ℝ) 2 f := hf
@@ -443,19 +436,6 @@ theorem GMAffineSourceSupported.iterationSupported
   apply hf u
   intro husource
   exact hu ⟨(by linarith [husource.1]), (by linarith [husource.2])⟩
-
-/-- The quantitative Fourier-decay hypothesis in Guth--Maynard
-Proposition 9.1.  The order-zero Schwartz seminorm is the literal
-supremum norm of the complexified source in the normalization used by
-Mathlib's Schwartz API.  Quantifying the constants before the frequency
-variable records the uniformity required by the paper. -/
-def GMAffineFourierDecayAt
-    (T : ℝ) (f : SchwartzMap ℝ ℝ) : Prop :=
-  ∀ epsilon : ℝ, 0 < epsilon → ∀ n : ℕ,
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ xi : ℝ, xi ≠ 0 →
-      ‖fourier (gmAffineComplexify f) xi‖ ≤
-        C * T ^ epsilon * (T / |xi|) ^ n *
-          SchwartzMap.seminorm ℝ 0 0 (gmAffineComplexify f)
 
 /-- For a nonnegative source the order-zero Fourier seminorm is bounded
 by its mass.  This is the precise replacement for the paper's use of
@@ -778,22 +758,6 @@ theorem gmAffineTildeSchwartz_supportedOn
       apply hu
       constructor <;> linarith [hut.1, hut.2]
     simp [hsupp (u - t) hut]
-
-/-- The literal finite sequence of fixed-scale smoothings used in the
-natural-number implementation of the Section 9 exponent descent. -/
-noncomputable def gmAffineTildeIterate
-    (S : ℝ) (hS : 0 < S) (f : SchwartzMap ℝ ℝ) (j : ℕ) :
-    SchwartzMap ℝ ℝ :=
-  Nat.rec f (fun _ g => gmAffineTildeSchwartz S hS g) j
-
-@[simp] theorem gmAffineTildeIterate_zero
-    (S : ℝ) (hS : 0 < S) (f : SchwartzMap ℝ ℝ) :
-    gmAffineTildeIterate S hS f 0 = f := rfl
-
-@[simp] theorem gmAffineTildeIterate_succ
-    (S : ℝ) (hS : 0 < S) (f : SchwartzMap ℝ ℝ) (j : ℕ) :
-    gmAffineTildeIterate S hS f (j + 1) =
-      gmAffineTildeSchwartz S hS (gmAffineTildeIterate S hS f j) := rfl
 
 /-- The positive-sign affine subfamily appearing after Cauchy--Schwarz in
 (9.8).  Its shift range is the same finite shell as the project `J`. -/
@@ -1387,20 +1351,6 @@ theorem exists_global_card_gmAffineFirstPoissonPairs_middle_real_le
     exact (natAbs_le_abs_add_gmAffineFirstPoissonRadius hM₁ hM₃ hQ hs).trans
       (by simpa only [add_comm] using
         (add_le_add_right hxiUpper (gmAffineFirstPoissonRadius M₁ M₃ Q)))
-
-/-- Scale-specialized consequence of the single global divisor constant. -/
-theorem exists_uniform_card_gmAffineFirstPoissonPairs_middle_real_le
-    {epsilon : ℝ} (hepsilon : 0 < epsilon)
-    {M₁ M₃ : ℕ} (hM₁ : 0 < M₁) (hM₃ : 0 < M₃)
-    {Q Y : ℝ} (hQ : 0 < Q) (hY : 0 ≤ Y) :
-    ∃ C : ℝ, 0 < C ∧ ∀ xi : ℝ,
-      gmAffineFirstPoissonRadius M₁ M₃ Q ≤ |xi| → |xi| ≤ Y →
-      ((gmAffineFirstPoissonPairs M₁ M₃ Q xi).card : ℝ) ≤
-        C * (Y + gmAffineFirstPoissonRadius M₁ M₃ Q) ^ epsilon *
-          (2 * gmAffineFirstPoissonRadius M₁ M₃ Q + 3) := by
-  obtain ⟨C, hC, hbound⟩ :=
-    exists_global_card_gmAffineFirstPoissonPairs_middle_real_le hepsilon
-  exact ⟨C, hC, hbound hM₁ hM₃ hQ hY⟩
 
 /-- Exact finite reindexing of the nested first-Poisson sum by retained
 `(m₁, ℓ)` pairs.  This is the sum-level companion to the cardinality
@@ -4328,30 +4278,6 @@ theorem sum_gmAffineMiddleTail_mass_le_source_decay_of_constant
     _ = (L.card : ℝ) * 4 * Q * F ^ 2 := by ring
     _ = _ := by rfl
 
-/-- The complete omitted first-frequency tail is negligible at arbitrary
-order once the outer cutoff scale dominates the physical translation
-width.  The cardinality of the original finite first-Poisson range is
-kept explicit for the later `T^6` comparison. -/
-theorem exists_sum_gmAffineMiddleTail_mass_le_source_decay
-    {T epsilon : ℝ} (hT : 0 < T) (hepsilon : 0 < epsilon)
-    (n : ℕ) (f : SchwartzMap ℝ ℝ)
-    (hdecay : GMAffineFourierDecayAt T f) :
-    ∃ C : ℝ, 0 ≤ C ∧
-      ∀ (L : Finset ℤ) {A Q B : ℝ}, 0 < A → 0 < Q → 0 < B →
-      ∀ {M₂ : ℕ}, 0 < M₂ →
-      4 * Q * (M₂ : ℝ) / A ≤ B →
-      (∑ ell ∈ gmAffineMiddleTail L B M₂,
-        gmAffineMiddleBlockMass f Q A M₂ ell) ≤
-        (L.card : ℝ) * 4 * Q *
-          (((gmAffinePositiveShell M₂).card : ℝ) * (2 * M₂ : ℝ) *
-            (C * T ^ epsilon * (2 * T / B) ^ n *
-              SchwartzMap.seminorm ℝ 0 0 (gmAffineComplexify f))) ^ 2 := by
-  obtain ⟨C, hC, hCdecay⟩ := hdecay epsilon hepsilon n
-  refine ⟨C, hC, ?_⟩
-  intro L A Q B hA hQ hB M₂ hM₂ hwidth
-  exact sum_gmAffineMiddleTail_mass_le_source_decay_of_constant
-    hT hC n f hCdecay L hA hQ hB hM₂ hwidth
-
 /-- Negation of a finite frequency set.  The first Poisson formula uses
 `-ℓ` in the middle Fourier block, whereas the corrected `Sigma_II` is
 indexed by its actual Fourier frequency. -/
@@ -4758,51 +4684,6 @@ theorem integral_gmAffineMiddleFrequencyRegion_fourier_sq_le_uniform_pairs_add_f
         ring
     _ = _ := by rfl
 
-/-- Full Region-II Fourier energy after composing the uniform divisor
-count with the exact first-Poisson and `Sigma_II` reductions. -/
-theorem exists_integral_gmAffineMiddleFrequencyRegion_fourier_sq_le_sigmaIIReal_add_tails
-    {epsilon : ℝ} (hepsilon : 0 < epsilon) (n : ℕ)
-    (f : SchwartzMap ℝ ℝ) {M₁ M₂ M₃ : ℕ}
-    (hM₁ : 0 < M₁) (hM₂ : 0 < M₂) (hM₃ : 0 < M₃)
-    {Q Y B : ℝ} (hQ : 0 < Q) (hY : 0 ≤ Y) (hB : 0 < B) :
-    ∃ C : ℝ, 0 < C ∧
-      (∫ xi in gmAffineMiddleFrequencyRegion
-          (gmAffineFirstPoissonRadius M₁ M₃ Q) Y,
-        ‖fourier (gmAffineSmoothTransformSchwartz f M₁ M₂ M₃) xi‖ ^ 2) ≤
-        2 *
-          (C * (Y + gmAffineFirstPoissonRadius M₁ M₃ Q) ^ epsilon *
-            (2 * gmAffineFirstPoissonRadius M₁ M₃ Q + 3)) *
-          ((32 * M₃ : ℝ) *
-            SchwartzMap.seminorm ℝ 0 0 gmAffineLocalBumpDual ^ 2 *
-            (‖gmAffineSigmaIIReal f B Q (8 * M₃) M₂‖ +
-              ∑ k ∈ gmAffineMiddleTail
-                  (gmAffineNegFrequencyImage
-                    (gmAffineFirstPoissonEllRange M₁ M₃ Q Y)) B M₂,
-                gmAffineMiddleBlockMass f Q (8 * M₃) M₂ k)) +
-        4 * Y * (gmAffinePoissonFarEnvelope n f M₁ M₂ M₃ Q) ^ 2 := by
-  obtain ⟨C, hC, hcard⟩ :=
-    exists_uniform_card_gmAffineFirstPoissonPairs_middle_real_le
-      hepsilon hM₁ hM₃ hQ hY
-  refine ⟨C, hC, ?_⟩
-  let D : ℝ := C * (Y + gmAffineFirstPoissonRadius M₁ M₃ Q) ^ epsilon *
-    (2 * gmAffineFirstPoissonRadius M₁ M₃ Q + 3)
-  have hR : 0 ≤ gmAffineFirstPoissonRadius M₁ M₃ Q := by
-    unfold gmAffineFirstPoissonRadius
-    positivity
-  have hD : 0 ≤ D := by
-    dsimp only [D]
-    positivity
-  have hfull :=
-    integral_gmAffineMiddleFrequencyRegion_fourier_sq_le_uniform_pairs_add_far
-      n f hM₁ hM₂ hM₃ hQ hY hD (fun xi hxiLower hxiUpper =>
-        hcard xi hxiLower.le hxiUpper)
-  have hpairs :=
-    sum_integral_gmAffineRetainedFirstPoissonPairSquare_le_sigmaIIReal_add_tail
-      (Y := Y) f hM₁ hM₂ hM₃ hQ hB
-  refine hfull.trans ?_
-  have hcoef : 0 ≤ 2 * D := by positivity
-  exact add_le_add (mul_le_mul_of_nonneg_left hpairs hcoef) le_rfl
-
 /-- Region-II estimate with explicitly supplied divisor and Fourier-decay
 constants.  Neither constant is selected after the scale triple or height;
 this is the source quantifier order needed by the iterative argument. -/
@@ -4871,64 +4752,6 @@ theorem integral_gmAffineMiddleFrequencyRegion_fourier_sq_le_sigmaIIReal_add_sou
     · positivity
   · exact le_rfl
 
-/-- Region-II estimate with the complete first-frequency tail replaced
-by its arbitrary-order source Fourier-decay bound.  The two constants
-have the correct quantifier order: both are chosen before the scale
-triple and Fourier variable. -/
-theorem exists_integral_gmAffineMiddleFrequencyRegion_fourier_sq_le_sigmaIIReal_add_source_tails
-    {epsilon : ℝ} (hepsilon : 0 < epsilon) (n : ℕ)
-    {T : ℝ} (hT : 0 < T) (f : SchwartzMap ℝ ℝ)
-    (hdecay : GMAffineFourierDecayAt T f)
-    {M₁ M₂ M₃ : ℕ}
-    (hM₁ : 0 < M₁) (hM₂ : 0 < M₂) (hM₃ : 0 < M₃)
-    {Q Y B : ℝ} (hQ : 0 < Q) (hY : 0 ≤ Y) (hB : 0 < B)
-    (hwidth : 4 * Q * (M₂ : ℝ) / (8 * M₃ : ℝ) ≤ B) :
-    ∃ Cdiv Ctail : ℝ, 0 < Cdiv ∧ 0 ≤ Ctail ∧
-      (∫ xi in gmAffineMiddleFrequencyRegion
-          (gmAffineFirstPoissonRadius M₁ M₃ Q) Y,
-        ‖fourier (gmAffineSmoothTransformSchwartz f M₁ M₂ M₃) xi‖ ^ 2) ≤
-        2 *
-          (Cdiv * (Y + gmAffineFirstPoissonRadius M₁ M₃ Q) ^ epsilon *
-            (2 * gmAffineFirstPoissonRadius M₁ M₃ Q + 3)) *
-          ((32 * M₃ : ℝ) *
-            SchwartzMap.seminorm ℝ 0 0 gmAffineLocalBumpDual ^ 2 *
-            (‖gmAffineSigmaIIReal f B Q (8 * M₃) M₂‖ +
-              ((gmAffineFirstPoissonEllRange M₁ M₃ Q Y).card : ℝ) *
-                4 * Q *
-                (((gmAffinePositiveShell M₂).card : ℝ) * (2 * M₂ : ℝ) *
-                  (Ctail * T ^ epsilon * (2 * T / B) ^ n *
-                    SchwartzMap.seminorm ℝ 0 0 (gmAffineComplexify f))) ^ 2)) +
-        4 * Y * (gmAffinePoissonFarEnvelope n f M₁ M₂ M₃ Q) ^ 2 := by
-  obtain ⟨Cdiv, hCdiv, hfull⟩ :=
-    exists_integral_gmAffineMiddleFrequencyRegion_fourier_sq_le_sigmaIIReal_add_tails
-      hepsilon n f hM₁ hM₂ hM₃ hQ hY hB
-  obtain ⟨Ctail, hCtail, htail⟩ :=
-    exists_sum_gmAffineMiddleTail_mass_le_source_decay
-      hT hepsilon n f hdecay
-  refine ⟨Cdiv, Ctail, hCdiv, hCtail, hfull.trans ?_⟩
-  let D : ℝ := Cdiv *
-    (Y + gmAffineFirstPoissonRadius M₁ M₃ Q) ^ epsilon *
-      (2 * gmAffineFirstPoissonRadius M₁ M₃ Q + 3)
-  let K : ℝ := (32 * M₃ : ℝ) *
-    SchwartzMap.seminorm ℝ 0 0 gmAffineLocalBumpDual ^ 2
-  have hR : 0 ≤ gmAffineFirstPoissonRadius M₁ M₃ Q := by
-    unfold gmAffineFirstPoissonRadius
-    positivity
-  have hD : 0 ≤ D := by dsimp only [D]; positivity
-  have hK : 0 ≤ K := by dsimp only [K]; positivity
-  have htail' := htail
-    (gmAffineNegFrequencyImage
-      (gmAffineFirstPoissonEllRange M₁ M₃ Q Y))
-    (show 0 < (8 * M₃ : ℝ) by positivity) hQ hB hM₂ hwidth
-  rw [card_gmAffineNegFrequencyImage] at htail'
-  apply add_le_add
-  · apply mul_le_mul_of_nonneg_left
-    · apply mul_le_mul_of_nonneg_left
-      · exact add_le_add le_rfl htail'
-      · exact hK
-    · positivity
-  · exact le_rfl
-
 /-- Exact unit-window normalization of the corrected middle-frequency
 quantity.  This is the faithful bridge from the first Poisson width `Q` to
 the unit-width equation-(9.7) analysis. -/
@@ -4989,72 +4812,6 @@ theorem norm_gmAffineSigmaIIReal_le_J_add_far
   exact mul_le_mul_of_nonneg_left
     (norm_gmAffineSigmaII_le_J_add_far
       n hT hQ hQT hM₂ f hf hsupp (A / Q)) hQ.le
-
-/-- Source-faithful Region-II estimate without the spurious restriction
-`M₂ ≤ T`.  The second-Poisson cutoff `B` is allowed to cover both the
-ambient Fourier scale and the translated physical `tau` window.  Its
-smoothing scale is therefore the exact `B / Q`; in the source-normalized
-application below we take `B = T Q + 4 Q M₂ / (8 M₃)`, so `B / Q ≥ T`
-and the finite support margin only improves. -/
-theorem exists_integral_gmAffineMiddleFrequencyRegion_fourier_sq_le_J_at_cutoff
-    {epsilon : ℝ} (hepsilon : 0 < epsilon) (n : ℕ)
-    {T Q B : ℝ} (hT : 0 < T) (hQ : 0 < Q) (hB : 0 < B)
-    (hQB : Q ≤ B)
-    (f : SchwartzMap ℝ ℝ) (hf : ∀ x, 0 ≤ f x)
-    (hsupp : GMAffineIterationSupported f)
-    (hdecay : GMAffineFourierDecayAt T f)
-    {M₁ M₂ M₃ : ℕ}
-    (hM₁ : 0 < M₁) (hM₂ : 0 < M₂) (hM₃ : 0 < M₃)
-    {Y : ℝ} (hY : 0 ≤ Y)
-    (hwidth : 4 * Q * (M₂ : ℝ) / (8 * M₃ : ℝ) ≤ B) :
-    ∃ Cdiv Ctail : ℝ, 0 < Cdiv ∧ 0 ≤ Ctail ∧
-      (∫ xi in gmAffineMiddleFrequencyRegion
-          (gmAffineFirstPoissonRadius M₁ M₃ Q) Y,
-        ‖fourier (gmAffineSmoothTransformSchwartz f M₁ M₂ M₃) xi‖ ^ 2) ≤
-        2 *
-          (Cdiv * (Y + gmAffineFirstPoissonRadius M₁ M₃ Q) ^ epsilon *
-            (2 * gmAffineFirstPoissonRadius M₁ M₃ Q + 3)) *
-          ((32 * M₃ : ℝ) *
-            SchwartzMap.seminorm ℝ 0 0 gmAffineLocalBumpDual ^ 2 *
-            (Q * (16 * (M₂ : ℝ) ^ 2 *
-              ((Q / M₂) * SchwartzMap.seminorm ℝ 0 0 gmAffineLocalBumpDual) *
-                (Real.sqrt (∫ u : ℝ, f u ^ 2) *
-                  Real.sqrt (gmAffineJ
-                    (gmAffineTildeSchwartz (B / Q) (by positivity) f) M₂)) +
-              16 * (M₂ : ℝ) ^ 2 *
-                ((gmAffinePositiveShell M₂).card : ℝ) ^ 2 *
-                  gmAffineMiddleFarBound n B Q M₂ *
-                    (∫ u : ℝ, |f u|) ^ 2) +
-              ((gmAffineFirstPoissonEllRange M₁ M₃ Q Y).card : ℝ) *
-                4 * Q *
-                (((gmAffinePositiveShell M₂).card : ℝ) * (2 * M₂ : ℝ) *
-                  (Ctail * T ^ epsilon * (2 * T / B) ^ n *
-                    SchwartzMap.seminorm ℝ 0 0 (gmAffineComplexify f))) ^ 2)) +
-        4 * Y * (gmAffinePoissonFarEnvelope n f M₁ M₂ M₃ Q) ^ 2 := by
-  obtain ⟨Cdiv, Ctail, hCdiv, hCtail, hmiddle⟩ :=
-    exists_integral_gmAffineMiddleFrequencyRegion_fourier_sq_le_sigmaIIReal_add_source_tails
-      hepsilon n hT f hdecay hM₁ hM₂ hM₃ hQ hY hB hwidth
-  refine ⟨Cdiv, Ctail, hCdiv, hCtail, hmiddle.trans ?_⟩
-  have hsigma := norm_gmAffineSigmaIIReal_le_J_add_far
-    n hB hQ (show 0 < (8 * M₃ : ℝ) by positivity)
-      hQB hM₂ f hf hsupp
-  let D : ℝ := Cdiv *
-    (Y + gmAffineFirstPoissonRadius M₁ M₃ Q) ^ epsilon *
-      (2 * gmAffineFirstPoissonRadius M₁ M₃ Q + 3)
-  let K : ℝ := (32 * M₃ : ℝ) *
-    SchwartzMap.seminorm ℝ 0 0 gmAffineLocalBumpDual ^ 2
-  have hR : 0 ≤ gmAffineFirstPoissonRadius M₁ M₃ Q := by
-    unfold gmAffineFirstPoissonRadius
-    positivity
-  have hD : 0 ≤ D := by dsimp only [D]; positivity
-  have hK : 0 ≤ K := by dsimp only [K]; positivity
-  apply add_le_add
-  · apply mul_le_mul_of_nonneg_left
-    · apply mul_le_mul_of_nonneg_left
-      · exact add_le_add hsigma le_rfl
-      · exact hK
-    · positivity
-  · exact le_rfl
 
 theorem gmAffineFirstPoissonRadius_le_of_scale
     {M M₁ M₃ : ℕ} (hM₁M : M₁ ≤ M) (hM₃ : 0 < M₃)
@@ -6264,60 +6021,6 @@ theorem gmAffineRegionIIIRawBound_le_source
   unfold gmAffineRegionIIIRawBound gmAffineRegionIIISourceBound
   exact mul_le_mul henvSq hfactor hfactorNonneg (by positivity)
 
-/-- Complete raw form of Guth--Maynard Lemma 9.2, attached to the
-literal scale triple attaining `J(f)`.  No tail, support, or scale term
-has yet been hidden in asymptotic notation. -/
-theorem exists_gmAffineJ_le_raw_lemma92
-    {epsilon : ℝ} (hepsilon : 0 < epsilon) (n : ℕ) (hn : 1 ≤ n)
-    {T Q Y : ℝ} (hT : 1 ≤ T) (hQ : 1 ≤ Q)
-    (hY : 0 < Y)
-    (f : SchwartzMap ℝ ℝ) (hf : ∀ x, 0 ≤ f x)
-    (hsupp : GMAffineIterationSupported f)
-    (hdecay : GMAffineFourierDecayAt T f)
-    {M : ℕ} (hM : 0 < M) (hQMY : Q * (M : ℝ) ≤ 4 * Y) :
-    ∃ M₁ M₂ M₃ : ℕ, ∃ Cdiv Ctail : ℝ,
-      (M₁, M₂, M₃) ∈ gmAffineScaleTriples M ∧
-      0 < Cdiv ∧ 0 ≤ Ctail ∧
-      gmAffineJ f M ≤
-        (gmAffineRegionIConstant n) ^ 2 * Q ^ 3 * (M : ℝ) ^ 6 *
-            (∫ x : ℝ, f x) ^ 2 +
-          gmAffineRegionIIRawBound epsilon n T Q Y
-            (zero_lt_one.trans_le hT) (zero_lt_one.trans_le hQ)
-            f M₁ M₂ M₃ Cdiv Ctail +
-          gmAffineRegionIIIRawBound n Y f M₁ M₂ M₃ Q := by
-  obtain ⟨M₁, M₂, M₃, hscale, hJ⟩ :=
-    exists_gmAffineJ_le_source_regionI_add_middle_add_high
-      n hn f hf hM hQ hY hQMY
-  rcases mem_gmAffineScaleTriples.mp hscale with
-    ⟨hM₁, hM₁M, hM₂, hM₂M, hM₃, hM₃M⟩
-  let B := gmAffineSecondPoissonCutoff T Q M₂ M₃
-  have hTpos : 0 < T := zero_lt_one.trans_le hT
-  have hQpos : 0 < Q := zero_lt_one.trans_le hQ
-  have hBpos : 0 < B := by
-    dsimp only [B]
-    exact gmAffineSecondPoissonCutoff_pos hTpos hQpos
-  obtain ⟨Cdiv, Ctail, hCdiv, hCtail, hmiddle⟩ :=
-    exists_integral_gmAffineMiddleFrequencyRegion_fourier_sq_le_J_at_cutoff
-      hepsilon n hTpos hQpos hBpos
-        (by dsimp only [B]; exact
-          gmAffineSecondPoissonCutoff_ge_Q hT (zero_le_one.trans hQ))
-        f hf hsupp hdecay hM₁ hM₂ hM₃ hY.le
-        (by dsimp only [B]; exact
-          gmAffineSecondPoissonCutoff_width hTpos hQpos)
-  have hmiddleRaw :
-      (∫ xi in gmAffineMiddleFrequencyRegion
-          (gmAffineFirstPoissonRadius M₁ M₃ Q) Y,
-        ‖fourier (gmAffineSmoothTransformSchwartz f M₁ M₂ M₃) xi‖ ^ 2) ≤
-        gmAffineRegionIIRawBound epsilon n T Q Y hTpos hQpos
-          f M₁ M₂ M₃ Cdiv Ctail := by
-    dsimp only [B] at hmiddle
-    unfold gmAffineRegionIIRawBound
-    dsimp only
-    convert hmiddle using 1
-    all_goals ring_nf
-  refine ⟨M₁, M₂, M₃, Cdiv, Ctail, hscale, hCdiv, hCtail, ?_⟩
-  exact hJ.trans (add_le_add (add_le_add le_rfl hmiddleRaw) le_rfl)
-
 /-- Raw Lemma 9.2 with divisor and Fourier constants fixed before the
 height and before the maximizing scale triple.  This is the uniform form
 that may be iterated in Proposition 9.1. -/
@@ -6399,56 +6102,6 @@ theorem exists_gmAffineJ_le_raw_lemma92_of_constants
     all_goals ring_nf
   refine ⟨M₁, M₂, M₃, hscale, ?_⟩
   exact hJ.trans (add_le_add (add_le_add le_rfl hmiddleRaw) le_rfl)
-
-/-- Fully collapsed analytic form of Lemma 9.2 before the source choices
-`Q = T^η` and `Y = T⁶`.  Every term comes from the literal triple attaining
-`J(f)`; the only remaining work is explicit power absorption. -/
-theorem exists_gmAffineJ_le_source_lemma92_components
-    {epsilon : ℝ} (hepsilon : 0 < epsilon) (n : ℕ) (hn : 1 ≤ n)
-    {T Q Y : ℝ} (hT : 1 ≤ T) (hQ : 1 ≤ Q) (hY : 0 < Y)
-    (f : SchwartzMap ℝ ℝ) (hf : ∀ x, 0 ≤ f x)
-    (hsupp : GMAffineIterationSupported f)
-    (hdecay : GMAffineFourierDecayAt T f)
-    {M : ℕ} (hM : 0 < M) (hMT : (M : ℝ) ≤ T ^ 4)
-    (hQMY : Q * (M : ℝ) ≤ 4 * Y) :
-    ∃ M₁ M₂ M₃ : ℕ, ∃ Cdiv Ctail : ℝ,
-      (M₁, M₂, M₃) ∈ gmAffineScaleTriples M ∧
-      0 < Cdiv ∧ 0 ≤ Ctail ∧
-      gmAffineJ f M ≤
-        (gmAffineRegionIConstant n) ^ 2 * Q ^ 3 * (M : ℝ) ^ 6 *
-            (∫ x : ℝ, f x) ^ 2 +
-          (Cdiv * gmAffineRegionIICoreConstant *
-            (Y + gmAffineFirstPoissonRadius M₁ M₃ Q) ^ epsilon *
-            Q ^ 3 * (M : ℝ) ^ 2 *
-            (Real.sqrt (∫ u : ℝ, f u ^ 2) *
-              Real.sqrt (gmAffineJ
-                (gmAffineTildeSchwartz
-                  (gmAffineSecondPoissonCutoff T Q M₂ M₃ / Q)
-                  (by unfold gmAffineSecondPoissonCutoff; positivity) f) M₂)) +
-            gmAffineRegionIITailSourceBound epsilon n T Q Y
-              f M Cdiv Ctail) +
-          gmAffineRegionIIISourceBound n Y f M Q := by
-  obtain ⟨M₁, M₂, M₃, Cdiv, Ctail, hscale, hCdiv, hCtail, hJ⟩ :=
-    exists_gmAffineJ_le_raw_lemma92 hepsilon n hn hT hQ hY
-      f hf hsupp hdecay hM hQMY
-  rcases mem_gmAffineScaleTriples.mp hscale with
-    ⟨hM₁, hM₁M, hM₂, hM₂M, hM₃, hM₃M⟩
-  have hcore := gmAffineRegionIICoreRawBound_le_source
-    (zero_lt_one.trans_le hT) hQ hY.le f
-      hM₁ hM₁M hM₂ hM₂M hM₃ hM₃M hCdiv.le
-      (epsilon := epsilon) (Cdiv := Cdiv)
-  have htail := gmAffineRegionIITailRawBound_le_source
-    hepsilon.le hT hQ hY hCdiv.le hCtail f hf
-      hM₁ hM₁M hM₂ hM₂M hM₃ hM₃M hMT hQMY
-      (n := n)
-  have hhigh := gmAffineRegionIIIRawBound_le_source
-    n hn f hQ hY hM₁ hM₁M hM₂ hM₂M hM₃ hM₃M
-  have hsplit := gmAffineRegionIIRawBound_eq_core_add_tail
-    epsilon n (zero_lt_one.trans_le hT) (zero_lt_one.trans_le hQ)
-      f M₁ M₂ M₃ Cdiv Ctail (Y := Y)
-  refine ⟨M₁, M₂, M₃, Cdiv, Ctail, hscale, hCdiv, hCtail, hJ.trans ?_⟩
-  rw [hsplit]
-  exact add_le_add (add_le_add le_rfl (add_le_add hcore htail)) hhigh
 
 /-- Uniform-constant version of the completely collapsed Lemma 9.2
 components.  The returned maximizing triple carries no newly selected
@@ -6955,18 +6608,6 @@ theorem gmAffineIterationRegionIIHighTail_scale_le
         ((T ^ gmAffineIterationEta delta) ^ n) ^ 2 := by
       field_simp [hQpos.ne']
 
-/-- Fixed (in height and affine scale) coefficient left after all three
-Region-II tail scales are stripped off. -/
-noncomputable def gmAffineRegionIITailAbsorptionConstant
-    (n : ℕ) (f : SchwartzMap ℝ ℝ) (Cdiv Ctail : ℝ) : ℝ :=
-  (512 * Cdiv *
-      SchwartzMap.seminorm ℝ 0 0 gmAffineLocalBumpDual ^ 2) *
-      (64 * gmAffineMiddleFarSourceConstant n *
-          (∫ u : ℝ, |f u|) ^ 2 +
-        192 * 3 * (4 : ℝ) ^ n * Ctail ^ 2 *
-          SchwartzMap.seminorm ℝ 0 0 (gmAffineComplexify f) ^ 2) +
-    4 * (gmAffineRegionIFarConstant n * (∫ x : ℝ, f x)) ^ 2
-
 /-- Function-independent coefficient obtained after imposing a
 Fourier-to-mass ratio bound. -/
 noncomputable def gmAffineRegionIITailMassConstant
@@ -7128,34 +6769,6 @@ theorem gmAffineIterationQ_cube_le
   have heta := ten_mul_gmAffineIterationEta_le hdelta.le
   have hetaNonneg := (gmAffineIterationEta_pos hdelta).le
   linarith
-
-/-- The height-specialized recurrence produced by the complete three-region
-Lemma 9.2 calculation.  Naming this proposition exposes the quantifier order
-needed below: the decay order and analytic constants can be fixed before the
-height and affine scale. -/
-def GMAffineLemma92RecurrenceAt
-    (delta Cdiv Ctail : ℝ) (n : ℕ) (T : ℝ)
-    (hT : 0 < T) (f : SchwartzMap ℝ ℝ) (M : ℕ) : Prop :=
-  ∃ M₁ M₂ M₃ : ℕ,
-    (M₁, M₂, M₃) ∈ gmAffineScaleTriples M ∧
-    gmAffineJ f M ≤
-      (gmAffineRegionIConstant n) ^ 2 * T ^ delta *
-          (M : ℝ) ^ 6 * (∫ x : ℝ, f x) ^ 2 +
-        (Cdiv * gmAffineRegionIICoreConstant * T ^ delta *
-          (M : ℝ) ^ 2 *
-          (Real.sqrt (∫ u : ℝ, f u ^ 2) *
-            Real.sqrt (gmAffineJ
-              (gmAffineTildeSchwartz
-                (gmAffineSecondPoissonCutoff T
-                  (T ^ gmAffineIterationEta delta) M₂ M₃ /
-                  (T ^ gmAffineIterationEta delta))
-                (by
-                  apply div_pos
-                  · exact gmAffineSecondPoissonCutoff_pos
-                      hT (Real.rpow_pos_of_pos hT _)
-                  · exact Real.rpow_pos_of_pos hT _) f) M₂)) +
-          gmAffineRegionIITailAbsorptionConstant n f Cdiv Ctail) +
-        2 * gmAffineRegionIIIEnvelopeConstant n f ^ 2
 
 /-- Lemma 9.2 recurrence with every omitted-frequency term expressed as a
 function-independent multiple of the current positive mass squared. -/

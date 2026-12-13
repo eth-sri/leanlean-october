@@ -1,5 +1,5 @@
 module
-public import GuthMaynard.Improvement.UnequalSourceScales
+public import GuthMaynard.AffineSource.LargeValuesAffineHeight
 
 @[expose] public section
 set_option autoImplicit false

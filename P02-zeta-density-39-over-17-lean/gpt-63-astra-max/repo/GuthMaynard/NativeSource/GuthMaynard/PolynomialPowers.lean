@@ -4,7 +4,7 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import GuthMaynard.NativeSource.GuthMaynard.ZeroDetector
-public import GuthMaynard.NativeSource.GuthMaynard.Asymptotics
+
 public import GuthMaynard.NativeSource.GuthMaynard.Pigeonhole
 public import GuthMaynard.NativeSource.GuthMaynard.DirichletPolynomial
 public import Mathlib.Tactic

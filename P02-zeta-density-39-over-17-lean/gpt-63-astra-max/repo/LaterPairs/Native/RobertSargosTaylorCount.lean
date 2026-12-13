@@ -1,7 +1,7 @@
 module
 public import TaoTrudgianYang2025.HeathBrownExponentPairs
 public import Mathlib
-public import TaoTrudgianYang2025.BProcessBaseline
+
 public import LaterPairs.Native.RobertSargosSevenCount
 public import LaterPairs.Native.RobertSargosTaylorSystem
 
@@ -102,8 +102,6 @@ theorem RobertSargosTaylorSystem.to_counting {R H Q N E δ : ℝ}
     linarith only [h.linear]
   · simpa only [robertSargosReverseR,Int.cast_neg] using
       (h.counting_near hR hH hRH).trans hδ
-
-
 
 theorem exists_robertSargos_taylor_count (ε : ℝ) (hε : 0 < ε) :
     ∃ C : ℝ, 0 < C ∧ ∀ (S : Finset RobertSargosSevenPoint) (R H Q N E : ℝ),

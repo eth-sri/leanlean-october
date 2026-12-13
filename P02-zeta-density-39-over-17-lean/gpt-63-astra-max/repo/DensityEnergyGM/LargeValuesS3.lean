@@ -1818,12 +1818,6 @@ noncomputable def gmCubicFrequencyOscillation (N : ℕ)
     gmTraceOscillation ((N : ℝ) * (m.2.1 : ℝ)) p.1.2 *
     gmTraceOscillation ((N : ℝ) * (m.2.2 : ℝ)) p.2
 
-@[simp]
-theorem norm_gmCubicFrequencyOscillation (N : ℕ)
-    (m : ℤ × (ℤ × ℤ)) (p : (ℝ × ℝ) × ℝ) :
-    ‖gmCubicFrequencyOscillation N m p‖ = 1 := by
-  simp [gmCubicFrequencyOscillation]
-
 /-- Before changing variables, the finite sum inside a triple mode is the
 common Fourier phase times the cyclic trace-kernel sum. -/
 theorem gmCubicS3ModeSummedIntegrand_eq_kernelSum
@@ -2226,10 +2220,6 @@ noncomputable def gmCubicCutoffSqSchwartz (cutoff : GMSmoothCutoff) :
   (hasCompactSupport_gmCubicCutoffSq cutoff).toSchwartzMap
     (contDiff_gmCubicCutoffSq cutoff)
 
-@[simp]
-theorem gmCubicCutoffSqSchwartz_apply (cutoff : GMSmoothCutoff) (z : ℝ) :
-    gmCubicCutoffSqSchwartz cutoff z = gmCubicCutoffSq cutoff z := rfl
-
 /-- The unscaled compact factor `z² w(z)²`. -/
 noncomputable def gmCubicBaseWeight (cutoff : GMSmoothCutoff) (z : ℝ) : ℂ :=
   ((z ^ 2 : ℝ) : ℂ) * gmCubicCutoffSq cutoff z
@@ -2251,10 +2241,6 @@ noncomputable def gmCubicBaseWeightSchwartz (cutoff : GMSmoothCutoff) :
     𝓢(ℝ, ℂ) :=
   (hasCompactSupport_gmCubicBaseWeight cutoff).toSchwartzMap
     (contDiff_gmCubicBaseWeight cutoff)
-
-@[simp]
-theorem gmCubicBaseWeightSchwartz_apply (cutoff : GMSmoothCutoff) (z : ℝ) :
-    gmCubicBaseWeightSchwartz cutoff z = gmCubicBaseWeight cutoff z := rfl
 
 theorem norm_iteratedDeriv_gmCubicBaseWeight_le
     (cutoff : GMSmoothCutoff) (n : ℕ) (z : ℝ) :

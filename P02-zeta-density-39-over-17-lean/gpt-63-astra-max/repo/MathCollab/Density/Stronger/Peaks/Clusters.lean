@@ -21,7 +21,6 @@ open TaoTrudgianYang2025 (eventually_const_log_pow_le_rpow
 set_option autoImplicit false
 noncomputable section
 namespace MathCollab.Density.Stronger.Peaks
-variable (hPointMean : PointMeanInput) (hPacket : LocalMeanPacketInput)
 
 
 def pointClusterBins (H G : ℝ) (W : Finset ℝ) : Finset ℕ :=

@@ -1,5 +1,6 @@
 module
-public import TaoTrudgianYang2025.AsymptoticBridge
+public import Expdb.ExponentialSums.ExponentSumGrowthNonAsymptotic
+public import Expdb.Basic.AutomaticUniformity
 
 @[expose] public section
 

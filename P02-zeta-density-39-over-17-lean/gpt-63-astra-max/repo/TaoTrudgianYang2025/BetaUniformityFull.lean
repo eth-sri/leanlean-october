@@ -1,5 +1,5 @@
 module
-public import TaoTrudgianYang2025.BProcessBaseline
+
 public import TaoTrudgianYang2025.BetaDuality
 public import TaoTrudgianYang2025.BetaUniformity
 public import Mathlib
@@ -119,6 +119,5 @@ theorem exponentPair_of_beta_bound {k l : ℝ} (htri : InExponentPairTriangle k 
     ExponentPair k l :=
   ⟨htri,isExponentPairEstimate_iff_nonAsymptotic.mpr
     (isExponentPairEstimateNonAsymptotic_of_beta_bound htri hβ)⟩
-
 
 end TaoTrudgianYang2025

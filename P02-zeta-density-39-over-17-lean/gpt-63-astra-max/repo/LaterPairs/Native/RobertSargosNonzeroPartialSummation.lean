@@ -1,7 +1,7 @@
 module
 public import TaoTrudgianYang2025.HeathBrownExponentPairs
 public import Mathlib
-public import TaoTrudgianYang2025.BProcessBaseline
+
 public import LaterPairs.Native.RobertSargosCorrelationBoundary
 public import LaterPairs.Native.RobertSargosNonzeroShiftReorder
 public import LaterPairs.Native.RobertSargosPhysicalNonzeroShiftedTriple
@@ -104,7 +104,6 @@ theorem robertSargos_overlap_rectangle_bounds (H : ℕ) (r : ℤ)
   constructor
   · linarith
   constructor <;> linarith
-
 
                                                                                          
 def robertSargosSignedPolynomialPrefix (f : ℝ → ℝ) (H Q : ℕ) (r m : ℤ)
@@ -214,8 +213,6 @@ theorem robertSargos_physical_nonzero_common_prefix
     dsimp [D] at htotal hmul
     linarith
 
-
-
                                                                                 
 theorem robertSargos_physical_polynomial_reduction
     (f : ℝ → ℝ) (M H : ℕ) {C lam : ℝ}
@@ -263,6 +260,5 @@ theorem robertSargos_physical_polynomial_reduction
   dsimp only [Q,R]
   simp only [div_eq_mul_inv]
   ring
-
 
 end TaoTrudgianYang2025

@@ -59,7 +59,7 @@ theorem isModelPhaseFunction_log : IsModelPhaseFunction logPhase := by
       exact ne_of_gt (lt_of_lt_of_le zero_lt_one hu.1)
   · intro p u
     rw [VariableObject.IsInfinitesimal]
-    simp only [modelPhaseError_apply, modelPhaseErrorAt, logPhase,
+    simp only [modelPhaseError, modelPhaseErrorAt, logPhase,
       iteratedDerivWithin_log_eq_rpow_neg_one, sub_self, norm_zero]
     exact tendsto_const_nhds
 

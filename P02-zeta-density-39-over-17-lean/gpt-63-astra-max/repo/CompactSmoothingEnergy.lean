@@ -1,5 +1,6 @@
 module
-public import DiscreteEnergyGcdReduction
+public import DiscreteEnergyReproduction
+public import RationalLargeGcdEnergy
 public import GuthMaynard.Improvement.SamplingFourier
 public import Mathlib.Analysis.Fourier.Convolution
 

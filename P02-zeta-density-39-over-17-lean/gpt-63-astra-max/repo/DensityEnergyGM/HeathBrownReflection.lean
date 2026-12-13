@@ -2177,19 +2177,6 @@ theorem heathBrownReflectionTargetScale_bounds_real
       _ = 2 * (T * H / Q + 1) := by
         field_simp
 
-/-- One common recursive majorant for every reflected bin. -/
-noncomputable def heathBrownCommonReflectionMomentBound
-    (C η : ℝ) (Q H : ℕ) (T : ℝ) (W : Finset ℝ) : ℝ :=
-  let M := heathBrownCommonReflectionLength Q H T
-  let c := Nat.clog 2 M
-  2 * ((c : ℝ) + 1) *
-    (((W.card : ℝ) ^ 2) +
-      (c : ℝ) *
-        (8 * (2 ^ c : ℕ) *
-          (C * (4 * (2 ^ c : ℕ) : ℝ) ^ η) ^ 2 *
-            (heathBrownWeightedMoment (2 ^ c) W +
-              heathBrownWeightedMoment (2 * (2 ^ c)) W)))
-
 /-- Source-sharp terminal control of one reflected dyadic prefix.  Unlike
 the elementary scale-monotonicity bound above, this invokes the complete
 Montgomery--Vaughan auxiliary transfer, so no quotient between the terminal
@@ -3038,25 +3025,6 @@ theorem heathBrownSourceReflectedErrorSum_le_sharp_uniform
         (8 * (W.card : ℝ) * T *
           (heathBrownSharpUniformReflectionError K L D q Q H T) ^ 2) := by
       simp
-
-/-- Explicit corrected source recurrence for one smooth trace scale. -/
-noncomputable def heathBrownCorrectedTraceRecurrenceBound
-    (Cnear C Ctr K L D η : ℝ) (q : ℕ) (T : ℝ)
-    (W : Finset ℝ) (Q H : ℕ) : ℝ :=
-  let ℓ : ℝ := (Nat.log 2 (Nat.floor T) + 1 : ℕ)
-  let c : ℝ := heathBrownCorrectedCommonExponent Q H T
-  let P : ℕ := heathBrownCorrectedCommonScale Q H T
-  (W.card : ℝ) * Q ^ 2 +
-    8 * (W.card : ℝ) * Cnear ^ 2 * Q ^ 2 +
-    ℓ * (8 * (W.card : ℝ) * H * Q ^ 2) +
-    ℓ * (8 * (Q : ℝ) ^ 2 * C ^ 2 * H * c * (W.card : ℝ) ^ 2 +
-      2048 * (Q : ℝ) * C ^ 2 * H ^ 2 * (H + 2) * c ^ 2 *
-        (Ctr * (4 * (P : ℝ)) ^ η) ^ 4 *
-        (heathBrownWeightedMoment P W +
-          heathBrownWeightedMoment
-            (2 ^ (heathBrownCorrectedCommonExponent Q H T + 1)) W)) +
-    ℓ * (8 * (W.card : ℝ) * T *
-      (heathBrownSharpUniformReflectionError K L D q Q H T) ^ 2)
 
 /-- The source-sharp one-scale recurrence.  This is the quantitative form
 which is suitable for Montgomery--Vaughan Lemma 29.10: every occurrence of

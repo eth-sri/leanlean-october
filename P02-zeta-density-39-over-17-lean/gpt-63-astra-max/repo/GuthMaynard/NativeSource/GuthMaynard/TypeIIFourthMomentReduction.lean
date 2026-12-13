@@ -1,8 +1,17 @@
 module
-public import GuthMaynard.NativeSource.GuthMaynard.ClassicalDensity
-public import GuthMaynard.NativeSource.GuthMaynard.ExtractSeparated
-public import GuthMaynard.NativeSource.GuthMaynard.ScaledSeparated
-public import GuthMaynard.NativeSource.GuthMaynard.TypeIIContour
+public import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+public import Mathlib.NumberTheory.LSeries.Linearity
+public import GuthMaynard.NativeSource.GuthMaynard.ZeroDetector
+public import GuthMaynard.NativeSource.GuthMaynard.Statements
+public import Mathlib.Data.Finset.Max
+public import Mathlib.Data.Int.Interval
+public import GuthMaynard.NativeSource.GuthMaynard.Pigeonhole
+
+public import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
+public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 @[expose] public section
 

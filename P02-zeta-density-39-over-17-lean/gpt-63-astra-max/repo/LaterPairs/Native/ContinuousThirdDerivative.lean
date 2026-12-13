@@ -1,7 +1,7 @@
 module
 public import TaoTrudgianYang2025.HeathBrownExponentPairs
 public import Mathlib
-public import TaoTrudgianYang2025.BProcessBaseline
+
 public import LaterPairs.Native.ContinuousThirdDerivativeSquare
 public import LaterPairs.Native.ThirdDerivativeNormScale
 public import LaterPairs.Native.ThirdDerivativeRpowScale
@@ -15,7 +15,6 @@ open MathCollab.Density.Stronger.Atkinson MathCollab.Density.Stronger.PointMean 
 
                                                                      
                                                                    
-
 
 noncomputable section
 open Set GafniTao

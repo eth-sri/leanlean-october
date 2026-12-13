@@ -1,7 +1,7 @@
 module
 public import TaoTrudgianYang2025.HeathBrownExponentPairs
 public import Mathlib
-public import TaoTrudgianYang2025.BProcessBaseline
+
 public import LaterPairs.Native.ExponentPairEpsilonBudget
 public import LaterPairs.Native.RobertSargosPhysicalInitialReduction
 public import LaterPairs.Native.RobertSargosPolynomialSieve
@@ -156,8 +156,6 @@ theorem exists_robertSargos_physical_sieve_reduction (ε : ℝ) (hε : 0 < ε) :
   exact hbase.trans (add_le_add_right (mul_le_mul_of_nonneg_left hroot
     (show 0 ≤ 256*(1+648*Real.pi*C)^3*(M:ℝ)*H/((Q:ℝ)*R*Q) by positivity)) _)
 
-
-
 theorem robertSargos_taylor_factor_budget {T lam M C R H Q ε : ℝ}
     (hT : 1 ≤ T) (hlam : 0 < lam) (hnorm : T^13*lam = 1)
     (hM : T^8 ≤ M) (hC : 1 ≤ C) (hR : 0 < R) (hRhi : R ≤ T)
@@ -235,7 +233,6 @@ theorem robertSargos_frequency_factor_budget {T lam M C Q : ℝ}
       _ = _ := by rw [hnorm,mul_one]
   rwa [he] at hprod
 
-
 theorem robertSargos_sieve_coefficient_budget {T M H Q R : ℝ}
     (hT : 0 < T) (hM : 0 ≤ M) (hHhi : H ≤ T^2/2)
     (hQlo : T^3/2 ≤ Q) (hRlo : T/2 ≤ R) :
@@ -265,7 +262,6 @@ theorem robertSargos_root_power_budget {T M ε : ℝ}
     rw [mul_comm (2:ℝ) ε,Real.rpow_mul hMp.le]
     norm_num only [Real.rpow_two]
   rwa [he] at h
-
 
 theorem robertSargos_sieve_radicand_budget {T lam M C R H Q K J L W ε : ℝ}
     (hT : 1 ≤ T) (hlam : 0 < lam) (hnorm : T^13*lam = 1)

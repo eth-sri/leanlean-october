@@ -1,7 +1,7 @@
 module
 public import TaoTrudgianYang2025.HeathBrownExponentPairs
 public import Mathlib
-public import TaoTrudgianYang2025.BProcessBaseline
+
 public import LaterPairs.Native.RobertSargosMixedJets
 public import LaterPairs.Native.RobertSargosRectangularAbel
 
@@ -408,7 +408,6 @@ theorem robertSargos_amplitude_jet_bound (f : ℝ → ℝ) (m r s q h n : ℝ)
     simp only [Bool.toNat_true] at hmain'
     nlinarith
 
-
 def robertSargosAbelFactor (Q : ℝ) (N i : ℕ) : ℝ :=
   if i+1 < N then Q⁻¹ else 1
 
@@ -633,7 +632,6 @@ theorem robertSargos_abel_variation_of_mixed_derivatives {ι : Type*}
         (sum_robertSargosAbelFactor_le hQ hZ) hz0 (by positivity)
     _ = _ := by ring
 
-
 open Set
 
 private theorem robertSargos_physical_mixed_points
@@ -738,7 +736,6 @@ theorem robertSargos_physical_rectangle_variation
     apply (le_div_iff₀ (pow_pos hQ _)).mpr
     simpa only [mul_comm] using hamp
 
-
 theorem robertSargos_physical_rectangle_common_prefix
     (f : ℝ → ℝ) (M H Q X Y N : ℕ) (r A B s : ℝ) {C lam : ℝ}
     (hQeq : Q = ⌊lam^(-(3:ℝ)/13)⌋₊)
@@ -797,6 +794,5 @@ theorem robertSargos_physical_rectangle_common_prefix
     rw [robertSargos_amplitude_jet_zero f m r Q s (A+x) (B+y) (1+z) habs]
   simp only [he]
   exact hbound.trans (mul_le_mul_of_nonneg_right hvar (Finset.sum_nonneg (fun _ _ => norm_nonneg _)))
-
 
 end TaoTrudgianYang2025
