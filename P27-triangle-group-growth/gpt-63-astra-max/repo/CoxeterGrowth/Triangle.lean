@@ -1,316 +1,446 @@
 module
-public import CoxeterGrowth.TriangleNF
+public import Mathlib.Analysis.Convex.Combination
+public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+public import Mathlib.GroupTheory.Coxeter.Length
+public import Mathlib.RingTheory.PowerSeries.Basic
+public import Mathlib.Tactic.IntervalCases
+public import Mathlib.Tactic.Positivity
 
 @[expose] public section
-/-!
-# Growth series of the triangle Coxeter groups `(p, q, ∞)`
+/-! # The root of the growth denominator -/
+namespace TriangleGrowth
+open Finset Filter Topology Function CoxeterSystem Equiv PowerSeries
 
-Let `cs : CoxeterSystem M W` with `M : CoxeterMatrix (Fin 3)`, `M 0 1 = 0` (`∞`), `M 0 2 = p`,
-`M 1 2 = q`, `2 ≤ p, q`.  We prove, as an identity in `ℤ⟦X⟧`,
+inductive T : ℕ → ℕ → Type
+  | nil : T p q
+  | cons : Fin (p+1) → T q p → T p q
 
-  `(Σ_n a(n) Xⁿ) · (1 − (X + ⋯ + X^{p−1})(X + ⋯ + X^{q−1})) = (1 + X)(1 + ⋯ + X^{p−1})(1 + ⋯ + X^{q−1})`
+@[local grind] def T.len : T p q → ℕ
+  | .nil => 0
+  | .cons i t => 1 + i.val + t.len
 
-where `a(n) = #{w ∈ W : ℓ(w) = n}`.
+local notation:max "level" f:max n:max => {x // f x = n}
 
-Method.  The raw normal forms of `TriangleNF` carry the left action `act` of the generators,
-which satisfies the Coxeter relations; by the universal property it lifts to `W →* End(NF)`, and
-the orbit map `ev : W → NF` is inverse to the evaluation `piA : NF → W`.  Since each generator
-changes the normal-form length by exactly one, `ℓ(w) = len (ev w)`: spheres in `W` are in bijection
-with normal forms of the given length, which are counted in `TriangleNF`.
--/
+abbrev F (p q) := Bool × Fin (p+2) × T q p
 
-namespace CoxeterGrowth.Triangle
+variable {α β} (f : α → ℕ) (g : β → ℕ) [Fintype α]
+abbrev addLen x := f (Prod.fst x) + g x.2
 
-open Finset PowerSeries
+/-! Counting by the first block -/
 
-/-! ## A dihedral identity -/
 
-/-- The wrap-around identity in a dihedral group: if `s² = c² = 1` and `(sc)^m = 1`, then
-`s · c (sc)^a s^e = c (sc)^b s^{e'}` whenever `a + b + 2 = m` and `e + e' = 1`. -/
-theorem wrap {G : Type*} [Group G] {s c : G} (hs : s * s = 1) (hc : c * c = 1) {m a b e e' : ℕ}
-    (hm : (s * c) ^ m = 1) (hab : a + b + 2 = m) (he : e + e' = 1) :
-    s * (c * ((s * c) ^ a * s ^ e)) = c * ((s * c) ^ b * s ^ e') := by
-  have hs' : s⁻¹ = s := inv_eq_of_mul_eq_one_right hs
-  have hc' : c⁻¹ = c := inv_eq_of_mul_eq_one_right hc
-  have hcr : SemiconjBy c (s * c) (s * c)⁻¹ := by
-    show c * (s * c) = (s * c)⁻¹ * c
-    rw [mul_inv_rev, hs', hc', mul_assoc]
-  have hcrb : c * (s * c) ^ b = (s * c) ^ (a + 2) * c := by
-    have h1 : c * (s * c) ^ b = ((s * c)⁻¹) ^ b * c := hcr.pow_right b
-    have h2 : ((s * c)⁻¹) ^ b = (s * c) ^ (a + 2) := by
-      rw [inv_pow]
-      apply inv_eq_of_mul_eq_one_left
-      rw [← pow_add, show a + 2 + b = m by omega, hm]
-    rw [h1, h2]
-  have hL : s * (c * ((s * c) ^ a * s ^ e)) = (s * c) ^ (a + 1) * s ^ e := by
-    rw [pow_succ']; simp only [mul_assoc]
-  have hR : c * ((s * c) ^ b * s ^ e') = (s * c) ^ (a + 1) * (s * s ^ e') := by
-    rw [← mul_assoc, hcrb, pow_succ]
-    simp only [mul_assoc]
-    rw [← mul_assoc c c, hc, one_mul]
-  rw [hL, hR]
-  congr 1
-  rcases e' with _ | _ | e'
-  · obtain rfl : e = 1 := by omega
-    simp
-  · obtain rfl : e = 0 := by omega
-    simp [hs]
-  · omega
+local notation "tailPoly" m:max z:max => ∑ i ∈ Ico 1 m, z^i
 
-/-! ## Evaluating normal forms in a group -/
 
-section Eval
+def splitT (p q n) :=
+  let e : _ ≃ T p q :=
+    ⟨Sum.elim (const _ .nil) (uncurry T.cons),
+     fun | .nil => .inl () | .cons i t => .inr (i,t),
+     by grind, by grind⟩
+  show level (@T.len p q) n ≃ _ ⊕ level (addLen (1 + Fin.val ·) T.len) n from
+    e.subtypeEquivOfSubtype.symm.trans subtypeSum
 
-variable {G : Type*} [Group G] (s : Fin 3 → G)
+local notation "Growth" f:max => @PowerSeries.mk ℤ fun n => Nat.card level f n
 
-/-- The block `s_i c s_i c ⋯` with `j` letters (`c = s 2`). -/
-def blockP (i : Fin 3) (j : ℕ) : G := (s i * s 2) ^ (j / 2) * s i ^ (j % 2)
 
-/-- The head `c^ε · (s_i c s_i ⋯)`. -/
-def headP (i : Fin 3) (x : ℕ × ℕ) : G := s 2 ^ x.1 * blockP s i x.2
+lemma count {n} (h : ∀ i m, f i + m = n → Finite level g m) :
+    Finite level (addLen f g) n ∧
+    coeff n (Growth (addLen f g)) = coeff n ((∑ i, X ^ f i) * Growth g) := by
+  have t i :
+      let Y := level (f i + g ·) n
+      Finite Y ∧ @coeff ℤ _ n (X ^ f i * Growth g) = Nat.card Y := by
+    rw [coeff_X_pow_mul']
+    split
+    · obtain ⟨m,rfl⟩ := Nat.exists_eq_add_of_le ‹_›
+      simp [h i]
+    · simp (disch := omega) [ne_of_gt]
+      infer_instance
+  obtain ⟨k,h⟩ := forall_and.mp t
+  let e := subtypeProdEquivSigmaSubtype fun i y => f i + g y = n
+  refine ⟨Finite.of_equiv _ e.symm, ?_⟩
+  simp [sum_mul,Nat.card_sigma,Nat.card_congr e, h]
 
-/-- The tail: blocks alternating between `s_i`-blocks and `s_{i'}`-blocks. -/
-def tailP : Fin 3 → Fin 3 → List ℕ → G
-  | _, _, [] => 1
-  | i, i', k :: r => blockP s i k * tailP i' i r
+instance finiteT (n) : Finite level (@T.len p q) n :=
+  @Finite.of_equiv _ _ (@Finite.instSum _ _ _
+    (count _ _ fun _ m _ => finiteT m).1) (splitT p q n).symm
 
-/-- A normal form with an `s_i`-head, followed by blocks starting with `s_{i'}`. -/
-def piH (i i' : Fin 3) (v : Raw) : G := headP s i v.1 * tailP s i' i v.2
 
-theorem blockP_zero (i : Fin 3) : blockP s i 0 = 1 := by simp [blockP]
+variable [∀ m, Finite level g m]
 
-theorem blockP_add_two (i : Fin 3) (j : ℕ) : blockP s i (j + 2) = s i * s 2 * blockP s i j := by
-  unfold blockP
-  rw [show (j + 2) / 2 = j / 2 + 1 by omega, show (j + 2) % 2 = j % 2 by omega, pow_succ']
-  simp only [mul_assoc]
+instance finitePlus (n) : Finite level (addLen f g) n :=
+  (count f g inferInstance).1
 
-theorem piH_swap (i i' : Fin 3) : ∀ v : Raw, piH s i' i (swap v) = piH s i i' v
-  | ((e, 0), []) => by simp [swap, piH, headP, tailP, blockP_zero]
-  | ((e, 0), k :: r) => by simp [swap, piH, headP, tailP, blockP_zero, mul_assoc]
-  | ((e, j + 1), r) => by simp [swap, piH, headP, tailP, blockP_zero, mul_assoc]
+lemma seriesAdd : Growth (addLen f g) = (∑ i, X ^ f i) * Growth g :=
+  PowerSeries.ext fun _ => (count f g inferInstance).2
 
-/-- **Head identity**: the head action `da` is left multiplication by `s_i`. -/
-theorem headP_da (hs : ∀ k, s k * s k = 1) (i : Fin 3) {m : ℕ} (hm : 2 ≤ m)
-    (hrel : (s i * s 2) ^ m = 1) : ∀ x : ℕ × ℕ, HV m x → headP s i (da m x) = s i * headP s i x
-  | (0, 0), _ => by rw [da_00]; simp [headP, blockP]
-  | (0, 1), _ => by rw [da_01]; simp [headP, blockP, hs]
-  | (0, j + 2), _ => by
-    rw [da_0]
-    simp only [headP, blockP_add_two, pow_one, pow_zero, one_mul, ← mul_assoc, hs]
-  | (e + 1, j), hx => by
-    rw [HV_mk] at hx
-    obtain rfl : e = 0 := by omega
-    by_cases h : j + 2 < m
-    · rw [da_1_lt h]
-      simp only [headP, blockP_add_two, pow_zero, zero_add, pow_one, one_mul, mul_assoc]
-    · rw [da_1_ge h]
-      simp only [headP, zero_add, pow_one]
-      unfold blockP
-      exact (wrap (hs i) (hs 2) hrel (by omega) (by omega)).symm
+lemma seriesT (p q) : Growth (@T.len p q) = 1 + tailPoly (p+2) X * Growth (@T.len q p) := by
+  rw [sum_Ico_eq_sum_range, ← Fin.sum_univ_eq_sum_range, ← seriesAdd]
+  ext n
+  cases n <;> simp [Nat.card_congr (splitT p q _),T.len]
 
-end Eval
 
-/-! ## The triangle Coxeter group -/
 
-section Coxeter
+local notation "D" p:max q:max x:max => tailPoly p ((x:ℝ)⁻¹) * tailPoly q (x⁻¹)
 
-variable {W : Type*} [Group W] {M : CoxeterMatrix (Fin 3)} (cs : CoxeterSystem M W) {p q : ℕ}
+variable {W W'} [Group W] [Group W'] {M M' : CoxeterMatrix (Fin 3)}
+  (cs : CoxeterSystem M W) (cs' : CoxeterSystem M' W')
 
-/-- The hypotheses: `M` is the Coxeter matrix of type `(p, q, ∞)`. -/
-structure IsTri (M : CoxeterMatrix (Fin 3)) (p q : ℕ) : Prop where
-  hp : 2 ≤ p
-  hq : 2 ≤ q
-  h01 : M 0 1 = 0
-  h02 : M 0 2 = p
-  h12 : M 1 2 = q
+  {p q p' q'} (i j) (w : F p q)
+-- Change coordinates to a b-head. The c-bit does not change.
+abbrev S : F q p := (w.1, match h : w.2.1.val, w.2.2 with
+  | 0, .nil => (0, .nil)
+  | 0, .cons i t => (i.succ, t)
+  | j+1, t => (0, .cons ⟨j, by omega⟩ t))
 
-/-- Evaluation of a raw normal form in `W`. -/
-def piA (v : Raw) : W := piH cs.simple 0 1 v
+lemma SS : S (S w) = w := by
+  grind
 
-theorem piA_act (hT : IsTri M p q) (i : Fin 3) (v : Raw) (hv : V p q v) :
-    piA cs (act p q i v) = cs.simple i * piA cs v := by
-  have hs : ∀ k, cs.simple k * cs.simple k = 1 := cs.simple_mul_simple_self
-  match i with
-  | 0 =>
-    have hrel : (cs.simple 0 * cs.simple 2) ^ p = 1 := hT.h02 ▸ cs.simple_mul_simple_pow 0 2
-    show headP cs.simple 0 (da p v.1) * tailP cs.simple 1 0 v.2 =
-      cs.simple 0 * (headP cs.simple 0 v.1 * tailP cs.simple 1 0 v.2)
-    rw [headP_da cs.simple hs 0 hT.hp hrel v.1 hv.1, mul_assoc]
-  | 1 =>
-    have hrel : (cs.simple 1 * cs.simple 2) ^ q = 1 := hT.h12 ▸ cs.simple_mul_simple_pow 1 2
-    have hsv : V q p (swap v) := swap_V (m₁ := p) (m₂ := q) (by have := hT.hq; omega) v hv
-    show piH cs.simple 0 1 (swap (actH q (swap v))) = cs.simple 1 * piH cs.simple 0 1 v
-    rw [piH_swap cs.simple 1 0, ← piH_swap cs.simple 0 1 v]
-    show headP cs.simple 1 (da q (swap v).1) * tailP cs.simple 0 1 (swap v).2 =
-      cs.simple 1 * (headP cs.simple 1 (swap v).1 * tailP cs.simple 0 1 (swap v).2)
-    rw [headP_da cs.simple hs 1 hT.hq hrel (swap v).1 hsv.1, mul_assoc]
-  | 2 =>
-    obtain ⟨⟨e, j⟩, r⟩ := v
-    rw [V_mk] at hv
-    show cs.simple 2 ^ (1 - e) * blockP cs.simple 0 j * tailP cs.simple 1 0 r =
-      cs.simple 2 * (cs.simple 2 ^ e * blockP cs.simple 0 j * tailP cs.simple 1 0 r)
-    rcases e with _ | _ | e
+abbrev C :=  (!w.1, w.2)
+
+abbrev A : F p q :=
+  let j := w.2.1.val
+  ((if w.1 then p else 2) ≤ j,
+    ⟨if w.1 then if p ≤ j then 2*p+1-j else j+2
+      else j-2+(1-j), by grind⟩, w.2.2)
+
+-- Around the 2(p+2)-gon `AC` advances two places.
+abbrev pos := if w.1 then 2*p+3-w.2.1.val else w.2.1.val
+
+lemma rot : (A ∘ C)^[p+2] w = w := by
+  have go n : n ≤ p+2 →
+      let y := (A ∘ C)^[n] w
+      y.2.2 = w.2.2 ∧ (pos y = pos w + 2*n ∨ pos y + 2*p+4 = pos w + 2*n) := by
+    induction n <;> grind [iterate_zero_apply,iterate_succ_apply']
+  grind
+
+/-! Length and descent -/
+
+abbrev len : F p q → ℕ := addLen Bool.toNat (addLen Fin.val T.len)
+
+def T.val (i j : Fin 3) : T m n → W
+  | .nil => 1
+  | .cons k t => (cs.wordProd (alternatingWord 2 i k.succ))⁻¹ * T.val j i t
+
+/-! Evaluation. The long dihedral step is precisely Mathlib's relation for
+complementary lengths of alternating words. -/
+
+attribute [local simp] alternatingWord wordProd_append wordProd_cons T.val SS Fin.forall_fin_succ Fin.exists_fin_succ
+
+
+
+def val := (if w.1 then cs.simple 2 else 1) *
+  ((cs.wordProd (alternatingWord 2 i w.2.1))⁻¹ * w.2.2.val cs j i)
+
+
+
+lemma valS : val cs i j (S w) = val cs j i w := by
+  unfold S
+  split <;> simp_all [val]
+
+lemma valA : M 2 i = p+2 →
+    val cs i j (A w) = cs.simple i * val cs i j w := by
+  intro
+  rcases w with ⟨_|_, ⟨k,hk⟩, t⟩
+  · rcases k with _|_|k <;> simp [val, mul_assoc]
+  · by_cases p ≤ k <;> simp_all [val, ← mul_assoc]
+    rw [cs.prod_alternatingWord_eq_prod_alternatingWord_sub,
+        show _ * 2 - _ = k+3 by omega]
     · simp [mul_assoc]
-    · simp [← mul_assoc, hs]
-    · omega
-
-/-- The space of normal forms. -/
-abbrev NF (p q : ℕ) := {v : Raw // V p q v}
-
-/-- The generators acting on normal forms. -/
-def gen (hT : IsTri M p q) (i : Fin 3) : Function.End (NF p q) :=
-  fun v => ⟨act p q i v.1, act_V hT.hp hT.hq i v.1 v.2⟩
-
-theorem end_pow_val (f : Function.End (NF p q)) (g : Raw → Raw) (hfg : ∀ v, (f v).1 = g v.1) :
-    ∀ (n : ℕ) (v : NF p q), ((f ^ n) v).1 = g^[n] v.1
-  | 0, _ => rfl
-  | n + 1, v => by
-    rw [pow_succ]
-    show ((f ^ n) (f v)).1 = g^[n + 1] v.1
-    rw [end_pow_val f g hfg n (f v), hfg, Function.iterate_succ_apply]
-
-theorem pow_swap_of_sq {N : Type*} [Monoid N] {x y : N} (hx : x * x = 1) (n : ℕ)
-    (h : (x * y) ^ n = 1) : (y * x) ^ n = 1 := by
-  have hsc : SemiconjBy x (y * x) (x * y) := by
-    show x * (y * x) = x * y * x
-    rw [mul_assoc]
-  have h1 : x * (y * x) ^ n = (x * y) ^ n * x := hsc.pow_right n
-  calc (y * x) ^ n = x * x * (y * x) ^ n := by rw [hx, one_mul]
-    _ = x * (x * (y * x) ^ n) := mul_assoc _ _ _
-    _ = 1 := by rw [h1, h, one_mul, hx]
-
-theorem gen_sq (hT : IsTri M p q) (i : Fin 3) : gen hT i * gen hT i = 1 := by
-  funext v
-  exact Subtype.ext (act_act hT.hp hT.hq i v.1 v.2)
-
-theorem gen_ac (hT : IsTri M p q) : (gen hT 0 * gen hT 2) ^ p = 1 := by
-  funext v
-  apply Subtype.ext
-  rw [end_pow_val _ (fun u => act p q 0 (act p q 2 u)) (fun _ => rfl)]
-  exact rel_ac hT.hp v.1 v.2
-
-theorem gen_bc (hT : IsTri M p q) : (gen hT 1 * gen hT 2) ^ q = 1 := by
-  funext v
-  apply Subtype.ext
-  rw [end_pow_val _ (fun u => act p q 1 (act p q 2 u)) (fun _ => rfl)]
-  exact rel_bc hT.hp hT.hq v.1 v.2
-
-theorem gen_liftable (hT : IsTri M p q) : M.IsLiftable (gen hT) := fun i i' =>
-  match i, i' with
-  | 0, 0 => by rw [M.diagonal]; exact (pow_one _).trans (gen_sq hT 0)
-  | 1, 1 => by rw [M.diagonal]; exact (pow_one _).trans (gen_sq hT 1)
-  | 2, 2 => by rw [M.diagonal]; exact (pow_one _).trans (gen_sq hT 2)
-  | 0, 1 => by rw [hT.h01]; exact pow_zero _
-  | 1, 0 => by rw [M.symmetric, hT.h01]; exact pow_zero _
-  | 0, 2 => by rw [hT.h02]; exact gen_ac hT
-  | 2, 0 => by rw [M.symmetric, hT.h02]; exact pow_swap_of_sq (gen_sq hT 0) p (gen_ac hT)
-  | 1, 2 => by rw [hT.h12]; exact gen_bc hT
-  | 2, 1 => by rw [M.symmetric, hT.h12]; exact pow_swap_of_sq (gen_sq hT 1) q (gen_bc hT)
-
-/-- The lifted action `W →* End(NF)`. -/
-noncomputable def φ (hT : IsTri M p q) : W →* Function.End (NF p q) :=
-  cs.lift ⟨gen hT, gen_liftable hT⟩
-
-theorem φ_simple (hT : IsTri M p q) (i : Fin 3) : φ cs hT (cs.simple i) = gen hT i :=
-  cs.lift_apply_simple (gen_liftable hT) i
-
-/-- The empty normal form. -/
-def nf0 (hT : IsTri M p q) : NF p q := ⟨((0, 0), []), by
-  rw [V_mk]; exact ⟨⟨by omega, by have := hT.hp; omega⟩, trivial⟩⟩
-
-/-- The normal form of `w`. -/
-noncomputable def ev (hT : IsTri M p q) (w : W) : Raw := (φ cs hT w (nf0 hT)).1
-
-theorem ev_valid (hT : IsTri M p q) (w : W) : V p q (ev cs hT w) := (φ cs hT w (nf0 hT)).2
-
-theorem ev_one (hT : IsTri M p q) : ev cs hT 1 = ((0, 0), []) := by
-  unfold ev; rw [map_one]; rfl
-
-theorem ev_simple_mul (hT : IsTri M p q) (i : Fin 3) (w : W) :
-    ev cs hT (cs.simple i * w) = act p q i (ev cs hT w) := by
-  unfold ev; rw [map_mul, φ_simple]; rfl
-
-theorem piA_nil : piA cs ((0, 0), []) = 1 := by
-  simp [piA, piH, headP, tailP, blockP]
-
-/-- Every element is the value of its normal form. -/
-theorem piA_ev (hT : IsTri M p q) (w : W) : piA cs (ev cs hT w) = w := by
-  induction w using cs.simple_induction_left with
-  | one => rw [ev_one, piA_nil]
-  | mul_simple_left w i ih =>
-    rw [ev_simple_mul, piA_act cs hT i _ (ev_valid cs hT w), ih]
-
-theorem length_piA_le (hT : IsTri M p q) : ∀ (n : ℕ) (v : Raw), V p q v → len v = n →
-    cs.length (piA cs v) ≤ n
-  | 0, v, hv, hl0 => by
-    rw [eq_nil_of_len v hv hl0, piA_nil, cs.length_one]
-  | n + 1, v, hv, hl0 => by
-    obtain ⟨i, hi⟩ := descent v hv (by omega)
-    have hv' := act_V hT.hp hT.hq i v hv
-    have hvv : act p q i (act p q i v) = v := act_act hT.hp hT.hq i v hv
-    have ih := length_piA_le hT n (act p q i v) hv' (by omega)
-    calc cs.length (piA cs v) = cs.length (cs.simple i * piA cs (act p q i v)) := by
-          rw [← piA_act cs hT i _ hv', hvv]
-      _ ≤ cs.length (cs.simple i) + cs.length (piA cs (act p q i v)) := cs.length_mul_le _ _
-      _ ≤ n + 1 := by rw [cs.length_simple]; omega
-
-/-- Distinct normal forms are distinct elements. -/
-theorem ev_piA (hT : IsTri M p q) : ∀ (n : ℕ) (v : Raw), V p q v → len v = n →
-    ev cs hT (piA cs v) = v
-  | 0, v, hv, hl0 => by
-    rw [eq_nil_of_len v hv hl0, piA_nil, ev_one]
-  | n + 1, v, hv, hl0 => by
-    obtain ⟨i, hi⟩ := descent v hv (by omega)
-    have hv' := act_V hT.hp hT.hq i v hv
-    have hvv : act p q i (act p q i v) = v := act_act hT.hp hT.hq i v hv
-    have ih := ev_piA hT n (act p q i v) hv' (by omega)
-    calc ev cs hT (piA cs v) = ev cs hT (cs.simple i * piA cs (act p q i v)) := by
-          rw [← piA_act cs hT i _ hv', hvv]
-      _ = act p q i (act p q i v) := by rw [ev_simple_mul, ih]
-      _ = v := hvv
-
-theorem len_ev_wordProd_le (hT : IsTri M p q) : ∀ ω : List (Fin 3),
-    len (ev cs hT (cs.wordProd ω)) ≤ ω.length
-  | [] => by rw [CoxeterSystem.wordProd_nil, ev_one]; rfl
-  | i :: ω => by
-    rw [CoxeterSystem.wordProd_cons, ev_simple_mul]
-    have h1 := len_act_le hT.hp hT.hq i _ (ev_valid cs hT (cs.wordProd ω))
-    have h2 := len_ev_wordProd_le hT ω
-    simp only [List.length_cons]
     omega
 
-/-- **Length additivity**: the Coxeter length is the length of the normal form. -/
-theorem length_eq_len_ev (hT : IsTri M p q) (w : W) : cs.length w = len (ev cs hT w) := by
-  apply le_antisymm
-  · calc cs.length w = cs.length (piA cs (ev cs hT w)) := by rw [piA_ev]
-      _ ≤ len (ev cs hT w) := length_piA_le cs hT _ _ (ev_valid cs hT w) rfl
-  · obtain ⟨ω, hω, rfl⟩ := cs.exists_isReduced w
-    rw [hω.eq]
-    exact len_ev_wordProd_le cs hT ω
 
-/-- Spheres of `W` are in bijection with normal forms of the same length. -/
-noncomputable def sphereEquiv (hT : IsTri M p q) (n : ℕ) :
-    {w : W // cs.length w = n} ≃ {v : Raw // V p q v ∧ len v = n} where
-  toFun w := ⟨ev cs hT w.1, ev_valid cs hT w.1, by rw [← length_eq_len_ev]; exact w.2⟩
-  invFun v := ⟨piA cs v.1, by rw [length_eq_len_ev cs hT, ev_piA cs hT _ v.1 v.2.1 rfl]; exact v.2.2⟩
-  left_inv w := Subtype.ext (piA_ev cs hT w.1)
-  right_inv v := Subtype.ext (ev_piA cs hT _ v.1 v.2.1 rfl)
+local notation "V" => val cs 0 1
 
-theorem sphere_eq_card (hT : IsTri M p q) (n : ℕ) :
-    Nat.card {w : W // cs.length w = n} = (NFs p q n).card := by
-  rw [Nat.card_congr (sphereEquiv cs hT n), ← Nat.card_eq_finsetCard]
-  exact Nat.card_congr (Equiv.subtypeEquivRight (fun v => (mem_NFs p q n v).symm))
+variable (hp : 2 ≤ p) (hq : 2 ≤ q) (hpp : p ≤ p') (hqq : q ≤ q')
+  (ne : (p,q) ≠ (2,2)) (ne' : (p,q) ≠ (p',q'))
+  (h : M 0 1 = 0) (u : M 0 2 = p) (v : M 1 2 = q) (h' : M' 0 1 = 0)
+  (x y) (hx : 1 < x) (hy : 1 < y) (ex : D p q x = 1) (ey : D p' q' y = 1)
+  (u₂ : M 0 2 = 2) (v₃ : M 1 2 = 3) (ρ : ℝ) (hρ : 1 < ρ) (e : ρ^3 = ρ+1) (n)
+local notation "P₂" => 1+X
+local notation "P₃" => P₂+X^2
 
-/-- **Growth series of the triangle Coxeter group `(p, q, ∞)`** (coefficient form in `ℤ⟦X⟧`). -/
-theorem growth_series (hT : IsTri M p q) :
-    (PowerSeries.mk fun n => (Nat.card {w : W // cs.length w = n} : ℤ)) *
-        (1 - (∑ i ∈ Ico 1 p, (X : ℤ⟦X⟧) ^ i) * (∑ i ∈ Ico 1 q, (X : ℤ⟦X⟧) ^ i)) =
-      (1 + X) * (∑ i ∈ range p, (X : ℤ⟦X⟧) ^ i) * (∑ i ∈ range q, (X : ℤ⟦X⟧) ^ i) := by
-  have h := nf_series' p q (by have := hT.hq; omega)
-  simp only [ser] at h
-  simp only [sphere_eq_card cs hT]
-  exact h
+local notation "a" n:max => Nat.card level cs.length n
+local notation "Roots" => fun n => (a n:ℝ) ^ (n : ℝ)⁻¹
 
-end Coxeter
+section
+include hp hq
 
-end CoxeterGrowth.Triangle
+variable (p q) in
+/-- The type `(p,q,∞)` is realized. -/
+theorem triangle_matrix_exists :
+    ∃ M : CoxeterMatrix (Fin 3), M 0 1 = 0 ∧ M 0 2 = p ∧ M 1 2 = q := by
+  refine ⟨⟨!![1,0,p;0,1,q;p,q,1], Matrix.IsSymm.ext ?_, ?_, ?_⟩, ?_⟩ <;> simp
+  omega
+
+
+section
+include h u v
+local notation "hereW" e:max => e cs hp hq h u v
+
+lemma forms : a n = Nat.card level (@len (p-2) (q-2)) n := by
+  obtain ⟨p,rfl⟩ := Nat.exists_eq_add_of_le' hp
+  obtain ⟨q,rfl⟩ := Nat.exists_eq_add_of_le' hq
+  rw [Nat.add_sub_cancel,Nat.add_sub_cancel]
+  let σ : Fin 3 → Function.End (F p q) := ![A,S ∘ A ∘ S,C]
+  let z : F p q := (false,0,.nil)
+  have act v : (v = z ∨ ∃ i, len (σ i v) < len v) ∧
+      ∀ i, σ i (σ i v) = v ∧ len (σ i v) ≤ len v + 1 ∧ V (σ i v) = cs.simple i * V v := by
+    simp_all [σ, valS, valA cs, M.symmetric 2]
+    and_intros <;> grind [Bool.toNat,val,simple_mul_simple_cancel_left]
+
+  have rel : M.IsLiftable σ := by
+    have sq i : σ i * σ i = 1 := funext fun v => ((act v).2 i).1
+    have edge i : (σ i * σ 2) ^ M i 2 = 1 := by
+      fin_cases i <;> simp [*]
+      · exact funext rot
+      have e : Semiconj S (σ 1 * σ 2) (A ∘ C) := fun _ => SS _
+      funext v
+      simpa [rot] using! congrArg S (e.iterate_right (q+2) v)
+    simp [CoxeterMatrix.IsLiftable]
+    grind [M.symmetric,pow_zero,!mul_pow_mul]
+
+  let f w := cs.lift ⟨_, rel⟩ w z
+  have : f 1 = z ∧ V z = 1 ∧ ∀ i w, f (cs.simple i * w) = σ i (f w) := by
+    simp [f,val,z]
+    tauto
+  have left w : V (f w) = w ∧ len (f w) ≤ cs.length w := by
+    obtain ⟨l,hl,rfl⟩ := cs.exists_isReduced w
+    rw [hl.eq]
+    clear hl
+    induction l <;> grind [wordProd_cons,wordProd_nil]
+  have right v : f (V v) = v ∧ cs.length (V v) ≤ len v := by
+    induction e : len v using Nat.strongRecOn generalizing v
+    grind -zetaDelta [act v,length_simple_mul,length_one]
+  refine Nat.card_congr (Equiv.subtypeEquiv ⟨f,V,?_,?_⟩ ?_) <;> grind
+
+
+
+
+/-- The growth series of any triangle system. -/
+theorem growth_series :
+    Growth cs.length * (1 - tailPoly p X * tailPoly q X) = P₂ * (∑ i ∈ range p, X^i) * ∑ i ∈ range q, X^i := by
+  simp [hereW forms,seriesAdd,Fin.sum_univ_eq_sum_range,sum_range_eq_add_Ico _ (zero_lt_two.trans_le hq)]
+
+  nth_rw 1 [mul_sub, seriesT, seriesT]
+  grind
+
+
+/-- Coefficient comparison valid even for the initial terms. -/
+lemma counts : a n =
+    (∑ z ∈ range p ×ˢ range q, (ite (n=z.1+z.2) 1 0 + if n=z.1+z.2+1 then 1 else 0)) +
+    ∑ z ∈ Ico 1 p ×ˢ Ico 1 q, if z.1+z.2 ≤ n then a (n-(z.1+z.2)) else 0 := by
+  have e := congrArg (coeff n) (hereW growth_series)
+  simp [↓mul_assoc,mul_sub,mul_sum,↓sum_mul_sum,← pow_add,add_mul,← pow_succ',
+    coeff_mul_X_pow',← sum_product',sub_eq_iff_eq_add] at e
+  exact_mod_cast e
+
+/-! # The general root limit
+After normalization by xⁿ the recursion becomes a convex combination, so
+all normalized sizes lie between the smallest and largest initial values. -/
+
+include hx ex in
+theorem sphere_root_tendsto_rate : Tendsto Roots atTop (𝓝 x) := by
+  let f n := x⁻¹^n * a n
+  have ne := nonempty_range_iff.mpr (show p+q ≠ 0 by omega)
+  obtain ⟨i,lo⟩ := exists_min_image _ f ne
+  obtain ⟨j,hi⟩ := exists_max_image _ f ne
+  have r := hereW counts
+  have B n : f n ∈ Set.Icc (f i) (f j) := Nat.strong_induction_on n fun n ih => by
+      by_cases n < p+q
+      · grind
+      specialize r n
+      rw [sum_eq_zero (by grind)] at r
+      rw [sum_mul_sum, ← sum_product'] at ex
+      convert! (convex_Icc _ _).sum_mem (by
+        intros
+        positivity) ex
+        (fun z hz => ih (n-(z.1+z.2)) (by grind))
+      simp [f,r,mul_sum,← mul_assoc,← pow_add,-inv_pow]
+      apply sum_congr rfl
+      grind
+  have pi : 0 < f i := by
+    suffices 0 < a i by positivity
+    simp [r i,sum_pos_iff]
+    left
+    use min i (p-1), i-p
+    grind
+  have t k := (tendsto_const_nhds.rpow tendsto_inv_atTop_nhds_zero_nat
+    (.inl (pi.trans_le (B k).1).ne')).const_mul x
+  simp at t
+  apply (t i).squeeze' (t j)
+  all_goals
+    filter_upwards [eventually_ne_atTop 0] with n hn
+    rw [← Real.pow_rpow_inv_natCast (zero_le_one.trans hx.le) hn,← Real.mul_rpow] <;> try positivity
+    gcongr
+    grind [B n,inv_pow,le_inv_mul_iff₀,inv_mul_le_iff₀,pow_pos]
+
+
+include h'
+include hpp hqq in
+theorem sphere_mono : M' 0 2 = p' → M' 1 2 = q' → ∀ n, a n ≤ Nat.card level cs'.length n :=
+  fun u' v' => Nat.strongRec fun n ih => by
+    rw [hereW counts, counts cs' (hp.trans hpp) (hq.trans hqq) h' u' v']
+    gcongr
+    apply sum_le_sum_of_injOn id <;> simp
+    · gcongr
+    intros
+    split
+    · apply ih
+      omega
+    rfl
+
+theorem sphere_symm : M' 0 2 = q → M' 1 2 = p → ∀ n, a n = Nat.card level cs'.length n := by
+  intro u' v' n
+  rw [hereW forms, forms cs' hq hp h' u' v']
+  exact Nat.card_congr (Equiv.subtypeEquiv ⟨S,S,SS,SS⟩ (by
+    simp
+    grind))
+end
+
+lemma decreasing : StrictAntiOn (fun x => D p q x) (Set.Ioi 1) := by
+  simp [StrictAntiOn]
+  intros
+  gcongr <;> grind [nonempty_Ico]
+
+lemma atTwo : D p q 2 < 1 := by
+  rw [← one_mul (1:ℝ)]
+  gcongr <;> grind [geom_sum_Ico',pow_pos,one_ne_zero]
+
+include ne in
+theorem rate_exists_unique : ∃! x, 1 < x ∧ D p q x = 1 := by
+  obtain ⟨x,hx⟩ := intermediate_value_Ioo' one_le_two
+    (f := fun y => D p q y) (by fun_prop (disch := grind)) ⟨atTwo hp hq, by
+      simp
+      norm_cast
+      rw [Nat.one_lt_mul_iff]
+      grind⟩
+  have := (decreasing hp hq).injOn hx.1.1
+  use x
+  grind
+
+include hx ex
+include hpp hqq ne' hy ey in
+theorem rate_lt_rate : x < y := by
+  rw [← (decreasing hp hq).lt_iff_gt hy hx, ex, ← ey]
+  simp [sum_mul_sum, ← sum_product']
+  apply sum_lt_sum_of_subset (i := (p'-1,q'-1))
+  all_goals
+    intros
+    first | positivity | grind
+
+theorem rate_lt_two : x < 2 := by
+  grind [(decreasing hp hq).lt_iff_gt one_lt_two hx, atTwo hp hq]
+
+end
+
+theorem rate_tendsto_two (σ) : σ < 2 →
+    ∃ N, ∀ p q, N ≤ p → N ≤ q → ∀ x, 1 < x → D p q x = 1 → σ < x := by
+  intro
+  by_cases h : 1 < σ
+  case neg =>
+    use 0
+    grind
+  have hi := inv_lt_one_of_one_lt₀ h
+  obtain ⟨n,hn⟩ := eventually_atTop.mp
+    ((tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity) hi).eventually_lt_const
+      (show 0 < (2-σ)/σ by positivity))
+  use n+2
+  intro p q hp hq x hx e
+  rw [← (decreasing (Nat.le_of_add_left_le hp) (Nat.le_of_add_left_le hq)).lt_iff_gt hx h, e, ← one_mul 1]
+  gcongr <;> grind [geom_sum_Ico', lt_mul_inv_iff₀]
+
+
+
+
+
+
+attribute [local simp] sum_Ico_eq_sum_range sum_range_succ
+
+lemma cubic : D 2 3 x = 1 ↔ x^3 = x+1 := by
+  simp
+  grind
+
+theorem plastic_exists_unique : ∃! x : ℝ, 1 < x ∧ x^3 = x+1 := by
+  grind [rate_exists_unique le_rfl Nat.le.refl.step (by decide), cubic]
+
+include hp hq hx ex hρ e in
+theorem plastic_le_rate :
+    ρ ≤ x ∧ (x = ρ ↔ (p = 2 ∧ q = 3) ∨ (p = 3 ∧ q = 2)) := by
+  rw [← cubic] at e
+  have : D 2 2 x ≠ 1 := by
+    simp
+    field_simp
+    nlinarith
+  grind [lt_trichotomy ρ x, ⇐ rate_lt_rate, (mul_comm ..).trans e, (decreasing hp hq).injOn hx hρ]
+
+include h
+
+/-! # Low-label systems -/
+
+local macro "specialize_series" : tactic =>
+  `(tactic| (intros
+             convert! growth_series cs _ _ h rfl rfl using 1 <;> simp_all <;> ring))
+
+theorem growth_series_33 : M 0 2 = 3 → M 1 2 = 3 →
+    Growth cs.length * (1-X^2-2*X^3-X^4) = P₂ * P₃^2 := by specialize_series
+
+local notation "n₂" => n+2
+
+section
+include u₂
+
+theorem growth_series_24 : M 1 2 = 4 →
+    Growth cs.length * (1-X^2-X^3-X^4)  = P₂^2 * (P₃+X^3) := by
+  specialize_series
+
+include v₃
+
+theorem growth_series_23 : Growth cs.length * (1-X^2-X^3)  = P₂^2 * P₃ := by specialize_series
+
+theorem sphere23_values : a 0 = 1 ∧ a 1 = 3 ∧ a 2 = 5 ∧ a 3 = 7 ∧ a 4 = 9 ∧
+    ∀ n, a (n+5) = a (n+3) + a (n+2) := by
+  have e := counts cs le_rfl Nat.le.refl.step h u₂ v₃
+  norm_num [sum_product] at e
+  simp [fun n => e (n+5)]
+  norm_num [e]
+
+local notation "init" => sphere23_values cs h u₂ v₃
+
+theorem sphere23_rec_fails_at_4 : a 4 ≠ a 2 + a 1 := by
+  simp [init]
+
+theorem sphere23_padovan (f : ℕ → ℕ) : f 0 = 1 → f 1 = 1 → f 2 = 1 →
+    (∀ n, f (n+3) = f (n+1) + f n) → ∀ n, 2 ≤ n → a n = f (n+5) := by
+  intros
+  rename_i n hn
+  induction n using Nat.stepInduction 5
+  case' base n _ => interval_cases n
+  all_goals simp_all [init]
+
+include hρ e
+
+theorem sphere23_root_tendsto : Tendsto Roots atTop (𝓝 ρ) :=
+  sphere_root_tendsto_rate cs le_rfl Nat.le.refl.step h u₂ v₃ ρ hρ ((cubic ρ).mpr e)
+
+theorem sphere23_growth_bounds :
+    2 * ρ^n₂ ≤ a n₂ ∧ a n₂ ≤ 4 * ρ^n₂ := by
+  have : ρ^2 < 2 := by nlinarith
+  induction n using Nat.stepInduction 3 with
+  | base n => interval_cases n <;> norm_num [init] <;> constructor <;> nlinarith
+  | step =>
+    simp_all only [init,Nat.cast_add,pow_add,Nat.forall_lt_succ_right]
+    grind
+end
+
+include hp hq ne u v hρ e
+theorem sphere_ge_plastic : 2 * ρ^n₂ ≤ a n₂ := by
+  obtain ⟨N,i,j,k⟩ := triangle_matrix_exists 2 3 le_rfl Nat.le.refl.step
+  apply le_trans (sphere23_growth_bounds N.toCoxeterSystem i j k ρ hρ e n).1
+  norm_cast
+  by_cases 3 ≤ q
+  case' neg =>
+    obtain ⟨N',i',j',k'⟩ := triangle_matrix_exists q p hq hp
+    rw [sphere_symm cs N'.toCoxeterSystem hp hq h u v i' j' k']
+  all_goals apply sphere_mono <;> try exact rfl
+  all_goals grind
+end TriangleGrowth
