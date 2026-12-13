@@ -1,33 +1,46 @@
 module
 
 public import Erdos821.Blueprint.Graph
-public import Erdos821.Blueprint.MemoryHistory
-public import Erdos821.Blueprint.Sieve
+public import Erdos821.Blueprint.Classical
+public import Mathlib.Data.Nat.Squarefree
+
+@[expose] public noncomputable section
+
+namespace Erdos821.Blueprint.Graph
+
+section
+attribute [local instance] Classical.propDecidable
+variable {F : FixedData} {P : PrimeGroups} {J m : ℕ}
+
+def permuteActive {M : ℕ} (π : P.Permutations M) (s : P.MemoryState M) : P.MemoryState M :=
+  (s.1, P.act π s.2.1, s.2.2)
+
+end
 
 /-! P3 boundary on the literal finite row kernels of Graph.lean. -/
 
-@[expose] public section
-
-noncomputable section
-open scoped BigOperators
 open Filter
 attribute [local instance] Classical.propDecidable
-namespace Erdos821.Blueprint.Graph
 
 namespace Model
 variable {F : FixedData} {P : PrimeGroups} {J m : ℕ} (A : Model F P J m)
-def stepBound : ℕ := A.k.natAbs * (P.allPrimes.sup id) ^ (J * P.count)
+
+def stepBound : ℕ := A.k.natAbs * P.allPrimes.sup id ^ (J * P.count)
+
 def neighbors (n : ℤ) : Finset A.State :=
-  (Finset.Icc (n - A.stepBound) (n + A.stepBound)).product Finset.univ
+  Finset.Icc (n - A.stepBound) (n + A.stepBound) |>.product Finset.univ
+
 def averagedMoment (R : ℕ) (X : ℝ) : ℝ :=
   let I := Finset.Ico ⌈X⌉ ⌈2 * X⌉
   (∑ n ∈ I, A.rootMoment R n) / I.card
 
 def normOn (s : Finset A.State) (f : A.State → ℂ) : ℝ :=
-  Real.sqrt (∑ z ∈ s, A.stateMass z * ‖f z‖ ^ 2)
+  Real.sqrt <| ∑ z ∈ s, A.stateMass z * ‖f z‖ ^ 2
+
 def pairing (X : ℝ) (t : Finset A.State) (f : ℤ → ℂ) (g : A.State → ℂ) : ℂ :=
   ∑ n ∈ Finset.Ico ⌈X⌉ ⌈2 * X⌉, ∑ a : A.Labels, ∑ z ∈ t,
     (A.stateMass (n, a) : ℂ) * star (f n) * A.physicalKernel false (n, a) z * g z
+
 end Model
 
 def AbsolutePhysicalBounds : Prop :=
@@ -46,7 +59,7 @@ def TransferenceEstimate : Prop :=
           P.Admissible F x → A.patternMass ≤ L x ^ C₁ →
           A.k ≠ 0 → |(A.k : ℝ)| ≤ L x ^ C₂ →
           (∀ θ : ℝ, NormBound (P.idealMass (M := J + F.ell))
-            (A.idealKernel θ) (L x ^ (-Eid))) →
+            (A.idealKernel θ) <| L x ^ (-Eid)) →
           ∀ X : ℝ, x ^ γ ≤ X → X ≤ x ^ γ⁻¹ →
             A.averagedMoment ⌈L x ^ (0.52 : ℝ)⌉₊ X ≤
               L x ^ (-E * (2 * (⌈L x ^ (0.52 : ℝ)⌉₊ : ℝ)))
@@ -62,20 +75,12 @@ def TransferencePairing : Prop :=
             P.Admissible F x → A.patternMass ≤ L x ^ C₁ →
             A.k ≠ 0 → |(A.k : ℝ)| ≤ L x ^ C₂ →
             (∀ θ : ℝ, NormBound (P.idealMass (M := J + F.ell))
-              (A.idealKernel θ) (L x ^ (-Eid))) →
+              (A.idealKernel θ) <| L x ^ (-Eid)) →
             x ^ γ ≤ X → X ≤ x ^ γ⁻¹ →
             (∀ n ∈ Finset.Ico ⌈X⌉ ⌈2 * X⌉, ‖f n‖ ≤ Real.exp (Cf * Real.sqrt (L x))) →
-            A.normOn ((Finset.Ico ⌈X⌉ ⌈2 * X⌉).product Finset.univ)
+            A.normOn (Finset.Ico ⌈X⌉ ⌈2 * X⌉ |>.product Finset.univ)
               (fun z => f z.1) ≤ Real.sqrt X * L x ^ C₃ →
             A.normOn t g ≤ Real.sqrt X * L x ^ C₃ →
             ‖A.pairing X t f g‖ ≤ K * X * L x ^ (-E + 2 * C₃)
 
 end Erdos821.Blueprint.Graph
-namespace Erdos821.Blueprint
-
-structure TransferenceInputs : Prop where
-  absolute : Graph.AbsolutePhysicalBounds
-  moment : Graph.TransferenceEstimate
-  pairing : Graph.TransferencePairing
-
-end Erdos821.Blueprint

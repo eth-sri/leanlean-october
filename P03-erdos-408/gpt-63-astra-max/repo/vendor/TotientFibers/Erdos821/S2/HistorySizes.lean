@@ -1,34 +1,125 @@
 module
 
-public import Erdos821.S2.MemoryHistory
+public import Erdos821.S2.MemoryEdge
 
-/-! Cardinal accounting for old indices, stores and original ghost births. -/
+/-! Expanded histories record births before global distinctness is imposed. -/
 
-@[expose] public section
-
-noncomputable section
-open scoped BigOperators
-attribute [local instance] Classical.propDecidable
+@[expose] public noncomputable section
 
 namespace Erdos821.S2Core
 
+section
 open Erdos821.Blueprint.Graph
+attribute [local instance] Classical.propDecidable
+variable {F : FixedData} {P : PrimeGroups} {J m : ℕ}
 
+/-- At each visit, before/after refer to the ghost operation.
+Edges go from `after i.castSucc` to `before i.succ`. -/
+structure MemoryHistory (A : Model F P J m) (n : ℕ) where
+  before : Fin (n + 1) → P.MemoryState (J + F.ell)
+  after : Fin (n + 1) → P.MemoryState (J + F.ell)
+  ghost : (i : Fin <| n + 1) → GhostChoice (before i) (after i)
+  edge : (i : Fin n) → EdgeChoice A (after i.castSucc)
+
+namespace MemoryHistory
+variable {A : Model F P J m} {n : ℕ} (H : MemoryHistory A n)
+
+def Valid : Prop :=
+  (∀ g, (H.before 0).2.2 g = 0) ∧
+  (∀ g, (H.after <| Fin.last n).2.2 g = 0) ∧
+  (∀ i, (H.before i).1 = (H.after i).1 ∧
+    (H.before i).2.1 = (H.after i).2.1 ∧ ghostChoiceValid (H.ghost i)) ∧
+  (∀ i, edgeChoiceValid A .all i (H.after i.castSucc) (H.before i.succ) <| H.edge i)
+
+def Truncated (B : ℕ) : Prop :=
+  ∀ i, P.memorySize (H.before i) ≤ B ∧ P.memorySize (H.after i) ≤ B
+
+def initialBirthValues : Multiset ℕ :=
+  ∑ g : P.BigGroup, ∑ i : Fin (J + F.ell), {(H.before 0 |>.2.1 g.val i).val}
+
+def ghostBirthValues (i : Fin <| n + 1) : Multiset ℕ :=
+  ∑ g : P.BigGroup, ∑ h : Fin (H.ghost i |>.2.1 g).val, {(H.ghost i |>.2.2 g h).val}
+
+def freshTargetSlots (i : Fin n) (g : P.BigGroup) : Finset <| Fin <| J + F.ell :=
+  Finset.univ.filter fun h => ¬ (A.pattern (H.edge i).2.2.1).shared g.val h ∧
+    h ∉ (H.edge i).2.2.2.2.2.1 g
+
+def freshBirthValues (i : Fin n) : Multiset ℕ :=
+  ∑ g : P.BigGroup, ∑ h ∈ H.freshTargetSlots i g,
+    {(permuteActive (H.edge i).2.1 (H.before i.succ) |>.2.1 g.val h).val}
+
+/-- Initial slots, fresh target slots and ghost batches; auxiliary draws are absent. -/
+def birthValues : Multiset ℕ :=
+  H.initialBirthValues + ∑ i, H.ghostBirthValues i + ∑ i, H.freshBirthValues i
+
+def DistinctBirths : Prop := H.birthValues.Nodup
+def totalGhostBirths : ℕ := ∑ i, ghostBirthCount (H.ghost i)
+
+def Weight (rho theta : ℝ) : ℂ :=
+  (P.memoryMass F J n <| H.before 0 : ℂ) *
+    (∏ i : Fin (n + 1), (ghostChoiceWeight F n rho i <| H.ghost i : ℂ)) *
+    (∏ i : Fin n, (edgeSymmetryFactor P <| J + F.ell : ℂ) *
+      edgeChoiceCoefficient A n rho theta i (H.after i.castSucc) (H.before i.succ) (H.edge i))
+
+end MemoryHistory
+
+/-- This is a sum over individual histories, with global birth distinctness
+inside the expansion. Summability must be proved before tsum manipulations. -/
+def distinctMemoryExpression (A : Model F P J m) (n : ℕ) (rho theta : ℝ) : ℂ :=
+  ∑' H : MemoryHistory A n, if H.Valid ∧ H.DistinctBirths then H.Weight rho theta else 0
+
+/-- Fixed potential addresses after memory truncation. -/
+abbrev BirthAddress (P : PrimeGroups) (M n B : ℕ) :=
+  (P.BigGroup × Fin M) ⊕ ((Fin n × P.BigGroup × Fin M) ⊕
+    (Fin (n + 1) × P.BigGroup × Fin B))
+
+namespace MemoryHistory
+variable {A : Model F P J m} {n : ℕ} (H : MemoryHistory A n)
+
+def addressPerformed (B : ℕ) : BirthAddress P (J + F.ell) n B → Prop
+  | .inl _ => True
+  | .inr (.inl (i, g, h)) => h ∈ H.freshTargetSlots i g
+  | .inr (.inr (i, g, h)) => h.val < (H.ghost i |>.2.1 g).val
+
+def addressValue (B : ℕ) : BirthAddress P (J + F.ell) n B → ℕ
+  | .inl (g, h) => (H.before 0 |>.2.1 g.val h).val
+  | .inr (.inl (i, g, h)) =>
+      (permuteActive (H.edge i).2.1 (H.before i.succ) |>.2.1 g.val h).val
+  | .inr (.inr (i, g, h)) =>
+      if hh : h.val < (H.ghost i |>.2.1 g).val then (H.ghost i |>.2.2 g ⟨h.val, hh⟩).val else 0
+
+end MemoryHistory
+
+theorem birthAddress_card (P : PrimeGroups) (M n B : ℕ) :
+    Fintype.card (BirthAddress P M n B) =
+      M * Fintype.card P.BigGroup * (n + 1) +
+        (n + 1) * Fintype.card P.BigGroup * B := by
+  simp only [BirthAddress, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
+  ring
+
+end
+
+/-! Cardinal accounting for old indices, stores and original ghost births. -/
+
+open Erdos821.Blueprint.Graph
+attribute [local instance] Classical.propDecidable
 variable {F : FixedData} {P : PrimeGroups} {J m : ℕ}
 
 theorem zeroBirthBatch_card {g : P.Group} {b : ℕ} (p : Fin b → P.Prime g) :
     (zeroBirthBatch p).card = b := by
   simp [zeroBirthBatch]
 
-theorem ghostChoiceValid_memory_card {M : ℕ} {s t : P.MemoryState M}
-    (c : GhostChoice s t) (hc : ghostChoiceValid c) (g : P.BigGroup) :
+section
+variable {M : ℕ} {s t : P.MemoryState M} (c : GhostChoice s t) (hc : ghostChoiceValid c)
+include hc
+
+theorem ghostChoiceValid_memory_card (g : P.BigGroup) :
     (t.2.2 g).card = (s.2.2 g).card - (c.1 g).card + (c.2.1 g).val := by
   have he := congrArg Multiset.card (hc g).2
   simp only [Multiset.card_add, deleteMemoryIndices_card, zeroBirthBatch_card] at he
   exact he.symm
 
-theorem ghostChoiceValid_size_le {M : ℕ} {s t : P.MemoryState M}
-    (c : GhostChoice s t) (hc : ghostChoiceValid c) :
+theorem ghostChoiceValid_size_le :
     P.memorySize t ≤ P.memorySize s + ghostBirthCount c := by
   simp only [PrimeGroups.memorySize, ghostBirthCount, ← Finset.sum_add_distrib]
   apply Finset.sum_le_sum
@@ -36,8 +127,10 @@ theorem ghostChoiceValid_size_le {M : ℕ} {s t : P.MemoryState M}
   have he := ghostChoiceValid_memory_card c hc g
   omega
 
+end
+
 theorem edgeChoiceValid_size_le (A : Model F P J m) {n : ℕ} (i : Fin n)
-    (s t : P.MemoryState (J + F.ell)) (c : EdgeChoice A s)
+    (s t : P.MemoryState <| J + F.ell) (c : EdgeChoice A s)
     (hc : edgeChoiceValid A .all i s t c) :
     P.memorySize t ≤ P.memorySize s + (J + F.ell) * Fintype.card P.BigGroup := by
   have hg := rawEdgeValid_memory_card A (A.pattern c.2.2.1) (edgeForward i)
@@ -49,7 +142,7 @@ theorem edgeChoiceValid_size_le (A : Model F P J m) {n : ℕ} (i : Fin n)
       intro g _
       have he := hg g
       simp only [permuteActive] at he
-      have hstore := Finset.card_le_univ (c.2.2.2.2.1 g)
+      have hstore := Finset.card_le_univ <| c.2.2.2.2.1 g
       simp only [Fintype.card_fin] at hstore
       omega
     _ = _ := by simp [Finset.sum_add_distrib, Nat.mul_comm]
@@ -61,22 +154,13 @@ theorem finite_growth_bound (n C : ℕ) (before after births : Fin (n + 1) → �
     (hedge : ∀ i : Fin n, before i.succ ≤ after i.castSucc + C) :
     ∀ i, before i ≤ (∑ j : Fin (n + 1), if j.val < i.val then births j else 0) + i.val * C ∧
       after i ≤ (∑ j : Fin (n + 1), if j.val ≤ i.val then births j else 0) + i.val * C := by
-  have prefix_step (i : Fin (n + 1)) :
+  have prefix_step (i : Fin <| n + 1) :
       (∑ j : Fin (n + 1), if j.val ≤ i.val then births j else 0) =
         (∑ j : Fin (n + 1), if j.val < i.val then births j else 0) + births i := by
-    calc
-      _ = ∑ j : Fin (n + 1), ((if j.val < i.val then births j else 0) +
-          (if j = i then births i else 0)) := by
-        apply Finset.sum_congr rfl
-        intro j _
-        by_cases h : j = i
-        · subst j; simp
-        · have hv : j.val ≠ i.val := fun hv => h (Fin.ext hv)
-          by_cases hl : j.val < i.val
-          · simp [hl, h, Nat.le_of_lt hl]
-          · have hle : ¬ j.val ≤ i.val := by omega
-            simp [hl, h, hle]
-      _ = _ := by simp [Finset.sum_add_distrib]
+    trans ∑ j : Fin (n + 1), ((if j.val < i.val then births j else 0) +
+          (if j = i then births i else 0))
+    · grind
+    · simp [Finset.sum_add_distrib]
   intro i
   induction i using Fin.induction with
   | zero =>
@@ -84,40 +168,37 @@ theorem finite_growth_bound (n C : ℕ) (before after births : Fin (n + 1) → �
       · simp [hzero]
       · simpa [prefix_step, hzero] using hghost 0
   | succ i ih =>
-      have hp : (∑ j : Fin (n + 1), if j.val < i.succ.val then births j else 0) =
-          ∑ j : Fin (n + 1), if j.val ≤ i.castSucc.val then births j else 0 := by
-        apply Finset.sum_congr rfl
-        intro j _
-        simp only [Fin.val_succ, Fin.val_castSucc, Nat.lt_succ_iff]
       have hb : before i.succ ≤
           (∑ j : Fin (n + 1), if j.val < i.succ.val then births j else 0) + i.succ.val * C := by
         calc
-          _ ≤ after i.castSucc + C := hedge i
-          _ ≤ ((∑ j : Fin (n + 1), if j.val ≤ i.castSucc.val then births j else 0) +
-              i.castSucc.val * C) + C := Nat.add_le_add_right ih.2 C
-          _ = _ := by
-            rw [hp]
+          _ ≤ _ := hedge i
+          _ ≤ _ :=
+            le_of_le_of_eq (Nat.add_le_add_right ih.2 C) <| by
+            rw [show (∑ j : Fin (n + 1), if j.val < i.succ.val then births j else 0) =
+          ∑ j : Fin (n + 1), if j.val ≤ i.castSucc.val then births j else 0 by
+              apply Finset.sum_congr rfl
+              intro j _
+              simp only [Fin.val_succ, Fin.val_castSucc, Nat.lt_succ_iff]]
             simp only [Fin.val_succ, Fin.val_castSucc, Nat.add_mul, Nat.one_mul]
             omega
       exact ⟨hb, by rw [prefix_step]; have hg := hghost i.succ; omega⟩
 
 namespace MemoryHistory
-
 variable {A : Model F P J m} {n : ℕ} (H : MemoryHistory A n)
 
 /-- Even the coarser bound M stores per edge is enough for the memory tail:
 M is fixed before x tends to infinity. -/
-theorem size_le_births_stores (hH : H.Valid) (i : Fin (n + 1)) :
+theorem size_le_births_stores (hH : H.Valid) (i : Fin <| n + 1) :
     P.memorySize (H.before i) ≤ H.totalGhostBirths + i.val * ((J + F.ell) * Fintype.card P.BigGroup) ∧
     P.memorySize (H.after i) ≤ H.totalGhostBirths + i.val * ((J + F.ell) * Fintype.card P.BigGroup) := by
   have hz : P.memorySize (H.before 0) = 0 := by
     simp [PrimeGroups.memorySize, hH.1]
-  have hg (i : Fin (n + 1)) := ghostChoiceValid_size_le (H.ghost i) (hH.2.2.1 i).2.2
+  have hg (i : Fin <| n + 1) := ghostChoiceValid_size_le (H.ghost i) (hH.2.2.1 i).2.2
   have he (i : Fin n) := edgeChoiceValid_size_le A i (H.after i.castSucc)
-    (H.before i.succ) (H.edge i) (hH.2.2.2 i)
+    (H.before i.succ) (H.edge i) <| hH.2.2.2 i
   have hr := finite_growth_bound n ((J + F.ell) * Fintype.card P.BigGroup)
-    (fun i => P.memorySize (H.before i)) (fun i => P.memorySize (H.after i))
-    (fun i => ghostBirthCount (H.ghost i)) hz hg he i
+    (fun i => P.memorySize <| H.before i) (fun i => P.memorySize <| H.after i)
+    (fun i => ghostBirthCount <| H.ghost i) hz hg he i
   constructor
   · apply hr.1.trans
     apply Nat.add_le_add_right
@@ -130,14 +211,14 @@ theorem size_le_births_stores (hH : H.Valid) (i : Fin (n + 1)) :
     intro j _
     split_ifs <;> omega
 
-theorem ghostBatch_le (B : ℕ) (hH : H.Truncated B) (i : Fin (n + 1)) (g : P.BigGroup) :
-    ((H.ghost i).2.1 g).val ≤ B := by
-  have hb := ((H.ghost i).2.1 g).isLt
-  have hg : ((H.after i).2.2 g).card ≤ P.memorySize (H.after i) := by
+theorem ghostBatch_le (B : ℕ) (hH : H.Truncated B) (i : Fin <| n + 1) (g : P.BigGroup) :
+    (H.ghost i |>.2.1 g).val ≤ B := by
+  have hb := H.ghost i |>.2.1 g |>.isLt
+  have hg : (H.after i |>.2.2 g).card ≤ P.memorySize (H.after i) := by
     unfold PrimeGroups.memorySize
-    exact Finset.single_le_sum (f := fun h : P.BigGroup => ((H.after i).2.2 h).card)
-      (fun _ _ => Nat.zero_le _) (Finset.mem_univ g)
-  have hsize := (hH i).2
+    exact Finset.single_le_sum (f := fun h : P.BigGroup => H.after i |>.2.2 h |>.card)
+      (fun _ _ => Nat.zero_le _) <| Finset.mem_univ g
+  have hsize := hH i |>.2
   omega
 
 /-- Every path omitted by a cutoff needs a corresponding number of original
@@ -153,6 +234,5 @@ theorem tail_requires_births (B : ℕ) (hH : H.Valid) (htail : ¬ H.Truncated B)
   constructor <;> omega
 
 end MemoryHistory
-
 
 end Erdos821.S2Core

@@ -45,22 +45,15 @@ regularity beads).
 
 @[expose] public section
 
-namespace RellichKondrachov
-namespace Analysis
-namespace FunctionalSpaces
-namespace Sobolev
-namespace Euclidean
-
-open scoped ENNReal MeasureTheory
+namespace RellichKondrachov.Analysis.FunctionalSpaces.Sobolev.Euclidean
+open scoped ENNReal
 open MeasureTheory
-
-section
-
 variable
   {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
 
 /-- Borel σ-algebra on the model space `E`. -/
 local instance instMeasurableSpaceH1 : MeasurableSpace E := borel E
+
 local instance instBorelSpaceH1 : BorelSpace E := ⟨rfl⟩
 local instance instOpensMeasurableSpaceH1 : OpensMeasurableSpace E := by infer_instance
 
@@ -68,8 +61,10 @@ variable (μ : Measure E) [IsFiniteMeasureOnCompacts μ]
 
 /-- The space of square-integrable real-valued functions. -/
 abbrev L2ℝ : Type _ := ↥(E →₂[μ] ℝ)
+
 /-- The space of square-integrable vector-valued functions. -/
 abbrev L2E : Type _ := ↥(E →₂[μ] E)
+
 /-- The product space containing a function and its first derivative. -/
 abbrev H1Target : Type _ := L2ℝ (μ := μ) × L2E (μ := μ)
 
@@ -90,76 +85,49 @@ def C1c : Submodule ℝ (E → ℝ) where
 
 /-- The pointwise gradient (as an `E`-valued function), via Riesz representation. -/
 noncomputable def grad (f : E → ℝ) : E → E :=
-  fun x => (InnerProductSpace.toDual ℝ E).symm (fderiv ℝ f x)
+  fun x => InnerProductSpace.toDual ℝ E |>.symm <| fderiv ℝ f x
 
-lemma continuous_grad {f : E → ℝ} (hf : ContDiff ℝ 1 f) : Continuous (grad (E := E) f) := by
-  have hcont : Continuous (fderiv ℝ f) := hf.continuous_fderiv one_ne_zero
-  have : Continuous fun x => (InnerProductSpace.toDual ℝ E).symm (fderiv ℝ f x) :=
-    (InnerProductSpace.toDual ℝ E).symm.continuous.comp hcont
-  exact this
+section
+variable {f : E → ℝ}
 
-lemma hasCompactSupport_grad {f : E → ℝ} (hf : HasCompactSupport f) :
-    HasCompactSupport (grad (E := E) f) := by
+lemma continuous_grad (hf : ContDiff ℝ 1 f) : Continuous <| grad (E := E) f := by
+  exact InnerProductSpace.toDual ℝ E |>.symm.continuous.comp <| hf.continuous_fderiv one_ne_zero
+
+lemma hasCompactSupport_grad (hf : HasCompactSupport f) :
+    HasCompactSupport <| grad (E := E) f := by
   -- Outside the support of `f`, `fderiv` is identically `0`, hence so is `grad`.
-  have hf' : HasCompactSupport (fderiv ℝ f) := hf.fderiv ℝ
   -- `grad` is composition with a linear map sending `0` to `0`.
   exact
-    (HasCompactSupport.comp_left (f := fderiv ℝ f) (g := (InnerProductSpace.toDual ℝ E).symm)
-      hf' (by simp))
+    (HasCompactSupport.comp_left (f := fderiv ℝ f) (g := InnerProductSpace.toDual ℝ E |>.symm)
+      (hf.fderiv ℝ) <| by simp)
 
 omit [CompleteSpace E] in
-lemma memLp_of_mem_C1c {f : E → ℝ} (hf : f ∈ C1c (E := E)) : MemLp f 2 μ := by
-  exact (hf.1.continuous.memLp_of_hasCompactSupport (μ := μ) (p := (2 : ℝ≥0∞)) hf.2)
+lemma memLp_of_mem_C1c (hf : f ∈ C1c (E := E)) : MemLp f 2 μ := (hf.1.continuous.memLp_of_hasCompactSupport (μ := μ) (p := (2 : ℝ≥0∞)) hf.2)
 
-lemma memLp_grad_of_mem_C1c {f : E → ℝ} (hf : f ∈ C1c (E := E)) :
+lemma memLp_grad_of_mem_C1c (hf : f ∈ C1c (E := E)) :
     MemLp (grad (E := E) f) 2 μ := by
-  have hcont : Continuous (grad (E := E) f) := continuous_grad (E := E) (f := f) hf.1
-  have hcs : HasCompactSupport (grad (E := E) f) := hasCompactSupport_grad (E := E) (f := f) hf.2
-  exact hcont.memLp_of_hasCompactSupport (μ := μ) (p := (2 : ℝ≥0∞)) hcs
+  have hcont := continuous_grad (E := E) (f := f) hf.1
+  have hcs := hasCompactSupport_grad (E := E) (f := f) hf.2
+  apply hcont.memLp_of_hasCompactSupport <;> assumption
+
+end
 
 /-- The `L²` class of a `C¹` compactly supported function. -/
 noncomputable def toL2 (f : ↥(C1c (E := E))) : L2ℝ (μ := μ) :=
-  (memLp_of_mem_C1c (μ := μ) (E := E) f.2).toLp f.1
+  memLp_of_mem_C1c (μ := μ) (E := E) f.2 |>.toLp f.1
 
 /-- The `L²` class of the gradient of a `C¹` compactly supported function. -/
 noncomputable def toL2Grad (f : ↥(C1c (E := E))) : L2E (μ := μ) :=
-  (memLp_grad_of_mem_C1c (μ := μ) (E := E) f.2).toLp (grad (E := E) f.1)
+  memLp_grad_of_mem_C1c (μ := μ) (E := E) f.2 |>.toLp <| grad (E := E) f.1
 
 omit [CompleteSpace E] in
 private lemma toL2_add (f g : ↥(C1c (E := E))) :
     toL2 (μ := μ) (E := E) (f + g) =
-      toL2 (μ := μ) (E := E) f + toL2 (μ := μ) (E := E) g := by
-  apply Lp.ext
-  have hf : (toL2 (μ := μ) (E := E) f : E → ℝ) =ᵐ[μ] f.1 :=
-    (memLp_of_mem_C1c (μ := μ) (E := E) f.2).coeFn_toLp
-  have hg : (toL2 (μ := μ) (E := E) g : E → ℝ) =ᵐ[μ] g.1 :=
-    (memLp_of_mem_C1c (μ := μ) (E := E) g.2).coeFn_toLp
-  have hfg : (toL2 (μ := μ) (E := E) (f + g) : E → ℝ) =ᵐ[μ] (f.1 + g.1) :=
-    (memLp_of_mem_C1c (μ := μ) (E := E) (f + g).2).coeFn_toLp
-  -- Both sides agree a.e. with `f + g`.
-  refine hfg.trans ?_
-  filter_upwards [Lp.coeFn_add (toL2 (μ := μ) (E := E) f) (toL2 (μ := μ) (E := E) g), hf, hg]
-    with x hxadd hxf hxg
-  -- Rewrite both sides in terms of pointwise evaluation.
-  calc
-    f.1 x + g.1 x =
-        (toL2 (μ := μ) (E := E) f : E → ℝ) x +
-          (toL2 (μ := μ) (E := E) g : E → ℝ) x := by
-      simp [hxf, hxg]
-    _ = ((toL2 (μ := μ) (E := E) f + toL2 (μ := μ) (E := E) g : L2ℝ (μ := μ)) : E → ℝ) x := by
-      simpa [Pi.add_apply] using hxadd.symm
+      toL2 (μ := μ) (E := E) f + toL2 (μ := μ) (E := E) g := rfl
 
 omit [CompleteSpace E] in
 private lemma toL2_smul (c : ℝ) (f : ↥(C1c (E := E))) :
-    toL2 (μ := μ) (E := E) (c • f) = c • toL2 (μ := μ) (E := E) f := by
-  apply Lp.ext
-  have hf : (toL2 (μ := μ) (E := E) f : E → ℝ) =ᵐ[μ] f.1 :=
-    (memLp_of_mem_C1c (μ := μ) (E := E) f.2).coeFn_toLp
-  have hcf : (toL2 (μ := μ) (E := E) (c • f) : E → ℝ) =ᵐ[μ] (c • f.1) :=
-    (memLp_of_mem_C1c (μ := μ) (E := E) (c • f).2).coeFn_toLp
-  refine hcf.trans ?_
-  filter_upwards [Lp.coeFn_smul c (toL2 (μ := μ) (E := E) f), hf] with x hxsmul hxf
-  simp [Pi.smul_apply, hxsmul, hxf]
+    toL2 (μ := μ) (E := E) (c • f) = c • toL2 (μ := μ) (E := E) f := rfl
 
 /-- Linear map sending `C¹_c` functions to their `L²` classes. -/
 noncomputable def toL2Linear : ↥(C1c (E := E)) →ₗ[ℝ] L2ℝ (μ := μ) where
@@ -172,19 +140,19 @@ private lemma toL2Grad_add (f g : ↥(C1c (E := E))) :
       toL2Grad (μ := μ) (E := E) f + toL2Grad (μ := μ) (E := E) g := by
   apply Lp.ext
   have hf : (toL2Grad (μ := μ) (E := E) f : E → E) =ᵐ[μ] grad (E := E) f.1 :=
-    (memLp_grad_of_mem_C1c (μ := μ) (E := E) f.2).coeFn_toLp
+    memLp_grad_of_mem_C1c (μ := μ) (E := E) f.2 |>.coeFn_toLp
   have hg : (toL2Grad (μ := μ) (E := E) g : E → E) =ᵐ[μ] grad (E := E) g.1 :=
-    (memLp_grad_of_mem_C1c (μ := μ) (E := E) g.2).coeFn_toLp
+    memLp_grad_of_mem_C1c (μ := μ) (E := E) g.2 |>.coeFn_toLp
   have hfg :
-      (toL2Grad (μ := μ) (E := E) (f + g) : E → E) =ᵐ[μ] grad (E := E) (f.1 + g.1) :=
-    (memLp_grad_of_mem_C1c (μ := μ) (E := E) (f + g).2).coeFn_toLp
+      (toL2Grad (μ := μ) (E := E) <| f + g : E → E) =ᵐ[μ] grad (E := E) (f.1 + g.1) :=
+    memLp_grad_of_mem_C1c (μ := μ) (E := E) (f + g).2 |>.coeFn_toLp
   refine hfg.trans ?_
   filter_upwards [Lp.coeFn_add (toL2Grad (μ := μ) (E := E) f) (toL2Grad (μ := μ) (E := E) g), hf,
     hg] with x hxadd hxf hxg
   have hdf : DifferentiableAt ℝ f.1 x :=
-    (f.2.1.differentiable one_ne_zero).differentiableAt
+    f.2.1.differentiable one_ne_zero |>.differentiableAt
   have hdg : DifferentiableAt ℝ g.1 x :=
-    (g.2.1.differentiable one_ne_zero).differentiableAt
+    g.2.1.differentiable one_ne_zero |>.differentiableAt
   -- Rewrite in terms of pointwise evaluation and use linearity of `grad`.
   have hgrad :
       grad (E := E) (f.1 + g.1) x = grad (E := E) f.1 x + grad (E := E) g.1 x := by
@@ -204,14 +172,14 @@ private lemma toL2Grad_smul (c : ℝ) (f : ↥(C1c (E := E))) :
     toL2Grad (μ := μ) (E := E) (c • f) = c • toL2Grad (μ := μ) (E := E) f := by
   apply Lp.ext
   have hf : (toL2Grad (μ := μ) (E := E) f : E → E) =ᵐ[μ] grad (E := E) f.1 :=
-    (memLp_grad_of_mem_C1c (μ := μ) (E := E) f.2).coeFn_toLp
+    memLp_grad_of_mem_C1c (μ := μ) (E := E) f.2 |>.coeFn_toLp
   have hcf :
-      (toL2Grad (μ := μ) (E := E) (c • f) : E → E) =ᵐ[μ] grad (E := E) (c • f.1) :=
-    (memLp_grad_of_mem_C1c (μ := μ) (E := E) (c • f).2).coeFn_toLp
+      (toL2Grad (μ := μ) (E := E) <| c • f : E → E) =ᵐ[μ] grad (E := E) (c • f.1) :=
+    memLp_grad_of_mem_C1c (μ := μ) (E := E) (c • f).2 |>.coeFn_toLp
   refine hcf.trans ?_
   filter_upwards [Lp.coeFn_smul c (toL2Grad (μ := μ) (E := E) f), hf] with x hxsmul hxf
   have hdf : DifferentiableAt ℝ f.1 x :=
-    (f.2.1.differentiable one_ne_zero).differentiableAt
+    f.2.1.differentiable one_ne_zero |>.differentiableAt
   have hgrad : grad (E := E) (c • f.1) x = c • grad (E := E) f.1 x := by
     simp [grad, fderiv_const_smul hdf, map_smul]
   calc
@@ -230,36 +198,20 @@ noncomputable def toL2GradLinear : ↥(C1c (E := E)) →ₗ[ℝ] L2E (μ := μ) 
 
 /-- The graph map `f ↦ (f, ∇f)` into `L² × L²(E)`. -/
 noncomputable def graph : ↥(C1c (E := E)) →ₗ[ℝ] H1Target (μ := μ) :=
-  (toL2Linear (μ := μ) (E := E)).prod (toL2GradLinear (μ := μ) (E := E))
+  toL2Linear (μ := μ) (E := E) |>.prod <| toL2GradLinear (μ := μ) (E := E)
 
 /-- The Euclidean `H¹` space (as a closed submodule of `L² × L²(E)`). -/
-noncomputable def h1 : Submodule ℝ (H1Target (μ := μ)) :=
-  (LinearMap.range (graph (μ := μ) (E := E))).topologicalClosure
-
-/-- The Euclidean `H¹` submodule is closed by construction. -/
-theorem isClosed_h1 : IsClosed (h1 (μ := μ) (E := E) : Set (H1Target (μ := μ))) := by
-  delta h1
-  exact Submodule.isClosed_topologicalClosure (LinearMap.range (graph (μ := μ) (E := E)))
-
-/-- `H¹` is complete (a Hilbert space once the ambient `L²` spaces are). -/
-instance instCompleteSpaceh1 : CompleteSpace (↥(h1 (μ := μ) (E := E))) := by
-  classical
-  exact (isClosed_h1 (μ := μ) (E := E)).isComplete.completeSpace_coe
+noncomputable def h1 : Submodule ℝ <| H1Target (μ := μ) :=
+  LinearMap.range (graph (μ := μ) (E := E)) |>.topologicalClosure
 
 /-- The continuous embedding `H¹ → L²`. -/
 noncomputable def h1ToL2 : (↥(h1 (μ := μ) (E := E))) →L[ℝ] L2ℝ (μ := μ) :=
-  (ContinuousLinearMap.fst ℝ (L2ℝ (μ := μ)) (L2E (μ := μ))).comp
-    (Submodule.subtypeL (h1 (μ := μ) (E := E)))
+  ContinuousLinearMap.fst ℝ (L2ℝ (μ := μ)) (L2E (μ := μ)) |>.comp
+    <| Submodule.subtypeL <| h1 (μ := μ) (E := E)
 
 /-- The continuous gradient map `H¹ → L²(E)`. -/
 noncomputable def h1ToL2Grad : (↥(h1 (μ := μ) (E := E))) →L[ℝ] L2E (μ := μ) :=
-  (ContinuousLinearMap.snd ℝ (L2ℝ (μ := μ)) (L2E (μ := μ))).comp
-    (Submodule.subtypeL (h1 (μ := μ) (E := E)))
+  ContinuousLinearMap.snd ℝ (L2ℝ (μ := μ)) (L2E (μ := μ)) |>.comp
+    <| Submodule.subtypeL <| h1 (μ := μ) (E := E)
 
-end
-
-end Euclidean
-end Sobolev
-end FunctionalSpaces
-end Analysis
-end RellichKondrachov
+end RellichKondrachov.Analysis.FunctionalSpaces.Sobolev.Euclidean

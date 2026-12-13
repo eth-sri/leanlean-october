@@ -1,13 +1,9 @@
 module
 
 public import Erdos821.Blueprint.Analytic
-public import Erdos821.S34.Hoeffding
-public import Erdos821.S34.BilinearEstimate
 public import Erdos821.S34.Probability
 
 @[expose] public section
-
-set_option autoImplicit false
 
 namespace Erdos821.S34Core
 

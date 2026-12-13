@@ -1,6 +1,6 @@
 module
 
-public import Erdos408.Extraction.Allocation.Groups
+public import Erdos408.Extraction.Allocation.Euler
 public import Erdos408.TwoSided.Setup
 
 /-!
@@ -27,7 +27,6 @@ are in `Setup.lean`.
 @[expose] public section
 
 namespace Erdos408.TwoSided
-
 open Filter MeasureTheory
 
 /-- The bilinear form (6.18) of one partition piece `ψ₁` at scale `Y` and twist `σ`:
@@ -37,49 +36,60 @@ noncomputable def comparisonBilinear (x q q₀ : ℝ) {r d : ℕ} (a : Fin r →
     (u v : Fin (d + 1) → ℝ) (Bc : (Fin d → ℕ) → ℝ) {ι : Type} [Fintype ι] [DecidableEq ι]
     (P : ι → Finset ℕ) {J : ℕ} (A B : ι → Finset (Fin J)) (φ φ' ψ ψ' : ℕ → ℂ) (G : ℕ → ℝ)
     (ψ₁ : ℝ → ℂ) (Y σ : ℝ) : ℂ :=
-  ∑ l ∈ auxLabels P (fun g => A g ∪ B g),
+  ∑ l ∈ auxLabels P fun g => A g ∪ B g,
     ((∏ g, ∏ i ∈ A g ∪ B g, (harmonicMass (P g) * l g i)⁻¹ : ℝ) : ℂ) *
       (φ (slotProduct A l) * (slotProduct A l : ℂ) ^ (-((σ : ℂ) * Complex.I))) *
       (φ' (slotProduct B l) * (slotProduct B l : ℂ) ^ (-((σ : ℂ) * Complex.I))) *
       ∑ w ∈ Finset.Icc ⌈Y⌉₊ ⌊2 * Y⌋₊,
         endpointCoeff x q q₀ a u v Bc P (fun g => A g ∪ B g)
-            (fun p => ψ' (slotProduct B fun g i => p g i.castSucc)) ψ₁ Y σ w *
-          ((G (w + slotProduct (fun g => A g ∪ B g) l) : ℂ) *
+            (fun p => ψ' <| slotProduct B fun g i => p g i.castSucc) ψ₁ Y σ w *
+          ((G <| w + slotProduct (fun g => A g ∪ B g) l : ℂ) *
             markedListWeight P q₀ (unsharedSlots fun g => A g ∪ B g)
-              (fun p => ψ (slotProduct A fun g i => p g i.castSucc))
+              (fun p => ψ <| slotProduct A fun g i => p g i.castSucc)
               (w + slotProduct (fun g => A g ∪ B g) l))
 
 /-! ### The partition of unity -/
 
 namespace Separation
 
+section
+variable (a : ℝ) (m : ℕ)
+
 /-- The points `y_m = a/2 + m a/4` of the partition. -/
-private noncomputable def partPoint (a : ℝ) (m : ℕ) : ℝ :=
+private noncomputable def partPoint : ℝ :=
   a / 2 + m * (a / 4)
 
 /-- The step `S_m(z) = smoothTransition(4(z - y_m)/a)`: `0` for `z ≤ y_m`, `1` from
 `y_m + a/4 = y_{m+1}` on. -/
-private noncomputable def partStep (a : ℝ) (m : ℕ) (z : ℝ) : ℝ :=
-  Real.smoothTransition ((z - partPoint a m) / (a / 4))
+private noncomputable def partStep (z : ℝ) : ℝ :=
+  Real.smoothTransition <| (z - partPoint a m) / (a / 4)
 
 /-- The piece `η_m = S_m - S_{m+1}` of the partition of unity. -/
-private noncomputable def partBump (a : ℝ) (m : ℕ) (z : ℝ) : ℝ :=
+private noncomputable def partBump (z : ℝ) : ℝ :=
   partStep a m z - partStep a (m + 1) z
 
 /-- The piece `ψ_{1,m}(w) = η_m(y_m w)/(y_m w)`. -/
-private noncomputable def partPiece (a : ℝ) (m : ℕ) (w : ℝ) : ℂ :=
+private noncomputable def partPiece (w : ℝ) : ℂ :=
   ((partBump a m (partPoint a m * w) * (partPoint a m * w)⁻¹ : ℝ) : ℂ)
 
+end
+
+section
+variable {a : ℝ} (ha : 0 < a) {m : ℕ} {z : ℝ}
+include ha
+
 /-- `S_m(z) = 0` for `z ≤ y_m`. -/
-private theorem partStep_eq_zero {a : ℝ} (ha : 0 < a) {m : ℕ} {z : ℝ} (hz : z ≤ partPoint a m) :
+private theorem partStep_eq_zero (hz : z ≤ partPoint a m) :
     partStep a m z = 0 :=
-  Real.smoothTransition.zero_of_nonpos (div_nonpos_of_nonpos_of_nonneg (by linarith)
-    (by positivity))
+  Real.smoothTransition.zero_of_nonpos <| div_nonpos_of_nonpos_of_nonneg (by linarith)
+    <| by positivity
 
 /-- `S_m(z) = 1` for `z ≥ y_m + a/4`. -/
-private theorem partStep_eq_one {a : ℝ} (ha : 0 < a) {m : ℕ} {z : ℝ}
+private theorem partStep_eq_one
     (hz : partPoint a m + a / 4 ≤ z) : partStep a m z = 1 :=
-  Real.smoothTransition.one_of_one_le (by rw [le_div_iff₀ (by positivity)]; linarith)
+  Real.smoothTransition.one_of_one_le <| by rw [le_div_iff₀ <| by positivity]; linarith
+
+end
 
 /-- `y_{m+1} = y_m + a/4`. -/
 private theorem partPoint_succ (a : ℝ) (m : ℕ) : partPoint a (m + 1) = partPoint a m + a / 4 := by
@@ -87,27 +97,33 @@ private theorem partPoint_succ (a : ℝ) (m : ℕ) : partPoint a (m + 1) = partP
   push_cast
   ring
 
+section
+variable {a : ℝ}
+
+section
+variable (ha : 0 < a)
+include ha
+
 /-- `η_m` lives in `(y_m, y_m + a/2)`. -/
-private theorem lt_of_partBump_ne_zero {a : ℝ} (ha : 0 < a) {m : ℕ} {z : ℝ}
+private theorem lt_of_partBump_ne_zero {m : ℕ} {z : ℝ}
     (hz : partBump a m z ≠ 0) : partPoint a m < z ∧ z < partPoint a m + a / 2 := by
   have hs := partPoint_succ a m
   by_contra h
   rcases not_and_or.1 h with h | h
   · refine hz ?_
-    rw [partBump, partStep_eq_zero ha (not_lt.1 h), partStep_eq_zero ha (by linarith)]
+    rw [partBump, partStep_eq_zero ha <| not_lt.1 h, partStep_eq_zero ha <| by linarith]
     norm_num
   · refine hz ?_
-    rw [partBump, partStep_eq_one ha (by linarith), partStep_eq_one ha (by linarith)]
+    rw [partBump, partStep_eq_one ha <| by linarith, partStep_eq_one ha <| by linarith]
     norm_num
 
 /-- `y_m ≥ a/2`. -/
-private theorem half_le_partPoint {a : ℝ} (ha : 0 < a) (m : ℕ) : a / 2 ≤ partPoint a m := by
+private theorem half_le_partPoint (m : ℕ) : a / 2 ≤ partPoint a m := by
   unfold partPoint
-  have : 0 ≤ (m : ℝ) * (a / 4) := by positivity
-  linarith
+  nlinarith
 
 /-- `ψ_{1,m}` lives in `[1, 2]`. -/
-private theorem le_of_partPiece_ne_zero {a : ℝ} (ha : 0 < a) {m : ℕ} {w : ℝ}
+private theorem le_of_partPiece_ne_zero {m : ℕ} {w : ℝ}
     (hw : partPiece a m w ≠ 0) : 1 ≤ w ∧ w ≤ 2 := by
   have hy := half_le_partPoint ha m
   have hy0 : 0 < partPoint a m := by linarith
@@ -117,25 +133,23 @@ private theorem le_of_partPiece_ne_zero {a : ℝ} (ha : 0 < a) {m : ℕ} {w : �
     simp [partPiece, h]
   obtain ⟨h₁, h₂⟩ := lt_of_partBump_ne_zero ha hb
   constructor
-  · by_contra h
-    have : partPoint a m * w < partPoint a m * 1 := mul_lt_mul_of_pos_left (not_le.1 h) hy0
-    linarith
-  · by_contra h
-    have : partPoint a m * 2 < partPoint a m * w := mul_lt_mul_of_pos_left (not_le.1 h) hy0
-    linarith
+  · nlinarith
+  · nlinarith
+
+end
 
 /-- The steps are smooth. -/
-private theorem contDiff_partStep {a : ℝ} (m : ℕ) :
-    ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (partStep a m) :=
-  Real.smoothTransition.contDiff.comp ((contDiff_id.sub contDiff_const).div_const _)
+private theorem contDiff_partStep (m : ℕ) :
+    ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) <| partStep a m :=
+  Real.smoothTransition.contDiff.comp <| contDiff_id.sub contDiff_const |>.div_const _
 
 /-- The pieces are smooth: they vanish near `w ≤ 1`, and `w ↦ (y_m w)⁻¹` is smooth on
 `w > 0`. -/
-private theorem contDiff_partPiece {a : ℝ} (ha : 0 < a) (m : ℕ) :
-    ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (partPiece a m) := by
+private theorem contDiff_partPiece (ha : 0 < a) (m : ℕ) :
+    ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) <| partPiece a m := by
   have hy0 : 0 < partPoint a m := by linarith [half_le_partPoint ha m]
-  have hbump : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) fun w => partBump a m (partPoint a m * w) :=
-    ((contDiff_partStep m).sub (contDiff_partStep (m + 1))).comp (contDiff_const.mul contDiff_id)
+  have hbump : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) fun w => partBump a m <| partPoint a m * w :=
+    contDiff_partStep m |>.sub (contDiff_partStep <| m + 1) |>.comp <| contDiff_const.mul contDiff_id
   refine Complex.ofRealCLM.contDiff.comp ?_
   rw [contDiff_iff_contDiffAt]
   intro w
@@ -143,27 +157,28 @@ private theorem contDiff_partPiece {a : ℝ} (ha : 0 < a) (m : ℕ) :
   · refine contDiffAt_const (c := (0 : ℝ)).congr_of_eventuallyEq ?_
     filter_upwards [Iio_mem_nhds hw] with w' hw'
     by_contra h
-    have h' : partPiece a m w' ≠ 0 := by
+    exact absurd (le_of_partPiece_ne_zero ha <| by
       rw [partPiece, Ne, Complex.ofReal_eq_zero]
-      exact h
-    exact absurd (le_of_partPiece_ne_zero ha h').1 (not_le.2 hw')
-  · refine hbump.contDiffAt.mul ((contDiff_const.mul contDiff_id).contDiffAt.inv ?_)
-    exact (mul_pos hy0 (show (0 : ℝ) < w by linarith)).ne'
+      exact h).1 <| not_le.2 hw'
+  · refine hbump.contDiffAt.mul <| contDiff_const.mul contDiff_id |>.contDiffAt.inv ?_
+    positivity
+
+end
 
 /-- A smooth function supported in `[1, 2]` has bounded derivatives of every order. -/
 private theorem exists_norm_iteratedDeriv_le {f : ℝ → ℂ} (hf : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) f)
     (hs : ∀ z, f z ≠ 0 → 1 ≤ z ∧ z ≤ 2) (j : ℕ) :
     ∃ C, ∀ z, ‖iteratedDeriv j f z‖ ≤ C := by
-  have hc : HasCompactSupport f := HasCompactSupport.intro isCompact_Icc fun z hz => by
+  have hc := HasCompactSupport.intro isCompact_Icc fun z hz => by
     by_contra h
-    exact hz (Set.mem_Icc.2 (hs z h))
-  have hcj : HasCompactSupport (iteratedDeriv j f) := by
+    exact hz <| Set.mem_Icc.2 <| hs z h
+  have hcj : HasCompactSupport <| iteratedDeriv j f := by
     rw [iteratedDeriv_eq_iterate]
     clear hs
     induction j with
     | zero => exact hc
     | succ j ih => rw [Function.iterate_succ_apply']; exact ih.deriv
-  exact (hf.continuous_iteratedDeriv j (by exact_mod_cast le_top)).bounded_above_of_compact_support
+  exact hf.continuous_iteratedDeriv j (by exact_mod_cast le_top) |>.bounded_above_of_compact_support
     hcj
 
 end Separation
@@ -189,24 +204,24 @@ theorem exists_partition (κ : ℝ) (hκ : 1 < κ) :
   have ha : 0 < a := inv_pos.2 hκ0
   have hab : a < b := by
     have : a < 1 := inv_lt_one_of_one_lt₀ hκ
-    have : 1 < b := one_lt_mul_of_lt_of_le hκ (Real.one_le_exp (by norm_num))
+    have : 1 < b := one_lt_mul_of_lt_of_le hκ <| Real.one_le_exp <| by norm_num
     linarith
   set n := ⌈4 * b / a⌉₊ with hn
   have hsm := fun m : Fin n => contDiff_partPiece ha m
   have hss := fun (m : Fin n) z (h : partPiece a m z ≠ 0) => le_of_partPiece_ne_zero ha h
   choose C hC using fun (m : Fin n) j => exists_norm_iteratedDeriv_le (hsm m) (hss m) j
   refine ⟨n, fun m => partPiece a m, fun m => partPoint a m, fun j => ∑ m, C m j,
-    fun m => ⟨hsm m, hss m, fun j z => (hC m j z).trans ?_⟩, fun m => ⟨?_, ?_⟩, ?_⟩
-  · refine Finset.single_le_sum (f := fun m => C m j) (fun m' _ => ?_) (Finset.mem_univ m)
-    exact (norm_nonneg _).trans (hC m' j 0)
-  · refine le_trans ?_ (half_le_partPoint ha m)
+    fun m => ⟨hsm m, hss m, fun j z => hC m j z |>.trans ?_⟩, fun m => ⟨?_, ?_⟩, ?_⟩
+  · refine Finset.single_le_sum (f := fun m => C m j) (fun m' _ => ?_) <| Finset.mem_univ m
+    exact norm_nonneg _ |>.trans <| hC m' j 0
+  · refine le_trans ?_ <| half_le_partPoint ha m
     rw [ha_def, mul_inv]
     have : (4 : ℝ)⁻¹ ≤ 2⁻¹ := by norm_num
     calc 4⁻¹ * κ⁻¹ ≤ 2⁻¹ * κ⁻¹ := by gcongr
       _ = κ⁻¹ / 2 := by ring
   · -- `m < 4b/a`, so `y_m < a/2 + b ≤ 2b`
     have hm : (m : ℝ) + 1 ≤ n := by exact_mod_cast m.2
-    have hn' : (n : ℝ) < 4 * b / a + 1 := Nat.ceil_lt_add_one (by positivity)
+    have hn' : (n : ℝ) < 4 * b / a + 1 := Nat.ceil_lt_add_one <| by positivity
     have hma : (m : ℝ) * (a / 4) < b := by
       have : (m : ℝ) < 4 * b / a := by linarith
       rw [lt_div_iff₀ ha] at this
@@ -225,8 +240,8 @@ theorem exists_partition (κ : ℝ) (hκ : 1 < κ) :
     rw [← Complex.ofReal_sum, ← Finset.sum_mul]
     congr 1
     have htel : ∑ m : Fin n, partBump a m z = partStep a 0 z - partStep a n z :=
-      (Fin.sum_univ_eq_sum_range (fun m => partBump a m z) n).trans
-        (Finset.sum_range_sub' (fun m => partStep a m z) n)
+      Fin.sum_univ_eq_sum_range (fun m => partBump a m z) n |>.trans
+        <| Finset.sum_range_sub' (fun m => partStep a m z) n
     rw [htel, partStep_eq_one ha, partStep_eq_zero ha]
     · ring
     · unfold partPoint
@@ -244,29 +259,28 @@ namespace Separation
 /-- Eventually `log κ + K T L^{0.46} ≤ L`. -/
 private theorem eventually_log_add_mul_le (κ K : ℝ) (hK : 0 ≤ K) :
     ∀ᶠ x : ℝ in atTop,
-      Real.log κ + K * Real.log (Real.log x) * Real.log x ^ (0.46 : ℝ) ≤ Real.log x := by
-  have ho := ((isLittleO_log_rpow_atTop (by norm_num : (0 : ℝ) < 0.54)).bound
-    (show (0 : ℝ) < 1 / (2 * (K + 1)) by positivity))
+      Real.log κ + K * Real.log (Real.log x) * Real.log x ^ᵣ 0.46 ≤ Real.log x := by
+  have ho := isLittleO_log_rpow_atTop (by norm_num : (0 : ℝ) < 0.54) |>.bound
+    <| show (0 : ℝ) < 1 / (2 * (K + 1)) by positivity
   filter_upwards [Real.tendsto_log_atTop.eventually ho,
     Real.tendsto_log_atTop.eventually_ge_atTop (2 * |Real.log κ| + 1)] with x hx hL
   set L := Real.log x
   have hL1 : 1 ≤ L := by linarith [abs_nonneg (Real.log κ)]
   have hL0 : 0 < L := by linarith
-  have hlogL : 0 ≤ Real.log L := Real.log_nonneg hL1
-  rw [Real.norm_of_nonneg hlogL, Real.norm_of_nonneg (by positivity)] at hx
-  have hsplit : L ^ (0.54 : ℝ) * L ^ (0.46 : ℝ) = L := by
+  rw [Real.norm_of_nonneg <| Real.log_nonneg hL1, Real.norm_of_nonneg <| by positivity] at hx
+  have hsplit : L ^ᵣ 0.54 * L ^ᵣ 0.46 = L := by
     rw [← Real.rpow_add hL0]
     norm_num
-  have h46 : 0 ≤ L ^ (0.46 : ℝ) := by positivity
-  have h₁ : K * Real.log L * L ^ (0.46 : ℝ) ≤ K * (1 / (2 * (K + 1))) * L := by
-    calc K * Real.log L * L ^ (0.46 : ℝ)
-        ≤ K * (1 / (2 * (K + 1)) * L ^ (0.54 : ℝ)) * L ^ (0.46 : ℝ) := by gcongr
-      _ = K * (1 / (2 * (K + 1))) * (L ^ (0.54 : ℝ) * L ^ (0.46 : ℝ)) := by ring
-      _ = K * (1 / (2 * (K + 1))) * L := by rw [hsplit]
+  have h46 : 0 ≤ L ^ᵣ 0.46 := by positivity
+  have h₁ : K * Real.log L * L ^ᵣ 0.46 ≤ K * (1 / (2 * (K + 1))) * L := by
+    calc _
+        ≤ K * (1 / (2 * (K + 1)) * L ^ᵣ 0.54) * L ^ᵣ 0.46 := by gcongr
+      _ = K * (1 / (2 * (K + 1))) * (L ^ᵣ 0.54 * L ^ᵣ 0.46) := by ring
+      _ = _ := by rw [hsplit]
   have h₂ : K * (1 / (2 * (K + 1))) ≤ 1 / 2 := by
-    rw [mul_one_div, div_le_iff₀ (by positivity)]
+    rw [mul_one_div, div_le_iff₀ <| by positivity]
     linarith
-  have h₃ : K * (1 / (2 * (K + 1))) * L ≤ 1 / 2 * L := mul_le_mul_of_nonneg_right h₂ hL0.le
+  have h₃ := mul_le_mul_of_nonneg_right h₂ hL0.le
   linarith [le_abs_self (Real.log κ)]
 
 /-- **U10 for the free labels.** Eventually, for groups as in (6.1) and free slots `C` with at
@@ -284,70 +298,63 @@ theorem eventually_mul_slotProduct_le (c₀ C₀ vlo vhi κ : ℝ) (hκ : 0 < κ
     with x hx hx0 hL0 hT0
   simp only [Function.comp_apply] at hT0
   intro ι _ _ P big hadm J C hC hCb l hl
-  set E := Real.exp (Real.log x ^ (0.46 : ℝ)) with hE
-  have hE1 : 1 ≤ E := Real.one_le_exp (by positivity)
+  set E := Real.exp (Real.log x ^ᵣ 0.46) with hE
   -- each label in a big group is at most `E`
   have hgi : ∀ g, ∏ i ∈ C g, (l g i : ℝ) ≤ if g ∈ big then E ^ m₀ else 1 := by
     intro g
     split_ifs with hg
-    · calc ∏ i ∈ C g, (l g i : ℝ) ≤ ∏ _i ∈ C g, E := by
+    · calc _ ≤ _ := by
             refine Finset.prod_le_prod₀ (fun i _ => by positivity) fun i hi => ?_
             have h := Fintype.mem_piFinset.1 (Fintype.mem_piFinset.1 hl g) i
             simp only [hi, ↓reduceIte] at h
-            exact (mem_primesIcc.1 (hadm.2.2.2.2.2.2.2.1 g hg h)).2.2
-        _ = E ^ (C g).card := Finset.prod_const _
-        _ ≤ E ^ m₀ := pow_le_pow_right₀ hE1 (hC g)
+            exact mem_primesIcc.1 (hadm.2.2.2.2.2.2.2.1 g hg h) |>.2.2
+        _ ≤ E ^ m₀ := le_of_eq_of_le (Finset.prod_const _) <| pow_le_pow_right₀ (Real.one_le_exp <| by positivity) <| hC g
     · rw [hCb g hg, Finset.prod_empty]
   have hprod : (slotProduct C l : ℝ) ≤ (E ^ m₀) ^ big.card := by
     unfold slotProduct
     push_cast
-    calc ∏ g, ∏ i ∈ C g, (l g i : ℝ) ≤ ∏ g, if g ∈ big then E ^ m₀ else 1 :=
-          Finset.prod_le_prod₀ (fun g _ => Finset.prod_nonneg fun i _ => by positivity)
-            fun g _ => hgi g
-      _ = (E ^ m₀) ^ big.card := by
-          rw [Finset.prod_ite_mem, Finset.univ_inter, Finset.prod_const]
+    exact le_of_le_of_eq (Finset.prod_le_prod₀ (fun g _ => Finset.prod_nonneg fun i _ => by positivity)
+            fun g _ => hgi g) <| by
+          simp
   -- `E^{m₀ |big|} ≤ exp(m₀ |C₀| T L^{0.46}) ≤ x/κ`
   have hT : (big.card : ℝ) ≤ |C₀| * Real.log (Real.log x) := by
-    have h := hadm.2.2.2.2.1
-    exact h.trans (mul_le_mul_of_nonneg_right (le_abs_self C₀) hT0)
+    exact hadm.2.2.2.2.1.trans <| mul_le_mul_of_nonneg_right (le_abs_self C₀) hT0
   have hpow : (E ^ m₀) ^ big.card ≤ Real.exp (m₀ * |C₀| * Real.log (Real.log x) *
-      Real.log x ^ (0.46 : ℝ)) := by
+      Real.log x ^ᵣ 0.46) := by
     rw [← pow_mul, hE, ← Real.exp_nat_mul, Real.exp_le_exp]
     push_cast
-    have : 0 ≤ Real.log x ^ (0.46 : ℝ) := by positivity
-    calc ((m₀ : ℝ) * big.card) * Real.log x ^ (0.46 : ℝ)
-        ≤ ((m₀ : ℝ) * (|C₀| * Real.log (Real.log x))) * Real.log x ^ (0.46 : ℝ) := by gcongr
+    have : 0 ≤ Real.log x ^ᵣ 0.46 := by positivity
+    calc _
+        ≤ (m₀ : ℝ) * (|C₀| * Real.log (Real.log x)) * Real.log x ^ᵣ 0.46 := by gcongr
       _ = _ := by ring
-  have hxκ : Real.exp (m₀ * |C₀| * Real.log (Real.log x) * Real.log x ^ (0.46 : ℝ)) ≤ x / κ := by
-    rw [le_div_iff₀ hκ, ← Real.exp_log hκ, ← Real.exp_add, ← Real.exp_log hx0]
-    rw [Real.exp_log hx0]
-    calc Real.exp (_ + Real.log κ) ≤ Real.exp (Real.log x) := Real.exp_le_exp.2 (by linarith)
-      _ = x := Real.exp_log hx0
-  have := hprod.trans (hpow.trans hxκ)
+  have hxκ : Real.exp (m₀ * |C₀| * Real.log (Real.log x) * Real.log x ^ᵣ 0.46) ≤ x / κ := by
+    rw [le_div_iff₀ hκ, ← Real.exp_log hκ, ← Real.exp_add, ← Real.exp_log hx0, Real.exp_log hx0]
+    exact le_of_le_of_eq (Real.exp_le_exp.2 <| by linarith) <| Real.exp_log hx0
+  have := hprod.trans <| hpow.trans hxκ
   rw [le_div_iff₀ hκ] at this
   linarith
 
 /-- `(w/(x D_A D_B))^s = x^{-s} D_A^{-s} D_B^{-s} w^s` for positive `x, D_A, D_B, w`. -/
 private theorem cpow_div_mul_mul {x : ℝ} (hx : 0 < x) {DA DB w : ℕ} (hA : 0 < DA) (hB : 0 < DB)
     (hw : 0 < w) (s : ℂ) :
-    ((((w : ℝ) / (x * ((DA * DB : ℕ) : ℝ)) : ℝ)) : ℂ) ^ s =
+    (((w : ℝ) / (x * ((DA * DB : ℕ) : ℝ)) : ℝ) : ℂ) ^ s =
       (x : ℂ) ^ (-s) * (DA : ℂ) ^ (-s) * (DB : ℂ) ^ (-s) * (w : ℂ) ^ s := by
   have hA' : (0 : ℝ) < DA := by exact_mod_cast hA
   have hB' : (0 : ℝ) < DB := by exact_mod_cast hB
   have hw' : (0 : ℝ) < w := by exact_mod_cast hw
   have hz : (0 : ℝ) < (w : ℝ) / (x * ((DA * DB : ℕ) : ℝ)) := by push_cast; positivity
   rw [← Complex.ofReal_natCast DA, ← Complex.ofReal_natCast DB, ← Complex.ofReal_natCast w,
-    Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.2 hz.ne'),
-    Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.2 hx.ne'),
-    Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.2 hA'.ne'),
-    Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.2 hB'.ne'),
-    Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.2 hw'.ne'),
+    Complex.cpow_def_of_ne_zero <| Complex.ofReal_ne_zero.2 hz.ne',
+    Complex.cpow_def_of_ne_zero <| Complex.ofReal_ne_zero.2 hx.ne',
+    Complex.cpow_def_of_ne_zero <| Complex.ofReal_ne_zero.2 hA'.ne',
+    Complex.cpow_def_of_ne_zero <| Complex.ofReal_ne_zero.2 hB'.ne',
+    Complex.cpow_def_of_ne_zero <| Complex.ofReal_ne_zero.2 hw'.ne',
     ← Complex.ofReal_log hz.le, ← Complex.ofReal_log hx.le, ← Complex.ofReal_log hA'.le,
     ← Complex.ofReal_log hB'.le, ← Complex.ofReal_log hw'.le, ← Complex.exp_add,
     ← Complex.exp_add, ← Complex.exp_add]
   congr 1
   push_cast
-  rw [Real.log_div hw'.ne' (by positivity), Real.log_mul hx.ne' (by positivity),
+  rw [Real.log_div hw'.ne' <| by positivity, Real.log_mul hx.ne' <| by positivity,
     Real.log_mul hA'.ne' hB'.ne']
   push_cast
   ring
@@ -380,19 +387,16 @@ theorem eventually_strippedComparison_eq (q q₀ c₀ C₀ vlo vhi κ : ℝ) (h�
               ∑ m, (y m : ℂ) * ((((y m * (x * U * U')) : ℝ) : ℂ)⁻¹ *
                 comparisonBilinear x q q₀ a u v Bc P A B φ φ' ψ ψ' G (ψ₁ m)
                   (y m * (x * U * U')) (2 * Real.pi * ξ))) := by
-  have hκ0 : 0 < κ := by linarith
   filter_upwards [eventually_gt_atTop 0,
-    Separation.eventually_mul_slotProduct_le c₀ C₀ vlo vhi κ hκ0 m₀] with x hx hU10
+    Separation.eventually_mul_slotProduct_le c₀ C₀ vlo vhi κ (by linarith) m₀] with x hx hU10
   intro ι _ _ P big hadm r d a u v Bc G Ψ J A B φ φ' ψ ψ' U U' hpat α hα hΨ hrep
-  have hψ0 : ∀ m, ψ₁ m 0 = 0 := fun m => by
+  have hψ0 := fun m => by
     by_contra h
     linarith [(hψ₁ m 0 h).1]
-  have hy0 : ∀ m, 0 < y m := fun m => lt_of_lt_of_le (by positivity) (hy m).1
-  have hDAB := slotProduct_union (fun g => (hpat.1 g).1)
-  have hDle : ∀ l ∈ auxLabels P (fun g => A g ∪ B g),
-      κ * slotProduct (fun g => A g ∪ B g) l ≤ x := fun l hl =>
-    hU10 P big hadm J (fun g => A g ∪ B g) (fun g => (hpat.1 g).2)
-      (fun g hg => by rw [(hpat.2.1 g hg).1, (hpat.2.1 g hg).2, Finset.empty_union]) l hl
+  have hy0 := fun m => lt_of_lt_of_le (by positivity) (hy m).1
+  have hDAB := slotProduct_union fun g => hpat.1 g |>.1
+  have hDle := hU10 P big hadm J (fun g => A g ∪ B g) (fun g => hpat.1 g |>.2)
+      fun g hg => by rw [hpat.2.1 g hg |>.1, hpat.2.1 g hg |>.2, Finset.empty_union]
   -- names for the pieces
   obtain ⟨z, hz⟩ : ∃ z : (ι → Fin J → ℕ) → ℕ → ℝ,
       z = fun l (w : ℕ) => (w : ℝ) / (x * slotProduct (fun g => A g ∪ B g) l) := ⟨_, rfl⟩
@@ -400,10 +404,10 @@ theorem eventually_strippedComparison_eq (q q₀ c₀ C₀ vlo vhi κ : ℝ) (h�
       ((∏ g, ∏ i ∈ A g ∪ B g, (harmonicMass (P g) * l g i)⁻¹ : ℝ) : ℂ) *
         φ (slotProduct A l) * φ' (slotProduct B l) * (centeredCore x q a u v Bc w : ℂ) *
         markedListWeight P q₀ (unsharedSlots fun g => A g ∪ B g)
-          (fun p => ψ' (slotProduct B fun g i => p g i.castSucc)) w *
-        ((G (w + slotProduct (fun g => A g ∪ B g) l) : ℂ) *
+          (fun p => ψ' <| slotProduct B fun g i => p g i.castSucc) w *
+        ((G <| w + slotProduct (fun g => A g ∪ B g) l : ℂ) *
           markedListWeight P q₀ (unsharedSlots fun g => A g ∪ B g)
-            (fun p => ψ (slotProduct A fun g i => p g i.castSucc))
+            (fun p => ψ <| slotProduct A fun g i => p g i.castSucc)
             (w + slotProduct (fun g => A g ∪ B g) l)) := ⟨_, rfl⟩
   obtain ⟨K, hK⟩ : ∃ K : Fin n → (ι → Fin J → ℕ) → ℕ → ℂ, K = fun m l (w : ℕ) =>
       (y m : ℂ) * ((((y m * (x * U * U')) : ℝ) : ℂ))⁻¹ * ψ₁ m (w / (y m * (x * U * U'))) *
@@ -415,7 +419,7 @@ theorem eventually_strippedComparison_eq (q q₀ c₀ C₀ vlo vhi κ : ℝ) (h�
         ∑ m, (y m : ℂ) * ((((y m * (x * U * U')) : ℝ) : ℂ)⁻¹ *
           comparisonBilinear x q q₀ a u v Bc P A B φ φ' ψ ψ' G (ψ₁ m)
             (y m * (x * U * U')) (2 * Real.pi * ξ))) =
-      ∑ m, ∑ l ∈ auxLabels P (fun g => A g ∪ B g),
+      ∑ m, ∑ l ∈ auxLabels P fun g => A g ∪ B g,
         ∑ w ∈ Finset.Icc ⌈y m * (x * U * U')⌉₊ ⌊2 * (y m * (x * U * U'))⌋₊,
           K m l w * (α ξ * ((z l w : ℝ) : ℂ) ^ (((2 * Real.pi * ξ : ℝ) : ℂ) * Complex.I)) := by
     intro ξ
@@ -432,26 +436,26 @@ theorem eventually_strippedComparison_eq (q q₀ c₀ C₀ vlo vhi κ : ℝ) (h�
         (slotProduct_pos hadm hl B) hw]
       ring
   -- step 2: integrate term by term
-  have hzpos : ∀ l ∈ auxLabels P (fun g => A g ∪ B g), ∀ w : ℕ, 0 < w → 0 < z l w := by
+  have hzpos : ∀ l ∈ auxLabels P fun g => A g ∪ B g, ∀ w : ℕ, 0 < w → 0 < z l w := by
     intro l hl w hw
     rw [hz]
-    have := slotProduct_pos hadm hl (fun g => A g ∪ B g)
+    have := slotProduct_pos hadm hl fun g => A g ∪ B g
     positivity
-  have hint : ∀ m, ∀ l ∈ auxLabels P (fun g => A g ∪ B g), ∀ w : ℕ,
+  have hint : ∀ m, ∀ l ∈ auxLabels P fun g => A g ∪ B g, ∀ w : ℕ,
       Integrable fun ξ : ℝ => K m l w *
         (α ξ * ((z l w : ℝ) : ℂ) ^ (((2 * Real.pi * ξ : ℝ) : ℂ) * Complex.I)) := by
     intro m l hl w
     rcases Nat.eq_zero_or_pos w with hw | hw
     · subst hw
       simp only [hK0, zero_mul]
-      exact integrable_zero _ _ _
-    · exact (integrable_mul_cpow hα (hzpos l hl w hw)).const_mul _
-  have heval : ∫ ξ, (∑ m, ∑ l ∈ auxLabels P (fun g => A g ∪ B g),
+      simp
+    · exact integrable_mul_cpow hα (hzpos l hl w hw) |>.const_mul _
+  have heval : ∫ ξ, (∑ m, ∑ l ∈ auxLabels P fun g => A g ∪ B g,
         ∑ w ∈ Finset.Icc ⌈y m * (x * U * U')⌉₊ ⌊2 * (y m * (x * U * U'))⌋₊,
           K m l w * (α ξ * ((z l w : ℝ) : ℂ) ^ (((2 * Real.pi * ξ : ℝ) : ℂ) * Complex.I))) =
-      ∑ m, ∑ l ∈ auxLabels P (fun g => A g ∪ B g),
+      ∑ m, ∑ l ∈ auxLabels P fun g => A g ∪ B g,
         ∑ w ∈ Finset.Icc ⌈y m * (x * U * U')⌉₊ ⌊2 * (y m * (x * U * U'))⌋₊,
-          K m l w * (Ψ (z l w) : ℂ) := by
+          K m l w * (Ψ <| z l w : ℂ) := by
     rw [integral_finsetSum _ fun m _ => integrable_finsetSum _ fun l hl =>
       integrable_finsetSum _ fun w _ => hint m l hl w]
     refine Finset.sum_congr rfl fun m _ => ?_
@@ -463,14 +467,14 @@ theorem eventually_strippedComparison_eq (q q₀ c₀ C₀ vlo vhi κ : ℝ) (h�
     rcases Nat.eq_zero_or_pos w with hw | hw
     · subst hw
       simp [hK0]
-    · rw [hrep _ (hzpos l hl w hw)]
+    · rw [hrep _ <| hzpos l hl w hw]
   -- step 3: the pieces vanish off `[Y_m, 2Y_m]` and `Ψ` off `[κ⁻¹ x D_C, κ x D_C]`
-  have hrange : ∀ m, ∀ l ∈ auxLabels P (fun g => A g ∪ B g),
+  have hrange : ∀ m, ∀ l ∈ auxLabels P fun g => A g ∪ B g,
       ∑ w ∈ Finset.Icc ⌈y m * (x * U * U')⌉₊ ⌊2 * (y m * (x * U * U'))⌋₊,
-          K m l w * (Ψ (z l w) : ℂ) =
-        ∑ w ∈ Finset.Icc 1 ⌊x ^ 2⌋₊, K m l w * (Ψ (z l w) : ℂ) := by
+          K m l w * (Ψ <| z l w : ℂ) =
+        ∑ w ∈ Finset.Icc 1 ⌊x ^ 2⌋₊, K m l w * (Ψ <| z l w : ℂ) := by
     intro m l hl
-    have hsupp : ∀ w : ℕ, K m l w * (Ψ (z l w) : ℂ) ≠ 0 →
+    have hsupp : ∀ w : ℕ, K m l w * (Ψ <| z l w : ℂ) ≠ 0 →
         w ∈ Finset.Icc ⌈y m * (x * U * U')⌉₊ ⌊2 * (y m * (x * U * U'))⌋₊ ∧
           w ∈ Finset.Icc 1 ⌊x ^ 2⌋₊ := by
       intro w hw
@@ -487,50 +491,48 @@ theorem eventually_strippedComparison_eq (q q₀ c₀ C₀ vlo vhi κ : ℝ) (h�
       have hY : 0 < y m * (x * U * U') := by
         by_contra hY
         have : (w : ℝ) / (y m * (x * U * U')) ≤ 0 :=
-          div_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg _) (not_lt.1 hY)
+          div_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg _) <| not_lt.1 hY
         linarith
       rw [le_div_iff₀ hY, one_mul] at h1
       rw [div_le_iff₀ hY] at h2
       have hD' : (0 : ℝ) < slotProduct (fun g => A g ∪ B g) l := by
-        exact_mod_cast slotProduct_pos hadm hl (fun g => A g ∪ B g)
-      have hzκ := (hΨ _ hΨw).2
+        exact_mod_cast slotProduct_pos hadm hl fun g => A g ∪ B g
+      have hzκ := hΨ _ hΨw |>.2
       rw [hz] at hzκ
       dsimp only at hzκ
-      rw [div_le_iff₀ (by positivity)] at hzκ
-      have hκD := hDle l hl
-      have hκD' : κ * (slotProduct (fun g => A g ∪ B g) l : ℝ) ≤ x := by exact_mod_cast hκD
-      refine ⟨Finset.mem_Icc.2 ⟨Nat.ceil_le.2 h1, Nat.le_floor (by linarith)⟩,
+      rw [div_le_iff₀ <| by positivity] at hzκ
+      have hκD' : κ * (slotProduct (fun g => A g ∪ B g) l : ℝ) ≤ x := by exact_mod_cast (hDle l hl)
+      refine ⟨Finset.mem_Icc.2 ⟨Nat.ceil_le.2 h1, Nat.le_floor <| by linarith⟩,
         Finset.mem_Icc.2 ⟨?_, Nat.le_floor ?_⟩⟩
       · have : (0 : ℝ) < w := by linarith
         have : 0 < w := by exact_mod_cast this
         omega
-      · calc (w : ℝ) ≤ κ * (x * slotProduct (fun g => A g ∪ B g) l) := hzκ
-          _ = x * (κ * slotProduct (fun g => A g ∪ B g) l) := by ring
+      · calc _ ≤ x * (κ * slotProduct (fun g => A g ∪ B g) l) := le_of_le_of_eq hzκ <| by ring
           _ ≤ x * x := by gcongr
-          _ = x ^ 2 := by ring
+          _ = _ := by ring
     rw [← Finset.sum_subset Finset.inter_subset_left fun w _ hwn => by
       by_contra h
-      exact hwn (Finset.mem_inter.2 (hsupp w h))]
+      exact hwn <| Finset.mem_inter.2 <| hsupp w h]
     exact Finset.sum_subset Finset.inter_subset_right fun w _ hwn => by
       by_contra h
-      exact hwn (Finset.mem_inter.2 (hsupp w h))
+      exact hwn <| Finset.mem_inter.2 <| hsupp w h
   -- step 4: `∑_m y_m Y_m⁻¹ ψ_{1,m}(w/Y_m) = 1/w` where `Ψ(w/(x D_C)) ≠ 0`
-  have hpt : ∀ l ∈ auxLabels P (fun g => A g ∪ B g), ∀ w ∈ Finset.Icc 1 ⌊x ^ 2⌋₊,
-      ∑ m, K m l w * (Ψ (z l w) : ℂ) =
+  have hpt : ∀ l ∈ auxLabels P fun g => A g ∪ B g, ∀ w ∈ Finset.Icc 1 ⌊x ^ 2⌋₊,
+      ∑ m, K m l w * (Ψ <| z l w : ℂ) =
         ((∏ g, ∏ i ∈ A g ∪ B g, (harmonicMass (P g) * l g i)⁻¹ : ℝ) : ℂ) *
           φ (slotProduct A l) * φ' (slotProduct B l) *
           (((Ψ (w / (x * slotProduct (fun g => A g ∪ B g) l)) / w *
               centeredCore x q a u v Bc w * G (w + slotProduct (fun g => A g ∪ B g) l) : ℝ) :
               ℂ) *
             markedListWeight P q₀ (unsharedSlots fun g => A g ∪ B g)
-              (fun p => ψ' (slotProduct B fun g i => p g i.castSucc)) w *
+              (fun p => ψ' <| slotProduct B fun g i => p g i.castSucc) w *
             markedListWeight P q₀ (unsharedSlots fun g => A g ∪ B g)
-              (fun p => ψ (slotProduct A fun g i => p g i.castSucc))
+              (fun p => ψ <| slotProduct A fun g i => p g i.castSucc)
               (w + slotProduct (fun g => A g ∪ B g) l)) := by
     intro l hl w hw
-    have hw1 : 1 ≤ w := (Finset.mem_Icc.1 hw).1
-    have hfac : ∀ m, K m l w * (Ψ (z l w) : ℂ) =
-        ((y m : ℂ) * (((y m * (x * U * U')) : ℝ) : ℂ)⁻¹ * ψ₁ m (w / (y m * (x * U * U')))) *
+    have hw1 : 1 ≤ w := Finset.mem_Icc.1 hw |>.1
+    have hfac : ∀ m, K m l w * (Ψ <| z l w : ℂ) =
+        (y m : ℂ) * (((y m * (x * U * U')) : ℝ) : ℂ)⁻¹ * ψ₁ m (w / (y m * (x * U * U'))) *
           (R l w * Ψ (z l w)) := fun m => by
       rw [hK]
       ring
@@ -575,21 +577,19 @@ theorem eventually_strippedComparison_eq (q q₀ c₀ C₀ vlo vhi κ : ℝ) (h�
     rw [div_le_iff₀ hD0] at hz2
     have hw1' : κ⁻¹ ≤ (w : ℝ) / (x * U * U') := by
       rw [le_div_iff₀ hY₀]
-      calc κ⁻¹ * (x * U * U') = κ⁻¹ * x * (U * U') := by ring
+      calc _ = κ⁻¹ * x * (U * U') := by ring
         _ ≤ κ⁻¹ * x * ((slotProduct A l : ℝ) * slotProduct B l) := by
             gcongr
-        _ = κ⁻¹ * (x * slotProduct (fun g => A g ∪ B g) l) := by rw [hD]; ring
-        _ ≤ w := hz1
+        _ ≤ w := le_of_eq_of_le (by rw [hD]; ring) hz1
     have hw2' : (w : ℝ) / (x * U * U') ≤ κ * Real.exp 2 := by
       rw [div_le_iff₀ hY₀]
-      have he2 : Real.exp 2 = Real.exp 1 * Real.exp 1 := by
-        rw [← Real.exp_add]
-        norm_num
-      calc (w : ℝ) ≤ κ * (x * slotProduct (fun g => A g ∪ B g) l) := hz2
-        _ = κ * x * ((slotProduct A l : ℝ) * slotProduct B l) := by rw [hD]; ring
-        _ ≤ κ * x * ((Real.exp 1 * U) * (Real.exp 1 * U')) := by
+      calc _ ≤ κ * x * ((slotProduct A l : ℝ) * slotProduct B l) :=
+          le_of_le_of_eq hz2 <| by rw [hD]; ring
+        _ ≤ κ * x * (Real.exp 1 * U * (Real.exp 1 * U')) := by
             gcongr
-        _ = κ * Real.exp 2 * (x * U * U') := by rw [he2]; ring
+        _ = _ := by rw [show Real.exp 2 = Real.exp 1 * Real.exp 1 by
+          rw [← Real.exp_add]
+          norm_num]; ring
     have hS : ∑ m, (y m : ℂ) * (((y m * (x * U * U')) : ℝ) : ℂ)⁻¹ *
         ψ₁ m (w / (y m * (x * U * U'))) = (w : ℂ)⁻¹ := by
       have hm : ∀ m, (y m : ℂ) * (((y m * (x * U * U')) : ℝ) : ℂ)⁻¹ *
@@ -597,13 +597,13 @@ theorem eventually_strippedComparison_eq (q q₀ c₀ C₀ vlo vhi κ : ℝ) (h�
             (((x * U * U') : ℝ) : ℂ)⁻¹ * ψ₁ m (w / (x * U * U') / y m) := by
         intro m
         rw [show (w : ℝ) / (y m * (x * U * U')) = w / (x * U * U') / y m by
-          rw [div_div, mul_comm (x * U * U')]]
+          ring]
         have h1 : (y m : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (hy0 m).ne'
         rw [Complex.ofReal_mul, mul_inv]
         field_simp
       rw [Finset.sum_congr rfl fun m _ => hm m, ← Finset.mul_sum, hsum _ hw1' hw2']
       have h1 : (((x * U * U') : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hY₀.ne'
-      have h2 : (w : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
+      have h2 : (w : ℂ) ≠ 0 := Nat.cast_ne_zero.2 <| by omega
       rw [Complex.ofReal_inv, Complex.ofReal_div, Complex.ofReal_natCast]
       field_simp
     rw [hS, hR, hz]
@@ -612,16 +612,13 @@ theorem eventually_strippedComparison_eq (q q₀ c₀ C₀ vlo vhi κ : ℝ) (h�
     ring
   -- assembly
   symm
-  calc _ = ∑ m, ∑ l ∈ auxLabels P (fun g => A g ∪ B g),
-        ∑ w ∈ Finset.Icc ⌈y m * (x * U * U')⌉₊ ⌊2 * (y m * (x * U * U'))⌋₊,
-          K m l w * (Ψ (z l w) : ℂ) := by
+  calc _ = ∑ m, ∑ l ∈ auxLabels P fun g => A g ∪ B g,
+        ∑ w ∈ Finset.Icc 1 ⌊x ^ 2⌋₊, K m l w * (Ψ <| z l w : ℂ) :=
+      Eq.trans (by
         simp only [hexp]
-        exact heval
-    _ = ∑ m, ∑ l ∈ auxLabels P (fun g => A g ∪ B g),
-        ∑ w ∈ Finset.Icc 1 ⌊x ^ 2⌋₊, K m l w * (Ψ (z l w) : ℂ) :=
-        Finset.sum_congr rfl fun m _ => Finset.sum_congr rfl fun l hl => hrange m l hl
-    _ = ∑ l ∈ auxLabels P (fun g => A g ∪ B g),
-        ∑ w ∈ Finset.Icc 1 ⌊x ^ 2⌋₊, ∑ m, K m l w * (Ψ (z l w) : ℂ) := by
+        exact heval) <| Finset.sum_congr rfl fun m _ => Finset.sum_congr rfl fun l hl => hrange m l hl
+    _ = ∑ l ∈ auxLabels P fun g => A g ∪ B g,
+        ∑ w ∈ Finset.Icc 1 ⌊x ^ 2⌋₊, ∑ m, K m l w * (Ψ <| z l w : ℂ) := by
         rw [Finset.sum_comm]
         exact Finset.sum_congr rfl fun l _ => Finset.sum_comm
     _ = _ := by
@@ -670,10 +667,10 @@ theorem exists_norm_comparisonBilinear_le (q q₀ c₀ C₀ vlo vhi alo ahi : �
   have hL1 : 1 ≤ L := by linarith [abs_nonneg M₀]
   have hL0 : 0 < L := by linarith
   have hx0 : 0 < x := lt_of_lt_of_le (by positivity) hx4
-  have hDAB := slotProduct_union (fun g => (hpat.1 g).1)
+  have hDAB := slotProduct_union fun g => hpat.1 g |>.1
   have hV : ∀ g, 0 < harmonicMass (P g) := fun g => lt_of_lt_of_le hvlo (hadm.2.2.2.2.2.1 g).1
   -- if no label meets the cells of `φ, φ'`, then `𝔅 = 0`
-  by_cases hex : ∃ l ∈ auxLabels P (fun g => A g ∪ B g),
+  by_cases hex : ∃ l ∈ auxLabels P fun g => A g ∪ B g,
     φ (slotProduct A l) ≠ 0 ∧ φ' (slotProduct B l) ≠ 0
   swap
   · push Not at hex
@@ -707,11 +704,11 @@ theorem exists_norm_comparisonBilinear_le (q q₀ c₀ C₀ vlo vhi alo ahi : �
   set Y := y₀ * (x * U * U') with hYdef
   have hY1 : 1 ≤ Y := by
     have h₁ : 1 ≤ x / (4 * κ * Real.exp 2) := by
-      rw [le_div_iff₀ (by positivity)]
+      rw [le_div_iff₀ <| by positivity]
       linarith
-    have h₂ : 1 ≤ (Real.exp 1 * U) * (Real.exp 1 * U') :=
-      one_le_mul_of_one_le_of_one_le (by linarith) (by linarith)
-    calc (1 : ℝ) ≤ x / (4 * κ * Real.exp 2) * ((Real.exp 1 * U) * (Real.exp 1 * U')) :=
+    have h₂ : 1 ≤ Real.exp 1 * U * (Real.exp 1 * U') :=
+      one_le_mul_of_one_le_of_one_le (by linarith) <| by linarith
+    calc (1 : ℝ) ≤ x / (4 * κ * Real.exp 2) * (Real.exp 1 * U * (Real.exp 1 * U')) :=
           one_le_mul_of_one_le_of_one_le h₁ h₂
       _ = (4 * κ)⁻¹ * (x * U * U') := by
           rw [he2]
@@ -721,8 +718,8 @@ theorem exists_norm_comparisonBilinear_le (q q₀ c₀ C₀ vlo vhi alo ahi : �
           gcongr
   have hY0 : 0 < Y := by linarith
   have hY2 : 2 * Y ≤ x ^ 2 := by
-    have hD := hU10 P big hadm J (fun g => A g ∪ B g) (fun g => (hpat.1 g).2)
-      (fun g hg => by rw [(hpat.2.1 g hg).1, (hpat.2.1 g hg).2, Finset.empty_union]) l₀ hl₀
+    have hD := hU10 P big hadm J (fun g => A g ∪ B g) (fun g => hpat.1 g |>.2)
+      (fun g hg => by rw [hpat.2.1 g hg |>.1, hpat.2.1 g hg |>.2, Finset.empty_union]) l₀ hl₀
     have hD' : 4 * κ * Real.exp 2 * ((slotProduct A l₀ : ℝ) * slotProduct B l₀) ≤ x := by
       have : ((slotProduct (fun g => A g ∪ B g) l₀ : ℕ) : ℝ) =
           (slotProduct A l₀ : ℝ) * slotProduct B l₀ := by
@@ -740,30 +737,30 @@ theorem exists_norm_comparisonBilinear_le (q q₀ c₀ C₀ vlo vhi alo ahi : �
   -- pointwise bounds on the endpoints (U7, U9)
   have hcard : ∀ g, (unsharedSlots (fun g => A g ∪ B g) g).card ≤ m₀ + 1 := by
     intro g
-    refine (Finset.card_insert_le _ _).trans ?_
+    refine Finset.card_insert_le _ _ |>.trans ?_
     rw [Finset.card_map]
     exact Nat.succ_le_succ (hpat.1 g).2
-  have hb₁ : ∀ p : ι → Fin (J + 1) → ℕ, ‖ψ' (slotProduct B fun g i => p g i.castSucc)‖ ≤ 1 :=
-    fun p => (hpat.2.2.2.1 _).2.2.2
-  have hb₂ : ∀ p : ι → Fin (J + 1) → ℕ, ‖ψ (slotProduct A fun g i => p g i.castSucc)‖ ≤ 1 :=
-    fun p => (hpat.2.2.2.1 _).2.2.1
+  have hb₁ : ∀ p : ι → Fin (J + 1) → ℕ, ‖ψ' <| slotProduct B fun g i => p g i.castSucc‖ ≤ 1 :=
+    fun p => hpat.2.2.2.1 _ |>.2.2.2
+  have hb₂ : ∀ p : ι → Fin (J + 1) → ℕ, ‖ψ <| slotProduct A fun g i => p g i.castSucc‖ ≤ 1 :=
+    fun p => hpat.2.2.2.1 _ |>.2.2.1
   have hcpow : ∀ (n : ℕ) (t : ℝ), 0 < n → ‖(n : ℂ) ^ ((t : ℂ) * Complex.I)‖ = 1 := by
     intro n t hn
-    rw [← Complex.ofReal_natCast, Complex.norm_cpow_eq_rpow_re_of_pos (by exact_mod_cast hn)]
+    rw [← Complex.ofReal_natCast, Complex.norm_cpow_eq_rpow_re_of_pos <| by exact_mod_cast hn]
     simp
   have hcpow' : ∀ (n : ℕ) (t : ℝ), 0 < n → ‖(n : ℂ) ^ (-((t : ℂ) * Complex.I))‖ = 1 := by
     intro n t hn
-    rw [← Complex.ofReal_natCast, Complex.norm_cpow_eq_rpow_re_of_pos (by exact_mod_cast hn)]
+    rw [← Complex.ofReal_natCast, Complex.norm_cpow_eq_rpow_re_of_pos <| by exact_mod_cast hn]
     simp
   set Bw : ℝ := |M₀| * L * L ^ CW * (L ^ B₀ * L ^ CW) with hBw
   have hBw0 : 0 ≤ Bw := by positivity
-  have hterm : ∀ l ∈ auxLabels P (fun g => A g ∪ B g),
+  have hterm : ∀ l ∈ auxLabels P fun g => A g ∪ B g,
       ∀ w ∈ Finset.Icc ⌈Y⌉₊ ⌊2 * Y⌋₊,
         ‖endpointCoeff x q q₀ a u v Bc P (fun g => A g ∪ B g)
-            (fun p => ψ' (slotProduct B fun g i => p g i.castSucc)) ψ₁ Y σ w *
-          ((G (w + slotProduct (fun g => A g ∪ B g) l) : ℂ) *
+            (fun p => ψ' <| slotProduct B fun g i => p g i.castSucc) ψ₁ Y σ w *
+          ((G <| w + slotProduct (fun g => A g ∪ B g) l : ℂ) *
             markedListWeight P q₀ (unsharedSlots fun g => A g ∪ B g)
-              (fun p => ψ (slotProduct A fun g i => p g i.castSucc))
+              (fun p => ψ <| slotProduct A fun g i => p g i.castSucc)
               (w + slotProduct (fun g => A g ∪ B g) l))‖ ≤ Bw := by
     intro l hl w hw
     obtain ⟨hw1, hw2⟩ := Finset.mem_Icc.1 hw
@@ -777,39 +774,39 @@ theorem exists_norm_comparisonBilinear_le (q q₀ c₀ C₀ vlo vhi alo ahi : �
       Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs,
       abs_of_nonneg (hco.2 _).1]
     have hx1 : 1 ≤ x :=
-      (one_le_mul_of_one_le_of_one_le (by linarith) (Real.one_le_exp (by norm_num))).trans hx4
-    have h₁ := hFx r a u v Bc hin hsl hBc w hw0 (hwx.trans (pow_le_pow_right₀ hx1 (by norm_num)))
+      one_le_mul_of_one_le_of_one_le (by linarith) (Real.one_le_exp <| by norm_num) |>.trans hx4
+    have h₁ := hFx r a u v Bc hin hsl hBc w hw0 <| hwx.trans <| pow_le_pow_right₀ hx1 <| by norm_num
     have h₂ := hWx P big hadm (J + 1) _ _ hcard hb₁ w
-    have h₃ := hWx P big hadm (J + 1) _ _ hcard hb₂ (w + slotProduct (fun g => A g ∪ B g) l)
-    have h₄ := (hco.2 (w + slotProduct (fun g => A g ∪ B g) l)).2
-    have h₅ : ‖ψ₁ (w / Y)‖ ≤ |M₀| := (hψb _).trans (le_abs_self _)
+    have h₃ := hWx P big hadm (J + 1) _ _ hcard hb₂ <| w + slotProduct (fun g => A g ∪ B g) l
+    have h₄ := hco.2 (w + slotProduct (fun g => A g ∪ B g) l) |>.2
+    have h₅ : ‖ψ₁ <| w / Y‖ ≤ |M₀| := hψb _ |>.trans <| le_abs_self _
     rw [mul_one, hBw]
     gcongr
-    exact mul_nonneg (hco.2 _).1 (norm_nonneg _)
-  have hlabel : ∀ l ∈ auxLabels P (fun g => A g ∪ B g),
+    exact mul_nonneg (hco.2 _).1 <| norm_nonneg _
+  have hlabel : ∀ l ∈ auxLabels P fun g => A g ∪ B g,
       ‖((∏ g, ∏ i ∈ A g ∪ B g, (harmonicMass (P g) * l g i)⁻¹ : ℝ) : ℂ) *
         (φ (slotProduct A l) * (slotProduct A l : ℂ) ^ (-((σ : ℂ) * Complex.I))) *
         (φ' (slotProduct B l) * (slotProduct B l : ℂ) ^ (-((σ : ℂ) * Complex.I))) *
         ∑ w ∈ Finset.Icc ⌈Y⌉₊ ⌊2 * Y⌋₊,
           endpointCoeff x q q₀ a u v Bc P (fun g => A g ∪ B g)
-              (fun p => ψ' (slotProduct B fun g i => p g i.castSucc)) ψ₁ Y σ w *
-            ((G (w + slotProduct (fun g => A g ∪ B g) l) : ℂ) *
+              (fun p => ψ' <| slotProduct B fun g i => p g i.castSucc) ψ₁ Y σ w *
+            ((G <| w + slotProduct (fun g => A g ∪ B g) l : ℂ) *
               markedListWeight P q₀ (unsharedSlots fun g => A g ∪ B g)
-                (fun p => ψ (slotProduct A fun g i => p g i.castSucc))
+                (fun p => ψ <| slotProduct A fun g i => p g i.castSucc)
                 (w + slotProduct (fun g => A g ∪ B g) l))‖ ≤
         (∏ g, ∏ i ∈ A g ∪ B g, (harmonicMass (P g) * l g i)⁻¹) *
           ((Finset.Icc ⌈Y⌉₊ ⌊2 * Y⌋₊).card * Bw) := by
     intro l hl
     have hmass : 0 ≤ ∏ g, ∏ i ∈ A g ∪ B g, (harmonicMass (P g) * (l g i : ℝ))⁻¹ :=
       Finset.prod_nonneg fun g _ => Finset.prod_nonneg fun i _ =>
-        inv_nonneg.2 (mul_nonneg (hV g).le (Nat.cast_nonneg _))
+        inv_nonneg.2 <| mul_nonneg (hV g).le <| Nat.cast_nonneg _
     rw [norm_mul, norm_mul, norm_mul, norm_mul, norm_mul, Complex.norm_real,
-      Real.norm_of_nonneg hmass, hcpow' _ σ (slotProduct_pos hadm hl A),
-      hcpow' _ σ (slotProduct_pos hadm hl B), mul_one, mul_one]
-    have hsum := (norm_sum_le _ _).trans (Finset.sum_le_sum (hterm l hl))
+      Real.norm_of_nonneg hmass, hcpow' _ σ <| slotProduct_pos hadm hl A,
+      hcpow' _ σ <| slotProduct_pos hadm hl B, mul_one, mul_one]
+    have hsum := norm_sum_le _ _ |>.trans <| Finset.sum_le_sum <| hterm l hl
     rw [Finset.sum_const, nsmul_eq_mul] at hsum
-    have h₁ := (hpat.2.2.2.1 (slotProduct A l)).1
-    have h₂ := (hpat.2.2.2.1 (slotProduct B l)).2.1
+    have h₁ := hpat.2.2.2.1 (slotProduct A l) |>.1
+    have h₂ := hpat.2.2.2.1 (slotProduct B l) |>.2.1
     calc _ ≤ (∏ g, ∏ i ∈ A g ∪ B g, (harmonicMass (P g) * (l g i : ℝ))⁻¹) * 1 * 1 *
           ((Finset.Icc ⌈Y⌉₊ ⌊2 * Y⌋₊).card * Bw) := by gcongr
       _ = _ := by ring
@@ -817,17 +814,17 @@ theorem exists_norm_comparisonBilinear_le (q q₀ c₀ C₀ vlo vhi alo ahi : �
   have hB : ‖comparisonBilinear x q q₀ a u v Bc P A B φ φ' ψ ψ' G ψ₁ Y σ‖ ≤
       (Finset.Icc ⌈Y⌉₊ ⌊2 * Y⌋₊).card * Bw := by
     unfold comparisonBilinear
-    refine ((norm_sum_le _ _).trans (Finset.sum_le_sum hlabel)).trans_eq ?_
-    have hμ : ∑ l ∈ auxLabels P (fun g => A g ∪ B g),
+    refine norm_sum_le _ _ |>.trans (Finset.sum_le_sum hlabel) |>.trans_eq ?_
+    have hμ : ∑ l ∈ auxLabels P fun g => A g ∪ B g,
         ∏ g, ∏ i ∈ A g ∪ B g, (harmonicMass (P g) * l g i)⁻¹ = 1 :=
-      sum_labelMass (fun g => (hV g).ne') _
+      sum_labelMass (fun g => hV g |>.ne') _
     rw [← Finset.sum_mul, hμ, one_mul]
   -- `#[Y, 2Y] ≤ Y + 1 ≤ 2Y`
-  have hcardI : ((Finset.Icc ⌈Y⌉₊ ⌊2 * Y⌋₊).card : ℝ) ≤ 2 * Y := by
+  have hcardI : (Finset.Icc ⌈Y⌉₊ ⌊2 * Y⌋₊ |>.card : ℝ) ≤ 2 * Y := by
     rw [Nat.card_Icc]
-    have hf : (⌊2 * Y⌋₊ : ℝ) ≤ 2 * Y := Nat.floor_le (by linarith)
+    have hf : (⌊2 * Y⌋₊ : ℝ) ≤ 2 * Y := Nat.floor_le <| by linarith
     have hc : Y ≤ (⌈Y⌉₊ : ℝ) := Nat.le_ceil Y
-    rcases le_total ⌈Y⌉₊ (⌊2 * Y⌋₊ + 1) with h | h
+    rcases le_total ⌈Y⌉₊ <| ⌊2 * Y⌋₊ + 1 with h | h
     · rw [Nat.cast_sub h]
       push_cast
       linarith
@@ -838,15 +835,15 @@ theorem exists_norm_comparisonBilinear_le (q q₀ c₀ C₀ vlo vhi alo ahi : �
   have hBw : 2 * Bw ≤ L ^ (2 + 2 * |CW| + |B₀|) := by
     have e : L * (L * L ^ |CW| * (L ^ |B₀| * L ^ |CW|)) = L ^ (2 + 2 * |CW| + |B₀|) := by
       rw [show L * (L * L ^ |CW| * (L ^ |B₀| * L ^ |CW|)) =
-          L ^ (1 : ℝ) * (L ^ (1 : ℝ) * L ^ |CW| * (L ^ |B₀| * L ^ |CW|)) by rw [Real.rpow_one]]
+          L ^ᵣ 1 * (L ^ᵣ 1 * L ^ |CW| * (L ^ |B₀| * L ^ |CW|)) by rw [Real.rpow_one]]
       simp only [← Real.rpow_add hL0]
       congr 1
       ring
     rw [← e, hBw]
-    have hCW : L ^ CW ≤ L ^ |CW| := Real.rpow_le_rpow_of_exponent_le hL1 (le_abs_self _)
-    have hB₀ : L ^ B₀ ≤ L ^ |B₀| := Real.rpow_le_rpow_of_exponent_le hL1 (le_abs_self _)
+    have hCW : L ^ CW ≤ L ^ |CW| := Real.rpow_le_rpow_of_exponent_le hL1 <| le_abs_self _
+    have hB₀ : L ^ B₀ ≤ L ^ |B₀| := Real.rpow_le_rpow_of_exponent_le hL1 <| le_abs_self _
     calc 2 * (|M₀| * L * L ^ CW * (L ^ B₀ * L ^ CW))
-        = (2 * |M₀|) * (L * L ^ CW * (L ^ B₀ * L ^ CW)) := by ring
+        = 2 * |M₀| * (L * L ^ CW * (L ^ B₀ * L ^ CW)) := by ring
       _ ≤ L * (L * L ^ |CW| * (L ^ |B₀| * L ^ |CW|)) := by
           gcongr
           linarith
@@ -854,7 +851,7 @@ theorem exists_norm_comparisonBilinear_le (q q₀ c₀ C₀ vlo vhi alo ahi : �
   calc Y⁻¹ * ‖comparisonBilinear x q q₀ a u v Bc P A B φ φ' ψ ψ' G ψ₁ Y σ‖
       ≤ Y⁻¹ * (2 * Y * Bw) := by
         gcongr
-        exact hB.trans (mul_le_mul_of_nonneg_right hcardI hBw0)
+        exact hB.trans <| mul_le_mul_of_nonneg_right hcardI hBw0
     _ = 2 * Bw := by field_simp
     _ ≤ _ := hBw
 

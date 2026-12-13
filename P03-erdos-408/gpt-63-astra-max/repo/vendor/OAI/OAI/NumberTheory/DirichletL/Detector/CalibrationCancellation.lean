@@ -1,28 +1,24 @@
 module
 
-public import OAI.NumberTheory.DirichletL.Detector.CalibrationRemoval
+public import OAI.NumberTheory.DirichletL.Detector.PhysicalCRT
 public import OAI.NumberTheory.DirichletL.Detector.CalibrationSupport
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
-
-noncomputable section
-namespace SevenEighths.ProbePhysical
+namespace OAI.SevenEighths.ProbePhysical
 open ActualEisensteinCubic CanonicalRowCompletion CanonicalQuadraticSieve CubicEisenstein
-local notation "O" => ActualEisensteinCubic.O
 
-lemma Xi_apply (C : CalibrationData) (a : O) :
-    C.Xi a = C.residueMonoid a * idealRowHom C.generator (Ideal.span {a}) := rfl
+lemma Xi_apply (C : CalibrationData) (a : Eis) :
+    C.Xi a = C.residueMonoid a * idealRowHom C.generator ⟮a⟯ := rfl
 
-theorem calibration_coefficient_cancel (S : Finset (Ideal O)) (hS : ∀ P∈S, P.IsMaximal)
-    (A s : O) (hA : Supported (Ideal.span {A})) (hs : Supported (Ideal.span {s}))
-    (hcop : IsCoprime (calibrationForSet S hS).generator (A*s)) (H : O)
+theorem calibration_coefficient_cancel (S : EisIdeals) (hS : ∀ P∈S, P.IsMaximal)
+    (A s : Eis) (hA : Supported ⟮A⟯) (hs : Supported ⟮s⟯)
+    (hcop : IsCoprime (calibrationForSet S hS).generator <| A*s) (H : Eis)
     (hH : IsCoprime (calibrationForSet S hS).generator H) :
     let C := calibrationForSet S hS
     actualCongruenceCoefficient C A s (supportedElement_ne_zero A hA) H *
-      idealRowHom C.generator (Ideal.span {s}) /
-        ((Real.sqrt (elementNorm C.generator):ℂ)*C.tau*C.residueMonoid s*star (C.residueMonoid H)) *
+      idealRowHom C.generator ⟮s⟯ /
+        ((Real.sqrt <| elementNorm C.generator:ℂ)*C.tau*C.residueMonoid s*star (C.residueMonoid H)) *
       (C.Xi A)⁻¹ = bareCongruenceCoefficient A s (supportedElement_ne_zero A hA) H := by
   dsimp only
   let C := calibrationForSet S hS
@@ -44,15 +40,15 @@ theorem calibration_coefficient_cancel (S : Finset (Ideal O)) (hS : ∀ P∈S, P
   have hηs := left_ne_zero_of_mul hXs
   have hκs := right_ne_zero_of_mul hXs
   have hηH : C.residueMonoid H≠0 :=
-    C.residue.apply_ne_zero_iff.mpr ((isUnit_quotient_span_iff C.generator H).mpr hH)
+    C.residue.apply_ne_zero_iff.mpr <| isUnit_quotient_span_iff C.generator H |>.mpr hH
   have hηHstar : star (C.residueMonoid H)≠0 := star_ne_zero.mpr hηH
   have hτ : C.tau≠0 := calibrationForSet_tau_ne_zero S hS
   have hq : 0<elementNorm C.generator := by
     unfold elementNorm
-    exact_mod_cast Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr
-      (Ideal.span_singleton_eq_bot.not.mpr C.generator_ne_zero))
-  have hroot : (Real.sqrt (elementNorm C.generator):ℂ)≠0 := by
-    exact_mod_cast (Real.sqrt_pos.mpr hq).ne'
+    exact_mod_cast Nat.pos_of_ne_zero <| Ideal.absNorm_eq_zero_iff.not.mpr
+      <| Ideal.span_singleton_eq_bot.not.mpr C.generator_ne_zero
+  have hroot : (Real.sqrt <| elementNorm C.generator:ℂ)≠0 := by
+    exact_mod_cast Real.sqrt_pos.mpr hq |>.ne'
   have he := actualCongruenceCoefficient_calibration_factor S hS A s
     (supportedElement_ne_zero A hA) hs hcop H
   dsimp only at he
@@ -61,7 +57,4 @@ theorem calibration_coefficient_cancel (S : Finset (Ideal O)) (hS : ∀ P∈S, P
   dsimp only [C] at hηA hκA hηs hκs hηHstar hτ hroot
   field_simp
 
-end SevenEighths.ProbePhysical
-end
-
-end OAI
+end OAI.SevenEighths.ProbePhysical

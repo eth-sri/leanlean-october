@@ -1,47 +1,34 @@
 module
 
 public import Erdos821.S2.HistoryAnchors
-public import Erdos821.S2.HistoryProjection
-public import Erdos821.S2.LiveGrowth
-public import Erdos821.S2.PhysicalCompatibility
-public import Erdos821.P3Live.Conservation
 
-@[expose] public section
-
-set_option autoImplicit false
-
-open scoped BigOperators
-
-noncomputable section
-
-attribute [local instance] Classical.propDecidable
+@[expose] public noncomputable section
 
 namespace Erdos821.S2Core
-
 open Erdos821.Blueprint.Graph
-
+attribute [local instance] Classical.propDecidable
 variable {F : FixedData} {P : PrimeGroups} {J m : ℕ}
 
 /-- Permuting active slots reindexes the anchor condition bijectively; pending is unchanged. -/
 theorem anchorInvariant_permute {n : ℕ} {A : Model F P J m} (H : MemoryHistory A n)
-    (i : Fin (n + 1)) (s : P.MemoryState (J + F.ell)) (π : P.Permutations (J + F.ell)) :
-    H.AnchorInvariant i s ↔ H.AnchorInvariant i (permuteActive π s) := by
+    (i : Fin <| n + 1) (s : P.MemoryState <| J + F.ell) (π : P.Permutations <| J + F.ell) :
+    H.AnchorInvariant i s ↔ H.AnchorInvariant i (Erdos821.S2Core.permuteActive π s) := by
   constructor
   · rintro ⟨hact, hpend⟩
     refine ⟨?_, ?_⟩
     · intro g j
-      exact hact g ((π g.val) j)
+      exact hact g <| (π g.val) j
     · intro g z hz
       exact hpend g z hz
   · rintro ⟨hact, hpend⟩
     refine ⟨?_, ?_⟩
     · intro g j
-      have hj := hact g (((π g.val).symm) j)
+      have hj := hact g <| ((π g.val).symm) j
       have he : (π g.val) (((π g.val).symm) j) = j := Equiv.apply_symm_apply (π g.val) j
       have hj2 :
-          (H.toResiduePath.offset i : ZMod ((s.2.1 g.val ((π g.val) (((π g.val).symm) j))).val)) =
-            (H.anchorOffset ((s.2.1 g.val ((π g.val) (((π g.val).symm) j))).val) :
-              ZMod ((s.2.1 g.val ((π g.val) (((π g.val).symm) j))).val)) := hj
+          (H.toResiduePath.offset i : ZMod ((s.2.1 g.val ((π g.val) <| ((π g.val).symm) j)).val)) =
+            (H.anchorOffset ((s.2.1 g.val ((π g.val) <| ((π g.val).symm) j)).val) :
+              ZMod ((s.2.1 g.val ((π g.val) <| ((π g.val).symm) j)).val)) := hj
       rw [he] at hj2
       exact hj2
     · intro g z hz
@@ -61,20 +48,19 @@ theorem zeroBirthBatch_mem {g : P.Group} {b : ℕ} (p : Fin b → P.Prime g)
 
 /-- Stored slots contribute exactly the zero-residue particles at those slots. -/
 theorem storedMemory_mem {M : ℕ} {g : P.Group} (a : Fin M → P.Prime g)
-    (B : Finset (Fin M)) (z : P.Particle g) :
+    (B : Finset <| Fin M) (z : P.Particle g) :
     z ∈ storedMemory a B ↔ ∃ k ∈ B, z = ⟨a k, 0⟩ := by
   constructor
   · intro hz
     simp only [storedMemory, Multiset.mem_coe, List.mem_map] at hz
     obtain ⟨k, hk, hkz⟩ := hz
-    have hkB : k ∈ B := by
+    exact ⟨k, by
       have : k ∈ B.toList := by
         simpa using hk
-      simpa [Finset.mem_toList] using this
-    exact ⟨k, hkB, hkz.symm⟩
+      simpa [Finset.mem_toList] using this, hkz.symm⟩
   · rintro ⟨k, hkB, rfl⟩
     simp only [storedMemory, Multiset.mem_coe, List.mem_map]
-    exact ⟨k, by simpa [Finset.mem_toList] using hkB, rfl⟩
+    exact ⟨k, by simpa using hkB, rfl⟩
 
 /-- Translation preserves the prime and adds `delta` to the residue. -/
 theorem translateMemory_mem (delta : ℤ) {g : P.Group} (w : P.Memory g)
@@ -86,63 +72,58 @@ theorem anchorsMemoryEntry_mem {g : P.Group} (z : P.Memory g) (k : Fin z.card) :
     memoryEntry z k ∈ z := by
   have hget : z.toList.get ⟨k.val, by simp⟩ ∈ z.toList :=
     List.get_mem _ _
-  have hmem : memoryEntry z k ∈ z.toList := hget
-  have hcoe : memoryEntry z k ∈ ((z.toList : List (P.Particle g)) : Multiset (P.Particle g)) :=
-    Multiset.mem_coe.mpr hmem
-  have heq : ((z.toList : List (P.Particle g)) : Multiset (P.Particle g)) = z :=
-    Multiset.coe_toList z
-  rw [heq] at hcoe
+  have hcoe :=
+    Multiset.mem_coe.mpr hget
+  rw [Multiset.coe_toList z] at hcoe
   exact hcoe
 
 /-- A shared prime divides `D`, so the edge displacement vanishes modulo that prime. -/
 theorem edgeDelta_cast_zero (A : Model F P J m)
-    (ν : Pattern P J F.ell m) (forward : Bool) (a : P.Labels (J + F.ell)) (u : P.Aux J)
+    (ν : Pattern P J F.ell m) (forward : Bool) (a : P.Labels <| J + F.ell) (u : P.Aux J)
     (p : ℕ) (hdvd : p ∣ ν.D a u) : ((edgeDelta A ν forward a u : ℤ) : ZMod p) = 0 := by
-  have hD : ((ν.D a u : ℕ) : ZMod p) = 0 := by
-    obtain ⟨k, hk⟩ := hdvd
-    rw [hk, Nat.cast_mul, ZMod.natCast_self, zero_mul]
   have hDz : (((ν.D a u : ℕ) : ℤ) : ZMod p) = 0 := by
-    rw [Int.cast_natCast, hD]
+    rw [Int.cast_natCast, show ((ν.D a u : ℕ) : ZMod p) = 0 by
+      obtain ⟨k, hk⟩ := hdvd
+      rw [hk, Nat.cast_mul, ZMod.natCast_self, zero_mul]]
   unfold edgeDelta
   split
   · rw [Int.cast_mul, hDz, mul_zero]
   · rw [Int.cast_neg, Int.cast_mul, hDz, mul_zero, neg_zero]
 
+section
+variable {n : ℕ} {A : Model F P J m} (H : MemoryHistory A n) (hH : H.Valid)
+include hH
+
 /-- The residue-path step equals the raw edge displacement on permuted labels. -/
-theorem residue_step_eq_delta {n : ℕ} {A : Model F P J m} (H : MemoryHistory A n)
-    (hH : H.Valid) (i : Fin n) :
+theorem residue_step_eq_delta (i : Fin n) :
     H.toResiduePath.step i =
       edgeDelta A (A.pattern (H.edge i).2.2.1) (edgeForward i)
-        ((permuteActive (H.edge i).1 (H.after i.castSucc)).2.1) (H.edge i).2.2.2.1 := by
+        ((Erdos821.S2Core.permuteActive (H.edge i).1 (H.after i.castSucc)).2.1) (H.edge i).2.2.2.1 := by
   simp only [ResiduePath.step, ResiduePath.source, MemoryHistory.toResiduePath,
-    permuteActive]
-  have hEq : (H.before i.castSucc).2.1 = (H.after i.castSucc).2.1 :=
-    (hH.2.2.1 i.castSucc).2.1
-  rw [hEq]
+    Erdos821.S2Core.permuteActive]
+  rw [(hH.2.2.1 i.castSucc).2.1]
 
 /-- Offset recurrence with the actual edge displacement. -/
-theorem offset_succ_eq_delta {n : ℕ} {A : Model F P J m} (H : MemoryHistory A n)
-    (hH : H.Valid) (i : Fin n) :
+theorem offset_succ_eq_delta (i : Fin n) :
     H.toResiduePath.offset i.succ =
       H.toResiduePath.offset i.castSucc +
         edgeDelta A (A.pattern (H.edge i).2.2.1) (edgeForward i)
-          ((permuteActive (H.edge i).1 (H.after i.castSucc)).2.1) (H.edge i).2.2.2.1 := by
+          ((Erdos821.S2Core.permuteActive (H.edge i).1 (H.after i.castSucc)).2.1) (H.edge i).2.2.2.1 := by
   rw [← residue_step_eq_delta H hH i, residuePath_offset_succ]
 
 /-- Edge carries the anchor forward: shared slots use vanishing displacement,
 promotions use the zero-residue check, fresh slots are new births. -/
-theorem anchor_edge_forward {n : ℕ} {A : Model F P J m} (H : MemoryHistory A n)
-    (hH : H.Valid) (hd : H.DistinctBirths) (i : Fin n)
-    (hInv : H.AnchorInvariant i.castSucc (H.after i.castSucc)) :
-    H.AnchorInvariant i.succ (H.before i.succ) := by
+theorem anchor_edge_forward (hd : H.DistinctBirths) (i : Fin n)
+    (hInv : H.AnchorInvariant i.castSucc <| H.after i.castSucc) :
+    H.AnchorInvariant i.succ <| H.before i.succ := by
   -- permuted source/target and raw validity
   let πs := (H.edge i).1
   let πt := (H.edge i).2.1
   let ν := A.pattern (H.edge i).2.2.1
   let u := (H.edge i).2.2.2.1
   let tr := (H.edge i).2.2.2.2
-  let ss := permuteActive πs (H.after i.castSucc)
-  let tt := permuteActive πt (H.before i.succ)
+  let ss := Erdos821.S2Core.permuteActive πs <| H.after i.castSucc
+  let tt := Erdos821.S2Core.permuteActive πt <| H.before i.succ
   have hInvSS : H.AnchorInvariant i.castSucc ss :=
     (anchorInvariant_permute H i.castSucc _ πs).mp hInv
   have hRaw : rawEdgeValid A ν (edgeForward i) u ss tt tr := (hH.2.2.2 i).1
@@ -157,9 +138,9 @@ theorem anchor_edge_forward {n : ℕ} {A : Model F P J m} (H : MemoryHistory A n
     have hn : 0 < n := Nat.lt_of_le_of_lt (Nat.zero_le _) i.isLt
     have hPathValid := H.toResiduePath_valid_of_distinct hn hH hd
     -- target injectivity for D-divisibility
-    have hinjT : ∀ g : P.Group, Function.Injective (tt.2.1 g) := by
+    have hinjT : ∀ g : P.Group, Function.Injective <| tt.2.1 g := by
       intro g
-      have hBeforeInj : Function.Injective ((H.before i.succ).2.1 g) :=
+      have hBeforeInj : Function.Injective <| (H.before i.succ).2.1 g :=
         hPathValid.1 i.succ g
       -- tt.2.1 g = (before succ).2.1 g ∘ πt g
       have hEq : tt.2.1 g = (H.before i.succ).2.1 g ∘ (πt g) := rfl
@@ -204,7 +185,7 @@ theorem anchor_edge_forward {n : ℕ} {A : Model F P J m} (H : MemoryHistory A n
           have hRet := hRetFull ⟨j, hProm⟩
           obtain ⟨hPrimeEq, hZero, _⟩ := hRet
           -- z0 is the retrieved source pending particle
-          set z0 := memoryEntry (ss.2.2 g) (tr.2.2 g ⟨j, hProm⟩) with hz0def
+          set z0 := memoryEntry (ss.2.2 g) <| tr.2.2 g ⟨j, hProm⟩ with hz0def
           have hzSS : z0 ∈ ss.2.2 g := anchorsMemoryEntry_mem _ _
           have hPend := hpendS g z0 hzSS
           -- arithmetic in ZMod (z0.1.val): offset succ = anchor
@@ -230,7 +211,7 @@ theorem anchor_edge_forward {n : ℕ} {A : Model F P J m} (H : MemoryHistory A n
               true_and]
             exact ⟨hShared, hProm⟩
           let a : BirthAddress P (J + F.ell) n H.birthBound :=
-            .inr (.inl (i, g, j))
+            .inr <| .inl (i, g, j)
           have haPerf : H.addressPerformed H.birthBound a := hFreshMem
           have haVal : H.addressValue H.birthBound a = ((tt.2.1 g.val j).val) := rfl
           have hEq2 := H.anchorOffset_eq_birth hH hd a _ haPerf haVal
@@ -258,10 +239,10 @@ theorem anchor_edge_forward {n : ℕ} {A : Model F P J m} (H : MemoryHistory A n
       rw [Multiset.mem_add] at hwmem
       rcases hwmem with hDel | hStore
       · -- surviving: translated survivor keeps anchor, offset shifts by delta
-        have hPart := memory_indices_partition (ss.2.2 g) (retrievedIndices tr g)
+        have hPart := memory_indices_partition (ss.2.2 g) <| retrievedIndices tr g
         have hwSS : w ∈ ss.2.2 g := by
           rw [← hPart]
-          exact Multiset.mem_add.mpr (Or.inl hDel)
+          exact Multiset.mem_add.mpr <| Or.inl hDel
         have hPendW := hpendS g w hwSS
         -- z = translate w, so primes equal and residues add delta
         subst hzEq
@@ -355,47 +336,35 @@ theorem anchor_edge_forward {n : ℕ} {A : Model F P J m} (H : MemoryHistory A n
   exact (anchorInvariant_permute H i.succ _ πt).mpr hTT
 
 /-- Ghost keeps active labels and offset; pending splits into survivors plus zero-residue births. -/
-theorem anchor_ghost_forward {n : ℕ} {A : Model F P J m} (H : MemoryHistory A n)
-    (hH : H.Valid) (hd : H.DistinctBirths) (i : Fin (n + 1))
-    (hInv : H.AnchorInvariant i (H.before i)) : H.AnchorInvariant i (H.after i) := by
+theorem anchor_ghost_forward (hd : H.DistinctBirths) (i : Fin <| n + 1)
+    (hInv : H.AnchorInvariant i <| H.before i) : H.AnchorInvariant i <| H.after i := by
   obtain ⟨hactB, hpendB⟩ := hInv
-  have hActEq : (H.before i).2.1 = (H.after i).2.1 := (hH.2.2.1 i).2.1
+  have hActEq := (hH.2.2.1 i).2.1
   have hGhost := (hH.2.2.1 i).2.2
   refine ⟨?_, ?_⟩
   · intro g j
     have h := hactB g j
-    have heq : (H.before i).2.1 g.val j = (H.after i).2.1 g.val j := by rw [hActEq]
-    rw [heq] at h
+    rw [show (H.before i).2.1 g.val j = (H.after i).2.1 g.val j by rw [hActEq]] at h
     exact h
   · intro g z hz
-    have hg := hGhost g
-    obtain ⟨_, hEq⟩ := hg
+    obtain ⟨_, hEq⟩ := (hGhost g)
     -- after pending = delete + births
-    have hAfter : (H.after i).2.2 g =
-        deleteMemoryIndices ((H.before i).2.2 g) ((H.ghost i).1 g) +
-          zeroBirthBatch ((H.ghost i).2.2 g) := hEq.symm
     -- case split on membership in sum
-    have hzmem : z ∈ deleteMemoryIndices ((H.before i).2.2 g) ((H.ghost i).1 g) +
-        zeroBirthBatch ((H.ghost i).2.2 g) := hAfter ▸ hz
+    have hzmem := hEq.symm ▸ hz
     rw [Multiset.mem_add] at hzmem
     rcases hzmem with hDel | hBirth
     · -- surviving: in before, apply IH (same offset, same particle)
-      have hPart := memory_indices_partition ((H.before i).2.2 g) ((H.ghost i).1 g)
-      have hBefore : z ∈ (H.before i).2.2 g := by
-        rw [← hPart]
-        exact Multiset.mem_add.mpr (Or.inl hDel)
-      exact hpendB g z hBefore
+      have hPart := memory_indices_partition ((H.before i).2.2 g) <| (H.ghost i).1 g
+      grind
     · -- new birth: residue 0, anchor = offset i
       obtain ⟨h0, hz0⟩ := (zeroBirthBatch_mem _ _).mp hBirth
       subst hz0
       -- anchor of this birth prime equals offset i
       have hAnchor : H.anchorOffset ((((H.ghost i).2.2 g h0).val)) = H.toResiduePath.offset i := by
         have hTrunc : H.Truncated H.birthBound := H.distinct_truncated hH hd
-        have hLe : (((H.ghost i).2.1 g).val) ≤ H.birthBound :=
-          H.ghostBatch_le H.birthBound hTrunc i g
-        have hltB : h0.val < H.birthBound := lt_of_lt_of_le h0.isLt hLe
+        have hltB : h0.val < H.birthBound := lt_of_lt_of_le h0.isLt <| H.ghostBatch_le H.birthBound hTrunc i g
         let a : BirthAddress P (J + F.ell) n H.birthBound :=
-          .inr (.inr (i, g, ⟨h0.val, hltB⟩))
+          .inr <| .inr (i, g, ⟨h0.val, hltB⟩)
         have haPerf : H.addressPerformed H.birthBound a := h0.isLt
         have haVal : H.addressValue H.birthBound a = (((H.ghost i).2.2 g h0).val) := by
           show (if hh : (⟨h0.val, hltB⟩ : Fin H.birthBound).val < (((H.ghost i).2.1 g).val)
@@ -407,20 +376,19 @@ theorem anchor_ghost_forward {n : ℕ} {A : Model F P J m} (H : MemoryHistory A 
         have hBirthOff : H.birthOffset a = H.toResiduePath.offset i := rfl
         rw [hEq2, hBirthOff]
       -- residue is 0 = offset - anchor
-      show (0 : ZMod ((((H.ghost i).2.2 g h0).val))) =
-        (((H.toResiduePath.offset i - H.anchorOffset ((((H.ghost i).2.2 g h0).val)) : ℤ) :
-          ZMod ((((H.ghost i).2.2 g h0).val))))
       simp [hAnchor]
+
+end
 
 /-- Every valid distinct-birth history keeps all big anchors at their birth offsets. -/
 theorem HistoryAnchorTask_proof : HistoryAnchorTask := by
   intro F P J m n A H hH hd i
   induction i using Fin.induction with
   | zero =>
-    have hBefore0 : H.AnchorInvariant 0 (H.before 0) := H.anchorInvariant_initial hH hd
+    have hBefore0 := H.anchorInvariant_initial hH hd
     exact ⟨hBefore0, anchor_ghost_forward H hH hd 0 hBefore0⟩
   | succ i ih =>
-    have hBeforeSucc : H.AnchorInvariant i.succ (H.before i.succ) :=
+    have hBeforeSucc :=
       anchor_edge_forward H hH hd i ih.2
     exact ⟨hBeforeSucc, anchor_ghost_forward H hH hd i.succ hBeforeSucc⟩
 

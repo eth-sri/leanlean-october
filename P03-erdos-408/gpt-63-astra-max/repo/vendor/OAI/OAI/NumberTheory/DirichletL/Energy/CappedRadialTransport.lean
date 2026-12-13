@@ -2,24 +2,18 @@ module
 
 public import OAI.NumberTheory.DirichletL.Energy.CappedWidthInduction
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
-
-noncomputable section
+namespace OAI.SevenEighths.CenteredMomentEnergyCappedRadialTransport
 open scoped Classical
-open Filter
-
-namespace SevenEighths.CenteredMomentEnergyCappedRadialTransport
-open HeckeFamily CenteredMomentEnergyCappedWidthInduction
-open CenteredMomentEnergyBandMonotonicity
-local notation "O" => HeckeFamily.O
+open HeckeFamily CenteredMomentEnergyCappedWidthInduction CenteredMomentEnergyBandMonotonicity
 variable {α : Type*}
-variable (M : Ideal O) [NeZero M]
-local instance : Finite (O ⧸ M) := Ring.HasFiniteQuotients.finiteQuotient (NeZero.ne M)
-variable (H : Subgroup (O ⧸ M)ˣ) (hH : RayOrthogonality.globalUnits M ≤ H)
+variable (M : HeckeIdeal) [NeZero M]
+variable (H : Subgroup (HeckeO ⧸ M)ˣ) (hH : RayOrthogonality.globalUnits M ≤ H)
 
-theorem certified_radial_mono (W : ℝ → ℂ)
+variable (W : ℝ → ℂ)
+
+theorem certified_radial_mono
     (bslot a b radialOld radialNew Bmask L lo hi Mcap κ ε : ℝ) (k : ℕ)
     (hrad : radialNew ≤ radialOld)
     (h : CertifiedBand (α := α) M H hH W bslot a b radialOld Bmask L lo hi Mcap κ ε k) :
@@ -39,7 +33,7 @@ theorem certified_radial_mono (W : ℝ → ℂ)
       le_rfl le_rfl hrad le_rfl le_rfl le_rfl le_rfl le_rfl (Finset.Subset.refl _)
       hCpositive.le le_rfl hZ.2.2
 
-theorem certified_from_max_two (W : ℝ → ℂ)
+theorem certified_from_max_two
     (bslot a b radial Bmask L lo hi Mcap κ ε : ℝ) (k : ℕ)
     (h : CertifiedBand (α := α) M H hH W bslot a b (max 2 radial)
       Bmask L lo hi Mcap κ ε k) :
@@ -47,8 +41,4 @@ theorem certified_from_max_two (W : ℝ → ℂ)
   certified_radial_mono (α := α) M H hH W bslot a b (max 2 radial) radial
     Bmask L lo hi Mcap κ ε k (le_max_right _ _) h
 
-end SevenEighths.CenteredMomentEnergyCappedRadialTransport
-
-end
-
-end OAI
+end OAI.SevenEighths.CenteredMomentEnergyCappedRadialTransport

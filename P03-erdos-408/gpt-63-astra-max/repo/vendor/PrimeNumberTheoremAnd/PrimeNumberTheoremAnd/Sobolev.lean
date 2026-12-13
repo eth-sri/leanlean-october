@@ -13,10 +13,8 @@ public import Mathlib.Algebra.Order.Star.Real
 public import Mathlib.Analysis.CStarAlgebra.Classes
 
 @[expose] public section
-
-open Real Complex MeasureTheory Filter Topology BoundedContinuousFunction SchwartzMap  BigOperators
+open Real Complex MeasureTheory Filter Topology BoundedContinuousFunction SchwartzMap BigOperators
 open scoped ContDiff
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {n : ℕ}
 
 structure CS (n : ℕ) (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] where
@@ -34,8 +32,8 @@ structure CS (n : ℕ) (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] wh
   rfl
 
 structure trunc extends (CS 2 ℝ) where
-  h3 : (Set.Icc (-1) (1)).indicator 1 ≤ toFun
-  h4 : toFun ≤ Set.indicator (Set.Ioo (-2) (2)) 1
+  h3 : (Set.Icc (-1) 1).indicator 1 ≤ toFun
+  h4 : toFun ≤ Set.indicator (Set.Ioo (-2) 2) 1
 
 structure W1 (n : ℕ) (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] where
 
@@ -47,19 +45,17 @@ abbrev W21 := W1 2 ℂ
 
 section lemmas
 
-noncomputable def funscale {E : Type*} (g : ℝ → E) (R x : ℝ) : E := g (R⁻¹ • x)
-
+noncomputable def funscale {E : Type*} (g : ℝ → E) (R x : ℝ) : E := g <| R⁻¹ • x
 theorem contDiff_ofReal : ContDiff ℝ ∞ ofReal := Complex.ofRealCLM.contDiff
 
 omit [NormedSpace ℝ E] in
 theorem tendsto_funscale {f : ℝ → E} (hf : ContinuousAt f 0) (x : ℝ) :
-    Tendsto (fun R => funscale f R x) atTop (𝓝 (f 0)) :=
-  hf.tendsto.comp (by simpa using tendsto_inv_atTop_zero.mul_const x)
+    Tendsto (fun R => funscale f R x) atTop <| 𝓝 <| f 0 :=
+  hf.tendsto.comp <| by simpa using tendsto_inv_atTop_zero.mul_const x
 
 end lemmas
 
 namespace CS
-
 variable {f : CS n E} {R x v : ℝ}
 
 instance : CoeFun (CS n E) (fun _ => ℝ → E) where coe := CS.toFun
@@ -73,15 +69,10 @@ def neg (f : CS n E) : CS n E where
   h2 := f.h2.neg
 
 instance : Neg (CS n E) where neg := neg
-
 @[simp] theorem neg_apply {x : ℝ} : (-f) x = - (f x) := rfl
-
 def smul (R : ℝ) (f : CS n E) : CS n E := ⟨R • f, f.h1.const_smul R, f.h2.smul_left⟩
-
 instance : HSMul ℝ (CS n E) (CS n E) where hSMul := smul
-
 @[simp] theorem smul_apply : (R • f) x = R • f x := rfl
-
 theorem continuous (f : CS n E) : Continuous f := f.h1.continuous
 
 noncomputable def deriv (f : CS (n + 1) E) : CS n E where
@@ -200,7 +191,6 @@ noncomputable def ofSchwartz (f : 𝓢(ℝ, ℂ)) : W1 n ℂ where
 end W1
 
 namespace W21
-
 variable {f : W21}
 
 noncomputable def norm (f : ℝ → ℂ) : ℝ :=
@@ -236,7 +226,6 @@ instance : HMul (CS 2 ℂ) W21 (CS 2 ℂ) where
   hMul g f := ⟨g * f, g.h1.mul f.smooth, g.h2.mul_right⟩
 
 instance : HMul (CS 2 ℝ) W21 (CS 2 ℂ) where hMul g f := (g : CS 2 ℂ) * f
-
 theorem hf (f : W21) : Integrable f := f.integrable zero_le_two
 
 theorem hf' (f : W21) : Integrable (deriv f) := by

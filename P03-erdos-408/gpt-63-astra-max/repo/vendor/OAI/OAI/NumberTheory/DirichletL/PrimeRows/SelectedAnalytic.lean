@@ -2,17 +2,11 @@ module
 
 public import OAI.NumberTheory.DirichletL.PrimeRows.SelectedAgreement
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
-
-noncomputable section
+namespace OAI.SevenEighths.ProbeHighRowFamily
 open scoped Classical Topology
-open Filter
-namespace SevenEighths.ProbeHighRowFamily
-open HeckeFamily HeckeInverseAmplification ProbePhysical ProbeEuler
-open CanonicalQuadraticSieve CompletedGauss
-local notation "O" => HeckeFamily.O
+open HeckeFamily HeckeInverseAmplification ProbePhysical ProbeEuler CanonicalQuadraticSieve
 
 theorem continuedMarkedLocal_eq_quotient (η : Character) (u : FreeRow) (P : PrimeIdeal)
     (hs : Supported P.val) (x w z : ℂ) (hV : 1-coordV P.val.absNorm z≠0) :
@@ -28,8 +22,4 @@ theorem selected_V_ne_zero (P : PrimeIdeal) (hQ : (4:ℝ)≤P.val.absNorm) (z : 
   apply rpow_le_half _ _ hQ
   linarith
 
-end SevenEighths.ProbeHighRowFamily
-
-end
-
-end OAI
+end OAI.SevenEighths.ProbeHighRowFamily

@@ -25,16 +25,11 @@ and deriving their consequences.
 
 @[expose] public section
 
-open Filter
-
-open Topology
-
 namespace Asymptotics
-
+open Filter Topology
 variable {α ι E F : Type*} {s : Set ι}
 
 section Basic
-
 variable [Norm E] [Norm F] {f : ι × α → E} {g : α → F} {l : Filter α}
 
 /-- If f = O(g) uniformly on `s`, then f_i = O(g) for any i.` -/
@@ -63,19 +58,18 @@ theorem isTheta_of_isThetaUniformly (h : f =Θ[𝓟 s ×ˢ l] (g ∘ Prod.snd)) 
 end Basic
 
 section Order
-
 variable [NormedAddCommGroup α] [LinearOrder α] [ProperSpace α] [NormedAddCommGroup F]
 
 theorem isLittleO_const_snd_atBot [NoMinOrder α] [ClosedIicTopology α] (c : F) (lx : Filter E) :
     (fun (_ : E × α) ↦ c) =o[lx ×ˢ atBot] Prod.snd := by
-  refine lx.eq_or_neBot.casesOn (fun h ↦ by simp [h]) (fun _ ↦ ?_)
+  refine lx.eq_or_neBot.casesOn (fun h ↦ by simp [h]) fun _ ↦ ?_
   change ((fun _ ↦ c) ∘ Prod.snd) =o[lx ×ˢ atBot] (id ∘ Prod.snd)
   rewrite [← isLittleO_map, map_snd_prod]
   exact isLittleO_const_id_atBot2 c
 
 theorem isLittleO_const_snd_atTop [NoMaxOrder α] [ClosedIciTopology α] (c : F) (lx : Filter E) :
     (fun (_ : E × α) ↦ c) =o[lx ×ˢ atTop] Prod.snd := by
-  refine lx.eq_or_neBot.casesOn (fun h ↦ by simp [h]) (fun _ ↦ ?_)
+  refine lx.eq_or_neBot.casesOn (fun h ↦ by simp [h]) fun _ ↦ ?_
   change ((fun _ ↦ c) ∘ Prod.snd) =o[lx ×ˢ atTop] (id ∘ Prod.snd)
   rewrite [← isLittleO_map, map_snd_prod]
   exact isLittleO_const_id_atTop2 c
@@ -83,43 +77,46 @@ theorem isLittleO_const_snd_atTop [NoMaxOrder α] [ClosedIciTopology α] (c : F)
 end Order
 
 section ContinuousOn
-
 variable [TopologicalSpace ι] {C : ι → E} {c : F}
 
 section IsBigO
-
 variable [SeminormedAddGroup E] [Norm F]
+
+variable (hf : ContinuousOn C s) (hs : IsCompact s) (hc : ‖c‖ ≠ 0) (l : Filter α)
+include hf hs hc
 
 /-- A family of constant functions `f (i, x) = C i` is uniformly bounded w.r.t. `s` by
 `⨆ i ∈ s, ‖C i‖`, if `s` is compact and `C` is continuous. -/
-theorem _root_.ContinuousOn.const_isBigOWithUniformlyOn_isCompact
-    (hf : ContinuousOn C s) (hs : IsCompact s) (hc : ‖c‖ ≠ 0) (l : Filter α) :
+theorem _root_.ContinuousOn.const_isBigOWithUniformlyOn_isCompact :
     IsBigOWith (sSup (norm '' (C '' s)) / ‖c‖) (𝓟 s ×ˢ l)
     (fun (i, _x) ↦ C i) fun _ => c := by
   refine isBigOWith_iff.mpr <| eventually_of_mem ?_ (fun x hx ↦ ?_) (U := s ×ˢ Set.univ)
   · exact prod_mem_prod (mem_principal_self s) univ_mem
   · rw [div_mul_cancel₀ _ hc]
     replace hs := hs.image_of_continuousOn hf |>.image continuous_norm
-    have h_sSup := hs.isLUB_sSup <| Set.image_nonempty.mpr <| Set.image_nonempty.mpr ⟨x.1, hx.1⟩
-    exact h_sSup.1 <| Set.mem_image_of_mem _ <| Set.mem_image_of_mem _ hx.1
+    exact (hs.isLUB_sSup <| Set.image_nonempty.mpr <| Set.image_nonempty.mpr ⟨x.1, hx.1⟩).1 <| Set.mem_image_of_mem _ <| Set.mem_image_of_mem _ hx.1
 
 /-- A family of constant functions `f (i, x) = C i` is uniformly O(1) w.r.t. `s`,
 if `s` is compact and `C` is continuous. -/
-theorem _root_.ContinuousOn.const_isBigOUniformlyOn_isCompact
-    (hf : ContinuousOn C s) (hs : IsCompact s) (hc : ‖c‖ ≠ 0) (l : Filter α) :
+theorem _root_.ContinuousOn.const_isBigOUniformlyOn_isCompact :
     (fun (i, _x) ↦ C i) =O[𝓟 s ×ˢ l] fun _ => c :=
-  (hf.const_isBigOWithUniformlyOn_isCompact hs hc l).isBigO
+  hf.const_isBigOWithUniformlyOn_isCompact hs hc l |>.isBigO
 
 end IsBigO
 
 section IsTheta
-
 variable [NormedAddGroup E] [SeminormedAddGroup F]
+
+variable (hf : ContinuousOn C s) (hs : IsCompact s)
+include hf hs
+
+section
+variable (hC : ∀ i ∈ s, C i ≠ 0) (l : Filter α)
+include hC
 
 /-- A family of constant functions `f (i, x) = C i` is uniformly bounded below w.r.t. `s` by
 `⊓ i ∈ s, ‖C i‖`, if `s` is compact and `C` is continuous. -/
-theorem _root_.ContinuousOn.const_isBigOWithUniformlyOn_isCompact_rev
-    (hf : ContinuousOn C s) (hs : IsCompact s) (hC : ∀ i ∈ s, C i ≠ 0) (l : Filter α) :
+theorem _root_.ContinuousOn.const_isBigOWithUniformlyOn_isCompact_rev :
     IsBigOWith (‖c‖ / sInf (norm '' (C '' s))) (𝓟 s ×ˢ l)
     (fun _ => c) fun (i, _x) ↦ C i := by
   refine isBigOWith_iff.mpr <| eventually_of_mem ?_ (fun x hx ↦ ?_) (U := s ×ˢ Set.univ)
@@ -131,19 +128,19 @@ theorem _root_.ContinuousOn.const_isBigOWithUniformlyOn_isCompact_rev
       h_sInf.1 <| Set.mem_image_of_mem _ <| Set.mem_image_of_mem _ hx.1
     obtain ⟨_, ⟨x, hx, hCx⟩, hnormCx⟩ := hs.sInf_mem h_sInf.nonempty
     rewrite [← hnormCx, ← hCx]
-    exact (norm_ne_zero_iff.mpr (hC x hx)).symm.lt_of_le (norm_nonneg _)
+    exact norm_ne_zero_iff.mpr (hC x hx) |>.symm.lt_of_le <| norm_nonneg _
 
 /-- A family of constant functions `f (i, x) = C i` is uniformly Ω(1) w.r.t. `s`,
 if `s` is compact and `C` is continuous with no zeros on `s`. -/
-theorem _root_.ContinuousOn.const_isBigOUniformlyOn_isCompact_rev
-    (hf : ContinuousOn C s) (hs : IsCompact s) (hC : ∀ i ∈ s, C i ≠ 0) (l : Filter α) :
+theorem _root_.ContinuousOn.const_isBigOUniformlyOn_isCompact_rev :
     (fun _ => c) =O[𝓟 s ×ˢ l] (fun (i, _x) ↦ C i) :=
-  (hf.const_isBigOWithUniformlyOn_isCompact_rev hs hC l).isBigO
+  hf.const_isBigOWithUniformlyOn_isCompact_rev hs hC l |>.isBigO
+
+end
 
 /-- A family of constant functions `f (i, x) = C i` is uniformly Θ(1) w.r.t. `s`,
 if `s` is compact and `C` is continuous with no zeros on `s`. -/
-theorem _root_.ContinuousOn.const_isThetaUniformlyOn_isCompact (hf : ContinuousOn C s)
-    (hs : IsCompact s) (hc : ‖c‖ ≠ 0) (hC : ∀ i ∈ s, C i ≠ 0) (l : Filter α) :
+theorem _root_.ContinuousOn.const_isThetaUniformlyOn_isCompact (hc : ‖c‖ ≠ 0) (hC : ∀ i ∈ s, C i ≠ 0) (l : Filter α) :
     (fun (i, _x) ↦ C i) =Θ[𝓟 s ×ˢ l] fun _ => c :=
   ⟨hf.const_isBigOUniformlyOn_isCompact hs hc l,
     hf.const_isBigOUniformlyOn_isCompact_rev hs hC l⟩
@@ -151,4 +148,5 @@ theorem _root_.ContinuousOn.const_isThetaUniformlyOn_isCompact (hf : ContinuousO
 end IsTheta
 
 end ContinuousOn
+
 end Asymptotics

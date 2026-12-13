@@ -2,77 +2,31 @@ module
 
 public import OAI.NumberTheory.DirichletL.Poisson.EisensteinLattice
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
-
-noncomputable section
-
-open scoped BigOperators
-open MulChar AddChar
-open scoped BigOperators
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open MeasureTheory Real
-open scoped FourierTransform SchwartzMap
-open Finset Complex
+open AddChar MeasureTheory
+open scoped Topology FourierTransform SchwartzMap
+open Complex
 open scoped Classical
-open scoped Classical
-open Filter Real Asymptotics
-open ActualEisensteinCubic
-open Filter
-open ActualEisensteinCubic RationalPrimeExtraction ShortDraftLatticeCount
-open ActualEisensteinCubic ShortDraftLatticeCount
-open Filter
-open scoped Topology
-open EisensteinEmbedding ConcreteTraceCRT ActualEisensteinCubic
-open MulChar AddChar
-open Filter Asymptotics
+open ActualEisensteinCubic ShortDraftLatticeCount EisensteinEmbedding ConcreteTraceCRT
 open scoped LSeries.notation ArithmeticFunction.Moebius
-open Filter
-open MulChar AddChar
-open MulChar AddChar
-open scoped LSeries.notation ArithmeticFunction.Moebius
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Filter Asymptotics
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics Ideal NumberField
-open Filter
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open MeasureTheory Real
-open scoped ContDiff FourierTransform SchwartzMap
-open scoped BigOperators Classical
-open scoped BigOperators Classical
+open Ideal
+open scoped ContDiff
 
 namespace ActualEisensteinCubic
 
+variable {ι : Type*} [Fintype ι] (P : ι → Ideal O) [∀ i, P i |>.IsMaximal]
+  (hc : Pairwise <| Function.onFun IsCoprime P)
+
 noncomputable def finiteSexticQuotientRow
-    {ι : Type*} [Fintype ι]
-    (P : ι → Ideal O) [∀ i, (P i).IsMaximal]
-    (hc : Pairwise (Function.onFun IsCoprime P))
     (hgood : ∀ i, lambda ∉ P i) (j : ι → ℕ)
     (x : O ⧸ ∏ i, P i) : ℂ :=
   ∏ i, (canonicalSextic (P i) (hgood i) ^ j i)
     (IdealGaussCRT.quotientProdEquivPi P hc x i)
 
 theorem canonical_finite_prime_gauss_transform_scalar
-    {ι : Type*} [Fintype ι]
-    (P : ι → Ideal O) [∀ i, (P i).IsMaximal]
-    (hc : Pairwise (Function.onFun IsCoprime P))
-    [Fintype (O ⧸ ∏ i, P i)] [∀ i, Fintype (O ⧸ P i)]
+    [Fintype <| O ⧸ ∏ i, P i] [∀ i, Fintype <| O ⧸ P i]
     (hgood : ∀ i, lambda ∉ P i)
     (hchar : ∀ i, ringChar (O ⧸ P i) ≠ 2)
     (j : ι → ℕ) (hj0 : ∀ i, j i ≠ 0) (hj6 : ∀ i, j i < 6)
@@ -80,17 +34,13 @@ theorem canonical_finite_prime_gauss_transform_scalar
     (∑ x : O ⧸ ∏ i, P i, finiteSexticQuotientRow P hc hgood j x * ψ (h * x)) =
       (finiteSexticQuotientRow P hc hgood j h)⁻¹ *
         ∑ x : O ⧸ ∏ i, P i, finiteSexticQuotientRow P hc hgood j x * ψ x := by
-  let (i : ι) : Field (O ⧸ P i) := Ideal.Quotient.field (P i)
-  exact IdealGaussCRT.gauss_transform_finite_crt_scalar (fun i => O ⧸ P i)
+  let (i : ι) := Ideal.Quotient.field <| P i
+  exact IdealGaussCRT.gauss_transform_finite_crt_scalar (O ⧸ P ·)
     (IdealGaussCRT.quotientProdEquivPi P hc)
     (fun i => canonicalSextic (P i) (hgood i) ^ j i) ψ
-    (fun i => canonicalSextic_pow_ne_one (P i) (hgood i) (hchar i) (hj0 i) (hj6 i)) h
+    (fun i => canonicalSextic_pow_ne_one (P i) (hgood i) (hchar i) (hj0 i) <| hj6 i) h
 
-theorem finiteSexticQuotientRow_inv_eq_star
-    {ι : Type*} [Fintype ι]
-    (P : ι → Ideal O) [∀ i, (P i).IsMaximal]
-    (hc : Pairwise (Function.onFun IsCoprime P))
-    [∀ i, Fintype (O ⧸ P i)]
+theorem finiteSexticQuotientRow_inv_eq_star [∀ i, Fintype <| O ⧸ P i]
     (hgood : ∀ i, lambda ∉ P i) (j : ι → ℕ)
     (h : O ⧸ ∏ i, P i) :
     (finiteSexticQuotientRow P hc hgood j h)⁻¹ =
@@ -103,10 +53,7 @@ theorem finiteSexticQuotientRow_inv_eq_star
   rw [MulChar.star_apply', MulChar.inv_apply_eq_inv']
 
 theorem canonical_finite_prime_gauss_transform_conj
-    {ι : Type*} [Fintype ι]
-    (P : ι → Ideal O) [∀ i, (P i).IsMaximal]
-    (hc : Pairwise (Function.onFun IsCoprime P))
-    [Fintype (O ⧸ ∏ i, P i)] [∀ i, Fintype (O ⧸ P i)]
+    [Fintype <| O ⧸ ∏ i, P i] [∀ i, Fintype <| O ⧸ P i]
     (hgood : ∀ i, lambda ∉ P i)
     (hchar : ∀ i, ringChar (O ⧸ P i) ≠ 2)
     (j : ι → ℕ) (hj0 : ∀ i, j i ≠ 0) (hj6 : ∀ i, j i < 6)
@@ -120,32 +67,29 @@ theorem canonical_finite_prime_gauss_transform_conj
 end ActualEisensteinCubic
 
 namespace EisensteinSchwartzPoisson
+open scoped RealInnerProductSpace
 
-open EisensteinEmbedding ConcreteTraceCRT ActualEisensteinCubic MeasureTheory
-open scoped FourierTransform SchwartzMap RealInnerProductSpace
-
-def paperE (z : ℂ) : ℂ := ShortDraftTrace.breveE (z / eisLam)
+def paperE (z : ℂ) : ℂ := ShortDraftTrace.breveE <| z / eisLam
 
 def paperFrequency (u : ℂ) : ℂ :=
-  (2 * Complex.I / (Real.sqrt 3 : ℂ)) * (starRingEnd ℂ u)
+  2 * Complex.I / (Real.sqrt 3 : ℂ) * starRingEnd ℂ u
 
 theorem paperE_eq_exp (z : ℂ) :
-    paperE z = Complex.exp (4 * Real.pi * Complex.I * (z.im / Real.sqrt 3)) := by
-  exact ShortDraftTrace.breveE_div_lam_eq_e z
+    paperE z = Complex.exp (4 * Real.pi * Complex.I * (z.im / Real.sqrt 3)) := ShortDraftTrace.breveE_div_lam_eq_e z
 
 theorem inner_paperFrequency (z u : ℂ) :
     inner ℝ z (paperFrequency u) = 2 * (z * u).im / Real.sqrt 3 := by
-  have hs : Real.sqrt 3 ≠ 0 := ne_of_gt (Real.sqrt_pos.mpr (by norm_num))
+  have hs : Real.sqrt 3 ≠ 0 := ne_of_gt <| Real.sqrt_pos.mpr <| by norm_num
   rw [Complex.inner]
   simp only [paperFrequency, Complex.mul_re, Complex.mul_im, Complex.div_re,
     Complex.div_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re,
     Complex.I_im, Complex.conj_re, Complex.conj_im, Complex.normSq_ofReal]
   norm_num
   field_simp
-  rw [Real.sq_sqrt (by norm_num)]
+  simp
 
 theorem fourierChar_paperFrequency (z u : ℂ) :
-    (Real.fourierChar (inner ℝ z (paperFrequency u)) : ℂ) = paperE (z * u) := by
+    (Real.fourierChar <| inner ℝ z <| paperFrequency u : ℂ) = paperE (z * u) := by
   rw [inner_paperFrequency, paperE_eq_exp, Real.fourierChar_apply]
   congr 1
   push_cast
@@ -161,11 +105,11 @@ theorem dualFrequencyEquiv_coordinates (p : ℤ × ℤ) :
 
 theorem explicitDualFrequency_eq_paperFrequency (c : ℂ) (p : ℤ × ℤ) :
     explicitDualFrequency c p = paperFrequency (eisEmbedding (dualFrequencyEquiv p) / c) := by
-  have hs : Real.sqrt 3 ≠ 0 := ne_of_gt (Real.sqrt_pos.mpr (by norm_num))
+  have hs : Real.sqrt 3 ≠ 0 := ne_of_gt <| Real.sqrt_pos.mpr <| by norm_num
   have hnum : complexPoint (p.1 : ℝ)
       (((p.1 : ℝ) + 2 * (p.2 : ℝ)) / Real.sqrt 3) =
-      (2 * Complex.I / (Real.sqrt 3 : ℂ)) *
-        starRingEnd ℂ (eisEmbedding (dualFrequencyEquiv p)) := by
+      2 * Complex.I / (Real.sqrt 3 : ℂ) *
+        starRingEnd ℂ (eisEmbedding <| dualFrequencyEquiv p) := by
     rw [dualFrequencyEquiv_coordinates]
     apply Complex.ext <;>
       norm_num [complexPoint, Complex.div_re, Complex.div_im] <;>
@@ -176,7 +120,7 @@ theorem explicitDualFrequency_eq_paperFrequency (c : ℂ) (p : ℤ × ℤ) :
   ring
 
 theorem explicitDualFrequency_phase (r c : ℂ) (p : ℤ × ℤ) :
-    (Real.fourierChar (inner ℝ r (explicitDualFrequency c p)) : ℂ) =
+    (Real.fourierChar <| inner ℝ r <| explicitDualFrequency c p : ℂ) =
       paperE (r * eisEmbedding (dualFrequencyEquiv p) / c) := by
   rw [explicitDualFrequency_eq_paperFrequency, fourierChar_paperFrequency]
   congr 1
@@ -184,22 +128,24 @@ theorem explicitDualFrequency_phase (r c : ℂ) (p : ℤ × ℤ) :
 
 theorem paperFrequency_norm_sq (u : ℂ) :
     ‖paperFrequency u‖ ^ 2 = (4 / 3 : ℝ) * ‖u‖ ^ 2 := by
-  have hnorm : ‖(2 * Complex.I / (Real.sqrt 3 : ℂ))‖ ^ 2 = (4 / 3 : ℝ) := by
+  rw [paperFrequency, norm_mul, mul_pow, Complex.norm_conj, show ‖2 * Complex.I / (Real.sqrt 3 : ℂ)‖ ^ 2 = (4 / 3 : ℝ) by
     rw [norm_div, norm_mul]
-    norm_num [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg 3),
-      div_pow, Real.sq_sqrt]
-  rw [paperFrequency, norm_mul, mul_pow, Complex.norm_conj, hnorm]
+    norm_num [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg <| Real.sqrt_nonneg 3,
+      div_pow, Real.sq_sqrt]]
 
 theorem explicitDualFrequency_norm_sq (c : ℂ) (p : ℤ × ℤ) :
     ‖explicitDualFrequency c p‖ ^ 2 =
-      (4 / 3 : ℝ) * ‖eisEmbedding (dualFrequencyEquiv p)‖ ^ 2 / ‖c‖ ^ 2 := by
+      (4 / 3 : ℝ) * ‖eisEmbedding <| dualFrequencyEquiv p‖ ^ 2 / ‖c‖ ^ 2 := by
   rw [explicitDualFrequency_eq_paperFrequency, paperFrequency_norm_sq, norm_div, div_pow]
   ring
 
-def paperFourier (f : ℂ → ℂ) (u : ℂ) : ℂ :=
+section
+variable (f : ℂ → ℂ) (u : ℂ)
+
+def paperFourier : ℂ :=
   (2 / Real.sqrt 3 : ℝ) • ∫ z : ℂ, paperE (-(z * u)) * f z
 
-theorem paperFourier_eq_standard (f : ℂ → ℂ) (u : ℂ) :
+theorem paperFourier_eq_standard :
     paperFourier f u = (2 / Real.sqrt 3 : ℝ) • 𝓕 f (paperFrequency u) := by
   unfold paperFourier
   congr 1
@@ -207,26 +153,29 @@ theorem paperFourier_eq_standard (f : ℂ → ℂ) (u : ℂ) :
   apply integral_congr_ae
   filter_upwards [] with z
   simp only [Circle.smul_def, smul_eq_mul]
-  have hp : (Real.fourierChar (-inner ℝ z (paperFrequency u)) : ℂ) =
-      paperE (-(z * u)) := by
-    simpa only [inner_neg_left, neg_mul] using fourierChar_paperFrequency (-z) u
-  rw [hp]
+  rw [show (Real.fourierChar <| -inner ℝ z (paperFrequency u) : ℂ) =
+      paperE (-(z * u)) by
+    simpa only [inner_neg_left, neg_mul] using fourierChar_paperFrequency (-z) u]
 
-theorem eisTraceModChar_eq_paperE (c : O) (hc : c ≠ 0) (z : O) :
+end
+
+section
+variable (c : O) (hc : c ≠ 0)
+
+theorem eisTraceModChar_eq_paperE (z : O) :
     eisTraceModChar ShortDraftTrace.breveE
       ConcreteBreveE.breveE_period_coordinates c hc
-      (Ideal.Quotient.mk (Ideal.span {c}) z) =
+      (Ideal.Quotient.mk ⟮c⟯ z) =
       paperE (eisEmbedding z / eisEmbedding c) := by
   rw [eisTraceModChar, IdealGaussCRT.traceModChar_mk]
   unfold paperE
   congr 1
   ring
 
-theorem eisTraceModChar_frequency (c : O) (hc : c ≠ 0)
-    (h : O) (r : O ⧸ Ideal.span {c}) :
+theorem eisTraceModChar_frequency (h : O) (r : O ⧸ ⟮c⟯) :
     eisTraceModChar ShortDraftTrace.breveE
       ConcreteBreveE.breveE_period_coordinates c hc
-      (Ideal.Quotient.mk (Ideal.span {c}) h * r) =
+      (Ideal.Quotient.mk ⟮c⟯ h * r) =
       paperE (eisEmbedding (GaussianShiftedPartition.representative c r) *
         eisEmbedding h / eisEmbedding c) := by
   conv_lhs => rw [← GaussianShiftedPartition.representative_spec c r, ← map_mul]
@@ -234,20 +183,24 @@ theorem eisTraceModChar_frequency (c : O) (hc : c ≠ 0)
   congr 1
   ring
 
-theorem actual_eisenstein_paper_poisson (f : 𝓢(ℂ, ℂ)) (c : O) (hc : c ≠ 0)
-    (P : O ⧸ Ideal.span {c} → ℂ) :
-    letI : Finite (O ⧸ Ideal.span {c}) := finite_quotient_span hc
-    letI : Fintype (O ⧸ Ideal.span {c}) := Fintype.ofFinite _
-    (∑' z : O, P (Ideal.Quotient.mk (Ideal.span {c}) z) * f (eisEmbedding z)) =
+end
+
+section
+variable (f : 𝓢(ℂ, ℂ)) (c : O) (hc : c ≠ 0) (P : O ⧸ ⟮c⟯ → ℂ)
+
+theorem actual_eisenstein_paper_poisson :
+    letI : Finite (O ⧸ ⟮c⟯) := finite_quotient_span hc
+    letI : Fintype (O ⧸ ⟮c⟯) := Fintype.ofFinite _
+    (∑' z : O, P (Ideal.Quotient.mk ⟮c⟯ z) * f (eisEmbedding z)) =
       (1 / ‖eisEmbedding c‖ ^ 2 : ℝ) • ∑' h : O,
-        (∑ r : O ⧸ Ideal.span {c}, P r *
+        (∑ r : O ⧸ ⟮c⟯, P r *
           paperE (eisEmbedding (GaussianShiftedPartition.representative c r) *
             eisEmbedding h / eisEmbedding c)) *
           paperFourier f (eisEmbedding h / eisEmbedding c) := by
   classical
-  let : Finite (O ⧸ Ideal.span {c}) := finite_quotient_span hc
-  let : Fintype (O ⧸ Ideal.span {c}) := Fintype.ofFinite _
-  let A : O → ℂ := fun h => ∑ r : O ⧸ Ideal.span {c}, P r *
+  let := finite_quotient_span hc
+  let : Fintype (O ⧸ ⟮c⟯) := Fintype.ofFinite _
+  let A := fun h => ∑ r : O ⧸ ⟮c⟯, P r *
     paperE (eisEmbedding (GaussianShiftedPartition.representative c r) *
       eisEmbedding h / eisEmbedding c)
   have ht : (∑' h : O, A h * paperFourier f (eisEmbedding h / eisEmbedding c)) =
@@ -255,19 +208,17 @@ theorem actual_eisenstein_paper_poisson (f : 𝓢(ℂ, ℂ)) (c : O) (hc : c ≠
         A (dualFrequencyEquiv p) *
           (𝓕 f) (explicitDualFrequency (eisEmbedding c) p) := by
     calc
-      _ = ∑' p : ℤ × ℤ, A (dualFrequencyEquiv p) *
-          paperFourier f (eisEmbedding (dualFrequencyEquiv p) / eisEmbedding c) :=
-        (dualFrequencyEquiv.tsum_eq _).symm
       _ = ∑' p : ℤ × ℤ, (2 / Real.sqrt 3 : ℝ) •
           (A (dualFrequencyEquiv p) *
-            (𝓕 f) (explicitDualFrequency (eisEmbedding c) p)) := by
+            (𝓕 f) (explicitDualFrequency (eisEmbedding c) p)) :=
+        Eq.trans (dualFrequencyEquiv.tsum_eq _).symm (by
         apply tsum_congr
         intro p
         rw [paperFourier_eq_standard, ← explicitDualFrequency_eq_paperFrequency]
         change A (dualFrequencyEquiv p) *
           ((2 / Real.sqrt 3 : ℝ) • (𝓕 f) (explicitDualFrequency (eisEmbedding c) p)) = _
         simp only [Algebra.smul_def]
-        ring
+        ring)
       _ = _ := tsum_const_smul'' _
     rfl
   have hp := actual_eisenstein_poisson_explicit f c hc P
@@ -279,27 +230,23 @@ theorem actual_eisenstein_paper_poisson (f : 𝓢(ℂ, ℂ)) (c : O) (hc : c ≠
   congr 1
   ring
 
-theorem actual_eisenstein_paper_poisson_trace (f : 𝓢(ℂ, ℂ)) (c : O) (hc : c ≠ 0)
-    (P : O ⧸ Ideal.span {c} → ℂ) :
-    letI : Finite (O ⧸ Ideal.span {c}) := finite_quotient_span hc
-    letI : Fintype (O ⧸ Ideal.span {c}) := Fintype.ofFinite _
+theorem actual_eisenstein_paper_poisson_trace :
+    letI : Finite <| O ⧸ ⟮c⟯ := finite_quotient_span hc
+    letI : Fintype <| O ⧸ ⟮c⟯ := Fintype.ofFinite _
     let ψ := eisTraceModChar ShortDraftTrace.breveE
       ConcreteBreveE.breveE_period_coordinates c hc
-    (∑' z : O, P (Ideal.Quotient.mk (Ideal.span {c}) z) * f (eisEmbedding z)) =
+    (∑' z : O, P (Ideal.Quotient.mk ⟮c⟯ z) * f (eisEmbedding z)) =
       (1 / ‖eisEmbedding c‖ ^ 2 : ℝ) • ∑' h : O,
-        (∑ r : O ⧸ Ideal.span {c}, P r *
-          ψ (Ideal.Quotient.mk (Ideal.span {c}) h * r)) *
+        (∑ r : O ⧸ ⟮c⟯, P r *
+          ψ (Ideal.Quotient.mk ⟮c⟯ h * r)) *
           paperFourier f (eisEmbedding h / eisEmbedding c) := by
   classical
-  let : Finite (O ⧸ Ideal.span {c}) := finite_quotient_span hc
-  let : Fintype (O ⧸ Ideal.span {c}) := Fintype.ofFinite _
   simpa only [eisTraceModChar_frequency] using actual_eisenstein_paper_poisson f c hc P
 
-open EisensteinEmbedding ConcreteTraceCRT ActualEisensteinCubic MeasureTheory
-open scoped FourierTransform SchwartzMap RealInnerProductSpace ContDiff
+end
 
 theorem paperFourier_comp_mul (f : ℂ → ℂ) (a : ℂ) (ha : a ≠ 0) (u : ℂ) :
-    paperFourier (fun z => f (a * z)) u =
+    paperFourier (fun z => f <| a * z) u =
       (1 / ‖a‖ ^ 2 : ℝ) • paperFourier f (u / a) := by
   have hd : dualMap (complexMulEquiv a ha) (paperFrequency u) =
       paperFrequency (u / a) := by
@@ -309,59 +256,69 @@ theorem paperFourier_comp_mul (f : ℂ → ℂ) (a : ℂ) (ha : a ≠ 0) (u : �
     ring
   have hj : inverseJacobian (complexMulEquiv a ha) = 1 / ‖a‖ ^ 2 := by
     rw [inverseJacobian, complexMulEquiv_det, abs_inv,
-      abs_of_nonneg (Complex.normSq_nonneg a), Complex.sq_norm]
+      abs_of_nonneg <| Complex.normSq_nonneg a, Complex.sq_norm]
     ring
   rw [paperFourier_eq_standard, paperFourier_eq_standard]
-  have hF := fourier_comp_linearEquiv (complexMulEquiv a ha) f (paperFrequency u)
+  have hF := fourier_comp_linearEquiv (complexMulEquiv a ha) f <| paperFrequency u
   simp only [Function.comp_def, complexMulEquiv_apply] at hF
   rw [hF, hd, hj, smul_smul, smul_smul]
   congr 1
   ring
 
-def paperRadialFourier (W : ℝ → ℂ) (t : ℝ) : ℂ :=
-  paperFourier (fun z => W (‖z‖ ^ 2)) (Real.sqrt t : ℂ)
+section
+variable (W : ℝ → ℂ)
 
-theorem paperFourier_radial (W : ℝ → ℂ) (u : ℂ) :
-    paperFourier (fun z => W (‖z‖ ^ 2)) u =
+def paperRadialFourier (t : ℝ) : ℂ :=
+  paperFourier (fun z => W <| ‖z‖ ^ 2) (Real.sqrt t : ℂ)
+
+theorem paperFourier_radial (u : ℂ) :
+    paperFourier (fun z => W <| ‖z‖ ^ 2) u =
       paperRadialFourier W (‖u‖ ^ 2) := by
   unfold paperRadialFourier
-  rw [Real.sqrt_sq (norm_nonneg u)]
+  rw [Real.sqrt_sq <| norm_nonneg u]
   by_cases hu : u = 0
   · simp [hu]
-  have hn : ‖u‖ ≠ 0 := norm_ne_zero_iff.mpr hu
-  have hnC : (‖u‖ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hn
-  let a : ℂ := u / (‖u‖ : ℂ)
-  have ha : a ≠ 0 := div_ne_zero hu hnC
+  have hn := norm_ne_zero_iff.mpr hu
+  let a := u / (‖u‖ : ℂ)
+  have ha := div_ne_zero hu <| Complex.ofReal_ne_zero.mpr hn
   have hna : ‖a‖ = 1 := by
     simp [a, Complex.norm_real, hn]
   have hq : u / a = (‖u‖ : ℂ) := by
     dsimp [a]
     field_simp
-  have hfun : (fun z : ℂ => W (‖a * z‖ ^ 2)) = fun z : ℂ => W (‖z‖ ^ 2) := by
+  have hfun : (fun z : ℂ => W <| ‖a * z‖ ^ 2) = fun z : ℂ => W <| ‖z‖ ^ 2 := by
     funext z
     rw [norm_mul, hna, one_mul]
-  have hF := paperFourier_comp_mul (fun z => W (‖z‖ ^ 2)) a ha u
+  have hF := paperFourier_comp_mul (fun z => W <| ‖z‖ ^ 2) a ha u
   rw [hfun, hna, hq] at hF
   simpa using hF
 
-theorem inverseSqrt_ne_zero (K : ℝ) (hK : 0 < K) :
-    (Real.sqrt K : ℂ)⁻¹ ≠ 0 :=
-  inv_ne_zero (Complex.ofReal_ne_zero.mpr (ne_of_gt (Real.sqrt_pos.mpr hK)))
+end
 
-theorem inverseSqrt_norm_sq (K : ℝ) (hK : 0 < K) :
+section
+variable (K : ℝ) (hK : 0 < K)
+include hK
+
+theorem inverseSqrt_ne_zero :
+    (Real.sqrt K : ℂ)⁻¹ ≠ 0 :=
+  inv_ne_zero <| Complex.ofReal_ne_zero.mpr <| ne_of_gt <| Real.sqrt_pos.mpr hK
+
+theorem inverseSqrt_norm_sq :
     ‖(Real.sqrt K : ℂ)⁻¹‖ ^ 2 = 1 / K := by
   rw [norm_inv, inv_pow]
   simp only [Complex.norm_real, Real.norm_eq_abs,
-    abs_of_nonneg (Real.sqrt_nonneg K), Real.sq_sqrt hK.le, one_div]
+    abs_of_nonneg <| Real.sqrt_nonneg K, Real.sq_sqrt hK.le, one_div]
+
+end
 
 theorem paperFourier_radial_scaled (W : ℝ → ℂ) (K : ℝ) (hK : 0 < K) (u : ℂ) :
-    paperFourier (fun z => W (‖z‖ ^ 2 / K)) u =
+    paperFourier (fun z => W <| ‖z‖ ^ 2 / K) u =
       K • paperRadialFourier W (K * ‖u‖ ^ 2) := by
-  let a : ℂ := (Real.sqrt K : ℂ)⁻¹
-  have ha : a ≠ 0 := inverseSqrt_ne_zero K hK
-  have hna : ‖a‖ ^ 2 = 1 / K := inverseSqrt_norm_sq K hK
-  have hfun : (fun z : ℂ => W (‖a * z‖ ^ 2)) =
-      fun z : ℂ => W (‖z‖ ^ 2 / K) := by
+  let a := (Real.sqrt K : ℂ)⁻¹
+  have ha := inverseSqrt_ne_zero K hK
+  have hna := inverseSqrt_norm_sq K hK
+  have hfun : (fun z : ℂ => W <| ‖a * z‖ ^ 2) =
+      fun z : ℂ => W <| ‖z‖ ^ 2 / K := by
     funext z
     rw [norm_mul, mul_pow, hna]
     congr 1
@@ -369,284 +326,283 @@ theorem paperFourier_radial_scaled (W : ℝ → ℂ) (K : ℝ) (hK : 0 < K) (u :
   have hnorm : ‖u / a‖ ^ 2 = K * ‖u‖ ^ 2 := by
     rw [norm_div, div_pow, hna]
     field_simp
-  have hF := paperFourier_comp_mul (fun z => W (‖z‖ ^ 2)) a ha u
+  have hF := paperFourier_comp_mul (fun z => W <| ‖z‖ ^ 2) a ha u
   rw [hfun, hna, one_div_one_div, paperFourier_radial, hnorm] at hF
   exact hF
 
-def scaledRadialTest (W : 𝓢(ℝ, ℂ)) (K : ℝ) (hK : 0 < K) : 𝓢(ℂ, ℂ) :=
-  affinePullback (radialTest W)
-    (complexMulEquiv ((Real.sqrt K : ℂ)⁻¹) (inverseSqrt_ne_zero K hK)) 0
+section
+variable (W : 𝒮ℂ) (K : ℝ) (hK : 0 < K)
+include hK
 
-@[simp] theorem scaledRadialTest_apply (W : 𝓢(ℝ, ℂ)) (K : ℝ) (hK : 0 < K) (z : ℂ) :
+def scaledRadialTest : 𝓢(ℂ, ℂ) :=
+  affinePullback (radialTest W)
+    (complexMulEquiv ((Real.sqrt K : ℂ)⁻¹) <| inverseSqrt_ne_zero K hK) 0
+
+@[simp] theorem scaledRadialTest_apply (z : ℂ) :
     scaledRadialTest W K hK z = W (‖z‖ ^ 2 / K) := by
   simp only [scaledRadialTest, affinePullback_apply, complexMulEquiv_apply,
     add_zero, radialTest_apply, norm_mul, mul_pow, inverseSqrt_norm_sq K hK]
   congr 1
   ring
 
-theorem paperFourier_scaledRadialTest (W : 𝓢(ℝ, ℂ)) (K : ℝ) (hK : 0 < K) (u : ℂ) :
+theorem paperFourier_scaledRadialTest (u : ℂ) :
     paperFourier (scaledRadialTest W K hK) u =
       K • paperRadialFourier W (K * ‖u‖ ^ 2) := by
-  change paperFourier (fun z => scaledRadialTest W K hK z) u = _
+  change paperFourier (scaledRadialTest W K hK ·) u = _
   simp only [scaledRadialTest_apply]
   exact paperFourier_radial_scaled W K hK u
 
-theorem actual_radial_paper_poisson_trace (W : 𝓢(ℝ, ℂ)) (K : ℝ) (hK : 0 < K)
-    (c : O) (hc : c ≠ 0) (P : O ⧸ Ideal.span {c} → ℂ) :
-    letI : Finite (O ⧸ Ideal.span {c}) := finite_quotient_span hc
-    letI : Fintype (O ⧸ Ideal.span {c}) := Fintype.ofFinite _
+theorem actual_radial_paper_poisson_trace
+    (c : O) (hc : c ≠ 0) (P : O ⧸ ⟮c⟯ → ℂ) :
+    letI : Finite <| O ⧸ ⟮c⟯ := finite_quotient_span hc
+    letI : Fintype <| O ⧸ ⟮c⟯ := Fintype.ofFinite _
     let ψ := eisTraceModChar ShortDraftTrace.breveE
       ConcreteBreveE.breveE_period_coordinates c hc
-    (∑' z : O, P (Ideal.Quotient.mk (Ideal.span {c}) z) * W (‖eisEmbedding z‖ ^ 2 / K)) =
+    (∑' z : O, P (Ideal.Quotient.mk ⟮c⟯ z) * W (‖eisEmbedding z‖ ^ 2 / K)) =
       (K / ‖eisEmbedding c‖ ^ 2 : ℝ) • ∑' h : O,
-        (∑ r : O ⧸ Ideal.span {c}, P r *
-          ψ (Ideal.Quotient.mk (Ideal.span {c}) h * r)) *
+        (∑ r : O ⧸ ⟮c⟯, P r *
+          ψ (Ideal.Quotient.mk ⟮c⟯ h * r)) *
           paperRadialFourier W (K * ‖eisEmbedding h‖ ^ 2 / ‖eisEmbedding c‖ ^ 2) := by
   classical
-  let : Finite (O ⧸ Ideal.span {c}) := finite_quotient_span hc
-  let : Fintype (O ⧸ Ideal.span {c}) := Fintype.ofFinite _
+  let := finite_quotient_span hc
+  let : Fintype <| O ⧸ ⟮c⟯ := Fintype.ofFinite _
   let ψ := eisTraceModChar ShortDraftTrace.breveE
     ConcreteBreveE.breveE_period_coordinates c hc
-  let A : O → ℂ := fun h => ∑ r : O ⧸ Ideal.span {c}, P r *
-    ψ (Ideal.Quotient.mk (Ideal.span {c}) h * r)
+  let A := fun h => ∑ r : O ⧸ ⟮c⟯, P r *
+    ψ (Ideal.Quotient.mk ⟮c⟯ h * r)
   have ht : (∑' h : O, A h *
       paperFourier (scaledRadialTest W K hK) (eisEmbedding h / eisEmbedding c)) =
       K • ∑' h : O, A h *
-        paperRadialFourier W (K * ‖eisEmbedding h‖ ^ 2 / ‖eisEmbedding c‖ ^ 2) := by
-    calc
-      _ = ∑' h : O, K • (A h *
-          paperRadialFourier W (K * ‖eisEmbedding h‖ ^ 2 / ‖eisEmbedding c‖ ^ 2)) := by
+        paperRadialFourier W (K * ‖eisEmbedding h‖ ^ 2 / ‖eisEmbedding c‖ ^ 2) := Eq.trans (by
         apply tsum_congr
         intro h
         rw [paperFourier_scaledRadialTest, norm_div, div_pow]
-        have hr : K * (‖eisEmbedding h‖ ^ 2 / ‖eisEmbedding c‖ ^ 2) =
-            K * ‖eisEmbedding h‖ ^ 2 / ‖eisEmbedding c‖ ^ 2 := by ring
-        rw [hr]
-        simp only [Algebra.smul_def]
-        ring
-      _ = _ := tsum_const_smul'' _
+        simp <;> ring)
+      <| tsum_const_smul'' _
   have hp := actual_eisenstein_paper_poisson_trace (scaledRadialTest W K hK) c hc P
-  change (∑' z : O, P (Ideal.Quotient.mk (Ideal.span {c}) z) *
+  change (∑' z : O, P (Ideal.Quotient.mk ⟮c⟯ z) *
     scaledRadialTest W K hK (eisEmbedding z)) =
     (1 / ‖eisEmbedding c‖ ^ 2 : ℝ) • ∑' h : O, A h *
       paperFourier (scaledRadialTest W K hK) (eisEmbedding h / eisEmbedding c) at hp
   rw [ht, smul_smul] at hp
   simpa only [scaledRadialTest_apply, one_div_mul_eq_div] using hp
 
+end
+
 theorem actual_compact_radial_paper_poisson_trace (W : ℝ → ℂ)
     (hWc : HasCompactSupport W) (hWs : ContDiff ℝ ∞ W) (K : ℝ) (hK : 0 < K)
-    (c : O) (hc : c ≠ 0) (P : O ⧸ Ideal.span {c} → ℂ) :
-    letI : Finite (O ⧸ Ideal.span {c}) := finite_quotient_span hc
-    letI : Fintype (O ⧸ Ideal.span {c}) := Fintype.ofFinite _
+    (c : O) (hc : c ≠ 0) (P : O ⧸ ⟮c⟯ → ℂ) :
+    letI : Finite <| O ⧸ ⟮c⟯ := finite_quotient_span hc
+    letI : Fintype <| O ⧸ ⟮c⟯ := Fintype.ofFinite _
     let ψ := eisTraceModChar ShortDraftTrace.breveE
       ConcreteBreveE.breveE_period_coordinates c hc
-    (∑' z : O, P (Ideal.Quotient.mk (Ideal.span {c}) z) * W (‖eisEmbedding z‖ ^ 2 / K)) =
+    (∑' z : O, P (Ideal.Quotient.mk ⟮c⟯ z) * W (‖eisEmbedding z‖ ^ 2 / K)) =
       (K / ‖eisEmbedding c‖ ^ 2 : ℝ) • ∑' h : O,
-        (∑ r : O ⧸ Ideal.span {c}, P r *
-          ψ (Ideal.Quotient.mk (Ideal.span {c}) h * r)) *
-          paperRadialFourier W (K * ‖eisEmbedding h‖ ^ 2 / ‖eisEmbedding c‖ ^ 2) := by
-  exact actual_radial_paper_poisson_trace (hWc.toSchwartzMap hWs) K hK c hc P
+        (∑ r : O ⧸ ⟮c⟯, P r *
+          ψ (Ideal.Quotient.mk ⟮c⟯ h * r)) *
+          paperRadialFourier W (K * ‖eisEmbedding h‖ ^ 2 / ‖eisEmbedding c‖ ^ 2) := actual_radial_paper_poisson_trace (hWc.toSchwartzMap hWs) K hK c hc P
 
 end EisensteinSchwartzPoisson
 
-open scoped BigOperators Classical SchwartzMap ContDiff
-
 namespace ActualEisensteinCubic
-open ConcreteTraceCRT EisensteinSchwartzPoisson
+open EisensteinSchwartzPoisson
 
-def finiteSexticRow {ι : Type*} [Fintype ι]
-    (P : ι → Ideal O) [∀ i, (P i).IsMaximal]
-    (hgood : ∀ i, lambda ∉ P i) (j : ι → ℕ) (a : O) : ℂ :=
+section
+variable {ι : Type*} [Fintype ι] (P : ι → Ideal O)
+
+section
+variable [∀ i, P i |>.IsMaximal]
+
+section
+variable (hgood : ∀ i, lambda ∉ P i) (j : ι → ℕ)
+
+def finiteSexticRow (a : O) : ℂ :=
   ∏ i, (canonicalSextic (P i) (hgood i) ^ j i) (Ideal.Quotient.mk (P i) a)
 
-theorem finiteSexticRow_mul {ι : Type*} [Fintype ι]
-    (P : ι → Ideal O) [∀ i, (P i).IsMaximal]
-    (hgood : ∀ i, lambda ∉ P i) (j : ι → ℕ) (a b : O) :
+theorem finiteSexticRow_mul (a b : O) :
     finiteSexticRow P hgood j (a * b) =
       finiteSexticRow P hgood j a * finiteSexticRow P hgood j b := by
   simp only [finiteSexticRow, map_mul, Finset.prod_mul_distrib]
 
-theorem finite_prime_product_ne_bot {ι : Type*} [Fintype ι]
-    (P : ι → Ideal O) [∀ i, (P i).IsMaximal] :
+end
+
+theorem finite_prime_product_ne_bot :
     (∏ i, P i) ≠ ⊥ := by
-  change (∏ i, P i) ≠ 0
   apply Finset.prod_ne_zero_iff.mpr
   intro i _
-  exact NeZero.ne (P i)
+  exact NeZero.ne <| P i
 
-def finitePrimeModulus {ι : Type*} [Fintype ι] (P : ι → Ideal O) : O :=
-  ConcretePrimeRowBridge.idealGenerator (∏ i, P i)
+end
 
-theorem span_finitePrimeModulus {ι : Type*} [Fintype ι] (P : ι → Ideal O) :
-    Ideal.span {finitePrimeModulus P} = ∏ i, P i :=
+def finitePrimeModulus : O :=
+  ConcretePrimeRowBridge.idealGenerator <| ∏ i, P i
+
+theorem span_finitePrimeModulus :
+    ⟮finitePrimeModulus P⟯ = ∏ i, P i :=
   ConcretePrimeRowBridge.span_idealGenerator _
 
-theorem finitePrimeModulus_ne_zero {ι : Type*} [Fintype ι]
-    (P : ι → Ideal O) [∀ i, (P i).IsMaximal] :
+theorem finitePrimeModulus_ne_zero [∀ i, P i |>.IsMaximal] :
     finitePrimeModulus P ≠ 0 := by
   intro hz
   have hspan := span_finitePrimeModulus P
   rw [hz] at hspan
-  exact finite_prime_product_ne_bot P (by simpa using hspan.symm)
+  exact finite_prime_product_ne_bot P <| by simpa using hspan.symm
+
+end
 
 theorem eisEmbedding_norm_sq_eq_absNorm_span (a : O) :
-    ‖eisEmbedding a‖ ^ 2 = (Ideal.absNorm (Ideal.span {a}) : ℝ) := by
+    ‖eisEmbedding a‖ ^ 2 = 𝒩 ⟮a⟯ := by
   open ActualEisensteinCoordinates ShortDraftLatticeCount in
-    have hnorm : ‖eisEmbedding a‖ ^ 2 = (q (coords a) : ℝ) := by
+    have hnorm : ‖eisEmbedding a‖ ^ 2 = (q <| coords a : ℝ) := by
       simpa only [eval_coords, q, pow_two] using
         eisEmbedding_eval_norm_sq (coords a).1 (coords a).2
-    have hNat : (qNat a : ℤ) = q (coords a) := Int.toNat_of_nonneg (qO_nonneg a)
+    have hNat : (qNat a : ℤ) = q (coords a) := Int.toNat_of_nonneg <| qO_nonneg a
     have hNatR := congrArg (fun n : ℤ => (n : ℝ)) hNat
     simp only [Int.cast_natCast] at hNatR
     rw [← qNat_eq_absNorm_span, hNatR]
     exact hnorm
 
-theorem finitePrimeModulus_norm_sq {ι : Type*} [Fintype ι]
-    (P : ι → Ideal O) :
-    ‖eisEmbedding (finitePrimeModulus P)‖ ^ 2 = (Ideal.absNorm (∏ i, P i) : ℝ) := by
+variable {ι : Type*} [Fintype ι]
+
+section
+variable (P : ι → Ideal O)
+
+theorem finitePrimeModulus_norm_sq :
+    ‖eisEmbedding <| finitePrimeModulus P‖ ^ 2 = 𝒩 (∏ i, P i) := by
   rw [eisEmbedding_norm_sq_eq_absNorm_span, span_finitePrimeModulus]
 
-def principalSexticRow {ι : Type*} [Fintype ι]
-    (P : ι → Ideal O) [∀ i, (P i).IsMaximal]
-    (hcop : Pairwise (Function.onFun IsCoprime P))
-    (hgood : ∀ i, lambda ∉ P i) (j : ι → ℕ)
-    (c : O) (hc : Ideal.span {c} = ∏ i, P i)
-    (r : O ⧸ Ideal.span {c}) : ℂ :=
-  finiteSexticQuotientRow P hcop hgood j (Ideal.quotEquivOfEq hc r)
+variable [∀ i, P i |>.IsMaximal]
 
-@[simp] theorem principalSexticRow_mk {ι : Type*} [Fintype ι]
-    (P : ι → Ideal O) [∀ i, (P i).IsMaximal]
-    (hcop : Pairwise (Function.onFun IsCoprime P))
-    (hgood : ∀ i, lambda ∉ P i) (j : ι → ℕ)
-    (c : O) (hc : Ideal.span {c} = ∏ i, P i) (a : O) :
-    principalSexticRow P hcop hgood j c hc (Ideal.Quotient.mk (Ideal.span {c}) a) =
-      finiteSexticRow P hgood j a := by
-  simp only [principalSexticRow, finiteSexticQuotientRow,
-    Ideal.quotEquivOfEq_mk, IdealGaussCRT.quotientProdEquivPi_mk, finiteSexticRow]
+section
+variable (hcop : Pairwise <| Function.onFun IsCoprime P)
 
-theorem canonical_principal_gauss_transform {ι : Type*} [Fintype ι]
-    (P : ι → Ideal O) [∀ i, (P i).IsMaximal]
-    (hcop : Pairwise (Function.onFun IsCoprime P))
-    [Fintype (O ⧸ ∏ i, P i)] [∀ i, Fintype (O ⧸ P i)]
+section
+variable (hgood : ∀ i, lambda ∉ P i) (j : ι → ℕ) (c : O) (hc : ⟮c⟯ = ∏ i, P i)
+
+def principalSexticRow (r : O ⧸ ⟮c⟯) : ℂ :=
+  finiteSexticQuotientRow P hcop hgood j <| Ideal.quotEquivOfEq hc r
+
+@[simp] theorem principalSexticRow_mk (a : O) :
+    principalSexticRow P hcop hgood j c hc (Ideal.Quotient.mk ⟮c⟯ a) =
+      finiteSexticRow P hgood j a := rfl
+
+end
+
+theorem canonical_principal_gauss_transform
+    [Fintype <| O ⧸ ∏ i, P i] [∀ i, Fintype <| O ⧸ P i]
     (hgood : ∀ i, lambda ∉ P i)
     (hchar : ∀ i, ringChar (O ⧸ P i) ≠ 2)
     (j : ι → ℕ) (hj0 : ∀ i, j i ≠ 0) (hj6 : ∀ i, j i < 6)
-    (c : O) (hc : Ideal.span {c} = ∏ i, P i)
-    [Fintype (O ⧸ Ideal.span {c})]
-    (ψ : AddChar (O ⧸ Ideal.span {c}) ℂ) (h : O ⧸ Ideal.span {c}) :
-    (∑ r : O ⧸ Ideal.span {c}, principalSexticRow P hcop hgood j c hc r * ψ (h * r)) =
+    (c : O) (hc : ⟮c⟯ = ∏ i, P i)
+    [Fintype <| O ⧸ ⟮c⟯]
+    (ψ : AddChar (O ⧸ ⟮c⟯) ℂ) (h : O ⧸ ⟮c⟯) :
+    (∑ r : O ⧸ ⟮c⟯, principalSexticRow P hcop hgood j c hc r * ψ (h * r)) =
       star (principalSexticRow P hcop hgood j c hc h) *
-        ∑ r : O ⧸ Ideal.span {c}, principalSexticRow P hcop hgood j c hc r * ψ r := by
+        ∑ r : O ⧸ ⟮c⟯, principalSexticRow P hcop hgood j c hc r * ψ r := by
   let e := Ideal.quotEquivOfEq hc
   let row := finiteSexticQuotientRow P hcop hgood j
-  let φ : AddChar (O ⧸ ∏ i, P i) ℂ := ψ.compAddMonoidHom e.symm.toAddMonoidHom
+  let φ := ψ.compAddMonoidHom e.symm.toAddMonoidHom
   have hleft :
-      (∑ r : O ⧸ Ideal.span {c}, row (e r) * ψ (h * r)) =
+      (∑ r : O ⧸ ⟮c⟯, row (e r) * ψ (h * r)) =
         ∑ x : O ⧸ ∏ i, P i, row x * φ (e h * x) := by
-    rw [← Equiv.sum_comp e.toEquiv (fun x => row x * φ (e h * x))]
+    rw [← Equiv.sum_comp e.toEquiv fun x => row x * φ (e h * x)]
     apply Finset.sum_congr rfl
     intro r _
-    change row (e r) * ψ (h * r) = row (e r) * ψ (e.symm (e h * e r))
+    change row (e r) * ψ (h * r) = row (e r) * ψ (e.symm <| e h * e r)
     rw [← map_mul, e.symm_apply_apply]
   have hbase :
-      (∑ r : O ⧸ Ideal.span {c}, row (e r) * ψ r) =
+      (∑ r : O ⧸ ⟮c⟯, row (e r) * ψ r) =
         ∑ x : O ⧸ ∏ i, P i, row x * φ x := by
-    rw [← Equiv.sum_comp e.toEquiv (fun x => row x * φ x)]
+    rw [← Equiv.sum_comp e.toEquiv fun x => row x * φ x]
     apply Finset.sum_congr rfl
     intro r _
-    change row (e r) * ψ r = row (e r) * ψ (e.symm (e r))
+    change row (e r) * ψ r = row (e r) * ψ (e.symm <| e r)
     rw [e.symm_apply_apply]
-  change (∑ r : O ⧸ Ideal.span {c}, row (e r) * ψ (h * r)) =
-    star (row (e h)) * ∑ r : O ⧸ Ideal.span {c}, row (e r) * ψ r
+  change (∑ r : O ⧸ ⟮c⟯, row (e r) * ψ (h * r)) =
+    star (row <| e h) * ∑ r : O ⧸ ⟮c⟯, row (e r) * ψ r
   rw [hleft, hbase]
-  exact canonical_finite_prime_gauss_transform_conj P hcop hgood hchar j hj0 hj6 φ (e h)
+  apply canonical_finite_prime_gauss_transform_conj <;> assumption
 
-theorem canonical_radial_poisson {ι : Type*} [Fintype ι]
-    (P : ι → Ideal O) [∀ i, (P i).IsMaximal]
-    (hcop : Pairwise (Function.onFun IsCoprime P))
-    (hgood : ∀ i, lambda ∉ P i)
-    (hchar : ∀ i, ringChar (O ⧸ P i) ≠ 2)
+variable (hgood : ∀ i, lambda ∉ P i)
+
+theorem canonical_radial_poisson (hchar : ∀ i, ringChar (O ⧸ P i) ≠ 2)
     (j : ι → ℕ) (hj0 : ∀ i, j i ≠ 0) (hj6 : ∀ i, j i < 6)
-    (W : 𝓢(ℝ, ℂ)) (scale : ℝ) (hscale : 0 < scale) :
+    (W : 𝒮ℂ) (scale : ℝ) (hscale : 0 < scale) :
     let c := finitePrimeModulus P
     let hc0 := finitePrimeModulus_ne_zero P
-    letI : Finite (O ⧸ Ideal.span {c}) := finite_quotient_span hc0
-    letI : Fintype (O ⧸ Ideal.span {c}) := Fintype.ofFinite _
-    let row := principalSexticRow P hcop hgood j c (span_finitePrimeModulus P)
+    letI : Finite <| O ⧸ ⟮c⟯ := finite_quotient_span hc0
+    letI : Fintype <| O ⧸ ⟮c⟯ := Fintype.ofFinite _
+    let row := principalSexticRow P hcop hgood j c <| span_finitePrimeModulus P
     let ψ := eisTraceModChar ShortDraftTrace.breveE
       ConcreteBreveE.breveE_period_coordinates c hc0
     (∑' z : O, finiteSexticRow P hgood j z * W (‖eisEmbedding z‖ ^ 2 / scale)) =
       (scale / ‖eisEmbedding c‖ ^ 2 : ℝ) • ∑' h : O,
-        (star (finiteSexticRow P hgood j h) * (∑ r, row r * ψ r)) *
+        star (finiteSexticRow P hgood j h) * (∑ r, row r * ψ r) *
           paperRadialFourier W (scale * ‖eisEmbedding h‖ ^ 2 / ‖eisEmbedding c‖ ^ 2) := by
   classical
   let c := finitePrimeModulus P
-  have hc0 : c ≠ 0 := finitePrimeModulus_ne_zero P
-  let : Finite (O ⧸ Ideal.span {c}) := finite_quotient_span hc0
-  let : Fintype (O ⧸ Ideal.span {c}) := Fintype.ofFinite _
-  let e := Ideal.quotEquivOfEq (span_finitePrimeModulus P)
-  let : Fintype (O ⧸ ∏ i, P i) := Fintype.ofEquiv (O ⧸ Ideal.span {c}) e.toEquiv
-  let (i : ι) : Fintype (O ⧸ P i) := Fintype.ofFinite _
-  let row := principalSexticRow P hcop hgood j c (span_finitePrimeModulus P)
+  have hc0 := finitePrimeModulus_ne_zero P
+  let := finite_quotient_span hc0
+  let : Fintype <| O ⧸ ⟮c⟯ := Fintype.ofFinite _
+  let e := Ideal.quotEquivOfEq <| span_finitePrimeModulus P
+  let := Fintype.ofEquiv (O ⧸ ⟮c⟯) e.toEquiv
+  let (i : ι) : Fintype <| O ⧸ P i := Fintype.ofFinite _
+  let row := principalSexticRow P hcop hgood j c <| span_finitePrimeModulus P
   let ψ := eisTraceModChar ShortDraftTrace.breveE
     ConcreteBreveE.breveE_period_coordinates c hc0
   have ht (h : O) :
-      (∑ r : O ⧸ Ideal.span {c}, row r * ψ (Ideal.Quotient.mk (Ideal.span {c}) h * r)) =
+      (∑ r : O ⧸ ⟮c⟯, row r * ψ (Ideal.Quotient.mk ⟮c⟯ h * r)) =
         star (finiteSexticRow P hgood j h) * (∑ r, row r * ψ r) := by
     rw [canonical_principal_gauss_transform P hcop hgood hchar j hj0 hj6 c
       (span_finitePrimeModulus P) ψ, principalSexticRow_mk]
   have hp := actual_radial_paper_poisson_trace W scale hscale c hc0 row
-  change (∑' z : O, row (Ideal.Quotient.mk (Ideal.span {c}) z) *
+  change (∑' z : O, row (Ideal.Quotient.mk ⟮c⟯ z) *
     W (‖eisEmbedding z‖ ^ 2 / scale)) =
       (scale / ‖eisEmbedding c‖ ^ 2 : ℝ) • ∑' h : O,
-        (∑ r : O ⧸ Ideal.span {c}, row r *
-          ψ (Ideal.Quotient.mk (Ideal.span {c}) h * r)) *
+        (∑ r : O ⧸ ⟮c⟯, row r *
+          ψ (Ideal.Quotient.mk ⟮c⟯ h * r)) *
           paperRadialFourier W (scale * ‖eisEmbedding h‖ ^ 2 / ‖eisEmbedding c‖ ^ 2) at hp
   simp_rw [ht] at hp
-  simpa only [row, principalSexticRow_mk] using hp
+  exact hp
 
-def canonicalGaussSum {ι : Type*} [Fintype ι]
-    (P : ι → Ideal O) [∀ i, (P i).IsMaximal]
-    (hcop : Pairwise (Function.onFun IsCoprime P))
-    (hgood : ∀ i, lambda ∉ P i) (j : ι → ℕ) : ℂ := by
+section
+variable (j : ι → ℕ)
+
+def canonicalGaussSum : ℂ := by
   let c := finitePrimeModulus P
   have hc0 : c ≠ 0 := finitePrimeModulus_ne_zero P
-  letI : Finite (O ⧸ Ideal.span {c}) := finite_quotient_span hc0
-  letI : Fintype (O ⧸ Ideal.span {c}) := Fintype.ofFinite _
-  let row := principalSexticRow P hcop hgood j c (span_finitePrimeModulus P)
+  letI : Finite <| O ⧸ ⟮c⟯ := finite_quotient_span hc0
+  letI : Fintype <| O ⧸ ⟮c⟯ := Fintype.ofFinite _
+  let row := principalSexticRow P hcop hgood j c <| span_finitePrimeModulus P
   let ψ := eisTraceModChar ShortDraftTrace.breveE
     ConcreteBreveE.breveE_period_coordinates c hc0
   exact ∑ r, row r * ψ r
 
-def canonicalNormalizedGauss {ι : Type*} [Fintype ι]
-    (P : ι → Ideal O) [∀ i, (P i).IsMaximal]
-    (hcop : Pairwise (Function.onFun IsCoprime P))
-    (hgood : ∀ i, lambda ∉ P i) (j : ι → ℕ) : ℂ :=
-  canonicalGaussSum P hcop hgood j / (‖eisEmbedding (finitePrimeModulus P)‖ : ℂ)
+def canonicalNormalizedGauss : ℂ :=
+  canonicalGaussSum P hcop hgood j / (‖eisEmbedding <| finitePrimeModulus P‖ : ℂ)
 
-theorem canonical_radial_poisson_normalized {ι : Type*} [Fintype ι]
-    (P : ι → Ideal O) [∀ i, (P i).IsMaximal]
-    (hcop : Pairwise (Function.onFun IsCoprime P))
-    (hgood : ∀ i, lambda ∉ P i)
+end
+
+theorem canonical_radial_poisson_normalized
     (hchar : ∀ i, ringChar (O ⧸ P i) ≠ 2)
     (j : ι → ℕ) (hj0 : ∀ i, j i ≠ 0) (hj6 : ∀ i, j i < 6)
-    (W : 𝓢(ℝ, ℂ)) (scale : ℝ) (hscale : 0 < scale) :
+    (W : 𝒮ℂ) (scale : ℝ) (hscale : 0 < scale) :
     let c := finitePrimeModulus P
     (∑' z : O, finiteSexticRow P hgood j z * W (‖eisEmbedding z‖ ^ 2 / scale)) =
-      ((scale : ℂ) * canonicalNormalizedGauss P hcop hgood j / (‖eisEmbedding c‖ : ℂ)) *
+      (scale : ℂ) * canonicalNormalizedGauss P hcop hgood j / (‖eisEmbedding c‖ : ℂ) *
         ∑' h : O, star (finiteSexticRow P hgood j h) *
           paperRadialFourier W (scale * ‖eisEmbedding h‖ ^ 2 / ‖eisEmbedding c‖ ^ 2) := by
   classical
   let c := finitePrimeModulus P
   let G := canonicalGaussSum P hcop hgood j
-  let F : O → ℂ := fun h => star (finiteSexticRow P hgood j h) *
+  let F := fun h => star (finiteSexticRow P hgood j h) *
     paperRadialFourier W (scale * ‖eisEmbedding h‖ ^ 2 / ‖eisEmbedding c‖ ^ 2)
   have hp := canonical_radial_poisson P hcop hgood hchar j hj0 hj6 W scale hscale
   change (∑' z : O, finiteSexticRow P hgood j z * W (‖eisEmbedding z‖ ^ 2 / scale)) =
     (scale / ‖eisEmbedding c‖ ^ 2 : ℝ) • ∑' h : O,
-      (star (finiteSexticRow P hgood j h) * G) *
+      star (finiteSexticRow P hgood j h) * G *
         paperRadialFourier W (scale * ‖eisEmbedding h‖ ^ 2 / ‖eisEmbedding c‖ ^ 2) at hp
-  have hsum : (∑' h : O, (star (finiteSexticRow P hgood j h) * G) *
+  have hsum : (∑' h : O, star (finiteSexticRow P hgood j h) * G *
       paperRadialFourier W (scale * ‖eisEmbedding h‖ ^ 2 / ‖eisEmbedding c‖ ^ 2)) =
       G * ∑' h : O, F h := by
     rw [← tsum_mul_left]
@@ -657,48 +613,43 @@ theorem canonical_radial_poisson_normalized {ι : Type*} [Fintype ι]
   rw [hsum] at hp
   rw [hp]
   change ((scale / ‖eisEmbedding c‖ ^ 2 : ℝ) : ℂ) * (G * ∑' h : O, F h) =
-    ((scale : ℂ) * (G / (‖eisEmbedding c‖ : ℂ)) / (‖eisEmbedding c‖ : ℂ)) *
+    (scale : ℂ) * (G / (‖eisEmbedding c‖ : ℂ)) / (‖eisEmbedding c‖ : ℂ) *
       ∑' h : O, F h
-  have hn : (‖eisEmbedding c‖ : ℂ) ≠ 0 := by
-    exact Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr
-      (eisEmbedding_ne_zero (finitePrimeModulus_ne_zero P)))
   push_cast
   field_simp
 
-theorem finiteSexticRow_eq_zero_iff {ι : Type*} [Fintype ι]
-    (P : ι → Ideal O) [∀ i, (P i).IsMaximal]
+end
+
+theorem finiteSexticRow_eq_zero_iff
     (hgood : ∀ i, lambda ∉ P i) (j : ι → ℕ) (a : O) :
     finiteSexticRow P hgood j a = 0 ↔ ∃ i, a ∈ P i := by
   classical
-  let (i : ι) : Field (O ⧸ P i) := Ideal.Quotient.field (P i)
   simp only [finiteSexticRow, Finset.prod_eq_zero_iff, Finset.mem_univ, true_and,
     MulChar.apply_eq_zero_iff, isUnit_iff_ne_zero, not_not, Ideal.Quotient.eq_zero_iff_mem]
 
-theorem finiteSexticRow_zero {ι : Type*} [Fintype ι] [Nonempty ι]
-    (P : ι → Ideal O) [∀ i, (P i).IsMaximal]
+end
+
+theorem finiteSexticRow_zero [Nonempty ι]
+    (P : ι → Ideal O) [∀ i, P i |>.IsMaximal]
     (hgood : ∀ i, lambda ∉ P i) (j : ι → ℕ) :
     finiteSexticRow P hgood j 0 = 0 := by
   rw [finiteSexticRow_eq_zero_iff]
-  exact ⟨Classical.arbitrary ι, Ideal.zero_mem _⟩
+  simp
 
-theorem finiteSexticRow_radial_summable {ι : Type*} [Fintype ι]
-    (P : ι → Ideal O) [∀ i, (P i).IsMaximal]
-    (hcop : Pairwise (Function.onFun IsCoprime P))
+theorem finiteSexticRow_radial_summable (P : ι → Ideal O) [∀ i, P i |>.IsMaximal]
+    (hcop : Pairwise <| Function.onFun IsCoprime P)
     (hgood : ∀ i, lambda ∉ P i) (j : ι → ℕ)
-    (W : 𝓢(ℝ, ℂ)) (scale : ℝ) (hscale : 0 < scale) :
-    Summable (fun z : O => finiteSexticRow P hgood j z *
-      W (‖eisEmbedding z‖ ^ 2 / scale)) := by
+    (W : 𝒮ℂ) (scale : ℝ) (hscale : 0 < scale) :
+    Summable fun z : O => finiteSexticRow P hgood j z *
+      W (‖eisEmbedding z‖ ^ 2 / scale) := by
   let c := finitePrimeModulus P
-  have hc0 : c ≠ 0 := finitePrimeModulus_ne_zero P
-  let : Finite (O ⧸ Ideal.span {c}) := finite_quotient_span hc0
-  let : Fintype (O ⧸ Ideal.span {c}) := Fintype.ofFinite _
+  let := finite_quotient_span <| finitePrimeModulus_ne_zero P
+  let : Fintype <| O ⧸ ⟮c⟯ := Fintype.ofFinite _
   have hs := actual_eisenstein_periodic_summable (scaledRadialTest W scale hscale)
-    (Ideal.Quotient.mk (Ideal.span {c}))
-    (principalSexticRow P hcop hgood j c (span_finitePrimeModulus P))
-  simpa only [principalSexticRow_mk, scaledRadialTest_apply] using hs
+    (Ideal.Quotient.mk ⟮c⟯)
+    <| principalSexticRow P hcop hgood j c <| span_finitePrimeModulus P
+  simpa using hs
 
 end ActualEisensteinCubic
-
-end
 
 end OAI

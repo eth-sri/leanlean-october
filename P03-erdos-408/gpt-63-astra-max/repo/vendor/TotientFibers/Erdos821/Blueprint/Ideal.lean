@@ -4,12 +4,10 @@ public import Erdos821.Blueprint.Transference
 
 /-! P4: an actual raw-plus-comparison model, independent of θ and ζ. -/
 
-@[expose] public section
-
-noncomputable section
-open scoped BigOperators
+@[expose] public noncomputable section
 open Filter
 attribute [local instance] Classical.propDecidable
+
 namespace Erdos821.Blueprint.Graph
 
 structure Family (F : FixedData) (P : PrimeGroups) (J m : ℕ) where
@@ -24,28 +22,30 @@ def intervalBigGroups (P : PrimeGroups) : Prop :=
   ∀ g : P.BigGroup, ∃ lo hi : ℝ, ∀ p : ℕ,
     p ∈ P.primes g.val ↔ p.Prime ∧ lo ≤ (p : ℝ) ∧ (p : ℝ) ≤ hi
 
-def selectedProduct {P : PrimeGroups} {J ell m : ℕ} (ν : Pattern P J ell m)
-    (block : P.BigGroup → Bool) (side : Bool) (u : P.BigAux J) : ℕ :=
-  ∏ g : P.BigGroup, ∏ i : Fin J,
-    if block g = side ∧ i ∈ ν.changed g.val then (u g i).val else 1
+section
+variable {P : PrimeGroups} {J ell m : ℕ} (ν : Pattern P J ell m) (block : P.BigGroup → Bool)
+  (side : Bool)
 
-def selectedEndpoint {P : PrimeGroups} {J ell m : ℕ} (ν : Pattern P J ell m)
-    (block : P.BigGroup → Bool) (side : Bool) (a : P.BigLabels (J + ell)) : ℕ :=
+def selectedProduct (u : P.BigAux J) : ℕ :=
   ∏ g : P.BigGroup, ∏ i : Fin J,
-    if block g = side ∧ i ∈ ν.changed g.val then (a g (ν.slot i)).val else 1
+    if block g = side ∧ i ∈ ν.changed g.val then u g i |>.val else 1
 
-def selectedCellMass {P : PrimeGroups} {J ell m : ℕ} (ν : Pattern P J ell m)
-    (block : P.BigGroup → Bool) (side : Bool) (h : ℝ) (j : ℤ) : ℝ :=
+def selectedEndpoint (a : P.BigLabels <| J + ell) : ℕ :=
+  ∏ g : P.BigGroup, ∏ i : Fin J,
+    if block g = side ∧ i ∈ ν.changed g.val then a g (ν.slot i) |>.val else 1
+
+def selectedCellMass (h : ℝ) (j : ℤ) : ℝ :=
   ∑ u : P.BigAux J, if Analytic.cell h (selectedProduct ν block side u) = j
     then ν.bigAuxMass u else 0
 
-def selectedKernel {P : PrimeGroups} {J ell m : ℕ} (ν : Pattern P J ell m)
-    (block : P.BigGroup → Bool) (side : Bool) (Q : ℕ) (h ξ : ℝ) (D X : ℕ) : ℂ :=
-  let v := selectedCellMass ν block side h (Analytic.cell h X)
+def selectedKernel (Q : ℕ) (h ξ : ℝ) (D X : ℕ) : ℂ :=
+  let v := selectedCellMass ν block side h <| Analytic.cell h X
   if Analytic.cell h D = Analytic.cell h X ∧ ξ ≤ v then
     (v : ℂ)⁻¹ * ∑ χ ∈ Analytic.primitiveCharacters Q,
       star (Analytic.charValue χ D) * Analytic.charValue χ X
   else 0
+
+end
 
 /-- Explicit shape of all signed comparison coefficients; two nonempty blocks. -/
 def Family.Residual {F : FixedData} {P : PrimeGroups} {J m : ℕ}
@@ -56,7 +56,7 @@ def Family.Residual {F : FixedData} {P : PrimeGroups} {J m : ℕ}
     (∀ v, v ≠ raw →
       (∀ g i, i ∈ (B.pattern v).changed g → i.val < m) ∧
       (∀ side : Bool, ∃ g : P.BigGroup,
-        block g = side ∧ ((B.pattern v).changed g.val).Nonempty) ∧
+        block g = side ∧ (B.pattern v |>.changed g.val).Nonempty) ∧
       ∀ a b u,
         let ν := B.pattern v
         ν.coefficient a b u =
@@ -77,9 +77,10 @@ def IdealConstruction : Prop :=
             (B.model 1 0).patternMass ≤ L x ^ C₁ ∧
             ∀ θ ζ : ℝ, |ζ| ≤ L x ^ C₄ →
               NormBound (P.idealMass (M := J + F.ell))
-                ((B.model 1 ζ).idealKernel θ) (L x ^ (-E))
+                (B.model 1 ζ |>.idealKernel θ) (L x ^ (-E))
 
 end Erdos821.Blueprint.Graph
+
 namespace Erdos821.Blueprint
 
 def ComparisonEstimate : Prop :=
@@ -92,9 +93,5 @@ def ComparisonEstimate : Prop :=
             ‖Analytic.comparisonError G a b ⌊Analytic.L x ^ qexp⌋₊
                 (Analytic.L x ^ (-hexp)) (Analytic.L x ^ (-ξexp)) α ζ f g‖ ≤
               Analytic.L x ^ (-A) * Analytic.tupleNorm G b f * Analytic.tupleNorm G a g
-
-structure IdealInputs : Prop where
-  comparison : ComparisonEstimate
-  construction : Graph.IdealConstruction
 
 end Erdos821.Blueprint

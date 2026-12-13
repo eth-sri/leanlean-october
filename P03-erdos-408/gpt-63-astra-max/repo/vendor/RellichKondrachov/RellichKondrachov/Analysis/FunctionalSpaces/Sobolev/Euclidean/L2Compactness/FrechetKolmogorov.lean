@@ -38,69 +38,55 @@ compact support (modeled as `Lp ℝ 2 (volume.restrict K)` and embedded into `L�
 Tracking: Beads `lean-103.5.2.26.5.3.2.2.3`.
 -/
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace RellichKondrachov
-namespace Analysis
-namespace FunctionalSpaces
-namespace Sobolev
-namespace Euclidean
-namespace L2Compactness
-
-open scoped ENNReal MeasureTheory Topology Convolution Pointwise
-open MeasureTheory Set
-
-noncomputable section
+namespace RellichKondrachov.Analysis.FunctionalSpaces.Sobolev.Euclidean.L2Compactness
+open scoped ENNReal Topology Convolution Pointwise
+open MeasureTheory
 
 section Volume
-
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
 /-- Borel σ-algebra on the model space `E`. -/
 local instance instMeasurableSpaceEL2CompactnessFrechetKolmogorov : MeasurableSpace E := borel E
+
 local instance instBorelSpaceEL2CompactnessFrechetKolmogorov : BorelSpace E := ⟨rfl⟩
-local instance instOpensMeasurableSpaceEL2CompactnessFrechetKolmogorov :
-    OpensMeasurableSpace E := by infer_instance
-local instance instMeasurableAddEL2CompactnessFrechetKolmogorov : MeasurableAdd E := by
-  infer_instance
-local instance instMeasurableNegEL2CompactnessFrechetKolmogorov : MeasurableNeg E := by
-  infer_instance
 
 variable {K : Set E} {ψ : E → ℝ}
 
+variable (hK : IsCompact K) (hKm : MeasurableSet K)
+include hK
+
 lemma norm_smoothL2_sub_extendByZeroL2_le_of_integral_translateL2_sub_extendByZeroL2_le
-    (hK : IsCompact K) (hKm : MeasurableSet K)
     (hψc : Continuous ψ) (hψcs : HasCompactSupport ψ) (hψ0 : ∀ x, 0 ≤ ψ x)
     (hψint : ∫ x, ψ x ∂(volume : Measure E) = 1) {η : ℝ} (hη : 0 ≤ η)
-    (u : MeasureTheory.Lp ℝ (2 : ℝ≥0∞) (volume.restrict K))
+    (u : MeasureTheory.Lp ℝ (2 : ℝ≥0∞) <| volume.restrict K)
     (htrans :
       ∫ t,
-          ‖(translateL2 (μ := (volume : Measure E)) (-t))
+          ‖(translateL2 (μ := (volume : Measure E)) <| -t)
                 (extendByZeroL2 (E := E) (K := K) hKm u)
               - extendByZeroL2 (E := E) (K := K) hKm u‖ ^ 2
         ∂kernelMeasure (E := E) ψ ≤ η ^ 2) :
     ‖smoothL2 (E := E) (K := K) ψ hK hKm hψc hψcs u
         - extendByZeroL2 (E := E) (K := K) hKm u‖ ≤ η := by
-  have hsq :
-      ‖smoothL2 (E := E) (K := K) ψ hK hKm hψc hψcs u
-            - extendByZeroL2 (E := E) (K := K) hKm u‖ ^ 2 ≤ η ^ 2 := by
+  exact (sq_le_sq₀ (norm_nonneg _) hη).1 <| by
     refine (le_trans ?_ htrans)
     simpa using
       norm_sq_smoothL2_sub_extendByZeroL2_le_integral_norm_sq_translateL2_sub_extendByZeroL2
         (E := E) (K := K) (ψ := ψ) (hK := hK) (hKm := hKm) hψc hψcs hψ0 hψint u
-  exact (sq_le_sq₀ (norm_nonneg _) hη).1 hsq
+
+variable {R : ℝ} (hR : 0 ≤ R) {A : Set <| MeasureTheory.Lp ℝ (2 : ℝ≥0∞) <| volume.restrict K}
+  (hA : A ⊆ Metric.closedBall (0 : MeasureTheory.Lp ℝ (2 : ℝ≥0∞) (volume.restrict K)) R)
+include hR hA
 
 theorem totallyBounded_extendByZeroL2_image_of_forall_exists_translationIntegral_small
-    (hK : IsCompact K) (hKm : MeasurableSet K) {R : ℝ} (hR : 0 ≤ R)
-    {A : Set (MeasureTheory.Lp ℝ (2 : ℝ≥0∞) (volume.restrict K))}
-    (hA : A ⊆ Metric.closedBall (0 : MeasureTheory.Lp ℝ (2 : ℝ≥0∞) (volume.restrict K)) R)
     (hApprox :
       ∀ ε : ℝ, 0 < ε →
         ∃ ψ : E → ℝ, Continuous ψ ∧ HasCompactSupport ψ ∧ (∀ x, 0 ≤ ψ x) ∧
           (∫ x, ψ x ∂(volume : Measure E) = 1) ∧
           ∀ u ∈ A,
             ∫ t,
-                ‖(translateL2 (μ := (volume : Measure E)) (-t))
+                ‖(translateL2 (μ := (volume : Measure E)) <| -t)
                       (extendByZeroL2 (E := E) (K := K) hKm u)
                     - extendByZeroL2 (E := E) (K := K) hKm u‖ ^ 2
               ∂kernelMeasure (E := E) ψ ≤ (ε / 2) ^ 2) :
@@ -111,22 +97,17 @@ theorem totallyBounded_extendByZeroL2_image_of_forall_exists_translationIntegral
   intro ε hε
   have hε2 : 0 < ε / 2 := by linarith
   rcases hApprox ε hε with ⟨ψ, hψc, hψcs, hψ0, hψint, htrans⟩
-  let B : Set (E →₂[(volume : Measure E)] ℝ) :=
+  let B :=
     smoothL2 (E := E) (K := K) ψ hK hKm hψc hψcs '' Metric.closedBall (0 : _) R
-  have hB_compact : IsCompact (closure B) :=
-    smoothL2_image_closedBall_isCompact (E := E) (K := K) (ψ := ψ) hK hKm hψc hψcs (R := R) hR
-  have hB_tot : TotallyBounded B :=
-    (totallyBounded_closure).1 hB_compact.totallyBounded
+  have hB_tot :=
+    (totallyBounded_closure).1 (smoothL2_image_closedBall_isCompact (E := E) (K := K) (ψ := ψ) hK hKm hψc hψcs (R := R) hR).totallyBounded
   rcases Metric.finite_approx_of_totallyBounded hB_tot (ε / 2) hε2 with ⟨t, htB, htfin, hBcover⟩
   refine ⟨t, htfin, ?_⟩
   intro x hx
   rcases hx with ⟨u, huA, rfl⟩
-  have huR : u ∈ Metric.closedBall (0 : _) R := hA huA
-  have hSu_mem : smoothL2 (E := E) (K := K) ψ hK hKm hψc hψcs u ∈ B := ⟨u, huR, rfl⟩
-  have hSu_cover :
-      smoothL2 (E := E) (K := K) ψ hK hKm hψc hψcs u ∈
-        ⋃ y, ⋃ (_ : y ∈ t), Metric.ball y (ε / 2) :=
-    hBcover hSu_mem
+  have huR := hA huA
+  have hSu_cover :=
+    hBcover ⟨u, huR, rfl⟩
   rcases Set.mem_iUnion.1 hSu_cover with ⟨y, hy⟩
   rcases Set.mem_iUnion.1 hy with ⟨hyT, hyBall⟩
   have hyDist : dist (smoothL2 (E := E) (K := K) ψ hK hKm hψc hψcs u) y < ε / 2 := by
@@ -135,63 +116,38 @@ theorem totallyBounded_extendByZeroL2_image_of_forall_exists_translationIntegral
       dist (extendByZeroL2 (E := E) (K := K) hKm u)
           (smoothL2 (E := E) (K := K) ψ hK hKm hψc hψcs u) ≤ ε / 2 := by
     have hη : 0 ≤ ε / 2 := le_of_lt hε2
-    have hnorm :
-        ‖smoothL2 (E := E) (K := K) ψ hK hKm hψc hψcs u
-            - extendByZeroL2 (E := E) (K := K) hKm u‖ ≤ ε / 2 :=
-      norm_smoothL2_sub_extendByZeroL2_le_of_integral_translateL2_sub_extendByZeroL2_le
-        (E := E) (K := K) (ψ := ψ) hK hKm hψc hψcs hψ0 hψint (η := ε / 2) hη u (htrans u huA)
     -- Switch to `dist` with the argument order used by `dist_triangle`.
     have hdist :
         dist (smoothL2 (E := E) (K := K) ψ hK hKm hψc hψcs u)
             (extendByZeroL2 (E := E) (K := K) hKm u) ≤ ε / 2 := by
-      simpa [dist_eq_norm] using hnorm
+      simpa [dist_eq_norm] using (norm_smoothL2_sub_extendByZeroL2_le_of_integral_translateL2_sub_extendByZeroL2_le
+          (E := E) (K := K) (ψ := ψ) hK hKm hψc hψcs hψ0 hψint (η := ε / 2) hη u <| htrans u huA)
     simpa [dist_comm] using hdist
   have hxDist : dist (extendByZeroL2 (E := E) (K := K) hKm u) y < ε := by
     have htri :=
       dist_triangle (extendByZeroL2 (E := E) (K := K) hKm u)
         (smoothL2 (E := E) (K := K) ψ hK hKm hψc hψcs u) y
-    have hlt :
-        dist (extendByZeroL2 (E := E) (K := K) hKm u)
-              (smoothL2 (E := E) (K := K) ψ hK hKm hψc hψcs u)
-            + dist (smoothL2 (E := E) (K := K) ψ hK hKm hψc hψcs u) y
-          < ε / 2 + ε / 2 :=
-      add_lt_add_of_le_of_lt hdist_smooth_ext hyDist
-    have htmp :
-        dist (extendByZeroL2 (E := E) (K := K) hKm u) y < ε / 2 + ε / 2 :=
-      lt_of_le_of_lt htri hlt
+    have htmp :=
+      lt_of_le_of_lt htri <| add_lt_add_of_le_of_lt hdist_smooth_ext hyDist
     simpa [add_halves ε] using htmp
-  have hxBall : extendByZeroL2 (E := E) (K := K) hKm u ∈ Metric.ball y ε := by
-    simpa [Metric.ball, Set.mem_ofPred_eq] using hxDist
-  exact Set.mem_iUnion.2 ⟨y, Set.mem_iUnion.2 ⟨hyT, hxBall⟩⟩
+  exact Set.mem_iUnion.2 ⟨y, Set.mem_iUnion.2 ⟨hyT, by
+    simpa [Metric.ball, Set.mem_ofPred_eq] using hxDist⟩⟩
 
 theorem isCompact_closure_extendByZeroL2_image_of_forall_exists_translationIntegral_small
-    (hK : IsCompact K) (hKm : MeasurableSet K) {R : ℝ} (hR : 0 ≤ R)
-    {A : Set (MeasureTheory.Lp ℝ (2 : ℝ≥0∞) (volume.restrict K))}
-    (hA : A ⊆ Metric.closedBall (0 : MeasureTheory.Lp ℝ (2 : ℝ≥0∞) (volume.restrict K)) R)
     (hApprox :
       ∀ ε : ℝ, 0 < ε →
         ∃ ψ : E → ℝ, Continuous ψ ∧ HasCompactSupport ψ ∧ (∀ x, 0 ≤ ψ x) ∧
           (∫ x, ψ x ∂(volume : Measure E) = 1) ∧
           ∀ u ∈ A,
             ∫ t,
-                ‖(translateL2 (μ := (volume : Measure E)) (-t))
+                ‖(translateL2 (μ := (volume : Measure E)) <| -t)
                       (extendByZeroL2 (E := E) (K := K) hKm u)
                     - extendByZeroL2 (E := E) (K := K) hKm u‖ ^ 2
               ∂kernelMeasure (E := E) ψ ≤ (ε / 2) ^ 2) :
-    IsCompact (closure (extendByZeroL2 (E := E) (K := K) hKm '' A)) := by
-  have ht :
-      TotallyBounded (extendByZeroL2 (E := E) (K := K) hKm '' A) :=
-    totallyBounded_extendByZeroL2_image_of_forall_exists_translationIntegral_small
-      (E := E) (K := K) hK hKm hR hA hApprox
-  exact (ht.closure).isCompact_of_isClosed isClosed_closure
+    IsCompact <| closure (extendByZeroL2 (E := E) (K := K) hKm '' A) := by
+  exact ((totallyBounded_extendByZeroL2_image_of_forall_exists_translationIntegral_small
+      (E := E) (K := K) hK hKm hR hA hApprox).closure).isCompact_of_isClosed isClosed_closure
 
 end Volume
 
-end
-
-end L2Compactness
-end Euclidean
-end Sobolev
-end FunctionalSpaces
-end Analysis
-end RellichKondrachov
+end RellichKondrachov.Analysis.FunctionalSpaces.Sobolev.Euclidean.L2Compactness

@@ -1,51 +1,230 @@
 module
 
-public import OAI.NumberTheory.DirichletL.Detector.MixedFubini
+public import OAI.NumberTheory.DirichletL.Detector.InitialProduct
+public import OAI.NumberTheory.DirichletL.Detector.RawMellinTerm
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
+namespace OAI.SevenEighths.ProbePhysical
 
-noncomputable section
+section
+open scoped Classical
+open MeasureTheory ProbeMellinBoundary CanonicalQuadraticSieve
+
+local instance : Countable Eis := ActualEisensteinCubic.latticeCoordEquiv.injective.countable
+local instance : Countable EisIdeal := ConcretePrimeRowBridge.idealGenerator_injective.countable
+
+def SourceRawIndex (S : EisIdeals) :=
+  {p : RawHighIndex // Supported p.2.2 ∧ ∀P∈S,¬P∣p.2.2}
+
+instance (S : EisIdeals) : Countable <| SourceRawIndex S := inferInstanceAs (Countable {_p : RawHighIndex // _})
+
+section
+variable (S : EisIdeals)
+
+def sourceRawEmbedding (i : SourceRawIndex S) : FullHighIndex :=
+  rawHighEmbedding i.val
+
+lemma sourceRawEmbedding_injective : Function.Injective <| sourceRawEmbedding S :=
+  rawHighEmbedding_injective.comp Subtype.val_injective
+
+end
+
+variable (η : HeckeFamily.Character) (S : EisIdeals) (hS : ∀P∈S,P.IsMaximal)
+
+def originalRawOnLines (D : EisIdeal) (W0 W1 : 𝒮ℂ) (X Y Z : ℝ)
+    (i : SourceRawIndex S) (p : HeightSpace) : ℂ :=
+  rawPhysicalMellinTerm η (calibrationForSet S hS) S D i.val.2.1.1 i.val.2.1.2 i.val.2.2 i.property.1
+    W0 W1 X Y Z i.val.1.val ((4:ℂ)+p.1.1*Complex.I)
+      ((3:ℂ)+p.2*Complex.I) <| (2:ℂ)+p.1.2*Complex.I
+
+theorem originalRaw_counting_product_integrable (hpS : ∀P∈S,Prime P)
+    (hbad : fixedBadPrimes⊆S) [MeasurableSpace <| SourceRawIndex S] [MeasurableSingletonClass <| SourceRawIndex S]
+    (D : EisIdeal) (W0 W1 : 𝒮ℂ) (a0 b0 a1 b1 : ℝ)
+    (ha0 : 0<a0) (ha1 : 0<a1) (hW0 : Function.support W0⊆Set.Icc a0 b0)
+    (hW1 : Function.support W1⊆Set.Icc a1 b1)
+    (X Y Z : ℝ) (hX : 0<X) (hY : 0<Y) (hZ : 0<Z) :
+    Integrable (fun p : SourceRawIndex S×HeightSpace=>originalRawOnLines η S hS D W0 W1 X Y Z p.1 p.2)
+      <| (Measure.count:Measure (SourceRawIndex S)).prod heightMeasure := by
+  let mask := fun H : NonzeroFrequency=>star <| calibrationForSet S hS |>.residueMonoid H.val
+  have hm (H : NonzeroFrequency) : ‖mask H‖≤1 := by
+    simpa only [mask,norm_star] using calibrationForSet S hS |>.residueMonoid_norm_le_one H.val
+  let T := fun p : HeightSpace=>sourceMellinWeight W0 W1 X Y Z
+    ((3:ℂ)+p.1.1*Complex.I) ((3:ℂ)+p.2*Complex.I) <| (2:ℂ)+p.1.2*Complex.I
+  have hT := sourceMellinWeight_initial_integrable W0 W1 a0 b0 a1 b1
+    ha0 ha1 hW0 hW1 X Y Z hX hY hZ 3 2 3 <| by norm_num
+  have hi := initialHigh_counting_product_integrable (sourceRawEmbedding S) (sourceRawEmbedding_injective S)
+    S D η mask hm 3 3 2 (by norm_num) (by norm_num) (by norm_num) T hT <| sourceMellinWeight_initial_continuous W0 W1 a1 b1 ha1 hW1
+      X Y Z hX hY hZ 3 2 3 <| by norm_num
+  have hh := MeasurePreserving.id (Measure.count:Measure (SourceRawIndex S)) |>.prod
+    (sourceHeightShear_preserving.symm sourceHeightShear) |>.integrable_comp_of_integrable hi
+  apply hh.congr
+  apply Filter.Eventually.of_forall
+  intro p
+  dsimp only [Function.comp_def,Prod.map]
+  rw [originalRawOnLines,rawPhysicalMellinTerm_eq_source η S hS hpS hbad D _ _ _ p.1.property.1
+    p.1.property.2 W0 W1 X Y Z hX p.1.val.1]
+  have he : (4:ℂ)+p.2.1.1*Complex.I+1-((2:ℂ)+p.2.1.2*Complex.I)=
+      3+((p.2.1.1-p.2.1.2:ℝ):ℂ)*Complex.I := by push_cast;ring
+  have hsh : sourceHeightShear.symm p.2=((p.2.1.1-p.2.1.2,p.2.1.2),p.2.2) := rfl
+  simp only [he,initialHighOnLines,T,hsh,sourceRawEmbedding,mask,id_eq,Complex.ofReal_ofNat]
+  ring
+
+end
+
+section
 open MeasureTheory
-namespace SevenEighths.ProbePhysical
-open CanonicalQuadraticSieve
-local notation "O" => ActualEisensteinCubic.O
-local instance : Countable O := ActualEisensteinCubic.latticeCoordEquiv.injective.countable
-local instance : Countable (Ideal O) := ConcretePrimeRowBridge.idealGenerator_injective.countable
 
-abbrev SourceOuter (S : Finset (Ideal O)) := {K : Ideal O // Supported K ∧ ∀P∈S,¬P∣K}
-abbrev CompletedPair := Ideal O×Ideal O
+section
+variable {A B : Type*} [Countable A] [Countable B] [MeasurableSpace A] [MeasurableSpace B]
+  [MeasurableSingletonClass A] [MeasurableSingletonClass B]
 
-def sourceRawGrouping (S : Finset (Ideal O)) :
-    SourceRawIndex S ≃ SourceOuter S×(CompletedPair×NonzeroFrequency) where
+lemma count_product :
+    (Measure.count:Measure A).prod (Measure.count:Measure B)=Measure.count := by
+  apply Measure.ext_of_singleton
+  rintro ⟨a,b⟩
+  rw [←Set.singleton_prod_singleton,Measure.prod_prod]
+  simp
+
+lemma count_equiv_preserving
+    (e : A≃ᵐB) : MeasurePreserving e Measure.count Measure.count := by
+  refine ⟨e.measurable,?_⟩
+  apply Measure.ext_of_singleton
+  intro b
+  rw [Measure.map_apply e.measurable <| measurableSet_singleton b]
+  rw [show e ⁻¹' {b}={e.symm b} by ext a;simp [e.eq_symm_apply]]
+  simp
+
+end
+
+section
+variable {A B C D : Type*} [MeasurableSpace A] [MeasurableSpace B] [MeasurableSpace C]
+  [MeasurableSpace D]
+
+def quadShuffle : (A×B)×C×D ≃ᵐ (A×C)×B×D where
+  toFun p := ((p.1.1,p.2.1),(p.1.2,p.2.2))
+  invFun p := ((p.1.1,p.2.1),(p.1.2,p.2.2))
+  left_inv p := rfl
+  right_inv p := rfl
+  measurable_toFun := by change Measurable fun p : (A×B)×C×D=>((p.1.1,p.2.1),(p.1.2,p.2.2));fun_prop
+  measurable_invFun := by change Measurable fun p : (A×C)×B×D=>((p.1.1,p.2.1),(p.1.2,p.2.2));fun_prop
+
+lemma quadShuffle_preserving (μA : Measure A) (μB : Measure B)
+    (μC : Measure C) (μD : Measure D) [SFinite μA] [SFinite μB] [SFinite μC] [SFinite μD] :
+    MeasurePreserving (quadShuffle : (A×B)×C×D ≃ᵐ (A×C)×B×D)
+      (μA.prod μB |>.prod <| μC.prod μD) <| μA.prod μC |>.prod <| μB.prod μD := by
+  have h1 := measurePreserving_prodAssoc μA μB <| μC.prod μD
+  have h2 := MeasurePreserving.id μA |>.prod <| measurePreserving_prodAssoc μB μC μD |>.symm MeasurableEquiv.prodAssoc
+  have h3 := MeasurePreserving.id μA |>.prod
+    <| Measure.measurePreserving_swap (μ:=μB) (ν:=μC) |>.prod <| MeasurePreserving.id μD
+  have h4 := MeasurePreserving.id μA |>.prod <| measurePreserving_prodAssoc μC μB μD
+  exact measurePreserving_prodAssoc μA μC (μB.prod μD) |>.symm MeasurableEquiv.prodAssoc |>.comp <| h4.comp <| h3.comp <| h2.comp h1
+
+end
+
+section
+variable {A B C D E F : Type*} [MeasurableSpace A] [MeasurableSpace B] [MeasurableSpace C]
+  [MeasurableSpace D] [MeasurableSpace E] [MeasurableSpace F]
+
+def physicalNestingEquiv :
+    (A×B×C)×(D×E)×F ≃ᵐ A×F×D×B×E×C where
+  toFun p := (p.1.1,(p.2.2,(p.2.1.1,(p.1.2.1,(p.2.1.2,p.1.2.2)))))
+  invFun p := ((p.1,(p.2.2.2.1,p.2.2.2.2.2)),((p.2.2.1,p.2.2.2.2.1),p.2.1))
+  left_inv p := rfl
+  right_inv p := rfl
+  measurable_toFun := by
+    change Measurable fun p : (A×B×C)×(D×E)×F=>
+      (p.1.1,(p.2.2,(p.2.1.1,(p.1.2.1,(p.2.1.2,p.1.2.2)))))
+    fun_prop
+  measurable_invFun := by
+    change Measurable fun p : A×F×D×B×E×C=>
+      ((p.1,(p.2.2.2.1,p.2.2.2.2.2)),((p.2.2.1,p.2.2.2.2.1),p.2.1))
+    fun_prop
+
+lemma physicalNesting_preserving
+    (μA : Measure A) (μB : Measure B) (μC : Measure C)
+    (μD : Measure D) (μE : Measure E) (μF : Measure F)
+    [SFinite μA] [SFinite μB] [SFinite μC] [SFinite μD] [SFinite μE] [SFinite μF] :
+    MeasurePreserving (physicalNestingEquiv : (A×B×C)×(D×E)×F ≃ᵐ A×F×D×B×E×C)
+      (μA.prod (μB.prod μC) |>.prod <| μD.prod μE |>.prod μF)
+      <| μA.prod <| μF.prod <| μD.prod <| μB.prod <| μE.prod μC := by
+  have h1 := measurePreserving_prodAssoc μA (μB.prod μC) <| μD.prod μE |>.prod μF
+  have hr := Measure.measurePreserving_swap (μ:=μB.prod μC |>.prod <| μD.prod μE) (ν:=μF) |>.comp
+    <| measurePreserving_prodAssoc (μB.prod μC) (μD.prod μE) μF |>.symm MeasurableEquiv.prodAssoc
+  have hq := quadShuffle_preserving μB μC μD μE
+  have hs := Measure.measurePreserving_swap (μ:=μB) (ν:=μD) |>.prod
+    <| Measure.measurePreserving_swap (μ:=μC) (ν:=μE)
+  exact MeasurePreserving.id μA |>.prod
+    (MeasurePreserving.id μF |>.prod (measurePreserving_prodAssoc μD μB (μE.prod μC) |>.comp <| hs.comp hq) |>.comp hr) |>.comp h1
+
+end
+
+lemma integral_count_eq_tsum {A : Type*} [Countable A] [MeasurableSpace A]
+    [MeasurableSingletonClass A] (f : A→ℂ) (hf : Integrable f Measure.count) :
+    (∫a,f a ∂Measure.count)=∑'a,f a := by
+  simpa using integral_countable hf
+
+theorem integral_physical_nesting {A B C : Type*} [Countable A] [Countable B] [Countable C]
+    [MeasurableSpace A] [MeasurableSpace B] [MeasurableSpace C]
+    [MeasurableSingletonClass A] [MeasurableSingletonClass B] [MeasurableSingletonClass C]
+    (F : A×ℝ×ℝ×B×ℝ×C→ℂ)
+    (hF : Integrable F <| (Measure.count:Measure A).prod <| volume.prod <| volume.prod
+      <| (Measure.count:Measure B).prod <| volume.prod (Measure.count:Measure C)) :
+    (∫p,F p ∂((Measure.count:Measure A).prod <| volume.prod <| volume.prod
+      <| (Measure.count:Measure B).prod <| volume.prod (Measure.count:Measure C)))=
+      ∑'a : A,∫w : ℝ,∫t : ℝ,∑'b : B,∫z : ℝ,∑'c : C,F (a,(w,(t,(b,(z,c))))) := by
+  rw [integral_prod _ hF,integral_count_eq_tsum _ hF.integral_prod_left]
+  apply tsum_congr
+  intro a
+  have ha := Measure.ae_count_iff.mp hF.prod_right_ae a
+  rw [integral_prod _ ha]
+  apply integral_congr_ae
+  filter_upwards [ha.prod_right_ae] with w hw
+  rw [integral_prod _ hw]
+  apply integral_congr_ae
+  filter_upwards [hw.prod_right_ae] with t ht
+  rw [integral_prod _ ht,integral_count_eq_tsum _ ht.integral_prod_left]
+  apply tsum_congr
+  intro b
+  have hb := Measure.ae_count_iff.mp ht.prod_right_ae b
+  rw [integral_prod _ hb]
+  apply integral_congr_ae
+  filter_upwards [hb.prod_right_ae] with z hz
+  exact integral_count_eq_tsum _ hz
+
+end
+open MeasureTheory CanonicalQuadraticSieve
+
+local instance : Countable Eis := ActualEisensteinCubic.latticeCoordEquiv.injective.countable
+local instance : Countable EisIdeal := ConcretePrimeRowBridge.idealGenerator_injective.countable
+abbrev SourceOuter (S : EisIdeals) := {K : EisIdeal // Supported K ∧ ∀P∈S,¬P∣K}
+abbrev CompletedPair := EisIdeal×EisIdeal
+
+variable (S : EisIdeals)
+
+def sourceRawGrouping :
+    SourceRawIndex S ≃ SourceOuter S×CompletedPair×NonzeroFrequency where
   toFun i := (⟨i.val.2.2,i.property⟩,(i.val.2.1,i.val.1))
   invFun i := ⟨(i.2.2,(i.2.1,i.1.val)),i.1.property⟩
   left_inv _i := rfl
   right_inv _i := rfl
 
-def sourceRawGroupingMeasurable (S : Finset (Ideal O))
-    [MeasurableSpace (SourceRawIndex S)] [MeasurableSingletonClass (SourceRawIndex S)]
-    [MeasurableSpace (SourceOuter S)] [MeasurableSingletonClass (SourceOuter S)]
-    [MeasurableSpace CompletedPair] [MeasurableSingletonClass CompletedPair]
-    [MeasurableSpace NonzeroFrequency] [MeasurableSingletonClass NonzeroFrequency] :
-    SourceRawIndex S ≃ᵐ SourceOuter S×(CompletedPair×NonzeroFrequency) where
+variable [MeasurableSpace <| SourceRawIndex S] [MeasurableSingletonClass <| SourceRawIndex S]
+  [MeasurableSpace <| SourceOuter S] [MeasurableSingletonClass <| SourceOuter S]
+  [MeasurableSpace CompletedPair] [MeasurableSingletonClass CompletedPair]
+  [MeasurableSpace NonzeroFrequency] [MeasurableSingletonClass NonzeroFrequency]
+
+def sourceRawGroupingMeasurable :
+    SourceRawIndex S ≃ᵐ SourceOuter S×CompletedPair×NonzeroFrequency where
   toEquiv := sourceRawGrouping S
   measurable_toFun := measurable_of_countable _
   measurable_invFun := measurable_of_countable _
 
-lemma sourceRawGrouping_preserving (S : Finset (Ideal O))
-    [MeasurableSpace (SourceRawIndex S)] [MeasurableSingletonClass (SourceRawIndex S)]
-    [MeasurableSpace (SourceOuter S)] [MeasurableSingletonClass (SourceOuter S)]
-    [MeasurableSpace CompletedPair] [MeasurableSingletonClass CompletedPair]
-    [MeasurableSpace NonzeroFrequency] [MeasurableSingletonClass NonzeroFrequency] :
+lemma sourceRawGrouping_preserving :
     MeasurePreserving (sourceRawGroupingMeasurable S) Measure.count
-      ((Measure.count:Measure (SourceOuter S)).prod
-        ((Measure.count:Measure CompletedPair).prod (Measure.count:Measure NonzeroFrequency))) := by
+      <| (Measure.count:Measure (SourceOuter S)).prod
+        <| (Measure.count:Measure CompletedPair).prod (Measure.count:Measure NonzeroFrequency) := by
   rw [count_product,count_product]
   exact count_equiv_preserving _
 
-end SevenEighths.ProbePhysical
-end
-
-end OAI
+end OAI.SevenEighths.ProbePhysical

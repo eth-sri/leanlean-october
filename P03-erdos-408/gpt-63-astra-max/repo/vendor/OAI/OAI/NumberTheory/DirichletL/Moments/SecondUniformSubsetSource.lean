@@ -1,63 +1,38 @@
 module
 
-public import OAI.NumberTheory.DirichletL.Moments.SecondLiveSourceDescent
-public import OAI.NumberTheory.DirichletL.Moments.SourceInputReindex
 public import OAI.NumberTheory.DirichletL.Moments.SecondSourceRemainder
-public import OAI.NumberTheory.DirichletL.Moments.SecondNonexceptionalLiveSource
+public import OAI.NumberTheory.DirichletL.Moments.SecondNonexceptionalChosenBlock
+public import OAI.NumberTheory.DirichletL.Moments.SecondRetainedRatioScalar
+public import OAI.NumberTheory.DirichletL.Moments.AmplificationChildSourceCaps
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
-
-noncomputable section
-open scoped Classical BigOperators SchwartzMap
-open Filter
-
-namespace SevenEighths.CenteredMomentSecondUniformSubsetSource
-open HeckeFamily CanonicalQuadraticSieve CompletedGauss RayFourExpansion
-open CenteredMomentCommonRadialData CenteredMomentSourceMass CenteredMomentSourceProfileMass
-open CenteredMomentOriginalCommonHarmonic CenteredMomentSecondNonexceptionalCost
-open CenteredMomentSecondNonexceptionalChosenBlock CenteredMomentSecondNonexceptionalAggregate
-open CenteredMomentSecondExceptionalFamily CenteredMomentSecondRetainedAggregate
-open CenteredMomentSecondBlockAggregate CenteredMomentSecondBlockHarmonicMass
-open CenteredMomentSecondLiveBlock CenteredMomentSecondEnergySplit CenteredMomentActiveSource
-open CenteredMomentSecondPhysicalBlock CenteredMomentSecondCanonical CenteredMomentCanonicalFirst
-open CenteredMomentFirstSectors CenteredMomentSourceRow CenteredMomentSectorLocalization
-open CenteredMomentSecondSectorColumns CenteredMomentSecondWindowSource
-open CenteredMomentCommonHeightEnvelope CenteredMomentCommonRadialPointwise
-open CenteredMomentCommonAllocationSum CenteredMomentEligibleEnergy
-open CenteredMomentHeckeColumnWindow CenteredMomentSecondHeightFamily
-open ConcretePrimeRowBridge CenteredMomentExceptionalAmplitudePair
-open CenteredMomentMobiusRegroup CenteredMomentRadialEligibleEnergy CenteredMomentSecondWindowBudget
-open CenteredMomentSecondActivePhysicalDictionary
-local notation "O" => HeckeFamily.O
+namespace OAI.SevenEighths.CenteredMomentSecondUniformSubsetSource
+open scoped Classical
+open HeckeFamily CenteredMomentCommonRadialData CenteredMomentHeckeColumnWindow
+open CenteredMomentSecondWindowBudget CenteredMomentFiniteProfileExceptional
+open CenteredMomentFiniteProfileExceptionalPhysical CenteredMomentLogDyadic MeasureTheory
+open UniqueFactorizationMonoid CenteredMomentAllocatedDetectorAmplitude
+open CenteredMomentCommonExceptionalCost
 variable {ι:Type*} [Fintype ι] [DecidableEq ι]
-local instance : DecidableEq (ι⊕Fin 2):=Classical.decEq _
-
-open CenteredMomentFiniteProfileExceptional CenteredMomentFiniteProfileExceptionalPhysical
-open CenteredMomentOriginalChildEnergy CenteredMomentSupportedTailAggregate
-open CenteredMomentSourceInputTailUniform EisensteinSchwartzPoisson
-
-open CenteredMomentLogDyadic CenteredMomentSecondWindowSource
-open MeasureTheory UniqueFactorizationMonoid CenteredMomentAllocatedDetectorAmplitude CenteredMomentCommonExceptionalCost
 
 lemma control_mono {wlo whi : ℝ} (p : Profiles wlo whi)
     {S T : Finset (ℕ×ℕ)} (h : S⊆T) : p.control S≤p.control T := by
   unfold Profiles.control
   exact mul_le_mul (Seminorm.le_def.mp (Finset.sup_mono h) _)
     (Seminorm.le_def.mp (Finset.sup_mono h) _)
-    (sourceControl_nonneg _ _) (sourceControl_nonneg _ _)
+    (sourceControl_nonneg _ _) <| sourceControl_nonneg _ _
 
 lemma moment_mono {j k : ℕ} (h : j≤k) : profileMoment j≤profileMoment k := by
   apply integral_mono (columnDensity_moments _ logAnnulus_compact logAnnulus_smooth j)
-    (columnDensity_moments _ logAnnulus_compact logAnnulus_smooth k)
+    <| columnDensity_moments _ logAnnulus_compact logAnnulus_smooth k
   intro x
-  exact mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by linarith [norm_nonneg x]) h) (norm_nonneg _)
+  exact mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by linarith [norm_nonneg x]) h) <| norm_nonneg _
 
 omit [DecidableEq ι] in
 lemma factor_mono {wlo whi : ℝ} {S T : Finset (ℕ×ℕ)} (hST : S⊆T)
     (s : Input ι) (p : Profiles wlo whi) {j k : ℕ} (hjk : j≤k)
-    (Q : Ideal O) {A B : ℝ} (hA : 0≤A) (hAB : A≤B) :
+    (Q : HeckeIdeal) {A B : ℝ} (hA : 0≤A) (hAB : A≤B) :
     profileFactor S s p j Q A≤profileFactor T s p k Q B := by
   have hp:=control_mono p hST
   have hpn:=p.control_nonneg S
@@ -79,10 +54,4 @@ lemma factor_mono {wlo whi : ℝ} {S T : Finset (ℕ×ℕ)} (hST : S⊆T)
     p.control T^2*(1+‖s.t‖)^(2*k)*slotControl s.toData^2*frozenProfile s^2*profileMoment k^2
   gcongr
 
-open CenteredMomentSourceInputReindex CenteredMomentAmplificationChildInput CenteredMomentCommonProfile
-
-end SevenEighths.CenteredMomentSecondUniformSubsetSource
-
-end
-
-end OAI
+end OAI.SevenEighths.CenteredMomentSecondUniformSubsetSource

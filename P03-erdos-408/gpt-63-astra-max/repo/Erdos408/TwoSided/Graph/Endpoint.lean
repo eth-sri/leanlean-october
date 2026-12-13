@@ -1,6 +1,6 @@
 module
 
-public import Erdos408.TwoSided.Graph.BoundsLists
+public import Erdos408.TwoSided.Graph.BoundsDamping
 
 /-!
 # The physical endpoints at a dyad
@@ -20,12 +20,11 @@ counts are in `Graph/BoundsLists.lean`, and the crude form `|F| ≤ L` of U7 in 
 @[expose] public section
 
 namespace Erdos408.TwoSided
-
 open Filter
 
 /-- The dyads `X = 2^m` with `√x ≤ X ≤ x²`. -/
 noncomputable def dyads (x : ℝ) : Finset ℕ :=
-  (Finset.range (⌊2 * Real.logb 2 x⌋₊ + 1)).filter fun m => √x ≤ 2 ^ m ∧ (2 : ℝ) ^ m ≤ x ^ 2
+  Finset.range (⌊2 * Real.logb 2 x⌋₊ + 1) |>.filter fun m => √x ≤ 2 ^ m ∧ (2 : ℝ) ^ m ≤ x ^ 2
 
 /-- The source positions `S_X = [X, 2X)`. -/
 noncomputable def dyadSource (X : ℝ) : Finset ℕ :=
@@ -46,8 +45,8 @@ noncomputable def physicalDamping (q₀ : ℝ) {ι : Type} [Fintype ι] (P : ι 
 noncomputable def sourceEndpoint (x q₀ : ℝ) {ι : Type} [Fintype ι] (P : ι → Finset ℕ)
     (J : ℕ) (F : ℕ → ℝ) (X ξ : ℝ) (n : ℕ) : ℂ :=
   if n ∈ dyadSource X then
-    starRingEnd ℂ (((Real.log x)⁻¹ * F n * (X / n) * physicalDamping q₀ P (J + 1) n : ℝ) *
-      ((n / x : ℝ) : ℂ) ^ (((2 * Real.pi * ξ : ℝ) : ℂ) * Complex.I))
+    starRingEnd ℂ <| ((Real.log x)⁻¹ * F n * (X / n) * physicalDamping q₀ P (J + 1) n : ℝ) *
+      ((n / x : ℝ) : ℂ) ^ (((2 * Real.pi * ξ : ℝ) : ℂ) * Complex.I)
   else 0
 
 /-- The target endpoint `g_X(n') = G(n') h(n')` on `S'_X`. -/
@@ -69,38 +68,35 @@ theorem targetEndpoint_eq_zero (q₀ : ℝ) {ι : Type} [Fintype ι] (P : ι →
 theorem norm_targetEndpoint_le {B₀ x q₀ : ℝ} (hx : 1 < x) (hq₀₁ : q₀ < 1) {ι : Type}
     [Fintype ι] {P : ι → Finset ℕ} {G : ℕ → ℝ} (hG : CoreAdmissible B₀ x P G) (J : ℕ)
     (X : ℝ) (n : ℕ) : ‖targetEndpoint q₀ P J G X n‖ ≤ Real.log x ^ B₀ := by
-  have hL0 : 0 < Real.log x := Real.log_pos hx
+  have hL0 := Real.log_pos hx
   have hh0 : 0 ≤ physicalDamping q₀ P (J + 1) n := pow_nonneg (Real.sqrt_nonneg _) _
-  have hh1 : physicalDamping q₀ P (J + 1) n ≤ 1 :=
-    pow_le_one₀ (Real.sqrt_nonneg _) (Real.sqrt_le_one.2 hq₀₁.le)
   unfold targetEndpoint
   split_ifs
-  · rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (hG.2 n).1 hh0)]
-    calc G n * physicalDamping q₀ P (J + 1) n ≤ Real.log x ^ B₀ * 1 :=
-          mul_le_mul (hG.2 n).2 hh1 hh0 (Real.rpow_nonneg hL0.le _)
-      _ = Real.log x ^ B₀ := mul_one _
+  · rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg <| mul_nonneg (hG.2 n).1 hh0]
+    exact le_of_le_of_eq (mul_le_mul (hG.2 n).2 (pow_le_one₀ (Real.sqrt_nonneg _) <| Real.sqrt_le_one.2 hq₀₁.le) hh0 <| Real.rpow_nonneg hL0.le _)
+      <| mul_one _
   · rw [norm_zero]
-    exact Real.rpow_nonneg hL0.le _
+    positivity
 
 /-- A dyad `X = 2^m` satisfies `√x ≤ X ≤ x²`. -/
 theorem mem_dyads {x : ℝ} {m : ℕ} (hm : m ∈ dyads x) : √x ≤ 2 ^ m ∧ (2 : ℝ) ^ m ≤ x ^ 2 :=
-  (Finset.mem_filter.1 hm).2
+  Finset.mem_filter.1 hm |>.2
 
 /-- Eventually there are at most `4L` dyads. -/
-theorem eventually_card_dyads_le : ∀ᶠ x : ℝ in atTop, ((dyads x).card : ℝ) ≤ 4 * Real.log x := by
+theorem eventually_card_dyads_le : ∀ᶠ x : ℝ in atTop, (dyads x |>.card : ℝ) ≤ 4 * Real.log x := by
   filter_upwards [Real.tendsto_log_atTop.eventually_ge_atTop 1] with x hL
   have hlog2 : (2 / 3 : ℝ) < Real.log 2 := lt_trans (by norm_num) Real.log_two_gt_d9
   have hb : Real.logb 2 x ≤ 3 / 2 * Real.log x := by
-    rw [Real.logb, div_le_iff₀ (by linarith)]
+    rw [Real.logb, div_le_iff₀ <| by linarith]
     nlinarith
-  have h0 : 0 ≤ Real.logb 2 x := div_nonneg (by linarith) (by linarith)
-  calc ((dyads x).card : ℝ) ≤ ((Finset.range (⌊2 * Real.logb 2 x⌋₊ + 1)).card : ℝ) := by
+  have h0 : 0 ≤ Real.logb 2 x := div_nonneg (by linarith) <| by linarith
+  calc _ ≤ (Finset.range (⌊2 * Real.logb 2 x⌋₊ + 1) |>.card : ℝ) := by
         exact_mod_cast Finset.card_filter_le _ _
-    _ = ⌊2 * Real.logb 2 x⌋₊ + 1 := by rw [Finset.card_range]; push_cast; ring
+    _ = ⌊2 * Real.logb 2 x⌋₊ + 1 := by simp
     _ ≤ 2 * Real.logb 2 x + 1 := by
         gcongr
-        exact Nat.floor_le (by positivity)
-    _ ≤ 4 * Real.log x := by linarith
+        exact Nat.floor_le <| by positivity
+  linarith
 
 /-- **Lemma G1 (endpoint bounds).** Eventually, uniformly in the groups, the bands, the
 slots, `|B| ≤ 1` and the clipped core, for every dyad `X = 2^m` and frequency `ξ`:
@@ -121,10 +117,10 @@ theorem eventually_endpoint_bounds (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ) (K�
           (∀ Q, |Bc Q| ≤ 1) → CoreAdmissible B₀ x P G →
           ∀ m ∈ dyads x, ∀ ξ : ℝ,
             (∀ n, ‖sourceEndpoint x q₀ P J (centeredCore x q a u v Bc) (2 ^ m) ξ n‖ ≤ 1) ∧
-            physicalNormSq P (J + 1) (dyadSource (2 ^ m))
+            physicalNormSq P (J + 1) (dyadSource <| 2 ^ m)
                 (sourceEndpoint x q₀ P J (centeredCore x q a u v Bc) (2 ^ m) ξ) ≤
               2 * 2 ^ m ∧
-            physicalNormSq P (J + 1) (dyadTarget (2 ^ m)) (targetEndpoint q₀ P J G (2 ^ m)) ≤
+            physicalNormSq P (J + 1) (dyadTarget <| 2 ^ m) (targetEndpoint q₀ P J G <| 2 ^ m) ≤
               2 ^ m * Real.log x ^ (2 * (max B₀ 0 + 1)) := by
   filter_upwards [eventually_abs_centeredCore_le_log q alo ahi K₀ CN c d hq hq₁
       halo hc, GraphBounds.eventually_two_mul_prod_card_le_sqrt c₀ C₀ vlo vhi hvlo (J + 1),
@@ -133,22 +129,22 @@ theorem eventually_endpoint_bounds (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ) (K�
   obtain ⟨hX₁, hX₂⟩ := mem_dyads hm
   set X : ℝ := 2 ^ m with hXdef
   set L := Real.log x
-  have hX1 : 1 ≤ X := one_le_pow₀ (by norm_num)
+  have hX1 : 1 ≤ X := one_le_pow₀ <| by norm_num
   have hL0 : 0 < L := by linarith
   -- the groups are disjoint sets of primes of mass at least `v₋`
   have hdisj := hP.1
   have hprime : ∀ g, ∀ p ∈ P g, p.Prime := by
     intro g p hp
     by_cases hg : g ∈ big
-    · exact (Finset.mem_filter.1 (hP.2.2.2.2.2.2.2.1 g hg hp)).2
-    · exact (Finset.mem_filter.1 (hP.2.2.2.2.2.2.1 g hg hp)).2
-  have hV : ∀ g, 0 < harmonicMass (P g) := fun g => hvlo.trans_le (hP.2.2.2.2.2.1 g).1
-  have hcount' : 2 * ∏ g, ((Finset.card (P g) : ℝ) * (harmonicMass (P g))⁻¹) ^ (J + 1) ≤ X :=
-    (hcount P big hP).trans hX₁
+    · exact Finset.mem_filter.1 (hP.2.2.2.2.2.2.2.1 g hg hp) |>.2
+    · exact Finset.mem_filter.1 (hP.2.2.2.2.2.2.1 g hg hp) |>.2
+  have hV := fun g => hvlo.trans_le (hP.2.2.2.2.2.1 g).1
+  have hcount' :=
+    hcount P big hP |>.trans hX₁
   -- the damping `0 ≤ h ≤ 1`
   have hh : ∀ n, 0 ≤ physicalDamping q₀ P (J + 1) n ∧ physicalDamping q₀ P (J + 1) n ≤ 1 :=
     fun n => ⟨pow_nonneg (Real.sqrt_nonneg _) _,
-      pow_le_one₀ (Real.sqrt_nonneg _) (Real.sqrt_le_one.2 hq₀₁.le)⟩
+      pow_le_one₀ (Real.sqrt_nonneg _) <| Real.sqrt_le_one.2 hq₀₁.le⟩
   -- `|f| ≤ 1`
   have hf : ∀ n, ‖sourceEndpoint x q₀ P J (centeredCore x q a u v Bc) X ξ n‖ ≤ 1 := by
     intro n
@@ -162,35 +158,33 @@ theorem eventually_endpoint_bounds (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ) (K�
         nlinarith
       have hFn := hF r a u v Bc ha hslot hB n hn1 hnx
       rw [Complex.norm_conj, norm_mul, Complex.norm_real, Real.norm_eq_abs,
-        Complex.norm_cpow_eq_rpow_re_of_pos (by positivity)]
+        Complex.norm_cpow_eq_rpow_re_of_pos <| by positivity]
       simp only [Complex.mul_re, Complex.ofReal_re, Complex.I_re, mul_zero, Complex.ofReal_im,
         Complex.I_im, mul_one, sub_self, Real.rpow_zero]
       rw [show Real.log x = L from rfl, abs_mul, abs_mul, abs_mul, abs_of_nonneg (hh n).1,
-        abs_of_pos (inv_pos.2 hL0), abs_of_nonneg (div_nonneg (by linarith) hn0.le)]
-      have hXn' : X / n ≤ 1 := (div_le_one hn0).2 hXn
-      calc L⁻¹ * |centeredCore x q a u v Bc n| * (X / n) * physicalDamping q₀ P (J + 1) n
+        abs_of_pos <| inv_pos.2 hL0, abs_of_nonneg <| div_nonneg (by linarith) hn0.le]
+      calc _
           ≤ L⁻¹ * L * 1 * 1 := by
-            refine mul_le_mul (mul_le_mul (mul_le_mul_of_nonneg_left hFn (by positivity)) hXn'
-              (div_nonneg (by linarith) hn0.le) (by positivity)) (hh n).2 (hh n).1
-              (by positivity)
+            refine mul_le_mul (mul_le_mul (mul_le_mul_of_nonneg_left hFn <| by positivity) (div_le_one hn0 |>.2 hXn)
+              (div_nonneg (by linarith) hn0.le) <| by positivity) (hh n).2 (hh n).1
+              <| by positivity
         _ = 1 := by field_simp
     · simp
   refine ⟨hf, ?_, ?_⟩
   · -- the source norm: `X + 2 ∏ (|P| V⁻¹)^M ≤ 2X`
-    have hab : ⌈X⌉₊ ≤ ⌈2 * X⌉₊ := Nat.ceil_mono (by linarith)
+    have hab : ⌈X⌉₊ ≤ ⌈2 * X⌉₊ := Nat.ceil_mono <| by linarith
     have hba : ((⌈2 * X⌉₊ : ℕ) : ℝ) - ⌈X⌉₊ ≤ X + 1 := by
-      have h₁ := Nat.ceil_lt_add_one (show (0 : ℝ) ≤ 2 * X by linarith)
+      have h₁ := Nat.ceil_lt_add_one <| show (0 : ℝ) ≤ 2 * X by linarith
       have h₂ := Nat.le_ceil X
       linarith
     have h := GraphBounds.physicalNormSq_Ico_le hdisj hprime hV (J + 1) hab hba
-      (fun n _ => hf n)
+      fun n _ => hf n
     unfold dyadSource
-    rw [one_pow, one_mul] at h
     linarith
   · -- the target norm: `L^{2B₀} (2X + 2 ∏ (|P| V⁻¹)^M) ≤ 3X L^{2B₀} ≤ X L^{2C₃}`
-    have hab : ⌈X⌉₊ ≤ ⌈3 * X⌉₊ := Nat.ceil_mono (by linarith)
+    have hab : ⌈X⌉₊ ≤ ⌈3 * X⌉₊ := Nat.ceil_mono <| by linarith
     have hba : ((⌈3 * X⌉₊ : ℕ) : ℝ) - ⌈X⌉₊ ≤ 2 * X + 1 := by
-      have h₁ := Nat.ceil_lt_add_one (show (0 : ℝ) ≤ 3 * X by linarith)
+      have h₁ := Nat.ceil_lt_add_one <| show (0 : ℝ) ≤ 3 * X by linarith
       have h₂ := Nat.le_ceil X
       linarith
     have h := GraphBounds.physicalNormSq_Ico_le hdisj hprime hV (J + 1) hab hba
@@ -207,17 +201,16 @@ theorem eventually_endpoint_bounds (q q₀ c₀ C₀ vlo vhi alo ahi : ℝ) (K�
         Real.rpow_add hL0, Real.rpow_natCast]
     have hL4 : 4 ≤ L ^ 2 := by nlinarith
     have hP0 : 0 ≤ L ^ (2 * max B₀ 0) := Real.rpow_nonneg hL0.le _
-    have hprod0 : 0 ≤ ∏ g, ((Finset.card (P g) : ℝ) * (harmonicMass (P g))⁻¹) ^ (J + 1) :=
+    have hprod0 : 0 ≤ ∏ g, ((Finset.card <| P g : ℝ) * (harmonicMass <| P g)⁻¹) ^ (J + 1) :=
       Finset.prod_nonneg fun g _ =>
-        pow_nonneg (mul_nonneg (Nat.cast_nonneg _) (inv_nonneg.2 (hV g).le)) _
+        pow_nonneg (mul_nonneg (Nat.cast_nonneg _) <| inv_nonneg.2 (hV g).le) _
     refine h.trans ?_
     rw [hsplit]
-    calc (L ^ B₀) ^ 2 * (2 * X + 2 * ∏ g, ((Finset.card (P g) : ℝ) *
-          (harmonicMass (P g))⁻¹) ^ (J + 1))
+    calc _
         ≤ L ^ (2 * max B₀ 0) * (3 * X) :=
           mul_le_mul hpow (by linarith) (by linarith [hprod0]) hP0
       _ ≤ L ^ (2 * max B₀ 0) * (L ^ 2 * X) :=
           mul_le_mul_of_nonneg_left (by nlinarith) hP0
-      _ = X * (L ^ (2 * max B₀ 0) * L ^ 2) := by ring
+      _ = _ := by ring
 
 end Erdos408.TwoSided

@@ -20,33 +20,16 @@ Extend Euclidean `L²` translation estimates from `C¹_c` to the closure-based E
   `L²(E)` component in our `H¹ ⊆ L² × L²(E)` model.
 -/
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace RellichKondrachov
-namespace Analysis
-namespace FunctionalSpaces
-namespace Sobolev
-namespace Euclidean
-
-open scoped ENNReal MeasureTheory Topology
-open MeasureTheory Set
-
-noncomputable section
-
-section
-
+namespace RellichKondrachov.Analysis.FunctionalSpaces.Sobolev.Euclidean
+open scoped ENNReal Topology
+open MeasureTheory
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
 
 /-- Borel σ-algebra on the model space `E`. -/
 local instance instMeasurableSpaceTranslationEstimateH1 :
     MeasurableSpace E := borel E
-local instance instBorelSpaceTranslationEstimateH1 :
-    BorelSpace E := ⟨rfl⟩
-local instance instOpensMeasurableSpaceTranslationEstimateH1 :
-    OpensMeasurableSpace E := by
-  infer_instance
-local instance instMeasurableAddTranslationEstimateH1 : MeasurableAdd E := by
-  infer_instance
 
 variable (μ : Measure E) [μ.IsAddRightInvariant] [IsFiniteMeasureOnCompacts μ] [SFinite μ]
 
@@ -57,7 +40,7 @@ theorem norm_translateL2_sub_h1ToL2_le (a : E) (u : ↥(h1 (μ := μ) (E := E)))
       ‖a‖ * ‖h1ToL2Grad (μ := μ) (E := E) u‖ := by
   classical
   -- Work in the ambient space `L² × L²(E)`.
-  let V : Type _ := (E →₂[μ] ℝ) × (E →₂[μ] E)
+  let V := (E →₂[μ] ℝ) × (E →₂[μ] E)
   let S : Set V :=
     {v |
       ‖translateL2 (μ := μ) (F := ℝ) a v.1 - v.1‖ ≤
@@ -74,53 +57,35 @@ theorem norm_translateL2_sub_h1ToL2_le (a : E) (u : ↥(h1 (μ := μ) (E := E)))
           Continuous fun v : V =>
             translateL2 (μ := μ) (F := ℝ) a v.1 := by
         -- `translateL2` is a continuous linear isometry.
-        exact (translateL2 (μ := μ) (F := ℝ) a).toContinuousLinearMap.continuous.comp hfst
-      have hsub :
-          Continuous fun v : V =>
-            translateL2 (μ := μ) (F := ℝ) a v.1 - v.1 := by
-        exact htr.sub hfst
-      exact (continuous_norm.comp hsub)
-    have hg :
-        Continuous fun v : V =>
-          ‖a‖ * ‖v.2‖ := by
+        exact translateL2 (μ := μ) (F := ℝ) a |>.toContinuousLinearMap.continuous.comp hfst
+      exact (continuous_norm.comp <| by
+        exact htr.sub hfst)
+    exact isClosed_le hf <| by
       have hsnd : Continuous fun v : V => v.2 := continuous_snd
       have hnorm : Continuous fun v : V => ‖v.2‖ := continuous_norm.comp hsnd
       exact (continuous_const.mul hnorm)
-    exact isClosed_le hf hg
-  have hRange : (LinearMap.range (graph (μ := μ) (E := E)) : Set V) ⊆ S := by
+  have hRange : (LinearMap.range <| graph (μ := μ) (E := E) : Set V) ⊆ S := by
     rintro v ⟨f, rfl⟩
     -- Reduce to the `C¹_c` estimate.
     simpa [S, graph, toL2Linear, toL2GradLinear] using
       norm_translateL2_sub_toL2_le (μ := μ) (E := E) a f
-  have hClosure :
-      closure (LinearMap.range (graph (μ := μ) (E := E)) : Set V) ⊆ S :=
+  have hClosure :=
     closure_minimal hRange hS_closed
   have hu :
-      (u : V) ∈ closure (LinearMap.range (graph (μ := μ) (E := E)) : Set V) := by
+      (u : V) ∈ closure (LinearMap.range <| graph (μ := μ) (E := E) : Set V) := by
     -- `u ∈ H¹` means `u` is in the topological closure of the range of `graph`.
     have hu0 :
         (u : V) ∈
-          ((LinearMap.range (graph (μ := μ) (E := E))).topologicalClosure :
+          (LinearMap.range (graph (μ := μ) (E := E)) |>.topologicalClosure :
             Set V) := by
       have hu0 : (u : V) ∈ h1 (μ := μ) (E := E) := u.2
       dsimp [h1] at hu0
       exact hu0
-    have hu1 :
-        (u : V) ∈
-          ((LinearMap.range (graph (μ := μ) (E := E))).topologicalClosure :
-            Set V) := hu0
+    have hu1 := hu0
     rw [Submodule.topologicalClosure_coe] at hu1
     exact hu1
-  have huS : (u : V) ∈ S := hClosure hu
+  have huS := hClosure hu
   -- Unpack membership in `S` and rewrite in terms of the bundled maps `h1ToL2` and `h1ToL2Grad`.
-  simpa [S, V, h1ToL2, h1ToL2Grad] using huS
+  exact huS
 
-end
-
-end
-
-end Euclidean
-end Sobolev
-end FunctionalSpaces
-end Analysis
-end RellichKondrachov
+end RellichKondrachov.Analysis.FunctionalSpaces.Sobolev.Euclidean

@@ -1,129 +1,119 @@
 module
 
-public import Erdos821.S2.SpanEdgeMemoryTask
-public import Erdos821.S2.PhysicalCompatibility
-public import Erdos821.S2.HistoryProjection
+public import Erdos821.S2.SpanMarkWeightTask
 
-@[expose] public section
-
-set_option autoImplicit false
-
-open scoped BigOperators
-
-noncomputable section
-
-attribute [local instance] Classical.propDecidable
+@[expose] public noncomputable section
 
 namespace Erdos821.S2Core
-
 open Erdos821.Blueprint.Graph
-
+attribute [local instance] Classical.propDecidable
 variable {F : FixedData} {P : PrimeGroups} {J m : ℕ}
 
 /-- Stored memory as a finset map. -/
 theorem storedMemory_eq_map {M : ℕ} {g : P.Group} (a : Fin M → P.Prime g)
-    (B : Finset (Fin M)) :
+    (B : Finset <| Fin M) :
     storedMemory (P := P) a B =
       B.val.map (fun i => (⟨a i, 0⟩ : P.Particle g)) := by
   unfold storedMemory
-  have h : ((B.toList.map (fun i => (⟨a i, 0⟩ : P.Particle g))) : Multiset (P.Particle g))
-      = B.val.map (fun i => (⟨a i, 0⟩ : P.Particle g)) := by
-    rw [← Multiset.map_coe, Finset.coe_toList]
-  exact h
+  rw [← Multiset.map_coe, Finset.coe_toList]
+
+section
+variable (delta : ℤ) {g : P.Group}
 
 /-- Translation distributes over addition. -/
-theorem translateMemory_add (delta : ℤ) {g : P.Group} (a b : P.Memory g) :
+theorem translateMemory_add (a b : P.Memory g) :
     translateMemory delta (a + b) = translateMemory delta a + translateMemory delta b := by
   unfold translateMemory
   rw [Multiset.map_add]
 
 /-- Translation of a finset map. -/
-theorem translateMemory_map (delta : ℤ) {g : P.Group} {α : Type*}
+theorem translateMemory_map {α : Type*}
     (s : Finset α) (f : α → P.Particle g) :
-    translateMemory delta (s.val.map f) = s.val.map (fun x => translateParticle delta (f x)) := by
+    translateMemory delta (s.val.map f) = s.val.map (fun x => translateParticle delta <| f x) := by
   simp only [translateMemory, Multiset.map_map, Function.comp_def]
 
+end
+
 /-- The two cover conditions across one edge coincide. -/
-theorem edge_cover_iff_aux {n : ℕ} (i : Fin n) (birth stop : Fin (n + 1)) :
-    (birth ≤ i.castSucc ∧ i.castSucc < stop) ↔
-      (birth < i.succ ∧ i.succ ≤ stop) := by
-  simp only [Fin.le_def, Fin.lt_def, Fin.val_succ, Fin.val_castSucc]
-  constructor
-  · rintro ⟨h1, h2⟩
-    exact ⟨by omega, by omega⟩
-  · rintro ⟨h1, h2⟩
-    exact ⟨by omega, by omega⟩
+theorem edge_cover_iff_aux {n : ℕ} (i : Fin n) (birth stop : Fin <| n + 1) :
+    birth ≤ i.castSucc ∧ i.castSucc < stop ↔
+      birth < i.succ ∧ i.succ ≤ stop := by
+  grind
 
 namespace ResiduePath
-
 variable {A : Model F P J m} {n : ℕ} (Q : ResiduePath A n)
 
+section
+variable (i : Fin n) (g : P.BigGroup) (p : P.Prime g.val)
+
 /-- Source labels cover exactly the active visit at `castSucc`. -/
-theorem source_active_iff (i : Fin n) (g : P.BigGroup) (p : P.Prime g.val) :
+theorem source_active_iff :
     (∃ j : Fin (J + F.ell), Q.source i g.val j = p) ↔
       i.castSucc ∈ Q.activeVisits g p := by
   simp only [activeVisits, ResiduePath.source, Finset.mem_filter, Finset.mem_univ,
     true_and]
   constructor
   · rintro ⟨j, hj⟩
-    exact ⟨(Q.sourcePerm i g.val) j, hj⟩
+    exact ⟨Q.sourcePerm i g.val j, hj⟩
   · rintro ⟨j₀, hj₀⟩
-    refine ⟨(Q.sourcePerm i g.val).symm j₀, ?_⟩
-    have he : (Q.sourcePerm i g.val) ((Q.sourcePerm i g.val).symm j₀) = j₀ :=
+    refine ⟨Q.sourcePerm i g.val |>.symm j₀, ?_⟩
+    have he : Q.sourcePerm i g.val (Q.sourcePerm i g.val |>.symm j₀) = j₀ :=
       Equiv.apply_symm_apply _ _
     simp only [PrimeGroups.act] at hj₀ ⊢
     rw [he]
     exact hj₀
 
 /-- Target labels cover exactly the active visit at `succ`. -/
-theorem target_active_iff (i : Fin n) (g : P.BigGroup) (p : P.Prime g.val) :
+theorem target_active_iff :
     (∃ j : Fin (J + F.ell), Q.target i g.val j = p) ↔
       i.succ ∈ Q.activeVisits g p := by
   simp only [activeVisits, ResiduePath.target, Finset.mem_filter, Finset.mem_univ,
     true_and]
   constructor
   · rintro ⟨j, hj⟩
-    exact ⟨(Q.targetPerm i g.val) j, hj⟩
+    exact ⟨Q.targetPerm i g.val j, hj⟩
   · rintro ⟨j₀, hj₀⟩
-    refine ⟨(Q.targetPerm i g.val).symm j₀, ?_⟩
-    have he : (Q.targetPerm i g.val) ((Q.targetPerm i g.val).symm j₀) = j₀ :=
+    refine ⟨Q.targetPerm i g.val |>.symm j₀, ?_⟩
+    have he : Q.targetPerm i g.val (Q.targetPerm i g.val |>.symm j₀) = j₀ :=
       Equiv.apply_symm_apply _ _
     simp only [PrimeGroups.act] at hj₀ ⊢
     rw [he]
     exact hj₀
 
+end
+
+variable (S : LifespanAssignment P n)
+
 /-- When neither endpoint is active, pending before/after coincide. -/
-theorem pending_edge_iff_inactive (S : LifespanAssignment P n) (i : Fin n)
+theorem pending_edge_iff_inactive (i : Fin n)
     (g : P.BigGroup) (p : P.Prime g.val)
     (h0 : i.castSucc ∉ Q.activeVisits g p) (h1 : i.succ ∉ Q.activeVisits g p) :
     Q.pendingAfter g p (S g p) i.castSucc ↔
       Q.pendingBefore g p (S g p) i.succ := by
   rcases he : S g p with _ | ⟨birth, stop⟩
-  · simp only [pendingAfter, pendingBefore]
+  · rfl
   · simp only [pendingAfter, pendingBefore, h0, h1, not_false_eq_true,
       and_true]
     exact edge_cover_iff_aux i birth stop
 
+variable (i : Fin <| n + 1) (g : P.BigGroup) (p : P.Prime g.val)
+
 /-- Pending-after implies inactive at that visit. -/
-theorem pendingAfter_not_active (S : LifespanAssignment P n) (i : Fin (n + 1))
-    (g : P.BigGroup) (p : P.Prime g.val)
+theorem pendingAfter_not_active
     (h : Q.pendingAfter g p (S g p) i) : i ∉ Q.activeVisits g p := by
   rcases he : S g p with _ | ⟨birth, stop⟩
   · rw [he] at h
     simp only [pendingAfter] at h
   · rw [he] at h
-    simp only [pendingAfter] at h
     exact h.2.2
 
 /-- Pending-before implies inactive at that visit. -/
-theorem pendingBefore_not_active (S : LifespanAssignment P n) (i : Fin (n + 1))
-    (g : P.BigGroup) (p : P.Prime g.val)
+theorem pendingBefore_not_active
     (h : Q.pendingBefore g p (S g p) i) : i ∉ Q.activeVisits g p := by
   rcases he : S g p with _ | ⟨birth, stop⟩
   · rw [he] at h
     simp only [pendingBefore] at h
   · rw [he] at h
-    simp only [pendingBefore] at h
     exact h.2.2
 
 end ResiduePath
@@ -131,39 +121,39 @@ end ResiduePath
 theorem SpanEdgeMemoryTask_proof : SpanEdgeMemoryTask := by
   intro F P J m n A Q S hValid hLife hk i g
   -- abbreviations
-  set i0 : Fin (n + 1) := i.castSucc with hi0
-  set i1 : Fin (n + 1) := i.succ with hi1
+  set i0 : Fin <| n + 1 := i.castSucc with hi0
+  set i1 : Fin <| n + 1 := i.succ with hi1
   set off0 : ℤ := Q.offset i0 with hoff0
   set off1 : ℤ := Q.offset i1 with hoff1
   set delta : ℤ := Q.step i with hdelta
   have hOff : off1 = off0 + delta := residuePath_offset_succ Q i
-  have hSrcInj : Function.Injective (Q.source i g.val) :=
+  have hSrcInj : Function.Injective <| Q.source i g.val :=
     Q.source_injective hValid i g.val
-  have hTgtInj : Function.Injective (Q.target i g.val) :=
+  have hTgtInj : Function.Injective <| Q.target i g.val :=
     Q.target_injective hValid i g.val
-  have hCompat : (A.pattern (Q.pattern i)).compatible (Q.source i) (Q.target i) :=
+  have hCompat : (A.pattern (Q.pattern i)).compatible (Q.source i) <| Q.target i :=
     (hValid.2 i).1
-  have hBan : (A.pattern (Q.pattern i)).ban (Q.source i) (Q.target i) (Q.free i) :=
+  have hBan : (A.pattern (Q.pattern i)).ban (Q.source i) (Q.target i) <| Q.free i :=
     (hValid.2 i).2
   -- memories and slots
   set memAfter : P.Memory g.val := Q.memoryAfter S i0 g with hmemAfter
   set memBeforeNext : P.Memory g.val := Q.memoryBefore S i1 g with hmemBefore
-  set store : Finset (Fin (J + F.ell)) := Q.storeSlots S i g with hstore
-  set prom : Finset (Fin (J + F.ell)) := Q.promotionSlots S i g with hprom
-  set Pafter : Finset (P.Prime g.val) := Q.pendingAfterPrimes S i0 g with hPafter
-  set Pbefore : Finset (P.Prime g.val) := Q.pendingBeforePrimes S i1 g with hPbefore
+  set store : Finset <| Fin <| J + F.ell := Q.storeSlots S i g with hstore
+  set prom : Finset <| Fin <| J + F.ell := Q.promotionSlots S i g with hprom
+  set Pafter : Finset <| P.Prime g.val := Q.pendingAfterPrimes S i0 g with hPafter
+  set Pbefore : Finset <| P.Prime g.val := Q.pendingBeforePrimes S i1 g with hPbefore
   -- Nodup of pending primes
   have hAfterNodup : (pendingPrimes memAfter).Nodup := by
     rw [hmemAfter, Q.pendingPrimes_memoryAfter]
     exact Finset.nodup _
   have hPrimeInj : Function.Injective
-      (fun k : Fin memAfter.card => (memoryEntry memAfter k).1) :=
+      fun k : Fin memAfter.card => (memoryEntry memAfter k).1 :=
     memoryEntry_prime_injective memAfter hAfterNodup
   -- embeddings for image finsets
   set srcEmb : Fin (J + F.ell) ↪ P.Prime g.val := ⟨Q.source i g.val, hSrcInj⟩ with hsrcEmb
   set tgtEmb : Fin (J + F.ell) ↪ P.Prime g.val := ⟨Q.target i g.val, hTgtInj⟩ with htgtEmb
-  set StoreVals : Finset (P.Prime g.val) := store.map srcEmb with hStoreVals
-  set PromVals : Finset (P.Prime g.val) := prom.map tgtEmb with hPromVals
+  set StoreVals : Finset <| P.Prime g.val := store.map srcEmb with hStoreVals
+  set PromVals : Finset <| P.Prime g.val := prom.map tgtEmb with hPromVals
   -- particle maps
   set f0 : P.Prime g.val → P.Particle g.val :=
     fun p => (⟨p, ((off0 - Q.spanAnchor (S g p) : ℤ) : ZMod p.val)⟩ : P.Particle g.val) with hf0
@@ -172,7 +162,7 @@ theorem SpanEdgeMemoryTask_proof : SpanEdgeMemoryTask := by
   have hmemAfterEq : memAfter = Pafter.val.map f0 := Q.memoryAfter_eq_map S i0 g
   have hmemBeforeEq : memBeforeNext = Pbefore.val.map f1 := Q.memoryBefore_eq_map S i1 g
   -- retrieved indices
-  set TR : TransferChoice (Q.stateAfter S (fun _ _ => 0) i0) :=
+  set TR : TransferChoice <| Q.stateAfter S (fun _ _ => 0) i0 :=
     Q.reconstructedTransferChoice S (fun _ _ => 0) i with hTR
   have hRdef : retrievedIndices TR g = Finset.univ.image (Q.promotionIndex S i g) := rfl
   -- promotion prime membership
@@ -192,7 +182,7 @@ theorem SpanEdgeMemoryTask_proof : SpanEdgeMemoryTask := by
   have hStoreSub : StoreVals ⊆ Pbefore := by
     intro p hp
     obtain ⟨j, hjStore, heq⟩ := Finset.mem_map.mp hp
-    have hPend : Q.pendingBefore g (Q.source i g.val j) (S g (Q.source i g.val j)) i1 :=
+    have hPend : Q.pendingBefore g (Q.source i g.val j) (S g <| Q.source i g.val j) i1 :=
       (Finset.mem_filter.mp hjStore).2.2
     have hMem : Q.source i g.val j ∈ Pbefore := by
       apply Finset.mem_filter.mpr
@@ -208,7 +198,7 @@ theorem SpanEdgeMemoryTask_proof : SpanEdgeMemoryTask := by
     obtain ⟨j, hjt⟩ := (Q.target_active_iff i g p).mpr hActive
     have hTgtMem : Q.target i g.val j ∈ Pafter := hjt ▸ hPafterMem
     -- unshared: shared would force source active, contradicting `p ∈ Pafter`
-    have hNotShared : ¬ (A.pattern (Q.pattern i)).shared g.val j := by
+    have hNotShared : ¬ (A.pattern <| Q.pattern i).shared g.val j := by
       intro hSh
       have hEq : Q.source i g.val j = Q.target i g.val j :=
         hCompat g.val j hSh
@@ -229,10 +219,10 @@ theorem SpanEdgeMemoryTask_proof : SpanEdgeMemoryTask := by
       p ∈ Pbefore → i0 ∈ Q.activeVisits g p → p ∈ StoreVals := by
     intro p hPbeforeMem hActive
     obtain ⟨j, hjs⟩ := (Q.source_active_iff i g p).mpr hActive
-    have hPend : Q.pendingBefore g (Q.source i g.val j) (S g (Q.source i g.val j)) i1 := by
+    have hPend : Q.pendingBefore g (Q.source i g.val j) (S g <| Q.source i g.val j) i1 := by
       rw [hjs]
       exact (Finset.mem_filter.mp hPbeforeMem).2
-    have hNotShared : ¬ (A.pattern (Q.pattern i)).shared g.val j := by
+    have hNotShared : ¬ (A.pattern <| Q.pattern i).shared g.val j := by
       intro hSh
       have hEq : Q.source i g.val j = Q.target i g.val j :=
         hCompat g.val j hSh
@@ -270,7 +260,7 @@ theorem SpanEdgeMemoryTask_proof : SpanEdgeMemoryTask := by
     · intro hp
       obtain ⟨j, hjStore, heq⟩ := Finset.mem_map.mp hp
       have hSrcEq : Q.source i g.val j = p := heq
-      have hPend : Q.pendingBefore g (Q.source i g.val j) (S g (Q.source i g.val j)) i1 :=
+      have hPend : Q.pendingBefore g (Q.source i g.val j) (S g <| Q.source i g.val j) i1 :=
         (Finset.mem_filter.mp hjStore).2.2
       have hP : p ∈ Pbefore := by
         apply Finset.mem_filter.mpr
@@ -290,7 +280,7 @@ theorem SpanEdgeMemoryTask_proof : SpanEdgeMemoryTask := by
       by_cases h0 : i0 ∈ Q.activeVisits g p
       · -- active before: a store
         have hStoreMem := hStoreOfActive p hPmem h0
-        exact Finset.mem_union.mpr (Or.inr hStoreMem)
+        exact Finset.mem_union.mpr <| Or.inr hStoreMem
       · -- inactive both: a survivor
         have hPendAfter : Q.pendingAfter g p (S g p) i0 :=
           (Q.pending_edge_iff_inactive S i g p h0 hNot1).mpr hPendBefore
@@ -302,7 +292,7 @@ theorem SpanEdgeMemoryTask_proof : SpanEdgeMemoryTask := by
           exact hNot1 hAct
         have hSurv : p ∈ Pafter \ PromVals :=
           Finset.mem_sdiff.mpr ⟨hPafterMem, hNotProm⟩
-        exact Finset.mem_union.mpr (Or.inl hSurv)
+        exact Finset.mem_union.mpr <| Or.inl hSurv
     · intro hMem
       rcases Finset.mem_union.mp hMem with hSurv | hStore
       · -- survivor: pending-after + inactive both gives pending-before
@@ -314,7 +304,7 @@ theorem SpanEdgeMemoryTask_proof : SpanEdgeMemoryTask := by
         -- must be inactive next, else promotion
         have hNot1 : i1 ∉ Q.activeVisits g p := by
           by_contra hAct
-          exact hNotProm (hPromOfActive p hPafterMem hAct)
+          exact hNotProm <| hPromOfActive p hPafterMem hAct
         exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,
           (Q.pending_edge_iff_inactive S i g p hNot0 hNot1).mp hPendAfter⟩
       · exact hStoreSub hStore
@@ -334,7 +324,7 @@ theorem SpanEdgeMemoryTask_proof : SpanEdgeMemoryTask := by
     ext k
     constructor
     · intro hkMem
-      obtain ⟨a, _, haEq⟩ := Finset.mem_image.mp (hRdef ▸ hkMem)
+      obtain ⟨a, _, haEq⟩ := Finset.mem_image.mp <| hRdef ▸ hkMem
       -- a : {j // j ∈ prom}, promotionIndex a = k
       have hPrimeEq : (memoryEntry memAfter k).1 = Q.target i g.val a.val := by
         rw [← haEq]
@@ -420,7 +410,7 @@ theorem SpanEdgeMemoryTask_proof : SpanEdgeMemoryTask := by
       · -- prime of promotionIndex = target j = p
         have hSpec := Q.promotionIndex_spec S i g ⟨j, hjProm⟩
         have heqTgt' : Q.target i g.val j = p := heqTgt
-        have hEq : (memoryEntry memAfter (Q.promotionIndex S i g ⟨j, hjProm⟩)).1 = p :=
+        have hEq : (memoryEntry memAfter <| Q.promotionIndex S i g ⟨j, hjProm⟩).1 = p :=
           hSpec.trans heqTgt'
         exact hEq
   -- Survivors as a mapped image.
@@ -432,19 +422,19 @@ theorem SpanEdgeMemoryTask_proof : SpanEdgeMemoryTask := by
     rw [hMapSdiff, hUnivMap, hRMap]
   -- Deletion in terms of surviving primes.
   have hEqMap : deleteMemoryIndices memAfter (retrievedIndices TR g) =
-      ((Finset.univ \ retrievedIndices TR g).val.map (memoryEntry memAfter)) :=
+      ((Finset.univ \ retrievedIndices TR g).val.map <| memoryEntry memAfter) :=
     deleteMemoryIndices_eq_map _ _
   have hDeleteEq : deleteMemoryIndices memAfter (retrievedIndices TR g) =
       (Pafter \ PromVals).val.map f0 := by
     rw [hEqMap]
     -- `(univ \ R).val.map memoryEntry = ((univ \ R).map primeEmb).val.map f0`
-    have hMapEntry : ((Finset.univ \ retrievedIndices TR g).val.map (memoryEntry memAfter)) =
+    have hMapEntry : ((Finset.univ \ retrievedIndices TR g).val.map <| memoryEntry memAfter) =
         (((Finset.univ \ retrievedIndices TR g).map primeEmb).val.map f0) := by
       have hmv : ((((Finset.univ \ retrievedIndices TR g).map primeEmb).val)) =
           (((Finset.univ \ retrievedIndices TR g).val.map ⇑primeEmb)) :=
         Finset.map_val _ _
       have hmm : ((((Finset.univ \ retrievedIndices TR g).val.map ⇑primeEmb).map f0)) =
-          (((Finset.univ \ retrievedIndices TR g).val.map (f0 ∘ ⇑primeEmb))) :=
+          (((Finset.univ \ retrievedIndices TR g).val.map <| f0 ∘ ⇑primeEmb)) :=
         Multiset.map_map _ _ _
       rw [hmv, hmm]
       apply Multiset.map_congr rfl
@@ -474,24 +464,24 @@ theorem SpanEdgeMemoryTask_proof : SpanEdgeMemoryTask := by
     rw [e0, e1', et]
     exact congrArg (fun r : ZMod p.val => (⟨p, r⟩ : P.Particle g.val)) hZ
   -- Stored slots translate to `f1` of their source primes (source visit is a hit).
-  have hStoreResidue : ∀ j : Fin (J + F.ell),
-      ((((off0 - Q.spanAnchor (S g (Q.source i g.val j)) : ℤ)) :
+  have hStoreResidue : ∀ j : Fin <| J + F.ell,
+      ((((off0 - Q.spanAnchor (S g <| Q.source i g.val j) : ℤ)) :
         ZMod (Q.source i g.val j).val)) = 0 :=
-    fun j => Q.span_active_hit S hLife i0 g _ (Q.source_activeVisit i g j)
+    fun j => Q.span_active_hit S hLife i0 g _ <| Q.source_activeVisit i g j
   have hStorePt : ∀ j ∈ store,
       translateParticle delta (⟨Q.source i g.val j, 0⟩ : P.Particle g.val) =
         f1 (Q.source i g.val j) := by
     intro j _
     have hHit := hStoreResidue j
     have hZj : (0 : ZMod (Q.source i g.val j).val) + ((delta : ℤ):ZMod _) =
-        (((off1 - Q.spanAnchor (S g (Q.source i g.val j)) : ℤ)) :
+        (((off1 - Q.spanAnchor (S g <| Q.source i g.val j) : ℤ)) :
           ZMod (Q.source i g.val j).val) := by
       rw [← hHit, ← Int.cast_add]
       congr 1
       linear_combination -hOff
     have e1' : f1 (Q.source i g.val j) =
         (⟨Q.source i g.val j,
-          (((off1 - Q.spanAnchor (S g (Q.source i g.val j)) : ℤ)) :
+          (((off1 - Q.spanAnchor (S g <| Q.source i g.val j) : ℤ)) :
             ZMod (Q.source i g.val j).val)⟩ : P.Particle g.val) := rfl
     have et : translateParticle delta
         (⟨Q.source i g.val j, 0⟩ : P.Particle g.val) =
@@ -505,13 +495,13 @@ theorem SpanEdgeMemoryTask_proof : SpanEdgeMemoryTask := by
     rw [storedMemory_eq_map, translateMemory_map]
     have hSV : StoreVals.val = store.val.map ⇑srcEmb := Finset.map_val _ _
     have hmmS : ((store.val.map ⇑srcEmb).map f1) =
-        (store.val.map (f1 ∘ ⇑srcEmb)) :=
+        (store.val.map <| f1 ∘ ⇑srcEmb) :=
       Multiset.map_map _ _ _
     rw [hStoreVals] at hSV
     rw [hSV, hmmS]
     apply Multiset.map_congr rfl
     intro j hj
-    exact hStorePt j (Finset.mem_val.mp hj)
+    exact hStorePt j <| Finset.mem_val.mp hj
   -- Finset union as multiset sum.
   have huVal : (Pafter \ PromVals).val + StoreVals.val = Pbefore.val := by
     rw [hPbeforeEq, Finset.union_val]

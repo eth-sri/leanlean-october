@@ -18,10 +18,9 @@ derives the normal order from it.
 
 @[expose] public section
 
+namespace Erdos408
 open Filter
 open scoped Topology
-
-namespace Erdos408
 
 /--
 `f n` is $f(n) = \min\{k \geq 1 : \phi_k(n) = 1\}$, where $\phi_1 = \phi$ is Euler's totient
@@ -39,7 +38,7 @@ def HasDensity (S : Set ℕ) (α : ℝ) : Prop :=
 
 /-- The primes `p` with `x < p ≤ 2 x`. -/
 noncomputable def dyadicPrimes (x : ℝ) : Finset ℕ :=
-  (Finset.Ioc ⌊x⌋₊ ⌊2 * x⌋₊).filter Nat.Prime
+  Finset.Ioc ⌊x⌋₊ ⌊2 * x⌋₊ |>.filter Nat.Prime
 
 /-- The tuples `Q` of distinct primes with `x ^ u i < Q i ≤ x ^ v i` for every
 slot `i`. -/
@@ -63,5 +62,12 @@ def RectangleInput : Prop :=
             B (Fin.init Q)) / (dyadicPrimes x).card -
           ∑ Q ∈ slotTuples x u v, B (Fin.init Q) / ∏ i, (Q i : ℝ)| ≤
         C / Real.log (Real.log x) ^ 300
+
+end Erdos408
+
+namespace Erdos408
+
+-- Real powers, keeping the exponent type explicit even for ratios of numerals.
+scoped notation:80 x:81 " ^ᵣ " y:80 => x ^ (y : ℝ)
 
 end Erdos408

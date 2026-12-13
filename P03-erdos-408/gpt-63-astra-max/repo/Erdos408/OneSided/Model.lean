@@ -1,6 +1,6 @@
 module
 
-public import Erdos408.OneSided.Lift
+public import Erdos408.OneSided.Goodness
 
 /-!
 # Position models
@@ -28,15 +28,11 @@ The good-state tests are invariant under adding an integer to the ratio, so mode
 compared with ratios modulo `ℤ`.
 -/
 
-@[expose] public section
-
-noncomputable section
+@[expose] public noncomputable section
 
 namespace Erdos408.OneSided
-
-open Finset Real
+open Finset
 open scoped Matrix
-
 variable {K : ℕ}
 
 /-- A position model: finitely many positions, with a determinant, divisibility of the first
@@ -56,7 +52,6 @@ structure PosModel where
 attribute [instance] PosModel.instFintype PosModel.instDecEq
 
 namespace PosModel
-
 variable (M : PosModel)
 
 open scoped Classical in
@@ -70,13 +65,13 @@ abbrev State (x : ℝ) (d : Data K) := ↥(M.states x d)
 open scoped Classical in
 /-- `ω(P)`: the number of band primes dividing the first coordinate. -/
 def bandCount (x : ℝ) (d : Data K) (P : M.Pos) : ℕ :=
-  ∑ i, ((band x (d.a i)).filter fun p => M.FirstDvd p P).card
+  ∑ i, (band x (d.a i) |>.filter fun p => M.FirstDvd p P).card
 
 open scoped Classical in
 /-- The row operation `𝒯` of PD §3.2 over the model; see `Erdos408.OneSided.rowOp`. -/
 def rowOp (q A₀ x : ℝ) (d : Data K) (Y d₀ : ℝ) :
     Matrix (M.State x d) (M.State x d) ℂ := fun s s' =>
-  if (∀ i (h : Fin (padCount x)), s'.1.2 i h.castSucc = s.1.2 i h.castSucc) ∧
+  if (∀ i (h : Fin <| padCount x), s'.1.2 i h.castSucc = s.1.2 i h.castSucc) ∧
       (∀ i i' h', s'.1.2 i (Fin.last _) ≠ s.1.2 i' h') ∧
       d₀ ≤ (padProd s.1.2 : ℝ) ∧ (padProd s.1.2 : ℝ) < 2 * d₀ ∧
       (padProd s.1.2 : ℤ) ∣ M.det s.1.1 s'.1.1 then
@@ -95,7 +90,7 @@ open scoped Classical in
 /-- The slot symmetrization `𝒮` over the model. -/
 def symOp (x : ℝ) (d : Data K) : Matrix (M.State x d) (M.State x d) ℂ := fun s s' =>
   if s.1.1 = s'.1.1 ∧
-      ∃ σ : Fin K → Equiv.Perm (Fin (padCount x + 1)), ∀ i, s'.1.2 i = s.1.2 i ∘ σ i then
+      ∃ σ : Fin K → Equiv.Perm (Fin <| padCount x + 1), ∀ i, s'.1.2 i = s.1.2 i ∘ σ i then
     (((padCount x + 1).factorial ^ K : ℕ) : ℂ)⁻¹
   else 0
 
@@ -123,11 +118,13 @@ end PosModel
 /-! ### Reindexing along an equivalence of states -/
 
 section Reindex
-
 variable {α β : Type*} [Fintype α] [Fintype β]
 
+section
+variable (σ : α ≃ β)
+
 /-- Products of matrices agreeing along an equivalence of indices agree along it. -/
-private theorem mul_apply_equiv_of_apply (σ : α ≃ β) {A B : Matrix α α ℂ}
+private theorem mul_apply_equiv_of_apply {A B : Matrix α α ℂ}
     {A' B' : Matrix β β ℂ} (hA : ∀ i j, A' (σ i) (σ j) = A i j)
     (hB : ∀ i j, B' (σ i) (σ j) = B i j) (i j : α) :
     (A' * B') (σ i) (σ j) = (A * B) i j := by
@@ -135,25 +132,24 @@ private theorem mul_apply_equiv_of_apply (σ : α ≃ β) {A B : Matrix α α �
   exact (Fintype.sum_equiv σ _ _ fun k => by rw [hA, hB]).symm
 
 /-- `𝒢 𝒮 𝒯 𝒮 𝒢` agrees along an equivalence of indices when `𝒢`, `𝒮` and `𝒯` do. -/
-private theorem edge_apply_equiv_of_apply (σ : α ≃ β) {G S T : Matrix α α ℂ}
+private theorem edge_apply_equiv_of_apply {G S T : Matrix α α ℂ}
     {G' S' T' : Matrix β β ℂ} (hG : ∀ i j, G' (σ i) (σ j) = G i j)
     (hS : ∀ i j, S' (σ i) (σ j) = S i j) (hT : ∀ i j, T' (σ i) (σ j) = T i j) (i j : α) :
     (G' * S' * T' * S' * G') (σ i) (σ j) = (G * S * T * S * G) i j :=
   mul_apply_equiv_of_apply σ (mul_apply_equiv_of_apply σ
     (mul_apply_equiv_of_apply σ (mul_apply_equiv_of_apply σ hG hS) hT) hS) hG i j
 
+end
+
 /-- `(𝒜𝒜^*)^R` agrees along an equivalence of indices when `𝒜` does. -/
 private theorem momentPow_apply_equiv_of_apply [DecidableEq α] [DecidableEq β] (σ : α ≃ β)
     {A : Matrix α α ℂ} {A' : Matrix β β ℂ} (hA : ∀ i j, A' (σ i) (σ j) = A i j) (R : ℕ) (i j : α) :
     ((A' * A'ᴴ) ^ R) (σ i) (σ j) = ((A * Aᴴ) ^ R) i j := by
   -- `𝒜𝒜^*` agrees
-  have hAA : ∀ i j, (A' * A'ᴴ) (σ i) (σ j) = (A * Aᴴ) i j :=
-    mul_apply_equiv_of_apply σ hA fun i j => by simp [Matrix.conjTranspose_apply, hA]
   induction R generalizing i j with
   | zero => simp [Matrix.one_apply, σ.injective.eq_iff]
   | succ R ih =>
-    rw [pow_succ, pow_succ]
-    exact mul_apply_equiv_of_apply σ ih hAA i j
+    exact mul_apply_equiv_of_apply σ ih (mul_apply_equiv_of_apply σ hA fun i j => by simp [Matrix.conjTranspose_apply, hA]) i j
 
 end Reindex
 
@@ -176,7 +172,7 @@ theorem goodFirst_add_intCast (Y d₀ : ℝ) {J : ℕ} (r : ℝ) (k : ℤ) (p : 
   simp only [GoodFirst, h]
 
 /-- The separation in test (ii) is invariant under adding an integer to the ratio. -/
-theorem separated_add_intCast (x : ℝ) (d : Data K) (d₀ : ℝ) (I : Finset (Fin K)) (i : Fin K)
+theorem separated_add_intCast (x : ℝ) (d : Data K) (d₀ : ℝ) (I : Finset <| Fin K) (i : Fin K)
     {J : ℕ} (r : ℝ) (k : ℤ) (p : Lists K J) (T : Fin K → ℕ) :
     Separated x d d₀ I i (r + k) p T ↔ Separated x d d₀ I i r p T := by
   have h (A B C : ℕ) :
@@ -190,7 +186,7 @@ theorem goodSecond_add_intCast (x : ℝ) (d : Data K) (d₀ : ℝ) {J : ℕ} (r 
     (p : Lists K J) : GoodSecond x d d₀ (r + k) p ↔ GoodSecond x d d₀ r p := by
   simp only [GoodSecond]
   refine forall_congr' fun I => forall_congr' fun hI => ?_
-  rw [filter_congr fun T _ => not_congr (separated_add_intCast x d d₀ I _ r k p T)]
+  rw [filter_congr fun T _ => not_congr <| separated_add_intCast x d d₀ I _ r k p T]
 
 /-! ### The moments over base positions -/
 
@@ -210,20 +206,20 @@ theorem PosModel.sum_moment (M : PosModel) (q A₀ x : ℝ) (d : Data K) (Y d₀
   by_cases h : s.1.1 = s'.1.1
   · simp [h]
   · simp only [h, ite_false]
-    exact sum_eq_zero fun P₀ _ => ite_eq_right_iff.2 fun hP => (h (hP.1.trans hP.2.symm)).elim
+    exact sum_eq_zero fun P₀ _ => ite_eq_right_iff.2 fun hP => h (hP.1.trans hP.2.symm) |>.elim
 
 /-! ### Isomorphisms of models -/
 
 /-- The band elements are prime. -/
 theorem prime_of_mem_band {x a : ℝ} {p : ℕ} (hp : p ∈ band x a) : p.Prime :=
-  (mem_filter.1 hp).2
+  mem_filter.1 hp |>.2
 
 /-- The labels of a list are prime. -/
 theorem prime_of_mem_lists {x : ℝ} {d : Data K} {J : ℕ} {p : Lists K J} (hp : p ∈ lists x d J)
-    (i : Fin K) (h : Fin (J + 1)) : (p i h).Prime := by
+    (i : Fin K) (h : Fin <| J + 1) : p i h |>.Prime := by
   classical
-  exact prime_of_mem_band (Fintype.mem_piFinset.1 (Fintype.mem_piFinset.1
-    (mem_filter.1 hp).1 i) h)
+  exact prime_of_mem_band <| Fintype.mem_piFinset.1 (Fintype.mem_piFinset.1
+    (mem_filter.1 hp).1 i) h
 
 /-- An isomorphism of position models: a bijection of positions preserving the determinant,
 divisibility by primes, and the ratio modulo `ℤ`. -/
@@ -235,7 +231,6 @@ structure PosModel.Iso (M N : PosModel) where
   ratio_sub : ∀ P, ∃ k : ℤ, N.ratio (toEquiv P) - M.ratio P = k
 
 namespace PosModel.Iso
-
 variable {M N : PosModel} (e : M.Iso N)
 
 /-- The states correspond under an isomorphism: map the position, keep the lists. -/
@@ -243,15 +238,15 @@ def stateEquiv (x : ℝ) (d : Data K) : M.State x d ≃ N.State x d where
   toFun s := ⟨(e.toEquiv s.1.1, s.1.2), by
     have hs := s.2
     simp only [PosModel.states, mem_filter, mem_product, mem_univ, true_and] at hs ⊢
-    exact ⟨hs.1, fun i h => (e.firstDvd_iff _ (prime_of_mem_lists hs.1 i h) _).2 (hs.2 i h)⟩⟩
+    exact ⟨hs.1, fun i h => e.firstDvd_iff _ (prime_of_mem_lists hs.1 i h) _ |>.2 <| hs.2 i h⟩⟩
   invFun s := ⟨(e.toEquiv.symm s.1.1, s.1.2), by
     have hs := s.2
     simp only [PosModel.states, mem_filter, mem_product, mem_univ, true_and] at hs ⊢
-    refine ⟨hs.1, fun i h => (e.firstDvd_iff _ (prime_of_mem_lists hs.1 i h) _).1 ?_⟩
+    refine ⟨hs.1, fun i h => e.firstDvd_iff _ (prime_of_mem_lists hs.1 i h) _ |>.1 ?_⟩
     rw [e.toEquiv.apply_symm_apply]
     exact hs.2 i h⟩
-  left_inv s := Subtype.ext (Prod.ext (e.toEquiv.symm_apply_apply _) rfl)
-  right_inv s := Subtype.ext (Prod.ext (e.toEquiv.apply_symm_apply _) rfl)
+  left_inv s := Subtype.ext <| Prod.ext (e.toEquiv.symm_apply_apply _) rfl
+  right_inv s := Subtype.ext <| Prod.ext (e.toEquiv.apply_symm_apply _) rfl
 
 open scoped Classical in
 /-- An isomorphism preserves `ω`. -/
@@ -295,13 +290,13 @@ end PosModel.Iso
 theorem PosModel.Iso.moment_eq {M N : PosModel} (e : M.Iso N) (q A₀ x : ℝ) (d : Data K)
     (Y d₀ : ℝ) (P₀ : M.Pos) :
     N.moment q A₀ x d Y d₀ (e.toEquiv P₀) = M.moment q A₀ x d Y d₀ P₀ := by
-  rw [PosModel.moment, PosModel.moment, ← (e.stateEquiv x d).sum_comp]
+  rw [PosModel.moment, PosModel.moment, ← e.stateEquiv x d |>.sum_comp]
   congr 1
   refine sum_congr rfl fun s _ => ?_
-  rw [← (e.stateEquiv x d).sum_comp]
+  rw [← e.stateEquiv x d |>.sum_comp]
   refine sum_congr rfl fun s' _ => ?_
   -- the states and `(𝒜𝒜^*)^R` correspond
-  rw [momentPow_apply_equiv_of_apply _ (e.edgeOp_stateEquiv q A₀ x d Y d₀)]
+  rw [momentPow_apply_equiv_of_apply _ <| e.edgeOp_stateEquiv q A₀ x d Y d₀]
   simp only [stateEquiv, Equiv.coe_fn_mk, e.toEquiv.apply_eq_iff_eq]
 
 /-! ### The physical model -/
@@ -317,25 +312,26 @@ open scoped Classical in
 /-- The physical states are the states of the physical model. -/
 def physStateEquiv (x : ℝ) (d : Data K) (Y d₀ : ℝ) :
     State x d Y d₀ ≃ (physModel d Y d₀).State x d where
-  toFun s := ⟨(⟨s.1.1, (mem_product.1 (mem_filter.1 s.2).1).1⟩, s.1.2),
-    mem_filter.2 ⟨mem_product.2 ⟨mem_univ _, (mem_product.1 (mem_filter.1 s.2).1).2⟩,
-      (mem_filter.1 s.2).2⟩⟩
+  toFun s := ⟨(⟨s.1.1, mem_product.1 (mem_filter.1 s.2).1 |>.1⟩, s.1.2),
+    mem_filter.2 ⟨mem_product.2 ⟨mem_univ _, mem_product.1 (mem_filter.1 s.2).1 |>.2⟩,
+      mem_filter.1 s.2 |>.2⟩⟩
   invFun s := ⟨(s.1.1.1, s.1.2),
-    mem_filter.2 ⟨mem_product.2 ⟨s.1.1.2, (mem_product.1 (mem_filter.1 s.2).1).2⟩,
-      (mem_filter.1 s.2).2⟩⟩
+    mem_filter.2 ⟨mem_product.2 ⟨s.1.1.2, mem_product.1 (mem_filter.1 s.2).1 |>.2⟩,
+      mem_filter.1 s.2 |>.2⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 /-- `ω` in the physical model is `ω` of the first coordinate. -/
-theorem physModel_bandCount (x : ℝ) (d : Data K) (Y d₀ : ℝ) (P : (physModel d Y d₀).Pos) :
+theorem physModel_bandCount (x : ℝ) (d : Data K) (Y d₀ : ℝ) (P : physModel d Y d₀ |>.Pos) :
     (physModel d Y d₀).bandCount x d P = bandCount x d P.1.1 := by
   simp only [PosModel.bandCount, bandCount, primeCount, physModel]
-  refine sum_congr rfl fun i _ => ?_
-  exact congrArg card (filter_congr_decidable _ _ _)
+  linarith
+
+section
+variable (q A₀ x : ℝ) (d : Data K) (Y d₀ : ℝ)
 
 /-- The physical model's `𝒜` is the physical `𝒜`. -/
-theorem physModel_edgeOp_physStateEquiv (q A₀ x : ℝ) (d : Data K) (Y d₀ : ℝ)
-    (s s' : State x d Y d₀) :
+theorem physModel_edgeOp_physStateEquiv (s s' : State x d Y d₀) :
     (physModel d Y d₀).edgeOp q A₀ x d Y d₀ (physStateEquiv x d Y d₀ s)
       (physStateEquiv x d Y d₀ s') = edgeOp q A₀ x d Y d₀ s s' := by
   refine edge_apply_equiv_of_apply _ (fun s s' => ?_) (fun s s' => ?_) (fun s s' => ?_) s s'
@@ -351,16 +347,18 @@ theorem physModel_edgeOp_physStateEquiv (q A₀ x : ℝ) (d : Data K) (Y d₀ : 
 
 /-- The determinant moment of `Lift.lean` is the sum of the physical moments over the base
 positions. -/
-theorem detMoment_eq_sum_moment (q A₀ x : ℝ) (d : Data K) (Y d₀ : ℝ) :
+theorem detMoment_eq_sum_moment :
     detMoment q A₀ x d Y d₀ = ∑ P₀, (physModel d Y d₀).moment q A₀ x d Y d₀ P₀ := by
-  rw [PosModel.sum_moment, detMoment, ← (physStateEquiv x d Y d₀).sum_comp]
+  rw [PosModel.sum_moment, detMoment, ← physStateEquiv x d Y d₀ |>.sum_comp]
   congr 1
   refine sum_congr rfl fun s _ => ?_
-  rw [← (physStateEquiv x d Y d₀).sum_comp]
+  rw [← physStateEquiv x d Y d₀ |>.sum_comp]
   refine sum_congr rfl fun s' _ => ?_
   -- the states and `(𝒜𝒜^*)^R` correspond
-  rw [momentPow_apply_equiv_of_apply _ (physModel_edgeOp_physStateEquiv q A₀ x d Y d₀)]
-  exact if_congr ⟨fun h => Subtype.ext h, fun h => congrArg Subtype.val h⟩ rfl rfl
+  rw [momentPow_apply_equiv_of_apply _ <| physModel_edgeOp_physStateEquiv q A₀ x d Y d₀]
+  exact if_congr ⟨fun h => Subtype.ext h, congrArg Subtype.val⟩ rfl rfl
+
+end
 
 /-! ### The model at a real root -/
 
@@ -381,8 +379,8 @@ def rootBound (U V : ℝ) : ℕ := ⌈2 * (16 * U + 2 * V + 1) ^ 2⌉₊
 /-- The primitive `z` with `g(ϱ) z ∈ Ω`, where `g(ϱ) = (u, ur; v, vr + 1/u)`, so that
 `(g z)₁ = u τ(z)` and `(g z)₂ = v τ(z) + z₂/u`. -/
 def rootPositions (U V u v r : ℝ) : Finset (ℤ × ℤ) :=
-  ((Icc (-(rootBound U V : ℤ)) (rootBound U V)) ×ˢ
-      (Icc (-(rootBound U V : ℤ)) (rootBound U V))).filter fun z =>
+  ((Icc (-(rootBound U V : ℤ)) <| rootBound U V) ×ˢ
+      (Icc (-(rootBound U V : ℤ)) <| rootBound U V)).filter fun z =>
     Int.gcd z.1 z.2 = 1 ∧ U ≤ u * tau r z ∧ u * tau r z ≤ 16 * U ∧
       V ≤ v * tau r z + z.2 / u ∧ v * tau r z + z.2 / u ≤ 2 * V
 

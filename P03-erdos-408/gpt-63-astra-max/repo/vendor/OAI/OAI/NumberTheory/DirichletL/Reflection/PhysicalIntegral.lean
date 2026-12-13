@@ -1,42 +1,57 @@
 module
 
-public import OAI.NumberTheory.DirichletL.Reflection.CoprimeSource
+public import OAI.NumberTheory.DirichletL.Reflection.KernelActual
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
-
-namespace SevenEighths.InverseReflectedPhase
-open scoped Classical BigOperators ContDiff
-open MeasureTheory FourierBridge InverseKernelSourceUniform CompletedDyadic
-open ActualEisensteinCubic CubicEisenstein CompletedGauss CanonicalQuadraticSieve
-noncomputable section
-local notation "Eis" => ActualEisensteinCubic.O
+namespace OAI.SevenEighths.InverseReflectedPhase
+open scoped Classical
+open CubicEisenstein CanonicalQuadraticSieve
 variable {φ σ : Type*} [Fintype φ] [Fintype σ] {N a c : Eis} {mode : Bool}
 
-def finitePhysicalKernelRow (F : PrimeFamily φ) (K : Ideal Eis) (hK : Admissible K)
-    (S : Ideal Eis→PrimeFamily σ) (jF : φ→ℕ) (Pset nset bset : Finset (Ideal Eis))
+abbrev CoprimeSourceIndex (K : EisIdeal) (Pset nset bset : EisIdeals) :=
+  {P : Pset // IsCoprime K P.val} × nset × bset
+
+instance (K : EisIdeal) (Pset nset bset : EisIdeals) :
+    Fintype <| CoprimeSourceIndex K Pset nset bset := inferInstanceAs
+      (Fintype ({P : Pset // IsCoprime K P.val} × nset × bset))
+
+theorem weightedPhysicalReflectedRow_eq_coprime_source
+    (F : PrimeFamily φ) (K : EisIdeal) (hK : Admissible K)
+    (S : EisIdeal→PrimeFamily σ) (jF : φ→ℕ) (Pset nset bset : EisIdeals)
     (D : ∀ P : Pset, IsCoprime K P.val →
-      ControlledStratumArithmetic (F.reflected K hK (S P.val)).generator N a c mode)
-    (s : FixedCuspShape (ControlledStratumArithmetic.fixedCusp a c mode)) (hc : c≠0)
+      ControlledStratumArithmetic (F.reflected K hK <| S P.val).generator N a c mode)
+    (s : FixedCuspShape <| ControlledStratumArithmetic.fixedCusp a c mode) (hc : c≠0)
+    (r aw : EisIdeal→ℂ) (w : EisIdeal→EisIdeal→ℂ) (u : Eisˣ) (m : ℕ) :
+    weightedPhysicalReflectedRow F K hK S jF Pset nset bset D s hc r aw w u m =
+      ∑ x : CoprimeSourceIndex K Pset nset bset,
+        r K*aw x.1.val.val*w x.2.1.val x.2.2.val*
+          actualMixedCoefficient F K hK (S x.1.val.val) jF (D x.1.val x.1.property) s hc u m x.2.1.val x.2.2.val := by
+  unfold weightedPhysicalReflectedRow CoprimeSourceIndex
+  simp only [Fintype.sum_prod_type]
+  apply Finset.sum_congr_set {P : Pset | IsCoprime K P.val}
+  · intro P hP
+    simp only [Set.mem_ofPred_eq] at hP
+    simp only [dite_eq_left hP]
+    rw [Finset.sum_coe_sort nset fun n => ∑ b : bset,
+      r K*aw P.val*w n b.val*actualMixedCoefficient F K hK (S P.val) jF (D P hP) s hc u m n b.val]
+    apply Finset.sum_congr rfl
+    intro n hn
+    exact Finset.sum_coe_sort bset (fun b =>
+      r K*aw P.val*w n b*actualMixedCoefficient F K hK (S P.val) jF (D P hP) s hc u m n b) |>.symm
+  · simp_all
+
+open scoped ContDiff
+
+def weightedFinitePhysicalKernelRow (F : PrimeFamily φ) (K : EisIdeal) (hK : Admissible K)
+    (S : EisIdeal→PrimeFamily σ) (jF : φ→ℕ) (Pset nset bset : EisIdeals)
+    (D : ∀ P : Pset, IsCoprime K P.val →
+      ControlledStratumArithmetic (F.reflected K hK <| S P.val).generator N a c mode)
+    (s : FixedCuspShape <| ControlledStratumArithmetic.fixedCusp a c mode) (hc : c≠0)
     (u : Eisˣ) (m : ℕ) (windows : Fin 4→ℝ→ℂ) (QK QP Qn Qb : ℝ)
-    (W : ℝ→ℂ) (θ X : ℝ) : ℂ :=
+    (W : ℝ→ℂ) (θ X : ℝ) (r₀ aw₀ : EisIdeal→ℂ) (w₀ : EisIdeal→EisIdeal→ℂ) : ℂ :=
   ∑ x : CoprimeSourceIndex K Pset nset bset,
-    actualKernelSourceTerm F K hK (S x.1.val.val) jF (D x.1.val x.1.property) s hc
+    r₀ K*aw₀ x.1.val.val*w₀ x.2.1.val x.2.2.val*actualKernelSourceTerm F K hK (S x.1.val.val) jF (D x.1.val x.1.property) s hc
       u m x.2.1.val x.2.2.val windows QK QP Qn Qb W θ X
 
-def weightedFinitePhysicalKernelRow (F : PrimeFamily φ) (K : Ideal Eis) (hK : Admissible K)
-    (S : Ideal Eis→PrimeFamily σ) (jF : φ→ℕ) (Pset nset bset : Finset (Ideal Eis))
-    (D : ∀ P : Pset, IsCoprime K P.val →
-      ControlledStratumArithmetic (F.reflected K hK (S P.val)).generator N a c mode)
-    (s : FixedCuspShape (ControlledStratumArithmetic.fixedCusp a c mode)) (hc : c≠0)
-    (u : Eisˣ) (m : ℕ) (windows : Fin 4→ℝ→ℂ) (QK QP Qn Qb : ℝ)
-    (W : ℝ→ℂ) (θ X : ℝ) (r₀ aw₀ : Ideal Eis→ℂ) (w₀ : Ideal Eis→Ideal Eis→ℂ) : ℂ :=
-  ∑ x : CoprimeSourceIndex K Pset nset bset,
-    (r₀ K*aw₀ x.1.val.val*w₀ x.2.1.val x.2.2.val)*actualKernelSourceTerm F K hK (S x.1.val.val) jF (D x.1.val x.1.property) s hc
-      u m x.2.1.val x.2.2.val windows QK QP Qn Qb W θ X
-
-end
-end SevenEighths.InverseReflectedPhase
-
-end OAI
+end OAI.SevenEighths.InverseReflectedPhase

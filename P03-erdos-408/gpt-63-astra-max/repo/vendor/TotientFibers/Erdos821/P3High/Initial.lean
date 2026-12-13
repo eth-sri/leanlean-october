@@ -5,28 +5,13 @@ public import Erdos821.P3High.GhostRelabel
 /-! The initial boundary with prescribed initial big labels: each prescribed slot replaces
 its total tilted mass by a point mass. -/
 
-@[expose] public section
-
-set_option autoImplicit false
-
-noncomputable section
-open scoped BigOperators
-attribute [local instance] Classical.propDecidable
+@[expose] public noncomputable section
 
 namespace Erdos821.P3High
-
-open Erdos821.Blueprint.Graph hiding BirthAddress EdgeChoice GhostChoice MemoryHistory
-  TransferChoice TransferMode absoluteMemoryEdgeKernel absoluteMemoryGhostKernel
-  absoluteScaledMemoryGhostKernel deleteMemoryIndices distinctMemoryExpression
-  edgeChoiceCoefficient edgeChoiceValid edgeDelta edgeForward edgeSymmetryFactor freshBigFactor
-  ghostBirthCount ghostChoiceValid ghostChoiceWeight ghostReversalFactor memoryEdgeKernel
-  memoryEntry memoryGhostKernel permuteActive rawEdgeValid rawEdgeWeight retrievedIndices
-  smallDamping smallOmega smallTargetFactor storedMemory transferModeAccept translateMemory
-  translateParticle translateSmallResidues zeroBirthBatch zeroMemoryIndices
+open Erdos821.Blueprint.Graph hiding permuteActive
 open Erdos821.S2Core Erdos821.P3Lowrank
-
+attribute [local instance] Classical.propDecidable
 attribute [local instance] bmsFintype
-
 variable {F : FixedData} {P : PrimeGroups}
 
 theorem smallPhysical_relabel {M : ℕ} (y : P.SmallResidues) (a : P.Labels M) (g : P.BigGroup)
@@ -50,9 +35,9 @@ theorem tilted_prod_relabel_all (F : FixedData) (n : ℕ) {M : ℕ} (a : P.Label
       tiltedMu F P n g.val (a g.val h) =
     (∏ g' : P.BigGroup, ∏ i : Fin M, tiltedMu F P n g'.val (a g'.val i)) *
       tiltedMu F P n g.val p := by
-  let f : P.BigGroup × Fin M → ℝ := fun x => tiltedMu F P n x.1.val (a x.1.val x.2)
+  let f : P.BigGroup × Fin M → ℝ := fun x => tiltedMu F P n x.1.val <| a x.1.val x.2
   have hpt : (fun x : P.BigGroup × Fin M =>
-      tiltedMu F P n x.1.val (relabelLabels a g h p x.1.val x.2)) =
+      tiltedMu F P n x.1.val <| relabelLabels a g h p x.1.val x.2) =
       Function.update f (g, h) (tiltedMu F P n g.val p) := by
     funext x
     by_cases hx : x = (g, h)
@@ -60,43 +45,30 @@ theorem tilted_prod_relabel_all (F : FixedData) (n : ℕ) {M : ℕ} (a : P.Label
       simp only [Function.update_self, relabelLabels_self]
     · rw [Function.update_of_ne hx]
       rcases x with ⟨g', i⟩
-      simp only [f]
       rw [relabelLabels_of_ne a g h p g' i hx]
-  have key := prod_update_mul f (g, h) (tiltedMu F P n g.val p)
-  rw [← hpt] at key
-  rw [Fintype.prod_prod_type, Fintype.prod_prod_type] at key
+  have key := prod_update_mul f (g, h) <| tiltedMu F P n g.val p
+  rw [← hpt, Fintype.prod_prod_type, Fintype.prod_prod_type] at key
   exact key
 
-theorem memoryMass_relabel (F : FixedData) (J n : ℕ) (z : P.MemoryState (J + F.ell))
-    (g : P.BigGroup) (h : Fin (J + F.ell)) (p : P.Prime g.val) :
+theorem memoryMass_relabel (F : FixedData) (J n : ℕ) (z : P.MemoryState <| J + F.ell)
+    (g : P.BigGroup) (h : Fin <| J + F.ell) (p : P.Prime g.val) :
     P.memoryMass F J n (relabelState g h p z) * tiltedMu F P n g.val (z.2.1 g.val h) =
       P.memoryMass F J n z * tiltedMu F P n g.val p := by
-  have hiff : P.smallPhysical (relabelState g h p z).1 (relabelState g h p z).2.1 ↔
-      P.smallPhysical z.1 z.2.1 := smallPhysical_relabel z.1 z.2.1 g h p
+  have hiff := smallPhysical_relabel z.1 z.2.1 g h p
   unfold PrimeGroups.memoryMass
   split_ifs with h1 h2 h2
   · simp only [relabelState]
     have key := tilted_prod_relabel_all F n z.2.1 g h p
-    calc (Fintype.card P.SmallResidues : ℝ)⁻¹ *
-          (∏ g : P.SmallGroup, (P.V g.val) ^ (-(J + F.ell : ℕ) : ℤ)) *
-          (∏ g' : P.BigGroup, ∏ i, tiltedMu F P n g'.val (relabelLabels z.2.1 g h p g'.val i)) *
-          (∏ g : P.BigGroup, P.groupMemoryMass F n g.val (z.2.2 g)) *
-          tiltedMu F P n g.val (z.2.1 g.val h)
-        = ((∏ g' : P.BigGroup, ∏ i, tiltedMu F P n g'.val (relabelLabels z.2.1 g h p g'.val i)) *
-            tiltedMu F P n g.val (z.2.1 g.val h)) *
-          ((Fintype.card P.SmallResidues : ℝ)⁻¹ *
-            (∏ g : P.SmallGroup, (P.V g.val) ^ (-(J + F.ell : ℕ) : ℤ)) *
-            (∏ g : P.BigGroup, P.groupMemoryMass F n g.val (z.2.2 g))) := by ring
-      _ = _ := by rw [key]; ring
+    grind
   · exact absurd (hiff.mp h1) h2
   · exact absurd (hiff.mpr h2) h1
-  · rw [zero_mul, zero_mul]
+  ring
 
 /-- Initial boundary term: empty memory and absolute mass. -/
-def initTerm (F : FixedData) (J n : ℕ) (z : P.MemoryState (J + F.ell)) : ℝ :=
+def initTerm (F : FixedData) (J n : ℕ) (z : P.MemoryState <| J + F.ell) : ℝ :=
   if ∀ g, z.2.2 g = 0 then |P.memoryMass F J n z| else 0
 
-theorem initTerm_nonneg (F : FixedData) (J n : ℕ) (z : P.MemoryState (J + F.ell)) :
+theorem initTerm_nonneg (F : FixedData) (J n : ℕ) (z : P.MemoryState <| J + F.ell) :
     0 ≤ initTerm F J n z := by
   unfold initTerm
   split_ifs
@@ -128,14 +100,14 @@ theorem init_single (F : FixedData) (J n B : ℕ)
   · have hz : ∀ z : BoundedMemoryState P (J + F.ell) B,
         ¬ (Q z.val ∧ (z.val.2.1 g.val h).val = vx) := by
       rintro z ⟨-, he⟩
-      exact hvx (he ▸ (z.val.2.1 g.val h).property)
-    rw [Finset.sum_eq_zero fun z _ => ite_eq_right (hz z)]
+      exact hvx <| he ▸ (z.val.2.1 g.val h).property
+    rw [Finset.sum_eq_zero fun z _ => ite_eq_right <| hz z]
     exact hRHS0
   let α : P.Prime g.val := ⟨vx, hvx⟩
   have hmu : muHat F P n g vx = tiltedMu F P n g.val α := muHat_of_mem F P n g α
-  let T := Finset.univ.filter (fun z : BoundedMemoryState P (J + F.ell) B =>
-    Q z.val ∧ z.val.2.1 g.val h = α)
-  let S := Finset.univ.filter (fun z : BoundedMemoryState P (J + F.ell) B => Q z.val)
+  let T := Finset.univ.filter fun z : BoundedMemoryState P (J + F.ell) B =>
+    Q z.val ∧ z.val.2.1 g.val h = α
+  let S := Finset.univ.filter fun z : BoundedMemoryState P (J + F.ell) B => Q z.val
   have hLHS : (∑ z : BoundedMemoryState P (J + F.ell) B,
       (if Q z.val ∧ (z.val.2.1 g.val h).val = vx then initTerm F J n z.val else 0)) =
       ∑ z ∈ T, initTerm F J n z.val := by
@@ -144,10 +116,10 @@ theorem init_single (F : FixedData) (J n B : ℕ)
     intro z _
     by_cases hc : Q z.val ∧ z.val.2.1 g.val h = α
     · rw [ite_eq_left ⟨hc.1, congrArg Subtype.val hc.2⟩, ite_eq_left hc]
-    · rw [ite_eq_right (fun h' => hc ⟨h'.1, Subtype.ext h'.2⟩), ite_eq_right hc]
+    · rw [ite_eq_right fun h' => hc ⟨h'.1, Subtype.ext h'.2⟩, ite_eq_right hc]
   have hS : (∑ z : BoundedMemoryState P (J + F.ell) B,
       (if Q z.val then initTerm F J n z.val else 0)) = ∑ z ∈ S, initTerm F J n z.val :=
-    (Finset.sum_filter _ _).symm
+    Finset.sum_filter _ _ |>.symm
   have key := relabel_sum_le (fun z : BoundedMemoryState P (J + F.ell) B => initTerm F J n z.val)
     T S Finset.univ (fun z p => relabelB g h p z) (tiltedMu F P n g.val)
     (tiltedMu F P n g.val α) 1
@@ -155,35 +127,35 @@ theorem init_single (F : FixedData) (J n B : ℕ)
     (by
       intro z hz p _
       rw [Finset.mem_filter] at hz ⊢
-      exact ⟨Finset.mem_univ _, (hQ p z.val).mpr hz.2.1⟩)
+      exact ⟨Finset.mem_univ _, hQ p z.val |>.mpr hz.2.1⟩)
     (by
       intro z1 hz1 p1 _ z2 hz2 p2 _ he
       have he' : relabelState g h p1 z1.val = relabelState g h p2 z2.val :=
         congrArg Subtype.val he
       have hp : p1 = p2 := by
-        have h3 := congrArg (fun z : P.MemoryState (J + F.ell) => z.2.1 g.val h) he'
+        have h3 := congrArg (fun z : P.MemoryState <| J + F.ell => z.2.1 g.val h) he'
         change relabelLabels z1.val.2.1 g h p1 g.val h =
           relabelLabels z2.val.2.1 g h p2 g.val h at h3
         rwa [relabelLabels_self, relabelLabels_self] at h3
       refine ⟨?_, hp⟩
       apply Subtype.ext
-      have h1 : z1.val.2.1 g.val h = α := (Finset.mem_filter.1 hz1).2.2
-      have h2 : z2.val.2.1 g.val h = α := (Finset.mem_filter.1 hz2).2.2
+      have h1 : z1.val.2.1 g.val h = α := Finset.mem_filter.1 hz1 |>.2.2
+      have h2 : z2.val.2.1 g.val h = α := Finset.mem_filter.1 hz2 |>.2.2
       calc z1.val = relabelState g h α (relabelState g h p1 z1.val) := by
             rw [relabelState_relabel, ← h1, relabelState_eq_self]
         _ = relabelState g h α (relabelState g h p2 z2.val) := by rw [he']
         _ = z2.val := by rw [relabelState_relabel, ← h2, relabelState_eq_self])
     (by
       intro z hz p _
-      have hlab : z.val.2.1 g.val h = α := (Finset.mem_filter.1 hz).2.2
+      have hlab : z.val.2.1 g.val h = α := Finset.mem_filter.1 hz |>.2.2
       change initTerm F J n z.val * tiltedMu F P n g.val p =
         initTerm F J n (relabelState g h p z.val) * tiltedMu F P n g.val α
       unfold initTerm
       by_cases hem : ∀ g', z.val.2.2 g' = 0
       · have hem' : ∀ g', (relabelState g h p z.val).2.2 g' = 0 := hem
         rw [ite_eq_left hem, ite_eq_left hem']
-        have hM := congrArg abs (memoryMass_relabel F J n z.val g h p)
-        rw [abs_mul, abs_mul, abs_of_pos (hμ _ _), abs_of_pos (hμ _ _), hlab] at hM
+        have hM := congrArg abs <| memoryMass_relabel F J n z.val g h p
+        rw [abs_mul, abs_mul, abs_of_pos <| hμ _ _, abs_of_pos <| hμ _ _, hlab] at hM
         exact hM.symm
       · have hem' : ¬ ∀ g', (relabelState g h p z.val).2.2 g' = 0 := hem
         rw [ite_eq_right hem, ite_eq_right hem', zero_mul, zero_mul])
@@ -212,21 +184,14 @@ theorem init_slots (F : FixedData) (J n B : ℕ)
             then initTerm F J n z.val else 0) := by
         intro z
         by_cases h1 : ∀ x ∈ insert y S, (z.val.2.1 x.1.val x.2).val = vals x
-        · rw [ite_eq_left h1, ite_eq_left ⟨fun x hx => h1 x (Finset.mem_insert_of_mem hx),
-            h1 y (Finset.mem_insert_self y S)⟩]
-        · rw [ite_eq_right h1, ite_eq_right]
-          rintro ⟨h2, h3⟩
-          apply h1
-          intro x hx
-          rcases Finset.mem_insert.1 hx with rfl | hx
-          · exact h3
-          · exact h2 x hx
-      rw [Finset.sum_congr rfl (fun z _ => hrw z)]
-      have hQ : ∀ (p : P.Prime y.1.val) (z : P.MemoryState (J + F.ell)),
-          (∀ x ∈ S, ((relabelState y.1 y.2 p z).2.1 x.1.val x.2).val = vals x) ↔
+        · grind
+        · grind
+      rw [Finset.sum_congr rfl fun z _ => hrw z]
+      have hQ : ∀ (p : P.Prime y.1.val) (z : P.MemoryState <| J + F.ell),
+          (∀ x ∈ S, (relabelState y.1 y.2 p z |>.2.1 x.1.val x.2).val = vals x) ↔
             (∀ x ∈ S, (z.2.1 x.1.val x.2).val = vals x) := by
         intro p z
-        have hx : ∀ x ∈ S, ((relabelState y.1 y.2 p z).2.1 x.1.val x.2).val = vals x ↔
+        have hx : ∀ x ∈ S, (relabelState y.1 y.2 p z |>.2.1 x.1.val x.2).val = vals x ↔
             (z.2.1 x.1.val x.2).val = vals x := by
           intro x hxS
           have hne : (x.1, x.2) ≠ (y.1, y.2) := by
@@ -235,27 +200,20 @@ theorem init_slots (F : FixedData) (J n B : ℕ)
             exact hy hxS
           change (relabelLabels z.2.1 y.1 y.2 p x.1.val x.2).val = vals x ↔ _
           rw [relabelLabels_of_ne _ y.1 y.2 p x.1 x.2 hne]
-        exact ⟨fun h x hxS => (hx x hxS).mp (h x hxS), fun h x hxS => (hx x hxS).mpr (h x hxS)⟩
+        exact ⟨fun h x hxS => hx x hxS |>.mp <| h x hxS, fun h x hxS => hx x hxS |>.mpr <| h x hxS⟩
       have hstep := init_single F J n B hμ hmass1
-        (fun z => ∀ x ∈ S, (z.2.1 x.1.val x.2).val = vals x) y hQ (vals y)
-      have hm0 : 0 ≤ muHat F P n y.1 (vals y) := muHat_nonneg F P n hμ _ _
-      calc _ ≤ muHat F P n y.1 (vals y) * ∑ z : BoundedMemoryState P (J + F.ell) B,
-              (if ∀ x ∈ S, (z.val.2.1 x.1.val x.2).val = vals x
-                then initTerm F J n z.val else 0) := by
-            convert hstep
-        _ ≤ muHat F P n y.1 (vals y) * ((∏ x ∈ S, muHat F P n x.1 (vals x)) *
-              ∑ z : BoundedMemoryState P (J + F.ell) B, initTerm F J n z.val) :=
-            mul_le_mul_of_nonneg_left ih hm0
-        _ = _ := by rw [Finset.prod_insert hy]; ring
+        (fun z => ∀ x ∈ S, (z.2.1 x.1.val x.2).val = vals x) y hQ <| vals y
+      exact le_trans (by
+            convert hstep) <| le_of_le_of_eq (mul_le_mul_of_nonneg_left ih <| muHat_nonneg F P n hμ _ _) <| by rw [Finset.prod_insert hy]; ring
 
 theorem initTerm_sum_le {J m : ℕ} (A : Model F P J m) (n B : ℕ) :
     ∑ z : BoundedMemoryState P (J + F.ell) B, initTerm F J n z.val ≤
       initialMemoryBoundaryMass A n := by
-  let T := (Finset.univ.filter (fun s : BoundedMemoryState P (J + F.ell) B =>
-    ∀ g, s.val.2.2 g = 0)).map (Function.Embedding.subtype _)
-  calc ∑ z : BoundedMemoryState P (J + F.ell) B, initTerm F J n z.val
-      = ∑ s ∈ Finset.univ.filter (fun s : BoundedMemoryState P (J + F.ell) B =>
-          ∀ g, s.val.2.2 g = 0), |P.memoryMass F J n s.val| := by
+  let T := Finset.univ.filter (fun s : BoundedMemoryState P (J + F.ell) B =>
+    ∀ g, s.val.2.2 g = 0) |>.map <| Function.Embedding.subtype _
+  calc _
+      = ∑ s ∈ Finset.univ.filter fun s : BoundedMemoryState P (J + F.ell) B =>
+          ∀ g, s.val.2.2 g = 0, |P.memoryMass F J n s.val| := by
         rw [Finset.sum_filter]
         rfl
     _ = ∑ x ∈ T, |P.memoryMass F J n x| := by

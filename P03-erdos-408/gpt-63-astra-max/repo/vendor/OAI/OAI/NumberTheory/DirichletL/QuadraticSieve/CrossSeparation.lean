@@ -3,82 +3,31 @@ module
 public import OAI.NumberTheory.DirichletL.GaussSum.SquarePhaseFactorization
 public import OAI.NumberTheory.DirichletL.GaussSum.MixedConversion
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
-
-noncomputable section
-
-open scoped BigOperators
-open MulChar AddChar
-open scoped BigOperators
-open Filter Asymptotics MeasureTheory
+open MulChar AddChar Filter Asymptotics MeasureTheory
 open scoped Topology
-open MeasureTheory Real
+open Real
 open scoped FourierTransform SchwartzMap
 open Finset Complex
 open scoped Classical
-open scoped Classical
-open Filter Real Asymptotics
-open ActualEisensteinCubic
-open Filter
-open ActualEisensteinCubic RationalPrimeExtraction ShortDraftLatticeCount
-open ActualEisensteinCubic ShortDraftLatticeCount
-open Filter
-open scoped Topology
-open EisensteinEmbedding ConcreteTraceCRT ActualEisensteinCubic
-open MulChar AddChar
-open Filter Asymptotics
+open ActualEisensteinCubic ShortDraftLatticeCount EisensteinEmbedding ConcreteTraceCRT
 open scoped LSeries.notation ArithmeticFunction.Moebius
-open Filter
-open MulChar AddChar
-open MulChar AddChar
-open scoped LSeries.notation ArithmeticFunction.Moebius
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics
 open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Filter Asymptotics
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics Ideal NumberField
-open Filter
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open MeasureTheory Real
-open scoped ContDiff FourierTransform SchwartzMap
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open MeasureTheory Set
-open scoped BigOperators
-
-open scoped BigOperators Classical
+open scoped ContDiff
+open Set
 
 namespace MixedCrossSeparation
 
 abbrev O := ActualEisensteinCubic.O
-open ActualEisensteinCubic ConcreteTraceCRT FiniteGaussPhase MixedGaussConversion
 
-private theorem ordered_cross_partition {ι : Type*} [Fintype ι] [DecidableEq ι]
+open FiniteGaussPhase MixedGaussConversion
+
+section
+variable {ι : Type*}
+
+private theorem ordered_cross_partition [Fintype ι] [DecidableEq ι]
     (x : ι → ι → ℂ) (l : ι → ℂ) (A B : Finset ι)
     (hd : Disjoint A B) (hu : A ∪ B = Finset.univ) :
     (∏ i, ((∏ k ∈ Finset.univ.erase i, x i k ^ (if i ∈ A then 5 else 1)) * l i)) =
@@ -88,25 +37,23 @@ private theorem ordered_cross_partition {ι : Type*} [Fintype ι] [DecidableEq �
   have hA (i : ι) (hi : i ∈ A) :
       (∏ k ∈ Finset.univ.erase i, x i k ^ (if i ∈ A then 5 else 1)) =
         (∏ k ∈ A.erase i, x i k ^ 5) * (∏ k ∈ B, x i k ^ 5) := by
-    have hn : i ∉ B := fun hb => Finset.disjoint_left.mp hd hi hb
-    have he : Finset.univ.erase i = A.erase i ∪ B := by
+    have hn : i ∉ B := Finset.disjoint_left.mp hd hi
+    rw [show Finset.univ.erase i = A.erase i ∪ B by
       rw [← hu]
       ext k
       by_cases hk : k = i
       · subst k; simp [hn]
-      · simp [hk]
-    rw [he, ite_eq_left hi, Finset.prod_union (hd.mono_left (Finset.erase_subset _ _))]
+      · simp [hk], ite_eq_left hi, Finset.prod_union (hd.mono_left (Finset.erase_subset _ _))]
   have hB (i : ι) (hi : i ∈ B) :
       (∏ k ∈ Finset.univ.erase i, x i k ^ (if i ∈ A then 5 else 1)) =
         (∏ k ∈ B.erase i, x i k) * (∏ k ∈ A, x i k) := by
     have hn : i ∉ A := fun ha => Finset.disjoint_left.mp hd ha hi
-    have he : Finset.univ.erase i = B.erase i ∪ A := by
+    rw [show Finset.univ.erase i = B.erase i ∪ A by
       rw [← hu]
       ext k
       by_cases hk : k = i
       · subst k; simp [hn]
-      · simp [hk, or_comm]
-    rw [he, ite_eq_right hn, Finset.prod_union (hd.symm.mono_left (Finset.erase_subset _ _))]
+      · simp [hk, or_comm], ite_eq_right hn, Finset.prod_union (hd.symm.mono_left (Finset.erase_subset _ _))]
     simp only [pow_one]
   have hpA : (∏ i ∈ A, ((∏ k ∈ Finset.univ.erase i,
       x i k ^ (if i ∈ A then 5 else 1)) * l i)) =
@@ -138,14 +85,15 @@ private theorem ordered_cross_partition {ι : Type*} [Fintype ι] [DecidableEq �
       simp only [Finset.prod_mul_distrib]
       ring
 
-def crossSymbol {ι : Type*} (p : ι → O) [∀ i, (Ideal.span {p i}).IsMaximal]
-    (hg : ∀ i, lambda ∉ Ideal.span {p i}) (i k : ι) : ℂ :=
+section
+variable (p : ι → O) [∀ i, (Ideal.span {p i}).IsMaximal] (hg : ∀ i, lambda ∉ Ideal.span {p i})
+  (i k : ι)
+
+def crossSymbol : ℂ :=
   canonicalSextic (Ideal.span {p i}) (hg i)
     (Ideal.Quotient.mk (Ideal.span {p i}) (p k))
 
-theorem mixed_cross_eq_quadratic {ι : Type*}
-    (p : ι → O) [∀ i, (Ideal.span {p i}).IsMaximal]
-    (hg : ∀ i, lambda ∉ Ideal.span {p i}) (i k : ι)
+theorem mixed_cross_eq_quadratic
     (hpi : lambda ^ 2 ∣ p i - 1) (hpk : lambda ^ 2 ∣ p k - 1) :
     crossSymbol p hg i k ^ 5 * crossSymbol p hg k i =
       crossSymbol p hg i k ^ 3 * crossSymbol p hg k i ^ 3 := by
@@ -157,19 +105,19 @@ theorem mixed_cross_eq_quadratic {ι : Type*}
     _ = crossSymbol p hg i k ^ 3 * crossSymbol p hg i k ^ 2 * crossSymbol p hg k i := by ring
     _ = _ := by rw [hs]; ring
 
-def convertedColumnBlock {ι : Type*} [DecidableEq ι]
+end
+
+def convertedColumnBlock [DecidableEq ι]
     (p : ι → O) (hp : ∀ i, p i ≠ 0) [∀ i, (Ideal.span {p i}).IsMaximal]
     (hg : ∀ i, lambda ∉ Ideal.span {p i}) (S : Finset ι) (inverse : Bool) : ℂ :=
   ∏ i ∈ S, (∏ k ∈ S.erase i, crossSymbol p hg i k ^ (if inverse then 5 else 1)) *
     convertedLocal (p i) (hp i) (hg i) inverse
 
-def quadraticCrossPhase {ι : Type*}
-    (p : ι → O) [∀ i, (Ideal.span {p i}).IsMaximal]
+def quadraticCrossPhase (p : ι → O) [∀ i, (Ideal.span {p i}).IsMaximal]
     (hg : ∀ i, lambda ∉ Ideal.span {p i}) (A B : Finset ι) : ℂ :=
   ∏ i ∈ A, ∏ k ∈ B, crossSymbol p hg i k ^ 3 * crossSymbol p hg k i ^ 3
 
-theorem mixed_converted_gauss_separation
-    {ι : Type*} [Fintype ι] [DecidableEq ι]
+theorem mixed_converted_gauss_separation [Fintype ι] [DecidableEq ι]
     (p : ι → O) (hp : ∀ i, p i ≠ 0) [∀ i, (Ideal.span {p i}).IsMaximal]
     (hg : ∀ i, lambda ∉ Ideal.span {p i}) (inverse : ι → Bool)
     (hprimary : ∀ i, lambda ^ 2 ∣ p i - 1) :
@@ -181,8 +129,8 @@ theorem mixed_converted_gauss_separation
       convertedColumnBlock p hp hg (Finset.univ.filter fun i => inverse i = false) false *
       quadraticCrossPhase p hg (Finset.univ.filter fun i => inverse i = true)
         (Finset.univ.filter fun i => inverse i = false) := by
-  let A := Finset.univ.filter (fun i => inverse i = true)
-  let B := Finset.univ.filter (fun i => inverse i = false)
+  let A := Finset.univ.filter (inverse · = true)
+  let B := Finset.univ.filter (inverse · = false)
   have hA (i : ι) : i ∈ A ↔ inverse i = true := by simp [A]
   have hB (i : ι) : i ∈ B ↔ inverse i = false := by simp [B]
   have hd : Disjoint A B := by
@@ -200,7 +148,7 @@ theorem mixed_converted_gauss_separation
       (canonicalSextic (Ideal.span {p i}) (hg i) ^ (if inverse i then 5 else 1))
         (Ideal.Quotient.mk (Ideal.span {p i}) (p k)) =
       crossSymbol p hg i k ^ (if i ∈ A then 5 else 1) := by
-    rw [MulChar.pow_apply' _ (by cases inverse i <;> decide)]
+    rw [MulChar.pow_apply' _ (by positivity)]
     simp only [hA,  crossSymbol]
   simp_rw [hpow]
   rw [← Finset.prod_mul_distrib,
@@ -218,17 +166,15 @@ theorem mixed_converted_gauss_separation
     apply Finset.prod_congr rfl
     intro i hi
     rw [(hB i).mp hi]
-  have hc : (∏ i ∈ A, ∏ k ∈ B, crossSymbol p hg i k ^ 5 * crossSymbol p hg k i) =
-      quadraticCrossPhase p hg A B := by
+  rw [hn, hp', show (∏ i ∈ A, ∏ k ∈ B, crossSymbol p hg i k ^ 5 * crossSymbol p hg k i) =
+      quadraticCrossPhase p hg A B by
     apply Finset.prod_congr rfl
     intro i hi
     apply Finset.prod_congr rfl
     intro k hk
-    exact mixed_cross_eq_quadratic p hg i k (hprimary i) (hprimary k)
-  rw [hn, hp', hc]
+    exact mixed_cross_eq_quadratic p hg i k (hprimary i) (hprimary k)]
 
-theorem activeConvertedGauss_separated
-    {ι : Type*} [DecidableEq ι] (p : ι → O) (hp : ∀ i, p i ≠ 0)
+theorem activeConvertedGauss_separated [DecidableEq ι] (p : ι → O) (hp : ∀ i, p i ≠ 0)
     [∀ i, (Ideal.span {p i}).IsMaximal]
     (hg : ∀ i, lambda ∉ Ideal.span {p i})
     (hprimary : ∀ i, lambda ^ 2 ∣ p i - 1) (S T : Finset ι) :
@@ -252,44 +198,42 @@ theorem activeConvertedGauss_separated
   · ext k; simp
   · intro k hk; rfl
 
-open ActualEisensteinCubic ConcreteTraceCRT FiniteGaussPhase MixedGaussConversion
+end
 open QuadraticGaussRay ActualEisensteinCoordinates
 
 private theorem prod_subtype_erase {ι M : Type*} [DecidableEq ι] [CommMonoid M]
     (A : Finset ι) (i : A) (f : ι → M) :
     (∏ k ∈ (Finset.univ : Finset A).erase i, f k.val) = ∏ k ∈ A.erase i.val, f k := by
   apply Finset.prod_bij (fun k _ => k.val)
-  · intro k hk
-    apply Finset.mem_erase.mpr
-    refine ⟨?_, k.property⟩
-    exact fun h => (Finset.mem_erase.mp hk).1 (Subtype.ext h)
-  · intro a ha b hb h
-    exact Subtype.ext h
+  · simp
+  · simp
   · intro k hk
     refine ⟨⟨k, (Finset.mem_erase.mp hk).2⟩, ?_, rfl⟩
-    apply Finset.mem_erase.mpr
-    exact ⟨fun h => (Finset.mem_erase.mp hk).1 (congrArg Subtype.val h), Finset.mem_univ _⟩
-  · intro a ha
-    rfl
+    grind
+  simp
 
-theorem restricted_prime_coprime {ι : Type*} (p : ι → O)
-    (hcop : Pairwise (Function.onFun IsCoprime (fun i => Ideal.span {p i})))
+section
+variable {ι : Type*}
+
+theorem restricted_prime_coprime (p : ι → O)
+    (hcop : Pairwise (Function.onFun IsCoprime (Ideal.span {p ·})))
     (A : Finset ι) :
     Pairwise (Function.onFun IsCoprime (fun i : A => Ideal.span {p i.val})) := by
   intro i k hik
   exact hcop (fun h => hik (Subtype.ext h))
 
-def quadraticBlock {ι : Type*} [DecidableEq ι]
-    (p : ι → O) (hp : ∀ i, p i ≠ 0) [∀ i, (Ideal.span {p i}).IsMaximal]
-    (hg : ∀ i, lambda ∉ Ideal.span {p i}) (A : Finset ι) : ℂ :=
+variable [DecidableEq ι] (p : ι → O) (hp : ∀ i, p i ≠ 0) [∀ i, (Ideal.span {p i}).IsMaximal]
+
+def quadraticBlock (hg : ∀ i, lambda ∉ Ideal.span {p i}) (A : Finset ι) : ℂ :=
   ∏ i ∈ A, (∏ k ∈ A.erase i, crossSymbol p hg i k ^ 3) *
     localGauss (p i) (hp i) (hg i) 3
 
-theorem quadraticBlock_eq_productGauss
-    {ι : Type*} [DecidableEq ι]
-    (p : ι → O) (hp : ∀ i, p i ≠ 0) [∀ i, (Ideal.span {p i}).IsMaximal]
-    (hcop : Pairwise (Function.onFun IsCoprime (fun i => Ideal.span {p i})))
-    (hg : ∀ i, lambda ∉ Ideal.span {p i}) (A : Finset ι) :
+section
+variable (hcop : Pairwise (Function.onFun IsCoprime (Ideal.span {p ·})))
+  (hg : ∀ i, lambda ∉ Ideal.span {p i})
+include hcop
+
+theorem quadraticBlock_eq_productGauss (A : Finset ι) :
     quadraticBlock p hp hg A =
       canonicalProductGauss (fun i : A => p i.val) (fun i => hp i.val)
         (restricted_prime_coprime p hcop A) (fun i => hg i.val)
@@ -300,17 +244,13 @@ theorem quadraticBlock_eq_productGauss
   apply Finset.prod_congr rfl
   intro i hi
   congr 1
-  rw [← prod_subtype_erase A i (fun k => crossSymbol p hg i.val k ^ 3)]
+  rw [← prod_subtype_erase A i (crossSymbol p hg i.val · ^ 3)]
   apply Finset.prod_congr
   · ext k; simp
   · intro k hk
     exact (MulChar.pow_apply' _ (by decide : (3 : ℕ) ≠ 0) _).symm
 
 theorem quadraticBlock_eq_rayValue
-    {ι : Type*} [DecidableEq ι]
-    (p : ι → O) (hp : ∀ i, p i ≠ 0) [∀ i, (Ideal.span {p i}).IsMaximal]
-    (hcop : Pairwise (Function.onFun IsCoprime (fun i => Ideal.span {p i})))
-    (hg : ∀ i, lambda ∉ Ideal.span {p i})
     (hchar : ∀ i, ringChar (O ⧸ Ideal.span {p i}) ≠ 2) (A : Finset ι) :
     quadraticBlock p hp hg A = quadraticRayValue (residue (∏ i ∈ A, p i)) := by
   rw [quadraticBlock_eq_productGauss p hp hcop hg A,
@@ -318,9 +258,9 @@ theorem quadraticBlock_eq_rayValue
       (restricted_prime_coprime p hcop A) (fun i => hg i.val)
       (fun i => hchar i.val), Finset.prod_coe_sort]
 
+end
+
 theorem quadraticBlock_union
-    {ι : Type*} [DecidableEq ι]
-    (p : ι → O) (hp : ∀ i, p i ≠ 0) [∀ i, (Ideal.span {p i}).IsMaximal]
     (hg : ∀ i, lambda ∉ Ideal.span {p i}) (A B : Finset ι) (hd : Disjoint A B) :
     quadraticBlock p hp hg (A ∪ B) = quadraticBlock p hp hg A *
       quadraticBlock p hp hg B * quadraticCrossPhase p hg A B := by
@@ -329,23 +269,21 @@ theorem quadraticBlock_union
   have hA (i : ι) (hi : i ∈ A) :
       (∏ k ∈ (A ∪ B).erase i, x i k ^ 3) =
         (∏ k ∈ A.erase i, x i k ^ 3) * (∏ k ∈ B, x i k ^ 3) := by
-    have hn : i ∉ B := fun hb => Finset.disjoint_left.mp hd hi hb
-    have he : (A ∪ B).erase i = A.erase i ∪ B := by
+    have hn : i ∉ B := Finset.disjoint_left.mp hd hi
+    rw [show (A ∪ B).erase i = A.erase i ∪ B by
       ext k
       by_cases hk : k = i
       · subst k; simp [hn]
-      · simp [hk]
-    rw [he, Finset.prod_union (hd.mono_left (Finset.erase_subset _ _))]
+      · simp [hk], Finset.prod_union (hd.mono_left (Finset.erase_subset _ _))]
   have hB (i : ι) (hi : i ∈ B) :
       (∏ k ∈ (A ∪ B).erase i, x i k ^ 3) =
         (∏ k ∈ B.erase i, x i k ^ 3) * (∏ k ∈ A, x i k ^ 3) := by
     have hn : i ∉ A := fun ha => Finset.disjoint_left.mp hd ha hi
-    have he : (A ∪ B).erase i = B.erase i ∪ A := by
+    rw [show (A ∪ B).erase i = B.erase i ∪ A by
       ext k
       by_cases hk : k = i
       · subst k; simp [hn]
-      · simp [hk, or_comm]
-    rw [he, Finset.prod_union (hd.symm.mono_left (Finset.erase_subset _ _))]
+      · simp [hk, or_comm], Finset.prod_union (hd.symm.mono_left (Finset.erase_subset _ _))]
   have hpA : (∏ i ∈ A, ((∏ k ∈ (A ∪ B).erase i, x i k ^ 3) * l i)) =
       (∏ i ∈ A, (∏ k ∈ A.erase i, x i k ^ 3) * l i) *
         (∏ i ∈ A, ∏ k ∈ B, x i k ^ 3) := by
@@ -366,13 +304,10 @@ theorem quadraticBlock_union
   rw [Finset.prod_union hd, hpA, hpB, Finset.prod_comm (s := B) (t := A)]
   unfold quadraticBlock quadraticCrossPhase
   simp only [Finset.prod_mul_distrib]
-  dsimp only [x, l]
   ring
 
 theorem norm_quadraticBlock
-    {ι : Type*} [DecidableEq ι]
-    (p : ι → O) (hp : ∀ i, p i ≠ 0) [∀ i, (Ideal.span {p i}).IsMaximal]
-    (hcop : Pairwise (Function.onFun IsCoprime (fun i => Ideal.span {p i})))
+    (hcop : Pairwise (Function.onFun IsCoprime (Ideal.span {p ·})))
     (hg : ∀ i, lambda ∉ Ideal.span {p i})
     (hchar : ∀ i, ringChar (O ⧸ Ideal.span {p i}) ≠ 2) (A : Finset ι) :
     ‖quadraticBlock p hp hg A‖ = 1 := by
@@ -381,6 +316,8 @@ theorem norm_quadraticBlock
     (restricted_prime_coprime p hcop A) (fun i => hg i.val)
     (fun i => hchar i.val) (fun _ => 3) (fun _ => by decide) (fun _ => by decide)
 
+end
+
 def quadraticRayPair (a b : EisensteinEPrimaryPhase.Coord) : ℂ :=
   quadraticRayValue (EisensteinEPrimaryPhase.mul a b) /
     (quadraticRayValue a * quadraticRayValue b)
@@ -388,7 +325,7 @@ def quadraticRayPair (a b : EisensteinEPrimaryPhase.Coord) : ℂ :=
 theorem quadraticCrossPhase_eq_rayPair
     {ι : Type*} [DecidableEq ι]
     (p : ι → O) (hp : ∀ i, p i ≠ 0) [∀ i, (Ideal.span {p i}).IsMaximal]
-    (hcop : Pairwise (Function.onFun IsCoprime (fun i => Ideal.span {p i})))
+    (hcop : Pairwise (Function.onFun IsCoprime (Ideal.span {p ·})))
     (hg : ∀ i, lambda ∉ Ideal.span {p i})
     (hchar : ∀ i, ringChar (O ⧸ Ideal.span {p i}) ≠ 2)
     (A B : Finset ι) (hd : Disjoint A B) :
@@ -404,11 +341,10 @@ theorem quadraticCrossPhase_eq_rayPair
     have hn := norm_quadraticBlock p hp hcop hg hchar B
     rw [hz, norm_zero] at hn
     exact zero_ne_one hn
-  have h := quadraticBlock_union p hp hg A B hd
   have hdiv : quadraticCrossPhase p hg A B = quadraticBlock p hp hg (A ∪ B) /
       (quadraticBlock p hp hg A * quadraticBlock p hp hg B) := by
     apply (eq_div_iff (mul_ne_zero hA0 hB0)).mpr
-    rw [h]
+    rw [quadraticBlock_union p hp hg A B hd]
     ring
   rw [hdiv, quadraticBlock_eq_rayValue p hp hcop hg hchar (A ∪ B),
     quadraticBlock_eq_rayValue p hp hcop hg hchar A,
@@ -418,45 +354,38 @@ theorem quadraticCrossPhase_eq_rayPair
 
 end MixedCrossSeparation
 
-open scoped BigOperators Classical
-
 namespace CoprimeMobiusExtension
 
-theorem sum_subset_sign {ι : Type*} [DecidableEq ι] (S : Finset ι) :
+variable {ι : Type*} [DecidableEq ι]
+
+theorem sum_subset_sign (S : Finset ι) :
     (∑ D ∈ S.powerset, (-1 : ℂ) ^ D.card) = if S = ∅ then 1 else 0 := by
   have hp := Finset.prod_sub (fun _ : ι => (1 : ℂ)) (fun _ => 1) S
   by_cases hS : S = ∅
   · simp [hS]
-  · have hc : S.card ≠ 0 := Finset.card_ne_zero.mpr (Finset.nonempty_iff_ne_empty.mpr hS)
-    simpa [hS, hc] using hp.symm
+  · simpa [hS, Finset.card_ne_zero.mpr (Finset.nonempty_iff_ne_empty.mpr hS)] using hp.symm
 
-theorem disjoint_indicator_expansion {ι : Type*} [DecidableEq ι]
+theorem disjoint_indicator_expansion
     (B S T : Finset ι) (hS : S ⊆ B) (_hT : T ⊆ B) :
     (if Disjoint S T then (1 : ℂ) else 0) =
       ∑ D ∈ B.powerset, if D ⊆ S ∧ D ⊆ T then (-1 : ℂ) ^ D.card else 0 := by
-  have hsub : (S ∩ T).powerset ⊆ B.powerset :=
-    Finset.powerset_mono.mpr (Finset.inter_subset_left.trans hS)
   have heq : (∑ D ∈ B.powerset, if D ⊆ S ∧ D ⊆ T then (-1 : ℂ) ^ D.card else 0) =
       ∑ D ∈ (S ∩ T).powerset, (-1 : ℂ) ^ D.card := by
     calc
       _ = ∑ D ∈ (S ∩ T).powerset,
             if D ⊆ S ∧ D ⊆ T then (-1 : ℂ) ^ D.card else 0 := by
         symm
-        apply Finset.sum_subset hsub
+        apply Finset.sum_subset (Finset.powerset_mono.mpr (Finset.inter_subset_left.trans hS))
         intro D hD hnot
-        have hn : ¬(D ⊆ S ∧ D ⊆ T) := by
-          simpa only [Finset.mem_powerset, Finset.subset_inter_iff] using hnot
-        simp [hn]
+        grind
       _ = _ := by
         apply Finset.sum_congr rfl
         intro D hD
-        have hh : D ⊆ S ∧ D ⊆ T := by
-          simpa only [Finset.mem_powerset, Finset.subset_inter_iff] using hD
-        simp [hh]
+        grind
   rw [heq, sum_subset_sign]
   simp only [Finset.disjoint_iff_inter_eq_empty]
 
-theorem double_sum_disjoint_expansion {ι : Type*} [DecidableEq ι]
+theorem double_sum_disjoint_expansion
     (B : Finset ι) (Z : Finset ι → Finset ι → ℂ) :
     (∑ S ∈ B.powerset, ∑ T ∈ B.powerset, if Disjoint S T then Z S T else 0) =
       ∑ D ∈ B.powerset, (-1 : ℂ) ^ D.card *
@@ -475,8 +404,7 @@ theorem double_sum_disjoint_expansion {ι : Type*} [DecidableEq ι]
       _ = _ := by
         rw [Finset.sum_mul]
         apply Finset.sum_congr rfl
-        intro D hD
-        split_ifs <;> simp
+        simp
   calc
     _ = ∑ S ∈ B.powerset, ∑ T ∈ B.powerset, ∑ D ∈ B.powerset,
         (-1 : ℂ) ^ D.card * if D ⊆ S ∧ D ⊆ T then Z S T else 0 := by
@@ -485,39 +413,32 @@ theorem double_sum_disjoint_expansion {ι : Type*} [DecidableEq ι]
       exact Finset.sum_congr rfl (fun T hT => hp S T hS hT)
     _ = _ := by
       simp_rw [Finset.mul_sum]
-      calc
-        _ = ∑ S ∈ B.powerset, ∑ D ∈ B.powerset, ∑ T ∈ B.powerset,
-            (-1 : ℂ) ^ D.card * if D ⊆ S ∧ D ⊆ T then Z S T else 0 := by
+      exact Eq.trans (by
           apply Finset.sum_congr rfl
           intro S hS
-          exact Finset.sum_comm
-        _ = _ := Finset.sum_comm
+          exact Finset.sum_comm)
+        Finset.sum_comm
 
-theorem sum_supersets {ι : Type*} [DecidableEq ι]
-    (B D : Finset ι) (hD : D ⊆ B) (f : Finset ι → ℂ) :
+theorem sum_supersets (B D : Finset ι) (hD : D ⊆ B) (f : Finset ι → ℂ) :
     (∑ S ∈ B.powerset, if D ⊆ S then f S else 0) =
       ∑ U ∈ (B \ D).powerset, f (D ∪ U) := by
   rw [← Finset.sum_filter]
   refine Finset.sum_bij (fun S _ => S \ D) ?_ ?_ ?_ ?_
-  · intro S hS
-    simp only [Finset.mem_filter, Finset.mem_powerset] at hS ⊢
-    exact Finset.sdiff_subset_sdiff hS.1 (Finset.Subset.refl _)
+  · simp_all
   · intro S hS T hT heq
     simp only [Finset.mem_filter, Finset.mem_powerset] at hS hT
-    have he := congrArg (fun U => D ∪ U) heq
+    have he := congrArg (D ∪ ·) heq
     simpa [Finset.union_sdiff_of_subset hS.2, Finset.union_sdiff_of_subset hT.2] using he
   · intro U hU
-    have hUB : U ⊆ B \ D := Finset.mem_powerset.mp hU
+    have hUB := Finset.mem_powerset.mp hU
     refine ⟨D ∪ U, ?_, ?_⟩
-    · simp only [Finset.mem_filter, Finset.mem_powerset]
-      exact ⟨Finset.union_subset hD (hUB.trans Finset.sdiff_subset), Finset.subset_union_left⟩
-    · apply Finset.union_sdiff_cancel_left
-      exact (Finset.disjoint_of_subset_right hUB disjoint_sdiff_self_right)
+    · grind
+    · grind
   · intro S hS
     simp only [Finset.mem_filter, Finset.mem_powerset] at hS
     rw [Finset.union_sdiff_of_subset hS.2]
 
-theorem double_sum_disjoint_reindexed {ι : Type*} [DecidableEq ι]
+theorem double_sum_disjoint_reindexed
     (B : Finset ι) (Z : Finset ι → Finset ι → ℂ) :
     (∑ S ∈ B.powerset, ∑ T ∈ B.powerset, if Disjoint S T then Z S T else 0) =
       ∑ D ∈ B.powerset, (-1 : ℂ) ^ D.card *
@@ -537,12 +458,8 @@ theorem double_sum_disjoint_reindexed {ι : Type*} [DecidableEq ι]
       rw [sum_supersets B D hDB]
       apply Finset.sum_congr rfl
       intro U hU
-      exact sum_supersets B D hDB (Z (D ∪ U))
-
-open ActualEisensteinCubic
+      apply sum_supersets <;> assumption
 
 end CoprimeMobiusExtension
-
-end
 
 end OAI

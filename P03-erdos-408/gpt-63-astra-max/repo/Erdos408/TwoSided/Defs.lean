@@ -31,16 +31,16 @@ def GroupAdmissible (c₀ C₀ vlo vhi x : ℝ) {ι : Type} [Fintype ι] [Decida
   ((Finset.univ \ big).card : ℝ) ≤ C₀ * Real.log (Real.log x) ∧
   c₀ * Real.log (Real.log x) ≤ big.card ∧ (big.card : ℝ) ≤ C₀ * Real.log (Real.log x) ∧
   (∀ g, vlo ≤ harmonicMass (P g) ∧ harmonicMass (P g) ≤ vhi) ∧
-  (∀ g ∉ big, P g ⊆ primesIcc (Real.exp (Real.log x ^ (0.27 : ℝ)))
-    (Real.exp (Real.log x ^ (0.36 : ℝ)))) ∧
-  (∀ g ∈ big, P g ⊆ primesIcc (Real.exp (Real.log x ^ (0.39 : ℝ)))
-    (Real.exp (Real.log x ^ (0.46 : ℝ)))) ∧
+  (∀ g ∉ big, P g ⊆ primesIcc (Real.exp (Real.log x ^ᵣ 0.27))
+    (Real.exp (Real.log x ^ᵣ 0.36))) ∧
+  (∀ g ∈ big, P g ⊆ primesIcc (Real.exp (Real.log x ^ᵣ 0.39))
+    (Real.exp (Real.log x ^ᵣ 0.46))) ∧
   ∀ g ∈ big, ∃ y z : ℝ, P g = primesIcc y z
 
 /-- At most `K₀ + C_N s` disjoint inert bands with exponents in the window. -/
 def InertAdmissible (K₀ : ℕ) (CN alo ahi x : ℝ) {r : ℕ} (a : Fin r → ℝ) : Prop :=
-  (r : ℝ) ≤ K₀ + CN * Real.log (Real.log (Real.log x)) ∧ (∀ i, alo ≤ a i ∧ a i ≤ ahi) ∧
-    ∀ i j, i ≠ j → Disjoint (band x (a i)) (band x (a j))
+  (r : ℝ) ≤ K₀ + CN * Real.log (Real.log <| Real.log x) ∧ (∀ i, alo ≤ a i ∧ a i ≤ ahi) ∧
+    ∀ i j, i ≠ j → Disjoint (band x <| a i) (band x <| a j)
 
 /-- The clipped invariant core. -/
 def CoreAdmissible (B₀ x : ℝ) {ι : Type} [Fintype ι] (P : ι → Finset ℕ) (G : ℕ → ℝ) :
@@ -57,7 +57,7 @@ def CutoffAdmissible (κ CΨ : ℝ) (M : ℕ → ℝ) (x : ℝ) (Ψ : ℝ → �
 /-- `F_x = 𝒲 (f_B − C_B)`, PD (6.4) with the spare slot (X1). -/
 noncomputable def centeredCore (x q : ℝ) {r d : ℕ} (a : Fin r → ℝ) (u v : Fin (d + 1) → ℝ)
     (Bc : (Fin d → ℕ) → ℝ) (n : ℕ) : ℝ :=
-  markedWeight Finset.univ q (fun i => band x (a i)) n *
+  markedWeight Finset.univ q (fun i => band x <| a i) n *
     (slotCount x u v Bc n - slotMean x u v Bc)
 
 /-- The raw correlation, the sum in `TwoSidedCorrelation` in the `ι` encoding. -/
@@ -67,24 +67,29 @@ noncomputable def twoSidedSum (x q q₀ κ : ℝ) {r d : ℕ} (a : Fin r → ℝ
   ∑ w ∈ Finset.Icc 1 ⌊κ * x⌋₊, Ψ (w / x) / w * centeredCore x q a u v Bc w * G (w + 1) *
     markedWeight Finset.univ q₀ P w * markedWeight Finset.univ q₀ P (w + 1)
 
+section
+variable {ι : Type}
+
 /-- The unshared slots of group `g` after stripping: its free slots and the final one. -/
-def unsharedSlots {ι : Type} {J : ℕ} (C : ι → Finset (Fin J)) (g : ι) :
-    Finset (Fin (J + 1)) :=
-  insert (Fin.last J) ((C g).map Fin.castSuccEmb)
+def unsharedSlots {J : ℕ} (C : ι → Finset (Fin J)) (g : ι) :
+    Finset <| Fin <| J + 1 :=
+  insert (Fin.last J) <| C g |>.map Fin.castSuccEmb
+
+variable [Fintype ι] [DecidableEq ι] (P : ι → Finset ℕ) (q₀ : ℝ) {M : ℕ} (S : ι → Finset (Fin M))
+  (b : (ι → Fin M → ℕ) → ℂ) (n : ℕ)
 
 /-- Represented lists at `n`, as in PD (6.2): in each slot of `S g` a prime of `P g` dividing
 `n`, distinct within the group, and `1` in every other slot. -/
-noncomputable def slotLists {ι : Type} [Fintype ι] [DecidableEq ι] (P : ι → Finset ℕ)
-    {M : ℕ} (S : ι → Finset (Fin M)) (n : ℕ) : Finset (ι → Fin M → ℕ) :=
+noncomputable def slotLists : Finset (ι → Fin M → ℕ) :=
   (Fintype.piFinset fun g => Fintype.piFinset fun i => if i ∈ S g then P g else {1}).filter
     fun p => ∀ g, Set.InjOn (p g) (S g) ∧ ∀ i ∈ S g, p g i ∣ n
 
 /-- `W_t^b(n)` of PD (6.2), with `t_g = |S g|` (zero allowed). -/
-noncomputable def markedListWeight {ι : Type} [Fintype ι] [DecidableEq ι]
-    (P : ι → Finset ℕ) (q₀ : ℝ) {M : ℕ} (S : ι → Finset (Fin M))
-    (b : (ι → Fin M → ℕ) → ℂ) (n : ℕ) : ℂ :=
-  ((q₀ ^ ((groupPrimeCount P n : ℤ) - ∑ g, ((S g).card : ℤ)) *
-      ∏ g, (harmonicMass (P g))⁻¹ ^ (S g).card : ℝ) : ℂ) * ∑ p ∈ slotLists P S n, b p
+noncomputable def markedListWeight : ℂ :=
+  ((q₀ ^ ((groupPrimeCount P n : ℤ) - ∑ g, (S g |>.card : ℤ)) *
+      ∏ g, (harmonicMass <| P g)⁻¹ ^ (S g).card : ℝ) : ℂ) * ∑ p ∈ slotLists P S n, b p
+
+end
 
 /-- The stripped comparison correlation of one pattern, PD (6.15): free labels `a` with law
 `∏ μ_g`, free products `D_A, D_B`, shift `D_C = D_A D_B`, source test `ψ'(X_B)`, target test
@@ -92,23 +97,23 @@ noncomputable def markedListWeight {ι : Type} [Fintype ι] [DecidableEq ι]
 noncomputable def strippedComparison (x q₀ : ℝ) {ι : Type} [Fintype ι] [DecidableEq ι]
     (P : ι → Finset ℕ) {J : ℕ} (A B : ι → Finset (Fin J)) (φ φ' ψ ψ' : ℕ → ℂ)
     (F G : ℕ → ℝ) (Ψ : ℝ → ℝ) : ℂ :=
-  ∑ a ∈ auxLabels P (fun g => A g ∪ B g),
+  ∑ a ∈ auxLabels P fun g => A g ∪ B g,
     ((∏ g, ∏ i ∈ A g ∪ B g, (harmonicMass (P g) * a g i)⁻¹ : ℝ) : ℂ) *
       φ (slotProduct A a) * φ' (slotProduct B a) *
       ∑ w ∈ Finset.Icc 1 ⌊x ^ 2⌋₊,
         ((Ψ (w / (x * slotProduct (fun g => A g ∪ B g) a)) / w * F w *
             G (w + slotProduct (fun g => A g ∪ B g) a) : ℝ) : ℂ) *
           markedListWeight P q₀ (unsharedSlots fun g => A g ∪ B g)
-            (fun p => ψ' (slotProduct B fun g i => p g i.castSucc)) w *
+            (fun p => ψ' <| slotProduct B fun g i => p g i.castSucc) w *
           markedListWeight P q₀ (unsharedSlots fun g => A g ∪ B g)
-            (fun p => ψ (slotProduct A fun g i => p g i.castSucc))
+            (fun p => ψ <| slotProduct A fun g i => p g i.castSucc)
             (w + slotProduct (fun g => A g ∪ B g) a)
 
 /-- One comparison pattern of `GraphTransference`'s family. -/
 def ComparisonPattern (m₀ : ℕ) {ι : Type} [Fintype ι] (big : Finset ι) {J : ℕ}
     (A B : ι → Finset (Fin J)) (φ φ' ψ ψ' : ℕ → ℂ) (U U' : ℝ) : Prop :=
   (∀ g, Disjoint (A g) (B g) ∧ (A g ∪ B g).card ≤ m₀) ∧ (∀ g ∉ big, A g = ∅ ∧ B g = ∅) ∧
-    ((∃ g, (A g).Nonempty) ∧ ∃ g, (B g).Nonempty) ∧
+    ((∃ g, A g |>.Nonempty) ∧ ∃ g, B g |>.Nonempty) ∧
     (∀ n, ‖φ n‖ ≤ 1 ∧ ‖φ' n‖ ≤ 1 ∧ ‖ψ n‖ ≤ 1 ∧ ‖ψ' n‖ ≤ 1) ∧
     (∀ n, φ n ≠ 0 → U ≤ n ∧ n ≤ Real.exp 1 * U) ∧
     ∀ n, φ' n ≠ 0 → U' ≤ n ∧ n ≤ Real.exp 1 * U'

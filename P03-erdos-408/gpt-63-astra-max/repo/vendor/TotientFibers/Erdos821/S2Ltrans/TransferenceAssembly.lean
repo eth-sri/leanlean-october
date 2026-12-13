@@ -1,23 +1,12 @@
 module
 
-public import Erdos821.S2.TransferenceAssemblyTask
-public import Erdos821.S2.MemoryParameters
 public import Erdos821.S2.RootMemoryBound
-public import Erdos821.S2.NormTailAssembly
-public import Erdos821.P3Rows.GhostRows
-public import Erdos821.P3Edge.Absolute
+public import Erdos821.S2.MemoryParameters
 
-@[expose] public section
-
-noncomputable section
-
-open Filter
-open Erdos821.Blueprint.Graph hiding absoluteMemoryEdgeKernel absoluteMemoryGhostKernel
-  absoluteScaledMemoryGhostKernel deleteMemoryIndices ghostBirthCount ghostChoiceValid
-  ghostChoiceWeight ghostReversalFactor memoryEntry memoryGhostKernel residueExpression
-  zeroBirthBatch zeroMemoryIndices
+@[expose] public noncomputable section
 
 namespace Erdos821.S2Ltrans
+open Filter Erdos821.Blueprint.Graph
 
 private theorem rpow_nat_power (x a : ℝ) (hx : 0 ≤ x) (n : ℕ) :
     (x ^ a) ^ n = x ^ (a * (n : ℝ)) := by
@@ -68,7 +57,7 @@ theorem LocalTransferenceAssemblyTask_proof :
   let n : ℕ := N x
   have hRpos : 0 < R x := by
     unfold R
-    exact Nat.ceil_pos.mpr (Real.rpow_pos_of_pos hLpos _)
+    exact Nat.ceil_pos.mpr <| Real.rpow_pos_of_pos hLpos _
   have hn : 0 < n := by
     dsimp [n, N]
     omega
@@ -94,11 +83,11 @@ theorem LocalTransferenceAssemblyTask_proof :
   have hClosed :
       ‖Erdos821.S2Core.closedResidueExpression A n‖ ≤ (L x) ^ (-(E + 1) * (n : ℝ)) :=
     Erdos821.S2Core.closedResidueExpression_norm_le_memory_bound A n r.rho
-      ((L x) ^ (-(E + 1) * (n : ℝ))) hIdentity hBaselineNonneg (by simpa [n] using hMemAt)
+      ((L x) ^ (-(E + 1) * (n : ℝ))) hIdentity hBaselineNonneg <| by simpa [n] using hMemAt
 
   obtain ⟨hVbound, hBase, hTiltedBound, hCGscale⟩ :=
     hGhost x hxGhost P hP
-  let CG : ℝ := (Real.exp (4 * max 1 F.vMax * r.v / r.rho)) ^ P.bigGroups.card
+  let CG : ℝ := (Real.exp <| 4 * max 1 F.vMax * r.v / r.rho) ^ P.bigGroups.card
   let CE : ℝ := (L x) ^ Ca
   have hCGnn : 0 ≤ CG := by dsimp [CG]; positivity
   have hCEnn : 0 ≤ CE := by dsimp [CE]; positivity
@@ -106,8 +95,8 @@ theorem LocalTransferenceAssemblyTask_proof :
   have hCGscale : CG ≤ (L x) ^ Cv := by dsimp [CG]; exact hCGscale
   have hCEscale : CE ≤ (L x) ^ max Ca 0 := by
     dsimp [CE]
-    exact Real.rpow_le_rpow_of_exponent_le hLone (le_max_left Ca 0)
-  have hGRows : ∀ (i : Fin (n + 1)) (s : P.MemoryState (J + F.ell)),
+    exact Real.rpow_le_rpow_of_exponent_le hLone <| le_max_left Ca 0
+  have hGRows : ∀ (i : Fin <| n + 1) (s : P.MemoryState <| J + F.ell),
       Summable (fun t => Erdos821.S2Core.absoluteScaledMemoryGhostKernel F J n r.rho 2 i s t *
         P.memoryWeight r.v t) ∧
       (∑' t, Erdos821.S2Core.absoluteScaledMemoryGhostKernel F J n r.rho 2 i s t *
@@ -120,7 +109,7 @@ theorem LocalTransferenceAssemblyTask_proof :
       (fun s t => (Erdos821.S2Core.absoluteMemoryEdgeKernel A n r.rho 0 i .all s t : ℂ)) CE := by
     intro i
     simpa [n, CE] using hEdge x hxEdge P hP A hPattern 0 i
-  have hERows : ∀ (i : Fin n) (s : P.MemoryState (J + F.ell)),
+  have hERows : ∀ (i : Fin n) (s : P.MemoryState <| J + F.ell),
       Summable (fun t => Erdos821.S2Core.absoluteMemoryEdgeKernel A n r.rho 0 i .all s t *
         P.memoryWeight r.v t) ∧
       (∑' t, Erdos821.S2Core.absoluteMemoryEdgeKernel A n r.rho 0 i .all s t *
@@ -142,7 +131,7 @@ theorem LocalTransferenceAssemblyTask_proof :
   have hCaPos : 0 ≤ max Ca 0 := le_max_right _ _
   have hLpow : (2 : ℝ) ≤ (L x) ^ ((n + 1 : ℕ) : ℝ) := by
     have hExp : (1 : ℝ) ≤ ((n + 1 : ℕ) : ℝ) := by
-      exact_mod_cast (Nat.succ_le_succ (Nat.zero_le n))
+      exact_mod_cast (Nat.succ_le_succ <| Nat.zero_le n)
     calc
       2 ≤ L x := hL2
       _ = (L x) ^ (1 : ℝ) := (Real.rpow_one _).symm
@@ -160,18 +149,18 @@ theorem LocalTransferenceAssemblyTask_proof :
       _ ≤ ((L x) ^ Cv) ^ (n + 1) * CE ^ n *
           Erdos821.S2Core.initialMemoryBoundaryMass A n := by
         exact mul_le_mul_of_nonneg_right
-          (mul_le_mul_of_nonneg_right hCGpow (pow_nonneg hCEnn _)) hMassNonneg
+          (mul_le_mul_of_nonneg_right hCGpow <| pow_nonneg hCEnn _) hMassNonneg
       _ ≤ ((L x) ^ Cv) ^ (n + 1) * ((L x) ^ max Ca 0) ^ n *
           Erdos821.S2Core.initialMemoryBoundaryMass A n := by
         exact mul_le_mul_of_nonneg_right
-          (mul_le_mul_of_nonneg_left hCEpow (pow_nonneg (Real.rpow_nonneg hLpos.le _) _))
+          (mul_le_mul_of_nonneg_left hCEpow <| pow_nonneg (Real.rpow_nonneg hLpos.le _) _)
           hMassNonneg
       _ ≤ ((L x) ^ Cv) ^ (n + 1) * ((L x) ^ max Ca 0) ^ n *
           (L x) ^ ((n + 1 : ℕ) : ℝ) :=
         mul_le_mul_of_nonneg_left (hBoundaryMass.trans hLpow) hfac
       _ = (L x) ^ (Cv * ((n + 1 : ℕ) : ℝ)) *
           (L x) ^ (max Ca 0 * (n : ℝ)) * (L x) ^ ((n + 1 : ℕ) : ℝ) := by
-        rw [rpow_nat_power (L x) Cv hLpos.le (n + 1),
+        rw [rpow_nat_power (L x) Cv hLpos.le <| n + 1,
           rpow_nat_power (L x) (max Ca 0) hLpos.le n]
       _ = (L x) ^ (Cv * ((n + 1 : ℕ) : ℝ) + max Ca 0 * (n : ℝ) +
           ((n + 1 : ℕ) : ℝ)) := by
@@ -186,7 +175,7 @@ theorem LocalTransferenceAssemblyTask_proof :
 
   have hAbsBound : Erdos821.S2Core.closedAbsoluteResidueExpression A n ≤
       (L x) ^ (Cpath * ((n + 1 : ℕ) : ℝ)) := hAbsRoot.trans hCostBound
-  let epsilon : ℝ := Real.exp (-Acrt * (n : ℝ) * T x)
+  let epsilon : ℝ := Real.exp <| -Acrt * (n : ℝ) * T x
   have hEpsilonNonneg : 0 ≤ epsilon := by dsimp [epsilon]; positivity
   have hEpsilonEq : epsilon = (L x) ^ (-Acrt * (n : ℝ)) := by
     rw [Real.rpow_def_of_pos hLpos]
@@ -215,13 +204,13 @@ theorem LocalTransferenceAssemblyTask_proof :
             have hcoef : -Acrt + 2 * Cpath ≤ -(E + 1) := by
               dsimp [Acrt]
               linarith
-            exact mul_le_mul_of_nonneg_right hcoef (Nat.cast_nonneg n)
+            exact mul_le_mul_of_nonneg_right hcoef <| Nat.cast_nonneg n
 
-  have hreplacement : ∀ Q : Erdos821.S2Core.ResiduePath A (2 * R x), Q.Valid →
+  have hreplacement : ∀ Q : Erdos821.S2Core.ResiduePath A <| 2 * R x, Q.Valid →
       |((dyad X).card : ℝ)⁻¹ * ∑ z ∈ dyad X,
-          P.pathFactor (2 * R x) (visitQ F.q (2 * R x)) Q.offset Q.active z -
-        P.residueExpectation (2 * R x) (visitQ F.q (2 * R x)) Q.offset Q.active| ≤
-      epsilon * P.residueExpectation (2 * R x) (visitQ F.q (2 * R x)) Q.offset Q.active := by
+          P.pathFactor (2 * R x) (visitQ F.q <| 2 * R x) Q.offset Q.active z -
+        P.residueExpectation (2 * R x) (visitQ F.q <| 2 * R x) Q.offset Q.active| ≤
+      epsilon * P.residueExpectation (2 * R x) (visitQ F.q <| 2 * R x) Q.offset Q.active := by
     intro Q hQ
     have hActive : ∀ i, Q.active i ⊆ P.allPrimes ∧
         (Q.active i).card ≤ (J + F.ell) * P.count :=
@@ -231,7 +220,7 @@ theorem LocalTransferenceAssemblyTask_proof :
     A (R x) hRpos X epsilon
     ((L x) ^ (-(E + 1) * (n : ℝ)))
     ((L x) ^ (Cpath * ((n + 1 : ℕ) : ℝ))) hEpsilonNonneg hreplacement
-    (by simpa [n, N] using hClosed) (by simpa [n, N] using hAbsBound)
+    (by simpa [n, N] using hClosed) <| by simpa [n, N] using hAbsBound
   have hTwoScale : 2 * (L x) ^ (-(E + 1) * (n : ℝ)) ≤
       (L x) ^ (-E * (n : ℝ)) := by
     calc
@@ -246,7 +235,7 @@ theorem LocalTransferenceAssemblyTask_proof :
                 _ ≤ (L x) ^ (n : ℝ) :=
                   Real.rpow_le_rpow_of_exponent_le hLone hnReal
             exact this)
-          (Real.rpow_nonneg hLpos.le _)
+          <| Real.rpow_nonneg hLpos.le _
       _ = (L x) ^ (-(E + 1) * (n : ℝ) + (n : ℝ)) := by
         rw [← Real.rpow_add hLpos]
         congr 1

@@ -2,29 +2,23 @@ module
 
 public import OAI.NumberTheory.DirichletL.Energy.CertifiedExistence
 public import OAI.NumberTheory.DirichletL.Detector.FinalAssemblyCertifiedBands
-public import OAI.NumberTheory.DirichletL.Moments.DetectorPlainSlotProfile
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
-
-noncomputable section
-open scoped Classical BigOperators SchwartzMap ContDiff ComplexConjugate
-
-namespace SevenEighths.ProbeFinalAssemblyUnconditional
-open ProbeFinalAssembly ProbeFinalAssemblyCertifiedBands
-open CenteredMomentEnergyCertifiedExistence CenteredMomentDetectorPlainMomentParameters
-open CenteredMomentDetectorPlainSlotProfile
+namespace OAI.SevenEighths.ProbeFinalAssemblyUnconditional
+open scoped Classical ContDiff ComplexConjugate
+open ProbeFinalAssemblyCertifiedBands CenteredMomentEnergyCertifiedExistence
+open CenteredMomentDetectorPlainMomentParameters CenteredMomentDetectorPlainSlotProfile
 
 theorem detector_certified_bands:DetectorCertifiedBands:=by
   intro hβ D _hfine F bΦ hbΦ
   have hp:=fixed_parameters D
   apply terminal_certificate (α:=Fin D.N) F.modulus ⊤ le_top
-    (fun x=>conj (F.W x)) 1 2 (1/4) (9/4) bΦ 0 1 (33/50) (33/50) 2
-      (kappaPlain D) (stageError D)
+    (fun x=>conj <| F.W x) 1 2 (1/4) (9/4) bΦ 0 1 (33/50) (33/50) 2
+      (kappaPlain D) <| stageError D
   · norm_num
   · exact conjugate_source_support F
-  · exact Complex.conjCLE.contDiff.comp (F.W.smooth ⊤)
+  · exact Complex.conjCLE.contDiff.comp <| F.W.smooth ⊤
   · norm_num
   · norm_num
   · norm_num
@@ -32,8 +26,8 @@ theorem detector_certified_bands:DetectorCertifiedBands:=by
   · exact hbΦ
   · norm_num
   · norm_num
-  · exact hp.2.2.2.2.1.le
-  · exact hp.2.2.1
+  · linarith
+  · linarith
   · linarith
   · unfold kappaPlain
     linarith
@@ -44,8 +38,4 @@ theorem dirichlet_nonzero (q:ℕ)(hq:q≠0)(χ:DirichletCharacter ℂ q)(s:ℂ)
     DirichletCharacter.LFunction χ s≠0:=
   dirichlet_of_certified detector_certified_bands q hq χ s hs hexc
 
-end SevenEighths.ProbeFinalAssemblyUnconditional
-
-end
-
-end OAI
+end OAI.SevenEighths.ProbeFinalAssemblyUnconditional

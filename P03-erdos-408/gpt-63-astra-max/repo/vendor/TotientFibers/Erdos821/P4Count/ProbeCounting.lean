@@ -1,14 +1,10 @@
 module
 
-public import Erdos821.P4Probe.CountingTasks
-public import Erdos821.S34.Hoeffding
+public import Erdos821.P4Probe.Bridge
+public import Erdos821.S34.Probability
 public import Mathlib.Logic.Equiv.Fintype
 
 @[expose] public section
-
-set_option autoImplicit false
-
-open scoped BigOperators
 attribute [local instance] Classical.propDecidable
 
 namespace Erdos821.P4Count
@@ -17,60 +13,60 @@ noncomputable section
 
 abbrev RowFamily (s M : ℕ) := Fin s → Finset (Fin M)
 
-def rowsToFinset {s M : ℕ} (A : RowFamily s M) : Finset (Fin s × Fin M) :=
-  Finset.univ.filter (fun z => z.2 ∈ A z.1)
+section
+variable {s M : ℕ}
 
-def finsetToRows {s M : ℕ} (S : Finset (Fin s × Fin M)) : RowFamily s M :=
-  fun i => Finset.univ.filter (fun a => (i, a) ∈ S)
+def rowsToFinset (A : RowFamily s M) : Finset (Fin s × Fin M) :=
+  Finset.univ.filter fun z => z.2 ∈ A z.1
 
-lemma mem_rowsToFinset {s M : ℕ} (A : RowFamily s M) (z : Fin s × Fin M) :
+def finsetToRows (S : Finset (Fin s × Fin M)) : RowFamily s M :=
+  fun i => Finset.univ.filter fun a => (i, a) ∈ S
+
+lemma mem_rowsToFinset (A : RowFamily s M) (z : Fin s × Fin M) :
     z ∈ rowsToFinset A ↔ z.2 ∈ A z.1 := by
   simp [rowsToFinset]
 
-lemma rowsToFinset_finsetToRows {s M : ℕ} (S : Finset (Fin s × Fin M)) :
+lemma rowsToFinset_finsetToRows (S : Finset (Fin s × Fin M)) :
     rowsToFinset (finsetToRows S) = S := by
   ext z
   simp [rowsToFinset, finsetToRows]
 
-lemma finsetToRows_rowsToFinset {s M : ℕ} (A : RowFamily s M) :
+lemma finsetToRows_rowsToFinset (A : RowFamily s M) :
     finsetToRows (rowsToFinset A) = A := by
   funext i
   ext a
   simp [finsetToRows, rowsToFinset]
 
-lemma sum_powerset_eq_rows {s M : ℕ}
+lemma sum_powerset_eq_rows
     (f : Finset (Fin s × Fin M) → ℝ) (g : RowFamily s M → ℝ)
     (hfg : ∀ S, S ⊆ (Finset.univ : Finset (Fin s × Fin M)) →
       f S = g (finsetToRows S)) :
     (∑ S ∈ (Finset.univ : Finset (Fin s × Fin M)).powerset, f S) =
       ∑ A ∈ (Finset.univ : Finset (RowFamily s M)), g A := by
   classical
-  apply Finset.sum_bij (fun S _ => finsetToRows S)
-  · intro S hS
-    simp
+  apply Finset.sum_bij fun S _ => finsetToRows S
+  · simp
   · intro S hS T hT hEq
-    calc
-      S = rowsToFinset (finsetToRows S) :=
-        (rowsToFinset_finsetToRows S).symm
-      _ = rowsToFinset (finsetToRows T) := congrArg rowsToFinset hEq
-      _ = T := rowsToFinset_finsetToRows T
+    exact Eq.trans (rowsToFinset_finsetToRows S).symm <| Eq.trans (congrArg rowsToFinset hEq) <| rowsToFinset_finsetToRows T
   · intro A hA
-    refine ⟨rowsToFinset A, Finset.mem_powerset.mpr (Finset.subset_univ _), ?_⟩
+    refine ⟨rowsToFinset A, Finset.mem_powerset.mpr <| Finset.subset_univ _, ?_⟩
     exact finsetToRows_rowsToFinset A
-  · intro S hS
-    exact hfg S (Finset.mem_powerset.mp hS)
+  · grind
 
-noncomputable def permFinsetOfCardEq {M : ℕ} (A B : Finset (Fin M))
-    (h : A.card = B.card) : Equiv.Perm (Fin M) := by
-  let e : A ≃ B := Fintype.equivOfCardEq (by simpa using h)
+end
+
+section
+variable {M : ℕ} (A B : Finset <| Fin M) (h : A.card = B.card)
+
+noncomputable def permFinsetOfCardEq : Equiv.Perm <| Fin M := by
+  let e : A ≃ B := Fintype.equivOfCardEq <| by simpa using h
   exact Equiv.extendSubtype e
 
-lemma map_permFinsetOfCardEq {M : ℕ} (A B : Finset (Fin M))
-    (h : A.card = B.card) :
+lemma map_permFinsetOfCardEq :
     A.map (permFinsetOfCardEq A B h).toEmbedding = B := by
   classical
   unfold permFinsetOfCardEq
-  let e : A ≃ B := Fintype.equivOfCardEq (by simpa using h)
+  let e : A ≃ B := Fintype.equivOfCardEq <| by simpa using h
   change A.map (Equiv.extendSubtype e).toEmbedding = B
   ext x
   simp only [Finset.mem_map]
@@ -78,17 +74,22 @@ lemma map_permFinsetOfCardEq {M : ℕ} (A B : Finset (Fin M))
   · rintro ⟨a, ha, rfl⟩
     exact Equiv.extendSubtype_mem e a ha
   · intro hx
-    let a : A := e.symm ⟨x, hx⟩
+    let a := e.symm ⟨x, hx⟩
     refine ⟨a, a.2, ?_⟩
     change Equiv.extendSubtype e a = x
     rw [Equiv.extendSubtype_apply_of_mem]
-    exact congrArg Subtype.val (e.apply_symm_apply ⟨x, hx⟩)
+    exact congrArg Subtype.val <| e.apply_symm_apply ⟨x, hx⟩
 
-lemma rowsToFinset_map {s M : ℕ} (A : RowFamily s M)
+end
+
+section
+variable {s M : ℕ}
+
+lemma rowsToFinset_map (A : RowFamily s M)
     (π : Fin s → Equiv.Perm (Fin M)) :
     (rowsToFinset A).map
         (Erdos821.P4Probe.rowPermutation s M π).toEmbedding =
-      rowsToFinset (fun i => (A i).map (π i).toEmbedding) := by
+      rowsToFinset (fun i => A i |>.map (π i).toEmbedding) := by
   classical
   ext z
   simp only [Finset.mem_map, mem_rowsToFinset,
@@ -100,56 +101,48 @@ lemma rowsToFinset_map {s M : ℕ} (A : RowFamily s M)
     | mk j b =>
       simp only [Prod.mk.injEq] at hz
       rcases hz with ⟨rfl, rfl⟩
-      change ∃ a' ∈ A i, (π i).toEmbedding a' = π i a
       exact ⟨a, ha, rfl⟩
   · intro hb
     rcases hb with ⟨a, ha, hz⟩
     refine ⟨(z.1, a), ?_, ?_⟩
-    · change a ∈ A z.1
-      exact ha
-    · change (z.1, π z.1 a) = z
-      apply Prod.ext
+    · exact ha
+    · apply Prod.ext
       · rfl
       · exact hz
 
-lemma energy_eq_of_rowCard_eq {s M : ℕ}
-    (E : Finset (Fin s × Fin M) → ℝ)
+lemma energy_eq_of_rowCard_eq (E : Finset (Fin s × Fin M) → ℝ)
     (hinv : ∀ (π : Fin s → Equiv.Perm (Fin M)) S,
       E (S.map (Erdos821.P4Probe.rowPermutation s M π).toEmbedding) = E S)
     (A B : RowFamily s M) (hcard : ∀ i, (A i).card = (B i).card) :
     E (rowsToFinset A) = E (rowsToFinset B) := by
-  let π : Fin s → Equiv.Perm (Fin M) := fun i =>
-    permFinsetOfCardEq (A i) (B i) (hcard i)
-  have hmapi : ∀ i, (A i).map (π i).toEmbedding = B i := by
-    intro i
-    exact map_permFinsetOfCardEq (A i) (B i) (hcard i)
-  calc
-    E (rowsToFinset A) =
-        E ((rowsToFinset A).map
-          (Erdos821.P4Probe.rowPermutation s M π).toEmbedding) :=
-            (hinv π (rowsToFinset A)).symm
-    _ = E (rowsToFinset B) := by
+  let π := fun i =>
+    permFinsetOfCardEq (A i) (B i) <| hcard i
+  exact Eq.trans (hinv π <| rowsToFinset A).symm <| by
       rw [rowsToFinset_map]
-      exact congrArg E (congrArg rowsToFinset (funext hmapi))
+      exact congrArg E <| congrArg rowsToFinset <| funext <| by
+        intro i
+        exact map_permFinsetOfCardEq (A i) (B i) <| hcard i
 
-def rowProfile {s M : ℕ} (A : RowFamily s M) : Fin s → Fin (M + 1) :=
-  fun i => ⟨(A i).card, Nat.lt_succ_of_le (by simpa using Finset.card_le_univ (A i))⟩
+def rowProfile (A : RowFamily s M) : Fin s → Fin (M + 1) :=
+  fun i => ⟨A i |>.card, Nat.lt_succ_of_le <| by simpa using Finset.card_le_univ <| A i⟩
 
-abbrev FullFiber {s M : ℕ} (k : Fin s → Fin (M + 1)) :=
+variable (k : Fin s → Fin (M + 1))
+
+abbrev FullFiber :=
   {A : RowFamily s M // rowProfile A = k}
 
-noncomputable def fullFiberEquiv {s M : ℕ} (k : Fin s → Fin (M + 1)) :
+noncomputable def fullFiberEquiv :
     FullFiber k ≃ ∀ i, {A : Finset (Fin M) //
       A ∈ (Finset.univ : Finset (Fin M)).powersetCard (k i).val} where
   toFun A i := ⟨A.val i, by
-    have hcard := congrArg Fin.val (congrFun A.property i)
+    have hcard := congrArg Fin.val <| congrFun A.property i
     change (A.val i).card = (k i).val at hcard
     simp [Finset.mem_powersetCard, hcard]
   ⟩
-  invFun B := ⟨fun i => (B i).val, by
+  invFun B := ⟨fun i => B i |>.val, by
     funext i
     apply Fin.ext
-    exact (Finset.mem_powersetCard.mp (B i).property).2
+    exact Finset.mem_powersetCard.mp (B i).property |>.2
   ⟩
   left_inv A := by
     apply Subtype.ext
@@ -160,34 +153,39 @@ noncomputable def fullFiberEquiv {s M : ℕ} (k : Fin s → Fin (M + 1)) :
     apply Subtype.ext
     rfl
 
-lemma card_fullFiber {s M : ℕ} (k : Fin s → Fin (M + 1)) :
+lemma card_fullFiber :
     Fintype.card (FullFiber k) = ∏ i, Nat.choose M (k i).val := by
-  rw [Fintype.card_congr (fullFiberEquiv k)]
+  rw [Fintype.card_congr <| fullFiberEquiv k]
   simp [Fintype.card_pi]
 
-def allowedCoords (J ell : ℕ) : Finset (Fin (J + ell)) :=
-  (Finset.univ : Finset (Fin J)).map (Fin.castLEEmb (by omega))
+end
 
-def probeCoords (m J ell : ℕ) : Finset (Fin (J + ell)) :=
-  Finset.univ.filter (fun a => a.val < m)
+def allowedCoords (J ell : ℕ) : Finset <| Fin <| J + ell :=
+  (Finset.univ : Finset (Fin J)).map <| Fin.castLEEmb <| by omega
 
-def probePoints {s J ell : ℕ} (block : Finset (Fin s)) (m : ℕ) :
+def probeCoords (m J ell : ℕ) : Finset <| Fin <| J + ell :=
+  Finset.univ.filter fun a => a.val < m
+
+def probePoints {s J ell : ℕ} (block : Finset <| Fin s) (m : ℕ) :
     Finset (Fin s × Fin (J + ell)) :=
-  Finset.univ.filter (fun z => z.1 ∈ block ∧ z.2.val < m)
+  Finset.univ.filter fun z => z.1 ∈ block ∧ z.2.val < m
 
 def tailPoints {s ell : ℕ} (J : ℕ) : Finset (Fin s × Fin (J + ell)) :=
-  Finset.univ.filter (fun z => J ≤ z.2.val)
+  Finset.univ.filter fun z => J ≤ z.2.val
 
-def rowChoices {s J ell : ℕ} (block : Finset (Fin s)) (m : ℕ)
-    (i : Fin s) (j : ℕ) : Finset (Finset (Fin (J + ell))) :=
-  ((Finset.univ : Finset (Fin (J + ell))).powersetCard j).filter
-    (fun A => A ⊆ allowedCoords J ell ∧ (i ∈ block → probeCoords m J ell ⊆ A))
+section
+variable {s J ell : ℕ} (block : Finset <| Fin s) (m : ℕ)
 
-def selectedRows {s J ell : ℕ} (block : Finset (Fin s)) (m : ℕ)
-    (A : RowFamily s (J + ell)) : Prop :=
+def rowChoices (i : Fin s) (j : ℕ) : Finset <| Finset <| Fin <| J + ell :=
+  (Finset.univ : Finset (Fin <| J + ell)).powersetCard j |>.filter
+    fun A => A ⊆ allowedCoords J ell ∧ (i ∈ block → probeCoords m J ell ⊆ A)
+
+def selectedRows (A : RowFamily s <| J + ell) : Prop :=
   ∀ i, A i ⊆ allowedCoords J ell ∧ (i ∈ block → probeCoords m J ell ⊆ A i)
 
-lemma mem_allowedCoords {J ell : ℕ} (a : Fin (J + ell)) :
+end
+
+lemma mem_allowedCoords {J ell : ℕ} (a : Fin <| J + ell) :
     a ∈ allowedCoords J ell ↔ a.val < J := by
   constructor
   · intro ha
@@ -202,20 +200,25 @@ lemma mem_allowedCoords {J ell : ℕ} (a : Fin (J + ell)) :
 lemma card_allowedCoords (J ell : ℕ) : (allowedCoords J ell).card = J := by
   simp [allowedCoords]
 
-lemma mem_probeCoords {m J ell : ℕ} (a : Fin (J + ell)) :
+section
+variable {m J ell : ℕ}
+
+lemma mem_probeCoords (a : Fin <| J + ell) :
     a ∈ probeCoords m J ell ↔ a.val < m := by
   simp [probeCoords]
 
-lemma probeCoords_subset_allowedCoords {m J ell : ℕ} (hmJ : m ≤ J) :
+lemma probeCoords_subset_allowedCoords (hmJ : m ≤ J) :
     probeCoords m J ell ⊆ allowedCoords J ell := by
   intro a ha
   rw [mem_probeCoords] at ha
   rw [mem_allowedCoords]
   exact lt_of_lt_of_le ha hmJ
 
-lemma selectedRows_iff {s J ell : ℕ} (block : Finset (Fin s)) (m : ℕ)
+end
+
+lemma selectedRows_iff {s J ell : ℕ} (block : Finset <| Fin s) (m : ℕ)
     (S : Finset (Fin s × Fin (J + ell))) :
-    (probePoints block m ⊆ S ∧ Disjoint (tailPoints J) S) ↔
+    probePoints block m ⊆ S ∧ Disjoint (tailPoints J) S ↔
       selectedRows block m (finsetToRows S) := by
   classical
   constructor
@@ -223,44 +226,41 @@ lemma selectedRows_iff {s J ell : ℕ} (block : Finset (Fin s)) (m : ℕ)
     constructor
     · intro a ha
       have hS : (i, a) ∈ S := by simpa [finsetToRows] using ha
-      have hnot : (i, a) ∉ tailPoints J :=
-        (Finset.disjoint_right.mp htail) hS
       rw [mem_allowedCoords]
       by_contra hlt
-      have hle : J ≤ a.val := Nat.le_of_not_gt hlt
-      apply hnot
+      have hle := Nat.le_of_not_gt hlt
+      apply Finset.disjoint_right.mp htail hS
       simpa [tailPoints] using hle
     · intro hi a ha
-      have hav : a.val < m :=
-        (mem_probeCoords (m := m) (J := J) (ell := ell) a).mp ha
       have hp : (i, a) ∈ probePoints block m := by
-        simp [probePoints, hi, hav]
-      have hS := hprobe hp
-      simpa [finsetToRows] using hS
+        simp [probePoints, hi, mem_probeCoords (m := m) (J := J) (ell := ell) a |>.mp ha]
+      simpa [finsetToRows] using (hprobe hp)
   · intro h
     constructor
     · intro z hz
       rcases z with ⟨i, a⟩
       have hz' := Finset.mem_filter.mp hz
       have hi := hz'.2.1
-      have ha : a.val < m := hz'.2.2
-      have hrow := (h i).2 hi
-      have hmem : a ∈ probeCoords m J ell := by
+      have ha := hz'.2.2
+      have hrow := h i |>.2 hi
+      have hS := hrow <| by
         rw [mem_probeCoords]
         exact ha
-      have hS := hrow hmem
       simpa [finsetToRows] using hS
     · apply Finset.disjoint_right.mpr
       intro z hzS hzT
       rcases z with ⟨i, a⟩
-      have hrow : a ∈ finsetToRows S i := by
+      have ha := h i |>.1 <| by
         simpa [finsetToRows] using hzS
-      have ha := (h i).1 hrow
       rw [mem_allowedCoords] at ha
       have hJ : J ≤ a.val := by simpa [tailPoints] using hzT
       omega
 
-lemma probeCoords_eq_map {m J ell : ℕ} (hm : m ≤ J + ell) :
+section
+variable {m J ell : ℕ} (hm : m ≤ J + ell)
+include hm
+
+lemma probeCoords_eq_map :
     probeCoords m J ell =
       (Finset.univ : Finset (Fin m)).map (Fin.castLEEmb hm) := by
   ext a
@@ -275,42 +275,46 @@ lemma probeCoords_eq_map {m J ell : ℕ} (hm : m ≤ J + ell) :
       simpa [Fin.castLEEmb_apply] using congrArg Fin.val hb
     omega
 
-lemma card_probeCoords {m J ell : ℕ} (hm : m ≤ J + ell) :
+lemma card_probeCoords :
     (probeCoords m J ell).card = m := by
   rw [probeCoords_eq_map hm]
   simp
 
-lemma rowChoices_eq_block {s J ell : ℕ} (block : Finset (Fin s)) (m : ℕ)
-    (i : Fin s) (j : ℕ) (hi : i ∈ block) :
+end
+
+section
+variable {s J ell : ℕ} (block : Finset <| Fin s) (m : ℕ)
+
+section
+variable (i : Fin s) (j : ℕ)
+
+lemma rowChoices_eq_block (hi : i ∈ block) :
     rowChoices block m i j =
-      ((allowedCoords J ell).powersetCard j).filter
-        (fun A => probeCoords m J ell ⊆ A) := by
+      (allowedCoords J ell |>.powersetCard j).filter
+        (probeCoords m J ell ⊆ ·) := by
   ext A
   simp [rowChoices, Finset.mem_filter, Finset.mem_powersetCard, hi,
     and_comm, and_assoc]
 
-lemma rowChoices_eq_outside {s J ell : ℕ} (block : Finset (Fin s)) (m : ℕ)
-    (i : Fin s) (j : ℕ) (hi : i ∉ block) :
+lemma rowChoices_eq_outside (hi : i ∉ block) :
     rowChoices block m i j = (allowedCoords J ell).powersetCard j := by
   ext A
   simp [rowChoices, Finset.mem_filter, Finset.mem_powersetCard, hi,
     and_comm]
 
-lemma card_rowChoices_block {s J ell : ℕ} (block : Finset (Fin s)) (m : ℕ)
-    (i : Fin s) (j : ℕ) (hi : i ∈ block) (hmJ : m ≤ J)
+lemma card_rowChoices_block (hi : i ∈ block) (hmJ : m ≤ J)
     (hmj : m ≤ j) :
     (rowChoices (s := s) (J := J) (ell := ell) block m i j).card =
       Nat.choose (J - m) (j - m) := by
-  rw [rowChoices_eq_block block m i j hi]
-  rw [Finset.card_filter_powersetCard_subset
+  rw [rowChoices_eq_block block m i j hi,
+    Finset.card_filter_powersetCard_subset
     (probeCoords m J ell) (allowedCoords J ell) j
-    (probeCoords_subset_allowedCoords hmJ) (by
+    (probeCoords_subset_allowedCoords hmJ) <| by
       rw [card_probeCoords (by omega : m ≤ J + ell)]
-      exact hmj)]
-  rw [card_allowedCoords, card_probeCoords (by omega : m ≤ J + ell)]
+      exact hmj,
+    card_allowedCoords, card_probeCoords (by omega : m ≤ J + ell)]
 
-lemma card_rowChoices_block_zero {s J ell : ℕ} (block : Finset (Fin s))
-    (m : ℕ) (i : Fin s) (j : ℕ) (hi : i ∈ block)
+lemma card_rowChoices_block_zero (hi : i ∈ block)
     (hm : m ≤ J + ell) (hjm : j < m) :
     (rowChoices (s := s) (J := J) (ell := ell) block m i j).card = 0 := by
   rw [rowChoices_eq_block block m i j hi]
@@ -318,16 +322,17 @@ lemma card_rowChoices_block_zero {s J ell : ℕ} (block : Finset (Fin s))
   apply Finset.not_nonempty_iff_eq_empty.mp
   rintro ⟨A, hA⟩
   have hparts := Finset.mem_filter.mp hA
-  have hcard := (Finset.mem_powersetCard.mp hparts.1).2
+  have hcard := Finset.mem_powersetCard.mp hparts.1 |>.2
   have hle := Finset.card_le_card hparts.2
   rw [card_probeCoords hm] at hle
   omega
 
-lemma rowChoices_card_le {s J ell : ℕ} (block : Finset (Fin s)) (m : ℕ)
-    (hm : 1 ≤ m) (he : 1 ≤ ell) (hmJ : m ≤ J)
+end
+
+lemma rowChoices_card_le (hm : 1 ≤ m) (he : 1 ≤ ell) (hmJ : m ≤ J)
     (hM : (m + ell) * (m + ell - 1) ≤ J + ell)
     (i : Fin s) (j : ℕ) (hj : j ≤ J + ell) :
-    ((rowChoices (s := s) (J := J) (ell := ell) block m i j).card : ℝ) ≤
+    (rowChoices (s := s) (J := J) (ell := ell) block m i j |>.card : ℝ) ≤
       (if i ∈ block then 2 * (ell : ℝ) ^ ell / (m : ℝ) ^ ell else 1) *
         (Nat.choose (J + ell) j : ℝ) := by
   classical
@@ -338,68 +343,54 @@ lemma rowChoices_card_le {s J ell : ℕ} (block : Finset (Fin s)) (m : ℕ)
       · rw [card_rowChoices_block (s := s) (J := J) (ell := ell)
           block m i j hi hmJ hmj]
         have hml : m + ell ≤ J + ell := by omega
-        have hje : j + ell ≤ J + ell := by omega
         have hf := Erdos821.S34.Proofs.hoeffding_fraction
-          (J + ell) m ell j hml hmj hje
-        have hnum : (J + ell) - m - ell = J - m := by omega
-        rw [hnum] at hf
-        have hb := Erdos821.S34.Proofs.hoeffding_fraction_bound
-          (J + ell) m ell j hm he hM (by omega)
-        have hratio :
-            (Nat.choose (J - m) (j - m) : ℝ) /
-              Nat.choose (J + ell) j ≤ 2 * (ell : ℝ) ^ ell / (m : ℝ) ^ ell :=
-          hf.trans_le hb
-        have hden : 0 < (Nat.choose (J + ell) j : ℝ) := by
-          exact_mod_cast Nat.choose_pos (by omega)
-        exact (div_le_iff₀ hden).mp hratio
+          (J + ell) m ell j hml hmj <| by omega
+        rw [show J + ell - m - ell = J - m by omega] at hf
+        have hratio :=
+          hf.trans_le <| Erdos821.S34.Proofs.hoeffding_fraction_bound
+            (J + ell) m ell j hm he hM <| by omega
+        exact div_le_iff₀ (by
+          exact_mod_cast Nat.choose_pos <| by omega) |>.mp hratio
       · rw [card_rowChoices_block (s := s) (J := J) (ell := ell)
           block m i j hi hmJ hmj]
-        have hzero : Nat.choose (J - m) (j - m) = 0 := by
+        simp [show Nat.choose (J - m) (j - m) = 0 by
           apply Nat.choose_eq_zero_of_lt
-          omega
-        simp [hzero]
+          omega]
         positivity
-    · have hzero := card_rowChoices_block_zero (s := s) (J := J) (ell := ell)
-        block m i j hi (by omega) (by omega)
-      rw [hzero]
-      have hnum : (0 : ℝ) ≤ 2 * (ell : ℝ) ^ ell := by positivity
-      have hden : (0 : ℝ) ≤ (m : ℝ) ^ ell := by positivity
-      have hchoose : (0 : ℝ) ≤ (Nat.choose (J + ell) j : ℝ) := by positivity
-      simpa using mul_nonneg (div_nonneg hnum hden) hchoose
+    · rw [card_rowChoices_block_zero (s := s) (J := J) (ell := ell)
+          block m i j hi (by omega) <| by omega]
+      simpa using mul_nonneg (div_nonneg (by positivity) <| by positivity) <| by positivity
   · simp only [ite_eq_right hi, one_mul]
     rw [rowChoices_eq_outside (s := s) (J := J) (ell := ell) block m i j hi]
     have hsub :
         (allowedCoords J ell).powersetCard j ⊆
-          (Finset.univ : Finset (Fin (J + ell))).powersetCard j :=
-      Finset.powersetCard_mono (Finset.subset_univ _)
-    have hcard := Finset.card_le_card hsub
-    have hcard' :
-        ((allowedCoords J ell).powersetCard j).card ≤
-          ((Finset.univ : Finset (Fin (J + ell))).powersetCard j).card := hcard
-    exact_mod_cast (by simpa [Finset.card_powersetCard, card_allowedCoords] using hcard')
+          (Finset.univ : Finset (Fin <| J + ell)).powersetCard j :=
+      Finset.powersetCard_mono <| Finset.subset_univ _
+    have hcard' := Finset.card_le_card hsub
+    exact_mod_cast (by simpa using hcard')
 
-abbrev SelectedFiber {s J ell : ℕ} (block : Finset (Fin s)) (m : ℕ)
-    (k : Fin s → Fin (J + ell + 1)) :=
+variable (k : Fin s → Fin (J + ell + 1))
+
+abbrev SelectedFiber :=
   {A : RowFamily s (J + ell) // rowProfile A = k ∧ selectedRows block m A}
 
-noncomputable def selectedFiberEquiv {s J ell : ℕ} (block : Finset (Fin s))
-    (m : ℕ) (k : Fin s → Fin (J + ell + 1)) :
-    SelectedFiber block m k ≃ ∀ i, {A : Finset (Fin (J + ell)) //
+noncomputable def selectedFiberEquiv :
+    SelectedFiber block m k ≃ ∀ i, {A : Finset (Fin <| J + ell) //
       A ∈ rowChoices block m i (k i).val} where
   toFun A i := ⟨A.val i, by
-    have hcard := congrArg Fin.val (congrFun A.property.1 i)
+    have hcard := congrArg Fin.val <| congrFun A.property.1 i
     change (A.val i).card = (k i).val at hcard
     simp only [rowChoices, Finset.mem_filter, Finset.mem_powersetCard]
     exact ⟨⟨Finset.subset_univ _, hcard⟩, A.property.2 i⟩
   ⟩
-  invFun B := ⟨fun i => (B i).val, by
+  invFun B := ⟨fun i => B i |>.val, by
     constructor
     · funext i
       apply Fin.ext
-      exact (Finset.mem_powersetCard.mp
-        (Finset.mem_filter.mp (B i).property).1).2
+      exact Finset.mem_powersetCard.mp
+        (Finset.mem_filter.mp (B i).property).1 |>.2
     · intro i
-      exact (Finset.mem_filter.mp (B i).property).2
+      exact Finset.mem_filter.mp (B i).property |>.2
   ⟩
   left_inv A := by
     apply Subtype.ext
@@ -410,70 +401,78 @@ noncomputable def selectedFiberEquiv {s J ell : ℕ} (block : Finset (Fin s))
     apply Subtype.ext
     rfl
 
-lemma card_selectedFiber {s J ell : ℕ} (block : Finset (Fin s)) (m : ℕ)
-    (k : Fin s → Fin (J + ell + 1)) :
+lemma card_selectedFiber :
     Fintype.card (SelectedFiber block m k) =
       ∏ i, (rowChoices (s := s) (J := J) (ell := ell) block m i (k i).val).card := by
-  rw [Fintype.card_congr (selectedFiberEquiv block m k)]
+  rw [Fintype.card_congr <| selectedFiberEquiv block m k]
   simp [Fintype.card_pi, Fintype.card_coe]
 
-def canonicalRows {s M : ℕ} (k : Fin s → Fin (M + 1)) : RowFamily s M :=
-  fun i => (Finset.univ : Finset (Fin (k i).val)).map
-    (Fin.castLEEmb (by omega : (k i).val ≤ M))
+end
 
-lemma canonicalRows_card {s M : ℕ} (k : Fin s → Fin (M + 1)) (i : Fin s) :
+section
+variable {s M : ℕ} (k : Fin s → Fin (M + 1))
+
+def canonicalRows : RowFamily s M :=
+  fun i => (Finset.univ : Finset (Fin (k i).val)).map
+    <| Fin.castLEEmb (by omega : (k i).val ≤ M)
+
+lemma canonicalRows_card (i : Fin s) :
     (canonicalRows k i).card = (k i).val := by
   simp [canonicalRows]
 
-def profileFinset {s M : ℕ} (k : Fin s → Fin (M + 1)) :
-    Finset (RowFamily s M) :=
-  Finset.univ.filter (fun A => rowProfile A = k)
+def profileFinset :
+    Finset <| RowFamily s M :=
+  Finset.univ.filter fun A => rowProfile A = k
 
-def selectedProfileFinset {s J ell : ℕ} (block : Finset (Fin s)) (m : ℕ)
-    (k : Fin s → Fin (J + ell + 1)) : Finset (RowFamily s (J + ell)) :=
-  Finset.univ.filter (fun A => rowProfile A = k ∧ selectedRows block m A)
+end
 
-noncomputable def fullFiberFinsetEquiv {s M : ℕ} (k : Fin s → Fin (M + 1)) :
+def selectedProfileFinset {s J ell : ℕ} (block : Finset <| Fin s) (m : ℕ)
+    (k : Fin s → Fin (J + ell + 1)) : Finset <| RowFamily s <| J + ell :=
+  Finset.univ.filter fun A => rowProfile A = k ∧ selectedRows block m A
+
+section
+variable {s M : ℕ} (k : Fin s → Fin (M + 1))
+
+noncomputable def fullFiberFinsetEquiv :
     FullFiber k ≃ ↥(profileFinset k) where
   toFun A := ⟨A.val, by simp [profileFinset, A.property]⟩
   invFun A := ⟨A.val, by simpa [profileFinset] using A.property⟩
   left_inv A := by apply Subtype.ext; rfl
   right_inv A := by apply Subtype.ext; rfl
 
-lemma card_profileFinset {s M : ℕ} (k : Fin s → Fin (M + 1)) :
-    (profileFinset k).card = Fintype.card (FullFiber k) := by
-  calc
-    (profileFinset k).card = Fintype.card ↥(profileFinset k) := by simp
-    _ = Fintype.card (FullFiber k) :=
-      (Fintype.card_congr (fullFiberFinsetEquiv k)).symm
+lemma card_profileFinset :
+    (profileFinset k).card = Fintype.card (FullFiber k) := Eq.trans (by simp) (Fintype.card_congr <| fullFiberFinsetEquiv k).symm
 
-noncomputable def selectedFiberFinsetEquiv {s J ell : ℕ}
-    (block : Finset (Fin s)) (m : ℕ) (k : Fin s → Fin (J + ell + 1)) :
+end
+
+section
+variable {s J ell : ℕ} (block : Finset <| Fin s) (m : ℕ)
+
+section
+variable (k : Fin s → Fin (J + ell + 1))
+
+noncomputable def selectedFiberFinsetEquiv :
     SelectedFiber block m k ≃ ↥(selectedProfileFinset block m k) where
   toFun A := ⟨A.val, by simp [selectedProfileFinset, A.property]⟩
   invFun A := ⟨A.val, by simpa [selectedProfileFinset] using A.property⟩
   left_inv A := by apply Subtype.ext; rfl
   right_inv A := by apply Subtype.ext; rfl
 
-lemma card_selectedProfileFinset {s J ell : ℕ} (block : Finset (Fin s))
-    (m : ℕ) (k : Fin s → Fin (J + ell + 1)) :
+lemma card_selectedProfileFinset :
     (selectedProfileFinset block m k).card =
-      Fintype.card (SelectedFiber block m k) := by
-  calc
-    (selectedProfileFinset block m k).card =
-        Fintype.card ↥(selectedProfileFinset block m k) := by simp
-    _ = Fintype.card (SelectedFiber block m k) :=
-      (Fintype.card_congr (selectedFiberFinsetEquiv block m k)).symm
+      Fintype.card (SelectedFiber block m k) := Eq.trans (by simp)
+    (Fintype.card_congr <| selectedFiberFinsetEquiv block m k).symm
 
-lemma selectedFiber_card_le {s J ell : ℕ} (block : Finset (Fin s))
-    (m : ℕ) (hm : 1 ≤ m) (he : 1 ≤ ell) (hmJ : m ≤ J)
+end
+
+lemma selectedFiber_card_le (hm : 1 ≤ m) (he : 1 ≤ ell) (hmJ : m ≤ J)
     (hM : (m + ell) * (m + ell - 1) ≤ J + ell)
     (k : Fin s → Fin (J + ell + 1)) :
-    (Fintype.card (SelectedFiber block m k) : ℝ) ≤
+    (Fintype.card <| SelectedFiber block m k : ℝ) ≤
       (2 * (ell : ℝ) ^ ell / (m : ℝ) ^ ell) ^ block.card *
-        (Fintype.card (FullFiber k) : ℝ) := by
+        (Fintype.card <| FullFiber k : ℝ) := by
   classical
-  let β : ℝ := 2 * (ell : ℝ) ^ ell / (m : ℝ) ^ ell
+  let β := 2 * (ell : ℝ) ^ ell / (m : ℝ) ^ ell
   have hprod :
       (∏ i : Fin s, (rowChoices (s := s) (J := J) (ell := ell)
           block m i (k i).val).card : ℝ) ≤
@@ -481,11 +480,10 @@ lemma selectedFiber_card_le {s J ell : ℕ} (block : Finset (Fin s))
           (if i ∈ block then β else 1) *
             (Nat.choose (J + ell) (k i).val : ℝ) := by
     apply Finset.prod_le_prod₀
+    · simp
     · intro i _
-      positivity
-    · intro i _
-      simpa [β] using rowChoices_card_le block m hm he hmJ hM i (k i).val
-        (Nat.le_of_lt_succ (k i).isLt)
+      exact rowChoices_card_le block m hm he hmJ hM i (k i).val
+        <| Nat.le_of_lt_succ (k i).isLt
   have hsplit :
       (∏ i : Fin s,
         (if i ∈ block then β else 1) * (Nat.choose (J + ell) (k i).val : ℝ)) =
@@ -497,34 +495,26 @@ lemma selectedFiber_card_le {s J ell : ℕ} (block : Finset (Fin s))
     rw [Finset.prod_ite]
     simp
   have hsel :
-      (Fintype.card (SelectedFiber block m k) : ℝ) =
+      (Fintype.card <| SelectedFiber block m k : ℝ) =
         ∏ i : Fin s,
-          ((rowChoices (s := s) (J := J) (ell := ell)
-            block m i (k i).val).card : ℝ) := by
+          (rowChoices (s := s) (J := J) (ell := ell)
+            block m i (k i).val |>.card : ℝ) := by
     rw [card_selectedFiber]
     simp only [Nat.cast_prod]
   have hfull :
-      (Fintype.card (FullFiber k) : ℝ) =
+      (Fintype.card <| FullFiber k : ℝ) =
         ∏ i : Fin s, (Nat.choose (J + ell) (k i).val : ℝ) := by
     rw [card_fullFiber]
     simp
-  calc
-    (Fintype.card (SelectedFiber block m k) : ℝ) =
-        ∏ i : Fin s,
-          ((rowChoices (s := s) (J := J) (ell := ell)
-            block m i (k i).val).card : ℝ) := hsel
-    _ ≤ ∏ i : Fin s,
-          (if i ∈ block then β else 1) *
-            (Nat.choose (J + ell) (k i).val : ℝ) := hprod
-    _ = β ^ block.card * (Fintype.card (FullFiber k) : ℝ) := by
-      rw [hsplit, hfactor, hfull]
+  grind
 
-lemma selectedProfileFinset_eq_filter {s J ell : ℕ}
-    (block : Finset (Fin s)) (m : ℕ) (k : Fin s → Fin (J + ell + 1)) :
+lemma selectedProfileFinset_eq_filter (k : Fin s → Fin (J + ell + 1)) :
     selectedProfileFinset block m k =
       (profileFinset k).filter (selectedRows block m) := by
   ext A
   simp [selectedProfileFinset, profileFinset, and_comm]
+
+end
 
 lemma profileSum_total {s M : ℕ}
     (E : Finset (Fin s × Fin M) → ℝ)
@@ -532,76 +522,61 @@ lemma profileSum_total {s M : ℕ}
       E (S.map (Erdos821.P4Probe.rowPermutation s M π).toEmbedding) = E S)
     (k : Fin s → Fin (M + 1)) :
     (∑ A ∈ profileFinset k, E (rowsToFinset A)) =
-      (profileFinset k).card • E (rowsToFinset (canonicalRows k)) := by
+      (profileFinset k).card • E (rowsToFinset <| canonicalRows k) := by
   apply Finset.sum_eq_card_nsmul
   intro A hA
-  have hprof : rowProfile A = k := (Finset.mem_filter.mp hA).2
-  apply energy_eq_of_rowCard_eq E hinv A (canonicalRows k)
+  apply energy_eq_of_rowCard_eq E hinv A <| canonicalRows k
   intro i
-  have hcard := congrArg Fin.val (congrFun hprof i)
-  change (A i).card = (k i).val at hcard
+  have hcard := congrArg Fin.val <| congrFun (Finset.mem_filter.mp hA).2 i
   rw [canonicalRows_card]
   exact hcard
 
-lemma profileSum_selected {s J ell : ℕ}
-    (E : Finset (Fin s × Fin (J + ell)) → ℝ)
-    (hinv : ∀ (π : Fin s → Equiv.Perm (Fin (J + ell))) S,
-      E (S.map (Erdos821.P4Probe.rowPermutation s (J + ell) π).toEmbedding) = E S)
-    (block : Finset (Fin s)) (m : ℕ) (k : Fin s → Fin (J + ell + 1)) :
+section
+variable {s J ell : ℕ} (E : Finset (Fin s × Fin (J + ell)) → ℝ) (hnonneg : ∀ S, 0 ≤ E S)
+  (hinv : ∀ (π : Fin s → Equiv.Perm (Fin <| J + ell)) S,
+    E (S.map (Erdos821.P4Probe.rowPermutation s (J + ell) π).toEmbedding) = E S)
+  (block : Finset <| Fin s) (m : ℕ) (hm : 1 ≤ m) (he : 1 ≤ ell) (hmJ : m ≤ J)
+  (hM : (m + ell) * (m + ell - 1) ≤ J + ell) (k : Fin s → Fin (J + ell + 1))
+include hinv
+
+lemma profileSum_selected :
     (∑ A ∈ profileFinset k,
-      if selectedRows block m A then E (rowsToFinset A) else 0) =
+      if selectedRows block m A then E <| rowsToFinset A else 0) =
       (selectedProfileFinset block m k).card •
-        E (rowsToFinset (canonicalRows k)) := by
+        E (rowsToFinset <| canonicalRows k) := by
   calc
-    (∑ A ∈ profileFinset k,
-      if selectedRows block m A then E (rowsToFinset A) else 0) =
-        ∑ A ∈ (profileFinset k).filter (selectedRows block m), E (rowsToFinset A) :=
-          (Finset.sum_filter (s := profileFinset k)
-            (p := selectedRows block m) (f := fun A => E (rowsToFinset A))).symm
-    _ = ∑ A ∈ selectedProfileFinset block m k, E (rowsToFinset A) := by
+    _ = ∑ A ∈ selectedProfileFinset block m k, E (rowsToFinset A) :=
+      Eq.trans (Finset.sum_filter (s := profileFinset k)
+            (p := selectedRows block m) (f := fun A => E <| rowsToFinset A)).symm <| by
       rw [selectedProfileFinset_eq_filter]
-    _ = (selectedProfileFinset block m k).card •
-          E (rowsToFinset (canonicalRows k)) := by
+    _ = _ := by
       apply Finset.sum_eq_card_nsmul
       intro A hA
-      have hprof : rowProfile A = k := (Finset.mem_filter.mp hA).2.1
-      apply energy_eq_of_rowCard_eq E hinv A (canonicalRows k)
+      apply energy_eq_of_rowCard_eq E hinv A <| canonicalRows k
       intro i
-      have hcard := congrArg Fin.val (congrFun hprof i)
-      change (A i).card = (k i).val at hcard
+      have hcard := congrArg Fin.val <| congrFun (Finset.mem_filter.mp hA).2.1 i
       rw [canonicalRows_card]
       exact hcard
 
-lemma profileContribution_le {s J ell : ℕ}
-    (E : Finset (Fin s × Fin (J + ell)) → ℝ)
-    (hnonneg : ∀ S, 0 ≤ E S)
-    (hinv : ∀ (π : Fin s → Equiv.Perm (Fin (J + ell))) S,
-      E (S.map (Erdos821.P4Probe.rowPermutation s (J + ell) π).toEmbedding) = E S)
-    (block : Finset (Fin s)) (m : ℕ) (hm : 1 ≤ m) (he : 1 ≤ ell)
-    (hmJ : m ≤ J) (hM : (m + ell) * (m + ell - 1) ≤ J + ell)
-    (k : Fin s → Fin (J + ell + 1)) :
+include hnonneg hm he hmJ hM in
+lemma profileContribution_le :
     (∑ A ∈ profileFinset k,
-      if selectedRows block m A then E (rowsToFinset A) else 0) ≤
+      if selectedRows block m A then E <| rowsToFinset A else 0) ≤
       (2 * (ell : ℝ) ^ ell / (m : ℝ) ^ ell) ^ block.card *
         ∑ A ∈ profileFinset k, E (rowsToFinset A) := by
   have hcount :
-      ((selectedProfileFinset block m k).card : ℝ) ≤
+      (selectedProfileFinset block m k |>.card : ℝ) ≤
         (2 * (ell : ℝ) ^ ell / (m : ℝ) ^ ell) ^ block.card *
-          ((profileFinset k).card : ℝ) := by
+          (profileFinset k |>.card : ℝ) := by
     simpa [card_selectedProfileFinset, card_profileFinset] using
       selectedFiber_card_le block m hm he hmJ hM k
-  let e : ℝ := E (rowsToFinset (canonicalRows k))
+  let e := E <| rowsToFinset <| canonicalRows k
   have he0 : 0 ≤ e := by dsimp [e]; exact hnonneg _
   rw [profileSum_selected E hinv block m k, profileSum_total E hinv k]
   simp only [nsmul_eq_mul]
-  calc
-    ((selectedProfileFinset block m k).card : ℝ) * e =
-        ((selectedProfileFinset block m k).card : ℝ) * e := rfl
-    _ ≤ ((2 * (ell : ℝ) ^ ell / (m : ℝ) ^ ell) ^ block.card *
-          ((profileFinset k).card : ℝ)) * e :=
-        mul_le_mul_of_nonneg_right hcount he0
-    _ = (2 * (ell : ℝ) ^ ell / (m : ℝ) ^ ell) ^ block.card *
-          (((profileFinset k).card : ℝ) * e) := by ring
+  nlinarith
+
+end
 
 lemma sum_eq_profileFibers {s M : ℕ} (f : RowFamily s M → ℝ) :
     (∑ A ∈ (Finset.univ : Finset (RowFamily s M)), f A) =
@@ -609,9 +584,10 @@ lemma sum_eq_profileFibers {s M : ℕ} (f : RowFamily s M → ℝ) :
   classical
   have h := Finset.sum_fiberwise
     (s := (Finset.univ : Finset (RowFamily s M))) (g := rowProfile) (f := f)
-  simpa [profileFinset] using h.symm
+  exact h.symm
 
 end
+
 end Erdos821.P4Count
 
 theorem Erdos821.P4Probe.ProbeCountingTask_proof :
@@ -629,26 +605,21 @@ theorem Erdos821.P4Probe.ProbeCountingTask_proof :
         if Erdos821.P4Count.probePoints block m ⊆ S ∧
             Disjoint (Erdos821.P4Count.tailPoints J) S then E S else 0) =
         ∑ A ∈ (Finset.univ : Finset
-            (Erdos821.P4Count.RowFamily s (J + ell))),
+            (Erdos821.P4Count.RowFamily s <| J + ell)),
           if Erdos821.P4Count.selectedRows block m A then
-            E (Erdos821.P4Count.rowsToFinset A) else 0 := by
+            E <| Erdos821.P4Count.rowsToFinset A else 0 := by
     apply Erdos821.P4Count.sum_powerset_eq_rows
     intro S hS
     rw [Erdos821.P4Count.rowsToFinset_finsetToRows]
     let hs := Erdos821.P4Count.selectedRows_iff block m S
     by_cases hp : Erdos821.P4Count.probePoints block m ⊆ S ∧
         Disjoint (Erdos821.P4Count.tailPoints J) S
-    · have hq := hs.mp hp
-      simp [hp, hq]
-    · have hq : ¬ Erdos821.P4Count.selectedRows block m
-          (Erdos821.P4Count.finsetToRows S) := by
-        intro hq
-        exact hp (hs.mpr hq)
-      simp [hp, hq]
+    · grind
+    · grind
   have htotal :
       (∑ S ∈ (Finset.univ : Finset (Fin s × Fin (J + ell))).powerset, E S) =
         ∑ A ∈ (Finset.univ : Finset
-            (Erdos821.P4Count.RowFamily s (J + ell))),
+            (Erdos821.P4Count.RowFamily s <| J + ell)),
           E (Erdos821.P4Count.rowsToFinset A) := by
     apply Erdos821.P4Count.sum_powerset_eq_rows
     intro S hS
@@ -656,45 +627,36 @@ theorem Erdos821.P4Probe.ProbeCountingTask_proof :
       (Erdos821.P4Count.rowsToFinset_finsetToRows S).symm
   have hfamily :
       (∑ A ∈ (Finset.univ : Finset
-          (Erdos821.P4Count.RowFamily s (J + ell))),
+          (Erdos821.P4Count.RowFamily s <| J + ell)),
         if Erdos821.P4Count.selectedRows block m A then
-          E (Erdos821.P4Count.rowsToFinset A) else 0) ≤
+          E <| Erdos821.P4Count.rowsToFinset A else 0) ≤
         (2 * (ell : ℝ) ^ ell / (m : ℝ) ^ ell) ^ block.card *
           ∑ A ∈ (Finset.univ : Finset
-              (Erdos821.P4Count.RowFamily s (J + ell))),
+              (Erdos821.P4Count.RowFamily s <| J + ell)),
             E (Erdos821.P4Count.rowsToFinset A) := by
     let fsel : Erdos821.P4Count.RowFamily s (J + ell) → ℝ := fun A =>
       if Erdos821.P4Count.selectedRows block m A then
-        E (Erdos821.P4Count.rowsToFinset A) else 0
+        E <| Erdos821.P4Count.rowsToFinset A else 0
     let ftotal : Erdos821.P4Count.RowFamily s (J + ell) → ℝ := fun A =>
-      E (Erdos821.P4Count.rowsToFinset A)
+      E <| Erdos821.P4Count.rowsToFinset A
     change (∑ A ∈ (Finset.univ : Finset
-          (Erdos821.P4Count.RowFamily s (J + ell))), fsel A) ≤
+          (Erdos821.P4Count.RowFamily s <| J + ell)), fsel A) ≤
         (2 * (ell : ℝ) ^ ell / (m : ℝ) ^ ell) ^ block.card *
           ∑ A ∈ (Finset.univ : Finset
-            (Erdos821.P4Count.RowFamily s (J + ell))), ftotal A
+            (Erdos821.P4Count.RowFamily s <| J + ell)), ftotal A
     calc
-      (∑ A ∈ (Finset.univ : Finset
-          (Erdos821.P4Count.RowFamily s (J + ell))), fsel A) =
-        ∑ k : Fin s → Fin (J + ell + 1),
-          ∑ A ∈ Erdos821.P4Count.profileFinset k, fsel A :=
-            Erdos821.P4Count.sum_eq_profileFibers fsel
-      _ ≤
-        ∑ k : Fin s → Fin (J + ell + 1),
+      _ ≤ ∑ k : Fin s → Fin (J + ell + 1),
           (2 * (ell : ℝ) ^ ell / (m : ℝ) ^ ell) ^ block.card *
-            ∑ A ∈ Erdos821.P4Count.profileFinset k, ftotal A := by
+            ∑ A ∈ Erdos821.P4Count.profileFinset k, ftotal A :=
+        le_of_eq_of_le (Erdos821.P4Count.sum_eq_profileFibers fsel) <| by
               apply Finset.sum_le_sum
               intro k hk
-              simpa [fsel, ftotal] using
-                Erdos821.P4Count.profileContribution_le E hnonneg hinv
+              exact Erdos821.P4Count.profileContribution_le E hnonneg hinv
                   block m hm he hmJ hM k
       _ = (2 * (ell : ℝ) ^ ell / (m : ℝ) ^ ell) ^ block.card *
           ∑ k : Fin s → Fin (J + ell + 1),
             ∑ A ∈ Erdos821.P4Count.profileFinset k, ftotal A := by
               rw [Finset.mul_sum]
-      _ = (2 * (ell : ℝ) ^ ell / (m : ℝ) ^ ell) ^ block.card *
-          ∑ A ∈ (Finset.univ : Finset
-              (Erdos821.P4Count.RowFamily s (J + ell))), ftotal A := by
-              rw [← Erdos821.P4Count.sum_eq_profileFibers ftotal]
+    rw [← Erdos821.P4Count.sum_eq_profileFibers ftotal]
   rw [hleft, htotal]
   exact hfamily

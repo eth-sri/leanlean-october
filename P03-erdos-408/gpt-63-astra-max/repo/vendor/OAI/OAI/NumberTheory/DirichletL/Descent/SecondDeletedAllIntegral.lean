@@ -1,49 +1,235 @@
 module
 
-public import OAI.NumberTheory.DirichletL.Descent.SecondDeletedAllModes
+public import OAI.NumberTheory.DirichletL.Descent.SecondModeIntegral
+public import OAI.NumberTheory.DirichletL.Descent.SecondDeletedModeEnergy
+public import OAI.NumberTheory.DirichletL.Descent.SecondWholeMass
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseMoment
 
-namespace SevenEighths.InverseMoment
-open scoped BigOperators Classical
-open InverseSecondFibers ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic
-open JointLogSeparation MeasureTheory
-noncomputable section
-local notation "Eis" => ActualEisensteinCubic.O
-local instance inverseSecondDeletedAllIntegralUnits : Fintype Eisˣ := @Fintype.ofFinite _ PrimaryIdealUnitReindex.finite_units
+section
+open scoped Classical
+open SecondPassArithmetic JointLogSeparation
 variable {ι σ : Type*} [DecidableEq ι] [DecidableEq σ]
-  (p : ι → Eis) (hp : ∀ i,p i ≠ 0) [∀ i,(Ideal.span {p i}).IsMaximal]
-  (hcop : Pairwise (Function.onFun IsCoprime (fun i => Ideal.span {p i})))
-  (hg : ∀ i,ConcretePrimeRowBridge.goodLambda ∉ Ideal.span {p i})
+  (p : ι → Eis) (hp : ∀ i,p i ≠ 0) [MaximalSpans p]
+  (hcop : CoprimeSpans p)
+  (hg : ∀ i,ConcretePrimeRowBridge.goodLambda ∉ ⟮p i⟯)
 
-theorem actual_second_deleted_all_modes_integral
+theorem actual_second_deleted_mode_original_bound
     (hpr : ∀ i,ConcretePrimeRowBridge.goodLambda^2 ∣ p i-1)
-    (hinj : Function.Injective (fun i => Ideal.span {p i}))
-    (hc : ∀ i,ringChar (Eis ⧸ Ideal.span {p i}) ≠ 2)
-    {Jo : ℕ} (source : Finset (MarkedSecondSource ι Jo 0))
+    (hinj : Function.Injective <| spans p)
+    (hc : ∀ i,ringChar (Eis ⧸ ⟮p i⟯) ≠ 2)
+    {Jo : ℕ} (u v : Eisˣ) (source : Finset <| MarkedSecondSource ι Jo 0)
+    (hs : ActualSecondSourceConditions p source)
+    (pool : Finset ι) (Ψ : Eis →* ℂ) (hΨ : ∀ a,‖Ψ a‖ ≤ 1) (m : Eis) (z : SecondRayIndex)
+    (slots₁ slots₂ J₁ J₂ : Finset σ) (lists₁ lists₂ : σ → Finset ι) (a₁ a₂ : σ → ι → ℂ)
+    (deleted₁ deleted₂ : MarkedSecondSource ι Jo 0→Finset ι)
+    (hd₁ : ∀ x∈source,∀ i∈deleted₁ x,i∈x.cube.support∪x.firstCommon ∨
+      (⟮p i⟯:EisIdeal)∣x.quotient)
+    (hd₂ : ∀ x∈source,∀ i∈deleted₂ x,i∈x.cube.support∪x.firstCommon ∨
+      (⟮p i⟯:EisIdeal)∣x.quotient)
+    (ha₁ : ∀ i∈J₁,∀ q∈lists₁ i,‖a₁ i q‖ ≤ 1)
+    (ha₂ : ∀ i∈J₂,∀ q∈lists₂ i,‖a₂ i q‖ ≤ 1)
+    (ω₁ ω₂ : ℝ → ℂ) (G E V B X R : ℝ) (t : Frequency × (Fin 6 → ℝ))
+    (labels : EisIdeals)
+    (hlabels : ∀ x∈source,(actualSecondChild p 1 1 x).2.1 ∈ labels)
+    (hrows : ∀ x∈source,x.second.frequency ∈ nonzeroChildFrequencyBall (actualSecondMultiplier p x) R)
+    (K : ℕ) (ho : Jo ≤ 2*K) (hJ₁ : J₁.card ≤ K) (hJ₂ : J₂.card ≤ K)
+    (w : MarkedSecondSource ι Jo 0 → ℂ) (hw : ∀ x∈source,‖w x‖ ≤ 1)
+    (A : ℝ) (hA : 0 ≤ A)
+    (hleft : ∀ γ∈actualSecondTriples p 1 1 source,
+      secondLabelEnergy K (labels.filter Squarefree) (nonzeroChildFrequencyBall 1 R)
+        (secondModeLeft p hp hcop hg pool Ψ m z (slots₁\J₁) lists₁ a₁ ω₁ X t) γ ≤ A)
+    (hright : ∀ γ∈actualSecondTriples p 1 1 source,
+      secondLabelEnergy K (labels.filter Squarefree) (nonzeroChildFrequencyBall 1 R)
+        (secondModeRight p hp hcop hg pool Ψ m z (slots₂\J₂) lists₂ a₂ ω₂ X t) γ ≤ A) :
+    ‖∑ x∈source,actualSecondSignedWeight p hp hcop hg Ψ
+        (m*ConcretePrimeRowBridge.idealGenerator x.quotient) z x * w x *
+      secondModeBranch p hp hcop hg x u v pool Ψ m z slots₁ slots₂ J₁ J₂ (lists₁ ·\deleted₁ x) (lists₂ ·\deleted₂ x) a₁ a₂
+        ω₁ ω₂ G E V B X t‖ ≤ A * ∑ γ∈actualSecondTriples p 1 1 source,tripleDivisorWeight K γ := by
+  have hlabels' : ∀ x∈source,(actualSecondChild p u v x).2.1 ∈ labels := by
+    intro x hx
+    rw [actualSecondChild_label_units]
+    exact hlabels x hx
+  have hΓ := actualSecondTriples_mono p u v
+    (show varyingAssignedSource source J₁ J₂ lists₁ lists₂
+      (fun x i=>lists₁ i\deleted₁ x) (fun x i=>lists₂ i\deleted₂ x)⊆
+      assignedSecondSource source J₁ J₂ lists₁ lists₂ from Finset.filter_subset _ _) |>.trans
+      <| assigned_second_triples_subset p u v source J₁ J₂ lists₁ lists₂
+  apply actual_second_deleted_mode_branch_energy p hp hcop hg hpr hinj hc u v source hs pool Ψ hΨ m z
+    slots₁ slots₂ J₁ J₂ lists₁ lists₂ a₁ a₂ deleted₁ deleted₂ hd₁ hd₂ ha₁ ha₂ ω₁ ω₂ G E V B X R t labels
+    hlabels' hrows K ho hJ₁ hJ₂ w hw |>.trans
+  apply second_geometric_energy_of_bound K (labels.filter Squarefree) (nonzeroChildFrequencyBall 1 R)
+    _ _ _ A hA (fun γ hγ => hright γ <| hΓ hγ) (fun γ hγ => hleft γ <| hΓ hγ) |>.trans
+  exact mul_le_mul_of_nonneg_left
+    (Finset.sum_le_sum_of_subset_of_nonneg hΓ fun γ _ _=>tripleDivisorWeight_nonneg K γ) hA
+
+end
+
+section
+open scoped Classical
+open SecondPassArithmetic JointLogSeparation
+
+local instance inverseSecondDeletedAllModesUnits : Fintype Eisˣ := @Fintype.ofFinite _ PrimaryIdealUnitReindex.finite_units
+
+variable {ι σ : Type*} [DecidableEq ι] [DecidableEq σ]
+  (p : ι → Eis) (hp : ∀ i,p i ≠ 0) [MaximalSpans p]
+  (hcop : CoprimeSpans p)
+  (hg : ∀ i,ConcretePrimeRowBridge.goodLambda ∉ ⟮p i⟯)
+
+section
+variable {Jo : ℕ} (source : Finset <| MarkedSecondSource ι Jo 0)
+  (sector : MarkedSecondSource ι Jo 0 → Eisˣ × Eisˣ) (pool : Finset ι) (Ψ : Eis →* ℂ) (m : Eis)
+  (z : SecondRayIndex) (slots₁ slots₂ : Finset σ) (lists₁ lists₂ : σ → Finset ι)
+  (a₁ a₂ : σ → ι → ℂ) (deleted₁ deleted₂ : MarkedSecondSource ι Jo 0→Finset ι) (ω₁ ω₂ : ℝ → ℂ)
+  (G E V B X : ℝ) (w : MarkedSecondSource ι Jo 0 → ℂ) (t : Frequency × (Fin 6 → ℝ))
+
+def secondDeletedFullModeSum : ℂ :=
+  ∑ uv : Eisˣ × Eisˣ,∑ J₁∈slots₁.powerset,∑ J₂∈slots₂.powerset,
+    ∑ x∈secondSourceSector source sector uv,
+      actualSecondSignedWeight p hp hcop hg Ψ (m*ConcretePrimeRowBridge.idealGenerator x.quotient) z x * w x *
+        secondModeBranch p hp hcop hg x uv.1 uv.2 pool Ψ m z slots₁ slots₂ J₁ J₂ (fun i=>lists₁ i\deleted₁ x) (fun i=>lists₂ i\deleted₂ x) a₁ a₂
+          ω₁ ω₂ G E V B X t
+
+theorem secondDeletedFullModeSum_physical :
+    secondDeletedFullModeSum p hp hcop hg source sector pool Ψ m z slots₁ slots₂ lists₁ lists₂ a₁ a₂ deleted₁ deleted₂
+      ω₁ ω₂ G E V B X w t =
+    ∑ uv : Eisˣ × Eisˣ,∑ x∈secondSourceSector source sector uv,
+      w x*actualSecondSignedWeight p hp hcop hg Ψ (m*ConcretePrimeRowBridge.idealGenerator x.quotient) z x*
+        ∑ J₁∈slots₁.powerset,∑ J₂∈slots₂.powerset,
+          secondModeBranch p hp hcop hg x uv.1 uv.2 pool Ψ m z slots₁ slots₂ J₁ J₂ (lists₁ ·\deleted₁ x) (lists₂ ·\deleted₂ x) a₁ a₂
+            ω₁ ω₂ G E V B X t := by
+  unfold secondDeletedFullModeSum
+  apply Finset.sum_congr rfl
+  intro uv huv
+  simp only [Finset.mul_sum]
+  symm
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro J₁ hJ₁
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro J₂ hJ₂
+  apply Finset.sum_congr rfl
+  intro x hx
+  ring
+
+end
+
+theorem actual_second_deleted_all_modes_bound
+    (hpr : ∀ i,ConcretePrimeRowBridge.goodLambda^2 ∣ p i-1)
+    (hinj : Function.Injective <| spans p)
+    (hc : ∀ i,ringChar (Eis ⧸ ⟮p i⟯) ≠ 2)
+    {Jo : ℕ} (source : Finset <| MarkedSecondSource ι Jo 0)
     (hs : ActualSecondSourceConditions p source)
     (sector : MarkedSecondSource ι Jo 0 → Eisˣ × Eisˣ)
     (pool : Finset ι) (Ψ : Eis →* ℂ) (hΨ : ∀ a,‖Ψ a‖ ≤ 1) (m : Eis) (z : SecondRayIndex)
     (slots₁ slots₂ : Finset σ) (lists₁ lists₂ : σ → Finset ι) (a₁ a₂ : σ → ι → ℂ)
     (deleted₁ deleted₂ : MarkedSecondSource ι Jo 0→Finset ι)
     (hd₁ : ∀ x∈source,∀ i∈deleted₁ x,i∈x.cube.support∪x.firstCommon ∨
-      (Ideal.span {p i}:Ideal Eis)∣x.quotient)
+      (⟮p i⟯:EisIdeal)∣x.quotient)
     (hd₂ : ∀ x∈source,∀ i∈deleted₂ x,i∈x.cube.support∪x.firstCommon ∨
-      (Ideal.span {p i}:Ideal Eis)∣x.quotient)
+      (⟮p i⟯:EisIdeal)∣x.quotient)
+    (ha₁ : ∀ i∈slots₁,∀ q∈lists₁ i,‖a₁ i q‖ ≤ 1)
+    (ha₂ : ∀ i∈slots₂,∀ q∈lists₂ i,‖a₂ i q‖ ≤ 1)
+    (ω₁ ω₂ : ℝ → ℂ) (G E V B X R : ℝ) (t : Frequency × (Fin 6 → ℝ))
+    (labels : EisIdeals)
+    (hlabels : ∀ x∈source,(actualSecondChild p 1 1 x).2.1 ∈ labels)
+    (hrows : ∀ x∈source,x.second.frequency ∈ nonzeroChildFrequencyBall (actualSecondMultiplier p x) R)
+    (K : ℕ) (ho : Jo ≤ 2*K) (hslots₁ : slots₁.card ≤ K) (hslots₂ : slots₂.card ≤ K)
+    (w : MarkedSecondSource ι Jo 0 → ℂ) (hw : ∀ x∈source,‖w x‖ ≤ 1)
+    (A : ℝ) (hA : 0 ≤ A)
+    (hleft : ∀ J₁∈slots₁.powerset,∀ γ∈actualSecondTriples p 1 1 source,
+      secondLabelEnergy K (labels.filter Squarefree) (nonzeroChildFrequencyBall 1 R)
+        (secondModeLeft p hp hcop hg pool Ψ m z (slots₁\J₁) lists₁ a₁ ω₁ X t) γ ≤ A)
+    (hright : ∀ J₂∈slots₂.powerset,∀ γ∈actualSecondTriples p 1 1 source,
+      secondLabelEnergy K (labels.filter Squarefree) (nonzeroChildFrequencyBall 1 R)
+        (secondModeRight p hp hcop hg pool Ψ m z (slots₂\J₂) lists₂ a₂ ω₂ X t) γ ≤ A) :
+    ‖secondDeletedFullModeSum p hp hcop hg source sector pool Ψ m z slots₁ slots₂ lists₁ lists₂ a₁ a₂ deleted₁ deleted₂
+      ω₁ ω₂ G E V B X w t‖ ≤
+    36*(2:ℝ)^slots₁.card*(2:ℝ)^slots₂.card*A*
+      ∑ γ∈actualSecondTriples p 1 1 source,tripleDivisorWeight K γ := by
+  let mass := ∑ γ∈actualSecondTriples p 1 1 source,tripleDivisorWeight K γ
+  have hbound (uv : Eisˣ × Eisˣ) (J₁ : Finset σ) (hJ₁ : J₁∈slots₁.powerset)
+      (J₂ : Finset σ) (hJ₂ : J₂∈slots₂.powerset) :
+      ‖∑ x∈secondSourceSector source sector uv,
+        actualSecondSignedWeight p hp hcop hg Ψ (m*ConcretePrimeRowBridge.idealGenerator x.quotient) z x*w x*
+          secondModeBranch p hp hcop hg x uv.1 uv.2 pool Ψ m z slots₁ slots₂ J₁ J₂ (lists₁ ·\deleted₁ x) (lists₂ ·\deleted₂ x) a₁ a₂
+            ω₁ ω₂ G E V B X t‖ ≤ A*mass := by
+    have hsub : secondSourceSector source sector uv ⊆ source := Finset.filter_subset _ _
+    have ht := actualSecondTriples_mono p 1 1 hsub
+    have h := actual_second_deleted_mode_original_bound p hp hcop hg hpr hinj hc uv.1 uv.2
+      (secondSourceSector source sector uv) (hs.mono p hsub) pool Ψ hΨ m z
+      slots₁ slots₂ J₁ J₂ lists₁ lists₂ a₁ a₂ deleted₁ deleted₂
+      (fun x hx=>hd₁ x <| hsub hx) (fun x hx=>hd₂ x <| hsub hx)
+      (fun i hi => ha₁ i <| Finset.mem_powerset.mp hJ₁ hi)
+      (fun i hi => ha₂ i <| Finset.mem_powerset.mp hJ₂ hi) ω₁ ω₂ G E V B X R t labels
+      (fun x hx => hlabels x <| hsub hx) (fun x hx => hrows x <| hsub hx) K ho
+      (Finset.card_le_card (Finset.mem_powerset.mp hJ₁) |>.trans hslots₁)
+      (Finset.card_le_card (Finset.mem_powerset.mp hJ₂) |>.trans hslots₂)
+      w (fun x hx => hw x <| hsub hx) A hA
+      (fun γ hγ => hleft J₁ hJ₁ γ <| ht hγ) fun γ hγ => hright J₂ hJ₂ γ <| ht hγ
+    exact h.trans <| mul_le_mul_of_nonneg_left (Finset.sum_le_sum_of_subset_of_nonneg ht
+      fun γ _ _ => tripleDivisorWeight_nonneg K γ) hA
+  calc
+    _ ≤ ∑ uv : Eisˣ × Eisˣ,∑ J₁∈slots₁.powerset,∑ J₂∈slots₂.powerset,
+        ‖∑ x∈secondSourceSector source sector uv,
+          actualSecondSignedWeight p hp hcop hg Ψ (m*ConcretePrimeRowBridge.idealGenerator x.quotient) z x*w x*
+            secondModeBranch p hp hcop hg x uv.1 uv.2 pool Ψ m z slots₁ slots₂ J₁ J₂ (lists₁ ·\deleted₁ x) (lists₂ ·\deleted₂ x) a₁ a₂
+              ω₁ ω₂ G E V B X t‖ := by
+      apply norm_sum_le _ _ |>.trans
+      apply Finset.sum_le_sum
+      intro uv huv
+      apply norm_sum_le _ _ |>.trans
+      apply Finset.sum_le_sum
+      intro J₁ hJ₁
+      exact norm_sum_le _ _
+    _ ≤ ∑ _uv : Eisˣ × Eisˣ,∑ _J₁∈slots₁.powerset,∑ _J₂∈slots₂.powerset,A*mass := by
+      apply Finset.sum_le_sum
+      intro uv huv
+      apply Finset.sum_le_sum
+      intro J₁ hJ₁
+      exact Finset.sum_le_sum <| hbound uv J₁ hJ₁
+    _ = _ := by
+      simp only [Finset.sum_const,Finset.card_univ,Finset.card_powerset,nsmul_eq_mul,
+        second_unit_sector_card,Nat.cast_pow,Nat.cast_ofNat,mass]
+      ring
+
+end
+open scoped Classical
+open SecondPassArithmetic JointLogSeparation MeasureTheory
+variable {ι σ : Type*} [DecidableEq ι] [DecidableEq σ]
+  (p : ι → Eis) (hp : ∀ i,p i ≠ 0) [MaximalSpans p]
+  (hcop : CoprimeSpans p)
+  (hg : ∀ i,ConcretePrimeRowBridge.goodLambda ∉ ⟮p i⟯)
+
+theorem actual_second_deleted_all_modes_integral
+    (hpr : ∀ i,ConcretePrimeRowBridge.goodLambda^2 ∣ p i-1)
+    (hinj : Function.Injective <| spans p)
+    (hc : ∀ i,ringChar (Eis ⧸ ⟮p i⟯) ≠ 2)
+    {Jo : ℕ} (source : Finset <| MarkedSecondSource ι Jo 0)
+    (hs : ActualSecondSourceConditions p source)
+    (sector : MarkedSecondSource ι Jo 0 → Eisˣ × Eisˣ)
+    (pool : Finset ι) (Ψ : Eis →* ℂ) (hΨ : ∀ a,‖Ψ a‖ ≤ 1) (m : Eis) (z : SecondRayIndex)
+    (slots₁ slots₂ : Finset σ) (lists₁ lists₂ : σ → Finset ι) (a₁ a₂ : σ → ι → ℂ)
+    (deleted₁ deleted₂ : MarkedSecondSource ι Jo 0→Finset ι)
+    (hd₁ : ∀ x∈source,∀ i∈deleted₁ x,i∈x.cube.support∪x.firstCommon ∨
+      (⟮p i⟯:EisIdeal)∣x.quotient)
+    (hd₂ : ∀ x∈source,∀ i∈deleted₂ x,i∈x.cube.support∪x.firstCommon ∨
+      (⟮p i⟯:EisIdeal)∣x.quotient)
     (ha₁ : ∀ i∈slots₁,∀ q∈lists₁ i,‖a₁ i q‖ ≤ 1)
     (ha₂ : ∀ i∈slots₂,∀ q∈lists₂ i,‖a₂ i q‖ ≤ 1)
     (ω₁ ω₂ : ℝ → ℂ) (G E V B X R : ℝ)
-    (labels : Finset (Ideal Eis))
+    (labels : EisIdeals)
     (hlabels : ∀ x∈source,(actualSecondChild p 1 1 x).2.1 ∈ labels)
     (hrows : ∀ x∈source,x.second.frequency ∈ nonzeroChildFrequencyBall (actualSecondMultiplier p x) R)
     (K : ℕ) (ho : Jo ≤ 2*K) (hslots₁ : slots₁.card ≤ K) (hslots₂ : slots₂.card ≤ K)
     (w : MarkedSecondSource ι Jo 0 → ℂ) (hw : ∀ x∈source,‖w x‖ ≤ 1)
     (A : ℝ) (hA : 0 ≤ A) (J : ℕ)
     (density : Frequency × (Fin 6 → ℝ) → ℂ)
-    (hDensity : Integrable (fun t : Frequency × (Fin 6 → ℝ) =>
-      tripleHeight J t.1*coordinateHeight J t.2*‖density t‖))
+    (hDensity : Integrable fun t : Frequency × (Fin 6 → ℝ) =>
+      tripleHeight J t.1*coordinateHeight J t.2*‖density t‖)
     (hleft : ∀ t : Frequency × (Fin 6 → ℝ),∀ J₁∈slots₁.powerset,∀ γ∈actualSecondTriples p 1 1 source,
       secondLabelEnergy K (labels.filter Squarefree) (nonzeroChildFrequencyBall 1 R)
         (secondModeLeft p hp hcop hg pool Ψ m z (slots₁\J₁) lists₁ a₁ ω₁ X t) γ ≤ A*(tripleHeight J t.1*coordinateHeight J t.2))
@@ -63,17 +249,13 @@ theorem actual_second_deleted_all_modes_integral
     have hh := actual_second_deleted_all_modes_bound p hp hcop hg hpr hinj hc source hs sector pool Ψ hΨ m z
       slots₁ slots₂ lists₁ lists₂ a₁ a₂ deleted₁ deleted₂ hd₁ hd₂ ha₁ ha₂ ω₁ ω₂ G E V B X R t labels hlabels hrows
       K ho hslots₁ hslots₂ w hw (A*(tripleHeight J t.1*coordinateHeight J t.2))
-      (by unfold tripleHeight coordinateHeight; positivity) (hleft t) (hright t)
-    exact hh.trans_eq (by dsimp only [C]; ring)
-  calc
-    _ ≤ ∫ t : Frequency × (Fin 6 → ℝ),C*(tripleHeight J t.1*coordinateHeight J t.2*‖density t‖) := by
-      apply norm_integral_le_of_norm_le (hDensity.const_mul C)
+      (by unfold tripleHeight coordinateHeight; positivity) (hleft t) <| hright t
+    exact hh.trans_eq <| by ring
+  exact le_of_le_of_eq (by
+      apply norm_integral_le_of_norm_le <| hDensity.const_mul C
       filter_upwards with t
       rw [norm_mul]
-      exact (mul_le_mul_of_nonneg_left (hb t) (norm_nonneg _)).trans_eq (by ring)
-    _ = _ := integral_const_mul _ _
+      exact (mul_le_mul_of_nonneg_left (hb t) (norm_nonneg _)).trans_eq <| by ring)
+    <| integral_const_mul _ _
 
-end
-end SevenEighths.InverseMoment
-
-end OAI
+end OAI.SevenEighths.InverseMoment

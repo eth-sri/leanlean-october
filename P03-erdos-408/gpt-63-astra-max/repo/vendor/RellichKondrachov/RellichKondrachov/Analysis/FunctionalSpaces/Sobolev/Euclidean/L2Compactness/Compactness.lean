@@ -30,33 +30,19 @@ The Arzelà–Ascoli compactness statement for `smoothBCF` lives in
 This is tracked under Beads `lean-103.5.2.26.5.3.2.2.1`.
 -/
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace RellichKondrachov
-namespace Analysis
-namespace FunctionalSpaces
-namespace Sobolev
-namespace Euclidean
-namespace L2Compactness
-
-open scoped ENNReal MeasureTheory Topology Convolution Pointwise
+namespace RellichKondrachov.Analysis.FunctionalSpaces.Sobolev.Euclidean.L2Compactness
+open scoped ENNReal Topology Convolution Pointwise
 open MeasureTheory Set
 
-noncomputable section
-
 section Volume
-
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
 /-- Borel σ-algebra on the model space `E`. -/
 local instance instMeasurableSpaceEL2CompactnessCompactness : MeasurableSpace E := borel E
+
 local instance instBorelSpaceEL2CompactnessCompactness : BorelSpace E := ⟨rfl⟩
-local instance instOpensMeasurableSpaceEL2CompactnessCompactness : OpensMeasurableSpace E := by
-  infer_instance
-local instance instMeasurableAddEL2CompactnessCompactness : MeasurableAdd E := by
-  infer_instance
-local instance instMeasurableNegEL2CompactnessCompactness : MeasurableNeg E := by
-  infer_instance
 
 variable {K : Set E}
 variable {ψ : E → ℝ}
@@ -67,35 +53,35 @@ def Kψ : Set E :=
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
 lemma isCompact_Kψ (hK : IsCompact K) (hψcs : HasCompactSupport ψ) :
-    IsCompact (Kψ (K := K) (ψ := ψ)) :=
+    IsCompact <| Kψ (K := K) (ψ := ψ) :=
   IsCompact.add hK hψcs.isCompact
 
 /-- Restrict the smoothed function to its compact domain as a continuous map. -/
 def smoothOn (hKm : MeasurableSet K) (hψc : Continuous ψ) (hψcs : HasCompactSupport ψ)
-    (u : MeasureTheory.Lp ℝ (2 : ℝ≥0∞) (volume.restrict K)) :
+    (u : MeasureTheory.Lp ℝ (2 : ℝ≥0∞) <| volume.restrict K) :
     C(↥(Kψ (K := K) (ψ := ψ)), ℝ) where
   toFun x := smoothFun (E := E) (K := K) ψ u x
   continuous_toFun := by
-    have : Continuous (smoothFun (E := E) (K := K) ψ u) :=
+    have : Continuous <| smoothFun (E := E) (K := K) ψ u :=
       continuous_smoothFun (E := E) (K := K) (ψ := ψ) (hKm := hKm) hψc hψcs u
     exact this.comp continuous_subtype_val
 
+section
+variable (hK : IsCompact K) (hKm : MeasurableSet K) (hψc : Continuous ψ)
+  (hψcs : HasCompactSupport ψ) (u : MeasureTheory.Lp ℝ (2 : ℝ≥0∞) <| volume.restrict K)
+
 /-- `smoothFun` packaged as a `BoundedContinuousFunction` on the compact set `K + tsupport ψ`. -/
-def smoothBCF (hK : IsCompact K) (hKm : MeasurableSet K) (hψc : Continuous ψ)
-    (hψcs : HasCompactSupport ψ)
-    (u : MeasureTheory.Lp ℝ (2 : ℝ≥0∞) (volume.restrict K)) :
+def smoothBCF :
     BoundedContinuousFunction (↥(Kψ (K := K) (ψ := ψ))) ℝ :=
   letI : CompactSpace ↥(Kψ (K := K) (ψ := ψ)) :=
-    isCompact_iff_compactSpace.1 (isCompact_Kψ (K := K) (ψ := ψ) hK hψcs)
+    isCompact_iff_compactSpace.1 <| isCompact_Kψ (K := K) (ψ := ψ) hK hψcs
   BoundedContinuousFunction.mkOfCompact (smoothOn (E := E) (K := K) (ψ := ψ) hKm hψc hψcs u)
 
-@[simp] lemma smoothBCF_apply (hK : IsCompact K) (hKm : MeasurableSet K) (hψc : Continuous ψ)
-    (hψcs : HasCompactSupport ψ)
-    (u : MeasureTheory.Lp ℝ (2 : ℝ≥0∞) (volume.restrict K))
-    (x : ↥(Kψ (K := K) (ψ := ψ))) :
+@[simp] lemma smoothBCF_apply (x : ↥(Kψ (K := K) (ψ := ψ))) :
     smoothBCF (E := E) (K := K) (ψ := ψ) hK hKm hψc hψcs u x =
-      smoothFun (E := E) (K := K) ψ u x := by
-  rfl
+      smoothFun (E := E) (K := K) ψ u x := rfl
+
+end
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
 lemma uniformContinuous_ψ (hψc : Continuous ψ) (hψcs : HasCompactSupport ψ) :
@@ -113,34 +99,16 @@ lemma uniformContinuous_ψ (hψc : Continuous ψ) (hψcs : HasCompactSupport ψ)
   -- to the topological support.
   have hx' : ¬ dist (ψ x) 0 < ε := by
     simpa [Set.mem_compl_iff, Set.mem_ofPred_eq] using hx
-  have hxε : ε ≤ dist (ψ x) 0 := le_of_not_gt (by simpa [gt_iff_lt] using hx')
+  have hxε : ε ≤ dist (ψ x) 0 := le_of_not_gt hx'
   have hx0 : ψ x ≠ 0 := by
     intro hψ0
     have : dist (ψ x) 0 = 0 := by simp [hψ0]
-    have : ε ≤ 0 := by simpa [this] using hxε
-    exact not_lt_of_ge this hε
+    exact not_lt_of_ge (by simpa [this] using hxε) hε
   have hx_supp : x ∈ Function.support ψ := by
     simpa [Function.support] using hx0
-  have hx_tsupp : x ∈ tsupport ψ := by
-    have : x ∈ closure (Function.support ψ) := subset_closure hx_supp
-    simpa [tsupport] using this
-  exact hx_tsupp
-
-/-!
-The remainder of the compactness proof (Arzelà–Ascoli on the family `smoothBCF '' closedBall`)
-is tracked as part of `lean-103.5.2.26.5.3.2.2.1`.
-
-We intentionally keep the helper lemmas above in this file so the final proof can stay short and
-only reference re-usable bounds.
--/
+  have : x ∈ closure (Function.support ψ) := subset_closure hx_supp
+  simpa [tsupport] using this
 
 end Volume
 
-end
-
-end L2Compactness
-end Euclidean
-end Sobolev
-end FunctionalSpaces
-end Analysis
-end RellichKondrachov
+end RellichKondrachov.Analysis.FunctionalSpaces.Sobolev.Euclidean.L2Compactness

@@ -1,11 +1,6 @@
 module
 
-public import OAI.NumberTheory.DirichletL.Foundation
 public import OAI.NumberTheory.DirichletL.Detector.FinalAssemblyUnconditional
-
-@[expose] public section
-
-namespace OAI
 
 /-!
 # Nonvanishing of Dirichlet L-functions to the right of seven eighths
@@ -15,7 +10,9 @@ The main result excludes zeros of Dirichlet L-functions in the half-plane
 The corresponding nonvanishing statement for the Riemann zeta function follows.
 -/
 
-namespace DirichletCharacter
+@[expose] public section
+
+namespace OAI.DirichletCharacter
 open scoped _root_.DirichletCharacter
 
 /-- Dirichlet L-functions do not vanish to the right of `7 / 8`, away from the
@@ -27,6 +24,4 @@ theorem LFunction_ne_zero_of_seven_eighths_lt_re
   SevenEighths.ProbeFinalAssemblyUnconditional.dirichlet_nonzero
     q (NeZero.ne q) χ s hs hpole
 
-end DirichletCharacter
-
-end OAI
+end OAI.DirichletCharacter

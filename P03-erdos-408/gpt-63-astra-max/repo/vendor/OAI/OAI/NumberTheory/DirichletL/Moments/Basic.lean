@@ -10,62 +10,11 @@ public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Algebra.Group.Commute.Units
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
-
-open scoped BigOperators NNReal
-namespace SevenEighths.CenteredMoment
-noncomputable section
-
+namespace OAI.SevenEighths.CenteredMoment
+open scoped NNReal
 variable {M R : Type*} [CommMonoid M] [CommRing R]
-
-structure MaskedCharacter (M R : Type*) [CommMonoid M] [CommRing R] where
-  residue : M →* R
-  character : MulChar R ℂ
-  keep : M → Prop
-  keep_mul : ∀ a b, keep (a * b) ↔ keep a ∧ keep b
-
-def ofResidueMask {S : Type*} [CommRing S] (ρ : M →* R)
-    (χ : MulChar R ℂ) (puncture : M →* S) : MaskedCharacter M R where
-  residue := ρ
-  character := χ
-  keep a := IsUnit (puncture a)
-  keep_mul a b := by
-    rw [map_mul]
-    exact (Commute.all _ _).isUnit_mul_iff
-
-@[simp] theorem ofResidueMask_keep_one {S : Type*} [CommRing S]
-    (ρ : M →* R) (χ : MulChar R ℂ) (puncture : M →* S) :
-    (ofResidueMask ρ χ puncture).keep 1 := by
-  change IsUnit (puncture 1)
-  simp only [map_one, isUnit_one]
-
-def MaskedCharacter.value (d : MaskedCharacter M R) (a : M) : ℂ :=
-  @ite ℂ (d.keep a) (Classical.propDecidable _) (d.character (d.residue a)) 0
-
-@[simp] theorem MaskedCharacter.value_mul (d : MaskedCharacter M R) (a b : M) :
-    d.value (a * b) = d.value a * d.value b := by
-  classical
-  simp only [MaskedCharacter.value, d.keep_mul, map_mul]
-  split_ifs <;> simp_all
-
-def normTwist (N : M →* ℝ≥0) (t : ℝ) (a : M) : ℂ :=
-  ((N a : ℝ) : ℂ) ^ (Complex.I * t)
-
-@[simp] theorem normTwist_mul (N : M →* ℝ≥0) (t : ℝ) (a b : M) :
-    normTwist N t (a * b) = normTwist N t a * normTwist N t b := by
-  simp only [normTwist, map_mul, NNReal.coe_mul, Complex.ofReal_mul]
-  exact Complex.mul_cpow_ofReal_nonneg (N a).coe_nonneg (N b).coe_nonneg _
-
-def coefficient (d : MaskedCharacter M R) (N : M →* ℝ≥0) (t : ℝ) (a : M) : ℂ :=
-  d.value a * normTwist N t a
-
-@[simp] theorem coefficient_mul (d : MaskedCharacter M R) (N : M →* ℝ≥0)
-    (t : ℝ) (a b : M) :
-    coefficient d N t (a * b) = coefficient d N t a * coefficient d N t b := by
-  simp only [coefficient, MaskedCharacter.value_mul, normTwist_mul]
-  ring
 
 def volumeTerm (c I : ℂ) (t X : ℝ) : ℂ :=
   c * (X : ℂ) ^ (1 + Complex.I * t) * I
@@ -82,38 +31,33 @@ theorem volume_products_eq (c I₁ I₂ : ℂ) (t X₁ X₂ Y₁ Y₂ : ℝ)
       ← Complex.mul_cpow_ofReal_nonneg hY₁ hY₂, ← Complex.ofReal_mul,
       ← Complex.ofReal_mul, hscale]
   unfold volumeTerm
-  calc
-    _ = c ^ 2 * I₁ * I₂ *
-      ((X₁ : ℂ) ^ (1 + Complex.I * t) * (X₂ : ℂ) ^ (1 + Complex.I * t)) := by ring
-    _ = _ := by rw [hpow]; ring
+  grind
 
-theorem centered_error_identity (A₁ A₂ B₁ B₂ a₁ a₂ b₁ b₂ : ℂ)
-    (hmain : a₁ * a₂ = b₁ * b₂) :
+section
+variable (A₁ A₂ B₁ B₂ a₁ a₂ b₁ b₂ : ℂ)
+
+section
+variable (hmain : a₁ * a₂ = b₁ * b₂)
+include hmain
+
+theorem centered_error_identity :
     A₁ * A₂ - B₁ * B₂ =
       (A₁ - a₁) * A₂ + a₁ * (A₂ - a₂) -
         (B₁ - b₁) * B₂ - b₁ * (B₂ - b₂) := by
   linear_combination hmain
 
-theorem norm_centered_le (A₁ A₂ B₁ B₂ a₁ a₂ b₁ b₂ : ℂ)
-    (hmain : a₁ * a₂ = b₁ * b₂) :
+theorem norm_centered_le :
     ‖A₁ * A₂ - B₁ * B₂‖ ≤
       ‖A₁ - a₁‖ * ‖A₂‖ + ‖a₁‖ * ‖A₂ - a₂‖ +
         ‖B₁ - b₁‖ * ‖B₂‖ + ‖b₁‖ * ‖B₂ - b₂‖ := by
   rw [centered_error_identity A₁ A₂ B₁ B₂ a₁ a₂ b₁ b₂ hmain]
-  calc
-    _ ≤ ‖(A₁ - a₁) * A₂ + a₁ * (A₂ - a₂) - (B₁ - b₁) * B₂‖ +
-        ‖b₁ * (B₂ - b₂)‖ := norm_sub_le _ _
-    _ ≤ (‖(A₁ - a₁) * A₂ + a₁ * (A₂ - a₂)‖ +
-        ‖(B₁ - b₁) * B₂‖) + ‖b₁ * (B₂ - b₂)‖ :=
-      add_le_add (norm_sub_le _ _) le_rfl
-    _ ≤ ((‖(A₁ - a₁) * A₂‖ + ‖a₁ * (A₂ - a₂)‖) +
-        ‖(B₁ - b₁) * B₂‖) + ‖b₁ * (B₂ - b₂)‖ :=
-      add_le_add (add_le_add (norm_add_le _ _) le_rfl) le_rfl
-    _ = _ := by simp only [norm_mul]
+  exact le_trans
+    (le_trans (norm_sub_le _ _) <| add_le_add (norm_sub_le _ _) le_rfl)
+    <| le_of_le_of_eq (add_le_add (add_le_add (norm_add_le _ _) le_rfl) le_rfl) <| by simp
 
-theorem norm_centered_le_of_approx
-    (A₁ A₂ B₁ B₂ a₁ a₂ b₁ b₂ : ℂ)
-    (X₁ X₂ Y₁ Y₂ C E : ℝ)
+end
+
+theorem norm_centered_le_of_approx (X₁ X₂ Y₁ Y₂ C E : ℝ)
     (hmain : a₁ * a₂ = b₁ * b₂)
     (hE : 0 ≤ E)
     (hA₁ : ‖A₁ - a₁‖ ≤ E) (hA₂ : ‖A₂ - a₂‖ ≤ E)
@@ -128,10 +72,12 @@ theorem norm_centered_le_of_approx
   have h := norm_centered_le A₁ A₂ B₁ B₂ a₁ a₂ b₁ b₂ hmain
   nlinarith
 
+end
+
 theorem scale_le_product_div {X Y T L : ℝ}
     (hX : 0 ≤ X) (hL : 0 < L) (hY : L ≤ Y) (hprod : X * Y = T) :
     X ≤ T / L := by
-  apply (le_div_iff₀ hL).mpr
+  apply le_div_iff₀ hL |>.mpr
   rw [← hprod]
   exact mul_le_mul_of_nonneg_left hY hX
 
@@ -142,10 +88,10 @@ theorem sum_scales_le {X₁ X₂ Y₁ Y₂ T L : ℝ}
     X₁ + X₂ + Y₁ + Y₂ ≤ 4 * (T / L) := by
   have a := scale_le_product_div (le_trans hL.le hX₁) hL hX₂ hprodX
   have b := scale_le_product_div (le_trans hL.le hX₂) hL hX₁
-    (by simpa only [mul_comm] using hprodX)
+    <| by simpa only [mul_comm] using hprodX
   have c := scale_le_product_div (le_trans hL.le hY₁) hL hY₂ hprodY
   have d := scale_le_product_div (le_trans hL.le hY₂) hL hY₁
-    (by simpa only [mul_comm] using hprodY)
+    <| by simpa only [mul_comm] using hprodY
   linarith
 
 theorem centered_saving_of_approx
@@ -163,27 +109,17 @@ theorem centered_saving_of_approx
     ‖A₁ * A₂ - B₁ * B₂‖ ≤ 4 * E * C * (T / L) := by
   have h := norm_centered_le_of_approx A₁ A₂ B₁ B₂ a₁ a₂ b₁ b₂
     X₁ X₂ Y₁ Y₂ C E hmain hE hA₁ hA₂ hB₁ hB₂ hvA₂ hva₁ hvB₂ hvb₁
-  have hs := sum_scales_le hL hX₁ hX₂ hY₁ hY₂ hprodX hprodY
-  calc
-    _ ≤ E * C * (X₁ + X₂ + Y₁ + Y₂) := h
-    _ ≤ E * C * (4 * (T / L)) := mul_le_mul_of_nonneg_left hs (mul_nonneg hE hC)
-    _ = _ := by ring
+  exact le_trans h <| le_of_le_of_eq (mul_le_mul_of_nonneg_left (sum_scales_le hL hX₁ hX₂ hY₁ hY₂ hprodX hprodY) <| mul_nonneg hE hC) <| by ring
 
 theorem normalized_centered_saving (D : ℂ) (T L C E : ℝ)
     (hT : 0 < T) (hbound : ‖D‖ ≤ 4 * E * C * (T / L)) :
     ‖(Real.sqrt T : ℂ)⁻¹ * D‖ ≤ 4 * E * C * (Real.sqrt T / L) := by
-  have hs : 0 < Real.sqrt T := Real.sqrt_pos.mpr hT
+  have hs := Real.sqrt_pos.mpr hT
   rw [norm_mul, norm_inv, Complex.norm_real, Real.norm_of_nonneg hs.le]
   calc
-    _ ≤ (Real.sqrt T)⁻¹ * (4 * E * C * (T / L)) :=
-      mul_le_mul_of_nonneg_left hbound (inv_nonneg.mpr hs.le)
-    _ = 4 * E * C * ((T / Real.sqrt T) / L) := by ring
+    _ ≤ 4 * E * C * (T / Real.sqrt T / L) :=
+      le_of_le_of_eq (mul_le_mul_of_nonneg_left hbound <| inv_nonneg.mpr hs.le) <| by ring
     _ = _ := by
-      have hdiv : T / Real.sqrt T = Real.sqrt T :=
-        (div_eq_iff hs.ne').mpr (Real.mul_self_sqrt hT.le).symm
-      rw [hdiv]
+      simp
 
-end
-end SevenEighths.CenteredMoment
-
-end OAI
+end OAI.SevenEighths.CenteredMoment

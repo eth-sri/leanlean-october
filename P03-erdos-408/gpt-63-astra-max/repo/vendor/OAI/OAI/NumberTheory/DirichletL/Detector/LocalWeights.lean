@@ -3,20 +3,16 @@ module
 public import OAI.NumberTheory.DirichletL.Detector.PrimeConstants
 public import OAI.NumberTheory.DirichletL.Detector.PhasePowers
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
-
-noncomputable section
-namespace SevenEighths.ProbeEuler
+namespace OAI.SevenEighths.ProbeEuler
 
 lemma even_diagonal_exponent (r : ℕ) : r + (2*r).choose 2 = 2*r*r := by
   rw [Nat.choose_two_right, mul_assoc, Nat.mul_div_cancel_left _ (by decide : 0 < 2)]
   cases r with
   | zero => simp
   | succ r =>
-    rw [show 2*(r+1)-1 = 2*r+1 by omega]
-    ring
+    grind
 
 def localCubePhase (C omega : ℂ) (e l k : ℕ) : ℂ :=
   C^l * omega^((e+3*l)*k+e*l+l.choose 2)
@@ -40,8 +36,10 @@ lemma weightedScalar_zero (Q eta a G1 C omega X W V : ℂ) (e l k m : ℕ) :
 
 def evenRatio (Q a X V : ℂ) : ℂ := a^2*Q^4*X^6*V
 
-lemma weighted_squarefree_boundary (Q eta a G1 C omega X W V : ℂ)
-    (hQ : Q ≠ 0) (hG : G1 ≠ 0) (hC : C^2=omega) (ho : omega^2=1) (r : ℕ) :
+variable (Q eta a G1 C omega X W V : ℂ) (hQ : Q ≠ 0)
+include hQ
+
+lemma weighted_squarefree_boundary (hG : G1 ≠ 0) (hC : C^2=omega) (ho : omega^2=1) (r : ℕ) :
     weightedScalar Q eta a G1 C omega X W V (Q^(6*r)*G1) 1 (2*r) 0 r =
       evenRatio Q a X V ^ r * (-eta*X) := by
   unfold weightedScalar
@@ -52,8 +50,11 @@ lemma weighted_squarefree_boundary (Q eta a G1 C omega X W V : ℂ)
   field_simp
   ring
 
-lemma weighted_even_bulk (Q eta a G1 C omega X W V : ℂ)
-    (hQ : Q ≠ 0) (hC : C^2=omega) (ho : omega^2=1) (r d : ℕ) :
+section
+variable (hC : C^2=omega) (ho : omega^2=1)
+include hC ho
+
+lemma weighted_even_bulk (r d : ℕ) :
     weightedScalar Q eta a G1 C omega X W V (Q^(6*r+5)*(Q-1))
       0 (2*r+2) 0 (r+1+d) =
       evenRatio Q a X V ^ r * (evenRatio Q a X V*(1-Q⁻¹)*V^d) := by
@@ -65,8 +66,7 @@ lemma weighted_even_bulk (Q eta a G1 C omega X W V : ℂ)
   field_simp
   ring
 
-lemma weighted_even_kone (Q eta a G1 C omega X W V : ℂ)
-    (hQ : Q ≠ 0) (hC : C^2=omega) (ho : omega^2=1) (r : ℕ) :
+lemma weighted_even_kone (r : ℕ) :
     weightedScalar Q eta a G1 C omega X W V (Q^(6*r+6))
       0 (2*r+2) 1 (r+1) = evenRatio Q a X V ^ r * (W*evenRatio Q a X V) := by
   unfold weightedScalar
@@ -77,12 +77,13 @@ lemma weighted_even_kone (Q eta a G1 C omega X W V : ℂ)
   field_simp
   ring
 
-lemma weighted_squarefree_bulk (Q eta a G1 C omega X W V : ℂ)
-    (hQ : Q ≠ 0) (hG : G1 ≠ 0) (hC : C^2=omega) (ho : omega^2=1) (r d : ℕ) :
+end
+
+lemma weighted_squarefree_bulk (hG : G1 ≠ 0) (hC : C^2=omega) (ho : omega^2=1) (r d : ℕ) :
     weightedScalar Q eta a G1 C omega X W V
-      ((omega⁻¹*G1)*(Q^(6*r)*(Q-1))) 1 (2*r) 1 (r+1+d) =
+      (omega⁻¹*G1*(Q^(6*r)*(Q-1))) 1 (2*r) 1 (r+1+d) =
       evenRatio Q a X V ^ r * (-eta*(Q-1)*X*W*V^(d+1)) := by
-  have hω : omega ≠ 0 := by intro h; rw [h, zero_pow (by decide)] at ho; norm_num at ho
+  have hω : omega ≠ 0 := by intro h; rw [h, zero_pow <| by decide] at ho; norm_num at ho
   unfold weightedScalar
   rw [localCubePhase_even C omega hC ho]
   simp only [one_mul, pow_one]
@@ -91,7 +92,4 @@ lemma weighted_squarefree_bulk (Q eta a G1 C omega X W V : ℂ)
   field_simp
   ring
 
-end SevenEighths.ProbeEuler
-end
-
-end OAI
+end OAI.SevenEighths.ProbeEuler

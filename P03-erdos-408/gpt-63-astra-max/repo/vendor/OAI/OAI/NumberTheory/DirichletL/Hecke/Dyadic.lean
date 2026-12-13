@@ -2,60 +2,64 @@ module
 
 public import OAI.NumberTheory.DirichletL.Hecke.ReciprocalBound
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
-
-noncomputable section
-open scoped Classical BigOperators Topology
-open MeasureTheory Set
-namespace SevenEighths.HeckeDyadic
+namespace OAI.SevenEighths.HeckeDyadic
+open scoped Classical Topology
 open HeckeFamily
 
 abbrev NonzeroIdeal := UnrestrictedIdealReindex.NonzeroIdeal
-
 private instance : Countable O := ActualEisensteinCubic.latticeCoordEquiv.injective.countable
-instance : Countable (Ideal O) := ConcretePrimeRowBridge.idealGenerator_injective.countable
-
+instance : Countable <| Ideal O := ConcretePrimeRowBridge.idealGenerator_injective.countable
 def norm (I : NonzeroIdeal) : ℝ := I.val.absNorm
 
 theorem norm_pos (I : NonzeroIdeal) : 0 < norm I := by
   unfold norm
-  exact_mod_cast Nat.pos_iff_ne_zero.mpr (Ideal.absNorm_eq_zero_iff.not.mpr I.property)
+  exact_mod_cast Nat.pos_iff_ne_zero.mpr <| Ideal.absNorm_eq_zero_iff.not.mpr I.property
 
-def coefficient (χ : Character) (inverse : Bool) (I : Ideal O) : ℂ :=
+section
+variable (χ : Character) (inverse : Bool)
+
+def coefficient (I : Ideal O) : ℂ :=
   if inverse then (UniqueFactorizationMonoid.moebius I : ℂ)*idealCoeff χ I else idealCoeff χ I
 
-theorem coefficient_norm_le (χ : Character) (inverse : Bool) (I : Ideal O) :
+theorem coefficient_norm_le (I : Ideal O) :
     ‖coefficient χ inverse I‖ ≤ 1 := by
   cases inverse
   · exact idealCoeff_norm_le_one χ I
   · change ‖(UniqueFactorizationMonoid.moebius I : ℂ)*idealCoeff χ I‖ ≤ 1
     rw [norm_mul]
-    exact (mul_le_of_le_one_left (norm_nonneg _) (CubicEisenstein.norm_ideal_moebius_le_one I)).trans
-      (idealCoeff_norm_le_one χ I)
+    exact mul_le_of_le_one_left (norm_nonneg _) (CubicEisenstein.norm_ideal_moebius_le_one I) |>.trans
+      <| idealCoeff_norm_le_one χ I
 
-@[simp] theorem coefficient_zero (χ : Character) (inverse : Bool) : coefficient χ inverse 0 = 0 := by
+@[simp] theorem coefficient_zero : coefficient χ inverse 0 = 0 := by
   cases inverse
   · exact idealCoeff_zero χ
   · change (UniqueFactorizationMonoid.moebius (0 : Ideal O) : ℂ)*idealCoeff χ 0 = 0
     rw [idealCoeff_zero, mul_zero]
 
-def shift (σ ω : ℝ) : ℂ := (σ : ℂ)-(ω : ℂ)*Complex.I
+end
 
+def shift (σ ω : ℝ) : ℂ := (σ : ℂ)-(ω : ℂ)*Complex.I
 @[simp] theorem shift_re (σ ω : ℝ) : (shift σ ω).re = σ := by simp [shift]
 
-def summand (χ : Character) (inverse : Bool) (W : ℝ → ℂ)
-    (D σ ω : ℝ) (I : NonzeroIdeal) : ℂ :=
+variable (χ : Character) (inverse : Bool)
+
+section
+variable (W : ℝ → ℂ) (D σ ω : ℝ)
+
+def summand (I : NonzeroIdeal) : ℂ :=
   coefficient χ inverse I.val * W (norm I/D) * ((norm I/D : ℝ) : ℂ)^(-shift σ ω)
 
-def polynomial (χ : Character) (inverse : Bool) (W : ℝ → ℂ) (D σ ω : ℝ) : ℂ :=
+def polynomial : ℂ :=
   (D : ℂ)^(-(1/2 : ℂ)) * ∑' I : NonzeroIdeal, summand χ inverse W D σ ω I
 
-def series (χ : Character) (inverse : Bool) (s : ℂ) : ℂ :=
+end
+
+def series (s : ℂ) : ℂ :=
   if inverse then HeckeReciprocal.reciprocal χ s else LFunction χ s
 
-theorem series_eq_tsum (χ : Character) (inverse : Bool) {s : ℂ} (hs : 1 < s.re) :
+theorem series_eq_tsum {s : ℂ} (hs : 1 < s.re) :
     series χ inverse s =
       ∑' I : NonzeroIdeal, coefficient χ inverse I.val * (norm I : ℂ)^(-s) := by
   have he : (∑' I : NonzeroIdeal, coefficient χ inverse I.val *
@@ -66,16 +70,15 @@ theorem series_eq_tsum (χ : Character) (inverse : Bool) {s : ℂ} (hs : 1 < s.r
       (f := fun I : Ideal O => coefficient χ inverse I * CubicEisenstein.fullIdealWeight s I)
     intro I hI hi
     subst I
-    exact hI (by
+    exact hI <| by
       change coefficient χ inverse 0 * CubicEisenstein.fullIdealWeight s 0 = 0
-      rw [coefficient_zero, zero_mul])
+      rw [coefficient_zero, zero_mul]
   have hc : (∑' I : NonzeroIdeal, coefficient χ inverse I.val * (norm I : ℂ)^(-s)) =
       ∑' I : Ideal O, coefficient χ inverse I * CubicEisenstein.fullIdealWeight s I := by
     rw [← he]
     apply tsum_congr
     intro I
-    have hI : I.val ≠ 0 := I.property
-    rw [CubicEisenstein.fullIdealWeight, ite_eq_right hI]
+    rw [CubicEisenstein.fullIdealWeight, ite_eq_right I.property]
     simp only [norm, Complex.ofReal_natCast]
   rw [hc]
   cases inverse
@@ -91,8 +94,4 @@ theorem series_eq_tsum (χ : Character) (inverse : Bool) {s : ℂ} (hs : 1 < s.r
       IdealEuler.normWeight, MonoidWithZeroHom.coe_mk, ZeroHom.coe_mk]
     ring
 
-end SevenEighths.HeckeDyadic
-
-end
-
-end OAI
+end OAI.SevenEighths.HeckeDyadic

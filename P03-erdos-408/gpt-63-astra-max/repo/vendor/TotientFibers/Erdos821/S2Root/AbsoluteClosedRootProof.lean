@@ -1,45 +1,69 @@
 module
 
-public import Erdos821.S2Root.AbsoluteClosedRoot
 public import Erdos821.S2.RootMemoryBound
 
-@[expose] public section
+/-! Absolute bounds for the closed residue paths. -/
 
-noncomputable section
-open scoped BigOperators
-attribute [local instance] Classical.propDecidable
+@[expose] public noncomputable section
 
 namespace Erdos821.S2Root
+open Erdos821.Blueprint.Graph Erdos821.S2Core
+attribute [local instance] Classical.propDecidable
 
-open Erdos821.Blueprint.Graph
-  hiding MemoryHistory ResiduePath TransferMode absoluteMemoryEdgeKernel
-    absoluteScaledMemoryGhostKernel
-open Erdos821.S2Core
+theorem visitQ_nonneg (F : FixedData) (n : ℕ) (i : Fin <| n + 1) :
+    0 ≤ visitQ F.q n i := by
+  unfold visitQ
+  split_ifs
+  · exact Real.sqrt_nonneg _
+  · exact F.q_pos.le
+
+section
+variable {F : FixedData} {P : PrimeGroups} {J m n : ℕ} {A : Model F P J m}
+
+theorem residueExpectation_visitQ_nonneg (Q : ResiduePath A n) :
+    0 ≤ P.residueExpectation n (visitQ F.q n) Q.offset Q.active := by
+  have hpath (y : P.Residues) :
+      0 ≤ P.residuePathFactor n (visitQ F.q n) Q.offset Q.active y := by
+    unfold PrimeGroups.residuePathFactor
+    apply Finset.prod_nonneg
+    intro p hp
+    apply Finset.prod_nonneg
+    intro i hi
+    by_cases ha : p.val ∈ Q.active i
+    · grind
+    · simp only [ite_eq_right ha]
+      by_cases hd : (p.val : ℤ) ∣ (y p).val + Q.offset i
+      · simp only [ite_eq_left hd]
+        exact visitQ_nonneg F n i
+      · simp only [ite_eq_right hd]
+        norm_num
+  unfold PrimeGroups.residueExpectation
+  apply mul_nonneg
+  · exact inv_nonneg.mpr <| Nat.cast_nonneg _
+  · exact Finset.sum_nonneg fun y _ => hpath y
 
 private theorem memoryHistory_norm_le_doubledWeight
-    {F : FixedData} {P : PrimeGroups} {J m n : ℕ} {A : Model F P J m}
     (H : MemoryHistory A n) (rho theta : ℝ) (hH : H.Valid) :
     ‖H.Weight rho theta‖ ≤ Erdos821.P3Tail.doubledWeight H rho theta := by
-  have hp : 1 ≤ (2 : ℝ) ^ H.totalGhostBirths := one_le_pow₀ (by norm_num)
+  have hp : 1 ≤ (2 : ℝ) ^ H.totalGhostBirths := one_le_pow₀ <| by norm_num
   calc
-    ‖H.Weight rho theta‖ = ‖H.Weight rho theta‖ * 1 := (mul_one _).symm
+    ‖H.Weight rho theta‖ = ‖H.Weight rho theta‖ * 1 := mul_one _ |>.symm
     _ ≤ ‖H.Weight rho theta‖ * (2 : ℝ) ^ H.totalGhostBirths :=
-      mul_le_mul_of_nonneg_left hp (norm_nonneg _)
+      mul_le_mul_of_nonneg_left hp <| norm_nonneg _
     _ = Erdos821.P3Tail.doubledWeight H rho theta :=
       Erdos821.P3Tail.norm_weight_mul_pow H rho theta hH
 
 private theorem reconstructed_batch_norm_sum
-    {F : FixedData} {P : PrimeGroups} {J m n : ℕ} {A : Model F P J m}
     (Q : ResiduePath A n) (S : LifespanAssignment P n) (hS : Q.lifespanValid S)
     (y : P.SmallResidues) (rho theta : ℝ) :
     (∑ sigma : (Q.reconstructedHistory S hS y).BatchOrders,
-      ‖((Q.reconstructedHistory S hS y).reorderBatches sigma).Weight rho theta‖) =
+      ‖Q.reconstructedHistory S hS y |>.reorderBatches sigma |>.Weight rho theta‖) =
       (∏ i : Fin (n + 1), ∏ g : P.BigGroup,
-        ((Q.ghostBirthPrimes S i g).card.factorial : ℝ)) *
-        ‖(Q.reconstructedHistory S hS y).Weight rho theta‖ := by
+        (Q.ghostBirthPrimes S i g |>.card.factorial : ℝ)) *
+        ‖Q.reconstructedHistory S hS y |>.Weight rho theta‖ := by
   let H := Q.reconstructedHistory S hS y
   have hweight (sigma : H.BatchOrders) :
-      ‖(H.reorderBatches sigma).Weight rho theta‖ = ‖H.Weight rho theta‖ := by
+      ‖H.reorderBatches sigma |>.Weight rho theta‖ = ‖H.Weight rho theta‖ := by
     rw [H.reorderBatches_weight]
   have hcardNat : Fintype.card H.BatchOrders =
       ∏ i : Fin (n + 1), ∏ g : P.BigGroup,
@@ -52,7 +76,7 @@ private theorem reconstructed_batch_norm_sum
     simp [H, ResiduePath.reconstructedHistory, ResiduePath.reconstructedGhostChoice]
   calc
     _ = ∑ sigma : H.BatchOrders, ‖H.Weight rho theta‖ :=
-      Finset.sum_congr rfl (fun sigma _ => hweight sigma)
+      Finset.sum_congr rfl fun sigma _ => hweight sigma
     _ = (Fintype.card H.BatchOrders : ℝ) * ‖H.Weight rho theta‖ := by
       simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
     _ = _ := by
@@ -61,7 +85,6 @@ private theorem reconstructed_batch_norm_sum
       rfl
 
 private theorem path_norm_le_configuration_fiber
-    {F : FixedData} {P : PrimeGroups} {J m n : ℕ} {A : Model F P J m}
     (hGhost : SpanGhostWeightTask) (hMark : SpanMarkWeightTask) (hSpan : SpanSumTask)
     (hRes : ResidueFactorizationTask)
     (hn : 0 < n)
@@ -74,14 +97,14 @@ private theorem path_norm_le_configuration_fiber
       ∑ S : {S : LifespanAssignment P n // Q.val.lifespanValid S},
         ∑ y : {y : P.SmallResidues // Q.val.SmallCompatible y},
           ∑ sigma : (Q.val.reconstructedHistory S.val S.property y.val).BatchOrders,
-            ‖((Q.val.reconstructedHistory S.val S.property y.val).reorderBatches sigma).Weight
+            ‖Q.val.reconstructedHistory S.val S.property y.val |>.reorderBatches sigma |>.Weight
               rho 0‖ := by
   have hbpne : ∀ g : P.BigGroup, ∀ p : P.Prime g.val,
-      baselinePrime F n p.val ≠ 0 := fun g p => (hbp g p).ne'
+      baselinePrime F n p.val ≠ 0 := fun g p => hbp g p |>.ne'
   have hId := Q.val.memory_fiber_sum hGhost hMark hSpan hRes hn Q.property hk hV hbpne
     rho 0 hrho
   have hbase : ‖(bigBaseline F P n : ℂ)‖ ≤ 1 :=
-    bigBaseline_norm_le_one F P n (fun g p => (hbp g p).le)
+    bigBaseline_norm_le_one F P n fun g p => hbp g p |>.le
   have htriangle :
       ‖∑ S : {S : LifespanAssignment P n // Q.val.lifespanValid S},
           ∑ y : {y : P.SmallResidues // Q.val.SmallCompatible y},
@@ -92,7 +115,7 @@ private theorem path_norm_le_configuration_fiber
           ∑ y : {y : P.SmallResidues // Q.val.SmallCompatible y},
             ((∏ i : Fin (n + 1), ∏ g : P.BigGroup,
               (Q.val.ghostBirthPrimes S.val i g).card.factorial : ℝ) *
-              ‖(Q.val.reconstructedHistory S.val S.property y.val).Weight rho 0‖) := by
+              ‖Q.val.reconstructedHistory S.val S.property y.val |>.Weight rho 0‖) := by
     calc
       _ ≤ ∑ S : {S : LifespanAssignment P n // Q.val.lifespanValid S},
             ‖∑ y : {y : P.SmallResidues // Q.val.SmallCompatible y},
@@ -119,17 +142,17 @@ private theorem path_norm_le_configuration_fiber
         ∑ y : {y : P.SmallResidues // Q.val.SmallCompatible y},
           ((∏ i : Fin (n + 1), ∏ g : P.BigGroup,
             (Q.val.ghostBirthPrimes S.val i g).card.factorial : ℝ) *
-            ‖(Q.val.reconstructedHistory S.val S.property y.val).Weight rho 0‖) =
+            ‖Q.val.reconstructedHistory S.val S.property y.val |>.Weight rho 0‖) =
       ∑ S : {S : LifespanAssignment P n // Q.val.lifespanValid S},
         ∑ y : {y : P.SmallResidues // Q.val.SmallCompatible y},
           ∑ sigma : (Q.val.reconstructedHistory S.val S.property y.val).BatchOrders,
-            ‖((Q.val.reconstructedHistory S.val S.property y.val).reorderBatches sigma).Weight
+            ‖Q.val.reconstructedHistory S.val S.property y.val |>.reorderBatches sigma |>.Weight
               rho 0‖ := by
     apply Finset.sum_congr rfl
     intro S hS
     apply Finset.sum_congr rfl
     intro y hy
-    exact (reconstructed_batch_norm_sum Q.val S.val S.property y.val rho 0).symm
+    exact reconstructed_batch_norm_sum Q.val S.val S.property y.val rho 0 |>.symm
   calc
     ‖Q.val.Weight 0‖ =
         ‖(bigBaseline F P n : ℂ) *
@@ -150,19 +173,18 @@ private theorem path_norm_le_configuration_fiber
               ((∏ i : Fin (n + 1), ∏ g : P.BigGroup,
                 (Q.val.ghostBirthPrimes S.val i g).card.factorial : ℕ) : ℂ) *
                 (Q.val.reconstructedHistory S.val S.property y.val).Weight rho 0‖ :=
-          mul_le_mul_of_nonneg_right hbase (norm_nonneg _)
+          mul_le_mul_of_nonneg_right hbase <| norm_nonneg _
     _ = _ := one_mul _
     _ ≤ _ := htriangle.trans_eq hsigma
 
 private theorem validHistory_norm_sum_le_doubled_bound
-    {F : FixedData} {P : PrimeGroups} {J m n : ℕ} {A : Model F P J m}
     (rho v CG CE : ℝ) (hv : 1 ≤ v) (hCG : 0 ≤ CG) (hCE : 0 ≤ CE)
-    (hG : ∀ (i : Fin (n + 1)) (s : P.MemoryState (J + F.ell)),
+    (hG : ∀ (i : Fin <| n + 1) (s : P.MemoryState <| J + F.ell),
       Summable (fun t => absoluteScaledMemoryGhostKernel F J n rho 2 i s t *
         P.memoryWeight v t) ∧
       (∑' t, absoluteScaledMemoryGhostKernel F J n rho 2 i s t *
         P.memoryWeight v t) ≤ CG * P.memoryWeight v s)
-    (hE : ∀ (i : Fin n) (s : P.MemoryState (J + F.ell)),
+    (hE : ∀ (i : Fin n) (s : P.MemoryState <| J + F.ell),
       Summable (fun t => absoluteMemoryEdgeKernel A n rho 0 i .all s t *
         P.memoryWeight v t) ∧
       (∑' t, absoluteMemoryEdgeKernel A n rho 0 i .all s t *
@@ -170,7 +192,7 @@ private theorem validHistory_norm_sum_le_doubled_bound
     (∑ H : ValidDistinctHistory A n, ‖H.val.Weight rho 0‖) ≤
       CG ^ (n + 1) * CE ^ n * initialMemoryBoundaryMass A n := by
   classical
-  let S : Finset (MemoryHistory A n) := Finset.univ.image (fun H : ValidDistinctHistory A n => H.val)
+  let S : Finset <| MemoryHistory A n := Finset.univ.image fun H : ValidDistinctHistory A n => H.val
   have hS : ∀ H ∈ S, H.Valid := by
     intro H hH
     obtain ⟨K, hK, rfl⟩ := Finset.mem_image.mp hH
@@ -181,7 +203,7 @@ private theorem validHistory_norm_sum_le_doubled_bound
       ∑ H ∈ S, Erdos821.P3Tail.doubledWeight H rho 0 := by
     unfold S
     symm
-    rw [Finset.sum_image (fun H _ K _ h => Subtype.ext h)]
+    rw [Finset.sum_image fun H _ K _ h => Subtype.ext h]
   calc
     _ ≤ ∑ H : ValidDistinctHistory A n,
           Erdos821.P3Tail.doubledWeight H.val rho 0 :=
@@ -190,6 +212,8 @@ private theorem validHistory_norm_sum_le_doubled_bound
     _ = ∑ H ∈ S, Erdos821.P3Tail.doubledWeight H rho 0 := hsum
     _ ≤ CG ^ (n + 1) * CE ^ n * initialMemoryBoundaryMass A n :=
       Erdos821.P3Tail.finite_doubled_sum_le A n rho 0 v CG CE hv hCG hCE hG hE S hS
+
+end
 
 theorem AbsoluteClosedRootTask_proof : AbsoluteClosedRootTask := by
   intro hStructure hGhost hMark hSpan hRes F P J m n A hn hk hV hbp rho v CG CE hrho hv hCG hCE hG hE
@@ -207,7 +231,7 @@ theorem AbsoluteClosedRootTask_proof : AbsoluteClosedRootTask := by
           simp [Erdos821.S2Core.ResiduePath.Weight, closedPathCoefficient, hQ, hc]
         rw [hW]
         simp only [ite_eq_left hQ, ite_eq_left hc, norm_mul, Complex.norm_real, Real.norm_eq_abs,
-          abs_of_nonneg (residueExpectation_visitQ_nonneg Q)]
+          abs_of_nonneg <| residueExpectation_visitQ_nonneg Q]
       · simp [closedPathCoefficient, hQ, hc]
     · simp [closedPathCoefficient, hQ]
   have hClosedSum :
@@ -219,17 +243,17 @@ theorem AbsoluteClosedRootTask_proof : AbsoluteClosedRootTask := by
       _ = ∑ Q : ResiduePath A n,
             if Q.Valid then
               if Q.offset (Fin.last n) = 0 then ‖Q.Weight 0‖ else 0
-            else 0 := Finset.sum_congr rfl (fun Q _ => hClosedTerm Q)
+            else 0 := Finset.sum_congr rfl fun Q _ => hClosedTerm Q
       _ = _ := by
         rw [← Finset.sum_filter]
-        exact Finset.sum_subtype (Finset.univ.filter (fun Q : ResiduePath A n => Q.Valid))
-          (by simp) (fun Q => if Q.offset (Fin.last n) = 0 then ‖Q.Weight 0‖ else 0)
+        exact Finset.sum_subtype (Finset.univ.filter fun Q : ResiduePath A n => Q.Valid)
+          (by simp) fun Q => if Q.offset (Fin.last n) = 0 then ‖Q.Weight 0‖ else 0
   have hconfigs :
       (∑ Q : {Q : ResiduePath A n // Q.Valid},
         ∑ S : {S : LifespanAssignment P n // Q.val.lifespanValid S},
           ∑ y : {y : P.SmallResidues // Q.val.SmallCompatible y},
             ∑ sigma : (Q.val.reconstructedHistory S.val S.property y.val).BatchOrders,
-              ‖((Q.val.reconstructedHistory S.val S.property y.val).reorderBatches sigma).Weight
+              ‖Q.val.reconstructedHistory S.val S.property y.val |>.reorderBatches sigma |>.Weight
                 rho 0‖) =
       ∑ c : SpanConfiguration A n, ‖c.history.Weight rho 0‖ := by
     simp only [SpanConfiguration, Fintype.sum_sigma, SpanConfiguration.history]
@@ -238,7 +262,7 @@ theorem AbsoluteClosedRootTask_proof : AbsoluteClosedRootTask := by
         ∑ H : ValidDistinctHistory A n, ‖H.val.Weight rho 0‖ := by
     exact Fintype.sum_equiv (SpanConfiguration.historyEquiv hStructure hn hk)
       (fun c => ‖c.history.Weight rho 0‖)
-      (fun H => ‖H.val.Weight rho 0‖) (fun _ => rfl)
+      (fun H => ‖H.val.Weight rho 0‖) fun _ => rfl
   calc
     closedAbsoluteResidueExpression A n =
         ∑ Q : {Q : ResiduePath A n // Q.Valid},
@@ -247,7 +271,7 @@ theorem AbsoluteClosedRootTask_proof : AbsoluteClosedRootTask := by
           ∑ S : {S : LifespanAssignment P n // Q.val.lifespanValid S},
             ∑ y : {y : P.SmallResidues // Q.val.SmallCompatible y},
               ∑ sigma : (Q.val.reconstructedHistory S.val S.property y.val).BatchOrders,
-                ‖((Q.val.reconstructedHistory S.val S.property y.val).reorderBatches sigma).Weight
+                ‖Q.val.reconstructedHistory S.val S.property y.val |>.reorderBatches sigma |>.Weight
                   rho 0‖ := by
         apply Finset.sum_le_sum
         intro Q hQ

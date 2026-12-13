@@ -53,13 +53,12 @@ hypotheses.
 
 @[expose] public section
 
-open Filter
-
 namespace Erdos408
+open Filter
 
 /-- The roughness level `W = exp(L^{0.24})`. -/
 noncomputable def roughLevel (x : ℝ) : ℝ :=
-  Real.exp (Real.log x ^ (0.24 : ℝ))
+  Real.exp (Real.log x ^ᵣ 0.24)
 
 /-- `n` is rough: every prime factor exceeds `W`. -/
 def IsRough (x : ℝ) (n : ℕ) : Prop :=
@@ -67,7 +66,7 @@ def IsRough (x : ℝ) (n : ℕ) : Prop :=
 
 /-- The band of primes `exp(L^a) ≤ p ≤ exp(2 L^a)`. -/
 noncomputable def band (x a : ℝ) : Finset ℕ :=
-  (Finset.Icc ⌈Real.exp (Real.log x ^ a)⌉₊ ⌊Real.exp (2 * Real.log x ^ a)⌋₊).filter Nat.Prime
+  Finset.Icc ⌈Real.exp (Real.log x ^ a)⌉₊ ⌊Real.exp (2 * Real.log x ^ a)⌋₊ |>.filter Nat.Prime
 
 /-- The number of primes of `S` dividing `n`. -/
 def primeCount (S : Finset ℕ) (n : ℕ) : ℕ :=
@@ -92,7 +91,7 @@ noncomputable def stripPrimes (P : Finset ℕ) (n : ℕ) : ℕ :=
 
 /-- The primes in `[a, b]`. -/
 noncomputable def primesIcc (a b : ℝ) : Finset ℕ :=
-  (Finset.Icc ⌈a⌉₊ ⌊b⌋₊).filter Nat.Prime
+  Finset.Icc ⌈a⌉₊ ⌊b⌋₊ |>.filter Nat.Prime
 
 /-- The analytic premise replacing PD (6.38): twisted prime sums over
 intervals `I ⊂ [H, 2H]` with `exp(L / T²²) ≤ H ≤ x`, for characters of
@@ -102,7 +101,7 @@ def PrimeTwistBound (x A E Cm κ : ℝ) : Prop :=
     H ≤ lo → hi ≤ 2 * H →
     ∀ (k : ℕ), 1 ≤ k → (k : ℝ) ≤ Real.log x ^ Cm → ∀ (χ : DirichletCharacter ℂ k) (u : ℝ),
       Real.log x ^ E ≤ |u| → |u| ≤ x ^ 3 →
-      ‖∑ p ∈ (Finset.Ioc ⌊lo⌋₊ ⌊hi⌋₊).filter Nat.Prime,
+      ‖∑ p ∈ Finset.Ioc ⌊lo⌋₊ ⌊hi⌋₊ |>.filter Nat.Prime,
           χ p * (p : ℂ) ^ ((-1 : ℂ) + (u : ℂ) * Complex.I)‖ ≤
         κ * Real.log x ^ (-A)
 
@@ -114,9 +113,9 @@ def IntegerKernelBound (x Cm κ : ℝ) : Prop :=
   ∀ H lo hi : ℝ, Real.exp (Real.log x / Real.log (Real.log x) ^ 22) ≤ H → H ≤ x →
     H ≤ lo → hi ≤ 2 * H →
     ∀ (k a : ℕ), 1 ≤ k → (k : ℝ) ≤ Real.log x ^ Cm → ∀ u : ℝ, 1 ≤ |u| → |u| ≤ x ^ 3 →
-      H⁻¹ * ‖∑ n ∈ (Finset.Ioc ⌊lo⌋₊ ⌊hi⌋₊).filter (· ≡ a [MOD k]),
+      H⁻¹ * ‖∑ n ∈ Finset.Ioc ⌊lo⌋₊ ⌊hi⌋₊ |>.filter (· ≡ a [MOD k]),
           (n : ℂ) ^ ((u : ℂ) * Complex.I)‖ ≤
-        κ * ((1 + |u|)⁻¹ + Real.exp (-Real.log x ^ (0.95 : ℝ)))
+        κ * ((1 + |u|)⁻¹ + Real.exp (-Real.log x ^ᵣ 0.95))
 
 /-- The extended two-sided marked correlation (PD Theorem 6.1).
 
@@ -140,22 +139,22 @@ def TwoSidedCorrelation : Prop :=
     ahi < 1 / 5 → 0 < c → d ≤ 2 → 1 < κ →
     ∃ A' Cm : ℝ, ∀ E κ' : ℝ, ∃ Cstar : ℝ, ∀ᶠ x : ℝ in atTop,
       PrimeTwistBound x A' E Cm κ' → IntegerKernelBound x Cm κ' →
-      ∀ (Sg Bg : Finset (Finset ℕ)) (r : ℕ) (a : Fin r → ℝ) (u v : Fin (d + 1) → ℝ)
+      ∀ (Sg Bg : Finset <| Finset ℕ) (r : ℕ) (a : Fin r → ℝ) (u v : Fin (d + 1) → ℝ)
         (Bc : (Fin d → ℕ) → ℝ) (G : ℕ → ℝ) (Ψ : ℝ → ℝ),
         -- active groups as in PD (6.1)
         Disjoint Sg Bg → (Sg ∪ Bg : Set (Finset ℕ)).PairwiseDisjoint id →
         c₀ * Real.log (Real.log x) ≤ Sg.card → (Sg.card : ℝ) ≤ C₀ * Real.log (Real.log x) →
         c₀ * Real.log (Real.log x) ≤ Bg.card → (Bg.card : ℝ) ≤ C₀ * Real.log (Real.log x) →
         (∀ P ∈ Sg ∪ Bg, vlo ≤ harmonicMass P ∧ harmonicMass P ≤ vhi) →
-        (∀ P ∈ Sg, P ⊆ primesIcc (Real.exp (Real.log x ^ (0.27 : ℝ)))
-          (Real.exp (Real.log x ^ (0.36 : ℝ)))) →
-        (∀ P ∈ Bg, P ⊆ primesIcc (Real.exp (Real.log x ^ (0.39 : ℝ)))
-          (Real.exp (Real.log x ^ (0.46 : ℝ)))) →
+        (∀ P ∈ Sg, P ⊆ primesIcc (Real.exp (Real.log x ^ᵣ 0.27))
+          (Real.exp (Real.log x ^ᵣ 0.36))) →
+        (∀ P ∈ Bg, P ⊆ primesIcc (Real.exp (Real.log x ^ᵣ 0.39))
+          (Real.exp (Real.log x ^ᵣ 0.46))) →
         (∀ P ∈ Bg, ∃ y z : ℝ, P = primesIcc y z) →
         -- inert bands
-        (r : ℝ) ≤ K₀ + CN * Real.log (Real.log (Real.log x)) →
+        (r : ℝ) ≤ K₀ + CN * Real.log (Real.log <| Real.log x) →
         (∀ i, alo ≤ a i ∧ a i ≤ ahi) →
-        (∀ i j, i ≠ j → Disjoint (band x (a i)) (band x (a j))) →
+        (∀ i j, i ≠ j → Disjoint (band x <| a i) (band x <| a j)) →
         -- slots, the last one spare
         (∀ i, c / Real.log (Real.log x) ^ 20 ≤ u i) →
         ∑ i, v i ≤ 1 - c / Real.log (Real.log x) ^ 20 →
@@ -168,7 +167,7 @@ def TwoSidedCorrelation : Prop :=
         (∀ (k : ℕ) (y : ℝ), |iteratedDeriv k Ψ y| ≤ M k * Real.log (Real.log x) ^ (CΨ * k)) →
         |∑ w ∈ Finset.Icc 1 ⌊κ * x⌋₊,
             Ψ (w / x) / w *
-              (markedWeight Finset.univ q (fun i => band x (a i)) w *
+              (markedWeight Finset.univ q (fun i => band x <| a i) w *
                 ((∑ Q ∈ slotTuples x u v with ∏ i, Q i ∣ w, Bc (Fin.init Q)) -
                   ∑ Q ∈ slotTuples x u v, Bc (Fin.init Q) / ∏ i, (Q i : ℝ))) *
               G (w + 1) * markedWeight (Sg ∪ Bg) q₀ id w *
@@ -201,7 +200,7 @@ def OneSidedTypeII : Prop :=
           (∀ i, alo ≤ a i ∧ a i ≤ ahi) → (∀ i j : Fin K, i < j → a i + g ≤ a j) →
           Real.log x ^ (-(1 / 100 : ℝ)) ≤ γ → x ^ γ ≤ Hm → x ^ γ ≤ Hn →
           x / CX ≤ Hm * Hn → Hm * Hn ≤ CX * x →
-          (∀ h, ‖F h‖ ≤ 1) → (∀ i h, ∀ p ∈ band x (a i), F (p * h) = F h) →
+          (∀ h, ‖F h‖ ≤ 1) → (∀ i h, ∀ p ∈ band x <| a i, F (p * h) = F h) →
           (∀ m, α m ≠ 0 →
             Hm ≤ m ∧ (m : ℝ) ≤ 2 * Hm ∧ IsRough x m ∧ ‖α m‖ ≤ Real.log x ^ C) →
           (∀ (k : ℕ), 1 ≤ k → (k : ℝ) ≤ Real.log x ^ A₀ → ∀ (χ : DirichletCharacter ℂ k)
@@ -212,43 +211,49 @@ def OneSidedTypeII : Prop :=
             Hn ≤ n ∧ (n : ℝ) ≤ 2 * Hn ∧ IsRough x n ∧ ‖β n‖ ≤ Real.log x ^ C) →
           (∀ Δ : ℝ, 1 ≤ |Δ| → |Δ| ≤ 4 * (Hm * Hn) * Real.log x ^ B + 2 →
             Hn⁻¹ * ‖∑ n ∈ Finset.Icc ⌈Hn⌉₊ ⌊2 * Hn⌋₊, (n : ℂ) ^ ((Δ : ℂ) * Complex.I)‖ ≤
-              cG * (|Δ|⁻¹ + Real.exp (-Real.log x ^ (0.95 : ℝ)))) →
+              cG * (|Δ|⁻¹ + Real.exp (-Real.log x ^ᵣ 0.95))) →
           ‖∑ m ∈ Finset.Icc ⌈Hm⌉₊ ⌊2 * Hm⌋₊, ∑ n ∈ Finset.Icc ⌈Hn⌉₊ ⌊2 * Hn⌋₊,
               α m * β n * F (m * n - 1) *
-                markedWeight Finset.univ q (fun i => band x (a i)) (m * n - 1)‖ ≤
+                markedWeight Finset.univ q (fun i => band x <| a i) (m * n - 1)‖ ≤
             C₁ * (Hm * Hn) * Real.log x ^ (-Dstar)
 
+section
+variable {ι : Type*} [Fintype ι]
+
 /-- The number `ω(n)` of group primes dividing `n`. -/
-def groupPrimeCount {ι : Type*} [Fintype ι] (P : ι → Finset ℕ) (n : ℕ) : ℕ :=
+def groupPrimeCount (P : ι → Finset ℕ) (n : ℕ) : ℕ :=
   ∑ g, primeCount (P g) n
+
+section
+variable [DecidableEq ι] (P : ι → Finset ℕ)
 
 /-- The marks of the physical states at `n` (WD Definition 3.3): ordered lists
 of `M` distinct primes of each group `P g`, all dividing `n`. -/
-noncomputable def physicalLists {ι : Type*} [Fintype ι] [DecidableEq ι] (P : ι → Finset ℕ)
-    (M n : ℕ) : Finset (ι → Fin M → ℕ) :=
+noncomputable def physicalLists (M n : ℕ) : Finset (ι → Fin M → ℕ) :=
   (Fintype.piFinset fun g => Fintype.piFinset fun _ : Fin M => P g).filter fun p =>
     ∀ g, Function.Injective (p g) ∧ ∀ i, p g i ∣ n
 
 /-- The squared physical norm `∑_n |f(n)|² · #lists(n) · ∏_g V_g^{-M}` of a
 function of the position alone, over positions in `S`. -/
-noncomputable def physicalNormSq {ι : Type*} [Fintype ι] [DecidableEq ι] (P : ι → Finset ℕ)
-    (M : ℕ) (S : Finset ℕ) (f : ℕ → ℂ) : ℝ :=
-  ∑ n ∈ S, ‖f n‖ ^ 2 * (physicalLists P M n).card * ∏ g, (harmonicMass (P g))⁻¹ ^ M
+noncomputable def physicalNormSq (M : ℕ) (S : Finset ℕ) (f : ℕ → ℂ) : ℝ :=
+  ∑ n ∈ S, ‖f n‖ ^ 2 * (physicalLists P M n).card * ∏ g, (harmonicMass <| P g)⁻¹ ^ M
 
 /-- The auxiliary free labels of a pattern with free slots `C g ⊆ Fin J`: a
 prime of `P g` in each slot of `C g`, and `1` in every other slot. -/
-noncomputable def auxLabels {ι : Type*} [Fintype ι] [DecidableEq ι] (P : ι → Finset ℕ) {J : ℕ}
+noncomputable def auxLabels {J : ℕ}
     (C : ι → Finset (Fin J)) : Finset (ι → Fin J → ℕ) :=
   Fintype.piFinset fun g => Fintype.piFinset fun i => if i ∈ C g then P g else {1}
 
+end
+
 /-- The edge product `D = D_R D_C`: the shared source labels in the first `J`
 slots outside `C g`, and the auxiliary labels in the slots of `C g`. -/
-def edgeProduct {ι : Type*} [Fintype ι] {J : ℕ} (C : ι → Finset (Fin J))
+def edgeProduct {J : ℕ} (C : ι → Finset (Fin J))
     (p : ι → Fin (J + 1) → ℕ) (a : ι → Fin J → ℕ) : ℕ :=
   ∏ g, ∏ i, if i ∈ C g then a g i else p g i.castSucc
 
 /-- The product of the labels of `a` in the slots `A g`. -/
-def slotProduct {ι : Type*} [Fintype ι] {J : ℕ} (A : ι → Finset (Fin J))
+def slotProduct {J : ℕ} (A : ι → Finset (Fin J))
     (a : ι → Fin J → ℕ) : ℕ :=
   ∏ g, ∏ i ∈ A g, a g i
 
@@ -263,23 +268,25 @@ other first `J` slots, with coefficient `∏_g V_g^{-t_g}`, `t_g = |C g| + 1`.
 The multiplier is `K(p, p', a) D^{iζ} q₀^{(ω(n) - Ms)/2} q₀^{(ω(n + D) - Ms)/2}`,
 with `s` the number of groups. For such endpoints the slot symmetrizations of
 the printed operator drop out. -/
-noncomputable def patternPairing {ι : Type*} [Fintype ι] [DecidableEq ι] (P : ι → Finset ℕ)
+noncomputable def patternPairing [DecidableEq ι] (P : ι → Finset ℕ)
     (q₀ : ℝ) {J : ℕ} (C : ι → Finset (Fin J))
     (K : (ι → Fin (J + 1) → ℕ) → (ι → Fin (J + 1) → ℕ) → (ι → Fin J → ℕ) → ℂ) (ζ : ℝ)
     (S : Finset ℕ) (f g : ℕ → ℂ) : ℂ :=
   ∑ n ∈ S, ∑ p ∈ physicalLists P (J + 1) n, ∑ a ∈ auxLabels P C,
-    ∑ p' ∈ (physicalLists P (J + 1) (n + edgeProduct C p a)).filter (fun p' =>
+    ∑ p' ∈ physicalLists P (J + 1) (n + edgeProduct C p a) |>.filter fun p' =>
         ∀ h, (∀ i, i ∉ C h → p' h i.castSucc = p h i.castSucc) ∧
-          ∀ i ∈ C h, ∀ j, a h i ≠ p h j ∧ a h i ≠ p' h j),
-      ((∏ h, (harmonicMass (P h))⁻¹ ^ (J + 1) *
+          ∀ i ∈ C h, ∀ j, a h i ≠ p h j ∧ a h i ≠ p' h j,
+      ((∏ h, (harmonicMass <| P h)⁻¹ ^ (J + 1) *
           (∏ i ∈ C h, (harmonicMass (P h) * a h i)⁻¹) *
-          (harmonicMass (P h))⁻¹ ^ ((C h).card + 1) : ℝ) : ℂ) *
+          (harmonicMass <| P h)⁻¹ ^ ((C h).card + 1) : ℝ) : ℂ) *
         starRingEnd ℂ (f n) * K p p' a *
-        ((edgeProduct C p a : ℂ) ^ ((ζ : ℂ) * Complex.I)) *
+        (edgeProduct C p a : ℂ) ^ ((ζ : ℂ) * Complex.I) *
         ((Real.sqrt q₀ ^ (groupPrimeCount P n - (J + 1) * Fintype.card ι) *
           Real.sqrt q₀ ^ (groupPrimeCount P (n + edgeProduct C p a) -
             (J + 1) * Fintype.card ι) : ℝ) : ℂ) *
         g (n + edgeProduct C p a)
+
+end
 
 /-- The graph transference input: PD Propositions 6.2 and 6.3, composed (WD
 Theorem 3.5, Corollary 3.11, Theorem 4.1 and Lemma 4.3), with `ℓ = k = 1` and
@@ -314,17 +321,17 @@ def GraphTransference : Prop :=
         ((Finset.univ \ big).card : ℝ) ≤ C₀ * Real.log (Real.log x) →
         c₀ * Real.log (Real.log x) ≤ big.card → (big.card : ℝ) ≤ C₀ * Real.log (Real.log x) →
         (∀ g, vlo ≤ harmonicMass (P g) ∧ harmonicMass (P g) ≤ vhi) →
-        (∀ g ∉ big, P g ⊆ primesIcc (Real.exp (Real.log x ^ (0.27 : ℝ)))
-          (Real.exp (Real.log x ^ (0.36 : ℝ)))) →
-        (∀ g ∈ big, P g ⊆ primesIcc (Real.exp (Real.log x ^ (0.39 : ℝ)))
-          (Real.exp (Real.log x ^ (0.46 : ℝ)))) →
+        (∀ g ∉ big, P g ⊆ primesIcc (Real.exp (Real.log x ^ᵣ 0.27))
+          (Real.exp (Real.log x ^ᵣ 0.36))) →
+        (∀ g ∈ big, P g ⊆ primesIcc (Real.exp (Real.log x ^ᵣ 0.39))
+          (Real.exp (Real.log x ^ᵣ 0.46))) →
         (∀ g ∈ big, ∃ y z : ℝ, P g = primesIcc y z) →
         ∃ (N : ℕ) (A B : Fin N → ι → Finset (Fin J)) (β : Fin N → ℂ)
           (φ φ' ψ ψ' : Fin N → ℕ → ℂ) (U U' : Fin N → ℝ),
           -- the comparison patterns
           (∀ ν g, Disjoint (A ν g) (B ν g) ∧ (A ν g ∪ B ν g).card ≤ m₀) ∧
           (∀ ν, ∀ g ∉ big, A ν g = ∅ ∧ B ν g = ∅) ∧
-          (∀ ν, (∃ g, (A ν g).Nonempty) ∧ ∃ g, (B ν g).Nonempty) ∧
+          (∀ ν, (∃ g, A ν g |>.Nonempty) ∧ ∃ g, B ν g |>.Nonempty) ∧
           (∀ ν n, ‖φ ν n‖ ≤ 1 ∧ ‖φ' ν n‖ ≤ 1 ∧ ‖ψ ν n‖ ≤ 1 ∧ ‖ψ' ν n‖ ≤ 1) ∧
           (∀ ν n, φ ν n ≠ 0 → U ν ≤ n ∧ n ≤ Real.exp 1 * U ν) ∧
           (∀ ν n, φ' ν n ≠ 0 → U' ν ≤ n ∧ n ≤ Real.exp 1 * U' ν) ∧
@@ -357,10 +364,10 @@ remainder sum. The constants depend only on `η₀, C₀`. -/
 def BlockSieve : Prop :=
   ∀ η₀ C₀ : ℝ, 0 < η₀ → ∃ (h₀ : ℕ) (K : ℝ),
     ∀ {ι : Type} (objs : Finset ι) (wt : ι → ℝ) (P : Finset ℕ) (z X : ℝ)
-      (bad : ℕ → ι → Prop) [∀ p i, Decidable (bad p i)] (g : ℕ → ℝ),
+      (bad : ℕ → ι → Prop) [∀ p i, Decidable <| bad p i] (g : ℕ → ℝ),
       (∀ i ∈ objs, 0 ≤ wt i) → 1 ≤ z → (∀ p ∈ P, p.Prime ∧ (p : ℝ) ≤ z) → 0 ≤ X →
       (∀ p ∈ P, 0 ≤ g p ∧ g p ≤ 1 - η₀) →
-      (∀ w : ℝ, 1 < w → ∑ p ∈ P.filter (fun p : ℕ => w < p ∧ (p : ℝ) ≤ w ^ 2), g p ≤ C₀) →
+      (∀ w : ℝ, 1 < w → ∑ p ∈ P.filter fun p : ℕ => w < p ∧ (p : ℝ) ≤ w ^ 2, g p ≤ C₀) →
       let S : Finset ℕ → ℝ := fun D => ∑ i ∈ objs with ∀ p ∈ D, bad p i, wt i
       let rem : Finset ℕ → ℝ := fun D => S D - X * ∏ p ∈ D, g p
       let sifted : ℝ := ∑ i ∈ objs with ∀ p ∈ P, ¬ bad p i, wt i

@@ -5,19 +5,13 @@ public import OAI.NumberTheory.DirichletL.Moments.PrimeSlotShift
 public import OAI.NumberTheory.DirichletL.Hecke.DetectorCoefficientTransfer
 public import OAI.NumberTheory.DirichletL.Hecke.InverseAmplificationProfiles
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
-
-noncomputable section
-open scoped Classical BigOperators ContDiff ComplexConjugate
-
-namespace SevenEighths.CenteredMomentDetectorDictionary
-open HeckeFamily HeckeDyadic HeckeRowClosure HeckeInverseAmplification
-open CenteredMomentHeckeHeight CenteredMomentHeckeTwist CenteredMomentHeckeSlots
-open CenteredMomentRetainedEnergy CenteredMomentWholeSlotDeletion
+namespace OAI.SevenEighths.CenteredMomentDetectorDictionary
+open scoped Classical ContDiff ComplexConjugate
+open HeckeFamily HeckeDyadic HeckeRowClosure HeckeInverseAmplification CenteredMomentHeckeHeight
+open CenteredMomentHeckeTwist CenteredMomentRetainedEnergy CenteredMomentWholeSlotDeletion
 open CenteredMomentPrimeSlot CenteredMomentSlotNormalization
-local notation "O" => HeckeFamily.O
 
 lemma plain_zero_height (χ : Character) (W : ℝ→ℂ) (X : ℝ) (hX : 0<X) :
     polynomial χ false W X 0 0 = (Real.sqrt X:ℂ)⁻¹*twistedIdealSum χ W 0 X := by
@@ -25,16 +19,16 @@ lemma plain_zero_height (χ : Character) (W : ℝ→ℂ) (X : ℝ) (hX : 0<X) :
   unfold polynomial twistedIdealSum
   congr 1
   have he := tsum_subtype_eq_of_support_subset
-    (s := {I : Ideal O | I≠0})
-    (f := fun I : Ideal O=>idealCoeff χ I*W ((I.absNorm:ℝ)/X))
-    (by intro I hI hi; subst I; exact hI (by simp only [map_zero,zero_mul]))
+    (s := {I : HeckeIdeal | I≠0})
+    (f := fun I : HeckeIdeal=>idealCoeff χ I*W (𝒩 I/X))
+    <| by intro I hI hi; subst I; exact hI <| by norm_num
   change (∑' I : HeckeDyadic.NonzeroIdeal,idealCoeff χ I.val*W ((I.val.absNorm:ℝ)/X))=
-    ∑' I : Ideal O,idealCoeff χ I*W ((I.absNorm:ℝ)/X) at he
+    ∑' I : HeckeIdeal,idealCoeff χ I*W (𝒩 I/X) at he
   simpa only [summand,coefficient,Bool.false_eq_true,ite_false,HeckeDyadic.norm,HeckeDyadic.shift,
     Complex.ofReal_zero,zero_mul,mul_zero,sub_zero,neg_zero,Complex.cpow_zero,mul_one,
     HeckeDyadic.NonzeroIdeal,UnrestrictedIdealReindex.NonzeroIdeal] using he
 
-theorem plain_polynomial_eq_row (η χ : Character) (m A z : O)
+theorem plain_polynomial_eq_row (η χ : Character) (m A z : HeckeO)
     (hrow : ∀n,elementCoeff χ n=CanonicalRowCompletion.rowTwist (elementHom η) m 1 (A*z) n)
     (W : ℝ→ℂ) (X σ t : ℝ) (hX : 0<X) :
     polynomial χ false W X σ t = (Real.sqrt X:ℂ)⁻¹*
@@ -44,14 +38,14 @@ theorem plain_polynomial_eq_row (η χ : Character) (m A z : O)
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 theorem positiveSlotRow_eq_product
-    (η χ : Character) (m A z : O)
+    (η χ : Character) (m A z : HeckeO)
     (hrow : ∀n,elementCoeff χ n=CanonicalRowCompletion.rowTwist (elementHom η) m 1 (A*z) n)
-    (W₁ W₂ : ℝ→ℂ) (S : ι→Finset (Ideal O)) (β : ι→Ideal O→ℂ) (P : ι→ℝ)
+    (W₁ W₂ : ℝ→ℂ) (S : ι→HeckeIdeals) (β : ι→HeckeIdeal→ℂ) (P : ι→ℝ)
     (X₁ X₂ σ t : ℝ) (hX₁ : 0<X₁) (hX₂ : 0<X₂) (hP : ∀i,0<P i) :
     positiveSlotRow η m A z (twistProfile W₁ σ t) (twistProfile W₂ σ t) S β P 0 X₁ X₂ =
       polynomial χ false W₁ X₁ σ t*polynomial χ false W₂ X₂ σ t*
         ∏i,normalizedSlot η m A z (S i) (β i) 0 (P i) := by
-  rw [←selectedProduct_univ _ _ _ _ _ _ _ _ _ _ _ _ (mul_pos hX₁ hX₂).le (fun i=>(hP i).le)]
+  rw [←selectedProduct_univ _ _ _ _ _ _ _ _ _ _ _ _ (mul_pos hX₁ hX₂).le fun i=>hP i |>.le]
   unfold selectedProduct
   rw [plain_polynomial_eq_row η χ m A z hrow W₁ X₁ σ t hX₁,
     plain_polynomial_eq_row η χ m A z hrow W₂ X₂ σ t hX₂,
@@ -61,14 +55,9 @@ theorem positiveSlotRow_eq_product
 theorem oriented_twist_support (reverse : Bool) (W : ℝ→ℂ) (σ t : ℝ) :
     Function.support (twistProfile (HeckeDetectorCoefficientTransfer.orientedProfile reverse W) σ t)
       ⊆Function.support W := by
-  apply (twistProfile_support _ _ _).trans
+  apply twistProfile_support _ _ _ |>.trans
   cases reverse <;> simp only [HeckeDetectorCoefficientTransfer.orientedProfile,ite_true]
   · exact Set.Subset.rfl
-  · intro x hx hzero
-    exact hx (by simp only [hzero,map_zero])
+  simp
 
-end SevenEighths.CenteredMomentDetectorDictionary
-
-end
-
-end OAI
+end OAI.SevenEighths.CenteredMomentDetectorDictionary

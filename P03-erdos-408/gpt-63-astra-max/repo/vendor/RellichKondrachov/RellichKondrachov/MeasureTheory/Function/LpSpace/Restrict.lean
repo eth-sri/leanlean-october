@@ -31,33 +31,32 @@ given by extension-by-zero (via `Set.indicator`).
 - `MeasureTheory.Lp.extendByZeroₗᵢ`
 -/
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace MeasureTheory
-
+namespace MeasureTheory.Lp
 open scoped ENNReal
-
-namespace Lp
-
-noncomputable section
-
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 variable {s : Set α} (hs : MeasurableSet s)
 
+section
+variable (f : Lp E p <| μ.restrict s)
+
 /-- Extend an Lp function from a restricted measure by zero outside the set. -/
-noncomputable def extendByZeroFun (f : Lp E p (μ.restrict s)) : Lp E p μ :=
-  let hf : MemLp (fun x : α => f x) p (μ.restrict s) := Lp.memLp f
+noncomputable def extendByZeroFun : Lp E p μ :=
+  let hf : MemLp (fun x : α => f x) p <| μ.restrict s := Lp.memLp f
   let hfi : MemLp (s.indicator fun x : α => f x) p μ :=
-    (memLp_indicator_iff_restrict (μ := μ) (p := p) (s := s) (f := fun x : α => f x) hs).2 hf
+    memLp_indicator_iff_restrict (μ := μ) (p := p) (s := s) (f := fun x : α => f x) hs |>.2 hf
   hfi.toLp (s.indicator fun x : α => f x)
 
 omit [NormedSpace ℝ E] [Fact (1 ≤ p)] in
-private lemma extendByZeroFun_coe (f : Lp E p (μ.restrict s)) :
-    extendByZeroFun (μ := μ) (p := p) (s := s) hs f =ᵐ[μ] s.indicator fun x : α => f x := by
+private lemma extendByZeroFun_coe :
+    extendByZeroFun (μ := μ) (p := p) (s := s) hs f =ᵐ[μ] s.indicator f := by
   dsimp [extendByZeroFun]
   exact MemLp.coeFn_toLp _
+
+end
 
 /-- Extension-by-zero as a linear map `Lp E p (μ.restrict s) →ₗ[ℝ] Lp E p μ`. -/
 noncomputable def extendByZeroₗ : Lp E p (μ.restrict s) →ₗ[ℝ] Lp E p μ where
@@ -71,7 +70,7 @@ noncomputable def extendByZeroₗ : Lp E p (μ.restrict s) →ₗ[ℝ] Lp E p μ
       exact (Lp.coeFn_add (μ := μ.restrict s) f g)
     have h_add_on :
         ∀ᵐ x : α ∂μ, x ∈ s → (f + g) x = f x + g x :=
-      (ae_restrict_iff' (μ := μ) (s := s) hs).1 h_add_restrict
+      ae_restrict_iff' (μ := μ) (s := s) hs |>.1 h_add_restrict
     filter_upwards
       [ extendByZeroFun_coe (μ := μ) (p := p) (s := s) hs (f + g)
       , extendByZeroFun_coe (μ := μ) (p := p) (s := s) hs f
@@ -124,7 +123,7 @@ noncomputable def extendByZeroₗ : Lp E p (μ.restrict s) →ₗ[ℝ] Lp E p μ
       exact (Lp.coeFn_smul (μ := μ.restrict s) c f)
     have h_smul_on :
         ∀ᵐ x : α ∂μ, x ∈ s → (c • f) x = c • f x :=
-      (ae_restrict_iff' (μ := μ) (s := s) hs).1 h_smul_restrict
+      ae_restrict_iff' (μ := μ) (s := s) hs |>.1 h_smul_restrict
     filter_upwards
       [ extendByZeroFun_coe (μ := μ) (p := p) (s := s) hs (c • f)
       , extendByZeroFun_coe (μ := μ) (p := p) (s := s) hs f
@@ -174,14 +173,14 @@ noncomputable def extendByZeroₗᵢ : Lp E p (μ.restrict s) →ₗᵢ[ℝ] Lp 
     -- Unfold into `MemLp.toLp` and reduce to `eLpNorm_indicator_eq_eLpNorm_restrict`.
     have hfi :
         MemLp (s.indicator fun x : α => f x) p μ :=
-      (memLp_indicator_iff_restrict (μ := μ) (p := p) (s := s)
-        (f := fun x : α => f x) hs).2 (Lp.memLp f)
+      memLp_indicator_iff_restrict (μ := μ) (p := p) (s := s)
+        (f := fun x : α => f x) hs |>.2 <| Lp.memLp f
     -- Norm in the codomain is the `eLpNorm` of the indicator.
     have hnorm_out :
         ‖extendByZeroₗ (μ := μ) (p := p) (s := s) hs f‖ =
           ENNReal.toReal (eLpNorm (s.indicator fun x : α => f x) p μ) := by
       dsimp [extendByZeroₗ, extendByZeroFun]
-      simp [norm_toLp (f := s.indicator (fun x : α => f x)) hfi]
+      simp [norm_toLp (f := s.indicator fun x : α => f x) hfi]
     -- Rewrite the `eLpNorm` of the indicator as a restricted `eLpNorm`.
     have hnorm_restrict :
         eLpNorm (s.indicator fun x : α => f x) p μ =
@@ -191,15 +190,8 @@ noncomputable def extendByZeroₗᵢ : Lp E p (μ.restrict s) →ₗᵢ[ℝ] Lp 
     -- Combine with the definition of the `Lp` norm on the restricted space.
     simp [hnorm_out, hnorm_restrict, norm_def]
 
-lemma extendByZeroₗᵢ_ae_eq (f : Lp E p (μ.restrict s)) :
-    ((extendByZeroₗᵢ (μ := μ) (p := p) (s := s) hs) f : α → E) =ᵐ[μ]
-      s.indicator fun x : α => f x := by
-  -- Unfold to the underlying `extendByZeroFun` and use the defining AE equality.
-  simpa [extendByZeroₗᵢ, extendByZeroₗ] using
-    (extendByZeroFun_coe (μ := μ) (p := p) (s := s) hs f)
+lemma extendByZeroₗᵢ_ae_eq (f : Lp E p <| μ.restrict s) :
+    (extendByZeroₗᵢ (μ := μ) (p := p) (s := s) hs f : α → E) =ᵐ[μ]
+      s.indicator f := (extendByZeroFun_coe (μ := μ) (p := p) (s := s) hs f)
 
-end
-
-end Lp
-
-end MeasureTheory
+end MeasureTheory.Lp

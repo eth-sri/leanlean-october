@@ -2,81 +2,22 @@ module
 
 public import OAI.NumberTheory.DirichletL.Eisenstein.SeedDefects
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
-
-noncomputable section
-
-open scoped BigOperators
-open MulChar AddChar
-open scoped BigOperators
-open Filter Asymptotics MeasureTheory
+open MulChar AddChar Filter Asymptotics MeasureTheory
 open scoped Topology
-open MeasureTheory Real
+open Real
 open scoped FourierTransform SchwartzMap
 open Finset Complex
 open scoped Classical
-open scoped Classical
-open Filter Real Asymptotics
-open ActualEisensteinCubic
-open Filter
-open ActualEisensteinCubic RationalPrimeExtraction ShortDraftLatticeCount
-open ActualEisensteinCubic ShortDraftLatticeCount
-open Filter
-open scoped Topology
-open EisensteinEmbedding ConcreteTraceCRT ActualEisensteinCubic
-open MulChar AddChar
-open Filter Asymptotics
+open ActualEisensteinCubic ShortDraftLatticeCount EisensteinEmbedding ConcreteTraceCRT
 open scoped LSeries.notation ArithmeticFunction.Moebius
-open Filter
-open MulChar AddChar
-open MulChar AddChar
-open scoped LSeries.notation ArithmeticFunction.Moebius
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics
 open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Filter Asymptotics
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics Ideal NumberField
-open Filter
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open MeasureTheory Real
-open scoped ContDiff FourierTransform SchwartzMap
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open MeasureTheory Set
-open scoped BigOperators
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open ActualEisensteinCubic UniqueFactorizationMonoid
-open scoped BigOperators
+open scoped ContDiff
+open Set
 
-open scoped BigOperators Classical
 namespace SecondPassArithmetic
-open ActualEisensteinCubic
 
 section
 variable {ι : Type*} [DecidableEq ι] (P : ι → Ideal O)
@@ -130,12 +71,11 @@ theorem primeProduct_span_exponents_eq {ι : Type*} [DecidableEq ι]
 
 end SecondPassArithmetic
 
-open scoped BigOperators Classical SchwartzMap
 namespace CanonicalQuadraticSieve
 
 section
-open ActualEisensteinCubic ConcreteTraceCRT ConcretePrimeRowBridge EisensteinSchwartzPoisson
-open TruncatedPrincipalPoisson IdealMobiusDivisorSum
+open ConcretePrimeRowBridge EisensteinSchwartzPoisson TruncatedPrincipalPoisson
+open IdealMobiusDivisorSum
 
 theorem divisor_dyadic_sum_le (S T : Finset (Ideal O)) (N : ℝ)
     (f : Ideal O → Ideal O → ℝ) (C : ℝ) (hC : 0 ≤ C)
@@ -160,9 +100,11 @@ theorem divisor_dyadic_sum_le (S T : Finset (Ideal O)) (N : ℝ)
 variable {m n p : Type} [Fintype m] [Fintype n] [Fintype p]
   [DecidableEq m] [DecidableEq n] [DecidableEq p]
 
-def largePrincipalWindow (S T : Finset (Ideal O))
-    (rows : m → Ideal O) (left : n → Ideal O) (right : p → Ideal O)
-    (a : n → ℂ) (b : p → ℂ) (M : ℝ) (P : Ideal O → m → Prop) : ℝ := by
+section
+variable (S T : Finset (Ideal O)) (rows : m → Ideal O) (left : n → Ideal O) (right : p → Ideal O)
+  (a : n → ℂ) (b : p → ℂ) (M : ℝ) (P : Ideal O → m → Prop)
+
+def largePrincipalWindow : ℝ := by
   classical
   exact ∑ D ∈ S, ∑ E ∈ T, ∑ i, if P (D*E) i then
     (Real.sqrt (M / (Ideal.absNorm (rows i) : ℝ)) /
@@ -170,9 +112,7 @@ def largePrincipalWindow (S T : Finset (Ideal O))
       ‖∑ j, ∑ k, originalTerm rows left right a b D E i j k‖ else 0
 
 omit [DecidableEq m] [DecidableEq n] [DecidableEq p] in
-lemma largePrincipalWindow_le (S T : Finset (Ideal O))
-    (rows : m → Ideal O) (left : n → Ideal O) (right : p → Ideal O)
-    (a : n → ℂ) (b : p → ℂ) (M : ℝ) (P : Ideal O → m → Prop) :
+lemma largePrincipalWindow_le :
     largePrincipalWindow S T rows left right a b M P ≤
       principalCorrectionAt S T rows left right a b M := by
   classical
@@ -189,8 +129,12 @@ lemma largePrincipalWindow_le (S T : Finset (Ideal O))
   intro i _
   split_ifs <;> first | exact le_rfl | positivity
 
-theorem HasSieveExponent.large_principal_window {α : ℝ} (hexp : HasSieveExponent α)
-    (deltaLoss : ℝ) (hδ : 0 < deltaLoss) (ε : ℝ) (hε : 0 < ε) (S T : Finset (Ideal O))
+end
+
+variable {α : ℝ} (hexp : HasSieveExponent α) (deltaLoss : ℝ) (hδ : 0 < deltaLoss) (ε : ℝ)
+  (hε : 0 < ε) (S T : Finset (Ideal O))
+
+theorem HasSieveExponent.large_principal_window
     (D₁ D₂ B N M V : ℝ) (hD₁ : 1 ≤ D₁) (hD₂ : 1 ≤ D₂) (hB : 1 ≤ B) (hN : 1 ≤ N)
     (hM : 0 < M) (hV : 0 ≤ V) (hD₁N : D₁ ≤ N) (hD₂N : D₂ ≤ N)
     (hS : ∀ D ∈ S, D₁ ≤ (Ideal.absNorm D : ℝ) ∧ (Ideal.absNorm D : ℝ) ≤ 2*D₁)
@@ -235,8 +179,7 @@ theorem HasSieveExponent.large_principal_window {α : ℝ} (hexp : HasSieveExpon
     have hd := (divisorExponentConstant_pos hexp deltaLoss hδ).le
     positivity
 
-theorem HasSieveExponent.large_principal_pool {α : ℝ} (hexp : HasSieveExponent α)
-    (deltaLoss : ℝ) (hδ : 0 < deltaLoss) (ε : ℝ) (hε : 0 < ε) (S T : Finset (Ideal O))
+theorem HasSieveExponent.large_principal_pool
     (B N M V : ℝ) (hB : 1 ≤ B) (hN : 1 ≤ N) (hM : 0 < M) (hV : 0 ≤ V)
     (hS : ∀ D ∈ S, 1 ≤ (Ideal.absNorm D:ℝ) ∧ (Ideal.absNorm D:ℝ) ≤ N)
     (hT : ∀ E ∈ T, 1 ≤ (Ideal.absNorm E:ℝ) ∧ (Ideal.absNorm E:ℝ) ≤ N)
@@ -267,9 +210,8 @@ theorem HasSieveExponent.large_principal_pool {α : ℝ} (hexp : HasSieveExponen
       (fun D hD E hE i hp => hP D (Finset.mem_filter.mp hD).1 E (Finset.mem_filter.mp hE).1 i hp)
 
 end
-
-open ActualEisensteinCubic ConcreteTraceCRT ConcretePrimeRowBridge EisensteinSchwartzPoisson
-open TruncatedPrincipalPoisson IdealMobiusDivisorSum
+open ConcretePrimeRowBridge EisensteinSchwartzPoisson TruncatedPrincipalPoisson
+open IdealMobiusDivisorSum
 
 theorem finite_principal_triangle
     {m n p D : Type*} [Fintype m] [Fintype n] [Fintype p] [Fintype D]
@@ -295,21 +237,24 @@ theorem finite_principal_triangle
 variable {m n p : Type} [Fintype m] [Fintype n] [Fintype p]
   [DecidableEq m] [DecidableEq n] [DecidableEq p]
 
-def principalDivisorCorrection (rows : m → Ideal O) (left : n → Ideal O) (right : p → Ideal O)
-    (a : n → ℂ) (b : p → ℂ) (M : ℝ) (P : Ideal O → m → Prop) : ℂ := by
+section
+variable (K : Finset (Ideal O)) (rows : m → Ideal O) (left : n → Ideal O) (right : p → Ideal O)
+  (a : n → ℂ) (b : p → ℂ) (M : ℝ) (P : Ideal O → m → Prop)
+
+def principalDivisorCorrection : ℂ := by
   classical
   exact ∑ i, ∑ j, ∑ k, originalTerm rows left right a b 1 1 i j k *
     ∑ d ∈ idealDivisors (left j*right k), if P d i then
       (UniqueFactorizationMonoid.moebius d : ℂ) *
         ((Real.sqrt (M/(Ideal.absNorm (rows i):ℝ))/(Ideal.absNorm d:ℝ):ℝ):ℂ) else 0
 
-def largePrincipalProductAt (K : Finset (Ideal O))
-    (rows : m → Ideal O) (left : n → Ideal O) (right : p → Ideal O)
-    (a : n → ℂ) (b : p → ℂ) (M : ℝ) (P : Ideal O → m → Prop) : ℝ := by
+def largePrincipalProductAt : ℝ := by
   classical
   exact ∑ i, ∑ d ∈ K, if P d i then
     ‖∑ j, ∑ k, if d ∣ left j*right k then originalTerm rows left right a b 1 1 i j k *
       ((Real.sqrt (M/(Ideal.absNorm (rows i):ℝ))/(Ideal.absNorm d:ℝ):ℝ):ℂ) else 0‖ else 0
+
+end
 
 omit [DecidableEq m] [DecidableEq n] [DecidableEq p] in
 lemma largePrincipalProductAt_le_window (K S T : Finset (Ideal O))
@@ -423,13 +368,10 @@ theorem HasSieveExponent.principal_divisor_correction {α : ℝ} (hexp : HasSiev
 
 end CanonicalQuadraticSieve
 
-open scoped BigOperators Classical
 namespace SecondPassArithmetic
 
 section
-open ActualEisensteinCubic
 open FirstPassCubeLabels (primeProduct aLabel b0Label jLabel cubeActiveSupport primeProductNorm)
-open ConcreteTraceCRT (eisEmbedding)
 
 @[ext] structure CubeCoordinates (ι : Type*) where
   leftExponent : ι →₀ ℕ
@@ -440,31 +382,41 @@ open ConcreteTraceCRT (eisEmbedding)
 namespace CubeCoordinates
 variable {ι : Type*} [DecidableEq ι]
 
-def support (x : CubeCoordinates ι) : Finset ι :=
+section
+variable (x : CubeCoordinates ι)
+
+def support : Finset ι :=
   x.leftExponent.support ∪ x.rightExponent.support
 
-def leftBit (x : CubeCoordinates ι) (i : ι) : Bool := decide (i ∈ x.leftDivisor)
-def rightBit (x : CubeCoordinates ι) (i : ι) : Bool := decide (i ∈ x.rightDivisor)
+def leftBit (i : ι) : Bool := decide (i ∈ x.leftDivisor)
+def rightBit (i : ι) : Bool := decide (i ∈ x.rightDivisor)
 
-def Admissible (x : CubeCoordinates ι) : Prop :=
+def Admissible : Prop :=
   x.leftDivisor ⊆ x.support ∧ x.rightDivisor ⊆ x.support
 
-theorem support_pos (x : CubeCoordinates ι) (i : ι) (hi : i ∈ x.support) :
+variable (i : ι)
+
+theorem support_pos (hi : i ∈ x.support) :
     0 < x.leftExponent i+x.rightExponent i := by
   simp only [support,Finset.mem_union,Finsupp.mem_support_iff] at hi
   omega
 
-theorem left_off (x : CubeCoordinates ι) (i : ι) (hi : i ∉ x.support) :
+theorem left_off (hi : i ∉ x.support) :
     x.leftExponent i=0 := by
   by_contra hv
   exact hi (Finset.mem_union_left _ (Finsupp.mem_support_iff.mpr hv))
 
-theorem right_off (x : CubeCoordinates ι) (i : ι) (hi : i ∉ x.support) :
+theorem right_off (hi : i ∉ x.support) :
     x.rightExponent i=0 := by
   by_contra hv
   exact hi (Finset.mem_union_right _ (Finsupp.mem_support_iff.mpr hv))
 
-theorem aLabel_left (p : ι → O) (x : CubeCoordinates ι) (hx : x.Admissible) :
+end
+
+variable (p : ι → O) (x : CubeCoordinates ι) (hx : x.Admissible)
+include hx
+
+theorem aLabel_left :
     aLabel p x.support x.leftBit = ∏ i ∈ x.leftDivisor,p i := by
   simp only [aLabel,primeProduct,leftBit,FirstPassCubeLabels.bit,decide_eq_true_eq]
   simp_rw [apply_ite, pow_one, pow_zero]
@@ -475,7 +427,7 @@ theorem aLabel_left (p : ι → O) (x : CubeCoordinates ι) (hx : x.Admissible) 
     exact and_iff_right_of_imp (fun hi => hx.1 hi)
   rw [he]
 
-theorem aLabel_right (p : ι → O) (x : CubeCoordinates ι) (hx : x.Admissible) :
+theorem aLabel_right :
     aLabel p x.support x.rightBit = ∏ i ∈ x.rightDivisor,p i := by
   simp only [aLabel,primeProduct,rightBit,FirstPassCubeLabels.bit,decide_eq_true_eq]
   simp_rw [apply_ite, pow_one, pow_zero]
@@ -488,28 +440,8 @@ theorem aLabel_right (p : ι → O) (x : CubeCoordinates ι) (hx : x.Admissible)
 
 end CubeCoordinates
 
-@[ext] structure GlobalSecondData (ι : Type*) where
-  cube : CubeCoordinates ι
-  firstCommon : Finset ι
-  common : Finset ι
-  firstDivisor : Finset ι
-  source : SecondExpansionData ι
-
-variable {ι : Type*} [DecidableEq ι]
-  (p : ι → O) [∀ i, (Ideal.span {p i}).IsMaximal]
-
 end
-
-open ActualEisensteinCubic
-open FirstPassCubeLabels (primeProduct aLabel)
-
-variable {ι : Type*} [DecidableEq ι]
-  (p : ι → O) [∀ i,(Ideal.span {p i}).IsMaximal]
-  (hinj : Function.Injective (fun i => Ideal.span {p i}))
-include hinj
 
 end SecondPassArithmetic
-
-end
 
 end OAI

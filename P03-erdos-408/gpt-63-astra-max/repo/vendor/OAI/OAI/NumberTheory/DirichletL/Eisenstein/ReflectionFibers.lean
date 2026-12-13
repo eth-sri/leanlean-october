@@ -2,109 +2,21 @@ module
 
 public import OAI.NumberTheory.DirichletL.GaussSum.FixedRayFibers
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
-
-noncomputable section
-
-open scoped BigOperators
-open MulChar AddChar
-open scoped BigOperators
-open Filter Asymptotics MeasureTheory
 open scoped Topology
-open MeasureTheory Real
-open scoped FourierTransform SchwartzMap
-open Finset Complex
-open scoped Classical
-open scoped Classical
-open Filter Real Asymptotics
-open ActualEisensteinCubic
-open Filter
-open ActualEisensteinCubic RationalPrimeExtraction ShortDraftLatticeCount
-open ActualEisensteinCubic ShortDraftLatticeCount
-open Filter
-open scoped Topology
-open EisensteinEmbedding ConcreteTraceCRT ActualEisensteinCubic
-open MulChar AddChar
-open Filter Asymptotics
-open scoped LSeries.notation ArithmeticFunction.Moebius
-open Filter
-open MulChar AddChar
-open MulChar AddChar
-open scoped LSeries.notation ArithmeticFunction.Moebius
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Filter Asymptotics
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics Ideal NumberField
-open Filter
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open MeasureTheory Real
-open scoped ContDiff FourierTransform SchwartzMap
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open MeasureTheory Set
-open scoped BigOperators
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open ActualEisensteinCubic UniqueFactorizationMonoid
-open scoped BigOperators
-open scoped BigOperators
-open scoped BigOperators Classical SchwartzMap
-open scoped BigOperators Classical
-
-namespace CubicEisenstein
-
-section
-open scoped BigOperators Classical ContDiff MatrixGroups
-
-open ActualEisensteinCubic CompletedGauss CompletedDyadic CubicKubota CubicJacobiGlobal ConcreteTraceCRT
-open LocalReflectionBrackets ShortDraftCusp
-local notation "Eis" => ActualEisensteinCubic.O
-namespace FixedFourierGeometry
-variable {c:Eis} {h:Eis⧸Ideal.span {c}} (G:FixedFourierGeometry c h)
-variable {ι:Type*} [Fintype ι] {p:ι→Eis} {N:Eis}
-
-end FixedFourierGeometry
-end
-
-open ActualEisensteinCubic CompletedGauss
-local notation "Eis" => ActualEisensteinCubic.O
-
-end CubicEisenstein
-
-open scoped Classical BigOperators
+open Finset
+open scoped Classical LSeries.notation ArithmeticFunction.Moebius
+open Ideal
+open scoped ContDiff
 
 namespace CompletedGauss
 variable {ι:Type*} [Fintype ι] [DecidableEq ι]
 
 def mandatoryActiveEquiv (R:Finset ι) :
     {A:Finset ι // R⊆A}≃Finset {i:ι // i∉R} where
-  toFun A:=A.val.subtype (fun i=>i∉R)
+  toFun A:=A.val.subtype fun i=>i∉R
   invFun B:=⟨R∪B.image Subtype.val,Finset.subset_union_left⟩
   left_inv A:=by
     apply Subtype.ext
@@ -123,7 +35,7 @@ def mandatoryActiveEquiv (R:Finset ι) :
     simp only [Finset.mem_subtype,Finset.mem_union,Finset.mem_image]
     constructor
     · rintro (hi|⟨j,hj,hji⟩)
-      · exact False.elim (i.property hi)
+      · exact False.elim <| i.property hi
       · have he:j=i:=Subtype.ext hji
         simpa only [he] using hj
     · intro hi
@@ -135,21 +47,18 @@ lemma sum_mandatory_active {V:Type*} [AddCommMonoid V]
       ∑B:Finset {i:ι // i∉R},F (R∪B.image Subtype.val) := by
   calc
     _=∑A:Finset ι,if R⊆A then F A else 0:=by
-      apply Finset.sum_congr rfl
-      intro A hA
-      by_cases h:R⊆A
-      · simp only [ite_eq_left h]
-      · simp only [ite_eq_right h,hz A h]
+      grind
     _=∑A:{A:Finset ι // R⊆A},F A.val:=by
       rw [←Finset.sum_filter]
-      exact Finset.sum_subtype (Finset.univ.filter (fun A:Finset ι=>R⊆A)) (by simp) F
+      exact Finset.sum_subtype (Finset.univ.filter (R⊆·)) (by simp) F
     _=_:=by
-      apply Fintype.sum_equiv (mandatoryActiveEquiv R)
+      apply Fintype.sum_equiv <| mandatoryActiveEquiv R
       intro A
-      exact congrArg F (congrArg Subtype.val ((mandatoryActiveEquiv R).left_inv A)).symm
+      exact congrArg F (congrArg Subtype.val <| mandatoryActiveEquiv R |>.left_inv A).symm
 
-theorem inactive_weight_mandatory_active (R:Finset ι) (z:ι→ℂ)
-    (hz:∀i∈R,z i=0) (F:Finset ι→ℂ) :
+variable (R:Finset ι) (z:ι→ℂ)
+
+theorem inactive_weight_mandatory_active (hz:∀i∈R,z i=0) (F:Finset ι→ℂ) :
     (∑A:Finset ι,(∏i∈(Finset.univ:Finset ι)\A,z i)*F A)=
       ∑B:Finset {i:ι // i∉R},
         (∏i∈(Finset.univ:Finset ι)\(R∪B.image Subtype.val),z i)*
@@ -160,36 +69,19 @@ theorem inactive_weight_mandatory_active (R:Finset ι) (z:ι→ℂ)
     by_contra! hn
     exact hA hn
   obtain ⟨i,hi,hni⟩:=hex
-  have hm:i∈(Finset.univ:Finset ι)\A:=by simp [hni]
-  rw [Finset.prod_eq_zero hm (hz i hi),zero_mul]
+  rw [Finset.prod_eq_zero (by simp [hni]) <| hz i hi,zero_mul]
 
-lemma inactive_product_complement (R:Finset ι) (z:ι→ℂ)
-    (B:Finset {i:ι // i∉R}) :
+lemma inactive_product_complement (B:Finset {i:ι // i∉R}) :
     (∏i∈(Finset.univ:Finset ι)\(R∪B.image Subtype.val),z i)=
       ∏i∈(Finset.univ:Finset {i:ι // i∉R})\B,z i.val := by
   symm
-  apply Finset.prod_bij (fun i _=>i.val)
-  · intro i hi
-    simp only [Finset.mem_sdiff,Finset.mem_univ,true_and] at hi ⊢
-    intro hmem
-    rcases Finset.mem_union.mp hmem with hr|hb
-    · exact i.property hr
-    · obtain ⟨j,hj,hji⟩:=Finset.mem_image.mp hb
-      exact hi ((Subtype.ext hji) ▸ hj)
-  · intro i hi j hj he
-    exact Subtype.ext he
-  · intro i hi
-    have hnot:i∉R∪B.image Subtype.val:=(Finset.mem_sdiff.mp hi).2
-    have hr:i∉R:=fun h=>hnot (Finset.mem_union_left _ h)
-    refine ⟨⟨i,hr⟩,?_,rfl⟩
-    simp only [Finset.mem_sdiff,Finset.mem_univ,true_and]
-    intro hb
-    exact hnot (Finset.mem_union_right _ (Finset.mem_image.mpr ⟨⟨i,hr⟩,hb,rfl⟩))
-  · intro i hi
-    rfl
+  apply Finset.prod_bij fun i _=>i.val
+  · simp_all
+  · grind
+  · simp_all
+  simp
 
-theorem inactive_weight_optional_active (R:Finset ι) (z:ι→ℂ)
-    (hz:∀i∈R,z i=0) (F:Finset ι→ℂ) :
+theorem inactive_weight_optional_active (hz:∀i∈R,z i=0) (F:Finset ι→ℂ) :
     (∑A:Finset ι,(∏i∈(Finset.univ:Finset ι)\A,z i)*F A)=
       ∑B:Finset {i:ι // i∉R},
         (∏i∈(Finset.univ:Finset {i:ι // i∉R})\B,z i.val)*
@@ -202,84 +94,64 @@ theorem inactive_weight_optional_active (R:Finset ι) (z:ι→ℂ)
 end CompletedGauss
 
 namespace CanonicalRowCompletion
-open ActualEisensteinCubic CanonicalQuadraticSieve CompletedGauss IdealMobiusDivisorSum
-local notation "Eis" => ActualEisensteinCubic.O
+open CompletedGauss IdealMobiusDivisorSum
 
-lemma excluded_prime_dvd_row_mask (q:ℕ) (m:Eis) (F P:Ideal Eis)
+variable (q:ℕ)
+
+lemma excluded_prime_dvd_row_mask (m:Eis) (F P:EisIdeal)
     (hP:P∈reflectionExcludedPrimes q) :
-    P∣Ideal.span {m*excludedGenerator (reflectionExcludedPrimes q)}*F := by
+    P∣⟮m*excludedGenerator (reflectionExcludedPrimes q)⟯*F := by
   apply dvd_mul_of_dvd_left
   apply Ideal.dvd_iff_le.mpr
   apply Ideal.span_le.mpr
-  exact Set.singleton_subset_iff.mpr (P.mul_mem_left m (excludedGenerator_mem _ hP))
+  exact Set.singleton_subset_iff.mpr <| P.mul_mem_left m <| excludedGenerator_mem _ hP
 
-lemma residual_prime_not_excluded (q:ℕ) (m:Eis) (F I P:Ideal Eis) (hP:Prime P)
-    (hres:P∣rowResidualPart I (Ideal.span {m*excludedGenerator (reflectionExcludedPrimes q)}*F)) :
+lemma residual_prime_not_excluded (m:Eis) (F I P:EisIdeal) (hP:Prime P)
+    (hres:P∣rowResidualPart I (⟮m*excludedGenerator (reflectionExcludedPrimes q)⟯*F)) :
     P∉reflectionExcludedPrimes q := by
   intro hmem
-  have hn:¬P∣Ideal.span {m*excludedGenerator (reflectionExcludedPrimes q)}*F:=
-    ((prime_dvd_rowResidualPart_iff _ _ P hP).mp hres).2
-  exact hn (excluded_prime_dvd_row_mask q m F P hmem)
+  exact prime_dvd_rowResidualPart_iff _ _ P hP |>.mp hres |>.2 <| excluded_prime_dvd_row_mask q m F P hmem
 
-lemma residual_coprime_fixed_conductor (q:ℕ) (hq:q≠0) (m:Eis) (F I:Ideal Eis) :
-    IsCoprime (Ideal.span {reflectionConductor q})
-      (rowResidualPart I (Ideal.span {m*excludedGenerator (reflectionExcludedPrimes q)}*F)) := by
-  let Q:=Ideal.span {m*excludedGenerator (reflectionExcludedPrimes q)}*F
-  apply (IdealCoprimeSieveOperator.primeSupport_disjoint_iff
-    (Ideal.span_singleton_eq_bot.not.mpr (reflectionConductor_ne_zero q hq))
-    (squarefreeResidualPart_ne_zero (rowSimplePart I) Q)).mp
+lemma residual_coprime_fixed_conductor (hq:q≠0) (m:Eis) (F I:EisIdeal) :
+    IsCoprime ⟮reflectionConductor q⟯
+      <| rowResidualPart I <| ⟮m*excludedGenerator (reflectionExcludedPrimes q)⟯*F := by
+  let Q:=⟮m*excludedGenerator (reflectionExcludedPrimes q)⟯*F
+  apply IdealCoprimeSieveOperator.primeSupport_disjoint_iff
+    (Ideal.span_singleton_eq_bot.not.mpr <| reflectionConductor_ne_zero q hq)
+    (squarefreeResidualPart_ne_zero (rowSimplePart I) Q) |>.mp
   apply Finset.disjoint_left.mpr
   intro P hfixed hres
-  have hp:Prime P:=support_prime hfixed
-  have hd:P∣Ideal.span {reflectionConductor q}:=
-    UniqueFactorizationMonoid.dvd_of_mem_normalizedFactors (Multiset.mem_toFinset.mp hfixed)
-  have hr:P∣rowResidualPart I Q:=
-    UniqueFactorizationMonoid.dvd_of_mem_normalizedFactors (Multiset.mem_toFinset.mp hres)
-  exact residual_prime_not_excluded q m F I P hp hr (reflectionConductor_prime_mem q hq P hp hd)
+  have hp :=support_prime hfixed
+  exact residual_prime_not_excluded q m F I P hp (UniqueFactorizationMonoid.dvd_of_mem_normalizedFactors <| Multiset.mem_toFinset.mp hres) <| reflectionConductor_prime_mem q hq P hp <| UniqueFactorizationMonoid.dvd_of_mem_normalizedFactors <| Multiset.mem_toFinset.mp hfixed
 
 end CanonicalRowCompletion
-
-open scoped BigOperators Classical
 
 namespace CompletedGauss
 
 section
-open ActualEisensteinCubic CanonicalQuadraticSieve
-local notation "Eis" => ActualEisensteinCubic.O
 
-def representativeRowFiber (rows:Finset (Ideal Eis)) (I Q:Ideal Eis) : Finset (Ideal Eis) :=
-  completedRowFiber rows Q (rowPowerfulPart I) (rowMaskPart I Q)
+def representativeRowFiber (rows:EisIdeals) (I Q:EisIdeal) : EisIdeals :=
+  completedRowFiber rows Q (rowPowerfulPart I) <| rowMaskPart I Q
 
-def reconstructFiberRow (I Q k:Ideal Eis) : Ideal Eis :=
+def reconstructFiberRow (I Q k:EisIdeal) : EisIdeal :=
   rowPowerfulPart I*rowMaskPart I Q*k
 
-lemma reconstructFiberRow_of_original (rows:Finset (Ideal Eis)) (I Q J:Ideal Eis)
+variable (rows:EisIdeals)
+
+lemma reconstructFiberRow_of_original (I Q J:EisIdeal)
     (hJ:J∈representativeRowFiber rows I Q) (hJ0:J≠0) :
     reconstructFiberRow I Q (rowResidualPart J Q)=J := by
   obtain ⟨_,hA,hT⟩:=Finset.mem_filter.mp hJ
   rw [reconstructFiberRow,←hA,←hT]
   exact row_powerful_mask_residual_product J Q hJ0
 
-lemma representativeRowFiber_injective (rows:Finset (Ideal Eis)) (I Q:Ideal Eis)
+lemma representativeRowFiber_injective (I Q:EisIdeal)
     (hrows:∀J∈rows,J≠0) :
-    Set.InjOn (fun J=>rowResidualPart J Q) (representativeRowFiber rows I Q) :=
+    Set.InjOn (rowResidualPart · Q) <| representativeRowFiber rows I Q :=
   rowResidualPart_injective_on_fiber rows Q (rowPowerfulPart I) (rowMaskPart I Q) hrows
 
 end
 
-open ActualEisensteinCubic CanonicalQuadraticSieve
-local notation "Eis" => ActualEisensteinCubic.O
-
 end CompletedGauss
-
-open scoped Classical BigOperators
-
-namespace CompletedGauss.FreeReflection
-open ActualEisensteinCubic CubicEisenstein CanonicalQuadraticSieve
-local notation "Eis" => ActualEisensteinCubic.O
-
-end CompletedGauss.FreeReflection
-
-end
 
 end OAI

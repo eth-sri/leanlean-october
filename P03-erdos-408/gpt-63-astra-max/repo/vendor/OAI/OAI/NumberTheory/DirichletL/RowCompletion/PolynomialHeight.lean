@@ -1,129 +1,61 @@
 module
 
-public import OAI.NumberTheory.DirichletL.CubicSieve.LogSeparation
+public import OAI.NumberTheory.DirichletL.CubicSieve.CanonicalLogEnergy
 
-@[expose] public section
+@[expose] public noncomputable section
 
 namespace OAI
-
-noncomputable section
-
-open scoped BigOperators
-open MulChar AddChar
-open scoped BigOperators
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open MeasureTheory Real
-open scoped FourierTransform SchwartzMap
-open Finset Complex
-open scoped Classical
-open scoped Classical
-open Filter Real Asymptotics
-open ActualEisensteinCubic
-open Filter
-open ActualEisensteinCubic RationalPrimeExtraction ShortDraftLatticeCount
-open ActualEisensteinCubic ShortDraftLatticeCount
-open Filter
-open scoped Topology
-open EisensteinEmbedding ConcreteTraceCRT ActualEisensteinCubic
-open MulChar AddChar
-open Filter Asymptotics
-open scoped LSeries.notation ArithmeticFunction.Moebius
-open Filter
-open MulChar AddChar
-open MulChar AddChar
-open scoped LSeries.notation ArithmeticFunction.Moebius
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Ideal NumberField RingOfIntegers UniqueFactorizationMonoid
-open Filter Asymptotics
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics Ideal NumberField
-open Filter
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open Filter Asymptotics MeasureTheory
-open scoped Topology
-open MeasureTheory Real
-open scoped ContDiff FourierTransform SchwartzMap
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical SchwartzMap ContDiff
-open scoped BigOperators Classical
-open scoped BigOperators Classical SchwartzMap ContDiff
-open MeasureTheory Set
-open scoped BigOperators
-open scoped BigOperators Classical
-open scoped BigOperators Classical
-open ActualEisensteinCubic UniqueFactorizationMonoid
-open scoped BigOperators
-open scoped BigOperators
-open scoped BigOperators Classical SchwartzMap
-open scoped BigOperators Classical
-
-open scoped BigOperators Classical
-namespace CanonicalRowCompletion
-open ActualEisensteinCubic
-open CompletedGauss hiding O
-open ConcretePrimeRowBridge hiding O columnWeight
-open CanonicalCubeSeparation
-
-end CanonicalRowCompletion
+open MeasureTheory
+open scoped Topology FourierTransform SchwartzMap
+open Finset
+open scoped Classical LSeries.notation ArithmeticFunction.Moebius ContDiff
+open Set
 
 namespace CompletedHeight
-
-open MeasureTheory Filter Set
-open scoped BigOperators Classical SchwartzMap FourierTransform ContDiff Topology
 open FourierBridge JointLogSeparation
 
-def positiveCutoff (a b : ℝ) (ha : 0 < a) : ContDiffBump ((a+max a b)/2) where
+section
+variable (a b : ℝ)
+
+def positiveCutoff (ha : 0 < a) : ContDiffBump <| (a+max a b)/2 where
   rIn := (max a b-a)/2+a/4
   rOut := (max a b-a)/2+a/2
   rIn_pos := by linarith [le_max_left a b]
   rIn_lt_rOut := by linarith
 
-lemma positiveCutoff_one (a b : ℝ) (ha : 0 < a) (x : ℝ) (hx : x∈Icc a b) :
+variable (ha : 0 < a)
+
+section
+variable (x : ℝ)
+
+lemma positiveCutoff_one (hx : x∈Icc a b) :
     positiveCutoff a b ha x=1 := by
-  apply (positiveCutoff a b ha).one_of_mem_closedBall
+  apply positiveCutoff a b ha |>.one_of_mem_closedBall
   change dist x ((a+max a b)/2) ≤ (max a b-a)/2+a/4
   rw [Real.dist_eq,abs_le]
-  constructor <;> linarith [hx.1,hx.2,le_max_right a b]
+  grind
 
-lemma positiveCutoff_zero (a b : ℝ) (ha : 0 < a) (x : ℝ) (hx : x < a/2) :
+lemma positiveCutoff_zero (hx : x < a/2) :
     positiveCutoff a b ha x=0 := by
   by_contra hn
   have hm : x∈Function.support (positiveCutoff a b ha) := hn
-  rw [(positiveCutoff a b ha).support_eq] at hm
+  rw [positiveCutoff a b ha |>.support_eq] at hm
   change dist x ((a+max a b)/2) < (max a b-a)/2+a/2 at hm
   rw [Real.dist_eq,abs_lt] at hm
   linarith [hm.1]
 
-def logCorrection (a b : ℝ) (ha : 0 < a) (x : ℝ) : ℝ :=
+def logCorrection : ℝ :=
   positiveCutoff a b ha x*(Real.log x-x)
 
-def patchedLog (a b : ℝ) (ha : 0 < a) (x : ℝ) : ℝ := x+logCorrection a b ha x
+def patchedLog : ℝ := x+logCorrection a b ha x
 
-lemma logCorrection_compact (a b : ℝ) (ha : 0 < a) :
-    HasCompactSupport (logCorrection a b ha) := (positiveCutoff a b ha).hasCompactSupport.mul_right
+end
 
-lemma logCorrection_smooth (a b : ℝ) (ha : 0 < a) :
-    ContDiff ℝ ∞ (logCorrection a b ha) := by
+lemma logCorrection_compact :
+    HasCompactSupport <| logCorrection a b ha := positiveCutoff a b ha |>.hasCompactSupport.mul_right
+
+lemma logCorrection_smooth :
+    ContDiff ℝ ∞ <| logCorrection a b ha := by
   rw [contDiff_iff_contDiffAt]
   intro x
   by_cases hx : x=0
@@ -132,82 +64,84 @@ lemma logCorrection_smooth (a b : ℝ) (ha : 0 < a) :
       filter_upwards [isOpen_Iio.mem_nhds (by linarith : (0:ℝ)<a/2)] with y hy
       simp only [logCorrection,positiveCutoff_zero a b ha y hy,zero_mul]
     exact contDiffAt_const.congr_of_eventuallyEq he
-  · exact (positiveCutoff a b ha).contDiff.contDiffAt.mul
-      ((Real.contDiffAt_log.mpr hx).sub contDiffAt_id)
+  · exact positiveCutoff a b ha |>.contDiff.contDiffAt.mul
+      <| Real.contDiffAt_log.mpr hx |>.sub contDiffAt_id
 
-lemma patchedLog_temperate (a b : ℝ) (ha : 0 < a) :
-    Function.HasTemperateGrowth (patchedLog a b ha) :=
+lemma patchedLog_temperate :
+    Function.HasTemperateGrowth <| patchedLog a b ha :=
   Function.HasTemperateGrowth.id'.add
-    ((logCorrection_compact a b ha).hasTemperateGrowth (logCorrection_smooth a b ha))
+    <| logCorrection_compact a b ha |>.hasTemperateGrowth <| logCorrection_smooth a b ha
 
-lemma patchedLog_proper (a b : ℝ) (ha : 0 < a) :
+lemma patchedLog_proper :
     ∃k : ℕ, ∃C : ℝ, ∀x : ℝ, ‖x‖ ≤ C*(1+‖patchedLog a b ha x‖)^k := by
-  obtain ⟨x₀,hx₀⟩ := (logCorrection_smooth a b ha).continuous.norm.exists_forall_ge_of_hasCompactSupport
+  obtain ⟨x₀,hx₀⟩ := logCorrection_smooth a b ha |>.continuous.norm.exists_forall_ge_of_hasCompactSupport
     (logCorrection_compact a b ha).norm
   refine ⟨1,‖logCorrection a b ha x₀‖+1,?_⟩
   intro x
   have ht : ‖x‖ ≤ ‖patchedLog a b ha x‖+‖logCorrection a b ha x‖ := by
     simpa only [patchedLog,add_sub_cancel_right] using
-      norm_sub_le (patchedLog a b ha x) (logCorrection a b ha x)
+      norm_sub_le (patchedLog a b ha x) <| logCorrection a b ha x
   have hb := hx₀ x
-  simp only [pow_one]
   nlinarith [norm_nonneg (patchedLog a b ha x),norm_nonneg (logCorrection a b ha x₀)]
 
-lemma patchedLog_eq_log (a b : ℝ) (ha : 0 < a) (x : ℝ) (hx : x∈Icc a b) :
+lemma patchedLog_eq_log (x : ℝ) (hx : x∈Icc a b) :
     patchedLog a b ha x=Real.log x := by
   simp only [patchedLog,logCorrection,positiveCutoff_one a b ha x hx,one_mul]
   ring
 
-def sourceTwistCLM (W : 𝓢(ℝ,ℂ)) (a b : ℝ) (ha : 0 < a) :
-    𝓢(ℝ,ℂ) →L[ℝ] 𝓢(ℝ,ℂ) :=
-  ((SchwartzMap.smulLeftCLM ℂ (W : ℝ→ℂ)).restrictScalars ℝ).comp
-    (SchwartzMap.compCLM ℝ (patchedLog_temperate a b ha) (patchedLog_proper a b ha))
+end
 
-lemma sourceTwistCLM_apply (W g : 𝓢(ℝ,ℂ)) (a b : ℝ) (ha : 0 < a) (x : ℝ) :
+def sourceTwistCLM (W : 𝒮ℂ) (a b : ℝ) (ha : 0 < a) :
+    𝒮ℂ →L[ℝ] 𝒮ℂ :=
+  SchwartzMap.smulLeftCLM ℂ (W : ℝ→ℂ) |>.restrictScalars ℝ |>.comp
+    <| SchwartzMap.compCLM ℝ (patchedLog_temperate a b ha) <| patchedLog_proper a b ha
+
+lemma sourceTwistCLM_apply (W g : 𝒮ℂ) (a b : ℝ) (ha : 0 < a) (x : ℝ) :
     sourceTwistCLM W a b ha g x = W x*g (patchedLog a b ha x) := by
   change (SchwartzMap.smulLeftCLM ℂ (W : ℝ→ℂ)
-    ((SchwartzMap.compCLM ℝ (patchedLog_temperate a b ha) (patchedLog_proper a b ha)) g)) x = _
+    <| (SchwartzMap.compCLM ℝ (patchedLog_temperate a b ha) <| patchedLog_proper a b ha) g) x = _
   rw [SchwartzMap.smulLeftCLM_apply_apply W.hasTemperateGrowth]
   rfl
 
-def normTwistedSource (W : ℝ→ℂ) (t x : ℝ) : ℂ := logPhase t (Real.log x)*W x
+section
+variable (W : ℝ→ℂ)
 
-lemma normTwistedSource_support (W : ℝ→ℂ) (t : ℝ) :
-    Function.support (normTwistedSource W t) ⊆ Function.support W := by
-  intro x hx hz
-  exact hx (by simp only [normTwistedSource,hz,mul_zero])
+def normTwistedSource (t x : ℝ) : ℂ := logPhase t (Real.log x)*W x
 
-theorem frequencyTwist_finite_bound (g : 𝓢(ℝ,ℂ)) (S : Finset (ℕ×ℕ)) :
+lemma normTwistedSource_support (t : ℝ) :
+    Function.support (normTwistedSource W t) ⊆ Function.support W := fun x hx hz => hx <| by simp only [normTwistedSource,hz,mul_zero]
+
+end
+
+theorem frequencyTwist_finite_bound (g : 𝒮ℂ) (S : Finset (ℕ×ℕ)) :
     ∃n : ℕ, ∃C : ℝ, 0 < C ∧ ∀t : ℝ,
       S.sup (schwartzSeminormFamily ℝ ℝ ℂ) (frequencyTwist g t) ≤ C*(1+‖t‖)^n := by
   let n := S.sup Prod.snd
   let c : ℕ×ℕ → ℝ := fun z => (2:ℝ)^z.2*(1+2*Real.pi)^z.2*derivativeSeminormSum g z.1 z.2
   let C := 1+∑z∈S,c z
-  have hc : ∀z,0≤c z := fun z => by dsimp [c]; exact mul_nonneg (by positivity) (derivativeSeminormSum_nonneg _ _ _)
-  have hC : 0<C := by dsimp [C]; have := Finset.sum_nonneg (fun z (_ : z∈S) => hc z); linarith
+  have hc : ∀z,0≤c z := fun z => by exact mul_nonneg (by positivity) <| derivativeSeminormSum_nonneg _ _ _
+  have hC : 0<C := by dsimp [C]; have := Finset.sum_nonneg fun z (_ : z∈S) => hc z; linarith
   refine ⟨n,C,hC,?_⟩
   intro t
-  apply Seminorm.finset_sup_apply_le (by positivity)
+  apply Seminorm.finset_sup_apply_le <| by positivity
   intro z hz
   have hzC : c z≤C := by
     have hh := Finset.single_le_sum (fun z (_ : z∈S) => hc z) hz
     dsimp [C]
     linarith
-  have hzn : z.2≤n := Finset.le_sup hz
-  have hh := frequencyTwist_seminorm_polynomial g t z.1 z.2
-  exact hh.trans (mul_le_mul hzC (pow_le_pow_right₀ (by linarith [norm_nonneg t]) hzn)
-    (by positivity) hC.le)
+  exact frequencyTwist_seminorm_polynomial g t z.1 z.2 |>.trans <| mul_le_mul hzC (pow_le_pow_right₀ (by linarith [norm_nonneg t]) <| Finset.le_sup hz)
+    (by positivity) hC.le
 
-theorem normTwistedSource_schwartz (W : 𝓢(ℝ,ℂ)) (a b : ℝ) (ha : 0 < a)
+theorem normTwistedSource_schwartz (W : 𝒮ℂ) (a b : ℝ) (ha : 0 < a)
     (hs : Function.support (W : ℝ→ℂ) ⊆ Icc a b) :
-    ∃ G : ℝ→𝓢(ℝ,ℂ), (∀t x,G t x=normTwistedSource W t x) ∧
+    ∃ G : ℝ→𝒮ℂ, (∀t x,G t x=normTwistedSource W t x) ∧
       (∀S : Finset (ℕ×ℕ), ∃n : ℕ, ∃C : ℝ, 0<C ∧ ∀t : ℝ,
         S.sup (schwartzSeminormFamily ℝ ℝ ℂ) (G t)≤C*(1+‖t‖)^n) := by
   let M := |Real.log a|+|Real.log b|+1
   have hM : 0≤M := by dsimp [M]; positivity
   obtain ⟨v,hvc,hvs,hvone,hvsupp,_⟩ := exists_complex_smooth_cutoff M hM
-  let V : 𝓢(ℝ,ℂ) := hvc.toSchwartzMap hvs
-  let G : ℝ→𝓢(ℝ,ℂ) := fun t => sourceTwistCLM W a b ha (frequencyTwist V t)
+  let V : 𝒮ℂ := hvc.toSchwartzMap hvs
+  let G : ℝ→𝒮ℂ := fun t => sourceTwistCLM W a b ha <| frequencyTwist V t
   refine ⟨G,?_,?_⟩
   · intro t x
     rw [show G t x=sourceTwistCLM W a b ha (frequencyTwist V t) x from rfl,
@@ -231,14 +165,12 @@ theorem normTwistedSource_schwartz (W : 𝓢(ℝ,ℂ)) (a b : ℝ) (ha : 0 < a)
     obtain ⟨n,D,hD,hbound⟩ := frequencyTwist_finite_bound V s
     refine ⟨n,C*D,mul_pos hC hD,?_⟩
     intro t
-    exact (hcontrol _).trans ((mul_le_mul_of_nonneg_left (hbound t) hC.le).trans_eq (by ring))
+    exact hcontrol _ |>.trans <| mul_le_mul_of_nonneg_left (hbound t) hC.le |>.trans_eq <| by ring
 
 end CompletedHeight
 
 namespace LocalLogFourier
 
-open MeasureTheory
-open scoped BigOperators Classical FourierTransform SchwartzMap ContDiff
 theorem coupled_positive_log_separation_linear_constant
     {ι : Type*} [Fintype ι]
     (W : ι → ℝ → ℂ) (a M : ι → ℝ)
@@ -250,7 +182,7 @@ theorem coupled_positive_log_separation_linear_constant
       (∀ i ≤ J + (volume : Measure ℝ).integrablePower, ∀ x : ℝ, 0 < x →
         (1 + x)^A * ‖eulerDeriv F i x‖ ≤ CF) →
       ∀ R : ℝ, 0 < R →
-      ∃ b : 𝓢(ℝ, ℂ),
+      ∃ b : 𝒮ℂ,
         (∀ y : ι → ℝ,
           (∏ j : ι, W j (y j)) *
             F (R * Real.exp (∑ j : ι, a j * y j)) =
@@ -262,41 +194,41 @@ theorem coupled_positive_log_separation_linear_constant
           (∫ t : ℝ, (1 + ‖t‖) ^ J * ‖b t‖) ≤ C * CF ∧
         (∀ t : ℝ, (1 + R) ^ A * (1 + ‖t‖) ^ J * ‖b t‖ ≤ C * CF) := by
   classical
-  let T : ℝ := ∑ j : ι, |a j| * M j
+  let T := ∑ j : ι, |a j| * M j
   have hT : 0 ≤ T := by
     dsimp [T]
     apply Finset.sum_nonneg
     intro j hj
-    exact mul_nonneg (abs_nonneg _) (hM j)
-  let K : ℕ := J + (volume : Measure ℝ).integrablePower
-  let Lwin : ℝ := T + 1
-  let m : ℝ := Real.exp (-Lwin)
+    exact mul_nonneg (abs_nonneg _) <| hM j
+  let K := J + (volume : Measure ℝ).integrablePower
+  let Lwin := T + 1
+  let m := Real.exp <| -Lwin
   have hL : 0 ≤ Lwin := by dsimp [Lwin]; linarith
   have hm : 0 < m := Real.exp_pos _
   have hm1 : m ≤ 1 := by
     dsimp [m]
-    simpa using (Real.exp_le_exp.mpr (show -Lwin ≤ 0 by linarith))
+    simpa using (Real.exp_le_exp.mpr <| show -Lwin ≤ 0 by linarith)
   obtain ⟨V, CW, hVc, hVs, hVone, hCW, hVderiv, hwindow⟩ :=
     FourierBridge.exists_complex_smooth_cutoff_with_derivative_bounds T K hT
-  let P₀ : ℝ := momentConstant K Lwin CW 1
-  let B₀ : ℝ := (2 : ℝ)^J * (FourierBridge.coefficientMomentBound 0 P₀ +
+  let P₀ := momentConstant K Lwin CW 1
+  let B₀ := (2 : ℝ)^J * (FourierBridge.coefficientMomentBound 0 P₀ +
     FourierBridge.coefficientMomentBound J P₀)
-  let D₀ : ℝ := FourierBridge.fourierPointBound J P₀
-  let C₀ : ℝ := (B₀+D₀)/m^A
-  have hP₀ : 0 ≤ P₀ := momentConstant_nonneg K Lwin CW 1 hL hCW zero_le_one
+  let D₀ := FourierBridge.fourierPointBound J P₀
+  let C₀ := (B₀+D₀)/m^A
+  have hP₀ := momentConstant_nonneg K Lwin CW 1 hL hCW zero_le_one
   have hB₀ : 0 ≤ B₀ := by
     dsimp [B₀]
-    exact mul_nonneg (by positivity) (add_nonneg
+    exact mul_nonneg (by positivity) <| add_nonneg
       (FourierBridge.coefficientMomentBound_nonneg 0 P₀ hP₀)
-      (FourierBridge.coefficientMomentBound_nonneg J P₀ hP₀))
-  have hD₀ : 0 ≤ D₀ := FourierBridge.fourierPointBound_nonneg J P₀ hP₀
-  refine ⟨C₀,by dsimp [C₀]; positivity,?_⟩
+      <| FourierBridge.coefficientMomentBound_nonneg J P₀ hP₀
+  have hD₀ := FourierBridge.fourierPointBound_nonneg J P₀ hP₀
+  refine ⟨C₀,by positivity,?_⟩
   intro F hFpos CF hCF hEuler
-  let P : ℝ := momentConstant K Lwin CW CF
-  let B : ℝ := (2 : ℝ)^J * (FourierBridge.coefficientMomentBound 0 P +
+  let P := momentConstant K Lwin CW CF
+  let B := (2 : ℝ)^J * (FourierBridge.coefficientMomentBound 0 P +
     FourierBridge.coefficientMomentBound J P)
-  let Bpoint : ℝ := FourierBridge.fourierPointBound J P
-  have hP : 0 ≤ P := momentConstant_nonneg K Lwin CW CF hL hCW hCF
+  let Bpoint := FourierBridge.fourierPointBound J P
+  have hP := momentConstant_nonneg K Lwin CW CF hL hCW hCF
   have hPeq : P=P₀*CF := by
     dsimp [P,P₀]
     unfold momentConstant derivativeConstant
@@ -317,92 +249,53 @@ theorem coupled_positive_log_separation_linear_constant
     unfold FourierBridge.fourierPointBound FourierBridge.fourierSeminormBound
     ring
   intro R hR
-  let b : 𝓢(ℝ, ℂ) := 𝓕 (positiveLogProfile V F R hVc hVs hFpos hR)
+  let b := 𝓕 <| positiveLogProfile V F R hVc hVs hFpos hR
   refine ⟨b, ?_, ?_, ?_, ?_⟩
   · intro y
-    have hactive : (∏ j : ι, W j (y j)) ≠ 0 →
-        V (∑ j : ι, a j * y j) = 1 :=
+    have hactive :=
       FourierBridge.coupled_cutoff_active W V a y M hWwindow
-        (by simpa [T] using hVone)
-    simpa [b] using coupled_positive_log_separation W F V R a y
+        <| by simpa [T] using hVone
+    exact coupled_positive_log_separation W F V R a y
       hVc hVs hFpos hR hactive
-  · exact AnalyticBridge.schwartz_fourier_one_plus_integrable
-      (positiveLogProfile V F R hVc hVs hFpos hR) J
+  · apply AnalyticBridge.schwartz_fourier_one_plus_integrable
   · have hwindow' : ∀ s,
         (∃ i ≤ K, ‖iteratedFDeriv ℝ i V s‖ ≠ 0) →
-          m ≤ Real.exp s ∧ |s| ≤ Lwin := by
-      intro s hs
-      exact ⟨(hwindow s hs).1, (hwindow s hs).2.2⟩
+          m ≤ Real.exp s ∧ |s| ≤ Lwin := fun s hs => ⟨hwindow s hs |>.1, hwindow s hs |>.2.2⟩
     have hbound := positive_log_fourier_bound V F R m Lwin CW CF A J
       hVc hVs hFpos hR hm hm1 hL hCW hCF
-      (by simpa [K] using hVderiv)
-      (by simpa only [K] using hwindow')
-      (by simpa [K] using hEuler)
+      hVderiv
+      hwindow'
+      hEuler
     have hb : (1 + R) ^ A * (∫ t : ℝ, (1 + ‖t‖) ^ J * ‖b t‖) ≤ B / m ^ A := by
       simpa [B, P, b, K, Lwin, m] using hbound
     apply hb.trans
     rw [hBeq]
-    dsimp [C₀]
-    have hh := mul_le_mul_of_nonneg_right (le_add_of_nonneg_right hD₀ : B₀≤B₀+D₀) hCF
-    exact (div_le_div_of_nonneg_right hh (by positivity)).trans_eq (by ring)
+    exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right hD₀ : B₀≤B₀+D₀) hCF) (by positivity) |>.trans_eq <| by ring
   · intro t
     let g := positiveLogProfile V F R hVc hVs hFpos hR
     have hwindow' : ∀ s,
         (∃ i ≤ K, ‖iteratedFDeriv ℝ i V s‖ ≠ 0) →
-          m ≤ Real.exp s ∧ |s| ≤ Lwin := by
-      intro s hs
-      exact ⟨(hwindow s hs).1, (hwindow s hs).2.2⟩
+          m ≤ Real.exp s ∧ |s| ≤ Lwin := fun s hs => ⟨hwindow s hs |>.1, hwindow s hs |>.2.2⟩
     have hsource (n : ℕ) (hn : n ≤ J) :
-        (m ^ A * (1 + R) ^ A) *
-          ((SchwartzMap.seminorm ℝ 0 n) g +
-            (SchwartzMap.seminorm ℝ (volume : Measure ℝ).integrablePower n) g) ≤ P := by
+        m ^ A * (1 + R) ^ A *
+          (SchwartzMap.seminorm ℝ 0 n g +
+            SchwartzMap.seminorm ℝ (volume : Measure ℝ).integrablePower n g) ≤ P := by
       apply positive_log_source_pair V F R m Lwin CW CF P A K n
         hVc hVs hFpos hR hm hm1 hL hCW hCF
-      · dsimp [K]; omega
+      · omega
       · exact hVderiv
       · exact hwindow'
       · exact hEuler
       · intro i hi
-        exact momentConstant_dominates K i Lwin CW CF hL hCW hCF hi
-    have hpoint := FourierBridge.uniform_fourier_pointwise g J
-      (m ^ A * (1 + R) ^ A) P (by positivity) hP hsource t
+        apply momentConstant_dominates <;> assumption
     have hb : (1 + R) ^ A * (1 + ‖t‖) ^ J * ‖b t‖ ≤ Bpoint / m ^ A := by
-      apply (le_div_iff₀ (pow_pos hm A)).mpr
-      simpa only [g, b, Bpoint, mul_assoc, mul_left_comm, mul_comm] using hpoint
+      apply le_div_iff₀ (pow_pos hm A) |>.mpr
+      simpa only [g, b, Bpoint, mul_assoc, mul_left_comm, mul_comm] using (FourierBridge.uniform_fourier_pointwise g J
+        (m ^ A * (1 + R) ^ A) P (by positivity) hP hsource t)
     apply hb.trans
     rw [hBpeq]
-    dsimp [C₀]
-    have hh := mul_le_mul_of_nonneg_right (le_add_of_nonneg_left hB₀ : D₀≤B₀+D₀) hCF
-    exact (div_le_div_of_nonneg_right hh (by positivity)).trans_eq (by ring)
+    exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right (le_add_of_nonneg_left hB₀ : D₀≤B₀+D₀) hCF) (by positivity) |>.trans_eq <| by ring
 
 end LocalLogFourier
-
-namespace CompletedHeight
-
-open MeasureTheory
-open scoped BigOperators Classical SchwartzMap FourierTransform ContDiff
-open CompletedGauss
-
-end CompletedHeight
-
-open MeasureTheory
-open scoped BigOperators Classical SchwartzMap ContDiff
-namespace CompletedHeight
-open CompletedGauss hiding O
-open ActualEisensteinCubic
-open CanonicalQuadraticSieve hiding O
-
-end CompletedHeight
-
-open MeasureTheory
-open scoped BigOperators Classical SchwartzMap ContDiff
-namespace CompletedHeight
-open CompletedGauss hiding O
-open ActualEisensteinCubic CompletedDyadic
-open CanonicalQuadraticSieve hiding O
-
-end CompletedHeight
-
-end
 
 end OAI

@@ -1,27 +1,18 @@
 module
 
-public import Erdos821.P3Adj.Factor
 public import Erdos821.P3Adj.Single
-public import Erdos821.S2.MemoryGhost
-public import Erdos821.S2.GhostTasks
 
-@[expose] public section
-
-noncomputable section
-open scoped BigOperators
+@[expose] public noncomputable section
 attribute [local instance] Classical.propDecidable
 
 namespace Erdos821.P3Adj
-
-open Erdos821.Blueprint.Graph hiding GhostChoice absoluteMemoryGhostKernel absoluteScaledMemoryGhostKernel deleteMemoryIndices ghostBirthCount ghostChoiceValid ghostChoiceWeight ghostReversalFactor memoryEntry memoryGhostKernel zeroBirthBatch zeroMemoryIndices
-open Erdos821.S2Core
-
+open Erdos821.Blueprint.Graph Erdos821.S2Core
 variable {P : PrimeGroups} {g : P.BigGroup}
 
 /-- Fiber vanishes outside the deletion image. -/
 lemma fiberA_card_eq_zero_of_not_mem (s u : P.Memory g.val)
-    (h : u ∉ Finset.image (fun A : Finset (Fin s.card) => deleteMemoryIndices s A)
-      (Finset.univ.filter (fun A => A ⊆ zeroMemoryIndices s))) :
+    (h : u ∉ Finset.image (fun A : Finset <| Fin s.card => deleteMemoryIndices s A)
+      (Finset.univ.filter fun A => A ⊆ zeroMemoryIndices s)) :
     (fiberA (P := P) (g := g) s u).card = 0 := by
   by_contra hne
   have hpos : 0 < (fiberA (P := P) (g := g) s u).card :=
@@ -29,17 +20,17 @@ lemma fiberA_card_eq_zero_of_not_mem (s u : P.Memory g.val)
   obtain ⟨A, hA⟩ := Finset.card_pos.mp hpos
   have hmem : A ⊆ zeroMemoryIndices s ∧ deleteMemoryIndices s A = u := by
     simpa only [fiberA, Finset.mem_filter, Finset.mem_univ, true_and] using hA
-  have hA_mem : A ∈ Finset.univ.filter (fun A : Finset (Fin s.card) => A ⊆ zeroMemoryIndices s) :=
+  have hA_mem : A ∈ Finset.univ.filter (fun A : Finset <| Fin s.card => A ⊆ zeroMemoryIndices s) :=
     Finset.mem_filter.mpr ⟨Finset.mem_univ A, hmem.1⟩
   have hu : deleteMemoryIndices s A ∈ Finset.image
-      (fun A : Finset (Fin s.card) => deleteMemoryIndices s A)
-      (Finset.univ.filter (fun A => A ⊆ zeroMemoryIndices s)) :=
+      (fun A : Finset <| Fin s.card => deleteMemoryIndices s A)
+      (Finset.univ.filter fun A => A ⊆ zeroMemoryIndices s) :=
     Finset.mem_image_of_mem _ hA_mem
   rw [hmem.2] at hu
   exact h hu
 
 /-- Single-group mass-kernel reversal. -/
-lemma single_mass_kernel_eq (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1))
+lemma single_mass_kernel_eq (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin <| n + 1)
     (g : P.BigGroup) (s0 t0 : P.Memory g.val)
     (hrho : 0 < rho) (hV : 0 < P.V g.val)
     (hbase : ∀ q : P.Prime g.val, 0 < baselinePrime F n q.val)
@@ -51,25 +42,25 @@ lemma single_mass_kernel_eq (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n 
   have hker_s := singleKernel_eq_image_sum F n rho d i g s0 t0 hrho hV hbase
   have hker_t := singleKernel_eq_image_sum F n rho d i g t0 s0 hrho hV hbase
   rw [hker_s, hker_t]
-  let Ss := Finset.image (fun A : Finset (Fin s0.card) => deleteMemoryIndices s0 A)
-    (Finset.univ.filter (fun A => A ⊆ zeroMemoryIndices s0))
-  let St := Finset.image (fun A : Finset (Fin t0.card) => deleteMemoryIndices t0 A)
-    (Finset.univ.filter (fun A => A ⊆ zeroMemoryIndices t0))
+  let Ss := Finset.image (fun A : Finset <| Fin s0.card => deleteMemoryIndices s0 A)
+    <| Finset.univ.filter fun A => A ⊆ zeroMemoryIndices s0
+  let St := Finset.image (fun A : Finset <| Fin t0.card => deleteMemoryIndices t0 A)
+    <| Finset.univ.filter fun A => A ⊆ zeroMemoryIndices t0
   let S := Ss ∪ St
   have hSs_sub : Ss ⊆ S := Finset.subset_union_left
   have hSt_sub : St ⊆ S := Finset.subset_union_right
-  have hsum_s : (∑ u ∈ Ss, ((fiberA (P := P) (g := g) s0 u).card : ℝ) *
+  have hsum_s : (∑ u ∈ Ss, (fiberA (P := P) (g := g) s0 u |>.card : ℝ) *
       perU_term F n rho d i g s0 t0 u) =
-      (∑ u ∈ S, ((fiberA (P := P) (g := g) s0 u).card : ℝ) *
+      (∑ u ∈ S, (fiberA (P := P) (g := g) s0 u |>.card : ℝ) *
         perU_term F n rho d i g s0 t0 u) := by
     apply Finset.sum_subset hSs_sub
     intro u huS huNot
     have hfib0 : (fiberA (P := P) (g := g) s0 u).card = 0 :=
       fiberA_card_eq_zero_of_not_mem s0 u huNot
     simp only [hfib0, Nat.cast_zero, zero_mul]
-  have hsum_t : (∑ u ∈ St, ((fiberA (P := P) (g := g) t0 u).card : ℝ) *
+  have hsum_t : (∑ u ∈ St, (fiberA (P := P) (g := g) t0 u |>.card : ℝ) *
       perU_term F n rho d i g t0 s0 u) =
-      (∑ u ∈ S, ((fiberA (P := P) (g := g) t0 u).card : ℝ) *
+      (∑ u ∈ S, (fiberA (P := P) (g := g) t0 u |>.card : ℝ) *
         perU_term F n rho d i g t0 s0 u) := by
     apply Finset.sum_subset hSt_sub
     intro u huS huNot
@@ -78,11 +69,11 @@ lemma single_mass_kernel_eq (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n 
     simp only [hfib0, Nat.cast_zero, zero_mul]
   rw [hsum_s, hsum_t, Finset.mul_sum, Finset.mul_sum]
   have hinner : (∑ u ∈ S, P.groupMemoryMass F n g.val s0 *
-      (((fiberA (P := P) (g := g) s0 u).card : ℝ) *
+      ((fiberA (P := P) (g := g) s0 u |>.card : ℝ) *
         perU_term F n rho d i g s0 t0 u)) =
       (∑ u ∈ S, singleReversal P d g s0 t0 *
         (P.groupMemoryMass F n g.val t0 *
-          (((fiberA (P := P) (g := g) t0 u).card : ℝ) *
+          ((fiberA (P := P) (g := g) t0 u |>.card : ℝ) *
             perU_term F n rho d i g t0 s0 u))) := by
     apply Finset.sum_congr rfl
     intro u _
@@ -110,14 +101,14 @@ theorem GhostAdjointTask_proof : Erdos821.S2Core.GhostAdjointTask := by
         exact hsmall
       have hmass_s : P.memoryMass F J n s =
           (Fintype.card P.SmallResidues : ℝ)⁻¹ *
-            (∏ g : P.SmallGroup, (P.V g.val) ^ (-(J + F.ell : ℕ) : ℤ)) *
+            (∏ g : P.SmallGroup, P.V g.val ^ (-(J + F.ell : ℕ) : ℤ)) *
             (∏ g : P.BigGroup, ∏ k, tiltedMu F P n g.val (s.2.1 g.val k)) *
             (∏ g : P.BigGroup, P.groupMemoryMass F n g.val (s.2.2 g)) := by
         unfold PrimeGroups.memoryMass
         rw [ite_eq_left hsmall]
       have hmass_t : P.memoryMass F J n t =
           (Fintype.card P.SmallResidues : ℝ)⁻¹ *
-            (∏ g : P.SmallGroup, (P.V g.val) ^ (-(J + F.ell : ℕ) : ℤ)) *
+            (∏ g : P.SmallGroup, P.V g.val ^ (-(J + F.ell : ℕ) : ℤ)) *
             (∏ g : P.BigGroup, ∏ k, tiltedMu F P n g.val (s.2.1 g.val k)) *
             (∏ g : P.BigGroup, P.groupMemoryMass F n g.val (t.2.2 g)) := by
         unfold PrimeGroups.memoryMass
@@ -147,7 +138,7 @@ theorem GhostAdjointTask_proof : Erdos821.S2Core.GhostAdjointTask := by
             ¬ isZeroParticle v → (s.2.2 g).count v = (t.2.2 g).count v := by
           intro g v hv
           by_contra hne
-          exact hne (hmismatch g v hv)
+          exact hne <| hmismatch g v hv
         have hPerGroup : ∀ g : P.BigGroup,
             P.groupMemoryMass F n g.val (s.2.2 g) *
               singleKernel F n r.rho d i g (s.2.2 g) (t.2.2 g) =
@@ -156,7 +147,7 @@ theorem GhostAdjointTask_proof : Erdos821.S2Core.GhostAdjointTask := by
                   singleKernel F n r.rho d i g (t.2.2 g) (s.2.2 g)) := by
           intro g
           exact single_mass_kernel_eq F n r.rho d i g (s.2.2 g) (t.2.2 g)
-            hrho (hVbig g) (hbase_big g) hd_pos (hagree_all g)
+            hrho (hVbig g) (hbase_big g) hd_pos <| hagree_all g
         have hProd : (∏ g : P.BigGroup,
             (P.groupMemoryMass F n g.val (s.2.2 g) *
               singleKernel F n r.rho d i g (s.2.2 g) (t.2.2 g))) =
@@ -189,15 +180,15 @@ theorem GhostAdjointTask_proof : Erdos821.S2Core.GhostAdjointTask := by
         rw [hL, hR1, hR2] at hProd
         rw [hmass_s, hmass_t, hker_st, hker_ts, hRevProd]
         have hC : (Fintype.card P.SmallResidues : ℝ)⁻¹ *
-            (∏ g : P.SmallGroup, (P.V g.val) ^ (-(J + F.ell : ℕ) : ℤ)) *
+            (∏ g : P.SmallGroup, P.V g.val ^ (-(J + F.ell : ℕ) : ℤ)) *
             (∏ g : P.BigGroup, ∏ k, tiltedMu F P n g.val (s.2.1 g.val k)) =
             (Fintype.card P.SmallResidues : ℝ)⁻¹ *
-            (∏ g : P.SmallGroup, (P.V g.val) ^ (-(J + F.ell : ℕ) : ℤ)) *
+            (∏ g : P.SmallGroup, P.V g.val ^ (-(J + F.ell : ℕ) : ℤ)) *
             (∏ g : P.BigGroup, ∏ k, tiltedMu F P n g.val (s.2.1 g.val k)) := rfl
         linear_combination
-          ((Fintype.card P.SmallResidues : ℝ)⁻¹ *
-            (∏ g : P.SmallGroup, (P.V g.val) ^ (-(J + F.ell : ℕ) : ℤ)) *
-            (∏ g : P.BigGroup, ∏ k, tiltedMu F P n g.val (s.2.1 g.val k))) * hProd
+          (Fintype.card P.SmallResidues : ℝ)⁻¹ *
+            (∏ g : P.SmallGroup, P.V g.val ^ (-(J + F.ell : ℕ) : ℤ)) *
+            (∏ g : P.BigGroup, ∏ k, tiltedMu F P n g.val (s.2.1 g.val k)) * hProd
     · have hsmall_t : ¬ P.smallPhysical t.1 t.2.1 := by
         rw [← hcoord.1, ← hcoord.2]
         exact hsmall
@@ -221,11 +212,7 @@ theorem GhostAdjointTask_proof : Erdos821.S2Core.GhostAdjointTask := by
     rw [hker_st0, hker_ts0]
     ring
 
-
 end Erdos821.P3Adj
 
 theorem Erdos821.S2Core.GhostAdjointTask_proof : Erdos821.S2Core.GhostAdjointTask :=
   Erdos821.P3Adj.GhostAdjointTask_proof
-
-
-

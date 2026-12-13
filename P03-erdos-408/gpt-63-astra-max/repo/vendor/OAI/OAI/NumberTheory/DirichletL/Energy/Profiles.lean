@@ -1,20 +1,16 @@
 module
 
 public import OAI.NumberTheory.DirichletL.Moments.FiniteProfileExceptionalStability
-public import OAI.NumberTheory.DirichletL.Moments.ScaleSupremum
+public import OAI.NumberTheory.DirichletL.Moments.FrequencyScaleSupremum
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
-
-noncomputable section
-open scoped Classical BigOperators SchwartzMap ContDiff
-namespace SevenEighths.CenteredMomentEnergyProfiles
-open CenteredMomentFiniteProfileExceptional CenteredMomentAllocatedNaturalSource
+namespace OAI.SevenEighths.CenteredMomentEnergyProfiles
+open scoped Classical SchwartzMap ContDiff
 open CenteredMomentScaleSupremum
 
 structure Test (a b:ℝ) where
-  profile : 𝓢(ℝ,ℂ)
+  profile : 𝒮ℂ
   support : Function.support (profile:ℝ→ℂ)⊆Set.Icc a b
 
 def lower (a b:ℝ):ℕ→ℝ
@@ -24,39 +20,44 @@ def lower (a b:ℝ):ℕ→ℝ
 lemma lower_pos (a b:ℝ)(ha:0<a)(n:ℕ):0<lower a b n:=by
   induction n with
   | zero=>exact ha
-  | succ n ih=>exact div_pos ih (lt_of_lt_of_le zero_lt_one (le_max_left _ _))
+  | succ n ih=>exact div_pos ih <| lt_of_lt_of_le zero_lt_one <| le_max_left _ _
 
-def derivativeChoice (W:𝓢(ℝ,ℂ))(j:Fin 2):𝓢(ℝ,ℂ):=
+section
+variable (W:𝒮ℂ) (j:Fin 2)
+
+def derivativeChoice :𝒮ℂ:=
   if j=0 then W else DetectorDictionaryInverseUniform.scaleCLM W
 
-lemma derivativeChoice_apply (W:𝓢(ℝ,ℂ))(j:Fin 2):
+lemma derivativeChoice_apply :
     (derivativeChoice W j:ℝ→ℂ)=scaleTest W j:=by
   unfold derivativeChoice scaleTest
   split_ifs
   · rfl
-  · exact funext (DetectorDictionaryInverseUniform.scaleCLM_apply W)
+  · exact funext <| DetectorDictionaryInverseUniform.scaleCLM_apply W
 
-lemma derivativeChoice_support (a b:ℝ)(W:𝓢(ℝ,ℂ))
+end
+
+lemma derivativeChoice_support (a b:ℝ)(W:𝒮ℂ)
     (hs:Function.support (W:ℝ→ℂ)⊆Set.Icc a b)(j:Fin 2):
     Function.support (derivativeChoice W j:ℝ→ℂ)⊆Set.Icc a b:=by
   rw [derivativeChoice_apply]
   exact scaleTest_support W a b hs j
 
-lemma lower_antitone (a b:ℝ)(ha:0<a):Antitone (lower a b):=by
+lemma lower_antitone (a b:ℝ)(ha:0<a):Antitone <| lower a b:=by
   apply antitone_nat_of_succ_le
   intro n
-  exact div_le_self (lower_pos a b ha n).le (le_max_left _ _)
+  exact div_le_self (lower_pos a b ha n).le <| le_max_left _ _
 
 open CenteredMomentSectorLocalization in
 lemma annulus_support : Function.support (fun x:ℝ=>(annulus x:ℂ))⊆Set.Icc (1/4:ℝ) 1:=by
   intro x hx
   have hn:annulus x≠0:=by simpa using hx
-  exact ⟨(lt_of_not_ge (fun h=>hn (annulus_zero_low x h))).le,
-    (lt_of_not_ge (fun h=>hn (annulus_zero_high x h))).le⟩
+  exact ⟨lt_of_not_ge (fun h=>hn <| annulus_zero_low x h) |>.le,
+    lt_of_not_ge (fun h=>hn <| annulus_zero_high x h) |>.le⟩
 
 def annulusTemplate:Test (1/4) 1 where
-  profile:=(HasCompactSupport.of_support_subset_isCompact isCompact_Icc annulus_support).toSchwartzMap
-    (Complex.ofRealCLM.contDiff.comp CenteredMomentSectorLocalization.annulus_smooth)
+  profile:=HasCompactSupport.of_support_subset_isCompact isCompact_Icc annulus_support |>.toSchwartzMap
+    <| Complex.ofRealCLM.contDiff.comp CenteredMomentSectorLocalization.annulus_smooth
   support:=annulus_support
 
 lemma annulusTemplate_apply (x:ℝ):annulusTemplate.profile x=(CenteredMomentSectorLocalization.annulus x:ℂ):=rfl
@@ -64,10 +65,6 @@ lemma annulusTemplate_apply (x:ℝ):annulusTemplate.profile x=(CenteredMomentSec
 def annulusSeed (a b:ℝ)(ha:a≤1/4)(hb:1≤b):Test a b where
   profile:=annulusTemplate.profile
   support:=fun _x hx=>⟨ha.trans (annulusTemplate.support hx).1,
-    (annulusTemplate.support hx).2.trans hb⟩
+    annulusTemplate.support hx |>.2.trans hb⟩
 
-end SevenEighths.CenteredMomentEnergyProfiles
-
-end
-
-end OAI
+end OAI.SevenEighths.CenteredMomentEnergyProfiles

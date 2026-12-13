@@ -1,43 +1,38 @@
 module
 
-public import Erdos821.S2.AnalyticParametersTasks
-public import Erdos821.S34.ScaleGrowth
+public import Erdos821.S2.FullNormTask
+public import Erdos821.S34.KernelTransport
 
-@[expose] public section
-
-noncomputable section
-open Filter
-open scoped BigOperators
+@[expose] public noncomputable section
 
 namespace Erdos821.S2Gpar
-
-open Erdos821.Blueprint.Graph
+open Filter Erdos821.Blueprint.Graph
 
 theorem eventually_N_plus_one_le_half_exp (F : FixedData) :
     ∀ᶠ x : ℝ in atTop,
-      (N x : ℝ) + 1 ≤ (1 / 2) * Real.exp ((L x) ^ F.c) := by
-  have hc : 0 < F.c := lt_trans F.a_pos (lt_trans F.ab F.bc)
+      (N x : ℝ) + 1 ≤ 1 / 2 * Real.exp (L x ^ F.c) := by
+  have hc : 0 < F.c := lt_trans F.a_pos <| lt_trans F.ab F.bc
   have hscale₀ := Erdos821.S34Core.eventually_power_le_label_scale
     1 F.c (1 / 10) hc (by norm_num : (0 : ℝ) < 1 / 10)
   have hscale : ∀ᶠ x : ℝ in atTop,
-      (L x) ^ (1 : ℝ) ≤ (1 / 10) * Real.exp ((L x) ^ F.c) := by
+      L x ^ (1 : ℝ) ≤ 1 / 10 * Real.exp (L x ^ F.c) := by
     filter_upwards [hscale₀] with x hx
     simpa [Erdos821.Blueprint.Analytic.L, Erdos821.Blueprint.Graph.L] using hx
   have hL : Tendsto L atTop atTop := Real.tendsto_log_atTop
   filter_upwards [hscale, hL.eventually_ge_atTop 1] with x hx hLx
-  have hLpow : (L x) ^ (1 : ℝ) = L x := Real.rpow_one _
-  have hscale' : L x ≤ (1 / 10) * Real.exp ((L x) ^ F.c) := by
+  have hLpow : L x ^ (1 : ℝ) = L x := Real.rpow_one _
+  have hscale' : L x ≤ 1 / 10 * Real.exp (L x ^ F.c) := by
     simpa only [hLpow] using hx
-  have hpow₀ : (L x) ^ ((52 : ℝ) / 100) ≤ (L x) ^ (1 : ℝ) :=
+  have hpow₀ : L x ^ ((52 : ℝ) / 100) ≤ L x ^ (1 : ℝ) :=
     Real.rpow_le_rpow_of_exponent_le hLx (by norm_num : (52 : ℝ) / 100 ≤ 1)
-  have hpow : (L x) ^ ((52 : ℝ) / 100) ≤ L x := by
+  have hpow : L x ^ ((52 : ℝ) / 100) ≤ L x := by
     simpa only [Real.rpow_one] using hpow₀
-  have hceil : (R x : ℝ) < (L x) ^ ((52 : ℝ) / 100) + 1 := by
+  have hceil : (R x : ℝ) < L x ^ ((52 : ℝ) / 100) + 1 := by
     dsimp [R]
-    exact Nat.ceil_lt_add_one (Real.rpow_nonneg (by linarith) _)
+    exact Nat.ceil_lt_add_one <| Real.rpow_nonneg (by linarith) _
   have hR : (R x : ℝ) ≤ L x + 1 := by
     calc
-      (R x : ℝ) ≤ (L x) ^ ((52 : ℝ) / 100) + 1 := hceil.le
+      (R x : ℝ) ≤ L x ^ ((52 : ℝ) / 100) + 1 := hceil.le
       _ ≤ L x + 1 := by simpa [add_comm] using add_le_add_right hpow 1
   have hN : (N x : ℝ) + 1 ≤ 5 * L x := by
     dsimp [N]
@@ -48,20 +43,20 @@ theorem eventually_N_plus_one_le_half_exp (F : FixedData) :
       _ ≤ 5 * L x := by nlinarith [hLx]
   calc
     (N x : ℝ) + 1 ≤ 5 * L x := hN
-    _ ≤ (1 / 2) * Real.exp ((L x) ^ F.c) := by
+    _ ≤ 1 / 2 * Real.exp (L x ^ F.c) := by
       calc
-        5 * L x ≤ 5 * ((1 / 10) * Real.exp ((L x) ^ F.c)) :=
-          mul_le_mul_of_nonneg_left hscale' (by norm_num)
-        _ = (1 / 2) * Real.exp ((L x) ^ F.c) := by ring
+        5 * L x ≤ 5 * (1 / 10 * Real.exp (L x ^ F.c)) :=
+          mul_le_mul_of_nonneg_left hscale' <| by norm_num
+        _ = 1 / 2 * Real.exp (L x ^ F.c) := by ring
 
 theorem baselinePrime_ge_half_of_scale
     (F : FixedData) (x : ℝ) (p : ℕ)
     (_hL : 1 ≤ L x)
-    (hN : (N x : ℝ) + 1 ≤ (1 / 2) * Real.exp ((L x) ^ F.c))
-    (hp : Real.exp ((L x) ^ F.c) ≤ (p : ℝ))
+    (hN : (N x : ℝ) + 1 ≤ 1 / 2 * Real.exp (L x ^ F.c))
+    (hp : Real.exp (L x ^ F.c) ≤ (p : ℝ))
     (hppos : 0 < (p : ℝ)) :
     1 / 2 ≤ baselinePrime F (N x) p := by
-  have heta (i : Fin (N x + 1)) : eta F (N x) i ≤ 1 := by
+  have heta (i : Fin <| N x + 1) : eta F (N x) i ≤ 1 := by
     unfold eta
     have hv : 0 ≤ visitQ F.q (N x) i := by
       unfold visitQ
@@ -70,30 +65,19 @@ theorem baselinePrime_ge_half_of_scale
       · exact F.q_pos.le
     linarith
   have hsum :
-      (∑ i : Fin (N x + 1), eta F (N x) i) ≤ ((N x + 1 : ℕ) : ℝ) := by
-    calc
-      (∑ i : Fin (N x + 1), eta F (N x) i) ≤
-          ∑ _i : Fin (N x + 1), (1 : ℝ) :=
-        Finset.sum_le_sum (fun i _ => heta i)
-      _ = ((N x + 1 : ℕ) : ℝ) := by simp
-  have hN' : ((N x + 1 : ℕ) : ℝ) ≤ (1 / 2) * Real.exp ((L x) ^ F.c) := by
+      (∑ i : Fin (N x + 1), eta F (N x) i) ≤ ((N x + 1 : ℕ) : ℝ) := le_of_le_of_eq (Finset.sum_le_sum fun i _ => heta i) <| by simp
+  have hN' : ((N x + 1 : ℕ) : ℝ) ≤ 1 / 2 * Real.exp (L x ^ F.c) := by
     simpa only [Nat.cast_add, Nat.cast_one] using hN
-  have hpHalf : ((N x + 1 : ℕ) : ℝ) ≤ (p : ℝ) / 2 := by
-    calc
-      ((N x + 1 : ℕ) : ℝ) ≤ Real.exp ((L x) ^ F.c) / 2 := by nlinarith [hN']
-      _ ≤ (p : ℝ) / 2 := div_le_div_of_nonneg_right hp (by norm_num)
+  have hpHalf : ((N x + 1 : ℕ) : ℝ) ≤ (p : ℝ) / 2 := le_trans (by nlinarith [hN'])
+      <| div_le_div_of_nonneg_right hp <| by norm_num
   have hinvprod : (p : ℝ)⁻¹ * ((N x + 1 : ℕ) : ℝ) ≤ 1 / 2 := by
-    have hmul := mul_le_mul_of_nonneg_left hpHalf (inv_nonneg.mpr hppos.le)
-    have heq : (p : ℝ)⁻¹ * ((p : ℝ) / 2) = 1 / 2 := by
-      field_simp [ne_of_gt hppos]
-    rw [heq] at hmul
+    have hmul := mul_le_mul_of_nonneg_left hpHalf <| inv_nonneg.mpr hppos.le
+    rw [show (p : ℝ)⁻¹ * ((p : ℝ) / 2) = 1 / 2 by
+      field_simp [ne_of_gt hppos]] at hmul
     exact hmul
   have hprod :
-      (p : ℝ)⁻¹ * (∑ i : Fin (N x + 1), eta F (N x) i) ≤ 1 / 2 := by
-    calc
-      _ ≤ (p : ℝ)⁻¹ * ((N x + 1 : ℕ) : ℝ) :=
-        mul_le_mul_of_nonneg_left hsum (inv_nonneg.mpr hppos.le)
-      _ ≤ 1 / 2 := hinvprod
+      (p : ℝ)⁻¹ * (∑ i : Fin (N x + 1), eta F (N x) i) ≤ 1 / 2 := le_trans (mul_le_mul_of_nonneg_left hsum <| inv_nonneg.mpr hppos.le)
+      hinvprod
   unfold baselinePrime
   linarith
 
@@ -103,7 +87,7 @@ theorem GhostAnalyticParametersTask_proof :
   intro F r
   let Acoef : ℝ := 4 * max 1 F.vMax * r.v / r.rho
   let Cv : ℝ := Acoef * F.C₀
-  have hmax : 0 < max 1 F.vMax := lt_of_lt_of_le zero_lt_one (le_max_left _ _)
+  have hmax : 0 < max 1 F.vMax := lt_of_lt_of_le zero_lt_one <| le_max_left _ _
   have hv : 0 < r.v := lt_trans zero_lt_one r.v_gt
   have hAcoefPos : 0 < Acoef := by
     dsimp [Acoef]
@@ -141,7 +125,7 @@ theorem GhostAnalyticParametersTask_proof :
   have hBaseline : ∀ g : P.BigGroup, ∀ p : P.Prime g.val,
       0 < baselinePrime F (N x) p.val := by
     intro g p
-    exact lt_of_lt_of_le (by norm_num : (0 : ℝ) < 1 / 2) (hBaselineHalf g p)
+    exact lt_of_lt_of_le (by norm_num : (0 : ℝ) < 1 / 2) <| hBaselineHalf g p
   refine ⟨hVpos, ?_, ?_, ?_⟩
   · exact hBaseline
   · intro g
@@ -158,7 +142,7 @@ theorem GhostAnalyticParametersTask_proof :
         have hden : P.V g.val * (p.val : ℝ) * (1 / 2) ≤
             P.V g.val * (p.val : ℝ) * baselinePrime F (N x) p.val := by
           have hmul := mul_le_mul_of_nonneg_left hbase
-            (mul_nonneg hVg.le hpPos.le)
+            <| mul_nonneg hVg.le hpPos.le
           simpa [mul_assoc] using hmul
         have hminPos : 0 < P.V g.val * (p.val : ℝ) * (1 / 2) := by positivity
         have hmaxPos : 0 < P.V g.val * (p.val : ℝ) *
@@ -177,11 +161,11 @@ theorem GhostAnalyticParametersTask_proof :
         have hVsum : (∑ p : P.Prime g.val, (p.val : ℝ)⁻¹) = P.V g.val := by
           change (∑ p ∈ (P.primes g.val).attach, (p.val : ℝ)⁻¹) =
             ∑ p ∈ P.primes g.val, (p : ℝ)⁻¹
-          exact Finset.sum_attach (P.primes g.val) (fun p : ℕ => (p : ℝ)⁻¹)
+          exact Finset.sum_attach (P.primes g.val) fun p : ℕ => (p : ℝ)⁻¹
         rw [hVsum]
         field_simp [ne_of_gt hVg]
   · calc
-      (Real.exp (4 * max 1 F.vMax * r.v / r.rho)) ^ P.bigGroups.card =
+      (Real.exp <| 4 * max 1 F.vMax * r.v / r.rho) ^ P.bigGroups.card =
           Real.exp (Acoef * (P.bigGroups.card : ℝ)) := by
             dsimp [Acoef]
             rw [← Real.exp_nat_mul]

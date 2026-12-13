@@ -2,20 +2,12 @@ module
 
 public import OAI.NumberTheory.DirichletL.Detector.PhasePowers
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
+namespace OAI.SevenEighths.ProbePhase
+open ActualEisensteinCubic CanonicalRowCompletion
 
-noncomputable section
-namespace SevenEighths.ProbePhase
-open ActualEisensteinCubic ActualEisensteinCoordinates CompletedGauss
-open CanonicalRowCompletion CanonicalQuadraticSieve ConcretePrimeRowBridge
-local notation "O" => ActualEisensteinCubic.O
+def sexticPair (p q : Eis) : ℂ :=
+  idealRowHom q ⟮p⟯ * idealRowHom p ⟮q⟯
 
-def sexticPair (p q : O) : ℂ :=
-  idealRowHom q (Ideal.span {p}) * idealRowHom p (Ideal.span {q})
-
-end SevenEighths.ProbePhase
-end
-
-end OAI
+end OAI.SevenEighths.ProbePhase

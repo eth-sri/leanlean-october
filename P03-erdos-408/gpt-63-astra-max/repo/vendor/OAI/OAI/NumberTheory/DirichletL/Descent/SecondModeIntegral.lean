@@ -1,23 +1,19 @@
 module
 
-public import OAI.NumberTheory.DirichletL.Descent.SecondModeEnergy
+public import OAI.NumberTheory.DirichletL.Descent.SecondModeCanonical
+public import OAI.NumberTheory.DirichletL.Descent.SecondPhysicalRows
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
-
-namespace SevenEighths.InverseMoment
-open scoped BigOperators Classical
-open InverseSecondFibers ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic
-open JointLogSeparation MeasureTheory SchwartzMap
-noncomputable section
-local notation "Eis" => ActualEisensteinCubic.O
+namespace OAI.SevenEighths.InverseMoment
+open scoped Classical
+open InverseSecondFibers
 variable {ι σ : Type*} [DecidableEq ι] [DecidableEq σ]
-  (p : ι → Eis) (hp : ∀ i, p i ≠ 0) [∀ i, (Ideal.span {p i}).IsMaximal]
-  (hcop : Pairwise (Function.onFun IsCoprime (fun i => Ideal.span {p i})))
-  (hg : ∀ i, ConcretePrimeRowBridge.goodLambda ∉ Ideal.span {p i})
+  (p : ι → Eis) (hp : ∀ i, p i ≠ 0) [MaximalSpans p]
+  (hcop : CoprimeSpans p)
+  (hg : ∀ i, ConcretePrimeRowBridge.goodLambda ∉ ⟮p i⟯)
 
-theorem second_geometric_energy_of_bound (K : ℕ) (labels : Finset (Ideal Eis))
+theorem second_geometric_energy_of_bound (K : ℕ) (labels : EisIdeals)
     (rows : Finset Eis) (Γ : Finset OuterTriple) (F G : SecondChild → ℂ)
     (E : ℝ) (hE : 0 ≤ E)
     (hF : ∀ γ ∈ Γ,secondLabelEnergy K labels rows F γ ≤ E)
@@ -31,15 +27,9 @@ theorem second_geometric_energy_of_bound (K : ℕ) (labels : Finset (Ideal Eis))
     rw [Finset.mul_sum]
     apply Finset.sum_le_sum
     intro γ hγ
-    simpa only [mul_comm] using mul_le_mul_of_nonneg_left (hP γ hγ) (tripleDivisorWeight_nonneg K γ)
-  calc
-    _ ≤ Real.sqrt (E*∑ γ ∈ Γ,tripleDivisorWeight K γ) *
-        Real.sqrt (E*∑ γ ∈ Γ,tripleDivisorWeight K γ) :=
-      mul_le_mul (Real.sqrt_le_sqrt (hb F hF)) (Real.sqrt_le_sqrt (hb G hG))
-        (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
-    _ = _ := Real.mul_self_sqrt (mul_nonneg hE (Finset.sum_nonneg (fun γ _ => tripleDivisorWeight_nonneg K γ)))
+    simpa only [mul_comm] using mul_le_mul_of_nonneg_left (hP γ hγ) <| tripleDivisorWeight_nonneg K γ
+  exact le_of_le_of_eq (mul_le_mul (Real.sqrt_le_sqrt <| hb F hF) (Real.sqrt_le_sqrt <| hb G hG)
+        (Real.sqrt_nonneg _) <| Real.sqrt_nonneg _)
+    <| Real.mul_self_sqrt <| mul_nonneg hE <| Finset.sum_nonneg fun γ _ => tripleDivisorWeight_nonneg K γ
 
-end
-end SevenEighths.InverseMoment
-
-end OAI
+end OAI.SevenEighths.InverseMoment

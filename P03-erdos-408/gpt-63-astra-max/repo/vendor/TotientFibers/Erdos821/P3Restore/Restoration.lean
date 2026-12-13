@@ -1,62 +1,48 @@
 module
 
-public import Erdos821.S2.RestorationTask
-public import Erdos821.S2.ActualGhostNorms
-public import Erdos821.S2.CountableSchur
-public import Erdos821.P3Restore.RankSum
+public import Erdos821.S2.FullNormTask
 public import Erdos821.P3Restore.Scalar
 
 /-! The restored memory norm: the exact truncated distinct expression is the finite
 equality-rank sum of low-rank expressions; low ranks use `LowRankMemoryTask`, high ranks
 `HighRankMemoryTask`, and the scalar margin absorbs both. -/
 
-@[expose] public section
-
-noncomputable section
-open scoped BigOperators
+@[expose] public noncomputable section
 attribute [local instance] Classical.propDecidable
 
 namespace Erdos821.P3Restore
-
 open Erdos821.Blueprint.Graph
 
 theorem normBound_mono {α : Type*} {mass : α → ℝ} {K : α → α → ℂ} {C C' : ℝ}
     (hK : NormBound mass K C) (hCC : C ≤ C') : NormBound mass K C' := by
   intro s t f g
-  refine (hK s t f g).trans ?_
-  exact mul_le_mul_of_nonneg_right
-    (mul_le_mul_of_nonneg_right hCC (Real.sqrt_nonneg _)) (Real.sqrt_nonneg _)
+  refine hK s t f g |>.trans ?_
+  gcongr
 
 theorem birthAddress_card_le (P : PrimeGroups) (J ell n B : ℕ) (ℓ C0 : ℝ)
     (hℓ : 4 ≤ ℓ) (hJ : (J : ℝ) + ell + 1 ≤ ℓ) (hC0 : 0 < C0)
     (hb : (Fintype.card P.BigGroup : ℝ) ≤ C0 * Real.log ℓ)
     (hn : (n : ℝ) + 1 ≤ 3 * ℓ) (hB : (B : ℝ) ≤ ℓ ^ 2 + 1)
     (h6 : 6 * C0 * Real.log ℓ ≤ ℓ) :
-    (Fintype.card (Erdos821.S2Core.BirthAddress P (J + ell) n B) : ℝ) ≤ ℓ ^ (4 : ℕ) := by
+    (Fintype.card <| Erdos821.S2Core.BirthAddress P (J + ell) n B : ℝ) ≤ ℓ ^ (4 : ℕ) := by
   rw [Erdos821.S2Core.birthAddress_card]
   push_cast
-  have hT : 0 ≤ Real.log ℓ := Real.log_nonneg (by linarith)
-  have hb0 : (0 : ℝ) ≤ (Fintype.card P.BigGroup : ℝ) := Nat.cast_nonneg _
   have hℓsq : ℓ ≤ ℓ ^ 2 := by nlinarith
-  have hJB : ((J : ℝ) + ell) + B ≤ 2 * ℓ ^ 2 := by linarith
   have heq : ((J : ℝ) + ell) * (Fintype.card P.BigGroup : ℝ) * ((n : ℝ) + 1) +
       ((n : ℝ) + 1) * (Fintype.card P.BigGroup : ℝ) * B =
-      ((n : ℝ) + 1) * (Fintype.card P.BigGroup : ℝ) * (((J : ℝ) + ell) + B) := by ring
+      ((n : ℝ) + 1) * (Fintype.card P.BigGroup : ℝ) * ((J : ℝ) + ell + B) := by ring
   rw [heq]
-  calc ((n : ℝ) + 1) * (Fintype.card P.BigGroup : ℝ) * (((J : ℝ) + ell) + B)
-      ≤ (3 * ℓ) * (C0 * Real.log ℓ) * (2 * ℓ ^ 2) := by
-        apply mul_le_mul (mul_le_mul hn hb hb0 (by linarith)) hJB (by positivity)
-          (mul_nonneg (by linarith) (mul_nonneg hC0.le hT))
-    _ = (6 * C0 * Real.log ℓ) * ℓ ^ 3 := by ring
-    _ ≤ ℓ * ℓ ^ 3 := mul_le_mul_of_nonneg_right h6 (by positivity)
-    _ = ℓ ^ (4 : ℕ) := by ring
+  calc _
+      ≤ 3 * ℓ * (C0 * Real.log ℓ) * (2 * ℓ ^ 2) := by
+        apply mul_le_mul (mul_le_mul hn hb (Nat.cast_nonneg _) <| by linarith) (by linarith) (by positivity)
+          <| mul_nonneg (by linarith) <| mul_nonneg hC0.le <| Real.log_nonneg <| by linarith
+    _ ≤ ℓ * ℓ ^ 3 := le_of_eq_of_le (by ring) <| mul_le_mul_of_nonneg_right h6 <| by positivity
+    _ = _ := by ring
 
 end Erdos821.P3Restore
 
 namespace Erdos821.S2Core
-
-open Erdos821.Blueprint.Graph
-open Erdos821.P3Restore
+open Erdos821.Blueprint.Graph Erdos821.P3Restore
 
 theorem RestoredMemoryNormTask_proof (F : FixedData) (r : MemoryParameters F) :
     RestoredMemoryNormTask F r := by
@@ -92,21 +78,21 @@ theorem RestoredMemoryNormTask_proof (F : FixedData) (r : MemoryParameters F) :
       Filter.eventually_ge_atTop ((J : ℝ) + F.ell + 1),
       ev_log_le one_pos (6 * F.C₀), ev_log_le hc ((K + 1) * C''), ev_log_le hc 32,
       ev_rpow_ge hc (4 * Real.log C), ev_rpow_ge hc (2 * Real.log 2),
-      ev_N_ge (max ((K + 2 + Cv) / 4) (Ch + 1))] with ℓ h1 h2 h3 h4 h5 h6 h7 h8
+      ev_N_ge (max ((K + 2 + Cv) / 4) <| Ch + 1)] with ℓ h1 h2 h3 h4 h5 h6 h7 h8
     exact ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩
   obtain ⟨xs, hxs⟩ := eventually_log hev
-  refine ⟨max (max xg xh) (max (max xa xb) (max xc xs)), ?_⟩
+  refine ⟨max (max xg xh) <| max (max xa xb) <| max xc xs, ?_⟩
   intro x hx P hP A hA hk0 hk hId theta
-  have hxg : x ≥ xg := le_trans (le_trans (le_max_left _ _) (le_max_left _ _)) hx
-  have hxh : x ≥ xh := le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) hx
-  have hxa : x ≥ xa := le_trans (le_trans (le_trans (le_max_left _ _) (le_max_left _ _))
-    (le_max_right _ _)) hx
-  have hxb : x ≥ xb := le_trans (le_trans (le_trans (le_max_right _ _) (le_max_left _ _))
-    (le_max_right _ _)) hx
-  have hxc : x ≥ xc := le_trans (le_trans (le_trans (le_max_left _ _) (le_max_right _ _))
-    (le_max_right _ _)) hx
-  have hxs' : x ≥ xs := le_trans (le_trans (le_trans (le_max_right _ _) (le_max_right _ _))
-    (le_max_right _ _)) hx
+  have hxg : x ≥ xg := le_trans (le_trans (le_max_left _ _) <| le_max_left _ _) hx
+  have hxh : x ≥ xh := le_trans (le_trans (le_max_right _ _) <| le_max_left _ _) hx
+  have hxa : x ≥ xa := le_trans (le_trans (le_trans (le_max_left _ _) <| le_max_left _ _)
+    <| le_max_right _ _) hx
+  have hxb : x ≥ xb := le_trans (le_trans (le_trans (le_max_right _ _) <| le_max_left _ _)
+    <| le_max_right _ _) hx
+  have hxc : x ≥ xc := le_trans (le_trans (le_trans (le_max_left _ _) <| le_max_right _ _)
+    <| le_max_right _ _) hx
+  have hxs' : x ≥ xs := le_trans (le_trans (le_trans (le_max_right _ _) <| le_max_right _ _)
+    <| le_max_right _ _) hx
   obtain ⟨q1, q2, q3, q4, q5, q6, q7, q8⟩ := hxs x hxs'
   have q1 : 4 ≤ L x := q1
   have q2 : (J : ℝ) + F.ell + 1 ≤ L x := q2
@@ -119,7 +105,7 @@ theorem RestoredMemoryNormTask_proof (F : FixedData) (r : MemoryParameters F) :
   have q7 : 2 * Real.log 2 ≤ (L x) ^ F.c := q7
   have q8 : max ((K + 2 + Cv) / 4) (Ch + 1) ≤ (N x : ℝ) := q8
   obtain ⟨hV, hb, hmu, hCGle⟩ := hGx x hxg P hP
-  set CG := (Real.exp (4 * max 1 F.vMax * r.v / r.rho)) ^ P.bigGroups.card with hCGdef
+  set CG := (Real.exp <| 4 * max 1 F.vMax * r.v / r.rho) ^ P.bigGroups.card with hCGdef
   have hℓ0 : 0 < L x := by linarith
   have hℓ1 : 1 ≤ L x := by linarith
   have hT0 : 0 ≤ Real.log (L x) := Real.log_nonneg hℓ1
@@ -131,7 +117,7 @@ theorem RestoredMemoryNormTask_proof (F : FixedData) (r : MemoryParameters F) :
     rw [hcard]; exact hP.2.2.2.1
   have hn : (N x : ℝ) + 1 ≤ 3 * L x := by
     have hR : (⌈(L x) ^ ((52 : ℝ) / 100)⌉₊ : ℝ) < (L x) ^ ((52 : ℝ) / 100) + 1 :=
-      Nat.ceil_lt_add_one (Real.rpow_nonneg hℓ0.le _)
+      Nat.ceil_lt_add_one <| Real.rpow_nonneg hℓ0.le _
     have hrp : (L x) ^ ((52 : ℝ) / 100) ≤ L x := by
       have h := Real.rpow_le_rpow_of_exponent_le hℓ1 (by norm_num : (52 : ℝ) / 100 ≤ 1)
       rwa [Real.rpow_one] at h
@@ -139,8 +125,8 @@ theorem RestoredMemoryNormTask_proof (F : FixedData) (r : MemoryParameters F) :
       simp only [N, R, Nat.cast_mul, Nat.cast_ofNat]
     linarith
   have hBc : (memoryCutoff x : ℝ) ≤ (L x) ^ 2 + 1 :=
-    (Nat.ceil_lt_add_one (sq_nonneg (L x))).le
-  have ha : (Fintype.card (BirthAddress P (J + F.ell) (N x) (memoryCutoff x)) : ℝ) ≤
+    (Nat.ceil_lt_add_one (sq_nonneg <| L x)).le
+  have ha : (Fintype.card <| BirthAddress P (J + F.ell) (N x) <| memoryCutoff x : ℝ) ≤
       (L x) ^ (4 : ℕ) :=
     birthAddress_card_le P J F.ell (N x) (memoryCutoff x) (L x) F.C₀ q1 q2 F.C₀_pos
       hbig hn hBc q3
@@ -157,9 +143,9 @@ theorem RestoredMemoryNormTask_proof (F : FixedData) (r : MemoryParameters F) :
     have h3 : (Ch + 1) * Real.log (L x) = Ch * Real.log (L x) + Real.log (L x) := by ring
     linarith only [h1, h2, h3, hl4, hT0]
   -- local norm inputs for the low-rank task
-  have hmass : ∀ s : P.MemoryState (J + F.ell), 0 ≤ P.memoryMass F J (N x) s :=
+  have hmass : ∀ s : P.MemoryState <| J + F.ell, 0 ≤ P.memoryMass F J (N x) s :=
     memoryMass_nonneg F J (N x) (fun g => (hV g).1) hb
-  have hw : ∀ s : P.MemoryState (J + F.ell), 0 < P.memoryWeight r.v s := by
+  have hw : ∀ s : P.MemoryState <| J + F.ell, 0 < P.memoryWeight r.v s := by
     intro s
     unfold PrimeGroups.memoryWeight
     exact pow_pos (by linarith [r.v_gt]) _
@@ -167,25 +153,25 @@ theorem RestoredMemoryNormTask_proof (F : FixedData) (r : MemoryParameters F) :
     pow_nonneg (Real.exp_pos _).le _
   have hCEpos : 0 < (L x) ^ (-G) := Real.rpow_pos_of_pos hℓ0 _
   have hCECA : (L x) ^ (-G) ≤ (L x) ^ Ca' :=
-    Real.rpow_le_rpow_of_exponent_le hℓ1 (by linarith)
-  have hedge : ∀ (i : Fin (N x))
-      (phi : (s t : P.MemoryState (J + F.ell)) → EdgeChoice A s → ℂ),
+    Real.rpow_le_rpow_of_exponent_le hℓ1 <| by linarith
+  have hedge : ∀ (i : Fin <| N x)
+      (phi : (s t : P.MemoryState <| J + F.ell) → EdgeChoice A s → ℂ),
       (∀ s t c, ‖phi s t c‖ ≤ 1) →
-      NormBound (P.memoryMass F J (N x))
+      NormBound (P.memoryMass F J <| N x)
         (projectKernel (fun s => P.memorySize s ≤ memoryCutoff x)
-          (memoryEdgeKernel A (N x) r.rho theta i .all phi)) ((L x) ^ Ca') := by
+          <| memoryEdgeKernel A (N x) r.rho theta i .all phi) ((L x) ^ Ca') := by
     intro i phi hphi
     have hW := hAx x hxa P hP A hA theta i
-    have h1 : NormBound (P.memoryMass F J (N x))
-        (memoryEdgeKernel A (N x) r.rho theta i .all phi) ((L x) ^ Ca) :=
+    have h1 : NormBound (P.memoryMass F J <| N x)
+        (memoryEdgeKernel A (N x) r.rho theta i .all phi) <| (L x) ^ Ca :=
       weightedBounds_domination _ _ _ _ _ hmass hw (Real.rpow_nonneg hℓ0.le _) hW
-        (fun s t => by
+        fun s t => by
           rw [Complex.norm_real, Real.norm_eq_abs]
           exact (memoryEdgeKernel_norm_le A (N x) r.rho theta i .all phi hphi s t).trans
-            (le_abs_self _))
+            <| le_abs_self _
     have h2 := normBound_project _ _ _ (Real.rpow_nonneg hℓ0.le _) hmass h1
-      (fun s => P.memorySize s ≤ memoryCutoff x)
-    exact normBound_mono h2 (Real.rpow_le_rpow_of_exponent_le hℓ1 hCaCa')
+      fun s => P.memorySize s ≤ memoryCutoff x
+    exact normBound_mono h2 <| Real.rpow_le_rpow_of_exponent_le hℓ1 hCaCa'
   have hbd : initialMemoryBoundaryMass A (N x) ≤ 2 := hBx x hxb P hP m A
   -- the finite rank expansion and the two rank ranges
   rw [truncatedDistinctMemoryExpression_rank_expansion]
@@ -199,7 +185,7 @@ theorem RestoredMemoryNormTask_proof (F : FixedData) (r : MemoryParameters F) :
     ((L x) ^ (Ch * ((N x + 1 : ℕ) : ℝ)))
     (C / Real.exp ((L x) ^ F.c))
     ⌈C'' * (N x : ℝ) * Real.log (L x) / (L x) ^ F.c⌉₊
-    (mul_nonneg (mul_nonneg (by norm_num) (pow_nonneg hCG0 _)) (pow_nonneg hCEpos.le _))
+    (mul_nonneg (mul_nonneg (by norm_num) <| pow_nonneg hCG0 _) <| pow_nonneg hCEpos.le _)
     (sq_nonneg _) (Real.rpow_nonneg hℓ0.le _)
     (div_nonneg hCpos.le (Real.exp_pos _).le) (by linarith) ?_ ?_) ?_
   · intro π hπ _
@@ -210,8 +196,8 @@ theorem RestoredMemoryNormTask_proof (F : FixedData) (r : MemoryParameters F) :
       hedge (fun i => hCx x hxc P hP A hA hk0 hk hId theta i) π hπ
     have hQ : 0 ≤ CG ^ (N x + 1) *
         ((L x) ^ (-G)) ^ (N x) * ((L x) ^ Ca' / (L x) ^ (-G)) ^ (2 * birthRank π) :=
-      mul_nonneg (mul_nonneg (pow_nonneg hCG0 _) (pow_nonneg hCEpos.le _))
-        (pow_nonneg (div_nonneg (Real.rpow_nonneg hℓ0.le _) hCEpos.le) _)
+      mul_nonneg (mul_nonneg (pow_nonneg hCG0 _) <| pow_nonneg hCEpos.le _)
+        <| pow_nonneg (div_nonneg (Real.rpow_nonneg hℓ0.le _) hCEpos.le) _
     calc _ ≤ _ := h
       _ = initialMemoryBoundaryMass A (N x) *
           (CG ^ (N x + 1) *
@@ -223,10 +209,10 @@ theorem RestoredMemoryNormTask_proof (F : FixedData) (r : MemoryParameters F) :
       _ = _ := by rw [pow_mul]; ring
   · intro π hπ
     exact (lowRankHistoryExpression_norm_le A (N x) (memoryCutoff x) r.rho theta π).trans
-      (hHx x hxh P hP A hA theta π hπ)
+      <| hHx x hxh P hP A hA theta π hπ
   · exact scalar_bound (L x) E Cv Ca' Ch C F.c
       CG G K (N x)
-      (Fintype.card (BirthAddress P (J + F.ell) (N x) (memoryCutoff x)))
+      (Fintype.card <| BirthAddress P (J + F.ell) (N x) <| memoryCutoff x)
       ⌈C'' * (N x : ℝ) * Real.log (L x) / (L x) ^ F.c⌉₊
       hG hK q1 hCv hCa'0 hE.le hCpos hCG0 hCGle ha hr0 (by rw [← hC'']; exact hr0') h5 q7 h7
 

@@ -1,32 +1,29 @@
 module
 
-public import OAI.NumberTheory.DirichletL.PrimeRows.NonfloorSourceCount
-public import OAI.NumberTheory.DirichletL.Detector.FinalAssemblyCountParameters
+public import OAI.NumberTheory.DirichletL.PrimeRows.NonfloorExponent
+public import OAI.NumberTheory.DirichletL.Detector.FinalAssemblyData
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
-
-noncomputable section
-open scoped Classical BigOperators ContDiff
-open Set Filter
-namespace SevenEighths.ProbeFinalAssembly
-open HeckeFamily HeckeInverseAmplification HeckeDetectorRawFiber HeckeDetectorBatch HeckeDetectorWitnessRows
-open HeckeDetectorPhysicalSelection HeckeDetectorAmplitudeFirst HeckeDetectorRowCount HeckeDetectorAdaptiveCutoff
+namespace OAI.SevenEighths.ProbeFinalAssembly
+open scoped Classical ContDiff
+open Set Filter HeckeFamily HeckeInverseAmplification HeckeDetectorRawFiber HeckeDetectorBatch
+open HeckeDetectorPhysicalSelection HeckeDetectorAmplitudeFirst HeckeDetectorAdaptiveCutoff
 open ProbeHighRowFamily
 
-theorem balanced_source_count_from_raw_moments
-    (M : Ideal O) [NeZero M] (H : Subgroup (O ⧸ M)ˣ)
-    (_hH : RayOrthogonality.globalUnits M≤H) (_S : Finset (Ideal O))
-    (φ : ℝ→ℝ) (_hφ : ContDiff ℝ ∞ φ) (_hφc : HasCompactSupport φ)
-    (_hφp : tsupport φ⊆Ioi 0) (_hφ0 : ∀y,0≤φ y) (_hφne : φ≠0)
-    (a₀ b₀ B₀ : ℝ) (_ha₀ : 0<a₀) (_hab₀ : a₀≤b₀) (_hB₀ : 0<B₀)
-    (_hφs : Function.support φ⊆Ioo a₀ b₀) (_hφB : ∀y,φ y≤B₀)
-    (εm : ℝ) (_hεm : 0<εm)
-    (Label : Type) [Fintype Label] (N n : ℕ)
-    (dmin dmax τ logCost heightCost momentCost binWidth : ℝ)
-    (hdmin : 0<dmin) (hdmax : 0<dmax) (hτ : 0<τ)
-    (hl : 0<logCost) (hh : τ<heightCost) (hb : 0<binWidth) (counts : CountParameters M H εm) :
+variable (M : Ideal O) [NeZero M] (H : Subgroup (O ⧸ M)ˣ)
+
+section
+variable (_hH : RayOrthogonality.globalUnits M≤H) (_S : Finset <| Ideal O) (φ : ℝ→ℝ)
+  (_hφ : ContDiff ℝ ∞ φ) (_hφc : HasCompactSupport φ) (_hφp : tsupport φ⊆Ioi 0) (_hφ0 : ∀y,0≤φ y)
+  (_hφne : φ≠0) (a₀ b₀ B₀ : ℝ) (_ha₀ : 0<a₀) (_hab₀ : a₀≤b₀) (_hB₀ : 0<B₀)
+  (_hφs : Function.support φ⊆Ioo a₀ b₀) (_hφB : ∀y,φ y≤B₀) (εm : ℝ) (_hεm : 0<εm) (Label : Type)
+  [Fintype Label] (N n : ℕ) (dmin dmax τ logCost heightCost momentCost binWidth : ℝ)
+  (hdmin : 0<dmin) (hdmax : 0<dmax) (hτ : 0<τ) (hl : 0<logCost) (hh : τ<heightCost)
+  (hb : 0<binWidth) (counts : CountParameters M H εm)
+include _hH _S _hφ _hφc _hφp _hφ0 _hφne _ha₀ _hab₀ _hB₀ _hφs _hφB _hεm hdmin hdmax hτ hl hh hb
+
+theorem balanced_source_count_from_raw_moments :
     ∃K : ℝ,0<K ∧ ∀ᶠZ : ℝ in atTop,
       ∀d : ℝ,dmin≤d → d≤dmax →
       ∀(a ε Δ ν C q : ℝ) (i : ℕ),i≤n → 51/100<a → 2*a-1≤5/6 → a≤1 → 0≤ε → ε≤1/1000 →
@@ -36,8 +33,8 @@ theorem balanced_source_count_from_raw_moments
       B.slots.card≤N → B.binWidth=binWidth →
       B.rows.Nonempty →
       (∀u∈B.rows,rowMean B.slots (Z^d) ((2*a-1)/2) B.binWidth B.widths
-        (physical M H (fun u : FreeRow=>u.val) B.profile B.upper B.widths B.external (Z^d)) u=q) →
-      (∀bin j J K,∀hne : (B.fiberRows bin j J K).Nonempty,
+        (physical M H (fun u : FreeRow=>u.val) B.profile B.upper B.widths B.external <| Z^d) u=q) →
+      (∀bin j J K,∀hne : B.fiberRows bin j J K |>.Nonempty,
         Moments (B.fiber bin j J K hne) Δ counts.cB counts.kB (C*Z^momentCost) (Z^heightCost) εm) →
       (B.rows.card:ℝ)≤K*C*Z^(logCost+heightCost+momentCost)*(Z^d)^(Endpoint.balancedRowCount (2*a-1) (1/2-q/(2*a-1))+Δ/4+159*ε+εm+B.mesh+7*ν) := by
   obtain ⟨K₀,hK₀,hcount⟩ := counts.balanced
@@ -55,27 +52,16 @@ theorem balanced_source_count_from_raw_moments
   apply hcard.trans
   exact mul_le_mul_of_nonneg_right
     (hpref d hd hd' C a ε (cutoff (2*a-1) q) (Z^τ) ((Z^d)^(τ/(2*dmax))) i
-      hC ha' B hslots hbin) (Real.rpow_nonneg (Real.rpow_nonneg (by linarith) _) _)
+      hC ha' B hslots hbin) <| Real.rpow_nonneg (Real.rpow_nonneg (by linarith) _) _
 
-theorem high_source_count_from_raw_moments
-    (M : Ideal O) [NeZero M] (H : Subgroup (O ⧸ M)ˣ)
-    (_hH : RayOrthogonality.globalUnits M≤H) (_S : Finset (Ideal O))
-    (φ : ℝ→ℝ) (_hφ : ContDiff ℝ ∞ φ) (_hφc : HasCompactSupport φ)
-    (_hφp : tsupport φ⊆Ioi 0) (_hφ0 : ∀y,0≤φ y) (_hφne : φ≠0)
-    (a₀ b₀ B₀ : ℝ) (_ha₀ : 0<a₀) (_hab₀ : a₀≤b₀) (_hB₀ : 0<B₀)
-    (_hφs : Function.support φ⊆Ioo a₀ b₀) (_hφB : ∀y,φ y≤B₀)
-    (εm : ℝ) (_hεm : 0<εm)
-    (Label : Type) [Fintype Label] (N n : ℕ)
-    (dmin dmax τ logCost heightCost momentCost binWidth : ℝ)
-    (hdmin : 0<dmin) (hdmax : 0<dmax) (hτ : 0<τ)
-    (hl : 0<logCost) (hh : τ<heightCost) (hb : 0<binWidth) (counts : CountParameters M H εm) :
+theorem high_source_count_from_raw_moments :
     ∃K : ℝ,0<K ∧ ∀ᶠZ : ℝ in atTop,
       ∀d : ℝ,dmin≤d → d≤dmax →
       ∀(a ε Δ C q : ℝ) (i : ℕ),i≤n → 5/6<2*a-1 → a≤1 → 0≤ε → ε≤1/1000 → 0≤C →
       ∀{Slot : Type} (B : Batch M H Label Slot (Z^d) a ε
         (cutoff (2*a-1) q) (Z^τ) ((Z^d)^(τ/(2*dmax))) i),
       B.slots.card≤N → B.binWidth=binWidth →
-      (∀bin j J K,∀hne : (B.fiberRows bin j J K).Nonempty,
+      (∀bin j J K,∀hne : B.fiberRows bin j J K |>.Nonempty,
         Moments (B.fiber bin j J K hne) Δ counts.cH counts.kH (C*Z^momentCost) (Z^heightCost) εm) →
       (B.rows.card:ℝ)≤K*C*Z^(logCost+heightCost+momentCost)*(Z^d)^(1-(2*a-1)+78*ε+εm) := by
   obtain ⟨K₀,hK₀,hcount⟩ := counts.high
@@ -93,11 +79,12 @@ theorem high_source_count_from_raw_moments
   apply hcard.trans
   exact mul_le_mul_of_nonneg_right
     (hpref d hd hd' C a ε (cutoff (2*a-1) q) (Z^τ) ((Z^d)^(τ/(2*dmax))) i
-      hC ha' B hslots hbin) (Real.rpow_nonneg (Real.rpow_nonneg (by linarith) _) _)
+      hC ha' B hslots hbin) <| Real.rpow_nonneg (Real.rpow_nonneg (by linarith) _) _
+
+end
 
 theorem adaptive_source_count_from_raw_moments
-    (M : Ideal O) [NeZero M] (H : Subgroup (O ⧸ M)ˣ)
-    (hH : RayOrthogonality.globalUnits M≤H) (S : Finset (Ideal O))
+    (hH : RayOrthogonality.globalUnits M≤H) (S : Finset <| Ideal O)
     (φ : ℝ→ℝ) (hφ : ContDiff ℝ ∞ φ) (hφc : HasCompactSupport φ)
     (hφp : tsupport φ⊆Ioi 0) (hφ0 : ∀y,0≤φ y) (hφne : φ≠0)
     (a₀ b₀ B₀ : ℝ) (ha₀ : 0<a₀) (hab₀ : a₀≤b₀) (hB₀ : 0<B₀)
@@ -116,31 +103,27 @@ theorem adaptive_source_count_from_raw_moments
       B.slots.card≤N → B.binWidth=binWidth →
       B.rows.Nonempty →
       (∀u∈B.rows,rowMean B.slots (Z^d) ((2*a-1)/2) B.binWidth B.widths
-        (physical M H (fun u : FreeRow=>u.val) B.profile B.upper B.widths B.external (Z^d)) u=q) →
-      (∀bin j J K,∀hne : (B.fiberRows bin j J K).Nonempty,
+        (physical M H (fun u : FreeRow=>u.val) B.profile B.upper B.widths B.external <| Z^d) u=q) →
+      (∀bin j J K,∀hne : B.fiberRows bin j J K |>.Nonempty,
         Moments (B.fiber bin j J K hne) Δ (if 2*a-1≤5/6 then counts.cB else counts.cH) (if 2*a-1≤5/6 then counts.kB else counts.kH) (C*Z^momentCost) (Z^heightCost) εm) →
-      (B.rows.card:ℝ)≤K*C*Z^(logCost+heightCost+momentCost)*(Z^d)^(adaptiveRowExponent (2*a-1) q Δ ε εm B.mesh ν) := by
+      (B.rows.card:ℝ)≤K*C*Z^(logCost+heightCost+momentCost)*(Z^d)^adaptiveRowExponent (2*a-1) q Δ ε εm B.mesh ν := by
   obtain ⟨KB,hKB,hbalanced⟩ := balanced_source_count_from_raw_moments
     M H hH S φ hφ hφc hφp hφ0 hφne a₀ b₀ B₀ ha₀ hab₀ hB₀ hφs hφB εm hεm
     Label N n dmin dmax τ logCost heightCost momentCost binWidth hdmin hdmax hτ hl hh hb counts
   obtain ⟨KH,hKH,hhigh⟩ := high_source_count_from_raw_moments
     M H hH S φ hφ hφc hφp hφ0 hφne a₀ b₀ B₀ ha₀ hab₀ hB₀ hφs hφB εm hεm
     Label N n dmin dmax τ logCost heightCost momentCost binWidth hdmin hdmax hτ hl hh hb counts
-  refine ⟨max KB KH,lt_of_lt_of_le hKB (le_max_left _ _),?_⟩
+  refine ⟨max KB KH,lt_of_lt_of_le hKB <| le_max_left _ _,?_⟩
   filter_upwards [hbalanced,hhigh,eventually_ge_atTop (1:ℝ)] with Z hb hh hZ
   intro d hd hd' a ε Δ ν C q i hi ha ha' hε hε' hΔ hΔ' hν hC Slot B hslots hbin hne hq hmom
   by_cases hδ : 2*a-1≤5/6
   · simp only [ite_eq_left hδ] at hmom
     have hc := hb d hd hd' a ε Δ ν C q i hi ha hδ ha' hε hε' hΔ hΔ' hν hC B hslots hbin hne hq hmom
     simp only [adaptiveRowExponent,ite_eq_left hδ]
-    exact hc.trans (by gcongr;exact le_max_left _ _)
+    exact hc.trans <| by gcongr;exact le_max_left _ _
   · simp only [ite_eq_right hδ] at hmom
     have hc := hh d hd hd' a ε Δ C q i hi (lt_of_not_ge hδ) ha' hε hε' hC B hslots hbin hmom
     simp only [adaptiveRowExponent,ite_eq_right hδ]
-    exact hc.trans (by gcongr;exact le_max_right _ _)
+    exact hc.trans <| by gcongr;exact le_max_right _ _
 
-end SevenEighths.ProbeFinalAssembly
-
-end
-
-end OAI
+end OAI.SevenEighths.ProbeFinalAssembly

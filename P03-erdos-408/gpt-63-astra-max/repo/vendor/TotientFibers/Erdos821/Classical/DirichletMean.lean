@@ -10,24 +10,25 @@ public import Mathlib.Order.CompletePartialOrder
 
 /-! Dirichlet-polynomial mean squares from §1 of the source paper. -/
 
-@[expose] public section
-
-open scoped BigOperators
-open MeasureTheory
+@[expose] public noncomputable section
 
 namespace Erdos821.Classical
-
-noncomputable section
+open MeasureTheory
 
 /-- Mellin phase used in the analytic blueprint. -/
-def mellin (n : ℕ) (t : ℝ) : ℂ := Complex.exp (Complex.I * t * Real.log n)
+def mellin (n : ℕ) (t : ℝ) : ℂ := Complex.exp <| Complex.I * t * Real.log n
+
+section
+variable (s : Finset ℕ) (c : ℕ → ℂ)
 
 /-- A finite Dirichlet polynomial. -/
-def dp (s : Finset ℕ) (c : ℕ → ℂ) (t : ℝ) : ℂ :=
+def dp (t : ℝ) : ℂ :=
   ∑ n ∈ s, c n * mellin n t
 
 /-- The coefficient square norm on a finite support. -/
-def sqNorm (s : Finset ℕ) (c : ℕ → ℂ) : ℝ := ∑ n ∈ s, ‖c n‖ ^ 2
+def sqNorm : ℝ := ∑ n ∈ s, ‖c n‖ ^ 2
+
+end
 
 /-- Copy of the architect's `MeanSquares` contract, bridged below. -/
 def MeanSquares : Prop :=
@@ -40,10 +41,7 @@ def MeanSquares : Prop :=
         K * (hi - lo + 1 + Y * Real.log (2 * Y)) * Real.log (2 * Y) ^ 2 *
           sqNorm (Finset.Icc 1 Y) a
 
-lemma ioc_zero_eq_icc_one (Y : ℕ) : Finset.Ioc 0 Y = Finset.Icc 1 Y := by
-  ext n
-  simp only [Finset.mem_Ioc, Finset.mem_Icc]
-  omega
+lemma ioc_zero_eq_icc_one (Y : ℕ) : Finset.Ioc 0 Y = Finset.Icc 1 Y := rfl
 
 lemma mellin_add (n : ℕ) (x y : ℝ) :
     mellin n (x + y) = mellin n x * mellin n y := by
@@ -54,22 +52,24 @@ lemma mellin_add (n : ℕ) (x y : ℝ) :
   ring
 
 lemma mellin_norm (n : ℕ) (x : ℝ) : ‖mellin n x‖ = 1 := by
-  have he : mellin n x = Complex.exp ((x * Real.log n : ℝ) * Complex.I) := by
+  rw [show mellin n x = Complex.exp ((x * Real.log n : ℝ) * Complex.I) by
     unfold mellin
     congr 1
     push_cast
-    ring
-  rw [he]
+    ring]
   exact Complex.norm_exp_ofReal_mul_I _
 
-lemma sqNorm_mellin_mul (s : Finset ℕ) (a : ℕ → ℂ) (x : ℝ) :
+section
+variable (s : Finset ℕ) (a : ℕ → ℂ)
+
+lemma sqNorm_mellin_mul (x : ℝ) :
     sqNorm s (fun n => a n * mellin n x) = sqNorm s a := by
   unfold sqNorm
   apply Finset.sum_congr rfl
   intro n hn
   rw [norm_mul, mellin_norm, mul_one]
 
-lemma dp_shift (s : Finset ℕ) (a : ℕ → ℂ) (x y : ℝ) :
+lemma dp_shift (x y : ℝ) :
     dp s a (x + y) = dp s (fun n => a n * mellin n x) y := by
   unfold dp
   apply Finset.sum_congr rfl
@@ -77,18 +77,23 @@ lemma dp_shift (s : Finset ℕ) (a : ℕ → ℂ) (x y : ℝ) :
   rw [mellin_add]
   ring
 
+end
+
 lemma intervalIntegral_symmetric_reflect (T : ℝ) (f : ℝ → ℝ) :
     (∫ t : ℝ in -T..T, f (-t)) = (∫ t : ℝ in -T..T, f t) := by
   simp
 
 lemma mrt_negative_phase_eq_dp (n : ℕ) (t : ℝ) :
-    Complex.exp (((-Real.log (n : ℝ) * t : ℝ) * Complex.I)) = mellin n (-t) := by
+    Complex.exp ((-Real.log (n : ℝ) * t : ℝ) * Complex.I) = mellin n (-t) := by
   unfold mellin
   congr 1
   push_cast
   ring
 
-lemma mrtExponentialPolynomial_eq_dp (Y : ℕ) (a : ℕ → ℂ) (t : ℝ) :
+section
+variable (Y : ℕ) (a : ℕ → ℂ)
+
+lemma mrtExponentialPolynomial_eq_dp (t : ℝ) :
     OAI.TwoPointCorrelations.mrtExponentialPolynomial (Finset.Ioc 0 Y) a
         (fun n => -Real.log (n : ℝ)) t = dp (Finset.Icc 1 Y) a (-t) := by
   unfold OAI.TwoPointCorrelations.mrtExponentialPolynomial dp
@@ -97,7 +102,7 @@ lemma mrtExponentialPolynomial_eq_dp (Y : ℕ) (a : ℕ → ℂ) (t : ℝ) :
   intro n hn
   rw [mrt_negative_phase_eq_dp]
 
-lemma symmetric_mean_square (Y : ℕ) (a : ℕ → ℂ) {T : ℝ} (hT : 0 < T) :
+lemma symmetric_mean_square {T : ℝ} (hT : 0 < T) :
     (∫ t : ℝ in -T..T, ‖dp (Finset.Icc 1 Y) a t‖ ^ 2) ≤
       8 * Real.exp 1 * (T + Y) * sqNorm (Finset.Icc 1 Y) a := by
   have hm := OAI.TwoPointCorrelations.mrt_dirichlet_mean_square Y a hT
@@ -105,45 +110,45 @@ lemma symmetric_mean_square (Y : ℕ) (a : ℕ → ℂ) {T : ℝ} (hT : 0 < T) :
       (∫ t : ℝ in -T..T,
           ‖OAI.TwoPointCorrelations.mrtExponentialPolynomial
             (Finset.Ioc 0 Y) a (fun n => -Real.log (n : ℝ)) t‖ ^ 2) =
-        (∫ t : ℝ in -T..T, ‖dp (Finset.Icc 1 Y) a t‖ ^ 2) := by
-    calc
-      _ = ∫ t : ℝ in -T..T, ‖dp (Finset.Icc 1 Y) a (-t)‖ ^ 2 := by
+        (∫ t : ℝ in -T..T, ‖dp (Finset.Icc 1 Y) a t‖ ^ 2) := Eq.trans (by
         congr 1
         funext t
-        rw [mrtExponentialPolynomial_eq_dp]
-      _ = _ := intervalIntegral_symmetric_reflect T
-        (fun t => ‖dp (Finset.Icc 1 Y) a t‖ ^ 2)
+        rw [mrtExponentialPolynomial_eq_dp])
+      (intervalIntegral_symmetric_reflect T
+        (‖dp (Finset.Icc 1 Y) a ·‖ ^ 2))
   rw [hreflect] at hm
-  simpa only [sqNorm, ioc_zero_eq_icc_one] using hm
+  exact hm
 
-
-
-
+end
 
 lemma mellin_hasDerivAt (n : ℕ) (x : ℝ) :
-    HasDerivAt (fun t => mellin n t)
+    HasDerivAt (mellin n)
       (Complex.I * Real.log n * mellin n x) x := by
-  have h := (((hasDerivAt_id x).ofReal_comp).const_mul
-    (Complex.I * (Real.log n : ℂ))).cexp
-  convert h using 1
+  convert (hasDerivAt_id x |>.ofReal_comp).const_mul
+    (Complex.I * (Real.log n : ℂ)) |>.cexp using 1
   · ext t
     simp [mellin]
     ring_nf
   · simp [mellin]
     ring_nf
 
-lemma dp_hasDerivAt (s : Finset ℕ) (a : ℕ → ℂ) (x : ℝ) :
-    HasDerivAt (fun t => dp s a t)
-      (dp s (fun n => a n * (Complex.I * Real.log n)) x) x := by
-  change HasDerivAt (fun t => ∑ n ∈ s, a n * mellin n t)
-    (∑ n ∈ s, (a n * (Complex.I * Real.log n)) * mellin n x) x
-  simpa only [mul_assoc] using
-    HasDerivAt.fun_sum (fun n (_ : n ∈ s) => (mellin_hasDerivAt n x).const_mul (a n))
+section
+variable (s : Finset ℕ) (a : ℕ → ℂ)
 
-lemma dp_derivative_continuous (s : Finset ℕ) (a : ℕ → ℂ) :
-    Continuous (fun t => dp s (fun n => a n * (Complex.I * Real.log n)) t) := by
+lemma dp_hasDerivAt (x : ℝ) :
+    HasDerivAt (dp s a)
+      (dp s (fun n => a n * (Complex.I * Real.log n)) x) x := by
+  change HasDerivAt (∑ n ∈ s, a n * mellin n ·)
+    (∑ n ∈ s, a n * (Complex.I * Real.log n) * mellin n x) x
+  simpa only [mul_assoc] using
+    HasDerivAt.fun_sum fun n (_ : n ∈ s) => mellin_hasDerivAt n x |>.const_mul <| a n
+
+lemma dp_derivative_continuous :
+    Continuous <| dp s fun n => a n * (Complex.I * Real.log n) := by
   unfold dp mellin
   fun_prop
+
+end
 
 lemma half_lt_log_two_mul_nat {Y : ℕ} (hY : Y ≠ 0) :
     (1 / 2 : ℝ) < Real.log (2 * Y) := by
@@ -151,12 +156,15 @@ lemma half_lt_log_two_mul_nat {Y : ℕ} (hY : Y ≠ 0) :
     exact_mod_cast (Nat.one_le_iff_ne_zero.mpr hY)
   have htwo : (1 / 2 : ℝ) < Real.log 2 := by linarith [Real.log_two_gt_d9]
   apply htwo.trans_le
-  apply Real.log_le_log (by norm_num)
+  apply Real.log_le_log <| by norm_num
   nlinarith
+
+section
+variable (Y : ℕ) (a : ℕ → ℂ)
 
 /-- Translation of a symmetric mean-square estimate to an arbitrary
 interval; the coefficient phases introduced by translation preserve `sqNorm`. -/
-lemma continuous_of_symmetric_mean (Y : ℕ) (a : ℕ → ℂ) (lo hi : ℝ)
+lemma continuous_of_symmetric_mean (lo hi : ℝ)
     (hlohi : lo ≤ hi)
     (hsym : ∀ (b : ℕ → ℂ) (T : ℝ), 0 < T →
       (∫ t : ℝ in -T..T, ‖dp (Finset.Icc 1 Y) b t‖ ^ 2) ≤
@@ -176,12 +184,11 @@ lemma continuous_of_symmetric_mean (Y : ℕ) (a : ℕ → ℂ) (lo hi : ℝ)
     positivity
   have hlt : lo < hi := by
     by_contra h
-    have h' : hi ≤ lo := le_of_not_gt h
-    exact hI (le_antisymm hlohi h')
-  let T : ℝ := (hi - lo) / 2
-  let mid : ℝ := (lo + hi) / 2
+    exact hI <| le_antisymm hlohi <| le_of_not_gt h
+  let T := (hi - lo) / 2
+  let mid := (lo + hi) / 2
   let s := Finset.Icc 1 Y
-  let b : ℕ → ℂ := fun n => a n * mellin n mid
+  let b := fun n => a n * mellin n mid
   have hT : 0 < T := by dsimp [T]; linarith
   have hleft : mid - T = lo := by dsimp [mid, T]; ring
   have hright : mid + T = hi := by dsimp [mid, T]; ring
@@ -192,21 +199,18 @@ lemma continuous_of_symmetric_mean (Y : ℕ) (a : ℕ → ℂ) (lo hi : ℝ)
       (∫ t : ℝ in lo..hi, ‖dp s a t‖ ^ 2) =
         (∫ x : ℝ in -T..T, ‖dp s b x‖ ^ 2) := by
     calc
-      _ = ∫ x : ℝ in (-T) + mid..T + mid, ‖dp s a x‖ ^ 2 := by
-        simp only [show -T + mid = lo by linarith, show T + mid = hi by linarith]
-      _ = ∫ x : ℝ in -T..T, ‖dp s a (x + mid)‖ ^ 2 :=
-        (intervalIntegral.integral_comp_add_right (fun x => ‖dp s a x‖ ^ 2) mid).symm
-      _ = ∫ x : ℝ in -T..T, ‖dp s b x‖ ^ 2 := by
-        congr 1
-        funext x
-        rw [hdp]
+      _ = ∫ x : ℝ in -T..T, ‖dp s a <| x + mid‖ ^ 2 :=
+        Eq.trans (by
+        grind) (intervalIntegral.integral_comp_add_right (‖dp s a ·‖ ^ 2) mid).symm
+      _ = _ := by
+        grind
   have hcoeff : sqNorm s b = sqNorm s a := by
     simpa [b] using (sqNorm_mellin_mul s a mid)
   have hS : 0 ≤ sqNorm s a := Finset.sum_nonneg fun n hn => sq_nonneg _
   have hLhalf := half_lt_log_two_mul_nat hY
   have hYbound : (Y : ℝ) ≤ 2 * (Y : ℝ) * Real.log (2 * Y) := by
     nlinarith [mul_nonneg (Nat.cast_nonneg Y)
-      (sub_nonneg.mpr (show (1 : ℝ) ≤ 2 * Real.log (2 * Y) by linarith))]
+      (sub_nonneg.mpr <| show (1 : ℝ) ≤ 2 * Real.log (2 * Y) by linarith)]
   have htime : T + Y ≤ 2 * (hi - lo + Y * Real.log (2 * Y)) := by
     dsimp [T]
     nlinarith [hYbound, sub_nonneg.mpr hlohi]
@@ -217,14 +221,12 @@ lemma continuous_of_symmetric_mean (Y : ℕ) (a : ℕ → ℂ) (lo hi : ℝ)
     calc
       _ ≤ 8 * Real.exp 1 * (2 * (hi - lo + Y * Real.log (2 * Y))) *
             sqNorm s a := by
-        apply mul_le_mul_of_nonneg_right
-        · exact mul_le_mul_of_nonneg_left htime (by positivity)
-        · exact hS
+        gcongr
       _ = _ := by ring
   rw [htranslate]
   exact hm.trans hscale
 
-lemma dp_derivative_sqNorm_le (Y : ℕ) (a : ℕ → ℂ) :
+lemma dp_derivative_sqNorm_le :
     sqNorm (Finset.Icc 1 Y) (fun n => a n * (Complex.I * Real.log n)) ≤
       Real.log (2 * Y) ^ 2 * sqNorm (Finset.Icc 1 Y) a := by
   by_cases hY : Y = 0
@@ -232,8 +234,6 @@ lemma dp_derivative_sqNorm_le (Y : ℕ) (a : ℕ → ℂ) :
   have hYpos : 0 < (Y : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero hY
   have hYone : (1 : ℝ) ≤ (Y : ℝ) := by
     exact_mod_cast (Nat.one_le_iff_ne_zero.mpr hY)
-  have hL : 0 < Real.log (2 * (Y : ℝ)) :=
-    Real.log_pos (by nlinarith)
   simp only [sqNorm]
   rw [Finset.mul_sum]
   apply Finset.sum_le_sum
@@ -241,61 +241,61 @@ lemma dp_derivative_sqNorm_le (Y : ℕ) (a : ℕ → ℂ) :
   have hn' := Finset.mem_Icc.mp hn
   have hn1 : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn'.1
   have hnY : (n : ℝ) ≤ (Y : ℝ) := by exact_mod_cast hn'.2
-  have hlog0 : 0 ≤ Real.log (n : ℝ) := Real.log_nonneg hn1
-  have hlogn : Real.log (n : ℝ) ≤ Real.log (2 * (Y : ℝ)) := by
-    calc
-      Real.log (n : ℝ) ≤ Real.log (Y : ℝ) :=
-        Real.log_le_log (by positivity) hnY
-      _ ≤ Real.log (2 * (Y : ℝ)) :=
-        Real.log_le_log hYpos (by nlinarith)
+  have hlogn : Real.log (n : ℝ) ≤ Real.log (2 * (Y : ℝ)) := le_trans (Real.log_le_log (by positivity) hnY)
+      <| Real.log_le_log hYpos <| by nlinarith
   have hlogabs : |Real.log (n : ℝ)| ≤ Real.log (2 * (Y : ℝ)) := by
-    rw [abs_of_nonneg hlog0]
+    rw [abs_of_nonneg <| Real.log_nonneg hn1]
     exact hlogn
   have hpow := pow_le_pow_left₀ (abs_nonneg _) hlogabs 2
   rw [norm_mul, norm_mul, Complex.norm_I, one_mul, Complex.norm_real,
     Real.norm_eq_abs, mul_pow]
-  simpa [mul_comm] using mul_le_mul_of_nonneg_left hpow (sq_nonneg ‖a n‖)
+  simpa [mul_comm] using mul_le_mul_of_nonneg_left hpow <| sq_nonneg ‖a n‖
+
+end
+
+section
+variable (F G : ℝ → ℂ) (hF : ∀ x, HasDerivAt F (G x) x) (hG : Continuous G)
+include hF hG
 
 /-- The one-dimensional Sobolev inequality on a unit interval. -/
-lemma local_sampling (F G : ℝ → ℂ) (hF : ∀ x, HasDerivAt F (G x) x)
-    (hG : Continuous G) (t : ℝ) :
+lemma local_sampling (t : ℝ) :
     ‖F t‖ ^ 2 ≤ ∫ x in t..t + 1, 2 * ‖F x‖ ^ 2 + ‖G x‖ ^ 2 := by
-  have hc : Continuous F := continuous_iff_continuousAt.mpr
-    (fun x => (hF x).continuousAt)
-  let U : ℝ → ℝ := fun x => ‖F x‖ ^ 2
-  let B : ℝ → ℝ := fun x => ‖F x‖ ^ 2 + ‖G x‖ ^ 2
+  have hc := continuous_iff_continuousAt.mpr
+    fun x => hF x |>.continuousAt
+  let U := fun x => ‖F x‖ ^ 2
+  let B := fun x => ‖F x‖ ^ 2 + ‖G x‖ ^ 2
   have huc : Continuous U := hc.norm.pow 2
-  have hbc : Continuous B := (hc.norm.pow 2).add (hG.norm.pow 2)
-  have hb0 : ∀ x, 0 ≤ B x := fun x => add_nonneg (sq_nonneg _) (sq_nonneg _)
-  have hud : ∀ x, DifferentiableAt ℝ U x := fun x => (hF x).norm_sq.differentiableAt
+  have hbc : Continuous B := hc.norm.pow 2 |>.add <| hG.norm.pow 2
+  have hb0 : ∀ x, 0 ≤ B x := fun x => add_nonneg (sq_nonneg _) <| sq_nonneg _
+  have hud := fun x => hF x |>.norm_sq.differentiableAt
   have hbd : ∀ x, ‖deriv U x‖ ≤ B x := by
     intro x
     dsimp only [U]
-    rw [(hF x).norm_sq.deriv, norm_mul]
-    have hi := norm_inner_le_norm (𝕜 := ℝ) (F x) (G x)
+    rw [hF x |>.norm_sq.deriv, norm_mul]
+    have hi := norm_inner_le_norm (𝕜 := ℝ) (F x) <| G x
     norm_num only [Real.norm_ofNat]
     dsimp only [B]
     nlinarith [sq_nonneg (‖F x‖ - ‖G x‖)]
   have hp (x : ℝ) (hx : x ∈ Set.Icc t (t + 1)) :
       U t ≤ U x + ∫ z in t..t + 1, B z := by
     have hd := norm_sub_le_integral_of_norm_deriv_le_of_le hx.1 huc.continuousOn
-      (fun z hz => (hud z).differentiableWithinAt)
-      (Filter.Eventually.of_forall (fun z _ => hbd z)) (hbc.intervalIntegrable t x)
+      (fun z hz => hud z |>.differentiableWithinAt)
+      (Filter.Eventually.of_forall fun z _ => hbd z) <| hbc.intervalIntegrable t x
     have hm := intervalIntegral.integral_mono_interval («μ» := volume) (le_refl t) hx.1 hx.2
-      (Filter.Eventually.of_forall hb0) (hbc.intervalIntegrable t (t + 1))
+      (Filter.Eventually.of_forall hb0) <| hbc.intervalIntegrable t <| t + 1
     rw [Real.norm_eq_abs] at hd
-    have ha := neg_le_abs (U x - U t)
+    have ha := neg_le_abs <| U x - U t
     linarith
   have hh := intervalIntegral.integral_mono_on («μ» := volume) (by linarith : t ≤ t + 1)
     intervalIntegrable_const
     (huc.intervalIntegrable t (t + 1) |>.add intervalIntegrable_const) hp
-  rw [intervalIntegral.integral_add (huc.intervalIntegrable t (t + 1))
+  rw [intervalIntegral.integral_add (huc.intervalIntegrable t <| t + 1)
     intervalIntegrable_const] at hh
   simp only [intervalIntegral.integral_const, smul_eq_mul] at hh
   have he : ∫ x in t..t + 1, 2 * ‖F x‖ ^ 2 + ‖G x‖ ^ 2 =
       (∫ x in t..t + 1, U x) + (∫ x in t..t + 1, B x) := by
-    rw [← intervalIntegral.integral_add (huc.intervalIntegrable t (t + 1))
-      (hbc.intervalIntegrable t (t + 1))]
+    rw [← intervalIntegral.integral_add (huc.intervalIntegrable t <| t + 1)
+      <| hbc.intervalIntegrable t <| t + 1]
     congr 1
     ext x
     dsimp [U, B]
@@ -306,19 +306,18 @@ lemma local_sampling (F G : ℝ → ℂ) (hF : ∀ x, HasDerivAt F (G x) x)
 
 /-- Sampling at points separated by one is bounded by the energy on their
 unit intervals; those intervals have disjoint interiors. -/
-lemma spaced_sampling (F G : ℝ → ℂ) (hF : ∀ x, HasDerivAt F (G x) x)
-    (hG : Continuous G) (E : Finset ℝ) {lo hi : ℝ}
+lemma spaced_sampling (E : Finset ℝ) {lo hi : ℝ}
     (hE : ∀ t ∈ E, t ∈ Set.Icc lo hi)
     (hsep : ∀ t ∈ E, ∀ u ∈ E, t ≠ u → 1 ≤ |t - u|) :
     ∑ t ∈ E, ‖F t‖ ^ 2 ≤
       ∫ x in Set.Icc lo (hi + 1), 2 * ‖F x‖ ^ 2 + ‖G x‖ ^ 2 := by
   classical
-  let Q : ℝ → ℝ := fun x => 2 * ‖F x‖ ^ 2 + ‖G x‖ ^ 2
-  have hfc : Continuous F := continuous_iff_continuousAt.mpr
-    (fun x => (hF x).continuousAt)
+  let Q := fun x => 2 * ‖F x‖ ^ 2 + ‖G x‖ ^ 2
+  have hfc := continuous_iff_continuousAt.mpr
+    fun x => (hF x).continuousAt
   have hqc : Continuous Q := by dsimp [Q]; fun_prop
-  have hqd : Set.Pairwise (↑E) (fun t u : ℝ =>
-      Disjoint (Set.Ioc t (t + 1)) (Set.Ioc u (u + 1))) := by
+  have hqd : Set.Pairwise (↑E) fun t u : ℝ =>
+      Disjoint (Set.Ioc t <| t + 1) <| Set.Ioc u <| u + 1 := by
     intro t ht u hu htu
     apply Set.disjoint_left.mpr
     intro x hx hy
@@ -337,12 +336,13 @@ lemma spaced_sampling (F G : ℝ → ℂ) (hF : ∀ x, HasDerivAt F (G x) x)
       intro t ht
       simpa only [intervalIntegral.integral_of_le (by linarith : t ≤ t + 1)] using
         local_sampling F G hF hG t
-    _ = ∫ x in ⋃ t ∈ E, Set.Ioc t (t + 1), Q x := by
-      exact (integral_biUnion_finset E (fun _ _ => measurableSet_Ioc) hqd
-        (fun t _ => hqc.integrableOn_Ioc)).symm
-    _ ≤ _ := setIntegral_mono_set hqc.integrableOn_Icc
-      (Filter.Eventually.of_forall (fun x => by dsimp [Q]; positivity))
+    _ ≤ _ :=
+      le_of_eq_of_le ((integral_biUnion_finset E (fun _ _ => measurableSet_Ioc) hqd
+        (fun t _ => hqc.integrableOn_Ioc)).symm) <| setIntegral_mono_set hqc.integrableOn_Icc
+      (Filter.Eventually.of_forall fun x => by positivity)
       hsub.eventuallyLE
+
+end
 
 /-- The discrete estimate follows from the continuous bound on the interval
 extended by one unit, together with the derivative energy bound. -/
@@ -363,68 +363,52 @@ lemma discrete_of_interval_mean (C : ℝ) (hC : 0 < C) (Y : ℕ) (a : ℕ → �
   have hLhalf : (1 / 2 : ℝ) < Real.log (2 * (Y : ℝ)) := by
     have htwo : (1 / 2 : ℝ) < Real.log 2 := by linarith [Real.log_two_gt_d9]
     apply htwo.trans_le
-    apply Real.log_le_log (by norm_num)
+    apply Real.log_le_log <| by norm_num
     nlinarith
   let s := Finset.Icc 1 Y
-  let b : ℕ → ℂ := fun n => a n * (Complex.I * Real.log n)
-  let F : ℝ → ℂ := fun t => dp s a t
-  let G : ℝ → ℂ := fun t => dp s b t
-  let M : ℝ := hi - lo + 1 + Y * Real.log (2 * Y)
-  let L : ℝ := Real.log (2 * (Y : ℝ))
+  let b := fun n => a n * (Complex.I * Real.log n)
+  let F := dp s a
+  let G := dp s b
+  let M := hi - lo + 1 + Y * Real.log (2 * Y)
+  let L := Real.log <| 2 * (Y : ℝ)
   have hM : 0 ≤ M := by
     dsimp [M]
     have hlog : 0 ≤ Real.log (2 * (Y : ℝ)) := by linarith
     positivity
   have hS : 0 ≤ sqNorm s a := Finset.sum_nonneg fun n hn => sq_nonneg _
-  have hS' : 0 ≤ sqNorm s b := Finset.sum_nonneg fun n hn => sq_nonneg _
-  have hFderiv : ∀ x, HasDerivAt F (G x) x := by
-    intro x
-    exact dp_hasDerivAt s a x
-  have hGcont : Continuous G := by
-    exact dp_derivative_continuous s a
-  have hsample :
-      (∑ t ∈ E, ‖F t‖ ^ 2) ≤
-        ∫ x in Set.Icc lo (hi + 1), 2 * ‖F x‖ ^ 2 + ‖G x‖ ^ 2 :=
+  have hFderiv : ∀ x, HasDerivAt F (G x) x := fun x => dp_hasDerivAt s a x
+  have hGcont := dp_derivative_continuous s a
+  have hsample :=
     spaced_sampling F G hFderiv hGcont E
-      (fun t ht => Set.mem_Icc.mpr (hE t ht)) hsep
-  have hFcont : Continuous F := continuous_iff_continuousAt.mpr
-    (fun x => (hFderiv x).continuousAt)
-  have hFc : Continuous (fun x => ‖F x‖ ^ 2) := hFcont.norm.pow 2
-  have hGc : Continuous (fun x => ‖G x‖ ^ 2) := hGcont.norm.pow 2
-  have hFi : IntegrableOn (fun x => 2 * ‖F x‖ ^ 2) (Set.Icc lo (hi + 1)) :=
+      (fun t ht => Set.mem_Icc.mpr <| hE t ht) hsep
+  have hFc := continuous_iff_continuousAt.mpr
+    (fun x => hFderiv x |>.continuousAt) |>.norm.pow 2
+  have hGc := hGcont.norm.pow 2
+  have hFi : IntegrableOn (2 * ‖F ·‖ ^ 2) <| Set.Icc lo <| hi + 1 :=
     hFc.integrableOn_Icc.const_mul 2
-  have hGi : IntegrableOn (fun x => ‖G x‖ ^ 2) (Set.Icc lo (hi + 1)) :=
+  have hGi : IntegrableOn (‖G ·‖ ^ 2) <| Set.Icc lo <| hi + 1 :=
     hGc.integrableOn_Icc
   have hFset :
       (∫ x in Set.Icc lo (hi + 1), ‖F x‖ ^ 2) =
-        (∫ x : ℝ in lo..hi + 1, ‖F x‖ ^ 2) := by
-    calc
-      _ = ∫ x in Set.Ioc lo (hi + 1), ‖F x‖ ^ 2 :=
-        MeasureTheory.integral_Icc_eq_integral_Ioc
-      _ = ∫ x : ℝ in lo..hi + 1, ‖F x‖ ^ 2 :=
-        (intervalIntegral.integral_of_le (by linarith : lo ≤ hi + 1)).symm
+        (∫ x : ℝ in lo..hi + 1, ‖F x‖ ^ 2) := Eq.trans MeasureTheory.integral_Icc_eq_integral_Ioc
+      (intervalIntegral.integral_of_le (by linarith : lo ≤ hi + 1)).symm
   have hGset :
       (∫ x in Set.Icc lo (hi + 1), ‖G x‖ ^ 2) =
-        (∫ x : ℝ in lo..hi + 1, ‖G x‖ ^ 2) := by
-    calc
-      _ = ∫ x in Set.Ioc lo (hi + 1), ‖G x‖ ^ 2 :=
-        MeasureTheory.integral_Icc_eq_integral_Ioc
-      _ = ∫ x : ℝ in lo..hi + 1, ‖G x‖ ^ 2 :=
-        (intervalIntegral.integral_of_le (by linarith : lo ≤ hi + 1)).symm
+        (∫ x : ℝ in lo..hi + 1, ‖G x‖ ^ 2) := Eq.trans MeasureTheory.integral_Icc_eq_integral_Ioc
+      (intervalIntegral.integral_of_le (by linarith : lo ≤ hi + 1)).symm
   have henergy :
       (∫ x in Set.Icc lo (hi + 1), 2 * ‖F x‖ ^ 2 + ‖G x‖ ^ 2) =
         2 * (∫ x : ℝ in lo..hi + 1, ‖F x‖ ^ 2) +
           (∫ x : ℝ in lo..hi + 1, ‖G x‖ ^ 2) := by
-    calc
-      _ = 2 * (∫ x in Set.Icc lo (hi + 1), ‖F x‖ ^ 2) +
-            (∫ x in Set.Icc lo (hi + 1), ‖G x‖ ^ 2) := by
-        rw [MeasureTheory.integral_add hFi hGi, MeasureTheory.integral_const_mul]
-      _ = _ := by rw [hFset, hGset]
-  have hlen : (hi + 1 - lo) + Y * Real.log (2 * Y) = M := by
+    trans 2 * (∫ x in Set.Icc lo (hi + 1), ‖F x‖ ^ 2) +
+            (∫ x in Set.Icc lo (hi + 1), ‖G x‖ ^ 2)
+    · rw [MeasureTheory.integral_add hFi hGi, MeasureTheory.integral_const_mul]
+    · rw [hFset, hGset]
+  have hlen : hi + 1 - lo + Y * Real.log (2 * Y) = M := by
     dsimp [M]
     ring
-  have hmeanF := hmean a lo (hi + 1) (by linarith)
-  have hmeanG := hmean b lo (hi + 1) (by linarith)
+  have hmeanF := hmean a lo (hi + 1) <| by linarith
+  have hmeanG := hmean b lo (hi + 1) <| by linarith
   rw [hlen] at hmeanF hmeanG
   have hFbound :
       (∫ x : ℝ in lo..hi + 1, ‖F x‖ ^ 2) ≤ C * M * sqNorm s a := by
@@ -432,45 +416,18 @@ lemma discrete_of_interval_mean (C : ℝ) (hC : 0 < C) (Y : ℕ) (a : ℕ → �
   have hGbound :
       (∫ x : ℝ in lo..hi + 1, ‖G x‖ ^ 2) ≤ C * M * sqNorm s b := by
     simpa [G, s, b] using hmeanG
-  have hderivNorm : sqNorm s b ≤ L ^ 2 * sqNorm s a := by
-    simpa [s, b, L] using dp_derivative_sqNorm_le Y a
   have hGbound' :
-      (∫ x : ℝ in lo..hi + 1, ‖G x‖ ^ 2) ≤ C * M * L ^ 2 * sqNorm s a := by
-    calc
-      _ ≤ C * M * sqNorm s b := hGbound
-      _ ≤ C * M * (L ^ 2 * sqNorm s a) :=
-        mul_le_mul_of_nonneg_left hderivNorm (mul_nonneg hC.le hM)
-      _ = _ := by ring
+      (∫ x : ℝ in lo..hi + 1, ‖G x‖ ^ 2) ≤ C * M * L ^ 2 * sqNorm s a := le_trans hGbound <| le_of_le_of_eq (mul_le_mul_of_nonneg_left (by
+          simpa [s, b, L] using dp_derivative_sqNorm_le Y a) <| mul_nonneg hC.le hM) <| by ring
   have hcombined :
       2 * (∫ x : ℝ in lo..hi + 1, ‖F x‖ ^ 2) +
           (∫ x : ℝ in lo..hi + 1, ‖G x‖ ^ 2) ≤
-        C * M * (2 + L ^ 2) * sqNorm s a := by
-    calc
-      _ ≤ 2 * (C * M * sqNorm s a) + C * M * L ^ 2 * sqNorm s a :=
-        add_le_add (mul_le_mul_of_nonneg_left hFbound (by norm_num)) hGbound'
-      _ = _ := by ring
-  have hLsq : (1 / 2 : ℝ) ^ 2 ≤ L ^ 2 :=
-    pow_le_pow_left₀ (by norm_num) hLhalf.le 2
-  have hfactor : 2 + L ^ 2 ≤ 9 * L ^ 2 := by nlinarith [hLsq]
+        C * M * (2 + L ^ 2) * sqNorm s a := le_of_le_of_eq (add_le_add (mul_le_mul_of_nonneg_left hFbound <| by norm_num) hGbound') <| by ring
+  have hfactor : 2 + L ^ 2 ≤ 9 * L ^ 2 := by nlinarith [(pow_le_pow_left₀ (by norm_num) hLhalf.le 2)]
   have hscale : C * M * (2 + L ^ 2) * sqNorm s a ≤
-      9 * C * M * L ^ 2 * sqNorm s a := by
-    calc
-      _ ≤ (C * M * (9 * L ^ 2)) * sqNorm s a :=
-        mul_le_mul_of_nonneg_right
-          (mul_le_mul_of_nonneg_left hfactor (mul_nonneg hC.le hM)) hS
-      _ = _ := by ring
-  calc
-    (∑ t ∈ E, ‖dp (Finset.Icc 1 Y) a t‖ ^ 2) = ∑ t ∈ E, ‖F t‖ ^ 2 := by
-      simp [F, s]
-    _ ≤ ∫ x in Set.Icc lo (hi + 1), 2 * ‖F x‖ ^ 2 + ‖G x‖ ^ 2 := hsample
-    _ = 2 * (∫ x : ℝ in lo..hi + 1, ‖F x‖ ^ 2) +
-          (∫ x : ℝ in lo..hi + 1, ‖G x‖ ^ 2) := henergy
-    _ ≤ C * M * (2 + L ^ 2) * sqNorm s a := hcombined
-    _ ≤ 9 * C * M * L ^ 2 * sqNorm s a := hscale
-    _ = 9 * C * (hi - lo + 1 + Y * Real.log (2 * Y)) *
-          Real.log (2 * Y) ^ 2 * sqNorm (Finset.Icc 1 Y) a := by
-      simp [M, L, s]
-
+      9 * C * M * L ^ 2 * sqNorm s a := le_of_le_of_eq (mul_le_mul_of_nonneg_right
+          (mul_le_mul_of_nonneg_left hfactor <| mul_nonneg hC.le hM) hS) <| by ring
+  linarith
 
 lemma continuous_mean_square_bound (Y : ℕ) (a : ℕ → ℂ) (lo hi : ℝ)
     (hlohi : lo ≤ hi) :
@@ -478,12 +435,12 @@ lemma continuous_mean_square_bound (Y : ℕ) (a : ℕ → ℂ) (lo hi : ℝ)
       16 * Real.exp 1 * (hi - lo + Y * Real.log (2 * Y)) *
         sqNorm (Finset.Icc 1 Y) a :=
   continuous_of_symmetric_mean Y a lo hi hlohi
-    (fun b _ hT => symmetric_mean_square Y b hT)
+    fun b _ hT => symmetric_mean_square Y b hT
 
 /-- The uniform continuous and separated-point Dirichlet-polynomial mean
 square estimates from Lemma 1.4 of the paper. -/
 theorem meanSquares : MeanSquares := by
-  let C : ℝ := 16 * Real.exp 1
+  let C := 16 * Real.exp 1
   have hC : 0 < C := by dsimp [C]; positivity
   refine ⟨9 * C, by positivity, ?_⟩
   intro Y a lo hi hlohi
@@ -496,22 +453,16 @@ theorem meanSquares : MeanSquares := by
     have hS : 0 ≤ sqNorm (Finset.Icc 1 Y) a :=
       Finset.sum_nonneg fun n hn => sq_nonneg _
     have hFactor : C ≤ 9 * C := by nlinarith
-    have hscale : C * (hi - lo + Y * Real.log (2 * Y)) *
-          sqNorm (Finset.Icc 1 Y) a ≤
-        9 * C * (hi - lo + Y * Real.log (2 * Y)) *
-          sqNorm (Finset.Icc 1 Y) a := by
+    exact hcont.trans <| by
       have hCX : C * (hi - lo + Y * Real.log (2 * Y)) ≤
           9 * C * (hi - lo + Y * Real.log (2 * Y)) :=
-        mul_le_mul_of_nonneg_right hFactor (by positivity)
+        mul_le_mul_of_nonneg_right hFactor <| by positivity
       exact mul_le_mul_of_nonneg_right hCX hS
-    exact hcont.trans hscale
   · intro E hE hsep
     exact discrete_of_interval_mean C hC Y a
-      (fun b left right hleft => continuous_mean_square_bound Y b left right hleft)
+      (continuous_mean_square_bound Y)
       lo hi hlohi E hE hsep
 
-theorem blueprint_meanSquares : Erdos821.Blueprint.MeanSquares := by exact meanSquares
-
-end
+theorem blueprint_meanSquares : Erdos821.Blueprint.MeanSquares := meanSquares
 
 end Erdos821.Classical

@@ -1,6 +1,6 @@
 module
 
-public import Erdos408.TwoSided.Endpoint.Constant.Glue
+public import Erdos408.TwoSided.Endpoint.Constant.Piece
 public import Erdos408.TwoSided.Endpoint.Constant.Kernel
 
 /-!
@@ -19,59 +19,67 @@ polynomial `A_β(t) = e^{-jδ} ∑_{p} e(hpβ/k) p^{iσ} p^{it}` and the residua
 @[expose] public section
 
 namespace Erdos408.TwoSided.ConstHigh
-
 open Finset
 
+section
+variable (δ : ℝ) (i : ℕ)
+
 /-- The geometric grid `⌊e^{iδ}⌋`. -/
-noncomputable def grid (δ : ℝ) (i : ℕ) : ℕ :=
+noncomputable def grid : ℕ :=
   ⌊Real.exp (i * δ)⌋₊
 
 /-- The grid interval `(⌊e^{iδ}⌋, ⌊e^{(i + 1)δ}⌋]`. -/
-noncomputable def gridPiece (δ : ℝ) (i : ℕ) : Finset ℕ :=
-  Ioc (grid δ i) (grid δ (i + 1))
+noncomputable def gridPiece : Finset ℕ :=
+  Ioc (grid δ i) <| grid δ <| i + 1
+
+end
 
 /-- The additive twist `e(hm/k)`. -/
 noncomputable def twist (h : ℤ) (k m : ℕ) : ℂ :=
-  Complex.exp (2 * Real.pi * Complex.I * (h * m / k : ℝ))
+  Complex.exp <| 2 * Real.pi * Complex.I * (h * m / k : ℝ)
 
 section Boxes
-
 variable (Y σ δ : ℝ) (h : ℤ) (k : ℕ) (Ps : Finset ℕ) (κ : ℂ) (H : ℕ → ℂ) (ψ : ℝ → ℂ)
 
 /-- The primes of `Ps` in the grid interval `j`. -/
 noncomputable def boxPrimes (j : ℕ) : Finset ℕ :=
-  (gridPiece δ j).filter (· ∈ Ps)
+  gridPiece δ j |>.filter (· ∈ Ps)
+
+section
+variable (j i : ℕ)
 
 /-- The box `(j, i)` of the constant part:
 `T_{ji}(t) = κ Y⁻¹ ∑_{p, n} ψ(pn/Y) e(hpn/k) (pn)^{iσ} H(n) (pn)^{it}`. -/
-noncomputable def boxSum (j i : ℕ) (t : ℝ) : ℂ :=
+noncomputable def boxSum (t : ℝ) : ℂ :=
   κ * (Y : ℂ)⁻¹ * ∑ p ∈ boxPrimes δ Ps j, ∑ n ∈ gridPiece δ i,
     ψ (((p * n : ℕ) : ℝ) / Y) * twist h k (p * n) * ((p * n : ℕ) : ℂ) ^ ((σ : ℂ) * Complex.I) *
       H n * ((p * n : ℕ) : ℂ) ^ ((t : ℂ) * Complex.I)
 
 /-- The corner error of the box: `ψ(pn/Y)` replaced by `ψ(pn/Y) - ψ(r/Y)`, `r = e^{(j + i)δ}`. -/
-noncomputable def boxErr (j i : ℕ) (t : ℝ) : ℂ :=
+noncomputable def boxErr (t : ℝ) : ℂ :=
   κ * (Y : ℂ)⁻¹ * ∑ p ∈ boxPrimes δ Ps j, ∑ n ∈ gridPiece δ i,
     (ψ (((p * n : ℕ) : ℝ) / Y) - ψ (Real.exp (j * δ) * Real.exp (i * δ) / Y)) *
       twist h k (p * n) * ((p * n : ℕ) : ℂ) ^ ((σ : ℂ) * Complex.I) * H n *
       ((p * n : ℕ) : ℂ) ^ ((t : ℂ) * Complex.I)
 
 /-- The corner weight `W = κ Y⁻¹ ψ(r/Y) r` of the box. -/
-noncomputable def boxWeight (j i : ℕ) : ℂ :=
+noncomputable def boxWeight : ℂ :=
   κ * (Y : ℂ)⁻¹ * ψ (Real.exp (j * δ) * Real.exp (i * δ) / Y) *
     ((Real.exp (j * δ) * Real.exp (i * δ) : ℝ) : ℂ)
+
+end
 
 /-- The small-prime polynomial `A_β(t) = e^{-jδ} ∑_{p} e(hpβ/k) p^{iσ} p^{it}` of the box. -/
 noncomputable def boxSmall (j β : ℕ) (t : ℝ) : ℂ :=
   ∑ p ∈ boxPrimes δ Ps j,
-    (((Real.exp (j * δ))⁻¹ : ℝ) : ℂ) * twist h k (p * β) * (p : ℂ) ^ ((σ : ℂ) * Complex.I) *
+    (((Real.exp <| j * δ)⁻¹ : ℝ) : ℂ) * twist h k (p * β) * (p : ℂ) ^ ((σ : ℂ) * Complex.I) *
       (p : ℂ) ^ ((t : ℂ) * Complex.I)
 
 /-- The residual `e^{-iδ} ∑_{n ≡ β} G(n) n^{iσ} n^{it}` of the box, for `G = H` and for the
 model part and the model error. -/
 noncomputable def boxResidual (G : ℕ → ℂ) (i β : ℕ) (t : ℝ) : ℂ :=
-  ∑ n ∈ (gridPiece δ i).filter (· ≡ β [MOD k]),
-    (((Real.exp (i * δ))⁻¹ : ℝ) : ℂ) * G n * (n : ℂ) ^ ((σ : ℂ) * Complex.I) *
+  ∑ n ∈ gridPiece δ i |>.filter (· ≡ β [MOD k]),
+    (((Real.exp <| i * δ)⁻¹ : ℝ) : ℂ) * G n * (n : ℂ) ^ ((σ : ℂ) * Complex.I) *
       (n : ℂ) ^ ((t : ℂ) * Complex.I)
 
 end Boxes
@@ -82,78 +90,95 @@ end Boxes
 theorem grid_zero (δ : ℝ) : grid δ 0 = 1 := by
   simp [grid]
 
+section
+variable {δ : ℝ}
+
 /-- The grid is monotone for `δ ≥ 0`. -/
-theorem grid_mono {δ : ℝ} (hδ : 0 ≤ δ) : Monotone (grid δ) := fun i j hij =>
-  Nat.floor_mono (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right (by exact_mod_cast hij) hδ))
+theorem grid_mono (hδ : 0 ≤ δ) : Monotone <| grid δ := fun i j hij =>
+  Nat.floor_mono <| Real.exp_le_exp.2 <| mul_le_mul_of_nonneg_right (by exact_mod_cast hij) hδ
 
 /-- Every grid point is at least `1`. -/
-theorem one_le_grid {δ : ℝ} (hδ : 0 ≤ δ) (i : ℕ) : 1 ≤ grid δ i := by
+theorem one_le_grid (hδ : 0 ≤ δ) (i : ℕ) : 1 ≤ grid δ i := by
   rw [← grid_zero δ]
-  exact grid_mono hδ (Nat.zero_le i)
+  exact grid_mono hδ <| Nat.zero_le i
+
+variable {i m : ℕ} (hm : m ∈ gridPiece δ i)
+include hm
 
 /-- A point `m` of the grid interval `i` has `e^{iδ} < m ≤ e^{(i + 1)δ}`. -/
-theorem mem_gridPiece {δ : ℝ} {i m : ℕ} (hm : m ∈ gridPiece δ i) :
+theorem mem_gridPiece :
     Real.exp (i * δ) < m ∧ (m : ℝ) ≤ Real.exp ((i + 1 : ℕ) * δ) := by
   rw [gridPiece, mem_Ioc, grid, grid] at hm
-  exact ⟨(Nat.floor_lt (Real.exp_pos _).le).1 hm.1,
-    (Nat.le_floor_iff (Real.exp_pos _).le).1 hm.2⟩
+  exact ⟨Nat.floor_lt (Real.exp_pos _).le |>.1 hm.1,
+    Nat.le_floor_iff (Real.exp_pos _).le |>.1 hm.2⟩
 
 /-- The points of a grid interval are positive. -/
-theorem gridPiece_pos {δ : ℝ} {i m : ℕ} (hm : m ∈ gridPiece δ i) : m ≠ 0 := by
-  have := (mem_gridPiece hm).1
+theorem gridPiece_pos : m ≠ 0 := by
+  have := mem_gridPiece hm |>.1
   intro h0
   rw [h0, Nat.cast_zero] at this
   linarith [Real.exp_pos (i * δ)]
 
+end
+
 /-- The grid interval `i` lies in `[1, ⌊e^{(i+1)δ}⌋]`. -/
-theorem gridPiece_subset_Icc (δ : ℝ) (i : ℕ) : gridPiece δ i ⊆ Icc 1 (grid δ (i + 1)) := by
+theorem gridPiece_subset_Icc (δ : ℝ) (i : ℕ) : gridPiece δ i ⊆ Icc 1 (grid δ <| i + 1) := by
   intro m hm
   have h0 := gridPiece_pos hm
   rw [gridPiece, mem_Ioc] at hm
-  exact mem_Icc.2 ⟨Nat.one_le_iff_ne_zero.2 h0, hm.2⟩
+  grind
 
 /-- `e^δ - 1 ≤ 2δ` for `0 ≤ δ ≤ 1`. -/
 theorem exp_sub_one_le_two_mul {δ : ℝ} (hδ0 : 0 ≤ δ) (hδ : δ ≤ 1) :
     Real.exp δ - 1 ≤ 2 * δ := by
-  have := Real.abs_exp_sub_one_le (x := δ) (by rw [abs_of_nonneg hδ0]; exact hδ)
-  rw [abs_of_nonneg hδ0, abs_of_nonneg (by linarith [Real.add_one_le_exp δ])] at this
-  exact this
+  have := Real.abs_exp_sub_one_le (x := δ) <| by grind
+  grind
+
+section
+variable (δ : ℝ) (i : ℕ)
 
 /-- `e^{(i+1)δ} = e^δ e^{iδ}`. -/
-theorem exp_succ_mul (δ : ℝ) (i : ℕ) :
+theorem exp_succ_mul :
     Real.exp ((i + 1 : ℕ) * δ) = Real.exp δ * Real.exp (i * δ) := by
   rw [← Real.exp_add]
   push_cast
   ring_nf
 
 /-- `⌊e^{iδ}⌋ ≤ e^{iδ}`. -/
-theorem grid_le (δ : ℝ) (i : ℕ) : (grid δ i : ℝ) ≤ Real.exp (i * δ) :=
+theorem grid_le : (grid δ i : ℝ) ≤ Real.exp (i * δ) :=
   Nat.floor_le (Real.exp_pos _).le
 
+end
+
+section
+variable {δ : ℝ} (hδ0 : 0 ≤ δ) (hδ : δ ≤ 1 / 2)
+include hδ0 hδ
+
 /-- `⌊e^{(i+1)δ}⌋ ≤ 2e^{iδ}` for `0 ≤ δ ≤ 1/2`. -/
-theorem grid_succ_le {δ : ℝ} (hδ0 : 0 ≤ δ) (hδ : δ ≤ 1 / 2) (i : ℕ) :
-    (grid δ (i + 1) : ℝ) ≤ 2 * Real.exp (i * δ) := by
-  refine (grid_le δ (i + 1)).trans ?_
+theorem grid_succ_le (i : ℕ) :
+    (grid δ <| i + 1 : ℝ) ≤ 2 * Real.exp (i * δ) := by
+  refine grid_le δ (i + 1) |>.trans ?_
   rw [exp_succ_mul]
-  have := exp_sub_one_le_two_mul hδ0 (by linarith)
-  exact mul_le_mul_of_nonneg_right (by linarith) (Real.exp_pos _).le
+  have := exp_sub_one_le_two_mul hδ0 <| by linarith
+  bound
 
 /-- The grid interval `i` has at most `3δ e^{iδ}` points once `δ e^{iδ} ≥ 1`. -/
-theorem card_gridPiece_le {δ : ℝ} (hδ0 : 0 ≤ δ) (hδ : δ ≤ 1 / 2) {i : ℕ}
-    (h1 : 1 ≤ δ * Real.exp (i * δ)) : ((gridPiece δ i).card : ℝ) ≤ 3 * δ * Real.exp (i * δ) := by
-  rw [gridPiece, Nat.card_Ioc, Nat.cast_sub (grid_mono hδ0 (Nat.le_succ i))]
+theorem card_gridPiece_le {i : ℕ}
+    (h1 : 1 ≤ δ * Real.exp (i * δ)) : (gridPiece δ i |>.card : ℝ) ≤ 3 * δ * Real.exp (i * δ) := by
+  rw [gridPiece, Nat.card_Ioc, Nat.cast_sub <| grid_mono hδ0 <| Nat.le_succ i]
   have hlo : Real.exp (i * δ) < grid δ i + 1 := Nat.lt_floor_add_one _
-  have hhi := grid_le δ (i + 1)
+  have hhi := grid_le δ <| i + 1
   rw [exp_succ_mul] at hhi
-  have := exp_sub_one_le_two_mul hδ0 (by linarith)
+  have := exp_sub_one_le_two_mul hδ0 <| by linarith
   have h2 : (Real.exp δ - 1) * Real.exp (i * δ) ≤ 2 * δ * Real.exp (i * δ) :=
     mul_le_mul_of_nonneg_right this (Real.exp_pos _).le
   nlinarith
 
+end
+
 /-! ### The decomposition into boxes -/
 
 section Decomposition
-
 variable {Y σ δ : ℝ} {h : ℤ} {k : ℕ} {Ps : Finset ℕ} {κ : ℂ} {H : ℕ → ℂ} {ψ : ℝ → ℂ}
 
 /-- The constant part is the sum of its boxes: for `ψ` supported in `[1, 2]`, primes
@@ -203,7 +228,7 @@ theorem twistedPoly_eq_sum_boxSum (hδ : 0 ≤ δ) (hψ : ∀ y, ψ y ≠ 0 → 
         (∑ p ∈ Ps.filter (· ∣ w), H (w / p)) *
         Complex.exp (2 * Real.pi * Complex.I * (h * w / k : ℝ)) *
         (w : ℂ) ^ ((t : ℂ) * Complex.I) =
-      κ * ∑ p ∈ Ps, ∑ w ∈ (Icc ⌈Y⌉₊ ⌊2 * Y⌋₊).filter (p ∣ ·), F' w p := by
+      κ * ∑ p ∈ Ps, ∑ w ∈ Icc ⌈Y⌉₊ ⌊2 * Y⌋₊ |>.filter (p ∣ ·), F' w p := by
     have e1 : ∀ w ∈ Icc ⌈Y⌉₊ ⌊2 * Y⌋₊, ψ (w / Y) * (w : ℂ) ^ ((σ : ℂ) * Complex.I) * κ *
           (∑ p ∈ Ps.filter (· ∣ w), H (w / p)) *
           Complex.exp (2 * Real.pi * Complex.I * (h * w / k : ℝ)) *
@@ -229,37 +254,31 @@ theorem twistedPoly_eq_sum_boxSum (hδ : 0 ≤ δ) (hψ : ∀ y, ψ y ≠ 0 → 
     linarith
   refine sum_bij_ne_zero (fun n _ _ => p * n) ?_ ?_ ?_ ?_
   · intro n hn hF0
-    have h0 : ψ (((p * n : ℕ) : ℝ) / Y) ≠ 0 := fun h0 => hF0 (by
-      show ψ (((p * n : ℕ) : ℝ) / Y) * _ * _ * _ * _ = 0
-      rw [h0]
-      simp)
+    have h0 : ψ (((p * n : ℕ) : ℝ) / Y) ≠ 0 := fun h0 => hF0 <| by
+      grind
     obtain ⟨h1, h2⟩ := hψ _ h0
     rw [le_div_iff₀ hY0, one_mul] at h1
     rw [div_le_iff₀ hY0] at h2
-    exact mem_filter.2 ⟨mem_Icc.2 ⟨Nat.ceil_le.2 h1, Nat.le_floor (by linarith)⟩,
+    exact mem_filter.2 ⟨mem_Icc.2 ⟨Nat.ceil_le.2 h1, Nat.le_floor <| by linarith⟩,
       dvd_mul_right p n⟩
   · intro n₁ _ _ n₂ _ _ h12
     exact Nat.eq_of_mul_eq_mul_left hp0 h12
   · intro w hw hF0
     obtain ⟨hwI, hpw⟩ := mem_filter.1 hw
     obtain ⟨hw1, hw2⟩ := mem_Icc.1 hwI
-    have hFw : F p (w / p) = F' w p := by simp only [hF, hF', Nat.mul_div_cancel' hpw]
-    refine ⟨w / p, mem_Ioc.2 ⟨?_, ?_⟩, by rwa [hFw], Nat.mul_div_cancel' hpw⟩
+    refine ⟨w / p, mem_Ioc.2 ⟨?_, ?_⟩, by rwa [show F p (w / p) = F' w p by simp only [hF, hF', Nat.mul_div_cancel' hpw]], Nat.mul_div_cancel' hpw⟩
     · have h2p : 2 * p ≤ w := by
         have : ((2 * p : ℕ) : ℝ) ≤ w := by
           push_cast
-          exact hpY.trans ((Nat.le_ceil Y).trans (by exact_mod_cast hw1))
+          exact hpY.trans <| Nat.le_ceil Y |>.trans <| by exact_mod_cast hw1
         exact_mod_cast this
-      have : 2 ≤ w / p := (Nat.le_div_iff_mul_le hp0).2 (by linarith)
+      have : 2 ≤ w / p := Nat.le_div_iff_mul_le hp0 |>.2 <| by linarith
       omega
     · have hwG : w ≤ G := by
-        have : (w : ℝ) ≤ G :=
-          (show (w : ℝ) ≤ ⌊2 * Y⌋₊ by exact_mod_cast hw2).trans
-            ((Nat.floor_le (by linarith)).trans hI)
-        exact_mod_cast this
-      exact (Nat.div_le_self w p).trans hwG
-  · intro n _ _
-    simp only [hF, hF', Nat.mul_div_cancel_left n hp0]
+        exact_mod_cast ((show (w : ℝ) ≤ ⌊2 * Y⌋₊ by exact_mod_cast hw2).trans
+            <| Nat.floor_le (by linarith) |>.trans hI)
+      exact Nat.div_le_self w p |>.trans hwG
+  · simp [*]
 
 /-- The residual is linear in its coefficients. -/
 theorem boxResidual_add (G₁ G₂ : ℕ → ℂ) (i β : ℕ) (t : ℝ) :
@@ -279,7 +298,7 @@ theorem boxSum_eq (hk : k ≠ 0) (j i : ℕ) (t : ℝ) :
   set r := Real.exp (j * δ) * Real.exp (i * δ) with hr
   set X : ℕ → ℕ → ℂ := fun p β => twist h k (p * β) * (p : ℂ) ^ ((σ : ℂ) * Complex.I) *
     (p : ℂ) ^ ((t : ℂ) * Complex.I) with hX
-  set Z : ℕ → ℂ := fun β => ∑ n ∈ (gridPiece δ i).filter (· ≡ β [MOD k]),
+  set Z : ℕ → ℂ := fun β => ∑ n ∈ gridPiece δ i |>.filter (· ≡ β [MOD k]),
     H n * (n : ℂ) ^ ((σ : ℂ) * Complex.I) * (n : ℂ) ^ ((t : ℂ) * Complex.I) with hZ
   -- the corner term
   have hmain : boxSum Y σ δ h k Ps κ H ψ j i t - boxErr Y σ δ h k Ps κ H ψ j i t =
@@ -295,18 +314,16 @@ theorem boxSum_eq (hk : k ≠ 0) (j i : ℕ) (t : ℝ) :
         ((p * n : ℕ) : ℂ) ^ ((t : ℂ) * Complex.I) = ∑ β ∈ range k, X p β * Z β := by
     intro p
     rw [← sum_fiberwise_of_maps_to (g := (· % k)) (t := range k)
-      (fun n _ => mem_range.2 (Nat.mod_lt n (Nat.pos_of_ne_zero hk)))]
+      fun n _ => mem_range.2 <| Nat.mod_lt n <| Nat.pos_of_ne_zero hk]
     refine sum_congr rfl fun β hβ => ?_
-    have hfilt : (gridPiece δ i).filter (fun n => n % k = β) =
-        (gridPiece δ i).filter (· ≡ β [MOD k]) := by
+    rw [show (gridPiece δ i).filter (fun n => n % k = β) =
+        (gridPiece δ i).filter (· ≡ β [MOD k]) by
       refine filter_congr fun n _ => ?_
-      rw [Nat.ModEq, Nat.mod_eq_of_lt (mem_range.1 hβ)]
-    rw [hfilt]
+      rw [Nat.ModEq, Nat.mod_eq_of_lt <| mem_range.1 hβ]]
     simp only [hZ, hX, mul_sum]
     refine sum_congr rfl fun n hn => ?_
-    have hnβ : n ≡ β [MOD k] := (mem_filter.1 hn).2
     have htw : twist h k (p * n) = twist h k (p * β) :=
-      exp_twist_eq_of_modEq h hk (hnβ.mul_left p)
+      exp_twist_eq_of_modEq h hk <| mem_filter.1 hn |>.2.mul_left p
     rw [htw, Nat.cast_mul, Complex.natCast_mul_natCast_cpow, Complex.natCast_mul_natCast_cpow]
     ring
   have hcorner : ∑ p ∈ boxPrimes δ Ps j, ∑ n ∈ gridPiece δ i,
@@ -316,28 +333,26 @@ theorem boxSum_eq (hk : k ≠ 0) (j i : ℕ) (t : ℝ) :
     simp_rw [hsplit, sum_mul]
     exact sum_comm
   have hsmall : ∀ β, boxSmall σ δ h k Ps j β t =
-      (((Real.exp (j * δ))⁻¹ : ℝ) : ℂ) * ∑ p ∈ boxPrimes δ Ps j, X p β := by
+      (((Real.exp <| j * δ)⁻¹ : ℝ) : ℂ) * ∑ p ∈ boxPrimes δ Ps j, X p β := by
     intro β
     simp only [boxSmall, hX, mul_sum]
     refine sum_congr rfl fun p _ => ?_
     ring
-  have hres : ∀ β, boxResidual σ δ k H i β t = (((Real.exp (i * δ))⁻¹ : ℝ) : ℂ) * Z β := by
+  have hres : ∀ β, boxResidual σ δ k H i β t = (((Real.exp <| i * δ)⁻¹ : ℝ) : ℂ) * Z β := by
     intro β
     simp only [boxResidual, hZ, mul_sum]
     refine sum_congr rfl fun n _ => ?_
     ring
-  have hone : ((r : ℝ) : ℂ) * (((Real.exp (j * δ))⁻¹ : ℝ) : ℂ) *
-      (((Real.exp (i * δ))⁻¹ : ℝ) : ℂ) = 1 := by
+  have hone : ((r : ℝ) : ℂ) * (((Real.exp <| j * δ)⁻¹ : ℝ) : ℂ) *
+      (((Real.exp <| i * δ)⁻¹ : ℝ) : ℂ) = 1 := by
     rw [hr]
     push_cast
-    have h1 : (Real.exp (j * δ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (Real.exp_pos _).ne'
-    have h2 : (Real.exp (i * δ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (Real.exp_pos _).ne'
+    have h1 : (Real.exp <| j * δ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (Real.exp_pos _).ne'
+    have h2 : (Real.exp <| i * δ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (Real.exp_pos _).ne'
     field_simp
   rw [← sub_eq_iff_eq_add, hmain, hcorner, boxWeight, Finset.mul_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun β _ => ?_
-  rw [hsmall, hres, ← hr]
-  linear_combination (κ * (Y : ℂ)⁻¹ * ψ (r / Y) * ((∑ p ∈ boxPrimes δ Ps j, X p β) * Z β)) *
-    hone.symm
+  grind
 
 /-! ### Norms and continuity -/
 
@@ -350,49 +365,46 @@ theorem norm_twist (h : ℤ) (k m : ℕ) : ‖twist h k m‖ = 1 := by
 /-- `t ↦ m^{it}` is continuous for `m ≠ 0`. -/
 theorem continuous_natCast_cpow {m : ℕ} (hm : m ≠ 0) :
     Continuous fun t : ℝ => (m : ℂ) ^ ((t : ℂ) * Complex.I) :=
-  Continuous.const_cpow (by fun_prop) (Or.inl (by exact_mod_cast hm))
+  Continuous.const_cpow (by fun_prop) <| Or.inl <| by exact_mod_cast hm
 
 /-- The small-prime polynomial of a box is continuous. -/
-theorem continuous_boxSmall (j β : ℕ) : Continuous (boxSmall σ δ h k Ps j β) :=
+theorem continuous_boxSmall (j β : ℕ) : Continuous <| boxSmall σ δ h k Ps j β :=
   continuous_finsetSum _ fun _ hp => continuous_const.mul
-    (continuous_natCast_cpow (gridPiece_pos (mem_filter.1 hp).1))
+    <| continuous_natCast_cpow <| gridPiece_pos (mem_filter.1 hp).1
 
 /-- The residual of a box is continuous. -/
 theorem continuous_boxResidual (G : ℕ → ℂ) (i β : ℕ) :
-    Continuous (boxResidual σ δ k G i β) :=
+    Continuous <| boxResidual σ δ k G i β :=
   continuous_finsetSum _ fun _ hn => continuous_const.mul
-    (continuous_natCast_cpow (gridPiece_pos (mem_filter.1 hn).1))
+    <| continuous_natCast_cpow <| gridPiece_pos (mem_filter.1 hn).1
 
 /-- A box is continuous in `t`. -/
-theorem continuous_boxSum (j i : ℕ) : Continuous (boxSum Y σ δ h k Ps κ H ψ j i) := by
-  refine continuous_const.mul (continuous_finsetSum _ fun p hp =>
-    continuous_finsetSum _ fun n hn => continuous_const.mul (continuous_natCast_cpow ?_))
-  exact Nat.mul_ne_zero (gridPiece_pos (mem_filter.1 hp).1) (gridPiece_pos hn)
+theorem continuous_boxSum (j i : ℕ) : Continuous <| boxSum Y σ δ h k Ps κ H ψ j i := by
+  refine continuous_const.mul <| continuous_finsetSum _ fun p hp =>
+    continuous_finsetSum _ fun n hn => continuous_const.mul <| continuous_natCast_cpow ?_
+  exact Nat.mul_ne_zero (gridPiece_pos (mem_filter.1 hp).1) <| gridPiece_pos hn
 
 /-- The corner error of a box is continuous in `t`. -/
-theorem continuous_boxErr (j i : ℕ) : Continuous (boxErr Y σ δ h k Ps κ H ψ j i) := by
-  refine continuous_const.mul (continuous_finsetSum _ fun p hp =>
-    continuous_finsetSum _ fun n hn => continuous_const.mul (continuous_natCast_cpow ?_))
-  exact Nat.mul_ne_zero (gridPiece_pos (mem_filter.1 hp).1) (gridPiece_pos hn)
+theorem continuous_boxErr (j i : ℕ) : Continuous <| boxErr Y σ δ h k Ps κ H ψ j i := by
+  refine continuous_const.mul <| continuous_finsetSum _ fun p hp =>
+    continuous_finsetSum _ fun n hn => continuous_const.mul <| continuous_natCast_cpow ?_
+  exact Nat.mul_ne_zero (gridPiece_pos (mem_filter.1 hp).1) <| gridPiece_pos hn
 
 /-- `|A_β(t)| ≤ #𝒫_j e^{-jδ}`. -/
 theorem norm_boxSmall_le (j β : ℕ) (t : ℝ) :
-    ‖boxSmall σ δ h k Ps j β t‖ ≤ (boxPrimes δ Ps j).card * (Real.exp (j * δ))⁻¹ := by
+    ‖boxSmall σ δ h k Ps j β t‖ ≤ (boxPrimes δ Ps j).card * (Real.exp <| j * δ)⁻¹ := by
   rw [boxSmall]
-  refine (norm_sum_le _ _).trans ?_
-  calc ∑ p ∈ boxPrimes δ Ps j, ‖(((Real.exp (j * δ))⁻¹ : ℝ) : ℂ) * twist h k (p * β) *
-        (p : ℂ) ^ ((σ : ℂ) * Complex.I) * (p : ℂ) ^ ((t : ℂ) * Complex.I)‖
-      ≤ ∑ p ∈ boxPrimes δ Ps j, (Real.exp (j * δ))⁻¹ := by
+  refine norm_sum_le _ _ |>.trans ?_
+  calc _
+      ≤ ∑ p ∈ boxPrimes δ Ps j, (Real.exp <| j * δ)⁻¹ := by
         refine sum_le_sum fun p _ => ?_
         rw [norm_mul, norm_mul, norm_mul, Complex.norm_real, norm_twist, mul_one,
-          Real.norm_of_nonneg (by positivity)]
+          Real.norm_of_nonneg <| by positivity]
         have h1 := IntegerKernel.norm_natCast_cpow_I_mul_le σ p
         have h2 := IntegerKernel.norm_natCast_cpow_I_mul_le t p
-        have h3 : 0 ≤ (Real.exp (j * δ))⁻¹ := by positivity
-        calc (Real.exp (j * δ))⁻¹ * ‖(p : ℂ) ^ ((σ : ℂ) * Complex.I)‖ *
-              ‖(p : ℂ) ^ ((t : ℂ) * Complex.I)‖ ≤ (Real.exp (j * δ))⁻¹ * 1 * 1 := by gcongr
-          _ = (Real.exp (j * δ))⁻¹ := by ring
-    _ = (boxPrimes δ Ps j).card * (Real.exp (j * δ))⁻¹ := by rw [sum_const, nsmul_eq_mul]
+        calc _ ≤ (Real.exp <| j * δ)⁻¹ * 1 * 1 := by gcongr
+          _ = _ := by ring
+    _ = _ := by simp
 
 /-- In the box `(j, i)`, `r < pn ≤ e^{2δ} r` for the corner `r = e^{jδ} e^{iδ}`. -/
 theorem corner_lt_mul {p n j i : ℕ} (hp : p ∈ gridPiece δ j) (hn : n ∈ gridPiece δ i) :
@@ -402,26 +414,28 @@ theorem corner_lt_mul {p n j i : ℕ} (hp : p ∈ gridPiece δ j) (hn : n ∈ gr
   obtain ⟨hn1, hn2⟩ := mem_gridPiece hn
   push_cast
   refine ⟨mul_lt_mul'' hp1 hn1 (Real.exp_pos _).le (Real.exp_pos _).le, ?_⟩
-  calc (p : ℝ) * n ≤ Real.exp ((j + 1 : ℕ) * δ) * Real.exp ((i + 1 : ℕ) * δ) :=
-        mul_le_mul hp2 hn2 (by positivity) (by positivity)
-    _ = Real.exp (2 * δ) * (Real.exp (j * δ) * Real.exp (i * δ)) := by
+  exact le_of_le_of_eq (mul_le_mul hp2 hn2 (by positivity) <| by positivity) <| by
         rw [← Real.exp_add, ← Real.exp_add, ← Real.exp_add]
         push_cast
         ring_nf
 
+section
+variable (hY : 0 < Y) (hδ0 : 0 ≤ δ) (hδ : δ ≤ 1 / 2) (hψ : ∀ y, ψ y ≠ 0 → 1 ≤ y ∧ y ≤ 2)
+include hY hδ hψ
+
 /-- The boxes away from the corner range `Y/4 ≤ r ≤ 2Y`, or without primes, vanish. -/
-theorem boxSum_eq_zero (hY : 0 < Y) (hδ : δ ≤ 1 / 2) (hψ : ∀ y, ψ y ≠ 0 → 1 ≤ y ∧ y ≤ 2)
+theorem boxSum_eq_zero
     {j i : ℕ} (hji : boxPrimes δ Ps j = ∅ ∨ Real.exp (j * δ) * Real.exp (i * δ) < Y / 4 ∨
       2 * Y < Real.exp (j * δ) * Real.exp (i * δ)) (t : ℝ) :
     boxSum Y σ δ h k Ps κ H ψ j i t = 0 := by
   rw [boxSum]
   rcases hji with h0 | hji
   · rw [h0, sum_empty, mul_zero]
-  refine mul_eq_zero_of_right _ (sum_eq_zero fun p hp => sum_eq_zero fun n hn => ?_)
+  refine mul_eq_zero_of_right _ <| sum_eq_zero fun p hp => sum_eq_zero fun n hn => ?_
   obtain ⟨h1, h2⟩ := corner_lt_mul (mem_filter.1 hp).1 hn
   have he : Real.exp (2 * δ) ≤ 3 := by
     have := Real.exp_one_lt_d9
-    have : Real.exp (2 * δ) ≤ Real.exp 1 := Real.exp_le_exp.2 (by linarith)
+    have : Real.exp (2 * δ) ≤ Real.exp 1 := Real.exp_le_exp.2 <| by linarith
     linarith
   have hψ0 : ψ (((p * n : ℕ) : ℝ) / Y) = 0 := by
     by_contra h0
@@ -431,66 +445,70 @@ theorem boxSum_eq_zero (hY : 0 < Y) (hδ : δ ≤ 1 / 2) (hψ : ∀ y, ψ y ≠ 
     rcases hji with hji | hji
     · have : Real.exp (2 * δ) * (Real.exp (j * δ) * Real.exp (i * δ)) ≤
           3 * (Real.exp (j * δ) * Real.exp (i * δ)) :=
-        mul_le_mul_of_nonneg_right he (by positivity)
+        mul_le_mul_of_nonneg_right he <| by positivity
       linarith
     · linarith
   rw [hψ0]
   ring
 
+include hδ0 in
 /-- The corner error of one term: `|ψ(pn/Y) - ψ(r/Y)| ≤ 12 δ M₁(1)`. -/
-theorem norm_corner_sub_le (hY : 0 < Y) (hδ0 : 0 ≤ δ) (hδ : δ ≤ 1 / 2)
-    (hψ : ∀ y, ψ y ≠ 0 → 1 ≤ y ∧ y ≤ 2) (hψd : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ψ) {M : ℝ}
+theorem norm_corner_sub_le (hψd : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ψ) {M : ℝ}
     (hM : ∀ y, ‖iteratedDeriv 1 ψ y‖ ≤ M) {j i p n : ℕ} (hp : p ∈ gridPiece δ j)
     (hn : n ∈ gridPiece δ i) :
     ‖ψ (((p * n : ℕ) : ℝ) / Y) - ψ (Real.exp (j * δ) * Real.exp (i * δ) / Y)‖ ≤ 12 * δ * M := by
-  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0)
+  have hM0 := norm_nonneg _ |>.trans <| hM 0
   set r := Real.exp (j * δ) * Real.exp (i * δ) with hr
   obtain ⟨h1, h2⟩ := corner_lt_mul hp hn
   rw [← hr] at h1 h2
-  have hr0 : 0 < r := by positivity
   by_cases hz : ψ (((p * n : ℕ) : ℝ) / Y) = 0 ∧ ψ (r / Y) = 0
   · rw [hz.1, hz.2, sub_zero, norm_zero]
     positivity
   -- one of the two values is nonzero, so `r ≤ 2Y`
   have hr2 : r ≤ 2 * Y := by
     rcases not_and_or.1 hz with h0 | h0
-    · have := (hψ _ h0).2
+    · have := hψ _ h0 |>.2
       rw [div_le_iff₀ hY] at this
       linarith
-    · have := (hψ _ h0).2
+    · have := hψ _ h0 |>.2
       rwa [div_le_iff₀ hY] at this
   have hexp : Real.exp (2 * δ) - 1 ≤ 4 * δ := by
-    have := Real.abs_exp_sub_one_le (x := 2 * δ) (by rw [abs_of_nonneg (by linarith)]; linarith)
-    rw [abs_of_nonneg (show 0 ≤ 2 * δ by linarith),
-      abs_of_nonneg (show 0 ≤ Real.exp (2 * δ) - 1 by linarith [Real.add_one_le_exp (2 * δ)])]
+    have := Real.abs_exp_sub_one_le (x := 2 * δ) <| by grind
+    rw [abs_of_nonneg <| show 0 ≤ 2 * δ by linarith,
+      abs_of_nonneg <| show 0 ≤ Real.exp (2 * δ) - 1 by linarith [Real.add_one_le_exp (2 * δ)]]
       at this
     linarith
-  refine (norm_sub_le_of_iteratedDeriv_one hψd hM _ _).trans ?_
-  rw [← sub_div, abs_div, abs_of_pos hY, abs_of_pos (by linarith)]
-  calc M * ((((p * n : ℕ) : ℝ) - r) / Y) ≤ M * ((Real.exp (2 * δ) - 1) * r / Y) := by
+  refine norm_sub_le_of_iteratedDeriv_one hψd hM _ _ |>.trans ?_
+  rw [← sub_div, abs_div, abs_of_pos hY, abs_of_pos <| by linarith]
+  calc _ ≤ M * ((Real.exp (2 * δ) - 1) * r / Y) := by
         gcongr
         linarith
     _ ≤ M * (4 * δ * (2 * Y) / Y) := by
         gcongr
     _ = 8 * δ * M := by field_simp; ring
-    _ ≤ 12 * δ * M := by nlinarith
+  nlinarith
+
+end
+
+variable {a b : ℝ} (hab : a ≤ b)
+include hab
 
 /-- **The corner error of a box (E6 separation).**
 `∫_a^b |E_{ji}|² ≤ #𝒫_j² (b - a + 8N(1 + log N)) #(n-interval) (‖κ‖ Y⁻¹ 12δM₁(1) H_max)²`
 with `N = ⌊e^{(i+1)δ}⌋`, by Cauchy–Schwarz over `p` and the mean value theorem in `n`. -/
-theorem integral_boxErr_le {a b : ℝ} (hab : a ≤ b) (hY : 0 < Y) (hδ0 : 0 ≤ δ) (hδ : δ ≤ 1 / 2)
+theorem integral_boxErr_le (hY : 0 < Y) (hδ0 : 0 ≤ δ) (hδ : δ ≤ 1 / 2)
     (hψ : ∀ y, ψ y ≠ 0 → 1 ≤ y ∧ y ≤ 2) (hψd : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ψ) {M : ℝ}
     (hM : ∀ y, ‖iteratedDeriv 1 ψ y‖ ≤ M) {Kc Hc : ℝ} (hκ : ‖κ‖ ≤ Kc) (hH : ∀ n, ‖H n‖ ≤ Hc)
     (j i : ℕ) :
     ∫ t in a..b, ‖boxErr Y σ δ h k Ps κ H ψ j i t‖ ^ 2 ≤
-      ((boxPrimes δ Ps j).card : ℝ) ^ 2 * ((b - a + 8 * grid δ (i + 1) *
-        (1 + Real.log (grid δ (i + 1)))) * ((gridPiece δ i).card *
+      (boxPrimes δ Ps j |>.card : ℝ) ^ 2 * ((b - a + 8 * grid δ (i + 1) *
+        (1 + Real.log (grid δ <| i + 1))) * ((gridPiece δ i).card *
           (Kc * Y⁻¹ * (12 * δ * M) * Hc) ^ 2)) := by
-  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0)
-  have hKc : 0 ≤ Kc := (norm_nonneg _).trans hκ
-  have hHc : 0 ≤ Hc := (norm_nonneg _).trans (hH 0)
+  have hM0 := norm_nonneg _ |>.trans <| hM 0
+  have hKc := norm_nonneg _ |>.trans hκ
+  have hHc := norm_nonneg _ |>.trans <| hH 0
   set s := boxPrimes δ Ps j with hs
-  set N := grid δ (i + 1) with hN
+  set N := grid δ <| i + 1 with hN
   set c : ℕ → ℕ → ℂ := fun p n => κ * (Y : ℂ)⁻¹ *
     (ψ (((p * n : ℕ) : ℝ) / Y) - ψ (Real.exp (j * δ) * Real.exp (i * δ) / Y)) *
       twist h k (p * n) * ((p * n : ℕ) : ℂ) ^ ((σ : ℂ) * Complex.I) * H n with hc
@@ -510,24 +528,22 @@ theorem integral_boxErr_le {a b : ℝ} (hab : a ≤ b) (hY : 0 < Y) (hδ0 : 0 �
     have hD := norm_corner_sub_le hY hδ0 hδ hψ hψd hM (mem_filter.1 hp).1 hn
     simp only [hc, norm_mul, norm_inv, Complex.norm_real, Real.norm_of_nonneg hY.le, norm_twist,
       mul_one]
-    have hcp : ‖((p * n : ℕ) : ℂ) ^ ((σ : ℂ) * Complex.I)‖ ≤ 1 :=
-      IntegerKernel.norm_natCast_cpow_I_mul_le σ (p * n)
-    calc ‖κ‖ * Y⁻¹ * ‖ψ (((p * n : ℕ) : ℝ) / Y) - ψ (Real.exp (j * δ) * Real.exp (i * δ) / Y)‖ *
-          ‖((p * n : ℕ) : ℂ) ^ ((σ : ℂ) * Complex.I)‖ * ‖H n‖
+    have hcp :=
+      IntegerKernel.norm_natCast_cpow_I_mul_le σ <| p * n
+    calc _
         ≤ Kc * Y⁻¹ * (12 * δ * M) * 1 * Hc := by
           gcongr
           · exact hH n
       _ = c₀ := by rw [hc₀, mul_one]
-  have hS : gridPiece δ i ⊆ Icc 1 N := gridPiece_subset_Icc δ i
   have hN0 : 0 ≤ b - a + 8 * N * (1 + Real.log N) := by
-    have : (1 : ℝ) ≤ N := by exact_mod_cast one_le_grid hδ0 (i + 1)
+    have : (1 : ℝ) ≤ N := by exact_mod_cast one_le_grid hδ0 <| i + 1
     have := Real.log_nonneg this
     nlinarith
   simp_rw [hrepr]
   have hcont : ∀ p ∈ s, Continuous fun t : ℝ => (p : ℂ) ^ ((t : ℂ) * Complex.I) *
       ∑ n ∈ gridPiece δ i, c p n * (n : ℂ) ^ ((t : ℂ) * Complex.I) := fun p hp =>
-    (continuous_natCast_cpow (gridPiece_pos (mem_filter.1 hp).1)).mul
-      (continuous_sum_cpow (fun n hn => gridPiece_pos hn) _)
+    continuous_natCast_cpow (gridPiece_pos (mem_filter.1 hp).1) |>.mul
+      <| continuous_sum_cpow (fun n hn => gridPiece_pos hn) _
   have hCS := integral_norm_sum_sq_le s (fun _ => 1) (fun _ _ => norm_one.le) _ hcont hab
   simp only [one_mul] at hCS
   refine hCS.trans ?_
@@ -535,10 +551,10 @@ theorem integral_boxErr_le {a b : ℝ} (hab : a ≤ b) (hY : 0 < Y) (hδ0 : 0 �
       ∑ n ∈ gridPiece δ i, c p n * (n : ℂ) ^ ((t : ℂ) * Complex.I)‖ ^ 2 ≤
       (b - a + 8 * N * (1 + Real.log N)) * ((gridPiece δ i).card * c₀ ^ 2) := by
     intro p hp
-    have hQ := integral_norm_sum_cpow_sq_le N (gridPiece δ i) hS (c p) a b
+    have hQ := integral_norm_sum_cpow_sq_le N (gridPiece δ i) (gridPiece_subset_Icc δ i) (c p) a b
     refine le_trans (intervalIntegral.integral_mono_on hab ((hcont p hp).norm.pow 2
       |>.intervalIntegrable a b) ((continuous_sum_cpow (fun n hn => gridPiece_pos hn) _).norm.pow
-        2 |>.intervalIntegrable a b) fun t _ => ?_) (hQ.trans ?_)
+        2 |>.intervalIntegrable a b) fun t _ => ?_) <| hQ.trans ?_
     · simp only [Pi.pow_apply]
       rw [norm_mul, mul_pow]
       have := IntegerKernel.norm_natCast_cpow_I_mul_le t p
@@ -547,23 +563,20 @@ theorem integral_boxErr_le {a b : ℝ} (hab : a ≤ b) (hY : 0 < Y) (hδ0 : 0 �
       have h0 := sq_nonneg ‖∑ n ∈ gridPiece δ i, c p n * (n : ℂ) ^ ((t : ℂ) * Complex.I)‖
       nlinarith
     · gcongr
-      calc ∑ n ∈ gridPiece δ i, ‖c p n‖ ^ 2 ≤ ∑ n ∈ gridPiece δ i, c₀ ^ 2 :=
-            sum_le_sum fun n hn => pow_le_pow_left₀ (norm_nonneg _) (hcn p hp n hn) 2
-        _ = (gridPiece δ i).card * c₀ ^ 2 := by rw [sum_const, nsmul_eq_mul]
+      exact le_of_le_of_eq (sum_le_sum fun n hn => pow_le_pow_left₀ (norm_nonneg _) (hcn p hp n hn) 2) <| by simp
   calc (s.card : ℝ) * ∑ p ∈ s, ∫ t in a..b, ‖(p : ℂ) ^ ((t : ℂ) * Complex.I) *
         ∑ n ∈ gridPiece δ i, c p n * (n : ℂ) ^ ((t : ℂ) * Complex.I)‖ ^ 2
       ≤ s.card * ∑ p ∈ s, (b - a + 8 * N * (1 + Real.log N)) *
           ((gridPiece δ i).card * c₀ ^ 2) := by
         gcongr with p hp
         exact hper p hp
-    _ = (s.card : ℝ) ^ 2 * ((b - a + 8 * N * (1 + Real.log N)) *
-          ((gridPiece δ i).card * c₀ ^ 2)) := by
+    _ = _ := by
         rw [sum_const, nsmul_eq_mul]
         ring
 
 /-- **The corner term of a box.** `∫_a^b |W ∑_{β < k} A_β B_β|² ≤ |W|² k ∑_β ∫_a^b |A_β B_β|²`. -/
-theorem integral_corner_le {a b : ℝ} (hab : a ≤ b) (W : ℂ) (A B : ℕ → ℝ → ℂ)
-    (hA : ∀ β, Continuous (A β)) (hB : ∀ β, Continuous (B β)) :
+theorem integral_corner_le (W : ℂ) (A B : ℕ → ℝ → ℂ)
+    (hA : ∀ β, Continuous <| A β) (hB : ∀ β, Continuous <| B β) :
     ∫ t in a..b, ‖W * ∑ β ∈ range k, A β t * B β t‖ ^ 2 ≤
       ‖W‖ ^ 2 * (k * ∑ β ∈ range k, ∫ t in a..b, ‖A β t * B β t‖ ^ 2) := by
   have hW : ∀ t, ‖W * ∑ β ∈ range k, A β t * B β t‖ ^ 2 =
@@ -572,8 +585,8 @@ theorem integral_corner_le {a b : ℝ} (hab : a ≤ b) (W : ℂ) (A B : ℕ → 
   rw [intervalIntegral.integral_const_mul]
   gcongr
   have := integral_norm_sum_sq_le (range k) (fun _ => 1) (fun _ _ => norm_one.le)
-    (fun β t => A β t * B β t) (fun β _ => (hA β).mul (hB β)) hab
-  simpa only [one_mul, card_range] using this
+    (fun β t => A β t * B β t) (fun β _ => hA β |>.mul <| hB β) hab
+  simpa using this
 
 end Decomposition
 

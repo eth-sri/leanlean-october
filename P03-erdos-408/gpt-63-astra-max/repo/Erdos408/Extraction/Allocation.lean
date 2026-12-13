@@ -1,9 +1,6 @@
 module
 
-public import Erdos408.Analytic.IntegerKernel
-public import Erdos408.Analytic.PrimeTwist
 public import Erdos408.Extraction.Allocation.Assembly
-public import Erdos408.Extraction.Defs
 
 /-!
 # The proxy sum is small
@@ -46,7 +43,6 @@ See `blueprint/rectangle_input.md` §4 (E6–E8) and §§6.3–6.4 of the paper
 @[expose] public section
 
 namespace Erdos408
-
 open Filter Real
 
 /-- E6–E8: the proxy sum is `O(x L^{-1-c'})`, uniformly in `2 ≤ j ≤ J_c`, the
@@ -84,22 +80,21 @@ theorem eventually_abs_proxySum_le (h₂ : TwoSidedCorrelation) (q cw : ℝ) (hq
   intro k hk u v B Φ j hadm hB hΦ hj hjJ
   have hfailx' := hfailx j hj hjJ
   rw [hc₃'] at hfailx'
-  have hbound := abs_proxySum_le_at hq hq₁ hcw hcw₁ hκ hc hc₁ hc₁'
+  refine abs_proxySum_le_at hq hq₁ hcw hcw₁ hκ hc hc₁ hc₁'
     (hCsx ⟨k, by omega⟩) hgroups hbands hmassband hH hx hxκ hT
-    hBd hterms hsq hfailx' (hcorex j hj hjJ) hk hadm hB hΦ hj
-  refine hbound.trans ?_
-  have hL : 0 < Real.log x := Real.log_pos hx
+    hBd hterms hsq hfailx' (hcorex j hj hjJ) hk hadm hB hΦ hj |>.trans ?_
+  have hL := Real.log_pos hx
   have hpos : 0 ≤ x / Real.log x * Real.log x ^ (-c') := by
-    have := rpow_pos_of_pos hL (-c')
+    have := rpow_pos_of_pos hL <| -c'
     have : 0 < x := by linarith
     positivity
   rw [mul_assoc, mul_assoc]
   refine mul_le_mul_of_nonneg_right ?_ hpos
   have hk' : |Cs ⟨k, by omega⟩| ≤ |Cs 0| + |Cs 1| + |Cs 2| := by
     interval_cases k
-    · exact le_add_of_le_of_nonneg (le_add_of_le_of_nonneg le_rfl (abs_nonneg _)) (abs_nonneg _)
-    · exact le_add_of_le_of_nonneg (le_add_of_nonneg_left (abs_nonneg _)) (abs_nonneg _)
-    · exact le_add_of_nonneg_left (add_nonneg (abs_nonneg _) (abs_nonneg _))
+    · exact le_add_of_le_of_nonneg (le_add_of_le_of_nonneg le_rfl <| abs_nonneg _) <| abs_nonneg _
+    · exact le_add_of_le_of_nonneg (le_add_of_nonneg_left <| abs_nonneg _) <| abs_nonneg _
+    · exact le_add_of_nonneg_left <| add_nonneg (abs_nonneg _) <| abs_nonneg _
   linarith
 
 end Erdos408

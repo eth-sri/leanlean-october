@@ -1,32 +1,20 @@
 module
 
-public import Erdos821.P3Adj.Factor
-public import Erdos821.P3Adj.Basic
-public import Erdos821.P3Adj.Weight
 public import Erdos821.P3Adj.FiberA
-public import Erdos821.P3Adj.FiberP
-public import Mathlib.Algebra.Order.Ring.Star
-public import Mathlib.Data.Int.Star
 public import Mathlib.Algebra.Ring.IsFormallyReal
 
-@[expose] public section
-
-noncomputable section
-open scoped BigOperators
-attribute [local instance] Classical.propDecidable
+@[expose] public noncomputable section
 
 namespace Erdos821.P3Adj
-
-open Erdos821.Blueprint.Graph hiding GhostChoice absoluteMemoryGhostKernel absoluteScaledMemoryGhostKernel deleteMemoryIndices ghostBirthCount ghostChoiceValid ghostChoiceWeight ghostReversalFactor memoryEntry memoryGhostKernel zeroBirthBatch zeroMemoryIndices
-open Erdos821.S2Core
-
-variable {P : PrimeGroups} {F : FixedData} {J n : ℕ} {rho d : ℝ} {i : Fin (n + 1)}
+open Erdos821.Blueprint.Graph Erdos821.S2Core
+attribute [local instance] Classical.propDecidable
+variable {P : PrimeGroups} {F : FixedData} {J n : ℕ} {rho d : ℝ} {i : Fin <| n + 1}
 variable {g : P.BigGroup} {s0 t0 : P.Memory g.val}
 
 /-- Per-group reversal factor: `(d * V) ^ (card t - card s)` as in `ghostReversalFactor`. -/
 def singleReversal (P : PrimeGroups) (d : ℝ) (g : P.BigGroup)
     (s0 t0 : P.Memory g.val) : ℝ :=
-  (d * P.V g.val) ^ (((t0.card : ℤ) - (s0.card : ℤ)))
+  (d * P.V g.val) ^ ((t0.card : ℤ) - (s0.card : ℤ))
 
 /-- A birth batch contains only zero-residue particles. -/
 lemma birth_batch_zero {b : ℕ} (p : Fin b → P.Prime g.val)
@@ -45,13 +33,13 @@ lemma birth_batch_zero {b : ℕ} (p : Fin b → P.Prime g.val)
     exact hv (eq_of_heq (Sigma.mk.inj_iff.mp hk).2).symm
 
 /-- Deletion along zero indices preserves nonzero counts. -/
-lemma delete_preserves_nonzero (s : P.Memory g.val) (A : Finset (Fin s.card))
+lemma delete_preserves_nonzero (s : P.Memory g.val) (A : Finset <| Fin s.card)
     (hA : A ⊆ zeroMemoryIndices s) (v : P.Particle g.val)
     (hv : ¬ isZeroParticle (P := P) (g := g) v) :
     (deleteMemoryIndices s A).count v = s.count v := by
   rw [delete_count_Sv s A v]
   have hdisj := Sv_disjoint_zero (P := P) (g := g) s v hv
-  have hinter : ((Sv (P := P) (g := g) s v) ∩ A) = ∅ := by
+  have hinter : Sv (P := P) (g := g) s v ∩ A = ∅ := by
     apply Finset.eq_empty_of_forall_notMem
     intro k hk
     rw [Finset.mem_inter] at hk
@@ -68,9 +56,12 @@ lemma delete_preserves_nonzero (s : P.Memory g.val) (A : Finset (Fin s.card))
     Finset.sdiff_eq_self_of_disjoint hdisjA
   rw [hsdiff, Sv_card s v]
 
+section
+variable {A : Finset <| Fin s0.card} {b : Fin <| t0.card + 1} {p : Fin b.val → P.Prime g.val}
+include A p
+
 /-- A valid single transition preserves all nonzero counts. -/
-lemma singleValid_preserves_nonzero {A : Finset (Fin s0.card)} {b : Fin (t0.card + 1)}
-    {p : Fin b.val → P.Prime g.val}
+lemma singleValid_preserves_nonzero
     (hvalid : singleValid (P := P) (g := g) s0 t0 A b p)
     (v : P.Particle g.val) (hv : ¬ isZeroParticle (P := P) (g := g) v) :
     s0.count v = t0.count v := by
@@ -88,17 +79,18 @@ lemma singleValid_preserves_nonzero {A : Finset (Fin s0.card)} {b : Fin (t0.card
   omega
 
 /-- If source and target disagree on a nonzero count, no choice is valid. -/
-lemma singleValid_false_of_mismatch {A : Finset (Fin s0.card)} {b : Fin (t0.card + 1)}
-    {p : Fin b.val → P.Prime g.val}
+lemma singleValid_false_of_mismatch
     (hmis : ∃ v : P.Particle g.val, ¬ isZeroParticle v ∧ s0.count v ≠ t0.count v)
     (hvalid : singleValid (P := P) (g := g) s0 t0 A b p) : False := by
   obtain ⟨v, hvz, hne⟩ := hmis
-  exact hne (singleValid_preserves_nonzero hvalid v hvz)
+  exact hne <| singleValid_preserves_nonzero hvalid v hvz
+
+end
 
 /-- Single kernel vanishes on nonzero mismatch. -/
 lemma singleKernel_eq_zero_of_mismatch
     (hmis : ∃ v : P.Particle g.val, ¬ isZeroParticle v ∧ s0.count v ≠ t0.count v)
-    (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1)) :
+    (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin <| n + 1) :
     singleKernel F n rho d i g s0 t0 = 0 := by
   unfold singleKernel
   apply Finset.sum_eq_zero
@@ -115,24 +107,20 @@ lemma singleKernel_eq_zero_of_mismatch
 lemma prodMu_batch_eq {b : ℕ} (p : Fin b → P.Prime g.val)
     (m : P.Memory g.val) (hm : zeroBirthBatch (P := P) (g := g.val) p = m) :
     (∏ h : Fin b, tiltedMu F P n g.val (p h)) =
-      (m.map (fun u => tiltedMu F P n g.val u.1)).prod := by
+      (m.map fun u => tiltedMu F P n g.val u.1).prod := by
   rw [← hm]
   unfold zeroBirthBatch
   rw [Multiset.map_coe, Multiset.prod_coe]
-  have hmap : (List.ofFn (fun i => (⟨p i, 0⟩ : P.Particle g.val))).map
+  have hmap : (List.ofFn fun i => (⟨p i, 0⟩ : P.Particle g.val)).map
       (fun u => tiltedMu F P n g.val u.1)
-      = List.ofFn (fun i => tiltedMu F P n g.val (p i)) := by
+      = List.ofFn (fun i => tiltedMu F P n g.val <| p i) := by
     rw [List.map_ofFn]
     rfl
   rw [hmap, Fin.prod_ofFn]
 
 /-- Cancellation for multiset addition via counts. -/
 lemma add_cancel_left (u a b : P.Memory g.val) (h : u + a = u + b) : a = b := by
-  apply Multiset.ext.mpr
-  intro v
-  have hc := congrArg (fun m => Multiset.count v m) h
-  simp only [Multiset.count_add] at hc
-  omega
+  simp_all
 
 /-- Surviving plus birth equals target iff birth is the difference. -/
 lemma birth_eq_diff_iff (u t m : P.Memory g.val) (hle : u ≤ t) (hmd : m = t - u)
@@ -142,16 +130,14 @@ lemma birth_eq_diff_iff (u t m : P.Memory g.val) (hle : u ≤ t) (hmd : m = t - 
     exact Multiset.add_sub_cancel hle
   constructor
   · intro h
-    have heq : u + birth = u + m := h.trans h2.symm
-    exact add_cancel_left u birth m heq
-  · intro h
-    rw [h, h2]
+    exact add_cancel_left u birth m <| h.trans h2.symm
+  · grind
 
 /-- Sum over birth batches for fixed deletion and birth size, assuming deletion is
 zero-contained and survivor lies below target. -/
-lemma sum_p_eq (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1))
-    (g : P.BigGroup) (s0 t0 : P.Memory g.val) (A : Finset (Fin s0.card))
-    (b : Fin (t0.card + 1))
+lemma sum_p_eq (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin <| n + 1)
+    (g : P.BigGroup) (s0 t0 : P.Memory g.val) (A : Finset <| Fin s0.card)
+    (b : Fin <| t0.card + 1)
     (hA_sub : A ⊆ zeroMemoryIndices s0)
     (hrho : 0 < rho) (hV : 0 < P.V g.val)
     (hbase : ∀ q : P.Prime g.val, 0 < baselinePrime F n q.val)
@@ -210,7 +196,7 @@ lemma sum_p_eq (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1))
     · have hv : singleValid (P := P) (g := g) s0 t0 A b p := (hvalid_iff p).mpr h
       simp only [ite_eq_left hv, ite_eq_left h, habs p]
       ring
-    · have hv : ¬ singleValid (P := P) (g := g) s0 t0 A b p := fun hvv => h ((hvalid_iff p).mp hvv)
+    · have hv : ¬ singleValid (P := P) (g := g) s0 t0 A b p := fun hvv => h <| (hvalid_iff p).mp hvv
       simp only [ite_eq_right hv, ite_eq_right h]
       ring
   have hconst : ∀ p : Fin b.val → P.Prime g.val,
@@ -233,7 +219,7 @@ lemma sum_p_eq (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1))
       (if zeroBirthBatch (P := P) (g := g.val) p = (t0 - deleteMemoryIndices s0 A) then
         ((t0 - deleteMemoryIndices s0 A).map (fun w => tiltedMu F P n g.val w.1)).prod
       else 0)) :=
-    Finset.sum_congr rfl (fun p _ => hconst p)
+    Finset.sum_congr rfl fun p _ => hconst p
   have hsum : (∑ p : Fin b.val → P.Prime g.val,
       (if zeroBirthBatch (P := P) (g := g.val) p = (t0 - deleteMemoryIndices s0 A) then
         ((t0 - deleteMemoryIndices s0 A).map (fun w => tiltedMu F P n g.val w.1)).prod
@@ -245,7 +231,7 @@ lemma sum_p_eq (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1))
           ((t0 - deleteMemoryIndices s0 A).map (fun w => tiltedMu F P n g.val w.1)).prod
         else 0)) =
         ∑ p ∈ fiberP (P := P) (g := g) (t0 - deleteMemoryIndices s0 A) b.val,
-          ((t0 - deleteMemoryIndices s0 A).map (fun w => tiltedMu F P n g.val w.1)).prod :=
+          ((t0 - deleteMemoryIndices s0 A).map fun w => tiltedMu F P n g.val w.1).prod :=
       (Finset.sum_filter _ _).symm
     rw [h1, Finset.sum_const, nsmul_eq_mul]
   calc (∑ p : Fin b.val → P.Prime g.val,
@@ -261,7 +247,7 @@ lemma sum_p_eq (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1))
           (if zeroBirthBatch (P := P) (g := g.val) p = (t0 - deleteMemoryIndices s0 A) then
             ∏ h : Fin b.val, tiltedMu F P n g.val (p h)
           else 0)) := by
-        rw [Finset.sum_congr rfl (fun p _ => hterm p)]
+        rw [Finset.sum_congr rfl fun p _ => hterm p]
         rw [Finset.mul_sum]
     _ = (((eta F n i / rho) ^ A.card *
           (visitQ F.q n i / rho ^ (2 : ℕ)) ^
@@ -274,64 +260,66 @@ lemma sum_p_eq (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1))
         rw [hsum_congr, hsum]
         ring
 
-/-- Factorial product for birth multiset is positive. -/
-lemma birthDenom_pos (m : P.Memory g.val) :
-    0 < ∏ v : P.Particle g.val, ((m.count v).factorial : ℝ) :=
-  Finset.prod_pos fun _ _ => Nat.cast_pos.mpr (Nat.factorial_pos _)
+section
+variable (m : P.Memory g.val)
 
-lemma birthDenom_ne_zero (m : P.Memory g.val) :
-    (∏ v : P.Particle g.val, ((m.count v).factorial : ℝ)) ≠ 0 :=
-  ne_of_gt (birthDenom_pos m)
+/-- Factorial product for birth multiset is positive. -/
+lemma birthDenom_pos :
+    0 < ∏ v : P.Particle g.val, (m.count v |>.factorial : ℝ) :=
+  Finset.prod_pos fun _ _ => Nat.cast_pos.mpr <| Nat.factorial_pos _
+
+lemma birthDenom_ne_zero :
+    (∏ v : P.Particle g.val, (m.count v |>.factorial : ℝ)) ≠ 0 :=
+  ne_of_gt <| birthDenom_pos m
 
 /-- Multinomial divisibility for a valid birth multiset. -/
-lemma birth_dvd (m : P.Memory g.val) (b : ℕ)
+lemma birth_dvd (b : ℕ)
     (hvalid : birthValid (P := P) (g := g) m b) :
     (∏ v : P.Particle g.val, (m.count v).factorial) ∣ b.factorial := by
   have hsum : ∑ v ∈ (Finset.univ : Finset (P.Particle g.val)), m.count v = b := by
-    rw [Multiset.sum_count_eq_card (fun a _ => Finset.mem_univ a)]
+    rw [Multiset.sum_count_eq_card fun a _ => Finset.mem_univ a]
     exact hvalid.1
   have h1 := Nat.prod_factorial_dvd_factorial_sum (Finset.univ : Finset (P.Particle g.val))
-    (fun v => m.count v)
+    m.count
   rwa [hsum] at h1
 
 /-- Real form of the birth fiber cancellation. -/
-lemma birth_fiber_real (m : P.Memory g.val) (b : ℕ)
+lemma birth_fiber_real (b : ℕ)
     (hvalid : birthValid (P := P) (g := g) m b) :
-    (((b.factorial : ℝ))⁻¹) * (((fiberP (P := P) (g := g) m b).card : ℝ)) =
-      (((∏ v : P.Particle g.val, ((m.count v).factorial : ℝ)))⁻¹) := by
-  have hcard_eq : (fiberP (P := P) (g := g) m b).card =
-      (if birthValid (P := P) (g := g) m b then
-        b.factorial / ∏ v : P.Particle g.val, (m.count v).factorial
-      else 0) := fiberP_card (P := P) (g := g) (b := b) m
+    (((b.factorial : ℝ))⁻¹) * (fiberP (P := P) (g := g) m b |>.card : ℝ) =
+      (((∏ v : P.Particle g.val, (m.count v |>.factorial : ℝ)))⁻¹) := by
+  have hcard_eq := fiberP_card (P := P) (g := g) (b := b) m
   rw [ite_eq_left hvalid] at hcard_eq
   have hdvd := birth_dvd m b hvalid
-  have hDpos : 0 < (∏ v : P.Particle g.val, (m.count v).factorial : ℕ) :=
-    Finset.prod_pos fun v _ => Nat.factorial_pos _
-  have hDne : ((∏ v : P.Particle g.val, ((m.count v).factorial : ℝ))) ≠ 0 :=
+  have hDne :=
     birthDenom_ne_zero m
   have hbpos : (0 : ℝ) < (b.factorial : ℝ) :=
-    Nat.cast_pos.mpr (Nat.factorial_pos b)
-  have hbne : (b.factorial : ℝ) ≠ 0 := ne_of_gt hbpos
-  have hcast : ((((b.factorial / ∏ v : P.Particle g.val, (m.count v).factorial) : ℕ) : ℝ)) =
+    Nat.cast_pos.mpr <| Nat.factorial_pos b
+  have hbne := ne_of_gt hbpos
+  have hcast : (((b.factorial / ∏ v : P.Particle g.val, (m.count v).factorial) : ℕ) : ℝ) =
       (b.factorial : ℝ) / (((∏ v : P.Particle g.val, (m.count v).factorial) : ℕ) : ℝ) :=
-    Nat.cast_div hdvd (by exact_mod_cast ne_of_gt hDpos)
-  have hprod : ((((∏ v : P.Particle g.val, (m.count v).factorial) : ℕ) : ℝ)) =
-      (∏ v : P.Particle g.val, ((m.count v).factorial : ℝ)) := by
+    Nat.cast_div hdvd <| by exact_mod_cast ne_of_gt <| Finset.prod_pos fun v _ => Nat.factorial_pos _
+  rw [hcard_eq, hcast, show (((∏ v : P.Particle g.val, (m.count v).factorial) : ℕ) : ℝ) =
+      (∏ v : P.Particle g.val, (m.count v |>.factorial : ℝ)) by
     push_cast
-    ring
-  rw [hcard_eq, hcast, hprod]
+    ring]
   field_simp
 
+end
+
 /-- Card of birth difference is bounded by target. -/
-lemma birthDiff_card_le (s0 t0 : P.Memory g.val) (A : Finset (Fin s0.card))
+lemma birthDiff_card_le (s0 t0 : P.Memory g.val) (A : Finset <| Fin s0.card)
  :
     (t0 - deleteMemoryIndices s0 A).card ≤ t0.card := by
-  have hle : (t0 - deleteMemoryIndices s0 A) ≤ t0 :=
-    Multiset.sub_le_self t0 (deleteMemoryIndices s0 A)
+  have hle : t0 - deleteMemoryIndices s0 A ≤ t0 :=
+    Multiset.sub_le_self t0 <| deleteMemoryIndices s0 A
   exact Multiset.card_le_card hle
 
+section
+variable (s : P.Memory g.val) (A : Finset <| Fin s.card)
+
 /-- Deletion card determines removed card. -/
-lemma delete_card_eq (s : P.Memory g.val) (A : Finset (Fin s.card)) :
+lemma delete_card_eq :
     (deleteMemoryIndices s A).card = s.card - A.card := by
   rw [delete_card s A]
   have huniv : (Finset.univ : Finset (Fin s.card)).card = s.card := by
@@ -344,18 +332,20 @@ lemma delete_card_eq (s : P.Memory g.val) (A : Finset (Fin s.card)) :
   rw [hsdiff, h1, huniv]
 
 /-- Removed card from survivor card. -/
-lemma removed_card_eq (s : P.Memory g.val) (A : Finset (Fin s.card)) :
+lemma removed_card_eq :
     A.card = s.card - (deleteMemoryIndices s A).card := by
   have hdel := delete_card_eq s A
   have hAle : A.card ≤ s.card := by
     have huniv : (Finset.univ : Finset (Fin s.card)).card = s.card := by
       rw [Finset.card_univ, Fintype.card_fin]
-    have hle := Finset.card_le_card (Finset.subset_univ A)
+    have hle := Finset.card_le_card <| Finset.subset_univ A
     rwa [huniv] at hle
   omega
 
+end
+
 /-- Per-survivor term for the single-group kernel. -/
-def perU_term (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1))
+def perU_term (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin <| n + 1)
     (g : P.BigGroup) (s0 t0 u : P.Memory g.val) : ℝ :=
   if _ : u ≤ t0 then
     if _ : birthValid (P := P) (g := g) (t0 - u) (t0 - u).card then
@@ -371,9 +361,9 @@ def perU_term (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1))
   else 0
 
 /-- Vanishing of birth sum when survivor not below target. -/
-lemma sum_p_eq_zero_of_not_le (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1))
-    (g : P.BigGroup) (s0 t0 : P.Memory g.val) (A : Finset (Fin s0.card))
-    (b : Fin (t0.card + 1))
+lemma sum_p_eq_zero_of_not_le (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin <| n + 1)
+    (g : P.BigGroup) (s0 t0 : P.Memory g.val) (A : Finset <| Fin s0.card)
+    (b : Fin <| t0.card + 1)
     (hle_t : ¬ deleteMemoryIndices s0 A ≤ t0) :
     (∑ p : Fin b.val → P.Prime g.val,
       if singleValid (P := P) (g := g) s0 t0 A b p then
@@ -385,12 +375,12 @@ lemma sum_p_eq_zero_of_not_le (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (
   intro hvalid
   have h2 : deleteMemoryIndices s0 A + zeroBirthBatch (P := P) (g := g.val) p = t0 :=
     hvalid.2
-  exact hle_t (by rw [← h2]; exact Multiset.le_add_right _ _)
+  exact hle_t <| by rw [← h2]; exact Multiset.le_add_right _ _
 
 /-- Vanishing when deletion not zero-contained. -/
-lemma sum_p_eq_zero_of_not_sub (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1))
-    (g : P.BigGroup) (s0 t0 : P.Memory g.val) (A : Finset (Fin s0.card))
-    (b : Fin (t0.card + 1))
+lemma sum_p_eq_zero_of_not_sub (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin <| n + 1)
+    (g : P.BigGroup) (s0 t0 : P.Memory g.val) (A : Finset <| Fin s0.card)
+    (b : Fin <| t0.card + 1)
     (hA_sub : ¬ A ⊆ zeroMemoryIndices s0) :
     (∑ p : Fin b.val → P.Prime g.val,
       if singleValid (P := P) (g := g) s0 t0 A b p then
@@ -403,8 +393,8 @@ lemma sum_p_eq_zero_of_not_sub (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin 
   exact hA_sub hvalid.1
 
 /-- Sum over birth sizes for fixed deletion, valid birth case. -/
-lemma sum_b_valid (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1))
-    (g : P.BigGroup) (s0 t0 : P.Memory g.val) (A : Finset (Fin s0.card))
+lemma sum_b_valid (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin <| n + 1)
+    (g : P.BigGroup) (s0 t0 : P.Memory g.val) (A : Finset <| Fin s0.card)
     (hA_sub : A ⊆ zeroMemoryIndices s0)
     (hrho : 0 < rho) (hV : 0 < P.V g.val)
     (hbase : ∀ q : P.Prime g.val, 0 < baselinePrime F n q.val)
@@ -421,15 +411,15 @@ lemma sum_b_valid (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1))
     (((eta F n i * P.V g.val / rho) ^ (t0 - deleteMemoryIndices s0 A).card *
       d ^ (t0 - deleteMemoryIndices s0 A).card) *
       (((t0 - deleteMemoryIndices s0 A).map
-        (fun w => tiltedMu F P n g.val w.1)).prod *
+        fun w => tiltedMu F P n g.val w.1).prod *
         (((∏ v : P.Particle g.val,
           (((t0 - deleteMemoryIndices s0 A).count v).factorial : ℝ)))⁻¹))) := by
   have hmcard_le : (t0 - deleteMemoryIndices s0 A).card ≤ t0.card :=
     birthDiff_card_le s0 t0 A
-  let b0 : Fin (t0.card + 1) :=
+  let b0 : Fin <| t0.card + 1 :=
     ⟨(t0 - deleteMemoryIndices s0 A).card, Nat.lt_succ_of_le hmcard_le⟩
   have hb0_val : b0.val = (t0 - deleteMemoryIndices s0 A).card := rfl
-  have hS_b : ∀ b : Fin (t0.card + 1),
+  have hS_b : ∀ b : Fin <| t0.card + 1,
       (∑ p : Fin b.val → P.Prime g.val,
         if singleValid (P := P) (g := g) s0 t0 A b p then
           |singleWeight F n rho i g s0 t0 A b p| * d ^ b.val
@@ -446,7 +436,7 @@ lemma sum_b_valid (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1))
     have h := sum_p_eq F n rho d i g s0 t0 A b hA_sub hrho hV hbase hle_t
     rw [h]
     ring
-  have hT_b : ∀ b : Fin (t0.card + 1),
+  have hT_b : ∀ b : Fin <| t0.card + 1,
       ((((b.val.factorial : ℝ)⁻¹) *
         ((eta F n i * P.V g.val / rho) ^ b.val * d ^ b.val)) *
         ((((fiberP (P := P) (g := g) (t0 - deleteMemoryIndices s0 A) b.val).card : ℝ)) *
@@ -491,7 +481,7 @@ lemma sum_b_valid (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1))
         rw [ite_eq_right hvalid] at hcard_eq
         exact hcard_eq
       simp only [ite_eq_right hvalid, hcard0, Nat.cast_zero, mul_zero, zero_mul]
-  have hS_eq : ∀ b : Fin (t0.card + 1),
+  have hS_eq : ∀ b : Fin <| t0.card + 1,
       (∑ p : Fin b.val → P.Prime g.val,
         if singleValid (P := P) (g := g) s0 t0 A b p then
           |singleWeight F n rho i g s0 t0 A b p| * d ^ b.val
@@ -519,12 +509,12 @@ lemma sum_b_valid (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1))
         d ^ (t0 - deleteMemoryIndices s0 A).card) *
         (((∏ v : P.Particle g.val,
           (((t0 - deleteMemoryIndices s0 A).count v).factorial : ℝ)))⁻¹) := by
-    have hb0_mem : b0 ∈ (Finset.univ : Finset (Fin (t0.card + 1))) :=
+    have hb0_mem : b0 ∈ (Finset.univ : Finset (Fin <| t0.card + 1)) :=
       Finset.mem_univ b0
     have hvalid_b0 : birthValid (P := P) (g := g) (t0 - deleteMemoryIndices s0 A) b0.val := by
       rw [hb0_val]
       exact hvalid0
-    have hsingle : ∀ b : Fin (t0.card + 1), b ≠ b0 →
+    have hsingle : ∀ b : Fin <| t0.card + 1, b ≠ b0 →
         (if birthValid (P := P) (g := g) (t0 - deleteMemoryIndices s0 A) b.val then
           ((eta F n i * P.V g.val / rho) ^ b.val * d ^ b.val) *
             (((∏ v : P.Particle g.val,
@@ -541,7 +531,7 @@ lemma sum_b_valid (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1))
         exact hne_val hv.1.symm
       rw [ite_eq_right hnvalid]
     have hsum_eq := Finset.sum_eq_single b0 (fun b _ hb => hsingle b hb)
-      (fun hcon => absurd hb0_mem hcon)
+      fun hcon => absurd hb0_mem hcon
     have hval_b0 : (if birthValid (P := P) (g := g) (t0 - deleteMemoryIndices s0 A) b0.val then
         ((eta F n i * P.V g.val / rho) ^ b0.val * d ^ b0.val) *
           (((∏ v : P.Particle g.val,
@@ -589,8 +579,8 @@ lemma sum_b_valid (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1))
         ring
 
 /-- Sum over birth sizes vanishes for invalid birth difference. -/
-lemma sum_b_invalid (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1))
-    (g : P.BigGroup) (s0 t0 : P.Memory g.val) (A : Finset (Fin s0.card))
+lemma sum_b_invalid (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin <| n + 1)
+    (g : P.BigGroup) (s0 t0 : P.Memory g.val) (A : Finset <| Fin s0.card)
     (hA_sub : A ⊆ zeroMemoryIndices s0)
     (hrho : 0 < rho) (hV : 0 < P.V g.val)
     (hbase : ∀ q : P.Prime g.val, 0 < baselinePrime F n q.val)
@@ -620,8 +610,8 @@ lemma sum_b_invalid (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1))
   simp only [hcard0, Nat.cast_zero, mul_zero, zero_mul]
 
 /-- Fixed-deletion sum equals per-survivor term. -/
-lemma sum_A_eq_perU (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1))
-    (g : P.BigGroup) (s0 t0 : P.Memory g.val) (A : Finset (Fin s0.card))
+lemma sum_A_eq_perU (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin <| n + 1)
+    (g : P.BigGroup) (s0 t0 : P.Memory g.val) (A : Finset <| Fin s0.card)
     (hA_sub : A ⊆ zeroMemoryIndices s0)
     (hrho : 0 < rho) (hV : 0 < P.V g.val)
     (hbase : ∀ q : P.Prime g.val, 0 < baselinePrime F n q.val) :
@@ -670,8 +660,8 @@ lemma sum_A_eq_perU (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1))
     exact hsum0
 
 /-- Sum over deletions vanishes outside zero-contained sets. -/
-lemma sum_A_zero_of_not_sub (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1))
-    (g : P.BigGroup) (s0 t0 : P.Memory g.val) (A : Finset (Fin s0.card))
+lemma sum_A_zero_of_not_sub (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin <| n + 1)
+    (g : P.BigGroup) (s0 t0 : P.Memory g.val) (A : Finset <| Fin s0.card)
     (hA_sub : ¬ A ⊆ zeroMemoryIndices s0) :
     (∑ b : Fin (t0.card + 1), ∑ p : Fin b.val → P.Prime g.val,
       if singleValid (P := P) (g := g) s0 t0 A b p then
@@ -684,10 +674,10 @@ lemma sum_A_zero_of_not_sub (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n 
 /-- Zero-index count equals sum over zero particle counts. -/
 lemma zeroCard_eq_sum (s : P.Memory g.val) :
     (zeroMemoryIndices s).card =
-      ∑ v ∈ Finset.univ.filter (fun v : P.Particle g.val => v.2 = 0),
+      ∑ v ∈ Finset.univ.filter fun v : P.Particle g.val => v.2 = 0,
         s.count v := by
   have hzero_eq : zeroMemoryIndices s =
-      (Finset.univ.filter (fun v : P.Particle g.val => v.2 = 0)).biUnion
+      (Finset.univ.filter fun v : P.Particle g.val => v.2 = 0).biUnion
         (fun v => Sv (P := P) (g := g) s v) := by
     apply Finset.ext
     intro k
@@ -709,9 +699,9 @@ lemma zeroCard_eq_sum (s : P.Memory g.val) :
       rw [hv_eq]
       exact hv_zero
   rw [hzero_eq]
-  rw [Finset.card_biUnion (by
+  rw [Finset.card_biUnion <| by
     intro v hv w hw hvw
-    exact Sv_disjoint s v w hvw)]
+    exact Sv_disjoint s v w hvw]
   apply Finset.sum_congr rfl
   intro v _
   rw [Sv_card s v]
@@ -719,31 +709,31 @@ lemma zeroCard_eq_sum (s : P.Memory g.val) :
 /-- Nonzero total equals total minus zero count. -/
 lemma card_sub_zero_eq_sum_nonzero (s : P.Memory g.val) :
     s.card - (zeroMemoryIndices s).card =
-      ∑ v ∈ Finset.univ.filter (fun v : P.Particle g.val => v.2 ≠ 0),
+      ∑ v ∈ Finset.univ.filter fun v : P.Particle g.val => v.2 ≠ 0,
         s.count v := by
   have hsum_all : ∑ v ∈ (Finset.univ : Finset (P.Particle g.val)), s.count v = s.card := by
-    rw [Multiset.sum_count_eq_card (fun a _ => Finset.mem_univ a)]
-  have hpart : (Finset.univ.filter (fun v : P.Particle g.val => v.2 = 0)) ∪
-      (Finset.univ.filter (fun v : P.Particle g.val => ¬ v.2 = 0)) =
+    rw [Multiset.sum_count_eq_card fun a _ => Finset.mem_univ a]
+  have hpart : (Finset.univ.filter fun v : P.Particle g.val => v.2 = 0) ∪
+      (Finset.univ.filter fun v : P.Particle g.val => ¬ v.2 = 0) =
       (Finset.univ : Finset (P.Particle g.val)) :=
     Finset.filter_union_filter_not_eq _ _
   have hdisj : Disjoint
-      (Finset.univ.filter (fun v : P.Particle g.val => v.2 = 0))
-      (Finset.univ.filter (fun v : P.Particle g.val => ¬ v.2 = 0)) :=
+      (Finset.univ.filter fun v : P.Particle g.val => v.2 = 0)
+      <| Finset.univ.filter fun v : P.Particle g.val => ¬ v.2 = 0 :=
     Finset.disjoint_filter_filter_not _ _ _
   have hsum_split : (∑ v ∈ (Finset.univ : Finset (P.Particle g.val)), s.count v) =
-      (∑ v ∈ Finset.univ.filter (fun v : P.Particle g.val => v.2 = 0), s.count v) +
-      (∑ v ∈ Finset.univ.filter (fun v : P.Particle g.val => ¬ v.2 = 0), s.count v) := by
-    have h1 : (∑ v ∈ (Finset.univ.filter (fun v : P.Particle g.val => v.2 = 0)) ∪
-        (Finset.univ.filter (fun v : P.Particle g.val => ¬ v.2 = 0)), s.count v) =
-        (∑ v ∈ Finset.univ.filter (fun v : P.Particle g.val => v.2 = 0), s.count v) +
-        (∑ v ∈ Finset.univ.filter (fun v : P.Particle g.val => ¬ v.2 = 0), s.count v) :=
+      (∑ v ∈ Finset.univ.filter fun v : P.Particle g.val => v.2 = 0, s.count v) +
+      (∑ v ∈ Finset.univ.filter fun v : P.Particle g.val => ¬ v.2 = 0, s.count v) := by
+    have h1 : (∑ v ∈ (Finset.univ.filter fun v : P.Particle g.val => v.2 = 0) ∪
+        (Finset.univ.filter fun v : P.Particle g.val => ¬ v.2 = 0), s.count v) =
+        (∑ v ∈ Finset.univ.filter fun v : P.Particle g.val => v.2 = 0, s.count v) +
+        (∑ v ∈ Finset.univ.filter fun v : P.Particle g.val => ¬ v.2 = 0, s.count v) :=
       Finset.sum_union hdisj
     rw [hpart] at h1
     exact h1
   have hZs := zeroCard_eq_sum s
-  have hne_eq : (Finset.univ.filter (fun v : P.Particle g.val => v.2 ≠ 0)) =
-      (Finset.univ.filter (fun v : P.Particle g.val => ¬ v.2 = 0)) := by
+  have hne_eq : (Finset.univ.filter fun v : P.Particle g.val => v.2 ≠ 0) =
+      (Finset.univ.filter fun v : P.Particle g.val => ¬ v.2 = 0) := by
     apply Finset.filter_congr
     intro v _
     simp only [ne_eq]
@@ -767,25 +757,25 @@ lemma nonzero_totals_eq (s0 t0 : P.Memory g.val)
   exact hagree v hnz
 
 /-- Single kernel as image sum over survivors. -/
-lemma singleKernel_eq_image_sum (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1))
+lemma singleKernel_eq_image_sum (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin <| n + 1)
     (g : P.BigGroup) (s0 t0 : P.Memory g.val)
     (hrho : 0 < rho) (hV : 0 < P.V g.val)
     (hbase : ∀ q : P.Prime g.val, 0 < baselinePrime F n q.val) :
     singleKernel F n rho d i g s0 t0 =
-    ∑ u ∈ Finset.image (fun A : Finset (Fin s0.card) => deleteMemoryIndices s0 A)
-      (Finset.univ.filter (fun A => A ⊆ zeroMemoryIndices s0)),
-      ((fiberA (P := P) (g := g) s0 u).card : ℝ) *
+    ∑ u ∈ Finset.image (fun A : Finset <| Fin s0.card => deleteMemoryIndices s0 A)
+      <| Finset.univ.filter fun A => A ⊆ zeroMemoryIndices s0,
+      (fiberA (P := P) (g := g) s0 u |>.card : ℝ) *
         perU_term F n rho d i g s0 t0 u := by
-  have hs : (Finset.univ.filter (fun A : Finset (Fin s0.card) => A ⊆ zeroMemoryIndices s0))
-      ⊆ (Finset.univ : Finset (Finset (Fin s0.card))) :=
+  have hs : (Finset.univ.filter fun A : Finset <| Fin s0.card => A ⊆ zeroMemoryIndices s0)
+      ⊆ (Finset.univ : Finset (Finset <| Fin s0.card)) :=
     Finset.filter_subset _ _
-  have hS_eq : ∀ A : Finset (Fin s0.card),
+  have hS_eq : ∀ A : Finset <| Fin s0.card,
       (∑ b : Fin (t0.card + 1), ∑ p : Fin b.val → P.Prime g.val,
         if singleValid (P := P) (g := g) s0 t0 A b p then
           |singleWeight F n rho i g s0 t0 A b p| * d ^ b.val
         else 0) =
       (if A ⊆ zeroMemoryIndices s0 then
-        perU_term F n rho d i g s0 t0 (deleteMemoryIndices s0 A)
+        perU_term F n rho d i g s0 t0 <| deleteMemoryIndices s0 A
       else 0) := by
     intro A
     by_cases hsub : A ⊆ zeroMemoryIndices s0
@@ -802,30 +792,30 @@ lemma singleKernel_eq_image_sum (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin
     unfold singleKernel
     rfl
   rw [hker]
-  rw [← Finset.sum_subset hs (fun x _ hx => by
+  rw [← Finset.sum_subset hs fun x _ hx => by
     have hns : ¬ x ⊆ zeroMemoryIndices s0 := by
       simpa only [Finset.mem_filter, Finset.mem_univ, true_and, not_and] using hx
-    rw [hS_eq x, ite_eq_right hns])]
+    rw [hS_eq x, ite_eq_right hns]]
   -- Now sum over s = univ.filter subset, grouped by delete
-  have hmaps : ∀ A ∈ Finset.univ.filter (fun A : Finset (Fin s0.card) => A ⊆ zeroMemoryIndices s0),
-      (fun A : Finset (Fin s0.card) => deleteMemoryIndices s0 A) A ∈
-        Finset.image (fun A : Finset (Fin s0.card) => deleteMemoryIndices s0 A)
-          (Finset.univ.filter (fun A => A ⊆ zeroMemoryIndices s0)) := by
+  have hmaps : ∀ A ∈ Finset.univ.filter fun A : Finset <| Fin s0.card => A ⊆ zeroMemoryIndices s0,
+      (fun A : Finset <| Fin s0.card => deleteMemoryIndices s0 A) A ∈
+        Finset.image (fun A : Finset <| Fin s0.card => deleteMemoryIndices s0 A)
+          (Finset.univ.filter fun A => A ⊆ zeroMemoryIndices s0) := by
     intro A hA
     exact Finset.mem_image_of_mem _ hA
   have hfib := Finset.sum_fiberwise_of_maps_to' hmaps
-    (fun u : P.Memory g.val => perU_term F n rho d i g s0 t0 u)
+    fun u : P.Memory g.val => perU_term F n rho d i g s0 t0 u
   -- hfib : ∑ j ∈ image, ∑ i ∈ s with delete i = j, perU j = ∑ i ∈ s, perU (delete i)
-  have hsum_s : (∑ A ∈ Finset.univ.filter (fun A : Finset (Fin s0.card) => A ⊆ zeroMemoryIndices s0),
+  have hsum_s : (∑ A ∈ Finset.univ.filter fun A : Finset <| Fin s0.card => A ⊆ zeroMemoryIndices s0,
       perU_term F n rho d i g s0 t0 (deleteMemoryIndices s0 A)) =
-      ∑ u ∈ Finset.image (fun A : Finset (Fin s0.card) => deleteMemoryIndices s0 A)
-        (Finset.univ.filter (fun A => A ⊆ zeroMemoryIndices s0)),
-        ((fiberA (P := P) (g := g) s0 u).card : ℝ) *
+      ∑ u ∈ Finset.image (fun A : Finset <| Fin s0.card => deleteMemoryIndices s0 A)
+        <| Finset.univ.filter fun A => A ⊆ zeroMemoryIndices s0,
+        (fiberA (P := P) (g := g) s0 u |>.card : ℝ) *
           perU_term F n rho d i g s0 t0 u := by
     rw [← hfib]
     apply Finset.sum_congr rfl
     intro u _
-    have hfilter_eq : (Finset.univ.filter (fun A : Finset (Fin s0.card) => A ⊆ zeroMemoryIndices s0)).filter
+    have hfilter_eq : (Finset.univ.filter fun A : Finset <| Fin s0.card => A ⊆ zeroMemoryIndices s0).filter
         (fun A => deleteMemoryIndices s0 A = u) =
         fiberA (P := P) (g := g) s0 u := by
       unfold fiberA
@@ -841,32 +831,32 @@ lemma singleKernel_eq_image_sum (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin
 /-- Real form of deletion fiber. -/
 lemma fiberA_real (s u : P.Memory g.val)
     (hvalid : nonzeroPreserved (P := P) (g := g) s u ∧ u ≤ s) :
-    (((fiberA (P := P) (g := g) s u).card : ℝ)) =
-      (∏ v : P.Particle g.val, ((s.count v).factorial : ℝ)) /
+    (fiberA (P := P) (g := g) s u |>.card : ℝ) =
+      (∏ v : P.Particle g.val, (s.count v |>.factorial : ℝ)) /
       (∏ v : P.Particle g.val,
-        (((u.count v).factorial : ℝ) * (((s.count v - u.count v).factorial : ℝ)))) := by
+        ((u.count v |>.factorial : ℝ) * ((s.count v - u.count v).factorial : ℝ))) := by
   have hcard : (fiberA (P := P) (g := g) s u).card =
       ∏ v : P.Particle g.val, Nat.choose (s.count v) (u.count v) := by
     have h := fiberA_card (P := P) (g := g) s u
     rw [ite_eq_left hvalid] at h
     exact h
   have hchoose : ∀ v : P.Particle g.val,
-      (((Nat.choose (s.count v) (u.count v) : ℕ)) : ℝ) =
-        ((s.count v).factorial : ℝ) /
-        (((u.count v).factorial : ℝ) * (((s.count v - u.count v).factorial : ℝ))) := by
+      ((Nat.choose (s.count v) <| u.count v : ℕ) : ℝ) =
+        (s.count v |>.factorial : ℝ) /
+        ((u.count v |>.factorial : ℝ) * ((s.count v - u.count v).factorial : ℝ)) := by
     intro v
     have hle : u.count v ≤ s.count v :=
       Multiset.count_le_of_le v hvalid.2
     have hmul := Nat.choose_mul_factorial_mul_factorial hle
-    have hUpos : (0 : ℝ) < ((u.count v).factorial : ℝ) :=
-      Nat.cast_pos.mpr (Nat.factorial_pos _)
-    have hDpos : (0 : ℝ) < (((s.count v - u.count v).factorial : ℝ)) :=
-      Nat.cast_pos.mpr (Nat.factorial_pos _)
-    have hDne : (((u.count v).factorial : ℝ) * (((s.count v - u.count v).factorial : ℝ))) ≠ 0 :=
-      ne_of_gt (mul_pos hUpos hDpos)
-    have hcast : ((((Nat.choose (s.count v) (u.count v)) : ℕ)) : ℝ) *
-        ((((u.count v).factorial : ℝ)) * (((s.count v - u.count v).factorial : ℝ))) =
-        (((s.count v).factorial : ℝ)) := by
+    have hUpos : (0 : ℝ) < (u.count v |>.factorial : ℝ) :=
+      Nat.cast_pos.mpr <| Nat.factorial_pos _
+    have hDpos : (0 : ℝ) < ((s.count v - u.count v).factorial : ℝ) :=
+      Nat.cast_pos.mpr <| Nat.factorial_pos _
+    have hDne : (u.count v |>.factorial : ℝ) * ((s.count v - u.count v).factorial : ℝ) ≠ 0 :=
+      ne_of_gt <| mul_pos hUpos hDpos
+    have hcast : (((Nat.choose (s.count v) <| u.count v) : ℕ) : ℝ) *
+        ((u.count v |>.factorial : ℝ) * ((s.count v - u.count v).factorial : ℝ)) =
+        (s.count v |>.factorial : ℝ) := by
       have hnat : Nat.choose (s.count v) (u.count v) * ((u.count v).factorial * (s.count v - u.count v).factorial) =
           (s.count v).factorial := by
         have h1 := hmul
@@ -876,12 +866,12 @@ lemma fiberA_real (s u : P.Memory g.val)
     field_simp
     rw [← hcast]
     ring
-  have hcast_prod : ((((∏ v : P.Particle g.val, Nat.choose (s.count v) (u.count v)) : ℕ)) : ℝ) =
-      ∏ v : P.Particle g.val, ((((Nat.choose (s.count v) (u.count v) : ℕ))) : ℝ) := by
+  have hcast_prod : (((∏ v : P.Particle g.val, Nat.choose (s.count v) (u.count v)) : ℕ) : ℝ) =
+      ∏ v : P.Particle g.val, ((Nat.choose (s.count v) <| u.count v : ℕ) : ℝ) := by
     push_cast
     ring
   rw [hcard, hcast_prod]
-  rw [Finset.prod_congr rfl (fun v _ => hchoose v)]
+  rw [Finset.prod_congr rfl fun v _ => hchoose v]
   rw [Finset.prod_div_distrib]
 
 /-- Damping exponents agree on valid survivors. -/
@@ -896,13 +886,13 @@ lemma Q_exp_eq (s0 t0 u : P.Memory g.val)
       Finset.filter_subset _ _
     have huniv : (Finset.univ : Finset (Fin s0.card)).card = s0.card := by
       rw [Finset.card_univ, Fintype.card_fin]
-    exact le_trans (Finset.card_le_card hsub) (le_of_eq huniv)
+    exact le_trans (Finset.card_le_card hsub) <| le_of_eq huniv
   have hZt_le : (zeroMemoryIndices t0).card ≤ t0.card := by
     have hsub : zeroMemoryIndices t0 ⊆ (Finset.univ : Finset (Fin t0.card)) :=
       Finset.filter_subset _ _
     have huniv : (Finset.univ : Finset (Fin t0.card)).card = t0.card := by
       rw [Finset.card_univ, Fintype.card_fin]
-    exact le_trans (Finset.card_le_card hsub) (le_of_eq huniv)
+    exact le_trans (Finset.card_le_card hsub) <| le_of_eq huniv
   have hu_s_card : u.card ≤ s0.card := Multiset.card_le_card hu_s
   have hu_t_card : u.card ≤ t0.card := Multiset.card_le_card hu_t
   have hN_eq : s0.card - (zeroMemoryIndices s0).card =
@@ -954,30 +944,30 @@ lemma Q_exp_eq (s0 t0 u : P.Memory g.val)
   -- D.card ≤ Zs and M.card ≤ Zt via zero sums
   have hD_le : (s0 - u).card ≤ (zeroMemoryIndices s0).card := by
     have hD_eq : (s0 - u).card =
-        ∑ v ∈ Finset.univ.filter (fun v : P.Particle g.val => v.2 = 0),
+        ∑ v ∈ Finset.univ.filter fun v : P.Particle g.val => v.2 = 0,
           (s0 - u).count v := by
       have hsum_all : ∑ v ∈ (Finset.univ : Finset (P.Particle g.val)), (s0 - u).count v =
           (s0 - u).card := by
-        rw [Multiset.sum_count_eq_card (fun a _ => Finset.mem_univ a)]
+        rw [Multiset.sum_count_eq_card fun a _ => Finset.mem_univ a]
       have hsplit : (∑ v ∈ (Finset.univ : Finset (P.Particle g.val)), (s0 - u).count v) =
-          (∑ v ∈ Finset.univ.filter (fun v : P.Particle g.val => v.2 = 0), (s0 - u).count v) +
-          (∑ v ∈ Finset.univ.filter (fun v : P.Particle g.val => ¬ v.2 = 0), (s0 - u).count v) := by
-        have hpart : (Finset.univ.filter (fun v : P.Particle g.val => v.2 = 0)) ∪
-            (Finset.univ.filter (fun v : P.Particle g.val => ¬ v.2 = 0)) =
+          (∑ v ∈ Finset.univ.filter fun v : P.Particle g.val => v.2 = 0, (s0 - u).count v) +
+          (∑ v ∈ Finset.univ.filter fun v : P.Particle g.val => ¬ v.2 = 0, (s0 - u).count v) := by
+        have hpart : (Finset.univ.filter fun v : P.Particle g.val => v.2 = 0) ∪
+            (Finset.univ.filter fun v : P.Particle g.val => ¬ v.2 = 0) =
             (Finset.univ : Finset (P.Particle g.val)) :=
           Finset.filter_union_filter_not_eq _ _
         have hdisj : Disjoint
-            (Finset.univ.filter (fun v : P.Particle g.val => v.2 = 0))
-            (Finset.univ.filter (fun v : P.Particle g.val => ¬ v.2 = 0)) :=
+            (Finset.univ.filter fun v : P.Particle g.val => v.2 = 0)
+            <| Finset.univ.filter fun v : P.Particle g.val => ¬ v.2 = 0 :=
           Finset.disjoint_filter_filter_not _ _ _
-        have h1 : (∑ v ∈ (Finset.univ.filter (fun v : P.Particle g.val => v.2 = 0)) ∪
-            (Finset.univ.filter (fun v : P.Particle g.val => ¬ v.2 = 0)), (s0 - u).count v) =
-            (∑ v ∈ Finset.univ.filter (fun v : P.Particle g.val => v.2 = 0), (s0 - u).count v) +
-            (∑ v ∈ Finset.univ.filter (fun v : P.Particle g.val => ¬ v.2 = 0), (s0 - u).count v) :=
+        have h1 : (∑ v ∈ (Finset.univ.filter fun v : P.Particle g.val => v.2 = 0) ∪
+            (Finset.univ.filter fun v : P.Particle g.val => ¬ v.2 = 0), (s0 - u).count v) =
+            (∑ v ∈ Finset.univ.filter fun v : P.Particle g.val => v.2 = 0, (s0 - u).count v) +
+            (∑ v ∈ Finset.univ.filter fun v : P.Particle g.val => ¬ v.2 = 0, (s0 - u).count v) :=
           Finset.sum_union hdisj
         rw [hpart] at h1
         exact h1
-      have hnonzero_zero : (∑ v ∈ Finset.univ.filter (fun v : P.Particle g.val => ¬ v.2 = 0),
+      have hnonzero_zero : (∑ v ∈ Finset.univ.filter fun v : P.Particle g.val => ¬ v.2 = 0,
           (s0 - u).count v) = 0 := by
         apply Finset.sum_eq_zero
         intro v hv
@@ -989,33 +979,33 @@ lemma Q_exp_eq (s0 t0 u : P.Memory g.val)
     rw [hD_eq, hZs_eq]
     apply Finset.sum_le_sum
     intro v _
-    exact Multiset.count_le_of_le v (Multiset.sub_le_self s0 u)
+    exact Multiset.count_le_of_le v <| Multiset.sub_le_self s0 u
   have hM_le : (t0 - u).card ≤ (zeroMemoryIndices t0).card := by
     have hM_eq : (t0 - u).card =
-        ∑ v ∈ Finset.univ.filter (fun v : P.Particle g.val => v.2 = 0),
+        ∑ v ∈ Finset.univ.filter fun v : P.Particle g.val => v.2 = 0,
           (t0 - u).count v := by
       have hsum_all : ∑ v ∈ (Finset.univ : Finset (P.Particle g.val)), (t0 - u).count v =
           (t0 - u).card := by
-        rw [Multiset.sum_count_eq_card (fun a _ => Finset.mem_univ a)]
+        rw [Multiset.sum_count_eq_card fun a _ => Finset.mem_univ a]
       have hsplit : (∑ v ∈ (Finset.univ : Finset (P.Particle g.val)), (t0 - u).count v) =
-          (∑ v ∈ Finset.univ.filter (fun v : P.Particle g.val => v.2 = 0), (t0 - u).count v) +
-          (∑ v ∈ Finset.univ.filter (fun v : P.Particle g.val => ¬ v.2 = 0), (t0 - u).count v) := by
-        have hpart : (Finset.univ.filter (fun v : P.Particle g.val => v.2 = 0)) ∪
-            (Finset.univ.filter (fun v : P.Particle g.val => ¬ v.2 = 0)) =
+          (∑ v ∈ Finset.univ.filter fun v : P.Particle g.val => v.2 = 0, (t0 - u).count v) +
+          (∑ v ∈ Finset.univ.filter fun v : P.Particle g.val => ¬ v.2 = 0, (t0 - u).count v) := by
+        have hpart : (Finset.univ.filter fun v : P.Particle g.val => v.2 = 0) ∪
+            (Finset.univ.filter fun v : P.Particle g.val => ¬ v.2 = 0) =
             (Finset.univ : Finset (P.Particle g.val)) :=
           Finset.filter_union_filter_not_eq _ _
         have hdisj : Disjoint
-            (Finset.univ.filter (fun v : P.Particle g.val => v.2 = 0))
-            (Finset.univ.filter (fun v : P.Particle g.val => ¬ v.2 = 0)) :=
+            (Finset.univ.filter fun v : P.Particle g.val => v.2 = 0)
+            <| Finset.univ.filter fun v : P.Particle g.val => ¬ v.2 = 0 :=
           Finset.disjoint_filter_filter_not _ _ _
-        have h1 : (∑ v ∈ (Finset.univ.filter (fun v : P.Particle g.val => v.2 = 0)) ∪
-            (Finset.univ.filter (fun v : P.Particle g.val => ¬ v.2 = 0)), (t0 - u).count v) =
-            (∑ v ∈ Finset.univ.filter (fun v : P.Particle g.val => v.2 = 0), (t0 - u).count v) +
-            (∑ v ∈ Finset.univ.filter (fun v : P.Particle g.val => ¬ v.2 = 0), (t0 - u).count v) :=
+        have h1 : (∑ v ∈ (Finset.univ.filter fun v : P.Particle g.val => v.2 = 0) ∪
+            (Finset.univ.filter fun v : P.Particle g.val => ¬ v.2 = 0), (t0 - u).count v) =
+            (∑ v ∈ Finset.univ.filter fun v : P.Particle g.val => v.2 = 0, (t0 - u).count v) +
+            (∑ v ∈ Finset.univ.filter fun v : P.Particle g.val => ¬ v.2 = 0, (t0 - u).count v) :=
           Finset.sum_union hdisj
         rw [hpart] at h1
         exact h1
-      have hnonzero_zero : (∑ v ∈ Finset.univ.filter (fun v : P.Particle g.val => ¬ v.2 = 0),
+      have hnonzero_zero : (∑ v ∈ Finset.univ.filter fun v : P.Particle g.val => ¬ v.2 = 0,
           (t0 - u).count v) = 0 := by
         apply Finset.sum_eq_zero
         intro v hv
@@ -1028,7 +1018,7 @@ lemma Q_exp_eq (s0 t0 u : P.Memory g.val)
     rw [hM_eq, hZt_eq]
     apply Finset.sum_le_sum
     intro v _
-    exact Multiset.count_le_of_le v (Multiset.sub_le_self t0 u)
+    exact Multiset.count_le_of_le v <| Multiset.sub_le_self t0 u
   -- Integer arithmetic: Zs-(s-u) = Zt-(t-u) from s-Zs = t-Zt
   have hN : s0.card - (zeroMemoryIndices s0).card =
       t0.card - (zeroMemoryIndices t0).card :=
@@ -1091,9 +1081,9 @@ lemma Q_exp_eq (s0 t0 u : P.Memory g.val)
 /-- Numerator products agree on valid survivors. -/
 lemma num_eq (F : FixedData) (n : ℕ) (g : P.BigGroup)
     (s0 t0 u : P.Memory g.val) (hu_s : u ≤ s0) (hu_t : u ≤ t0) :
-    ((s0.map (fun w => tiltedMu F P n g.val w.1)).prod *
+    ((s0.map fun w => tiltedMu F P n g.val w.1).prod *
       (((t0 - u).map (fun w => tiltedMu F P n g.val w.1)).prod)) =
-    ((t0.map (fun w => tiltedMu F P n g.val w.1)).prod *
+    ((t0.map fun w => tiltedMu F P n g.val w.1).prod *
       (((s0 - u).map (fun w => tiltedMu F P n g.val w.1)).prod)) := by
   have hmult : s0 + (t0 - u) = t0 + (s0 - u) := by
     apply Multiset.ext.mpr
@@ -1104,40 +1094,40 @@ lemma num_eq (F : FixedData) (n : ℕ) (g : P.BigGroup)
       Multiset.count_le_of_le v hu_t
     simp only [Multiset.count_add, Multiset.count_sub]
     omega
-  have hmap : ((s0 + (t0 - u)).map (fun w => tiltedMu F P n g.val w.1)).prod =
-      ((t0 + (s0 - u)).map (fun w => tiltedMu F P n g.val w.1)).prod := by
+  have hmap : ((s0 + (t0 - u)).map fun w => tiltedMu F P n g.val w.1).prod =
+      ((t0 + (s0 - u)).map fun w => tiltedMu F P n g.val w.1).prod := by
     rw [hmult]
   rw [Multiset.map_add, Multiset.map_add, Multiset.prod_add, Multiset.prod_add] at hmap
   exact hmap
 
 /-- Group mass denominator over univ equals over toFinset. -/
 lemma mass_denom_eq_univ (g : P.Group) (z : P.Memory g) :
-    (∏ u ∈ z.toFinset, (((z.count u).factorial : ℝ))) =
-      (∏ v : P.Particle g, (((z.count v).factorial : ℝ))) := by
+    (∏ u ∈ z.toFinset, (z.count u |>.factorial : ℝ)) =
+      (∏ v : P.Particle g, (z.count v |>.factorial : ℝ)) := by
   have hsub : z.toFinset ⊆ (Finset.univ : Finset (P.Particle g)) :=
     Finset.subset_univ _
   have hzero : ∀ v ∈ (Finset.univ : Finset (P.Particle g)), v ∉ z.toFinset →
-      ((((z.count v).factorial : ℕ)) : ℝ) = 1 := by
+      ((z.count v |>.factorial : ℕ) : ℝ) = 1 := by
     intro v _ hv
     have hmem : v ∉ z := by
       intro hm
-      exact hv (Multiset.mem_toFinset.mpr hm)
+      exact hv <| Multiset.mem_toFinset.mpr hm
     have hcount : z.count v = 0 :=
       Multiset.count_eq_zero_of_notMem hmem
     rw [hcount]
     simp
-  have h := Finset.prod_subset hsub (fun v _ hv => hzero v (Finset.mem_univ v) hv)
+  have h := Finset.prod_subset hsub fun v _ hv => hzero v (Finset.mem_univ v) hv
   -- h : ∏ u ∈ toFinset, ... = ∏ v ∈ univ, ...? Actually prod_subset gives ∏ s = ∏ t when ...? Let's check direction: prod_subset (h : s ⊆ t) (hf : ∀ x ∈ t, x ∉ s → f x = 1) : ∏ x ∈ s, f x = ∏ x ∈ t, f x? Or opposite? Need to check: Finset.prod_subset : s ⊆ t → (∀ x ∈ t, x ∉ s → f x = 1) → ∏ x ∈ s, f x = ∏ x ∈ t, f x? Actually prod over smaller equals prod over larger when extra factors 1. Good. So h gives ∏ toFinset = ∏ univ. Good, which is exactly goal (LHS toFinset, RHS univ). Good.
   exact h
 
 /-- Denominator products agree (up to commutativity). -/
 lemma denom_eq (s0 t0 u : P.Memory g.val) :
     (∏ v : P.Particle g.val,
-        (((u.count v).factorial : ℝ) * (((s0.count v - u.count v).factorial : ℝ)))) *
-      (∏ v : P.Particle g.val, (((t0.count v - u.count v).factorial : ℝ))) =
+        ((u.count v |>.factorial : ℝ) * ((s0.count v - u.count v).factorial : ℝ))) *
+      (∏ v : P.Particle g.val, ((t0.count v - u.count v).factorial : ℝ)) =
       (∏ v : P.Particle g.val,
-        (((u.count v).factorial : ℝ) * (((t0.count v - u.count v).factorial : ℝ)))) *
-      (∏ v : P.Particle g.val, (((s0.count v - u.count v).factorial : ℝ))) := by
+        ((u.count v |>.factorial : ℝ) * ((t0.count v - u.count v).factorial : ℝ))) *
+      (∏ v : P.Particle g.val, ((s0.count v - u.count v).factorial : ℝ)) := by
   rw [← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
   apply Finset.prod_congr rfl
   intro v _
@@ -1146,14 +1136,14 @@ lemma denom_eq (s0 t0 u : P.Memory g.val) :
 /-- Symmetric factor (skeleton). -/
 lemma Sym_eq_skeleton (F : FixedData) (n : ℕ) (g : P.BigGroup)
     (s0 t0 u : P.Memory g.val) (hu_s : u ≤ s0) (hu_t : u ≤ t0) :
-    ((s0.map (fun w => tiltedMu F P n g.val w.1)).prod /
+    ((s0.map fun w => tiltedMu F P n g.val w.1).prod /
       (∏ v : P.Particle g.val, (((s0.count v).factorial : ℝ))) *
       (((∏ v : P.Particle g.val, (((s0.count v).factorial : ℝ))) /
         (∏ v : P.Particle g.val,
           (((u.count v).factorial : ℝ) * (((s0.count v - u.count v).factorial : ℝ)))))) *
       ((((t0 - u).map (fun w => tiltedMu F P n g.val w.1)).prod) /
         (∏ v : P.Particle g.val, (((t0 - u).count v).factorial : ℝ)))) =
-    ((t0.map (fun w => tiltedMu F P n g.val w.1)).prod /
+    ((t0.map fun w => tiltedMu F P n g.val w.1).prod /
       (∏ v : P.Particle g.val, (((t0.count v).factorial : ℝ))) *
       (((∏ v : P.Particle g.val, (((t0.count v).factorial : ℝ))) /
         (∏ v : P.Particle g.val,
@@ -1164,59 +1154,59 @@ lemma Sym_eq_skeleton (F : FixedData) (n : ℕ) (g : P.BigGroup)
   have hMs_ne : (∏ v : P.Particle g.val, (((s0.count v).factorial : ℝ))) ≠ 0 := by
     apply Finset.prod_ne_zero_iff.mpr
     intro v _
-    exact Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+    exact Nat.cast_ne_zero.mpr <| Nat.factorial_ne_zero _
   have hMt_ne : (∏ v : P.Particle g.val, (((t0.count v).factorial : ℝ))) ≠ 0 := by
     apply Finset.prod_ne_zero_iff.mpr
     intro v _
-    exact Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+    exact Nat.cast_ne_zero.mpr <| Nat.factorial_ne_zero _
   have hU_D_ne : (∏ v : P.Particle g.val,
       (((u.count v).factorial : ℝ) * (((s0.count v - u.count v).factorial : ℝ)))) ≠ 0 := by
     apply Finset.prod_ne_zero_iff.mpr
     intro v _
     apply mul_ne_zero
-    · exact Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-    · exact Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+    · exact Nat.cast_ne_zero.mpr <| Nat.factorial_ne_zero _
+    · exact Nat.cast_ne_zero.mpr <| Nat.factorial_ne_zero _
   have hU_M_ne : (∏ v : P.Particle g.val,
       (((u.count v).factorial : ℝ) * (((t0.count v - u.count v).factorial : ℝ)))) ≠ 0 := by
     apply Finset.prod_ne_zero_iff.mpr
     intro v _
     apply mul_ne_zero
-    · exact Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-    · exact Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+    · exact Nat.cast_ne_zero.mpr <| Nat.factorial_ne_zero _
+    · exact Nat.cast_ne_zero.mpr <| Nat.factorial_ne_zero _
   have hD_m0_ne : (∏ v : P.Particle g.val, (((t0 - u).count v).factorial : ℝ)) ≠ 0 := by
     apply Finset.prod_ne_zero_iff.mpr
     intro v _
-    exact Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+    exact Nat.cast_ne_zero.mpr <| Nat.factorial_ne_zero _
   have hD_D_ne : (∏ v : P.Particle g.val, (((s0 - u).count v).factorial : ℝ)) ≠ 0 := by
     apply Finset.prod_ne_zero_iff.mpr
     intro v _
-    exact Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+    exact Nat.cast_ne_zero.mpr <| Nat.factorial_ne_zero _
   have hcount_D : ∀ v : P.Particle g.val, (s0 - u).count v = s0.count v - u.count v :=
     fun v => Multiset.count_sub v s0 u
   have hcount_M : ∀ v : P.Particle g.val, (t0 - u).count v = t0.count v - u.count v :=
     fun v => Multiset.count_sub v t0 u
   have hD_S_eq : (∏ v : P.Particle g.val, (((s0 - u).count v).factorial : ℝ)) =
       ∏ v : P.Particle g.val, (((s0.count v - u.count v).factorial : ℝ)) :=
-    Finset.prod_congr rfl (fun v _ => by rw [hcount_D v])
+    Finset.prod_congr rfl fun v _ => by rw [hcount_D v]
   have hD_T_eq : (∏ v : P.Particle g.val, (((t0 - u).count v).factorial : ℝ)) =
       ∏ v : P.Particle g.val, (((t0.count v - u.count v).factorial : ℝ)) :=
-    Finset.prod_congr rfl (fun v _ => by rw [hcount_M v])
+    Finset.prod_congr rfl fun v _ => by rw [hcount_M v]
   rw [hD_S_eq, hD_T_eq]
-  have e1 : ((s0.map (fun w => tiltedMu F P n g.val w.1)).prod /
+  have e1 : ((s0.map fun w => tiltedMu F P n g.val w.1).prod /
       (∏ v : P.Particle g.val, (((s0.count v).factorial : ℝ))) *
       (((∏ v : P.Particle g.val, (((s0.count v).factorial : ℝ))) /
         (∏ v : P.Particle g.val,
           (((u.count v).factorial : ℝ) * (((s0.count v - u.count v).factorial : ℝ))))))) =
-      (s0.map (fun w => tiltedMu F P n g.val w.1)).prod /
+      (s0.map fun w => tiltedMu F P n g.val w.1).prod /
         (∏ v : P.Particle g.val,
           (((u.count v).factorial : ℝ) * (((s0.count v - u.count v).factorial : ℝ)))) := by
     field_simp
-  have e2 : ((t0.map (fun w => tiltedMu F P n g.val w.1)).prod /
+  have e2 : ((t0.map fun w => tiltedMu F P n g.val w.1).prod /
       (∏ v : P.Particle g.val, (((t0.count v).factorial : ℝ))) *
       (((∏ v : P.Particle g.val, (((t0.count v).factorial : ℝ))) /
         (∏ v : P.Particle g.val,
           (((u.count v).factorial : ℝ) * (((t0.count v - u.count v).factorial : ℝ))))))) =
-      (t0.map (fun w => tiltedMu F P n g.val w.1)).prod /
+      (t0.map fun w => tiltedMu F P n g.val w.1).prod /
         (∏ v : P.Particle g.val,
           (((u.count v).factorial : ℝ) * (((t0.count v - u.count v).factorial : ℝ)))) := by
     field_simp
@@ -1236,24 +1226,25 @@ lemma Sym_eq_skeleton (F : FixedData) (n : ℕ) (g : P.BigGroup)
           (((u.count v).factorial : ℝ) * (((t0.count v - u.count v).factorial : ℝ)))) *
         (∏ v : P.Particle g.val, (((s0.count v - u.count v).factorial : ℝ)))) := hDen
   rw [hDen', hnum]
+
 /-- Coefficient ratio (skeleton). -/
-lemma coeff_eq_skeleton (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1))
+lemma coeff_eq_skeleton (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin <| n + 1)
     (g : P.BigGroup) (s0 t0 u : P.Memory g.val)
     (hV : 0 < P.V g.val) (hd : 0 < d)
     (hu_s : u ≤ s0) (hu_t : u ≤ t0)
     (hQeq : (zeroMemoryIndices s0).card - (s0.card - u.card) =
       (zeroMemoryIndices t0).card - (t0.card - u.card)) :
-    ((eta F n i / rho) ^ (s0.card - u.card) *
+    (eta F n i / rho) ^ (s0.card - u.card) *
       (visitQ F.q n i / rho ^ (2 : ℕ)) ^
-        ((zeroMemoryIndices s0).card - (s0.card - u.card))) *
-      (((eta F n i * P.V g.val / rho) ^ (t0 - u).card *
-        d ^ (t0 - u).card)) =
-      ((d * P.V g.val) ^ t0.card / ((d * P.V g.val) ^ s0.card)) *
-      (((eta F n i / rho) ^ (t0.card - u.card) *
+        ((zeroMemoryIndices s0).card - (s0.card - u.card)) *
+      ((eta F n i * P.V g.val / rho) ^ (t0 - u).card *
+        d ^ (t0 - u).card) =
+      (d * P.V g.val) ^ t0.card / (d * P.V g.val) ^ s0.card *
+      ((eta F n i / rho) ^ (t0.card - u.card) *
         (visitQ F.q n i / rho ^ (2 : ℕ)) ^
-          ((zeroMemoryIndices t0).card - (t0.card - u.card))) *
-        (((eta F n i * P.V g.val / rho) ^ (s0 - u).card *
-          d ^ (s0 - u).card))) := by
+          ((zeroMemoryIndices t0).card - (t0.card - u.card)) *
+        ((eta F n i * P.V g.val / rho) ^ (s0 - u).card *
+          d ^ (s0 - u).card)) := by
   have hu_s_card : u.card ≤ s0.card := Multiset.card_le_card hu_s
   have hu_t_card : u.card ≤ t0.card := Multiset.card_le_card hu_t
   have hDs : (s0 - u).card = s0.card - u.card := by
@@ -1274,8 +1265,8 @@ lemma coeff_eq_skeleton (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1)
     omega
   rw [hDs, hMt, hQeq]
   have hDV_pos : 0 < d * P.V g.val := mul_pos hd hV
-  have hDV_ne : (d * P.V g.val) ≠ 0 := ne_of_gt hDV_pos
-  have hDV_s_ne : ((d * P.V g.val) ^ s0.card) ≠ 0 := pow_ne_zero _ hDV_ne
+  have hDV_ne : d * P.V g.val ≠ 0 := ne_of_gt hDV_pos
+  have hDV_s_ne : (d * P.V g.val) ^ s0.card ≠ 0 := pow_ne_zero _ hDV_ne
   have hs_eq : u.card + (s0.card - u.card) = s0.card :=
     Nat.add_sub_cancel' hu_s_card
   have ht_eq : u.card + (t0.card - u.card) = t0.card :=
@@ -1287,8 +1278,8 @@ lemma coeff_eq_skeleton (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1)
       (d * P.V g.val) ^ u.card * (d * P.V g.val) ^ (t0.card - u.card) := by
     rw [← pow_add, ht_eq]
   -- Combined birth constant C = (eta*V/rho)*d = (eta/rho)*(d*V)
-  have hC_eq : (eta F n i / rho) * (d * P.V g.val) =
-      (eta F n i * P.V g.val / rho) * d := by ring
+  have hC_eq : eta F n i / rho * (d * P.V g.val) =
+      eta F n i * P.V g.val / rho * d := by ring
   -- Main multiplied identity
   have hMain : (eta F n i / rho) ^ (s0.card - u.card) *
         ((eta F n i * P.V g.val / rho) ^ (t0.card - u.card) * d ^ (t0.card - u.card)) *
@@ -1298,18 +1289,18 @@ lemma coeff_eq_skeleton (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1)
           ((eta F n i * P.V g.val / rho) ^ (s0.card - u.card) * d ^ (s0.card - u.card))) := by
     rw [hDV_s, hDV_t]
     have hBd_s : (eta F n i * P.V g.val / rho) ^ (s0.card - u.card) * d ^ (s0.card - u.card) =
-        ((eta F n i / rho) * (d * P.V g.val)) ^ (s0.card - u.card) := by
+        (eta F n i / rho * (d * P.V g.val)) ^ (s0.card - u.card) := by
       rw [hC_eq, mul_pow]
     have hBd_t : (eta F n i * P.V g.val / rho) ^ (t0.card - u.card) * d ^ (t0.card - u.card) =
-        ((eta F n i / rho) * (d * P.V g.val)) ^ (t0.card - u.card) := by
+        (eta F n i / rho * (d * P.V g.val)) ^ (t0.card - u.card) := by
       rw [hC_eq, mul_pow]
     rw [hBd_s, hBd_t, mul_pow, mul_pow]
     ring
   -- Multiply by common Q power via linear combination
-  have hMainQ : ((eta F n i / rho) ^ (s0.card - u.card) *
+  have hMainQ : (eta F n i / rho) ^ (s0.card - u.card) *
         (visitQ F.q n i / rho ^ (2 : ℕ)) ^
           ((zeroMemoryIndices t0).card - (t0.card - u.card)) *
-        ((eta F n i * P.V g.val / rho) ^ (t0.card - u.card) * d ^ (t0.card - u.card))) *
+        ((eta F n i * P.V g.val / rho) ^ (t0.card - u.card) * d ^ (t0.card - u.card)) *
         (d * P.V g.val) ^ s0.card =
       (d * P.V g.val) ^ t0.card *
         ((eta F n i / rho) ^ (t0.card - u.card) *
@@ -1319,24 +1310,24 @@ lemma coeff_eq_skeleton (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1)
     linear_combination
       (visitQ F.q n i / rho ^ (2 : ℕ)) ^
         ((zeroMemoryIndices t0).card - (t0.card - u.card)) * hMain
-  have hdiv : ((d * P.V g.val) ^ t0.card / ((d * P.V g.val) ^ s0.card)) *
-        (((eta F n i / rho) ^ (t0.card - u.card) *
-          (visitQ F.q n i / rho ^ (2 : ℕ)) ^
-            ((zeroMemoryIndices t0).card - (t0.card - u.card))) *
-          (((eta F n i * P.V g.val / rho) ^ (s0.card - u.card) *
-            d ^ (s0.card - u.card)))) =
-      ((d * P.V g.val) ^ t0.card *
+  have hdiv : (d * P.V g.val) ^ t0.card / (d * P.V g.val) ^ s0.card *
         ((eta F n i / rho) ^ (t0.card - u.card) *
           (visitQ F.q n i / rho ^ (2 : ℕ)) ^
             ((zeroMemoryIndices t0).card - (t0.card - u.card)) *
-          ((eta F n i * P.V g.val / rho) ^ (s0.card - u.card) * d ^ (s0.card - u.card)))) /
-        ((d * P.V g.val) ^ s0.card) := by
+          ((eta F n i * P.V g.val / rho) ^ (s0.card - u.card) *
+            d ^ (s0.card - u.card))) =
+      (d * P.V g.val) ^ t0.card *
+        ((eta F n i / rho) ^ (t0.card - u.card) *
+          (visitQ F.q n i / rho ^ (2 : ℕ)) ^
+            ((zeroMemoryIndices t0).card - (t0.card - u.card)) *
+          ((eta F n i * P.V g.val / rho) ^ (s0.card - u.card) * d ^ (s0.card - u.card))) /
+        (d * P.V g.val) ^ s0.card := by
     ring
-  have hlhs : ((eta F n i / rho) ^ (s0.card - u.card) *
+  have hlhs : (eta F n i / rho) ^ (s0.card - u.card) *
         (visitQ F.q n i / rho ^ (2 : ℕ)) ^
-          ((zeroMemoryIndices t0).card - (t0.card - u.card))) *
-        (((eta F n i * P.V g.val / rho) ^ (t0.card - u.card) *
-          d ^ (t0.card - u.card))) =
+          ((zeroMemoryIndices t0).card - (t0.card - u.card)) *
+        ((eta F n i * P.V g.val / rho) ^ (t0.card - u.card) *
+          d ^ (t0.card - u.card)) =
       (eta F n i / rho) ^ (s0.card - u.card) *
         (visitQ F.q n i / rho ^ (2 : ℕ)) ^
           ((zeroMemoryIndices t0).card - (t0.card - u.card)) *
@@ -1346,7 +1337,7 @@ lemma coeff_eq_skeleton (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1)
   linear_combination hMainQ
 
 /-- Per-survivor mass identity. -/
-lemma perU_mass_eq (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1))
+lemma perU_mass_eq (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin <| n + 1)
     (g : P.BigGroup) (s0 t0 u : P.Memory g.val)
     (hV : 0 < P.V g.val)
     (hd : 0 < d)
@@ -1361,7 +1352,7 @@ lemma perU_mass_eq (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1))
     · by_cases hagree_u : nonzeroPreserved (P := P) (g := g) s0 u
       · -- Valid case: agreement + ≤both, both sides given by formulas
         have hagree_tu : nonzeroPreserved (P := P) (g := g) t0 u := fun v hv =>
-          (hagree_u v hv).trans (hagree_st v hv)
+          (hagree_u v hv).trans <| hagree_st v hv
         have hvalid_s : nonzeroPreserved (P := P) (g := g) s0 u ∧ u ≤ s0 :=
           ⟨hagree_u, hu_s⟩
         have hvalid_t : nonzeroPreserved (P := P) (g := g) t0 u ∧ u ≤ t0 :=
@@ -1422,16 +1413,16 @@ lemma perU_mass_eq (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1))
           rw [dite_eq_left hu_s, dite_eq_left hbirth_Ms]
         have hQeq := Q_exp_eq s0 t0 u hagree_st hagree_u hu_s hu_t
         have hmass_s : P.groupMemoryMass F n g.val s0 =
-            (s0.map (fun w => tiltedMu F P n g.val w.1)).prod /
+            (s0.map fun w => tiltedMu F P n g.val w.1).prod /
               (∏ v : P.Particle g.val, (((s0.count v).factorial : ℝ))) := by
           unfold PrimeGroups.groupMemoryMass
           rw [mass_denom_eq_univ _ _]
         have hmass_t : P.groupMemoryMass F n g.val t0 =
-            (t0.map (fun w => tiltedMu F P n g.val w.1)).prod /
+            (t0.map fun w => tiltedMu F P n g.val w.1).prod /
               (∏ v : P.Particle g.val, (((t0.count v).factorial : ℝ))) := by
           unfold PrimeGroups.groupMemoryMass
           rw [mass_denom_eq_univ _ _]
-        have hDV_ne : (d * P.V g.val) ≠ 0 := ne_of_gt (mul_pos hd hV)
+        have hDV_ne : (d * P.V g.val) ≠ 0 := ne_of_gt <| mul_pos hd hV
         have hRev : singleReversal P d g s0 t0 =
             (d * P.V g.val) ^ t0.card / ((d * P.V g.val) ^ s0.card) := by
           unfold singleReversal
@@ -1441,7 +1432,7 @@ lemma perU_mass_eq (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1))
         have hCoeff := coeff_eq_skeleton F n rho d i g s0 t0 u hV hd hu_s hu_t hQeq
         rw [hmass_s, hmass_t, hfib_s', hfib_t', hperU_fwd, hperU_rev, hRev]
         have hLHS_factor :
-            (s0.map (fun w => tiltedMu F P n g.val w.1)).prod /
+            (s0.map fun w => tiltedMu F P n g.val w.1).prod /
               (∏ v : P.Particle g.val, (((s0.count v).factorial : ℝ))) *
               ((∏ v : P.Particle g.val, (((s0.count v).factorial : ℝ))) /
                 ((∏ v : P.Particle g.val, (((u.count v).factorial : ℝ))) *
@@ -1450,9 +1441,9 @@ lemma perU_mass_eq (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1))
                 (visitQ F.q n i / rho ^ (2 : ℕ)) ^
                   ((zeroMemoryIndices s0).card - (s0.card - u.card))) *
                 (((eta F n i * P.V g.val / rho) ^ (t0 - u).card * d ^ (t0 - u).card) *
-                  (((t0 - u).map (fun w => tiltedMu F P n g.val w.1)).prod *
+                  (((t0 - u).map fun w => tiltedMu F P n g.val w.1).prod *
                     ((∏ v : P.Particle g.val, (((t0 - u).count v).factorial : ℝ)))⁻¹))) =
-            (((s0.map (fun w => tiltedMu F P n g.val w.1)).prod /
+            (((s0.map fun w => tiltedMu F P n g.val w.1).prod /
               (∏ v : P.Particle g.val, (((s0.count v).factorial : ℝ))) *
               (((∏ v : P.Particle g.val, (((s0.count v).factorial : ℝ))) /
                 (((∏ v : P.Particle g.val, (((u.count v).factorial : ℝ))) *
@@ -1465,7 +1456,7 @@ lemma perU_mass_eq (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1))
               (((eta F n i * P.V g.val / rho) ^ (t0 - u).card * d ^ (t0 - u).card)))) := by
           ring
         have hRHS_factor :
-            (t0.map (fun w => tiltedMu F P n g.val w.1)).prod /
+            (t0.map fun w => tiltedMu F P n g.val w.1).prod /
               (∏ v : P.Particle g.val, (((t0.count v).factorial : ℝ))) *
               ((∏ v : P.Particle g.val, (((t0.count v).factorial : ℝ))) /
                 ((∏ v : P.Particle g.val, (((u.count v).factorial : ℝ))) *
@@ -1474,9 +1465,9 @@ lemma perU_mass_eq (F : FixedData) (n : ℕ) (rho d : ℝ) (i : Fin (n + 1))
                 (visitQ F.q n i / rho ^ (2 : ℕ)) ^
                   ((zeroMemoryIndices t0).card - (t0.card - u.card))) *
                 (((eta F n i * P.V g.val / rho) ^ (s0 - u).card * d ^ (s0 - u).card) *
-                  (((s0 - u).map (fun w => tiltedMu F P n g.val w.1)).prod *
+                  (((s0 - u).map fun w => tiltedMu F P n g.val w.1).prod *
                     ((∏ v : P.Particle g.val, (((s0 - u).count v).factorial : ℝ)))⁻¹))) =
-            (((t0.map (fun w => tiltedMu F P n g.val w.1)).prod /
+            (((t0.map fun w => tiltedMu F P n g.val w.1).prod /
               (∏ v : P.Particle g.val, (((t0.count v).factorial : ℝ))) *
               (((∏ v : P.Particle g.val, (((t0.count v).factorial : ℝ))) /
                 (((∏ v : P.Particle g.val, (((u.count v).factorial : ℝ))) *

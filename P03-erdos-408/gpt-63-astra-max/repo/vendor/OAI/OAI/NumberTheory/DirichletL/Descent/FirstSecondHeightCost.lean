@@ -1,60 +1,62 @@
 module
 
-public import OAI.NumberTheory.DirichletL.Descent.FirstHeightBudget
 public import OAI.NumberTheory.DirichletL.Descent.FirstLabelCellStep
 public import OAI.NumberTheory.DirichletL.Descent.FirstLiveCountBudget
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
-
-noncomputable section
-open scoped Classical BigOperators SchwartzMap
-namespace SevenEighths.InverseMomentFirstSecondHeightCost
-open InverseMoment InverseAmbientProfileTower JointLogSeparation FourierBridge
-open InverseMomentFirstOriginalProfile
+namespace OAI.SevenEighths.InverseMomentFirstSecondHeightCost
+open scoped Classical
+open InverseMoment InverseAmbientProfileTower JointLogSeparation InverseMomentFirstOriginalProfile
 
 def firstDegree (degree : ℕ) : ℕ := 2*InverseClippingProfiles.momentOrder (2*degree)
 
-def firstHeight (negative : Bool) (z : Frequency×(Fin 9→ℝ)) : ℝ :=
-  profileHeight firstLeftSlope firstRightSlope firstKernelSlope z.1 z.2 (if negative then 7 else 8)
+section
+variable (degree : ℕ) (negative : Bool) (z : Frequency×(Fin 9→ℝ))
 
-lemma first_height_cost (degree : ℕ) (negative : Bool) (z : Frequency×(Fin 9→ℝ)) :
-    (1+‖firstHeight negative z‖)^(firstDegree degree)≤
+def firstHeight : ℝ :=
+  profileHeight firstLeftSlope firstRightSlope firstKernelSlope z.1 z.2 <| if negative then 7 else 8
+
+lemma first_height_cost :
+    (1+‖firstHeight negative z‖)^firstDegree degree≤
       tripleHeight (firstDegree degree) z.1*coordinateHeight (firstDegree degree) z.2 := by
   cases negative
   · exact first_right_height_budget _ z
   · exact first_left_height_budget _ z
 
-lemma first_weight_one_le (J : ℕ) (z : Frequency×(Fin 9→ℝ)) :
-    1≤tripleHeight J z.1*coordinateHeight J z.2 := by
-  simpa only [ambientWeight,tripleHeight,coordinateHeight] using ambientWeight_one_le J z
+end
 
-def stepBudget (C Cbin Czero Ctail A Z F eta tau pi epschild saving : ℝ) : ℝ :=
+lemma first_weight_one_le (J : ℕ) (z : Frequency×(Fin 9→ℝ)) :
+    1≤tripleHeight J z.1*coordinateHeight J z.2 := ambientWeight_one_le J z
+
+section
+variable (degree : ℕ) (negative : Bool) (C Cbin Czero Ctail A Z F eta tau pi epschild saving : ℝ)
+
+def stepBudget : ℝ :=
   Czero*Z^(F+17*eta+tau+pi)+
     C*A*(1+Cbin*Real.log Z)^4*Z^(F+48*eta+tau+pi+epschild)+Ctail*Z^(-saving)
 
-theorem second_step_first_height (degree : ℕ) (negative : Bool)
-    (C Cbin Czero Ctail A Z F eta tau pi epschild saving : ℝ)
+theorem second_step_first_height
     (hC : 0≤C) (hz : 0≤Czero) (ht : 0≤Ctail) (hA : 0≤A) (hZ : 0≤Z)
     (z : Frequency×(Fin 9→ℝ)) :
     Czero*Z^(F+17*eta+tau+pi)+
-      C*A*(1+‖firstHeight negative z‖)^(firstDegree degree)*(1+Cbin*Real.log Z)^4*
+      C*A*(1+‖firstHeight negative z‖)^firstDegree degree*(1+Cbin*Real.log Z)^4*
         Z^(F+48*eta+tau+pi+epschild)+Ctail*Z^(-saving)≤
       stepBudget C Cbin Czero Ctail A Z F eta tau pi epschild saving*
         (tripleHeight (firstDegree degree) z.1*coordinateHeight (firstDegree degree) z.2) := by
   have hw := first_weight_one_le (firstDegree degree) z
   have hh := first_height_cost degree negative z
   have hzero : Czero*Z^(F+17*eta+tau+pi)≤
-      (Czero*Z^(F+17*eta+tau+pi))*(tripleHeight (firstDegree degree) z.1*coordinateHeight (firstDegree degree) z.2) :=
+      Czero*Z^(F+17*eta+tau+pi)*(tripleHeight (firstDegree degree) z.1*coordinateHeight (firstDegree degree) z.2) :=
     le_mul_of_one_le_right (by positivity) hw
   have htail : Ctail*Z^(-saving)≤
-      (Ctail*Z^(-saving))*(tripleHeight (firstDegree degree) z.1*coordinateHeight (firstDegree degree) z.2) :=
+      Ctail*Z^(-saving)*(tripleHeight (firstDegree degree) z.1*coordinateHeight (firstDegree degree) z.2) :=
     le_mul_of_one_le_right (by positivity) hw
-  have hmiddle := mul_le_mul_of_nonneg_left hh
-    (show 0≤C*A*(1+Cbin*Real.log Z)^4*Z^(F+48*eta+tau+pi+epschild) by positivity)
-  have hs := add_le_add (add_le_add hzero hmiddle) htail
+  have hs := add_le_add (add_le_add hzero <| mul_le_mul_of_nonneg_left hh
+    <| show 0≤C*A*(1+Cbin*Real.log Z)^4*Z^(F+48*eta+tau+pi+epschild) by positivity) htail
   convert hs using 1 <;> dsimp [stepBudget] <;> ring
+
+end
 
 lemma log_fourth_small_power (Cbin ε : ℝ) (hε : 0<ε) :
     ∃ Clog : ℝ,0<Clog ∧ ∀ Z : ℝ,2≤Z→
@@ -68,15 +70,15 @@ lemma log_fourth_small_power (Cbin ε : ℝ) (hε : 0<ε) :
   have hl : 0≤Real.log Z := Real.log_nonneg hZ1
   have hn : |1+Cbin*Real.log Z|≤b*(1+Real.log Z) := by
     calc
-      _≤1+|Cbin| *Real.log Z := by simpa [abs_mul,abs_of_nonneg hl] using abs_add_le (1:ℝ) (Cbin*Real.log Z)
+      _≤1+|Cbin| *Real.log Z := by simpa [abs_mul,abs_of_nonneg hl] using abs_add_le (1:ℝ) <| Cbin*Real.log Z
       _≤_ := by dsimp [b];nlinarith [abs_nonneg Cbin]
   calc
-    _ = |1+Cbin*Real.log Z|^4 := by rw [←abs_pow,abs_of_nonneg (by positivity)]
+    _ = |1+Cbin*Real.log Z|^4 := by rw [←abs_pow,abs_of_nonneg <| by positivity]
     _ ≤ (b*(1+Real.log Z))^4 := pow_le_pow_left₀ (abs_nonneg _) hn 4
     _≤b^4*(1+Real.log Z)^8 := by
       rw [mul_pow]
-      exact mul_le_mul_of_nonneg_left (pow_le_pow_right₀ (by linarith : 1≤1+Real.log Z) (by norm_num : 4≤8)) (by positivity)
-    _≤b^4*(C*Z^ε) := mul_le_mul_of_nonneg_left (he Z hZ1) (by positivity)
+      exact mul_le_mul_of_nonneg_left (pow_le_pow_right₀ (by linarith : 1≤1+Real.log Z) (by norm_num : 4≤8)) <| by positivity
+    _≤b^4*(C*Z^ε) := mul_le_mul_of_nonneg_left (he Z hZ1) <| by positivity
     _=_ := by ring
 
 theorem stepBudget_small_power (C Cbin Czero Ctail ε : ℝ)
@@ -92,17 +94,15 @@ theorem stepBudget_small_power (C Cbin Czero Ctail ε : ℝ)
   have hZ1 : 1≤Z := by linarith
   have hZ0 : 0<Z := by linarith
   have h0 : Z^(F+17*eta+tau+pi)≤Z^(F+48*eta+tau+pi+epschild+ε) :=
-    Real.rpow_le_rpow_of_exponent_le hZ1 (by linarith)
+    Real.rpow_le_rpow_of_exponent_le hZ1 <| by linarith
   have h1 : C*A*(1+Cbin*Real.log Z)^4*Z^(F+48*eta+tau+pi+epschild)≤
       C*A*Clog*Z^(F+48*eta+tau+pi+epschild+ε) := by
     calc
       _≤C*A*(Clog*Z^ε)*Z^(F+48*eta+tau+pi+epschild) := by gcongr;exact hlogs Z hZ
       _=_ := by rw [show C*A*(Clog*Z^ε)*Z^(F+48*eta+tau+pi+epschild)=
           C*A*Clog*(Z^ε*Z^(F+48*eta+tau+pi+epschild)) by ring,←Real.rpow_add hZ0];congr 1;congr 1;ring
-  have h2 : Z^(-saving)≤Z^(F+48*eta+tau+pi+epschild+ε) :=
-    Real.rpow_le_rpow_of_exponent_le hZ1 hsaving
   have hsum := add_le_add (add_le_add (mul_le_mul_of_nonneg_left h0 hz) h1)
-    (mul_le_mul_of_nonneg_left h2 ht)
+    <| mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le hZ1 hsaving) ht
   unfold stepBudget
   apply hsum.trans
   have hpow : 0≤Z^(F+48*eta+tau+pi+epschild+ε) := Real.rpow_nonneg hZ0.le _
@@ -113,46 +113,45 @@ theorem stepBudget_small_power (C Cbin Czero Ctail ε : ℝ)
     nlinarith
   convert mul_le_mul_of_nonneg_right hcoef hpow using 1 ; ring
 
-theorem first_source_budget (degree : ℕ) (C Cbin Czero Ctail ε : ℝ)
-    (hC : 0≤C) (hz : 0≤Czero) (ht : 0≤Ctail) (hε : 0<ε) :
+variable (degree : ℕ) (C Cbin Czero Ctail ε : ℝ) (hC : 0≤C) (hz : 0≤Czero) (ht : 0≤Ctail)
+  (hε : 0<ε)
+include hC hz ht hε
+
+theorem first_source_budget :
     ∃ Ctotal : ℝ,0<Ctotal ∧ ∀ A Z F eta tau pi epschild saving : ℝ,
       0≤A→2≤Z→0≤eta→0≤epschild→
       -saving≤F+48*eta+tau+pi+epschild+ε→
       ∀(negative : Bool)(z : Frequency×(Fin 9→ℝ)),
       Czero*Z^(F+17*eta+tau+pi)+
-        C*A*(1+‖firstHeight negative z‖)^(firstDegree degree)*(1+Cbin*Real.log Z)^4*
+        C*A*(1+‖firstHeight negative z‖)^firstDegree degree*(1+Cbin*Real.log Z)^4*
           Z^(F+48*eta+tau+pi+epschild)+Ctail*Z^(-saving)≤
-      (Ctotal*(1+A)*Z^(F+48*eta+tau+pi+epschild+ε))*
+      Ctotal*(1+A)*Z^(F+48*eta+tau+pi+epschild+ε)*
         (tripleHeight (firstDegree degree) z.1*coordinateHeight (firstDegree degree) z.2) := by
   obtain ⟨Ct,hCt,hbudget⟩ := stepBudget_small_power C Cbin Czero Ctail ε hC hz ht hε
   refine ⟨Ct,hCt,?_⟩
   intro A Z F eta tau pi epschild saving hA hZ heta heps hsaving negative z
-  exact (second_step_first_height degree negative C Cbin Czero Ctail A Z F eta tau pi epschild saving
-    hC hz ht hA (by linarith) z).trans
-    (mul_le_mul_of_nonneg_right (hbudget A Z F eta tau pi epschild saving hA hZ heta heps hsaving)
-      (le_trans zero_le_one (first_weight_one_le _ z)))
+  exact second_step_first_height degree negative C Cbin Czero Ctail A Z F eta tau pi epschild saving
+    hC hz ht hA (by linarith) z |>.trans
+    <| mul_le_mul_of_nonneg_right (hbudget A Z F eta tau pi epschild saving hA hZ heta heps hsaving)
+      <| le_trans zero_le_one <| first_weight_one_le _ z
 
-theorem first_source_requested_loss (degree : ℕ) (C Cbin Czero Ctail ε : ℝ)
-    (hC : 0≤C) (hz : 0≤Czero) (ht : 0≤Ctail) (hε : 0<ε) :
+theorem first_source_requested_loss :
     ∃ Ctotal : ℝ,0<Ctotal ∧ ∀ A Z F eta tau pi epschild saving loss : ℝ,
       0≤A→2≤Z→0≤eta→0≤epschild→
       -saving≤F+48*eta+tau+pi+epschild+ε→
       48*eta+tau+pi+epschild+ε≤loss→
       ∀(negative : Bool)(z : Frequency×(Fin 9→ℝ)),
       Czero*Z^(F+17*eta+tau+pi)+
-        C*A*(1+‖firstHeight negative z‖)^(firstDegree degree)*(1+Cbin*Real.log Z)^4*
+        C*A*(1+‖firstHeight negative z‖)^firstDegree degree*(1+Cbin*Real.log Z)^4*
           Z^(F+48*eta+tau+pi+epschild)+Ctail*Z^(-saving)≤
-      (Ctotal*(1+A)*Z^(F+loss))*
+      Ctotal*(1+A)*Z^(F+loss)*
         (tripleHeight (firstDegree degree) z.1*coordinateHeight (firstDegree degree) z.2) := by
   obtain ⟨Ct,hCt,hbudget⟩ := first_source_budget degree C Cbin Czero Ctail ε hC hz ht hε
   refine ⟨Ct,hCt,?_⟩
   intro A Z F eta tau pi epschild saving loss hA hZ heta heps hsaving hloss negative z
-  apply (hbudget A Z F eta tau pi epschild saving hA hZ heta heps hsaving negative z).trans
-  apply mul_le_mul_of_nonneg_right _ (le_trans zero_le_one (first_weight_one_le _ z))
-  apply mul_le_mul_of_nonneg_left _ (by positivity)
-  exact Real.rpow_le_rpow_of_exponent_le (by linarith) (by linarith)
+  apply hbudget A Z F eta tau pi epschild saving hA hZ heta heps hsaving negative z |>.trans
+  apply mul_le_mul_of_nonneg_right _ <| le_trans zero_le_one <| first_weight_one_le _ z
+  apply mul_le_mul_of_nonneg_left _ <| by positivity
+  exact Real.rpow_le_rpow_of_exponent_le (by linarith) <| by linarith
 
-end SevenEighths.InverseMomentFirstSecondHeightCost
-end
-
-end OAI
+end OAI.SevenEighths.InverseMomentFirstSecondHeightCost

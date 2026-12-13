@@ -8,6 +8,12 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import Mathlib.NumberTheory.Divisors
 public import Mathlib.NumberTheory.Harmonic.Bounds
+public import Mathlib.Analysis.Fourier.FourierTransformDeriv
+public import Mathlib.Analysis.Fourier.Inversion
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+public import Mathlib.Algebra.Order.Star.Real
+public import Mathlib.Analysis.CStarAlgebra.Classes
 
 /-!
 # Divisor moments and mean values of Dirichlet polynomials
@@ -26,13 +32,14 @@ The constants do not depend on the coefficients. This matters in PD Lemma 5.3, w
 polynomial is raised to a growing power.
 -/
 
+/-! ### Divisor moments -/
+
 @[expose] public section
 
 namespace Erdos408.OneSided
 
+section
 open Finset
-
-/-! ### Divisor moments -/
 
 /-- The harmonic bound `∑_{k ≤ Y} 1/k ≤ 1 + log Y`. -/
 theorem sum_Icc_inv_le (Y : ℕ) : ∑ k ∈ Icc 1 Y, (k : ℝ)⁻¹ ≤ 1 + Real.log Y := by
@@ -43,9 +50,9 @@ theorem sum_Icc_inv_le (Y : ℕ) : ∑ k ∈ Icc 1 Y, (k : ℝ)⁻¹ ≤ 1 + Rea
 
 /-- `∑_{t ∈ [1, Y]³} 1 / (t₀ t₁ t₂) ≤ (1 + log Y)³`. -/
 theorem sum_inv_prod_le (Y : ℕ) :
-    ∑ t ∈ Fintype.piFinset (fun _ : Fin 3 => Icc 1 Y), ((∏ i, t i : ℕ) : ℝ)⁻¹ ≤
+    ∑ t ∈ Fintype.piFinset fun _ : Fin 3 => Icc 1 Y, ((∏ i, t i : ℕ) : ℝ)⁻¹ ≤
       (1 + Real.log Y) ^ 3 := by
-  have h : ∑ t ∈ Fintype.piFinset (fun _ : Fin 3 => Icc 1 Y), ((∏ i, t i : ℕ) : ℝ)⁻¹ =
+  have h : ∑ t ∈ Fintype.piFinset fun _ : Fin 3 => Icc 1 Y, ((∏ i, t i : ℕ) : ℝ)⁻¹ =
       (∑ k ∈ Icc 1 Y, (k : ℝ)⁻¹) ^ 3 := by
     rw [← Fin.prod_const, prod_univ_sum]
     simp [Nat.cast_prod, prod_inv_distrib]
@@ -67,15 +74,16 @@ theorem card_divisors_sq_le (n : ℕ) : n.divisors.card ^ 2 ≤ (Nat.finMulAntid
     refine ⟨?_, hn.ne'⟩
     -- `lcm(d, e) = g · (d / g) · (e / g)`
     set g := d.gcd e with hg_def
-    have hg : 0 < g := Nat.gcd_pos_of_pos_left _ (Nat.pos_of_dvd_of_pos hp.1.1 hn)
+    have hg : 0 < g := Nat.gcd_pos_of_pos_left _ <| Nat.pos_of_dvd_of_pos hp.1.1 hn
     obtain ⟨a, ha⟩ := Nat.gcd_dvd_left d e
     obtain ⟨b, hb⟩ := Nat.gcd_dvd_right d e
     rw [← hg_def] at ha hb
     have hl : d.lcm e = g * a * b := by
       refine Nat.eq_of_mul_eq_mul_left hg ?_
       rw [hg_def, Nat.gcd_mul_lcm, ← hg_def]
-      calc d * e = g * a * (g * b) := by rw [← ha, ← hb]
-        _ = g * (g * a * b) := by ring
+      trans g * a * (g * b)
+      · rw [← ha, ← hb]
+      · ring
     have hda : d / g = a := by
       rw [ha]
       exact Nat.mul_div_cancel_left _ hg
@@ -84,7 +92,7 @@ theorem card_divisors_sq_le (n : ℕ) : n.divisors.card ^ 2 ≤ (Nat.finMulAntid
       exact Nat.mul_div_cancel_left _ hg
     simp only [Fin.prod_univ_four, Matrix.cons_val]
     rw [hda, hdb, ← hg_def, ← hl, mul_comm]
-    exact Nat.div_mul_cancel (Nat.lcm_dvd hp.1.1 hp.2.1)
+    exact Nat.div_mul_cancel <| Nat.lcm_dvd hp.1.1 hp.2.1
   · rintro ⟨d, e⟩ hp ⟨d', e'⟩ hp' h
     simp only [coe_product, Set.mem_prod, mem_coe, Nat.mem_divisors] at hp hp'
     -- `d = g · (d / g)` and `e = g · (e / g)`
@@ -92,14 +100,14 @@ theorem card_divisors_sq_le (n : ℕ) : n.divisors.card ^ 2 ≤ (Nat.finMulAntid
     have h₁ := congrFun h 1
     have h₂ := congrFun h 2
     simp only [Matrix.cons_val] at h₀ h₁ h₂
-    have hd : d = d' :=
-      calc d = d.gcd e * (d / d.gcd e) := (Nat.mul_div_cancel' (Nat.gcd_dvd_left d e)).symm
-        _ = d'.gcd e' * (d' / d'.gcd e') := by rw [h₁, h₀]
-        _ = d' := Nat.mul_div_cancel' (Nat.gcd_dvd_left d' e')
-    have he : e = e' :=
-      calc e = d.gcd e * (e / d.gcd e) := (Nat.mul_div_cancel' (Nat.gcd_dvd_right d e)).symm
-        _ = d'.gcd e' * (e' / d'.gcd e') := by rw [h₂, h₀]
-        _ = e' := Nat.mul_div_cancel' (Nat.gcd_dvd_right d' e')
+    have hd :=
+      Eq.trans
+        (Nat.mul_div_cancel' <| Nat.gcd_dvd_left d e).symm
+        <| Eq.trans (by rw [h₁, h₀]) <| Nat.mul_div_cancel' <| Nat.gcd_dvd_left d' e'
+    have he :=
+      Eq.trans
+        (Nat.mul_div_cancel' <| Nat.gcd_dvd_right d e).symm
+        <| Eq.trans (by rw [h₂, h₀]) <| Nat.mul_div_cancel' <| Nat.gcd_dvd_right d' e'
     rw [hd, he]
 
 /-- Deleting coordinate `i` of a factorization `n = f₀ f₁ f₂ f₃` leaves a triple in `[1, Q]³`
@@ -109,35 +117,33 @@ theorem removeNth_mem_of_mem_finMulAntidiag {n Q : ℕ} (hnQ : n ≤ Q) {f : Fin
     Fin.removeNth i f ∈ Fintype.piFinset (fun _ : Fin 3 => Icc 1 Q) ∧
       f i * ∏ j, Fin.removeNth i f j = n := by
   rw [Nat.mem_finMulAntidiag] at hf
-  have hprod : f i * ∏ j, Fin.removeNth i f j = n := by
+  refine ⟨Fintype.mem_piFinset.2 fun j => ?_, by
     rw [← hf.1, Fin.prod_univ_succAbove _ i]
-    rfl
-  refine ⟨Fintype.mem_piFinset.2 fun j => ?_, hprod⟩
+    rfl⟩
   -- each factor divides `n ≠ 0`
   have hdvd : f (i.succAbove j) ∣ n := hf.1 ▸ dvd_prod_of_mem f (mem_univ _)
-  have hpos := Nat.pos_of_dvd_of_pos hdvd (Nat.pos_of_ne_zero hf.2)
+  have hpos := Nat.pos_of_dvd_of_pos hdvd <| Nat.pos_of_ne_zero hf.2
   rw [mem_Icc, Fin.removeNth_apply]
-  exact ⟨hpos, (Nat.le_of_dvd (Nat.pos_of_ne_zero hf.2) hdvd).trans hnQ⟩
+  exact ⟨hpos, Nat.le_of_dvd (Nat.pos_of_ne_zero hf.2) hdvd |>.trans hnQ⟩
 
 /-- Deleting one coordinate of a factorization of `n ≠ 0` into four factors loses no
 information: the deleted factor is `n` divided by the product of the others. -/
 theorem injOn_removeNth (n : ℕ) (i : Fin 4) :
     Set.InjOn (Fin.removeNth i) (Nat.finMulAntidiag 4 n : Set (Fin 4 → ℕ)) := by
   intro f hf f' hf' h
-  have h₁ := (removeNth_mem_of_mem_finMulAntidiag le_rfl hf i).2
-  have h₂ := (removeNth_mem_of_mem_finMulAntidiag le_rfl hf' i).2
-  have hn := (Nat.mem_finMulAntidiag.1 hf).2
+  have h₁ := removeNth_mem_of_mem_finMulAntidiag le_rfl hf i |>.2
+  have h₂ := removeNth_mem_of_mem_finMulAntidiag le_rfl hf' i |>.2
+  have hn := Nat.mem_finMulAntidiag.1 hf |>.2
   rw [h] at h₁
-  have hi : f i = f' i := by
-    refine Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero fun h0 => hn ?_) (h₁.trans h₂.symm)
-    rw [← h₂, h0, mul_zero]
-  rw [← Fin.insertNth_self_removeNth i f, ← Fin.insertNth_self_removeNth i f', h, hi]
+  rw [← Fin.insertNth_self_removeNth i f, ← Fin.insertNth_self_removeNth i f', h, show f i = f' i by
+    refine Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero fun h0 => hn ?_) <| h₁.trans h₂.symm
+    rw [← h₂, h0, mul_zero]]
 
 /-- `τ₄(n)` counts the triples in `[1, Y]³` whose product divides `n`, for `n ≤ Y`. -/
 theorem card_finMulAntidiag_le {n Y : ℕ} (hnY : n ≤ Y) :
     (Nat.finMulAntidiag 4 n).card ≤
-      #{t ∈ Fintype.piFinset (fun _ : Fin 3 => Icc 1 Y) | ∏ i, t i ∣ n} := by
-  refine card_le_card_of_injOn (Fin.removeNth 3) (fun f hf => ?_) (injOn_removeNth n 3)
+      #{t ∈ Fintype.piFinset fun _ : Fin 3 => Icc 1 Y | ∏ i, t i ∣ n} := by
+  refine card_le_card_of_injOn (Fin.removeNth 3) (fun f hf => ?_) <| injOn_removeNth n 3
   obtain ⟨hmem, hprod⟩ := removeNth_mem_of_mem_finMulAntidiag hnY hf 3
   rw [mem_coe, mem_filter]
   exact ⟨hmem, Dvd.intro_left _ hprod⟩
@@ -146,46 +152,42 @@ theorem card_finMulAntidiag_le {n Y : ℕ} (hnY : n ≤ Y) :
 largest factor of a factorization into four leaves a product at most `n^{3/4}`. -/
 theorem card_finMulAntidiag_le_four {n Q : ℕ} (hnQ : n ≤ Q) :
     (Nat.finMulAntidiag 4 n).card ≤
-      4 * #{t ∈ Fintype.piFinset (fun _ : Fin 3 => Icc 1 Q) |
+      4 * #{t ∈ Fintype.piFinset fun _ : Fin 3 => Icc 1 Q |
         ∏ i, t i ∣ n ∧ (∏ i, t i) ^ 4 ≤ Q ^ 3} := by
   -- every factorization has a factor `fᵢ` with `n ≤ fᵢ⁴`
-  have hcover : Nat.finMulAntidiag 4 n ⊆
-      univ.biUnion fun i => {f ∈ Nat.finMulAntidiag 4 n | n ≤ f i ^ 4} := by
+  refine card_le_card (by
     intro f hf
     obtain ⟨i, -, hi⟩ := exists_max_image univ f univ_nonempty
     have hle : ∏ j, f j ≤ f i ^ 4 := by
-      simpa using prod_le_pow_card univ f (f i) fun j _ => hi j (mem_univ j)
-    rw [(Nat.mem_finMulAntidiag.1 hf).1] at hle
-    exact mem_biUnion.2 ⟨i, mem_univ i, mem_filter.2 ⟨hf, hle⟩⟩
-  refine (card_le_card hcover).trans (card_biUnion_le.trans ?_)
-  rw [show 4 * #{t ∈ Fintype.piFinset (fun _ : Fin 3 => Icc 1 Q) |
+      simpa using prod_le_pow_card univ f (f i) fun j _ => hi j <| mem_univ j
+    rw [Nat.mem_finMulAntidiag.1 hf |>.1] at hle
+    exact mem_biUnion.2 ⟨i, mem_univ i, mem_filter.2 ⟨hf, hle⟩⟩) |>.trans <| card_biUnion_le.trans ?_
+  rw [show 4 * #{t ∈ Fintype.piFinset fun _ : Fin 3 => Icc 1 Q |
         ∏ i, t i ∣ n ∧ (∏ i, t i) ^ 4 ≤ Q ^ 3} =
-      ∑ _i : Fin 4, #{t ∈ Fintype.piFinset (fun _ : Fin 3 => Icc 1 Q) |
+      ∑ _i : Fin 4, #{t ∈ Fintype.piFinset fun _ : Fin 3 => Icc 1 Q |
         ∏ i, t i ∣ n ∧ (∏ i, t i) ^ 4 ≤ Q ^ 3} by simp]
   refine sum_le_sum fun i _ => card_le_card_of_injOn (Fin.removeNth i) (fun f hf => ?_)
-    ((injOn_removeNth n i).mono (filter_subset _ _))
+    <| injOn_removeNth n i |>.mono <| filter_subset _ _
   rw [mem_coe, mem_filter] at hf
   obtain ⟨hmem, hprod⟩ := removeNth_mem_of_mem_finMulAntidiag hnQ hf.1 i
   have hn := Nat.pos_of_ne_zero (Nat.mem_finMulAntidiag.1 hf.1).2
   rw [mem_coe, mem_filter]
   refine ⟨hmem, Dvd.intro_left _ hprod, ?_⟩
   -- `P⁴ n ≤ P⁴ fᵢ⁴ = n⁴`
-  have h₄ : (∏ j, Fin.removeNth i f j) ^ 4 * n ≤ n ^ 3 * n :=
-    calc (∏ j, Fin.removeNth i f j) ^ 4 * n
+  exact Nat.le_of_mul_le_mul_right (calc (∏ j, Fin.removeNth i f j) ^ 4 * n
         ≤ (∏ j, Fin.removeNth i f j) ^ 4 * f i ^ 4 := Nat.mul_le_mul_left _ hf.2
       _ = (f i * ∏ j, Fin.removeNth i f j) ^ 4 := by ring
-      _ = n ^ 3 * n := by rw [hprod]; ring
-  exact (Nat.le_of_mul_le_mul_right h₄ hn).trans (Nat.pow_le_pow_left hnQ 3)
+      _ = n ^ 3 * n := by rw [hprod]; ring) hn |>.trans <| Nat.pow_le_pow_left hnQ 3
 
 /-- `∑_{n ≤ Y} τ(n)² ≤ Y (1 + log Y)³`. -/
 theorem sum_card_divisors_sq_le (Y : ℕ) :
     ∑ n ∈ Icc 1 Y, ((n.divisors.card : ℕ) : ℝ) ^ 2 ≤ Y * (1 + Real.log Y) ^ 3 := by
-  set B := Fintype.piFinset (fun _ : Fin 3 => Icc 1 Y)
+  set B := Fintype.piFinset fun _ : Fin 3 => Icc 1 Y
   -- `τ(n)² ≤ #{t ∈ [1, Y]³ : t₀ t₁ t₂ ∣ n}`
   have h₁ : ∑ n ∈ Icc 1 Y, ((n.divisors.card : ℕ) : ℝ) ^ 2 ≤
       ∑ n ∈ Icc 1 Y, (#{t ∈ B | ∏ i, t i ∣ n} : ℝ) := by
     refine sum_le_sum fun n hn => ?_
-    exact_mod_cast (card_divisors_sq_le n).trans (card_finMulAntidiag_le (mem_Icc.1 hn).2)
+    exact_mod_cast card_divisors_sq_le n |>.trans <| card_finMulAntidiag_le (mem_Icc.1 hn).2
   -- swap the sums and count the multiples of `t₀ t₁ t₂`
   have h₂ : ∑ n ∈ Icc 1 Y, #{t ∈ B | ∏ i, t i ∣ n} = ∑ t ∈ B, Y / ∏ i, t i := by
     have hIcc : Icc 1 Y = Ioc 0 Y := by
@@ -198,10 +200,9 @@ theorem sum_card_divisors_sq_le (Y : ℕ) :
     rw [← card_filter, hIcc, Nat.Ioc_filter_dvd_card_eq_div]
   rw [← Nat.cast_sum, h₂, Nat.cast_sum] at h₁
   refine h₁.trans ?_
-  calc ∑ t ∈ B, ((Y / ∏ i, t i : ℕ) : ℝ) ≤ ∑ t ∈ B, Y * ((∏ i, t i : ℕ) : ℝ)⁻¹ :=
-        sum_le_sum fun t _ => Nat.cast_div_le.trans_eq (div_eq_mul_inv _ _)
-    _ = Y * ∑ t ∈ B, ((∏ i, t i : ℕ) : ℝ)⁻¹ := by rw [mul_sum]
-    _ ≤ Y * (1 + Real.log Y) ^ 3 := by gcongr; exact sum_inv_prod_le Y
+  calc _ ≤ Y * ∑ t ∈ B, ((∏ i, t i : ℕ) : ℝ)⁻¹ :=
+      le_of_le_of_eq (sum_le_sum fun t _ => Nat.cast_div_le.trans_eq <| div_eq_mul_inv _ _) <| by rw [mul_sum]
+    _ ≤ _ := by gcongr; exact sum_inv_prod_le Y
 
 /-- At most `Z / m + 1` of the `h ∈ [1, Z]` have `m ∣ 1 + l h`: all of them lie in one
 residue class mod `m`, since `l` is invertible mod `m`. -/
@@ -213,14 +214,14 @@ theorem card_filter_dvd_one_add_mul_le (l Z m : ℕ) (hm : 0 < m) :
   -- every `h` in the set is `≡ h₀ (mod m)`
   have hmod : ∀ h ∈ {h ∈ Icc 1 Z | m ∣ 1 + l * h}, h % m = h₀ % m := by
     intro h hh
-    have e₁ := (ZMod.natCast_eq_zero_iff _ m).2 (mem_filter.1 hh).2
-    have e₂ := (ZMod.natCast_eq_zero_iff _ m).2 (mem_filter.1 hh₀).2
+    have e₁ := ZMod.natCast_eq_zero_iff _ m |>.2 (mem_filter.1 hh).2
+    have e₂ := ZMod.natCast_eq_zero_iff _ m |>.2 (mem_filter.1 hh₀).2
     push_cast at e₁ e₂
-    refine (ZMod.natCast_eq_natCast_iff' h h₀ m).1 ?_
+    refine ZMod.natCast_eq_natCast_iff' h h₀ m |>.1 ?_
     linear_combination (h : ZMod m) * e₂ - (h₀ : ZMod m) * e₁
   -- so `h ↦ h / m` is injective on it, with values in `[0, Z / m]`
-  have hcard : #{h ∈ Icc 1 Z | m ∣ 1 + l * h} ≤ #(range (Z / m + 1)) := by
-    refine card_le_card_of_injOn (· / m) (fun h hh => ?_) (fun h hh h' hh' hhh => ?_)
+  have hcard : #{h ∈ Icc 1 Z | m ∣ 1 + l * h} ≤ #(range <| Z / m + 1) := by
+    refine card_le_card_of_injOn (· / m) (fun h hh => ?_) fun h hh h' hh' hhh => ?_
     · rw [mem_coe, mem_filter, mem_Icc] at hh
       rw [mem_coe, mem_range, Nat.lt_succ_iff]
       exact Nat.div_le_div_right hh.1.2
@@ -228,8 +229,8 @@ theorem card_filter_dvd_one_add_mul_le (l Z m : ℕ) (hm : 0 < m) :
       simp only at hhh
       rw [hhh]
   rw [card_range] at hcard
-  calc (#{h ∈ Icc 1 Z | m ∣ 1 + l * h} : ℝ) ≤ ((Z / m + 1 : ℕ) : ℝ) := by exact_mod_cast hcard
-    _ ≤ Z / m + 1 := by
+  calc _ ≤ ((Z / m + 1 : ℕ) : ℝ) := by exact_mod_cast hcard
+    _ ≤ _ := by
       push_cast
       gcongr
       exact Nat.cast_div_le
@@ -241,7 +242,7 @@ theorem sum_card_divisors_one_add_mul_sq_le (l Z : ℕ) :
         (1 + Real.log ((1 + l * Z : ℕ) : ℝ)) ^ 3 := by
   set Q := 1 + l * Z
   set X := (Q : ℝ) ^ (3 / 4 : ℝ)
-  set B := Fintype.piFinset (fun _ : Fin 3 => Icc 1 Q)
+  set B := Fintype.piFinset fun _ : Fin 3 => Icc 1 Q
   set B' := {t ∈ B | (∏ i, t i) ^ 4 ≤ Q ^ 3}
   -- `τ(1 + l h)² ≤ 4 #{t ∈ B' : t₀ t₁ t₂ ∣ 1 + l h}`
   have h₁ : ∑ h ∈ Icc 1 Z, (((1 + l * h).divisors.card : ℕ) : ℝ) ^ 2 ≤
@@ -255,7 +256,7 @@ theorem sum_card_divisors_one_add_mul_sq_le (l Z : ℕ) :
       simp only [B', mem_filter]
       tauto
     rw [hB]
-    exact_mod_cast (card_divisors_sq_le _).trans (card_finMulAntidiag_le_four hQ)
+    exact_mod_cast card_divisors_sq_le _ |>.trans <| card_finMulAntidiag_le_four hQ
   -- swap the sums
   have h₂ : ∑ h ∈ Icc 1 Z, #{t ∈ B' | ∏ i, t i ∣ 1 + l * h} =
       ∑ t ∈ B', #{h ∈ Icc 1 Z | ∏ i, t i ∣ 1 + l * h} := by
@@ -269,23 +270,23 @@ theorem sum_card_divisors_one_add_mul_sq_le (l Z : ℕ) :
     rw [mem_filter, Fintype.mem_piFinset] at ht
     refine ⟨?_, ?_⟩
     · exact_mod_cast Nat.one_le_iff_ne_zero.2
-        (prod_ne_zero_iff.2 fun i _ => (Nat.lt_of_lt_of_le one_pos (mem_Icc.1 (ht.1 i)).1).ne')
+        <| prod_ne_zero_iff.2 fun i _ => Nat.lt_of_lt_of_le one_pos (mem_Icc.1 <| ht.1 i).1 |>.ne'
     · refine le_of_pow_le_pow_left₀ (n := 4) (by norm_num) (by positivity) ?_
-      rw [← Real.rpow_natCast X, ← Real.rpow_mul (Nat.cast_nonneg _)]
+      rw [← Real.rpow_natCast X, ← Real.rpow_mul <| Nat.cast_nonneg _]
       norm_num
       exact_mod_cast ht.2
-  calc 4 * ∑ t ∈ B', (#{h ∈ Icc 1 Z | ∏ i, t i ∣ 1 + l * h} : ℝ)
+  calc _
       ≤ 4 * ∑ t ∈ B', (Z + X) * ((∏ i, t i : ℕ) : ℝ)⁻¹ := by
         gcongr with t ht
         obtain ⟨hp, hpX⟩ := hB' t ht
-        refine (card_filter_dvd_one_add_mul_le l Z _ (by exact_mod_cast hp)).trans ?_
+        refine card_filter_dvd_one_add_mul_le l Z _ (by exact_mod_cast hp) |>.trans ?_
         rw [add_mul, ← div_eq_mul_inv, ← div_eq_mul_inv]
         gcongr
-        rwa [one_le_div (by linarith)]
+        rwa [one_le_div <| by linarith]
     _ ≤ 4 * ∑ t ∈ B, (Z + X) * ((∏ i, t i : ℕ) : ℝ)⁻¹ := by
         gcongr 4 * ?_
         exact sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun t _ _ => by positivity
-    _ ≤ 4 * (Z + X) * (1 + Real.log Q) ^ 3 := by
+    _ ≤ _ := by
         rw [← mul_sum, ← mul_assoc]
         gcongr
         exact sum_inv_prod_le Q
@@ -295,12 +296,12 @@ theorem sum_card_divisors_one_add_mul_sq_le (l Z : ℕ) :
 /-- `n^{it} = exp(i t log n)` for `n ≠ 0`. -/
 theorem natCast_cpow_mul_I {n : ℕ} (hn : n ≠ 0) (t : ℝ) :
     (n : ℂ) ^ ((t : ℂ) * Complex.I) = Complex.exp ((Real.log n : ℂ) * Complex.I * t) := by
-  rw [Complex.cpow_def_of_ne_zero (Nat.cast_ne_zero.2 hn), ← Complex.natCast_log]
+  rw [Complex.cpow_def_of_ne_zero <| Nat.cast_ne_zero.2 hn, ← Complex.natCast_log]
   ring_nf
 
 /-- `m^{it} \overline{n^{it}} = exp(i t (log m - log n))` for `m, n ≠ 0`. -/
 theorem natCast_cpow_mul_I_mul_conj {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0) (t : ℝ) :
-    (m : ℂ) ^ ((t : ℂ) * Complex.I) * (starRingEnd ℂ) ((n : ℂ) ^ ((t : ℂ) * Complex.I)) =
+    (m : ℂ) ^ ((t : ℂ) * Complex.I) * starRingEnd ℂ ((n : ℂ) ^ ((t : ℂ) * Complex.I)) =
       Complex.exp (((Real.log m - Real.log n : ℝ) : ℂ) * Complex.I * t) := by
   rw [natCast_cpow_mul_I hm, natCast_cpow_mul_I hn, ← Complex.exp_conj, ← Complex.exp_add]
   congr 1
@@ -311,13 +312,12 @@ theorem natCast_cpow_mul_I_mul_conj {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0) (t
 /-- `|∫_a^b exp(i θ t) dt| ≤ 2 / |θ|` for `θ ≠ 0`. -/
 theorem norm_integral_exp_mul_I_le {θ : ℝ} (hθ : θ ≠ 0) (a b : ℝ) :
     ‖∫ t in a..b, Complex.exp ((θ : ℂ) * Complex.I * t)‖ ≤ 2 / |θ| := by
-  have hc : (θ : ℂ) * Complex.I ≠ 0 := mul_ne_zero (Complex.ofReal_ne_zero.2 hθ) Complex.I_ne_zero
-  rw [integral_exp_mul_complex hc, norm_div, norm_mul, Complex.norm_I, mul_one,
+  rw [integral_exp_mul_complex <| mul_ne_zero (Complex.ofReal_ne_zero.2 hθ) Complex.I_ne_zero, norm_div, norm_mul, Complex.norm_I, mul_one,
     Complex.norm_real, Real.norm_eq_abs]
   gcongr
-  refine (norm_sub_le _ _).trans_eq ?_
+  refine norm_sub_le _ _ |>.trans_eq ?_
   -- both exponentials lie on the unit circle
-  have h : ∀ x : ℝ, ‖Complex.exp ((θ : ℂ) * Complex.I * x)‖ = 1 := fun x => by
+  have h : ∀ x : ℝ, ‖Complex.exp <| (θ : ℂ) * Complex.I * x‖ = 1 := fun x => by
     rw [show (θ : ℂ) * Complex.I * x = ((θ * x : ℝ) : ℂ) * Complex.I by push_cast; ring,
       Complex.norm_exp_ofReal_mul_I]
   rw [h, h]
@@ -327,49 +327,39 @@ theorem norm_integral_exp_mul_I_le {θ : ℝ} (hθ : θ ≠ 0) (a b : ℝ) :
 theorem abs_sub_div_le_abs_log_sub {m n N : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n) (hmN : m ≤ N)
     (hnN : n ≤ N) : |(m : ℝ) - n| / N ≤ |Real.log m - Real.log n| := by
   wlog h : n ≤ m generalizing m n
-  · rw [abs_sub_comm, abs_sub_comm (Real.log m)]
-    exact this hn hm hnN hmN (by omega)
+  · grind
   have hm' : (0 : ℝ) < m := by exact_mod_cast hm
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   have hnm : (n : ℝ) ≤ m := by exact_mod_cast h
   have hmN' : (m : ℝ) ≤ N := by exact_mod_cast hmN
   -- `1 - n / m ≤ log (m / n)`
-  have h₁ := Real.one_sub_inv_le_log_of_pos (div_pos hm' hn')
+  have h₁ := Real.one_sub_inv_le_log_of_pos <| div_pos hm' hn'
   rw [Real.log_div hm'.ne' hn'.ne', inv_div] at h₁
-  rw [abs_of_nonneg (by linarith), abs_of_nonneg (by linarith [Real.log_le_log hn' hnm])]
+  rw [abs_of_nonneg <| by linarith, abs_of_nonneg <| by linarith [Real.log_le_log hn' hnm]]
   calc ((m : ℝ) - n) / N ≤ (m - n) / m := by gcongr
-    _ = 1 - n / m := by field_simp
-    _ ≤ _ := h₁
+    _ ≤ _ := le_of_eq_of_le (by field_simp) h₁
 
 /-- `∑_{n ≤ N} 1 / |m - n| ≤ 2 (1 + log N)` for `1 ≤ m ≤ N`, the term `n = m` being `0`. -/
 theorem sum_inv_abs_sub_le {m N : ℕ} (hm : m ∈ Icc 1 N) :
     ∑ n ∈ Icc 1 N, |(m : ℝ) - n|⁻¹ ≤ 2 * (1 + Real.log N) := by
   rw [mem_Icc] at hm
-  rw [← sum_erase (Icc 1 N) (f := fun n => |(m : ℝ) - n|⁻¹) (a := m) (by simp),
+  rw [← sum_erase (Icc 1 N) (f := fun n => |(m : ℝ) - n|⁻¹) (a := m) <| by simp,
     ← sum_filter_add_sum_filter_not _ (· < m), two_mul]
   gcongr
   -- the terms `n < m` are `1 / (m - n)`
-  · refine (sum_le_sum_of_injOn (fun n => m - n) (fun n hn n' hn' h => ?_) (fun k hk => ?_)
-      (fun n hn => ?_) (fun k _ _ => by positivity)).trans (sum_Icc_inv_le N)
-    · simp only [mem_coe, mem_filter, mem_erase, mem_Icc] at hn hn' h
-      omega
-    · simp only [mem_image, mem_filter, mem_erase, mem_Icc] at hk
-      obtain ⟨n, hn, rfl⟩ := hk
-      rw [mem_Icc]
-      omega
+  · refine (sum_le_sum_of_injOn (m - ·) (fun n hn n' hn' h => ?_) (fun k hk => ?_)
+      (fun n hn => ?_) fun k _ _ => by positivity).trans <| sum_Icc_inv_le N
+    · grind
+    · grind
     · simp only [mem_filter, mem_erase, mem_Icc] at hn
-      rw [Nat.cast_sub hn.2.le, abs_of_nonneg (sub_nonneg.2 (by exact_mod_cast hn.2.le))]
+      rw [Nat.cast_sub hn.2.le, abs_of_nonneg <| sub_nonneg.2 <| by exact_mod_cast hn.2.le]
   -- the terms `n > m` are `1 / (n - m)`
-  · refine (sum_le_sum_of_injOn (fun n => n - m) (fun n hn n' hn' h => ?_) (fun k hk => ?_)
-      (fun n hn => ?_) (fun k _ _ => by positivity)).trans (sum_Icc_inv_le N)
-    · simp only [mem_coe, mem_filter, mem_erase, mem_Icc] at hn hn' h
-      omega
-    · simp only [mem_image, mem_filter, mem_erase, mem_Icc] at hk
-      obtain ⟨n, hn, rfl⟩ := hk
-      rw [mem_Icc]
-      omega
+  · refine (sum_le_sum_of_injOn (· - m) (fun n hn n' hn' h => ?_) (fun k hk => ?_)
+      (fun n hn => ?_) fun k _ _ => by positivity).trans <| sum_Icc_inv_le N
+    · grind
+    · grind
     · simp only [mem_filter, mem_erase, mem_Icc, not_lt] at hn
-      rw [Nat.cast_sub hn.2, abs_sub_comm, abs_of_nonneg (sub_nonneg.2 (by exact_mod_cast hn.2))]
+      rw [Nat.cast_sub hn.2, abs_sub_comm, abs_of_nonneg <| sub_nonneg.2 <| by exact_mod_cast hn.2]
 
 /-- PD (2.4): `∫_a^b |∑_{n ≤ N} c_n n^{it}|² dt ≤ (b - a + 8 N (1 + log N)) ∑ |c_n|²`. -/
 theorem integral_norm_dirichlet_sq_le (N : ℕ) (c : ℕ → ℂ) (a b : ℝ) :
@@ -379,30 +369,26 @@ theorem integral_norm_dirichlet_sq_le (N : ℕ) (c : ℕ → ℂ) (a b : ℝ) :
     ∫ t in a..b, Complex.exp (((Real.log m - Real.log n : ℝ) : ℂ) * Complex.I * t)
   -- expand the square: `∫ |P|² = ∑_{m, n} c_m \bar c_n ∫ (m / n)^{it}`
   have hexp : ∫ t in a..b, ‖∑ n ∈ Icc 1 N, c n * (n : ℂ) ^ ((t : ℂ) * Complex.I)‖ ^ 2 =
-      ∑ m ∈ Icc 1 N, ∑ n ∈ Icc 1 N, (c m * (starRingEnd ℂ) (c n) * J m n).re := by
+      ∑ m ∈ Icc 1 N, ∑ n ∈ Icc 1 N, (c m * starRingEnd ℂ (c n) * J m n).re := by
     have hpt : ∀ t : ℝ,
         ((‖∑ n ∈ Icc 1 N, c n * (n : ℂ) ^ ((t : ℂ) * Complex.I)‖ ^ 2 : ℝ) : ℂ) =
-          ∑ m ∈ Icc 1 N, ∑ n ∈ Icc 1 N, c m * (starRingEnd ℂ) (c n) *
+          ∑ m ∈ Icc 1 N, ∑ n ∈ Icc 1 N, c m * starRingEnd ℂ (c n) *
             Complex.exp (((Real.log m - Real.log n : ℝ) : ℂ) * Complex.I * t) := by
       intro t
       rw [← Complex.normSq_eq_norm_sq, ← Complex.mul_conj, map_sum, sum_mul_sum]
       refine sum_congr rfl fun m hm => sum_congr rfl fun n hn => ?_
-      rw [map_mul, ← natCast_cpow_mul_I_mul_conj (by grind) (by grind)]
+      rw [map_mul, ← natCast_cpow_mul_I_mul_conj (by grind) <| by grind]
       ring
-    have hint : ∀ m n : ℕ, IntervalIntegrable
-        (fun t : ℝ => Complex.exp (((Real.log m - Real.log n : ℝ) : ℂ) * Complex.I * t))
-        MeasureTheory.volume a b :=
-      fun m n => Continuous.intervalIntegrable (by fun_prop) _ _
     rw [← Complex.ofReal_re (∫ t in a..b, _), ← intervalIntegral.integral_ofReal]
     simp_rw [hpt]
     rw [intervalIntegral.integral_finsetSum fun m _ => ?_, Complex.re_sum]
     · refine sum_congr rfl fun m _ => ?_
-      rw [intervalIntegral.integral_finsetSum fun n _ => (hint m n).const_mul _, Complex.re_sum]
+      rw [intervalIntegral.integral_finsetSum fun n _ => (fun m n => Continuous.intervalIntegrable (by fun_prop) _ _) m n |>.const_mul _, Complex.re_sum]
       refine sum_congr rfl fun n _ => ?_
       rw [intervalIntegral.integral_const_mul]
     · exact Continuous.intervalIntegrable (by fun_prop) _ _
   -- each term is at most the diagonal part plus `N (|c_m|² + |c_n|²) / |m - n|`
-  have hterm : ∀ m ∈ Icc 1 N, ∀ n ∈ Icc 1 N, (c m * (starRingEnd ℂ) (c n) * J m n).re ≤
+  have hterm : ∀ m ∈ Icc 1 N, ∀ n ∈ Icc 1 N, (c m * starRingEnd ℂ (c n) * J m n).re ≤
       (if m = n then (b - a) * ‖c m‖ ^ 2 else 0) +
         N * (‖c m‖ ^ 2 + ‖c n‖ ^ 2) * |(m : ℝ) - n|⁻¹ := by
     intro m hm n hn
@@ -414,22 +400,20 @@ theorem integral_norm_dirichlet_sq_le (N : ℕ) (c : ℕ → ℂ) (a b : ℝ) :
       norm_cast
     rw [mem_Icc] at hm hn
     have hmn' : (m : ℝ) ≠ n := by exact_mod_cast hmn
-    have hN : (0 : ℝ) < N := by exact_mod_cast (show 0 < N by omega)
-    have hd : 0 < |(m : ℝ) - n| / N := div_pos (abs_pos.2 (sub_ne_zero.2 hmn')) hN
+    have hd : 0 < |(m : ℝ) - n| / N := div_pos (abs_pos.2 <| sub_ne_zero.2 hmn') <| by exact_mod_cast (show 0 < N by omega)
     have hlog := abs_sub_div_le_abs_log_sub hm.1 hn.1 hm.2 hn.2
     -- `|J m n| ≤ 2 / |log m - log n| ≤ 2 N / |m - n|`
-    have hJ : ‖J m n‖ ≤ 2 * N * |(m : ℝ) - n|⁻¹ :=
-      calc ‖J m n‖ ≤ 2 / |Real.log m - Real.log n| :=
-            norm_integral_exp_mul_I_le (abs_pos.1 (hd.trans_le hlog)) a b
+    have hJ :=
+      calc _ ≤ 2 / |Real.log m - Real.log n| :=
+            norm_integral_exp_mul_I_le (abs_pos.1 <| hd.trans_le hlog) a b
         _ ≤ 2 / (|(m : ℝ) - n| / N) := by gcongr
         _ = 2 * N * |(m : ℝ) - n|⁻¹ := by field_simp
     rw [ite_eq_right hmn, zero_add]
-    calc (c m * (starRingEnd ℂ) (c n) * J m n).re ≤ ‖c m * (starRingEnd ℂ) (c n) * J m n‖ :=
-          Complex.re_le_norm _
-      _ = ‖c m‖ * ‖c n‖ * ‖J m n‖ := by rw [norm_mul, norm_mul, Complex.norm_conj]
+    calc _ ≤ ‖c m‖ * ‖c n‖ * ‖J m n‖ :=
+        le_of_le_of_eq (Complex.re_le_norm _) <| by simp
       _ ≤ ‖c m‖ * ‖c n‖ * (2 * N * |(m : ℝ) - n|⁻¹) := by gcongr
       _ = N * (2 * ‖c m‖ * ‖c n‖) * |(m : ℝ) - n|⁻¹ := by ring
-      _ ≤ N * (‖c m‖ ^ 2 + ‖c n‖ ^ 2) * |(m : ℝ) - n|⁻¹ := by
+      _ ≤ _ := by
           gcongr
           exact two_mul_le_add_sq _ _
   -- the off-diagonal part is symmetric in `m` and `n`
@@ -444,14 +428,10 @@ theorem integral_norm_dirichlet_sq_le (N : ℕ) (c : ℕ → ℂ) (a b : ℝ) :
     refine sum_congr rfl fun m _ => ?_
     rw [mul_sum, mul_sum, mul_sum]
     exact sum_congr rfl fun n _ => by ring
-  have hA : 0 ≤ ∑ n ∈ Icc 1 N, ‖c n‖ ^ 2 := sum_nonneg fun n _ => by positivity
   rw [hexp]
-  calc ∑ m ∈ Icc 1 N, ∑ n ∈ Icc 1 N, (c m * (starRingEnd ℂ) (c n) * J m n).re
-      ≤ ∑ m ∈ Icc 1 N, ∑ n ∈ Icc 1 N, ((if m = n then (b - a) * ‖c m‖ ^ 2 else 0) +
-          N * (‖c m‖ ^ 2 + ‖c n‖ ^ 2) * |(m : ℝ) - n|⁻¹) :=
-        sum_le_sum fun m hm => sum_le_sum fun n hn => hterm m hm n hn
-    _ = (b - a) * ∑ m ∈ Icc 1 N, ‖c m‖ ^ 2 +
-          2 * N * ∑ m ∈ Icc 1 N, ‖c m‖ ^ 2 * ∑ n ∈ Icc 1 N, |(m : ℝ) - n|⁻¹ := by
+  calc _ ≤ (b - a) * ∑ m ∈ Icc 1 N, ‖c m‖ ^ 2 +
+          2 * N * ∑ m ∈ Icc 1 N, ‖c m‖ ^ 2 * ∑ n ∈ Icc 1 N, |(m : ℝ) - n|⁻¹ :=
+      le_of_le_of_eq (sum_le_sum fun m hm => sum_le_sum fun n hn => hterm m hm n hn) <| by
         rw [← hoff, mul_sum, ← sum_add_distrib]
         refine sum_congr rfl fun m hm => ?_
         rw [sum_add_distrib, sum_ite_eq, ite_eq_left hm]
@@ -459,11 +439,10 @@ theorem integral_norm_dirichlet_sq_le (N : ℕ) (c : ℕ → ℂ) (a b : ℝ) :
           2 * N * ∑ m ∈ Icc 1 N, ‖c m‖ ^ 2 * (2 * (1 + Real.log N)) := by
         gcongr with m hm
         exact sum_inv_abs_sub_le hm
-    _ ≤ (b - a + 8 * N * (1 + Real.log N)) * ∑ n ∈ Icc 1 N, ‖c n‖ ^ 2 := by
+    _ ≤ _ := by
         have h : 0 ≤ N * (1 + Real.log N) * ∑ n ∈ Icc 1 N, ‖c n‖ ^ 2 := by positivity
         rw [← sum_mul]
         linarith
-
 
 /-- Gallagher's Sobolev inequality on a unit interval:
 `|f(t)|² ≤ ∫_{t - 1/2}^{t + 1/2} (2 |f|² + |f'|²)`. By the fundamental theorem of calculus,
@@ -472,87 +451,84 @@ theorem integral_norm_dirichlet_sq_le (N : ℕ) (c : ℕ → ℂ) (a b : ℝ) :
 theorem sq_norm_le_integral {f f' : ℝ → ℂ} (hf : ∀ s, HasDerivAt f (f' s) s)
     (hf' : Continuous f') (t : ℝ) :
     ‖f t‖ ^ 2 ≤ ∫ s in (t - 1 / 2)..(t + 1 / 2), (2 * ‖f s‖ ^ 2 + ‖f' s‖ ^ 2) := by
-  have hfc : Continuous f := continuous_iff_continuousAt.2 fun s => (hf s).continuousAt
-  have hg : ∀ s, HasDerivAt (fun s => ‖f s‖ ^ 2) (2 * inner ℝ (f s) (f' s)) s :=
-    fun s => (hf s).norm_sq
+  have hfc := continuous_iff_continuousAt.2 fun s => hf s |>.continuousAt
+  have hg :=
+    fun s => hf s |>.norm_sq
   have hgc : Continuous fun s => 2 * inner ℝ (f s) (f' s) := by fun_prop
   have hhc : Continuous fun s => ‖f s‖ ^ 2 + ‖f' s‖ ^ 2 := by fun_prop
   -- `|(|f|²)'| ≤ |f|² + |f'|²`
   have hbound : ∀ s, ‖2 * inner ℝ (f s) (f' s)‖ ≤ ‖f s‖ ^ 2 + ‖f' s‖ ^ 2 := by
     intro s
     rw [Real.norm_eq_abs, abs_mul, abs_two]
-    calc 2 * |inner ℝ (f s) (f' s)| ≤ 2 * (‖f s‖ * ‖f' s‖) := by
+    calc _ ≤ 2 * (‖f s‖ * ‖f' s‖) := by
           gcongr
           exact abs_real_inner_le_norm _ _
-      _ = 2 * ‖f s‖ * ‖f' s‖ := by ring
-      _ ≤ _ := two_mul_le_add_sq _ _
+      _ ≤ _ := le_of_eq_of_le (by ring) <| two_mul_le_add_sq _ _
   set K := ∫ s in (t - 1 / 2)..(t + 1 / 2), (‖f s‖ ^ 2 + ‖f' s‖ ^ 2) with hK
   -- `|f(t)|² ≤ |f(x)|² + K` on the interval
-  have hpt : ∀ x ∈ Set.Icc (t - 1 / 2) (t + 1 / 2), ‖f t‖ ^ 2 ≤ ‖f x‖ ^ 2 + K := by
+  have hpt : ∀ x ∈ Set.Icc (t - 1 / 2) <| t + 1 / 2, ‖f t‖ ^ 2 ≤ ‖f x‖ ^ 2 + K := by
     intro x hx
     have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ => hg s)
-      (hgc.intervalIntegrable x t)
+      <| hgc.intervalIntegrable x t
     have hsub : Set.uIoc x t ⊆ Set.Ioc (t - 1 / 2) (t + 1 / 2) := by
       rw [Set.uIoc]
-      exact Set.Ioc_subset_Ioc (le_min hx.1 (by linarith)) (max_le hx.2 (by linarith))
-    have hle : ∫ s in x..t, 2 * inner ℝ (f s) (f' s) ≤ K :=
-      calc ∫ s in x..t, 2 * inner ℝ (f s) (f' s)
-          ≤ ‖∫ s in x..t, 2 * inner ℝ (f s) (f' s)‖ := Real.le_norm_self _
-        _ ≤ ∫ s in Set.uIoc x t, ‖2 * inner ℝ (f s) (f' s)‖ :=
-            intervalIntegral.norm_integral_le_integral_norm_uIoc
-        _ ≤ ∫ s in Set.uIoc x t, (‖f s‖ ^ 2 + ‖f' s‖ ^ 2) :=
+      exact Set.Ioc_subset_Ioc (le_min hx.1 <| by linarith) <| max_le hx.2 <| by linarith
+    have hle :=
+      calc _ ≤ ∫ s in Set.uIoc x t, ‖2 * inner ℝ (f s) (f' s)‖ :=
+          le_trans (Real.le_norm_self _) intervalIntegral.norm_integral_le_integral_norm_uIoc
+        _ ≤ _ :=
             MeasureTheory.setIntegral_mono hgc.norm.integrableOn_uIoc hhc.integrableOn_uIoc
               hbound
-        _ ≤ ∫ s in Set.Ioc (t - 1 / 2) (t + 1 / 2), (‖f s‖ ^ 2 + ‖f' s‖ ^ 2) :=
-            MeasureTheory.setIntegral_mono_set hhc.integrableOn_Ioc
-              (Filter.Eventually.of_forall fun s => by positivity) hsub.eventuallySubset
-        _ = K := (intervalIntegral.integral_of_le (by linarith)).symm
+        _ ≤ K := le_of_le_of_eq (MeasureTheory.setIntegral_mono_set hhc.integrableOn_Ioc
+              (Filter.Eventually.of_forall fun s => by positivity) hsub.eventuallySubset) (intervalIntegral.integral_of_le <| by linarith).symm
     linarith
   -- average over `x`
-  have hint : IntervalIntegrable (fun s => ‖f s‖ ^ 2) MeasureTheory.volume
-      (t - 1 / 2) (t + 1 / 2) :=
+  have hint : IntervalIntegrable (‖f ·‖ ^ 2) MeasureTheory.volume
+      (t - 1 / 2) <| t + 1 / 2 :=
     (by fun_prop : Continuous fun s => ‖f s‖ ^ 2).intervalIntegrable _ _
   have hlen : t + 1 / 2 - (t - 1 / 2) = 1 := by ring
-  calc ‖f t‖ ^ 2 = ∫ _ in (t - 1 / 2)..(t + 1 / 2), ‖f t‖ ^ 2 := by
+  calc _ = _ := by
         rw [intervalIntegral.integral_const, hlen, one_smul]
-    _ ≤ ∫ s in (t - 1 / 2)..(t + 1 / 2), (‖f s‖ ^ 2 + K) :=
+    _ ≤ _ :=
         intervalIntegral.integral_mono_on (by linarith) intervalIntegrable_const
           (hint.add intervalIntegrable_const) hpt
-    _ = ∫ s in (t - 1 / 2)..(t + 1 / 2), (2 * ‖f s‖ ^ 2 + ‖f' s‖ ^ 2) := by
+    _ = _ := by
         rw [intervalIntegral.integral_add hint intervalIntegrable_const,
           intervalIntegral.integral_const, hlen, one_smul, hK,
-          ← intervalIntegral.integral_add hint (hhc.intervalIntegrable _ _)]
+          ← intervalIntegral.integral_add hint <| hhc.intervalIntegrable _ _]
         congr 1
         ext s
         ring
 
+variable {G : ℝ → ℝ} (hG : Continuous G) (hG₀ : ∀ s, 0 ≤ G s) (N : ℕ) (c : ℕ → ℂ) {a b : ℝ}
+  (hab : a ≤ b) (T : Finset ℝ) (hT : ∀ t ∈ T, a ≤ t ∧ t ≤ b)
+  (hsep : ∀ t ∈ T, ∀ s ∈ T, t ≠ s → 1 ≤ |t - s|)
+include hab hT hsep
+
+include hG hG₀ in
 /-- For continuous `G ≥ 0` and points of `[a, b]` with mutual spacing at least one, the
 intervals `(t - 1/2, t + 1/2]` are disjoint inside `(a - 1/2, b + 1/2]`, so
 `∑_t ∫_{t - 1/2}^{t + 1/2} G ≤ ∫_{a - 1/2}^{b + 1/2} G`. -/
-theorem sum_integral_le_integral {G : ℝ → ℝ} (hG : Continuous G) (hG₀ : ∀ s, 0 ≤ G s)
-    {a b : ℝ} (hab : a ≤ b) (T : Finset ℝ) (hT : ∀ t ∈ T, a ≤ t ∧ t ≤ b)
-    (hsep : ∀ t ∈ T, ∀ s ∈ T, t ≠ s → 1 ≤ |t - s|) :
+theorem sum_integral_le_integral :
     ∑ t ∈ T, ∫ s in (t - 1 / 2)..(t + 1 / 2), G s ≤ ∫ s in (a - 1 / 2)..(b + 1 / 2), G s := by
-  rw [intervalIntegral.integral_of_le (by linarith)]
-  rw [sum_congr rfl fun t _ => intervalIntegral.integral_of_le (by linarith),
+  rw [intervalIntegral.integral_of_le <| by linarith,
+    sum_congr rfl fun t _ => intervalIntegral.integral_of_le <| by linarith,
     ← MeasureTheory.integral_biUnion_finset T (fun t _ => measurableSet_Ioc) ?_
       fun t _ => hG.integrableOn_Ioc]
   · refine MeasureTheory.setIntegral_mono_set hG.integrableOn_Ioc
-      (Filter.Eventually.of_forall hG₀) (LE.le.eventuallySubset ?_)
+      (Filter.Eventually.of_forall hG₀) <| LE.le.eventuallySubset ?_
     exact Set.iUnion₂_subset fun t ht =>
-      Set.Ioc_subset_Ioc (by linarith [hT t ht]) (by linarith [hT t ht])
+      Set.Ioc_subset_Ioc (by linarith [hT t ht]) <| by linarith [hT t ht]
   -- the intervals are disjoint
   · intro t ht s hs hts
     rw [Function.onFun, Set.disjoint_left]
     intro x hx₁ hx₂
     rw [Set.mem_Ioc] at hx₁ hx₂
-    have h := hsep t ht s hs hts
-    rcases abs_cases (t - s) with ⟨h', -⟩ | ⟨h', -⟩ <;> linarith
+    grind
 
 /-- PD (2.5): at points of `[a, b]` with mutual spacing at least one,
 `∑_t |∑_{n ≤ N} c_n n^{it}|² ≤ 2 (b - a + 1 + 8N(1 + log N)) (1 + log N)² ∑ |c_n|²`. -/
-theorem sum_norm_dirichlet_sq_le (N : ℕ) (c : ℕ → ℂ) {a b : ℝ} (hab : a ≤ b) (T : Finset ℝ)
-    (hT : ∀ t ∈ T, a ≤ t ∧ t ≤ b) (hsep : ∀ t ∈ T, ∀ s ∈ T, t ≠ s → 1 ≤ |t - s|) :
+theorem sum_norm_dirichlet_sq_le :
     ∑ t ∈ T, ‖∑ n ∈ Icc 1 N, c n * (n : ℂ) ^ ((t : ℂ) * Complex.I)‖ ^ 2 ≤
       2 * (b - a + 1 + 8 * N * (1 + Real.log N)) * (1 + Real.log N) ^ 2 *
         ∑ n ∈ Icc 1 N, ‖c n‖ ^ 2 := by
@@ -568,8 +544,8 @@ theorem sum_norm_dirichlet_sq_le (N : ℕ) (c : ℕ → ℂ) {a b : ℝ} (hab : 
     have h : ∀ n ∈ Icc 1 N, HasDerivAt (fun t : ℝ => c n * (n : ℂ) ^ ((t : ℂ) * Complex.I))
         (c' n * (n : ℂ) ^ ((s : ℂ) * Complex.I)) s := by
       intro n hn
-      have h' := (((hasDerivAt_id s).ofReal_comp.const_mul
-        ((Real.log n : ℂ) * Complex.I)).cexp).const_mul (c n)
+      have h' := (hasDerivAt_id s |>.ofReal_comp.const_mul
+        ((Real.log n : ℂ) * Complex.I) |>.cexp).const_mul <| c n
       simp only [id, Complex.ofReal_one, mul_one] at h'
       have e : (fun t : ℝ => c n * (n : ℂ) ^ ((t : ℂ) * Complex.I)) =
           fun t : ℝ => c n * Complex.exp ((Real.log n : ℂ) * Complex.I * t) :=
@@ -585,8 +561,8 @@ theorem sum_norm_dirichlet_sq_le (N : ℕ) (c : ℕ → ℂ) {a b : ℝ} (hab : 
     refine continuous_finsetSum _ fun n hn => ?_
     simp_rw [hterm n hn]
     fun_prop
-  have hPc : Continuous P := continuous_iff_continuousAt.2 fun s => (hP s).continuousAt
-  have hlogN : 0 ≤ Real.log N := Real.log_natCast_nonneg N
+  have hPc := continuous_iff_continuousAt.2 fun s => hP s |>.continuousAt
+  have hlogN := Real.log_natCast_nonneg N
   have hA : 0 ≤ ∑ n ∈ Icc 1 N, ‖c n‖ ^ 2 := sum_nonneg fun n _ => by positivity
   have hL : 0 ≤ b - a + 1 + 8 * N * (1 + Real.log N) := by
     have := sub_nonneg.2 hab
@@ -596,35 +572,195 @@ theorem sum_norm_dirichlet_sq_le (N : ℕ) (c : ℕ → ℂ) {a b : ℝ} (hab : 
     rw [mul_sum]
     refine sum_le_sum fun n hn => ?_
     rw [mem_Icc] at hn
-    have h₀ : 0 ≤ Real.log n := Real.log_natCast_nonneg n
     have h₁ : Real.log n ≤ Real.log N :=
-      Real.log_le_log (by exact_mod_cast hn.1) (by exact_mod_cast hn.2)
+      Real.log_le_log (by exact_mod_cast hn.1) <| by exact_mod_cast hn.2
     simp only [c', norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Real.norm_eq_abs,
-      abs_of_nonneg h₀, mul_pow]
+      abs_of_nonneg <| Real.log_natCast_nonneg n, mul_pow]
     rw [mul_comm]
     gcongr
   have hint₁ := integral_norm_dirichlet_sq_le N c (a := a - 1 / 2) (b := b + 1 / 2)
   have hint₂ := integral_norm_dirichlet_sq_le N c' (a := a - 1 / 2) (b := b + 1 / 2)
-  calc ∑ t ∈ T, ‖P t‖ ^ 2
-      ≤ ∑ t ∈ T, ∫ s in (t - 1 / 2)..(t + 1 / 2), (2 * ‖P s‖ ^ 2 + ‖P' s‖ ^ 2) :=
-        sum_le_sum fun t _ => sq_norm_le_integral hP hP'c t
-    _ ≤ ∫ s in (a - 1 / 2)..(b + 1 / 2), (2 * ‖P s‖ ^ 2 + ‖P' s‖ ^ 2) :=
-        sum_integral_le_integral (by fun_prop) (fun s => by positivity) hab T hT hsep
+  calc _ ≤ ∫ s in (a - 1 / 2)..(b + 1 / 2), (2 * ‖P s‖ ^ 2 + ‖P' s‖ ^ 2) :=
+      le_trans (sum_le_sum fun t _ => sq_norm_le_integral hP hP'c t) <| sum_integral_le_integral (by fun_prop) (fun s => by positivity) hab T hT hsep
     _ = 2 * (∫ s in (a - 1 / 2)..(b + 1 / 2), ‖P s‖ ^ 2) +
           ∫ s in (a - 1 / 2)..(b + 1 / 2), ‖P' s‖ ^ 2 := by
         rw [intervalIntegral.integral_add ((by fun_prop : Continuous fun s =>
-          2 * ‖P s‖ ^ 2).intervalIntegrable _ _) ((by fun_prop : Continuous fun s =>
-          ‖P' s‖ ^ 2).intervalIntegrable _ _), intervalIntegral.integral_const_mul]
+          2 * ‖P s‖ ^ 2).intervalIntegrable _ _) <| (by fun_prop : Continuous fun s =>
+          ‖P' s‖ ^ 2).intervalIntegrable _ _, intervalIntegral.integral_const_mul]
     _ ≤ 2 * ((b - a + 1 + 8 * N * (1 + Real.log N)) * ∑ n ∈ Icc 1 N, ‖c n‖ ^ 2) +
           (b - a + 1 + 8 * N * (1 + Real.log N)) *
             (Real.log N ^ 2 * ∑ n ∈ Icc 1 N, ‖c n‖ ^ 2) := by
-        have e : b + 1 / 2 - (a - 1 / 2) = b - a + 1 := by ring
-        rw [e] at hint₁ hint₂
-        exact add_le_add (mul_le_mul_of_nonneg_left hint₁ (by norm_num))
-          (hint₂.trans (mul_le_mul_of_nonneg_left hA' hL))
+        rw [show b + 1 / 2 - (a - 1 / 2) = b - a + 1 by ring] at hint₁ hint₂
+        exact add_le_add (mul_le_mul_of_nonneg_left hint₁ <| by norm_num)
+          <| hint₂.trans <| mul_le_mul_of_nonneg_left hA' hL
     _ ≤ _ := by
-        have h : 0 ≤ (b - a + 1 + 8 * N * (1 + Real.log N)) * ∑ n ∈ Icc 1 N, ‖c n‖ ^ 2 *
-            Real.log N := by positivity
         nlinarith [mul_nonneg hL hA]
+
+end
+
+/-!
+# Fourier transforms of smooth cutoffs
+
+Decay and inversion for compactly supported smooth functions on `ℝ`, with constants explicit
+in the support radius and the derivative bounds. These are the transforms used in
+`mem:cutoff-fourier` and in the Mellin steps of PD §5. There the cutoffs depend on `x`, so
+the constants must be explicit.
+
+The transform is `ft f ξ = ∫ e(-x ξ) f(x) dx`, with `e(t) = exp(2πi t)`, which is Mathlib's
+`Real.fourierIntegral` written out.
+
+* `norm_ft_mul_le`: if `f` is `C^k`, supported in `[-R, R]`, and `|f^{(k)}| ≤ M`, then
+  `(2π|ξ|)^k |ft f ξ| ≤ 2 R M`.
+* `integral_norm_ft_le`: for `C²` such `f`, `ft f` is integrable with
+  `∫ |ft f| ≤ 4 R (M₀ + M₂)`.
+* `ft_inversion`: `f(x) = ∫ e(x ξ) ft f ξ dξ`.
+-/
+
+open MeasureTheory
+
+/-- The Fourier transform `ft f ξ = ∫ e(-x ξ) f(x) dx`. -/
+noncomputable def ft (f : ℝ → ℂ) (ξ : ℝ) : ℂ :=
+  ∫ x : ℝ, Complex.exp (-(2 * Real.pi * Complex.I * (x : ℂ) * (ξ : ℂ))) * f x
+
+/-! ### Auxiliary lemmas -/
+
+/-- `ft` is Mathlib's Fourier transform `𝓕` on `ℝ`. -/
+theorem ft_eq_fourier (f : ℝ → ℂ) : ft f = FourierTransform.fourier f := by
+  funext ξ
+  rw [Real.fourier_real_eq_integral_exp_smul, ft]
+  congr 1 with x
+  rw [smul_eq_mul]
+  push_cast
+  ring_nf
+
+/-- Mathlib's inverse Fourier transform `𝓕⁻` on `ℝ`, written out as `∫ e(x ξ) g(ξ) dξ`. -/
+theorem fourierInv_eq_integral (g : ℝ → ℂ) (x : ℝ) :
+    FourierTransformInv.fourierInv g x =
+      ∫ ξ : ℝ, Complex.exp (2 * Real.pi * Complex.I * (x : ℂ) * (ξ : ℂ)) * g ξ := by
+  rw [Real.fourierInv_eq']
+  congr 1 with ξ
+  simp only [smul_eq_mul, RCLike.inner_apply, conj_trivial]
+  push_cast
+  ring_nf
+
+section
+variable {f : ℝ → ℂ} {R : ℝ} (hsupp : ∀ x, R < |x| → f x = 0)
+include hsupp
+
+/-- A function vanishing outside `[-R, R]` has compact support. -/
+theorem hasCompactSupport_of_lt_abs :
+    HasCompactSupport f := by
+  refine HasCompactSupport.intro (isCompact_closedBall 0 R) fun x hx => hsupp x ?_
+  simpa using hx
+
+/-- The derivatives of a function vanishing outside `[-R, R]` also vanish outside `[-R, R]`. -/
+theorem iteratedDeriv_eq_zero_of_lt_abs (k : ℕ) : ∀ x, R < |x| → iteratedDeriv k f x = 0 := by
+  intro x hx
+  -- the closed support lies in `[-R, R]`
+  have hts : tsupport f ⊆ Metric.closedBall 0 R := by
+    refine closure_minimal (fun y hy => ?_) Metric.isClosed_closedBall
+    by_contra h
+    exact hy <| hsupp y <| by simpa using h
+  -- derivatives vanish off the closed support
+  have := Function.notMem_support.1 fun h => (fun h => by
+    have := hts h
+    simp [Real.norm_eq_abs] at this
+    linarith) <| support_iteratedFDeriv_subset (𝕜 := ℝ) k h
+  rw [iteratedDeriv_eq_iteratedFDeriv, this]
+  rfl
+
+end
+
+/-- The trivial bound `|ft g ξ| ≤ 2 R M` for `g` supported in `[-R, R]` with `|g| ≤ M`. -/
+theorem norm_ft_le {g : ℝ → ℂ} {R M : ℝ} (hR : 0 ≤ R) (hsupp : ∀ x, R < |x| → g x = 0)
+    (hM : ∀ x, ‖g x‖ ≤ M) (ξ : ℝ) : ‖ft g ξ‖ ≤ 2 * R * M := by
+  -- restrict the integral to `[-R, R]`
+  have hI : ft g ξ = ∫ x in Set.Icc (-R) R,
+      Complex.exp (-(2 * Real.pi * Complex.I * (x : ℂ) * (ξ : ℂ))) * g x := by
+    rw [ft, setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => ?_]
+    rw [hsupp x ?_, mul_zero]
+    by_contra h
+    exact hx <| abs_le.1 <| not_lt.1 h
+  rw [hI]
+  refine (norm_setIntegral_le_of_norm_le_const (C := M) (by simp) fun x _ => ?_).trans
+    <| le_of_eq ?_
+  · rw [norm_mul, Complex.norm_exp]
+    simpa using hM x
+  · rw [Real.volume_real_Icc_of_le <| by linarith]
+    ring
+
+/-! ### Decay and inversion -/
+
+variable {f : ℝ → ℂ}
+
+/-- Decay of the transform: `(2π|ξ|)^k |ft f ξ| ≤ 2 R M` for `f` of class `C^k`, supported in
+`[-R, R]`, with `|f^{(k)}| ≤ M`. -/
+theorem norm_ft_mul_le {k : ℕ} (hf : ContDiff ℝ k f) {R M : ℝ} (hR : 0 ≤ R)
+    (hsupp : ∀ x, R < |x| → f x = 0) (hM : ∀ x, ‖iteratedDeriv k f x‖ ≤ M) (ξ : ℝ) :
+    (2 * Real.pi * |ξ|) ^ k * ‖ft f ξ‖ ≤ 2 * R * M := by
+  -- the derivatives are continuous with compact support, hence integrable
+  -- differentiating `k` times multiplies the transform by `(2πiξ)^k`
+  have hk := congrFun (Real.fourier_iteratedDeriv (N := k) hf (fun n hn =>
+    hf.continuous_iteratedDeriv n (by exact_mod_cast hn) |>.integrable_of_hasCompactSupport
+      <| hasCompactSupport_of_lt_abs <| iteratedDeriv_eq_zero_of_lt_abs hsupp n) le_rfl) ξ
+  exact le_of_eq_of_le (by
+        rw [ft_eq_fourier, ft_eq_fourier, hk, norm_smul, norm_pow]
+        simp)
+    <| norm_ft_le hR (iteratedDeriv_eq_zero_of_lt_abs hsupp k) hM ξ
+
+/-- For `f` of class `C²` supported in `[-R, R]` with `|f| ≤ M₀` and `|f''| ≤ M₂`, the
+transform is integrable and `∫ |ft f| ≤ 4 R (M₀ + M₂)`. -/
+theorem integral_norm_ft_le (hf : ContDiff ℝ 2 f) {R M₀ M₂ : ℝ} (hR : 0 ≤ R)
+    (hsupp : ∀ x, R < |x| → f x = 0) (hM₀ : ∀ x, ‖f x‖ ≤ M₀)
+    (hM₂ : ∀ x, ‖iteratedDeriv 2 f x‖ ≤ M₂) :
+    Integrable (ft f) ∧ ∫ ξ : ℝ, ‖ft f ξ‖ ≤ 4 * R * (M₀ + M₂) := by
+  have hfi : Integrable f :=
+    hf.continuous.integrable_of_hasCompactSupport <| hasCompactSupport_of_lt_abs hsupp
+  have hM :=
+    add_nonneg (norm_nonneg _ |>.trans <| hM₀ 0) <| norm_nonneg _ |>.trans <| hM₂ 0
+  -- the comparison function `(1 + (2πξ)²)⁻¹`, whose integral is `1 / 2`
+  have hpi : 2 * Real.pi ≠ 0 := by positivity
+  have hg :=
+    integrable_inv_one_add_sq.comp_mul_left' hpi
+  have hgI : ∫ ξ : ℝ, (1 + (2 * Real.pi * ξ) ^ 2)⁻¹ = 1 / 2 := by
+    rw [Measure.integral_comp_mul_left fun y => (1 + y ^ 2)⁻¹, integral_univ_inv_one_add_sq,
+      smul_eq_mul, abs_of_pos <| by positivity]
+    field_simp
+  -- combine `|ft f| ≤ 2 R M₀` with `(2πξ)² |ft f| ≤ 2 R M₂`
+  have hb : ∀ ξ, ‖ft f ξ‖ ≤ 2 * R * (M₀ + M₂) * (1 + (2 * Real.pi * ξ) ^ 2)⁻¹ := by
+    intro ξ
+    have h0 := norm_ft_le hR hsupp hM₀ ξ
+    have h2 := norm_ft_mul_le hf hR hsupp hM₂ ξ
+    rw [mul_pow, sq_abs, ← mul_pow] at h2
+    rw [← div_eq_mul_inv, le_div_iff₀ <| by positivity]
+    linarith
+  -- the transform is continuous, so integrable by comparison
+  have hc : Continuous <| ft f := ft_eq_fourier f ▸
+    VectorFourier.fourierIntegral_continuous Real.continuous_fourierChar
+      (innerSL ℝ).continuous₂ hfi
+  have hi :=
+    hg.const_mul _ |>.mono' hc.aestronglyMeasurable <| Filter.Eventually.of_forall hb
+  refine ⟨hi, integral_mono hi.norm (hg.const_mul _) hb |>.trans ?_⟩
+  rw [integral_const_mul, hgI]
+  nlinarith
+
+/-- Fourier inversion for compactly supported `C²` functions: `f(x) = ∫ e(x ξ) ft f ξ dξ`. -/
+theorem ft_inversion (hf : ContDiff ℝ 2 f) {R : ℝ}
+    (hsupp : ∀ x, R < |x| → f x = 0) (x : ℝ) :
+    ∫ ξ : ℝ, Complex.exp (2 * Real.pi * Complex.I * (x : ℂ) * (ξ : ℂ)) * ft f ξ = f x := by
+  -- enlarge the support radius to make it nonnegative
+  have hsupp' := fun x hx =>
+    hsupp x <| le_max_left R 0 |>.trans_lt hx
+  have hfc := hf.continuous
+  have hfi : Integrable f :=
+    hfc.integrable_of_hasCompactSupport <| hasCompactSupport_of_lt_abs hsupp
+  -- `f` and `f''` are bounded, being continuous with compact support
+  obtain ⟨M₀, hM₀⟩ := hfc.bounded_above_of_compact_support <| hasCompactSupport_of_lt_abs hsupp
+  obtain ⟨M₂, hM₂⟩ := hf.continuous_iteratedDeriv 2 le_rfl |>.bounded_above_of_compact_support
+    <| hasCompactSupport_of_lt_abs <| iteratedDeriv_eq_zero_of_lt_abs hsupp 2
+  -- so the transform is integrable, and Mathlib's inversion theorem applies
+  have hFi := integral_norm_ft_le hf (le_max_right R 0) hsupp' hM₀ hM₂ |>.1
+  rw [ft_eq_fourier] at hFi
+  rw [← fourierInv_eq_integral, ft_eq_fourier, hfc.fourierInv_fourier_eq hfi hFi]
 
 end Erdos408.OneSided

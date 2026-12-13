@@ -1,16 +1,10 @@
 module
 
-public import OAI.NumberTheory.DirichletL.Moments.FirstSecondLossParameters
-public import OAI.NumberTheory.DirichletL.Moments.FirstMixedMainError
+public import OAI.NumberTheory.DirichletL.Moments.FirstMixedNormalizationActual
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
-
-noncomputable section
-
-namespace SevenEighths.CenteredMomentSuccessorPaidParameters
-open CenteredMomentFirstSecondLossParameters
+namespace OAI.SevenEighths.CenteredMomentSuccessorPaidParameters
 
 def edge (epsChild epsRemove delta epsilon delta1 delta2 theta kappa mesh : ℝ) : ℝ :=
   epsChild+epsRemove+2*delta+epsilon+delta2+delta1/6+kappa*mesh+7*theta/3
@@ -24,11 +18,7 @@ def diagonal (sigma delta reserve epsilon A : ℝ) : ℝ :=
 lemma mesh_cost (kappa reserve : ℝ) (hk : 0≤kappa) (hr : 0≤reserve) :
     kappa*(reserve/(kappa+1))≤reserve := by
   rw [←mul_div_assoc]
-  apply (div_le_iff₀ (by positivity : 0<kappa+1)).mpr
+  apply div_le_iff₀ (by positivity : 0<kappa+1) |>.mpr
   nlinarith
 
-end SevenEighths.CenteredMomentSuccessorPaidParameters
-
-end
-
-end OAI
+end OAI.SevenEighths.CenteredMomentSuccessorPaidParameters

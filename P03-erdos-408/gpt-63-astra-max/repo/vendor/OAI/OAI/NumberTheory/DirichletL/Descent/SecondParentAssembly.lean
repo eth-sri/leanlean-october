@@ -2,31 +2,24 @@ module
 
 public import OAI.NumberTheory.DirichletL.Descent.SecondSourceAttachment
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
-
-namespace SevenEighths.InverseMoment
-open scoped BigOperators Classical SchwartzMap
-open ActualEisensteinCubic FirstPassCubeLabels SecondPassArithmetic InverseSecondFibers
+namespace OAI.SevenEighths.InverseMoment
+open scoped Classical
+open SecondPassArithmetic
 open InverseInitialArithmetic (sourceIdeal)
-noncomputable section
-local notation "Eis" => ActualEisensteinCubic.O
 variable {ι σ : Type*} [DecidableEq ι] [DecidableEq σ]
 
-omit [DecidableEq ι] in
-@[simp] theorem secondParentOf_attach {Jo : ℕ} (parent : SecondParentSource ι Jo)
-    (x : SecondExpansionData ι) : secondParentOf (attachSecondExpansion parent x) = parent := rfl
+section
+variable {Jo : ℕ} (parents : Finset <| SecondParentSource ι Jo)
+  (source : SecondParentSource ι Jo → Finset (SecondExpansionData ι))
 
-def attachedSecondFamily {Jo : ℕ} (parents : Finset (SecondParentSource ι Jo))
-    (source : SecondParentSource ι Jo → Finset (SecondExpansionData ι)) :
-    Finset (MarkedSecondSource ι Jo 0) :=
-  parents.biUnion (fun parent => (source parent).image (attachSecondExpansion parent))
+def attachedSecondFamily :
+    Finset <| MarkedSecondSource ι Jo 0 :=
+  parents.biUnion fun parent => source parent |>.image <| attachSecondExpansion parent
 
 omit [DecidableEq ι] in
-theorem mem_attachedSecondFamily {Jo : ℕ} (parents : Finset (SecondParentSource ι Jo))
-    (source : SecondParentSource ι Jo → Finset (SecondExpansionData ι))
-    (x : MarkedSecondSource ι Jo 0) :
+theorem mem_attachedSecondFamily (x : MarkedSecondSource ι Jo 0) :
     x∈attachedSecondFamily parents source ↔
       secondParentOf x∈parents ∧ x.second∈source (secondParentOf x) := by
   simp only [attachedSecondFamily,Finset.mem_biUnion,Finset.mem_image]
@@ -37,8 +30,7 @@ theorem mem_attachedSecondFamily {Jo : ℕ} (parents : Finset (SecondParentSourc
     exact ⟨secondParentOf x,hp,x.second,hx,attachSecondExpansion_recover x⟩
 
 omit [DecidableEq ι] in
-theorem sum_attachedSecondFamily {Jo : ℕ} (parents : Finset (SecondParentSource ι Jo))
-    (source : SecondParentSource ι Jo → Finset (SecondExpansionData ι))
+theorem sum_attachedSecondFamily
     {A : Type*} [AddCommMonoid A] (H : MarkedSecondSource ι Jo 0 → A) :
     ∑ x∈attachedSecondFamily parents source,H x =
       ∑ parent∈parents,∑ x∈source parent,H (attachSecondExpansion parent x) := by
@@ -46,7 +38,7 @@ theorem sum_attachedSecondFamily {Jo : ℕ} (parents : Finset (SecondParentSourc
   rw [Finset.sum_biUnion]
   · apply Finset.sum_congr rfl
     intro parent hp
-    exact Finset.sum_image (fun x hx y hy he => attachSecondExpansion_injective parent he)
+    exact Finset.sum_image fun x hx y hy he => attachSecondExpansion_injective parent he
   · intro a ha b hb hab
     apply Finset.disjoint_left.mpr
     intro x hx hy
@@ -54,12 +46,13 @@ theorem sum_attachedSecondFamily {Jo : ℕ} (parents : Finset (SecondParentSourc
     obtain ⟨z,hz,he⟩ := Finset.mem_image.mp hy
     exact hab (congrArg secondParentOf he).symm
 
-variable (p : ι → Eis) (hp : ∀ i,p i ≠ 0) [∀ i,(Ideal.span {p i}).IsMaximal]
-  (hcop : Pairwise (Function.onFun IsCoprime (fun i => Ideal.span {p i})))
-  (hg : ∀ i,ConcretePrimeRowBridge.goodLambda ∉ Ideal.span {p i})
+end
+variable (p : ι → Eis) (hp : ∀ i,p i ≠ 0) [MaximalSpans p]
+  (hcop : CoprimeSpans p)
+  (hg : ∀ i,ConcretePrimeRowBridge.goodLambda ∉ ⟮p i⟯)
 
-omit [∀ (i : ι), (Ideal.span {p i}).IsMaximal] in
-theorem attached_family_conditions {Jo : ℕ} (parents : Finset (SecondParentSource ι Jo))
+omit [∀ (i : ι), ⟮p i⟯.IsMaximal] in
+theorem attached_family_conditions {Jo : ℕ} (parents : Finset <| SecondParentSource ι Jo)
     (source : SecondParentSource ι Jo → Finset (SecondExpansionData ι))
     (ha : ∀ parent∈parents,parent.cube.Admissible)
     (hC : ∀ parent∈parents,Disjoint parent.firstCommon parent.cube.support)
@@ -68,19 +61,16 @@ theorem attached_family_conditions {Jo : ℕ} (parents : Finset (SecondParentSou
     (hold : ∀ parent∈parents,∀ i,(parent.oldAssigned i).val ∣
       sourceIdeal p parent.cube.support*sourceIdeal p parent.firstCommon*parent.quotient)
     (hq : ∀ parent∈parents,parent.quotient ≠ 0) :
-    ActualSecondSourceConditions p (attachedSecondFamily parents source) := by
+    ActualSecondSourceConditions p <| attachedSecondFamily parents source := by
   have h (x : MarkedSecondSource ι Jo 0) (hx : x∈attachedSecondFamily parents source) :=
-    (mem_attachedSecondFamily parents source x).mp hx
+    mem_attachedSecondFamily parents source x |>.mp hx
   constructor
   · intro x hx; exact ha (secondParentOf x) (h x hx).1
   · intro x hx; exact hC (secondParentOf x) (h x hx).1
   · intro x hx; exact hD (secondParentOf x) (h x hx).1
-  · intro x hx; exact hE (secondParentOf x) (h x hx).1 x.second (h x hx).2
+  · grind
   · intro x hx i; exact hold (secondParentOf x) (h x hx).1 i
-  · intro x hx i; exact Fin.elim0 i
+  · simp
   · intro x hx; exact hq (secondParentOf x) (h x hx).1
 
-end
-end SevenEighths.InverseMoment
-
-end OAI
+end OAI.SevenEighths.InverseMoment

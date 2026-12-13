@@ -1,39 +1,59 @@
 module
 
-public import OAI.NumberTheory.DirichletL.Inversion.InitialDyadicAssemblyBounds
+public import OAI.NumberTheory.DirichletL.Inversion.InitialDyadicAssembly
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
+namespace OAI.SevenEighths.InverseInitialDyadicAssembly
 
-noncomputable section
+section
+open scoped Classical SchwartzMap
+open InverseInitialArithmetic InverseInitialPhysicalMeasure InverseInitialEnergyCallerSource
+open InverseInitialEnergyCallerWindows InverseInitialClippedColumns CenteredMomentDyadicCount
 
-open scoped Classical BigOperators SchwartzMap
-open ActualEisensteinCubic CompletedGauss FirstPassCubeLabels SecondPassArithmetic
-namespace SevenEighths.InverseInitialDyadicAssembly
-local notation "Eis"=>ActualEisensteinCubic.O
-open InverseMoment InverseInitialArithmetic InverseInitialPhysicalMeasure
-open InverseInitialEnergyCallerModes InverseInitialEnergyCallerSource
-open InverseInitialEnergyCallerWindows InverseInitialProfile InverseInitialClippedColumns
+theorem windows_card_subpower (C R ε:ℝ)(hC:1≤C)(hR:0≤R)(hε:0<ε) :
+    ∃A:ℝ,0<A ∧ ∀ᶠZ:ℝ in Filter.atTop,
+      ∀a b:Fin 4→ℝ,(∀i,0<a i)→(∀i,a i≤b i)→(∀i,b i/a i≤C*Z^R)→
+        (Fintype.card <| Windows a b:ℝ)≤A*Z^ε :=
+  four_indices_subpower C R ε hC hR hε
 
 variable {ι:Type*}[DecidableEq ι](p:ι→Eis)
+  (hp:∀i,p i≠0)[MaximalSpans p]
+  (hcop:CoprimeSpans p)
+  (hg:∀i,ConcretePrimeRowBridge.goodLambda∉⟮p i⟯)
 
-def cappedSource (S:Finset (Source (ι:=ι) 0))(a b:Fin 4→ℝ) : Finset (Source (ι:=ι) 0) :=
-  S.filter (fun x=>∀i,sourceNorms p x i∈Set.Icc (a i) (b i))
+def windowBlock (pool:Finset ι)(S:Finset <| Source (ι:=ι) 0)
+    (w:Source (ι:=ι) 0→ℂ)(Ψ:Eis→*ℂ)(j:Eis)(marks:Finset ι→ℂ)
+    (W₁ W₂:ℝ→ℂ)(Φ:𝒮ℂ)(Z D m:ℝ)(k:Fin 4→ℤ) : ℂ :=
+  physicalBlock p hp hcop hg
+    (pointSource pool <| windowSource p S cutoff Z D
+      (exponent Z <| k 0) (exponent Z <| k 2) (exponent Z <| k 1) <| exponent Z <| k 3)
+    ((fun x=>w x*outerCutoff cutoff (sourceRelative p x Z D
+      (exponent Z <| k 0) (exponent Z <| k 2) (exponent Z <| k 1) <| exponent Z <| k 3))∘erasePoint)
+    Ψ j marks W₁ W₂ Φ Z D m
 
-variable (hp:∀i,p i≠0)[∀i,(Ideal.span {p i}).IsMaximal]
-  (hcop:Pairwise (Function.onFun IsCoprime (fun i=>Ideal.span {p i})))
-  (hg:∀i,ConcretePrimeRowBridge.goodLambda∉Ideal.span {p i})
+end
+open scoped Classical SchwartzMap
+open SecondPassArithmetic InverseInitialArithmetic InverseInitialPhysicalMeasure
+open InverseInitialEnergyCallerModes InverseInitialEnergyCallerSource
+variable {ι:Type*}[DecidableEq ι](p:ι→Eis)
+
+def cappedSource (S:Finset <| Source (ι:=ι) 0)(a b:Fin 4→ℝ) : Finset <| Source (ι:=ι) 0 :=
+  S.filter fun x=>∀i,sourceNorms p x i∈Set.Icc (a i) (b i)
+
+variable (hp:∀i,p i≠0)[MaximalSpans p]
+  (hcop:CoprimeSpans p)
+  (hg:∀i,ConcretePrimeRowBridge.goodLambda∉⟮p i⟯)
 
 theorem physicalBlock_cap_filter
-    (pool:Finset ι)(S:Finset (Source (ι:=ι) 0))(a b:Fin 4→ℝ)
+    (pool:Finset ι)(S:Finset <| Source (ι:=ι) 0)(a b:Fin 4→ℝ)
     (w:Source (ι:=ι) 0→ℂ)(Ψ:Eis→*ℂ)(j:Eis)(marks:Finset ι→ℂ)
-    (W₁ W₂:ℝ→ℂ)(Φ:𝓢(ℝ,ℂ))(Z D m:ℝ)
+    (W₁ W₂:ℝ→ℂ)(Φ:𝒮ℂ)(Z D m:ℝ)
     (hcap:∀x∈S,∀N∈(pool\x.overlap).powerset,∀M∈(pool\x.overlap).powerset,
       ∀ρ:SecondRayIndex,w x*physicalTerm p hp hcop hg Ψ j marks W₁ W₂ Φ Z D m
         (sourcePoint x N M) ρ≠0→∀i,sourceNorms p x i∈Set.Icc (a i) (b i)) :
     physicalBlock p hp hcop hg (pointSource pool S) (w∘erasePoint) Ψ j marks W₁ W₂ Φ Z D m =
-    physicalBlock p hp hcop hg (pointSource pool (cappedSource p S a b))
+    physicalBlock p hp hcop hg (pointSource pool <| cappedSource p S a b)
       (w∘erasePoint) Ψ j marks W₁ W₂ Φ Z D m := by
   unfold physicalBlock
   rw [pointSource_sum,pointSource_sum,cappedSource,Finset.sum_filter]
@@ -49,25 +69,20 @@ theorem physicalBlock_cap_filter
     apply Finset.sum_eq_zero
     intro ρ hρ
     simp only [Function.comp_apply,erase_sourcePoint]
-    by_contra hn
-    exact hb (hcap x hx N hN M hM ρ hn)
+    grind
 
 theorem physicalBlock_live_partition
-    (pool:Finset ι)(S:Finset (Source (ι:=ι) 0))(a b:Fin 4→ℝ)(ha:∀i,0<a i)
+    (pool:Finset ι)(S:Finset <| Source (ι:=ι) 0)(a b:Fin 4→ℝ)(ha:∀i,0<a i)
     (w:Source (ι:=ι) 0→ℂ)(Ψ:Eis→*ℂ)(j:Eis)(marks:Finset ι→ℂ)
-    (W₁ W₂:ℝ→ℂ)(Φ:𝓢(ℝ,ℂ))(Z D m:ℝ)(hZ:1<Z)
+    (W₁ W₂:ℝ→ℂ)(Φ:𝒮ℂ)(Z D m:ℝ)(hZ:1<Z)
     (hcap:∀x∈S,∀N∈(pool\x.overlap).powerset,∀M∈(pool\x.overlap).powerset,
       ∀ρ:SecondRayIndex,w x*physicalTerm p hp hcop hg Ψ j marks W₁ W₂ Φ Z D m
         (sourcePoint x N M) ρ≠0→∀i,sourceNorms p x i∈Set.Icc (a i) (b i)) :
     physicalBlock p hp hcop hg (pointSource pool S) (w∘erasePoint) Ψ j marks W₁ W₂ Φ Z D m =
     ∑k:Windows a b,windowBlock p hp hcop hg pool (cappedSource p S a b)
-      w Ψ j marks W₁ W₂ Φ Z D m (fun i=>(k i).val) := by
+      w Ψ j marks W₁ W₂ Φ Z D m (fun i=>k i |>.val) := by
   rw [physicalBlock_cap_filter p hp hcop hg pool S a b w Ψ j marks W₁ W₂ Φ Z D m hcap]
   exact physicalBlock_window_partition p hp hcop hg pool (cappedSource p S a b) a b ha
-    (fun x hx=>(Finset.mem_filter.mp hx).2) w Ψ j marks W₁ W₂ Φ Z D m hZ
+    (fun x hx=>Finset.mem_filter.mp hx |>.2) w Ψ j marks W₁ W₂ Φ Z D m hZ
 
-end SevenEighths.InverseInitialDyadicAssembly
-
-end
-
-end OAI
+end OAI.SevenEighths.InverseInitialDyadicAssembly

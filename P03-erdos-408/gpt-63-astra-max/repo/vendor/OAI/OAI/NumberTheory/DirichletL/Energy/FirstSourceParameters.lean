@@ -3,26 +3,27 @@ module
 public import OAI.NumberTheory.DirichletL.Energy.FirstActualFrequencyBudget
 public import OAI.NumberTheory.DirichletL.Energy.FirstLiveAdmission
 public import OAI.NumberTheory.DirichletL.Energy.WidthRanges
-public import OAI.NumberTheory.DirichletL.Energy.StageMargins
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
-
-noncomputable section
-open scoped Classical BigOperators
-open Filter
-
-namespace SevenEighths.CenteredMomentEnergyFirstSourceParameters
-open CenteredMomentEnergyWidthSchedule CenteredMomentEnergyStageReserveSchedule
+namespace OAI.SevenEighths.CenteredMomentEnergyFirstSourceParameters
+open scoped Classical
+open Filter CenteredMomentEnergyWidthSchedule CenteredMomentEnergyStageReserveSchedule
 open CenteredMomentEnergyFirstStageLossBudget CenteredMomentEnergyFirstActualFrequencyBudget
 open CenteredMomentEnergyFirstGaussianProfileWeights CenteredMomentFirstAmplifiedFourCoefficients
 open CenteredMomentEnergyFirstLiveAdmission CenteredMomentSectorLocalization
 
-def sourceEpsilon (M A B ε:ℝ):ℝ:=reserve M B ε/(4*((A+1)+A+1))
-def maskEpsilon (M B ε:ℝ):ℝ:=reserve M B ε/(B+B+1)
-def columnLoss (M B ε:ℝ)(k:ℕ):ℝ:=
+def sourceEpsilon (M A B ε:ℝ):ℝ:=reserve M B ε/(4*(A+1+A+1))
+
+section
+variable (M B ε:ℝ)
+
+def maskEpsilon :ℝ:=reserve M B ε/(B+B+1)
+
+def columnLoss (k:ℕ):ℝ:=
   stageLoss M B ε (k+1)-2*reserve M B ε-reserve M B ε/4
+
+end
 
 lemma source_cap_mono (es ds ts Bactual Bschedule sigma delta amp em child er θs θc κ mesh A saving:ℝ)
     (hB:Bactual≤Bschedule)(ht:0≤ts)(hem:0≤em)(j:Fin 4):
@@ -44,18 +45,15 @@ theorem parameter_gates (M A B κ ε:ℝ)(hM:0≤M)(hA:0≤A)(hB:0≤B)
       mesh M B κ ε≤sigma/12 ∧ 0≤sigma/12 ∧ sigma/12<sigma/6 ∧
       0<2*sigma+1 ∧ 0≤A+1:=by
   dsimp only
-  have hκ0:0≤κ:=by linarith
-  have hb:=bounds M B κ ε hM hB hκ0 hε
+  have hb:=bounds M B κ ε hM hB (by linarith) hε
   have hr:=hb.2.2.2.1
   have hrs:reserve M B ε≤amplification ε/100:=min_le_left _ _
-  have hm:=hb.2.2.2.2.2.1
-  have hes:0<sourceEpsilon M A B ε:=by unfold sourceEpsilon;positivity
   have hesr:sourceEpsilon M A B ε≤reserve M B ε:=by
     unfold sourceEpsilon
-    apply (div_le_iff₀ (by positivity)).mpr
+    apply div_le_iff₀ (by positivity) |>.mpr
     nlinarith [mul_nonneg hr.le hA]
   exact ⟨hb.1,hb.2.1,by positivity,by linarith,by linarith,
-    hes,by linarith,by unfold maskEpsilon;positivity,hb.2.2.2.2.1,
+    by unfold sourceEpsilon;positivity,by linarith,by unfold maskEpsilon;positivity,hb.2.2.2.2.1,
     by linarith,by linarith [hb.1],by linarith [hb.1],by linarith [hb.1],by linarith⟩
 
 lemma columnLoss_physical (M B ε:ℝ)(k:ℕ):
@@ -71,22 +69,21 @@ theorem eventually_actual_four_fit (M A P B κ ε:ℝ)
     ∀ᶠ Z:ℝ in atTop,1<Z ∧
       ∀(k:ℕ)(εchild:ℝ),εchild≤stageLoss M B ε k→∀j:Fin 4,
         losses (sourceEpsilon M A B ε) (r/4) (r/4) (readyBudget A P) j+
-          lossVector (amplification ε) (frequencyLoss Z 32 (r/4)) (r/4)
+          lossVector (amplification ε) (frequencyLoss Z 32 <| r/4) (r/4)
             ((readyBudget A P+readyBudget A P)*maskEpsilon M B ε+εchild+r/4+
-              (frequencyLoss Z 32 (r/4)+r/4+r/4)/6+(r/4)/3+κ*mesh M B κ ε)
+              (frequencyLoss Z 32 (r/4)+r/4+r/4)/6+r/4/3+κ*mesh M B κ ε)
             (sourceEpsilon M A B ε) A (2*amplification ε+1) j+
           sourceEpsilon M A B ε*(A+1)+r/4≤columnLoss M B ε k:=by
   dsimp only
   have hκ0:0≤κ:=by linarith
-  have h:=actual_frequency_four_budget M A B (A+1) κ ε hM hA hB (by linarith) hκ0 hε
-  obtain ⟨_,_,hem,_,_,hevent⟩:=h
-  have hr:0<reserve M B ε:=(bounds M B κ ε hM hB hκ0 hε).2.2.2.1
+  obtain ⟨_,_,hem,_,_,hevent⟩:=(actual_frequency_four_budget M A B (A+1) κ ε hM hA hB (by linarith) hκ0 hε)
+  have hr :=bounds M B κ ε hM hB hκ0 hε |>.2.2.2.1
   filter_upwards [hevent] with Z hZ
   refine ⟨hZ.1,?_⟩
   intro k εchild hchild j
   have hfit:=hZ.2.2.2 k εchild (reserve M B ε) (reserve M B ε) hchild le_rfl le_rfl j
   have hmono:=source_cap_mono (sourceEpsilon M A B ε) (reserve M B ε/4) (reserve M B ε/4)
-    (readyBudget A P) B (amplification ε) (frequencyLoss Z 32 (reserve M B ε/4))
+    (readyBudget A P) B (amplification ε) (frequencyLoss Z 32 <| reserve M B ε/4)
     (reserve M B ε/4) (maskEpsilon M B ε) εchild (reserve M B ε/4)
     (reserve M B ε/4) (reserve M B ε/4) κ (mesh M B κ ε) A (2*amplification ε+1)
     hready (by positivity) hem.le j
@@ -98,8 +95,4 @@ theorem eventually_actual_four_fit (M A P B κ ε:ℝ)
   dsimp only [sourceEpsilon,maskEpsilon] at hmono hfit ⊢
   linarith only [hmono,hfit]
 
-end SevenEighths.CenteredMomentEnergyFirstSourceParameters
-
-end
-
-end OAI
+end OAI.SevenEighths.CenteredMomentEnergyFirstSourceParameters

@@ -1,34 +1,25 @@
 module
 
 public import OAI.NumberTheory.DirichletL.Energy.WidthSchedule
-public import OAI.NumberTheory.DirichletL.Energy.Bands
+public import OAI.NumberTheory.DirichletL.Energy.Reindex
 
-@[expose] public section
+@[expose] public noncomputable section
 
-namespace OAI
-
-noncomputable section
-open scoped Classical BigOperators SchwartzMap ContDiff
-open Filter
-
-namespace SevenEighths.CenteredMomentEnergyWidthFloor
-open HeckeFamily CenteredMomentEnergyState CenteredMomentEnergyBands
+namespace OAI.SevenEighths.CenteredMomentEnergyWidthFloor
+open scoped Classical ContDiff
+open Filter HeckeFamily CenteredMomentEnergyState CenteredMomentEnergyBands
 open CenteredMomentEnergyWidthSchedule CenteredMomentFiniteProfileExceptional
-open CenteredMomentNaturalFixedRaySource CenteredMomentInductionEnergy
-open QuadraticInitialBound
-local notation "O"=>HeckeFamily.O
+open CenteredMomentNaturalFixedRaySource QuadraticInitialBound
 
 private lemma control_mono {a b:ℝ}(p:Profiles a b){S T:Finset (ℕ×ℕ)}(h:S⊆T):
     p.control S≤p.control T:=by
-  unfold Profiles.control
-  exact mul_le_mul (Seminorm.le_def.mp (Finset.sup_mono h) (p.profile 0))
-    (Seminorm.le_def.mp (Finset.sup_mono h) (p.profile 1))
-    (sourceControl_nonneg _ _) (sourceControl_nonneg _ _)
+  exact mul_le_mul (Seminorm.le_def.mp (Finset.sup_mono h) <| p.profile 0)
+    (Seminorm.le_def.mp (Finset.sup_mono h) <| p.profile 1)
+    (sourceControl_nonneg _ _) <| sourceControl_nonneg _ _
 
 variable {α:Type*}[Fintype α][DecidableEq α]
-variable (M:Ideal O)[NeZero M]
-local instance : Finite (O⧸M):=Ring.HasFiniteQuotients.finiteQuotient (NeZero.ne M)
-variable (H:Subgroup (O⧸M)ˣ)(hH:RayOrthogonality.globalUnits M≤H)
+variable (M:HeckeIdeal)[NeZero M]
+variable (H:Subgroup (HeckeO⧸M)ˣ)(hH:RayOrthogonality.globalUnits M≤H)
 
 theorem actual_joint_floor (Mcap B κ ε:ℝ)(hMcap:0≤Mcap)(hB:0≤B)
     (hκ0:0≤κ)(hε:0<ε)
@@ -37,7 +28,7 @@ theorem actual_joint_floor (Mcap B κ ε:ℝ)(hMcap:0≤Mcap)(hB:0≤B)
     (a b bΦ Bmask L lo hi:ℝ)(ha:0<a)(hb:0≤b)(hbΦ:0<bΦ)(hmask:0≤Bmask)
     (hbeta:(51/100:ℝ)≤HeckeZeroSupremum.beta)(hκ:2*HeckeZeroSupremum.beta-1≤κ):
     ∃degree:ℕ,∃S:Finset (ℕ×ℕ),∃Czero Cpositive:ℝ,0<Czero ∧ 0<Cpositive ∧
-      ∀η₀:Character,∀ᶠZ:ℝ in atTop,1<Z ∧ ∀Q:Ideal O,Q≤M→
+      ∀η₀:Character,∀ᶠZ:ℝ in atTop,1<Z ∧ ∀Q:HeckeIdeal,Q≤M→
         ZeroAt (internalQ Q η₀) a b bΦ Bmask L (width Mcap B ε 0)
           (loss Mcap B ε 0) Z degree S Czero ∧
         PositiveAt (α:=α) M H hH W bslot a b bΦ Bmask L (mesh Mcap B κ ε) lo hi
@@ -59,12 +50,12 @@ theorem actual_joint_floor (Mcap B κ ε:ℝ)(hMcap:0≤Mcap)(hB:0≤B)
   constructor
   · intro s hQ hwidth p t X₁ X₂ hX₁ hX₂ _ _
     have hh:=hzero (internalQ Q η₀) Z hZ.1.le s hQ hwidth p t X₁ X₂ hX₁ hX₂
-    have hp:=control_mono p (Finset.subset_union_left (s₁:=Szero) (s₂:=Spositive))
+    have hp:=control_mono p <| Finset.subset_union_left (s₁:=Szero) (s₂:=Spositive)
     have hpn:=p.control_nonneg Szero
-    have hpU:=p.control_nonneg (Szero∪Spositive)
+    have hpU:=p.control_nonneg <| Szero∪Spositive
     have hd:=diagonalControl_nonneg s.radial.profile
     have ht:(1+‖t‖)^Jzero≤(1+‖t‖)^(Jzero+Jpositive):=
-      pow_le_pow_right₀ (by linarith [norm_nonneg t]) (Nat.le_add_right _ _)
+      pow_le_pow_right₀ (by linarith [norm_nonneg t]) <| Nat.le_add_right _ _
     apply hh.trans
     gcongr
     exact Real.rpow_nonneg (zero_le_one.trans hZ.1.le) _
@@ -72,18 +63,13 @@ theorem actual_joint_floor (Mcap B κ ε:ℝ)(hMcap:0≤Mcap)(hB:0≤B)
       p X₁ X₂ hX₁ hX₂ hc₁ hc₂ hcap
     have hh:=hZ.2 Q hQM T θ w σ v t height hw hwL hσlo hσhi hheight hv
       s hQ hwidth p X₁ X₂ hX₁ hX₂ hc₁ hc₂ hcap
-    have hp:=control_mono p (Finset.subset_union_right (s₁:=Szero) (s₂:=Spositive))
+    have hp:=control_mono p <| Finset.subset_union_right (s₁:=Szero) (s₂:=Spositive)
     have hpn:=p.control_nonneg Spositive
-    have hpU:=p.control_nonneg (Szero∪Spositive)
     have hd:=diagonalControl_nonneg s.radial.profile
     have ht:(1+|t|+height)^Jpositive≤(1+|t|+height)^(Jzero+Jpositive):=
-      pow_le_pow_right₀ (by linarith [abs_nonneg t]) (Nat.le_add_left _ _)
+      pow_le_pow_right₀ (by linarith [abs_nonneg t]) <| Nat.le_add_left _ _
     apply hh.trans
     gcongr
     exact Real.rpow_nonneg (zero_le_one.trans hZ.1.le) _
 
-end SevenEighths.CenteredMomentEnergyWidthFloor
-
-end
-
-end OAI
+end OAI.SevenEighths.CenteredMomentEnergyWidthFloor

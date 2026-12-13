@@ -1,22 +1,17 @@
 module
 
-public import Erdos821.S2.SpanEdgeValidity
-public import Erdos821.S2.PrimeLifespans
+public import Erdos821.S2.SpanUniqueness
+public import Erdos821.S2.LifespanEnds
 
 /-! Separate small conditional damping from independent big-prime expectations. -/
 
-@[expose] public section
-
-noncomputable section
-open scoped BigOperators
-attribute [local instance] Classical.propDecidable
+@[expose] public noncomputable section
 
 namespace Erdos821.S2Core
-
 open Erdos821.Blueprint.Graph
+attribute [local instance] Classical.propDecidable
 
 namespace ResiduePath
-
 variable {F : FixedData} {P : PrimeGroups} {J m n : ℕ} {A : Model F P J m}
   (Q : ResiduePath A n)
 
@@ -38,6 +33,5 @@ def ResidueFactorizationTask : Prop :=
           ∏ g : P.BigGroup, ∏ p : P.Prime g.val,
             onePrimeExpectation p.val (n + 1) (eta F n)
               (fun i => (Q.offset i : ZMod p.val)) (Q.activeVisits g p)
-
 
 end Erdos821.S2Core

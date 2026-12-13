@@ -4,17 +4,10 @@ public import Erdos821.Blueprint.Classical
 public import Mathlib.NumberTheory.MulChar.Lemmas
 public import Mathlib.NumberTheory.DirichletCharacter.Bounds
 
-@[expose] public section
-
-set_option autoImplicit false
-
-open Filter
+@[expose] public noncomputable section
 
 namespace Erdos821.P4Cell
-
-open Blueprint Blueprint.Analytic
-
-noncomputable section
+open Filter Blueprint Blueprint.Analytic
 
 /-- §3 ideal-character-cell, with harmonic SW supplied as a hypothesis.
 Use the common lcm modulus of two distinct primitive characters, whose
@@ -30,22 +23,22 @@ def CharacterCellTask : Prop :=
       ∀ (Q : ℕ) (h : ℝ) (j : ℤ) (χ ψ : CharacterIndex Q),
         (Q : ℝ) ≤ L x ^ qexp → 0 < h → χ ∈ primitiveCharacters Q →
         ψ ∈ primitiveCharacters Q → χ ≠ ψ →
-        ‖expect G k (fun z => if cell h (product G k z) = j then
-          star (charValue χ (product G k z)) * charValue ψ (product G k z) else 0)‖ ≤
+        ‖expect G k fun z => if cell h (product G k z) = j then
+          star (charValue χ <| product G k z) * charValue ψ (product G k z) else 0‖ ≤
           K * L x ^ (-D)
 
 private def level {Q : ℕ} (χ : CharacterIndex Q) : ℕ := χ.1.val + 1
 
 /-- The quotient character after both characters have been lifted to their common level. -/
 private noncomputable def cellQuotient {Q : ℕ} (χ ψ : CharacterIndex Q) :
-    DirichletCharacter ℂ (Nat.lcm (level χ) (level ψ)) :=
+    DirichletCharacter ℂ <| Nat.lcm (level χ) <| level ψ :=
   (DirichletCharacter.changeLevel (Nat.dvd_lcm_left _ _) χ.2)⁻¹ *
     DirichletCharacter.changeLevel (Nat.dvd_lcm_right _ _) ψ.2
 
 private lemma primitive_of_mem {Q : ℕ} {χ : CharacterIndex Q}
     (hχ : χ ∈ primitiveCharacters Q) : χ.2.IsPrimitive := by
   classical
-  exact (Finset.mem_filter.mp hχ).2
+  exact Finset.mem_filter.mp hχ |>.2
 
 private lemma cellQuotient_ne_one {Q : ℕ} {χ ψ : CharacterIndex Q}
     (hχ : χ ∈ primitiveCharacters Q) (hψ : ψ ∈ primitiveCharacters Q)
@@ -56,7 +49,7 @@ private lemma cellQuotient_ne_one {Q : ℕ} {χ ψ : CharacterIndex Q}
   have hn : 0 < n := Nat.succ_pos _
   have hm : 0 < m := Nat.succ_pos _
   have hL : 0 < Nat.lcm n m := Nat.lcm_pos hn hm
-  let : NeZero (Nat.lcm n m) := ⟨ne_of_gt hL⟩
+  let : NeZero <| Nat.lcm n m := ⟨ne_of_gt hL⟩
   have hEq :
       DirichletCharacter.changeLevel (Nat.dvd_lcm_left n m) χ.2 =
         DirichletCharacter.changeLevel (Nat.dvd_lcm_right n m) ψ.2 := by
@@ -75,10 +68,10 @@ private lemma cellQuotient_ne_one {Q : ℕ} {χ ψ : CharacterIndex Q}
     have hmprim : ψ.2.conductor = m := primitive_of_mem hψ
     have hCondχ :
         (DirichletCharacter.changeLevel (Nat.dvd_lcm_left n m) χ.2).conductor = χ.2.conductor :=
-      χ.2.conductor_changeLevel (Nat.dvd_lcm_left n m)
+      χ.2.conductor_changeLevel <| Nat.dvd_lcm_left n m
     have hCondψ :
         (DirichletCharacter.changeLevel (Nat.dvd_lcm_right n m) ψ.2).conductor = ψ.2.conductor :=
-      ψ.2.conductor_changeLevel (Nat.dvd_lcm_right n m)
+      ψ.2.conductor_changeLevel <| Nat.dvd_lcm_right n m
     simpa [hCondχ, hCondψ, hnprim, hmprim] using hCond
   apply hne
   cases χ with
@@ -90,29 +83,29 @@ private lemma cellQuotient_ne_one {Q : ℕ} {χ ψ : CharacterIndex Q}
       have hab' : a = b := Fin.ext hab
       subst b
       have hcd : c = d := by
-        let : NeZero (Nat.lcm (a.val + 1) (a.val + 1)) :=
-          ⟨Nat.ne_of_gt (Nat.lcm_pos (Nat.succ_pos _) (Nat.succ_pos _))⟩
+        let : NeZero <| Nat.lcm (a.val + 1) <| a.val + 1 :=
+          ⟨Nat.ne_of_gt <| Nat.lcm_pos (Nat.succ_pos _) <| Nat.succ_pos _⟩
         have hEq' :
             DirichletCharacter.changeLevel
-                (Nat.dvd_lcm_left (a.val + 1) (a.val + 1)) c =
+                (Nat.dvd_lcm_left (a.val + 1) <| a.val + 1) c =
               DirichletCharacter.changeLevel
-                (Nat.dvd_lcm_left (a.val + 1) (a.val + 1)) d := by
+                (Nat.dvd_lcm_left (a.val + 1) <| a.val + 1) d := by
           exact hEq
         exact DirichletCharacter.changeLevel_injective
-          (Nat.dvd_lcm_left (a.val + 1) (a.val + 1)) hEq'
+          (Nat.dvd_lcm_left (a.val + 1) <| a.val + 1) hEq'
       subst d
       rfl
 
 private lemma cellQuotient_eval {Q : ℕ} (χ ψ : CharacterIndex Q) (a : ℕ) :
-    cellQuotient χ ψ (a : ZMod (Nat.lcm (level χ) (level ψ))) =
+    cellQuotient χ ψ (a : ZMod (Nat.lcm (level χ) <| level ψ)) =
       star (charValue χ a) * charValue ψ a := by
   classical
   let n := level χ
   let m := level ψ
   let r := Nat.lcm n m
-  let : NeZero r := ⟨Nat.ne_of_gt (Nat.lcm_pos (Nat.succ_pos _) (Nat.succ_pos _))⟩
+  let : NeZero r := ⟨Nat.ne_of_gt <| Nat.lcm_pos (Nat.succ_pos _) <| Nat.succ_pos _⟩
   by_cases ha : IsUnit (a : ZMod r)
-  · have hac : a.Coprime r := (ZMod.isUnit_iff_coprime a r).mp ha
+  · have hac : a.Coprime r := ZMod.isUnit_iff_coprime a r |>.mp ha
     have hχ :
         DirichletCharacter.changeLevel (Nat.dvd_lcm_left n m) χ.2 (a : ZMod r) =
           χ.2 (a : ZMod n) := by
@@ -152,7 +145,7 @@ private lemma cellQuotient_eval {Q : ℕ} (χ ψ : CharacterIndex Q) (a : ℕ) :
     rfl
   · have hnot : ¬ (a.Coprime n ∧ a.Coprime m) := by
       intro h
-      have hprod : a.Coprime (n * m) := Nat.Coprime.mul_right h.1 h.2
+      have hprod : a.Coprime <| n * m := Nat.Coprime.mul_right h.1 h.2
       exact ha ((ZMod.isUnit_iff_coprime a r).2 <|
         Nat.Coprime.of_dvd_right (Nat.lcm_dvd_mul n m) hprod)
     rcases not_and_or.mp hnot with hn | hm
@@ -176,14 +169,14 @@ private abbrev Coordinate (G : PrimeGroups) (k : Fin G.size → ℕ) :=
 
 private def coordinateEquiv (G : PrimeGroups) (k : Fin G.size → ℕ) :
     Tuple G k ≃ (∀ i : Coordinate G k, Label G i.1) :=
-  (Equiv.piCurry (fun g (_ : Fin (k g)) => Label G g)).symm
+  Equiv.piCurry (fun g (_ : Fin (k g)) => Label G g) |>.symm
 
 private def splitCoordinate (G : PrimeGroups) (k : Fin G.size → ℕ)
     (i₀ : Coordinate G k) :
     Tuple G k ≃ Label G i₀.1 ×
       (∀ i : {i : Coordinate G k // i ≠ i₀}, Label G i.1.1) :=
-  (coordinateEquiv G k).trans
-    (Equiv.piSplitAt i₀ (fun i : Coordinate G k => Label G i.1))
+  coordinateEquiv G k |>.trans
+    <| Equiv.piSplitAt i₀ fun i : Coordinate G k => Label G i.1
 
 private def restWeight {G : PrimeGroups} {k : Fin G.size → ℕ}
     (i₀ : Coordinate G k) (y : ∀ i : {i : Coordinate G k // i ≠ i₀}, Label G i.1.1) : ℝ :=
@@ -225,13 +218,13 @@ private lemma tupleWeight_split {G : PrimeGroups} {k : Fin G.size → ℕ}
   calc
     ∏ i, f i = f i₀ * ∏ i ∈ Finset.univ.erase i₀, f i := by
       symm
-      exact Finset.mul_prod_erase Finset.univ f (Finset.mem_univ i₀)
+      exact Finset.mul_prod_erase Finset.univ f <| Finset.mem_univ i₀
     _ = mu G i₀.1 p.val * restWeight i₀ y := by
       have hfirst : f i₀ = mu G i₀.1 p.val := by simp [f, Equiv.piSplitAt]
       have hrest : ∏ i ∈ Finset.univ.erase i₀, f i = restWeight i₀ y := by
         rw [Finset.prod_subtype (s := Finset.univ.erase i₀)
           (p := fun i : Coordinate G k => i ≠ i₀) (F := inferInstance)
-          (by intro i; simp)]
+          <| by intro i; simp]
         apply Finset.prod_congr rfl
         intro i hi
         simp [f, Equiv.piSplitAt, i.property]
@@ -254,13 +247,13 @@ private lemma product_split {G : PrimeGroups} {k : Fin G.size → ℕ}
   calc
     ∏ i, f i = f i₀ * ∏ i ∈ Finset.univ.erase i₀, f i := by
       symm
-      exact Finset.mul_prod_erase Finset.univ f (Finset.mem_univ i₀)
+      exact Finset.mul_prod_erase Finset.univ f <| Finset.mem_univ i₀
     _ = restProduct i₀ y * p.val := by
       have hfirst : f i₀ = p.val := by simp [f, Equiv.piSplitAt]
       have hrest : ∏ i ∈ Finset.univ.erase i₀, f i = restProduct i₀ y := by
         rw [Finset.prod_subtype (s := Finset.univ.erase i₀)
           (p := fun i : Coordinate G k => i ≠ i₀) (F := inferInstance)
-          (by intro i; simp)]
+          <| by intro i; simp]
         apply Finset.prod_congr rfl
         intro i hi
         simp [f, Equiv.piSplitAt, i.property]
@@ -295,7 +288,7 @@ private lemma groupWeight_sum_one {G : PrimeGroups} {k : Fin G.size → ℕ}
   calc
     (∑ f : Fin (k g) → Label G g, ∏ j, mu G g (f j).val) =
       (∑ p : Label G g, mu G g p.val) ^ k g := by
-        exact (Fintype.sum_pow (fun p : Label G g => mu G g p.val) (k g)).symm
+        exact Fintype.sum_pow (fun p : Label G g => mu G g p.val) (k g) |>.symm
     _ = 1 := by rw [labelWeight_sum g hmass]; simp
 
 set_option maxHeartbeats 1000000 in
@@ -308,15 +301,15 @@ private lemma tupleWeight_sum_one {G : PrimeGroups} {k : Fin G.size → ℕ}
         ∏ g : Fin G.size,
           ∑ f : Fin (k g) → Label G g, ∏ j, mu G g (f j).val := by
       unfold tupleWeight
-      exact (Fintype.prod_sum
+      exact Fintype.prod_sum
         (κ := fun g : Fin G.size => Fin (k g) → Label G g)
-        (f := fun g f => ∏ j, mu G g (f j).val)).symm
+        (f := fun g f => ∏ j, mu G g (f j).val) |>.symm
     _ = 1 := by
       calc
         _ = ∏ g : Fin G.size, (1 : ℝ) := by
           apply Finset.prod_congr rfl
           intro g hg
-          exact groupWeight_sum_one g (hmass g)
+          exact groupWeight_sum_one g <| hmass g
         _ = 1 := by simp
 
 private lemma restWeight_sum_one {G : PrimeGroups} {k : Fin G.size → ℕ}
@@ -335,7 +328,7 @@ private lemma restWeight_sum_one {G : PrimeGroups} {k : Fin G.size → ℕ}
               (∀ i : {i : Coordinate G k // i ≠ i₀}, Label G i.1.1),
             tupleWeight G k (e.symm xy) := by
         exact Fintype.sum_equiv e (fun z => tupleWeight G k z)
-          (fun xy => tupleWeight G k (e.symm xy)) (by intro z; simp [e])
+          (fun xy => tupleWeight G k <| e.symm xy) <| by intro z; simp [e]
       _ = ∑ xy : Label G i₀.1 ×
               (∀ i : {i : Coordinate G k // i ≠ i₀}, Label G i.1.1),
             mu G i₀.1 xy.1.val * restWeight i₀ xy.2 := by
@@ -344,11 +337,11 @@ private lemma restWeight_sum_one {G : PrimeGroups} {k : Fin G.size → ℕ}
         exact tupleWeight_split i₀ xy.1 xy.2
       _ = _ := by
         rw [Fintype.sum_prod_type]
-        exact (Finset.sum_mul_sum Finset.univ Finset.univ
+        exact Finset.sum_mul_sum Finset.univ Finset.univ
           (fun p : Label G i₀.1 => mu G i₀.1 p.val)
           (fun y : (∀ i : {i : Coordinate G k // i ≠ i₀}, Label G i.1.1) =>
-            restWeight i₀ y)).symm
-  have hlabel := labelWeight_sum i₀.1 (hmass i₀.1)
+            restWeight i₀ y) |>.symm
+  have hlabel := labelWeight_sum i₀.1 <| hmass i₀.1
   rw [htotal, hlabel] at hfactor
   simpa using hfactor.symm
 
@@ -360,7 +353,7 @@ private lemma restProduct_pos {G : PrimeGroups} {k : Fin G.size → ℕ}
   unfold restProduct
   apply Finset.prod_pos
   intro i hi
-  exact Nat.Prime.pos (G.prime i.1.1 (y i).val (y i).property)
+  exact Nat.Prime.pos <| G.prime i.1.1 (y i).val (y i).property
 
 private lemma restWeight_nonneg {G : PrimeGroups} {k : Fin G.size → ℕ}
     (i₀ : Coordinate G k)
@@ -371,7 +364,7 @@ private lemma restWeight_nonneg {G : PrimeGroups} {k : Fin G.size → ℕ}
   unfold restWeight
   apply Finset.prod_nonneg
   intro i hi
-  exact one_div_nonneg.mpr (mul_nonneg (le_of_lt (hmass i.1.1)) (Nat.cast_nonneg _))
+  exact one_div_nonneg.mpr <| mul_nonneg (le_of_lt <| hmass i.1.1) <| Nat.cast_nonneg _
 
 private lemma cell_mul_eq_iff_band (h : ℝ) (j : ℤ) (a p : ℕ)
     (hh : 0 < h) (ha : 0 < a) (hp : 0 < p) :
@@ -385,25 +378,25 @@ private lemma cell_mul_eq_iff_band (h : ℝ) (j : ℤ) (a p : ℕ)
   constructor
   · rintro ⟨hlo, hhi⟩
     have hlo' : (j : ℝ) * h ≤ Real.log ((a * p : ℕ) : ℝ) := by
-      exact (le_div_iff₀ hh).mp hlo
+      exact le_div_iff₀ hh |>.mp hlo
     have hhi' : Real.log ((a * p : ℕ) : ℝ) < ((j + 1 : ℤ) : ℝ) * h := by
-      simpa [Int.cast_add, Int.cast_one] using (div_lt_iff₀ hh).mp hhi
+      simpa [Int.cast_add, Int.cast_one] using div_lt_iff₀ hh |>.mp hhi
     constructor
-    · apply (div_le_iff₀ haR).2
+    · apply div_le_iff₀ haR |>.2
       calc
         Real.exp ((j : ℝ) * h) ≤ Real.exp (Real.log ((a * p : ℕ) : ℝ)) :=
           Real.exp_le_exp.mpr hlo'
         _ = ((a * p : ℕ) : ℝ) := Real.exp_log hprod
         _ = (p : ℝ) * (a : ℝ) := by rw [Nat.cast_mul]; ring
-    · apply (lt_div_iff₀ haR).2
+    · apply lt_div_iff₀ haR |>.2
       calc
         (p : ℝ) * (a : ℝ) = (a : ℝ) * (p : ℝ) := by ring
         _ = ((a * p : ℕ) : ℝ) := by rw [Nat.cast_mul]
-        _ = Real.exp (Real.log ((a * p : ℕ) : ℝ)) := (Real.exp_log hprod).symm
+        _ = Real.exp (Real.log ((a * p : ℕ) : ℝ)) := Real.exp_log hprod |>.symm
         _ < Real.exp (((j + 1 : ℤ) : ℝ) * h) := Real.exp_lt_exp.mpr hhi'
   · rintro ⟨hlo, hhi⟩
     constructor
-    · apply (le_div_iff₀ hh).2
+    · apply le_div_iff₀ hh |>.2
       have hmul : Real.exp ((j : ℝ) * h) ≤ ((a * p : ℕ) : ℝ) := by
         calc
           Real.exp ((j : ℝ) * h) ≤ (a : ℝ) * (p : ℝ) := by
@@ -412,7 +405,7 @@ private lemma cell_mul_eq_iff_band (h : ℝ) (j : ℤ) (a p : ℕ)
       have hmul' : Real.exp ((j : ℝ) * h) ≤ Real.exp (Real.log ((a * p : ℕ) : ℝ)) := by
         calc
           Real.exp ((j : ℝ) * h) ≤ ((a * p : ℕ) : ℝ) := hmul
-          _ = Real.exp (Real.log ((a * p : ℕ) : ℝ)) := (Real.exp_log hprod).symm
+          _ = Real.exp (Real.log ((a * p : ℕ) : ℝ)) := Real.exp_log hprod |>.symm
       have hlog := Real.exp_le_exp.mp hmul'
       simpa using hlog
     ·
@@ -429,7 +422,7 @@ private lemma cell_mul_eq_iff_band (h : ℝ) (j : ℤ) (a p : ℕ)
       have hloghi := Real.exp_lt_exp.mp hmul'
       have hloghi' : Real.log ((a * p : ℕ) : ℝ) < ((j + 1 : ℤ) : ℝ) * h := by
         exact hloghi
-      simpa [Int.cast_add, Int.cast_one] using (div_lt_iff₀ hh).2 hloghi'
+      simpa [Int.cast_add, Int.cast_one] using div_lt_iff₀ hh |>.2 hloghi'
 
 private lemma nat_mem_Icc_ceil_floor (lo hi : ℝ) (hhi : 0 ≤ hi) (p : ℕ) :
     p ∈ Finset.Icc ⌈lo⌉₊ ⌊hi⌋₊ ↔ lo ≤ (p : ℝ) ∧ (p : ℝ) ≤ hi := by
@@ -442,7 +435,7 @@ private lemma cell_group_interval_set_eq {G : PrimeGroups} (g : Fin G.size)
     (hprimeUpper : ∀ p, p ∈ G.primes g → (p : ℝ) ≤ upperPrime)
     (ha : 0 < a) (hh : 0 < h) (hhiNonneg : 0 ≤ hi)
     (hlo : lo = max loGroup (max lowerPrime
-      (Real.exp ((j : ℝ) * h) / (a : ℝ))))
+      <| Real.exp ((j : ℝ) * h) / (a : ℝ)))
     (hhi : hi = min hiGroup (min upperPrime
       ((Nat.ceil (Real.exp (((j + 1 : ℤ) : ℝ) * h) / (a : ℝ)) - 1 : ℕ) : ℝ))) :
     (G.primes g).filter (fun p => cell h (a * p) = j) =
@@ -471,7 +464,7 @@ private lemma cell_group_interval_set_eq {G : PrimeGroups} (g : Fin G.size)
   rw [nat_mem_Icc_ceil_floor lo hi hhiNonneg p]
   constructor
   · rintro ⟨hpgroup, hcell⟩
-    have hpinfo := (hgroup p).mp hpgroup
+    have hpinfo := hgroup p |>.mp hpgroup
     rcases hpinfo with ⟨hpprime, hpLoGroup, hpHiGroup⟩
     have hpBounds := cell_mul_eq_iff_band h j a p hh ha (Nat.Prime.pos hpprime) |>.mp hcell
     have hpLo : lo ≤ (p : ℝ) := by
@@ -494,29 +487,29 @@ private lemma cell_group_interval_set_eq {G : PrimeGroups} (g : Fin G.size)
     rcases le_min_iff.mp hpUpper with ⟨hpUpperPrime, hpLast⟩
     have hpLast' : p ≤ lastNat := by exact_mod_cast hpLast
     have hpCellUpper : (p : ℝ) < upperCell := hlastNat_lt hpLast'
-    have hpgroup : p ∈ G.primes g := (hgroup p).mpr ⟨hpprime, hpLoGroup, hpHiGroup⟩
-    have hcell := (cell_mul_eq_iff_band h j a p hh ha (Nat.Prime.pos hpprime)).mpr
+    have hpgroup : p ∈ G.primes g := hgroup p |>.mpr ⟨hpprime, hpLoGroup, hpHiGroup⟩
+    have hcell := cell_mul_eq_iff_band h j a p hh ha (Nat.Prime.pos hpprime) |>.mpr
       ⟨hpCellLower, hpCellUpper⟩
     exact ⟨hpgroup, hcell⟩
 
 private lemma commonModulus_bound {x qexp : ℝ} {Q : ℕ} (χ ψ : CharacterIndex Q)
     (hlog : 1 ≤ L x) (hQ : (Q : ℝ) ≤ L x ^ qexp) :
-    (Nat.lcm (level χ) (level ψ) : ℝ) ≤ L x ^ (2 * qexp) := by
+    (Nat.lcm (level χ) <| level ψ : ℝ) ≤ L x ^ (2 * qexp) := by
   have hn : level χ ≤ Q := Nat.succ_le_of_lt χ.1.is_lt
   have hm : level ψ ≤ Q := Nat.succ_le_of_lt ψ.1.is_lt
   have hnpos : 0 < level χ := Nat.succ_pos _
   have hmpos : 0 < level ψ := Nat.succ_pos _
   have hlcm : Nat.lcm (level χ) (level ψ) ≤ level χ * level ψ :=
-    Nat.le_of_dvd (Nat.mul_pos hnpos hmpos) (Nat.lcm_dvd_mul _ _)
+    Nat.le_of_dvd (Nat.mul_pos hnpos hmpos) <| Nat.lcm_dvd_mul _ _
   have hprod : level χ * level ψ ≤ Q * Q := Nat.mul_le_mul hn hm
   calc
-    (Nat.lcm (level χ) (level ψ) : ℝ) ≤ (level χ : ℝ) * (level ψ : ℝ) := by
+    (Nat.lcm (level χ) <| level ψ : ℝ) ≤ (level χ : ℝ) * (level ψ : ℝ) := by
       exact_mod_cast hlcm
     _ ≤ (Q : ℝ) * (Q : ℝ) := by exact_mod_cast hprod
     _ = (Q : ℝ) ^ 2 := by ring
     _ ≤ (L x ^ qexp) ^ 2 := by gcongr
     _ = L x ^ (2 * qexp) := by
-      rw [← Real.rpow_natCast, ← Real.rpow_mul (le_trans zero_le_one hlog)]
+      rw [← Real.rpow_natCast, ← Real.rpow_mul <| le_trans zero_le_one hlog]
       ring_nf
 
 private lemma conditional_cell_harmonic_bound
@@ -541,7 +534,7 @@ private lemma conditional_cell_harmonic_bound
   let m := level ψ
   let r := Nat.lcm n m
   let q := cellQuotient χ ψ
-  have hrpos : 0 < r := Nat.lcm_pos (Nat.succ_pos _) (Nat.succ_pos _)
+  have hrpos : 0 < r := Nat.lcm_pos (Nat.succ_pos _) <| Nat.succ_pos _
   have hrone : 1 ≤ r := Nat.one_le_iff_ne_zero.mpr hrpos.ne'
   have hrBound : (r : ℝ) ≤ L x ^ (2 * qexp) := by
     exact commonModulus_bound χ ψ hlog hQ
@@ -574,23 +567,23 @@ private lemma conditional_cell_harmonic_bound
     exact le_trans (Nat.cast_nonneg _) hpInfo.2.2
   let upperCell := Real.exp (((j + 1 : ℤ) : ℝ) * h) / (a : ℝ)
   let lastNat := Nat.ceil upperCell - 1
-  let lo := max loGroup (max (Real.exp (L x ^ P.c)) (Real.exp ((j : ℝ) * h) / (a : ℝ)))
-  let hi := min hiGroup (min (Real.exp (L x ^ P.d)) (lastNat : ℝ))
+  let lo := max loGroup <| max (Real.exp <| L x ^ P.c) <| Real.exp ((j : ℝ) * h) / (a : ℝ)
+  let hi := min hiGroup <| min (Real.exp <| L x ^ P.d) (lastNat : ℝ)
   have hhiNonneg : 0 ≤ hi := by
     dsimp [hi]
     apply le_min_iff.mpr
     constructor
     · exact hhiGroupNonneg
     · apply le_min_iff.mpr
-      exact ⟨le_of_lt (Real.exp_pos _), Nat.cast_nonneg _⟩
+      exact ⟨le_of_lt <| Real.exp_pos _, Nat.cast_nonneg _⟩
   have hLoBound : Real.exp (L x ^ P.c) ≤ lo := by
     dsimp [lo]
-    exact le_trans (le_max_left _ _) (le_max_right _ _)
+    exact le_trans (le_max_left _ _) <| le_max_right _ _
   have hHiBound : hi ≤ x := by
     dsimp [hi]
-    exact le_trans (min_le_right _ _) (le_trans (min_le_left _ _) hExpUpper)
+    exact le_trans (min_le_right _ _) <| le_trans (min_le_left _ _) hExpUpper
   have hIntervalSet := cell_group_interval_set_eq g a h j loGroup hiGroup
-    (Real.exp (L x ^ P.c)) (Real.exp (L x ^ P.d)) lo hi hgroup
+    (Real.exp <| L x ^ P.c) (Real.exp <| L x ^ P.d) lo hi hgroup
     hprimeLower hprimeUpper ha hh hhiNonneg rfl rfl
   let S : Finset ℕ := (Finset.Icc ⌈lo⌉₊ ⌊hi⌋₊).filter Nat.Prime
   have hSet : (G.primes g).filter (fun p => cell h (a * p) = j) = S := by
@@ -631,13 +624,13 @@ private lemma conditional_cell_harmonic_bound
       _ = c * ∑ p ∈ G.primes g, if cell h (a * p) = j then f p else 0 := by
         congr 1
         simpa [Label] using (Finset.sum_attach (G.primes g)
-          (fun p : ℕ => if cell h (a * p) = j then f p else 0))
-      _ = c * ∑ p ∈ (G.primes g).filter (fun p => cell h (a * p) = j), f p := by
+          fun p : ℕ => if cell h (a * p) = j then f p else 0)
+      _ = c * ∑ p ∈ (G.primes g).filter fun p => cell h (a * p) = j, f p := by
         rw [← Finset.sum_filter]
       _ = c * ∑ p ∈ S, f p := by rw [hSet]
   by_cases hlohi : lo ≤ hi
   · have hHarmVal := hHarm lo hi 0 r q hLoBound hlohi (by simpa using hHiBound)
-      hrone hrBound hqnot (by simp; positivity)
+      hrone hrBound hqnot <| by simp; positivity
     have hqNorm : ‖q (a : ZMod r)‖ ≤ 1 := DirichletCharacter.norm_le_one q _
     have hInvNorm : ‖(mass G g : ℂ)⁻¹‖ = (mass G g)⁻¹ := by
       simp [norm_inv, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hmassPos]
@@ -646,20 +639,20 @@ private lemma conditional_cell_harmonic_bound
       rw [norm_mul, hInvNorm]
       calc
         (mass G g)⁻¹ * ‖q (a : ZMod r)‖ ≤ (mass G g)⁻¹ * 1 :=
-          mul_le_mul_of_nonneg_left hqNorm (by positivity)
+          mul_le_mul_of_nonneg_left hqNorm <| by positivity
         _ ≤ P.vmin⁻¹ := by
           simpa using one_div_le_one_div_of_le hvmin hmass
     rw [hsum]
     calc
       ‖c * ∑ p ∈ S, f p‖ = ‖c‖ * ‖∑ p ∈ S, f p‖ := norm_mul _ _
       _ ≤ P.vmin⁻¹ * (Kharm * L x ^ (-D)) :=
-        mul_le_mul hCoeff hHarmVal (norm_nonneg _) (by positivity)
+        mul_le_mul hCoeff hHarmVal (norm_nonneg _) <| by positivity
       _ = (Kharm / P.vmin) * L x ^ (-D) := by ring
   · have hSempty : S = ∅ := by
       apply Finset.eq_empty_iff_forall_notMem.mpr
       intro p hp
       have hpint := (nat_mem_Icc_ceil_floor lo hi hhiNonneg p).mp (Finset.mem_filter.mp hp).1
-      exact (not_le_of_gt (lt_of_not_ge hlohi)) (hpint.1.trans hpint.2)
+      exact (not_le_of_gt <| lt_of_not_ge hlohi) <| hpint.1.trans hpint.2
     rw [hsum, hSempty]
     simp
     positivity
@@ -707,7 +700,7 @@ theorem CharacterCellTask_proof : CharacterCellTask := by
   obtain ⟨g, hgk⟩ := hactive
   have hgsmall : g ∉ G.small := by
     intro hgs
-    have hkzero := (hk.2 g).2 hgs
+    have hkzero := hk.2 g |>.2 hgs
     omega
   let i0 : Coordinate G k := ⟨g, ⟨0, hgk⟩⟩
   have hmassAll : ∀ g : Fin G.size, 0 < mass G g := by
@@ -718,7 +711,7 @@ theorem CharacterCellTask_proof : CharacterCellTask := by
       restWeight i0 y = 1 := restWeight_sum_one i0 hmassAll
   let F : Tuple G k → ℂ := fun z =>
     if cell h (product G k z) = j then
-      star (charValue χ (product G k z)) * charValue ψ (product G k z) else 0
+      star (charValue χ <| product G k z) * charValue ψ (product G k z) else 0
   have hsplit :
       expect G k F =
         ∑ xy : Label G g ×
@@ -732,11 +725,11 @@ theorem CharacterCellTask_proof : CharacterCellTask := by
           ∑ z : Tuple G k, (tupleWeight G k z : ℂ) * F z := rfl
       _ = ∑ xy : Label G g ×
               (∀ i : {i : Coordinate G k // i ≠ i0}, Label G i.1.1),
-            (tupleWeight G k (e.symm xy) : ℂ) * F (e.symm xy) := by
+            (tupleWeight G k <| e.symm xy : ℂ) * F (e.symm xy) := by
         exact Fintype.sum_equiv e
           (fun z => (tupleWeight G k z : ℂ) * F z)
-          (fun xy => (tupleWeight G k (e.symm xy) : ℂ) * F (e.symm xy))
-          (by intro z; simp [e])
+          (fun xy => (tupleWeight G k <| e.symm xy : ℂ) * F (e.symm xy))
+          <| by intro z; simp [e]
       _ = ∑ xy : Label G g ×
               (∀ i : {i : Coordinate G k // i ≠ i0}, Label G i.1.1),
             (restWeight i0 xy.2 : ℂ) *
@@ -746,14 +739,14 @@ theorem CharacterCellTask_proof : CharacterCellTask := by
         apply Finset.sum_congr rfl
         intro xy hxy
         change
-          (tupleWeight G k ((splitCoordinate G k i0).symm xy) : ℂ) *
-            (if cell h (product G k ((splitCoordinate G k i0).symm xy)) = j then
-              star (charValue χ (product G k ((splitCoordinate G k i0).symm xy))) *
-                charValue ψ (product G k ((splitCoordinate G k i0).symm xy)) else 0) = _
+          (tupleWeight G k <| splitCoordinate G k i0 |>.symm xy : ℂ) *
+            (if cell h (product G k <| splitCoordinate G k i0 |>.symm xy) = j then
+              star (charValue χ <| product G k <| splitCoordinate G k i0 |>.symm xy) *
+                charValue ψ (product G k <| splitCoordinate G k i0 |>.symm xy) else 0) = _
         rw [tupleWeight_split, product_split]
         by_cases hc : cell h (restProduct i0 xy.2 * xy.1.val) = j
         · simp only [ite_eq_left hc]
-          rw [← cellQuotient_eval χ ψ (restProduct i0 xy.2 * xy.1.val)]
+          rw [← cellQuotient_eval χ ψ <| restProduct i0 xy.2 * xy.1.val]
           push_cast
           ring
         · simp [hc]
@@ -777,7 +770,7 @@ theorem CharacterCellTask_proof : CharacterCellTask := by
       ‖∑ p : Label G g, if cell h (restProduct i0 y * p.val) = j then
         (mu G g p.val : ℂ) *
           cellQuotient χ ψ (restProduct i0 y * p.val) else 0‖ ≤
-        (K0 / P.vmin) * L x ^ (-D) := by
+        K0 / P.vmin * L x ^ (-D) := by
     exact conditional_cell_harmonic_bound hHarm hK0 hG hgsmall
       (restProduct i0 y) (restProduct_pos i0 y) h hwidth j Q χ ψ hQ hχ hψ hne
       hlogx hExpUpper
@@ -786,7 +779,7 @@ theorem CharacterCellTask_proof : CharacterCellTask := by
         (∑ p : Label G g, if cell h (restProduct i0 y * p.val) = j then
           (mu G g p.val : ℂ) *
             cellQuotient χ ψ (restProduct i0 y * p.val) else 0)‖ ≤
-        restWeight i0 y * ((K0 / P.vmin) * L x ^ (-D)) := by
+        restWeight i0 y * (K0 / P.vmin * L x ^ (-D)) := by
     have hnonneg := restWeight_nonneg i0 y hmassAll
     rw [norm_mul]
     have hnormCast : ‖(restWeight i0 y : ℂ)‖ = restWeight i0 y := by
@@ -804,14 +797,12 @@ theorem CharacterCellTask_proof : CharacterCellTask := by
           ∑ p : Label G g, if cell h (restProduct i0 y * p.val) = j then
             (mu G g p.val : ℂ) *
               cellQuotient χ ψ (restProduct i0 y * p.val) else 0‖ := norm_sum_le _ _
-    _ ≤ ∑ y, restWeight i0 y * ((K0 / P.vmin) * L x ^ (-D)) := by
+    _ ≤ ∑ y, restWeight i0 y * (K0 / P.vmin * L x ^ (-D)) := by
       apply Finset.sum_le_sum
       intro y hy
       exact htermNorm y
-    _ = (K0 / P.vmin) * L x ^ (-D) := by
+    _ = K0 / P.vmin * L x ^ (-D) := by
       rw [← Finset.sum_mul, hrestMass]
       simp
-
-end
 
 end Erdos821.P4Cell

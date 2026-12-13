@@ -1,7 +1,6 @@
 module
 
 public import Erdos408.OneSided.Cauchy
-public import Erdos408.OneSided.Lift
 
 /-!
 # Slope cells and the support of the lift
@@ -19,21 +18,22 @@ The geometric part of PD §3.3 (`blueprint/one_sided_type_ii.md` §5.1).
   list product.
 -/
 
+/-! ### Slope cells -/
+
 @[expose] public section
 
 namespace Erdos408.OneSided
-
 open Finset Real
-
 variable {K : ℕ}
-
-/-! ### Slope cells -/
 
 /-- The slope cell `⌊κ P₂ / P₁⌋`. -/
 noncomputable def slopeCell (κ : ℝ) (P : ℕ × ℕ) : ℤ := ⌊(P.2 : ℝ) / P.1 * κ⌋
 
+section
+variable {U H : ℝ}
+
 /-- The slopes of `P` and `Q`, scaled by `U²/H`, differ by `|det(P, Q)| U² / (H P₁ Q₁)`. -/
-theorem slope_sub_slope {U H : ℝ} (hH : 0 < H) {P Q : ℕ × ℕ} (hP : 0 < (P.1 : ℝ))
+theorem slope_sub_slope (hH : 0 < H) {P Q : ℕ × ℕ} (hP : 0 < (P.1 : ℝ))
     (hQ : 0 < (Q.1 : ℝ)) :
     (Q.2 : ℝ) / Q.1 * (U ^ 2 / H) - (P.2 : ℝ) / P.1 * (U ^ 2 / H) =
       (det P Q : ℝ) * U ^ 2 / (H * (P.1 * Q.1)) := by
@@ -41,19 +41,22 @@ theorem slope_sub_slope {U H : ℝ} (hH : 0 < H) {P Q : ℕ × ℕ} (hP : 0 < (P
   push_cast
   field_simp
 
+variable (hU : 0 < U) (hH : 0 < H)
+include hU hH
+
 /-- Positions with `|det(P, Q)| ≤ 10H` and `P₁, Q₁ ≥ U` lie in cells at distance at most
 `10`. -/
-theorem abs_slopeCell_sub_le {U H : ℝ} (hU : 0 < U) (hH : 0 < H) {P Q : ℕ × ℕ}
+theorem abs_slopeCell_sub_le {P Q : ℕ × ℕ}
     (hP : U ≤ P.1) (hQ : U ≤ Q.1) (hdet : |(det P Q : ℝ)| ≤ 10 * H) :
     |slopeCell (U ^ 2 / H) P - slopeCell (U ^ 2 / H) Q| ≤ 10 := by
-  have hP₀ : 0 < (P.1 : ℝ) := hU.trans_le hP
-  have hQ₀ : 0 < (Q.1 : ℝ) := hU.trans_le hQ
+  have hP₀ := hU.trans_le hP
+  have hQ₀ := hU.trans_le hQ
   set a := (P.2 : ℝ) / P.1 * (U ^ 2 / H)
   set b := (Q.2 : ℝ) / Q.1 * (U ^ 2 / H)
   -- the scaled slopes differ by at most `10`
   have hab : |b - a| ≤ 10 := by
     rw [slope_sub_slope hH hP₀ hQ₀, abs_div, abs_mul, abs_of_pos (by positivity : 0 < U ^ 2),
-      abs_of_pos (by positivity : 0 < H * (P.1 * Q.1)), div_le_iff₀ (by positivity)]
+      abs_of_pos (by positivity : 0 < H * (P.1 * Q.1)), div_le_iff₀ <| by positivity]
     have hUU : U ^ 2 ≤ P.1 * Q.1 := by nlinarith
     nlinarith [abs_nonneg (det P Q : ℝ)]
   have ha₁ := Int.floor_le a
@@ -70,7 +73,7 @@ theorem abs_slopeCell_sub_le {U H : ℝ} (hU : 0 < U) (hH : 0 < H) {P Q : ℕ ×
   constructor <;> omega
 
 /-- A slope cell holds at most `17 (512H + 1)` primitive positions with `P₁ ∈ [U, 16U]`. -/
-theorem card_slopeCell_le {U H : ℝ} (hU : 0 < U) (hH : 0 < H) (S : Finset (ℕ × ℕ))
+theorem card_slopeCell_le (S : Finset (ℕ × ℕ))
     (hS : ∀ P ∈ S, U ≤ P.1 ∧ (P.1 : ℝ) ≤ 16 * U ∧ Nat.Coprime P.1 P.2) (j : ℤ) :
     ((S.filter fun P => slopeCell (U ^ 2 / H) P = j).card : ℝ) ≤ 17 * (512 * H + 1) := by
   set T := S.filter fun P => slopeCell (U ^ 2 / H) P = j with hT
@@ -101,28 +104,28 @@ theorem card_slopeCell_le {U H : ℝ} (hU : 0 < U) (hH : 0 < H) (S : Finset (ℕ
       rw [← h, abs_sub_lt_iff]
       constructor <;> linarith
     rw [abs_div, abs_mul, abs_of_pos (by positivity : 0 < U ^ 2),
-      abs_of_pos (by positivity : 0 < H * (P₀.1 * P.1)), div_lt_one (by positivity)] at hlt
+      abs_of_pos (by positivity : 0 < H * (P₀.1 * P.1)), div_lt_one <| by positivity] at hlt
     have hP₀16 := (hS P₀ hP₀S).2.1
     have hle : |(det P₀ P : ℝ)| ≤ 256 * H := by
       by_contra hcon
       push Not at hcon
       have : 256 * H * U ^ 2 ≥ H * (P₀.1 * P.1) := by
         have : (P₀.1 : ℝ) * P.1 ≤ 16 * U * (16 * U) :=
-          mul_le_mul hP₀16 hP16 hPpos.le (by positivity)
+          mul_le_mul hP₀16 hP16 hPpos.le <| by positivity
         nlinarith
       nlinarith [abs_nonneg (det P₀ P : ℝ), sq_nonneg U]
-    have h' : |det P₀ P| ≤ ⌊256 * H⌋ := Int.le_floor.2 (by rw [Int.cast_abs]; exact hle)
-    rwa [← Int.natCast_floor_eq_floor (by positivity)] at h'
+    have h' : |det P₀ P| ≤ ⌊256 * H⌋ := Int.le_floor.2 <| by rw [Int.cast_abs]; exact hle
+    rwa [← Int.natCast_floor_eq_floor <| by positivity] at h'
   -- `P ↦ (det(P₀, P), ⌊P₁ / P₀₁⌋)` maps the cell into a box
   have hmaps : ∀ P ∈ T, (det P₀ P, P.1 / P₀.1) ∈ (Icc (-(n : ℤ)) n) ×ˢ range 17 := by
     intro P hP
     obtain ⟨-, hP16, -⟩ := hS P (mem_filter.1 hP).1
-    have hd := abs_le.1 (hdet P hP)
+    have hd := abs_le.1 <| hdet P hP
     have h16 : P.1 < 17 * P₀.1 := by
       have : (P.1 : ℝ) < 17 * P₀.1 := by linarith
       exact_mod_cast this
     rw [mem_product, mem_Icc, mem_range]
-    exact ⟨hd, Nat.div_lt_of_lt_mul (by rwa [mul_comm])⟩
+    exact ⟨hd, Nat.div_lt_of_lt_mul <| by rwa [mul_comm]⟩
   -- and is injective: equal determinants differ by multiples of the primitive pivot
   have hinj : Set.InjOn (fun P : ℕ × ℕ => (det P₀ P, P.1 / P₀.1)) T := by
     intro P _ P' _ h
@@ -152,9 +155,11 @@ theorem card_slopeCell_le {U H : ℝ} (hU : 0 < U) (hH : 0 < H) (S : Finset (ℕ
   have hcard := card_le_card_of_injOn _ (fun P hP => hmaps P hP) hinj
   rw [card_product, Int.card_Icc, card_range,
     show (n + 1 - -(n : ℤ)).toNat = 2 * n + 1 by omega] at hcard
-  have hn : (n : ℝ) ≤ 256 * H := Nat.floor_le (by positivity)
+  have hn : (n : ℝ) ≤ 256 * H := Nat.floor_le <| by positivity
   calc (T.card : ℝ) ≤ ((2 * n + 1) * 17 : ℕ) := by exact_mod_cast hcard
     _ ≤ 17 * (512 * H + 1) := by push_cast; linarith
+
+end
 
 /-! ### Support of the operators -/
 
@@ -167,18 +172,22 @@ private theorem exists_ne_zero_of_mul_apply_ne_zero {ι : Type*} [Fintype ι]
 
 variable {q A₀ x : ℝ} {d : Data K} {Y d₀ : ℝ}
 
+section
+variable {s t : State x d Y d₀}
+
 /-- `𝒢` is diagonal. -/
-private theorem eq_of_goodOp_ne_zero {s t : State x d Y d₀} (h : goodOp x d Y d₀ s t ≠ 0) :
+private theorem eq_of_goodOp_ne_zero (h : goodOp x d Y d₀ s t ≠ 0) :
     s = t := by
   by_contra hst
-  exact h (Matrix.diagonal_apply_ne _ hst)
+  exact h <| Matrix.diagonal_apply_ne _ hst
 
 /-- `𝒮` preserves positions. -/
-private theorem pos_eq_of_symOp_ne_zero {s t : State x d Y d₀} (h : symOp x d Y d₀ s t ≠ 0) :
+private theorem pos_eq_of_symOp_ne_zero (h : symOp x d Y d₀ s t ≠ 0) :
     s.1.1 = t.1.1 := by
-  unfold symOp at h
   by_contra hst
-  exact h (ite_eq_right fun hc => hst hc.1)
+  exact h <| ite_eq_right fun hc => hst hc.1
+
+end
 
 /-- A nonzero entry of `𝒜` comes from a nonzero entry of `𝒯` between the same positions. -/
 theorem exists_rowOp_ne_zero {s s' : State x d Y d₀} (h : edgeOp q A₀ x d Y d₀ s s' ≠ 0) :
@@ -192,23 +201,25 @@ theorem exists_rowOp_ne_zero {s s' : State x d Y d₀} (h : edgeOp q A₀ x d Y 
   · rw [← pos_eq_of_symOp_ne_zero hs₁, eq_of_goodOp_ne_zero hg₁]
   · rw [pos_eq_of_symOp_ne_zero hs₃, eq_of_goodOp_ne_zero hg₄]
 
+section
+variable (hY : 0 < Y) {t t' : State x d Y d₀} (h : rowOp q A₀ x d Y d₀ t t' ≠ 0)
+include h
+
 /-- The conditions and cutoffs of a nonzero entry of `𝒯`. -/
-theorem rowOp_ne_zero {t t' : State x d Y d₀} (h : rowOp q A₀ x d Y d₀ t t' ≠ 0) :
+theorem rowOp_ne_zero :
     d₀ ≤ (padProd t.1.2 : ℝ) ∧ (padProd t.1.2 : ℝ) < 2 * d₀ ∧
       (padProd t.1.2 : ℤ) ∣ det t.1.1 t'.1.1 ∧ dyadicBump (lastProd t.1.2 / Y) ≠ 0 ∧
       plateau ((det t.1.1 t'.1.1 / padProd t.1.2 : ℤ) / Y) ≠ 0 := by
   unfold rowOp at h
   rw [ne_eq, ite_eq_right_iff, not_imp] at h
   obtain ⟨hc, h⟩ := h
-  have h₁ := Complex.ofReal_ne_zero.1 (left_ne_zero_of_mul h)
-  exact ⟨hc.2.2.1, hc.2.2.2.1, hc.2.2.2.2,
-    right_ne_zero_of_mul (left_ne_zero_of_mul (left_ne_zero_of_mul (left_ne_zero_of_mul h₁))),
-    right_ne_zero_of_mul (left_ne_zero_of_mul h₁)⟩
+  have h₁ := Complex.ofReal_ne_zero.1 <| left_ne_zero_of_mul h
+  grind
 
+include hY in
 /-- A nonzero entry of `𝒯` has `|det(P, Q)| < 10 d₀ Y`: the plateau gives `|t| < 5Y` for
 `t = det(P, Q) / D`, and `D < 2 d₀`. -/
-theorem abs_det_lt_of_rowOp_ne_zero (hY : 0 < Y) {t t' : State x d Y d₀}
-    (h : rowOp q A₀ x d Y d₀ t t' ≠ 0) : |(det t.1.1 t'.1.1 : ℝ)| < 10 * (d₀ * Y) := by
+theorem abs_det_lt_of_rowOp_ne_zero : |(det t.1.1 t'.1.1 : ℝ)| < 10 * (d₀ * Y) := by
   obtain ⟨-, hD₂, hdvd, -, hψ⟩ := rowOp_ne_zero h
   set D := padProd t.1.2
   set τ := det t.1.1 t'.1.1 / D
@@ -217,13 +228,13 @@ theorem abs_det_lt_of_rowOp_ne_zero (hY : 0 < Y) {t t' : State x d Y d₀}
     have h₁ : |(τ : ℝ) / Y| < 5 := by
       by_contra hcon
       push Not at hcon
-      exact hψ (smoothTransition.zero_of_nonpos (by linarith))
+      exact hψ <| smoothTransition.zero_of_nonpos <| by linarith
     rwa [abs_div, abs_of_pos hY, div_lt_iff₀ hY] at h₁
-  have hdet : (det t.1.1 t'.1.1 : ℝ) = D * τ := by
-    exact_mod_cast (Int.mul_ediv_cancel' hdvd).symm
-  rw [hdet, abs_mul, Nat.abs_cast]
-  have hD₀ : (0 : ℝ) ≤ D := Nat.cast_nonneg _
+  rw [show (det t.1.1 t'.1.1 : ℝ) = D * τ by
+    exact_mod_cast Int.mul_ediv_cancel' hdvd |>.symm, abs_mul, Nat.abs_cast]
   nlinarith [abs_nonneg (τ : ℝ)]
+
+end
 
 /-- The list product is the pad product times the product of the last slots. -/
 theorem listProd_eq_padProd_mul_lastProd {J : ℕ} (p : Lists K J) :
@@ -238,9 +249,9 @@ theorem le_listProd_of_rowOp_ne_zero (hY : 0 < Y) {t t' : State x d Y d₀}
     (h : rowOp q A₀ x d Y d₀ t t' ≠ 0) : d₀ * Y ≤ listProd t.1.2 := by
   obtain ⟨hD₁, -, -, hη, -⟩ := rowOp_ne_zero h
   have hb : Y < lastProd t.1.2 := by
-    have h₁ := (lt_of_dyadicBump_ne_zero hη).1
+    have h₁ := lt_of_dyadicBump_ne_zero hη |>.1
     rwa [one_lt_div hY] at h₁
   rw [listProd_eq_padProd_mul_lastProd, Nat.cast_mul]
-  exact mul_le_mul hD₁ hb.le hY.le (Nat.cast_nonneg _)
+  gcongr
 
 end Erdos408.OneSided
