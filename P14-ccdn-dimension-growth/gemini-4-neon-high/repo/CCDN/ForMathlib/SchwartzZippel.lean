@@ -46,15 +46,13 @@ theorem schwartz_zippel_totalDegree_card {p : MvPolynomial σ R} (hp : p ≠ 0) 
     rw [div_le_div_iff₀ (pow_pos hS' _) hS'] at h
     exact_mod_cast h
   have hcard : #{x ∈ piFinset fun _ : σ ↦ S | eval x p = 0} ≤
-      #{x ∈ piFinset fun _ : Fin (card σ) ↦ S | eval x (rename e p) = 0} := by
-    refine card_le_card_of_injOn (fun x ↦ x ∘ e.symm) (fun x hx ↦ ?_) ?_
-    · simp only [coe_filter, Set.mem_ofPred_eq, mem_piFinset] at hx ⊢
-      simpa [eval_rename, Function.comp_def] using ⟨fun i ↦ hx.1 _, hx.2⟩
-    · intro x _ y _ h
-      funext i
-      simpa using congrFun h (e i)
-  calc _ ≤ #{x ∈ piFinset fun _ : Fin (card σ) ↦ S | eval x (rename e p) = 0} * #S := by gcongr
-    _ ≤ (rename e p).totalDegree * #S ^ card σ := hfin
-    _ ≤ p.totalDegree * #S ^ card σ := by gcongr; exact totalDegree_rename_le e p
+      #{x ∈ piFinset fun _ : Fin (card σ) ↦ S | eval x (rename e p) = 0} :=
+    card_le_card_of_injOn (· ∘ e.symm)
+      (fun x hx => by
+        simp only [coe_filter, Set.mem_ofPred_eq, mem_piFinset] at hx ⊢
+        simpa [eval_rename, Function.comp_def] using ⟨fun i => hx.1 _, hx.2⟩)
+      (fun _ _ _ _ h => funext fun i => by simpa using congrFun h (e i))
+  exact (Nat.mul_le_mul_right _ hcard).trans <|
+    hfin.trans (Nat.mul_le_mul_right _ (totalDegree_rename_le e p))
 
 end MvPolynomial

@@ -45,16 +45,12 @@ theorem rpow_half_mul_log_add_le {B ε D : ℝ} (hB : 1 ≤ B) (hε : 0 < ε) (h
     B ^ (1 / 2 : ℝ) * (Real.log B + D) ≤
       (1 / ε + D) * B ^ (1 / 2 + ε : ℝ) := by
   have hB0 : 0 < B := by linarith
-  have hp1 : 1 ≤ B ^ ε := Real.one_le_rpow hB hε.le
   have hl := Real.log_le_rpow_div hB0.le hε
-  have hd := mul_le_mul_of_nonneg_left hp1 hD
+  rw [div_eq_mul_inv] at hl
   have hsum : Real.log B + D ≤ (1 / ε + D) * B ^ ε := by
-    rw [div_eq_mul_inv] at hl
-    simp only [one_div]
-    nlinarith
-  calc
-    _ ≤ B ^ (1 / 2 : ℝ) * ((1 / ε + D) * B ^ ε) :=
-      mul_le_mul_of_nonneg_left hsum (Real.rpow_nonneg hB0.le _)
-    _ = _ := by rw [Real.rpow_add hB0]; ring
+    have := mul_le_mul_of_nonneg_left (Real.one_le_rpow hB hε.le) hD
+    simp only [one_div]; nlinarith
+  rw [Real.rpow_add hB0]
+  nlinarith [Real.rpow_nonneg hB0.le (1 / 2 : ℝ)]
 
 end Real

@@ -25,12 +25,10 @@ private lemma coeff_modularPolynomialLift {σ : Type*} {p : ℕ}
     (f : MvPolynomial σ (ZMod p)) (e : σ →₀ ℕ) :
     (modularPolynomialLift f).coeff e = (f.coeff e).val := by
   classical
-  simp only [modularPolynomialLift, coeff_sum, coeff_monomial]
-  rw [Finset.sum_ite_eq']
+  simp only [modularPolynomialLift, coeff_sum, coeff_monomial, Finset.sum_ite_eq']
   split_ifs with he
   · rfl
-  · have hc : f.coeff e = 0 := by simpa only [mem_support_iff, not_not] using he
-    rw [hc, ZMod.val_zero, Nat.cast_zero]
+  · simp [notMem_support_iff.mp he]
 
 /-- Reducing the coefficientwise lift of `f` modulo `p` recovers `f`. -/
 lemma map_modularPolynomialLift {σ : Type*} {p : ℕ} [NeZero p]
@@ -44,12 +42,8 @@ lemma map_modularPolynomialLift {σ : Type*} {p : ℕ} [NeZero p]
 homogeneous of degree `k`. -/
 lemma modularPolynomialLift_homogeneous {σ : Type*} {p k : ℕ}
     (f : MvPolynomial σ (ZMod p)) (hf : f.IsHomogeneous k) :
-    (modularPolynomialLift f).IsHomogeneous k := by
-  intro e he
-  have hfe : f.coeff e ≠ 0 := by
-    intro h
-    exact he (by simp only [coeff_modularPolynomialLift, h, ZMod.val_zero, Nat.cast_zero])
-  exact hf hfe
+    (modularPolynomialLift f).IsHomogeneous k := fun _ he =>
+  hf fun h => he (by simp [coeff_modularPolynomialLift, h])
 
 /-- If `f` lies in the `k`-th power of the ideal of the origin over `ZMod p`, then so does its
 coefficientwise lift over `ℤ`. -/
@@ -58,7 +52,7 @@ lemma modularPolynomialLift_mem_origin_power {σ : Type*} {p k : ℕ}
     modularPolynomialLift f ∈ idealOfVars σ ℤ ^ k := by
   rw [mem_pow_idealOfVars_iff'] at hf ⊢
   intro e he
-  rw [coeff_modularPolynomialLift, hf e he, ZMod.val_zero, Nat.cast_zero]
+  simp [coeff_modularPolynomialLift, hf e he]
 
 end
 end CCDN

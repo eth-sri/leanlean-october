@@ -9,6 +9,7 @@ public import CCDN.Hypersurface.UniversalHyperplaneRestriction
 public import CCDN.Noether.UniversalHomogeneousForm
 import CCDN.Hypersurface.CoefficientwiseSubstitution
 import CCDN.Hypersurface.GoodHyperplaneReindex
+import CCDN.Noether.AmbientNoetherVanishing
 import CCDN.Noether.UniversalNoetherForms
 
 /-! Effective hyperplane avoidance from the universal Noether forms.
@@ -76,7 +77,8 @@ theorem exists_effective_hyperplane_avoidance {n : ℕ}
   let q := graphHyperplaneRestriction a (map (Int.castRingHom ℚ) f)
   have hq : q.IsHomogeneous (k + 2) :=
     graphHyperplaneRestriction_homogeneous a (hf.map (Int.castRingHom ℚ))
-  obtain ⟨Φ,hΦ,hn⟩ := universalNoetherForms_nonvanishing k q hq ha
+  obtain ⟨rows, cols, m, hn⟩ := exists_ambientNoetherForm_nonzero k q hq ha
+  let Φ := ambientNoetherForm (Option (Fin (2 + n))) k rows cols m
   let H := homogeneousCoefficientSpecialization (k + 2) (universalHyperplaneRestriction f) Φ
   let A : Option (Option (Fin (2 + n))) → ℚ :=
     fun i => Option.elim i 1 (fun j => -a j)
@@ -84,37 +86,32 @@ theorem exists_effective_hyperplane_avoidance {n : ℕ}
       homogeneousCoefficientSpecialization (k + 2) q Φ := by
     dsimp only [H, A]
     rw [hyperplaneNoether_specialize, scaledHyperplaneRestriction_normalized]
-  have hH : H ≠ 0 := by
-    intro hz
-    apply hn
-    rw [← hvalue, hz, map_zero]
+  have hH : H ≠ 0 := fun hz => hn (by rw [← hvalue, hz, map_zero])
   have hHhom : H.IsHomogeneous ((k + 2) * ((k + 2) ^ 2 - 1)) :=
     homogeneousCoefficientSpecialization_homogeneous _ _ _ _
       (universalHyperplaneRestriction_coefficientwiseHomogeneous hf) Φ
-      (universalNoetherForms_homogeneous k Φ hΦ)
+      (ambientNoetherForm_homogeneous _ k rows cols m)
   let G := X none * H
   have hG : G ≠ 0 := mul_ne_zero (X_ne_zero none) hH
   have hGhom : G.IsHomogeneous ((k + 2) * ((k + 2) ^ 2 - 1) + 1) := by
     simpa only [add_comm 1] using (isHomogeneous_X ℤ none).mul hHhom
-  refine ⟨G,hG,hGhom,?_,?_⟩
+  refine ⟨G, hG, hGhom, ?_, ?_⟩
   · rw [hGhom.totalDegree hG]
     have hr : 0 < (k + 2) ^ 2 - 1 := by
-      have hh : 4 ≤ (k + 2) ^ 2 := by nlinarith
+      have : 4 ≤ (k + 2) ^ 2 := by nlinarith
       omega
     have hp : 1 ≤ (k + 2) * ((k + 2) ^ 2 - 1) := Nat.succ_le_of_lt (Nat.mul_pos (by omega) hr)
     nlinarith
   · intro K _ A hbad
     change (eval₂Hom (Int.castRingHom K) A) (X none * H) = 0
-    rw [map_mul]
-    have hx : eval₂Hom (Int.castRingHom K) A (X none) = A none := eval₂_X _ _ _
-    rw [hx]
+    rw [map_mul, show eval₂Hom (Int.castRingHom K) A (X none) = A none from eval₂_X _ _ _]
     by_cases hA : A none = 0
     · rw [hA, zero_mul]
     · have hh := scaledHyperplaneRestriction_not_absolutely_irreducible A hA
         (hf.map (Int.castRingHom K)) (hbad hA)
-      have hz := universalNoetherForms_vanish k
+      have hz := ambientNoetherForm_eq_zero_of_not_absolutely_irreducible k
         (scaledHyperplaneRestriction A (map (Int.castRingHom K) f))
-        (scaledHyperplaneRestriction_homogeneous A (hf.map (Int.castRingHom K))) hh Φ hΦ
+        (scaledHyperplaneRestriction_homogeneous A (hf.map (Int.castRingHom K))) hh rows cols m
       change A none * eval₂Hom (Int.castRingHom K) A
         (homogeneousCoefficientSpecialization (k + 2) (universalHyperplaneRestriction f) Φ) = 0
       rw [hyperplaneNoether_specialize, hz, mul_zero]

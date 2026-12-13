@@ -10,33 +10,19 @@ public import Mathlib.RingTheory.MvPolynomial.Ideal
 import CCDN.Determinant.ModularOriginGenerators
 import Mathlib.Tactic.LinearCombination
 
-/-! Uniform finite p-adic approximation by weighted local generators
-at a possibly singular plane-curve residue point. -/
-
 @[expose] public section
 namespace CCDN
 noncomputable section
 open MvPolynomial
 
-/-- If every coordinate of `x` is divisible by `p`, then `p ^ N` divides `u(x)` for every integer
-polynomial `u` in the `N`-th power of the ideal of the origin. -/
 lemma origin_power_eval_dvd {σ : Type*} (p : ℤ) (x : σ → ℤ) (hx : ∀ j, p ∣ x j)
     {N : ℕ} {u : MvPolynomial σ ℤ} (hu : u ∈ idealOfVars σ ℤ ^ N) :
     p ^ N ∣ eval x u := by
-  have hI : idealOfVars σ ℤ ≤ (Ideal.span {p}).comap (eval x) := by
-    apply Ideal.span_le.mpr
-    rintro _ ⟨j, rfl⟩
-    change eval x (X j) ∈ Ideal.span {p}
-    rw [eval_X]
-    exact Ideal.mem_span_singleton.mpr (hx j)
-  have hpow := (pow_le_pow_left' hI N).trans (Ideal.le_comap_pow (eval x) N)
-  have hmem := hpow hu
-  change eval x u ∈ (Ideal.span {p}) ^ N at hmem
-  rw [Ideal.span_singleton_pow] at hmem
-  exact Ideal.mem_span_singleton.mp hmem
+  have hI : idealOfVars σ ℤ ≤ (Ideal.span {p}).comap (eval x) :=
+    Ideal.span_le.mpr fun _ ⟨j, hj⟩ => hj ▸ by change eval x (X j) ∈ Ideal.span {p}; rw [eval_X]; exact Ideal.mem_span_singleton.mpr (hx j)
+  have hmem : eval x u ∈ (Ideal.span {p}) ^ N := ((pow_le_pow_left' hI N).trans (Ideal.le_comap_pow (eval x) N)) hu
+  rwa [Ideal.span_singleton_pow, Ideal.mem_span_singleton] at hmem
 
-/-- Iterating the explicit p-divisible error yields a representation to any
-fixed precision, uniformly over every integral zero in the origin residue class. -/
 lemma integer_generators_approximate_mod {σ : Type*} {p N : ℕ} (f : MvPolynomial σ ℤ)
     (r : ℕ → ℕ) (g : (k : ℕ) → Fin (r k) → MvPolynomial σ ℤ)
     (hrep : ∀ u, ∃ (c : (k : Fin N) → Fin (r k.val) → ℤ) (h v w : MvPolynomial σ ℤ),
@@ -46,41 +32,26 @@ lemma integer_generators_approximate_mod {σ : Type*} {p N : ℕ} (f : MvPolynom
     ∃ c : (k : Fin N) → Fin (r k.val) → ℤ, ∀ x : σ → ℤ,
       (p : ℤ) ^ N ∣ eval x f → (∀ j, (p : ℤ) ∣ x j) →
       (p : ℤ) ^ N ∣ eval x u - ∑ k : Fin N, ∑ j, c k j * eval x (g k.val j) := by
-  have hprec : ∀ k ≤ N, ∀ u : MvPolynomial σ ℤ,
+  suffices hprec : ∀ k ≤ N, ∀ u : MvPolynomial σ ℤ,
       ∃ c : (j : Fin N) → Fin (r j.val) → ℤ, ∀ x : σ → ℤ,
         (p : ℤ) ^ N ∣ eval x f → (∀ j, (p : ℤ) ∣ x j) →
-        (p : ℤ) ^ k ∣ eval x u - ∑ j : Fin N, ∑ l, c j l * eval x (g j.val l) := by
-    intro k
-    induction k with
-    | zero =>
-      intro _ u
-      exact ⟨fun _ _ => 0, fun _ _ _ => by simp only [pow_zero, one_dvd]⟩
-    | succ k ih =>
-      intro hk u
-      obtain ⟨c, h, v, w, hv, he⟩ := hrep u
-      obtain ⟨b, hb⟩ := ih (by omega) w
-      refine ⟨fun j l => c j l + (p : ℤ) * b j l, ?_⟩
-      intro x hfx hx
-      have hvdiv := origin_power_eval_dvd (p : ℤ) x hx hv
-      have hbdiv := hb x hfx hx
-      have heval := congrArg (eval x) he
-      simp only [eval_sub, eval_add, map_sum, smul_eq_C_mul, eval_mul, eval_C] at heval
-      have heq : eval x u - ∑ j : Fin N, ∑ l, (c j l + (p : ℤ) * b j l) * eval x (g j.val l) =
-          eval x f * eval x h + eval x v +
-            (p : ℤ) * (eval x w - ∑ j : Fin N, ∑ l, b j l * eval x (g j.val l)) := by
-        simp only [add_mul, Finset.sum_add_distrib, mul_assoc, ← Finset.mul_sum]
-        linear_combination heval
-      rw [heq]
-      apply dvd_add (dvd_add
-        ((pow_dvd_pow (p : ℤ) hk).trans (dvd_mul_of_dvd_left hfx _))
-        ((pow_dvd_pow (p : ℤ) hk).trans hvdiv))
-      simpa only [pow_succ, mul_comm (p : ℤ)] using mul_dvd_mul_left (p : ℤ) hbdiv
-  exact hprec N le_rfl u
+        (p : ℤ) ^ k ∣ eval x u - ∑ j : Fin N, ∑ l, c j l * eval x (g j.val l) from hprec N le_rfl u
+  intro k; induction k with
+  | zero => exact fun _ _ => ⟨fun _ _ => 0, fun _ _ _ => by simp⟩
+  | succ k ih =>
+    intro hk u
+    obtain ⟨c, h, v, w, hv, he⟩ := hrep u
+    obtain ⟨b, hb⟩ := ih (by omega) w
+    refine ⟨fun j l => c j l + (p : ℤ) * b j l, fun x hfx hx => ?_⟩
+    have heval := congrArg (eval x) he
+    simp only [eval_sub, eval_add, map_sum, smul_eq_C_mul, eval_mul, eval_C] at heval
+    rw [show eval x u - ∑ j : Fin N, ∑ l, (c j l + (p : ℤ) * b j l) * eval x (g j.val l) =
+      eval x f * eval x h + eval x v + (p : ℤ) * (eval x w - ∑ j : Fin N, ∑ l, b j l * eval x (g j.val l)) by
+      simp only [add_mul, Finset.sum_add_distrib, mul_assoc, ← Finset.mul_sum]; linear_combination heval]
+    exact dvd_add (dvd_add ((pow_dvd_pow (p : ℤ) hk).trans (dvd_mul_of_dvd_left hfx _))
+      ((pow_dvd_pow (p : ℤ) hk).trans (origin_power_eval_dvd (p : ℤ) x hx hv)))
+      (by simpa only [pow_succ, mul_comm (p : ℤ)] using mul_dvd_mul_left (p : ℤ) (hb x hfx hx))
 
-/-- For a plane equation of multiplicity `μ` at the origin modulo `p`, a family of at most `μ`
-integer homogeneous generators in each degree approximates every polynomial modulo `p^N` at all
-zeros of `f` modulo `p^N` divisible by `p`, with one choice of coefficients for all such zeros.
-This permits normalization of projective points modulo prime powers. -/
 theorem exists_singular_plane_approximation_mod {p μ : ℕ} [Fact p.Prime]
     (f : MvPolynomial (Fin 2) ℤ)
     (hf : map (Int.castRingHom (ZMod p)) f ∈ idealOfVars (Fin 2) (ZMod p) ^ μ)

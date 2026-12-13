@@ -10,18 +10,11 @@ public import CCDN.Surface.TopFormAuxiliary
 import CCDN.Surface.NonlinearCount
 import CCDN.Surface.TopFormSurfaceComponents
 
-/-! For an auxiliary section of a surface of degree at least sixteen,
-all nonlinear components together contribute O(d^18 B) bounded integer points.
-The union of the degree-one components is not covered by this estimate. -/
-
 @[expose] public section
 namespace CCDN
 noncomputable section
 open MvPolynomial
 
-/-- The nonlinear part of the corrected large-degree surface bound, using
-constructed components and the curve counting theorem. The
-constant precedes the surface equation, its coefficients, and the box radius. -/
 theorem top_form_surface_nonlinear_count :
     ∃ A : ℝ, 0 < A ∧
       ∀ f : MvPolynomial (Fin 3) ℤ,
@@ -33,8 +26,7 @@ theorem top_form_surface_nonlinear_count :
           (∀ x : IntPoint 3, InBox x B → eval x f = 0 →
             ∃ P ∈ S, rationalPoint x ∈ idealZeroLocus P) ∧
           ((∑ P ∈ S, δ P : ℕ) : ℝ) ≤ topFormAuxiliaryConstant 1 *
-            (f.totalDegree : ℝ) ^ (9 / 2 : ℝ) *
-              B ^ (1 / (f.totalDegree : ℝ) ^ (1 / 2 : ℝ)) ∧
+            (f.totalDegree : ℝ) ^ (9 / 2 : ℝ) * B ^ (1 / (f.totalDegree : ℝ) ^ (1 / 2 : ℝ)) ∧
           (count (⋃ P ∈ S.filter (fun P => 2 ≤ δ P), idealZeroLocus P) B : ℝ) ≤
             A * (f.totalDegree : ℝ) ^ 18 * B ∧
           (count (zeroLocus (map (Int.castRingHom ℚ) f) \
@@ -44,53 +36,28 @@ theorem top_form_surface_nonlinear_count :
   obtain ⟨K, hK, hcount⟩ := nonlinear_curve_union_bound
   let C := topFormAuxiliaryConstant 1
   have hC : 0 < C := topFormAuxiliaryConstant_pos 1
-  let A := K * Real.exp 1 * (480 * C + 2 * C ^ 4)
-  refine ⟨A, by dsimp only [A]; positivity, ?_⟩
-  intro f hir hd B hB
-  obtain ⟨g, _, _, _, _, S, δ, hcomponents, _, hsum, _, hcover⟩ :=
-    top_form_surface_curve_components f hir hB
-  let T := S.filter (fun P => 2 ≤ δ P)
+  refine ⟨K * Real.exp 1 * (480 * C + 2 * C ^ 4), by positivity, fun f hir hd B hB => ?_⟩
+  obtain ⟨g, _, _, _, _, S, δ, hcomp, _, hsum, _, hcover⟩ := top_form_surface_curve_components f hir hB
+  let T := S.filter fun P => 2 ≤ δ P
   let L := ⋃ P ∈ S.filter (fun P => δ P = 1), idealZeroLocus P
-  have hcurves (P : Ideal (CoordinatePolynomial 3)) (hP : P ∈ T) :
-      P.IsPrime ∧ 2 ≤ δ P ∧ HasAffineCurveDegree P (δ P) := by
-    obtain ⟨hPS, hδ⟩ := Finset.mem_filter.mp hP
-    exact ⟨(hcomponents P hPS).isPrime, hδ, (hcomponents P hPS).degree⟩
-  have hsubsum : (∑ P ∈ T, δ P) ≤ ∑ P ∈ S, δ P :=
-    Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) (by intros; omega)
-  have hTsum : (∑ P ∈ T, (δ P : ℝ)) ≤
-      C * (f.totalDegree : ℝ) ^ (9 / 2 : ℝ) * B ^ (1 / Real.sqrt f.totalDegree) := by
-    have hcast : ((∑ P ∈ T, δ P : ℕ) : ℝ) ≤ ((∑ P ∈ S, δ P : ℕ) : ℝ) := by
-      exact_mod_cast hsubsum
-    simpa only [Nat.cast_sum, ← Real.sqrt_eq_rpow] using hcast.trans hsum
-  have hnonlinear : (count (⋃ P ∈ T, idealZeroLocus P) B : ℝ) ≤
-      A * (f.totalDegree : ℝ) ^ 18 * B :=
-    hcount T δ f.totalDegree hd C B hC.le hB hcurves hTsum
-  have houtside :
-      count (zeroLocus (map (Int.castRingHom ℚ) f) \ L) B ≤
-        count (⋃ P ∈ T, idealZeroLocus P) B := by
-    apply Finset.card_le_card
-    intro x hx
+  have hTsum : (∑ P ∈ T, (δ P : ℝ)) ≤ C * (f.totalDegree : ℝ) ^ (9 / 2 : ℝ) * B ^ (1 / Real.sqrt f.totalDegree) := by
+    have hc : ((∑ P ∈ T, δ P : ℕ) : ℝ) ≤ ((∑ P ∈ S, δ P : ℕ) : ℝ) := by
+      exact_mod_cast Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) (by intros; omega)
+    simpa only [Nat.cast_sum, ← Real.sqrt_eq_rpow] using hc.trans hsum
+  have hnl := hcount T δ f.totalDegree hd C B hC.le hB
+    (fun P hP => ⟨(hcomp P (Finset.mem_filter.mp hP).1).isPrime, (Finset.mem_filter.mp hP).2,
+      (hcomp P (Finset.mem_filter.mp hP).1).degree⟩) hTsum
+  have hout : count (zeroLocus (map (Int.castRingHom ℚ) f) \ L) B ≤ count (⋃ P ∈ T, idealZeroLocus P) B := by
+    refine Finset.card_le_card fun x hx => ?_
     obtain ⟨hbox, hxf, hxL⟩ := mem_integralPoints.mp hx
-    have hzero : eval x f = 0 := by
-      apply Int.cast_injective (α := ℚ)
-      change (Int.castRingHom ℚ) (eval x f) = (Int.castRingHom ℚ) 0
-      rw [map_eval, map_zero]
-      exact hxf
+    have hzero : eval x f = 0 := Int.cast_injective (α := ℚ) (by
+      change (Int.castRingHom ℚ) (eval x f) = (Int.castRingHom ℚ) 0; rwa [map_eval, map_zero])
     obtain ⟨P, hPS, hxP⟩ := hcover x hbox hzero
-    have hpositive := (hcomponents P hPS).pos
-    have hnotone : δ P ≠ 1 := by
-      intro hone
-      apply hxL
-      exact Set.mem_iUnion.mpr ⟨P, Set.mem_iUnion.mpr
-        ⟨Finset.mem_filter.mpr ⟨hPS, hone⟩, hxP⟩⟩
-    have hPT : P ∈ T := Finset.mem_filter.mpr ⟨hPS, by omega⟩
-    exact mem_integralPoints.mpr ⟨hbox,
-      Set.mem_iUnion.mpr ⟨P, Set.mem_iUnion.mpr ⟨hPT, hxP⟩⟩⟩
-  refine ⟨S, δ, ?_, hcover, hsum, hnonlinear, ?_⟩
-  · exact fun P hPS => ⟨(hcomponents P hPS).toIsSurfaceCurve, (hcomponents P hPS).pos⟩
-  · have hh : (count (zeroLocus (map (Int.castRingHom ℚ) f) \ L) B : ℝ) ≤
-        (count (⋃ P ∈ T, idealZeroLocus P) B : ℝ) := by exact_mod_cast houtside
-    exact hh.trans hnonlinear
+    have hne1 : δ P ≠ 1 := fun hone => hxL (Set.mem_iUnion.mpr ⟨P, Set.mem_iUnion.mpr ⟨Finset.mem_filter.mpr ⟨hPS, hone⟩, hxP⟩⟩)
+    exact mem_integralPoints.mpr ⟨hbox, Set.mem_iUnion.mpr ⟨P, Set.mem_iUnion.mpr
+      ⟨Finset.mem_filter.mpr ⟨hPS, by have := (hcomp P hPS).pos; omega⟩, hxP⟩⟩⟩
+  exact ⟨S, δ, fun P hPS => ⟨(hcomp P hPS).toIsSurfaceCurve, (hcomp P hPS).pos⟩, hcover, hsum, hnl,
+    (by exact_mod_cast hout : (count (zeroLocus (map (Int.castRingHom ℚ) f) \ L) B : ℝ) ≤ _).trans hnl⟩
 
 end
 end CCDN

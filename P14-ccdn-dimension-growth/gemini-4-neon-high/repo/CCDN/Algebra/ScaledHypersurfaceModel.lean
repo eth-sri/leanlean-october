@@ -29,10 +29,8 @@ lemma scaledHomogenize_map {R S : Type*} [CommRing R] [CommRing S] {n : ℕ}
   classical
   simp only [scaledHomogenize, map_sum, map_monomial, map_mul, map_pow, coeff_map]
   symm
-  apply Finset.sum_subset (support_map_subset _ _)
-  intro m _ hm
-  have hz : φ (f.coeff m) = 0 := by simpa only [coeff_map] using notMem_support_iff.mp hm
-  simp only [hz, mul_zero, monomial_zero]
+  refine Finset.sum_subset (support_map_subset _ _) fun m _ hm => ?_
+  simp [show φ (f.coeff m) = 0 by simpa only [coeff_map] using notMem_support_iff.mp hm]
 
 /-- Over a field, every nonzero scaling of an irreducible affine equation
 has an irreducible homogeneous model. -/
@@ -40,25 +38,20 @@ theorem scaledHomogenize_irreducible {K : Type*} [Field K] {n : ℕ}
     (f : MvPolynomial (Fin n) K) (hir : Irreducible f) {h : K} (hh : h ≠ 0) :
     Irreducible (scaledHomogenize f.totalDegree h f) := by
   let F := scaledHomogenize f.totalDegree h f
-  have hF0 : F ≠ 0 := scaledHomogenize_ne_zero _ hh hir.ne_zero
-  have hFhom : F.IsHomogeneous f.totalDegree := scaledHomogenize_homogeneous h f le_rfl
   let G := firstCoordinateScale K h hh F
-  have hG0 : G ≠ 0 := (firstCoordinateScale K h hh).injective.ne (by simpa using hF0)
-  have hGhom : G.IsHomogeneous f.totalDegree := firstCoordinateScaleHom_homogeneous h hFhom
+  have hG0 : G ≠ 0 := (firstCoordinateScale K h hh).injective.ne
+    (by simpa using scaledHomogenize_ne_zero f.totalDegree hh hir.ne_zero)
   have hchart : affineChart n G = C (h ^ f.totalDegree) * f := by
-    rw [show affineChart n G = homogeneousSlice n h F from
-      (homogeneousSlice_eq_chart_scale h F).symm]
+    rw [show affineChart n G = homogeneousSlice n h F from (homogeneousSlice_eq_chart_scale h F).symm]
     exact homogeneousSlice_scaledHomogenize h f le_rfl
-  have hunit : IsUnit (C (h ^ f.totalDegree) : MvPolynomial (Fin n) K) :=
-    (isUnit_iff_ne_zero.mpr (pow_ne_zero _ hh)).map C
-  have hchartir : Irreducible (affineChart n G) := by
-    rw [hchart]
-    exact (irreducible_isUnit_mul hunit).mpr hir
-  have hchartdeg : (affineChart n G).totalDegree = G.totalDegree := by
-    rw [hchart, totalDegree_mul_of_isDomain (C_eq_zero.not.mpr (pow_ne_zero _ hh)) hir.ne_zero,
+  have hGhom : G.IsHomogeneous f.totalDegree :=
+    firstCoordinateScaleHom_homogeneous h (scaledHomogenize_homogeneous h f le_rfl)
+  refine (MulEquiv.irreducible_iff (f := firstCoordinateScale K h hh)).mp
+    (irreducible_of_affineChart_irreducible G ?_ ?_)
+  · rw [hchart, totalDegree_mul_of_isDomain (C_eq_zero.not.mpr (pow_ne_zero _ hh)) hir.ne_zero,
       totalDegree_C, zero_add, hGhom.totalDegree hG0]
-  exact (MulEquiv.irreducible_iff (f := firstCoordinateScale K h hh)).mp
-    (irreducible_of_affineChart_irreducible G hchartdeg hchartir)
+  · rw [hchart]
+    exact (irreducible_isUnit_mul ((isUnit_iff_ne_zero.mpr (pow_ne_zero _ hh)).map C)).mpr hir
 
 /-- Prime scaling preserves integer irreducibility whenever it preserves
 primitivity; avoiding the constant coefficient discharges that condition. -/
@@ -67,14 +60,10 @@ theorem scaledHomogenize_integer_irreducible {n : ℕ}
     (hir : Irreducible f) (hd : 0 < f.totalDegree)
     {p : ℕ} (hp : p.Prime) (hp0 : ¬ (p : ℤ) ∣ f.coeff 0) :
     Irreducible (scaledHomogenize f.totalDegree (p : ℤ) f) := by
-  apply (hprim.scaledHomogenize f.totalDegree hp hp0).irreducible_of_rational_map
-  rw [scaledHomogenize_map]
-  have hdeg : (map (Int.castRingHom ℚ) f).totalDegree = f.totalDegree :=
-      totalDegree_map_of_injective Int.cast_injective _
-  rw [← hdeg]
+  refine (hprim.scaledHomogenize f.totalDegree hp hp0).irreducible_of_rational_map ?_
+  rw [scaledHomogenize_map, ← totalDegree_map_of_injective (f := Int.castRingHom ℚ) Int.cast_injective f]
   exact scaledHomogenize_irreducible _ (rational_map_irreducible_of_integer f hir hd)
-    (by simpa only [Int.coe_castRingHom, Int.cast_natCast] using
-      (show (p : ℚ) ≠ 0 by exact_mod_cast hp.ne_zero))
+    (by simpa using (show (p : ℚ) ≠ 0 by exact_mod_cast hp.ne_zero))
 
 end
 end CCDN

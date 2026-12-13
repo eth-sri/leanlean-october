@@ -28,18 +28,15 @@ variables. -/
 theorem card_degree_eq (n M : ℕ) :
     Nat.card {p : Fin (n + 1) →₀ ℕ // p.degree = M} = (n + M).choose M := by
   rw [Nat.card_congr (degreeEqEquivSym (Fin (n + 1)) M), Nat.card_eq_fintype_card,
-    Sym.card_sym_eq_choose]
-  simp only [Fintype.card_fin]
-  congr 1
-  omega
+    Sym.card_sym_eq_choose, Fintype.card_fin]
+  congr 1; omega
 
 /-- A canonical finite indexing of all degree-`M` monomials in `n+1` variables. -/
 def homogeneousExponentEquiv (n M : ℕ) :
     Fin ((n + M).choose M) ≃ {p : Fin (n + 1) →₀ ℕ // p.degree = M} := by
-  let e := degreeEqEquivSym (Fin (n + 1)) M
-  let _ := Fintype.ofEquiv (Sym (Fin (n + 1)) M) e.symm
-  have hc : Fintype.card {p : Fin (n + 1) →₀ ℕ // p.degree = M} =
-      (n + M).choose M := by rw [← Nat.card_eq_fintype_card, card_degree_eq]
+  let _ := Fintype.ofEquiv (Sym (Fin (n + 1)) M) (degreeEqEquivSym (Fin (n + 1)) M).symm
+  have hc : Fintype.card {p : Fin (n + 1) →₀ ℕ // p.degree = M} = (n + M).choose M := by
+    rw [← Nat.card_eq_fintype_card, card_degree_eq]
   exact (finCongr hc.symm).trans (Fintype.equivFin _).symm
 
 /-- The list of all exponent vectors of total degree `M` in `n + 1` variables, indexed by
@@ -59,19 +56,16 @@ lemma homogeneousMonomials_degree (n M : ℕ) (j : Fin ((n + M).choose M)) :
 /-- Every exponent vector of total degree `M` in `n + 1` variables occurs in
 `homogeneousMonomials n M`. -/
 lemma homogeneousMonomials_surjective (n M : ℕ) (p : Fin (n + 1) →₀ ℕ)
-    (hp : p.degree = M) : ∃ j, homogeneousMonomials n M j = p := by
-  obtain ⟨j, hj⟩ := (homogeneousExponentEquiv n M).surjective ⟨p, hp⟩
-  exact ⟨j, congrArg Subtype.val hj⟩
+    (hp : p.degree = M) : ∃ j, homogeneousMonomials n M j = p :=
+  let ⟨j, hj⟩ := (homogeneousExponentEquiv n M).surjective ⟨p, hp⟩
+  ⟨j, congrArg Subtype.val hj⟩
 
 /-- An integer combination of the degree-`M` monomials `homogeneousMonomials n M` is a
 homogeneous polynomial of degree `M`. -/
 theorem polynomialOfCoefficients_homogeneous (n M : ℕ)
     (v : Fin ((n + M).choose M) → ℤ) :
-    (polynomialOfCoefficients (homogeneousMonomials n M) v).IsHomogeneous M := by
-  apply IsHomogeneous.sum
-  intro j _
-  apply isHomogeneous_monomial
-  exact homogeneousMonomials_degree n M j
+    (polynomialOfCoefficients (homogeneousMonomials n M) v).IsHomogeneous M :=
+  IsHomogeneous.sum _ _ _ fun j _ => isHomogeneous_monomial _ (homogeneousMonomials_degree n M j)
 
 end
 end CCDN

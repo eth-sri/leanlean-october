@@ -35,28 +35,16 @@ theorem separator_powers_independent {K A ι : Type*} [Field K] [CommRing A]
   | zero => exact linearIndependent_empty_type
   | succ N ih =>
     rw [Fintype.linearIndependent_iff]
-    intro a ha t
-    have hconst (i : ι) : a (i, 0) = 0 := by
-      have he := congrArg (φ i) ha
-      simpa [Fintype.sum_prod_type, Fin.sum_univ_succ, hzero, hsep, eq_comm] using he
-    have htail : ∑ t : ι × Fin N, a (t.1, t.2.succ) • (h t.1 * l ^ t.2.val) = 0 := by
-      apply (mul_left_cancel₀ hl)
-      rw [mul_zero, Finset.mul_sum]
-      have he : (∑ t : ι × Fin (N + 1), a t • (h t.1 * l ^ t.2.val)) =
-          ∑ t : ι × Fin N, l * (a (t.1, t.2.succ) • (h t.1 * l ^ t.2.val)) := by
+    intro a ha ⟨i, k⟩
+    have hconst (j : ι) : a (j, 0) = 0 := by
+      simpa [Fintype.sum_prod_type, Fin.sum_univ_succ, hzero, hsep, eq_comm] using congrArg (φ j) ha
+    have hcoeff := Fintype.linearIndependent_iff.mp ih (fun t => a (t.1, t.2.succ)) <|
+      mul_left_cancel₀ hl <| by
+        rw [mul_zero, Finset.mul_sum, ← ha]
         simp only [Fintype.sum_prod_type, Fin.sum_univ_succ, hconst, zero_smul, zero_add]
-        apply Finset.sum_congr rfl
-        intro i _
-        apply Finset.sum_congr rfl
-        intro k _
-        simp only [Fin.val_succ, pow_succ, Algebra.smul_def]
-        ring
-      rw [← he]
-      exact ha
-    have hcoeff := Fintype.linearIndependent_iff.mp ih
-      (fun t => a (t.1, t.2.succ)) htail
-    obtain ⟨i, k⟩ := t
-    refine Fin.cases (hconst i) (fun k => hcoeff (i, k)) k
+        refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun m _ => ?_
+        simp only [Fin.val_succ, pow_succ, Algebra.smul_def]; ring
+    exact Fin.cases (hconst i) (fun k => hcoeff (i, k)) k
 
 /-- Explicit polynomial interpolation at a finite family of distinct affine points. -/
 theorem exists_point_separators {K σ ι : Type*} [Field K] [Fintype ι] [DecidableEq ι]
@@ -65,31 +53,22 @@ theorem exists_point_separators {K σ ι : Type*} [Field K] [Fintype ι] [Decida
       MvPolynomial.eval (z i) (h j) = if i = j then 1 else 0 := by
   classical
   have hex (i : ι) : ∃ h : MvPolynomial σ K,
-      MvPolynomial.eval (z i) h = 1 ∧
-      ∀ j, j ≠ i → MvPolynomial.eval (z j) h = 0 := by
-    have hcoords (j : {j : ι // j ≠ i}) : ∃ k, z i k ≠ z j.val k :=
-      Function.ne_iff.mp (fun he => j.property (hz he).symm)
-    choose k hk using hcoords
+      MvPolynomial.eval (z i) h = 1 ∧ ∀ j, j ≠ i → MvPolynomial.eval (z j) h = 0 := by
+    choose k hk using fun j : {j : ι // j ≠ i} =>
+      Function.ne_iff.mp fun he => j.2 (hz he).symm
     let factor (j : {j : ι // j ≠ i}) : MvPolynomial σ K :=
-      MvPolynomial.C ((z i (k j) - z j.val (k j))⁻¹) *
-        (MvPolynomial.X (k j) - MvPolynomial.C (z j.val (k j)))
-    refine ⟨∏ j, factor j, ?_, ?_⟩
+      MvPolynomial.C ((z i (k j) - z j.1 (k j))⁻¹) *
+        (MvPolynomial.X (k j) - MvPolynomial.C (z j.1 (k j)))
+    refine ⟨∏ j, factor j, ?_, fun j hji => ?_⟩
     · rw [MvPolynomial.eval_prod]
-      apply Finset.prod_eq_one
-      intro j _
-      simp only [factor, MvPolynomial.eval_mul, MvPolynomial.eval_C,
-        MvPolynomial.eval_sub, MvPolynomial.eval_X]
-      exact inv_mul_cancel₀ (sub_ne_zero.mpr (hk j))
-    · intro j hji
-      rw [MvPolynomial.eval_prod]
-      apply Finset.prod_eq_zero (Finset.mem_univ (⟨j, hji⟩ : {j : ι // j ≠ i}))
-      simp [factor]
+      exact Finset.prod_eq_one fun j _ => by
+        simpa [factor] using inv_mul_cancel₀ (sub_ne_zero.mpr (hk j))
+    · rw [MvPolynomial.eval_prod]
+      exact Finset.prod_eq_zero (Finset.mem_univ (⟨j, hji⟩ : {j : ι // j ≠ i})) (by simp [factor])
   choose h hon hoff using hex
-  refine ⟨h, ?_⟩
-  intro i j
+  refine ⟨h, fun i j => ?_⟩
   by_cases he : i = j
-  · subst j
-    simpa using hon i
+  · subst j; simpa using hon i
   · simpa [he] using hoff j i he
 
 end

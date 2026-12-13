@@ -11,46 +11,11 @@ import CCDN.ForMathlib.MvPolynomial
 import CCDN.Plane.FullDegreeSectionIrreducibility
 import Mathlib.Algebra.MvPolynomial.Funext
 
-/-! All coefficients of the universal witness vanish at a degree-dropping or
-reducible ambient reduction. A nonzero integer coefficient therefore detects
-every sufficiently large bad prime, in arbitrary ambient dimension. -/
-
 @[expose] public section
 namespace CCDN
 noncomputable section
 open MvPolynomial
 
-/-- Bad ambient reduction forces the ENTIRE parameter polynomial to vanish.
-The target field is infinite, so it suffices to inspect sections. -/
-private theorem universalPlaneBadWitness_map_eq_zero_of_bad
-    {R L σ : Type*} [CommRing R] [Field L] [Infinite L] {p : ℕ} [CharP L p]
-    (φ : R →+* L) (f : MvPolynomial σ R) (hpos : 0 < f.totalDegree)
-    (hchar : f.totalDegree < p)
-    (rows : Fin (2 * f.totalDegree ^ 2 - 1) → ℕ × ℕ)
-    (cols : Fin (2 * f.totalDegree ^ 2 - 1) → ClosedFormColumns f.totalDegree)
-    (hbad : (MvPolynomial.map φ f).totalDegree ≠ f.totalDegree ∨
-      ¬Irreducible (MvPolynomial.map φ f)) :
-    MvPolynomial.map φ (universalPlaneBadWitness f rows cols) = 0 := by
-  apply MvPolynomial.funext
-  intro v
-  rw [map_zero]
-  by_contra h
-  let ψ : MvPolynomial (PlaneParameters σ) R →+* L := (eval v).comp (MvPolynomial.map φ)
-  have hg := universalPlaneBadWitness_good_specialization f hpos (.of_charP hchar) rows cols ψ h
-  have he : universalPlaneSection (MvPolynomial.map φ f) v =
-      bivariateMap ψ (universalPlanePolynomial f) := by
-    rw [universalPlaneSection, universalPlanePolynomial_map, ← bivariateMap_comp_apply]
-  have hdle : (MvPolynomial.map φ f).totalDegree ≤ f.totalDegree := totalDegree_map_le _ _
-  have hs := universalPlanePolynomial_specialization_totalDegree (MvPolynomial.map φ f) (eval v)
-  change bivariateTotalDegree (universalPlaneSection (MvPolynomial.map φ f) v) ≤ _ at hs
-  rw [he, hg.2.1] at hs
-  have hd : (MvPolynomial.map φ f).totalDegree = f.totalDegree := le_antisymm hdle hs
-  have hi : Irreducible (MvPolynomial.map φ f) :=
-    irreducible_of_full_degree_planeSection _ v (he ▸ hg.2.2) (by rw [he, hg.2.1, hd])
-  exact hbad.elim (fun hh => hh hd) (fun hh => hh hi)
-
-/-- Every coefficient is divisible by a bad prime above the degree. Degree
-loss, including the zero reduction, is included in the predicate. -/
 theorem bad_prime_dvd_universalPlaneBadWitness_coeff
     {σ : Type*} (f : MvPolynomial σ ℤ) (hpos : 0 < f.totalDegree)
     (rows : Fin (2 * f.totalDegree ^ 2 - 1) → ℕ × ℕ)
@@ -62,15 +27,24 @@ theorem bad_prime_dvd_universalPlaneBadWitness_coeff
     (e : PlaneParameters σ →₀ ℕ) :
     (p : ℤ) ∣ (universalPlaneBadWitness f rows cols).coeff e := by
   let L := AlgebraicClosure (ZMod p)
-  have hz :=
-    universalPlaneBadWitness_map_eq_zero_of_bad (Int.castRingHom L) f hpos hp rows cols hbad
+  have hz : MvPolynomial.map (Int.castRingHom L) (universalPlaneBadWitness f rows cols) = 0 :=
+    MvPolynomial.funext fun v => by
+      rw [map_zero]; by_contra h
+      let ψ : MvPolynomial (PlaneParameters σ) ℤ →+* L := (eval v).comp (MvPolynomial.map (Int.castRingHom L))
+      have hg := universalPlaneBadWitness_good_specialization f hpos (.of_charP hp) rows cols ψ h
+      have he : universalPlaneSection (MvPolynomial.map (Int.castRingHom L) f) v =
+          bivariateMap ψ (universalPlanePolynomial f) := by
+        rw [universalPlaneSection, universalPlanePolynomial_map, ← bivariateMap_comp_apply]
+      have hs := universalPlanePolynomial_specialization_totalDegree (MvPolynomial.map (Int.castRingHom L) f) (eval v)
+      change bivariateTotalDegree (universalPlaneSection (MvPolynomial.map (Int.castRingHom L) f) v) ≤ _ at hs
+      rw [he, hg.2.1] at hs
+      have hd : (MvPolynomial.map (Int.castRingHom L) f).totalDegree = f.totalDegree :=
+        le_antisymm (totalDegree_map_le _ _) hs
+      exact hbad.elim (· hd) (· (irreducible_of_full_degree_planeSection _ v (he ▸ hg.2.2) (by rw [he, hg.2.1, hd])))
   have hc := congrArg (fun W : MvPolynomial (PlaneParameters σ) L => W.coeff e) hz
   rw [coeff_map] at hc
   exact (CharP.intCast_eq_zero_iff L p _).mp hc
 
-/-- A nonzero integer divisible by every bad prime larger than the
-degree. The witness is a coefficient of the constructed universal polynomial,
-so later coefficient-height bounds apply to this same integer. -/
 theorem exists_integer_hypersurface_bad_prime_witness
     {L σ : Type*} [Field L] [CharZero L] [IsAlgClosed L] [Fintype σ]
     (f : MvPolynomial (Option σ) ℤ)
@@ -87,13 +61,8 @@ theorem exists_integer_hypersurface_bad_prime_witness
         (p : ℤ) ∣ (universalPlaneBadWitness f rows cols).coeff e := by
   obtain ⟨rows, cols, hw, _⟩ := exists_integer_universalPlane_badWitness f hf hpos
   obtain ⟨e, he⟩ : ∃ e, (universalPlaneBadWitness f rows cols).coeff e ≠ 0 := by
-    by_contra hn
-    push Not at hn
-    apply hw
-    ext e
-    exact hn e
-  exact ⟨rows, cols, e, he, fun p _ hp hbad =>
-    bad_prime_dvd_universalPlaneBadWitness_coeff f hpos rows cols p hp hbad e⟩
+    by_contra! hn; exact hw (MvPolynomial.ext _ _ hn)
+  exact ⟨rows, cols, e, he, fun p _ hp hbad => bad_prime_dvd_universalPlaneBadWitness_coeff f hpos rows cols p hp hbad e⟩
 
 end
 end CCDN

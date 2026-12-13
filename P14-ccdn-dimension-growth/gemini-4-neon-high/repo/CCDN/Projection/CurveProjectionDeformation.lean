@@ -18,39 +18,14 @@ import CCDN.Algebra.PolynomialFamilyRelations
 import CCDN.Projection.PlaneProjectionDegree
 import Mathlib.Algebra.MvPolynomial.Monad
 
-/-! Construct a polynomial family of plane relations for linear
-projections of a prime affine curve. The relation has degree at most the
-curve's Hilbert degree and remains nonzero at parameter zero. -/
+/-! Polynomial family of plane relations for linear projections of a prime affine curve. -/
 
 @[expose] public section
 namespace CCDN
 noncomputable section
 open MvPolynomial
 
-private lemma planeLinearDeformation_eval_quotient {K τ : Type*} [Field K]
-    (I : Ideal (MvPolynomial τ K)) (a : Fin 2 → MvPolynomial τ K)
-    (l : MvPolynomial τ K) (t : K) (f : MvPolynomial (Fin 2) K) :
-    (planeLinearDeformation (fun i => (Ideal.Quotient.mk I) (a i)) 1
-      ((Ideal.Quotient.mk I) l) f).eval (algebraMap K (MvPolynomial τ K ⧸ I) t) =
-      projectionCoordinateMap I (![a 0, a 1 + t • l]) f := by
-  let E : Polynomial (MvPolynomial τ K ⧸ I) →ₐ[K] (MvPolynomial τ K ⧸ I) :=
-    (Polynomial.aeval (algebraMap K (MvPolynomial τ K ⧸ I) t)).restrictScalars K
-  have he : E.comp (planeLinearDeformation (fun i => (Ideal.Quotient.mk I) (a i)) 1
-      ((Ideal.Quotient.mk I) l)) = projectionCoordinateMap I (![a 0, a 1 + t • l]) := by
-    apply MvPolynomial.algHom_ext
-    intro i
-    fin_cases i <;>
-      simp [E, planeLinearDeformation, projectionCoordinateMap, Algebra.smul_def]
-    change (Ideal.Quotient.mk I) l * algebraMap K (MvPolynomial τ K ⧸ I) t =
-      algebraMap K (MvPolynomial τ K ⧸ I) t * (Ideal.Quotient.mk I) l
-    ring
-  exact congrArg (fun ψ => ψ f) he
-
-/-- Every bounded-degree linear displacement has a nonzero plane relation.
-The relations can be chosen polynomially in the displacement parameter and
-with a nonzero specialization at zero. -/
-theorem exists_curve_projection_relation_family {K τ : Type*}
-    [Field K] [CharZero K] [Fintype τ]
+theorem exists_curve_projection_relation_family {K τ : Type*} [Field K] [CharZero K] [Fintype τ]
     (I : Ideal (MvPolynomial τ K)) [I.IsPrime]
     (a : Fin 2 → MvPolynomial τ K) (ha : ∀ i, (a i).totalDegree ≤ 1)
     (d : ℕ) (hdegree : HasFilteredCurveDegree I d)
@@ -66,43 +41,39 @@ theorem exists_curve_projection_relation_family {K τ : Type*}
   classical
   let V := restrictTotalDegree (Fin 2) K d
   let b := Module.finBasis K V
-  let ψ := planeLinearDeformation (K := K) (fun i => (Ideal.Quotient.mk I) (a i)) 1
-    ((Ideal.Quotient.mk I) l)
-  let g := fun j => ψ (b j).val
-  apply polynomial_family_relation_nonzero_at_zero g
-  intro k
+  refine polynomial_family_relation_nonzero_at_zero
+    (fun j => planeLinearDeformation (K := K) (fun i => (Ideal.Quotient.mk I) (a i)) 1
+      ((Ideal.Quotient.mk I) l) (b j).1) fun k => ?_
   let aT : Fin 2 → MvPolynomial τ K := ![a 0, a 1 + (k : K) • l]
   have hat (i : Fin 2) : (aT i).totalDegree ≤ 1 := by
     fin_cases i
     · exact ha 0
-    · change (a 1 + (k : K) • l).totalDegree ≤ 1
-      apply (totalDegree_add _ _).trans
-      apply max_le (ha 1)
-      exact (totalDegree_smul_le _ _).trans hl
-  obtain ⟨p, hp, _, hpd, hkernel⟩ := exists_plane_projection_equation_degree_le
-    I aT hat d hdegree 0 hu
-  have hpzero : projectionCoordinateMap I aT p = 0 := by
-    change (Ideal.Quotient.mk I) (aeval aT p) = 0
-    exact Ideal.Quotient.eq_zero_iff_mem.mpr ((hkernel p).mpr (dvd_refl p))
+    · exact (totalDegree_add _ _).trans (max_le (ha 1) ((totalDegree_smul_le _ _).trans hl))
+  obtain ⟨p, hp, _, hpd, hkernel⟩ := exists_plane_projection_equation_degree_le I aT hat d hdegree 0 hu
   let pV : V := ⟨p, (mem_restrictTotalDegree _ _ _).mpr hpd⟩
   let c := fun j => b.repr pV j
-  have hc : c ≠ 0 := by
-    intro hzero
-    have hpV : pV = 0 := by
-      apply b.repr.injective
-      ext j
-      simpa only [map_zero, Finsupp.zero_apply, Pi.zero_apply] using congrFun hzero j
-    exact hp.ne_zero (congrArg Subtype.val hpV)
-  have hs : ∑ j, c j • (b j).val = p := by
-    have hh := congrArg Subtype.val (b.sum_repr pV)
-    simpa only [Submodule.coe_sum, Submodule.coe_smul] using hh
-  refine ⟨c, hc, ?_⟩
-  have hev (j : Fin (Module.finrank K V)) : (g j).eval (k : MvPolynomial τ K ⧸ I) =
-      projectionCoordinateMap I aT (b j).val := by
-    simpa only [map_natCast] using planeLinearDeformation_eval_quotient I a l (k : K) (b j).val
-  simp only [hev]
-  simp_rw [← map_smul]
-  rw [← map_sum, hs, hpzero]
+  have hev (f : MvPolynomial (Fin 2) K) :
+      (planeLinearDeformation (fun i => (Ideal.Quotient.mk I) (a i)) 1
+        ((Ideal.Quotient.mk I) l) f).eval (k : MvPolynomial τ K ⧸ I) =
+        projectionCoordinateMap I aT f := by
+    let E : Polynomial (MvPolynomial τ K ⧸ I) →ₐ[K] (MvPolynomial τ K ⧸ I) :=
+      (Polynomial.aeval (algebraMap K (MvPolynomial τ K ⧸ I) (k : K))).restrictScalars K
+    have he : E.comp (planeLinearDeformation (fun i => (Ideal.Quotient.mk I) (a i)) 1
+        ((Ideal.Quotient.mk I) l)) = projectionCoordinateMap I aT :=
+      MvPolynomial.algHom_ext fun i => by
+        fin_cases i
+        · simp [E, aT, planeLinearDeformation, projectionCoordinateMap]
+        · simp [E, aT, planeLinearDeformation, projectionCoordinateMap, Algebra.smul_def]; ring
+    have he' : (planeLinearDeformation (fun i => (Ideal.Quotient.mk I) (a i)) 1
+        ((Ideal.Quotient.mk I) l) f).eval (algebraMap K (MvPolynomial τ K ⧸ I) (k : K)) =
+        projectionCoordinateMap I aT f := congrArg (fun ψ => ψ f) he
+    simpa only [map_natCast] using he'
+  refine ⟨c, fun hzero => hp.ne_zero (congrArg Subtype.val (show pV = 0 from b.repr.injective <| Finsupp.ext fun j => by
+    simpa only [map_zero, Finsupp.zero_apply, Pi.zero_apply] using congrFun hzero j)), ?_⟩
+  have hs : ∑ j, c j • (b j).1 = p := by
+    simpa only [Submodule.coe_sum, Submodule.coe_smul] using congrArg Subtype.val (b.sum_repr pV)
+  simp only [hev, ← map_smul, ← map_sum, hs]
+  exact Ideal.Quotient.eq_zero_iff_mem.mpr ((hkernel p).mpr dvd_rfl)
 
 end
 end CCDN

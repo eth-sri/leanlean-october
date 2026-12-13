@@ -21,20 +21,15 @@ homogeneous component of `f` and `[·]` its class modulo `I`; it lands in the ho
 coordinate algebra `projectiveCoordinateAlgebra I`. -/
 def quotientRadialMap {K σ : Type*} [Field K] (I : Ideal (MvPolynomial σ K)) :
     MvPolynomial σ K →ₐ[K] projectiveCoordinateAlgebra I where
-  toFun f := ⟨Polynomial.map (Ideal.Quotient.mk I) (radialMap f), by
-    intro n
+  toFun f := ⟨Polynomial.map (Ideal.Quotient.mk I) (radialMap f), fun n => by
     rw [Polynomial.coeff_map, radialMap_coeff]
     exact ⟨homogeneousComponent n f,
-      (mem_restrictTotalDegree _ _ _).mpr
-        (homogeneousComponent_isHomogeneous n f).totalDegree_le, rfl⟩⟩
-  map_zero' := by apply Subtype.ext; simp
-  map_one' := by apply Subtype.ext; simp
-  map_add' f g := by apply Subtype.ext; simp
-  map_mul' f g := by apply Subtype.ext; simp
-  commutes' c := by
-    apply Subtype.ext
-    simp
-    exact (Ideal.Quotient.mkₐ K I).commutes c
+      (mem_restrictTotalDegree _ _ _).mpr (homogeneousComponent_isHomogeneous n f).totalDegree_le, rfl⟩⟩
+  map_zero' := Subtype.ext (by simp)
+  map_one' := Subtype.ext (by simp)
+  map_add' _ _ := Subtype.ext (by simp)
+  map_mul' _ _ := Subtype.ext (by simp)
+  commutes' c := Subtype.ext (by simp; exact (Ideal.Quotient.mkₐ K I).commutes c)
 
 /-- The coefficient of `T ^ n` in the radial image of `f` is the class modulo `I` of the
 degree-`n` homogeneous component of `f`. -/
@@ -53,8 +48,7 @@ lemma quotientRadialMap_homogeneous {K σ : Type*} [Field K]
     quotientRadialMap I f = projectiveMonomialMap I n
       ⟨(Ideal.Quotient.mk I) f,
         ⟨f, (mem_restrictTotalDegree _ _ _).mpr hf.totalDegree_le, rfl⟩⟩ := by
-  apply Subtype.ext
-  ext m
+  apply Subtype.ext; ext m
   rw [quotientRadialMap_coeff, projectiveMonomialMap_val, Polynomial.coeff_monomial,
     homogeneousComponent_of_mem hf]
   split_ifs <;> simp_all

@@ -11,57 +11,38 @@ import CCDN.Algebra.BoundedLinearSeparation
 import CCDN.Algebra.CoordinatePowerGeneration
 import Mathlib.Algebra.Polynomial.OfFn
 
-/-! An explicit bounded integer moment form avoids any prescribed finite set
-of nonzero directions. No separation of pairs is needed for this step. -/
+/-! Bounded integer moment form avoiding a finite set of nonzero directions. -/
 
 @[expose] public section
 namespace CCDN
 noncomputable section
 
-/-- The moment coordinate `∑ j, k ^ j * X j` is homogeneous of degree one. -/
 lemma momentCoordinate_homogeneous (K : Type*) [Field K] (n k : ℕ) :
-    (momentCoordinate K n k).IsHomogeneous 1 := by
-  apply MvPolynomial.IsHomogeneous.sum
-  intro j _
-  exact MvPolynomial.isHomogeneous_C_mul_X _ _
+    (momentCoordinate K n k).IsHomogeneous 1 :=
+  MvPolynomial.IsHomogeneous.sum _ _ _ fun _ _ => MvPolynomial.isHomogeneous_C_mul_X _ _
 
-/-- A moment form with parameter at most n times the number of directions
-is nonzero on all those directions. -/
 theorem exists_bounded_moment_nonvanishing {K ι : Type*} [Field K] [CharZero K]
     [Fintype ι] {n : ℕ} (v : ι → Fin n → K) (hv : ∀ i, v i ≠ 0) :
-    ∃ k : ℕ, k ≤ n * Fintype.card ι ∧
-      ∀ i, ∑ j : Fin n, v i j * (k : K) ^ j.val ≠ 0 := by
+    ∃ k : ℕ, k ≤ n * Fintype.card ι ∧ ∀ i, ∑ j : Fin n, v i j * (k : K) ^ j.val ≠ 0 := by
   classical
   let P (i : ι) : Polynomial K := Polynomial.ofFn n (v i)
-  have hPn (i : ι) : P i ≠ 0 := by
-    intro he
-    apply hv i
-    funext j
-    have hc := congrArg (fun q : Polynomial K => q.coeff j.val) he
-    simpa only [P, Polynomial.ofFn_coeff_eq_val_of_lt _ j.isLt, Polynomial.coeff_zero,
-      Pi.zero_apply] using hc
+  have hPn (i : ι) : P i ≠ 0 := fun he => hv i <| funext fun j => by
+    simpa only [P, Polynomial.ofFn_coeff_eq_val_of_lt _ j.isLt, Polynomial.coeff_zero, Pi.zero_apply] using
+      congrArg (fun q : Polynomial K => q.coeff j.val) he
   have hPd (i : ι) : (P i).natDegree ≤ n := by
     cases n with
     | zero => simp [P]
-    | succ n => exact Nat.le_of_lt (Polynomial.ofFn_natDegree_lt (by omega) _)
+    | succ n => exact (Polynomial.ofFn_natDegree_lt (Nat.succ_pos _) _).le
   let Q := ∏ i, P i
-  have hQ : Q ≠ 0 := Finset.prod_ne_zero_iff.mpr (fun i _ => hPn i)
-  have hd : Q.natDegree ≤ n * Fintype.card ι := by
-    calc
-      _ ≤ ∑ _i : ι, n := (Polynomial.natDegree_prod_le _ _).trans
-        (Finset.sum_le_sum (fun i _ => hPd i))
-      _ = _ := by simp [Nat.mul_comm]
-  obtain ⟨k, hk, hval⟩ := polynomial_exists_small_nat_eval_ne_zero Q hQ
-  refine ⟨k, hk.trans hd, ?_⟩
-  intro i
-  have hp : (∏ i, (P i).eval (k : K)) ≠ 0 := by
-    simpa only [Q, Polynomial.eval_prod] using hval
-  have hi := (Finset.prod_ne_zero_iff.mp hp) i (Finset.mem_univ i)
-  simpa only [P, Polynomial.ofFn_eq_sum_monomial, Polynomial.eval_finsetSum,
-    Polynomial.eval_monomial] using hi
+  have hd : Q.natDegree ≤ n * Fintype.card ι :=
+    (Polynomial.natDegree_prod_le _ _).trans <|
+      (Finset.sum_le_sum (g := fun _ => n) fun i _ => hPd i).trans_eq (by simp [Nat.mul_comm])
+  obtain ⟨k, hk, hval⟩ := polynomial_exists_small_nat_eval_ne_zero Q (Finset.prod_ne_zero_iff.mpr fun i _ => hPn i)
+  refine ⟨k, hk.trans hd, fun i => ?_⟩
+  have hp : (∏ i, (P i).eval (k : K)) ≠ 0 := by simpa only [Q, Polynomial.eval_prod] using hval
+  simpa only [P, Polynomial.ofFn_eq_sum_monomial, Polynomial.eval_finsetSum, Polynomial.eval_monomial] using
+    Finset.prod_ne_zero_iff.mp hp i (Finset.mem_univ i)
 
-/-- Avoiding infinity gives the eventual recurrence of the original
-coordinate filtration. -/
 theorem filtration_recurrence_of_infinity_avoidance {K L σ : Type*}
     [Field K] [Field L] [Algebra K L] [IsAlgClosed L] [Fintype σ]
     (I : Ideal (MvPolynomial σ K)) (l : MvPolynomial σ K) (hl : l.IsHomogeneous 1)
@@ -70,8 +51,7 @@ theorem filtration_recurrence_of_infinity_avoidance {K L σ : Type*}
       filteredCoordinateSpace I m ⊔ (filteredCoordinateSpace I m).map
         (LinearMap.mulLeft K ((Ideal.Quotient.mk I) l)) := by
   obtain ⟨N, hN, hred⟩ := exists_power_reductions_of_infinity_avoidance I l hl hzero
-  exact ⟨Fintype.card σ * N,
-    eventual_generation_of_power_reductions I l hl.totalDegree_le N hN hred⟩
+  exact ⟨Fintype.card σ * N, eventual_generation_of_power_reductions I l hl.totalDegree_le N hN hred⟩
 
 end
 end CCDN

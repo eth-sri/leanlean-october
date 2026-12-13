@@ -95,35 +95,28 @@ def IsAffineHilbertPolynomial {n : ℕ} (I : Ideal (MvPolynomial (Fin n) ℚ))
 
 /-! ## Bridges to the library -/
 
-theorem affineCount_eq {n : ℕ} (X : Set (Fin n → ℚ)) (B : ℝ) :
+private lemma affineCount_eq {n : ℕ} (X : Set (Fin n → ℚ)) (B : ℝ) :
     affineCount X B = CCDN.count X B := by
   classical
-  unfold affineCount CCDN.count
-  rw [← Set.ncard_coe_finset]
-  congr 1
-  ext x
-  exact CCDN.mem_integralPoints.symm
+  rw [affineCount, CCDN.count, ← Set.ncard_coe_finset]
+  congr 1; ext; exact CCDN.mem_integralPoints.symm
 
-theorem projectiveCount_eq {n : ℕ} (X : Set (Projectivization ℚ (Fin (n + 1) → ℚ))) (B : ℝ) :
+private lemma projectiveCount_eq {n : ℕ} (X : Set (Projectivization ℚ (Fin (n + 1) → ℚ))) (B : ℝ) :
     projectiveCount X B = CCDN.projectiveCount X B := by
   classical
-  unfold projectiveCount CCDN.projectiveCount
-  rw [← Set.ncard_coe_finset]
-  congr 1
-  ext x
-  exact CCDN.mem_projectivePoints.symm
+  rw [projectiveCount, CCDN.projectiveCount, ← Set.ncard_coe_finset]
+  congr 1; ext; exact CCDN.mem_projectivePoints.symm
 
 /-! ## The counted sets are finite -/
 
 theorem affineCount_set_finite {n : ℕ} (X : Set (Fin n → ℚ)) (B : ℝ) :
     {x : Fin n → ℤ | (∀ i, |(x i : ℝ)| ≤ B) ∧ (fun i => (x i : ℚ)) ∈ X}.Finite :=
-  (CCDN.integralPoints X B).finite_toSet.subset fun _ hx =>
-    CCDN.mem_integralPoints.mpr hx
+  (CCDN.integralPoints X B).finite_toSet.subset fun _ => CCDN.mem_integralPoints.mpr
 
 theorem projectiveCount_set_finite {n : ℕ} (X : Set (Projectivization ℚ (Fin (n + 1) → ℚ)))
     (B : ℝ) :
     {x : Projectivization ℚ (Fin (n + 1) → ℚ) | x.mulHeight ≤ B ∧ x ∈ X}.Finite :=
-  (CCDN.projective_height_finite n B).subset fun _ hx => hx.1
+  (CCDN.projective_height_finite n B).subset fun _ h => h.1
 
 /-! ## Main results -/
 
@@ -139,13 +132,9 @@ theorem projective_dimension_growth (n : ℕ) :
         C * (d : ℝ) ^ (2 * n ^ 2 + 5 * n - 5) * B ^ (P.natDegree - 1) := by
   obtain ⟨C, hC, h⟩ := CCDN.projective_dimension_growth n
   refine ⟨C, hC, fun I hI hhom d hd P hP hlead B hB => ?_⟩
-  have hPI : CCDN.filteredHilbertPolynomial I = P := by
-    obtain ⟨N, hN⟩ := hP
-    exact CCDN.filteredHilbertPolynomial_eq_of_eventual I P
-      ⟨N, fun M hM => hN M hM⟩
-  rw [projectiveCount_eq]
-  have := h I hI hhom d hd (by rw [hPI]; exact hlead) B hB
-  rwa [hPI] at this
+  have hPI := CCDN.filteredHilbertPolynomial_eq_of_eventual I P hP
+  rw [projectiveCount_eq, ← hPI]
+  exact h I hI hhom d hd (hPI ▸ hlead) B hB
 
 theorem projective_curve_bound (n : ℕ) (hn : 2 ≤ n) :
     ∃ C : ℝ, 0 < C ∧
@@ -153,11 +142,11 @@ theorem projective_curve_bound (n : ℕ) (hn : 2 ≤ n) :
       ∀ d : ℕ, 0 < d → IsProjectiveCurveOfDegree I d →
       ∀ B : ℝ, 1 ≤ B →
       (projectiveCount (projectiveZeroSet I) B : ℝ) ≤
-        C * ((d : ℝ) ^ 4 * B ^ (2 / (d : ℝ))) := by
-  obtain ⟨C, hC, h⟩ := CCDN.projectiveCurveBound n hn
-  refine ⟨C, hC, fun I hI d hd hdeg B hB => ?_⟩
-  rw [projectiveCount_eq]
-  exact h I hI d hd hdeg B hB
+        C * ((d : ℝ) ^ 4 * B ^ (2 / (d : ℝ))) :=
+  ⟨CCDN.projectiveCurveConstant n, CCDN.projectiveCurveConstant_pos n,
+    fun I _ _ hd hdeg _ hB => by
+      have _ := hn
+      exact projectiveCount_eq _ _ ▸ CCDN.projective_curve_count I hd hdeg hB⟩
 
 theorem affine_curve_bound (n : ℕ) (hn : 2 ≤ n) :
     ∃ C : ℝ, 0 < C ∧
@@ -165,11 +154,9 @@ theorem affine_curve_bound (n : ℕ) (hn : 2 ≤ n) :
       ∀ d : ℕ, 0 < d → IsAffineCurveOfDegree I d →
       ∀ B : ℝ, 1 ≤ B →
       (affineCount (affineZeroSet I) B : ℝ) ≤
-        C * ((d : ℝ) ^ 3 * B ^ (1 / (d : ℝ)) * (Real.log B + d)) := by
-  obtain ⟨C, hC, h⟩ := CCDN.affineCurveBound n hn
-  refine ⟨C, hC, fun I hI d hd hdeg B hB => ?_⟩
-  rw [affineCount_eq]
-  exact h I hI d hd hdeg B hB
+        C * ((d : ℝ) ^ 3 * B ^ (1 / (d : ℝ)) * (Real.log B + d)) :=
+  let ⟨C, hC, h⟩ := CCDN.affine_curve_count n hn
+  ⟨C, hC, fun I hI d hd hdeg B hB => affineCount_eq _ _ ▸ h I hI d hd hdeg B hB⟩
 
 theorem affine_hypersurface_bound (n : ℕ) :
     ∃ C : ℝ, 0 < C ∧
@@ -178,11 +165,9 @@ theorem affine_hypersurface_bound (n : ℕ) :
         (homogeneousComponent f.totalDegree f)) →
       5 ≤ f.totalDegree → ∀ B : ℝ, 1 ≤ B →
       (affineCount {x | eval x (map (Int.castRingHom ℚ) f) = 0} B : ℝ) ≤
-        C * (f.totalDegree : ℝ) ^ (18 + 3 * n) * B ^ (n + 1) := by
-  obtain ⟨C, hC, h⟩ := CCDN.affine_hypersurface_dimension_growth n
-  refine ⟨C, hC, fun f hf hd B hB => ?_⟩
-  rw [affineCount_eq]
-  exact h f hf hd B hB
+        C * (f.totalDegree : ℝ) ^ (18 + 3 * n) * B ^ (n + 1) :=
+  let ⟨C, hC, h⟩ := CCDN.affineHypersurfaceGrowth n
+  ⟨C, hC, fun f hf hd B hB => affineCount_eq _ _ ▸ h f hf hd B hB⟩
 
 theorem affine_hypersurface_bound_rat (n : ℕ) :
     ∃ C : ℝ, 0 < C ∧
@@ -191,11 +176,9 @@ theorem affine_hypersurface_bound_rat (n : ℕ) :
         (homogeneousComponent f.totalDegree f)) →
       5 ≤ f.totalDegree → ∀ B : ℝ, 1 ≤ B →
       (affineCount {x | eval x f = 0} B : ℝ) ≤
-        C * (f.totalDegree : ℝ) ^ (18 + 3 * n) * B ^ (n + 1) := by
-  obtain ⟨C, hC, h⟩ := CCDN.affine_hypersurface_dimension_growth_rat n
-  refine ⟨C, hC, fun f hf hd B hB => ?_⟩
-  rw [affineCount_eq]
-  exact h f hf hd B hB
+        C * (f.totalDegree : ℝ) ^ (18 + 3 * n) * B ^ (n + 1) :=
+  let ⟨C, hC, h⟩ := (CCDN.affineHypersurfaceGrowth n).rational
+  ⟨C, hC, fun f hf hd B hB => affineCount_eq _ _ ▸ h f hf hd B hB⟩
 
 theorem projective_plane_curve_lower_bound (d : ℕ) (hd : 0 < d) :
     ∃ F : MvPolynomial (Fin 3) ℚ, ∃ B : ℕ, 1 ≤ B ∧
@@ -203,12 +186,10 @@ theorem projective_plane_curve_lower_bound (d : ℕ) (hd : 0 < d) :
       Irreducible (map (algebraMap ℚ (AlgebraicClosure ℚ)) F) ∧
       (Ideal.span {F}).IsPrime ∧ IsProjectiveCurveOfDegree (Ideal.span {F}) d ∧
       ((d : ℝ) ^ 2 / 5) * (B : ℝ) ^ (2 / (d : ℝ)) ≤
-        (projectiveCount (projectiveZeroSet (Ideal.span {F})) B : ℝ) := by
-  obtain ⟨F, B, hB, hhom, hdeg, hir, hprime, hcurve, hcount⟩ :=
+        (projectiveCount (projectiveZeroSet (Ideal.span {F})) B : ℝ) :=
+  let ⟨F, B, hB, hhom, hdeg, hir, hprime, hcurve, hcount⟩ :=
     CCDN.projective_integral_curve_lower_bound d hd
-  refine ⟨F, B, hB, hhom, hdeg, hir, hprime, hcurve, ?_⟩
-  rw [projectiveCount_eq]
-  exact hcount
+  ⟨F, B, hB, hhom, hdeg, hir, hprime, hcurve, projectiveCount_eq _ _ ▸ hcount⟩
 
 theorem classGroup_two_torsion_bound (n : ℕ) (hn : 3 ≤ n) :
     ∃ C : ℝ, 0 < C ∧

@@ -12,120 +12,78 @@ import CCDN.Hilbert.StandardMonomials
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 
-/-!
-# Eventual linearity from a linear Hilbert bound
-
-The standard monomial set eventually consists of finitely many disjoint rays.
-Its sufficiently high degree shells therefore have constant cardinality.
--/
+/-! Eventual linearity from a linear Hilbert bound. -/
 
 @[expose] public section
 namespace CCDN
 noncomputable section
 
-/-- Full coordinate rays with uniquely normalized base points. -/
-private def fullExponentRays {σ : Type*} [Fintype σ] [DecidableEq σ]
-    (S : Set (σ →₀ ℕ)) (B : ℕ) :=
-  {p : σ × (σ → Fin B) // (p.2 p.1).val = 0 ∧
-    ∀ n, exponentRay B p.1 p.2 n ∈ S}
+private def fullExponentRays {σ : Type*} [Fintype σ] [DecidableEq σ] (S : Set (σ →₀ ℕ)) (B : ℕ) :=
+  {p : σ × (σ → Fin B) // (p.2 p.1).val = 0 ∧ ∀ n, exponentRay B p.1 p.2 n ∈ S}
 
 private lemma exponentRay_degree {σ : Type*} [Fintype σ] [DecidableEq σ]
     (B : ℕ) (j : σ) (b : σ → Fin B) (n : ℕ) (hb : (b j).val = 0) :
     Finsupp.degree (exponentRay B j b n) = n + ∑ k, (b k).val := by
-  have h := Finsupp.sum_update_add
-    (Finsupp.equivFunOnFinite.symm (fun k => (b k).val)) j n
+  have h := Finsupp.sum_update_add (Finsupp.equivFunOnFinite.symm (fun k => (b k).val)) j n
     (fun _ v => v) (fun _ => rfl) (fun _ _ _ => rfl)
   change (exponentRay B j b n).sum (fun _ v => v) = _
   simpa [exponentRay, Finsupp.sum_fintype, hb, add_comm] using h
 
 private lemma rayBase_weight_le {σ : Type*} [Fintype σ] {B : ℕ} (b : σ → Fin B) :
-    (∑ k, (b k).val) ≤ Fintype.card σ * B := by
-  calc
-    _ ≤ ∑ _ : σ, B := Finset.sum_le_sum (fun k _ => (b k).isLt.le)
-    _ = _ := by simp [Nat.mul_comm]
+    (∑ k, (b k).val) ≤ Fintype.card σ * B :=
+  (Finset.sum_le_sum fun k _ => (b k).isLt.le).trans_eq (by simp [Nat.mul_comm])
 
-/-- A lower monomial set confined to coordinate rays has eventually constant
-shell cardinalities. -/
 private theorem lowerSet_shell_card_eventually_constant {σ : Type*} [Fintype σ] [DecidableEq σ]
     (S : Set (σ →₀ ℕ)) (hS : IsLowerSet S) (B : ℕ) (hB : 0 < B)
     (hunique : ∀ a ∈ S, ∀ i j, B ≤ a i → B ≤ a j → i = j) :
-    ∃ N, ∀ n ≥ N,
-      Nat.card {a : σ →₀ ℕ // a ∈ S ∧ Finsupp.degree a = n} =
-        Nat.card (fullExponentRays S B) := by
+    ∃ N, ∀ n ≥ N, Nat.card {a : σ →₀ ℕ // a ∈ S ∧ Finsupp.degree a = n} =
+      Nat.card (fullExponentRays S B) := by
   classical
   obtain ⟨M, hMB, hM⟩ := lowerSet_rays_eventually_full S hS B
-  refine ⟨M + Fintype.card σ * B, ?_⟩
-  intro n hn
-  have hweight (b : σ → Fin B) : (∑ k, (b k).val) ≤ n := by
-    have := rayBase_weight_le b
-    omega
-  have htail (b : σ → Fin B) : M ≤ n - ∑ k, (b k).val := by
-    have := rayBase_weight_le b
-    omega
+  refine ⟨M + Fintype.card σ * B, fun n hn => ?_⟩
+  have hweight (b : σ → Fin B) : (∑ k, (b k).val) ≤ n := (rayBase_weight_le b).trans (by omega)
   let φ : fullExponentRays S B → {a : σ →₀ ℕ // a ∈ S ∧ Finsupp.degree a = n} :=
-    fun p => ⟨exponentRay B p.val.1 p.val.2 (n - ∑ k, (p.val.2 k).val),
-      p.property.2 _, by
-        rw [exponentRay_degree B _ _ _ p.property.1]
-        exact Nat.sub_add_cancel (hweight p.val.2)⟩
-  have hinj : Function.Injective φ := by
-    intro p q he
+    fun p => ⟨exponentRay B p.1.1 p.1.2 (n - ∑ k, (p.1.2 k).val), p.2.2 _, by
+      rw [exponentRay_degree B _ _ _ p.2.1]; exact Nat.sub_add_cancel (hweight p.1.2)⟩
+  have hinj : Function.Injective φ := fun p q he => by
     have he' := congrArg Subtype.val he
-    have hj : p.val.1 = q.val.1 := by
+    have hj : p.1.1 = q.1.1 := by
       by_contra hj
-      have hh := congrArg (fun a : σ →₀ ℕ => a p.val.1) he'
-      change exponentRay _ _ _ _ _ = exponentRay _ _ _ _ _ at hh
+      have hh : exponentRay B p.1.1 p.1.2 (n - ∑ k, (p.1.2 k).val) p.1.1 =
+          exponentRay B q.1.1 q.1.2 (n - ∑ k, (q.1.2 k).val) p.1.1 :=
+        congrArg (fun a : σ →₀ ℕ => a p.1.1) he'
       simp [hj] at hh
-      have := htail p.val.2
-      have := (q.val.2 p.val.1).isLt
-      omega
-    apply Subtype.ext
-    apply Prod.ext hj
-    funext k
-    apply Fin.ext
-    by_cases hk : k = p.val.1
-    · subst k
-      rw [p.property.1, hj, q.property.1]
-    · have hkq : k ≠ q.val.1 := by simpa [hj] using hk
-      have hh := congrArg (fun a : σ →₀ ℕ => a k) he'
-      change exponentRay _ _ _ _ _ = exponentRay _ _ _ _ _ at hh
+      have := rayBase_weight_le p.1.2; have := (q.1.2 p.1.1).isLt; omega
+    refine Subtype.ext (Prod.ext hj (funext fun k => Fin.ext ?_))
+    by_cases hk : k = p.1.1
+    · subst k; rw [p.2.1, hj, q.2.1]
+    · have hkq : k ≠ q.1.1 := by simpa [hj] using hk
+      have hh : exponentRay B p.1.1 p.1.2 (n - ∑ k, (p.1.2 k).val) k =
+          exponentRay B q.1.1 q.1.2 (n - ∑ k, (q.1.2 k).val) k :=
+        congrArg (fun a : σ →₀ ℕ => a k) he'
       simpa [hk, hkq] using hh
-  have hsurj : Function.Surjective φ := by
-    intro a
-    have hex : ∃ j, B ≤ a.val j := by
-      by_contra h
-      push Not at h
-      have hs : Finsupp.degree a.val ≤ Fintype.card σ * B := by
+  have hsurj : Function.Surjective φ := fun a => by
+    have hex : ∃ j, B ≤ a.1 j := by
+      by_contra h; push Not at h
+      have hs : Finsupp.degree a.1 ≤ Fintype.card σ * B := by
         rw [Finsupp.degree_eq_sum]
-        exact (Finset.sum_le_sum (fun k _ => (h k).le)).trans_eq (by simp [Nat.mul_comm])
-      rw [a.property.2] at hs
-      omega
+        exact (Finset.sum_le_sum fun k _ => (h k).le).trans_eq (by simp [Nat.mul_comm])
+      rw [a.2.2] at hs; omega
     obtain ⟨j, hj⟩ := hex
-    have hsmall (k : σ) (hk : k ≠ j) : a.val k < B := by
-      by_contra h
-      have he := hunique a.val a.property.1 k j (by omega) hj
-      exact hk he
-    let b : σ → Fin B := fun k => if hk : k = j then ⟨0, hB⟩ else ⟨a.val k, hsmall k hk⟩
+    have hsmall (k : σ) (hk : k ≠ j) : a.1 k < B := by
+      by_contra h; exact hk (hunique a.1 a.2.1 k j (by omega) hj)
+    let b : σ → Fin B := fun k => if hk : k = j then ⟨0, hB⟩ else ⟨a.1 k, hsmall k hk⟩
     have hbj : (b j).val = 0 := by simp [b]
-    have heq : exponentRay B j b (a.val j) = a.val := by
-      ext k
-      simp only [exponentRay_apply]
-      by_cases hk : k = j <;> simp [hk, b]
-    have hdegree : a.val j + ∑ k, (b k).val = n := by
-      rw [← exponentRay_degree B j b _ hbj, heq]
-      exact a.property.2
-    have hjM : M ≤ a.val j := by
-      have := rayBase_weight_le b
-      omega
-    have hfull : ∀ k, exponentRay B j b k ∈ S :=
-      (hM j b (a.val j) hjM).mp (heq.symm ▸ a.property.1)
-    refine ⟨⟨(j, b), hbj, hfull⟩, ?_⟩
-    apply Subtype.ext
-    change exponentRay B j b (n - ∑ k, (b k).val) = a.val
-    have ht : n - ∑ k, (b k).val = a.val j := by omega
-    rw [ht, heq]
+    have heq : exponentRay B j b (a.1 j) = a.1 := by
+      ext k; simp only [exponentRay_apply]; by_cases hk : k = j <;> simp [hk, b]
+    have hdegree : a.1 j + ∑ k, (b k).val = n := by
+      rw [← exponentRay_degree B j b _ hbj, heq]; exact a.2.2
+    have hfull := (hM j b (a.1 j) (by have := rayBase_weight_le b; omega)).mp (heq.symm ▸ a.2.1)
+    refine ⟨⟨(j, b), hbj, hfull⟩, Subtype.ext ?_⟩
+    change exponentRay B j b (n - ∑ k, (b k).val) = a.1
+    rw [show n - ∑ k, (b k).val = a.1 j by omega, heq]
   exact (Nat.card_congr (Equiv.ofBijective φ ⟨hinj, hsurj⟩)).symm
 
-/-- Splitting off the top degree shell gives the Hilbert-function increment. -/
 private theorem standard_card_succ {K σ : Type*} [Field K] [Fintype σ]
     [LinearOrder σ] (I : Ideal (MvPolynomial σ K)) (N : ℕ) :
     Module.finrank K (filteredCoordinateSpace I (N + 1)) =
@@ -133,40 +91,20 @@ private theorem standard_card_succ {K σ : Type*} [Field K] [Fintype σ]
       Nat.card {a : σ →₀ ℕ // a ∈ Ideal.standardExponents I MonomialOrder.degLex ∧
         Finsupp.degree a = N + 1} := by
   classical
-  let S := Ideal.standardExponents I MonomialOrder.degLex
-  let A := Ideal.boundedStandardExponents I MonomialOrder.degLex (N + 1)
-  let B := Ideal.boundedStandardExponents I MonomialOrder.degLex N
-  let E := {a : σ →₀ ℕ // a ∈ S ∧ Finsupp.degree a = N + 1}
-  let φ : A → B ⊕ E := fun a =>
-    if h : Finsupp.degree a.val ≤ N then Sum.inl ⟨a.val, a.property.1, h⟩
-    else Sum.inr ⟨a.val, a.property.1, by
-      have ha : Finsupp.degree a.val ≤ N + 1 := a.property.2
-      omega⟩
-  let ψ : B ⊕ E → A := fun p => match p with
-    | .inl b => ⟨b.val, b.property.1, le_trans b.property.2 (by omega)⟩
-    | .inr e => ⟨e.val, e.property.1, le_of_eq e.property.2⟩
-  have hleft : Function.LeftInverse ψ φ := by
-    intro a
-    dsimp [φ]
-    split_ifs <;> rfl
-  have hright : Function.RightInverse ψ φ := by
-    intro p
-    rcases p with b | e
-    · have hb : Finsupp.degree b.val ≤ N := b.property.2
-      dsimp only [ψ, φ]
-      rw [dite_eq_left hb]
-    · have hn : ¬ Finsupp.degree e.val ≤ N := by rw [e.property.2]; omega
-      dsimp only [ψ, φ]
-      rw [dite_eq_right hn]
-  let equiv : A ≃ B ⊕ E := ⟨φ, ψ, hleft, hright⟩
-  let : Finite E := Finite.of_injective (fun e : E => ψ (Sum.inr e))
-    (fun a b h => Sum.inr.inj ((Function.RightInverse.injective hright) h))
-  rw [filteredCoordinateSpace_finrank_eq_standard_card,
-    filteredCoordinateSpace_finrank_eq_standard_card]
+  let E := {a : σ →₀ ℕ // a ∈ Ideal.standardExponents I MonomialOrder.degLex ∧ Finsupp.degree a = N + 1}
+  let equiv : Ideal.boundedStandardExponents I MonomialOrder.degLex (N + 1) ≃
+      Ideal.boundedStandardExponents I MonomialOrder.degLex N ⊕ E :=
+    { toFun := fun a => if h : Finsupp.degree a.1 ≤ N then Sum.inl ⟨a.1, a.2.1, h⟩
+        else Sum.inr ⟨a.1, a.2.1, by have := a.2.2; omega⟩
+      invFun := fun | .inl b => ⟨b.1, b.2.1, b.2.2.trans (by omega)⟩ | .inr e => ⟨e.1, e.2.1, e.2.2.le⟩
+      left_inv := fun a => by dsimp; split_ifs <;> rfl
+      right_inv := fun | .inl b => by dsimp; rw [dite_eq_left b.2.2]
+                       | .inr e => by dsimp; rw [dite_eq_right (by rw [e.2.2]; omega)] }
+  let : Finite E := Finite.of_injective (fun e : E => equiv.symm (.inr e))
+    (fun _ _ h => Sum.inr.inj (equiv.symm.injective h))
+  rw [filteredCoordinateSpace_finrank_eq_standard_card, filteredCoordinateSpace_finrank_eq_standard_card]
   exact (Nat.card_congr equiv).trans Nat.card_sum
 
-/-- Any linear upper bound on a filtered coordinate ring implies an eventually
-affine Hilbert function, with natural slope at most that upper-bound slope. -/
 theorem filteredCoordinateSpace_eventually_linear {K σ : Type*} [Field K] [Fintype σ]
     [LinearOrder σ] (I : Ideal (MvPolynomial σ K)) (C : ℕ)
     (hbound : ∀ N ≥ 14, Module.finrank K (filteredCoordinateSpace I N) ≤ C * (N + 2)) :
@@ -175,55 +113,35 @@ theorem filteredCoordinateSpace_eventually_linear {K σ : Type*} [Field K] [Fint
   let B := 2 * C + 14
   obtain ⟨N, hN⟩ := lowerSet_shell_card_eventually_constant
     (Ideal.standardExponents I MonomialOrder.degLex)
-    (Ideal.isLowerSet_standardExponents I MonomialOrder.degLex)
-    B (by dsimp [B]; omega)
+    (Ideal.isLowerSet_standardExponents I MonomialOrder.degLex) B (by dsimp [B]; omega)
     (fun a ha i j hi hj => standard_at_most_one_large I C hbound ha hi hj)
   let d := Nat.card (fullExponentRays (Ideal.standardExponents I MonomialOrder.degLex) B)
-  have hstep (n : ℕ) (hn : N ≤ n) :
-      Module.finrank K (filteredCoordinateSpace I (n + 1)) =
-        Module.finrank K (filteredCoordinateSpace I n) + d := by
-    rw [standard_card_succ, hN (n + 1) (by omega)]
   have hformula (k : ℕ) : Module.finrank K (filteredCoordinateSpace I (N + k)) =
       Module.finrank K (filteredCoordinateSpace I N) + d * k := by
     induction k with
     | zero => simp
     | succ k hk =>
-      rw [show N + (k + 1) = (N + k) + 1 by omega, hstep (N + k) (by omega), hk]
-      ring
+      rw [show N + (k + 1) = (N + k) + 1 by omega, standard_card_succ, hN _ (by omega), hk]; ring
   have hd : d ≤ C := by
     by_contra h
     have hbig := hbound (N + (C * (N + 16) + 14)) (by omega)
     rw [hformula] at hbig
-    have hdc : C + 1 ≤ d := by omega
-    have hm := Nat.mul_le_mul_right (C * (N + 16) + 14) hdc
+    have := Nat.mul_le_mul_right (C * (N + 16) + 14) (show C + 1 ≤ d by omega)
     nlinarith
-  refine ⟨d, hd, N, (Module.finrank K (filteredCoordinateSpace I N) : ℤ) - d * N, ?_⟩
-  intro n hn
-  have he := hformula (n - N)
-  rw [Nat.add_sub_of_le hn] at he
-  rw [he]
-  push_cast
-  rw [Nat.cast_sub hn]
-  ring
+  refine ⟨d, hd, N, (Module.finrank K (filteredCoordinateSpace I N) : ℤ) - d * N, fun n hn => ?_⟩
+  have he := hformula (n - N); rw [Nat.add_sub_of_le hn] at he
+  rw [he]; push_cast; rw [Nat.cast_sub hn]; ring
 
-/-- A transcendental coordinate contributes all of its powers to the filtration. -/
 theorem transcendental_coordinate_filtered_lower {K σ : Type*} [Field K] [Fintype σ]
     (I : Ideal (MvPolynomial σ K)) {j : σ}
     (hj : Transcendental K ((Ideal.Quotient.mk I) (MvPolynomial.X j))) (N : ℕ) :
     N + 1 ≤ Module.finrank K (filteredCoordinateSpace I N) := by
   classical
-  have hlin := transcendental_powers_independent
-    ((Ideal.Quotient.mk I) (MvPolynomial.X j)) hj (N + 1)
-  have hmem (k : Fin (N + 1)) :
-      ((Ideal.Quotient.mk I) (MvPolynomial.X j)) ^ k.val ∈ filteredCoordinateSpace I N := by
-    apply Submodule.mem_map.mpr
-    refine ⟨MvPolynomial.X j ^ k.val, ?_, by simp⟩
-    rw [MvPolynomial.mem_restrictTotalDegree, MvPolynomial.totalDegree_X_pow]
-    omega
-  let v : Fin (N + 1) → filteredCoordinateSpace I N :=
-    fun k => ⟨((Ideal.Quotient.mk I) (MvPolynomial.X j)) ^ k.val, hmem k⟩
-  have hv : LinearIndependent K v :=
-    LinearIndependent.of_comp (filteredCoordinateSpace I N).subtype hlin
+  let v : Fin (N + 1) → filteredCoordinateSpace I N := fun k =>
+    ⟨((Ideal.Quotient.mk I) (MvPolynomial.X j)) ^ k.val, Submodule.mem_map.mpr
+      ⟨MvPolynomial.X j ^ k.val, by rw [MvPolynomial.mem_restrictTotalDegree, MvPolynomial.totalDegree_X_pow]; omega, by simp⟩⟩
+  have hv : LinearIndependent K v := LinearIndependent.of_comp (filteredCoordinateSpace I N).subtype
+    (transcendental_powers_independent ((Ideal.Quotient.mk I) (MvPolynomial.X j)) hj (N + 1))
   simpa using hv.fintype_card_le_finrank
 
 end

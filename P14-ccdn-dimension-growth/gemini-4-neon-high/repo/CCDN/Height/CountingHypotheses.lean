@@ -82,19 +82,4 @@ structure IsIndependentEvaluation {n s N : ℕ} (f : MvPolynomial (Fin n) ℤ) (
   rows_linearIndependent :
     LinearIndependent ℚ ((Matrix.of fun i j => eval (z i) (F j)).map ((↑) : ℤ → ℚ)).row
 
-/-- The points `x i` lie in prescribed nonsingular residue classes of `f`: every `p ∈ P` is
-prime, `a p` is a zero of `f` modulo `p` at which some partial derivative of `f` does not vanish
-modulo `p`, and every `x i` is congruent to `a p` modulo `p`. -/
-structure IsSmoothResidueFamily {n : ℕ} {ι : Type*} (f : MvPolynomial (Fin n) ℤ) (P : Finset ℕ)
-    (a : ℕ → IntPoint n) (x : ι → IntPoint n) : Prop where
-  /-- Every element of `P` is prime. -/
-  prime : ∀ p ∈ P, p.Prime
-  /-- For every `p ∈ P`, the point `a p` is a zero of `f` modulo `p`. -/
-  eval_eq_zero : ∀ p ∈ P, eval₂ (Int.castRingHom (ZMod p)) (fun j => (a p j : ZMod p)) f = 0
-  /-- For every `p ∈ P`, some partial derivative of `f` is nonzero at `a p` modulo `p`. -/
-  smooth : ∀ p ∈ P, ∃ j, eval (fun i => (a p i : ZMod p))
-    (pderiv j (map (Int.castRingHom (ZMod p)) f)) ≠ 0
-  /-- For every `p ∈ P`, every point `x i` is congruent to `a p` modulo `p`. -/
-  dvd_sub : ∀ p ∈ P, ∀ i j, (p : ℤ) ∣ x i j - a p j
-
 end CCDN

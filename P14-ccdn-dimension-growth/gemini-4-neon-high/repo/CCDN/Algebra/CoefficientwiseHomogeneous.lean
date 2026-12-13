@@ -31,27 +31,21 @@ namespace CoefficientwiseHomogeneous
 variable {R σ τ : Type*} [CommRing R]
 
 /-- The zero polynomial is coefficientwise homogeneous of every degree. -/
-lemma zero (d : ℕ) : CoefficientwiseHomogeneous (0 : MvPolynomial σ (MvPolynomial τ R)) d := by
-  intro m
-  simpa only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] using isHomogeneous_zero τ R d
+lemma zero (d : ℕ) : CoefficientwiseHomogeneous (0 : MvPolynomial σ (MvPolynomial τ R)) d :=
+  fun _ => by simpa only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] using isHomogeneous_zero τ R d
 
 /-- The negation of a coefficientwise homogeneous polynomial of degree `d` is coefficientwise
 homogeneous of degree `d`. -/
 lemma neg {f : MvPolynomial σ (MvPolynomial τ R)} {d : ℕ}
-    (hf : CoefficientwiseHomogeneous f d) :
-    CoefficientwiseHomogeneous (-f) d := by
-  intro m
-  rw [coeff_neg]
-  exact (hf m).neg
+    (hf : CoefficientwiseHomogeneous f d) : CoefficientwiseHomogeneous (-f) d :=
+  fun m => by rw [coeff_neg]; exact (hf m).neg
 
 /-- A finite sum of coefficientwise homogeneous polynomials of degree `d` is coefficientwise
 homogeneous of degree `d`. -/
 lemma sum {ι : Type*} (s : Finset ι) (f : ι → MvPolynomial σ (MvPolynomial τ R)) (d : ℕ)
     (hf : ∀ i ∈ s, CoefficientwiseHomogeneous (f i) d) :
-    CoefficientwiseHomogeneous (∑ i ∈ s, f i) d := by
-  intro m
-  rw [coeff_sum]
-  exact IsHomogeneous.sum s _ d (fun i hi => hf i hi m)
+    CoefficientwiseHomogeneous (∑ i ∈ s, f i) d :=
+  fun m => by rw [coeff_sum]; exact IsHomogeneous.sum s _ d fun i hi => hf i hi m
 
 /-- The product of coefficientwise homogeneous polynomials of degrees `d` and `e` is coefficientwise
 homogeneous of degree `d + e`. -/
@@ -61,12 +55,12 @@ lemma mul {f g : MvPolynomial σ (MvPolynomial τ R)} {d e : ℕ}
   classical
   intro m
   rw [coeff_mul]
-  exact IsHomogeneous.sum _ _ _ (fun ij _ => (hf ij.1).mul (hg ij.2))
+  exact IsHomogeneous.sum _ _ _ fun ij _ => (hf ij.1).mul (hg ij.2)
 
 /-- The constant polynomial `C f` is coefficientwise homogeneous of degree `d` when `f` is a
 homogeneous polynomial of degree `d` in the variables `τ`. -/
 lemma C_of_isHomogeneous {f : MvPolynomial τ R} {d : ℕ} (hf : f.IsHomogeneous d) :
-    CoefficientwiseHomogeneous (MvPolynomial.C f : MvPolynomial σ (MvPolynomial τ R)) d := by
+    CoefficientwiseHomogeneous (C f : MvPolynomial σ (MvPolynomial τ R)) d := by
   classical
   intro m
   rw [coeff_C]
@@ -81,11 +75,8 @@ lemma one : CoefficientwiseHomogeneous (1 : MvPolynomial σ (MvPolynomial τ R))
 /-- A polynomial over `R`, with its coefficients viewed as constants of `MvPolynomial τ R`, is
 coefficientwise homogeneous of degree `0`. -/
 lemma map_C (f : MvPolynomial σ R) :
-    CoefficientwiseHomogeneous
-      (MvPolynomial.map (MvPolynomial.C : R →+* MvPolynomial τ R) f) 0 := by
-  intro m
-  rw [coeff_map]
-  exact isHomogeneous_C _ _
+    CoefficientwiseHomogeneous (MvPolynomial.map (C : R →+* MvPolynomial τ R) f) 0 :=
+  fun m => by rw [coeff_map]; exact isHomogeneous_C _ _
 
 /-- A finite product of coefficientwise homogeneous polynomials of degrees `d i` is coefficientwise
 homogeneous of degree `∑ i ∈ s, d i`. -/
@@ -98,7 +89,7 @@ lemma prod {ι : Type*} (s : Finset ι) (f : ι → MvPolynomial σ (MvPolynomia
   | @insert a s ha ih =>
     rw [Finset.prod_insert ha, Finset.sum_insert ha]
     exact (hf a (Finset.mem_insert_self _ _)).mul
-      (ih (fun i hi => hf i (Finset.mem_insert_of_mem hi)))
+      (ih fun i hi => hf i (Finset.mem_insert_of_mem hi))
 
 /-- The determinant of an `r × r` matrix whose entries are coefficientwise homogeneous of degree `1`
 is coefficientwise homogeneous of degree `r`. -/
@@ -107,17 +98,11 @@ lemma det {r : ℕ} (M : Matrix (Fin r) (Fin r) (MvPolynomial σ (MvPolynomial �
     CoefficientwiseHomogeneous M.det r := by
   classical
   rw [Matrix.det_apply']
-  apply sum
-  intro π _
-  have hp := prod Finset.univ (fun i => M (π i) i) (fun _ => 1) (fun i _ => hM _ i)
-  have hp' : CoefficientwiseHomogeneous (∏ i, M (π i) i) r := by
-    simpa only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_one] using hp
-  have hc : CoefficientwiseHomogeneous
-      (MvPolynomial.C (MvPolynomial.C ((Equiv.Perm.sign π : ℤ) : R)) :
-        MvPolynomial σ (MvPolynomial τ R)) 0 :=
-    C_of_isHomogeneous (isHomogeneous_C τ _)
-  have hh := hc.mul hp'
-  simpa only [zero_add, map_intCast] using hh
+  refine sum _ _ _ fun π _ => ?_
+  have hp : CoefficientwiseHomogeneous (∏ i, M (π i) i) r := by
+    simpa using prod Finset.univ (fun i => M (π i) i) (fun _ => 1) fun i _ => hM _ i
+  simpa only [zero_add, map_intCast] using
+    (C_of_isHomogeneous (σ := σ) (isHomogeneous_C τ ((Equiv.Perm.sign π : ℤ) : R))).mul hp
 
 end CoefficientwiseHomogeneous
 end

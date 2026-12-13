@@ -5,154 +5,17 @@ Authors: Jason Davies
 -/
 module
 
-public import ArithmeticHeights.BombieriVaaler
+public import CCDN.Determinant.BlockDeterminant
 public import CCDN.Algebra.HomogeneousMonomials
 public import CCDN.AuxiliaryPolynomial.Nonmultiple
 public import CCDN.Height.IntegerCoefficientHeight
-import CCDN.Algebra.HomogeneousEvaluation
-import CCDN.Algebra.HomogeneousRank
-import CCDN.Algebra.PrimitiveNormalization
-import CCDN.Algebra.RowSelection
-import CCDN.AuxiliaryPolynomial.CoefficientBound
 import CCDN.Determinant.HomogeneousDeterminantComparison
-
-/-!
-Bounded rational zeros either admit a degree-d auxiliary nonmultiple,
-or control the defining equation's coefficient height by an explicit
-finite-dimensional interpolation bound.
-
-Bombieri--Vaaler for complete homogeneous evaluation matrices. The defining
-equation supplies rank deficiency, and selected rows span the whole point set.
--/
 
 @[expose] public section
 namespace CCDN
 noncomputable section
-open MvPolynomial Matrix
+open MvPolynomial Matrix Finset
 
-/-- A homogeneous equation yields a small homogeneous polynomial
-vanishing at every given integral point. -/
-private theorem exists_small_homogeneous_vanishing_polynomial {n d M t : ℕ}
-    (f : MvPolynomial (Fin (n + 1)) ℤ) (hf : f.IsHomogeneous d) (hf0 : f ≠ 0) (hdM : d ≤ M)
-    (points : Fin t → (Fin (n + 1) → ℤ)) (hzero : ∀ i, eval (points i) f = 0) :
-    ∃ (s : ℕ) (a : Fin s → Fin t), Function.Injective a ∧ s < (n + M).choose M ∧
-      s + (n + (M - d)).choose (M - d) ≤ (n + M).choose M ∧
-      LinearIndependent ℚ
-        ((evaluationMatrix (homogeneousMonomials n M) (points ∘ a)).map ((↑) : ℤ → ℚ)).row ∧
-      ∃ g : MvPolynomial (Fin (n + 1)) ℤ, g ≠ 0 ∧ g.IsHomogeneous M ∧
-        (∀ i, eval (points i) g = 0) ∧ CoefficientHeightLE g
-          ((Real.sqrt (((evaluationMatrix (homogeneousMonomials n M) (points ∘ a) *
-            (evaluationMatrix (homogeneousMonomials n M) (points ∘ a))ᵀ).det : ℤ) : ℝ) /
-            (Int.Matrix.minorGcd (evaluationMatrix (homogeneousMonomials n M) (points ∘ a)) : ℝ)) ^
-              ((((n + M).choose M : ℝ) - s)⁻¹)) := by
-  classical
-  obtain ⟨s, a, ha, hli, hspan, hs⟩ :=
-    homogeneous_independent_evaluation_rows f hf hf0 hdM points hzero
-  have hdeficit := integer_homogeneous_rows_hilbert_bound f hf hf0 hdM (points ∘ a)
-    (fun i => hzero (a i)) hli
-  let mon := homogeneousMonomials n M
-  let A := evaluationMatrix mon (points ∘ a)
-  obtain ⟨v, hv, hAv, hsmall⟩ :=
-    Int.Matrix.exists_ne_zero_mulVec_eq_zero_iSup_abs_le_det_rpow A hli (by simpa using hs)
-  simp only [Fintype.card_fin] at hsmall
-  refine ⟨s, a, ha, hs, hdeficit, hli, polynomialOfCoefficients mon v,
-    polynomialOfCoefficients_ne_zero mon (homogeneousMonomials_injective n M) hv,
-    polynomialOfCoefficients_homogeneous n M v, ?_, ?_⟩
-  · intro i
-    apply vanishes_of_evaluation_row_mem_span mon (points ∘ a) v hAv (points i)
-    rw [hspan]
-    exact Submodule.subset_span ⟨i, rfl⟩
-  · apply abs_coefficient_polynomialOfCoefficients_le mon (homogeneousMonomials_injective n M) v
-    · apply Real.rpow_nonneg
-      have hD := Int.Matrix.one_le_minorGcd hli
-      exact div_nonneg (Real.sqrt_nonneg _) (by exact_mod_cast (show (0 : ℤ) ≤ _ by omega))
-    · intro j
-      have hj : |v j| ≤ ⨆ k, |v k| := le_ciSup (Set.finite_range (fun k => |v k|)).bddAbove j
-      have hjR : |(v j : ℝ)| ≤ ((⨆ k, |v k| : ℤ) : ℝ) := by exact_mod_cast hj
-      exact hjR.trans hsmall
-
-end
-end CCDN
-
-namespace CCDN
-noncomputable section
-open MvPolynomial Matrix
-
-/-- If an integer form `f` of degree `d` divides a nonzero integer form `g` of the same degree,
-then every coefficient of `f` is bounded in absolute value by the corresponding coefficient
-of `g`, since `g` is a nonzero integer multiple of `f`. -/
-lemma homogeneous_same_degree_coefficient_le_of_dvd {n d : ℕ}
-    {f g : MvPolynomial (Fin n) ℤ} (hf : f.IsHomogeneous d) (hg : g.IsHomogeneous d)
-    (hg0 : g ≠ 0) (hdiv : f ∣ g) (m : Fin n →₀ ℕ) :
-    |(f.coeff m : ℝ)| ≤ |(g.coeff m : ℝ)| := by
-  obtain ⟨q, he⟩ := hdiv
-  have hf0 : f ≠ 0 := fun h => hg0 (by simp [he, h])
-  have hq0 : q ≠ 0 := fun h => hg0 (by simp [he, h])
-  have hqdegree : q.totalDegree = 0 := by
-    have hh := totalDegree_mul_of_isDomain hf0 hq0
-    rw [← he, hf.totalDegree hf0, hg.totalDegree hg0] at hh
-    omega
-  have hq := totalDegree_eq_zero_iff_eq_C.mp hqdegree
-  have hc : q.coeff 0 ≠ 0 := by intro h; apply hq0; simpa [h] using hq
-  have he' : g = C (q.coeff 0) * f := calc
-    g = f * q := he
-    _ = f * C (q.coeff 0) := congrArg (f * ·) hq
-    _ = C (q.coeff 0) * f := mul_comm _ _
-  exact integer_scalar_factor_coefficient_bound hc he' m
-
-/-- Explicit coefficient control when every degree-d relation is a multiple
-of f. N is the exact dimension of the space of homogeneous degree-d forms. -/
-private theorem homogeneous_no_auxiliary_coefficient_height {n d t : ℕ}
-    (f : MvPolynomial (Fin (n + 1)) ℤ) (hf : f.IsHomogeneous d) (hf0 : f ≠ 0)
-    (z : Fin t → IntPoint (n + 1)) (hz : ∀ i, eval (z i) f = 0)
-    {B : ℝ} (hB : 1 ≤ B) (hbox : ∀ i, InBox (z i) B)
-    (hrel : ∀ g : MvPolynomial (Fin (n + 1)) ℤ, g.IsHomogeneous d →
-      (∀ i, eval (z i) g = 0) → f ∣ g) :
-    Real.log (integerCoefficientHeight f : ℝ) ≤
-      ((n + d).choose d : ℝ) * Real.log ((n + d).choose d) +
-        ((n + d).choose d : ℝ) * d * Real.log B := by
-  obtain ⟨s, a, _, hs, _, hi, g, hg0, hgh, hgz, hc⟩ :=
-    exists_small_homogeneous_vanishing_polynomial f hf hf0 le_rfl z hz
-  let N := (n + d).choose d
-  let A := evaluationMatrix (homogeneousMonomials n d) (z ∘ a)
-  let H := (integerCoefficientHeight f : ℝ)
-  let R := (Real.sqrt (((A * Aᵀ).det : ℤ) : ℝ) / (Int.Matrix.minorGcd A : ℝ)) ^ (((N : ℝ) - s)⁻¹)
-  have hD1 : (1 : ℝ) ≤ (Int.Matrix.minorGcd A : ℝ) := by
-    exact_mod_cast Int.Matrix.one_le_minorGcd hi
-  have hD0 : (0 : ℝ) < (Int.Matrix.minorGcd A : ℝ) := by linarith
-  have hR : 0 ≤ R := Real.rpow_nonneg (div_nonneg (Real.sqrt_nonneg _) hD0.le) _
-  have hH1 : 1 ≤ H := by dsimp only [H]; exact_mod_cast integerCoefficientHeight_pos f hf0
-  have hHb : H ≤ R := integerCoefficientHeight_le f hR (fun m =>
-    (homogeneous_same_degree_coefficient_le_of_dvd hf hgh hg0 (hrel g hgh hgz) m).trans (hc m))
-  have hNs : (1 : ℝ) ≤ (N : ℝ) - s := by
-    have hh : s + 1 ≤ N := hs
-    have hhR : (s : ℝ) + 1 ≤ N := by exact_mod_cast hh
-    linarith
-  obtain ⟨hGram, hcomp⟩ := log_gcd_le_of_coefficient_bound (by linarith : 0 < H) hD0
-    (by linarith : (0 : ℝ) < (N : ℝ) - s) hHb
-  have hN : 0 < N := lt_of_le_of_lt (Nat.zero_le s) hs
-  have hN1 : (1 : ℝ) ≤ N := by exact_mod_cast hN
-  have hlogH : 0 ≤ Real.log H := Real.log_nonneg hH1
-  have hlogN : 0 ≤ Real.log (N : ℝ) := Real.log_nonneg hN1
-  have hlogB : 0 ≤ Real.log B := Real.log_nonneg hB
-  have hlogD : 0 ≤ Real.log (Int.Matrix.minorGcd A : ℝ) := Real.log_nonneg hD1
-  have hmulH := mul_le_mul_of_nonneg_right hNs hlogH
-  have harch := evaluation_log_gram_le hN (homogeneousMonomials n d) (z ∘ a)
-    hB (fun i j => hbox (a i) j) (fun j => (homogeneousMonomials_degree n d j).le) hGram
-  have hfact : (s.factorial : ℝ) ≤ (N : ℝ) ^ s := by
-    exact_mod_cast (Nat.factorial_le_pow s).trans (Nat.pow_le_pow_left hs.le s)
-  have hlogfact : Real.log (s.factorial : ℝ) ≤ (s : ℝ) * Real.log (N : ℝ) := by
-    have hh := Real.log_le_log (by exact_mod_cast Nat.factorial_pos s) hfact
-    rwa [Real.log_pow] at hh
-  have hsN : (s : ℝ) ≤ N := by exact_mod_cast hs.le
-  have hlast1 := mul_le_mul_of_nonneg_right hsN hlogN
-  have hlast2 := mul_le_mul_of_nonneg_right hsN
-    (mul_nonneg (Nat.cast_nonneg (α := ℝ) d) hlogB)
-  change Real.log H ≤ (N : ℝ) * Real.log N + N * d * Real.log B
-  nlinarith
-
-/-- A quantitative coefficient-height dichotomy on the complete bounded
-projective zero set. The height branch has log(H)<=N log(N)+d N log(B). -/
 theorem projective_coefficient_height_dichotomy {n d : ℕ}
     (f : MvPolynomial (Fin (n + 1)) ℤ) (hf : f.IsHomogeneous d) (hf0 : f ≠ 0)
     {B : ℝ} (hB : 1 ≤ B) :
@@ -168,20 +31,66 @@ theorem projective_coefficient_height_dichotomy {n d : ℕ}
     (mem_integer_projectiveZeroLocus hf _).mp (mem_projectivePoints.mp (e i).property).2
   have hbox (i j) : |(z i j : ℝ)| ≤ B :=
     (primitiveProjectiveRep_bound _ j).trans (mem_projectivePoints.mp (e i).property).1
-  by_cases hrel : ∀ g : MvPolynomial (Fin (n + 1)) ℤ, g.IsHomogeneous d →
-      (∀ i, eval (z i) g = 0) → f ∣ g
-  · exact Or.inl (homogeneous_no_auxiliary_coefficient_height f hf hf0 z hz hB hbox hrel)
+  by_cases hrel : ∀ g : MvPolynomial (Fin (n + 1)) ℤ, g.IsHomogeneous d → (∀ i, eval (z i) g = 0) → f ∣ g
+  · left
+    obtain ⟨s, a, _, hs, hr, hi, hgram⟩ := homogeneous_no_auxiliary_gram_duality f hf hf0 le_rfl z hz hrel
+    let N := (n + d).choose d
+    let mon := homogeneousMonomials n d
+    let A := evaluationMatrix mon (z ∘ a)
+    let j0 : Fin ((n + (d - d)).choose (d - d)) := ⟨0, by simp⟩
+    have hmon0 : homogeneousMonomials n (d - d) j0 = 0 := by
+      have hdeg : (homogeneousMonomials n (d - d) j0).degree = 0 :=
+        (homogeneousMonomials_degree n (d - d) j0).trans (Nat.sub_self d)
+      ext k; rw [Finsupp.degree_eq_sum] at hdeg; exact Finset.sum_eq_zero_iff.mp hdeg k (mem_univ k)
+    let B : Matrix (Fin N) (Fin ((n + (d - d)).choose (d - d))) ℤ :=
+      fun i j => (f * monomial (homogeneousMonomials n (d - d) j) 1).coeff (mon i)
+    have hBdet : (Bᵀ * B).det = ∑ i : Fin N, (f.coeff (mon i)) ^ 2 := by
+      let : Unique (Fin ((n + (d - d)).choose (d - d))) := ⟨⟨j0⟩, fun x => Fin.ext (by have := x.isLt; simp at this; omega)⟩
+      rw [Matrix.det_unique, Matrix.mul_apply]
+      exact Finset.sum_congr rfl fun i _ => by show B i j0 * B i j0 = _; simp [B, hmon0, sq]
+    have hD1 : 1 ≤ Int.Matrix.minorGcd A := Int.Matrix.one_le_minorGcd hi
+    have hH1 : (1 : ℝ) ≤ integerCoefficientHeight f := by exact_mod_cast integerCoefficientHeight_pos f hf0
+    have hHsq : (integerCoefficientHeight f : ℝ) ^ 2 ≤ (((A * Aᵀ).det : ℤ) : ℝ) := by
+      have hGnn : (0 : ℝ) ≤ (((A * Aᵀ).det : ℤ) : ℝ) := by
+        have : (0 : ℤ) ≤ (A * Aᵀ).det := hgram ▸ mul_nonneg (sq_nonneg _)
+          (hBdet ▸ Finset.sum_nonneg fun _ _ => sq_nonneg _)
+        exact_mod_cast this
+      have hle : (integerCoefficientHeight f : ℝ) ≤ Real.sqrt (((A * Aᵀ).det : ℤ) : ℝ) :=
+        integerCoefficientHeight_le f (Real.sqrt_nonneg _) fun m => by
+          by_cases hm : m.degree = d
+          · obtain ⟨i, hi'⟩ := homogeneousMonomials_surjective n d m hm
+            have hsqZ : f.coeff m ^ 2 ≤ (A * Aᵀ).det := by
+              rw [← hgram, hBdet]
+              have h1 : (1 : ℤ) ≤ Int.Matrix.minorGcd A ^ 2 := by nlinarith
+              have h2 : f.coeff m ^ 2 ≤ ∑ k : Fin N, f.coeff (mon k) ^ 2 :=
+                hi' ▸ Finset.single_le_sum (f := fun k : Fin N => f.coeff (mon k) ^ 2) (fun _ _ => sq_nonneg _) (mem_univ i)
+              nlinarith [sq_nonneg (f.coeff m)]
+            have hsqR : |(f.coeff m : ℝ)| ^ 2 ≤ (((A * Aᵀ).det : ℤ) : ℝ) := by rw [sq_abs]; exact_mod_cast hsqZ
+            simpa only [Real.sqrt_sq (abs_nonneg _)] using Real.sqrt_le_sqrt hsqR
+          · have h0 : f.coeff m = 0 := by_contra fun h => hm (by simpa [Finsupp.degree_eq_weight_one, Pi.one_def] using hf h)
+            simp [h0]
+      simpa only [Real.sq_sqrt hGnn] using pow_le_pow_left₀ (by linarith) hle 2
+    have hGram : (0 : ℝ) < (((A * Aᵀ).det : ℤ) : ℝ) := lt_of_lt_of_le (by positivity) hHsq
+    have hcomp : Real.log (integerCoefficientHeight f : ℝ) ≤ Real.log (((A * Aᵀ).det : ℤ) : ℝ) / 2 := by
+      have := Real.log_le_log (by positivity) hHsq; rw [Real.log_pow] at this; norm_num at this; linarith
+    have hN : 0 < N := lt_of_le_of_lt (Nat.zero_le s) hs
+    have harch := evaluation_log_gram_le hN mon (z ∘ a) hB (fun i j => hbox (a i) j)
+      (fun j => (homogeneousMonomials_degree n d j).le) hGram
+    have hlogfact : Real.log (s.factorial : ℝ) ≤ (s : ℝ) * Real.log (N : ℝ) := by
+      simpa only [Real.log_pow] using Real.log_le_log (by exact_mod_cast Nat.factorial_pos s)
+        (by exact_mod_cast (Nat.factorial_le_pow s).trans (Nat.pow_le_pow_left hs.le s) : (s.factorial : ℝ) ≤ (N : ℝ) ^ s)
+    have hlogN : 0 ≤ Real.log (N : ℝ) := Real.log_nonneg (by exact_mod_cast hN)
+    have hlogB := Real.log_nonneg hB
+    have hsN : (s : ℝ) ≤ N := by exact_mod_cast hs.le
+    nlinarith only [hcomp, harch, hlogfact,
+      mul_le_mul_of_nonneg_right hsN hlogN,
+      mul_le_mul_of_nonneg_right hsN (mul_nonneg (Nat.cast_nonneg (α := ℝ) d) hlogB)]
   · right
     push Not at hrel
     obtain ⟨g, hgh, hgz, hgnd⟩ := hrel
-    refine ⟨g, fun h => hgnd (by rw [h]; exact dvd_zero _), hgh, ?_, hgnd⟩
-    intro x hxB hxf
-    let xS : S := ⟨x, mem_projectivePoints.mpr ⟨hxB, hxf⟩⟩
-    obtain ⟨i, hi⟩ := e.surjective xS
-    have hh := hgz i
-    dsimp only [z] at hh
-    rw [hi] at hh
-    exact (mem_integer_projectiveZeroLocus hgh x).mpr hh
+    refine ⟨g, fun h => hgnd (by rw [h]; exact dvd_zero _), hgh, fun x hxB hxf => ?_, hgnd⟩
+    obtain ⟨i, hi⟩ := e.surjective ⟨x, mem_projectivePoints.mpr ⟨hxB, hxf⟩⟩
+    exact (mem_integer_projectiveZeroLocus hgh x).mpr (by simpa [z, hi] using hgz i)
 
 end
 end CCDN

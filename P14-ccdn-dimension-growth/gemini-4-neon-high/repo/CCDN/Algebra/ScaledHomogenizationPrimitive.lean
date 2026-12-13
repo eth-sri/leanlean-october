@@ -23,31 +23,21 @@ theorem PrimitiveIntegerPolynomial.scaledHomogenize {n : ℕ} {f : MvPolynomial 
     (hp0 : ¬ (p : ℤ) ∣ f.coeff 0) :
     PrimitiveIntegerPolynomial (CCDN.scaledHomogenize d (p : ℤ) f) := by
   intro c hc
-  apply Int.isUnit_iff_natAbs_eq.mpr
+  rw [Int.isUnit_iff_natAbs_eq]
   by_contra hunit
   obtain ⟨l, hl, hlc⟩ := Nat.exists_prime_and_dvd hunit
   have hlZ : Prime (l : ℤ) := Nat.prime_iff_prime_int.mp hl
-  have hld : ∀ m, (l : ℤ) ∣ (CCDN.scaledHomogenize d (p : ℤ) f).coeff m :=
-    fun m => (Int.natCast_dvd.mpr hlc).trans (hc m)
-  have hlp : l ≠ p := by
-    intro he
-    subst l
-    have h := hld (homogenizedExponent d 0)
-    rw [scaledHomogenize_coefficient] at h
-    simp only [Finsupp.sum_zero_index, pow_zero, one_mul] at h
-    exact hp0 h
-  have hn : ¬ (l : ℤ) ∣ (p : ℤ) := by
-    intro h
-    have h' : l ∣ p := by exact_mod_cast h
-    exact hlp ((Nat.prime_dvd_prime_iff_eq hl hp).mp h')
-  have hcoeff : ∀ m, (l : ℤ) ∣ f.coeff m := by
-    intro m
-    have h := hld (homogenizedExponent d m)
-    rw [scaledHomogenize_coefficient] at h
-    rcases hlZ.dvd_or_dvd h with h | h
-    · exact False.elim (hn (hlZ.dvd_of_dvd_pow h))
-    · exact h
-  exact hlZ.not_isUnit (hf l hcoeff)
+  have hld (m) : (l : ℤ) ∣ (CCDN.scaledHomogenize d (p : ℤ) f).coeff m :=
+    (Int.natCast_dvd.mpr hlc).trans (hc m)
+  have hn : ¬ (l : ℤ) ∣ (p : ℤ) := fun h => by
+    have hlp : l = p := (Nat.prime_dvd_prime_iff_eq hl hp).mp (by exact_mod_cast h)
+    subst hlp
+    simpa [scaledHomogenize_coefficient] using hp0 <| by
+      simpa [scaledHomogenize_coefficient] using hld (homogenizedExponent d 0)
+  refine hlZ.not_isUnit (hf l fun m => ?_)
+  have h := hld (homogenizedExponent d m)
+  rw [scaledHomogenize_coefficient] at h
+  exact (hlZ.dvd_or_dvd h).resolve_left fun h' => hn (hlZ.dvd_of_dvd_pow h')
 
 end
 end CCDN

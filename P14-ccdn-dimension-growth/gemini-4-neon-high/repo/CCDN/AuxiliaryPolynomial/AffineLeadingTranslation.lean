@@ -10,71 +10,43 @@ public import CCDN.Algebra.HomogeneousSlice
 import CCDN.AuxiliaryPolynomial.AffineTranslationCount
 import CCDN.Height.MultivariateGridHeight
 
-/-! Translation preserves the leading homogeneous equation exactly. Bounded
-integer translations make the constant coefficient nonzero in every dimension. -/
-
 @[expose] public section
 namespace CCDN
 noncomputable section
 open MvPolynomial
 
-private lemma scaledHomogenize_one_affineTranslation {R : Type*} [CommRing R] [Nontrivial R]
-    {n d : ℕ} (a : Fin n → R) (f : MvPolynomial (Fin n) R) (hd : f.totalDegree ≤ d) :
-    scaledHomogenize d 1 (affineTranslation R a f) =
-      homogeneousTranslation R a (scaledHomogenize d 1 f) := by
-  have ht : (affineTranslation R a f).totalDegree ≤ d := by
-    rwa [affineTranslation_totalDegree]
-  apply affineChart_injective_on_homogeneous
-    (scaledHomogenize_homogeneous _ _ ht)
-    (homogeneousTranslation_homogeneous _ (scaledHomogenize_homogeneous _ _ hd))
-  rw [affineChart_scaledHomogenize_one, affineChart_homogeneousTranslation,
-    affineChart_scaledHomogenize_one]
-
-private lemma homogeneousSlice_zero_translation {R : Type*} [CommRing R] {n : ℕ}
-    (a : Fin n → R) (f : MvPolynomial (Fin (n + 1)) R) :
-    homogeneousSlice n 0 (homogeneousTranslation R a f) = homogeneousSlice n 0 f := by
-  have he : (homogeneousSlice n (0 : R)).comp (homogeneousTranslation R a).toRingHom =
-      homogeneousSlice n 0 := by
-    apply MvPolynomial.ringHom_ext
-    · intro c
-      simp [homogeneousSlice, homogeneousTranslation, homogeneousTranslationHom]
-    · intro j
-      refine Fin.cases ?_ (fun k => ?_) j <;>
-        simp [homogeneousSlice, homogeneousTranslation, homogeneousTranslationHom]
-  exact RingHom.congr_fun he f
-
-private lemma homogeneousSlice_zero_scaledHomogenize_one {R : Type*} [CommRing R]
-    {n d : ℕ} (f : MvPolynomial (Fin n) R) (hd : f.totalDegree ≤ d) :
-    homogeneousSlice n 0 (scaledHomogenize d 1 f) = homogeneousComponent d f := by
-  classical
-  rw [scaledHomogenize, map_sum]
-  conv_rhs => rw [f.as_sum, map_sum]
-  apply Finset.sum_congr rfl
-  intro m hm
-  rw [homogeneousSlice_monomial, chartExponent_homogenizedExponent]
-  have hmd : m.sum (fun _ e => e) ≤ d := (le_totalDegree hm).trans hd
-  by_cases he : m.sum (fun _ e => e) = d
-  · have hhom := isHomogeneous_monomial (f.coeff m) he
-    rw [homogeneousComponent_eq_self hhom]
-    simp [homogenizedExponent, he]
-  · have hlt : m.sum (fun _ e => e) < d := lt_of_le_of_ne hmd he
-    rw [homogeneousComponent_eq_zero d _ ((totalDegree_monomial_le m (f.coeff m)).trans_lt hlt)]
-    simp [homogenizedExponent, Nat.sub_ne_zero_of_lt hlt]
-
-/-- Affine translation of the variables does not change the leading form: the top-degree
-homogeneous component of `affineTranslation R a f` equals that of `f`. -/
 theorem affineTranslation_leading_homogeneousComponent {R : Type*}
     [CommRing R] [Nontrivial R] {n : ℕ}
     (a : Fin n → R) (f : MvPolynomial (Fin n) R) :
     homogeneousComponent (affineTranslation R a f).totalDegree (affineTranslation R a f) =
       homogeneousComponent f.totalDegree f := by
-  rw [affineTranslation_totalDegree]
-  rw [← homogeneousSlice_zero_scaledHomogenize_one _ (affineTranslation_totalDegree_le a f),
-    scaledHomogenize_one_affineTranslation a f le_rfl, homogeneousSlice_zero_translation,
-    homogeneousSlice_zero_scaledHomogenize_one f le_rfl]
+  classical
+  have hslice {d : ℕ} (g : MvPolynomial (Fin n) R) (hd : g.totalDegree ≤ d) :
+      homogeneousSlice n 0 (scaledHomogenize d 1 g) = homogeneousComponent d g := by
+    rw [scaledHomogenize, map_sum]
+    conv_rhs => rw [g.as_sum, map_sum]
+    refine Finset.sum_congr rfl fun m hm => ?_
+    rw [homogeneousSlice_monomial, chartExponent_homogenizedExponent]
+    have hmd : m.sum (fun _ e => e) ≤ d := (le_totalDegree hm).trans hd
+    by_cases he : m.sum (fun _ e => e) = d
+    · rw [homogeneousComponent_eq_self (isHomogeneous_monomial (g.coeff m) he)]
+      simp [homogenizedExponent, he]
+    · have hlt : m.sum (fun _ e => e) < d := lt_of_le_of_ne hmd he
+      rw [homogeneousComponent_eq_zero d _ ((totalDegree_monomial_le m (g.coeff m)).trans_lt hlt)]
+      simp [homogenizedExponent, Nat.sub_ne_zero_of_lt hlt]
+  have hhom : scaledHomogenize f.totalDegree 1 (affineTranslation R a f) =
+      homogeneousTranslation R a (scaledHomogenize f.totalDegree 1 f) :=
+    affineChart_injective_on_homogeneous
+      (scaledHomogenize_homogeneous _ _ (affineTranslation_totalDegree_le a f))
+      (homogeneousTranslation_homogeneous _ (scaledHomogenize_homogeneous _ _ le_rfl))
+      (by rw [affineChart_scaledHomogenize_one, affineChart_homogeneousTranslation, affineChart_scaledHomogenize_one])
+  have htr : ∀ g, homogeneousSlice n 0 (homogeneousTranslation R a g) = homogeneousSlice n 0 g :=
+    RingHom.congr_fun (MvPolynomial.ringHom_ext
+      (f := (homogeneousSlice n (0 : R)).comp (homogeneousTranslation R a).toRingHom) (g := homogeneousSlice n 0)
+      (fun c => by simp [homogeneousSlice, homogeneousTranslation, homogeneousTranslationHom])
+      (fun j => by refine Fin.cases ?_ (fun k => ?_) j <;> simp [homogeneousSlice, homogeneousTranslation, homogeneousTranslationHom]))
+  rw [affineTranslation_totalDegree, ← hslice _ (affineTranslation_totalDegree_le a f), hhom, htr, hslice f le_rfl]
 
-/-- A nonzero integral polynomial `f` in `n` variables has an integral translate with nonzero
-constant coefficient by a vector whose entries lie in `[0, deg f]`. -/
 theorem exists_bounded_affine_translation_nonzero_constant {n : ℕ}
     (f : MvPolynomial (Fin n) ℤ) (hf : f ≠ 0) :
     ∃ a : Fin n → ℤ, (∀ j, 0 ≤ a j ∧ a j ≤ f.totalDegree) ∧

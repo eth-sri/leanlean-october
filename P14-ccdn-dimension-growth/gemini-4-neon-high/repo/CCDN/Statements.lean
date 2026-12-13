@@ -69,15 +69,6 @@ def AffineCurveBound : Prop :=
 def projectiveCurveEstimate (d : ℕ) (B : ℝ) : ℝ :=
   (d : ℝ) ^ 4 * B ^ (2 / (d : ℝ))
 
-/-- CCDN (2020), Theorem 2, with projective degree specified by the
-homogeneous Hilbert function. The constant precedes the ideal, degree and radius. -/
-def ProjectiveCurveBound : Prop :=
-  ∀ n : ℕ, 2 ≤ n → ∃ C : ℝ, 0 < C ∧
-    ∀ I : Ideal (CoordinatePolynomial (n + 1)), I.IsPrime →
-      ∀ d : ℕ, 0 < d → HasProjectiveCurveDegree I d →
-        ∀ B : ℝ, 1 ≤ B →
-          (projectiveCount (projectiveIdealZeroLocus I) B : ℝ) ≤ C * projectiveCurveEstimate d B
-
 /-! ### Theorem 4: affine hypersurfaces -/
 
 /-- Affine dimension growth with degree exponent `e` for integer equations in `n + 3`

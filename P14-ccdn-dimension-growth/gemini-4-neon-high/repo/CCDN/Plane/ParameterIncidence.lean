@@ -7,89 +7,49 @@ module
 
 public import CCDN.Noether.UniversalPlaneSpecialization
 
-/-! Exact incidence averaging over every affine-plane parameter triple,
-including degenerate triples. No divisibility correction for plane charts
-is needed because points and directions are kept as coordinates. -/
+/-! Exact incidence averaging over every affine-plane parameter triple. -/
 
 @[expose] public section
 namespace CCDN
 noncomputable section
 open MvPolynomial
 
-/-- A parameter triple and a coordinate pair mapping into the hypersurface. -/
-private def PlaneIncidence {K σ : Type*} [CommRing K] (f : MvPolynomial σ K) :=
-  {vt : (PlaneParameters σ → K) × (Fin 2 → K) //
-    bivariateEval (vt.2 0) (vt.2 1) (universalPlaneSection f vt.1) = 0}
-
-/-- Once the image point, both directions and the two plane coordinates are
-fixed, the base point is determined uniquely. -/
-private def planeIncidenceEquiv {K σ : Type*} [CommRing K] (f : MvPolynomial σ K) :
-    PlaneIncidence f ≃
-      ({z : σ → K // eval z f = 0} × (σ → K) × (σ → K) × (Fin 2 → K)) where
-  toFun vt :=
-    (⟨fun i => vt.val.1 (i,0) + vt.val.1 (i,1) * vt.val.2 0 + vt.val.1 (i,2) * vt.val.2 1,
-      by rw [← universalPlaneSection_eval]; exact vt.property⟩,
-      fun i => vt.val.1 (i,1), fun i => vt.val.1 (i,2), vt.val.2)
-  invFun z :=
-    ⟨(fun i => ![z.1.val i.1 - z.2.1 i.1 * z.2.2.2 0 - z.2.2.1 i.1 * z.2.2.2 1,
-        z.2.1 i.1, z.2.2.1 i.1] i.2, z.2.2.2), by
-      rw [universalPlaneSection_eval]
-      convert z.1.property using 1
-      congr 2
-      funext i
-      simp
-      ring⟩
-  left_inv vt := by
-    apply Subtype.ext
-    apply Prod.ext
-    · funext i
-      rcases i with ⟨i,j⟩
-      fin_cases j <;> simp
-      ring
-    · rfl
-  right_inv z := by
-    apply Prod.ext
-    · apply Subtype.ext
-      funext i
-      simp
-      ring
-    · rfl
-
-/-- Exact incidence identity: q^(2*m+2) incidences per hypersurface point. -/
-private theorem planeIncidence_card {K σ : Type*} [CommRing K] [Fintype K] [Fintype σ]
-    (f : MvPolynomial σ K) :
-    Nat.card (PlaneIncidence f) =
-      Nat.card {z : σ → K // eval z f = 0} * Fintype.card K ^ (2 * Fintype.card σ + 2) := by
-  classical
-  rw [Nat.card_congr (planeIncidenceEquiv f)]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_prod, Fintype.card_fun, Fintype.card_fin]
-  rw [← pow_add, ← pow_add]
-  congr 2
-  omega
-
-/-- All plane coordinates whose image lies on the hypersurface. -/
 def PlaneSectionPoints {K σ : Type*} [CommRing K]
     (f : MvPolynomial σ K) (v : PlaneParameters σ → K) :=
   {t : Fin 2 → K // bivariateEval (t 0) (t 1) (universalPlaneSection f v) = 0}
 
-private def planeIncidenceSigmaEquiv {K σ : Type*} [CommRing K] (f : MvPolynomial σ K) :
-    PlaneIncidence f ≃ Σ v, PlaneSectionPoints f v where
-  toFun vt := ⟨vt.val.1, ⟨vt.val.2, vt.property⟩⟩
-  invFun vt := ⟨(vt.1, vt.2.val), vt.2.property⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-/-- The section counts sum to the exact incidence count. -/
 theorem sum_planeSectionPoints_card {K σ : Type*} [CommRing K] [Fintype K] [Fintype σ]
     [DecidableEq σ] (f : MvPolynomial σ K) :
     ∑ v : PlaneParameters σ → K, Nat.card (PlaneSectionPoints f v) =
       Nat.card {z : σ → K // eval z f = 0} * Fintype.card K ^ (2 * Fintype.card σ + 2) := by
   classical
-  rw [← planeIncidence_card f, Nat.card_congr (planeIncidenceSigmaEquiv f)]
-  let (v : PlaneParameters σ → K) : Fintype (PlaneSectionPoints f v) :=
-    inferInstanceAs (Fintype {t : Fin 2 → K //
-      bivariateEval (t 0) (t 1) (universalPlaneSection f v) = 0})
-  simp only [Nat.card_eq_fintype_card, Fintype.card_sigma]
+  have hL (v) : Nat.card (PlaneSectionPoints f v) =
+      ∑ t : Fin 2 → K, if eval (fun i => v (i, 0) + v (i, 1) * t 0 + v (i, 2) * t 1) f = 0 then 1 else 0 := by
+    unfold PlaneSectionPoints
+    rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter]
+    exact Finset.sum_congr rfl fun t _ => by rw [universalPlaneSection_eval]
+  simp_rw [hL]
+  rw [Finset.sum_comm]
+  have hinner (t : Fin 2 → K) :
+      (∑ v : PlaneParameters σ → K,
+          if eval (fun i => v (i, 0) + v (i, 1) * t 0 + v (i, 2) * t 1) f = 0 then 1 else 0) =
+        Nat.card {z : σ → K // eval z f = 0} * Fintype.card K ^ (2 * Fintype.card σ) := by
+    let e : (PlaneParameters σ → K) ≃ (σ → K) × (σ → K) × (σ → K) :=
+      { toFun := fun v => (fun i => v (i, 0) + v (i, 1) * t 0 + v (i, 2) * t 1, fun i => v (i, 1), fun i => v (i, 2))
+        invFun := fun ⟨z, d1, d2⟩ p => match p.2 with
+          | 0 => z p.1 - d2 p.1 * t 1 - d1 p.1 * t 0
+          | 1 => d1 p.1
+          | 2 => d2 p.1
+        left_inv := fun v => funext fun ⟨i, j⟩ => by fin_cases j <;> simp [add_sub_cancel_right]
+        right_inv := fun ⟨z, d1, d2⟩ =>
+          Prod.ext (funext fun i => by simp only [sub_add_cancel]) (Prod.ext rfl rfl) }
+    rw [← Equiv.sum_comp e.symm, Fintype.sum_prod_type]
+    simp only [e, Equiv.coe_fn_symm_mk, sub_add_cancel, Finset.sum_const, Finset.card_univ,
+      smul_eq_mul, ← Finset.mul_sum, Finset.sum_boole, Fintype.card_prod, Fintype.card_fun,
+      Nat.card_eq_fintype_card, Fintype.card_subtype, Nat.cast_id]
+    rw [mul_comm, two_mul, pow_add]
+  simp_rw [hinner, Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_fin, smul_eq_mul]
+  rw [mul_comm (Fintype.card K ^ 2), mul_assoc, ← pow_add]
 
 end
 end CCDN
